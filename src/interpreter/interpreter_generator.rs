@@ -8,28 +8,27 @@ use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::functional::{__policy_storage, function, function_2};
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::functional::{__policy_storage, function, function_3};
+use crate::lib::optional::{NULLOPT, optional_3};
 use crate::lib::source_location::source_location;
-use crate::lib::tuple::{tie_with_2_args, tuple_2};
-use crate::lib::type_traits::{Call, CallWithArgs};
+use crate::lib::tuple::tie_with_2_args;
 use crate::src::base::bit_field::BitField;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{unreachable, v8_fatal};
 use crate::src::builtins::builtins::Builtin;
 use crate::src::builtins::builtins_constructor_gen::ConstructorBuiltinsAssembler;
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1029_VALUE, SOURCE_LOCATION_IMPL_1087_VALUE, SOURCE_LOCATION_IMPL_1127_VALUE,
-    SOURCE_LOCATION_IMPL_1151_VALUE, SOURCE_LOCATION_IMPL_1189_VALUE, SOURCE_LOCATION_IMPL_120_VALUE,
-    SOURCE_LOCATION_IMPL_125_VALUE, SOURCE_LOCATION_IMPL_1373_VALUE, SOURCE_LOCATION_IMPL_1376_VALUE,
-    SOURCE_LOCATION_IMPL_1417_VALUE, SOURCE_LOCATION_IMPL_1501_VALUE, SOURCE_LOCATION_IMPL_1507_VALUE,
-    SOURCE_LOCATION_IMPL_1736_VALUE, SOURCE_LOCATION_IMPL_1802_VALUE, SOURCE_LOCATION_IMPL_1835_VALUE,
-    SOURCE_LOCATION_IMPL_1906_VALUE, SOURCE_LOCATION_IMPL_1915_VALUE, SOURCE_LOCATION_IMPL_341_VALUE,
-    SOURCE_LOCATION_IMPL_429_VALUE, SOURCE_LOCATION_IMPL_530_VALUE, SOURCE_LOCATION_IMPL_540_VALUE,
-    SOURCE_LOCATION_IMPL_628_VALUE, SOURCE_LOCATION_IMPL_670_VALUE, SOURCE_LOCATION_IMPL_695_VALUE,
-    SOURCE_LOCATION_IMPL_712_VALUE, SOURCE_LOCATION_IMPL_785_VALUE, SOURCE_LOCATION_IMPL_798_VALUE,
-    SOURCE_LOCATION_IMPL_894_VALUE, SOURCE_LOCATION_IMPL_907_VALUE, SOURCE_LOCATION_IMPL_937_VALUE,
-    SOURCE_LOCATION_IMPL_958_VALUE,
+    SOURCE_LOCATION_IMPL_1004_VALUE, SOURCE_LOCATION_IMPL_1064_VALUE, SOURCE_LOCATION_IMPL_1123_VALUE,
+    SOURCE_LOCATION_IMPL_1134_VALUE, SOURCE_LOCATION_IMPL_1151_VALUE, SOURCE_LOCATION_IMPL_1181_VALUE,
+    SOURCE_LOCATION_IMPL_1402_VALUE, SOURCE_LOCATION_IMPL_1448_VALUE, SOURCE_LOCATION_IMPL_1454_VALUE,
+    SOURCE_LOCATION_IMPL_148_VALUE, SOURCE_LOCATION_IMPL_154_VALUE, SOURCE_LOCATION_IMPL_1700_VALUE,
+    SOURCE_LOCATION_IMPL_176_VALUE, SOURCE_LOCATION_IMPL_18_VALUE, SOURCE_LOCATION_IMPL_1911_VALUE,
+    SOURCE_LOCATION_IMPL_1959_VALUE, SOURCE_LOCATION_IMPL_2063_VALUE, SOURCE_LOCATION_IMPL_214_VALUE,
+    SOURCE_LOCATION_IMPL_261_VALUE, SOURCE_LOCATION_IMPL_330_VALUE, SOURCE_LOCATION_IMPL_363_VALUE,
+    SOURCE_LOCATION_IMPL_380_VALUE, SOURCE_LOCATION_IMPL_394_VALUE, SOURCE_LOCATION_IMPL_408_VALUE,
+    SOURCE_LOCATION_IMPL_467_VALUE, SOURCE_LOCATION_IMPL_629_VALUE, SOURCE_LOCATION_IMPL_657_VALUE,
+    SOURCE_LOCATION_IMPL_753_VALUE, SOURCE_LOCATION_IMPL_878_VALUE, SOURCE_LOCATION_IMPL_949_VALUE,
+    SOURCE_LOCATION_IMPL_984_VALUE,
 };
 use crate::src::builtins::copies::src::codegen::tnode::{
     PHI_MACHINE_REPRESENTATION_OF_HEAP_OBJECT, PHI_MACHINE_REPRESENTATION_OF_JS_ARRAY,
@@ -40,8 +39,9 @@ use crate::src::codegen::code_stub_assembler::{
     AllocationFlag, CodeStubAssembler, EmbeddedFeedbackTraitsCompareOperationFeedback,
 };
 use crate::src::codegen::tnode::{
-    Int32T, MachineTypeOfSmi, MachineTypeOf_2, PHI_MACHINE_REPRESENTATION_OF_BOOLEAN,
-    PHI_MACHINE_REPRESENTATION_OF_JS_ANY, PHI_MACHINE_REPRESENTATION_OF_OBJECT, PairT, TNode, Uint32T,
+    Int32T, IntPtrT, MachineTypeOfSmi, MachineTypeOf_2, PHI_MACHINE_REPRESENTATION_OF_BOOLEAN,
+    PHI_MACHINE_REPRESENTATION_OF_JS_ANY, PHI_MACHINE_REPRESENTATION_OF_OBJECT, PairT, TNode, Uint32T, UintPtrT,
+    Word32T,
 };
 use crate::src::common::globals::{
     AddStringConstantAndInternalizeVariant, AllocationSiteMode, BranchHint, ContextMode, ConvertReceiverMode,
@@ -50,9 +50,8 @@ use crate::src::common::globals::{
 };
 use crate::src::common::operation::Operation;
 use crate::src::compiler::code_assembler::{
-    CheckBounds, CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType,
-    CodeAssemblerState, CodeAssemblerVariable, MessageWithSourceLocation, ScopedExceptionHandler,
-    TypedCodeAssemblerVariable, cast, cast_2,
+    CheckBounds, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
+    MessageWithSourceLocation, ScopedExceptionHandler, TypedCodeAssemblerVariable, cast,
 };
 use crate::src::compiler::turboshaft::graph::Graph;
 use crate::src::compiler::turboshaft::phase::PipelineData;
@@ -71,7 +70,7 @@ use crate::src::objects::cell::Cell;
 use crate::src::objects::contexts::{Context, ContextField};
 use crate::src::objects::elements_kind::get_initial_fast_elements_kind;
 use crate::src::objects::feedback_cell::FeedbackCell;
-use crate::src::objects::feedback_vector::{FeedbackVector, UpdateFeedbackMode};
+use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackVector, UpdateFeedbackMode};
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::hole::TheHole;
@@ -95,6 +94,7 @@ use crate::src::objects::union::{JSAny, JSAnyNotSmi, Union};
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::zone::zone::Zone;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::common::globals::LookupHoistingMode};
 
@@ -107,33 +107,30 @@ pub struct LdaZeroAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LdaZeroAssembler, base: InterpreterAssembler);
+
 impl LdaZeroAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaZero
         //
         // Load literal '0' into the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaZero, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaZero".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            71,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"LdaZero".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 71);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let zero_value = CodeAssembler::number_constant(this as *mut CodeAssembler, 0.0);
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, TNode::from_t_node_number(zero_value));
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let zero_value = self.number_constant(0.0);
+        self.set_accumulator(TNode::from_t_node_number(zero_value));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // LdaZero
         //
         // Load literal '0' into the accumulator.
@@ -142,7 +139,7 @@ impl LdaZeroAssembler {
 
 impl rt::Destroy for LdaZeroAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdaZeroAssembler) { LdaZeroAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdaZeroAssembler) { LdaZeroAssembler::destroy(&*this) }
 }
 
 /// LdaSmi <imm>
@@ -154,33 +151,30 @@ pub struct LdaSmiAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LdaSmiAssembler, base: InterpreterAssembler);
+
 impl LdaSmiAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaSmi <imm>
         //
         // Load an integer literal into the accumulator as a Smi.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaSmi, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaSmi".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            80,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"LdaSmi".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 80);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let smi_int = InterpreterAssembler::bytecode_operand_imm_smi(this as *mut InterpreterAssembler, 0);
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, TNode::from_t_node_smi(smi_int));
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let smi_int = self.bytecode_operand_imm_smi(0);
+        self.set_accumulator(TNode::from_t_node_smi(smi_int));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // LdaSmi <imm>
         //
         // Load an integer literal into the accumulator as a Smi.
@@ -189,7 +183,7 @@ impl LdaSmiAssembler {
 
 impl rt::Destroy for LdaSmiAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdaSmiAssembler) { LdaSmiAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdaSmiAssembler) { LdaSmiAssembler::destroy(&*this) }
 }
 
 /// LdaConstant <idx>
@@ -201,34 +195,34 @@ pub struct LdaConstantAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LdaConstantAssembler, base: InterpreterAssembler);
+
 impl LdaConstantAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaConstant <idx>
         //
         // Load constant literal at |idx| in the constant pool into the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaConstant, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaConstant".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaConstant".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             89,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let constant =
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(this as *mut InterpreterAssembler, 0);
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, constant);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let constant = self.load_constant_pool_entry_at_operand_index(0);
+        self.set_accumulator(constant);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // LdaConstant <idx>
         //
         // Load constant literal at |idx| in the constant pool into the accumulator.
@@ -237,7 +231,7 @@ impl LdaConstantAssembler {
 
 impl rt::Destroy for LdaConstantAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdaConstantAssembler) { LdaConstantAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdaConstantAssembler) { LdaConstantAssembler::destroy(&*this) }
 }
 
 /// LdaUndefined
@@ -249,37 +243,33 @@ pub struct LdaUndefinedAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LdaUndefinedAssembler, base: InterpreterAssembler);
+
 impl LdaUndefinedAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaUndefined
         //
         // Load Undefined into the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaUndefined, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaUndefined".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaUndefined".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             98,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                this as *mut CodeStubAssembler,
-            )),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        self.set_accumulator(TNode::from_t_node_undefined_read_only(self.undefined_constant()));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // LdaUndefined
         //
         // Load Undefined into the accumulator.
@@ -288,7 +278,7 @@ impl LdaUndefinedAssembler {
 
 impl rt::Destroy for LdaUndefinedAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdaUndefinedAssembler) { LdaUndefinedAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdaUndefinedAssembler) { LdaUndefinedAssembler::destroy(&*this) }
 }
 
 /// LdaNull
@@ -300,35 +290,29 @@ pub struct LdaNullAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LdaNullAssembler, base: InterpreterAssembler);
+
 impl LdaNullAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaNull
         //
         // Load Null into the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaNull, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaNull".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            106,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"LdaNull".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 106);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_null_read_only(CodeStubAssembler::null_constant(this as *mut CodeStubAssembler)),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        self.set_accumulator(TNode::from_t_node_null_read_only(self.null_constant()));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // LdaNull
         //
         // Load Null into the accumulator.
@@ -337,7 +321,7 @@ impl LdaNullAssembler {
 
 impl rt::Destroy for LdaNullAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdaNullAssembler) { LdaNullAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdaNullAssembler) { LdaNullAssembler::destroy(&*this) }
 }
 
 /// LdaTheHole
@@ -349,35 +333,33 @@ pub struct LdaTheHoleAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LdaTheHoleAssembler, base: InterpreterAssembler);
+
 impl LdaTheHoleAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaTheHole
         //
         // Load TheHole into the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaTheHole, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaTheHole".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaTheHole".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             114,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(this as *mut CodeStubAssembler)),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        self.set_accumulator(TNode::from_t_node_the_hole_read_only(self.the_hole_constant()));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // LdaTheHole
         //
         // Load TheHole into the accumulator.
@@ -386,7 +368,7 @@ impl LdaTheHoleAssembler {
 
 impl rt::Destroy for LdaTheHoleAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdaTheHoleAssembler) { LdaTheHoleAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdaTheHoleAssembler) { LdaTheHoleAssembler::destroy(&*this) }
 }
 
 /// LdaTdzHole
@@ -398,35 +380,33 @@ pub struct LdaTdzHoleAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LdaTdzHoleAssembler, base: InterpreterAssembler);
+
 impl LdaTdzHoleAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaTdzHole
         //
         // Load TdzHole into the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaTdzHole, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaTdzHole".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaTdzHole".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             122,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_tdz_hole(CodeStubAssembler::tdz_hole_constant(this as *mut CodeStubAssembler)),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        self.set_accumulator(TNode::from_t_node_tdz_hole(self.tdz_hole_constant()));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // LdaTdzHole
         //
         // Load TdzHole into the accumulator.
@@ -435,7 +415,7 @@ impl LdaTdzHoleAssembler {
 
 impl rt::Destroy for LdaTdzHoleAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdaTdzHoleAssembler) { LdaTdzHoleAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdaTdzHoleAssembler) { LdaTdzHoleAssembler::destroy(&*this) }
 }
 
 /// LdaTrue
@@ -447,35 +427,29 @@ pub struct LdaTrueAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LdaTrueAssembler, base: InterpreterAssembler);
+
 impl LdaTrueAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaTrue
         //
         // Load True into the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaTrue, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaTrue".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            130,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"LdaTrue".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 130);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        self.set_accumulator(TNode::from_t_node_true_read_only(self.true_constant()));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // LdaTrue
         //
         // Load True into the accumulator.
@@ -484,7 +458,7 @@ impl LdaTrueAssembler {
 
 impl rt::Destroy for LdaTrueAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdaTrueAssembler) { LdaTrueAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdaTrueAssembler) { LdaTrueAssembler::destroy(&*this) }
 }
 
 /// LdaFalse
@@ -496,35 +470,33 @@ pub struct LdaFalseAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LdaFalseAssembler, base: InterpreterAssembler);
+
 impl LdaFalseAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaFalse
         //
         // Load False into the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaFalse, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaFalse".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaFalse".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             138,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(this as *mut CodeStubAssembler)),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        self.set_accumulator(TNode::from_t_node_false_read_only(self.false_constant()));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // LdaFalse
         //
         // Load False into the accumulator.
@@ -533,7 +505,7 @@ impl LdaFalseAssembler {
 
 impl rt::Destroy for LdaFalseAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdaFalseAssembler) { LdaFalseAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdaFalseAssembler) { LdaFalseAssembler::destroy(&*this) }
 }
 
 /// Ldar <src>
@@ -545,33 +517,30 @@ pub struct LdarAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LdarAssembler, base: InterpreterAssembler);
+
 impl LdarAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Ldar <src>
         //
         // Load accumulator with value from register <src>.
         rt::object!(assembler = Self::construct(state, Bytecode::Ldar, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Ldar".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            146,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"Ldar".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 146);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, value);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let value = self.load_register_at_operand_index(0);
+        self.set_accumulator(value);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // Ldar <src>
         //
         // Load accumulator with value from register <src>.
@@ -580,7 +549,7 @@ impl LdarAssembler {
 
 impl rt::Destroy for LdarAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdarAssembler) { LdarAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdarAssembler) { LdarAssembler::destroy(&*this) }
 }
 
 /// Star <dst>
@@ -592,33 +561,30 @@ pub struct StarAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(StarAssembler, base: InterpreterAssembler);
+
 impl StarAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Star <dst>
         //
         // Store accumulator to register <dst>.
         rt::object!(assembler = Self::construct(state, Bytecode::Star, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Star".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            155,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"Star".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 155);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        InterpreterAssembler::store_register_at_operand_index(this as *mut InterpreterAssembler, accumulator, 0);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        self.store_register_at_operand_index(accumulator, 0);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // Star <dst>
         //
         // Store accumulator to register <dst>.
@@ -627,7 +593,7 @@ impl StarAssembler {
 
 impl rt::Destroy for StarAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StarAssembler) { StarAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut StarAssembler) { StarAssembler::destroy(&*this) }
 }
 
 /// Star0 - StarN
@@ -643,8 +609,10 @@ pub struct Star0Assembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(Star0Assembler, base: InterpreterAssembler);
+
 impl Star0Assembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Star0 - StarN
         //
         // Store accumulator to one of a special batch of registers, without using a
@@ -653,31 +621,23 @@ impl Star0Assembler {
         // Even though this handler is declared as Star0, multiple entries in
         // the jump table point to this handler.
         rt::object!(assembler = Self::construct(state, Bytecode::Star0, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Star0".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            168,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"Star0".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 168);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let opcode = InterpreterAssembler::load_bytecode(
-            this as *mut InterpreterAssembler,
-            InterpreterAssembler::bytecode_offset(this as *mut InterpreterAssembler),
-        );
-        InterpreterAssembler::store_register_for_short_star(this as *mut InterpreterAssembler, accumulator, opcode);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        let opcode = self.load_bytecode(self.bytecode_offset());
+        self.store_register_for_short_star(accumulator, opcode);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // Star0 - StarN
         //
         // Store accumulator to one of a special batch of registers, without using a
@@ -690,7 +650,7 @@ impl Star0Assembler {
 
 impl rt::Destroy for Star0Assembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Star0Assembler) { Star0Assembler::destroy(this) }
+    unsafe fn destroy(this: *mut Star0Assembler) { Star0Assembler::destroy(&*this) }
 }
 
 /// Mov <src> <dst>
@@ -702,33 +662,30 @@ pub struct MovAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(MovAssembler, base: InterpreterAssembler);
+
 impl MovAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Mov <src> <dst>
         //
         // Stores the value of register <src> to register <dst>.
         rt::object!(assembler = Self::construct(state, Bytecode::Mov, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Mov".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            178,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"Mov".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 178);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let src_value = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        InterpreterAssembler::store_register_at_operand_index(this as *mut InterpreterAssembler, src_value, 1);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let src_value = self.load_register_at_operand_index(0);
+        self.store_register_at_operand_index(src_value, 1);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // Mov <src> <dst>
         //
         // Stores the value of register <src> to register <dst>.
@@ -737,7 +694,7 @@ impl MovAssembler {
 
 impl rt::Destroy for MovAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MovAssembler) { MovAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut MovAssembler) { MovAssembler::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -746,140 +703,60 @@ pub struct InterpreterLoadGlobalAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(InterpreterLoadGlobalAssembler, base: InterpreterAssembler);
+
 impl InterpreterLoadGlobalAssembler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        state: *mut CodeAssemblerState,
-        bytecode: Bytecode,
-        operand_scale: OperandScale,
-    ) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, operand_scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, operand_scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, operand_scale);
     }
 
     #[inline]
-    pub unsafe fn lda_global(
-        this: *mut Self,
-        slot_operand_index: i32,
-        name_operand_index: i32,
-        typeof_mode: TypeofMode,
-    ) {
-        let maybe_feedback_vector = InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler);
-        rt::object!(accessor_asm = AccessorAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler)));
+    pub unsafe fn lda_global(&self, slot_operand_index: i32, name_operand_index: i32, typeof_mode: TypeofMode) {
+        let maybe_feedback_vector = self.load_feedback_vector();
+        rt::object!(accessor_asm = AccessorAssembler::construct(self.state()));
         rt::scoped!(
             ExitPoint,
-            exit_point = {
-                rt::temp!(t, function<*const __policy_storage, *mut TNode<Object>>);
-                function::<*const __policy_storage, *mut TNode<Object>>::construct(
-                    t.p(),
-                    InterpreterLoadGlobalAssemblerLdaGlobalClosure_4 { this_: this },
-                );
-                ExitPoint::with_indirect_return_handler(this as *mut CodeStubAssembler, t.live())
-            }
-        );
-        rt::object!(
-            function_2<TNode<TaggedIndex>>,
-            lazy_slot = function_2::<TNode<TaggedIndex>>::construct::<InterpreterLoadGlobalAssemblerLdaGlobalClosure>(
-                InterpreterLoadGlobalAssemblerLdaGlobalClosure { this_: this, slot_operand_index }
+            exit_point = ExitPoint::with_indirect_return_handler(
+                self.p().cast(),
+                Ptr::to(
+                    &mut rt::scoped::<function<*const __policy_storage, *mut TNode<Object>>>(rt::function!(
+                        move |result: *mut TNode<Object>| {
+                            let result = *result;
+                            self.set_accumulator(result);
+                            self.dispatch();
+                        }
+                    ))
+                    .0
+                )
             )
         );
-        rt::object!(
-            function_2<TNode<Context>>,
-            lazy_context = function_2::<TNode<Context>>::construct::<InterpreterLoadGlobalAssemblerLdaGlobalClosure_2>(
-                InterpreterLoadGlobalAssemblerLdaGlobalClosure_2 { this_: this }
-            )
+        rt::scoped!(
+            function_3<TNode<TaggedIndex>>,
+            lazy_slot = rt::function!(move || self.bytecode_operand_feedback_slot_tagged_index(slot_operand_index))
         );
-        rt::object!(
-            function_2<TNode<Name>>,
-            lazy_name = function_2::<TNode<Name>>::construct::<InterpreterLoadGlobalAssemblerLdaGlobalClosure_3>(
-                InterpreterLoadGlobalAssemblerLdaGlobalClosure_3 { this_: this, name_operand_index }
-            )
+        rt::scoped!(function_3<TNode<Context>>, lazy_context = rt::function!(move || self.get_context()));
+        rt::scoped!(
+            function_3<TNode<Name>>,
+            lazy_name = rt::function!(move || -> TNode<Name> {
+                let name =
+                    cast!(self, self.load_constant_pool_entry_at_operand_index(name_operand_index), Object, Name);
+                name
+            })
         );
-        AccessorAssembler::load_global_ic(
-            accessor_asm,
+        accessor_asm.load_global_ic(
             TNode::from_t_node_feedback_vector_union(maybe_feedback_vector),
-            lazy_slot,
-            lazy_context,
-            lazy_name,
+            lazy_slot.p(),
+            lazy_context.p(),
+            lazy_name.p(),
             typeof_mode,
-            &raw mut exit_point,
+            exit_point.p(),
         );
     }
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterpreterLoadGlobalAssemblerLdaGlobalClosure_4 {
-    pub this_: *mut InterpreterLoadGlobalAssembler,
-}
-
-impl InterpreterLoadGlobalAssemblerLdaGlobalClosure_4 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, result: TNode<Object>) {
-        InterpreterAssembler::set_accumulator((*this).this_ as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch((*this).this_ as *mut InterpreterAssembler);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterpreterLoadGlobalAssemblerLdaGlobalClosure {
-    pub this_: *mut InterpreterLoadGlobalAssembler,
-    pub slot_operand_index: i32,
-}
-
-impl InterpreterLoadGlobalAssemblerLdaGlobalClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode<TaggedIndex> {
-        InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(
-            (*this).this_ as *mut InterpreterAssembler,
-            (*this).slot_operand_index,
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterpreterLoadGlobalAssemblerLdaGlobalClosure_2 {
-    pub this_: *mut InterpreterLoadGlobalAssembler,
-}
-
-impl InterpreterLoadGlobalAssemblerLdaGlobalClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode<Context> {
-        InterpreterAssembler::get_context((*this).this_ as *mut InterpreterAssembler)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterpreterLoadGlobalAssemblerLdaGlobalClosure_3 {
-    pub this_: *mut InterpreterLoadGlobalAssembler,
-    pub name_operand_index: i32,
-}
-
-impl InterpreterLoadGlobalAssemblerLdaGlobalClosure_3 {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode<Name> {
-        let name = cast_2!(
-            this,
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(
-                (*this).this_ as *mut InterpreterAssembler,
-                (*this).name_operand_index
-            ),
-            Name
-        );
-        name
-    }
-}
-
-rt::forward!(InterpreterLoadGlobalAssemblerLdaGlobalClosure_4 as CallWithArgs<TNode<Object>, ()>: call(this: *const Self, result: TNode<Object>) = Self::call);
-rt::forward!(InterpreterLoadGlobalAssemblerLdaGlobalClosure as Call<TNode<TaggedIndex>, 0>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
-rt::forward!(InterpreterLoadGlobalAssemblerLdaGlobalClosure_2 as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
-rt::forward!(InterpreterLoadGlobalAssemblerLdaGlobalClosure_3 as Call<TNode<Name>, 0>: call(this: *const Self) -> TNode<Name> = Self::call);
 
 /// lda_global <name_index> <slot>
 ///
@@ -891,35 +768,29 @@ pub struct LdaGlobalAssembler {
     pub base: InterpreterLoadGlobalAssembler,
 }
 
+rt::derives!(LdaGlobalAssembler, base: InterpreterLoadGlobalAssembler);
+
 impl LdaGlobalAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // lda_global <name_index> <slot>
         //
         // Load the global with name in constant pool entry <name_index> into the
         // accumulator using FeedBackVector slot <slot> outside of a typeof.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaGlobal, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaGlobal".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaGlobal".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             222,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterLoadGlobalAssembler::lda_global(
-            this as *mut InterpreterLoadGlobalAssembler,
-            SLOT_OPERAND_INDEX,
-            NAME_OPERAND_INDEX,
-            TypeofMode::NotInside,
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.lda_global(SLOT_OPERAND_INDEX, NAME_OPERAND_INDEX, TypeofMode::NotInside);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterLoadGlobalAssembler::destroy(this as *mut InterpreterLoadGlobalAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterLoadGlobalAssembler::destroy(self); }
 }
 
 pub const NAME_OPERAND_INDEX: i32 = 0;
@@ -928,8 +799,8 @@ pub const SLOT_OPERAND_INDEX: i32 = 1;
 
 impl LdaGlobalAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterLoadGlobalAssembler::construct(this as *mut InterpreterLoadGlobalAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterLoadGlobalAssembler::construct(self, state, bytecode, scale);
         // lda_global <name_index> <slot>
         //
         // Load the global with name in constant pool entry <name_index> into the
@@ -939,7 +810,7 @@ impl LdaGlobalAssembler {
 
 impl rt::Destroy for LdaGlobalAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdaGlobalAssembler) { LdaGlobalAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdaGlobalAssembler) { LdaGlobalAssembler::destroy(&*this) }
 }
 
 /// LdaGlobalInsideTypeof <name_index> <slot>
@@ -952,35 +823,29 @@ pub struct LdaGlobalInsideTypeofAssembler {
     pub base: InterpreterLoadGlobalAssembler,
 }
 
+rt::derives!(LdaGlobalInsideTypeofAssembler, base: InterpreterLoadGlobalAssembler);
+
 impl LdaGlobalInsideTypeofAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaGlobalInsideTypeof <name_index> <slot>
         //
         // Load the global with name in constant pool entry <name_index> into the
         // accumulator using FeedBackVector slot <slot> inside of a typeof.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaGlobalInsideTypeof, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaGlobalInsideTypeof".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaGlobalInsideTypeof".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             233,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterLoadGlobalAssembler::lda_global(
-            this as *mut InterpreterLoadGlobalAssembler,
-            GENERATE_IMPL_SLOT_OPERAND_INDEX,
-            GENERATE_IMPL_NAME_OPERAND_INDEX,
-            TypeofMode::Inside,
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.lda_global(GENERATE_IMPL_SLOT_OPERAND_INDEX, GENERATE_IMPL_NAME_OPERAND_INDEX, TypeofMode::Inside);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterLoadGlobalAssembler::destroy(this as *mut InterpreterLoadGlobalAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterLoadGlobalAssembler::destroy(self); }
 }
 
 pub const GENERATE_IMPL_NAME_OPERAND_INDEX: i32 = 0;
@@ -989,8 +854,8 @@ pub const GENERATE_IMPL_SLOT_OPERAND_INDEX: i32 = 1;
 
 impl LdaGlobalInsideTypeofAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterLoadGlobalAssembler::construct(this as *mut InterpreterLoadGlobalAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterLoadGlobalAssembler::construct(self, state, bytecode, scale);
         // LdaGlobalInsideTypeof <name_index> <slot>
         //
         // Load the global with name in constant pool entry <name_index> into the
@@ -1000,7 +865,7 @@ impl LdaGlobalInsideTypeofAssembler {
 
 impl rt::Destroy for LdaGlobalInsideTypeofAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdaGlobalInsideTypeofAssembler) { LdaGlobalInsideTypeofAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdaGlobalInsideTypeofAssembler) { LdaGlobalInsideTypeofAssembler::destroy(&*this) }
 }
 
 /// StaGlobal <name_index> <slot>
@@ -1013,38 +878,31 @@ pub struct StaGlobalAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(StaGlobalAssembler, base: InterpreterAssembler);
+
 impl StaGlobalAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // StaGlobal <name_index> <slot>
         //
         // Store the value in the accumulator into the global with name in constant pool
         // entry <name_index> using FeedBackVector slot <slot>.
         rt::object!(assembler = Self::construct(state, Bytecode::StaGlobal, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"StaGlobal".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"StaGlobal".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             244,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let context = self.get_context();
         // Store the global via the StoreGlobalIC.
-        let name = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(this as *mut InterpreterAssembler, 0),
-            Name
-        );
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let slot =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 1);
-        let maybe_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(
-            InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler),
-        );
-        let result = CodeAssembler::call_builtin_with_4_args::<Object, _, _, _, _>(
-            this as *mut CodeAssembler,
+        let name = cast!(self, self.load_constant_pool_entry_at_operand_index(0), Object, Name);
+        let value = self.get_accumulator();
+        let slot = self.bytecode_operand_feedback_slot_tagged_index(1);
+        let maybe_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(self.load_feedback_vector());
+        let result = self.call_builtin_with_4_args::<Object, Name, Object, TaggedIndex, HeapObject>(
             builtin::StoreGlobalIC,
             TNode::from_t_node_context(context),
             name,
@@ -1057,16 +915,16 @@ impl StaGlobalAssembler {
         // doesn't really matter what we write to the accumulator here, since we
         // restore to the correct value on the outside. Storing the result means we
         // don't need to keep unnecessary state alive across the callstub.
-        InterpreterAssembler::clobber_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.clobber_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // StaGlobal <name_index> <slot>
         //
         // Store the value in the accumulator into the global with name in constant pool
@@ -1076,7 +934,7 @@ impl StaGlobalAssembler {
 
 impl rt::Destroy for StaGlobalAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StaGlobalAssembler) { StaGlobalAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut StaGlobalAssembler) { StaGlobalAssembler::destroy(&*this) }
 }
 
 /// lda_context_slot_no_cell <context> <slot_index> <depth>
@@ -1089,53 +947,40 @@ pub struct LdaContextSlotNoCellAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LdaContextSlotNoCellAssembler, base: InterpreterAssembler);
+
 impl LdaContextSlotNoCellAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // lda_context_slot_no_cell <context> <slot_index> <depth>
         //
         // Load the object in |slot_index| of the context at |depth| in the context
         // chain starting at |context| into the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaContextSlotNoCell, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaContextSlotNoCell".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaContextSlotNoCell".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             269,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            Context
-        );
-        let slot_index = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_context_slot(
-                this as *mut InterpreterAssembler,
-                1,
-            )),
-        );
-        let depth = InterpreterAssembler::bytecode_operand_u_imm(this as *mut InterpreterAssembler, 2);
-        let slot_context =
-            InterpreterAssembler::get_context_at_depth(this as *mut InterpreterAssembler, context, depth);
-        let result = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
-            &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-            slot_context,
-            slot_index,
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let context = cast!(self, self.load_register_at_operand_index(0), Object, Context);
+        let slot_index = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_context_slot(1)));
+        let depth = self.bytecode_operand_u_imm(2);
+        let slot_context = self.get_context_at_depth(context, depth);
+        let result =
+            self.base_torque_generated_exported_macros_assembler.LoadContextElementNoCell(slot_context, slot_index);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // lda_context_slot_no_cell <context> <slot_index> <depth>
         //
         // Load the object in |slot_index| of the context at |depth| in the context
@@ -1145,7 +990,7 @@ impl LdaContextSlotNoCellAssembler {
 
 impl rt::Destroy for LdaContextSlotNoCellAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdaContextSlotNoCellAssembler) { LdaContextSlotNoCellAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdaContextSlotNoCellAssembler) { LdaContextSlotNoCellAssembler::destroy(&*this) }
 }
 
 /// LdaContextSlot <context> <slot_index> <depth>
@@ -1158,53 +1003,39 @@ pub struct LdaContextSlotAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LdaContextSlotAssembler, base: InterpreterAssembler);
+
 impl LdaContextSlotAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaContextSlot <context> <slot_index> <depth>
         //
         // Load the object in |slot_index| of the context at |depth| in the context
         // chain starting at |context| into the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaContextSlot, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaContextSlot".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaContextSlot".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             283,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            Context
-        );
-        let slot_index = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_context_slot(
-                this as *mut InterpreterAssembler,
-                1,
-            )),
-        );
-        let depth = InterpreterAssembler::bytecode_operand_u_imm(this as *mut InterpreterAssembler, 2);
-        let slot_context =
-            InterpreterAssembler::get_context_at_depth(this as *mut InterpreterAssembler, context, depth);
-        let result = TorqueGeneratedExportedMacrosAssembler::LoadContextElement(
-            &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-            slot_context,
-            slot_index,
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let context = cast!(self, self.load_register_at_operand_index(0), Object, Context);
+        let slot_index = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_context_slot(1)));
+        let depth = self.bytecode_operand_u_imm(2);
+        let slot_context = self.get_context_at_depth(context, depth);
+        let result = self.base_torque_generated_exported_macros_assembler.LoadContextElement(slot_context, slot_index);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // LdaContextSlot <context> <slot_index> <depth>
         //
         // Load the object in |slot_index| of the context at |depth| in the context
@@ -1214,7 +1045,7 @@ impl LdaContextSlotAssembler {
 
 impl rt::Destroy for LdaContextSlotAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdaContextSlotAssembler) { LdaContextSlotAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdaContextSlotAssembler) { LdaContextSlotAssembler::destroy(&*this) }
 }
 
 /// LdaImmutableContextSlot <context> <slot_index> <depth>
@@ -1227,53 +1058,40 @@ pub struct LdaImmutableContextSlotAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LdaImmutableContextSlotAssembler, base: InterpreterAssembler);
+
 impl LdaImmutableContextSlotAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaImmutableContextSlot <context> <slot_index> <depth>
         //
         // Load the object in |slot_index| of the context at |depth| in the context
         // chain starting at |context| into the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaImmutableContextSlot, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaImmutableContextSlot".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaImmutableContextSlot".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             297,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            Context
-        );
-        let slot_index = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_context_slot(
-                this as *mut InterpreterAssembler,
-                1,
-            )),
-        );
-        let depth = InterpreterAssembler::bytecode_operand_u_imm(this as *mut InterpreterAssembler, 2);
-        let slot_context =
-            InterpreterAssembler::get_context_at_depth(this as *mut InterpreterAssembler, context, depth);
-        let result = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
-            &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-            slot_context,
-            slot_index,
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let context = cast!(self, self.load_register_at_operand_index(0), Object, Context);
+        let slot_index = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_context_slot(1)));
+        let depth = self.bytecode_operand_u_imm(2);
+        let slot_context = self.get_context_at_depth(context, depth);
+        let result =
+            self.base_torque_generated_exported_macros_assembler.LoadContextElementNoCell(slot_context, slot_index);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // LdaImmutableContextSlot <context> <slot_index> <depth>
         //
         // Load the object in |slot_index| of the context at |depth| in the context
@@ -1283,7 +1101,7 @@ impl LdaImmutableContextSlotAssembler {
 
 impl rt::Destroy for LdaImmutableContextSlotAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdaImmutableContextSlotAssembler) { LdaImmutableContextSlotAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdaImmutableContextSlotAssembler) { LdaImmutableContextSlotAssembler::destroy(&*this) }
 }
 
 /// LdaCurrentContextSlotNoCell <slot_index>
@@ -1295,45 +1113,37 @@ pub struct LdaCurrentContextSlotNoCellAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LdaCurrentContextSlotNoCellAssembler, base: InterpreterAssembler);
+
 impl LdaCurrentContextSlotNoCellAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaCurrentContextSlotNoCell <slot_index>
         //
         // Load the object in |slot_index| of the current context into the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaCurrentContextSlotNoCell, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaCurrentContextSlotNoCell".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaCurrentContextSlotNoCell".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             310,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let slot_index = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_context_slot(
-                this as *mut InterpreterAssembler,
-                0,
-            )),
-        );
-        let slot_context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
-            &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-            slot_context,
-            slot_index,
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let slot_index = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_context_slot(0)));
+        let slot_context = self.get_context();
+        let result =
+            self.base_torque_generated_exported_macros_assembler.LoadContextElementNoCell(slot_context, slot_index);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // LdaCurrentContextSlotNoCell <slot_index>
         //
         // Load the object in |slot_index| of the current context into the accumulator.
@@ -1343,7 +1153,7 @@ impl LdaCurrentContextSlotNoCellAssembler {
 impl rt::Destroy for LdaCurrentContextSlotNoCellAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut LdaCurrentContextSlotNoCellAssembler) {
-        LdaCurrentContextSlotNoCellAssembler::destroy(this)
+        LdaCurrentContextSlotNoCellAssembler::destroy(&*this)
     }
 }
 
@@ -1356,45 +1166,36 @@ pub struct LdaCurrentContextSlotAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LdaCurrentContextSlotAssembler, base: InterpreterAssembler);
+
 impl LdaCurrentContextSlotAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaCurrentContextSlot <slot_index>
         //
         // Load the object in |slot_index| of the current context into the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaCurrentContextSlot, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaCurrentContextSlot".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaCurrentContextSlot".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             321,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let slot_index = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_context_slot(
-                this as *mut InterpreterAssembler,
-                0,
-            )),
-        );
-        let slot_context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result = TorqueGeneratedExportedMacrosAssembler::LoadContextElement(
-            &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-            slot_context,
-            slot_index,
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let slot_index = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_context_slot(0)));
+        let slot_context = self.get_context();
+        let result = self.base_torque_generated_exported_macros_assembler.LoadContextElement(slot_context, slot_index);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // LdaCurrentContextSlot <slot_index>
         //
         // Load the object in |slot_index| of the current context into the accumulator.
@@ -1403,7 +1204,7 @@ impl LdaCurrentContextSlotAssembler {
 
 impl rt::Destroy for LdaCurrentContextSlotAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdaCurrentContextSlotAssembler) { LdaCurrentContextSlotAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdaCurrentContextSlotAssembler) { LdaCurrentContextSlotAssembler::destroy(&*this) }
 }
 
 /// LdaImmutableCurrentContextSlot <slot_index>
@@ -1415,45 +1216,37 @@ pub struct LdaImmutableCurrentContextSlotAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LdaImmutableCurrentContextSlotAssembler, base: InterpreterAssembler);
+
 impl LdaImmutableCurrentContextSlotAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaImmutableCurrentContextSlot <slot_index>
         //
         // Load the object in |slot_index| of the current context into the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaImmutableCurrentContextSlot, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaImmutableCurrentContextSlot".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaImmutableCurrentContextSlot".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             332,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let slot_index = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_context_slot(
-                this as *mut InterpreterAssembler,
-                0,
-            )),
-        );
-        let slot_context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
-            &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-            slot_context,
-            slot_index,
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let slot_index = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_context_slot(0)));
+        let slot_context = self.get_context();
+        let result =
+            self.base_torque_generated_exported_macros_assembler.LoadContextElementNoCell(slot_context, slot_index);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // LdaImmutableCurrentContextSlot <slot_index>
         //
         // Load the object in |slot_index| of the current context into the accumulator.
@@ -1463,7 +1256,7 @@ impl LdaImmutableCurrentContextSlotAssembler {
 impl rt::Destroy for LdaImmutableCurrentContextSlotAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut LdaImmutableCurrentContextSlotAssembler) {
-        LdaImmutableCurrentContextSlotAssembler::destroy(this)
+        LdaImmutableCurrentContextSlotAssembler::destroy(&*this)
     }
 }
 
@@ -1477,54 +1270,39 @@ pub struct StaContextSlotNoCellAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(StaContextSlotNoCellAssembler, base: InterpreterAssembler);
+
 impl StaContextSlotNoCellAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // sta_context_slot_no_cell <context> <slot_index> <depth>
         //
         // Stores the object in the accumulator into |slot_index| of the context at
         // |depth| in the context chain starting at |context|.
         rt::object!(assembler = Self::construct(state, Bytecode::StaContextSlotNoCell, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"StaContextSlotNoCell".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"StaContextSlotNoCell".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             344,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let context = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            Context
-        );
-        let slot_index = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_context_slot(
-                this as *mut InterpreterAssembler,
-                1,
-            )),
-        );
-        let depth = InterpreterAssembler::bytecode_operand_u_imm(this as *mut InterpreterAssembler, 2);
-        let slot_context =
-            InterpreterAssembler::get_context_at_depth(this as *mut InterpreterAssembler, context, depth);
-        TorqueGeneratedExportedMacrosAssembler::StoreContextElementNoCell(
-            &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-            slot_context,
-            slot_index,
-            value,
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
+        let context = cast!(self, self.load_register_at_operand_index(0), Object, Context);
+        let slot_index = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_context_slot(1)));
+        let depth = self.bytecode_operand_u_imm(2);
+        let slot_context = self.get_context_at_depth(context, depth);
+        self.base_torque_generated_exported_macros_assembler.StoreContextElementNoCell(slot_context, slot_index, value);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // sta_context_slot_no_cell <context> <slot_index> <depth>
         //
         // Stores the object in the accumulator into |slot_index| of the context at
@@ -1534,7 +1312,7 @@ impl StaContextSlotNoCellAssembler {
 
 impl rt::Destroy for StaContextSlotNoCellAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StaContextSlotNoCellAssembler) { StaContextSlotNoCellAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut StaContextSlotNoCellAssembler) { StaContextSlotNoCellAssembler::destroy(&*this) }
 }
 
 /// StaCurrentContextSlotNoCell <slot_index>
@@ -1547,47 +1325,37 @@ pub struct StaCurrentContextSlotNoCellAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(StaCurrentContextSlotNoCellAssembler, base: InterpreterAssembler);
+
 impl StaCurrentContextSlotNoCellAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // StaCurrentContextSlotNoCell <slot_index>
         //
         // Stores the object in the accumulator into |slot_index| of the current
         // context.
         rt::object!(assembler = Self::construct(state, Bytecode::StaCurrentContextSlotNoCell, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"StaCurrentContextSlotNoCell".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"StaCurrentContextSlotNoCell".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             358,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let slot_index = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_context_slot(
-                this as *mut InterpreterAssembler,
-                0,
-            )),
-        );
-        let slot_context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        TorqueGeneratedExportedMacrosAssembler::StoreContextElementNoCell(
-            &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-            slot_context,
-            slot_index,
-            value,
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
+        let slot_index = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_context_slot(0)));
+        let slot_context = self.get_context();
+        self.base_torque_generated_exported_macros_assembler.StoreContextElementNoCell(slot_context, slot_index, value);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // StaCurrentContextSlotNoCell <slot_index>
         //
         // Stores the object in the accumulator into |slot_index| of the current
@@ -1598,7 +1366,7 @@ impl StaCurrentContextSlotNoCellAssembler {
 impl rt::Destroy for StaCurrentContextSlotNoCellAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut StaCurrentContextSlotNoCellAssembler) {
-        StaCurrentContextSlotNoCellAssembler::destroy(this)
+        StaCurrentContextSlotNoCellAssembler::destroy(&*this)
     }
 }
 
@@ -1612,54 +1380,39 @@ pub struct StaContextSlotAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(StaContextSlotAssembler, base: InterpreterAssembler);
+
 impl StaContextSlotAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // StaContextSlot <context> <slot_index> <depth>
         //
         // Stores the object in the accumulator into |slot_index| of the script context
         // at |depth| in the context chain starting at |context|.
         rt::object!(assembler = Self::construct(state, Bytecode::StaContextSlot, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"StaContextSlot".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"StaContextSlot".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             370,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let context = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            Context
-        );
-        let slot_index = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_context_slot(
-                this as *mut InterpreterAssembler,
-                1,
-            )),
-        );
-        let depth = InterpreterAssembler::bytecode_operand_u_imm(this as *mut InterpreterAssembler, 2);
-        let slot_context =
-            InterpreterAssembler::get_context_at_depth(this as *mut InterpreterAssembler, context, depth);
-        TorqueGeneratedExportedMacrosAssembler::StoreContextElement(
-            &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-            slot_context,
-            slot_index,
-            value,
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
+        let context = cast!(self, self.load_register_at_operand_index(0), Object, Context);
+        let slot_index = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_context_slot(1)));
+        let depth = self.bytecode_operand_u_imm(2);
+        let slot_context = self.get_context_at_depth(context, depth);
+        self.base_torque_generated_exported_macros_assembler.StoreContextElement(slot_context, slot_index, value);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // StaContextSlot <context> <slot_index> <depth>
         //
         // Stores the object in the accumulator into |slot_index| of the script context
@@ -1669,7 +1422,7 @@ impl StaContextSlotAssembler {
 
 impl rt::Destroy for StaContextSlotAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StaContextSlotAssembler) { StaContextSlotAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut StaContextSlotAssembler) { StaContextSlotAssembler::destroy(&*this) }
 }
 
 /// StaCurrentContextSlot <slot_index>
@@ -1682,47 +1435,37 @@ pub struct StaCurrentContextSlotAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(StaCurrentContextSlotAssembler, base: InterpreterAssembler);
+
 impl StaCurrentContextSlotAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // StaCurrentContextSlot <slot_index>
         //
         // Stores the object in the accumulator into |slot_index| of the current
         // context (which has to be a script context).
         rt::object!(assembler = Self::construct(state, Bytecode::StaCurrentContextSlot, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"StaCurrentContextSlot".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"StaCurrentContextSlot".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             384,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let slot_index = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_context_slot(
-                this as *mut InterpreterAssembler,
-                0,
-            )),
-        );
-        let slot_context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        TorqueGeneratedExportedMacrosAssembler::StoreContextElement(
-            &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-            slot_context,
-            slot_index,
-            value,
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
+        let slot_index = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_context_slot(0)));
+        let slot_context = self.get_context();
+        self.base_torque_generated_exported_macros_assembler.StoreContextElement(slot_context, slot_index, value);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // StaCurrentContextSlot <slot_index>
         //
         // Stores the object in the accumulator into |slot_index| of the current
@@ -1732,7 +1475,7 @@ impl StaCurrentContextSlotAssembler {
 
 impl rt::Destroy for StaCurrentContextSlotAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StaCurrentContextSlotAssembler) { StaCurrentContextSlotAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut StaCurrentContextSlotAssembler) { StaCurrentContextSlotAssembler::destroy(&*this) }
 }
 
 /// LdaLookupSlot <name_index>
@@ -1745,45 +1488,41 @@ pub struct LdaLookupSlotAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LdaLookupSlotAssembler, base: InterpreterAssembler);
+
 impl LdaLookupSlotAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaLookupSlot <name_index>
         //
         // Lookup the object with the name in constant pool entry |name_index|
         // dynamically.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaLookupSlot, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaLookupSlot".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaLookupSlot".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             396,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let name = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(this as *mut InterpreterAssembler, 0),
-            Name
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::call_runtime_with_arg_2::<Object, _>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let name = cast!(self, self.load_constant_pool_entry_at_operand_index(0), Object, Name);
+        let context = self.get_context();
+        let result = self.call_runtime_with_arg_2::<Object, Name>(
             FunctionId::LoadLookupSlot,
             TNode::from_t_node_context(context),
             name,
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // LdaLookupSlot <name_index>
         //
         // Lookup the object with the name in constant pool entry |name_index|
@@ -1793,7 +1532,7 @@ impl LdaLookupSlotAssembler {
 
 impl rt::Destroy for LdaLookupSlotAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdaLookupSlotAssembler) { LdaLookupSlotAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdaLookupSlotAssembler) { LdaLookupSlotAssembler::destroy(&*this) }
 }
 
 /// LdaLookupSlotInsideTypeof <name_index>
@@ -1806,45 +1545,41 @@ pub struct LdaLookupSlotInsideTypeofAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LdaLookupSlotInsideTypeofAssembler, base: InterpreterAssembler);
+
 impl LdaLookupSlotInsideTypeofAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaLookupSlotInsideTypeof <name_index>
         //
         // Lookup the object with the name in constant pool entry |name_index|
         // dynamically without causing a NoReferenceError.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaLookupSlotInsideTypeof, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaLookupSlotInsideTypeof".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaLookupSlotInsideTypeof".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             408,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let name = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(this as *mut InterpreterAssembler, 0),
-            Name
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::call_runtime_with_arg_2::<Object, _>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let name = cast!(self, self.load_constant_pool_entry_at_operand_index(0), Object, Name);
+        let context = self.get_context();
+        let result = self.call_runtime_with_arg_2::<Object, Name>(
             FunctionId::LoadLookupSlotInsideTypeof,
             TNode::from_t_node_context(context),
             name,
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // LdaLookupSlotInsideTypeof <name_index>
         //
         // Lookup the object with the name in constant pool entry |name_index|
@@ -1855,7 +1590,7 @@ impl LdaLookupSlotInsideTypeofAssembler {
 impl rt::Destroy for LdaLookupSlotInsideTypeofAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut LdaLookupSlotInsideTypeofAssembler) {
-        LdaLookupSlotInsideTypeofAssembler::destroy(this)
+        LdaLookupSlotInsideTypeofAssembler::destroy(&*this)
     }
 }
 
@@ -1865,72 +1600,40 @@ pub struct InterpreterLookupContextSlotAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(InterpreterLookupContextSlotAssembler, base: InterpreterAssembler);
+
 impl InterpreterLookupContextSlotAssembler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        state: *mut CodeAssemblerState,
-        bytecode: Bytecode,
-        operand_scale: OperandScale,
-    ) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, operand_scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, operand_scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, operand_scale);
     }
 
     #[inline]
-    pub unsafe fn lookup_context_slot(this: *mut Self, function_id: FunctionId, kind: ContextMode) {
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let slot_index = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_context_slot(
-                this as *mut InterpreterAssembler,
-                1,
-            )),
-        );
-        let depth = InterpreterAssembler::bytecode_operand_u_imm(this as *mut InterpreterAssembler, 2);
-        rt::object!(
-            slowpath = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-        );
+    pub unsafe fn lookup_context_slot(&self, function_id: FunctionId, kind: ContextMode) {
+        let context = self.get_context();
+        let slot_index = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_context_slot(1)));
+        let depth = self.bytecode_operand_u_imm(2);
+        rt::object!(slowpath = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
         // Check for context extensions to allow the fast path.
-        let slot_context = CodeStubAssembler::goto_if_has_context_extension_up_to_depth(
-            this as *mut CodeStubAssembler,
-            context,
-            depth,
-            slowpath,
-        );
+        let slot_context = self.goto_if_has_context_extension_up_to_depth(context, depth, slowpath);
         // Fast path does a normal load context.
         let result: TNode<Object> = if matches!(kind, ContextMode::HasContextCells) {
-            TorqueGeneratedExportedMacrosAssembler::LoadContextElement(
-                &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                slot_context,
-                slot_index,
-            )
+            self.base_torque_generated_exported_macros_assembler.LoadContextElement(slot_context, slot_index)
         } else {
-            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
-                &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                slot_context,
-                slot_index,
-            )
+            self.base_torque_generated_exported_macros_assembler.LoadContextElementNoCell(slot_context, slot_index)
         };
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
         // Slow path when we have to call out to the runtime.
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, slowpath);
-        let name = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(this as *mut InterpreterAssembler, 0),
-            Name
-        );
-        let result = CodeAssembler::call_runtime_with_arg_2::<Object, _>(
-            this as *mut CodeAssembler,
-            function_id,
-            TNode::from_t_node_context(context),
-            name,
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.bind(slowpath);
+        let name = cast!(self, self.load_constant_pool_entry_at_operand_index(0), Object, Name);
+        let result =
+            self.call_runtime_with_arg_2::<Object, Name>(function_id, TNode::from_t_node_context(context), name);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 }
 
@@ -1944,43 +1647,33 @@ pub struct LdaLookupContextSlotNoCellAssembler {
     pub base: InterpreterLookupContextSlotAssembler,
 }
 
+rt::derives!(LdaLookupContextSlotNoCellAssembler, base: InterpreterLookupContextSlotAssembler);
+
 impl LdaLookupContextSlotNoCellAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaLookupContextSlot <name_index>
         //
         // Lookup the object with the name in constant pool entry |name_index|
         // dynamically.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaLookupContextSlotNoCell, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaLookupContextSlotNoCell".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaLookupContextSlotNoCell".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             461,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterLookupContextSlotAssembler::lookup_context_slot(
-            this as *mut InterpreterLookupContextSlotAssembler,
-            FunctionId::LoadLookupSlot,
-            ContextMode::NoContextCells,
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.lookup_context_slot(FunctionId::LoadLookupSlot, ContextMode::NoContextCells);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterLookupContextSlotAssembler::destroy(this as *mut InterpreterLookupContextSlotAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterLookupContextSlotAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterLookupContextSlotAssembler::construct(
-            this as *mut InterpreterLookupContextSlotAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterLookupContextSlotAssembler::construct(self, state, bytecode, scale);
         // LdaLookupContextSlot <name_index>
         //
         // Lookup the object with the name in constant pool entry |name_index|
@@ -1991,7 +1684,7 @@ impl LdaLookupContextSlotNoCellAssembler {
 impl rt::Destroy for LdaLookupContextSlotNoCellAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut LdaLookupContextSlotNoCellAssembler) {
-        LdaLookupContextSlotNoCellAssembler::destroy(this)
+        LdaLookupContextSlotNoCellAssembler::destroy(&*this)
     }
 }
 
@@ -2005,43 +1698,33 @@ pub struct LdaLookupContextSlotAssembler {
     pub base: InterpreterLookupContextSlotAssembler,
 }
 
+rt::derives!(LdaLookupContextSlotAssembler, base: InterpreterLookupContextSlotAssembler);
+
 impl LdaLookupContextSlotAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaLookupContextSlot <name_index>
         //
         // Lookup the object with the name in constant pool entry |name_index|
         // dynamically.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaLookupContextSlot, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaLookupContextSlot".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaLookupContextSlot".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             469,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterLookupContextSlotAssembler::lookup_context_slot(
-            this as *mut InterpreterLookupContextSlotAssembler,
-            FunctionId::LoadLookupSlot,
-            ContextMode::HasContextCells,
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.lookup_context_slot(FunctionId::LoadLookupSlot, ContextMode::HasContextCells);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterLookupContextSlotAssembler::destroy(this as *mut InterpreterLookupContextSlotAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterLookupContextSlotAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterLookupContextSlotAssembler::construct(
-            this as *mut InterpreterLookupContextSlotAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterLookupContextSlotAssembler::construct(self, state, bytecode, scale);
         // LdaLookupContextSlot <name_index>
         //
         // Lookup the object with the name in constant pool entry |name_index|
@@ -2051,7 +1734,7 @@ impl LdaLookupContextSlotAssembler {
 
 impl rt::Destroy for LdaLookupContextSlotAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdaLookupContextSlotAssembler) { LdaLookupContextSlotAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdaLookupContextSlotAssembler) { LdaLookupContextSlotAssembler::destroy(&*this) }
 }
 
 /// LdaLookupContextSlotInsideTypeof <name_index>
@@ -2064,43 +1747,33 @@ pub struct LdaLookupContextSlotNoCellInsideTypeofAssembler {
     pub base: InterpreterLookupContextSlotAssembler,
 }
 
+rt::derives!(LdaLookupContextSlotNoCellInsideTypeofAssembler, base: InterpreterLookupContextSlotAssembler);
+
 impl LdaLookupContextSlotNoCellInsideTypeofAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaLookupContextSlotInsideTypeof <name_index>
         //
         // Lookup the object with the name in constant pool entry |name_index|
         // dynamically without causing a NoReferenceError.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaLookupContextSlotNoCellInsideTypeof, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaLookupContextSlotNoCellInsideTypeof".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaLookupContextSlotNoCellInsideTypeof".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             478,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterLookupContextSlotAssembler::lookup_context_slot(
-            this as *mut InterpreterLookupContextSlotAssembler,
-            FunctionId::LoadLookupSlotInsideTypeof,
-            ContextMode::NoContextCells,
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.lookup_context_slot(FunctionId::LoadLookupSlotInsideTypeof, ContextMode::NoContextCells);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterLookupContextSlotAssembler::destroy(this as *mut InterpreterLookupContextSlotAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterLookupContextSlotAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterLookupContextSlotAssembler::construct(
-            this as *mut InterpreterLookupContextSlotAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterLookupContextSlotAssembler::construct(self, state, bytecode, scale);
         // LdaLookupContextSlotInsideTypeof <name_index>
         //
         // Lookup the object with the name in constant pool entry |name_index|
@@ -2111,7 +1784,7 @@ impl LdaLookupContextSlotNoCellInsideTypeofAssembler {
 impl rt::Destroy for LdaLookupContextSlotNoCellInsideTypeofAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut LdaLookupContextSlotNoCellInsideTypeofAssembler) {
-        LdaLookupContextSlotNoCellInsideTypeofAssembler::destroy(this)
+        LdaLookupContextSlotNoCellInsideTypeofAssembler::destroy(&*this)
     }
 }
 
@@ -2125,43 +1798,33 @@ pub struct LdaLookupContextSlotInsideTypeofAssembler {
     pub base: InterpreterLookupContextSlotAssembler,
 }
 
+rt::derives!(LdaLookupContextSlotInsideTypeofAssembler, base: InterpreterLookupContextSlotAssembler);
+
 impl LdaLookupContextSlotInsideTypeofAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaLookupContextSlotInsideTypeof <name_index>
         //
         // Lookup the object with the name in constant pool entry |name_index|
         // dynamically without causing a NoReferenceError.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaLookupContextSlotInsideTypeof, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaLookupContextSlotInsideTypeof".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaLookupContextSlotInsideTypeof".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             488,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterLookupContextSlotAssembler::lookup_context_slot(
-            this as *mut InterpreterLookupContextSlotAssembler,
-            FunctionId::LoadLookupSlotInsideTypeof,
-            ContextMode::HasContextCells,
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.lookup_context_slot(FunctionId::LoadLookupSlotInsideTypeof, ContextMode::HasContextCells);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterLookupContextSlotAssembler::destroy(this as *mut InterpreterLookupContextSlotAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterLookupContextSlotAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterLookupContextSlotAssembler::construct(
-            this as *mut InterpreterLookupContextSlotAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterLookupContextSlotAssembler::construct(self, state, bytecode, scale);
         // LdaLookupContextSlotInsideTypeof <name_index>
         //
         // Lookup the object with the name in constant pool entry |name_index|
@@ -2172,7 +1835,7 @@ impl LdaLookupContextSlotInsideTypeofAssembler {
 impl rt::Destroy for LdaLookupContextSlotInsideTypeofAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut LdaLookupContextSlotInsideTypeofAssembler) {
-        LdaLookupContextSlotInsideTypeofAssembler::destroy(this)
+        LdaLookupContextSlotInsideTypeofAssembler::destroy(&*this)
     }
 }
 
@@ -2182,68 +1845,38 @@ pub struct InterpreterLookupGlobalAssembler {
     pub base: InterpreterLoadGlobalAssembler,
 }
 
+rt::derives!(InterpreterLookupGlobalAssembler, base: InterpreterLoadGlobalAssembler);
+
 impl InterpreterLookupGlobalAssembler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterLoadGlobalAssembler::destroy(this as *mut InterpreterLoadGlobalAssembler);
+    pub unsafe fn destroy(&self) { InterpreterLoadGlobalAssembler::destroy(self); }
+
+    #[inline]
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, operand_scale: OperandScale) {
+        InterpreterLoadGlobalAssembler::construct(self, state, bytecode, operand_scale);
     }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        state: *mut CodeAssemblerState,
-        bytecode: Bytecode,
-        operand_scale: OperandScale,
-    ) {
-        InterpreterLoadGlobalAssembler::construct(
-            this as *mut InterpreterLoadGlobalAssembler,
-            state,
-            bytecode,
-            operand_scale,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn lookup_global_slot(this: *mut Self, function_id: FunctionId) {
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let depth = InterpreterAssembler::bytecode_operand_u_imm(this as *mut InterpreterAssembler, 2);
-        rt::object!(
-            slowpath = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-        );
+    pub unsafe fn lookup_global_slot(&self, function_id: FunctionId) {
+        let context = self.get_context();
+        let depth = self.bytecode_operand_u_imm(2);
+        rt::object!(slowpath = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
         // Check for context extensions to allow the fast path
-        CodeStubAssembler::goto_if_has_context_extension_up_to_depth(
-            this as *mut CodeStubAssembler,
-            context,
-            depth,
-            slowpath,
-        );
+        self.goto_if_has_context_extension_up_to_depth(context, depth, slowpath);
         // Fast path does a normal load global
         let typeof_mode: TypeofMode = if matches!(function_id, FunctionId::LoadLookupSlotInsideTypeof) {
             TypeofMode::Inside
         } else {
             TypeofMode::NotInside
         };
-        InterpreterLoadGlobalAssembler::lda_global(
-            this as *mut InterpreterLoadGlobalAssembler,
-            LOOKUP_GLOBAL_SLOT_SLOT_OPERAND_INDEX,
-            LOOKUP_GLOBAL_SLOT_NAME_OPERAND_INDEX,
-            typeof_mode,
-        );
+        self.lda_global(LOOKUP_GLOBAL_SLOT_SLOT_OPERAND_INDEX, LOOKUP_GLOBAL_SLOT_NAME_OPERAND_INDEX, typeof_mode);
         // Slow path when we have to call out to the runtime
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, slowpath);
-        let name = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(this as *mut InterpreterAssembler, 0),
-            Name
-        );
-        let result = CodeAssembler::call_runtime_with_arg_2::<Object, _>(
-            this as *mut CodeAssembler,
-            function_id,
-            TNode::from_t_node_context(context),
-            name,
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.bind(slowpath);
+        let name = cast!(self, self.load_constant_pool_entry_at_operand_index(0), Object, Name);
+        let result =
+            self.call_runtime_with_arg_2::<Object, Name>(function_id, TNode::from_t_node_context(context), name);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 }
 
@@ -2261,42 +1894,31 @@ pub struct LdaLookupGlobalSlotAssembler {
     pub base: InterpreterLookupGlobalAssembler,
 }
 
+rt::derives!(LdaLookupGlobalSlotAssembler, base: InterpreterLookupGlobalAssembler);
+
 impl LdaLookupGlobalSlotAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaLookupGlobalSlot <name_index> <feedback_slot> <depth>
         //
         // Lookup the object with the name in constant pool entry |name_index|
         // dynamically.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaLookupGlobalSlot, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaLookupGlobalSlot".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaLookupGlobalSlot".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             536,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterLookupGlobalAssembler::lookup_global_slot(
-            this as *mut InterpreterLookupGlobalAssembler,
-            FunctionId::LoadLookupSlot,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.lookup_global_slot(FunctionId::LoadLookupSlot); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterLookupGlobalAssembler::destroy(this as *mut InterpreterLookupGlobalAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterLookupGlobalAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterLookupGlobalAssembler::construct(
-            this as *mut InterpreterLookupGlobalAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterLookupGlobalAssembler::construct(self, state, bytecode, scale);
         // LdaLookupGlobalSlot <name_index> <feedback_slot> <depth>
         //
         // Lookup the object with the name in constant pool entry |name_index|
@@ -2306,7 +1928,7 @@ impl LdaLookupGlobalSlotAssembler {
 
 impl rt::Destroy for LdaLookupGlobalSlotAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdaLookupGlobalSlotAssembler) { LdaLookupGlobalSlotAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdaLookupGlobalSlotAssembler) { LdaLookupGlobalSlotAssembler::destroy(&*this) }
 }
 
 /// LdaLookupGlobalSlotInsideTypeof <name_index> <feedback_slot> <depth>
@@ -2319,42 +1941,31 @@ pub struct LdaLookupGlobalSlotInsideTypeofAssembler {
     pub base: InterpreterLookupGlobalAssembler,
 }
 
+rt::derives!(LdaLookupGlobalSlotInsideTypeofAssembler, base: InterpreterLookupGlobalAssembler);
+
 impl LdaLookupGlobalSlotInsideTypeofAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LdaLookupGlobalSlotInsideTypeof <name_index> <feedback_slot> <depth>
         //
         // Lookup the object with the name in constant pool entry |name_index|
         // dynamically without causing a NoReferenceError.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaLookupGlobalSlotInsideTypeof, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaLookupGlobalSlotInsideTypeof".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaLookupGlobalSlotInsideTypeof".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             545,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterLookupGlobalAssembler::lookup_global_slot(
-            this as *mut InterpreterLookupGlobalAssembler,
-            FunctionId::LoadLookupSlotInsideTypeof,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.lookup_global_slot(FunctionId::LoadLookupSlotInsideTypeof); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterLookupGlobalAssembler::destroy(this as *mut InterpreterLookupGlobalAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterLookupGlobalAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterLookupGlobalAssembler::construct(
-            this as *mut InterpreterLookupGlobalAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterLookupGlobalAssembler::construct(self, state, bytecode, scale);
         // LdaLookupGlobalSlotInsideTypeof <name_index> <feedback_slot> <depth>
         //
         // Lookup the object with the name in constant pool entry |name_index|
@@ -2365,7 +1976,7 @@ impl LdaLookupGlobalSlotInsideTypeofAssembler {
 impl rt::Destroy for LdaLookupGlobalSlotInsideTypeofAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut LdaLookupGlobalSlotInsideTypeofAssembler) {
-        LdaLookupGlobalSlotInsideTypeofAssembler::destroy(this)
+        LdaLookupGlobalSlotInsideTypeofAssembler::destroy(&*this)
     }
 }
 
@@ -2379,132 +1990,97 @@ pub struct StaLookupSlotAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(StaLookupSlotAssembler, base: InterpreterAssembler);
+
 impl StaLookupSlotAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // StaLookupSlot <name_index> <flags>
         //
         // Store the object in accumulator to the object with the name in constant
         // pool entry |name_index|.
         rt::object!(assembler = Self::construct(state, Bytecode::StaLookupSlot, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"StaLookupSlot".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"StaLookupSlot".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             553,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let name = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(this as *mut InterpreterAssembler, 0),
-            Name
-        );
-        let bytecode_flags = InterpreterAssembler::bytecode_operand_flag8(this as *mut InterpreterAssembler, 1);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
+        let name = cast!(self, self.load_constant_pool_entry_at_operand_index(0), Object, Name);
+        let bytecode_flags = self.bytecode_operand_flag8(1);
+        let context = self.get_context();
         rt::object!(
             TypedCodeAssemblerVariable<Object>,
             var_result = TypedCodeAssemblerVariable::<Object>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 },
-            >(this as *mut CodeAssembler)
+            >(self.p().cast())
         );
-        rt::object!(
-            sloppy = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            strict = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            end = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
+        rt::object!(sloppy = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(strict = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(end = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
         // DCHECK_EQ(0, LanguageMode::Sloppy);
         // DCHECK_EQ(1, LanguageMode::Strict);
         rt::dcheck!(LookupHoistingMode::Normal == LookupHoistingMode::Normal);
         rt::dcheck!(LookupHoistingMode::LegacySloppy == LookupHoistingMode::LegacySloppy);
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_set_word32_2::<
-                { BitField::<LanguageMode, 0, 1, u8>::MASK_LANGUAGE_MODE },
-            >(
-                this as *mut CodeStubAssembler, TNode::from_t_node_uint32_t(bytecode_flags)
+        self.branch_integral_t(
+            TNode::from_t_node(self.is_set_word32_2::<{ BitField::<LanguageMode, 0, 1, u8>::MASK_LANGUAGE_MODE }>(
+                TNode::from_t_node_uint32_t(bytecode_flags),
             )),
             strict,
             sloppy,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, strict);
-        TypedCodeAssemblerVariable::assign(
-            var_result,
-            CodeAssembler::call_runtime_object_t_node::<Object, _>(
-                this as *mut CodeAssembler,
-                FunctionId::StoreLookupSlot_Strict,
-                TNode::from_t_node_context(context),
-                name,
-                value,
-            ),
-        );
-        CodeAssembler::goto(this as *mut CodeAssembler, end);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, sloppy);
+        self.bind(strict);
+        var_result.assign(self.call_runtime_object_t_node::<Object, Name>(
+            FunctionId::StoreLookupSlot_Strict,
+            TNode::from_t_node_context(context),
+            name,
+            value,
+        ));
+        self.goto(end);
+        self.bind(sloppy);
         {
-            rt::object!(
-                hoisting =
-                    CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-            );
-            rt::object!(
-                ordinary =
-                    CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-            );
-            CodeAssembler::branch_integral_t(
-                this as *mut CodeAssembler,
-                TNode::from_t_node(CodeStubAssembler::is_set_word32_2::<{ BitField::<bool, 1, 1, u8>::MASK_BOOL }>(
-                    this as *mut CodeStubAssembler,
+            rt::object!(hoisting = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+            rt::object!(ordinary = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+            self.branch_integral_t(
+                TNode::from_t_node(self.is_set_word32_2::<{ BitField::<bool, 1, 1, u8>::MASK_BOOL }>(
                     TNode::from_t_node_uint32_t(bytecode_flags),
                 )),
                 hoisting,
                 ordinary,
                 BranchHint::None,
             );
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, hoisting);
-            TypedCodeAssemblerVariable::assign(
-                var_result,
-                CodeAssembler::call_runtime_object_t_node::<Object, _>(
-                    this as *mut CodeAssembler,
-                    FunctionId::StoreLookupSlot_SloppyHoisting,
-                    TNode::from_t_node_context(context),
-                    name,
-                    value,
-                ),
-            );
-            CodeAssembler::goto(this as *mut CodeAssembler, end);
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, ordinary);
-            TypedCodeAssemblerVariable::assign(
-                var_result,
-                CodeAssembler::call_runtime_object_t_node::<Object, _>(
-                    this as *mut CodeAssembler,
-                    FunctionId::StoreLookupSlot_Sloppy,
-                    TNode::from_t_node_context(context),
-                    name,
-                    value,
-                ),
-            );
-            CodeAssembler::goto(this as *mut CodeAssembler, end);
+            self.bind(hoisting);
+            var_result.assign(self.call_runtime_object_t_node::<Object, Name>(
+                FunctionId::StoreLookupSlot_SloppyHoisting,
+                TNode::from_t_node_context(context),
+                name,
+                value,
+            ));
+            self.goto(end);
+            self.bind(ordinary);
+            var_result.assign(self.call_runtime_object_t_node::<Object, Name>(
+                FunctionId::StoreLookupSlot_Sloppy,
+                TNode::from_t_node_context(context),
+                name,
+                value,
+            ));
+            self.goto(end);
         }
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, end);
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable::<Object>::value_object(var_result),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.bind(end);
+        self.set_accumulator(var_result.value());
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // StaLookupSlot <name_index> <flags>
         //
         // Store the object in accumulator to the object with the name in constant
@@ -2514,7 +2090,7 @@ impl StaLookupSlotAssembler {
 
 impl rt::Destroy for StaLookupSlotAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StaLookupSlotAssembler) { StaLookupSlotAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut StaLookupSlotAssembler) { StaLookupSlotAssembler::destroy(&*this) }
 }
 
 /// get_named_property <object> <name_index> <slot>
@@ -2527,155 +2103,96 @@ pub struct GetNamedPropertyAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(GetNamedPropertyAssembler, base: InterpreterAssembler);
+
 impl GetNamedPropertyAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // get_named_property <object> <name_index> <slot>
         //
         // Calls the LoadIC at FeedBackVector slot <slot> for <object> and the name at
         // constant pool entry <name_index>.
         rt::object!(assembler = Self::construct(state, Bytecode::GetNamedProperty, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"GetNamedProperty".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"GetNamedProperty".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             610,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(
-            InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler),
-        );
+    pub unsafe fn generate_impl(&self) {
+        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(self.load_feedback_vector());
         // Load receiver.
-        let recv = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            JSAny
-        );
+        let recv = cast!(self, self.load_register_at_operand_index(0), Object, JSAny);
         // Load the name and context lazily.
-        rt::object!(
-            function_2<TNode<TaggedIndex>>,
-            lazy_slot = function_2::<TNode<TaggedIndex>>::construct::<GetNamedPropertyAssemblerGenerateImplClosure>(
-                GetNamedPropertyAssemblerGenerateImplClosure { this_: this }
-            )
+        rt::scoped!(
+            function_3<TNode<TaggedIndex>>,
+            lazy_slot = rt::function!(move || self.bytecode_operand_feedback_slot_tagged_index(2))
         );
         rt::object!(
-            function_2<TNode<Name>>,
-            lazy_name = function_2::<TNode<Name>>::construct::<GetNamedPropertyAssemblerGenerateImplClosure_3>(
-                GetNamedPropertyAssemblerGenerateImplClosure_3 { this_: this }
-            )
+            function_3<TNode<Name>>,
+            lazy_name =
+                function_3::<TNode<Name>>::construct::<GenerateImplClosure>(GenerateImplClosure { this_: self.p() })
         );
-        rt::object!(
-            function_2<TNode<Context>>,
-            lazy_context = function_2::<TNode<Context>>::construct::<GetNamedPropertyAssemblerGenerateImplClosure_2>(
-                GetNamedPropertyAssemblerGenerateImplClosure_2 { this_: this }
-            )
-        );
-        rt::object!(
-            done = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
+        rt::scoped!(function_3<TNode<Context>>, lazy_context = rt::function!(move || self.get_context()));
+        rt::object!(done = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
         rt::object!(
             TypedCodeAssemblerVariable<Object>,
             var_result = TypedCodeAssemblerVariable::<Object>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 },
-            >(this as *mut CodeAssembler)
+            >(self.p().cast())
         );
-        rt::scoped!(ExitPoint, exit_point = ExitPoint::with_out(this as *mut CodeStubAssembler, done, var_result));
-        rt::object!(accessor_asm = AccessorAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler)));
+        rt::scoped!(ExitPoint, exit_point = ExitPoint::with_out(self.p().cast(), done, var_result));
+        rt::object!(accessor_asm = AccessorAssembler::construct(self.state()));
         rt::local!(lazy_p, LazyLoadICParameters);
         {
-            rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_2<TNode<Name>>);
-            rt::temp!(t_3, function_2<TNode<Object>>);
-            rt::temp!(t_4, function_2<TNode<TaggedIndex>>);
-            *t.p() = function_2::new_copy(lazy_context);
-            AccessorAssembler::make_lazy_load_ic_parameters(
+            rt::scoped!(function_3<TNode<Context>>, t = function_3::new_copy(lazy_context.p()));
+            rt::scoped!(function_3<TNode<Name>>, t_2 = function_3::new_copy(lazy_name));
+            rt::object!(
+                function_3<TNode<Object>>,
+                t_3 = function_3::<TNode<Object>>::construct_2::<function_3<TNode<Name>>, Ptr<function_3<TNode<Name>>>>(
+                    t_2.p()
+                )
+            );
+            rt::scoped!(function_3<TNode<TaggedIndex>>, t_4 = function_3::new_copy(lazy_slot.p()));
+            accessor_asm.make_lazy_load_ic_parameters(
                 lazy_p,
-                accessor_asm,
-                t.live(),
+                t.p(),
                 recv,
-                {
-                    function_2::<TNode<Object>>::construct_2::<function_2<TNode<Name>>, *mut function_2<TNode<Name>>>(
-                        t_3.p(),
-                        {
-                            *t_2.p() = function_2::new_copy(lazy_name);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                },
-                {
-                    *t_4.p() = function_2::new_copy(lazy_slot);
-                    t_4.live()
-                },
+                t_3,
+                t_4.p(),
                 feedback_vector,
-                optional::from_nullopt_t(NULLOPT),
+                optional_3::from_nullopt_t(NULLOPT),
             );
         }
         let _lazy_p = rt::guard(lazy_p);
-        AccessorAssembler::load_ic_bytecode_handler(accessor_asm, lazy_p, &raw mut exit_point);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable::<Object>::value_object(var_result),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        accessor_asm.load_ic_bytecode_handler(lazy_p, exit_point.p());
+        self.bind(done);
+        self.set_accumulator(var_result.value());
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct GetNamedPropertyAssemblerGenerateImplClosure {
-    pub this_: *mut GetNamedPropertyAssembler,
+pub struct GenerateImplClosure {
+    pub this_: Ptr<GetNamedPropertyAssembler>,
 }
 
-impl GetNamedPropertyAssemblerGenerateImplClosure {
+impl GenerateImplClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode<TaggedIndex> {
-        InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index((*this).this_ as *mut InterpreterAssembler, 2)
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GetNamedPropertyAssemblerGenerateImplClosure_3 {
-    pub this_: *mut GetNamedPropertyAssembler,
-}
-
-impl GetNamedPropertyAssemblerGenerateImplClosure_3 {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> CodeAssemblerCheckedNode<Object, true> {
-        cast!(
-            this,
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(
-                (*this).this_ as *mut InterpreterAssembler,
-                1
-            )
-        )
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GetNamedPropertyAssemblerGenerateImplClosure_2 {
-    pub this_: *mut GetNamedPropertyAssembler,
-}
-
-impl GetNamedPropertyAssemblerGenerateImplClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode<Context> {
-        InterpreterAssembler::get_context((*this).this_ as *mut InterpreterAssembler)
+    pub unsafe fn call(&self) -> CodeAssemblerCheckedNode<Object, true> {
+        cast!(self, self.this_.load_constant_pool_entry_at_operand_index(1))
     }
 }
 
 impl GetNamedPropertyAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // get_named_property <object> <name_index> <slot>
         //
         // Calls the LoadIC at FeedBackVector slot <slot> for <object> and the name at
@@ -2685,12 +2202,8 @@ impl GetNamedPropertyAssembler {
 
 impl rt::Destroy for GetNamedPropertyAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut GetNamedPropertyAssembler) { GetNamedPropertyAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut GetNamedPropertyAssembler) { GetNamedPropertyAssembler::destroy(&*this) }
 }
-
-rt::forward!(GetNamedPropertyAssemblerGenerateImplClosure as Call<TNode<TaggedIndex>, 0>: call(this: *const Self) -> TNode<TaggedIndex> = Self::call);
-rt::forward!(GetNamedPropertyAssemblerGenerateImplClosure_3 as Call<CodeAssemblerCheckedNode<Object, true>, 0>: call(this: *const Self) -> CodeAssemblerCheckedNode<Object, true> = Self::call);
-rt::forward!(GetNamedPropertyAssemblerGenerateImplClosure_2 as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 /// GetNamedPropertyFromSuper <receiver> <name_index> <slot>
 ///
@@ -2703,44 +2216,34 @@ pub struct GetNamedPropertyFromSuperAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(GetNamedPropertyFromSuperAssembler, base: InterpreterAssembler);
+
 impl GetNamedPropertyFromSuperAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // GetNamedPropertyFromSuper <receiver> <name_index> <slot>
         //
         // Calls the LoadSuperIC at FeedBackVector slot <slot> for <receiver>, home
         // object's prototype (home object in the accumulator) and the name at constant
         // pool entry <name_index>.
         rt::object!(assembler = Self::construct(state, Bytecode::GetNamedPropertyFromSuper, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"GetNamedPropertyFromSuper".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"GetNamedPropertyFromSuper".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             646,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let receiver = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let home_object = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler),
-            HeapObject
-        );
-        let home_object_prototype = TNode::<Object>::from_t_node_js_prototype(CodeStubAssembler::load_map_prototype(
-            this as *mut CodeStubAssembler,
-            CodeStubAssembler::load_map(this as *mut CodeStubAssembler, home_object),
-        ));
-        let name =
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(this as *mut InterpreterAssembler, 1);
-        let slot =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 2);
-        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(
-            InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler),
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::call_builtin_with_5_args::<Object, _, _, _, _, _>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let receiver = self.load_register_at_operand_index(0);
+        let home_object = cast!(self, self.get_accumulator(), Object, HeapObject);
+        let home_object_prototype =
+            TNode::<Object>::from_t_node_js_prototype(self.load_map_prototype(self.load_map(home_object)));
+        let name = self.load_constant_pool_entry_at_operand_index(1);
+        let slot = self.bytecode_operand_feedback_slot_tagged_index(2);
+        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(self.load_feedback_vector());
+        let context = self.get_context();
+        let result = self.call_builtin_with_5_args::<Object, Object, Object, Object, TaggedIndex, HeapObject>(
             builtin::LoadSuperIC,
             TNode::from_t_node_context(context),
             receiver,
@@ -2749,16 +2252,16 @@ impl GetNamedPropertyFromSuperAssembler {
             slot,
             feedback_vector,
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // GetNamedPropertyFromSuper <receiver> <name_index> <slot>
         //
         // Calls the LoadSuperIC at FeedBackVector slot <slot> for <receiver>, home
@@ -2770,7 +2273,7 @@ impl GetNamedPropertyFromSuperAssembler {
 impl rt::Destroy for GetNamedPropertyFromSuperAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut GetNamedPropertyFromSuperAssembler) {
-        GetNamedPropertyFromSuperAssembler::destroy(this)
+        GetNamedPropertyFromSuperAssembler::destroy(&*this)
     }
 }
 
@@ -2784,62 +2287,53 @@ pub struct GetKeyedPropertyAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(GetKeyedPropertyAssembler, base: InterpreterAssembler);
+
 impl GetKeyedPropertyAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // GetKeyedProperty <object> <slot>
         //
         // Calls the KeyedLoadIC at FeedBackVector slot <slot> for <object> and the key
         // in the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::GetKeyedProperty, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"GetKeyedProperty".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"GetKeyedProperty".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             666,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let object = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let name = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let slot =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 1);
-        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(
-            InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler),
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let object = self.load_register_at_operand_index(0);
+        let name = self.get_accumulator();
+        let slot = self.bytecode_operand_feedback_slot_tagged_index(1);
+        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(self.load_feedback_vector());
+        let context = self.get_context();
         rt::object!(
             TypedCodeAssemblerVariable<Object>,
             var_result = TypedCodeAssemblerVariable::<Object>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 },
-            >(this as *mut CodeAssembler)
+            >(self.p().cast())
         );
-        TypedCodeAssemblerVariable::assign(
-            var_result,
-            CodeAssembler::call_builtin_with_4_args::<Object, _, _, _, _>(
-                this as *mut CodeAssembler,
-                builtin::KeyedLoadIC,
-                TNode::from_t_node_context(context),
-                object,
-                name,
-                slot,
-                feedback_vector,
-            ),
-        );
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable::<Object>::value_object(var_result),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        var_result.assign(self.call_builtin_with_4_args::<Object, Object, Object, TaggedIndex, HeapObject>(
+            builtin::KeyedLoadIC,
+            TNode::from_t_node_context(context),
+            object,
+            name,
+            slot,
+            feedback_vector,
+        ));
+        self.set_accumulator(var_result.value());
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // GetKeyedProperty <object> <slot>
         //
         // Calls the KeyedLoadIC at FeedBackVector slot <slot> for <object> and the key
@@ -2849,7 +2343,7 @@ impl GetKeyedPropertyAssembler {
 
 impl rt::Destroy for GetKeyedPropertyAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut GetKeyedPropertyAssembler) { GetKeyedPropertyAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut GetKeyedPropertyAssembler) { GetKeyedPropertyAssembler::destroy(&*this) }
 }
 
 /// GetEnumeratedKeyedProperty <object> <enum_index> <cache_type> <slot>
@@ -2863,71 +2357,58 @@ pub struct GetEnumeratedKeyedPropertyAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(GetEnumeratedKeyedPropertyAssembler, base: InterpreterAssembler);
+
 impl GetEnumeratedKeyedPropertyAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // GetEnumeratedKeyedProperty <object> <enum_index> <cache_type> <slot>
         //
         // Calls the EnumeratedKeyedLoadIC at FeedBackVector slot <slot> for <object>
         // and the key in the accumulator. The key is coming from the each target of a
         // for-in loop.
         rt::object!(assembler = Self::construct(state, Bytecode::GetEnumeratedKeyedProperty, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"GetEnumeratedKeyedProperty".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"GetEnumeratedKeyedProperty".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             685,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let object = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let name = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let enum_index = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 1),
-            Smi
-        );
-        let cache_type = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 2);
-        let slot =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 3);
-        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(
-            InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler),
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let object = self.load_register_at_operand_index(0);
+        let name = self.get_accumulator();
+        let enum_index = cast!(self, self.load_register_at_operand_index(1), Object, Smi);
+        let cache_type = self.load_register_at_operand_index(2);
+        let slot = self.bytecode_operand_feedback_slot_tagged_index(3);
+        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(self.load_feedback_vector());
+        let context = self.get_context();
         rt::object!(
             TypedCodeAssemblerVariable<Object>,
             var_result = TypedCodeAssemblerVariable::<Object>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 },
-            >(this as *mut CodeAssembler)
+            >(self.p().cast())
         );
-        TypedCodeAssemblerVariable::assign(
-            var_result,
-            CodeAssembler::call_builtin(
-                this as *mut CodeAssembler,
-                builtin::EnumeratedKeyedLoadIC,
-                TNode::from_t_node_context(context),
-                object,
-                name,
-                enum_index,
-                cache_type,
-                slot,
-                feedback_vector,
-            ),
-        );
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable::<Object>::value_object(var_result),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        var_result.assign(self.call_builtin::<Smi, Object, TaggedIndex, HeapObject>(
+            builtin::EnumeratedKeyedLoadIC,
+            TNode::from_t_node_context(context),
+            object,
+            name,
+            enum_index,
+            cache_type,
+            slot,
+            feedback_vector,
+        ));
+        self.set_accumulator(var_result.value());
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // GetEnumeratedKeyedProperty <object> <enum_index> <cache_type> <slot>
         //
         // Calls the EnumeratedKeyedLoadIC at FeedBackVector slot <slot> for <object>
@@ -2939,7 +2420,7 @@ impl GetEnumeratedKeyedPropertyAssembler {
 impl rt::Destroy for GetEnumeratedKeyedPropertyAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut GetEnumeratedKeyedPropertyAssembler) {
-        GetEnumeratedKeyedPropertyAssembler::destroy(this)
+        GetEnumeratedKeyedPropertyAssembler::destroy(&*this)
     }
 }
 
@@ -2949,37 +2430,26 @@ pub struct InterpreterSetNamedPropertyAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(InterpreterSetNamedPropertyAssembler, base: InterpreterAssembler);
+
 impl InterpreterSetNamedPropertyAssembler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        state: *mut CodeAssemblerState,
-        bytecode: Bytecode,
-        operand_scale: OperandScale,
-    ) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, operand_scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, operand_scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, operand_scale);
     }
 
     #[inline]
-    pub unsafe fn set_named_property(this: *mut Self, ic_builtin: Builtin, property_type: NamedPropertyType) {
-        let object = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let name = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(this as *mut InterpreterAssembler, 1),
-            Name
-        );
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let slot =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 2);
-        let maybe_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(
-            InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler),
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::call_builtin_with_5_args::<Object, _, _, _, _, _>(
-            this as *mut CodeAssembler,
+    pub unsafe fn set_named_property(&self, ic_builtin: Builtin, property_type: NamedPropertyType) {
+        let object = self.load_register_at_operand_index(0);
+        let name = cast!(self, self.load_constant_pool_entry_at_operand_index(1), Object, Name);
+        let value = self.get_accumulator();
+        let slot = self.bytecode_operand_feedback_slot_tagged_index(2);
+        let maybe_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(self.load_feedback_vector());
+        let context = self.get_context();
+        let result = self.call_builtin_with_5_args::<Object, Object, Name, Object, TaggedIndex, HeapObject>(
             ic_builtin,
             TNode::from_t_node_context(context),
             object,
@@ -2993,8 +2463,8 @@ impl InterpreterSetNamedPropertyAssembler {
         // doesn't really matter what we write to the accumulator here, since we
         // restore to the correct value on the outside. Storing the result means we
         // don't need to keep unnecessary state alive across the callstub.
-        InterpreterAssembler::clobber_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.clobber_accumulator(result);
+        self.dispatch();
     }
 }
 
@@ -3009,49 +2479,39 @@ pub struct SetNamedPropertyAssembler {
     pub base: InterpreterSetNamedPropertyAssembler,
 }
 
+rt::derives!(SetNamedPropertyAssembler, base: InterpreterSetNamedPropertyAssembler);
+
 impl SetNamedPropertyAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // set_named_property <object> <name_index> <slot>
         //
         // Calls the StoreIC at FeedBackVector slot <slot> for <object> and
         // the name in constant pool entry <name_index> with the value in the
         // accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::SetNamedProperty, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"SetNamedProperty".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"SetNamedProperty".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             733,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
+    pub unsafe fn generate_impl(&self) {
         // StoreIC is currently a base class for multiple property store operations
         // and contains mixed logic for named and keyed, set and define operations,
         // the paths are controlled by feedback.
         // TODO(v8:12548): refactor SetNamedIC as a subclass of StoreIC, which can be
         // called here.
-        InterpreterSetNamedPropertyAssembler::set_named_property(
-            this as *mut InterpreterSetNamedPropertyAssembler,
-            builtin::StoreIC,
-            NamedPropertyType::NotOwn,
-        );
+        self.set_named_property(builtin::StoreIC, NamedPropertyType::NotOwn);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterSetNamedPropertyAssembler::destroy(this as *mut InterpreterSetNamedPropertyAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterSetNamedPropertyAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterSetNamedPropertyAssembler::construct(
-            this as *mut InterpreterSetNamedPropertyAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterSetNamedPropertyAssembler::construct(self, state, bytecode, scale);
         // set_named_property <object> <name_index> <slot>
         //
         // Calls the StoreIC at FeedBackVector slot <slot> for <object> and
@@ -3062,7 +2522,7 @@ impl SetNamedPropertyAssembler {
 
 impl rt::Destroy for SetNamedPropertyAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetNamedPropertyAssembler) { SetNamedPropertyAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut SetNamedPropertyAssembler) { SetNamedPropertyAssembler::destroy(&*this) }
 }
 
 /// define_named_own_property <object> <name_index> <slot>
@@ -3076,44 +2536,32 @@ pub struct DefineNamedOwnPropertyAssembler {
     pub base: InterpreterSetNamedPropertyAssembler,
 }
 
+rt::derives!(DefineNamedOwnPropertyAssembler, base: InterpreterSetNamedPropertyAssembler);
+
 impl DefineNamedOwnPropertyAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // define_named_own_property <object> <name_index> <slot>
         //
         // Calls the define_named_own_ic at FeedBackVector slot <slot> for <object> and
         // the name in constant pool entry <name_index> with the value in the
         // accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::DefineNamedOwnProperty, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"DefineNamedOwnProperty".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"DefineNamedOwnProperty".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             747,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterSetNamedPropertyAssembler::set_named_property(
-            this as *mut InterpreterSetNamedPropertyAssembler,
-            builtin::DefineNamedOwnIC,
-            NamedPropertyType::Own,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.set_named_property(builtin::DefineNamedOwnIC, NamedPropertyType::Own); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterSetNamedPropertyAssembler::destroy(this as *mut InterpreterSetNamedPropertyAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterSetNamedPropertyAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterSetNamedPropertyAssembler::construct(
-            this as *mut InterpreterSetNamedPropertyAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterSetNamedPropertyAssembler::construct(self, state, bytecode, scale);
         // define_named_own_property <object> <name_index> <slot>
         //
         // Calls the define_named_own_ic at FeedBackVector slot <slot> for <object> and
@@ -3124,7 +2572,7 @@ impl DefineNamedOwnPropertyAssembler {
 
 impl rt::Destroy for DefineNamedOwnPropertyAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DefineNamedOwnPropertyAssembler) { DefineNamedOwnPropertyAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut DefineNamedOwnPropertyAssembler) { DefineNamedOwnPropertyAssembler::destroy(&*this) }
 }
 
 /// define_named_own_property_in_literal <object> <name_index> <slot>
@@ -3139,8 +2587,10 @@ pub struct DefineNamedOwnPropertyInLiteralAssembler {
     pub base: InterpreterSetNamedPropertyAssembler,
 }
 
+rt::derives!(DefineNamedOwnPropertyInLiteralAssembler, base: InterpreterSetNamedPropertyAssembler);
+
 impl DefineNamedOwnPropertyInLiteralAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // define_named_own_property_in_literal <object> <name_index> <slot>
         //
         // Same as define_named_own_property, but only used for the initializing store of
@@ -3148,36 +2598,24 @@ impl DefineNamedOwnPropertyInLiteralAssembler {
         // property still holds the uninitialized value. Optimizing compilers rely on
         // this.
         rt::object!(assembler = Self::construct(state, Bytecode::DefineNamedOwnPropertyInLiteral, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"DefineNamedOwnPropertyInLiteral".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"DefineNamedOwnPropertyInLiteral".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             758,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterSetNamedPropertyAssembler::set_named_property(
-            this as *mut InterpreterSetNamedPropertyAssembler,
-            builtin::DefineNamedOwnInLiteralIC,
-            NamedPropertyType::Own,
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.set_named_property(builtin::DefineNamedOwnInLiteralIC, NamedPropertyType::Own);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterSetNamedPropertyAssembler::destroy(this as *mut InterpreterSetNamedPropertyAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterSetNamedPropertyAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterSetNamedPropertyAssembler::construct(
-            this as *mut InterpreterSetNamedPropertyAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterSetNamedPropertyAssembler::construct(self, state, bytecode, scale);
         // define_named_own_property_in_literal <object> <name_index> <slot>
         //
         // Same as define_named_own_property, but only used for the initializing store of
@@ -3190,7 +2628,7 @@ impl DefineNamedOwnPropertyInLiteralAssembler {
 impl rt::Destroy for DefineNamedOwnPropertyInLiteralAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut DefineNamedOwnPropertyInLiteralAssembler) {
-        DefineNamedOwnPropertyInLiteralAssembler::destroy(this)
+        DefineNamedOwnPropertyInLiteralAssembler::destroy(&*this)
     }
 }
 
@@ -3205,40 +2643,37 @@ pub struct SetKeyedPropertyAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(SetKeyedPropertyAssembler, base: InterpreterAssembler);
+
 impl SetKeyedPropertyAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // set_keyed_property <object> <key> <slot>
         //
         // Calls the KeyedStoreIC at FeedbackVector slot <slot> for <object> and
         // the key <key> with the value in the accumulator. This could trigger
         // the setter and the set traps if necessary.
         rt::object!(assembler = Self::construct(state, Bytecode::SetKeyedProperty, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"SetKeyedProperty".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"SetKeyedProperty".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             768,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let object = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let name = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 1);
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let slot =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 2);
-        let maybe_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(
-            InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler),
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let object = self.load_register_at_operand_index(0);
+        let name = self.load_register_at_operand_index(1);
+        let value = self.get_accumulator();
+        let slot = self.bytecode_operand_feedback_slot_tagged_index(2);
+        let maybe_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(self.load_feedback_vector());
+        let context = self.get_context();
         // KeyedStoreIC is currently a base class for multiple keyed property store
         // operations and contains mixed logic for set and define operations,
         // the paths are controlled by feedback.
         // TODO(v8:12548): refactor SetKeyedIC as a subclass of KeyedStoreIC, which
         // can be called here.
-        let result = CodeAssembler::call_builtin_with_5_args::<Object, _, _, _, _, _>(
-            this as *mut CodeAssembler,
+        let result = self.call_builtin_with_5_args::<Object, Object, Object, Object, TaggedIndex, HeapObject>(
             builtin::KeyedStoreIC,
             TNode::from_t_node_context(context),
             object,
@@ -3252,16 +2687,16 @@ impl SetKeyedPropertyAssembler {
         // doesn't really matter what we write to the accumulator here, since we
         // restore to the correct value on the outside. Storing the result means we
         // don't need to keep unnecessary state alive across the callstub.
-        InterpreterAssembler::clobber_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.clobber_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // set_keyed_property <object> <key> <slot>
         //
         // Calls the KeyedStoreIC at FeedbackVector slot <slot> for <object> and
@@ -3272,7 +2707,7 @@ impl SetKeyedPropertyAssembler {
 
 impl rt::Destroy for SetKeyedPropertyAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetKeyedPropertyAssembler) { SetKeyedPropertyAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut SetKeyedPropertyAssembler) { SetKeyedPropertyAssembler::destroy(&*this) }
 }
 
 /// define_keyed_own_property <object> <key> <flags> <slot>
@@ -3290,8 +2725,10 @@ pub struct DefineKeyedOwnPropertyAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(DefineKeyedOwnPropertyAssembler, base: InterpreterAssembler);
+
 impl DefineKeyedOwnPropertyAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // define_keyed_own_property <object> <key> <flags> <slot>
         //
         // Calls the define_keyed_own_ic at FeedbackVector slot <slot> for <object> and
@@ -3302,34 +2739,23 @@ impl DefineKeyedOwnPropertyAssembler {
         // chain, and in the case of private names, throws if the private name already
         // exists.
         rt::object!(assembler = Self::construct(state, Bytecode::DefineKeyedOwnProperty, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"DefineKeyedOwnProperty".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"DefineKeyedOwnProperty".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             801,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let object = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let name = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 1);
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let flags = CodeStubAssembler::smi_from_int32(
-            this as *mut CodeStubAssembler,
-            CodeAssembler::unchecked_cast_t_node::<Int32T, _>(
-                this as *mut CodeAssembler,
-                InterpreterAssembler::bytecode_operand_flag8(this as *mut InterpreterAssembler, 2),
-            ),
-        );
-        let slot =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 3);
-        let maybe_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(
-            InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler),
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::call_builtin(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let object = self.load_register_at_operand_index(0);
+        let name = self.load_register_at_operand_index(1);
+        let value = self.get_accumulator();
+        let flags = self.smi_from_int32(self.unchecked_cast_t_node::<Int32T, Uint32T>(self.bytecode_operand_flag8(2)));
+        let slot = self.bytecode_operand_feedback_slot_tagged_index(3);
+        let maybe_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(self.load_feedback_vector());
+        let context = self.get_context();
+        let result = self.call_builtin::<Object, Smi, TaggedIndex, HeapObject>(
             builtin::DefineKeyedOwnIC,
             TNode::from_t_node_context(context),
             object,
@@ -3344,16 +2770,16 @@ impl DefineKeyedOwnPropertyAssembler {
         // doesn't really matter what we write to the accumulator here, since we
         // restore to the correct value on the outside. Storing the result means we
         // don't need to keep unnecessary state alive across the callstub.
-        InterpreterAssembler::clobber_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.clobber_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // define_keyed_own_property <object> <key> <flags> <slot>
         //
         // Calls the define_keyed_own_ic at FeedbackVector slot <slot> for <object> and
@@ -3368,7 +2794,7 @@ impl DefineKeyedOwnPropertyAssembler {
 
 impl rt::Destroy for DefineKeyedOwnPropertyAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DefineKeyedOwnPropertyAssembler) { DefineKeyedOwnPropertyAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut DefineKeyedOwnPropertyAssembler) { DefineKeyedOwnPropertyAssembler::destroy(&*this) }
 }
 
 /// StaInArrayLiteral <array> <index> <slot>
@@ -3381,34 +2807,31 @@ pub struct StaInArrayLiteralAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(StaInArrayLiteralAssembler, base: InterpreterAssembler);
+
 impl StaInArrayLiteralAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // StaInArrayLiteral <array> <index> <slot>
         //
         // Calls the StoreInArrayLiteralIC at FeedbackVector slot <slot> for <array> and
         // the key <index> with the value in the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::StaInArrayLiteral, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"StaInArrayLiteral".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"StaInArrayLiteral".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             827,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let array = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let index = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 1);
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let slot =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 2);
-        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(
-            InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler),
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::call_builtin_with_5_args::<Object, _, _, _, _, _>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let array = self.load_register_at_operand_index(0);
+        let index = self.load_register_at_operand_index(1);
+        let value = self.get_accumulator();
+        let slot = self.bytecode_operand_feedback_slot_tagged_index(2);
+        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(self.load_feedback_vector());
+        let context = self.get_context();
+        let result = self.call_builtin_with_5_args::<Object, Object, Object, Object, TaggedIndex, HeapObject>(
             builtin::StoreInArrayLiteralIC,
             TNode::from_t_node_context(context),
             array,
@@ -3422,16 +2845,16 @@ impl StaInArrayLiteralAssembler {
         // doesn't really matter what we write to the accumulator here, since we
         // restore to the correct value on the outside. Storing the result means we
         // don't need to keep unnecessary state alive across the callstub.
-        InterpreterAssembler::clobber_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.clobber_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // StaInArrayLiteral <array> <index> <slot>
         //
         // Calls the StoreInArrayLiteralIC at FeedbackVector slot <slot> for <array> and
@@ -3441,7 +2864,7 @@ impl StaInArrayLiteralAssembler {
 
 impl rt::Destroy for StaInArrayLiteralAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StaInArrayLiteralAssembler) { StaInArrayLiteralAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut StaInArrayLiteralAssembler) { StaInArrayLiteralAssembler::destroy(&*this) }
 }
 
 /// define_keyed_own_property_in_literal <object> <name> <flags> <slot>
@@ -3458,8 +2881,10 @@ pub struct DefineKeyedOwnPropertyInLiteralAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(DefineKeyedOwnPropertyInLiteralAssembler, base: InterpreterAssembler);
+
 impl DefineKeyedOwnPropertyInLiteralAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // define_keyed_own_property_in_literal <object> <name> <flags> <slot>
         //
         // Define a property <name> with value from the accumulator in <object>.
@@ -3469,34 +2894,23 @@ impl DefineKeyedOwnPropertyInLiteralAssembler {
         // This definition is not observable and is used only for definitions
         // in object or class literals.
         rt::object!(assembler = Self::construct(state, Bytecode::DefineKeyedOwnPropertyInLiteral, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"DefineKeyedOwnPropertyInLiteral".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"DefineKeyedOwnPropertyInLiteral".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             855,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let object = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let name = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 1);
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let flags = CodeStubAssembler::smi_from_int32(
-            this as *mut CodeStubAssembler,
-            CodeAssembler::unchecked_cast_t_node::<Int32T, _>(
-                this as *mut CodeAssembler,
-                InterpreterAssembler::bytecode_operand_flag8(this as *mut InterpreterAssembler, 2),
-            ),
-        );
-        let slot =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 3);
-        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(
-            InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler),
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        CodeAssembler::call_runtime_smi_object(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let object = self.load_register_at_operand_index(0);
+        let name = self.load_register_at_operand_index(1);
+        let value = self.get_accumulator();
+        let flags = self.smi_from_int32(self.unchecked_cast_t_node::<Int32T, Uint32T>(self.bytecode_operand_flag8(2)));
+        let slot = self.bytecode_operand_feedback_slot_tagged_index(3);
+        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(self.load_feedback_vector());
+        let context = self.get_context();
+        self.call_runtime_object_heap_object(
             FunctionId::DefineKeyedOwnPropertyInLiteral,
             TNode::from_t_node_context(context),
             object,
@@ -3506,15 +2920,15 @@ impl DefineKeyedOwnPropertyInLiteralAssembler {
             feedback_vector,
             slot,
         );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // define_keyed_own_property_in_literal <object> <name> <flags> <slot>
         //
         // Define a property <name> with value from the accumulator in <object>.
@@ -3529,7 +2943,7 @@ impl DefineKeyedOwnPropertyInLiteralAssembler {
 impl rt::Destroy for DefineKeyedOwnPropertyInLiteralAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut DefineKeyedOwnPropertyInLiteralAssembler) {
-        DefineKeyedOwnPropertyInLiteralAssembler::destroy(this)
+        DefineKeyedOwnPropertyInLiteralAssembler::destroy(&*this)
     }
 }
 
@@ -3544,134 +2958,91 @@ pub struct LdaModuleVariableAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LdaModuleVariableAssembler, base: InterpreterAssembler);
+
 impl LdaModuleVariableAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // lda_module_variable <cell_index> <depth>
         //
         // Load the contents of a module variable into the accumulator.  The variable is
         // identified by <cell_index>.  <depth> is the depth of the current context
         // relative to the module context.
         rt::object!(assembler = Self::construct(state, Bytecode::LdaModuleVariable, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LdaModuleVariable".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LdaModuleVariable".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             876,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let cell_index = InterpreterAssembler::bytecode_operand_imm_int_ptr(this as *mut InterpreterAssembler, 0);
-        let depth = InterpreterAssembler::bytecode_operand_u_imm(this as *mut InterpreterAssembler, 1);
-        let module_context = InterpreterAssembler::get_context_at_depth(
-            this as *mut InterpreterAssembler,
-            InterpreterAssembler::get_context(this as *mut InterpreterAssembler),
-            depth,
-        );
+    pub unsafe fn generate_impl(&self) {
+        let cell_index = self.bytecode_operand_imm_int_ptr(0);
+        let depth = self.bytecode_operand_u_imm(1);
+        let module_context = self.get_context_at_depth(self.get_context(), depth);
         let module = cast!(
-            this as *mut CodeAssembler,
-            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                module_context,
-                ContextField::EXTENSION_INDEX as i32
-            ),
+            self,
+            self.base_torque_generated_exported_macros_assembler
+                .LoadContextElementNoCell_3(module_context, ContextField::EXTENSION_INDEX as i32),
+            Object,
             SourceTextModule
         );
-        rt::object!(
-            if_export = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_import = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            end = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeAssembler::int_ptr_greater_than(
-                this as *mut CodeAssembler,
+        rt::object!(if_export = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_import = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(end = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        self.branch_integral_t(
+            TNode::from_t_node(self.int_ptr_greater_than(
                 TNode::from_t_node_int_ptr_t(cell_index),
-                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(this as *mut CodeAssembler, 0)),
+                TNode::from_t_node_int_ptr_t(self.int_ptr_constant(0)),
             )),
             if_export,
             if_import,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_export);
-        let regular_exports = CodeStubAssembler::load_object_field_as::<FixedArray, MachineTypeOf_2<FixedArray>>(
-            this as *mut CodeStubAssembler,
+        self.bind(if_export);
+        let regular_exports = self.load_object_field_as::<FixedArray, MachineTypeOf_2<FixedArray>>(
             TNode::<HeapObject>::from_t_node_source_text_module(module),
             offset_of!(SourceTextModule, regular_exports) as i32,
         );
         // The actual array index is (cell_index - 1).
-        let export_index = CodeAssembler::int_ptr_sub(
-            this as *mut CodeAssembler,
-            cell_index,
-            CodeAssembler::int_ptr_constant(this as *mut CodeAssembler, 1),
-        );
+        let export_index = self.int_ptr_sub(cell_index, self.int_ptr_constant(1));
         let cell = cast!(
-            this as *mut CodeAssembler,
-            CodeStubAssembler::load_fixed_array_element_t_node(
-                this as *mut CodeStubAssembler,
-                regular_exports,
-                export_index,
-                0,
-                CheckBounds::Always
-            ),
+            self,
+            self.load_fixed_array_element_t_node::<IntPtrT>(regular_exports, export_index, 0, CheckBounds::Always),
+            Object,
             Cell
         );
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            CodeStubAssembler::load_object_field(
-                this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_cell(cell),
-                offset_of!(Cell, maybe_value) as i32,
-            ),
+        self.set_accumulator(
+            self.load_object_field(TNode::<HeapObject>::from_t_node_cell(cell), offset_of!(Cell, maybe_value) as i32),
         );
-        CodeAssembler::goto(this as *mut CodeAssembler, end);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_import);
-        let regular_imports = CodeStubAssembler::load_object_field_as::<FixedArray, MachineTypeOf_2<FixedArray>>(
-            this as *mut CodeStubAssembler,
+        self.goto(end);
+        self.bind(if_import);
+        let regular_imports = self.load_object_field_as::<FixedArray, MachineTypeOf_2<FixedArray>>(
             TNode::<HeapObject>::from_t_node_source_text_module(module),
             offset_of!(SourceTextModule, regular_imports) as i32,
         );
         // The actual array index is (-cell_index - 1).
-        let import_index = CodeAssembler::int_ptr_sub(
-            this as *mut CodeAssembler,
-            CodeAssembler::int_ptr_constant(this as *mut CodeAssembler, -1),
-            cell_index,
-        );
+        let import_index = self.int_ptr_sub(self.int_ptr_constant(-1), cell_index);
         let cell = cast!(
-            this as *mut CodeAssembler,
-            CodeStubAssembler::load_fixed_array_element_t_node(
-                this as *mut CodeStubAssembler,
-                regular_imports,
-                import_index,
-                0,
-                CheckBounds::Always
-            ),
+            self,
+            self.load_fixed_array_element_t_node::<IntPtrT>(regular_imports, import_index, 0, CheckBounds::Always),
+            Object,
             Cell
         );
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            CodeStubAssembler::load_object_field(
-                this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::from_t_node_cell(cell),
-                offset_of!(Cell, maybe_value) as i32,
-            ),
+        self.set_accumulator(
+            self.load_object_field(TNode::<HeapObject>::from_t_node_cell(cell), offset_of!(Cell, maybe_value) as i32),
         );
-        CodeAssembler::goto(this as *mut CodeAssembler, end);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, end);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.goto(end);
+        self.bind(end);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // lda_module_variable <cell_index> <depth>
         //
         // Load the contents of a module variable into the accumulator.  The variable is
@@ -3682,7 +3053,7 @@ impl LdaModuleVariableAssembler {
 
 impl rt::Destroy for LdaModuleVariableAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LdaModuleVariableAssembler) { LdaModuleVariableAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LdaModuleVariableAssembler) { LdaModuleVariableAssembler::destroy(&*this) }
 }
 
 /// sta_module_variable <cell_index> <depth>
@@ -3695,104 +3066,76 @@ pub struct StaModuleVariableAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(StaModuleVariableAssembler, base: InterpreterAssembler);
+
 impl StaModuleVariableAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // sta_module_variable <cell_index> <depth>
         //
         // Store accumulator to the module variable identified by <cell_index>.
         // <depth> is the depth of the current context relative to the module context.
         rt::object!(assembler = Self::construct(state, Bytecode::StaModuleVariable, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"StaModuleVariable".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"StaModuleVariable".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             920,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let cell_index = InterpreterAssembler::bytecode_operand_imm_int_ptr(this as *mut InterpreterAssembler, 0);
-        let depth = InterpreterAssembler::bytecode_operand_u_imm(this as *mut InterpreterAssembler, 1);
-        let module_context = InterpreterAssembler::get_context_at_depth(
-            this as *mut InterpreterAssembler,
-            InterpreterAssembler::get_context(this as *mut InterpreterAssembler),
-            depth,
-        );
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
+        let cell_index = self.bytecode_operand_imm_int_ptr(0);
+        let depth = self.bytecode_operand_u_imm(1);
+        let module_context = self.get_context_at_depth(self.get_context(), depth);
         let module = cast!(
-            this as *mut CodeAssembler,
-            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                module_context,
-                ContextField::EXTENSION_INDEX as i32
-            ),
+            self,
+            self.base_torque_generated_exported_macros_assembler
+                .LoadContextElementNoCell_3(module_context, ContextField::EXTENSION_INDEX as i32),
+            Object,
             SourceTextModule
         );
-        rt::object!(
-            if_export = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_import = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            end = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeAssembler::int_ptr_greater_than(
-                this as *mut CodeAssembler,
+        rt::object!(if_export = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_import = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(end = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        self.branch_integral_t(
+            TNode::from_t_node(self.int_ptr_greater_than(
                 TNode::from_t_node_int_ptr_t(cell_index),
-                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(this as *mut CodeAssembler, 0)),
+                TNode::from_t_node_int_ptr_t(self.int_ptr_constant(0)),
             )),
             if_export,
             if_import,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_export);
-        let regular_exports = CodeStubAssembler::load_object_field_as::<FixedArray, MachineTypeOf_2<FixedArray>>(
-            this as *mut CodeStubAssembler,
+        self.bind(if_export);
+        let regular_exports = self.load_object_field_as::<FixedArray, MachineTypeOf_2<FixedArray>>(
             TNode::<HeapObject>::from_t_node_source_text_module(module),
             offset_of!(SourceTextModule, regular_exports) as i32,
         );
         // The actual array index is (cell_index - 1).
-        let export_index = CodeAssembler::int_ptr_sub(
-            this as *mut CodeAssembler,
-            cell_index,
-            CodeAssembler::int_ptr_constant(this as *mut CodeAssembler, 1),
-        );
+        let export_index = self.int_ptr_sub(cell_index, self.int_ptr_constant(1));
         let cell = cast!(
-            this as *mut CodeAssembler,
-            CodeStubAssembler::load_fixed_array_element_t_node(
-                this as *mut CodeStubAssembler,
-                regular_exports,
-                export_index,
-                0,
-                CheckBounds::Always
-            ),
+            self,
+            self.load_fixed_array_element_t_node::<IntPtrT>(regular_exports, export_index, 0, CheckBounds::Always),
+            Object,
             HeapObject
         );
-        CodeStubAssembler::store_object_field_object(
-            this as *mut CodeStubAssembler,
-            cell,
-            offset_of!(Cell, maybe_value) as i32,
-            value,
-        );
-        CodeAssembler::goto(this as *mut CodeAssembler, end);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_import);
+        self.store_object_field_object(cell, offset_of!(Cell, maybe_value) as i32, value);
+        self.goto(end);
+        self.bind(if_import);
         // Not supported (probably never).
-        InterpreterAssembler::abort(this as *mut InterpreterAssembler, AbortReason::UnsupportedModuleOperation);
-        CodeAssembler::goto(this as *mut CodeAssembler, end);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, end);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.abort(AbortReason::UnsupportedModuleOperation);
+        self.goto(end);
+        self.bind(end);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // sta_module_variable <cell_index> <depth>
         //
         // Store accumulator to the module variable identified by <cell_index>.
@@ -3802,7 +3145,7 @@ impl StaModuleVariableAssembler {
 
 impl rt::Destroy for StaModuleVariableAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StaModuleVariableAssembler) { StaModuleVariableAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut StaModuleVariableAssembler) { StaModuleVariableAssembler::destroy(&*this) }
 }
 
 /// push_context <context>
@@ -3815,44 +3158,37 @@ pub struct PushContextAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(PushContextAssembler, base: InterpreterAssembler);
+
 impl PushContextAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // push_context <context>
         //
         // Saves the current context in <context>, and pushes the accumulator as the
         // new current context.
         rt::object!(assembler = Self::construct(state, Bytecode::PushContext, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"PushContext".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"PushContext".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             960,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let new_context = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler),
-            Context
-        );
-        let old_context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        InterpreterAssembler::store_register_at_operand_index(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_context(old_context),
-            0,
-        );
-        InterpreterAssembler::set_context(this as *mut InterpreterAssembler, new_context);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let new_context = cast!(self, self.get_accumulator(), Object, Context);
+        let old_context = self.get_context();
+        self.store_register_at_operand_index(TNode::from_t_node_context(old_context), 0);
+        self.set_context(new_context);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // push_context <context>
         //
         // Saves the current context in <context>, and pushes the accumulator as the
@@ -3862,7 +3198,7 @@ impl PushContextAssembler {
 
 impl rt::Destroy for PushContextAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PushContextAssembler) { PushContextAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut PushContextAssembler) { PushContextAssembler::destroy(&*this) }
 }
 
 /// pop_context <context>
@@ -3874,37 +3210,34 @@ pub struct PopContextAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(PopContextAssembler, base: InterpreterAssembler);
+
 impl PopContextAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // pop_context <context>
         //
         // Pops the current context and sets <context> as the new context.
         rt::object!(assembler = Self::construct(state, Bytecode::PopContext, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"PopContext".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"PopContext".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             971,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            Context
-        );
-        InterpreterAssembler::set_context(this as *mut InterpreterAssembler, context);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let context = cast!(self, self.load_register_at_operand_index(0), Object, Context);
+        self.set_context(context);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // pop_context <context>
         //
         // Pops the current context and sets <context> as the new context.
@@ -3913,7 +3246,7 @@ impl PopContextAssembler {
 
 impl rt::Destroy for PopContextAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PopContextAssembler) { PopContextAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut PopContextAssembler) { PopContextAssembler::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -3922,133 +3255,101 @@ pub struct InterpreterBinaryOpAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(InterpreterBinaryOpAssembler, base: InterpreterAssembler);
+
 impl InterpreterBinaryOpAssembler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        state: *mut CodeAssemblerState,
-        bytecode: Bytecode,
-        operand_scale: OperandScale,
-    ) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, operand_scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, operand_scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, operand_scale);
     }
 
     #[inline]
-    pub unsafe fn binary_op_with_embedded_feedback_without_dispatch(this: *mut Self, generator: rt::MemberFn) {
-        let lhs = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let rhs = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let bytecode_array = InterpreterAssembler::bytecode_array_tagged_pointer(this as *mut InterpreterAssembler);
-        let feedback_offset = InterpreterAssembler::bytecode_operand_offset(
-            this as *mut InterpreterAssembler,
-            EMBEDDED_FEEDBACK_OPERAND_INDEX,
-        );
-        rt::object!(binop_asm = BinaryOpAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler)));
+    pub unsafe fn binary_op_with_embedded_feedback_without_dispatch(&self, generator: rt::MemberFn) {
+        let lhs = self.load_register_at_operand_index(0);
+        let rhs = self.get_accumulator();
+        let context = self.get_context();
+        let bytecode_array = self.bytecode_array_tagged_pointer();
+        let feedback_offset = self.bytecode_operand_offset(EMBEDDED_FEEDBACK_OPERAND_INDEX);
+        rt::object!(binop_asm = BinaryOpAssembler::construct(self.state()));
         let result: TNode<Object> = {
-            rt::temp!(t, function_2<TNode<Context>>);
+            rt::temp!(t, function_3<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             generator.get::<unsafe fn(
                 *mut BinaryOpAssembler,
-                *const function_2<TNode<Context>>,
+                *const function_3<TNode<Context>>,
                 usize,
                 usize,
                 *const function<*const __policy_storage, *mut TNode<Smi>>,
                 bool,
             ) -> TNode<Object>, _>(binop_asm)(
-                generator.adjust(binop_asm),
-                {
-                    function_2::<TNode<Context>>::construct(
-                        t.p(),
-                        BinaryOpWithEmbeddedFeedbackWithoutDispatchClosure { context },
-                    );
+                generator.adjust(binop_asm).raw(),
+                ({
+                    *t.p().m() = rt::function!(move || context);
                     t.live()
-                },
+                })
+                .raw(),
                 rt::same_bytes(lhs),
                 rt::same_bytes(rhs),
-                {
-                    BinaryOpAssembler::make_embedded_feedback_updater(
-                        t_2.p(),
-                        binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
+                ({
+                    binop_asm.make_embedded_feedback_updater(t_2.p(), bytecode_array, feedback_offset);
                     t_2.live()
-                },
+                })
+                .raw(),
                 /* rhs_known_smi= */ false,
             )
         };
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BinaryOpWithEmbeddedFeedbackWithoutDispatchClosure {
-    pub context: TNode<Context>,
-}
-
-impl BinaryOpWithEmbeddedFeedbackWithoutDispatchClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode<Context> { (*this).context }
-}
-
-impl InterpreterBinaryOpAssembler {
-    #[inline]
-    pub unsafe fn binary_op_with_embedded_feedback(this: *mut Self, generator: rt::MemberFn) {
-        Self::binary_op_with_embedded_feedback_without_dispatch(this, generator);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
     }
 
     #[inline]
-    pub unsafe fn binary_op_with_feedback_without_dispatch(this: *mut Self, generator: rt::MemberFn) {
-        let lhs = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let rhs = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let slot_index = InterpreterAssembler::bytecode_operand_feedback_slot(this as *mut InterpreterAssembler, 1);
-        let maybe_feedback_vector =
-            InterpreterAssembler::load_feedback_vector_or_undefined_if_jitless(this as *mut InterpreterAssembler);
-        rt::object!(binop_asm = BinaryOpAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler)));
+    pub unsafe fn binary_op_with_embedded_feedback(&self, generator: rt::MemberFn) {
+        self.binary_op_with_embedded_feedback_without_dispatch(generator);
+        self.dispatch();
+    }
+
+    #[inline]
+    pub unsafe fn binary_op_with_feedback_without_dispatch(&self, generator: rt::MemberFn) {
+        let lhs = self.load_register_at_operand_index(0);
+        let rhs = self.get_accumulator();
+        let context = self.get_context();
+        let slot_index = self.bytecode_operand_feedback_slot(1);
+        let maybe_feedback_vector = self.load_feedback_vector_or_undefined_if_jitless();
+        rt::object!(binop_asm = BinaryOpAssembler::construct(self.state()));
         let result: TNode<Object> = {
-            rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function_2<TNode<HeapObject>>);
+            rt::temp!(t, function_3<TNode<Context>>);
+            rt::temp!(t_2, function_3<TNode<HeapObject>>);
             generator.get::<unsafe fn(
                 *mut BinaryOpAssembler,
-                *const function_2<TNode<Context>>,
+                *const function_3<TNode<Context>>,
                 usize,
                 usize,
                 usize,
-                *const function_2<TNode<HeapObject>>,
+                *const function_3<TNode<HeapObject>>,
                 i32,
                 bool,
             ) -> TNode<Object>, _>(binop_asm)(
-                generator.adjust(binop_asm),
-                {
-                    function_2::<TNode<Context>>::construct(
-                        t.p(),
-                        InterpreterBinaryOpAssemblerBinaryOpWithFeedbackWithoutDispatchClosure { context },
-                    );
+                generator.adjust(binop_asm).raw(),
+                ({
+                    *t.p().m() = rt::function!(move || context);
                     t.live()
-                },
+                })
+                .raw(),
                 rt::same_bytes(lhs),
                 rt::same_bytes(rhs),
                 rt::same_bytes(slot_index),
-                {
-                    function_2::<TNode<HeapObject>>::construct(
-                        t_2.p(),
-                        InterpreterBinaryOpAssemblerBinaryOpWithFeedbackWithoutDispatchClosure_2 {
-                            maybe_feedback_vector,
-                        },
-                    );
+                ({
+                    t_2.p().construct(BinaryOpWithFeedbackWithoutDispatchClosure { maybe_feedback_vector });
                     t_2.live()
-                },
+                })
+                .raw(),
                 BINARY_OP_WITH_FEEDBACK_WITHOUT_DISPATCH_MODE as i32,
                 false,
             )
         };
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
+        self.set_accumulator(result);
     }
 }
 
@@ -4056,88 +3357,55 @@ pub const BINARY_OP_WITH_FEEDBACK_WITHOUT_DISPATCH_MODE: UpdateFeedbackMode = Up
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InterpreterBinaryOpAssemblerBinaryOpWithFeedbackWithoutDispatchClosure {
-    pub context: TNode<Context>,
-}
-
-impl InterpreterBinaryOpAssemblerBinaryOpWithFeedbackWithoutDispatchClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode<Context> { (*this).context }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct InterpreterBinaryOpAssemblerBinaryOpWithFeedbackWithoutDispatchClosure_2 {
+pub struct BinaryOpWithFeedbackWithoutDispatchClosure {
     pub maybe_feedback_vector: TNode<Union<FeedbackVector, Undefined>>,
 }
 
-impl InterpreterBinaryOpAssemblerBinaryOpWithFeedbackWithoutDispatchClosure_2 {
+impl BinaryOpWithFeedbackWithoutDispatchClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode<Union<FeedbackVector, Undefined>> { (*this).maybe_feedback_vector }
+    pub unsafe fn call(&self) -> TNode<Union<FeedbackVector, Undefined>> { self.maybe_feedback_vector }
 }
 
 impl InterpreterBinaryOpAssembler {
     #[inline]
-    pub unsafe fn binary_op_smi_with_embedded_feedback(this: *mut Self, generator: rt::MemberFn) {
-        let lhs = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let rhs = InterpreterAssembler::bytecode_operand_imm_smi(this as *mut InterpreterAssembler, 0);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let bytecode_array = InterpreterAssembler::bytecode_array_tagged_pointer(this as *mut InterpreterAssembler);
-        let feedback_offset = InterpreterAssembler::bytecode_operand_offset(
-            this as *mut InterpreterAssembler,
-            EMBEDDED_FEEDBACK_OPERAND_INDEX,
-        );
-        rt::object!(binop_asm = BinaryOpAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler)));
+    pub unsafe fn binary_op_smi_with_embedded_feedback(&self, generator: rt::MemberFn) {
+        let lhs = self.get_accumulator();
+        let rhs = self.bytecode_operand_imm_smi(0);
+        let context = self.get_context();
+        let bytecode_array = self.bytecode_array_tagged_pointer();
+        let feedback_offset = self.bytecode_operand_offset(EMBEDDED_FEEDBACK_OPERAND_INDEX);
+        rt::object!(binop_asm = BinaryOpAssembler::construct(self.state()));
         let result: TNode<Object> = {
-            rt::temp!(t, function_2<TNode<Context>>);
+            rt::temp!(t, function_3<TNode<Context>>);
             rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
             generator.get::<unsafe fn(
                 *mut BinaryOpAssembler,
-                *const function_2<TNode<Context>>,
+                *const function_3<TNode<Context>>,
                 usize,
                 usize,
                 *const function<*const __policy_storage, *mut TNode<Smi>>,
                 bool,
             ) -> TNode<Object>, _>(binop_asm)(
-                generator.adjust(binop_asm),
-                {
-                    function_2::<TNode<Context>>::construct(t.p(), BinaryOpSmiWithEmbeddedFeedbackClosure { context });
+                generator.adjust(binop_asm).raw(),
+                ({
+                    *t.p().m() = rt::function!(move || context);
                     t.live()
-                },
+                })
+                .raw(),
                 rt::same_bytes(lhs),
                 rt::same_bytes(TNode::<Object>::from_t_node_smi(rhs)),
-                {
-                    BinaryOpAssembler::make_embedded_feedback_updater(
-                        t_2.p(),
-                        binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
+                ({
+                    binop_asm.make_embedded_feedback_updater(t_2.p(), bytecode_array, feedback_offset);
                     t_2.live()
-                },
+                })
+                .raw(),
                 /* rhs_known_smi= */ true,
             )
         };
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BinaryOpSmiWithEmbeddedFeedbackClosure {
-    pub context: TNode<Context>,
-}
-
-impl BinaryOpSmiWithEmbeddedFeedbackClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode<Context> { (*this).context }
-}
-
-rt::forward!(BinaryOpWithEmbeddedFeedbackWithoutDispatchClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
-rt::forward!(InterpreterBinaryOpAssemblerBinaryOpWithFeedbackWithoutDispatchClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
-rt::forward!(InterpreterBinaryOpAssemblerBinaryOpWithFeedbackWithoutDispatchClosure_2 as Call<TNode<Union<FeedbackVector, Undefined>>, 0>: call(this: *const Self) -> TNode<Union<FeedbackVector, Undefined>> = Self::call);
-rt::forward!(BinaryOpSmiWithEmbeddedFeedbackClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 /// Add <src>
 ///
@@ -4148,46 +3416,38 @@ pub struct AddAssembler {
     pub base: InterpreterBinaryOpAssembler,
 }
 
+rt::derives!(AddAssembler, base: InterpreterBinaryOpAssembler);
+
 impl AddAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Add <src>
         //
         // Add register <src> to accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::Add, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Add".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            1053,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"Add".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 1053);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBinaryOpAssembler::binary_op_with_embedded_feedback(
-            this as *mut InterpreterBinaryOpAssembler,
-            rt::MemberFn::new(
-                BinaryOpAssembler::generate_add_with_feedback_plain
-                    as unsafe fn(
-                        *mut BinaryOpAssembler,
-                        *const function_2<TNode<Context>>,
-                        usize,
-                        usize,
-                        *const function<*const __policy_storage, *mut TNode<Smi>>,
-                        bool,
-                    ) -> TNode<Object>,
-            ),
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.binary_op_with_embedded_feedback(rt::MemberFn::new(
+            BinaryOpAssembler::generate_add_with_feedback_plain
+                as unsafe fn(
+                    *mut BinaryOpAssembler,
+                    *const function_3<TNode<Context>>,
+                    usize,
+                    usize,
+                    *const function<*const __policy_storage, *mut TNode<Smi>>,
+                    bool,
+                ) -> TNode<Object>,
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBinaryOpAssembler::destroy(this as *mut InterpreterBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBinaryOpAssembler::construct(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBinaryOpAssembler::construct(self, state, bytecode, scale);
         // Add <src>
         //
         // Add register <src> to accumulator.
@@ -4196,7 +3456,7 @@ impl AddAssembler {
 
 impl rt::Destroy for AddAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AddAssembler) { AddAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut AddAssembler) { AddAssembler::destroy(&*this) }
 }
 
 /// add_string_constant_internalize <src>
@@ -4208,100 +3468,85 @@ pub struct AddStringConstantInternalizeAssembler {
     pub base: InterpreterBinaryOpAssembler,
 }
 
+rt::derives!(AddStringConstantInternalizeAssembler, base: InterpreterBinaryOpAssembler);
+
 impl AddStringConstantInternalizeAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // add_string_constant_internalize <src>
         //
         // Add register <src> to accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::Add_StringConstant_Internalize, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Add_StringConstant_Internalize".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"Add_StringConstant_Internalize".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1060,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let as_variant = CodeAssembler::unchecked_cast_t_node::<Int32T, _>(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::bytecode_operand_flag8(this as *mut InterpreterAssembler, 2),
-        );
-        let lhs_is_sc = CodeAssembler::int32_constant(
-            this as *mut CodeAssembler,
-            AddStringConstantAndInternalizeVariant::LhsIsStringConstant as i32,
-        );
+    pub unsafe fn generate_impl(&self) {
+        let as_variant = self.unchecked_cast_t_node::<Int32T, Uint32T>(self.bytecode_operand_flag8(2));
+        let lhs_is_sc = self.int32_constant(AddStringConstantAndInternalizeVariant::LhsIsStringConstant as i32);
         rt::object!(
             if_lhs_is_string_constant =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
+                CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
             if_rhs_is_string_constant =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
+                CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
         );
-        rt::object!(
-            done = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                this as *mut CodeAssembler,
-                TNode::from_t_node_int32_t(as_variant),
-                TNode::from_t_node_int32_t(lhs_is_sc),
-            )),
+        rt::object!(done = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        self.branch_integral_t(
+            TNode::from_t_node(
+                self.word32_equal_word32_t(
+                    TNode::from_t_node_int32_t(as_variant),
+                    TNode::from_t_node_int32_t(lhs_is_sc),
+                ),
+            ),
             if_lhs_is_string_constant,
             if_rhs_is_string_constant,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_lhs_is_string_constant);
-        InterpreterBinaryOpAssembler::binary_op_with_feedback_without_dispatch(
-            this as *mut InterpreterBinaryOpAssembler,
-            rt::MemberFn::new(
-                BinaryOpAssembler::generate_add_lhs_is_string_constant_internalize_with_feedback_plain
-                    as unsafe fn(
-                        *mut BinaryOpAssembler,
-                        *const function_2<TNode<Context>>,
-                        usize,
-                        usize,
-                        usize,
-                        *const function_2<TNode<HeapObject>>,
-                        i32,
-                        bool,
-                    ) -> TNode<Object>,
-            ),
-        );
-        CodeAssembler::goto(this as *mut CodeAssembler, done);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_rhs_is_string_constant);
-        InterpreterBinaryOpAssembler::binary_op_with_feedback_without_dispatch(
-            this as *mut InterpreterBinaryOpAssembler,
-            rt::MemberFn::new(
-                BinaryOpAssembler::generate_add_rhs_is_string_constant_internalize_with_feedback_plain
-                    as unsafe fn(
-                        *mut BinaryOpAssembler,
-                        *const function_2<TNode<Context>>,
-                        usize,
-                        usize,
-                        usize,
-                        *const function_2<TNode<HeapObject>>,
-                        i32,
-                        bool,
-                    ) -> TNode<Object>,
-            ),
-        );
-        CodeAssembler::goto(this as *mut CodeAssembler, done);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.bind(if_lhs_is_string_constant);
+        self.binary_op_with_feedback_without_dispatch(rt::MemberFn::new(
+            BinaryOpAssembler::generate_add_lhs_is_string_constant_internalize_with_feedback_plain
+                as unsafe fn(
+                    *mut BinaryOpAssembler,
+                    *const function_3<TNode<Context>>,
+                    usize,
+                    usize,
+                    usize,
+                    *const function_3<TNode<HeapObject>>,
+                    i32,
+                    bool,
+                ) -> TNode<Object>,
+        ));
+        self.goto(done);
+        self.bind(if_rhs_is_string_constant);
+        self.binary_op_with_feedback_without_dispatch(rt::MemberFn::new(
+            BinaryOpAssembler::generate_add_rhs_is_string_constant_internalize_with_feedback_plain
+                as unsafe fn(
+                    *mut BinaryOpAssembler,
+                    *const function_3<TNode<Context>>,
+                    usize,
+                    usize,
+                    usize,
+                    *const function_3<TNode<HeapObject>>,
+                    i32,
+                    bool,
+                ) -> TNode<Object>,
+        ));
+        self.goto(done);
+        self.bind(done);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBinaryOpAssembler::destroy(this as *mut InterpreterBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBinaryOpAssembler::construct(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBinaryOpAssembler::construct(self, state, bytecode, scale);
         // add_string_constant_internalize <src>
         //
         // Add register <src> to accumulator.
@@ -4311,7 +3556,7 @@ impl AddStringConstantInternalizeAssembler {
 impl rt::Destroy for AddStringConstantInternalizeAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut AddStringConstantInternalizeAssembler) {
-        AddStringConstantInternalizeAssembler::destroy(this)
+        AddStringConstantInternalizeAssembler::destroy(&*this)
     }
 }
 
@@ -4324,46 +3569,38 @@ pub struct SubAssembler {
     pub base: InterpreterBinaryOpAssembler,
 }
 
+rt::derives!(SubAssembler, base: InterpreterBinaryOpAssembler);
+
 impl SubAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Sub <src>
         //
         // Subtract register <src> from accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::Sub, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Sub".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            1096,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"Sub".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 1096);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBinaryOpAssembler::binary_op_with_embedded_feedback(
-            this as *mut InterpreterBinaryOpAssembler,
-            rt::MemberFn::new(
-                BinaryOpAssembler::generate_subtract_with_feedback_plain
-                    as unsafe fn(
-                        *mut BinaryOpAssembler,
-                        *const function_2<TNode<Context>>,
-                        usize,
-                        usize,
-                        *const function<*const __policy_storage, *mut TNode<Smi>>,
-                        bool,
-                    ) -> TNode<Object>,
-            ),
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.binary_op_with_embedded_feedback(rt::MemberFn::new(
+            BinaryOpAssembler::generate_subtract_with_feedback_plain
+                as unsafe fn(
+                    *mut BinaryOpAssembler,
+                    *const function_3<TNode<Context>>,
+                    usize,
+                    usize,
+                    *const function<*const __policy_storage, *mut TNode<Smi>>,
+                    bool,
+                ) -> TNode<Object>,
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBinaryOpAssembler::destroy(this as *mut InterpreterBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBinaryOpAssembler::construct(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBinaryOpAssembler::construct(self, state, bytecode, scale);
         // Sub <src>
         //
         // Subtract register <src> from accumulator.
@@ -4372,7 +3609,7 @@ impl SubAssembler {
 
 impl rt::Destroy for SubAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SubAssembler) { SubAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut SubAssembler) { SubAssembler::destroy(&*this) }
 }
 
 /// Mul <src>
@@ -4384,46 +3621,38 @@ pub struct MulAssembler {
     pub base: InterpreterBinaryOpAssembler,
 }
 
+rt::derives!(MulAssembler, base: InterpreterBinaryOpAssembler);
+
 impl MulAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Mul <src>
         //
         // Multiply accumulator by register <src>.
         rt::object!(assembler = Self::construct(state, Bytecode::Mul, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Mul".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            1104,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"Mul".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 1104);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBinaryOpAssembler::binary_op_with_embedded_feedback(
-            this as *mut InterpreterBinaryOpAssembler,
-            rt::MemberFn::new(
-                BinaryOpAssembler::generate_multiply_with_feedback_plain
-                    as unsafe fn(
-                        *mut BinaryOpAssembler,
-                        *const function_2<TNode<Context>>,
-                        usize,
-                        usize,
-                        *const function<*const __policy_storage, *mut TNode<Smi>>,
-                        bool,
-                    ) -> TNode<Object>,
-            ),
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.binary_op_with_embedded_feedback(rt::MemberFn::new(
+            BinaryOpAssembler::generate_multiply_with_feedback_plain
+                as unsafe fn(
+                    *mut BinaryOpAssembler,
+                    *const function_3<TNode<Context>>,
+                    usize,
+                    usize,
+                    *const function<*const __policy_storage, *mut TNode<Smi>>,
+                    bool,
+                ) -> TNode<Object>,
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBinaryOpAssembler::destroy(this as *mut InterpreterBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBinaryOpAssembler::construct(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBinaryOpAssembler::construct(self, state, bytecode, scale);
         // Mul <src>
         //
         // Multiply accumulator by register <src>.
@@ -4432,7 +3661,7 @@ impl MulAssembler {
 
 impl rt::Destroy for MulAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MulAssembler) { MulAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut MulAssembler) { MulAssembler::destroy(&*this) }
 }
 
 /// Div <src>
@@ -4444,46 +3673,38 @@ pub struct DivAssembler {
     pub base: InterpreterBinaryOpAssembler,
 }
 
+rt::derives!(DivAssembler, base: InterpreterBinaryOpAssembler);
+
 impl DivAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Div <src>
         //
         // Divide register <src> by accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::Div, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Div".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            1112,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"Div".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 1112);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBinaryOpAssembler::binary_op_with_embedded_feedback(
-            this as *mut InterpreterBinaryOpAssembler,
-            rt::MemberFn::new(
-                BinaryOpAssembler::generate_divide_with_feedback_plain
-                    as unsafe fn(
-                        *mut BinaryOpAssembler,
-                        *const function_2<TNode<Context>>,
-                        usize,
-                        usize,
-                        *const function<*const __policy_storage, *mut TNode<Smi>>,
-                        bool,
-                    ) -> TNode<Object>,
-            ),
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.binary_op_with_embedded_feedback(rt::MemberFn::new(
+            BinaryOpAssembler::generate_divide_with_feedback_plain
+                as unsafe fn(
+                    *mut BinaryOpAssembler,
+                    *const function_3<TNode<Context>>,
+                    usize,
+                    usize,
+                    *const function<*const __policy_storage, *mut TNode<Smi>>,
+                    bool,
+                ) -> TNode<Object>,
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBinaryOpAssembler::destroy(this as *mut InterpreterBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBinaryOpAssembler::construct(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBinaryOpAssembler::construct(self, state, bytecode, scale);
         // Div <src>
         //
         // Divide register <src> by accumulator.
@@ -4492,7 +3713,7 @@ impl DivAssembler {
 
 impl rt::Destroy for DivAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DivAssembler) { DivAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut DivAssembler) { DivAssembler::destroy(&*this) }
 }
 
 /// Mod <src>
@@ -4504,46 +3725,38 @@ pub struct ModAssembler {
     pub base: InterpreterBinaryOpAssembler,
 }
 
+rt::derives!(ModAssembler, base: InterpreterBinaryOpAssembler);
+
 impl ModAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Mod <src>
         //
         // Modulo register <src> by accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::Mod, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Mod".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            1119,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"Mod".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 1119);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBinaryOpAssembler::binary_op_with_embedded_feedback(
-            this as *mut InterpreterBinaryOpAssembler,
-            rt::MemberFn::new(
-                BinaryOpAssembler::generate_modulus_with_feedback_plain
-                    as unsafe fn(
-                        *mut BinaryOpAssembler,
-                        *const function_2<TNode<Context>>,
-                        usize,
-                        usize,
-                        *const function<*const __policy_storage, *mut TNode<Smi>>,
-                        bool,
-                    ) -> TNode<Object>,
-            ),
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.binary_op_with_embedded_feedback(rt::MemberFn::new(
+            BinaryOpAssembler::generate_modulus_with_feedback_plain
+                as unsafe fn(
+                    *mut BinaryOpAssembler,
+                    *const function_3<TNode<Context>>,
+                    usize,
+                    usize,
+                    *const function<*const __policy_storage, *mut TNode<Smi>>,
+                    bool,
+                ) -> TNode<Object>,
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBinaryOpAssembler::destroy(this as *mut InterpreterBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBinaryOpAssembler::construct(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBinaryOpAssembler::construct(self, state, bytecode, scale);
         // Mod <src>
         //
         // Modulo register <src> by accumulator.
@@ -4552,7 +3765,7 @@ impl ModAssembler {
 
 impl rt::Destroy for ModAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ModAssembler) { ModAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ModAssembler) { ModAssembler::destroy(&*this) }
 }
 
 /// Exp <src>
@@ -4564,46 +3777,38 @@ pub struct ExpAssembler {
     pub base: InterpreterBinaryOpAssembler,
 }
 
+rt::derives!(ExpAssembler, base: InterpreterBinaryOpAssembler);
+
 impl ExpAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Exp <src>
         //
         // Exponentiate register <src> (base) with accumulator (exponent).
         rt::object!(assembler = Self::construct(state, Bytecode::Exp, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Exp".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            1127,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"Exp".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 1127);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBinaryOpAssembler::binary_op_with_embedded_feedback(
-            this as *mut InterpreterBinaryOpAssembler,
-            rt::MemberFn::new(
-                BinaryOpAssembler::generate_exponentiate_with_feedback_plain
-                    as unsafe fn(
-                        *mut BinaryOpAssembler,
-                        *const function_2<TNode<Context>>,
-                        usize,
-                        usize,
-                        *const function<*const __policy_storage, *mut TNode<Smi>>,
-                        bool,
-                    ) -> TNode<Object>,
-            ),
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.binary_op_with_embedded_feedback(rt::MemberFn::new(
+            BinaryOpAssembler::generate_exponentiate_with_feedback_plain
+                as unsafe fn(
+                    *mut BinaryOpAssembler,
+                    *const function_3<TNode<Context>>,
+                    usize,
+                    usize,
+                    *const function<*const __policy_storage, *mut TNode<Smi>>,
+                    bool,
+                ) -> TNode<Object>,
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBinaryOpAssembler::destroy(this as *mut InterpreterBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBinaryOpAssembler::construct(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBinaryOpAssembler::construct(self, state, bytecode, scale);
         // Exp <src>
         //
         // Exponentiate register <src> (base) with accumulator (exponent).
@@ -4612,7 +3817,7 @@ impl ExpAssembler {
 
 impl rt::Destroy for ExpAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ExpAssembler) { ExpAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ExpAssembler) { ExpAssembler::destroy(&*this) }
 }
 
 /// AddSmi <imm>
@@ -4624,46 +3829,38 @@ pub struct AddSmiAssembler {
     pub base: InterpreterBinaryOpAssembler,
 }
 
+rt::derives!(AddSmiAssembler, base: InterpreterBinaryOpAssembler);
+
 impl AddSmiAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // AddSmi <imm>
         //
         // Adds an immediate value <imm> to the value in the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::AddSmi, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"AddSmi".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            1135,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"AddSmi".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 1135);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBinaryOpAssembler::binary_op_smi_with_embedded_feedback(
-            this as *mut InterpreterBinaryOpAssembler,
-            rt::MemberFn::new(
-                BinaryOpAssembler::generate_add_with_feedback_plain
-                    as unsafe fn(
-                        *mut BinaryOpAssembler,
-                        *const function_2<TNode<Context>>,
-                        usize,
-                        usize,
-                        *const function<*const __policy_storage, *mut TNode<Smi>>,
-                        bool,
-                    ) -> TNode<Object>,
-            ),
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.binary_op_smi_with_embedded_feedback(rt::MemberFn::new(
+            BinaryOpAssembler::generate_add_with_feedback_plain
+                as unsafe fn(
+                    *mut BinaryOpAssembler,
+                    *const function_3<TNode<Context>>,
+                    usize,
+                    usize,
+                    *const function<*const __policy_storage, *mut TNode<Smi>>,
+                    bool,
+                ) -> TNode<Object>,
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBinaryOpAssembler::destroy(this as *mut InterpreterBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBinaryOpAssembler::construct(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBinaryOpAssembler::construct(self, state, bytecode, scale);
         // AddSmi <imm>
         //
         // Adds an immediate value <imm> to the value in the accumulator.
@@ -4672,7 +3869,7 @@ impl AddSmiAssembler {
 
 impl rt::Destroy for AddSmiAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AddSmiAssembler) { AddSmiAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut AddSmiAssembler) { AddSmiAssembler::destroy(&*this) }
 }
 
 /// SubSmi <imm>
@@ -4684,46 +3881,38 @@ pub struct SubSmiAssembler {
     pub base: InterpreterBinaryOpAssembler,
 }
 
+rt::derives!(SubSmiAssembler, base: InterpreterBinaryOpAssembler);
+
 impl SubSmiAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // SubSmi <imm>
         //
         // Subtracts an immediate value <imm> from the value in the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::SubSmi, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"SubSmi".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            1142,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"SubSmi".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 1142);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBinaryOpAssembler::binary_op_smi_with_embedded_feedback(
-            this as *mut InterpreterBinaryOpAssembler,
-            rt::MemberFn::new(
-                BinaryOpAssembler::generate_subtract_with_feedback_plain
-                    as unsafe fn(
-                        *mut BinaryOpAssembler,
-                        *const function_2<TNode<Context>>,
-                        usize,
-                        usize,
-                        *const function<*const __policy_storage, *mut TNode<Smi>>,
-                        bool,
-                    ) -> TNode<Object>,
-            ),
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.binary_op_smi_with_embedded_feedback(rt::MemberFn::new(
+            BinaryOpAssembler::generate_subtract_with_feedback_plain
+                as unsafe fn(
+                    *mut BinaryOpAssembler,
+                    *const function_3<TNode<Context>>,
+                    usize,
+                    usize,
+                    *const function<*const __policy_storage, *mut TNode<Smi>>,
+                    bool,
+                ) -> TNode<Object>,
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBinaryOpAssembler::destroy(this as *mut InterpreterBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBinaryOpAssembler::construct(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBinaryOpAssembler::construct(self, state, bytecode, scale);
         // SubSmi <imm>
         //
         // Subtracts an immediate value <imm> from the value in the accumulator.
@@ -4732,7 +3921,7 @@ impl SubSmiAssembler {
 
 impl rt::Destroy for SubSmiAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SubSmiAssembler) { SubSmiAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut SubSmiAssembler) { SubSmiAssembler::destroy(&*this) }
 }
 
 /// MulSmi <imm>
@@ -4744,46 +3933,38 @@ pub struct MulSmiAssembler {
     pub base: InterpreterBinaryOpAssembler,
 }
 
+rt::derives!(MulSmiAssembler, base: InterpreterBinaryOpAssembler);
+
 impl MulSmiAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // MulSmi <imm>
         //
         // Multiplies an immediate value <imm> to the value in the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::MulSmi, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"MulSmi".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            1150,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"MulSmi".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 1150);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBinaryOpAssembler::binary_op_smi_with_embedded_feedback(
-            this as *mut InterpreterBinaryOpAssembler,
-            rt::MemberFn::new(
-                BinaryOpAssembler::generate_multiply_with_feedback_plain
-                    as unsafe fn(
-                        *mut BinaryOpAssembler,
-                        *const function_2<TNode<Context>>,
-                        usize,
-                        usize,
-                        *const function<*const __policy_storage, *mut TNode<Smi>>,
-                        bool,
-                    ) -> TNode<Object>,
-            ),
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.binary_op_smi_with_embedded_feedback(rt::MemberFn::new(
+            BinaryOpAssembler::generate_multiply_with_feedback_plain
+                as unsafe fn(
+                    *mut BinaryOpAssembler,
+                    *const function_3<TNode<Context>>,
+                    usize,
+                    usize,
+                    *const function<*const __policy_storage, *mut TNode<Smi>>,
+                    bool,
+                ) -> TNode<Object>,
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBinaryOpAssembler::destroy(this as *mut InterpreterBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBinaryOpAssembler::construct(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBinaryOpAssembler::construct(self, state, bytecode, scale);
         // MulSmi <imm>
         //
         // Multiplies an immediate value <imm> to the value in the accumulator.
@@ -4792,7 +3973,7 @@ impl MulSmiAssembler {
 
 impl rt::Destroy for MulSmiAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MulSmiAssembler) { MulSmiAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut MulSmiAssembler) { MulSmiAssembler::destroy(&*this) }
 }
 
 /// DivSmi <imm>
@@ -4804,46 +3985,38 @@ pub struct DivSmiAssembler {
     pub base: InterpreterBinaryOpAssembler,
 }
 
+rt::derives!(DivSmiAssembler, base: InterpreterBinaryOpAssembler);
+
 impl DivSmiAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // DivSmi <imm>
         //
         // Divides the value in the accumulator by immediate value <imm>.
         rt::object!(assembler = Self::construct(state, Bytecode::DivSmi, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"DivSmi".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            1158,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"DivSmi".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 1158);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBinaryOpAssembler::binary_op_smi_with_embedded_feedback(
-            this as *mut InterpreterBinaryOpAssembler,
-            rt::MemberFn::new(
-                BinaryOpAssembler::generate_divide_with_feedback_plain
-                    as unsafe fn(
-                        *mut BinaryOpAssembler,
-                        *const function_2<TNode<Context>>,
-                        usize,
-                        usize,
-                        *const function<*const __policy_storage, *mut TNode<Smi>>,
-                        bool,
-                    ) -> TNode<Object>,
-            ),
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.binary_op_smi_with_embedded_feedback(rt::MemberFn::new(
+            BinaryOpAssembler::generate_divide_with_feedback_plain
+                as unsafe fn(
+                    *mut BinaryOpAssembler,
+                    *const function_3<TNode<Context>>,
+                    usize,
+                    usize,
+                    *const function<*const __policy_storage, *mut TNode<Smi>>,
+                    bool,
+                ) -> TNode<Object>,
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBinaryOpAssembler::destroy(this as *mut InterpreterBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBinaryOpAssembler::construct(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBinaryOpAssembler::construct(self, state, bytecode, scale);
         // DivSmi <imm>
         //
         // Divides the value in the accumulator by immediate value <imm>.
@@ -4852,7 +4025,7 @@ impl DivSmiAssembler {
 
 impl rt::Destroy for DivSmiAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DivSmiAssembler) { DivSmiAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut DivSmiAssembler) { DivSmiAssembler::destroy(&*this) }
 }
 
 /// ModSmi <imm>
@@ -4864,46 +4037,38 @@ pub struct ModSmiAssembler {
     pub base: InterpreterBinaryOpAssembler,
 }
 
+rt::derives!(ModSmiAssembler, base: InterpreterBinaryOpAssembler);
+
 impl ModSmiAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ModSmi <imm>
         //
         // Modulo accumulator by immediate value <imm>.
         rt::object!(assembler = Self::construct(state, Bytecode::ModSmi, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ModSmi".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            1166,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"ModSmi".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 1166);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBinaryOpAssembler::binary_op_smi_with_embedded_feedback(
-            this as *mut InterpreterBinaryOpAssembler,
-            rt::MemberFn::new(
-                BinaryOpAssembler::generate_modulus_with_feedback_plain
-                    as unsafe fn(
-                        *mut BinaryOpAssembler,
-                        *const function_2<TNode<Context>>,
-                        usize,
-                        usize,
-                        *const function<*const __policy_storage, *mut TNode<Smi>>,
-                        bool,
-                    ) -> TNode<Object>,
-            ),
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.binary_op_smi_with_embedded_feedback(rt::MemberFn::new(
+            BinaryOpAssembler::generate_modulus_with_feedback_plain
+                as unsafe fn(
+                    *mut BinaryOpAssembler,
+                    *const function_3<TNode<Context>>,
+                    usize,
+                    usize,
+                    *const function<*const __policy_storage, *mut TNode<Smi>>,
+                    bool,
+                ) -> TNode<Object>,
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBinaryOpAssembler::destroy(this as *mut InterpreterBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBinaryOpAssembler::construct(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBinaryOpAssembler::construct(self, state, bytecode, scale);
         // ModSmi <imm>
         //
         // Modulo accumulator by immediate value <imm>.
@@ -4912,7 +4077,7 @@ impl ModSmiAssembler {
 
 impl rt::Destroy for ModSmiAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ModSmiAssembler) { ModSmiAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ModSmiAssembler) { ModSmiAssembler::destroy(&*this) }
 }
 
 /// ExpSmi <imm>
@@ -4924,46 +4089,38 @@ pub struct ExpSmiAssembler {
     pub base: InterpreterBinaryOpAssembler,
 }
 
+rt::derives!(ExpSmiAssembler, base: InterpreterBinaryOpAssembler);
+
 impl ExpSmiAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ExpSmi <imm>
         //
         // Exponentiate accumulator (base) with immediate value <imm> (exponent).
         rt::object!(assembler = Self::construct(state, Bytecode::ExpSmi, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ExpSmi".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            1174,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"ExpSmi".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 1174);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBinaryOpAssembler::binary_op_smi_with_embedded_feedback(
-            this as *mut InterpreterBinaryOpAssembler,
-            rt::MemberFn::new(
-                BinaryOpAssembler::generate_exponentiate_with_feedback_plain
-                    as unsafe fn(
-                        *mut BinaryOpAssembler,
-                        *const function_2<TNode<Context>>,
-                        usize,
-                        usize,
-                        *const function<*const __policy_storage, *mut TNode<Smi>>,
-                        bool,
-                    ) -> TNode<Object>,
-            ),
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.binary_op_smi_with_embedded_feedback(rt::MemberFn::new(
+            BinaryOpAssembler::generate_exponentiate_with_feedback_plain
+                as unsafe fn(
+                    *mut BinaryOpAssembler,
+                    *const function_3<TNode<Context>>,
+                    usize,
+                    usize,
+                    *const function<*const __policy_storage, *mut TNode<Smi>>,
+                    bool,
+                ) -> TNode<Object>,
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBinaryOpAssembler::destroy(this as *mut InterpreterBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBinaryOpAssembler::construct(this as *mut InterpreterBinaryOpAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBinaryOpAssembler::construct(self, state, bytecode, scale);
         // ExpSmi <imm>
         //
         // Exponentiate accumulator (base) with immediate value <imm> (exponent).
@@ -4972,7 +4129,7 @@ impl ExpSmiAssembler {
 
 impl rt::Destroy for ExpSmiAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ExpSmiAssembler) { ExpSmiAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ExpSmiAssembler) { ExpSmiAssembler::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -4981,126 +4138,72 @@ pub struct InterpreterBitwiseBinaryOpAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(InterpreterBitwiseBinaryOpAssembler, base: InterpreterAssembler);
+
 impl InterpreterBitwiseBinaryOpAssembler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        state: *mut CodeAssemblerState,
-        bytecode: Bytecode,
-        operand_scale: OperandScale,
-    ) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, operand_scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, operand_scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, operand_scale);
     }
 
     #[inline]
-    pub unsafe fn bitwise_binary_op_with_embedded_feedback(this: *mut Self, bitwise_op: Operation) {
-        let left = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let right = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let bytecode_array = InterpreterAssembler::bytecode_array_tagged_pointer(this as *mut InterpreterAssembler);
-        let feedback_offset = InterpreterAssembler::bytecode_operand_offset(
-            this as *mut InterpreterAssembler,
-            EMBEDDED_FEEDBACK_OPERAND_INDEX,
-        );
-        rt::object!(binop_asm = BinaryOpAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler)));
+    pub unsafe fn bitwise_binary_op_with_embedded_feedback(&self, bitwise_op: Operation) {
+        let left = self.load_register_at_operand_index(0);
+        let right = self.get_accumulator();
+        let context = self.get_context();
+        let bytecode_array = self.bytecode_array_tagged_pointer();
+        let feedback_offset = self.bytecode_operand_offset(EMBEDDED_FEEDBACK_OPERAND_INDEX);
+        rt::object!(binop_asm = BinaryOpAssembler::construct(self.state()));
         let result: TNode<Object> = {
-            rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            function_2::<TNode<Context>>::construct(t.p(), BitwiseBinaryOpWithEmbeddedFeedbackClosure { context });
-            BinaryOpAssembler::generate_bitwise_binary_op_with_feedback(
-                binop_asm,
+            rt::scoped!(function_3<TNode<Context>>, t = rt::function!(move || context));
+            rt::object!(
+                function<*const __policy_storage, *mut TNode<Smi>>,
+                t_2 = binop_asm.make_embedded_feedback_updater(bytecode_array, feedback_offset)
+            );
+            binop_asm.generate_bitwise_binary_op_with_feedback(
                 bitwise_op,
                 left,
                 right,
-                t.live(),
-                {
-                    BinaryOpAssembler::make_embedded_feedback_updater(
-                        t_2.p(),
-                        binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
-                    t_2.live()
-                },
+                t.p(),
+                t_2,
                 /* rhs_known_smi= */ false,
             )
         };
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitwiseBinaryOpWithEmbeddedFeedbackClosure {
-    pub context: TNode<Context>,
-}
-
-impl BitwiseBinaryOpWithEmbeddedFeedbackClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode<Context> { (*this).context }
-}
-
-impl InterpreterBitwiseBinaryOpAssembler {
-    #[inline]
-    pub unsafe fn bitwise_binary_smi_op_with_embedded_feedback(this: *mut Self, bitwise_op: Operation) {
-        let left = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let right = InterpreterAssembler::bytecode_operand_imm_smi(this as *mut InterpreterAssembler, 0);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let bytecode_array = InterpreterAssembler::bytecode_array_tagged_pointer(this as *mut InterpreterAssembler);
-        let feedback_offset = InterpreterAssembler::bytecode_operand_offset(
-            this as *mut InterpreterAssembler,
-            EMBEDDED_FEEDBACK_OPERAND_INDEX,
-        );
-        rt::object!(binop_asm = BinaryOpAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler)));
+    pub unsafe fn bitwise_binary_smi_op_with_embedded_feedback(&self, bitwise_op: Operation) {
+        let left = self.get_accumulator();
+        let right = self.bytecode_operand_imm_smi(0);
+        let context = self.get_context();
+        let bytecode_array = self.bytecode_array_tagged_pointer();
+        let feedback_offset = self.bytecode_operand_offset(EMBEDDED_FEEDBACK_OPERAND_INDEX);
+        rt::object!(binop_asm = BinaryOpAssembler::construct(self.state()));
         let result: TNode<Object> = {
-            rt::temp!(t, function_2<TNode<Context>>);
-            rt::temp!(t_2, function<*const __policy_storage, *mut TNode<Smi>>);
-            BinaryOpAssembler::generate_bitwise_binary_op_with_feedback(
-                binop_asm,
+            let a = TNode::<Object>::from_t_node_smi(right);
+            rt::scoped!(function_3<TNode<Context>>, t = rt::function!(move || context));
+            rt::object!(
+                function<*const __policy_storage, *mut TNode<Smi>>,
+                t_2 = binop_asm.make_embedded_feedback_updater(bytecode_array, feedback_offset)
+            );
+            binop_asm.generate_bitwise_binary_op_with_feedback(
                 bitwise_op,
                 left,
-                TNode::from_t_node_smi(right),
-                {
-                    function_2::<TNode<Context>>::construct(
-                        t.p(),
-                        BitwiseBinarySmiOpWithEmbeddedFeedbackClosure { context },
-                    );
-                    t.live()
-                },
-                {
-                    BinaryOpAssembler::make_embedded_feedback_updater(
-                        t_2.p(),
-                        binop_asm,
-                        bytecode_array,
-                        feedback_offset,
-                    );
-                    t_2.live()
-                },
+                a,
+                t.p(),
+                t_2,
                 /* rhs_known_smi= */ true,
             )
         };
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct BitwiseBinarySmiOpWithEmbeddedFeedbackClosure {
-    pub context: TNode<Context>,
-}
-
-impl BitwiseBinarySmiOpWithEmbeddedFeedbackClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode<Context> { (*this).context }
-}
-
-rt::forward!(BitwiseBinaryOpWithEmbeddedFeedbackClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
-rt::forward!(BitwiseBinarySmiOpWithEmbeddedFeedbackClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 /// BitwiseOr <src>
 ///
@@ -5111,41 +4214,30 @@ pub struct BitwiseOrAssembler {
     pub base: InterpreterBitwiseBinaryOpAssembler,
 }
 
+rt::derives!(BitwiseOrAssembler, base: InterpreterBitwiseBinaryOpAssembler);
+
 impl BitwiseOrAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // BitwiseOr <src>
         //
         // BitwiseOr register <src> to accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::BitwiseOr, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"BitwiseOr".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"BitwiseOr".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1228,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::bitwise_binary_op_with_embedded_feedback(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            Operation::BitwiseOr,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.bitwise_binary_op_with_embedded_feedback(Operation::BitwiseOr); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::destroy(this as *mut InterpreterBitwiseBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBitwiseBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBitwiseBinaryOpAssembler::construct(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBitwiseBinaryOpAssembler::construct(self, state, bytecode, scale);
         // BitwiseOr <src>
         //
         // BitwiseOr register <src> to accumulator.
@@ -5154,7 +4246,7 @@ impl BitwiseOrAssembler {
 
 impl rt::Destroy for BitwiseOrAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BitwiseOrAssembler) { BitwiseOrAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut BitwiseOrAssembler) { BitwiseOrAssembler::destroy(&*this) }
 }
 
 /// BitwiseXor <src>
@@ -5166,41 +4258,30 @@ pub struct BitwiseXorAssembler {
     pub base: InterpreterBitwiseBinaryOpAssembler,
 }
 
+rt::derives!(BitwiseXorAssembler, base: InterpreterBitwiseBinaryOpAssembler);
+
 impl BitwiseXorAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // BitwiseXor <src>
         //
         // BitwiseXor register <src> to accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::BitwiseXor, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"BitwiseXor".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"BitwiseXor".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1235,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::bitwise_binary_op_with_embedded_feedback(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            Operation::BitwiseXor,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.bitwise_binary_op_with_embedded_feedback(Operation::BitwiseXor); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::destroy(this as *mut InterpreterBitwiseBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBitwiseBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBitwiseBinaryOpAssembler::construct(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBitwiseBinaryOpAssembler::construct(self, state, bytecode, scale);
         // BitwiseXor <src>
         //
         // BitwiseXor register <src> to accumulator.
@@ -5209,7 +4290,7 @@ impl BitwiseXorAssembler {
 
 impl rt::Destroy for BitwiseXorAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BitwiseXorAssembler) { BitwiseXorAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut BitwiseXorAssembler) { BitwiseXorAssembler::destroy(&*this) }
 }
 
 /// BitwiseAnd <src>
@@ -5221,41 +4302,30 @@ pub struct BitwiseAndAssembler {
     pub base: InterpreterBitwiseBinaryOpAssembler,
 }
 
+rt::derives!(BitwiseAndAssembler, base: InterpreterBitwiseBinaryOpAssembler);
+
 impl BitwiseAndAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // BitwiseAnd <src>
         //
         // BitwiseAnd register <src> to accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::BitwiseAnd, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"BitwiseAnd".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"BitwiseAnd".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1242,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::bitwise_binary_op_with_embedded_feedback(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            Operation::BitwiseAnd,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.bitwise_binary_op_with_embedded_feedback(Operation::BitwiseAnd); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::destroy(this as *mut InterpreterBitwiseBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBitwiseBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBitwiseBinaryOpAssembler::construct(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBitwiseBinaryOpAssembler::construct(self, state, bytecode, scale);
         // BitwiseAnd <src>
         //
         // BitwiseAnd register <src> to accumulator.
@@ -5264,7 +4334,7 @@ impl BitwiseAndAssembler {
 
 impl rt::Destroy for BitwiseAndAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BitwiseAndAssembler) { BitwiseAndAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut BitwiseAndAssembler) { BitwiseAndAssembler::destroy(&*this) }
 }
 
 /// ShiftLeft <src>
@@ -5279,8 +4349,10 @@ pub struct ShiftLeftAssembler {
     pub base: InterpreterBitwiseBinaryOpAssembler,
 }
 
+rt::derives!(ShiftLeftAssembler, base: InterpreterBitwiseBinaryOpAssembler);
+
 impl ShiftLeftAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ShiftLeft <src>
         //
         // Left shifts register <src> by the count specified in the accumulator.
@@ -5288,35 +4360,22 @@ impl ShiftLeftAssembler {
         // before the operation. 5 lsb bits from the accumulator are used as count
         // i.e. <src> << (accumulator & 0x1F).
         rt::object!(assembler = Self::construct(state, Bytecode::ShiftLeft, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ShiftLeft".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ShiftLeft".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1252,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::bitwise_binary_op_with_embedded_feedback(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            Operation::ShiftLeft,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.bitwise_binary_op_with_embedded_feedback(Operation::ShiftLeft); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::destroy(this as *mut InterpreterBitwiseBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBitwiseBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBitwiseBinaryOpAssembler::construct(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBitwiseBinaryOpAssembler::construct(self, state, bytecode, scale);
         // ShiftLeft <src>
         //
         // Left shifts register <src> by the count specified in the accumulator.
@@ -5328,7 +4387,7 @@ impl ShiftLeftAssembler {
 
 impl rt::Destroy for ShiftLeftAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ShiftLeftAssembler) { ShiftLeftAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ShiftLeftAssembler) { ShiftLeftAssembler::destroy(&*this) }
 }
 
 /// ShiftRight <src>
@@ -5343,8 +4402,10 @@ pub struct ShiftRightAssembler {
     pub base: InterpreterBitwiseBinaryOpAssembler,
 }
 
+rt::derives!(ShiftRightAssembler, base: InterpreterBitwiseBinaryOpAssembler);
+
 impl ShiftRightAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ShiftRight <src>
         //
         // Right shifts register <src> by the count specified in the accumulator.
@@ -5352,35 +4413,22 @@ impl ShiftRightAssembler {
         // accumulator to uint32 before the operation. 5 lsb bits from the accumulator
         // are used as count i.e. <src> >> (accumulator & 0x1F).
         rt::object!(assembler = Self::construct(state, Bytecode::ShiftRight, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ShiftRight".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ShiftRight".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1262,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::bitwise_binary_op_with_embedded_feedback(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            Operation::ShiftRight,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.bitwise_binary_op_with_embedded_feedback(Operation::ShiftRight); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::destroy(this as *mut InterpreterBitwiseBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBitwiseBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBitwiseBinaryOpAssembler::construct(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBitwiseBinaryOpAssembler::construct(self, state, bytecode, scale);
         // ShiftRight <src>
         //
         // Right shifts register <src> by the count specified in the accumulator.
@@ -5392,7 +4440,7 @@ impl ShiftRightAssembler {
 
 impl rt::Destroy for ShiftRightAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ShiftRightAssembler) { ShiftRightAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ShiftRightAssembler) { ShiftRightAssembler::destroy(&*this) }
 }
 
 /// ShiftRightLogical <src>
@@ -5407,8 +4455,10 @@ pub struct ShiftRightLogicalAssembler {
     pub base: InterpreterBitwiseBinaryOpAssembler,
 }
 
+rt::derives!(ShiftRightLogicalAssembler, base: InterpreterBitwiseBinaryOpAssembler);
+
 impl ShiftRightLogicalAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ShiftRightLogical <src>
         //
         // Right Shifts register <src> by the count specified in the accumulator.
@@ -5416,35 +4466,22 @@ impl ShiftRightLogicalAssembler {
         // uint32 before the operation 5 lsb bits from the accumulator are used as
         // count i.e. <src> << (accumulator & 0x1F).
         rt::object!(assembler = Self::construct(state, Bytecode::ShiftRightLogical, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ShiftRightLogical".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ShiftRightLogical".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1272,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::bitwise_binary_op_with_embedded_feedback(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            Operation::ShiftRightLogical,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.bitwise_binary_op_with_embedded_feedback(Operation::ShiftRightLogical); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::destroy(this as *mut InterpreterBitwiseBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBitwiseBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBitwiseBinaryOpAssembler::construct(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBitwiseBinaryOpAssembler::construct(self, state, bytecode, scale);
         // ShiftRightLogical <src>
         //
         // Right Shifts register <src> by the count specified in the accumulator.
@@ -5456,7 +4493,7 @@ impl ShiftRightLogicalAssembler {
 
 impl rt::Destroy for ShiftRightLogicalAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ShiftRightLogicalAssembler) { ShiftRightLogicalAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ShiftRightLogicalAssembler) { ShiftRightLogicalAssembler::destroy(&*this) }
 }
 
 /// BitwiseOrSmi <imm>
@@ -5468,41 +4505,30 @@ pub struct BitwiseOrSmiAssembler {
     pub base: InterpreterBitwiseBinaryOpAssembler,
 }
 
+rt::derives!(BitwiseOrSmiAssembler, base: InterpreterBitwiseBinaryOpAssembler);
+
 impl BitwiseOrSmiAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // BitwiseOrSmi <imm>
         //
         // BitwiseOrSmi accumulator with <imm>.
         rt::object!(assembler = Self::construct(state, Bytecode::BitwiseOrSmi, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"BitwiseOrSmi".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"BitwiseOrSmi".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1279,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::bitwise_binary_smi_op_with_embedded_feedback(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            Operation::BitwiseOr,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.bitwise_binary_smi_op_with_embedded_feedback(Operation::BitwiseOr); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::destroy(this as *mut InterpreterBitwiseBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBitwiseBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBitwiseBinaryOpAssembler::construct(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBitwiseBinaryOpAssembler::construct(self, state, bytecode, scale);
         // BitwiseOrSmi <imm>
         //
         // BitwiseOrSmi accumulator with <imm>.
@@ -5511,7 +4537,7 @@ impl BitwiseOrSmiAssembler {
 
 impl rt::Destroy for BitwiseOrSmiAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BitwiseOrSmiAssembler) { BitwiseOrSmiAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut BitwiseOrSmiAssembler) { BitwiseOrSmiAssembler::destroy(&*this) }
 }
 
 /// BitwiseXorSmi <imm>
@@ -5523,41 +4549,30 @@ pub struct BitwiseXorSmiAssembler {
     pub base: InterpreterBitwiseBinaryOpAssembler,
 }
 
+rt::derives!(BitwiseXorSmiAssembler, base: InterpreterBitwiseBinaryOpAssembler);
+
 impl BitwiseXorSmiAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // BitwiseXorSmi <imm>
         //
         // BitwiseXorSmi accumulator with <imm>.
         rt::object!(assembler = Self::construct(state, Bytecode::BitwiseXorSmi, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"BitwiseXorSmi".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"BitwiseXorSmi".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1286,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::bitwise_binary_smi_op_with_embedded_feedback(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            Operation::BitwiseXor,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.bitwise_binary_smi_op_with_embedded_feedback(Operation::BitwiseXor); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::destroy(this as *mut InterpreterBitwiseBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBitwiseBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBitwiseBinaryOpAssembler::construct(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBitwiseBinaryOpAssembler::construct(self, state, bytecode, scale);
         // BitwiseXorSmi <imm>
         //
         // BitwiseXorSmi accumulator with <imm>.
@@ -5566,7 +4581,7 @@ impl BitwiseXorSmiAssembler {
 
 impl rt::Destroy for BitwiseXorSmiAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BitwiseXorSmiAssembler) { BitwiseXorSmiAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut BitwiseXorSmiAssembler) { BitwiseXorSmiAssembler::destroy(&*this) }
 }
 
 /// BitwiseAndSmi <imm>
@@ -5578,41 +4593,30 @@ pub struct BitwiseAndSmiAssembler {
     pub base: InterpreterBitwiseBinaryOpAssembler,
 }
 
+rt::derives!(BitwiseAndSmiAssembler, base: InterpreterBitwiseBinaryOpAssembler);
+
 impl BitwiseAndSmiAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // BitwiseAndSmi <imm>
         //
         // BitwiseAndSmi accumulator with <imm>.
         rt::object!(assembler = Self::construct(state, Bytecode::BitwiseAndSmi, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"BitwiseAndSmi".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"BitwiseAndSmi".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1293,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::bitwise_binary_smi_op_with_embedded_feedback(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            Operation::BitwiseAnd,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.bitwise_binary_smi_op_with_embedded_feedback(Operation::BitwiseAnd); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::destroy(this as *mut InterpreterBitwiseBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBitwiseBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBitwiseBinaryOpAssembler::construct(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBitwiseBinaryOpAssembler::construct(self, state, bytecode, scale);
         // BitwiseAndSmi <imm>
         //
         // BitwiseAndSmi accumulator with <imm>.
@@ -5621,7 +4625,7 @@ impl BitwiseAndSmiAssembler {
 
 impl rt::Destroy for BitwiseAndSmiAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BitwiseAndSmiAssembler) { BitwiseAndSmiAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut BitwiseAndSmiAssembler) { BitwiseAndSmiAssembler::destroy(&*this) }
 }
 
 /// BitwiseNot <feedback_index>
@@ -5633,45 +4637,45 @@ pub struct BitwiseNotAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(BitwiseNotAssembler, base: InterpreterAssembler);
+
 impl BitwiseNotAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // BitwiseNot <feedback_index>
         //
         // Perform bitwise-not on the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::BitwiseNot, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"BitwiseNot".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"BitwiseNot".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1302,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let bytecode_array = InterpreterAssembler::bytecode_array_tagged_pointer(this as *mut InterpreterAssembler);
-        let feedback_offset = InterpreterAssembler::bytecode_operand_offset(
-            this as *mut InterpreterAssembler,
-            UNARY_EMBEDDED_FEEDBACK_OPERAND_INDEX,
-        );
-        rt::object!(unary_op_asm = UnaryOpAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler)));
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
+        let context = self.get_context();
+        let bytecode_array = self.bytecode_array_tagged_pointer();
+        let feedback_offset = self.bytecode_operand_offset(UNARY_EMBEDDED_FEEDBACK_OPERAND_INDEX);
+        rt::object!(unary_op_asm = UnaryOpAssembler::construct(self.state()));
         let result: TNode<Object> = {
-            rt::temp!(t, function<*const __policy_storage, *mut TNode<Smi>>);
-            UnaryOpAssembler::make_embedded_feedback_updater(t.p(), unary_op_asm, bytecode_array, feedback_offset);
-            UnaryOpAssembler::generate_bitwise_not_with_feedback(unary_op_asm, context, value, t.live())
+            rt::object!(
+                function<*const __policy_storage, *mut TNode<Smi>>,
+                t = unary_op_asm.make_embedded_feedback_updater(bytecode_array, feedback_offset)
+            );
+            unary_op_asm.generate_bitwise_not_with_feedback(context, value, t)
         };
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // BitwiseNot <feedback_index>
         //
         // Perform bitwise-not on the accumulator.
@@ -5680,7 +4684,7 @@ impl BitwiseNotAssembler {
 
 impl rt::Destroy for BitwiseNotAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BitwiseNotAssembler) { BitwiseNotAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut BitwiseNotAssembler) { BitwiseNotAssembler::destroy(&*this) }
 }
 
 /// ShiftLeftSmi <imm>
@@ -5694,43 +4698,32 @@ pub struct ShiftLeftSmiAssembler {
     pub base: InterpreterBitwiseBinaryOpAssembler,
 }
 
+rt::derives!(ShiftLeftSmiAssembler, base: InterpreterBitwiseBinaryOpAssembler);
+
 impl ShiftLeftSmiAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ShiftLeftSmi <imm>
         //
         // Left shifts accumulator by the count specified in <imm>.
         // The accumulator is converted to an int32 before the operation. The 5
         // lsb bits from <imm> are used as count i.e. <src> << (<imm> & 0x1F).
         rt::object!(assembler = Self::construct(state, Bytecode::ShiftLeftSmi, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ShiftLeftSmi".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ShiftLeftSmi".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1326,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::bitwise_binary_smi_op_with_embedded_feedback(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            Operation::ShiftLeft,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.bitwise_binary_smi_op_with_embedded_feedback(Operation::ShiftLeft); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::destroy(this as *mut InterpreterBitwiseBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBitwiseBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBitwiseBinaryOpAssembler::construct(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBitwiseBinaryOpAssembler::construct(self, state, bytecode, scale);
         // ShiftLeftSmi <imm>
         //
         // Left shifts accumulator by the count specified in <imm>.
@@ -5741,7 +4734,7 @@ impl ShiftLeftSmiAssembler {
 
 impl rt::Destroy for ShiftLeftSmiAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ShiftLeftSmiAssembler) { ShiftLeftSmiAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ShiftLeftSmiAssembler) { ShiftLeftSmiAssembler::destroy(&*this) }
 }
 
 /// ShiftRightSmi <imm>
@@ -5755,43 +4748,32 @@ pub struct ShiftRightSmiAssembler {
     pub base: InterpreterBitwiseBinaryOpAssembler,
 }
 
+rt::derives!(ShiftRightSmiAssembler, base: InterpreterBitwiseBinaryOpAssembler);
+
 impl ShiftRightSmiAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ShiftRightSmi <imm>
         //
         // Right shifts accumulator by the count specified in <imm>. Result is sign
         // extended. The accumulator is converted to an int32 before the operation. The
         // 5 lsb bits from <imm> are used as count i.e. <src> >> (<imm> & 0x1F).
         rt::object!(assembler = Self::construct(state, Bytecode::ShiftRightSmi, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ShiftRightSmi".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ShiftRightSmi".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1335,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::bitwise_binary_smi_op_with_embedded_feedback(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            Operation::ShiftRight,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.bitwise_binary_smi_op_with_embedded_feedback(Operation::ShiftRight); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::destroy(this as *mut InterpreterBitwiseBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBitwiseBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBitwiseBinaryOpAssembler::construct(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBitwiseBinaryOpAssembler::construct(self, state, bytecode, scale);
         // ShiftRightSmi <imm>
         //
         // Right shifts accumulator by the count specified in <imm>. Result is sign
@@ -5802,7 +4784,7 @@ impl ShiftRightSmiAssembler {
 
 impl rt::Destroy for ShiftRightSmiAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ShiftRightSmiAssembler) { ShiftRightSmiAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ShiftRightSmiAssembler) { ShiftRightSmiAssembler::destroy(&*this) }
 }
 
 /// ShiftRightLogicalSmi <imm>
@@ -5816,43 +4798,34 @@ pub struct ShiftRightLogicalSmiAssembler {
     pub base: InterpreterBitwiseBinaryOpAssembler,
 }
 
+rt::derives!(ShiftRightLogicalSmiAssembler, base: InterpreterBitwiseBinaryOpAssembler);
+
 impl ShiftRightLogicalSmiAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ShiftRightLogicalSmi <imm>
         //
         // Right shifts accumulator by the count specified in <imm>. Result is zero
         // extended. The accumulator is converted to an int32 before the operation. The
         // 5 lsb bits from <imm> are used as count i.e. <src> >>> (<imm> & 0x1F).
         rt::object!(assembler = Self::construct(state, Bytecode::ShiftRightLogicalSmi, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ShiftRightLogicalSmi".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ShiftRightLogicalSmi".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1344,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::bitwise_binary_smi_op_with_embedded_feedback(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            Operation::ShiftRightLogical,
-        );
+    pub unsafe fn generate_impl(&self) {
+        self.bitwise_binary_smi_op_with_embedded_feedback(Operation::ShiftRightLogical);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterBitwiseBinaryOpAssembler::destroy(this as *mut InterpreterBitwiseBinaryOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterBitwiseBinaryOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterBitwiseBinaryOpAssembler::construct(
-            this as *mut InterpreterBitwiseBinaryOpAssembler,
-            state,
-            bytecode,
-            scale,
-        );
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterBitwiseBinaryOpAssembler::construct(self, state, bytecode, scale);
         // ShiftRightLogicalSmi <imm>
         //
         // Right shifts accumulator by the count specified in <imm>. Result is zero
@@ -5863,7 +4836,7 @@ impl ShiftRightLogicalSmiAssembler {
 
 impl rt::Destroy for ShiftRightLogicalSmiAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ShiftRightLogicalSmiAssembler) { ShiftRightLogicalSmiAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ShiftRightLogicalSmiAssembler) { ShiftRightLogicalSmiAssembler::destroy(&*this) }
 }
 
 /// Negate <feedback_index>
@@ -5875,45 +4848,41 @@ pub struct NegateAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(NegateAssembler, base: InterpreterAssembler);
+
 impl NegateAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Negate <feedback_index>
         //
         // Perform arithmetic negation on the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::Negate, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Negate".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            1351,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"Negate".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 1351);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let bytecode_array = InterpreterAssembler::bytecode_array_tagged_pointer(this as *mut InterpreterAssembler);
-        let feedback_offset = InterpreterAssembler::bytecode_operand_offset(
-            this as *mut InterpreterAssembler,
-            UNARY_EMBEDDED_FEEDBACK_OPERAND_INDEX,
-        );
-        rt::object!(unary_op_asm = UnaryOpAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler)));
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
+        let context = self.get_context();
+        let bytecode_array = self.bytecode_array_tagged_pointer();
+        let feedback_offset = self.bytecode_operand_offset(UNARY_EMBEDDED_FEEDBACK_OPERAND_INDEX);
+        rt::object!(unary_op_asm = UnaryOpAssembler::construct(self.state()));
         let result: TNode<Object> = {
-            rt::temp!(t, function<*const __policy_storage, *mut TNode<Smi>>);
-            UnaryOpAssembler::make_embedded_feedback_updater(t.p(), unary_op_asm, bytecode_array, feedback_offset);
-            UnaryOpAssembler::generate_negate_with_feedback(unary_op_asm, context, value, t.live())
+            rt::object!(
+                function<*const __policy_storage, *mut TNode<Smi>>,
+                t = unary_op_asm.make_embedded_feedback_updater(bytecode_array, feedback_offset)
+            );
+            unary_op_asm.generate_negate_with_feedback(context, value, t)
         };
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // Negate <feedback_index>
         //
         // Perform arithmetic negation on the accumulator.
@@ -5922,7 +4891,7 @@ impl NegateAssembler {
 
 impl rt::Destroy for NegateAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut NegateAssembler) { NegateAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut NegateAssembler) { NegateAssembler::destroy(&*this) }
 }
 
 /// ToName <dst>
@@ -5934,40 +4903,33 @@ pub struct ToNameAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ToNameAssembler, base: InterpreterAssembler);
+
 impl ToNameAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ToName <dst>
         //
         // Convert the object referenced by the accumulator to a name.
         rt::object!(assembler = Self::construct(state, Bytecode::ToName, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ToName".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            1371,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"ToName".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 1371);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let object = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::call_builtin_with_arg(
-            this as *mut CodeAssembler,
-            builtin::ToName,
-            TNode::from_t_node_context(context),
-            object,
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let object = self.get_accumulator();
+        let context = self.get_context();
+        let result =
+            self.call_builtin_with_arg::<Object, Object>(builtin::ToName, TNode::from_t_node_context(context), object);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // ToName <dst>
         //
         // Convert the object referenced by the accumulator to a name.
@@ -5976,7 +4938,7 @@ impl ToNameAssembler {
 
 impl rt::Destroy for ToNameAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ToNameAssembler) { ToNameAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ToNameAssembler) { ToNameAssembler::destroy(&*this) }
 }
 
 /// ToNumber <slot>
@@ -5988,31 +4950,30 @@ pub struct ToNumberAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ToNumberAssembler, base: InterpreterAssembler);
+
 impl ToNumberAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ToNumber <slot>
         //
         // Convert the object referenced by the accumulator to a number.
         rt::object!(assembler = Self::construct(state, Bytecode::ToNumber, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ToNumber".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ToNumber".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1382,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterAssembler::to_number_or_numeric(this as *mut InterpreterAssembler, ObjectConversion::ToNumber);
-    }
+    pub unsafe fn generate_impl(&self) { self.to_number_or_numeric(ObjectConversion::ToNumber); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // ToNumber <slot>
         //
         // Convert the object referenced by the accumulator to a number.
@@ -6021,7 +4982,7 @@ impl ToNumberAssembler {
 
 impl rt::Destroy for ToNumberAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ToNumberAssembler) { ToNumberAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ToNumberAssembler) { ToNumberAssembler::destroy(&*this) }
 }
 
 /// ToNumeric <slot>
@@ -6033,31 +4994,30 @@ pub struct ToNumericAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ToNumericAssembler, base: InterpreterAssembler);
+
 impl ToNumericAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ToNumeric <slot>
         //
         // Convert the object referenced by the accumulator to a numeric.
         rt::object!(assembler = Self::construct(state, Bytecode::ToNumeric, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ToNumeric".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ToNumeric".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1389,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterAssembler::to_number_or_numeric(this as *mut InterpreterAssembler, ObjectConversion::ToNumeric);
-    }
+    pub unsafe fn generate_impl(&self) { self.to_number_or_numeric(ObjectConversion::ToNumeric); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // ToNumeric <slot>
         //
         // Convert the object referenced by the accumulator to a numeric.
@@ -6066,7 +5026,7 @@ impl ToNumericAssembler {
 
 impl rt::Destroy for ToNumericAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ToNumericAssembler) { ToNumericAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ToNumericAssembler) { ToNumericAssembler::destroy(&*this) }
 }
 
 /// ToObject <dst>
@@ -6078,40 +5038,40 @@ pub struct ToObjectAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ToObjectAssembler, base: InterpreterAssembler);
+
 impl ToObjectAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ToObject <dst>
         //
         // Convert the object referenced by the accumulator to a JSReceiver.
         rt::object!(assembler = Self::construct(state, Bytecode::ToObject, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ToObject".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ToObject".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1396,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::call_builtin_with_arg(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        let context = self.get_context();
+        let result = self.call_builtin_with_arg::<Object, Object>(
             builtin::ToObject,
             TNode::from_t_node_context(context),
             accumulator,
         );
-        InterpreterAssembler::store_register_at_operand_index(this as *mut InterpreterAssembler, result, 0);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.store_register_at_operand_index(result, 0);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // ToObject <dst>
         //
         // Convert the object referenced by the accumulator to a JSReceiver.
@@ -6120,7 +5080,7 @@ impl ToObjectAssembler {
 
 impl rt::Destroy for ToObjectAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ToObjectAssembler) { ToObjectAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ToObjectAssembler) { ToObjectAssembler::destroy(&*this) }
 }
 
 /// ToString
@@ -6132,39 +5092,35 @@ pub struct ToStringAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ToStringAssembler, base: InterpreterAssembler);
+
 impl ToStringAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ToString
         //
         // Convert the accumulator to a String.
         rt::object!(assembler = Self::construct(state, Bytecode::ToString, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ToString".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ToString".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1407,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_string(CodeStubAssembler::to_string_inline(
-                this as *mut CodeStubAssembler,
-                InterpreterAssembler::get_context(this as *mut InterpreterAssembler),
-                InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler),
-            )),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        self.set_accumulator(TNode::from_t_node_string(
+            self.to_string_inline(self.get_context(), self.get_accumulator()),
+        ));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // ToString
         //
         // Convert the accumulator to a String.
@@ -6173,7 +5129,7 @@ impl ToStringAssembler {
 
 impl rt::Destroy for ToStringAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ToStringAssembler) { ToStringAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ToStringAssembler) { ToStringAssembler::destroy(&*this) }
 }
 
 /// ToString
@@ -6185,69 +5141,51 @@ pub struct ToBooleanAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ToBooleanAssembler, base: InterpreterAssembler);
+
 impl ToBooleanAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ToString
         //
         // Convert the accumulator to a String.
         rt::object!(assembler = Self::construct(state, Bytecode::ToBoolean, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ToBoolean".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ToBoolean".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1415,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
         rt::object!(
             TypedCodeAssemblerVariable<Boolean>,
             result = TypedCodeAssemblerVariable::<Boolean>::construct::<{ PHI_MACHINE_REPRESENTATION_OF_BOOLEAN as u8 }>(
-                this as *mut CodeAssembler
+                self.p().cast()
             )
         );
-        rt::object!(
-            if_true = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_false = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            end = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        CodeStubAssembler::branch_if_to_boolean_is_true(this as *mut CodeStubAssembler, value, if_true, if_false);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_true);
-        TypedCodeAssemblerVariable::assign(
-            result,
-            TNode::<Boolean>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                this as *mut CodeStubAssembler,
-            )),
-        );
-        CodeAssembler::goto(this as *mut CodeAssembler, end);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_false);
-        TypedCodeAssemblerVariable::assign(
-            result,
-            TNode::<Boolean>::from_t_node_false_read_only(CodeStubAssembler::false_constant(
-                this as *mut CodeStubAssembler,
-            )),
-        );
-        CodeAssembler::goto(this as *mut CodeAssembler, end);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, end);
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_boolean(TypedCodeAssemblerVariable::value(result)),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        rt::object!(if_true = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_false = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(end = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        self.branch_if_to_boolean_is_true(value, if_true, if_false);
+        self.bind(if_true);
+        result.assign(TNode::<Boolean>::from_t_node_true_read_only(self.true_constant()));
+        self.goto(end);
+        self.bind(if_false);
+        result.assign(TNode::<Boolean>::from_t_node_false_read_only(self.false_constant()));
+        self.goto(end);
+        self.bind(end);
+        self.set_accumulator(TNode::from_t_node_boolean(result.value()));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // ToString
         //
         // Convert the accumulator to a String.
@@ -6256,7 +5194,7 @@ impl ToBooleanAssembler {
 
 impl rt::Destroy for ToBooleanAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ToBooleanAssembler) { ToBooleanAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ToBooleanAssembler) { ToBooleanAssembler::destroy(&*this) }
 }
 
 /// Inc <feedback_index>
@@ -6268,45 +5206,41 @@ pub struct IncAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(IncAssembler, base: InterpreterAssembler);
+
 impl IncAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Inc <feedback_index>
         //
         // Increments value in the accumulator by one.
         rt::object!(assembler = Self::construct(state, Bytecode::Inc, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Inc".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            1438,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"Inc".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 1438);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let bytecode_array = InterpreterAssembler::bytecode_array_tagged_pointer(this as *mut InterpreterAssembler);
-        let feedback_offset = InterpreterAssembler::bytecode_operand_offset(
-            this as *mut InterpreterAssembler,
-            UNARY_EMBEDDED_FEEDBACK_OPERAND_INDEX,
-        );
-        rt::object!(unary_op_asm = UnaryOpAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler)));
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
+        let context = self.get_context();
+        let bytecode_array = self.bytecode_array_tagged_pointer();
+        let feedback_offset = self.bytecode_operand_offset(UNARY_EMBEDDED_FEEDBACK_OPERAND_INDEX);
+        rt::object!(unary_op_asm = UnaryOpAssembler::construct(self.state()));
         let result: TNode<Object> = {
-            rt::temp!(t, function<*const __policy_storage, *mut TNode<Smi>>);
-            UnaryOpAssembler::make_embedded_feedback_updater(t.p(), unary_op_asm, bytecode_array, feedback_offset);
-            UnaryOpAssembler::generate_increment_with_feedback(unary_op_asm, context, value, t.live())
+            rt::object!(
+                function<*const __policy_storage, *mut TNode<Smi>>,
+                t = unary_op_asm.make_embedded_feedback_updater(bytecode_array, feedback_offset)
+            );
+            unary_op_asm.generate_increment_with_feedback(context, value, t)
         };
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // Inc <feedback_index>
         //
         // Increments value in the accumulator by one.
@@ -6315,7 +5249,7 @@ impl IncAssembler {
 
 impl rt::Destroy for IncAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut IncAssembler) { IncAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut IncAssembler) { IncAssembler::destroy(&*this) }
 }
 
 /// Dec <feedback_index>
@@ -6327,45 +5261,41 @@ pub struct DecAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(DecAssembler, base: InterpreterAssembler);
+
 impl DecAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Dec <feedback_index>
         //
         // Decrements value in the accumulator by one.
         rt::object!(assembler = Self::construct(state, Bytecode::Dec, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Dec".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            1458,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"Dec".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 1458);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let bytecode_array = InterpreterAssembler::bytecode_array_tagged_pointer(this as *mut InterpreterAssembler);
-        let feedback_offset = InterpreterAssembler::bytecode_operand_offset(
-            this as *mut InterpreterAssembler,
-            UNARY_EMBEDDED_FEEDBACK_OPERAND_INDEX,
-        );
-        rt::object!(unary_op_asm = UnaryOpAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler)));
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
+        let context = self.get_context();
+        let bytecode_array = self.bytecode_array_tagged_pointer();
+        let feedback_offset = self.bytecode_operand_offset(UNARY_EMBEDDED_FEEDBACK_OPERAND_INDEX);
+        rt::object!(unary_op_asm = UnaryOpAssembler::construct(self.state()));
         let result: TNode<Object> = {
-            rt::temp!(t, function<*const __policy_storage, *mut TNode<Smi>>);
-            UnaryOpAssembler::make_embedded_feedback_updater(t.p(), unary_op_asm, bytecode_array, feedback_offset);
-            UnaryOpAssembler::generate_decrement_with_feedback(unary_op_asm, context, value, t.live())
+            rt::object!(
+                function<*const __policy_storage, *mut TNode<Smi>>,
+                t = unary_op_asm.make_embedded_feedback_updater(bytecode_array, feedback_offset)
+            );
+            unary_op_asm.generate_decrement_with_feedback(context, value, t)
         };
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // Dec <feedback_index>
         //
         // Decrements value in the accumulator by one.
@@ -6374,7 +5304,7 @@ impl DecAssembler {
 
 impl rt::Destroy for DecAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DecAssembler) { DecAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut DecAssembler) { DecAssembler::destroy(&*this) }
 }
 
 /// ToBooleanLogicalNot
@@ -6387,70 +5317,52 @@ pub struct ToBooleanLogicalNotAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ToBooleanLogicalNotAssembler, base: InterpreterAssembler);
+
 impl ToBooleanLogicalNotAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ToBooleanLogicalNot
         //
         // Perform logical-not on the accumulator, first casting the
         // accumulator to a boolean value if required.
         rt::object!(assembler = Self::construct(state, Bytecode::ToBooleanLogicalNot, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ToBooleanLogicalNot".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ToBooleanLogicalNot".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1479,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
         rt::object!(
             TypedCodeAssemblerVariable<Boolean>,
             result = TypedCodeAssemblerVariable::<Boolean>::construct::<{ PHI_MACHINE_REPRESENTATION_OF_BOOLEAN as u8 }>(
-                this as *mut CodeAssembler
+                self.p().cast()
             )
         );
-        rt::object!(
-            if_true = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_false = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            end = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        CodeStubAssembler::branch_if_to_boolean_is_true(this as *mut CodeStubAssembler, value, if_true, if_false);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_true);
-        TypedCodeAssemblerVariable::assign(
-            result,
-            TNode::<Boolean>::from_t_node_false_read_only(CodeStubAssembler::false_constant(
-                this as *mut CodeStubAssembler,
-            )),
-        );
-        CodeAssembler::goto(this as *mut CodeAssembler, end);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_false);
-        TypedCodeAssemblerVariable::assign(
-            result,
-            TNode::<Boolean>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                this as *mut CodeStubAssembler,
-            )),
-        );
-        CodeAssembler::goto(this as *mut CodeAssembler, end);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, end);
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_boolean(TypedCodeAssemblerVariable::value(result)),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        rt::object!(if_true = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_false = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(end = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        self.branch_if_to_boolean_is_true(value, if_true, if_false);
+        self.bind(if_true);
+        result.assign(TNode::<Boolean>::from_t_node_false_read_only(self.false_constant()));
+        self.goto(end);
+        self.bind(if_false);
+        result.assign(TNode::<Boolean>::from_t_node_true_read_only(self.true_constant()));
+        self.goto(end);
+        self.bind(end);
+        self.set_accumulator(TNode::from_t_node_boolean(result.value()));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // ToBooleanLogicalNot
         //
         // Perform logical-not on the accumulator, first casting the
@@ -6460,7 +5372,7 @@ impl ToBooleanLogicalNotAssembler {
 
 impl rt::Destroy for ToBooleanLogicalNotAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ToBooleanLogicalNotAssembler) { ToBooleanLogicalNotAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ToBooleanLogicalNotAssembler) { ToBooleanLogicalNotAssembler::destroy(&*this) }
 }
 
 /// LogicalNot
@@ -6473,74 +5385,63 @@ pub struct LogicalNotAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(LogicalNotAssembler, base: InterpreterAssembler);
+
 impl LogicalNotAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // LogicalNot
         //
         // Perform logical-not on the accumulator, which must already be a boolean
         // value.
         rt::object!(assembler = Self::construct(state, Bytecode::LogicalNot, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"LogicalNot".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"LogicalNot".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1503,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
         rt::object!(
             TypedCodeAssemblerVariable<Boolean>,
             result = TypedCodeAssemblerVariable::<Boolean>::construct::<{ PHI_MACHINE_REPRESENTATION_OF_BOOLEAN as u8 }>(
-                this as *mut CodeAssembler
+                self.p().cast()
             )
         );
-        rt::object!(
-            if_true = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_false = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            end = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        let true_value = TNode::from_t_node_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler));
-        let false_value =
-            TNode::from_t_node_read_only(CodeStubAssembler::false_constant(this as *mut CodeStubAssembler));
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_equal(
-                this as *mut CodeStubAssembler,
+        rt::object!(if_true = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_false = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(end = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        let true_value = TNode::from_t_node_read_only(self.true_constant());
+        let false_value = TNode::from_t_node_read_only(self.false_constant());
+        self.branch_integral_t(
+            TNode::from_t_node(self.tagged_equal(
                 TNode::from_t_node_object(value),
                 TNode::from_t_node_true(true_value),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1906_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_148_VALUE.p() }),
             )),
             if_true,
             if_false,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_true);
-        TypedCodeAssemblerVariable::assign(result, TNode::<Boolean>::from_t_node_false(false_value));
-        CodeAssembler::goto(this as *mut CodeAssembler, end);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_false);
-        TypedCodeAssemblerVariable::assign(result, TNode::<Boolean>::from_t_node_true(true_value));
-        CodeAssembler::goto(this as *mut CodeAssembler, end);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, end);
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_boolean(TypedCodeAssemblerVariable::value(result)),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.bind(if_true);
+        result.assign(TNode::<Boolean>::from_t_node_false(false_value));
+        self.goto(end);
+        self.bind(if_false);
+        result.assign(TNode::<Boolean>::from_t_node_true(true_value));
+        self.goto(end);
+        self.bind(end);
+        self.set_accumulator(TNode::from_t_node_boolean(result.value()));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // LogicalNot
         //
         // Perform logical-not on the accumulator, which must already be a boolean
@@ -6550,7 +5451,7 @@ impl LogicalNotAssembler {
 
 impl rt::Destroy for LogicalNotAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LogicalNotAssembler) { LogicalNotAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut LogicalNotAssembler) { LogicalNotAssembler::destroy(&*this) }
 }
 
 /// type_of
@@ -6563,42 +5464,38 @@ pub struct TypeOfAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(TypeOfAssembler, base: InterpreterAssembler);
+
 impl TypeOfAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // type_of
         //
         // Load the accumulator with the string representating type of the
         // object in the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::TypeOf, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"TypeOf".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            1530,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"TypeOf".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 1530);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let slot_id = InterpreterAssembler::bytecode_operand_feedback_slot(this as *mut InterpreterAssembler, 0);
-        let maybe_feedback_vector = InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler);
-        let result = CodeStubAssembler::typeof_(
-            this as *mut CodeStubAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
+        let slot_id = self.bytecode_operand_feedback_slot(0);
+        let maybe_feedback_vector = self.load_feedback_vector();
+        let result = self.typeof_(
             value,
-            optional::from_value_ref(slot_id),
-            optional::from_value_3::<_, Union<FeedbackVector, Undefined>>(maybe_feedback_vector),
+            optional_3::from_value_2(slot_id),
+            optional_3::from_value_3::<_, Union<FeedbackVector, Undefined>>(maybe_feedback_vector),
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, TNode::from_t_node_string(result));
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(TNode::from_t_node_string(result));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // type_of
         //
         // Load the accumulator with the string representating type of the
@@ -6608,7 +5505,7 @@ impl TypeOfAssembler {
 
 impl rt::Destroy for TypeOfAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TypeOfAssembler) { TypeOfAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut TypeOfAssembler) { TypeOfAssembler::destroy(&*this) }
 }
 
 /// DeletePropertyStrict
@@ -6621,47 +5518,44 @@ pub struct DeletePropertyStrictAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(DeletePropertyStrictAssembler, base: InterpreterAssembler);
+
 impl DeletePropertyStrictAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // DeletePropertyStrict
         //
         // Delete the property specified in the accumulator from the object
         // referenced by the register operand following strict mode semantics.
         rt::object!(assembler = Self::construct(state, Bytecode::DeletePropertyStrict, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"DeletePropertyStrict".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"DeletePropertyStrict".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1544,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let object = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let key = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let object = self.load_register_at_operand_index(0);
+        let key = self.get_accumulator();
+        let context = self.get_context();
+        let result = self.call_builtin_with_3_args::<Object, Object, Object, Smi>(
             builtin::DeleteProperty,
             TNode::from_t_node_context(context),
             object,
             key,
-            CodeAssembler::smi_constant_smi(
-                this as *mut CodeAssembler,
-                Smi::from_enum_language_mode(LanguageMode::Strict),
-            ),
+            self.smi_constant_smi(Smi::from_enum_language_mode(LanguageMode::Strict)),
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // DeletePropertyStrict
         //
         // Delete the property specified in the accumulator from the object
@@ -6671,7 +5565,7 @@ impl DeletePropertyStrictAssembler {
 
 impl rt::Destroy for DeletePropertyStrictAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DeletePropertyStrictAssembler) { DeletePropertyStrictAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut DeletePropertyStrictAssembler) { DeletePropertyStrictAssembler::destroy(&*this) }
 }
 
 /// DeletePropertySloppy
@@ -6684,47 +5578,44 @@ pub struct DeletePropertySloppyAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(DeletePropertySloppyAssembler, base: InterpreterAssembler);
+
 impl DeletePropertySloppyAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // DeletePropertySloppy
         //
         // Delete the property specified in the accumulator from the object
         // referenced by the register operand following sloppy mode semantics.
         rt::object!(assembler = Self::construct(state, Bytecode::DeletePropertySloppy, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"DeletePropertySloppy".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"DeletePropertySloppy".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1559,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let object = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let key = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let object = self.load_register_at_operand_index(0);
+        let key = self.get_accumulator();
+        let context = self.get_context();
+        let result = self.call_builtin_with_3_args::<Object, Object, Object, Smi>(
             builtin::DeleteProperty,
             TNode::from_t_node_context(context),
             object,
             key,
-            CodeAssembler::smi_constant_smi(
-                this as *mut CodeAssembler,
-                Smi::from_enum_language_mode(LanguageMode::Sloppy),
-            ),
+            self.smi_constant_smi(Smi::from_enum_language_mode(LanguageMode::Sloppy)),
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // DeletePropertySloppy
         //
         // Delete the property specified in the accumulator from the object
@@ -6734,7 +5625,7 @@ impl DeletePropertySloppyAssembler {
 
 impl rt::Destroy for DeletePropertySloppyAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DeletePropertySloppyAssembler) { DeletePropertySloppyAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut DeletePropertySloppyAssembler) { DeletePropertySloppyAssembler::destroy(&*this) }
 }
 
 /// get_super_constructor
@@ -6747,42 +5638,36 @@ pub struct GetSuperConstructorAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(GetSuperConstructorAssembler, base: InterpreterAssembler);
+
 impl GetSuperConstructorAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // get_super_constructor
         //
         // Get the super constructor from the object referenced by the accumulator.
         // The result is stored in register |reg|.
         rt::object!(assembler = Self::construct(state, Bytecode::GetSuperConstructor, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"GetSuperConstructor".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"GetSuperConstructor".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1574,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let active_function = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler),
-            JSFunction
-        );
-        let result = TNode::<Object>::from_t_node_heap_object(CodeStubAssembler::get_super_constructor(
-            this as *mut CodeStubAssembler,
-            active_function,
-        ));
-        InterpreterAssembler::store_register_at_operand_index(this as *mut InterpreterAssembler, result, 0);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let active_function = cast!(self, self.get_accumulator(), Object, JSFunction);
+        let result = TNode::<Object>::from_t_node_heap_object(self.get_super_constructor(active_function));
+        self.store_register_at_operand_index(result, 0);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // get_super_constructor
         //
         // Get the super constructor from the object referenced by the accumulator.
@@ -6792,7 +5677,7 @@ impl GetSuperConstructorAssembler {
 
 impl rt::Destroy for GetSuperConstructorAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut GetSuperConstructorAssembler) { GetSuperConstructorAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut GetSuperConstructorAssembler) { GetSuperConstructorAssembler::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -6801,174 +5686,112 @@ pub struct InterpreterJSCallAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(InterpreterJSCallAssembler, base: InterpreterAssembler);
+
 impl InterpreterJSCallAssembler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        state: *mut CodeAssemblerState,
-        bytecode: Bytecode,
-        operand_scale: OperandScale,
-    ) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, operand_scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, operand_scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, operand_scale);
     }
 
     /// Generates code to perform a JS call that collects type feedback.
     #[inline]
-    pub unsafe fn js_call(this: *mut Self, receiver_mode: ConvertReceiverMode) {
-        let function = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            JSAny
-        );
-        let args = InterpreterAssembler::get_register_list_at_operand_index(this as *mut InterpreterAssembler, 1);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
+    pub unsafe fn js_call(&self, receiver_mode: ConvertReceiverMode) {
+        let function = cast!(self, self.load_register_at_operand_index(0), Object, JSAny);
+        let args = self.get_register_list_at_operand_index(1);
+        let context = self.get_context();
         // Collect the {function} feedback.
-        rt::object!(
-            function_2<TNode<JSAny>>,
-            receiver =
-                function_2::<TNode<JSAny>>::construct::<JSCallClosure>(JSCallClosure { this_: this, receiver_mode })
+        rt::scoped!(
+            function_3<TNode<JSAny>>,
+            receiver = rt::function!(move || if matches!(receiver_mode, ConvertReceiverMode::NullOrUndefined) {
+                TNode::<JSAny>::from_t_node_undefined_read_only(self.undefined_constant())
+            } else {
+                cast!(self, self.load_register_at_operand_index(1), Object, JSAny)
+            })
         );
-        let slot_id = InterpreterAssembler::bytecode_operand_feedback_slot(this as *mut InterpreterAssembler, 3);
-        let maybe_feedback_vector = InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler);
-        TorqueGeneratedExportedMacrosAssembler::CollectCallFeedback(
-            &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
+        let slot_id = self.bytecode_operand_feedback_slot(3);
+        let maybe_feedback_vector = self.load_feedback_vector();
+        self.base_torque_generated_exported_macros_assembler.CollectCallFeedback(
             function,
-            &mut rt::scoped(function_2::new_copy(receiver)).0,
+            Ptr::to(&mut rt::scoped(function_3::new_copy(receiver.p())).0),
             context,
             maybe_feedback_vector,
             slot_id,
         );
         // Call the function and dispatch to the next handler.
-        InterpreterAssembler::call_js_and_dispatch(
-            this as *mut InterpreterAssembler,
-            function,
-            context,
-            &raw const args,
-            receiver_mode,
-        );
+        self.call_js_and_dispatch(function, context, args.p(), receiver_mode);
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSCallClosure {
-    pub this_: *mut InterpreterJSCallAssembler,
-    pub receiver_mode: ConvertReceiverMode,
-}
-
-impl JSCallClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode<JSAny> {
-        if matches!((*this).receiver_mode, ConvertReceiverMode::NullOrUndefined) {
-            TNode::<JSAny>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                (*this).this_ as *mut CodeStubAssembler,
-            ))
-        } else {
-            cast_2!(
-                this,
-                InterpreterAssembler::load_register_at_operand_index((*this).this_ as *mut InterpreterAssembler, 1),
-                JSAny
-            )
-        }
-    }
-}
-
-impl InterpreterJSCallAssembler {
     /// Generates code to perform a JS call with a known number of arguments that
     /// collects type feedback.
     #[inline]
-    pub unsafe fn js_call_n(this: *mut Self, arg_count: i32, receiver_mode: ConvertReceiverMode) {
+    pub unsafe fn js_call_n(&self, arg_count: i32, receiver_mode: ConvertReceiverMode) {
         // Indices and counts of operands on the bytecode.
         let first_argument_operand_index: i32 = 1;
         let receiver_operand_count: i32 =
             if matches!(receiver_mode, ConvertReceiverMode::NullOrUndefined) { 0 } else { 1 };
         let receiver_and_arg_operand_count = receiver_operand_count.wrapping_add(arg_count);
-        let function = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            JSAny
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
+        let function = cast!(self, self.load_register_at_operand_index(0), Object, JSAny);
+        let context = self.get_context();
         // Collect the {function} feedback.
-        rt::object!(
-            function_2<TNode<JSAny>>,
-            receiver =
-                function_2::<TNode<JSAny>>::construct::<JSCallNClosure>(JSCallNClosure { this_: this, receiver_mode })
+        rt::scoped!(
+            function_3<TNode<JSAny>>,
+            receiver = rt::function!(move || if matches!(receiver_mode, ConvertReceiverMode::NullOrUndefined) {
+                TNode::<JSAny>::from_t_node_undefined_read_only(self.undefined_constant())
+            } else {
+                cast!(self, self.load_register_at_operand_index(1), Object, JSAny)
+            })
         );
         let slot_operand_index = first_argument_operand_index.wrapping_add(receiver_and_arg_operand_count);
-        let slot_id =
-            InterpreterAssembler::bytecode_operand_feedback_slot(this as *mut InterpreterAssembler, slot_operand_index);
-        let maybe_feedback_vector = InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler);
-        TorqueGeneratedExportedMacrosAssembler::CollectCallFeedback(
-            &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
+        let slot_id = self.bytecode_operand_feedback_slot(slot_operand_index);
+        let maybe_feedback_vector = self.load_feedback_vector();
+        self.base_torque_generated_exported_macros_assembler.CollectCallFeedback(
             function,
-            &mut rt::scoped(function_2::new_copy(receiver)).0,
+            Ptr::to(&mut rt::scoped(function_3::new_copy(receiver.p())).0),
             context,
             maybe_feedback_vector,
             slot_id,
         );
         match receiver_and_arg_operand_count {
             0 => {
-                InterpreterAssembler::call_js_and_dispatch_word32_t(
-                    this as *mut InterpreterAssembler,
+                self.call_js_and_dispatch_word32_t(
                     function,
                     context,
-                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(this as *mut CodeAssembler, arg_count)),
+                    TNode::from_t_node_int32_t(self.int32_constant(arg_count)),
                     receiver_mode,
                 );
             }
             1 => {
-                InterpreterAssembler::call_js_and_dispatch_word32_t_with_arg(
-                    this as *mut InterpreterAssembler,
+                self.call_js_and_dispatch_word32_t_with_arg(
                     function,
                     context,
-                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(this as *mut CodeAssembler, arg_count)),
+                    TNode::from_t_node_int32_t(self.int32_constant(arg_count)),
                     receiver_mode,
-                    InterpreterAssembler::load_register_at_operand_index(
-                        this as *mut InterpreterAssembler,
-                        first_argument_operand_index,
-                    ),
+                    self.load_register_at_operand_index(first_argument_operand_index),
                 );
             }
             2 => {
-                InterpreterAssembler::call_js_and_dispatch_word32_t_with_2_args(
-                    this as *mut InterpreterAssembler,
+                self.call_js_and_dispatch_word32_t_with_2_args(
                     function,
                     context,
-                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(this as *mut CodeAssembler, arg_count)),
+                    TNode::from_t_node_int32_t(self.int32_constant(arg_count)),
                     receiver_mode,
-                    InterpreterAssembler::load_register_at_operand_index(
-                        this as *mut InterpreterAssembler,
-                        first_argument_operand_index,
-                    ),
-                    InterpreterAssembler::load_register_at_operand_index(
-                        this as *mut InterpreterAssembler,
-                        first_argument_operand_index + 1,
-                    ),
+                    self.load_register_at_operand_index(first_argument_operand_index),
+                    self.load_register_at_operand_index(first_argument_operand_index + 1),
                 );
             }
             3 => {
-                InterpreterAssembler::call_js_and_dispatch_word32_t_with_3_args(
-                    this as *mut InterpreterAssembler,
+                self.call_js_and_dispatch_word32_t_with_3_args(
                     function,
                     context,
-                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(this as *mut CodeAssembler, arg_count)),
+                    TNode::from_t_node_int32_t(self.int32_constant(arg_count)),
                     receiver_mode,
-                    InterpreterAssembler::load_register_at_operand_index(
-                        this as *mut InterpreterAssembler,
-                        first_argument_operand_index,
-                    ),
-                    InterpreterAssembler::load_register_at_operand_index(
-                        this as *mut InterpreterAssembler,
-                        first_argument_operand_index + 1,
-                    ),
-                    InterpreterAssembler::load_register_at_operand_index(
-                        this as *mut InterpreterAssembler,
-                        first_argument_operand_index + 2,
-                    ),
+                    self.load_register_at_operand_index(first_argument_operand_index),
+                    self.load_register_at_operand_index(first_argument_operand_index + 1),
+                    self.load_register_at_operand_index(first_argument_operand_index + 2),
                 );
             }
             _ => {
@@ -6977,33 +5800,6 @@ impl InterpreterJSCallAssembler {
         }
     }
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct JSCallNClosure {
-    pub this_: *mut InterpreterJSCallAssembler,
-    pub receiver_mode: ConvertReceiverMode,
-}
-
-impl JSCallNClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode<JSAny> {
-        if matches!((*this).receiver_mode, ConvertReceiverMode::NullOrUndefined) {
-            TNode::<JSAny>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                (*this).this_ as *mut CodeStubAssembler,
-            ))
-        } else {
-            cast_2!(
-                this,
-                InterpreterAssembler::load_register_at_operand_index((*this).this_ as *mut InterpreterAssembler, 1),
-                JSAny
-            )
-        }
-    }
-}
-
-rt::forward!(JSCallClosure as Call<TNode<JSAny>, 0>: call(this: *const Self) -> TNode<JSAny> = Self::call);
-rt::forward!(JSCallNClosure as Call<TNode<JSAny>, 0>: call(this: *const Self) -> TNode<JSAny> = Self::call);
 
 /// Call <callable> <receiver> <arg_count> <feedback_slot_id>
 ///
@@ -7016,35 +5812,32 @@ pub struct CallAnyReceiverAssembler {
     pub base: InterpreterJSCallAssembler,
 }
 
+rt::derives!(CallAnyReceiverAssembler, base: InterpreterJSCallAssembler);
+
 impl CallAnyReceiverAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Call <callable> <receiver> <arg_count> <feedback_slot_id>
         //
         // Call a JSfunction or Callable in |callable| with the |receiver| and
         // |arg_count| arguments in subsequent registers. Collect type feedback
         // into |feedback_slot_id|
         rt::object!(assembler = Self::construct(state, Bytecode::CallAnyReceiver, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CallAnyReceiver".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CallAnyReceiver".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1673,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterJSCallAssembler::js_call(this as *mut InterpreterJSCallAssembler, ConvertReceiverMode::Any);
-    }
+    pub unsafe fn generate_impl(&self) { self.js_call(ConvertReceiverMode::Any); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterJSCallAssembler::destroy(this as *mut InterpreterJSCallAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterJSCallAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterJSCallAssembler::construct(this as *mut InterpreterJSCallAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterJSCallAssembler::construct(self, state, bytecode, scale);
         // Call <callable> <receiver> <arg_count> <feedback_slot_id>
         //
         // Call a JSfunction or Callable in |callable| with the |receiver| and
@@ -7055,7 +5848,7 @@ impl CallAnyReceiverAssembler {
 
 impl rt::Destroy for CallAnyReceiverAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CallAnyReceiverAssembler) { CallAnyReceiverAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CallAnyReceiverAssembler) { CallAnyReceiverAssembler::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -7064,39 +5857,33 @@ pub struct CallPropertyAssembler {
     pub base: InterpreterJSCallAssembler,
 }
 
+rt::derives!(CallPropertyAssembler, base: InterpreterJSCallAssembler);
+
 impl CallPropertyAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         rt::object!(assembler = Self::construct(state, Bytecode::CallProperty, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CallProperty".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CallProperty".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1677,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterJSCallAssembler::js_call(
-            this as *mut InterpreterJSCallAssembler,
-            ConvertReceiverMode::NotNullOrUndefined,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.js_call(ConvertReceiverMode::NotNullOrUndefined); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterJSCallAssembler::destroy(this as *mut InterpreterJSCallAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterJSCallAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterJSCallAssembler::construct(this as *mut InterpreterJSCallAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterJSCallAssembler::construct(self, state, bytecode, scale);
     }
 }
 
 impl rt::Destroy for CallPropertyAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CallPropertyAssembler) { CallPropertyAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CallPropertyAssembler) { CallPropertyAssembler::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -7105,40 +5892,33 @@ pub struct CallProperty0Assembler {
     pub base: InterpreterJSCallAssembler,
 }
 
+rt::derives!(CallProperty0Assembler, base: InterpreterJSCallAssembler);
+
 impl CallProperty0Assembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         rt::object!(assembler = Self::construct(state, Bytecode::CallProperty0, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CallProperty0".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CallProperty0".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1681,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterJSCallAssembler::js_call_n(
-            this as *mut InterpreterJSCallAssembler,
-            0,
-            ConvertReceiverMode::NotNullOrUndefined,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.js_call_n(0, ConvertReceiverMode::NotNullOrUndefined); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterJSCallAssembler::destroy(this as *mut InterpreterJSCallAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterJSCallAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterJSCallAssembler::construct(this as *mut InterpreterJSCallAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterJSCallAssembler::construct(self, state, bytecode, scale);
     }
 }
 
 impl rt::Destroy for CallProperty0Assembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CallProperty0Assembler) { CallProperty0Assembler::destroy(this) }
+    unsafe fn destroy(this: *mut CallProperty0Assembler) { CallProperty0Assembler::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -7147,40 +5927,33 @@ pub struct CallProperty1Assembler {
     pub base: InterpreterJSCallAssembler,
 }
 
+rt::derives!(CallProperty1Assembler, base: InterpreterJSCallAssembler);
+
 impl CallProperty1Assembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         rt::object!(assembler = Self::construct(state, Bytecode::CallProperty1, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CallProperty1".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CallProperty1".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1685,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterJSCallAssembler::js_call_n(
-            this as *mut InterpreterJSCallAssembler,
-            1,
-            ConvertReceiverMode::NotNullOrUndefined,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.js_call_n(1, ConvertReceiverMode::NotNullOrUndefined); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterJSCallAssembler::destroy(this as *mut InterpreterJSCallAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterJSCallAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterJSCallAssembler::construct(this as *mut InterpreterJSCallAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterJSCallAssembler::construct(self, state, bytecode, scale);
     }
 }
 
 impl rt::Destroy for CallProperty1Assembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CallProperty1Assembler) { CallProperty1Assembler::destroy(this) }
+    unsafe fn destroy(this: *mut CallProperty1Assembler) { CallProperty1Assembler::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -7189,40 +5962,33 @@ pub struct CallProperty2Assembler {
     pub base: InterpreterJSCallAssembler,
 }
 
+rt::derives!(CallProperty2Assembler, base: InterpreterJSCallAssembler);
+
 impl CallProperty2Assembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         rt::object!(assembler = Self::construct(state, Bytecode::CallProperty2, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CallProperty2".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CallProperty2".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1689,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterJSCallAssembler::js_call_n(
-            this as *mut InterpreterJSCallAssembler,
-            2,
-            ConvertReceiverMode::NotNullOrUndefined,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.js_call_n(2, ConvertReceiverMode::NotNullOrUndefined); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterJSCallAssembler::destroy(this as *mut InterpreterJSCallAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterJSCallAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterJSCallAssembler::construct(this as *mut InterpreterJSCallAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterJSCallAssembler::construct(self, state, bytecode, scale);
     }
 }
 
 impl rt::Destroy for CallProperty2Assembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CallProperty2Assembler) { CallProperty2Assembler::destroy(this) }
+    unsafe fn destroy(this: *mut CallProperty2Assembler) { CallProperty2Assembler::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -7231,39 +5997,33 @@ pub struct CallUndefinedReceiverAssembler {
     pub base: InterpreterJSCallAssembler,
 }
 
+rt::derives!(CallUndefinedReceiverAssembler, base: InterpreterJSCallAssembler);
+
 impl CallUndefinedReceiverAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         rt::object!(assembler = Self::construct(state, Bytecode::CallUndefinedReceiver, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CallUndefinedReceiver".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CallUndefinedReceiver".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1693,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterJSCallAssembler::js_call(
-            this as *mut InterpreterJSCallAssembler,
-            ConvertReceiverMode::NullOrUndefined,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.js_call(ConvertReceiverMode::NullOrUndefined); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterJSCallAssembler::destroy(this as *mut InterpreterJSCallAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterJSCallAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterJSCallAssembler::construct(this as *mut InterpreterJSCallAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterJSCallAssembler::construct(self, state, bytecode, scale);
     }
 }
 
 impl rt::Destroy for CallUndefinedReceiverAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CallUndefinedReceiverAssembler) { CallUndefinedReceiverAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CallUndefinedReceiverAssembler) { CallUndefinedReceiverAssembler::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -7272,40 +6032,33 @@ pub struct CallUndefinedReceiver0Assembler {
     pub base: InterpreterJSCallAssembler,
 }
 
+rt::derives!(CallUndefinedReceiver0Assembler, base: InterpreterJSCallAssembler);
+
 impl CallUndefinedReceiver0Assembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         rt::object!(assembler = Self::construct(state, Bytecode::CallUndefinedReceiver0, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CallUndefinedReceiver0".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CallUndefinedReceiver0".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1697,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterJSCallAssembler::js_call_n(
-            this as *mut InterpreterJSCallAssembler,
-            0,
-            ConvertReceiverMode::NullOrUndefined,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.js_call_n(0, ConvertReceiverMode::NullOrUndefined); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterJSCallAssembler::destroy(this as *mut InterpreterJSCallAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterJSCallAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterJSCallAssembler::construct(this as *mut InterpreterJSCallAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterJSCallAssembler::construct(self, state, bytecode, scale);
     }
 }
 
 impl rt::Destroy for CallUndefinedReceiver0Assembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CallUndefinedReceiver0Assembler) { CallUndefinedReceiver0Assembler::destroy(this) }
+    unsafe fn destroy(this: *mut CallUndefinedReceiver0Assembler) { CallUndefinedReceiver0Assembler::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -7314,40 +6067,33 @@ pub struct CallUndefinedReceiver1Assembler {
     pub base: InterpreterJSCallAssembler,
 }
 
+rt::derives!(CallUndefinedReceiver1Assembler, base: InterpreterJSCallAssembler);
+
 impl CallUndefinedReceiver1Assembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         rt::object!(assembler = Self::construct(state, Bytecode::CallUndefinedReceiver1, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CallUndefinedReceiver1".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CallUndefinedReceiver1".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1701,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterJSCallAssembler::js_call_n(
-            this as *mut InterpreterJSCallAssembler,
-            1,
-            ConvertReceiverMode::NullOrUndefined,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.js_call_n(1, ConvertReceiverMode::NullOrUndefined); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterJSCallAssembler::destroy(this as *mut InterpreterJSCallAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterJSCallAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterJSCallAssembler::construct(this as *mut InterpreterJSCallAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterJSCallAssembler::construct(self, state, bytecode, scale);
     }
 }
 
 impl rt::Destroy for CallUndefinedReceiver1Assembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CallUndefinedReceiver1Assembler) { CallUndefinedReceiver1Assembler::destroy(this) }
+    unsafe fn destroy(this: *mut CallUndefinedReceiver1Assembler) { CallUndefinedReceiver1Assembler::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -7356,40 +6102,33 @@ pub struct CallUndefinedReceiver2Assembler {
     pub base: InterpreterJSCallAssembler,
 }
 
+rt::derives!(CallUndefinedReceiver2Assembler, base: InterpreterJSCallAssembler);
+
 impl CallUndefinedReceiver2Assembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         rt::object!(assembler = Self::construct(state, Bytecode::CallUndefinedReceiver2, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CallUndefinedReceiver2".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CallUndefinedReceiver2".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1705,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterJSCallAssembler::js_call_n(
-            this as *mut InterpreterJSCallAssembler,
-            2,
-            ConvertReceiverMode::NullOrUndefined,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.js_call_n(2, ConvertReceiverMode::NullOrUndefined); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterJSCallAssembler::destroy(this as *mut InterpreterJSCallAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterJSCallAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterJSCallAssembler::construct(this as *mut InterpreterJSCallAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterJSCallAssembler::construct(self, state, bytecode, scale);
     }
 }
 
 impl rt::Destroy for CallUndefinedReceiver2Assembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CallUndefinedReceiver2Assembler) { CallUndefinedReceiver2Assembler::destroy(this) }
+    unsafe fn destroy(this: *mut CallUndefinedReceiver2Assembler) { CallUndefinedReceiver2Assembler::destroy(&*this) }
 }
 
 /// CallRuntime <function_id> <first_arg> <arg_count>
@@ -7403,44 +6142,39 @@ pub struct CallRuntimeAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CallRuntimeAssembler, base: InterpreterAssembler);
+
 impl CallRuntimeAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // CallRuntime <function_id> <first_arg> <arg_count>
         //
         // Call the runtime function |function_id| with the first argument in
         // register |first_arg| and |arg_count| arguments in subsequent
         // registers.
         rt::object!(assembler = Self::construct(state, Bytecode::CallRuntime, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CallRuntime".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CallRuntime".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1714,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let function_id = InterpreterAssembler::bytecode_operand_runtime_id(this as *mut InterpreterAssembler, 0);
-        let args = InterpreterAssembler::get_register_list_at_operand_index(this as *mut InterpreterAssembler, 1);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result = InterpreterAssembler::call_runtime_n::<Object>(
-            this as *mut InterpreterAssembler,
-            function_id,
-            context,
-            &raw const args,
-            1,
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let function_id = self.bytecode_operand_runtime_id(0);
+        let args = self.get_register_list_at_operand_index(1);
+        let context = self.get_context();
+        let result = self.call_runtime_n::<Object>(function_id, context, args.p(), 1);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // CallRuntime <function_id> <first_arg> <arg_count>
         //
         // Call the runtime function |function_id| with the first argument in
@@ -7451,7 +6185,7 @@ impl CallRuntimeAssembler {
 
 impl rt::Destroy for CallRuntimeAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CallRuntimeAssembler) { CallRuntimeAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CallRuntimeAssembler) { CallRuntimeAssembler::destroy(&*this) }
 }
 
 /// invoke_intrinsic <function_id> <first_arg> <arg_count>
@@ -7465,39 +6199,39 @@ pub struct InvokeIntrinsicAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(InvokeIntrinsicAssembler, base: InterpreterAssembler);
+
 impl InvokeIntrinsicAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // invoke_intrinsic <function_id> <first_arg> <arg_count>
         //
         // Implements the semantic equivalent of calling the runtime function
         // |function_id| with the first argument in |first_arg| and |arg_count|
         // arguments in subsequent registers.
         rt::object!(assembler = Self::construct(state, Bytecode::InvokeIntrinsic, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"InvokeIntrinsic".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"InvokeIntrinsic".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1728,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let function_id = InterpreterAssembler::bytecode_operand_intrinsic_id(this as *mut InterpreterAssembler, 0);
-        let args = InterpreterAssembler::get_register_list_at_operand_index(this as *mut InterpreterAssembler, 1);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result =
-            generate_invoke_intrinsic(this as *mut InterpreterAssembler, function_id, context, &raw const args);
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let function_id = self.bytecode_operand_intrinsic_id(0);
+        let args = self.get_register_list_at_operand_index(1);
+        let context = self.get_context();
+        let result = generate_invoke_intrinsic(self.p().cast(), function_id, context, args.p());
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // invoke_intrinsic <function_id> <first_arg> <arg_count>
         //
         // Implements the semantic equivalent of calling the runtime function
@@ -7508,7 +6242,7 @@ impl InvokeIntrinsicAssembler {
 
 impl rt::Destroy for InvokeIntrinsicAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InvokeIntrinsicAssembler) { InvokeIntrinsicAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut InvokeIntrinsicAssembler) { InvokeIntrinsicAssembler::destroy(&*this) }
 }
 
 /// call_runtime_for_pair <function_id> <first_arg> <arg_count> <first_return>
@@ -7523,8 +6257,10 @@ pub struct CallRuntimeForPairAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CallRuntimeForPairAssembler, base: InterpreterAssembler);
+
 impl CallRuntimeForPairAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // call_runtime_for_pair <function_id> <first_arg> <arg_count> <first_return>
         //
         // Call the runtime function |function_id| which returns a pair, with the
@@ -7532,46 +6268,34 @@ impl CallRuntimeForPairAssembler {
         // subsequent registers. Returns the result in <first_return> and
         // <first_return + 1>
         rt::object!(assembler = Self::construct(state, Bytecode::CallRuntimeForPair, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CallRuntimeForPair".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CallRuntimeForPair".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1744,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
+    pub unsafe fn generate_impl(&self) {
         // Call the runtime function.
-        let function_id = InterpreterAssembler::bytecode_operand_runtime_id(this as *mut InterpreterAssembler, 0);
-        let args = InterpreterAssembler::get_register_list_at_operand_index(this as *mut InterpreterAssembler, 1);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result_pair = InterpreterAssembler::call_runtime_n::<PairT<Object, Object>>(
-            this as *mut InterpreterAssembler,
-            function_id,
-            context,
-            &raw const args,
-            2,
-        );
+        let function_id = self.bytecode_operand_runtime_id(0);
+        let args = self.get_register_list_at_operand_index(1);
+        let context = self.get_context();
+        let result_pair = self.call_runtime_n::<PairT<Object, Object>>(function_id, context, args.p(), 2);
         // Store the results in <first_return> and <first_return + 1>
-        let result0 = CodeAssembler::projection::<0, _, _, Object>(this as *mut CodeAssembler, result_pair);
-        let result1 = CodeAssembler::projection::<1, _, _, Object>(this as *mut CodeAssembler, result_pair);
-        InterpreterAssembler::store_register_pair_at_operand_index(
-            this as *mut InterpreterAssembler,
-            result0,
-            result1,
-            3,
-        );
-        InterpreterAssembler::clobber_accumulator(this as *mut InterpreterAssembler, result0);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        let result0 = self.projection::<0, Object, Object, Object>(result_pair);
+        let result1 = self.projection::<1, Object, Object, Object>(result_pair);
+        self.store_register_pair_at_operand_index(result0, result1, 3);
+        self.clobber_accumulator(result0);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // call_runtime_for_pair <function_id> <first_arg> <arg_count> <first_return>
         //
         // Call the runtime function |function_id| which returns a pair, with the
@@ -7583,7 +6307,7 @@ impl CallRuntimeForPairAssembler {
 
 impl rt::Destroy for CallRuntimeForPairAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CallRuntimeForPairAssembler) { CallRuntimeForPairAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CallRuntimeForPairAssembler) { CallRuntimeForPairAssembler::destroy(&*this) }
 }
 
 /// call_js_runtime <context_index> <receiver> <arg_count>
@@ -7596,59 +6320,47 @@ pub struct CallJSRuntimeAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CallJSRuntimeAssembler, base: InterpreterAssembler);
+
 impl CallJSRuntimeAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // call_js_runtime <context_index> <receiver> <arg_count>
         //
         // Call the JS runtime function that has the |context_index| with the receiver
         // in register |receiver| and |arg_count| arguments in subsequent registers.
         rt::object!(assembler = Self::construct(state, Bytecode::CallJSRuntime, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CallJSRuntime".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CallJSRuntime".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1763,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context_index = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_native_context_index(
-                this as *mut InterpreterAssembler,
-                0,
-            )),
-        );
-        let args = InterpreterAssembler::get_register_list_at_operand_index(this as *mut InterpreterAssembler, 1);
+    pub unsafe fn generate_impl(&self) {
+        let context_index =
+            self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_native_context_index(0)));
+        let args = self.get_register_list_at_operand_index(1);
         // Get the function to call from the native context.
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let native_context = CodeStubAssembler::load_native_context(this as *mut CodeStubAssembler, context);
+        let context = self.get_context();
+        let native_context = self.load_native_context(context);
         let function = cast!(
-            this as *mut CodeAssembler,
-            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
-                &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                TNode::from_t_node_native_context(native_context),
-                context_index
-            ),
+            self,
+            self.base_torque_generated_exported_macros_assembler
+                .LoadContextElementNoCell(TNode::from_t_node_native_context(native_context), context_index),
+            Object,
             JSAny
         );
         // Call the function.
-        InterpreterAssembler::call_js_and_dispatch(
-            this as *mut InterpreterAssembler,
-            function,
-            context,
-            &raw const args,
-            ConvertReceiverMode::NullOrUndefined,
-        );
+        self.call_js_and_dispatch(function, context, args.p(), ConvertReceiverMode::NullOrUndefined);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // call_js_runtime <context_index> <receiver> <arg_count>
         //
         // Call the JS runtime function that has the |context_index| with the receiver
@@ -7658,7 +6370,7 @@ impl CallJSRuntimeAssembler {
 
 impl rt::Destroy for CallJSRuntimeAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CallJSRuntimeAssembler) { CallJSRuntimeAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CallJSRuntimeAssembler) { CallJSRuntimeAssembler::destroy(&*this) }
 }
 
 /// CallWithSpread <callable> <first_arg> <arg_count>
@@ -7672,8 +6384,10 @@ pub struct CallWithSpreadAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CallWithSpreadAssembler, base: InterpreterAssembler);
+
 impl CallWithSpreadAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // CallWithSpread <callable> <first_arg> <arg_count>
         //
         // Call a JSfunction or Callable in |callable| with the receiver in
@@ -7681,40 +6395,29 @@ impl CallWithSpreadAssembler {
         // final argument is always a spread.
         //
         rt::object!(assembler = Self::construct(state, Bytecode::CallWithSpread, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CallWithSpread".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CallWithSpread".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1784,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let callable = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            JSAny
-        );
-        let args = InterpreterAssembler::get_register_list_at_operand_index(this as *mut InterpreterAssembler, 1);
-        let slot_id = InterpreterAssembler::bytecode_operand_feedback_slot(this as *mut InterpreterAssembler, 3);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let callable = cast!(self, self.load_register_at_operand_index(0), Object, JSAny);
+        let args = self.get_register_list_at_operand_index(1);
+        let slot_id = self.bytecode_operand_feedback_slot(3);
+        let context = self.get_context();
         // Call into Runtime function CallWithSpread which does everything.
-        InterpreterAssembler::call_js_with_spread_and_dispatch(
-            this as *mut InterpreterAssembler,
-            callable,
-            context,
-            &raw const args,
-            slot_id,
-        );
+        self.call_js_with_spread_and_dispatch(callable, context, args.p(), slot_id);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // CallWithSpread <callable> <first_arg> <arg_count>
         //
         // Call a JSfunction or Callable in |callable| with the receiver in
@@ -7726,7 +6429,7 @@ impl CallWithSpreadAssembler {
 
 impl rt::Destroy for CallWithSpreadAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CallWithSpreadAssembler) { CallWithSpreadAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CallWithSpreadAssembler) { CallWithSpreadAssembler::destroy(&*this) }
 }
 
 /// ConstructWithSpread <constructor> <first_arg> <arg_count>
@@ -7740,8 +6443,10 @@ pub struct ConstructWithSpreadAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ConstructWithSpreadAssembler, base: InterpreterAssembler);
+
 impl ConstructWithSpreadAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ConstructWithSpread <constructor> <first_arg> <arg_count>
         //
         // Call the constructor in |constructor| with the first argument in register
@@ -7749,47 +6454,31 @@ impl ConstructWithSpreadAssembler {
         // argument is always a spread. The new.target is in the accumulator.
         //
         rt::object!(assembler = Self::construct(state, Bytecode::ConstructWithSpread, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ConstructWithSpread".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ConstructWithSpread".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1800,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let new_target = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler),
-            JSAny
-        );
-        let constructor = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            JSAny
-        );
-        let args = InterpreterAssembler::get_register_list_at_operand_index(this as *mut InterpreterAssembler, 1);
-        let slot_id = InterpreterAssembler::bytecode_operand_feedback_slot(this as *mut InterpreterAssembler, 3);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result = InterpreterAssembler::construct_with_spread(
-            this as *mut InterpreterAssembler,
-            constructor,
-            context,
-            new_target,
-            &raw const args,
-            slot_id,
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let new_target = cast!(self, self.get_accumulator(), Object, JSAny);
+        let constructor = cast!(self, self.load_register_at_operand_index(0), Object, JSAny);
+        let args = self.get_register_list_at_operand_index(1);
+        let slot_id = self.bytecode_operand_feedback_slot(3);
+        let context = self.get_context();
+        let result = self.construct_with_spread(constructor, context, new_target, args.p(), slot_id);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // ConstructWithSpread <constructor> <first_arg> <arg_count>
         //
         // Call the constructor in |constructor| with the first argument in register
@@ -7801,7 +6490,7 @@ impl ConstructWithSpreadAssembler {
 
 impl rt::Destroy for ConstructWithSpreadAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ConstructWithSpreadAssembler) { ConstructWithSpreadAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ConstructWithSpreadAssembler) { ConstructWithSpreadAssembler::destroy(&*this) }
 }
 
 /// construct_forward_all_args <constructor>
@@ -7814,54 +6503,40 @@ pub struct ConstructForwardAllArgsAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ConstructForwardAllArgsAssembler, base: InterpreterAssembler);
+
 impl ConstructForwardAllArgsAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // construct_forward_all_args <constructor>
         //
         // Call the constructor in |constructor|, forwarding all arguments in the
         // current frame. The new.target is in the accumulator.
         //
         rt::object!(assembler = Self::construct(state, Bytecode::ConstructForwardAllArgs, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ConstructForwardAllArgs".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ConstructForwardAllArgs".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1817,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let new_target = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler),
-            JSAny
-        );
-        let constructor = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            JSAny
-        );
-        let slot_id =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 1);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result = InterpreterAssembler::construct_forward_all_args(
-            this as *mut InterpreterAssembler,
-            constructor,
-            context,
-            new_target,
-            slot_id,
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let new_target = cast!(self, self.get_accumulator(), Object, JSAny);
+        let constructor = cast!(self, self.load_register_at_operand_index(0), Object, JSAny);
+        let slot_id = self.bytecode_operand_feedback_slot_tagged_index(1);
+        let context = self.get_context();
+        let result = self.construct_forward_all_args(constructor, context, new_target, slot_id);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // construct_forward_all_args <constructor>
         //
         // Call the constructor in |constructor|, forwarding all arguments in the
@@ -7872,7 +6547,7 @@ impl ConstructForwardAllArgsAssembler {
 
 impl rt::Destroy for ConstructForwardAllArgsAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ConstructForwardAllArgsAssembler) { ConstructForwardAllArgsAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ConstructForwardAllArgsAssembler) { ConstructForwardAllArgsAssembler::destroy(&*this) }
 }
 
 /// Construct <constructor> <first_arg> <arg_count>
@@ -7886,8 +6561,10 @@ pub struct ConstructAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ConstructAssembler, base: InterpreterAssembler);
+
 impl ConstructAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Construct <constructor> <first_arg> <arg_count>
         //
         // Call operator construct with |constructor| and the first argument in
@@ -7895,49 +6572,40 @@ impl ConstructAssembler {
         // registers. The new.target is in the accumulator.
         //
         rt::object!(assembler = Self::construct(state, Bytecode::Construct, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Construct".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"Construct".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1834,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let new_target = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler),
-            JSAny
-        );
-        let constructor = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            JSAny
-        );
-        let args = InterpreterAssembler::get_register_list_at_operand_index(this as *mut InterpreterAssembler, 1);
-        let slot_id = InterpreterAssembler::bytecode_operand_feedback_slot(this as *mut InterpreterAssembler, 3);
-        let maybe_feedback_vector = InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let new_target = cast!(self, self.get_accumulator(), Object, JSAny);
+        let constructor = cast!(self, self.load_register_at_operand_index(0), Object, JSAny);
+        let args = self.get_register_list_at_operand_index(1);
+        let slot_id = self.bytecode_operand_feedback_slot(3);
+        let maybe_feedback_vector = self.load_feedback_vector();
+        let context = self.get_context();
         let result = InterpreterAssembler::construct_js_any(
-            this as *mut InterpreterAssembler,
+            self,
             constructor,
             context,
             new_target,
-            &raw const args,
+            args.p(),
             slot_id,
             maybe_feedback_vector,
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // Construct <constructor> <first_arg> <arg_count>
         //
         // Call operator construct with |constructor| and the first argument in
@@ -7949,7 +6617,7 @@ impl ConstructAssembler {
 
 impl rt::Destroy for ConstructAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ConstructAssembler) { ConstructAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ConstructAssembler) { ConstructAssembler::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -7958,89 +6626,72 @@ pub struct InterpreterCompareOpAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(InterpreterCompareOpAssembler, base: InterpreterAssembler);
+
 impl InterpreterCompareOpAssembler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        state: *mut CodeAssemblerState,
-        bytecode: Bytecode,
-        operand_scale: OperandScale,
-    ) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, operand_scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, operand_scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, operand_scale);
     }
 
     #[inline]
-    pub unsafe fn compare_op_with_embedded_feedback(this: *mut Self, compare_op: Operation) {
-        let lhs = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let rhs = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
+    pub unsafe fn compare_op_with_embedded_feedback(&self, compare_op: Operation) {
+        let lhs = self.load_register_at_operand_index(0);
+        let rhs = self.get_accumulator();
+        let context = self.get_context();
         rt::object!(
             TypedCodeAssemblerVariable<Smi>,
             var_type_feedback = TypedCodeAssemblerVariable::<Smi>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_SMI as u8 },
-            >(this as *mut CodeAssembler)
+            >(self.p().cast())
         );
         rt::object!(
             TypedCodeAssemblerVariable<Object>,
             var_exception = TypedCodeAssemblerVariable::<Object>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 },
-            >(this as *mut CodeAssembler)
+            >(self.p().cast())
         );
-        rt::object!(
-            if_exception = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-        );
+        rt::object!(if_exception = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
         let result: TNode<Boolean> = {
             rt::object!(
                 handler = ScopedExceptionHandler::construct_code_assembler_label(
-                    this as *mut CodeAssembler,
+                    self.p().cast(),
                     if_exception,
                     var_exception
                 )
             );
             match compare_op {
-                Operation::StrictEqual => {
-                    CodeStubAssembler::strict_equal(this as *mut CodeStubAssembler, lhs, rhs, var_type_feedback)
-                }
-                Operation::Equal => {
-                    CodeStubAssembler::equal(this as *mut CodeStubAssembler, lhs, rhs, context, var_type_feedback)
-                }
+                Operation::StrictEqual => self.strict_equal(lhs, rhs, var_type_feedback),
+                Operation::Equal => self.equal(lhs, rhs, context, var_type_feedback),
                 Operation::LessThan
                 | Operation::GreaterThan
                 | Operation::LessThanOrEqual
-                | Operation::GreaterThanOrEqual => CodeStubAssembler::relational_comparison(
-                    this as *mut CodeStubAssembler,
-                    compare_op,
-                    lhs,
-                    rhs,
-                    context,
-                    var_type_feedback,
-                ),
+                | Operation::GreaterThanOrEqual => {
+                    self.relational_comparison(compare_op, lhs, rhs, context, var_type_feedback)
+                }
                 _ => unreachable!(),
             }
         };
-        InterpreterAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
-            this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
+        self.update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
+            var_type_feedback.value(),
             EMBEDDED_FEEDBACK_OPERAND_INDEX,
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, TNode::from_t_node_boolean(result));
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_exception);
-        InterpreterAssembler::update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
-            this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
+        self.set_accumulator(TNode::from_t_node_boolean(result));
+        self.dispatch();
+        self.bind(if_exception);
+        self.update_embedded_feedback::<EmbeddedFeedbackTraitsCompareOperationFeedback, 5>(
+            var_type_feedback.value(),
             EMBEDDED_FEEDBACK_OPERAND_INDEX,
         );
-        CodeAssembler::call_runtime_with_arg::<Object>(
-            this as *mut CodeAssembler,
+        self.call_runtime_with_arg::<Object>(
             FunctionId::ReThrow,
             TNode::from_t_node_context(context),
-            TypedCodeAssemblerVariable::<Object>::value_object(var_exception),
+            var_exception.value(),
         );
-        CodeAssembler::unreachable(this as *mut CodeAssembler);
+        self.unreachable();
     }
 }
 
@@ -8053,36 +6704,30 @@ pub struct TestEqualAssembler {
     pub base: InterpreterCompareOpAssembler,
 }
 
+rt::derives!(TestEqualAssembler, base: InterpreterCompareOpAssembler);
+
 impl TestEqualAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // TestEqual <src> <feedback_index>
         //
         // Test if the value in the <src> register equals the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::TestEqual, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"TestEqual".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"TestEqual".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1903,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterCompareOpAssembler::compare_op_with_embedded_feedback(
-            this as *mut InterpreterCompareOpAssembler,
-            Operation::Equal,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.compare_op_with_embedded_feedback(Operation::Equal); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterCompareOpAssembler::destroy(this as *mut InterpreterCompareOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterCompareOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterCompareOpAssembler::construct(this as *mut InterpreterCompareOpAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterCompareOpAssembler::construct(self, state, bytecode, scale);
         // TestEqual <src> <feedback_index>
         //
         // Test if the value in the <src> register equals the accumulator.
@@ -8091,7 +6736,7 @@ impl TestEqualAssembler {
 
 impl rt::Destroy for TestEqualAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TestEqualAssembler) { TestEqualAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut TestEqualAssembler) { TestEqualAssembler::destroy(&*this) }
 }
 
 /// TestEqualStrict <src> <feedback_index>
@@ -8103,36 +6748,30 @@ pub struct TestEqualStrictAssembler {
     pub base: InterpreterCompareOpAssembler,
 }
 
+rt::derives!(TestEqualStrictAssembler, base: InterpreterCompareOpAssembler);
+
 impl TestEqualStrictAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // TestEqualStrict <src> <feedback_index>
         //
         // Test if the value in the <src> register is strictly equal to the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::TestEqualStrict, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"TestEqualStrict".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"TestEqualStrict".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1910,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterCompareOpAssembler::compare_op_with_embedded_feedback(
-            this as *mut InterpreterCompareOpAssembler,
-            Operation::StrictEqual,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.compare_op_with_embedded_feedback(Operation::StrictEqual); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterCompareOpAssembler::destroy(this as *mut InterpreterCompareOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterCompareOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterCompareOpAssembler::construct(this as *mut InterpreterCompareOpAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterCompareOpAssembler::construct(self, state, bytecode, scale);
         // TestEqualStrict <src> <feedback_index>
         //
         // Test if the value in the <src> register is strictly equal to the accumulator.
@@ -8141,7 +6780,7 @@ impl TestEqualStrictAssembler {
 
 impl rt::Destroy for TestEqualStrictAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TestEqualStrictAssembler) { TestEqualStrictAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut TestEqualStrictAssembler) { TestEqualStrictAssembler::destroy(&*this) }
 }
 
 /// TestLessThan <src> <feedback_index>
@@ -8153,36 +6792,30 @@ pub struct TestLessThanAssembler {
     pub base: InterpreterCompareOpAssembler,
 }
 
+rt::derives!(TestLessThanAssembler, base: InterpreterCompareOpAssembler);
+
 impl TestLessThanAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // TestLessThan <src> <feedback_index>
         //
         // Test if the value in the <src> register is less than the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::TestLessThan, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"TestLessThan".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"TestLessThan".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1917,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterCompareOpAssembler::compare_op_with_embedded_feedback(
-            this as *mut InterpreterCompareOpAssembler,
-            Operation::LessThan,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.compare_op_with_embedded_feedback(Operation::LessThan); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterCompareOpAssembler::destroy(this as *mut InterpreterCompareOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterCompareOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterCompareOpAssembler::construct(this as *mut InterpreterCompareOpAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterCompareOpAssembler::construct(self, state, bytecode, scale);
         // TestLessThan <src> <feedback_index>
         //
         // Test if the value in the <src> register is less than the accumulator.
@@ -8191,7 +6824,7 @@ impl TestLessThanAssembler {
 
 impl rt::Destroy for TestLessThanAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TestLessThanAssembler) { TestLessThanAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut TestLessThanAssembler) { TestLessThanAssembler::destroy(&*this) }
 }
 
 /// TestGreaterThan <src> <feedback_index>
@@ -8203,36 +6836,30 @@ pub struct TestGreaterThanAssembler {
     pub base: InterpreterCompareOpAssembler,
 }
 
+rt::derives!(TestGreaterThanAssembler, base: InterpreterCompareOpAssembler);
+
 impl TestGreaterThanAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // TestGreaterThan <src> <feedback_index>
         //
         // Test if the value in the <src> register is greater than the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::TestGreaterThan, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"TestGreaterThan".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"TestGreaterThan".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1924,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterCompareOpAssembler::compare_op_with_embedded_feedback(
-            this as *mut InterpreterCompareOpAssembler,
-            Operation::GreaterThan,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.compare_op_with_embedded_feedback(Operation::GreaterThan); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterCompareOpAssembler::destroy(this as *mut InterpreterCompareOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterCompareOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterCompareOpAssembler::construct(this as *mut InterpreterCompareOpAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterCompareOpAssembler::construct(self, state, bytecode, scale);
         // TestGreaterThan <src> <feedback_index>
         //
         // Test if the value in the <src> register is greater than the accumulator.
@@ -8241,7 +6868,7 @@ impl TestGreaterThanAssembler {
 
 impl rt::Destroy for TestGreaterThanAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TestGreaterThanAssembler) { TestGreaterThanAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut TestGreaterThanAssembler) { TestGreaterThanAssembler::destroy(&*this) }
 }
 
 /// TestLessThanOrEqual <src> <feedback_index>
@@ -8254,37 +6881,31 @@ pub struct TestLessThanOrEqualAssembler {
     pub base: InterpreterCompareOpAssembler,
 }
 
+rt::derives!(TestLessThanOrEqualAssembler, base: InterpreterCompareOpAssembler);
+
 impl TestLessThanOrEqualAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // TestLessThanOrEqual <src> <feedback_index>
         //
         // Test if the value in the <src> register is less than or equal to the
         // accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::TestLessThanOrEqual, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"TestLessThanOrEqual".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"TestLessThanOrEqual".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1932,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterCompareOpAssembler::compare_op_with_embedded_feedback(
-            this as *mut InterpreterCompareOpAssembler,
-            Operation::LessThanOrEqual,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.compare_op_with_embedded_feedback(Operation::LessThanOrEqual); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterCompareOpAssembler::destroy(this as *mut InterpreterCompareOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterCompareOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterCompareOpAssembler::construct(this as *mut InterpreterCompareOpAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterCompareOpAssembler::construct(self, state, bytecode, scale);
         // TestLessThanOrEqual <src> <feedback_index>
         //
         // Test if the value in the <src> register is less than or equal to the
@@ -8294,7 +6915,7 @@ impl TestLessThanOrEqualAssembler {
 
 impl rt::Destroy for TestLessThanOrEqualAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TestLessThanOrEqualAssembler) { TestLessThanOrEqualAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut TestLessThanOrEqualAssembler) { TestLessThanOrEqualAssembler::destroy(&*this) }
 }
 
 /// TestGreaterThanOrEqual <src> <feedback_index>
@@ -8307,37 +6928,31 @@ pub struct TestGreaterThanOrEqualAssembler {
     pub base: InterpreterCompareOpAssembler,
 }
 
+rt::derives!(TestGreaterThanOrEqualAssembler, base: InterpreterCompareOpAssembler);
+
 impl TestGreaterThanOrEqualAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // TestGreaterThanOrEqual <src> <feedback_index>
         //
         // Test if the value in the <src> register is greater than or equal to the
         // accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::TestGreaterThanOrEqual, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"TestGreaterThanOrEqual".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"TestGreaterThanOrEqual".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1940,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterCompareOpAssembler::compare_op_with_embedded_feedback(
-            this as *mut InterpreterCompareOpAssembler,
-            Operation::GreaterThanOrEqual,
-        );
-    }
+    pub unsafe fn generate_impl(&self) { self.compare_op_with_embedded_feedback(Operation::GreaterThanOrEqual); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterCompareOpAssembler::destroy(this as *mut InterpreterCompareOpAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterCompareOpAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterCompareOpAssembler::construct(this as *mut InterpreterCompareOpAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterCompareOpAssembler::construct(self, state, bytecode, scale);
         // TestGreaterThanOrEqual <src> <feedback_index>
         //
         // Test if the value in the <src> register is greater than or equal to the
@@ -8347,7 +6962,7 @@ impl TestGreaterThanOrEqualAssembler {
 
 impl rt::Destroy for TestGreaterThanOrEqualAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TestGreaterThanOrEqualAssembler) { TestGreaterThanOrEqualAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut TestGreaterThanOrEqualAssembler) { TestGreaterThanOrEqualAssembler::destroy(&*this) }
 }
 
 /// TestReferenceEqual <src>
@@ -8360,44 +6975,41 @@ pub struct TestReferenceEqualAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(TestReferenceEqualAssembler, base: InterpreterAssembler);
+
 impl TestReferenceEqualAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // TestReferenceEqual <src>
         //
         // Test if the value in the <src> register is equal to the accumulator
         // by means of simple comparison. For SMIs and simple reference comparisons.
         rt::object!(assembler = Self::construct(state, Bytecode::TestReferenceEqual, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"TestReferenceEqual".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"TestReferenceEqual".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1948,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let lhs = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let rhs = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let result = CodeStubAssembler::select_boolean_constant(
-            this as *mut CodeStubAssembler,
-            CodeStubAssembler::tagged_equal(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(lhs),
-                TNode::from_t_node_object(rhs),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_670_VALUE.p() }),
-            ),
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, TNode::from_t_node_boolean(result));
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let lhs = self.load_register_at_operand_index(0);
+        let rhs = self.get_accumulator();
+        let result = self.select_boolean_constant(self.tagged_equal(
+            TNode::from_t_node_object(lhs),
+            TNode::from_t_node_object(rhs),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1123_VALUE.p() }),
+        ));
+        self.set_accumulator(TNode::from_t_node_boolean(result));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // TestReferenceEqual <src>
         //
         // Test if the value in the <src> register is equal to the accumulator
@@ -8407,7 +7019,7 @@ impl TestReferenceEqualAssembler {
 
 impl rt::Destroy for TestReferenceEqualAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TestReferenceEqualAssembler) { TestReferenceEqualAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut TestReferenceEqualAssembler) { TestReferenceEqualAssembler::destroy(&*this) }
 }
 
 /// TestIn <src> <feedback_slot>
@@ -8420,62 +7032,49 @@ pub struct TestInAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(TestInAssembler, base: InterpreterAssembler);
+
 impl TestInAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // TestIn <src> <feedback_slot>
         //
         // Test if the object referenced by the register operand is a property of the
         // object referenced by the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::TestIn, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"TestIn".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            1960,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"TestIn".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 1960);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let name = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let object = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let slot =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 1);
-        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(
-            InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler),
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let name = self.load_register_at_operand_index(0);
+        let object = self.get_accumulator();
+        let slot = self.bytecode_operand_feedback_slot_tagged_index(1);
+        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(self.load_feedback_vector());
+        let context = self.get_context();
         rt::object!(
             TypedCodeAssemblerVariable<Object>,
             var_result = TypedCodeAssemblerVariable::<Object>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 },
-            >(this as *mut CodeAssembler)
+            >(self.p().cast())
         );
-        TypedCodeAssemblerVariable::assign(
-            var_result,
-            CodeAssembler::call_builtin_with_4_args::<Object, _, _, _, _>(
-                this as *mut CodeAssembler,
-                builtin::KeyedHasIC,
-                TNode::from_t_node_context(context),
-                object,
-                name,
-                slot,
-                feedback_vector,
-            ),
-        );
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TypedCodeAssemblerVariable::<Object>::value_object(var_result),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        var_result.assign(self.call_builtin_with_4_args::<Object, Object, Object, TaggedIndex, HeapObject>(
+            builtin::KeyedHasIC,
+            TNode::from_t_node_context(context),
+            object,
+            name,
+            slot,
+            feedback_vector,
+        ));
+        self.set_accumulator(var_result.value());
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // TestIn <src> <feedback_slot>
         //
         // Test if the object referenced by the register operand is a property of the
@@ -8485,7 +7084,7 @@ impl TestInAssembler {
 
 impl rt::Destroy for TestInAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TestInAssembler) { TestInAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut TestInAssembler) { TestInAssembler::destroy(&*this) }
 }
 
 /// TestInstanceOf <src> <feedback_slot>
@@ -8498,57 +7097,45 @@ pub struct TestInstanceOfAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(TestInstanceOfAssembler, base: InterpreterAssembler);
+
 impl TestInstanceOfAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // TestInstanceOf <src> <feedback_slot>
         //
         // Test if the object referenced by the <src> register is an an instance of type
         // referenced by the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::TestInstanceOf, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"TestInstanceOf".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"TestInstanceOf".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1978,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let object = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let callable = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler),
-            JSAny
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let maybe_feedback_vector = InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler);
-        let slot_id = InterpreterAssembler::bytecode_operand_feedback_slot(this as *mut InterpreterAssembler, 1);
-        TorqueGeneratedExportedMacrosAssembler::CollectInstanceOfFeedback(
-            &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
+    pub unsafe fn generate_impl(&self) {
+        let object = self.load_register_at_operand_index(0);
+        let callable = cast!(self, self.get_accumulator(), Object, JSAny);
+        let context = self.get_context();
+        let maybe_feedback_vector = self.load_feedback_vector();
+        let slot_id = self.bytecode_operand_feedback_slot(1);
+        self.base_torque_generated_exported_macros_assembler.CollectInstanceOfFeedback(
             callable,
             context,
             maybe_feedback_vector,
             slot_id,
         );
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_boolean(CodeStubAssembler::instance_of(
-                this as *mut CodeStubAssembler,
-                object,
-                callable,
-                context,
-            )),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(TNode::from_t_node_boolean(self.instance_of(object, callable, context)));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // TestInstanceOf <src> <feedback_slot>
         //
         // Test if the object referenced by the <src> register is an an instance of type
@@ -8558,7 +7145,7 @@ impl TestInstanceOfAssembler {
 
 impl rt::Destroy for TestInstanceOfAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TestInstanceOfAssembler) { TestInstanceOfAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut TestInstanceOfAssembler) { TestInstanceOfAssembler::destroy(&*this) }
 }
 
 /// TestUndetectable
@@ -8571,68 +7158,45 @@ pub struct TestUndetectableAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(TestUndetectableAssembler, base: InterpreterAssembler);
+
 impl TestUndetectableAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // TestUndetectable
         //
         // Test if the value in the accumulator is undetectable (null, undefined or
         // document.all).
         rt::object!(assembler = Self::construct(state, Bytecode::TestUndetectable, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"TestUndetectable".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"TestUndetectable".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             1998,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        rt::object!(
-            return_false =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            end = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        let object = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        rt::object!(return_false = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(end = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        let object = self.get_accumulator();
         // If the object is an Smi then return false.
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(this as *mut CodeStubAssembler)),
-        );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(object),
-            )),
-            end,
-            GotoHint::None,
-        );
+        self.set_accumulator(TNode::from_t_node_false_read_only(self.false_constant()));
+        self.goto_if(TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(object))), end, GotoHint::None);
         // If it is a HeapObject, load the map and check for undetectable bit.
-        let result = CodeStubAssembler::select_boolean_constant(
-            this as *mut CodeStubAssembler,
-            CodeStubAssembler::is_undetectable_map(
-                this as *mut CodeStubAssembler,
-                CodeStubAssembler::load_map(
-                    this as *mut CodeStubAssembler,
-                    cast!(this as *mut CodeAssembler, object, HeapObject),
-                ),
-            ),
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, TNode::from_t_node_boolean(result));
-        CodeAssembler::goto(this as *mut CodeAssembler, end);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, end);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        let result = self
+            .select_boolean_constant(self.is_undetectable_map(self.load_map(cast!(self, object, Object, HeapObject))));
+        self.set_accumulator(TNode::from_t_node_boolean(result));
+        self.goto(end);
+        self.bind(end);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // TestUndetectable
         //
         // Test if the value in the accumulator is undetectable (null, undefined or
@@ -8642,7 +7206,7 @@ impl TestUndetectableAssembler {
 
 impl rt::Destroy for TestUndetectableAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TestUndetectableAssembler) { TestUndetectableAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut TestUndetectableAssembler) { TestUndetectableAssembler::destroy(&*this) }
 }
 
 /// TestNull
@@ -8654,42 +7218,39 @@ pub struct TestNullAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(TestNullAssembler, base: InterpreterAssembler);
+
 impl TestNullAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // TestNull
         //
         // Test if the value in accumulator is strictly equal to null.
         rt::object!(assembler = Self::construct(state, Bytecode::TestNull, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"TestNull".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"TestNull".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2019,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let object = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let result = CodeStubAssembler::select_boolean_constant(
-            this as *mut CodeStubAssembler,
-            CodeStubAssembler::tagged_equal(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(object),
-                TNode::from_t_node_null_read_only(CodeStubAssembler::null_constant(this as *mut CodeStubAssembler)),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1376_VALUE.p() }),
-            ),
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, TNode::from_t_node_boolean(result));
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let object = self.get_accumulator();
+        let result = self.select_boolean_constant(self.tagged_equal(
+            TNode::from_t_node_object(object),
+            TNode::from_t_node_null_read_only(self.null_constant()),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_394_VALUE.p() }),
+        ));
+        self.set_accumulator(TNode::from_t_node_boolean(result));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // TestNull
         //
         // Test if the value in accumulator is strictly equal to null.
@@ -8698,7 +7259,7 @@ impl TestNullAssembler {
 
 impl rt::Destroy for TestNullAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TestNullAssembler) { TestNullAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut TestNullAssembler) { TestNullAssembler::destroy(&*this) }
 }
 
 /// TestUndefined
@@ -8710,44 +7271,39 @@ pub struct TestUndefinedAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(TestUndefinedAssembler, base: InterpreterAssembler);
+
 impl TestUndefinedAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // TestUndefined
         //
         // Test if the value in the accumulator is strictly equal to undefined.
         rt::object!(assembler = Self::construct(state, Bytecode::TestUndefined, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"TestUndefined".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"TestUndefined".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2030,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let object = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let result = CodeStubAssembler::select_boolean_constant(
-            this as *mut CodeStubAssembler,
-            CodeStubAssembler::tagged_equal(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(object),
-                TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                    this as *mut CodeStubAssembler,
-                )),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1373_VALUE.p() }),
-            ),
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, TNode::from_t_node_boolean(result));
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let object = self.get_accumulator();
+        let result = self.select_boolean_constant(self.tagged_equal(
+            TNode::from_t_node_object(object),
+            TNode::from_t_node_undefined_read_only(self.undefined_constant()),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_753_VALUE.p() }),
+        ));
+        self.set_accumulator(TNode::from_t_node_boolean(result));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // TestUndefined
         //
         // Test if the value in the accumulator is strictly equal to undefined.
@@ -8756,7 +7312,7 @@ impl TestUndefinedAssembler {
 
 impl rt::Destroy for TestUndefinedAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TestUndefinedAssembler) { TestUndefinedAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut TestUndefinedAssembler) { TestUndefinedAssembler::destroy(&*this) }
 }
 
 /// TestTypeOf <literal_flag>
@@ -8769,55 +7325,36 @@ pub struct TestTypeOfAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(TestTypeOfAssembler, base: InterpreterAssembler);
+
 impl TestTypeOfAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // TestTypeOf <literal_flag>
         //
         // Tests if the object in the <accumulator> is typeof the literal represented
         // by |literal_flag|.
         rt::object!(assembler = Self::construct(state, Bytecode::TestTypeOf, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"TestTypeOf".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"TestTypeOf".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2042,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let object = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let literal_flag = InterpreterAssembler::bytecode_operand_flag8(this as *mut InterpreterAssembler, 0);
-        rt::object!(
-            if_number = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_string = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_symbol = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_boolean = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_bigint = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_undefined =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_function =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_object = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_other = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        let mut labels: [*mut CodeAssemblerLabel; 9] =
+    pub unsafe fn generate_impl(&self) {
+        let object = self.get_accumulator();
+        let literal_flag = self.bytecode_operand_flag8(0);
+        rt::object!(if_number = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_string = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_symbol = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_boolean = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_bigint = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_undefined = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_function = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_object = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_other = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        let mut labels: [Ptr<CodeAssemblerLabel>; 9] =
             [if_number, if_string, if_symbol, if_boolean, if_bigint, if_undefined, if_function, if_object, if_other];
         let mut cases: [i32; 9] = [
             LiteralFlag::Number as i32,
@@ -8830,259 +7367,166 @@ impl TestTypeOfAssembler {
             LiteralFlag::Object as i32,
             LiteralFlag::Other as i32,
         ];
-        rt::object!(
-            if_true = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_false = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            end = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
+        rt::object!(if_true = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_false = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(end = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
         // We just use the final label as the default and properly CSA_DCHECK
         // that the {literal_flag} is valid here; this significantly improves
         // the generated code (compared to having a default label that aborts).
-        let num_cases = rt::len(&raw const cases) as u32;
-        CodeAssembler::switch_i32(
-            this as *mut CodeAssembler,
+        let num_cases = rt::len(cases.p()) as u32;
+        self.switch_i32(
             literal_flag.to_node_ptr(),
             labels[8],
-            &raw mut cases as *const i32,
-            &raw mut labels as *mut *mut CodeAssemblerLabel,
+            cases.p().cast(),
+            labels.p().cast(),
             (num_cases - 1) as usize,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_number);
-        CodeAssembler::comment_message_with_source_location(
-            this as *mut CodeAssembler,
-            MessageWithSourceLocation::new(
-                c"IfNumber".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1802_VALUE.p() }),
-            ),
-        );
-        CodeStubAssembler::goto_if_number(this as *mut CodeStubAssembler, object, if_true);
-        CodeAssembler::goto(this as *mut CodeAssembler, if_false);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_string);
-        CodeAssembler::comment_message_with_source_location(
-            this as *mut CodeAssembler,
-            MessageWithSourceLocation::new(
-                c"IfString".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_798_VALUE.p() }),
-            ),
-        );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(object),
-            )),
+        self.bind(if_number);
+        self.comment_message_with_source_location(MessageWithSourceLocation::new(
+            c"IfNumber".p(),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_949_VALUE.p() }),
+        ));
+        self.goto_if_number(object, if_true);
+        self.goto(if_false);
+        self.bind(if_string);
+        self.comment_message_with_source_location(MessageWithSourceLocation::new(
+            c"IfString".p(),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_363_VALUE.p() }),
+        ));
+        self.goto_if(
+            TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(object))),
             if_false,
             GotoHint::None,
         );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_string(
-                this as *mut CodeStubAssembler,
-                cast!(this as *mut CodeAssembler, object, HeapObject),
+        self.branch_integral_t(
+            TNode::from_t_node(self.is_string(cast!(self, object, Object, HeapObject))),
+            if_true,
+            if_false,
+            BranchHint::None,
+        );
+        self.bind(if_symbol);
+        self.comment_message_with_source_location(MessageWithSourceLocation::new(
+            c"IfSymbol".p(),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1134_VALUE.p() }),
+        ));
+        self.goto_if(
+            TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(object))),
+            if_false,
+            GotoHint::None,
+        );
+        self.branch_integral_t(
+            TNode::from_t_node(
+                self.base_torque_generated_exported_macros_assembler.IsSymbol(cast!(self, object, Object, HeapObject)),
+            ),
+            if_true,
+            if_false,
+            BranchHint::None,
+        );
+        self.bind(if_boolean);
+        self.comment_message_with_source_location(MessageWithSourceLocation::new(
+            c"IfBoolean".p(),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_657_VALUE.p() }),
+        ));
+        self.goto_if(
+            TNode::from_t_node(self.tagged_equal(
+                TNode::from_t_node_object(object),
+                TNode::from_t_node_true_read_only(self.true_constant()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1402_VALUE.p() }),
+            )),
+            if_true,
+            GotoHint::None,
+        );
+        self.branch_integral_t(
+            TNode::from_t_node(self.tagged_equal(
+                TNode::from_t_node_object(object),
+                TNode::from_t_node_false_read_only(self.false_constant()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_984_VALUE.p() }),
             )),
             if_true,
             if_false,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_symbol);
-        CodeAssembler::comment_message_with_source_location(
-            this as *mut CodeAssembler,
-            MessageWithSourceLocation::new(
-                c"IfSymbol".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_785_VALUE.p() }),
-            ),
-        );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(object),
-            )),
+        self.bind(if_bigint);
+        self.comment_message_with_source_location(MessageWithSourceLocation::new(
+            c"IfBigInt".p(),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_330_VALUE.p() }),
+        ));
+        self.goto_if(
+            TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(object))),
             if_false,
             GotoHint::None,
         );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsSymbol(
-                &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                cast!(this as *mut CodeAssembler, object, HeapObject),
-            )),
+        self.branch_integral_t(
+            TNode::from_t_node(self.is_bigint(cast!(self, object, Object, HeapObject))),
             if_true,
             if_false,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_boolean);
-        CodeAssembler::comment_message_with_source_location(
-            this as *mut CodeAssembler,
-            MessageWithSourceLocation::new(
-                c"IfBoolean".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1087_VALUE.p() }),
-            ),
-        );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_equal(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(object),
-                TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_695_VALUE.p() }),
-            )),
-            if_true,
-            GotoHint::None,
-        );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_equal(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(object),
-                TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(this as *mut CodeStubAssembler)),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_341_VALUE.p() }),
-            )),
-            if_true,
-            if_false,
-            BranchHint::None,
-        );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_bigint);
-        CodeAssembler::comment_message_with_source_location(
-            this as *mut CodeAssembler,
-            MessageWithSourceLocation::new(
-                c"IfBigInt".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_937_VALUE.p() }),
-            ),
-        );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(object),
-            )),
-            if_false,
-            GotoHint::None,
-        );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_bigint(
-                this as *mut CodeStubAssembler,
-                cast!(this as *mut CodeAssembler, object, HeapObject),
-            )),
-            if_true,
-            if_false,
-            BranchHint::None,
-        );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_undefined);
-        CodeAssembler::comment_message_with_source_location(
-            this as *mut CodeAssembler,
-            MessageWithSourceLocation::new(
-                c"IfUndefined".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1507_VALUE.p() }),
-            ),
-        );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(object),
-            )),
+        self.bind(if_undefined);
+        self.comment_message_with_source_location(MessageWithSourceLocation::new(
+            c"IfUndefined".p(),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_176_VALUE.p() }),
+        ));
+        self.goto_if(
+            TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(object))),
             if_false,
             GotoHint::None,
         );
         // Check it is not null and the map has the undetectable bit set.
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_null(
-                this as *mut CodeStubAssembler,
+        self.goto_if(
+            TNode::from_t_node(self.is_null(
                 object,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1501_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_18_VALUE.p() }),
             )),
             if_false,
             GotoHint::None,
         );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_undetectable_map(
-                this as *mut CodeStubAssembler,
-                CodeStubAssembler::load_map(
-                    this as *mut CodeStubAssembler,
-                    cast!(this as *mut CodeAssembler, object, HeapObject),
-                ),
-            )),
+        self.branch_integral_t(
+            TNode::from_t_node(self.is_undetectable_map(self.load_map(cast!(self, object, Object, HeapObject)))),
             if_true,
             if_false,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_function);
-        CodeAssembler::comment_message_with_source_location(
-            this as *mut CodeAssembler,
-            MessageWithSourceLocation::new(
-                c"IfFunction".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_120_VALUE.p() }),
-            ),
-        );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(object),
-            )),
+        self.bind(if_function);
+        self.comment_message_with_source_location(MessageWithSourceLocation::new(
+            c"IfFunction".p(),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1959_VALUE.p() }),
+        ));
+        self.goto_if(
+            TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(object))),
             if_false,
             GotoHint::None,
         );
         // Check if callable bit is set and not undetectable.
-        let map_bitfield = CodeStubAssembler::load_map_bit_field(
-            this as *mut CodeStubAssembler,
-            CodeStubAssembler::load_map(
-                this as *mut CodeStubAssembler,
-                cast!(this as *mut CodeAssembler, object, HeapObject),
-            ),
-        );
-        let callable_undetectable = CodeAssembler::word32_and(
-            this as *mut CodeAssembler,
+        let map_bitfield = self.load_map_bit_field(self.load_map(cast!(self, object, Object, HeapObject)));
+        let callable_undetectable = self.word32_and(
             map_bitfield,
-            CodeAssembler::int32_constant(
-                this as *mut CodeAssembler,
+            self.int32_constant(
                 BitField::<bool, 1, 1, u8>::MASK_BOOL as i32 | BitField::<bool, 0, 1, u8>::MASK_BOOL as i32,
             ),
         );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                this as *mut CodeAssembler,
+        self.branch_integral_t(
+            TNode::from_t_node(self.word32_equal_word32_t(
                 TNode::from_t_node_int32_t(callable_undetectable),
-                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    this as *mut CodeAssembler,
-                    BitField::<bool, 0, 1, u8>::MASK_BOOL as i32,
-                )),
+                TNode::from_t_node_int32_t(self.int32_constant(BitField::<bool, 0, 1, u8>::MASK_BOOL as i32)),
             )),
             if_true,
             if_false,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_object);
-        CodeAssembler::comment_message_with_source_location(
-            this as *mut CodeAssembler,
-            MessageWithSourceLocation::new(
-                c"IfObject".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_958_VALUE.p() }),
-            ),
-        );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(object),
-            )),
+        self.bind(if_object);
+        self.comment_message_with_source_location(MessageWithSourceLocation::new(
+            c"IfObject".p(),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1448_VALUE.p() }),
+        ));
+        self.goto_if(
+            TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(object))),
             if_false,
             GotoHint::None,
         );
         // If the object is null then return true.
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_null(
-                this as *mut CodeStubAssembler,
+        self.goto_if(
+            TNode::from_t_node(self.is_null(
                 object,
                 SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1151_VALUE.p() }),
             )),
@@ -9090,61 +7534,43 @@ impl TestTypeOfAssembler {
             GotoHint::None,
         );
         // Check if the object is a receiver type and is not undefined or callable.
-        let map = CodeStubAssembler::load_map(
-            this as *mut CodeStubAssembler,
-            cast!(this as *mut CodeAssembler, object, HeapObject),
-        );
-        CodeAssembler::goto_if_not(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_js_receiver_map(this as *mut CodeStubAssembler, map)),
-            if_false,
-            GotoHint::None,
-        );
-        let map_bitfield = CodeStubAssembler::load_map_bit_field(this as *mut CodeStubAssembler, map);
-        let callable_undetectable = CodeAssembler::word32_and(
-            this as *mut CodeAssembler,
+        let map = self.load_map(cast!(self, object, Object, HeapObject));
+        self.goto_if_not(TNode::from_t_node(self.is_js_receiver_map(map)), if_false, GotoHint::None);
+        let map_bitfield = self.load_map_bit_field(map);
+        let callable_undetectable = self.word32_and(
             map_bitfield,
-            CodeAssembler::int32_constant(
-                this as *mut CodeAssembler,
+            self.int32_constant(
                 BitField::<bool, 1, 1, u8>::MASK_BOOL as i32 | BitField::<bool, 0, 1, u8>::MASK_BOOL as i32,
             ),
         );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                this as *mut CodeAssembler,
+        self.branch_integral_t(
+            TNode::from_t_node(self.word32_equal_word32_t(
                 TNode::from_t_node_int32_t(callable_undetectable),
-                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(this as *mut CodeAssembler, 0)),
+                TNode::from_t_node_int32_t(self.int32_constant(0)),
             )),
             if_true,
             if_false,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_other);
+        self.bind(if_other);
         // Typeof doesn't return any other string value.
-        CodeAssembler::goto(this as *mut CodeAssembler, if_false);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_false);
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(this as *mut CodeStubAssembler)),
-        );
-        CodeAssembler::goto(this as *mut CodeAssembler, end);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_true);
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
-        );
-        CodeAssembler::goto(this as *mut CodeAssembler, end);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, end);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.goto(if_false);
+        self.bind(if_false);
+        self.set_accumulator(TNode::from_t_node_false_read_only(self.false_constant()));
+        self.goto(end);
+        self.bind(if_true);
+        self.set_accumulator(TNode::from_t_node_true_read_only(self.true_constant()));
+        self.goto(end);
+        self.bind(end);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // TestTypeOf <literal_flag>
         //
         // Tests if the object in the <accumulator> is typeof the literal represented
@@ -9154,7 +7580,7 @@ impl TestTypeOfAssembler {
 
 impl rt::Destroy for TestTypeOfAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TestTypeOfAssembler) { TestTypeOfAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut TestTypeOfAssembler) { TestTypeOfAssembler::destroy(&*this) }
 }
 
 /// Jump <imm>
@@ -9166,38 +7592,29 @@ pub struct JumpAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpAssembler, base: InterpreterAssembler);
+
 impl JumpAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Jump <imm>
         //
         // Jump by the number of bytes represented by the immediate operand |imm|.
         rt::object!(assembler = Self::construct(state, Bytecode::Jump, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Jump".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            2160,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"Jump".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 2160);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let relative_jump = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_u_imm_word(
-                this as *mut InterpreterAssembler,
-                0,
-            )),
-        );
-        InterpreterAssembler::jump(this as *mut InterpreterAssembler, relative_jump);
+    pub unsafe fn generate_impl(&self) {
+        let relative_jump = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_u_imm_word(0)));
+        self.jump(relative_jump);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // Jump <imm>
         //
         // Jump by the number of bytes represented by the immediate operand |imm|.
@@ -9206,7 +7623,7 @@ impl JumpAssembler {
 
 impl rt::Destroy for JumpAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpAssembler) { JumpAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpAssembler) { JumpAssembler::destroy(&*this) }
 }
 
 /// JumpConstant <idx>
@@ -9219,36 +7636,34 @@ pub struct JumpConstantAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpConstantAssembler, base: InterpreterAssembler);
+
 impl JumpConstantAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // JumpConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
         // pool.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpConstant, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpConstant".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpConstant".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2169,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let relative_jump = InterpreterAssembler::load_and_untag_constant_pool_entry_at_operand_index(
-            this as *mut InterpreterAssembler,
-            0,
-        );
-        InterpreterAssembler::jump(this as *mut InterpreterAssembler, relative_jump);
+    pub unsafe fn generate_impl(&self) {
+        let relative_jump = self.load_and_untag_constant_pool_entry_at_operand_index(0);
+        self.jump(relative_jump);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // JumpConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
@@ -9258,7 +7673,7 @@ impl JumpConstantAssembler {
 
 impl rt::Destroy for JumpConstantAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpConstantAssembler) { JumpConstantAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpConstantAssembler) { JumpConstantAssembler::destroy(&*this) }
 }
 
 /// jump_if_true <imm>
@@ -9272,39 +7687,35 @@ pub struct JumpIfTrueAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfTrueAssembler, base: InterpreterAssembler);
+
 impl JumpIfTrueAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // jump_if_true <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the
         // accumulator contains true. This only works for boolean inputs, and
         // will misbehave if passed arbitrary input values.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfTrue, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfTrue".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfTrue".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2179,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        InterpreterAssembler::jump_if_tagged_equal_i32(
-            this as *mut InterpreterAssembler,
-            accumulator,
-            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
-            0,
-        );
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        self.jump_if_tagged_equal_i32(accumulator, TNode::from_t_node_true_read_only(self.true_constant()), 0);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // jump_if_true <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the
@@ -9315,7 +7726,7 @@ impl JumpIfTrueAssembler {
 
 impl rt::Destroy for JumpIfTrueAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpIfTrueAssembler) { JumpIfTrueAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpIfTrueAssembler) { JumpIfTrueAssembler::destroy(&*this) }
 }
 
 /// JumpIfTrueConstant <idx>
@@ -9329,39 +7740,35 @@ pub struct JumpIfTrueConstantAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfTrueConstantAssembler, base: InterpreterAssembler);
+
 impl JumpIfTrueConstantAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // JumpIfTrueConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
         // pool if the accumulator contains true. This only works for boolean inputs,
         // and will misbehave if passed arbitrary input values.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfTrueConstant, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfTrueConstant".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfTrueConstant".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2190,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        InterpreterAssembler::jump_if_tagged_equal_constant(
-            this as *mut InterpreterAssembler,
-            accumulator,
-            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
-            0,
-        );
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        self.jump_if_tagged_equal_constant(accumulator, TNode::from_t_node_true_read_only(self.true_constant()), 0);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // JumpIfTrueConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
@@ -9372,7 +7779,7 @@ impl JumpIfTrueConstantAssembler {
 
 impl rt::Destroy for JumpIfTrueConstantAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpIfTrueConstantAssembler) { JumpIfTrueConstantAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpIfTrueConstantAssembler) { JumpIfTrueConstantAssembler::destroy(&*this) }
 }
 
 /// jump_if_false <imm>
@@ -9386,39 +7793,35 @@ pub struct JumpIfFalseAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfFalseAssembler, base: InterpreterAssembler);
+
 impl JumpIfFalseAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // jump_if_false <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the
         // accumulator contains false. This only works for boolean inputs, and
         // will misbehave if passed arbitrary input values.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfFalse, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfFalse".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfFalse".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2201,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        InterpreterAssembler::jump_if_tagged_equal_i32(
-            this as *mut InterpreterAssembler,
-            accumulator,
-            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(this as *mut CodeStubAssembler)),
-            0,
-        );
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        self.jump_if_tagged_equal_i32(accumulator, TNode::from_t_node_false_read_only(self.false_constant()), 0);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // jump_if_false <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the
@@ -9429,7 +7832,7 @@ impl JumpIfFalseAssembler {
 
 impl rt::Destroy for JumpIfFalseAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpIfFalseAssembler) { JumpIfFalseAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpIfFalseAssembler) { JumpIfFalseAssembler::destroy(&*this) }
 }
 
 /// JumpIfFalseConstant <idx>
@@ -9443,39 +7846,35 @@ pub struct JumpIfFalseConstantAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfFalseConstantAssembler, base: InterpreterAssembler);
+
 impl JumpIfFalseConstantAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // JumpIfFalseConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
         // pool if the accumulator contains false. This only works for boolean inputs,
         // and will misbehave if passed arbitrary input values.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfFalseConstant, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfFalseConstant".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfFalseConstant".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2212,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        InterpreterAssembler::jump_if_tagged_equal_constant(
-            this as *mut InterpreterAssembler,
-            accumulator,
-            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(this as *mut CodeStubAssembler)),
-            0,
-        );
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        self.jump_if_tagged_equal_constant(accumulator, TNode::from_t_node_false_read_only(self.false_constant()), 0);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // JumpIfFalseConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
@@ -9486,7 +7885,7 @@ impl JumpIfFalseConstantAssembler {
 
 impl rt::Destroy for JumpIfFalseConstantAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpIfFalseConstantAssembler) { JumpIfFalseConstantAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpIfFalseConstantAssembler) { JumpIfFalseConstantAssembler::destroy(&*this) }
 }
 
 /// JumpIfToBooleanTrue <imm>
@@ -9499,50 +7898,41 @@ pub struct JumpIfToBooleanTrueAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfToBooleanTrueAssembler, base: InterpreterAssembler);
+
 impl JumpIfToBooleanTrueAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // JumpIfToBooleanTrue <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the object
         // referenced by the accumulator is true when the object is cast to boolean.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfToBooleanTrue, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfToBooleanTrue".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfToBooleanTrue".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2222,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        rt::object!(
-            if_true = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_false = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        CodeStubAssembler::branch_if_to_boolean_is_true(this as *mut CodeStubAssembler, value, if_true, if_false);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_true);
-        let relative_jump = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_u_imm_word(
-                this as *mut InterpreterAssembler,
-                0,
-            )),
-        );
-        InterpreterAssembler::jump(this as *mut InterpreterAssembler, relative_jump);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_false);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
+        rt::object!(if_true = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_false = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        self.branch_if_to_boolean_is_true(value, if_true, if_false);
+        self.bind(if_true);
+        let relative_jump = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_u_imm_word(0)));
+        self.jump(relative_jump);
+        self.bind(if_false);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // JumpIfToBooleanTrue <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the object
@@ -9552,7 +7942,7 @@ impl JumpIfToBooleanTrueAssembler {
 
 impl rt::Destroy for JumpIfToBooleanTrueAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpIfToBooleanTrueAssembler) { JumpIfToBooleanTrueAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpIfToBooleanTrueAssembler) { JumpIfToBooleanTrueAssembler::destroy(&*this) }
 }
 
 /// JumpIfToBooleanTrueConstant <idx>
@@ -9566,48 +7956,42 @@ pub struct JumpIfToBooleanTrueConstantAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfToBooleanTrueConstantAssembler, base: InterpreterAssembler);
+
 impl JumpIfToBooleanTrueConstantAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // JumpIfToBooleanTrueConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
         // pool if the object referenced by the accumulator is true when the object is
         // cast to boolean.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfToBooleanTrueConstant, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfToBooleanTrueConstant".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfToBooleanTrueConstant".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2238,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        rt::object!(
-            if_true = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_false = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        CodeStubAssembler::branch_if_to_boolean_is_true(this as *mut CodeStubAssembler, value, if_true, if_false);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_true);
-        let relative_jump = InterpreterAssembler::load_and_untag_constant_pool_entry_at_operand_index(
-            this as *mut InterpreterAssembler,
-            0,
-        );
-        InterpreterAssembler::jump(this as *mut InterpreterAssembler, relative_jump);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_false);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
+        rt::object!(if_true = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_false = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        self.branch_if_to_boolean_is_true(value, if_true, if_false);
+        self.bind(if_true);
+        let relative_jump = self.load_and_untag_constant_pool_entry_at_operand_index(0);
+        self.jump(relative_jump);
+        self.bind(if_false);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // JumpIfToBooleanTrueConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
@@ -9619,7 +8003,7 @@ impl JumpIfToBooleanTrueConstantAssembler {
 impl rt::Destroy for JumpIfToBooleanTrueConstantAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut JumpIfToBooleanTrueConstantAssembler) {
-        JumpIfToBooleanTrueConstantAssembler::destroy(this)
+        JumpIfToBooleanTrueConstantAssembler::destroy(&*this)
     }
 }
 
@@ -9633,50 +8017,41 @@ pub struct JumpIfToBooleanFalseAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfToBooleanFalseAssembler, base: InterpreterAssembler);
+
 impl JumpIfToBooleanFalseAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // JumpIfToBooleanFalse <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the object
         // referenced by the accumulator is false when the object is cast to boolean.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfToBooleanFalse, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfToBooleanFalse".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfToBooleanFalse".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2253,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        rt::object!(
-            if_true = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_false = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        CodeStubAssembler::branch_if_to_boolean_is_true(this as *mut CodeStubAssembler, value, if_true, if_false);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_true);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_false);
-        let relative_jump = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_u_imm_word(
-                this as *mut InterpreterAssembler,
-                0,
-            )),
-        );
-        InterpreterAssembler::jump(this as *mut InterpreterAssembler, relative_jump);
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
+        rt::object!(if_true = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_false = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        self.branch_if_to_boolean_is_true(value, if_true, if_false);
+        self.bind(if_true);
+        self.dispatch();
+        self.bind(if_false);
+        let relative_jump = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_u_imm_word(0)));
+        self.jump(relative_jump);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // JumpIfToBooleanFalse <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the object
@@ -9686,7 +8061,7 @@ impl JumpIfToBooleanFalseAssembler {
 
 impl rt::Destroy for JumpIfToBooleanFalseAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpIfToBooleanFalseAssembler) { JumpIfToBooleanFalseAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpIfToBooleanFalseAssembler) { JumpIfToBooleanFalseAssembler::destroy(&*this) }
 }
 
 /// JumpIfToBooleanFalseConstant <idx>
@@ -9700,48 +8075,42 @@ pub struct JumpIfToBooleanFalseConstantAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfToBooleanFalseConstantAssembler, base: InterpreterAssembler);
+
 impl JumpIfToBooleanFalseConstantAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // JumpIfToBooleanFalseConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
         // pool if the object referenced by the accumulator is false when the object is
         // cast to boolean.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfToBooleanFalseConstant, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfToBooleanFalseConstant".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfToBooleanFalseConstant".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2269,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        rt::object!(
-            if_true = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_false = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        CodeStubAssembler::branch_if_to_boolean_is_true(this as *mut CodeStubAssembler, value, if_true, if_false);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_true);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_false);
-        let relative_jump = InterpreterAssembler::load_and_untag_constant_pool_entry_at_operand_index(
-            this as *mut InterpreterAssembler,
-            0,
-        );
-        InterpreterAssembler::jump(this as *mut InterpreterAssembler, relative_jump);
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
+        rt::object!(if_true = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_false = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        self.branch_if_to_boolean_is_true(value, if_true, if_false);
+        self.bind(if_true);
+        self.dispatch();
+        self.bind(if_false);
+        let relative_jump = self.load_and_untag_constant_pool_entry_at_operand_index(0);
+        self.jump(relative_jump);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // JumpIfToBooleanFalseConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
@@ -9753,7 +8122,7 @@ impl JumpIfToBooleanFalseConstantAssembler {
 impl rt::Destroy for JumpIfToBooleanFalseConstantAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut JumpIfToBooleanFalseConstantAssembler) {
-        JumpIfToBooleanFalseConstantAssembler::destroy(this)
+        JumpIfToBooleanFalseConstantAssembler::destroy(&*this)
     }
 }
 
@@ -9767,38 +8136,34 @@ pub struct JumpIfNullAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfNullAssembler, base: InterpreterAssembler);
+
 impl JumpIfNullAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // jump_if_null <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the object
         // referenced by the accumulator is the null constant.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfNull, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfNull".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfNull".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2284,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        InterpreterAssembler::jump_if_tagged_equal_i32(
-            this as *mut InterpreterAssembler,
-            accumulator,
-            TNode::from_t_node_null_read_only(CodeStubAssembler::null_constant(this as *mut CodeStubAssembler)),
-            0,
-        );
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        self.jump_if_tagged_equal_i32(accumulator, TNode::from_t_node_null_read_only(self.null_constant()), 0);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // jump_if_null <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the object
@@ -9808,7 +8173,7 @@ impl JumpIfNullAssembler {
 
 impl rt::Destroy for JumpIfNullAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpIfNullAssembler) { JumpIfNullAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpIfNullAssembler) { JumpIfNullAssembler::destroy(&*this) }
 }
 
 /// JumpIfNullConstant <idx>
@@ -9821,38 +8186,34 @@ pub struct JumpIfNullConstantAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfNullConstantAssembler, base: InterpreterAssembler);
+
 impl JumpIfNullConstantAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // JumpIfNullConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
         // pool if the object referenced by the accumulator is the null constant.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfNullConstant, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfNullConstant".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfNullConstant".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2293,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        InterpreterAssembler::jump_if_tagged_equal_constant(
-            this as *mut InterpreterAssembler,
-            accumulator,
-            TNode::from_t_node_null_read_only(CodeStubAssembler::null_constant(this as *mut CodeStubAssembler)),
-            0,
-        );
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        self.jump_if_tagged_equal_constant(accumulator, TNode::from_t_node_null_read_only(self.null_constant()), 0);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // JumpIfNullConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
@@ -9862,7 +8223,7 @@ impl JumpIfNullConstantAssembler {
 
 impl rt::Destroy for JumpIfNullConstantAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpIfNullConstantAssembler) { JumpIfNullConstantAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpIfNullConstantAssembler) { JumpIfNullConstantAssembler::destroy(&*this) }
 }
 
 /// jump_if_not_null <imm>
@@ -9875,38 +8236,34 @@ pub struct JumpIfNotNullAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfNotNullAssembler, base: InterpreterAssembler);
+
 impl JumpIfNotNullAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // jump_if_not_null <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the object
         // referenced by the accumulator is not the null constant.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfNotNull, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfNotNull".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfNotNull".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2302,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        InterpreterAssembler::jump_if_tagged_not_equal_i32(
-            this as *mut InterpreterAssembler,
-            accumulator,
-            TNode::from_t_node_null_read_only(CodeStubAssembler::null_constant(this as *mut CodeStubAssembler)),
-            0,
-        );
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        self.jump_if_tagged_not_equal_i32(accumulator, TNode::from_t_node_null_read_only(self.null_constant()), 0);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // jump_if_not_null <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the object
@@ -9916,7 +8273,7 @@ impl JumpIfNotNullAssembler {
 
 impl rt::Destroy for JumpIfNotNullAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpIfNotNullAssembler) { JumpIfNotNullAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpIfNotNullAssembler) { JumpIfNotNullAssembler::destroy(&*this) }
 }
 
 /// JumpIfNotNullConstant <idx>
@@ -9929,38 +8286,34 @@ pub struct JumpIfNotNullConstantAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfNotNullConstantAssembler, base: InterpreterAssembler);
+
 impl JumpIfNotNullConstantAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // JumpIfNotNullConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
         // pool if the object referenced by the accumulator is not the null constant.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfNotNullConstant, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfNotNullConstant".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfNotNullConstant".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2311,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        InterpreterAssembler::jump_if_tagged_not_equal_constant(
-            this as *mut InterpreterAssembler,
-            accumulator,
-            TNode::from_t_node_null_read_only(CodeStubAssembler::null_constant(this as *mut CodeStubAssembler)),
-            0,
-        );
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        self.jump_if_tagged_not_equal_constant(accumulator, TNode::from_t_node_null_read_only(self.null_constant()), 0);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // JumpIfNotNullConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
@@ -9970,7 +8323,7 @@ impl JumpIfNotNullConstantAssembler {
 
 impl rt::Destroy for JumpIfNotNullConstantAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpIfNotNullConstantAssembler) { JumpIfNotNullConstantAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpIfNotNullConstantAssembler) { JumpIfNotNullConstantAssembler::destroy(&*this) }
 }
 
 /// jump_if_undefined <imm>
@@ -9983,40 +8336,38 @@ pub struct JumpIfUndefinedAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfUndefinedAssembler, base: InterpreterAssembler);
+
 impl JumpIfUndefinedAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // jump_if_undefined <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the object
         // referenced by the accumulator is the undefined constant.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfUndefined, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfUndefined".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfUndefined".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2320,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        InterpreterAssembler::jump_if_tagged_equal_i32(
-            this as *mut InterpreterAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        self.jump_if_tagged_equal_i32(
             accumulator,
-            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_undefined_read_only(self.undefined_constant()),
             0,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // jump_if_undefined <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the object
@@ -10026,7 +8377,7 @@ impl JumpIfUndefinedAssembler {
 
 impl rt::Destroy for JumpIfUndefinedAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpIfUndefinedAssembler) { JumpIfUndefinedAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpIfUndefinedAssembler) { JumpIfUndefinedAssembler::destroy(&*this) }
 }
 
 /// JumpIfUndefinedConstant <idx>
@@ -10039,40 +8390,38 @@ pub struct JumpIfUndefinedConstantAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfUndefinedConstantAssembler, base: InterpreterAssembler);
+
 impl JumpIfUndefinedConstantAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // JumpIfUndefinedConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
         // pool if the object referenced by the accumulator is the undefined constant.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfUndefinedConstant, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfUndefinedConstant".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfUndefinedConstant".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2329,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        InterpreterAssembler::jump_if_tagged_equal_constant(
-            this as *mut InterpreterAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        self.jump_if_tagged_equal_constant(
             accumulator,
-            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_undefined_read_only(self.undefined_constant()),
             0,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // JumpIfUndefinedConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
@@ -10082,7 +8431,7 @@ impl JumpIfUndefinedConstantAssembler {
 
 impl rt::Destroy for JumpIfUndefinedConstantAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpIfUndefinedConstantAssembler) { JumpIfUndefinedConstantAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpIfUndefinedConstantAssembler) { JumpIfUndefinedConstantAssembler::destroy(&*this) }
 }
 
 /// jump_if_not_undefined <imm>
@@ -10095,40 +8444,38 @@ pub struct JumpIfNotUndefinedAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfNotUndefinedAssembler, base: InterpreterAssembler);
+
 impl JumpIfNotUndefinedAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // jump_if_not_undefined <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the object
         // referenced by the accumulator is not the undefined constant.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfNotUndefined, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfNotUndefined".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfNotUndefined".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2338,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        InterpreterAssembler::jump_if_tagged_not_equal_i32(
-            this as *mut InterpreterAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        self.jump_if_tagged_not_equal_i32(
             accumulator,
-            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_undefined_read_only(self.undefined_constant()),
             0,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // jump_if_not_undefined <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the object
@@ -10138,7 +8485,7 @@ impl JumpIfNotUndefinedAssembler {
 
 impl rt::Destroy for JumpIfNotUndefinedAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpIfNotUndefinedAssembler) { JumpIfNotUndefinedAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpIfNotUndefinedAssembler) { JumpIfNotUndefinedAssembler::destroy(&*this) }
 }
 
 /// JumpIfNotUndefinedConstant <idx>
@@ -10152,41 +8499,39 @@ pub struct JumpIfNotUndefinedConstantAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfNotUndefinedConstantAssembler, base: InterpreterAssembler);
+
 impl JumpIfNotUndefinedConstantAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // JumpIfNotUndefinedConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
         // pool if the object referenced by the accumulator is not the undefined
         // constant.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfNotUndefinedConstant, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfNotUndefinedConstant".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfNotUndefinedConstant".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2348,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        InterpreterAssembler::jump_if_tagged_not_equal_constant(
-            this as *mut InterpreterAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        self.jump_if_tagged_not_equal_constant(
             accumulator,
-            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_undefined_read_only(self.undefined_constant()),
             0,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // JumpIfNotUndefinedConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
@@ -10198,7 +8543,7 @@ impl JumpIfNotUndefinedConstantAssembler {
 impl rt::Destroy for JumpIfNotUndefinedConstantAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut JumpIfNotUndefinedConstantAssembler) {
-        JumpIfNotUndefinedConstantAssembler::destroy(this)
+        JumpIfNotUndefinedConstantAssembler::destroy(&*this)
     }
 }
 
@@ -10212,65 +8557,54 @@ pub struct JumpIfUndefinedOrNullAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfUndefinedOrNullAssembler, base: InterpreterAssembler);
+
 impl JumpIfUndefinedOrNullAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // jump_if_undefined_or_null <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the object
         // referenced by the accumulator is the undefined constant or the null constant.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfUndefinedOrNull, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfUndefinedOrNull".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfUndefinedOrNull".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2357,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        rt::object!(
-            do_jump = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_undefined(
-                this as *mut CodeStubAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        rt::object!(do_jump = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        self.goto_if(
+            TNode::from_t_node(self.is_undefined(
                 accumulator,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1736_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_214_VALUE.p() }),
             )),
             do_jump,
             GotoHint::None,
         );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_null(
-                this as *mut CodeStubAssembler,
+        self.goto_if(
+            TNode::from_t_node(self.is_null(
                 accumulator,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_712_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_154_VALUE.p() }),
             )),
             do_jump,
             GotoHint::None,
         );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, do_jump);
-        let relative_jump = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_u_imm_word(
-                this as *mut InterpreterAssembler,
-                0,
-            )),
-        );
-        InterpreterAssembler::jump(this as *mut InterpreterAssembler, relative_jump);
+        self.dispatch();
+        self.bind(do_jump);
+        let relative_jump = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_u_imm_word(0)));
+        self.jump(relative_jump);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // jump_if_undefined_or_null <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the object
@@ -10280,7 +8614,7 @@ impl JumpIfUndefinedOrNullAssembler {
 
 impl rt::Destroy for JumpIfUndefinedOrNullAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpIfUndefinedOrNullAssembler) { JumpIfUndefinedOrNullAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpIfUndefinedOrNullAssembler) { JumpIfUndefinedOrNullAssembler::destroy(&*this) }
 }
 
 /// JumpIfUndefinedOrNullConstant <idx>
@@ -10294,63 +8628,55 @@ pub struct JumpIfUndefinedOrNullConstantAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfUndefinedOrNullConstantAssembler, base: InterpreterAssembler);
+
 impl JumpIfUndefinedOrNullConstantAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // JumpIfUndefinedOrNullConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
         // pool if the object referenced by the accumulator is the undefined constant or
         // the null constant.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfUndefinedOrNullConstant, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfUndefinedOrNullConstant".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfUndefinedOrNullConstant".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2375,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        rt::object!(
-            do_jump = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_undefined(
-                this as *mut CodeStubAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        rt::object!(do_jump = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        self.goto_if(
+            TNode::from_t_node(self.is_undefined(
                 accumulator,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_540_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1454_VALUE.p() }),
             )),
             do_jump,
             GotoHint::None,
         );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_null(
-                this as *mut CodeStubAssembler,
+        self.goto_if(
+            TNode::from_t_node(self.is_null(
                 accumulator,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1417_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1911_VALUE.p() }),
             )),
             do_jump,
             GotoHint::None,
         );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, do_jump);
-        let relative_jump = InterpreterAssembler::load_and_untag_constant_pool_entry_at_operand_index(
-            this as *mut InterpreterAssembler,
-            0,
-        );
-        InterpreterAssembler::jump(this as *mut InterpreterAssembler, relative_jump);
+        self.dispatch();
+        self.bind(do_jump);
+        let relative_jump = self.load_and_untag_constant_pool_entry_at_operand_index(0);
+        self.jump(relative_jump);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // JumpIfUndefinedOrNullConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
@@ -10362,7 +8688,7 @@ impl JumpIfUndefinedOrNullConstantAssembler {
 impl rt::Destroy for JumpIfUndefinedOrNullConstantAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut JumpIfUndefinedOrNullConstantAssembler) {
-        JumpIfUndefinedOrNullConstantAssembler::destroy(this)
+        JumpIfUndefinedOrNullConstantAssembler::destroy(&*this)
     }
 }
 
@@ -10376,73 +8702,54 @@ pub struct JumpIfJSReceiverAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfJSReceiverAssembler, base: InterpreterAssembler);
+
 impl JumpIfJSReceiverAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // jump_if_js_receiver <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the object
         // referenced by the accumulator is a JSReceiver.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfJSReceiver, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfJSReceiver".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfJSReceiver".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2392,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        rt::object!(
-            if_object = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_notobject = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-        );
-        rt::object!(
-            if_notsmi = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(accumulator),
-            )),
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        rt::object!(if_object = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_notobject = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
+        rt::object!(if_notsmi = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        self.branch_integral_t(
+            TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(accumulator))),
             if_notobject,
             if_notsmi,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_notsmi);
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_js_receiver(
-                this as *mut CodeStubAssembler,
-                cast!(this as *mut CodeAssembler, accumulator, HeapObject),
-            )),
+        self.bind(if_notsmi);
+        self.branch_integral_t(
+            TNode::from_t_node(self.is_js_receiver(cast!(self, accumulator, Object, HeapObject))),
             if_object,
             if_notobject,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_object);
-        let relative_jump = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_u_imm_word(
-                this as *mut InterpreterAssembler,
-                0,
-            )),
-        );
-        InterpreterAssembler::jump(this as *mut InterpreterAssembler, relative_jump);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_notobject);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.bind(if_object);
+        let relative_jump = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_u_imm_word(0)));
+        self.jump(relative_jump);
+        self.bind(if_notobject);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // jump_if_js_receiver <imm>
         //
         // Jump by the number of bytes represented by an immediate operand if the object
@@ -10452,7 +8759,7 @@ impl JumpIfJSReceiverAssembler {
 
 impl rt::Destroy for JumpIfJSReceiverAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpIfJSReceiverAssembler) { JumpIfJSReceiverAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpIfJSReceiverAssembler) { JumpIfJSReceiverAssembler::destroy(&*this) }
 }
 
 /// JumpIfJSReceiverConstant <idx>
@@ -10465,71 +8772,54 @@ pub struct JumpIfJSReceiverConstantAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfJSReceiverConstantAssembler, base: InterpreterAssembler);
+
 impl JumpIfJSReceiverConstantAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // JumpIfJSReceiverConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
         // pool if the object referenced by the accumulator is a JSReceiver.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfJSReceiverConstant, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfJSReceiverConstant".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfJSReceiverConstant".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2412,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        rt::object!(
-            if_object = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_notobject =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_notsmi = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(accumulator),
-            )),
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        rt::object!(if_object = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_notobject = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_notsmi = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        self.branch_integral_t(
+            TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(accumulator))),
             if_notobject,
             if_notsmi,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_notsmi);
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_js_receiver(
-                this as *mut CodeStubAssembler,
-                cast!(this as *mut CodeAssembler, accumulator, HeapObject),
-            )),
+        self.bind(if_notsmi);
+        self.branch_integral_t(
+            TNode::from_t_node(self.is_js_receiver(cast!(self, accumulator, Object, HeapObject))),
             if_object,
             if_notobject,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_object);
-        let relative_jump = InterpreterAssembler::load_and_untag_constant_pool_entry_at_operand_index(
-            this as *mut InterpreterAssembler,
-            0,
-        );
-        InterpreterAssembler::jump(this as *mut InterpreterAssembler, relative_jump);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_notobject);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.bind(if_object);
+        let relative_jump = self.load_and_untag_constant_pool_entry_at_operand_index(0);
+        self.jump(relative_jump);
+        self.bind(if_notobject);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // JumpIfJSReceiverConstant <idx>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
@@ -10539,7 +8829,9 @@ impl JumpIfJSReceiverConstantAssembler {
 
 impl rt::Destroy for JumpIfJSReceiverConstantAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpIfJSReceiverConstantAssembler) { JumpIfJSReceiverConstantAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpIfJSReceiverConstantAssembler) {
+        JumpIfJSReceiverConstantAssembler::destroy(&*this)
+    }
 }
 
 /// jump_if_for_in_done <imm> <index> <cache_length>
@@ -10552,67 +8844,53 @@ pub struct JumpIfForInDoneAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfForInDoneAssembler, base: InterpreterAssembler);
+
 impl JumpIfForInDoneAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // jump_if_for_in_done <imm> <index> <cache_length>
         //
         // Jump by the number of bytes represented by an immediate operand if the end of
         // the enumerable properties has been reached.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfForInDone, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfForInDone".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfForInDone".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2433,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let index = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 1);
-        let cache_length = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 2);
+    pub unsafe fn generate_impl(&self) {
+        let index = self.load_register_at_operand_index(1);
+        let cache_length = self.load_register_at_operand_index(2);
         // Check if {index} is at {cache_length} already.
-        rt::object!(
-            if_done = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_not_done =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            end = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_equal(
-                this as *mut CodeStubAssembler,
+        rt::object!(if_done = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_not_done = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(end = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        self.branch_integral_t(
+            TNode::from_t_node(self.tagged_equal(
                 TNode::from_t_node_object(index),
                 TNode::from_t_node_object(cache_length),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1189_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1004_VALUE.p() }),
             )),
             if_done,
             if_not_done,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_done);
-        let relative_jump = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_u_imm_word(
-                this as *mut InterpreterAssembler,
-                0,
-            )),
-        );
-        InterpreterAssembler::jump(this as *mut InterpreterAssembler, relative_jump);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_not_done);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.bind(if_done);
+        let relative_jump = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_u_imm_word(0)));
+        self.jump(relative_jump);
+        self.bind(if_not_done);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // jump_if_for_in_done <imm> <index> <cache_length>
         //
         // Jump by the number of bytes represented by an immediate operand if the end of
@@ -10622,7 +8900,7 @@ impl JumpIfForInDoneAssembler {
 
 impl rt::Destroy for JumpIfForInDoneAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpIfForInDoneAssembler) { JumpIfForInDoneAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpIfForInDoneAssembler) { JumpIfForInDoneAssembler::destroy(&*this) }
 }
 
 /// JumpIfForInDoneConstant <idx> <index> <cache_length>
@@ -10635,64 +8913,53 @@ pub struct JumpIfForInDoneConstantAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpIfForInDoneConstantAssembler, base: InterpreterAssembler);
+
 impl JumpIfForInDoneConstantAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // JumpIfForInDoneConstant <idx> <index> <cache_length>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
         // pool if the end of the enumerable properties has been reached.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpIfForInDoneConstant, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpIfForInDoneConstant".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpIfForInDoneConstant".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2453,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let index = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 1);
-        let cache_length = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 2);
+    pub unsafe fn generate_impl(&self) {
+        let index = self.load_register_at_operand_index(1);
+        let cache_length = self.load_register_at_operand_index(2);
         // Check if {index} is at {cache_length} already.
-        rt::object!(
-            if_done = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_not_done =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            end = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_equal(
-                this as *mut CodeStubAssembler,
+        rt::object!(if_done = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_not_done = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(end = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        self.branch_integral_t(
+            TNode::from_t_node(self.tagged_equal(
                 TNode::from_t_node_object(index),
                 TNode::from_t_node_object(cache_length),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_530_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2063_VALUE.p() }),
             )),
             if_done,
             if_not_done,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_done);
-        let relative_jump = InterpreterAssembler::load_and_untag_constant_pool_entry_at_operand_index(
-            this as *mut InterpreterAssembler,
-            0,
-        );
-        InterpreterAssembler::jump(this as *mut InterpreterAssembler, relative_jump);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_not_done);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.bind(if_done);
+        let relative_jump = self.load_and_untag_constant_pool_entry_at_operand_index(0);
+        self.jump(relative_jump);
+        self.bind(if_not_done);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // JumpIfForInDoneConstant <idx> <index> <cache_length>
         //
         // Jump by the number of bytes in the Smi in the |idx| entry in the constant
@@ -10702,7 +8969,7 @@ impl JumpIfForInDoneConstantAssembler {
 
 impl rt::Destroy for JumpIfForInDoneConstantAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpIfForInDoneConstantAssembler) { JumpIfForInDoneConstantAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpIfForInDoneConstantAssembler) { JumpIfForInDoneConstantAssembler::destroy(&*this) }
 }
 
 /// JumpLoop <imm> <loop_depth>
@@ -10715,108 +8982,66 @@ pub struct JumpLoopAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(JumpLoopAssembler, base: InterpreterAssembler);
+
 impl JumpLoopAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // JumpLoop <imm> <loop_depth>
         //
         // Jump by the number of bytes represented by the immediate operand |imm|. Also
         // performs a loop nesting check, a stack check, and potentially triggers OSR.
         rt::object!(assembler = Self::construct(state, Bytecode::JumpLoop, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"JumpLoop".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"JumpLoop".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2473,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let relative_jump = CodeAssembler::change_int32_to_int_ptr(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_int32_t(CodeAssembler::signed(
-                this as *mut CodeAssembler,
-                TNode::from_t_node_uint32_t(InterpreterAssembler::bytecode_operand_u_imm(
-                    this as *mut InterpreterAssembler,
-                    0,
-                )),
-            )),
-        );
-        InterpreterAssembler::clobber_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                this as *mut CodeStubAssembler,
-            )),
-        );
+    pub unsafe fn generate_impl(&self) {
+        let relative_jump = self.change_int32_to_int_ptr(TNode::from_t_node_int32_t(
+            self.signed(TNode::from_t_node_uint32_t(self.bytecode_operand_u_imm(0))),
+        ));
+        self.clobber_accumulator(TNode::from_t_node_undefined_read_only(self.undefined_constant()));
         rt::object!(
             TypedCodeAssemblerVariable<HeapObject>,
             maybe_feedback_vector = TypedCodeAssemblerVariable::<HeapObject>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_HEAP_OBJECT as u8 },
-            >(this as *mut CodeAssembler)
+            >(self.p().cast())
         );
-        rt::object!(
-            ok = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            fbv_loaded = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
+        rt::object!(ok = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(fbv_loaded = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
         // Load FeedbackVector from Cache.
-        TypedCodeAssemblerVariable::assign(
-            maybe_feedback_vector,
-            TNode::<HeapObject>::from_t_node_feedback_vector_union(InterpreterAssembler::load_feedback_vector(
-                this as *mut InterpreterAssembler,
-            )),
-        );
+        maybe_feedback_vector
+            .assign(TNode::<HeapObject>::from_t_node_feedback_vector_union(self.load_feedback_vector()));
         // If cache is empty, try to load from function closure.
-        CodeAssembler::goto_if_not(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_undefined(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_heap_object(TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(
-                    maybe_feedback_vector,
-                )),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_907_VALUE.p() }),
+        self.goto_if_not(
+            TNode::from_t_node(self.is_undefined(
+                TNode::from_t_node_heap_object(maybe_feedback_vector.value()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_467_VALUE.p() }),
             )),
             fbv_loaded,
             GotoHint::None,
         );
-        TypedCodeAssemblerVariable::assign(
-            maybe_feedback_vector,
-            TNode::<HeapObject>::from_t_node_feedback_vector(
-                CodeStubAssembler::load_feedback_vector_with_if_no_feedback_vector(
-                    this as *mut CodeStubAssembler,
-                    InterpreterAssembler::load_function_closure(this as *mut InterpreterAssembler),
-                    ok,
-                ),
-            ),
-        );
+        maybe_feedback_vector.assign(TNode::<HeapObject>::from_t_node_feedback_vector(
+            CodeStubAssembler::load_feedback_vector_with_if_no_feedback_vector(self, self.load_function_closure(), ok),
+        ));
         // Update feedback vector stack cache.
-        InterpreterAssembler::store_register(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_heap_object(TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(
-                maybe_feedback_vector,
-            )),
-            Register::feedback_vector(),
-        );
-        CodeAssembler::goto(this as *mut CodeAssembler, fbv_loaded);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, fbv_loaded);
-        let feedback_vector = cast!(
-            this as *mut CodeAssembler,
-            TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(maybe_feedback_vector),
-            FeedbackVector
-        );
-        let osr_state = InterpreterAssembler::load_osr_state(this as *mut InterpreterAssembler, feedback_vector);
-        let loop_depth = InterpreterAssembler::bytecode_operand_imm(this as *mut InterpreterAssembler, 1);
+        self.store_register(TNode::from_t_node_heap_object(maybe_feedback_vector.value()), Register::feedback_vector());
+        self.goto(fbv_loaded);
+        self.bind(fbv_loaded);
+        let feedback_vector = cast!(self, maybe_feedback_vector.value(), HeapObject, FeedbackVector);
+        let osr_state = self.load_osr_state(feedback_vector);
+        let loop_depth = self.bytecode_operand_imm(1);
         rt::object!(
             maybe_osr_because_osr_state =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
+                CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred)
         );
         // The quick initial OSR check. If it passes, we proceed on to more expensive
         // OSR logic.
-        CodeAssembler::goto_if_not(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeAssembler::uint32_greater_than_or_equal(
-                this as *mut CodeAssembler,
+        self.goto_if_not(
+            TNode::from_t_node(self.uint32_greater_than_or_equal(
                 TNode::from_t_node_int32_t(loop_depth),
                 TNode::from_t_node_int8_t(osr_state),
             )),
@@ -10826,36 +9051,22 @@ impl JumpLoopAssembler {
         // Perhaps we've got cached baseline code?
         rt::object!(
             maybe_osr_because_baseline =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
+                CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
         );
-        let sfi = CodeStubAssembler::load_object_field_as::<SharedFunctionInfo, MachineTypeOf_2<SharedFunctionInfo>>(
-            this as *mut CodeStubAssembler,
-            TNode::from_t_node_js_function(InterpreterAssembler::load_function_closure(
-                this as *mut InterpreterAssembler,
-            )),
+        let sfi = self.load_object_field_as::<SharedFunctionInfo, MachineTypeOf_2<SharedFunctionInfo>>(
+            TNode::from_t_node_js_function(self.load_function_closure()),
             offset_of!(JSFunction, shared_function_info) as i32,
         );
-        CodeStubAssembler::goto_if_shared_function_info_has_baseline_code(
-            this as *mut CodeStubAssembler,
-            sfi,
-            maybe_osr_because_baseline,
-        );
-        CodeAssembler::goto(this as *mut CodeAssembler, ok);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, ok);
+        self.goto_if_shared_function_info_has_baseline_code(sfi, maybe_osr_because_baseline);
+        self.goto(ok);
+        self.bind(ok);
         // The backward jump can trigger a budget interrupt, which can handle stack
         // interrupts, so we don't need to explicitly handle them here.
-        InterpreterAssembler::jump_backward(this as *mut InterpreterAssembler, relative_jump);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, maybe_osr_because_baseline);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let slot_index = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_feedback_slot(
-                this as *mut InterpreterAssembler,
-                2,
-            )),
-        );
-        InterpreterAssembler::on_stack_replacement(
-            this as *mut InterpreterAssembler,
+        self.jump_backward(relative_jump);
+        self.bind(maybe_osr_because_baseline);
+        let context = self.get_context();
+        let slot_index = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_feedback_slot(2)));
+        self.on_stack_replacement(
             context,
             feedback_vector,
             relative_jump,
@@ -10864,17 +9075,10 @@ impl JumpLoopAssembler {
             osr_state,
             OnStackReplacementParams::BaselineCodeIsCached,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, maybe_osr_because_osr_state);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let slot_index = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_feedback_slot(
-                this as *mut InterpreterAssembler,
-                2,
-            )),
-        );
-        InterpreterAssembler::on_stack_replacement(
-            this as *mut InterpreterAssembler,
+        self.bind(maybe_osr_because_osr_state);
+        let context = self.get_context();
+        let slot_index = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_feedback_slot(2)));
+        self.on_stack_replacement(
             context,
             feedback_vector,
             relative_jump,
@@ -10886,11 +9090,11 @@ impl JumpLoopAssembler {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // JumpLoop <imm> <loop_depth>
         //
         // Jump by the number of bytes represented by the immediate operand |imm|. Also
@@ -10900,7 +9104,7 @@ impl JumpLoopAssembler {
 
 impl rt::Destroy for JumpLoopAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JumpLoopAssembler) { JumpLoopAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut JumpLoopAssembler) { JumpLoopAssembler::destroy(&*this) }
 }
 
 /// switch_on_smi_no_feedback <table_start> <table_length> <case_value_base>
@@ -10916,8 +9120,10 @@ pub struct SwitchOnSmiNoFeedbackAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(SwitchOnSmiNoFeedbackAssembler, base: InterpreterAssembler);
+
 impl SwitchOnSmiNoFeedbackAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // switch_on_smi_no_feedback <table_start> <table_length> <case_value_base>
         //
         // Jump by the number of bytes defined by a Smi in a table in the constant pool,
@@ -10926,82 +9132,60 @@ impl SwitchOnSmiNoFeedbackAssembler {
         // case_value falls outside of the table |table_length|, fall-through to the
         // next bytecode.
         rt::object!(assembler = Self::construct(state, Bytecode::SwitchOnSmiNoFeedback, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"SwitchOnSmiNoFeedback".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"SwitchOnSmiNoFeedback".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2553,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
+    pub unsafe fn generate_impl(&self) {
         // The accumulator must be a Smi.
-        let acc = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let table_start =
-            InterpreterAssembler::bytecode_operand_constant_pool_index(this as *mut InterpreterAssembler, 0);
-        let table_length = InterpreterAssembler::bytecode_operand_u_imm_word(this as *mut InterpreterAssembler, 1);
-        let case_value_base = InterpreterAssembler::bytecode_operand_imm_int_ptr(this as *mut InterpreterAssembler, 2);
-        rt::object!(
-            fall_through =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
+        let acc = self.get_accumulator();
+        let table_start = self.bytecode_operand_constant_pool_index(0);
+        let table_length = self.bytecode_operand_u_imm_word(1);
+        let case_value_base = self.bytecode_operand_imm_int_ptr(2);
+        rt::object!(fall_through = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
         // TODO(leszeks): Use this as an alternative to adding extra bytecodes ahead
         // of a jump-table optimized switch statement, using this code, in lieu of the
         // current case_value line.
         // TNode<IntPtrT> acc_intptr = try_tagged_to_int32_as_int_ptr(acc, &fall_through);
         // TNode<IntPtrT> case_value = IntPtrSub(acc_intptr, case_value_base);
 
-        let case_value = CodeAssembler::int_ptr_sub(
-            this as *mut CodeAssembler,
-            CodeStubAssembler::smi_untag(this as *mut CodeStubAssembler, cast!(this as *mut CodeAssembler, acc, Smi)),
-            case_value_base,
-        );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeAssembler::int_ptr_less_than(
-                this as *mut CodeAssembler,
+        let case_value = self.int_ptr_sub(self.smi_untag(cast!(self, acc, Object, Smi)), case_value_base);
+        self.goto_if(
+            TNode::from_t_node(self.int_ptr_less_than(
                 TNode::from_t_node_int_ptr_t(case_value),
-                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(this as *mut CodeAssembler, 0)),
+                TNode::from_t_node_int_ptr_t(self.int_ptr_constant(0)),
             )),
             fall_through,
             GotoHint::None,
         );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeAssembler::int_ptr_greater_than_or_equal(
-                this as *mut CodeAssembler,
+        self.goto_if(
+            TNode::from_t_node(self.int_ptr_greater_than_or_equal(
                 TNode::from_t_node_int_ptr_t(case_value),
                 TNode::from_t_node_uint_ptr_t(table_length),
             )),
             fall_through,
             GotoHint::None,
         );
-        let entry = CodeAssembler::int_ptr_add_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(table_start),
-            TNode::from_t_node_int_ptr_t(case_value),
-        );
-        let constant_entry = InterpreterAssembler::load_constant_pool_entry(this as *mut InterpreterAssembler, entry);
-        CodeStubAssembler::fast_check(
-            this as *mut CodeStubAssembler,
-            CodeStubAssembler::tagged_is_smi(this as *mut CodeStubAssembler, TNode::from_t_node_object(constant_entry)),
-        );
-        let relative_jump = CodeStubAssembler::smi_untag(
-            this as *mut CodeStubAssembler,
-            cast!(this as *mut CodeAssembler, constant_entry, Smi),
-        );
-        InterpreterAssembler::jump(this as *mut InterpreterAssembler, relative_jump);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, fall_through);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        let entry = self
+            .int_ptr_add_word_t(TNode::from_t_node_uint_ptr_t(table_start), TNode::from_t_node_int_ptr_t(case_value));
+        let constant_entry = self.load_constant_pool_entry(entry);
+        self.fast_check(self.tagged_is_smi(TNode::from_t_node_object(constant_entry)));
+        let relative_jump = self.smi_untag(cast!(self, constant_entry, Object, Smi));
+        self.jump(relative_jump);
+        self.bind(fall_through);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // switch_on_smi_no_feedback <table_start> <table_length> <case_value_base>
         //
         // Jump by the number of bytes defined by a Smi in a table in the constant pool,
@@ -11014,7 +9198,7 @@ impl SwitchOnSmiNoFeedbackAssembler {
 
 impl rt::Destroy for SwitchOnSmiNoFeedbackAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SwitchOnSmiNoFeedbackAssembler) { SwitchOnSmiNoFeedbackAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut SwitchOnSmiNoFeedbackAssembler) { SwitchOnSmiNoFeedbackAssembler::destroy(&*this) }
 }
 
 /// CreateRegExpLiteral <pattern_idx> <literal_idx> <flags>
@@ -11027,75 +9211,53 @@ pub struct CreateRegExpLiteralAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CreateRegExpLiteralAssembler, base: InterpreterAssembler);
+
 impl CreateRegExpLiteralAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // CreateRegExpLiteral <pattern_idx> <literal_idx> <flags>
         //
         // Creates a regular expression literal for literal index <literal_idx> with
         // <flags> and the pattern in <pattern_idx>.
         rt::object!(assembler = Self::construct(state, Bytecode::CreateRegExpLiteral, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateRegExpLiteral".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CreateRegExpLiteral".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2589,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let pattern = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(this as *mut InterpreterAssembler, 0),
-            String
-        );
-        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(
-            InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler),
-        );
-        let slot =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 1);
-        let flags = CodeStubAssembler::smi_from_int32(
-            this as *mut CodeStubAssembler,
-            CodeAssembler::unchecked_cast_t_node::<Int32T, _>(
-                this as *mut CodeAssembler,
-                InterpreterAssembler::bytecode_operand_flag16(this as *mut InterpreterAssembler, 2),
-            ),
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let pattern = cast!(self, self.load_constant_pool_entry_at_operand_index(0), Object, String);
+        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(self.load_feedback_vector());
+        let slot = self.bytecode_operand_feedback_slot_tagged_index(1);
+        let flags = self.smi_from_int32(self.unchecked_cast_t_node::<Int32T, Uint32T>(self.bytecode_operand_flag16(2)));
+        let context = self.get_context();
         rt::object!(
             TypedCodeAssemblerVariable<JSRegExp>,
             result = TypedCodeAssemblerVariable::<JSRegExp>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_JS_REGEXP as u8 },
-            >(this as *mut CodeAssembler)
+            >(self.p().cast())
         );
-        rt::object!(
-            constructor_assembler =
-                ConstructorBuiltinsAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler))
-        );
-        TypedCodeAssemblerVariable::assign(
-            result,
-            ConstructorBuiltinsAssembler::create_regexp_literal(
-                constructor_assembler,
-                feedback_vector,
-                slot,
-                TNode::from_t_node_string(pattern),
-                flags,
-                context,
-            ),
-        );
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_js_regexp(TypedCodeAssemblerVariable::value(result)),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        rt::object!(constructor_assembler = ConstructorBuiltinsAssembler::construct(self.state()));
+        result.assign(constructor_assembler.create_regexp_literal(
+            feedback_vector,
+            slot,
+            TNode::from_t_node_string(pattern),
+            flags,
+            context,
+        ));
+        self.set_accumulator(TNode::from_t_node_js_regexp(result.value()));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // CreateRegExpLiteral <pattern_idx> <literal_idx> <flags>
         //
         // Creates a regular expression literal for literal index <literal_idx> with
@@ -11105,7 +9267,7 @@ impl CreateRegExpLiteralAssembler {
 
 impl rt::Destroy for CreateRegExpLiteralAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CreateRegExpLiteralAssembler) { CreateRegExpLiteralAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CreateRegExpLiteralAssembler) { CreateRegExpLiteralAssembler::destroy(&*this) }
 }
 
 /// CreateArrayLiteral <element_idx> <literal_idx> <flags>
@@ -11118,96 +9280,71 @@ pub struct CreateArrayLiteralAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CreateArrayLiteralAssembler, base: InterpreterAssembler);
+
 impl CreateArrayLiteralAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // CreateArrayLiteral <element_idx> <literal_idx> <flags>
         //
         // Creates an array literal for literal index <literal_idx> with
         // CreateArrayLiteral flags <flags> and constant elements in <element_idx>.
         rt::object!(assembler = Self::construct(state, Bytecode::CreateArrayLiteral, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateArrayLiteral".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CreateArrayLiteral".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2610,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(
-            InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler),
-        );
-        let slot =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 1);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let bytecode_flags = InterpreterAssembler::bytecode_operand_flag8(this as *mut InterpreterAssembler, 2);
+    pub unsafe fn generate_impl(&self) {
+        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(self.load_feedback_vector());
+        let slot = self.bytecode_operand_feedback_slot_tagged_index(1);
+        let context = self.get_context();
+        let bytecode_flags = self.bytecode_operand_flag8(2);
         rt::object!(
-            fast_shallow_clone =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
+            fast_shallow_clone = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
         );
-        rt::object!(
-            slow_clone = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-        );
-        rt::object!(
-            call_runtime = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-        );
-        let flags_raw = CodeStubAssembler::decode_word_from_word32::<i32, 0, 5, u8, 0, 0>(
-            this as *mut CodeStubAssembler,
-            TNode::from_t_node_uint32_t(bytecode_flags),
-        );
-        let flags = CodeStubAssembler::smi_tag(
-            this as *mut CodeStubAssembler,
-            CodeAssembler::signed_word_t(this as *mut CodeAssembler, TNode::from_t_node_uint_ptr_t(flags_raw)),
-        );
-        let array_boilerplate_description =
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(this as *mut InterpreterAssembler, 0);
+        rt::object!(slow_clone = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
+        rt::object!(call_runtime = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
+        let flags_raw =
+            self.decode_word_from_word32::<i32, 0, 5, u8, 0, 0>(TNode::from_t_node_uint32_t(bytecode_flags));
+        let flags = self.smi_tag(self.signed_word_t(TNode::from_t_node_uint_ptr_t(flags_raw)));
+        let array_boilerplate_description = self.load_constant_pool_entry_at_operand_index(0);
         //  No feedback, so handle it as a slow case.
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_undefined(
-                this as *mut CodeStubAssembler,
+        self.goto_if(
+            TNode::from_t_node(self.is_undefined(
                 TNode::from_t_node_heap_object(feedback_vector),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_429_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1181_VALUE.p() }),
             )),
             call_runtime,
             GotoHint::None,
         );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_set_word32_2::<{ BitField::<bool, 5, 1, u8>::MASK_BOOL }>(
-                this as *mut CodeStubAssembler,
+        self.branch_integral_t(
+            TNode::from_t_node(self.is_set_word32_2::<{ BitField::<bool, 5, 1, u8>::MASK_BOOL }>(
                 TNode::from_t_node_uint32_t(bytecode_flags),
             )),
             fast_shallow_clone,
             slow_clone,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, fast_shallow_clone);
+        self.bind(fast_shallow_clone);
         {
-            rt::object!(
-                constructor_assembler =
-                    ConstructorBuiltinsAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler))
-            );
-            let result = ConstructorBuiltinsAssembler::create_shallow_array_literal(
-                constructor_assembler,
-                cast!(this as *mut CodeAssembler, feedback_vector, FeedbackVector),
+            rt::object!(constructor_assembler = ConstructorBuiltinsAssembler::construct(self.state()));
+            let result = constructor_assembler.create_shallow_array_literal(
+                cast!(self, feedback_vector, HeapObject, FeedbackVector),
                 slot,
                 context,
                 AllocationSiteMode::TRACK_ALLOCATION_SITE,
                 call_runtime,
             );
-            InterpreterAssembler::set_accumulator(
-                this as *mut InterpreterAssembler,
-                TNode::from_t_node_js_array(result),
-            );
-            InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+            self.set_accumulator(TNode::from_t_node_js_array(result));
+            self.dispatch();
         }
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, slow_clone);
+        self.bind(slow_clone);
         let result = cast!(
-            this as *mut CodeAssembler,
-            CodeAssembler::call_builtin_with_4_args::<Object, _, _, _, _>(
-                this as *mut CodeAssembler,
+            self,
+            self.call_builtin_with_4_args::<Object, HeapObject, TaggedIndex, Object, Smi>(
                 builtin::CreateArrayFromSlowBoilerplate,
                 TNode::from_t_node_context(context),
                 feedback_vector,
@@ -11215,13 +9352,13 @@ impl CreateArrayLiteralAssembler {
                 array_boilerplate_description,
                 flags
             ),
+            Object,
             JSArray
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, TNode::from_t_node_js_array(result));
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, call_runtime);
-        let result = CodeAssembler::call_runtime_t_node_t_node(
-            this as *mut CodeAssembler,
+        self.set_accumulator(TNode::from_t_node_js_array(result));
+        self.dispatch();
+        self.bind(call_runtime);
+        let result = self.call_runtime_t_node_t_node::<HeapObject, TaggedIndex, Smi>(
             FunctionId::CreateArrayLiteral,
             TNode::from_t_node_context(context),
             feedback_vector,
@@ -11229,16 +9366,16 @@ impl CreateArrayLiteralAssembler {
             array_boilerplate_description,
             flags,
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // CreateArrayLiteral <element_idx> <literal_idx> <flags>
         //
         // Creates an array literal for literal index <literal_idx> with
@@ -11248,7 +9385,7 @@ impl CreateArrayLiteralAssembler {
 
 impl rt::Destroy for CreateArrayLiteralAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CreateArrayLiteralAssembler) { CreateArrayLiteralAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CreateArrayLiteralAssembler) { CreateArrayLiteralAssembler::destroy(&*this) }
 }
 
 /// CreateEmptyArrayLiteral <literal_idx>
@@ -11260,96 +9397,75 @@ pub struct CreateEmptyArrayLiteralAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CreateEmptyArrayLiteralAssembler, base: InterpreterAssembler);
+
 impl CreateEmptyArrayLiteralAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // CreateEmptyArrayLiteral <literal_idx>
         //
         // Creates an empty JSArray literal for literal index <literal_idx>.
         rt::object!(assembler = Self::construct(state, Bytecode::CreateEmptyArrayLiteral, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateEmptyArrayLiteral".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CreateEmptyArrayLiteral".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2665,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let maybe_feedback_vector = InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler);
-        let slot =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 0);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        rt::object!(
-            no_feedback = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-        );
-        rt::object!(
-            end = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
+    pub unsafe fn generate_impl(&self) {
+        let maybe_feedback_vector = self.load_feedback_vector();
+        let slot = self.bytecode_operand_feedback_slot_tagged_index(0);
+        let context = self.get_context();
+        rt::object!(no_feedback = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
+        rt::object!(end = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
         rt::object!(
             TypedCodeAssemblerVariable<JSArray>,
             result = TypedCodeAssemblerVariable::<JSArray>::construct::<{ PHI_MACHINE_REPRESENTATION_OF_JS_ARRAY as u8 }>(
-                this as *mut CodeAssembler
+                self.p().cast()
             )
         );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_undefined(
-                this as *mut CodeStubAssembler,
+        self.goto_if(
+            TNode::from_t_node(self.is_undefined(
                 TNode::from_t_node_feedback_vector_union(maybe_feedback_vector),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1915_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_380_VALUE.p() }),
             )),
             no_feedback,
             GotoHint::None,
         );
-        rt::object!(
-            constructor_assembler =
-                ConstructorBuiltinsAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler))
-        );
-        TypedCodeAssemblerVariable::assign(
-            result,
-            ConstructorBuiltinsAssembler::create_empty_array_literal(
-                constructor_assembler,
-                cast!(this as *mut CodeAssembler, maybe_feedback_vector, FeedbackVector),
-                slot,
-                context,
-            ),
-        );
-        CodeAssembler::goto(this as *mut CodeAssembler, end);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, no_feedback);
-        let array_map = CodeStubAssembler::load_js_array_elements_map_elements_kind(
-            this as *mut CodeStubAssembler,
+        rt::object!(constructor_assembler = ConstructorBuiltinsAssembler::construct(self.state()));
+        result.assign(constructor_assembler.create_empty_array_literal(
+            cast!(self, maybe_feedback_vector, Union<FeedbackVector, Undefined>, FeedbackVector),
+            slot,
+            context,
+        ));
+        self.goto(end);
+        self.bind(no_feedback);
+        let array_map = self.load_js_array_elements_map_elements_kind(
             get_initial_fast_elements_kind(),
-            CodeStubAssembler::load_native_context(this as *mut CodeStubAssembler, context),
+            self.load_native_context(context),
         );
-        let length = CodeAssembler::smi_constant_i32(this as *mut CodeAssembler, 0);
-        let capacity = CodeAssembler::int_ptr_constant(this as *mut CodeAssembler, 0);
-        TypedCodeAssemblerVariable::assign(
-            result,
-            CodeStubAssembler::allocate_js_array_int_ptr_t(
-                this as *mut CodeStubAssembler,
-                get_initial_fast_elements_kind(),
-                array_map,
-                capacity,
-                length,
-                <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
-            ),
-        );
-        CodeAssembler::goto(this as *mut CodeAssembler, end);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, end);
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_js_array(TypedCodeAssemblerVariable::value(result)),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        let length = self.smi_constant_i32(0);
+        let capacity = self.int_ptr_constant(0);
+        result.assign(self.allocate_js_array_int_ptr_t(
+            get_initial_fast_elements_kind(),
+            array_map,
+            capacity,
+            length,
+            <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
+        ));
+        self.goto(end);
+        self.bind(end);
+        self.set_accumulator(TNode::from_t_node_js_array(result.value()));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // CreateEmptyArrayLiteral <literal_idx>
         //
         // Creates an empty JSArray literal for literal index <literal_idx>.
@@ -11358,7 +9474,7 @@ impl CreateEmptyArrayLiteralAssembler {
 
 impl rt::Destroy for CreateEmptyArrayLiteralAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CreateEmptyArrayLiteralAssembler) { CreateEmptyArrayLiteralAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CreateEmptyArrayLiteralAssembler) { CreateEmptyArrayLiteralAssembler::destroy(&*this) }
 }
 
 /// create_array_from_iterable
@@ -11371,41 +9487,41 @@ pub struct CreateArrayFromIterableAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CreateArrayFromIterableAssembler, base: InterpreterAssembler);
+
 impl CreateArrayFromIterableAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // create_array_from_iterable
         //
         // Spread the given iterable from the accumulator into a new JSArray.
         // TODO(neis): Turn this into an intrinsic when we're running out of bytecodes.
         rt::object!(assembler = Self::construct(state, Bytecode::CreateArrayFromIterable, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateArrayFromIterable".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CreateArrayFromIterable".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2700,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let iterable = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::call_builtin_with_arg(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let iterable = self.get_accumulator();
+        let context = self.get_context();
+        let result = self.call_builtin_with_arg::<Object, Object>(
             builtin::IterableToListWithSymbolLookup,
             TNode::from_t_node_context(context),
             iterable,
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // create_array_from_iterable
         //
         // Spread the given iterable from the accumulator into a new JSArray.
@@ -11415,7 +9531,7 @@ impl CreateArrayFromIterableAssembler {
 
 impl rt::Destroy for CreateArrayFromIterableAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CreateArrayFromIterableAssembler) { CreateArrayFromIterableAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CreateArrayFromIterableAssembler) { CreateArrayFromIterableAssembler::destroy(&*this) }
 }
 
 /// CreateObjectLiteral <element_idx> <literal_idx> <flags>
@@ -11428,100 +9544,73 @@ pub struct CreateObjectLiteralAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CreateObjectLiteralAssembler, base: InterpreterAssembler);
+
 impl CreateObjectLiteralAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // CreateObjectLiteral <element_idx> <literal_idx> <flags>
         //
         // Creates an object literal for literal index <literal_idx> with
         // CreateObjectLiteralFlags <flags> and constant elements in <element_idx>.
         rt::object!(assembler = Self::construct(state, Bytecode::CreateObjectLiteral, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateObjectLiteral".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CreateObjectLiteral".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2713,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(
-            InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler),
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let slot =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 1);
-        let bytecode_flags = InterpreterAssembler::bytecode_operand_flag8(this as *mut InterpreterAssembler, 2);
-        let object_boilerplate_description = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(this as *mut InterpreterAssembler, 0),
-            ObjectBoilerplateDescription
-        );
-        let flags_raw = CodeStubAssembler::decode_word_from_word32::<i32, 0, 5, u8, 0, 0>(
-            this as *mut CodeStubAssembler,
-            TNode::from_t_node_uint32_t(bytecode_flags),
-        );
-        let flags = CodeStubAssembler::smi_tag(
-            this as *mut CodeStubAssembler,
-            CodeAssembler::signed_word_t(this as *mut CodeAssembler, TNode::from_t_node_uint_ptr_t(flags_raw)),
-        );
+    pub unsafe fn generate_impl(&self) {
+        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(self.load_feedback_vector());
+        let context = self.get_context();
+        let slot = self.bytecode_operand_feedback_slot_tagged_index(1);
+        let bytecode_flags = self.bytecode_operand_flag8(2);
+        let object_boilerplate_description =
+            cast!(self, self.load_constant_pool_entry_at_operand_index(0), Object, ObjectBoilerplateDescription);
+        let flags_raw =
+            self.decode_word_from_word32::<i32, 0, 5, u8, 0, 0>(TNode::from_t_node_uint32_t(bytecode_flags));
+        let flags = self.smi_tag(self.signed_word_t(TNode::from_t_node_uint_ptr_t(flags_raw)));
         rt::object!(
-            fast_shallow_clone =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
+            fast_shallow_clone = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
         );
-        rt::object!(
-            slow_clone = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-        );
-        rt::object!(
-            call_runtime = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-        );
+        rt::object!(slow_clone = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
+        rt::object!(call_runtime = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
         // No feedback, so handle it as a slow case.
 
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_undefined(
-                this as *mut CodeStubAssembler,
+        self.goto_if(
+            TNode::from_t_node(self.is_undefined(
                 TNode::from_t_node_heap_object(feedback_vector),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_125_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_629_VALUE.p() }),
             )),
             call_runtime,
             GotoHint::None,
         );
         // Check if we can do a fast clone or have to call the runtime.
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_set_word32_2::<{ BitField::<bool, 5, 1, u8>::MASK_BOOL }>(
-                this as *mut CodeStubAssembler,
+        self.branch_integral_t(
+            TNode::from_t_node(self.is_set_word32_2::<{ BitField::<bool, 5, 1, u8>::MASK_BOOL }>(
                 TNode::from_t_node_uint32_t(bytecode_flags),
             )),
             fast_shallow_clone,
             slow_clone,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, fast_shallow_clone);
+        self.bind(fast_shallow_clone);
         {
             // If we can do a fast clone do the fast-path in CreateShallowObjectLiteral.
-            rt::object!(
-                constructor_assembler =
-                    ConstructorBuiltinsAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler))
-            );
-            let result = ConstructorBuiltinsAssembler::create_shallow_object_literal(
-                constructor_assembler,
-                cast!(this as *mut CodeAssembler, feedback_vector, FeedbackVector),
+            rt::object!(constructor_assembler = ConstructorBuiltinsAssembler::construct(self.state()));
+            let result = constructor_assembler.create_shallow_object_literal(
+                cast!(self, feedback_vector, HeapObject, FeedbackVector),
                 slot,
                 call_runtime,
             );
-            InterpreterAssembler::set_accumulator(
-                this as *mut InterpreterAssembler,
-                TNode::from_t_node_heap_object(result),
-            );
-            InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+            self.set_accumulator(TNode::from_t_node_heap_object(result));
+            self.dispatch();
         }
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, slow_clone);
+        self.bind(slow_clone);
         let result = cast!(
-            this as *mut CodeAssembler,
-            CodeAssembler::call_builtin_with_4_args::<Object, _, _, _, _>(
-                this as *mut CodeAssembler,
+            self,
+            self.call_builtin_with_4_args::<Object, HeapObject, TaggedIndex, ObjectBoilerplateDescription, Smi>(
                 builtin::CreateObjectFromSlowBoilerplate,
                 TNode::from_t_node_context(context),
                 feedback_vector,
@@ -11529,31 +9618,32 @@ impl CreateObjectLiteralAssembler {
                 object_boilerplate_description,
                 flags
             ),
+            Object,
             JSObject
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, TNode::from_t_node_js_object(result));
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, call_runtime);
-        let result = CodeAssembler::call_runtime_with_4_args_2::<Object, _, _, _, _>(
-            this as *mut CodeAssembler,
-            FunctionId::CreateObjectLiteral,
-            TNode::from_t_node_context(context),
-            feedback_vector,
-            slot,
-            object_boilerplate_description,
-            flags,
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
+        self.set_accumulator(TNode::from_t_node_js_object(result));
+        self.dispatch();
+        self.bind(call_runtime);
+        let result = self
+            .call_runtime_with_4_args_2::<Object, HeapObject, TaggedIndex, ObjectBoilerplateDescription, Smi>(
+                FunctionId::CreateObjectLiteral,
+                TNode::from_t_node_context(context),
+                feedback_vector,
+                slot,
+                object_boilerplate_description,
+                flags,
+            );
+        self.set_accumulator(result);
         // TODO(klaasb) build a single dispatch once the call is inlined
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // CreateObjectLiteral <element_idx> <literal_idx> <flags>
         //
         // Creates an object literal for literal index <literal_idx> with
@@ -11563,7 +9653,7 @@ impl CreateObjectLiteralAssembler {
 
 impl rt::Destroy for CreateObjectLiteralAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CreateObjectLiteralAssembler) { CreateObjectLiteralAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CreateObjectLiteralAssembler) { CreateObjectLiteralAssembler::destroy(&*this) }
 }
 
 /// CreateEmptyObjectLiteral
@@ -11575,38 +9665,36 @@ pub struct CreateEmptyObjectLiteralAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CreateEmptyObjectLiteralAssembler, base: InterpreterAssembler);
+
 impl CreateEmptyObjectLiteralAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // CreateEmptyObjectLiteral
         //
         // Creates an empty JSObject literal.
         rt::object!(assembler = Self::construct(state, Bytecode::CreateEmptyObjectLiteral, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateEmptyObjectLiteral".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CreateEmptyObjectLiteral".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2769,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        rt::object!(
-            constructor_assembler =
-                ConstructorBuiltinsAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler))
-        );
-        let result = ConstructorBuiltinsAssembler::create_empty_object_literal(constructor_assembler, context);
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, TNode::from_t_node_js_object(result));
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let context = self.get_context();
+        rt::object!(constructor_assembler = ConstructorBuiltinsAssembler::construct(self.state()));
+        let result = constructor_assembler.create_empty_object_literal(context);
+        self.set_accumulator(TNode::from_t_node_js_object(result));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // CreateEmptyObjectLiteral
         //
         // Creates an empty JSObject literal.
@@ -11615,7 +9703,9 @@ impl CreateEmptyObjectLiteralAssembler {
 
 impl rt::Destroy for CreateEmptyObjectLiteralAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CreateEmptyObjectLiteralAssembler) { CreateEmptyObjectLiteralAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CreateEmptyObjectLiteralAssembler) {
+        CreateEmptyObjectLiteralAssembler::destroy(&*this)
+    }
 }
 
 /// get_private_field <context> <slot_index> <depth> <object> <slot>
@@ -11625,48 +9715,31 @@ pub struct GetPrivateFieldAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(GetPrivateFieldAssembler, base: InterpreterAssembler);
+
 impl GetPrivateFieldAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // get_private_field <context> <slot_index> <depth> <object> <slot>
         rt::object!(assembler = Self::construct(state, Bytecode::GetPrivateField, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"GetPrivateField".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"GetPrivateField".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2779,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            Context
-        );
-        let slot_index = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_context_slot(
-                this as *mut InterpreterAssembler,
-                1,
-            )),
-        );
-        let depth = InterpreterAssembler::bytecode_operand_u_imm(this as *mut InterpreterAssembler, 2);
-        let symbol_context =
-            InterpreterAssembler::get_context_at_depth(this as *mut InterpreterAssembler, context, depth);
-        let symbol = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
-            &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-            symbol_context,
-            slot_index,
-        );
-        let object = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 3);
-        let feedback_slot =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 4);
-        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(
-            InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler),
-        );
-        let result = CodeAssembler::call_builtin_with_4_args::<Object, _, _, _, _>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let context = cast!(self, self.load_register_at_operand_index(0), Object, Context);
+        let slot_index = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_context_slot(1)));
+        let depth = self.bytecode_operand_u_imm(2);
+        let symbol_context = self.get_context_at_depth(context, depth);
+        let symbol =
+            self.base_torque_generated_exported_macros_assembler.LoadContextElementNoCell(symbol_context, slot_index);
+        let object = self.load_register_at_operand_index(3);
+        let feedback_slot = self.bytecode_operand_feedback_slot_tagged_index(4);
+        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(self.load_feedback_vector());
+        let result = self.call_builtin_with_4_args::<Object, Object, Object, TaggedIndex, HeapObject>(
             builtin::KeyedLoadIC,
             TNode::from_t_node_context(context),
             object,
@@ -11674,23 +9747,23 @@ impl GetPrivateFieldAssembler {
             feedback_slot,
             feedback_vector,
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // get_private_field <context> <slot_index> <depth> <object> <slot>
     }
 }
 
 impl rt::Destroy for GetPrivateFieldAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut GetPrivateFieldAssembler) { GetPrivateFieldAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut GetPrivateFieldAssembler) { GetPrivateFieldAssembler::destroy(&*this) }
 }
 
 /// set_private_field <context> <slot_index> <depth> <object> <value> <slot>
@@ -11700,73 +9773,56 @@ pub struct SetPrivateFieldAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(SetPrivateFieldAssembler, base: InterpreterAssembler);
+
 impl SetPrivateFieldAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // set_private_field <context> <slot_index> <depth> <object> <value> <slot>
         rt::object!(assembler = Self::construct(state, Bytecode::SetPrivateField, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"SetPrivateField".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"SetPrivateField".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2796,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            Context
-        );
-        let slot_index = CodeAssembler::signed_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(InterpreterAssembler::bytecode_operand_context_slot(
-                this as *mut InterpreterAssembler,
-                1,
-            )),
-        );
-        let depth = InterpreterAssembler::bytecode_operand_u_imm(this as *mut InterpreterAssembler, 2);
-        let symbol_context =
-            InterpreterAssembler::get_context_at_depth(this as *mut InterpreterAssembler, context, depth);
-        let symbol = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
-            &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-            symbol_context,
-            slot_index,
-        );
-        let object = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 3);
-        let feedback_slot =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 4);
-        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(
-            InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler),
-        );
-        let result = CodeAssembler::call_builtin_with_5_args::<Object, _, _, _, _, _>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let context = cast!(self, self.load_register_at_operand_index(0), Object, Context);
+        let slot_index = self.signed_word_t(TNode::from_t_node_uint_ptr_t(self.bytecode_operand_context_slot(1)));
+        let depth = self.bytecode_operand_u_imm(2);
+        let symbol_context = self.get_context_at_depth(context, depth);
+        let symbol =
+            self.base_torque_generated_exported_macros_assembler.LoadContextElementNoCell(symbol_context, slot_index);
+        let object = self.load_register_at_operand_index(3);
+        let feedback_slot = self.bytecode_operand_feedback_slot_tagged_index(4);
+        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(self.load_feedback_vector());
+        let result = self.call_builtin_with_5_args::<Object, Object, Object, Object, TaggedIndex, HeapObject>(
             builtin::KeyedStoreIC,
             TNode::from_t_node_context(context),
             object,
             symbol,
-            InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler),
+            self.get_accumulator(),
             feedback_slot,
             feedback_vector,
         );
-        InterpreterAssembler::clobber_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.clobber_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // set_private_field <context> <slot_index> <depth> <object> <value> <slot>
     }
 }
 
 impl rt::Destroy for SetPrivateFieldAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetPrivateFieldAssembler) { SetPrivateFieldAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut SetPrivateFieldAssembler) { SetPrivateFieldAssembler::destroy(&*this) }
 }
 
 /// set_prototype_properties <name_index>
@@ -11779,35 +9835,30 @@ pub struct SetPrototypePropertiesAssembler {
     pub base: InterpreterLoadGlobalAssembler,
 }
 
+rt::derives!(SetPrototypePropertiesAssembler, base: InterpreterLoadGlobalAssembler);
+
 impl SetPrototypePropertiesAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // set_prototype_properties <name_index>
         //
         // Merges the boilerpateObject at <name_index> into the prototype of the object
         // currently in accumulator
         rt::object!(assembler = Self::construct(state, Bytecode::SetPrototypeProperties, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"SetPrototypeProperties".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"SetPrototypeProperties".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2817,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let object = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let proto_boilerplate_description = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(this as *mut InterpreterAssembler, 0),
-            ObjectBoilerplateDescription
-        );
-        let start_slot = InterpreterAssembler::bytecode_operand_feedback_slot_smi(this as *mut InterpreterAssembler, 1);
-        let feedback_cell_array = CodeStubAssembler::load_closure_feedback_array(
-            this as *mut CodeStubAssembler,
-            InterpreterAssembler::load_function_closure(this as *mut InterpreterAssembler),
-        );
+    pub unsafe fn generate_impl(&self) {
+        let object = self.get_accumulator();
+        let context = self.get_context();
+        let proto_boilerplate_description =
+            cast!(self, self.load_constant_pool_entry_at_operand_index(0), Object, ObjectBoilerplateDescription);
+        let start_slot = self.bytecode_operand_feedback_slot_smi(1);
+        let feedback_cell_array = self.load_closure_feedback_array(self.load_function_closure());
         // The object (in accumulator) upon whose prototype
         // boilerplate shall be applied
         // ObjectBoilerplateDescription whose properties will be
@@ -11816,8 +9867,7 @@ impl SetPrototypePropertiesAssembler {
         // ShareFunctionInfo(s) from the boilerplate
         // Index of the feedback cell of the first ShareFunctionInfo.
         // We may assume all other SFI to be tightly packed.
-        let result = CodeAssembler::call_runtime_smi_object_boilerplate_description(
-            this as *mut CodeAssembler,
+        let result = self.call_runtime_object_boilerplate_description(
             FunctionId::SetPrototypeProperties,
             TNode::from_t_node_context(context),
             object,
@@ -11825,18 +9875,16 @@ impl SetPrototypePropertiesAssembler {
             feedback_cell_array,
             start_slot,
         );
-        InterpreterAssembler::clobber_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.clobber_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterLoadGlobalAssembler::destroy(this as *mut InterpreterLoadGlobalAssembler);
-    }
+    pub unsafe fn destroy(&self) { InterpreterLoadGlobalAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterLoadGlobalAssembler::construct(this as *mut InterpreterLoadGlobalAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterLoadGlobalAssembler::construct(self, state, bytecode, scale);
         // set_prototype_properties <name_index>
         //
         // Merges the boilerpateObject at <name_index> into the prototype of the object
@@ -11846,7 +9894,7 @@ impl SetPrototypePropertiesAssembler {
 
 impl rt::Destroy for SetPrototypePropertiesAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetPrototypePropertiesAssembler) { SetPrototypePropertiesAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut SetPrototypePropertiesAssembler) { SetPrototypePropertiesAssembler::destroy(&*this) }
 }
 
 /// clone_object <source_idx> <flags> <feedback_slot>
@@ -11859,56 +9907,51 @@ pub struct CloneObjectAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CloneObjectAssembler, base: InterpreterAssembler);
+
 impl CloneObjectAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // clone_object <source_idx> <flags> <feedback_slot>
         //
         // Allocates a new JSObject with each enumerable own property copied from
         // {source}, converting getters into data properties.
         rt::object!(assembler = Self::construct(state, Bytecode::CloneObject, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CloneObject".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CloneObject".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2850,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let source = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let bytecode_flags = InterpreterAssembler::bytecode_operand_flag8(this as *mut InterpreterAssembler, 1);
-        let raw_flags = CodeStubAssembler::decode_word_from_word32::<i32, 0, 5, u8, 0, 0>(
-            this as *mut CodeStubAssembler,
-            TNode::from_t_node_uint32_t(bytecode_flags),
-        );
-        let smi_flags = CodeStubAssembler::smi_tag(
-            this as *mut CodeStubAssembler,
-            CodeAssembler::signed_word_t(this as *mut CodeAssembler, TNode::from_t_node_uint_ptr_t(raw_flags)),
-        );
-        let slot =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 2);
-        let maybe_feedback_vector = InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::call_builtin_with_4_args::<Object, _, _, _, _>(
-            this as *mut CodeAssembler,
-            builtin::CloneObjectIC,
-            TNode::from_t_node_context(context),
-            source,
-            smi_flags,
-            slot,
-            maybe_feedback_vector,
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let source = self.load_register_at_operand_index(0);
+        let bytecode_flags = self.bytecode_operand_flag8(1);
+        let raw_flags =
+            self.decode_word_from_word32::<i32, 0, 5, u8, 0, 0>(TNode::from_t_node_uint32_t(bytecode_flags));
+        let smi_flags = self.smi_tag(self.signed_word_t(TNode::from_t_node_uint_ptr_t(raw_flags)));
+        let slot = self.bytecode_operand_feedback_slot_tagged_index(2);
+        let maybe_feedback_vector = self.load_feedback_vector();
+        let context = self.get_context();
+        let result = self
+            .call_builtin_with_4_args::<Object, Object, Smi, TaggedIndex, Union<FeedbackVector, Undefined>>(
+                builtin::CloneObjectIC,
+                TNode::from_t_node_context(context),
+                source,
+                smi_flags,
+                slot,
+                maybe_feedback_vector,
+            );
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // clone_object <source_idx> <flags> <feedback_slot>
         //
         // Allocates a new JSObject with each enumerable own property copied from
@@ -11918,7 +9961,7 @@ impl CloneObjectAssembler {
 
 impl rt::Destroy for CloneObjectAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CloneObjectAssembler) { CloneObjectAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CloneObjectAssembler) { CloneObjectAssembler::destroy(&*this) }
 }
 
 /// GetTemplateObject <descriptor_idx> <literal_idx>
@@ -11932,55 +9975,53 @@ pub struct GetTemplateObjectAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(GetTemplateObjectAssembler, base: InterpreterAssembler);
+
 impl GetTemplateObjectAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // GetTemplateObject <descriptor_idx> <literal_idx>
         //
         // Creates the template to pass for tagged templates and returns it in the
         // accumulator, creating and caching the site object on-demand as per the
         // specification.
         rt::object!(assembler = Self::construct(state, Bytecode::GetTemplateObject, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"GetTemplateObject".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"GetTemplateObject".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2872,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let closure = InterpreterAssembler::load_function_closure(this as *mut InterpreterAssembler);
-        let shared_info =
-            CodeStubAssembler::load_object_field_as::<SharedFunctionInfo, MachineTypeOf_2<SharedFunctionInfo>>(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_js_function(closure),
-                offset_of!(JSFunction, shared_function_info) as i32,
-            );
-        let description =
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let slot = InterpreterAssembler::bytecode_operand_feedback_slot(this as *mut InterpreterAssembler, 1);
-        let maybe_feedback_vector = InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::call_builtin_with_4_args::<Object, _, _, _, _>(
-            this as *mut CodeAssembler,
-            builtin::GetTemplateObject,
-            TNode::from_t_node_context(context),
-            shared_info,
-            description,
-            slot,
-            maybe_feedback_vector,
+    pub unsafe fn generate_impl(&self) {
+        let context = self.get_context();
+        let closure = self.load_function_closure();
+        let shared_info = self.load_object_field_as::<SharedFunctionInfo, MachineTypeOf_2<SharedFunctionInfo>>(
+            TNode::from_t_node_js_function(closure),
+            offset_of!(JSFunction, shared_function_info) as i32,
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        let description = self.load_constant_pool_entry_at_operand_index(0);
+        let slot = self.bytecode_operand_feedback_slot(1);
+        let maybe_feedback_vector = self.load_feedback_vector();
+        let result = self
+            .call_builtin_with_4_args::<Object, SharedFunctionInfo, Object, UintPtrT, Union<FeedbackVector, Undefined>>(
+                builtin::GetTemplateObject,
+                TNode::from_t_node_context(context),
+                shared_info,
+                description,
+                slot,
+                maybe_feedback_vector,
+            );
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // GetTemplateObject <descriptor_idx> <literal_idx>
         //
         // Creates the template to pass for tagged templates and returns it in the
@@ -11991,7 +10032,7 @@ impl GetTemplateObjectAssembler {
 
 impl rt::Destroy for GetTemplateObjectAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut GetTemplateObjectAssembler) { GetTemplateObjectAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut GetTemplateObjectAssembler) { GetTemplateObjectAssembler::destroy(&*this) }
 }
 
 /// CreateClosure <index> <slot> <flags>
@@ -12005,83 +10046,72 @@ pub struct CreateClosureAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CreateClosureAssembler, base: InterpreterAssembler);
+
 impl CreateClosureAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // CreateClosure <index> <slot> <flags>
         //
         // Creates a new closure for SharedFunctionInfo at position |index| in the
         // constant pool. Uses the FastNewClosure builtin if FastNewClosureBit is set
         // in |flags|, otherwise calls the runtime.
         rt::object!(assembler = Self::construct(state, Bytecode::CreateClosure, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateClosure".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CreateClosure".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2893,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let shared =
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let flags = InterpreterAssembler::bytecode_operand_flag8(this as *mut InterpreterAssembler, 2);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let slot = InterpreterAssembler::bytecode_operand_feedback_slot(this as *mut InterpreterAssembler, 1);
-        let feedback_cell_array = CodeStubAssembler::load_closure_feedback_array(
-            this as *mut CodeStubAssembler,
-            InterpreterAssembler::load_function_closure(this as *mut InterpreterAssembler),
-        );
-        let feedback_cell = CodeStubAssembler::load_array_element::<_, _, FeedbackCell, MachineTypeOf_2<FeedbackCell>>(
-            this as *mut CodeStubAssembler,
-            feedback_cell_array,
-            slot,
-            0,
-        );
-        rt::object!(
-            if_fast = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_slow = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-        );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_set_word32_2::<{ BitField::<bool, 0, 1, u8>::MASK_BOOL }>(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_uint32_t(flags),
-            )),
+    pub unsafe fn generate_impl(&self) {
+        let shared = self.load_constant_pool_entry_at_operand_index(0);
+        let flags = self.bytecode_operand_flag8(2);
+        let context = self.get_context();
+        let slot = self.bytecode_operand_feedback_slot(1);
+        let feedback_cell_array = self.load_closure_feedback_array(self.load_function_closure());
+        let feedback_cell = self
+            .load_array_element::<ClosureFeedbackCellArray, UintPtrT, FeedbackCell, MachineTypeOf_2<FeedbackCell>>(
+                feedback_cell_array,
+                slot,
+                0,
+            );
+        rt::object!(if_fast = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_slow = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
+        self.branch_integral_t(
+            TNode::from_t_node(
+                self.is_set_word32_2::<{ BitField::<bool, 0, 1, u8>::MASK_BOOL }>(TNode::from_t_node_uint32_t(flags)),
+            ),
             if_fast,
             if_slow,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_fast);
-        let result = CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
-            this as *mut CodeAssembler,
+        self.bind(if_fast);
+        let result = self.call_builtin_with_2_args::<Object, Object, FeedbackCell>(
             builtin::FastNewClosure,
             TNode::from_t_node_context(context),
             shared,
             feedback_cell,
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_slow);
-        let result = CodeAssembler::call_runtime_object_object_t_node(
-            this as *mut CodeAssembler,
+        self.set_accumulator(result);
+        self.dispatch();
+        self.bind(if_slow);
+        let result = self.call_runtime_t_node_object::<FeedbackCell>(
             FunctionId::NewClosure,
             TNode::from_t_node_context(context),
             shared,
             feedback_cell,
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // CreateClosure <index> <slot> <flags>
         //
         // Creates a new closure for SharedFunctionInfo at position |index| in the
@@ -12092,7 +10122,7 @@ impl CreateClosureAssembler {
 
 impl rt::Destroy for CreateClosureAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CreateClosureAssembler) { CreateClosureAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CreateClosureAssembler) { CreateClosureAssembler::destroy(&*this) }
 }
 
 /// create_block_context <index>
@@ -12104,46 +10134,39 @@ pub struct CreateBlockContextAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CreateBlockContextAssembler, base: InterpreterAssembler);
+
 impl CreateBlockContextAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // create_block_context <index>
         //
         // Creates a new block context with the scope info constant at |index|.
         rt::object!(assembler = Self::construct(state, Bytecode::CreateBlockContext, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateBlockContext".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CreateBlockContext".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2928,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let scope_info = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(this as *mut InterpreterAssembler, 0),
-            ScopeInfo
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            CodeAssembler::call_runtime_with_arg_2::<Object, _>(
-                this as *mut CodeAssembler,
-                FunctionId::PushBlockContext,
-                TNode::from_t_node_context(context),
-                scope_info,
-            ),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let scope_info = cast!(self, self.load_constant_pool_entry_at_operand_index(0), Object, ScopeInfo);
+        let context = self.get_context();
+        self.set_accumulator(self.call_runtime_with_arg_2::<Object, ScopeInfo>(
+            FunctionId::PushBlockContext,
+            TNode::from_t_node_context(context),
+            scope_info,
+        ));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // create_block_context <index>
         //
         // Creates a new block context with the scope info constant at |index|.
@@ -12152,7 +10175,7 @@ impl CreateBlockContextAssembler {
 
 impl rt::Destroy for CreateBlockContextAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CreateBlockContextAssembler) { CreateBlockContextAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CreateBlockContextAssembler) { CreateBlockContextAssembler::destroy(&*this) }
 }
 
 /// create_catch_context <exception> <scope_info_idx>
@@ -12165,49 +10188,42 @@ pub struct CreateCatchContextAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CreateCatchContextAssembler, base: InterpreterAssembler);
+
 impl CreateCatchContextAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // create_catch_context <exception> <scope_info_idx>
         //
         // Creates a new context for a catch block with the |exception| in a register
         // and the ScopeInfo at |scope_info_idx|.
         rt::object!(assembler = Self::construct(state, Bytecode::CreateCatchContext, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateCatchContext".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CreateCatchContext".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2939,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let exception = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let scope_info = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(this as *mut InterpreterAssembler, 1),
-            ScopeInfo
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            CodeAssembler::call_runtime_object_object_t_node(
-                this as *mut CodeAssembler,
-                FunctionId::PushCatchContext,
-                TNode::from_t_node_context(context),
-                exception,
-                scope_info,
-            ),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let exception = self.load_register_at_operand_index(0);
+        let scope_info = cast!(self, self.load_constant_pool_entry_at_operand_index(1), Object, ScopeInfo);
+        let context = self.get_context();
+        self.set_accumulator(self.call_runtime_t_node_object::<ScopeInfo>(
+            FunctionId::PushCatchContext,
+            TNode::from_t_node_context(context),
+            exception,
+            scope_info,
+        ));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // create_catch_context <exception> <scope_info_idx>
         //
         // Creates a new context for a catch block with the |exception| in a register
@@ -12217,7 +10233,7 @@ impl CreateCatchContextAssembler {
 
 impl rt::Destroy for CreateCatchContextAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CreateCatchContextAssembler) { CreateCatchContextAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CreateCatchContextAssembler) { CreateCatchContextAssembler::destroy(&*this) }
 }
 
 /// CreateFunctionContext <scope_info_idx> <slots>
@@ -12229,58 +10245,49 @@ pub struct CreateFunctionContextAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CreateFunctionContextAssembler, base: InterpreterAssembler);
+
 impl CreateFunctionContextAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // CreateFunctionContext <scope_info_idx> <slots>
         //
         // Creates a new context with number of |slots| for the function closure.
         rt::object!(assembler = Self::construct(state, Bytecode::CreateFunctionContext, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateFunctionContext".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CreateFunctionContext".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2951,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let scope_info_idx =
-            InterpreterAssembler::bytecode_operand_constant_pool_index(this as *mut InterpreterAssembler, 0);
+    pub unsafe fn generate_impl(&self) {
+        let scope_info_idx = self.bytecode_operand_constant_pool_index(0);
         let scope_info = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_constant_pool_entry(
-                this as *mut InterpreterAssembler,
-                TNode::from_t_node_uint_ptr_t(scope_info_idx)
-            ),
+            self,
+            self.load_constant_pool_entry(TNode::from_t_node_uint_ptr_t(scope_info_idx)),
+            Object,
             ScopeInfo
         );
-        let slots = InterpreterAssembler::bytecode_operand_u_imm(this as *mut InterpreterAssembler, 1);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        rt::object!(
-            constructor_assembler =
-                ConstructorBuiltinsAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler))
-        );
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_context(ConstructorBuiltinsAssembler::fast_new_function_context(
-                constructor_assembler,
-                scope_info,
-                slots,
-                context,
-                ScopeType::FUNCTION_SCOPE,
-                ContextMode::NoContextCells,
-            )),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        let slots = self.bytecode_operand_u_imm(1);
+        let context = self.get_context();
+        rt::object!(constructor_assembler = ConstructorBuiltinsAssembler::construct(self.state()));
+        self.set_accumulator(TNode::from_t_node_context(constructor_assembler.fast_new_function_context(
+            scope_info,
+            slots,
+            context,
+            ScopeType::FUNCTION_SCOPE,
+            ContextMode::NoContextCells,
+        )));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // CreateFunctionContext <scope_info_idx> <slots>
         //
         // Creates a new context with number of |slots| for the function closure.
@@ -12289,7 +10296,7 @@ impl CreateFunctionContextAssembler {
 
 impl rt::Destroy for CreateFunctionContextAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CreateFunctionContextAssembler) { CreateFunctionContextAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CreateFunctionContextAssembler) { CreateFunctionContextAssembler::destroy(&*this) }
 }
 
 /// CreateFunctionContext <scope_info_idx> <slots>
@@ -12301,58 +10308,49 @@ pub struct CreateFunctionContextWithCellsAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CreateFunctionContextWithCellsAssembler, base: InterpreterAssembler);
+
 impl CreateFunctionContextWithCellsAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // CreateFunctionContext <scope_info_idx> <slots>
         //
         // Creates a new context with number of |slots| for the function closure.
         rt::object!(assembler = Self::construct(state, Bytecode::CreateFunctionContextWithCells, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateFunctionContextWithCells".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CreateFunctionContextWithCells".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2966,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let scope_info_idx =
-            InterpreterAssembler::bytecode_operand_constant_pool_index(this as *mut InterpreterAssembler, 0);
+    pub unsafe fn generate_impl(&self) {
+        let scope_info_idx = self.bytecode_operand_constant_pool_index(0);
         let scope_info = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_constant_pool_entry(
-                this as *mut InterpreterAssembler,
-                TNode::from_t_node_uint_ptr_t(scope_info_idx)
-            ),
+            self,
+            self.load_constant_pool_entry(TNode::from_t_node_uint_ptr_t(scope_info_idx)),
+            Object,
             ScopeInfo
         );
-        let slots = InterpreterAssembler::bytecode_operand_u_imm(this as *mut InterpreterAssembler, 1);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        rt::object!(
-            constructor_assembler =
-                ConstructorBuiltinsAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler))
-        );
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_context(ConstructorBuiltinsAssembler::fast_new_function_context(
-                constructor_assembler,
-                scope_info,
-                slots,
-                context,
-                ScopeType::FUNCTION_SCOPE,
-                ContextMode::HasContextCells,
-            )),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        let slots = self.bytecode_operand_u_imm(1);
+        let context = self.get_context();
+        rt::object!(constructor_assembler = ConstructorBuiltinsAssembler::construct(self.state()));
+        self.set_accumulator(TNode::from_t_node_context(constructor_assembler.fast_new_function_context(
+            scope_info,
+            slots,
+            context,
+            ScopeType::FUNCTION_SCOPE,
+            ContextMode::HasContextCells,
+        )));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // CreateFunctionContext <scope_info_idx> <slots>
         //
         // Creates a new context with number of |slots| for the function closure.
@@ -12362,7 +10360,7 @@ impl CreateFunctionContextWithCellsAssembler {
 impl rt::Destroy for CreateFunctionContextWithCellsAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut CreateFunctionContextWithCellsAssembler) {
-        CreateFunctionContextWithCellsAssembler::destroy(this)
+        CreateFunctionContextWithCellsAssembler::destroy(&*this)
     }
 }
 
@@ -12375,58 +10373,49 @@ pub struct CreateEvalContextAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CreateEvalContextAssembler, base: InterpreterAssembler);
+
 impl CreateEvalContextAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // create_eval_context <scope_info_idx> <slots>
         //
         // Creates a new context with number of |slots| for an eval closure.
         rt::object!(assembler = Self::construct(state, Bytecode::CreateEvalContext, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateEvalContext".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CreateEvalContext".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2981,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let scope_info_idx =
-            InterpreterAssembler::bytecode_operand_constant_pool_index(this as *mut InterpreterAssembler, 0);
+    pub unsafe fn generate_impl(&self) {
+        let scope_info_idx = self.bytecode_operand_constant_pool_index(0);
         let scope_info = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_constant_pool_entry(
-                this as *mut InterpreterAssembler,
-                TNode::from_t_node_uint_ptr_t(scope_info_idx)
-            ),
+            self,
+            self.load_constant_pool_entry(TNode::from_t_node_uint_ptr_t(scope_info_idx)),
+            Object,
             ScopeInfo
         );
-        let slots = InterpreterAssembler::bytecode_operand_u_imm(this as *mut InterpreterAssembler, 1);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        rt::object!(
-            constructor_assembler =
-                ConstructorBuiltinsAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler))
-        );
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_context(ConstructorBuiltinsAssembler::fast_new_function_context(
-                constructor_assembler,
-                scope_info,
-                slots,
-                context,
-                ScopeType::EVAL_SCOPE,
-                ContextMode::NoContextCells,
-            )),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        let slots = self.bytecode_operand_u_imm(1);
+        let context = self.get_context();
+        rt::object!(constructor_assembler = ConstructorBuiltinsAssembler::construct(self.state()));
+        self.set_accumulator(TNode::from_t_node_context(constructor_assembler.fast_new_function_context(
+            scope_info,
+            slots,
+            context,
+            ScopeType::EVAL_SCOPE,
+            ContextMode::NoContextCells,
+        )));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // create_eval_context <scope_info_idx> <slots>
         //
         // Creates a new context with number of |slots| for an eval closure.
@@ -12435,7 +10424,7 @@ impl CreateEvalContextAssembler {
 
 impl rt::Destroy for CreateEvalContextAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CreateEvalContextAssembler) { CreateEvalContextAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CreateEvalContextAssembler) { CreateEvalContextAssembler::destroy(&*this) }
 }
 
 /// create_with_context <register> <scope_info_idx>
@@ -12448,49 +10437,42 @@ pub struct CreateWithContextAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CreateWithContextAssembler, base: InterpreterAssembler);
+
 impl CreateWithContextAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // create_with_context <register> <scope_info_idx>
         //
         // Creates a new context with the ScopeInfo at |scope_info_idx| for a
         // with-statement with the object in |register|.
         rt::object!(assembler = Self::construct(state, Bytecode::CreateWithContext, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateWithContext".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CreateWithContext".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             2996,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let object = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let scope_info = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(this as *mut InterpreterAssembler, 1),
-            ScopeInfo
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            CodeAssembler::call_runtime_object_object_t_node(
-                this as *mut CodeAssembler,
-                FunctionId::PushWithContext,
-                TNode::from_t_node_context(context),
-                object,
-                scope_info,
-            ),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let object = self.load_register_at_operand_index(0);
+        let scope_info = cast!(self, self.load_constant_pool_entry_at_operand_index(1), Object, ScopeInfo);
+        let context = self.get_context();
+        self.set_accumulator(self.call_runtime_t_node_object::<ScopeInfo>(
+            FunctionId::PushWithContext,
+            TNode::from_t_node_context(context),
+            object,
+            scope_info,
+        ));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // create_with_context <register> <scope_info_idx>
         //
         // Creates a new context with the ScopeInfo at |scope_info_idx| for a
@@ -12500,7 +10482,7 @@ impl CreateWithContextAssembler {
 
 impl rt::Destroy for CreateWithContextAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CreateWithContextAssembler) { CreateWithContextAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CreateWithContextAssembler) { CreateWithContextAssembler::destroy(&*this) }
 }
 
 /// CreateMappedArguments
@@ -12512,84 +10494,73 @@ pub struct CreateMappedArgumentsAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CreateMappedArgumentsAssembler, base: InterpreterAssembler);
+
 impl CreateMappedArgumentsAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // CreateMappedArguments
         //
         // Creates a new mapped arguments object.
         rt::object!(assembler = Self::construct(state, Bytecode::CreateMappedArguments, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateMappedArguments".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CreateMappedArguments".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3008,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let closure = InterpreterAssembler::load_function_closure(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let closure = self.load_function_closure();
+        let context = self.get_context();
         rt::object!(
-            if_duplicate_parameters =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
+            if_duplicate_parameters = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred)
         );
         rt::object!(
             if_not_duplicate_parameters =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
+                CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
         );
         // Check if function has duplicate parameters.
         // TODO(rmcilroy): Remove this check when FastNewSloppyArgumentsStub supports
         // duplicate parameters.
-        let shared_info =
-            CodeStubAssembler::load_object_field_as::<SharedFunctionInfo, MachineTypeOf_2<SharedFunctionInfo>>(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_js_function(closure),
-                offset_of!(JSFunction, shared_function_info) as i32,
-            );
-        let flags = CodeStubAssembler::load_object_field_as_2::<Uint32T>(
-            this as *mut CodeStubAssembler,
+        let shared_info = self.load_object_field_as::<SharedFunctionInfo, MachineTypeOf_2<SharedFunctionInfo>>(
+            TNode::from_t_node_js_function(closure),
+            offset_of!(JSFunction, shared_function_info) as i32,
+        );
+        let flags = self.load_object_field_as_2::<Uint32T>(
             TNode::from_t_node_shared_function_info(shared_info),
             offset_of!(SharedFunctionInfo, flags) as i32,
         );
-        let has_duplicate_parameters = CodeStubAssembler::is_set_word32::<{ <BitField<bool, 11, 1>>::MASK_BOOL }>(
-            this as *mut CodeStubAssembler,
-            TNode::from_t_node_uint32_t(flags),
-        );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
+        let has_duplicate_parameters =
+            self.is_set_word32::<{ <BitField<bool, 11, 1>>::MASK_BOOL }>(TNode::from_t_node_uint32_t(flags));
+        self.branch_integral_t(
             TNode::from_t_node(has_duplicate_parameters),
             if_duplicate_parameters,
             if_not_duplicate_parameters,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_not_duplicate_parameters);
+        self.bind(if_not_duplicate_parameters);
         let result = TNode::<JSObject>::from_t_node_js_arguments_object(
-            TorqueGeneratedExportedMacrosAssembler::EmitFastNewSloppyArguments(
-                &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                context,
-                closure,
-            ),
+            self.base_torque_generated_exported_macros_assembler.EmitFastNewSloppyArguments(context, closure),
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, TNode::from_t_node_js_object(result));
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_duplicate_parameters);
-        let result = CodeAssembler::call_runtime_with_arg_2::<Object, _>(
-            this as *mut CodeAssembler,
+        self.set_accumulator(TNode::from_t_node_js_object(result));
+        self.dispatch();
+        self.bind(if_duplicate_parameters);
+        let result = self.call_runtime_with_arg_2::<Object, JSFunction>(
             FunctionId::NewSloppyArguments,
             TNode::from_t_node_context(context),
             closure,
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // CreateMappedArguments
         //
         // Creates a new mapped arguments object.
@@ -12598,7 +10569,7 @@ impl CreateMappedArgumentsAssembler {
 
 impl rt::Destroy for CreateMappedArgumentsAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CreateMappedArgumentsAssembler) { CreateMappedArgumentsAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CreateMappedArgumentsAssembler) { CreateMappedArgumentsAssembler::destroy(&*this) }
 }
 
 /// CreateUnmappedArguments
@@ -12610,41 +10581,39 @@ pub struct CreateUnmappedArgumentsAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CreateUnmappedArgumentsAssembler, base: InterpreterAssembler);
+
 impl CreateUnmappedArgumentsAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // CreateUnmappedArguments
         //
         // Creates a new unmapped arguments object.
         rt::object!(assembler = Self::construct(state, Bytecode::CreateUnmappedArguments, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateUnmappedArguments".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CreateUnmappedArguments".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3046,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let closure = InterpreterAssembler::load_function_closure(this as *mut InterpreterAssembler);
-        rt::local!(
-            builtins_assembler =
-                TorqueGeneratedExportedMacrosAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler))
-        );
+    pub unsafe fn generate_impl(&self) {
+        let context = self.get_context();
+        let closure = self.load_function_closure();
+        rt::local!(builtins_assembler = TorqueGeneratedExportedMacrosAssembler::construct(self.state()));
         let result = TNode::<JSObject>::from_t_node_js_arguments_object(
-            TorqueGeneratedExportedMacrosAssembler::EmitFastNewStrictArguments(builtins_assembler, context, closure),
+            builtins_assembler.EmitFastNewStrictArguments(context, closure),
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, TNode::from_t_node_js_object(result));
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(TNode::from_t_node_js_object(result));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // CreateUnmappedArguments
         //
         // Creates a new unmapped arguments object.
@@ -12653,7 +10622,7 @@ impl CreateUnmappedArgumentsAssembler {
 
 impl rt::Destroy for CreateUnmappedArgumentsAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CreateUnmappedArgumentsAssembler) { CreateUnmappedArgumentsAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CreateUnmappedArgumentsAssembler) { CreateUnmappedArgumentsAssembler::destroy(&*this) }
 }
 
 /// CreateRestParameter
@@ -12665,41 +10634,38 @@ pub struct CreateRestParameterAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(CreateRestParameterAssembler, base: InterpreterAssembler);
+
 impl CreateRestParameterAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // CreateRestParameter
         //
         // Creates a new rest parameter array.
         rt::object!(assembler = Self::construct(state, Bytecode::CreateRestParameter, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateRestParameter".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CreateRestParameter".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3059,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let closure = InterpreterAssembler::load_function_closure(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        rt::local!(
-            builtins_assembler =
-                TorqueGeneratedExportedMacrosAssembler::construct(CodeAssembler::state(this as *mut CodeAssembler))
-        );
-        let result = TNode::<JSObject>::from_t_node_js_array(
-            TorqueGeneratedExportedMacrosAssembler::EmitFastNewRestArguments(builtins_assembler, context, closure),
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, TNode::from_t_node_js_object(result));
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let closure = self.load_function_closure();
+        let context = self.get_context();
+        rt::local!(builtins_assembler = TorqueGeneratedExportedMacrosAssembler::construct(self.state()));
+        let result =
+            TNode::<JSObject>::from_t_node_js_array(builtins_assembler.EmitFastNewRestArguments(context, closure));
+        self.set_accumulator(TNode::from_t_node_js_object(result));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // CreateRestParameter
         //
         // Creates a new rest parameter array.
@@ -12708,7 +10674,7 @@ impl CreateRestParameterAssembler {
 
 impl rt::Destroy for CreateRestParameterAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CreateRestParameterAssembler) { CreateRestParameterAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CreateRestParameterAssembler) { CreateRestParameterAssembler::destroy(&*this) }
 }
 
 /// SetPendingMessage
@@ -12721,43 +10687,36 @@ pub struct SetPendingMessageAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(SetPendingMessageAssembler, base: InterpreterAssembler);
+
 impl SetPendingMessageAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // SetPendingMessage
         //
         // Sets the pending message to the value in the accumulator, and returns the
         // previous pending message in the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::SetPendingMessage, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"SetPendingMessage".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"SetPendingMessage".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3073,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let previous_message = TNode::<HeapObject>::from_t_node_the_hole_union(CodeStubAssembler::get_pending_message(
-            this as *mut CodeStubAssembler,
-        ));
-        CodeStubAssembler::set_pending_message(
-            this as *mut CodeStubAssembler,
-            cast!(this as *mut CodeAssembler, InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler), Union<TheHole, JSMessageObject>),
-        );
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_heap_object(previous_message),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let previous_message = TNode::<HeapObject>::from_t_node_the_hole_union(self.get_pending_message());
+        self.set_pending_message(cast!(self, self.get_accumulator(), Object, Union<TheHole, JSMessageObject>));
+        self.set_accumulator(TNode::from_t_node_heap_object(previous_message));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // SetPendingMessage
         //
         // Sets the pending message to the value in the accumulator, and returns the
@@ -12767,7 +10726,7 @@ impl SetPendingMessageAssembler {
 
 impl rt::Destroy for SetPendingMessageAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetPendingMessageAssembler) { SetPendingMessageAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut SetPendingMessageAssembler) { SetPendingMessageAssembler::destroy(&*this) }
 }
 
 /// Throw
@@ -12779,41 +10738,33 @@ pub struct ThrowAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ThrowAssembler, base: InterpreterAssembler);
+
 impl ThrowAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Throw
         //
         // Throws the exception in the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::Throw, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Throw".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            3083,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"Throw".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 3083);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let exception = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        CodeAssembler::call_runtime_with_arg::<Object>(
-            this as *mut CodeAssembler,
-            FunctionId::Throw,
-            TNode::from_t_node_context(context),
-            exception,
-        );
+    pub unsafe fn generate_impl(&self) {
+        let exception = self.get_accumulator();
+        let context = self.get_context();
+        self.call_runtime_with_arg::<Object>(FunctionId::Throw, TNode::from_t_node_context(context), exception);
         // We shouldn't ever return from a throw.
-        InterpreterAssembler::abort(this as *mut InterpreterAssembler, AbortReason::UnexpectedReturnFromThrow);
-        CodeAssembler::unreachable(this as *mut CodeAssembler);
+        self.abort(AbortReason::UnexpectedReturnFromThrow);
+        self.unreachable();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // Throw
         //
         // Throws the exception in the accumulator.
@@ -12822,7 +10773,7 @@ impl ThrowAssembler {
 
 impl rt::Destroy for ThrowAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ThrowAssembler) { ThrowAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ThrowAssembler) { ThrowAssembler::destroy(&*this) }
 }
 
 /// ReThrow
@@ -12834,41 +10785,37 @@ pub struct ReThrowAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ReThrowAssembler, base: InterpreterAssembler);
+
 impl ReThrowAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ReThrow
         //
         // Re-throws the exception in the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::ReThrow, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ReThrow".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ReThrow".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3095,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let exception = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        CodeAssembler::call_runtime_with_arg::<Object>(
-            this as *mut CodeAssembler,
-            FunctionId::ReThrow,
-            TNode::from_t_node_context(context),
-            exception,
-        );
+    pub unsafe fn generate_impl(&self) {
+        let exception = self.get_accumulator();
+        let context = self.get_context();
+        self.call_runtime_with_arg::<Object>(FunctionId::ReThrow, TNode::from_t_node_context(context), exception);
         // We shouldn't ever return from a throw.
-        InterpreterAssembler::abort(this as *mut InterpreterAssembler, AbortReason::UnexpectedReturnFromThrow);
-        CodeAssembler::unreachable(this as *mut CodeAssembler);
+        self.abort(AbortReason::UnexpectedReturnFromThrow);
+        self.unreachable();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // ReThrow
         //
         // Re-throws the exception in the accumulator.
@@ -12877,7 +10824,7 @@ impl ReThrowAssembler {
 
 impl rt::Destroy for ReThrowAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ReThrowAssembler) { ReThrowAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ReThrowAssembler) { ReThrowAssembler::destroy(&*this) }
 }
 
 /// Abort <abort_reason>
@@ -12889,38 +10836,34 @@ pub struct AbortAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(AbortAssembler, base: InterpreterAssembler);
+
 impl AbortAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Abort <abort_reason>
         //
         // Aborts execution (via a call to the runtime function).
         rt::object!(assembler = Self::construct(state, Bytecode::Abort, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Abort".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            3107,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"Abort".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 3107);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let reason = InterpreterAssembler::bytecode_operand_abort_reason(this as *mut InterpreterAssembler, 0);
-        CodeAssembler::call_runtime_with_arg_2::<Object, _>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let reason = self.bytecode_operand_abort_reason(0);
+        self.call_runtime_with_arg_2::<Object, Smi>(
             FunctionId::Abort,
-            TNode::from_t_node_smi(CodeStubAssembler::no_context_constant(this as *mut CodeStubAssembler)),
-            CodeStubAssembler::smi_from_uint32(this as *mut CodeStubAssembler, reason),
+            TNode::from_t_node_smi(self.no_context_constant()),
+            self.smi_from_uint32(reason),
         );
-        CodeAssembler::unreachable(this as *mut CodeAssembler);
+        self.unreachable();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // Abort <abort_reason>
         //
         // Aborts execution (via a call to the runtime function).
@@ -12929,7 +10872,7 @@ impl AbortAssembler {
 
 impl rt::Destroy for AbortAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AbortAssembler) { AbortAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut AbortAssembler) { AbortAssembler::destroy(&*this) }
 }
 
 /// Return
@@ -12941,32 +10884,29 @@ pub struct ReturnAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ReturnAssembler, base: InterpreterAssembler);
+
 impl ReturnAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Return
         //
         // Return the value in the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::Return, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Return".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            3116,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"Return".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 3116);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        CodeAssembler::return_(this as *mut CodeAssembler, accumulator);
+    pub unsafe fn generate_impl(&self) {
+        let accumulator = self.get_accumulator();
+        self.return_(accumulator);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // Return
         //
         // Return the value in the accumulator.
@@ -12975,7 +10915,7 @@ impl ReturnAssembler {
 
 impl rt::Destroy for ReturnAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ReturnAssembler) { ReturnAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ReturnAssembler) { ReturnAssembler::destroy(&*this) }
 }
 
 /// ThrowReferenceErrorIfTdzHole <variable_name>
@@ -12987,61 +10927,53 @@ pub struct ThrowReferenceErrorIfTdzHoleAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ThrowReferenceErrorIfTdzHoleAssembler, base: InterpreterAssembler);
+
 impl ThrowReferenceErrorIfTdzHoleAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ThrowReferenceErrorIfTdzHole <variable_name>
         //
         // Throws an exception if the value in the accumulator is TdzHole.
         rt::object!(assembler = Self::construct(state, Bytecode::ThrowReferenceErrorIfTdzHole, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ThrowReferenceErrorIfTdzHole".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ThrowReferenceErrorIfTdzHole".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3124,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        rt::object!(
-            throw_error = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-        );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_equal(
-                this as *mut CodeStubAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
+        rt::object!(throw_error = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
+        self.goto_if(
+            TNode::from_t_node(self.tagged_equal(
                 TNode::from_t_node_object(value),
-                TNode::from_t_node_tdz_hole(CodeStubAssembler::tdz_hole_constant(this as *mut CodeStubAssembler)),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1127_VALUE.p() }),
+                TNode::from_t_node_tdz_hole(self.tdz_hole_constant()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1064_VALUE.p() }),
             )),
             throw_error,
             GotoHint::None,
         );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, throw_error);
-        let name = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_constant_pool_entry_at_operand_index(this as *mut InterpreterAssembler, 0),
-            Name
-        );
-        CodeAssembler::call_runtime_with_arg_2::<Object, _>(
-            this as *mut CodeAssembler,
+        self.dispatch();
+        self.bind(throw_error);
+        let name = cast!(self, self.load_constant_pool_entry_at_operand_index(0), Object, Name);
+        self.call_runtime_with_arg_2::<Object, Name>(
             FunctionId::ThrowAccessedUninitializedVariable,
-            TNode::from_t_node_context(InterpreterAssembler::get_context(this as *mut InterpreterAssembler)),
+            TNode::from_t_node_context(self.get_context()),
             name,
         );
         // We shouldn't ever return from a throw.
-        InterpreterAssembler::abort(this as *mut InterpreterAssembler, AbortReason::UnexpectedReturnFromThrow);
-        CodeAssembler::unreachable(this as *mut CodeAssembler);
+        self.abort(AbortReason::UnexpectedReturnFromThrow);
+        self.unreachable();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // ThrowReferenceErrorIfTdzHole <variable_name>
         //
         // Throws an exception if the value in the accumulator is TdzHole.
@@ -13051,7 +10983,7 @@ impl ThrowReferenceErrorIfTdzHoleAssembler {
 impl rt::Destroy for ThrowReferenceErrorIfTdzHoleAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ThrowReferenceErrorIfTdzHoleAssembler) {
-        ThrowReferenceErrorIfTdzHoleAssembler::destroy(this)
+        ThrowReferenceErrorIfTdzHoleAssembler::destroy(&*this)
     }
 }
 
@@ -13064,55 +10996,48 @@ pub struct ThrowSuperNotCalledIfTdzHoleAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ThrowSuperNotCalledIfTdzHoleAssembler, base: InterpreterAssembler);
+
 impl ThrowSuperNotCalledIfTdzHoleAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ThrowSuperNotCalledIfTdzHole
         //
         // Throws an exception if the value in the accumulator is TdzHole.
         rt::object!(assembler = Self::construct(state, Bytecode::ThrowSuperNotCalledIfTdzHole, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ThrowSuperNotCalledIfTdzHole".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ThrowSuperNotCalledIfTdzHole".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3148,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        rt::object!(
-            throw_error = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-        );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_equal(
-                this as *mut CodeStubAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
+        rt::object!(throw_error = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
+        self.goto_if(
+            TNode::from_t_node(self.tagged_equal(
                 TNode::from_t_node_object(value),
-                TNode::from_t_node_tdz_hole(CodeStubAssembler::tdz_hole_constant(this as *mut CodeStubAssembler)),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_894_VALUE.p() }),
+                TNode::from_t_node_tdz_hole(self.tdz_hole_constant()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_261_VALUE.p() }),
             )),
             throw_error,
             GotoHint::None,
         );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, throw_error);
-        CodeAssembler::call_runtime::<Object>(
-            this as *mut CodeAssembler,
-            FunctionId::ThrowSuperNotCalled,
-            TNode::from_t_node_context(InterpreterAssembler::get_context(this as *mut InterpreterAssembler)),
-        );
+        self.dispatch();
+        self.bind(throw_error);
+        self.call_runtime::<Object>(FunctionId::ThrowSuperNotCalled, TNode::from_t_node_context(self.get_context()));
         // We shouldn't ever return from a throw.
-        InterpreterAssembler::abort(this as *mut InterpreterAssembler, AbortReason::UnexpectedReturnFromThrow);
-        CodeAssembler::unreachable(this as *mut CodeAssembler);
+        self.abort(AbortReason::UnexpectedReturnFromThrow);
+        self.unreachable();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // ThrowSuperNotCalledIfTdzHole
         //
         // Throws an exception if the value in the accumulator is TdzHole.
@@ -13122,7 +11047,7 @@ impl ThrowSuperNotCalledIfTdzHoleAssembler {
 impl rt::Destroy for ThrowSuperNotCalledIfTdzHoleAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ThrowSuperNotCalledIfTdzHoleAssembler) {
-        ThrowSuperNotCalledIfTdzHoleAssembler::destroy(this)
+        ThrowSuperNotCalledIfTdzHoleAssembler::destroy(&*this)
     }
 }
 
@@ -13136,56 +11061,52 @@ pub struct ThrowSuperAlreadyCalledIfNotTdzHoleAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ThrowSuperAlreadyCalledIfNotTdzHoleAssembler, base: InterpreterAssembler);
+
 impl ThrowSuperAlreadyCalledIfNotTdzHoleAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ThrowSuperAlreadyCalledIfNotTdzHole
         //
         // Throws SuperAlreadyCalled exception if the value in the accumulator is not
         // TdzHole.
         rt::object!(assembler = Self::construct(state, Bytecode::ThrowSuperAlreadyCalledIfNotTdzHole, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ThrowSuperAlreadyCalledIfNotTdzHole".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ThrowSuperAlreadyCalledIfNotTdzHole".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3171,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let value = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        rt::object!(
-            throw_error = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-        );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_not_equal(
-                this as *mut CodeStubAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let value = self.get_accumulator();
+        rt::object!(throw_error = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
+        self.goto_if(
+            TNode::from_t_node(self.tagged_not_equal(
                 TNode::from_t_node_object(value),
-                TNode::from_t_node_tdz_hole(CodeStubAssembler::tdz_hole_constant(this as *mut CodeStubAssembler)),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1835_VALUE.p() }),
+                TNode::from_t_node_tdz_hole(self.tdz_hole_constant()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_408_VALUE.p() }),
             )),
             throw_error,
             GotoHint::None,
         );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, throw_error);
-        CodeAssembler::call_runtime::<Object>(
-            this as *mut CodeAssembler,
+        self.dispatch();
+        self.bind(throw_error);
+        self.call_runtime::<Object>(
             FunctionId::ThrowSuperAlreadyCalledError,
-            TNode::from_t_node_context(InterpreterAssembler::get_context(this as *mut InterpreterAssembler)),
+            TNode::from_t_node_context(self.get_context()),
         );
         // We shouldn't ever return from a throw.
-        InterpreterAssembler::abort(this as *mut InterpreterAssembler, AbortReason::UnexpectedReturnFromThrow);
-        CodeAssembler::unreachable(this as *mut CodeAssembler);
+        self.abort(AbortReason::UnexpectedReturnFromThrow);
+        self.unreachable();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // ThrowSuperAlreadyCalledIfNotTdzHole
         //
         // Throws SuperAlreadyCalled exception if the value in the accumulator is not
@@ -13196,7 +11117,7 @@ impl ThrowSuperAlreadyCalledIfNotTdzHoleAssembler {
 impl rt::Destroy for ThrowSuperAlreadyCalledIfNotTdzHoleAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ThrowSuperAlreadyCalledIfNotTdzHoleAssembler) {
-        ThrowSuperAlreadyCalledIfNotTdzHoleAssembler::destroy(this)
+        ThrowSuperAlreadyCalledIfNotTdzHoleAssembler::destroy(&*this)
     }
 }
 
@@ -13210,61 +11131,55 @@ pub struct ThrowIfNotSuperConstructorAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ThrowIfNotSuperConstructorAssembler, base: InterpreterAssembler);
+
 impl ThrowIfNotSuperConstructorAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ThrowIfNotSuperConstructor <constructor>
         //
         // Throws an exception if the value in |constructor| is not in fact a
         // constructor.
         rt::object!(assembler = Self::construct(state, Bytecode::ThrowIfNotSuperConstructor, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ThrowIfNotSuperConstructor".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ThrowIfNotSuperConstructor".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3194,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let constructor = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            HeapObject
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let constructor = cast!(self, self.load_register_at_operand_index(0), Object, HeapObject);
+        let context = self.get_context();
         rt::object!(
-            is_not_constructor =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
+            is_not_constructor = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred)
         );
-        let constructor_map = CodeStubAssembler::load_map(this as *mut CodeStubAssembler, constructor);
-        CodeAssembler::goto_if_not(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_constructor_map(this as *mut CodeStubAssembler, constructor_map)),
+        let constructor_map = self.load_map(constructor);
+        self.goto_if_not(
+            TNode::from_t_node(self.is_constructor_map(constructor_map)),
             is_not_constructor,
             GotoHint::None,
         );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_not_constructor);
-        let function = InterpreterAssembler::load_function_closure(this as *mut InterpreterAssembler);
-        CodeAssembler::call_runtime_with_2_args_2::<Object, _, _>(
-            this as *mut CodeAssembler,
+        self.dispatch();
+        self.bind(is_not_constructor);
+        let function = self.load_function_closure();
+        self.call_runtime_with_2_args_2::<Object, HeapObject, JSFunction>(
             FunctionId::ThrowNotSuperConstructor,
             TNode::from_t_node_context(context),
             constructor,
             function,
         );
         // We shouldn't ever return from a throw.
-        InterpreterAssembler::abort(this as *mut InterpreterAssembler, AbortReason::UnexpectedReturnFromThrow);
-        CodeAssembler::unreachable(this as *mut CodeAssembler);
+        self.abort(AbortReason::UnexpectedReturnFromThrow);
+        self.unreachable();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // ThrowIfNotSuperConstructor <constructor>
         //
         // Throws an exception if the value in |constructor| is not in fact a
@@ -13275,7 +11190,7 @@ impl ThrowIfNotSuperConstructorAssembler {
 impl rt::Destroy for ThrowIfNotSuperConstructorAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ThrowIfNotSuperConstructorAssembler) {
-        ThrowIfNotSuperConstructorAssembler::destroy(this)
+        ThrowIfNotSuperConstructorAssembler::destroy(&*this)
     }
 }
 
@@ -13292,8 +11207,10 @@ pub struct FindNonDefaultConstructorOrConstructAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(FindNonDefaultConstructorOrConstructAssembler, base: InterpreterAssembler);
+
 impl FindNonDefaultConstructorOrConstructAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // find_non_default_constructor_or_construct <this_function> <new_target> <output>
         //
         // Walks the prototype chain from <this_function>'s super ctor until we see a
@@ -13302,83 +11219,65 @@ impl FindNonDefaultConstructorOrConstructAssembler {
         // Otherwise, stores the first non-default ctor into <output[1]> and false into
         // <output[0]>.
         rt::object!(assembler = Self::construct(state, Bytecode::FindNonDefaultConstructorOrConstruct, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"FindNonDefaultConstructorOrConstruct".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"FindNonDefaultConstructorOrConstruct".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3221,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let context = self.get_context();
         rt::object!(
             TypedCodeAssemblerVariable<Object>,
             constructor = TypedCodeAssemblerVariable::<Object>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 },
-            >(this as *mut CodeAssembler)
+            >(self.p().cast())
         );
         rt::object!(
             found_default_base_ctor = CodeAssemblerLabel::construct_with_merged_variable(
-                this as *mut CodeAssembler,
-                constructor as *mut CodeAssemblerVariable,
+                self.p().cast(),
+                constructor.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
             found_something_else = CodeAssemblerLabel::construct_with_merged_variable(
-                this as *mut CodeAssembler,
-                constructor as *mut CodeAssemblerVariable,
+                self.p().cast(),
+                constructor.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        let this_function = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            JSFunction
-        );
-        CodeStubAssembler::find_non_default_constructor(
-            this as *mut CodeStubAssembler,
-            this_function,
-            constructor,
-            found_default_base_ctor,
-            found_something_else,
-        );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, found_default_base_ctor);
+        let this_function = cast!(self, self.load_register_at_operand_index(0), Object, JSFunction);
+        self.find_non_default_constructor(this_function, constructor, found_default_base_ctor, found_something_else);
+        self.bind(found_default_base_ctor);
         // Create an object directly, without calling the default base ctor.
-        let new_target = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 1);
-        let instance = CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
-            this as *mut CodeAssembler,
+        let new_target = self.load_register_at_operand_index(1);
+        let instance = self.call_builtin_with_2_args::<Object, Object, Object>(
             builtin::FastNewObject,
             TNode::from_t_node_context(context),
-            TypedCodeAssemblerVariable::<Object>::value_object(constructor),
+            constructor.value(),
             new_target,
         );
-        InterpreterAssembler::store_register_pair_at_operand_index(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
-            instance,
-            2,
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, found_something_else);
+        self.store_register_pair_at_operand_index(TNode::from_t_node_true_read_only(self.true_constant()), instance, 2);
+        self.dispatch();
+        self.bind(found_something_else);
         // Not a base ctor (or bailed out).
-        InterpreterAssembler::store_register_pair_at_operand_index(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(this as *mut CodeStubAssembler)),
-            TypedCodeAssemblerVariable::<Object>::value_object(constructor),
+        self.store_register_pair_at_operand_index(
+            TNode::from_t_node_false_read_only(self.false_constant()),
+            constructor.value(),
             2,
         );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // find_non_default_constructor_or_construct <this_function> <new_target> <output>
         //
         // Walks the prototype chain from <this_function>'s super ctor until we see a
@@ -13392,7 +11291,7 @@ impl FindNonDefaultConstructorOrConstructAssembler {
 impl rt::Destroy for FindNonDefaultConstructorOrConstructAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut FindNonDefaultConstructorOrConstructAssembler) {
-        FindNonDefaultConstructorOrConstructAssembler::destroy(this)
+        FindNonDefaultConstructorOrConstructAssembler::destroy(&*this)
     }
 }
 
@@ -13405,38 +11304,36 @@ pub struct DebuggerAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(DebuggerAssembler, base: InterpreterAssembler);
+
 impl DebuggerAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Debugger
         //
         // Call runtime to handle debugger statement.
         rt::object!(assembler = Self::construct(state, Bytecode::Debugger, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Debugger".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"Debugger".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3254,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let result = CodeAssembler::call_runtime::<Object>(
-            this as *mut CodeAssembler,
-            FunctionId::HandleDebuggerStatement,
-            TNode::from_t_node_context(context),
-        );
-        InterpreterAssembler::clobber_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let context = self.get_context();
+        let result =
+            self.call_runtime::<Object>(FunctionId::HandleDebuggerStatement, TNode::from_t_node_context(context));
+        self.clobber_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // Debugger
         //
         // Call runtime to handle debugger statement.
@@ -13445,7 +11342,7 @@ impl DebuggerAssembler {
 
 impl rt::Destroy for DebuggerAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DebuggerAssembler) { DebuggerAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut DebuggerAssembler) { DebuggerAssembler::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -13454,41 +11351,35 @@ pub struct DebugBreak0Assembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(DebugBreak0Assembler, base: InterpreterAssembler);
+
 impl DebugBreak0Assembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         rt::object!(assembler = Self::construct(state, Bytecode::DebugBreak0, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"DebugBreak0".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"DebugBreak0".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3276,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let result_pair = CodeAssembler::call_runtime_with_arg::<PairT<Object, Smi>>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let context = self.get_context();
+        let accumulator = self.get_accumulator();
+        let result_pair = self.call_runtime_with_arg::<PairT<Object, Smi>>(
             FunctionId::DebugBreakOnBytecode,
             TNode::from_t_node_context(context),
             accumulator,
         );
-        let return_value = CodeAssembler::projection::<0, _, _, Object>(this as *mut CodeAssembler, result_pair);
-        let original_bytecode = CodeStubAssembler::smi_untag(
-            this as *mut CodeStubAssembler,
-            CodeAssembler::projection::<1, _, _, Smi>(this as *mut CodeAssembler, result_pair),
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, return_value);
-        InterpreterAssembler::dispatch_to_bytecode_with_optional_star_lookahead(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_int_ptr_t(original_bytecode),
-        );
+        let return_value = self.projection::<0, Object, Smi, Object>(result_pair);
+        let original_bytecode = self.smi_untag(self.projection::<1, Object, Smi, Smi>(result_pair));
+        self.set_accumulator(return_value);
+        self.dispatch_to_bytecode_with_optional_star_lookahead(TNode::from_t_node_int_ptr_t(original_bytecode));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 }
 
 #[repr(C)]
@@ -13497,41 +11388,35 @@ pub struct DebugBreak1Assembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(DebugBreak1Assembler, base: InterpreterAssembler);
+
 impl DebugBreak1Assembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         rt::object!(assembler = Self::construct(state, Bytecode::DebugBreak1, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"DebugBreak1".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"DebugBreak1".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3276,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let result_pair = CodeAssembler::call_runtime_with_arg::<PairT<Object, Smi>>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let context = self.get_context();
+        let accumulator = self.get_accumulator();
+        let result_pair = self.call_runtime_with_arg::<PairT<Object, Smi>>(
             FunctionId::DebugBreakOnBytecode,
             TNode::from_t_node_context(context),
             accumulator,
         );
-        let return_value = CodeAssembler::projection::<0, _, _, Object>(this as *mut CodeAssembler, result_pair);
-        let original_bytecode = CodeStubAssembler::smi_untag(
-            this as *mut CodeStubAssembler,
-            CodeAssembler::projection::<1, _, _, Smi>(this as *mut CodeAssembler, result_pair),
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, return_value);
-        InterpreterAssembler::dispatch_to_bytecode_with_optional_star_lookahead(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_int_ptr_t(original_bytecode),
-        );
+        let return_value = self.projection::<0, Object, Smi, Object>(result_pair);
+        let original_bytecode = self.smi_untag(self.projection::<1, Object, Smi, Smi>(result_pair));
+        self.set_accumulator(return_value);
+        self.dispatch_to_bytecode_with_optional_star_lookahead(TNode::from_t_node_int_ptr_t(original_bytecode));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 }
 
 #[repr(C)]
@@ -13540,41 +11425,35 @@ pub struct DebugBreak2Assembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(DebugBreak2Assembler, base: InterpreterAssembler);
+
 impl DebugBreak2Assembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         rt::object!(assembler = Self::construct(state, Bytecode::DebugBreak2, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"DebugBreak2".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"DebugBreak2".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3276,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let result_pair = CodeAssembler::call_runtime_with_arg::<PairT<Object, Smi>>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let context = self.get_context();
+        let accumulator = self.get_accumulator();
+        let result_pair = self.call_runtime_with_arg::<PairT<Object, Smi>>(
             FunctionId::DebugBreakOnBytecode,
             TNode::from_t_node_context(context),
             accumulator,
         );
-        let return_value = CodeAssembler::projection::<0, _, _, Object>(this as *mut CodeAssembler, result_pair);
-        let original_bytecode = CodeStubAssembler::smi_untag(
-            this as *mut CodeStubAssembler,
-            CodeAssembler::projection::<1, _, _, Smi>(this as *mut CodeAssembler, result_pair),
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, return_value);
-        InterpreterAssembler::dispatch_to_bytecode_with_optional_star_lookahead(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_int_ptr_t(original_bytecode),
-        );
+        let return_value = self.projection::<0, Object, Smi, Object>(result_pair);
+        let original_bytecode = self.smi_untag(self.projection::<1, Object, Smi, Smi>(result_pair));
+        self.set_accumulator(return_value);
+        self.dispatch_to_bytecode_with_optional_star_lookahead(TNode::from_t_node_int_ptr_t(original_bytecode));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 }
 
 #[repr(C)]
@@ -13583,41 +11462,35 @@ pub struct DebugBreak3Assembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(DebugBreak3Assembler, base: InterpreterAssembler);
+
 impl DebugBreak3Assembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         rt::object!(assembler = Self::construct(state, Bytecode::DebugBreak3, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"DebugBreak3".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"DebugBreak3".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3276,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let result_pair = CodeAssembler::call_runtime_with_arg::<PairT<Object, Smi>>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let context = self.get_context();
+        let accumulator = self.get_accumulator();
+        let result_pair = self.call_runtime_with_arg::<PairT<Object, Smi>>(
             FunctionId::DebugBreakOnBytecode,
             TNode::from_t_node_context(context),
             accumulator,
         );
-        let return_value = CodeAssembler::projection::<0, _, _, Object>(this as *mut CodeAssembler, result_pair);
-        let original_bytecode = CodeStubAssembler::smi_untag(
-            this as *mut CodeStubAssembler,
-            CodeAssembler::projection::<1, _, _, Smi>(this as *mut CodeAssembler, result_pair),
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, return_value);
-        InterpreterAssembler::dispatch_to_bytecode_with_optional_star_lookahead(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_int_ptr_t(original_bytecode),
-        );
+        let return_value = self.projection::<0, Object, Smi, Object>(result_pair);
+        let original_bytecode = self.smi_untag(self.projection::<1, Object, Smi, Smi>(result_pair));
+        self.set_accumulator(return_value);
+        self.dispatch_to_bytecode_with_optional_star_lookahead(TNode::from_t_node_int_ptr_t(original_bytecode));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 }
 
 #[repr(C)]
@@ -13626,41 +11499,35 @@ pub struct DebugBreak4Assembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(DebugBreak4Assembler, base: InterpreterAssembler);
+
 impl DebugBreak4Assembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         rt::object!(assembler = Self::construct(state, Bytecode::DebugBreak4, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"DebugBreak4".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"DebugBreak4".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3276,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let result_pair = CodeAssembler::call_runtime_with_arg::<PairT<Object, Smi>>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let context = self.get_context();
+        let accumulator = self.get_accumulator();
+        let result_pair = self.call_runtime_with_arg::<PairT<Object, Smi>>(
             FunctionId::DebugBreakOnBytecode,
             TNode::from_t_node_context(context),
             accumulator,
         );
-        let return_value = CodeAssembler::projection::<0, _, _, Object>(this as *mut CodeAssembler, result_pair);
-        let original_bytecode = CodeStubAssembler::smi_untag(
-            this as *mut CodeStubAssembler,
-            CodeAssembler::projection::<1, _, _, Smi>(this as *mut CodeAssembler, result_pair),
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, return_value);
-        InterpreterAssembler::dispatch_to_bytecode_with_optional_star_lookahead(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_int_ptr_t(original_bytecode),
-        );
+        let return_value = self.projection::<0, Object, Smi, Object>(result_pair);
+        let original_bytecode = self.smi_untag(self.projection::<1, Object, Smi, Smi>(result_pair));
+        self.set_accumulator(return_value);
+        self.dispatch_to_bytecode_with_optional_star_lookahead(TNode::from_t_node_int_ptr_t(original_bytecode));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 }
 
 #[repr(C)]
@@ -13669,41 +11536,35 @@ pub struct DebugBreak5Assembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(DebugBreak5Assembler, base: InterpreterAssembler);
+
 impl DebugBreak5Assembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         rt::object!(assembler = Self::construct(state, Bytecode::DebugBreak5, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"DebugBreak5".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"DebugBreak5".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3276,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let result_pair = CodeAssembler::call_runtime_with_arg::<PairT<Object, Smi>>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let context = self.get_context();
+        let accumulator = self.get_accumulator();
+        let result_pair = self.call_runtime_with_arg::<PairT<Object, Smi>>(
             FunctionId::DebugBreakOnBytecode,
             TNode::from_t_node_context(context),
             accumulator,
         );
-        let return_value = CodeAssembler::projection::<0, _, _, Object>(this as *mut CodeAssembler, result_pair);
-        let original_bytecode = CodeStubAssembler::smi_untag(
-            this as *mut CodeStubAssembler,
-            CodeAssembler::projection::<1, _, _, Smi>(this as *mut CodeAssembler, result_pair),
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, return_value);
-        InterpreterAssembler::dispatch_to_bytecode_with_optional_star_lookahead(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_int_ptr_t(original_bytecode),
-        );
+        let return_value = self.projection::<0, Object, Smi, Object>(result_pair);
+        let original_bytecode = self.smi_untag(self.projection::<1, Object, Smi, Smi>(result_pair));
+        self.set_accumulator(return_value);
+        self.dispatch_to_bytecode_with_optional_star_lookahead(TNode::from_t_node_int_ptr_t(original_bytecode));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 }
 
 #[repr(C)]
@@ -13712,41 +11573,35 @@ pub struct DebugBreak6Assembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(DebugBreak6Assembler, base: InterpreterAssembler);
+
 impl DebugBreak6Assembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         rt::object!(assembler = Self::construct(state, Bytecode::DebugBreak6, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"DebugBreak6".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"DebugBreak6".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3276,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let result_pair = CodeAssembler::call_runtime_with_arg::<PairT<Object, Smi>>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let context = self.get_context();
+        let accumulator = self.get_accumulator();
+        let result_pair = self.call_runtime_with_arg::<PairT<Object, Smi>>(
             FunctionId::DebugBreakOnBytecode,
             TNode::from_t_node_context(context),
             accumulator,
         );
-        let return_value = CodeAssembler::projection::<0, _, _, Object>(this as *mut CodeAssembler, result_pair);
-        let original_bytecode = CodeStubAssembler::smi_untag(
-            this as *mut CodeStubAssembler,
-            CodeAssembler::projection::<1, _, _, Smi>(this as *mut CodeAssembler, result_pair),
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, return_value);
-        InterpreterAssembler::dispatch_to_bytecode_with_optional_star_lookahead(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_int_ptr_t(original_bytecode),
-        );
+        let return_value = self.projection::<0, Object, Smi, Object>(result_pair);
+        let original_bytecode = self.smi_untag(self.projection::<1, Object, Smi, Smi>(result_pair));
+        self.set_accumulator(return_value);
+        self.dispatch_to_bytecode_with_optional_star_lookahead(TNode::from_t_node_int_ptr_t(original_bytecode));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 }
 
 #[repr(C)]
@@ -13755,41 +11610,35 @@ pub struct DebugBreakExtraWideAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(DebugBreakExtraWideAssembler, base: InterpreterAssembler);
+
 impl DebugBreakExtraWideAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         rt::object!(assembler = Self::construct(state, Bytecode::DebugBreakExtraWide, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"DebugBreakExtraWide".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"DebugBreakExtraWide".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3276,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let result_pair = CodeAssembler::call_runtime_with_arg::<PairT<Object, Smi>>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let context = self.get_context();
+        let accumulator = self.get_accumulator();
+        let result_pair = self.call_runtime_with_arg::<PairT<Object, Smi>>(
             FunctionId::DebugBreakOnBytecode,
             TNode::from_t_node_context(context),
             accumulator,
         );
-        let return_value = CodeAssembler::projection::<0, _, _, Object>(this as *mut CodeAssembler, result_pair);
-        let original_bytecode = CodeStubAssembler::smi_untag(
-            this as *mut CodeStubAssembler,
-            CodeAssembler::projection::<1, _, _, Smi>(this as *mut CodeAssembler, result_pair),
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, return_value);
-        InterpreterAssembler::dispatch_to_bytecode_with_optional_star_lookahead(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_int_ptr_t(original_bytecode),
-        );
+        let return_value = self.projection::<0, Object, Smi, Object>(result_pair);
+        let original_bytecode = self.smi_untag(self.projection::<1, Object, Smi, Smi>(result_pair));
+        self.set_accumulator(return_value);
+        self.dispatch_to_bytecode_with_optional_star_lookahead(TNode::from_t_node_int_ptr_t(original_bytecode));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 }
 
 #[repr(C)]
@@ -13798,149 +11647,143 @@ pub struct DebugBreakWideAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(DebugBreakWideAssembler, base: InterpreterAssembler);
+
 impl DebugBreakWideAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         rt::object!(assembler = Self::construct(state, Bytecode::DebugBreakWide, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"DebugBreakWide".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"DebugBreakWide".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3276,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let accumulator = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let result_pair = CodeAssembler::call_runtime_with_arg::<PairT<Object, Smi>>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let context = self.get_context();
+        let accumulator = self.get_accumulator();
+        let result_pair = self.call_runtime_with_arg::<PairT<Object, Smi>>(
             FunctionId::DebugBreakOnBytecode,
             TNode::from_t_node_context(context),
             accumulator,
         );
-        let return_value = CodeAssembler::projection::<0, _, _, Object>(this as *mut CodeAssembler, result_pair);
-        let original_bytecode = CodeStubAssembler::smi_untag(
-            this as *mut CodeStubAssembler,
-            CodeAssembler::projection::<1, _, _, Smi>(this as *mut CodeAssembler, result_pair),
-        );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, return_value);
-        InterpreterAssembler::dispatch_to_bytecode_with_optional_star_lookahead(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_int_ptr_t(original_bytecode),
-        );
+        let return_value = self.projection::<0, Object, Smi, Object>(result_pair);
+        let original_bytecode = self.smi_untag(self.projection::<1, Object, Smi, Smi>(result_pair));
+        self.set_accumulator(return_value);
+        self.dispatch_to_bytecode_with_optional_star_lookahead(TNode::from_t_node_int_ptr_t(original_bytecode));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 }
 
 impl DebugBreak0Assembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
     }
 }
 
 impl DebugBreak1Assembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
     }
 }
 
 impl DebugBreak2Assembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
     }
 }
 
 impl DebugBreak3Assembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
     }
 }
 
 impl DebugBreak4Assembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
     }
 }
 
 impl DebugBreak5Assembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
     }
 }
 
 impl DebugBreak6Assembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
     }
 }
 
 impl DebugBreakExtraWideAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
     }
 }
 
 impl DebugBreakWideAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
     }
 }
 
 impl rt::Destroy for DebugBreak0Assembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DebugBreak0Assembler) { DebugBreak0Assembler::destroy(this) }
+    unsafe fn destroy(this: *mut DebugBreak0Assembler) { DebugBreak0Assembler::destroy(&*this) }
 }
 
 impl rt::Destroy for DebugBreak1Assembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DebugBreak1Assembler) { DebugBreak1Assembler::destroy(this) }
+    unsafe fn destroy(this: *mut DebugBreak1Assembler) { DebugBreak1Assembler::destroy(&*this) }
 }
 
 impl rt::Destroy for DebugBreak2Assembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DebugBreak2Assembler) { DebugBreak2Assembler::destroy(this) }
+    unsafe fn destroy(this: *mut DebugBreak2Assembler) { DebugBreak2Assembler::destroy(&*this) }
 }
 
 impl rt::Destroy for DebugBreak3Assembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DebugBreak3Assembler) { DebugBreak3Assembler::destroy(this) }
+    unsafe fn destroy(this: *mut DebugBreak3Assembler) { DebugBreak3Assembler::destroy(&*this) }
 }
 
 impl rt::Destroy for DebugBreak4Assembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DebugBreak4Assembler) { DebugBreak4Assembler::destroy(this) }
+    unsafe fn destroy(this: *mut DebugBreak4Assembler) { DebugBreak4Assembler::destroy(&*this) }
 }
 
 impl rt::Destroy for DebugBreak5Assembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DebugBreak5Assembler) { DebugBreak5Assembler::destroy(this) }
+    unsafe fn destroy(this: *mut DebugBreak5Assembler) { DebugBreak5Assembler::destroy(&*this) }
 }
 
 impl rt::Destroy for DebugBreak6Assembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DebugBreak6Assembler) { DebugBreak6Assembler::destroy(this) }
+    unsafe fn destroy(this: *mut DebugBreak6Assembler) { DebugBreak6Assembler::destroy(&*this) }
 }
 
 impl rt::Destroy for DebugBreakExtraWideAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DebugBreakExtraWideAssembler) { DebugBreakExtraWideAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut DebugBreakExtraWideAssembler) { DebugBreakExtraWideAssembler::destroy(&*this) }
 }
 
 impl rt::Destroy for DebugBreakWideAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DebugBreakWideAssembler) { DebugBreakWideAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut DebugBreakWideAssembler) { DebugBreakWideAssembler::destroy(&*this) }
 }
 
 /// inc_block_counter <slot>
@@ -13953,43 +11796,42 @@ pub struct IncBlockCounterAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(IncBlockCounterAssembler, base: InterpreterAssembler);
+
 impl IncBlockCounterAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // inc_block_counter <slot>
         //
         // Increment the execution count for the given slot. Used for block code
         // coverage.
         rt::object!(assembler = Self::construct(state, Bytecode::IncBlockCounter, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"IncBlockCounter".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"IncBlockCounter".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3283,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let closure = InterpreterAssembler::load_function_closure(this as *mut InterpreterAssembler);
-        let coverage_array_slot =
-            InterpreterAssembler::bytecode_operand_coverage_slot_smi(this as *mut InterpreterAssembler, 0);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let closure = self.load_function_closure();
+        let coverage_array_slot = self.bytecode_operand_coverage_slot_smi(0);
+        let context = self.get_context();
+        self.call_builtin_with_2_args::<Object, JSFunction, Smi>(
             builtin::IncBlockCounter,
             TNode::from_t_node_context(context),
             closure,
             coverage_array_slot,
         );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // inc_block_counter <slot>
         //
         // Increment the execution count for the given slot. Used for block code
@@ -13999,7 +11841,7 @@ impl IncBlockCounterAssembler {
 
 impl rt::Destroy for IncBlockCounterAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut IncBlockCounterAssembler) { IncBlockCounterAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut IncBlockCounterAssembler) { IncBlockCounterAssembler::destroy(&*this) }
 }
 
 /// for_in_enumerate <receiver>
@@ -14013,65 +11855,52 @@ pub struct ForInEnumerateAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ForInEnumerateAssembler, base: InterpreterAssembler);
+
 impl ForInEnumerateAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // for_in_enumerate <receiver>
         //
         // Enumerates the enumerable keys of the |receiver| and either returns the
         // map of the |receiver| if it has a usable enum cache or a fixed array
         // with the keys to enumerate in the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::ForInEnumerate, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ForInEnumerate".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ForInEnumerate".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3298,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let receiver = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            JSReceiver
-        );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        rt::object!(
-            if_empty = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_runtime = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-        );
-        let receiver_map =
-            CodeStubAssembler::check_enum_cache(this as *mut CodeStubAssembler, receiver, if_empty, if_runtime);
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, TNode::from_t_node_map(receiver_map));
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_empty);
-        let result =
-            TNode::from_t_node_read_only(CodeStubAssembler::empty_fixed_array_constant(this as *mut CodeStubAssembler));
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_fixed_array(result),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_runtime);
-        let result = CodeAssembler::call_runtime_with_arg_2::<Object, _>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let receiver = cast!(self, self.load_register_at_operand_index(0), Object, JSReceiver);
+        let context = self.get_context();
+        rt::object!(if_empty = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_runtime = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
+        let receiver_map = self.check_enum_cache(receiver, if_empty, if_runtime);
+        self.set_accumulator(TNode::from_t_node_map(receiver_map));
+        self.dispatch();
+        self.bind(if_empty);
+        let result = TNode::from_t_node_read_only(self.empty_fixed_array_constant());
+        self.set_accumulator(TNode::from_t_node_fixed_array(result));
+        self.dispatch();
+        self.bind(if_runtime);
+        let result = self.call_runtime_with_arg_2::<Object, JSReceiver>(
             FunctionId::ForInEnumerate,
             TNode::from_t_node_context(context),
             receiver,
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // for_in_enumerate <receiver>
         //
         // Enumerates the enumerable keys of the |receiver| and either returns the
@@ -14082,7 +11911,7 @@ impl ForInEnumerateAssembler {
 
 impl rt::Destroy for ForInEnumerateAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ForInEnumerateAssembler) { ForInEnumerateAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ForInEnumerateAssembler) { ForInEnumerateAssembler::destroy(&*this) }
 }
 
 /// ForInPrepare <cache_info_triple>
@@ -14099,8 +11928,10 @@ pub struct ForInPrepareAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ForInPrepareAssembler, base: InterpreterAssembler);
+
 impl ForInPrepareAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ForInPrepare <cache_info_triple>
         //
         // Returns state for for..in loop execution based on the enumerator in
@@ -14110,56 +11941,46 @@ impl ForInPrepareAssembler {
         // |cache_info_triple + 2|, with the registers holding cache_type, cache_array,
         // and cache_length respectively.
         rt::object!(assembler = Self::construct(state, Bytecode::ForInPrepare, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ForInPrepare".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ForInPrepare".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3331,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
+    pub unsafe fn generate_impl(&self) {
         // The {enumerator} is either a Map, a FixedArray, or a ForInEnumeratorHolder.
-        let enumerator = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler),
-            HeapObject
-        );
-        let vector_index = InterpreterAssembler::bytecode_operand_feedback_slot(this as *mut InterpreterAssembler, 1);
-        let maybe_feedback_vector = InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler);
+        let enumerator = cast!(self, self.get_accumulator(), Object, HeapObject);
+        let vector_index = self.bytecode_operand_feedback_slot(1);
+        let maybe_feedback_vector = self.load_feedback_vector();
         let cache_type = enumerator; // Just to clarify the rename.
         let mut cache_array = TNode::<Union<FixedArray, ForInEnumeratorHolder>>::new();
         let mut cache_length = TNode::<Smi>::new();
-        CodeStubAssembler::for_in_prepare(
-            this as *mut CodeStubAssembler,
+        self.for_in_prepare(
             enumerator,
             vector_index,
             TNode::from_t_node_feedback_vector_union(maybe_feedback_vector),
-            &raw mut cache_array,
-            &raw mut cache_length,
+            cache_array.p(),
+            cache_length.p(),
             UpdateFeedbackMode::OptionalFeedback,
         );
-        InterpreterAssembler::clobber_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_smi(CodeAssembler::smi_constant_i32(this as *mut CodeAssembler, 0)),
-        );
-        InterpreterAssembler::store_register_triple_at_operand_index(
-            this as *mut InterpreterAssembler,
+        self.clobber_accumulator(TNode::from_t_node_smi(self.smi_constant_i32(0)));
+        self.store_register_triple_at_operand_index(
             TNode::from_t_node_heap_object(cache_type),
             TNode::<Object>::from_t_node_fixed_array_union_object(cache_array),
             TNode::from_t_node_smi(cache_length),
             0,
         );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // ForInPrepare <cache_info_triple>
         //
         // Returns state for for..in loop execution based on the enumerator in
@@ -14173,7 +11994,7 @@ impl ForInPrepareAssembler {
 
 impl rt::Destroy for ForInPrepareAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ForInPrepareAssembler) { ForInPrepareAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ForInPrepareAssembler) { ForInPrepareAssembler::destroy(&*this) }
 }
 
 /// ForInNext <receiver> <index> <cache_info_pair>
@@ -14185,257 +12006,177 @@ pub struct ForInNextAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ForInNextAssembler, base: InterpreterAssembler);
+
 impl ForInNextAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ForInNext <receiver> <index> <cache_info_pair>
         //
         // Returns the next enumerable property in the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::ForInNext, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ForInNext".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ForInNext".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3353,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let receiver = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            JSAnyNotSmi
-        );
-        let index = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 1),
-            Smi
-        );
+    pub unsafe fn generate_impl(&self) {
+        let receiver = cast!(self, self.load_register_at_operand_index(0), Object, JSAnyNotSmi);
+        let index = cast!(self, self.load_register_at_operand_index(1), Object, Smi);
         let mut cache_type = TNode::<Object>::new();
         let mut cache_array = TNode::<Object>::new();
-        let mut t = InterpreterAssembler::load_register_pair_at_operand_index(this as *mut InterpreterAssembler, 2);
-        tuple_2::<*mut TNode<Object>, *mut TNode<Object>>::assign_pair(
-            &mut tie_with_2_args::<_, _, tuple_2<*mut TNode<Object>, *mut TNode<Object>>>(
-                &raw mut cache_type,
-                &raw mut cache_array,
-            ),
-            &raw mut t,
-        );
-        let vector_index = InterpreterAssembler::bytecode_operand_feedback_slot(this as *mut InterpreterAssembler, 3);
-        let maybe_feedback_vector = InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler);
+        let mut t = self.load_register_pair_at_operand_index(2);
+        Ptr::to(&mut tie_with_2_args(cache_type.p(), cache_array.p())).assign_pair(t.p());
+        let vector_index = self.bytecode_operand_feedback_slot(3);
+        let maybe_feedback_vector = self.load_feedback_vector();
         // Check if the expected map still matches that of the {receiver}. If so,
         // {cache_array} is the enum cache keys FixedArray.
         rt::object!(
-            if_fast_enum_cache =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
+            if_fast_enum_cache = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
             if_not_fast_enum_cache =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
+                CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
         );
-        let receiver_map =
-            CodeStubAssembler::load_map(this as *mut CodeStubAssembler, TNode::from_t_node_js_any_not_smi(receiver));
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_equal(
-                this as *mut CodeStubAssembler,
+        let receiver_map = self.load_map(TNode::from_t_node_js_any_not_smi(receiver));
+        self.branch_integral_t(
+            TNode::from_t_node(self.tagged_equal(
                 TNode::from_t_node_map(receiver_map),
                 TNode::from_t_node_object(cache_type),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1029_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1700_VALUE.p() }),
             )),
             if_fast_enum_cache,
             if_not_fast_enum_cache,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_fast_enum_cache);
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            CodeStubAssembler::load_fixed_array_element_t_node(
-                this as *mut CodeStubAssembler,
-                cast!(this as *mut CodeAssembler, cache_array, FixedArray),
-                index,
-                0,
-                CheckBounds::Always,
-            ),
+        self.bind(if_fast_enum_cache);
+        self.set_accumulator(self.load_fixed_array_element_t_node::<Smi>(
+            cast!(self, cache_array, Object, FixedArray),
+            index,
+            0,
+            CheckBounds::Always,
+        ));
+        self.dispatch();
+        self.bind(if_not_fast_enum_cache);
+        rt::object!(
+            TypedCodeAssemblerVariable<JSAny>,
+            var_key = TypedCodeAssemblerVariable::<JSAny>::construct::<{ PHI_MACHINE_REPRESENTATION_OF_JS_ANY as u8 }>(
+                self.p().cast()
+            )
         );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_not_fast_enum_cache);
+        rt::object!(if_holder = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(
+            if_fixed_array = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
+        );
+        rt::object!(if_slow = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
+        let instance_type = self.load_instance_type(cast!(self, cache_array, Object, HeapObject));
+        self.branch_integral_t(
+            TNode::from_t_node(self.instance_type_equal(
+                TNode::from_t_node_uint16_t(instance_type),
+                instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32,
+            )),
+            if_holder,
+            if_fixed_array,
+            BranchHint::None,
+        );
+        self.bind(if_holder);
         {
-            rt::object!(
-                TypedCodeAssemblerVariable<JSAny>,
-                var_key = TypedCodeAssemblerVariable::<JSAny>::construct::<
-                    { PHI_MACHINE_REPRESENTATION_OF_JS_ANY as u8 },
-                >(this as *mut CodeAssembler)
+            let holder = cast!(self, cache_array, Object, ForInEnumeratorHolder);
+            let elements_length = self.load_object_field_as::<Smi, MachineTypeOfSmi>(
+                TNode::from_t_node_for_in_enumerator_holder(holder),
+                ObjectTraitsForInEnumeratorHolder::ELEMENTS_LENGTH_OFFSET,
             );
             rt::object!(
-                if_holder =
-                    CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
+                if_elements = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
             );
+            rt::object!(if_named = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
             rt::object!(
-                if_fixed_array =
-                    CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
+                check_validity = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
             );
-            rt::object!(
-                if_slow = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-            );
-            let instance_type = CodeStubAssembler::load_instance_type(
-                this as *mut CodeStubAssembler,
-                cast!(this as *mut CodeAssembler, cache_array, HeapObject),
-            );
-            CodeAssembler::branch_integral_t(
-                this as *mut CodeAssembler,
-                TNode::from_t_node(CodeStubAssembler::instance_type_equal(
-                    this as *mut CodeStubAssembler,
-                    TNode::from_t_node_uint16_t(instance_type),
-                    instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32,
-                )),
-                if_holder,
-                if_fixed_array,
+            self.branch_integral_t(
+                TNode::from_t_node(self.smi_less_than(index, elements_length)),
+                if_elements,
+                if_named,
                 BranchHint::None,
             );
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_holder);
-            {
-                let holder = cast!(this as *mut CodeAssembler, cache_array, ForInEnumeratorHolder);
-                let elements_length = CodeStubAssembler::load_object_field_as::<Smi, MachineTypeOfSmi>(
-                    this as *mut CodeStubAssembler,
-                    TNode::from_t_node_for_in_enumerator_holder(holder),
-                    ObjectTraitsForInEnumeratorHolder::ELEMENTS_LENGTH_OFFSET,
-                );
-                rt::object!(
-                    if_elements =
-                        CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-                );
-                rt::object!(
-                    if_named =
-                        CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-                );
-                rt::object!(
-                    check_validity =
-                        CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-                );
-                CodeAssembler::branch_integral_t(
-                    this as *mut CodeAssembler,
-                    TNode::from_t_node(CodeStubAssembler::smi_less_than(
-                        this as *mut CodeStubAssembler,
-                        index,
-                        elements_length,
-                    )),
-                    if_elements,
-                    if_named,
-                    BranchHint::None,
-                );
-                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_elements);
-                TypedCodeAssemblerVariable::assign(
-                    var_key,
-                    TNode::<JSAny>::from_t_node_string(CodeStubAssembler::number_to_string(
-                        this as *mut CodeStubAssembler,
-                        TNode::from_t_node_smi(index),
-                    )),
-                );
-                CodeAssembler::goto(this as *mut CodeAssembler, check_validity);
-                CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_named);
-                let named_keys = CodeStubAssembler::load_object_field_as::<FixedArray, MachineTypeOf_2<FixedArray>>(
-                    this as *mut CodeStubAssembler,
-                    TNode::from_t_node_for_in_enumerator_holder(holder),
-                    ObjectTraitsForInEnumeratorHolder::NAMED_KEYS_OFFSET,
-                );
-                let named_index = CodeStubAssembler::smi_sub(this as *mut CodeStubAssembler, index, elements_length);
-                TypedCodeAssemblerVariable::assign(
-                    var_key,
-                    cast!(
-                        this as *mut CodeAssembler,
-                        CodeStubAssembler::load_fixed_array_element_t_node(
-                            this as *mut CodeStubAssembler,
-                            named_keys,
-                            named_index,
-                            0,
-                            CheckBounds::Always
-                        ),
-                        JSAny
-                    ),
-                );
-                CodeAssembler::goto(this as *mut CodeAssembler, check_validity);
-                CodeStubAssembler::bind(this as *mut CodeStubAssembler, check_validity);
-                {
-                    rt::object!(
-                        if_holder_valid = CodeAssemblerLabel::construct(
-                            this as *mut CodeAssembler,
-                            CodeAssemblerLabelType::NonDeferred
-                        )
-                    );
-                    CodeAssembler::branch_integral_t(
-                        this as *mut CodeAssembler,
-                        TNode::from_t_node(CodeStubAssembler::check_holder_validity(
-                            this as *mut CodeStubAssembler,
-                            TNode::from_t_node_js_any_not_smi(receiver),
-                            holder,
-                        )),
-                        if_holder_valid,
-                        if_slow,
-                        BranchHint::None,
-                    );
-                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_holder_valid);
-                    // Record feedback in case the FeedbackVector was lazily allocated
-                    // inside the loop (after ForInPrepare). This avoids a deopt on OSR
-                    // or subsequent optimization, because Maglev assumes
-                    // kEnumCacheKeys/kEnumCacheKeysAndIndices when feedback is missing
-                    // (kNone). UpdateFeedback only writes to the slot if the feedback
-                    // value actually changes.
-                    CodeStubAssembler::update_feedback_heap_object(
-                        this as *mut CodeStubAssembler,
-                        CodeAssembler::smi_constant_for_in_feedback(
-                            this as *mut CodeAssembler,
-                            ForInFeedback::EnumeratorHolder,
-                        ),
-                        TNode::from_t_node_feedback_vector_union(maybe_feedback_vector),
-                        vector_index,
-                        UpdateFeedbackMode::OptionalFeedback,
-                    );
-                    InterpreterAssembler::set_accumulator(
-                        this as *mut InterpreterAssembler,
-                        TNode::from_t_node_js_any(TypedCodeAssemblerVariable::value(var_key)),
-                    );
-                    InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
-                }
-            }
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_fixed_array);
-            TypedCodeAssemblerVariable::assign(
-                var_key,
-                cast!(
-                    this as *mut CodeAssembler,
-                    CodeStubAssembler::load_fixed_array_element_t_node(
-                        this as *mut CodeStubAssembler,
-                        cast!(this as *mut CodeAssembler, cache_array, FixedArray),
-                        index,
-                        0,
-                        CheckBounds::Always
-                    ),
-                    JSAny
-                ),
+            self.bind(if_elements);
+            var_key.assign(TNode::<JSAny>::from_t_node_string(self.number_to_string(TNode::from_t_node_smi(index))));
+            self.goto(check_validity);
+            self.bind(if_named);
+            let named_keys = self.load_object_field_as::<FixedArray, MachineTypeOf_2<FixedArray>>(
+                TNode::from_t_node_for_in_enumerator_holder(holder),
+                ObjectTraitsForInEnumeratorHolder::NAMED_KEYS_OFFSET,
             );
-            CodeAssembler::goto(this as *mut CodeAssembler, if_slow);
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_slow);
-            let result = TNode::<Object>::from_t_node_js_any(TorqueGeneratedExportedMacrosAssembler::ForInNextSlow(
-                &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                InterpreterAssembler::get_context(this as *mut InterpreterAssembler),
+            let named_index = self.smi_sub(index, elements_length);
+            var_key.assign(cast!(
+                self,
+                self.load_fixed_array_element_t_node::<Smi>(named_keys, named_index, 0, CheckBounds::Always),
+                Object,
+                JSAny
+            ));
+            self.goto(check_validity);
+            self.bind(check_validity);
+            rt::object!(
+                if_holder_valid = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
+            );
+            self.branch_integral_t(
+                TNode::from_t_node(self.check_holder_validity(TNode::from_t_node_js_any_not_smi(receiver), holder)),
+                if_holder_valid,
+                if_slow,
+                BranchHint::None,
+            );
+            self.bind(if_holder_valid);
+            // Record feedback in case the FeedbackVector was lazily allocated
+            // inside the loop (after ForInPrepare). This avoids a deopt on OSR
+            // or subsequent optimization, because Maglev assumes
+            // kEnumCacheKeys/kEnumCacheKeysAndIndices when feedback is missing
+            // (kNone). UpdateFeedback only writes to the slot if the feedback
+            // value actually changes.
+            self.update_feedback_heap_object(
+                self.smi_constant_for_in_feedback(ForInFeedback::EnumeratorHolder),
+                TNode::from_t_node_feedback_vector_union(maybe_feedback_vector),
+                vector_index,
+                UpdateFeedbackMode::OptionalFeedback,
+            );
+            self.set_accumulator(TNode::from_t_node_js_any(var_key.value()));
+            self.dispatch();
+        }
+        self.bind(if_fixed_array);
+        var_key.assign(cast!(
+            self,
+            self.load_fixed_array_element_t_node::<Smi>(
+                cast!(self, cache_array, Object, FixedArray),
+                index,
+                0,
+                CheckBounds::Always
+            ),
+            Object,
+            JSAny
+        ));
+        self.goto(if_slow);
+        self.bind(if_slow);
+        let result =
+            TNode::<Object>::from_t_node_js_any(self.base_torque_generated_exported_macros_assembler.ForInNextSlow(
+                self.get_context(),
                 vector_index,
                 TNode::from_t_node_js_any_not_smi(receiver),
-                TypedCodeAssemblerVariable::value(var_key),
+                var_key.value(),
                 cache_type,
                 maybe_feedback_vector,
                 UpdateFeedbackMode::OptionalFeedback,
             ));
-            InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, result);
-            InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
-        }
+        self.set_accumulator(result);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // ForInNext <receiver> <index> <cache_info_pair>
         //
         // Returns the next enumerable property in the accumulator.
@@ -14444,7 +12185,7 @@ impl ForInNextAssembler {
 
 impl rt::Destroy for ForInNextAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ForInNextAssembler) { ForInNextAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ForInNextAssembler) { ForInNextAssembler::destroy(&*this) }
 }
 
 /// for_in_step <index>
@@ -14457,44 +12198,37 @@ pub struct ForInStepAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ForInStepAssembler, base: InterpreterAssembler);
+
 impl ForInStepAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // for_in_step <index>
         //
         // Increments the loop counter in register |index| and stores the result
         // back into the same register.
         rt::object!(assembler = Self::construct(state, Bytecode::ForInStep, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ForInStep".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ForInStep".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3454,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let index = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            Smi
-        );
-        let one = CodeAssembler::smi_constant_i32(this as *mut CodeAssembler, 1);
-        let result = CodeStubAssembler::smi_add(this as *mut CodeStubAssembler, index, one);
-        InterpreterAssembler::store_register_at_operand_index(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_smi(result),
-            0,
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let index = cast!(self, self.load_register_at_operand_index(0), Object, Smi);
+        let one = self.smi_constant_i32(1);
+        let result = self.smi_add(index, one);
+        self.store_register_at_operand_index(TNode::from_t_node_smi(result), 0);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // for_in_step <index>
         //
         // Increments the loop counter in register |index| and stores the result
@@ -14504,7 +12238,7 @@ impl ForInStepAssembler {
 
 impl rt::Destroy for ForInStepAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ForInStepAssembler) { ForInStepAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ForInStepAssembler) { ForInStepAssembler::destroy(&*this) }
 }
 
 /// for_of_next <object> <next> <value_done> <call_slot>
@@ -14516,47 +12250,44 @@ pub struct ForOfNextAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ForOfNextAssembler, base: InterpreterAssembler);
+
 impl ForOfNextAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // for_of_next <object> <next> <value_done> <call_slot>
         //
         // Get the next value of the iterable, or TheHole if done.
         rt::object!(assembler = Self::construct(state, Bytecode::ForOfNext, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ForOfNext".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ForOfNext".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3465,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let object = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let next = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 1);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let feedback_vector = InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler);
-        let call_slot = InterpreterAssembler::bytecode_operand_feedback_slot(this as *mut InterpreterAssembler, 2);
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_smi_union_smi_t_node(CodeStubAssembler::for_of_next_helper(
-                this as *mut CodeStubAssembler,
-                context,
-                object,
-                next,
-                feedback_vector,
-                call_slot,
-            )),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+    pub unsafe fn generate_impl(&self) {
+        let object = self.load_register_at_operand_index(0);
+        let next = self.load_register_at_operand_index(1);
+        let context = self.get_context();
+        let feedback_vector = self.load_feedback_vector();
+        let call_slot = self.bytecode_operand_feedback_slot(2);
+        self.set_accumulator(TNode::from_t_node_smi_union_smi_t_node(self.for_of_next_helper(
+            context,
+            object,
+            next,
+            feedback_vector,
+            call_slot,
+        )));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // for_of_next <object> <next> <value_done> <call_slot>
         //
         // Get the next value of the iterable, or TheHole if done.
@@ -14565,7 +12296,7 @@ impl ForOfNextAssembler {
 
 impl rt::Destroy for ForOfNextAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ForOfNextAssembler) { ForOfNextAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ForOfNextAssembler) { ForOfNextAssembler::destroy(&*this) }
 }
 
 /// GetIterator <object>
@@ -14579,35 +12310,31 @@ pub struct GetIteratorAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(GetIteratorAssembler, base: InterpreterAssembler);
+
 impl GetIteratorAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // GetIterator <object>
         //
         // Retrieves the object[Symbol.iterator] method, calls it and stores
         // the result in the accumulator. If the result is not JSReceiver,
         // throw SymbolIteratorInvalid runtime exception.
         rt::object!(assembler = Self::construct(state, Bytecode::GetIterator, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"GetIterator".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"GetIterator".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3483,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let receiver = InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(
-            InterpreterAssembler::load_feedback_vector(this as *mut InterpreterAssembler),
-        );
-        let load_slot =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 1);
-        let call_slot =
-            InterpreterAssembler::bytecode_operand_feedback_slot_tagged_index(this as *mut InterpreterAssembler, 2);
-        let iterator = CodeAssembler::call_builtin_with_4_args::<Object, _, _, _, _>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let receiver = self.load_register_at_operand_index(0);
+        let context = self.get_context();
+        let feedback_vector = TNode::<HeapObject>::from_t_node_feedback_vector_union(self.load_feedback_vector());
+        let load_slot = self.bytecode_operand_feedback_slot_tagged_index(1);
+        let call_slot = self.bytecode_operand_feedback_slot_tagged_index(2);
+        let iterator = self.call_builtin_with_4_args::<Object, Object, TaggedIndex, TaggedIndex, HeapObject>(
             builtin::GetIteratorWithFeedback,
             TNode::from_t_node_context(context),
             receiver,
@@ -14615,16 +12342,16 @@ impl GetIteratorAssembler {
             call_slot,
             feedback_vector,
         );
-        InterpreterAssembler::set_accumulator(this as *mut InterpreterAssembler, iterator);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(iterator);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // GetIterator <object>
         //
         // Retrieves the object[Symbol.iterator] method, calls it and stores
@@ -14635,7 +12362,7 @@ impl GetIteratorAssembler {
 
 impl rt::Destroy for GetIteratorAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut GetIteratorAssembler) { GetIteratorAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut GetIteratorAssembler) { GetIteratorAssembler::destroy(&*this) }
 }
 
 /// array_destructure <reglist> <regcount>
@@ -14648,49 +12375,44 @@ pub struct ArrayDestructureAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ArrayDestructureAssembler, base: InterpreterAssembler);
+
 impl ArrayDestructureAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // array_destructure <reglist> <regcount>
         //
         // Destructures the object in the accumulator into registers starting at
         // <reglist>.
         rt::object!(assembler = Self::construct(state, Bytecode::ArrayDestructure, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayDestructure".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ArrayDestructure".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3501,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let receiver = InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler);
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let outputs = InterpreterAssembler::get_register_list_at_operand_index(this as *mut InterpreterAssembler, 0);
-        CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
-            this as *mut CodeAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let receiver = self.get_accumulator();
+        let context = self.get_context();
+        let outputs = self.get_register_list_at_operand_index(0);
+        self.call_builtin_with_3_args::<Object, Object, Word32T, IntPtrT>(
             builtin::ArrayDestructure,
             TNode::from_t_node_context(context),
             receiver,
             outputs.reg_count(),
             outputs.base_reg_location(),
         );
-        InterpreterAssembler::clobber_accumulator(
-            this as *mut InterpreterAssembler,
-            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                this as *mut CodeStubAssembler,
-            )),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.clobber_accumulator(TNode::from_t_node_undefined_read_only(self.undefined_constant()));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // array_destructure <reglist> <regcount>
         //
         // Destructures the object in the accumulator into registers starting at
@@ -14700,7 +12422,7 @@ impl ArrayDestructureAssembler {
 
 impl rt::Destroy for ArrayDestructureAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ArrayDestructureAssembler) { ArrayDestructureAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ArrayDestructureAssembler) { ArrayDestructureAssembler::destroy(&*this) }
 }
 
 /// Wide
@@ -14712,31 +12434,26 @@ pub struct WideAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(WideAssembler, base: InterpreterAssembler);
+
 impl WideAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Wide
         //
         // Prefix bytecode indicating next bytecode has wide (16-bit) operands.
         rt::object!(assembler = Self::construct(state, Bytecode::Wide, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Wide".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
-            3515,
-        );
-        Self::generate_impl(assembler);
+        state.set_initial_debug_information(c"Wide".p(), c"../../src/interpreter/interpreter-generator.cc".p(), 3515);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterAssembler::dispatch_wide(this as *mut InterpreterAssembler, operand_scale::DOUBLE);
-    }
+    pub unsafe fn generate_impl(&self) { self.dispatch_wide(operand_scale::DOUBLE); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // Wide
         //
         // Prefix bytecode indicating next bytecode has wide (16-bit) operands.
@@ -14745,7 +12462,7 @@ impl WideAssembler {
 
 impl rt::Destroy for WideAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut WideAssembler) { WideAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut WideAssembler) { WideAssembler::destroy(&*this) }
 }
 
 /// ExtraWide
@@ -14757,31 +12474,30 @@ pub struct ExtraWideAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ExtraWideAssembler, base: InterpreterAssembler);
+
 impl ExtraWideAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // ExtraWide
         //
         // Prefix bytecode indicating next bytecode has extra-wide (32-bit) operands.
         rt::object!(assembler = Self::construct(state, Bytecode::ExtraWide, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ExtraWide".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ExtraWide".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3522,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        InterpreterAssembler::dispatch_wide(this as *mut InterpreterAssembler, operand_scale::QUADRUPLE);
-    }
+    pub unsafe fn generate_impl(&self) { self.dispatch_wide(operand_scale::QUADRUPLE); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // ExtraWide
         //
         // Prefix bytecode indicating next bytecode has extra-wide (32-bit) operands.
@@ -14790,7 +12506,7 @@ impl ExtraWideAssembler {
 
 impl rt::Destroy for ExtraWideAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ExtraWideAssembler) { ExtraWideAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ExtraWideAssembler) { ExtraWideAssembler::destroy(&*this) }
 }
 
 /// Illegal
@@ -14802,31 +12518,30 @@ pub struct IllegalAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(IllegalAssembler, base: InterpreterAssembler);
+
 impl IllegalAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // Illegal
         //
         // An invalid bytecode aborting execution if dispatched.
         rt::object!(assembler = Self::construct(state, Bytecode::Illegal, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Illegal".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"Illegal".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3529,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        CodeStubAssembler::abort_with_sandbox_violation(this as *mut CodeStubAssembler);
-    }
+    pub unsafe fn generate_impl(&self) { self.abort_with_sandbox_violation(); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // Illegal
         //
         // An invalid bytecode aborting execution if dispatched.
@@ -14835,7 +12550,7 @@ impl IllegalAssembler {
 
 impl rt::Destroy for IllegalAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut IllegalAssembler) { IllegalAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut IllegalAssembler) { IllegalAssembler::destroy(&*this) }
 }
 
 /// suspend_generator <generator> <first input register> <register count>
@@ -14851,8 +12566,10 @@ pub struct SuspendGeneratorAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(SuspendGeneratorAssembler, base: InterpreterAssembler);
+
 impl SuspendGeneratorAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // suspend_generator <generator> <first input register> <register count>
         // <suspend_id>
         //
@@ -14861,74 +12578,56 @@ impl SuspendGeneratorAssembler {
         // (for debugging purposes) into the generator. Then, returns the value
         // in the accumulator.
         rt::object!(assembler = Self::construct(state, Bytecode::SuspendGenerator, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"SuspendGenerator".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"SuspendGenerator".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3538,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let generator = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            JSGeneratorObject
-        );
+    pub unsafe fn generate_impl(&self) {
+        let generator = cast!(self, self.load_register_at_operand_index(0), Object, JSGeneratorObject);
         let array = cast!(
-            this as *mut CodeAssembler,
-            CodeStubAssembler::load_object_field(
-                this as *mut CodeStubAssembler,
+            self,
+            self.load_object_field(
                 TNode::from_t_node_js_generator_object(generator),
                 offset_of!(JSGeneratorObject, parameters_and_registers) as i32
             ),
+            Object,
             FixedArray
         );
-        let context = InterpreterAssembler::get_context(this as *mut InterpreterAssembler);
-        let registers = InterpreterAssembler::get_register_list_at_operand_index(this as *mut InterpreterAssembler, 1);
-        let suspend_id = InterpreterAssembler::bytecode_operand_u_imm_smi(this as *mut InterpreterAssembler, 3);
-        InterpreterAssembler::export_parameters_and_register_file(
-            this as *mut InterpreterAssembler,
-            array,
-            &raw const registers,
-        );
-        CodeStubAssembler::store_object_field_object(
-            this as *mut CodeStubAssembler,
+        let context = self.get_context();
+        let registers = self.get_register_list_at_operand_index(1);
+        let suspend_id = self.bytecode_operand_u_imm_smi(3);
+        self.export_parameters_and_register_file(array, registers.p());
+        self.store_object_field_object(
             TNode::from_t_node_js_generator_object(generator),
             offset_of!(JSGeneratorObject, context) as i32,
             TNode::from_t_node_context(context),
         );
-        CodeStubAssembler::store_object_field(
-            this as *mut CodeStubAssembler,
+        self.store_object_field(
             TNode::from_t_node_js_generator_object(generator),
             offset_of!(JSGeneratorObject, continuation) as i32,
             suspend_id,
         );
         // Store the bytecode offset in the [input_or_debug_pos] field, to be used by
         // the inspector.
-        let offset = CodeStubAssembler::smi_tag(
-            this as *mut CodeStubAssembler,
-            InterpreterAssembler::bytecode_offset(this as *mut InterpreterAssembler),
-        );
-        CodeStubAssembler::store_object_field(
-            this as *mut CodeStubAssembler,
+        let offset = self.smi_tag(self.bytecode_offset());
+        self.store_object_field(
             TNode::from_t_node_js_generator_object(generator),
             offset_of!(JSGeneratorObject, input_or_debug_pos) as i32,
             offset,
         );
-        CodeAssembler::return_(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::get_accumulator(this as *mut InterpreterAssembler),
-        );
+        self.return_(self.get_accumulator());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // suspend_generator <generator> <first input register> <register count>
         // <suspend_id>
         //
@@ -14941,7 +12640,7 @@ impl SuspendGeneratorAssembler {
 
 impl rt::Destroy for SuspendGeneratorAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SuspendGeneratorAssembler) { SuspendGeneratorAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut SuspendGeneratorAssembler) { SuspendGeneratorAssembler::destroy(&*this) }
 }
 
 /// switch_on_generator_state <generator> <table_start> <table_length>
@@ -14957,8 +12656,10 @@ pub struct SwitchOnGeneratorStateAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(SwitchOnGeneratorStateAssembler, base: InterpreterAssembler);
+
 impl SwitchOnGeneratorStateAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // switch_on_generator_state <generator> <table_start> <table_length>
         //
         // If |generator| is undefined, falls through. Otherwise, loads the
@@ -14967,103 +12668,80 @@ impl SwitchOnGeneratorStateAssembler {
         // generator's state by looking up the generator state in a jump table in the
         // constant pool, starting at |table_start|, and of length |table_length|.
         rt::object!(assembler = Self::construct(state, Bytecode::SwitchOnGeneratorState, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"SwitchOnGeneratorState".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"SwitchOnGeneratorState".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3567,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let maybe_generator =
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0);
-        rt::object!(
-            fallthrough =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_equal(
-                this as *mut CodeStubAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let maybe_generator = self.load_register_at_operand_index(0);
+        rt::object!(fallthrough = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        self.goto_if(
+            TNode::from_t_node(self.tagged_equal(
                 TNode::from_t_node_object(maybe_generator),
-                TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                    this as *mut CodeStubAssembler,
-                )),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_628_VALUE.p() }),
+                TNode::from_t_node_undefined_read_only(self.undefined_constant()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_878_VALUE.p() }),
             )),
             fallthrough,
             GotoHint::None,
         );
-        let generator = cast!(this as *mut CodeAssembler, maybe_generator, JSGeneratorObject);
+        let generator = cast!(self, maybe_generator, Object, JSGeneratorObject);
         let state = cast!(
-            this as *mut CodeAssembler,
-            CodeStubAssembler::load_object_field(
-                this as *mut CodeStubAssembler,
+            self,
+            self.load_object_field(
                 TNode::from_t_node_js_generator_object(generator),
                 offset_of!(JSGeneratorObject, continuation) as i32
             ),
+            Object,
             Smi
         );
-        let new_state =
-            CodeAssembler::smi_constant_i32(this as *mut CodeAssembler, JSGeneratorObject::GENERATOR_EXECUTING);
-        CodeStubAssembler::store_object_field(
-            this as *mut CodeStubAssembler,
+        let new_state = self.smi_constant_i32(JSGeneratorObject::GENERATOR_EXECUTING);
+        self.store_object_field(
             TNode::from_t_node_js_generator_object(generator),
             offset_of!(JSGeneratorObject, continuation) as i32,
             new_state,
         );
         let context = cast!(
-            this as *mut CodeAssembler,
-            CodeStubAssembler::load_object_field(
-                this as *mut CodeStubAssembler,
+            self,
+            self.load_object_field(
                 TNode::from_t_node_js_generator_object(generator),
                 offset_of!(JSGeneratorObject, context) as i32
             ),
+            Object,
             Context
         );
-        InterpreterAssembler::set_context(this as *mut InterpreterAssembler, context);
-        let table_start =
-            InterpreterAssembler::bytecode_operand_constant_pool_index(this as *mut InterpreterAssembler, 1);
-        let table_length = InterpreterAssembler::bytecode_operand_u_imm_word(this as *mut InterpreterAssembler, 2);
+        self.set_context(context);
+        let table_start = self.bytecode_operand_constant_pool_index(1);
+        let table_length = self.bytecode_operand_u_imm_word(2);
         // The state must be a Smi.
-        let case_value = CodeStubAssembler::smi_untag(this as *mut CodeStubAssembler, state);
+        let case_value = self.smi_untag(state);
         // When the sandbox is enabled, the generator state must be assumed to be
         // untrusted as it is located inside the sandbox, so validate it here.
-        CodeStubAssembler::fast_check(
-            this as *mut CodeStubAssembler,
-            CodeAssembler::uint_ptr_less_than(
-                this as *mut CodeAssembler,
+        self.fast_check(
+            self.uint_ptr_less_than(
                 TNode::from_t_node_int_ptr_t(case_value),
                 TNode::from_t_node_uint_ptr_t(table_length),
             ),
         );
-        let entry = CodeAssembler::int_ptr_add_word_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_uint_ptr_t(table_start),
-            TNode::from_t_node_int_ptr_t(case_value),
-        );
-        let constant_entry = InterpreterAssembler::load_constant_pool_entry(this as *mut InterpreterAssembler, entry);
-        CodeStubAssembler::fast_check(
-            this as *mut CodeStubAssembler,
-            CodeStubAssembler::tagged_is_smi(this as *mut CodeStubAssembler, TNode::from_t_node_object(constant_entry)),
-        );
-        let relative_jump = CodeStubAssembler::smi_untag(
-            this as *mut CodeStubAssembler,
-            cast!(this as *mut CodeAssembler, constant_entry, Smi),
-        );
-        InterpreterAssembler::jump(this as *mut InterpreterAssembler, relative_jump);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, fallthrough);
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        let entry = self
+            .int_ptr_add_word_t(TNode::from_t_node_uint_ptr_t(table_start), TNode::from_t_node_int_ptr_t(case_value));
+        let constant_entry = self.load_constant_pool_entry(entry);
+        self.fast_check(self.tagged_is_smi(TNode::from_t_node_object(constant_entry)));
+        let relative_jump = self.smi_untag(cast!(self, constant_entry, Object, Smi));
+        self.jump(relative_jump);
+        self.bind(fallthrough);
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // switch_on_generator_state <generator> <table_start> <table_length>
         //
         // If |generator| is undefined, falls through. Otherwise, loads the
@@ -15076,7 +12754,7 @@ impl SwitchOnGeneratorStateAssembler {
 
 impl rt::Destroy for SwitchOnGeneratorStateAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SwitchOnGeneratorStateAssembler) { SwitchOnGeneratorStateAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut SwitchOnGeneratorStateAssembler) { SwitchOnGeneratorStateAssembler::destroy(&*this) }
 }
 
 /// resume_generator <generator> <first output register> <register count>
@@ -15089,60 +12767,52 @@ pub struct ResumeGeneratorAssembler {
     pub base: InterpreterAssembler,
 }
 
+rt::derives!(ResumeGeneratorAssembler, base: InterpreterAssembler);
+
 impl ResumeGeneratorAssembler {
-    pub unsafe fn generate(state: *mut CodeAssemblerState, scale: OperandScale) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>, scale: OperandScale) {
         // resume_generator <generator> <first output register> <register count>
         //
         // Imports the register file stored in the generator and marks the generator
         // state as executing.
         rt::object!(assembler = Self::construct(state, Bytecode::ResumeGenerator, scale));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ResumeGenerator".as_ptr(),
-            c"../../src/interpreter/interpreter-generator.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ResumeGenerator".p(),
+            c"../../src/interpreter/interpreter-generator.cc".p(),
             3611,
         );
-        Self::generate_impl(assembler);
+        assembler.generate_impl();
     }
 
-    pub unsafe fn generate_impl(this: *mut Self) {
-        let generator = cast!(
-            this as *mut CodeAssembler,
-            InterpreterAssembler::load_register_at_operand_index(this as *mut InterpreterAssembler, 0),
-            JSGeneratorObject
-        );
-        let registers = InterpreterAssembler::get_register_list_at_operand_index(this as *mut InterpreterAssembler, 1);
-        InterpreterAssembler::import_register_file(
-            this as *mut InterpreterAssembler,
+    pub unsafe fn generate_impl(&self) {
+        let generator = cast!(self, self.load_register_at_operand_index(0), Object, JSGeneratorObject);
+        let registers = self.get_register_list_at_operand_index(1);
+        self.import_register_file(
             cast!(
-                this as *mut CodeAssembler,
-                CodeStubAssembler::load_object_field(
-                    this as *mut CodeStubAssembler,
+                self,
+                self.load_object_field(
                     TNode::from_t_node_js_generator_object(generator),
                     offset_of!(JSGeneratorObject, parameters_and_registers) as i32
                 ),
+                Object,
                 FixedArray
             ),
-            &raw const registers,
+            registers.p(),
         );
         // Return the generator's input_or_debug_pos in the accumulator.
-        InterpreterAssembler::set_accumulator(
-            this as *mut InterpreterAssembler,
-            CodeStubAssembler::load_object_field(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_js_generator_object(generator),
-                offset_of!(JSGeneratorObject, input_or_debug_pos) as i32,
-            ),
-        );
-        InterpreterAssembler::dispatch(this as *mut InterpreterAssembler);
+        self.set_accumulator(self.load_object_field(
+            TNode::from_t_node_js_generator_object(generator),
+            offset_of!(JSGeneratorObject, input_or_debug_pos) as i32,
+        ));
+        self.dispatch();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterAssembler::destroy(this as *mut InterpreterAssembler); }
+    pub unsafe fn destroy(&self) { InterpreterAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, bytecode: Bytecode, scale: OperandScale) {
-        InterpreterAssembler::construct(this as *mut InterpreterAssembler, state, bytecode, scale);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, bytecode: Bytecode, scale: OperandScale) {
+        InterpreterAssembler::construct(self, state, bytecode, scale);
         // resume_generator <generator> <first output register> <register count>
         //
         // Imports the register file stored in the generator and marks the generator
@@ -15152,14 +12822,14 @@ impl ResumeGeneratorAssembler {
 
 impl rt::Destroy for ResumeGeneratorAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ResumeGeneratorAssembler) { ResumeGeneratorAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ResumeGeneratorAssembler) { ResumeGeneratorAssembler::destroy(&*this) }
 }
 
 pub unsafe fn generate_bytecode_handler_tsa(
-    data: *mut PipelineData,
-    isolate: *mut Isolate,
-    graph: *mut Graph,
-    zone: *mut Zone,
+    data: Ptr<PipelineData>,
+    isolate: Ptr<Isolate>,
+    graph: Ptr<Graph>,
+    zone: Ptr<Zone>,
     bytecode: Bytecode,
     operand_scale: OperandScale,
 ) {
@@ -15374,7 +13044,7 @@ pub unsafe fn generate_bytecode_handler_tsa(
 }
 
 pub unsafe fn generate_bytecode_handler(
-    state: *mut CodeAssemblerState,
+    state: Ptr<CodeAssemblerState>,
     bytecode: Bytecode,
     operand_scale: OperandScale,
 ) {

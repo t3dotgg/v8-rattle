@@ -11,41 +11,42 @@ use crate::src::compiler::turboshaft::runtime_call_descriptors::{BigIntUnaryOpAr
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
+use rt::{Place as _, Ptr, Text as _};
 
 impl BigIntUnaryOpArguments {
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<BigInt>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_smi(
-        this: *const Self,
+        &self,
         arg: V<Smi>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl ReThrowArguments {
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }

@@ -4,27 +4,24 @@
 //
 // From src/baseline/bytecode-offset-iterator.cc, src/baseline/bytecode-offset-iterator.h
 
-use std::ptr;
-use crate::include::v8_maybe::Dtor;
-use crate::lib::optional::optional;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::lib::optional::optional_3;
 use crate::src::base::vlq::vlq_decode_unsigned_str;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::FUNCTION_ENTRY_BYTECODE_OFFSET;
-use crate::src::handles::handles::Handle;
+use crate::src::handles::handles::Handle_2;
 use crate::src::heap::gc_callbacks::GCCallbacksInSafepoint;
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::interpreter::bytecode_array_iterator::BytecodeArrayIterator;
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase, TrustedByteArray};
+use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::tagged::Tagged;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeOffsetIterator {
-    pub mapping_table: Handle<TrustedByteArray>,
-    pub data_start_address: *mut u8,
+    pub mapping_table: Handle_2<TrustedByteArray>,
+    pub data_start_address: Ptr<u8>,
     pub data_length: u32,
     pub current_index: u32,
     pub current_pc_start_offset: usize,
@@ -32,156 +29,126 @@ pub struct BytecodeOffsetIterator {
     pub current_bytecode_offset: i32,
     pub bytecode_handle_storage: Tagged<BytecodeArray>,
     pub bytecode_iterator: BytecodeArrayIterator,
-    pub local_heap: *mut LocalHeap,
-    pub no_gc: optional<DisallowGarbageCollection>,
+    pub local_heap: Ptr<LocalHeap>,
+    pub no_gc: optional_3<DisallowGarbageCollection>,
 }
 
 impl BytecodeOffsetIterator {
     #[inline]
-    pub unsafe fn advance(this: *mut Self) {
-        rt::dcheck!(!Self::done(this));
-        (*this).current_pc_start_offset = (*this).current_pc_end_offset;
-        let v = Self::read_position(this) as usize;
-        (*this).current_pc_end_offset = (*this).current_pc_end_offset.wrapping_add(v);
-        (*this).current_bytecode_offset = BytecodeArrayIterator::current_offset(&raw const (*this).bytecode_iterator);
-        BytecodeArrayIterator::advance(&raw mut (*this).bytecode_iterator);
+    pub unsafe fn advance(&self) {
+        rt::dcheck!(!self.done());
+        self.m().current_pc_start_offset = self.current_pc_end_offset;
+        let v = self.read_position() as usize;
+        self.m().current_pc_end_offset = self.current_pc_end_offset.wrapping_add(v);
+        self.m().current_bytecode_offset = self.bytecode_iterator.current_offset();
+        self.bytecode_iterator.advance();
     }
 
     #[inline]
-    pub unsafe fn advance_to_bytecode_offset(this: *mut Self, bytecode_offset: i32) {
-        while Self::current_bytecode_offset(this) < bytecode_offset {
-            Self::advance(this);
+    pub unsafe fn advance_to_bytecode_offset(&self, bytecode_offset: i32) {
+        while self.current_bytecode_offset() < bytecode_offset {
+            self.advance();
         }
-        rt::dcheck!(bytecode_offset == Self::current_bytecode_offset(this));
+        rt::dcheck!(bytecode_offset == self.current_bytecode_offset());
     }
 
     #[inline]
-    pub unsafe fn advance_to_pc_offset(this: *mut Self, pc_offset: usize) {
+    pub unsafe fn advance_to_pc_offset(&self, pc_offset: usize) {
         // The caller bounds pc_offset to instruction_size, which is rounded up to
         // METADATA_ALIGNMENT past the last table-mapped PC. Advance() only guards
         // against walking past done() under DCHECK, so check done() here in release
         // builds too -- otherwise an offset in the alignment padding over-reads the
         // table.
-        while !Self::done(this) && Self::current_pc_end_offset(this) < pc_offset {
-            Self::advance(this);
+        while !self.done() && self.current_pc_end_offset() < pc_offset {
+            self.advance();
         }
-        rt::dcheck!(pc_offset > Self::current_pc_start_offset(this));
-        rt::dcheck!(pc_offset <= Self::current_pc_end_offset(this));
+        rt::dcheck!(pc_offset > self.current_pc_start_offset());
+        rt::dcheck!(pc_offset <= self.current_pc_end_offset());
     }
 
     /// For this iterator, done() means that it is not safe to Advance().
     /// Values are cached, so reads are always allowed.
     #[inline]
-    pub unsafe fn done(this: *const Self) -> bool { (*this).current_index >= (*this).data_length }
+    pub unsafe fn done(&self) -> bool { self.current_index >= self.data_length }
 
     #[inline]
-    pub unsafe fn current_pc_start_offset(this: *const Self) -> usize { (*this).current_pc_start_offset }
+    pub unsafe fn current_pc_start_offset(&self) -> usize { self.current_pc_start_offset }
 
     #[inline]
-    pub unsafe fn current_pc_end_offset(this: *const Self) -> usize { (*this).current_pc_end_offset }
+    pub unsafe fn current_pc_end_offset(&self) -> usize { self.current_pc_end_offset }
 
     #[inline]
-    pub unsafe fn current_bytecode_offset(this: *const Self) -> i32 { (*this).current_bytecode_offset }
+    pub unsafe fn current_bytecode_offset(&self) -> i32 { self.current_bytecode_offset }
 
     #[inline]
-    pub unsafe fn update_pointers_callback(iterator: *mut rt::c_void) { Self::update_pointers(iterator as *mut Self); }
+    pub unsafe fn update_pointers_callback(iterator: Ptr<rt::c_void>) { iterator.cast::<Self>().update_pointers(); }
+
+    #[cfg(not(feature = "libv8.so"))]
+    pub unsafe fn update_pointers_callback_plain(p0: *mut rt::c_void) { Self::update_pointers_callback(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn read_position(this: *mut Self) -> u32 {
-        vlq_decode_unsigned_str((*this).data_start_address, &raw mut (*this).current_index as *mut i32)
+    pub unsafe fn read_position(&self) -> u32 {
+        vlq_decode_unsigned_str(self.data_start_address, self.current_index.p().cast())
     }
 }
 
 impl rt::Destroy for BytecodeOffsetIterator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BytecodeOffsetIterator) { BytecodeOffsetIterator::destroy(this) }
+    unsafe fn destroy(this: *mut BytecodeOffsetIterator) { BytecodeOffsetIterator::destroy(&*this) }
 }
 
 impl BytecodeOffsetIterator {
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn construct(
-        this: *mut Self,
-        mapping_table: Handle<TrustedByteArray>,
-        bytecodes: Handle<BytecodeArray>,
-    ) {
-        (*this).mapping_table = mapping_table;
-        (*this).data_start_address = PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
-            (*this).mapping_table.arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
-        );
-        (*this).data_length = *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
-            (*this).mapping_table.arrow().arrow() as *const TrustedFixedArrayBase,
-        ));
-        (*this).current_index = 0;
-        (*this).bytecode_handle_storage = Tagged::new();
-        BytecodeArrayIterator::construct(&raw mut (*this).bytecode_iterator, bytecodes, 0);
-        (*this).local_heap = LocalHeap::current();
-        (*this).no_gc = optional::new();
-        LocalHeap::add_gc_epilogue_callback(
-            (*this).local_heap,
-            Some(Self::update_pointers_callback),
-            this as *mut rt::c_void,
+    pub unsafe fn construct(&self, mapping_table: Handle_2<TrustedByteArray>, bytecodes: Handle_2<BytecodeArray>) {
+        self.m().mapping_table = mapping_table;
+        self.m().data_start_address = self.mapping_table.begin();
+        self.m().data_length = *Ptr::to(&mut self.mapping_table.ulength()).value_move();
+        self.m().current_index = 0;
+        self.m().bytecode_handle_storage = <Tagged<BytecodeArray>>::new();
+        self.bytecode_iterator.construct(bytecodes, 0);
+        self.m().local_heap = LocalHeap::current();
+        self.m().no_gc = optional_3::<DisallowGarbageCollection>::new();
+        self.local_heap.add_gc_epilogue_callback(
+            Some(Self::update_pointers_callback_plain),
+            self.p().cast(),
             GCCallbacksInSafepoint::ALL,
         );
-        Self::initialize(this);
+        self.initialize();
     }
 
     /// Non-handlified version for use when no GC can happen.
-    pub unsafe fn construct_tagged(
-        this: *mut Self,
-        mapping_table: Tagged<TrustedByteArray>,
-        bytecodes: Tagged<BytecodeArray>,
-    ) {
-        (*this).mapping_table = Handle::new();
-        (*this).data_start_address = PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
-            mapping_table.arrow() as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
-        );
-        (*this).data_length = *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
-            mapping_table.arrow() as *const TrustedFixedArrayBase,
-        ));
-        (*this).current_index = 0;
-        (*this).bytecode_handle_storage = bytecodes;
-        BytecodeArrayIterator::construct(
-            &raw mut (*this).bytecode_iterator,
-            Handle::with_location(&raw mut (*this).bytecode_handle_storage as *mut usize),
-            0,
-        );
-        (*this).local_heap = ptr::null_mut();
-        (*this).no_gc = optional::new();
-        optional::emplace_0_3(&raw mut (*this).no_gc);
-        Self::initialize(this);
+    pub unsafe fn construct_tagged(&self, mapping_table: Tagged<TrustedByteArray>, bytecodes: Tagged<BytecodeArray>) {
+        self.m().mapping_table = Handle_2::<TrustedByteArray>::new();
+        self.m().data_start_address = mapping_table.begin();
+        self.m().data_length = *Ptr::to(&mut mapping_table.ulength()).value_move();
+        self.m().current_index = 0;
+        self.m().bytecode_handle_storage = bytecodes;
+        self.bytecode_iterator.construct(Handle_2::with_location(self.bytecode_handle_storage.p().cast()), 0);
+        self.m().local_heap = Ptr::null();
+        self.m().no_gc = optional_3::<DisallowGarbageCollection>::new();
+        self.no_gc.emplace_2();
+        self.initialize();
     }
 
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn destroy(this: *mut Self) {
-        if !(*this).local_heap.is_null() {
-            LocalHeap::remove_gc_epilogue_callback(
-                (*this).local_heap,
-                Some(Self::update_pointers_callback),
-                this as *mut rt::c_void,
-            );
+    pub unsafe fn destroy(&self) {
+        if !self.local_heap.is_null() {
+            self.local_heap.remove_gc_epilogue_callback(Some(Self::update_pointers_callback_plain), self.p().cast());
         }
-        BytecodeArrayIterator::destroy(&raw mut (*this).bytecode_iterator);
+        self.bytecode_iterator.destroy();
     }
-}
 
-rt::forward!(BytecodeOffsetIterator as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl BytecodeOffsetIterator {
-    pub unsafe fn initialize(this: *mut Self) {
+    pub unsafe fn initialize(&self) {
         // Initialize values for the prologue.
         // The first recorded position is at the start of the first bytecode.
-        (*this).current_pc_start_offset = 0;
-        (*this).current_pc_end_offset = Self::read_position(this) as usize;
-        (*this).current_bytecode_offset = FUNCTION_ENTRY_BYTECODE_OFFSET;
+        self.m().current_pc_start_offset = 0;
+        self.m().current_pc_end_offset = self.read_position() as usize;
+        self.m().current_bytecode_offset = FUNCTION_ENTRY_BYTECODE_OFFSET;
     }
 
-    pub unsafe fn update_pointers(this: *mut Self) {
-        rt::dcheck!(!(*this).mapping_table.base.is_null());
-        (*this).data_start_address = PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
-            (*this).mapping_table.arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
-        );
+    pub unsafe fn update_pointers(&self) {
+        rt::dcheck!(!self.mapping_table.base.is_null());
+        self.m().data_start_address = self.mapping_table.begin();
     }
 }
 

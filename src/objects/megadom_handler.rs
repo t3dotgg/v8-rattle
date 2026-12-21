@@ -11,6 +11,9 @@ use crate::src::objects::tagged::TaggedUnion;
 use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::MaybeObject;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -20,38 +23,41 @@ pub struct MegaDomHandler {
     pub context: TaggedMember<MaybeObject>,
 }
 
+rt::derives!(MegaDomHandler, base: HeapObject);
+
 impl MegaDomHandler {
     #[inline]
     pub unsafe fn accessor(
-        this: *const Self,
+        &self,
         p1: AcquireLoadTag,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        TaggedMember::acquire_load(&raw const (*this).accessor)
+        self.accessor
+            .acquire_load::<TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>>()
     }
 
     #[inline]
     pub unsafe fn set_accessor(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::release_store(&raw mut (*this).accessor, this as *mut HeapObject, value, mode);
+        self.accessor.release_store(self.p().cast(), value, mode);
     }
 
     #[inline]
     pub unsafe fn context(
-        this: *const Self,
+        &self,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        (*this).context.load_4()
+        self.context.load_4()
     }
 
     #[inline]
     pub unsafe fn set_context(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::store_heap_object_ptr_3(&raw mut (*this).context, this as *mut HeapObject, value, mode);
+        self.context.store_heap_object_ptr_3(self.p().cast(), value, mode);
     }
 }

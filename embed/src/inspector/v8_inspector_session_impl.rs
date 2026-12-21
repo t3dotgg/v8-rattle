@@ -7,7 +7,6 @@
 
 use super::*;
 use crate::include::v8_inspector::ManagedChannelVtable;
-use crate::lib::functional::__policy_func;
 use crate::src::inspector::v8_inspector_impl::V8InspectorImplVtable;
 
 #[repr(C)]
@@ -15,169 +14,174 @@ use crate::src::inspector::v8_inspector_impl::V8InspectorImplVtable;
 pub struct V8InspectorSessionImplVtable {
     pub destroy: unsafe extern "C" fn(*mut V8InspectorSessionImpl),
     pub delete: unsafe extern "C" fn(*mut V8InspectorSessionImpl),
-    pub add_inspected_object: unsafe extern "C" fn(*mut V8InspectorSessionImpl, usize),
-    pub dispatch_protocol_message: unsafe extern "C" fn(*mut V8InspectorSessionImpl, StringView, StringView),
+    pub add_inspected_object: unsafe extern "C" fn(*mut V8InspectorSessionImpl, u64),
+    pub dispatch_protocol_message:
+        unsafe extern "C" fn(*mut V8InspectorSessionImpl, rt::InMemory<[u64; 3]>, rt::InMemory<[u64; 3]>),
     pub state: unsafe extern "C" fn(*mut vector<u8, allocator<u8>>, *mut V8InspectorSessionImpl),
     pub supported_domains: unsafe extern "C" fn(*mut VectorDomain, *mut V8InspectorSessionImpl),
-    pub schedule_pause_on_next_statement: unsafe extern "C" fn(*mut V8InspectorSessionImpl, StringView, StringView),
+    pub schedule_pause_on_next_statement:
+        unsafe extern "C" fn(*mut V8InspectorSessionImpl, rt::InMemory<[u64; 3]>, rt::InMemory<[u64; 3]>),
     pub cancel_pause_on_next_statement: unsafe extern "C" fn(*mut V8InspectorSessionImpl),
-    pub break_program: unsafe extern "C" fn(*mut V8InspectorSessionImpl, StringView, StringView),
+    pub break_program:
+        unsafe extern "C" fn(*mut V8InspectorSessionImpl, rt::InMemory<[u64; 3]>, rt::InMemory<[u64; 3]>),
     pub set_skip_all_pauses: unsafe extern "C" fn(*mut V8InspectorSessionImpl, bool),
     pub set_skip_all_pauses_for_internal_use: unsafe extern "C" fn(*mut V8InspectorSessionImpl, bool),
     pub resume: unsafe extern "C" fn(*mut V8InspectorSessionImpl, bool),
     pub step_over: unsafe extern "C" fn(*mut V8InspectorSessionImpl),
-    pub search_in_text_by_lines:
-        unsafe extern "C" fn(*mut VectorSearchMatch, *mut V8InspectorSessionImpl, StringView, StringView, bool, bool),
-    pub wrap_object: unsafe extern "C" fn(*mut V8InspectorSessionImpl, usize, usize, StringView, bool) -> usize,
+    pub search_in_text_by_lines: unsafe extern "C" fn(
+        *mut VectorSearchMatch,
+        *mut V8InspectorSessionImpl,
+        rt::InMemory<[u64; 3]>,
+        rt::InMemory<[u64; 3]>,
+        bool,
+        bool,
+    ),
+    pub wrap_object: unsafe extern "C" fn(*mut V8InspectorSessionImpl, u64, u64, rt::InMemory<[u64; 3]>, bool) -> u64,
     pub unwrap_object: unsafe extern "C" fn(
         *mut V8InspectorSessionImpl,
         *mut unique_ptr<StringBuffer, default_delete<StringBuffer>>,
-        StringView,
+        rt::InMemory<[u64; 3]>,
         *mut Local<Value>,
         *mut Local<Context>,
         *mut unique_ptr<StringBuffer, default_delete<StringBuffer>>,
     ) -> bool,
-    pub release_object_group: unsafe extern "C" fn(*mut V8InspectorSessionImpl, StringView),
-    pub trigger_precise_coverage_delta_update: unsafe extern "C" fn(*mut V8InspectorSessionImpl, StringView),
-    pub evaluate: unsafe extern "C" fn(*mut V8InspectorSessionImpl, usize, StringView, bool) -> EvaluateResult,
+    pub release_object_group: unsafe extern "C" fn(*mut V8InspectorSessionImpl, rt::InMemory<[u64; 3]>),
+    pub trigger_precise_coverage_delta_update:
+        unsafe extern "C" fn(*mut V8InspectorSessionImpl, rt::InMemory<[u64; 3]>),
+    pub evaluate:
+        unsafe extern "C" fn(*mut V8InspectorSessionImpl, u64, rt::InMemory<[u64; 3]>, bool) -> rt::Words<u64, u64>,
     pub stop: unsafe extern "C" fn(*mut V8InspectorSessionImpl),
     pub send_protocol_response: unsafe fn(*mut V8InspectorSessionImpl, i32, usize),
     pub send_protocol_notification: unsafe fn(*mut V8InspectorSessionImpl, usize),
     pub flush_protocol_notifications: unsafe fn(*mut V8InspectorSessionImpl),
 }
 
-unsafe extern "C" fn v8_inspector_session_impl_vtable_destroy(p0: *mut V8InspectorSessionImpl) {
-    V8InspectorSessionImpl::destroy(p0)
-}
+unsafe extern "C" fn v8_inspector_session_impl_vtable_destroy(p0: *mut V8InspectorSessionImpl) { (*p0).destroy() }
 
 unsafe extern "C" fn v8_inspector_session_impl_vtable_delete(p0: *mut V8InspectorSessionImpl) {
-    V8InspectorSessionImpl::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
-unsafe extern "C" fn v8_inspector_session_impl_vtable_add_inspected_object(p0: *mut V8InspectorSessionImpl, p1: usize) {
-    V8InspectorSessionImpl::add_inspected_object(p0, rt::same_bytes(p1))
+unsafe extern "C" fn v8_inspector_session_impl_vtable_add_inspected_object(p0: *mut V8InspectorSessionImpl, p1: u64) {
+    (*p0).add_inspected_object(rt::same_bytes(p1))
 }
 
 unsafe extern "C" fn v8_inspector_session_impl_vtable_dispatch_protocol_message(
     p0: *mut V8InspectorSessionImpl,
-    p1: StringView,
-    p2: StringView,
+    p1: rt::InMemory<[u64; 3]>,
+    p2: rt::InMemory<[u64; 3]>,
 ) {
-    V8InspectorSessionImpl::dispatch_protocol_message(p0, p1, p2)
+    (*p0).dispatch_protocol_message(rt::same_bytes(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn v8_inspector_session_impl_vtable_state(
     p0: *mut vector<u8, allocator<u8>>,
     p1: *mut V8InspectorSessionImpl,
 ) {
-    V8InspectorSessionImpl::state(p0, p1)
+    (*p1).state(Ptr::new(p0))
 }
 
 unsafe extern "C" fn v8_inspector_session_impl_vtable_supported_domains(
     p0: *mut VectorDomain,
     p1: *mut V8InspectorSessionImpl,
 ) {
-    V8InspectorSessionImpl::supported_domains(p0, p1)
+    (*p1).supported_domains(Ptr::new(p0))
 }
 
 unsafe extern "C" fn v8_inspector_session_impl_vtable_schedule_pause_on_next_statement(
     p0: *mut V8InspectorSessionImpl,
-    p1: StringView,
-    p2: StringView,
+    p1: rt::InMemory<[u64; 3]>,
+    p2: rt::InMemory<[u64; 3]>,
 ) {
-    V8InspectorSessionImpl::schedule_pause_on_next_statement(p0, p1, p2)
+    (*p0).schedule_pause_on_next_statement(rt::same_bytes(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn v8_inspector_session_impl_vtable_cancel_pause_on_next_statement(p0: *mut V8InspectorSessionImpl) {
-    V8InspectorSessionImpl::cancel_pause_on_next_statement(p0)
+    (*p0).cancel_pause_on_next_statement()
 }
 
 unsafe extern "C" fn v8_inspector_session_impl_vtable_break_program(
     p0: *mut V8InspectorSessionImpl,
-    p1: StringView,
-    p2: StringView,
+    p1: rt::InMemory<[u64; 3]>,
+    p2: rt::InMemory<[u64; 3]>,
 ) {
-    V8InspectorSessionImpl::break_program(p0, p1, p2)
+    (*p0).break_program(rt::same_bytes(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn v8_inspector_session_impl_vtable_set_skip_all_pauses(p0: *mut V8InspectorSessionImpl, p1: bool) {
-    V8InspectorSessionImpl::set_skip_all_pauses(p0, p1)
+    (*p0).set_skip_all_pauses(p1)
 }
 
 unsafe extern "C" fn v8_inspector_session_impl_vtable_set_skip_all_pauses_for_internal_use(
     p0: *mut V8InspectorSessionImpl,
     p1: bool,
 ) {
-    V8InspectorSessionImpl::set_skip_all_pauses_for_internal_use(p0, p1)
+    (*p0).set_skip_all_pauses_for_internal_use(p1)
 }
 
 unsafe extern "C" fn v8_inspector_session_impl_vtable_resume(p0: *mut V8InspectorSessionImpl, p1: bool) {
-    V8InspectorSessionImpl::resume(p0, p1)
+    (*p0).resume(p1)
 }
 
-unsafe extern "C" fn v8_inspector_session_impl_vtable_step_over(p0: *mut V8InspectorSessionImpl) {
-    V8InspectorSessionImpl::step_over(p0)
-}
+unsafe extern "C" fn v8_inspector_session_impl_vtable_step_over(p0: *mut V8InspectorSessionImpl) { (*p0).step_over() }
 
 unsafe extern "C" fn v8_inspector_session_impl_vtable_search_in_text_by_lines(
     p0: *mut VectorSearchMatch,
     p1: *mut V8InspectorSessionImpl,
-    p2: StringView,
-    p3: StringView,
+    p2: rt::InMemory<[u64; 3]>,
+    p3: rt::InMemory<[u64; 3]>,
     p4: bool,
     p5: bool,
 ) {
-    V8InspectorSessionImpl::search_in_text_by_lines(p0, p1, p2, p3, p4, p5)
+    (*p1).search_in_text_by_lines(Ptr::new(p0), rt::same_bytes(p2), rt::same_bytes(p3), p4, p5)
 }
 
 unsafe extern "C" fn v8_inspector_session_impl_vtable_wrap_object(
     p0: *mut V8InspectorSessionImpl,
-    p1: usize,
-    p2: usize,
-    p3: StringView,
+    p1: u64,
+    p2: u64,
+    p3: rt::InMemory<[u64; 3]>,
     p4: bool,
-) -> usize {
-    rt::same_bytes(V8InspectorSessionImpl::wrap_object(p0, rt::same_bytes(p1), rt::same_bytes(p2), p3, p4))
+) -> u64 {
+    rt::same_bytes((*p0).wrap_object(rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3), p4))
 }
 
 unsafe extern "C" fn v8_inspector_session_impl_vtable_unwrap_object(
     p0: *mut V8InspectorSessionImpl,
     p1: *mut unique_ptr<StringBuffer, default_delete<StringBuffer>>,
-    p2: StringView,
+    p2: rt::InMemory<[u64; 3]>,
     p3: *mut Local<Value>,
     p4: *mut Local<Context>,
     p5: *mut unique_ptr<StringBuffer, default_delete<StringBuffer>>,
 ) -> bool {
-    V8InspectorSessionImpl::unwrap_object_string_buffer(p0, p1, p2, p3, p4, p5)
+    (*p0).unwrap_object_string_buffer(Ptr::new(p1), rt::same_bytes(p2), Ptr::new(p3), Ptr::new(p4), Ptr::new(p5))
 }
 
 unsafe extern "C" fn v8_inspector_session_impl_vtable_release_object_group(
     p0: *mut V8InspectorSessionImpl,
-    p1: StringView,
+    p1: rt::InMemory<[u64; 3]>,
 ) {
-    V8InspectorSessionImpl::release_object_group(p0, p1)
+    (*p0).release_object_group(rt::same_bytes(p1))
 }
 
 unsafe extern "C" fn v8_inspector_session_impl_vtable_trigger_precise_coverage_delta_update(
     p0: *mut V8InspectorSessionImpl,
-    p1: StringView,
+    p1: rt::InMemory<[u64; 3]>,
 ) {
-    V8InspectorSessionImpl::trigger_precise_coverage_delta_update(p0, p1)
+    (*p0).trigger_precise_coverage_delta_update(rt::same_bytes(p1))
 }
 
 unsafe extern "C" fn v8_inspector_session_impl_vtable_evaluate(
     p0: *mut V8InspectorSessionImpl,
-    p1: usize,
-    p2: StringView,
+    p1: u64,
+    p2: rt::InMemory<[u64; 3]>,
     p3: bool,
-) -> EvaluateResult {
-    V8InspectorSessionImpl::evaluate(p0, rt::same_bytes(p1), p2, p3)
+) -> rt::Words<u64, u64> {
+    rt::same_bytes((*p0).evaluate(rt::same_bytes(p1), rt::same_bytes(p2), p3))
 }
 
-unsafe extern "C" fn v8_inspector_session_impl_vtable_stop(p0: *mut V8InspectorSessionImpl) {
-    V8InspectorSessionImpl::stop(p0)
-}
+unsafe extern "C" fn v8_inspector_session_impl_vtable_stop(p0: *mut V8InspectorSessionImpl) { (*p0).stop() }
 
 pub static V8_INSPECTOR_SESSION_IMPL_VTABLE: rt::Const<(
     rt::VTable<V8InspectorSessionImplVtable>,
@@ -208,13 +212,9 @@ pub static V8_INSPECTOR_SESSION_IMPL_VTABLE: rt::Const<(
                 v8_inspector_session_impl_vtable_trigger_precise_coverage_delta_update,
             evaluate: v8_inspector_session_impl_vtable_evaluate,
             stop: v8_inspector_session_impl_vtable_stop,
-            send_protocol_response: |p0, p1, p2| unsafe {
-                V8InspectorSessionImpl::send_protocol_response(p0, p1, rt::same_bytes(p2))
-            },
-            send_protocol_notification: |p0, p1| unsafe {
-                V8InspectorSessionImpl::send_protocol_notification(p0, rt::same_bytes(p1))
-            },
-            flush_protocol_notifications: V8InspectorSessionImpl::flush_protocol_notifications,
+            send_protocol_response: |p0, p1, p2| unsafe { (*p0).send_protocol_response(p1, rt::same_bytes(p2)) },
+            send_protocol_notification: |p0, p1| unsafe { (*p0).send_protocol_notification(rt::same_bytes(p1)) },
+            flush_protocol_notifications: |p0| unsafe { (*p0).flush_protocol_notifications() },
         },
     },
     rt::VTable {
@@ -222,40 +222,39 @@ pub static V8_INSPECTOR_SESSION_IMPL_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: FrontendChannelVtable {
             destroy: |p0| unsafe {
-                V8InspectorSessionImpl::destroy(
-                    (p0 as *mut u8).sub(offset_of!(V8InspectorSessionImpl, base_frontend_channel))
-                        as *mut V8InspectorSessionImpl,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(V8InspectorSessionImpl, base_frontend_channel))
+                    .cast::<V8InspectorSessionImpl>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                V8InspectorSessionImpl::destroy(
-                    (p0 as *mut u8).sub(offset_of!(V8InspectorSessionImpl, base_frontend_channel))
-                        as *mut V8InspectorSessionImpl,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(V8InspectorSessionImpl, base_frontend_channel))
+                    .cast::<V8InspectorSessionImpl>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(V8InspectorSessionImpl, base_frontend_channel)) as *mut rt::c_void
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(V8InspectorSessionImpl, base_frontend_channel))
+                        .cast::<rt::c_void>(),
                 );
             },
             send_protocol_response: |p0, p1, p2| unsafe {
-                V8InspectorSessionImpl::send_protocol_response(
-                    (p0 as *mut u8).sub(offset_of!(V8InspectorSessionImpl, base_frontend_channel))
-                        as *mut V8InspectorSessionImpl,
-                    p1,
-                    rt::same_bytes(p2),
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(V8InspectorSessionImpl, base_frontend_channel))
+                    .cast::<V8InspectorSessionImpl>()
+                    .send_protocol_response(p1, rt::same_bytes(p2))
             },
             send_protocol_notification: |p0, p1| unsafe {
-                V8InspectorSessionImpl::send_protocol_notification(
-                    (p0 as *mut u8).sub(offset_of!(V8InspectorSessionImpl, base_frontend_channel))
-                        as *mut V8InspectorSessionImpl,
-                    rt::same_bytes(p1),
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(V8InspectorSessionImpl, base_frontend_channel))
+                    .cast::<V8InspectorSessionImpl>()
+                    .send_protocol_notification(rt::same_bytes(p1))
             },
             flush_protocol_notifications: |p0| unsafe {
-                V8InspectorSessionImpl::flush_protocol_notifications(
-                    (p0 as *mut u8).sub(offset_of!(V8InspectorSessionImpl, base_frontend_channel))
-                        as *mut V8InspectorSessionImpl,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(V8InspectorSessionImpl, base_frontend_channel))
+                    .cast::<V8InspectorSessionImpl>()
+                    .flush_protocol_notifications()
             },
         },
     },
@@ -284,230 +283,126 @@ pub unsafe fn v8_context_info_execution_context_id_for_cxx(i0: usize) -> usize {
 impl V8InspectorSessionImpl {
     /// protocol::FrontendChannel implementation.
     pub unsafe fn send_protocol_response(
-        this: *mut Self,
+        &self,
         call_id: i32,
         mut message: unique_ptr<Serializable, default_delete<Serializable>>,
     ) {
-        let _message = rt::guard(&raw mut message);
-        let object = BasicPersistent::arrow(&raw const (*this).m_channel);
-        ((**(object as *const *const ManagedChannelVtable)).send_response)(
-            object,
+        let _message = rt::guard(message.p());
+        let object = self.m_channel.arrow();
+        ((*object.cast::<Ptr<ManagedChannelVtable>>()).send_response)(
+            object.raw(),
             call_id,
-            rt::same_bytes(Self::serialize_for_frontend(this, unique_ptr::new_move(&raw mut message))),
+            rt::same_bytes(self.serialize_for_frontend(unique_ptr::new_move(message.p()))),
         );
     }
 
     pub unsafe fn send_protocol_notification(
-        this: *mut Self,
+        &self,
         mut message: unique_ptr<Serializable, default_delete<Serializable>>,
     ) {
-        let _message = rt::guard(&raw mut message);
-        let object = BasicPersistent::arrow(&raw const (*this).m_channel);
-        ((**(object as *const *const ManagedChannelVtable)).send_notification)(
-            object,
-            rt::same_bytes(Self::serialize_for_frontend(this, unique_ptr::new_move(&raw mut message))),
+        let _message = rt::guard(message.p());
+        let object = self.m_channel.arrow();
+        ((*object.cast::<Ptr<ManagedChannelVtable>>()).send_notification)(
+            object.raw(),
+            rt::same_bytes(self.serialize_for_frontend(unique_ptr::new_move(message.p()))),
         );
     }
 
-    pub unsafe fn flush_protocol_notifications(this: *mut Self) {
-        let object = BasicPersistent::arrow(&raw const (*this).m_channel);
-        ((**(object as *const *const ManagedChannelVtable)).flush_protocol_notifications)(object);
+    pub unsafe fn flush_protocol_notifications(&self) {
+        let object = self.m_channel.arrow();
+        ((*object.cast::<Ptr<ManagedChannelVtable>>()).flush_protocol_notifications)(object.raw());
     }
 
-    pub unsafe fn discard_injected_scripts(this: *mut Self) {
-        VectorV8InspectorSessionInspectable::clear_2(&raw mut (*this).m_inspected_objects);
-        let mut session_id = (*this).m_session_id;
-        {
-            rt::temp!(t, function<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>);
-            V8InspectorImpl::for_each_context((*this).m_inspector, (*this).m_context_group_id, {
-                function::<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>::construct(
-                    t.p(),
-                    DiscardInjectedScriptsClosure { session_id: &raw mut session_id },
-                );
-                t.live()
-            });
-        }
-        PromiseHandlerTracker::make_weak_for_session(
-            V8InspectorImpl::promise_handler_tracker((*this).m_inspector),
-            session_id,
-        );
-    }
-}
-
-impl V8InspectorSessionImpl {
-    pub unsafe fn isolate_id(this: *const Self) -> usize {
-        if matches!((*this).m_client_trust_level, ClientTrustLevel::FullyTrusted) {
-            ((**((*this).m_inspector as *const *const V8InspectorImplVtable)).isolate_id)((*this).m_inspector)
+    pub unsafe fn isolate_id(&self) -> usize {
+        if matches!(self.m_client_trust_level, ClientTrustLevel::FullyTrusted) {
+            ((*self.m_inspector.cast::<Ptr<V8InspectorImplVtable>>()).isolate_id)(self.m_inspector.raw())
         } else {
             0
         }
     }
 
-    pub unsafe fn release_object_group_string16(this: *mut Self, object_group: *const String16) {
-        let mut session_id = (*this).m_session_id;
-        {
-            rt::temp!(t, function<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>);
-            V8InspectorImpl::for_each_context((*this).m_inspector, (*this).m_context_group_id, {
-                function::<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>::construct(
-                    t.p(),
-                    ReleaseObjectGroupClosure { object_group, session_id: &raw mut session_id },
-                );
-                t.live()
-            });
-        }
-        if !String16::is_empty(object_group) {
-            PromiseHandlerTracker::make_weak_for_object_group(
-                V8InspectorImpl::promise_handler_tracker((*this).m_inspector),
-                (*this).m_session_id,
-                object_group,
-            );
-        }
-    }
-}
-
-impl V8InspectorSessionImpl {
-    pub unsafe fn set_custom_object_formatter_enabled(this: *mut Self, mut enabled: bool) {
-        (*this).m_custom_object_formatter_enabled = enabled;
-        let mut session_id = (*this).m_session_id;
-        {
-            rt::temp!(t, function<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>);
-            V8InspectorImpl::for_each_context((*this).m_inspector, (*this).m_context_group_id, {
-                function::<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>::construct(
-                    t.p(),
-                    SetCustomObjectFormatterEnabledClosure {
-                        enabled: &raw mut enabled,
-                        session_id: &raw mut session_id,
-                    },
-                );
-                t.live()
-            });
-        }
-    }
-}
-
-impl V8InspectorSessionImpl {
-    pub unsafe fn report_all_contexts(this: *mut Self, mut agent: *mut V8RuntimeAgentImpl) {
-        {
-            rt::temp!(t, function<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>);
-            V8InspectorImpl::for_each_context((*this).m_inspector, (*this).m_context_group_id, {
-                function::<__policy_func<unsafe fn(*const __policy_storage, *mut InspectedContext)>>::construct(
-                    t.p(),
-                    ReportAllContextsClosure { agent: &raw mut agent },
-                );
-                t.live()
-            });
-        }
-    }
-}
-
-impl V8InspectorSessionImpl {
     /// V8InspectorSession implementation.
-    pub unsafe fn dispatch_protocol_message(this: *mut Self, message: StringView, associated_data: StringView) {
-        rt::object!(
-            allow_script = AllowJavascriptExecutionScope::construct(V8InspectorImpl::isolate((*this).m_inspector))
-        );
-        let _keep_alive = rt::scoped(KeepSessionAliveScope::new(this));
+    pub unsafe fn dispatch_protocol_message(&self, message: StringView, associated_data: StringView) {
+        rt::object!(allow_script = AllowJavascriptExecutionScope::construct(self.m_inspector.isolate()));
+        let _keep_alive = rt::scoped(KeepSessionAliveScope::new(self.p()));
         rt::scoped!(vector<u8, allocator<u8>>, converted_cbor = vector::<u8, allocator<u8>>::new());
-        let cbor: span<u8, *const u8> = if is_cbor_message(message) {
-            (*this).use_binary_protocol = true;
+        let cbor: span<u8> = if is_cbor_message(message) {
+            self.m().use_binary_protocol = true;
             {
                 rt::temp!(t, String16);
-                DictionaryValue::set_boolean(
-                    (*this).m_state.arrow(),
+                self.m_state.set_boolean(
                     {
-                        String16::construct_from_str(t.p(), c"use_binary_protocol".as_ptr());
+                        t.p().construct_from_str(c"use_binary_protocol".p());
                         t.live()
                     },
                     true,
                 );
             }
-            span::<u8, *const u8>::with_first(
-                StringView::characters8(&raw const message),
-                StringView::length(&raw const message),
-            )
+            span::with_first(message.characters8(), message.length())
         } else {
             // We're ignoring the return value of the conversion function
             // intentionally. It means the |parsed_message| below will be nullptr.
-            let status = convert_to_cbor(message, &raw mut converted_cbor);
+            let status = convert_to_cbor(message, converted_cbor.p());
             if !status.ok() {
                 {
                     rt::temp!(t, string);
                     rt::temp!(t_2, DispatchResponse);
-                    let object = BasicPersistent::arrow(&raw const (*this).m_channel);
-                    ((**(object as *const *const ManagedChannelVtable)).send_notification)(
-                        object,
-                        rt::same_bytes(Self::serialize_for_frontend(
-                            this,
-                            create_error_notification({
-                                DispatchResponse::parse_error(t_2.p(), {
-                                    Status::to_ascii_string(t.p(), &raw const status);
-                                    t.live()
-                                });
-                                t_2.live()
-                            }),
-                        )),
-                    );
+                    {
+                        let object = self.m_channel.arrow();
+                        let send_notification = (*object.cast::<Ptr<ManagedChannelVtable>>()).send_notification;
+                        status.to_ascii_string(t.p());
+                        DispatchResponse::parse_error(t_2.p(), t.live());
+                        send_notification(
+                            object.raw(),
+                            rt::same_bytes(self.serialize_for_frontend(create_error_notification(t_2.live()))),
+                        )
+                    }
                 }
                 return;
             }
-            span_from_vector(&raw const converted_cbor)
+            span_from_vector(converted_cbor.p())
         };
         rt::scoped!(string, associated_data_copy = string::new());
-        let associated_data_view: string_view = if StringView::is8_bit(&raw const associated_data) {
-            string_view::with_value(
-                StringView::characters8(&raw const associated_data) as *const i8,
-                StringView::length(&raw const associated_data),
-            )
+        let associated_data_view: string_view = if associated_data.is8_bit() {
+            string_view::with_value(associated_data.characters8().cast(), associated_data.length())
         } else {
             {
-                rt::temp!(t, String16);
-                rt::temp!(t_2, string);
-                String16::utf8(t_2.p(), {
-                    to_string16(t.p(), &raw const associated_data);
-                    t.live()
-                });
-                string::assign_move(&raw mut associated_data_copy, t_2.live());
+                rt::object!(String16, t = to_string16(associated_data.p()));
+                rt::object!(string, t_2 = t.utf8());
+                associated_data_copy.assign_move(t_2);
             }
-            string::to_basic_string_view(&raw const associated_data_copy)
+            associated_data_copy.to_basic_string_view()
         };
         rt::object!(
-            dispatchable = Dispatchable::construct(cbor, associated_data_view, &mut rt::scoped(function_28::new()).0)
+            dispatchable =
+                Dispatchable::construct(cbor, associated_data_view, Ptr::to(&mut rt::scoped(function_28::new()).0))
         );
-        if !Dispatchable::ok(dispatchable) {
-            if !Dispatchable::has_call_id(dispatchable) {
+        if !dispatchable.ok() {
+            if !dispatchable.has_call_id() {
+                rt::temp!(t, DispatchResponse);
                 {
-                    rt::temp!(t, DispatchResponse);
-                    let object = BasicPersistent::arrow(&raw const (*this).m_channel);
-                    ((**(object as *const *const ManagedChannelVtable)).send_notification)(
-                        object,
-                        rt::same_bytes(Self::serialize_for_frontend(
-                            this,
-                            create_error_notification({
-                                Dispatchable::dispatch_error(t.p(), dispatchable);
-                                t.live()
-                            }),
-                        )),
-                    );
+                    let object = self.m_channel.arrow();
+                    let send_notification = (*object.cast::<Ptr<ManagedChannelVtable>>()).send_notification;
+                    dispatchable.dispatch_error(t.p());
+                    send_notification(
+                        object.raw(),
+                        rt::same_bytes(self.serialize_for_frontend(create_error_notification(t.live()))),
+                    )
                 }
             } else {
-                {
-                    rt::temp!(t, DispatchResponse);
-                    let object = BasicPersistent::arrow(&raw const (*this).m_channel);
-                    ((**(object as *const *const ManagedChannelVtable)).send_response)(
-                        object,
-                        Dispatchable::call_id(dispatchable),
-                        rt::same_bytes(Self::serialize_for_frontend(
-                            this,
-                            create_error_response(Dispatchable::call_id(dispatchable), {
-                                Dispatchable::dispatch_error(t.p(), dispatchable);
-                                t.live()
-                            }),
-                        )),
-                    );
-                }
+                let object = self.m_channel.arrow();
+                rt::temp!(t, DispatchResponse);
+                ((*object.cast::<Ptr<ManagedChannelVtable>>()).send_response)(
+                    object.raw(),
+                    dispatchable.call_id(),
+                    rt::same_bytes(self.serialize_for_frontend(create_error_response(dispatchable.call_id(), {
+                        dispatchable.dispatch_error(t.p());
+                        t.live()
+                    }))),
+                );
             }
             return;
         }
-        UberDispatcher::dispatch(&raw mut (*this).m_dispatcher, dispatchable);
+        self.m_dispatcher.dispatch(dispatchable);
     }
 }

@@ -3,7 +3,6 @@
 //
 // From third_party/icu/source/i18n/unicode/formattednumber.h
 
-use std::ptr;
 use crate::imports::{dispose_19, formatted_number_vtable};
 use crate::include::v8_maybe::New;
 use crate::lib::third_party::icu::source::common::unicode::appendable::Appendable;
@@ -11,6 +10,7 @@ use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString
 use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, U_INVALID_STATE_ERROR};
 use crate::lib::third_party::icu::source::i18n::unicode::formattedvalue::{ConstrainedFieldPosition, FormattedValue};
 use crate::opaque::UFormattedNumberData;
+use rt::{Place as _, Ptr, Text as _};
 
 /// The result of a number formatting operation. This class allows the result to be exported in several data types,
 /// including a UnicodeString and a FieldPositionIterator.
@@ -23,19 +23,20 @@ use crate::opaque::UFormattedNumberData;
 pub struct FormattedNumber {
     pub base: FormattedValue,
     /// Can't use LocalPointer because UFormattedNumberData is forward-declared
-    pub f_data: *mut UFormattedNumberData,
+    pub f_data: Ptr<UFormattedNumberData>,
     /// Error code for the terminal methods
     pub f_error_code: UErrorCode,
 }
+
+rt::derives!(FormattedNumber, base: FormattedValue);
 
 impl FormattedNumber {
     /// Default constructor; makes an empty FormattedNumber.
     /// @stable ICU 64
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this =
-            Self { base: FormattedValue::new(), f_data: ptr::null_mut(), f_error_code: U_INVALID_STATE_ERROR };
-        this.base.vptr = (formatted_number_vtable.p() as *const usize).add(2) as *const rt::Table;
+        let mut this = Self { base: FormattedValue::new(), f_data: Ptr::null(), f_error_code: U_INVALID_STATE_ERROR };
+        this.vptr = formatted_number_vtable.p().cast::<usize>().add(2).cast();
         this
     }
 }

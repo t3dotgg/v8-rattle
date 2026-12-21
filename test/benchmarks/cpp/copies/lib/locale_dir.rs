@@ -11,24 +11,25 @@
 use crate::lib::ios::ios_base;
 use crate::lib::iterator::istreambuf_iterator;
 use crate::test_::common::copies::lib::locale_dir::{NumGetVtable, num_get};
+use rt::{Place as _, Ptr, Text as _};
 
 impl num_get {
     #[inline]
     pub unsafe fn get(
-        this: *const Self,
+        &self,
         __b: istreambuf_iterator,
         __e: istreambuf_iterator,
-        __iob: *mut ios_base,
-        __err: *mut u32,
-        __v: *mut isize,
+        __iob: Ptr<ios_base>,
+        __err: Ptr<u32>,
+        __v: Ptr<isize>,
     ) -> istreambuf_iterator {
-        rt::same_bytes(((**(this as *const *const NumGetVtable)).do_get_2)(
-            this,
+        rt::same_bytes(((*self.p().cast::<Ptr<NumGetVtable>>()).do_get_2)(
+            self.p().raw(),
             rt::same_bytes(__b),
             rt::same_bytes(__e),
-            __iob,
-            __err,
-            __v,
+            __iob.raw(),
+            __err.raw(),
+            __v.raw(),
         ))
     }
 }

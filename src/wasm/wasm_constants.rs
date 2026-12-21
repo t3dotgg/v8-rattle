@@ -5,6 +5,9 @@
 // From src/wasm/wasm-constants.h
 
 use crate::src::common::globals::SYSTEM_POINTER_SIZE;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Binary encoding of the module header.
 pub const WASM_MAGIC: u32 = 0x6d736100;

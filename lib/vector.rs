@@ -10,46 +10,40 @@
 
 use crate::imports::__libcpp_verbose_abort;
 use crate::include::v8_maybe;
-use crate::include::v8_maybe::{Dtor, NewWithZone, OpAssign};
+use crate::include::v8_maybe::NewWithZone;
 use crate::include::v8_platform::Task;
-use crate::lib::iterator;
-use crate::lib::absl::memory::memory;
-use crate::lib::absl::types::internal::span::Data;
+use crate::lib::{iterator, memory, split_buffer};
 use crate::lib::algorithm::{
-    Add, Advance, CallWithFirstCopyableAny, CallWithLhs, CopyN, CopyTrivialImpl, Inc, Rewrap, UnwrapIterImplFalse,
-    UnwrapRange, __copy, __copy_4, __copy_impl, __copy_n, __copy_n_3, __copy_n_4, __equal_to, __unwrap_iter_impl,
-    equal, equal_2, equal_wrap_iter, fill_n, move_, move_backward, move_backward_ptr, move_backward_ptr_2,
-    move_backward_ptr_3, move_ptr, move_ptr_2, move_unique_ptr, remove,
+    Assign, CallWithFirst, CallWithFirstMut, CallWithFirstString, CallWithFirstStringPtr, CopyN, EqualIterImpl, Rewrap,
+    UnwrapRange, __copy_2, __copy_impl, __copy_n_ptr, __copy_n_wrap_iter_ptr, __copy_n_wrap_iter_ptr_3, __copy_ptr,
+    __copy_ptr_2, __equal_to, __move_backward_impl, __move_impl, __unwrap_iter_impl, equal, equal_2, equal_wrap_iter,
+    fill_n, move_, move_backward_ptr, move_backward_ptr_3, move_ptr, move_ptr_2, remove,
 };
 use crate::lib::array::array;
 use crate::lib::compare::{CmpUnspecifiedParam, le_2};
-use crate::lib::format::Sub;
+use crate::lib::functional::__identity;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{
-    PushBack, Rbegin, Rbegin_3, Rend, Rend_3, __wrap_iter, distance, distance_2, distance_3, distance_4,
-    eq_wrap_iter_ptr, eq_wrap_iter_wrap_iter, move_iterator, next, reverse_iterator, sub_wrap_iter,
-    sub_wrap_iter_ptr_wrap_iter,
+    Advance, Distance, DistanceRawHashSetIterator, __wrap_iter, distance, distance_2, eq_wrap_iter, eq_wrap_iter_ptr,
+    move_iterator, next, random_access_iterator_tag, reverse_iterator, sub_wrap_iter,
 };
-use crate::lib::list::{DeleteNode, ListElementOfImplCorpusType, __list_imp, list};
+use crate::lib::list::{ListElementOfImplCorpusType, list};
 use crate::lib::map::MapI32I32Allocator;
 use crate::lib::memory::{
-    AllocatorElementOfImplCorpusTypeTupleElementOfImplCorpusType, AllocatorI32Tuple, AllocatorU8Pair, ConstructAt,
-    ConstructAtClassType, ConstructAtI32Pair, Destroy, NewWith3Values, NewWithIsolateAndState,
-    UninitializedAllocatorCopyImpl, UninitializedAllocatorCopyImplString, UniquePtrArray_2, __allocate_at_least_mut,
+    AllocatorElementOfImplCorpusTypeTupleElementOfImplCorpusType, AllocatorI32Tuple, AllocatorI8Array, AllocatorU8Pair,
+    AllocatorU8UniquePtr, CallI8, ConstructAt, ConstructAtChunkSourceChunk, ConstructAtFn, ConstructAtJsonObject,
+    ConstructAtType, ConstructWithU1, Deallocate, DefaultDeleteArray, Destroy, DestroyAt, Destroy_3, NewWith3Values,
+    NewWithIsolateAndState, UninitializedAllocatorCopyImpl, UninitializedAllocatorCopyImplString, UniquePtrArray,
     __allocate_at_least_mut_allocator, __allocation_result, __temp_value, __uninitialized_allocator_copy,
-    __uninitialized_allocator_copy_allocator, __uninitialized_allocator_copy_allocator_2,
-    __uninitialized_allocator_copy_allocator_4, __uninitialized_allocator_copy_allocator_5,
-    __uninitialized_allocator_copy_allocator_6, __uninitialized_allocator_copy_allocator_8,
-    __uninitialized_allocator_copy_allocator_wrap_iter, __uninitialized_allocator_copy_string_pair, allocator,
-    allocator_traits, default_delete, shared_ptr, unique_ptr, weak_ptr,
+    __uninitialized_allocator_copy_2, __uninitialized_allocator_copy_3, __uninitialized_allocator_copy_5,
+    __uninitialized_allocator_copy_6, __uninitialized_allocator_copy_ptr, allocator, allocator_traits, default_delete,
+    shared_ptr, unique_ptr, weak_ptr,
 };
-use crate::lib::optional::optional;
-use crate::lib::queue::{Empty, Front, PopBack};
-use crate::lib::set::SetI32Allocator;
+use crate::lib::optional::optional_2;
+use crate::lib::set::SetI32AllocatorI32;
 use crate::lib::span::span;
 use crate::lib::split_buffer::{
     SplitBufferConstructTransaction, SplitBufferUsize, __split_buffer, __split_buffer_2, __split_buffer_size_layout,
-    __split_buffer_size_layout_2,
 };
 use crate::lib::stdexcept::{__throw_length_error, __throw_length_error_2, __throw_out_of_range, __throw_out_of_range_2};
 use crate::lib::string::string;
@@ -58,37 +52,28 @@ use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::tuple::{
     TupleArray, TupleI32I32U8, TupleI32I32U8Allocator, TupleListList, TupleStringBasicStringFlagsU16,
-    TupleStringBasicStringFlagsU8, TupleTuple, tuple, tuple_13, tuple_1_3, tuple_1_4, tuple_1_5, tuple_4,
+    TupleStringBasicStringFlagsU8, TupleTuple, tuple, tuple_13, tuple_1_2, tuple_1_3, tuple_1_4, tuple_2, tuple_3,
+    tuple_4,
 };
 use crate::lib::type_traits::false_type;
 use crate::lib::utility::{
-    NewWithN, PairFn, PairI32Vector, PairU8SpanU8, __exception_guard_noexceptions, __exchange_ptr, __exchange_usize,
+    NewWithN, PairFn, PairI32Vector, __exception_guard_noexceptions, __exchange_ptr, __exchange_usize,
     __make_exception_guard, pair, swap_mut,
 };
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::flags::Flags;
-use crate::src::base::growing_circular_queue::{Allocate, Deallocate};
-use crate::src::base::logging::{EqWithLhs, NeWithValue};
+use crate::src::base::iterator::New;
+use crate::src::base::logging::EqWithLhs;
 use crate::src::base::platform::platform::SharedLibraryAddress;
 use crate::src::base::platform::platform_linux::MemoryRegion;
-use crate::src::base::small_map::Inc_2;
-use crate::src::base::small_vector::{Distance, SmallVector};
+use crate::src::base::small_vector::{NewWithObject, SmallVector};
 use crate::src::base::thread_id::ThreadId;
-use crate::src::base::unique_array::UniqueArray;
 use crate::src::common::globals::{HeapObjectReferenceType, WasmCodePointer};
-use crate::src::heap::memory_pool::Ctor;
-use crate::src::maglev::maglev_known_node_aspects::{Begin, End};
 use crate::test_::unittests::parser::scanner_streams_unittest::ChunkSourceChunk;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set_iterator;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::NewWithDynamicImportData;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::{
-    Erase, Insert, Resize, Size,
-};
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{Deref, InsertWithPosition};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::NewWithFirstAndFirst;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Environment, TestEventListener, TestProperty};
-use std::ptr;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(feature = "benchmarks")]
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::Benchmark;
@@ -210,9 +195,7 @@ use crate::src::d8::d8::{BundlePart, Counter, ExecutionItem, Realm, Serializatio
 #[cfg(feature = "testing")]
 use crate::lib::filesystem::path;
 #[cfg(feature = "testing")]
-use crate::lib::memory::{AllocatorTraitsSetupGlobalTask, AllocatorWasmValue};
-#[cfg(feature = "testing")]
-use crate::lib::split_buffer::SplitBufferSizeLayoutSetupGlobalTask;
+use crate::lib::memory::AllocatorWasmValue;
 #[cfg(feature = "testing")]
 use crate::lib::variant::UnionWasmValuePrintSymbol;
 #[cfg(feature = "testing")]
@@ -223,6 +206,8 @@ use crate::test_::common::wasm::fuzzer_common::PrintSymbol;
 use crate::test_::common::wasm::wasm_run_utils::WasmFunctionCompiler;
 #[cfg(feature = "testing")]
 use crate::test_::inspector::isolate_data::SetupGlobalTask;
+#[cfg(feature = "testing")]
+use crate::test_::unittests::heap::base::worklist_unittest::SomeObject;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::ExpectationBase;
 #[cfg(feature = "testing")]
@@ -249,7 +234,7 @@ use crate::lib::map::JsonObject;
 #[cfg(feature = "torque_base")]
 use crate::lib::memory::{UniquePtrLocalLabel, UniquePtrLocalValue};
 #[cfg(feature = "torque_base")]
-use crate::src::torque::{cfg, utils};
+use crate::src::torque::{cfg, declarable};
 #[cfg(feature = "torque_base")]
 use crate::src::torque::ast::{
     Annotation, AstNode, BitFieldDeclaration, ClassFieldExpression, ConditionalAnnotation, Declaration,
@@ -285,7 +270,7 @@ use crate::src::torque::types::{
     ObjectSlotKind, Signature, Type, TypeChecker, VisitResult,
 };
 #[cfg(feature = "torque_base")]
-use crate::src::torque::utils::{Back, TorqueMessage};
+use crate::src::torque::utils::{Resize, TorqueMessage};
 #[cfg(feature = "unittests")]
 use crate::experimental::fuzztests::modules_fuzztest::{
     DefaultExportKind, DriverActionKind, DriverActionSpec, EdgeKind, EdgeSpec, ModuleGraphSpec, OpKind,
@@ -302,9 +287,8 @@ use crate::lib::memory::{
     AllocatorCopyableAnyList, AllocatorCopyableAnyTuple, AllocatorElementOfImplCorpusTypeTupleCopyableAny,
     AllocatorElementOfImplCorpusTypeTupleVariant, AllocatorElementOfImplCorpusTypeVariantI32,
     AllocatorElementOfImplCorpusTypeVariantU32, AllocatorFlag, AllocatorGenericKind, AllocatorI32DictionaryEntry,
-    AllocatorI8, AllocatorStringTuple, AllocatorTestInfo, AllocatorTuple, AllocatorU16DictionaryEntry,
-    AllocatorU8DictionaryEntry, AllocatorVariant, ConstructAtValue_2, ConstructCopy,
-    __uninitialized_allocator_copy_dictionary_entry,
+    AllocatorI8Variant, AllocatorStringTuple, AllocatorTestInfo, AllocatorTuple, AllocatorU16DictionaryEntry,
+    AllocatorU8DictionaryEntry, AllocatorVariant, __uninitialized_allocator_copy_raw_hash_set_iterator,
 };
 #[cfg(feature = "unittests")]
 use crate::lib::optional::OptionalASTNode;
@@ -371,7 +355,7 @@ use crate::test_::unittests::copies::lib::tuple::{
     TupleElementOfImplCorpusTypeTuple, TupleElementOfImplCorpusTypeU8, TupleElementOfImplCorpusTypeVariant,
     TupleElementOfImplCorpusTypeVariantVariant, TupleF64, TupleI32Set, TupleI32TestCaseData, TupleI32VectorI32,
     TupleI8, TupleMachineRepresentationMachineRepresentation, TupleMachineRepresentationMachineType, TupleModule,
-    TupleModuleGraphSpec, TupleParameterType, TupleStr, TupleStringBasicStringCopyableAny, TupleStringBasicStringI8,
+    TupleModuleGraphSpec, TupleParameterType, TupleStringBasicStringCopyableAny, TupleStringBasicStringI8,
     TupleStringBasicStringString, TupleU8ElementOfImplCorpusType, TupleU8Tuple, TupleValueTypeSharedFlagSharedFlagTag,
     TupleVariant, TupleWasmOpcode,
 };
@@ -417,6 +401,8 @@ use crate::test_::unittests::interpreter::bytecode_generator_unittest::{Bytecode
 use crate::test_::unittests::interpreter::bytecode_register_optimizer_unittest::RegisterTransfer;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::interpreter::source_positions_unittest::{SourcePositionTest, TestCaseData};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::libplatform::default_worker_threads_task_runner_unittest::PostingThread;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::libsampler::signals_and_mutexes_unittest::MutexTestThread;
 #[cfg(feature = "unittests")]
@@ -541,6 +527,8 @@ use crate::include::v8_context::Context;
 #[cfg(feature = "v8")]
 use crate::include::v8_inspector::{V8InspectorSessionInspectable, V8StackFrame, V8StackTraceId, V8URLBreakpoint};
 #[cfg(feature = "v8")]
+use crate::include::v8_isolate::UseCounterFeature;
+#[cfg(feature = "v8")]
 use crate::include::v8_local_handle::{Local, LocalUnchecked};
 #[cfg(feature = "v8")]
 use crate::include::v8_message::Message;
@@ -570,8 +558,7 @@ use crate::lib::map::{MapConstIteratorOrderedStats, MapConstIteratorPhaseStats};
 #[cfg(feature = "v8")]
 use crate::lib::memory::{
     AllocatorAccessorPairHandle, AllocatorFnPair, AllocatorObject, AllocatorSharedFunctionInfoHandle,
-    AllocatorStringHandle, UniquePtrPersistentNode, __uninitialized_allocator_copy_string_allocator,
-    __uninitialized_allocator_copy_u8, __uninitialized_allocator_copy_vector,
+    AllocatorStringHandle, UniquePtrPersistentNode,
 };
 #[cfg(feature = "v8")]
 use crate::lib::regex::{__state, csub_match, ssub_match};
@@ -592,6 +579,8 @@ use crate::src::ast::{ast, scopes};
 #[cfg(feature = "v8")]
 use crate::src::ast::ast::{ClassLiteralProperty, FunctionLiteral, Literal, ObjectLiteralProperty, VariableProxy};
 #[cfg(feature = "v8")]
+use crate::src::ast::scopes::FreeVariablesReference;
+#[cfg(feature = "v8")]
 use crate::src::ast::variables::Variable;
 #[cfg(feature = "v8")]
 use crate::src::base::discriminated_union::DiscriminatedUnionExternalReferenceKind;
@@ -602,7 +591,9 @@ use crate::src::base::small_vector::CallTargetVector;
 #[cfg(feature = "v8")]
 use crate::src::base::strong_alias::JSDispatchHandle;
 #[cfg(feature = "v8")]
-use crate::src::base::vector::ConstVector;
+use crate::src::base::unique_array::UniqueArray;
+#[cfg(feature = "v8")]
+use crate::src::base::vector::Vector;
 #[cfg(feature = "v8")]
 use crate::src::baseline::baseline_batch_compiler::BaselineCompilerTask;
 #[cfg(feature = "v8")]
@@ -633,8 +624,6 @@ use crate::src::compiler::backend::instruction::MoveOperands;
 use crate::src::compiler::backend::instruction_selector_impl::CaseInfo;
 #[cfg(feature = "v8")]
 use crate::src::compiler::code_assembler::CodeAssemblerExceptionHandlerLabel;
-#[cfg(feature = "v8")]
-use crate::src::compiler::compilation_dependencies::CompilationDependency;
 #[cfg(feature = "v8")]
 use crate::src::compiler::node::{Edge, Node};
 #[cfg(feature = "v8")]
@@ -674,9 +663,11 @@ use crate::src::execution::local_isolate::LocalIsolate;
 #[cfg(feature = "v8")]
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 #[cfg(feature = "v8")]
+use crate::src::flags::flags_impl::Flag;
+#[cfg(feature = "v8")]
 use crate::src::handles::global_handles::{GlobalHandlesNode, PendingPhantomCallback};
 #[cfg(feature = "v8")]
-use crate::src::handles::handles::{DirectHandle, DirectHandleUnchecked, Handle};
+use crate::src::handles::handles::{DirectHandleUnchecked, Handle, Handle_2};
 #[cfg(feature = "v8")]
 use crate::src::handles::traced_handles::TracedNodeBlock;
 #[cfg(feature = "v8")]
@@ -774,9 +765,7 @@ use crate::src::maglev::maglev_code_gen_state::DeferredCodeInfo;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_graph_builder::{MaglevGraphBuilder, MaglevSubGraphBuilder};
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_ir::{EagerDeoptInfo, LazyDeoptInfo, NodeBase, ValueNode, VirtualObject};
-#[cfg(feature = "v8")]
-use crate::src::maglev::maglev_pre_regalloc_codegen_processors::LoopUsedNodes;
+use crate::src::maglev::maglev_ir::{ArgumentsElements, EagerDeoptInfo, LazyDeoptInfo, NodeBase, ValueNode, VirtualObject};
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_range::Range;
 #[cfg(feature = "v8")]
@@ -859,6 +848,8 @@ use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::trusted_object::ExposedTrustedObject;
 #[cfg(feature = "v8")]
 use crate::src::objects::union::UnionCppGCManagedBase;
+#[cfg(feature = "v8")]
+use crate::src::parsing::parallel_preparser::FunctionScoutFunction;
 #[cfg(feature = "v8")]
 use crate::src::parsing::parser::Parser;
 #[cfg(feature = "v8")]
@@ -962,29 +953,29 @@ use crate::src::wasm::well_known_imports::WellKnownImport;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone::Zone;
 #[cfg(feature = "v8")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Insert;
+#[cfg(feature = "v8")]
 use crate::third_party::inspector_protocol::crdtp::cbor::EnvelopeEncoder;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_internal::StrongRootAllocator;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::algorithm::{
-    __copy_5, __copy_6, __copy_7, __copy_n_ptr_2, __copy_n_ptr_3, __copy_n_ptr_4, __copy_n_string, __copy_string,
-    move_backward_ptr_ptr,
-};
+use crate::lib::algorithm::{__copy_n_ptr_3, __copy_n_ptr_4, __copy_ptr_3, __copy_ptr_4, move_backward_ptr_ptr};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::compare::strong_ordering;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::{
-    AllocatorDestroyRangeReverse, ConstructAtJumpTablePatcher, NewWithArg, __uninitialized_allocator_copy_allocator_3,
-    __uninitialized_allocator_copy_allocator_7, __uninitialized_allocator_copy_list,
-};
+use crate::lib::memory::{AllocatorDestroyRangeReverse, ConstructAtJumpTablePatcher, __uninitialized_allocator_copy_4};
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::tuple::{TupleList, tuple_2};
+use crate::lib::tuple::TupleList;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::utility::{Cmp, __exception_guard_exceptions};
 #[cfg(not(feature = "libv8.so"))]
 use crate::opaque::UntracedMemberTag;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::torque::declarable;
+use crate::src::maglev::maglev_kna_map::AssignMove;
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
+#[cfg(not(feature = "libv8.so"))]
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set_iterator;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::experimental::redline::core_::builder;
@@ -1019,13 +1010,7 @@ use crate::include::v8_debug::{ScriptIdAndContext, StackTraceScriptData};
 use crate::include::v8_function::Function;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_isolate::UseCounterFeature;
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_metrics::{RecorderContextId, WasmModuleCompiled, WasmModuleDecoded, WasmModuleInstantiated};
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_promise::Promise;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_script::{CachedData, ConsumeCodeCacheTask};
@@ -1036,8 +1021,8 @@ use crate::include::v8_traced_handle::TracedReference;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::variant::{
     CopyConstructorElementOfImplCorpusType, TraitsElementOfImplCorpusType, UnionElementOfImplCorpusTypeI32,
-    UnionElementOfImplCorpusTypeU32, UnionFlag, UnionGenericKind, UnionI8, VariantI8I32, __traits, variant, variant_2,
-    variant_3,
+    UnionElementOfImplCorpusTypeU32, UnionFlag, UnionGenericKind, UnionI8, VariantI8I32, __traits_2, variant,
+    variant_2, variant_3,
 };
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
@@ -1084,9 +1069,6 @@ use crate::src::copies::lib::tuple::TupleBool;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::debug::debug_interface::ScopeIteratorScopeType;
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::flags::flags_impl::Flag;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::fixed_array::FixedArray;
@@ -1152,119 +1134,136 @@ use crate::src::zone::zone_segment::Segment;
 use crate::test_::unittests::api::deserialize_unittest::{DeserializeThread, MergeThread};
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
+use crate::test_::unittests::compiler::persistent_unittest::PersistentMapTestForEachDifferenceTestTestBodyBadHash;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     Matcher, MatcherDescriberInterface, MatcherUseCounterFeature, PolymorphicMatcher,
 };
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::inspector_protocol::crdtp::error_support::ErrorSupportSegment;
+#[cfg(feature = "libv8.so")]
+use crate::lib::memory::Allocate;
 
 #[inline]
-pub unsafe fn eq<_Tp: Copy>(__x: *const vector<_Tp, allocator<_Tp>>, __y: *const vector<_Tp, allocator<_Tp>>) -> bool {
-    let sz = vector::size(__x);
-    sz == vector::size(__y) && equal_wrap_iter(vector::begin(__x), vector::end(__x), vector::begin(__y))
+pub unsafe fn eq<_Tp: Copy>(__x: Ptr<vector<_Tp, allocator<_Tp>>>, __y: Ptr<vector<_Tp, allocator<_Tp>>>) -> bool {
+    let sz = __x.size();
+    sz == __y.size() && equal_wrap_iter(__x.begin(), __x.end(), __y.begin())
 }
 
 #[inline]
-pub unsafe fn eq_2<_Tp: Copy>(__x: *const vector<_Tp, allocator<_Tp>>, __y: *const vector<_Tp, allocator<_Tp>>) -> bool
+pub unsafe fn eq_2<_Tp: Copy>(__x: Ptr<vector<_Tp, allocator<_Tp>>>, __y: Ptr<vector<_Tp, allocator<_Tp>>>) -> bool
 where
-    __equal_to: CallWithLhs<_Tp, _Tp, bool, _Tp, _Tp>,
+    Ptr<_Tp>: EqualIterImpl<Ptr<_Tp>, __equal_to, __identity, __equal_to>,
 {
-    let sz = vector::size(__x);
-    sz == vector::size(__y)
+    let sz = __x.size();
+    sz == __y.size()
         && equal::<
             _,
             _,
-            *const _Tp,
-            *const _Tp,
-            __unwrap_iter_impl<__wrap_iter<*const _Tp>>,
-            __unwrap_iter_impl<__wrap_iter<*const _Tp>>,
-        >(vector::begin(__x), vector::end(__x), vector::begin(__y))
+            Ptr<_Tp>,
+            Ptr<_Tp>,
+            __unwrap_iter_impl<__wrap_iter<Ptr<_Tp>>>,
+            __unwrap_iter_impl<__wrap_iter<Ptr<_Tp>>>,
+        >(__x.begin(), __x.end(), __y.begin())
 }
 
 #[inline]
-pub unsafe fn eq_3<_Tp: Copy>(__x: *const vector<_Tp, allocator<_Tp>>, __y: *const vector<_Tp, allocator<_Tp>>) -> bool
+pub unsafe fn eq_3<_Tp: Copy>(__x: Ptr<vector<_Tp, allocator<_Tp>>>, __y: Ptr<vector<_Tp, allocator<_Tp>>>) -> bool
 where
-    __equal_to: CallWithLhs<*const _Tp, *const _Tp, bool, _Tp, _Tp>,
+    Ptr<_Tp>: EqualIterImpl<Ptr<_Tp>, Ptr<__equal_to>, Ptr<__identity>, __equal_to>,
 {
-    let sz = vector::size(__x);
-    sz == vector::size(__y)
-        && equal_2::<_, *const _Tp, __unwrap_iter_impl<__wrap_iter<*const _Tp>>>(
-            vector::begin(__x),
-            vector::end(__x),
-            vector::begin(__y),
-        )
+    let sz = __x.size();
+    sz == __y.size()
+        && equal_2::<_, Ptr<_Tp>, __unwrap_iter_impl<__wrap_iter<Ptr<_Tp>>>>(__x.begin(), __x.end(), __y.begin())
 }
 
-impl<_Tp: Copy> EqWithLhs<_Tp, allocator<_Tp>> for *const vector<_Tp, allocator<_Tp>> {
+impl<_Tp: Copy> EqWithLhs<_Tp, allocator<_Tp>> for Ptr<vector<_Tp, allocator<_Tp>>> {
     #[inline(always)]
     unsafe fn eq(__x: Self, __y: Self) -> bool { eq::<_Tp>(__x, __y) }
 }
 
 #[cfg(feature = "testing")]
-rt::forward!(*const vector<u16, allocator<u16>> as Cmp<u16, allocator<u16>>: cmp(__x: Self, __y: Self) -> strong_ordering = cmp);
+rt::forward!(Ptr<vector<u16, allocator<u16>>> as Cmp<u16, allocator<u16>>: cmp(__x: Self, __y: Self) -> strong_ordering = cmp);
 
-#[inline]
-pub unsafe fn erase<T: Copy>(__c: *mut vector<*mut T, allocator<*mut T>>, __v: *const *mut T) -> usize {
-    let old_size = vector::size(__c);
-    vector::erase_wrap_iter(
-        __c,
-        __wrap_iter::from_ptr(remove(vector::begin_mut(__c), vector::end_mut(__c), __v)),
-        __wrap_iter::from_ptr(vector::end_mut(__c)),
-    );
-    old_size.wrapping_sub(vector::size(__c))
+pub trait Remove<_Tp>: Sized {
+    unsafe fn remove(__first: Self, __last: Self, __value: Ptr<_Tp>) -> Self;
 }
 
-pub trait RemoveIfBuiltinFunction<T>: Sized {
-    unsafe fn remove_if(__first: Self, __last: Self, __pred: impl Fn(T) -> bool + Copy) -> Self;
+#[inline]
+pub unsafe fn erase_2<_Tp: Copy, _Up: Copy>(__c: Ptr<vector<_Tp, allocator<_Tp>>>, __v: Ptr<_Up>) -> usize
+where
+    Ptr<_Tp>: DestroyAt<()>,
+    __move_impl: CallWithFirstMut<Ptr<_Tp>, Ptr<_Tp>>,
+    __wrap_iter<Ptr<_Tp>>: Remove<_Up>,
+{
+    let old_size = __c.size();
+    __c.erase_wrap_iter_ptr___wrap_iter(
+        __wrap_iter::from_ptr(<__wrap_iter<Ptr<_Tp>> as Remove<_Up>>::remove(__c.begin_mut(), __c.end_mut(), __v)),
+        __wrap_iter::from_ptr(__c.end_mut()),
+    );
+    old_size.wrapping_sub(__c.size())
+}
+
+#[inline]
+pub unsafe fn erase<T: Copy>(__c: Ptr<vector<Ptr<T>, allocator<Ptr<T>>>>, __v: Ptr<Ptr<T>>) -> usize {
+    let old_size = __c.size();
+    __c.erase_wrap_iter(
+        __wrap_iter::from_ptr(remove(__c.begin_mut(), __c.end_mut(), __v)),
+        __wrap_iter::from_ptr(__c.end_mut()),
+    );
+    old_size.wrapping_sub(__c.size())
 }
 
 pub trait RemoveIf<T>: Sized {
-    unsafe fn remove_if(__first: Self, __last: Self, __pred: impl Fn(T) -> bool + Copy) -> Self;
+    unsafe fn remove_if(__first: Self, __last: Self, __pred: impl Fn(Ptr<T>) -> bool + Copy) -> Self;
+}
+
+pub trait RemoveIfPooledVirtualMemory<T>: Sized {
+    unsafe fn remove_if(__first: Self, __last: Self, __pred: impl Fn(Ptr<T>) -> bool + Copy) -> Self;
 }
 
 #[inline]
 pub unsafe fn erase_if_2<_Tp: Copy, T: Copy>(
-    __c: *mut vector<_Tp, allocator<_Tp>>,
-    __pred: impl Fn(T) -> bool + Copy,
+    __c: Ptr<vector<_Tp, allocator<_Tp>>>,
+    __pred: impl Fn(Ptr<T>) -> bool + Copy,
 ) -> usize
 where
-    __wrap_iter<*mut _Tp>: RemoveIfBuiltinFunction<T>,
+    __wrap_iter<Ptr<_Tp>>: RemoveIf<T>,
 {
-    let old_size = vector::size(__c);
-    vector::erase_wrap_iter(
-        __c,
-        __wrap_iter::from_ptr(<__wrap_iter<*mut _Tp> as RemoveIfBuiltinFunction<T>>::remove_if(
-            vector::begin_mut(__c),
-            vector::end_mut(__c),
+    let old_size = __c.size();
+    __c.erase_wrap_iter(
+        __wrap_iter::from_ptr(<__wrap_iter<Ptr<_Tp>> as RemoveIf<T>>::remove_if(
+            __c.begin_mut(),
+            __c.end_mut(),
             __pred,
         )),
-        __wrap_iter::from_ptr(vector::end_mut(__c)),
+        __wrap_iter::from_ptr(__c.end_mut()),
     );
-    old_size.wrapping_sub(vector::size(__c))
+    old_size.wrapping_sub(__c.size())
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn erase_if<_Tp: Copy, T: Copy>(
-    __c: *mut vector<_Tp, allocator<_Tp>>,
-    __pred: impl Fn(T) -> bool + Copy,
+pub unsafe fn erase_if<_Tp: Copy>(
+    __c: Ptr<vector<_Tp, allocator<_Tp>>>,
+    __pred: impl Fn(Ptr<_Tp>) -> bool + Copy,
 ) -> usize
 where
-    _Tp: Dtor<(), (), (), 0, 0, 0> + OpAssign<*mut _Tp, (), (), ()>,
-    __wrap_iter<*mut _Tp>: RemoveIf<T>,
+    Ptr<_Tp>: DestroyAt<()>,
+    __move_impl: CallWithFirstMut<Ptr<_Tp>, Ptr<_Tp>>,
+    __wrap_iter<Ptr<_Tp>>: RemoveIfPooledVirtualMemory<_Tp>,
 {
-    let old_size = vector::size(__c);
-    vector::<_Tp, allocator<_Tp>>::erase_wrap_iter_ptr___wrap_iter(
-        __c,
-        __wrap_iter::from_ptr(<__wrap_iter<*mut _Tp> as RemoveIf<T>>::remove_if(
-            vector::begin_mut(__c),
-            vector::end_mut(__c),
+    let old_size = __c.size();
+    __c.erase_wrap_iter_ptr___wrap_iter(
+        __wrap_iter::from_ptr(<__wrap_iter<Ptr<_Tp>> as RemoveIfPooledVirtualMemory<_Tp>>::remove_if(
+            __c.begin_mut(),
+            __c.end_mut(),
             __pred,
         )),
-        __wrap_iter::from_ptr(vector::end_mut(__c)),
+        __wrap_iter::from_ptr(__c.end_mut()),
     );
-    old_size.wrapping_sub(vector::size(__c))
+    old_size.wrapping_sub(__c.size())
 }
 
 /// Defines `std::vector`'s storage layout and any operations that are affected by a change in the
@@ -1349,7 +1348,7 @@ where
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __vector_layout<_Tp, _Allocator> {
-    pub __begin: *mut _Tp,
+    pub __begin: Ptr<_Tp>,
     pub __size: usize,
     pub __capacity: usize,
     pub _of: PhantomData<_Allocator>,
@@ -1444,7 +1443,7 @@ pub type VectorLayoutWorklistLocal =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __vector_layout_2<_Tp, _Allocator> {
-    pub __begin: *mut _Tp,
+    pub __begin: Ptr<_Tp>,
     pub __size: usize,
     pub __capacity: usize,
     pub __alloc: _Allocator,
@@ -1567,20 +1566,20 @@ pub type VectorLayoutTupleList = __vector_layout<
 >;
 
 #[cfg(feature = "torque_base")]
-pub type VectorLayoutTypePtr = __vector_layout<optional<*const Type>, allocator<optional<*const Type>>>;
+pub type VectorLayoutTypePtr = __vector_layout<optional_2<Ptr<Type>>, allocator<optional_2<Ptr<Type>>>>;
 
-pub type VectorLayoutI32Optional = __vector_layout<optional<i32>, allocator<optional<i32>>>;
+pub type VectorLayoutI32Optional = __vector_layout<optional_2<i32>, allocator<optional_2<i32>>>;
 
 pub type VectorLayoutI8Pair = __vector_layout<pair<i8, i8>, allocator<pair<i8, i8>>>;
 
-pub type VectorLayoutStrPairStr = __vector_layout<pair<*const i8, *const i8>, allocator<pair<*const i8, *const i8>>>;
+pub type VectorLayoutStrPairStr = __vector_layout<pair<Ptr<i8>, Ptr<i8>>, allocator<pair<Ptr<i8>, Ptr<i8>>>>;
 
-pub type VectorLayoutStrPairI32 = __vector_layout<pair<*const i8, i32>, allocator<pair<*const i8, i32>>>;
+pub type VectorLayoutStrPairI32 = __vector_layout<pair<Ptr<i8>, i32>, allocator<pair<Ptr<i8>, i32>>>;
 
 #[cfg(feature = "redline")]
 pub type VectorLayoutBuiltinGlobal = __vector_layout<
-    pair<*const BuiltinGlobal, *const BuiltinFunction>,
-    allocator<pair<*const BuiltinGlobal, *const BuiltinFunction>>,
+    pair<Ptr<BuiltinGlobal>, Ptr<BuiltinFunction>>,
+    allocator<pair<Ptr<BuiltinGlobal>, Ptr<BuiltinFunction>>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -1588,11 +1587,11 @@ pub type VectorLayoutUseCounterFeature =
     __vector_layout<pair<UseCounterFeature, i32>, allocator<pair<UseCounterFeature, i32>>>;
 
 pub type VectorLayoutVoid =
-    __vector_layout<pair<*const rt::c_void, *const rt::c_void>, allocator<pair<*const rt::c_void, *const rt::c_void>>>;
+    __vector_layout<pair<Ptr<rt::c_void>, Ptr<rt::c_void>>, allocator<pair<Ptr<rt::c_void>, Ptr<rt::c_void>>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutHeapObjectHeader =
-    __vector_layout<pair<*mut HeapObjectHeader, bool>, allocator<pair<*mut HeapObjectHeader, bool>>>;
+    __vector_layout<pair<Ptr<HeapObjectHeader>, bool>, allocator<pair<Ptr<HeapObjectHeader>, bool>>>;
 
 pub type VectorLayoutF64Pair = __vector_layout<pair<f64, usize>, allocator<pair<f64, usize>>>;
 
@@ -1601,11 +1600,11 @@ pub type VectorLayoutI32PairI32 = __vector_layout<pair<i32, i32>, allocator<pair
 pub type VectorLayoutI32PairUsize = __vector_layout<pair<i32, usize>, allocator<pair<i32, usize>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorLayoutI32PairLabel = __vector_layout<pair<i32, *mut Label>, allocator<pair<i32, *mut Label>>>;
+pub type VectorLayoutI32PairLabel = __vector_layout<pair<i32, Ptr<Label>>, allocator<pair<i32, Ptr<Label>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutI32PairValueNode =
-    __vector_layout<pair<i32, *mut ValueNode>, allocator<pair<i32, *mut ValueNode>>>;
+    __vector_layout<pair<i32, Ptr<ValueNode>>, allocator<pair<i32, Ptr<ValueNode>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutI32PairString16 = __vector_layout<pair<i32, String16>, allocator<pair<i32, String16>>>;
@@ -1614,13 +1613,16 @@ pub type VectorLayoutIsizePair = __vector_layout<pair<isize, isize>, allocator<p
 
 #[cfg(feature = "redline")]
 pub type VectorLayoutBuilderSlot =
-    __vector_layout<pair<BuilderSlot, *mut Statement>, allocator<pair<BuilderSlot, *mut Statement>>>;
+    __vector_layout<pair<BuilderSlot, Ptr<Statement>>, allocator<pair<BuilderSlot, Ptr<Statement>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutNativeModulePair =
     __vector_layout<pair<shared_ptr<NativeModule>, bool>, allocator<pair<shared_ptr<NativeModule>, bool>>>;
 
-pub type VectorLayoutU8Pair = __vector_layout<pair<span<u8, *const u8>, rt::MemberFn>, AllocatorU8Pair>;
+pub type VectorLayoutU8PairU8 = __vector_layout<pair<span<u8>, span<u8>>, AllocatorU8Pair>;
+
+pub type VectorLayoutU8PairMember =
+    __vector_layout<pair<span<u8>, rt::MemberFn>, allocator<pair<span<u8>, rt::MemberFn>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutStringPairValue = __vector_layout<pair<string, Value>, allocator<pair<string, Value>>>;
@@ -1629,7 +1631,7 @@ pub type VectorLayoutStringPairF64 = __vector_layout<pair<string, f64>, allocato
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutStringPairRegexp =
-    __vector_layout<pair<string, *mut Regexp>, allocator<pair<string, *mut Regexp>>>;
+    __vector_layout<pair<string, Ptr<Regexp>>, allocator<pair<string, Ptr<Regexp>>>>;
 
 #[cfg(feature = "redline")]
 pub type VectorLayoutStringPairJsonValue = __vector_layout<pair<string, JsonValue>, allocator<pair<string, JsonValue>>>;
@@ -1640,7 +1642,7 @@ pub type VectorLayoutStringPairUsize = __vector_layout<pair<string, usize>, allo
 
 #[cfg(feature = "shell")]
 pub type VectorLayoutStringPairCounter =
-    __vector_layout<pair<string, *mut Counter>, allocator<pair<string, *mut Counter>>>;
+    __vector_layout<pair<string, Ptr<Counter>>, allocator<pair<string, Ptr<Counter>>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutStringPairByteSize = __vector_layout<pair<string, ByteSize>, allocator<pair<string, ByteSize>>>;
@@ -1655,7 +1657,7 @@ pub type VectorLayoutStringViewI32 = __vector_layout<pair<string_view, i32>, all
 
 #[cfg(feature = "redline")]
 pub type VectorLayoutStringViewExpression =
-    __vector_layout<pair<string_view, *mut Expression>, allocator<pair<string_view, *mut Expression>>>;
+    __vector_layout<pair<string_view, Ptr<Expression>>, allocator<pair<string_view, Ptr<Expression>>>>;
 
 pub type VectorLayoutStringViewStringView =
     __vector_layout<pair<string_view, string_view>, allocator<pair<string_view, string_view>>>;
@@ -1694,7 +1696,7 @@ pub type VectorLayoutU32PairUnresolvedForwardRef_2 = __vector_layout<
 pub type VectorLayoutU32PairWellKnownImport =
     __vector_layout<pair<u32, WellKnownImport>, allocator<pair<u32, WellKnownImport>>>;
 
-pub type VectorLayoutUsizePairStr = __vector_layout<pair<usize, *const i8>, allocator<pair<usize, *const i8>>>;
+pub type VectorLayoutUsizePairStr = __vector_layout<pair<usize, Ptr<i8>>, allocator<pair<usize, Ptr<i8>>>>;
 
 pub type VectorLayoutUsizePairI32 = __vector_layout<pair<usize, i32>, allocator<pair<usize, i32>>>;
 
@@ -1704,11 +1706,11 @@ pub type VectorLayoutUsizePairUsize = __vector_layout<pair<usize, usize>, alloca
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutUsizePairNormalPage =
-    __vector_layout<pair<usize, *mut NormalPage>, allocator<pair<usize, *mut NormalPage>>>;
+    __vector_layout<pair<usize, Ptr<NormalPage>>, allocator<pair<usize, Ptr<NormalPage>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutContextPair =
-    __vector_layout<pair<Global<Context>, *const i8>, allocator<pair<Global<Context>, *const i8>>>;
+    __vector_layout<pair<Global<Context>, Ptr<i8>>, allocator<pair<Global<Context>, Ptr<i8>>>>;
 
 #[cfg(feature = "shell")]
 pub type VectorLayoutStringPairGlobal = __vector_layout<pair<Global<String>, Global<Module>>, AllocatorStringGlobal>;
@@ -1719,48 +1721,48 @@ pub type VectorLayoutJSDispatchHandle =
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutGlobalHandlesNode = __vector_layout<
-    pair<*mut GlobalHandlesNode, PendingPhantomCallback>,
-    allocator<pair<*mut GlobalHandlesNode, PendingPhantomCallback>>,
+    pair<Ptr<GlobalHandlesNode>, PendingPhantomCallback>,
+    allocator<pair<Ptr<GlobalHandlesNode>, PendingPhantomCallback>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutAccessorPairHandle =
-    __vector_layout<pair<Handle<AccessorPair>, Handle<NativeContext>>, AllocatorAccessorPairHandle>;
+    __vector_layout<pair<Handle_2<AccessorPair>, Handle_2<NativeContext>>, AllocatorAccessorPairHandle>;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutObjectPair = __vector_layout<pair<Handle<Object>, Handle<Object>>, AllocatorObject>;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutSharedFunctionInfoPair =
-    __vector_layout<pair<Handle<SharedFunctionInfo>, Handle<AbstractCode>>, AllocatorSharedFunctionInfoHandle>;
+    __vector_layout<pair<Handle_2<SharedFunctionInfo>, Handle_2<AbstractCode>>, AllocatorSharedFunctionInfoHandle>;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutStringPairHandle =
-    __vector_layout<pair<Handle<crate::src::objects::string::String>, Handle<Object>>, AllocatorStringHandle>;
+    __vector_layout<pair<Handle_2<crate::src::objects::string::String>, Handle<Object>>, AllocatorStringHandle>;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutLiteralClassLiteralProperty = __vector_layout<
-    pair<*mut Literal, *mut Accessors<ClassLiteralProperty>>,
-    allocator<pair<*mut Literal, *mut Accessors<ClassLiteralProperty>>>,
+    pair<Ptr<Literal>, Ptr<Accessors<ClassLiteralProperty>>>,
+    allocator<pair<Ptr<Literal>, Ptr<Accessors<ClassLiteralProperty>>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutLiteralObjectLiteralProperty = __vector_layout<
-    pair<*mut Literal, *mut Accessors<ObjectLiteralProperty>>,
-    allocator<pair<*mut Literal, *mut Accessors<ObjectLiteralProperty>>>,
+    pair<Ptr<Literal>, Ptr<Accessors<ObjectLiteralProperty>>>,
+    allocator<pair<Ptr<Literal>, Ptr<Accessors<ObjectLiteralProperty>>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutParallelWorkItem =
-    __vector_layout<pair<ParallelWorkItem, *mut MutablePage>, allocator<pair<ParallelWorkItem, *mut MutablePage>>>;
+    __vector_layout<pair<ParallelWorkItem, Ptr<MutablePage>>, allocator<pair<ParallelWorkItem, Ptr<MutablePage>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutVariable =
-    __vector_layout<pair<*mut Variable, *mut Variable>, allocator<pair<*mut Variable, *mut Variable>>>;
+    __vector_layout<pair<Ptr<Variable>, Ptr<Variable>>, allocator<pair<Ptr<Variable>, Ptr<Variable>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutVariableProxy =
-    __vector_layout<pair<*mut VariableProxy, i32>, allocator<pair<*mut VariableProxy, i32>>>;
+    __vector_layout<pair<Ptr<VariableProxy>, i32>, allocator<pair<Ptr<VariableProxy>, i32>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutLocationOperand =
@@ -1768,7 +1770,7 @@ pub type VectorLayoutLocationOperand =
 
 #[cfg(feature = "torque_base")]
 pub type VectorLayoutGenericCallable =
-    __vector_layout<pair<*mut GenericCallable, string>, allocator<pair<*mut GenericCallable, string>>>;
+    __vector_layout<pair<Ptr<GenericCallable>, string>, allocator<pair<Ptr<GenericCallable>, string>>>;
 
 #[cfg(feature = "torque_base")]
 pub type VectorLayoutSourcePosition =
@@ -1776,29 +1778,29 @@ pub type VectorLayoutSourcePosition =
 
 #[cfg(feature = "torque_base")]
 pub type VectorLayoutTorqueMacro =
-    __vector_layout<pair<*mut TorqueMacro, SourceId>, allocator<pair<*mut TorqueMacro, SourceId>>>;
+    __vector_layout<pair<Ptr<TorqueMacro>, SourceId>, allocator<pair<Ptr<TorqueMacro>, SourceId>>>;
 
 #[cfg(feature = "testing")]
 pub type VectorLayoutWasmValuePair = __vector_layout<pair<WasmValue, WasmValue>, allocator<pair<WasmValue, WasmValue>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutFn = __vector_layout<
-    pair<Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>, *const rt::c_void>,
-    allocator<pair<Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>, *const rt::c_void>>,
+    pair<Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>, Ptr<rt::c_void>>,
+    allocator<pair<Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>, Ptr<rt::c_void>>>,
 >;
 
 #[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type VectorLayoutFn_2 = __vector_layout<
-    pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut EmbedderGraph, *mut rt::c_void)>, *mut rt::c_void>,
+    pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut EmbedderGraph, *mut rt::c_void)>, Ptr<rt::c_void>>,
     AllocatorFnPair,
 >;
 
 #[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type VectorLayoutFn_3 = __vector_layout<
-    pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)>, *mut rt::c_void>,
-    allocator<pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)>, *mut rt::c_void>>,
+    pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)>, Ptr<rt::c_void>>,
+    allocator<pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)>, Ptr<rt::c_void>>>,
 >;
 
 #[cfg(feature = "testing")]
@@ -2119,10 +2121,12 @@ pub type VectorLayoutStackFrame = __vector_layout<shared_ptr<StackFrame>, alloca
 pub type VectorLayoutV8DebuggerScriptSharedPtr =
     __vector_layout<shared_ptr<V8DebuggerScript>, allocator<shared_ptr<V8DebuggerScript>>>;
 
-pub type VectorLayoutI8Span = __vector_layout<span<i8, *const i8>, allocator<span<i8, *const i8>>>;
+pub type VectorLayoutI8Span = __vector_layout<span<i8>, allocator<span<i8>>>;
 
-pub type VectorLayoutStrTuple =
-    __vector_layout<tuple<*const i8, usize, usize>, allocator<tuple<*const i8, usize, usize>>>;
+pub type VectorLayoutStrTupleI32 = __vector_layout<tuple_3<Ptr<i8>>, allocator<tuple_3<Ptr<i8>>>>;
+
+pub type VectorLayoutStrTupleUsize =
+    __vector_layout<tuple<Ptr<i8>, usize, usize>, allocator<tuple<Ptr<i8>, usize, usize>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutCopyableAnyTuple =
@@ -2165,7 +2169,7 @@ pub type VectorLayoutElementOfImplCorpusTypeTupleElementOfImplCorpusType_2 = __v
 pub type VectorLayoutASTNode =
     __vector_layout<tuple<ASTNode, CopyableAny, CopyableAny>, allocator<tuple<ASTNode, CopyableAny, CopyableAny>>>;
 
-pub type VectorLayoutI32TupleTuple = __vector_layout<tuple<i32, i32, tuple_1_3>, allocator<tuple<i32, i32, tuple_1_3>>>;
+pub type VectorLayoutI32TupleTuple = __vector_layout<tuple<i32, i32, tuple_1_2>, allocator<tuple<i32, i32, tuple_1_2>>>;
 
 pub type VectorLayoutI32TupleArray = __vector_layout<TupleArray<array<i32, 4>>, allocator<TupleArray<array<i32, 4>>>>;
 
@@ -2202,13 +2206,12 @@ pub type VectorLayoutCopyableAnyTupleTuple_2 =
     __vector_layout<TupleTuple<TupleCopyableAny>, allocator<TupleTuple<TupleCopyableAny>>>;
 
 pub type VectorLayoutElementOfImplCorpusTypeTuple =
-    __vector_layout<TupleTuple<tuple_1_4>, allocator<TupleTuple<tuple_1_4>>>;
+    __vector_layout<TupleTuple<tuple_1_3>, allocator<TupleTuple<tuple_1_3>>>;
 
 pub type VectorLayoutU32Tuple = __vector_layout<tuple<u32, u32, u32>, allocator<tuple<u32, u32, u32>>>;
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-pub type VectorLayoutFlagPtr = __vector_layout<tuple_2<*mut Flag, *mut Flag>, allocator<tuple_2<*mut Flag, *mut Flag>>>;
+pub type VectorLayoutFlagPtr = __vector_layout<tuple_2<Ptr<Flag>, Ptr<Flag>>, allocator<tuple_2<Ptr<Flag>, Ptr<Flag>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutHeapObjectTagged =
@@ -2242,8 +2245,7 @@ pub type VectorLayoutBenchmark = __vector_layout<
     allocator<unique_ptr<Benchmark, default_delete<Benchmark>>>,
 >;
 
-pub type VectorLayoutI8UniquePtr =
-    __vector_layout<UniquePtrArray_2<[i8; 0], *mut i8>, allocator<UniquePtrArray_2<[i8; 0], *mut i8>>>;
+pub type VectorLayoutI8UniquePtr = __vector_layout<UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>, AllocatorI8Array>;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutCustomSpaceBase = __vector_layout<
@@ -2280,7 +2282,7 @@ pub type VectorLayoutWorker =
     __vector_layout<unique_ptr<Worker, default_delete<Worker>>, allocator<unique_ptr<Worker, default_delete<Worker>>>>;
 
 pub type VectorLayoutU8UniquePtr =
-    __vector_layout<UniquePtrArray_2<[u8; 0], *mut u8>, allocator<UniquePtrArray_2<[u8; 0], *mut u8>>>;
+    __vector_layout<UniquePtrArray<DefaultDeleteArray<[u8; 0]>, u8>, AllocatorU8UniquePtr>;
 
 pub type VectorLayoutU32UniquePtr =
     __vector_layout<unique_ptr<u32, default_delete<u32>>, allocator<unique_ptr<u32, default_delete<u32>>>>;
@@ -2464,6 +2466,10 @@ pub type VectorLayoutUpdatingItem = __vector_layout<
     allocator<unique_ptr<UpdatingItem, default_delete<UpdatingItem>>>,
 >;
 
+#[cfg(feature = "v8")]
+pub type VectorLayoutZone =
+    __vector_layout<unique_ptr<Zone, default_delete<Zone>>, allocator<unique_ptr<Zone, default_delete<Zone>>>>;
+
 #[cfg(feature = "builtins")]
 pub type VectorLayoutCodeAssemblerLabel = __vector_layout<
     unique_ptr<CodeAssemblerLabel, default_delete<CodeAssemblerLabel>>,
@@ -2591,6 +2597,12 @@ pub type VectorLayoutWorkerThread = __vector_layout<
             default_delete<DefaultWorkerThreadsTaskRunnerWorkerThread>,
         >,
     >,
+>;
+
+#[cfg(feature = "unittests")]
+pub type VectorLayoutPostingThread = __vector_layout<
+    unique_ptr<PostingThread, default_delete<PostingThread>>,
+    allocator<unique_ptr<PostingThread, default_delete<PostingThread>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -2783,7 +2795,7 @@ pub type VectorLayoutValueUniquePtr = __vector_layout<
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutI8Variant =
-    __vector_layout<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>, AllocatorI8>;
+    __vector_layout<variant_3<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>, AllocatorI8Variant>;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutCopyableAnyVariant = __vector_layout<
@@ -2799,43 +2811,43 @@ pub type VectorLayoutElementOfImplCorpusTypeVariantElementOfImplCorpusType = __v
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutElementOfImplCorpusTypeVariantI32 = __vector_layout<
-    variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    variant_3<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
     AllocatorElementOfImplCorpusTypeVariantI32,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutElementOfImplCorpusTypeVariantU32 = __vector_layout<
-    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    variant_3<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
     AllocatorElementOfImplCorpusTypeVariantU32,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutElementOfImplCorpusTypeVariant = __vector_layout<
-    variant_3<8, CopyAssignmentElementOfImplCorpusType>,
-    allocator<variant_3<8, CopyAssignmentElementOfImplCorpusType>>,
+    variant_2<8, CopyAssignmentElementOfImplCorpusType>,
+    allocator<variant_2<8, CopyAssignmentElementOfImplCorpusType>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutElementOfImplCorpusTypeVariantVariant_2 = __vector_layout<
-    variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
-    allocator<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>>,
+    variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+    allocator<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutFlagVariant =
-    __vector_layout<variant_2<__traits<regexp_flags::Flag, regexp_flags::Flag>, UnionFlag>, AllocatorFlag>;
+    __vector_layout<variant_3<__traits_2<regexp_flags::Flag, regexp_flags::Flag>, UnionFlag>, AllocatorFlag>;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutGenericKind =
-    __vector_layout<variant_2<__traits<GenericKind, u32>, UnionGenericKind>, AllocatorGenericKind>;
+    __vector_layout<variant_3<__traits_2<GenericKind, u32>, UnionGenericKind>, AllocatorGenericKind>;
 
 #[cfg(feature = "testing")]
 pub type VectorLayoutWasmValueVariant =
-    __vector_layout<variant_2<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>, AllocatorWasmValue>;
+    __vector_layout<variant_3<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>, AllocatorWasmValue>;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutFunctionType =
-    __vector_layout<variant_3<8, CopyAssignmentArrayType>, allocator<variant_3<8, CopyAssignmentArrayType>>>;
+    __vector_layout<variant_2<8, CopyAssignmentArrayType>, allocator<variant_2<8, CopyAssignmentArrayType>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutValueVector =
@@ -2862,20 +2874,20 @@ pub type VectorLayoutIsizeVector =
 
 #[cfg(feature = "redline")]
 pub type VectorLayoutExpression = __vector_layout<
-    vector<*mut Expression, allocator<*mut Expression>>,
-    allocator<vector<*mut Expression, allocator<*mut Expression>>>,
+    vector<Ptr<Expression>, allocator<Ptr<Expression>>>,
+    allocator<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
 >;
 
 #[cfg(feature = "redline")]
 pub type VectorLayoutStatementPtr = __vector_layout<
-    *mut vector<*mut Statement, allocator<*mut Statement>>,
-    allocator<*mut vector<*mut Statement, allocator<*mut Statement>>>,
+    Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
+    allocator<Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>>,
 >;
 
 #[cfg(feature = "redline")]
 pub type VectorLayoutStatement = __vector_layout<
-    vector<*mut Statement, allocator<*mut Statement>>,
-    allocator<vector<*mut Statement, allocator<*mut Statement>>>,
+    vector<Ptr<Statement>, allocator<Ptr<Statement>>>,
+    allocator<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
 >;
 
 pub type VectorLayoutStringVector =
@@ -2923,12 +2935,12 @@ pub type VectorLayoutPart = __vector_layout<vector<Part, allocator<Part>>, alloc
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutNodeVector =
-    __vector_layout<vector<*mut Node, allocator<*mut Node>>, allocator<vector<*mut Node, allocator<*mut Node>>>>;
+    __vector_layout<vector<Ptr<Node>, allocator<Ptr<Node>>>, allocator<vector<Ptr<Node>, allocator<Ptr<Node>>>>>;
 
 #[cfg(feature = "torque_base")]
 pub type VectorLayoutDeclaration = __vector_layout<
-    vector<*mut Declaration, allocator<*mut Declaration>>,
-    allocator<vector<*mut Declaration, allocator<*mut Declaration>>>,
+    vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>,
+    allocator<vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -2969,35 +2981,35 @@ pub type VectorLayoutValType =
 pub type VectorLayoutNativeModuleWeakPtr = __vector_layout<weak_ptr<NativeModule>, allocator<weak_ptr<NativeModule>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorLayoutI32Matcher = __vector_layout<Matcher<*const i32, i32>, allocator<Matcher<*const i32, i32>>>;
+pub type VectorLayoutI32Matcher = __vector_layout<Matcher<Ptr<i32>, i32>, allocator<Matcher<Ptr<i32>, i32>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorLayoutU8Matcher = __vector_layout<Matcher<*const u8, u8>, allocator<Matcher<*const u8, u8>>>;
+pub type VectorLayoutU8Matcher = __vector_layout<Matcher<Ptr<u8>, u8>, allocator<Matcher<Ptr<u8>, u8>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorLayoutU32Matcher = __vector_layout<Matcher<*const u32, u32>, allocator<Matcher<*const u32, u32>>>;
+pub type VectorLayoutU32Matcher = __vector_layout<Matcher<Ptr<u32>, u32>, allocator<Matcher<Ptr<u32>, u32>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorLayoutU16Matcher = __vector_layout<Matcher<*const u16, u16>, allocator<Matcher<*const u16, u16>>>;
+pub type VectorLayoutU16Matcher = __vector_layout<Matcher<Ptr<u16>, u16>, allocator<Matcher<Ptr<u16>, u16>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutTryAbortResult = __vector_layout<
-    Matcher<*const TryAbortResult, TryAbortResult>,
-    allocator<Matcher<*const TryAbortResult, TryAbortResult>>,
+    Matcher<Ptr<TryAbortResult>, TryAbortResult>,
+    allocator<Matcher<Ptr<TryAbortResult>, TryAbortResult>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutBasicBlock = __vector_layout<
-    Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-    allocator<Matcher<*const *mut BasicBlock, *mut BasicBlock>>,
+    Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>,
+    allocator<Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type VectorLayoutNodeMatcher = __vector_layout<Matcher<*mut Node>, allocator<Matcher<*mut Node>>>;
+pub type VectorLayoutNodeMatcher = __vector_layout<Matcher<Ptr<Node>>, allocator<Matcher<Ptr<Node>>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutNodeMatcher_2 =
-    __vector_layout<Matcher<*const *mut Node, *mut Node>, allocator<Matcher<*const *mut Node, *mut Node>>>;
+    __vector_layout<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, allocator<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutInstantiationInfo = __vector_layout<
@@ -3227,10 +3239,11 @@ pub type VectorLayoutObjectTracedReference =
 #[cfg(feature = "v8")]
 pub type VectorLayoutOpIndex = __vector_layout<SmallVector<OpIndex, 2>, allocator<SmallVector<OpIndex, 2>>>;
 
+#[cfg(feature = "v8")]
 pub type VectorLayoutI8UniqueArray = __vector_layout<UniqueArray<i8>, allocator<UniqueArray<i8>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorLayoutI8Vector = __vector_layout<ConstVector<i8>, allocator<ConstVector<i8>>>;
+pub type VectorLayoutI8Vector = __vector_layout<Vector<i8>, allocator<Vector<i8>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutChunkedStreamChunk = __vector_layout<ChunkedStreamChunk<u8>, allocator<ChunkedStreamChunk<u8>>>;
@@ -3278,7 +3291,7 @@ pub type VectorLayoutFeedbackCell =
 pub type VectorLayoutFeedbackVector =
     __vector_layout<DirectHandleUnchecked<FeedbackVector>, allocator<DirectHandleUnchecked<FeedbackVector>>>;
 
-#[cfg(feature = "cctest")]
+#[cfg(feature = "tests")]
 pub type VectorLayoutFixedArrayDirectHandleUnchecked =
     __vector_layout<DirectHandleUnchecked<FixedArray>, allocator<DirectHandleUnchecked<FixedArray>>>;
 
@@ -3333,8 +3346,10 @@ pub type VectorLayoutMapDirectHandleUnchecked =
     __vector_layout<DirectHandleUnchecked<Map>, allocator<DirectHandleUnchecked<Map>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorLayoutObjectDirectHandleUnchecked =
-    __vector_layout<DirectHandleUnchecked<Object>, allocator<DirectHandleUnchecked<Object>>>;
+pub type VectorLayoutObjectDirectHandleUnchecked = __vector_layout<
+    DirectHandleUnchecked<Object, Handle<Object>>,
+    allocator<DirectHandleUnchecked<Object, Handle<Object>>>,
+>;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutScriptDirectHandleUnchecked =
@@ -3361,61 +3376,61 @@ pub type VectorLayoutWasmTagObject =
     __vector_layout<DirectHandleUnchecked<WasmTagObject>, allocator<DirectHandleUnchecked<WasmTagObject>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorLayoutBytecodeArray = __vector_layout<Handle<BytecodeArray>, allocator<Handle<BytecodeArray>>>;
+pub type VectorLayoutBytecodeArray = __vector_layout<Handle_2<BytecodeArray>, allocator<Handle_2<BytecodeArray>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorLayoutCode = __vector_layout<Handle<Code>, allocator<Handle<Code>>>;
+pub type VectorLayoutCode = __vector_layout<Handle_2<Code>, allocator<Handle_2<Code>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorLayoutFixedArrayHandle = __vector_layout<Handle<FixedArray>, allocator<Handle<FixedArray>>>;
+pub type VectorLayoutFixedArrayHandle = __vector_layout<Handle_2<FixedArray>, allocator<Handle_2<FixedArray>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorLayoutHeapNumberHandle = __vector_layout<Handle<HeapNumber>, allocator<Handle<HeapNumber>>>;
+pub type VectorLayoutHeapNumberHandle = __vector_layout<Handle_2<HeapNumber>, allocator<Handle_2<HeapNumber>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorLayoutHeapObjectHandle = __vector_layout<Handle<HeapObject>, allocator<Handle<HeapObject>>>;
+pub type VectorLayoutHeapObjectHandle = __vector_layout<Handle_2<HeapObject>, allocator<Handle_2<HeapObject>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorLayoutJSArray = __vector_layout<Handle<JSArray>, allocator<Handle<JSArray>>>;
+pub type VectorLayoutJSArray = __vector_layout<Handle_2<JSArray>, allocator<Handle_2<JSArray>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorLayoutJSFunctionHandle = __vector_layout<Handle<JSFunction>, allocator<Handle<JSFunction>>>;
+pub type VectorLayoutJSFunctionHandle = __vector_layout<Handle_2<JSFunction>, allocator<Handle_2<JSFunction>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorLayoutJSObjectHandle = __vector_layout<Handle<JSObject>, allocator<Handle<JSObject>>>;
+pub type VectorLayoutJSObjectHandle = __vector_layout<Handle_2<JSObject>, allocator<Handle_2<JSObject>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorLayoutJSTypedArray = __vector_layout<Handle<JSTypedArray>, allocator<Handle<JSTypedArray>>>;
+pub type VectorLayoutJSTypedArray = __vector_layout<Handle_2<JSTypedArray>, allocator<Handle_2<JSTypedArray>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorLayoutMapHandle = __vector_layout<Handle<Map>, allocator<Handle<Map>>>;
+pub type VectorLayoutMapHandle = __vector_layout<Handle_2<Map>, allocator<Handle_2<Map>>>;
 
 #[cfg(feature = "tests")]
-pub type VectorLayoutNameHandle = __vector_layout<Handle<Name>, allocator<Handle<Name>>>;
+pub type VectorLayoutNameHandle = __vector_layout<Handle_2<Name>, allocator<Handle_2<Name>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorLayoutNativeContext = __vector_layout<Handle<NativeContext>, allocator<Handle<NativeContext>>>;
+pub type VectorLayoutNativeContext = __vector_layout<Handle_2<NativeContext>, allocator<Handle_2<NativeContext>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutObjectHandle = __vector_layout<Handle<Object>, allocator<Handle<Object>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorLayoutPrototypeInfo = __vector_layout<Handle<PrototypeInfo>, allocator<Handle<PrototypeInfo>>>;
+pub type VectorLayoutPrototypeInfo = __vector_layout<Handle_2<PrototypeInfo>, allocator<Handle_2<PrototypeInfo>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorLayoutScopeInfo = __vector_layout<Handle<ScopeInfo>, allocator<Handle<ScopeInfo>>>;
+pub type VectorLayoutScopeInfo = __vector_layout<Handle_2<ScopeInfo>, allocator<Handle_2<ScopeInfo>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorLayoutScriptHandle = __vector_layout<Handle<script::Script>, allocator<Handle<script::Script>>>;
+pub type VectorLayoutScriptHandle = __vector_layout<Handle_2<script::Script>, allocator<Handle_2<script::Script>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutSharedFunctionInfoHandle =
-    __vector_layout<Handle<SharedFunctionInfo>, allocator<Handle<SharedFunctionInfo>>>;
+    __vector_layout<Handle_2<SharedFunctionInfo>, allocator<Handle_2<SharedFunctionInfo>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutStringHandle = __vector_layout<
-    Handle<crate::src::objects::string::String>,
-    allocator<Handle<crate::src::objects::string::String>>,
+    Handle_2<crate::src::objects::string::String>,
+    allocator<Handle_2<crate::src::objects::string::String>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -3424,7 +3439,7 @@ pub type VectorLayoutJSObjectUnion =
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutWasmExportedFunction =
-    __vector_layout<Handle<WasmExportedFunction>, allocator<Handle<WasmExportedFunction>>>;
+    __vector_layout<Handle_2<WasmExportedFunction>, allocator<Handle_2<WasmExportedFunction>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutJsonContinuation = __vector_layout<JsonContinuation<u8>, allocator<JsonContinuation<u8>>>;
@@ -3463,8 +3478,8 @@ pub type VectorLayoutValueLocalUnchecked =
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutDeclarationParsingResultDeclaration = __vector_layout<
-    DeclarationParsingResultDeclaration<Parser, *mut ast::Expression>,
-    allocator<DeclarationParsingResultDeclaration<Parser, *mut ast::Expression>>,
+    DeclarationParsingResultDeclaration<Parser, Ptr<ast::Expression>>,
+    allocator<DeclarationParsingResultDeclaration<Parser, Ptr<ast::Expression>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -3517,7 +3532,13 @@ pub type VectorLayoutTaggedImpl = __vector_layout<
 >;
 
 #[cfg(feature = "unittests")]
-pub type VectorLayoutI32PersistentMap = __vector_layout<PersistentMapI32<i32>, allocator<PersistentMapI32<i32>>>;
+pub type VectorLayoutI32PersistentMapBadHash = __vector_layout<
+    PersistentMapI32<i32, PersistentMapTestForEachDifferenceTestTestBodyBadHash>,
+    allocator<PersistentMapI32<i32, PersistentMapTestForEachDifferenceTestTestBodyBadHash>>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type VectorLayoutI32PersistentMapI32 = __vector_layout<PersistentMapI32<i32>, allocator<PersistentMapI32<i32>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorLayoutStackEntry =
@@ -3525,325 +3546,198 @@ pub type VectorLayoutStackEntry =
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutStackEntry_2 =
-    __vector_layout<IteratorStackEntry<*mut ValueNode, Range>, allocator<IteratorStackEntry<*mut ValueNode, Range>>>;
+    __vector_layout<IteratorStackEntry<Ptr<ValueNode>, Range>, allocator<IteratorStackEntry<Ptr<ValueNode>, Range>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorLayoutSubgraphBaseVariable = __vector_layout<
-    *mut SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>,
-    allocator<*mut SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>,
+    Ptr<SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>,
+    allocator<Ptr<SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type VectorLayoutLocalLabel = __vector_layout<*mut Binding<LocalLabel>, allocator<*mut Binding<LocalLabel>>>;
+pub type VectorLayoutLocalLabel = __vector_layout<Ptr<Binding<LocalLabel>>, allocator<Ptr<Binding<LocalLabel>>>>;
 
 impl<_Tp: Copy> __vector_layout<_Tp, allocator<_Tp>> {
     /// Cannot be defaulted, since `_LIBCPP_COMPRESSED_PAIR` isn't an aggregate before C++14.
     #[inline]
-    pub unsafe fn new() -> Self { Self { __begin: ptr::null_mut(), __size: 0, __capacity: 0, _of: PhantomData } }
+    pub unsafe fn new() -> Self { Self { __begin: Ptr::null(), __size: 0, __capacity: 0, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn with_allocator(__a: allocator<_Tp>) -> Self {
-        Self { __begin: ptr::null_mut(), __size: 0, __capacity: 0, _of: PhantomData }
+        Self { __begin: Ptr::null(), __size: 0, __capacity: 0, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn __begin_ptr(this: *const Self) -> *const _Tp { (*this).__begin }
+    pub unsafe fn __begin_ptr(&self) -> Ptr<_Tp> { self.__begin }
 
     /// Returns a built-in pointer to the beginning of the buffer.
     #[inline]
-    pub unsafe fn __data_mut(this: *mut Self) -> *mut _Tp { (*this).__begin }
+    pub unsafe fn __data_mut(&self) -> Ptr<_Tp> { self.__begin }
 
     #[inline]
-    pub unsafe fn __data(this: *const Self) -> *const _Tp { (*this).__begin }
+    pub unsafe fn __data(&self) -> Ptr<_Tp> { self.__begin }
 
     /// Tells how many elements are there now that weren't, or with a negative number how many are gone.
     #[inline]
-    pub unsafe fn __change_size(this: *mut Self, __more: isize) {
-        (*this).__size = (*this).__size.wrapping_add(__more as usize);
-    }
+    pub unsafe fn __change_size(&self, __more: isize) { self.m().__size = self.__size.wrapping_add(__more as usize); }
 
     #[inline]
-    pub unsafe fn new_move(__other: *mut Self) -> Self {
+    pub unsafe fn new_move(__other: Ptr<Self>) -> Self {
         Self {
-            __begin: __exchange_ptr(&raw mut (*__other).__begin, &mut ptr::null_mut::<rt::c_void>()),
-            __size: __exchange_usize(&raw mut (*__other).__size, 0),
-            __capacity: __exchange_usize(&raw mut (*__other).__capacity, 0),
+            __begin: __exchange_ptr(__other.__begin.p(), Ptr::to(&mut Ptr::null())),
+            __size: __exchange_usize(__other.__size.p(), 0),
+            __capacity: __exchange_usize(__other.__capacity.p(), 0),
             _of: PhantomData,
         }
     }
 
     /// Returns how many elements can be added before a reallocation occurs.
     #[inline]
-    pub unsafe fn __remaining_capacity(this: *const Self) -> usize { (*this).__capacity.wrapping_sub((*this).__size) }
+    pub unsafe fn __remaining_capacity(&self) -> usize { self.__capacity.wrapping_sub(self.__size) }
 
     #[inline]
-    pub unsafe fn __reset_without_allocator(this: *mut Self) {
-        (*this).__begin = ptr::null_mut();
-        (*this).__size = 0;
-        (*this).__capacity = 0;
+    pub unsafe fn __reset_without_allocator(&self) {
+        self.m().__begin = Ptr::null();
+        self.m().__size = 0;
+        self.m().__capacity = 0;
     }
 
     #[inline]
-    pub unsafe fn __swap(this: *mut Self, __other: *mut Self) {
-        swap_mut(&raw mut (*this).__begin, &raw mut (*__other).__begin);
-        swap_mut(&raw mut (*this).__size, &raw mut (*__other).__size);
-        swap_mut(&raw mut (*this).__capacity, &raw mut (*__other).__capacity);
+    pub unsafe fn __swap(&self, __other: Ptr<Self>) {
+        swap_mut(self.__begin.p(), __other.__begin.p());
+        swap_mut(self.__size.p(), __other.__size.p());
+        swap_mut(self.__capacity.p(), __other.__capacity.p());
     }
 
     #[inline]
-    pub unsafe fn __move_assign_without_allocator(this: *mut Self, __other: *mut Self) {
-        (*this).__begin = (*__other).__begin;
-        (*this).__size = (*__other).__size;
-        (*this).__capacity = (*__other).__capacity;
-        Self::__reset_without_allocator(__other);
+    pub unsafe fn __move_assign_without_allocator(&self, __other: Ptr<Self>) {
+        self.m().__begin = __other.__begin;
+        self.m().__size = __other.__size;
+        self.m().__capacity = __other.__capacity;
+        __other.__reset_without_allocator();
     }
 
     #[inline]
-    pub unsafe fn __relocate(this: *mut Self, __buffer: *mut __split_buffer<_Tp>) {
-        __split_buffer_size_layout::__relocate(
-            __buffer as *mut __split_buffer_size_layout<__split_buffer<_Tp>, _Tp>,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
-        );
+    pub unsafe fn __relocate(&self, __buffer: Ptr<__split_buffer<_Tp>>) {
+        __buffer.__relocate(self.__begin.p(), self.__size.p(), self.__capacity.p());
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn __relocate_split_buffer_2(this: *mut Self, __buffer: *mut __split_buffer<_Tp>)
+    pub unsafe fn __relocate_split_buffer_ref(&self, __buffer: Ptr<__split_buffer<_Tp>>)
     where
-        _Tp: Dtor<(), (), (), 0, 0, 0> + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false> + DestroyAt<()>,
     {
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__relocate_ptr_2(
-            __buffer as *mut __split_buffer_size_layout<__split_buffer<_Tp>, _Tp>,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
-        );
+        __buffer.__relocate_2::<()>(self.__begin.p(), self.__size.p(), self.__capacity.p());
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn __relocate_split_buffer(this: *mut Self, __buffer: *mut __split_buffer<_Tp>)
+    pub unsafe fn __relocate_split_buffer_ref_4(&self, __buffer: Ptr<__split_buffer<_Tp>>)
     where
-        _Tp: Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut _Tp, (), false, (), (), false>,
+        Ptr<_Tp>: DestroyAt<()> + ConstructAtJsonObject<Ptr<_Tp>, _Tp>,
     {
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__relocate_ptr(
-            __buffer as *mut __split_buffer_size_layout<__split_buffer<_Tp>, _Tp>,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
-        );
+        __buffer.__relocate_4(self.__begin.p(), self.__size.p(), self.__capacity.p());
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn __relocate_split_buffer_4(this: *mut Self, __buffer: *mut __split_buffer<_Tp>)
+    pub unsafe fn __relocate_split_buffer_ref_2(&self, __buffer: Ptr<__split_buffer<_Tp>>)
     where
-        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>,
     {
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__relocate_ptr_5(
-            __buffer as *mut __split_buffer_size_layout<__split_buffer<_Tp>, _Tp>,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __relocate_split_buffer_7(this: *mut Self, __buffer: *mut __split_buffer<_Tp>)
-    where
-        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__relocate_ptr_8(
-            __buffer as *mut __split_buffer_size_layout<__split_buffer<_Tp>, _Tp>,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
-        );
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn __relocate_split_buffer_3(this: *mut Self, __buffer: *mut __split_buffer<_Tp>)
-    where
-        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
-    {
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__relocate_ptr_4(
-            __buffer as *mut __split_buffer_size_layout<__split_buffer<_Tp>, _Tp>,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __relocate_split_buffer_5(this: *mut Self, __buffer: *mut __split_buffer<_Tp>) {
-        __split_buffer_size_layout::__relocate_ptr_7(
-            __buffer as *mut __split_buffer_size_layout<__split_buffer<_Tp>, _Tp>,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
-        );
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn __relocate_split_buffer_9<const N: usize>(this: *mut Self, __buffer: *mut __split_buffer<_Tp>)
-    where
-        _Tp: Ctor<*mut _Tp, N, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
-    {
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__relocate_ptr_9::<N>(
-            __buffer as *mut __split_buffer_size_layout<__split_buffer<_Tp>, _Tp>,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
-        );
+        __buffer.__relocate_5(self.__begin.p(), self.__size.p(), self.__capacity.p());
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn __relocate_split_buffer_8(this: *mut Self, __buffer: *mut __split_buffer<_Tp>)
+    pub unsafe fn __relocate_split_buffer_ref_3(&self, __buffer: Ptr<__split_buffer<_Tp>>)
     where
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
-        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
+        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, Ptr<_Tp>>>: rt::Destroy,
+        Ptr<_Tp>: DestroyAt<()> + ConstructAtJsonObject<Ptr<_Tp>, _Tp>,
     {
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__relocate_ptr_6(
-            __buffer as *mut __split_buffer_size_layout<__split_buffer<_Tp>, _Tp>,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
-        );
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn __relocate_split_buffer_6(this: *mut Self, __buffer: *mut __split_buffer<_Tp>)
-    where
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
-        _Tp: NewWithZone<*mut _Tp, (), false, (), (), false> + Dtor<(), (), (), 0, 0, 0>,
-    {
-        __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__relocate_ptr_3(
-            __buffer as *mut __split_buffer_size_layout<__split_buffer<_Tp>, _Tp>,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
-        );
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn __relocate_with_pivot_split_buffer_ref_3(
-        this: *mut Self,
-        __buffer: *mut __split_buffer<_Tp>,
-        __pivot: *mut _Tp,
-    ) -> *mut _Tp
-    where
-        _Tp: Dtor<(), (), (), 0, 0, 0> + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        let result = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__relocate_with_pivot_ptr_2(
-            __buffer as *mut __split_buffer_size_layout<__split_buffer<_Tp>, _Tp>,
-            __pivot,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
-        );
-        result
+        __buffer.__relocate_3(self.__begin.p(), self.__size.p(), self.__capacity.p());
     }
 
     #[inline]
-    pub unsafe fn __relocate_with_pivot(
-        this: *mut Self,
-        __buffer: *mut __split_buffer<_Tp>,
-        __pivot: *mut _Tp,
-    ) -> *mut _Tp {
-        let result = __split_buffer_size_layout::__relocate_with_pivot(
-            __buffer as *mut __split_buffer_size_layout<__split_buffer<_Tp>, _Tp>,
-            __pivot,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
-        );
-        result
+    pub unsafe fn __relocate_split_buffer_ref_5<const N: usize, const M: usize>(
+        &self,
+        __buffer: Ptr<__split_buffer<_Tp>>,
+    ) where
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, N, M, false> + DestroyAt<()>,
+    {
+        __buffer.__relocate_6::<N, M>(self.__begin.p(), self.__size.p(), self.__capacity.p());
     }
 
     #[inline]
     pub unsafe fn __relocate_with_pivot_split_buffer_ref(
-        this: *mut Self,
-        __buffer: *mut __split_buffer<_Tp>,
-        __pivot: *mut _Tp,
-    ) -> *mut _Tp {
-        let result: *mut _Tp = __split_buffer_size_layout::__relocate_with_pivot(
-            __buffer as *mut __split_buffer_size_layout<__split_buffer<_Tp>, _Tp>,
+        &self,
+        __buffer: Ptr<__split_buffer<_Tp>>,
+        __pivot: Ptr<_Tp>,
+    ) -> Ptr<_Tp>
+    where
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false> + DestroyAt<()>,
+    {
+        let result =
+            __buffer.__relocate_with_pivot_ptr(__pivot, self.__begin.p(), self.__size.p(), self.__capacity.p());
+        result
+    }
+
+    #[inline]
+    pub unsafe fn __relocate_with_pivot<T: Copy>(&self, __buffer: Ptr<T>, __pivot: Ptr<_Tp>) -> Ptr<_Tp> {
+        let result = __buffer.cast::<__split_buffer_size_layout<T, _Tp>>().__relocate_with_pivot(
             __pivot,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
+            self.__begin.p(),
+            self.__size.p(),
+            self.__capacity.p(),
         );
         result
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn __relocate_with_pivot_split_buffer_ref_2(
-        this: *mut Self,
-        __buffer: *mut __split_buffer<_Tp>,
-        __pivot: *mut _Tp,
-    ) -> *mut _Tp
-    where
-        _Tp: Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        let result = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__relocate_with_pivot_ptr(
-            __buffer as *mut __split_buffer_size_layout<__split_buffer<_Tp>, _Tp>,
-            __pivot,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
-        );
+        &self,
+        __buffer: Ptr<__split_buffer<_Tp>>,
+        __pivot: Ptr<_Tp>,
+    ) -> Ptr<_Tp> {
+        let result: Ptr<_Tp> =
+            __buffer.__relocate_with_pivot(__pivot, self.__begin.p(), self.__size.p(), self.__capacity.p());
         result
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn __relocate_with_pivot_split_buffer_ref_4(
-        this: *mut Self,
-        __buffer: *mut __split_buffer<_Tp>,
-        __pivot: *mut _Tp,
-    ) -> *mut _Tp
+    pub unsafe fn __relocate_with_pivot_split_buffer_ref_3(
+        &self,
+        __buffer: Ptr<__split_buffer<_Tp>>,
+        __pivot: Ptr<_Tp>,
+    ) -> Ptr<_Tp>
     where
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
-        _Tp: NewWithZone<*mut _Tp, (), false, (), (), false> + Dtor<(), (), (), 0, 0, 0>,
+        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, Ptr<_Tp>>>: rt::Destroy,
+        Ptr<_Tp>: DestroyAt<()> + ConstructAtJsonObject<Ptr<_Tp>, _Tp>,
     {
-        let result: *mut _Tp = __split_buffer_size_layout::<__split_buffer<_Tp>, _Tp>::__relocate_with_pivot_ptr_3(
-            __buffer as *mut __split_buffer_size_layout<__split_buffer<_Tp>, _Tp>,
-            __pivot,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
-        );
+        let result: Ptr<_Tp> =
+            __buffer.__relocate_with_pivot_ptr_2(__pivot, self.__begin.p(), self.__size.p(), self.__capacity.p());
         result
     }
 
     #[inline]
-    pub unsafe fn __empty(this: *const Self) -> bool { (*this).__size == 0 }
+    pub unsafe fn __empty(&self) -> bool { self.__size == 0 }
 
     #[inline]
-    pub unsafe fn __end_ptr(this: *const Self) -> *const _Tp { (*this).__begin.add((*this).__size) }
+    pub unsafe fn __end_ptr(&self) -> Ptr<_Tp> { self.__begin.add(self.__size) }
 }
 
 impl<_Tp: Copy, _Allocator: Copy> __vector_layout<_Tp, _Allocator> {
     #[inline]
     pub unsafe fn with_value(__a: _Allocator) -> Self {
-        Self { __begin: ptr::null_mut(), __size: 0, __capacity: 0, _of: PhantomData }
+        Self { __begin: Ptr::null(), __size: 0, __capacity: 0, _of: PhantomData }
     }
 
     #[cfg(not(feature = "libv8.so"))]
     /// Returns a reference to the stored allocator.
     #[inline]
-    pub unsafe fn __alloc_mut(this: *mut Self) -> *mut _Allocator { &raw mut (*this).__begin as *mut _Allocator }
+    pub unsafe fn __alloc_mut(&self) -> Ptr<_Allocator> { self.__begin.p().cast() }
 
     #[inline]
-    pub unsafe fn __alloc(this: *const Self) -> *const _Allocator { &raw const (*this).__begin as *const _Allocator }
+    pub unsafe fn __alloc(&self) -> Ptr<_Allocator> { self.__begin.p().cast() }
 
     #[cfg(not(feature = "libv8.so"))]
     /// Returns a pointer to the beginning of the buffer.
@@ -3851,190 +3745,89 @@ impl<_Tp: Copy, _Allocator: Copy> __vector_layout<_Tp, _Allocator> {
     /// `__begin_ptr()` is not called `data()` because `vector::data()` returns `T*`, but `__begin_`
     /// is allowed to be a fancy pointer.
     #[inline]
-    pub unsafe fn __begin_ptr_mut(this: *mut Self) -> *mut _Tp { (*this).__begin }
+    pub unsafe fn __begin_ptr_mut(&self) -> Ptr<_Tp> { self.__begin }
 
     #[cfg(not(feature = "libv8.so"))]
     /// Sets the member pointing to the first element in the vector to `__new_begin`, the member used
     /// to obtain the vector's bound to the equivalent of `__new_size`, and the member that represents
     /// the vector's capacity to the equivalent to `__new_capacity`.
     #[inline]
-    pub unsafe fn __set_layout(this: *mut Self, __new_begin: *mut _Tp, __new_size: usize, __new_capacity: usize) {
-        (*this).__begin = __new_begin;
-        (*this).__size = __new_size;
-        (*this).__capacity = __new_capacity;
+    pub unsafe fn __set_layout(&self, __new_begin: Ptr<_Tp>, __new_size: usize, __new_capacity: usize) {
+        self.m().__begin = __new_begin;
+        self.m().__size = __new_size;
+        self.m().__capacity = __new_capacity;
     }
 
     #[cfg(not(feature = "libv8.so"))]
     /// Sets the member used to obtain the vector's bound to the equivalent of `__ptr`.
     #[inline]
-    pub unsafe fn __set_bound_using_pointer(this: *mut Self, __ptr: *mut _Tp) {
-        (*this).__size = rt::ptr_diff(__ptr, (*this).__begin) as usize;
+    pub unsafe fn __set_bound_using_pointer(&self, __ptr: Ptr<_Tp>) {
+        self.m().__size = rt::ptr_diff(__ptr, self.__begin) as usize;
     }
 
     #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size }
+    pub unsafe fn __size(&self) -> usize { self.__size }
 
     #[inline]
-    pub unsafe fn __capacity(this: *const Self) -> usize { (*this).__capacity }
+    pub unsafe fn __capacity(&self) -> usize { self.__capacity }
 
     #[inline]
-    pub unsafe fn __end_ptr_mut(this: *mut Self) -> *mut _Tp { (*this).__begin.add((*this).__size) }
+    pub unsafe fn __end_ptr_mut(&self) -> Ptr<_Tp> { self.__begin.add(self.__size) }
 }
 
 impl<_Tp: Copy, _Allocator: Copy> __vector_layout_2<_Tp, _Allocator> {
     #[inline]
-    pub unsafe fn new(__a: _Allocator) -> Self {
-        Self { __begin: ptr::null_mut(), __size: 0, __capacity: 0, __alloc: __a }
+    pub unsafe fn new(__a: _Allocator) -> Self { Self { __begin: Ptr::null(), __size: 0, __capacity: 0, __alloc: __a } }
+
+    #[inline]
+    pub unsafe fn __alloc_mut(&self) -> Ptr<_Allocator> { self.__alloc.p() }
+
+    #[inline]
+    pub unsafe fn __alloc(&self) -> Ptr<_Allocator> { self.__alloc.p() }
+
+    #[inline]
+    pub unsafe fn __begin_ptr(&self) -> Ptr<_Tp> { self.__begin }
+
+    #[inline]
+    pub unsafe fn __change_size(&self, __more: isize) { self.m().__size = self.__size.wrapping_add(__more as usize); }
+
+    #[inline]
+    pub unsafe fn __set_layout(&self, __new_begin: Ptr<_Tp>, __new_size: usize, __new_capacity: usize) {
+        self.m().__begin = __new_begin;
+        self.m().__size = __new_size;
+        self.m().__capacity = __new_capacity;
     }
 
     #[inline]
-    pub unsafe fn __alloc_mut(this: *mut Self) -> *mut _Allocator { &raw mut (*this).__alloc }
-
-    #[inline]
-    pub unsafe fn __alloc(this: *const Self) -> *const _Allocator { &raw const (*this).__alloc }
-
-    #[inline]
-    pub unsafe fn __begin_ptr(this: *mut Self) -> *mut _Tp { (*this).__begin }
-
-    #[inline]
-    pub unsafe fn __change_size(this: *mut Self, __more: isize) {
-        (*this).__size = (*this).__size.wrapping_add(__more as usize);
+    pub unsafe fn __set_bound_using_pointer(&self, __ptr: Ptr<_Tp>) {
+        self.m().__size = rt::ptr_diff(__ptr, self.__begin) as usize;
     }
 
     #[inline]
-    pub unsafe fn __set_layout(this: *mut Self, __new_begin: *mut _Tp, __new_size: usize, __new_capacity: usize) {
-        (*this).__begin = __new_begin;
-        (*this).__size = __new_size;
-        (*this).__capacity = __new_capacity;
+    pub unsafe fn __relocate(&self, __buffer: Ptr<__split_buffer_2<_Tp, _Allocator>>) {
+        __buffer.__relocate(self.__begin.p(), self.__size.p(), self.__capacity.p());
     }
 
     #[inline]
-    pub unsafe fn __set_bound_using_pointer(this: *mut Self, __ptr: *mut _Tp) {
-        (*this).__size = rt::ptr_diff(__ptr, (*this).__begin) as usize;
-    }
+    pub unsafe fn __size(&self) -> usize { self.__size }
 
     #[inline]
-    pub unsafe fn __relocate(this: *mut Self, __buffer: *mut __split_buffer_2<_Tp, _Allocator>) {
-        __split_buffer_size_layout_2::__relocate(
-            __buffer as *mut __split_buffer_size_layout_2<_Tp, _Allocator>,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
-        );
-    }
+    pub unsafe fn __capacity(&self) -> usize { self.__capacity }
 
     #[inline]
-    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size }
-
-    #[inline]
-    pub unsafe fn __capacity(this: *const Self) -> usize { (*this).__capacity }
-
-    #[inline]
-    pub unsafe fn __end_ptr(this: *mut Self) -> *mut _Tp { (*this).__begin.add((*this).__size) }
-}
-
-impl<T: Copy> __vector_layout<list<T, allocator<T>>, allocator<list<T, allocator<T>>>> {
-    #[inline]
-    pub unsafe fn __relocate_list_2(this: *mut Self, __buffer: *mut __split_buffer<list<T, allocator<T>>>)
-    where
-        __list_imp<T, allocator<T>>: DeleteNode<T>,
-    {
-        __split_buffer_size_layout::<__split_buffer<list<T, allocator<T>>>, list<T, allocator<T>>>::__relocate_list_2(
-            __buffer as *mut __split_buffer_size_layout<__split_buffer<list<T, allocator<T>>>, list<T, allocator<T>>>,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __relocate_list(this: *mut Self, __buffer: *mut __split_buffer<list<T, allocator<T>>>) {
-        __split_buffer_size_layout::__relocate_list(
-            __buffer as *mut __split_buffer_size_layout<__split_buffer<list<T, allocator<T>>>, list<T, allocator<T>>>,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
-        );
-    }
-}
-
-impl<T: Copy, U: Copy> __vector_layout<pair<T, U>, allocator<pair<T, U>>> {
-    #[inline]
-    pub unsafe fn __relocate_pair(this: *mut Self, __buffer: *mut __split_buffer<pair<T, U>>)
-    where
-        T: NewWithZone<*mut T, (), false, (), (), false> + Dtor<(), (), (), 0, 0, 0>,
-        U: NewWithZone<*mut U, (), false, (), (), false> + Dtor<(), (), (), 0, 0, 0>,
-    {
-        __split_buffer_size_layout::<__split_buffer<pair<T, U>>, pair<T, U>>::__relocate_pair(
-            __buffer as *mut __split_buffer_size_layout<__split_buffer<pair<T, U>>, pair<T, U>>,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
-        );
-    }
+    pub unsafe fn __end_ptr(&self) -> Ptr<_Tp> { self.__begin.add(self.__size) }
 }
 
 impl __vector_layout<usize, allocator<usize>> {
     #[inline]
-    pub unsafe fn __relocate_usize(this: *mut Self, __buffer: *mut SplitBufferUsize) {
-        __split_buffer_size_layout::__relocate(
-            __buffer as *mut __split_buffer_size_layout<SplitBufferUsize, usize>,
-            &raw mut (*this).__begin,
-            &raw mut (*this).__size,
-            &raw mut (*this).__capacity,
-        );
+    pub unsafe fn __relocate_usize(&self, __buffer: Ptr<SplitBufferUsize>) {
+        __buffer.__relocate(self.__begin.p(), self.__size.p(), self.__capacity.p());
     }
 }
-
-impl<_Tp: Copy> RelocateWithPivotU16<__split_buffer<_Tp>, _Tp> for __vector_layout<_Tp, allocator<_Tp>> {
-    #[inline(always)]
-    unsafe fn __relocate_with_pivot(
-        this: *mut Self,
-        __buffer: *mut __split_buffer<_Tp>,
-        __pivot: *mut _Tp,
-    ) -> *mut _Tp {
-        __vector_layout::<_Tp, allocator<_Tp>>::__relocate_with_pivot(this, __buffer, __pivot)
-    }
-}
-
-impl<T: Copy> RelocateWithPivot<*const T> for __vector_layout<*const T, allocator<*const T>> {
-    #[inline(always)]
-    unsafe fn __relocate_with_pivot(
-        this: *mut Self,
-        __buffer: *mut __split_buffer<*const T>,
-        __pivot: *mut *const T,
-    ) -> *mut *const T {
-        __vector_layout::<*const T, allocator<*const T>>::__relocate_with_pivot_split_buffer_ref(
-            this, __buffer, __pivot,
-        )
-    }
-}
-
-rt::forward!(__vector_layout<string, allocator<string>> as RelocateWithPivot<string>: __relocate_with_pivot(this: *mut Self, __buffer: *mut __split_buffer<string>, __pivot: *mut string) -> *mut string = Self::__relocate_with_pivot_split_buffer_ref);
-
-impl<T: Copy> RelocateWithPivot<*mut T> for __vector_layout<*mut T, allocator<*mut T>> {
-    #[inline(always)]
-    unsafe fn __relocate_with_pivot(
-        this: *mut Self,
-        __buffer: *mut __split_buffer<*mut T>,
-        __pivot: *mut *mut T,
-    ) -> *mut *mut T {
-        __vector_layout::<*mut T, allocator<*mut T>>::__relocate_with_pivot_split_buffer_ref(this, __buffer, __pivot)
-    }
-}
-
-#[cfg(feature = "redline")]
-rt::forward!(__vector_layout<usize, allocator<usize>> as RelocateWithPivotU16<SplitBufferUsize, usize>: __relocate_with_pivot(this: *mut Self, __buffer: *mut SplitBufferUsize, __pivot: *mut usize) -> *mut usize = Self::__relocate_with_pivot_usize);
-#[cfg(feature = "torque_base")]
-rt::forward!(__vector_layout<Field, allocator<Field>> as RelocateWithPivot<Field>: __relocate_with_pivot(this: *mut Self, __buffer: *mut __split_buffer<Field>, __pivot: *mut Field) -> *mut Field = Self::__relocate_with_pivot_split_buffer_ref_4);
-#[cfg(feature = "torque_base")]
-rt::forward!(__vector_layout<TypeChecker, allocator<TypeChecker>> as RelocateWithPivot<TypeChecker>: __relocate_with_pivot(this: *mut Self, __buffer: *mut __split_buffer<TypeChecker>, __pivot: *mut TypeChecker) -> *mut TypeChecker = Self::__relocate_with_pivot_split_buffer_ref_4);
-#[cfg(feature = "torque_base")]
-rt::forward!(__vector_layout<Instruction, allocator<Instruction>> as RelocateWithPivot<Instruction>: __relocate_with_pivot(this: *mut Self, __buffer: *mut __split_buffer<Instruction>, __pivot: *mut Instruction) -> *mut Instruction = Self::__relocate_with_pivot_instruction);
 
 #[inline]
-pub unsafe fn swap<_Tp: Copy>(__x: *mut vector<_Tp, allocator<_Tp>>, __y: *mut vector<_Tp, allocator<_Tp>>) {
-    vector::swap(__x, __y);
+pub unsafe fn swap<_Tp: Copy>(__x: Ptr<vector<_Tp, allocator<_Tp>>>, __y: Ptr<vector<_Tp, allocator<_Tp>>>) {
+    __x.swap(__y);
 }
 
 #[repr(C)]
@@ -4051,7 +3844,7 @@ pub type VectorRehashEntry = vector<RehashEntry<LocalIsolate>, allocator<RehashE
 pub type VectorRehashEntry_2 = vector<RehashEntry<Isolate>, allocator<RehashEntry<Isolate>>>;
 
 #[cfg(feature = "torque_base")]
-pub type TypeVector = vector<*const Type, allocator<*const Type>>;
+pub type TypeVector = vector<Ptr<Type>, allocator<Ptr<Type>>>;
 
 #[cfg(feature = "v8")]
 pub type SpaceStates = vector<SweepingState, allocator<SweepingState>>;
@@ -4242,31 +4035,28 @@ pub type VectorTupleList =
     vector<list<VariantVariant, allocator<VariantVariant>>, allocator<list<VariantVariant, allocator<VariantVariant>>>>;
 
 #[cfg(feature = "torque_base")]
-pub type VectorTypePtr = vector<optional<*const Type>, allocator<optional<*const Type>>>;
+pub type VectorTypePtr = vector<optional_2<Ptr<Type>>, allocator<optional_2<Ptr<Type>>>>;
 
-pub type VectorI32Optional = vector<optional<i32>, allocator<optional<i32>>>;
+pub type VectorI32Optional = vector<optional_2<i32>, allocator<optional_2<i32>>>;
 
 pub type VectorI8Pair = vector<pair<i8, i8>, allocator<pair<i8, i8>>>;
 
-pub type VectorStrPairStr = vector<pair<*const i8, *const i8>, allocator<pair<*const i8, *const i8>>>;
+pub type VectorStrPairStr = vector<pair<Ptr<i8>, Ptr<i8>>, allocator<pair<Ptr<i8>, Ptr<i8>>>>;
 
-pub type VectorStrPairI32 = vector<pair<*const i8, i32>, allocator<pair<*const i8, i32>>>;
+pub type VectorStrPairI32 = vector<pair<Ptr<i8>, i32>, allocator<pair<Ptr<i8>, i32>>>;
 
 #[cfg(feature = "redline")]
-pub type VectorBuiltinGlobal = vector<
-    pair<*const BuiltinGlobal, *const BuiltinFunction>,
-    allocator<pair<*const BuiltinGlobal, *const BuiltinFunction>>,
->;
+pub type VectorBuiltinGlobal =
+    vector<pair<Ptr<BuiltinGlobal>, Ptr<BuiltinFunction>>, allocator<pair<Ptr<BuiltinGlobal>, Ptr<BuiltinFunction>>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorUseCounterFeature = vector<pair<UseCounterFeature, i32>, allocator<pair<UseCounterFeature, i32>>>;
 
-pub type VectorVoid =
-    vector<pair<*const rt::c_void, *const rt::c_void>, allocator<pair<*const rt::c_void, *const rt::c_void>>>;
+pub type VectorVoid = vector<pair<Ptr<rt::c_void>, Ptr<rt::c_void>>, allocator<pair<Ptr<rt::c_void>, Ptr<rt::c_void>>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorHeapObjectHeader =
-    vector<pair<*mut HeapObjectHeader, bool>, allocator<pair<*mut HeapObjectHeader, bool>>>;
+    vector<pair<Ptr<HeapObjectHeader>, bool>, allocator<pair<Ptr<HeapObjectHeader>, bool>>>;
 
 pub type VectorF64Pair = vector<pair<f64, usize>, allocator<pair<f64, usize>>>;
 
@@ -4275,10 +4065,10 @@ pub type VectorI32PairI32 = vector<pair<i32, i32>, allocator<pair<i32, i32>>>;
 pub type VectorI32PairUsize = vector<pair<i32, usize>, allocator<pair<i32, usize>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorI32PairLabel = vector<pair<i32, *mut Label>, allocator<pair<i32, *mut Label>>>;
+pub type VectorI32PairLabel = vector<pair<i32, Ptr<Label>>, allocator<pair<i32, Ptr<Label>>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorI32PairValueNode = vector<pair<i32, *mut ValueNode>, allocator<pair<i32, *mut ValueNode>>>;
+pub type VectorI32PairValueNode = vector<pair<i32, Ptr<ValueNode>>, allocator<pair<i32, Ptr<ValueNode>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorI32PairString16 = vector<pair<i32, String16>, allocator<pair<i32, String16>>>;
@@ -4286,13 +4076,15 @@ pub type VectorI32PairString16 = vector<pair<i32, String16>, allocator<pair<i32,
 pub type VectorIsizePair = vector<pair<isize, isize>, allocator<pair<isize, isize>>>;
 
 #[cfg(feature = "redline")]
-pub type VectorBuilderSlot = vector<pair<BuilderSlot, *mut Statement>, allocator<pair<BuilderSlot, *mut Statement>>>;
+pub type VectorBuilderSlot = vector<pair<BuilderSlot, Ptr<Statement>>, allocator<pair<BuilderSlot, Ptr<Statement>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorNativeModulePair =
     vector<pair<shared_ptr<NativeModule>, bool>, allocator<pair<shared_ptr<NativeModule>, bool>>>;
 
-pub type VectorU8Pair = vector<pair<span<u8, *const u8>, rt::MemberFn>, AllocatorU8Pair>;
+pub type VectorU8PairU8 = vector<pair<span<u8>, span<u8>>, AllocatorU8Pair>;
+
+pub type VectorU8PairMember = vector<pair<span<u8>, rt::MemberFn>, allocator<pair<span<u8>, rt::MemberFn>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorStringPairValue = vector<pair<string, Value>, allocator<pair<string, Value>>>;
@@ -4300,7 +4092,7 @@ pub type VectorStringPairValue = vector<pair<string, Value>, allocator<pair<stri
 pub type VectorStringPairF64 = vector<pair<string, f64>, allocator<pair<string, f64>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorStringPairRegexp = vector<pair<string, *mut Regexp>, allocator<pair<string, *mut Regexp>>>;
+pub type VectorStringPairRegexp = vector<pair<string, Ptr<Regexp>>, allocator<pair<string, Ptr<Regexp>>>>;
 
 #[cfg(feature = "redline")]
 pub type VectorStringPairJsonValue = vector<pair<string, JsonValue>, allocator<pair<string, JsonValue>>>;
@@ -4310,7 +4102,7 @@ pub type VectorStringPairString = vector<pair<string, string>, allocator<pair<st
 pub type VectorStringPairUsize = vector<pair<string, usize>, allocator<pair<string, usize>>>;
 
 #[cfg(feature = "shell")]
-pub type VectorStringPairCounter = vector<pair<string, *mut Counter>, allocator<pair<string, *mut Counter>>>;
+pub type VectorStringPairCounter = vector<pair<string, Ptr<Counter>>, allocator<pair<string, Ptr<Counter>>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorStringPairByteSize = vector<pair<string, ByteSize>, allocator<pair<string, ByteSize>>>;
@@ -4324,7 +4116,7 @@ pub type VectorStringViewI32 = vector<pair<string_view, i32>, allocator<pair<str
 
 #[cfg(feature = "redline")]
 pub type VectorStringViewExpression =
-    vector<pair<string_view, *mut Expression>, allocator<pair<string_view, *mut Expression>>>;
+    vector<pair<string_view, Ptr<Expression>>, allocator<pair<string_view, Ptr<Expression>>>>;
 
 pub type VectorStringViewStringView = vector<pair<string_view, string_view>, allocator<pair<string_view, string_view>>>;
 
@@ -4358,7 +4150,7 @@ pub type VectorU32PairUnresolvedForwardRef_2 =
 #[cfg(feature = "v8")]
 pub type VectorU32PairWellKnownImport = vector<pair<u32, WellKnownImport>, allocator<pair<u32, WellKnownImport>>>;
 
-pub type VectorUsizePairStr = vector<pair<usize, *const i8>, allocator<pair<usize, *const i8>>>;
+pub type VectorUsizePairStr = vector<pair<usize, Ptr<i8>>, allocator<pair<usize, Ptr<i8>>>>;
 
 pub type VectorUsizePairI32 = vector<pair<usize, i32>, allocator<pair<usize, i32>>>;
 
@@ -4367,10 +4159,10 @@ pub type VectorUsizePairU32 = vector<pair<usize, u32>, allocator<pair<usize, u32
 pub type VectorUsizePairUsize = vector<pair<usize, usize>, allocator<pair<usize, usize>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorUsizePairNormalPage = vector<pair<usize, *mut NormalPage>, allocator<pair<usize, *mut NormalPage>>>;
+pub type VectorUsizePairNormalPage = vector<pair<usize, Ptr<NormalPage>>, allocator<pair<usize, Ptr<NormalPage>>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorContextPair = vector<pair<Global<Context>, *const i8>, allocator<pair<Global<Context>, *const i8>>>;
+pub type VectorContextPair = vector<pair<Global<Context>, Ptr<i8>>, allocator<pair<Global<Context>, Ptr<i8>>>>;
 
 #[cfg(feature = "shell")]
 pub type VectorStringPairGlobal = vector<pair<Global<String>, Global<Module>>, AllocatorStringGlobal>;
@@ -4380,46 +4172,46 @@ pub type VectorJSDispatchHandle = vector<pair<JSDispatchHandle, u16>, allocator<
 
 #[cfg(feature = "v8")]
 pub type VectorGlobalHandlesNode = vector<
-    pair<*mut GlobalHandlesNode, PendingPhantomCallback>,
-    allocator<pair<*mut GlobalHandlesNode, PendingPhantomCallback>>,
+    pair<Ptr<GlobalHandlesNode>, PendingPhantomCallback>,
+    allocator<pair<Ptr<GlobalHandlesNode>, PendingPhantomCallback>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorAccessorPairHandle =
-    vector<pair<Handle<AccessorPair>, Handle<NativeContext>>, AllocatorAccessorPairHandle>;
+    vector<pair<Handle_2<AccessorPair>, Handle_2<NativeContext>>, AllocatorAccessorPairHandle>;
 
 #[cfg(feature = "v8")]
 pub type VectorObjectPair = vector<pair<Handle<Object>, Handle<Object>>, AllocatorObject>;
 
 #[cfg(feature = "v8")]
 pub type VectorSharedFunctionInfoPair =
-    vector<pair<Handle<SharedFunctionInfo>, Handle<AbstractCode>>, AllocatorSharedFunctionInfoHandle>;
+    vector<pair<Handle_2<SharedFunctionInfo>, Handle_2<AbstractCode>>, AllocatorSharedFunctionInfoHandle>;
 
 #[cfg(feature = "v8")]
 pub type VectorStringPairHandle =
-    vector<pair<Handle<crate::src::objects::string::String>, Handle<Object>>, AllocatorStringHandle>;
+    vector<pair<Handle_2<crate::src::objects::string::String>, Handle<Object>>, AllocatorStringHandle>;
 
 #[cfg(feature = "v8")]
 pub type VectorLiteralClassLiteralProperty = vector<
-    pair<*mut Literal, *mut Accessors<ClassLiteralProperty>>,
-    allocator<pair<*mut Literal, *mut Accessors<ClassLiteralProperty>>>,
+    pair<Ptr<Literal>, Ptr<Accessors<ClassLiteralProperty>>>,
+    allocator<pair<Ptr<Literal>, Ptr<Accessors<ClassLiteralProperty>>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorLiteralObjectLiteralProperty = vector<
-    pair<*mut Literal, *mut Accessors<ObjectLiteralProperty>>,
-    allocator<pair<*mut Literal, *mut Accessors<ObjectLiteralProperty>>>,
+    pair<Ptr<Literal>, Ptr<Accessors<ObjectLiteralProperty>>>,
+    allocator<pair<Ptr<Literal>, Ptr<Accessors<ObjectLiteralProperty>>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorParallelWorkItem =
-    vector<pair<ParallelWorkItem, *mut MutablePage>, allocator<pair<ParallelWorkItem, *mut MutablePage>>>;
+    vector<pair<ParallelWorkItem, Ptr<MutablePage>>, allocator<pair<ParallelWorkItem, Ptr<MutablePage>>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorVariable = vector<pair<*mut Variable, *mut Variable>, allocator<pair<*mut Variable, *mut Variable>>>;
+pub type VectorVariable = vector<pair<Ptr<Variable>, Ptr<Variable>>, allocator<pair<Ptr<Variable>, Ptr<Variable>>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorVariableProxy = vector<pair<*mut VariableProxy, i32>, allocator<pair<*mut VariableProxy, i32>>>;
+pub type VectorVariableProxy = vector<pair<Ptr<VariableProxy>, i32>, allocator<pair<Ptr<VariableProxy>, i32>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorLocationOperand =
@@ -4427,36 +4219,36 @@ pub type VectorLocationOperand =
 
 #[cfg(feature = "torque_base")]
 pub type VectorGenericCallable =
-    vector<pair<*mut GenericCallable, string>, allocator<pair<*mut GenericCallable, string>>>;
+    vector<pair<Ptr<GenericCallable>, string>, allocator<pair<Ptr<GenericCallable>, string>>>;
 
 #[cfg(feature = "torque_base")]
 pub type VectorSourcePosition =
     vector<pair<SourcePosition, SourcePosition>, allocator<pair<SourcePosition, SourcePosition>>>;
 
 #[cfg(feature = "torque_base")]
-pub type VectorTorqueMacro = vector<pair<*mut TorqueMacro, SourceId>, allocator<pair<*mut TorqueMacro, SourceId>>>;
+pub type VectorTorqueMacro = vector<pair<Ptr<TorqueMacro>, SourceId>, allocator<pair<Ptr<TorqueMacro>, SourceId>>>;
 
 #[cfg(feature = "testing")]
 pub type VectorWasmValuePair = vector<pair<WasmValue, WasmValue>, allocator<pair<WasmValue, WasmValue>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorFn = vector<
-    pair<Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>, *const rt::c_void>,
-    allocator<pair<Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>, *const rt::c_void>>,
+    pair<Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>, Ptr<rt::c_void>>,
+    allocator<pair<Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>, Ptr<rt::c_void>>>,
 >;
 
 #[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type VectorFn_2 = vector<
-    pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut EmbedderGraph, *mut rt::c_void)>, *mut rt::c_void>,
+    pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut EmbedderGraph, *mut rt::c_void)>, Ptr<rt::c_void>>,
     AllocatorFnPair,
 >;
 
 #[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type VectorFn_3 = vector<
-    pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)>, *mut rt::c_void>,
-    allocator<pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)>, *mut rt::c_void>>,
+    pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)>, Ptr<rt::c_void>>,
+    allocator<pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)>, Ptr<rt::c_void>>>,
 >;
 
 #[cfg(feature = "testing")]
@@ -4773,9 +4565,11 @@ pub type VectorStackFrame = vector<shared_ptr<StackFrame>, allocator<shared_ptr<
 pub type VectorV8DebuggerScriptSharedPtr =
     vector<shared_ptr<V8DebuggerScript>, allocator<shared_ptr<V8DebuggerScript>>>;
 
-pub type VectorI8Span = vector<span<i8, *const i8>, allocator<span<i8, *const i8>>>;
+pub type VectorI8Span = vector<span<i8>, allocator<span<i8>>>;
 
-pub type VectorStrTuple = vector<tuple<*const i8, usize, usize>, allocator<tuple<*const i8, usize, usize>>>;
+pub type VectorStrTupleI32 = vector<tuple_3<Ptr<i8>>, allocator<tuple_3<Ptr<i8>>>>;
+
+pub type VectorStrTupleUsize = vector<tuple<Ptr<i8>, usize, usize>, allocator<tuple<Ptr<i8>, usize, usize>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorCopyableAnyTuple =
@@ -4814,7 +4608,7 @@ pub type VectorElementOfImplCorpusTypeTupleElementOfImplCorpusType_2 = vector<
 pub type VectorASTNode =
     vector<tuple<ASTNode, CopyableAny, CopyableAny>, allocator<tuple<ASTNode, CopyableAny, CopyableAny>>>;
 
-pub type VectorI32TupleTuple = vector<tuple<i32, i32, tuple_1_3>, allocator<tuple<i32, i32, tuple_1_3>>>;
+pub type VectorI32TupleTuple = vector<tuple<i32, i32, tuple_1_2>, allocator<tuple<i32, i32, tuple_1_2>>>;
 
 pub type VectorI32TupleArray = vector<TupleArray<array<i32, 4>>, allocator<TupleArray<array<i32, 4>>>>;
 
@@ -4848,13 +4642,12 @@ pub type VectorVariantList = vector<TupleList<list<VariantVariant, allocator<Var
 #[cfg(feature = "unittests")]
 pub type VectorCopyableAnyTupleTuple_2 = vector<TupleTuple<TupleCopyableAny>, allocator<TupleTuple<TupleCopyableAny>>>;
 
-pub type VectorElementOfImplCorpusTypeTuple = vector<TupleTuple<tuple_1_4>, allocator<TupleTuple<tuple_1_4>>>;
+pub type VectorElementOfImplCorpusTypeTuple = vector<TupleTuple<tuple_1_3>, allocator<TupleTuple<tuple_1_3>>>;
 
 pub type VectorU32Tuple = vector<tuple<u32, u32, u32>, allocator<tuple<u32, u32, u32>>>;
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-pub type VectorFlagPtr = vector<tuple_2<*mut Flag, *mut Flag>, allocator<tuple_2<*mut Flag, *mut Flag>>>;
+pub type VectorFlagPtr = vector<tuple_2<Ptr<Flag>, Ptr<Flag>>, allocator<tuple_2<Ptr<Flag>, Ptr<Flag>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorHeapObjectTagged =
@@ -4887,7 +4680,7 @@ pub type VectorBenchmark = vector<
     allocator<unique_ptr<Benchmark, default_delete<Benchmark>>>,
 >;
 
-pub type VectorI8UniquePtr = vector<UniquePtrArray_2<[i8; 0], *mut i8>, allocator<UniquePtrArray_2<[i8; 0], *mut i8>>>;
+pub type VectorI8UniquePtr = vector<UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>, AllocatorI8Array>;
 
 #[cfg(feature = "v8")]
 pub type VectorCustomSpaceBase = vector<
@@ -4919,7 +4712,7 @@ pub type VectorReducer =
 pub type VectorWorker =
     vector<unique_ptr<Worker, default_delete<Worker>>, allocator<unique_ptr<Worker, default_delete<Worker>>>>;
 
-pub type VectorU8UniquePtr = vector<UniquePtrArray_2<[u8; 0], *mut u8>, allocator<UniquePtrArray_2<[u8; 0], *mut u8>>>;
+pub type VectorU8UniquePtr = vector<UniquePtrArray<DefaultDeleteArray<[u8; 0]>, u8>, AllocatorU8UniquePtr>;
 
 pub type VectorU32UniquePtr =
     vector<unique_ptr<u32, default_delete<u32>>, allocator<unique_ptr<u32, default_delete<u32>>>>;
@@ -5102,6 +4895,9 @@ pub type VectorUpdatingItem = vector<
     allocator<unique_ptr<UpdatingItem, default_delete<UpdatingItem>>>,
 >;
 
+#[cfg(feature = "v8")]
+pub type VectorZone = vector<unique_ptr<Zone, default_delete<Zone>>, allocator<unique_ptr<Zone, default_delete<Zone>>>>;
+
 #[cfg(feature = "builtins")]
 pub type VectorCodeAssemblerLabel = vector<
     unique_ptr<CodeAssemblerLabel, default_delete<CodeAssemblerLabel>>,
@@ -5222,6 +5018,12 @@ pub type VectorWorkerThread = vector<
             default_delete<DefaultWorkerThreadsTaskRunnerWorkerThread>,
         >,
     >,
+>;
+
+#[cfg(feature = "unittests")]
+pub type VectorPostingThread = vector<
+    unique_ptr<PostingThread, default_delete<PostingThread>>,
+    allocator<unique_ptr<PostingThread, default_delete<PostingThread>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -5411,7 +5213,7 @@ pub type VectorValueUniquePtr = vector<
 >;
 
 #[cfg(feature = "unittests")]
-pub type VectorI8Variant = vector<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>, AllocatorI8>;
+pub type VectorI8Variant = vector<variant_3<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>, AllocatorI8Variant>;
 
 #[cfg(feature = "unittests")]
 pub type VectorCopyableAnyVariant = vector<
@@ -5427,42 +5229,42 @@ pub type VectorElementOfImplCorpusTypeVariantElementOfImplCorpusType = vector<
 
 #[cfg(feature = "unittests")]
 pub type VectorElementOfImplCorpusTypeVariantI32 = vector<
-    variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    variant_3<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
     AllocatorElementOfImplCorpusTypeVariantI32,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorElementOfImplCorpusTypeVariantU32 = vector<
-    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    variant_3<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
     AllocatorElementOfImplCorpusTypeVariantU32,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorElementOfImplCorpusTypeVariant = vector<
-    variant_3<8, CopyAssignmentElementOfImplCorpusType>,
-    allocator<variant_3<8, CopyAssignmentElementOfImplCorpusType>>,
+    variant_2<8, CopyAssignmentElementOfImplCorpusType>,
+    allocator<variant_2<8, CopyAssignmentElementOfImplCorpusType>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorElementOfImplCorpusTypeVariantVariant_2 = vector<
-    variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
-    allocator<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>>,
+    variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+    allocator<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorFlagVariant =
-    vector<variant_2<__traits<regexp_flags::Flag, regexp_flags::Flag>, UnionFlag>, AllocatorFlag>;
+    vector<variant_3<__traits_2<regexp_flags::Flag, regexp_flags::Flag>, UnionFlag>, AllocatorFlag>;
 
 #[cfg(feature = "unittests")]
-pub type VectorGenericKind = vector<variant_2<__traits<GenericKind, u32>, UnionGenericKind>, AllocatorGenericKind>;
+pub type VectorGenericKind = vector<variant_3<__traits_2<GenericKind, u32>, UnionGenericKind>, AllocatorGenericKind>;
 
 #[cfg(feature = "testing")]
 pub type VectorWasmValueVariant =
-    vector<variant_2<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>, AllocatorWasmValue>;
+    vector<variant_3<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>, AllocatorWasmValue>;
 
 #[cfg(feature = "unittests")]
 pub type VectorFunctionType =
-    vector<variant_3<8, CopyAssignmentArrayType>, allocator<variant_3<8, CopyAssignmentArrayType>>>;
+    vector<variant_2<8, CopyAssignmentArrayType>, allocator<variant_2<8, CopyAssignmentArrayType>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorValueVector = vector<vector<Value, allocator<Value>>, allocator<vector<Value, allocator<Value>>>>;
@@ -5485,20 +5287,20 @@ pub type VectorIsizeVector = vector<vector<isize, allocator<isize>>, allocator<v
 
 #[cfg(feature = "redline")]
 pub type VectorExpression = vector<
-    vector<*mut Expression, allocator<*mut Expression>>,
-    allocator<vector<*mut Expression, allocator<*mut Expression>>>,
+    vector<Ptr<Expression>, allocator<Ptr<Expression>>>,
+    allocator<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
 >;
 
 #[cfg(feature = "redline")]
 pub type VectorStatementPtr = vector<
-    *mut vector<*mut Statement, allocator<*mut Statement>>,
-    allocator<*mut vector<*mut Statement, allocator<*mut Statement>>>,
+    Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
+    allocator<Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>>,
 >;
 
 #[cfg(feature = "redline")]
 pub type VectorStatement = vector<
-    vector<*mut Statement, allocator<*mut Statement>>,
-    allocator<vector<*mut Statement, allocator<*mut Statement>>>,
+    vector<Ptr<Statement>, allocator<Ptr<Statement>>>,
+    allocator<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
 >;
 
 pub type VectorStringVector = vector<vector<string, allocator<string>>, allocator<vector<string, allocator<string>>>>;
@@ -5544,12 +5346,12 @@ pub type VectorPart = vector<vector<Part, allocator<Part>>, allocator<vector<Par
 
 #[cfg(feature = "v8")]
 pub type VectorNodeVector =
-    vector<vector<*mut Node, allocator<*mut Node>>, allocator<vector<*mut Node, allocator<*mut Node>>>>;
+    vector<vector<Ptr<Node>, allocator<Ptr<Node>>>, allocator<vector<Ptr<Node>, allocator<Ptr<Node>>>>>;
 
 #[cfg(feature = "torque_base")]
 pub type VectorDeclaration = vector<
-    vector<*mut Declaration, allocator<*mut Declaration>>,
-    allocator<vector<*mut Declaration, allocator<*mut Declaration>>>,
+    vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>,
+    allocator<vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -5586,33 +5388,31 @@ pub type VectorValType = vector<vector<ValType, allocator<ValType>>, allocator<v
 pub type VectorNativeModuleWeakPtr = vector<weak_ptr<NativeModule>, allocator<weak_ptr<NativeModule>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorI32Matcher = vector<Matcher<*const i32, i32>, allocator<Matcher<*const i32, i32>>>;
+pub type VectorI32Matcher = vector<Matcher<Ptr<i32>, i32>, allocator<Matcher<Ptr<i32>, i32>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorU8Matcher = vector<Matcher<*const u8, u8>, allocator<Matcher<*const u8, u8>>>;
+pub type VectorU8Matcher = vector<Matcher<Ptr<u8>, u8>, allocator<Matcher<Ptr<u8>, u8>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorU32Matcher = vector<Matcher<*const u32, u32>, allocator<Matcher<*const u32, u32>>>;
+pub type VectorU32Matcher = vector<Matcher<Ptr<u32>, u32>, allocator<Matcher<Ptr<u32>, u32>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorU16Matcher = vector<Matcher<*const u16, u16>, allocator<Matcher<*const u16, u16>>>;
+pub type VectorU16Matcher = vector<Matcher<Ptr<u16>, u16>, allocator<Matcher<Ptr<u16>, u16>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorTryAbortResult =
-    vector<Matcher<*const TryAbortResult, TryAbortResult>, allocator<Matcher<*const TryAbortResult, TryAbortResult>>>;
+    vector<Matcher<Ptr<TryAbortResult>, TryAbortResult>, allocator<Matcher<Ptr<TryAbortResult>, TryAbortResult>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorBasicBlock = vector<
-    Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-    allocator<Matcher<*const *mut BasicBlock, *mut BasicBlock>>,
->;
+pub type VectorBasicBlock =
+    vector<Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>, allocator<Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorNodeMatcher = vector<Matcher<*mut Node>, allocator<Matcher<*mut Node>>>;
+pub type VectorNodeMatcher = vector<Matcher<Ptr<Node>>, allocator<Matcher<Ptr<Node>>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorNodeMatcher_2 =
-    vector<Matcher<*const *mut Node, *mut Node>, allocator<Matcher<*const *mut Node, *mut Node>>>;
+    vector<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, allocator<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorInstantiationInfo = vector<
@@ -5838,10 +5638,11 @@ pub type VectorObjectTracedReference =
 #[cfg(feature = "v8")]
 pub type VectorOpIndex = vector<SmallVector<OpIndex, 2>, allocator<SmallVector<OpIndex, 2>>>;
 
+#[cfg(feature = "v8")]
 pub type VectorI8UniqueArray = vector<UniqueArray<i8>, allocator<UniqueArray<i8>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorI8Vector = vector<ConstVector<i8>, allocator<ConstVector<i8>>>;
+pub type VectorI8Vector = vector<Vector<i8>, allocator<Vector<i8>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorChunkedStreamChunk = vector<ChunkedStreamChunk<u8>, allocator<ChunkedStreamChunk<u8>>>;
@@ -5891,7 +5692,7 @@ pub type VectorFeedbackCell =
 pub type VectorFeedbackVector =
     vector<DirectHandleUnchecked<FeedbackVector>, allocator<DirectHandleUnchecked<FeedbackVector>>>;
 
-#[cfg(feature = "cctest")]
+#[cfg(feature = "tests")]
 pub type VectorFixedArrayDirectHandleUnchecked =
     vector<DirectHandleUnchecked<FixedArray>, allocator<DirectHandleUnchecked<FixedArray>>>;
 
@@ -5942,7 +5743,7 @@ pub type VectorMapDirectHandleUnchecked = vector<DirectHandleUnchecked<Map>, all
 
 #[cfg(feature = "v8")]
 pub type VectorObjectDirectHandleUnchecked =
-    vector<DirectHandleUnchecked<Object>, allocator<DirectHandleUnchecked<Object>>>;
+    vector<DirectHandleUnchecked<Object, Handle<Object>>, allocator<DirectHandleUnchecked<Object, Handle<Object>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorScriptDirectHandleUnchecked =
@@ -5973,65 +5774,65 @@ pub type FinalizeUnoptimizedCompilationDataList =
     vector<FinalizeUnoptimizedCompilationData, allocator<FinalizeUnoptimizedCompilationData>>;
 
 #[cfg(feature = "v8")]
-pub type VectorBytecodeArray = vector<Handle<BytecodeArray>, allocator<Handle<BytecodeArray>>>;
+pub type VectorBytecodeArray = vector<Handle_2<BytecodeArray>, allocator<Handle_2<BytecodeArray>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorCode = vector<Handle<Code>, allocator<Handle<Code>>>;
+pub type VectorCode = vector<Handle_2<Code>, allocator<Handle_2<Code>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorFixedArrayHandle = vector<Handle<FixedArray>, allocator<Handle<FixedArray>>>;
+pub type VectorFixedArrayHandle = vector<Handle_2<FixedArray>, allocator<Handle_2<FixedArray>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorHeapNumberHandle = vector<Handle<HeapNumber>, allocator<Handle<HeapNumber>>>;
+pub type VectorHeapNumberHandle = vector<Handle_2<HeapNumber>, allocator<Handle_2<HeapNumber>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorHeapObjectHandle = vector<Handle<HeapObject>, allocator<Handle<HeapObject>>>;
+pub type VectorHeapObjectHandle = vector<Handle_2<HeapObject>, allocator<Handle_2<HeapObject>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorJSArray = vector<Handle<JSArray>, allocator<Handle<JSArray>>>;
+pub type VectorJSArray = vector<Handle_2<JSArray>, allocator<Handle_2<JSArray>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorJSFunctionHandle = vector<Handle<JSFunction>, allocator<Handle<JSFunction>>>;
+pub type VectorJSFunctionHandle = vector<Handle_2<JSFunction>, allocator<Handle_2<JSFunction>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorJSObjectHandle = vector<Handle<JSObject>, allocator<Handle<JSObject>>>;
+pub type VectorJSObjectHandle = vector<Handle_2<JSObject>, allocator<Handle_2<JSObject>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorJSTypedArray = vector<Handle<JSTypedArray>, allocator<Handle<JSTypedArray>>>;
+pub type VectorJSTypedArray = vector<Handle_2<JSTypedArray>, allocator<Handle_2<JSTypedArray>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorMapHandle = vector<Handle<Map>, allocator<Handle<Map>>>;
+pub type VectorMapHandle = vector<Handle_2<Map>, allocator<Handle_2<Map>>>;
 
 #[cfg(feature = "tests")]
-pub type VectorNameHandle = vector<Handle<Name>, allocator<Handle<Name>>>;
+pub type VectorNameHandle = vector<Handle_2<Name>, allocator<Handle_2<Name>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorNativeContext = vector<Handle<NativeContext>, allocator<Handle<NativeContext>>>;
+pub type VectorNativeContext = vector<Handle_2<NativeContext>, allocator<Handle_2<NativeContext>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorObjectHandle = vector<Handle<Object>, allocator<Handle<Object>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorPrototypeInfo = vector<Handle<PrototypeInfo>, allocator<Handle<PrototypeInfo>>>;
+pub type VectorPrototypeInfo = vector<Handle_2<PrototypeInfo>, allocator<Handle_2<PrototypeInfo>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorScopeInfo = vector<Handle<ScopeInfo>, allocator<Handle<ScopeInfo>>>;
+pub type VectorScopeInfo = vector<Handle_2<ScopeInfo>, allocator<Handle_2<ScopeInfo>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorScriptHandle = vector<Handle<script::Script>, allocator<Handle<script::Script>>>;
+pub type VectorScriptHandle = vector<Handle_2<script::Script>, allocator<Handle_2<script::Script>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorSharedFunctionInfoHandle = vector<Handle<SharedFunctionInfo>, allocator<Handle<SharedFunctionInfo>>>;
+pub type VectorSharedFunctionInfoHandle = vector<Handle_2<SharedFunctionInfo>, allocator<Handle_2<SharedFunctionInfo>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorStringHandle =
-    vector<Handle<crate::src::objects::string::String>, allocator<Handle<crate::src::objects::string::String>>>;
+    vector<Handle_2<crate::src::objects::string::String>, allocator<Handle_2<crate::src::objects::string::String>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorJSObjectUnion = vector<Handle<UnionCppGCManagedBase>, allocator<Handle<UnionCppGCManagedBase>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorWasmExportedFunction = vector<Handle<WasmExportedFunction>, allocator<Handle<WasmExportedFunction>>>;
+pub type VectorWasmExportedFunction = vector<Handle_2<WasmExportedFunction>, allocator<Handle_2<WasmExportedFunction>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorJsonContinuation = vector<JsonContinuation<u8>, allocator<JsonContinuation<u8>>>;
@@ -6069,8 +5870,8 @@ pub type VectorValueLocalUnchecked =
 
 #[cfg(feature = "v8")]
 pub type VectorDeclarationParsingResultDeclaration = vector<
-    DeclarationParsingResultDeclaration<Parser, *mut ast::Expression>,
-    allocator<DeclarationParsingResultDeclaration<Parser, *mut ast::Expression>>,
+    DeclarationParsingResultDeclaration<Parser, Ptr<ast::Expression>>,
+    allocator<DeclarationParsingResultDeclaration<Parser, Ptr<ast::Expression>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -6123,29 +5924,35 @@ pub type VectorTaggedImpl = vector<
 >;
 
 #[cfg(feature = "unittests")]
-pub type VectorI32PersistentMap = vector<PersistentMapI32<i32>, allocator<PersistentMapI32<i32>>>;
+pub type VectorI32PersistentMapBadHash = vector<
+    PersistentMapI32<i32, PersistentMapTestForEachDifferenceTestTestBodyBadHash>,
+    allocator<PersistentMapI32<i32, PersistentMapTestForEachDifferenceTestTestBodyBadHash>>,
+>;
+
+#[cfg(feature = "unittests")]
+pub type VectorI32PersistentMapI32 = vector<PersistentMapI32<i32>, allocator<PersistentMapI32<i32>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorStackEntry = vector<IteratorStackEntry<i32, i32>, allocator<IteratorStackEntry<i32, i32>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorStackEntry_2 =
-    vector<IteratorStackEntry<*mut ValueNode, Range>, allocator<IteratorStackEntry<*mut ValueNode, Range>>>;
+    vector<IteratorStackEntry<Ptr<ValueNode>, Range>, allocator<IteratorStackEntry<Ptr<ValueNode>, Range>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorSubgraphBaseVariable = vector<
-    *mut SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>,
-    allocator<*mut SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>,
+    Ptr<SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>,
+    allocator<Ptr<SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type VectorLocalLabel = vector<*mut Binding<LocalLabel>, allocator<*mut Binding<LocalLabel>>>;
+pub type VectorLocalLabel = vector<Ptr<Binding<LocalLabel>>, allocator<Ptr<Binding<LocalLabel>>>>;
 
 #[cfg(feature = "torque_base")]
 pub type GenericParameters = vector<GenericParameter, allocator<GenericParameter>>;
 
 #[cfg(feature = "torque_base")]
-pub type NameVector = vector<*mut Identifier, allocator<*mut Identifier>>;
+pub type NameVector = vector<Ptr<Identifier>, allocator<Ptr<Identifier>>>;
 
 #[cfg(feature = "torque_base")]
 pub type LabelAndTypesVector = vector<LabelAndTypes, allocator<LabelAndTypes>>;
@@ -6165,68 +5972,71 @@ pub type MemoryTrace = vector<MemoryTraceEntry, allocator<MemoryTraceEntry>>;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct vector_destroy_vector<_Tp, _Allocator, T> {
-    pub __vec: *mut T,
+    pub __vec: Ptr<T>,
     pub _of: PhantomData<(_Tp, _Allocator)>,
 }
 
 impl<_Tp: Copy, _Allocator: Copy, T: Copy> vector_destroy_vector<_Tp, _Allocator, T> {
     #[inline]
-    pub unsafe fn new(__vec: *mut T) -> Self { Self { __vec, _of: PhantomData } }
+    pub unsafe fn new(__vec: Ptr<T>) -> Self { Self { __vec, _of: PhantomData } }
+}
+
+impl<_Tp: Copy, _Allocator: Copy> vector_destroy_vector<_Tp, _Allocator, vector<_Tp, _Allocator>> {
+    #[inline]
+    pub unsafe fn call_3(&self)
+    where
+        allocator_traits<_Allocator>: Deallocate<_Allocator, _Tp>,
+    {
+        if !self.__vec.__layout.__begin_ptr_mut().is_null() {
+            self.__vec.clear();
+            <allocator_traits<_Allocator> as Deallocate<_Allocator, _Tp>>::deallocate(
+                self.__vec.__layout.__alloc_mut(),
+                self.__vec.__layout.__begin_ptr_mut(),
+                self.__vec.capacity(),
+            );
+        }
+    }
 }
 
 impl<_Tp: Copy> vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>> {
     #[inline]
-    pub unsafe fn call_4(this: *mut Self) {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout).is_null() {
-            vector::clear((*this).__vec);
-            allocator_traits::deallocate(
-                __vector_layout::__alloc_mut(&raw mut (*(*this).__vec).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout),
-                vector::capacity((*this).__vec),
-            );
-        }
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn call_5(this: *mut Self)
+    pub unsafe fn call_4(&self)
     where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: DestroyAt<()>,
     {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout).is_null() {
-            vector::<_Tp, allocator<_Tp>>::clear_2((*this).__vec);
-            allocator_traits::deallocate(
-                __vector_layout::__alloc_mut(&raw mut (*(*this).__vec).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout),
-                vector::capacity((*this).__vec),
+        if !self.__vec.__layout.__begin_ptr_mut().is_null() {
+            self.__vec.clear_2();
+            allocator_traits::<allocator<_Tp>>::deallocate(
+                self.__vec.__layout.__alloc_mut(),
+                self.__vec.__layout.__begin_ptr_mut(),
+                self.__vec.capacity(),
             );
         }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self) {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout).is_null() {
-            vector::clear((*this).__vec);
-            allocator_traits::<allocator<_Tp>>::deallocate_allocator(
-                __vector_layout::__alloc_mut(&raw mut (*(*this).__vec).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout),
-                vector::capacity((*this).__vec),
+    pub unsafe fn call(&self) {
+        if !self.__vec.__layout.__begin_ptr_mut().is_null() {
+            self.__vec.clear();
+            allocator_traits::<allocator<_Tp>>::deallocate_2(
+                self.__vec.__layout.__alloc_mut(),
+                self.__vec.__layout.__begin_ptr_mut(),
+                self.__vec.capacity(),
             );
         }
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn call_2(this: *mut Self)
+    pub unsafe fn call_2(&self)
     where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: DestroyAt<()>,
     {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout).is_null() {
-            vector::<_Tp, allocator<_Tp>>::clear_5((*this).__vec);
-            allocator_traits::<allocator<_Tp>>::deallocate_allocator(
-                __vector_layout::__alloc_mut(&raw mut (*(*this).__vec).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout),
-                vector::capacity((*this).__vec),
+        if !self.__vec.__layout.__begin_ptr_mut().is_null() {
+            self.__vec.clear_3();
+            allocator_traits::<allocator<_Tp>>::deallocate_2(
+                self.__vec.__layout.__alloc_mut(),
+                self.__vec.__layout.__begin_ptr_mut(),
+                self.__vec.capacity(),
             );
         }
     }
@@ -6234,141 +6044,16 @@ impl<_Tp: Copy> vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator
 
 impl<_Tp: Copy, _Allocator: Copy> vector_destroy_vector<_Tp, _Allocator, vector_2<_Tp, _Allocator>> {
     #[inline]
-    pub unsafe fn call(this: *mut Self)
+    pub unsafe fn call(&self)
     where
-        _Allocator: Deallocate<_Tp>,
+        allocator_traits<_Allocator>: Deallocate<_Allocator, _Tp>,
     {
-        if !__vector_layout_2::__begin_ptr(&raw mut (*(*this).__vec).__layout).is_null() {
-            vector_2::clear((*this).__vec);
-            allocator_traits::<_Allocator>::deallocate::<_Tp>(
-                __vector_layout_2::__alloc_mut(&raw mut (*(*this).__vec).__layout),
-                __vector_layout_2::__begin_ptr(&raw mut (*(*this).__vec).__layout),
-                vector_2::capacity((*this).__vec),
-            );
-        }
-    }
-}
-
-impl<T: Copy>
-    vector_destroy_vector<
-        list<T, allocator<T>>,
-        allocator<list<T, allocator<T>>>,
-        vector<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>,
-    >
-{
-    #[inline]
-    pub unsafe fn call_3(this: *mut Self) {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout).is_null() {
-            vector::<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>::clear_3((*this).__vec);
-            allocator_traits::deallocate(
-                __vector_layout::__alloc_mut(&raw mut (*(*this).__vec).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout),
-                vector::capacity((*this).__vec),
-            );
-        }
-    }
-}
-
-impl<T: Copy, U: Copy>
-    vector_destroy_vector<pair<T, U>, allocator<pair<T, U>>, vector<pair<T, U>, allocator<pair<T, U>>>>
-{
-    #[inline]
-    pub unsafe fn call_7(this: *mut Self)
-    where
-        U: Dtor<(), (), (), 0, 0, 0>,
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout).is_null() {
-            vector::<pair<T, U>, allocator<pair<T, U>>>::clear_4((*this).__vec);
-            allocator_traits::deallocate(
-                __vector_layout::__alloc_mut(&raw mut (*(*this).__vec).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout),
-                vector::capacity((*this).__vec),
-            );
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_6(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout).is_null() {
-            vector::<pair<T, U>, allocator<pair<T, U>>>::clear_3((*this).__vec);
-            allocator_traits::deallocate(
-                __vector_layout::__alloc_mut(&raw mut (*(*this).__vec).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout),
-                vector::capacity((*this).__vec),
-            );
-        }
-    }
-}
-
-impl<T: Copy>
-    vector_destroy_vector<
-        pair<string, T>,
-        allocator<pair<string, T>>,
-        vector<pair<string, T>, allocator<pair<string, T>>>,
-    >
-{
-    #[inline]
-    pub unsafe fn call_3(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout).is_null() {
-            vector::<pair<string, T>, allocator<pair<string, T>>>::clear_6((*this).__vec);
-            allocator_traits::<allocator<pair<string, T>>>::deallocate_allocator(
-                __vector_layout::__alloc_mut(&raw mut (*(*this).__vec).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout),
-                vector::capacity((*this).__vec),
-            );
-        }
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy>
-    vector_destroy_vector<tuple<T, U, V>, allocator<tuple<T, U, V>>, vector<tuple<T, U, V>, allocator<tuple<T, U, V>>>>
-{
-    #[inline]
-    pub unsafe fn call_3(this: *mut Self)
-    where
-        V: Dtor<(), (), (), 0, 0, 0>,
-        U: Dtor<(), (), (), 0, 0, 0>,
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout).is_null() {
-            vector::<tuple<T, U, V>, allocator<tuple<T, U, V>>>::clear_3((*this).__vec);
-            allocator_traits::deallocate(
-                __vector_layout::__alloc_mut(&raw mut (*(*this).__vec).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout),
-                vector::capacity((*this).__vec),
-            );
-        }
-    }
-}
-
-impl<T: Copy>
-    vector_destroy_vector<
-        tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-        allocator<tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
-        vector<
-            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-            allocator<tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
-        >,
-    >
-{
-    #[inline]
-    pub unsafe fn call_6(this: *mut Self) {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout).is_null() {
-            vector::<
-                tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-                allocator<tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
-            >::clear_4((*this).__vec);
-            allocator_traits::deallocate(
-                __vector_layout::__alloc_mut(&raw mut (*(*this).__vec).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout),
-                vector::capacity((*this).__vec),
+        if !self.__vec.__layout.__begin_ptr().is_null() {
+            self.__vec.clear();
+            <allocator_traits<_Allocator> as Deallocate<_Allocator, _Tp>>::deallocate(
+                self.__vec.__layout.__alloc_mut(),
+                self.__vec.__layout.__begin_ptr(),
+                self.__vec.capacity(),
             );
         }
     }
@@ -6382,91 +6067,28 @@ impl<T: Copy>
     >
 {
     #[inline]
-    pub unsafe fn call_3(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout).is_null() {
-            vector::<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>::clear_3(
-                (*this).__vec,
-            );
-            allocator_traits::deallocate(
-                __vector_layout::__alloc_mut(&raw mut (*(*this).__vec).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout),
-                vector::capacity((*this).__vec),
+    pub unsafe fn call_5(&self) {
+        if !self.__vec.__layout.__begin_ptr_mut().is_null() {
+            self.__vec.clear_4();
+            allocator_traits::<allocator<unique_ptr<T, default_delete<T>>>>::deallocate(
+                self.__vec.__layout.__alloc_mut(),
+                self.__vec.__layout.__begin_ptr_mut(),
+                self.__vec.capacity(),
             );
         }
     }
 
     #[inline]
-    pub unsafe fn call_7(this: *mut Self) {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout).is_null() {
-            vector::<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>::clear_6(
-                (*this).__vec,
-            );
-            allocator_traits::deallocate(
-                __vector_layout::__alloc_mut(&raw mut (*(*this).__vec).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout),
-                vector::capacity((*this).__vec),
-            );
-        }
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn call_8(this: *mut Self)
+    pub unsafe fn call_6(&self)
     where
-        T: Destroy,
+        T: Destroy_3,
     {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout).is_null() {
-            vector::<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>::clear_7(
-                (*this).__vec,
-            );
-            allocator_traits::deallocate(
-                __vector_layout::__alloc_mut(&raw mut (*(*this).__vec).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout),
-                vector::capacity((*this).__vec),
-            );
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_6(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout).is_null() {
-            vector::<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>::clear_4(
-                (*this).__vec,
-            );
-            allocator_traits::<allocator<unique_ptr<T, default_delete<T>>>>::deallocate_allocator(
-                __vector_layout::__alloc_mut(&raw mut (*(*this).__vec).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout),
-                vector::capacity((*this).__vec),
-            );
-        }
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy>
-    vector_destroy_vector<
-        vector<T, allocator<T>>,
-        allocator<vector<T, allocator<T>>>,
-        vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
-    >
-{
-    #[inline]
-    pub unsafe fn call_3(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout).is_null() {
-            vector::<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>::clear_3((*this).__vec);
-            allocator_traits::deallocate(
-                __vector_layout::__alloc_mut(&raw mut (*(*this).__vec).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*(*this).__vec).__layout),
-                vector::capacity((*this).__vec),
+        if !self.__vec.__layout.__begin_ptr_mut().is_null() {
+            self.__vec.clear_5();
+            allocator_traits::<allocator<unique_ptr<T, default_delete<T>>>>::deallocate(
+                self.__vec.__layout.__alloc_mut(),
+                self.__vec.__layout.__begin_ptr_mut(),
+                self.__vec.capacity(),
             );
         }
     }
@@ -6475,68 +6097,54 @@ impl<T: Copy>
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VectorConstructTransaction<_Tp, _Allocator, T> {
-    pub __v: *mut T,
-    pub __pos: *mut _Tp,
-    pub __new_end: *const _Tp,
+    pub __v: Ptr<T>,
+    pub __pos: Ptr<_Tp>,
+    pub __new_end: Ptr<_Tp>,
     pub _of: PhantomData<_Allocator>,
 }
 
 impl<_Tp: Copy, _Allocator: Copy> VectorConstructTransaction<_Tp, _Allocator, vector<_Tp, _Allocator>> {
     #[inline]
-    pub unsafe fn new(__v: *mut vector<_Tp, _Allocator>, __n: usize) -> Self {
-        let mut this = Self {
-            __v,
-            __pos: __vector_layout::__end_ptr_mut(&raw mut (*__v).__layout),
-            __new_end: ptr::null(),
-            _of: PhantomData,
-        };
+    pub unsafe fn new(__v: Ptr<vector<_Tp, _Allocator>>, __n: usize) -> Self {
+        let mut this = Self { __v, __pos: __v.__layout.__end_ptr_mut(), __new_end: Ptr::null(), _of: PhantomData };
         this.__new_end = this.__pos.add(__n);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __vector_layout::__set_bound_using_pointer(&raw mut (*(*this).__v).__layout, (*this).__pos);
-    }
+    pub unsafe fn destroy(&self) { self.__v.__layout.__set_bound_using_pointer(self.__pos); }
 }
 
 impl<_Tp: Copy, _Allocator: Copy> VectorConstructTransaction<_Tp, _Allocator, vector_2<_Tp, _Allocator>> {
     #[inline]
-    pub unsafe fn new(__v: *mut vector_2<_Tp, _Allocator>, __n: usize) -> Self {
-        let mut this = Self {
-            __v,
-            __pos: __vector_layout_2::__end_ptr(&raw mut (*__v).__layout),
-            __new_end: ptr::null(),
-            _of: PhantomData,
-        };
+    pub unsafe fn new(__v: Ptr<vector_2<_Tp, _Allocator>>, __n: usize) -> Self {
+        let mut this = Self { __v, __pos: __v.__layout.__end_ptr(), __new_end: Ptr::null(), _of: PhantomData };
         this.__new_end = this.__pos.add(__n);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __vector_layout_2::__set_bound_using_pointer(&raw mut (*(*this).__v).__layout, (*this).__pos);
-    }
+    pub unsafe fn destroy(&self) { self.__v.__layout.__set_bound_using_pointer(self.__pos); }
 }
 
 impl rt::Destroy for VectorConstructTransactionElementOfImplCorpusType {
     #[inline(always)]
     unsafe fn destroy(this: *mut VectorConstructTransactionElementOfImplCorpusType) {
-        VectorConstructTransactionElementOfImplCorpusType::destroy(this)
+        VectorConstructTransactionElementOfImplCorpusType::destroy(&*this)
     }
 }
 
 impl rt::Destroy for VectorConstructTransactionStringPairString {
     #[inline(always)]
     unsafe fn destroy(this: *mut VectorConstructTransactionStringPairString) {
-        VectorConstructTransactionStringPairString::destroy(this)
+        VectorConstructTransactionStringPairString::destroy(&*this)
     }
 }
 
 impl rt::Destroy for VectorConstructTransactionStringAllocator {
     #[inline(always)]
     unsafe fn destroy(this: *mut VectorConstructTransactionStringAllocator) {
-        VectorConstructTransactionStringAllocator::destroy(this)
+        VectorConstructTransactionStringAllocator::destroy(&*this)
     }
 }
 
@@ -6552,52 +6160,120 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
     }
 
     #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn with_n(__n: usize) -> Self
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        allocator_traits<allocator<_Tp>>: memory::Construct<allocator<_Tp>, _Tp>,
+        Ptr<_Tp>: ConstructAt,
+    {
+        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
+        rt::local!(__exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, Self>>, mut guard = __make_exception_guard::<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>, __exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>>(vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this.p())));
+        if __n > 0 {
+            this.__vallocate(__n);
+            this.__construct_at_end(__n);
+        }
+        guard.__complete();
+        this
+    }
+
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn with_n_3(__n: usize) -> Self
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        __exception_guard_exceptions<vector_destroy_vector<_Tp, allocator<_Tp>, Self>>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtType,
     {
         let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
         let mut guard = rt::room::<
-            __exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>,
+            __exception_guard_exceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>,
         >();
-        __make_exception_guard(
-            &raw mut guard,
-            vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(&raw mut this),
+        __make_exception_guard::<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>, _>(
+            guard.p(),
+            vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this.p()),
         );
+        let _guard = rt::guard(guard.p());
         if __n > 0 {
-            Self::__vallocate(&raw mut this, __n);
-            Self::__construct_at_end(&raw mut this, __n);
+            this.__vallocate_2(__n);
+            this.__construct_at_end_2(__n);
         }
-        __exception_guard_noexceptions::__complete(&raw mut guard);
+        guard.__complete();
+        this
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline]
+    pub unsafe fn with_n_2(__n: usize) -> Self
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtType,
+    {
+        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
+        rt::local!(__exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, Self>>, mut guard = __make_exception_guard::<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>, __exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>>(vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this.p())));
+        if __n > 0 {
+            this.__vallocate(__n);
+            this.__construct_at_end_2(__n);
+        }
+        guard.__complete();
         this
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn with_n_and_value_2(__n: usize, __x: *const _Tp) -> Self
+    pub unsafe fn with_n_and_value_3(__n: usize, __x: Ptr<_Tp>) -> Self
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>,
     {
         let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
-        let mut guard = rt::room::<
-            __exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>,
-        >();
-        __make_exception_guard(
-            &raw mut guard,
-            vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(&raw mut this),
-        );
+        rt::local!(__exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, Self>>, mut guard = __make_exception_guard::<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>, __exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>>(vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this.p())));
         if __n > 0 {
-            Self::__vallocate(&raw mut this, __n);
-            Self::__construct_at_end_with_value(&raw mut this, __n, __x);
+            this.__vallocate(__n);
+            this.__construct_at_end_with_value_2(__n, __x);
         }
-        __exception_guard_noexceptions::__complete(&raw mut guard);
+        guard.__complete();
         this
     }
 
     #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn with_n_and_value_2(__n: usize, __x: Ptr<_Tp>) -> Self
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, Ptr<_Tp>, 0, 0, false>,
+    {
+        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
+        rt::local!(__exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, Self>>, mut guard = __make_exception_guard::<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>, __exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>>(vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this.p())));
+        if __n > 0 {
+            this.__vallocate(__n);
+            this.__construct_at_end_with_value(__n, __x);
+        }
+        guard.__complete();
+        this
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline]
+    pub unsafe fn with_first_first_2<_ForwardIterator: Copy>(
+        __first: _ForwardIterator,
+        __last: _ForwardIterator,
+    ) -> Self
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        _ForwardIterator: DistanceRawHashSetIterator + UnwrapRange<_ForwardIterator>,
+        Ptr<allocator<_Tp>>: UninitializedAllocatorCopyImpl<_ForwardIterator, _Tp, Ptr<_Tp>>,
+    {
+        let this = Self { __layout: __vector_layout::new(), _of: PhantomData };
+        let n = distance_2(__first, __last) as usize;
+        this.__init_with_size_2::<_ForwardIterator, _ForwardIterator>(__first, __last, n);
+        this
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn with_first_first_3<_ForwardIterator: Copy, T: Copy>(
         __first: _ForwardIterator,
@@ -6605,284 +6281,211 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
     ) -> Self
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _ForwardIterator: NeWithValue<T> + Inc_2 + UnwrapRange<_ForwardIterator>,
-        *mut allocator<_Tp>: UninitializedAllocatorCopyImpl<_ForwardIterator, _Tp, *mut _Tp>,
+        _ForwardIterator: Distance + UnwrapRange<Ptr<T>>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<T, Ptr<T>, 0, 0, false>,
     {
-        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
-        let n = distance_4::<_, T>(__first, __last) as usize;
-        Self::__init_with_size::<_ForwardIterator, _ForwardIterator>(&raw mut this, __first, __last, n);
-        this
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn with_first_first<_ForwardIterator: Copy, T: Copy>(
-        __first: _ForwardIterator,
-        __last: _ForwardIterator,
-    ) -> Self
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _ForwardIterator: Distance + UnwrapRange<T>,
-        T: UnwrapRange<T> + CopyTrivialImpl<_Tp>,
-        __unwrap_iter_impl<T>: Rewrap<T, T>,
-    {
-        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
-        let n = <_ForwardIterator as Distance>::distance(__first, __last) as usize;
-        Self::__init_with_size_2::<_ForwardIterator, T>(&raw mut this, __first, __last, n);
-        this
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn with_first_first_2<_ForwardIterator: Copy, T: Copy>(
-        __first: _ForwardIterator,
-        __last: _ForwardIterator,
-    ) -> Self
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _ForwardIterator: Distance + UnwrapRange<T>,
-        *mut allocator<_Tp>: UninitializedAllocatorCopyImpl<T, _Tp, *mut _Tp>,
-    {
-        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
-        let n = <_ForwardIterator as Distance>::distance(__first, __last) as usize;
-        Self::__init_with_size::<_ForwardIterator, T>(&raw mut this, __first, __last, n);
-        this
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn with_first_first_2_raw_hash_set_iterators(
-        __first: raw_hash_set_iterator<FlatHashSetPolicy<_Tp>, _Tp>,
-        __last: raw_hash_set_iterator<FlatHashSetPolicy<_Tp>, _Tp>,
-    ) -> Self
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-    {
-        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
-        let n = distance_3(__first, __last) as usize;
-        Self::__init_with_size(&raw mut this, __first, __last, n);
-        this
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn with_first_first_ptr<const N: usize>(__first: *const _Tp, __last: *const _Tp) -> Self
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-    {
-        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
+        let this = Self { __layout: __vector_layout::new(), _of: PhantomData };
         let n = distance(__first, __last) as usize;
-        Self::__init_with_size_ptr::<N>(&raw mut this, __first, __last, n);
+        this.__init_with_size_3::<_ForwardIterator, T>(__first, __last, n);
         this
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn destroy_2(this: *mut Self)
-    where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
-    {
-        vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::call_5(
-            &mut vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn destroy_3(this: *mut Self) {
-        vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::call(&mut vector_destroy_vector::<
-            _Tp,
-            allocator<_Tp>,
-            vector<_Tp, allocator<_Tp>>,
-        >::new(this));
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn destroy_4(this: *mut Self)
-    where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
-    {
-        vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::call_2(
-            &mut vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this),
-        );
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn new_copy(__x: *const Self) -> Self
+    pub unsafe fn with_first_first(__first: Ptr<_Tp>, __last: Ptr<_Tp>) -> Self
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
     {
-        let mut this = Self {
-            __layout: __vector_layout::with_allocator(allocator_traits::select_on_container_copy_construction(
-                *__vector_layout::__alloc(&raw const (*__x).__layout),
-            )),
-            _of: PhantomData,
-        };
-        Self::__init_with_size_2(
-            &raw mut this,
-            __vector_layout::__begin_ptr(&raw const (*__x).__layout),
-            __vector_layout::__end_ptr(&raw const (*__x).__layout),
-            Self::size(__x),
-        );
+        let this = Self { __layout: __vector_layout::new(), _of: PhantomData };
+        let n = distance(__first, __last) as usize;
+        this.__init_with_size(__first, __last, n);
         this
     }
 
-    #[cfg(feature = "torque_base")]
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn new_copy_2(__x: *const Self) -> Self
+    pub unsafe fn with_first_first_wrap_iter(__first: __wrap_iter<Ptr<_Tp>>, __last: __wrap_iter<Ptr<_Tp>>) -> Self
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        __exception_guard_exceptions<vector_destroy_vector<_Tp, allocator<_Tp>, Self>>: rt::Destroy,
     {
-        let mut this = Self {
-            __layout: __vector_layout::with_allocator(allocator_traits::select_on_container_copy_construction(
-                *__vector_layout::__alloc(&raw const (*__x).__layout),
-            )),
-            _of: PhantomData,
-        };
-        Self::__init_with_size_3::<*const _Tp>(
-            &raw mut this,
-            __vector_layout::__begin_ptr(&raw const (*__x).__layout),
-            __vector_layout::__end_ptr(&raw const (*__x).__layout),
-            Self::size(__x),
-        );
+        let this = Self { __layout: __vector_layout::new(), _of: PhantomData };
+        let n = distance(__first, __last) as usize;
+        this.__init_with_size(__first, __last, n);
         this
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn new_copy_vector(__x: *const Self) -> Self
+    pub unsafe fn with_first_first_4<_ForwardIterator: Copy, T: Copy>(
+        __first: _ForwardIterator,
+        __last: _ForwardIterator,
+    ) -> Self
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
+        _ForwardIterator: Distance + UnwrapRange<T>,
+        Ptr<allocator<_Tp>>: UninitializedAllocatorCopyImpl<T, _Tp, Ptr<_Tp>>,
     {
-        let mut this = Self {
-            __layout: __vector_layout::with_allocator(allocator_traits::select_on_container_copy_construction(
-                *__vector_layout::__alloc(&raw const (*__x).__layout),
-            )),
-            _of: PhantomData,
-        };
-        Self::__init_with_size(
-            &raw mut this,
-            __vector_layout::__begin_ptr(&raw const (*__x).__layout),
-            __vector_layout::__end_ptr(&raw const (*__x).__layout),
-            Self::size(__x),
-        );
+        let this = Self { __layout: __vector_layout::new(), _of: PhantomData };
+        let n = distance(__first, __last) as usize;
+        this.__init_with_size_2::<_ForwardIterator, T>(__first, __last, n);
         this
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn new_copy_vector_4(__x: *const Self) -> Self
+    pub unsafe fn with_first_first_ptr<const N: usize>(__first: Ptr<_Tp>, __last: Ptr<_Tp>) -> Self
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Tp: Ctor<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
     {
-        let mut this = Self {
+        let this = Self { __layout: __vector_layout::new(), _of: PhantomData };
+        let n = distance(__first, __last) as usize;
+        this.__init_with_size_ptr::<N>(__first, __last, n);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy_2(&self)
+    where
+        Ptr<_Tp>: DestroyAt<()>,
+    {
+        Ptr::to(&mut vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p())).call_4();
+    }
+
+    #[inline]
+    pub unsafe fn destroy_3(&self) {
+        Ptr::to(&mut vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p())).call();
+    }
+
+    #[inline]
+    pub unsafe fn destroy_4(&self)
+    where
+        Ptr<_Tp>: DestroyAt<()>,
+    {
+        Ptr::to(&mut vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p())).call_2();
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn new_copy_vector_4(__x: Ptr<Self>) -> Self
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtJsonObject<Ptr<_Tp>, Ptr<_Tp>>,
+    {
+        let this = Self {
             __layout: __vector_layout::with_allocator(allocator_traits::select_on_container_copy_construction(
-                *__vector_layout::__alloc(&raw const (*__x).__layout),
+                *__x.__layout.__alloc(),
             )),
             _of: PhantomData,
         };
-        Self::__init_with_size_ptr_4(
-            &raw mut this,
-            __vector_layout::__begin_ptr(&raw const (*__x).__layout),
-            __vector_layout::__end_ptr(&raw const (*__x).__layout),
-            Self::size(__x),
-        );
+        this.__init_with_size_ptr_2(__x.__layout.__begin_ptr(), __x.__layout.__end_ptr(), __x.size());
         this
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn new_copy_vector_2<const N: usize>(__x: *const Self) -> Self
+    pub unsafe fn new_copy(__x: Ptr<Self>) -> Self
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
     {
-        let mut this = Self {
+        let this = Self {
             __layout: __vector_layout::with_allocator(allocator_traits::select_on_container_copy_construction(
-                *__vector_layout::__alloc(&raw const (*__x).__layout),
+                *__x.__layout.__alloc(),
             )),
             _of: PhantomData,
         };
-        Self::__init_with_size_ptr::<N>(
-            &raw mut this,
-            __vector_layout::__begin_ptr(&raw const (*__x).__layout),
-            __vector_layout::__end_ptr(&raw const (*__x).__layout),
-            Self::size(__x),
-        );
-        this
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn new_copy_vector_6(__x: *const Self) -> Self
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-    {
-        let mut this = Self {
-            __layout: __vector_layout::with_allocator(allocator_traits::select_on_container_copy_construction(
-                *__vector_layout::__alloc(&raw const (*__x).__layout),
-            )),
-            _of: PhantomData,
-        };
-        Self::__init_with_size_ptr_3(
-            &raw mut this,
-            __vector_layout::__begin_ptr(&raw const (*__x).__layout),
-            __vector_layout::__end_ptr(&raw const (*__x).__layout),
-            Self::size(__x),
-        );
-        this
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn new_copy_vector_3(__x: *const Self) -> Self
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-    {
-        let mut this = Self {
-            __layout: __vector_layout::with_allocator(allocator_traits::select_on_container_copy_construction(
-                *__vector_layout::__alloc(&raw const (*__x).__layout),
-            )),
-            _of: PhantomData,
-        };
-        Self::__init_with_size_ptr_2(
-            &raw mut this,
-            __vector_layout::__begin_ptr(&raw const (*__x).__layout),
-            __vector_layout::__end_ptr(&raw const (*__x).__layout),
-            Self::size(__x),
-        );
+        this.__init_with_size(__x.__layout.__begin_ptr(), __x.__layout.__end_ptr(), __x.size());
         this
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn new_copy_3(__x: *const Self) -> Self
+    pub unsafe fn new_copy_2(__x: Ptr<Self>) -> Self
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
         __exception_guard_exceptions<vector_destroy_vector<_Tp, allocator<_Tp>, Self>>: rt::Destroy,
-        _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
     {
-        let mut this = Self {
+        let this = Self {
             __layout: __vector_layout::with_allocator(allocator_traits::select_on_container_copy_construction(
-                *__vector_layout::__alloc(&raw const (*__x).__layout),
+                *__x.__layout.__alloc(),
             )),
             _of: PhantomData,
         };
-        Self::__init_with_size_4::<*const _Tp>(
-            &raw mut this,
-            __vector_layout::__begin_ptr(&raw const (*__x).__layout),
-            __vector_layout::__end_ptr(&raw const (*__x).__layout),
-            Self::size(__x),
-        );
+        this.__init_with_size_4::<Ptr<_Tp>>(__x.__layout.__begin_ptr(), __x.__layout.__end_ptr(), __x.size());
+        this
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline]
+    pub unsafe fn new_copy_vector(__x: Ptr<Self>) -> Self
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>,
+    {
+        let this = Self {
+            __layout: __vector_layout::with_allocator(allocator_traits::select_on_container_copy_construction(
+                *__x.__layout.__alloc(),
+            )),
+            _of: PhantomData,
+        };
+        this.__init_with_size_2(__x.__layout.__begin_ptr(), __x.__layout.__end_ptr(), __x.size());
+        this
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn new_copy_vector_2<const N: usize>(__x: Ptr<Self>) -> Self
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+    {
+        let this = Self {
+            __layout: __vector_layout::with_allocator(allocator_traits::select_on_container_copy_construction(
+                *__x.__layout.__alloc(),
+            )),
+            _of: PhantomData,
+        };
+        this.__init_with_size_ptr::<N>(__x.__layout.__begin_ptr(), __x.__layout.__end_ptr(), __x.size());
+        this
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn new_copy_vector_3(__x: Ptr<Self>) -> Self
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, Ptr<_Tp>, 0, 0, false>,
+    {
+        let this = Self {
+            __layout: __vector_layout::with_allocator(allocator_traits::select_on_container_copy_construction(
+                *__x.__layout.__alloc(),
+            )),
+            _of: PhantomData,
+        };
+        this.__init_with_size_3::<Ptr<_Tp>, _Tp>(__x.__layout.__begin_ptr(), __x.__layout.__end_ptr(), __x.size());
+        this
+    }
+
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn new_copy_3(__x: Ptr<Self>) -> Self
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, Ptr<_Tp>>>: rt::Destroy,
+        __exception_guard_exceptions<vector_destroy_vector<_Tp, allocator<_Tp>, Self>>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtJsonObject<Ptr<_Tp>, Ptr<_Tp>>,
+    {
+        let this = Self {
+            __layout: __vector_layout::with_allocator(allocator_traits::select_on_container_copy_construction(
+                *__x.__layout.__alloc(),
+            )),
+            _of: PhantomData,
+        };
+        this.__init_with_size_5::<Ptr<_Tp>>(__x.__layout.__begin_ptr(), __x.__layout.__end_ptr(), __x.size());
         this
     }
 
@@ -6891,10 +6494,10 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
     pub unsafe fn from_initializer_list_initializer_list(__il: initializer_list<_Tp>) -> Self
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>,
     {
-        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
-        Self::__init_with_size(&raw mut this, __il.begin(), __il.end(), __il.size());
+        let this = Self { __layout: __vector_layout::new(), _of: PhantomData };
+        this.__init_with_size_2(__il.begin(), __il.end(), __il.size());
         this
     }
 
@@ -6905,20 +6508,8 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
     {
-        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
-        Self::__init_with_size_2(&raw mut this, __il.begin(), __il.end(), __il.size());
-        this
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn from_initializer_list_ptr(__il: initializer_list<_Tp>) -> Self
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        __exception_guard_exceptions<vector_destroy_vector<_Tp, allocator<_Tp>, Self>>: rt::Destroy,
-    {
-        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
-        Self::__init_with_size_3::<*const _Tp>(&raw mut this, __il.begin(), __il.end(), __il.size());
+        let this = Self { __layout: __vector_layout::new(), _of: PhantomData };
+        this.__init_with_size(__il.begin(), __il.end(), __il.size());
         this
     }
 
@@ -6928,21 +6519,10 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
     pub unsafe fn from_initializer_list_initializer_list_3(__il: initializer_list<_Tp>) -> Self
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, Ptr<_Tp>, 0, 0, false>,
     {
-        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
-        Self::__init_with_size_ptr_2(&raw mut this, __il.begin(), __il.end(), __il.size());
-        this
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn from_initializer_list_initializer_list_4(__il: initializer_list<_Tp>) -> Self
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-    {
-        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
-        Self::__init_with_size_ptr_3(&raw mut this, __il.begin(), __il.end(), __il.size());
+        let this = Self { __layout: __vector_layout::new(), _of: PhantomData };
+        this.__init_with_size_3::<Ptr<_Tp>, _Tp>(__il.begin(), __il.end(), __il.size());
         this
     }
 
@@ -6951,907 +6531,722 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
     pub unsafe fn from_initializer_list_initializer_list_2(__il: initializer_list<_Tp>) -> Self
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
+        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, Ptr<_Tp>>>: rt::Destroy,
         __exception_guard_exceptions<vector_destroy_vector<_Tp, allocator<_Tp>, Self>>: rt::Destroy,
-        _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
+        Ptr<_Tp>: ConstructAtJsonObject<Ptr<_Tp>, Ptr<_Tp>>,
     {
-        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
-        Self::__init_with_size_4::<*const _Tp>(&raw mut this, __il.begin(), __il.end(), __il.size());
+        let this = Self { __layout: __vector_layout::new(), _of: PhantomData };
+        this.__init_with_size_5::<Ptr<_Tp>>(__il.begin(), __il.end(), __il.size());
         this
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn assign_initializer_list_initializer_list(this: *mut Self, __il: initializer_list<_Tp>) -> *mut Self
+    pub unsafe fn assign_initializer_list_initializer_list(&self, __il: initializer_list<_Tp>) -> Ptr<Self>
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
     {
-        Self::assign_first_ptr(this, __il.begin(), __il.end());
-        this
+        self.assign_first_ptr_2(__il.begin(), __il.end());
+        self.p()
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn assign_initializer_list(this: *mut Self, __il: initializer_list<_Tp>) -> *mut Self
+    pub unsafe fn assign_initializer_list(&self, __il: initializer_list<_Tp>) -> Ptr<Self>
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: CopyN<Ptr<_Tp>, ()>,
     {
-        Self::assign_first(this, __il.begin(), __il.end());
-        this
+        self.assign_first::<Ptr<_Tp>, ()>(__il.begin(), __il.end());
+        self.p()
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn assign_initializer_list_initializer_list_2(this: *mut Self, __il: initializer_list<_Tp>) -> *mut Self
+    pub unsafe fn assign_initializer_list_initializer_list_2(&self, __il: initializer_list<_Tp>) -> Ptr<Self>
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Tp: OpAssign<*const _Tp, (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>
-            + NewWithZone<*const _Tp, (), false, (), (), false>,
+        __copy_impl: CallWithFirst<Ptr<_Tp>, _Tp, Ptr<_Tp>>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false> + DestroyAt<()>,
     {
-        Self::assign_first_ptr_2(this, __il.begin(), __il.end());
-        this
+        self.assign_first_ptr(__il.begin(), __il.end());
+        self.p()
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn assign_move_move(this: *mut Self, __x: *mut Self) -> *mut Self
+    pub unsafe fn assign_move_move(&self, __x: Ptr<Self>) -> Ptr<Self>
     where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: DestroyAt<()>,
     {
-        Self::__move_assign_ref(this, __x, rt::zeroed!(false_type));
-        this
+        self.__move_assign_ref(__x, rt::zeroed!(false_type));
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, __x: *mut Self) -> *mut Self {
-        Self::__move_assign(this, __x, rt::zeroed!(false_type));
-        this
+    pub unsafe fn assign_move(&self, __x: Ptr<Self>) -> Ptr<Self> {
+        self.__move_assign(__x, rt::zeroed!(false_type));
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn assign_move_move_2(this: *mut Self, __x: *mut Self) -> *mut Self {
-        Self::__move_assign_ref_2(this, __x, rt::zeroed!(false_type));
-        this
+    pub unsafe fn assign_move_move_2(&self, __x: Ptr<Self>) -> Ptr<Self> {
+        self.__move_assign_ref_2(__x, rt::zeroed!(false_type));
+        self.p()
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn assign_move_vector(this: *mut Self, __x: *mut Self) -> *mut Self
+    pub unsafe fn assign_move_vector(&self, __x: Ptr<Self>) -> Ptr<Self>
     where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: DestroyAt<()>,
     {
-        Self::__move_assign_vector(this, __x, rt::zeroed!(false_type));
-        this
+        self.__move_assign_vector(__x, rt::zeroed!(false_type));
+        self.p()
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn assign_first_ptr(this: *mut Self, __first: *const _Tp, __last: *const _Tp)
+    pub unsafe fn assign_first_ptr_2(&self, __first: Ptr<_Tp>, __last: Ptr<_Tp>)
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
     {
-        Self::__assign_with_size_ptr(this, __first, __last, distance(__first, __last));
+        self.__assign_with_size_ptr_2(__first, __last, distance(__first, __last));
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn assign_first<_ForwardIterator: Copy, T: Copy>(
-        this: *mut Self,
+        &self,
         __first: _ForwardIterator,
         __last: _ForwardIterator,
     ) where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _ForwardIterator: CopyN<*mut _Tp> + UnwrapRange<T> + Distance,
-        T: CopyTrivialImpl<_Tp> + UnwrapRange<T>,
-        __unwrap_iter_impl<_ForwardIterator>: Rewrap<_ForwardIterator, T>,
-        __unwrap_iter_impl<T>: Rewrap<T, T>,
+        _ForwardIterator: CopyN<Ptr<_Tp>, T> + UnwrapRange<Ptr<_Tp>> + Distance,
+        __unwrap_iter_impl<_ForwardIterator>: Rewrap<_ForwardIterator, Ptr<_Tp>>,
     {
-        Self::__assign_with_size::<_ForwardIterator, T>(
-            this,
-            __first,
-            __last,
-            <_ForwardIterator as Distance>::distance(__first, __last),
-        );
+        self.__assign_with_size::<_ForwardIterator, T>(__first, __last, distance(__first, __last));
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn assign_first_ptr_2(this: *mut Self, __first: *const _Tp, __last: *const _Tp)
+    pub unsafe fn assign_first_ptr(&self, __first: Ptr<_Tp>, __last: Ptr<_Tp>)
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Tp: OpAssign<*const _Tp, (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>
-            + NewWithZone<*const _Tp, (), false, (), (), false>,
+        __copy_impl: CallWithFirst<Ptr<_Tp>, _Tp, Ptr<_Tp>>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false> + DestroyAt<()>,
     {
-        Self::__assign_with_size_ptr_2(this, __first, __last, distance(__first, __last));
-    }
-
-    #[cfg(feature = "redline")]
-    #[inline]
-    pub unsafe fn assign_first_ptr_3<const N: usize>(this: *mut Self, __first: *const _Tp, __last: *const _Tp)
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-    {
-        Self::__assign_with_size_ptr_3::<N>(this, __first, __last, distance(__first, __last));
+        self.__assign_with_size_ptr(__first, __last, distance(__first, __last));
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn assign_first_ptr_4(this: *mut Self, __first: *const _Tp, __last: *const _Tp)
+    pub unsafe fn assign_first_2<_ForwardIterator: Copy, const N: usize>(
+        &self,
+        __first: _ForwardIterator,
+        __last: _ForwardIterator,
+    ) where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        _ForwardIterator: CopyN<Ptr<_Tp>, ()> + UnwrapRange<Ptr<_Tp>> + Distance,
+        __unwrap_iter_impl<_ForwardIterator>: Rewrap<_ForwardIterator, Ptr<_Tp>>,
+    {
+        self.__assign_with_size_2::<_ForwardIterator, N>(__first, __last, distance(__first, __last));
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline]
+    pub unsafe fn assign_first_ptr_3(&self, __first: Ptr<_Tp>, __last: Ptr<_Tp>)
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Tp: OpAssign<*const _Tp, (), (), ()>,
+        __copy_impl: CallWithFirst<Ptr<_Tp>, _Tp, Ptr<_Tp>>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>,
     {
-        Self::__assign_with_size_ptr_4(this, __first, __last, distance(__first, __last));
+        self.__assign_with_size_ptr_3(__first, __last, distance(__first, __last));
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn assign_first_ptr_5(this: *mut Self, __first: *const _Tp, __last: *const _Tp)
+    pub unsafe fn assign_first_ptr_4(&self, __first: Ptr<_Tp>, __last: Ptr<_Tp>)
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
-        _Tp: OpAssign<*const _Tp, (), (), ()>
-            + NewWithZone<*const _Tp, (), false, (), (), false>
-            + Dtor<(), (), (), 0, 0, 0>,
+        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, Ptr<_Tp>>>: rt::Destroy,
+        __copy_impl: CallWithFirst<Ptr<_Tp>, _Tp, Ptr<_Tp>>,
+        Ptr<_Tp>: DestroyAt<()> + ConstructAtJsonObject<Ptr<_Tp>, Ptr<_Tp>>,
     {
-        Self::__assign_with_size_ptr_5(this, __first, __last, distance(__first, __last));
+        self.__assign_with_size_ptr_4(__first, __last, distance(__first, __last));
     }
 
     ///
     /// Iterators
     #[inline]
-    pub unsafe fn begin_mut(this: *mut Self) -> __wrap_iter<*mut _Tp> {
-        Self::__make_iter(
-            this,
-            Self::__add_alignment_assumption::<*mut _Tp>(__vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)),
-        )
+    pub unsafe fn begin_mut(&self) -> __wrap_iter<Ptr<_Tp>> {
+        self.__make_iter(Self::__add_alignment_assumption(self.__layout.__begin_ptr_mut()))
     }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> __wrap_iter<*const _Tp> {
-        Self::__make_iter_value(
-            this,
-            Self::__add_alignment_assumption::<*const _Tp>(__vector_layout::__begin_ptr(&raw const (*this).__layout)),
-        )
+    pub unsafe fn begin(&self) -> __wrap_iter<Ptr<_Tp>> {
+        self.__make_iter_value(Self::__add_alignment_assumption(self.__layout.__begin_ptr()))
     }
 
     #[inline]
-    pub unsafe fn end_mut(this: *mut Self) -> __wrap_iter<*mut _Tp> {
-        Self::__make_iter(
-            this,
-            Self::__add_alignment_assumption::<*mut _Tp>(__vector_layout::__end_ptr_mut(&raw mut (*this).__layout)),
-        )
+    pub unsafe fn end_mut(&self) -> __wrap_iter<Ptr<_Tp>> {
+        self.__make_iter(Self::__add_alignment_assumption(self.__layout.__end_ptr_mut()))
     }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> __wrap_iter<*const _Tp> {
-        Self::__make_iter_value(
-            this,
-            Self::__add_alignment_assumption::<*const _Tp>(__vector_layout::__end_ptr(&raw const (*this).__layout)),
-        )
+    pub unsafe fn end(&self) -> __wrap_iter<Ptr<_Tp>> {
+        self.__make_iter_value(Self::__add_alignment_assumption(self.__layout.__end_ptr()))
     }
 
     #[inline]
-    pub unsafe fn rbegin_mut(this: *mut Self) -> reverse_iterator<__wrap_iter<*mut _Tp>> {
-        reverse_iterator::<__wrap_iter<*mut _Tp>>::new(Self::end_mut(this))
+    pub unsafe fn rbegin_mut(&self) -> reverse_iterator<__wrap_iter<Ptr<_Tp>>> {
+        reverse_iterator::<__wrap_iter<Ptr<_Tp>>>::new(self.end_mut())
     }
 
     #[inline]
-    pub unsafe fn rbegin(this: *const Self) -> reverse_iterator<__wrap_iter<*const _Tp>> {
-        reverse_iterator::<__wrap_iter<*const _Tp>>::new(Self::end(this))
+    pub unsafe fn rbegin(&self) -> reverse_iterator<__wrap_iter<Ptr<_Tp>>> {
+        reverse_iterator::<__wrap_iter<Ptr<_Tp>>>::new(self.end())
     }
 
     #[inline]
-    pub unsafe fn rend_mut(this: *mut Self) -> reverse_iterator<__wrap_iter<*mut _Tp>> {
-        reverse_iterator::<__wrap_iter<*mut _Tp>>::new(Self::begin_mut(this))
+    pub unsafe fn rend_mut(&self) -> reverse_iterator<__wrap_iter<Ptr<_Tp>>> {
+        reverse_iterator::<__wrap_iter<Ptr<_Tp>>>::new(self.begin_mut())
     }
 
     #[inline]
-    pub unsafe fn rend(this: *const Self) -> reverse_iterator<__wrap_iter<*const _Tp>> {
-        reverse_iterator::<__wrap_iter<*const _Tp>>::new(Self::begin(this))
+    pub unsafe fn rend(&self) -> reverse_iterator<__wrap_iter<Ptr<_Tp>>> {
+        reverse_iterator::<__wrap_iter<Ptr<_Tp>>>::new(self.begin())
     }
 
     #[inline]
-    pub unsafe fn cbegin(this: *const Self) -> __wrap_iter<*const _Tp> { Self::begin(this) }
+    pub unsafe fn cbegin(&self) -> __wrap_iter<Ptr<_Tp>> { self.begin() }
 
     #[inline]
-    pub unsafe fn cend(this: *const Self) -> __wrap_iter<*const _Tp> { Self::end(this) }
+    pub unsafe fn cend(&self) -> __wrap_iter<Ptr<_Tp>> { self.end() }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { __vector_layout::__empty(&raw const (*this).__layout) }
+    pub unsafe fn empty(&self) -> bool { self.__layout.__empty() }
 
     #[inline]
-    pub unsafe fn index(this: *const Self, __n: usize) -> *const _Tp {
+    pub unsafe fn index(&self, __n: usize) -> Ptr<_Tp> {
         rt::check!(
-            __n < Self::size(this),
+            __n < self.size(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
-                c"vector.h:420: libc++ Hardening assertion __n < size() failed: vector[] index out of bounds\n"
-                    .as_ptr()
+                c"vector.h:420: libc++ Hardening assertion __n < size() failed: vector[] index out of bounds\n".as_ptr()
+                    as *mut i8
             )
         );
-        __vector_layout::__begin_ptr(&raw const (*this).__layout).add(__n)
+        self.__layout.__begin_ptr().add(__n)
     }
 
     #[inline]
-    pub unsafe fn at_mut(this: *mut Self, __n: usize) -> *mut _Tp {
-        if __n >= Self::size(this) {
+    pub unsafe fn at_mut(&self, __n: usize) -> Ptr<_Tp> {
+        if __n >= self.size() {
             Self::__throw_out_of_range();
         }
-        __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout).add(__n)
+        self.__layout.__begin_ptr_mut().add(__n)
     }
 
     #[inline]
-    pub unsafe fn at_mut_usize(this: *mut Self, __n: usize) -> *mut _Tp {
-        if __n >= Self::size(this) {
+    pub unsafe fn at_mut_2(&self, __n: usize) -> Ptr<_Tp> {
+        if __n >= self.size() {
             Self::__throw_out_of_range_2();
         }
-        __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout).add(__n)
+        self.__layout.__begin_ptr_mut().add(__n)
     }
 
     #[inline]
-    pub unsafe fn at_usize(this: *const Self, __n: usize) -> *const _Tp {
-        if __n >= Self::size(this) {
+    pub unsafe fn at_2(&self, __n: usize) -> Ptr<_Tp> {
+        if __n >= self.size() {
             Self::__throw_out_of_range_2();
         }
-        __vector_layout::__begin_ptr(&raw const (*this).__layout).add(__n)
+        self.__layout.__begin_ptr().add(__n)
     }
 
     #[inline]
-    pub unsafe fn at(this: *const Self, __n: usize) -> *const _Tp {
-        if __n >= Self::size(this) {
+    pub unsafe fn at(&self, __n: usize) -> Ptr<_Tp> {
+        if __n >= self.size() {
             Self::__throw_out_of_range();
         }
-        __vector_layout::__begin_ptr(&raw const (*this).__layout).add(__n)
+        self.__layout.__begin_ptr().add(__n)
     }
 
     #[inline]
-    pub unsafe fn front_mut(this: *mut Self) -> *mut _Tp {
+    pub unsafe fn front_mut(&self) -> Ptr<_Tp> {
         rt::check!(
-            !Self::empty(this),
+            !self.empty(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
                 c"vector.h:435: libc++ Hardening assertion !empty() failed: front() called on an empty vector\n"
-                    .as_ptr()
+                    .as_ptr() as *mut i8
             )
         );
-        __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)
+        self.__layout.__begin_ptr_mut()
     }
 
     #[inline]
-    pub unsafe fn front(this: *const Self) -> *const _Tp {
+    pub unsafe fn front(&self) -> Ptr<_Tp> {
         rt::check!(
-            !Self::empty(this),
+            !self.empty(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
                 c"vector.h:439: libc++ Hardening assertion !empty() failed: front() called on an empty vector\n"
-                    .as_ptr()
+                    .as_ptr() as *mut i8
             )
         );
-        __vector_layout::__begin_ptr(&raw const (*this).__layout)
+        self.__layout.__begin_ptr()
     }
 
     #[inline]
-    pub unsafe fn back_mut(this: *mut Self) -> *mut _Tp {
+    pub unsafe fn back_mut(&self) -> Ptr<_Tp> {
         rt::check!(
-            !Self::empty(this),
+            !self.empty(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
-                c"vector.h:443: libc++ Hardening assertion !empty() failed: back() called on an empty vector\n"
-                    .as_ptr()
+                c"vector.h:443: libc++ Hardening assertion !empty() failed: back() called on an empty vector\n".as_ptr()
+                    as *mut i8
             )
         );
-        Self::end_mut(this).index(-1)
+        self.end_mut().index(-1)
     }
 
     #[inline]
-    pub unsafe fn back(this: *const Self) -> *const _Tp {
+    pub unsafe fn back(&self) -> Ptr<_Tp> {
         rt::check!(
-            !Self::empty(this),
+            !self.empty(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
-                c"vector.h:447: libc++ Hardening assertion !empty() failed: back() called on an empty vector\n"
-                    .as_ptr()
+                c"vector.h:447: libc++ Hardening assertion !empty() failed: back() called on an empty vector\n".as_ptr()
+                    as *mut i8
             )
         );
-        Self::end(this).index(-1)
+        self.end().index(-1)
     }
 
     ///
     /// [vector.data], data access
     #[inline]
-    pub unsafe fn data_mut(this: *mut Self) -> *mut _Tp { __vector_layout::__data_mut(&raw mut (*this).__layout) }
+    pub unsafe fn data_mut(&self) -> Ptr<_Tp> { self.__layout.__data_mut() }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *const _Tp { __vector_layout::__data(&raw const (*this).__layout) }
+    pub unsafe fn data(&self) -> Ptr<_Tp> { self.__layout.__data() }
 
+    #[cfg(not(feature = "libv8.so"))]
     ///
     /// [vector.modifiers], modifiers
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn push_back_copy_2(&self, __x: Ptr<_Tp>)
+    where
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>
+            + DestroyAt<()>,
+    {
+        self.emplace_back_with_arg_2::<Ptr<_Tp>, _Tp>(__x);
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn push_back_copy(&self, __x: _Tp)
+    where
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, Ptr<_Tp>, 0, 0, false>,
+    {
+        self.emplace_back_with_arg::<Ptr<_Tp>, _Tp>(__x);
+    }
+
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn push_back_copy_4(&self, __x: _Tp)
+    where
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtJsonObject<_Tp, Ptr<_Tp>>,
+    {
+        self.emplace_back_with_arg_4::<Ptr<_Tp>, _Tp>(__x);
+    }
+
+    #[inline]
+    pub unsafe fn push_back_copy_8(&self, __x: Ptr<_Tp>)
+    where
+        Ptr<_Tp>: ConstructAtJsonObject<Ptr<_Tp>, Ptr<_Tp>>,
+        Self: EmplaceBackSlowPathWithArgsGCed<_Tp, Ptr<_Tp>>,
+    {
+        self.emplace_back_with_arg_8::<Ptr<_Tp>>(__x);
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn push_back_copy_3(&self, __x: Ptr<_Tp>)
+    where
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>,
+    {
+        self.emplace_back_with_arg::<Ptr<_Tp>, Ptr<_Tp>>(__x);
+    }
+
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn push_back_copy_5(&self, __x: Ptr<_Tp>)
+    where
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtJsonObject<Ptr<_Tp>, Ptr<_Tp>>,
+    {
+        self.emplace_back_with_arg_4::<Ptr<_Tp>, Ptr<_Tp>>(__x);
+    }
+
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn push_back_copy_6(&self, __x: Ptr<_Tp>)
+    where
+        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, Ptr<_Tp>>>: rt::Destroy,
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: DestroyAt<()> + ConstructAtJsonObject<Ptr<_Tp>, Ptr<_Tp>> + ConstructAtJsonObject<Ptr<_Tp>, _Tp>,
+    {
+        self.emplace_back_with_arg_7::<Ptr<_Tp>>(__x);
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn push_back_move(&self, __x: _Tp)
+    where
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, _Tp, 0, 0, false>,
+    {
+        self.emplace_back_with_arg::<_Tp, _Tp>(__x);
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn push_back(&self, __x: Ptr<_Tp>)
+    where
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>,
+    {
+        self.emplace_back_with_arg::<_Tp, Ptr<_Tp>>(__x);
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn push_back_move_2(&self, __x: Ptr<_Tp>)
+    where
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false> + DestroyAt<()>,
+    {
+        self.emplace_back_with_arg_2::<_Tp, _Tp>(__x);
+    }
+
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn push_back_move_4(&self, __x: _Tp)
+    where
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtJsonObject<_Tp, _Tp>,
+    {
+        self.emplace_back_with_arg_4::<_Tp, _Tp>(__x);
+    }
+
+    #[inline]
+    pub unsafe fn push_back_move_6(&self, __x: Ptr<_Tp>)
+    where
+        Ptr<_Tp>: ConstructAtJsonObject<Ptr<_Tp>, _Tp>,
+        Self: EmplaceBackSlowPathWithArgsGCed<_Tp, _Tp>,
+    {
+        self.emplace_back_with_arg_8::<_Tp>(__x);
+    }
+
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn push_back_move_3(&self, __x: Ptr<_Tp>)
+    where
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtJsonObject<Ptr<_Tp>, _Tp>,
+    {
+        self.emplace_back_with_arg_4::<_Tp, Ptr<_Tp>>(__x);
+    }
+
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn push_back_move_5(&self, __x: Ptr<_Tp>)
+    where
+        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, Ptr<_Tp>>>: rt::Destroy,
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: DestroyAt<()> + ConstructAtJsonObject<Ptr<_Tp>, _Tp>,
+    {
+        self.emplace_back_with_arg_7::<_Tp>(__x);
+    }
+
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn __emplace_back_assume_capacity_move(&self, __args: Ptr<_Tp>)
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtJsonObject<Ptr<_Tp>, _Tp>,
+    {
+        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p(), 1));
+        allocator_traits::<allocator<_Tp>>::construct_with_arg_2::<_, _Tp, _, _>(
+            *self.__layout.__alloc_mut(),
+            tx.__pos,
+            __args,
+        );
+        tx.__pos = tx.__pos.add(1);
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn __emplace_back_assume_capacity_2<_Args0: Copy>(&self, __args: Ptr<_Tp>)
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, _Args0, 0, 0, false>,
+    {
+        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p(), 1));
+        allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, _Args0, _, _, 0, 0, false>(
+            *self.__layout.__alloc_mut(),
+            tx.__pos,
+            *__args,
+        );
+        tx.__pos = tx.__pos.add(1);
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn __emplace_back_assume_capacity(&self, __args: Ptr<_Tp>)
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>,
+    {
+        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p(), 1));
+        allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, _Tp, _, _, 0, 0, false>(
+            *self.__layout.__alloc_mut(),
+            tx.__pos,
+            __args,
+        );
+        tx.__pos = tx.__pos.add(1);
+    }
+
+    #[inline]
+    pub unsafe fn pop_back(&self) {
+        rt::check!(!self.empty(), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:504: libc++ Hardening assertion !empty() failed: vector::pop_back called on an empty vector\n".as_ptr() as *mut i8));
+        self.__layout.__change_size(-1);
+    }
+
+    #[inline]
+    pub unsafe fn pop_back_2(&self)
+    where
+        Ptr<_Tp>: DestroyAt<()>,
+    {
+        rt::check!(!self.empty(), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:504: libc++ Hardening assertion !empty() failed: vector::pop_back called on an empty vector\n".as_ptr() as *mut i8));
+        allocator_traits::<allocator<_Tp>>::destroy::<_Tp, allocator<_Tp>, ()>(
+            *self.__layout.__alloc_mut(),
+            self.__layout.__end_ptr_mut().sub(1),
+        );
+        self.__layout.__change_size(-1);
+    }
+
+    #[inline]
+    pub unsafe fn insert_copy(&self, __position: __wrap_iter<Ptr<_Tp>>, __x: Ptr<_Tp>) -> __wrap_iter<Ptr<_Tp>>
+    where
+        Self: Emplace<_Tp, Ptr<_Tp>>,
+    {
+        <Self as Emplace<_Tp, Ptr<_Tp>>>::emplace(self, __position, __x)
+    }
+
+    #[inline]
+    pub unsafe fn insert(&self, __position: __wrap_iter<Ptr<_Tp>>, __x: Ptr<_Tp>) -> __wrap_iter<Ptr<_Tp>>
+    where
+        Self: Emplace<_Tp, _Tp>,
+    {
+        <Self as Emplace<_Tp, _Tp>>::emplace(self, __position, __x)
+    }
+
     #[cfg(feature = "testing")]
     #[inline]
-    pub unsafe fn push_back_copy_2(this: *mut Self, __x: *const _Tp)
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Dtor<(), (), (), 0, 0, 0>
-            + Ctor<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>
-            + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        Self::emplace_back_with_arg_3::<*const _Tp>(this, __x);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn push_back_copy_3(this: *mut Self, __x: *const _Tp)
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Dtor<(), (), (), 0, 0, 0>
-            + NewWithZone<*const _Tp, (), false, (), (), false>
-            + NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        Self::emplace_back_with_arg_4::<*const _Tp>(this, __x);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn push_back_copy(this: *mut Self, __x: _Tp)
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-    {
-        Self::emplace_back_with_arg_2(this, __x);
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn push_back_copy_4(this: *mut Self, __x: _Tp)
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-    {
-        Self::emplace_back_with_arg_11(this, __x);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn push_back_copy_5(this: *mut Self, __x: *const _Tp)
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-    {
-        Self::emplace_back_with_arg_8(this, __x);
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn push_back_copy_8(this: *mut Self, __x: *const _Tp)
-    where
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: NewWithZone<*const _Tp, (), false, (), (), false>
-            + NewWithZone<*mut _Tp, (), false, (), (), false>
-            + Dtor<(), (), (), 0, 0, 0>,
-    {
-        Self::emplace_back_with_arg_12::<*const _Tp>(this, __x);
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn push_back_copy_6(this: *mut Self, __x: *const _Tp)
-    where
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Ctor<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>
-            + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>,
-    {
-        Self::emplace_back_with_arg_13::<*const _Tp>(this, __x);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn push_back(this: *mut Self, __x: _Tp)
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-    {
-        Self::emplace_back_with_arg_2(this, __x);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn push_back_move_3(this: *mut Self, __x: *mut _Tp)
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-    {
-        Self::emplace_back_4(this, __x);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn push_back_move_2(this: *mut Self, __x: *mut _Tp)
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Dtor<(), (), (), 0, 0, 0> + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        Self::emplace_back_with_arg_3::<*mut _Tp>(this, __x);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn push_back_move_5(this: *mut Self, __x: *mut _Tp)
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        Self::emplace_back_with_arg_4::<*mut _Tp>(this, __x);
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn push_back_move_6(this: *mut Self, __x: _Tp)
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-    {
-        Self::emplace_back_with_arg_11(this, __x);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn push_back_move(this: *mut Self, __x: *mut _Tp)
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        Self::emplace_back_with_arg::<*mut _Tp>(this, __x);
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn push_back_move_4(this: *mut Self, __x: *mut _Tp)
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        Self::emplace_back_with_arg_10::<*mut _Tp>(this, __x);
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn push_back_move_9(this: *mut Self, __x: *mut _Tp)
-    where
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
-    {
-        Self::emplace_back_with_arg_13::<*mut _Tp>(this, __x);
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn push_back_move_7(this: *mut Self, __x: *mut _Tp)
-    where
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: NewWithZone<*mut _Tp, (), false, (), (), false> + Dtor<(), (), (), 0, 0, 0>,
-    {
-        Self::emplace_back_with_arg_12::<*mut _Tp>(this, __x);
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn push_back_move_8(this: *mut Self, __x: *mut _Tp)
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-    {
-        Self::emplace_back_7(this, __x);
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn __emplace_back_assume_capacity_ptr(this: *mut Self, __args: *mut _Tp)
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-    {
-        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, 1));
-        allocator_traits::construct_with_arg_allocator(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            tx.__pos,
-            *__args,
-        );
-        tx.__pos = tx.__pos.add(1);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __emplace_back_assume_capacity_2(this: *mut Self, __args: *const _Tp)
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-    {
-        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, 1));
-        allocator_traits::<allocator<_Tp>>::construct_with_arg_ref(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            tx.__pos,
-            *__args,
-        );
-        tx.__pos = tx.__pos.add(1);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __emplace_back_assume_capacity_move_2(this: *mut Self, __args: *mut _Tp)
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-    {
-        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, 1));
-        allocator_traits::<allocator<_Tp>>::construct_with_arg_ref(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            tx.__pos,
-            *__args,
-        );
-        tx.__pos = tx.__pos.add(1);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __emplace_back_assume_capacity_move(this: *mut Self, __args: *mut _Tp)
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-    {
-        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, 1));
-        allocator_traits::<allocator<_Tp>>::construct_with_arg_ref_2(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            tx.__pos,
-            __args,
-        );
-        tx.__pos = tx.__pos.add(1);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __emplace_back_assume_capacity(this: *mut Self, __args: *mut _Tp)
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Tp: NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, 1));
-        allocator_traits::construct_with_arg::<_, _, (), false, (), (), false>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            tx.__pos,
-            __args,
-        );
-        tx.__pos = tx.__pos.add(1);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __emplace_back_assume_capacity_move_3(this: *mut Self, __args: *mut _Tp)
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, 1));
-        allocator_traits::<allocator<_Tp>>::construct_with_arg_ref_3::<_, _, _, 0>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            tx.__pos,
-            __args,
-        );
-        tx.__pos = tx.__pos.add(1);
-    }
-
-    #[inline]
-    pub unsafe fn pop_back(this: *mut Self) {
-        rt::check!(!Self::empty(this), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:504: libc++ Hardening assertion !empty() failed: vector::pop_back called on an empty vector\n".as_ptr()));
-        __vector_layout::__change_size(&raw mut (*this).__layout, -1);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn pop_back_2(this: *mut Self)
-    where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
-    {
-        rt::check!(!Self::empty(this), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:504: libc++ Hardening assertion !empty() failed: vector::pop_back called on an empty vector\n".as_ptr()));
-        allocator_traits::<allocator<_Tp>>::destroy::<_Tp, (), (), 0>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1),
-        );
-        __vector_layout::__change_size(&raw mut (*this).__layout, -1);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn insert_copy(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __x: *const _Tp,
-    ) -> __wrap_iter<*mut _Tp>
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
-    {
-        Self::emplace::<__split_buffer<_Tp>>(this, __position, __x)
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn insert_ptr(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __x: *mut _Tp,
-    ) -> __wrap_iter<*mut _Tp>
+    pub unsafe fn insert_copy_with_last_wrap_iter_ptr(
+        &self,
+        __position: __wrap_iter<Ptr<_Tp>>,
+        __first: __wrap_iter<Ptr<_Tp>>,
+        __last: __wrap_iter<Ptr<_Tp>>,
+    ) -> __wrap_iter<Ptr<_Tp>>
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
         __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>
+            + DestroyAt<()>,
+        __move_backward_impl: CallWithFirstString<_Tp, Ptr<_Tp>>,
+        __copy_impl: CallWithFirst<Ptr<_Tp>, _Tp, Ptr<_Tp>>,
     {
-        Self::emplace_ptr(this, __position, __x)
+        self.__insert_with_size_ptr(__position, __first, __last, distance(__first, __last))
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn insert(this: *mut Self, __position: __wrap_iter<*const _Tp>, __x: *mut _Tp) -> __wrap_iter<*mut _Tp>
+    pub unsafe fn insert_copy_with_last_ptr(
+        &self,
+        __position: __wrap_iter<Ptr<_Tp>>,
+        __first: Ptr<_Tp>,
+        __last: Ptr<_Tp>,
+    ) -> __wrap_iter<Ptr<_Tp>>
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
         __split_buffer<_Tp>: rt::Destroy,
+        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, _Tp, 0, 0, false>
+            + MoveBackward
+            + CopyN<Ptr<_Tp>, ()>
+            + ConstructAtChunkSourceChunk<_Tp, Ptr<_Tp>, 0, 0, false>,
     {
-        Self::emplace_move(this, __position, __x)
+        self.__insert_with_size::<Ptr<_Tp>, ()>(__position, __first, __last, distance(__first, __last))
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn insert_wrap_iter_3<const N: usize>(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __x: *mut _Tp,
-    ) -> __wrap_iter<*mut _Tp>
+    pub unsafe fn insert_copy_with_last_wrap_iter<T: Copy>(
+        &self,
+        __position: __wrap_iter<Ptr<_Tp>>,
+        __first: Ptr<T>,
+        __last: Ptr<T>,
+    ) -> __wrap_iter<Ptr<_Tp>>
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: OpAssign<*mut _Tp, (), (), ()>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<T, Ptr<T>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<_Tp, _Tp, 0, 0, false>
+            + MoveBackward,
     {
-        Self::emplace_wrap_iter_2::<N>(this, __position, __x)
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn insert_wrap_iter(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __x: *mut _Tp,
-    ) -> __wrap_iter<*mut _Tp>
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        __temp_value<_Tp>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
-        _Tp: OpAssign<*mut _Tp, (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>
-            + NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        Self::emplace_wrap_iter(this, __position, __x)
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn insert_wrap_iter_2(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __x: *mut _Tp,
-    ) -> __wrap_iter<*mut _Tp>
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-        __temp_value<_Tp>: rt::Destroy,
-        _Tp: OpAssign<*mut _Tp, (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>
-            + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        Self::emplace_wrap_iter_3(this, __position, __x)
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn insert_copy_with_last_wrap_iter_2<_ForwardIterator: Copy>(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __first: _ForwardIterator,
-        __last: _ForwardIterator,
-    ) -> __wrap_iter<*mut _Tp>
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy + ConstructAtEndWithSizeI8<_ForwardIterator>,
-        *mut _ForwardIterator: Advance,
-        _ForwardIterator: UnwrapRange<*mut i8> + Distance,
-        *mut allocator<_Tp>: UninitializedAllocatorCopyImpl<*mut i8, _Tp, *mut _Tp>,
-        Self: InsertAssignNUnchecked<_ForwardIterator, _Tp>,
-    {
-        Self::__insert_with_size_wrap_iter::<_ForwardIterator>(
-            this,
-            __position,
-            __first,
-            __last,
-            <_ForwardIterator as Distance>::distance(__first, __last),
-        )
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn insert_copy_with_last_wrap_iter(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __first: *const _Tp,
-        __last: *const _Tp,
-    ) -> __wrap_iter<*mut _Tp>
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
-    {
-        Self::__insert_with_size(this, __position, __first, __last, distance(__first, __last))
+        self.__insert_with_size_2::<T>(__position, __first, __last, distance(__first, __last))
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn insert_copy_with_last(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __first: __wrap_iter<*mut _Tp>,
-        __last: __wrap_iter<*mut _Tp>,
-    ) -> __wrap_iter<*mut _Tp>
+        &self,
+        __position: __wrap_iter<Ptr<_Tp>>,
+        __first: __wrap_iter<Ptr<_Tp>>,
+        __last: __wrap_iter<Ptr<_Tp>>,
+    ) -> __wrap_iter<Ptr<_Tp>>
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         __split_buffer<_Tp>: rt::Destroy,
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, _Tp, 0, 0, false>
+            + MoveBackward
+            + ConstructAtChunkSourceChunk<_Tp, Ptr<_Tp>, 0, 0, false>,
+        __wrap_iter<Ptr<_Tp>>: CopyN<Ptr<_Tp>, ()>,
     {
-        Self::__insert_with_size(this, __position, __first, __last, distance_2(__first, __last))
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn insert_copy_with_last_ptr_2(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __first: __wrap_iter<*const _Tp>,
-        __last: __wrap_iter<*const _Tp>,
-    ) -> __wrap_iter<*mut _Tp>
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: OpAssign<*mut _Tp, (), (), ()>
-            + OpAssign<*const _Tp, (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>
-            + NewWithZone<*const _Tp, (), false, (), (), false>
-            + NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        Self::__insert_with_size_2(this, __position, __first, __last, distance_2(__first, __last))
+        self.__insert_with_size::<__wrap_iter<Ptr<_Tp>>, ()>(__position, __first, __last, distance(__first, __last))
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn insert_copy_with_last_2(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __first: __wrap_iter<*const _Tp>,
-        __last: __wrap_iter<*const _Tp>,
-    ) -> __wrap_iter<*mut _Tp>
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
-    {
-        Self::__insert_with_size(this, __position, __first, __last, distance_2(__first, __last))
-    }
-
-    #[inline]
-    pub unsafe fn insert_copy_with_last_ptr<_ForwardIterator: Copy, T: Copy, U: Copy, V: Copy>(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __first: _ForwardIterator,
-        __last: _ForwardIterator,
-    ) -> __wrap_iter<*mut _Tp>
+    pub unsafe fn insert_copy_with_last_wrap_iter_ptr_2(
+        &self,
+        __position: __wrap_iter<Ptr<_Tp>>,
+        __first: __wrap_iter<Ptr<_Tp>>,
+        __last: __wrap_iter<Ptr<_Tp>>,
+    ) -> __wrap_iter<Ptr<_Tp>>
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
         __split_buffer<_Tp>: rt::Destroy,
-        *mut _ForwardIterator: Advance,
-        _ForwardIterator: UnwrapRange<T> + Add + Deref<*mut _Tp, 0> + Inc + Sub<V>,
-        *mut allocator<_Tp>: UninitializedAllocatorCopyImplString<T, _Tp, *mut _Tp>,
-        Self: MoveRange<_Tp>,
-        __copy_impl: CallWithFirstCopyableAny<T, _Tp, *mut _Tp>,
-        U: Rewrap<_ForwardIterator, T>,
-        _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
-        __vector_layout<_Tp, allocator<_Tp>>: RelocateWithPivot<_Tp>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>,
+        __move_backward_impl: CallWithFirstString<_Tp, Ptr<_Tp>>,
+        __copy_impl: CallWithFirst<Ptr<_Tp>, _Tp, Ptr<_Tp>>,
     {
-        Self::__insert_with_size_ptr::<_ForwardIterator, T, U>(
-            this,
-            __position,
-            __first,
-            __last,
-            distance_2::<_, V>(__first, __last),
-        )
+        self.__insert_with_size_ptr_3(__position, __first, __last, distance(__first, __last))
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn insert_copy_with_last_wrap_iter_4(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __first: move_iterator<__wrap_iter<*mut _Tp>>,
-        __last: move_iterator<__wrap_iter<*mut _Tp>>,
-    ) -> __wrap_iter<*mut _Tp>
+    pub unsafe fn insert_copy_with_last_wrap_iter_ptr_4(
+        &self,
+        __position: __wrap_iter<Ptr<_Tp>>,
+        __first: __wrap_iter<Ptr<_Tp>>,
+        __last: __wrap_iter<Ptr<_Tp>>,
+    ) -> __wrap_iter<Ptr<_Tp>>
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>
-            + OpAssign<*mut _Tp, (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>
+            + MoveBackward
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>,
+        __wrap_iter<Ptr<_Tp>>: CopyN<Ptr<_Tp>, ()>,
     {
-        Self::__insert_with_size_move_iterator(this, __position, __first, __last, distance(__first, __last))
+        self.__insert_with_size_ptr_4(__position, __first, __last, distance(__first, __last))
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn insert_copy_with_last_wrap_iter_3(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __first: move_iterator<__wrap_iter<*mut _Tp>>,
-        __last: move_iterator<__wrap_iter<*mut _Tp>>,
-    ) -> __wrap_iter<*mut _Tp>
+    pub unsafe fn insert_copy_with_last_move_iterator(
+        &self,
+        __position: __wrap_iter<Ptr<_Tp>>,
+        __first: move_iterator<__wrap_iter<Ptr<_Tp>>>,
+        __last: move_iterator<__wrap_iter<Ptr<_Tp>>>,
+    ) -> __wrap_iter<Ptr<_Tp>>
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: NewWithZone<*mut _Tp, (), false, (), (), false>
-            + OpAssign<*mut _Tp, (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false> + DestroyAt<()>,
+        __move_backward_impl: CallWithFirstString<_Tp, Ptr<_Tp>>,
+        __copy_impl: CallWithFirst<move_iterator<__wrap_iter<Ptr<_Tp>>>, _Tp, Ptr<_Tp>>,
     {
-        Self::__insert_with_size_move_iterator_2(this, __position, __first, __last, distance(__first, __last))
+        self.__insert_with_size_wrap_iter(__position, __first, __last, distance(__first, __last))
     }
 
-    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn clear_2(this: *mut Self)
+    pub unsafe fn insert_copy_with_last_wrap_iter_ptr_3(
+        &self,
+        __position: __wrap_iter<Ptr<_Tp>>,
+        __first: __wrap_iter<Ptr<_Tp>>,
+        __last: __wrap_iter<Ptr<_Tp>>,
+    ) -> __wrap_iter<Ptr<_Tp>>
     where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, Ptr<_Tp>>>: rt::Destroy,
+        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtJsonObject<Ptr<_Tp>, Ptr<_Tp>> + ConstructAtJsonObject<Ptr<_Tp>, _Tp> + DestroyAt<()>,
+        __move_backward_impl: CallWithFirstStringPtr<_Tp, Ptr<_Tp>>,
+        __copy_impl: CallWithFirst<Ptr<_Tp>, _Tp, Ptr<_Tp>>,
     {
-        Self::__base_destruct_at_end::<()>(this, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout));
+        self.__insert_with_size_ptr_2(__position, __first, __last, distance(__first, __last))
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn clear_5(this: *mut Self)
+    pub unsafe fn clear_2(&self)
     where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: DestroyAt<()>,
     {
-        Self::__base_destruct_at_end_ptr_2(this, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout));
+        self.__base_destruct_at_end::<()>(self.__layout.__begin_ptr_mut());
     }
 
-    #[cfg(not(feature = "libv8.so"))]
+    #[inline]
+    pub unsafe fn clear_3(&self)
+    where
+        Ptr<_Tp>: DestroyAt<()>,
+    {
+        self.__base_destruct_at_end_ptr_2(self.__layout.__begin_ptr_mut());
+    }
+
     ///  Allocate space for __n objects
     ///  throws length_error if __n > max_size()
     ///  throws (probably bad_alloc) if memory run out
@@ -7862,242 +7257,176 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
     ///  Postcondition:  capacity() >= __n
     ///  Postcondition:  size() == 0
     #[inline]
-    pub unsafe fn __vallocate(this: *mut Self, __n: usize) {
-        if __n > Self::max_size(this) {
-            Self::__throw_length_error();
-        }
-        let allocation = __allocate_at_least_mut(__vector_layout::__alloc_mut(&raw mut (*this).__layout), __n);
-        __vector_layout::__set_layout(&raw mut (*this).__layout, allocation.ptr, 0, allocation.count);
-    }
-
-    #[inline]
-    pub unsafe fn __vallocate_2(this: *mut Self, __n: usize) {
-        if __n > Self::max_size(this) {
+    pub unsafe fn __vallocate_2(&self, __n: usize) {
+        if __n > self.max_size() {
             Self::__throw_length_error_2();
         }
-        let allocation: __allocation_result<*mut _Tp> =
-            __allocate_at_least_mut_allocator::<_Tp>(__vector_layout::__alloc_mut(&raw mut (*this).__layout), __n);
-        __vector_layout::__set_layout(&raw mut (*this).__layout, allocation.ptr, 0, allocation.count);
+        let allocation: __allocation_result<Ptr<_Tp>> =
+            __allocate_at_least_mut_allocator::<_Tp>(self.__layout.__alloc_mut(), __n);
+        self.__layout.__set_layout(allocation.ptr, 0, allocation.count);
     }
 
     #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn __init_with_size<_InputIterator: Copy, T: Copy>(
-        this: *mut Self,
-        __first: _InputIterator,
-        __last: _InputIterator,
-        __n: usize,
-    ) where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _InputIterator: UnwrapRange<T>,
-        *mut allocator<_Tp>: UninitializedAllocatorCopyImpl<T, _Tp, *mut _Tp>,
-    {
-        let mut guard = rt::room::<
-            __exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>,
-        >();
-        __make_exception_guard(
-            &raw mut guard,
-            vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this),
-        );
-        if __n > 0 {
-            Self::__vallocate(this, __n);
-            Self::__construct_at_end_first_2::<_InputIterator, T>(this, __first, __last, __n);
-        }
-        __exception_guard_noexceptions::__complete(&raw mut guard);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn __init_with_size_2<_InputIterator: Copy, T: Copy>(
-        this: *mut Self,
+        &self,
         __first: _InputIterator,
         __last: _InputIterator,
         __n: usize,
     ) where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         _InputIterator: UnwrapRange<T>,
-        T: UnwrapRange<T> + CopyTrivialImpl<_Tp>,
-        __unwrap_iter_impl<T>: Rewrap<T, T>,
+        Ptr<allocator<_Tp>>: UninitializedAllocatorCopyImpl<T, _Tp, Ptr<_Tp>>,
     {
-        let mut guard = rt::room::<
-            __exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>,
-        >();
-        __make_exception_guard(
-            &raw mut guard,
-            vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this),
-        );
+        rt::local!(__exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, Self>>, mut guard = __make_exception_guard::<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>, __exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>>(vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p())));
         if __n > 0 {
-            Self::__vallocate(this, __n);
-            Self::__construct_at_end_first::<_InputIterator, T>(this, __first, __last, __n);
+            self.__vallocate(__n);
+            self.__construct_at_end_first::<_InputIterator, T>(__first, __last, __n);
         }
-        __exception_guard_noexceptions::__complete(&raw mut guard);
+        guard.__complete();
     }
 
-    #[cfg(feature = "torque_base")]
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __init_with_size_3<_InputIterator: Copy>(
-        this: *mut Self,
+    pub unsafe fn __init_with_size<_InputIterator: Copy>(
+        &self,
         __first: _InputIterator,
         __last: _InputIterator,
         __n: usize,
     ) where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        __exception_guard_exceptions<vector_destroy_vector<_Tp, allocator<_Tp>, Self>>: rt::Destroy,
-        _InputIterator: UnwrapRange<*const _Tp>,
+        _InputIterator: UnwrapRange<Ptr<_Tp>>,
     {
-        let mut guard = rt::room::<
-            __exception_guard_exceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>,
-        >();
-        __make_exception_guard::<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>, _>(
-            &raw mut guard,
-            vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this),
-        );
-        let _guard = rt::guard(&raw mut guard);
+        rt::local!(__exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, Self>>, mut guard = __make_exception_guard::<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>, __exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>>(vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p())));
         if __n > 0 {
-            Self::__vallocate_2(this, __n);
-            Self::__construct_at_end_first_5::<_InputIterator, *const _Tp>(this, __first, __last, __n);
+            self.__vallocate(__n);
+            self.__construct_at_end_first_3::<_InputIterator>(__first, __last, __n);
         }
-        __exception_guard_exceptions::__complete(&raw mut guard);
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn __init_with_size_ptr_4(this: *mut Self, __first: *const _Tp, __last: *const _Tp, __n: usize)
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Tp: Ctor<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        let mut guard = rt::room::<
-            __exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>,
-        >();
-        __make_exception_guard(
-            &raw mut guard,
-            vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this),
-        );
-        if __n > 0 {
-            Self::__vallocate(this, __n);
-            Self::__construct_at_end_first_ptr_2(this, __first, __last, __n);
-        }
-        __exception_guard_noexceptions::__complete(&raw mut guard);
+        guard.__complete();
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __init_with_size_ptr<const N: usize>(
-        this: *mut Self,
-        __first: *const _Tp,
-        __last: *const _Tp,
+    pub unsafe fn __init_with_size_ptr_2(&self, __first: Ptr<_Tp>, __last: Ptr<_Tp>, __n: usize)
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtJsonObject<Ptr<_Tp>, Ptr<_Tp>>,
+    {
+        rt::local!(__exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, Self>>, mut guard = __make_exception_guard::<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>, __exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>>(vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p())));
+        if __n > 0 {
+            self.__vallocate(__n);
+            self.__construct_at_end_first_ptr(__first, __last, __n);
+        }
+        guard.__complete();
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn __init_with_size_3<_InputIterator: Copy, T: Copy>(
+        &self,
+        __first: _InputIterator,
+        __last: _InputIterator,
         __n: usize,
     ) where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        _InputIterator: UnwrapRange<Ptr<T>>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<T, Ptr<T>, 0, 0, false>,
     {
-        let mut guard = rt::room::<
-            __exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>,
-        >();
-        __make_exception_guard(
-            &raw mut guard,
-            vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this),
-        );
+        rt::local!(__exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, Self>>, mut guard = __make_exception_guard::<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>, __exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>>(vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p())));
         if __n > 0 {
-            Self::__vallocate(this, __n);
-            Self::__construct_at_end_first_6::<_, N>(this, __first, __last, __n);
+            self.__vallocate(__n);
+            self.__construct_at_end_first_2::<_InputIterator, T>(__first, __last, __n);
         }
-        __exception_guard_noexceptions::__complete(&raw mut guard);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __init_with_size_ptr_3(this: *mut Self, __first: *const _Tp, __last: *const _Tp, __n: usize)
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-    {
-        let mut guard = rt::room::<
-            __exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>,
-        >();
-        __make_exception_guard(
-            &raw mut guard,
-            vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this),
-        );
-        if __n > 0 {
-            Self::__vallocate(this, __n);
-            Self::__construct_at_end_first_4(this, __first, __last, __n);
-        }
-        __exception_guard_noexceptions::__complete(&raw mut guard);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __init_with_size_ptr_2(this: *mut Self, __first: *const _Tp, __last: *const _Tp, __n: usize)
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-    {
-        let mut guard = rt::room::<
-            __exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>,
-        >();
-        __make_exception_guard(
-            &raw mut guard,
-            vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this),
-        );
-        if __n > 0 {
-            Self::__vallocate(this, __n);
-            Self::__construct_at_end_first_ptr(this, __first, __last, __n);
-        }
-        __exception_guard_noexceptions::__complete(&raw mut guard);
+        guard.__complete();
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
     pub unsafe fn __init_with_size_4<_InputIterator: Copy>(
-        this: *mut Self,
+        &self,
         __first: _InputIterator,
         __last: _InputIterator,
         __n: usize,
     ) where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
         __exception_guard_exceptions<vector_destroy_vector<_Tp, allocator<_Tp>, Self>>: rt::Destroy,
-        _InputIterator: UnwrapRange<*const _Tp>,
-        _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
+        _InputIterator: UnwrapRange<Ptr<_Tp>>,
     {
         let mut guard = rt::room::<
             __exception_guard_exceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>,
         >();
         __make_exception_guard::<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>, _>(
-            &raw mut guard,
-            vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this),
+            guard.p(),
+            vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p()),
         );
-        let _guard = rt::guard(&raw mut guard);
+        let _guard = rt::guard(guard.p());
         if __n > 0 {
-            Self::__vallocate_2(this, __n);
-            Self::__construct_at_end_first_3::<_, *const _Tp>(this, __first, __last, __n);
+            self.__vallocate_2(__n);
+            self.__construct_at_end_first_6::<_InputIterator>(__first, __last, __n);
         }
-        __exception_guard_exceptions::__complete(&raw mut guard);
+        guard.__complete();
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn __init_with_size_ptr<const N: usize>(&self, __first: Ptr<_Tp>, __last: Ptr<_Tp>, __n: usize)
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+    {
+        rt::local!(__exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, Self>>, mut guard = __make_exception_guard::<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>, __exception_guard_noexceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>>(vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p())));
+        if __n > 0 {
+            self.__vallocate(__n);
+            self.__construct_at_end_first_4::<_, N>(__first, __last, __n);
+        }
+        guard.__complete();
+    }
+
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn __init_with_size_5<_InputIterator: Copy>(
+        &self,
+        __first: _InputIterator,
+        __last: _InputIterator,
+        __n: usize,
+    ) where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, Ptr<_Tp>>>: rt::Destroy,
+        __exception_guard_exceptions<vector_destroy_vector<_Tp, allocator<_Tp>, Self>>: rt::Destroy,
+        _InputIterator: UnwrapRange<Ptr<_Tp>>,
+        Ptr<_Tp>: ConstructAtJsonObject<Ptr<_Tp>, Ptr<_Tp>>,
+    {
+        let mut guard = rt::room::<
+            __exception_guard_exceptions<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>>,
+        >();
+        __make_exception_guard::<vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>, _>(
+            guard.p(),
+            vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p()),
+        );
+        let _guard = rt::guard(guard.p());
+        if __n > 0 {
+            self.__vallocate_2(__n);
+            self.__construct_at_end_first_5::<_, Ptr<_Tp>>(__first, __last, __n);
+        }
+        guard.__complete();
     }
 
     #[inline]
-    pub unsafe fn __insert_assign_n_unchecked<T: Copy>(
-        this: *mut Self,
-        mut __first: *const T,
-        __n: isize,
-        mut __position: *mut _Tp,
-    ) where
-        __temp_value<_Tp>: Construct<_Tp, T, *const T>,
+    pub unsafe fn __insert_assign_n_unchecked<T: Copy>(&self, mut __first: Ptr<T>, __n: isize, mut __position: Ptr<_Tp>)
+    where
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<T, Ptr<T>, 0, 0, false>,
     {
         let end_position = __position.offset(__n);
         while __position != end_position {
             {
                 rt::local!(
                     __temp_value<_Tp>,
-                    tmp = <__temp_value<_Tp> as Construct<_Tp, T, *const T>>::construct(
-                        __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                        *__first
-                    )
+                    tmp = __temp_value::<_Tp>::construct::<Ptr<T>, T>(self.__layout.__alloc_mut(), *__first)
                 );
-                *__position = *__temp_value::get(tmp);
+                *__position.m() = *tmp.get();
             }
             __position = __position.add(1);
             __first = __first.add(1);
@@ -8105,208 +7434,194 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
     }
 
     #[inline]
-    pub unsafe fn __insert_assign_n_unchecked_2<_Iterator: Copy, T: Copy, U: Copy>(
-        this: *mut Self,
+    pub unsafe fn __insert_assign_n_unchecked_ptr___wrap_iter(
+        &self,
+        __first: __wrap_iter<Ptr<_Tp>>,
+        __n: isize,
+        __position: Ptr<_Tp>,
+    ) where
+        __copy_impl: CallWithFirst<Ptr<_Tp>, _Tp, Ptr<_Tp>>,
+    {
+        __copy_n_wrap_iter_ptr(__first, __n, __position);
+    }
+
+    #[inline]
+    pub unsafe fn __insert_assign_n_unchecked_2<_Iterator: Copy, T: Copy>(
+        &self,
         __first: _Iterator,
         __n: isize,
-        __position: *mut _Tp,
+        __position: Ptr<_Tp>,
     ) where
-        _Iterator: UnwrapRange<T> + Add,
-        __copy_impl: CallWithFirstCopyableAny<T, _Tp, *mut _Tp>,
-        U: Rewrap<_Iterator, T>,
+        _Iterator: CopyN<Ptr<_Tp>, T>,
     {
-        __copy_n_3::<_, _, T, U>(__first, __n, __position);
+        <_Iterator as CopyN<Ptr<_Tp>, T>>::__copy_n(__first, __n, __position);
     }
 
     #[inline]
-    pub unsafe fn __insert_assign_n_unchecked_3<_Iterator: Copy>(
-        this: *mut Self,
-        __first: _Iterator,
+    pub unsafe fn __insert_assign_n_unchecked_ptr___wrap_iter_2(
+        &self,
+        __first: __wrap_iter<Ptr<_Tp>>,
         __n: isize,
-        __position: *mut _Tp,
+        __position: Ptr<_Tp>,
     ) where
-        _Iterator: CopyN<*mut _Tp>,
+        __copy_impl: CallWithFirst<Ptr<_Tp>, _Tp, Ptr<_Tp>>,
     {
-        <_Iterator as CopyN<*mut _Tp>>::__copy_n(__first, __n, __position);
+        __copy_n_wrap_iter_ptr_3(__first, __n, __position);
     }
 
     #[inline]
-    pub unsafe fn __insert_assign_n_unchecked_4<_Iterator: Copy, T: Copy, U: Copy>(
-        this: *mut Self,
-        __first: _Iterator,
-        __n: isize,
-        __position: *mut _Tp,
-    ) where
-        _Iterator: UnwrapRange<T> + Add,
-        __copy_impl: CallWithFirstCopyableAny<T, _Tp, *mut _Tp>,
-        U: Rewrap<_Iterator, T>,
-    {
-        __copy_n_4::<_, _, T, U>(__first, __n, __position);
-    }
+    pub unsafe fn __make_iter(&self, __p: Ptr<_Tp>) -> __wrap_iter<Ptr<_Tp>> { __wrap_iter::with_value(__p) }
 
     #[inline]
-    pub unsafe fn __make_iter(this: *mut Self, __p: *mut _Tp) -> __wrap_iter<*mut _Tp> { __wrap_iter::with_value(__p) }
+    pub unsafe fn __make_iter_value(&self, __p: Ptr<_Tp>) -> __wrap_iter<Ptr<_Tp>> { __wrap_iter::with_value(__p) }
 
     #[inline]
-    pub unsafe fn __make_iter_value(this: *const Self, __p: *const _Tp) -> __wrap_iter<*const _Tp> {
-        __wrap_iter::with_value(__p)
-    }
+    pub unsafe fn __destruct_at_end(&self, __new_last: Ptr<_Tp>) { self.__base_destruct_at_end_ptr(__new_last); }
 
     #[inline]
-    pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut _Tp) {
-        Self::__base_destruct_at_end_ptr(this, __new_last);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn __destruct_at_end_ptr(this: *mut Self, __new_last: *mut _Tp)
+    pub unsafe fn __destruct_at_end_ptr(&self, __new_last: Ptr<_Tp>)
     where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: DestroyAt<()>,
     {
-        Self::__base_destruct_at_end::<()>(this, __new_last);
+        self.__base_destruct_at_end::<()>(__new_last);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn __destruct_at_end_ptr_2(this: *mut Self, __new_last: *mut _Tp)
+    pub unsafe fn __destruct_at_end_ptr_2(&self, __new_last: Ptr<_Tp>)
     where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: DestroyAt<()>,
     {
-        Self::__base_destruct_at_end_ptr_2(this, __new_last);
+        self.__base_destruct_at_end_ptr_2(__new_last);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn __base_destruct_at_end<T: Copy>(this: *mut Self, __new_last: *mut _Tp)
+    pub unsafe fn __base_destruct_at_end<T: Copy>(&self, __new_last: Ptr<_Tp>)
     where
-        _Tp: Dtor<T, (), (), 0, 0, 0>,
+        Ptr<_Tp>: DestroyAt<T>,
     {
-        let mut soon_to_be_end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
+        let mut soon_to_be_end = self.__layout.__end_ptr_mut();
         while __new_last != soon_to_be_end {
             soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits::<allocator<_Tp>>::destroy::<_, T, T, 0>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+            allocator_traits::<allocator<_Tp>>::destroy::<_Tp, allocator<_Tp>, T>(
+                *self.__layout.__alloc_mut(),
                 soon_to_be_end,
             );
         }
-        __vector_layout::__set_bound_using_pointer(&raw mut (*this).__layout, __new_last);
+        self.__layout.__set_bound_using_pointer(__new_last);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn __base_destruct_at_end_ptr_2(this: *mut Self, __new_last: *mut _Tp)
+    pub unsafe fn __base_destruct_at_end_ptr_2(&self, __new_last: Ptr<_Tp>)
     where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: DestroyAt<()>,
     {
-        let mut soon_to_be_end: *mut _Tp = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
+        let mut soon_to_be_end: Ptr<_Tp> = self.__layout.__end_ptr_mut();
         while __new_last != soon_to_be_end {
             soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits::<allocator<_Tp>>::destroy::<_, (), (), 0>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+            allocator_traits::<allocator<_Tp>>::destroy::<_Tp, allocator<_Tp>, ()>(
+                *self.__layout.__alloc_mut(),
                 soon_to_be_end,
             );
         }
-        __vector_layout::__set_bound_using_pointer(&raw mut (*this).__layout, __new_last);
+        self.__layout.__set_bound_using_pointer(__new_last);
     }
 
     #[inline]
-    pub unsafe fn __move_assign_alloc(this: *mut Self, __c: *mut Self) {
-        Self::__move_assign_alloc_with_true_type(this, __c, rt::zeroed!(false_type));
+    pub unsafe fn __move_assign_alloc(&self, __c: Ptr<Self>) {
+        self.__move_assign_alloc_with_true_type(__c, rt::zeroed!(false_type));
     }
 
     #[inline]
     pub unsafe fn __throw_length_error_2() -> ! {
         {
-            __throw_length_error(c"vector".as_ptr());
+            __throw_length_error(c"vector".p());
             return rt::nothing();
         }
     }
 
     #[inline]
-    pub unsafe fn __throw_out_of_range() -> ! { __throw_out_of_range_2(c"vector".as_ptr()) }
+    pub unsafe fn __throw_out_of_range() -> ! { __throw_out_of_range_2(c"vector".p()) }
 
     #[inline]
     pub unsafe fn __throw_out_of_range_2() -> ! {
         {
-            __throw_out_of_range(c"vector".as_ptr());
+            __throw_out_of_range(c"vector".p());
             return rt::nothing();
         }
     }
 
     #[inline]
-    pub unsafe fn __move_assign_alloc_with_true_type(this: *mut Self, __c: *mut Self, p2: false_type) {}
+    pub unsafe fn __move_assign_alloc_with_true_type(&self, __c: Ptr<Self>, p2: false_type) {}
 
     #[inline]
-    pub unsafe fn __add_alignment_assumption<_Ptr: Copy>(__p: _Ptr) -> _Ptr { __p }
+    pub unsafe fn __add_alignment_assumption(__p: Ptr<_Tp>) -> Ptr<_Tp> { __p }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn __vdeallocate_2(this: *mut Self)
+    pub unsafe fn __vdeallocate_2(&self)
     where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: DestroyAt<()>,
     {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*this).__layout).is_null() {
-            Self::clear_2(this);
-            allocator_traits::deallocate(
-                __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout),
-                Self::capacity(this),
+        if !self.__layout.__begin_ptr_mut().is_null() {
+            self.clear_2();
+            allocator_traits::<allocator<_Tp>>::deallocate(
+                self.__layout.__alloc_mut(),
+                self.__layout.__begin_ptr_mut(),
+                self.capacity(),
             );
-            __vector_layout::__reset_without_allocator(&raw mut (*this).__layout);
+            self.__layout.__reset_without_allocator();
         }
     }
 
     #[inline]
-    pub unsafe fn __vdeallocate(this: *mut Self) {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*this).__layout).is_null() {
-            Self::clear(this);
-            allocator_traits::deallocate(
-                __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout),
-                Self::capacity(this),
+    pub unsafe fn __vdeallocate(&self) {
+        if !self.__layout.__begin_ptr_mut().is_null() {
+            self.clear();
+            allocator_traits::<allocator<_Tp>>::deallocate(
+                self.__layout.__alloc_mut(),
+                self.__layout.__begin_ptr_mut(),
+                self.capacity(),
             );
-            __vector_layout::__reset_without_allocator(&raw mut (*this).__layout);
+            self.__layout.__reset_without_allocator();
         }
     }
 
     #[inline]
-    pub unsafe fn __vdeallocate_3(this: *mut Self) {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*this).__layout).is_null() {
-            Self::clear(this);
-            allocator_traits::<allocator<_Tp>>::deallocate_allocator(
-                __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout),
-                Self::capacity(this),
+    pub unsafe fn __vdeallocate_3(&self) {
+        if !self.__layout.__begin_ptr_mut().is_null() {
+            self.clear();
+            allocator_traits::<allocator<_Tp>>::deallocate_2(
+                self.__layout.__alloc_mut(),
+                self.__layout.__begin_ptr_mut(),
+                self.capacity(),
             );
-            __vector_layout::__reset_without_allocator(&raw mut (*this).__layout);
+            self.__layout.__reset_without_allocator();
         }
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn __vdeallocate_4(this: *mut Self)
+    pub unsafe fn __vdeallocate_4(&self)
     where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: DestroyAt<()>,
     {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*this).__layout).is_null() {
-            Self::clear_5(this);
-            allocator_traits::<allocator<_Tp>>::deallocate_allocator(
-                __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout),
-                Self::capacity(this),
+        if !self.__layout.__begin_ptr_mut().is_null() {
+            self.clear_3();
+            allocator_traits::<allocator<_Tp>>::deallocate_2(
+                self.__layout.__alloc_mut(),
+                self.__layout.__begin_ptr_mut(),
+                self.capacity(),
             );
-            __vector_layout::__reset_without_allocator(&raw mut (*this).__layout);
+            self.__layout.__reset_without_allocator();
         }
     }
 
     ///  Precondition:  __new_size > capacity()
     #[inline]
-    pub unsafe fn __recommend(this: *const Self, __new_size: usize) -> usize {
-        let ms = Self::max_size(this);
+    pub unsafe fn __recommend(&self, __new_size: usize) -> usize {
+        let ms = self.max_size();
         if __new_size > ms {
             Self::__throw_length_error();
         }
-        let cap = Self::capacity(this);
+        let cap = self.capacity();
         if cap >= ms / 2 {
             return ms;
         }
@@ -8314,12 +7629,12 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
     }
 
     #[inline]
-    pub unsafe fn __recommend_2(this: *const Self, __new_size: usize) -> usize {
-        let ms: usize = Self::max_size(this);
+    pub unsafe fn __recommend_2(&self, __new_size: usize) -> usize {
+        let ms: usize = self.max_size();
         if __new_size > ms {
             Self::__throw_length_error_2();
         }
-        let cap: usize = Self::capacity(this);
+        let cap: usize = self.capacity();
         if cap >= ms / 2 {
             return ms;
         }
@@ -8332,19 +7647,16 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
     ///  Precondition:  size() + __n <= capacity()
     ///  Postcondition:  size() == size() + __n
     #[inline]
-    pub unsafe fn __construct_at_end_usize(this: *mut Self, __n: usize)
+    pub unsafe fn __construct_at_end_2(&self, __n: usize)
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Tp: v8_maybe::New,
+        Ptr<_Tp>: ConstructAtType,
     {
-        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, __n));
+        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p(), __n));
         let new_end = tx.__new_end;
         let mut pos = tx.__pos;
-        while pos as *const _Tp != new_end {
-            allocator_traits::<allocator<_Tp>>::construct_allocator_3(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                pos,
-            );
+        while pos != new_end {
+            allocator_traits::<allocator<_Tp>>::construct_allocator_ref(*self.__layout.__alloc_mut(), pos);
             pos = pos.add(1);
             tx.__pos = pos;
         }
@@ -8358,16 +7670,17 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
     ///  Postcondition:  [i] == __x for all i in [size() - __n, __n)
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __construct_at_end_with_value_2(this: *mut Self, __n: usize, __x: *const _Tp)
+    pub unsafe fn __construct_at_end_with_value_2(&self, __n: usize, __x: Ptr<_Tp>)
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>,
     {
-        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, __n));
+        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p(), __n));
         let new_end = tx.__new_end;
         let mut pos = tx.__pos;
-        while pos as *const _Tp != new_end {
-            allocator_traits::<allocator<_Tp>>::construct_with_arg_ref_4(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        while pos != new_end {
+            allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, Ptr<_Tp>, _, _, 0, 0, false>(
+                *self.__layout.__alloc_mut(),
                 pos,
                 __x,
             );
@@ -8378,16 +7691,17 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __construct_at_end_with_value(this: *mut Self, __n: usize, __x: *const _Tp)
+    pub unsafe fn __construct_at_end_with_value(&self, __n: usize, __x: Ptr<_Tp>)
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, Ptr<_Tp>, 0, 0, false>,
     {
-        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, __n));
+        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p(), __n));
         let new_end = tx.__new_end;
         let mut pos = tx.__pos;
-        while pos as *const _Tp != new_end {
-            allocator_traits::<allocator<_Tp>>::construct_with_arg_ref(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        while pos != new_end {
+            allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, Ptr<_Tp>, _, _, 0, 0, false>(
+                *self.__layout.__alloc_mut(),
                 pos,
                 *__x,
             );
@@ -8397,288 +7711,212 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
     }
 
     #[inline]
-    pub unsafe fn __construct_at_end_first_2<_InputIterator: Copy, T: Copy>(
-        this: *mut Self,
-        __first: _InputIterator,
-        __last: _InputIterator,
-        __n: usize,
-    ) where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _InputIterator: UnwrapRange<T>,
-        *mut allocator<_Tp>: UninitializedAllocatorCopyImpl<T, _Tp, *mut _Tp>,
-    {
-        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, __n));
-        tx.__pos = __uninitialized_allocator_copy_allocator::<_, _, T>(
-            __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            __first,
-            __last,
-            tx.__pos,
-        );
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
     pub unsafe fn __construct_at_end_first<_InputIterator: Copy, T: Copy>(
-        this: *mut Self,
+        &self,
         __first: _InputIterator,
         __last: _InputIterator,
         __n: usize,
     ) where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         _InputIterator: UnwrapRange<T>,
-        T: UnwrapRange<T> + CopyTrivialImpl<_Tp>,
-        __unwrap_iter_impl<T>: Rewrap<T, T>,
+        Ptr<allocator<_Tp>>: UninitializedAllocatorCopyImpl<T, _Tp, Ptr<_Tp>>,
     {
-        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, __n));
-        tx.__pos = __uninitialized_allocator_copy::<_, _, T>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            __first,
-            __last,
-            tx.__pos,
-        );
+        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p(), __n));
+        tx.__pos = __uninitialized_allocator_copy_2::<_, _, T>(self.__layout.__alloc_mut(), __first, __last, tx.__pos);
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __construct_at_end_first_ptr(this: *mut Self, __first: *const _Tp, __last: *const _Tp, __n: usize)
+    pub unsafe fn __construct_at_end_first_3<_InputIterator: Copy>(
+        &self,
+        __first: _InputIterator,
+        __last: _InputIterator,
+        __n: usize,
+    ) where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        _InputIterator: UnwrapRange<Ptr<_Tp>>,
+    {
+        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p(), __n));
+        tx.__pos = __uninitialized_allocator_copy(*self.__layout.__alloc_mut(), __first, __last, tx.__pos);
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn __construct_at_end_first_ptr(&self, __first: Ptr<_Tp>, __last: Ptr<_Tp>, __n: usize)
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtJsonObject<Ptr<_Tp>, Ptr<_Tp>>,
     {
-        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, __n));
-        tx.__pos = __uninitialized_allocator_copy_allocator_6(
-            __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            __first,
-            __last,
-            tx.__pos,
-        );
+        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p(), __n));
+        tx.__pos = __uninitialized_allocator_copy_ptr(self.__layout.__alloc_mut(), __first, __last, tx.__pos);
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn __construct_at_end_first_2<_InputIterator: Copy, T: Copy>(
+        &self,
+        __first: _InputIterator,
+        __last: _InputIterator,
+        __n: usize,
+    ) where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        _InputIterator: UnwrapRange<Ptr<T>>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<T, Ptr<T>, 0, 0, false>,
+    {
+        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p(), __n));
+        tx.__pos = __uninitialized_allocator_copy_3::<_, _, T>(self.__layout.__alloc_mut(), __first, __last, tx.__pos);
     }
 
     #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn __construct_at_end_first_6<_InputIterator: Copy>(
+        &self,
+        __first: _InputIterator,
+        __last: _InputIterator,
+        __n: usize,
+    ) where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        _InputIterator: UnwrapRange<Ptr<_Tp>>,
+    {
+        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p(), __n));
+        tx.__pos = __uninitialized_allocator_copy_4(*self.__layout.__alloc_mut(), __first, __last, tx.__pos);
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn __construct_at_end_first_4<_InputIterator: Copy, const N: usize>(
+        &self,
+        __first: _InputIterator,
+        __last: _InputIterator,
+        __n: usize,
+    ) where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        _InputIterator: UnwrapRange<Ptr<_Tp>>,
+    {
+        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p(), __n));
+        tx.__pos = __uninitialized_allocator_copy_5::<_, _, N>(*self.__layout.__alloc_mut(), __first, __last, tx.__pos);
+    }
+
     #[inline]
     pub unsafe fn __construct_at_end_first_5<_InputIterator: Copy, T: Copy>(
-        this: *mut Self,
+        &self,
         __first: _InputIterator,
         __last: _InputIterator,
         __n: usize,
     ) where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         _InputIterator: UnwrapRange<T>,
-        T: UnwrapRange<T> + CopyTrivialImpl<_Tp>,
-        __unwrap_iter_impl<T>: Rewrap<T, T>,
+        Ptr<allocator<_Tp>>: UninitializedAllocatorCopyImplString<T, _Tp, Ptr<_Tp>>,
     {
-        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, __n));
-        tx.__pos = __uninitialized_allocator_copy_allocator_3::<_, _, T>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            __first,
-            __last,
-            tx.__pos,
-        );
+        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p(), __n));
+        tx.__pos = __uninitialized_allocator_copy_6::<_, _, T>(self.__layout.__alloc_mut(), __first, __last, tx.__pos);
     }
 
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __construct_at_end_first_ptr_2(this: *mut Self, __first: *const _Tp, __last: *const _Tp, __n: usize)
+    pub unsafe fn new_move(__x: Ptr<Self>) -> Self {
+        Self { __layout: __vector_layout::new_move(__x.__layout.p()), _of: PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn __move_assign_ref(&self, __c: Ptr<Self>, p2: false_type)
     where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Tp: Ctor<*const _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Ptr<_Tp>: DestroyAt<()>,
     {
-        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, __n));
-        tx.__pos = __uninitialized_allocator_copy_allocator_7(
-            __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            __first,
-            __last,
-            tx.__pos,
-        );
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __construct_at_end_first_6<_InputIterator: Copy, const N: usize>(
-        this: *mut Self,
-        __first: _InputIterator,
-        __last: _InputIterator,
-        __n: usize,
-    ) where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _InputIterator: UnwrapRange<*const _Tp>,
-    {
-        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, __n));
-        tx.__pos = __uninitialized_allocator_copy_allocator_4::<_, _, N>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            __first,
-            __last,
-            tx.__pos,
-        );
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __construct_at_end_first_4<_InputIterator: Copy>(
-        this: *mut Self,
-        __first: _InputIterator,
-        __last: _InputIterator,
-        __n: usize,
-    ) where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _InputIterator: UnwrapRange<*const _Tp>,
-    {
-        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, __n));
-        tx.__pos = __uninitialized_allocator_copy_allocator_2(
-            __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            __first,
-            __last,
-            tx.__pos,
-        );
+        self.__vdeallocate_2();
+        self.__move_assign_alloc(__c); // this can throw
+        self.__layout.__move_assign_without_allocator(__c.__layout.p());
     }
 
     #[inline]
-    pub unsafe fn __construct_at_end_first_3<_InputIterator: Copy, T: Copy>(
-        this: *mut Self,
-        __first: _InputIterator,
-        __last: _InputIterator,
-        __n: usize,
-    ) where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _InputIterator: UnwrapRange<T>,
-        *mut allocator<_Tp>: UninitializedAllocatorCopyImplString<T, _Tp, *mut _Tp>,
-    {
-        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, __n));
-        tx.__pos = __uninitialized_allocator_copy_allocator_5::<_, _, T>(
-            __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            __first,
-            __last,
-            tx.__pos,
-        );
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __construct_at_end_first_ptr_wrap_iter(
-        this: *mut Self,
-        __first: move_iterator<__wrap_iter<*mut _Tp>>,
-        __last: move_iterator<__wrap_iter<*mut _Tp>>,
-        __n: usize,
-    ) where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, __n));
-        tx.__pos = __uninitialized_allocator_copy_allocator_wrap_iter(
-            __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            __first,
-            __last,
-            tx.__pos,
-        );
+    pub unsafe fn __move_assign(&self, __c: Ptr<Self>, p2: false_type) {
+        self.__vdeallocate();
+        self.__move_assign_alloc(__c); // this can throw
+        self.__layout.__move_assign_without_allocator(__c.__layout.p());
     }
 
     #[inline]
-    pub unsafe fn new_move(__x: *mut Self) -> Self {
-        Self { __layout: __vector_layout::new_move(&raw mut (*__x).__layout), _of: PhantomData }
+    pub unsafe fn __move_assign_ref_2(&self, __c: Ptr<Self>, p2: false_type) {
+        self.__vdeallocate_3();
+        self.__move_assign_alloc(__c); // this can throw
+        self.__layout.__move_assign_without_allocator(__c.__layout.p());
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn __move_assign_ref(this: *mut Self, __c: *mut Self, p2: false_type)
+    pub unsafe fn __move_assign_vector(&self, __c: Ptr<Self>, p2: false_type)
     where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: DestroyAt<()>,
     {
-        Self::__vdeallocate_2(this);
-        Self::__move_assign_alloc(this, __c); // this can throw
-        __vector_layout::__move_assign_without_allocator(&raw mut (*this).__layout, &raw mut (*__c).__layout);
-    }
-
-    #[inline]
-    pub unsafe fn __move_assign(this: *mut Self, __c: *mut Self, p2: false_type) {
-        Self::__vdeallocate(this);
-        Self::__move_assign_alloc(this, __c); // this can throw
-        __vector_layout::__move_assign_without_allocator(&raw mut (*this).__layout, &raw mut (*__c).__layout);
-    }
-
-    #[inline]
-    pub unsafe fn __move_assign_ref_2(this: *mut Self, __c: *mut Self, p2: false_type) {
-        Self::__vdeallocate_3(this);
-        Self::__move_assign_alloc(this, __c); // this can throw
-        __vector_layout::__move_assign_without_allocator(&raw mut (*this).__layout, &raw mut (*__c).__layout);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn __move_assign_vector(this: *mut Self, __c: *mut Self, p2: false_type)
-    where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
-    {
-        Self::__vdeallocate_4(this);
-        Self::__move_assign_alloc(this, __c); // this can throw
-        __vector_layout::__move_assign_without_allocator(&raw mut (*this).__layout, &raw mut (*__c).__layout);
+        self.__vdeallocate_4();
+        self.__move_assign_alloc(__c); // this can throw
+        self.__layout.__move_assign_without_allocator(__c.__layout.p());
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn assign_value_2(this: *mut Self, __x: *const Self) -> *mut Self
+    pub unsafe fn assign_value_2(&self, __x: Ptr<Self>) -> Ptr<Self>
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
     {
-        if this as *const Self != __x {
-            Self::assign_first_ptr(
-                this,
-                __vector_layout::__begin_ptr(&raw const (*__x).__layout),
-                __vector_layout::__end_ptr(&raw const (*__x).__layout),
-            );
+        if self.p() != __x {
+            self.assign_first_ptr_2(__x.__layout.__begin_ptr(), __x.__layout.__end_ptr());
         }
-        this
+        self.p()
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn assign_value(this: *mut Self, __x: *const Self) -> *mut Self
+    pub unsafe fn assign_value(&self, __x: Ptr<Self>) -> Ptr<Self>
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: CopyN<Ptr<_Tp>, ()>,
     {
-        if this as *const Self != __x {
-            Self::assign_first(
-                this,
-                __vector_layout::__begin_ptr(&raw const (*__x).__layout),
-                __vector_layout::__end_ptr(&raw const (*__x).__layout),
-            );
+        if self.p() != __x {
+            self.assign_first::<Ptr<_Tp>, ()>(__x.__layout.__begin_ptr(), __x.__layout.__end_ptr());
         }
-        this
+        self.p()
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline]
+    pub unsafe fn assign_value_vector(&self, __x: Ptr<Self>) -> Ptr<Self>
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        __copy_impl: CallWithFirst<Ptr<_Tp>, _Tp, Ptr<_Tp>>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false> + DestroyAt<()>,
+    {
+        if self.p() != __x {
+            self.assign_first_ptr(__x.__layout.__begin_ptr(), __x.__layout.__end_ptr());
+        }
+        self.p()
     }
 
     #[cfg(feature = "redline")]
     #[inline]
-    pub unsafe fn assign_value_vector_2<const N: usize>(this: *mut Self, __x: *const Self) -> *mut Self
+    pub unsafe fn assign_value_vector_4<const N: usize>(&self, __x: Ptr<Self>) -> Ptr<Self>
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: CopyN<Ptr<_Tp>, ()>,
     {
-        if this as *const Self != __x {
-            Self::assign_first_ptr_3::<N>(
-                this,
-                __vector_layout::__begin_ptr(&raw const (*__x).__layout),
-                __vector_layout::__end_ptr(&raw const (*__x).__layout),
-            );
+        if self.p() != __x {
+            self.assign_first_2::<Ptr<_Tp>, N>(__x.__layout.__begin_ptr(), __x.__layout.__end_ptr());
         }
-        this
+        self.p()
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn assign_value_vector(this: *mut Self, __x: *const Self) -> *mut Self
+    pub unsafe fn assign_value_vector_3(&self, __x: Ptr<Self>) -> Ptr<Self>
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
-        _Tp: OpAssign<*const _Tp, (), (), ()>
-            + NewWithZone<*const _Tp, (), false, (), (), false>
-            + Dtor<(), (), (), 0, 0, 0>,
+        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, Ptr<_Tp>>>: rt::Destroy,
+        __copy_impl: CallWithFirst<Ptr<_Tp>, _Tp, Ptr<_Tp>>,
+        Ptr<_Tp>: DestroyAt<()> + ConstructAtJsonObject<Ptr<_Tp>, Ptr<_Tp>>,
     {
-        if this as *const Self != __x {
-            Self::assign_first_ptr_5(
-                this,
-                __vector_layout::__begin_ptr(&raw const (*__x).__layout),
-                __vector_layout::__end_ptr(&raw const (*__x).__layout),
-            );
+        if self.p() != __x {
+            self.assign_first_ptr_4(__x.__layout.__begin_ptr(), __x.__layout.__end_ptr());
         }
-        this
+        self.p()
     }
 
     // The `_Iterator` in `*_with_size` functions can be input-only only if called from `*_range` (since C++23).
@@ -8686,405 +7924,305 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn __assign_with_size_ptr(this: *mut Self, __first: *const _Tp, __last: *const _Tp, __n: isize)
+    pub unsafe fn __assign_with_size_ptr_2(&self, __first: Ptr<_Tp>, __last: Ptr<_Tp>, __n: isize)
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
     {
         let new_size = __n as usize;
-        if new_size <= Self::capacity(this) {
-            let size: usize = Self::size(this);
+        if new_size <= self.capacity() {
+            let size: usize = self.size();
             if new_size > size {
-                let mid =
-                    __copy_n_ptr_2(__first, size as isize, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout))
-                        .__in;
-                Self::__construct_at_end_first_5(this, mid, __last, new_size.wrapping_sub(size));
+                let mid = __copy_n_ptr_3(__first, size as isize, self.__layout.__begin_ptr_mut()).__in;
+                self.__construct_at_end_first_6(mid, __last, new_size.wrapping_sub(size));
             } else {
-                let m = __copy_5(__first, __last, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)).__out;
-                Self::__destruct_at_end(this, m);
+                let m = __copy_ptr_3(__first, __last, self.__layout.__begin_ptr_mut()).__out;
+                self.__destruct_at_end(m);
             }
         } else {
-            Self::__vdeallocate_3(this);
-            Self::__vallocate_2(this, Self::__recommend_2(this, new_size));
-            Self::__construct_at_end_first_5(this, __first, __last, new_size);
+            self.__vdeallocate_3();
+            self.__vallocate_2(self.__recommend_2(new_size));
+            self.__construct_at_end_first_6(__first, __last, new_size);
         }
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __assign_with_size<_Iterator: Copy, T: Copy>(
-        this: *mut Self,
+    pub unsafe fn __assign_with_size<_Iterator: Copy, T: Copy>(&self, __first: _Iterator, __last: _Iterator, __n: isize)
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        _Iterator: CopyN<Ptr<_Tp>, T> + UnwrapRange<Ptr<_Tp>>,
+        __unwrap_iter_impl<_Iterator>: Rewrap<_Iterator, Ptr<_Tp>>,
+    {
+        let new_size = __n as usize;
+        if new_size <= self.capacity() {
+            let size = self.size();
+            if new_size > size {
+                let mid = <_Iterator as CopyN<Ptr<_Tp>, T>>::__copy_n(
+                    __first,
+                    size as isize,
+                    self.__layout.__begin_ptr_mut(),
+                )
+                .__in;
+                self.__construct_at_end_first_3::<_Iterator>(mid, __last, new_size.wrapping_sub(size));
+            } else {
+                let m = __copy_2::<_, _, _Tp>(__first, __last, self.__layout.__begin_ptr_mut()).__out;
+                self.__destruct_at_end(m);
+            }
+        } else {
+            self.__vdeallocate();
+            self.__vallocate(self.__recommend(new_size));
+            self.__construct_at_end_first_3::<_Iterator>(__first, __last, new_size);
+        }
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline]
+    pub unsafe fn __assign_with_size_ptr(&self, __first: Ptr<_Tp>, __last: Ptr<_Tp>, __n: isize)
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        __copy_impl: CallWithFirst<Ptr<_Tp>, _Tp, Ptr<_Tp>>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false> + DestroyAt<()>,
+    {
+        let new_size = __n as usize;
+        if new_size <= self.capacity() {
+            let size = self.size();
+            if new_size > size {
+                let mid = __copy_n_ptr(__first, size as isize, self.__layout.__begin_ptr_mut()).__in;
+                self.__construct_at_end_first(mid, __last, new_size.wrapping_sub(size));
+            } else {
+                let m = __copy_ptr::<_, _, _, __unwrap_iter_impl<Ptr<_Tp>>>(
+                    __first,
+                    __last,
+                    self.__layout.__begin_ptr_mut(),
+                )
+                .__out;
+                self.__destruct_at_end_ptr(m);
+            }
+        } else {
+            self.__vdeallocate_2();
+            self.__vallocate(self.__recommend(new_size));
+            self.__construct_at_end_first(__first, __last, new_size);
+        }
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn __assign_with_size_2<_Iterator: Copy, const N: usize>(
+        &self,
         __first: _Iterator,
         __last: _Iterator,
         __n: isize,
     ) where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Iterator: CopyN<*mut _Tp> + UnwrapRange<T>,
-        T: CopyTrivialImpl<_Tp> + UnwrapRange<T>,
-        __unwrap_iter_impl<_Iterator>: Rewrap<_Iterator, T>,
-        __unwrap_iter_impl<T>: Rewrap<T, T>,
+        _Iterator: CopyN<Ptr<_Tp>, ()> + UnwrapRange<Ptr<_Tp>>,
+        __unwrap_iter_impl<_Iterator>: Rewrap<_Iterator, Ptr<_Tp>>,
     {
         let new_size = __n as usize;
-        if new_size <= Self::capacity(this) {
-            let size = Self::size(this);
+        if new_size <= self.capacity() {
+            let size = self.size();
             if new_size > size {
-                let mid = <_Iterator as CopyN<*mut _Tp>>::__copy_n(
+                let mid = <_Iterator as CopyN<Ptr<_Tp>, ()>>::__copy_n(
                     __first,
                     size as isize,
-                    __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout),
+                    self.__layout.__begin_ptr_mut(),
                 )
                 .__in;
-                Self::__construct_at_end_first::<_Iterator, T>(this, mid, __last, new_size.wrapping_sub(size));
+                self.__construct_at_end_first_4::<_Iterator, N>(mid, __last, new_size.wrapping_sub(size));
             } else {
-                let m = __copy::<_, _, T>(__first, __last, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout))
-                    .__out;
-                Self::__destruct_at_end(this, m);
+                let m = __copy_ptr_2::<_, _, N>(__first, __last, self.__layout.__begin_ptr_mut()).__out;
+                self.__destruct_at_end(m);
             }
         } else {
-            Self::__vdeallocate(this);
-            Self::__vallocate(this, Self::__recommend(this, new_size));
-            Self::__construct_at_end_first::<_Iterator, T>(this, __first, __last, new_size);
+            self.__vdeallocate();
+            self.__vallocate(self.__recommend(new_size));
+            self.__construct_at_end_first_4::<_Iterator, N>(__first, __last, new_size);
         }
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn __assign_with_size_ptr_2(this: *mut Self, __first: *const _Tp, __last: *const _Tp, __n: isize)
+    pub unsafe fn __assign_with_size_ptr_3(&self, __first: Ptr<_Tp>, __last: Ptr<_Tp>, __n: isize)
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Tp: OpAssign<*const _Tp, (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>
-            + NewWithZone<*const _Tp, (), false, (), (), false>,
+        __copy_impl: CallWithFirst<Ptr<_Tp>, _Tp, Ptr<_Tp>>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>,
     {
         let new_size = __n as usize;
-        if new_size <= Self::capacity(this) {
-            let size = Self::size(this);
+        if new_size <= self.capacity() {
+            let size = self.size();
             if new_size > size {
-                let mid =
-                    __copy_n(__first, size as isize, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)).__in;
-                Self::__construct_at_end_first_2(this, mid, __last, new_size.wrapping_sub(size));
+                let mid = __copy_n_ptr(__first, size as isize, self.__layout.__begin_ptr_mut()).__in;
+                self.__construct_at_end_first(mid, __last, new_size.wrapping_sub(size));
             } else {
-                let m = __copy_4::<_, _, _, __unwrap_iter_impl<*const _Tp>>(
+                let m = __copy_ptr::<_, _, _, __unwrap_iter_impl<Ptr<_Tp>>>(
                     __first,
                     __last,
-                    __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout),
+                    self.__layout.__begin_ptr_mut(),
                 )
                 .__out;
-                Self::__destruct_at_end_ptr(this, m);
+                self.__destruct_at_end(m);
             }
         } else {
-            Self::__vdeallocate_2(this);
-            Self::__vallocate(this, Self::__recommend(this, new_size));
-            Self::__construct_at_end_first_2(this, __first, __last, new_size);
-        }
-    }
-
-    #[cfg(feature = "redline")]
-    #[inline]
-    pub unsafe fn __assign_with_size_ptr_3<const N: usize>(
-        this: *mut Self,
-        __first: *const _Tp,
-        __last: *const _Tp,
-        __n: isize,
-    ) where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-    {
-        let new_size = __n as usize;
-        if new_size <= Self::capacity(this) {
-            let size = Self::size(this);
-            if new_size > size {
-                let mid = __copy_n_ptr_3::<_, N>(
-                    __first,
-                    size as isize,
-                    __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout),
-                )
-                .__in;
-                Self::__construct_at_end_first_6::<_, N>(this, mid, __last, new_size.wrapping_sub(size));
-            } else {
-                let m =
-                    __copy_6::<_, _, N>(__first, __last, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout))
-                        .__out;
-                Self::__destruct_at_end(this, m);
-            }
-        } else {
-            Self::__vdeallocate(this);
-            Self::__vallocate(this, Self::__recommend(this, new_size));
-            Self::__construct_at_end_first_6::<_, N>(this, __first, __last, new_size);
-        }
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __assign_with_size_ptr_4(this: *mut Self, __first: *const _Tp, __last: *const _Tp, __n: isize)
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Tp: OpAssign<*const _Tp, (), (), ()>,
-    {
-        let new_size = __n as usize;
-        if new_size <= Self::capacity(this) {
-            let size = Self::size(this);
-            if new_size > size {
-                let mid =
-                    __copy_n(__first, size as isize, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)).__in;
-                Self::__construct_at_end_first_4(this, mid, __last, new_size.wrapping_sub(size));
-            } else {
-                let m = __copy_4::<_, _, _, __unwrap_iter_impl<*const _Tp>>(
-                    __first,
-                    __last,
-                    __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout),
-                )
-                .__out;
-                Self::__destruct_at_end(this, m);
-            }
-        } else {
-            Self::__vdeallocate(this);
-            Self::__vallocate(this, Self::__recommend(this, new_size));
-            Self::__construct_at_end_first_4(this, __first, __last, new_size);
+            self.__vdeallocate();
+            self.__vallocate(self.__recommend(new_size));
+            self.__construct_at_end_first(__first, __last, new_size);
         }
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn __assign_with_size_ptr_5(this: *mut Self, __first: *const _Tp, __last: *const _Tp, __n: isize)
+    pub unsafe fn __assign_with_size_ptr_4(&self, __first: Ptr<_Tp>, __last: Ptr<_Tp>, __n: isize)
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
-        _Tp: OpAssign<*const _Tp, (), (), ()>
-            + NewWithZone<*const _Tp, (), false, (), (), false>
-            + Dtor<(), (), (), 0, 0, 0>,
+        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, Ptr<_Tp>>>: rt::Destroy,
+        __copy_impl: CallWithFirst<Ptr<_Tp>, _Tp, Ptr<_Tp>>,
+        Ptr<_Tp>: DestroyAt<()> + ConstructAtJsonObject<Ptr<_Tp>, Ptr<_Tp>>,
     {
         let new_size = __n as usize;
-        if new_size <= Self::capacity(this) {
-            let size: usize = Self::size(this);
+        if new_size <= self.capacity() {
+            let size: usize = self.size();
             if new_size > size {
-                let mid =
-                    __copy_n_ptr_4(__first, size as isize, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout))
-                        .__in;
-                Self::__construct_at_end_first_3(this, mid, __last, new_size.wrapping_sub(size));
+                let mid = __copy_n_ptr_4(__first, size as isize, self.__layout.__begin_ptr_mut()).__in;
+                self.__construct_at_end_first_5(mid, __last, new_size.wrapping_sub(size));
             } else {
-                let m = __copy_7::<_, _, _, __unwrap_iter_impl<*const _Tp>>(
+                let m = __copy_ptr_4::<_, _Tp, _, __unwrap_iter_impl<Ptr<_Tp>>>(
                     __first,
                     __last,
-                    __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout),
+                    self.__layout.__begin_ptr_mut(),
                 )
                 .__out;
-                Self::__destruct_at_end_ptr_2(this, m);
+                self.__destruct_at_end_ptr_2(m);
             }
         } else {
-            Self::__vdeallocate_4(this);
-            Self::__vallocate_2(this, Self::__recommend_2(this, new_size));
-            Self::__construct_at_end_first_3(this, __first, __last, new_size);
+            self.__vdeallocate_4();
+            self.__vallocate_2(self.__recommend_2(new_size));
+            self.__construct_at_end_first_5(__first, __last, new_size);
         }
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn assign_usize(this: *mut Self, __n: usize, __u: *const _Tp)
+    pub unsafe fn assign_usize(&self, __n: usize, __u: Ptr<_Tp>)
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, Ptr<_Tp>, 0, 0, false>,
     {
-        if __n <= Self::capacity(this) {
-            let s = Self::size(this);
-            fill_n(__vector_layout::__begin_ptr_mut(&raw mut (*this).__layout), __n.min(s), __u);
+        if __n <= self.capacity() {
+            let s = self.size();
+            fill_n(self.__layout.__begin_ptr_mut(), __n.min(s), __u);
             if __n > s {
-                Self::__construct_at_end_with_value(this, __n.wrapping_sub(s), __u);
+                self.__construct_at_end_with_value(__n.wrapping_sub(s), __u);
             } else {
-                Self::__destruct_at_end(this, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout).add(__n));
+                self.__destruct_at_end(self.__layout.__begin_ptr_mut().add(__n));
             }
         } else {
-            Self::__vdeallocate(this);
-            Self::__vallocate(this, Self::__recommend(this, __n));
-            Self::__construct_at_end_with_value(this, __n, __u);
+            self.__vdeallocate();
+            self.__vallocate(self.__recommend(__n));
+            self.__construct_at_end_with_value(__n, __u);
         }
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn reserve(this: *mut Self, __n: usize)
+    pub unsafe fn reserve(&self, __n: usize)
     where
         __split_buffer<_Tp>: rt::Destroy,
     {
-        if __n > Self::capacity(this) {
-            if __n > Self::max_size(this) {
+        if __n > self.capacity() {
+            if __n > self.max_size() {
                 Self::__throw_length_error();
             }
-            rt::scoped!(
-                __split_buffer<_Tp>,
-                v = __split_buffer::new(
-                    __n,
-                    Self::size(this),
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                )
-            );
-            __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
+            rt::scoped!(__split_buffer<_Tp>, v = __split_buffer::new(__n, self.size(), *self.__layout.__alloc_mut()));
+            self.__layout.__relocate(v.p());
         }
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn reserve_3(this: *mut Self, __n: usize)
+    pub unsafe fn reserve_2(&self, __n: usize)
     where
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Dtor<(), (), (), 0, 0, 0> + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false> + DestroyAt<()>,
     {
-        if __n > Self::capacity(this) {
-            if __n > Self::max_size(this) {
+        if __n > self.capacity() {
+            if __n > self.max_size() {
                 Self::__throw_length_error();
             }
-            rt::scoped!(
-                __split_buffer<_Tp>,
-                v = __split_buffer::new(
-                    __n,
-                    Self::size(this),
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                )
-            );
-            __vector_layout::<_Tp, allocator<_Tp>>::__relocate_split_buffer_2(&raw mut (*this).__layout, &raw mut v);
+            rt::scoped!(__split_buffer<_Tp>, v = __split_buffer::new(__n, self.size(), *self.__layout.__alloc_mut()));
+            self.__layout.__relocate_split_buffer_ref(v.p());
         }
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn reserve_4(this: *mut Self, __n: usize)
+    pub unsafe fn reserve_3(&self, __n: usize)
     where
         __split_buffer<_Tp>: rt::Destroy,
     {
-        if __n > Self::capacity(this) {
-            if __n > Self::max_size(this) {
+        if __n > self.capacity() {
+            if __n > self.max_size() {
                 Self::__throw_length_error_2();
             }
-            rt::scoped!(
-                __split_buffer<_Tp>,
-                v = __split_buffer::new_2(
-                    __n,
-                    Self::size(this),
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                )
-            );
-            __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
-        }
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn reserve_2(this: *mut Self, __n: usize)
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        if __n > Self::capacity(this) {
-            if __n > Self::max_size(this) {
-                Self::__throw_length_error();
-            }
-            rt::scoped!(
-                __split_buffer<_Tp>,
-                v = __split_buffer::new(
-                    __n,
-                    Self::size(this),
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                )
-            );
-            __vector_layout::<_Tp, allocator<_Tp>>::__relocate_split_buffer(&raw mut (*this).__layout, &raw mut v);
+            rt::scoped!(__split_buffer<_Tp>, v = __split_buffer::new_2(__n, self.size(), *self.__layout.__alloc_mut()));
+            self.__layout.__relocate(v.p());
         }
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn reserve_5(this: *mut Self, __n: usize)
+    pub unsafe fn reserve_4(&self, __n: usize)
     where
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: DestroyAt<()> + ConstructAtJsonObject<Ptr<_Tp>, _Tp>,
     {
-        if __n > Self::capacity(this) {
-            if __n > Self::max_size(this) {
+        if __n > self.capacity() {
+            if __n > self.max_size() {
                 Self::__throw_length_error();
             }
-            rt::scoped!(
-                __split_buffer<_Tp>,
-                v = __split_buffer::new(
-                    __n,
-                    Self::size(this),
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                )
-            );
-            __vector_layout::<_Tp, allocator<_Tp>>::__relocate_split_buffer_4(&raw mut (*this).__layout, &raw mut v);
-        }
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn reserve_6(this: *mut Self, __n: usize)
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
-    {
-        if __n > Self::capacity(this) {
-            if __n > Self::max_size(this) {
-                Self::__throw_length_error();
-            }
-            rt::scoped!(
-                __split_buffer<_Tp>,
-                v = __split_buffer::new(
-                    __n,
-                    Self::size(this),
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                )
-            );
-            __vector_layout::<_Tp, allocator<_Tp>>::__relocate_split_buffer_3(&raw mut (*this).__layout, &raw mut v);
+            rt::scoped!(__split_buffer<_Tp>, v = __split_buffer::new(__n, self.size(), *self.__layout.__alloc_mut()));
+            self.__layout.__relocate_split_buffer_ref_4(v.p());
         }
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn reserve_7(this: *mut Self, __n: usize)
+    pub unsafe fn reserve_5(&self, __n: usize)
     where
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
+        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, Ptr<_Tp>>>: rt::Destroy,
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: DestroyAt<()> + ConstructAtJsonObject<Ptr<_Tp>, _Tp>,
     {
-        if __n > Self::capacity(this) {
-            if __n > Self::max_size(this) {
+        if __n > self.capacity() {
+            if __n > self.max_size() {
                 Self::__throw_length_error_2();
             }
-            rt::scoped!(
-                __split_buffer<_Tp>,
-                v = __split_buffer::new_2(
-                    __n,
-                    Self::size(this),
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                )
-            );
-            __vector_layout::<_Tp, allocator<_Tp>>::__relocate_split_buffer_8(&raw mut (*this).__layout, &raw mut v);
+            rt::scoped!(__split_buffer<_Tp>, v = __split_buffer::new_2(__n, self.size(), *self.__layout.__alloc_mut()));
+            self.__layout.__relocate_split_buffer_ref_3(v.p());
         }
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn shrink_to_fit(this: *mut Self)
+    pub unsafe fn shrink_to_fit(&self)
     where
         __split_buffer<_Tp>: rt::Destroy,
     {
-        if Self::capacity(this) > Self::size(this) {
+        if self.capacity() > self.size() {
             rt::scoped!(
                 __split_buffer<_Tp>,
-                v = __split_buffer::new(
-                    Self::size(this),
-                    Self::size(this),
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                )
+                v = __split_buffer::new(self.size(), self.size(), *self.__layout.__alloc_mut())
             );
             // The Standard mandates shrink_to_fit() does not increase the capacity.
             // With equal capacity keep the existing buffer. This avoids extra work
             // due to swapping the elements.
-            if __split_buffer_size_layout::capacity(&raw const v.base) < Self::capacity(this) {
-                __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
+            if v.capacity() < self.capacity() {
+                self.__layout.__relocate(v.p());
             }
         }
     }
@@ -9092,388 +8230,354 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_2(this: *mut Self, __args: _Tp) -> *mut _Tp
+    pub unsafe fn __emplace_back_slow_path_with_arg_4<_Args0: Copy, T: Copy>(&self, __args: T) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<T, _Args0, 0, 0, false>,
     {
         rt::scoped!(
             __split_buffer<_Tp>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<_Tp>>::construct_with_arg_ref::<_Tp, _>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        let mut end = v.end();
+        allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, _Args0, _, T, 0, 0, false>(
+            *self.__layout.__alloc_mut(),
             end,
             __args,
         );
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate(v.p());
         end
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
+    pub unsafe fn __emplace_back_slow_path_with_arg_5<_Args0: Copy, T: Copy>(&self, __args: Ptr<T>) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<T>, _Args0, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>
+            + DestroyAt<()>,
     {
         rt::scoped!(
             __split_buffer<_Tp>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<_Tp>>::construct_with_arg_ref_2(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        let mut end = v.end();
+        allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, _Args0, _, _, 0, 0, false>(
+            *self.__layout.__alloc_mut(),
             end,
             __args,
         );
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_7<T: Copy>(this: *mut Self, __args: T) -> *mut _Tp
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Dtor<(), (), (), 0, 0, 0>
-            + Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>
-            + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        rt::scoped!(
-            __split_buffer<_Tp>,
-            v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<_Tp>>::construct_with_arg_ref_3::<_, _, _, 0>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::<_Tp, allocator<_Tp>>::__relocate_split_buffer_2(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_4<T: Copy>(this: *mut Self, __args: T) -> *mut _Tp
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Dtor<(), (), (), 0, 0, 0>
-            + NewWithZone<T, (), false, (), (), false>
-            + NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        rt::scoped!(
-            __split_buffer<_Tp>,
-            v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::construct_with_arg::<_, _, (), false, (), (), false>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::<_Tp, allocator<_Tp>>::__relocate_split_buffer(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate_split_buffer_ref(v.p());
         end
     }
 
     #[cfg(feature = "torque_base")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_5(this: *mut Self, __args: _Tp) -> *mut _Tp
+    pub unsafe fn __emplace_back_slow_path_with_arg_6<_Args0: Copy, T: Copy>(&self, __args: T) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtJsonObject<T, _Args0>,
     {
         rt::scoped!(
             __split_buffer<_Tp>,
             v = __split_buffer::new_2(
-                Self::__recommend_2(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend_2(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end: *mut _Tp = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::construct_with_arg_allocator(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        let mut end: Ptr<_Tp> = v.end();
+        allocator_traits::<allocator<_Tp>>::construct_with_arg_2::<_, _Args0, _, _>(
+            *self.__layout.__alloc_mut(),
             end,
             __args,
         );
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate(v.p());
         end
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_3(this: *mut Self) -> *mut _Tp
+    pub unsafe fn __emplace_back_slow_path_3(&self) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: v8_maybe::New + Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut _Tp, (), false, (), (), false>,
+        Ptr<_Tp>: ConstructAt + ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false> + DestroyAt<()>,
     {
         rt::scoped!(
             __split_buffer<_Tp>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<_Tp>>::construct(*__vector_layout::__alloc_mut(&raw mut (*this).__layout), end);
+        let mut end = v.end();
+        allocator_traits::<allocator<_Tp>>::construct::<_Tp, allocator<_Tp>>(*self.__layout.__alloc_mut(), end);
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::<_Tp, allocator<_Tp>>::__relocate_split_buffer(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate_split_buffer_ref(v.p());
         end
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_4(this: *mut Self) -> *mut _Tp
+    pub unsafe fn __emplace_back_slow_path(&self) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
-        allocator_traits<allocator<_Tp>>: memory::Construct<allocator<_Tp>, _Tp>,
-        _Tp: Dtor<(), (), (), 0, 0, 0> + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Ptr<_Tp>: ConstructAtType + ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false> + DestroyAt<()>,
     {
         rt::scoped!(
             __split_buffer<_Tp>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        <allocator_traits<allocator<_Tp>> as memory::Construct<allocator<_Tp>, _Tp>>::construct(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-        );
+        let mut end = v.end();
+        allocator_traits::<allocator<_Tp>>::construct_allocator_ref(*self.__layout.__alloc_mut(), end);
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::<_Tp, allocator<_Tp>>::__relocate_split_buffer_2(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate_split_buffer_ref(v.p());
         end
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg<T: Copy>(this: *mut Self, __args: *mut T) -> *mut _Tp
+    pub unsafe fn __emplace_back_slow_path_with_arg_3<_Args0: Copy, T: Copy>(&self, __args: Ptr<T>) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: NewWithZone<T, (), false, (), (), false>
-            + Dtor<(), (), (), 0, 0, 0>
-            + NewWithZone<*mut _Tp, (), false, (), (), false>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<T, _Args0, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>
+            + DestroyAt<()>,
     {
         rt::scoped!(
             __split_buffer<_Tp>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::construct_with_arg::<_, _, (), false, (), (), false>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        let mut end = v.end();
+        allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, _Args0, _, _, 0, 0, false>(
+            *self.__layout.__alloc_mut(),
             end,
             *__args,
         );
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::<_Tp, allocator<_Tp>>::__relocate_split_buffer(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate_split_buffer_ref(v.p());
         end
     }
 
     #[cfg(feature = "unittests")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_13(this: *mut Self, __args: *const _Tp) -> *mut _Tp
+    pub unsafe fn __emplace_back_slow_path_with_arg_8(&self, __args: Ptr<_Tp>) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: ConstructCopy
-            + ConstructAtValue_2<*const _Tp, *mut _Tp>
-            + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>
+            + DestroyAt<()>
+            + ConstructAtJsonObject<Ptr<_Tp>, _Tp>,
     {
         rt::scoped!(
             __split_buffer<_Tp>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<_Tp>>::construct_with_arg_allocator_9::<*const _Tp, *const _Tp>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        let mut end = v.end();
+        allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, Ptr<_Tp>, _, _, 0, 0, false>(
+            *self.__layout.__alloc_mut(),
             end,
             __args,
         );
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::<_Tp, allocator<_Tp>>::__relocate_split_buffer_4(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate_split_buffer_ref_4(v.p());
         end
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_2(this: *mut Self) -> *mut _Tp
+    pub unsafe fn __emplace_back_slow_path_with_arg_10<_Args0: Copy>(&self, __args: Ptr<_Tp>) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
-        allocator_traits<allocator<_Tp>>: memory::Construct<allocator<_Tp>, _Tp>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Args0, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>,
     {
         rt::scoped!(
             __split_buffer<_Tp>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        <allocator_traits<allocator<_Tp>> as memory::Construct<allocator<_Tp>, _Tp>>::construct(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        let mut end = v.end();
+        allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, _Args0, _, _, 0, 0, false>(
+            *self.__layout.__alloc_mut(),
             end,
+            __args,
         );
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate_split_buffer_ref_2(v.p());
         end
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_ref_ref_ref<T: Copy, U: Copy>(
-        this: *mut Self,
-        __args: *mut T,
-        __args_2: *mut U,
-    ) -> *mut _Tp
+    pub unsafe fn __emplace_back_slow_path_with_arg_2<_Args0: Copy>(&self, __args: Ptr<_Tp>) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
-        *mut _Tp: ConstructAt<T, U, *mut T, *mut U>,
-        _Tp: Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut _Tp, (), false, (), (), false>,
+        Ptr<_Tp>: ConstructAtJsonObject<Ptr<_Tp>, _Args0> + DestroyAt<()> + ConstructAtJsonObject<Ptr<_Tp>, _Tp>,
     {
         rt::scoped!(
             __split_buffer<_Tp>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<_Tp>>::construct_with_2_args::<_Tp, *mut T, *mut U, allocator<_Tp>, T, U>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        let mut end = v.end();
+        allocator_traits::<allocator<_Tp>>::construct_with_arg_2::<_, _Args0, _, _>(
+            *self.__layout.__alloc_mut(),
+            end,
+            __args,
+        );
+        end = end.add(1);
+        v.__set_sentinel(end);
+        self.__layout.__relocate_split_buffer_ref_4(v.p());
+        end
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(never)]
+    pub unsafe fn __emplace_back_slow_path_2(&self) -> Ptr<_Tp>
+    where
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAt,
+    {
+        rt::scoped!(
+            __split_buffer<_Tp>,
+            v = __split_buffer::new(
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
+            )
+        );
+        //    __v.emplace_back(std::forward<_Args>(__args)...);
+        let mut end = v.end();
+        allocator_traits::<allocator<_Tp>>::construct::<_Tp, allocator<_Tp>>(*self.__layout.__alloc_mut(), end);
+        end = end.add(1);
+        v.__set_sentinel(end);
+        self.__layout.__relocate(v.p());
+        end
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(never)]
+    pub unsafe fn __emplace_back_slow_path_ref_ref_2<T: Copy, U: Copy>(
+        &self,
+        __args: Ptr<T>,
+        __args_2: Ptr<U>,
+    ) -> Ptr<_Tp>
+    where
+        __split_buffer<_Tp>: rt::Destroy,
+        _Tp: NewWithObject<T, U>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false> + DestroyAt<()>,
+    {
+        rt::scoped!(
+            __split_buffer<_Tp>,
+            v = __split_buffer::new(
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
+            )
+        );
+        //    __v.emplace_back(std::forward<_Args>(__args)...);
+        let mut end = v.end();
+        allocator_traits::<allocator<_Tp>>::construct_with_2_args_ref(
+            *self.__layout.__alloc_mut(),
             end,
             *__args,
             *__args_2,
         );
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::<_Tp, allocator<_Tp>>::__relocate_split_buffer(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate_split_buffer_ref(v.p());
         end
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_3_args_2<T: Copy, U: Copy, V: Copy>(
-        this: *mut Self,
+    pub unsafe fn __emplace_back_slow_path_with_3_args<T: Copy, U: Copy, V: Copy>(
+        &self,
         __args: T,
         __args_2: U,
         __args_3: V,
-    ) -> *mut _Tp
+    ) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: NewWith3Values<T, U, V, (), ()>,
+        _Tp: NewWith3Values<T, U, V>,
     {
         rt::scoped!(
             __split_buffer<_Tp>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<_Tp>>::construct_with_3_args_ref::<_, _, T, _, _, (), ()>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        let mut end = v.end();
+        allocator_traits::<allocator<_Tp>>::construct_with_3_args::<_, _, T, _, _>(
+            *self.__layout.__alloc_mut(),
             end,
             __args,
             __args_2,
             __args_3,
         );
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_8(this: *mut Self, __args: *const _Tp) -> *mut _Tp
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-    {
-        rt::scoped!(
-            __split_buffer<_Tp>,
-            v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<_Tp>>::construct_with_arg_ref_4(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate(v.p());
         end
     }
 
@@ -9481,158 +8585,128 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
     #[cfg(feature = "v8")]
     #[inline(never)]
     pub unsafe fn __emplace_back_slow_path_with_2_args<_Args0: Copy, _Args1: Copy, T: Copy, U: Copy>(
-        this: *mut Self,
+        &self,
         __args: T,
         __args_2: U,
-    ) -> *mut _Tp
+    ) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
-        *mut _Tp: ConstructAt<T, U, _Args0, _Args1>,
+        _Tp: New<T, U, _Args0, _Args1>,
     {
         rt::scoped!(
             __split_buffer<_Tp>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<_Tp>>::construct_with_2_args::<_Tp, _Args0, _Args1, allocator<_Tp>, T, U>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        let mut end = v.end();
+        allocator_traits::<allocator<_Tp>>::construct_with_2_args::<_, _Args0, _Args1, _, T, _>(
+            *self.__layout.__alloc_mut(),
             end,
             __args,
             __args_2,
         );
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_3<T: Copy>(this: *mut Self, __args: T) -> *mut _Tp
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: NewWithZone<T, (), false, (), (), false>,
-    {
-        rt::scoped!(
-            __split_buffer<_Tp>,
-            v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::construct_with_arg::<_, _, (), false, (), (), false>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate(v.p());
         end
     }
 
     #[cfg(feature = "torque_base")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_9<T: Copy>(this: *mut Self, __args: T) -> *mut _Tp
+    pub unsafe fn __emplace_back_slow_path_with_arg_7<_Args0: Copy>(&self, __args: Ptr<_Tp>) -> Ptr<_Tp>
     where
+        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, Ptr<_Tp>>>: rt::Destroy,
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: NewWithZone<T, (), false, (), (), false>,
+        Ptr<_Tp>: DestroyAt<()> + ConstructAtJsonObject<Ptr<_Tp>, _Args0> + ConstructAtJsonObject<Ptr<_Tp>, _Tp>,
     {
         rt::scoped!(
             __split_buffer<_Tp>,
             v = __split_buffer::new_2(
-                Self::__recommend_2(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend_2(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end: *mut _Tp = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::construct_with_arg_allocator_2(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        let mut end: Ptr<_Tp> = v.end();
+        allocator_traits::<allocator<_Tp>>::construct_with_arg_2::<_, _Args0, _, _>(
+            *self.__layout.__alloc_mut(),
             end,
             __args,
         );
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate_split_buffer_ref_3(v.p());
         end
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_6<T: Copy, U: Copy, V: Copy, W: Copy>(
-        this: *mut Self,
-        __args: *mut *mut T,
-    ) -> *mut _Tp
+    pub unsafe fn __emplace_back_slow_path_with_arg<_Args0: Copy, T: Copy>(&self, __args: Ptr<T>) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: NewWithDynamicImportData<*mut T, U, V, W>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<T, _Args0, 0, 0, false>,
     {
         rt::scoped!(
             __split_buffer<_Tp>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<_Tp>>::construct_with_arg_allocator_8::<T, U, V, W>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        let mut end = v.end();
+        allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, _Args0, _, _, 0, 0, false>(
+            *self.__layout.__alloc_mut(),
             end,
             *__args,
         );
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate(v.p());
         end
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_ref_2(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
+    pub unsafe fn __emplace_back_slow_path_with_2_args_2<T: Copy, U: Copy>(&self, __args: T, __args_2: U) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: NewWithZone<_Tp, (), false, (), (), false>,
+        _Tp: NewWithObject<T, U>,
     {
         rt::scoped!(
             __split_buffer<_Tp>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::construct_with_arg::<_, _, (), false, (), (), false>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        let mut end = v.end();
+        allocator_traits::<allocator<_Tp>>::construct_with_2_args_ref(
+            *self.__layout.__alloc_mut(),
             end,
-            *__args,
+            __args,
+            __args_2,
         );
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate(v.p());
         end
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_3_args<
+    pub unsafe fn __emplace_back_slow_path_with_3_args_2<
         _Args0: Copy,
         _Args1: Copy,
         _Args2: Copy,
@@ -9640,144 +8714,156 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
         U: Copy,
         V: Copy,
     >(
-        this: *mut Self,
+        &self,
         __args: T,
         __args_2: U,
         __args_3: V,
-    ) -> *mut _Tp
+    ) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
-        *mut _Tp: ConstructAtI32Pair<T, U, V, _Args0, _Args1, _Args2, (), 0>,
+        allocator_traits<allocator<_Tp>>: Construct<_Tp, T, U, V, _Args0, _Args1, _Args2>,
     {
         rt::scoped!(
             __split_buffer<_Tp>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<_Tp>>::construct_with_3_args::<_, _Args0, _Args1, _Args2, _, _, _, _, (), 0>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        let mut end = v.end();
+        <allocator_traits<allocator<_Tp>> as Construct<_Tp, T, U, V, _Args0, _Args1, _Args2>>::construct(
+            *self.__layout.__alloc_mut(),
             end,
             __args,
             __args_2,
             __args_3,
         );
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate(v.p());
         end
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_7(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
+    pub unsafe fn __emplace_back_slow_path_with_2_args_4<T: Copy, U: Copy>(
+        &self,
+        __args: Ptr<T>,
+        __args_2: Ptr<U>,
+    ) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
+        _Tp: NewWithObject<T, Ptr<U>>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false> + DestroyAt<()>,
     {
         rt::scoped!(
             __split_buffer<_Tp>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<_Tp>>::construct_move_allocator(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::<_Tp, allocator<_Tp>>::__relocate_split_buffer_3(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_8<_Args0: Copy, _Args2: Copy, T: Copy>(
-        this: *mut Self,
-        __args: _Args0,
-        __args_2: *mut T,
-        __args_3: _Args2,
-    ) -> *mut _Tp
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-        *mut _Tp: ConstructAtClassType<_Args0, *mut T, _Args2, _Args0, *mut T, _Args2>,
-        _Tp: Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        rt::scoped!(
-            __split_buffer<_Tp>,
-            v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::construct_with_3_args_allocator::<_, _Args0, *mut T, _Args2, _, _, _>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-            __args_2,
-            __args_3,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::<_Tp, allocator<_Tp>>::__relocate_split_buffer(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_ref_3<_Args1: Copy, _Args2: Copy, T: Copy, U: Copy>(
-        this: *mut Self,
-        __args: *mut T,
-        __args_2: *mut U,
-        __args_3: *mut _Args2,
-    ) -> *mut _Tp
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-        *mut _Tp: ConstructAtClassType<T, U, *mut _Args2, *mut T, _Args1, _Args2>,
-        _Tp: Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        rt::scoped!(
-            __split_buffer<_Tp>,
-            v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::construct_with_3_args_allocator::<_, *mut T, _Args1, _Args2, _, _, _>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        let mut end = v.end();
+        allocator_traits::<allocator<_Tp>>::construct_with_2_args_ref(
+            *self.__layout.__alloc_mut(),
             end,
             *__args,
-            *__args_2,
-            __args_3,
+            __args_2,
         );
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::<_Tp, allocator<_Tp>>::__relocate_split_buffer(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate_split_buffer_ref(v.p());
+        end
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline(never)]
+    pub unsafe fn __emplace_back_slow_path_4<T: Copy, U: Copy, V: Copy>(
+        &self,
+        __args: Ptr<T>,
+        __args_2: Ptr<U>,
+        __args_3: Ptr<V>,
+    ) -> Ptr<_Tp>
+    where
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtFn<Ptr<T>, Ptr<U>, Ptr<V>, Ptr<T>, Ptr<U>, Ptr<V>>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>
+            + DestroyAt<()>,
+    {
+        rt::scoped!(
+            __split_buffer<_Tp>,
+            v = __split_buffer::new(
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
+            )
+        );
+        //    __v.emplace_back(std::forward<_Args>(__args)...);
+        let mut end = v.end();
+        allocator_traits::<allocator<_Tp>>::construct_with_3_args_allocator_ref_2::<
+            _Tp,
+            Ptr<T>,
+            Ptr<U>,
+            Ptr<V>,
+            Ptr<T>,
+            Ptr<U>,
+            Ptr<V>,
+        >(*self.__layout.__alloc_mut(), end, __args, __args_2, __args_3);
+        end = end.add(1);
+        v.__set_sentinel(end);
+        self.__layout.__relocate_split_buffer_ref(v.p());
         end
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_ref<
+    pub unsafe fn __emplace_back_slow_path_ref<_Args1: Copy, _Args2: Copy, T: Copy, U: Copy>(
+        &self,
+        __args: Ptr<T>,
+        __args_2: Ptr<U>,
+        __args_3: Ptr<_Args2>,
+    ) -> Ptr<_Tp>
+    where
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtFn<T, U, Ptr<_Args2>, Ptr<T>, _Args1, _Args2>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>
+            + DestroyAt<()>,
+    {
+        rt::scoped!(
+            __split_buffer<_Tp>,
+            v = __split_buffer::new(
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
+            )
+        );
+        //    __v.emplace_back(std::forward<_Args>(__args)...);
+        let mut end = v.end();
+        allocator_traits::<allocator<_Tp>>::construct_with_3_args_allocator_ref_2::<
+            _Tp,
+            Ptr<T>,
+            _Args1,
+            _Args2,
+            T,
+            U,
+            Ptr<_Args2>,
+        >(*self.__layout.__alloc_mut(), end, *__args, *__args_2, __args_3);
+        end = end.add(1);
+        v.__set_sentinel(end);
+        self.__layout.__relocate_split_buffer_ref(v.p());
+        end
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline(never)]
+    pub unsafe fn __emplace_back_slow_path_ref_2<
         _Args0: Copy,
         _Args1: Copy,
         _Args3: Copy,
@@ -9788,28 +8874,28 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
         W: Copy,
         X: Copy,
     >(
-        this: *mut Self,
+        &self,
         __args: T,
         __args_2: U,
         __args_3: V,
         __args_4: W,
         __args_5: X,
-    ) -> *mut _Tp
+    ) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
         allocator_traits<allocator<_Tp>>:
-            ConstructRelativeDateTimeFormatter<_Tp, T, U, V, W, X, _Args0, _Args1, *mut V, _Args3, _Args4>,
+            ConstructRelativeDateTimeFormatter<_Tp, T, U, V, W, X, _Args0, _Args1, Ptr<V>, _Args3, _Args4>,
     {
         rt::scoped!(
             __split_buffer<_Tp>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
+        let mut end = v.end();
         <allocator_traits<allocator<_Tp>> as ConstructRelativeDateTimeFormatter<
             _Tp,
             T,
@@ -9819,21 +8905,13 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
             X,
             _Args0,
             _Args1,
-            *mut V,
+            Ptr<V>,
             _Args3,
             _Args4,
-        >>::construct(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-            __args_2,
-            __args_3,
-            __args_4,
-            __args_5,
-        );
+        >>::construct(*self.__layout.__alloc_mut(), end, __args, __args_2, __args_3, __args_4, __args_5);
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate(v.p());
         end
     }
 
@@ -9841,12 +8919,12 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
     #[cfg(feature = "v8")]
     #[inline(never)]
     pub unsafe fn __emplace_back_slow_path_ref_ref<T: Copy, U: Copy, V: Copy, W: Copy>(
-        this: *mut Self,
+        &self,
         __args: T,
         __args_2: U,
         __args_3: V,
         __args_4: W,
-    ) -> *mut _Tp
+    ) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
         _Tp: NewWithIsolateAndState<T, U, V, W>,
@@ -9854,15 +8932,15 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
         rt::scoped!(
             __split_buffer<_Tp>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
+        let mut end = v.end();
         allocator_traits::<allocator<_Tp>>::construct_with_4_args::<_, _, T, _, _, _>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+            *self.__layout.__alloc_mut(),
             end,
             __args,
             __args_2,
@@ -9870,529 +8948,365 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
             __args_4,
         );
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_12<T: Copy>(this: *mut Self, __args: T) -> *mut _Tp
-    where
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>
-            + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>,
-    {
-        rt::scoped!(
-            __split_buffer<_Tp>,
-            v = __split_buffer::new_2(
-                Self::__recommend_2(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end: *mut _Tp = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::construct_with_arg_allocator_4(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::<_Tp, allocator<_Tp>>::__relocate_split_buffer_8(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_10<T: Copy>(this: *mut Self, __args: T) -> *mut _Tp
-    where
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: NewWithZone<T, (), false, (), (), false>
-            + NewWithZone<*mut _Tp, (), false, (), (), false>
-            + Dtor<(), (), (), 0, 0, 0>,
-    {
-        rt::scoped!(
-            __split_buffer<_Tp>,
-            v = __split_buffer::new_2(
-                Self::__recommend_2(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end: *mut _Tp = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::construct_with_arg_allocator_2(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::<_Tp, allocator<_Tp>>::__relocate_split_buffer_6(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_5(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-    {
-        rt::scoped!(
-            __split_buffer<_Tp>,
-            v = __split_buffer::new_2(
-                Self::__recommend_2(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end: *mut _Tp = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<_Tp>>::construct_move_ref(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate(v.p());
         end
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn emplace_back_with_arg_2(this: *mut Self, __args: _Tp) -> *mut _Tp
+    pub unsafe fn emplace_back_with_arg<_Args0: Copy, T: Copy>(&self, __args: T) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<T, _Args0, 0, 0, false>,
     {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<_Tp>>::construct_with_arg_ref::<_Tp, _>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, _Args0, _, T, 0, 0, false>(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
                 __args,
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            Self::__emplace_back_slow_path_with_arg_2(this, __args);
+            self.__emplace_back_slow_path_with_arg_4::<_Args0, T>(__args);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn emplace_back_4(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
+    pub unsafe fn emplace_back_with_arg_2<_Args0: Copy, T: Copy>(&self, __args: Ptr<T>) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<T>, _Args0, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>
+            + DestroyAt<()>,
     {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<_Tp>>::construct_with_arg_ref_2(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, _Args0, _, _, 0, 0, false>(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
                 __args,
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            Self::__emplace_back_slow_path(this, __args);
+            self.__emplace_back_slow_path_with_arg_5::<_Args0, T>(__args);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace_back_with_arg_3<T: Copy>(this: *mut Self, __args: T) -> *mut _Tp
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Dtor<(), (), (), 0, 0, 0>
-            + Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>
-            + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<_Tp>>::construct_with_arg_ref_3::<_, _, _, 0>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_with_arg_7::<T>(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace_back_with_arg_4<T: Copy>(this: *mut Self, __args: T) -> *mut _Tp
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Dtor<(), (), (), 0, 0, 0>
-            + NewWithZone<T, (), false, (), (), false>
-            + NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::construct_with_arg::<_, _, (), false, (), (), false>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_with_arg_4::<T>(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn emplace_back_with_arg_11(this: *mut Self, __args: _Tp) -> *mut _Tp
+    pub unsafe fn emplace_back_with_arg_4<_Args0: Copy, T: Copy>(&self, __args: T) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtJsonObject<T, _Args0>,
     {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::construct_with_arg_allocator(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<_Tp>>::construct_with_arg_2::<_Tp, _Args0, _, _>(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
                 __args,
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            Self::__emplace_back_slow_path_with_arg_5(this, __args);
+            self.__emplace_back_slow_path_with_arg_6::<_Args0, T>(__args);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn emplace_back_2(this: *mut Self) -> *mut _Tp
+    pub unsafe fn emplace_back_2(&self) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: v8_maybe::New + Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut _Tp, (), false, (), (), false>,
+        Ptr<_Tp>: ConstructAt + ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false> + DestroyAt<()>,
     {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<_Tp>>::construct(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<_Tp>>::construct::<_Tp, allocator<_Tp>>(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            Self::__emplace_back_slow_path_3(this);
+            self.__emplace_back_slow_path_3();
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace_back_3(this: *mut Self) -> *mut _Tp
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-        allocator_traits<allocator<_Tp>>: memory::Construct<allocator<_Tp>, _Tp>,
-        _Tp: Dtor<(), (), (), 0, 0, 0> + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        if Self::size(this) != Self::capacity(this) {
-            <allocator_traits<allocator<_Tp>> as memory::Construct<allocator<_Tp>, _Tp>>::construct(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_4(this);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
     }
 
     #[inline]
-    pub unsafe fn emplace_back_with_arg_6<_Args0: Copy, T: Copy>(this: *mut Self, __args: *mut T) -> *mut _Tp
+    pub unsafe fn emplace_back_3(&self) -> Ptr<_Tp>
     where
-        _Tp: NewWithZone<T, (), false, (), (), false>,
-        Self: EmplaceBackSlowPath<T, _Tp, _Args0>,
+        Ptr<_Tp>: ConstructAtType,
+        Self: EmplaceBackSlowPath<_Tp>,
     {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::construct_with_arg::<_, _, (), false, (), (), false>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<_Tp>>::construct_allocator_ref(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
+            );
+            self.__layout.__change_size(1);
+        } else {
+            <Self as EmplaceBackSlowPath<_Tp>>::__emplace_back_slow_path(self);
+        }
+        self.__layout.__end_ptr_mut().sub(1)
+    }
+
+    #[inline]
+    pub unsafe fn emplace_back_with_arg_3<_Args0: Copy, T: Copy>(&self, __args: Ptr<T>) -> Ptr<_Tp>
+    where
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<T, _Args0, 0, 0, false>,
+        Self: EmplaceBackSlowPathWithArgs<T, _Tp, _Args0>,
+    {
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, _Args0, _, _, 0, 0, false>(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
                 *__args,
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            <Self as EmplaceBackSlowPath<T, _Tp, _Args0>>::__emplace_back_slow_path(this, __args);
+            <Self as EmplaceBackSlowPathWithArgs<T, _Tp, _Args0>>::__emplace_back_slow_path(self, __args);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn emplace_back_with_arg_9(this: *mut Self, __args: *const _Tp) -> *mut _Tp
+    pub unsafe fn emplace_back_with_arg_5(&self, __args: Ptr<_Tp>) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: ConstructCopy
-            + ConstructAtValue_2<*const _Tp, *mut _Tp>
-            + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>
+            + DestroyAt<()>
+            + ConstructAtJsonObject<Ptr<_Tp>, _Tp>,
     {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<_Tp>>::construct_with_arg_allocator_9::<*const _Tp, *const _Tp>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, Ptr<_Tp>, _, _, 0, 0, false>(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
                 __args,
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            Self::__emplace_back_slow_path_with_arg_13(this, __args);
+            self.__emplace_back_slow_path_with_arg_8(__args);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn emplace_back(this: *mut Self) -> *mut _Tp
+    pub unsafe fn emplace_back_with_arg_9<_Args0: Copy>(&self, __args: Ptr<_Tp>) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
-        allocator_traits<allocator<_Tp>>: memory::Construct<allocator<_Tp>, _Tp>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Args0, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>,
     {
-        if Self::size(this) != Self::capacity(this) {
-            <allocator_traits<allocator<_Tp>> as memory::Construct<allocator<_Tp>, _Tp>>::construct(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, _Args0, _, _, 0, 0, false>(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
+                __args,
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            Self::__emplace_back_slow_path_2(this);
+            self.__emplace_back_slow_path_with_arg_10::<_Args0>(__args);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
     }
 
     #[inline]
-    pub unsafe fn emplace_back_with_2_args_2<_Args0: Copy, _Args1: Copy, T: Copy, U: Copy>(
-        this: *mut Self,
-        __args: *mut T,
-        __args_2: *mut U,
-    ) -> *mut _Tp
+    pub unsafe fn emplace_back_with_arg_8<_Args0: Copy>(&self, __args: Ptr<_Tp>) -> Ptr<_Tp>
     where
-        *mut _Tp: ConstructAt<T, U, _Args0, _Args1>,
-        Self: EmplaceBackSlowPathIsolate<T, U, _Tp, _Args0, _Args1>,
+        Ptr<_Tp>: ConstructAtJsonObject<Ptr<_Tp>, _Args0>,
+        Self: EmplaceBackSlowPathWithArgsGCed<_Tp, _Args0>,
     {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<_Tp>>::construct_with_2_args::<_Tp, _Args0, _Args1, allocator<_Tp>, T, U>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<_Tp>>::construct_with_arg_2::<_, _Args0, _, _>(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
+                __args,
+            );
+            self.__layout.__change_size(1);
+        } else {
+            <Self as EmplaceBackSlowPathWithArgsGCed<_Tp, _Args0>>::__emplace_back_slow_path(self, __args);
+        }
+        self.__layout.__end_ptr_mut().sub(1)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn emplace_back(&self) -> Ptr<_Tp>
+    where
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAt,
+    {
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<_Tp>>::construct::<_Tp, allocator<_Tp>>(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
+            );
+            self.__layout.__change_size(1);
+        } else {
+            self.__emplace_back_slow_path_2();
+        }
+        self.__layout.__end_ptr_mut().sub(1)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn emplace_back_ref_ref_2<T: Copy, U: Copy>(&self, __args: Ptr<T>, __args_2: Ptr<U>) -> Ptr<_Tp>
+    where
+        __split_buffer<_Tp>: rt::Destroy,
+        _Tp: NewWithObject<T, U>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false> + DestroyAt<()>,
+    {
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<_Tp>>::construct_with_2_args_ref(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
                 *__args,
                 *__args_2,
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            <Self as EmplaceBackSlowPathIsolate<T, U, _Tp, _Args0, _Args1>>::__emplace_back_slow_path(
-                this, __args, __args_2,
-            );
+            self.__emplace_back_slow_path_ref_ref_2::<T, U>(__args, __args_2);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn emplace_back_with_3_args<T: Copy, U: Copy, V: Copy>(
-        this: *mut Self,
+        &self,
         __args: T,
         __args_2: U,
         __args_3: V,
-    ) -> *mut _Tp
+    ) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: NewWith3Values<T, U, V, (), ()>,
+        _Tp: NewWith3Values<T, U, V>,
     {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<_Tp>>::construct_with_3_args_ref::<_, _, T, _, _, (), ()>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<_Tp>>::construct_with_3_args::<_, _, T, _, _>(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
                 __args,
                 __args_2,
                 __args_3,
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            Self::__emplace_back_slow_path_with_3_args_2::<T, U, V>(this, __args, __args_2, __args_3);
+            self.__emplace_back_slow_path_with_3_args::<T, U, V>(__args, __args_2, __args_3);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace_back_with_arg_8(this: *mut Self, __args: *const _Tp) -> *mut _Tp
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-    {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<_Tp>>::construct_with_arg_ref_4(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_with_arg_8(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn emplace_back_with_2_args<_Args0: Copy, _Args1: Copy, T: Copy, U: Copy>(
-        this: *mut Self,
+        &self,
         __args: T,
         __args_2: U,
-    ) -> *mut _Tp
+    ) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
-        *mut _Tp: ConstructAt<T, U, _Args0, _Args1>,
+        _Tp: New<T, U, _Args0, _Args1>,
     {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<_Tp>>::construct_with_2_args::<_Tp, _Args0, _Args1, allocator<_Tp>, T, U>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<_Tp>>::construct_with_2_args::<_, _Args0, _Args1, _, T, _>(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
                 __args,
                 __args_2,
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            Self::__emplace_back_slow_path_with_2_args::<_Args0, _Args1, T, U>(this, __args, __args_2);
+            self.__emplace_back_slow_path_with_2_args::<_Args0, _Args1, T, U>(__args, __args_2);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-
-    #[inline]
-    pub unsafe fn emplace_back_with_2_args_3<_Args0: Copy, _Args1: Copy, T: Copy, U: Copy>(
-        this: *mut Self,
-        __args: *mut T,
-        __args_2: U,
-    ) -> *mut _Tp
-    where
-        *mut _Tp: ConstructAt<T, U, _Args0, _Args1>,
-        Self: EmplaceBackSlowPathTaskRunner<T, U, _Tp, _Args0, _Args1>,
-    {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<_Tp>>::construct_with_2_args::<_Tp, _Args0, _Args1, allocator<_Tp>, T, U>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                *__args,
-                __args_2,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            <Self as EmplaceBackSlowPathTaskRunner<T, U, _Tp, _Args0, _Args1>>::__emplace_back_slow_path(
-                this, __args, __args_2,
-            );
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace_back_with_arg<T: Copy>(this: *mut Self, __args: T) -> *mut _Tp
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: NewWithZone<T, (), false, (), (), false>,
-    {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::construct_with_arg::<_, _, (), false, (), (), false>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_with_arg_3::<T>(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn emplace_back_with_arg_10<T: Copy>(this: *mut Self, __args: T) -> *mut _Tp
+    pub unsafe fn emplace_back_with_arg_7<_Args0: Copy>(&self, __args: Ptr<_Tp>) -> Ptr<_Tp>
     where
+        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, Ptr<_Tp>>>: rt::Destroy,
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: NewWithZone<T, (), false, (), (), false>,
+        Ptr<_Tp>: DestroyAt<()> + ConstructAtJsonObject<Ptr<_Tp>, _Args0> + ConstructAtJsonObject<Ptr<_Tp>, _Tp>,
     {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::construct_with_arg_allocator_2::<_Tp, _>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<_Tp>>::construct_with_arg_2::<_Tp, _Args0, _, _>(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
                 __args,
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            Self::__emplace_back_slow_path_with_arg_9::<T>(this, __args);
+            self.__emplace_back_slow_path_with_arg_7::<_Args0>(__args);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn emplace_back_with_arg_5<T: Copy, U: Copy, V: Copy, W: Copy>(
-        this: *mut Self,
-        __args: *mut *mut T,
-    ) -> *mut _Tp
+    pub unsafe fn emplace_back_with_2_args_3<T: Copy, U: Copy>(&self, __args: T, __args_2: U) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: NewWithDynamicImportData<*mut T, U, V, W>,
+        _Tp: NewWithObject<T, U>,
     {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<_Tp>>::construct_with_arg_allocator_8::<T, U, V, W>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                *__args,
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<_Tp>>::construct_with_2_args_ref(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
+                __args,
+                __args_2,
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            Self::__emplace_back_slow_path_with_arg_6::<T, U, V, W>(this, __args);
+            self.__emplace_back_slow_path_with_2_args_2::<T, U>(__args, __args_2);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn emplace_back_with_3_args_2<_Args0: Copy, _Args1: Copy, _Args2: Copy, T: Copy, U: Copy, V: Copy>(
-        this: *mut Self,
+        &self,
         __args: T,
         __args_2: U,
         __args_3: V,
-    ) -> *mut _Tp
+    ) -> Ptr<_Tp>
     where
-        *mut _Tp: ConstructAtI32Pair<T, U, V, _Args0, _Args1, _Args2, (), 0>,
-        Self: EmplaceBackSlowPathHeapObject<T, U, V, _Tp, _Args0, _Args1, _Args2>,
+        __split_buffer<_Tp>: rt::Destroy,
+        allocator_traits<allocator<_Tp>>: Construct<_Tp, T, U, V, _Args0, _Args1, _Args2>,
     {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<_Tp>>::construct_with_3_args::<_, _Args0, _Args1, _Args2, _, _, _, _, (), 0>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
+        if self.size() != self.capacity() {
+            <allocator_traits<allocator<_Tp>> as Construct<_Tp, T, U, V, _Args0, _Args1, _Args2>>::construct(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
                 __args,
                 __args_2,
                 __args_3,
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            <Self as EmplaceBackSlowPathHeapObject<T, U, V, _Tp, _Args0, _Args1, _Args2>>::__emplace_back_slow_path(
-                this, __args, __args_2, __args_3,
-            );
+            self.__emplace_back_slow_path_with_3_args_2::<_Args0, _Args1, _Args2, T, U, V>(__args, __args_2, __args_3);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
     }
 
     #[inline]
-    pub unsafe fn emplace_back_ref<
+    pub unsafe fn emplace_back_ref_2<
         _Args0: Copy,
         _Args1: Copy,
         _Args3: Copy,
@@ -10404,19 +9318,19 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
         X: Copy,
         Y: Copy,
     >(
-        this: *mut Self,
+        &self,
         __args: T,
         __args_2: U,
         __args_3: V,
         __args_4: W,
         __args_5: X,
-    ) -> *mut _Tp
+    ) -> Ptr<_Tp>
     where
         allocator_traits<allocator<_Tp>>:
-            ConstructRelativeDateTimeFormatter<_Tp, T, U, V, W, X, _Args0, _Args1, *mut Y, _Args3, _Args4>,
-        Self: EmplaceBackSlowPathString<T, U, V, W, X, _Tp, _Args0, _Args1, *mut Y, _Args3, _Args4>,
+            ConstructRelativeDateTimeFormatter<_Tp, T, U, V, W, X, _Args0, _Args1, Ptr<Y>, _Args3, _Args4>,
+        Self: EmplaceBackSlowPathWith5Args<T, U, V, W, X, _Tp, _Args0, _Args1, Ptr<Y>, _Args3, _Args4>,
     {
-        if Self::size(this) != Self::capacity(this) {
+        if self.size() != self.capacity() {
             <allocator_traits<allocator<_Tp>> as ConstructRelativeDateTimeFormatter<
                 _Tp,
                 T,
@@ -10426,309 +9340,234 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
                 X,
                 _Args0,
                 _Args1,
-                *mut Y,
+                Ptr<Y>,
                 _Args3,
                 _Args4,
             >>::construct(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
                 __args,
                 __args_2,
                 __args_3,
                 __args_4,
                 __args_5,
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            <Self as EmplaceBackSlowPathString<T, U, V, W, X, _Tp, _Args0, _Args1, *mut Y, _Args3, _Args4>>::__emplace_back_slow_path(this, __args, __args_2, __args_3, __args_4, __args_5);
+            <Self as EmplaceBackSlowPathWith5Args<T, U, V, W, X, _Tp, _Args0, _Args1, Ptr<Y>, _Args3, _Args4>>::__emplace_back_slow_path(self, __args, __args_2, __args_3, __args_4, __args_5);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn emplace_back_6(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
+    pub unsafe fn emplace_back_with_2_args_4<T: Copy, U: Copy>(&self, __args: Ptr<T>, __args_2: Ptr<U>) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
+        _Tp: NewWithObject<T, Ptr<U>>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false> + DestroyAt<()>,
     {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<_Tp>>::construct_move_allocator(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_7(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn emplace_back_8<_Args0: Copy, _Args2: Copy, T: Copy>(
-        this: *mut Self,
-        __args: _Args0,
-        __args_2: *mut T,
-        __args_3: _Args2,
-    ) -> *mut _Tp
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-        *mut _Tp: ConstructAtClassType<_Args0, *mut T, _Args2, _Args0, *mut T, _Args2>,
-        _Tp: Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::construct_with_3_args_allocator::<_, _Args0, *mut T, _Args2, _, _, _>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-                __args_2,
-                __args_3,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_8::<_Args0, _Args2, T>(this, __args, __args_2, __args_3);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace_back_ref_2<_Args1: Copy, _Args2: Copy, T: Copy, U: Copy>(
-        this: *mut Self,
-        __args: *mut T,
-        __args_2: *mut U,
-        __args_3: *mut _Args2,
-    ) -> *mut _Tp
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-        *mut _Tp: ConstructAtClassType<T, U, *mut _Args2, *mut T, _Args1, _Args2>,
-        _Tp: Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::construct_with_3_args_allocator::<_, *mut T, _Args1, _Args2, _, _, _>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<_Tp>>::construct_with_2_args_ref(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
                 *__args,
-                *__args_2,
-                __args_3,
+                __args_2,
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            Self::__emplace_back_slow_path_ref_3::<_Args1, _Args2, T, U>(this, __args, __args_2, __args_3);
+            self.__emplace_back_slow_path_with_2_args_4::<T, U>(__args, __args_2);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline]
+    pub unsafe fn emplace_back_4<T: Copy, U: Copy, V: Copy>(
+        &self,
+        __args: Ptr<T>,
+        __args_2: Ptr<U>,
+        __args_3: Ptr<V>,
+    ) -> Ptr<_Tp>
+    where
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtFn<Ptr<T>, Ptr<U>, Ptr<V>, Ptr<T>, Ptr<U>, Ptr<V>>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>
+            + DestroyAt<()>,
+    {
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<_Tp>>::construct_with_3_args_allocator_ref_2::<
+                _Tp,
+                Ptr<T>,
+                Ptr<U>,
+                Ptr<V>,
+                Ptr<T>,
+                Ptr<U>,
+                Ptr<V>,
+            >(*self.__layout.__alloc_mut(), self.__layout.__end_ptr_mut(), __args, __args_2, __args_3);
+            self.__layout.__change_size(1);
+        } else {
+            self.__emplace_back_slow_path_4::<T, U, V>(__args, __args_2, __args_3);
+        }
+        self.__layout.__end_ptr_mut().sub(1)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn emplace_back_ref<_Args1: Copy, _Args2: Copy, T: Copy, U: Copy>(
+        &self,
+        __args: Ptr<T>,
+        __args_2: Ptr<U>,
+        __args_3: Ptr<_Args2>,
+    ) -> Ptr<_Tp>
+    where
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtFn<T, U, Ptr<_Args2>, Ptr<T>, _Args1, _Args2>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>
+            + DestroyAt<()>,
+    {
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<_Tp>>::construct_with_3_args_allocator_ref_2::<
+                _Tp,
+                Ptr<T>,
+                _Args1,
+                _Args2,
+                T,
+                U,
+                Ptr<_Args2>,
+            >(*self.__layout.__alloc_mut(), self.__layout.__end_ptr_mut(), *__args, *__args_2, __args_3);
+            self.__layout.__change_size(1);
+        } else {
+            self.__emplace_back_slow_path_ref::<_Args1, _Args2, T, U>(__args, __args_2, __args_3);
+        }
+        self.__layout.__end_ptr_mut().sub(1)
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn emplace_back_ref_ref<T: Copy, U: Copy, V: Copy, W: Copy>(
-        this: *mut Self,
+        &self,
         __args: T,
         __args_2: U,
         __args_3: V,
         __args_4: W,
-    ) -> *mut _Tp
+    ) -> Ptr<_Tp>
     where
         __split_buffer<_Tp>: rt::Destroy,
         _Tp: NewWithIsolateAndState<T, U, V, W>,
     {
-        if Self::size(this) != Self::capacity(this) {
+        if self.size() != self.capacity() {
             allocator_traits::<allocator<_Tp>>::construct_with_4_args::<_, _, T, _, _, _>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
                 __args,
                 __args_2,
                 __args_3,
                 __args_4,
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            Self::__emplace_back_slow_path_ref_ref::<T, U, V, W>(this, __args, __args_2, __args_3, __args_4);
+            self.__emplace_back_slow_path_ref_ref::<T, U, V, W>(__args, __args_2, __args_3, __args_4);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
     }
 
-    #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn emplace_back_with_arg_13<T: Copy>(this: *mut Self, __args: T) -> *mut _Tp
+    pub unsafe fn erase_ptr(&self, __position: __wrap_iter<Ptr<_Tp>>) -> __wrap_iter<Ptr<_Tp>> {
+        rt::check!(!eq_wrap_iter_ptr(__position, self.end_mut()), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:1104: libc++ Hardening assertion __position != end() failed: vector::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr() as *mut i8));
+        let ps = sub_wrap_iter(__position, self.cbegin());
+        let p = self.__layout.__begin_ptr_mut().offset(ps);
+        self.__destruct_at_end(move_(p.add(1), self.__layout.__end_ptr_mut(), p));
+        self.__make_iter(p)
+    }
+
+    #[inline]
+    pub unsafe fn erase(&self, __position: __wrap_iter<Ptr<_Tp>>) -> __wrap_iter<Ptr<_Tp>>
     where
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Ctor<T, 0, (), (), (), (), (), (), (), (), (), ()>
-            + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: DestroyAt<()>,
+        __move_impl: CallWithFirstMut<Ptr<_Tp>, Ptr<_Tp>>,
     {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::construct_with_arg_allocator_4::<_Tp, _>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_with_arg_12::<T>(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        rt::check!(!eq_wrap_iter_ptr(__position, self.end_mut()), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:1104: libc++ Hardening assertion __position != end() failed: vector::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr() as *mut i8));
+        let ps = sub_wrap_iter(__position, self.cbegin());
+        let p = self.__layout.__begin_ptr_mut().offset(ps);
+        self.__destruct_at_end_ptr(move_ptr::<_Tp>(p.add(1), self.__layout.__end_ptr_mut(), p));
+        self.__make_iter(p)
     }
 
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn emplace_back_with_arg_12<T: Copy>(this: *mut Self, __args: T) -> *mut _Tp
-    where
-        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, *mut _Tp>>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: NewWithZone<T, (), false, (), (), false>
-            + NewWithZone<*mut _Tp, (), false, (), (), false>
-            + Dtor<(), (), (), 0, 0, 0>,
-    {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::construct_with_arg_allocator_2::<_Tp, _>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_with_arg_10::<T>(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn emplace_back_7(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
-    where
-        __split_buffer<_Tp>: rt::Destroy,
-    {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<_Tp>>::construct_move_ref(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_5(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-
-    #[inline]
-    pub unsafe fn erase_ptr(this: *mut Self, __position: __wrap_iter<*const _Tp>) -> __wrap_iter<*mut _Tp> {
-        rt::check!(!eq_wrap_iter_ptr(__position, Self::end_mut(this)), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:1104: libc++ Hardening assertion __position != end() failed: vector::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
-        let ps = sub_wrap_iter(__position, Self::cbegin(this));
-        let p = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout).offset(ps);
-        Self::__destruct_at_end(this, move_(p.add(1), __vector_layout::__end_ptr_mut(&raw mut (*this).__layout), p));
-        Self::__make_iter(this, p)
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn erase(this: *mut Self, __position: __wrap_iter<*const _Tp>) -> __wrap_iter<*mut _Tp>
-    where
-        _Tp: Dtor<(), (), (), 0, 0, 0> + OpAssign<*mut _Tp, (), (), ()>,
-    {
-        rt::check!(!eq_wrap_iter_ptr(__position, Self::end_mut(this)), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:1104: libc++ Hardening assertion __position != end() failed: vector::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
-        let ps = sub_wrap_iter(__position, Self::cbegin(this));
-        let p = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout).offset(ps);
-        Self::__destruct_at_end_ptr(
-            this,
-            move_ptr(p.add(1), __vector_layout::__end_ptr_mut(&raw mut (*this).__layout), p),
-        );
-        Self::__make_iter(this, p)
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn erase_wrap_iter_ptr___wrap_iter(
-        this: *mut Self,
-        __first: __wrap_iter<*const _Tp>,
-        __last: __wrap_iter<*const _Tp>,
-    ) -> __wrap_iter<*mut _Tp>
+        &self,
+        __first: __wrap_iter<Ptr<_Tp>>,
+        __last: __wrap_iter<Ptr<_Tp>>,
+    ) -> __wrap_iter<Ptr<_Tp>>
     where
-        _Tp: Dtor<(), (), (), 0, 0, 0> + OpAssign<*mut _Tp, (), (), ()>,
+        Ptr<_Tp>: DestroyAt<()>,
+        __move_impl: CallWithFirstMut<Ptr<_Tp>, Ptr<_Tp>>,
     {
-        rt::check!(le_2(iterator::cmp(__first, __last), CmpUnspecifiedParam { _empty: 0 }), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:1114: libc++ Hardening assertion __first <= __last failed: vector::erase(first, last) called with invalid range\n".as_ptr()));
-        let p = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)
-            .offset(sub_wrap_iter_ptr_wrap_iter(__first, Self::begin_mut(this)));
-        if !eq_wrap_iter_wrap_iter(__first, __last) {
-            Self::__destruct_at_end_ptr(
-                this,
-                move_ptr(
-                    p.offset(sub_wrap_iter(__last, __first)),
-                    __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                    p,
-                ),
-            );
+        rt::check!(le_2(iterator::cmp(__first, __last), CmpUnspecifiedParam { _empty: 0 }), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:1114: libc++ Hardening assertion __first <= __last failed: vector::erase(first, last) called with invalid range\n".as_ptr() as *mut i8));
+        let p = self.__layout.__begin_ptr_mut().offset(sub_wrap_iter(__first, self.begin_mut()));
+        if !eq_wrap_iter(__first, __last) {
+            self.__destruct_at_end_ptr(move_ptr::<_Tp>(
+                p.offset(sub_wrap_iter(__last, __first)),
+                self.__layout.__end_ptr_mut(),
+                p,
+            ));
         }
-        Self::__make_iter(this, p)
+        self.__make_iter(p)
     }
 
     #[inline]
     pub unsafe fn erase_wrap_iter(
-        this: *mut Self,
-        __first: __wrap_iter<*const _Tp>,
-        __last: __wrap_iter<*const _Tp>,
-    ) -> __wrap_iter<*mut _Tp> {
-        rt::check!(le_2(iterator::cmp(__first, __last), CmpUnspecifiedParam { _empty: 0 }), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:1114: libc++ Hardening assertion __first <= __last failed: vector::erase(first, last) called with invalid range\n".as_ptr()));
-        let p = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)
-            .offset(sub_wrap_iter_ptr_wrap_iter(__first, Self::begin_mut(this)));
-        if !eq_wrap_iter_wrap_iter(__first, __last) {
-            Self::__destruct_at_end(
-                this,
-                move_(
-                    p.offset(sub_wrap_iter(__last, __first)),
-                    __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                    p,
-                ),
-            );
+        &self,
+        __first: __wrap_iter<Ptr<_Tp>>,
+        __last: __wrap_iter<Ptr<_Tp>>,
+    ) -> __wrap_iter<Ptr<_Tp>> {
+        rt::check!(le_2(iterator::cmp(__first, __last), CmpUnspecifiedParam { _empty: 0 }), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:1114: libc++ Hardening assertion __first <= __last failed: vector::erase(first, last) called with invalid range\n".as_ptr() as *mut i8));
+        let p = self.__layout.__begin_ptr_mut().offset(sub_wrap_iter(__first, self.begin_mut()));
+        if !eq_wrap_iter(__first, __last) {
+            self.__destruct_at_end(move_(p.offset(sub_wrap_iter(__last, __first)), self.__layout.__end_ptr_mut(), p));
         }
-        Self::__make_iter(this, p)
+        self.__make_iter(p)
     }
 
     #[inline]
     pub unsafe fn erase_wrap_iter_ptr___wrap_iter_2<const N: usize>(
-        this: *mut Self,
-        __first: __wrap_iter<*const _Tp>,
-        __last: __wrap_iter<*const _Tp>,
-    ) -> __wrap_iter<*mut _Tp> {
-        rt::check!(le_2(iterator::cmp(__first, __last), CmpUnspecifiedParam { _empty: 0 }), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:1114: libc++ Hardening assertion __first <= __last failed: vector::erase(first, last) called with invalid range\n".as_ptr()));
-        let p = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)
-            .offset(sub_wrap_iter_ptr_wrap_iter(__first, Self::begin_mut(this)));
-        if !eq_wrap_iter_wrap_iter(__first, __last) {
-            Self::__destruct_at_end(
-                this,
-                move_ptr_2::<_, N>(
-                    p.offset(sub_wrap_iter(__last, __first)),
-                    __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                    p,
-                ),
-            );
+        &self,
+        __first: __wrap_iter<Ptr<_Tp>>,
+        __last: __wrap_iter<Ptr<_Tp>>,
+    ) -> __wrap_iter<Ptr<_Tp>> {
+        rt::check!(le_2(iterator::cmp(__first, __last), CmpUnspecifiedParam { _empty: 0 }), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:1114: libc++ Hardening assertion __first <= __last failed: vector::erase(first, last) called with invalid range\n".as_ptr() as *mut i8));
+        let p = self.__layout.__begin_ptr_mut().offset(sub_wrap_iter(__first, self.begin_mut()));
+        if !eq_wrap_iter(__first, __last) {
+            self.__destruct_at_end(move_ptr_2::<_, N>(
+                p.offset(sub_wrap_iter(__last, __first)),
+                self.__layout.__end_ptr_mut(),
+                p,
+            ));
         }
-        Self::__make_iter(this, p)
+        self.__make_iter(p)
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __move_range_4(this: *mut Self, __from_s: *mut _Tp, __from_e: *mut _Tp, __to: *mut _Tp)
+    pub unsafe fn __move_range(&self, __from_s: Ptr<_Tp>, __from_e: Ptr<_Tp>, __to: Ptr<_Tp>)
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Tp: OpAssign<*mut _Tp, (), (), ()> + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>,
+        __move_backward_impl: CallWithFirstString<_Tp, Ptr<_Tp>>,
     {
-        let old_last = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
+        let old_last = self.__layout.__end_ptr_mut();
         let n: isize = rt::ptr_diff(old_last, __to);
         {
             let mut i = __from_s.offset(n);
-            rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, rt::ptr_diff(__from_e, i) as usize));
+            rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p(), rt::ptr_diff(__from_e, i) as usize));
             let mut pos = tx.__pos;
             while i < __from_e {
-                allocator_traits::<allocator<_Tp>>::construct_with_arg_ref_3::<_, _, _, 0>(
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+                allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, _Tp, _, _, 0, 0, false>(
+                    *self.__layout.__alloc_mut(),
                     pos,
                     i,
                 );
@@ -10737,24 +9576,25 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
                 tx.__pos = pos;
             }
         }
-        move_backward_ptr(__from_s, __from_s.offset(n), old_last);
+        move_backward_ptr::<_Tp>(__from_s, __from_s.offset(n), old_last);
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __move_range(this: *mut Self, __from_s: *mut _Tp, __from_e: *mut _Tp, __to: *mut _Tp)
+    pub unsafe fn __move_range_2(&self, __from_s: Ptr<_Tp>, __from_e: Ptr<_Tp>, __to: Ptr<_Tp>)
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, _Tp, 0, 0, false> + MoveBackward,
     {
-        let old_last = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
+        let old_last = self.__layout.__end_ptr_mut();
         let n: isize = rt::ptr_diff(old_last, __to);
         {
             let mut i = __from_s.offset(n);
-            rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, rt::ptr_diff(__from_e, i) as usize));
+            rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p(), rt::ptr_diff(__from_e, i) as usize));
             let mut pos = tx.__pos;
             while i < __from_e {
-                allocator_traits::<allocator<_Tp>>::construct_with_arg_ref(
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+                allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, _Tp, _, _, 0, 0, false>(
+                    *self.__layout.__alloc_mut(),
                     pos,
                     *i,
                 );
@@ -10763,51 +9603,25 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
                 tx.__pos = pos;
             }
         }
-        move_backward(__from_s, __from_s.offset(n), old_last);
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn __move_range_ptr(this: *mut Self, __from_s: *mut _Tp, __from_e: *mut _Tp, __to: *mut _Tp)
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-    {
-        let old_last: *mut _Tp = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-        let n: isize = rt::ptr_diff(old_last, __to);
-        {
-            let mut i = __from_s.offset(n);
-            rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, rt::ptr_diff(__from_e, i) as usize));
-            let mut pos = tx.__pos;
-            while i < __from_e {
-                allocator_traits::construct_with_arg_allocator(
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                    pos,
-                    *i,
-                );
-                i = i.add(1);
-                pos = pos.add(1);
-                tx.__pos = pos;
-            }
-        }
-        move_backward_ptr_ptr(__from_s, __from_s.offset(n), old_last);
+        <Ptr<_Tp> as MoveBackward>::move_backward(__from_s, __from_s.offset(n), old_last);
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __move_range_2(this: *mut Self, __from_s: *mut _Tp, __from_e: *mut _Tp, __to: *mut _Tp)
+    pub unsafe fn __move_range_3(&self, __from_s: Ptr<_Tp>, __from_e: Ptr<_Tp>, __to: Ptr<_Tp>)
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Tp: OpAssign<*mut _Tp, (), (), ()> + NewWithZone<*mut _Tp, (), false, (), (), false>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false> + MoveBackward,
     {
-        let old_last = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
+        let old_last = self.__layout.__end_ptr_mut();
         let n: isize = rt::ptr_diff(old_last, __to);
         {
             let mut i = __from_s.offset(n);
-            rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, rt::ptr_diff(__from_e, i) as usize));
+            rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p(), rt::ptr_diff(__from_e, i) as usize));
             let mut pos = tx.__pos;
             while i < __from_e {
-                allocator_traits::construct_with_arg::<_, _, (), false, (), (), false>(
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+                allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, _Tp, _, _, 0, 0, false>(
+                    *self.__layout.__alloc_mut(),
                     pos,
                     i,
                 );
@@ -10816,943 +9630,685 @@ impl<_Tp: Copy> vector<_Tp, allocator<_Tp>> {
                 tx.__pos = pos;
             }
         }
-        move_backward_ptr(__from_s, __from_s.offset(n), old_last);
+        <Ptr<_Tp> as MoveBackward>::move_backward(__from_s, __from_s.offset(n), old_last);
     }
 
+    #[inline]
+    pub unsafe fn __move_range_4(&self, __from_s: Ptr<_Tp>, __from_e: Ptr<_Tp>, __to: Ptr<_Tp>)
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtJsonObject<Ptr<_Tp>, _Tp>,
+        __move_backward_impl: CallWithFirstStringPtr<_Tp, Ptr<_Tp>>,
+    {
+        let old_last: Ptr<_Tp> = self.__layout.__end_ptr_mut();
+        let n: isize = rt::ptr_diff(old_last, __to);
+        {
+            let mut i = __from_s.offset(n);
+            rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(self.p(), rt::ptr_diff(__from_e, i) as usize));
+            let mut pos = tx.__pos;
+            while i < __from_e {
+                allocator_traits::<allocator<_Tp>>::construct_with_arg_2::<_, _Tp, _, _>(
+                    *self.__layout.__alloc_mut(),
+                    pos,
+                    i,
+                );
+                i = i.add(1);
+                pos = pos.add(1);
+                tx.__pos = pos;
+            }
+        }
+        move_backward_ptr_3(__from_s, __from_s.offset(n), old_last);
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __move_range_6<const N: usize>(
-        this: *mut Self,
-        __from_s: *mut _Tp,
-        __from_e: *mut _Tp,
-        __to: *mut _Tp,
-    ) where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-    {
-        let old_last = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-        let n: isize = rt::ptr_diff(old_last, __to);
-        {
-            let mut i = __from_s.offset(n);
-            rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, rt::ptr_diff(__from_e, i) as usize));
-            let mut pos = tx.__pos;
-            while i < __from_e {
-                allocator_traits::<allocator<_Tp>>::construct_with_arg_ref_2(
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                    pos,
-                    i,
-                );
-                i = i.add(1);
-                pos = pos.add(1);
-                tx.__pos = pos;
-            }
-        }
-        move_backward_ptr_3::<_, N>(__from_s, __from_s.offset(n), old_last);
-    }
-
-    #[inline]
-    pub unsafe fn __move_range_3(this: *mut Self, __from_s: *mut _Tp, __from_e: *mut _Tp, __to: *mut _Tp)
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        _Tp: NewWithZone<*mut _Tp, (), false, (), (), false> + OpAssign<*mut _Tp, (), (), ()>,
-    {
-        let old_last: *mut _Tp = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-        let n: isize = rt::ptr_diff(old_last, __to);
-        {
-            let mut i = __from_s.offset(n);
-            rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, rt::ptr_diff(__from_e, i) as usize));
-            let mut pos = tx.__pos;
-            while i < __from_e {
-                allocator_traits::construct_with_arg_allocator_2(
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                    pos,
-                    i,
-                );
-                i = i.add(1);
-                pos = pos.add(1);
-                tx.__pos = pos;
-            }
-        }
-        move_backward_ptr_2(__from_s, __from_s.offset(n), old_last);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __move_range_5(this: *mut Self, __from_s: *mut _Tp, __from_e: *mut _Tp, __to: *mut _Tp)
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-    {
-        let old_last = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-        let n: isize = rt::ptr_diff(old_last, __to);
-        {
-            let mut i = __from_s.offset(n);
-            rt::scoped!(VectorConstructTransaction<_Tp, allocator<_Tp>, Self>, tx = VectorConstructTransaction::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::new(this, rt::ptr_diff(__from_e, i) as usize));
-            let mut pos = tx.__pos;
-            while i < __from_e {
-                allocator_traits::<allocator<_Tp>>::construct_with_arg_ref_2(
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                    pos,
-                    i,
-                );
-                i = i.add(1);
-                pos = pos.add(1);
-                tx.__pos = pos;
-            }
-        }
-        move_backward(__from_s, __from_s.offset(n), old_last);
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn emplace_ptr(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __args: *mut _Tp,
-    ) -> __wrap_iter<*mut _Tp>
+    pub unsafe fn emplace<_Args0: Copy>(
+        &self,
+        __position: __wrap_iter<Ptr<_Tp>>,
+        __args: Ptr<_Tp>,
+    ) -> __wrap_iter<Ptr<_Tp>>
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
         __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, _Args0, 0, 0, false>
+            + ConstructAtChunkSourceChunk<_Tp, _Tp, 0, 0, false>
+            + MoveBackward,
     {
-        let mut p: *mut _Tp = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)
-            .offset(sub_wrap_iter_ptr_wrap_iter(__position, Self::begin_mut(this)));
-        if Self::size(this) != Self::capacity(this) {
-            let end: *mut _Tp = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
+        let mut p = self.__layout.__begin_ptr_mut().offset(sub_wrap_iter(__position, self.begin_mut()));
+        if self.size() != self.capacity() {
+            let end = self.__layout.__end_ptr_mut();
             if p == end {
-                Self::__emplace_back_assume_capacity_ptr(this, __args);
-            } else {
-                rt::local!(tmp, __temp_value<_Tp>);
-                __temp_value::construct_ptr(tmp, __vector_layout::__alloc_mut(&raw mut (*this).__layout), *__args);
-                Self::__move_range_ptr(this, p, end, p.add(1));
-                *p = *__temp_value::get(tmp);
-            }
-        } else {
-            rt::scoped!(
-                __split_buffer<_Tp>,
-                v = __split_buffer::new_2(
-                    Self::__recommend_2(this, Self::size(this).wrapping_add(1)),
-                    rt::ptr_diff(p, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)) as usize,
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                )
-            );
-            __split_buffer::emplace_back_ptr(&raw mut v, __args);
-            p = __vector_layout::__relocate_with_pivot_split_buffer_ref(&raw mut (*this).__layout, &raw mut v, p);
-        }
-        Self::__make_iter(this, p)
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace<T: Copy>(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __args: *const _Tp,
-    ) -> __wrap_iter<*mut _Tp>
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        T: rt::Destroy + New<_Tp> + EmplaceBack<_Tp, *const _Tp>,
-        __vector_layout<_Tp, allocator<_Tp>>: RelocateWithPivotU16<T, _Tp>,
-    {
-        let mut p = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)
-            .offset(sub_wrap_iter_ptr_wrap_iter(__position, Self::begin_mut(this)));
-        if Self::size(this) != Self::capacity(this) {
-            let end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-            if p == end {
-                Self::__emplace_back_assume_capacity_2(this, __args);
+                self.__emplace_back_assume_capacity_2::<_Args0>(__args);
             } else {
                 rt::local!(
-                    tmp = __temp_value::<_Tp>::construct(
-                        __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                        *__args
-                    )
+                    __temp_value<_Tp>,
+                    tmp = __temp_value::<_Tp>::construct::<_Args0, _Tp>(self.__layout.__alloc_mut(), *__args)
                 );
-                Self::__move_range(this, p, end, p.add(1));
-                *p = *__temp_value::get(tmp);
-            }
-        } else {
-            rt::scoped!(
-                T,
-                v = <T as New<_Tp>>::new(
-                    Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                    rt::ptr_diff(p, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)) as usize,
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                )
-            );
-            <T as EmplaceBack<_Tp, *const _Tp>>::emplace_back(&raw mut v, __args);
-            p = <__vector_layout<_Tp, allocator<_Tp>> as RelocateWithPivotU16<T, _Tp>>::__relocate_with_pivot(
-                &raw mut (*this).__layout,
-                &raw mut v,
-                p,
-            );
-        }
-        Self::__make_iter(this, p)
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace_move(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __args: *mut _Tp,
-    ) -> __wrap_iter<*mut _Tp>
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-    {
-        let mut p = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)
-            .offset(sub_wrap_iter_ptr_wrap_iter(__position, Self::begin_mut(this)));
-        if Self::size(this) != Self::capacity(this) {
-            let end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-            if p == end {
-                Self::__emplace_back_assume_capacity_move_2(this, __args);
-            } else {
-                rt::local!(
-                    tmp = __temp_value::<_Tp>::construct(
-                        __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                        *__args
-                    )
-                );
-                Self::__move_range(this, p, end, p.add(1));
-                *p = *__temp_value::get(tmp);
+                self.__move_range_2(p, end, p.add(1));
+                *p.m() = *tmp.get();
             }
         } else {
             rt::scoped!(
                 __split_buffer<_Tp>,
                 v = __split_buffer::new(
-                    Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                    rt::ptr_diff(p, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)) as usize,
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                    self.__recommend(self.size().wrapping_add(1)),
+                    rt::ptr_diff(p, self.__layout.__begin_ptr_mut()) as usize,
+                    *self.__layout.__alloc_mut()
                 )
             );
-            __split_buffer::emplace_back_move(&raw mut v, __args);
-            p = __vector_layout::__relocate_with_pivot(&raw mut (*this).__layout, &raw mut v, p);
+            v.emplace_back_2::<_Args0>(__args);
+            p = self.__layout.__relocate_with_pivot(v.p(), p);
         }
-        Self::__make_iter(this, p)
+        self.__make_iter(p)
     }
 
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
+    #[cfg(feature = "testing")]
     #[inline]
-    pub unsafe fn emplace_wrap_iter_2<const N: usize>(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __args: *mut _Tp,
-    ) -> __wrap_iter<*mut _Tp>
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: OpAssign<*mut _Tp, (), (), ()>,
-    {
-        let mut p = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)
-            .offset(sub_wrap_iter_ptr_wrap_iter(__position, Self::begin_mut(this)));
-        if Self::size(this) != Self::capacity(this) {
-            let end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-            if p == end {
-                Self::__emplace_back_assume_capacity_move(this, __args);
-            } else {
-                rt::local!(
-                    tmp = __temp_value::<_Tp>::construct_allocator_2(
-                        __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                        __args
-                    )
-                );
-                Self::__move_range_6::<N>(this, p, end, p.add(1));
-                <_Tp as OpAssign<*mut _Tp, (), (), ()>>::op_assign(p, __temp_value::get(tmp));
-            }
-        } else {
-            rt::scoped!(
-                __split_buffer<_Tp>,
-                v = __split_buffer::new(
-                    Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                    rt::ptr_diff(p, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)) as usize,
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                )
-            );
-            __split_buffer::emplace_back_move_2::<N>(&raw mut v, __args);
-            p = __vector_layout::__relocate_with_pivot(&raw mut (*this).__layout, &raw mut v, p);
-        }
-        Self::__make_iter(this, p)
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn emplace_wrap_iter(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __args: *mut _Tp,
-    ) -> __wrap_iter<*mut _Tp>
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        __temp_value<_Tp>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
-        _Tp: OpAssign<*mut _Tp, (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>
-            + NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        let mut p = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)
-            .offset(sub_wrap_iter_ptr_wrap_iter(__position, Self::begin_mut(this)));
-        if Self::size(this) != Self::capacity(this) {
-            let end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-            if p == end {
-                Self::__emplace_back_assume_capacity(this, __args);
-            } else {
-                rt::object!(
-                    tmp = __temp_value::<_Tp>::construct_allocator(
-                        __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                        __args
-                    )
-                );
-                Self::__move_range_2(this, p, end, p.add(1));
-                <_Tp as OpAssign<*mut _Tp, (), (), ()>>::op_assign(p, __temp_value::get(tmp));
-            }
-        } else {
-            rt::scoped!(
-                __split_buffer<_Tp>,
-                v = __split_buffer::new(
-                    Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                    rt::ptr_diff(p, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)) as usize,
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                )
-            );
-            __split_buffer::<_Tp>::emplace_back(&raw mut v, __args);
-            p = __vector_layout::<_Tp, allocator<_Tp>>::__relocate_with_pivot_split_buffer_ref_2(
-                &raw mut (*this).__layout,
-                &raw mut v,
-                p,
-            );
-        }
-        Self::__make_iter(this, p)
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace_wrap_iter_3(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __args: *mut _Tp,
-    ) -> __wrap_iter<*mut _Tp>
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-        __temp_value<_Tp>: rt::Destroy,
-        _Tp: OpAssign<*mut _Tp, (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>
-            + Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        let mut p = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)
-            .offset(sub_wrap_iter_ptr_wrap_iter(__position, Self::begin_mut(this)));
-        if Self::size(this) != Self::capacity(this) {
-            let end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-            if p == end {
-                Self::__emplace_back_assume_capacity_move_3(this, __args);
-            } else {
-                rt::object!(
-                    tmp = __temp_value::<_Tp>::construct_allocator_3(
-                        __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                        __args
-                    )
-                );
-                Self::__move_range_4(this, p, end, p.add(1));
-                <_Tp as OpAssign<*mut _Tp, (), (), ()>>::op_assign(p, __temp_value::get(tmp));
-            }
-        } else {
-            rt::scoped!(
-                __split_buffer<_Tp>,
-                v = __split_buffer::new(
-                    Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                    rt::ptr_diff(p, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)) as usize,
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                )
-            );
-            __split_buffer::<_Tp>::emplace_back_move_3(&raw mut v, __args);
-            p = __vector_layout::<_Tp, allocator<_Tp>>::__relocate_with_pivot_split_buffer_ref_3(
-                &raw mut (*this).__layout,
-                &raw mut v,
-                p,
-            );
-        }
-        Self::__make_iter(this, p)
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __insert_with_size_wrap_iter<_Iterator: Copy>(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __first: _Iterator,
-        __last: _Iterator,
+    pub unsafe fn __insert_with_size_ptr(
+        &self,
+        __position: __wrap_iter<Ptr<_Tp>>,
+        __first: __wrap_iter<Ptr<_Tp>>,
+        __last: __wrap_iter<Ptr<_Tp>>,
         __n: isize,
-    ) -> __wrap_iter<*mut _Tp>
+    ) -> __wrap_iter<Ptr<_Tp>>
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy + ConstructAtEndWithSizeI8<_Iterator>,
-        *mut _Iterator: Advance,
-        _Iterator: UnwrapRange<*mut i8>,
-        *mut allocator<_Tp>: UninitializedAllocatorCopyImpl<*mut i8, _Tp, *mut _Tp>,
-        Self: InsertAssignNUnchecked<_Iterator, _Tp>,
+        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>
+            + DestroyAt<()>,
+        __move_backward_impl: CallWithFirstString<_Tp, Ptr<_Tp>>,
+        __copy_impl: CallWithFirst<Ptr<_Tp>, _Tp, Ptr<_Tp>>,
     {
-        let mut p = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)
-            .offset(sub_wrap_iter_ptr_wrap_iter(__position, Self::begin_mut(this)));
+        let mut p = self.__layout.__begin_ptr_mut().offset(sub_wrap_iter(__position, self.begin_mut()));
         if __n > 0 {
-            if __n <= __vector_layout::__remaining_capacity(&raw const (*this).__layout) as isize {
-                let end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
+            if __n <= self.__layout.__remaining_capacity() as isize {
+                let end = self.__layout.__end_ptr_mut();
                 let old_last = end;
                 let dx: isize = rt::ptr_diff(end, p);
                 if __n > dx {
                     let m = next(__first, dx);
-                    Self::__construct_at_end_first_2::<_Iterator, *mut i8>(
-                        this,
-                        m,
-                        __last,
-                        __n.wrapping_sub(dx) as usize,
-                    );
+                    self.__construct_at_end_first(m, __last, __n.wrapping_sub(dx) as usize);
                     if dx > 0 {
-                        Self::__move_range(this, p, old_last, p.offset(__n));
-                        <Self as InsertAssignNUnchecked<_Iterator, _Tp>>::__insert_assign_n_unchecked(
-                            this, __first, dx, p,
-                        );
+                        self.__move_range(p, old_last, p.offset(__n));
+                        self.__insert_assign_n_unchecked_ptr___wrap_iter(__first, dx, p);
                     }
                 } else {
-                    Self::__move_range(this, p, old_last, p.offset(__n));
-                    <Self as InsertAssignNUnchecked<_Iterator, _Tp>>::__insert_assign_n_unchecked(
-                        this, __first, __n, p,
-                    );
+                    self.__move_range(p, old_last, p.offset(__n));
+                    self.__insert_assign_n_unchecked_ptr___wrap_iter(__first, __n, p);
                 }
             } else {
                 rt::scoped!(
                     __split_buffer<_Tp>,
                     v = __split_buffer::new(
-                        Self::__recommend(this, Self::size(this).wrapping_add(__n as usize)),
-                        rt::ptr_diff(p, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)) as usize,
-                        *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                        self.__recommend(self.size().wrapping_add(__n as usize)),
+                        rt::ptr_diff(p, self.__layout.__begin_ptr_mut()) as usize,
+                        *self.__layout.__alloc_mut()
                     )
                 );
-                <__split_buffer<_Tp> as ConstructAtEndWithSizeI8<_Iterator>>::__construct_at_end_with_size(
-                    &raw mut v,
-                    __first,
-                    __n as usize,
-                );
-                p = __vector_layout::__relocate_with_pivot(&raw mut (*this).__layout, &raw mut v, p);
+                v.__construct_at_end_with_size_wrap_iter_2(__first, __n as usize);
+                p = self.__layout.__relocate_with_pivot_split_buffer_ref(v.p(), p);
             }
         }
-        Self::__make_iter(this, p)
+        self.__make_iter(p)
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn __insert_with_size<_Iterator: Copy, T: Copy>(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
+        &self,
+        __position: __wrap_iter<Ptr<_Tp>>,
         __first: _Iterator,
         __last: _Iterator,
         __n: isize,
-    ) -> __wrap_iter<*mut _Tp>
+    ) -> __wrap_iter<Ptr<_Tp>>
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         __split_buffer<_Tp>: rt::Destroy + ConstructAtEndWithSize<_Iterator>,
-        *mut _Iterator: Advance,
-        _Iterator: UnwrapRange<T> + CopyN<*mut _Tp>,
-        T: UnwrapRange<T> + CopyTrivialImpl<_Tp>,
-        __unwrap_iter_impl<T>: Rewrap<T, T>,
+        Ptr<_Iterator>: Advance<random_access_iterator_tag>,
+        _Iterator: UnwrapRange<Ptr<_Tp>> + CopyN<Ptr<_Tp>, T>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, _Tp, 0, 0, false> + MoveBackward,
     {
-        let mut p = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)
-            .offset(sub_wrap_iter_ptr_wrap_iter(__position, Self::begin_mut(this)));
+        let mut p = self.__layout.__begin_ptr_mut().offset(sub_wrap_iter(__position, self.begin_mut()));
         if __n > 0 {
-            if __n <= __vector_layout::__remaining_capacity(&raw const (*this).__layout) as isize {
-                let end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
+            if __n <= self.__layout.__remaining_capacity() as isize {
+                let end = self.__layout.__end_ptr_mut();
                 let old_last = end;
                 let dx: isize = rt::ptr_diff(end, p);
                 if __n > dx {
-                    let m = next(__first, dx);
-                    Self::__construct_at_end_first::<_Iterator, T>(this, m, __last, __n.wrapping_sub(dx) as usize);
+                    let m = next::<_, random_access_iterator_tag>(__first, dx);
+                    self.__construct_at_end_first_3::<_Iterator>(m, __last, __n.wrapping_sub(dx) as usize);
                     if dx > 0 {
-                        Self::__move_range(this, p, old_last, p.offset(__n));
-                        Self::__insert_assign_n_unchecked_3::<_Iterator>(this, __first, dx, p);
+                        self.__move_range_2(p, old_last, p.offset(__n));
+                        self.__insert_assign_n_unchecked_2::<_Iterator, T>(__first, dx, p);
                     }
                 } else {
-                    Self::__move_range(this, p, old_last, p.offset(__n));
-                    Self::__insert_assign_n_unchecked_3::<_Iterator>(this, __first, __n, p);
+                    self.__move_range_2(p, old_last, p.offset(__n));
+                    self.__insert_assign_n_unchecked_2::<_Iterator, T>(__first, __n, p);
                 }
             } else {
                 rt::scoped!(
                     __split_buffer<_Tp>,
                     v = __split_buffer::new(
-                        Self::__recommend(this, Self::size(this).wrapping_add(__n as usize)),
-                        rt::ptr_diff(p, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)) as usize,
-                        *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                        self.__recommend(self.size().wrapping_add(__n as usize)),
+                        rt::ptr_diff(p, self.__layout.__begin_ptr_mut()) as usize,
+                        *self.__layout.__alloc_mut()
                     )
                 );
                 <__split_buffer<_Tp> as ConstructAtEndWithSize<_Iterator>>::__construct_at_end_with_size(
-                    &raw mut v,
+                    &v,
                     __first,
                     __n as usize,
                 );
-                p = __vector_layout::__relocate_with_pivot(&raw mut (*this).__layout, &raw mut v, p);
+                p = self.__layout.__relocate_with_pivot(v.p(), p);
             }
         }
-        Self::__make_iter(this, p)
+        self.__make_iter(p)
     }
 
-    #[cfg(feature = "unittests")]
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __insert_with_size_2(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __first: __wrap_iter<*const _Tp>,
-        __last: __wrap_iter<*const _Tp>,
+    pub unsafe fn __insert_with_size_2<T: Copy>(
+        &self,
+        __position: __wrap_iter<Ptr<_Tp>>,
+        __first: Ptr<T>,
+        __last: Ptr<T>,
         __n: isize,
-    ) -> __wrap_iter<*mut _Tp>
+    ) -> __wrap_iter<Ptr<_Tp>>
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: OpAssign<*mut _Tp, (), (), ()>
-            + OpAssign<*const _Tp, (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>
-            + NewWithZone<*const _Tp, (), false, (), (), false>
-            + NewWithZone<*mut _Tp, (), false, (), (), false>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<T, Ptr<T>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<_Tp, _Tp, 0, 0, false>
+            + MoveBackward,
     {
-        let mut p = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)
-            .offset(sub_wrap_iter_ptr_wrap_iter(__position, Self::begin_mut(this)));
+        let mut p = self.__layout.__begin_ptr_mut().offset(sub_wrap_iter(__position, self.begin_mut()));
         if __n > 0 {
-            if __n <= __vector_layout::__remaining_capacity(&raw const (*this).__layout) as isize {
-                let end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
+            if __n <= self.__layout.__remaining_capacity() as isize {
+                let end = self.__layout.__end_ptr_mut();
                 let old_last = end;
                 let dx: isize = rt::ptr_diff(end, p);
                 if __n > dx {
                     let m = next(__first, dx);
-                    Self::__construct_at_end_first_2(this, m, __last, __n.wrapping_sub(dx) as usize);
+                    self.__construct_at_end_first_2::<Ptr<T>, T>(m, __last, __n.wrapping_sub(dx) as usize);
                     if dx > 0 {
-                        Self::__move_range_2(this, p, old_last, p.offset(__n));
-                        Self::__insert_assign_n_unchecked_2::<_, _, __unwrap_iter_impl<__wrap_iter<*const _Tp>>>(
-                            this, __first, dx, p,
-                        );
+                        self.__move_range_2(p, old_last, p.offset(__n));
+                        self.__insert_assign_n_unchecked::<T>(__first, dx, p);
                     }
                 } else {
-                    Self::__move_range_2(this, p, old_last, p.offset(__n));
-                    Self::__insert_assign_n_unchecked_2::<_, _, __unwrap_iter_impl<__wrap_iter<*const _Tp>>>(
-                        this, __first, __n, p,
-                    );
+                    self.__move_range_2(p, old_last, p.offset(__n));
+                    self.__insert_assign_n_unchecked::<T>(__first, __n, p);
                 }
             } else {
                 rt::scoped!(
                     __split_buffer<_Tp>,
                     v = __split_buffer::new(
-                        Self::__recommend(this, Self::size(this).wrapping_add(__n as usize)),
-                        rt::ptr_diff(p, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)) as usize,
-                        *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                        self.__recommend(self.size().wrapping_add(__n as usize)),
+                        rt::ptr_diff(p, self.__layout.__begin_ptr_mut()) as usize,
+                        *self.__layout.__alloc_mut()
                     )
                 );
-                __split_buffer::<_Tp>::__construct_at_end_with_size_wrap_iter_4(&raw mut v, __first, __n as usize);
-                p = __vector_layout::<_Tp, allocator<_Tp>>::__relocate_with_pivot_split_buffer_ref_2(
-                    &raw mut (*this).__layout,
-                    &raw mut v,
-                    p,
-                );
+                v.__construct_at_end_with_size::<T>(__first, __n as usize);
+                p = self.__layout.__relocate_with_pivot(v.p(), p);
             }
         }
-        Self::__make_iter(this, p)
+        self.__make_iter(p)
     }
 
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __insert_with_size_ptr<_Iterator: Copy, T: Copy, U: Copy>(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __first: _Iterator,
-        __last: _Iterator,
+    pub unsafe fn __insert_with_size_ptr_3(
+        &self,
+        __position: __wrap_iter<Ptr<_Tp>>,
+        __first: __wrap_iter<Ptr<_Tp>>,
+        __last: __wrap_iter<Ptr<_Tp>>,
         __n: isize,
-    ) -> __wrap_iter<*mut _Tp>
+    ) -> __wrap_iter<Ptr<_Tp>>
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
         __split_buffer<_Tp>: rt::Destroy,
-        *mut _Iterator: Advance,
-        _Iterator: UnwrapRange<T> + Add + Deref<*mut _Tp, 0> + Inc,
-        *mut allocator<_Tp>: UninitializedAllocatorCopyImplString<T, _Tp, *mut _Tp>,
-        Self: MoveRange<_Tp>,
-        __copy_impl: CallWithFirstCopyableAny<T, _Tp, *mut _Tp>,
-        U: Rewrap<_Iterator, T>,
-        _Tp: NewWithZone<*const _Tp, (), false, (), (), false>,
-        __vector_layout<_Tp, allocator<_Tp>>: RelocateWithPivot<_Tp>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>,
+        __move_backward_impl: CallWithFirstString<_Tp, Ptr<_Tp>>,
+        __copy_impl: CallWithFirst<Ptr<_Tp>, _Tp, Ptr<_Tp>>,
     {
-        let mut p: *mut _Tp = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)
-            .offset(sub_wrap_iter_ptr_wrap_iter(__position, Self::begin_mut(this)));
+        let mut p = self.__layout.__begin_ptr_mut().offset(sub_wrap_iter(__position, self.begin_mut()));
         if __n > 0 {
-            if __n <= __vector_layout::__remaining_capacity(&raw const (*this).__layout) as isize {
-                let end: *mut _Tp = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
+            if __n <= self.__layout.__remaining_capacity() as isize {
+                let end = self.__layout.__end_ptr_mut();
                 let old_last = end;
                 let dx: isize = rt::ptr_diff(end, p);
                 if __n > dx {
-                    let m: _Iterator = next(__first, dx);
-                    Self::__construct_at_end_first_3::<_Iterator, T>(this, m, __last, __n.wrapping_sub(dx) as usize);
+                    let m = next(__first, dx);
+                    self.__construct_at_end_first(m, __last, __n.wrapping_sub(dx) as usize);
                     if dx > 0 {
-                        <Self as MoveRange<_Tp>>::__move_range(this, p, old_last, p.offset(__n));
-                        Self::__insert_assign_n_unchecked_4::<_Iterator, T, U>(this, __first, dx, p);
+                        self.__move_range(p, old_last, p.offset(__n));
+                        self.__insert_assign_n_unchecked_ptr___wrap_iter(__first, dx, p);
                     }
                 } else {
-                    <Self as MoveRange<_Tp>>::__move_range(this, p, old_last, p.offset(__n));
-                    Self::__insert_assign_n_unchecked_4::<_Iterator, T, U>(this, __first, __n, p);
+                    self.__move_range(p, old_last, p.offset(__n));
+                    self.__insert_assign_n_unchecked_ptr___wrap_iter(__first, __n, p);
+                }
+            } else {
+                rt::scoped!(
+                    __split_buffer<_Tp>,
+                    v = __split_buffer::new(
+                        self.__recommend(self.size().wrapping_add(__n as usize)),
+                        rt::ptr_diff(p, self.__layout.__begin_ptr_mut()) as usize,
+                        *self.__layout.__alloc_mut()
+                    )
+                );
+                v.__construct_at_end_with_size_wrap_iter_2(__first, __n as usize);
+                p = self.__layout.__relocate_with_pivot(v.p(), p);
+            }
+        }
+        self.__make_iter(p)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn __insert_with_size_ptr_4(
+        &self,
+        __position: __wrap_iter<Ptr<_Tp>>,
+        __first: __wrap_iter<Ptr<_Tp>>,
+        __last: __wrap_iter<Ptr<_Tp>>,
+        __n: isize,
+    ) -> __wrap_iter<Ptr<_Tp>>
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>
+            + MoveBackward
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>,
+        __wrap_iter<Ptr<_Tp>>: CopyN<Ptr<_Tp>, ()>,
+    {
+        let mut p = self.__layout.__begin_ptr_mut().offset(sub_wrap_iter(__position, self.begin_mut()));
+        if __n > 0 {
+            if __n <= self.__layout.__remaining_capacity() as isize {
+                let end = self.__layout.__end_ptr_mut();
+                let old_last = end;
+                let dx: isize = rt::ptr_diff(end, p);
+                if __n > dx {
+                    let m = next(__first, dx);
+                    self.__construct_at_end_first_3(m, __last, __n.wrapping_sub(dx) as usize);
+                    if dx > 0 {
+                        self.__move_range_3(p, old_last, p.offset(__n));
+                        self.__insert_assign_n_unchecked_2::<__wrap_iter<Ptr<_Tp>>, ()>(__first, dx, p);
+                    }
+                } else {
+                    self.__move_range_3(p, old_last, p.offset(__n));
+                    self.__insert_assign_n_unchecked_2::<__wrap_iter<Ptr<_Tp>>, ()>(__first, __n, p);
+                }
+            } else {
+                rt::scoped!(
+                    __split_buffer<_Tp>,
+                    v = __split_buffer::new(
+                        self.__recommend(self.size().wrapping_add(__n as usize)),
+                        rt::ptr_diff(p, self.__layout.__begin_ptr_mut()) as usize,
+                        *self.__layout.__alloc_mut()
+                    )
+                );
+                v.__construct_at_end_with_size_wrap_iter_2(__first, __n as usize);
+                p = self.__layout.__relocate_with_pivot(v.p(), p);
+            }
+        }
+        self.__make_iter(p)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn __insert_with_size_wrap_iter(
+        &self,
+        __position: __wrap_iter<Ptr<_Tp>>,
+        __first: move_iterator<__wrap_iter<Ptr<_Tp>>>,
+        __last: move_iterator<__wrap_iter<Ptr<_Tp>>>,
+        __n: isize,
+    ) -> __wrap_iter<Ptr<_Tp>>
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false> + DestroyAt<()>,
+        __move_backward_impl: CallWithFirstString<_Tp, Ptr<_Tp>>,
+        __copy_impl: CallWithFirst<move_iterator<__wrap_iter<Ptr<_Tp>>>, _Tp, Ptr<_Tp>>,
+    {
+        let mut p = self.__layout.__begin_ptr_mut().offset(sub_wrap_iter(__position, self.begin_mut()));
+        if __n > 0 {
+            if __n <= self.__layout.__remaining_capacity() as isize {
+                let end = self.__layout.__end_ptr_mut();
+                let old_last = end;
+                let dx: isize = rt::ptr_diff(end, p);
+                if __n > dx {
+                    let m = next(__first, dx);
+                    self.__construct_at_end_first(m, __last, __n.wrapping_sub(dx) as usize);
+                    if dx > 0 {
+                        self.__move_range(p, old_last, p.offset(__n));
+                        self.__insert_assign_n_unchecked_2::<_, ()>(__first, dx, p);
+                    }
+                } else {
+                    self.__move_range(p, old_last, p.offset(__n));
+                    self.__insert_assign_n_unchecked_2::<_, ()>(__first, __n, p);
+                }
+            } else {
+                rt::scoped!(
+                    __split_buffer<_Tp>,
+                    v = __split_buffer::new(
+                        self.__recommend(self.size().wrapping_add(__n as usize)),
+                        rt::ptr_diff(p, self.__layout.__begin_ptr_mut()) as usize,
+                        *self.__layout.__alloc_mut()
+                    )
+                );
+                v.__construct_at_end_with_size_move_iterator::<__wrap_iter<Ptr<_Tp>>>(__first, __n as usize);
+                p = self.__layout.__relocate_with_pivot_split_buffer_ref(v.p(), p);
+            }
+        }
+        self.__make_iter(p)
+    }
+
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn __insert_with_size_ptr_2(
+        &self,
+        __position: __wrap_iter<Ptr<_Tp>>,
+        __first: __wrap_iter<Ptr<_Tp>>,
+        __last: __wrap_iter<Ptr<_Tp>>,
+        __n: isize,
+    ) -> __wrap_iter<Ptr<_Tp>>
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<_Tp>, Ptr<_Tp>>>: rt::Destroy,
+        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtJsonObject<Ptr<_Tp>, Ptr<_Tp>> + ConstructAtJsonObject<Ptr<_Tp>, _Tp> + DestroyAt<()>,
+        __move_backward_impl: CallWithFirstStringPtr<_Tp, Ptr<_Tp>>,
+        __copy_impl: CallWithFirst<Ptr<_Tp>, _Tp, Ptr<_Tp>>,
+    {
+        let mut p: Ptr<_Tp> = self.__layout.__begin_ptr_mut().offset(sub_wrap_iter(__position, self.begin_mut()));
+        if __n > 0 {
+            if __n <= self.__layout.__remaining_capacity() as isize {
+                let end: Ptr<_Tp> = self.__layout.__end_ptr_mut();
+                let old_last = end;
+                let dx: isize = rt::ptr_diff(end, p);
+                if __n > dx {
+                    let m: __wrap_iter<Ptr<_Tp>> = next(__first, dx);
+                    self.__construct_at_end_first_5(m, __last, __n.wrapping_sub(dx) as usize);
+                    if dx > 0 {
+                        self.__move_range_4(p, old_last, p.offset(__n));
+                        self.__insert_assign_n_unchecked_ptr___wrap_iter_2(__first, dx, p);
+                    }
+                } else {
+                    self.__move_range_4(p, old_last, p.offset(__n));
+                    self.__insert_assign_n_unchecked_ptr___wrap_iter_2(__first, __n, p);
                 }
             } else {
                 rt::scoped!(
                     __split_buffer<_Tp>,
                     v = __split_buffer::new_2(
-                        Self::__recommend_2(this, Self::size(this).wrapping_add(__n as usize)),
-                        rt::ptr_diff(p, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)) as usize,
-                        *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                        self.__recommend_2(self.size().wrapping_add(__n as usize)),
+                        rt::ptr_diff(p, self.__layout.__begin_ptr_mut()) as usize,
+                        *self.__layout.__alloc_mut()
                     )
                 );
-                __split_buffer::<_Tp>::__construct_at_end_with_size_2::<_Iterator>(&raw mut v, __first, __n as usize);
-                p = <__vector_layout<_Tp, allocator<_Tp>> as RelocateWithPivot<_Tp>>::__relocate_with_pivot(
-                    &raw mut (*this).__layout,
-                    &raw mut v,
-                    p,
-                );
+                v.__construct_at_end_with_size_wrap_iter_4(__first, __n as usize);
+                p = self.__layout.__relocate_with_pivot_split_buffer_ref_3(v.p(), p);
             }
         }
-        Self::__make_iter(this, p)
+        self.__make_iter(p)
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __insert_with_size_move_iterator(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __first: move_iterator<__wrap_iter<*mut _Tp>>,
-        __last: move_iterator<__wrap_iter<*mut _Tp>>,
-        __n: isize,
-    ) -> __wrap_iter<*mut _Tp>
+    pub unsafe fn resize(&self, __new_size: usize)
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
         __split_buffer<_Tp>: rt::Destroy,
-        _Tp: Ctor<*mut _Tp, 0, (), (), (), (), (), (), (), (), (), ()>
-            + OpAssign<*mut _Tp, (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: ConstructAt,
     {
-        let mut p = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)
-            .offset(sub_wrap_iter_ptr_wrap_iter(__position, Self::begin_mut(this)));
-        if __n > 0 {
-            if __n <= __vector_layout::__remaining_capacity(&raw const (*this).__layout) as isize {
-                let end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-                let old_last = end;
-                let dx: isize = rt::ptr_diff(end, p);
-                if __n > dx {
-                    let m = next(__first, dx);
-                    Self::__construct_at_end_first_ptr_wrap_iter(this, m, __last, __n.wrapping_sub(dx) as usize);
-                    if dx > 0 {
-                        Self::__move_range_4(this, p, old_last, p.offset(__n));
-                        Self::__insert_assign_n_unchecked_2::<
-                            _,
-                            _,
-                            UnwrapIterImplFalse<move_iterator<__wrap_iter<*mut _Tp>>>,
-                        >(this, __first, dx, p);
-                    }
-                } else {
-                    Self::__move_range_4(this, p, old_last, p.offset(__n));
-                    Self::__insert_assign_n_unchecked_2::<
-                        _,
-                        _,
-                        UnwrapIterImplFalse<move_iterator<__wrap_iter<*mut _Tp>>>,
-                    >(this, __first, __n, p);
-                }
-            } else {
-                rt::scoped!(
-                    __split_buffer<_Tp>,
-                    v = __split_buffer::new(
-                        Self::__recommend(this, Self::size(this).wrapping_add(__n as usize)),
-                        rt::ptr_diff(p, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)) as usize,
-                        *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                    )
-                );
-                __split_buffer::<_Tp>::__construct_at_end_with_size_move_iterator_2::<__wrap_iter<*mut _Tp>>(
-                    &raw mut v,
-                    __first,
-                    __n as usize,
-                );
-                p = __vector_layout::<_Tp, allocator<_Tp>>::__relocate_with_pivot_split_buffer_ref_3(
-                    &raw mut (*this).__layout,
-                    &raw mut v,
-                    p,
-                );
-            }
-        }
-        Self::__make_iter(this, p)
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __insert_with_size_move_iterator_2(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __first: move_iterator<__wrap_iter<*mut _Tp>>,
-        __last: move_iterator<__wrap_iter<*mut _Tp>>,
-        __n: isize,
-    ) -> __wrap_iter<*mut _Tp>
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-        _Tp: NewWithZone<*mut _Tp, (), false, (), (), false>
-            + OpAssign<*mut _Tp, (), (), ()>
-            + Dtor<(), (), (), 0, 0, 0>,
-    {
-        let mut p = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)
-            .offset(sub_wrap_iter_ptr_wrap_iter(__position, Self::begin_mut(this)));
-        if __n > 0 {
-            if __n <= __vector_layout::__remaining_capacity(&raw const (*this).__layout) as isize {
-                let end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-                let old_last = end;
-                let dx: isize = rt::ptr_diff(end, p);
-                if __n > dx {
-                    let m = next(__first, dx);
-                    Self::__construct_at_end_first_2(this, m, __last, __n.wrapping_sub(dx) as usize);
-                    if dx > 0 {
-                        Self::__move_range_2(this, p, old_last, p.offset(__n));
-                        Self::__insert_assign_n_unchecked_2::<
-                            _,
-                            _,
-                            UnwrapIterImplFalse<move_iterator<__wrap_iter<*mut _Tp>>>,
-                        >(this, __first, dx, p);
-                    }
-                } else {
-                    Self::__move_range_2(this, p, old_last, p.offset(__n));
-                    Self::__insert_assign_n_unchecked_2::<
-                        _,
-                        _,
-                        UnwrapIterImplFalse<move_iterator<__wrap_iter<*mut _Tp>>>,
-                    >(this, __first, __n, p);
-                }
-            } else {
-                rt::scoped!(
-                    __split_buffer<_Tp>,
-                    v = __split_buffer::new(
-                        Self::__recommend(this, Self::size(this).wrapping_add(__n as usize)),
-                        rt::ptr_diff(p, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)) as usize,
-                        *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                    )
-                );
-                __split_buffer::<_Tp>::__construct_at_end_with_size_move_iterator::<__wrap_iter<*mut _Tp>>(
-                    &raw mut v,
-                    __first,
-                    __n as usize,
-                );
-                p = __vector_layout::<_Tp, allocator<_Tp>>::__relocate_with_pivot_split_buffer_ref_2(
-                    &raw mut (*this).__layout,
-                    &raw mut v,
-                    p,
-                );
-            }
-        }
-        Self::__make_iter(this, p)
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn resize(this: *mut Self, __new_size: usize)
-    where
-        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
-        __split_buffer<_Tp>: rt::Destroy,
-        allocator_traits<allocator<_Tp>>: memory::Construct<allocator<_Tp>, _Tp>,
-    {
-        let current_size = Self::size(this);
+        let current_size = self.size();
         if current_size < __new_size {
-            if __new_size <= Self::capacity(this) {
-                Self::__construct_at_end(this, __new_size.wrapping_sub(current_size));
+            if __new_size <= self.capacity() {
+                self.__construct_at_end(__new_size.wrapping_sub(current_size));
             } else {
                 rt::scoped!(
                     __split_buffer<_Tp>,
-                    v = __split_buffer::new(
-                        Self::__recommend(this, __new_size),
-                        current_size,
-                        *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                    )
+                    v = __split_buffer::new(self.__recommend(__new_size), current_size, *self.__layout.__alloc_mut())
                 );
-                __split_buffer::<_Tp>::__construct_at_end(&raw mut v, __new_size.wrapping_sub(current_size));
-                __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
+                v.__construct_at_end(__new_size.wrapping_sub(current_size));
+                self.__layout.__relocate(v.p());
             }
         } else if current_size > __new_size {
-            Self::__destruct_at_end(this, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout).add(__new_size));
+            self.__destruct_at_end(self.__layout.__begin_ptr_mut().add(__new_size));
+        }
+    }
+
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn resize_usize_3(&self, __new_size: usize)
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtType,
+    {
+        let current_size: usize = self.size();
+        if current_size < __new_size {
+            if __new_size <= self.capacity() {
+                self.__construct_at_end_2(__new_size.wrapping_sub(current_size));
+            } else {
+                rt::scoped!(
+                    __split_buffer<_Tp>,
+                    v = __split_buffer::new_2(
+                        self.__recommend_2(__new_size),
+                        current_size,
+                        *self.__layout.__alloc_mut()
+                    )
+                );
+                v.__construct_at_end_2(__new_size.wrapping_sub(current_size));
+                self.__layout.__relocate(v.p());
+            }
+        } else if current_size > __new_size {
+            self.__destruct_at_end(self.__layout.__begin_ptr_mut().add(__new_size));
         }
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn resize_usize(this: *mut Self, __new_size: usize)
+    pub unsafe fn resize_usize_2(&self, __new_size: usize)
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
         __split_buffer<_Tp>: rt::Destroy,
-        allocator_traits<allocator<_Tp>>: memory::Construct<allocator<_Tp>, _Tp>,
-        _Tp: Dtor<(), (), (), 0, 0, 0> + NewWithZone<*mut _Tp, (), false, (), (), false>,
+        Ptr<_Tp>: ConstructAt + ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false> + DestroyAt<()>,
     {
-        let current_size = Self::size(this);
+        let current_size = self.size();
         if current_size < __new_size {
-            if __new_size <= Self::capacity(this) {
-                Self::__construct_at_end(this, __new_size.wrapping_sub(current_size));
+            if __new_size <= self.capacity() {
+                self.__construct_at_end(__new_size.wrapping_sub(current_size));
             } else {
                 rt::scoped!(
                     __split_buffer<_Tp>,
-                    v = __split_buffer::new(
-                        Self::__recommend(this, __new_size),
-                        current_size,
-                        *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                    )
+                    v = __split_buffer::new(self.__recommend(__new_size), current_size, *self.__layout.__alloc_mut())
                 );
-                __split_buffer::<_Tp>::__construct_at_end(&raw mut v, __new_size.wrapping_sub(current_size));
-                __vector_layout::<_Tp, allocator<_Tp>>::__relocate_split_buffer(&raw mut (*this).__layout, &raw mut v);
+                v.__construct_at_end(__new_size.wrapping_sub(current_size));
+                self.__layout.__relocate_split_buffer_ref(v.p());
             }
         } else if current_size > __new_size {
-            Self::__destruct_at_end_ptr(
-                this,
-                __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout).add(__new_size),
-            );
+            self.__destruct_at_end_ptr(self.__layout.__begin_ptr_mut().add(__new_size));
         }
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn resize_with_value(this: *mut Self, __new_size: usize, __x: *const _Tp)
+    pub unsafe fn resize_usize(&self, __new_size: usize)
     where
         VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
         SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
         __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAt + DestroyAt<()>,
     {
-        let current_size = Self::size(this);
+        let current_size = self.size();
         if current_size < __new_size {
-            if __new_size <= Self::capacity(this) {
-                Self::__construct_at_end_with_value(this, __new_size.wrapping_sub(current_size), __x);
+            if __new_size <= self.capacity() {
+                self.__construct_at_end(__new_size.wrapping_sub(current_size));
             } else {
                 rt::scoped!(
                     __split_buffer<_Tp>,
-                    v = __split_buffer::new(
-                        Self::__recommend(this, __new_size),
-                        current_size,
-                        *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                    )
+                    v = __split_buffer::new(self.__recommend(__new_size), current_size, *self.__layout.__alloc_mut())
                 );
-                __split_buffer::__construct_at_end_with_value(&raw mut v, __new_size.wrapping_sub(current_size), __x);
-                __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
+                v.__construct_at_end(__new_size.wrapping_sub(current_size));
+                self.__layout.__relocate(v.p());
             }
         } else if current_size > __new_size {
-            Self::__destruct_at_end(this, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout).add(__new_size));
+            self.__destruct_at_end_ptr(self.__layout.__begin_ptr_mut().add(__new_size));
+        }
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn resize_with_value(&self, __new_size: usize, __x: Ptr<_Tp>)
+    where
+        VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+        SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
+        __split_buffer<_Tp>: rt::Destroy,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, Ptr<_Tp>, 0, 0, false>,
+    {
+        let current_size = self.size();
+        if current_size < __new_size {
+            if __new_size <= self.capacity() {
+                self.__construct_at_end_with_value(__new_size.wrapping_sub(current_size), __x);
+            } else {
+                rt::scoped!(
+                    __split_buffer<_Tp>,
+                    v = __split_buffer::new(self.__recommend(__new_size), current_size, *self.__layout.__alloc_mut())
+                );
+                v.__construct_at_end_with_value(__new_size.wrapping_sub(current_size), __x);
+                self.__layout.__relocate(v.p());
+            }
+        } else if current_size > __new_size {
+            self.__destruct_at_end(self.__layout.__begin_ptr_mut().add(__new_size));
         }
     }
 
     #[inline]
-    pub unsafe fn swap(this: *mut Self, __x: *mut Self) {
-        rt::check!(crate::lib::memory::eq(*__vector_layout::__alloc_mut(&raw mut (*this).__layout), *__vector_layout::__alloc_mut(&raw mut (*__x).__layout)), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:1312: libc++ Hardening assertion __alloc_traits::propagate_on_container_swap::value || __layout_.__alloc() == __x.__layout_.__alloc() failed: vector::swap: Either propagate_on_container_swap must be true or the allocators must compare equal\n".as_ptr()));
-        __vector_layout::__swap(&raw mut (*this).__layout, &raw mut (*__x).__layout);
+    pub unsafe fn swap(&self, __x: Ptr<Self>) {
+        rt::check!(memory::eq(*self.__layout.__alloc_mut(), *__x.__layout.__alloc_mut()), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:1312: libc++ Hardening assertion __alloc_traits::propagate_on_container_swap::value || __layout_.__alloc() == __x.__layout_.__alloc() failed: vector::swap: Either propagate_on_container_swap must be true or the allocators must compare equal\n".as_ptr() as *mut i8));
+        self.__layout.__swap(__x.__layout.p());
     }
 }
 
 impl<_Tp: Copy, _Allocator: Copy> vector<_Tp, _Allocator> {
+    #[cfg(not(feature = "libv8.so"))]
+    #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn with_n_and_value(__n: usize, __a: _Allocator) -> Self
     where
         VectorConstructTransaction<_Tp, _Allocator, Self>: rt::Destroy,
-        Self: Vallocate,
-        allocator_traits<_Allocator>: memory::Construct<_Allocator, _Tp>,
+        Ptr<_Allocator>: AllocateAtLeast<_Tp, allocator_traits<_Allocator>>,
+        Ptr<_Tp>: ConstructAt,
     {
         let mut this = Self { __layout: __vector_layout::with_value(__a), _of: PhantomData };
-        let mut guard = rt::room::<
-            __exception_guard_noexceptions<vector_destroy_vector<_Tp, _Allocator, vector<_Tp, _Allocator>>>,
-        >();
-        __make_exception_guard(
-            &raw mut guard,
-            vector_destroy_vector::<_Tp, _Allocator, vector<_Tp, _Allocator>>::new(&raw mut this),
-        );
+        rt::local!(__exception_guard_noexceptions<vector_destroy_vector<_Tp, _Allocator, Self>>, mut guard = __make_exception_guard::<vector_destroy_vector<_Tp, _Allocator, vector<_Tp, _Allocator>>, __exception_guard_noexceptions<vector_destroy_vector<_Tp, _Allocator, vector<_Tp, _Allocator>>>>(vector_destroy_vector::<_Tp, _Allocator, vector<_Tp, _Allocator>>::new(this.p())));
         if __n > 0 {
-            <Self as Vallocate>::__vallocate(&raw mut this, __n);
-            Self::__construct_at_end(&raw mut this, __n);
+            this.__vallocate(__n);
+            this.__construct_at_end(__n);
         }
-        __exception_guard_noexceptions::__complete(&raw mut guard);
+        guard.__complete();
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
-        vector_destroy_vector<_Tp, _Allocator, Self>: Call,
+        allocator_traits<_Allocator>: Deallocate<_Allocator, _Tp>,
     {
-        <vector_destroy_vector<_Tp, _Allocator, Self> as Call>::call(&mut vector_destroy_vector::<
-            _Tp,
-            _Allocator,
-            vector<_Tp, _Allocator>,
-        >::new(this));
+        Ptr::to(&mut vector_destroy_vector::<_Tp, _Allocator, vector<_Tp, _Allocator>>::new(self.p())).call_3();
     }
 
     #[cfg(not(feature = "libv8.so"))]
     ///
     /// [vector.capacity], capacity
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { __vector_layout::__size(&raw const (*this).__layout) }
+    pub unsafe fn size(&self) -> usize { self.__layout.__size() }
 
     #[inline]
-    pub unsafe fn capacity(this: *const Self) -> usize { __vector_layout::__capacity(&raw const (*this).__layout) }
+    pub unsafe fn capacity(&self) -> usize { self.__layout.__capacity() }
 
     #[inline]
-    pub unsafe fn max_size(this: *const Self) -> usize {
-        allocator_traits::<_Allocator>::max_size::<_, _Tp>(*__vector_layout::__alloc(&raw const (*this).__layout))
-            .min(isize::MAX as usize)
+    pub unsafe fn max_size(&self) -> usize {
+        allocator_traits::<_Allocator>::max_size::<_, _Tp>(*self.__layout.__alloc()).min(isize::MAX as usize)
     }
 
     ///
     /// element access
     #[inline]
-    pub unsafe fn index_mut(this: *mut Self, __n: usize) -> *mut _Tp {
+    pub unsafe fn index_mut(&self, __n: usize) -> Ptr<_Tp> {
         rt::check!(
-            __n < Self::size(this),
+            __n < self.size(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
-                c"vector.h:415: libc++ Hardening assertion __n < size() failed: vector[] index out of bounds\n"
-                    .as_ptr()
+                c"vector.h:415: libc++ Hardening assertion __n < size() failed: vector[] index out of bounds\n".as_ptr()
+                    as *mut i8
             )
         );
-        __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout).add(__n)
+        self.__layout.__begin_ptr_mut().add(__n)
     }
 
     #[inline]
-    pub unsafe fn clear(this: *mut Self) {
-        Self::__base_destruct_at_end_ptr(this, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout));
+    pub unsafe fn clear(&self) { self.__base_destruct_at_end_ptr(self.__layout.__begin_ptr_mut()); }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline]
+    pub unsafe fn __vallocate(&self, __n: usize)
+    where
+        Ptr<_Allocator>: AllocateAtLeast<_Tp, allocator_traits<_Allocator>>,
+    {
+        if __n > self.max_size() {
+            Self::__throw_length_error();
+        }
+        let allocation = <Ptr<_Allocator> as AllocateAtLeast<_Tp, allocator_traits<_Allocator>>>::__allocate_at_least(
+            self.__layout.__alloc_mut(),
+            __n,
+        );
+        self.__layout.__set_layout(allocation.ptr, 0, allocation.count);
     }
 
     #[inline]
-    pub unsafe fn __base_destruct_at_end_ptr(this: *mut Self, __new_last: *mut _Tp) {
+    pub unsafe fn __base_destruct_at_end_ptr(&self, __new_last: Ptr<_Tp>) {
         let soon_to_be_end = __new_last;
-        __vector_layout::__set_bound_using_pointer(&raw mut (*this).__layout, __new_last);
+        self.__layout.__set_bound_using_pointer(__new_last);
     }
 
     #[inline]
-    pub unsafe fn __throw_length_error() -> ! { __throw_length_error_2(c"vector".as_ptr()) }
+    pub unsafe fn __throw_length_error() -> ! { __throw_length_error_2(c"vector".p()) }
 
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __construct_at_end(this: *mut Self, __n: usize)
+    pub unsafe fn __construct_at_end(&self, __n: usize)
     where
         VectorConstructTransaction<_Tp, _Allocator, Self>: rt::Destroy,
-        allocator_traits<_Allocator>: memory::Construct<_Allocator, _Tp>,
+        Ptr<_Tp>: ConstructAt,
     {
-        rt::scoped!(VectorConstructTransaction<_Tp, _Allocator, Self>, tx = VectorConstructTransaction::<_Tp, _Allocator, vector<_Tp, _Allocator>>::new(this, __n));
+        rt::scoped!(VectorConstructTransaction<_Tp, _Allocator, Self>, tx = VectorConstructTransaction::<_Tp, _Allocator, vector<_Tp, _Allocator>>::new(self.p(), __n));
         let new_end = tx.__new_end;
         let mut pos = tx.__pos;
-        while pos as *const _Tp != new_end {
-            <allocator_traits<_Allocator> as memory::Construct<_Allocator, _Tp>>::construct(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                pos,
-            );
+        while pos != new_end {
+            allocator_traits::<_Allocator>::construct::<_Tp, _Allocator>(*self.__layout.__alloc_mut(), pos);
             pos = pos.add(1);
             tx.__pos = pos;
         }
@@ -11766,462 +10322,94 @@ impl<_Allocator: Copy> vector_2<i32, _Allocator> {
     pub unsafe fn with_n(__n: usize, __a: _Allocator) -> Self
     where
         VectorConstructTransaction<i32, _Allocator, Self>: rt::Destroy,
-        _Allocator: Allocate<i32>,
+        Ptr<_Allocator>: split_buffer::AllocateAtLeast<i32, allocator_traits<_Allocator>>,
     {
         let mut this = Self { __layout: __vector_layout_2::new(__a) };
-        let mut guard = rt::room::<
-            __exception_guard_noexceptions<vector_destroy_vector<i32, _Allocator, vector_2<i32, _Allocator>>>,
-        >();
-        __make_exception_guard(
-            &raw mut guard,
-            vector_destroy_vector::<i32, _Allocator, vector_2<i32, _Allocator>>::new(&raw mut this),
-        );
+        rt::local!(__exception_guard_noexceptions<vector_destroy_vector<i32, _Allocator, Self>>, mut guard = __make_exception_guard::<vector_destroy_vector<i32, _Allocator, vector_2<i32, _Allocator>>, __exception_guard_noexceptions<vector_destroy_vector<i32, _Allocator, vector_2<i32, _Allocator>>>>(vector_destroy_vector::<i32, _Allocator, vector_2<i32, _Allocator>>::new(this.p())));
         if __n > 0 {
-            Self::__vallocate(&raw mut this, __n);
-            Self::__construct_at_end(&raw mut this, __n);
+            this.__vallocate(__n);
+            this.__construct_at_end(__n);
         }
-        __exception_guard_noexceptions::__complete(&raw mut guard);
+        guard.__complete();
         this
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn push_back(this: *mut Self, __x: *const i32)
+    pub unsafe fn push_back(&self, __x: Ptr<i32>)
     where
         __split_buffer_2<i32, _Allocator>: rt::Destroy,
-        _Allocator: Allocate<i32>,
+        Ptr<_Allocator>: split_buffer::AllocateAtLeast<i32, allocator_traits<_Allocator>>,
     {
-        Self::emplace_back(this, __x);
+        self.emplace_back::<Ptr<i32>>(__x);
     }
 
     #[cfg(feature = "unittests")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path(this: *mut Self, __args: *const i32) -> *mut i32
+    pub unsafe fn __emplace_back_slow_path(&self, __args: Ptr<i32>) -> Ptr<i32>
     where
         __split_buffer_2<i32, _Allocator>: rt::Destroy,
-        _Allocator: Allocate<i32>,
+        Ptr<_Allocator>: split_buffer::AllocateAtLeast<i32, allocator_traits<_Allocator>>,
     {
-        rt::scoped!(__split_buffer_2<i32, _Allocator>, v = __split_buffer_2::<i32, _Allocator>::new(Self::__recommend(this, Self::size(this).wrapping_add(1)), Self::size(this), *__vector_layout_2::__alloc_mut(&raw mut (*this).__layout)));
+        rt::scoped!(__split_buffer_2<i32, _Allocator>, v = __split_buffer_2::<i32, _Allocator>::new(self.__recommend(self.size().wrapping_add(1)), self.size(), *self.__layout.__alloc_mut()));
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout_2::end(&raw mut v.base);
-        allocator_traits::<_Allocator>::construct_with_arg_ref(
-            __vector_layout_2::__alloc_mut(&raw mut (*this).__layout),
+        let mut end = v.end();
+        allocator_traits::<_Allocator>::construct_with_arg::<_, Ptr<i32>, _, _, 0, 0, false>(
+            self.__layout.__alloc_mut(),
             end,
             *__args,
         );
         end = end.add(1);
-        __split_buffer_size_layout_2::__set_sentinel(&raw mut v.base, end);
-        __vector_layout_2::__relocate(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate(v.p());
         end
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn emplace_back(this: *mut Self, __args: *const i32) -> *mut i32
-    where
-        __split_buffer_2<i32, _Allocator>: rt::Destroy,
-        _Allocator: Allocate<i32>,
-    {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<_Allocator>::construct_with_arg_ref(
-                __vector_layout_2::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout_2::__end_ptr(&raw mut (*this).__layout),
-                *__args,
-            );
-            __vector_layout_2::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path(this, __args);
-        }
-        __vector_layout_2::__end_ptr(&raw mut (*this).__layout).sub(1)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy> vector<RehashEntry<T>, allocator<RehashEntry<T>>> {
-    #[inline]
-    pub unsafe fn with_n_and_value_rehash_entry(__n: usize, __x: *const RehashEntry<T>) -> Self
-    where
-        VectorConstructTransaction<RehashEntry<T>, allocator<RehashEntry<T>>, Self>: rt::Destroy,
-    {
-        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
-        let mut guard = rt::room::<
-            __exception_guard_noexceptions<
-                vector_destroy_vector<
-                    RehashEntry<T>,
-                    allocator<RehashEntry<T>>,
-                    vector<RehashEntry<T>, allocator<RehashEntry<T>>>,
-                >,
-            >,
-        >();
-        __make_exception_guard(
-            &raw mut guard,
-            vector_destroy_vector::<
-                RehashEntry<T>,
-                allocator<RehashEntry<T>>,
-                vector<RehashEntry<T>, allocator<RehashEntry<T>>>,
-            >::new(&raw mut this),
-        );
-        if __n > 0 {
-            Self::__vallocate(&raw mut this, __n);
-            Self::__construct_at_end_with_value_2(&raw mut this, __n, __x);
-        }
-        __exception_guard_noexceptions::__complete(&raw mut guard);
-        this
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy> vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>> {
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn with_n_and_value_vector(__n: usize, __x: *const vector<T, allocator<T>>) -> Self
-    where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-        VectorConstructTransaction<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>, Self>: rt::Destroy,
-    {
-        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
-        let mut guard = rt::room::<
-            __exception_guard_noexceptions<
-                vector_destroy_vector<
-                    vector<T, allocator<T>>,
-                    allocator<vector<T, allocator<T>>>,
-                    vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
-                >,
-            >,
-        >();
-        __make_exception_guard(
-            &raw mut guard,
-            vector_destroy_vector::<
-                vector<T, allocator<T>>,
-                allocator<vector<T, allocator<T>>>,
-                vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
-            >::new(&raw mut this),
-        );
-        if __n > 0 {
-            Self::__vallocate(&raw mut this, __n);
-            Self::__construct_at_end_with_value_vector(&raw mut this, __n, __x);
-        }
-        __exception_guard_noexceptions::__complete(&raw mut guard);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn destroy_5(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        vector_destroy_vector::<
-            vector<T, allocator<T>>,
-            allocator<vector<T, allocator<T>>>,
-            vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
-        >::call_3(&mut vector_destroy_vector::<
-            vector<T, allocator<T>>,
-            allocator<vector<T, allocator<T>>>,
-            vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
-        >::new(this));
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn new_copy_vector_vector(__x: *const Self) -> Self
-    where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-        VectorConstructTransaction<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>, Self>: rt::Destroy,
-    {
-        let mut this = Self {
-            __layout: __vector_layout::with_allocator(allocator_traits::select_on_container_copy_construction(
-                *__vector_layout::__alloc(&raw const (*__x).__layout),
-            )),
-            _of: PhantomData,
-        };
-        Self::__init_with_size_vector(
-            &raw mut this,
-            __vector_layout::__begin_ptr(&raw const (*__x).__layout),
-            __vector_layout::__end_ptr(&raw const (*__x).__layout),
-            Self::size(__x),
-        );
-        this
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn from_initializer_list_vector(__il: initializer_list<vector<T, allocator<T>>>) -> Self
-    where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-        VectorConstructTransaction<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>, Self>: rt::Destroy,
-    {
-        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
-        Self::__init_with_size_vector(&raw mut this, __il.begin(), __il.end(), __il.size());
-        this
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn push_back_copy_vector(this: *mut Self, __x: *const vector<T, allocator<T>>)
-    where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-        __split_buffer<vector<T, allocator<T>>>: rt::Destroy,
-    {
-        Self::emplace_back_vector(this, __x);
-    }
-
-    #[inline]
-    pub unsafe fn clear_3(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        Self::__base_destruct_at_end_vector(this, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout));
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __init_with_size_vector(
-        this: *mut Self,
-        __first: *const vector<T, allocator<T>>,
-        __last: *const vector<T, allocator<T>>,
-        __n: usize,
-    ) where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-        VectorConstructTransaction<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>, Self>: rt::Destroy,
-    {
-        let mut guard = rt::room::<
-            __exception_guard_noexceptions<
-                vector_destroy_vector<
-                    vector<T, allocator<T>>,
-                    allocator<vector<T, allocator<T>>>,
-                    vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
-                >,
-            >,
-        >();
-        __make_exception_guard(
-            &raw mut guard,
-            vector_destroy_vector::<
-                vector<T, allocator<T>>,
-                allocator<vector<T, allocator<T>>>,
-                vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
-            >::new(this),
-        );
-        if __n > 0 {
-            Self::__vallocate(this, __n);
-            Self::__construct_at_end_first_vector(this, __first, __last, __n);
-        }
-        __exception_guard_noexceptions::__complete(&raw mut guard);
-    }
-
-    #[inline]
-    pub unsafe fn __base_destruct_at_end_vector(this: *mut Self, __new_last: *mut vector<T, allocator<T>>)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        let mut soon_to_be_end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-        while __new_last != soon_to_be_end {
-            soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits::<allocator<vector<T, allocator<T>>>>::destroy_vector(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                soon_to_be_end,
-            );
-        }
-        __vector_layout::__set_bound_using_pointer(&raw mut (*this).__layout, __new_last);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __construct_at_end_with_value_vector(this: *mut Self, __n: usize, __x: *const vector<T, allocator<T>>)
-    where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-        VectorConstructTransaction<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>, Self>: rt::Destroy,
-    {
-        rt::scoped!(
-            VectorConstructTransaction<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>, Self>,
-            tx = VectorConstructTransaction::<
-                vector<T, allocator<T>>,
-                allocator<vector<T, allocator<T>>>,
-                vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
-            >::new(this, __n)
-        );
-        let new_end = tx.__new_end;
-        let mut pos = tx.__pos;
-        while pos as *const vector<T, allocator<T>> != new_end {
-            allocator_traits::construct_vector(*__vector_layout::__alloc_mut(&raw mut (*this).__layout), pos, __x);
-            pos = pos.add(1);
-            tx.__pos = pos;
-        }
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __construct_at_end_first_vector(
-        this: *mut Self,
-        __first: *const vector<T, allocator<T>>,
-        __last: *const vector<T, allocator<T>>,
-        __n: usize,
-    ) where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-        VectorConstructTransaction<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>, Self>: rt::Destroy,
-    {
-        rt::scoped!(
-            VectorConstructTransaction<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>, Self>,
-            tx = VectorConstructTransaction::<
-                vector<T, allocator<T>>,
-                allocator<vector<T, allocator<T>>>,
-                vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>,
-            >::new(this, __n)
-        );
-        tx.__pos = __uninitialized_allocator_copy_vector(
-            __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            __first,
-            __last,
-            tx.__pos,
-        );
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_6<_Args0: Copy, _Args1: Copy>(
-        this: *mut Self,
-        __args: *mut _Args1,
-        __args_2: *mut _Args1,
-    ) -> *mut vector<T, allocator<T>>
-    where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-        __split_buffer<vector<T, allocator<T>>>: rt::Destroy,
-        _Args1: Distance + UnwrapRange<*const T>,
-    {
-        rt::scoped!(
-            __split_buffer<vector<T, allocator<T>>>,
-            v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<vector<T, allocator<T>>>>::construct_with_2_args::<
-            vector<T, allocator<T>>,
-            _Args0,
-            _Args1,
-            allocator<vector<T, allocator<T>>>,
-            _Args1,
-            _Args1,
-        >(*__vector_layout::__alloc_mut(&raw mut (*this).__layout), end, *__args, *__args_2);
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_vector(
-        this: *mut Self,
-        __args: *const vector<T, allocator<T>>,
-    ) -> *mut vector<T, allocator<T>>
-    where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-        __split_buffer<vector<T, allocator<T>>>: rt::Destroy,
-    {
-        rt::scoped!(
-            __split_buffer<vector<T, allocator<T>>>,
-            v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::construct_vector(*__vector_layout::__alloc_mut(&raw mut (*this).__layout), end, __args);
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace_back_vector(
-        this: *mut Self,
-        __args: *const vector<T, allocator<T>>,
-    ) -> *mut vector<T, allocator<T>>
-    where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-        __split_buffer<vector<T, allocator<T>>>: rt::Destroy,
-    {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::construct_vector(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_vector(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
     }
 }
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>> {
     #[inline]
-    pub unsafe fn with_first_first_2_raw_hash_set_iterators_2(
+    pub unsafe fn with_first_first_raw_hash_set_iterator(
         __first: raw_hash_set_iterator<FlatHashSetPolicy<DictionaryEntry<T>>, DictionaryEntry<T>>,
         __last: raw_hash_set_iterator<FlatHashSetPolicy<DictionaryEntry<T>>, DictionaryEntry<T>>,
     ) -> Self
     where
         VectorConstructTransaction<DictionaryEntry<T>, allocator<DictionaryEntry<T>>, Self>: rt::Destroy,
-        DictionaryEntry<T>: NewWithZone<*const DictionaryEntry<T>, (), false, (), (), false>,
+        DictionaryEntry<T>: NewWithZone<Ptr<DictionaryEntry<T>>, false, (), (), (), false>,
     {
-        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
-        let n = distance_3(__first, __last) as usize;
-        Self::__init_with_size_raw_hash_set_iterator(&raw mut this, __first, __last, n);
+        let this = Self { __layout: __vector_layout::new(), _of: PhantomData };
+        let n = distance_2(__first, __last) as usize;
+        this.__init_with_size_raw_hash_set_iterator(__first, __last, n);
         this
     }
 
     #[inline]
     pub unsafe fn __init_with_size_raw_hash_set_iterator(
-        this: *mut Self,
+        &self,
         __first: raw_hash_set_iterator<FlatHashSetPolicy<DictionaryEntry<T>>, DictionaryEntry<T>>,
         __last: raw_hash_set_iterator<FlatHashSetPolicy<DictionaryEntry<T>>, DictionaryEntry<T>>,
         __n: usize,
     ) where
         VectorConstructTransaction<DictionaryEntry<T>, allocator<DictionaryEntry<T>>, Self>: rt::Destroy,
-        DictionaryEntry<T>: NewWithZone<*const DictionaryEntry<T>, (), false, (), (), false>,
+        DictionaryEntry<T>: NewWithZone<Ptr<DictionaryEntry<T>>, false, (), (), (), false>,
     {
-        let mut guard = rt::room::<
-            __exception_guard_noexceptions<
-                vector_destroy_vector<
-                    DictionaryEntry<T>,
-                    allocator<DictionaryEntry<T>>,
-                    vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>>,
-                >,
-            >,
-        >();
-        __make_exception_guard(
-            &raw mut guard,
-            vector_destroy_vector::<
-                DictionaryEntry<T>,
-                allocator<DictionaryEntry<T>>,
-                vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>>,
-            >::new(this),
-        );
+        rt::local!(__exception_guard_noexceptions<vector_destroy_vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>, Self>>, mut guard = __make_exception_guard::<vector_destroy_vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>, vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>>>, __exception_guard_noexceptions<vector_destroy_vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>, vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>>>>>(vector_destroy_vector::<DictionaryEntry<T>, allocator<DictionaryEntry<T>>, vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>>>::new(self.p())));
         if __n > 0 {
-            Self::__vallocate(this, __n);
-            Self::__construct_at_end_first_raw_hash_set_iterator(this, __first, __last, __n);
+            self.__vallocate(__n);
+            self.__construct_at_end_first_raw_hash_set_iterator(__first, __last, __n);
         }
-        __exception_guard_noexceptions::__complete(&raw mut guard);
+        guard.__complete();
     }
 
     #[inline]
     pub unsafe fn __construct_at_end_first_raw_hash_set_iterator(
-        this: *mut Self,
+        &self,
         __first: raw_hash_set_iterator<FlatHashSetPolicy<DictionaryEntry<T>>, DictionaryEntry<T>>,
         __last: raw_hash_set_iterator<FlatHashSetPolicy<DictionaryEntry<T>>, DictionaryEntry<T>>,
         __n: usize,
     ) where
         VectorConstructTransaction<DictionaryEntry<T>, allocator<DictionaryEntry<T>>, Self>: rt::Destroy,
-        DictionaryEntry<T>: NewWithZone<*const DictionaryEntry<T>, (), false, (), (), false>,
+        DictionaryEntry<T>: NewWithZone<Ptr<DictionaryEntry<T>>, false, (), (), (), false>,
     {
         rt::scoped!(
             VectorConstructTransaction<DictionaryEntry<T>, allocator<DictionaryEntry<T>>, Self>,
@@ -12229,383 +10417,10 @@ impl<T: Copy> vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>> {
                 DictionaryEntry<T>,
                 allocator<DictionaryEntry<T>>,
                 vector<DictionaryEntry<T>, allocator<DictionaryEntry<T>>>,
-            >::new(this, __n)
+            >::new(self.p(), __n)
         );
-        tx.__pos = __uninitialized_allocator_copy_dictionary_entry::<T>(
-            __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            __first,
-            __last,
-            tx.__pos,
-        );
-    }
-}
-
-impl vector<string, allocator<string>> {
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn with_first_first_4<_ForwardIterator: Copy>(
-        __first: _ForwardIterator,
-        __last: _ForwardIterator,
-    ) -> Self
-    where
-        _ForwardIterator: Distance + UnwrapRange<*const string_view>,
-    {
-        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
-        let n = <_ForwardIterator as Distance>::distance(__first, __last) as usize;
-        Self::__init_with_size_5(&raw mut this, __first, __last, n);
-        this
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __init_with_size_5<_InputIterator: Copy>(
-        this: *mut Self,
-        __first: _InputIterator,
-        __last: _InputIterator,
-        __n: usize,
-    ) where
-        _InputIterator: UnwrapRange<*const string_view>,
-    {
-        let mut guard = rt::room!(__exception_guard_noexceptions<VectorDestroyVectorString>);
-        __make_exception_guard(&raw mut guard, VectorDestroyVectorString::new(this));
-        if __n > 0 {
-            Self::__vallocate(this, __n);
-            Self::__construct_at_end_first_7(this, __first, __last, __n);
-        }
-        __exception_guard_noexceptions::__complete(&raw mut guard);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __construct_at_end_first_7<_InputIterator: Copy>(
-        this: *mut Self,
-        __first: _InputIterator,
-        __last: _InputIterator,
-        __n: usize,
-    ) where
-        _InputIterator: UnwrapRange<*const string_view>,
-    {
-        rt::scoped!(
-            VectorConstructTransactionStringAllocator,
-            tx = VectorConstructTransactionStringAllocator::new(this, __n)
-        );
-        tx.__pos = __uninitialized_allocator_copy_string_allocator(
-            __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            __first,
-            __last,
-            tx.__pos,
-        );
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_11(this: *mut Self, __args: *mut *mut i8) -> *mut string {
-        rt::scoped!(
-            __split_buffer<string>,
-            v = __split_buffer::new(
-                Self::__recommend(this, vector::<string, allocator<string>>::size_string(this).wrapping_add(1)),
-                vector::<string, allocator<string>>::size_string(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::construct_with_arg_string_string_2(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            *__args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_move<_Args0: Copy, _Args1: Copy>(
-        this: *mut Self,
-        __args: *mut _Args0,
-        __args_2: *mut usize,
-    ) -> *mut string
-    where
-        *mut string: ConstructAt<_Args0, usize, _Args0, _Args1>,
-    {
-        rt::scoped!(
-            __split_buffer<string>,
-            v = __split_buffer::new(
-                Self::__recommend(this, vector::<string, allocator<string>>::size_string(this).wrapping_add(1)),
-                vector::<string, allocator<string>>::size_string(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<string>>::construct_with_2_args::<
-            string,
-            _Args0,
-            _Args1,
-            allocator<string>,
-            _Args0,
-            usize,
-        >(*__vector_layout::__alloc_mut(&raw mut (*this).__layout), end, *__args, *__args_2);
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(feature = "redline")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_i8_array<const N: usize>(
-        this: *mut Self,
-        __args: *const [i8; N],
-    ) -> *mut string {
-        rt::scoped!(
-            __split_buffer<string>,
-            v = __split_buffer::new(
-                Self::__recommend(this, vector::<string, allocator<string>>::size_string(this).wrapping_add(1)),
-                vector::<string, allocator<string>>::size_string(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<string>>::construct_i8_array(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_string<T: Copy>(this: *mut Self, __args: T) -> *mut string
-    where
-        string: NewWithZone<T, (), false, (), (), false>,
-    {
-        rt::scoped!(
-            __split_buffer<string>,
-            v = __split_buffer::new(
-                Self::__recommend(this, vector::<string, allocator<string>>::size_string(this).wrapping_add(1)),
-                vector::<string, allocator<string>>::size_string(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<string>>::construct_with_arg::<string, T, (), false, (), (), false>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(feature = "redline")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_14(this: *mut Self, __args: *mut string_view) -> *mut string {
-        rt::scoped!(
-            __split_buffer<string>,
-            v = __split_buffer::new(
-                Self::__recommend(this, vector::<string, allocator<string>>::size_string(this).wrapping_add(1)),
-                vector::<string, allocator<string>>::size_string(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::construct_with_arg_string_allocator_ref(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            *__args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace_back_with_arg_14(this: *mut Self, __args: *mut *mut i8) -> *mut string {
-        if vector::<string, allocator<string>>::size_string(this) != Self::capacity(this) {
-            allocator_traits::construct_with_arg_string_string_2(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                *__args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_with_arg_11(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace_back_move<_Args0: Copy, _Args1: Copy>(
-        this: *mut Self,
-        __args: *mut _Args0,
-        __args_2: *mut usize,
-    ) -> *mut string
-    where
-        *mut string: ConstructAt<_Args0, usize, _Args0, _Args1>,
-    {
-        if vector::<string, allocator<string>>::size_string(this) != Self::capacity(this) {
-            allocator_traits::<allocator<string>>::construct_with_2_args::<
-                string,
-                _Args0,
-                _Args1,
-                allocator<string>,
-                _Args0,
-                usize,
-            >(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                *__args,
-                *__args_2,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_move::<_Args0, _Args1>(this, __args, __args_2);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-
-    #[cfg(feature = "redline")]
-    #[inline]
-    pub unsafe fn emplace_back_i8_array<const N: usize>(this: *mut Self, __args: *const [i8; N]) -> *mut string {
-        if vector::<string, allocator<string>>::size_string(this) != Self::capacity(this) {
-            allocator_traits::<allocator<string>>::construct_i8_array(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_i8_array(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace_back_with_arg_string<T: Copy>(this: *mut Self, __args: T) -> *mut string
-    where
-        string: NewWithZone<T, (), false, (), (), false>,
-    {
-        if vector::<string, allocator<string>>::size_string(this) != Self::capacity(this) {
-            allocator_traits::<allocator<string>>::construct_with_arg::<string, T, (), false, (), (), false>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_with_arg_string::<T>(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-
-    #[cfg(feature = "redline")]
-    #[inline]
-    pub unsafe fn emplace_back_with_arg_7(this: *mut Self, __args: *mut string_view) -> *mut string {
-        if vector::<string, allocator<string>>::size_string(this) != Self::capacity(this) {
-            allocator_traits::construct_with_arg_string_allocator_ref(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                *__args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_with_arg_14(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-}
-
-impl vector<u8, allocator<u8>> {
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn with_first_first_4<_ForwardIterator: Copy>(
-        __first: _ForwardIterator,
-        __last: _ForwardIterator,
-    ) -> Self
-    where
-        _ForwardIterator: Distance + UnwrapRange<*const i8>,
-    {
-        let mut this = Self { __layout: __vector_layout::new(), _of: PhantomData };
-        let n = <_ForwardIterator as Distance>::distance(__first, __last) as usize;
-        Self::__init_with_size_5(&raw mut this, __first, __last, n);
-        this
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn __init_with_size_5<_InputIterator: Copy>(
-        this: *mut Self,
-        __first: _InputIterator,
-        __last: _InputIterator,
-        __n: usize,
-    ) where
-        _InputIterator: UnwrapRange<*const i8>,
-    {
-        let mut guard = rt::room!(__exception_guard_noexceptions<VectorDestroyVectorJsType>);
-        __make_exception_guard(&raw mut guard, VectorDestroyVectorJsType::new(this));
-        if __n > 0 {
-            Self::__vallocate(this, __n);
-            Self::__construct_at_end_first_7(this, __first, __last, __n);
-        }
-        __exception_guard_noexceptions::__complete(&raw mut guard);
-    }
-
-    #[inline]
-    pub unsafe fn __insert_assign_n_unchecked_wrap_iter<T: Copy>(
-        this: *mut Self,
-        mut __first: __wrap_iter<*const T>,
-        __n: isize,
-        mut __position: *mut u8,
-    ) where
-        __temp_value<u8>: Construct<u8, T, *const T>,
-    {
-        let end_position = __position.offset(__n);
-        while __position != end_position {
-            {
-                rt::local!(
-                    __temp_value<u8>,
-                    tmp = <__temp_value<u8> as Construct<u8, T, *const T>>::construct(
-                        __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                        *__first.deref()
-                    )
-                );
-                *__position = *__temp_value::get(tmp);
-            }
-            __position = __position.add(1);
-            __wrap_iter::<*const T>::inc(&raw mut __first);
-        }
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __construct_at_end_first_7<_InputIterator: Copy>(
-        this: *mut Self,
-        __first: _InputIterator,
-        __last: _InputIterator,
-        __n: usize,
-    ) where
-        _InputIterator: UnwrapRange<*const i8>,
-    {
-        rt::scoped!(VectorConstructTransactionJsType, tx = VectorConstructTransactionJsType::new(this, __n));
-        tx.__pos = __uninitialized_allocator_copy_u8(
-            __vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        tx.__pos = __uninitialized_allocator_copy_raw_hash_set_iterator(
+            self.__layout.__alloc_mut(),
             __first,
             __last,
             tx.__pos,
@@ -12615,86 +10430,79 @@ impl vector<u8, allocator<u8>> {
 
 impl<_Tp: Copy, _Allocator: Copy> vector_2<_Tp, _Allocator> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
-        _Allocator: Deallocate<_Tp>,
+        vector_destroy_vector<_Tp, _Allocator, Self>: Call,
     {
-        vector_destroy_vector::<_Tp, _Allocator, vector_2<_Tp, _Allocator>>::call(&mut vector_destroy_vector::<
+        <vector_destroy_vector<_Tp, _Allocator, Self> as Call>::call(&Ptr::to(&mut vector_destroy_vector::<
             _Tp,
             _Allocator,
             vector_2<_Tp, _Allocator>,
-        >::new(this));
+        >::new(self.p())));
     }
 
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> __wrap_iter<*mut _Tp> {
-        Self::__make_iter(
-            this,
-            Self::__add_alignment_assumption(__vector_layout_2::__begin_ptr(&raw mut (*this).__layout)),
-        )
+    pub unsafe fn begin(&self) -> __wrap_iter<Ptr<_Tp>> {
+        self.__make_iter(Self::__add_alignment_assumption(self.__layout.__begin_ptr()))
     }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> __wrap_iter<*mut _Tp> {
-        Self::__make_iter(
-            this,
-            Self::__add_alignment_assumption(__vector_layout_2::__end_ptr(&raw mut (*this).__layout)),
-        )
+    pub unsafe fn end(&self) -> __wrap_iter<Ptr<_Tp>> {
+        self.__make_iter(Self::__add_alignment_assumption(self.__layout.__end_ptr()))
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { __vector_layout_2::__size(&raw const (*this).__layout) }
+    pub unsafe fn size(&self) -> usize { self.__layout.__size() }
 
     #[inline]
-    pub unsafe fn capacity(this: *const Self) -> usize { __vector_layout_2::__capacity(&raw const (*this).__layout) }
+    pub unsafe fn capacity(&self) -> usize { self.__layout.__capacity() }
 
     #[inline]
-    pub unsafe fn max_size(this: *const Self) -> usize {
-        allocator_traits::<_Allocator>::max_size::<_, _Tp>(__vector_layout_2::__alloc(&raw const (*this).__layout))
-            .min(isize::MAX as usize)
+    pub unsafe fn max_size(&self) -> usize {
+        allocator_traits::<_Allocator>::max_size::<_, _Tp>(self.__layout.__alloc()).min(isize::MAX as usize)
     }
 
     #[inline]
-    pub unsafe fn clear(this: *mut Self) {
-        Self::__base_destruct_at_end(this, __vector_layout_2::__begin_ptr(&raw mut (*this).__layout));
-    }
+    pub unsafe fn clear(&self) { self.__base_destruct_at_end(self.__layout.__begin_ptr()); }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn __vallocate(this: *mut Self, __n: usize)
+    pub unsafe fn __vallocate(&self, __n: usize)
     where
-        _Allocator: Allocate<_Tp>,
+        Ptr<_Allocator>: split_buffer::AllocateAtLeast<_Tp, allocator_traits<_Allocator>>,
     {
-        if __n > Self::max_size(this) {
+        if __n > self.max_size() {
             Self::__throw_length_error();
         }
         let allocation =
-            __allocate_at_least_mut::<_, _Tp>(__vector_layout_2::__alloc_mut(&raw mut (*this).__layout), __n);
-        __vector_layout_2::__set_layout(&raw mut (*this).__layout, allocation.ptr, 0, allocation.count);
+            <Ptr<_Allocator> as split_buffer::AllocateAtLeast<_Tp, allocator_traits<_Allocator>>>::__allocate_at_least(
+                self.__layout.__alloc_mut(),
+                __n,
+            );
+        self.__layout.__set_layout(allocation.ptr, 0, allocation.count);
     }
 
     #[inline]
-    pub unsafe fn __make_iter(this: *mut Self, __p: *mut _Tp) -> __wrap_iter<*mut _Tp> { __wrap_iter::with_value(__p) }
+    pub unsafe fn __make_iter(&self, __p: Ptr<_Tp>) -> __wrap_iter<Ptr<_Tp>> { __wrap_iter::with_value(__p) }
 
     #[inline]
-    pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut _Tp) {
+    pub unsafe fn __base_destruct_at_end(&self, __new_last: Ptr<_Tp>) {
         let soon_to_be_end = __new_last;
-        __vector_layout_2::__set_bound_using_pointer(&raw mut (*this).__layout, __new_last);
+        self.__layout.__set_bound_using_pointer(__new_last);
     }
 
     #[inline]
-    pub unsafe fn __throw_length_error() -> ! { __throw_length_error_2(c"vector".as_ptr()) }
+    pub unsafe fn __throw_length_error() -> ! { __throw_length_error_2(c"vector".p()) }
 
     #[inline]
-    pub unsafe fn __add_alignment_assumption(__p: *mut _Tp) -> *mut _Tp { __p }
+    pub unsafe fn __add_alignment_assumption(__p: Ptr<_Tp>) -> Ptr<_Tp> { __p }
 
     #[inline]
-    pub unsafe fn __recommend(this: *const Self, __new_size: usize) -> usize {
-        let ms = Self::max_size(this);
+    pub unsafe fn __recommend(&self, __new_size: usize) -> usize {
+        let ms = self.max_size();
         if __new_size > ms {
             Self::__throw_length_error();
         }
-        let cap = Self::capacity(this);
+        let cap = self.capacity();
         if cap >= ms / 2 {
             return ms;
         }
@@ -12703,1303 +10511,532 @@ impl<_Tp: Copy, _Allocator: Copy> vector_2<_Tp, _Allocator> {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn __construct_at_end(this: *mut Self, __n: usize)
+    pub unsafe fn __construct_at_end(&self, __n: usize)
     where
         VectorConstructTransaction<_Tp, _Allocator, Self>: rt::Destroy,
-        allocator_traits<_Allocator>: memory::Construct<*mut _Allocator, _Tp>,
+        Ptr<_Tp>: ConstructAt,
     {
-        rt::scoped!(VectorConstructTransaction<_Tp, _Allocator, Self>, tx = VectorConstructTransaction::<_Tp, _Allocator, vector_2<_Tp, _Allocator>>::new(this, __n));
+        rt::scoped!(VectorConstructTransaction<_Tp, _Allocator, Self>, tx = VectorConstructTransaction::<_Tp, _Allocator, vector_2<_Tp, _Allocator>>::new(self.p(), __n));
         let new_end = tx.__new_end;
         let mut pos = tx.__pos;
-        while pos as *const _Tp != new_end {
-            <allocator_traits<_Allocator> as memory::Construct<*mut _Allocator, _Tp>>::construct(
-                __vector_layout_2::__alloc_mut(&raw mut (*this).__layout),
-                pos,
-            );
+        while pos != new_end {
+            allocator_traits::<_Allocator>::construct::<_Tp, Ptr<_Allocator>>(self.__layout.__alloc_mut(), pos);
             pos = pos.add(1);
             tx.__pos = pos;
         }
     }
-}
 
-impl<T: Copy> vector<list<T, allocator<T>>, allocator<list<T, allocator<T>>>> {
     #[inline]
-    pub unsafe fn destroy_5(this: *mut Self) {
-        vector_destroy_vector::<
-            list<T, allocator<T>>,
-            allocator<list<T, allocator<T>>>,
-            vector<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>,
-        >::call_3(&mut vector_destroy_vector::<
-            list<T, allocator<T>>,
-            allocator<list<T, allocator<T>>>,
-            vector<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>,
-        >::new(this));
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn new_copy_list(__x: *const Self) -> Self
+    pub unsafe fn emplace_back<_Args0: Copy>(&self, __args: Ptr<_Tp>) -> Ptr<_Tp>
     where
-        VectorConstructTransaction<list<T, allocator<T>>, allocator<list<T, allocator<T>>>, Self>: rt::Destroy,
-        list<T, allocator<T>>: Ctor<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, _Args0, 0, 0, false>,
+        Self: EmplaceBackSlowPathWithArgsI32<_Tp, _Args0>,
     {
-        let mut this = Self {
-            __layout: __vector_layout::with_allocator(allocator_traits::select_on_container_copy_construction(
-                *__vector_layout::__alloc(&raw const (*__x).__layout),
-            )),
-            _of: PhantomData,
-        };
-        Self::__init_with_size_list(
-            &raw mut this,
-            __vector_layout::__begin_ptr(&raw const (*__x).__layout),
-            __vector_layout::__end_ptr(&raw const (*__x).__layout),
-            Self::size(__x),
-        );
-        this
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn push_back_list_2(this: *mut Self, __x: *mut list<T, allocator<T>>)
-    where
-        __split_buffer<list<T, allocator<T>>>: rt::Destroy,
-        __list_imp<T, allocator<T>>: DeleteNode<T>,
-    {
-        Self::emplace_back_list_2(this, __x);
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn push_back_list(this: *mut Self, __x: *mut list<T, allocator<T>>)
-    where
-        __split_buffer<list<T, allocator<T>>>: rt::Destroy,
-    {
-        Self::emplace_back_list(this, __x);
-    }
-
-    #[inline]
-    pub unsafe fn clear_3(this: *mut Self) {
-        Self::__base_destruct_at_end_list(this, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout));
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn __init_with_size_list(
-        this: *mut Self,
-        __first: *const list<T, allocator<T>>,
-        __last: *const list<T, allocator<T>>,
-        __n: usize,
-    ) where
-        VectorConstructTransaction<list<T, allocator<T>>, allocator<list<T, allocator<T>>>, Self>: rt::Destroy,
-        list<T, allocator<T>>: Ctor<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        let mut guard = rt::room::<
-            __exception_guard_noexceptions<
-                vector_destroy_vector<
-                    list<T, allocator<T>>,
-                    allocator<list<T, allocator<T>>>,
-                    vector<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>,
-                >,
-            >,
-        >();
-        __make_exception_guard(
-            &raw mut guard,
-            vector_destroy_vector::<
-                list<T, allocator<T>>,
-                allocator<list<T, allocator<T>>>,
-                vector<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>,
-            >::new(this),
-        );
-        if __n > 0 {
-            Self::__vallocate(this, __n);
-            Self::__construct_at_end_first_list(this, __first, __last, __n);
-        }
-        __exception_guard_noexceptions::__complete(&raw mut guard);
-    }
-
-    #[inline]
-    pub unsafe fn __base_destruct_at_end_list(this: *mut Self, __new_last: *mut list<T, allocator<T>>) {
-        let mut soon_to_be_end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-        while __new_last != soon_to_be_end {
-            soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits::destroy_list(*__vector_layout::__alloc_mut(&raw mut (*this).__layout), soon_to_be_end);
-        }
-        __vector_layout::__set_bound_using_pointer(&raw mut (*this).__layout, __new_last);
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn __construct_at_end_first_list(
-        this: *mut Self,
-        __first: *const list<T, allocator<T>>,
-        __last: *const list<T, allocator<T>>,
-        __n: usize,
-    ) where
-        VectorConstructTransaction<list<T, allocator<T>>, allocator<list<T, allocator<T>>>, Self>: rt::Destroy,
-        list<T, allocator<T>>: Ctor<*const list<T, allocator<T>>, 0, (), (), (), (), (), (), (), (), (), ()>,
-    {
-        rt::scoped!(
-            VectorConstructTransaction<list<T, allocator<T>>, allocator<list<T, allocator<T>>>, Self>,
-            tx = VectorConstructTransaction::<
-                list<T, allocator<T>>,
-                allocator<list<T, allocator<T>>>,
-                vector<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>,
-            >::new(this, __n)
-        );
-        tx.__pos = __uninitialized_allocator_copy_list::<T>(
-            __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            __first,
-            __last,
-            tx.__pos,
-        );
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn reserve_9(this: *mut Self, __n: usize)
-    where
-        __split_buffer<list<T, allocator<T>>>: rt::Destroy,
-        __list_imp<T, allocator<T>>: DeleteNode<T>,
-    {
-        if __n > Self::capacity(this) {
-            if __n > Self::max_size(this) {
-                Self::__throw_length_error();
-            }
-            rt::scoped!(
-                __split_buffer<list<T, allocator<T>>>,
-                v = __split_buffer::new(
-                    __n,
-                    Self::size(this),
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                )
+        if self.size() != self.capacity() {
+            allocator_traits::<_Allocator>::construct_with_arg::<_, _Args0, _, _, 0, 0, false>(
+                self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr(),
+                *__args,
             );
-            __vector_layout::<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>::__relocate_list_2(
-                &raw mut (*this).__layout,
-                &raw mut v,
-            );
-        }
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn reserve_8(this: *mut Self, __n: usize)
-    where
-        __split_buffer<list<T, allocator<T>>>: rt::Destroy,
-    {
-        if __n > Self::capacity(this) {
-            if __n > Self::max_size(this) {
-                Self::__throw_length_error();
-            }
-            rt::scoped!(
-                __split_buffer<list<T, allocator<T>>>,
-                v = __split_buffer::new(
-                    __n,
-                    Self::size(this),
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                )
-            );
-            __vector_layout::__relocate_list(&raw mut (*this).__layout, &raw mut v);
-        }
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_list_2(
-        this: *mut Self,
-        __args: *mut list<T, allocator<T>>,
-    ) -> *mut list<T, allocator<T>>
-    where
-        __split_buffer<list<T, allocator<T>>>: rt::Destroy,
-        __list_imp<T, allocator<T>>: DeleteNode<T>,
-    {
-        rt::scoped!(
-            __split_buffer<list<T, allocator<T>>>,
-            v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<list<T, allocator<T>>>>::construct_with_arg_list::<*mut list<T, allocator<T>>>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::<list<T, allocator<T>>, allocator<list<T, allocator<T>>>>::__relocate_list_2(
-            &raw mut (*this).__layout,
-            &raw mut v,
-        );
-        end
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_list(
-        this: *mut Self,
-        __args: *mut list<T, allocator<T>>,
-    ) -> *mut list<T, allocator<T>>
-    where
-        __split_buffer<list<T, allocator<T>>>: rt::Destroy,
-    {
-        rt::scoped!(
-            __split_buffer<list<T, allocator<T>>>,
-            v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<list<T, allocator<T>>>>::construct_with_arg_list::<*mut list<T, allocator<T>>>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate_list(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn emplace_back_list_2(this: *mut Self, __args: *mut list<T, allocator<T>>) -> *mut list<T, allocator<T>>
-    where
-        __split_buffer<list<T, allocator<T>>>: rt::Destroy,
-        __list_imp<T, allocator<T>>: DeleteNode<T>,
-    {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<list<T, allocator<T>>>>::construct_with_arg_list::<*mut list<T, allocator<T>>>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            Self::__emplace_back_slow_path_list_2(this, __args);
+            <Self as EmplaceBackSlowPathWithArgsI32<_Tp, _Args0>>::__emplace_back_slow_path(self, __args);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn emplace_back_list(this: *mut Self, __args: *mut list<T, allocator<T>>) -> *mut list<T, allocator<T>>
-    where
-        __split_buffer<list<T, allocator<T>>>: rt::Destroy,
-    {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<list<T, allocator<T>>>>::construct_with_arg_list::<*mut list<T, allocator<T>>>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_list(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-}
-
-impl<T: Copy, U: Copy> vector<pair<T, U>, allocator<pair<T, U>>> {
-    #[inline]
-    pub unsafe fn destroy_6(this: *mut Self)
-    where
-        U: Dtor<(), (), (), 0, 0, 0>,
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        vector_destroy_vector::<pair<T, U>, allocator<pair<T, U>>, vector<pair<T, U>, allocator<pair<T, U>>>>::call_7(&mut vector_destroy_vector::<pair<T, U>, allocator<pair<T, U>>, vector<pair<T, U>, allocator<pair<T, U>>>>::new(this));
-    }
-
-    #[inline]
-    pub unsafe fn destroy_5(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        vector_destroy_vector::<pair<T, U>, allocator<pair<T, U>>, vector<pair<T, U>, allocator<pair<T, U>>>>::call_6(&mut vector_destroy_vector::<pair<T, U>, allocator<pair<T, U>>, vector<pair<T, U>, allocator<pair<T, U>>>>::new(this));
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn assign_first_pair(this: *mut Self, __first: *const pair<T, U>, __last: *const pair<T, U>)
-    where
-        VectorConstructTransaction<pair<T, U>, allocator<pair<T, U>>, Self>: rt::Destroy,
-    {
-        Self::__assign_with_size_pair(this, __first, __last, distance(__first, __last));
-    }
-
-    #[inline]
-    pub unsafe fn clear_4(this: *mut Self)
-    where
-        U: Dtor<(), (), (), 0, 0, 0>,
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        Self::__base_destruct_at_end_pair(this, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout));
-    }
-
-    #[inline]
-    pub unsafe fn clear_3(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        Self::__base_destruct_at_end_pair_2(this, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout));
-    }
-
-    #[inline]
-    pub unsafe fn __base_destruct_at_end_pair(this: *mut Self, __new_last: *mut pair<T, U>)
-    where
-        U: Dtor<(), (), (), 0, 0, 0>,
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        let mut soon_to_be_end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-        while __new_last != soon_to_be_end {
-            soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits::destroy_pair(*__vector_layout::__alloc_mut(&raw mut (*this).__layout), soon_to_be_end);
-        }
-        __vector_layout::__set_bound_using_pointer(&raw mut (*this).__layout, __new_last);
-    }
-
-    #[inline]
-    pub unsafe fn __base_destruct_at_end_pair_2(this: *mut Self, __new_last: *mut pair<T, U>)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        let mut soon_to_be_end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-        while __new_last != soon_to_be_end {
-            soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits::destroy_pair_2(*__vector_layout::__alloc_mut(&raw mut (*this).__layout), soon_to_be_end);
-        }
-        __vector_layout::__set_bound_using_pointer(&raw mut (*this).__layout, __new_last);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn assign_value_pair(this: *mut Self, __x: *const Self) -> *mut Self
-    where
-        VectorConstructTransaction<pair<T, U>, allocator<pair<T, U>>, Self>: rt::Destroy,
-    {
-        if this as *const Self != __x {
-            Self::assign_first_pair(
-                this,
-                __vector_layout::__begin_ptr(&raw const (*__x).__layout),
-                __vector_layout::__end_ptr(&raw const (*__x).__layout),
-            );
-        }
-        this
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __assign_with_size_pair(
-        this: *mut Self,
-        __first: *const pair<T, U>,
-        __last: *const pair<T, U>,
-        __n: isize,
-    ) where
-        VectorConstructTransaction<pair<T, U>, allocator<pair<T, U>>, Self>: rt::Destroy,
-    {
-        let new_size = __n as usize;
-        if new_size <= Self::capacity(this) {
-            let size = Self::size(this);
-            if new_size > size {
-                let mid =
-                    __copy_n(__first, size as isize, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)).__in;
-                Self::__construct_at_end_first_ptr(this, mid, __last, new_size.wrapping_sub(size));
-            } else {
-                let m = __copy_4::<_, _, _, __unwrap_iter_impl<*const pair<T, U>>>(
-                    __first,
-                    __last,
-                    __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout),
-                )
-                .__out;
-                Self::__destruct_at_end(this, m);
-            }
-        } else {
-            Self::__vdeallocate(this);
-            Self::__vallocate(this, Self::__recommend(this, new_size));
-            Self::__construct_at_end_first_ptr(this, __first, __last, new_size);
-        }
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_ref_ref_2<_Args1: Copy, V: Copy, W: Copy>(
-        this: *mut Self,
-        __args: *mut V,
-        __args_2: *mut W,
-    ) -> *mut pair<T, U>
-    where
-        __split_buffer<pair<T, U>>: rt::Destroy,
-        *mut pair<T, U>: ConstructAt<V, *mut W, *mut V, _Args1>,
-    {
-        rt::scoped!(
-            __split_buffer<pair<T, U>>,
-            v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<pair<T, U>>>::construct_with_2_args::<
-            pair<T, U>,
-            *mut V,
-            _Args1,
-            allocator<pair<T, U>>,
-            V,
-            *mut W,
-        >(*__vector_layout::__alloc_mut(&raw mut (*this).__layout), end, *__args, __args_2);
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn erase_pair(
-        this: *mut Self,
-        __position: __wrap_iter<*const pair<T, U>>,
-    ) -> __wrap_iter<*mut pair<T, U>> {
-        rt::check!(!eq_wrap_iter_ptr(__position, Self::end_mut(this)), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:1104: libc++ Hardening assertion __position != end() failed: vector::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
-        let ps = sub_wrap_iter(__position, Self::cbegin(this));
-        let p = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout).offset(ps);
-        Self::__destruct_at_end(this, move_ptr(p.add(1), __vector_layout::__end_ptr_mut(&raw mut (*this).__layout), p));
-        Self::__make_iter(this, p)
-    }
-}
-
-impl<T: Copy> vector<pair<string, T>, allocator<pair<string, T>>> {
-    #[inline]
-    pub unsafe fn destroy_7(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        vector_destroy_vector::<
-            pair<string, T>,
-            allocator<pair<string, T>>,
-            vector<pair<string, T>, allocator<pair<string, T>>>,
-        >::call_3(&mut vector_destroy_vector::<
-            pair<string, T>,
-            allocator<pair<string, T>>,
-            vector<pair<string, T>, allocator<pair<string, T>>>,
-        >::new(this));
-    }
-
-    #[cfg(feature = "redline")]
-    #[inline]
-    pub unsafe fn new_copy_string_pair(__x: *const Self) -> Self
-    where
-        VectorConstructTransaction<pair<string, T>, allocator<pair<string, T>>, Self>: rt::Destroy,
-        T: NewWithZone<*const T, (), false, (), (), false>,
-    {
-        let mut this = Self {
-            __layout: __vector_layout::with_allocator(allocator_traits::select_on_container_copy_construction(
-                *__vector_layout::__alloc(&raw const (*__x).__layout),
-            )),
-            _of: PhantomData,
-        };
-        Self::__init_with_size_string_ptr(
-            &raw mut this,
-            __vector_layout::__begin_ptr(&raw const (*__x).__layout),
-            __vector_layout::__end_ptr(&raw const (*__x).__layout),
-            Self::size(__x),
-        );
-        this
-    }
-
-    #[inline]
-    pub unsafe fn assign_move_string(this: *mut Self, __x: *mut Self) -> *mut Self
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        Self::__move_assign_string(this, __x, rt::zeroed!(false_type));
-        this
-    }
-
-    #[cfg(feature = "redline")]
-    #[inline]
-    pub unsafe fn assign_first_string_pair(
-        this: *mut Self,
-        __first: *const pair<string, T>,
-        __last: *const pair<string, T>,
-    ) where
-        VectorConstructTransaction<pair<string, T>, allocator<pair<string, T>>, Self>: rt::Destroy,
-        T: OpAssign<*const T, (), (), ()> + NewWithZone<*const T, (), false, (), (), false> + Dtor<(), (), (), 0, 0, 0>,
-    {
-        Self::__assign_with_size_string_pair(this, __first, __last, distance(__first, __last));
-    }
-
-    #[inline]
-    pub unsafe fn clear_6(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        Self::__base_destruct_at_end_string_pair_ptr(this, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout));
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __init_with_size_string_ptr(
-        this: *mut Self,
-        __first: *const pair<string, T>,
-        __last: *const pair<string, T>,
-        __n: usize,
-    ) where
-        VectorConstructTransaction<pair<string, T>, allocator<pair<string, T>>, Self>: rt::Destroy,
-        T: NewWithZone<*const T, (), false, (), (), false>,
-    {
-        let mut guard = rt::room::<
-            __exception_guard_noexceptions<
-                vector_destroy_vector<
-                    pair<string, T>,
-                    allocator<pair<string, T>>,
-                    vector<pair<string, T>, allocator<pair<string, T>>>,
-                >,
-            >,
-        >();
-        __make_exception_guard(
-            &raw mut guard,
-            vector_destroy_vector::<
-                pair<string, T>,
-                allocator<pair<string, T>>,
-                vector<pair<string, T>, allocator<pair<string, T>>>,
-            >::new(this),
-        );
-        if __n > 0 {
-            Self::__vallocate(this, __n);
-            Self::__construct_at_end_first_string_ptr(this, __first, __last, __n);
-        }
-        __exception_guard_noexceptions::__complete(&raw mut guard);
-    }
-
-    #[inline]
-    pub unsafe fn __destruct_at_end_string(this: *mut Self, __new_last: *mut pair<string, T>)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        Self::__base_destruct_at_end_pair(this, __new_last);
-    }
-
-    #[inline]
-    pub unsafe fn __base_destruct_at_end_string_pair_ptr(this: *mut Self, __new_last: *mut pair<string, T>)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        let mut soon_to_be_end: *mut pair<string, T> = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-        while __new_last != soon_to_be_end {
-            soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits::<allocator<pair<string, T>>>::destroy_pair::<string, T>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                soon_to_be_end,
-            );
-        }
-        __vector_layout::__set_bound_using_pointer(&raw mut (*this).__layout, __new_last);
-    }
-
-    #[inline]
-    pub unsafe fn __vdeallocate_5(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        if !__vector_layout::__begin_ptr_mut(&raw mut (*this).__layout).is_null() {
-            Self::clear_4(this);
-            allocator_traits::deallocate(
-                __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout),
-                Self::capacity(this),
-            );
-            __vector_layout::__reset_without_allocator(&raw mut (*this).__layout);
-        }
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __construct_at_end_first_string_ptr(
-        this: *mut Self,
-        __first: *const pair<string, T>,
-        __last: *const pair<string, T>,
-        __n: usize,
-    ) where
-        VectorConstructTransaction<pair<string, T>, allocator<pair<string, T>>, Self>: rt::Destroy,
-        T: NewWithZone<*const T, (), false, (), (), false>,
-    {
-        rt::scoped!(
-            VectorConstructTransaction<pair<string, T>, allocator<pair<string, T>>, Self>,
-            tx = VectorConstructTransaction::<
-                pair<string, T>,
-                allocator<pair<string, T>>,
-                vector<pair<string, T>, allocator<pair<string, T>>>,
-            >::new(this, __n)
-        );
-        tx.__pos = __uninitialized_allocator_copy_string_pair(
-            __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            __first,
-            __last,
-            tx.__pos,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __move_assign_string(this: *mut Self, __c: *mut Self, p2: false_type)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        Self::__vdeallocate_5(this);
-        Self::__move_assign_alloc(this, __c); // this can throw
-        __vector_layout::__move_assign_without_allocator(&raw mut (*this).__layout, &raw mut (*__c).__layout);
-    }
-
-    #[cfg(feature = "redline")]
-    #[inline]
-    pub unsafe fn assign_value_string_pair(this: *mut Self, __x: *const Self) -> *mut Self
-    where
-        VectorConstructTransaction<pair<string, T>, allocator<pair<string, T>>, Self>: rt::Destroy,
-        T: OpAssign<*const T, (), (), ()> + NewWithZone<*const T, (), false, (), (), false> + Dtor<(), (), (), 0, 0, 0>,
-    {
-        if this as *const Self != __x {
-            Self::assign_first_string_pair(
-                this,
-                __vector_layout::__begin_ptr(&raw const (*__x).__layout),
-                __vector_layout::__end_ptr(&raw const (*__x).__layout),
-            );
-        }
-        this
-    }
-
-    #[cfg(feature = "redline")]
-    #[inline]
-    pub unsafe fn __assign_with_size_string_pair(
-        this: *mut Self,
-        __first: *const pair<string, T>,
-        __last: *const pair<string, T>,
-        __n: isize,
-    ) where
-        VectorConstructTransaction<pair<string, T>, allocator<pair<string, T>>, Self>: rt::Destroy,
-        T: OpAssign<*const T, (), (), ()> + NewWithZone<*const T, (), false, (), (), false> + Dtor<(), (), (), 0, 0, 0>,
-    {
-        let new_size = __n as usize;
-        if new_size <= Self::capacity(this) {
-            let size = Self::size(this);
-            if new_size > size {
-                let mid = __copy_n_string(
-                    __first,
-                    size as isize,
-                    __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout),
-                )
-                .__in;
-                Self::__construct_at_end_first_string_ptr(this, mid, __last, new_size.wrapping_sub(size));
-            } else {
-                let m =
-                    __copy_string(__first, __last, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout)).__out;
-                Self::__destruct_at_end_string(this, m);
-            }
-        } else {
-            Self::__vdeallocate_5(this);
-            Self::__vallocate(this, Self::__recommend(this, new_size));
-            Self::__construct_at_end_first_string_ptr(this, __first, __last, new_size);
-        }
-    }
-}
-
-impl<T: Copy, U: Copy, V: Copy> vector<tuple<T, U, V>, allocator<tuple<T, U, V>>> {
-    #[inline]
-    pub unsafe fn destroy_5(this: *mut Self)
-    where
-        V: Dtor<(), (), (), 0, 0, 0>,
-        U: Dtor<(), (), (), 0, 0, 0>,
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        vector_destroy_vector::<
-            tuple<T, U, V>,
-            allocator<tuple<T, U, V>>,
-            vector<tuple<T, U, V>, allocator<tuple<T, U, V>>>,
-        >::call_3(&mut vector_destroy_vector::<
-            tuple<T, U, V>,
-            allocator<tuple<T, U, V>>,
-            vector<tuple<T, U, V>, allocator<tuple<T, U, V>>>,
-        >::new(this));
-    }
-
-    #[inline]
-    pub unsafe fn clear_3(this: *mut Self)
-    where
-        V: Dtor<(), (), (), 0, 0, 0>,
-        U: Dtor<(), (), (), 0, 0, 0>,
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        Self::__base_destruct_at_end_tuple(this, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout));
-    }
-
-    #[inline]
-    pub unsafe fn __base_destruct_at_end_tuple(this: *mut Self, __new_last: *mut tuple<T, U, V>)
-    where
-        V: Dtor<(), (), (), 0, 0, 0>,
-        U: Dtor<(), (), (), 0, 0, 0>,
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        let mut soon_to_be_end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-        while __new_last != soon_to_be_end {
-            soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits::<allocator<tuple<T, U, V>>>::destroy_tuple(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                soon_to_be_end,
-            );
-        }
-        __vector_layout::__set_bound_using_pointer(&raw mut (*this).__layout, __new_last);
-    }
-}
-
-impl<T: Copy>
-    vector<
-        tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-        allocator<tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
-    >
-{
-    #[inline]
-    pub unsafe fn destroy_6(this: *mut Self) {
-        vector_destroy_vector::<
-            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-            allocator<tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
-            vector<
-                tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-                allocator<tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
-            >,
-        >::call_6(&mut vector_destroy_vector::<
-            tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-            allocator<tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
-            vector<
-                tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-                allocator<tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>>,
-            >,
-        >::new(this));
-    }
-
-    #[inline]
-    pub unsafe fn clear_4(this: *mut Self) {
-        Self::__base_destruct_at_end_string_tuple(this, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout));
-    }
-
-    #[inline]
-    pub unsafe fn __base_destruct_at_end_string_tuple(
-        this: *mut Self,
-        __new_last: *mut tuple<string, Flags<i32, i32, i32>, vector<T, allocator<T>>>,
-    ) {
-        let mut soon_to_be_end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-        while __new_last != soon_to_be_end {
-            soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits::destroy_string_tuple(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                soon_to_be_end,
-            );
-        }
-        __vector_layout::__set_bound_using_pointer(&raw mut (*this).__layout, __new_last);
+        self.__layout.__end_ptr().sub(1)
     }
 }
 
 impl<T: Copy> vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>> {
     #[inline]
-    pub unsafe fn destroy_5(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        vector_destroy_vector::<
+    pub unsafe fn destroy_5(&self) {
+        Ptr::to(&mut vector_destroy_vector::<
             unique_ptr<T, default_delete<T>>,
             allocator<unique_ptr<T, default_delete<T>>>,
             vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>,
-        >::call_3(&mut vector_destroy_vector::<
+        >::new(self.p()))
+        .call_5();
+    }
+
+    #[inline]
+    pub unsafe fn destroy_6(&self)
+    where
+        T: Destroy_3,
+    {
+        Ptr::to(&mut vector_destroy_vector::<
             unique_ptr<T, default_delete<T>>,
             allocator<unique_ptr<T, default_delete<T>>>,
             vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>,
-        >::new(this));
+        >::new(self.p()))
+        .call_6();
     }
 
     #[inline]
-    pub unsafe fn destroy_8(this: *mut Self) {
-        vector_destroy_vector::<
-            unique_ptr<T, default_delete<T>>,
-            allocator<unique_ptr<T, default_delete<T>>>,
-            vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>,
-        >::call_7(&mut vector_destroy_vector::<
-            unique_ptr<T, default_delete<T>>,
-            allocator<unique_ptr<T, default_delete<T>>>,
-            vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>,
-        >::new(this));
-    }
+    pub unsafe fn clear_4(&self) { self.__base_destruct_at_end_unique_ptr(self.__layout.__begin_ptr_mut()); }
 
-    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn destroy_7(this: *mut Self)
+    pub unsafe fn clear_5(&self)
     where
-        T: Destroy,
+        T: Destroy_3,
     {
-        vector_destroy_vector::<
-            unique_ptr<T, default_delete<T>>,
-            allocator<unique_ptr<T, default_delete<T>>>,
-            vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>,
-        >::call_8(&mut vector_destroy_vector::<
-            unique_ptr<T, default_delete<T>>,
-            allocator<unique_ptr<T, default_delete<T>>>,
-            vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>,
-        >::new(this));
+        self.__base_destruct_at_end_unique_ptr_2(self.__layout.__begin_ptr_mut());
     }
 
     #[inline]
-    pub unsafe fn destroy_6(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        vector_destroy_vector::<
-            unique_ptr<T, default_delete<T>>,
-            allocator<unique_ptr<T, default_delete<T>>>,
-            vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>,
-        >::call_6(&mut vector_destroy_vector::<
-            unique_ptr<T, default_delete<T>>,
-            allocator<unique_ptr<T, default_delete<T>>>,
-            vector<unique_ptr<T, default_delete<T>>, allocator<unique_ptr<T, default_delete<T>>>>,
-        >::new(this));
-    }
-
-    #[inline]
-    pub unsafe fn clear_3(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        Self::__base_destruct_at_end_unique_ptr(this, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout));
-    }
-
-    #[inline]
-    pub unsafe fn clear_6(this: *mut Self) {
-        Self::__base_destruct_at_end_unique_ptr_2(this, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout));
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn clear_7(this: *mut Self)
-    where
-        T: Destroy,
-    {
-        Self::__base_destruct_at_end_unique_ptr_4(this, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout));
-    }
-
-    #[inline]
-    pub unsafe fn clear_4(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        Self::__base_destruct_at_end_unique_ptr_3(this, __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout));
-    }
-
-    #[inline]
-    pub unsafe fn __destruct_at_end_unique_ptr(this: *mut Self, __new_last: *mut unique_ptr<T, default_delete<T>>)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        Self::__base_destruct_at_end_unique_ptr(this, __new_last);
-    }
-
-    #[inline]
-    pub unsafe fn __base_destruct_at_end_unique_ptr(this: *mut Self, __new_last: *mut unique_ptr<T, default_delete<T>>)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        let mut soon_to_be_end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
+    pub unsafe fn __base_destruct_at_end_unique_ptr(&self, __new_last: Ptr<unique_ptr<T, default_delete<T>>>) {
+        let mut soon_to_be_end = self.__layout.__end_ptr_mut();
         while __new_last != soon_to_be_end {
             soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits::<allocator<unique_ptr<T, default_delete<T>>>>::destroy_unique_ptr(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                soon_to_be_end,
-            );
+            allocator_traits::destroy_unique_ptr(*self.__layout.__alloc_mut(), soon_to_be_end);
         }
-        __vector_layout::__set_bound_using_pointer(&raw mut (*this).__layout, __new_last);
+        self.__layout.__set_bound_using_pointer(__new_last);
     }
 
     #[inline]
-    pub unsafe fn __base_destruct_at_end_unique_ptr_2(
-        this: *mut Self,
-        __new_last: *mut unique_ptr<T, default_delete<T>>,
-    ) {
-        let mut soon_to_be_end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-        while __new_last != soon_to_be_end {
-            soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits::destroy_unique_ptr_3(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                soon_to_be_end,
-            );
-        }
-        __vector_layout::__set_bound_using_pointer(&raw mut (*this).__layout, __new_last);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __base_destruct_at_end_unique_ptr_4(
-        this: *mut Self,
-        __new_last: *mut unique_ptr<T, default_delete<T>>,
-    ) where
-        T: Destroy,
+    pub unsafe fn __base_destruct_at_end_unique_ptr_2(&self, __new_last: Ptr<unique_ptr<T, default_delete<T>>>)
+    where
+        T: Destroy_3,
     {
-        let mut soon_to_be_end = __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
+        let mut soon_to_be_end = self.__layout.__end_ptr_mut();
         while __new_last != soon_to_be_end {
             soon_to_be_end = soon_to_be_end.sub(1);
             allocator_traits::<allocator<unique_ptr<T, default_delete<T>>>>::destroy_unique_ptr_2(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+                *self.__layout.__alloc_mut(),
                 soon_to_be_end,
             );
         }
-        __vector_layout::__set_bound_using_pointer(&raw mut (*this).__layout, __new_last);
-    }
-
-    #[inline]
-    pub unsafe fn __base_destruct_at_end_unique_ptr_3(
-        this: *mut Self,
-        __new_last: *mut unique_ptr<T, default_delete<T>>,
-    ) where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        let mut soon_to_be_end: *mut unique_ptr<T, default_delete<T>> =
-            __vector_layout::__end_ptr_mut(&raw mut (*this).__layout);
-        while __new_last != soon_to_be_end {
-            soon_to_be_end = soon_to_be_end.sub(1);
-            allocator_traits::<allocator<unique_ptr<T, default_delete<T>>>>::destroy_unique_ptr(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                soon_to_be_end,
-            );
-        }
-        __vector_layout::__set_bound_using_pointer(&raw mut (*this).__layout, __new_last);
-    }
-
-    #[inline]
-    pub unsafe fn erase_unique_ptr(
-        this: *mut Self,
-        __position: __wrap_iter<*const unique_ptr<T, default_delete<T>>>,
-    ) -> __wrap_iter<*mut unique_ptr<T, default_delete<T>>>
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        rt::check!(!eq_wrap_iter_ptr(__position, Self::end_mut(this)), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:1104: libc++ Hardening assertion __position != end() failed: vector::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
-        let ps = sub_wrap_iter(__position, Self::cbegin(this));
-        let p = __vector_layout::__begin_ptr_mut(&raw mut (*this).__layout).offset(ps);
-        Self::__destruct_at_end_unique_ptr(
-            this,
-            move_unique_ptr(p.add(1), __vector_layout::__end_ptr_mut(&raw mut (*this).__layout), p),
-        );
-        Self::__make_iter(this, p)
+        self.__layout.__set_bound_using_pointer(__new_last);
     }
 }
 
-impl<T: Copy, U: Copy> vector<shared_ptr<T, U>, allocator<shared_ptr<T, U>>> {
-    #[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+impl<T: Copy> vector<Ptr<T>, allocator<Ptr<T>>> {
+    #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn new_copy_vector_5(__x: *const Self) -> Self
+    pub unsafe fn from_initializer_list_ptr(__il: initializer_list<Ptr<T>>) -> Self
     where
-        VectorConstructTransaction<shared_ptr<T, U>, allocator<shared_ptr<T, U>>, Self>: rt::Destroy,
+        VectorConstructTransaction<Ptr<T>, allocator<Ptr<T>>, Self>: rt::Destroy,
+        __exception_guard_exceptions<vector_destroy_vector<Ptr<T>, allocator<Ptr<T>>, Self>>: rt::Destroy,
     {
-        let mut this = Self {
-            __layout: __vector_layout::with_allocator(allocator_traits::select_on_container_copy_construction(
-                *__vector_layout::__alloc(&raw const (*__x).__layout),
-            )),
-            _of: PhantomData,
-        };
-        Self::__init_with_size_ptr_5(
-            &raw mut this,
-            __vector_layout::__begin_ptr(&raw const (*__x).__layout),
-            __vector_layout::__end_ptr(&raw const (*__x).__layout),
-            Self::size(__x),
-        );
+        let this = Self { __layout: __vector_layout::new(), _of: PhantomData };
+        this.__init_with_size_4::<Ptr<Ptr<T>>>(__il.begin(), __il.end(), __il.size());
         this
     }
 
-    #[cfg(feature = "v8")]
+    #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn push_back_copy_7(this: *mut Self, __x: *const shared_ptr<T, U>)
+    pub unsafe fn __emplace_back_assume_capacity_ptr<U: Copy>(&self, __args: Ptr<Ptr<T>>)
     where
-        __split_buffer<shared_ptr<T, U>>: rt::Destroy,
-    {
-        Self::emplace_back_with_arg_7(this, __x);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __init_with_size_ptr_5(
-        this: *mut Self,
-        __first: *const shared_ptr<T, U>,
-        __last: *const shared_ptr<T, U>,
-        __n: usize,
-    ) where
-        VectorConstructTransaction<shared_ptr<T, U>, allocator<shared_ptr<T, U>>, Self>: rt::Destroy,
-    {
-        let mut guard = rt::room::<
-            __exception_guard_noexceptions<
-                vector_destroy_vector<
-                    shared_ptr<T, U>,
-                    allocator<shared_ptr<T, U>>,
-                    vector<shared_ptr<T, U>, allocator<shared_ptr<T, U>>>,
-                >,
-            >,
-        >();
-        __make_exception_guard(
-            &raw mut guard,
-            vector_destroy_vector::<
-                shared_ptr<T, U>,
-                allocator<shared_ptr<T, U>>,
-                vector<shared_ptr<T, U>, allocator<shared_ptr<T, U>>>,
-            >::new(this),
-        );
-        if __n > 0 {
-            Self::__vallocate(this, __n);
-            Self::__construct_at_end_first_ptr_3(this, __first, __last, __n);
-        }
-        __exception_guard_noexceptions::__complete(&raw mut guard);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn __construct_at_end_first_ptr_3(
-        this: *mut Self,
-        __first: *const shared_ptr<T, U>,
-        __last: *const shared_ptr<T, U>,
-        __n: usize,
-    ) where
-        VectorConstructTransaction<shared_ptr<T, U>, allocator<shared_ptr<T, U>>, Self>: rt::Destroy,
+        VectorConstructTransaction<Ptr<T>, allocator<Ptr<T>>, Self>: rt::Destroy,
+        Ptr<Ptr<T>>: ConstructAtJsonObject<Ptr<T>, Ptr<U>>,
     {
         rt::scoped!(
-            VectorConstructTransaction<shared_ptr<T, U>, allocator<shared_ptr<T, U>>, Self>,
-            tx = VectorConstructTransaction::<
-                shared_ptr<T, U>,
-                allocator<shared_ptr<T, U>>,
-                vector<shared_ptr<T, U>, allocator<shared_ptr<T, U>>>,
-            >::new(this, __n)
-        );
-        tx.__pos = __uninitialized_allocator_copy_allocator_8(
-            __vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            __first,
-            __last,
-            tx.__pos,
-        );
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_11(
-        this: *mut Self,
-        __args: *const shared_ptr<T, U>,
-    ) -> *mut shared_ptr<T, U>
-    where
-        __split_buffer<shared_ptr<T, U>>: rt::Destroy,
-    {
-        rt::scoped!(
-            __split_buffer<shared_ptr<T, U>>,
-            v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+            VectorConstructTransaction<Ptr<T>, allocator<Ptr<T>>, Self>,
+            tx = VectorConstructTransaction::<Ptr<T>, allocator<Ptr<T>>, vector<Ptr<T>, allocator<Ptr<T>>>>::new(
+                self.p(),
+                1
             )
         );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::construct_with_arg(*__vector_layout::__alloc_mut(&raw mut (*this).__layout), end, *__args);
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
-        end
+        allocator_traits::<allocator<Ptr<T>>>::construct_with_arg_2::<_, Ptr<U>, _, _>(
+            *self.__layout.__alloc_mut(),
+            tx.__pos,
+            *__args,
+        );
+        tx.__pos = tx.__pos.add(1);
+    }
+
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn __move_range_ptr(&self, __from_s: Ptr<Ptr<T>>, __from_e: Ptr<Ptr<T>>, __to: Ptr<Ptr<T>>)
+    where
+        VectorConstructTransaction<Ptr<T>, allocator<Ptr<T>>, Self>: rt::Destroy,
+        Ptr<Ptr<T>>: ConstructAtJsonObject<Ptr<T>, Ptr<T>>,
+    {
+        let old_last: Ptr<Ptr<T>> = self.__layout.__end_ptr_mut();
+        let n: isize = rt::ptr_diff(old_last, __to);
+        {
+            let mut i = __from_s.offset(n);
+            rt::scoped!(
+                VectorConstructTransaction<Ptr<T>, allocator<Ptr<T>>, Self>,
+                tx = VectorConstructTransaction::<Ptr<T>, allocator<Ptr<T>>, vector<Ptr<T>, allocator<Ptr<T>>>>::new(
+                    self.p(),
+                    rt::ptr_diff(__from_e, i) as usize
+                )
+            );
+            let mut pos = tx.__pos;
+            while i < __from_e {
+                allocator_traits::<allocator<Ptr<T>>>::construct_with_arg_2::<_, Ptr<T>, _, _>(
+                    *self.__layout.__alloc_mut(),
+                    pos,
+                    *i,
+                );
+                i = i.add(1);
+                pos = pos.add(1);
+                tx.__pos = pos;
+            }
+        }
+        move_backward_ptr_ptr(__from_s, __from_s.offset(n), old_last);
+    }
+
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn emplace_ptr<U: Copy>(
+        &self,
+        __position: __wrap_iter<Ptr<Ptr<T>>>,
+        __args: Ptr<Ptr<T>>,
+    ) -> __wrap_iter<Ptr<Ptr<T>>>
+    where
+        VectorConstructTransaction<Ptr<T>, allocator<Ptr<T>>, Self>: rt::Destroy,
+        SplitBufferConstructTransaction<Ptr<T>, allocator<Ptr<T>>, __split_buffer<Ptr<T>>>: rt::Destroy,
+        __split_buffer<Ptr<T>>: rt::Destroy,
+        Ptr<Ptr<T>>: ConstructAtJsonObject<Ptr<T>, Ptr<U>> + ConstructAtJsonObject<Ptr<T>, Ptr<T>>,
+    {
+        let mut p: Ptr<Ptr<T>> = self.__layout.__begin_ptr_mut().offset(sub_wrap_iter(__position, self.begin_mut()));
+        if self.size() != self.capacity() {
+            let end: Ptr<Ptr<T>> = self.__layout.__end_ptr_mut();
+            if p == end {
+                self.__emplace_back_assume_capacity_ptr::<U>(__args);
+            } else {
+                rt::local!(tmp, __temp_value<Ptr<T>>);
+                tmp.construct_2::<Ptr<U>, Ptr<T>>(self.__layout.__alloc_mut(), *__args);
+                self.__move_range_ptr(p, end, p.add(1));
+                *p.m() = *tmp.get();
+            }
+        } else {
+            rt::scoped!(
+                __split_buffer<Ptr<T>>,
+                v = __split_buffer::new_2(
+                    self.__recommend_2(self.size().wrapping_add(1)),
+                    rt::ptr_diff(p, self.__layout.__begin_ptr_mut()) as usize,
+                    *self.__layout.__alloc_mut()
+                )
+            );
+            v.emplace_back_ptr::<U>(__args);
+            p = self.__layout.__relocate_with_pivot_split_buffer_ref_2(v.p(), p);
+        }
+        self.__make_iter(p)
+    }
+}
+
+impl vector<u8, allocator<u8>> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn assign_initializer_list_initializer_list_3(&self, __il: initializer_list<u8>) -> Ptr<Self> {
+        self.assign_first::<_, u8>(__il.begin(), __il.end());
+        self.p()
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn emplace_back_with_arg_7(this: *mut Self, __args: *const shared_ptr<T, U>) -> *mut shared_ptr<T, U>
+    pub unsafe fn insert_copy_with_last_wrap_iter_wrap_iter_wrap_iter(
+        &self,
+        __position: __wrap_iter<Ptr<u8>>,
+        __first: __wrap_iter<Ptr<u8>>,
+        __last: __wrap_iter<Ptr<u8>>,
+    ) -> __wrap_iter<Ptr<u8>> {
+        self.__insert_with_size::<_, u8>(__position, __first, __last, distance(__first, __last))
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn insert_copy_with_last_str(
+        &self,
+        __position: __wrap_iter<Ptr<u8>>,
+        __first: Ptr<u8>,
+        __last: Ptr<u8>,
+    ) -> __wrap_iter<Ptr<u8>> {
+        self.__insert_with_size::<_, u8>(__position, __first, __last, distance(__first, __last))
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn insert_copy_with_last_wrap_iter_wrap_iter_str<T: Copy>(
+        &self,
+        __position: __wrap_iter<Ptr<u8>>,
+        __first: __wrap_iter<Ptr<T>>,
+        __last: __wrap_iter<Ptr<T>>,
+    ) -> __wrap_iter<Ptr<u8>>
     where
-        __split_buffer<shared_ptr<T, U>>: rt::Destroy,
+        Ptr<u8>: ConstructAtChunkSourceChunk<T, Ptr<T>, 0, 0, false>,
     {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::construct_with_arg(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                *__args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_with_arg_11(this, __args);
+        self.__insert_with_size_3(__position, __first, __last, distance(__first, __last))
+    }
+
+    #[inline]
+    pub unsafe fn __insert_assign_n_unchecked_wrap_iter<T: Copy>(
+        &self,
+        __first: __wrap_iter<Ptr<T>>,
+        __n: isize,
+        mut __position: Ptr<u8>,
+    ) where
+        Ptr<u8>: ConstructAtChunkSourceChunk<T, Ptr<T>, 0, 0, false>,
+    {
+        let end_position = __position.offset(__n);
+        while __position != end_position {
+            {
+                rt::local!(
+                    __temp_value<u8>,
+                    tmp = __temp_value::<u8>::construct::<Ptr<T>, T>(self.__layout.__alloc_mut(), *__first.deref())
+                );
+                *__position.m() = *tmp.get();
+            }
+            __position = __position.add(1);
+            __first.inc();
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn assign_value_vector_2(&self, __x: Ptr<Self>) -> Ptr<Self> {
+        if self.p() != __x {
+            self.assign_first::<_, u8>(__x.__layout.__begin_ptr(), __x.__layout.__end_ptr());
+        }
+        self.p()
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn __insert_with_size_3<T: Copy>(
+        &self,
+        __position: __wrap_iter<Ptr<u8>>,
+        __first: __wrap_iter<Ptr<T>>,
+        __last: __wrap_iter<Ptr<T>>,
+        __n: isize,
+    ) -> __wrap_iter<Ptr<u8>>
+    where
+        Ptr<u8>: ConstructAtChunkSourceChunk<T, Ptr<T>, 0, 0, false>,
+    {
+        let mut p = self.__layout.__begin_ptr_mut().offset(sub_wrap_iter(__position, self.begin_mut()));
+        if __n > 0 {
+            if __n <= self.__layout.__remaining_capacity() as isize {
+                let end = self.__layout.__end_ptr_mut();
+                let old_last = end;
+                let dx: isize = rt::ptr_diff(end, p);
+                if __n > dx {
+                    let m = next(__first, dx);
+                    self.__construct_at_end_first_2::<__wrap_iter<Ptr<T>>, T>(m, __last, __n.wrapping_sub(dx) as usize);
+                    if dx > 0 {
+                        Self::__move_range_2(self, p, old_last, p.offset(__n));
+                        self.__insert_assign_n_unchecked_wrap_iter(__first, dx, p);
+                    }
+                } else {
+                    Self::__move_range_2(self, p, old_last, p.offset(__n));
+                    self.__insert_assign_n_unchecked_wrap_iter(__first, __n, p);
+                }
+            } else {
+                rt::scoped!(
+                    __split_buffer<u8>,
+                    v = __split_buffer::new(
+                        self.__recommend(self.size().wrapping_add(__n as usize)),
+                        rt::ptr_diff(p, self.__layout.__begin_ptr_mut()) as usize,
+                        *self.__layout.__alloc_mut()
+                    )
+                );
+                v.__construct_at_end_with_size_wrap_iter::<T>(__first, __n as usize);
+                p = self.__layout.__relocate_with_pivot(v.p(), p);
+            }
+        }
+        self.__make_iter(p)
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> vector<pair<string_view, T>, allocator<pair<string_view, T>>> {
-    #[cfg(feature = "redline")]
     #[inline]
-    pub unsafe fn assign_initializer_list_string_view(
-        this: *mut Self,
-        __il: initializer_list<pair<string_view, T>>,
-    ) -> *mut Self
+    pub unsafe fn assign_initializer_list_string_view(&self, __il: initializer_list<pair<string_view, T>>) -> Ptr<Self>
     where
         VectorConstructTransaction<pair<string_view, T>, allocator<pair<string_view, T>>, Self>: rt::Destroy,
+        pair<string_view, T>: Assign,
+        Ptr<pair<string_view, T>>:
+            ConstructAtChunkSourceChunk<Ptr<pair<string_view, T>>, Ptr<pair<string_view, T>>, 0, 0, false>,
     {
-        Self::assign_first_ptr_4(this, __il.begin(), __il.end());
-        this
+        self.assign_first_ptr_3(__il.begin(), __il.end());
+        self.p()
+    }
+}
+
+impl<T: Copy, U: Copy> vector<pair<T, U>, allocator<pair<T, U>>> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn assign_first_pair(&self, __first: Ptr<pair<T, U>>, __last: Ptr<pair<T, U>>)
+    where
+        VectorConstructTransaction<pair<T, U>, allocator<pair<T, U>>, Self>: rt::Destroy,
+        pair<T, U>: Assign,
+    {
+        self.__assign_with_size_pair(__first, __last, distance(__first, __last));
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn assign_value_pair(&self, __x: Ptr<Self>) -> Ptr<Self>
+    where
+        VectorConstructTransaction<pair<T, U>, allocator<pair<T, U>>, Self>: rt::Destroy,
+        pair<T, U>: Assign,
+    {
+        if self.p() != __x {
+            self.assign_first_pair(__x.__layout.__begin_ptr(), __x.__layout.__end_ptr());
+        }
+        self.p()
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn __assign_with_size_pair(&self, __first: Ptr<pair<T, U>>, __last: Ptr<pair<T, U>>, __n: isize)
+    where
+        VectorConstructTransaction<pair<T, U>, allocator<pair<T, U>>, Self>: rt::Destroy,
+        pair<T, U>: Assign,
+    {
+        let new_size = __n as usize;
+        if new_size <= self.capacity() {
+            let size = self.size();
+            if new_size > size {
+                let mid = __copy_n_ptr(__first, size as isize, self.__layout.__begin_ptr_mut()).__in;
+                self.__construct_at_end_first_2(mid, __last, new_size.wrapping_sub(size));
+            } else {
+                let m = __copy_ptr::<_, _, _, __unwrap_iter_impl<Ptr<pair<T, U>>>>(
+                    __first,
+                    __last,
+                    self.__layout.__begin_ptr_mut(),
+                )
+                .__out;
+                self.__destruct_at_end(m);
+            }
+        } else {
+            self.__vdeallocate();
+            self.__vallocate(self.__recommend(new_size));
+            self.__construct_at_end_first_2(__first, __last, new_size);
+        }
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(never)]
+    pub unsafe fn __emplace_back_slow_path_ref_3<_Args1: Copy, V: Copy, W: Copy>(
+        &self,
+        __args: Ptr<V>,
+        __args_2: Ptr<W>,
+    ) -> Ptr<pair<T, U>>
+    where
+        __split_buffer<pair<T, U>>: rt::Destroy,
+        pair<T, U>: New<V, Ptr<W>, Ptr<V>, _Args1>,
+    {
+        rt::scoped!(
+            __split_buffer<pair<T, U>>,
+            v = __split_buffer::new(
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
+            )
+        );
+        //    __v.emplace_back(std::forward<_Args>(__args)...);
+        let mut end = v.end();
+        allocator_traits::<allocator<pair<T, U>>>::construct_with_2_args::<_, Ptr<V>, _Args1, _, _, _>(
+            *self.__layout.__alloc_mut(),
+            end,
+            *__args,
+            __args_2,
+        );
+        end = end.add(1);
+        v.__set_sentinel(end);
+        self.__layout.__relocate(v.p());
+        end
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn emplace_back_ref_3<_Args1: Copy, V: Copy, W: Copy>(
+        &self,
+        __args: Ptr<V>,
+        __args_2: Ptr<W>,
+    ) -> Ptr<pair<T, U>>
+    where
+        __split_buffer<pair<T, U>>: rt::Destroy,
+        pair<T, U>: New<V, Ptr<W>, Ptr<V>, _Args1>,
+    {
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<pair<T, U>>>::construct_with_2_args::<_, Ptr<V>, _Args1, _, _, _>(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
+                *__args,
+                __args_2,
+            );
+            self.__layout.__change_size(1);
+        } else {
+            self.__emplace_back_slow_path_ref_3::<_Args1, V, W>(__args, __args_2);
+        }
+        self.__layout.__end_ptr_mut().sub(1)
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline]
+    pub unsafe fn erase_pair(&self, __position: __wrap_iter<Ptr<pair<T, U>>>) -> __wrap_iter<Ptr<pair<T, U>>>
+    where
+        pair<T, U>: AssignMove,
+    {
+        rt::check!(!eq_wrap_iter_ptr(__position, self.end_mut()), __libcpp_verbose_abort(c"%s".as_ptr(), c"vector.h:1104: libc++ Hardening assertion __position != end() failed: vector::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr() as *mut i8));
+        let ps = sub_wrap_iter(__position, self.cbegin());
+        let p = self.__layout.__begin_ptr_mut().offset(ps);
+        self.__destruct_at_end(move_ptr::<pair<T, U>>(p.add(1), self.__layout.__end_ptr_mut(), p));
+        self.__make_iter(p)
+    }
+}
+
+impl<T: Copy> vector<shared_ptr<T>, allocator<shared_ptr<T>>> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn push_back_copy_7(&self, __x: Ptr<shared_ptr<T>>)
+    where
+        __split_buffer<shared_ptr<T>>: rt::Destroy,
+    {
+        self.emplace_back_with_arg_3::<Ptr<shared_ptr<T>>, _>(__x);
     }
 }
 
 impl vector<usize, allocator<usize>> {
     #[inline]
-    pub unsafe fn push_back_copy_usize_2(this: *mut Self, __x: usize) { Self::emplace_back_with_arg_usize(this, __x); }
+    pub unsafe fn push_back_copy_usize_2(&self, __x: usize) { self.emplace_back_with_arg_6::<Ptr<usize>, _>(__x); }
 
     #[inline]
-    pub unsafe fn reserve_usize(this: *mut Self, __n: usize) {
-        if __n > Self::capacity(this) {
-            if __n > Self::max_size(this) {
+    pub unsafe fn reserve_usize(&self, __n: usize) {
+        if __n > self.capacity() {
+            if __n > self.max_size() {
                 Self::__throw_length_error();
             }
-            rt::scoped!(
-                SplitBufferUsize,
-                v = SplitBufferUsize::new_2(
-                    __n,
-                    Self::size(this),
-                    *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-                )
-            );
-            __vector_layout::__relocate_usize(&raw mut (*this).__layout, &raw mut v);
+            rt::scoped!(SplitBufferUsize, v = SplitBufferUsize::new_2(__n, self.size(), *self.__layout.__alloc_mut()));
+            self.__layout.__relocate_usize(v.p());
         }
     }
 }
 
-#[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> vector<BasicPersistent<T, U>, allocator<BasicPersistent<T, U>>> {
-    #[inline]
-    pub unsafe fn push_back_basic_persistent(this: *mut Self, __x: *mut BasicPersistent<T, U>)
-    where
-        __split_buffer<BasicPersistent<T, U>>: rt::Destroy,
-        U: GetPersistentRegion,
-    {
-        Self::emplace_back_basic_persistent(this, __x);
-    }
-
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_basic_persistent(
-        this: *mut Self,
-        __args: *mut BasicPersistent<T, U>,
-    ) -> *mut BasicPersistent<T, U>
-    where
-        __split_buffer<BasicPersistent<T, U>>: rt::Destroy,
-        U: GetPersistentRegion,
-    {
-        rt::scoped!(
-            __split_buffer<BasicPersistent<T, U>>,
-            v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::construct_with_arg_allocator_4(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate_split_buffer_4(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[inline]
-    pub unsafe fn emplace_back_basic_persistent(
-        this: *mut Self,
-        __args: *mut BasicPersistent<T, U>,
-    ) -> *mut BasicPersistent<T, U>
-    where
-        __split_buffer<BasicPersistent<T, U>>: rt::Destroy,
-        U: GetPersistentRegion,
-    {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::construct_with_arg_allocator_4(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_basic_persistent(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-}
-
-impl vector<MemoryRegion, allocator<MemoryRegion>> {
-    #[inline]
-    pub unsafe fn push_back_memory_region(this: *mut Self, __x: *mut MemoryRegion) {
-        Self::emplace_back_memory_region(this, __x);
-    }
-
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_memory_region(
-        this: *mut Self,
-        __args: *mut MemoryRegion,
-    ) -> *mut MemoryRegion {
-        rt::scoped!(
-            __split_buffer<MemoryRegion>,
-            v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<MemoryRegion>>::construct_move_ref(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[inline]
-    pub unsafe fn emplace_back_memory_region(this: *mut Self, __args: *mut MemoryRegion) -> *mut MemoryRegion {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<MemoryRegion>>::construct_move_ref(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_memory_region(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
+impl<_Tp: Copy, _Allocator: Copy> rt::Destroy for vector_2<_Tp, _Allocator>
+where
+    vector_destroy_vector<_Tp, _Allocator, vector_2<_Tp, _Allocator>>: Call,
+{
+    #[inline(always)]
+    unsafe fn destroy(this: *mut vector_2<_Tp, _Allocator>) { vector_2::<_Tp, _Allocator>::destroy(&*this) }
 }
 
 impl rt::Destroy for VectorStringPairString {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VectorStringPairString) { VectorStringPairString::destroy_7(this) }
+    unsafe fn destroy(this: *mut VectorStringPairString) { VectorStringPairString::destroy_4(&*this) }
 }
 
 impl rt::Destroy for vector<string, allocator<string>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut vector<string, allocator<string>>) { vector::destroy_4(this) }
+    unsafe fn destroy(this: *mut vector<string, allocator<string>>) {
+        vector::<string, allocator<string>>::destroy_4(&*this)
+    }
 }
 
 impl rt::Destroy for vector<usize, allocator<usize>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut vector<usize, allocator<usize>>) { vector::destroy_3(this) }
+    unsafe fn destroy(this: *mut vector<usize, allocator<usize>>) {
+        vector::<usize, allocator<usize>>::destroy_3(&*this)
+    }
 }
 
 impl rt::Destroy for vector<SharedLibraryAddress, allocator<SharedLibraryAddress>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut vector<SharedLibraryAddress, allocator<SharedLibraryAddress>>) {
-        vector::destroy_2(this)
+        vector::<SharedLibraryAddress, allocator<SharedLibraryAddress>>::destroy_2(&*this)
     }
 }
 
@@ -14009,17 +11046,38 @@ impl<_Tp: Copy> v8_maybe::New for vector<_Tp, allocator<_Tp>> {
 }
 
 #[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
 impl<_Tp: Copy> NewWithN<usize> for vector<_Tp, allocator<_Tp>>
 where
     VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-    allocator_traits<allocator<_Tp>>: memory::Construct<allocator<_Tp>, _Tp>,
+    Ptr<_Tp>: ConstructAt,
 {
     #[inline(always)]
     unsafe fn new(__n: usize) -> Self { vector::<_Tp, allocator<_Tp>>::with_n(__n) }
 }
 
-pub trait Vallocate: Sized {
-    unsafe fn __vallocate(this: *mut Self, __n: usize);
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+impl<_Tp: Copy> NewWithFirstAndFirst<Ptr<_Tp>> for vector<_Tp, allocator<_Tp>>
+where
+    VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+{
+    #[inline(always)]
+    unsafe fn new(__first: Ptr<_Tp>, __last: Ptr<_Tp>) -> Self {
+        vector::<_Tp, allocator<_Tp>>::with_first_first(__first, __last)
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[cfg(feature = "v8")]
+impl<_Tp: Copy> NewWithFirstAndFirst<__wrap_iter<Ptr<_Tp>>> for vector<_Tp, allocator<_Tp>>
+where
+    VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
+{
+    #[inline(always)]
+    unsafe fn new(__first: __wrap_iter<Ptr<_Tp>>, __last: __wrap_iter<Ptr<_Tp>>) -> Self {
+        vector::<_Tp, allocator<_Tp>>::with_first_first_wrap_iter(__first, __last)
+    }
 }
 
 pub type VectorDestroyVectorChunkSourceChunk = vector_destroy_vector<
@@ -14057,15 +11115,15 @@ pub type VectorDestroyVectorDynamicScriptCompiledEvent = vector_destroy_vector<
 >;
 
 #[cfg(feature = "v8")]
-pub type VectorDestroyVectorRehashEntry =
-    vector_destroy_vector<RehashEntry<LocalIsolate>, allocator<RehashEntry<LocalIsolate>>, VectorRehashEntry>;
-
-#[cfg(feature = "v8")]
 pub type VectorDestroyVectorFastIterateArrayEntry = vector_destroy_vector<
     FastIterateArrayEntry,
     allocator<FastIterateArrayEntry>,
     vector<FastIterateArrayEntry, allocator<FastIterateArrayEntry>>,
 >;
+
+#[cfg(feature = "v8")]
+pub type VectorDestroyVectorRehashEntry =
+    vector_destroy_vector<RehashEntry<LocalIsolate>, allocator<RehashEntry<LocalIsolate>>, VectorRehashEntry>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorRehashEntry_2 =
@@ -14219,7 +11277,7 @@ pub type VectorDestroyVectorStatistics =
     vector_destroy_vector<Statistics, allocator<Statistics>, vector<Statistics, allocator<Statistics>>>;
 
 pub type VectorDestroyVectorI8Ptr =
-    vector_destroy_vector<*mut i8, allocator<*mut i8>, vector<*mut i8, allocator<*mut i8>>>;
+    vector_destroy_vector<Ptr<i8>, allocator<Ptr<i8>>, vector<Ptr<i8>, allocator<Ptr<i8>>>>;
 
 pub type VectorDestroyVectorI8 = vector_destroy_vector<i8, allocator<i8>, vector<i8, allocator<i8>>>;
 
@@ -14227,205 +11285,174 @@ pub type VectorDestroyVectorU16 = vector_destroy_vector<u16, allocator<u16>, vec
 
 #[cfg(feature = "cctest")]
 pub type VectorDestroyVectorRegisterThreadedTest = vector_destroy_vector<
-    *const RegisterThreadedTest,
-    allocator<*const RegisterThreadedTest>,
-    vector<*const RegisterThreadedTest, allocator<*const RegisterThreadedTest>>,
+    Ptr<RegisterThreadedTest>,
+    allocator<Ptr<RegisterThreadedTest>>,
+    vector<Ptr<RegisterThreadedTest>, allocator<Ptr<RegisterThreadedTest>>>,
 >;
-
-pub type VectorDestroyVectorStrAllocator =
-    vector_destroy_vector<*const i8, allocator<*const i8>, vector<*const i8, allocator<*const i8>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorHeapObjectHeaderAllocator = vector_destroy_vector<
-    *const HeapObjectHeader,
-    allocator<*const HeapObjectHeader>,
-    vector<*const HeapObjectHeader, allocator<*const HeapObjectHeader>>,
+    Ptr<HeapObjectHeader>,
+    allocator<Ptr<HeapObjectHeader>>,
+    vector<Ptr<HeapObjectHeader>, allocator<Ptr<HeapObjectHeader>>>,
 >;
 
 #[cfg(feature = "redline")]
-pub type VectorDestroyVectorViewInfoPtr = vector_destroy_vector<
-    *const ViewInfo,
-    allocator<*const ViewInfo>,
-    vector<*const ViewInfo, allocator<*const ViewInfo>>,
->;
+pub type VectorDestroyVectorViewInfoPtr =
+    vector_destroy_vector<Ptr<ViewInfo>, allocator<Ptr<ViewInfo>>, vector<Ptr<ViewInfo>, allocator<Ptr<ViewInfo>>>>;
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorBuiltinGlobalAllocator = vector_destroy_vector<
-    *const BuiltinGlobal,
-    allocator<*const BuiltinGlobal>,
-    vector<*const BuiltinGlobal, allocator<*const BuiltinGlobal>>,
+    Ptr<BuiltinGlobal>,
+    allocator<Ptr<BuiltinGlobal>>,
+    vector<Ptr<BuiltinGlobal>, allocator<Ptr<BuiltinGlobal>>>,
 >;
 
 #[cfg(feature = "redline")]
-pub type VectorDestroyVectorComponent = vector_destroy_vector<
-    *const Component,
-    allocator<*const Component>,
-    vector<*const Component, allocator<*const Component>>,
->;
+pub type VectorDestroyVectorComponent =
+    vector_destroy_vector<Ptr<Component>, allocator<Ptr<Component>>, vector<Ptr<Component>, allocator<Ptr<Component>>>>;
 
 #[cfg(feature = "redline")]
-pub type VectorDestroyVectorKnownKeyPtr = vector_destroy_vector<
-    *const KnownKey,
-    allocator<*const KnownKey>,
-    vector<*const KnownKey, allocator<*const KnownKey>>,
->;
+pub type VectorDestroyVectorKnownKeyPtr =
+    vector_destroy_vector<Ptr<KnownKey>, allocator<Ptr<KnownKey>>, vector<Ptr<KnownKey>, allocator<Ptr<KnownKey>>>>;
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorPrivateNamePtr = vector_destroy_vector<
-    *const PrivateName,
-    allocator<*const PrivateName>,
-    vector<*const PrivateName, allocator<*const PrivateName>>,
+    Ptr<PrivateName>,
+    allocator<Ptr<PrivateName>>,
+    vector<Ptr<PrivateName>, allocator<Ptr<PrivateName>>>,
 >;
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorProgram =
-    vector_destroy_vector<*const Program, allocator<*const Program>, vector<*const Program, allocator<*const Program>>>;
+    vector_destroy_vector<Ptr<Program>, allocator<Ptr<Program>>, vector<Ptr<Program>, allocator<Ptr<Program>>>>;
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorTunable =
-    vector_destroy_vector<*const Tunable, allocator<*const Tunable>, vector<*const Tunable, allocator<*const Tunable>>>;
+    vector_destroy_vector<Ptr<Tunable>, allocator<Ptr<Tunable>>, vector<Ptr<Tunable>, allocator<Ptr<Tunable>>>>;
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorVariableAllocator = vector_destroy_vector<
-    *const builder::Variable,
-    allocator<*const builder::Variable>,
-    vector<*const builder::Variable, allocator<*const builder::Variable>>,
+    Ptr<builder::Variable>,
+    allocator<Ptr<builder::Variable>>,
+    vector<Ptr<builder::Variable>, allocator<Ptr<builder::Variable>>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorJsonObject = vector_destroy_vector<
-    *const JsonObject,
-    allocator<*const JsonObject>,
-    vector<*const JsonObject, allocator<*const JsonObject>>,
+    Ptr<JsonObject>,
+    allocator<Ptr<JsonObject>>,
+    vector<Ptr<JsonObject>, allocator<Ptr<JsonObject>>>,
 >;
 
 pub type VectorDestroyVectorStringPtr =
-    vector_destroy_vector<*const string, allocator<*const string>, vector<*const string, allocator<*const string>>>;
+    vector_destroy_vector<Ptr<string>, allocator<Ptr<string>>, vector<Ptr<string>, allocator<Ptr<string>>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorMatcherDescriberInterface = vector_destroy_vector<
-    *const MatcherDescriberInterface,
-    allocator<*const MatcherDescriberInterface>,
-    vector<*const MatcherDescriberInterface, allocator<*const MatcherDescriberInterface>>,
->;
-
-#[cfg(feature = "unittests")]
-pub type VectorDestroyVectorTestInfoPtr = vector_destroy_vector<
-    *const TestInfo,
-    allocator<*const TestInfo>,
-    vector<*const TestInfo, allocator<*const TestInfo>>,
+    Ptr<MatcherDescriberInterface>,
+    allocator<Ptr<MatcherDescriberInterface>>,
+    vector<Ptr<MatcherDescriberInterface>, allocator<Ptr<MatcherDescriberInterface>>>,
 >;
 
 #[cfg(feature = "testing")]
+pub type VectorDestroyVectorTestInfoPtr =
+    vector_destroy_vector<Ptr<TestInfo>, allocator<Ptr<TestInfo>>, vector<Ptr<TestInfo>, allocator<Ptr<TestInfo>>>>;
+
+#[cfg(feature = "testing")]
 pub type VectorDestroyVectorExpectationBasePtr = vector_destroy_vector<
-    *const ExpectationBase,
-    allocator<*const ExpectationBase>,
-    vector<*const ExpectationBase, allocator<*const ExpectationBase>>,
+    Ptr<ExpectationBase>,
+    allocator<Ptr<ExpectationBase>>,
+    vector<Ptr<ExpectationBase>, allocator<Ptr<ExpectationBase>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorCpuProfileNode = vector_destroy_vector<
-    *const CpuProfileNode,
-    allocator<*const CpuProfileNode>,
-    vector<*const CpuProfileNode, allocator<*const CpuProfileNode>>,
+    Ptr<CpuProfileNode>,
+    allocator<Ptr<CpuProfileNode>>,
+    vector<Ptr<CpuProfileNode>, allocator<Ptr<CpuProfileNode>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorMapUnion = vector_destroy_vector<
-    *const TemplateHashMapEntryMap,
-    allocator<*const TemplateHashMapEntryMap>,
-    vector<*const TemplateHashMapEntryMap, allocator<*const TemplateHashMapEntryMap>>,
+    Ptr<TemplateHashMapEntryMap>,
+    allocator<Ptr<TemplateHashMapEntryMap>>,
+    vector<Ptr<TemplateHashMapEntryMap>, allocator<Ptr<TemplateHashMapEntryMap>>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorSnapshotSourceScopeDataPtr = vector_destroy_vector<
-    *const SnapshotSourceScopeData,
-    allocator<*const SnapshotSourceScopeData>,
-    vector<*const SnapshotSourceScopeData, allocator<*const SnapshotSourceScopeData>>,
+    Ptr<SnapshotSourceScopeData>,
+    allocator<Ptr<SnapshotSourceScopeData>>,
+    vector<Ptr<SnapshotSourceScopeData>, allocator<Ptr<SnapshotSourceScopeData>>>,
 >;
 
-#[cfg(feature = "unittests")]
+#[cfg(feature = "v8")]
 pub type VectorDestroyVectorHeapGraphEdge = vector_destroy_vector<
-    *const HeapGraphEdge,
-    allocator<*const HeapGraphEdge>,
-    vector<*const HeapGraphEdge, allocator<*const HeapGraphEdge>>,
+    Ptr<HeapGraphEdge>,
+    allocator<Ptr<HeapGraphEdge>>,
+    vector<Ptr<HeapGraphEdge>, allocator<Ptr<HeapGraphEdge>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorProfileNodePtr = vector_destroy_vector<
-    *const profile_generator::ProfileNode,
-    allocator<*const profile_generator::ProfileNode>,
-    vector<*const profile_generator::ProfileNode, allocator<*const profile_generator::ProfileNode>>,
->;
-
-#[cfg(feature = "v8")]
-pub type VectorDestroyVectorCompilationDependency = vector_destroy_vector<
-    *const CompilationDependency,
-    allocator<*const CompilationDependency>,
-    vector<*const CompilationDependency, allocator<*const CompilationDependency>>,
+    Ptr<profile_generator::ProfileNode>,
+    allocator<Ptr<profile_generator::ProfileNode>>,
+    vector<Ptr<profile_generator::ProfileNode>, allocator<Ptr<profile_generator::ProfileNode>>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type VectorDestroyVectorOperator = vector_destroy_vector<
-    *const Operator,
-    allocator<*const Operator>,
-    vector<*const Operator, allocator<*const Operator>>,
->;
+pub type VectorDestroyVectorOperator =
+    vector_destroy_vector<Ptr<Operator>, allocator<Ptr<Operator>>, vector<Ptr<Operator>, allocator<Ptr<Operator>>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorDestroyVectorNodeBase = vector_destroy_vector<
-    *const NodeBase,
-    allocator<*const NodeBase>,
-    vector<*const NodeBase, allocator<*const NodeBase>>,
->;
+pub type VectorDestroyVectorNodeBase =
+    vector_destroy_vector<Ptr<NodeBase>, allocator<Ptr<NodeBase>>, vector<Ptr<NodeBase>, allocator<Ptr<NodeBase>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorVirtualObject = vector_destroy_vector<
-    *const VirtualObject,
-    allocator<*const VirtualObject>,
-    vector<*const VirtualObject, allocator<*const VirtualObject>>,
+    Ptr<VirtualObject>,
+    allocator<Ptr<VirtualObject>>,
+    vector<Ptr<VirtualObject>, allocator<Ptr<VirtualObject>>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorAggregateTypePtr = vector_destroy_vector<
-    *const AggregateType,
-    allocator<*const AggregateType>,
-    vector<*const AggregateType, allocator<*const AggregateType>>,
+    Ptr<AggregateType>,
+    allocator<Ptr<AggregateType>>,
+    vector<Ptr<AggregateType>, allocator<Ptr<AggregateType>>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorBuiltinPointerType = vector_destroy_vector<
-    *const BuiltinPointerType,
-    allocator<*const BuiltinPointerType>,
-    vector<*const BuiltinPointerType, allocator<*const BuiltinPointerType>>,
+    Ptr<BuiltinPointerType>,
+    allocator<Ptr<BuiltinPointerType>>,
+    vector<Ptr<BuiltinPointerType>, allocator<Ptr<BuiltinPointerType>>>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type VectorDestroyVectorClassType = vector_destroy_vector<
-    *const ClassType,
-    allocator<*const ClassType>,
-    vector<*const ClassType, allocator<*const ClassType>>,
->;
+pub type VectorDestroyVectorClassType =
+    vector_destroy_vector<Ptr<ClassType>, allocator<Ptr<ClassType>>, vector<Ptr<ClassType>, allocator<Ptr<ClassType>>>>;
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorExternMacro = vector_destroy_vector<
-    *const ExternMacro,
-    allocator<*const ExternMacro>,
-    vector<*const ExternMacro, allocator<*const ExternMacro>>,
+    Ptr<ExternMacro>,
+    allocator<Ptr<ExternMacro>>,
+    vector<Ptr<ExternMacro>, allocator<Ptr<ExternMacro>>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorItemPtr =
-    vector_destroy_vector<*const Item, allocator<*const Item>, vector<*const Item, allocator<*const Item>>>;
+    vector_destroy_vector<Ptr<Item>, allocator<Ptr<Item>>, vector<Ptr<Item>, allocator<Ptr<Item>>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorSubTypePtr =
-    vector_destroy_vector<*const SubType, allocator<*const SubType>, vector<*const SubType, allocator<*const SubType>>>;
+    vector_destroy_vector<Ptr<SubType>, allocator<Ptr<SubType>>, vector<Ptr<SubType>, allocator<Ptr<SubType>>>>;
 
 pub type VectorDestroyVectorVoidAllocator = vector_destroy_vector<
-    *const rt::c_void,
-    allocator<*const rt::c_void>,
-    vector<*const rt::c_void, allocator<*const rt::c_void>>,
+    Ptr<rt::c_void>,
+    allocator<Ptr<rt::c_void>>,
+    vector<Ptr<rt::c_void>, allocator<Ptr<rt::c_void>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -14473,7 +11500,7 @@ pub type VectorDestroyVectorTestAllocationSamplerAllocation = vector_destroy_vec
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorBasePage =
-    vector_destroy_vector<*mut BasePage, allocator<*mut BasePage>, vector<*mut BasePage, allocator<*mut BasePage>>>;
+    vector_destroy_vector<Ptr<BasePage>, allocator<Ptr<BasePage>>, vector<Ptr<BasePage>, allocator<Ptr<BasePage>>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorGCedBasicCrossThreadPersistentStrongCrossThreadPersistentPolicy = vector_destroy_vector<
@@ -14549,39 +11576,32 @@ pub type VectorDestroyVectorMicrotaskQueue = vector_destroy_vector<
 pub type VectorDestroyVectorFreeListBlock =
     vector_destroy_vector<FreeListBlock, allocator<FreeListBlock>, vector<FreeListBlock, allocator<FreeListBlock>>>;
 
-#[cfg(feature = "unittests")]
-pub type VectorDestroyVectorHeapObjectHeaderAllocator_2 = vector_destroy_vector<
-    *mut HeapObjectHeader,
-    allocator<*mut HeapObjectHeader>,
-    vector<*mut HeapObjectHeader, allocator<*mut HeapObjectHeader>>,
->;
-
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorMoveListener = vector_destroy_vector<
-    *mut MoveListener,
-    allocator<*mut MoveListener>,
-    vector<*mut MoveListener, allocator<*mut MoveListener>>,
+    Ptr<MoveListener>,
+    allocator<Ptr<MoveListener>>,
+    vector<Ptr<MoveListener>, allocator<Ptr<MoveListener>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorNormalPage = vector_destroy_vector<
-    *mut heap_page::NormalPage,
-    allocator<*mut heap_page::NormalPage>,
-    vector<*mut heap_page::NormalPage, allocator<*mut heap_page::NormalPage>>,
+    Ptr<heap_page::NormalPage>,
+    allocator<Ptr<heap_page::NormalPage>>,
+    vector<Ptr<heap_page::NormalPage>, allocator<Ptr<heap_page::NormalPage>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorNormalPageSpace = vector_destroy_vector<
-    *mut NormalPageSpace,
-    allocator<*mut NormalPageSpace>,
-    vector<*mut NormalPageSpace, allocator<*mut NormalPageSpace>>,
+    Ptr<NormalPageSpace>,
+    allocator<Ptr<NormalPageSpace>>,
+    vector<Ptr<NormalPageSpace>, allocator<Ptr<NormalPageSpace>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorPageMemoryRegion = vector_destroy_vector<
-    *mut PageMemoryRegion,
-    allocator<*mut PageMemoryRegion>,
-    vector<*mut PageMemoryRegion, allocator<*mut PageMemoryRegion>>,
+    Ptr<PageMemoryRegion>,
+    allocator<Ptr<PageMemoryRegion>>,
+    vector<Ptr<PageMemoryRegion>, allocator<Ptr<PageMemoryRegion>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -14590,16 +11610,16 @@ pub type VectorDestroyVectorPreFinalizer =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorAllocationObserver = vector_destroy_vector<
-    *mut StatsCollectorAllocationObserver,
-    allocator<*mut StatsCollectorAllocationObserver>,
-    vector<*mut StatsCollectorAllocationObserver, allocator<*mut StatsCollectorAllocationObserver>>,
+    Ptr<StatsCollectorAllocationObserver>,
+    allocator<Ptr<StatsCollectorAllocationObserver>>,
+    vector<Ptr<StatsCollectorAllocationObserver>, allocator<Ptr<StatsCollectorAllocationObserver>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorSweepingOnMutatorThreadObserver = vector_destroy_vector<
-    *mut SweepingOnMutatorThreadObserver,
-    allocator<*mut SweepingOnMutatorThreadObserver>,
-    vector<*mut SweepingOnMutatorThreadObserver, allocator<*mut SweepingOnMutatorThreadObserver>>,
+    Ptr<SweepingOnMutatorThreadObserver>,
+    allocator<Ptr<SweepingOnMutatorThreadObserver>>,
+    vector<Ptr<SweepingOnMutatorThreadObserver>, allocator<Ptr<SweepingOnMutatorThreadObserver>>>,
 >;
 
 pub type VectorDestroyVectorF64Allocator = vector_destroy_vector<f64, allocator<f64>, vector<f64, allocator<f64>>>;
@@ -14669,7 +11689,7 @@ pub type VectorDestroyVectorStateTransition = vector_destroy_vector<
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorASTNodePtr =
-    vector_destroy_vector<*mut ASTNode, allocator<*mut ASTNode>, vector<*mut ASTNode, allocator<*mut ASTNode>>>;
+    vector_destroy_vector<Ptr<ASTNode>, allocator<Ptr<ASTNode>>, vector<Ptr<ASTNode>, allocator<Ptr<ASTNode>>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorASTNodeAllocator =
@@ -14678,6 +11698,10 @@ pub type VectorDestroyVectorASTNodeAllocator =
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorIRObject =
     vector_destroy_vector<IRObject, allocator<IRObject>, vector<IRObject, allocator<IRObject>>>;
+
+#[cfg(feature = "testing")]
+pub type VectorDestroyVectorSomeObject =
+    vector_destroy_vector<SomeObject, allocator<SomeObject>, vector<SomeObject, allocator<SomeObject>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorWorklistLocal = vector_destroy_vector<
@@ -14714,7 +11738,7 @@ pub type VectorDestroyVectorFrame = vector_destroy_vector<Frame, allocator<Frame
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorPrefilter =
-    vector_destroy_vector<*mut Prefilter, allocator<*mut Prefilter>, vector<*mut Prefilter, allocator<*mut Prefilter>>>;
+    vector_destroy_vector<Ptr<Prefilter>, allocator<Ptr<Prefilter>>, vector<Ptr<Prefilter>, allocator<Ptr<Prefilter>>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorPrefilterTreeEntry = vector_destroy_vector<
@@ -14729,11 +11753,11 @@ pub type VectorDestroyVectorProgInst =
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorRE2 =
-    vector_destroy_vector<*mut RE2, allocator<*mut RE2>, vector<*mut RE2, allocator<*mut RE2>>>;
+    vector_destroy_vector<Ptr<RE2>, allocator<Ptr<RE2>>, vector<Ptr<RE2>, allocator<Ptr<RE2>>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorRegexp =
-    vector_destroy_vector<*mut Regexp, allocator<*mut Regexp>, vector<*mut Regexp, allocator<*mut Regexp>>>;
+    vector_destroy_vector<Ptr<Regexp>, allocator<Ptr<Regexp>>, vector<Ptr<Regexp>, allocator<Ptr<Regexp>>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorRuneRange =
@@ -14752,9 +11776,9 @@ pub type VectorDestroyVectorExpressionSimplifierSlot = vector_destroy_vector<
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorFakeComponent = vector_destroy_vector<
-    *mut FakeComponent,
-    allocator<*mut FakeComponent>,
-    vector<*mut FakeComponent, allocator<*mut FakeComponent>>,
+    Ptr<FakeComponent>,
+    allocator<Ptr<FakeComponent>>,
+    vector<Ptr<FakeComponent>, allocator<Ptr<FakeComponent>>>,
 >;
 
 #[cfg(feature = "redline")]
@@ -14899,7 +11923,7 @@ pub type VectorDestroyVectorGenContext =
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorGeneratorPtr =
-    vector_destroy_vector<*mut Generator, allocator<*mut Generator>, vector<*mut Generator, allocator<*mut Generator>>>;
+    vector_destroy_vector<Ptr<Generator>, allocator<Ptr<Generator>>, vector<Ptr<Generator>, allocator<Ptr<Generator>>>>;
 
 pub type VectorDestroyVectorJsType = vector_destroy_vector<u8, allocator<u8>, vector<u8, allocator<u8>>>;
 
@@ -14913,7 +11937,7 @@ pub type VectorDestroyVectorKnownKeyAllocator =
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorMutatorPtr =
-    vector_destroy_vector<*mut Mutator, allocator<*mut Mutator>, vector<*mut Mutator, allocator<*mut Mutator>>>;
+    vector_destroy_vector<Ptr<Mutator>, allocator<Ptr<Mutator>>, vector<Ptr<Mutator>, allocator<Ptr<Mutator>>>>;
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorNativeFunction =
@@ -14937,7 +11961,7 @@ pub type VectorDestroyVectorPrivateNameAllocator =
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorReducerPtr =
-    vector_destroy_vector<*mut Reducer, allocator<*mut Reducer>, vector<*mut Reducer, allocator<*mut Reducer>>>;
+    vector_destroy_vector<Ptr<Reducer>, allocator<Ptr<Reducer>>, vector<Ptr<Reducer>, allocator<Ptr<Reducer>>>>;
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorShapesGenerator = vector_destroy_vector<
@@ -14970,35 +11994,35 @@ pub type VectorDestroyVectorArenaSegment =
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorBinding = vector_destroy_vector<
-    *mut scope::Binding,
-    allocator<*mut scope::Binding>,
-    vector<*mut scope::Binding, allocator<*mut scope::Binding>>,
+    Ptr<scope::Binding>,
+    allocator<Ptr<scope::Binding>>,
+    vector<Ptr<scope::Binding>, allocator<Ptr<scope::Binding>>>,
 >;
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorExpressionAllocator = vector_destroy_vector<
-    *mut Expression,
-    allocator<*mut Expression>,
-    vector<*mut Expression, allocator<*mut Expression>>,
+    Ptr<Expression>,
+    allocator<Ptr<Expression>>,
+    vector<Ptr<Expression>, allocator<Ptr<Expression>>>,
 >;
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorIdentifier = vector_destroy_vector<
-    *mut crate::experimental::redline::fast::ast::Identifier,
-    allocator<*mut crate::experimental::redline::fast::ast::Identifier>,
+    Ptr<crate::experimental::redline::fast::ast::Identifier>,
+    allocator<Ptr<crate::experimental::redline::fast::ast::Identifier>>,
     vector<
-        *mut crate::experimental::redline::fast::ast::Identifier,
-        allocator<*mut crate::experimental::redline::fast::ast::Identifier>,
+        Ptr<crate::experimental::redline::fast::ast::Identifier>,
+        allocator<Ptr<crate::experimental::redline::fast::ast::Identifier>>,
     >,
 >;
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorNodeAllocator = vector_destroy_vector<
-    *mut crate::experimental::redline::fast::ast::Node,
-    allocator<*mut crate::experimental::redline::fast::ast::Node>,
+    Ptr<crate::experimental::redline::fast::ast::Node>,
+    allocator<Ptr<crate::experimental::redline::fast::ast::Node>>,
     vector<
-        *mut crate::experimental::redline::fast::ast::Node,
-        allocator<*mut crate::experimental::redline::fast::ast::Node>,
+        Ptr<crate::experimental::redline::fast::ast::Node>,
+        allocator<Ptr<crate::experimental::redline::fast::ast::Node>>,
     >,
 >;
 
@@ -15011,9 +12035,9 @@ pub type VectorDestroyVectorFunctionState = vector_destroy_vector<
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorScopePtr = vector_destroy_vector<
-    *mut scope::Scope,
-    allocator<*mut scope::Scope>,
-    vector<*mut scope::Scope, allocator<*mut scope::Scope>>,
+    Ptr<scope::Scope>,
+    allocator<Ptr<scope::Scope>>,
+    vector<Ptr<scope::Scope>, allocator<Ptr<scope::Scope>>>,
 >;
 
 #[cfg(feature = "redline")]
@@ -15029,27 +12053,27 @@ pub type VectorDestroyVectorPendingReference = vector_destroy_vector<
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorStatement =
-    vector_destroy_vector<*mut Statement, allocator<*mut Statement>, vector<*mut Statement, allocator<*mut Statement>>>;
+    vector_destroy_vector<Ptr<Statement>, allocator<Ptr<Statement>>, vector<Ptr<Statement>, allocator<Ptr<Statement>>>>;
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorSwitchCase = vector_destroy_vector<
-    *mut SwitchCase,
-    allocator<*mut SwitchCase>,
-    vector<*mut SwitchCase, allocator<*mut SwitchCase>>,
+    Ptr<SwitchCase>,
+    allocator<Ptr<SwitchCase>>,
+    vector<Ptr<SwitchCase>, allocator<Ptr<SwitchCase>>>,
 >;
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorTemplateElement = vector_destroy_vector<
-    *mut TemplateElement,
-    allocator<*mut TemplateElement>,
-    vector<*mut TemplateElement, allocator<*mut TemplateElement>>,
+    Ptr<TemplateElement>,
+    allocator<Ptr<TemplateElement>>,
+    vector<Ptr<TemplateElement>, allocator<Ptr<TemplateElement>>>,
 >;
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorVariableDeclarator = vector_destroy_vector<
-    *mut VariableDeclarator,
-    allocator<*mut VariableDeclarator>,
-    vector<*mut VariableDeclarator, allocator<*mut VariableDeclarator>>,
+    Ptr<VariableDeclarator>,
+    allocator<Ptr<VariableDeclarator>>,
+    vector<Ptr<VariableDeclarator>, allocator<Ptr<VariableDeclarator>>>,
 >;
 
 pub type VectorDestroyVectorI16Allocator = vector_destroy_vector<i16, allocator<i16>, vector<i16, allocator<i16>>>;
@@ -15230,7 +12254,7 @@ pub type VectorDestroyVectorStringMap =
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorTypePtr =
-    vector_destroy_vector<optional<*const Type>, allocator<optional<*const Type>>, VectorTypePtr>;
+    vector_destroy_vector<optional_2<Ptr<Type>>, allocator<optional_2<Ptr<Type>>>, VectorTypePtr>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorASTNodeOptional = vector_destroy_vector<
@@ -15240,20 +12264,20 @@ pub type VectorDestroyVectorASTNodeOptional = vector_destroy_vector<
 >;
 
 pub type VectorDestroyVectorI32Optional =
-    vector_destroy_vector<optional<i32>, allocator<optional<i32>>, VectorI32Optional>;
+    vector_destroy_vector<optional_2<i32>, allocator<optional_2<i32>>, VectorI32Optional>;
 
 pub type VectorDestroyVectorI8Pair = vector_destroy_vector<pair<i8, i8>, allocator<pair<i8, i8>>, VectorI8Pair>;
 
 pub type VectorDestroyVectorStrPairStr =
-    vector_destroy_vector<pair<*const i8, *const i8>, allocator<pair<*const i8, *const i8>>, VectorStrPairStr>;
+    vector_destroy_vector<pair<Ptr<i8>, Ptr<i8>>, allocator<pair<Ptr<i8>, Ptr<i8>>>, VectorStrPairStr>;
 
 pub type VectorDestroyVectorStrPairI32 =
-    vector_destroy_vector<pair<*const i8, i32>, allocator<pair<*const i8, i32>>, VectorStrPairI32>;
+    vector_destroy_vector<pair<Ptr<i8>, i32>, allocator<pair<Ptr<i8>, i32>>, VectorStrPairI32>;
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorBuiltinGlobalPair = vector_destroy_vector<
-    pair<*const BuiltinGlobal, *const BuiltinFunction>,
-    allocator<pair<*const BuiltinGlobal, *const BuiltinFunction>>,
+    pair<Ptr<BuiltinGlobal>, Ptr<BuiltinFunction>>,
+    allocator<pair<Ptr<BuiltinGlobal>, Ptr<BuiltinFunction>>>,
     VectorBuiltinGlobal,
 >;
 
@@ -15265,15 +12289,15 @@ pub type VectorDestroyVectorUseCounterFeatureAllocator = vector_destroy_vector<
 >;
 
 pub type VectorDestroyVectorVoidPair = vector_destroy_vector<
-    pair<*const rt::c_void, *const rt::c_void>,
-    allocator<pair<*const rt::c_void, *const rt::c_void>>,
+    pair<Ptr<rt::c_void>, Ptr<rt::c_void>>,
+    allocator<pair<Ptr<rt::c_void>, Ptr<rt::c_void>>>,
     VectorVoid,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorHeapObjectHeaderPair = vector_destroy_vector<
-    pair<*mut HeapObjectHeader, bool>,
-    allocator<pair<*mut HeapObjectHeader, bool>>,
+    pair<Ptr<HeapObjectHeader>, bool>,
+    allocator<pair<Ptr<HeapObjectHeader>, bool>>,
     VectorHeapObjectHeader,
 >;
 
@@ -15288,11 +12312,11 @@ pub type VectorDestroyVectorI32PairUsize =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorI32PairLabel =
-    vector_destroy_vector<pair<i32, *mut Label>, allocator<pair<i32, *mut Label>>, VectorI32PairLabel>;
+    vector_destroy_vector<pair<i32, Ptr<Label>>, allocator<pair<i32, Ptr<Label>>>, VectorI32PairLabel>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorI32PairValueNode =
-    vector_destroy_vector<pair<i32, *mut ValueNode>, allocator<pair<i32, *mut ValueNode>>, VectorI32PairValueNode>;
+    vector_destroy_vector<pair<i32, Ptr<ValueNode>>, allocator<pair<i32, Ptr<ValueNode>>>, VectorI32PairValueNode>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorI32PairString16 =
@@ -15300,8 +12324,8 @@ pub type VectorDestroyVectorI32PairString16 =
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorBuilderSlotPair = vector_destroy_vector<
-    pair<BuilderSlot, *mut Statement>,
-    allocator<pair<BuilderSlot, *mut Statement>>,
+    pair<BuilderSlot, Ptr<Statement>>,
+    allocator<pair<BuilderSlot, Ptr<Statement>>>,
     VectorBuilderSlot,
 >;
 
@@ -15316,8 +12340,7 @@ pub type VectorDestroyVectorNativeModulePair = vector_destroy_vector<
     VectorNativeModulePair,
 >;
 
-pub type VectorDestroyVectorU8PairU8 =
-    vector_destroy_vector<PairU8SpanU8, allocator<PairU8SpanU8>, vector<PairU8SpanU8, allocator<PairU8SpanU8>>>;
+pub type VectorDestroyVectorU8PairU8 = vector_destroy_vector<pair<span<u8>, span<u8>>, AllocatorU8Pair, VectorU8PairU8>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorU8PairTestObject = vector_destroy_vector<
@@ -15334,7 +12357,7 @@ pub type VectorDestroyVectorU8PairDomainDispatcher = vector_destroy_vector<
 >;
 
 pub type VectorDestroyVectorU8PairMember =
-    vector_destroy_vector<pair<span<u8, *const u8>, rt::MemberFn>, AllocatorU8Pair, VectorU8Pair>;
+    vector_destroy_vector<pair<span<u8>, rt::MemberFn>, allocator<pair<span<u8>, rt::MemberFn>>, VectorU8PairMember>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorStringPairPairValue =
@@ -15345,7 +12368,7 @@ pub type VectorDestroyVectorStringPairPairF64 =
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorStringPairPairRegexp =
-    vector_destroy_vector<pair<string, *mut Regexp>, allocator<pair<string, *mut Regexp>>, VectorStringPairRegexp>;
+    vector_destroy_vector<pair<string, Ptr<Regexp>>, allocator<pair<string, Ptr<Regexp>>>, VectorStringPairRegexp>;
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorStringPairPairJsonValue =
@@ -15359,7 +12382,7 @@ pub type VectorDestroyVectorStringPairPairUsize =
 
 #[cfg(feature = "shell")]
 pub type VectorDestroyVectorStringPairPairCounter =
-    vector_destroy_vector<pair<string, *mut Counter>, allocator<pair<string, *mut Counter>>, VectorStringPairCounter>;
+    vector_destroy_vector<pair<string, Ptr<Counter>>, allocator<pair<string, Ptr<Counter>>>, VectorStringPairCounter>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorStringPairPairByteSize =
@@ -15380,8 +12403,8 @@ pub type VectorDestroyVectorStringViewPairI32 =
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorStringViewPairExpression = vector_destroy_vector<
-    pair<string_view, *mut Expression>,
-    allocator<pair<string_view, *mut Expression>>,
+    pair<string_view, Ptr<Expression>>,
+    allocator<pair<string_view, Ptr<Expression>>>,
     VectorStringViewExpression,
 >;
 
@@ -15443,11 +12466,12 @@ pub type VectorDestroyVectorU32PairWellKnownImport = vector_destroy_vector<
     VectorU32PairWellKnownImport,
 >;
 
+#[cfg(not(feature = "libv8.so"))]
 pub type VectorDestroyVectorFnPair =
     vector_destroy_vector<PairFn, allocator<PairFn>, vector<PairFn, allocator<PairFn>>>;
 
 pub type VectorDestroyVectorUsizePairStr =
-    vector_destroy_vector<pair<usize, *const i8>, allocator<pair<usize, *const i8>>, VectorUsizePairStr>;
+    vector_destroy_vector<pair<usize, Ptr<i8>>, allocator<pair<usize, Ptr<i8>>>, VectorUsizePairStr>;
 
 pub type VectorDestroyVectorUsizePairI32 =
     vector_destroy_vector<pair<usize, i32>, allocator<pair<usize, i32>>, VectorUsizePairI32>;
@@ -15460,17 +12484,14 @@ pub type VectorDestroyVectorUsizePairUsize =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorUsizePairNormalPage = vector_destroy_vector<
-    pair<usize, *mut NormalPage>,
-    allocator<pair<usize, *mut NormalPage>>,
+    pair<usize, Ptr<NormalPage>>,
+    allocator<pair<usize, Ptr<NormalPage>>>,
     VectorUsizePairNormalPage,
 >;
 
 #[cfg(feature = "v8")]
-pub type VectorDestroyVectorContextPair = vector_destroy_vector<
-    pair<Global<Context>, *const i8>,
-    allocator<pair<Global<Context>, *const i8>>,
-    VectorContextPair,
->;
+pub type VectorDestroyVectorContextPair =
+    vector_destroy_vector<pair<Global<Context>, Ptr<i8>>, allocator<pair<Global<Context>, Ptr<i8>>>, VectorContextPair>;
 
 #[cfg(feature = "shell")]
 pub type VectorDestroyVectorStringPairGlobal =
@@ -15482,14 +12503,14 @@ pub type VectorDestroyVectorJSDispatchHandlePair =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorGlobalHandlesNodePair = vector_destroy_vector<
-    pair<*mut GlobalHandlesNode, PendingPhantomCallback>,
-    allocator<pair<*mut GlobalHandlesNode, PendingPhantomCallback>>,
+    pair<Ptr<GlobalHandlesNode>, PendingPhantomCallback>,
+    allocator<pair<Ptr<GlobalHandlesNode>, PendingPhantomCallback>>,
     VectorGlobalHandlesNode,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorAccessorPairHandle = vector_destroy_vector<
-    pair<Handle<AccessorPair>, Handle<NativeContext>>,
+    pair<Handle_2<AccessorPair>, Handle_2<NativeContext>>,
     AllocatorAccessorPairHandle,
     VectorAccessorPairHandle,
 >;
@@ -15500,49 +12521,49 @@ pub type VectorDestroyVectorObjectPair =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorSharedFunctionInfoPair = vector_destroy_vector<
-    pair<Handle<SharedFunctionInfo>, Handle<AbstractCode>>,
+    pair<Handle_2<SharedFunctionInfo>, Handle_2<AbstractCode>>,
     AllocatorSharedFunctionInfoHandle,
     VectorSharedFunctionInfoPair,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorStringPairHandle = vector_destroy_vector<
-    pair<Handle<crate::src::objects::string::String>, Handle<Object>>,
+    pair<Handle_2<crate::src::objects::string::String>, Handle<Object>>,
     AllocatorStringHandle,
     VectorStringPairHandle,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorLiteralClassLiteralProperty = vector_destroy_vector<
-    pair<*mut Literal, *mut Accessors<ClassLiteralProperty>>,
-    allocator<pair<*mut Literal, *mut Accessors<ClassLiteralProperty>>>,
+    pair<Ptr<Literal>, Ptr<Accessors<ClassLiteralProperty>>>,
+    allocator<pair<Ptr<Literal>, Ptr<Accessors<ClassLiteralProperty>>>>,
     VectorLiteralClassLiteralProperty,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorLiteralObjectLiteralProperty = vector_destroy_vector<
-    pair<*mut Literal, *mut Accessors<ObjectLiteralProperty>>,
-    allocator<pair<*mut Literal, *mut Accessors<ObjectLiteralProperty>>>,
+    pair<Ptr<Literal>, Ptr<Accessors<ObjectLiteralProperty>>>,
+    allocator<pair<Ptr<Literal>, Ptr<Accessors<ObjectLiteralProperty>>>>,
     VectorLiteralObjectLiteralProperty,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorParallelWorkItem = vector_destroy_vector<
-    pair<ParallelWorkItem, *mut MutablePage>,
-    allocator<pair<ParallelWorkItem, *mut MutablePage>>,
+    pair<ParallelWorkItem, Ptr<MutablePage>>,
+    allocator<pair<ParallelWorkItem, Ptr<MutablePage>>>,
     VectorParallelWorkItem,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorVariablePair = vector_destroy_vector<
-    pair<*mut Variable, *mut Variable>,
-    allocator<pair<*mut Variable, *mut Variable>>,
+    pair<Ptr<Variable>, Ptr<Variable>>,
+    allocator<pair<Ptr<Variable>, Ptr<Variable>>>,
     VectorVariable,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorVariableProxy =
-    vector_destroy_vector<pair<*mut VariableProxy, i32>, allocator<pair<*mut VariableProxy, i32>>, VectorVariableProxy>;
+    vector_destroy_vector<pair<Ptr<VariableProxy>, i32>, allocator<pair<Ptr<VariableProxy>, i32>>, VectorVariableProxy>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorLocationOperand = vector_destroy_vector<
@@ -15553,8 +12574,8 @@ pub type VectorDestroyVectorLocationOperand = vector_destroy_vector<
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorGenericCallablePair = vector_destroy_vector<
-    pair<*mut GenericCallable, string>,
-    allocator<pair<*mut GenericCallable, string>>,
+    pair<Ptr<GenericCallable>, string>,
+    allocator<pair<Ptr<GenericCallable>, string>>,
     VectorGenericCallable,
 >;
 
@@ -15567,8 +12588,8 @@ pub type VectorDestroyVectorSourcePositionPair = vector_destroy_vector<
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorTorqueMacro = vector_destroy_vector<
-    pair<*mut TorqueMacro, SourceId>,
-    allocator<pair<*mut TorqueMacro, SourceId>>,
+    pair<Ptr<TorqueMacro>, SourceId>,
+    allocator<pair<Ptr<TorqueMacro>, SourceId>>,
     VectorTorqueMacro,
 >;
 
@@ -15582,15 +12603,15 @@ pub type VectorDestroyVectorString16Pair =
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorFnPair_2 = vector_destroy_vector<
-    pair<Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>, *const rt::c_void>,
-    allocator<pair<Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>, *const rt::c_void>>,
+    pair<Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>, Ptr<rt::c_void>>,
+    allocator<pair<Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>, Ptr<rt::c_void>>>,
     VectorFn,
 >;
 
 #[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorFnPair_3 = vector_destroy_vector<
-    pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut EmbedderGraph, *mut rt::c_void)>, *mut rt::c_void>,
+    pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut EmbedderGraph, *mut rt::c_void)>, Ptr<rt::c_void>>,
     AllocatorFnPair,
     VectorFn_2,
 >;
@@ -15598,15 +12619,15 @@ pub type VectorDestroyVectorFnPair_3 = vector_destroy_vector<
 #[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorFnPair_4 = vector_destroy_vector<
-    pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)>, *mut rt::c_void>,
-    allocator<pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)>, *mut rt::c_void>>,
+    pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)>, Ptr<rt::c_void>>,
+    allocator<pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)>, Ptr<rt::c_void>>>,
     VectorFn_3,
 >;
 
 pub type VectorDestroyVectorI32SetAllocator = vector_destroy_vector<
-    SetI32Allocator,
-    allocator<SetI32Allocator>,
-    vector<SetI32Allocator, allocator<SetI32Allocator>>,
+    SetI32AllocatorI32,
+    allocator<SetI32AllocatorI32>,
+    vector<SetI32AllocatorI32, allocator<SetI32AllocatorI32>>,
 >;
 
 #[cfg(feature = "redline")]
@@ -15976,8 +12997,7 @@ pub type VectorDestroyVectorV8DebuggerScriptSharedPtr = vector_destroy_vector<
     VectorV8DebuggerScriptSharedPtr,
 >;
 
-pub type VectorDestroyVectorI8Span =
-    vector_destroy_vector<span<i8, *const i8>, allocator<span<i8, *const i8>>, VectorI8Span>;
+pub type VectorDestroyVectorI8Span = vector_destroy_vector<span<i8>, allocator<span<i8>>, VectorI8Span>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorSsubMatch =
@@ -16001,12 +13021,11 @@ pub type VectorDestroyVectorBoolTuple =
 pub type VectorDestroyVectorI8TupleTuple =
     vector_destroy_vector<TupleI8, allocator<TupleI8>, vector<TupleI8, allocator<TupleI8>>>;
 
-#[cfg(feature = "unittests")]
 pub type VectorDestroyVectorStrTupleI32 =
-    vector_destroy_vector<TupleStr, allocator<TupleStr>, vector<TupleStr, allocator<TupleStr>>>;
+    vector_destroy_vector<tuple_3<Ptr<i8>>, allocator<tuple_3<Ptr<i8>>>, VectorStrTupleI32>;
 
 pub type VectorDestroyVectorStrTupleUsize =
-    vector_destroy_vector<tuple<*const i8, usize, usize>, allocator<tuple<*const i8, usize, usize>>, VectorStrTuple>;
+    vector_destroy_vector<tuple<Ptr<i8>, usize, usize>, allocator<tuple<Ptr<i8>, usize, usize>>, VectorStrTupleUsize>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorF64Tuple =
@@ -16121,7 +13140,7 @@ pub type VectorDestroyVectorElementOfImplCorpusTypeAllocatorTupleElementOfImplCo
 >;
 
 pub type VectorDestroyVectorElementOfImplCorpusTypeAllocatorTuple =
-    vector_destroy_vector<tuple_1_4, allocator<tuple_1_4>, vector<tuple_1_4, allocator<tuple_1_4>>>;
+    vector_destroy_vector<tuple_1_3, allocator<tuple_1_3>, vector<tuple_1_3, allocator<tuple_1_3>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorASTNodeTuple = vector_destroy_vector<
@@ -16131,7 +13150,7 @@ pub type VectorDestroyVectorASTNodeTuple = vector_destroy_vector<
 >;
 
 pub type VectorDestroyVectorI32TupleI32 =
-    vector_destroy_vector<tuple<i32, i32, tuple_1_3>, allocator<tuple<i32, i32, tuple_1_3>>, VectorI32TupleTuple>;
+    vector_destroy_vector<tuple<i32, i32, tuple_1_2>, allocator<tuple<i32, i32, tuple_1_2>>, VectorI32TupleTuple>;
 
 pub type VectorDestroyVectorI32TupleI32Tuple = vector_destroy_vector<
     TupleI32I32U8Allocator,
@@ -16143,7 +13162,7 @@ pub type VectorDestroyVectorI32TupleU8 =
     vector_destroy_vector<TupleI32I32U8, allocator<TupleI32I32U8>, vector<TupleI32I32U8, allocator<TupleI32I32U8>>>;
 
 pub type VectorDestroyVectorI32Tuple =
-    vector_destroy_vector<tuple_1_3, allocator<tuple_1_3>, vector<tuple_1_3, allocator<tuple_1_3>>>;
+    vector_destroy_vector<tuple_1_2, allocator<tuple_1_2>, vector<tuple_1_2, allocator<tuple_1_2>>>;
 
 pub type VectorDestroyVectorI32ArrayTuple =
     vector_destroy_vector<TupleArray<array<i32, 4>>, allocator<TupleArray<array<i32, 4>>>, VectorI32TupleArray>;
@@ -16260,7 +13279,7 @@ pub type VectorDestroyVectorCopyableAnyTupleTupleTuple = vector_destroy_vector<
 >;
 
 pub type VectorDestroyVectorElementOfImplCorpusTypeTupleTuple =
-    vector_destroy_vector<TupleTuple<tuple_1_4>, allocator<TupleTuple<tuple_1_4>>, VectorElementOfImplCorpusTypeTuple>;
+    vector_destroy_vector<TupleTuple<tuple_1_3>, allocator<TupleTuple<tuple_1_3>>, VectorElementOfImplCorpusTypeTuple>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorTupleTupleList_2 =
@@ -16337,7 +13356,7 @@ pub type VectorDestroyVectorU32Tuple =
     vector_destroy_vector<tuple<u32, u32, u32>, allocator<tuple<u32, u32, u32>>, VectorU32Tuple>;
 
 pub type VectorDestroyVectorU32TupleTuple =
-    vector_destroy_vector<tuple_1_5, allocator<tuple_1_5>, vector<tuple_1_5, allocator<tuple_1_5>>>;
+    vector_destroy_vector<tuple_1_4, allocator<tuple_1_4>, vector<tuple_1_4, allocator<tuple_1_4>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorModuleGraphSpecTuple = vector_destroy_vector<
@@ -16350,10 +13369,9 @@ pub type VectorDestroyVectorModuleGraphSpecTuple = vector_destroy_vector<
 pub type VectorDestroyVectorPromise =
     vector_destroy_vector<TuplePromise, allocator<TuplePromise>, vector<TuplePromise, allocator<TuplePromise>>>;
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorFlagTuplePtr =
-    vector_destroy_vector<tuple_2<*mut Flag, *mut Flag>, allocator<tuple_2<*mut Flag, *mut Flag>>, VectorFlagPtr>;
+    vector_destroy_vector<tuple_2<Ptr<Flag>, Ptr<Flag>>, allocator<tuple_2<Ptr<Flag>, Ptr<Flag>>>, VectorFlagPtr>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorHeapObjectTuple = vector_destroy_vector<
@@ -16432,11 +13450,8 @@ pub type VectorDestroyVectorBenchmark = vector_destroy_vector<
     VectorBenchmark,
 >;
 
-pub type VectorDestroyVectorI8UniquePtr = vector_destroy_vector<
-    UniquePtrArray_2<[i8; 0], *mut i8>,
-    allocator<UniquePtrArray_2<[i8; 0], *mut i8>>,
-    VectorI8UniquePtr,
->;
+pub type VectorDestroyVectorI8UniquePtr =
+    vector_destroy_vector<UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>, AllocatorI8Array, VectorI8UniquePtr>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorCustomSpaceBase = vector_destroy_vector<
@@ -16487,11 +13502,8 @@ pub type VectorDestroyVectorPersistentNode = vector_destroy_vector<
     vector<UniquePtrPersistentNode, allocator<UniquePtrPersistentNode>>,
 >;
 
-pub type VectorDestroyVectorU8UniquePtr = vector_destroy_vector<
-    UniquePtrArray_2<[u8; 0], *mut u8>,
-    allocator<UniquePtrArray_2<[u8; 0], *mut u8>>,
-    VectorU8UniquePtr,
->;
+pub type VectorDestroyVectorU8UniquePtr =
+    vector_destroy_vector<UniquePtrArray<DefaultDeleteArray<[u8; 0]>, u8>, AllocatorU8UniquePtr, VectorU8UniquePtr>;
 
 pub type VectorDestroyVectorU32UniquePtr = vector_destroy_vector<
     unique_ptr<u32, default_delete<u32>>,
@@ -16696,7 +13708,7 @@ pub type VectorDestroyVectorTestingAssemblerBuffer = vector_destroy_vector<
 >;
 
 #[cfg(feature = "v8")]
-pub type VectorDestroyVectorTurbofanCompilationJob = vector_destroy_vector<
+pub type VectorDestroyVectorTurbofanCompilationJobUniquePtr = vector_destroy_vector<
     unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>,
     allocator<unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>>,
     VectorTurbofanCompilationJob,
@@ -16707,6 +13719,13 @@ pub type VectorDestroyVectorUpdatingItem = vector_destroy_vector<
     unique_ptr<UpdatingItem, default_delete<UpdatingItem>>,
     allocator<unique_ptr<UpdatingItem, default_delete<UpdatingItem>>>,
     VectorUpdatingItem,
+>;
+
+#[cfg(feature = "v8")]
+pub type VectorDestroyVectorZoneUniquePtr = vector_destroy_vector<
+    unique_ptr<Zone, default_delete<Zone>>,
+    allocator<unique_ptr<Zone, default_delete<Zone>>>,
+    VectorZone,
 >;
 
 #[cfg(feature = "builtins")]
@@ -16880,6 +13899,13 @@ pub type VectorDestroyVectorWorkerThreadUniquePtr = vector_destroy_vector<
         >,
     >,
     VectorWorkerThread,
+>;
+
+#[cfg(feature = "unittests")]
+pub type VectorDestroyVectorPostingThread = vector_destroy_vector<
+    unique_ptr<PostingThread, default_delete<PostingThread>>,
+    allocator<unique_ptr<PostingThread, default_delete<PostingThread>>>,
+    VectorPostingThread,
 >;
 
 #[cfg(feature = "v8")]
@@ -17114,8 +14140,11 @@ pub type VectorDestroyVectorHeapObjectUnorderedMap = vector_destroy_vector<
 >;
 
 #[cfg(feature = "unittests")]
-pub type VectorDestroyVectorI8Variant =
-    vector_destroy_vector<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>, AllocatorI8, VectorI8Variant>;
+pub type VectorDestroyVectorI8Variant = vector_destroy_vector<
+    variant_3<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>,
+    AllocatorI8Variant,
+    VectorI8Variant,
+>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorCopyableAnyVariant = vector_destroy_vector<
@@ -17140,7 +14169,7 @@ pub type VectorDestroyVectorElementOfImplCorpusTypeAllocatorVariantElementOfImpl
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorElementOfImplCorpusTypeAllocatorVariantI32 = vector_destroy_vector<
-    variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    variant_3<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
     AllocatorElementOfImplCorpusTypeVariantI32,
     VectorElementOfImplCorpusTypeVariantI32,
 >;
@@ -17161,7 +14190,7 @@ pub type VectorDestroyVectorElementOfImplCorpusTypeAllocatorVariantI8U16 = vecto
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorElementOfImplCorpusTypeAllocatorVariantU32 = vector_destroy_vector<
-    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    variant_3<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
     AllocatorElementOfImplCorpusTypeVariantU32,
     VectorElementOfImplCorpusTypeVariantU32,
 >;
@@ -17172,8 +14201,8 @@ pub type VectorDestroyVectorI32Variant =
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorElementOfImplCorpusTypeVariant = vector_destroy_vector<
-    variant_3<8, CopyAssignmentElementOfImplCorpusType>,
-    allocator<variant_3<8, CopyAssignmentElementOfImplCorpusType>>,
+    variant_2<8, CopyAssignmentElementOfImplCorpusType>,
+    allocator<variant_2<8, CopyAssignmentElementOfImplCorpusType>>,
     VectorElementOfImplCorpusTypeVariant,
 >;
 
@@ -17190,8 +14219,8 @@ pub type VectorDestroyVectorTupleVariantList =
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorElementOfImplCorpusTypeVariantVariant_2 = vector_destroy_vector<
-    variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
-    allocator<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>>,
+    variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+    allocator<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>>,
     VectorElementOfImplCorpusTypeVariantVariant_2,
 >;
 
@@ -17204,29 +14233,29 @@ pub type VectorDestroyVectorHistogramUpdate = vector_destroy_vector<
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorFlagVariant = vector_destroy_vector<
-    variant_2<__traits<regexp_flags::Flag, regexp_flags::Flag>, UnionFlag>,
+    variant_3<__traits_2<regexp_flags::Flag, regexp_flags::Flag>, UnionFlag>,
     AllocatorFlag,
     VectorFlagVariant,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorGenericKind = vector_destroy_vector<
-    variant_2<__traits<GenericKind, u32>, UnionGenericKind>,
+    variant_3<__traits_2<GenericKind, u32>, UnionGenericKind>,
     AllocatorGenericKind,
     VectorGenericKind,
 >;
 
 #[cfg(feature = "testing")]
 pub type VectorDestroyVectorWasmValueVariant = vector_destroy_vector<
-    variant_2<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>,
+    variant_3<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>,
     AllocatorWasmValue,
     VectorWasmValueVariant,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorFunctionTypeVariant = vector_destroy_vector<
-    variant_3<8, CopyAssignmentArrayType>,
-    allocator<variant_3<8, CopyAssignmentArrayType>>,
+    variant_2<8, CopyAssignmentArrayType>,
+    allocator<variant_2<8, CopyAssignmentArrayType>>,
     VectorFunctionType,
 >;
 
@@ -17273,22 +14302,22 @@ pub type VectorDestroyVectorIsizeVector = vector_destroy_vector<
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorExpressionVector = vector_destroy_vector<
-    vector<*mut Expression, allocator<*mut Expression>>,
-    allocator<vector<*mut Expression, allocator<*mut Expression>>>,
+    vector<Ptr<Expression>, allocator<Ptr<Expression>>>,
+    allocator<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
     VectorExpression,
 >;
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorStatementPtr = vector_destroy_vector<
-    *mut vector<*mut Statement, allocator<*mut Statement>>,
-    allocator<*mut vector<*mut Statement, allocator<*mut Statement>>>,
+    Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
+    allocator<Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>>,
     VectorStatementPtr,
 >;
 
 #[cfg(feature = "redline")]
 pub type VectorDestroyVectorStatementAllocator = vector_destroy_vector<
-    vector<*mut Statement, allocator<*mut Statement>>,
-    allocator<vector<*mut Statement, allocator<*mut Statement>>>,
+    vector<Ptr<Statement>, allocator<Ptr<Statement>>>,
+    allocator<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
     VectorStatement,
 >;
 
@@ -17358,15 +14387,15 @@ pub type VectorDestroyVectorPartVector =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorNodeVector = vector_destroy_vector<
-    vector<*mut Node, allocator<*mut Node>>,
-    allocator<vector<*mut Node, allocator<*mut Node>>>,
+    vector<Ptr<Node>, allocator<Ptr<Node>>>,
+    allocator<vector<Ptr<Node>, allocator<Ptr<Node>>>>,
     VectorNodeVector,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorDeclarationVector = vector_destroy_vector<
-    vector<*mut Declaration, allocator<*mut Declaration>>,
-    allocator<vector<*mut Declaration, allocator<*mut Declaration>>>,
+    vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>,
+    allocator<vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>>,
     VectorDeclaration,
 >;
 
@@ -17424,14 +14453,14 @@ pub type VectorDestroyVectorNativeModuleWeakPtr =
     vector_destroy_vector<weak_ptr<NativeModule>, allocator<weak_ptr<NativeModule>>, VectorNativeModuleWeakPtr>;
 
 pub type VectorDestroyVectorEnvironment = vector_destroy_vector<
-    *mut Environment,
-    allocator<*mut Environment>,
-    vector<*mut Environment, allocator<*mut Environment>>,
+    Ptr<Environment>,
+    allocator<Ptr<Environment>>,
+    vector<Ptr<Environment>, allocator<Ptr<Environment>>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorI32Matcher =
-    vector_destroy_vector<Matcher<*const i32, i32>, allocator<Matcher<*const i32, i32>>, VectorI32Matcher>;
+    vector_destroy_vector<Matcher<Ptr<i32>, i32>, allocator<Matcher<Ptr<i32>, i32>>, VectorI32Matcher>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorUseCounterFeatureMatcher = vector_destroy_vector<
@@ -17446,50 +14475,46 @@ pub type VectorDestroyVectorStringMatcher =
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorU8Matcher =
-    vector_destroy_vector<Matcher<*const u8, u8>, allocator<Matcher<*const u8, u8>>, VectorU8Matcher>;
+    vector_destroy_vector<Matcher<Ptr<u8>, u8>, allocator<Matcher<Ptr<u8>, u8>>, VectorU8Matcher>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorU32Matcher =
-    vector_destroy_vector<Matcher<*const u32, u32>, allocator<Matcher<*const u32, u32>>, VectorU32Matcher>;
+    vector_destroy_vector<Matcher<Ptr<u32>, u32>, allocator<Matcher<Ptr<u32>, u32>>, VectorU32Matcher>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorU16Matcher =
-    vector_destroy_vector<Matcher<*const u16, u16>, allocator<Matcher<*const u16, u16>>, VectorU16Matcher>;
+    vector_destroy_vector<Matcher<Ptr<u16>, u16>, allocator<Matcher<Ptr<u16>, u16>>, VectorU16Matcher>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorTryAbortResult = vector_destroy_vector<
-    Matcher<*const TryAbortResult, TryAbortResult>,
-    allocator<Matcher<*const TryAbortResult, TryAbortResult>>,
+    Matcher<Ptr<TryAbortResult>, TryAbortResult>,
+    allocator<Matcher<Ptr<TryAbortResult>, TryAbortResult>>,
     VectorTryAbortResult,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorBasicBlockMatcher = vector_destroy_vector<
-    Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-    allocator<Matcher<*const *mut BasicBlock, *mut BasicBlock>>,
+    Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>,
+    allocator<Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>>,
     VectorBasicBlock,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorNodeMatcher =
-    vector_destroy_vector<Matcher<*mut Node>, allocator<Matcher<*mut Node>>, VectorNodeMatcher>;
+    vector_destroy_vector<Matcher<Ptr<Node>>, allocator<Matcher<Ptr<Node>>>, VectorNodeMatcher>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorNodeMatcher_2 = vector_destroy_vector<
-    Matcher<*const *mut Node, *mut Node>,
-    allocator<Matcher<*const *mut Node, *mut Node>>,
+    Matcher<Ptr<Ptr<Node>>, Ptr<Node>>,
+    allocator<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>,
     VectorNodeMatcher_2,
 >;
 
 pub type VectorDestroyVectorTestEventListener = vector_destroy_vector<
-    *mut TestEventListener,
-    allocator<*mut TestEventListener>,
-    vector<*mut TestEventListener, allocator<*mut TestEventListener>>,
+    Ptr<TestEventListener>,
+    allocator<Ptr<TestEventListener>>,
+    vector<Ptr<TestEventListener>, allocator<Ptr<TestEventListener>>>,
 >;
-
-#[cfg(feature = "testing")]
-pub type VectorDestroyVectorTestInfoPtr_2 =
-    vector_destroy_vector<*mut TestInfo, allocator<*mut TestInfo>, vector<*mut TestInfo, allocator<*mut TestInfo>>>;
 
 #[cfg(feature = "testing")]
 pub type VectorDestroyVectorTestPartResult =
@@ -17500,14 +14525,7 @@ pub type VectorDestroyVectorTestProperty =
 
 #[cfg(feature = "testing")]
 pub type VectorDestroyVectorTestSuite =
-    vector_destroy_vector<*mut TestSuite, allocator<*mut TestSuite>, vector<*mut TestSuite, allocator<*mut TestSuite>>>;
-
-#[cfg(feature = "testing")]
-pub type VectorDestroyVectorExpectationBasePtr_2 = vector_destroy_vector<
-    *mut ExpectationBase,
-    allocator<*mut ExpectationBase>,
-    vector<*mut ExpectationBase, allocator<*mut ExpectationBase>>,
->;
+    vector_destroy_vector<Ptr<TestSuite>, allocator<Ptr<TestSuite>>, vector<Ptr<TestSuite>, allocator<Ptr<TestSuite>>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorInstantiationInfo = vector_destroy_vector<
@@ -17748,9 +14766,9 @@ pub type VectorDestroyVectorInstantiationInfo_33 = vector_destroy_vector<
 
 #[cfg(feature = "testing")]
 pub type VectorDestroyVectorParameterizedTestSuiteInfoBase = vector_destroy_vector<
-    *mut ParameterizedTestSuiteInfoBase,
-    allocator<*mut ParameterizedTestSuiteInfoBase>,
-    vector<*mut ParameterizedTestSuiteInfoBase, allocator<*mut ParameterizedTestSuiteInfoBase>>,
+    Ptr<ParameterizedTestSuiteInfoBase>,
+    allocator<Ptr<ParameterizedTestSuiteInfoBase>>,
+    vector<Ptr<ParameterizedTestSuiteInfoBase>, allocator<Ptr<ParameterizedTestSuiteInfoBase>>>,
 >;
 
 #[cfg(feature = "testing")]
@@ -17764,7 +14782,7 @@ pub type VectorDestroyVectorEditTypeAllocator =
 pub type VectorDestroyVectorU32Allocator = vector_destroy_vector<u32, allocator<u32>, vector<u32, allocator<u32>>>;
 
 pub type VectorDestroyVectorUsizePtr =
-    vector_destroy_vector<*mut usize, allocator<*mut usize>, vector<*mut usize, allocator<*mut usize>>>;
+    vector_destroy_vector<Ptr<usize>, allocator<Ptr<usize>>, vector<Ptr<usize>, allocator<Ptr<usize>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorUsizeStrongRootAllocator =
@@ -17849,9 +14867,9 @@ pub type VectorDestroyVectorAllocationProfileAllocation = vector_destroy_vector<
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorAllocationProfileNode = vector_destroy_vector<
-    *mut AllocationProfileNode,
-    allocator<*mut AllocationProfileNode>,
-    vector<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>,
+    Ptr<AllocationProfileNode>,
+    allocator<Ptr<AllocationProfileNode>>,
+    vector<Ptr<AllocationProfileNode>, allocator<Ptr<AllocationProfileNode>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -17935,9 +14953,16 @@ pub type VectorDestroyVectorHeapStatsUpdate = vector_destroy_vector<
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorIsolate = vector_destroy_vector<
-    *mut v8_isolate::Isolate,
-    allocator<*mut v8_isolate::Isolate>,
-    vector<*mut v8_isolate::Isolate, allocator<*mut v8_isolate::Isolate>>,
+    Ptr<v8_isolate::Isolate>,
+    allocator<Ptr<v8_isolate::Isolate>>,
+    vector<Ptr<v8_isolate::Isolate>, allocator<Ptr<v8_isolate::Isolate>>>,
+>;
+
+#[cfg(feature = "v8")]
+pub type VectorDestroyVectorUseCounterFeature = vector_destroy_vector<
+    UseCounterFeature,
+    allocator<UseCounterFeature>,
+    vector<UseCounterFeature, allocator<UseCounterFeature>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -18034,12 +15059,12 @@ pub type VectorDestroyVectorSharedFlag =
 pub type VectorDestroyVectorThreadId =
     vector_destroy_vector<ThreadId, allocator<ThreadId>, vector<ThreadId, allocator<ThreadId>>>;
 
+#[cfg(feature = "v8")]
 pub type VectorDestroyVectorI8UniqueArray =
     vector_destroy_vector<UniqueArray<i8>, allocator<UniqueArray<i8>>, VectorI8UniqueArray>;
 
 #[cfg(feature = "v8")]
-pub type VectorDestroyVectorI8Vector =
-    vector_destroy_vector<ConstVector<i8>, allocator<ConstVector<i8>>, VectorI8Vector>;
+pub type VectorDestroyVectorI8Vector = vector_destroy_vector<Vector<i8>, allocator<Vector<i8>>, VectorI8Vector>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorTestClass1 =
@@ -18075,16 +15100,16 @@ pub type VectorDestroyVectorDebugSymbolsAllocator = vector_destroy_vector<
 
 #[cfg(feature = "debug_helper")]
 pub type VectorDestroyVectorObjectPropertyPtr = vector_destroy_vector<
-    *mut debug_helper::ObjectProperty,
-    allocator<*mut debug_helper::ObjectProperty>,
-    vector<*mut debug_helper::ObjectProperty, allocator<*mut debug_helper::ObjectProperty>>,
+    Ptr<debug_helper::ObjectProperty>,
+    allocator<Ptr<debug_helper::ObjectProperty>>,
+    vector<Ptr<debug_helper::ObjectProperty>, allocator<Ptr<debug_helper::ObjectProperty>>>,
 >;
 
 #[cfg(feature = "debug_helper")]
 pub type VectorDestroyVectorStructPropertyPtr = vector_destroy_vector<
-    *mut debug_helper::StructProperty,
-    allocator<*mut debug_helper::StructProperty>,
-    vector<*mut debug_helper::StructProperty, allocator<*mut debug_helper::StructProperty>>,
+    Ptr<debug_helper::StructProperty>,
+    allocator<Ptr<debug_helper::StructProperty>>,
+    vector<Ptr<debug_helper::StructProperty>, allocator<Ptr<debug_helper::StructProperty>>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -18093,9 +15118,9 @@ pub type VectorDestroyVectorObjectRequest =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorParallelItemPtr = vector_destroy_vector<
-    *mut ParallelItem,
-    allocator<*mut ParallelItem>,
-    vector<*mut ParallelItem, allocator<*mut ParallelItem>>,
+    Ptr<ParallelItem>,
+    allocator<Ptr<ParallelItem>>,
+    vector<Ptr<ParallelItem>, allocator<Ptr<ParallelItem>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -18128,13 +15153,6 @@ pub type VectorDestroyVectorSnapshotScopeId = vector_destroy_vector<
 >;
 
 #[cfg(feature = "unittests")]
-pub type VectorDestroyVectorSnapshotSourceScopeDataPtr_2 = vector_destroy_vector<
-    *mut SnapshotSourceScopeData,
-    allocator<*mut SnapshotSourceScopeData>,
-    vector<*mut SnapshotSourceScopeData, allocator<*mut SnapshotSourceScopeData>>,
->;
-
-#[cfg(feature = "unittests")]
 pub type VectorDestroyVectorSnapshotSourceScopeDataAllocator = vector_destroy_vector<
     SnapshotSourceScopeData,
     allocator<SnapshotSourceScopeData>,
@@ -18143,9 +15161,9 @@ pub type VectorDestroyVectorSnapshotSourceScopeDataAllocator = vector_destroy_ve
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorTracedReferenceWrapper = vector_destroy_vector<
-    *mut TracedReferenceWrapper,
-    allocator<*mut TracedReferenceWrapper>,
-    vector<*mut TracedReferenceWrapper, allocator<*mut TracedReferenceWrapper>>,
+    Ptr<TracedReferenceWrapper>,
+    allocator<Ptr<TracedReferenceWrapper>>,
+    vector<Ptr<TracedReferenceWrapper>, allocator<Ptr<TracedReferenceWrapper>>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -18164,16 +15182,16 @@ pub type VectorDestroyVectorAllocationObserverCounter = vector_destroy_vector<
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorAllocationTraceNode = vector_destroy_vector<
-    *mut AllocationTraceNode,
-    allocator<*mut AllocationTraceNode>,
-    vector<*mut AllocationTraceNode, allocator<*mut AllocationTraceNode>>,
+    Ptr<AllocationTraceNode>,
+    allocator<Ptr<AllocationTraceNode>>,
+    vector<Ptr<AllocationTraceNode>, allocator<Ptr<AllocationTraceNode>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorFunctionInfo = vector_destroy_vector<
-    *mut AllocationTrackerFunctionInfo,
-    allocator<*mut AllocationTrackerFunctionInfo>,
-    vector<*mut AllocationTrackerFunctionInfo, allocator<*mut AllocationTrackerFunctionInfo>>,
+    Ptr<AllocationTrackerFunctionInfo>,
+    allocator<Ptr<AllocationTrackerFunctionInfo>>,
+    vector<Ptr<AllocationTrackerFunctionInfo>, allocator<Ptr<AllocationTrackerFunctionInfo>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -18207,7 +15225,7 @@ pub type VectorDestroyVectorChunkedStreamChunk_2 =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorCluster =
-    vector_destroy_vector<*mut Cluster, allocator<*mut Cluster>, vector<*mut Cluster, allocator<*mut Cluster>>>;
+    vector_destroy_vector<Ptr<Cluster>, allocator<Ptr<Cluster>>, vector<Ptr<Cluster>, allocator<Ptr<Cluster>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorCodeCommentEntry = vector_destroy_vector<
@@ -18218,7 +15236,7 @@ pub type VectorDestroyVectorCodeCommentEntry = vector_destroy_vector<
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorCodeEntry =
-    vector_destroy_vector<*mut CodeEntry, allocator<*mut CodeEntry>, vector<*mut CodeEntry, allocator<*mut CodeEntry>>>;
+    vector_destroy_vector<Ptr<CodeEntry>, allocator<Ptr<CodeEntry>>, vector<Ptr<CodeEntry>, allocator<Ptr<CodeEntry>>>>;
 
 #[cfg(feature = "tests")]
 pub type VectorDestroyVectorCollectorChunk =
@@ -18324,6 +15342,13 @@ pub type VectorDestroyVectorFeedbackVector = vector_destroy_vector<
     VectorFeedbackVector,
 >;
 
+#[cfg(feature = "unittests")]
+pub type VectorDestroyVectorFixedArrayDirectHandleUnchecked = vector_destroy_vector<
+    DirectHandleUnchecked<FixedArray>,
+    allocator<DirectHandleUnchecked<FixedArray>>,
+    VectorFixedArrayDirectHandleUnchecked,
+>;
+
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorFunctionTemplateInfo = vector_destroy_vector<
     DirectHandleUnchecked<FunctionTemplateInfo>,
@@ -18410,8 +15435,8 @@ pub type VectorDestroyVectorMapDirectHandleUnchecked = vector_destroy_vector<
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorObjectDirectHandleUnchecked = vector_destroy_vector<
-    DirectHandleUnchecked<Object>,
-    allocator<DirectHandleUnchecked<Object>>,
+    DirectHandleUnchecked<Object, Handle<Object>>,
+    allocator<DirectHandleUnchecked<Object, Handle<Object>>>,
     VectorObjectDirectHandleUnchecked,
 >;
 
@@ -18493,12 +15518,10 @@ pub type VectorDestroyVectorExternalPointerSlot = vector_destroy_vector<
 pub type VectorDestroyVectorFeedbackSlot =
     vector_destroy_vector<FeedbackSlot, allocator<FeedbackSlot>, vector<FeedbackSlot, allocator<FeedbackSlot>>>;
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorFlagPtr =
-    vector_destroy_vector<*mut Flag, allocator<*mut Flag>, vector<*mut Flag, allocator<*mut Flag>>>;
+    vector_destroy_vector<Ptr<Flag>, allocator<Ptr<Flag>>, vector<Ptr<Flag>, allocator<Ptr<Flag>>>>;
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorFlag = vector_destroy_vector<Flag, allocator<Flag>, vector<Flag, allocator<Flag>>>;
 
@@ -18511,10 +15534,24 @@ pub type VectorDestroyVectorFloat32 =
     vector_destroy_vector<Float32, allocator<Float32>, vector<Float32, allocator<Float32>>>;
 
 #[cfg(feature = "v8")]
+pub type VectorDestroyVectorFreeVariablesReference = vector_destroy_vector<
+    FreeVariablesReference,
+    allocator<FreeVariablesReference>,
+    vector<FreeVariablesReference, allocator<FreeVariablesReference>>,
+>;
+
+#[cfg(feature = "v8")]
 pub type VectorDestroyVectorFunctionLiteral = vector_destroy_vector<
-    *mut FunctionLiteral,
-    allocator<*mut FunctionLiteral>,
-    vector<*mut FunctionLiteral, allocator<*mut FunctionLiteral>>,
+    Ptr<FunctionLiteral>,
+    allocator<Ptr<FunctionLiteral>>,
+    vector<Ptr<FunctionLiteral>, allocator<Ptr<FunctionLiteral>>>,
+>;
+
+#[cfg(feature = "v8")]
+pub type VectorDestroyVectorFunctionScoutFunction = vector_destroy_vector<
+    FunctionScoutFunction,
+    allocator<FunctionScoutFunction>,
+    vector<FunctionScoutFunction, allocator<FunctionScoutFunction>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -18533,9 +15570,9 @@ pub type VectorDestroyVectorCallbackData_2 = vector_destroy_vector<
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorGlobalHandlesNodeAllocator = vector_destroy_vector<
-    *mut GlobalHandlesNode,
-    allocator<*mut GlobalHandlesNode>,
-    vector<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>,
+    Ptr<GlobalHandlesNode>,
+    allocator<Ptr<GlobalHandlesNode>>,
+    vector<Ptr<GlobalHandlesNode>, allocator<Ptr<GlobalHandlesNode>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -18547,47 +15584,49 @@ pub type VectorDestroyVectorPendingPhantomCallback = vector_destroy_vector<
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorBytecodeArray =
-    vector_destroy_vector<Handle<BytecodeArray>, allocator<Handle<BytecodeArray>>, VectorBytecodeArray>;
+    vector_destroy_vector<Handle_2<BytecodeArray>, allocator<Handle_2<BytecodeArray>>, VectorBytecodeArray>;
 
 #[cfg(feature = "v8")]
-pub type VectorDestroyVectorCode = vector_destroy_vector<Handle<Code>, allocator<Handle<Code>>, VectorCode>;
+pub type VectorDestroyVectorCode = vector_destroy_vector<Handle_2<Code>, allocator<Handle_2<Code>>, VectorCode>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorFixedArrayHandle =
-    vector_destroy_vector<Handle<FixedArray>, allocator<Handle<FixedArray>>, VectorFixedArrayHandle>;
+    vector_destroy_vector<Handle_2<FixedArray>, allocator<Handle_2<FixedArray>>, VectorFixedArrayHandle>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorHeapNumberHandle =
-    vector_destroy_vector<Handle<HeapNumber>, allocator<Handle<HeapNumber>>, VectorHeapNumberHandle>;
+    vector_destroy_vector<Handle_2<HeapNumber>, allocator<Handle_2<HeapNumber>>, VectorHeapNumberHandle>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorHeapObjectHandle =
-    vector_destroy_vector<Handle<HeapObject>, allocator<Handle<HeapObject>>, VectorHeapObjectHandle>;
+    vector_destroy_vector<Handle_2<HeapObject>, allocator<Handle_2<HeapObject>>, VectorHeapObjectHandle>;
 
 #[cfg(feature = "unittests")]
-pub type VectorDestroyVectorJSArray = vector_destroy_vector<Handle<JSArray>, allocator<Handle<JSArray>>, VectorJSArray>;
+pub type VectorDestroyVectorJSArray =
+    vector_destroy_vector<Handle_2<JSArray>, allocator<Handle_2<JSArray>>, VectorJSArray>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorJSFunctionHandle =
-    vector_destroy_vector<Handle<JSFunction>, allocator<Handle<JSFunction>>, VectorJSFunctionHandle>;
+    vector_destroy_vector<Handle_2<JSFunction>, allocator<Handle_2<JSFunction>>, VectorJSFunctionHandle>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorJSObjectHandle =
-    vector_destroy_vector<Handle<JSObject>, allocator<Handle<JSObject>>, VectorJSObjectHandle>;
+    vector_destroy_vector<Handle_2<JSObject>, allocator<Handle_2<JSObject>>, VectorJSObjectHandle>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorJSTypedArray =
-    vector_destroy_vector<Handle<JSTypedArray>, allocator<Handle<JSTypedArray>>, VectorJSTypedArray>;
+    vector_destroy_vector<Handle_2<JSTypedArray>, allocator<Handle_2<JSTypedArray>>, VectorJSTypedArray>;
 
 #[cfg(feature = "unittests")]
-pub type VectorDestroyVectorMapHandle = vector_destroy_vector<Handle<Map>, allocator<Handle<Map>>, VectorMapHandle>;
+pub type VectorDestroyVectorMapHandle = vector_destroy_vector<Handle_2<Map>, allocator<Handle_2<Map>>, VectorMapHandle>;
 
 #[cfg(feature = "tests")]
-pub type VectorDestroyVectorNameHandle = vector_destroy_vector<Handle<Name>, allocator<Handle<Name>>, VectorNameHandle>;
+pub type VectorDestroyVectorNameHandle =
+    vector_destroy_vector<Handle_2<Name>, allocator<Handle_2<Name>>, VectorNameHandle>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorNativeContext =
-    vector_destroy_vector<Handle<NativeContext>, allocator<Handle<NativeContext>>, VectorNativeContext>;
+    vector_destroy_vector<Handle_2<NativeContext>, allocator<Handle_2<NativeContext>>, VectorNativeContext>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorObjectHandle =
@@ -18595,27 +15634,27 @@ pub type VectorDestroyVectorObjectHandle =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorPrototypeInfo =
-    vector_destroy_vector<Handle<PrototypeInfo>, allocator<Handle<PrototypeInfo>>, VectorPrototypeInfo>;
+    vector_destroy_vector<Handle_2<PrototypeInfo>, allocator<Handle_2<PrototypeInfo>>, VectorPrototypeInfo>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorScopeInfo =
-    vector_destroy_vector<Handle<ScopeInfo>, allocator<Handle<ScopeInfo>>, VectorScopeInfo>;
+    vector_destroy_vector<Handle_2<ScopeInfo>, allocator<Handle_2<ScopeInfo>>, VectorScopeInfo>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorScriptHandle =
-    vector_destroy_vector<Handle<script::Script>, allocator<Handle<script::Script>>, VectorScriptHandle>;
+    vector_destroy_vector<Handle_2<script::Script>, allocator<Handle_2<script::Script>>, VectorScriptHandle>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorSharedFunctionInfoHandle = vector_destroy_vector<
-    Handle<SharedFunctionInfo>,
-    allocator<Handle<SharedFunctionInfo>>,
+    Handle_2<SharedFunctionInfo>,
+    allocator<Handle_2<SharedFunctionInfo>>,
     VectorSharedFunctionInfoHandle,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorStringHandle = vector_destroy_vector<
-    Handle<crate::src::objects::string::String>,
-    allocator<Handle<crate::src::objects::string::String>>,
+    Handle_2<crate::src::objects::string::String>,
+    allocator<Handle_2<crate::src::objects::string::String>>,
     VectorStringHandle,
 >;
 
@@ -18625,27 +15664,20 @@ pub type VectorDestroyVectorJSObjectUnion =
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorWasmExportedFunction = vector_destroy_vector<
-    Handle<WasmExportedFunction>,
-    allocator<Handle<WasmExportedFunction>>,
+    Handle_2<WasmExportedFunction>,
+    allocator<Handle_2<WasmExportedFunction>>,
     VectorWasmExportedFunction,
 >;
 
 #[cfg(feature = "tests")]
 pub type VectorDestroyVectorHeapEntry =
-    vector_destroy_vector<*mut HeapEntry, allocator<*mut HeapEntry>, vector<*mut HeapEntry, allocator<*mut HeapEntry>>>;
-
-#[cfg(feature = "v8")]
-pub type VectorDestroyVectorHeapGraphEdge_2 = vector_destroy_vector<
-    *mut HeapGraphEdge,
-    allocator<*mut HeapGraphEdge>,
-    vector<*mut HeapGraphEdge, allocator<*mut HeapGraphEdge>>,
->;
+    vector_destroy_vector<Ptr<HeapEntry>, allocator<Ptr<HeapEntry>>, vector<Ptr<HeapEntry>, allocator<Ptr<HeapEntry>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorHeapObjectAllocationTracker = vector_destroy_vector<
-    *mut HeapObjectAllocationTracker,
-    allocator<*mut HeapObjectAllocationTracker>,
-    vector<*mut HeapObjectAllocationTracker, allocator<*mut HeapObjectAllocationTracker>>,
+    Ptr<HeapObjectAllocationTracker>,
+    allocator<Ptr<HeapObjectAllocationTracker>>,
+    vector<Ptr<HeapObjectAllocationTracker>, allocator<Ptr<HeapObjectAllocationTracker>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -18669,7 +15701,7 @@ pub type VectorDestroyVectorIsCompiledScope = vector_destroy_vector<
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorIsolate_2 =
-    vector_destroy_vector<*mut Isolate, allocator<*mut Isolate>, vector<*mut Isolate, allocator<*mut Isolate>>>;
+    vector_destroy_vector<Ptr<Isolate>, allocator<Ptr<Isolate>>, vector<Ptr<Isolate>, allocator<Ptr<Isolate>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorJsonContinuation =
@@ -18696,13 +15728,13 @@ pub type VectorDestroyVectorLabelInfo =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorLargePage =
-    vector_destroy_vector<*mut LargePage, allocator<*mut LargePage>, vector<*mut LargePage, allocator<*mut LargePage>>>;
+    vector_destroy_vector<Ptr<LargePage>, allocator<Ptr<LargePage>>, vector<Ptr<LargePage>, allocator<Ptr<LargePage>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorLazyCompileDispatcherJob = vector_destroy_vector<
-    *mut LazyCompileDispatcherJob,
-    allocator<*mut LazyCompileDispatcherJob>,
-    vector<*mut LazyCompileDispatcherJob, allocator<*mut LazyCompileDispatcherJob>>,
+    Ptr<LazyCompileDispatcherJob>,
+    allocator<Ptr<LazyCompileDispatcherJob>>,
+    vector<Ptr<LazyCompileDispatcherJob>, allocator<Ptr<LazyCompileDispatcherJob>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -18751,9 +15783,9 @@ pub type VectorDestroyVectorValueLocalUnchecked = vector_destroy_vector<
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorLogEventListener = vector_destroy_vector<
-    *mut LogEventListener,
-    allocator<*mut LogEventListener>,
-    vector<*mut LogEventListener, allocator<*mut LogEventListener>>,
+    Ptr<LogEventListener>,
+    allocator<Ptr<LogEventListener>>,
+    vector<Ptr<LogEventListener>, allocator<Ptr<LogEventListener>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -18783,23 +15815,23 @@ pub type VectorDestroyVectorMicrotaskQueueTestConfig = vector_destroy_vector<
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorMigrationObserver = vector_destroy_vector<
-    *mut MigrationObserver,
-    allocator<*mut MigrationObserver>,
-    vector<*mut MigrationObserver, allocator<*mut MigrationObserver>>,
+    Ptr<MigrationObserver>,
+    allocator<Ptr<MigrationObserver>>,
+    vector<Ptr<MigrationObserver>, allocator<Ptr<MigrationObserver>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorMutablePage = vector_destroy_vector<
-    *mut MutablePage,
-    allocator<*mut MutablePage>,
-    vector<*mut MutablePage, allocator<*mut MutablePage>>,
+    Ptr<MutablePage>,
+    allocator<Ptr<MutablePage>>,
+    vector<Ptr<MutablePage>, allocator<Ptr<MutablePage>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorNormalPage_2 = vector_destroy_vector<
-    *mut NormalPage,
-    allocator<*mut NormalPage>,
-    vector<*mut NormalPage, allocator<*mut NormalPage>>,
+    Ptr<NormalPage>,
+    allocator<Ptr<NormalPage>>,
+    vector<Ptr<NormalPage>, allocator<Ptr<NormalPage>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -18825,15 +15857,15 @@ pub type VectorDestroyVectorInlinedFunctionHolder = vector_destroy_vector<
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorParkedThread = vector_destroy_vector<
-    *mut ParkedThread,
-    allocator<*mut ParkedThread>,
-    vector<*mut ParkedThread, allocator<*mut ParkedThread>>,
+    Ptr<ParkedThread>,
+    allocator<Ptr<ParkedThread>>,
+    vector<Ptr<ParkedThread>, allocator<Ptr<ParkedThread>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorDeclarationParsingResultDeclaration = vector_destroy_vector<
-    DeclarationParsingResultDeclaration<Parser, *mut ast::Expression>,
-    allocator<DeclarationParsingResultDeclaration<Parser, *mut ast::Expression>>,
+    DeclarationParsingResultDeclaration<Parser, Ptr<ast::Expression>>,
+    allocator<DeclarationParsingResultDeclaration<Parser, Ptr<ast::Expression>>>,
     VectorDeclarationParsingResultDeclaration,
 >;
 
@@ -18871,13 +15903,6 @@ pub type VectorDestroyVectorPrivateMember =
     vector_destroy_vector<PrivateMember, allocator<PrivateMember>, vector<PrivateMember, allocator<PrivateMember>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorDestroyVectorProfileNodePtr_2 = vector_destroy_vector<
-    *mut profile_generator::ProfileNode,
-    allocator<*mut profile_generator::ProfileNode>,
-    vector<*mut profile_generator::ProfileNode, allocator<*mut profile_generator::ProfileNode>>,
->;
-
-#[cfg(feature = "v8")]
 pub type VectorDestroyVectorPropertyDescriptorAllocator = vector_destroy_vector<
     property_descriptor::PropertyDescriptor,
     allocator<property_descriptor::PropertyDescriptor>,
@@ -18907,9 +15932,9 @@ pub type VectorDestroyVectorTrustedPointerRegistryEntry = vector_destroy_vector<
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorReadOnlyPage = vector_destroy_vector<
-    *mut ReadOnlyPage,
-    allocator<*mut ReadOnlyPage>,
-    vector<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>,
+    Ptr<ReadOnlyPage>,
+    allocator<Ptr<ReadOnlyPage>>,
+    vector<Ptr<ReadOnlyPage>, allocator<Ptr<ReadOnlyPage>>>,
 >;
 
 #[cfg(feature = "cctest")]
@@ -18925,9 +15950,9 @@ pub type VectorDestroyVectorRegister =
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorRunningThread = vector_destroy_vector<
-    *mut RunningThread,
-    allocator<*mut RunningThread>,
-    vector<*mut RunningThread, allocator<*mut RunningThread>>,
+    Ptr<RunningThread>,
+    allocator<Ptr<RunningThread>>,
+    vector<Ptr<RunningThread>, allocator<Ptr<RunningThread>>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -18936,14 +15961,14 @@ pub type VectorDestroyVectorFunctionId =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorScopePtr_2 = vector_destroy_vector<
-    *mut scopes::Scope,
-    allocator<*mut scopes::Scope>,
-    vector<*mut scopes::Scope, allocator<*mut scopes::Scope>>,
+    Ptr<scopes::Scope>,
+    allocator<Ptr<scopes::Scope>>,
+    vector<Ptr<scopes::Scope>, allocator<Ptr<scopes::Scope>>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorSegment =
-    vector_destroy_vector<*mut Segment, allocator<*mut Segment>, vector<*mut Segment, allocator<*mut Segment>>>;
+    vector_destroy_vector<Ptr<Segment>, allocator<Ptr<Segment>>, vector<Ptr<Segment>, allocator<Ptr<Segment>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorSegmentedTableSegment = vector_destroy_vector<
@@ -19014,9 +16039,9 @@ pub type VectorDestroyVectorSerializableContext = vector_destroy_vector<
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorSnapshotData = vector_destroy_vector<
-    *mut SnapshotData,
-    allocator<*mut SnapshotData>,
-    vector<*mut SnapshotData, allocator<*mut SnapshotData>>,
+    Ptr<SnapshotData>,
+    allocator<Ptr<SnapshotData>>,
+    vector<Ptr<SnapshotData>, allocator<Ptr<SnapshotData>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -19101,9 +16126,9 @@ pub type VectorDestroyVectorTokenValue =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorTracedNodeBlock = vector_destroy_vector<
-    *mut TracedNodeBlock,
-    allocator<*mut TracedNodeBlock>,
-    vector<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>,
+    Ptr<TracedNodeBlock>,
+    allocator<Ptr<TracedNodeBlock>>,
+    vector<Ptr<TracedNodeBlock>, allocator<Ptr<TracedNodeBlock>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -19119,9 +16144,16 @@ pub type VectorDestroyVectorObjectPosition =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorTrustedPointerTableEntry = vector_destroy_vector<
-    *mut TrustedPointerTableEntry,
-    allocator<*mut TrustedPointerTableEntry>,
-    vector<*mut TrustedPointerTableEntry, allocator<*mut TrustedPointerTableEntry>>,
+    Ptr<TrustedPointerTableEntry>,
+    allocator<Ptr<TrustedPointerTableEntry>>,
+    vector<Ptr<TrustedPointerTableEntry>, allocator<Ptr<TrustedPointerTableEntry>>>,
+>;
+
+#[cfg(feature = "v8")]
+pub type VectorDestroyVectorTurbofanCompilationJobPtr = vector_destroy_vector<
+    Ptr<TurbofanCompilationJob>,
+    allocator<Ptr<TurbofanCompilationJob>>,
+    vector<Ptr<TurbofanCompilationJob>, allocator<Ptr<TurbofanCompilationJob>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -19137,7 +16169,7 @@ pub type VectorDestroyVectorUtf8ExternalStreamingStreamChunk = vector_destroy_ve
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorVariableAllocator_2 =
-    vector_destroy_vector<*mut Variable, allocator<*mut Variable>, vector<*mut Variable, allocator<*mut Variable>>>;
+    vector_destroy_vector<Ptr<Variable>, allocator<Ptr<Variable>>, vector<Ptr<Variable>, allocator<Ptr<Variable>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorVirtualMemory =
@@ -19158,8 +16190,8 @@ pub type VectorDestroyVectorMarkingItem =
     vector_destroy_vector<MarkingItem, allocator<MarkingItem>, vector<MarkingItem, allocator<MarkingItem>>>;
 
 #[cfg(feature = "v8")]
-pub type VectorDestroyVectorZone =
-    vector_destroy_vector<*mut Zone, allocator<*mut Zone>, vector<*mut Zone, allocator<*mut Zone>>>;
+pub type VectorDestroyVectorZonePtr =
+    vector_destroy_vector<Ptr<Zone>, allocator<Ptr<Zone>>, vector<Ptr<Zone>, allocator<Ptr<Zone>>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorBaselineCompilerTask = vector_destroy_vector<
@@ -19181,9 +16213,9 @@ pub type VectorDestroyVectorAllocatedOperand = vector_destroy_vector<
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorBasicBlockAllocator = vector_destroy_vector<
-    *mut BasicBlock,
-    allocator<*mut BasicBlock>,
-    vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
+    Ptr<BasicBlock>,
+    allocator<Ptr<BasicBlock>>,
+    vector<Ptr<BasicBlock>, allocator<Ptr<BasicBlock>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -19192,16 +16224,16 @@ pub type VectorDestroyVectorCaseInfo =
 
 #[cfg(feature = "builtins")]
 pub type VectorDestroyVectorCodeAssemblerLabelPtr = vector_destroy_vector<
-    *mut CodeAssemblerLabel,
-    allocator<*mut CodeAssemblerLabel>,
-    vector<*mut CodeAssemblerLabel, allocator<*mut CodeAssemblerLabel>>,
+    Ptr<CodeAssemblerLabel>,
+    allocator<Ptr<CodeAssemblerLabel>>,
+    vector<Ptr<CodeAssemblerLabel>, allocator<Ptr<CodeAssemblerLabel>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorCodeAssemblerExceptionHandlerLabel = vector_destroy_vector<
-    *mut CodeAssemblerExceptionHandlerLabel,
-    allocator<*mut CodeAssemblerExceptionHandlerLabel>,
-    vector<*mut CodeAssemblerExceptionHandlerLabel, allocator<*mut CodeAssemblerExceptionHandlerLabel>>,
+    Ptr<CodeAssemblerExceptionHandlerLabel>,
+    allocator<Ptr<CodeAssemblerExceptionHandlerLabel>>,
+    vector<Ptr<CodeAssemblerExceptionHandlerLabel>, allocator<Ptr<CodeAssemblerExceptionHandlerLabel>>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -19242,18 +16274,25 @@ pub type VectorDestroyVectorLoopData =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorMoveOperands = vector_destroy_vector<
-    *mut MoveOperands,
-    allocator<*mut MoveOperands>,
-    vector<*mut MoveOperands, allocator<*mut MoveOperands>>,
+    Ptr<MoveOperands>,
+    allocator<Ptr<MoveOperands>>,
+    vector<Ptr<MoveOperands>, allocator<Ptr<MoveOperands>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorNodeAllocator_2 =
-    vector_destroy_vector<*mut Node, allocator<*mut Node>, vector<*mut Node, allocator<*mut Node>>>;
+    vector_destroy_vector<Ptr<Node>, allocator<Ptr<Node>>, vector<Ptr<Node>, allocator<Ptr<Node>>>>;
 
 #[cfg(feature = "unittests")]
-pub type VectorDestroyVectorI32PersistentMap =
-    vector_destroy_vector<PersistentMapI32<i32>, allocator<PersistentMapI32<i32>>, VectorI32PersistentMap>;
+pub type VectorDestroyVectorI32PersistentMapBadHash = vector_destroy_vector<
+    PersistentMapI32<i32, PersistentMapTestForEachDifferenceTestTestBodyBadHash>,
+    allocator<PersistentMapI32<i32, PersistentMapTestForEachDifferenceTestTestBodyBadHash>>,
+    VectorI32PersistentMapBadHash,
+>;
+
+#[cfg(feature = "unittests")]
+pub type VectorDestroyVectorI32PersistentMapI32 =
+    vector_destroy_vector<PersistentMapI32<i32>, allocator<PersistentMapI32<i32>>, VectorI32PersistentMapI32>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorTypeAllocator = vector_destroy_vector<
@@ -19271,9 +16310,9 @@ pub type VectorDestroyVectorWriteBarrierKind = vector_destroy_vector<
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorStatsScope = vector_destroy_vector<
-    *mut StatsScope,
-    allocator<*mut StatsScope>,
-    vector<*mut StatsScope, allocator<*mut StatsScope>>,
+    Ptr<StatsScope>,
+    allocator<Ptr<StatsScope>>,
+    vector<Ptr<StatsScope>, allocator<Ptr<StatsScope>>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -19323,9 +16362,9 @@ pub type VectorDestroyVectorArchShuffle =
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorBlockPtr = vector_destroy_vector<
-    *mut graph::Block,
-    allocator<*mut graph::Block>,
-    vector<*mut graph::Block, allocator<*mut graph::Block>>,
+    Ptr<graph::Block>,
+    allocator<Ptr<graph::Block>>,
+    vector<Ptr<graph::Block>, allocator<Ptr<graph::Block>>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -19403,24 +16442,31 @@ pub type VectorDestroyVectorTestCaseData =
     vector_destroy_vector<TestCaseData, allocator<TestCaseData>, vector<TestCaseData, allocator<TestCaseData>>>;
 
 #[cfg(feature = "v8")]
+pub type VectorDestroyVectorArgumentsElements = vector_destroy_vector<
+    Ptr<ArgumentsElements>,
+    allocator<Ptr<ArgumentsElements>>,
+    vector<Ptr<ArgumentsElements>, allocator<Ptr<ArgumentsElements>>>,
+>;
+
+#[cfg(feature = "v8")]
 pub type VectorDestroyVectorBasicBlockAllocator_2 = vector_destroy_vector<
-    *mut maglev_basic_block::BasicBlock,
-    allocator<*mut maglev_basic_block::BasicBlock>,
-    vector<*mut maglev_basic_block::BasicBlock, allocator<*mut maglev_basic_block::BasicBlock>>,
+    Ptr<maglev_basic_block::BasicBlock>,
+    allocator<Ptr<maglev_basic_block::BasicBlock>>,
+    vector<Ptr<maglev_basic_block::BasicBlock>, allocator<Ptr<maglev_basic_block::BasicBlock>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorDeferredCodeInfo = vector_destroy_vector<
-    *mut DeferredCodeInfo,
-    allocator<*mut DeferredCodeInfo>,
-    vector<*mut DeferredCodeInfo, allocator<*mut DeferredCodeInfo>>,
+    Ptr<DeferredCodeInfo>,
+    allocator<Ptr<DeferredCodeInfo>>,
+    vector<Ptr<DeferredCodeInfo>, allocator<Ptr<DeferredCodeInfo>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorEagerDeoptInfo = vector_destroy_vector<
-    *mut EagerDeoptInfo,
-    allocator<*mut EagerDeoptInfo>,
-    vector<*mut EagerDeoptInfo, allocator<*mut EagerDeoptInfo>>,
+    Ptr<EagerDeoptInfo>,
+    allocator<Ptr<EagerDeoptInfo>>,
+    vector<Ptr<EagerDeoptInfo>, allocator<Ptr<EagerDeoptInfo>>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -19429,21 +16475,17 @@ pub type VectorDestroyVectorStackEntry =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorStackEntry_2 = vector_destroy_vector<
-    IteratorStackEntry<*mut ValueNode, Range>,
-    allocator<IteratorStackEntry<*mut ValueNode, Range>>,
+    IteratorStackEntry<Ptr<ValueNode>, Range>,
+    allocator<IteratorStackEntry<Ptr<ValueNode>, Range>>,
     VectorStackEntry_2,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorLazyDeoptInfo = vector_destroy_vector<
-    *mut LazyDeoptInfo,
-    allocator<*mut LazyDeoptInfo>,
-    vector<*mut LazyDeoptInfo, allocator<*mut LazyDeoptInfo>>,
+    Ptr<LazyDeoptInfo>,
+    allocator<Ptr<LazyDeoptInfo>>,
+    vector<Ptr<LazyDeoptInfo>, allocator<Ptr<LazyDeoptInfo>>>,
 >;
-
-#[cfg(feature = "v8")]
-pub type VectorDestroyVectorLoopUsedNodes =
-    vector_destroy_vector<LoopUsedNodes, allocator<LoopUsedNodes>, vector<LoopUsedNodes, allocator<LoopUsedNodes>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorMaglevVariableInfo = vector_destroy_vector<
@@ -19454,14 +16496,10 @@ pub type VectorDestroyVectorMaglevVariableInfo = vector_destroy_vector<
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorNodeAllocator_3 = vector_destroy_vector<
-    *mut maglev_ir::Node,
-    allocator<*mut maglev_ir::Node>,
-    vector<*mut maglev_ir::Node, allocator<*mut maglev_ir::Node>>,
+    Ptr<maglev_ir::Node>,
+    allocator<Ptr<maglev_ir::Node>>,
+    vector<Ptr<maglev_ir::Node>, allocator<Ptr<maglev_ir::Node>>>,
 >;
-
-#[cfg(feature = "v8")]
-pub type VectorDestroyVectorNodeBase_2 =
-    vector_destroy_vector<*mut NodeBase, allocator<*mut NodeBase>, vector<*mut NodeBase, allocator<*mut NodeBase>>>;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorSpillSlotInfo =
@@ -19469,16 +16507,9 @@ pub type VectorDestroyVectorSpillSlotInfo =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorSubgraphBaseVariable = vector_destroy_vector<
-    *mut SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>,
-    allocator<*mut SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>,
+    Ptr<SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>,
+    allocator<Ptr<SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>>,
     VectorSubgraphBaseVariable,
->;
-
-#[cfg(feature = "v8")]
-pub type VectorDestroyVectorVirtualObject_2 = vector_destroy_vector<
-    *mut VirtualObject,
-    allocator<*mut VirtualObject>,
-    vector<*mut VirtualObject, allocator<*mut VirtualObject>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -19504,37 +16535,37 @@ pub type VectorDestroyVectorBytecodeArgumentMapping = vector_destroy_vector<
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorNodeAllocator_4 = vector_destroy_vector<
-    *mut regexp_nodes::Node,
-    allocator<*mut regexp_nodes::Node>,
-    vector<*mut regexp_nodes::Node, allocator<*mut regexp_nodes::Node>>,
+    Ptr<regexp_nodes::Node>,
+    allocator<Ptr<regexp_nodes::Node>>,
+    vector<Ptr<regexp_nodes::Node>, allocator<Ptr<regexp_nodes::Node>>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorInternalFieldData = vector_destroy_vector<
-    *mut InternalFieldData,
-    allocator<*mut InternalFieldData>,
-    vector<*mut InternalFieldData, allocator<*mut InternalFieldData>>,
+    Ptr<InternalFieldData>,
+    allocator<Ptr<InternalFieldData>>,
+    vector<Ptr<InternalFieldData>, allocator<Ptr<InternalFieldData>>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorOneByteResource = vector_destroy_vector<
-    *mut OneByteResource,
-    allocator<*mut OneByteResource>,
-    vector<*mut OneByteResource, allocator<*mut OneByteResource>>,
+    Ptr<OneByteResource>,
+    allocator<Ptr<OneByteResource>>,
+    vector<Ptr<OneByteResource>, allocator<Ptr<OneByteResource>>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorTwoByteResource = vector_destroy_vector<
-    *mut TwoByteResource,
-    allocator<*mut TwoByteResource>,
-    vector<*mut TwoByteResource, allocator<*mut TwoByteResource>>,
+    Ptr<TwoByteResource>,
+    allocator<Ptr<TwoByteResource>>,
+    vector<Ptr<TwoByteResource>, allocator<Ptr<TwoByteResource>>>,
 >;
 
 #[cfg(feature = "cctest")]
 pub type VectorDestroyVectorJoinableThread = vector_destroy_vector<
-    *mut JoinableThread,
-    allocator<*mut JoinableThread>,
-    vector<*mut JoinableThread, allocator<*mut JoinableThread>>,
+    Ptr<JoinableThread>,
+    allocator<Ptr<JoinableThread>>,
+    vector<Ptr<JoinableThread>, allocator<Ptr<JoinableThread>>>,
 >;
 
 #[cfg(feature = "torque_base")]
@@ -19543,7 +16574,7 @@ pub type VectorDestroyVectorAnnotation =
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorLocalLabelPtr =
-    vector_destroy_vector<*mut Binding<LocalLabel>, allocator<*mut Binding<LocalLabel>>, VectorLocalLabel>;
+    vector_destroy_vector<Ptr<Binding<LocalLabel>>, allocator<Ptr<Binding<LocalLabel>>>, VectorLocalLabel>;
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorBitField =
@@ -19558,14 +16589,14 @@ pub type VectorDestroyVectorBitFieldDeclaration = vector_destroy_vector<
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorBlockPtr_2 = vector_destroy_vector<
-    *mut cfg::Block,
-    allocator<*mut cfg::Block>,
-    vector<*mut cfg::Block, allocator<*mut cfg::Block>>,
+    Ptr<cfg::Block>,
+    allocator<Ptr<cfg::Block>>,
+    vector<Ptr<cfg::Block>, allocator<Ptr<cfg::Block>>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorBuiltin =
-    vector_destroy_vector<*mut Builtin, allocator<*mut Builtin>, vector<*mut Builtin, allocator<*mut Builtin>>>;
+    vector_destroy_vector<Ptr<Builtin>, allocator<Ptr<Builtin>>, vector<Ptr<Builtin>, allocator<Ptr<Builtin>>>>;
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorClassFieldExpression = vector_destroy_vector<
@@ -19583,16 +16614,16 @@ pub type VectorDestroyVectorConditionalAnnotation = vector_destroy_vector<
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorDeclarablePtr = vector_destroy_vector<
-    *mut Declarable,
-    allocator<*mut Declarable>,
-    vector<*mut Declarable, allocator<*mut Declarable>>,
+    Ptr<Declarable>,
+    allocator<Ptr<Declarable>>,
+    vector<Ptr<Declarable>, allocator<Ptr<Declarable>>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorDeclarationAllocator = vector_destroy_vector<
-    *mut Declaration,
-    allocator<*mut Declaration>,
-    vector<*mut Declaration, allocator<*mut Declaration>>,
+    Ptr<Declaration>,
+    allocator<Ptr<Declaration>>,
+    vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>,
 >;
 
 #[cfg(feature = "torque_base")]
@@ -19622,9 +16653,9 @@ pub type VectorDestroyVectorEnumEntry =
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorExpressionAllocator_2 = vector_destroy_vector<
-    *mut crate::src::torque::ast::Expression,
-    allocator<*mut crate::src::torque::ast::Expression>,
-    vector<*mut crate::src::torque::ast::Expression, allocator<*mut crate::src::torque::ast::Expression>>,
+    Ptr<crate::src::torque::ast::Expression>,
+    allocator<Ptr<crate::src::torque::ast::Expression>>,
+    vector<Ptr<crate::src::torque::ast::Expression>, allocator<Ptr<crate::src::torque::ast::Expression>>>,
 >;
 
 #[cfg(feature = "torque_base")]
@@ -19632,16 +16663,16 @@ pub type VectorDestroyVectorField = vector_destroy_vector<Field, allocator<Field
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorGenericCallableAllocator = vector_destroy_vector<
-    *mut GenericCallable,
-    allocator<*mut GenericCallable>,
-    vector<*mut GenericCallable, allocator<*mut GenericCallable>>,
+    Ptr<GenericCallable>,
+    allocator<Ptr<GenericCallable>>,
+    vector<Ptr<GenericCallable>, allocator<Ptr<GenericCallable>>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorGenericType = vector_destroy_vector<
-    *mut GenericType,
-    allocator<*mut GenericType>,
-    vector<*mut GenericType, allocator<*mut GenericType>>,
+    Ptr<GenericType>,
+    allocator<Ptr<GenericType>>,
+    vector<Ptr<GenericType>, allocator<Ptr<GenericType>>>,
 >;
 
 #[cfg(feature = "torque_base")]
@@ -19660,7 +16691,7 @@ pub type VectorDestroyVectorItemAllocator = vector_destroy_vector<Item, allocato
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorMacro =
-    vector_destroy_vector<*mut Macro, allocator<*mut Macro>, vector<*mut Macro, allocator<*mut Macro>>>;
+    vector_destroy_vector<Ptr<Macro>, allocator<Ptr<Macro>>, vector<Ptr<Macro>, allocator<Ptr<Macro>>>>;
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorMatchedInput =
@@ -19668,7 +16699,7 @@ pub type VectorDestroyVectorMatchedInput =
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorMethod =
-    vector_destroy_vector<*mut Method, allocator<*mut Method>, vector<*mut Method, allocator<*mut Method>>>;
+    vector_destroy_vector<Ptr<Method>, allocator<Ptr<Method>>, vector<Ptr<Method>, allocator<Ptr<Method>>>>;
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorNameAndExpression = vector_destroy_vector<
@@ -19686,7 +16717,7 @@ pub type VectorDestroyVectorNameAndTypeExpression = vector_destroy_vector<
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorNamespacePtr =
-    vector_destroy_vector<*mut Namespace, allocator<*mut Namespace>, vector<*mut Namespace, allocator<*mut Namespace>>>;
+    vector_destroy_vector<Ptr<Namespace>, allocator<Ptr<Namespace>>, vector<Ptr<Namespace>, allocator<Ptr<Namespace>>>>;
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorObjectSlotKind =
@@ -19698,9 +16729,9 @@ pub type VectorDestroyVectorParseResult =
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorRuntimeFunction = vector_destroy_vector<
-    *mut RuntimeFunction,
-    allocator<*mut RuntimeFunction>,
-    vector<*mut RuntimeFunction, allocator<*mut RuntimeFunction>>,
+    Ptr<RuntimeFunction>,
+    allocator<Ptr<RuntimeFunction>>,
+    vector<Ptr<RuntimeFunction>, allocator<Ptr<RuntimeFunction>>>,
 >;
 
 #[cfg(feature = "torque_base")]
@@ -19717,9 +16748,9 @@ pub type VectorDestroyVectorSourcePositionAllocator =
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorStatement_2 = vector_destroy_vector<
-    *mut crate::src::torque::ast::Statement,
-    allocator<*mut crate::src::torque::ast::Statement>,
-    vector<*mut crate::src::torque::ast::Statement, allocator<*mut crate::src::torque::ast::Statement>>,
+    Ptr<crate::src::torque::ast::Statement>,
+    allocator<Ptr<crate::src::torque::ast::Statement>>,
+    vector<Ptr<crate::src::torque::ast::Statement>, allocator<Ptr<crate::src::torque::ast::Statement>>>,
 >;
 
 #[cfg(feature = "torque_base")]
@@ -19731,7 +16762,7 @@ pub type VectorDestroyVectorStructFieldExpression = vector_destroy_vector<
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorSymbolPtr =
-    vector_destroy_vector<*mut Symbol, allocator<*mut Symbol>, vector<*mut Symbol, allocator<*mut Symbol>>>;
+    vector_destroy_vector<Ptr<Symbol>, allocator<Ptr<Symbol>>, vector<Ptr<Symbol>, allocator<Ptr<Symbol>>>>;
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorTorqueMessage =
@@ -19739,14 +16770,14 @@ pub type VectorDestroyVectorTorqueMessage =
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorTryHandler = vector_destroy_vector<
-    *mut TryHandler,
-    allocator<*mut TryHandler>,
-    vector<*mut TryHandler, allocator<*mut TryHandler>>,
+    Ptr<TryHandler>,
+    allocator<Ptr<TryHandler>>,
+    vector<Ptr<TryHandler>, allocator<Ptr<TryHandler>>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorTypeAlias =
-    vector_destroy_vector<*mut TypeAlias, allocator<*mut TypeAlias>, vector<*mut TypeAlias, allocator<*mut TypeAlias>>>;
+    vector_destroy_vector<Ptr<TypeAlias>, allocator<Ptr<TypeAlias>>, vector<Ptr<TypeAlias>, allocator<Ptr<TypeAlias>>>>;
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorTypeChecker =
@@ -19758,9 +16789,9 @@ pub type VectorDestroyVectorTypeConstraint =
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorTypeExpression = vector_destroy_vector<
-    *mut TypeExpression,
-    allocator<*mut TypeExpression>,
-    vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
+    Ptr<TypeExpression>,
+    allocator<Ptr<TypeExpression>>,
+    vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>,
 >;
 
 #[cfg(feature = "torque_base")]
@@ -19769,9 +16800,9 @@ pub type VectorDestroyVectorTypeswitchCase =
 
 #[cfg(feature = "torque_base")]
 pub type VectorDestroyVectorValuePtr = vector_destroy_vector<
-    *mut declarable::Value,
-    allocator<*mut declarable::Value>,
-    vector<*mut declarable::Value, allocator<*mut declarable::Value>>,
+    Ptr<declarable::Value>,
+    allocator<Ptr<declarable::Value>>,
+    vector<Ptr<declarable::Value>, allocator<Ptr<declarable::Value>>>,
 >;
 
 #[cfg(feature = "torque_base")]
@@ -19902,9 +16933,9 @@ pub type VectorDestroyVectorFuzzExtMulPairwiseTree = vector_destroy_vector<
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorInliningTree = vector_destroy_vector<
-    *mut InliningTree,
-    allocator<*mut InliningTree>,
-    vector<*mut InliningTree, allocator<*mut InliningTree>>,
+    Ptr<InliningTree>,
+    allocator<Ptr<InliningTree>>,
+    vector<Ptr<InliningTree>, allocator<Ptr<InliningTree>>>,
 >;
 
 #[cfg(feature = "testing")]
@@ -19985,7 +17016,7 @@ pub type VectorDestroyVectorValueTypeAllocator =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorWasmCodePtr =
-    vector_destroy_vector<*mut WasmCode, allocator<*mut WasmCode>, vector<*mut WasmCode, allocator<*mut WasmCode>>>;
+    vector_destroy_vector<Ptr<WasmCode>, allocator<Ptr<WasmCode>>, vector<Ptr<WasmCode>, allocator<Ptr<WasmCode>>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorWasmCodeRange =
@@ -20029,9 +17060,9 @@ pub type VectorDestroyVectorWasmFunction =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorWasmFunctionBuilder = vector_destroy_vector<
-    *mut WasmFunctionBuilder,
-    allocator<*mut WasmFunctionBuilder>,
-    vector<*mut WasmFunctionBuilder, allocator<*mut WasmFunctionBuilder>>,
+    Ptr<WasmFunctionBuilder>,
+    allocator<Ptr<WasmFunctionBuilder>>,
+    vector<Ptr<WasmFunctionBuilder>, allocator<Ptr<WasmFunctionBuilder>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -20171,14 +17202,14 @@ pub type VectorDestroyVectorDelayedEntry =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorWorkerThreadPtr = vector_destroy_vector<
-    *mut DefaultWorkerThreadsTaskRunnerWorkerThread,
-    allocator<*mut DefaultWorkerThreadsTaskRunnerWorkerThread>,
-    vector<*mut DefaultWorkerThreadsTaskRunnerWorkerThread, allocator<*mut DefaultWorkerThreadsTaskRunnerWorkerThread>>,
+    Ptr<DefaultWorkerThreadsTaskRunnerWorkerThread>,
+    allocator<Ptr<DefaultWorkerThreadsTaskRunnerWorkerThread>>,
+    vector<Ptr<DefaultWorkerThreadsTaskRunnerWorkerThread>, allocator<Ptr<DefaultWorkerThreadsTaskRunnerWorkerThread>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorSampler =
-    vector_destroy_vector<*mut Sampler, allocator<*mut Sampler>, vector<*mut Sampler, allocator<*mut Sampler>>>;
+    vector_destroy_vector<Ptr<Sampler>, allocator<Ptr<Sampler>>, vector<Ptr<Sampler>, allocator<Ptr<Sampler>>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorDestroyVectorErrorSupportSegment = vector_destroy_vector<
@@ -20229,9 +17260,9 @@ pub type VectorDestroyVectorString16Allocator =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorHeapSnapshotTask = vector_destroy_vector<
-    *mut HeapSnapshotTask,
-    allocator<*mut HeapSnapshotTask>,
-    vector<*mut HeapSnapshotTask, allocator<*mut HeapSnapshotTask>>,
+    Ptr<HeapSnapshotTask>,
+    allocator<Ptr<HeapSnapshotTask>>,
+    vector<Ptr<HeapSnapshotTask>, allocator<Ptr<HeapSnapshotTask>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -20262,9 +17293,9 @@ pub type VectorDestroyVectorContainerState =
 
 #[cfg(feature = "v8")]
 pub type VectorDestroyVectorDictionaryValue = vector_destroy_vector<
-    *mut DictionaryValue,
-    allocator<*mut DictionaryValue>,
-    vector<*mut DictionaryValue, allocator<*mut DictionaryValue>>,
+    Ptr<DictionaryValue>,
+    allocator<Ptr<DictionaryValue>>,
+    vector<Ptr<DictionaryValue>, allocator<Ptr<DictionaryValue>>>,
 >;
 
 #[cfg(not(feature = "libv8.so"))]
@@ -20275,184 +17306,89 @@ pub type VectorDestroyVectorFnAllocator = vector_destroy_vector<
     vector<Option<unsafe fn(*mut v8_isolate::Isolate)>, allocator<Option<unsafe fn(*mut v8_isolate::Isolate)>>>,
 >;
 
-pub type VectorDestroyVectorVoidAllocator_2 = vector_destroy_vector<
-    *mut rt::c_void,
-    allocator<*mut rt::c_void>,
-    vector<*mut rt::c_void, allocator<*mut rt::c_void>>,
->;
-
-impl<_Tp: Copy> Call for vector_destroy_vector<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>> {
-    #[inline(always)]
-    unsafe fn call(this: *mut Self) {
-        vector_destroy_vector::<_Tp, allocator<_Tp>, vector<_Tp, allocator<_Tp>>>::call_4(this)
-    }
-}
-
 #[cfg(feature = "unittests")]
-rt::forward!(VectorDestroyVectorTestBodyWrapped as Call: call(this: *mut Self) = Self::call);
+rt::forward!(VectorDestroyVectorI32RecyclingZoneAllocator as Call: call(&self) = Self::call);
+#[cfg(feature = "v8")]
+rt::forward!(VectorDestroyVectorUsizeStrongRootAllocator as Call: call(&self) = Self::call);
+#[cfg(feature = "unittests")]
+rt::forward!(VectorDestroyVectorZoneIntAllocator as Call: call(&self) = Self::call_i32);
 
 pub trait Call: Sized {
-    unsafe fn call(this: *mut Self);
-}
-
-impl<_Tp: Copy, _Allocator: Copy> Dtor<(), (), (), 0, 0, 0> for vector<_Tp, _Allocator>
-where
-    vector_destroy_vector<_Tp, _Allocator, Self>: Call,
-{
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { vector::<_Tp, _Allocator>::destroy(this) }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(vector<ASTNode, allocator<ASTNode>> as NewWithZone<initializer_list<ASTNode>, (), false, (), (), false>: new(__il: initializer_list<ASTNode>) -> Self = Self::from_initializer_list_ast_node);
-
-impl<_Tp: Copy> OpAssign<*mut vector<_Tp, allocator<_Tp>>, (), (), ()> for vector<_Tp, allocator<_Tp>> {
-    #[inline(always)]
-    unsafe fn op_assign(this: *mut Self, __x: *mut Self) -> *mut Self {
-        vector::<_Tp, allocator<_Tp>>::assign_move(this, __x)
-    }
-}
-
-impl<_Tp: Copy> Begin<*mut vector<_Tp, allocator<_Tp>>, __wrap_iter<*mut _Tp>> for vector<_Tp, allocator<_Tp>> {
-    #[inline(always)]
-    unsafe fn begin(this: *mut Self) -> __wrap_iter<*mut _Tp> { vector::<_Tp, allocator<_Tp>>::begin_mut(this) }
-}
-
-impl<_Tp: Copy> Begin<*const vector<_Tp, allocator<_Tp>>, __wrap_iter<*const _Tp>> for vector<_Tp, allocator<_Tp>> {
-    #[inline(always)]
-    unsafe fn begin(this: *const Self) -> __wrap_iter<*const _Tp> { vector::<_Tp, allocator<_Tp>>::begin(this) }
-}
-
-impl<_Tp: Copy> End<*mut vector<_Tp, allocator<_Tp>>, __wrap_iter<*mut _Tp>> for vector<_Tp, allocator<_Tp>> {
-    #[inline(always)]
-    unsafe fn end(this: *mut Self) -> __wrap_iter<*mut _Tp> { vector::<_Tp, allocator<_Tp>>::end_mut(this) }
-}
-
-impl<_Tp: Copy> End<*const vector<_Tp, allocator<_Tp>>, __wrap_iter<*const _Tp>> for vector<_Tp, allocator<_Tp>> {
-    #[inline(always)]
-    unsafe fn end(this: *const Self) -> __wrap_iter<*const _Tp> { vector::<_Tp, allocator<_Tp>>::end(this) }
-}
-
-impl<_Tp: Copy> Rbegin_3<__wrap_iter<*mut _Tp>> for vector<_Tp, allocator<_Tp>> {
-    #[inline(always)]
-    unsafe fn rbegin(this: *mut Self) -> reverse_iterator<__wrap_iter<*mut _Tp>> {
-        vector::<_Tp, allocator<_Tp>>::rbegin_mut(this)
-    }
-}
-
-impl<_Tp: Copy> Rbegin<__wrap_iter<*const _Tp>> for vector<_Tp, allocator<_Tp>> {
-    #[inline(always)]
-    unsafe fn rbegin(this: *const Self) -> reverse_iterator<__wrap_iter<*const _Tp>> {
-        vector::<_Tp, allocator<_Tp>>::rbegin(this)
-    }
-}
-
-impl<_Tp: Copy> Rend_3<__wrap_iter<*mut _Tp>> for vector<_Tp, allocator<_Tp>> {
-    #[inline(always)]
-    unsafe fn rend(this: *mut Self) -> reverse_iterator<__wrap_iter<*mut _Tp>> {
-        vector::<_Tp, allocator<_Tp>>::rend_mut(this)
-    }
-}
-
-impl<_Tp: Copy> Rend<__wrap_iter<*const _Tp>> for vector<_Tp, allocator<_Tp>> {
-    #[inline(always)]
-    unsafe fn rend(this: *const Self) -> reverse_iterator<__wrap_iter<*const _Tp>> {
-        vector::<_Tp, allocator<_Tp>>::rend(this)
-    }
-}
-
-impl<_Tp: Copy, _Allocator: Copy> Size for vector<_Tp, _Allocator> {
-    #[inline(always)]
-    unsafe fn size(this: *const Self) -> usize { vector::<_Tp, _Allocator>::size(this) }
-}
-
-impl<_Tp: Copy> Empty for vector<_Tp, allocator<_Tp>> {
-    #[inline(always)]
-    unsafe fn empty(this: *const Self) -> bool { vector::<_Tp, allocator<_Tp>>::empty(this) }
-}
-
-impl<_Tp: Copy> Front<_Tp> for vector<_Tp, allocator<_Tp>> {
-    #[inline(always)]
-    unsafe fn front(this: *const Self) -> *const _Tp { vector::<_Tp, allocator<_Tp>>::front(this) }
-}
-
-#[cfg(feature = "torque_base")]
-rt::forward!(TypeVector as Back<*const Type>: back(this: *mut Self) -> *mut *const Type = Self::back_mut_type);
-#[cfg(feature = "torque_base")]
-rt::forward!(vector<DefinitionLocation, allocator<DefinitionLocation>> as Back<DefinitionLocation>: back(this: *mut Self) -> *mut DefinitionLocation = Self::back_mut_definition_location);
-
-impl<_Tp: Copy> Data<*mut vector<_Tp, allocator<_Tp>>, *mut _Tp> for vector<_Tp, allocator<_Tp>> {
-    #[inline(always)]
-    unsafe fn data(this: *mut Self) -> *mut _Tp { vector::<_Tp, allocator<_Tp>>::data_mut(this) }
-}
-
-impl<_Tp: Copy> Data<*const vector<_Tp, allocator<_Tp>>, *const _Tp> for vector<_Tp, allocator<_Tp>> {
-    #[inline(always)]
-    unsafe fn data(this: *const Self) -> *const _Tp { vector::<_Tp, allocator<_Tp>>::data(this) }
+    unsafe fn call(&self);
 }
 
 #[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
-impl<_Tp: Copy> PushBack<_Tp, 0> for vector<_Tp, allocator<_Tp>>
-where
-    __split_buffer<_Tp>: rt::Destroy,
-{
-    #[inline(always)]
-    unsafe fn push_back(this: *mut Self, __x: _Tp) { vector::<_Tp, allocator<_Tp>>::push_back(this, __x) }
-}
-
-impl<_Tp: Copy> PopBack for vector<_Tp, allocator<_Tp>> {
-    #[inline(always)]
-    unsafe fn pop_back(this: *mut Self) { vector::<_Tp, allocator<_Tp>>::pop_back(this) }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(vector<SourceModuleSpec, allocator<SourceModuleSpec>> as InsertWithPosition<SourceModuleSpec>: insert(this: *mut Self, __position: __wrap_iter<*const SourceModuleSpec>, __x: *mut SourceModuleSpec) -> __wrap_iter<*mut SourceModuleSpec> = Self::insert_wrap_iter);
-#[cfg(feature = "unittests")]
-rt::forward!(vector<type_canonicalization_fuzztest::Module, allocator<type_canonicalization_fuzztest::Module>> as InsertWithPosition<type_canonicalization_fuzztest::Module>: insert(this: *mut Self, __position: __wrap_iter<*const type_canonicalization_fuzztest::Module>, __x: *mut type_canonicalization_fuzztest::Module) -> __wrap_iter<*mut type_canonicalization_fuzztest::Module> = Self::insert_wrap_iter);
-#[cfg(feature = "unittests")]
-rt::forward!(vector<RecursionGroup, allocator<RecursionGroup>> as InsertWithPosition<RecursionGroup>: insert(this: *mut Self, __position: __wrap_iter<*const RecursionGroup>, __x: *mut RecursionGroup) -> __wrap_iter<*mut RecursionGroup> = Self::insert_wrap_iter);
-#[cfg(feature = "v8")]
-rt::forward!(vector<CachedDebuggingCode, allocator<CachedDebuggingCode>> as InsertWithPosition<CachedDebuggingCode>: insert(this: *mut Self, __position: __wrap_iter<*const CachedDebuggingCode>, __x: *mut CachedDebuggingCode) -> __wrap_iter<*mut CachedDebuggingCode> = Self::insert_wrap_iter_2);
-#[cfg(feature = "unittests")]
-rt::forward!(vector<SubType, allocator<SubType>> as InsertWithPosition<SubType>: insert(this: *mut Self, __position: __wrap_iter<*const SubType>, __x: *mut SubType) -> __wrap_iter<*mut SubType> = Self::insert_wrap_iter_2);
-
-#[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
-impl<_Tp: Copy> Insert<_Tp, __wrap_iter<*const _Tp>> for vector<_Tp, allocator<_Tp>>
+impl<_Tp: Copy> NewWithZone<initializer_list<_Tp>, false, (), (), (), false> for vector<_Tp, allocator<_Tp>>
 where
     VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-    __split_buffer<_Tp>: rt::Destroy,
-    SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
+    Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>,
+{
+    #[inline(always)]
+    unsafe fn new(__il: initializer_list<_Tp>) -> Self {
+        vector::<_Tp, allocator<_Tp>>::from_initializer_list_initializer_list(__il)
+    }
+}
+
+pub trait Emplace<_Tp, _Args0>: Sized {
+    unsafe fn emplace(&self, __position: __wrap_iter<Ptr<_Tp>>, __args: Ptr<_Tp>) -> __wrap_iter<Ptr<_Tp>>;
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> Insert<Ptr<T>, __wrap_iter<Ptr<Ptr<T>>>> for vector<Ptr<T>, allocator<Ptr<T>>>
+where
+    VectorConstructTransaction<Ptr<T>, allocator<Ptr<T>>, Self>: rt::Destroy,
+    __split_buffer<Ptr<T>>: rt::Destroy,
+    SplitBufferConstructTransaction<Ptr<T>, allocator<Ptr<T>>, __split_buffer<Ptr<T>>>: rt::Destroy,
+    Ptr<Ptr<T>>: ConstructAtChunkSourceChunk<Ptr<T>, Ptr<T>, 0, 0, false>
+        + ConstructAtChunkSourceChunk<Ptr<T>, Ptr<Ptr<T>>, 0, 0, false>,
 {
     #[inline(always)]
     unsafe fn insert(
-        this: *mut Self,
-        __position: __wrap_iter<*const _Tp>,
-        __first: __wrap_iter<*const _Tp>,
-        __last: __wrap_iter<*const _Tp>,
-    ) -> __wrap_iter<*mut _Tp> {
-        vector::<_Tp, allocator<_Tp>>::insert_copy_with_last_2(this, __position, __first, __last)
+        &self,
+        __position: __wrap_iter<Ptr<Ptr<T>>>,
+        __first: __wrap_iter<Ptr<Ptr<T>>>,
+        __last: __wrap_iter<Ptr<Ptr<T>>>,
+    ) -> __wrap_iter<Ptr<Ptr<T>>> {
+        vector::<Ptr<T>, allocator<Ptr<T>>>::insert_copy_with_last(self, __position, __first, __last)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(vector<RegexpDFAEdge, allocator<RegexpDFAEdge>> as Insert<RegexpDFAEdge, __wrap_iter<Ptr<RegexpDFAEdge>>>: insert(&self, __position: __wrap_iter<Ptr<RegexpDFAEdge>>, __first: __wrap_iter<Ptr<RegexpDFAEdge>>, __last: __wrap_iter<Ptr<RegexpDFAEdge>>) -> __wrap_iter<Ptr<RegexpDFAEdge>> = Self::insert_copy_with_last);
+#[cfg(feature = "unittests")]
+rt::forward!(vector<i32, allocator<i32>> as Insert<i32, __wrap_iter<Ptr<i32>>>: insert(&self, __position: __wrap_iter<Ptr<i32>>, __first: __wrap_iter<Ptr<i32>>, __last: __wrap_iter<Ptr<i32>>) -> __wrap_iter<Ptr<i32>> = Self::insert_copy_with_last);
+#[cfg(feature = "unittests")]
+rt::forward!(vector<i16, allocator<i16>> as Insert<i16, __wrap_iter<Ptr<i16>>>: insert(&self, __position: __wrap_iter<Ptr<i16>>, __first: __wrap_iter<Ptr<i16>>, __last: __wrap_iter<Ptr<i16>>) -> __wrap_iter<Ptr<i16>> = Self::insert_copy_with_last);
+#[cfg(feature = "redline")]
+rt::forward!(vector<u32, allocator<u32>> as Insert<u32, __wrap_iter<Ptr<u32>>>: insert(&self, __position: __wrap_iter<Ptr<u32>>, __first: __wrap_iter<Ptr<u32>>, __last: __wrap_iter<Ptr<u32>>) -> __wrap_iter<Ptr<u32>> = Self::insert_copy_with_last);
+#[cfg(feature = "unittests")]
+rt::forward!(vector<u16, allocator<u16>> as Insert<u16, __wrap_iter<Ptr<u16>>>: insert(&self, __position: __wrap_iter<Ptr<u16>>, __first: __wrap_iter<Ptr<u16>>, __last: __wrap_iter<Ptr<u16>>) -> __wrap_iter<Ptr<u16>> = Self::insert_copy_with_last);
+#[cfg(feature = "v8")]
+rt::forward!(vector<AddressRegion, allocator<AddressRegion>> as Insert<AddressRegion, __wrap_iter<Ptr<AddressRegion>>>: insert(&self, __position: __wrap_iter<Ptr<AddressRegion>>, __first: __wrap_iter<Ptr<AddressRegion>>, __last: __wrap_iter<Ptr<AddressRegion>>) -> __wrap_iter<Ptr<AddressRegion>> = Self::insert_copy_with_last);
+#[cfg(feature = "unittests")]
+rt::forward!(VectorFixedArrayHandle as Insert<Handle_2<FixedArray>, __wrap_iter<Ptr<Handle_2<FixedArray>>>>: insert(&self, __position: __wrap_iter<Ptr<Handle_2<FixedArray>>>, __first: __wrap_iter<Ptr<Handle_2<FixedArray>>>, __last: __wrap_iter<Ptr<Handle_2<FixedArray>>>) -> __wrap_iter<Ptr<Handle_2<FixedArray>>> = Self::insert_copy_with_last);
+#[cfg(feature = "v8")]
+rt::forward!(vector<TaggedHeapObject, allocator<TaggedHeapObject>> as Insert<TaggedHeapObject, __wrap_iter<Ptr<TaggedHeapObject>>>: insert(&self, __position: __wrap_iter<Ptr<TaggedHeapObject>>, __first: __wrap_iter<Ptr<TaggedHeapObject>>, __last: __wrap_iter<Ptr<TaggedHeapObject>>) -> __wrap_iter<Ptr<TaggedHeapObject>> = Self::insert_copy_with_last);
+
+#[cfg(feature = "v8")]
+impl Insert<u8, __wrap_iter<Ptr<u8>>> for vector<u8, allocator<u8>> {
+    #[inline(always)]
+    unsafe fn insert(
+        &self,
+        __position: __wrap_iter<Ptr<u8>>,
+        __first: __wrap_iter<Ptr<u8>>,
+        __last: __wrap_iter<Ptr<u8>>,
+    ) -> __wrap_iter<Ptr<u8>> {
+        vector::<u8, allocator<u8>>::insert_copy_with_last_wrap_iter_wrap_iter_wrap_iter(
+            self, __position, __first, __last,
+        )
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
-impl<_Tp: Copy> Vallocate for vector<_Tp, allocator<_Tp>> {
-    #[inline(always)]
-    unsafe fn __vallocate(this: *mut Self, __n: usize) { vector::<_Tp, allocator<_Tp>>::__vallocate(this, __n) }
+pub trait AllocateAtLeast<T, _Traits>: Sized {
+    unsafe fn __allocate_at_least(__alloc: Self, __n: usize) -> __allocation_result<Ptr<T>>;
 }
-
-#[cfg(feature = "unittests")]
-rt::forward!(vector<StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped, StrongRootAllocator<StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped>> as Vallocate: __vallocate(this: *mut Self, __n: usize) = Self::__vallocate);
-
-pub trait Construct<_Tp, T, _Args0>: Sized {
-    unsafe fn construct(this: *mut Self, __alloc: *mut allocator<_Tp>, __args: T);
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(vector<u16, allocator<u16>> as InsertAssignNUnchecked<*mut i8, u16>: __insert_assign_n_unchecked(this: *mut Self, __first: *mut i8, __n: isize, __position: *mut u16) = Self::__insert_assign_n_unchecked_i8);
-#[cfg(feature = "v8")]
-rt::forward!(vector<u8, allocator<u8>> as InsertAssignNUnchecked<__wrap_iter<*mut i8>, u8>: __insert_assign_n_unchecked(this: *mut Self, __first: __wrap_iter<*mut i8>, __n: isize, __position: *mut u8) = Self::__insert_assign_n_unchecked_i8_wrap_iter);
 
 #[cfg(feature = "cctest")]
 pub type VectorConstructTransactionDefineNamedOwnICInterceptorConfig = VectorConstructTransaction<
@@ -20557,48 +17493,35 @@ pub type VectorConstructTransactionBigO =
     VectorConstructTransaction<BigO, allocator<BigO>, vector<BigO, allocator<BigO>>>;
 
 pub type VectorConstructTransactionI8Ptr =
-    VectorConstructTransaction<*mut i8, allocator<*mut i8>, vector<*mut i8, allocator<*mut i8>>>;
+    VectorConstructTransaction<Ptr<i8>, allocator<Ptr<i8>>, vector<Ptr<i8>, allocator<Ptr<i8>>>>;
 
 pub type VectorConstructTransactionI8 = VectorConstructTransaction<i8, allocator<i8>, vector<i8, allocator<i8>>>;
 
 pub type VectorConstructTransactionU16 = VectorConstructTransaction<u16, allocator<u16>, vector<u16, allocator<u16>>>;
 
-pub type VectorConstructTransactionStrAllocator =
-    VectorConstructTransaction<*const i8, allocator<*const i8>, vector<*const i8, allocator<*const i8>>>;
-
 #[cfg(feature = "redline")]
 pub type VectorConstructTransactionComponent = VectorConstructTransaction<
-    *const Component,
-    allocator<*const Component>,
-    vector<*const Component, allocator<*const Component>>,
+    Ptr<Component>,
+    allocator<Ptr<Component>>,
+    vector<Ptr<Component>, allocator<Ptr<Component>>>,
 >;
 
 #[cfg(feature = "redline")]
-pub type VectorConstructTransactionTunable = VectorConstructTransaction<
-    *const Tunable,
-    allocator<*const Tunable>,
-    vector<*const Tunable, allocator<*const Tunable>>,
->;
+pub type VectorConstructTransactionTunable =
+    VectorConstructTransaction<Ptr<Tunable>, allocator<Ptr<Tunable>>, vector<Ptr<Tunable>, allocator<Ptr<Tunable>>>>;
 
 #[cfg(feature = "torque_base")]
 pub type VectorConstructTransactionJsonObject = VectorConstructTransaction<
-    *const JsonObject,
-    allocator<*const JsonObject>,
-    vector<*const JsonObject, allocator<*const JsonObject>>,
+    Ptr<JsonObject>,
+    allocator<Ptr<JsonObject>>,
+    vector<Ptr<JsonObject>, allocator<Ptr<JsonObject>>>,
 >;
 
 #[cfg(feature = "testing")]
 pub type VectorConstructTransactionExpectationBase = VectorConstructTransaction<
-    *const ExpectationBase,
-    allocator<*const ExpectationBase>,
-    vector<*const ExpectationBase, allocator<*const ExpectationBase>>,
->;
-
-#[cfg(feature = "v8")]
-pub type VectorConstructTransactionCompilationDependency = VectorConstructTransaction<
-    *const CompilationDependency,
-    allocator<*const CompilationDependency>,
-    vector<*const CompilationDependency, allocator<*const CompilationDependency>>,
+    Ptr<ExpectationBase>,
+    allocator<Ptr<ExpectationBase>>,
+    vector<Ptr<ExpectationBase>, allocator<Ptr<ExpectationBase>>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -20617,9 +17540,9 @@ pub type VectorConstructTransactionObjectStatsEntry = VectorConstructTransaction
 
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionBasePage = VectorConstructTransaction<
-    *mut BasePage,
-    allocator<*mut BasePage>,
-    vector<*mut BasePage, allocator<*mut BasePage>>,
+    Ptr<BasePage>,
+    allocator<Ptr<BasePage>>,
+    vector<Ptr<BasePage>, allocator<Ptr<BasePage>>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -20736,6 +17659,10 @@ pub type VectorConstructTransactionASTNodeAllocator =
 pub type VectorConstructTransactionIRObject =
     VectorConstructTransaction<IRObject, allocator<IRObject>, vector<IRObject, allocator<IRObject>>>;
 
+#[cfg(feature = "testing")]
+pub type VectorConstructTransactionSomeObject =
+    VectorConstructTransaction<SomeObject, allocator<SomeObject>, vector<SomeObject, allocator<SomeObject>>>;
+
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionMeasureUnit =
     VectorConstructTransaction<MeasureUnit, allocator<MeasureUnit>, vector<MeasureUnit, allocator<MeasureUnit>>>;
@@ -20762,9 +17689,9 @@ pub type VectorConstructTransactionIsizeAllocator =
 
 #[cfg(feature = "unittests")]
 pub type VectorConstructTransactionPrefilter = VectorConstructTransaction<
-    *mut Prefilter,
-    allocator<*mut Prefilter>,
-    vector<*mut Prefilter, allocator<*mut Prefilter>>,
+    Ptr<Prefilter>,
+    allocator<Ptr<Prefilter>>,
+    vector<Ptr<Prefilter>, allocator<Ptr<Prefilter>>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -20776,13 +17703,13 @@ pub type VectorConstructTransactionPrefilterTreeEntry = VectorConstructTransacti
 
 #[cfg(feature = "unittests")]
 pub type VectorConstructTransactionRegexp =
-    VectorConstructTransaction<*mut Regexp, allocator<*mut Regexp>, vector<*mut Regexp, allocator<*mut Regexp>>>;
+    VectorConstructTransaction<Ptr<Regexp>, allocator<Ptr<Regexp>>, vector<Ptr<Regexp>, allocator<Ptr<Regexp>>>>;
 
 #[cfg(feature = "redline")]
 pub type VectorConstructTransactionFakeComponent = VectorConstructTransaction<
-    *mut FakeComponent,
-    allocator<*mut FakeComponent>,
-    vector<*mut FakeComponent, allocator<*mut FakeComponent>>,
+    Ptr<FakeComponent>,
+    allocator<Ptr<FakeComponent>>,
+    vector<Ptr<FakeComponent>, allocator<Ptr<FakeComponent>>>,
 >;
 
 #[cfg(feature = "redline")]
@@ -20842,9 +17769,9 @@ pub type VectorConstructTransactionCaptureTrigger = VectorConstructTransaction<
 
 #[cfg(feature = "redline")]
 pub type VectorConstructTransactionGenerator = VectorConstructTransaction<
-    *mut Generator,
-    allocator<*mut Generator>,
-    vector<*mut Generator, allocator<*mut Generator>>,
+    Ptr<Generator>,
+    allocator<Ptr<Generator>>,
+    vector<Ptr<Generator>, allocator<Ptr<Generator>>>,
 >;
 
 pub type VectorConstructTransactionJsType = VectorConstructTransaction<u8, allocator<u8>, vector<u8, allocator<u8>>>;
@@ -20859,7 +17786,7 @@ pub type VectorConstructTransactionKnownKey =
 
 #[cfg(feature = "redline")]
 pub type VectorConstructTransactionMutator =
-    VectorConstructTransaction<*mut Mutator, allocator<*mut Mutator>, vector<*mut Mutator, allocator<*mut Mutator>>>;
+    VectorConstructTransaction<Ptr<Mutator>, allocator<Ptr<Mutator>>, vector<Ptr<Mutator>, allocator<Ptr<Mutator>>>>;
 
 #[cfg(feature = "redline")]
 pub type VectorConstructTransactionNativeFunction = VectorConstructTransaction<
@@ -20896,61 +17823,61 @@ pub type VectorConstructTransactionVariable = VectorConstructTransaction<
 
 #[cfg(feature = "redline")]
 pub type VectorConstructTransactionBinding = VectorConstructTransaction<
-    *mut scope::Binding,
-    allocator<*mut scope::Binding>,
-    vector<*mut scope::Binding, allocator<*mut scope::Binding>>,
+    Ptr<scope::Binding>,
+    allocator<Ptr<scope::Binding>>,
+    vector<Ptr<scope::Binding>, allocator<Ptr<scope::Binding>>>,
 >;
 
 #[cfg(feature = "redline")]
 pub type VectorConstructTransactionExpression = VectorConstructTransaction<
-    *mut Expression,
-    allocator<*mut Expression>,
-    vector<*mut Expression, allocator<*mut Expression>>,
+    Ptr<Expression>,
+    allocator<Ptr<Expression>>,
+    vector<Ptr<Expression>, allocator<Ptr<Expression>>>,
 >;
 
 #[cfg(feature = "redline")]
 pub type VectorConstructTransactionNodeAllocator = VectorConstructTransaction<
-    *mut crate::experimental::redline::fast::ast::Node,
-    allocator<*mut crate::experimental::redline::fast::ast::Node>,
+    Ptr<crate::experimental::redline::fast::ast::Node>,
+    allocator<Ptr<crate::experimental::redline::fast::ast::Node>>,
     vector<
-        *mut crate::experimental::redline::fast::ast::Node,
-        allocator<*mut crate::experimental::redline::fast::ast::Node>,
+        Ptr<crate::experimental::redline::fast::ast::Node>,
+        allocator<Ptr<crate::experimental::redline::fast::ast::Node>>,
     >,
 >;
 
 #[cfg(feature = "redline")]
 pub type VectorConstructTransactionScope = VectorConstructTransaction<
-    *mut scope::Scope,
-    allocator<*mut scope::Scope>,
-    vector<*mut scope::Scope, allocator<*mut scope::Scope>>,
+    Ptr<scope::Scope>,
+    allocator<Ptr<scope::Scope>>,
+    vector<Ptr<scope::Scope>, allocator<Ptr<scope::Scope>>>,
 >;
 
 #[cfg(feature = "redline")]
 pub type VectorConstructTransactionStatement = VectorConstructTransaction<
-    *mut Statement,
-    allocator<*mut Statement>,
-    vector<*mut Statement, allocator<*mut Statement>>,
+    Ptr<Statement>,
+    allocator<Ptr<Statement>>,
+    vector<Ptr<Statement>, allocator<Ptr<Statement>>>,
 >;
 
 #[cfg(feature = "redline")]
 pub type VectorConstructTransactionSwitchCase = VectorConstructTransaction<
-    *mut SwitchCase,
-    allocator<*mut SwitchCase>,
-    vector<*mut SwitchCase, allocator<*mut SwitchCase>>,
+    Ptr<SwitchCase>,
+    allocator<Ptr<SwitchCase>>,
+    vector<Ptr<SwitchCase>, allocator<Ptr<SwitchCase>>>,
 >;
 
 #[cfg(feature = "redline")]
 pub type VectorConstructTransactionTemplateElement = VectorConstructTransaction<
-    *mut TemplateElement,
-    allocator<*mut TemplateElement>,
-    vector<*mut TemplateElement, allocator<*mut TemplateElement>>,
+    Ptr<TemplateElement>,
+    allocator<Ptr<TemplateElement>>,
+    vector<Ptr<TemplateElement>, allocator<Ptr<TemplateElement>>>,
 >;
 
 #[cfg(feature = "redline")]
 pub type VectorConstructTransactionVariableDeclarator = VectorConstructTransaction<
-    *mut VariableDeclarator,
-    allocator<*mut VariableDeclarator>,
-    vector<*mut VariableDeclarator, allocator<*mut VariableDeclarator>>,
+    Ptr<VariableDeclarator>,
+    allocator<Ptr<VariableDeclarator>>,
+    vector<Ptr<VariableDeclarator>, allocator<Ptr<VariableDeclarator>>>,
 >;
 
 pub type VectorConstructTransactionI16Allocator =
@@ -21114,16 +18041,16 @@ pub type VectorConstructTransactionI32Map = VectorConstructTransaction<
 
 #[cfg(feature = "torque_base")]
 pub type VectorConstructTransactionTypePtr =
-    VectorConstructTransaction<optional<*const Type>, allocator<optional<*const Type>>, VectorTypePtr>;
+    VectorConstructTransaction<optional_2<Ptr<Type>>, allocator<optional_2<Ptr<Type>>>, VectorTypePtr>;
 
 pub type VectorConstructTransactionI32Optional =
-    VectorConstructTransaction<optional<i32>, allocator<optional<i32>>, VectorI32Optional>;
+    VectorConstructTransaction<optional_2<i32>, allocator<optional_2<i32>>, VectorI32Optional>;
 
 pub type VectorConstructTransactionStrPairStr =
-    VectorConstructTransaction<pair<*const i8, *const i8>, allocator<pair<*const i8, *const i8>>, VectorStrPairStr>;
+    VectorConstructTransaction<pair<Ptr<i8>, Ptr<i8>>, allocator<pair<Ptr<i8>, Ptr<i8>>>, VectorStrPairStr>;
 
 pub type VectorConstructTransactionStrPairI32 =
-    VectorConstructTransaction<pair<*const i8, i32>, allocator<pair<*const i8, i32>>, VectorStrPairI32>;
+    VectorConstructTransaction<pair<Ptr<i8>, i32>, allocator<pair<Ptr<i8>, i32>>, VectorStrPairI32>;
 
 #[cfg(feature = "unittests")]
 pub type VectorConstructTransactionUseCounterFeature = VectorConstructTransaction<
@@ -21139,7 +18066,7 @@ pub type VectorConstructTransactionI32Pair =
     VectorConstructTransaction<pair<i32, i32>, allocator<pair<i32, i32>>, VectorI32PairI32>;
 
 pub type VectorConstructTransactionU8PairU8 =
-    VectorConstructTransaction<PairU8SpanU8, allocator<PairU8SpanU8>, vector<PairU8SpanU8, allocator<PairU8SpanU8>>>;
+    VectorConstructTransaction<pair<span<u8>, span<u8>>, AllocatorU8Pair, VectorU8PairU8>;
 
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionU8PairDomainDispatcher = VectorConstructTransaction<
@@ -21148,8 +18075,11 @@ pub type VectorConstructTransactionU8PairDomainDispatcher = VectorConstructTrans
     vector<PairU8SpanDomainDispatcher, allocator<PairU8SpanDomainDispatcher>>,
 >;
 
-pub type VectorConstructTransactionU8PairMember =
-    VectorConstructTransaction<pair<span<u8, *const u8>, rt::MemberFn>, AllocatorU8Pair, VectorU8Pair>;
+pub type VectorConstructTransactionU8PairMember = VectorConstructTransaction<
+    pair<span<u8>, rt::MemberFn>,
+    allocator<pair<span<u8>, rt::MemberFn>>,
+    VectorU8PairMember,
+>;
 
 #[cfg(feature = "redline")]
 pub type VectorConstructTransactionStringPairJsonValue =
@@ -21163,8 +18093,8 @@ pub type VectorConstructTransactionStringPairUsize =
 
 #[cfg(feature = "shell")]
 pub type VectorConstructTransactionStringPairCounter = VectorConstructTransaction<
-    pair<string, *mut Counter>,
-    allocator<pair<string, *mut Counter>>,
+    pair<string, Ptr<Counter>>,
+    allocator<pair<string, Ptr<Counter>>>,
     VectorStringPairCounter,
 >;
 
@@ -21204,26 +18134,26 @@ pub type VectorConstructTransactionU32PairU32 =
     VectorConstructTransaction<pair<u32, u32>, allocator<pair<u32, u32>>, VectorU32PairU32>;
 
 pub type VectorConstructTransactionUsizePair =
-    VectorConstructTransaction<pair<usize, *const i8>, allocator<pair<usize, *const i8>>, VectorUsizePairStr>;
+    VectorConstructTransaction<pair<usize, Ptr<i8>>, allocator<pair<usize, Ptr<i8>>>, VectorUsizePairStr>;
 
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionStringHandle = VectorConstructTransaction<
-    pair<Handle<crate::src::objects::string::String>, Handle<Object>>,
+    pair<Handle_2<crate::src::objects::string::String>, Handle<Object>>,
     AllocatorStringHandle,
     VectorStringPairHandle,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionVariableProxy = VectorConstructTransaction<
-    pair<*mut VariableProxy, i32>,
-    allocator<pair<*mut VariableProxy, i32>>,
+    pair<Ptr<VariableProxy>, i32>,
+    allocator<pair<Ptr<VariableProxy>, i32>>,
     VectorVariableProxy,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type VectorConstructTransactionGenericCallable = VectorConstructTransaction<
-    pair<*mut GenericCallable, string>,
-    allocator<pair<*mut GenericCallable, string>>,
+    pair<Ptr<GenericCallable>, string>,
+    allocator<pair<Ptr<GenericCallable>, string>>,
     VectorGenericCallable,
 >;
 
@@ -21234,8 +18164,8 @@ pub type VectorConstructTransactionWasmValuePair =
 #[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionFnPair = VectorConstructTransaction<
-    pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)>, *mut rt::c_void>,
-    allocator<pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)>, *mut rt::c_void>>,
+    pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)>, Ptr<rt::c_void>>,
+    allocator<pair<Option<unsafe fn(*mut v8_isolate::Isolate, *mut rt::c_void)>, Ptr<rt::c_void>>>,
     VectorFn_3,
 >;
 
@@ -21280,14 +18210,13 @@ pub type VectorConstructTransactionBoolTuple =
 pub type VectorConstructTransactionI8TupleTuple =
     VectorConstructTransaction<TupleI8, allocator<TupleI8>, vector<TupleI8, allocator<TupleI8>>>;
 
-#[cfg(feature = "unittests")]
 pub type VectorConstructTransactionStrTupleI32 =
-    VectorConstructTransaction<TupleStr, allocator<TupleStr>, vector<TupleStr, allocator<TupleStr>>>;
+    VectorConstructTransaction<tuple_3<Ptr<i8>>, allocator<tuple_3<Ptr<i8>>>, VectorStrTupleI32>;
 
 pub type VectorConstructTransactionStrTupleUsize = VectorConstructTransaction<
-    tuple<*const i8, usize, usize>,
-    allocator<tuple<*const i8, usize, usize>>,
-    VectorStrTuple,
+    tuple<Ptr<i8>, usize, usize>,
+    allocator<tuple<Ptr<i8>, usize, usize>>,
+    VectorStrTupleUsize,
 >;
 
 #[cfg(feature = "unittests")]
@@ -21405,7 +18334,7 @@ pub type VectorConstructTransactionElementOfImplCorpusTypeAllocatorTupleElementO
     >;
 
 pub type VectorConstructTransactionElementOfImplCorpusTypeAllocatorTuple =
-    VectorConstructTransaction<tuple_1_4, allocator<tuple_1_4>, vector<tuple_1_4, allocator<tuple_1_4>>>;
+    VectorConstructTransaction<tuple_1_3, allocator<tuple_1_3>, vector<tuple_1_3, allocator<tuple_1_3>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorConstructTransactionASTNodeTuple = VectorConstructTransaction<
@@ -21415,7 +18344,7 @@ pub type VectorConstructTransactionASTNodeTuple = VectorConstructTransaction<
 >;
 
 pub type VectorConstructTransactionI32TupleI32 =
-    VectorConstructTransaction<tuple<i32, i32, tuple_1_3>, allocator<tuple<i32, i32, tuple_1_3>>, VectorI32TupleTuple>;
+    VectorConstructTransaction<tuple<i32, i32, tuple_1_2>, allocator<tuple<i32, i32, tuple_1_2>>, VectorI32TupleTuple>;
 
 pub type VectorConstructTransactionI32TupleI32Tuple = VectorConstructTransaction<
     TupleI32I32U8Allocator,
@@ -21430,7 +18359,7 @@ pub type VectorConstructTransactionI32TupleU8 = VectorConstructTransaction<
 >;
 
 pub type VectorConstructTransactionI32Tuple =
-    VectorConstructTransaction<tuple_1_3, allocator<tuple_1_3>, vector<tuple_1_3, allocator<tuple_1_3>>>;
+    VectorConstructTransaction<tuple_1_2, allocator<tuple_1_2>, vector<tuple_1_2, allocator<tuple_1_2>>>;
 
 pub type VectorConstructTransactionI32ArrayTuple =
     VectorConstructTransaction<TupleArray<array<i32, 4>>, allocator<TupleArray<array<i32, 4>>>, VectorI32TupleArray>;
@@ -21527,8 +18456,8 @@ pub type VectorConstructTransactionCopyableAnyTupleTupleTuple = VectorConstructT
 >;
 
 pub type VectorConstructTransactionElementOfImplCorpusTypeTupleTuple = VectorConstructTransaction<
-    TupleTuple<tuple_1_4>,
-    allocator<TupleTuple<tuple_1_4>>,
+    TupleTuple<tuple_1_3>,
+    allocator<TupleTuple<tuple_1_3>>,
     VectorElementOfImplCorpusTypeTuple,
 >;
 
@@ -21603,7 +18532,7 @@ pub type VectorConstructTransactionU8Tuple = VectorConstructTransaction<
 >;
 
 pub type VectorConstructTransactionU32Tuple =
-    VectorConstructTransaction<tuple_1_5, allocator<tuple_1_5>, vector<tuple_1_5, allocator<tuple_1_5>>>;
+    VectorConstructTransaction<tuple_1_4, allocator<tuple_1_4>, vector<tuple_1_4, allocator<tuple_1_4>>>;
 
 #[cfg(feature = "unittests")]
 pub type VectorConstructTransactionMutexTestThread = VectorConstructTransaction<
@@ -21633,8 +18562,11 @@ pub type VectorConstructTransactionV8InspectorSessionInspectable = VectorConstru
 >;
 
 #[cfg(feature = "unittests")]
-pub type VectorConstructTransactionI8Variant =
-    VectorConstructTransaction<variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>, AllocatorI8, VectorI8Variant>;
+pub type VectorConstructTransactionI8Variant = VectorConstructTransaction<
+    variant_3<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>,
+    AllocatorI8Variant,
+    VectorI8Variant,
+>;
 
 #[cfg(feature = "unittests")]
 pub type VectorConstructTransactionCopyableAnyVariant = VectorConstructTransaction<
@@ -21660,7 +18592,7 @@ pub type VectorConstructTransactionElementOfImplCorpusTypeAllocatorVariantElemen
 
 #[cfg(feature = "unittests")]
 pub type VectorConstructTransactionElementOfImplCorpusTypeAllocatorVariantI32 = VectorConstructTransaction<
-    variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+    variant_3<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
     AllocatorElementOfImplCorpusTypeVariantI32,
     VectorElementOfImplCorpusTypeVariantI32,
 >;
@@ -21681,15 +18613,15 @@ pub type VectorConstructTransactionElementOfImplCorpusTypeAllocatorVariantI8U16 
 
 #[cfg(feature = "unittests")]
 pub type VectorConstructTransactionElementOfImplCorpusTypeAllocatorVariantU32 = VectorConstructTransaction<
-    variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+    variant_3<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
     AllocatorElementOfImplCorpusTypeVariantU32,
     VectorElementOfImplCorpusTypeVariantU32,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorConstructTransactionElementOfImplCorpusTypeVariant = VectorConstructTransaction<
-    variant_3<8, CopyAssignmentElementOfImplCorpusType>,
-    allocator<variant_3<8, CopyAssignmentElementOfImplCorpusType>>,
+    variant_2<8, CopyAssignmentElementOfImplCorpusType>,
+    allocator<variant_2<8, CopyAssignmentElementOfImplCorpusType>>,
     VectorElementOfImplCorpusTypeVariant,
 >;
 
@@ -21709,8 +18641,8 @@ pub type VectorConstructTransactionTupleVariantList = VectorConstructTransaction
 
 #[cfg(feature = "unittests")]
 pub type VectorConstructTransactionElementOfImplCorpusTypeVariantVariant_2 = VectorConstructTransaction<
-    variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
-    allocator<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>>,
+    variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+    allocator<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>>,
     VectorElementOfImplCorpusTypeVariantVariant_2,
 >;
 
@@ -21723,14 +18655,14 @@ pub type VectorConstructTransactionHistogramUpdate = VectorConstructTransaction<
 
 #[cfg(feature = "unittests")]
 pub type VectorConstructTransactionFlagAllocator = VectorConstructTransaction<
-    variant_2<__traits<regexp_flags::Flag, regexp_flags::Flag>, UnionFlag>,
+    variant_3<__traits_2<regexp_flags::Flag, regexp_flags::Flag>, UnionFlag>,
     AllocatorFlag,
     VectorFlagVariant,
 >;
 
 #[cfg(feature = "testing")]
 pub type VectorConstructTransactionWasmValueVariant = VectorConstructTransaction<
-    variant_2<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>,
+    variant_3<__traits_2<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>,
     AllocatorWasmValue,
     VectorWasmValueVariant,
 >;
@@ -21786,8 +18718,8 @@ pub type VectorConstructTransactionU16Vector =
 
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionNodeVector = VectorConstructTransaction<
-    vector<*mut Node, allocator<*mut Node>>,
-    allocator<vector<*mut Node, allocator<*mut Node>>>,
+    vector<Ptr<Node>, allocator<Ptr<Node>>>,
+    allocator<vector<Ptr<Node>, allocator<Ptr<Node>>>>,
     VectorNodeVector,
 >;
 
@@ -21800,20 +18732,13 @@ pub type VectorConstructTransactionValueTypeVector = VectorConstructTransaction<
 
 #[cfg(feature = "unittests")]
 pub type VectorConstructTransactionNodeMatcher =
-    VectorConstructTransaction<Matcher<*mut Node>, allocator<Matcher<*mut Node>>, VectorNodeMatcher>;
+    VectorConstructTransaction<Matcher<Ptr<Node>>, allocator<Matcher<Ptr<Node>>>, VectorNodeMatcher>;
 
 #[cfg(feature = "testing")]
 pub type VectorConstructTransactionTestSuite = VectorConstructTransaction<
-    *mut TestSuite,
-    allocator<*mut TestSuite>,
-    vector<*mut TestSuite, allocator<*mut TestSuite>>,
->;
-
-#[cfg(feature = "testing")]
-pub type VectorConstructTransactionExpectationBase_2 = VectorConstructTransaction<
-    *mut ExpectationBase,
-    allocator<*mut ExpectationBase>,
-    vector<*mut ExpectationBase, allocator<*mut ExpectationBase>>,
+    Ptr<TestSuite>,
+    allocator<Ptr<TestSuite>>,
+    vector<Ptr<TestSuite>, allocator<Ptr<TestSuite>>>,
 >;
 
 #[cfg(feature = "testing")]
@@ -21898,9 +18823,9 @@ pub type VectorConstructTransactionAllocationProfileAllocation = VectorConstruct
 
 #[cfg(feature = "cctest")]
 pub type VectorConstructTransactionAllocationProfileNode = VectorConstructTransaction<
-    *mut AllocationProfileNode,
-    allocator<*mut AllocationProfileNode>,
-    vector<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>,
+    Ptr<AllocationProfileNode>,
+    allocator<Ptr<AllocationProfileNode>>,
+    vector<Ptr<AllocationProfileNode>, allocator<Ptr<AllocationProfileNode>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -21992,6 +18917,7 @@ pub type VectorConstructTransactionSharedFlag =
 pub type VectorConstructTransactionThreadId =
     VectorConstructTransaction<ThreadId, allocator<ThreadId>, vector<ThreadId, allocator<ThreadId>>>;
 
+#[cfg(feature = "v8")]
 pub type VectorConstructTransactionI8UniqueArray =
     VectorConstructTransaction<UniqueArray<i8>, allocator<UniqueArray<i8>>, VectorI8UniqueArray>;
 
@@ -22030,9 +18956,9 @@ pub type VectorConstructTransactionSnapshotScopeId = VectorConstructTransaction<
 
 #[cfg(feature = "cctest")]
 pub type VectorConstructTransactionCodeEntry = VectorConstructTransaction<
-    *mut CodeEntry,
-    allocator<*mut CodeEntry>,
-    vector<*mut CodeEntry, allocator<*mut CodeEntry>>,
+    Ptr<CodeEntry>,
+    allocator<Ptr<CodeEntry>>,
+    vector<Ptr<CodeEntry>, allocator<Ptr<CodeEntry>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -22065,8 +18991,8 @@ pub type VectorConstructTransactionJSMessageObject = VectorConstructTransaction<
 
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionObjectDirectHandleUnchecked = VectorConstructTransaction<
-    DirectHandleUnchecked<Object>,
-    allocator<DirectHandleUnchecked<Object>>,
+    DirectHandleUnchecked<Object, Handle<Object>>,
+    allocator<DirectHandleUnchecked<Object, Handle<Object>>>,
     VectorObjectDirectHandleUnchecked,
 >;
 
@@ -22105,7 +19031,6 @@ pub type VectorConstructTransactionLayoutDescription = VectorConstructTransactio
     vector<LayoutDescription, allocator<LayoutDescription>>,
 >;
 
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionFlag =
     VectorConstructTransaction<Flag, allocator<Flag>, vector<Flag, allocator<Flag>>>;
@@ -22115,26 +19040,33 @@ pub type VectorConstructTransactionFlagAndName =
     VectorConstructTransaction<FlagAndName, allocator<FlagAndName>, vector<FlagAndName, allocator<FlagAndName>>>;
 
 #[cfg(feature = "v8")]
+pub type VectorConstructTransactionFreeVariablesReference = VectorConstructTransaction<
+    FreeVariablesReference,
+    allocator<FreeVariablesReference>,
+    vector<FreeVariablesReference, allocator<FreeVariablesReference>>,
+>;
+
+#[cfg(feature = "v8")]
 pub type VectorConstructTransactionFunctionLiteral = VectorConstructTransaction<
-    *mut FunctionLiteral,
-    allocator<*mut FunctionLiteral>,
-    vector<*mut FunctionLiteral, allocator<*mut FunctionLiteral>>,
+    Ptr<FunctionLiteral>,
+    allocator<Ptr<FunctionLiteral>>,
+    vector<Ptr<FunctionLiteral>, allocator<Ptr<FunctionLiteral>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionGlobalHandlesNode = VectorConstructTransaction<
-    *mut GlobalHandlesNode,
-    allocator<*mut GlobalHandlesNode>,
-    vector<*mut GlobalHandlesNode, allocator<*mut GlobalHandlesNode>>,
+    Ptr<GlobalHandlesNode>,
+    allocator<Ptr<GlobalHandlesNode>>,
+    vector<Ptr<GlobalHandlesNode>, allocator<Ptr<GlobalHandlesNode>>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorConstructTransactionFixedArrayHandle =
-    VectorConstructTransaction<Handle<FixedArray>, allocator<Handle<FixedArray>>, VectorFixedArrayHandle>;
+    VectorConstructTransaction<Handle_2<FixedArray>, allocator<Handle_2<FixedArray>>, VectorFixedArrayHandle>;
 
 #[cfg(feature = "unittests")]
 pub type VectorConstructTransactionJSArray =
-    VectorConstructTransaction<Handle<JSArray>, allocator<Handle<JSArray>>, VectorJSArray>;
+    VectorConstructTransaction<Handle_2<JSArray>, allocator<Handle_2<JSArray>>, VectorJSArray>;
 
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionObjectHandle =
@@ -22142,16 +19074,16 @@ pub type VectorConstructTransactionObjectHandle =
 
 #[cfg(feature = "unittests")]
 pub type VectorConstructTransactionHeapEntry = VectorConstructTransaction<
-    *mut HeapEntry,
-    allocator<*mut HeapEntry>,
-    vector<*mut HeapEntry, allocator<*mut HeapEntry>>,
+    Ptr<HeapEntry>,
+    allocator<Ptr<HeapEntry>>,
+    vector<Ptr<HeapEntry>, allocator<Ptr<HeapEntry>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionHeapGraphEdge = VectorConstructTransaction<
-    *mut HeapGraphEdge,
-    allocator<*mut HeapGraphEdge>,
-    vector<*mut HeapGraphEdge, allocator<*mut HeapGraphEdge>>,
+    Ptr<HeapGraphEdge>,
+    allocator<Ptr<HeapGraphEdge>>,
+    vector<Ptr<HeapGraphEdge>, allocator<Ptr<HeapGraphEdge>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -22207,9 +19139,9 @@ pub type VectorConstructTransactionMicrotaskQueueTestConfig = VectorConstructTra
 
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionMutablePage = VectorConstructTransaction<
-    *mut MutablePage,
-    allocator<*mut MutablePage>,
-    vector<*mut MutablePage, allocator<*mut MutablePage>>,
+    Ptr<MutablePage>,
+    allocator<Ptr<MutablePage>>,
+    vector<Ptr<MutablePage>, allocator<Ptr<MutablePage>>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -22246,9 +19178,9 @@ pub type VectorConstructTransactionPropertyDetails = VectorConstructTransaction<
 
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionReadOnlyPage = VectorConstructTransaction<
-    *mut ReadOnlyPage,
-    allocator<*mut ReadOnlyPage>,
-    vector<*mut ReadOnlyPage, allocator<*mut ReadOnlyPage>>,
+    Ptr<ReadOnlyPage>,
+    allocator<Ptr<ReadOnlyPage>>,
+    vector<Ptr<ReadOnlyPage>, allocator<Ptr<ReadOnlyPage>>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -22286,9 +19218,9 @@ pub type VectorConstructTransactionTaggedImpl = VectorConstructTransaction<
 
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionTracedNodeBlock = VectorConstructTransaction<
-    *mut TracedNodeBlock,
-    allocator<*mut TracedNodeBlock>,
-    vector<*mut TracedNodeBlock, allocator<*mut TracedNodeBlock>>,
+    Ptr<TracedNodeBlock>,
+    allocator<Ptr<TracedNodeBlock>>,
+    vector<Ptr<TracedNodeBlock>, allocator<Ptr<TracedNodeBlock>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -22339,7 +19271,14 @@ pub type VectorConstructTransactionInstructionOperand = VectorConstructTransacti
 
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionNodeAllocator_2 =
-    VectorConstructTransaction<*mut Node, allocator<*mut Node>, vector<*mut Node, allocator<*mut Node>>>;
+    VectorConstructTransaction<Ptr<Node>, allocator<Ptr<Node>>, vector<Ptr<Node>, allocator<Ptr<Node>>>>;
+
+#[cfg(feature = "unittests")]
+pub type VectorConstructTransactionI32PersistentMap = VectorConstructTransaction<
+    PersistentMapI32<i32, PersistentMapTestForEachDifferenceTestTestBodyBadHash>,
+    allocator<PersistentMapI32<i32, PersistentMapTestForEachDifferenceTestTestBodyBadHash>>,
+    VectorI32PersistentMapBadHash,
+>;
 
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionTypeAllocator = VectorConstructTransaction<
@@ -22457,34 +19396,34 @@ pub type VectorConstructTransactionTestCaseData =
 
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionBasicBlock = VectorConstructTransaction<
-    *mut maglev_basic_block::BasicBlock,
-    allocator<*mut maglev_basic_block::BasicBlock>,
-    vector<*mut maglev_basic_block::BasicBlock, allocator<*mut maglev_basic_block::BasicBlock>>,
+    Ptr<maglev_basic_block::BasicBlock>,
+    allocator<Ptr<maglev_basic_block::BasicBlock>>,
+    vector<Ptr<maglev_basic_block::BasicBlock>, allocator<Ptr<maglev_basic_block::BasicBlock>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionSubgraphBaseVariable = VectorConstructTransaction<
-    *mut SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>,
-    allocator<*mut SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>,
+    Ptr<SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>,
+    allocator<Ptr<SubgraphBaseVariable<MaglevSubGraphBuilder, MaglevGraphBuilder>>>,
     VectorSubgraphBaseVariable,
 >;
 
 #[cfg(feature = "unittests")]
 pub type VectorConstructTransactionNodeAllocator_3 = VectorConstructTransaction<
-    *mut regexp_nodes::Node,
-    allocator<*mut regexp_nodes::Node>,
-    vector<*mut regexp_nodes::Node, allocator<*mut regexp_nodes::Node>>,
+    Ptr<regexp_nodes::Node>,
+    allocator<Ptr<regexp_nodes::Node>>,
+    vector<Ptr<regexp_nodes::Node>, allocator<Ptr<regexp_nodes::Node>>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type VectorConstructTransactionLocalLabel =
-    VectorConstructTransaction<*mut Binding<LocalLabel>, allocator<*mut Binding<LocalLabel>>, VectorLocalLabel>;
+    VectorConstructTransaction<Ptr<Binding<LocalLabel>>, allocator<Ptr<Binding<LocalLabel>>>, VectorLocalLabel>;
 
 #[cfg(feature = "torque_base")]
 pub type VectorConstructTransactionBlock = VectorConstructTransaction<
-    *mut cfg::Block,
-    allocator<*mut cfg::Block>,
-    vector<*mut cfg::Block, allocator<*mut cfg::Block>>,
+    Ptr<cfg::Block>,
+    allocator<Ptr<cfg::Block>>,
+    vector<Ptr<cfg::Block>, allocator<Ptr<cfg::Block>>>,
 >;
 
 #[cfg(feature = "torque_base")]
@@ -22503,16 +19442,16 @@ pub type VectorConstructTransactionConditionalAnnotation = VectorConstructTransa
 
 #[cfg(feature = "torque_base")]
 pub type VectorConstructTransactionDeclarable = VectorConstructTransaction<
-    *mut Declarable,
-    allocator<*mut Declarable>,
-    vector<*mut Declarable, allocator<*mut Declarable>>,
+    Ptr<Declarable>,
+    allocator<Ptr<Declarable>>,
+    vector<Ptr<Declarable>, allocator<Ptr<Declarable>>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type VectorConstructTransactionDeclaration = VectorConstructTransaction<
-    *mut Declaration,
-    allocator<*mut Declaration>,
-    vector<*mut Declaration, allocator<*mut Declaration>>,
+    Ptr<Declaration>,
+    allocator<Ptr<Declaration>>,
+    vector<Ptr<Declaration>, allocator<Ptr<Declaration>>>,
 >;
 
 #[cfg(feature = "torque_base")]
@@ -22524,9 +19463,9 @@ pub type VectorConstructTransactionDefinitionLocation = VectorConstructTransacti
 
 #[cfg(feature = "torque_base")]
 pub type VectorConstructTransactionExpression_2 = VectorConstructTransaction<
-    *mut crate::src::torque::ast::Expression,
-    allocator<*mut crate::src::torque::ast::Expression>,
-    vector<*mut crate::src::torque::ast::Expression, allocator<*mut crate::src::torque::ast::Expression>>,
+    Ptr<crate::src::torque::ast::Expression>,
+    allocator<Ptr<crate::src::torque::ast::Expression>>,
+    vector<Ptr<crate::src::torque::ast::Expression>, allocator<Ptr<crate::src::torque::ast::Expression>>>,
 >;
 
 #[cfg(feature = "torque_base")]
@@ -22550,14 +19489,14 @@ pub type VectorConstructTransactionSourcePosition = VectorConstructTransaction<
 
 #[cfg(feature = "torque_base")]
 pub type VectorConstructTransactionStatement_2 = VectorConstructTransaction<
-    *mut crate::src::torque::ast::Statement,
-    allocator<*mut crate::src::torque::ast::Statement>,
-    vector<*mut crate::src::torque::ast::Statement, allocator<*mut crate::src::torque::ast::Statement>>,
+    Ptr<crate::src::torque::ast::Statement>,
+    allocator<Ptr<crate::src::torque::ast::Statement>>,
+    vector<Ptr<crate::src::torque::ast::Statement>, allocator<Ptr<crate::src::torque::ast::Statement>>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type VectorConstructTransactionSymbol =
-    VectorConstructTransaction<*mut Symbol, allocator<*mut Symbol>, vector<*mut Symbol, allocator<*mut Symbol>>>;
+    VectorConstructTransaction<Ptr<Symbol>, allocator<Ptr<Symbol>>, vector<Ptr<Symbol>, allocator<Ptr<Symbol>>>>;
 
 #[cfg(feature = "torque_base")]
 pub type VectorConstructTransactionTypeChecker =
@@ -22565,9 +19504,9 @@ pub type VectorConstructTransactionTypeChecker =
 
 #[cfg(feature = "torque_base")]
 pub type VectorConstructTransactionTypeExpression = VectorConstructTransaction<
-    *mut TypeExpression,
-    allocator<*mut TypeExpression>,
-    vector<*mut TypeExpression, allocator<*mut TypeExpression>>,
+    Ptr<TypeExpression>,
+    allocator<Ptr<TypeExpression>>,
+    vector<Ptr<TypeExpression>, allocator<Ptr<TypeExpression>>>,
 >;
 
 #[cfg(feature = "torque_base")]
@@ -22699,9 +19638,9 @@ pub type VectorConstructTransactionValueTypeAllocator =
 
 #[cfg(feature = "v8")]
 pub type VectorConstructTransactionWasmCode = VectorConstructTransaction<
-    *mut WasmCode,
-    allocator<*mut WasmCode>,
-    vector<*mut WasmCode, allocator<*mut WasmCode>>,
+    Ptr<WasmCode>,
+    allocator<Ptr<WasmCode>>,
+    vector<Ptr<WasmCode>, allocator<Ptr<WasmCode>>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -22798,28 +19737,16 @@ pub type VectorConstructTransactionFnAllocator = VectorConstructTransaction<
 >;
 
 pub type VectorConstructTransactionVoid = VectorConstructTransaction<
-    *mut rt::c_void,
-    allocator<*mut rt::c_void>,
-    vector<*mut rt::c_void, allocator<*mut rt::c_void>>,
+    Ptr<rt::c_void>,
+    allocator<Ptr<rt::c_void>>,
+    vector<Ptr<rt::c_void>, allocator<Ptr<rt::c_void>>>,
 >;
 
-impl<_Tp: Copy> NewWithZone<*mut vector<_Tp, allocator<_Tp>>, (), false, (), (), false>
+impl<_Tp: Copy> NewWithZone<Ptr<vector<_Tp, allocator<_Tp>>>, false, (), (), (), false>
     for vector<_Tp, allocator<_Tp>>
 {
     #[inline(always)]
-    unsafe fn new(__x: *mut Self) -> Self { vector::<_Tp, allocator<_Tp>>::new_move(__x) }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
-impl<_Tp: Copy> OpAssign<*const vector<_Tp, allocator<_Tp>>, (), (), ()> for vector<_Tp, allocator<_Tp>>
-where
-    VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-{
-    #[inline(always)]
-    unsafe fn op_assign(this: *mut Self, __x: *const Self) -> *mut Self {
-        vector::<_Tp, allocator<_Tp>>::assign_value(this, __x)
-    }
+    unsafe fn new(__x: Ptr<vector<_Tp, allocator<_Tp>>>) -> Self { vector::<_Tp, allocator<_Tp>>::new_move(__x) }
 }
 
 pub trait ConstructRelativeDateTimeFormatter<_Tp, T, U, V, W, X, _Args0, _Args1, _Args2, _Args3, _Args4>:
@@ -22827,7 +19754,7 @@ pub trait ConstructRelativeDateTimeFormatter<_Tp, T, U, V, W, X, _Args0, _Args1,
 {
     unsafe fn construct(
         p1: allocator<_Tp>,
-        __p: *mut _Tp,
+        __p: Ptr<_Tp>,
         __args: T,
         __args_2: U,
         __args_3: V,
@@ -22836,144 +19763,167 @@ pub trait ConstructRelativeDateTimeFormatter<_Tp, T, U, V, W, X, _Args0, _Args1,
     );
 }
 
-impl vector<i32, allocator<i32>> {
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_11(this: *mut Self, __args: u32) -> *mut i32 {
-        rt::scoped!(
-            __split_buffer<i32>,
-            v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::construct_with_arg_i32(*__vector_layout::__alloc_mut(&raw mut (*this).__layout), end, __args);
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace_back_with_arg_7(this: *mut Self, __args: u32) -> *mut i32 {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::construct_with_arg_i32(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_with_arg_11(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
+pub trait Construct<_Tp, T, U, V, _Args0, _Args1, _Args2>: Sized {
+    unsafe fn construct(p1: allocator<_Tp>, __p: Ptr<_Tp>, __args: T, __args_2: U, __args_3: V);
 }
 
-#[cfg(feature = "testing")]
-impl VectorSetupGlobalTask {
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_ptr<T: Copy>(
-        this: *mut Self,
-        __args: *mut *mut T,
-    ) -> *mut unique_ptr<SetupGlobalTask, default_delete<SetupGlobalTask>> {
-        rt::scoped!(
-            __split_buffer<unique_ptr<SetupGlobalTask, default_delete<SetupGlobalTask>>>,
-            v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *VectorLayoutSetupGlobalTask::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = SplitBufferSizeLayoutSetupGlobalTask::end(&raw mut v.base);
-        AllocatorTraitsSetupGlobalTask::construct_ptr_move(
-            *VectorLayoutSetupGlobalTask::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            *__args,
-        );
-        end = end.add(1);
-        SplitBufferSizeLayoutSetupGlobalTask::__set_sentinel(&raw mut v.base, end);
-        VectorLayoutSetupGlobalTask::__relocate(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[inline]
-    pub unsafe fn emplace_back_ptr<T: Copy>(
-        this: *mut Self,
-        __args: *mut *mut T,
-    ) -> *mut unique_ptr<SetupGlobalTask, default_delete<SetupGlobalTask>> {
-        if Self::size(this) != Self::capacity(this) {
-            AllocatorTraitsSetupGlobalTask::construct_ptr_move(
-                *VectorLayoutSetupGlobalTask::__alloc_mut(&raw mut (*this).__layout),
-                VectorLayoutSetupGlobalTask::__end_ptr_mut(&raw mut (*this).__layout),
-                *__args,
-            );
-            VectorLayoutSetupGlobalTask::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_ptr(this, __args);
-        }
-        VectorLayoutSetupGlobalTask::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
-impl vector<VariantI8I32, allocator<VariantI8I32>> {
-    #[cfg(feature = "fuzzers")]
+impl<T: Copy, U: Copy> vector<pair<Global<T>, U>, allocator<pair<Global<T>, U>>> {
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_11<_Args0: Copy, T: Copy, U: Copy, const N: usize>(
-        this: *mut Self,
-        __args: *mut T,
-    ) -> *mut VariantI8I32
+    pub unsafe fn __emplace_back_slow_path_global<_Args1: Copy>(
+        &self,
+        __args: Ptr<Global<T>>,
+        __args_2: Ptr<U>,
+    ) -> Ptr<pair<Global<T>, U>>
     where
-        VariantI8I32: NewWithArg<T, _Args0, U, N>,
+        __split_buffer<pair<Global<T>, U>>: rt::Destroy,
+        pair<Global<T>, U>: ConstructWithU1<Ptr<Global<T>>, U, Global<T>, _Args1> + Destroy,
+        Ptr<pair<Global<T>, U>>: ConstructAtChunkSourceChunk<Ptr<pair<Global<T>, U>>, pair<Global<T>, U>, 0, 0, false>,
     {
         rt::scoped!(
-            __split_buffer<VariantI8I32>,
+            __split_buffer<pair<Global<T>, U>>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::construct_with_arg_i32_variant::<_Args0, _, U, N>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        let mut end = v.end();
+        allocator_traits::<allocator<pair<Global<T>, U>>>::construct_with_2_args_ref_2::<_, _, _, _, Global<T>, _Args1>(
+            *self.__layout.__alloc_mut(),
             end,
-            *__args,
+            __args,
+            __args_2,
         );
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate_split_buffer_ref(v.p());
         end
     }
 
-    #[cfg(feature = "fuzzers")]
     #[inline]
-    pub unsafe fn emplace_back_with_arg_7<_Args0: Copy, T: Copy, U: Copy, const N: usize>(
-        this: *mut Self,
-        __args: *mut T,
-    ) -> *mut VariantI8I32
+    pub unsafe fn emplace_back_global<_Args1: Copy>(
+        &self,
+        __args: Ptr<Global<T>>,
+        __args_2: Ptr<U>,
+    ) -> Ptr<pair<Global<T>, U>>
     where
-        VariantI8I32: NewWithArg<T, _Args0, U, N>,
+        __split_buffer<pair<Global<T>, U>>: rt::Destroy,
+        pair<Global<T>, U>: ConstructWithU1<Ptr<Global<T>>, U, Global<T>, _Args1> + Destroy,
+        Ptr<pair<Global<T>, U>>: ConstructAtChunkSourceChunk<Ptr<pair<Global<T>, U>>, pair<Global<T>, U>, 0, 0, false>,
     {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::construct_with_arg_i32_variant::<_Args0, _, U, N>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                *__args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<pair<Global<T>, U>>>::construct_with_2_args_ref_2::<
+                _,
+                _,
+                _,
+                _,
+                Global<T>,
+                _Args1,
+            >(*self.__layout.__alloc_mut(), self.__layout.__end_ptr_mut(), __args, __args_2);
+            self.__layout.__change_size(1);
         } else {
-            Self::__emplace_back_slow_path_with_arg_11::<_Args0, _, U, N>(this, __args);
+            self.__emplace_back_slow_path_global::<_Args1>(__args, __args_2);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
+    }
+}
+
+impl vector<string, allocator<string>> {
+    #[inline(never)]
+    pub unsafe fn __emplace_back_slow_path_move(&self, __args: Ptr<Ptr<i8>>, __args_2: Ptr<usize>) -> Ptr<string> {
+        rt::scoped!(
+            __split_buffer<string>,
+            v = __split_buffer::new(
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
+            )
+        );
+        //    __v.emplace_back(std::forward<_Args>(__args)...);
+        let mut end = v.end();
+        allocator_traits::construct_string_ptr_ptr(*self.__layout.__alloc_mut(), end, *__args, *__args_2);
+        end = end.add(1);
+        v.__set_sentinel(end);
+        self.__layout.__relocate(v.p());
+        end
+    }
+
+    #[inline]
+    pub unsafe fn emplace_back_move(&self, __args: Ptr<Ptr<i8>>, __args_2: Ptr<usize>) -> Ptr<string> {
+        if self.size() != self.capacity() {
+            allocator_traits::construct_string_ptr_ptr(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
+                *__args,
+                *__args_2,
+            );
+            self.__layout.__change_size(1);
+        } else {
+            self.__emplace_back_slow_path_move(__args, __args_2);
+        }
+        self.__layout.__end_ptr_mut().sub(1)
+    }
+}
+
+impl<T: Copy> vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>> {
+    #[cfg(feature = "v8")]
+    #[inline(never)]
+    pub unsafe fn __emplace_back_slow_path_5<_Args1: Copy>(
+        &self,
+        __args: Ptr<_Args1>,
+        __args_2: Ptr<_Args1>,
+    ) -> Ptr<vector<T, allocator<T>>>
+    where
+        __split_buffer<vector<T, allocator<T>>>: rt::Destroy,
+        vector<T, allocator<T>>: NewWithFirstAndFirst<_Args1>,
+    {
+        rt::scoped!(
+            __split_buffer<vector<T, allocator<T>>>,
+            v = __split_buffer::new(
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
+            )
+        );
+        //    __v.emplace_back(std::forward<_Args>(__args)...);
+        let mut end = v.end();
+        allocator_traits::<allocator<vector<T, allocator<T>>>>::construct_vector::<_Args1>(
+            *self.__layout.__alloc_mut(),
+            end,
+            *__args,
+            *__args_2,
+        );
+        end = end.add(1);
+        v.__set_sentinel(end);
+        self.__layout.__relocate(v.p());
+        end
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn emplace_back_5<_Args1: Copy>(
+        &self,
+        __args: Ptr<_Args1>,
+        __args_2: Ptr<_Args1>,
+    ) -> Ptr<vector<T, allocator<T>>>
+    where
+        __split_buffer<vector<T, allocator<T>>>: rt::Destroy,
+        vector<T, allocator<T>>: NewWithFirstAndFirst<_Args1>,
+    {
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<vector<T, allocator<T>>>>::construct_vector::<_Args1>(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
+                *__args,
+                *__args_2,
+            );
+            self.__layout.__change_size(1);
+        } else {
+            self.__emplace_back_slow_path_5::<_Args1>(__args, __args_2);
+        }
+        self.__layout.__end_ptr_mut().sub(1)
     }
 }
 
@@ -22981,205 +19931,158 @@ impl vector<VariantI8I32, allocator<VariantI8I32>> {
 impl<T: Copy, U: Copy> vector<InstantiationInfo<T, U>, allocator<InstantiationInfo<T, U>>> {
     #[cfg(feature = "unittests")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_string_basic_string_fn(
-        this: *mut Self,
-        __args: *mut string,
-        __args_2: *mut Option<unsafe fn(*mut ParamGenerator<U>)>,
-        __args_3: *mut Option<unsafe fn(*mut string, *const TestParamInfo<U>)>,
-        __args_4: *mut *const i8,
-        __args_5: *mut i32,
-    ) -> *mut InstantiationInfo<T, U>
+    pub unsafe fn __emplace_back_slow_path_fn(
+        &self,
+        __args: Ptr<string>,
+        __args_2: Ptr<Option<unsafe fn(*mut ParamGenerator<U>)>>,
+        __args_3: Ptr<Option<unsafe fn(*mut string, *const TestParamInfo<U>)>>,
+        __args_4: Ptr<Ptr<i8>>,
+        __args_5: Ptr<i32>,
+    ) -> Ptr<InstantiationInfo<T, U>>
     where
         __split_buffer<InstantiationInfo<T, U>>: rt::Destroy,
     {
         rt::scoped!(
             __split_buffer<InstantiationInfo<T, U>>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::construct_ref_ref::<string, _, _, _, _, Option<unsafe fn(*mut ParamGenerator<U>)>>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-            __args_2,
-            __args_3,
-            __args_4,
-            __args_5,
-        );
+        let mut end = v.end();
+        allocator_traits::<allocator<InstantiationInfo<T, U>>>::construct_ref_ref::<
+            string,
+            Ptr<Option<unsafe fn(*mut string, *const TestParamInfo<U>)>>,
+            Ptr<Ptr<i8>>,
+            string,
+            Option<unsafe fn(*mut ParamGenerator<U>)>,
+            Option<unsafe fn(*mut ParamGenerator<U>)>,
+        >(*self.__layout.__alloc_mut(), end, __args, __args_2, __args_3, __args_4, __args_5);
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate_split_buffer(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate_split_buffer_ref(v.p());
         end
-    }
-}
-
-impl vector<u32, allocator<u32>> {
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_u32(this: *mut Self, __args: u32) -> *mut u32 {
-        rt::scoped!(
-            __split_buffer<u32>,
-            v = __split_buffer::new(
-                Self::__recommend(this, vector::<u32, allocator<u32>>::size_u32(this).wrapping_add(1)),
-                vector::<u32, allocator<u32>>::size_u32(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<u32>>::construct_with_arg_ref(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace_back_with_arg_u32(this: *mut Self, __args: u32) -> *mut u32 {
-        if vector::<u32, allocator<u32>>::size_u32(this) != Self::capacity(this) {
-            allocator_traits::<allocator<u32>>::construct_with_arg_ref(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_with_arg_u32(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
     }
 }
 
 impl vector<usize, allocator<usize>> {
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_usize(this: *mut Self, __args: usize) -> *mut usize {
+    pub unsafe fn __emplace_back_slow_path_with_arg_9<_Args0: Copy, T: Copy>(&self, __args: T) -> Ptr<usize>
+    where
+        Ptr<usize>: ConstructAtChunkSourceChunk<T, _Args0, 0, 0, false>,
+    {
         rt::scoped!(
             SplitBufferUsize,
             v = SplitBufferUsize::new_2(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<usize>>::construct_with_arg_ref(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        let mut end = v.end();
+        allocator_traits::<allocator<usize>>::construct_with_arg::<_, _Args0, _, _, 0, 0, false>(
+            *self.__layout.__alloc_mut(),
             end,
             __args,
         );
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate_usize(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate_usize(v.p());
         end
     }
 
     #[inline]
-    pub unsafe fn emplace_back_with_arg_usize(this: *mut Self, __args: usize) -> *mut usize {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<usize>>::construct_with_arg_ref(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
+    pub unsafe fn emplace_back_with_arg_6<_Args0: Copy, T: Copy>(&self, __args: T) -> Ptr<usize>
+    where
+        Ptr<usize>: ConstructAtChunkSourceChunk<T, _Args0, 0, 0, false>,
+    {
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<usize>>::construct_with_arg::<_, _Args0, _, _, 0, 0, false>(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
                 __args,
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            Self::__emplace_back_slow_path_with_arg_usize(this, __args);
+            self.__emplace_back_slow_path_with_arg_9::<_Args0, _>(__args);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
     }
 }
 
 #[cfg(feature = "v8")]
 impl<T: Copy> vector<Global<T>, allocator<Global<T>>> {
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_2_args_2<_Args1: Copy, U: Copy>(
-        this: *mut Self,
-        __args: *mut *mut v8_isolate::Isolate,
-        __args_2: *mut Local<T>,
-    ) -> *mut Global<T>
+    pub unsafe fn __emplace_back_slow_path_with_2_args_3(
+        &self,
+        __args: Ptr<Ptr<v8_isolate::Isolate>>,
+        __args_2: Ptr<Local<T>>,
+    ) -> Ptr<Global<T>>
     where
         __split_buffer<Global<T>>: rt::Destroy,
     {
         rt::scoped!(
             __split_buffer<Global<T>>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<Global<T>>>::construct_with_2_args::<
-            Global<T>,
-            *mut U,
-            _Args1,
-            allocator<Global<T>>,
-            *mut v8_isolate::Isolate,
-            Local<T>,
-        >(*__vector_layout::__alloc_mut(&raw mut (*this).__layout), end, *__args, *__args_2);
+        let mut end = v.end();
+        allocator_traits::construct_with_2_args_global(*self.__layout.__alloc_mut(), end, *__args, *__args_2);
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate_split_buffer_3(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-}
-
-#[cfg(feature = "v8")]
-impl vector<DiscriminatedUnionExternalReferenceKind, allocator<DiscriminatedUnionExternalReferenceKind>> {
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_6<_Args0: Copy, const N: usize>(
-        this: *mut Self,
-        __args: _Args0,
-    ) -> *mut DiscriminatedUnionExternalReferenceKind {
-        rt::scoped!(
-            __split_buffer<DiscriminatedUnionExternalReferenceKind>,
-            v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::construct_move_external_reference_kind::<_, N>(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate_split_buffer_ref(v.p());
         end
     }
 
     #[inline]
-    pub unsafe fn emplace_back_5<_Args0: Copy, const N: usize>(
-        this: *mut Self,
-        __args: _Args0,
-    ) -> *mut DiscriminatedUnionExternalReferenceKind {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::construct_move_external_reference_kind::<_, N>(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
+    pub unsafe fn emplace_back_with_2_args_2(
+        &self,
+        __args: Ptr<Ptr<v8_isolate::Isolate>>,
+        __args_2: Ptr<Local<T>>,
+    ) -> Ptr<Global<T>>
+    where
+        __split_buffer<Global<T>>: rt::Destroy,
+    {
+        if self.size() != self.capacity() {
+            allocator_traits::construct_with_2_args_global(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
+                *__args,
+                *__args_2,
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            Self::__emplace_back_slow_path_6::<_, N>(this, __args);
+            self.__emplace_back_slow_path_with_2_args_3(__args, __args_2);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
+    }
+}
+
+impl vector<MemoryRegion, allocator<MemoryRegion>> {
+    #[inline(never)]
+    pub unsafe fn __emplace_back_slow_path_memory_region(&self, __args: Ptr<MemoryRegion>) -> Ptr<MemoryRegion> {
+        rt::scoped!(
+            __split_buffer<MemoryRegion>,
+            v = __split_buffer::new(
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
+            )
+        );
+        //    __v.emplace_back(std::forward<_Args>(__args)...);
+        let mut end = v.end();
+        allocator_traits::<allocator<MemoryRegion>>::construct_with_arg_2(*self.__layout.__alloc_mut(), end, __args);
+        end = end.add(1);
+        v.__set_sentinel(end);
+        self.__layout.__relocate(v.p());
+        end
     }
 }
 
@@ -23187,107 +20090,62 @@ impl vector<DiscriminatedUnionExternalReferenceKind, allocator<DiscriminatedUnio
 impl<T: Copy> vector<ChunkedStreamChunk<T>, allocator<ChunkedStreamChunk<T>>> {
     #[inline(never)]
     pub unsafe fn __emplace_back_slow_path_usize(
-        this: *mut Self,
-        __args: *mut *const T,
-        __args_2: *mut usize,
-        __args_3: *mut usize,
-    ) -> *mut ChunkedStreamChunk<T>
+        &self,
+        __args: Ptr<Ptr<T>>,
+        __args_2: Ptr<usize>,
+        __args_3: Ptr<usize>,
+    ) -> Ptr<ChunkedStreamChunk<T>>
     where
         __split_buffer<ChunkedStreamChunk<T>>: rt::Destroy,
+        DefaultDeleteArray<[T; 0]>: CallI8<T>,
     {
         rt::scoped!(
             __split_buffer<ChunkedStreamChunk<T>>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<ChunkedStreamChunk<T>>>::construct_with_3_args_ref(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
+        let mut end = v.end();
+        allocator_traits::<allocator<ChunkedStreamChunk<T>>>::construct_with_3_args(
+            *self.__layout.__alloc_mut(),
             end,
             *__args,
             *__args_2,
             *__args_3,
         );
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate_split_buffer(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate_split_buffer_ref(v.p());
         end
     }
 
     #[inline]
     pub unsafe fn emplace_back_usize(
-        this: *mut Self,
-        __args: *mut *const T,
-        __args_2: *mut usize,
-        __args_3: *mut usize,
-    ) -> *mut ChunkedStreamChunk<T>
+        &self,
+        __args: Ptr<Ptr<T>>,
+        __args_2: Ptr<usize>,
+        __args_3: Ptr<usize>,
+    ) -> Ptr<ChunkedStreamChunk<T>>
     where
         __split_buffer<ChunkedStreamChunk<T>>: rt::Destroy,
+        DefaultDeleteArray<[T; 0]>: CallI8<T>,
     {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<ChunkedStreamChunk<T>>>::construct_with_3_args_ref(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
+        if self.size() != self.capacity() {
+            allocator_traits::<allocator<ChunkedStreamChunk<T>>>::construct_with_3_args(
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
                 *__args,
                 *__args_2,
                 *__args_3,
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            Self::__emplace_back_slow_path_usize(this, __args, __args_2, __args_3);
+            self.__emplace_back_slow_path_usize(__args, __args_2, __args_3);
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl vector<*mut WasmCode, allocator<*mut WasmCode>> {
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_with_arg_wasm_code(
-        this: *mut Self,
-        __args: *mut WasmCode,
-    ) -> *mut *mut WasmCode {
-        rt::scoped!(
-            __split_buffer<*mut WasmCode>,
-            v = __split_buffer::new(
-                Self::__recommend(
-                    this,
-                    vector::<*mut WasmCode, allocator<*mut WasmCode>>::size_wasm_code(this).wrapping_add(1)
-                ),
-                vector::<*mut WasmCode, allocator<*mut WasmCode>>::size_wasm_code(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<*mut WasmCode>>::construct_with_arg_ref(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[inline]
-    pub unsafe fn emplace_back_with_arg_wasm_code(this: *mut Self, __args: *mut WasmCode) -> *mut *mut WasmCode {
-        if vector::<*mut WasmCode, allocator<*mut WasmCode>>::size_wasm_code(this) != Self::capacity(this) {
-            allocator_traits::<allocator<*mut WasmCode>>::construct_with_arg_ref(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_with_arg_wasm_code(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
     }
 }
 
@@ -23296,17 +20154,17 @@ impl vector<*mut WasmCode, allocator<*mut WasmCode>> {
 impl vector<WasmElemSegment, allocator<WasmElemSegment>> {
     #[cfg(feature = "unittests")]
     #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_wasm_elem_segment_status<_Args2: Copy, T: Copy>(
-        this: *mut Self,
+    pub unsafe fn __emplace_back_slow_path_wasm_elem_segment_status<T: Copy>(
+        &self,
         __args: WasmElemSegmentStatus,
         __args_2: SharedFlag,
         __args_3: T,
         __args_4: ElementType,
         __args_5: i32,
         __args_6: i32,
-    ) -> *mut WasmElemSegment
+    ) -> Ptr<WasmElemSegment>
     where
-        *mut WasmElemSegment: ConstructAtJumpTablePatcher<
+        Ptr<WasmElemSegment>: ConstructAtJumpTablePatcher<
                 WasmElemSegmentStatus,
                 SharedFlag,
                 T,
@@ -23314,7 +20172,7 @@ impl vector<WasmElemSegment, allocator<WasmElemSegment>> {
                 i32,
                 i32,
                 SharedFlag,
-                _Args2,
+                Ptr<T>,
                 ElementType,
                 i32,
             >,
@@ -23322,18 +20180,17 @@ impl vector<WasmElemSegment, allocator<WasmElemSegment>> {
         rt::scoped!(
             __split_buffer<WasmElemSegment>,
             v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
+                self.__recommend(self.size().wrapping_add(1)),
+                self.size(),
+                *self.__layout.__alloc_mut()
             )
         );
         //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
+        let mut end = v.end();
         allocator_traits::<allocator<WasmElemSegment>>::construct_2::<
             WasmElemSegment,
             WasmElemSegmentStatus,
             SharedFlag,
-            _Args2,
             ElementType,
             i32,
             i32,
@@ -23341,35 +20198,26 @@ impl vector<WasmElemSegment, allocator<WasmElemSegment>> {
             T,
             ElementType,
             i32,
-        >(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-            __args_2,
-            __args_3,
-            __args_4,
-            __args_5,
-            __args_6,
-        );
+        >(*self.__layout.__alloc_mut(), end, __args, __args_2, __args_3, __args_4, __args_5, __args_6);
         end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate(&raw mut (*this).__layout, &raw mut v);
+        v.__set_sentinel(end);
+        self.__layout.__relocate(v.p());
         end
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn emplace_back_wasm_elem_segment_status<_Args2: Copy, T: Copy>(
-        this: *mut Self,
+    pub unsafe fn emplace_back_wasm_elem_segment_status<T: Copy>(
+        &self,
         __args: WasmElemSegmentStatus,
         __args_2: SharedFlag,
         __args_3: T,
         __args_4: ElementType,
         __args_5: i32,
         __args_6: i32,
-    ) -> *mut WasmElemSegment
+    ) -> Ptr<WasmElemSegment>
     where
-        *mut WasmElemSegment: ConstructAtJumpTablePatcher<
+        Ptr<WasmElemSegment>: ConstructAtJumpTablePatcher<
                 WasmElemSegmentStatus,
                 SharedFlag,
                 T,
@@ -23377,17 +20225,16 @@ impl vector<WasmElemSegment, allocator<WasmElemSegment>> {
                 i32,
                 i32,
                 SharedFlag,
-                _Args2,
+                Ptr<T>,
                 ElementType,
                 i32,
             >,
     {
-        if Self::size(this) != Self::capacity(this) {
+        if self.size() != self.capacity() {
             allocator_traits::<allocator<WasmElemSegment>>::construct_2::<
                 WasmElemSegment,
                 WasmElemSegmentStatus,
                 SharedFlag,
-                _Args2,
                 ElementType,
                 i32,
                 i32,
@@ -23396,8 +20243,8 @@ impl vector<WasmElemSegment, allocator<WasmElemSegment>> {
                 ElementType,
                 i32,
             >(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
+                *self.__layout.__alloc_mut(),
+                self.__layout.__end_ptr_mut(),
                 __args,
                 __args_2,
                 __args_3,
@@ -23405,345 +20252,335 @@ impl vector<WasmElemSegment, allocator<WasmElemSegment>> {
                 __args_5,
                 __args_6,
             );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
+            self.__layout.__change_size(1);
         } else {
-            Self::__emplace_back_slow_path_wasm_elem_segment_status::<_Args2, _>(
-                this, __args, __args_2, __args_3, __args_4, __args_5, __args_6,
+            self.__emplace_back_slow_path_wasm_elem_segment_status(
+                __args, __args_2, __args_3, __args_4, __args_5, __args_6,
             );
         }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
+        self.__layout.__end_ptr_mut().sub(1)
     }
 }
 
 #[cfg(feature = "v8")]
-impl vector<String16, allocator<String16>> {
-    #[inline(never)]
-    pub unsafe fn __emplace_back_slow_path_i8_array<const N: usize>(
-        this: *mut Self,
-        __args: *const [i8; N],
-    ) -> *mut String16 {
-        rt::scoped!(
-            __split_buffer<String16>,
-            v = __split_buffer::new(
-                Self::__recommend(this, Self::size(this).wrapping_add(1)),
-                Self::size(this),
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout)
-            )
-        );
-        //    __v.emplace_back(std::forward<_Args>(__args)...);
-        let mut end = __split_buffer_size_layout::end(&raw mut v.base);
-        allocator_traits::<allocator<String16>>::construct_i8_array(
-            *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-            end,
-            __args,
-        );
-        end = end.add(1);
-        __split_buffer_size_layout::__set_sentinel(&raw mut v.base, end);
-        __vector_layout::__relocate_split_buffer(&raw mut (*this).__layout, &raw mut v);
-        end
-    }
-
-    #[inline]
-    pub unsafe fn emplace_back_i8_array<const N: usize>(this: *mut Self, __args: *const [i8; N]) -> *mut String16 {
-        if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<String16>>::construct_i8_array(
-                *__vector_layout::__alloc_mut(&raw mut (*this).__layout),
-                __vector_layout::__end_ptr_mut(&raw mut (*this).__layout),
-                __args,
-            );
-            __vector_layout::__change_size(&raw mut (*this).__layout, 1);
-        } else {
-            Self::__emplace_back_slow_path_i8_array(this, __args);
-        }
-        __vector_layout::__end_ptr_mut(&raw mut (*this).__layout).sub(1)
-    }
-}
-
+rt::forward!(vector<SpaceStatistics, allocator<SpaceStatistics>> as EmplaceBackSlowPath<SpaceStatistics>: __emplace_back_slow_path(&self) -> Ptr<SpaceStatistics> = Self::__emplace_back_slow_path);
 #[cfg(feature = "unittests")]
-rt::forward!(vector<free_list_unittest::Block, allocator<free_list_unittest::Block>> as EmplaceBackSlowPath<usize, free_list_unittest::Block, usize>: __emplace_back_slow_path(this: *mut Self, __args: *mut usize) -> *mut free_list_unittest::Block = Self::__emplace_back_slow_path_with_arg::<usize>);
+rt::forward!(vector<MapI32I32Allocator, allocator<MapI32I32Allocator>> as EmplaceBackSlowPath<MapI32I32Allocator>: __emplace_back_slow_path(&self) -> Ptr<MapI32I32Allocator> = Self::__emplace_back_slow_path);
+#[cfg(feature = "unittests")]
+rt::forward!(vector<free_list_unittest::Block, allocator<free_list_unittest::Block>> as EmplaceBackSlowPathWithArgs<usize, free_list_unittest::Block, usize>: __emplace_back_slow_path(&self, __args: Ptr<usize>) -> Ptr<free_list_unittest::Block> = Self::__emplace_back_slow_path_with_arg_3::<usize, usize>);
 
 #[cfg(feature = "v8")]
-impl<T: Copy> EmplaceBackSlowPath<Handle<script::Script>, CoverageScript, T>
+impl<T: Copy> EmplaceBackSlowPathWithArgs<Handle_2<script::Script>, CoverageScript, T>
     for vector<CoverageScript, allocator<CoverageScript>>
 {
     #[inline(always)]
-    unsafe fn __emplace_back_slow_path(this: *mut Self, __args: *mut Handle<script::Script>) -> *mut CoverageScript {
-        vector::<CoverageScript, allocator<CoverageScript>>::__emplace_back_slow_path_with_arg::<Handle<script::Script>>(
-            this, __args,
-        )
+    unsafe fn __emplace_back_slow_path(&self, __args: Ptr<Handle_2<script::Script>>) -> Ptr<CoverageScript> {
+        vector::<CoverageScript, allocator<CoverageScript>>::__emplace_back_slow_path_with_arg_3::<
+            T,
+            Handle_2<script::Script>,
+        >(self, __args)
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, U: Copy> EmplaceBackSlowPathWithArgsGCed<BasicPersistent<T, U>, BasicPersistent<T, U>>
+    for vector<BasicPersistent<T, U>, allocator<BasicPersistent<T, U>>>
+where
+    __split_buffer<BasicPersistent<T, U>>: rt::Destroy,
+    U: GetPersistentRegion,
+{
+    #[inline(always)]
+    unsafe fn __emplace_back_slow_path(&self, __args: Ptr<BasicPersistent<T, U>>) -> Ptr<BasicPersistent<T, U>> {
+        vector::<BasicPersistent<T, U>, allocator<BasicPersistent<T, U>>>::__emplace_back_slow_path_with_arg_2::<
+            BasicPersistent<T, U>,
+        >(self, __args)
+    }
+}
+
+#[cfg(feature = "v8")]
+rt::forward!(vector<Locale, allocator<Locale>> as EmplaceBackSlowPathWithArgsGCed<Locale, Ptr<Locale>>: __emplace_back_slow_path(&self, __args: Ptr<Locale>) -> Ptr<Locale> = Self::__emplace_back_slow_path_with_arg_2::<Ptr<Locale>>);
+
+#[cfg(feature = "v8")]
+impl<T: Copy> EmplaceBackSlowPathWithArgsGCed<UnicodeString, T> for vector<UnicodeString, allocator<UnicodeString>>
+where
+    Ptr<UnicodeString>: ConstructAtJsonObject<Ptr<UnicodeString>, T>,
+{
+    #[inline(always)]
+    unsafe fn __emplace_back_slow_path(&self, __args: Ptr<UnicodeString>) -> Ptr<UnicodeString> {
+        vector::<UnicodeString, allocator<UnicodeString>>::__emplace_back_slow_path_with_arg_2::<T>(self, __args)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(vector<Frame, allocator<Frame>> as EmplaceBackSlowPathIsolate<*mut *mut Regexp, i32, Frame, *mut *mut *mut Regexp, *mut i32>: __emplace_back_slow_path(this: *mut Self, __args: *mut *mut *mut Regexp, __args_2: *mut i32) -> *mut Frame = Self::__emplace_back_slow_path_ref_ref_ref::<*mut *mut Regexp, i32>);
-#[cfg(feature = "v8")]
-rt::forward!(vector<WeakScriptHandle, allocator<WeakScriptHandle>> as EmplaceBackSlowPathIsolate<DirectHandle<script::Script>, *mut Isolate, WeakScriptHandle, *mut DirectHandle<script::Script>, *mut *mut Isolate>: __emplace_back_slow_path(this: *mut Self, __args: *mut DirectHandle<script::Script>, __args_2: *mut *mut Isolate) -> *mut WeakScriptHandle = Self::__emplace_back_slow_path_ref_ref_ref::<DirectHandle<script::Script>, *mut Isolate>);
-#[cfg(feature = "v8")]
-rt::forward!(vector<String16, allocator<String16>> as EmplaceBackSlowPathIsolate<*const i8, usize, String16, *mut *const i8, *mut usize>: __emplace_back_slow_path(this: *mut Self, __args: *mut *const i8, __args_2: *mut usize) -> *mut String16 = Self::__emplace_back_slow_path_ref_ref_ref::<*const i8, usize>);
+rt::forward!(VectorEphemeronKey as EmplaceBackSlowPathWithArgs<Ptr<EphemeronKey>, BasicPersistent<EphemeronKey, StrongPersistentPolicy>, Ptr<Ptr<EphemeronKey>>>: __emplace_back_slow_path(&self, __args: Ptr<Ptr<EphemeronKey>>) -> Ptr<BasicPersistent<EphemeronKey, StrongPersistentPolicy>> = Self::__emplace_back_slow_path_ephemeron_key);
 
-#[cfg(feature = "v8")]
-impl<V: Copy, W: Copy, T: Copy, U: Copy, _Args1: Copy>
-    EmplaceBackSlowPathTaskRunner<V, *mut W, pair<T, U>, *mut V, _Args1> for vector<pair<T, U>, allocator<pair<T, U>>>
+#[cfg(feature = "unittests")]
+impl<_Allocator: Copy> EmplaceBackSlowPathWithArgsI32<i32, Ptr<i32>> for vector_2<i32, _Allocator>
 where
-    __split_buffer<pair<T, U>>: rt::Destroy,
-    *mut pair<T, U>: ConstructAt<V, *mut W, *mut V, _Args1>,
+    __split_buffer_2<i32, _Allocator>: rt::Destroy,
+    Ptr<_Allocator>: split_buffer::AllocateAtLeast<i32, allocator_traits<_Allocator>>,
 {
     #[inline(always)]
-    unsafe fn __emplace_back_slow_path(this: *mut Self, __args: *mut V, __args_2: *mut W) -> *mut pair<T, U> {
-        vector::<pair<T, U>, allocator<pair<T, U>>>::__emplace_back_slow_path_ref_ref_2::<_Args1, V, W>(
-            this, __args, __args_2,
-        )
+    unsafe fn __emplace_back_slow_path(&self, __args: Ptr<i32>) -> Ptr<i32> {
+        vector_2::<i32, _Allocator>::__emplace_back_slow_path(self, __args)
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> EmplaceBackSlowPath<shared_ptr<T>, shared_ptr<T>, *mut shared_ptr<T>>
-    for vector<shared_ptr<T>, allocator<shared_ptr<T>>>
+impl<T: Copy, U: Copy, V: Copy> EmplaceBackSlowPathWithArgs<T, shared_ptr<U>, Ptr<V>>
+    for vector<shared_ptr<U>, allocator<shared_ptr<U>>>
 where
-    __split_buffer<shared_ptr<T>>: rt::Destroy,
+    __split_buffer<shared_ptr<U>>: rt::Destroy,
+    Ptr<shared_ptr<U>>: ConstructAtChunkSourceChunk<T, Ptr<V>, 0, 0, false>,
 {
     #[inline(always)]
-    unsafe fn __emplace_back_slow_path(this: *mut Self, __args: *mut shared_ptr<T>) -> *mut shared_ptr<T> {
-        vector::<shared_ptr<T>, allocator<shared_ptr<T>>>::__emplace_back_slow_path_ref_2(this, __args)
+    unsafe fn __emplace_back_slow_path(&self, __args: Ptr<T>) -> Ptr<shared_ptr<U>> {
+        vector::<shared_ptr<U>, allocator<shared_ptr<U>>>::__emplace_back_slow_path_with_arg::<Ptr<V>, T>(self, __args)
     }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(VectorNativeModuleWeakPtr as EmplaceBackSlowPath<weak_ptr<NativeModule>, weak_ptr<NativeModule>, *mut weak_ptr<NativeModule>>: __emplace_back_slow_path(this: *mut Self, __args: *mut weak_ptr<NativeModule>) -> *mut weak_ptr<NativeModule> = Self::__emplace_back_slow_path_ref_2);
-#[cfg(feature = "shell")]
-rt::forward!(vector<TuplePromise, allocator<TuplePromise>> as EmplaceBackSlowPathHeapObject<*mut Global<Promise>, *mut Global<Message>, *mut Global<v8_value::Value>, TuplePromise, Global<Promise>, Global<Message>, Global<v8_value::Value>>: __emplace_back_slow_path(this: *mut Self, __args: *mut Global<Promise>, __args_2: *mut Global<Message>, __args_3: *mut Global<v8_value::Value>) -> *mut TuplePromise = Self::__emplace_back_slow_path_promise);
-#[cfg(feature = "v8")]
-rt::forward!(VectorHeapObjectTagged as EmplaceBackSlowPathHeapObject<TaggedHeapObject, SlotType, usize, tuple<TaggedHeapObject, SlotType, usize>, *mut TaggedHeapObject, *mut SlotType, *mut usize>: __emplace_back_slow_path(this: *mut Self, __args: TaggedHeapObject, __args_2: SlotType, __args_3: usize) -> *mut tuple<TaggedHeapObject, SlotType, usize> = Self::__emplace_back_slow_path_with_3_args::<*mut TaggedHeapObject, *mut SlotType, *mut usize, TaggedHeapObject, SlotType, usize>);
-
-#[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
-impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> EmplaceBackSlowPathHeapObject<i32, T, U, V, W, X, Y>
-    for vector<V, allocator<V>>
+impl<T: Copy, U: Copy> EmplaceBackSlowPathWithArgs<T, string, U> for vector<string, allocator<string>>
 where
-    __split_buffer<V>: rt::Destroy,
-    *mut V: ConstructAtI32Pair<i32, T, U, W, X, Y, (), 0>,
+    Ptr<string>: ConstructAtChunkSourceChunk<T, U, 0, 0, false>,
 {
     #[inline(always)]
-    unsafe fn __emplace_back_slow_path(this: *mut Self, __args: i32, __args_2: T, __args_3: U) -> *mut V {
-        vector::<V, allocator<V>>::__emplace_back_slow_path_with_3_args::<W, X, Y, i32, T, U>(
-            this, __args, __args_2, __args_3,
-        )
+    unsafe fn __emplace_back_slow_path(&self, __args: Ptr<T>) -> Ptr<string> {
+        vector::<string, allocator<string>>::__emplace_back_slow_path_with_arg::<U, T>(self, __args)
     }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(vector<CoverageBlock, allocator<CoverageBlock>> as EmplaceBackSlowPathHeapObject<u32, u32, u32, CoverageBlock, u32, u32, *const u32>: __emplace_back_slow_path(this: *mut Self, __args: u32, __args_2: u32, __args_3: u32) -> *mut CoverageBlock = Self::__emplace_back_slow_path_with_3_args::<u32, u32, *const u32, u32, u32, u32>);
-
-#[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
-impl<_Args1: Copy, T: Copy, _Args0: Copy>
-    EmplaceBackSlowPathIsolate<_Args1, _Args1, vector<T, allocator<T>>, _Args0, _Args1>
-    for vector<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>
+impl<T: Copy, U: Copy, V: Copy> EmplaceBackSlowPathWithArgs<Ptr<T>, unique_ptr<U, default_delete<U>>, Ptr<V>>
+    for vector<unique_ptr<U, default_delete<U>>, allocator<unique_ptr<U, default_delete<U>>>>
 where
-    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-    __split_buffer<vector<T, allocator<T>>>: rt::Destroy,
-    _Args1: Distance + UnwrapRange<*const T>,
+    __split_buffer<unique_ptr<U, default_delete<U>>>: rt::Destroy,
+    Ptr<unique_ptr<U, default_delete<U>>>: ConstructAtChunkSourceChunk<Ptr<T>, Ptr<V>, 0, 0, false>,
 {
     #[inline(always)]
-    unsafe fn __emplace_back_slow_path(
-        this: *mut Self,
-        __args: *mut _Args1,
-        __args_2: *mut _Args1,
-    ) -> *mut vector<T, allocator<T>> {
-        vector::<vector<T, allocator<T>>, allocator<vector<T, allocator<T>>>>::__emplace_back_slow_path_6::<
-            _Args0,
-            _Args1,
-        >(this, __args, __args_2)
+    unsafe fn __emplace_back_slow_path(&self, __args: Ptr<Ptr<T>>) -> Ptr<unique_ptr<U, default_delete<U>>> {
+        vector::<unique_ptr<U, default_delete<U>>, allocator<unique_ptr<U, default_delete<U>>>>::__emplace_back_slow_path_with_arg::<Ptr<V>, Ptr<T>>(self, __args)
     }
 }
+
+#[cfg(feature = "fuzzers")]
+impl<T: Copy, U: Copy> EmplaceBackSlowPathWithArgs<T, VariantI8I32, Ptr<U>>
+    for vector<VariantI8I32, allocator<VariantI8I32>>
+where
+    Ptr<VariantI8I32>: ConstructAtChunkSourceChunk<T, Ptr<U>, 0, 0, false>,
+{
+    #[inline(always)]
+    unsafe fn __emplace_back_slow_path(&self, __args: Ptr<T>) -> Ptr<VariantI8I32> {
+        vector::<VariantI8I32, allocator<VariantI8I32>>::__emplace_back_slow_path_with_arg::<Ptr<U>, T>(self, __args)
+    }
+}
+
+#[cfg(feature = "v8")]
+rt::forward!(VectorNativeModuleWeakPtr as EmplaceBackSlowPathWithArgs<weak_ptr<NativeModule>, weak_ptr<NativeModule>, Ptr<weak_ptr<NativeModule>>>: __emplace_back_slow_path(&self, __args: Ptr<weak_ptr<NativeModule>>) -> Ptr<weak_ptr<NativeModule>> = Self::__emplace_back_slow_path_with_arg::<Ptr<weak_ptr<NativeModule>>, weak_ptr<NativeModule>>);
 
 #[cfg(feature = "unittests")]
 impl<U: Copy, T: Copy>
-    EmplaceBackSlowPathString<
-        *mut string,
-        *mut Option<unsafe fn(*mut ParamGenerator<U>)>,
-        *mut Option<unsafe fn(*mut string, *const TestParamInfo<U>)>,
-        *mut *const i8,
-        *mut i32,
+    EmplaceBackSlowPathWith5Args<
+        Ptr<string>,
+        Ptr<Option<unsafe fn(*mut ParamGenerator<U>)>>,
+        Ptr<Option<unsafe fn(*mut string, *const TestParamInfo<U>)>>,
+        Ptr<Ptr<i8>>,
+        Ptr<i32>,
         InstantiationInfo<T, U>,
         string,
-        *mut Option<unsafe fn(*mut ParamGenerator<U>)>,
-        *mut Option<unsafe fn(*mut string, *const TestParamInfo<U>)>,
-        *mut *const i8,
-        *mut i32,
+        Ptr<Option<unsafe fn(*mut ParamGenerator<U>)>>,
+        Ptr<Option<unsafe fn(*mut string, *const TestParamInfo<U>)>>,
+        Ptr<Ptr<i8>>,
+        Ptr<i32>,
     > for vector<InstantiationInfo<T, U>, allocator<InstantiationInfo<T, U>>>
 where
     __split_buffer<InstantiationInfo<T, U>>: rt::Destroy,
 {
     #[inline(always)]
     unsafe fn __emplace_back_slow_path(
-        this: *mut Self,
-        __args: *mut string,
-        __args_2: *mut Option<unsafe fn(*mut ParamGenerator<U>)>,
-        __args_3: *mut Option<unsafe fn(*mut string, *const TestParamInfo<U>)>,
-        __args_4: *mut *const i8,
-        __args_5: *mut i32,
-    ) -> *mut InstantiationInfo<T, U> {
-        vector::<InstantiationInfo<T, U>, allocator<InstantiationInfo<T, U>>>::__emplace_back_slow_path_string_basic_string_fn(this, __args, __args_2, __args_3, __args_4, __args_5)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy, U: Copy, _Args1: Copy>
-    EmplaceBackSlowPathIsolate<*mut v8_isolate::Isolate, Local<T>, Global<T>, *mut U, _Args1>
-    for vector<Global<T>, allocator<Global<T>>>
-where
-    __split_buffer<Global<T>>: rt::Destroy,
-{
-    #[inline(always)]
-    unsafe fn __emplace_back_slow_path(
-        this: *mut Self,
-        __args: *mut *mut v8_isolate::Isolate,
-        __args_2: *mut Local<T>,
-    ) -> *mut Global<T> {
-        vector::<Global<T>, allocator<Global<T>>>::__emplace_back_slow_path_with_2_args_2::<_Args1, U>(
-            this, __args, __args_2,
+        &self,
+        __args: Ptr<string>,
+        __args_2: Ptr<Option<unsafe fn(*mut ParamGenerator<U>)>>,
+        __args_3: Ptr<Option<unsafe fn(*mut string, *const TestParamInfo<U>)>>,
+        __args_4: Ptr<Ptr<i8>>,
+        __args_5: Ptr<i32>,
+    ) -> Ptr<InstantiationInfo<T, U>> {
+        vector::<InstantiationInfo<T, U>, allocator<InstantiationInfo<T, U>>>::__emplace_back_slow_path_fn(
+            self, __args, __args_2, __args_3, __args_4, __args_5,
         )
     }
 }
 
-#[cfg(feature = "shell")]
-rt::forward!(vector<Realm, allocator<Realm>> as EmplaceBackSlowPathTaskRunner<*mut v8_isolate::Isolate, *const Global<Context>, Realm, *mut *mut v8_isolate::Isolate, *const Global<Context>>: __emplace_back_slow_path(this: *mut Self, __args: *mut *mut v8_isolate::Isolate, __args_2: *const Global<Context>) -> *mut Realm = Self::__emplace_back_slow_path_isolate_ref_context_global);
-#[cfg(feature = "shell")]
-rt::forward!(vector<Realm, allocator<Realm>> as EmplaceBackSlowPathIsolate<*mut v8_isolate::Isolate, Local<Context>, Realm, *mut *mut v8_isolate::Isolate, *mut Local<Context>>: __emplace_back_slow_path(this: *mut Self, __args: *mut *mut v8_isolate::Isolate, __args_2: *mut Local<Context>) -> *mut Realm = Self::__emplace_back_slow_path_isolate_ref_context_local);
 #[cfg(feature = "v8")]
-rt::forward!(vector<EntrySourceLocation, allocator<EntrySourceLocation>> as EmplaceBackSlowPathString<i32, i32, i32, i32, i32, EntrySourceLocation, i32, i32, *mut i32, *mut i32, *mut i32>: __emplace_back_slow_path(this: *mut Self, __args: i32, __args_2: i32, __args_3: i32, __args_4: i32, __args_5: i32) -> *mut EntrySourceLocation = Self::__emplace_back_slow_path_ref::<i32, i32, *mut i32, *mut i32, i32, i32, i32, i32, i32>);
+rt::forward!(vector_2<usize, StrongRootAllocatorUsize> as EmplaceBackSlowPathWithArgsI32<usize, usize>: __emplace_back_slow_path(&self, __args: Ptr<usize>) -> Ptr<usize> = Self::__emplace_back_slow_path);
+rt::forward!(vector<MemoryRegion, allocator<MemoryRegion>> as EmplaceBackSlowPathWithArgsGCed<MemoryRegion, MemoryRegion>: __emplace_back_slow_path(&self, __args: Ptr<MemoryRegion>) -> Ptr<MemoryRegion> = Self::__emplace_back_slow_path_memory_region);
+#[cfg(feature = "v8")]
+rt::forward!(vector<EntrySourceLocation, allocator<EntrySourceLocation>> as EmplaceBackSlowPathWith5Args<i32, i32, i32, i32, i32, EntrySourceLocation, i32, i32, Ptr<i32>, Ptr<i32>, Ptr<i32>>: __emplace_back_slow_path(&self, __args: i32, __args_2: i32, __args_3: i32, __args_4: i32, __args_5: i32) -> Ptr<EntrySourceLocation> = Self::__emplace_back_slow_path_ref_2::<i32, i32, Ptr<i32>, Ptr<i32>, i32, i32, i32, i32, i32>);
 
 #[cfg(not(feature = "libv8.so"))]
 #[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>
-    EmplaceBackSlowPathString<T, U, V, W, X, Y, *mut T, *mut U, *mut V, Z, X> for vector<Y, allocator<Y>>
+    EmplaceBackSlowPathWith5Args<T, U, V, W, X, Y, Ptr<T>, Ptr<U>, Ptr<V>, Z, X> for vector<Y, allocator<Y>>
 where
     __split_buffer<Y>: rt::Destroy,
-    allocator_traits<allocator<Y>>: ConstructRelativeDateTimeFormatter<Y, T, U, V, W, X, *mut T, *mut U, *mut V, Z, X>,
+    allocator_traits<allocator<Y>>: ConstructRelativeDateTimeFormatter<Y, T, U, V, W, X, Ptr<T>, Ptr<U>, Ptr<V>, Z, X>,
 {
     #[inline(always)]
-    unsafe fn __emplace_back_slow_path(
-        this: *mut Self,
-        __args: T,
-        __args_2: U,
-        __args_3: V,
-        __args_4: W,
-        __args_5: X,
-    ) -> *mut Y {
-        vector::<Y, allocator<Y>>::__emplace_back_slow_path_ref::<*mut T, *mut U, Z, X, T, U, V, W, X>(
-            this, __args, __args_2, __args_3, __args_4, __args_5,
+    unsafe fn __emplace_back_slow_path(&self, __args: T, __args_2: U, __args_3: V, __args_4: W, __args_5: X) -> Ptr<Y> {
+        vector::<Y, allocator<Y>>::__emplace_back_slow_path_ref_2::<Ptr<T>, Ptr<U>, Z, X, T, U, V, W, X>(
+            self, __args, __args_2, __args_3, __args_4, __args_5,
         )
     }
 }
 
-#[cfg(feature = "cctest")]
-rt::forward!(vector<SymbolVectorElem, allocator<SymbolVectorElem>> as EmplaceBackSlowPathTaskRunner<bool, *const string, SymbolVectorElem, bool, *const string>: __emplace_back_slow_path(this: *mut Self, __args: *mut bool, __args_2: *const string) -> *mut SymbolVectorElem = Self::__emplace_back_slow_path_bool);
+#[cfg(feature = "v8")]
+rt::forward!(vector<V8StackTraceId, allocator<V8StackTraceId>> as EmplaceBackSlowPath<V8StackTraceId>: __emplace_back_slow_path(&self) -> Ptr<V8StackTraceId> = Self::__emplace_back_slow_path_v8_stack_trace_id);
 
-pub trait EmplaceBackSlowPath<T, _Tp, _Args0>: Sized {
-    unsafe fn __emplace_back_slow_path(this: *mut Self, __args: *mut T) -> *mut _Tp;
+pub trait EmplaceBackSlowPath<_Tp>: Sized {
+    unsafe fn __emplace_back_slow_path(&self) -> Ptr<_Tp>;
 }
 
-pub trait EmplaceBackSlowPathIsolate<T, U, _Tp, _Args0, _Args1>: Sized {
-    unsafe fn __emplace_back_slow_path(this: *mut Self, __args: *mut T, __args_2: *mut U) -> *mut _Tp;
+pub trait EmplaceBackSlowPathWithArgs<T, _Tp, _Args0>: Sized {
+    unsafe fn __emplace_back_slow_path(&self, __args: Ptr<T>) -> Ptr<_Tp>;
 }
 
-pub trait EmplaceBackSlowPathTaskRunner<T, U, _Tp, _Args0, _Args1>: Sized {
-    unsafe fn __emplace_back_slow_path(this: *mut Self, __args: *mut T, __args_2: U) -> *mut _Tp;
+pub trait EmplaceBackSlowPathWithArgsGCed<_Tp, _Args0>: Sized {
+    unsafe fn __emplace_back_slow_path(&self, __args: Ptr<_Tp>) -> Ptr<_Tp>;
 }
 
-pub trait EmplaceBackSlowPathHeapObject<T, U, V, _Tp, _Args0, _Args1, _Args2>: Sized {
-    unsafe fn __emplace_back_slow_path(this: *mut Self, __args: T, __args_2: U, __args_3: V) -> *mut _Tp;
+pub trait EmplaceBackSlowPathWithArgsI32<_Tp, _Args0>: Sized {
+    unsafe fn __emplace_back_slow_path(&self, __args: Ptr<_Tp>) -> Ptr<_Tp>;
 }
 
-pub trait EmplaceBackSlowPathString<T, U, V, W, X, _Tp, _Args0, _Args1, _Args2, _Args3, _Args4>: Sized {
+pub trait EmplaceBackSlowPathWith5Args<T, U, V, W, X, _Tp, _Args0, _Args1, _Args2, _Args3, _Args4>: Sized {
     unsafe fn __emplace_back_slow_path(
-        this: *mut Self,
+        &self,
         __args: T,
         __args_2: U,
         __args_3: V,
         __args_4: W,
         __args_5: X,
-    ) -> *mut _Tp;
+    ) -> Ptr<_Tp>;
 }
 
-impl<_Tp: Copy> Erase<_Tp> for vector<_Tp, allocator<_Tp>> {
+pub trait MoveBackward: Sized {
+    unsafe fn move_backward(__first: Self, __last: Self, __result: Self) -> Self;
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(vector<Value, allocator<Value>> as Emplace<Value, Value>: emplace(&self, __position: __wrap_iter<Ptr<Value>>, __args: Ptr<Value>) -> __wrap_iter<Ptr<Value>> = Self::emplace_value);
+#[cfg(feature = "torque_base")]
+rt::forward!(vector<Ptr<JsonObject>, allocator<Ptr<JsonObject>>> as Emplace<Ptr<JsonObject>, Ptr<Ptr<JsonObject>>>: emplace(&self, __position: __wrap_iter<Ptr<Ptr<JsonObject>>>, __args: Ptr<Ptr<JsonObject>>) -> __wrap_iter<Ptr<Ptr<JsonObject>>> = Self::emplace_ptr::<Ptr<JsonObject>>);
+#[cfg(feature = "torque_base")]
+rt::forward!(TypeVector as Emplace<Ptr<Type>, Ptr<Type>>: emplace(&self, __position: __wrap_iter<Ptr<Ptr<Type>>>, __args: Ptr<Ptr<Type>>) -> __wrap_iter<Ptr<Ptr<Type>>> = Self::emplace_ptr::<Type>);
+#[cfg(feature = "torque_base")]
+rt::forward!(NameVector as Emplace<Ptr<Identifier>, Ptr<Identifier>>: emplace(&self, __position: __wrap_iter<Ptr<Ptr<Identifier>>>, __args: Ptr<Ptr<Identifier>>) -> __wrap_iter<Ptr<Ptr<Identifier>>> = Self::emplace_ptr::<Identifier>);
+
+#[cfg(feature = "v8")]
+impl<T: Copy> Emplace<i32, T> for vector<i32, allocator<i32>> {
     #[inline(always)]
-    unsafe fn erase(
-        this: *mut Self,
-        __first: __wrap_iter<*const _Tp>,
-        __last: __wrap_iter<*const _Tp>,
-    ) -> __wrap_iter<*mut _Tp> {
-        vector::<_Tp, allocator<_Tp>>::erase_wrap_iter(this, __first, __last)
+    unsafe fn emplace(&self, __position: __wrap_iter<Ptr<i32>>, __args: Ptr<i32>) -> __wrap_iter<Ptr<i32>> {
+        vector::<i32, allocator<i32>>::emplace::<T>(self, __position, __args)
     }
 }
 
-rt::forward!(vector<string, allocator<string>> as MoveRange<string>: __move_range(this: *mut Self, __from_s: *mut string, __from_e: *mut string, __to: *mut string) = Self::__move_range_3);
-#[cfg(feature = "torque_base")]
-rt::forward!(vector<Field, allocator<Field>> as MoveRange<Field>: __move_range(this: *mut Self, __from_s: *mut Field, __from_e: *mut Field, __to: *mut Field) = Self::__move_range_3);
-#[cfg(feature = "torque_base")]
-rt::forward!(vector<TypeChecker, allocator<TypeChecker>> as MoveRange<TypeChecker>: __move_range(this: *mut Self, __from_s: *mut TypeChecker, __from_e: *mut TypeChecker, __to: *mut TypeChecker) = Self::__move_range_3);
-#[cfg(feature = "torque_base")]
-rt::forward!(vector<Instruction, allocator<Instruction>> as MoveRange<Instruction>: __move_range(this: *mut Self, __from_s: *mut Instruction, __from_e: *mut Instruction, __to: *mut Instruction) = Self::__move_range_instruction);
-
-pub trait New<_Tp>: Sized {
-    unsafe fn new(__cap: usize, __start: usize, __a: allocator<_Tp>) -> Self;
+#[cfg(feature = "redline")]
+impl<T: Copy> Emplace<Ptr<Expression>, Ptr<T>> for vector<Ptr<Expression>, allocator<Ptr<Expression>>> {
+    #[inline(always)]
+    unsafe fn emplace(
+        &self,
+        __position: __wrap_iter<Ptr<Ptr<Expression>>>,
+        __args: Ptr<Ptr<Expression>>,
+    ) -> __wrap_iter<Ptr<Ptr<Expression>>> {
+        vector::<Ptr<Expression>, allocator<Ptr<Expression>>>::emplace::<Ptr<T>>(self, __position, __args)
+    }
 }
 
-pub trait EmplaceBack<_Tp, _Args0>: Sized {
-    unsafe fn emplace_back(this: *mut Self, __args: _Args0);
+#[cfg(feature = "redline")]
+rt::forward!(vector<Ptr<crate::experimental::redline::fast::ast::Node>, allocator<Ptr<crate::experimental::redline::fast::ast::Node>>> as Emplace<Ptr<crate::experimental::redline::fast::ast::Node>, Ptr<Ptr<crate::experimental::redline::fast::ast::Node>>>: emplace(&self, __position: __wrap_iter<Ptr<Ptr<crate::experimental::redline::fast::ast::Node>>>, __args: Ptr<Ptr<crate::experimental::redline::fast::ast::Node>>) -> __wrap_iter<Ptr<Ptr<crate::experimental::redline::fast::ast::Node>>> = Self::emplace::<Ptr<Ptr<crate::experimental::redline::fast::ast::Node>>>);
+
+#[cfg(feature = "redline")]
+impl<T: Copy> Emplace<Ptr<Statement>, Ptr<T>> for vector<Ptr<Statement>, allocator<Ptr<Statement>>> {
+    #[inline(always)]
+    unsafe fn emplace(
+        &self,
+        __position: __wrap_iter<Ptr<Ptr<Statement>>>,
+        __args: Ptr<Ptr<Statement>>,
+    ) -> __wrap_iter<Ptr<Ptr<Statement>>> {
+        vector::<Ptr<Statement>, allocator<Ptr<Statement>>>::emplace::<Ptr<T>>(self, __position, __args)
+    }
 }
 
-pub trait RelocateWithPivotU16<T, _Tp>: Sized {
-    unsafe fn __relocate_with_pivot(this: *mut Self, __buffer: *mut T, __pivot: *mut _Tp) -> *mut _Tp;
+#[cfg(feature = "redline")]
+rt::forward!(vector<Ptr<SwitchCase>, allocator<Ptr<SwitchCase>>> as Emplace<Ptr<SwitchCase>, Ptr<SwitchCase>>: emplace(&self, __position: __wrap_iter<Ptr<Ptr<SwitchCase>>>, __args: Ptr<Ptr<SwitchCase>>) -> __wrap_iter<Ptr<Ptr<SwitchCase>>> = Self::emplace::<Ptr<SwitchCase>>);
+#[cfg(feature = "testing")]
+rt::forward!(vector<Ptr<TestSuite>, allocator<Ptr<TestSuite>>> as Emplace<Ptr<TestSuite>, Ptr<Ptr<TestSuite>>>: emplace(&self, __position: __wrap_iter<Ptr<Ptr<TestSuite>>>, __args: Ptr<Ptr<TestSuite>>) -> __wrap_iter<Ptr<Ptr<TestSuite>>> = Self::emplace::<Ptr<Ptr<TestSuite>>>);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> Emplace<u8, T> for vector<u8, allocator<u8>> {
+    #[inline(always)]
+    unsafe fn emplace(&self, __position: __wrap_iter<Ptr<u8>>, __args: Ptr<u8>) -> __wrap_iter<Ptr<u8>> {
+        vector::<u8, allocator<u8>>::emplace::<T>(self, __position, __args)
+    }
 }
 
-pub trait ConstructAtEndWithSizeI8<_Iterator>: Sized {
-    unsafe fn __construct_at_end_with_size(this: *mut Self, __first: _Iterator, __n: usize);
+#[cfg(feature = "unittests")]
+impl<T: Copy> Emplace<u16, T> for vector<u16, allocator<u16>> {
+    #[inline(always)]
+    unsafe fn emplace(&self, __position: __wrap_iter<Ptr<u16>>, __args: Ptr<u16>) -> __wrap_iter<Ptr<u16>> {
+        vector::<u16, allocator<u16>>::emplace::<T>(self, __position, __args)
+    }
 }
+
+#[cfg(feature = "unittests")]
+rt::forward!(vector<DriverActionSpec, allocator<DriverActionSpec>> as Emplace<DriverActionSpec, DriverActionSpec>: emplace(&self, __position: __wrap_iter<Ptr<DriverActionSpec>>, __args: Ptr<DriverActionSpec>) -> __wrap_iter<Ptr<DriverActionSpec>> = Self::emplace::<DriverActionSpec>);
+#[cfg(feature = "unittests")]
+rt::forward!(vector<EdgeSpec, allocator<EdgeSpec>> as Emplace<EdgeSpec, EdgeSpec>: emplace(&self, __position: __wrap_iter<Ptr<EdgeSpec>>, __args: Ptr<EdgeSpec>) -> __wrap_iter<Ptr<EdgeSpec>> = Self::emplace::<EdgeSpec>);
+#[cfg(feature = "unittests")]
+rt::forward!(vector<StmtSpec, allocator<StmtSpec>> as Emplace<StmtSpec, StmtSpec>: emplace(&self, __position: __wrap_iter<Ptr<StmtSpec>>, __args: Ptr<StmtSpec>) -> __wrap_iter<Ptr<StmtSpec>> = Self::emplace::<StmtSpec>);
+#[cfg(feature = "unittests")]
+rt::forward!(vector<SyntheticModuleKind, allocator<SyntheticModuleKind>> as Emplace<SyntheticModuleKind, SyntheticModuleKind>: emplace(&self, __position: __wrap_iter<Ptr<SyntheticModuleKind>>, __args: Ptr<SyntheticModuleKind>) -> __wrap_iter<Ptr<SyntheticModuleKind>> = Self::emplace::<SyntheticModuleKind>);
+#[cfg(feature = "unittests")]
+rt::forward!(vector<FuzzBinopOp, allocator<FuzzBinopOp>> as Emplace<FuzzBinopOp, FuzzBinopOp>: emplace(&self, __position: __wrap_iter<Ptr<FuzzBinopOp>>, __args: Ptr<FuzzBinopOp>) -> __wrap_iter<Ptr<FuzzBinopOp>> = Self::emplace::<FuzzBinopOp>);
+#[cfg(feature = "redline")]
+rt::forward!(vector<builder::Variable, allocator<builder::Variable>> as Emplace<builder::Variable, builder::Variable>: emplace(&self, __position: __wrap_iter<Ptr<builder::Variable>>, __args: Ptr<builder::Variable>) -> __wrap_iter<Ptr<builder::Variable>> = Self::emplace_variable);
+#[cfg(feature = "v8")]
+rt::forward!(vector<PairU8SpanDomainDispatcher, allocator<PairU8SpanDomainDispatcher>> as Emplace<PairU8SpanDomainDispatcher, PairU8SpanDomainDispatcher>: emplace(&self, __position: __wrap_iter<Ptr<PairU8SpanDomainDispatcher>>, __args: Ptr<PairU8SpanDomainDispatcher>) -> __wrap_iter<Ptr<PairU8SpanDomainDispatcher>> = Self::emplace_u8);
+#[cfg(feature = "testing")]
+rt::forward!(vector<string, allocator<string>> as Emplace<string, string>: emplace(&self, __position: __wrap_iter<Ptr<string>>, __args: Ptr<string>) -> __wrap_iter<Ptr<string>> = Self::emplace_string_2);
+#[cfg(feature = "v8")]
+rt::forward!(VectorV8InspectorSessionInspectable as Emplace<unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>, unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>>: emplace(&self, __position: __wrap_iter<Ptr<unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>>>, __args: Ptr<unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>>) -> __wrap_iter<Ptr<unique_ptr<V8InspectorSessionInspectable, default_delete<V8InspectorSessionInspectable>>>> = Self::emplace_v8_inspector_session_inspectable);
+#[cfg(feature = "redline")]
+rt::forward!(vector<usize, allocator<usize>> as Emplace<usize, Ptr<usize>>: emplace(&self, __position: __wrap_iter<Ptr<usize>>, __args: Ptr<usize>) -> __wrap_iter<Ptr<usize>> = Self::emplace_usize);
+#[cfg(feature = "unittests")]
+rt::forward!(vector<SourceModuleSpec, allocator<SourceModuleSpec>> as Emplace<SourceModuleSpec, SourceModuleSpec>: emplace(&self, __position: __wrap_iter<Ptr<SourceModuleSpec>>, __args: Ptr<SourceModuleSpec>) -> __wrap_iter<Ptr<SourceModuleSpec>> = Self::emplace_source_module_spec);
+#[cfg(feature = "v8")]
+rt::forward!(vector<CachedDebuggingCode, allocator<CachedDebuggingCode>> as Emplace<CachedDebuggingCode, CachedDebuggingCode>: emplace(&self, __position: __wrap_iter<Ptr<CachedDebuggingCode>>, __args: Ptr<CachedDebuggingCode>) -> __wrap_iter<Ptr<CachedDebuggingCode>> = Self::emplace_cached_debugging_code);
+#[cfg(feature = "unittests")]
+rt::forward!(vector<FieldType, allocator<FieldType>> as Emplace<FieldType, FieldType>: emplace(&self, __position: __wrap_iter<Ptr<FieldType>>, __args: Ptr<FieldType>) -> __wrap_iter<Ptr<FieldType>> = Self::emplace_field_type);
+#[cfg(feature = "unittests")]
+rt::forward!(vector<type_canonicalization_fuzztest::Module, allocator<type_canonicalization_fuzztest::Module>> as Emplace<type_canonicalization_fuzztest::Module, type_canonicalization_fuzztest::Module>: emplace(&self, __position: __wrap_iter<Ptr<type_canonicalization_fuzztest::Module>>, __args: Ptr<type_canonicalization_fuzztest::Module>) -> __wrap_iter<Ptr<type_canonicalization_fuzztest::Module>> = Self::emplace_module);
+#[cfg(feature = "unittests")]
+rt::forward!(vector<RecursionGroup, allocator<RecursionGroup>> as Emplace<RecursionGroup, RecursionGroup>: emplace(&self, __position: __wrap_iter<Ptr<RecursionGroup>>, __args: Ptr<RecursionGroup>) -> __wrap_iter<Ptr<RecursionGroup>> = Self::emplace_recursion_group);
+#[cfg(feature = "unittests")]
+rt::forward!(vector<SubType, allocator<SubType>> as Emplace<SubType, SubType>: emplace(&self, __position: __wrap_iter<Ptr<SubType>>, __args: Ptr<SubType>) -> __wrap_iter<Ptr<SubType>> = Self::emplace_sub_type);
+#[cfg(feature = "unittests")]
+rt::forward!(vector<ValType, allocator<ValType>> as Emplace<ValType, ValType>: emplace(&self, __position: __wrap_iter<Ptr<ValType>>, __args: Ptr<ValType>) -> __wrap_iter<Ptr<ValType>> = Self::emplace_val_type);
 
 pub trait ConstructAtEndWithSize<_Iterator>: Sized {
-    unsafe fn __construct_at_end_with_size(this: *mut Self, __first: _Iterator, __n: usize);
-}
-
-pub trait RelocateWithPivot<_Tp>: Sized {
-    unsafe fn __relocate_with_pivot(this: *mut Self, __buffer: *mut __split_buffer<_Tp>, __pivot: *mut _Tp)
-    -> *mut _Tp;
-}
-
-pub trait InsertAssignNUnchecked<_Iterator, _Tp>: Sized {
-    unsafe fn __insert_assign_n_unchecked(this: *mut Self, __first: _Iterator, __n: isize, __position: *mut _Tp);
-}
-
-pub trait MoveRange<_Tp>: Sized {
-    unsafe fn __move_range(this: *mut Self, __from_s: *mut _Tp, __from_e: *mut _Tp, __to: *mut _Tp);
-}
-
-#[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
-impl<_Tp: Copy> Resize for vector<_Tp, allocator<_Tp>>
-where
-    VectorConstructTransaction<_Tp, allocator<_Tp>, Self>: rt::Destroy,
-    SplitBufferConstructTransaction<_Tp, allocator<_Tp>, __split_buffer<_Tp>>: rt::Destroy,
-    __split_buffer<_Tp>: rt::Destroy,
-    allocator_traits<allocator<_Tp>>: memory::Construct<allocator<_Tp>, _Tp>,
-{
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, __new_size: usize) { vector::<_Tp, allocator<_Tp>>::resize(this, __new_size) }
+    unsafe fn __construct_at_end_with_size(&self, __first: _Iterator, __n: usize);
 }
 
 #[cfg(feature = "torque_base")]
-rt::forward!(TypeVector as utils::Resize: resize(this: *mut Self, __new_size: usize) = Self::resize_type);
+rt::forward!(TypeVector as Resize: resize(&self, __new_size: usize) = Self::resize_usize_3);
 #[cfg(feature = "torque_base")]
-rt::forward!(vector<DefinitionLocation, allocator<DefinitionLocation>> as utils::Resize: resize(this: *mut Self, __new_size: usize) = Self::resize_definition_location);
-#[cfg(feature = "v8")]
-rt::forward!(VectorBool as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-#[cfg(feature = "v8")]
-rt::forward!(VectorBool as Size: size(this: *const Self) -> usize = Self::size);
+rt::forward!(vector<DefinitionLocation, allocator<DefinitionLocation>> as Resize: resize(&self, __new_size: usize) = Self::resize_usize_3);
+#[cfg(feature = "torque_base")]
+rt::forward!(vector<string, allocator<string>> as Resize: resize(&self, __new_size: usize) = Self::resize_string);
 #[cfg(feature = "v8")]
 rt::forward!(VectorBool as v8_maybe::New: new() -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(VectorBool as NewWithZone<*mut VectorBool, (), false, (), (), false>: new(__v: *mut Self) -> Self = Self::new_move);
+rt::forward!(VectorBool as NewWithZone<Ptr<VectorBool>, false, (), (), (), false>: new(__v: Ptr<VectorBool>) -> Self = Self::new_move);
 
 #[cfg(feature = "libv8.so")]
 #[path = "../embed/lib/vector.rs"]

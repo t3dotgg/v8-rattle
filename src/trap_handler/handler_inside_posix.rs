@@ -6,7 +6,6 @@
 
 use std::ptr;
 use crate::imports::{pthread_sigmask, raise, sigaddset, sigemptyset};
-use crate::lib::atomic::{__atomic_base, __cxx_atomic_base_impl};
 use crate::lib::x86_64_linux_gnu::bits::siginfo_consts::{SI_ASYNCIO, SI_MESGQ, SI_QUEUE, SI_TIMER, SI_USER};
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::lib::x86_64_linux_gnu::bits::types::sigset_t::__sigset_t;
@@ -15,8 +14,13 @@ use crate::src::trap_handler::handler_inside::{is_accessed_memory_covered, is_fa
 use crate::src::trap_handler::handler_outside_posix::remove_trap_handler;
 use crate::src::trap_handler::handler_shared::G_LANDING_PAD;
 use crate::src::trap_handler::trap_handler_internal::TrapHandlerGuard;
+use rt::{Place as _, Ptr, Text as _};
 
 pub const OOB_SIGNAL: i32 = 11;
+
+pub unsafe fn handle_signal_plain(p0: i32, p1: *mut siginfo_t, p2: *mut rt::c_void) {
+    handle_signal(p0, Ptr::new(p1), Ptr::new(p2))
+}
 
 // PLEASE READ BEFORE CHANGING THIS FILE!
 //
@@ -40,16 +44,16 @@ pub const OOB_SIGNAL: i32 = 11;
 // context. Some additional code is used both inside and outside the signal
 // handler. This code can be found in handler-shared.cc.
 
-pub unsafe fn is_kernel_generated_signal(info: *mut siginfo_t) -> bool {
+pub unsafe fn is_kernel_generated_signal(info: Ptr<siginfo_t>) -> bool {
     // On macOS, only `info->si_code > 0` is relevant, because macOS leaves
     // si_code at its default of 0 for signals that don’t originate in hardware.
     // The other conditions are only relevant for Linux.
-    (*info).si_code > 0
-        && (*info).si_code != SI_USER
-        && (*info).si_code != SI_QUEUE
-        && (*info).si_code != SI_TIMER
-        && (*info).si_code != SI_ASYNCIO
-        && (*info).si_code != SI_MESGQ
+    info.si_code > 0
+        && info.si_code != SI_USER
+        && info.si_code != SI_QUEUE
+        && info.si_code != SI_TIMER
+        && info.si_code != SI_ASYNCIO
+        && info.si_code != SI_MESGQ
 }
 
 #[repr(C)]
@@ -60,25 +64,25 @@ pub struct UnmaskOobSignalScope {
 
 impl UnmaskOobSignalScope {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         rt::local!(sigs, __sigset_t);
         // Fortunately, sigemptyset and sigaddset are async-signal-safe according to
         // the POSIX standard.
-        sigemptyset(sigs);
-        sigaddset(sigs, OOB_SIGNAL);
-        pthread_sigmask(1, sigs, &raw mut (*this).old_mask);
+        sigemptyset(sigs.raw());
+        sigaddset(sigs.raw(), OOB_SIGNAL);
+        pthread_sigmask(1, sigs.raw(), self.old_mask.p().raw());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { pthread_sigmask(2, &raw const (*this).old_mask, ptr::null_mut()); }
+    pub unsafe fn destroy(&self) { pthread_sigmask(2, self.old_mask.p().raw(), ptr::null_mut()); }
 }
 
 impl rt::Destroy for UnmaskOobSignalScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnmaskOobSignalScope) { UnmaskOobSignalScope::destroy(this) }
+    unsafe fn destroy(this: *mut UnmaskOobSignalScope) { UnmaskOobSignalScope::destroy(&*this) }
 }
 
-pub unsafe fn try_handle_signal(signum: i32, info: *mut siginfo_t, context: *mut rt::c_void) -> bool {
+pub unsafe fn try_handle_signal(signum: i32, info: Ptr<siginfo_t>, context: Ptr<rt::c_void>) -> bool {
     // Check if it is safe to handle the signal.
     if TrapHandlerGuard::is_active_on_current_thread() {
         return false;
@@ -96,7 +100,7 @@ pub unsafe fn try_handle_signal(signum: i32, info: *mut siginfo_t, context: *mut
     // Check whether the fault should be handled based on the accessed address.
     // A fault caused by an access to an address that cannot belong to a Wasm
     // memory object should not be handled.
-    let access_addr = (*(*info)._sifields._sigfault()).si_addr as usize;
+    let access_addr = info._sifields._sigfault().si_addr.raw() as usize;
     if !is_accessed_memory_covered(access_addr) {
         return false;
     }
@@ -109,23 +113,21 @@ pub unsafe fn try_handle_signal(signum: i32, info: *mut siginfo_t, context: *mut
     // deactivate the TrapHandlerGuard (via its destructor).
     {
         rt::object!(unmask_oob_signal = UnmaskOobSignalScope::construct());
-        let uc = context as *mut ucontext_t;
-        let context_ip = &raw mut (*uc).uc_mcontext.gregs[REG_RIP as usize];
+        let uc = context.cast::<ucontext_t>();
+        let context_ip = uc.uc_mcontext.gregs[REG_RIP as usize].p();
         let fault_addr = *context_ip as usize;
         if !is_fault_address_covered(fault_addr) {
             return false;
         }
         // Tell the caller to return to the landing pad.
-        *context_ip =
-            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*G_LANDING_PAD.p()).base.base)
-                as i64;
-        let fault_address_reg = &raw mut (*uc).uc_mcontext.gregs[REG_R10 as usize];
-        *fault_address_reg = fault_addr as i64;
+        *context_ip.m() = G_LANDING_PAD.p().to_value() as i64;
+        let fault_address_reg = uc.uc_mcontext.gregs[REG_R10 as usize].p();
+        *fault_address_reg.m() = fault_addr as i64;
     }
     true
 }
 
-pub unsafe fn handle_signal(signum: i32, info: *mut siginfo_t, context: *mut rt::c_void) {
+pub unsafe fn handle_signal(signum: i32, info: Ptr<siginfo_t>, context: Ptr<rt::c_void>) {
     if !try_handle_signal(signum, info, context) {
         // Since V8 didn't handle this signal, we want to re-raise the same signal.
         // For kernel-generated signals, we do this by restoring the original

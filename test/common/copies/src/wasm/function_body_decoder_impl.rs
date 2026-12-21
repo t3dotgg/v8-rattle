@@ -6,7 +6,7 @@
 
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::SIMD128_SIZE;
-use crate::src::wasm::decoder::{Decoder, FullValidationTag};
+use crate::src::wasm::decoder::FullValidationTag;
 use crate::src::wasm::function_body_decoder_impl::{
     ArrayIndexImmediate, BlockTypeImmediate, BrOnCastImmediate, BranchDepthImmediate, BranchTableImmediate,
     BranchTableIterator, CallFunctionImmediate, CallIndirectImmediate, ContIndexImmediate, DecodingMode,
@@ -163,14 +163,15 @@ use crate::src::wasm::wasm_opcodes::{
     WasmOpcodes,
 };
 use crate::tools::wasm::mjsunit_module_disassembler_impl::MjsunitImmediatesPrinter;
+use rt::{Place as _, Ptr, Text as _};
 
 impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
     /// Returns the length of the opcode under {pc}.
     #[inline]
     pub unsafe fn opcode_length_full_validation_tag_mjsunit_immediates_printer(
-        decoder: *mut Self,
-        pc: *const u8,
-        ios: *mut MjsunitImmediatesPrinter,
+        decoder: Ptr<Self>,
+        pc: Ptr<u8>,
+        ios: Ptr<MjsunitImmediatesPrinter>,
     ) -> u32 {
         let mut opcode = *pc as WasmOpcode;
         let acquire_release_atomic_enabled = true;
@@ -186,57 +187,53 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
                 rt::local!(
                     imm = BlockTypeImmediate::construct_full_validation_tag(
                         WasmEnabledFeatures::all(),
-                        (*decoder).detected,
-                        decoder as *mut Decoder,
+                        decoder.detected,
+                        decoder.cast(),
                         pc.add(1)
                     )
                 );
-                MjsunitImmediatesPrinter::block_type(ios, imm);
-                return 1u32.wrapping_add((*imm).length);
+                ios.block_type(imm);
+                return 1u32.wrapping_add(imm.length);
             }
             EXPR_RETHROW | EXPR_BR | EXPR_BR_IF | EXPR_BR_ON_NULL | EXPR_BR_ON_NON_NULL | EXPR_DELEGATE => {
-                let mut imm = BranchDepthImmediate::new_full_validation_tag(decoder as *mut Decoder, pc.add(1));
-                MjsunitImmediatesPrinter::branch_depth(ios, imm);
+                let mut imm = BranchDepthImmediate::new_full_validation_tag(decoder.cast(), pc.add(1));
+                ios.branch_depth(imm);
                 return 1u32.wrapping_add(imm.length);
             }
             EXPR_BR_TABLE => {
-                let mut imm = BranchTableImmediate::new_full_validation_tag(decoder as *mut Decoder, pc.add(1));
-                MjsunitImmediatesPrinter::branch_table(ios, &raw mut imm);
-                let mut iterator =
-                    BranchTableIterator::<FullValidationTag>::new(decoder as *mut Decoder, &raw const imm);
-                while BranchTableIterator::has_next(&raw const iterator) {
-                    BranchTableIterator::<FullValidationTag>::next(&raw mut iterator);
+                let mut imm = BranchTableImmediate::new_full_validation_tag(decoder.cast(), pc.add(1));
+                ios.branch_table(imm.p());
+                let iterator = BranchTableIterator::<FullValidationTag>::new(decoder.cast(), imm.p());
+                while iterator.has_next() {
+                    iterator.next();
                 }
-                return 1u32.wrapping_add(BranchTableIterator::length(&raw const iterator));
+                return 1u32.wrapping_add(iterator.length());
             }
             EXPR_TRY_TABLE => {
                 rt::local!(
                     block_type_imm = BlockTypeImmediate::construct_full_validation_tag(
                         WasmEnabledFeatures::all(),
-                        (*decoder).detected,
-                        decoder as *mut Decoder,
+                        decoder.detected,
+                        decoder.cast(),
                         pc.add(1)
                     )
                 );
-                MjsunitImmediatesPrinter::block_type(ios, block_type_imm);
+                ios.block_type(block_type_imm);
                 let mut try_table_imm = BranchTableImmediate::new_full_validation_tag(
-                    decoder as *mut Decoder,
-                    pc.add(1).offset((*block_type_imm).length as isize),
+                    decoder.cast(),
+                    pc.add(1).offset(block_type_imm.length as isize),
                 );
-                MjsunitImmediatesPrinter::try_table(ios, &raw mut try_table_imm);
-                let mut iterator =
-                    TryTableIterator::<FullValidationTag>::new(decoder as *mut Decoder, &raw const try_table_imm);
-                while TryTableIterator::has_next(&raw const iterator) {
-                    TryTableIterator::<FullValidationTag>::next(&raw mut iterator);
+                ios.try_table(try_table_imm.p());
+                let iterator = TryTableIterator::<FullValidationTag>::new(decoder.cast(), try_table_imm.p());
+                while iterator.has_next() {
+                    iterator.next();
                 }
-                return 1u32
-                    .wrapping_add((*block_type_imm).length)
-                    .wrapping_add(TryTableIterator::length(&raw const iterator));
+                return 1u32.wrapping_add(block_type_imm.length).wrapping_add(iterator.length());
             }
             EXPR_THROW | EXPR_CATCH => {
-                let mut imm = TagIndexImmediate::new(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
-                MjsunitImmediatesPrinter::tag_index(ios, &raw mut imm);
-                return 1u32.wrapping_add(imm.base.length);
+                let mut imm = TagIndexImmediate::new(decoder.cast(), pc.add(1), Self::VALIDATE);
+                ios.tag_index(imm.p());
+                return 1u32.wrapping_add(imm.length);
             }
             EXPR_THROW_REF => return 1,
             // Sign extension opcodes
@@ -247,185 +244,148 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
             | EXPR_I64_S_EXTEND_I32 => return 1,
             // Core stack switching
             EXPR_CONT_NEW => {
-                let mut imm = ContIndexImmediate::new(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
-                MjsunitImmediatesPrinter::type_index(ios, &raw mut imm.base);
-                return 1u32.wrapping_add(imm.base.length);
+                let mut imm = ContIndexImmediate::new(decoder.cast(), pc.add(1), Self::VALIDATE);
+                ios.type_index(imm.base.p());
+                return 1u32.wrapping_add(imm.length);
             }
             EXPR_CONT_BIND => {
-                let mut src = ContIndexImmediate::new(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
-                MjsunitImmediatesPrinter::type_index(ios, &raw mut src.base);
-                let mut dst = ContIndexImmediate::new(
-                    decoder as *mut Decoder,
-                    pc.add(1).offset(src.base.length as isize),
-                    Self::VALIDATE,
-                );
-                MjsunitImmediatesPrinter::type_index(ios, &raw mut dst.base);
-                return 1u32.wrapping_add(src.base.length).wrapping_add(dst.base.length);
+                let mut src = ContIndexImmediate::new(decoder.cast(), pc.add(1), Self::VALIDATE);
+                ios.type_index(src.base.p());
+                let mut dst =
+                    ContIndexImmediate::new(decoder.cast(), pc.add(1).offset(src.length as isize), Self::VALIDATE);
+                ios.type_index(dst.base.p());
+                return 1u32.wrapping_add(src.length).wrapping_add(dst.length);
             }
             EXPR_SUSPEND => {
-                let mut imm = TagIndexImmediate::new(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
-                MjsunitImmediatesPrinter::tag_index(ios, &raw mut imm);
-                return 1u32.wrapping_add(imm.base.length);
+                let mut imm = TagIndexImmediate::new(decoder.cast(), pc.add(1), Self::VALIDATE);
+                ios.tag_index(imm.p());
+                return 1u32.wrapping_add(imm.length);
             }
             EXPR_RESUME => {
-                let mut src = ContIndexImmediate::new(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
-                MjsunitImmediatesPrinter::type_index(ios, &raw mut src.base);
-                let mut handler_table = EffectHandlerTableImmediate::new_2(
-                    decoder as *mut Decoder,
-                    pc.add(1).offset(src.base.length as isize),
-                );
-                MjsunitImmediatesPrinter::effect_handler_table(ios, &raw mut handler_table);
-                let mut iterator = EffectHandlerTableIterator::<FullValidationTag>::new(
-                    decoder as *mut Decoder,
-                    &raw const handler_table,
-                );
-                while EffectHandlerTableIterator::has_next(&raw const iterator) {
-                    EffectHandlerTableIterator::<FullValidationTag>::next(&raw mut iterator);
+                let mut src = ContIndexImmediate::new(decoder.cast(), pc.add(1), Self::VALIDATE);
+                ios.type_index(src.base.p());
+                let mut handler_table =
+                    EffectHandlerTableImmediate::new_2(decoder.cast(), pc.add(1).offset(src.length as isize));
+                ios.effect_handler_table(handler_table.p());
+                let iterator = EffectHandlerTableIterator::<FullValidationTag>::new(decoder.cast(), handler_table.p());
+                while iterator.has_next() {
+                    iterator.next();
                 }
-                return 1u32
-                    .wrapping_add(src.base.length)
-                    .wrapping_add(EffectHandlerTableIterator::length(&raw const iterator));
+                return 1u32.wrapping_add(src.length).wrapping_add(iterator.length());
             }
             EXPR_RESUME_THROW => {
-                let mut src = ContIndexImmediate::new(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
-                MjsunitImmediatesPrinter::type_index(ios, &raw mut src.base);
-                let mut event = TagIndexImmediate::new(
-                    decoder as *mut Decoder,
-                    pc.offset(src.base.length as isize).add(1),
-                    Self::VALIDATE,
-                );
-                MjsunitImmediatesPrinter::tag_index(ios, &raw mut event);
+                let mut src = ContIndexImmediate::new(decoder.cast(), pc.add(1), Self::VALIDATE);
+                ios.type_index(src.base.p());
+                let mut event =
+                    TagIndexImmediate::new(decoder.cast(), pc.offset(src.length as isize).add(1), Self::VALIDATE);
+                ios.tag_index(event.p());
                 let mut handler_table = EffectHandlerTableImmediate::new_2(
-                    decoder as *mut Decoder,
-                    pc.add(1).offset(src.base.length as isize).offset(event.base.length as isize),
+                    decoder.cast(),
+                    pc.add(1).offset(src.length as isize).offset(event.length as isize),
                 );
-                MjsunitImmediatesPrinter::effect_handler_table(ios, &raw mut handler_table);
-                let mut iterator = EffectHandlerTableIterator::<FullValidationTag>::new(
-                    decoder as *mut Decoder,
-                    &raw const handler_table,
-                );
-                while EffectHandlerTableIterator::has_next(&raw const iterator) {
-                    EffectHandlerTableIterator::<FullValidationTag>::next(&raw mut iterator);
+                ios.effect_handler_table(handler_table.p());
+                let iterator = EffectHandlerTableIterator::<FullValidationTag>::new(decoder.cast(), handler_table.p());
+                while iterator.has_next() {
+                    iterator.next();
                 }
-                return 1u32
-                    .wrapping_add(src.base.length)
-                    .wrapping_add(event.base.length)
-                    .wrapping_add(EffectHandlerTableIterator::length(&raw const iterator));
+                return 1u32.wrapping_add(src.length).wrapping_add(event.length).wrapping_add(iterator.length());
             }
             EXPR_RESUME_THROW_REF => {
-                let mut src = ContIndexImmediate::new(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
-                MjsunitImmediatesPrinter::type_index(ios, &raw mut src.base);
-                let mut handler_table = EffectHandlerTableImmediate::new_2(
-                    decoder as *mut Decoder,
-                    pc.add(1).offset(src.base.length as isize),
-                );
-                MjsunitImmediatesPrinter::effect_handler_table(ios, &raw mut handler_table);
-                let mut iterator = EffectHandlerTableIterator::<FullValidationTag>::new(
-                    decoder as *mut Decoder,
-                    &raw const handler_table,
-                );
-                while EffectHandlerTableIterator::has_next(&raw const iterator) {
-                    EffectHandlerTableIterator::<FullValidationTag>::next(&raw mut iterator);
+                let mut src = ContIndexImmediate::new(decoder.cast(), pc.add(1), Self::VALIDATE);
+                ios.type_index(src.base.p());
+                let mut handler_table =
+                    EffectHandlerTableImmediate::new_2(decoder.cast(), pc.add(1).offset(src.length as isize));
+                ios.effect_handler_table(handler_table.p());
+                let iterator = EffectHandlerTableIterator::<FullValidationTag>::new(decoder.cast(), handler_table.p());
+                while iterator.has_next() {
+                    iterator.next();
                 }
-                return 1u32
-                    .wrapping_add(src.base.length)
-                    .wrapping_add(EffectHandlerTableIterator::length(&raw const iterator));
+                return 1u32.wrapping_add(src.length).wrapping_add(iterator.length());
             }
             EXPR_SWITCH => {
-                let mut src = ContIndexImmediate::new(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
-                MjsunitImmediatesPrinter::type_index(ios, &raw mut src.base);
-                let mut tag = TagIndexImmediate::new(
-                    decoder as *mut Decoder,
-                    pc.offset(src.base.length as isize).add(1),
-                    Self::VALIDATE,
-                );
-                MjsunitImmediatesPrinter::tag_index(ios, &raw mut tag);
-                return 1u32.wrapping_add(src.base.length).wrapping_add(tag.base.length);
+                let mut src = ContIndexImmediate::new(decoder.cast(), pc.add(1), Self::VALIDATE);
+                ios.type_index(src.base.p());
+                let mut tag =
+                    TagIndexImmediate::new(decoder.cast(), pc.offset(src.length as isize).add(1), Self::VALIDATE);
+                ios.tag_index(tag.p());
+                return 1u32.wrapping_add(src.length).wrapping_add(tag.length);
             }
             // Misc opcodes
             EXPR_CALL_FUNCTION | EXPR_RETURN_CALL => {
-                let mut imm = CallFunctionImmediate::new(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
-                MjsunitImmediatesPrinter::function_index(ios, &raw mut imm.base);
-                return 1u32.wrapping_add(imm.base.length);
+                let mut imm = CallFunctionImmediate::new(decoder.cast(), pc.add(1), Self::VALIDATE);
+                ios.function_index(imm.base.p());
+                return 1u32.wrapping_add(imm.length);
             }
             EXPR_CALL_INDIRECT | EXPR_RETURN_CALL_INDIRECT => {
-                let mut imm = CallIndirectImmediate::new(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
-                MjsunitImmediatesPrinter::call_indirect(ios, &raw mut imm);
+                let mut imm = CallIndirectImmediate::new(decoder.cast(), pc.add(1), Self::VALIDATE);
+                ios.call_indirect(imm.p());
                 return 1u32.wrapping_add(imm.length);
             }
             EXPR_CALL_REF | EXPR_RETURN_CALL_REF => {
-                let mut imm = SigIndexImmediate::new(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
-                MjsunitImmediatesPrinter::type_index(ios, &raw mut imm.base);
-                return 1u32.wrapping_add(imm.base.length);
+                let mut imm = SigIndexImmediate::new(decoder.cast(), pc.add(1), Self::VALIDATE);
+                ios.type_index(imm.base.p());
+                return 1u32.wrapping_add(imm.length);
             }
             EXPR_DROP | EXPR_SELECT | EXPR_CATCH_ALL | EXPR_REF_EQ => return 1,
             EXPR_SELECT_WITH_TYPE => {
                 let mut imm = SelectTypeImmediate::new_full_validation_tag(
                     WasmEnabledFeatures::all(),
-                    (*decoder).detected,
-                    decoder as *mut Decoder,
+                    decoder.detected,
+                    decoder.cast(),
                     pc.add(1),
                 );
-                MjsunitImmediatesPrinter::select_type(ios, &raw mut imm);
+                ios.select_type(imm.p());
                 return 1u32.wrapping_add(imm.length);
             }
             EXPR_LOCAL_GET | EXPR_LOCAL_SET | EXPR_LOCAL_TEE => {
-                let mut imm = IndexImmediate::new_full_validation_tag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    c"local index".as_ptr(),
-                );
-                MjsunitImmediatesPrinter::local_index(ios, &raw mut imm);
+                let mut imm = IndexImmediate::new_full_validation_tag(decoder.cast(), pc.add(1), c"local index".p());
+                ios.local_index(imm.p());
                 return 1u32.wrapping_add(imm.length);
             }
             EXPR_GLOBAL_GET | EXPR_GLOBAL_SET => {
-                let mut imm = GlobalIndexImmediate::new(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
-                MjsunitImmediatesPrinter::global_index(ios, &raw mut imm.base);
-                return 1u32.wrapping_add(imm.base.length);
+                let mut imm = GlobalIndexImmediate::new(decoder.cast(), pc.add(1), Self::VALIDATE);
+                ios.global_index(imm.base.p());
+                return 1u32.wrapping_add(imm.length);
             }
             EXPR_TABLE_GET | EXPR_TABLE_SET => {
-                let mut imm = TableIndexImmediate::new(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
-                MjsunitImmediatesPrinter::table_index(ios, &raw mut imm);
-                return 1u32.wrapping_add(imm.base.length);
+                let mut imm = TableIndexImmediate::new(decoder.cast(), pc.add(1), Self::VALIDATE);
+                ios.table_index(imm.p());
+                return 1u32.wrapping_add(imm.length);
             }
             EXPR_I32_CONST => {
-                let mut imm = ImmI32Immediate::new_full_validation_tag(decoder as *mut Decoder, pc.add(1));
-                MjsunitImmediatesPrinter::i32_const(ios, &raw mut imm);
+                let mut imm = ImmI32Immediate::new_full_validation_tag(decoder.cast(), pc.add(1));
+                ios.i32_const(imm.p());
                 return 1u32.wrapping_add(imm.length);
             }
             EXPR_I64_CONST => {
-                let mut imm = ImmI64Immediate::new_full_validation_tag(decoder as *mut Decoder, pc.add(1));
-                MjsunitImmediatesPrinter::i64_const(ios, &raw mut imm);
+                let mut imm = ImmI64Immediate::new_full_validation_tag(decoder.cast(), pc.add(1));
+                ios.i64_const(imm.p());
                 return 1u32.wrapping_add(imm.length);
             }
             EXPR_F32_CONST => {
-                let mut imm = ImmF32Immediate::new_full_validation_tag(decoder as *mut Decoder, pc.add(1));
-                MjsunitImmediatesPrinter::f32_const(ios, &raw mut imm);
+                let mut imm = ImmF32Immediate::new_full_validation_tag(decoder.cast(), pc.add(1));
+                ios.f32_const(imm.p());
                 return 5;
             }
             EXPR_F64_CONST => {
-                let mut imm = ImmF64Immediate::new_full_validation_tag(decoder as *mut Decoder, pc.add(1));
-                MjsunitImmediatesPrinter::f64_const(ios, &raw mut imm);
+                let mut imm = ImmF64Immediate::new_full_validation_tag(decoder.cast(), pc.add(1));
+                ios.f64_const(imm.p());
                 return 9;
             }
             EXPR_REF_NULL => {
                 let mut imm = HeapTypeImmediate::new::<FullValidationTag>(
                     WasmEnabledFeatures::all(),
-                    (*decoder).detected,
-                    decoder as *mut Decoder,
+                    decoder.detected,
+                    decoder.cast(),
                     pc.add(1),
                 );
-                MjsunitImmediatesPrinter::heap_type_heap_type_immediate(ios, imm);
+                ios.heap_type_heap_type_immediate(imm);
                 return 1u32.wrapping_add(imm.length);
             }
             EXPR_REF_IS_NULL | EXPR_REF_AS_NON_NULL => return 1,
             EXPR_REF_FUNC => {
-                let mut imm = IndexImmediate::new_full_validation_tag(
-                    decoder as *mut Decoder,
-                    pc.add(1),
-                    c"function index".as_ptr(),
-                );
-                MjsunitImmediatesPrinter::function_index(ios, &raw mut imm);
+                let mut imm = IndexImmediate::new_full_validation_tag(decoder.cast(), pc.add(1), c"function index".p());
+                ios.function_index(imm.p());
                 return 1u32.wrapping_add(imm.length);
             }
             EXPR_I32_ADD
@@ -578,25 +538,25 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
             | EXPR_F32_STORE_MEM_F16 => {
                 rt::local!(
                     imm = MemoryAccessImmediate::construct_full_validation_tag(
-                        decoder as *mut Decoder,
+                        decoder.cast(),
                         pc.add(1),
                         u32::MAX,
                         acquire_release_atomic_enabled,
                         MemoryAccessImmediateKind::NonAtomic
                     )
                 );
-                MjsunitImmediatesPrinter::memory_access(ios, imm);
-                return 1u32.wrapping_add((*imm).length);
+                ios.memory_access(imm);
+                return 1u32.wrapping_add(imm.length);
             }
             // clang-format on
             EXPR_MEMORY_GROW | EXPR_MEMORY_SIZE => {
-                let mut imm = MemoryIndexImmediate::new(decoder as *mut Decoder, pc.add(1), Self::VALIDATE);
-                MjsunitImmediatesPrinter::memory_index(ios, &raw mut imm);
-                return 1u32.wrapping_add(imm.base.length);
+                let mut imm = MemoryIndexImmediate::new(decoder.cast(), pc.add(1), Self::VALIDATE);
+                ios.memory_index(imm.p());
+                return 1u32.wrapping_add(imm.length);
             }
             // Prefixed opcodes
             NUMERIC_PREFIX => {
-                let t = Decoder::read_prefixed_opcode_full_validation_tag(decoder as *mut Decoder, pc);
+                let t = decoder.read_prefixed_opcode_full_validation_tag(pc);
                 opcode = t.first;
                 let length = t.second;
                 match opcode {
@@ -613,99 +573,81 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
                     | EXPR_I64_MUL_WIDE_S
                     | EXPR_I64_MUL_WIDE_U => return length,
                     EXPR_MEMORY_INIT => {
-                        let mut imm = MemoryInitImmediate::new(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            Self::VALIDATE,
-                        );
-                        MjsunitImmediatesPrinter::memory_init(ios, &raw mut imm);
+                        let mut imm =
+                            MemoryInitImmediate::new(decoder.cast(), pc.offset(length as isize), Self::VALIDATE);
+                        ios.memory_init(imm.p());
                         return length.wrapping_add(imm.length);
                     }
                     EXPR_DATA_DROP => {
                         let mut imm = IndexImmediate::new_full_validation_tag(
-                            decoder as *mut Decoder,
+                            decoder.cast(),
                             pc.offset(length as isize),
-                            c"data segment index".as_ptr(),
+                            c"data segment index".p(),
                         );
-                        MjsunitImmediatesPrinter::data_segment_index(ios, &raw mut imm);
+                        ios.data_segment_index(imm.p());
                         return length.wrapping_add(imm.length);
                     }
                     EXPR_MEMORY_COPY => {
-                        let mut imm = MemoryCopyImmediate::new(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            Self::VALIDATE,
-                        );
-                        MjsunitImmediatesPrinter::memory_copy(ios, &raw mut imm);
+                        let mut imm =
+                            MemoryCopyImmediate::new(decoder.cast(), pc.offset(length as isize), Self::VALIDATE);
+                        ios.memory_copy(imm.p());
                         return length.wrapping_add(imm.length);
                     }
                     EXPR_MEMORY_FILL => {
-                        let mut imm = MemoryIndexImmediate::new(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            Self::VALIDATE,
-                        );
-                        MjsunitImmediatesPrinter::memory_index(ios, &raw mut imm);
-                        return length.wrapping_add(imm.base.length);
+                        let mut imm =
+                            MemoryIndexImmediate::new(decoder.cast(), pc.offset(length as isize), Self::VALIDATE);
+                        ios.memory_index(imm.p());
+                        return length.wrapping_add(imm.length);
                     }
                     EXPR_TABLE_INIT => {
-                        let mut imm = TableInitImmediate::new(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            Self::VALIDATE,
-                        );
-                        MjsunitImmediatesPrinter::table_init(ios, &raw mut imm);
+                        let mut imm =
+                            TableInitImmediate::new(decoder.cast(), pc.offset(length as isize), Self::VALIDATE);
+                        ios.table_init(imm.p());
                         return length.wrapping_add(imm.length);
                     }
                     EXPR_ELEM_DROP => {
                         let mut imm = IndexImmediate::new_full_validation_tag(
-                            decoder as *mut Decoder,
+                            decoder.cast(),
                             pc.offset(length as isize),
-                            c"element segment index".as_ptr(),
+                            c"element segment index".p(),
                         );
-                        MjsunitImmediatesPrinter::elem_segment_index(ios, &raw mut imm);
+                        ios.elem_segment_index(imm.p());
                         return length.wrapping_add(imm.length);
                     }
                     EXPR_TABLE_COPY => {
-                        let mut imm = TableCopyImmediate::new(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            Self::VALIDATE,
-                        );
-                        MjsunitImmediatesPrinter::table_copy(ios, &raw mut imm);
+                        let mut imm =
+                            TableCopyImmediate::new(decoder.cast(), pc.offset(length as isize), Self::VALIDATE);
+                        ios.table_copy(imm.p());
                         return length.wrapping_add(imm.length);
                     }
                     EXPR_TABLE_GROW | EXPR_TABLE_SIZE | EXPR_TABLE_FILL => {
-                        let mut imm = TableIndexImmediate::new(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            Self::VALIDATE,
-                        );
-                        MjsunitImmediatesPrinter::table_index(ios, &raw mut imm);
-                        return length.wrapping_add(imm.base.length);
+                        let mut imm =
+                            TableIndexImmediate::new(decoder.cast(), pc.offset(length as isize), Self::VALIDATE);
+                        ios.table_index(imm.p());
+                        return length.wrapping_add(imm.length);
                     }
                     EXPR_F32_LOAD_MEM_F16 | EXPR_F32_STORE_MEM_F16 => {
                         rt::local!(
                             imm = MemoryAccessImmediate::construct_full_validation_tag(
-                                decoder as *mut Decoder,
+                                decoder.cast(),
                                 pc.offset(length as isize),
                                 u32::MAX,
                                 acquire_release_atomic_enabled,
                                 MemoryAccessImmediateKind::NonAtomic
                             )
                         );
-                        MjsunitImmediatesPrinter::memory_access(ios, imm);
-                        return length.wrapping_add((*imm).length);
+                        ios.memory_access(imm);
+                        return length.wrapping_add(imm.length);
                     }
                     _ => {
                         // This path is only possible if we are validating.
-                        Self::decode_error_with_2_args(decoder, pc, c"invalid numeric opcode".as_ptr());
+                        decoder.decode_error_with_2_args(pc, c"invalid numeric opcode".p());
                         return length;
                     }
                 }
             }
             SIMD_PREFIX => {
-                let t = Decoder::read_prefixed_opcode_full_validation_tag(decoder as *mut Decoder, pc);
+                let t = decoder.read_prefixed_opcode_full_validation_tag(pc);
                 opcode = t.first;
                 let length = t.second;
                 match opcode {
@@ -974,11 +916,9 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
                     | EXPR_F32X4_REPLACE_LANE
                     | EXPR_F64X2_REPLACE_LANE
                     | EXPR_F16X8_REPLACE_LANE => {
-                        let mut lane_imm = SimdLaneImmediate::new_full_validation_tag(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                        );
-                        MjsunitImmediatesPrinter::simd_lane(ios, &raw mut lane_imm);
+                        let mut lane_imm =
+                            SimdLaneImmediate::new_full_validation_tag(decoder.cast(), pc.offset(length as isize));
+                        ios.simd_lane(lane_imm.p());
                         return length.wrapping_add(1);
                     }
                     EXPR_S128_LOAD_MEM
@@ -997,15 +937,15 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
                     | EXPR_S128_LOAD64_ZERO => {
                         rt::local!(
                             imm = MemoryAccessImmediate::construct_full_validation_tag(
-                                decoder as *mut Decoder,
+                                decoder.cast(),
                                 pc.offset(length as isize),
                                 u32::MAX,
                                 acquire_release_atomic_enabled,
                                 MemoryAccessImmediateKind::NonAtomic
                             )
                         );
-                        MjsunitImmediatesPrinter::memory_access(ios, imm);
-                        return length.wrapping_add((*imm).length);
+                        ios.memory_access(imm);
+                        return length.wrapping_add(imm.length);
                     }
                     EXPR_S128_LOAD8_LANE
                     | EXPR_S128_LOAD16_LANE
@@ -1017,7 +957,7 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
                     | EXPR_S128_STORE64_LANE => {
                         rt::local!(
                             imm = MemoryAccessImmediate::construct_full_validation_tag(
-                                decoder as *mut Decoder,
+                                decoder.cast(),
                                 pc.offset(length as isize),
                                 u32::MAX,
                                 acquire_release_atomic_enabled,
@@ -1025,33 +965,31 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
                             )
                         );
                         let mut lane_imm = SimdLaneImmediate::new_full_validation_tag(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize).offset((*imm).length as isize),
+                            decoder.cast(),
+                            pc.offset(length as isize).offset(imm.length as isize),
                         );
-                        MjsunitImmediatesPrinter::memory_access(ios, imm);
-                        MjsunitImmediatesPrinter::simd_lane(ios, &raw mut lane_imm);
+                        ios.memory_access(imm);
+                        ios.simd_lane(lane_imm.p());
                         // 1 more byte for lane index immediate.
-                        return length.wrapping_add((*imm).length).wrapping_add(1);
+                        return length.wrapping_add(imm.length).wrapping_add(1);
                     }
                     // clang-format on
                     // Shuffles require a byte per lane, or 16 immediate bytes.
                     EXPR_S128_CONST | EXPR_I8X16_SHUFFLE => {
-                        let mut imm = Simd128Immediate::new_full_validation_tag(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                        );
-                        MjsunitImmediatesPrinter::s128_const(ios, &raw mut imm);
+                        let mut imm =
+                            Simd128Immediate::new_full_validation_tag(decoder.cast(), pc.offset(length as isize));
+                        ios.s128_const(imm.p());
                         return length.wrapping_add(SIMD128_SIZE as u32);
                     }
                     _ => {
                         // This path is only possible if we are validating.
-                        Self::decode_error_with_2_args(decoder, pc, c"invalid SIMD opcode".as_ptr());
+                        decoder.decode_error_with_2_args(pc, c"invalid SIMD opcode".p());
                         return length;
                     }
                 }
             }
             ATOMIC_PREFIX => {
-                let t = Decoder::read_prefixed_opcode_full_validation_tag(decoder as *mut Decoder, pc);
+                let t = decoder.read_prefixed_opcode_full_validation_tag(pc);
                 opcode = t.first;
                 let length = t.second;
                 match opcode {
@@ -1129,24 +1067,24 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
                         };
                         rt::local!(
                             imm = MemoryAccessImmediate::construct_full_validation_tag(
-                                decoder as *mut Decoder,
+                                decoder.cast(),
                                 pc.offset(length as isize),
                                 u32::MAX,
                                 acquire_release_atomic_enabled,
                                 kind
                             )
                         );
-                        MjsunitImmediatesPrinter::memory_access(ios, imm);
-                        return length.wrapping_add((*imm).length);
+                        ios.memory_access(imm);
+                        return length.wrapping_add(imm.length);
                     }
                     EXPR_ATOMIC_FENCE => {
                         rt::local!(
                             memory_order = MemoryOrderImmediate::construct_full_validation_tag(
-                                decoder as *mut Decoder,
+                                decoder.cast(),
                                 pc.offset(length as isize)
                             )
                         );
-                        MjsunitImmediatesPrinter::memory_order(ios, memory_order);
+                        ios.memory_order(memory_order);
                         return length.wrapping_add(MemoryOrderImmediate::LENGTH);
                     }
                     EXPR_PUBLISH | EXPR_PAUSE | EXPR_WAITQUEUE_NEW | EXPR_WAITQUEUE_NOTIFY => return length,
@@ -1163,33 +1101,29 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
                     | EXPR_STRUCT_ATOMIC_COMPARE_EXCHANGE => {
                         rt::local!(
                             memory_order = MemoryOrderImmediate::construct_full_validation_tag(
-                                decoder as *mut Decoder,
+                                decoder.cast(),
                                 pc.offset(length as isize)
                             )
                         );
-                        MjsunitImmediatesPrinter::memory_order(ios, memory_order);
+                        ios.memory_order(memory_order);
                         let mut field = FieldImmediate::new(
-                            decoder as *mut Decoder,
+                            decoder.cast(),
                             pc.offset(length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                             Self::VALIDATE,
                         );
-                        MjsunitImmediatesPrinter::field(ios, &raw mut field);
+                        ios.field(field.p());
                         return length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(field.length);
                     }
                     EXPR_STRUCT_WAIT => {
-                        let mut field =
-                            FieldImmediate::new(decoder as *mut Decoder, pc.offset(length as isize), Self::VALIDATE);
-                        MjsunitImmediatesPrinter::field(ios, &raw mut field);
+                        let mut field = FieldImmediate::new(decoder.cast(), pc.offset(length as isize), Self::VALIDATE);
+                        ios.field(field.p());
                         return length.wrapping_add(field.length);
                     }
                     EXPR_ARRAY_WAIT => {
-                        let mut array = ArrayIndexImmediate::new(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            Self::VALIDATE,
-                        );
-                        MjsunitImmediatesPrinter::type_index(ios, &raw mut array.base);
-                        return length.wrapping_add(array.base.length);
+                        let mut array =
+                            ArrayIndexImmediate::new(decoder.cast(), pc.offset(length as isize), Self::VALIDATE);
+                        ios.type_index(array.base.p());
+                        return length.wrapping_add(array.length);
                     }
                     EXPR_ARRAY_ATOMIC_GET
                     | EXPR_ARRAY_ATOMIC_GET_S
@@ -1204,28 +1138,28 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
                     | EXPR_ARRAY_ATOMIC_COMPARE_EXCHANGE => {
                         rt::local!(
                             memory_order = MemoryOrderImmediate::construct_full_validation_tag(
-                                decoder as *mut Decoder,
+                                decoder.cast(),
                                 pc.offset(length as isize)
                             )
                         );
-                        MjsunitImmediatesPrinter::memory_order(ios, memory_order);
+                        ios.memory_order(memory_order);
                         let mut array = ArrayIndexImmediate::new(
-                            decoder as *mut Decoder,
+                            decoder.cast(),
                             pc.offset(length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                             Self::VALIDATE,
                         );
-                        MjsunitImmediatesPrinter::type_index(ios, &raw mut array.base);
-                        return length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(array.base.length);
+                        ios.type_index(array.base.p());
+                        return length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(array.length);
                     }
                     _ => {
                         // This path is only possible if we are validating.
-                        Self::decode_error_with_2_args(decoder, pc, c"invalid Atomics opcode".as_ptr());
+                        decoder.decode_error_with_2_args(pc, c"invalid Atomics opcode".p());
                         return length;
                     }
                 }
             }
             GC_PREFIX => {
-                let t = Decoder::read_prefixed_opcode_full_validation_tag(decoder as *mut Decoder, pc);
+                let t = decoder.read_prefixed_opcode_full_validation_tag(pc);
                 opcode = t.first;
                 let length = t.second;
                 match opcode {
@@ -1234,18 +1168,14 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
                     | EXPR_STRUCT_NEW_DESC
                     | EXPR_STRUCT_NEW_DEFAULT_DESC
                     | EXPR_REF_GET_DESC => {
-                        let mut imm = StructIndexImmediate::new(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            Self::VALIDATE,
-                        );
-                        MjsunitImmediatesPrinter::type_index(ios, &raw mut imm.base);
-                        return length.wrapping_add(imm.base.length);
+                        let mut imm =
+                            StructIndexImmediate::new(decoder.cast(), pc.offset(length as isize), Self::VALIDATE);
+                        ios.type_index(imm.base.p());
+                        return length.wrapping_add(imm.length);
                     }
                     EXPR_STRUCT_GET | EXPR_STRUCT_GET_S | EXPR_STRUCT_GET_U | EXPR_STRUCT_SET => {
-                        let mut imm =
-                            FieldImmediate::new(decoder as *mut Decoder, pc.offset(length as isize), Self::VALIDATE);
-                        MjsunitImmediatesPrinter::field(ios, &raw mut imm);
+                        let mut imm = FieldImmediate::new(decoder.cast(), pc.offset(length as isize), Self::VALIDATE);
+                        ios.field(imm.p());
                         return length.wrapping_add(imm.length);
                     }
                     EXPR_ARRAY_NEW
@@ -1254,70 +1184,55 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
                     | EXPR_ARRAY_GET_S
                     | EXPR_ARRAY_GET_U
                     | EXPR_ARRAY_SET => {
-                        let mut imm = ArrayIndexImmediate::new(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            Self::VALIDATE,
-                        );
-                        MjsunitImmediatesPrinter::type_index(ios, &raw mut imm.base);
-                        return length.wrapping_add(imm.base.length);
+                        let mut imm =
+                            ArrayIndexImmediate::new(decoder.cast(), pc.offset(length as isize), Self::VALIDATE);
+                        ios.type_index(imm.base.p());
+                        return length.wrapping_add(imm.length);
                     }
                     EXPR_ARRAY_NEW_FIXED => {
-                        let mut array_imm = ArrayIndexImmediate::new(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            Self::VALIDATE,
-                        );
+                        let mut array_imm =
+                            ArrayIndexImmediate::new(decoder.cast(), pc.offset(length as isize), Self::VALIDATE);
                         let length_imm = IndexImmediate::new_full_validation_tag(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize).offset(array_imm.base.length as isize),
-                            c"array length".as_ptr(),
+                            decoder.cast(),
+                            pc.offset(length as isize).offset(array_imm.length as isize),
+                            c"array length".p(),
                         );
-                        MjsunitImmediatesPrinter::type_index(ios, &raw mut array_imm.base);
-                        MjsunitImmediatesPrinter::length(ios, length_imm);
-                        return length.wrapping_add(array_imm.base.length).wrapping_add(length_imm.length);
+                        ios.type_index(array_imm.base.p());
+                        ios.length(length_imm);
+                        return length.wrapping_add(array_imm.length).wrapping_add(length_imm.length);
                     }
                     EXPR_ARRAY_COPY => {
-                        let mut dst_imm = ArrayIndexImmediate::new(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            Self::VALIDATE,
-                        );
+                        let mut dst_imm =
+                            ArrayIndexImmediate::new(decoder.cast(), pc.offset(length as isize), Self::VALIDATE);
                         let mut src_imm = ArrayIndexImmediate::new(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize).offset(dst_imm.base.length as isize),
+                            decoder.cast(),
+                            pc.offset(length as isize).offset(dst_imm.length as isize),
                             Self::VALIDATE,
                         );
-                        MjsunitImmediatesPrinter::array_copy(ios, &raw mut dst_imm.base, &raw mut src_imm.base);
-                        return length.wrapping_add(dst_imm.base.length).wrapping_add(src_imm.base.length);
+                        ios.array_copy(dst_imm.base.p(), src_imm.base.p());
+                        return length.wrapping_add(dst_imm.length).wrapping_add(src_imm.length);
                     }
                     EXPR_ARRAY_FILL => {
-                        let mut imm = ArrayIndexImmediate::new(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            Self::VALIDATE,
-                        );
-                        MjsunitImmediatesPrinter::type_index(ios, &raw mut imm.base);
-                        return length.wrapping_add(imm.base.length);
+                        let mut imm =
+                            ArrayIndexImmediate::new(decoder.cast(), pc.offset(length as isize), Self::VALIDATE);
+                        ios.type_index(imm.base.p());
+                        return length.wrapping_add(imm.length);
                     }
                     EXPR_ARRAY_NEW_DATA | EXPR_ARRAY_NEW_ELEM | EXPR_ARRAY_INIT_DATA | EXPR_ARRAY_INIT_ELEM => {
-                        let mut array_imm = ArrayIndexImmediate::new(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            Self::VALIDATE,
-                        );
+                        let mut array_imm =
+                            ArrayIndexImmediate::new(decoder.cast(), pc.offset(length as isize), Self::VALIDATE);
                         let mut data_imm = IndexImmediate::new_full_validation_tag(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize).offset(array_imm.base.length as isize),
-                            c"segment index".as_ptr(),
+                            decoder.cast(),
+                            pc.offset(length as isize).offset(array_imm.length as isize),
+                            c"segment index".p(),
                         );
-                        MjsunitImmediatesPrinter::type_index(ios, &raw mut array_imm.base);
+                        ios.type_index(array_imm.base.p());
                         if opcode == EXPR_ARRAY_NEW_DATA || opcode == EXPR_ARRAY_INIT_DATA {
-                            MjsunitImmediatesPrinter::data_segment_index(ios, &raw mut data_imm);
+                            ios.data_segment_index(data_imm.p());
                         } else {
-                            MjsunitImmediatesPrinter::elem_segment_index(ios, &raw mut data_imm);
+                            ios.elem_segment_index(data_imm.p());
                         }
-                        return length.wrapping_add(array_imm.base.length).wrapping_add(data_imm.length);
+                        return length.wrapping_add(array_imm.length).wrapping_add(data_imm.length);
                     }
                     EXPR_REF_CAST
                     | EXPR_REF_CAST_NULL
@@ -1328,61 +1243,45 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
                     | EXPR_REF_TEST_NULL => {
                         let mut imm = HeapTypeImmediate::new::<FullValidationTag>(
                             WasmEnabledFeatures::all(),
-                            (*decoder).detected,
-                            decoder as *mut Decoder,
+                            decoder.detected,
+                            decoder.cast(),
                             pc.offset(length as isize),
                         );
-                        MjsunitImmediatesPrinter::heap_type_heap_type_immediate(ios, imm);
+                        ios.heap_type_heap_type_immediate(imm);
                         return length.wrapping_add(imm.length);
                     }
                     EXPR_BR_ON_CAST | EXPR_BR_ON_CAST_FAIL | EXPR_BR_ON_CAST_DESC_EQ | EXPR_BR_ON_CAST_DESC_EQ_FAIL => {
-                        let mut flags_imm = BrOnCastImmediate::new_full_validation_tag(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                        );
+                        let mut flags_imm =
+                            BrOnCastImmediate::new_full_validation_tag(decoder.cast(), pc.offset(length as isize));
                         let branch = BranchDepthImmediate::new_full_validation_tag(
-                            decoder as *mut Decoder,
+                            decoder.cast(),
                             pc.offset(length as isize).offset(flags_imm.length as isize),
                         );
                         let source_imm = HeapTypeImmediate::new::<FullValidationTag>(
                             WasmEnabledFeatures::all(),
-                            (*decoder).detected,
-                            decoder as *mut Decoder,
+                            decoder.detected,
+                            decoder.cast(),
                             pc.offset(length as isize).offset(flags_imm.length as isize).offset(branch.length as isize),
                         );
                         let target_imm = HeapTypeImmediate::new::<FullValidationTag>(
                             WasmEnabledFeatures::all(),
-                            (*decoder).detected,
-                            decoder as *mut Decoder,
+                            decoder.detected,
+                            decoder.cast(),
                             pc.offset(length as isize)
                                 .offset(flags_imm.length as isize)
                                 .offset(branch.length as isize)
                                 .offset(source_imm.length as isize),
                         );
-                        MjsunitImmediatesPrinter::br_on_cast_flags(ios, &raw mut flags_imm);
-                        MjsunitImmediatesPrinter::branch_depth(ios, branch);
-                        MjsunitImmediatesPrinter::value_type(
-                            ios,
-                            ValueType::ref_maybe_null(
-                                source_imm.type_,
-                                if flags_imm.flags.src_is_null {
-                                    Nullability::Nullable
-                                } else {
-                                    Nullability::NonNullable
-                                },
-                            ),
-                        );
-                        MjsunitImmediatesPrinter::value_type(
-                            ios,
-                            ValueType::ref_maybe_null(
-                                target_imm.type_,
-                                if flags_imm.flags.res_is_null {
-                                    Nullability::Nullable
-                                } else {
-                                    Nullability::NonNullable
-                                },
-                            ),
-                        );
+                        ios.br_on_cast_flags(flags_imm.p());
+                        ios.branch_depth(branch);
+                        ios.value_type(ValueType::ref_maybe_null(
+                            source_imm.type_,
+                            if flags_imm.flags.src_is_null { Nullability::Nullable } else { Nullability::NonNullable },
+                        ));
+                        ios.value_type(ValueType::ref_maybe_null(
+                            target_imm.type_,
+                            if flags_imm.flags.res_is_null { Nullability::Nullable } else { Nullability::NonNullable },
+                        ));
                         return length
                             .wrapping_add(flags_imm.length)
                             .wrapping_add(branch.length)
@@ -1409,20 +1308,15 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
                     | EXPR_STRING_NEW_WTF16
                     | EXPR_STRING_ENCODE_WTF16
                     | EXPR_STRING_VIEW_WTF16_ENCODE => {
-                        let mut imm = MemoryIndexImmediate::new(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                            Self::VALIDATE,
-                        );
-                        MjsunitImmediatesPrinter::memory_index(ios, &raw mut imm);
-                        return length.wrapping_add(imm.base.length);
+                        let mut imm =
+                            MemoryIndexImmediate::new(decoder.cast(), pc.offset(length as isize), Self::VALIDATE);
+                        ios.memory_index(imm.p());
+                        return length.wrapping_add(imm.length);
                     }
                     EXPR_STRING_CONST => {
-                        let mut imm = StringConstImmediate::new_full_validation_tag(
-                            decoder as *mut Decoder,
-                            pc.offset(length as isize),
-                        );
-                        MjsunitImmediatesPrinter::string_const(ios, &raw mut imm);
+                        let mut imm =
+                            StringConstImmediate::new_full_validation_tag(decoder.cast(), pc.offset(length as isize));
+                        ios.string_const(imm.p());
                         return length.wrapping_add(imm.length);
                     }
                     EXPR_STRING_MEASURE_UTF8
@@ -1457,7 +1351,7 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
                     | EXPR_STRING_HASH => return length,
                     _ => {
                         // This path is only possible if we are validating.
-                        Self::decode_error_with_2_args(decoder, pc, c"invalid gc opcode".as_ptr());
+                        decoder.decode_error_with_2_args(pc, c"invalid gc opcode".p());
                         return length;
                     }
                 }
@@ -1958,7 +1852,7 @@ impl WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }> {
         }
         // Invalid modules will reach this point.
         if FullValidationTag::VALIDATE {
-            Self::decode_error_with_2_args(decoder, pc, c"invalid opcode".as_ptr());
+            decoder.decode_error_with_2_args(pc, c"invalid opcode".p());
         }
         1
     }

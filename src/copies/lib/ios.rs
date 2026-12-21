@@ -12,43 +12,42 @@
 use crate::imports::{__call_callbacks, basic_ios_vtable, copyfmt};
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::streambuf::streambuf;
+use rt::{Place as _, Ptr, Text as _};
 
 impl ios {
     #[inline]
-    pub unsafe fn not(this: *const Self) -> bool { Self::fail(this) }
+    pub unsafe fn not(&self) -> bool { self.fail() }
 
     #[inline]
-    pub unsafe fn eof(this: *const Self) -> bool { ios_base::eof(this as *const ios_base) }
+    pub unsafe fn eof(&self) -> bool { ios_base::eof(self) }
 
     #[inline]
-    pub unsafe fn exceptions_with_iostate(this: *mut Self, __iostate: u32) {
-        ios_base::exceptions_with_iostate(this as *mut ios_base, __iostate);
-    }
+    pub unsafe fn exceptions_with_iostate(&self, __iostate: u32) { ios_base::exceptions_with_iostate(self, __iostate); }
 
     /// 27.5.4.1 Constructor/destructor:
     #[inline]
-    pub unsafe fn construct_with_sb(this: *mut Self, __sb: *mut streambuf) {
-        ios_base::construct(this as *mut ios_base);
-        (*this).base.vptr = (basic_ios_vtable.p() as *const usize).add(2) as *const rt::Table;
-        Self::init(this, __sb);
+    pub unsafe fn construct_with_sb(&self, __sb: Ptr<streambuf>) {
+        ios_base::construct(self);
+        self.m().vptr = basic_ios_vtable.p().cast::<usize>().add(2).cast();
+        self.init(__sb);
     }
 
     #[inline]
-    pub unsafe fn rdbuf_with_sb(this: *mut Self, __sb: *mut streambuf) -> *mut streambuf {
-        let r = Self::rdbuf(this);
-        ios_base::rdbuf_with_sb(this as *mut ios_base, __sb as *mut rt::c_void);
+    pub unsafe fn rdbuf_with_sb(&self, __sb: Ptr<streambuf>) -> Ptr<streambuf> {
+        let r = self.rdbuf();
+        ios_base::rdbuf_with_sb(self, __sb.cast());
         r
     }
 
-    pub unsafe fn copyfmt(this: *mut Self, __rhs: *const Self) -> *mut Self {
-        if this as *const Self != __rhs {
-            __call_callbacks(this as *mut ios_base, ios_base::ERASE_EVENT);
-            copyfmt(this as *mut ios_base, __rhs as *const ios_base);
-            (*this).__tie = (*__rhs).__tie;
-            (*this).__fill = (*(__rhs as *mut Self)).__fill;
-            __call_callbacks(this as *mut ios_base, ios_base::COPYFMT_EVENT);
-            Self::exceptions_with_iostate(this, Self::exceptions(__rhs));
+    pub unsafe fn copyfmt(&self, __rhs: Ptr<Self>) -> Ptr<Self> {
+        if self.p() != __rhs {
+            __call_callbacks(self.p().raw() as *mut ios_base, ios_base::ERASE_EVENT);
+            copyfmt(self.p().raw() as *mut ios_base, __rhs.raw() as *const ios_base);
+            self.m().__tie = __rhs.__tie;
+            self.m().__fill = __rhs.__fill;
+            __call_callbacks(self.p().raw() as *mut ios_base, ios_base::COPYFMT_EVENT);
+            self.exceptions_with_iostate(__rhs.exceptions());
         }
-        this
+        self.p()
     }
 }

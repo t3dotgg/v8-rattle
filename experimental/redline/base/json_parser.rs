@@ -8,14 +8,14 @@ use std::ptr;
 use crate::experimental::redline::base::json::json_quote;
 use crate::experimental::redline::base::log::string_printf;
 use crate::imports::strtod;
-use crate::include::v8_maybe::{Dtor, New, NewWithZone, OpAssign};
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::include::v8_maybe::{New, NewWithZone};
+use crate::lib::iterator::eq_wrap_iter;
 use crate::lib::math::isfinite_f64;
 use crate::lib::memory::allocator;
 use crate::lib::string::{add_string_copy, string};
 use crate::lib::string_view::{eq, string_view};
-use crate::lib::utility::pair;
 use crate::lib::vector::{VectorStringPairJsonValue, vector};
+use rt::{Place as _, Ptr, Text as _};
 
 /// A parsed JSON document (configuration files, saved state). Small and
 /// strict: no comments, no trailing commas, numbers are doubles.
@@ -32,63 +32,60 @@ pub struct JsonValue {
 
 impl JsonValue {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            type_: (*other).type_,
-            bool_: (*other).bool_,
-            number: (*other).number,
-            string: string::new_copy(&raw const (*other).string),
-            array: vector::new_copy_vector(&raw const (*other).array),
-            object: VectorStringPairJsonValue::new_copy_string_pair(&raw const (*other).object),
+            type_: other.type_,
+            bool_: other.bool_,
+            number: other.number,
+            string: string::new_copy(other.string.p()),
+            array: vector::new_copy_vector(other.array.p()),
+            object: VectorStringPairJsonValue::new_copy_vector(other.object.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            type_: (*other).type_,
-            bool_: (*other).bool_,
-            number: (*other).number,
-            string: string::new_move(&raw mut (*other).string),
-            array: vector::new_move(&raw mut (*other).array),
-            object: VectorStringPairJsonValue::new_move(&raw mut (*other).object),
+            type_: other.type_,
+            bool_: other.bool_,
+            number: other.number,
+            string: string::new_move(other.string.p()),
+            array: vector::new_move(other.array.p()),
+            object: VectorStringPairJsonValue::new_move(other.object.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        (*this).type_ = (*other).type_;
-        (*this).bool_ = (*other).bool_;
-        (*this).number = (*other).number;
-        string::assign_str_str_2(&raw mut (*this).string, &raw const (*other).string);
-        vector::<Self, allocator<Self>>::assign_value_json_value(&raw mut (*this).array, &raw const (*other).array);
-        VectorStringPairJsonValue::assign_value_string_pair(&raw mut (*this).object, &raw const (*other).object);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().type_ = other.type_;
+        self.m().bool_ = other.bool_;
+        self.m().number = other.number;
+        self.string.assign_move(other.string.p());
+        self.array.assign_move_move(other.array.p());
+        self.object.assign_move_move(other.object.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).type_ = (*other).type_;
-        (*this).bool_ = (*other).bool_;
-        (*this).number = (*other).number;
-        string::assign_move(&raw mut (*this).string, &raw mut (*other).string);
-        vector::assign_move_move(&raw mut (*this).array, &raw mut (*other).array);
-        VectorStringPairJsonValue::assign_move_string(&raw mut (*this).object, &raw mut (*other).object);
-        this
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().type_ = other.type_;
+        self.m().bool_ = other.bool_;
+        self.m().number = other.number;
+        self.string.assign_str_str_2(other.string.p());
+        self.array.assign_value_vector(other.array.p());
+        self.object.assign_value_vector(other.object.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        VectorStringPairJsonValue::destroy_6(&raw mut (*this).object);
-        vector::destroy_2(&raw mut (*this).array);
-        string::destroy(&raw mut (*this).string);
+    pub unsafe fn destroy(&self) {
+        self.object.destroy_2();
+        self.array.destroy_2();
+        self.string.destroy();
     }
 }
 
-rt::forward!(JsonValue as NewWithZone<*const JsonValue, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(JsonValue as NewWithZone<*mut JsonValue, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(JsonValue as OpAssign<*const JsonValue, (), (), ()>: op_assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
-rt::forward!(JsonValue as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(JsonValue as NewWithZone<Ptr<JsonValue>, false, (), (), (), false>: new(other: Ptr<JsonValue>) -> Self = Self::new_copy);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -115,56 +112,56 @@ impl JsonValue {
     }
 
     #[inline]
-    pub unsafe fn is_null(this: *const Self) -> bool { matches!((*this).type_, JsonValueType::Null) }
+    pub unsafe fn is_null(&self) -> bool { matches!(self.type_, JsonValueType::Null) }
 
     #[inline]
-    pub unsafe fn is_bool(this: *const Self) -> bool { matches!((*this).type_, JsonValueType::Bool) }
+    pub unsafe fn is_bool(&self) -> bool { matches!(self.type_, JsonValueType::Bool) }
 
     #[inline]
-    pub unsafe fn is_number(this: *const Self) -> bool { matches!((*this).type_, JsonValueType::Number) }
+    pub unsafe fn is_number(&self) -> bool { matches!(self.type_, JsonValueType::Number) }
 
     #[inline]
-    pub unsafe fn is_string(this: *const Self) -> bool { matches!((*this).type_, JsonValueType::String) }
+    pub unsafe fn is_string(&self) -> bool { matches!(self.type_, JsonValueType::String) }
 
     #[inline]
-    pub unsafe fn is_array(this: *const Self) -> bool { matches!((*this).type_, JsonValueType::Array) }
+    pub unsafe fn is_array(&self) -> bool { matches!(self.type_, JsonValueType::Array) }
 
     #[inline]
-    pub unsafe fn is_object(this: *const Self) -> bool { matches!((*this).type_, JsonValueType::Object) }
+    pub unsafe fn is_object(&self) -> bool { matches!(self.type_, JsonValueType::Object) }
 
     #[inline]
-    pub unsafe fn as_bool(this: *const Self) -> bool { (*this).bool_ }
+    pub unsafe fn as_bool(&self) -> bool { self.bool_ }
 
     #[inline]
-    pub unsafe fn as_number(this: *const Self) -> f64 { (*this).number }
+    pub unsafe fn as_number(&self) -> f64 { self.number }
 
     #[inline]
-    pub unsafe fn as_int(this: *const Self) -> isize {
-        if !isfinite_f64((*this).number) {
+    pub unsafe fn as_int(&self) -> isize {
+        if !isfinite_f64(self.number) {
             return 0;
         }
-        if (*this).number >= isize::MAX as f64 {
+        if self.number >= isize::MAX as f64 {
             return isize::MAX;
         }
-        if (*this).number <= isize::MIN as f64 {
+        if self.number <= isize::MIN as f64 {
             return isize::MIN;
         }
-        rt::f64_to_isize((*this).number)
+        rt::f64_to_isize(self.number)
     }
 
     #[inline]
-    pub unsafe fn as_string(this: *const Self) -> *const string { &raw const (*this).string }
+    pub unsafe fn as_string(&self) -> Ptr<string> { self.string.p() }
 
     #[inline]
-    pub unsafe fn as_array(this: *const Self) -> *const vector<Self, allocator<Self>> { &raw const (*this).array }
+    pub unsafe fn as_array(&self) -> Ptr<vector<Self, allocator<Self>>> { self.array.p() }
 
     #[inline]
-    pub unsafe fn as_object(this: *const Self) -> *const VectorStringPairJsonValue { &raw const (*this).object }
+    pub unsafe fn as_object(&self) -> Ptr<VectorStringPairJsonValue> { self.object.p() }
 }
 
 impl rt::Destroy for JsonValue {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JsonValue) { JsonValue::destroy(this) }
+    unsafe fn destroy(this: *mut JsonValue) { JsonValue::destroy(&*this) }
 }
 
 rt::forward!(JsonValue as New: new() -> Self = Self::new);
@@ -173,55 +170,55 @@ pub static NULL_VALUE: rt::Const<JsonValue> = rt::Const::new(rt::zeroed());
 
 impl JsonValue {
     /// Object member lookup; returns a null value for missing keys.
-    pub unsafe fn get(this: *const Self, key: string_view) -> *const Self {
-        let mut begin = VectorStringPairJsonValue::begin(&raw const (*this).object);
-        let end = VectorStringPairJsonValue::end(&raw const (*this).object);
-        while !eq_wrap_iter_wrap_iter(begin, end) {
+    pub unsafe fn get(&self, key: string_view) -> Ptr<Self> {
+        let begin = self.object.begin();
+        let end = self.object.end();
+        while !eq_wrap_iter(begin, end) {
             let parts = begin.deref();
-            let k = &raw const (*parts).first;
-            let v = &raw const (*parts).second;
-            if eq(key, string::to_basic_string_view(k)) {
+            let k = parts.first.p();
+            let v = parts.second.p();
+            if eq(key, k.to_basic_string_view()) {
                 return v;
             }
-            __wrap_iter::<*const pair<string, Self>>::inc(&raw mut begin);
+            begin.inc();
         }
         NULL_VALUE.p()
     }
 
-    pub unsafe fn has(this: *const Self, key: string_view) -> bool {
-        let mut begin = VectorStringPairJsonValue::begin(&raw const (*this).object);
-        let end = VectorStringPairJsonValue::end(&raw const (*this).object);
-        while !eq_wrap_iter_wrap_iter(begin, end) {
+    pub unsafe fn has(&self, key: string_view) -> bool {
+        let begin = self.object.begin();
+        let end = self.object.end();
+        while !eq_wrap_iter(begin, end) {
             let parts = begin.deref();
-            let k = &raw const (*parts).first;
-            if eq(key, string::to_basic_string_view(k)) {
+            let k = parts.first.p();
+            if eq(key, k.to_basic_string_view()) {
                 return true;
             }
-            __wrap_iter::<*const pair<string, Self>>::inc(&raw mut begin);
+            begin.inc();
         }
         false
     }
 
     /// Typed getters with defaults (also used for missing keys).
-    pub unsafe fn get_number(this: *const Self, key: string_view, fallback: f64) -> f64 {
-        let v = Self::get(this, key);
-        if Self::is_number(v) { Self::as_number(v) } else { fallback }
+    pub unsafe fn get_number(&self, key: string_view, fallback: f64) -> f64 {
+        let v = self.get(key);
+        if v.is_number() { v.as_number() } else { fallback }
     }
 
-    pub unsafe fn get_int(this: *const Self, key: string_view, fallback: isize) -> isize {
-        let v = Self::get(this, key);
-        if Self::is_number(v) { Self::as_int(v) } else { fallback }
+    pub unsafe fn get_int(&self, key: string_view, fallback: isize) -> isize {
+        let v = self.get(key);
+        if v.is_number() { v.as_int() } else { fallback }
     }
 
-    pub unsafe fn get_bool(this: *const Self, key: string_view, fallback: bool) -> bool {
-        let v = Self::get(this, key);
-        if Self::is_bool(v) { Self::as_bool(v) } else { fallback }
+    pub unsafe fn get_bool(&self, key: string_view, fallback: bool) -> bool {
+        let v = self.get(key);
+        if v.is_bool() { v.as_bool() } else { fallback }
     }
 
-    pub unsafe fn get_string(ret: *mut string, this: *const Self, key: string_view, fallback: string_view) {
-        let v = Self::get(this, key);
-        *ret = if Self::is_string(v) {
-            string::new_copy(Self::as_string(v))
+    pub unsafe fn get_string(&self, ret: Ptr<string>, key: string_view, fallback: string_view) {
+        let v = self.get(key);
+        *ret.m() = if v.is_string() {
+            string::new_copy(v.as_string())
         } else {
             string::with_string_view(fallback, rt::zeroed!(allocator<i8>))
         };
@@ -239,32 +236,32 @@ pub struct JsonParser {
 
 impl JsonParser {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).error); }
+    pub unsafe fn destroy(&self) { self.error.destroy(); }
 
     #[inline]
     pub unsafe fn new(text: string_view) -> Self { Self { text, pos: 0, line: 1, error: string::new() } }
 
     #[inline]
-    pub unsafe fn parse(this: *mut Self, out: *mut JsonValue, error: *mut string) -> bool {
-        Self::skip_whitespace(this);
-        if !Self::parse_value(this, out, 0) {
+    pub unsafe fn parse(&self, out: Ptr<JsonValue>, error: Ptr<string>) -> bool {
+        self.skip_whitespace();
+        if !self.parse_value(out, 0) {
             {
-                rt::temp!(t, string);
-                string_printf(
-                    t.p(),
-                    c"%d:%d: %s".as_ptr(),
-                    rt::va!((*this).line, Self::column(this), string::c_str_i8(&raw const (*this).error)),
+                rt::object!(
+                    string,
+                    t = string_printf(c"%d:%d: %s".p(), rt::va!(self.line, self.column(), self.error.c_str()))
                 );
-                string::assign_move(error, t.live());
+                error.assign_move(t);
             }
             return false;
         }
-        Self::skip_whitespace(this);
-        if (*this).pos != (*this).text.size() {
+        self.skip_whitespace();
+        if self.pos != self.text.size() {
             {
-                rt::temp!(t, string);
-                string_printf(t.p(), c"%d:%d: trailing characters".as_ptr(), rt::va!((*this).line, Self::column(this)));
-                string::assign_move(error, t.live());
+                rt::object!(
+                    string,
+                    t = string_printf(c"%d:%d: trailing characters".p(), rt::va!(self.line, self.column()))
+                );
+                error.assign_move(t);
             }
             return false;
         }
@@ -274,163 +271,162 @@ impl JsonParser {
     pub const MAX_DEPTH: i32 = 64;
 
     #[inline]
-    pub unsafe fn column(this: *const Self) -> i32 {
-        let line_start =
-            (*this).text.rfind_i8(b'\n' as i8, if (*this).pos == 0 { 0 } else { (*this).pos.wrapping_sub(1) });
+    pub unsafe fn column(&self) -> i32 {
+        let line_start = self.text.rfind_i8(b'\n' as i8, if self.pos == 0 { 0 } else { self.pos.wrapping_sub(1) });
         let start: usize = if line_start == usize::MAX { 0 } else { line_start.wrapping_add(1) };
-        ((*this).pos.wrapping_sub(start) as i32).wrapping_add(1)
+        (self.pos.wrapping_sub(start) as i32).wrapping_add(1)
     }
 
     #[inline]
-    pub unsafe fn skip_whitespace(this: *mut Self) {
-        while (*this).pos < (*this).text.size() {
-            let c = *(*this).text.index((*this).pos);
+    pub unsafe fn skip_whitespace(&self) {
+        while self.pos < self.text.size() {
+            let c = *self.text.index(self.pos);
             if c as u8 == b'\n' {
-                (*this).line = (*this).line.wrapping_add(1);
+                self.m().line = self.line.wrapping_add(1);
             }
             if c as u8 != b' ' && c != 9 && c as u8 != b'\n' && c != 13 {
                 break;
             }
-            (*this).pos = (*this).pos.wrapping_add(1);
+            self.m().pos = self.pos.wrapping_add(1);
         }
     }
 
     #[inline]
-    pub unsafe fn fail(this: *mut Self, message: *const i8) -> bool {
-        string::assign_str_2(&raw mut (*this).error, message);
+    pub unsafe fn fail(&self, message: Ptr<i8>) -> bool {
+        self.error.assign_str_2(message);
         false
     }
 
     #[inline]
-    pub unsafe fn parse_value(this: *mut Self, out: *mut JsonValue, depth: i32) -> bool {
+    pub unsafe fn parse_value(&self, out: Ptr<JsonValue>, depth: i32) -> bool {
         if depth > Self::MAX_DEPTH {
-            return Self::fail(this, c"nesting too deep".as_ptr());
+            return self.fail(c"nesting too deep".p());
         }
-        if (*this).pos >= (*this).text.size() {
-            return Self::fail(this, c"unexpected end of input".as_ptr());
+        if self.pos >= self.text.size() {
+            return self.fail(c"unexpected end of input".p());
         }
-        let c = *(*this).text.index((*this).pos);
+        let c = *self.text.index(self.pos);
         if c as u8 == b'{' {
-            return Self::parse_object(this, out, depth);
+            return self.parse_object(out, depth);
         }
         if c as u8 == b'[' {
-            return Self::parse_array(this, out, depth);
+            return self.parse_array(out, depth);
         }
         if c as u8 == b'"' {
-            (*out).type_ = JsonValueType::String;
-            return Self::parse_string(this, &raw mut (*out).string);
+            out.m().type_ = JsonValueType::String;
+            return self.parse_string(out.string.p());
         }
         if c as u8 == b't' || c as u8 == b'f' || c as u8 == b'n' {
-            return Self::parse_keyword(this, out);
+            return self.parse_keyword(out);
         }
         if c as u8 == b'-' || (c >= b'0' as i8 && c <= b'9' as i8) {
-            return Self::parse_number(this, out);
+            return self.parse_number(out);
         }
-        Self::fail(this, c"unexpected character".as_ptr())
+        self.fail(c"unexpected character".p())
     }
 
     #[inline]
-    pub unsafe fn parse_keyword(this: *mut Self, out: *mut JsonValue) -> bool {
-        let rest = (*this).text.substr_i8((*this).pos, usize::MAX);
-        if rest.starts_with_str_2(c"true".as_ptr()) {
-            (*this).pos = (*this).pos.wrapping_add(4);
-            (*out).type_ = JsonValueType::Bool;
-            (*out).bool_ = true;
+    pub unsafe fn parse_keyword(&self, out: Ptr<JsonValue>) -> bool {
+        let rest = self.text.substr_i8(self.pos, usize::MAX);
+        if rest.starts_with_str_2(c"true".p()) {
+            self.m().pos = self.pos.wrapping_add(4);
+            out.m().type_ = JsonValueType::Bool;
+            out.m().bool_ = true;
             return true;
         }
-        if rest.starts_with_str_2(c"false".as_ptr()) {
-            (*this).pos = (*this).pos.wrapping_add(5);
-            (*out).type_ = JsonValueType::Bool;
-            (*out).bool_ = false;
+        if rest.starts_with_str_2(c"false".p()) {
+            self.m().pos = self.pos.wrapping_add(5);
+            out.m().type_ = JsonValueType::Bool;
+            out.m().bool_ = false;
             return true;
         }
-        if rest.starts_with_str_2(c"null".as_ptr()) {
-            (*this).pos = (*this).pos.wrapping_add(4);
-            (*out).type_ = JsonValueType::Null;
+        if rest.starts_with_str_2(c"null".p()) {
+            self.m().pos = self.pos.wrapping_add(4);
+            out.m().type_ = JsonValueType::Null;
             return true;
         }
-        Self::fail(this, c"invalid literal".as_ptr())
+        self.fail(c"invalid literal".p())
     }
 
     #[inline]
-    pub unsafe fn parse_number(this: *mut Self, out: *mut JsonValue) -> bool {
-        let start = (*this).pos;
-        if *(*this).text.index((*this).pos) as u8 == b'-' {
-            (*this).pos = (*this).pos.wrapping_add(1);
+    pub unsafe fn parse_number(&self, out: Ptr<JsonValue>) -> bool {
+        let start = self.pos;
+        if *self.text.index(self.pos) as u8 == b'-' {
+            self.m().pos = self.pos.wrapping_add(1);
         }
         let digits = move || -> bool {
-            let before = (*this).pos;
-            while (*this).pos < (*this).text.size()
-                && *(*this).text.index((*this).pos) >= b'0' as i8
-                && *(*this).text.index((*this).pos) <= b'9' as i8
+            let before = self.pos;
+            while self.pos < self.text.size()
+                && *self.text.index(self.pos) >= b'0' as i8
+                && *self.text.index(self.pos) <= b'9' as i8
             {
-                (*this).pos = (*this).pos.wrapping_add(1);
+                self.m().pos = self.pos.wrapping_add(1);
             }
-            (*this).pos > before
+            self.pos > before
         };
         if !digits() {
-            return Self::fail(this, c"invalid number".as_ptr());
+            return self.fail(c"invalid number".p());
         }
-        if (*this).pos < (*this).text.size() && *(*this).text.index((*this).pos) as u8 == b'.' {
-            (*this).pos = (*this).pos.wrapping_add(1);
+        if self.pos < self.text.size() && *self.text.index(self.pos) as u8 == b'.' {
+            self.m().pos = self.pos.wrapping_add(1);
             if !digits() {
-                return Self::fail(this, c"invalid number".as_ptr());
+                return self.fail(c"invalid number".p());
             }
         }
-        if (*this).pos < (*this).text.size()
-            && (*(*this).text.index((*this).pos) as u8 == b'e' || *(*this).text.index((*this).pos) as u8 == b'E')
+        if self.pos < self.text.size()
+            && (*self.text.index(self.pos) as u8 == b'e' || *self.text.index(self.pos) as u8 == b'E')
         {
-            (*this).pos = (*this).pos.wrapping_add(1);
-            if (*this).pos < (*this).text.size()
-                && (*(*this).text.index((*this).pos) as u8 == b'+' || *(*this).text.index((*this).pos) as u8 == b'-')
+            self.m().pos = self.pos.wrapping_add(1);
+            if self.pos < self.text.size()
+                && (*self.text.index(self.pos) as u8 == b'+' || *self.text.index(self.pos) as u8 == b'-')
             {
-                (*this).pos = (*this).pos.wrapping_add(1);
+                self.m().pos = self.pos.wrapping_add(1);
             }
             if !digits() {
-                return Self::fail(this, c"invalid number".as_ptr());
+                return self.fail(c"invalid number".p());
             }
         }
         rt::scoped!(
             string,
             literal = string::with_string_view(
-                (*this).text.substr_i8(start, (*this).pos.wrapping_sub(start)),
+                self.text.substr_i8(start, self.pos.wrapping_sub(start)),
                 rt::zeroed!(allocator<i8>)
             )
         );
-        (*out).type_ = JsonValueType::Number;
-        (*out).number = strtod(string::c_str_i8(&raw const literal), ptr::null_mut());
+        out.m().type_ = JsonValueType::Number;
+        out.m().number = strtod(literal.c_str().raw(), ptr::null_mut());
         true
     }
 
     #[inline]
-    pub unsafe fn append_utf8(out: *mut string, code_point: u32) {
+    pub unsafe fn append_utf8(out: Ptr<string>, code_point: u32) {
         if code_point < 0x80 {
-            string::push_back(out, code_point as i8);
+            out.push_back(code_point as i8);
         } else if code_point < 0x800 {
-            string::push_back(out, (0xC0 | (code_point >> 6)) as i8);
-            string::push_back(out, (0x80 | (code_point & 0x3F)) as i8);
+            out.push_back((0xC0 | (code_point >> 6)) as i8);
+            out.push_back((0x80 | (code_point & 0x3F)) as i8);
         } else if code_point < 0x10000 {
-            string::push_back(out, (0xE0 | (code_point >> 12)) as i8);
-            string::push_back(out, (0x80 | ((code_point >> 6) & 0x3F)) as i8);
-            string::push_back(out, (0x80 | (code_point & 0x3F)) as i8);
+            out.push_back((0xE0 | (code_point >> 12)) as i8);
+            out.push_back((0x80 | ((code_point >> 6) & 0x3F)) as i8);
+            out.push_back((0x80 | (code_point & 0x3F)) as i8);
         } else {
-            string::push_back(out, (0xF0 | (code_point >> 18)) as i8);
-            string::push_back(out, (0x80 | ((code_point >> 12) & 0x3F)) as i8);
-            string::push_back(out, (0x80 | ((code_point >> 6) & 0x3F)) as i8);
-            string::push_back(out, (0x80 | (code_point & 0x3F)) as i8);
+            out.push_back((0xF0 | (code_point >> 18)) as i8);
+            out.push_back((0x80 | ((code_point >> 12) & 0x3F)) as i8);
+            out.push_back((0x80 | ((code_point >> 6) & 0x3F)) as i8);
+            out.push_back((0x80 | (code_point & 0x3F)) as i8);
         }
     }
 
     #[inline]
-    pub unsafe fn parse_hex4(this: *mut Self, out: *mut u32) -> bool {
-        if (*this).pos.wrapping_add(4) > (*this).text.size() {
-            return Self::fail(this, c"truncated \\u escape".as_ptr());
+    pub unsafe fn parse_hex4(&self, out: Ptr<u32>) -> bool {
+        if self.pos.wrapping_add(4) > self.text.size() {
+            return self.fail(c"truncated \\u escape".p());
         }
         let mut value: u32 = 0;
         for _ in 0..4i32 {
-            let v = (*this).pos;
-            (*this).pos = v.wrapping_add(1);
-            let c = *(*this).text.index(v);
+            let v = self.pos;
+            self.m().pos = v.wrapping_add(1);
+            let c = *self.text.index(v);
             value <<= 4;
             if c >= b'0' as i8 && c <= b'9' as i8 {
                 value |= (c as u32).wrapping_sub(b'0' as u32);
@@ -439,79 +435,79 @@ impl JsonParser {
             } else if c >= b'A' as i8 && c <= b'F' as i8 {
                 value |= (c as u32).wrapping_sub(b'A' as u32).wrapping_add(10);
             } else {
-                return Self::fail(this, c"invalid \\u escape".as_ptr());
+                return self.fail(c"invalid \\u escape".p());
             }
         }
-        *out = value;
+        *out.m() = value;
         true
     }
 
     #[inline]
-    pub unsafe fn parse_string(this: *mut Self, out: *mut string) -> bool {
-        (*this).pos = (*this).pos.wrapping_add(1); // opening quote
+    pub unsafe fn parse_string(&self, out: Ptr<string>) -> bool {
+        self.m().pos = self.pos.wrapping_add(1); // opening quote
         loop {
-            if (*this).pos >= (*this).text.size() {
-                return Self::fail(this, c"unterminated string".as_ptr());
+            if self.pos >= self.text.size() {
+                return self.fail(c"unterminated string".p());
             }
-            let v = (*this).pos;
-            (*this).pos = v.wrapping_add(1);
-            let c = *(*this).text.index(v);
+            let v = self.pos;
+            self.m().pos = v.wrapping_add(1);
+            let c = *self.text.index(v);
             if c as u8 == b'"' {
                 return true;
             }
             if c as u8 == b'\n' {
-                return Self::fail(this, c"newline in string".as_ptr());
+                return self.fail(c"newline in string".p());
             }
             if c != 92 {
-                string::push_back(out, c);
+                out.push_back(c);
                 continue;
             }
-            if (*this).pos >= (*this).text.size() {
-                return Self::fail(this, c"unterminated escape".as_ptr());
+            if self.pos >= self.text.size() {
+                return self.fail(c"unterminated escape".p());
             }
-            let v_2 = (*this).pos;
-            (*this).pos = v_2.wrapping_add(1);
-            let e = *(*this).text.index(v_2);
+            let v_2 = self.pos;
+            self.m().pos = v_2.wrapping_add(1);
+            let e = *self.text.index(v_2);
             match e as u8 {
                 b'"' => {
-                    string::push_back(out, b'"' as i8);
+                    out.push_back(b'"' as i8);
                 }
                 b'\\' => {
-                    string::push_back(out, 92);
+                    out.push_back(92);
                 }
                 b'/' => {
-                    string::push_back(out, b'/' as i8);
+                    out.push_back(b'/' as i8);
                 }
                 b'b' => {
-                    string::push_back(out, 8);
+                    out.push_back(8);
                 }
                 b'f' => {
-                    string::push_back(out, 12);
+                    out.push_back(12);
                 }
                 b'n' => {
-                    string::push_back(out, b'\n' as i8);
+                    out.push_back(b'\n' as i8);
                 }
                 b'r' => {
-                    string::push_back(out, 13);
+                    out.push_back(13);
                 }
                 b't' => {
-                    string::push_back(out, 9);
+                    out.push_back(9);
                 }
                 b'u' => {
                     let mut code_point: u32 = 0;
-                    if !Self::parse_hex4(this, &raw mut code_point) {
+                    if !self.parse_hex4(code_point.p()) {
                         return false;
                     }
                     if code_point >= 0xD800
                         && code_point < 0xDC00
-                        && (*this).pos.wrapping_add(6) <= (*this).text.size()
-                        && *(*this).text.index((*this).pos) == 92
-                        && *(*this).text.index((*this).pos.wrapping_add(1)) as u8 == b'u'
+                        && self.pos.wrapping_add(6) <= self.text.size()
+                        && *self.text.index(self.pos) == 92
+                        && *self.text.index(self.pos.wrapping_add(1)) as u8 == b'u'
                     {
-                        let saved_pos = (*this).pos;
-                        (*this).pos = (*this).pos.wrapping_add(2);
+                        let saved_pos = self.pos;
+                        self.m().pos = self.pos.wrapping_add(2);
                         let mut low: u32 = 0;
-                        if !Self::parse_hex4(this, &raw mut low) {
+                        if !self.parse_hex4(low.p()) {
                             return false;
                         }
                         if low >= 0xDC00 && low <= 0xDFFF {
@@ -519,95 +515,87 @@ impl JsonParser {
                                 .wrapping_add(code_point.wrapping_sub(0xD800) << 10)
                                 .wrapping_add(low.wrapping_sub(0xDC00));
                         } else {
-                            (*this).pos = saved_pos;
+                            self.m().pos = saved_pos;
                         }
                     }
                     Self::append_utf8(out, code_point);
                 }
-                _ => return Self::fail(this, c"invalid escape".as_ptr()),
+                _ => return self.fail(c"invalid escape".p()),
             }
         }
     }
 
     #[inline]
-    pub unsafe fn parse_array(this: *mut Self, out: *mut JsonValue, depth: i32) -> bool {
-        (*this).pos = (*this).pos.wrapping_add(1); // [
-        (*out).type_ = JsonValueType::Array;
-        Self::skip_whitespace(this);
-        if (*this).pos < (*this).text.size() && *(*this).text.index((*this).pos) as u8 == b']' {
-            (*this).pos = (*this).pos.wrapping_add(1);
+    pub unsafe fn parse_array(&self, out: Ptr<JsonValue>, depth: i32) -> bool {
+        self.m().pos = self.pos.wrapping_add(1); // [
+        out.m().type_ = JsonValueType::Array;
+        self.skip_whitespace();
+        if self.pos < self.text.size() && *self.text.index(self.pos) as u8 == b']' {
+            self.m().pos = self.pos.wrapping_add(1);
             return true;
         }
         loop {
-            Self::skip_whitespace(this);
-            vector::emplace_back_2(&raw mut (*out).array);
-            if !Self::parse_value(this, vector::back_mut(&raw mut (*out).array), depth.wrapping_add(1)) {
+            self.skip_whitespace();
+            out.array.emplace_back_2();
+            if !self.parse_value(out.array.back_mut(), depth.wrapping_add(1)) {
                 return false;
             }
-            Self::skip_whitespace(this);
-            if (*this).pos >= (*this).text.size() {
-                return Self::fail(this, c"unterminated array".as_ptr());
+            self.skip_whitespace();
+            if self.pos >= self.text.size() {
+                return self.fail(c"unterminated array".p());
             }
-            let v = (*this).pos;
-            (*this).pos = v.wrapping_add(1);
-            let c = *(*this).text.index(v);
+            let v = self.pos;
+            self.m().pos = v.wrapping_add(1);
+            let c = *self.text.index(v);
             if c as u8 == b']' {
                 return true;
             }
             if c as u8 != b',' {
-                return Self::fail(this, c"expected ',' or ']'".as_ptr());
+                return self.fail(c"expected ',' or ']'".p());
             }
         }
     }
 
     #[inline]
-    pub unsafe fn parse_object(this: *mut Self, out: *mut JsonValue, depth: i32) -> bool {
-        (*this).pos = (*this).pos.wrapping_add(1); // {
-        (*out).type_ = JsonValueType::Object;
-        Self::skip_whitespace(this);
-        if (*this).pos < (*this).text.size() && *(*this).text.index((*this).pos) as u8 == b'}' {
-            (*this).pos = (*this).pos.wrapping_add(1);
+    pub unsafe fn parse_object(&self, out: Ptr<JsonValue>, depth: i32) -> bool {
+        self.m().pos = self.pos.wrapping_add(1); // {
+        out.m().type_ = JsonValueType::Object;
+        self.skip_whitespace();
+        if self.pos < self.text.size() && *self.text.index(self.pos) as u8 == b'}' {
+            self.m().pos = self.pos.wrapping_add(1);
             return true;
         }
         loop {
-            Self::skip_whitespace(this);
-            if (*this).pos >= (*this).text.size() || *(*this).text.index((*this).pos) as u8 != b'"' {
-                return Self::fail(this, c"expected object key".as_ptr());
+            self.skip_whitespace();
+            if self.pos >= self.text.size() || *self.text.index(self.pos) as u8 != b'"' {
+                return self.fail(c"expected object key".p());
             }
             rt::scoped!(string, key = string::new());
-            if !Self::parse_string(this, &raw mut key) {
+            if !self.parse_string(key.p()) {
                 return false;
             }
-            Self::skip_whitespace(this);
-            if (*this).pos >= (*this).text.size() || *(*this).text.index((*this).pos) as u8 != b':' {
-                return Self::fail(this, c"expected ':'".as_ptr());
+            self.skip_whitespace();
+            if self.pos >= self.text.size() || *self.text.index(self.pos) as u8 != b':' {
+                return self.fail(c"expected ':'".p());
             }
-            (*this).pos = (*this).pos.wrapping_add(1);
-            Self::skip_whitespace(this);
-            VectorStringPairJsonValue::emplace_back_string_basic_string_json_value(
-                &raw mut (*out).object,
-                &raw mut key,
-                &mut rt::scoped(JsonValue::new()).0,
-            );
-            if !Self::parse_value(
-                this,
-                &raw mut (*VectorStringPairJsonValue::back_mut(&raw mut (*out).object)).second,
-                depth.wrapping_add(1),
-            ) {
+            self.m().pos = self.pos.wrapping_add(1);
+            self.skip_whitespace();
+            out.object.emplace_back_string_pair(key.p(), Ptr::to(&mut rt::scoped(JsonValue::new()).0));
+            if !self.parse_value(out.object.back_mut().second.p(), depth.wrapping_add(1)) {
                 return false;
             }
-            Self::skip_whitespace(this);
-            if (*this).pos >= (*this).text.size() {
-                return Self::fail(this, c"unterminated object".as_ptr());
+            self.skip_whitespace();
+            if self.pos >= self.text.size() {
+                return self.fail(c"unterminated object".p());
             }
-            let v = (*this).pos;
-            (*this).pos = v.wrapping_add(1);
-            let c = *(*this).text.index(v);
+            let v = self.pos;
+            self.m().pos = v.wrapping_add(1);
+            let c = *self.text.index(v);
             if c as u8 == b'}' {
                 return true;
             }
             if c as u8 != b',' {
-                return Self::fail(this, c"expected ',' or '}'".as_ptr());
+                return self.fail(c"expected ',' or '}'".p());
             }
         }
     }
@@ -615,87 +603,74 @@ impl JsonParser {
 
 impl rt::Destroy for JsonParser {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JsonParser) { JsonParser::destroy(this) }
+    unsafe fn destroy(this: *mut JsonParser) { JsonParser::destroy(&*this) }
 }
 
 impl JsonValue {
     /// Parses `text`; on error returns false and sets `error` ("line:col: msg").
-    pub unsafe fn parse(text: string_view, out: *mut Self, error: *mut string) -> bool {
-        Self::assign_move(out, &mut rt::scoped(Self::new()).0);
+    pub unsafe fn parse(text: string_view, out: Ptr<Self>, error: Ptr<string>) -> bool {
+        out.assign_move(Ptr::to(&mut rt::scoped(Self::new()).0));
         rt::scoped!(JsonParser, parser = JsonParser::new(text));
-        JsonParser::parse(&raw mut parser, out, error)
+        parser.parse(out, error)
     }
 
     /// Serializes back to compact JSON (for round-trip tests and dumps).
-    pub unsafe fn to_string(ret: *mut string, this: *const Self) {
-        match (*this).type_ {
+    pub unsafe fn to_string(&self, ret: Ptr<string>) {
+        match self.type_ {
             JsonValueType::Null => {
-                *ret = string::with_value(c"null".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"null".p(), rt::zeroed!(allocator<i8>));
             }
             JsonValueType::Bool => {
-                *ret = string::with_value(
-                    if (*this).bool_ { c"true".as_ptr() } else { c"false".as_ptr() },
-                    rt::zeroed!(allocator<i8>),
-                );
+                *ret.m() =
+                    string::with_value(if self.bool_ { c"true".p() } else { c"false".p() }, rt::zeroed!(allocator<i8>));
             }
             JsonValueType::Number => {
-                if isfinite_f64((*this).number)
-                    && (*this).number == rt::math::floor((*this).number)
-                    && rt::math::fabs((*this).number) < 1e15
+                if isfinite_f64(self.number)
+                    && self.number == rt::math::floor(self.number)
+                    && rt::math::fabs(self.number) < 1e15
                 {
-                    string_printf(ret, c"%lld".as_ptr(), rt::va!(rt::f64_to_i64((*this).number)));
+                    string_printf(ret, c"%lld".p(), rt::va!(rt::f64_to_i64(self.number)));
                     return;
                 }
-                string_printf(ret, c"%.17g".as_ptr(), rt::va!((*this).number));
+                string_printf(ret, c"%.17g".p(), rt::va!(self.number));
             }
             JsonValueType::String => {
-                json_quote(ret, string::to_basic_string_view(&raw const (*this).string));
+                json_quote(ret, self.string.to_basic_string_view());
             }
             JsonValueType::Array => {
-                rt::scoped!(string, out = string::with_value(c"[".as_ptr(), rt::zeroed!(allocator<i8>)));
+                rt::scoped!(string, out = string::with_value(c"[".p(), rt::zeroed!(allocator<i8>)));
                 let mut i: usize = 0;
-                while i < vector::size(&raw const (*this).array) {
-                    if i != 0 {
-                        string::add_assign_i8(&raw mut out, b',' as i8);
-                    }
+                while i < self.array.size() {
                     {
-                        rt::temp!(t, string);
-                        Self::to_string(t.p(), vector::index(&raw const (*this).array, i));
-                        string::add_assign(&raw mut out, t.live());
+                        if i != 0 {
+                            out.add_assign_i8(b',' as i8);
+                        }
+                        rt::object!(string, t = self.array.index(i).to_string());
+                        out.add_assign(t);
                     }
                     i += 1;
                 }
-                add_string_copy(ret, &raw const out, c"]".as_ptr());
+                add_string_copy(ret, out.p(), c"]".p());
             }
             JsonValueType::Object => {
-                rt::scoped!(string, out = string::with_value(c"{".as_ptr(), rt::zeroed!(allocator<i8>)));
+                rt::scoped!(string, out = string::with_value(c"{".p(), rt::zeroed!(allocator<i8>)));
                 let mut i: usize = 0;
-                while i < VectorStringPairJsonValue::size(&raw const (*this).object) {
-                    if i != 0 {
-                        string::add_assign_i8(&raw mut out, b',' as i8);
-                    }
+                while i < self.object.size() {
                     {
-                        rt::temp!(t, string);
-                        json_quote(
-                            t.p(),
-                            string::to_basic_string_view(
-                                &raw const (*VectorStringPairJsonValue::index(&raw const (*this).object, i)).first,
-                            ),
-                        );
-                        string::add_assign(&raw mut out, t.live());
-                    }
-                    string::add_assign_i8(&raw mut out, b':' as i8);
-                    {
-                        rt::temp!(t, string);
-                        Self::to_string(
-                            t.p(),
-                            &raw const (*VectorStringPairJsonValue::index(&raw const (*this).object, i)).second,
-                        );
-                        string::add_assign(&raw mut out, t.live());
+                        if i != 0 {
+                            out.add_assign_i8(b',' as i8);
+                        }
+                        {
+                            rt::object!(string, t = json_quote(self.object.index(i).first.to_basic_string_view()));
+                            out.add_assign(t);
+                        }
+                        out.add_assign_i8(b':' as i8);
+                        rt::object!(string, t = self.object.index(i).second.to_string());
+                        out.add_assign(t);
                     }
                     i += 1;
                 }
-                add_string_copy(ret, &raw const out, c"}".as_ptr());
+                add_string_copy(ret, out.p(), c"}".p());
             }
         }
     }

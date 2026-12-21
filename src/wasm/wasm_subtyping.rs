@@ -4,19 +4,17 @@
 //
 // From src/wasm/wasm-subtyping.cc, src/wasm/wasm-subtyping.h
 
-use std::ptr;
 use crate::lib::array::array;
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_2;
 use crate::src::base::logging::unreachable;
 use crate::src::base::strong_alias::eq;
-use crate::src::codegen::signature::FunctionSig;
-use crate::src::wasm::canonical_types::{TypeCanonicalizer, get_type_canonicalizer};
-use crate::src::wasm::struct_types::{StructType, StructTypeBase};
+use crate::src::wasm::canonical_types::get_type_canonicalizer;
 use crate::src::wasm::value_type::{
     CanonicalValueType, Exactness, GenericKind, HeapType, ModuleTypeIndex, NO_SUPER_TYPE, Nullability, RefTypeKind,
     StandardType, ValueType, ValueTypeBase, WASM_BOTTOM, WASM_TOP, generic_kind, is_null_kind,
 };
 use crate::src::wasm::wasm_module::{TypeDefinition, WasmModule, get_subtyping_depth};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Checks if {subtype}, defined in {module1}, is a subtype of {supertype},
 /// defined in {module2}.
@@ -49,8 +47,8 @@ use crate::src::wasm::wasm_module::{TypeDefinition, WasmModule, get_subtyping_de
 pub unsafe fn is_subtype_of_value_type_with_super_module(
     subtype: ValueType,
     supertype: ValueType,
-    sub_module: *const WasmModule,
-    super_module: *const WasmModule,
+    sub_module: Ptr<WasmModule>,
+    super_module: Ptr<WasmModule>,
 ) -> bool {
     if subtype.eq(supertype) && sub_module == super_module {
         return true;
@@ -61,7 +59,7 @@ pub unsafe fn is_subtype_of_value_type_with_super_module(
 /// Checks if {subtype} is a subtype of {supertype} (both defined in {module}).
 /// TODO(369369573): Make sure this overload is not misused.
 #[inline(always)]
-pub unsafe fn is_subtype_of_value_type(subtype: ValueType, supertype: ValueType, module: *const WasmModule) -> bool {
+pub unsafe fn is_subtype_of_value_type(subtype: ValueType, supertype: ValueType, module: Ptr<WasmModule>) -> bool {
     // If the types are trivially identical, exit early.
     if subtype.eq(supertype) {
         return true;
@@ -79,7 +77,7 @@ pub unsafe fn is_subtype_of(subtype: CanonicalValueType, supertype: CanonicalVal
 
 /// Checks if {subtype} is a subtype of {supertype} (both defined in {module}).
 #[inline(always)]
-pub unsafe fn is_heap_subtype_of(subtype: HeapType, supertype: HeapType, module: *const WasmModule) -> bool {
+pub unsafe fn is_heap_subtype_of(subtype: HeapType, supertype: HeapType, module: Ptr<WasmModule>) -> bool {
     // If the types are trivially identical, exit early.
     if subtype.eq(supertype) {
         return true;
@@ -88,22 +86,22 @@ pub unsafe fn is_heap_subtype_of(subtype: HeapType, supertype: HeapType, module:
 }
 
 #[inline(always)]
-pub unsafe fn heap_types_unrelated(heap1: HeapType, heap2: HeapType, module: *const WasmModule) -> bool {
-    if heap1.base.is_bottom() || heap2.base.is_bottom() {
+pub unsafe fn heap_types_unrelated(heap1: HeapType, heap2: HeapType, module: Ptr<WasmModule>) -> bool {
+    if heap1.is_bottom() || heap2.is_bottom() {
         return true;
     }
-    if heap1.base.is_top() || heap2.base.is_top() {
+    if heap1.is_top() || heap2.is_top() {
         return false;
     }
-    if !eq(heap1.base.is_shared(), heap2.base.is_shared()) {
+    if !eq(heap1.is_shared(), heap2.is_shared()) {
         return true;
     }
-    if heap1.base.can_be_i31() && heap2.base.can_be_i31() {
+    if heap1.can_be_i31() && heap2.can_be_i31() {
         return false;
     }
     let h1 = heap1.as_non_i31();
     let h2 = heap2.as_non_i31();
-    if h1.base.is_none_type() || h2.base.is_none_type() {
+    if h1.is_none_type() || h2.is_none_type() {
         return true;
     }
     !is_heap_subtype_of(h1, h2, module) && !is_heap_subtype_of(h2, h1, module)
@@ -113,90 +111,82 @@ pub unsafe fn heap_types_unrelated(heap1: HeapType, heap2: HeapType, module: *co
 #[derive(Clone, Copy)]
 pub struct TypeInModule {
     pub type_: ValueType,
-    pub module: *const WasmModule,
+    pub module: Ptr<WasmModule>,
 }
 
 impl TypeInModule {
     #[inline]
-    pub unsafe fn with_type(type_: ValueType, module: *const WasmModule) -> Self { Self { type_, module } }
+    pub unsafe fn with_type(type_: ValueType, module: Ptr<WasmModule>) -> Self { Self { type_, module } }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self::with_type(WASM_BOTTOM.base.to_value_type(), ptr::null()) }
+    pub unsafe fn new() -> Self { Self::with_type(WASM_BOTTOM.to_value_type(), Ptr::null()) }
 
     #[inline]
     pub unsafe fn eq(self, other: Self) -> bool { self.type_.eq(other.type_) && self.module == other.module }
 }
 
-pub unsafe fn equivalent_indices(index1: ModuleTypeIndex, index2: ModuleTypeIndex, module: *const WasmModule) -> bool {
+pub unsafe fn equivalent_indices(index1: ModuleTypeIndex, index2: ModuleTypeIndex, module: Ptr<WasmModule>) -> bool {
     if index1.eq(index2) {
         return true;
     }
-    if !index1.base.valid() || !index2.base.valid() {
+    if !index1.valid() || !index2.valid() {
         return false;
     }
-    WasmModule::canonical_type_id(module, index1).eq(WasmModule::canonical_type_id(module, index2))
+    module.canonical_type_id(index1).eq(module.canonical_type_id(index2))
 }
 
 pub unsafe fn valid_struct_subtype_definition(
     subtype_index: ModuleTypeIndex,
     supertype_index: ModuleTypeIndex,
-    module: *const WasmModule,
+    module: Ptr<WasmModule>,
 ) -> bool {
-    let sub_def = WasmModule::type_(module, subtype_index);
-    let super_def = WasmModule::type_(module, supertype_index);
-    let sub_struct = *(*sub_def).struct_type();
-    let super_struct = *(*super_def).struct_type();
-    if StructTypeBase::field_count(sub_struct as *const StructTypeBase)
-        < StructTypeBase::field_count(super_struct as *const StructTypeBase)
-    {
+    let sub_def = module.type_(subtype_index);
+    let super_def = module.type_(supertype_index);
+    let sub_struct = *sub_def.struct_type();
+    let super_struct = *super_def.struct_type();
+    if sub_struct.field_count() < super_struct.field_count() {
         return false;
     }
     let mut i: u32 = 0;
-    while i < StructTypeBase::field_count(super_struct as *const StructTypeBase) {
-        let sub_mut = StructTypeBase::mutability(sub_struct as *const StructTypeBase, i);
-        let super_mut = StructTypeBase::mutability(super_struct as *const StructTypeBase, i);
+    while i < super_struct.field_count() {
+        let sub_mut = sub_struct.mutability(i);
+        let super_mut = super_struct.mutability(i);
         if sub_mut != super_mut
-            || (sub_mut
-                && !equivalent_types(StructType::field(sub_struct, i), StructType::field(super_struct, i), module))
-            || (!sub_mut
-                && !is_subtype_of_value_type(
-                    StructType::field(sub_struct, i),
-                    StructType::field(super_struct, i),
-                    module,
-                ))
+            || (sub_mut && !equivalent_types(sub_struct.field(i), super_struct.field(i), module))
+            || (!sub_mut && !is_subtype_of_value_type(sub_struct.field(i), super_struct.field(i), module))
         {
             return false;
         }
         i += 1;
     }
-    if (*sub_def).descriptor.base.valid() {
+    if sub_def.descriptor.valid() {
         // If a type has a descriptor, its supertype must also have a descriptor,
         // and the supertype's descriptor must be a declared supertype of the
         // subtype's descriptor.
-        if !(*super_def).descriptor.base.valid() {
+        if !super_def.descriptor.valid() {
             return false;
         }
-        if !equivalent_indices(WasmModule::supertype(module, (*sub_def).descriptor), (*super_def).descriptor, module) {
+        if !equivalent_indices(module.supertype(sub_def.descriptor), super_def.descriptor, module) {
             return false;
         }
     } else {
         // If a type has no descriptor, its supertype must not have one either.
-        if (*super_def).descriptor.base.valid() {
+        if super_def.descriptor.valid() {
             return false;
         }
     }
-    if (*sub_def).describes.base.valid() {
+    if sub_def.describes.valid() {
         // If a type is a descriptor, its supertype must also be a descriptor, and
         // must describe a declared supertype of the subtype's described type.
-        if !(*super_def).describes.base.valid() {
+        if !super_def.describes.valid() {
             return false;
         }
-        if !equivalent_indices(WasmModule::supertype(module, (*sub_def).describes), (*super_def).describes, module) {
+        if !equivalent_indices(module.supertype(sub_def.describes), super_def.describes, module) {
             return false;
         }
     } else {
         // A type and its supertype must either both be descriptors, or both not.
-        if (*super_def).describes.base.valid() {
+        if super_def.describes.valid() {
             return false;
         }
     }
@@ -206,36 +196,36 @@ pub unsafe fn valid_struct_subtype_definition(
 pub unsafe fn valid_array_subtype_definition(
     subtype_index: ModuleTypeIndex,
     supertype_index: ModuleTypeIndex,
-    module: *const WasmModule,
+    module: Ptr<WasmModule>,
 ) -> bool {
-    let sub_array = *(*WasmModule::type_(module, subtype_index)).array_type();
-    let super_array = *(*WasmModule::type_(module, supertype_index)).array_type();
-    let sub_mut = (*sub_array).base.mutability();
-    let super_mut = (*super_array).base.mutability();
-    (sub_mut && super_mut && equivalent_types((*sub_array).element_type(), (*super_array).element_type(), module))
+    let sub_array = *module.type_(subtype_index).array_type();
+    let super_array = *module.type_(supertype_index).array_type();
+    let sub_mut = sub_array.mutability();
+    let super_mut = super_array.mutability();
+    (sub_mut && super_mut && equivalent_types(sub_array.element_type(), super_array.element_type(), module))
         || (!sub_mut
             && !super_mut
-            && is_subtype_of_value_type((*sub_array).element_type(), (*super_array).element_type(), module))
+            && is_subtype_of_value_type(sub_array.element_type(), super_array.element_type(), module))
 }
 
 pub unsafe fn valid_function_subtype_definition(
     subtype_index: ModuleTypeIndex,
     supertype_index: ModuleTypeIndex,
-    module: *const WasmModule,
+    module: Ptr<WasmModule>,
 ) -> bool {
-    let sub_func = (*WasmModule::type_(module, subtype_index)).function_sig;
-    let super_func = (*WasmModule::type_(module, supertype_index)).function_sig;
-    if FunctionSig::parameter_count_value_type(sub_func) != FunctionSig::parameter_count_value_type(super_func)
-        || FunctionSig::return_count(sub_func) != FunctionSig::return_count(super_func)
+    let sub_func = module.type_(subtype_index).function_sig;
+    let super_func = module.type_(supertype_index).function_sig;
+    if sub_func.parameter_count() != super_func.parameter_count()
+        || sub_func.return_count() != super_func.return_count()
     {
         return false;
     }
     let mut i: u32 = 0;
-    while (i as usize) < FunctionSig::parameter_count_value_type(sub_func) {
+    while (i as usize) < sub_func.parameter_count() {
         // Contravariance for params.
         if !is_subtype_of_value_type(
-            *FunctionSig::parameters(super_func).index(i as usize),
-            *FunctionSig::parameters(sub_func).index(i as usize),
+            *super_func.parameters().index(i as usize),
+            *sub_func.parameters().index(i as usize),
             module,
         ) {
             return false;
@@ -243,11 +233,11 @@ pub unsafe fn valid_function_subtype_definition(
         i = i.wrapping_add(1);
     }
     let mut i: u32 = 0;
-    while (i as usize) < FunctionSig::return_count(sub_func) {
+    while (i as usize) < sub_func.return_count() {
         // Covariance for returns.
         if !is_subtype_of_value_type(
-            *FunctionSig::returns(sub_func).index(i as usize),
-            *FunctionSig::returns(super_func).index(i as usize),
+            *sub_func.returns().index(i as usize),
+            *super_func.returns().index(i as usize),
             module,
         ) {
             return false;
@@ -260,13 +250,13 @@ pub unsafe fn valid_function_subtype_definition(
 pub unsafe fn valid_continuation_subtype_definition(
     subtype_index: ModuleTypeIndex,
     supertype_index: ModuleTypeIndex,
-    module: *const WasmModule,
+    module: Ptr<WasmModule>,
 ) -> bool {
-    let sub_cont = *(*WasmModule::type_(module, subtype_index)).cont_type();
-    let super_cont = *(*WasmModule::type_(module, supertype_index)).cont_type();
+    let sub_cont = *module.type_(subtype_index).cont_type();
+    let super_cont = *module.type_(supertype_index).cont_type();
     is_heap_subtype_of(
-        WasmModule::heap_type(module, (*sub_cont).contfun_typeindex()),
-        WasmModule::heap_type(module, (*super_cont).contfun_typeindex()),
+        module.heap_type(sub_cont.contfun_typeindex()),
+        module.heap_type(super_cont.contfun_typeindex()),
         module,
     )
 }
@@ -325,9 +315,7 @@ pub static VALUE_TYPE_LOOKUP_MAP: rt::Const<array<GenericKind, 31>> = rt::Const:
 
 #[inline]
 // DCHECK_LT(static_cast<int>(type), static_cast<int>(StandardType::kI32));
-pub unsafe fn to_generic_kind(type_: StandardType) -> GenericKind {
-    *array::<GenericKind, 31>::index(VALUE_TYPE_LOOKUP_MAP.p(), type_ as usize)
-}
+pub unsafe fn to_generic_kind(type_: StandardType) -> GenericKind { *VALUE_TYPE_LOOKUP_MAP.p().index(type_ as usize) }
 
 pub const NOT_RELATED_SENTINEL: u8 = 0xFF;
 
@@ -339,9 +327,7 @@ pub static CONDENSED_INDEX_LOOKUP_MAP: rt::Const<array<u8, 31>> = rt::Const::new
 });
 
 #[inline]
-pub unsafe fn condensed_index(type_: StandardType) -> u8 {
-    *array::<u8, 31>::index(CONDENSED_INDEX_LOOKUP_MAP.p(), type_ as usize)
-}
+pub unsafe fn condensed_index(type_: StandardType) -> u8 { *CONDENSED_INDEX_LOOKUP_MAP.p().index(type_ as usize) }
 
 /// A 2D map (type, type) -> bool indicating transitive subtype relationships.
 /// Keyed by "condensed" indices to save space.
@@ -473,10 +459,7 @@ pub unsafe fn subtype_lookup(sub: StandardType, super_: StandardType) -> bool {
     if super_condensed == NOT_RELATED_SENTINEL {
         return false;
     }
-    *array::index(
-        array::<array<bool, 17>, 17>::index(SUBTYPE_LOOKUP_MAP2.p(), sub_condensed as usize),
-        super_condensed as usize,
-    )
+    *SUBTYPE_LOOKUP_MAP2.p().index(sub_condensed as usize).index(super_condensed as usize)
 }
 
 /// A 2D map (type, type) -> type caching the lowest common supertype.
@@ -867,10 +850,7 @@ pub unsafe fn common_ancestor_lookup(t1: StandardType, t2: StandardType) -> Stan
     if t2_condensed == NOT_RELATED_SENTINEL {
         return StandardType::Top;
     }
-    *array::index(
-        array::<array<StandardType, 17>, 17>::index(COMMON_ANCESTOR_LOOKUP_MAP.p(), t1_condensed as usize),
-        t2_condensed as usize,
-    )
+    *COMMON_ANCESTOR_LOOKUP_MAP.p().index(t1_condensed as usize).index(t2_condensed as usize)
 }
 
 //
@@ -880,10 +860,10 @@ pub unsafe fn null_sentinel_impl(type_: HeapType) -> HeapType {
     let standard = upcast_to_standard_type(type_.base);
     for candidate in rt::values_in(NULL_SENTINEL_IMPL_CANDIDATES.p()) {
         if subtype_lookup(candidate, standard) {
-            return HeapType::generic(to_generic_kind(candidate), type_.base.is_shared());
+            return HeapType::generic(to_generic_kind(candidate), type_.is_shared());
         }
     }
-    if type_.base.is_string_view() {
+    if type_.is_string_view() {
         // TODO(12868): This special case reflects unresolved discussion. If string
         // views aren't nullable, they shouldn't really show up here at all.
         return type_;
@@ -909,20 +889,20 @@ pub unsafe fn is_generic_subtype_of_indexed_types(type_: ValueTypeBase) -> bool 
 pub unsafe fn valid_subtype_definition(
     subtype_index: ModuleTypeIndex,
     supertype_index: ModuleTypeIndex,
-    module: *const WasmModule,
+    module: Ptr<WasmModule>,
 ) -> bool {
-    let subtype = WasmModule::type_(module, subtype_index);
-    let supertype = WasmModule::type_(module, supertype_index);
-    if (*subtype).kind != (*supertype).kind {
+    let subtype = module.type_(subtype_index);
+    let supertype = module.type_(supertype_index);
+    if subtype.kind != supertype.kind {
         return false;
     }
-    if (*supertype).is_final {
+    if supertype.is_final {
         return false;
     }
-    if !eq((*subtype).is_shared, (*supertype).is_shared) {
+    if !eq(subtype.is_shared, supertype.is_shared) {
         return false;
     }
-    match (*subtype).kind {
+    match subtype.kind {
         TypeDefinition::FUNCTION => return valid_function_subtype_definition(subtype_index, supertype_index, module),
         TypeDefinition::STRUCT => return valid_struct_subtype_definition(subtype_index, supertype_index, module),
         TypeDefinition::ARRAY => return valid_array_subtype_definition(subtype_index, supertype_index, module),
@@ -933,61 +913,61 @@ pub unsafe fn valid_subtype_definition(
 }
 
 /// Common parts of the implementation for ValueType and CanonicalValueType.
-pub unsafe fn is_subtype_of_common_impl(subtype: ValueTypeBase, supertype: ValueTypeBase) -> optional<bool> {
+pub unsafe fn is_subtype_of_common_impl(subtype: ValueTypeBase, supertype: ValueTypeBase) -> optional_2<bool> {
     rt::dcheck!(!subtype.is_numeric() && !supertype.is_numeric());
     if subtype.is_bottom() {
-        return optional::from_value(true);
+        return optional_2::from_value(true);
     }
     if !eq(subtype.is_shared(), supertype.is_shared()) {
-        return optional::from_value(false);
+        return optional_2::from_value(false);
     }
     if subtype.can_be_i31() && !supertype.can_be_i31() {
-        return optional::from_value(false);
+        return optional_2::from_value(false);
     }
     if supertype.has_index() {
         if subtype.has_index() {
             // Only exact types can possibly be subtypes of other exact types.
             if supertype.is_exact() && !subtype.is_exact() {
-                return optional::from_value(false);
+                return optional_2::from_value(false);
             }
             // If both types are indexed, the specialized implementations need to
             // take care of it.
-            return optional::<bool>::new_bool();
+            return optional_2::new();
         }
         // Subtype is generic. It can only be a subtype if it is a none-type.
         if !is_generic_subtype_of_indexed_types(subtype) {
-            return optional::from_value(false);
+            return optional_2::from_value(false);
         }
     }
-    optional::from_value(subtype_lookup(upcast_to_standard_type(subtype), upcast_to_standard_type(supertype)))
+    optional_2::from_value(subtype_lookup(upcast_to_standard_type(subtype), upcast_to_standard_type(supertype)))
 }
 
 #[inline(never)]
 pub unsafe fn is_subtype_of_impl_heap_type(
     subtype: HeapType,
     supertype: HeapType,
-    sub_module: *const WasmModule,
-    super_module: *const WasmModule,
+    sub_module: Ptr<WasmModule>,
+    super_module: Ptr<WasmModule>,
 ) -> bool {
     rt::dcheck!(!subtype.eq(supertype) || sub_module != super_module);
-    let mut result = is_subtype_of_common_impl(subtype.base, supertype.base);
-    if result.base.base.base.base.base.has_value() {
-        return *optional::value_mut(&raw mut result);
+    let result = is_subtype_of_common_impl(subtype.base, supertype.base);
+    if result.has_value() {
+        return *result.value_mut();
     }
     rt::dcheck!(subtype.base.has_index() && supertype.base.has_index());
     let mut sub_index = subtype.ref_index();
-    let super_canon = WasmModule::canonical_type_id(super_module, supertype.ref_index());
+    let super_canon = super_module.canonical_type_id(supertype.ref_index());
     // Comparing canonicalized type indices handles both different modules
     // and different recgroups in the same module.
-    if supertype.base.is_exact() {
-        return WasmModule::canonical_type_id(sub_module, sub_index).eq(super_canon);
+    if supertype.is_exact() {
+        return sub_module.canonical_type_id(sub_index).eq(super_canon);
     }
     loop {
-        if WasmModule::canonical_type_id(sub_module, sub_index).eq(super_canon) {
+        if sub_module.canonical_type_id(sub_index).eq(super_canon) {
             return true;
         }
-        sub_index = WasmModule::supertype(sub_module, sub_index);
-        if !sub_index.base.valid() {
+        sub_index = sub_module.supertype(sub_index);
+        if !sub_index.valid() {
             break;
         }
     }
@@ -998,24 +978,24 @@ pub unsafe fn is_subtype_of_impl_heap_type(
 pub unsafe fn is_subtype_of_impl_value_type(
     subtype: ValueType,
     supertype: ValueType,
-    sub_module: *const WasmModule,
-    super_module: *const WasmModule,
+    sub_module: Ptr<WasmModule>,
+    super_module: Ptr<WasmModule>,
 ) -> bool {
     // Note: it seems tempting to handle <top> and the numeric types
     // with the lookup-based mechanism we'll ultimately call. But that would
     // require guarding the checks for nullability and sharedness behind
     // checks for being reftypes, so it would end up being more complicated,
     // not less.
-    if supertype.base.is_top() {
+    if supertype.is_top() {
         return true;
     }
-    if subtype.base.is_numeric() {
+    if subtype.is_numeric() {
         return subtype.eq(supertype);
     }
-    if supertype.base.is_numeric() {
-        return subtype.base.is_bottom();
+    if supertype.is_numeric() {
+        return subtype.is_bottom();
     }
-    if subtype.base.is_nullable() && !supertype.base.is_nullable() {
+    if subtype.is_nullable() && !supertype.is_nullable() {
         return false;
     }
     let sub_heap = subtype.heap_type();
@@ -1029,21 +1009,21 @@ pub unsafe fn is_subtype_of_impl_value_type(
 #[inline(never)]
 pub unsafe fn is_subtype_of_impl(subtype: CanonicalValueType, supertype: CanonicalValueType) -> bool {
     rt::dcheck!(!subtype.eq(supertype)); // Caller has checked.
-    if supertype.base.is_top() {
+    if supertype.is_top() {
         return true;
     }
-    if subtype.base.is_numeric() {
+    if subtype.is_numeric() {
         return false;
     }
-    if supertype.base.is_numeric() {
-        return subtype.base.is_bottom();
+    if supertype.is_numeric() {
+        return subtype.is_bottom();
     }
-    if subtype.base.is_nullable() && !supertype.base.is_nullable() {
+    if subtype.is_nullable() && !supertype.is_nullable() {
         return false;
     }
-    let mut result = is_subtype_of_common_impl(subtype.base, supertype.base);
-    if result.base.base.base.base.base.has_value() {
-        return *optional::value_mut(&raw mut result);
+    let result = is_subtype_of_common_impl(subtype.base, supertype.base);
+    if result.has_value() {
+        return *result.value_mut();
     }
     rt::dcheck!(subtype.base.has_index() && supertype.base.has_index());
     let sub_index = subtype.ref_index();
@@ -1052,10 +1032,10 @@ pub unsafe fn is_subtype_of_impl(subtype: CanonicalValueType, supertype: Canonic
     if sub_index.eq(super_index) {
         return true;
     }
-    if supertype.base.is_exact() {
+    if supertype.is_exact() {
         return false;
     }
-    TypeCanonicalizer::is_heap_subtype(get_type_canonicalizer(), sub_index, super_index)
+    get_type_canonicalizer().is_heap_subtype(sub_index, super_index)
 }
 
 /// Checks if type1, defined in module1, is equivalent with type2, defined in
@@ -1065,27 +1045,27 @@ pub unsafe fn is_subtype_of_impl(subtype: CanonicalValueType, supertype: Canonic
 /// - Two indexed heap types are equivalent iff they are iso-recursively
 ///   equivalent (aka their canonicalized indices are equal).
 #[inline(never)]
-pub unsafe fn equivalent_types(type1: ValueType, type2: ValueType, module: *const WasmModule) -> bool {
+pub unsafe fn equivalent_types(type1: ValueType, type2: ValueType, module: Ptr<WasmModule>) -> bool {
     if type1.eq(type2) {
         return true;
     }
-    if !type1.base.has_index() || !type2.base.has_index() {
+    if !type1.has_index() || !type2.has_index() {
         return type1.eq(type2);
     }
-    if type1.base.nullability() != type2.base.nullability() {
+    if type1.nullability() != type2.nullability() {
         return false;
     }
-    if type1.base.can_be_i31() != type2.base.can_be_i31() {
+    if type1.can_be_i31() != type2.can_be_i31() {
         return false;
     }
-    if type1.base.is_exact() != type2.base.is_exact() {
+    if type1.is_exact() != type2.is_exact() {
         return false;
     }
     rt::dcheck!(
         type1.base.has_index()
-            && WasmModule::has_type(module, type1.ref_index())
+            && module.has_type(type1.ref_index())
             && type2.base.has_index()
-            && WasmModule::has_type(module, type2.ref_index())
+            && module.has_type(type2.ref_index())
     );
     equivalent_indices(type1.ref_index(), type2.ref_index(), module)
 }
@@ -1094,40 +1074,39 @@ pub unsafe fn equivalent_types(type1: ValueType, type2: ValueType, module: *cons
 pub unsafe fn equivalent_types_with_module2(
     type1: ValueType,
     type2: ValueType,
-    module1: *const WasmModule,
-    module2: *const WasmModule,
+    module1: Ptr<WasmModule>,
+    module2: Ptr<WasmModule>,
 ) -> bool {
     if type1.eq(type2) && module1 == module2 {
         return true;
     }
-    if !type1.base.has_index() || !type2.base.has_index() {
+    if !type1.has_index() || !type2.has_index() {
         return type1.eq(type2);
     }
-    if type1.base.nullability() != type2.base.nullability() {
+    if type1.nullability() != type2.nullability() {
         return false;
     }
-    if type1.base.can_be_i31() != type2.base.can_be_i31() {
+    if type1.can_be_i31() != type2.can_be_i31() {
         return false;
     }
-    if type1.base.is_exact() != type2.base.is_exact() {
+    if type1.is_exact() != type2.is_exact() {
         return false;
     }
     rt::dcheck!(
         type1.base.has_index()
-            && WasmModule::has_type(module1, type1.ref_index())
+            && module1.has_type(type1.ref_index())
             && type2.base.has_index()
-            && WasmModule::has_type(module2, type2.ref_index())
+            && module2.has_type(type2.ref_index())
     );
-    WasmModule::canonical_type_id(module1, type1.ref_index())
-        .eq(WasmModule::canonical_type_id(module2, type2.ref_index()))
+    module1.canonical_type_id(type1.ref_index()).eq(module2.canonical_type_id(type2.ref_index()))
 }
 
 /// Returns the least common ancestor of two type indices, as a type index in
 /// {module1}.
-pub unsafe fn common_ancestor(type1: HeapType, type2: HeapType, module: *const WasmModule) -> HeapType {
+pub unsafe fn common_ancestor(type1: HeapType, type2: HeapType, module: Ptr<WasmModule>) -> HeapType {
     rt::dcheck!(type1.base.has_index() && type2.base.has_index());
-    let both_shared = type1.base.is_shared();
-    if !eq(both_shared, type2.base.is_shared()) {
+    let both_shared = type1.is_shared();
+    if !eq(both_shared, type2.is_shared()) {
         return HeapType { base: WASM_TOP.base.base };
     }
     let mut type_index1 = type1.ref_index();
@@ -1135,21 +1114,21 @@ pub unsafe fn common_ancestor(type1: HeapType, type2: HeapType, module: *const W
     let mut depth1 = get_subtyping_depth(module, type_index1);
     let mut depth2 = get_subtyping_depth(module, type_index2);
     while depth1 > depth2 {
-        type_index1 = WasmModule::supertype(module, type_index1);
+        type_index1 = module.supertype(type_index1);
         depth1 -= 1;
     }
     while depth2 > depth1 {
-        type_index2 = WasmModule::supertype(module, type_index2);
+        type_index2 = module.supertype(type_index2);
         depth2 -= 1;
     }
     rt::dcheck!(!type_index1.eq(NO_SUPER_TYPE));
     rt::dcheck!(!type_index2.eq(NO_SUPER_TYPE));
     while !type_index1.eq(NO_SUPER_TYPE) && !equivalent_indices(type_index1, type_index2, module) {
-        type_index1 = WasmModule::supertype(module, type_index1);
-        type_index2 = WasmModule::supertype(module, type_index2);
+        type_index1 = module.supertype(type_index1);
+        type_index2 = module.supertype(type_index2);
     }
     rt::dcheck!(type_index1.eq(NO_SUPER_TYPE) == type_index2.eq(NO_SUPER_TYPE));
-    let kind1 = type1.base.ref_type_kind();
+    let kind1 = type1.ref_type_kind();
     if !type_index1.eq(NO_SUPER_TYPE) {
         rt::dcheck!(kind1 == type2.base.ref_type_kind());
         return HeapType::index(type_index1, both_shared, kind1, Exactness::AnySubtype);
@@ -1165,15 +1144,15 @@ pub unsafe fn common_ancestor(type1: HeapType, type2: HeapType, module: *const W
 /// another heap type {type2}.
 pub unsafe fn common_ancestor_with_abstract(heap1: HeapType, heap2: HeapType) -> HeapType {
     rt::dcheck!(heap1.base.is_abstract_ref());
-    let is_shared = heap1.base.is_shared();
-    if !eq(is_shared, heap2.base.is_shared()) {
+    let is_shared = heap1.is_shared();
+    if !eq(is_shared, heap2.is_shared()) {
         return HeapType { base: WASM_TOP.base.base };
     }
     // If {heap2} is an indexed type, then {heap1} could be a subtype of it if
     // it is a none-type. In that case, {heap2} is the common ancestor.
-    let mut is_sub = is_subtype_of_common_impl(heap1.base, heap2.base);
+    let is_sub = is_subtype_of_common_impl(heap1.base, heap2.base);
     // DCHECK(is_sub.has_value());  // Guaranteed by {heap1.is_abstract_ref()}.
-    if *optional::value_mut(&raw mut is_sub) {
+    if *is_sub.value_mut() {
         return heap2;
     }
     // Otherwise, we can treat {heap2} like its generic supertype (e.g. any
@@ -1183,47 +1162,44 @@ pub unsafe fn common_ancestor_with_abstract(heap1: HeapType, heap2: HeapType) ->
     HeapType::generic(to_generic_kind(generic_ancestor), is_shared)
 }
 
-pub unsafe fn union_exactness(type1: HeapType, type2: HeapType, module: *const WasmModule) -> Exactness {
+pub unsafe fn union_exactness(type1: HeapType, type2: HeapType, module: Ptr<WasmModule>) -> Exactness {
     // The union of two types could be exact in these cases:
     // - if both types are exact and the same type index
     // - if one type is an exact indexed type, and the other is the matching
     //   none-type.
-    if type1.base.is_exact() {
-        if type2.base.is_exact() {
+    if type1.is_exact() {
+        if type2.is_exact() {
             let same = equivalent_indices(type1.ref_index(), type2.ref_index(), module);
             return if same { Exactness::Exact } else { Exactness::AnySubtype };
         }
         // Possibly compatible, actual subtyping check will follow.
-        if type2.base.is_none_type() {
+        if type2.is_none_type() {
             return Exactness::Exact;
         }
-    } else if type2.base.is_exact() {
-        if type1.base.is_none_type() {
+    } else if type2.is_exact() {
+        if type1.is_none_type() {
             return Exactness::Exact;
         }
     }
     Exactness::AnySubtype
 }
 
-pub unsafe fn union_(type1: ValueType, type2: ValueType, module: *const WasmModule) -> TypeInModule {
-    if WASM_TOP.base.eq(type1) || WASM_TOP.base.eq(type2) {
-        return TypeInModule::with_type(WASM_TOP.base.to_value_type(), module);
+pub unsafe fn union_(type1: ValueType, type2: ValueType, module: Ptr<WasmModule>) -> TypeInModule {
+    if WASM_TOP.eq(type1) || WASM_TOP.eq(type2) {
+        return TypeInModule::with_type(WASM_TOP.to_value_type(), module);
     }
-    if WASM_BOTTOM.base.eq(type1) {
+    if WASM_BOTTOM.eq(type1) {
         return TypeInModule::with_type(type2, module);
     }
-    if WASM_BOTTOM.base.eq(type2) {
+    if WASM_BOTTOM.eq(type2) {
         return TypeInModule::with_type(type1, module);
     }
-    if !type1.base.is_ref() || !type2.base.is_ref() {
-        return TypeInModule::with_type(if type1.eq(type2) { type1 } else { WASM_TOP.base.to_value_type() }, module);
+    if !type1.is_ref() || !type2.is_ref() {
+        return TypeInModule::with_type(if type1.eq(type2) { type1 } else { WASM_TOP.to_value_type() }, module);
     }
-    let nullability: Nullability = if type1.base.is_nullable() || type2.base.is_nullable() {
-        Nullability::Nullable
-    } else {
-        Nullability::NonNullable
-    };
-    let can_be_i31 = type1.base.can_be_i31() || type2.base.can_be_i31();
+    let nullability: Nullability =
+        if type1.is_nullable() || type2.is_nullable() { Nullability::Nullable } else { Nullability::NonNullable };
+    let can_be_i31 = type1.can_be_i31() || type2.can_be_i31();
     let heap1 = type1.heap_type().as_non_i31();
     let heap2 = type2.heap_type().as_non_i31();
     let exactness = union_exactness(heap1, heap2, module);
@@ -1233,9 +1209,9 @@ pub unsafe fn union_(type1: ValueType, type2: ValueType, module: *const WasmModu
             module,
         );
     }
-    let result_type: HeapType = if heap1.base.is_abstract_ref() {
+    let result_type: HeapType = if heap1.is_abstract_ref() {
         common_ancestor_with_abstract(heap1, heap2)
-    } else if heap2.base.is_abstract_ref() {
+    } else if heap2.is_abstract_ref() {
         common_ancestor_with_abstract(heap2, heap1)
     } else {
         common_ancestor(heap1, heap2, module)
@@ -1243,8 +1219,8 @@ pub unsafe fn union_(type1: ValueType, type2: ValueType, module: *const WasmModu
     // The type could only be kBottom if the input was kBottom but any kBottom
     // HeapType should be "normalized" to WASM_BOTTOM ValueType.
     rt::dcheck!(!result_type.eq(WASM_BOTTOM.to_heap_type()));
-    if result_type.base.is_top() {
-        return TypeInModule::with_type(WASM_TOP.base.to_value_type(), module);
+    if result_type.is_top() {
+        return TypeInModule::with_type(WASM_TOP.to_value_type(), module);
     }
     TypeInModule::with_type(
         ValueType::ref_maybe_null(result_type, nullability).as_can_be_i31(can_be_i31).as_exact(exactness),
@@ -1252,33 +1228,28 @@ pub unsafe fn union_(type1: ValueType, type2: ValueType, module: *const WasmModu
     )
 }
 
-pub unsafe fn intersection(type1: ValueType, type2: ValueType, module: *const WasmModule) -> TypeInModule {
-    if WASM_TOP.base.eq(type1) {
+pub unsafe fn intersection(type1: ValueType, type2: ValueType, module: Ptr<WasmModule>) -> TypeInModule {
+    if WASM_TOP.eq(type1) {
         return TypeInModule::with_type(type2, module);
     }
-    if WASM_TOP.base.eq(type2) {
+    if WASM_TOP.eq(type2) {
         return TypeInModule::with_type(type1, module);
     }
-    if !type1.base.is_ref() || !type2.base.is_ref() {
-        return TypeInModule::with_type(if type1.eq(type2) { type1 } else { WASM_BOTTOM.base.to_value_type() }, module);
+    if !type1.is_ref() || !type2.is_ref() {
+        return TypeInModule::with_type(if type1.eq(type2) { type1 } else { WASM_BOTTOM.to_value_type() }, module);
     }
-    if !eq(type1.base.is_shared(), type2.base.is_shared()) {
-        return TypeInModule::with_type(WASM_BOTTOM.base.to_value_type(), module);
+    if !eq(type1.is_shared(), type2.is_shared()) {
+        return TypeInModule::with_type(WASM_BOTTOM.to_value_type(), module);
     }
-    let nullability: Nullability = if type1.base.is_nullable() && type2.base.is_nullable() {
-        Nullability::Nullable
-    } else {
-        Nullability::NonNullable
-    };
-    let can_be_i31 = type1.base.can_be_i31() && type2.base.can_be_i31();
+    let nullability: Nullability =
+        if type1.is_nullable() && type2.is_nullable() { Nullability::Nullable } else { Nullability::NonNullable };
+    let can_be_i31 = type1.can_be_i31() && type2.can_be_i31();
     let heap1 = type1.heap_type().as_non_i31();
     let heap2 = type2.heap_type().as_non_i31();
     // A none-type without null and without i31 is uninhabited.
-    if matches!(nullability, Nullability::NonNullable)
-        && !can_be_i31
-        && (heap1.base.is_none_type() || heap2.base.is_none_type())
+    if matches!(nullability, Nullability::NonNullable) && !can_be_i31 && (heap1.is_none_type() || heap2.is_none_type())
     {
-        return TypeInModule::with_type(WASM_BOTTOM.base.to_value_type(), module);
+        return TypeInModule::with_type(WASM_BOTTOM.to_value_type(), module);
     }
     if is_heap_subtype_of(heap1, heap2, module) {
         return TypeInModule::with_type(type1.as_nullable(nullability).as_can_be_i31(can_be_i31), module);
@@ -1287,14 +1258,14 @@ pub unsafe fn intersection(type1: ValueType, type2: ValueType, module: *const Wa
         return TypeInModule::with_type(type2.as_nullable(nullability).as_can_be_i31(can_be_i31), module);
     }
     if matches!(nullability, Nullability::NonNullable) && !can_be_i31 {
-        return TypeInModule::with_type(WASM_BOTTOM.base.to_value_type(), module);
+        return TypeInModule::with_type(WASM_BOTTOM.to_value_type(), module);
     }
     // Check for common null/none representation.
     let null_type1 = to_null_sentinel(TypeInModule::with_type(type1, module));
     if null_type1.eq(to_null_sentinel(TypeInModule::with_type(type2, module))) {
         return TypeInModule::with_type(null_type1.as_nullable(nullability).as_can_be_i31(can_be_i31), module);
     }
-    TypeInModule::with_type(WASM_BOTTOM.base.to_value_type(), module)
+    TypeInModule::with_type(WASM_BOTTOM.to_value_type(), module)
 }
 
 /// Returns the matching abstract null type (none, nofunc, noextern, ...).
@@ -1309,12 +1280,12 @@ pub unsafe fn to_top_type(type_: ValueType) -> ValueType {
     let standard = upcast_to_standard_type(type_.base);
     for candidate in rt::values_in(TO_TOP_TYPE_CANDIDATES.p()) {
         if subtype_lookup(standard, candidate) {
-            return ValueType::generic(to_generic_kind(candidate), Nullability::Nullable, type_.base.is_shared());
+            return ValueType::generic(to_generic_kind(candidate), Nullability::Nullable, type_.is_shared());
         }
     }
-    if type_.base.is_string_view() {
+    if type_.is_string_view() {
         // TODO(12868): Unresolved discussion.
-        return WASM_TOP.base.to_value_type();
+        return WASM_TOP.to_value_type();
     }
     unreachable!()
 }

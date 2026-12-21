@@ -12,64 +12,67 @@
 use crate::include::v8_internal::CppHeapPointerTagRange;
 use crate::lib::array::array;
 use crate::lib::compare::{
-    Closure, CmpUnspecifiedParam, SYNTH_THREE_WAY_STATIC, eq_strong_ordering_2, eq_weak_ordering, strong_ordering,
-    weak_ordering,
+    CmpUnspecifiedParam, SYNTH_THREE_WAY_STATIC, eq_strong_ordering_2, eq_weak_ordering, strong_ordering, weak_ordering,
 };
-use crate::lib::memory::{allocator, default_delete, shared_ptr, unique_ptr};
-use crate::lib::optional::{optional, optional_2};
+use crate::lib::memory::{allocator, shared_ptr};
+use crate::lib::optional::optional_2;
 use crate::lib::ranges::transform_view;
-use crate::lib::thread::__thread_struct;
 use crate::lib::tree::{__tree_const_iterator, __tree_node};
 use crate::lib::tuple::{
     TupleArray, TupleBoolLoopLabel, TupleBoolMoveObjectWord32,
     TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter,
     TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable, TupleBytecodeOperandNamesOperandCpOffsetTable,
-    TupleBytecodeOperandNamesOperandIntegralConstant, TupleBytecodeOperandNamesOperand_2, TupleConstOrV,
-    TupleI16I32U16_2, TupleI16I32U8, TupleI16U32Label, TupleI16U8, TupleI32, TupleI32I32Label_2, TupleI32I32U32,
-    TupleI32IotaView, TupleI32NodeType, TupleImplBlock, TupleImplI16I32U8, TupleImplI16U8, TupleImplLoopLabel,
-    TupleImplRegisterRegisterRegisterSnapshot, TupleImplRegisterSnapshotUsize, TupleImplU32, TupleImplU8,
-    TupleImplUsize, TupleImplWord32ConstOrVObject, TupleImplWord32ConstOrVWord32, TupleImplWord32SmallVectorWord32,
-    TupleImplWord64ConstOrV, TupleInputMoveInputInput, TupleInputTaggedIndexTaggedI32,
-    TupleInputTaggedIndexTaggedTaggedIndex, TupleLeafBlock, TupleLeafThreadStruct, TupleLeafU8_1, TupleLeafValueType,
-    TupleLeafWord32_0, TupleLeafWord32_1, TupleLoadOpKindRegisterRepresentation, TupleLoadOpKindWriteBarrierKind,
-    TupleMaglevAssemblerCheckMapsWithMigration, TupleMaglevAssemblerMoveCheckMapsWithMigration,
-    TupleMaglevAssemblerMoveRegisterRegister_2, TupleMaglevAssemblerRegisterRegister_2, TupleObjectWord32ConstOrV,
-    TupleObjectWord32V, TupleObjectWord64ConstOrV, TupleOperationStateLiveness, TupleRegisterSnapshotRegisterRegister,
-    TupleStructTypeCheckForNull, TupleU32Ref, TupleVV, TupleWasmCode, __forward_args, __tuple_cat,
-    __tuple_compare_equal, __tuple_compare_equal_assert_condition_1_tuple, __tuple_compare_equal_tuple,
-    __tuple_compare_equal_tuple_1, __tuple_compare_equal_tuple_1_2, __tuple_impl_3, __tuple_leaf,
-    forward_as_tuple_with_4_args, get_0_4, get_0_move, get_0_tuple, get_0_tuple_2, get_1_4, get_1_move, get_1_tuple,
-    get_1_tuple_2, get_2_3, get_2_move, get_2_tuple, get_2_tuple_2, get_3, get_3_move, get_3_tuple, get_3_tuple_2,
-    get_4, get_4_2, get_copy_0, get_copy_0_11, get_copy_0_2, get_copy_0_3, get_copy_0_5, get_copy_0_6,
-    get_copy_0_tuple, get_copy_0_tuple_3, get_copy_1, get_copy_1_2, get_copy_1_3, get_copy_1_5, get_copy_1_6,
-    get_copy_1_move_2, get_copy_1_tuple, get_copy_1_tuple_3, get_copy_2_2, get_copy_2_4, get_copy_2_5, get_copy_2_6,
-    get_copy_2_move, get_copy_2_tuple, get_copy_3_2, get_copy_3_3, get_copy_3_4, get_copy_3_tuple, get_copy_4_2,
-    get_copy_4_tuple, get_copy_5, get_copy_bytecode_operand_names_operand,
-    get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand,
-    get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2,
-    get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3,
-    get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple,
-    get_copy_bytecode_operand_names_operand_tuple, get_copy_tuple_2, get_copy_tuple_6, get_mut_0, get_mut_0_5,
-    get_mut_1, get_mut_1_5, get_mut_2_2, get_mut_tuple_ref_3, get_register_snapshot, tuple, tuple_0, tuple_1_2,
-    tuple_1_3, tuple_1_4, tuple_1_5, tuple_2_2, tuple_2_3, tuple_4,
+    TupleBytecodeOperandNamesOperandIntegralConstant, TupleConstOrV, TupleI16I32U16_2, TupleI16I32U8, TupleI16U32Label,
+    TupleI16U8, TupleI32, TupleI32I32Label_2, TupleI32I32U32, TupleI32IotaView, TupleI32NodeType, TupleImplBlock,
+    TupleImplBytecodeOperandNamesOperand, TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter,
+    TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable,
+    TupleImplBytecodeOperandNamesOperandCpOffsetChar2, TupleImplBytecodeOperandNamesOperandCpOffsetMask,
+    TupleImplBytecodeOperandNamesOperandCpOffsetTable, TupleImplBytecodeOperandNamesOperandOnEqualCharacter,
+    TupleImplBytecodeOperandNamesOperandOnEqualCharacters, TupleImplBytecodeOperandNamesOperandOnFailure,
+    TupleImplBytecodeOperandNamesOperandOnFailure_2, TupleImplBytecodeOperandNamesOperandOnFailure_3,
+    TupleImplBytecodeOperandNamesOperandOnGreaterOrEqual, TupleImplBytecodeOperandNamesOperandOnInRange,
+    TupleImplBytecodeOperandNamesOperandOnLessThan, TupleImplBytecodeOperandNamesOperandOnNotEqualCharacter,
+    TupleImplBytecodeOperandNamesOperandOnNotEqualCharacters, TupleImplBytecodeOperandNamesOperandOnNotInRange,
+    TupleImplI16I32U8, TupleImplI16U8, TupleImplLoopLabel, TupleImplRegisterSnapshotUsize, TupleImplU32, TupleImplU8,
+    TupleImplUsize, TupleImplUsizeBytecodeOperandNamesOperand, TupleImplUsizeWord64, TupleImplWord32ConstOrVObject,
+    TupleImplWord32ConstOrVWord32, TupleImplWord32SmallVectorWord32, TupleImplWord64ConstOrV, TupleInputMoveInputInput,
+    TupleInputTaggedIndexTaggedI32, TupleInputTaggedIndexTaggedTaggedIndex, TupleLeafBlock, TupleLeafTrue,
+    TupleLeafU8_1, TupleLeafValueType, TupleLeafWord32_0, TupleLeafWord64ConstOrV0, TupleLeafWord64ConstOrV1,
+    TupleLoadOpKindRegisterRepresentation, TupleLoadOpKindWriteBarrierKind, TupleMaglevAssemblerCheckMapsWithMigration,
+    TupleMaglevAssemblerMoveCheckMapsWithMigration, TupleMaglevAssemblerMoveRegisterRegister_2,
+    TupleMaglevAssemblerRegisterRegister_2, TupleObjectWord32ConstOrV, TupleObjectWord32V, TupleObjectWord64ConstOrV,
+    TupleOperationStateLiveness, TupleRegisterSnapshotRegisterRegister, TupleStructTypeCheckForNull, TupleU32,
+    TupleU32Ref, TupleVV, TupleWasmCode, TupleWord64, __forward_args, __tuple_cat, __tuple_compare_equal,
+    __tuple_compare_equal_assert_condition_1_assert_condition, __tuple_compare_equal_tuple, __tuple_impl_3,
+    __tuple_leaf, forward_as_tuple_with_4_args, get_0_4, get_0_move, get_0_tuple, get_0_tuple_2, get_1_4, get_1_move,
+    get_1_tuple, get_1_tuple_2, get_2_3, get_2_move, get_2_tuple, get_2_tuple_2, get_3, get_3_move, get_3_tuple,
+    get_3_tuple_2, get_4, get_4_2, get_copy_0, get_copy_0_10, get_copy_0_2, get_copy_0_4, get_copy_0_5,
+    get_copy_0_tuple, get_copy_1, get_copy_1_2, get_copy_1_4, get_copy_1_5, get_copy_1_move, get_copy_1_tuple,
+    get_copy_2_2, get_copy_2_5, get_copy_2_6, get_copy_2_move, get_copy_2_tuple, get_copy_3_2, get_copy_3_3,
+    get_copy_3_4, get_copy_3_tuple, get_copy_4_2, get_copy_4_tuple, get_copy_5,
+    get_copy_bytecode_operand_names_operand_0,
+    get_copy_bytecode_operand_names_operand_0_bytecode_operand_names_operand,
+    get_copy_bytecode_operand_names_operand_0_bytecode_operand_names_operand_2,
+    get_copy_bytecode_operand_names_operand_1,
+    get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_2,
+    get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_3,
+    get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_4, get_copy_i32_0, get_copy_i32_1,
+    get_copy_ptr_0, get_copy_ptr_1, get_mut_0, get_mut_0_2, get_mut_1, get_mut_1_2, get_mut_2_2, get_mut_tuple_ref_2,
+    get_register_snapshot, tuple, tuple_0, tuple_1, tuple_1_2, tuple_1_3, tuple_1_4, tuple_2, tuple_3, tuple_4,
 };
-use crate::lib::type_traits::{
-    __invoke_bytecode_operand_names_operand_2,
-    __invoke_bytecode_operand_names_operand_bytecode_operand_names_operand_2, __invoke_move_5, __invoke_with_3_args_2,
-    __type_list, integral_constant,
-};
+use crate::lib::type_traits::{__invoke_deref_closure, __type_list, integral_constant};
 use crate::lib::utility::{
     PairWasmCodeVector, __integer_sequence, __integer_sequence_0, __integer_sequence_2, integer_sequence,
-    integer_sequence_0, integer_sequence_1, integer_sequence_10, integer_sequence_2, integer_sequence_4,
-    integer_sequence_5, integer_sequence_7, pair,
+    integer_sequence_10, integer_sequence_2, integer_sequence_3, integer_sequence_4, integer_sequence_5,
+    integer_sequence_7, pair,
 };
 use crate::lib::vector::vector;
-use crate::src::base::iterator::DerefClosureBlock;
+use crate::src::base::iterator::{DerefClosure, DerefClosureBlock};
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::strong_alias::{LazyDeoptOnThrow, SharedFlag};
 use crate::src::builtins::builtins_math_xsum::XsumResult;
+use crate::src::codegen::label;
 use crate::src::codegen::bailout_reason::AbortReason;
-use crate::src::codegen::label::Label;
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::codegen::x64::register_x64;
 use crate::src::codegen::x64::register_x64::XMMRegister;
@@ -78,23 +81,22 @@ use crate::src::common::globals::{
     NO_SOURCE_POSITION, TypedArrayAccessMode,
 };
 use crate::src::common::operation::Operation;
-use crate::src::compiler::{heap_refs, node};
+use crate::src::compiler::node;
 use crate::src::compiler::backend::instruction::InstructionOperand;
 use crate::src::compiler::common_operator::{DeoptimizeParameters, TrapId};
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::globals::StackCheckKind;
 use crate::src::compiler::heap_refs::{
     HeapObjectRef, InternalizedStringRef, JSTypedArrayRef, MapRef, NameRef, NativeContextRef, OptionalMapRef,
-    OptionalObjectRef, WeakHomomorphicFixedArrayRef, eq_object_ref,
+    OptionalObjectRef, WeakHomomorphicFixedArrayRef, eq, eq_object_ref,
 };
 use crate::src::compiler::node::{Control, Effect};
 use crate::src::compiler::simplified_operator::{
     ElementsTransition, ElementsTransitionWithMultipleSources, GrowFastElementsMode,
 };
-use crate::src::compiler::turboshaft::assembler;
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerDataViewLoweringReducerVariableReducer, AssemblerOpInterfaceDataViewLoweringReducerVariableReducer,
-    EmitProjectionReducer, LabelBase_2, LoopLabel_2, ScopedVar, Var,
+    EmitProjectionReducer, Label, LabelBase_2, LoopLabel_2, ScopedVar,
 };
 use crate::src::compiler::turboshaft::dead_code_elimination_reducer::OperationStateLiveness;
 use crate::src::compiler::turboshaft::deopt_data::FrameStateData;
@@ -124,31 +126,31 @@ use crate::src::compiler::wasm_compiler_definitions::{CheckForNull, WasmTypeChec
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::copies::lib::type_traits::{
     __invoke_fn_check_maps_with_migration_and_deopt, __invoke_fn_zone_label_ref_2, __invoke_fn_zone_label_ref_move,
-    __invoke_for_each_operand_closure,
+    __invoke_get_argument_values_as_tuple_closure,
+    __invoke_get_argument_values_as_tuple_closure_bytecode_operand_names_operand,
     __invoke_get_argument_values_as_tuple_closure_bytecode_operand_names_operand_bytecode_operand_names_operand,
+    __invoke_get_argument_values_as_tuple_closure_bytecode_operand_names_operand_bytecode_operand_names_operand_2,
     __invoke_get_argument_values_as_tuple_closure_bytecode_operand_names_operand_get_argument_values_as_tuple_closure,
-    __invoke_get_argument_values_as_tuple_closure_get_argument_values_as_tuple_closure, __invoke_hash_node_closure_i32,
-    __invoke_hash_node_closure_name_ref, __invoke_try_cse_closure, __invoke_try_cse_closure_2,
+    __invoke_get_argument_values_as_tuple_closure_get_argument_values_as_tuple_closure,
+    __invoke_get_argument_values_as_tuple_closure_get_argument_values_as_tuple_closure_2,
+    __invoke_try_cse_closure_try_cse_closure,
 };
 use crate::src::copies::lib::utility::{
     __integer_sequence_10, __integer_sequence_3, __integer_sequence_4, __integer_sequence_5, __integer_sequence_9,
     integer_sequence_12, integer_sequence_20, integer_sequence_6,
 };
 use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
-use crate::src::flags::flags_impl::Flag;
-use crate::src::handles::handles::Handle;
+use crate::src::handles::handles::Handle_2;
 use crate::src::interpreter::bytecode_flags_and_tokens::LiteralFlag;
 use crate::src::interpreter::bytecode_generator::SlotKind;
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::maglev::maglev_assembler::{MaglevAssembler, MapCompare, ZoneLabelRef};
-use crate::src::maglev::maglev_cse::HashNodeClosure;
 use crate::src::maglev::maglev_ir::{
     AssertCondition, BuiltinStringPrototypeCharCodeOrCodePointAtMode, CallWithSpreadArgsNoSpreadClosure,
-    CheckMapsWithMigration, CheckMapsWithMigrationAndDeopt, CheckType, CheckValueEqualsInt32,
-    ConstructWithSpreadArgsNoSpreadClosure, DeoptFrame, Float64Ieee754BinaryIeee754Function,
-    Float64Ieee754UnaryIeee754Function, Float64RoundKind, Float64ToSilencedFloat64, HandleNoHeapWritesInterrupt,
-    HasInPrototypeChain, Input, IsArrayLength, LoadType, NewConsString, Node, NumberConversionMode, PropertyKey,
-    RegisterSnapshot, StringEqualInputMode, ThrowReferenceErrorIfTdzHole, ValueNode,
+    CheckMapsWithMigration, CheckMapsWithMigrationAndDeopt, CheckType, ConstructWithSpreadArgsNoSpreadClosure,
+    DeoptFrame, Float64Ieee754BinaryIeee754Function, Float64Ieee754UnaryIeee754Function, Float64RoundKind,
+    Float64ToSilencedFloat64, HandleNoHeapWritesInterrupt, HasInPrototypeChain, Input, IsArrayLength, LoadType, Node,
+    NumberConversionMode, PropertyKey, RegisterSnapshot, StringEqualInputMode, ValueNode,
 };
 use crate::src::maglev::maglev_node_type::NodeType;
 use crate::src::maglev::maglev_post_hoc_optimizations_processors::TryCSEClosure;
@@ -166,10 +168,38 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedSmi, TaggedTaggedIndex};
 use crate::src::regexp::regexp_ast::StandardCharacterSet;
 use crate::src::regexp::regexp_bytecodes::{
-    Bytecode, BytecodeOperandNamesOperandCheckBitInTable, BytecodeOperandNamesOperandPushBacktrack,
-    BytecodeOperandsCheckBitInTable, BytecodeOperandsSkipUntilBitInTable, BytecodeOperandsSkipUntilChar,
-    BytecodeOperandsSkipUntilGtOrNotBitInTable, BytecodeOperandsSkipUntilOneOfMasked,
-    BytecodeOperandsSkipUntilOneOfMasked3, ForEachOperandClosure, ForEachOperandOfTypeClosure,
+    BytecodeOperandNamesOperandAdvanceCpAndGoto, BytecodeOperandNamesOperandAdvanceCurrentPosition,
+    BytecodeOperandNamesOperandAdvanceRegister, BytecodeOperandNamesOperandAndCheck4Chars,
+    BytecodeOperandNamesOperandAndCheckNot4Chars, BytecodeOperandNamesOperandBacktrack,
+    BytecodeOperandNamesOperandCheck4Chars, BytecodeOperandNamesOperandCheckAtStart,
+    BytecodeOperandNamesOperandCheckBitInTable, BytecodeOperandNamesOperandCheckCharacter,
+    BytecodeOperandNamesOperandCheckCharacterAfterAnd, BytecodeOperandNamesOperandCheckCharacterGT,
+    BytecodeOperandNamesOperandCheckCharacterInRange, BytecodeOperandNamesOperandCheckCharacterLT,
+    BytecodeOperandNamesOperandCheckCharacterNotInRange, BytecodeOperandNamesOperandCheckFixedLengthLoop,
+    BytecodeOperandNamesOperandCheckNot4Chars, BytecodeOperandNamesOperandCheckNotAtStart,
+    BytecodeOperandNamesOperandCheckNotBackRef, BytecodeOperandNamesOperandCheckNotBackRefBackward,
+    BytecodeOperandNamesOperandCheckNotBackRefNoCase, BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward,
+    BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode,
+    BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward, BytecodeOperandNamesOperandCheckNotCharacter,
+    BytecodeOperandNamesOperandCheckNotCharacterAfterAnd, BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd,
+    BytecodeOperandNamesOperandCheckPosition, BytecodeOperandNamesOperandCheckSpecialClassRanges,
+    BytecodeOperandNamesOperandClearRegisters, BytecodeOperandNamesOperandGoTo,
+    BytecodeOperandNamesOperandIfRegisterEqPos, BytecodeOperandNamesOperandIfRegisterGE,
+    BytecodeOperandNamesOperandIfRegisterLT, BytecodeOperandNamesOperandLoad2CurrentChars,
+    BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked, BytecodeOperandNamesOperandLoad4CurrentChars,
+    BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked, BytecodeOperandNamesOperandLoadCurrentCharacter,
+    BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked, BytecodeOperandNamesOperandPopRegister,
+    BytecodeOperandNamesOperandPushBacktrack, BytecodeOperandNamesOperandPushRegister,
+    BytecodeOperandNamesOperandReadCurrentPositionFromRegister,
+    BytecodeOperandNamesOperandReadStackPointerFromRegister, BytecodeOperandNamesOperandSetCurrentPositionFromEnd,
+    BytecodeOperandNamesOperandSetRegister, BytecodeOperandNamesOperandSkipUntilBitInTable,
+    BytecodeOperandNamesOperandSkipUntilChar, BytecodeOperandNamesOperandSkipUntilCharAnd,
+    BytecodeOperandNamesOperandSkipUntilCharOrChar, BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable,
+    BytecodeOperandNamesOperandSkipUntilOneOfMasked, BytecodeOperandNamesOperandSkipUntilOneOfMasked3,
+    BytecodeOperandNamesOperandWriteCurrentPositionToRegister, BytecodeOperandNamesOperandWriteStackPointerToRegister,
+    BytecodeOperandsCheckBitInTable, BytecodeOperandsCheckNotCharacterAfterMinusAnd,
+    BytecodeOperandsSkipUntilBitInTable, BytecodeOperandsSkipUntilChar, BytecodeOperandsSkipUntilGtOrNotBitInTable,
+    BytecodeOperandsSkipUntilOneOfMasked, BytecodeOperandsSkipUntilOneOfMasked3,
 };
 use crate::src::regexp::regexp_code_generator::GetArgumentValuesAsTupleClosure;
 use crate::src::regexp::regexp_macro_assembler::StackCheckFlag;
@@ -179,282 +209,161 @@ use crate::src::utils::boxed_float::Float64;
 use crate::src::wasm::struct_types::StructType;
 use crate::src::wasm::value_type::{ModuleTypeIndex, ValueType};
 use crate::src::wasm::wasm_code_manager::NativeModule;
-use crate::src::zone::zone_compact_set::{ZoneCompactSet, eq};
+use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use crate::src::zone::zone_containers::ZoneVector;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::tuple::{__tuple_impl, tuple_2};
-
-#[inline]
-pub unsafe fn __tuple_compare_equal_bool(__x: *const TupleBool, __y: *const tuple_1_2<*mut bool>) -> bool {
-    __tuple_compare_equal(__x, __y) && *get_copy_bool_bool(__x) == *get_copy_tuple_2(__y)
-}
+use crate::lib::tuple::__tuple_impl;
 
 #[inline]
 pub unsafe fn __tuple_compare_equal_instruction_operand_1(
-    __x: *const tuple_2_2<*const InstructionOperand, *const InstructionOperand>,
-    __y: *const tuple_2_2<*const InstructionOperand, *const InstructionOperand>,
+    __x: Ptr<tuple_2<Ptr<InstructionOperand>, Ptr<InstructionOperand>>>,
+    __y: Ptr<tuple_2<Ptr<InstructionOperand>, Ptr<InstructionOperand>>>,
 ) -> bool {
-    __tuple_compare_equal(__x, __y) && InstructionOperand::eq(get_copy_0_2(__x), get_copy_0_2(__y))
+    __tuple_compare_equal(__x, __y) && (*get_copy_0(__x)).eq(get_copy_0(__y))
 }
 
 #[inline]
-pub unsafe fn __tuple_compare_equal_i32_1(__x: *const TupleI32NodeType, __y: *const TupleI32NodeType) -> bool {
-    __tuple_compare_equal(__x, __y) && *get_copy_0_6(__x) == *get_copy_0_6(__y)
+pub unsafe fn __tuple_compare_equal_i32_1(__x: Ptr<TupleI32NodeType>, __y: Ptr<TupleI32NodeType>) -> bool {
+    __tuple_compare_equal(__x, __y) && *get_copy_0_5(__x) == *get_copy_0_5(__y)
 }
 
 #[inline]
-pub unsafe fn __tuple_compare_equal_u32(__x: *const TupleI32NodeType, __y: *const TupleU32Ref) -> bool {
-    __tuple_compare_equal(__x, __y) && *get_copy_0_6(__x) as u32 == *get_copy_0_11(__y)
+pub unsafe fn __tuple_compare_equal_u32(__x: Ptr<TupleI32NodeType>, __y: Ptr<TupleU32Ref>) -> bool {
+    __tuple_compare_equal(__x, __y) && *get_copy_0_5(__x) as u32 == *get_copy_0_10(__y)
 }
 
 #[inline]
-pub unsafe fn __tuple_compare_equal_i32_1_2(__x: *const tuple_1_3, __y: *const tuple_1_3) -> bool {
-    __tuple_compare_equal(__x, __y) && *get_copy_tuple_6(__x) == *get_copy_tuple_6(__y)
+pub unsafe fn __tuple_compare_equal_float64(__x: Ptr<TupleFloat64>, __y: Ptr<TupleFloat64>) -> bool {
+    __tuple_compare_equal(__x, __y) && (*get_copy_float64_0(__x)).eq(*get_copy_float64_0(__y))
 }
 
 #[inline]
-pub unsafe fn __tuple_compare_equal_deoptimize_reason(
-    __x: *const TupleDeoptimizeReason,
-    __y: *const tuple_1_2<*mut DeoptimizeReason>,
+pub unsafe fn __tuple_compare_equal_heap_object_ref(
+    __x: Ptr<TupleHeapObjectRef>,
+    __y: Ptr<TupleHeapObjectRef>,
 ) -> bool {
-    __tuple_compare_equal(__x, __y) && *get_copy_deoptimize_reason(__x) == *get_copy_tuple_2(__y)
+    __tuple_compare_equal(__x, __y)
+        && eq_object_ref(get_copy_heap_object_ref_0(__x).base, get_copy_heap_object_ref_0(__y).base)
 }
 
-#[inline]
-pub unsafe fn __tuple_compare_equal_elements_kind_ref(
-    __x: *const TupleElementsKind,
-    __y: *const tuple_1_2<*mut ElementsKind>,
-) -> bool {
-    __tuple_compare_equal(__x, __y) && *get_copy_elements_kind(__x) == *get_copy_tuple_2(__y)
-}
-
-#[inline]
-pub unsafe fn __tuple_compare_equal_elements_kind_tuple(
-    __x: *const TupleElementsKind,
-    __y: *const TupleElementsKind,
-) -> bool {
-    __tuple_compare_equal(__x, __y) && *get_copy_elements_kind(__x) == *get_copy_elements_kind(__y)
-}
-
-#[inline]
-pub unsafe fn __tuple_compare_equal_typed_array_access_mode_move(
-    __x: *const TupleTypedArrayAccessMode,
-    __y: *const tuple_1_2<*mut TypedArrayAccessMode>,
-) -> bool {
-    __tuple_compare_equal(__x, __y) && *get_copy_typed_array_access_mode(__x) == *get_copy_tuple_2(__y)
-}
-
-#[inline]
-pub unsafe fn __tuple_compare_equal_typed_array_access_mode_tuple(
-    __x: *const TupleTypedArrayAccessMode,
-    __y: *const TupleTypedArrayAccessMode,
-) -> bool {
-    __tuple_compare_equal(__x, __y) && *get_copy_typed_array_access_mode(__x) == *get_copy_typed_array_access_mode(__y)
-}
-
-#[inline]
-pub unsafe fn __tuple_compare_equal_map_ref(
-    __x: *const TupleMapRef,
-    __y: *const tuple_1_2<*mut ZoneCompactSet<MapRef>>,
-) -> bool {
-    __tuple_compare_equal(__x, __y) && eq(*get_copy_map_ref_zone_compact_set(__x), *get_copy_tuple_2(__y))
-}
-
-#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn __tuple_compare_equal_internalized_string_ref(
-    __x: *const TupleInternalizedStringRef,
-    __y: *const tuple_2<*mut InternalizedStringRef, *mut DeoptimizeReason>,
+    __x: Ptr<TupleInternalizedStringRef>,
+    __y: Ptr<TupleInternalizedStringRef>,
 ) -> bool {
     __tuple_compare_equal(__x, __y)
         && eq_object_ref(
-            (*get_copy_internalized_string_ref_0(__x)).base.base.base.base,
-            (*get_copy_0(__y)).base.base.base.base,
+            get_copy_internalized_string_ref_0(__x).base.base.base.base,
+            get_copy_internalized_string_ref_0(__y).base.base.base.base,
         )
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn __tuple_compare_equal_js_typed_array_ref_ref_1(
-    __x: *const TupleJSTypedArrayRef,
-    __y: *const tuple_2<*mut JSTypedArrayRef, *mut ElementsKind>,
+    __x: Ptr<TupleJSTypedArrayRef>,
+    __y: Ptr<tuple_2<Ptr<JSTypedArrayRef>, Ptr<ElementsKind>>>,
 ) -> bool {
     __tuple_compare_equal(__x, __y)
-        && eq_object_ref(
-            (*get_copy_js_typed_array_ref_0(__x)).base.base.base.base,
-            (*get_copy_0(__y)).base.base.base.base,
-        )
+        && eq_object_ref(get_copy_js_typed_array_ref_0(__x).base.base.base.base, get_copy_0(__y).base.base.base.base)
 }
 
 #[inline]
 pub unsafe fn __tuple_compare_equal_js_typed_array_ref_tuple_1(
-    __x: *const TupleJSTypedArrayRef,
-    __y: *const TupleJSTypedArrayRef,
+    __x: Ptr<TupleJSTypedArrayRef>,
+    __y: Ptr<TupleJSTypedArrayRef>,
 ) -> bool {
     __tuple_compare_equal(__x, __y)
         && eq_object_ref(
-            (*get_copy_js_typed_array_ref_0(__x)).base.base.base.base,
-            (*get_copy_js_typed_array_ref_0(__y)).base.base.base.base,
+            get_copy_js_typed_array_ref_0(__x).base.base.base.base,
+            get_copy_js_typed_array_ref_0(__y).base.base.base.base,
         )
 }
 
 #[inline]
 pub unsafe fn __tuple_compare_equal_name_ref_move_1(
-    __x: *const tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>,
-    __y: *const tuple_4<*mut NameRef, *mut WeakHomomorphicFixedArrayRef, *mut i32, *mut CheckType>,
+    __x: Ptr<tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>>,
+    __y: Ptr<tuple_4<Ptr<NameRef>, Ptr<WeakHomomorphicFixedArrayRef>, Ptr<i32>, Ptr<CheckType>>>,
 ) -> bool {
-    __tuple_compare_equal(__x, __y)
-        && eq_object_ref((*get_copy_0_3(__x)).base.base, (*get_copy_name_ref_move(__y)).base.base)
+    __tuple_compare_equal(__x, __y) && eq_object_ref(get_copy_0_2(__x).base.base, get_copy_name_ref_move(__y).base.base)
 }
 
 #[inline]
 pub unsafe fn __tuple_compare_equal_name_ref_tuple_1(
-    __x: *const tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>,
-    __y: *const tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>,
+    __x: Ptr<tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>>,
+    __y: Ptr<tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>>,
 ) -> bool {
-    __tuple_compare_equal(__x, __y) && eq_object_ref((*get_copy_0_3(__x)).base.base, (*get_copy_0_3(__y)).base.base)
+    __tuple_compare_equal(__x, __y) && eq_object_ref(get_copy_0_2(__x).base.base, get_copy_0_2(__y).base.base)
 }
 
 #[inline]
-pub unsafe fn __tuple_compare_equal_name_ref_ref(
-    __x: *const TupleNameRef,
-    __y: *const tuple_1_2<*mut NameRef>,
+pub unsafe fn __tuple_compare_equal_register_1(
+    __x: Ptr<TupleRegisterNodeType>,
+    __y: Ptr<TupleRegisterNodeType>,
 ) -> bool {
-    __tuple_compare_equal(__x, __y)
-        && eq_object_ref((*get_copy_name_ref(__x)).base.base, (*get_copy_tuple_2(__y)).base.base)
+    __tuple_compare_equal(__x, __y) && (*get_copy_register_node_type_0(__x)).eq(*get_copy_register_node_type_0(__y))
 }
 
 #[inline]
-pub unsafe fn __tuple_compare_equal_builtin_string_prototype_char_code_or_code_point_at_mode_move(
-    __x: *const TupleBuiltinStringPrototypeCharCodeOrCodePointAtMode,
-    __y: *const tuple_1_2<*mut BuiltinStringPrototypeCharCodeOrCodePointAtMode>,
-) -> bool {
-    __tuple_compare_equal(__x, __y)
-        && *get_copy_builtin_string_prototype_char_code_or_code_point_at_mode(__x) == *get_copy_tuple_2(__y)
-}
-
-#[inline]
-pub unsafe fn __tuple_compare_equal_builtin_string_prototype_char_code_or_code_point_at_mode_tuple(
-    __x: *const TupleBuiltinStringPrototypeCharCodeOrCodePointAtMode,
-    __y: *const TupleBuiltinStringPrototypeCharCodeOrCodePointAtMode,
-) -> bool {
-    __tuple_compare_equal(__x, __y)
-        && *get_copy_builtin_string_prototype_char_code_or_code_point_at_mode(__x)
-            == *get_copy_builtin_string_prototype_char_code_or_code_point_at_mode(__y)
-}
-
-#[inline]
-pub unsafe fn __tuple_compare_equal_check_type_tuple_1(
-    __x: *const tuple<CheckType, InstanceType, InstanceType>,
-    __y: *const tuple<*const CheckType, *const InstanceType, *const InstanceType>,
-) -> bool {
-    __tuple_compare_equal(__x, __y) && *get_copy_0_tuple(__x) == *get_copy_0_tuple_3(__y)
-}
-
-#[inline]
-pub unsafe fn __tuple_compare_equal_check_type_move_1(
-    __x: *const tuple<CheckType, InstanceType, InstanceType>,
-    __y: *const tuple<*mut CheckType, *mut InstanceType, *mut InstanceType>,
-) -> bool {
-    __tuple_compare_equal(__x, __y) && *get_copy_0_tuple(__x) == *get_copy_0_tuple_3(__y)
-}
-
-#[inline]
-pub unsafe fn __tuple_compare_equal_check_type_tuple_1_2(
-    __x: *const tuple<CheckType, InstanceType, InstanceType>,
-    __y: *const tuple<CheckType, InstanceType, InstanceType>,
+pub unsafe fn __tuple_compare_equal_check_type_1(
+    __x: Ptr<tuple<CheckType, InstanceType, InstanceType>>,
+    __y: Ptr<tuple<CheckType, InstanceType, InstanceType>>,
 ) -> bool {
     __tuple_compare_equal(__x, __y) && *get_copy_0_tuple(__x) == *get_copy_0_tuple(__y)
 }
 
 #[inline]
-pub unsafe fn __tuple_compare_equal_ieee754_function(
-    __x: *const TupleIeee754Function,
-    __y: *const tuple_1_2<*mut Float64Ieee754BinaryIeee754Function>,
+pub unsafe fn __tuple_compare_equal_value_node(
+    __x: Ptr<tuple_3<Ptr<ValueNode>>>,
+    __y: Ptr<tuple_3<Ptr<ValueNode>>>,
 ) -> bool {
-    __tuple_compare_equal(__x, __y) && *get_copy_ieee754_function(__x) == *get_copy_tuple_2(__y)
-}
-
-#[inline]
-pub unsafe fn __tuple_compare_equal_ieee754_function_2(
-    __x: *const TupleIeee754Function_2,
-    __y: *const tuple_1_2<*mut Float64Ieee754UnaryIeee754Function>,
-) -> bool {
-    __tuple_compare_equal(__x, __y) && *get_copy_ieee754_function_2(__x) == *get_copy_tuple_2(__y)
-}
-
-#[inline]
-pub unsafe fn __tuple_compare_equal_load_type(__x: *const TupleLoadType, __y: *const TupleLoadType) -> bool {
-    __tuple_compare_equal(__x, __y) && *get_copy_load_type(__x) == *get_copy_load_type(__y)
-}
-
-#[inline]
-pub unsafe fn __tuple_compare_equal_number_conversion_mode(
-    __x: *const TupleNumberConversionMode,
-    __y: *const tuple_1_2<*mut NumberConversionMode>,
-) -> bool {
-    __tuple_compare_equal(__x, __y) && *get_copy_number_conversion_mode(__x) == *get_copy_tuple_2(__y)
-}
-
-#[inline]
-pub unsafe fn __tuple_compare_equal_string_equal_input_mode(
-    __x: *const TupleStringEqualInputMode,
-    __y: *const tuple_1_2<*mut StringEqualInputMode>,
-) -> bool {
-    __tuple_compare_equal(__x, __y) && *get_copy_string_equal_input_mode(__x) == *get_copy_tuple_2(__y)
-}
-
-#[inline]
-pub unsafe fn __tuple_compare_equal_value_node(__x: *const TupleValueNode, __y: *const TupleValueNode) -> bool {
-    __tuple_compare_equal(__x, __y) && *get_copy_value_node_0(__x) == *get_copy_value_node_0(__y)
+    __tuple_compare_equal(__x, __y) && *get_copy_i32_0(__x) == *get_copy_i32_0(__y)
 }
 
 #[inline]
 pub unsafe fn __tuple_compare_equal_instruction_operand_2(
-    __x: *const tuple_2_2<*const InstructionOperand, *const InstructionOperand>,
-    __y: *const tuple_2_2<*const InstructionOperand, *const InstructionOperand>,
+    __x: Ptr<tuple_2<Ptr<InstructionOperand>, Ptr<InstructionOperand>>>,
+    __y: Ptr<tuple_2<Ptr<InstructionOperand>, Ptr<InstructionOperand>>>,
 ) -> bool {
-    __tuple_compare_equal_instruction_operand_1(__x, __y)
-        && InstructionOperand::eq(get_copy_1_2(__x), get_copy_1_2(__y))
+    __tuple_compare_equal_instruction_operand_1(__x, __y) && (*get_copy_1(__x)).eq(get_copy_1(__y))
 }
 
 #[inline]
 pub unsafe fn __tuple_compare_equal_i32_2(
-    __x: *const TupleI32MaybeAssignedFlag,
-    __y: *const TupleI32MaybeAssignedFlag,
+    __x: Ptr<TupleI32DeoptimizeReason>,
+    __y: Ptr<TupleI32DeoptimizeReason>,
+) -> bool {
+    __tuple_compare_equal_tuple(__x, __y)
+        && *get_copy_i32_1_deoptimize_reason(__x) == *get_copy_i32_1_deoptimize_reason(__y)
+}
+
+#[inline]
+pub unsafe fn __tuple_compare_equal_i32_2_2(
+    __x: Ptr<TupleI32MaybeAssignedFlag>,
+    __y: Ptr<TupleI32MaybeAssignedFlag>,
 ) -> bool {
     __tuple_compare_equal_tuple(__x, __y)
         && *get_copy_i32_1_maybe_assigned_flag(__x) == *get_copy_i32_1_maybe_assigned_flag(__y)
 }
 
 #[inline]
-pub unsafe fn __tuple_compare_equal_i32_2_2(__x: *const TupleI32NodeType, __y: *const TupleI32NodeType) -> bool {
-    __tuple_compare_equal_i32_1(__x, __y) && *get_copy_1_6(__x) == *get_copy_1_6(__y)
+pub unsafe fn __tuple_compare_equal_i32_2_3(__x: Ptr<TupleI32NodeType>, __y: Ptr<TupleI32NodeType>) -> bool {
+    __tuple_compare_equal_i32_1(__x, __y) && *get_copy_1_5(__x) == *get_copy_1_5(__y)
 }
 
-#[cfg(not(feature = "libv8.so"))]
-#[inline]
-pub unsafe fn __tuple_compare_equal_float64(
-    __x: *const TupleFloat64,
-    __y: *const tuple_2<*mut Float64, *mut DeoptimizeReason>,
-) -> bool {
-    __tuple_compare_equal_tuple_1_2(__x, __y) && *get_copy_float64_1(__x) == *get_copy_1(__y)
-}
-
-#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn __tuple_compare_equal_js_typed_array_ref_ref_2(
-    __x: *const TupleJSTypedArrayRef,
-    __y: *const tuple_2<*mut JSTypedArrayRef, *mut ElementsKind>,
+    __x: Ptr<TupleJSTypedArrayRef>,
+    __y: Ptr<tuple_2<Ptr<JSTypedArrayRef>, Ptr<ElementsKind>>>,
 ) -> bool {
     __tuple_compare_equal_js_typed_array_ref_ref_1(__x, __y) && *get_copy_js_typed_array_ref_1(__x) == *get_copy_1(__y)
 }
 
 #[inline]
 pub unsafe fn __tuple_compare_equal_js_typed_array_ref_tuple_2(
-    __x: *const TupleJSTypedArrayRef,
-    __y: *const TupleJSTypedArrayRef,
+    __x: Ptr<TupleJSTypedArrayRef>,
+    __y: Ptr<TupleJSTypedArrayRef>,
 ) -> bool {
     __tuple_compare_equal_js_typed_array_ref_tuple_1(__x, __y)
         && *get_copy_js_typed_array_ref_1(__x) == *get_copy_js_typed_array_ref_1(__y)
@@ -462,162 +371,132 @@ pub unsafe fn __tuple_compare_equal_js_typed_array_ref_tuple_2(
 
 #[inline]
 pub unsafe fn __tuple_compare_equal_name_ref_move_2(
-    __x: *const tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>,
-    __y: *const tuple_4<*mut NameRef, *mut WeakHomomorphicFixedArrayRef, *mut i32, *mut CheckType>,
+    __x: Ptr<tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>>,
+    __y: Ptr<tuple_4<Ptr<NameRef>, Ptr<WeakHomomorphicFixedArrayRef>, Ptr<i32>, Ptr<CheckType>>>,
 ) -> bool {
     __tuple_compare_equal_name_ref_move_1(__x, __y)
-        && eq_object_ref((*get_copy_1_3(__x)).base.base, (*get_copy_1_move_2(__y)).base.base)
+        && eq_object_ref(get_copy_1_2(__x).base.base, get_copy_1_move(__y).base.base)
 }
 
 #[inline]
 pub unsafe fn __tuple_compare_equal_name_ref_tuple_2(
-    __x: *const tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>,
-    __y: *const tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>,
+    __x: Ptr<tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>>,
+    __y: Ptr<tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>>,
 ) -> bool {
     __tuple_compare_equal_name_ref_tuple_1(__x, __y)
-        && eq_object_ref((*get_copy_1_3(__x)).base.base, (*get_copy_1_3(__y)).base.base)
+        && eq_object_ref(get_copy_1_2(__x).base.base, get_copy_1_2(__y).base.base)
 }
 
 #[inline]
-pub unsafe fn __tuple_compare_equal_register(
-    __x: *const TupleRegisterNodeType,
-    __y: *const TupleRegisterNodeType,
+pub unsafe fn __tuple_compare_equal_register_2(
+    __x: Ptr<TupleRegisterNodeType>,
+    __y: Ptr<TupleRegisterNodeType>,
 ) -> bool {
-    __tuple_compare_equal_tuple_1(__x, __y)
+    __tuple_compare_equal_register_1(__x, __y)
         && *get_copy_register_node_type_1(__x) == *get_copy_register_node_type_1(__y)
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn __tuple_compare_equal_assert_condition(
-    __x: *const TupleAssertConditionAbortReason,
-    __y: *const tuple_2<*mut AssertCondition, *mut AbortReason>,
+    __x: Ptr<TupleAssertConditionAbortReason>,
+    __y: Ptr<TupleAssertConditionAbortReason>,
 ) -> bool {
-    __tuple_compare_equal_assert_condition_1_tuple(__x, __y)
-        && *get_copy_assert_condition_1_abort_reason(__x) == *get_copy_1(__y)
+    __tuple_compare_equal_assert_condition_1_assert_condition(__x, __y)
+        && *get_copy_assert_condition_1_abort_reason(__x) == *get_copy_assert_condition_1_abort_reason(__y)
 }
 
 #[inline]
-pub unsafe fn __tuple_compare_equal_check_type_tuple_2(
-    __x: *const tuple<CheckType, InstanceType, InstanceType>,
-    __y: *const tuple<*const CheckType, *const InstanceType, *const InstanceType>,
+pub unsafe fn __tuple_compare_equal_assert_condition_2(
+    __x: Ptr<TupleAssertConditionDeoptimizeReason>,
+    __y: Ptr<TupleAssertConditionDeoptimizeReason>,
 ) -> bool {
-    __tuple_compare_equal_check_type_tuple_1(__x, __y) && *get_copy_1_tuple(__x) == *get_copy_1_tuple_3(__y)
+    __tuple_compare_equal_assert_condition_1_assert_condition(__x, __y)
+        && *get_copy_assert_condition_1_deoptimize_reason(__x) == *get_copy_assert_condition_1_deoptimize_reason(__y)
 }
 
 #[inline]
-pub unsafe fn __tuple_compare_equal_check_type_move_2(
-    __x: *const tuple<CheckType, InstanceType, InstanceType>,
-    __y: *const tuple<*mut CheckType, *mut InstanceType, *mut InstanceType>,
+pub unsafe fn __tuple_compare_equal_check_type_2(
+    __x: Ptr<tuple<CheckType, InstanceType, InstanceType>>,
+    __y: Ptr<tuple<CheckType, InstanceType, InstanceType>>,
 ) -> bool {
-    __tuple_compare_equal_check_type_move_1(__x, __y) && *get_copy_1_tuple(__x) == *get_copy_1_tuple_3(__y)
+    __tuple_compare_equal_check_type_1(__x, __y) && *get_copy_1_tuple(__x) == *get_copy_1_tuple(__y)
 }
 
 #[inline]
-pub unsafe fn __tuple_compare_equal_check_type_tuple_2_2(
-    __x: *const tuple<CheckType, InstanceType, InstanceType>,
-    __y: *const tuple<CheckType, InstanceType, InstanceType>,
-) -> bool {
-    __tuple_compare_equal_check_type_tuple_1_2(__x, __y) && *get_copy_1_tuple(__x) == *get_copy_1_tuple(__y)
-}
-
-#[inline]
-pub unsafe fn __tuple_compare_equal_i32_3(__x: *const TupleI32NodeType, __y: *const TupleI32NodeType) -> bool {
-    __tuple_compare_equal_i32_2_2(__x, __y) && *get_copy_2_6(__x) == *get_copy_2_6(__y)
+pub unsafe fn __tuple_compare_equal_i32_3(__x: Ptr<TupleI32NodeType>, __y: Ptr<TupleI32NodeType>) -> bool {
+    __tuple_compare_equal_i32_2_3(__x, __y) && *get_copy_2_6(__x) == *get_copy_2_6(__y)
 }
 
 #[inline]
 pub unsafe fn __tuple_compare_equal_name_ref_move_3(
-    __x: *const tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>,
-    __y: *const tuple_4<*mut NameRef, *mut WeakHomomorphicFixedArrayRef, *mut i32, *mut CheckType>,
+    __x: Ptr<tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>>,
+    __y: Ptr<tuple_4<Ptr<NameRef>, Ptr<WeakHomomorphicFixedArrayRef>, Ptr<i32>, Ptr<CheckType>>>,
 ) -> bool {
     __tuple_compare_equal_name_ref_move_2(__x, __y) && *get_copy_2_tuple(__x) == *get_copy_2_move(__y)
 }
 
 #[inline]
 pub unsafe fn __tuple_compare_equal_name_ref_tuple_3(
-    __x: *const tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>,
-    __y: *const tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>,
+    __x: Ptr<tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>>,
+    __y: Ptr<tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>>,
 ) -> bool {
     __tuple_compare_equal_name_ref_tuple_2(__x, __y) && *get_copy_2_tuple(__x) == *get_copy_2_tuple(__y)
 }
 
 #[inline]
-pub unsafe fn __tuple_compare_equal_check_type_tuple_3(
-    __x: *const tuple<CheckType, InstanceType, InstanceType>,
-    __y: *const tuple<*const CheckType, *const InstanceType, *const InstanceType>,
+pub unsafe fn __tuple_compare_equal_check_type_3(
+    __x: Ptr<tuple<CheckType, InstanceType, InstanceType>>,
+    __y: Ptr<tuple<CheckType, InstanceType, InstanceType>>,
 ) -> bool {
-    __tuple_compare_equal_check_type_tuple_2(__x, __y) && *get_copy_2_2(__x) == *get_copy_2_4(__y)
+    __tuple_compare_equal_check_type_2(__x, __y) && *get_copy_2_2(__x) == *get_copy_2_2(__y)
 }
 
 #[inline]
-pub unsafe fn __tuple_compare_equal_check_type_move_3(
-    __x: *const tuple<CheckType, InstanceType, InstanceType>,
-    __y: *const tuple<*mut CheckType, *mut InstanceType, *mut InstanceType>,
-) -> bool {
-    __tuple_compare_equal_check_type_move_2(__x, __y) && *get_copy_2_2(__x) == *get_copy_2_4(__y)
-}
-
-#[inline]
-pub unsafe fn __tuple_compare_equal_check_type_tuple_3_2(
-    __x: *const tuple<CheckType, InstanceType, InstanceType>,
-    __y: *const tuple<CheckType, InstanceType, InstanceType>,
-) -> bool {
-    __tuple_compare_equal_check_type_tuple_2_2(__x, __y) && *get_copy_2_2(__x) == *get_copy_2_2(__y)
-}
-
-#[inline]
-pub unsafe fn __tuple_compare_equal_i32_4(__x: *const TupleI32NodeType, __y: *const TupleI32NodeType) -> bool {
+pub unsafe fn __tuple_compare_equal_i32_4(__x: Ptr<TupleI32NodeType>, __y: Ptr<TupleI32NodeType>) -> bool {
     __tuple_compare_equal_i32_3(__x, __y) && (*get_copy_3_4(__x)).eq(*get_copy_3_4(__y))
 }
 
 #[inline]
 pub unsafe fn __tuple_compare_equal_name_ref_move_4(
-    __x: *const tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>,
-    __y: *const tuple_4<*mut NameRef, *mut WeakHomomorphicFixedArrayRef, *mut i32, *mut CheckType>,
+    __x: Ptr<tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>>,
+    __y: Ptr<tuple_4<Ptr<NameRef>, Ptr<WeakHomomorphicFixedArrayRef>, Ptr<i32>, Ptr<CheckType>>>,
 ) -> bool {
     __tuple_compare_equal_name_ref_move_3(__x, __y) && *get_copy_3_2(__x) == *get_copy_3_3(__y)
 }
 
 #[inline]
 pub unsafe fn __tuple_compare_equal_name_ref_tuple_4(
-    __x: *const tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>,
-    __y: *const tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>,
+    __x: Ptr<tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>>,
+    __y: Ptr<tuple_4<NameRef, WeakHomomorphicFixedArrayRef, i32, CheckType>>,
 ) -> bool {
     __tuple_compare_equal_name_ref_tuple_3(__x, __y) && *get_copy_3_2(__x) == *get_copy_3_2(__y)
 }
 
 #[inline]
-pub unsafe fn __tuple_compare_equal_i32_5(__x: *const TupleI32NodeType, __y: *const TupleI32NodeType) -> bool {
+pub unsafe fn __tuple_compare_equal_i32_5(__x: Ptr<TupleI32NodeType>, __y: Ptr<TupleI32NodeType>) -> bool {
     __tuple_compare_equal_i32_4(__x, __y) && *get_copy_4_2(__x) == *get_copy_4_2(__y)
 }
 
 #[inline]
-pub unsafe fn __tuple_compare_equal_i32_6(__x: *const TupleI32NodeType, __y: *const TupleI32NodeType) -> bool {
-    __tuple_compare_equal_i32_5(__x, __y) && heap_refs::eq(*get_copy_5(__x), *get_copy_5(__y))
+pub unsafe fn __tuple_compare_equal_i32_6(__x: Ptr<TupleI32NodeType>, __y: Ptr<TupleI32NodeType>) -> bool {
+    __tuple_compare_equal_i32_5(__x, __y) && eq(*get_copy_5(__x), *get_copy_5(__y))
 }
 
 #[inline]
 pub unsafe fn __tuple_compare_three_way_load_op_kind(
-    __x: *const TupleLoadOpKindRegisterRepresentation,
-    __y: *const TupleLoadOpKindRegisterRepresentation,
+    __x: Ptr<TupleLoadOpKindRegisterRepresentation>,
+    __y: Ptr<TupleLoadOpKindRegisterRepresentation>,
     p3: integer_sequence_5<usize>,
 ) -> strong_ordering {
-    let mut result = Closure::call_load_op_kind(SYNTH_THREE_WAY_STATIC.p(), *get_copy_0_5(__x), *get_copy_0_5(__y));
+    let mut result = SYNTH_THREE_WAY_STATIC.p().call_load_op_kind(*get_copy_0_4(__x), *get_copy_0_4(__y));
     if !!eq_strong_ordering_2(result, CmpUnspecifiedParam { _empty: 0 }) {
-        result =
-            Closure::call_memory_representation(SYNTH_THREE_WAY_STATIC.p(), *get_copy_1_5(__x), *get_copy_1_5(__y));
+        result = SYNTH_THREE_WAY_STATIC.p().call_memory_representation(*get_copy_1_4(__x), *get_copy_1_4(__y));
         if !!eq_strong_ordering_2(result, CmpUnspecifiedParam { _empty: 0 }) {
-            result = Closure::call_register_representation(
-                SYNTH_THREE_WAY_STATIC.p(),
-                *get_copy_2_5(__x),
-                *get_copy_2_5(__y),
-            );
+            result = SYNTH_THREE_WAY_STATIC.p().call_register_representation(*get_copy_2_5(__x), *get_copy_2_5(__y));
             if !!eq_strong_ordering_2(result, CmpUnspecifiedParam { _empty: 0 }) {
-                result = Closure::call_i32(SYNTH_THREE_WAY_STATIC.p(), *get_copy_3_tuple(__x), *get_copy_3_tuple(__y));
+                result = SYNTH_THREE_WAY_STATIC.p().call_i32(*get_copy_3_tuple(__x), *get_copy_3_tuple(__y));
                 if !!eq_strong_ordering_2(result, CmpUnspecifiedParam { _empty: 0 }) {
-                    result =
-                        Closure::call_u8(SYNTH_THREE_WAY_STATIC.p(), *get_copy_4_tuple(__x), *get_copy_4_tuple(__y));
+                    result = SYNTH_THREE_WAY_STATIC.p().call_u8(*get_copy_4_tuple(__x), *get_copy_4_tuple(__y));
                     eq_strong_ordering_2(result, CmpUnspecifiedParam { _empty: 0 });
                 }
             }
@@ -628,16 +507,15 @@ pub unsafe fn __tuple_compare_three_way_load_op_kind(
 
 #[inline]
 pub unsafe fn __tuple_compare_three_way_slot_kind(
-    __x: *const tuple<SlotKind, i32, *const rt::c_void>,
-    __y: *const tuple<SlotKind, i32, *const rt::c_void>,
-    p3: integer_sequence<usize>,
+    __x: Ptr<tuple<SlotKind, i32, Ptr<rt::c_void>>>,
+    __y: Ptr<tuple<SlotKind, i32, Ptr<rt::c_void>>>,
+    p3: integer_sequence_3<usize>,
 ) -> strong_ordering {
-    let mut result =
-        Closure::call_slot_kind(SYNTH_THREE_WAY_STATIC.p(), *get_copy_0_tuple(__x), *get_copy_0_tuple(__y));
+    let mut result = SYNTH_THREE_WAY_STATIC.p().call_slot_kind(*get_copy_0_tuple(__x), *get_copy_0_tuple(__y));
     if !!eq_strong_ordering_2(result, CmpUnspecifiedParam { _empty: 0 }) {
-        result = Closure::call_i32(SYNTH_THREE_WAY_STATIC.p(), *get_copy_1_tuple(__x), *get_copy_1_tuple(__y));
+        result = SYNTH_THREE_WAY_STATIC.p().call_i32(*get_copy_1_tuple(__x), *get_copy_1_tuple(__y));
         if !!eq_strong_ordering_2(result, CmpUnspecifiedParam { _empty: 0 }) {
-            result = Closure::call_void(SYNTH_THREE_WAY_STATIC.p(), *get_copy_2_2(__x), *get_copy_2_2(__y));
+            result = SYNTH_THREE_WAY_STATIC.p().call(*get_copy_2_2(__x), *get_copy_2_2(__y));
             eq_strong_ordering_2(result, CmpUnspecifiedParam { _empty: 0 });
         }
     }
@@ -646,15 +524,13 @@ pub unsafe fn __tuple_compare_three_way_slot_kind(
 
 #[inline]
 pub unsafe fn __tuple_compare_three_way_value_node(
-    __x: *const TupleValueNode,
-    __y: *const TupleValueNode,
+    __x: Ptr<tuple_3<Ptr<ValueNode>>>,
+    __y: Ptr<tuple_3<Ptr<ValueNode>>>,
     p3: integer_sequence_2<usize>,
 ) -> strong_ordering {
-    let mut result =
-        Closure::call_ptr(SYNTH_THREE_WAY_STATIC.p(), *get_copy_value_node_0(__x), *get_copy_value_node_0(__y));
+    let mut result = SYNTH_THREE_WAY_STATIC.p().call(*get_copy_i32_0(__x), *get_copy_i32_0(__y));
     if !!eq_strong_ordering_2(result, CmpUnspecifiedParam { _empty: 0 }) {
-        result =
-            Closure::call_i32(SYNTH_THREE_WAY_STATIC.p(), *get_copy_value_node_1(__x), *get_copy_value_node_1(__y));
+        result = SYNTH_THREE_WAY_STATIC.p().call_i32(*get_copy_i32_1(__x), *get_copy_i32_1(__y));
         eq_strong_ordering_2(result, CmpUnspecifiedParam { _empty: 0 });
     }
     result
@@ -662,15 +538,17 @@ pub unsafe fn __tuple_compare_three_way_value_node(
 
 #[inline]
 pub unsafe fn __tuple_compare_three_way_op_index(
-    __x: *const tuple<OpIndex, OpIndex, TupleLoadOpKindRegisterRepresentation>,
-    __y: *const tuple<OpIndex, OpIndex, TupleLoadOpKindRegisterRepresentation>,
-    p3: integer_sequence<usize>,
+    __x: Ptr<tuple<OpIndex, OpIndex, TupleLoadOpKindRegisterRepresentation>>,
+    __y: Ptr<tuple<OpIndex, OpIndex, TupleLoadOpKindRegisterRepresentation>>,
+    p3: integer_sequence_3<usize>,
 ) -> weak_ordering {
-    let mut result = Closure::call(SYNTH_THREE_WAY_STATIC.p(), *get_copy_0_tuple(__x), *get_copy_0_tuple(__y));
+    let mut result = SYNTH_THREE_WAY_STATIC.p().call_op_index(*get_copy_0_tuple(__x), *get_copy_0_tuple(__y));
     if !!eq_weak_ordering(result, CmpUnspecifiedParam { _empty: 0 }) {
-        result = Closure::call(SYNTH_THREE_WAY_STATIC.p(), *get_copy_1_tuple(__x), *get_copy_1_tuple(__y));
+        result = SYNTH_THREE_WAY_STATIC.p().call_op_index(*get_copy_1_tuple(__x), *get_copy_1_tuple(__y));
         if !!eq_weak_ordering(result, CmpUnspecifiedParam { _empty: 0 }) {
-            result = Closure::call_load_op_kind_tuple(SYNTH_THREE_WAY_STATIC.p(), get_copy_2_2(__x), get_copy_2_2(__y))
+            result = SYNTH_THREE_WAY_STATIC
+                .p()
+                .call_load_op_kind_tuple(get_copy_2_2(__x), get_copy_2_2(__y))
                 .to_weak_ordering_2();
             eq_weak_ordering(result, CmpUnspecifiedParam { _empty: 0 });
         }
@@ -678,49 +556,60 @@ pub unsafe fn __tuple_compare_three_way_op_index(
     result
 }
 
-impl TupleLeafThreadStruct {
+impl __tuple_leaf<0, shared_ptr<NativeModule>> {
     #[inline]
-    pub unsafe fn destroy_thread_struct(this: *mut Self) {
-        unique_ptr::<__thread_struct, default_delete<__thread_struct>>::destroy_thread_struct(&raw mut (*this).__value);
-    }
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+}
+
+impl __tuple_leaf<1, LoopLabel_2> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct_with_move(&self, __t: Ptr<LoopLabel_2>) { self.__value.construct_move(__t); }
+}
+
+impl __tuple_leaf<2, Label<LabelBase_2<false>>> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct_with_move(&self, __t: Ptr<Label<LabelBase_2<false>>>) { self.__value.construct_move(__t); }
 }
 
 impl __tuple_leaf<0, i32> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { __value: 0 } }
+    pub unsafe fn new_i32() -> Self { Self { __value: 0 } }
 }
 
 impl __tuple_leaf<1, bool> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { __value: false } }
+    pub unsafe fn new_bool() -> Self { Self { __value: false } }
 }
 
 impl __tuple_leaf<2, SourcePosition> {
     #[inline]
-    pub unsafe fn new() -> Self {
+    pub unsafe fn new_source_position() -> Self {
         Self { __value: SourcePosition::new(NO_SOURCE_POSITION, SourcePosition::NOT_INLINED) }
     }
 }
 
 impl __tuple_leaf<0, ConstOrV<Word32, u32>> {
     #[inline]
-    pub unsafe fn with_value_bool_ref(__t: bool) -> Self { Self { __value: ConstOrV::new(__t as u32) } }
+    pub unsafe fn with_value_bool(__t: bool) -> Self { Self { __value: <ConstOrV<Word32, u32>>::new(__t as u32) } }
 
     #[inline]
-    pub unsafe fn with_value_elements_kind(__t: ElementsKind) -> Self { Self { __value: ConstOrV::new(__t as u32) } }
+    pub unsafe fn with_value_elements_kind(__t: ElementsKind) -> Self {
+        Self { __value: <ConstOrV<Word32, u32>>::new(__t as u32) }
+    }
 }
 
-impl __tuple_leaf<0, ConstOrV<Word64, usize>> {
+impl TupleLeafWord64ConstOrV0 {
     #[inline]
     pub unsafe fn with_value_word64(
-        __t: *mut ScopedVar<Word64, AssemblerDataViewLoweringReducerVariableReducer>,
+        __t: Ptr<ScopedVar<Word64, AssemblerDataViewLoweringReducerVariableReducer>>,
     ) -> Self {
-        Self {
-            __value: Var::to_const_or_v::<
-                _,
-                EmitProjectionReducer<AssemblerOpInterfaceDataViewLoweringReducerVariableReducer>,
-            >(__t as *const Var<Word64, AssemblerDataViewLoweringReducerVariableReducer>),
-        }
+        Self { __value: __t.to_const_or_v::<usize, EmitProjectionReducer<AssemblerOpInterfaceDataViewLoweringReducerVariableReducer>>() }
     }
 }
 
@@ -729,10 +618,10 @@ impl __tuple_leaf<1, f64> {
     pub unsafe fn with_value_i32(__t: i32) -> Self { Self { __value: __t as f64 } }
 }
 
-impl __tuple_leaf<1, *mut Node> {
+impl __tuple_leaf<1, Ptr<Node>> {
     #[inline]
-    pub unsafe fn with_value_handle_no_heap_writes_interrupt(__t: *mut HandleNoHeapWritesInterrupt) -> Self {
-        Self { __value: &raw mut (*__t).base.base.base.base }
+    pub unsafe fn with_value_handle_no_heap_writes_interrupt(__t: Ptr<HandleNoHeapWritesInterrupt>) -> Self {
+        Self { __value: __t.base.base.base.base.p() }
     }
 }
 
@@ -742,10 +631,10 @@ impl __tuple_leaf<2, i32> {
 }
 
 #[inline]
-pub unsafe fn __swallow(p1: *mut i32, p2: *mut i32, p3: *mut i32) {}
+pub unsafe fn __swallow(p1: Ptr<i32>, p2: Ptr<i32>, p3: Ptr<i32>) {}
 
 #[inline]
-pub unsafe fn __swallow_move(p1: *mut i32) {}
+pub unsafe fn __swallow_move(p1: Ptr<i32>) {}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -765,160 +654,149 @@ pub struct TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotE
     pub _empty: u8,
 }
 
-impl __tuple_impl_3<i32, bool, SourcePosition> {
-    #[inline]
-    pub unsafe fn new_i32() -> Self {
-        Self {
-            base___tuple_leaf: __tuple_leaf::<0, i32>::new(),
-            base___tuple_leaf_: __tuple_leaf::<1, bool>::new(),
-            base___tuple_leaf__: __tuple_leaf::<2, SourcePosition>::new(),
-        }
-    }
-}
-
 impl TupleImplWord32SmallVectorWord32 {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TupleLeafWord32_0::construct(this as *mut TupleLeafWord32_0);
-        TupleLeafWord32_1::construct(&raw mut (*this).base___tuple_leaf_);
+    pub unsafe fn construct(&self) {
+        TupleLeafWord32_0::construct(self);
+        self.base___tuple_leaf_.construct();
     }
 }
 
-impl TupleImplU32<i16, ZoneVector<u8>, *mut Label> {
+impl TupleImplU32<i16, ZoneVector<u8>, Ptr<label::Label>> {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         p1: __forward_args,
         __args: i16,
         __args_2: i16,
-        __args_3: *mut ZoneVector<u8>,
-        __args_4: *mut i32,
-        __args_5: *mut *mut Label,
-        __args_6: *mut i16,
-        __args_7: *mut u32,
-        __args_8: *mut u32,
-        __args_9: *mut i16,
-        __args_10: *mut i32,
-        __args_11: *mut i16,
-        __args_12: *mut u32,
-        __args_13: *mut u32,
-        __args_14: *mut *mut Label,
-        __args_15: *mut u32,
-        __args_16: *mut u32,
-        __args_17: *mut *mut Label,
-        __args_18: *mut u32,
-        __args_19: *mut u32,
-        __args_20: *mut *mut Label,
+        __args_3: Ptr<ZoneVector<u8>>,
+        __args_4: Ptr<i32>,
+        __args_5: Ptr<Ptr<label::Label>>,
+        __args_6: Ptr<i16>,
+        __args_7: Ptr<u32>,
+        __args_8: Ptr<u32>,
+        __args_9: Ptr<i16>,
+        __args_10: Ptr<i32>,
+        __args_11: Ptr<i16>,
+        __args_12: Ptr<u32>,
+        __args_13: Ptr<u32>,
+        __args_14: Ptr<Ptr<label::Label>>,
+        __args_15: Ptr<u32>,
+        __args_16: Ptr<u32>,
+        __args_17: Ptr<Ptr<label::Label>>,
+        __args_18: Ptr<u32>,
+        __args_19: Ptr<u32>,
+        __args_20: Ptr<Ptr<label::Label>>,
     ) {
-        *(this as *mut __tuple_leaf<0, i16>) = __tuple_leaf::with_value(__args);
-        *rt::base_after::<__tuple_leaf<0, i16>, _, __tuple_leaf<1, i16>>(this) = __tuple_leaf::with_value(__args_2);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf__, __args_3);
-        (*this).base___tuple_leaf___ = __tuple_leaf::with_value(*__args_4);
-        (*this).base___tuple_leaf____ = __tuple_leaf::with_value(*__args_5);
-        (*this).base___tuple_leaf_____ = __tuple_leaf::with_value(*__args_6);
-        (*this).base___tuple_leaf______ = __tuple_leaf::with_value(*__args_7);
-        (*this).base___tuple_leaf_______ = __tuple_leaf::with_value(*__args_8);
-        (*this).base___tuple_leaf________ = __tuple_leaf::with_value(*__args_9);
-        (*this).base___tuple_leaf_________ = __tuple_leaf::with_value(*__args_10);
-        (*this).base___tuple_leaf__________ = __tuple_leaf::with_value(*__args_11);
-        (*this).base___tuple_leaf___________ = __tuple_leaf::with_value(*__args_12);
-        (*this).base___tuple_leaf____________ = __tuple_leaf::with_value(*__args_13);
-        (*this).base___tuple_leaf_____________ = __tuple_leaf::with_value(*__args_14);
-        (*this).base___tuple_leaf______________ = __tuple_leaf::with_value(*__args_15);
-        (*this).base___tuple_leaf_______________ = __tuple_leaf::with_value(*__args_16);
-        (*this).base___tuple_leaf________________ = __tuple_leaf::with_value(*__args_17);
-        (*this).base___tuple_leaf_________________ = __tuple_leaf::with_value(*__args_18);
-        (*this).base___tuple_leaf__________________ = __tuple_leaf::with_value(*__args_19);
-        (*this).base___tuple_leaf___________________ = __tuple_leaf::with_value(*__args_20);
+        *self.p().cast::<__tuple_leaf<0, i16>>().m() = __tuple_leaf::with_value(__args);
+        *rt::base_after!(self.p(), __tuple_leaf<0, i16>, __tuple_leaf<1, i16>).m() = __tuple_leaf::with_value(__args_2);
+        self.base___tuple_leaf__.construct_with_move(__args_3);
+        self.m().base___tuple_leaf___ = __tuple_leaf::<3, i32>::with_value(*__args_4);
+        self.m().base___tuple_leaf____ = __tuple_leaf::<4, Ptr<label::Label>>::with_value(*__args_5);
+        self.m().base___tuple_leaf_____ = __tuple_leaf::<5, i16>::with_value(*__args_6);
+        self.m().base___tuple_leaf______ = __tuple_leaf::<6, u32>::with_value(*__args_7);
+        self.m().base___tuple_leaf_______ = __tuple_leaf::<7, u32>::with_value(*__args_8);
+        self.m().base___tuple_leaf________ = __tuple_leaf::<8, i16>::with_value(*__args_9);
+        self.m().base___tuple_leaf_________ = __tuple_leaf::<9, i32>::with_value(*__args_10);
+        self.m().base___tuple_leaf__________ = __tuple_leaf::<10, i16>::with_value(*__args_11);
+        self.m().base___tuple_leaf___________ = __tuple_leaf::<11, u32>::with_value(*__args_12);
+        self.m().base___tuple_leaf____________ = __tuple_leaf::<12, u32>::with_value(*__args_13);
+        self.m().base___tuple_leaf_____________ = __tuple_leaf::<13, Ptr<label::Label>>::with_value(*__args_14);
+        self.m().base___tuple_leaf______________ = __tuple_leaf::<14, u32>::with_value(*__args_15);
+        self.m().base___tuple_leaf_______________ = __tuple_leaf::<15, u32>::with_value(*__args_16);
+        self.m().base___tuple_leaf________________ = __tuple_leaf::<16, Ptr<label::Label>>::with_value(*__args_17);
+        self.m().base___tuple_leaf_________________ = __tuple_leaf::<17, u32>::with_value(*__args_18);
+        self.m().base___tuple_leaf__________________ = __tuple_leaf::<18, u32>::with_value(*__args_19);
+        self.m().base___tuple_leaf___________________ = __tuple_leaf::<19, Ptr<label::Label>>::with_value(*__args_20);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut __tuple_leaf<0, i16>) = (*other).base___tuple_leaf;
-        *rt::base_after::<__tuple_leaf<0, i16>, _, __tuple_leaf<1, i16>>(this) = (*other).base___tuple_leaf_;
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf__, &raw const (*other).base___tuple_leaf__);
-        (*this).base___tuple_leaf___ = (*other).base___tuple_leaf___;
-        (*this).base___tuple_leaf____ = (*other).base___tuple_leaf____;
-        (*this).base___tuple_leaf_____ = (*other).base___tuple_leaf_____;
-        (*this).base___tuple_leaf______ = (*other).base___tuple_leaf______;
-        (*this).base___tuple_leaf_______ = (*other).base___tuple_leaf_______;
-        (*this).base___tuple_leaf________ = (*other).base___tuple_leaf________;
-        (*this).base___tuple_leaf_________ = (*other).base___tuple_leaf_________;
-        (*this).base___tuple_leaf__________ = (*other).base___tuple_leaf__________;
-        (*this).base___tuple_leaf___________ = (*other).base___tuple_leaf___________;
-        (*this).base___tuple_leaf____________ = (*other).base___tuple_leaf____________;
-        (*this).base___tuple_leaf_____________ = (*other).base___tuple_leaf_____________;
-        (*this).base___tuple_leaf______________ = (*other).base___tuple_leaf______________;
-        (*this).base___tuple_leaf_______________ = (*other).base___tuple_leaf_______________;
-        (*this).base___tuple_leaf________________ = (*other).base___tuple_leaf________________;
-        (*this).base___tuple_leaf_________________ = (*other).base___tuple_leaf_________________;
-        (*this).base___tuple_leaf__________________ = (*other).base___tuple_leaf__________________;
-        (*this).base___tuple_leaf___________________ = (*other).base___tuple_leaf___________________;
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        *self.p().cast::<__tuple_leaf<0, i16>>().m() = other.base___tuple_leaf;
+        *rt::base_after!(self.p(), __tuple_leaf<0, i16>, __tuple_leaf<1, i16>).m() = other.base___tuple_leaf_;
+        self.base___tuple_leaf__.construct_copy(other.base___tuple_leaf__.p());
+        self.m().base___tuple_leaf___ = other.base___tuple_leaf___;
+        self.m().base___tuple_leaf____ = other.base___tuple_leaf____;
+        self.m().base___tuple_leaf_____ = other.base___tuple_leaf_____;
+        self.m().base___tuple_leaf______ = other.base___tuple_leaf______;
+        self.m().base___tuple_leaf_______ = other.base___tuple_leaf_______;
+        self.m().base___tuple_leaf________ = other.base___tuple_leaf________;
+        self.m().base___tuple_leaf_________ = other.base___tuple_leaf_________;
+        self.m().base___tuple_leaf__________ = other.base___tuple_leaf__________;
+        self.m().base___tuple_leaf___________ = other.base___tuple_leaf___________;
+        self.m().base___tuple_leaf____________ = other.base___tuple_leaf____________;
+        self.m().base___tuple_leaf_____________ = other.base___tuple_leaf_____________;
+        self.m().base___tuple_leaf______________ = other.base___tuple_leaf______________;
+        self.m().base___tuple_leaf_______________ = other.base___tuple_leaf_______________;
+        self.m().base___tuple_leaf________________ = other.base___tuple_leaf________________;
+        self.m().base___tuple_leaf_________________ = other.base___tuple_leaf_________________;
+        self.m().base___tuple_leaf__________________ = other.base___tuple_leaf__________________;
+        self.m().base___tuple_leaf___________________ = other.base___tuple_leaf___________________;
     }
 }
 
 impl TupleImplI16U8 {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         p1: __forward_args,
         __args: i16,
         __args_2: i16,
         __args_3: u16,
-        __args_4: *mut ZoneVector<u8>,
-        __args_5: *mut i32,
-        __args_6: *mut *mut Label,
-        __args_7: *mut *mut Label,
+        __args_4: Ptr<ZoneVector<u8>>,
+        __args_5: Ptr<i32>,
+        __args_6: Ptr<Ptr<label::Label>>,
+        __args_7: Ptr<Ptr<label::Label>>,
     ) {
-        *(this as *mut __tuple_leaf<0, i16>) = __tuple_leaf::with_value(__args);
-        (*this).base___tuple_leaf_ = __tuple_leaf::with_value(__args_2);
-        (*this).base___tuple_leaf__ = __tuple_leaf::with_value(__args_3);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf___, __args_4);
-        (*this).base___tuple_leaf____ = __tuple_leaf::with_value(*__args_5);
-        (*this).base___tuple_leaf_____ = __tuple_leaf::with_value(*__args_6);
-        (*this).base___tuple_leaf______ = __tuple_leaf::with_value(*__args_7);
+        *self.p().cast::<__tuple_leaf<0, i16>>().m() = __tuple_leaf::with_value(__args);
+        self.m().base___tuple_leaf_ = __tuple_leaf::<1, i16>::with_value(__args_2);
+        self.m().base___tuple_leaf__ = __tuple_leaf::<2, u16>::with_value(__args_3);
+        self.base___tuple_leaf___.construct_with_move(__args_4);
+        self.m().base___tuple_leaf____ = __tuple_leaf::<4, i32>::with_value(*__args_5);
+        self.m().base___tuple_leaf_____ = __tuple_leaf::<5, Ptr<label::Label>>::with_value(*__args_6);
+        self.m().base___tuple_leaf______ = __tuple_leaf::<6, Ptr<label::Label>>::with_value(*__args_7);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut __tuple_leaf<0, i16>) = (*other).base___tuple_leaf;
-        (*this).base___tuple_leaf_ = (*other).base___tuple_leaf_;
-        (*this).base___tuple_leaf__ = (*other).base___tuple_leaf__;
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf___, &raw const (*other).base___tuple_leaf___);
-        (*this).base___tuple_leaf____ = (*other).base___tuple_leaf____;
-        (*this).base___tuple_leaf_____ = (*other).base___tuple_leaf_____;
-        (*this).base___tuple_leaf______ = (*other).base___tuple_leaf______;
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        *self.p().cast::<__tuple_leaf<0, i16>>().m() = other.base___tuple_leaf;
+        self.m().base___tuple_leaf_ = other.base___tuple_leaf_;
+        self.m().base___tuple_leaf__ = other.base___tuple_leaf__;
+        self.base___tuple_leaf___.construct_copy(other.base___tuple_leaf___.p());
+        self.m().base___tuple_leaf____ = other.base___tuple_leaf____;
+        self.m().base___tuple_leaf_____ = other.base___tuple_leaf_____;
+        self.m().base___tuple_leaf______ = other.base___tuple_leaf______;
     }
 }
 
 impl TupleImplI16I32U8 {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         p1: __forward_args,
         __args: i16,
         __args_2: i16,
-        __args_3: *mut ZoneVector<u8>,
-        __args_4: *mut i32,
-        __args_5: *mut *mut Label,
-        __args_6: *mut *mut Label,
+        __args_3: Ptr<ZoneVector<u8>>,
+        __args_4: Ptr<i32>,
+        __args_5: Ptr<Ptr<label::Label>>,
+        __args_6: Ptr<Ptr<label::Label>>,
     ) {
-        *(this as *mut __tuple_leaf<0, i16>) = __tuple_leaf::with_value(__args);
-        (*this).base___tuple_leaf_ = __tuple_leaf::with_value(__args_2);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf__, __args_3);
-        (*this).base___tuple_leaf___ = __tuple_leaf::with_value(*__args_4);
-        (*this).base___tuple_leaf____ = __tuple_leaf::with_value(*__args_5);
-        (*this).base___tuple_leaf_____ = __tuple_leaf::with_value(*__args_6);
+        *self.p().cast::<__tuple_leaf<0, i16>>().m() = __tuple_leaf::with_value(__args);
+        self.m().base___tuple_leaf_ = __tuple_leaf::<1, i16>::with_value(__args_2);
+        self.base___tuple_leaf__.construct_with_move(__args_3);
+        self.m().base___tuple_leaf___ = __tuple_leaf::<3, i32>::with_value(*__args_4);
+        self.m().base___tuple_leaf____ = __tuple_leaf::<4, Ptr<label::Label>>::with_value(*__args_5);
+        self.m().base___tuple_leaf_____ = __tuple_leaf::<5, Ptr<label::Label>>::with_value(*__args_6);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut __tuple_leaf<0, i16>) = (*other).base___tuple_leaf;
-        (*this).base___tuple_leaf_ = (*other).base___tuple_leaf_;
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf__, &raw const (*other).base___tuple_leaf__);
-        (*this).base___tuple_leaf___ = (*other).base___tuple_leaf___;
-        (*this).base___tuple_leaf____ = (*other).base___tuple_leaf____;
-        (*this).base___tuple_leaf_____ = (*other).base___tuple_leaf_____;
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        *self.p().cast::<__tuple_leaf<0, i16>>().m() = other.base___tuple_leaf;
+        self.m().base___tuple_leaf_ = other.base___tuple_leaf_;
+        self.base___tuple_leaf__.construct_copy(other.base___tuple_leaf__.p());
+        self.m().base___tuple_leaf___ = other.base___tuple_leaf___;
+        self.m().base___tuple_leaf____ = other.base___tuple_leaf____;
+        self.m().base___tuple_leaf_____ = other.base___tuple_leaf_____;
     }
 }
 
@@ -926,11 +804,11 @@ impl TupleImplRegisterSnapshotUsize {
     #[inline]
     pub unsafe fn with_forward_args_maglev_assembler(
         p1: __forward_args,
-        __args: *mut MaglevAssembler,
+        __args: Ptr<MaglevAssembler>,
         __args_2: RegisterSnapshot,
         __args_3: ZoneLabelRef,
-        __args_4: *mut MapCompare,
-        __args_5: *mut CheckMapsWithMigration,
+        __args_4: Ptr<MapCompare>,
+        __args_5: Ptr<CheckMapsWithMigration>,
     ) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value(__args),
@@ -945,31 +823,15 @@ impl TupleImplRegisterSnapshotUsize {
 impl TupleImplLoopLabel {
     #[inline]
     pub unsafe fn construct_with___forward_args_bool(
-        this: *mut Self,
+        &self,
         p1: __forward_args,
         __args: bool,
-        __args_2: *mut LoopLabel_2,
-        __args_3: *mut assembler::Label<LabelBase_2<false>>,
+        __args_2: Ptr<LoopLabel_2>,
+        __args_3: Ptr<Label<LabelBase_2<false>>>,
     ) {
-        *(this as *mut __tuple_leaf<0, bool>) = __tuple_leaf::with_value(__args);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf_, __args_2);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf__, __args_3);
-    }
-}
-
-impl __tuple_impl_3<RegisterRepresentation, Type, bool> {
-    #[inline]
-    pub unsafe fn with_forward_args_type(
-        p1: __forward_args,
-        __args: RegisterRepresentation,
-        __args_2: *const Type,
-        __args_3: bool,
-    ) -> Self {
-        Self {
-            base___tuple_leaf: __tuple_leaf::with_value(__args),
-            base___tuple_leaf_: __tuple_leaf::with_value_6(__args_2),
-            base___tuple_leaf__: __tuple_leaf::with_value(__args_3),
-        }
+        *self.p().cast::<__tuple_leaf<0, bool>>().m() = __tuple_leaf::with_value(__args);
+        self.base___tuple_leaf_.construct_with_move(__args_2);
+        self.base___tuple_leaf__.construct_with_move(__args_3);
     }
 }
 
@@ -999,7 +861,7 @@ impl TupleImplWord64ConstOrV {
     ) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, ConstOrV<Word64, usize>>::with_value_i32(__args_2),
+            base___tuple_leaf_: TupleLeafWord64ConstOrV1::with_value_i32(__args_2),
             base___tuple_leaf__: __tuple_leaf::<2, ConstOrV<Word32, u32>>::with_value_i32(__args_3),
         }
     }
@@ -1013,17 +875,17 @@ impl TupleImplWord64ConstOrV {
     ) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value_4::<_, Smi>(__args),
-            base___tuple_leaf_: __tuple_leaf::with_value_4::<_, Word64>(__args_2),
+            base___tuple_leaf_: TupleLeafWord64ConstOrV1::with_value_4::<_, Word64>(__args_2),
             base___tuple_leaf__: __tuple_leaf::with_value_4::<_, Word32>(__args_3),
         }
     }
 }
 
-impl __tuple_impl_3<*mut DeoptFrame, Register, i32> {
+impl __tuple_impl_3<Ptr<DeoptFrame>, Register, i32> {
     #[inline]
     pub unsafe fn with_forward_args_register(
         p1: __forward_args,
-        __args: *mut DeoptFrame,
+        __args: Ptr<DeoptFrame>,
         __args_2: Register,
         __args_3: u32,
     ) -> Self {
@@ -1035,29 +897,13 @@ impl __tuple_impl_3<*mut DeoptFrame, Register, i32> {
     }
 }
 
-impl __tuple_impl_3<RegisterSnapshot, MapCompare, *mut CheckMapsWithMigrationAndDeopt> {
-    #[inline]
-    pub unsafe fn with_forward_args_map_compare(
-        p1: __forward_args,
-        __args: RegisterSnapshot,
-        __args_2: *mut MapCompare,
-        __args_3: *mut CheckMapsWithMigrationAndDeopt,
-    ) -> Self {
-        Self {
-            base___tuple_leaf: __tuple_leaf::with_value(__args),
-            base___tuple_leaf_: __tuple_leaf::with_value_3(__args_2),
-            base___tuple_leaf__: __tuple_leaf::with_value(__args_3),
-        }
-    }
-}
-
 #[cfg(not(feature = "libv8.so"))]
 impl TupleImplU8 {
     #[inline]
     pub unsafe fn with_forward_args_value_type(
         p1: __forward_args,
-        __args: *mut vector<ValueType, allocator<ValueType>>,
-        __args_2: *mut vector<u8, allocator<u8>>,
+        __args: Ptr<vector<ValueType, allocator<ValueType>>>,
+        __args_2: Ptr<vector<u8, allocator<u8>>>,
     ) -> Self {
         Self {
             base___tuple_leaf: TupleLeafValueType::with_value_vector(__args),
@@ -1067,22 +913,22 @@ impl TupleImplU8 {
 }
 
 #[cfg(not(feature = "libv8.so"))]
-impl __tuple_impl<*mut Label, ZoneVector<u8>> {
+impl __tuple_impl<Ptr<label::Label>, ZoneVector<u8>> {
     #[inline]
-    pub unsafe fn construct_with___forward_args_u8(
-        this: *mut Self,
+    pub unsafe fn construct_with_forward_args_label(
+        &self,
         p1: __forward_args,
-        __args: *mut Label,
-        __args_2: *mut ZoneVector<u8>,
+        __args: Ptr<label::Label>,
+        __args_2: Ptr<ZoneVector<u8>>,
     ) {
-        *(this as *mut __tuple_leaf<0, *mut Label>) = __tuple_leaf::with_value(__args);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf_, __args_2);
+        *self.p().cast::<__tuple_leaf<0, Ptr<label::Label>>>().m() = __tuple_leaf::with_value(__args);
+        self.base___tuple_leaf_.construct_with_move(__args_2);
     }
 
     #[inline]
-    pub unsafe fn construct_copy_label(this: *mut Self, other: *const Self) {
-        *(this as *mut __tuple_leaf<0, *mut Label>) = (*other).base___tuple_leaf;
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf_, &raw const (*other).base___tuple_leaf_);
+    pub unsafe fn construct_copy_label(&self, other: Ptr<Self>) {
+        *self.p().cast::<__tuple_leaf<0, Ptr<label::Label>>>().m() = other.base___tuple_leaf;
+        self.base___tuple_leaf_.construct_copy(other.base___tuple_leaf_.p());
     }
 }
 
@@ -1098,16 +944,16 @@ impl __tuple_impl<XsumResult, f64> {
 }
 
 #[cfg(not(feature = "libv8.so"))]
-impl __tuple_impl<*mut node::Node, *mut node::Node> {
+impl __tuple_impl<Ptr<node::Node>, Ptr<node::Node>> {
     #[inline]
     pub unsafe fn with_forward_args_node(
         p1: __forward_args,
-        __args: *mut *mut rt::c_void,
-        __args_2: *mut *mut rt::c_void,
+        __args: Ptr<Ptr<rt::c_void>>,
+        __args_2: Ptr<Ptr<rt::c_void>>,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::with_value_mutrtcvoid(__args),
-            base___tuple_leaf_: __tuple_leaf::with_value_mutrtcvoid(__args_2),
+            base___tuple_leaf: __tuple_leaf::with_value_ptrrtcvoid(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value_ptrrtcvoid(__args_2),
         }
     }
 }
@@ -1124,16 +970,16 @@ impl TupleImplWord32ConstOrVWord32 {
 }
 
 #[cfg(not(feature = "libv8.so"))]
-impl __tuple_impl<ZoneLabelRef, *mut Node> {
+impl __tuple_impl<ZoneLabelRef, Ptr<Node>> {
     #[inline]
     pub unsafe fn with_forward_args_zone_label_ref(
         p1: __forward_args,
         __args: ZoneLabelRef,
-        __args_2: *mut HandleNoHeapWritesInterrupt,
+        __args_2: Ptr<HandleNoHeapWritesInterrupt>,
     ) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value(__args),
-            base___tuple_leaf_: __tuple_leaf::<1, *mut Node>::with_value_handle_no_heap_writes_interrupt(__args_2),
+            base___tuple_leaf_: __tuple_leaf::<1, Ptr<Node>>::with_value_handle_no_heap_writes_interrupt(__args_2),
         }
     }
 }
@@ -1141,7 +987,7 @@ impl __tuple_impl<ZoneLabelRef, *mut Node> {
 impl TupleImplUsize<ConstOrV<Word32, u32>> {
     #[inline]
     pub unsafe fn with___forward_args_bool(p1: __forward_args, __args: bool) -> Self {
-        Self { base: __tuple_leaf::<0, ConstOrV<Word32, u32>>::with_value_bool_ref(__args) }
+        Self { base: __tuple_leaf::<0, ConstOrV<Word32, u32>>::with_value_bool(__args) }
     }
 
     #[inline]
@@ -1155,67 +1001,241 @@ impl TupleImplUsize<ConstOrV<Word32, u32>> {
     }
 }
 
-impl TupleImplUsize<ConstOrV<Word64, usize>> {
+impl TupleImplUsizeWord64 {
     #[inline]
     pub unsafe fn with___forward_args_i32(p1: __forward_args, __args: i32) -> Self {
-        Self { base: __tuple_leaf::<0, ConstOrV<Word64, usize>>::with_value_i32(__args) }
+        Self { base: TupleLeafWord64ConstOrV0::with_value_i32(__args) }
     }
 
     #[inline]
     pub unsafe fn with_forward_args_word64(
         p1: __forward_args,
-        __args: *mut ScopedVar<Word64, AssemblerDataViewLoweringReducerVariableReducer>,
+        __args: Ptr<ScopedVar<Word64, AssemblerDataViewLoweringReducerVariableReducer>>,
     ) -> Self {
-        Self { base: __tuple_leaf::<0, ConstOrV<Word64, usize>>::with_value_word64(__args) }
+        Self { base: TupleLeafWord64ConstOrV0::with_value_word64(__args) }
     }
 }
 
+rt::derives!(
+    TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantBytecodeOperandNamesOperand
+        as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>>
+);
+
+rt::derives!(
+    TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantUsize
+        as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>>
+);
+
+rt::derives!(
+    TupleImplBytecodeOperandNamesOperandCpOffsetMask
+        as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandSkipUntilCharAnd>>
+);
+
+rt::derives!(
+    TupleImplBytecodeOperandNamesOperandCpOffsetChar2
+        as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandSkipUntilCharOrChar>>
+);
+
+rt::derives!(
+    TupleImplBytecodeOperandNamesOperandCpOffsetTable
+        as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable>>
+);
+
+rt::derives!(
+    TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable
+        as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandSkipUntilBitInTable>>
+);
+
+rt::derives!(
+    TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter
+        as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandSkipUntilChar>>
+);
+
+rt::derives!(
+    TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual
+        as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>>
+);
+
+rt::derives!(
+    TupleImplBytecodeOperandNamesOperandOnEqualCharacters
+        as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandAndCheck4Chars>>
+);
+
+rt::derives!(
+    TupleImplBytecodeOperandNamesOperandOnNotEqualCharacters
+        as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandAndCheckNot4Chars>>
+);
+
+rt::derives!(
+    TupleImplBytecodeOperandNamesOperandOnEqualCharacter
+        as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckCharacterAfterAnd>>
+);
+
+rt::derives!(
+    TupleImplBytecodeOperandNamesOperandOnInRange
+        as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckCharacterInRange>>
+);
+
+rt::derives!(
+    TupleImplBytecodeOperandNamesOperandOnNotInRange
+        as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckCharacterNotInRange>>
+);
+
+rt::derives!(
+    TupleImplBytecodeOperandNamesOperandOnNotEqualCharacter
+        as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterAnd>>
+);
+
+rt::derives!(
+    TupleImplBytecodeOperandNamesOperandOnGreaterOrEqual
+        as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandIfRegisterGE>>
+);
+
+rt::derives!(
+    TupleImplBytecodeOperandNamesOperandOnLessThan
+        as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandIfRegisterLT>>
+);
+
+rt::derives!(
+    TupleImplBytecodeOperandNamesOperandOnFailure
+        as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandLoad2CurrentChars>>
+);
+
+rt::derives!(
+    TupleImplBytecodeOperandNamesOperandOnFailure_2
+        as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandLoad4CurrentChars>>
+);
+
+rt::derives!(
+    TupleImplBytecodeOperandNamesOperandOnFailure_3
+        as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacter>>
+);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>, integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandAdvanceCpAndGoto>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandAdvanceRegister>, integral_constant<BytecodeOperandNamesOperandAdvanceRegister>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandAdvanceRegister>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandCheck4Chars>, integral_constant<BytecodeOperandNamesOperandCheck4Chars>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheck4Chars>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandCheckAtStart>, integral_constant<BytecodeOperandNamesOperandCheckAtStart>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckAtStart>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandCheckBitInTable>, integral_constant<BytecodeOperandNamesOperandCheckBitInTable>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckBitInTable>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandCheckCharacter>, integral_constant<BytecodeOperandNamesOperandCheckCharacter>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckCharacter>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>, integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckCharacterGT>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>, integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckCharacterLT>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>, integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckNot4Chars>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>, integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckNotAtStart>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>, integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckNotBackRef>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>, integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckNotBackRefBackward>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>, integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCase>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>, integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>, integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>, integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>, integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckNotCharacter>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandCheckPosition>, integral_constant<BytecodeOperandNamesOperandCheckPosition>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckPosition>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>, integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckSpecialClassRanges>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandClearRegisters>, integral_constant<BytecodeOperandNamesOperandClearRegisters>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandClearRegisters>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>, integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandIfRegisterEqPos>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandPushRegister>, integral_constant<BytecodeOperandNamesOperandPushRegister>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandPushRegister>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandSetRegister>, integral_constant<BytecodeOperandNamesOperandSetRegister>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandSetRegister>>);
+
+rt::derives!(TupleImplBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>, integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandWriteCurrentPositionToRegister>>);
+
+rt::derives!(TupleImplUsizeBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandAdvanceCurrentPosition>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandAdvanceCurrentPosition>>);
+
+rt::derives!(TupleImplUsizeBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandBacktrack>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandBacktrack>>);
+
+rt::derives!(TupleImplUsizeBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandCheckFixedLengthLoop>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandCheckFixedLengthLoop>>);
+
+rt::derives!(TupleImplUsizeBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandGoTo>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandGoTo>>);
+
+rt::derives!(TupleImplUsizeBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked>>);
+
+rt::derives!(TupleImplUsizeBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked>>);
+
+rt::derives!(TupleImplUsizeBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked>>);
+
+rt::derives!(TupleImplUsizeBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandPopRegister>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandPopRegister>>);
+
+rt::derives!(TupleImplUsizeBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandPushBacktrack>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandPushBacktrack>>);
+
+rt::derives!(TupleImplUsizeBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandReadCurrentPositionFromRegister>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandReadCurrentPositionFromRegister>>);
+
+rt::derives!(TupleImplUsizeBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandReadStackPointerFromRegister>>);
+
+rt::derives!(TupleImplUsizeBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandSetCurrentPositionFromEnd>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandSetCurrentPositionFromEnd>>);
+
+rt::derives!(TupleImplUsizeBytecodeOperandNamesOperand<integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>> as TupleLeafTrue<0, integral_constant<BytecodeOperandNamesOperandWriteStackPointerToRegister>>);
+
 #[inline]
 pub unsafe fn __memberwise_copy_assign_object(
-    __dest: *mut TupleObjectWord32V,
-    __source: *const TupleObjectWord32V,
+    __dest: Ptr<TupleObjectWord32V>,
+    __source: Ptr<TupleObjectWord32V>,
     p3: __integer_sequence_3,
 ) {
-    *get_mut_0(__dest) = *get_copy_0_tuple(__source);
+    *get_mut_0(__dest).m() = *get_copy_0_tuple(__source);
     __swallow(
-        &mut 0,
-        &mut {
-            *get_mut_1(__dest) = *get_copy_1_tuple(__source);
+        Ptr::to(&mut 0),
+        Ptr::to(&mut {
+            *get_mut_1(__dest).m() = *get_copy_1_tuple(__source);
             0
-        },
-        &mut {
-            *get_mut_2_2(__dest) = *get_copy_2_2(__source);
+        }),
+        Ptr::to(&mut {
+            *get_mut_2_2(__dest).m() = *get_copy_2_2(__source);
             0
-        },
+        }),
     );
 }
 
 #[inline]
 pub unsafe fn __memberwise_copy_assign_value_node(
-    __dest: *mut TupleValueNode,
-    __source: *const TupleValueNode,
+    __dest: Ptr<tuple_3<Ptr<ValueNode>>>,
+    __source: Ptr<tuple_3<Ptr<ValueNode>>>,
     p3: __integer_sequence_2,
 ) {
-    *get_mut_value_node_0(__dest) = *get_copy_value_node_0(__source);
-    crate::lib::tuple::__swallow(&mut 0, &mut {
-        *get_mut_value_node_1(__dest) = *get_copy_value_node_1(__source);
-        0
-    });
+    *get_mut_value_node_0(__dest).m() = *get_copy_i32_0(__source);
+    crate::lib::tuple::__swallow(
+        Ptr::to(&mut 0),
+        Ptr::to(&mut {
+            *get_mut_value_node_1(__dest).m() = *get_copy_i32_1(__source);
+            0
+        }),
+    );
 }
 
-#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn __memberwise_forward_assign(
-    __dest: *mut tuple_2<*mut shared_ptr<NativeModule>, *mut bool>,
-    __source: *mut TupleNativeModule,
+    __dest: Ptr<tuple_2<Ptr<shared_ptr<NativeModule>>, Ptr<bool>>>,
+    __source: Ptr<TupleNativeModule>,
     p3: __type_list<shared_ptr<NativeModule>, bool>,
     p4: __integer_sequence_2,
 ) {
-    shared_ptr::assign_move(get_mut_0_5(__dest), get_mut_native_module_0(__source));
-    crate::lib::tuple::__swallow(&mut 0, &mut {
-        *get_mut_1_5(__dest) = *get_mut_native_module_1(__source);
-        0
-    });
+    get_mut_0_2(__dest).assign_move(get_mut_native_module_0(__source));
+    crate::lib::tuple::__swallow(
+        Ptr::to(&mut 0),
+        Ptr::to(&mut {
+            *get_mut_1_2(__dest).m() = *get_mut_native_module_1(__source);
+            0
+        }),
+    );
 }
 
 #[repr(C)]
@@ -1228,7 +1248,7 @@ pub struct TupleOperation {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleBoolDeoptimizeParameters {
-    pub __base: __tuple_impl<bool, *const DeoptimizeParameters>,
+    pub __base: __tuple_impl<bool, Ptr<DeoptimizeParameters>>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -1248,7 +1268,7 @@ pub struct TupleBoolFrameStateData {
 impl TupleBool {
     // What `std::get` gives of each of them.
     #[inline(always)]
-    pub unsafe fn parts(self) -> (bool,) { (self.__base.base.__value,) }
+    pub unsafe fn parts(self) -> (bool,) { (self.__base.__value,) }
 
     /// tuple(const T&...) constructors (including allocator_arg_t variants)
     #[inline]
@@ -1268,22 +1288,15 @@ pub struct TupleBool {
     pub __base: TupleImplUsize<bool>,
 }
 
-impl tuple_2_2<*const MapRef, *const OptionalObjectRef> {
-    #[inline(always)]
-    pub unsafe fn parts(self) -> (*const MapRef, *const OptionalObjectRef) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
-    }
-}
-
 impl TupleTSCallDescriptor {
     #[inline(always)]
-    pub unsafe fn parts(self) -> (*const TSCallDescriptor, OpEffects) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
+    pub unsafe fn parts(self) -> (Ptr<TSCallDescriptor>, OpEffects) {
+        (self.__base.__value, self.__base.base___tuple_leaf_.__value)
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn new(__t: *const TSCallDescriptor, __t_2: OpEffects) -> Self {
+    pub unsafe fn new(__t: Ptr<TSCallDescriptor>, __t_2: OpEffects) -> Self {
         Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __t, __t_2) }
     }
 }
@@ -1292,14 +1305,14 @@ impl TupleTSCallDescriptor {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleTSCallDescriptor {
-    pub __base: __tuple_impl<*const TSCallDescriptor, OpEffects>,
+    pub __base: __tuple_impl<Ptr<TSCallDescriptor>, OpEffects>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleStructType {
-    pub __base: __tuple_impl<*const StructType, ModuleTypeIndex>,
+    pub __base: __tuple_impl<Ptr<StructType>, ModuleTypeIndex>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -1320,7 +1333,7 @@ pub struct TupleI32DeoptimizeReason {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleI32Label {
-    pub __base: __tuple_impl<i32, *mut Label>,
+    pub __base: __tuple_impl<i32, Ptr<label::Label>>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -1337,14 +1350,13 @@ pub struct TupleI32StackCheckFlag {
     pub __base: __tuple_impl<i32, StackCheckFlag>,
 }
 
-impl TupleI32<i16, *const u8, u32> {
+impl TupleI32<i16, Ptr<u8>, u32> {
     #[inline(always)]
     pub unsafe fn parts(
         self,
-    ) -> (i16, i16, *const u8, i32, u32, i16, u32, u32, i16, i32, i16, u32, u32, u32, u32, u32, u32, u32, u32, u32)
-    {
+    ) -> (i16, i16, Ptr<u8>, i32, u32, i16, u32, u32, i16, i32, i16, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         (
-            self.__base.base___tuple_leaf.__value,
+            self.__base.__value,
             self.__base.base___tuple_leaf_.__value,
             self.__base.base___tuple_leaf__.__value,
             self.__base.base___tuple_leaf___.__value,
@@ -1370,9 +1382,7 @@ impl TupleI32<i16, *const u8, u32> {
 
 impl TupleI16U32 {
     #[inline(always)]
-    pub unsafe fn parts(self) -> (i16, u32) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
-    }
+    pub unsafe fn parts(self) -> (i16, u32) { (self.__base.__value, self.__base.base___tuple_leaf_.__value) }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
@@ -1390,13 +1400,13 @@ pub struct TupleI16U32 {
 
 impl TupleI16Label {
     #[inline(always)]
-    pub unsafe fn parts(self) -> (i16, *mut Label) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
+    pub unsafe fn parts(self) -> (i16, Ptr<label::Label>) {
+        (self.__base.__value, self.__base.base___tuple_leaf_.__value)
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn new(__u: i16, __u_2: *mut Label) -> Self {
+    pub unsafe fn new(__u: i16, __u_2: Ptr<label::Label>) -> Self {
         Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
@@ -1405,12 +1415,12 @@ impl TupleI16Label {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleI16Label {
-    pub __base: __tuple_impl<i16, *mut Label>,
+    pub __base: __tuple_impl<i16, Ptr<label::Label>>,
 }
 
 impl TupleI16 {
     #[inline(always)]
-    pub unsafe fn parts(self) -> (i16,) { (self.__base.base.__value,) }
+    pub unsafe fn parts(self) -> (i16,) { (self.__base.__value,) }
 
     #[inline]
     pub unsafe fn new(__u: i16) -> Self {
@@ -1456,14 +1466,14 @@ pub struct TupleNativeModule {
     pub __base: __tuple_impl<shared_ptr<NativeModule>, bool>,
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl TupleNativeModule {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy_4(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
+    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn new(__u: shared_ptr<NativeModule>, __u_2: *mut bool) -> Self {
-        Self { __base: __tuple_impl::with___forward_args_move(__forward_args { _empty: 0 }, __u, __u_2) }
+    pub unsafe fn new(__u: shared_ptr<NativeModule>, __u_2: Ptr<bool>) -> Self {
+        Self { __base: __tuple_impl::with___forward_args_3(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
@@ -1475,42 +1485,20 @@ pub struct TupleValueTypeVector {
 
 impl TupleValueTypeVector {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplU8::destroy_2(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_3(); }
 
     #[inline]
     pub unsafe fn new(
-        __u: *mut vector<ValueType, allocator<ValueType>>,
-        __u_2: *mut vector<u8, allocator<u8>>,
+        __u: Ptr<vector<ValueType, allocator<ValueType>>>,
+        __u_2: Ptr<vector<u8, allocator<u8>>>,
     ) -> Self {
         Self { __base: TupleImplU8::with_forward_args_value_type(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
-impl TupleU32Str {
-    #[inline(always)]
-    pub unsafe fn parts(self) -> (u32, *const u8) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn new(__u: u32, __u_2: *const u8) -> Self {
-        Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TupleU32Str {
-    pub __base: __tuple_impl<u32, *const u8>,
-}
-
 impl TupleU32U32 {
     #[inline(always)]
-    pub unsafe fn parts(self) -> (u32, u32) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
-    }
+    pub unsafe fn parts(self) -> (u32, u32) { (self.__base.__value, self.__base.base___tuple_leaf_.__value) }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
@@ -1526,30 +1514,14 @@ pub struct TupleU32U32 {
     pub __base: __tuple_impl<u32, u32>,
 }
 
-impl TupleU32Label {
+impl tuple_1_4 {
     #[inline(always)]
-    pub unsafe fn parts(self) -> (u32, *mut Label) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TupleU32Label {
-    pub __base: __tuple_impl<u32, *mut Label>,
-}
-
-impl tuple_1_5 {
-    #[inline(always)]
-    pub unsafe fn parts(self) -> (u32,) { (self.__base.base.__value,) }
+    pub unsafe fn parts(self) -> (u32,) { (self.__base.__value,) }
 }
 
 impl TupleU16I32 {
     #[inline(always)]
-    pub unsafe fn parts(self) -> (u16, i32) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
-    }
+    pub unsafe fn parts(self) -> (u16, i32) { (self.__base.__value, self.__base.base___tuple_leaf_.__value) }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
@@ -1567,9 +1539,7 @@ pub struct TupleU16I32 {
 
 impl TupleU16I16 {
     #[inline(always)]
-    pub unsafe fn parts(self) -> (u16, i16) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
-    }
+    pub unsafe fn parts(self) -> (u16, i16) { (self.__base.__value, self.__base.base___tuple_leaf_.__value) }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
@@ -1587,9 +1557,7 @@ pub struct TupleU16I16 {
 
 impl TupleU16U32 {
     #[inline(always)]
-    pub unsafe fn parts(self) -> (u16, u32) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
-    }
+    pub unsafe fn parts(self) -> (u16, u32) { (self.__base.__value, self.__base.base___tuple_leaf_.__value) }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
@@ -1607,9 +1575,7 @@ pub struct TupleU16U32 {
 
 impl TupleU16U16 {
     #[inline(always)]
-    pub unsafe fn parts(self) -> (u16, u16) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
-    }
+    pub unsafe fn parts(self) -> (u16, u16) { (self.__base.__value, self.__base.base___tuple_leaf_.__value) }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
@@ -1627,8 +1593,8 @@ pub struct TupleU16U16 {
 
 impl TupleU16Label {
     #[inline(always)]
-    pub unsafe fn parts(self) -> (u16, *mut Label) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
+    pub unsafe fn parts(self) -> (u16, Ptr<label::Label>) {
+        (self.__base.__value, self.__base.base___tuple_leaf_.__value)
     }
 }
 
@@ -1636,7 +1602,7 @@ impl TupleU16Label {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleU16Label {
-    pub __base: __tuple_impl<u16, *mut Label>,
+    pub __base: __tuple_impl<u16, Ptr<label::Label>>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -1648,9 +1614,7 @@ pub struct TupleU16RegisterRepresentation {
 
 impl TupleU16StackCheckFlag {
     #[inline(always)]
-    pub unsafe fn parts(self) -> (u16, StackCheckFlag) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
-    }
+    pub unsafe fn parts(self) -> (u16, StackCheckFlag) { (self.__base.__value, self.__base.base___tuple_leaf_.__value) }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
@@ -1668,7 +1632,7 @@ pub struct TupleU16StackCheckFlag {
 
 impl TupleU16 {
     #[inline(always)]
-    pub unsafe fn parts(self) -> (u16,) { (self.__base.base.__value,) }
+    pub unsafe fn parts(self) -> (u16,) { (self.__base.__value,) }
 
     #[inline]
     pub unsafe fn new(__u: u16) -> Self {
@@ -1690,13 +1654,13 @@ pub struct TupleWord32V {
 
 impl TupleWord32V {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplWord32SmallVectorWord32::destroy_2(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_3(); }
 
     // [tuple.cnstr]
 
     /// tuple() constructors (including allocator_arg_t variants)
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { TupleImplWord32SmallVectorWord32::construct(&raw mut (*this).__base); }
+    pub unsafe fn construct(&self) { self.__base.construct(); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -1751,14 +1715,6 @@ pub struct TupleElementsKind {
 }
 
 #[cfg(not(feature = "libv8.so"))]
-impl tuple_2<*mut Flag, *mut Flag> {
-    #[inline(always)]
-    pub unsafe fn parts(self) -> (*mut Flag, *mut Flag) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleFloat64 {
@@ -1769,33 +1725,33 @@ pub struct TupleFloat64 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleScopeInfo {
-    pub __base: __tuple_impl<Handle<ScopeInfo>, u32>,
+    pub __base: __tuple_impl<Handle_2<ScopeInfo>, u32>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleSharedFunctionInfoFeedbackCell {
-    pub __base: __tuple_impl<Handle<SharedFunctionInfo>, Handle<FeedbackCell>>,
+    pub __base: __tuple_impl<Handle_2<SharedFunctionInfo>, Handle_2<FeedbackCell>>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleLabelByteArray {
-    pub __base: __tuple_impl<*mut Label, Handle<ByteArray>>,
+    pub __base: __tuple_impl<Ptr<label::Label>, Handle_2<ByteArray>>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleLabelU8 {
-    pub __base: __tuple_impl<*mut Label, ZoneVector<u8>>,
+    pub __base: __tuple_impl<Ptr<label::Label>, ZoneVector<u8>>,
 }
 
-impl tuple_1_2<*mut Label> {
+impl tuple_1<Ptr<label::Label>> {
     #[inline(always)]
-    pub unsafe fn parts(self) -> (*mut Label,) { (self.__base.base.__value,) }
+    pub unsafe fn parts(self) -> (Ptr<label::Label>,) { (self.__base.__value,) }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -1839,9 +1795,7 @@ pub struct TupleRootIndex {
 
 impl TupleSourcePosition {
     #[inline(always)]
-    pub unsafe fn parts(self) -> (SourcePosition, i32) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
-    }
+    pub unsafe fn parts(self) -> (SourcePosition, i32) { (self.__base.__value, self.__base.base___tuple_leaf_.__value) }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
@@ -1866,7 +1820,7 @@ pub struct TupleExternalPointerTagRange {
 impl TupleAbstractCode {
     #[inline(always)]
     pub unsafe fn parts(self) -> (Tagged<AbstractCode>, i32) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
+        (self.__base.__value, self.__base.base___tuple_leaf_.__value)
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -2020,13 +1974,11 @@ pub struct TupleBigIntUnaryOpKind {
 
 impl TupleBlock {
     #[inline(always)]
-    pub unsafe fn parts(self) -> (*mut Block, bool) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
-    }
+    pub unsafe fn parts(self) -> (Ptr<Block>, bool) { (self.__base.__value, self.__base.base___tuple_leaf_.__value) }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn new(__t: *mut Block, __t_2: bool) -> Self {
+    pub unsafe fn new(__t: Ptr<Block>, __t_2: bool) -> Self {
         Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __t, __t_2) }
     }
 }
@@ -2035,7 +1987,7 @@ impl TupleBlock {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleBlock {
-    pub __base: __tuple_impl<*mut Block, bool>,
+    pub __base: __tuple_impl<Ptr<Block>, bool>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -2328,9 +2280,7 @@ pub struct TupleUntaggedKind_2 {
 
 impl TupleVV<V<Any>> {
     #[inline(always)]
-    pub unsafe fn parts(self) -> (V<Any>, V<Any>) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
-    }
+    pub unsafe fn parts(self) -> (V<Any>, V<Any>) { (self.__base.__value, self.__base.base___tuple_leaf_.__value) }
 }
 
 #[repr(C)]
@@ -2470,21 +2420,14 @@ pub struct TupleStringEqualInputMode {
 #[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TupleValueNode {
-    pub __base: __tuple_impl<*mut ValueNode, i32>,
-}
-
-#[cfg(not(feature = "libv8.so"))]
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct TupleZoneLabelRef {
-    pub __base: __tuple_impl<ZoneLabelRef, *mut Node>,
+    pub __base: __tuple_impl<ZoneLabelRef, Ptr<Node>>,
 }
 
 impl TupleStandardCharacterSetU32 {
     #[inline(always)]
     pub unsafe fn parts(self) -> (StandardCharacterSet, u32) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
+        (self.__base.__value, self.__base.base___tuple_leaf_.__value)
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -2503,8 +2446,8 @@ pub struct TupleStandardCharacterSetU32 {
 
 impl TupleStandardCharacterSetLabel {
     #[inline(always)]
-    pub unsafe fn parts(self) -> (StandardCharacterSet, *mut Label) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
+    pub unsafe fn parts(self) -> (StandardCharacterSet, Ptr<label::Label>) {
+        (self.__base.__value, self.__base.base___tuple_leaf_.__value)
     }
 }
 
@@ -2512,7 +2455,7 @@ impl TupleStandardCharacterSetLabel {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleStandardCharacterSetLabel {
-    pub __base: __tuple_impl<StandardCharacterSet, *mut Label>,
+    pub __base: __tuple_impl<StandardCharacterSet, Ptr<label::Label>>,
 }
 
 #[repr(C)]
@@ -2534,11 +2477,6 @@ pub struct TupleValueType {
     pub __base: TupleImplUsize<ValueType>,
 }
 
-impl tuple<i32, bool, SourcePosition> {
-    #[inline]
-    pub unsafe fn new_i32() -> Self { Self { __base: __tuple_impl_3::<i32, bool, SourcePosition>::new_i32() } }
-}
-
 #[cfg(not(feature = "libv8.so"))]
 impl TupleVV<V<Word32>> {
     #[inline]
@@ -2548,7 +2486,7 @@ impl TupleVV<V<Word32>> {
 #[cfg(not(feature = "libv8.so"))]
 impl TupleBoolDeoptimizeParameters {
     #[inline]
-    pub unsafe fn new(__t: bool, __t_2: *const DeoptimizeParameters) -> Self {
+    pub unsafe fn new(__t: bool, __t_2: Ptr<DeoptimizeParameters>) -> Self {
         Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __t, __t_2) }
     }
 }
@@ -2564,23 +2502,15 @@ impl TupleBoolTrapId {
 #[cfg(not(feature = "libv8.so"))]
 impl TupleBoolFrameStateData {
     #[inline]
-    pub unsafe fn new(__t: bool, __t_2: *const FrameStateData) -> Self {
-        Self { __base: __tuple_impl::with___forward_args_3(__forward_args { _empty: 0 }, __t, __t_2) }
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl tuple_2_3<*const *const Block, *mut *mut Block> {
-    #[inline]
-    pub unsafe fn new(__t: *const *const Block, __t_2: *mut *mut Block) -> Self {
-        Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __t, __t_2) }
+    pub unsafe fn new(__t: bool, __t_2: Ptr<FrameStateData>) -> Self {
+        Self { __base: __tuple_impl::with___forward_args_5(__forward_args { _empty: 0 }, __t, __t_2) }
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl TupleStructType {
     #[inline]
-    pub unsafe fn new(__t: *const StructType, __t_2: ModuleTypeIndex) -> Self {
+    pub unsafe fn new(__t: Ptr<StructType>, __t_2: ModuleTypeIndex) -> Self {
         Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __t, __t_2) }
     }
 }
@@ -2594,12 +2524,12 @@ impl TupleArray<array<u8, 16>> {
 
 impl TupleArray<array<u8, 32>> {
     #[inline]
-    pub unsafe fn new(__t: *const array<u8, 32>) -> Self {
-        Self { __base: TupleImplUsize::with___forward_args_4(__forward_args { _empty: 0 }, __t) }
+    pub unsafe fn new(__t: Ptr<array<u8, 32>>) -> Self {
+        Self { __base: TupleImplUsize::with___forward_args_3(__forward_args { _empty: 0 }, __t) }
     }
 }
 
-impl tuple_1_4 {
+impl tuple_1_3 {
     #[inline]
     pub unsafe fn new(__t: usize) -> Self {
         Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __t) }
@@ -2674,12 +2604,12 @@ impl TupleElementsKind {
 #[cfg(not(feature = "libv8.so"))]
 impl TupleScopeInfo {
     #[inline]
-    pub unsafe fn new(__t: Handle<ScopeInfo>, __t_2: u32) -> Self {
+    pub unsafe fn new(__t: Handle_2<ScopeInfo>, __t_2: u32) -> Self {
         Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __t, __t_2) }
     }
 
     #[inline]
-    pub unsafe fn with_value(__u: Handle<ScopeInfo>, __u_2: u32) -> Self {
+    pub unsafe fn with_value(__u: Handle_2<ScopeInfo>, __u_2: u32) -> Self {
         Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
@@ -2687,12 +2617,12 @@ impl TupleScopeInfo {
 #[cfg(not(feature = "libv8.so"))]
 impl TupleSharedFunctionInfoFeedbackCell {
     #[inline]
-    pub unsafe fn new(__t: Handle<SharedFunctionInfo>, __t_2: Handle<FeedbackCell>) -> Self {
+    pub unsafe fn new(__t: Handle_2<SharedFunctionInfo>, __t_2: Handle_2<FeedbackCell>) -> Self {
         Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __t, __t_2) }
     }
 
     #[inline]
-    pub unsafe fn with_value(__u: Handle<SharedFunctionInfo>, __u_2: Handle<FeedbackCell>) -> Self {
+    pub unsafe fn with_value(__u: Handle_2<SharedFunctionInfo>, __u_2: Handle_2<FeedbackCell>) -> Self {
         Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
@@ -2780,15 +2710,15 @@ impl TupleCheckForNull {
 
 impl TupleElementsTransition {
     #[inline]
-    pub unsafe fn new(__t: *const ElementsTransition) -> Self {
-        Self { __base: TupleImplUsize::with___forward_args_4(__forward_args { _empty: 0 }, __t) }
+    pub unsafe fn new(__t: Ptr<ElementsTransition>) -> Self {
+        Self { __base: TupleImplUsize::with___forward_args_3(__forward_args { _empty: 0 }, __t) }
     }
 }
 
 impl TupleElementsTransitionWithMultipleSources {
     #[inline]
-    pub unsafe fn new(__t: *const ElementsTransitionWithMultipleSources) -> Self {
-        Self { __base: TupleImplUsize::with___forward_args_4(__forward_args { _empty: 0 }, __t) }
+    pub unsafe fn new(__t: Ptr<ElementsTransitionWithMultipleSources>) -> Self {
+        Self { __base: TupleImplUsize::with___forward_args_3(__forward_args { _empty: 0 }, __t) }
     }
 }
 
@@ -3044,17 +2974,10 @@ impl tuple<RegisterRepresentation, Type, bool> {
     #[inline]
     pub unsafe fn with_3_values_register_representation(
         __t: RegisterRepresentation,
-        __t_2: *const Type,
+        __t_2: Ptr<Type>,
         __t_3: bool,
     ) -> Self {
-        Self {
-            __base: __tuple_impl_3::<RegisterRepresentation, Type, bool>::with_forward_args_type(
-                __forward_args { _empty: 0 },
-                __t,
-                __t_2,
-                __t_3,
-            ),
-        }
+        Self { __base: __tuple_impl_3::with___forward_args_2(__forward_args { _empty: 0 }, __t, __t_2, __t_3) }
     }
 }
 
@@ -3407,7 +3330,7 @@ impl TupleI32DeoptimizeReason {
 #[cfg(not(feature = "libv8.so"))]
 impl TupleI32Label {
     #[inline]
-    pub unsafe fn new(__u: i32, __u_2: *mut Label) -> Self {
+    pub unsafe fn new(__u: i32, __u_2: Ptr<label::Label>) -> Self {
         Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
@@ -3431,62 +3354,49 @@ impl TupleI32StackCheckFlag {
 impl TupleI16U8 {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         __u: i16,
         __u_2: i16,
         __u_3: u16,
-        __u_4: *mut ZoneVector<u8>,
-        __u_5: *mut i32,
-        __u_6: *mut *mut Label,
-        __u_7: *mut *mut Label,
+        __u_4: Ptr<ZoneVector<u8>>,
+        __u_5: Ptr<i32>,
+        __u_6: Ptr<Ptr<label::Label>>,
+        __u_7: Ptr<Ptr<label::Label>>,
     ) {
-        TupleImplI16U8::construct(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-            __u_3,
-            __u_4,
-            __u_5,
-            __u_6,
-            __u_7,
-        );
+        self.__base.construct(__forward_args { _empty: 0 }, __u, __u_2, __u_3, __u_4, __u_5, __u_6, __u_7);
     }
 
     /// Copy and move constructors (including the allocator_arg_t variants)
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        TupleImplI16U8::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 }
 
-impl TupleI32<i16, ZoneVector<u8>, *mut Label> {
+impl TupleI32<i16, ZoneVector<u8>, Ptr<label::Label>> {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         __u: i16,
         __u_2: i16,
-        __u_3: *mut ZoneVector<u8>,
-        __u_4: *mut i32,
-        __u_5: *mut *mut Label,
-        __u_6: *mut i16,
-        __u_7: *mut u32,
-        __u_8: *mut u32,
-        __u_9: *mut i16,
-        __u_10: *mut i32,
-        __u_11: *mut i16,
-        __u_12: *mut u32,
-        __u_13: *mut u32,
-        __u_14: *mut *mut Label,
-        __u_15: *mut u32,
-        __u_16: *mut u32,
-        __u_17: *mut *mut Label,
-        __u_18: *mut u32,
-        __u_19: *mut u32,
-        __u_20: *mut *mut Label,
+        __u_3: Ptr<ZoneVector<u8>>,
+        __u_4: Ptr<i32>,
+        __u_5: Ptr<Ptr<label::Label>>,
+        __u_6: Ptr<i16>,
+        __u_7: Ptr<u32>,
+        __u_8: Ptr<u32>,
+        __u_9: Ptr<i16>,
+        __u_10: Ptr<i32>,
+        __u_11: Ptr<i16>,
+        __u_12: Ptr<u32>,
+        __u_13: Ptr<u32>,
+        __u_14: Ptr<Ptr<label::Label>>,
+        __u_15: Ptr<u32>,
+        __u_16: Ptr<u32>,
+        __u_17: Ptr<Ptr<label::Label>>,
+        __u_18: Ptr<u32>,
+        __u_19: Ptr<u32>,
+        __u_20: Ptr<Ptr<label::Label>>,
     ) {
-        TupleImplU32::<i16, ZoneVector<u8>, *mut Label>::construct(
-            &raw mut (*this).__base,
+        self.__base.construct(
             __forward_args { _empty: 0 },
             __u,
             __u_2,
@@ -3512,48 +3422,32 @@ impl TupleI32<i16, ZoneVector<u8>, *mut Label> {
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        TupleImplU32::<i16, ZoneVector<u8>, *mut Label>::construct_copy(
-            &raw mut (*this).__base,
-            &raw const (*other).__base,
-        );
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 }
 
 impl TupleI16I32U8 {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         __u: i16,
         __u_2: i16,
-        __u_3: *mut ZoneVector<u8>,
-        __u_4: *mut i32,
-        __u_5: *mut *mut Label,
-        __u_6: *mut *mut Label,
+        __u_3: Ptr<ZoneVector<u8>>,
+        __u_4: Ptr<i32>,
+        __u_5: Ptr<Ptr<label::Label>>,
+        __u_6: Ptr<Ptr<label::Label>>,
     ) {
-        TupleImplI16I32U8::construct(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-            __u_3,
-            __u_4,
-            __u_5,
-            __u_6,
-        );
+        self.__base.construct(__forward_args { _empty: 0 }, __u, __u_2, __u_3, __u_4, __u_5, __u_6);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        TupleImplI16I32U8::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 }
 
 impl TupleBlockTreeConstIterator {
     #[inline]
     pub unsafe fn new(
-        __u: __tree_const_iterator<*const Block, *mut __tree_node<*const Block, *const Block>>,
-        __u_2: *mut *mut Block,
+        __u: __tree_const_iterator<Ptr<Block>, Ptr<__tree_node<Ptr<Block>, Ptr<Block>>>>,
+        __u_2: Ptr<Ptr<Block>>,
     ) -> Self {
         Self { __base: TupleImplBlock::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
@@ -3577,30 +3471,19 @@ impl TupleFloat64 {
 #[cfg(not(feature = "libv8.so"))]
 impl TupleLabelByteArray {
     #[inline]
-    pub unsafe fn new(__u: *mut Label, __u_2: Handle<ByteArray>) -> Self {
+    pub unsafe fn new(__u: Ptr<label::Label>, __u_2: Handle_2<ByteArray>) -> Self {
         Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl TupleLabelU8 {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut Label, __u_2: *mut ZoneVector<u8>) {
-        __tuple_impl::<*mut Label, ZoneVector<u8>>::construct_with___forward_args_u8(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-        );
+    pub unsafe fn construct(&self, __u: Ptr<label::Label>, __u_2: Ptr<ZoneVector<u8>>) {
+        self.__base.construct_with_forward_args_label(__forward_args { _empty: 0 }, __u, __u_2);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_impl::<*mut Label, ZoneVector<u8>>::construct_copy_label(
-            &raw mut (*this).__base,
-            &raw const (*other).__base,
-        );
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy_label(other.__base.p()); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -3654,11 +3537,11 @@ impl TupleInternalizedStringRef {
 }
 
 #[cfg(not(feature = "libv8.so"))]
-impl tuple_2<*mut node::Node, *mut node::Node> {
+impl tuple_2<Ptr<node::Node>, Ptr<node::Node>> {
     #[inline]
-    pub unsafe fn new_0_mutrtcvoid(__u: *mut *mut rt::c_void, __u_2: *mut *mut rt::c_void) -> Self {
+    pub unsafe fn new_0_ptrrtcvoid(__u: Ptr<Ptr<rt::c_void>>, __u_2: Ptr<Ptr<rt::c_void>>) -> Self {
         Self {
-            __base: __tuple_impl::<*mut node::Node, *mut node::Node>::with_forward_args_node(
+            __base: __tuple_impl::<Ptr<node::Node>, Ptr<node::Node>>::with_forward_args_node(
                 __forward_args { _empty: 0 },
                 __u,
                 __u_2,
@@ -3706,29 +3589,19 @@ impl TupleConstOrV<ConstOrV<Word32, u32>> {
 
     #[inline]
     pub unsafe fn from_op_index(__u: OpIndex) -> Self {
-        Self { __base: TupleImplUsize::with___forward_args_3::<_, OpIndex>(__forward_args { _empty: 0 }, __u) }
+        Self { __base: TupleImplUsize::with___forward_args_4::<_, OpIndex>(__forward_args { _empty: 0 }, __u) }
     }
 }
 
-impl TupleConstOrV<ConstOrV<Word64, usize>> {
+impl TupleWord64 {
     #[inline]
     pub unsafe fn from_i32(__u: i32) -> Self {
-        Self {
-            __base: TupleImplUsize::<ConstOrV<Word64, usize>>::with___forward_args_i32(
-                __forward_args { _empty: 0 },
-                __u,
-            ),
-        }
+        Self { __base: TupleImplUsizeWord64::with___forward_args_i32(__forward_args { _empty: 0 }, __u) }
     }
 
     #[inline]
-    pub unsafe fn from_word64(__u: *mut ScopedVar<Word64, AssemblerDataViewLoweringReducerVariableReducer>) -> Self {
-        Self {
-            __base: TupleImplUsize::<ConstOrV<Word64, usize>>::with_forward_args_word64(
-                __forward_args { _empty: 0 },
-                __u,
-            ),
-        }
+    pub unsafe fn from_word64(__u: Ptr<ScopedVar<Word64, AssemblerDataViewLoweringReducerVariableReducer>>) -> Self {
+        Self { __base: TupleImplUsizeWord64::with_forward_args_word64(__forward_args { _empty: 0 }, __u) }
     }
 }
 
@@ -3802,11 +3675,11 @@ impl TupleCheckType {
     }
 }
 
-impl tuple<*mut DeoptFrame, Register, i32> {
+impl tuple<Ptr<DeoptFrame>, Register, i32> {
     #[inline]
-    pub unsafe fn with_3_values_0_register(__u: *mut DeoptFrame, __u_2: Register, __u_3: u32) -> Self {
+    pub unsafe fn with_3_values_0_register(__u: Ptr<DeoptFrame>, __u_2: Register, __u_3: u32) -> Self {
         Self {
-            __base: __tuple_impl_3::<*mut DeoptFrame, Register, i32>::with_forward_args_register(
+            __base: __tuple_impl_3::<Ptr<DeoptFrame>, Register, i32>::with_forward_args_register(
                 __forward_args { _empty: 0 },
                 __u,
                 __u_2,
@@ -3826,11 +3699,11 @@ impl TupleLoadType {
 impl TupleMaglevAssemblerCheckMapsWithMigration {
     #[inline]
     pub unsafe fn with_5_values_0_maglev_assembler(
-        __u: *mut MaglevAssembler,
+        __u: Ptr<MaglevAssembler>,
         __u_2: RegisterSnapshot,
         __u_3: ZoneLabelRef,
-        __u_4: *mut MapCompare,
-        __u_5: *mut CheckMapsWithMigration,
+        __u_4: Ptr<MapCompare>,
+        __u_5: Ptr<CheckMapsWithMigration>,
     ) -> Self {
         Self {
             __base: TupleImplRegisterSnapshotUsize::with_forward_args_maglev_assembler(
@@ -3852,53 +3725,23 @@ impl TupleNumberConversionMode {
     }
 }
 
-impl TupleRegisterSnapshotRegisterRegister {
-    #[inline]
-    pub unsafe fn new(
-        __u: RegisterSnapshot,
-        __u_2: register_x64::Register,
-        __u_3: register_x64::Register,
-        __u_4: register_x64::Register,
-        __u_5: register_x64::Register,
-        __u_6: register_x64::Register,
-        __u_7: *mut HasInPrototypeChain,
-        __u_8: ZoneLabelRef,
-        __u_9: ZoneLabelRef,
-    ) -> Self {
-        Self {
-            __base: TupleImplRegisterRegisterRegisterSnapshot::new(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-                __u_3,
-                __u_4,
-                __u_5,
-                __u_6,
-                __u_7,
-                __u_8,
-                __u_9,
-            ),
-        }
-    }
-}
-
-impl tuple<RegisterSnapshot, MapCompare, *mut CheckMapsWithMigrationAndDeopt> {
+impl tuple<RegisterSnapshot, MapCompare, Ptr<CheckMapsWithMigrationAndDeopt>> {
     #[inline]
     pub unsafe fn with_3_values_0_map_compare(
         __u: RegisterSnapshot,
-        __u_2: *mut MapCompare,
-        __u_3: *mut CheckMapsWithMigrationAndDeopt,
+        __u_2: Ptr<MapCompare>,
+        __u_3: Ptr<CheckMapsWithMigrationAndDeopt>,
     ) -> Self {
-        Self { __base: __tuple_impl_3::<RegisterSnapshot, MapCompare, *mut CheckMapsWithMigrationAndDeopt>::with_forward_args_map_compare(__forward_args { _empty: 0 }, __u, __u_2, __u_3) }
+        Self { __base: __tuple_impl_3::with___forward_args_2(__forward_args { _empty: 0 }, __u, __u_2, __u_3) }
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl TupleZoneLabelRef {
     #[inline]
-    pub unsafe fn new(__u: ZoneLabelRef, __u_2: *mut HandleNoHeapWritesInterrupt) -> Self {
+    pub unsafe fn new(__u: ZoneLabelRef, __u_2: Ptr<HandleNoHeapWritesInterrupt>) -> Self {
         Self {
-            __base: __tuple_impl::<ZoneLabelRef, *mut Node>::with_forward_args_zone_label_ref(
+            __base: __tuple_impl::<ZoneLabelRef, Ptr<Node>>::with_forward_args_zone_label_ref(
                 __forward_args { _empty: 0 },
                 __u,
                 __u_2,
@@ -3910,2306 +3753,2129 @@ impl TupleZoneLabelRef {
 impl TupleObjectWord32V {
     /// [tuple.assign]
     #[inline]
-    pub unsafe fn assign(this: *mut Self, __tuple: *const Self) -> *mut Self {
-        __memberwise_copy_assign_object(this, __tuple, rt::zeroed!(__integer_sequence_3));
-        this
+    pub unsafe fn assign(&self, __tuple: Ptr<Self>) -> Ptr<Self> {
+        __memberwise_copy_assign_object(self.p(), __tuple, rt::zeroed!(__integer_sequence_3));
+        self.p()
     }
 }
 
-impl TupleValueNode {
+impl tuple_3<Ptr<ValueNode>> {
     #[inline]
-    pub unsafe fn assign(this: *mut Self, __tuple: *const Self) -> *mut Self {
-        __memberwise_copy_assign_value_node(this, __tuple, rt::zeroed!(__integer_sequence_2));
-        this
+    pub unsafe fn assign(&self, __tuple: Ptr<Self>) -> Ptr<Self> {
+        __memberwise_copy_assign_value_node(self.p(), __tuple, rt::zeroed!(__integer_sequence_2));
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, __tuple: *mut Self) -> *mut Self {
+    pub unsafe fn assign_move(&self, __tuple: Ptr<Self>) -> Ptr<Self> {
         crate::lib::tuple::__memberwise_forward_assign(
-            this,
+            self.p(),
             __tuple,
-            rt::zeroed!(__type_list<*mut ValueNode, i32>),
+            rt::zeroed!(__type_list<Ptr<ValueNode>, i32>),
             rt::zeroed!(__integer_sequence_2),
         );
-        this
+        self.p()
     }
 }
 
 impl TupleOperationStateLiveness {
     #[inline]
     pub unsafe fn assign_pair(
-        this: *mut Self,
-        __pair: *mut pair<FixedOpIndexSidetable<OperationStateLiveness>, SparseOpIndexSideTable<BlockIndex>>,
-    ) -> *mut Self {
-        optional_2::assign_value_move_2(get_mut_0_5(this), &raw mut (*__pair).first);
-        SparseOpIndexSideTable::<BlockIndex>::assign_move(get_mut_1_5(this), &raw mut (*__pair).second);
-        this
+        &self,
+        __pair: Ptr<pair<FixedOpIndexSidetable<OperationStateLiveness>, SparseOpIndexSideTable<BlockIndex>>>,
+    ) -> Ptr<Self> {
+        get_mut_0_2(self.p()).assign_value(__pair.first.p());
+        get_mut_1_2(self.p()).assign_move(__pair.second.p());
+        self.p()
     }
 }
 
 impl TupleWasmCode {
     #[inline]
-    pub unsafe fn assign_pair(this: *mut Self, __pair: *mut PairWasmCodeVector) -> *mut Self {
-        vector::assign_move(get_mut_0_5(this), &raw mut (*__pair).first);
-        vector::assign_move(get_mut_1_5(this), &raw mut (*__pair).second);
-        this
+    pub unsafe fn assign_pair(&self, __pair: Ptr<PairWasmCodeVector>) -> Ptr<Self> {
+        get_mut_0_2(self.p()).assign_move(__pair.first.p());
+        get_mut_1_2(self.p()).assign_move(__pair.second.p());
+        self.p()
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
-impl tuple_2<*mut Effect, *mut Control> {
+impl tuple_2<Ptr<Effect>, Ptr<Control>> {
     #[inline]
-    pub unsafe fn assign_pair(this: *mut Self, __pair: *mut pair<*mut node::Node, *mut node::Node>) -> *mut Self {
-        Effect::assign(get_mut_0_5(this), (*__pair).first);
-        Control::assign(get_mut_1_5(this), (*__pair).second);
-        this
+    pub unsafe fn assign_pair(&self, __pair: Ptr<pair<Ptr<node::Node>, Ptr<node::Node>>>) -> Ptr<Self> {
+        get_mut_0_2(self.p()).assign(__pair.first);
+        get_mut_1_2(self.p()).assign(__pair.second);
+        self.p()
     }
-}
-
-impl rt::Destroy for TupleBoolLoopLabel {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleBoolLoopLabel) { TupleBoolLoopLabel::destroy_3(this) }
 }
 
 impl rt::Destroy for TupleNativeModule {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleNativeModule) { TupleNativeModule::destroy(this) }
+    unsafe fn destroy(this: *mut TupleNativeModule) { TupleNativeModule::destroy(&*this) }
 }
 
 impl rt::Destroy for TupleValueTypeVector {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleValueTypeVector) { TupleValueTypeVector::destroy(this) }
+    unsafe fn destroy(this: *mut TupleValueTypeVector) { TupleValueTypeVector::destroy(&*this) }
 }
 
 // get
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_mut_bool_0_deoptimize_parameters(__t: *mut TupleBoolDeoptimizeParameters) -> *mut bool {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_mut_bool_0_deoptimize_parameters(__t: Ptr<TupleBoolDeoptimizeParameters>) -> Ptr<bool> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_bool_0_bool(__t: *mut TupleBool) -> *mut bool {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+pub unsafe fn get_mut_bool_0_bool(__t: Ptr<TupleBool>) -> Ptr<bool> { __t.__base.get_mut() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_struct_type_0(__t: Ptr<TupleStructType>) -> Ptr<Ptr<StructType>> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_i32_0_i32(__t: Ptr<TupleI32I32U32>) -> Ptr<i32> { __tuple_leaf::<0, i32>::get_mut(&__t.__base) }
+
+#[inline]
+pub unsafe fn get_mut_i32_0_i32_2(__t: Ptr<TupleI32I32Label_2>) -> Ptr<i32> {
+    __tuple_leaf::<0, i32>::get_mut(&__t.__base)
 }
 
 #[inline]
-pub unsafe fn get_mut_map_ref_ptr_0(
-    __t: *mut tuple_2_2<*const MapRef, *const OptionalObjectRef>,
-) -> *mut *const MapRef {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_mut_i32_0_i32_3(__t: Ptr<TupleI32<i32, Handle_2<ByteArray>, Ptr<label::Label>>>) -> Ptr<i32> {
+    __t.__base.get_mut()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_mut_struct_type_0(__t: *mut TupleStructType) -> *mut *const StructType {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_mut_i32_0_i32_4(__t: Ptr<TupleI32I32>) -> Ptr<i32> { __t.__base.get_mut() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_i32_0_label(__t: Ptr<TupleI32Label>) -> Ptr<i32> { __t.__base.get_mut() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_i32_0_stack_check_flag(__t: Ptr<TupleI32StackCheckFlag>) -> Ptr<i32> { __t.__base.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_i32_0_i32(__t: *mut TupleI32I32U32) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_i32_0_i32_2(__t: *mut TupleI32I32Label_2) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_i32_0_i32_3(__t: *mut TupleI32<i32, Handle<ByteArray>, *mut Label>) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, i32>)
-}
-
-#[inline]
-pub unsafe fn get_mut_i32_0_i32_4(__t: *mut TupleI32I32) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_i32_0_label(__t: *mut TupleI32Label) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_i32_0_stack_check_flag(__t: *mut TupleI32StackCheckFlag) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_i32_0_i32_tuple(__t: *mut tuple_1_3) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
+pub unsafe fn get_mut_i32_0_i32_tuple(__t: Ptr<tuple_1_2>) -> Ptr<i32> { __t.__base.get_mut() }
 
 #[inline]
 pub unsafe fn get_mut_block_tree_const_iterator_0(
-    __t: *mut TupleBlockTreeConstIterator,
-) -> *mut __tree_const_iterator<*const Block, *mut __tree_node<*const Block, *const Block>> {
-    TupleLeafBlock::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleBlockTreeConstIterator>,
+) -> Ptr<__tree_const_iterator<Ptr<Block>, Ptr<__tree_node<Ptr<Block>, Ptr<Block>>>>> {
+    TupleLeafBlock::get_mut(&__t.__base)
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_native_module_0(__t: Ptr<TupleNativeModule>) -> Ptr<shared_ptr<NativeModule>> {
+    __t.__base.get_mut()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_u32_0(__t: Ptr<TupleU32<Ptr<label::Label>>>) -> Ptr<u32> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_usize(__t: Ptr<tuple_1_3>) -> Ptr<usize> { __t.__base.get_mut() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_u16_0_label(__t: Ptr<TupleU16Label>) -> Ptr<u16> { __t.__base.get_mut() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_u16_0_register_representation(__t: Ptr<TupleU16RegisterRepresentation>) -> Ptr<u16> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_native_module_0(__t: *mut TupleNativeModule) -> *mut shared_ptr<NativeModule> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_mut_word32_0(__t: Ptr<TupleWord32V>) -> Ptr<SmallVector<V<Word32>, 2>> {
+    TupleLeafWord32_0::get_mut(&__t.__base)
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_shared_flag_0(__t: Ptr<TupleSharedFlag>) -> Ptr<SharedFlag> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_lazy_deopt_on_throw(__t: Ptr<TupleLazyDeoptOnThrow>) -> Ptr<LazyDeoptOnThrow> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_u32_0(__t: *mut TupleU32Label) -> *mut u32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_mut_abort_reason(__t: Ptr<TupleAbortReason>) -> Ptr<AbortReason> { __t.__base.get_mut() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_allocation_type_0(__t: Ptr<TupleAllocationType>) -> Ptr<AllocationType> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_convert_receiver_mode(__t: Ptr<TupleConvertReceiverMode>) -> Ptr<ConvertReceiverMode> {
+    __t.__base.get_mut()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_create_arguments_type_0(__t: Ptr<TupleCreateArgumentsType>) -> Ptr<CreateArgumentsType> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_usize(__t: *mut tuple_1_4) -> *mut usize { __tuple_leaf::get_mut(&raw mut (*__t).__base.base) }
+pub unsafe fn get_mut_elements_kind(__t: Ptr<TupleElementsKind>) -> Ptr<ElementsKind> { __t.__base.get_mut() }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_mut_u16_0_label(__t: *mut TupleU16Label) -> *mut u16 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_mut_label_0(__t: Ptr<TupleLabelByteArray>) -> Ptr<Ptr<label::Label>> { __t.__base.get_mut() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_object_conversion_0(__t: Ptr<TupleObjectConversionLazyDeoptOnThrow>) -> Ptr<ObjectConversion> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_u16_0_register_representation(__t: *mut TupleU16RegisterRepresentation) -> *mut u16 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_word32_0(__t: *mut TupleWord32V) -> *mut SmallVector<V<Word32>, 2> {
-    TupleLeafWord32_0::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_shared_flag_0(__t: *mut TupleSharedFlag) -> *mut SharedFlag {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_lazy_deopt_on_throw(__t: *mut TupleLazyDeoptOnThrow) -> *mut LazyDeoptOnThrow {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_abort_reason(__t: *mut TupleAbortReason) -> *mut AbortReason {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_allocation_type_0(__t: *mut TupleAllocationType) -> *mut AllocationType {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_convert_receiver_mode(__t: *mut TupleConvertReceiverMode) -> *mut ConvertReceiverMode {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_create_arguments_type_0(__t: *mut TupleCreateArgumentsType) -> *mut CreateArgumentsType {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_elements_kind(__t: *mut TupleElementsKind) -> *mut ElementsKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_label_0_byte_array(__t: *mut TupleLabelByteArray) -> *mut *mut Label {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_label_0_label(__t: *mut tuple_1_2<*mut Label>) -> *mut *mut Label {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_object_conversion_0(__t: *mut TupleObjectConversionLazyDeoptOnThrow) -> *mut ObjectConversion {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_root_index(__t: *mut TupleRootIndex) -> *mut RootIndex {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
+pub unsafe fn get_mut_root_index(__t: Ptr<TupleRootIndex>) -> Ptr<RootIndex> { __t.__base.get_mut() }
 
 #[inline]
 pub unsafe fn get_mut_external_pointer_tag_range(
-    __t: *mut TupleExternalPointerTagRange,
-) -> *mut CppHeapPointerTagRange {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+    __t: Ptr<TupleExternalPointerTagRange>,
+) -> Ptr<CppHeapPointerTagRange> {
+    __t.__base.get_mut()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_mut_xsum_result_0(__t: *mut TupleXsumResult) -> *mut XsumResult {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_mut_xsum_result_0(__t: Ptr<TupleXsumResult>) -> Ptr<XsumResult> { __t.__base.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_map_ref_zone_compact_set(__t: *mut TupleMapRef) -> *mut ZoneCompactSet<MapRef> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
+pub unsafe fn get_mut_map_ref(__t: Ptr<TupleMapRef>) -> Ptr<ZoneCompactSet<MapRef>> { __t.__base.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_elements_transition(__t: *mut TupleElementsTransition) -> *mut ElementsTransition {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+pub unsafe fn get_mut_elements_transition(__t: Ptr<TupleElementsTransition>) -> Ptr<ElementsTransition> {
+    __t.__base.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_elements_transition_with_multiple_sources(
-    __t: *mut TupleElementsTransitionWithMultipleSources,
-) -> *mut ElementsTransitionWithMultipleSources {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+    __t: Ptr<TupleElementsTransitionWithMultipleSources>,
+) -> Ptr<ElementsTransitionWithMultipleSources> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_feedback_source(__t: *mut TupleFeedbackSource) -> *mut FeedbackSource {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+pub unsafe fn get_mut_feedback_source(__t: Ptr<TupleFeedbackSource>) -> Ptr<FeedbackSource> { __t.__base.get_mut() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_grow_fast_elements_mode_0(__t: Ptr<TupleGrowFastElementsMode>) -> Ptr<GrowFastElementsMode> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_grow_fast_elements_mode_0(__t: *mut TupleGrowFastElementsMode) -> *mut GrowFastElementsMode {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_mut_stack_check_kind(__t: Ptr<TupleStackCheckKind>) -> Ptr<StackCheckKind> { __t.__base.get_mut() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_arguments_length_op_kind_0(__t: Ptr<TupleArgumentsLengthOpKind>) -> Ptr<ArgumentsLengthOpKind> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_bigint_binop_op_kind(__t: Ptr<TupleBigIntBinopOpKind>) -> Ptr<BigIntBinopOpKind> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_bigint_comparison_op_kind(__t: Ptr<TupleBigIntComparisonOpKind>) -> Ptr<BigIntComparisonOpKind> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_bigint_unary_op_kind(__t: Ptr<TupleBigIntUnaryOpKind>) -> Ptr<BigIntUnaryOpKind> {
+    __t.__base.get_mut()
 }
 
 #[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_mut_node_0(__t: *mut tuple_2<*mut node::Node, *mut node::Node>) -> *mut *mut node::Node {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_mut_block_0(__t: Ptr<TupleBlock>) -> Ptr<Ptr<Block>> { __t.__base.get_mut() }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_mut_stack_check_kind(__t: *mut TupleStackCheckKind) -> *mut StackCheckKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+pub unsafe fn get_mut_comparison_op_kind_0(__t: Ptr<TupleComparisonOpKind>) -> Ptr<ComparisonOpKind> {
+    __t.__base.get_mut()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_mut_arguments_length_op_kind_0(__t: *mut TupleArgumentsLengthOpKind) -> *mut ArgumentsLengthOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_mut_constant_op_kind_0(__t: Ptr<TupleConstantOpKind>) -> Ptr<ConstantOpKind> { __t.__base.get_mut() }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_mut_bigint_binop_op_kind(__t: *mut TupleBigIntBinopOpKind) -> *mut BigIntBinopOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+pub unsafe fn get_mut_untagged_kind_0(__t: Ptr<TupleUntaggedKind>) -> Ptr<ConvertJSPrimitiveToUntaggedOpUntaggedKind> {
+    __t.__base.get_mut()
 }
 
-#[inline]
-pub unsafe fn get_mut_bigint_comparison_op_kind(__t: *mut TupleBigIntComparisonOpKind) -> *mut BigIntComparisonOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_bigint_unary_op_kind(__t: *mut TupleBigIntUnaryOpKind) -> *mut BigIntUnaryOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_block_0(__t: *mut TupleBlock) -> *mut *mut Block {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_comparison_op_kind_0(__t: *mut TupleComparisonOpKind) -> *mut ComparisonOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_constant_op_kind_0(__t: *mut TupleConstantOpKind) -> *mut ConstantOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_untagged_kind_0(__t: *mut TupleUntaggedKind) -> *mut ConvertJSPrimitiveToUntaggedOpUntaggedKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_mut_js_primitive_kind_0(
-    __t: *mut TupleJSPrimitiveKind,
-) -> *mut ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleJSPrimitiveKind>,
+) -> Ptr<ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind> {
+    __t.__base.get_mut()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_mut_convert_op_kind_0(__t: *mut TupleConvertOpKind) -> *mut ConvertOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_mut_convert_op_kind_0(__t: Ptr<TupleConvertOpKind>) -> Ptr<ConvertOpKind> { __t.__base.get_mut() }
 
 #[inline]
 pub unsafe fn get_mut_double_array_min_max_op_kind(
-    __t: *mut TupleDoubleArrayMinMaxOpKind,
-) -> *mut DoubleArrayMinMaxOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+    __t: Ptr<TupleDoubleArrayMinMaxOpKind>,
+) -> Ptr<DoubleArrayMinMaxOpKind> {
+    __t.__base.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_find_ordered_hash_entry_op_kind(
-    __t: *mut TupleFindOrderedHashEntryOpKind,
-) -> *mut FindOrderedHashEntryOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_float_binop_op_kind_0(__t: *mut TupleFloatBinopOpKind) -> *mut FloatBinopOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_float_unary_op_kind_0(__t: *mut TupleFloatUnaryOpKind) -> *mut FloatUnaryOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_frame_constant_op_kind(__t: *mut TupleFrameConstantOpKind) -> *mut FrameConstantOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_generic_binop_op_kind_0(__t: *mut TupleGenericBinopOpKind) -> *mut GenericBinopOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_generic_unop_op_kind_0(__t: *mut TupleGenericUnopOpKind) -> *mut GenericUnopOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_js_stack_check_op_kind(__t: *mut TupleJSStackCheckOpKind) -> *mut JSStackCheckOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_load_op_kind_0(__t: *mut TupleLoadOpKind) -> *mut LoadOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_new_array_op_kind_0(__t: *mut TupleNewArrayOpKind) -> *mut NewArrayOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_numeric_kind_0(__t: *mut TupleNumericKind) -> *mut NumericKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_object_is_op_kind_0(__t: *mut TupleObjectIsOpKind) -> *mut ObjectIsOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_overflow_checked_binop_op_kind_0(
-    __t: *mut TupleOverflowCheckedBinopOpKind,
-) -> *mut OverflowCheckedBinopOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_overflow_checked_unary_op_kind_0(
-    __t: *mut TupleOverflowCheckedUnaryOpKind,
-) -> *mut OverflowCheckedUnaryOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_register_representation(__t: *mut TupleRegisterRepresentation) -> *mut RegisterRepresentation {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_same_value_op_mode(__t: *mut TupleSameValueOpMode) -> *mut SameValueOpMode {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_shift_op_kind_0(__t: *mut TupleShiftOpKind) -> *mut ShiftOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_simd128_binop_op_kind(__t: *mut TupleSimd128BinopOpKind) -> *mut Simd128BinopOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_simd128_extract_lane_op_kind_0(
-    __t: *mut TupleSimd128ExtractLaneOpKind,
-) -> *mut Simd128ExtractLaneOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_simd128_reduce_op_kind(__t: *mut TupleSimd128ReduceOpKind) -> *mut Simd128ReduceOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_simd128_replace_lane_op_kind_0(
-    __t: *mut TupleSimd128ReplaceLaneOpKind,
-) -> *mut Simd128ReplaceLaneOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_simd128_shift_op_kind(__t: *mut TupleSimd128ShiftOpKind) -> *mut Simd128ShiftOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_simd128_shuffle_op_kind_0(__t: *mut TupleSimd128ShuffleOpKind) -> *mut Simd128ShuffleOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_simd128_splat_op_kind(__t: *mut TupleSimd128SplatOpKind) -> *mut Simd128SplatOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_simd128_ternary_op_kind(__t: *mut TupleSimd128TernaryOpKind) -> *mut Simd128TernaryOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_simd128_test_op_kind(__t: *mut TupleSimd128TestOpKind) -> *mut Simd128TestOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_simd128_unary_op_kind(__t: *mut TupleSimd128UnaryOpKind) -> *mut Simd128UnaryOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_simd256_binop_op_kind(__t: *mut TupleSimd256BinopOpKind) -> *mut Simd256BinopOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_simd256_shift_op_kind(__t: *mut TupleSimd256ShiftOpKind) -> *mut Simd256ShiftOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_simd256_splat_op_kind(__t: *mut TupleSimd256SplatOpKind) -> *mut Simd256SplatOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_simd256_ternary_op_kind(__t: *mut TupleSimd256TernaryOpKind) -> *mut Simd256TernaryOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_simd256_unary_op_kind(__t: *mut TupleSimd256UnaryOpKind) -> *mut Simd256UnaryOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_simd256_unpack_op_kind(__t: *mut TupleSimd256UnpackOpKind) -> *mut Simd256UnpackOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_string_at_op_kind(__t: *mut TupleStringAtOpKind) -> *mut StringAtOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_string_comparison_op_kind(__t: *mut TupleStringComparisonOpKind) -> *mut StringComparisonOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_string_to_case_intl_op_kind_0(
-    __t: *mut TupleStringToCaseIntlOpKind,
-) -> *mut StringToCaseIntlOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_untagged_kind_0_2(
-    __t: *mut TupleUntaggedKind_2,
-) -> *mut TruncateJSPrimitiveToUntaggedOpUntaggedKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_word32_pair_binop_op_kind(__t: *mut TupleWord32PairBinopOpKind) -> *mut Word32PairBinopOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_word64_add_sub128_binop_op_kind(
-    __t: *mut TupleWord64AddSub128BinopOpKind,
-) -> *mut Word64AddSub128BinopOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_word64_mul_wide_op_kind(__t: *mut TupleWord64MulWideOpKind) -> *mut Word64MulWideOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_word_binop_op_kind_0(__t: *mut TupleWordBinopOpKind) -> *mut WordBinopOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_word_unary_op_kind_0(__t: *mut TupleWordUnaryOpKind) -> *mut WordUnaryOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_value_node_0(__t: *mut TupleValueNode) -> *mut *mut ValueNode {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_standard_character_set_0(__t: *mut TupleStandardCharacterSetLabel) -> *mut StandardCharacterSet {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_module_type_index(__t: *mut TupleModuleTypeIndex) -> *mut ModuleTypeIndex {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_value_type(__t: *mut TupleValueType) -> *mut ValueType {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_i32_10(__t: *mut TupleI32I32U32) -> *mut *mut Label {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf__________)
-}
-
-#[inline]
-pub unsafe fn get_mut_i32_11(__t: *mut TupleI32I32U32) -> *mut *mut Label {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf___________)
-}
-
-#[inline]
-pub unsafe fn get_mut_bool_1(__t: *mut TupleBoolDeoptimizeParameters) -> *mut *const DeoptimizeParameters {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_map_ref_ptr_1(
-    __t: *mut tuple_2_2<*const MapRef, *const OptionalObjectRef>,
-) -> *mut *const OptionalObjectRef {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_struct_type_1(__t: *mut TupleStructType) -> *mut ModuleTypeIndex {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_i32_1_u32(__t: *mut TupleI32I32U32) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_i32_1_label(__t: *mut TupleI32I32Label_2) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_i32_1_i32(__t: *mut TupleI32<i32, Handle<ByteArray>, *mut Label>) -> *mut i32 {
-    __tuple_leaf::<1, i32>::get_mut(rt::base_after::<__tuple_leaf<0, i32>, _, _>(&raw mut (*__t).__base))
-}
-
-#[inline]
-pub unsafe fn get_mut_i32_1(__t: *mut TupleI32I32) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_i32_1_2(__t: *mut TupleI32Label) -> *mut *mut Label {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_i32_1_3(__t: *mut TupleI32StackCheckFlag) -> *mut StackCheckFlag {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_block_tree_const_iterator_1(__t: *mut TupleBlockTreeConstIterator) -> *mut *mut *mut Block {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_native_module_1(__t: *mut TupleNativeModule) -> *mut bool {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_u32_1(__t: *mut TupleU32Label) -> *mut *mut Label {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_u16_1_label(__t: *mut TupleU16Label) -> *mut *mut Label {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_u16_1_register_representation(
-    __t: *mut TupleU16RegisterRepresentation,
-) -> *mut RegisterRepresentation {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_word32_1(__t: *mut TupleWord32V) -> *mut SmallVector<V<Word32>, 2> {
-    TupleLeafWord32_1::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_shared_flag_1(__t: *mut TupleSharedFlag) -> *mut bool {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_allocation_type_1(__t: *mut TupleAllocationType) -> *mut AllocationAlignment {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_create_arguments_type_1(__t: *mut TupleCreateArgumentsType) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_label_1(__t: *mut TupleLabelByteArray) -> *mut Handle<ByteArray> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_object_conversion_1(__t: *mut TupleObjectConversionLazyDeoptOnThrow) -> *mut LazyDeoptOnThrow {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_xsum_result_1(__t: *mut TupleXsumResult) -> *mut f64 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_grow_fast_elements_mode_1(__t: *mut TupleGrowFastElementsMode) -> *mut FeedbackSource {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleFindOrderedHashEntryOpKind>,
+) -> Ptr<FindOrderedHashEntryOpKind> {
+    __t.__base.get_mut()
 }
 
 #[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_mut_node_1(__t: *mut tuple_2<*mut node::Node, *mut node::Node>) -> *mut *mut node::Node {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_float_binop_op_kind_0(__t: Ptr<TupleFloatBinopOpKind>) -> Ptr<FloatBinopOpKind> {
+    __t.__base.get_mut()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_float_unary_op_kind_0(__t: Ptr<TupleFloatUnaryOpKind>) -> Ptr<FloatUnaryOpKind> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_arguments_length_op_kind_1(__t: *mut TupleArgumentsLengthOpKind) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_frame_constant_op_kind(__t: Ptr<TupleFrameConstantOpKind>) -> Ptr<FrameConstantOpKind> {
+    __t.__base.get_mut()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_generic_binop_op_kind_0(__t: Ptr<TupleGenericBinopOpKind>) -> Ptr<GenericBinopOpKind> {
+    __t.__base.get_mut()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_generic_unop_op_kind_0(__t: Ptr<TupleGenericUnopOpKind>) -> Ptr<GenericUnopOpKind> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_block_1(__t: *mut TupleBlock) -> *mut bool {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_js_stack_check_op_kind(__t: Ptr<TupleJSStackCheckOpKind>) -> Ptr<JSStackCheckOpKind> {
+    __t.__base.get_mut()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_load_op_kind_0(__t: Ptr<TupleLoadOpKind>) -> Ptr<LoadOpKind> { __t.__base.get_mut() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_new_array_op_kind_0(__t: Ptr<TupleNewArrayOpKind>) -> Ptr<NewArrayOpKind> { __t.__base.get_mut() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_numeric_kind_0(__t: Ptr<TupleNumericKind>) -> Ptr<NumericKind> { __t.__base.get_mut() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_object_is_op_kind_0(__t: Ptr<TupleObjectIsOpKind>) -> Ptr<ObjectIsOpKind> { __t.__base.get_mut() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_overflow_checked_binop_op_kind_0(
+    __t: Ptr<TupleOverflowCheckedBinopOpKind>,
+) -> Ptr<OverflowCheckedBinopOpKind> {
+    __t.__base.get_mut()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_overflow_checked_unary_op_kind_0(
+    __t: Ptr<TupleOverflowCheckedUnaryOpKind>,
+) -> Ptr<OverflowCheckedUnaryOpKind> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_comparison_op_kind_1(__t: *mut TupleComparisonOpKind) -> *mut RegisterRepresentation {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_register_representation(__t: Ptr<TupleRegisterRepresentation>) -> Ptr<RegisterRepresentation> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_constant_op_kind_1(__t: *mut TupleConstantOpKind) -> *mut ConstantOpStorage {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_same_value_op_mode(__t: Ptr<TupleSameValueOpMode>) -> Ptr<SameValueOpMode> {
+    __t.__base.get_mut()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_shift_op_kind_0(__t: Ptr<TupleShiftOpKind>) -> Ptr<ShiftOpKind> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_simd128_binop_op_kind(__t: Ptr<TupleSimd128BinopOpKind>) -> Ptr<Simd128BinopOpKind> {
+    __t.__base.get_mut()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_simd128_extract_lane_op_kind_0(
+    __t: Ptr<TupleSimd128ExtractLaneOpKind>,
+) -> Ptr<Simd128ExtractLaneOpKind> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_simd128_reduce_op_kind(__t: Ptr<TupleSimd128ReduceOpKind>) -> Ptr<Simd128ReduceOpKind> {
+    __t.__base.get_mut()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_simd128_replace_lane_op_kind_0(
+    __t: Ptr<TupleSimd128ReplaceLaneOpKind>,
+) -> Ptr<Simd128ReplaceLaneOpKind> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_simd128_shift_op_kind(__t: Ptr<TupleSimd128ShiftOpKind>) -> Ptr<Simd128ShiftOpKind> {
+    __t.__base.get_mut()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_simd128_shuffle_op_kind_0(__t: Ptr<TupleSimd128ShuffleOpKind>) -> Ptr<Simd128ShuffleOpKind> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_simd128_splat_op_kind(__t: Ptr<TupleSimd128SplatOpKind>) -> Ptr<Simd128SplatOpKind> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_simd128_ternary_op_kind(__t: Ptr<TupleSimd128TernaryOpKind>) -> Ptr<Simd128TernaryOpKind> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_simd128_test_op_kind(__t: Ptr<TupleSimd128TestOpKind>) -> Ptr<Simd128TestOpKind> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_simd128_unary_op_kind(__t: Ptr<TupleSimd128UnaryOpKind>) -> Ptr<Simd128UnaryOpKind> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_simd256_binop_op_kind(__t: Ptr<TupleSimd256BinopOpKind>) -> Ptr<Simd256BinopOpKind> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_simd256_shift_op_kind(__t: Ptr<TupleSimd256ShiftOpKind>) -> Ptr<Simd256ShiftOpKind> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_simd256_splat_op_kind(__t: Ptr<TupleSimd256SplatOpKind>) -> Ptr<Simd256SplatOpKind> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_simd256_ternary_op_kind(__t: Ptr<TupleSimd256TernaryOpKind>) -> Ptr<Simd256TernaryOpKind> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_simd256_unary_op_kind(__t: Ptr<TupleSimd256UnaryOpKind>) -> Ptr<Simd256UnaryOpKind> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_simd256_unpack_op_kind(__t: Ptr<TupleSimd256UnpackOpKind>) -> Ptr<Simd256UnpackOpKind> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_string_at_op_kind(__t: Ptr<TupleStringAtOpKind>) -> Ptr<StringAtOpKind> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_string_comparison_op_kind(__t: Ptr<TupleStringComparisonOpKind>) -> Ptr<StringComparisonOpKind> {
+    __t.__base.get_mut()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_string_to_case_intl_op_kind_0(
+    __t: Ptr<TupleStringToCaseIntlOpKind>,
+) -> Ptr<StringToCaseIntlOpKind> {
+    __t.__base.get_mut()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_untagged_kind_0_2(
+    __t: Ptr<TupleUntaggedKind_2>,
+) -> Ptr<TruncateJSPrimitiveToUntaggedOpUntaggedKind> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_word32_pair_binop_op_kind(__t: Ptr<TupleWord32PairBinopOpKind>) -> Ptr<Word32PairBinopOpKind> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_word64_add_sub128_binop_op_kind(
+    __t: Ptr<TupleWord64AddSub128BinopOpKind>,
+) -> Ptr<Word64AddSub128BinopOpKind> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_word64_mul_wide_op_kind(__t: Ptr<TupleWord64MulWideOpKind>) -> Ptr<Word64MulWideOpKind> {
+    __t.__base.get_mut()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_word_binop_op_kind_0(__t: Ptr<TupleWordBinopOpKind>) -> Ptr<WordBinopOpKind> {
+    __t.__base.get_mut()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_word_unary_op_kind_0(__t: Ptr<TupleWordUnaryOpKind>) -> Ptr<WordUnaryOpKind> {
+    __t.__base.get_mut()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_value_node_0(__t: Ptr<tuple_3<Ptr<ValueNode>>>) -> Ptr<Ptr<ValueNode>> { __t.__base.get_mut() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_mut_standard_character_set_0(__t: Ptr<TupleStandardCharacterSetLabel>) -> Ptr<StandardCharacterSet> {
+    __t.__base.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_module_type_index(__t: Ptr<TupleModuleTypeIndex>) -> Ptr<ModuleTypeIndex> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_value_type(__t: Ptr<TupleValueType>) -> Ptr<ValueType> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_i32_10(__t: Ptr<TupleI32I32U32>) -> Ptr<Ptr<label::Label>> {
+    __t.__base.base___tuple_leaf__________.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_i32_11(__t: Ptr<TupleI32I32U32>) -> Ptr<Ptr<label::Label>> {
+    __t.__base.base___tuple_leaf___________.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_bool_1(__t: Ptr<TupleBoolDeoptimizeParameters>) -> Ptr<Ptr<DeoptimizeParameters>> {
+    __t.__base.base___tuple_leaf_.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_struct_type_1(__t: Ptr<TupleStructType>) -> Ptr<ModuleTypeIndex> {
+    __t.__base.base___tuple_leaf_.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_i32_1_u32(__t: Ptr<TupleI32I32U32>) -> Ptr<i32> { __t.__base.base___tuple_leaf_.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_i32_1_label(__t: Ptr<TupleI32I32Label_2>) -> Ptr<i32> { __t.__base.base___tuple_leaf_.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_i32_1_i32(__t: Ptr<TupleI32<i32, Handle_2<ByteArray>, Ptr<label::Label>>>) -> Ptr<i32> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, i32>, __tuple_leaf<1, i32>).get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_i32_1(__t: Ptr<TupleI32I32>) -> Ptr<i32> { __t.__base.base___tuple_leaf_.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_i32_1_2(__t: Ptr<TupleI32Label>) -> Ptr<Ptr<label::Label>> {
+    __t.__base.base___tuple_leaf_.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_i32_1_3(__t: Ptr<TupleI32StackCheckFlag>) -> Ptr<StackCheckFlag> {
+    __t.__base.base___tuple_leaf_.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_block_tree_const_iterator_1(__t: Ptr<TupleBlockTreeConstIterator>) -> Ptr<Ptr<Ptr<Block>>> {
+    __t.__base.base___tuple_leaf_.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_native_module_1(__t: Ptr<TupleNativeModule>) -> Ptr<bool> {
+    __t.__base.base___tuple_leaf_.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_u32_1(__t: Ptr<TupleU32<Ptr<label::Label>>>) -> Ptr<Ptr<label::Label>> {
+    __t.__base.base___tuple_leaf_.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_u16_1_label(__t: Ptr<TupleU16Label>) -> Ptr<Ptr<label::Label>> {
+    __t.__base.base___tuple_leaf_.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_u16_1_register_representation(
+    __t: Ptr<TupleU16RegisterRepresentation>,
+) -> Ptr<RegisterRepresentation> {
+    __t.__base.base___tuple_leaf_.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_word32_1(__t: Ptr<TupleWord32V>) -> Ptr<SmallVector<V<Word32>, 2>> {
+    __t.__base.base___tuple_leaf_.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_shared_flag_1(__t: Ptr<TupleSharedFlag>) -> Ptr<bool> { __t.__base.base___tuple_leaf_.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_allocation_type_1(__t: Ptr<TupleAllocationType>) -> Ptr<AllocationAlignment> {
+    __t.__base.base___tuple_leaf_.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_create_arguments_type_1(__t: Ptr<TupleCreateArgumentsType>) -> Ptr<i32> {
+    __t.__base.base___tuple_leaf_.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_label_1(__t: Ptr<TupleLabelByteArray>) -> Ptr<Handle_2<ByteArray>> {
+    __t.__base.base___tuple_leaf_.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_object_conversion_1(__t: Ptr<TupleObjectConversionLazyDeoptOnThrow>) -> Ptr<LazyDeoptOnThrow> {
+    __t.__base.base___tuple_leaf_.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_xsum_result_1(__t: Ptr<TupleXsumResult>) -> Ptr<f64> { __t.__base.base___tuple_leaf_.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_grow_fast_elements_mode_1(__t: Ptr<TupleGrowFastElementsMode>) -> Ptr<FeedbackSource> {
+    __t.__base.base___tuple_leaf_.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_arguments_length_op_kind_1(__t: Ptr<TupleArgumentsLengthOpKind>) -> Ptr<i32> {
+    __t.__base.base___tuple_leaf_.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_block_1(__t: Ptr<TupleBlock>) -> Ptr<bool> { __t.__base.base___tuple_leaf_.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_comparison_op_kind_1(__t: Ptr<TupleComparisonOpKind>) -> Ptr<RegisterRepresentation> {
+    __t.__base.base___tuple_leaf_.get_mut()
+}
+
+#[inline]
+pub unsafe fn get_mut_constant_op_kind_1(__t: Ptr<TupleConstantOpKind>) -> Ptr<ConstantOpStorage> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_untagged_kind_1(
-    __t: *mut TupleUntaggedKind,
-) -> *mut ConvertJSPrimitiveToUntaggedOpInputAssumptions {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleUntaggedKind>,
+) -> Ptr<ConvertJSPrimitiveToUntaggedOpInputAssumptions> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_js_primitive_kind_1(__t: *mut TupleJSPrimitiveKind) -> *mut FeedbackSource {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_js_primitive_kind_1(__t: Ptr<TupleJSPrimitiveKind>) -> Ptr<FeedbackSource> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_convert_op_kind_1(__t: *mut TupleConvertOpKind) -> *mut ConvertOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_convert_op_kind_1(__t: Ptr<TupleConvertOpKind>) -> Ptr<ConvertOpKind> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_float_binop_op_kind_1(__t: *mut TupleFloatBinopOpKind) -> *mut FloatRepresentation {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_float_binop_op_kind_1(__t: Ptr<TupleFloatBinopOpKind>) -> Ptr<FloatRepresentation> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_float_unary_op_kind_1(__t: *mut TupleFloatUnaryOpKind) -> *mut FloatRepresentation {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_float_unary_op_kind_1(__t: Ptr<TupleFloatUnaryOpKind>) -> Ptr<FloatRepresentation> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_generic_binop_op_kind_1(__t: *mut TupleGenericBinopOpKind) -> *mut LazyDeoptOnThrow {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_generic_binop_op_kind_1(__t: Ptr<TupleGenericBinopOpKind>) -> Ptr<LazyDeoptOnThrow> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_generic_unop_op_kind_1(__t: *mut TupleGenericUnopOpKind) -> *mut LazyDeoptOnThrow {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_generic_unop_op_kind_1(__t: Ptr<TupleGenericUnopOpKind>) -> Ptr<LazyDeoptOnThrow> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_load_op_kind_1(__t: *mut TupleLoadOpKind) -> *mut Simd128LoadPairDeinterleaveOpKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_load_op_kind_1(__t: Ptr<TupleLoadOpKind>) -> Ptr<Simd128LoadPairDeinterleaveOpKind> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_new_array_op_kind_1(__t: *mut TupleNewArrayOpKind) -> *mut AllocationType {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_new_array_op_kind_1(__t: Ptr<TupleNewArrayOpKind>) -> Ptr<AllocationType> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_numeric_kind_1(__t: *mut TupleNumericKind) -> *mut FloatRepresentation {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_numeric_kind_1(__t: Ptr<TupleNumericKind>) -> Ptr<FloatRepresentation> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_object_is_op_kind_1(__t: *mut TupleObjectIsOpKind) -> *mut ObjectIsOpInputAssumptions {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_object_is_op_kind_1(__t: Ptr<TupleObjectIsOpKind>) -> Ptr<ObjectIsOpInputAssumptions> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_overflow_checked_binop_op_kind_1(
-    __t: *mut TupleOverflowCheckedBinopOpKind,
-) -> *mut WordRepresentation {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleOverflowCheckedBinopOpKind>,
+) -> Ptr<WordRepresentation> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_overflow_checked_unary_op_kind_1(
-    __t: *mut TupleOverflowCheckedUnaryOpKind,
-) -> *mut WordRepresentation {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleOverflowCheckedUnaryOpKind>,
+) -> Ptr<WordRepresentation> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_shift_op_kind_1(__t: *mut TupleShiftOpKind) -> *mut WordRepresentation {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_shift_op_kind_1(__t: Ptr<TupleShiftOpKind>) -> Ptr<WordRepresentation> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_simd128_extract_lane_op_kind_1(__t: *mut TupleSimd128ExtractLaneOpKind) -> *mut u8 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_simd128_extract_lane_op_kind_1(__t: Ptr<TupleSimd128ExtractLaneOpKind>) -> Ptr<u8> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_simd128_replace_lane_op_kind_1(__t: *mut TupleSimd128ReplaceLaneOpKind) -> *mut u8 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_simd128_replace_lane_op_kind_1(__t: Ptr<TupleSimd128ReplaceLaneOpKind>) -> Ptr<u8> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_simd128_shuffle_op_kind_1(__t: *mut TupleSimd128ShuffleOpKind) -> *mut array<u8, 16> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_simd128_shuffle_op_kind_1(__t: Ptr<TupleSimd128ShuffleOpKind>) -> Ptr<array<u8, 16>> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_string_to_case_intl_op_kind_1(__t: *mut TupleStringToCaseIntlOpKind) -> *mut LazyDeoptOnThrow {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_string_to_case_intl_op_kind_1(__t: Ptr<TupleStringToCaseIntlOpKind>) -> Ptr<LazyDeoptOnThrow> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_untagged_kind_1_2(
-    __t: *mut TupleUntaggedKind_2,
-) -> *mut TruncateJSPrimitiveToUntaggedOpInputAssumptions {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleUntaggedKind_2>,
+) -> Ptr<TruncateJSPrimitiveToUntaggedOpInputAssumptions> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_word_binop_op_kind_1(__t: *mut TupleWordBinopOpKind) -> *mut WordRepresentation {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_word_binop_op_kind_1(__t: Ptr<TupleWordBinopOpKind>) -> Ptr<WordRepresentation> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_word_unary_op_kind_1(__t: *mut TupleWordUnaryOpKind) -> *mut WordRepresentation {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_word_unary_op_kind_1(__t: Ptr<TupleWordUnaryOpKind>) -> Ptr<WordRepresentation> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_value_node_1(__t: *mut TupleValueNode) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_value_node_1(__t: Ptr<tuple_3<Ptr<ValueNode>>>) -> Ptr<i32> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_standard_character_set_1(__t: *mut TupleStandardCharacterSetLabel) -> *mut *mut Label {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_standard_character_set_1(__t: Ptr<TupleStandardCharacterSetLabel>) -> Ptr<Ptr<label::Label>> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_i32_2_u32(__t: *mut TupleI32I32U32) -> *mut u32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
+pub unsafe fn get_mut_i32_2_u32(__t: Ptr<TupleI32I32U32>) -> Ptr<u32> { __t.__base.base___tuple_leaf__.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_i32_2_label(__t: Ptr<TupleI32I32Label_2>) -> Ptr<u32> { __t.__base.base___tuple_leaf__.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_i32_3_u32(__t: Ptr<TupleI32I32U32>) -> Ptr<u32> { __t.__base.base___tuple_leaf___.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_i32_3_label(__t: Ptr<TupleI32I32Label_2>) -> Ptr<u32> {
+    __t.__base.base___tuple_leaf___.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_i32_2_label(__t: *mut TupleI32I32Label_2) -> *mut u32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
+pub unsafe fn get_mut_i32_4_u32(__t: Ptr<TupleI32I32U32>) -> Ptr<i32> { __t.__base.base___tuple_leaf____.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_i32_4_label(__t: Ptr<TupleI32I32Label_2>) -> Ptr<i32> {
+    __t.__base.base___tuple_leaf____.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_i32_3_u32(__t: *mut TupleI32I32U32) -> *mut u32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
+pub unsafe fn get_mut_i32_5_u32(__t: Ptr<TupleI32I32U32>) -> Ptr<u32> { __t.__base.base___tuple_leaf_____.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_i32_5_label(__t: Ptr<TupleI32I32Label_2>) -> Ptr<Ptr<label::Label>> {
+    __t.__base.base___tuple_leaf_____.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_i32_3_label(__t: *mut TupleI32I32Label_2) -> *mut u32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
+pub unsafe fn get_mut_i32_6_u32(__t: Ptr<TupleI32I32U32>) -> Ptr<u32> { __t.__base.base___tuple_leaf______.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_i32_6_label(__t: Ptr<TupleI32I32Label_2>) -> Ptr<Ptr<label::Label>> {
+    __t.__base.base___tuple_leaf______.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_i32_4_u32(__t: *mut TupleI32I32U32) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf____)
+pub unsafe fn get_mut_i32_7(__t: Ptr<TupleI32I32U32>) -> Ptr<u32> { __t.__base.base___tuple_leaf_______.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_i32_8(__t: Ptr<TupleI32I32U32>) -> Ptr<u32> { __t.__base.base___tuple_leaf________.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_i32_9(__t: Ptr<TupleI32I32U32>) -> Ptr<Ptr<label::Label>> {
+    __t.__base.base___tuple_leaf_________.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_i32_4_label(__t: *mut TupleI32I32Label_2) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf____)
+pub unsafe fn get_copy_operation(__t: Ptr<TupleOperation>) -> Ptr<Operation> { __t.__base.get() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_bool_trap_id_0(__t: Ptr<TupleBoolTrapId>) -> Ptr<bool> { __t.__base.get() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_bool_frame_state_data_0(__t: Ptr<TupleBoolFrameStateData>) -> Ptr<bool> { __t.__base.get() }
+
+#[inline]
+pub unsafe fn get_copy_bool_bool(__t: Ptr<TupleBool>) -> Ptr<bool> { __t.__base.get() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_ts_call_descriptor_0(__t: Ptr<TupleTSCallDescriptor>) -> Ptr<Ptr<TSCallDescriptor>> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_mut_i32_5_u32(__t: *mut TupleI32I32U32) -> *mut u32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_____)
+pub unsafe fn get_copy_struct_type_0_i32(__t: Ptr<TupleStructTypeCheckForNull>) -> Ptr<Ptr<StructType>> {
+    __tuple_leaf::<0, Ptr<StructType>>::get(&__t.__base)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_mut_i32_5_label(__t: *mut TupleI32I32Label_2) -> *mut *mut Label {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_____)
-}
+pub unsafe fn get_copy_struct_type_0_struct_type(__t: Ptr<TupleStructType>) -> Ptr<Ptr<StructType>> { __t.__base.get() }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_mut_i32_6_u32(__t: *mut TupleI32I32U32) -> *mut u32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf______)
-}
+pub unsafe fn get_copy_i32_0_deoptimize_reason(__t: Ptr<TupleI32DeoptimizeReason>) -> Ptr<i32> { __t.__base.get() }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_mut_i32_6_label(__t: *mut TupleI32I32Label_2) -> *mut *mut Label {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf______)
-}
-
-#[inline]
-pub unsafe fn get_mut_i32_7(__t: *mut TupleI32I32U32) -> *mut u32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_______)
-}
-
-#[inline]
-pub unsafe fn get_mut_i32_8(__t: *mut TupleI32I32U32) -> *mut u32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf________)
-}
-
-#[inline]
-pub unsafe fn get_mut_i32_9(__t: *mut TupleI32I32U32) -> *mut *mut Label {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_________)
-}
-
-#[inline]
-pub unsafe fn get_copy_operation(__t: *const TupleOperation) -> *const Operation {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_copy_bool_trap_id_0(__t: *const TupleBoolTrapId) -> *const bool {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_copy_bool_frame_state_data_0(__t: *const TupleBoolFrameStateData) -> *const bool {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_copy_bool_bool(__t: *const TupleBool) -> *const bool {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_copy_map_ref_ptr_0(
-    __t: *const tuple_2_2<*const MapRef, *const OptionalObjectRef>,
-) -> *const *const MapRef {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_copy_ts_call_descriptor_0(__t: *const TupleTSCallDescriptor) -> *const *const TSCallDescriptor {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_copy_struct_type_0_i32(__t: *const TupleStructTypeCheckForNull) -> *const *const StructType {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_copy_struct_type_0_struct_type(__t: *const TupleStructType) -> *const *const StructType {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_copy_i32_0_deoptimize_reason(__t: *const TupleI32DeoptimizeReason) -> *const i32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_copy_i32_0_maybe_assigned_flag(__t: *const TupleI32MaybeAssignedFlag) -> *const i32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_copy_i32_0_maybe_assigned_flag(__t: Ptr<TupleI32MaybeAssignedFlag>) -> Ptr<i32> { __t.__base.get() }
 
 #[inline]
 pub unsafe fn get_copy_block_tree_const_iterator_0(
-    __t: *const TupleBlockTreeConstIterator,
-) -> *const __tree_const_iterator<*const Block, *mut __tree_node<*const Block, *const Block>> {
-    TupleLeafBlock::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleBlockTreeConstIterator>,
+) -> Ptr<__tree_const_iterator<Ptr<Block>, Ptr<__tree_node<Ptr<Block>, Ptr<Block>>>>> {
+    TupleLeafBlock::get(&__t.__base)
+}
+
+#[inline]
+pub unsafe fn get_copy_bytecode_operand_names_operand(
+    __t: Ptr<TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual>,
+) -> Ptr<integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>> {
+    __t.__base.get()
+}
+
+#[inline]
+pub unsafe fn get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand(
+    __t: Ptr<TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantIntegralConstant>,
+) -> Ptr<integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>> {
+    __t.__base.get()
+}
+
+#[inline]
+pub unsafe fn get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple(
+    __t: Ptr<TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant>,
+) -> Ptr<integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>> {
+    __t.__base.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_i32_iota_view(
-    __t: *const TupleI32IotaView<transform_view<CallWithSpreadArgsNoSpreadClosure>>,
-) -> *const transform_view<CallWithSpreadArgsNoSpreadClosure> {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+    __t: Ptr<TupleI32IotaView<transform_view<CallWithSpreadArgsNoSpreadClosure>>>,
+) -> Ptr<transform_view<CallWithSpreadArgsNoSpreadClosure>> {
+    __t.__base.get()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_u16_0(__t: Ptr<TupleU16RegisterRepresentation>) -> Ptr<u16> { __t.__base.get() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_shared_flag_0(__t: Ptr<TupleSharedFlag>) -> Ptr<SharedFlag> { __t.__base.get() }
+
+#[inline]
+pub unsafe fn get_copy_lazy_deopt_on_throw(__t: Ptr<TupleLazyDeoptOnThrow>) -> Ptr<LazyDeoptOnThrow> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_u16_0(__t: *const TupleU16RegisterRepresentation) -> *const u16 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_abort_reason(__t: Ptr<TupleAbortReason>) -> Ptr<AbortReason> { __t.__base.get() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_allocation_type_0(__t: Ptr<TupleAllocationType>) -> Ptr<AllocationType> { __t.__base.get() }
+
+#[inline]
+pub unsafe fn get_copy_convert_receiver_mode(__t: Ptr<TupleConvertReceiverMode>) -> Ptr<ConvertReceiverMode> {
+    __t.__base.get()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_create_arguments_type_0(__t: Ptr<TupleCreateArgumentsType>) -> Ptr<CreateArgumentsType> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_shared_flag_0(__t: *const TupleSharedFlag) -> *const SharedFlag {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_copy_deoptimize_reason(__t: Ptr<TupleDeoptimizeReason>) -> Ptr<DeoptimizeReason> { __t.__base.get() }
 
 #[inline]
-pub unsafe fn get_copy_lazy_deopt_on_throw(__t: *const TupleLazyDeoptOnThrow) -> *const LazyDeoptOnThrow {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
+pub unsafe fn get_copy_elements_kind(__t: Ptr<TupleElementsKind>) -> Ptr<ElementsKind> { __t.__base.get() }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_copy_abort_reason(__t: *const TupleAbortReason) -> *const AbortReason {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
+pub unsafe fn get_copy_float64_0(__t: Ptr<TupleFloat64>) -> Ptr<Float64> { __t.__base.get() }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_copy_allocation_type_0(__t: *const TupleAllocationType) -> *const AllocationType {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_copy_scope_info_0(__t: Ptr<TupleScopeInfo>) -> Ptr<Handle_2<ScopeInfo>> { __t.__base.get() }
 
-#[inline]
-pub unsafe fn get_copy_convert_receiver_mode(__t: *const TupleConvertReceiverMode) -> *const ConvertReceiverMode {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_copy_create_arguments_type_0(__t: *const TupleCreateArgumentsType) -> *const CreateArgumentsType {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_copy_deoptimize_reason(__t: *const TupleDeoptimizeReason) -> *const DeoptimizeReason {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_copy_elements_kind(__t: *const TupleElementsKind) -> *const ElementsKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_copy_float64_0(__t: *const TupleFloat64) -> *const Float64 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_copy_scope_info_0(__t: *const TupleScopeInfo) -> *const Handle<ScopeInfo> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_copy_shared_function_info_0(
-    __t: *const TupleSharedFunctionInfoFeedbackCell,
-) -> *const Handle<SharedFunctionInfo> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleSharedFunctionInfoFeedbackCell>,
+) -> Ptr<Handle_2<SharedFunctionInfo>> {
+    __t.__base.get()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_copy_object_conversion_0_lazy_deopt_on_throw(
-    __t: *const TupleObjectConversionLazyDeoptOnThrow,
-) -> *const ObjectConversion {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleObjectConversionLazyDeoptOnThrow>,
+) -> Ptr<ObjectConversion> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_object_conversion_0_object_conversion(
-    __t: *const TupleObjectConversion,
-) -> *const ObjectConversion {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_object_conversion_0_object_conversion(__t: Ptr<TupleObjectConversion>) -> Ptr<ObjectConversion> {
+    __t.__base.get()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_register_register_0(__t: Ptr<TupleRegisterRegister>) -> Ptr<register_x64::Register> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_register_register_0(__t: *const TupleRegisterRegister) -> *const register_x64::Register {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_register_register_tuple(__t: Ptr<TupleRegister>) -> Ptr<register_x64::Register> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_register_register_tuple(__t: *const TupleRegister) -> *const register_x64::Register {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_copy_root_index(__t: *const TupleRootIndex) -> *const RootIndex {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
+pub unsafe fn get_copy_root_index(__t: Ptr<TupleRootIndex>) -> Ptr<RootIndex> { __t.__base.get() }
 
 #[inline]
 pub unsafe fn get_copy_external_pointer_tag_range(
-    __t: *const TupleExternalPointerTagRange,
-) -> *const CppHeapPointerTagRange {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+    __t: Ptr<TupleExternalPointerTagRange>,
+) -> Ptr<CppHeapPointerTagRange> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_typed_array_access_mode(__t: *const TupleTypedArrayAccessMode) -> *const TypedArrayAccessMode {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_typed_array_access_mode(__t: Ptr<TupleTypedArrayAccessMode>) -> Ptr<TypedArrayAccessMode> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_xmm_register(__t: *const TupleXMMRegister) -> *const XMMRegister {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
+pub unsafe fn get_copy_xmm_register(__t: Ptr<TupleXMMRegister>) -> Ptr<XMMRegister> { __t.__base.get() }
 
 #[inline]
-pub unsafe fn get_copy_map_ref_zone_compact_set(__t: *const TupleMapRef) -> *const ZoneCompactSet<MapRef> {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
+pub unsafe fn get_copy_map_ref(__t: Ptr<TupleMapRef>) -> Ptr<ZoneCompactSet<MapRef>> { __t.__base.get() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_check_for_null_0(__t: Ptr<TupleCheckForNull>) -> Ptr<CheckForNull> { __t.__base.get() }
 
 #[inline]
-pub unsafe fn get_copy_check_for_null_0(__t: *const TupleCheckForNull) -> *const CheckForNull {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_copy_elements_transition(__t: *const TupleElementsTransition) -> *const ElementsTransition {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_elements_transition(__t: Ptr<TupleElementsTransition>) -> Ptr<ElementsTransition> {
+    __t.__base.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_elements_transition_with_multiple_sources(
-    __t: *const TupleElementsTransitionWithMultipleSources,
-) -> *const ElementsTransitionWithMultipleSources {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+    __t: Ptr<TupleElementsTransitionWithMultipleSources>,
+) -> Ptr<ElementsTransitionWithMultipleSources> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_feedback_source(__t: *const TupleFeedbackSource) -> *const FeedbackSource {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_feedback_source(__t: Ptr<TupleFeedbackSource>) -> Ptr<FeedbackSource> { __t.__base.get() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_grow_fast_elements_mode_0(__t: Ptr<TupleGrowFastElementsMode>) -> Ptr<GrowFastElementsMode> {
+    __t.__base.get()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_copy_grow_fast_elements_mode_0(__t: *const TupleGrowFastElementsMode) -> *const GrowFastElementsMode {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_heap_object_ref_0(__t: Ptr<TupleHeapObjectRef>) -> Ptr<HeapObjectRef> { __t.__base.get() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_internalized_string_ref_0(__t: Ptr<TupleInternalizedStringRef>) -> Ptr<InternalizedStringRef> {
+    __t.__base.get()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_copy_heap_object_ref_0(__t: *const TupleHeapObjectRef) -> *const HeapObjectRef {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_copy_internalized_string_ref_0(
-    __t: *const TupleInternalizedStringRef,
-) -> *const InternalizedStringRef {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_copy_js_typed_array_ref_0(__t: *const TupleJSTypedArrayRef) -> *const JSTypedArrayRef {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_copy_js_typed_array_ref_0(__t: Ptr<TupleJSTypedArrayRef>) -> Ptr<JSTypedArrayRef> { __t.__base.get() }
 
 #[inline]
 pub unsafe fn get_copy_name_ref_move(
-    __t: *const tuple_4<*mut NameRef, *mut WeakHomomorphicFixedArrayRef, *mut i32, *mut CheckType>,
-) -> *mut NameRef {
-    __tuple_leaf::<0, *mut NameRef>::get_2(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<tuple_4<Ptr<NameRef>, Ptr<WeakHomomorphicFixedArrayRef>, Ptr<i32>, Ptr<CheckType>>>,
+) -> Ptr<NameRef> {
+    __t.__base.get_2()
 }
 
 #[inline]
-pub unsafe fn get_copy_name_ref(__t: *const TupleNameRef) -> *const NameRef {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_name_ref(__t: Ptr<TupleNameRef>) -> Ptr<NameRef> { __t.__base.get() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_native_context_ref_0(__t: Ptr<TupleNativeContextRef>) -> Ptr<NativeContextRef> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_native_context_ref_0(__t: *const TupleNativeContextRef) -> *const NativeContextRef {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_copy_stack_check_kind(__t: Ptr<TupleStackCheckKind>) -> Ptr<StackCheckKind> { __t.__base.get() }
 
 #[inline]
-pub unsafe fn get_copy_stack_check_kind(__t: *const TupleStackCheckKind) -> *const StackCheckKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_wasm_type_check_config(__t: Ptr<TupleWasmTypeCheckConfig>) -> Ptr<WasmTypeCheckConfig> {
+    __t.__base.get()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_copy_wasm_type_check_config(__t: *const TupleWasmTypeCheckConfig) -> *const WasmTypeCheckConfig {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_arguments_length_op_kind_0(__t: Ptr<TupleArgumentsLengthOpKind>) -> Ptr<ArgumentsLengthOpKind> {
+    __t.__base.get()
 }
 
-#[inline]
-pub unsafe fn get_copy_arguments_length_op_kind_0(
-    __t: *const TupleArgumentsLengthOpKind,
-) -> *const ArgumentsLengthOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_copy_atomic_word32_pair_op_kind_0(
-    __t: *const TupleAtomicWord32PairOpKind,
-) -> *const AtomicWord32PairOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleAtomicWord32PairOpKind>,
+) -> Ptr<AtomicWord32PairOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_bigint_binop_op_kind(__t: *const TupleBigIntBinopOpKind) -> *const BigIntBinopOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_bigint_binop_op_kind(__t: Ptr<TupleBigIntBinopOpKind>) -> Ptr<BigIntBinopOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_bigint_comparison_op_kind(
-    __t: *const TupleBigIntComparisonOpKind,
-) -> *const BigIntComparisonOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_bigint_comparison_op_kind(__t: Ptr<TupleBigIntComparisonOpKind>) -> Ptr<BigIntComparisonOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_bigint_unary_op_kind(__t: *const TupleBigIntUnaryOpKind) -> *const BigIntUnaryOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_bigint_unary_op_kind(__t: Ptr<TupleBigIntUnaryOpKind>) -> Ptr<BigIntUnaryOpKind> {
+    __t.__base.get()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_block_0(__t: Ptr<TupleBlock>) -> Ptr<Ptr<Block>> { __t.__base.get() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_comparison_op_kind_0(__t: Ptr<TupleComparisonOpKind>) -> Ptr<ComparisonOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_block_0(__t: *const TupleBlock) -> *const *mut Block {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_word32_const_or_v_0(__t: Ptr<TupleWord32ConstOrV>) -> Ptr<ConstOrV<Word32, u32>> {
+    __tuple_leaf::<0, ConstOrV<Word32, u32>>::get(&__t.__base)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_copy_comparison_op_kind_0(__t: *const TupleComparisonOpKind) -> *const ComparisonOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_untagged_kind_0(__t: Ptr<TupleUntaggedKind>) -> Ptr<ConvertJSPrimitiveToUntaggedOpUntaggedKind> {
+    __t.__base.get()
 }
 
-#[inline]
-pub unsafe fn get_copy_word32_const_or_v_0(__t: *const TupleWord32ConstOrV) -> *const ConstOrV<Word32, u32> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_copy_untagged_kind_0(
-    __t: *const TupleUntaggedKind,
-) -> *const ConvertJSPrimitiveToUntaggedOpUntaggedKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_copy_js_primitive_kind_0(
-    __t: *const TupleJSPrimitiveKind,
-) -> *const ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleJSPrimitiveKind>,
+) -> Ptr<ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind> {
+    __t.__base.get()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_copy_convert_op_kind_0(__t: *const TupleConvertOpKind) -> *const ConvertOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_copy_convert_op_kind_0(__t: Ptr<TupleConvertOpKind>) -> Ptr<ConvertOpKind> { __t.__base.get() }
 
 #[inline]
 pub unsafe fn get_copy_double_array_min_max_op_kind(
-    __t: *const TupleDoubleArrayMinMaxOpKind,
-) -> *const DoubleArrayMinMaxOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+    __t: Ptr<TupleDoubleArrayMinMaxOpKind>,
+) -> Ptr<DoubleArrayMinMaxOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_find_ordered_hash_entry_op_kind(
-    __t: *const TupleFindOrderedHashEntryOpKind,
-) -> *const FindOrderedHashEntryOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+    __t: Ptr<TupleFindOrderedHashEntryOpKind>,
+) -> Ptr<FindOrderedHashEntryOpKind> {
+    __t.__base.get()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_float_binop_op_kind_0(__t: Ptr<TupleFloatBinopOpKind>) -> Ptr<FloatBinopOpKind> {
+    __t.__base.get()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_float_unary_op_kind_0(__t: Ptr<TupleFloatUnaryOpKind>) -> Ptr<FloatUnaryOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_float_binop_op_kind_0(__t: *const TupleFloatBinopOpKind) -> *const FloatBinopOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_frame_constant_op_kind(__t: Ptr<TupleFrameConstantOpKind>) -> Ptr<FrameConstantOpKind> {
+    __t.__base.get()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_generic_binop_op_kind_0(__t: Ptr<TupleGenericBinopOpKind>) -> Ptr<GenericBinopOpKind> {
+    __t.__base.get()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_generic_unop_op_kind_0(__t: Ptr<TupleGenericUnopOpKind>) -> Ptr<GenericUnopOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_float_unary_op_kind_0(__t: *const TupleFloatUnaryOpKind) -> *const FloatUnaryOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_copy_frame_constant_op_kind(__t: *const TupleFrameConstantOpKind) -> *const FrameConstantOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_copy_generic_binop_op_kind_0(__t: *const TupleGenericBinopOpKind) -> *const GenericBinopOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_copy_generic_unop_op_kind_0(__t: *const TupleGenericUnopOpKind) -> *const GenericUnopOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_copy_js_stack_check_op_kind(__t: *const TupleJSStackCheckOpKind) -> *const JSStackCheckOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_js_stack_check_op_kind(__t: Ptr<TupleJSStackCheckOpKind>) -> Ptr<JSStackCheckOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_load_op_kind_0_memory_representation(
-    __t: *const TupleLoadOpKindWriteBarrierKind,
-) -> *const LoadOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleLoadOpKindWriteBarrierKind>,
+) -> Ptr<LoadOpKind> {
+    __tuple_leaf::<0, LoadOpKind>::get(&__t.__base)
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_copy_load_op_kind_0_simd128_load_pair_deinterleave_op_kind(
-    __t: *const TupleLoadOpKind,
-) -> *const LoadOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleLoadOpKind>,
+) -> Ptr<LoadOpKind> {
+    __t.__base.get()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_copy_new_array_op_kind_0(__t: *const TupleNewArrayOpKind) -> *const NewArrayOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_copy_new_array_op_kind_0(__t: Ptr<TupleNewArrayOpKind>) -> Ptr<NewArrayOpKind> { __t.__base.get() }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_copy_numeric_kind_0(__t: *const TupleNumericKind) -> *const NumericKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_copy_numeric_kind_0(__t: Ptr<TupleNumericKind>) -> Ptr<NumericKind> { __t.__base.get() }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_copy_object_is_op_kind_0(__t: *const TupleObjectIsOpKind) -> *const ObjectIsOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_copy_object_is_op_kind_0(__t: Ptr<TupleObjectIsOpKind>) -> Ptr<ObjectIsOpKind> { __t.__base.get() }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_copy_op_effects_0(__t: *const TupleOpEffects) -> *const OpEffects {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_copy_op_effects_0(__t: Ptr<TupleOpEffects>) -> Ptr<OpEffects> { __t.__base.get() }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_copy_overflow_checked_binop_op_kind_0(
-    __t: *const TupleOverflowCheckedBinopOpKind,
-) -> *const OverflowCheckedBinopOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleOverflowCheckedBinopOpKind>,
+) -> Ptr<OverflowCheckedBinopOpKind> {
+    __t.__base.get()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_copy_overflow_checked_unary_op_kind_0(
-    __t: *const TupleOverflowCheckedUnaryOpKind,
-) -> *const OverflowCheckedUnaryOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleOverflowCheckedUnaryOpKind>,
+) -> Ptr<OverflowCheckedUnaryOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_register_representation(
-    __t: *const TupleRegisterRepresentation,
-) -> *const RegisterRepresentation {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_register_representation(__t: Ptr<TupleRegisterRepresentation>) -> Ptr<RegisterRepresentation> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_same_value_op_mode(__t: *const TupleSameValueOpMode) -> *const SameValueOpMode {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
+pub unsafe fn get_copy_same_value_op_mode(__t: Ptr<TupleSameValueOpMode>) -> Ptr<SameValueOpMode> { __t.__base.get() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_shift_op_kind_0(__t: Ptr<TupleShiftOpKind>) -> Ptr<ShiftOpKind> { __t.__base.get() }
 
 #[inline]
-pub unsafe fn get_copy_shift_op_kind_0(__t: *const TupleShiftOpKind) -> *const ShiftOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_simd128_binop_op_kind(__t: Ptr<TupleSimd128BinopOpKind>) -> Ptr<Simd128BinopOpKind> {
+    __t.__base.get()
 }
 
-#[inline]
-pub unsafe fn get_copy_simd128_binop_op_kind(__t: *const TupleSimd128BinopOpKind) -> *const Simd128BinopOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
-
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_copy_simd128_extract_lane_op_kind_0(
-    __t: *const TupleSimd128ExtractLaneOpKind,
-) -> *const Simd128ExtractLaneOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleSimd128ExtractLaneOpKind>,
+) -> Ptr<Simd128ExtractLaneOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_simd128_reduce_op_kind(__t: *const TupleSimd128ReduceOpKind) -> *const Simd128ReduceOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_simd128_reduce_op_kind(__t: Ptr<TupleSimd128ReduceOpKind>) -> Ptr<Simd128ReduceOpKind> {
+    __t.__base.get()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_copy_simd128_replace_lane_op_kind_0(
-    __t: *const TupleSimd128ReplaceLaneOpKind,
-) -> *const Simd128ReplaceLaneOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleSimd128ReplaceLaneOpKind>,
+) -> Ptr<Simd128ReplaceLaneOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_simd128_shift_op_kind(__t: *const TupleSimd128ShiftOpKind) -> *const Simd128ShiftOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_simd128_shift_op_kind(__t: Ptr<TupleSimd128ShiftOpKind>) -> Ptr<Simd128ShiftOpKind> {
+    __t.__base.get()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_simd128_shuffle_op_kind_0(__t: Ptr<TupleSimd128ShuffleOpKind>) -> Ptr<Simd128ShuffleOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_simd128_shuffle_op_kind_0(__t: *const TupleSimd128ShuffleOpKind) -> *const Simd128ShuffleOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_simd128_splat_op_kind(__t: Ptr<TupleSimd128SplatOpKind>) -> Ptr<Simd128SplatOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_simd128_splat_op_kind(__t: *const TupleSimd128SplatOpKind) -> *const Simd128SplatOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_simd128_ternary_op_kind(__t: Ptr<TupleSimd128TernaryOpKind>) -> Ptr<Simd128TernaryOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_simd128_ternary_op_kind(__t: *const TupleSimd128TernaryOpKind) -> *const Simd128TernaryOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_simd128_test_op_kind(__t: Ptr<TupleSimd128TestOpKind>) -> Ptr<Simd128TestOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_simd128_test_op_kind(__t: *const TupleSimd128TestOpKind) -> *const Simd128TestOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_simd128_unary_op_kind(__t: Ptr<TupleSimd128UnaryOpKind>) -> Ptr<Simd128UnaryOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_simd128_unary_op_kind(__t: *const TupleSimd128UnaryOpKind) -> *const Simd128UnaryOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_simd256_binop_op_kind(__t: Ptr<TupleSimd256BinopOpKind>) -> Ptr<Simd256BinopOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_simd256_binop_op_kind(__t: *const TupleSimd256BinopOpKind) -> *const Simd256BinopOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_simd256_shift_op_kind(__t: Ptr<TupleSimd256ShiftOpKind>) -> Ptr<Simd256ShiftOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_simd256_shift_op_kind(__t: *const TupleSimd256ShiftOpKind) -> *const Simd256ShiftOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_simd256_splat_op_kind(__t: Ptr<TupleSimd256SplatOpKind>) -> Ptr<Simd256SplatOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_simd256_splat_op_kind(__t: *const TupleSimd256SplatOpKind) -> *const Simd256SplatOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_simd256_ternary_op_kind(__t: Ptr<TupleSimd256TernaryOpKind>) -> Ptr<Simd256TernaryOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_simd256_ternary_op_kind(__t: *const TupleSimd256TernaryOpKind) -> *const Simd256TernaryOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_simd256_unary_op_kind(__t: Ptr<TupleSimd256UnaryOpKind>) -> Ptr<Simd256UnaryOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_simd256_unary_op_kind(__t: *const TupleSimd256UnaryOpKind) -> *const Simd256UnaryOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_simd256_unpack_op_kind(__t: Ptr<TupleSimd256UnpackOpKind>) -> Ptr<Simd256UnpackOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_simd256_unpack_op_kind(__t: *const TupleSimd256UnpackOpKind) -> *const Simd256UnpackOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
+pub unsafe fn get_copy_string_at_op_kind(__t: Ptr<TupleStringAtOpKind>) -> Ptr<StringAtOpKind> { __t.__base.get() }
 
 #[inline]
-pub unsafe fn get_copy_string_at_op_kind(__t: *const TupleStringAtOpKind) -> *const StringAtOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_string_comparison_op_kind(__t: Ptr<TupleStringComparisonOpKind>) -> Ptr<StringComparisonOpKind> {
+    __t.__base.get()
 }
 
-#[inline]
-pub unsafe fn get_copy_string_comparison_op_kind(
-    __t: *const TupleStringComparisonOpKind,
-) -> *const StringComparisonOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
-
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_copy_string_to_case_intl_op_kind_0(
-    __t: *const TupleStringToCaseIntlOpKind,
-) -> *const StringToCaseIntlOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleStringToCaseIntlOpKind>,
+) -> Ptr<StringToCaseIntlOpKind> {
+    __t.__base.get()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_copy_untagged_kind_0_2(
-    __t: *const TupleUntaggedKind_2,
-) -> *const TruncateJSPrimitiveToUntaggedOpUntaggedKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleUntaggedKind_2>,
+) -> Ptr<TruncateJSPrimitiveToUntaggedOpUntaggedKind> {
+    __t.__base.get()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_copy_word32_v_0(__t: *const TupleVV<V<Word32>>) -> *const V<Word32> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_copy_word32_v_0(__t: Ptr<TupleVV<V<Word32>>>) -> Ptr<V<Word32>> { __t.__base.get() }
 
 #[inline]
-pub unsafe fn get_copy_word32_pair_binop_op_kind(
-    __t: *const TupleWord32PairBinopOpKind,
-) -> *const Word32PairBinopOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_word32_pair_binop_op_kind(__t: Ptr<TupleWord32PairBinopOpKind>) -> Ptr<Word32PairBinopOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_word64_add_sub128_binop_op_kind(
-    __t: *const TupleWord64AddSub128BinopOpKind,
-) -> *const Word64AddSub128BinopOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+    __t: Ptr<TupleWord64AddSub128BinopOpKind>,
+) -> Ptr<Word64AddSub128BinopOpKind> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_word64_mul_wide_op_kind(__t: *const TupleWord64MulWideOpKind) -> *const Word64MulWideOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_word64_mul_wide_op_kind(__t: Ptr<TupleWord64MulWideOpKind>) -> Ptr<Word64MulWideOpKind> {
+    __t.__base.get()
 }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_word_binop_op_kind_0(__t: Ptr<TupleWordBinopOpKind>) -> Ptr<WordBinopOpKind> { __t.__base.get() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_word_unary_op_kind_0(__t: Ptr<TupleWordUnaryOpKind>) -> Ptr<WordUnaryOpKind> { __t.__base.get() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_register_node_type_0(__t: Ptr<TupleRegisterNodeType>) -> Ptr<Register> { __t.__base.get() }
 
 #[inline]
-pub unsafe fn get_copy_word_binop_op_kind_0(__t: *const TupleWordBinopOpKind) -> *const WordBinopOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_copy_literal_flag(__t: Ptr<TupleLiteralFlag>) -> Ptr<LiteralFlag> { __t.__base.get() }
 
-#[inline]
-pub unsafe fn get_copy_word_unary_op_kind_0(__t: *const TupleWordUnaryOpKind) -> *const WordUnaryOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_copy_register_node_type_0(__t: *const TupleRegisterNodeType) -> *const Register {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_copy_literal_flag(__t: *const TupleLiteralFlag) -> *const LiteralFlag {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
-
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_copy_assert_condition_0_abort_reason(
-    __t: *const TupleAssertConditionAbortReason,
-) -> *const AssertCondition {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleAssertConditionAbortReason>,
+) -> Ptr<AssertCondition> {
+    __t.__base.get()
 }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_copy_assert_condition_0_deoptimize_reason(
-    __t: *const TupleAssertConditionDeoptimizeReason,
-) -> *const AssertCondition {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleAssertConditionDeoptimizeReason>,
+) -> Ptr<AssertCondition> {
+    __t.__base.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_builtin_string_prototype_char_code_or_code_point_at_mode(
-    __t: *const TupleBuiltinStringPrototypeCharCodeOrCodePointAtMode,
-) -> *const BuiltinStringPrototypeCharCodeOrCodePointAtMode {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+    __t: Ptr<TupleBuiltinStringPrototypeCharCodeOrCodePointAtMode>,
+) -> Ptr<BuiltinStringPrototypeCharCodeOrCodePointAtMode> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_check_type(__t: *const TupleCheckType) -> *const CheckType {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_check_type(__t: Ptr<TupleCheckType>) -> Ptr<CheckType> { __t.__base.get() }
+
+#[inline]
+pub unsafe fn get_copy_ieee754_function(__t: Ptr<TupleIeee754Function>) -> Ptr<Float64Ieee754BinaryIeee754Function> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_ieee754_function(
-    __t: *const TupleIeee754Function,
-) -> *const Float64Ieee754BinaryIeee754Function {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_ieee754_function_2(__t: Ptr<TupleIeee754Function_2>) -> Ptr<Float64Ieee754UnaryIeee754Function> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_ieee754_function_2(
-    __t: *const TupleIeee754Function_2,
-) -> *const Float64Ieee754UnaryIeee754Function {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_float64_round_kind(__t: Ptr<TupleFloat64RoundKind>) -> Ptr<Float64RoundKind> { __t.__base.get() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_input_u32_0(__t: Ptr<TupleInputU32>) -> Ptr<Input> { __t.__base.get() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_input_smi_0(__t: Ptr<TupleInputSmi>) -> Ptr<Input> { __t.__base.get() }
+
+#[inline]
+pub unsafe fn get_copy_input_input_i32(__t: Ptr<TupleInputTaggedIndexTaggedI32>) -> Ptr<Input> {
+    __tuple_leaf::<0, Input>::get(&__t.__base)
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_input_input_input_tuple(__t: Ptr<TupleInputInput>) -> Ptr<Input> { __t.__base.get() }
+
+#[inline]
+pub unsafe fn get_copy_input_input_tuple(__t: Ptr<TupleInput>) -> Ptr<Input> { __t.__base.get() }
+
+#[inline]
+pub unsafe fn get_copy_load_type(__t: Ptr<TupleLoadType>) -> Ptr<LoadType> { __t.__base.get() }
+
+#[inline]
+pub unsafe fn get_copy_number_conversion_mode(__t: Ptr<TupleNumberConversionMode>) -> Ptr<NumberConversionMode> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_float64_round_kind(__t: *const TupleFloat64RoundKind) -> *const Float64RoundKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_string_equal_input_mode(__t: Ptr<TupleStringEqualInputMode>) -> Ptr<StringEqualInputMode> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_input_u32_0(__t: *const TupleInputU32) -> *const Input {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_module_type_index(__t: Ptr<TupleModuleTypeIndex>) -> Ptr<ModuleTypeIndex> { __t.__base.get() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_copy_value_type_0_trap_id(__t: Ptr<TupleValueTypeTrapId>) -> Ptr<ValueType> { __t.__base.get() }
+
+#[inline]
+pub unsafe fn get_copy_value_type_0_value_type(__t: Ptr<TupleValueType>) -> Ptr<ValueType> { __t.__base.get() }
+
+#[inline]
+pub unsafe fn get_copy_bool_trap_id_1(__t: Ptr<TupleBoolTrapId>) -> Ptr<TrapId> { __t.__base.base___tuple_leaf_.get() }
+
+#[inline]
+pub unsafe fn get_copy_bool_frame_state_data_1(__t: Ptr<TupleBoolFrameStateData>) -> Ptr<FrameStateData> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_input_smi_0(__t: *const TupleInputSmi) -> *const Input {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_ts_call_descriptor_1(__t: Ptr<TupleTSCallDescriptor>) -> Ptr<OpEffects> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_input_input_i32(__t: *const TupleInputTaggedIndexTaggedI32) -> *const Input {
-    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, Input>)
+pub unsafe fn get_copy_struct_type_1_i32(__t: Ptr<TupleStructTypeCheckForNull>) -> Ptr<ModuleTypeIndex> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_input_input_input_tuple(__t: *const TupleInputInput) -> *const Input {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_struct_type_1_struct_type(__t: Ptr<TupleStructType>) -> Ptr<ModuleTypeIndex> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_input_input_tuple(__t: *const TupleInput) -> *const Input {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_i32_1_deoptimize_reason(__t: Ptr<TupleI32DeoptimizeReason>) -> Ptr<DeoptimizeReason> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_load_type(__t: *const TupleLoadType) -> *const LoadType {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_i32_1_maybe_assigned_flag(__t: Ptr<TupleI32MaybeAssignedFlag>) -> Ptr<MaybeAssignedFlag> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_number_conversion_mode(__t: *const TupleNumberConversionMode) -> *const NumberConversionMode {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_block_tree_const_iterator_1(__t: Ptr<TupleBlockTreeConstIterator>) -> Ptr<Ptr<Ptr<Block>>> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_string_equal_input_mode(__t: *const TupleStringEqualInputMode) -> *const StringEqualInputMode {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_u16_1(__t: Ptr<TupleU16RegisterRepresentation>) -> Ptr<RegisterRepresentation> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_value_node_0(__t: *const TupleValueNode) -> *const *mut ValueNode {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_shared_flag_1(__t: Ptr<TupleSharedFlag>) -> Ptr<bool> { __t.__base.base___tuple_leaf_.get() }
+
+#[inline]
+pub unsafe fn get_copy_allocation_type_1(__t: Ptr<TupleAllocationType>) -> Ptr<AllocationAlignment> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_module_type_index(__t: *const TupleModuleTypeIndex) -> *const ModuleTypeIndex {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_create_arguments_type_1(__t: Ptr<TupleCreateArgumentsType>) -> Ptr<i32> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_value_type_0_trap_id(__t: *const TupleValueTypeTrapId) -> *const ValueType {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_float64_1(__t: Ptr<TupleFloat64>) -> Ptr<DeoptimizeReason> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_value_type_0_value_type(__t: *const TupleValueType) -> *const ValueType {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_copy_bool_trap_id_1(__t: *const TupleBoolTrapId) -> *const TrapId {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_copy_bool_frame_state_data_1(__t: *const TupleBoolFrameStateData) -> *const FrameStateData {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_copy_map_ref_ptr_1(
-    __t: *const tuple_2_2<*const MapRef, *const OptionalObjectRef>,
-) -> *const *const OptionalObjectRef {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_copy_ts_call_descriptor_1(__t: *const TupleTSCallDescriptor) -> *const OpEffects {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_copy_struct_type_1_i32(__t: *const TupleStructTypeCheckForNull) -> *const ModuleTypeIndex {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_copy_struct_type_1_struct_type(__t: *const TupleStructType) -> *const ModuleTypeIndex {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_copy_i32_1_deoptimize_reason(__t: *const TupleI32DeoptimizeReason) -> *const DeoptimizeReason {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_copy_i32_1_maybe_assigned_flag(__t: *const TupleI32MaybeAssignedFlag) -> *const MaybeAssignedFlag {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_copy_block_tree_const_iterator_1(__t: *const TupleBlockTreeConstIterator) -> *const *mut *mut Block {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_copy_u16_1(__t: *const TupleU16RegisterRepresentation) -> *const RegisterRepresentation {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_copy_shared_flag_1(__t: *const TupleSharedFlag) -> *const bool {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_copy_allocation_type_1(__t: *const TupleAllocationType) -> *const AllocationAlignment {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_copy_create_arguments_type_1(__t: *const TupleCreateArgumentsType) -> *const i32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_copy_float64_1(__t: *const TupleFloat64) -> *const DeoptimizeReason {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_copy_scope_info_1(__t: *const TupleScopeInfo) -> *const u32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
+pub unsafe fn get_copy_scope_info_1(__t: Ptr<TupleScopeInfo>) -> Ptr<u32> { __t.__base.base___tuple_leaf_.get() }
 
 #[inline]
 pub unsafe fn get_copy_shared_function_info_1(
-    __t: *const TupleSharedFunctionInfoFeedbackCell,
-) -> *const Handle<FeedbackCell> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleSharedFunctionInfoFeedbackCell>,
+) -> Ptr<Handle_2<FeedbackCell>> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_object_conversion_1(
-    __t: *const TupleObjectConversionLazyDeoptOnThrow,
-) -> *const LazyDeoptOnThrow {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_object_conversion_1(__t: Ptr<TupleObjectConversionLazyDeoptOnThrow>) -> Ptr<LazyDeoptOnThrow> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_register_register_1(__t: *const TupleRegisterRegister) -> *const register_x64::Register {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_register_register_1(__t: Ptr<TupleRegisterRegister>) -> Ptr<register_x64::Register> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_check_for_null_1(__t: *const TupleCheckForNull) -> *const SharedFlag {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_check_for_null_1(__t: Ptr<TupleCheckForNull>) -> Ptr<SharedFlag> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_grow_fast_elements_mode_1(__t: *const TupleGrowFastElementsMode) -> *const FeedbackSource {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_grow_fast_elements_mode_1(__t: Ptr<TupleGrowFastElementsMode>) -> Ptr<FeedbackSource> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_heap_object_ref_1(__t: *const TupleHeapObjectRef) -> *const DeoptimizeReason {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_heap_object_ref_1(__t: Ptr<TupleHeapObjectRef>) -> Ptr<DeoptimizeReason> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_internalized_string_ref_1(__t: *const TupleInternalizedStringRef) -> *const DeoptimizeReason {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_internalized_string_ref_1(__t: Ptr<TupleInternalizedStringRef>) -> Ptr<DeoptimizeReason> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_js_typed_array_ref_1(__t: *const TupleJSTypedArrayRef) -> *const ElementsKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_js_typed_array_ref_1(__t: Ptr<TupleJSTypedArrayRef>) -> Ptr<ElementsKind> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_native_context_ref_1(__t: *const TupleNativeContextRef) -> *const ConvertReceiverMode {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_native_context_ref_1(__t: Ptr<TupleNativeContextRef>) -> Ptr<ConvertReceiverMode> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_arguments_length_op_kind_1(__t: *const TupleArgumentsLengthOpKind) -> *const i32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_arguments_length_op_kind_1(__t: Ptr<TupleArgumentsLengthOpKind>) -> Ptr<i32> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_atomic_word32_pair_op_kind_1(__t: *const TupleAtomicWord32PairOpKind) -> *const i32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_atomic_word32_pair_op_kind_1(__t: Ptr<TupleAtomicWord32PairOpKind>) -> Ptr<i32> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_block_1(__t: *const TupleBlock) -> *const bool {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_block_1(__t: Ptr<TupleBlock>) -> Ptr<bool> { __t.__base.base___tuple_leaf_.get() }
+
+#[inline]
+pub unsafe fn get_copy_comparison_op_kind_1(__t: Ptr<TupleComparisonOpKind>) -> Ptr<RegisterRepresentation> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_comparison_op_kind_1(__t: *const TupleComparisonOpKind) -> *const RegisterRepresentation {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_copy_word32_const_or_v_1(__t: *const TupleWord32ConstOrV) -> *const ConstOrV<Word32, u32> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_word32_const_or_v_1(__t: Ptr<TupleWord32ConstOrV>) -> Ptr<ConstOrV<Word32, u32>> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_untagged_kind_1(
-    __t: *const TupleUntaggedKind,
-) -> *const ConvertJSPrimitiveToUntaggedOpInputAssumptions {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleUntaggedKind>,
+) -> Ptr<ConvertJSPrimitiveToUntaggedOpInputAssumptions> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_js_primitive_kind_1(__t: *const TupleJSPrimitiveKind) -> *const FeedbackSource {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_js_primitive_kind_1(__t: Ptr<TupleJSPrimitiveKind>) -> Ptr<FeedbackSource> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_convert_op_kind_1(__t: *const TupleConvertOpKind) -> *const ConvertOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_convert_op_kind_1(__t: Ptr<TupleConvertOpKind>) -> Ptr<ConvertOpKind> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_float_binop_op_kind_1(__t: *const TupleFloatBinopOpKind) -> *const FloatRepresentation {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_float_binop_op_kind_1(__t: Ptr<TupleFloatBinopOpKind>) -> Ptr<FloatRepresentation> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_float_unary_op_kind_1(__t: *const TupleFloatUnaryOpKind) -> *const FloatRepresentation {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_float_unary_op_kind_1(__t: Ptr<TupleFloatUnaryOpKind>) -> Ptr<FloatRepresentation> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_generic_binop_op_kind_1(__t: *const TupleGenericBinopOpKind) -> *const LazyDeoptOnThrow {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_generic_binop_op_kind_1(__t: Ptr<TupleGenericBinopOpKind>) -> Ptr<LazyDeoptOnThrow> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_generic_unop_op_kind_1(__t: *const TupleGenericUnopOpKind) -> *const LazyDeoptOnThrow {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_generic_unop_op_kind_1(__t: Ptr<TupleGenericUnopOpKind>) -> Ptr<LazyDeoptOnThrow> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_load_op_kind_1_memory_representation(
-    __t: *const TupleLoadOpKindWriteBarrierKind,
-) -> *const MemoryRepresentation {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleLoadOpKindWriteBarrierKind>,
+) -> Ptr<MemoryRepresentation> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_load_op_kind_1_simd128_load_pair_deinterleave_op_kind(
-    __t: *const TupleLoadOpKind,
-) -> *const Simd128LoadPairDeinterleaveOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleLoadOpKind>,
+) -> Ptr<Simd128LoadPairDeinterleaveOpKind> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_new_array_op_kind_1(__t: *const TupleNewArrayOpKind) -> *const AllocationType {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_new_array_op_kind_1(__t: Ptr<TupleNewArrayOpKind>) -> Ptr<AllocationType> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_numeric_kind_1(__t: *const TupleNumericKind) -> *const FloatRepresentation {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_numeric_kind_1(__t: Ptr<TupleNumericKind>) -> Ptr<FloatRepresentation> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_object_is_op_kind_1(__t: *const TupleObjectIsOpKind) -> *const ObjectIsOpInputAssumptions {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_object_is_op_kind_1(__t: Ptr<TupleObjectIsOpKind>) -> Ptr<ObjectIsOpInputAssumptions> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_op_effects_1(__t: *const TupleOpEffects) -> *const bool {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
+pub unsafe fn get_copy_op_effects_1(__t: Ptr<TupleOpEffects>) -> Ptr<bool> { __t.__base.base___tuple_leaf_.get() }
 
 #[inline]
 pub unsafe fn get_copy_overflow_checked_binop_op_kind_1(
-    __t: *const TupleOverflowCheckedBinopOpKind,
-) -> *const WordRepresentation {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleOverflowCheckedBinopOpKind>,
+) -> Ptr<WordRepresentation> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_overflow_checked_unary_op_kind_1(
-    __t: *const TupleOverflowCheckedUnaryOpKind,
-) -> *const WordRepresentation {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleOverflowCheckedUnaryOpKind>,
+) -> Ptr<WordRepresentation> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_shift_op_kind_1(__t: *const TupleShiftOpKind) -> *const WordRepresentation {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_shift_op_kind_1(__t: Ptr<TupleShiftOpKind>) -> Ptr<WordRepresentation> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_simd128_extract_lane_op_kind_1(__t: *const TupleSimd128ExtractLaneOpKind) -> *const u8 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_simd128_extract_lane_op_kind_1(__t: Ptr<TupleSimd128ExtractLaneOpKind>) -> Ptr<u8> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_simd128_replace_lane_op_kind_1(__t: *const TupleSimd128ReplaceLaneOpKind) -> *const u8 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_simd128_replace_lane_op_kind_1(__t: Ptr<TupleSimd128ReplaceLaneOpKind>) -> Ptr<u8> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_simd128_shuffle_op_kind_1(__t: *const TupleSimd128ShuffleOpKind) -> *const array<u8, 16> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_simd128_shuffle_op_kind_1(__t: Ptr<TupleSimd128ShuffleOpKind>) -> Ptr<array<u8, 16>> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_string_to_case_intl_op_kind_1(
-    __t: *const TupleStringToCaseIntlOpKind,
-) -> *const LazyDeoptOnThrow {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_string_to_case_intl_op_kind_1(__t: Ptr<TupleStringToCaseIntlOpKind>) -> Ptr<LazyDeoptOnThrow> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_untagged_kind_1_2(
-    __t: *const TupleUntaggedKind_2,
-) -> *const TruncateJSPrimitiveToUntaggedOpInputAssumptions {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleUntaggedKind_2>,
+) -> Ptr<TruncateJSPrimitiveToUntaggedOpInputAssumptions> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_word32_v_1(__t: *const TupleVV<V<Word32>>) -> *const V<Word32> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_word32_v_1(__t: Ptr<TupleVV<V<Word32>>>) -> Ptr<V<Word32>> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_word_binop_op_kind_1(__t: *const TupleWordBinopOpKind) -> *const WordRepresentation {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_word_binop_op_kind_1(__t: Ptr<TupleWordBinopOpKind>) -> Ptr<WordRepresentation> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_word_unary_op_kind_1(__t: *const TupleWordUnaryOpKind) -> *const WordRepresentation {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_word_unary_op_kind_1(__t: Ptr<TupleWordUnaryOpKind>) -> Ptr<WordRepresentation> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_register_node_type_1(__t: *const TupleRegisterNodeType) -> *const NodeType {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_register_node_type_1(__t: Ptr<TupleRegisterNodeType>) -> Ptr<NodeType> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_assert_condition_1_abort_reason(
-    __t: *const TupleAssertConditionAbortReason,
-) -> *const AbortReason {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_assert_condition_1_abort_reason(__t: Ptr<TupleAssertConditionAbortReason>) -> Ptr<AbortReason> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_assert_condition_1_deoptimize_reason(
-    __t: *const TupleAssertConditionDeoptimizeReason,
-) -> *const DeoptimizeReason {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleAssertConditionDeoptimizeReason>,
+) -> Ptr<DeoptimizeReason> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_input_move_1(__t: *const TupleInputMoveInputInput) -> *mut Input {
-    __tuple_leaf::<1, *mut Input>::get_2(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_input_move_1(__t: Ptr<TupleInputMoveInputInput>) -> Ptr<Input> {
+    __t.__base.base___tuple_leaf_.get_2()
 }
 
 #[inline]
-pub unsafe fn get_copy_input_u32_1(__t: *const TupleInputU32) -> *const u32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_input_u32_1(__t: Ptr<TupleInputU32>) -> Ptr<u32> { __t.__base.base___tuple_leaf_.get() }
+
+#[inline]
+pub unsafe fn get_copy_input_smi_1(__t: Ptr<TupleInputSmi>) -> Ptr<TaggedSmi> { __t.__base.base___tuple_leaf_.get() }
+
+#[inline]
+pub unsafe fn get_copy_input_input_i32_2(__t: Ptr<TupleInputTaggedIndexTaggedI32>) -> Ptr<Input> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, Input>, __tuple_leaf<1, Input>).get()
 }
 
 #[inline]
-pub unsafe fn get_copy_input_smi_1(__t: *const TupleInputSmi) -> *const TaggedSmi {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_input_input_input(__t: Ptr<TupleInputTaggedIndexTaggedTaggedIndex>) -> Ptr<Input> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, Input>, __tuple_leaf<1, Input>).get()
 }
 
 #[inline]
-pub unsafe fn get_copy_input_input_i32_2(__t: *const TupleInputTaggedIndexTaggedI32) -> *const Input {
-    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, Input>>())
-        as *const __tuple_leaf<1, Input>)
+pub unsafe fn get_copy_input_input_input_tuple_2(__t: Ptr<TupleInputInput>) -> Ptr<Input> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_input_input_input(__t: *const TupleInputTaggedIndexTaggedTaggedIndex) -> *const Input {
-    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, Input>>())
-        as *const __tuple_leaf<1, Input>)
+pub unsafe fn get_copy_value_type_1(__t: Ptr<TupleValueTypeTrapId>) -> Ptr<TrapId> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_input_input_input_tuple_2(__t: *const TupleInputInput) -> *const Input {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_struct_type_2(__t: Ptr<TupleStructTypeCheckForNull>) -> Ptr<i32> {
+    __t.__base.base___tuple_leaf__.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_value_node_1(__t: *const TupleValueNode) -> *const i32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_load_op_kind_2(__t: Ptr<TupleLoadOpKindWriteBarrierKind>) -> Ptr<WriteBarrierKind> {
+    __t.__base.base___tuple_leaf__.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_value_type_1(__t: *const TupleValueTypeTrapId) -> *const TrapId {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_input_move_2(__t: Ptr<TupleInputMoveInputInput>) -> Ptr<Input> {
+    __t.__base.base___tuple_leaf__.get_2()
 }
 
 #[inline]
-pub unsafe fn get_copy_struct_type_2(__t: *const TupleStructTypeCheckForNull) -> *const i32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf__)
+pub unsafe fn get_copy_struct_type_3(__t: Ptr<TupleStructTypeCheckForNull>) -> Ptr<CheckForNull> {
+    __t.__base.base___tuple_leaf___.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_load_op_kind_2(__t: *const TupleLoadOpKindWriteBarrierKind) -> *const WriteBarrierKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf__)
+pub unsafe fn get_copy_load_op_kind_3(__t: Ptr<TupleLoadOpKindWriteBarrierKind>) -> Ptr<optional_2<u8>> {
+    __t.__base.base___tuple_leaf___.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_input_move_2(__t: *const TupleInputMoveInputInput) -> *mut Input {
-    __tuple_leaf::<2, *mut Input>::get_2(&raw const (*__t).__base.base___tuple_leaf__)
+pub unsafe fn get_copy_input_move_3(__t: Ptr<TupleInputMoveInputInput>) -> Ptr<i32> {
+    __t.__base.base___tuple_leaf___.get_2()
 }
 
 #[inline]
-pub unsafe fn get_copy_struct_type_3(__t: *const TupleStructTypeCheckForNull) -> *const CheckForNull {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf___)
+pub unsafe fn get_copy_struct_type_4(__t: Ptr<TupleStructTypeCheckForNull>) -> Ptr<optional_2<u8>> {
+    __t.__base.base___tuple_leaf____.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_load_op_kind_3(__t: *const TupleLoadOpKindWriteBarrierKind) -> *const optional<u8> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf___)
+pub unsafe fn get_copy_load_op_kind_4(__t: Ptr<TupleLoadOpKindWriteBarrierKind>) -> Ptr<i32> {
+    __t.__base.base___tuple_leaf____.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_input_move_3(__t: *const TupleInputMoveInputInput) -> *mut i32 {
-    __tuple_leaf::<3, *mut i32>::get_2(&raw const (*__t).__base.base___tuple_leaf___)
+pub unsafe fn get_copy_input_move_4(__t: Ptr<TupleInputMoveInputInput>) -> Ptr<Input> {
+    __t.__base.base___tuple_leaf____.get_2()
 }
 
 #[inline]
-pub unsafe fn get_copy_struct_type_4(__t: *const TupleStructTypeCheckForNull) -> *const optional<u8> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf____)
+pub unsafe fn get_copy_struct_type_5(__t: Ptr<TupleStructTypeCheckForNull>) -> Ptr<WriteBarrierKind> {
+    __t.__base.base___tuple_leaf_____.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_load_op_kind_4(__t: *const TupleLoadOpKindWriteBarrierKind) -> *const i32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf____)
+pub unsafe fn get_copy_load_op_kind_5(__t: Ptr<TupleLoadOpKindWriteBarrierKind>) -> Ptr<u8> {
+    __t.__base.base___tuple_leaf_____.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_input_move_4(__t: *const TupleInputMoveInputInput) -> *mut Input {
-    __tuple_leaf::<4, *mut Input>::get_2(&raw const (*__t).__base.base___tuple_leaf____)
+pub unsafe fn get_copy_input_move_5(__t: Ptr<TupleInputMoveInputInput>) -> Ptr<TaggedTaggedIndex> {
+    __t.__base.base___tuple_leaf_____.get_2()
 }
 
 #[inline]
-pub unsafe fn get_copy_struct_type_5(__t: *const TupleStructTypeCheckForNull) -> *const WriteBarrierKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_____)
+pub unsafe fn get_copy_struct_type_6(__t: Ptr<TupleStructTypeCheckForNull>) -> Ptr<StructSetOpKind> {
+    __t.__base.base___tuple_leaf______.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_load_op_kind_5(__t: *const TupleLoadOpKindWriteBarrierKind) -> *const u8 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_____)
+pub unsafe fn get_copy_load_op_kind_6(__t: Ptr<TupleLoadOpKindWriteBarrierKind>) -> Ptr<bool> {
+    __t.__base.base___tuple_leaf______.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_input_move_5(__t: *const TupleInputMoveInputInput) -> *mut TaggedTaggedIndex {
-    __tuple_leaf::<5, *mut TaggedTaggedIndex>::get_2(&raw const (*__t).__base.base___tuple_leaf_____)
+pub unsafe fn get_copy_input_move_6(__t: Ptr<TupleInputMoveInputInput>) -> Ptr<Handle_2<FeedbackVector>> {
+    __t.__base.base___tuple_leaf______.get_2()
 }
 
 #[inline]
-pub unsafe fn get_copy_struct_type_6(__t: *const TupleStructTypeCheckForNull) -> *const StructSetOpKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf______)
-}
-
-#[inline]
-pub unsafe fn get_copy_load_op_kind_6(__t: *const TupleLoadOpKindWriteBarrierKind) -> *const bool {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf______)
-}
-
-#[inline]
-pub unsafe fn get_copy_input_move_6(__t: *const TupleInputMoveInputInput) -> *mut Handle<FeedbackVector> {
-    __tuple_leaf::<6, *mut Handle<FeedbackVector>>::get_2(&raw const (*__t).__base.base___tuple_leaf______)
-}
-
-#[inline]
-pub unsafe fn get_copy_load_op_kind_7(__t: *const TupleLoadOpKindWriteBarrierKind) -> *const TrustedPointerTag {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_______)
+pub unsafe fn get_copy_load_op_kind_7(__t: Ptr<TupleLoadOpKindWriteBarrierKind>) -> Ptr<TrustedPointerTag> {
+    __t.__base.base___tuple_leaf_______.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_input_move_7(
-    __t: *const TupleInputMoveInputInput,
-) -> *mut transform_view<ConstructWithSpreadArgsNoSpreadClosure> {
-    __tuple_leaf::<7, *mut transform_view<ConstructWithSpreadArgsNoSpreadClosure>>::get_2(
-        &raw const (*__t).__base.base___tuple_leaf_______,
-    )
+    __t: Ptr<TupleInputMoveInputInput>,
+) -> Ptr<transform_view<ConstructWithSpreadArgsNoSpreadClosure>> {
+    __t.__base.base___tuple_leaf_______.get_2()
 }
 
 #[inline]
-pub unsafe fn get_operation(__t: *mut TupleOperation) -> *mut Operation {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+pub unsafe fn get_operation(__t: Ptr<TupleOperation>) -> Ptr<Operation> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_bool(__t: Ptr<TupleBool>) -> Ptr<bool> { __t.__base.get_mut() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_i32_0(__t: Ptr<TupleI32DeoptimizeReason>) -> Ptr<i32> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_bytecode_operand_names_operand(
+    __t: Ptr<TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual>,
+) -> Ptr<integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_bool(__t: *mut TupleBool) -> *mut bool { __tuple_leaf::get_mut(&raw mut (*__t).__base.base) }
-
-#[inline]
-pub unsafe fn get_i32_0(__t: *mut TupleI32DeoptimizeReason) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_bytecode_operand_names_operand_bytecode_operand_names_operand(
+    __t: Ptr<TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantIntegralConstant>,
+) -> Ptr<integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_deoptimize_reason(__t: *mut TupleDeoptimizeReason) -> *mut DeoptimizeReason {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+pub unsafe fn get_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple(
+    __t: Ptr<TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant>,
+) -> Ptr<integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_float64_0(__t: *mut TupleFloat64) -> *mut Float64 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_deoptimize_reason(__t: Ptr<TupleDeoptimizeReason>) -> Ptr<DeoptimizeReason> { __t.__base.get_mut() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_float64_0(__t: Ptr<TupleFloat64>) -> Ptr<Float64> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_object_conversion(__t: Ptr<TupleObjectConversion>) -> Ptr<ObjectConversion> { __t.__base.get_mut() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_register_0(__t: Ptr<TupleRegisterZoneLabelRef>) -> Ptr<register_x64::Register> {
+    __t.__base.get_mut()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_heap_object_ref_0(__t: Ptr<TupleHeapObjectRef>) -> Ptr<HeapObjectRef> { __t.__base.get_mut() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_internalized_string_ref_0(__t: Ptr<TupleInternalizedStringRef>) -> Ptr<InternalizedStringRef> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_object_conversion(__t: *mut TupleObjectConversion) -> *mut ObjectConversion {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
+pub unsafe fn get_name_ref(__t: Ptr<TupleNameRef>) -> Ptr<NameRef> { __t.__base.get_mut() }
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_word32_0(__t: Ptr<TupleVV<V<Word32>>>) -> Ptr<V<Word32>> { __t.__base.get_mut() }
 
 #[inline]
-pub unsafe fn get_register_0(__t: *mut TupleRegisterZoneLabelRef) -> *mut register_x64::Register {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_literal_flag(__t: Ptr<TupleLiteralFlag>) -> Ptr<LiteralFlag> { __t.__base.get_mut() }
 
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn get_heap_object_ref_0(__t: *mut TupleHeapObjectRef) -> *mut HeapObjectRef {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_assert_condition_0_abort_reason(__t: Ptr<TupleAssertConditionAbortReason>) -> Ptr<AssertCondition> {
+    __t.__base.get_mut()
 }
 
-#[inline]
-pub unsafe fn get_internalized_string_ref_0(__t: *mut TupleInternalizedStringRef) -> *mut InternalizedStringRef {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_name_ref(__t: *mut TupleNameRef) -> *mut NameRef {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_word32_0(__t: *mut TupleVV<V<Word32>>) -> *mut V<Word32> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_literal_flag(__t: *mut TupleLiteralFlag) -> *mut LiteralFlag {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_assert_condition_0_abort_reason(__t: *mut TupleAssertConditionAbortReason) -> *mut AssertCondition {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
+#[cfg(not(feature = "libv8.so"))]
 #[inline]
 pub unsafe fn get_assert_condition_0_deoptimize_reason(
-    __t: *mut TupleAssertConditionDeoptimizeReason,
-) -> *mut AssertCondition {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleAssertConditionDeoptimizeReason>,
+) -> Ptr<AssertCondition> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_check_type(__t: *mut TupleCheckType) -> *mut CheckType {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+pub unsafe fn get_check_type(__t: Ptr<TupleCheckType>) -> Ptr<CheckType> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_ieee754_function(__t: Ptr<TupleIeee754Function>) -> Ptr<Float64Ieee754BinaryIeee754Function> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_ieee754_function(__t: *mut TupleIeee754Function) -> *mut Float64Ieee754BinaryIeee754Function {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+pub unsafe fn get_ieee754_function_2(__t: Ptr<TupleIeee754Function_2>) -> Ptr<Float64Ieee754UnaryIeee754Function> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_ieee754_function_2(__t: *mut TupleIeee754Function_2) -> *mut Float64Ieee754UnaryIeee754Function {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_float64_round_kind(__t: *mut TupleFloat64RoundKind) -> *mut Float64RoundKind {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
+pub unsafe fn get_float64_round_kind(__t: Ptr<TupleFloat64RoundKind>) -> Ptr<Float64RoundKind> { __t.__base.get_mut() }
 
 #[inline]
 pub unsafe fn get_maglev_assembler_move_0(
-    __t: *mut TupleMaglevAssemblerMoveRegisterRegister_2,
-) -> *mut *mut MaglevAssembler {
-    __tuple_leaf::<0, *mut *mut MaglevAssembler>::get_mut_2(
-        &raw mut (*__t).__base as *mut __tuple_leaf<0, *mut *mut MaglevAssembler>,
-    )
+    __t: Ptr<TupleMaglevAssemblerMoveRegisterRegister_2>,
+) -> Ptr<Ptr<MaglevAssembler>> {
+    __tuple_leaf::<0, Ptr<Ptr<MaglevAssembler>>>::get_mut_2(&__t.__base)
 }
 
 #[inline]
-pub unsafe fn get_maglev_assembler_0(__t: *mut TupleMaglevAssemblerRegisterRegister_2) -> *mut *mut MaglevAssembler {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_maglev_assembler_0(__t: Ptr<TupleMaglevAssemblerRegisterRegister_2>) -> Ptr<Ptr<MaglevAssembler>> {
+    __tuple_leaf::<0, Ptr<MaglevAssembler>>::get_mut(&__t.__base)
 }
 
 #[inline]
-pub unsafe fn get_number_conversion_mode(__t: *mut TupleNumberConversionMode) -> *mut NumberConversionMode {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+pub unsafe fn get_number_conversion_mode(__t: Ptr<TupleNumberConversionMode>) -> Ptr<NumberConversionMode> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_register_snapshot_0(__t: *mut TupleRegisterSnapshotRegisterRegister) -> *mut RegisterSnapshot {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_register_snapshot_0(__t: Ptr<TupleRegisterSnapshotRegisterRegister>) -> Ptr<RegisterSnapshot> {
+    __tuple_leaf::<0, RegisterSnapshot>::get_mut(&__t.__base)
 }
 
 #[inline]
-pub unsafe fn get_string_equal_input_mode(__t: *mut TupleStringEqualInputMode) -> *mut StringEqualInputMode {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+pub unsafe fn get_string_equal_input_mode(__t: Ptr<TupleStringEqualInputMode>) -> Ptr<StringEqualInputMode> {
+    __t.__base.get_mut()
+}
+
+#[cfg(not(feature = "libv8.so"))]
+#[inline]
+pub unsafe fn get_zone_label_ref_0(__t: Ptr<TupleZoneLabelRef>) -> Ptr<ZoneLabelRef> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_i32_1(__t: Ptr<TupleI32DeoptimizeReason>) -> Ptr<DeoptimizeReason> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_zone_label_ref_0(__t: *mut TupleZoneLabelRef) -> *mut ZoneLabelRef {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_float64_1(__t: Ptr<TupleFloat64>) -> Ptr<DeoptimizeReason> { __t.__base.base___tuple_leaf_.get_mut() }
+
+#[inline]
+pub unsafe fn get_register_1(__t: Ptr<TupleRegisterZoneLabelRef>) -> Ptr<ZoneLabelRef> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_i32_1(__t: *mut TupleI32DeoptimizeReason) -> *mut DeoptimizeReason {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_source_position(__t: Ptr<TupleSourcePosition>) -> Ptr<i32> { __t.__base.base___tuple_leaf_.get_mut() }
+
+#[inline]
+pub unsafe fn get_heap_object_ref_1(__t: Ptr<TupleHeapObjectRef>) -> Ptr<DeoptimizeReason> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_float64_1(__t: *mut TupleFloat64) -> *mut DeoptimizeReason {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_internalized_string_ref_1(__t: Ptr<TupleInternalizedStringRef>) -> Ptr<DeoptimizeReason> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_register_1(__t: *mut TupleRegisterZoneLabelRef) -> *mut ZoneLabelRef {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
+pub unsafe fn get_word32_1(__t: Ptr<TupleVV<V<Word32>>>) -> Ptr<V<Word32>> { __t.__base.base___tuple_leaf_.get_mut() }
 
 #[inline]
-pub unsafe fn get_source_position(__t: *mut TupleSourcePosition) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_heap_object_ref_1(__t: *mut TupleHeapObjectRef) -> *mut DeoptimizeReason {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_internalized_string_ref_1(__t: *mut TupleInternalizedStringRef) -> *mut DeoptimizeReason {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_word32_1(__t: *mut TupleVV<V<Word32>>) -> *mut V<Word32> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_assert_condition_1_abort_reason(__t: *mut TupleAssertConditionAbortReason) -> *mut AbortReason {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_assert_condition_1_abort_reason(__t: Ptr<TupleAssertConditionAbortReason>) -> Ptr<AbortReason> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_assert_condition_1_deoptimize_reason(
-    __t: *mut TupleAssertConditionDeoptimizeReason,
-) -> *mut DeoptimizeReason {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleAssertConditionDeoptimizeReason>,
+) -> Ptr<DeoptimizeReason> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_maglev_assembler_move_1(
-    __t: *mut TupleMaglevAssemblerMoveRegisterRegister_2,
-) -> *mut RegisterSnapshot {
-    __tuple_leaf::<1, *mut RegisterSnapshot>::get_mut_2(rt::base_after::<
-        __tuple_leaf<0, *mut *mut MaglevAssembler>,
-        _,
-        _,
-    >(&raw mut (*__t).__base))
+    __t: Ptr<TupleMaglevAssemblerMoveRegisterRegister_2>,
+) -> Ptr<RegisterSnapshot> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, Ptr<Ptr<MaglevAssembler>>>, __tuple_leaf<1, Ptr<RegisterSnapshot>>)
+        .get_mut_2()
 }
 
 #[inline]
-pub unsafe fn get_maglev_assembler_1(__t: *mut TupleMaglevAssemblerRegisterRegister_2) -> *mut RegisterSnapshot {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_maglev_assembler_1(__t: Ptr<TupleMaglevAssemblerRegisterRegister_2>) -> Ptr<RegisterSnapshot> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_register_snapshot_1(__t: *mut TupleRegisterSnapshotRegisterRegister) -> *mut register_x64::Register {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_register_snapshot_1(__t: Ptr<TupleRegisterSnapshotRegisterRegister>) -> Ptr<register_x64::Register> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_zone_label_ref_1(__t: *mut TupleZoneLabelRef) -> *mut *mut Node {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_zone_label_ref_1(__t: Ptr<TupleZoneLabelRef>) -> Ptr<Ptr<Node>> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_maglev_assembler_2(__t: *mut TupleMaglevAssemblerRegisterRegister_2) -> *mut register_x64::Register {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
+pub unsafe fn get_maglev_assembler_2(__t: Ptr<TupleMaglevAssemblerRegisterRegister_2>) -> Ptr<register_x64::Register> {
+    __t.__base.base___tuple_leaf__.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_register_snapshot_2(__t: *mut TupleRegisterSnapshotRegisterRegister) -> *mut register_x64::Register {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
+pub unsafe fn get_register_snapshot_2(__t: Ptr<TupleRegisterSnapshotRegisterRegister>) -> Ptr<register_x64::Register> {
+    __t.__base.base___tuple_leaf__.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_maglev_assembler_3(__t: *mut TupleMaglevAssemblerRegisterRegister_2) -> *mut register_x64::Register {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
+pub unsafe fn get_maglev_assembler_3(__t: Ptr<TupleMaglevAssemblerRegisterRegister_2>) -> Ptr<register_x64::Register> {
+    __t.__base.base___tuple_leaf___.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_register_snapshot_3(__t: *mut TupleRegisterSnapshotRegisterRegister) -> *mut register_x64::Register {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
+pub unsafe fn get_register_snapshot_3(__t: Ptr<TupleRegisterSnapshotRegisterRegister>) -> Ptr<register_x64::Register> {
+    __t.__base.base___tuple_leaf___.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_maglev_assembler_4(__t: *mut TupleMaglevAssemblerRegisterRegister_2) -> *mut register_x64::Register {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf____)
+pub unsafe fn get_maglev_assembler_4(__t: Ptr<TupleMaglevAssemblerRegisterRegister_2>) -> Ptr<register_x64::Register> {
+    __t.__base.base___tuple_leaf____.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_register_snapshot_4(__t: *mut TupleRegisterSnapshotRegisterRegister) -> *mut register_x64::Register {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf____)
+pub unsafe fn get_register_snapshot_4(__t: Ptr<TupleRegisterSnapshotRegisterRegister>) -> Ptr<register_x64::Register> {
+    __t.__base.base___tuple_leaf____.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_maglev_assembler_5(__t: *mut TupleMaglevAssemblerRegisterRegister_2) -> *mut register_x64::Register {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_____)
+pub unsafe fn get_maglev_assembler_5(__t: Ptr<TupleMaglevAssemblerRegisterRegister_2>) -> Ptr<register_x64::Register> {
+    __t.__base.base___tuple_leaf_____.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_register_snapshot_5(__t: *mut TupleRegisterSnapshotRegisterRegister) -> *mut register_x64::Register {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_____)
+pub unsafe fn get_register_snapshot_5(__t: Ptr<TupleRegisterSnapshotRegisterRegister>) -> Ptr<register_x64::Register> {
+    __t.__base.base___tuple_leaf_____.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_maglev_assembler_6(__t: *mut TupleMaglevAssemblerRegisterRegister_2) -> *mut register_x64::Register {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf______)
+pub unsafe fn get_maglev_assembler_6(__t: Ptr<TupleMaglevAssemblerRegisterRegister_2>) -> Ptr<register_x64::Register> {
+    __t.__base.base___tuple_leaf______.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_register_snapshot_6(
-    __t: *mut TupleRegisterSnapshotRegisterRegister,
-) -> *mut *mut HasInPrototypeChain {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf______)
+    __t: Ptr<TupleRegisterSnapshotRegisterRegister>,
+) -> Ptr<Ptr<HasInPrototypeChain>> {
+    __t.__base.base___tuple_leaf______.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_maglev_assembler_7(
-    __t: *mut TupleMaglevAssemblerRegisterRegister_2,
-) -> *mut *mut HasInPrototypeChain {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_______)
+    __t: Ptr<TupleMaglevAssemblerRegisterRegister_2>,
+) -> Ptr<Ptr<HasInPrototypeChain>> {
+    __t.__base.base___tuple_leaf_______.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_register_snapshot_7(__t: *mut TupleRegisterSnapshotRegisterRegister) -> *mut ZoneLabelRef {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_______)
+pub unsafe fn get_register_snapshot_7(__t: Ptr<TupleRegisterSnapshotRegisterRegister>) -> Ptr<ZoneLabelRef> {
+    __t.__base.base___tuple_leaf_______.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_maglev_assembler_8(__t: *mut TupleMaglevAssemblerRegisterRegister_2) -> *mut ZoneLabelRef {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf________)
+pub unsafe fn get_maglev_assembler_8(__t: Ptr<TupleMaglevAssemblerRegisterRegister_2>) -> Ptr<ZoneLabelRef> {
+    __t.__base.base___tuple_leaf________.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_register_snapshot_8(__t: *mut TupleRegisterSnapshotRegisterRegister) -> *mut ZoneLabelRef {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf________)
+pub unsafe fn get_register_snapshot_8(__t: Ptr<TupleRegisterSnapshotRegisterRegister>) -> Ptr<ZoneLabelRef> {
+    __t.__base.base___tuple_leaf________.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_maglev_assembler_9(__t: *mut TupleMaglevAssemblerRegisterRegister_2) -> *mut ZoneLabelRef {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_________)
+pub unsafe fn get_maglev_assembler_9(__t: Ptr<TupleMaglevAssemblerRegisterRegister_2>) -> Ptr<ZoneLabelRef> {
+    __t.__base.base___tuple_leaf_________.get_mut()
 }
 
 #[inline]
@@ -6217,238 +5883,153 @@ pub unsafe fn make_tuple() -> tuple_0 { rt::zeroed!(tuple_0) }
 
 #[inline]
 pub unsafe fn make_tuple_label(
-    ret: *mut TupleBoolLoopLabel,
+    ret: Ptr<TupleBoolLoopLabel>,
     __t: bool,
-    __t_2: *mut LoopLabel_2,
-    __t_3: *mut assembler::Label<LabelBase_2<false>>,
+    __t_2: Ptr<LoopLabel_2>,
+    __t_3: Ptr<Label<LabelBase_2<false>>>,
 ) {
-    TupleBoolLoopLabel::construct_with_3_values::<*mut bool, _, _>(ret, __t, __t_2, __t_3);
+    ret.construct_with_3_values::<Ptr<bool>, _, _>(__t, __t_2, __t_3);
 }
 
 #[inline]
 pub unsafe fn make_tuple_u16(
-    ret: *mut TupleI16U8,
+    ret: Ptr<TupleI16U8>,
     __t: i16,
     __t_2: i16,
     __t_3: u16,
-    __t_4: *mut ZoneVector<u8>,
-    __t_5: *mut i32,
-    __t_6: *mut *mut Label,
-    __t_7: *mut *mut Label,
+    __t_4: Ptr<ZoneVector<u8>>,
+    __t_5: Ptr<i32>,
+    __t_6: Ptr<Ptr<label::Label>>,
+    __t_7: Ptr<Ptr<label::Label>>,
 ) {
-    TupleI16U8::construct(ret, __t, __t_2, __t_3, __t_4, __t_5, __t_6, __t_7);
+    ret.construct(__t, __t_2, __t_3, __t_4, __t_5, __t_6, __t_7);
 }
 
 #[inline]
 pub unsafe fn make_tuple_u8_i16(
-    ret: *mut TupleI32<i16, ZoneVector<u8>, *mut Label>,
+    ret: Ptr<TupleI32<i16, ZoneVector<u8>, Ptr<label::Label>>>,
     __t: i16,
     __t_2: i16,
-    __t_3: *mut ZoneVector<u8>,
-    __t_4: *mut i32,
-    __t_5: *mut *mut Label,
-    __t_6: *mut i16,
-    __t_7: *mut u32,
-    __t_8: *mut u32,
-    __t_9: *mut i16,
-    __t_10: *mut i32,
-    __t_11: *mut i16,
-    __t_12: *mut u32,
-    __t_13: *mut u32,
-    __t_14: *mut *mut Label,
-    __t_15: *mut u32,
-    __t_16: *mut u32,
-    __t_17: *mut *mut Label,
-    __t_18: *mut u32,
-    __t_19: *mut u32,
-    __t_20: *mut *mut Label,
+    __t_3: Ptr<ZoneVector<u8>>,
+    __t_4: Ptr<i32>,
+    __t_5: Ptr<Ptr<label::Label>>,
+    __t_6: Ptr<i16>,
+    __t_7: Ptr<u32>,
+    __t_8: Ptr<u32>,
+    __t_9: Ptr<i16>,
+    __t_10: Ptr<i32>,
+    __t_11: Ptr<i16>,
+    __t_12: Ptr<u32>,
+    __t_13: Ptr<u32>,
+    __t_14: Ptr<Ptr<label::Label>>,
+    __t_15: Ptr<u32>,
+    __t_16: Ptr<u32>,
+    __t_17: Ptr<Ptr<label::Label>>,
+    __t_18: Ptr<u32>,
+    __t_19: Ptr<u32>,
+    __t_20: Ptr<Ptr<label::Label>>,
 ) {
-    TupleI32::<i16, ZoneVector<u8>, *mut Label>::construct(
-        ret, __t, __t_2, __t_3, __t_4, __t_5, __t_6, __t_7, __t_8, __t_9, __t_10, __t_11, __t_12, __t_13, __t_14,
-        __t_15, __t_16, __t_17, __t_18, __t_19, __t_20,
+    ret.construct(
+        __t, __t_2, __t_3, __t_4, __t_5, __t_6, __t_7, __t_8, __t_9, __t_10, __t_11, __t_12, __t_13, __t_14, __t_15,
+        __t_16, __t_17, __t_18, __t_19, __t_20,
     );
 }
 
 #[inline]
 pub unsafe fn make_tuple_u8_label(
-    ret: *mut TupleI16I32U8,
+    ret: Ptr<TupleI16I32U8>,
     __t: i16,
     __t_2: i16,
-    __t_3: *mut ZoneVector<u8>,
-    __t_4: *mut i32,
-    __t_5: *mut *mut Label,
-    __t_6: *mut *mut Label,
+    __t_3: Ptr<ZoneVector<u8>>,
+    __t_4: Ptr<i32>,
+    __t_5: Ptr<Ptr<label::Label>>,
+    __t_6: Ptr<Ptr<label::Label>>,
 ) {
-    TupleI16I32U8::construct(ret, __t, __t_2, __t_3, __t_4, __t_5, __t_6);
+    ret.construct(__t, __t_2, __t_3, __t_4, __t_5, __t_6);
 }
 
 #[inline]
-pub unsafe fn make_tuple_label_ptr(ret: *mut TupleLabelU8, __t: *mut Label, __t_2: *mut ZoneVector<u8>) {
-    TupleLabelU8::construct(ret, __t, __t_2);
+pub unsafe fn make_tuple_label_ptr(ret: Ptr<TupleLabelU8>, __t: Ptr<label::Label>, __t_2: Ptr<ZoneVector<u8>>) {
+    ret.construct(__t, __t_2);
 }
 
 #[inline]
 pub unsafe fn forward_as_tuple_u32(
-    __t: *mut u32,
-    __t_2: *mut NodeType,
-    __t_3: *mut PropertyConstness,
-    __t_4: *mut PropertyKey,
-    __t_5: *mut IsArrayLength,
-    __t_6: *mut OptionalMapRef,
+    __t: Ptr<u32>,
+    __t_2: Ptr<NodeType>,
+    __t_3: Ptr<PropertyConstness>,
+    __t_4: Ptr<PropertyKey>,
+    __t_5: Ptr<IsArrayLength>,
+    __t_6: Ptr<OptionalMapRef>,
 ) -> TupleU32Ref {
     TupleU32Ref::new(__t, __t_2, __t_3, __t_4, __t_5, __t_6)
 }
 
 #[inline]
 pub unsafe fn forward_as_tuple_maglev_assembler(
-    __t: *mut *mut MaglevAssembler,
-    __t_2: *mut RegisterSnapshot,
-    __t_3: *mut register_x64::Register,
-    __t_4: *mut register_x64::Register,
-    __t_5: *mut register_x64::Register,
-    __t_6: *mut register_x64::Register,
-    __t_7: *mut register_x64::Register,
-    __t_8: *mut *mut HasInPrototypeChain,
-    __t_9: *mut ZoneLabelRef,
-    __t_10: *mut ZoneLabelRef,
+    __t: Ptr<Ptr<MaglevAssembler>>,
+    __t_2: Ptr<RegisterSnapshot>,
+    __t_3: Ptr<register_x64::Register>,
+    __t_4: Ptr<register_x64::Register>,
+    __t_5: Ptr<register_x64::Register>,
+    __t_6: Ptr<register_x64::Register>,
+    __t_7: Ptr<register_x64::Register>,
+    __t_8: Ptr<Ptr<HasInPrototypeChain>>,
+    __t_9: Ptr<ZoneLabelRef>,
+    __t_10: Ptr<ZoneLabelRef>,
 ) -> TupleMaglevAssemblerMoveRegisterRegister_2 {
     TupleMaglevAssemblerMoveRegisterRegister_2::new(__t, __t_2, __t_3, __t_4, __t_5, __t_6, __t_7, __t_8, __t_9, __t_10)
 }
 
 #[inline]
-pub unsafe fn eq_bool(__x: *const TupleBool, __y: *const tuple_1_2<*mut bool>) -> bool {
-    __tuple_compare_equal_bool(__x, __y)
-}
-
-#[inline]
 pub unsafe fn eq_instruction_operand(
-    __x: *const tuple_2_2<*const InstructionOperand, *const InstructionOperand>,
-    __y: *const tuple_2_2<*const InstructionOperand, *const InstructionOperand>,
+    __x: Ptr<tuple_2<Ptr<InstructionOperand>, Ptr<InstructionOperand>>>,
+    __y: Ptr<tuple_2<Ptr<InstructionOperand>, Ptr<InstructionOperand>>>,
 ) -> bool {
     __tuple_compare_equal_instruction_operand_2(__x, __y)
 }
 
 #[inline]
-pub unsafe fn eq_maybe_assigned_flag(
-    __x: *const TupleI32MaybeAssignedFlag,
-    __y: *const TupleI32MaybeAssignedFlag,
-) -> bool {
-    __tuple_compare_equal_i32_2(__x, __y)
+pub unsafe fn eq_i32(__x: Ptr<TupleI32MaybeAssignedFlag>, __y: Ptr<TupleI32MaybeAssignedFlag>) -> bool {
+    __tuple_compare_equal_i32_2_2(__x, __y)
 }
 
 #[inline]
-pub unsafe fn eq_deoptimize_reason_move(
-    __x: *const TupleDeoptimizeReason,
-    __y: *const tuple_1_2<*mut DeoptimizeReason>,
-) -> bool {
-    __tuple_compare_equal_deoptimize_reason(__x, __y)
-}
-
-#[cfg(not(feature = "libv8.so"))]
-#[inline]
-pub unsafe fn eq_deoptimize_reason_ref(
-    __x: *const TupleFloat64,
-    __y: *const tuple_2<*mut Float64, *mut DeoptimizeReason>,
-) -> bool {
-    __tuple_compare_equal_float64(__x, __y)
-}
-
-#[inline]
-pub unsafe fn eq_map_ref(__x: *const TupleMapRef, __y: *const tuple_1_2<*mut ZoneCompactSet<MapRef>>) -> bool {
-    __tuple_compare_equal_map_ref(__x, __y)
-}
-
-#[cfg(not(feature = "libv8.so"))]
-#[inline]
-pub unsafe fn eq_elements_kind_ref(
-    __x: *const TupleJSTypedArrayRef,
-    __y: *const tuple_2<*mut JSTypedArrayRef, *mut ElementsKind>,
+pub unsafe fn eq_js_typed_array_ref_ref(
+    __x: Ptr<TupleJSTypedArrayRef>,
+    __y: Ptr<tuple_2<Ptr<JSTypedArrayRef>, Ptr<ElementsKind>>>,
 ) -> bool {
     __tuple_compare_equal_js_typed_array_ref_ref_2(__x, __y)
 }
 
 #[inline]
-pub unsafe fn eq_elements_kind(__x: *const TupleJSTypedArrayRef, __y: *const TupleJSTypedArrayRef) -> bool {
+pub unsafe fn eq_js_typed_array_ref(__x: Ptr<TupleJSTypedArrayRef>, __y: Ptr<TupleJSTypedArrayRef>) -> bool {
     __tuple_compare_equal_js_typed_array_ref_tuple_2(__x, __y)
 }
 
 #[inline]
-pub unsafe fn eq_name_ref(__x: *const TupleNameRef, __y: *const tuple_1_2<*mut NameRef>) -> bool {
-    __tuple_compare_equal_name_ref_ref(__x, __y)
+pub unsafe fn eq_register(__x: Ptr<TupleRegisterNodeType>, __y: Ptr<TupleRegisterNodeType>) -> bool {
+    __tuple_compare_equal_register_2(__x, __y)
 }
 
 #[inline]
-pub unsafe fn eq_node_type(__x: *const TupleRegisterNodeType, __y: *const TupleRegisterNodeType) -> bool {
-    __tuple_compare_equal_register(__x, __y)
-}
-
-#[cfg(not(feature = "libv8.so"))]
-#[inline]
-pub unsafe fn eq_abort_reason(
-    __x: *const TupleAssertConditionAbortReason,
-    __y: *const tuple_2<*mut AssertCondition, *mut AbortReason>,
+pub unsafe fn eq_assert_condition(
+    __x: Ptr<TupleAssertConditionAbortReason>,
+    __y: Ptr<TupleAssertConditionAbortReason>,
 ) -> bool {
     __tuple_compare_equal_assert_condition(__x, __y)
 }
 
 #[inline]
-pub unsafe fn eq_check_type(
-    __x: *const tuple<CheckType, InstanceType, InstanceType>,
-    __y: *const tuple<*const CheckType, *const InstanceType, *const InstanceType>,
+pub unsafe fn eq_instance_type(
+    __x: Ptr<tuple<CheckType, InstanceType, InstanceType>>,
+    __y: Ptr<tuple<CheckType, InstanceType, InstanceType>>,
 ) -> bool {
-    __tuple_compare_equal_check_type_tuple_3(__x, __y)
+    __tuple_compare_equal_check_type_3(__x, __y)
 }
 
 #[inline]
-pub unsafe fn eq_check_type_move(
-    __x: *const tuple<CheckType, InstanceType, InstanceType>,
-    __y: *const tuple<*mut CheckType, *mut InstanceType, *mut InstanceType>,
-) -> bool {
-    __tuple_compare_equal_check_type_move_3(__x, __y)
-}
-
-#[inline]
-pub unsafe fn eq_check_type_2(
-    __x: *const tuple<CheckType, InstanceType, InstanceType>,
-    __y: *const tuple<CheckType, InstanceType, InstanceType>,
-) -> bool {
-    __tuple_compare_equal_check_type_tuple_3_2(__x, __y)
-}
-
-#[inline]
-pub unsafe fn eq_ieee754_function(
-    __x: *const TupleIeee754Function,
-    __y: *const tuple_1_2<*mut Float64Ieee754BinaryIeee754Function>,
-) -> bool {
-    __tuple_compare_equal_ieee754_function(__x, __y)
-}
-
-#[inline]
-pub unsafe fn eq_ieee754_function_2(
-    __x: *const TupleIeee754Function_2,
-    __y: *const tuple_1_2<*mut Float64Ieee754UnaryIeee754Function>,
-) -> bool {
-    __tuple_compare_equal_ieee754_function_2(__x, __y)
-}
-
-#[inline]
-pub unsafe fn eq_number_conversion_mode(
-    __x: *const TupleNumberConversionMode,
-    __y: *const tuple_1_2<*mut NumberConversionMode>,
-) -> bool {
-    __tuple_compare_equal_number_conversion_mode(__x, __y)
-}
-
-#[inline]
-pub unsafe fn eq_string_equal_input_mode(
-    __x: *const TupleStringEqualInputMode,
-    __y: *const tuple_1_2<*mut StringEqualInputMode>,
-) -> bool {
-    __tuple_compare_equal_string_equal_input_mode(__x, __y)
-}
-
-#[inline]
-pub unsafe fn eq_i32(__x: *const TupleValueNode, __y: *const TupleValueNode) -> bool {
+pub unsafe fn eq_value_node(__x: Ptr<tuple_3<Ptr<ValueNode>>>, __y: Ptr<tuple_3<Ptr<ValueNode>>>) -> bool {
     __tuple_compare_equal_tuple(__x, __y)
 }
 
@@ -6456,42 +6037,37 @@ pub unsafe fn eq_i32(__x: *const TupleValueNode, __y: *const TupleValueNode) -> 
 
 #[inline]
 pub unsafe fn cmp_load_op_kind(
-    __x: *const TupleLoadOpKindRegisterRepresentation,
-    __y: *const TupleLoadOpKindRegisterRepresentation,
+    __x: Ptr<TupleLoadOpKindRegisterRepresentation>,
+    __y: Ptr<TupleLoadOpKindRegisterRepresentation>,
 ) -> strong_ordering {
     __tuple_compare_three_way_load_op_kind(__x, __y, integer_sequence_5::<usize> { _empty: 0, _of: PhantomData })
 }
 
 #[inline]
-pub unsafe fn cmp_value_node(__x: *const TupleValueNode, __y: *const TupleValueNode) -> strong_ordering {
+pub unsafe fn cmp_value_node(__x: Ptr<tuple_3<Ptr<ValueNode>>>, __y: Ptr<tuple_3<Ptr<ValueNode>>>) -> strong_ordering {
     __tuple_compare_three_way_value_node(__x, __y, integer_sequence_2::<usize> { _empty: 0, _of: PhantomData })
 }
 
-impl __tuple_cat<tuple_1_2<*mut bool>, __integer_sequence_0, __integer_sequence_3> {
+impl __tuple_cat<tuple_1<Ptr<bool>>, __integer_sequence_0, __integer_sequence_3> {
     #[inline]
     pub unsafe fn call_object(
-        this: *mut Self,
-        mut __t: tuple_1_2<*mut bool>,
-        __t0: *mut TupleObjectWord32V,
+        &self,
+        mut __t: tuple_1<Ptr<bool>>,
+        __t0: Ptr<TupleObjectWord32V>,
     ) -> TupleBoolMoveObjectWord32 {
-        forward_as_tuple_with_4_args(
-            get_mut_tuple_ref_3(&raw mut __t),
-            get_mut_0(__t0),
-            get_mut_1(__t0),
-            get_mut_2_2(__t0),
-        )
+        forward_as_tuple_with_4_args(get_mut_tuple_ref_2(__t.p()), get_mut_0(__t0), get_mut_1(__t0), get_mut_2_2(__t0))
     }
 }
 
-impl __tuple_cat<tuple_1_2<*mut *mut MaglevAssembler>, __integer_sequence_0, __integer_sequence_9> {
+impl __tuple_cat<tuple_1<Ptr<Ptr<MaglevAssembler>>>, __integer_sequence_0, __integer_sequence_9> {
     #[inline]
     pub unsafe fn call(
-        this: *mut Self,
-        mut __t: tuple_1_2<*mut *mut MaglevAssembler>,
-        __t0: *mut TupleRegisterSnapshotRegisterRegister,
+        &self,
+        mut __t: tuple_1<Ptr<Ptr<MaglevAssembler>>>,
+        __t0: Ptr<TupleRegisterSnapshotRegisterRegister>,
     ) -> TupleMaglevAssemblerMoveRegisterRegister_2 {
         forward_as_tuple_maglev_assembler(
-            get_mut_tuple_ref_3(&raw mut __t),
+            get_mut_tuple_ref_2(__t.p()),
             get_register_snapshot_0(__t0),
             get_register_snapshot_1(__t0),
             get_register_snapshot_2(__t0),
@@ -6507,7 +6083,7 @@ impl __tuple_cat<tuple_1_2<*mut *mut MaglevAssembler>, __integer_sequence_0, __i
 
 #[inline]
 pub unsafe fn __tuple_cat_select_element_wise_10(
-    __src: *mut TupleMaglevAssemblerMoveRegisterRegister_2,
+    __src: Ptr<TupleMaglevAssemblerMoveRegisterRegister_2>,
     p2: __integer_sequence_10,
 ) -> TupleMaglevAssemblerRegisterRegister_2 {
     TupleMaglevAssemblerRegisterRegister_2::new(
@@ -6518,7 +6094,7 @@ pub unsafe fn __tuple_cat_select_element_wise_10(
         *get_register_snapshot::<4, register_x64::Register, 32>(__src),
         *get_register_snapshot::<5, register_x64::Register, 40>(__src),
         *get_register_snapshot::<6, register_x64::Register, 48>(__src),
-        *get_register_snapshot::<7, *mut HasInPrototypeChain, 56>(__src),
+        *get_register_snapshot::<7, Ptr<HasInPrototypeChain>, 56>(__src),
         *get_register_snapshot::<8, ZoneLabelRef, 64>(__src),
         *get_register_snapshot::<9, ZoneLabelRef, 72>(__src),
     )
@@ -6526,15 +6102,17 @@ pub unsafe fn __tuple_cat_select_element_wise_10(
 
 #[inline]
 pub unsafe fn __tuple_cat_select_element_wise_4(
-    __src: *mut tuple_4<
-        *mut *mut MaglevAssembler,
-        *mut RegisterSnapshot,
-        *mut MapCompare,
-        *mut *mut CheckMapsWithMigrationAndDeopt,
+    __src: Ptr<
+        tuple_4<
+            Ptr<Ptr<MaglevAssembler>>,
+            Ptr<RegisterSnapshot>,
+            Ptr<MapCompare>,
+            Ptr<Ptr<CheckMapsWithMigrationAndDeopt>>,
+        >,
     >,
     p2: __integer_sequence_4,
-) -> tuple_4<*mut MaglevAssembler, RegisterSnapshot, MapCompare, *mut CheckMapsWithMigrationAndDeopt> {
-    tuple_4::with_4_values_0_move_map_compare(
+) -> tuple_4<Ptr<MaglevAssembler>, RegisterSnapshot, MapCompare, Ptr<CheckMapsWithMigrationAndDeopt>> {
+    tuple_4::with_4_values_0_move(
         *get_0_tuple_2(__src),
         *get_1_tuple_2(__src),
         get_2_tuple_2(__src),
@@ -6544,7 +6122,7 @@ pub unsafe fn __tuple_cat_select_element_wise_4(
 
 #[inline]
 pub unsafe fn __tuple_cat_select_element_wise_5(
-    __src: *mut TupleMaglevAssemblerMoveCheckMapsWithMigration,
+    __src: Ptr<TupleMaglevAssemblerMoveCheckMapsWithMigration>,
     p2: __integer_sequence_5,
 ) -> TupleMaglevAssemblerCheckMapsWithMigration {
     TupleMaglevAssemblerCheckMapsWithMigration::with_5_values_0_maglev_assembler(
@@ -6558,25 +6136,17 @@ pub unsafe fn __tuple_cat_select_element_wise_5(
 
 #[inline]
 pub unsafe fn tuple_cat(
-    __t0: *mut tuple_1_2<*mut MaglevAssembler>,
-    __tpls: *mut TupleRegisterSnapshotRegisterRegister,
+    __t0: Ptr<tuple_1<Ptr<MaglevAssembler>>>,
+    __tpls: Ptr<TupleRegisterSnapshotRegisterRegister>,
 ) -> TupleMaglevAssemblerRegisterRegister_2 {
     __tuple_cat_select_element_wise_10(
-        &mut __tuple_cat::<tuple_0, __integer_sequence, __integer_sequence_0>::call_tuple::<
-            _,
-            TupleRegisterSnapshotRegisterRegister,
-            _,
-            TupleMaglevAssemblerMoveRegisterRegister_2,
-            _,
-            __integer_sequence_9,
-            _,
-            _,
-            _,
-        >(
-            &mut rt::zeroed!(__tuple_cat<tuple_0, __integer_sequence, __integer_sequence_0>),
-            rt::zeroed!(tuple_0),
-            __t0,
-            __tpls,
+        Ptr::to(
+            &mut Ptr::to(&mut rt::zeroed!(__tuple_cat<tuple_0, __integer_sequence, __integer_sequence_0>))
+                .call_tuple::<_, TupleMaglevAssemblerMoveRegisterRegister_2, __integer_sequence_9>(
+                rt::zeroed!(tuple_0),
+                __t0,
+                __tpls,
+            ),
         ),
         rt::zeroed!(__integer_sequence_10),
     )
@@ -6584,30 +6154,18 @@ pub unsafe fn tuple_cat(
 
 #[inline]
 pub unsafe fn tuple_cat_2(
-    __t0: *mut tuple_1_2<*mut MaglevAssembler>,
-    __tpls: *mut tuple<RegisterSnapshot, MapCompare, *mut CheckMapsWithMigrationAndDeopt>,
-) -> tuple_4<*mut MaglevAssembler, RegisterSnapshot, MapCompare, *mut CheckMapsWithMigrationAndDeopt> {
+    __t0: Ptr<tuple_1<Ptr<MaglevAssembler>>>,
+    __tpls: Ptr<tuple<RegisterSnapshot, MapCompare, Ptr<CheckMapsWithMigrationAndDeopt>>>,
+) -> tuple_4<Ptr<MaglevAssembler>, RegisterSnapshot, MapCompare, Ptr<CheckMapsWithMigrationAndDeopt>> {
     __tuple_cat_select_element_wise_4(
-        &mut __tuple_cat::<tuple_0, __integer_sequence, __integer_sequence_0>::call_tuple::<
-            _,
-            tuple<RegisterSnapshot, MapCompare, *mut CheckMapsWithMigrationAndDeopt>,
-            _,
-            tuple_4<
-                *mut *mut MaglevAssembler,
-                *mut RegisterSnapshot,
-                *mut MapCompare,
-                *mut *mut CheckMapsWithMigrationAndDeopt,
-            >,
-            _,
-            __integer_sequence_3,
-            _,
-            _,
-            _,
-        >(
-            &mut rt::zeroed!(__tuple_cat<tuple_0, __integer_sequence, __integer_sequence_0>),
-            rt::zeroed!(tuple_0),
-            __t0,
-            __tpls,
+        Ptr::to(
+            &mut Ptr::to(&mut rt::zeroed!(__tuple_cat<tuple_0, __integer_sequence, __integer_sequence_0>))
+                .call_tuple::<_, tuple_4<
+                Ptr<Ptr<MaglevAssembler>>,
+                Ptr<RegisterSnapshot>,
+                Ptr<MapCompare>,
+                Ptr<Ptr<CheckMapsWithMigrationAndDeopt>>,
+            >, __integer_sequence_3>(rt::zeroed!(tuple_0), __t0, __tpls),
         ),
         rt::zeroed!(__integer_sequence_4),
     )
@@ -6615,325 +6173,193 @@ pub unsafe fn tuple_cat_2(
 
 #[inline]
 pub unsafe fn tuple_cat_3(
-    __t0: *mut tuple_1_2<*mut MaglevAssembler>,
-    __tpls: *mut tuple_4<RegisterSnapshot, ZoneLabelRef, MapCompare, *mut CheckMapsWithMigration>,
+    __t0: Ptr<tuple_1<Ptr<MaglevAssembler>>>,
+    __tpls: Ptr<tuple_4<RegisterSnapshot, ZoneLabelRef, MapCompare, Ptr<CheckMapsWithMigration>>>,
 ) -> TupleMaglevAssemblerCheckMapsWithMigration {
     __tuple_cat_select_element_wise_5(
-        &mut __tuple_cat::<tuple_0, __integer_sequence, __integer_sequence_0>::call_tuple::<
-            _,
-            tuple_4<RegisterSnapshot, ZoneLabelRef, MapCompare, *mut CheckMapsWithMigration>,
-            _,
-            TupleMaglevAssemblerMoveCheckMapsWithMigration,
-            _,
-            __integer_sequence_4,
-            _,
-            _,
-            _,
-        >(
-            &mut rt::zeroed!(__tuple_cat<tuple_0, __integer_sequence, __integer_sequence_0>),
-            rt::zeroed!(tuple_0),
-            __t0,
-            __tpls,
+        Ptr::to(
+            &mut Ptr::to(&mut rt::zeroed!(__tuple_cat<tuple_0, __integer_sequence, __integer_sequence_0>))
+                .call_tuple::<_, TupleMaglevAssemblerMoveCheckMapsWithMigration, __integer_sequence_4>(
+                rt::zeroed!(tuple_0),
+                __t0,
+                __tpls,
+            ),
         ),
         rt::zeroed!(__integer_sequence_5),
     )
 }
 
 #[inline]
-pub unsafe fn __apply_tuple_impl_2_deref_closure(
-    __f: *mut DerefClosureBlock,
-    __t: *const TupleBlockTreeConstIterator,
+pub unsafe fn __apply_tuple_impl_2_map_ref(
+    __f: Ptr<DerefClosure<Ptr<MapRef>, Ptr<OptionalObjectRef>>>,
+    __t: Ptr<tuple_2<Ptr<MapRef>, Ptr<OptionalObjectRef>>>,
     p3: integer_sequence_2<usize>,
-) -> tuple_2_3<*const *const Block, *mut *mut Block> {
-    __invoke_with_3_args_2(__f, get_copy_block_tree_const_iterator_0(__t), *get_copy_block_tree_const_iterator_1(__t))
+) -> tuple_2<Ptr<MapRef>, Ptr<OptionalObjectRef>> {
+    __invoke_deref_closure(__f, *get_copy_ptr_0(__t), *get_copy_ptr_1(__t))
 }
 
 #[inline]
-pub unsafe fn __apply_tuple_impl_2_hash_node_closure(
-    __f: *mut HashNodeClosure<CheckValueEqualsInt32>,
-    __t: *mut TupleI32DeoptimizeReason,
+pub unsafe fn __apply_tuple_impl_2_block(
+    __f: Ptr<DerefClosureBlock>,
+    __t: Ptr<TupleBlockTreeConstIterator>,
     p3: integer_sequence_2<usize>,
-) -> usize {
-    __invoke_hash_node_closure_i32(__f, get_i32_0(__t), get_i32_1(__t))
-}
-
-#[inline]
-pub unsafe fn __apply_tuple_impl_0_hash_node_closure(
-    __f: *mut HashNodeClosure<ThrowReferenceErrorIfTdzHole>,
-    __t: *mut TupleNameRef,
-    p3: integer_sequence_1,
-) -> usize {
-    __invoke_hash_node_closure_name_ref(__f, get_name_ref(__t))
+) -> tuple_2<Ptr<Ptr<Block>>, Ptr<Ptr<Block>>> {
+    __invoke_deref_closure(__f, get_copy_block_tree_const_iterator_0(__t), *get_copy_block_tree_const_iterator_1(__t))
 }
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_try_cse_closure(
-    __f: *mut TryCSEClosure<NewConsString, array<*mut ValueNode, 3>>,
+    __f: Ptr<TryCSEClosure<Float64ToSilencedFloat64>>,
     __t: tuple_0,
-    p3: integer_sequence_0<usize>,
-) -> *mut NewConsString {
-    __invoke_try_cse_closure(__f)
+    p3: integer_sequence<usize>,
+) -> Ptr<Float64ToSilencedFloat64> {
+    __invoke_try_cse_closure_try_cse_closure(__f)
 }
 
 #[inline]
-pub unsafe fn __apply_tuple_impl_try_cse_closure_2(
-    __f: *mut TryCSEClosure<Float64ToSilencedFloat64>,
-    __t: tuple_0,
-    p3: integer_sequence_0<usize>,
-) -> *mut Float64ToSilencedFloat64 {
-    __invoke_try_cse_closure_2(__f)
-}
-
-#[inline]
-pub unsafe fn __apply_tuple_impl_0_for_each_operand_closure(
-    __f: *mut ForEachOperandClosure<ForEachOperandOfTypeClosure<{ Bytecode::PushBacktrack as u8 }>>,
-    __t: *const TupleBytecodeOperandNamesOperand_2<integral_constant<BytecodeOperandNamesOperandPushBacktrack>>,
-    p3: integer_sequence_1,
-) {
-    __invoke_for_each_operand_closure(__f, *get_copy_bytecode_operand_names_operand_tuple(__t));
-}
-
-#[inline]
-pub unsafe fn __apply_tuple_impl_2_get_argument_values_as_tuple_closure(
-    ret: *mut TupleLabelU8,
-    __f: *mut GetArgumentValuesAsTupleClosure<BytecodeOperandsCheckBitInTable>,
-    __t: *const TupleBytecodeOperandNamesOperandIntegralConstant<
-        integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
-        integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
+pub unsafe fn __apply_tuple_impl_2_bytecode_operand_names_operand(
+    ret: Ptr<TupleLabelU8>,
+    __f: Ptr<GetArgumentValuesAsTupleClosure<BytecodeOperandsCheckBitInTable>>,
+    __t: Ptr<
+        TupleBytecodeOperandNamesOperandIntegralConstant<
+            integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
+            integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
+        >,
     >,
     p3: integer_sequence_2<usize>,
 ) {
-    __invoke_move_5(
+    __invoke_get_argument_values_as_tuple_closure(
         ret,
         __f,
-        *get_copy_bytecode_operand_names_operand::<0, _>(__t),
-        *get_copy_bytecode_operand_names_operand::<1, _>(__t),
+        *get_copy_bytecode_operand_names_operand_0(__t),
+        *get_copy_bytecode_operand_names_operand_1(__t),
     );
 }
 
 #[inline]
+pub unsafe fn __apply_tuple_impl_4_get_argument_values_as_tuple_closure(
+    __f: Ptr<GetArgumentValuesAsTupleClosure<BytecodeOperandsCheckNotCharacterAfterMinusAnd>>,
+    __t: Ptr<TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual>,
+    p3: integer_sequence_4<usize>,
+) -> tuple_4<u16, u16, u16, Ptr<label::Label>> {
+    __invoke_get_argument_values_as_tuple_closure_bytecode_operand_names_operand(
+        __f,
+        *get_copy_bytecode_operand_names_operand(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<1>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<2>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<3>(__t),
+    )
+}
+
+#[inline]
 pub unsafe fn __apply_tuple_impl_6(
-    ret: *mut TupleI16I32U8,
-    __f: *mut GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilBitInTable>,
-    __t: *const TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable,
+    ret: Ptr<TupleI16I32U8>,
+    __f: Ptr<GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilBitInTable>>,
+    __t: Ptr<TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable>,
     p3: integer_sequence_6,
 ) {
     __invoke_get_argument_values_as_tuple_closure_get_argument_values_as_tuple_closure(
         ret,
         __f,
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<
-            0,
-            _,
-        >(__t),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<
-            1,
-            _,
-        >(__t),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<
-            2,
-            _,
-        >(__t),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<
-            3,
-            _,
-        >(__t),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<
-            4,
-            _,
-        >(__t),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<
-            5,
-            _,
-        >(__t),
+        *get_copy_bytecode_operand_names_operand_0_bytecode_operand_names_operand_2(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_4::<1, _>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_4::<2, _>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_4::<3, _>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_4::<4, _>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_4::<5, _>(__t),
     );
 }
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_6_2(
-    __f: *mut GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilChar>,
-    __t: *const TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter,
+    __f: Ptr<GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilChar>>,
+    __t: Ptr<TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandCharacter>,
     p3: integer_sequence_6,
 ) -> TupleI16I32U16_2 {
-    __invoke_bytecode_operand_names_operand_2(
+    __invoke_get_argument_values_as_tuple_closure_get_argument_values_as_tuple_closure_2(
         __f,
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<
-            0,
-            _,
-        >(__t),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<
-            1,
-            _,
-        >(__t),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<
-            2,
-            _,
-        >(__t),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<
-            3,
-            _,
-        >(__t),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<
-            4,
-            _,
-        >(__t),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple::<
-            5,
-            _,
-        >(__t),
+        *get_copy_bytecode_operand_names_operand_0_bytecode_operand_names_operand_2(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_4::<1, _>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_4::<2, _>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_4::<3, _>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_4::<4, _>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_4::<5, _>(__t),
     )
 }
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_7(
-    ret: *mut TupleI16U8,
-    __f: *mut GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilGtOrNotBitInTable>,
-    __t: *const TupleBytecodeOperandNamesOperandCpOffsetTable,
+    ret: Ptr<TupleI16U8>,
+    __f: Ptr<GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilGtOrNotBitInTable>>,
+    __t: Ptr<TupleBytecodeOperandNamesOperandCpOffsetTable>,
     p3: integer_sequence_7<usize>,
 ) {
-    __invoke_get_argument_values_as_tuple_closure_bytecode_operand_names_operand_get_argument_values_as_tuple_closure(
+    __invoke_get_argument_values_as_tuple_closure_bytecode_operand_names_operand_bytecode_operand_names_operand(
         ret,
         __f,
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<0, _>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<1, _>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<2, _>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<3, _>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<4, _>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<5, _>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<6, _>(
-            __t,
-        ),
+        *get_copy_bytecode_operand_names_operand_0_bytecode_operand_names_operand(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<1, _>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<2, _>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<3, _>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<4, _>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<5, _>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_3::<6, _>(__t),
     );
 }
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_20(
-    ret: *mut TupleI32<i16, ZoneVector<u8>, *mut Label>,
-    __f: *mut GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilOneOfMasked3>,
-    __t: *const TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantIntegralConstant,
+    ret: Ptr<TupleI32<i16, ZoneVector<u8>, Ptr<label::Label>>>,
+    __f: Ptr<GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilOneOfMasked3>>,
+    __t: Ptr<TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantIntegralConstant>,
     p3: integer_sequence_20,
 ) {
-    __invoke_get_argument_values_as_tuple_closure_bytecode_operand_names_operand_bytecode_operand_names_operand(
+    __invoke_get_argument_values_as_tuple_closure_bytecode_operand_names_operand_bytecode_operand_names_operand_2(
         ret,
         __f,
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<0>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<1>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<2>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<3>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<4>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<5>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<6>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<7>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<8>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<9>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<10>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<11>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<12>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<13>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<14>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<15>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<16>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<17>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<18>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand::<19>(
-            __t,
-        ),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<1>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<2>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<3>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<4>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<5>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<6>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<7>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<8>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<9>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<10>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<11>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<12>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<13>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<14>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<15>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<16>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<17>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<18>(__t),
+        *crate::lib::tuple::get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand::<19>(__t),
     );
 }
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_12(
-    __f: *mut GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilOneOfMasked>,
-    __t: *const TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant,
+    __f: Ptr<GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilOneOfMasked>>,
+    __t: Ptr<TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant>,
     p3: integer_sequence_12,
 ) -> TupleI16U32Label {
-    __invoke_bytecode_operand_names_operand_bytecode_operand_names_operand_2(
+    __invoke_get_argument_values_as_tuple_closure_bytecode_operand_names_operand_get_argument_values_as_tuple_closure(
         __f,
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<0>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<1>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<2>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<3>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<4>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<5>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<6>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<7>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<8>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<9>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<10>(
-            __t,
-        ),
-        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<11>(
-            __t,
-        ),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_tuple(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<1>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<2>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<3>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<4>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<5>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<6>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<7>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<8>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<9>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<10>(__t),
+        *get_copy_bytecode_operand_names_operand_bytecode_operand_names_operand_2::<11>(__t),
     )
 }
 
@@ -6942,7 +6368,7 @@ pub unsafe fn __apply_tuple_impl_10(
     __f: Option<
         unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, u8, u8, u8, u8, *mut HasInPrototypeChain, usize, usize),
     >,
-    __t: *mut TupleMaglevAssemblerRegisterRegister_2,
+    __t: Ptr<TupleMaglevAssemblerRegisterRegister_2>,
     p3: integer_sequence_10<usize>,
 ) {
     __invoke_fn_zone_label_ref_2(
@@ -6961,9 +6387,9 @@ pub unsafe fn __apply_tuple_impl_10(
 }
 
 #[inline]
-pub unsafe fn __apply_tuple_impl_4(
+pub unsafe fn __apply_tuple_impl_4_fn(
     __f: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, MapCompare, *mut CheckMapsWithMigrationAndDeopt)>,
-    __t: *mut tuple_4<*mut MaglevAssembler, RegisterSnapshot, MapCompare, *mut CheckMapsWithMigrationAndDeopt>,
+    __t: Ptr<tuple_4<Ptr<MaglevAssembler>, RegisterSnapshot, MapCompare, Ptr<CheckMapsWithMigrationAndDeopt>>>,
     p3: integer_sequence_4<usize>,
 ) {
     __invoke_fn_check_maps_with_migration_and_deopt(
@@ -6978,123 +6404,85 @@ pub unsafe fn __apply_tuple_impl_4(
 #[inline]
 pub unsafe fn __apply_tuple_impl_5(
     __f: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, MapCompare, *mut CheckMapsWithMigration)>,
-    __t: *mut TupleMaglevAssemblerCheckMapsWithMigration,
+    __t: Ptr<TupleMaglevAssemblerCheckMapsWithMigration>,
     p3: integer_sequence_5<usize>,
 ) {
     __invoke_fn_zone_label_ref_move(__f, *get_0_4(__t), *get_1_4(__t), *get_2_3(__t), get_3(__t), *get_4(__t));
 }
 
 #[inline]
-pub unsafe fn apply_deref_closure(
-    __f: *mut DerefClosureBlock,
-    __t: *const TupleBlockTreeConstIterator,
-) -> tuple_2_3<*const *const Block, *mut *mut Block> {
-    __apply_tuple_impl_2_deref_closure(__f, __t, rt::zeroed!(integer_sequence_2<usize>))
+pub unsafe fn apply_map_ref(
+    __f: Ptr<DerefClosure<Ptr<MapRef>, Ptr<OptionalObjectRef>>>,
+    __t: Ptr<tuple_2<Ptr<MapRef>, Ptr<OptionalObjectRef>>>,
+) -> tuple_2<Ptr<MapRef>, Ptr<OptionalObjectRef>> {
+    __apply_tuple_impl_2_map_ref(__f, __t, rt::zeroed!(integer_sequence_2<usize>))
 }
 
 #[inline]
-pub unsafe fn apply_hash_node_closure_i32(
-    __f: *mut HashNodeClosure<CheckValueEqualsInt32>,
-    __t: *mut TupleI32DeoptimizeReason,
-) -> usize {
-    __apply_tuple_impl_2_hash_node_closure(__f, __t, rt::zeroed!(integer_sequence_2<usize>))
+pub unsafe fn apply_block(
+    __f: Ptr<DerefClosureBlock>,
+    __t: Ptr<TupleBlockTreeConstIterator>,
+) -> tuple_2<Ptr<Ptr<Block>>, Ptr<Ptr<Block>>> {
+    __apply_tuple_impl_2_block(__f, __t, rt::zeroed!(integer_sequence_2<usize>))
 }
 
 #[inline]
-pub unsafe fn apply_hash_node_closure_name_ref(
-    __f: *mut HashNodeClosure<ThrowReferenceErrorIfTdzHole>,
-    __t: *mut TupleNameRef,
-) -> usize {
-    __apply_tuple_impl_0_hash_node_closure(__f, __t, rt::zeroed!(integer_sequence_1))
-}
-
-#[inline]
-pub unsafe fn apply_try_cse_closure(
-    __f: *mut TryCSEClosure<NewConsString, array<*mut ValueNode, 3>>,
+pub unsafe fn apply_tuple(
+    __f: Ptr<TryCSEClosure<Float64ToSilencedFloat64>>,
     __t: tuple_0,
-) -> *mut NewConsString {
-    __apply_tuple_impl_try_cse_closure(__f, __t, rt::zeroed!(integer_sequence_0<usize>))
+) -> Ptr<Float64ToSilencedFloat64> {
+    __apply_tuple_impl_try_cse_closure(__f, __t, rt::zeroed!(integer_sequence<usize>))
 }
 
 #[inline]
-pub unsafe fn apply_try_cse_closure_2(
-    __f: *mut TryCSEClosure<Float64ToSilencedFloat64>,
-    __t: tuple_0,
-) -> *mut Float64ToSilencedFloat64 {
-    __apply_tuple_impl_try_cse_closure_2(__f, __t, rt::zeroed!(integer_sequence_0<usize>))
-}
-
-#[inline]
-pub unsafe fn apply_for_each_operand_closure(
-    __f: *mut ForEachOperandClosure<ForEachOperandOfTypeClosure<{ Bytecode::PushBacktrack as u8 }>>,
-    __t: *const TupleBytecodeOperandNamesOperand_2<integral_constant<BytecodeOperandNamesOperandPushBacktrack>>,
-) {
-    __apply_tuple_impl_0_for_each_operand_closure(__f, __t, rt::zeroed!(integer_sequence_1));
-}
-
-#[inline]
-pub unsafe fn apply_get_argument_values_as_tuple_closure(
-    ret: *mut TupleLabelU8,
-    __f: *mut GetArgumentValuesAsTupleClosure<BytecodeOperandsCheckBitInTable>,
-    __t: *const TupleBytecodeOperandNamesOperandIntegralConstant<
-        integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
-        integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
+pub unsafe fn apply_bytecode_operand_names_operand(
+    ret: Ptr<TupleLabelU8>,
+    __f: Ptr<GetArgumentValuesAsTupleClosure<BytecodeOperandsCheckBitInTable>>,
+    __t: Ptr<
+        TupleBytecodeOperandNamesOperandIntegralConstant<
+            integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
+            integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
+        >,
     >,
 ) {
-    __apply_tuple_impl_2_get_argument_values_as_tuple_closure(ret, __f, __t, rt::zeroed!(integer_sequence_2<usize>));
+    __apply_tuple_impl_2_bytecode_operand_names_operand(ret, __f, __t, rt::zeroed!(integer_sequence_2<usize>));
 }
 
 #[inline]
-pub unsafe fn apply_get_argument_values_as_tuple_closure_2(
-    ret: *mut TupleI16I32U8,
-    __f: *mut GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilBitInTable>,
-    __t: *const TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable,
+pub unsafe fn apply_bytecode_operand_names_operand_2(
+    ret: Ptr<TupleI16I32U8>,
+    __f: Ptr<GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilBitInTable>>,
+    __t: Ptr<TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandTable>,
 ) {
     __apply_tuple_impl_6(ret, __f, __t, rt::zeroed!(integer_sequence_6));
 }
 
 #[inline]
-pub unsafe fn apply_get_argument_values_as_tuple_closure_3(
-    ret: *mut TupleI16U8,
-    __f: *mut GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilGtOrNotBitInTable>,
-    __t: *const TupleBytecodeOperandNamesOperandCpOffsetTable,
+pub unsafe fn apply_bytecode_operand_names_operand_3(
+    ret: Ptr<TupleI16U8>,
+    __f: Ptr<GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilGtOrNotBitInTable>>,
+    __t: Ptr<TupleBytecodeOperandNamesOperandCpOffsetTable>,
 ) {
     __apply_tuple_impl_7(ret, __f, __t, rt::zeroed!(integer_sequence_7<usize>));
 }
 
 #[inline]
-pub unsafe fn apply_get_argument_values_as_tuple_closure_4(
-    ret: *mut TupleI32<i16, ZoneVector<u8>, *mut Label>,
-    __f: *mut GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilOneOfMasked3>,
-    __t: *const TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantIntegralConstant,
+pub unsafe fn apply_bytecode_operand_names_operand_4(
+    ret: Ptr<TupleI32<i16, ZoneVector<u8>, Ptr<label::Label>>>,
+    __f: Ptr<GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilOneOfMasked3>>,
+    __t: Ptr<TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantIntegralConstant>,
 ) {
     __apply_tuple_impl_20(ret, __f, __t, rt::zeroed!(integer_sequence_20));
 }
 
 #[inline]
-pub unsafe fn apply_fn(
+pub unsafe fn apply_maglev_assembler(
     __f: Option<
         unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, u8, u8, u8, u8, *mut HasInPrototypeChain, usize, usize),
     >,
-    __t: *mut TupleMaglevAssemblerRegisterRegister_2,
+    __t: Ptr<TupleMaglevAssemblerRegisterRegister_2>,
 ) {
     __apply_tuple_impl_10(__f, __t, rt::zeroed!(integer_sequence_10<usize>));
-}
-
-#[inline]
-pub unsafe fn apply_fn_2(
-    __f: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, MapCompare, *mut CheckMapsWithMigrationAndDeopt)>,
-    __t: *mut tuple_4<*mut MaglevAssembler, RegisterSnapshot, MapCompare, *mut CheckMapsWithMigrationAndDeopt>,
-) {
-    __apply_tuple_impl_4(__f, __t, rt::zeroed!(integer_sequence_4<usize>));
-}
-
-#[inline]
-pub unsafe fn apply_fn_3(
-    __f: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, MapCompare, *mut CheckMapsWithMigration)>,
-    __t: *mut TupleMaglevAssemblerCheckMapsWithMigration,
-) {
-    __apply_tuple_impl_5(__f, __t, rt::zeroed!(integer_sequence_5<usize>));
 }
 
 #[cfg(feature = "libv8.so")]

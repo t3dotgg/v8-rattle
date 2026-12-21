@@ -4,16 +4,15 @@
 //
 // From src/runtime/runtime-compiler.cc
 
-use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::{HEAP_OBJECT_TAG, KB, NULL_ADDRESS};
 use crate::lib::memory::allocator;
-use crate::lib::optional::{NULLOPT, OptionalFnFunction_4, optional};
+use crate::lib::optional::{NULLOPT, OptionalFnFunction_4, optional_2};
 use crate::lib::string::string;
 use crate::lib::utility::pair;
 use crate::src::base::bit_field::BitField;
 use crate::src::base::bounds::is_in_range;
-use crate::src::base::logging::{check_3, check_gt, cmp_eq_impl_tagged, v8_fatal};
+use crate::src::base::logging::{check_3, check_eq_5, check_gt};
 use crate::src::base::strong_alias::AllowAllocation;
 use crate::src::builtins::builtins::{
     Builtin, Builtins, is_typed_add_builtin, is_typed_bitwise_and_builtin, is_typed_bitwise_not_builtin,
@@ -40,80 +39,69 @@ use crate::src::deoptimizer::deoptimizer::{CodeValidity, Deoptimizer};
 use crate::src::diagnostics::code_tracer::CodeTracerScope;
 use crate::src::execution::arguments::RuntimeArguments;
 use crate::src::execution::frame_constants::CommonFrameConstants;
-use crate::src::execution::frames::{
-    JavaScriptFrame, JavaScriptStackFrameIterator, MaglevFrame, StackFrame, UnoptimizedJSFrame,
-};
-use crate::src::execution::isolate::{Isolate, StackLimitCheck, assign_return_on_exception_value};
-use crate::src::execution::tiering_manager::TieringManager;
+use crate::src::execution::frames::{JavaScriptStackFrameIterator, MaglevFrame, StackFrame, UnoptimizedJSFrame};
+use crate::src::execution::isolate::{Isolate, StackLimitCheck};
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged, handle};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, Handle_2, direct_handle_tagged, handle};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
-use crate::src::heap::factory::Factory;
 use crate::src::interpreter::bytecode_array_iterator::BytecodeArrayIterator;
 use crate::src::interpreter::bytecodes::Bytecode;
-use crate::src::logging::log::{TimerEventDeoptimizeCode, TimerEventScope, V8FileLogger};
-use crate::src::objects::abstract_code::AbstractCode;
+use crate::src::logging::log::{TimerEventDeoptimizeCode, TimerEventScope};
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::{cast, is_2, trusted_cast};
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::{CodeKind, code_kind_to_string};
 use crate::src::objects::contexts::{Context, NativeContext};
-use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
-use crate::src::objects::fixed_array::{TaggedArrayBase, WeakFixedArray};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_function::{BudgetModification, JSFunction};
+use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::objects::{CastTraitsNativeContext, Object, WriteBarrierMode};
 use crate::src::objects::oddball::Boolean;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::{IsBaselineCompiledScope, IsCompiledScope, SharedFunctionInfo};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::MaybeObject;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
-use crate::src::sandbox::js_dispatch_table::JSDispatchTable;
 use crate::src::snapshot::embedded::embedded_data::OffHeapInstructionStream;
 use crate::src::utils::allocation::Malloced;
 use crate::src::utils::utils::{BytecodeOffset, printf_io_file};
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{
     src::deoptimizer::deoptimize_reason::is_deoptimization_without_code_invalidation,
     src::objects::heap_object::is_context_heap_object,
 };
 
-pub unsafe fn log_execution(isolate: *mut Isolate, function: DirectHandle<JSFunction>) {
+pub unsafe fn log_execution(isolate: Ptr<Isolate>, function: DirectHandle<JSFunction>) {
     // DCHECK(v8_flags.log_function_events);
-    if !JSFunction::has_feedback_vector(function.arrow().arrow().arrow()) {
+    if !function.has_feedback_vector() {
         return;
     }
     // DCHECK(function->IsLoggingRequested(isolate));
-    JSDispatchTable::reset_tiering_request(
-        Isolate::js_dispatch_table(isolate),
-        JSFunction::dispatch_handle(function.arrow().arrow().arrow()),
-    );
-    let sfi = DirectHandle::with_object(JSFunction::shared(function.arrow().arrow().arrow()), isolate);
-    let name = DirectHandle::from_handle(SharedFunctionInfo::debug_name(isolate, sfi, AllowAllocation::new(true)));
+    isolate.js_dispatch_table().reset_tiering_request(function.dispatch_handle());
+    let sfi = <DirectHandle<SharedFunctionInfo>>::with_object(function.shared(), isolate);
+    let name =
+        <DirectHandle<String>>::from_handle(SharedFunctionInfo::debug_name(isolate, sfi, AllowAllocation::new(true)));
     let raw_sfi = sfi.deref();
-    rt::scoped!(string, event_name = string::with_value(c"first-execution".as_ptr(), rt::zeroed!(allocator<i8>)));
-    let kind = AbstractCode::kind(JSFunction::abstract_code(function.arrow().arrow().arrow(), isolate).arrow());
+    rt::scoped!(string, event_name = string::with_value(c"first-execution".p(), rt::zeroed!(allocator<i8>)));
+    let kind = function.abstract_code(isolate).kind();
     // Not adding "-interpreter" for tooling backwards compatibility.
     if !matches!(kind, CodeKind::INTERPRETED_FUNCTION) {
-        string::add_assign_i8(&raw mut event_name, b'-' as i8);
-        string::add_assign_2(&raw mut event_name, code_kind_to_string(kind));
+        event_name.add_assign_i8(b'-' as i8);
+        event_name.add_assign_2(code_kind_to_string(kind));
     }
     if V8_FLAGS.log.to_value() {
-        V8FileLogger::function_event(
-            Isolate::v8_file_logger(isolate),
-            string::c_str_i8(&raw const event_name),
-            Script::id(
-                cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(raw_sfi.arrow())).arrow(),
-            ),
+        isolate.v8_file_logger().function_event(
+            event_name.c_str(),
+            cast::<Script, HeapObject, _, Tagged<Script>>(raw_sfi.script()).id(),
             0.0,
-            SharedFunctionInfo::start_position(raw_sfi.arrow()),
-            SharedFunctionInfo::end_position(raw_sfi.arrow()),
+            raw_sfi.start_position(),
+            raw_sfi.end_position(),
             name.deref(),
         );
     }
@@ -482,10 +470,10 @@ pub unsafe fn update_embedded_feedback_binary_operation_feedback(
 ) -> i32 {
     feedback_offset = feedback_offset.wrapping_sub(BytecodeArray::HEADER_SIZE - HEAP_OBJECT_TAG);
     let merged = BinaryOperationFeedback::combine_type_index(
-        BinaryOperationFeedbackTypeIndex::from_raw(BytecodeArray::get(bytecode_array.arrow(), feedback_offset)),
+        BinaryOperationFeedbackTypeIndex::from_raw(bytecode_array.get(feedback_offset)),
         BinaryOperationFeedbackTypeIndex::from_raw(new_feedback as u8),
     );
-    BytecodeArray::set(bytecode_array.arrow(), feedback_offset, merged as u8);
+    bytecode_array.set(feedback_offset, merged as u8);
     merged as i32
 }
 
@@ -497,10 +485,10 @@ pub unsafe fn update_embedded_feedback_compare_operation_feedback(
 ) -> i32 {
     feedback_offset = feedback_offset.wrapping_sub(BytecodeArray::HEADER_SIZE - HEAP_OBJECT_TAG);
     let merged = CompareOperationFeedback::combine_type_index(
-        CompareOperationFeedbackTypeIndex::from_raw(BytecodeArray::get(bytecode_array.arrow(), feedback_offset)),
+        CompareOperationFeedbackTypeIndex::from_raw(bytecode_array.get(feedback_offset)),
         CompareOperationFeedbackTypeIndex::from_raw(new_feedback as u8),
     );
-    BytecodeArray::set(bytecode_array.arrow(), feedback_offset, merged as u8);
+    bytecode_array.set(feedback_offset, merged as u8);
     merged as i32
 }
 
@@ -509,12 +497,12 @@ rt::forward!(Tagged<BytecodeArray> as UpdateEmbeddedFeedback<CompareOperationFee
 
 #[inline(always)]
 pub unsafe fn try_patch_baseline_code_impl(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     current_feedback: i32,
     get_typed_builtin: Option<unsafe fn(i32, Builtin) -> Builtin>,
 ) {
-    let entry = Isolate::c_entry_fp(Isolate::thread_local_top_mut(isolate));
-    let pc_address = entry.wrapping_add(CommonFrameConstants::CALLER_PC_OFFSET as usize) as *mut usize;
+    let entry = Isolate::c_entry_fp(isolate.thread_local_top_mut());
+    let pc_address = Ptr::new(entry.wrapping_add(CommonFrameConstants::CALLER_PC_OFFSET as usize) as *mut usize);
     let pc = StackFrame::read_pc(pc_address).wrapping_sub(Assembler::CALL_TARGET_ADDRESS_OFFSET as usize);
     let current = Assembler::target_address_at(pc, NULL_ADDRESS);
     // TODO(chromium:429351411): Consider using a cache.
@@ -522,35 +510,29 @@ pub unsafe fn try_patch_baseline_code_impl(
     let target_builtin: Builtin = rt::known(get_typed_builtin)(current_feedback, current_builtin);
     if target_builtin != builtin::NoBuiltinId {
         let target = Builtins::EntryOf(target_builtin, isolate);
-        let mut jit_allocation = rt::room!(WritableJitAllocation);
-        WritableJitAllocation::for_patchable_baseline_jit(
-            &raw mut jit_allocation,
-            pc,
-            Assembler::CALL_TARGET_ADDRESS_OFFSET as usize,
-        );
-        let _jit_allocation = rt::guard(&raw mut jit_allocation);
+        rt::object!(mut jit_allocation = WritableJitAllocation::for_patchable_baseline_jit(pc, Assembler::CALL_TARGET_ADDRESS_OFFSET as usize));
         Assembler::set_target_address_at(
             pc,
             NULL_ADDRESS,
             target,
-            &raw mut jit_allocation,
+            jit_allocation.p(),
             ICacheFlushMode::FLUSH_ICACHE_IF_NEEDED,
         );
     }
 }
 
 #[inline(always)]
-pub unsafe fn try_patch_compare_op_baseline_code(isolate: *mut Isolate, current_feedback: i32) {
+pub unsafe fn try_patch_compare_op_baseline_code(isolate: Ptr<Isolate>, current_feedback: i32) {
     try_patch_baseline_code_impl(isolate, current_feedback, Some(get_typed_builtin_for_compare));
 }
 
 #[inline(always)]
-pub unsafe fn try_patch_binary_op_baseline_code(isolate: *mut Isolate, current_feedback: i32) {
+pub unsafe fn try_patch_binary_op_baseline_code(isolate: Ptr<Isolate>, current_feedback: i32) {
     try_patch_baseline_code_impl(isolate, current_feedback, Some(get_typed_builtin_for_binop));
 }
 
 #[inline(always)]
-pub unsafe fn try_patch_unary_op_baseline_code(isolate: *mut Isolate, current_feedback: i32) {
+pub unsafe fn try_patch_unary_op_baseline_code(isolate: Ptr<Isolate>, current_feedback: i32) {
     try_patch_baseline_code_impl(isolate, current_feedback, Some(get_typed_builtin_for_unary));
 }
 
@@ -577,106 +559,86 @@ where
     )
 }
 
-pub unsafe fn runtime_compile_lazy(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_compile_lazy(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_compile_lazy_impl(args, isolate).base.ptr()
+    runtime_compile_lazy_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_compile_lazy_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_compile_lazy_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
+    let function = <DirectHandle<JSFunction>>::from_handle(args.at::<JSFunction, Handle_2<JSFunction>>(0));
     let check = StackLimitCheck::new(isolate);
-    if StackLimitCheck::js_has_overflowed(&raw const check, (STACK_SPACE_REQUIRED_FOR_COMPILATION * KB) as usize) {
-        return Isolate::stack_overflow(isolate);
+    if check.js_has_overflowed((STACK_SPACE_REQUIRED_FOR_COMPILATION * KB) as usize) {
+        return isolate.stack_overflow();
     }
-    DirectHandle::with_object(JSFunction::shared(function.arrow().arrow().arrow()), isolate);
+    <DirectHandle<SharedFunctionInfo>>::with_object(function.shared(), isolate);
     // DCHECK(!function->is_compiled(isolate));
     let mut is_compiled_scope = IsCompiledScope::new();
-    if !Compiler::compile(isolate, function, ClearExceptionFlag::KEEP_EXCEPTION, &raw mut is_compiled_scope) {
+    if !Compiler::compile(isolate, function, ClearExceptionFlag::KEEP_EXCEPTION, is_compiled_scope.p()) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     // DCHECK(function->is_compiled(isolate));
-    TaggedObject::from_tagged_impl(
-        JSFunction::code(function.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)).base.base,
-    )
+    TaggedObject::from_tagged_impl(function.code(IsolateForSandbox::from_isolate(isolate)).base.base)
 }
 
-pub unsafe fn runtime_install_baseline_code(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_install_baseline_code(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_install_baseline_code_impl(args, isolate).base.ptr()
+    runtime_install_baseline_code_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_install_baseline_code_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_install_baseline_code_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
-    let sfi = DirectHandle::with_object(JSFunction::shared(function.arrow().arrow().arrow()), isolate);
+    let function = <DirectHandle<JSFunction>>::from_handle(args.at::<JSFunction, Handle_2<JSFunction>>(0));
+    let sfi = <DirectHandle<SharedFunctionInfo>>::with_object(function.shared(), isolate);
     // DCHECK(sfi->has_baseline_code());
-    if !JSFunction::has_feedback_vector(function.arrow().arrow().arrow()) {
+    if !function.has_feedback_vector() {
         let mut is_compiled_scope = IsCompiledScope::with_shared(sfi.deref(), isolate);
         IsBaselineCompiledScope::new(sfi.deref(), isolate);
         // DCHECK(is_baseline_compiled_scope.is_compiled());
         // DCHECK(!function->has_available_optimized_code(isolate));
         // DCHECK(!function->has_feedback_vector());
-        JSFunction::create_and_attach_feedback_vector(isolate, function, &raw mut is_compiled_scope);
+        JSFunction::create_and_attach_feedback_vector(isolate, function, is_compiled_scope.p());
     }
-    let baseline_code = SharedFunctionInfo::baseline_code(sfi.arrow().arrow().arrow(), ACQUIRE_LOAD);
-    JSFunction::update_code_keep_tiering_requests(
-        function.arrow().arrow().arrow(),
-        isolate,
-        baseline_code,
-        WriteBarrierMode::UPDATE_WRITE_BARRIER,
-    );
+    let baseline_code = sfi.baseline_code(ACQUIRE_LOAD);
+    function.update_code_keep_tiering_requests(isolate, baseline_code, WriteBarrierMode::UPDATE_WRITE_BARRIER);
     TaggedObject::from_tagged_impl(baseline_code.base.base)
 }
 
-pub unsafe fn runtime_install_sfi_code(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_install_sfi_code(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_install_sfi_code_impl(args, isolate).base.ptr()
+    runtime_install_sfi_code_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_install_sfi_code_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_install_sfi_code_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
-    let sfi = JSFunction::shared(function.arrow().arrow().arrow());
+    let function = <DirectHandle<JSFunction>>::from_handle(args.at::<JSFunction, Handle_2<JSFunction>>(0));
+    let sfi = function.shared();
     // DCHECK(sfi->is_compiled());
-    let sfi_code = SharedFunctionInfo::get_code(sfi.arrow(), isolate);
-    if !matches!(Code::kind(sfi_code.arrow()), CodeKind::BASELINE)
-        || JSFunction::has_feedback_vector(function.arrow().arrow().arrow())
-    {
-        JSFunction::update_code(
-            function.arrow().arrow().arrow(),
-            isolate,
-            sfi_code,
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
+    let sfi_code = sfi.get_code(isolate);
+    if !matches!(sfi_code.kind(), CodeKind::BASELINE) || function.has_feedback_vector() {
+        function.update_code(isolate, sfi_code, WriteBarrierMode::UPDATE_WRITE_BARRIER);
         return TaggedObject::from_tagged_impl(sfi_code.base.base);
     }
     // This could be the first time we are installing baseline code so we need to
     // ensure that a feedback vectors is allocated.
-    let mut is_compiled_scope =
-        IsCompiledScope::with_shared(JSFunction::shared(function.arrow().arrow().arrow()), isolate);
+    let mut is_compiled_scope = IsCompiledScope::with_shared(function.shared(), isolate);
     // DCHECK(!function->has_available_optimized_code(isolate));
     // DCHECK(!function->has_feedback_vector());
-    JSFunction::create_and_attach_feedback_vector(isolate, function, &raw mut is_compiled_scope);
-    let sfi_code = SharedFunctionInfo::get_code(JSFunction::shared(function.arrow().arrow().arrow()).arrow(), isolate);
-    JSFunction::update_code(
-        function.arrow().arrow().arrow(),
-        isolate,
-        sfi_code,
-        WriteBarrierMode::UPDATE_WRITE_BARRIER,
-    );
+    JSFunction::create_and_attach_feedback_vector(isolate, function, is_compiled_scope.p());
+    let sfi_code = function.shared().get_code(isolate);
+    function.update_code(isolate, sfi_code, WriteBarrierMode::UPDATE_WRITE_BARRIER);
     TaggedObject::from_tagged_impl(sfi_code.base.base)
 }
 
@@ -685,48 +647,40 @@ pub unsafe fn compile_optimized(
     function: DirectHandle<JSFunction>,
     mode: ConcurrencyMode,
     target_kind: CodeKind,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) {
     // Ensure that the tiering request is reset even if compilation fails.
-    JSFunction::reset_tiering_requests(function.arrow().arrow().arrow(), isolate);
+    function.reset_tiering_requests(isolate);
     // As a pre- and post-condition of compile_optimized, the function *must* be
     // compiled, i.e. the installed InstructionStream object must not be
     // compile_lazy.
-    let is_compiled_scope = IsCompiledScope::with_shared(JSFunction::shared(function.arrow().arrow().arrow()), isolate);
+    let is_compiled_scope = IsCompiledScope::with_shared(function.shared(), isolate);
     if !is_compiled_scope.is_compiled() {
         // This happens if the code is flushed while we still have an optimization
         // request pending (or if manually an optimization is requested on an
         // uncompiled function).
         // Instead of calling into Compiler::Compile and having to do exception
         // handling here, we reset and return and thus tail-call into compile_lazy.
-        JSFunction::reset_if_code_flushed(
-            function.arrow().arrow().arrow(),
-            isolate,
-            &mut rt::scoped(OptionalFnFunction_4::from_nullopt_t(NULLOPT)).0,
-        );
+        function
+            .reset_if_code_flushed(isolate, Ptr::to(&mut rt::scoped(OptionalFnFunction_4::from_nullopt_t(NULLOPT)).0));
         return;
     }
     if matches!(mode, ConcurrencyMode::Concurrent) {
         // No need to start another compile job.
-        if JSFunction::tiering_in_progress(function.arrow().arrow().arrow())
+        if function.tiering_in_progress()
             || ge_code_kind(
-                &JSFunction::get_active_tier(function.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
-                &raw const target_kind,
+                Ptr::to(&mut function.get_active_tier(IsolateForSandbox::from_isolate(isolate))),
+                target_kind.p(),
             )
         {
-            JSFunction::set_interrupt_budget(
-                function.arrow().arrow().arrow(),
-                isolate,
-                BudgetModification::Raise,
-                optional::<CodeKind>::new_code_kind(),
-            );
+            function.set_interrupt_budget(isolate, BudgetModification::Raise, optional_2::new());
             return;
         }
     }
     // Concurrent optimization runs on another thread, thus no additional gap.
     let gap: i32 = if is_concurrent(mode) { 0 } else { STACK_SPACE_REQUIRED_FOR_COMPILATION * KB };
     let check = StackLimitCheck::new(isolate);
-    if StackLimitCheck::js_has_overflowed(&raw const check, gap as usize) {
+    if check.js_has_overflowed(gap as usize) {
         return;
     }
     Compiler::compile_optimized(isolate, function, mode, target_kind);
@@ -735,20 +689,20 @@ pub unsafe fn compile_optimized(
 
 pub unsafe fn runtime_start_maglev_optimize_job(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_start_maglev_optimize_job_impl(args, isolate).base.ptr()
+    runtime_start_maglev_optimize_job_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_start_maglev_optimize_job_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_start_maglev_optimize_job_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
+    let function = <DirectHandle<JSFunction>>::from_handle(args.at::<JSFunction, Handle_2<JSFunction>>(0));
     // DCHECK(function->is_optimization_requested(isolate));
     compile_optimized(function, ConcurrencyMode::Concurrent, CodeKind::MAGLEV, isolate);
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
@@ -756,37 +710,37 @@ pub unsafe fn runtime_start_maglev_optimize_job_impl(args: RuntimeArguments, iso
 
 pub unsafe fn runtime_start_turbofan_optimize_job(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_start_turbofan_optimize_job_impl(args, isolate).base.ptr()
+    runtime_start_turbofan_optimize_job_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_start_turbofan_optimize_job_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_start_turbofan_optimize_job_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
+    let function = <DirectHandle<JSFunction>>::from_handle(args.at::<JSFunction, Handle_2<JSFunction>>(0));
     // DCHECK(function->is_optimization_requested(isolate));
     compile_optimized(function, ConcurrencyMode::Concurrent, CodeKind::TURBOFAN_JS, isolate);
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn runtime_optimize_maglev_eager(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_optimize_maglev_eager(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_optimize_maglev_eager_impl(args, isolate).base.ptr()
+    runtime_optimize_maglev_eager_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_optimize_maglev_eager_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_optimize_maglev_eager_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
+    let function = <DirectHandle<JSFunction>>::from_handle(args.at::<JSFunction, Handle_2<JSFunction>>(0));
     // DCHECK(function->is_optimization_requested(isolate));
     compile_optimized(function, ConcurrencyMode::Synchronous, CodeKind::MAGLEV, isolate);
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
@@ -794,20 +748,20 @@ pub unsafe fn runtime_optimize_maglev_eager_impl(args: RuntimeArguments, isolate
 
 pub unsafe fn runtime_optimize_turbofan_eager(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_optimize_turbofan_eager_impl(args, isolate).base.ptr()
+    runtime_optimize_turbofan_eager_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_optimize_turbofan_eager_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_optimize_turbofan_eager_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
+    let function = <DirectHandle<JSFunction>>::from_handle(args.at::<JSFunction, Handle_2<JSFunction>>(0));
     // DCHECK(function->is_optimization_requested(isolate));
     compile_optimized(function, ConcurrencyMode::Synchronous, CodeKind::TURBOFAN_JS, isolate);
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
@@ -815,54 +769,47 @@ pub unsafe fn runtime_optimize_turbofan_eager_impl(args: RuntimeArguments, isola
 
 pub unsafe fn runtime_mark_lazy_deoptimized_or_flushed(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_mark_lazy_deoptimized_or_flushed_impl(args, isolate).base.ptr()
+    runtime_mark_lazy_deoptimized_or_flushed_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_mark_lazy_deoptimized_or_flushed_impl(
     args: RuntimeArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(2, args.length());
-    let function = DirectHandle::from_handle(args.at::<JSFunction>(0));
-    let mut reoptimize = args.at::<Smi>(1).deref_smi().value() != 0;
-    let mut is_compiled_scope =
-        IsCompiledScope::with_shared(JSFunction::shared(function.arrow().arrow().arrow()), isolate);
+    let function = <DirectHandle<JSFunction>>::from_handle(args.at::<JSFunction, Handle_2<JSFunction>>(0));
+    let mut reoptimize = args.at::<Smi, Handle<Smi>>(1).deref_smi().value() != 0;
+    let mut is_compiled_scope = IsCompiledScope::with_shared(function.shared(), isolate);
     if !is_compiled_scope.is_compiled() {
         let check = StackLimitCheck::new(isolate);
-        if StackLimitCheck::js_has_overflowed(&raw const check, (STACK_SPACE_REQUIRED_FOR_COMPILATION * KB) as usize) {
-            return Isolate::stack_overflow(isolate);
+        if check.js_has_overflowed((STACK_SPACE_REQUIRED_FOR_COMPILATION * KB) as usize) {
+            return isolate.stack_overflow();
         }
-        if !Compiler::compile(isolate, function, ClearExceptionFlag::KEEP_EXCEPTION, &raw mut is_compiled_scope) {
+        if !Compiler::compile(isolate, function, ClearExceptionFlag::KEEP_EXCEPTION, is_compiled_scope.p()) {
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
         // In case this code was flushed we should not re-optimize it too quickly.
         reoptimize = false;
     }
-    if !Code::marked_for_deoptimization(
-        JSFunction::code(function.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)).arrow(),
-    ) {
-        JSFunction::reset_tiering_requests(function.arrow().arrow().arrow(), isolate);
+    if !function.code(IsolateForSandbox::from_isolate(isolate)).marked_for_deoptimization() {
+        function.reset_tiering_requests(isolate);
         if reoptimize {
             // Set the budget such that we have one invocation which allows us to
             // detect if any ICs need updating before re-optimization.
-            FeedbackCell::set_interrupt_budget(
-                JSFunction::raw_feedback_cell(function.arrow().arrow().arrow()).arrow(),
-                1,
-            );
+            function.raw_feedback_cell().set_interrupt_budget(1);
         } else {
-            JSFunction::set_interrupt_budget(
-                function.arrow().arrow().arrow(),
+            function.set_interrupt_budget(
                 isolate,
                 BudgetModification::Reset,
-                optional::from_value(CodeKind::INTERPRETED_FUNCTION),
+                optional_2::from_value(CodeKind::INTERPRETED_FUNCTION),
             );
         }
     }
@@ -871,41 +818,34 @@ pub unsafe fn runtime_mark_lazy_deoptimized_or_flushed_impl(
 
 pub unsafe fn runtime_function_log_next_execution(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_function_log_next_execution_impl(args, isolate).base.ptr()
+    runtime_function_log_next_execution_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_function_log_next_execution_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_function_log_next_execution_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let js_function = DirectHandle::from_handle(args.at::<JSFunction>(0));
+    let js_function = <DirectHandle<JSFunction>>::from_handle(args.at::<JSFunction, Handle_2<JSFunction>>(0));
     // DCHECK(v8_flags.log_function_events);
     log_execution(isolate, js_function);
-    TaggedObject::from_tagged_impl(
-        JSFunction::code(js_function.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)).base.base,
-    )
+    TaggedObject::from_tagged_impl(js_function.code(IsolateForSandbox::from_isolate(isolate)).base.base)
 }
 
 pub unsafe fn try_get_optimized_osr_code(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     vector: Tagged<FeedbackVector>,
-    it: *const BytecodeArrayIterator,
-    code_out: *mut Tagged<Code>,
+    it: Ptr<BytecodeArrayIterator>,
+    code_out: Ptr<Tagged<Code>>,
 ) -> bool {
-    let mut maybe_code = FeedbackVector::get_optimized_osr_code(
-        vector.arrow(),
-        isolate,
-        Handle::new(),
-        BytecodeArrayIterator::get_slot_operand(it, 2),
-    );
+    let maybe_code = vector.get_optimized_osr_code(isolate, Handle_2::new(), it.get_slot_operand(2));
     if maybe_code.base.base.base.base.base.has_value() {
-        *code_out = *optional::value_mut(&raw mut maybe_code);
+        *code_out.m() = *maybe_code.value_mut();
         return true;
     }
     false
@@ -918,99 +858,85 @@ pub unsafe fn try_get_optimized_osr_code(
 /// loop). Regardless in both of these two cases, the OSR code is still usable to
 /// quickly get out of the loop itself.
 pub unsafe fn deopt_all_osr_loops_containing_deopt_exit(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     function: Tagged<JSFunction>,
     deopt_exit_offset: BytecodeOffset,
 ) -> bool {
     rt::dcheck!(!deopt_exit_offset.is_none());
-    if !V8_FLAGS.use_ic.to_value()
-        || !FeedbackVector::maybe_has_optimized_osr_code(JSFunction::feedback_vector(function.arrow()).arrow())
-    {
+    if !V8_FLAGS.use_ic.to_value() || !function.feedback_vector().maybe_has_optimized_osr_code() {
         return false;
     }
-    let bytecode_array = Handle::with_object(
-        SharedFunctionInfo::get_bytecode_array_isolate(JSFunction::shared(function.arrow()).arrow(), isolate),
-        isolate,
-    );
+    let bytecode_array = Handle_2::with_object(function.shared().get_bytecode_array_isolate(isolate), isolate);
     rt::dcheck!(BytecodeArrayIterator::is_valid_offset(bytecode_array, deopt_exit_offset.to_int()));
-    let vector = JSFunction::feedback_vector(function.arrow());
+    let vector = function.feedback_vector();
     let mut code = <Tagged<Code>>::new();
     let mut any_marked = false;
     let mut has_maglev_code = false;
     let mut has_turbofan_code = false;
     rt::object!(it = BytecodeArrayIterator::construct(bytecode_array, 0));
-    while !BytecodeArrayIterator::done(it) {
+    while !it.done() {
         'next: {
             // We're only interested in loop ranges.
-            if !matches!(BytecodeArrayIterator::current_bytecode(it), Bytecode::JumpLoop) {
+            if !matches!(it.current_bytecode(), Bytecode::JumpLoop) {
                 break 'next;
             }
-            let has_osr_code = try_get_optimized_osr_code(isolate, vector, it, &raw mut code);
+            let has_osr_code = try_get_optimized_osr_code(isolate, vector, it, code.p());
             if has_osr_code {
-                if is_in_range(
-                    deopt_exit_offset.to_int(),
-                    BytecodeArrayIterator::get_jump_target_offset(it),
-                    BytecodeArrayIterator::current_offset(it),
-                ) {
-                    Code::set_marked_for_deoptimization_isolate(
-                        code.arrow(),
-                        isolate,
-                        LazyDeoptimizeReason::EagerDeopt,
-                    );
+                if is_in_range(deopt_exit_offset.to_int(), it.get_jump_target_offset(), it.current_offset()) {
+                    code.set_marked_for_deoptimization_isolate(isolate, LazyDeoptimizeReason::EagerDeopt);
                     any_marked = true;
                 } else {
-                    has_turbofan_code |= Code::is_turbofanned(code.arrow());
-                    has_maglev_code |= Code::is_maglevved(code.arrow());
+                    has_turbofan_code |= code.is_turbofanned();
+                    has_maglev_code |= code.is_maglevved();
                 }
             }
         }
-        BytecodeArrayIterator::advance(it);
+        it.advance();
     }
-    let fbv = JSFunction::feedback_vector(function.arrow());
-    if !has_maglev_code && FeedbackVector::maybe_has_maglev_osr_code(fbv.arrow()) {
-        FeedbackVector::set_maybe_has_optimized_osr_code(fbv.arrow(), false, CodeKind::MAGLEV);
+    let fbv = function.feedback_vector();
+    if !has_maglev_code && fbv.maybe_has_maglev_osr_code() {
+        fbv.set_maybe_has_optimized_osr_code(false, CodeKind::MAGLEV);
     }
-    if !has_turbofan_code && FeedbackVector::maybe_has_turbofan_osr_code(fbv.arrow()) {
-        FeedbackVector::set_maybe_has_optimized_osr_code(fbv.arrow(), false, CodeKind::TURBOFAN_JS);
+    if !has_turbofan_code && fbv.maybe_has_turbofan_osr_code() {
+        fbv.set_maybe_has_optimized_osr_code(false, CodeKind::TURBOFAN_JS);
     }
     any_marked
 }
 
 pub unsafe fn get_osr_offset_and_function_for_osr(
-    isolate: *mut Isolate,
-    osr_offset: *mut BytecodeOffset,
-    function: *mut Handle<JSFunction>,
+    isolate: Ptr<Isolate>,
+    osr_offset: Ptr<BytecodeOffset>,
+    function: Ptr<Handle_2<JSFunction>>,
 ) {
-    rt::dcheck!((*osr_offset).is_none());
-    rt::dcheck!((*function).base.is_null());
+    rt::dcheck!(osr_offset.is_none());
+    rt::dcheck!(function.base.is_null());
     // Determine the frame that triggered the OSR request.
     rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
-    let frame = UnoptimizedJSFrame::cast_mut(JavaScriptStackFrameIterator::frame(it) as *mut StackFrame);
+    let frame = UnoptimizedJSFrame::cast_mut(it.frame().cast());
     // DCHECK_IMPLIES(frame->is_interpreted(), frame->lookup_code()->is_interpreter_trampoline_builtin());
     // DCHECK_IMPLIES(frame->is_baseline(), frame->lookup_code()->kind() == CodeKind::BASELINE);
-    *osr_offset = BytecodeOffset::new(UnoptimizedJSFrame::get_bytecode_offset(frame));
-    *function =
-        handle::<JSFunction, Tagged<JSFunction>>(JavaScriptFrame::function(frame as *const JavaScriptFrame), isolate);
-    rt::dcheck!(!(*osr_offset).is_none());
+    *osr_offset.m() = BytecodeOffset::new(frame.get_bytecode_offset());
+    *function.m() = handle(frame.function(), isolate);
+    rt::dcheck!(!osr_offset.is_none());
     // DCHECK((*function)->shared()->has_bytecode_array());
 }
 
 pub unsafe fn compile_optimized_osr(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     function: DirectHandle<JSFunction>,
     min_opt_level: CodeKind,
     osr_offset: BytecodeOffset,
 ) -> TaggedObject {
-    let mut mode: ConcurrencyMode =
-        if Isolate::concurrent_recompilation_enabled(isolate) && V8_FLAGS.concurrent_osr.to_value() {
-            ConcurrencyMode::Concurrent
-        } else {
-            ConcurrencyMode::Synchronous
-        };
-    if Isolate::efficiency_mode_enabled(isolate) && matches!(min_opt_level, CodeKind::MAGLEV) {
+    let mut mode: ConcurrencyMode = if isolate.concurrent_recompilation_enabled() && V8_FLAGS.concurrent_osr.to_value()
+    {
+        ConcurrencyMode::Concurrent
+    } else {
+        ConcurrencyMode::Synchronous
+    };
+    if isolate.efficiency_mode_enabled() && matches!(min_opt_level, CodeKind::MAGLEV) {
         mode = ConcurrencyMode::Synchronous;
     }
-    let mut result = DirectHandle::<Code>::new();
+    let mut result = <DirectHandle<Code>>::new();
     if !Compiler::compile_optimized_osr(
         isolate,
         function,
@@ -1022,8 +948,8 @@ pub unsafe fn compile_optimized_osr(
             CodeKind::TURBOFAN_JS
         },
     )
-    .to_handle_direct_handle(&raw mut result)
-        || Code::marked_for_deoptimization(result.arrow().arrow().arrow())
+    .to_handle_direct_handle(result.p())
+        || result.marked_for_deoptimization()
     {
         // An empty result can mean one of two things:
         // 1) we've started a concurrent compilation job - everything is fine.
@@ -1037,52 +963,49 @@ pub unsafe fn compile_optimized_osr(
     TaggedObject::from_tagged_impl(result.deref().base.base)
 }
 
-pub unsafe fn runtime_notify_deoptimized(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_notify_deoptimized(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_notify_deoptimized_impl(args, isolate).base.ptr()
+    runtime_notify_deoptimized_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_notify_deoptimized_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_notify_deoptimized_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(0, args.length());
     let deoptimizer = Deoptimizer::grab(isolate);
     // DCHECK(code_kind_can_deoptimize(deoptimizer->compiled_code()->kind()));
     // DCHECK(AllowGarbageCollection::is_allowed());
-    rt::dcheck!(Isolate::context(isolate).base.is_null());
+    rt::dcheck!(isolate.context().base.is_null());
     rt::object!(timer = TimerEventScope::<TimerEventDeoptimizeCode>::construct(isolate));
-    let function = Deoptimizer::function(deoptimizer);
+    let function = deoptimizer.function();
     // For OSR the optimized code isn't installed on the function, so get the
     // code object from deoptimizer.
-    let optimized_code = Deoptimizer::compiled_code(deoptimizer);
-    let deopt_kind = Deoptimizer::deopt_kind(deoptimizer);
-    let deopt_reason = Deoptimizer::get_deopt_info(deoptimizer).deopt_reason;
-    let code_validity = Deoptimizer::code_validity(deoptimizer);
+    let optimized_code = deoptimizer.compiled_code();
+    let deopt_kind = deoptimizer.deopt_kind();
+    let deopt_reason = deoptimizer.get_deopt_info().deopt_reason;
+    let code_validity = deoptimizer.code_validity();
     // TODO(turbofan): We currently need the native context to materialize
     // the arguments object, but only to get to its map.
-    Isolate::set_context(
-        isolate,
-        Tagged::from_tagged(JSFunction::native_context(Deoptimizer::function(deoptimizer).arrow().arrow().arrow())),
-    );
+    isolate.set_context(Tagged::from_tagged(deoptimizer.function().native_context()));
     // Make sure to materialize objects before causing any allocation.
-    Deoptimizer::materialize_heap_objects(deoptimizer);
-    Deoptimizer::process_deopt_reason(deoptimizer, deopt_reason, optimized_code);
-    let deopt_exit_offset = Deoptimizer::bytecode_offset_in_outermost_frame(deoptimizer);
+    deoptimizer.materialize_heap_objects();
+    deoptimizer.process_deopt_reason(deopt_reason, optimized_code);
+    let deopt_exit_offset = deoptimizer.bytecode_offset_in_outermost_frame();
     if !deoptimizer.is_null() {
-        Deoptimizer::destroy(deoptimizer);
-        Malloced::operator_delete(deoptimizer as *mut rt::c_void);
+        deoptimizer.destroy();
+        Malloced::operator_delete(deoptimizer.cast());
     }
     // Ensure the context register is updated for materialized objects.
     rt::local!(top_it = JavaScriptStackFrameIterator::construct(isolate));
-    let top_frame = JavaScriptStackFrameIterator::frame(top_it);
-    Isolate::set_context(isolate, cast::<Context, Object, _, _>(JavaScriptFrame::context(top_frame)));
+    let top_frame = top_it.frame();
+    isolate.set_context(cast::<Context, Object, _, _>(top_frame.context()));
     if matches!(deopt_kind, DeoptimizeKind::Lazy) {
         rt::dcheck!(matches!(code_validity, CodeValidity::Unaffected));
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
-    let osr_offset = Code::osr_offset(optimized_code.arrow().arrow().arrow());
+    let osr_offset = optimized_code.osr_offset();
     // Some deopts don't invalidate InstructionStream (e.g. lazy deopts, or when
     // preparing for OSR from Maglev to Turbofan).
     if matches!(code_validity, CodeValidity::Unaffected) {
@@ -1099,18 +1022,18 @@ pub unsafe fn runtime_notify_deoptimized_impl(args: RuntimeArguments, isolate: *
                 osr_offset.to_int(),
                 c"deopt_exit_offset.ToInt() > osr_offset.ToInt()"
             );
-            if matches!(Code::kind(optimized_code.arrow().arrow().arrow()), CodeKind::TURBOFAN_JS)
+            if matches!(optimized_code.kind(), CodeKind::TURBOFAN_JS)
                 && Deoptimizer::get_outermost_outer_loop_with_code_kind(
                     isolate,
                     function.deref(),
                     osr_offset,
                     CodeKind::MAGLEV,
-                    &raw mut outer_loop_osr_offset,
+                    outer_loop_osr_offset.p(),
                 )
             {
                 compile_optimized_osr(
                     isolate,
-                    DirectHandle::from_handle(handle::<JSFunction, Tagged<JSFunction>>(function.deref(), isolate)),
+                    DirectHandle::from_handle(handle::<_, Handle_2<JSFunction>>(function.deref(), isolate)),
                     CodeKind::TURBOFAN_JS,
                     outer_loop_osr_offset,
                 );
@@ -1118,9 +1041,9 @@ pub unsafe fn runtime_notify_deoptimized_impl(args: RuntimeArguments, isolate: *
         }
         // Expedite tiering of the main function if we tier in OSR.
         if matches!(deopt_reason, DeoptimizeReason::PrepareForOnStackReplacement)
-            && JSFunction::active_tier_is_maglev(function.arrow().arrow().arrow(), IsolateForSandbox::new(isolate))
+            && function.active_tier_is_maglev(IsolateForSandbox::from_isolate(isolate))
         {
-            TieringManager::mark_for_turbo_fan_optimization(Isolate::tiering_manager(isolate), function.deref());
+            isolate.tiering_manager().mark_for_turbo_fan_optimization(function.deref());
         }
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
@@ -1139,12 +1062,8 @@ pub unsafe fn runtime_notify_deoptimized_impl(args: RuntimeArguments, isolate: *
     // the loop should pay for the deoptimization costs.
 
     let mut any_marked = false;
-    if !Code::marked_for_deoptimization(optimized_code.arrow().arrow().arrow()) {
-        Code::set_marked_for_deoptimization_isolate(
-            optimized_code.arrow().arrow().arrow(),
-            isolate,
-            LazyDeoptimizeReason::EagerDeopt,
-        );
+    if !optimized_code.marked_for_deoptimization() {
+        optimized_code.set_marked_for_deoptimization_isolate(isolate, LazyDeoptimizeReason::EagerDeopt);
         any_marked = true;
     }
     if osr_offset.is_none() {
@@ -1158,85 +1077,85 @@ pub unsafe fn runtime_notify_deoptimized_impl(args: RuntimeArguments, isolate: *
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn runtime_observe_node(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_observe_node(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_observe_node_impl(args, isolate).base.ptr()
+    runtime_observe_node_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_observe_node_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_observe_node_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     // The %ObserveNode intrinsic only tracks the changes to an observed node in
     // code compiled by TurboFan.
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let obj = DirectHandle::from_handle(args.at::<Object>(0));
+    let obj = DirectHandle::<Object, Handle<Object>>::from_handle(args.at::<Object, Handle<Object>>(0));
     obj.deref_object()
 }
 
-pub unsafe fn runtime_verify_type(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_verify_type(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_verify_type_impl(args, isolate).base.ptr()
+    runtime_verify_type_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_verify_type_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_verify_type_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     // %verify_type has no effect in the interpreter.
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let obj = DirectHandle::from_handle(args.at::<Object>(0));
+    let obj = DirectHandle::<Object, Handle<Object>>::from_handle(args.at::<Object, Handle<Object>>(0));
     obj.deref_object()
 }
 
 pub unsafe fn runtime_check_turboshaft_type_of(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_check_turboshaft_type_of_impl(args, isolate).base.ptr()
+    runtime_check_turboshaft_type_of_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_check_turboshaft_type_of_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_check_turboshaft_type_of_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     // %check_turboshaft_type_of has no effect in the interpreter.
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(2, args.length());
-    let obj = DirectHandle::from_handle(args.at::<Object>(0));
+    let obj = DirectHandle::<Object, Handle<Object>>::from_handle(args.at::<Object, Handle<Object>>(0));
     obj.deref_object()
 }
 
-pub unsafe fn runtime_compile_optimized_osr(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_compile_optimized_osr(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_compile_optimized_osr_impl(args, isolate).base.ptr()
+    runtime_compile_optimized_osr_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_compile_optimized_osr_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_compile_optimized_osr_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(0, args.length());
     // DCHECK(v8_flags.use_osr);
     let mut osr_offset = BytecodeOffset::none();
-    let mut function = Handle::<JSFunction>::new();
-    get_osr_offset_and_function_for_osr(isolate, &raw mut osr_offset, &raw mut function);
+    let mut function = Handle_2::<JSFunction>::new();
+    get_osr_offset_and_function_for_osr(isolate, osr_offset.p(), function.p());
     compile_optimized_osr(isolate, DirectHandle::from_handle(function), CodeKind::MAGLEV, osr_offset)
 }
 
 pub unsafe fn compile_optimized_osr_from_maglev(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     function: DirectHandle<JSFunction>,
     osr_offset: BytecodeOffset,
 ) -> TaggedObject {
     // This path is only relevant for tests (all production configurations enable
     // concurrent OSR). It's quite subtle, if interested read on:
-    if !Isolate::concurrent_recompilation_enabled(isolate) || !V8_FLAGS.concurrent_osr.to_value() {
+    if !isolate.concurrent_recompilation_enabled() || !V8_FLAGS.concurrent_osr.to_value() {
         // - Synchronous Turbofan compilation may trigger lazy deoptimization (e.g.
         //   through compilation dependency finalization actions).
         // - Maglev (currently) disallows marking an opcode as both can_lazy_deopt
@@ -1252,19 +1171,14 @@ pub unsafe fn compile_optimized_osr_from_maglev(
         // any non-null InstructionStream from this function triggers the deopt in
         // JumpLoop.
         if V8_FLAGS.trace_osr.to_value() {
-            rt::scoped!(CodeTracerScope, scope = CodeTracerScope::new(Isolate::get_code_tracer(isolate)));
-            printf_io_file(CodeTracerScope::file(&raw const scope), c"[OSR - Tiering from Maglev to Turbofan failed because concurrent_osr is disabled. function: %s, osr offset: %d]\n".as_ptr(), rt::va!(rt::scoped(JSFunction::debug_name_c_str(function.arrow().arrow().arrow())).0.get(), osr_offset.to_int()));
+            rt::scoped!(CodeTracerScope, scope = CodeTracerScope::new(isolate.get_code_tracer()));
+            printf_io_file(scope.file(), c"[OSR - Tiering from Maglev to Turbofan failed because concurrent_osr is disabled. function: %s, osr offset: %d]\n".p(), rt::va!(rt::scoped(function.debug_name_c_str()).0.get(), osr_offset.to_int()));
         }
         return TaggedObject::from_tagged_impl(Smi::zero().base);
     }
-    if Isolate::efficiency_mode_enabled(isolate) || Isolate::battery_saver_mode_enabled(isolate) {
-        FeedbackVector::reset_osr_urgency(JSFunction::feedback_vector(function.arrow().arrow().arrow()).arrow());
-        JSFunction::set_interrupt_budget(
-            function.arrow().arrow().arrow(),
-            isolate,
-            BudgetModification::Raise,
-            optional::<CodeKind>::new_code_kind(),
-        );
+    if isolate.efficiency_mode_enabled() || isolate.battery_saver_mode_enabled() {
+        function.feedback_vector().reset_osr_urgency();
+        function.set_interrupt_budget(isolate, BudgetModification::Raise, optional_2::new());
         return TaggedObject::from_tagged_impl(Smi::zero().base);
     }
     compile_optimized_osr(isolate, function, CodeKind::TURBOFAN_JS, osr_offset)
@@ -1272,69 +1186,60 @@ pub unsafe fn compile_optimized_osr_from_maglev(
 
 pub unsafe fn runtime_compile_optimized_osr_from_maglev(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_compile_optimized_osr_from_maglev_impl(args, isolate).base.ptr()
+    runtime_compile_optimized_osr_from_maglev_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_compile_optimized_osr_from_maglev_impl(
     args: RuntimeArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
     // DCHECK(v8_flags.use_osr);
     let osr_offset = BytecodeOffset::new(args.positive_smi_value_at(0) as i32);
     rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
-    let frame = MaglevFrame::cast(JavaScriptStackFrameIterator::frame(it) as *mut StackFrame);
+    let frame = MaglevFrame::cast(it.frame().cast());
     // DCHECK_EQ(frame->lookup_code()->kind(), CodeKind::MAGLEV);
-    let function = direct_handle_tagged::<JSFunction, Tagged<JSFunction>>(
-        JavaScriptFrame::function(frame as *const JavaScriptFrame),
-        isolate,
-    );
+    let function = direct_handle_tagged::<JSFunction, _, Handle_2<JSFunction>>(frame.function(), isolate);
     compile_optimized_osr_from_maglev(isolate, function, osr_offset)
 }
 
 pub unsafe fn runtime_compile_optimized_osr_from_maglev_inlined(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_compile_optimized_osr_from_maglev_inlined_impl(args, isolate).base.ptr()
+    runtime_compile_optimized_osr_from_maglev_inlined_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_compile_optimized_osr_from_maglev_inlined_impl(
     args: RuntimeArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(2, args.length());
     // DCHECK(v8_flags.use_osr);
     let osr_offset = BytecodeOffset::new(args.positive_smi_value_at(0) as i32);
-    let function = DirectHandle::from_handle(args.at::<JSFunction>(1));
+    let function = <DirectHandle<JSFunction>>::from_handle(args.at::<JSFunction, Handle_2<JSFunction>>(1));
     rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
-    let frame = MaglevFrame::cast(JavaScriptStackFrameIterator::frame(it) as *mut StackFrame);
+    let frame = MaglevFrame::cast(it.frame().cast());
     // DCHECK_EQ(frame->lookup_code()->kind(), CodeKind::MAGLEV);
-    if function.deref().base.base.ne(JavaScriptFrame::function(frame as *const JavaScriptFrame).base.base) {
+    if function.deref().base.base.ne(frame.function().base.base) {
         // We are OSRing an inlined function. Mark the top frame one for
         // optimization.
-        if !JSFunction::active_tier_is_turbofan(
-            JavaScriptFrame::function(frame as *const JavaScriptFrame).arrow(),
-            IsolateForSandbox::new(isolate),
-        ) {
-            TieringManager::mark_for_turbo_fan_optimization(
-                Isolate::tiering_manager(isolate),
-                JavaScriptFrame::function(frame as *const JavaScriptFrame),
-            );
+        if !frame.function().active_tier_is_turbofan(IsolateForSandbox::from_isolate(isolate)) {
+            isolate.tiering_manager().mark_for_turbo_fan_optimization(frame.function());
         }
     }
     compile_optimized_osr_from_maglev(isolate, function, osr_offset)
@@ -1342,38 +1247,38 @@ pub unsafe fn runtime_compile_optimized_osr_from_maglev_inlined_impl(
 
 pub unsafe fn runtime_log_or_trace_optimized_osr_entry(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_log_or_trace_optimized_osr_entry_impl(args, isolate).base.ptr()
+    runtime_log_or_trace_optimized_osr_entry_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_log_or_trace_optimized_osr_entry_impl(
     args: RuntimeArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(0, args.length());
     check_3!(V8_FLAGS.log_or_trace_osr, c"v8_flags.log_or_trace_osr");
     let mut osr_offset = BytecodeOffset::none();
-    let mut function = Handle::<JSFunction>::new();
-    get_osr_offset_and_function_for_osr(isolate, &raw mut osr_offset, &raw mut function);
+    let mut function = Handle_2::<JSFunction>::new();
+    get_osr_offset_and_function_for_osr(isolate, osr_offset.p(), function.p());
     if V8_FLAGS.trace_osr.to_value() {
         printf_io_file(
-            CodeTracerScope::file(&rt::scoped(CodeTracerScope::new(Isolate::get_code_tracer(isolate))).0),
-            c"[OSR - entry. function: %s, osr offset: %d]\n".as_ptr(),
-            rt::va!(rt::scoped(JSFunction::debug_name_c_str(function.arrow().arrow())).0.get(), osr_offset.to_int()),
+            rt::scoped(CodeTracerScope::new(isolate.get_code_tracer())).0.file(),
+            c"[OSR - entry. function: %s, osr offset: %d]\n".p(),
+            rt::va!(rt::scoped(function.debug_name_c_str()).0.get(), osr_offset.to_int()),
         );
     }
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
 pub unsafe fn compile_global_eval(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     source_object: Handle<Object>,
     outer_info: DirectHandle<SharedFunctionInfo>,
     language_mode: LanguageMode,
@@ -1381,66 +1286,63 @@ pub unsafe fn compile_global_eval(
     eval_position: i32,
     private_name_lookup_skips_outer_class: bool,
 ) -> TaggedObject {
-    let native_context = DirectHandle::from_handle(Isolate::native_context(isolate));
+    let native_context = <DirectHandle<NativeContext>>::from_handle(isolate.native_context());
     // Check if native context allows code generation from
     // strings. Throw an exception if it doesn't.
     let pair { first: source, second: unknown_object } =
         Compiler::validate_dynamic_compilation_source(isolate, native_context, source_object, false);
     // If the argument is an unhandled string time, bounce to GlobalEval.
     if unknown_object {
-        return TaggedObject::from_tagged_impl(
-            Context::global_eval_fun(native_context.arrow().arrow().arrow() as *const Context).base.base,
-        );
+        return TaggedObject::from_tagged_impl(native_context.global_eval_fun().base.base);
     }
     if source.is_null() {
-        let error_message = Context::error_message_for_code_generation_from_strings(
-            native_context.arrow().arrow().arrow() as *mut Context,
+        let error_message = native_context.error_message_for_code_generation_from_strings();
+        let mut error = DirectHandle::<Object, Handle<Object>>::new();
+        let maybe_error = MaybeDirectHandle::<Object>::from_handle::<JSObject, _>(
+            isolate.factory().new_eval_error_with_args_object(MessageTemplate::CodeGenFromStrings, error_message),
         );
-        let mut error = DirectHandle::<Object>::new();
-        let maybe_error = MaybeDirectHandle::<Object>::from_handle(Factory::new_eval_error_with_args_object(
-            Isolate::factory(isolate),
-            MessageTemplate::CodeGenFromStrings,
-            error_message,
-        ));
-        if maybe_error.to_handle(&raw mut error) {
-            Isolate::throw(isolate, error.deref_object(), ptr::null_mut(), false);
+        if maybe_error.to_handle_direct_handle_ptr(error.p()) {
+            isolate.throw(error.deref_object(), Ptr::null(), false);
         }
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     // Deal with a normal eval call with a string argument. Compile it
     // and return the compiled function bound in the local context.
-    let mut compiled = DirectHandle::<JSFunction>::new();
-    let context = DirectHandle::with_object(Isolate::context(isolate), isolate);
+    let mut compiled = <DirectHandle<JSFunction>>::new();
+    let context = <DirectHandle<Context>>::with_object(isolate.context(), isolate);
     if !is_2::<NativeContext, _, _, CastTraitsNativeContext, _>(context.deref()) {
-        let script = cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
-            outer_info.arrow().arrow().arrow(),
-        ));
-        let array = Script::infos(script.arrow());
+        let script = cast::<Script, HeapObject, _, Tagged<Script>>(outer_info.script());
+        let array = script.infos();
         let mut stored_info = <Tagged<ScopeInfo>>::new();
-        if <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(array.arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>, eval_scope_info_index as u32).base.get_heap_object_if_weak_isolate::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK_WEAK }>(isolate, &raw mut stored_info as *mut TaggedHeapObject) {
-            let _cmp = cmp_eq_impl_tagged(stored_info, Context::scope_info(context.arrow().arrow().arrow()));
-            rt::check!(_cmp, v8_fatal, c"stored_info == context->scope_info()");
+        if array.get(eval_scope_info_index as u32).get_heap_object_if_weak_isolate::<{
+            TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK_WEAK
+        }>(isolate, stored_info.p().cast())
+        {
+            check_eq_5!(stored_info, context.scope_info(), c"stored_info == context->scope_info()");
         } else {
-            let _cmp = cmp_eq_impl_tagged(SharedFunctionInfo::get_outer_scope_info(outer_info.arrow().arrow().arrow()), Context::scope_info(context.arrow().arrow().arrow()));
-            rt::check!(_cmp, v8_fatal, c"outer_info->GetOuterScopeInfo() == context->scope_info()");
+            check_eq_5!(
+                outer_info.get_outer_scope_info(),
+                context.scope_info(),
+                c"outer_info->GetOuterScopeInfo() == context->scope_info()"
+            );
         }
     }
-    assign_return_on_exception_value!(
-        &raw mut compiled,
-        Compiler::get_function_from_eval(
-            isolate,
-            source.to_handle_checked(),
-            outer_info,
-            context,
-            language_mode,
-            COMPILE_GLOBAL_EVAL_RESTRICTION,
-            NO_SOURCE_POSITION,
-            eval_position,
-            ParsingWhileDebugging::No,
-            private_name_lookup_skips_outer_class
-        ),
-        TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
-    );
+    if !Compiler::get_function_from_eval(
+        isolate,
+        source.to_handle_checked(),
+        outer_info,
+        context,
+        language_mode,
+        COMPILE_GLOBAL_EVAL_RESTRICTION,
+        NO_SOURCE_POSITION,
+        eval_position,
+        ParsingWhileDebugging::No,
+        private_name_lookup_skips_outer_class,
+    )
+    .to(compiled.p())
+    {
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
+    }
     TaggedObject::from_tagged_impl(compiled.deref().base.base)
 }
 
@@ -1450,28 +1352,23 @@ pub const COMPILE_GLOBAL_EVAL_RESTRICTION: ParseRestriction = ParseRestriction::
 
 pub unsafe fn runtime_resolve_possibly_direct_eval(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_resolve_possibly_direct_eval_impl(args, isolate).base.ptr()
+    runtime_resolve_possibly_direct_eval_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_resolve_possibly_direct_eval_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_resolve_possibly_direct_eval_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(6, args.length());
-    let callee = DirectHandle::from_handle(args.at::<Object>(0));
+    let callee = DirectHandle::<Object, Handle<Object>>::from_handle(args.at::<Object, Handle<Object>>(0));
     // If "eval" didn't refer to the original GlobalEval, it's not a
     // direct call to eval.
-    if callee.deref_object().base.ne(Context::global_eval_fun(
-        Isolate::native_context(isolate).arrow().arrow() as *const Context
-    )
-    .base
-    .base)
-    {
+    if callee.deref_object().ne(isolate.native_context().global_eval_fun().base.base) {
         return callee.deref_object();
     }
     let eval_flags = args.smi_value_at(3);
@@ -1480,10 +1377,13 @@ pub unsafe fn runtime_resolve_possibly_direct_eval_impl(args: RuntimeArguments, 
     );
     let private_name_lookup_skips_outer_class =
         <BitField<bool, 1, 1>>::decode::<{ <BitField<bool, 1, 1>>::MASK_BOOL }>(eval_flags as u32);
-    let outer_info = DirectHandle::with_object(JSFunction::shared(args.at::<JSFunction>(2).arrow().arrow()), isolate);
+    let outer_info = <DirectHandle<SharedFunctionInfo>>::with_object(
+        args.at::<JSFunction, Handle_2<JSFunction>>(2).shared(),
+        isolate,
+    );
     compile_global_eval(
         isolate,
-        args.at::<Object>(1),
+        args.at::<Object, Handle<Object>>(1),
         outer_info,
         language_mode,
         args.smi_value_at(4),
@@ -1494,24 +1394,24 @@ pub unsafe fn runtime_resolve_possibly_direct_eval_impl(args: RuntimeArguments, 
 
 pub unsafe fn runtime_patch_compare_op_baseline_code(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_patch_compare_op_baseline_code_impl(args, isolate).base.ptr()
+    runtime_patch_compare_op_baseline_code_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_patch_compare_op_baseline_code_impl(
     args: RuntimeArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_3!(V8_FLAGS.sparkplug_plus, c"v8_flags.sparkplug_plus");
     // DCHECK_EQ(4, args.length());
-    let compare_result = DirectHandle::from_handle(args.at::<Boolean>(1));
+    let compare_result = <DirectHandle<Boolean>>::from_handle(args.at::<Boolean, Handle_2<Boolean>>(1));
     try_patch_compare_op_baseline_code(
         isolate,
         update_embedded_feedback_and_get_current::<CompareOperationFeedback>(args),
@@ -1521,48 +1421,48 @@ pub unsafe fn runtime_patch_compare_op_baseline_code_impl(
 
 pub unsafe fn runtime_patch_compare_op_baseline_code_and_throw(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_patch_compare_op_baseline_code_and_throw_impl(args, isolate).base.ptr()
+    runtime_patch_compare_op_baseline_code_and_throw_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_patch_compare_op_baseline_code_and_throw_impl(
     args: RuntimeArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_3!(V8_FLAGS.sparkplug_plus, c"v8_flags.sparkplug_plus");
     // DCHECK_EQ(4, args.length());
-    let exception = DirectHandle::from_handle(args.at::<Object>(1));
+    let exception = DirectHandle::<Object, Handle<Object>>::from_handle(args.at::<Object, Handle<Object>>(1));
     try_patch_compare_op_baseline_code(
         isolate,
         update_embedded_feedback_and_get_current::<CompareOperationFeedback>(args),
     );
-    Isolate::re_throw(isolate, exception.deref_object())
+    isolate.re_throw(exception.deref_object())
 }
 
 pub unsafe fn runtime_patch_binop_baseline_code(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_patch_binop_baseline_code_impl(args, isolate).base.ptr()
+    runtime_patch_binop_baseline_code_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_patch_binop_baseline_code_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_patch_binop_baseline_code_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_3!(V8_FLAGS.sparkplug_plus, c"v8_flags.sparkplug_plus");
     // DCHECK_EQ(4, args.length());
-    let result = DirectHandle::from_handle(args.at::<Object>(1));
+    let result = DirectHandle::<Object, Handle<Object>>::from_handle(args.at::<Object, Handle<Object>>(1));
     try_patch_binary_op_baseline_code(
         isolate,
         update_embedded_feedback_and_get_current::<BinaryOperationFeedback>(args),
@@ -1572,48 +1472,48 @@ pub unsafe fn runtime_patch_binop_baseline_code_impl(args: RuntimeArguments, iso
 
 pub unsafe fn runtime_patch_binop_baseline_code_and_throw(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_patch_binop_baseline_code_and_throw_impl(args, isolate).base.ptr()
+    runtime_patch_binop_baseline_code_and_throw_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_patch_binop_baseline_code_and_throw_impl(
     args: RuntimeArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_3!(V8_FLAGS.sparkplug_plus, c"v8_flags.sparkplug_plus");
     // DCHECK_EQ(4, args.length());
-    let exception = DirectHandle::from_handle(args.at::<Object>(1));
+    let exception = DirectHandle::<Object, Handle<Object>>::from_handle(args.at::<Object, Handle<Object>>(1));
     try_patch_binary_op_baseline_code(
         isolate,
         update_embedded_feedback_and_get_current::<BinaryOperationFeedback>(args),
     );
-    Isolate::re_throw(isolate, exception.deref_object())
+    isolate.re_throw(exception.deref_object())
 }
 
 pub unsafe fn runtime_patch_unary_op_baseline_code(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_patch_unary_op_baseline_code_impl(args, isolate).base.ptr()
+    runtime_patch_unary_op_baseline_code_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_patch_unary_op_baseline_code_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_patch_unary_op_baseline_code_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_3!(V8_FLAGS.sparkplug_plus, c"v8_flags.sparkplug_plus");
     // DCHECK_EQ(4, args.length());
-    let result = DirectHandle::from_handle(args.at::<Object>(1));
+    let result = DirectHandle::<Object, Handle<Object>>::from_handle(args.at::<Object, Handle<Object>>(1));
     try_patch_unary_op_baseline_code(
         isolate,
         update_embedded_feedback_and_get_current::<BinaryOperationFeedback>(args),
@@ -1623,29 +1523,29 @@ pub unsafe fn runtime_patch_unary_op_baseline_code_impl(args: RuntimeArguments, 
 
 pub unsafe fn runtime_patch_unary_op_baseline_code_and_throw(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_patch_unary_op_baseline_code_and_throw_impl(args, isolate).base.ptr()
+    runtime_patch_unary_op_baseline_code_and_throw_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_patch_unary_op_baseline_code_and_throw_impl(
     args: RuntimeArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     check_3!(V8_FLAGS.sparkplug_plus, c"v8_flags.sparkplug_plus");
     // DCHECK_EQ(4, args.length());
-    let exception = DirectHandle::from_handle(args.at::<Object>(1));
+    let exception = DirectHandle::<Object, Handle<Object>>::from_handle(args.at::<Object, Handle<Object>>(1));
     try_patch_unary_op_baseline_code(
         isolate,
         update_embedded_feedback_and_get_current::<BinaryOperationFeedback>(args),
     );
-    Isolate::re_throw(isolate, exception.deref_object())
+    isolate.re_throw(exception.deref_object())
 }
 
 #[cfg(feature = "libv8.so")]

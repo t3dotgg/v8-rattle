@@ -39,6 +39,7 @@ use crate::lib::absl::random::internal::generate_real::{
 };
 use crate::lib::math::{isfinite, isfinite_f64};
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
+use rt::{Place as _, Ptr, Text as _};
 
 /// absl::uniform_real_distribution<T>
 ///
@@ -79,10 +80,10 @@ impl uniform_real_distribution_param_type<f64> {
     }
 
     #[inline]
-    pub unsafe fn a(this: *const Self) -> f64 { (*this).lo }
+    pub unsafe fn a(&self) -> f64 { self.lo }
 
     #[inline]
-    pub unsafe fn b(this: *const Self) -> f64 { (*this).hi }
+    pub unsafe fn b(&self) -> f64 { self.hi }
 }
 
 impl uniform_real_distribution_param_type<f32> {
@@ -121,12 +122,12 @@ impl<RealType: Copy> uniform_real_distribution<RealType> {
     }
 
     #[inline]
-    pub unsafe fn call<URBG: Copy>(this: *mut Self, gen_: *mut URBG) -> RealType
+    pub unsafe fn call<URBG: Copy>(&self, gen_: Ptr<URBG>) -> RealType
     where
         Self: Call<URBG, RealType>,
     {
         // NOLINT(runtime/references)
-        <Self as Call<URBG, RealType>>::call(this, gen_, &raw const (*this).param)
+        <Self as Call<URBG, RealType>>::call(self, gen_, self.param.p())
     }
 }
 
@@ -146,31 +147,24 @@ where
 }
 
 pub trait Call<URBG, RealType>: Sized {
-    unsafe fn call(
-        this: *mut Self,
-        gen_: *mut URBG,
-        p: *const uniform_real_distribution_param_type<RealType>,
-    ) -> RealType;
+    unsafe fn call(&self, gen_: Ptr<URBG>, p: Ptr<uniform_real_distribution_param_type<RealType>>) -> RealType;
 }
 
 impl uniform_real_distribution<f64> {
     pub unsafe fn call_with_param_type<URBG: Copy>(
-        this: *mut Self,
-        gen_: *mut URBG,
-        p: *const uniform_real_distribution_param_type<f64>,
+        &self,
+        gen_: Ptr<URBG>,
+        p: Ptr<uniform_real_distribution_param_type<f64>>,
     ) -> f64
     where
         FastUniformBits<usize>: Generate<URBG, usize>,
     {
         // NOLINT(runtime/references)
         loop {
-            let sample = generate_real_from_bits_generate_positive_tag_f64_include_zero(
-                FastUniformBits::<usize>::call::<URBG>(&raw mut (*this).fast_u64, gen_),
-                0,
-            );
-            let res = uniform_real_distribution_param_type::<f64>::a(p) + sample * (*p).range;
-            if res < uniform_real_distribution_param_type::<f64>::b(p) || (*p).range <= 0.0 || !isfinite_f64((*p).range)
-            {
+            let sample =
+                generate_real_from_bits_generate_positive_tag_f64_include_zero(self.fast_u64.call::<URBG>(gen_), 0);
+            let res = p.a() + sample * p.range;
+            if res < p.b() || p.range <= 0.0 || !isfinite_f64(p.range) {
                 return res;
             }
             // else sample rejected, try again.
@@ -180,18 +174,15 @@ impl uniform_real_distribution<f64> {
 
 impl uniform_real_distribution<f32> {
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        gen_: *mut FuzzingMockStream,
-        p: *const uniform_real_distribution_param_type<f32>,
+        &self,
+        gen_: Ptr<FuzzingMockStream>,
+        p: Ptr<uniform_real_distribution_param_type<f32>>,
     ) -> f32 {
         // NOLINT(runtime/references)
         loop {
-            let sample = generate_real_from_bits_generate_positive_tag_f32_include_zero(
-                FastUniformBits::call(&raw mut (*this).fast_u64, gen_),
-                0,
-            );
-            let res = (*p).a() + sample * (*p).range;
-            if res < (*p).b() || (*p).range <= 0.0 || !isfinite((*p).range) {
+            let sample = generate_real_from_bits_generate_positive_tag_f32_include_zero(self.fast_u64.call(gen_), 0);
+            let res = p.a() + sample * p.range;
+            if res < p.b() || p.range <= 0.0 || !isfinite(p.range) {
                 return res;
             }
             // else sample rejected, try again.
@@ -204,9 +195,9 @@ where
     FastUniformBits<usize>: Generate<URBG, usize>,
 {
     #[inline(always)]
-    unsafe fn call(this: *mut Self, gen_: *mut URBG, p: *const uniform_real_distribution_param_type<f64>) -> f64 {
-        uniform_real_distribution::<f64>::call_with_param_type::<URBG>(this, gen_, p)
+    unsafe fn call(&self, gen_: Ptr<URBG>, p: Ptr<uniform_real_distribution_param_type<f64>>) -> f64 {
+        uniform_real_distribution::<f64>::call_with_param_type::<URBG>(self, gen_, p)
     }
 }
 
-rt::forward!(uniform_real_distribution<f32> as Call<FuzzingMockStream, f32>: call(this: *mut Self, gen_: *mut FuzzingMockStream, p: *const uniform_real_distribution_param_type<f32>) -> f32 = Self::call_with_param_type);
+rt::forward!(uniform_real_distribution<f32> as Call<FuzzingMockStream, f32>: call(&self, gen_: Ptr<FuzzingMockStream>, p: Ptr<uniform_real_distribution_param_type<f32>>) -> f32 = Self::call_with_param_type);

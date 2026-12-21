@@ -17,6 +17,10 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/sys/utsname.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// Structure describing the system and machine.
 #[repr(C)]
 #[derive(Clone, Copy)]

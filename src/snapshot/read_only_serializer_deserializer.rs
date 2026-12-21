@@ -4,10 +4,10 @@
 //
 // From src/snapshot/read-only-serializer-deserializer.h
 
-use std::ptr;
 use crate::src::base::build_config::PAGE_SIZE_BITS;
 use crate::src::base::macros::round_up;
 use crate::src::common::globals::{BITS_PER_BYTE, UINT32_SIZE, UINT8_SIZE};
+use rt::{Place as _, Ptr, Text as _};
 
 // Common functionality for RO serialization and deserialization.
 
@@ -57,16 +57,16 @@ impl Bytecode {
 #[derive(Clone, Copy)]
 pub struct BitSet {
     pub size_in_bits: usize,
-    pub data: *mut u8,
+    pub data: Ptr<u8>,
     pub owns_data: bool,
 }
 
 impl BitSet {
     #[inline]
     pub unsafe fn new(size_in_bits: usize) -> Self {
-        let mut this = Self { size_in_bits, data: ptr::null_mut(), owns_data: false };
-        let n = Self::size_in_bytes(&raw const this);
-        let p = rt::operator_new_array(rt::array_size::<u8>(n, 0)) as *mut u8;
+        let mut this = Self { size_in_bits, data: Ptr::null(), owns_data: false };
+        let n = this.size_in_bytes();
+        let p = rt::operator_new_array(rt::array_size::<u8>(n, 0)).cast::<u8>();
         p.write_bytes(0, n);
         this.data = p;
         this.owns_data = true;
@@ -74,41 +74,39 @@ impl BitSet {
     }
 
     #[inline]
-    pub unsafe fn with_data(data: *mut u8, size_in_bits: usize) -> Self {
+    pub unsafe fn with_data(data: Ptr<u8>, size_in_bits: usize) -> Self {
         Self { size_in_bits, data, owns_data: false }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        if (*this).owns_data {
-            if !(*this).data.is_null() {
-                rt::operator_delete_array((*this).data as *mut rt::c_void);
+    pub unsafe fn destroy(&self) {
+        if self.owns_data {
+            if !self.data.is_null() {
+                rt::operator_delete_array(self.data.cast::<rt::c_void>());
             }
         }
     }
 
     #[inline]
     // DCHECK(0 <= i && i < static_cast<int>(size_in_bits));
-    pub unsafe fn contains(this: *const Self, i: i32) -> bool {
-        (*(*this).data.offset(Self::chunk_index(i) as isize) as u32 & Self::bit_mask(i)) != 0
+    pub unsafe fn contains(&self, i: i32) -> bool {
+        (*self.data.offset(Self::chunk_index(i) as isize) as u32 & Self::bit_mask(i)) != 0
     }
 
     #[inline]
-    pub unsafe fn set(this: *mut Self, i: i32) {
-        rt::dcheck!(0 <= i && i < (*this).size_in_bits as i32);
-        *(*this).data.offset(Self::chunk_index(i) as isize) |= Self::bit_mask(i) as u8;
+    pub unsafe fn set(&self, i: i32) {
+        rt::dcheck!(0 <= i && i < self.size_in_bits as i32);
+        *self.data.offset(Self::chunk_index(i) as isize).m() |= Self::bit_mask(i) as u8;
     }
 
     #[inline]
-    pub unsafe fn size_in_bits(this: *const Self) -> usize { (*this).size_in_bits }
+    pub unsafe fn size_in_bits(&self) -> usize { self.size_in_bits }
 
     #[inline]
-    pub unsafe fn size_in_bytes(this: *const Self) -> usize {
-        round_up::<8>((*this).size_in_bits) / BITS_PER_BYTE as usize
-    }
+    pub unsafe fn size_in_bytes(&self) -> usize { round_up::<8>(self.size_in_bits) / BITS_PER_BYTE as usize }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *const u8 { (*this).data }
+    pub unsafe fn data(&self) -> Ptr<u8> { self.data }
 
     pub const BITS_PER_CHUNK: i32 = UINT8_SIZE * BITS_PER_BYTE;
 
@@ -124,7 +122,7 @@ impl BitSet {
 
 impl rt::Destroy for BitSet {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BitSet) { BitSet::destroy(this) }
+    unsafe fn destroy(this: *mut BitSet) { BitSet::destroy(&*this) }
 }
 
 /// Tagged slots need relocation after deserialization when V8_STATIC_ROOTS is
@@ -143,14 +141,18 @@ impl EncodedTagged {
     pub unsafe fn page_index(&self) -> u32 { rt::bits_get(&raw const self.bits, 0, 14) as u32 }
 
     #[inline(always)]
-    pub unsafe fn set_page_index(&mut self, value: u32) { rt::bits_set(&raw mut self.bits, 0, 14, value as u32) }
+    pub unsafe fn set_page_index(&self, value: u32) {
+        rt::bits_set((&raw const self.bits).cast_mut(), 0, 14, value as u32)
+    }
 
     /// Shifted by TAGGED_SIZE_LOG2.
     #[inline(always)]
     pub unsafe fn offset(&self) -> u32 { rt::bits_get(&raw const self.bits, 14, 18) as u32 }
 
     #[inline(always)]
-    pub unsafe fn set_offset(&mut self, value: u32) { rt::bits_set(&raw mut self.bits, 14, 18, value as u32) }
+    pub unsafe fn set_offset(&self, value: u32) {
+        rt::bits_set((&raw const self.bits).cast_mut(), 14, 18, value as u32)
+    }
 }
 
 impl EncodedTagged {
@@ -163,7 +165,7 @@ impl EncodedTagged {
 
     #[inline]
     pub unsafe fn new(page_index: u32, offset: u32) -> Self {
-        let mut this = Self { bits: 0 };
+        let this = Self { bits: 0 };
         this.set_page_index(page_index);
         this.set_offset(offset);
         rt::dcheck!((page_index as usize) < 1 << Self::PAGE_INDEX_BITS);
@@ -172,13 +174,13 @@ impl EncodedTagged {
     }
 
     #[inline]
-    pub unsafe fn to_uint32(this: *const Self) -> u32 {
+    pub unsafe fn to_uint32(&self) -> u32 {
         const { assert!(Self::SIZE == UINT32_SIZE) };
-        *(this as *const u32)
+        *self.p().cast::<u32>()
     }
 
     #[inline]
-    pub unsafe fn from_address(address: usize) -> Self { *(address as *mut Self) }
+    pub unsafe fn from_address(address: usize) -> Self { *Ptr::new(address as *mut Self) }
 }
 
 const _: () = assert!(EncodedTagged::SIZE as usize == size_of::<EncodedTagged>());
@@ -194,34 +196,36 @@ impl EncodedExternalReference {
     pub unsafe fn tag(&self) -> u32 { rt::bits_get(&raw const self.bits, 0, 8) as u32 }
 
     #[inline(always)]
-    pub unsafe fn set_tag(&mut self, value: u32) { rt::bits_set(&raw mut self.bits, 0, 8, value as u32) }
+    pub unsafe fn set_tag(&self, value: u32) { rt::bits_set((&raw const self.bits).cast_mut(), 0, 8, value as u32) }
 
     #[inline(always)]
     pub unsafe fn is_api_reference(&self) -> u32 { rt::bits_get(&raw const self.bits, 8, 1) as u32 }
 
     #[inline(always)]
-    pub unsafe fn set_is_api_reference(&mut self, value: u32) { rt::bits_set(&raw mut self.bits, 8, 1, value as u32) }
+    pub unsafe fn set_is_api_reference(&self, value: u32) {
+        rt::bits_set((&raw const self.bits).cast_mut(), 8, 1, value as u32)
+    }
 
     #[inline(always)]
     pub unsafe fn index(&self) -> u32 { rt::bits_get(&raw const self.bits, 9, 23) as u32 }
 
     #[inline(always)]
-    pub unsafe fn set_index(&mut self, value: u32) { rt::bits_set(&raw mut self.bits, 9, 23, value as u32) }
+    pub unsafe fn set_index(&self, value: u32) { rt::bits_set((&raw const self.bits).cast_mut(), 9, 23, value as u32) }
 }
 
 impl EncodedExternalReference {
     #[inline]
-    pub unsafe fn to_uint32(this: *const Self) -> u32 { *(this as *const u32) }
+    pub unsafe fn to_uint32(&self) -> u32 { *self.p().cast::<u32>() }
 
     #[inline]
-    pub unsafe fn from_uint32(mut v: u32) -> Self { *(&raw mut v as *mut Self) }
+    pub unsafe fn from_uint32(mut v: u32) -> Self { *v.p().cast::<Self>() }
 
     /// This ctor is needed to convert parameter types. We can't use bool/uint32_t
     /// as underlying member types since that messes with field packing on
     /// windows.
     #[inline]
     pub unsafe fn new(tag: u16, is_api_reference: bool, index: u32) -> Self {
-        let mut this = Self { bits: 0 };
+        let this = Self { bits: 0 };
         this.set_tag(tag as u32);
         this.set_is_api_reference(is_api_reference as u32);
         this.set_index(index);

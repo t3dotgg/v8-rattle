@@ -2,6 +2,9 @@
 
 use crate::src::codegen::interface_descriptors::{MAX_TFS_BUILTIN_REGISTER_PARAMS, StaticCallInterfaceDescriptor};
 use crate::src::compiler::turboshaft::wasm_wrappers::New;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[cfg(feature = "cctest")]
 #[repr(C)]
@@ -9,6 +12,9 @@ use crate::src::compiler::turboshaft::wasm_wrappers::New;
 pub struct FlattenIntoArrayWithMapFnDescriptor {
     pub base: StaticCallInterfaceDescriptor<FlattenIntoArrayWithMapFnDescriptor>,
 }
+
+#[cfg(feature = "cctest")]
+rt::derives!(FlattenIntoArrayWithMapFnDescriptor, base: StaticCallInterfaceDescriptor<FlattenIntoArrayWithMapFnDescriptor>);
 
 #[cfg(feature = "cctest")]
 #[repr(i32)]
@@ -44,6 +50,8 @@ pub struct BigIntAddNoThrowDescriptor {
     pub base: StaticCallInterfaceDescriptor<BigIntAddNoThrowDescriptor>,
 }
 
+rt::derives!(BigIntAddNoThrowDescriptor, base: StaticCallInterfaceDescriptor<BigIntAddNoThrowDescriptor>);
+
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum BigIntAddNoThrowDescriptorParameterIndices {
@@ -67,11 +75,15 @@ pub struct BigIntSubtractNoThrowDescriptor {
     pub base: StaticCallInterfaceDescriptor<BigIntSubtractNoThrowDescriptor>,
 }
 
+rt::derives!(BigIntSubtractNoThrowDescriptor, base: StaticCallInterfaceDescriptor<BigIntSubtractNoThrowDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BigIntMultiplyNoThrowDescriptor {
     pub base: StaticCallInterfaceDescriptor<BigIntMultiplyNoThrowDescriptor>,
 }
+
+rt::derives!(BigIntMultiplyNoThrowDescriptor, base: StaticCallInterfaceDescriptor<BigIntMultiplyNoThrowDescriptor>);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -79,11 +91,15 @@ pub struct BigIntDivideNoThrowDescriptor {
     pub base: StaticCallInterfaceDescriptor<BigIntDivideNoThrowDescriptor>,
 }
 
+rt::derives!(BigIntDivideNoThrowDescriptor, base: StaticCallInterfaceDescriptor<BigIntDivideNoThrowDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BigIntModulusNoThrowDescriptor {
     pub base: StaticCallInterfaceDescriptor<BigIntModulusNoThrowDescriptor>,
 }
+
+rt::derives!(BigIntModulusNoThrowDescriptor, base: StaticCallInterfaceDescriptor<BigIntModulusNoThrowDescriptor>);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -91,11 +107,15 @@ pub struct BigIntBitwiseAndNoThrowDescriptor {
     pub base: StaticCallInterfaceDescriptor<BigIntBitwiseAndNoThrowDescriptor>,
 }
 
+rt::derives!(BigIntBitwiseAndNoThrowDescriptor, base: StaticCallInterfaceDescriptor<BigIntBitwiseAndNoThrowDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BigIntBitwiseOrNoThrowDescriptor {
     pub base: StaticCallInterfaceDescriptor<BigIntBitwiseOrNoThrowDescriptor>,
 }
+
+rt::derives!(BigIntBitwiseOrNoThrowDescriptor, base: StaticCallInterfaceDescriptor<BigIntBitwiseOrNoThrowDescriptor>);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -103,11 +123,15 @@ pub struct BigIntBitwiseXorNoThrowDescriptor {
     pub base: StaticCallInterfaceDescriptor<BigIntBitwiseXorNoThrowDescriptor>,
 }
 
+rt::derives!(BigIntBitwiseXorNoThrowDescriptor, base: StaticCallInterfaceDescriptor<BigIntBitwiseXorNoThrowDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BigIntShiftLeftNoThrowDescriptor {
     pub base: StaticCallInterfaceDescriptor<BigIntShiftLeftNoThrowDescriptor>,
 }
+
+rt::derives!(BigIntShiftLeftNoThrowDescriptor, base: StaticCallInterfaceDescriptor<BigIntShiftLeftNoThrowDescriptor>);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -115,11 +139,15 @@ pub struct BigIntShiftRightNoThrowDescriptor {
     pub base: StaticCallInterfaceDescriptor<BigIntShiftRightNoThrowDescriptor>,
 }
 
+rt::derives!(BigIntShiftRightNoThrowDescriptor, base: StaticCallInterfaceDescriptor<BigIntShiftRightNoThrowDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BigIntEqualDescriptor {
     pub base: StaticCallInterfaceDescriptor<BigIntEqualDescriptor>,
 }
+
+rt::derives!(BigIntEqualDescriptor, base: StaticCallInterfaceDescriptor<BigIntEqualDescriptor>);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -144,17 +172,23 @@ pub struct BigIntLessThanDescriptor {
     pub base: StaticCallInterfaceDescriptor<BigIntLessThanDescriptor>,
 }
 
+rt::derives!(BigIntLessThanDescriptor, base: StaticCallInterfaceDescriptor<BigIntLessThanDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BigIntLessThanOrEqualDescriptor {
     pub base: StaticCallInterfaceDescriptor<BigIntLessThanOrEqualDescriptor>,
 }
 
+rt::derives!(BigIntLessThanOrEqualDescriptor, base: StaticCallInterfaceDescriptor<BigIntLessThanOrEqualDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BigIntUnaryMinusDescriptor {
     pub base: StaticCallInterfaceDescriptor<BigIntUnaryMinusDescriptor>,
 }
+
+rt::derives!(BigIntUnaryMinusDescriptor, base: StaticCallInterfaceDescriptor<BigIntUnaryMinusDescriptor>);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -178,6 +212,8 @@ pub struct ToStringDescriptor {
     pub base: StaticCallInterfaceDescriptor<ToStringDescriptor>,
 }
 
+rt::derives!(ToStringDescriptor, base: StaticCallInterfaceDescriptor<ToStringDescriptor>);
+
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ToStringDescriptorParameterIndices {
@@ -200,11 +236,15 @@ pub struct ToStringConvertSymbolDescriptor {
     pub base: StaticCallInterfaceDescriptor<ToStringConvertSymbolDescriptor>,
 }
 
+rt::derives!(ToStringConvertSymbolDescriptor, base: StaticCallInterfaceDescriptor<ToStringConvertSymbolDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FastNewClosureBaselineDescriptor {
     pub base: StaticCallInterfaceDescriptor<FastNewClosureBaselineDescriptor>,
 }
+
+rt::derives!(FastNewClosureBaselineDescriptor, base: StaticCallInterfaceDescriptor<FastNewClosureBaselineDescriptor>);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -229,6 +269,8 @@ pub struct FastNewFunctionContextEvalDescriptor {
     pub base: StaticCallInterfaceDescriptor<FastNewFunctionContextEvalDescriptor>,
 }
 
+rt::derives!(FastNewFunctionContextEvalDescriptor, base: StaticCallInterfaceDescriptor<FastNewFunctionContextEvalDescriptor>);
+
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum FastNewFunctionContextEvalDescriptorParameterIndices {
@@ -251,6 +293,8 @@ impl FastNewFunctionContextEvalDescriptor {
 pub struct FastNewFunctionContextFunctionDescriptor {
     pub base: StaticCallInterfaceDescriptor<FastNewFunctionContextFunctionDescriptor>,
 }
+
+rt::derives!(FastNewFunctionContextFunctionDescriptor, base: StaticCallInterfaceDescriptor<FastNewFunctionContextFunctionDescriptor>);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -275,11 +319,15 @@ pub struct FastNewFunctionContextFunctionWithCellsDescriptor {
     pub base: StaticCallInterfaceDescriptor<FastNewFunctionContextFunctionWithCellsDescriptor>,
 }
 
+rt::derives!(FastNewFunctionContextFunctionWithCellsDescriptor, base: StaticCallInterfaceDescriptor<FastNewFunctionContextFunctionWithCellsDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateRegExpLiteralDescriptor {
     pub base: StaticCallInterfaceDescriptor<CreateRegExpLiteralDescriptor>,
 }
+
+rt::derives!(CreateRegExpLiteralDescriptor, base: StaticCallInterfaceDescriptor<CreateRegExpLiteralDescriptor>);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -306,6 +354,8 @@ pub struct CreateShallowArrayLiteralDescriptor {
     pub base: StaticCallInterfaceDescriptor<CreateShallowArrayLiteralDescriptor>,
 }
 
+rt::derives!(CreateShallowArrayLiteralDescriptor, base: StaticCallInterfaceDescriptor<CreateShallowArrayLiteralDescriptor>);
+
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum CreateShallowArrayLiteralDescriptorParameterIndices {
@@ -331,11 +381,15 @@ pub struct CreateEmptyArrayLiteralDescriptor {
     pub base: StaticCallInterfaceDescriptor<CreateEmptyArrayLiteralDescriptor>,
 }
 
+rt::derives!(CreateEmptyArrayLiteralDescriptor, base: StaticCallInterfaceDescriptor<CreateEmptyArrayLiteralDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateShallowObjectLiteralDescriptor {
     pub base: StaticCallInterfaceDescriptor<CreateShallowObjectLiteralDescriptor>,
 }
+
+rt::derives!(CreateShallowObjectLiteralDescriptor, base: StaticCallInterfaceDescriptor<CreateShallowObjectLiteralDescriptor>);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -362,17 +416,23 @@ pub struct CreateEmptyLiteralObjectDescriptor {
     pub base: StaticCallInterfaceDescriptor<CreateEmptyLiteralObjectDescriptor>,
 }
 
+rt::derives!(CreateEmptyLiteralObjectDescriptor, base: StaticCallInterfaceDescriptor<CreateEmptyLiteralObjectDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ToNumericDescriptor {
     pub base: StaticCallInterfaceDescriptor<ToNumericDescriptor>,
 }
 
+rt::derives!(ToNumericDescriptor, base: StaticCallInterfaceDescriptor<ToNumericDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NumberToStringDescriptor {
     pub base: StaticCallInterfaceDescriptor<NumberToStringDescriptor>,
 }
+
+rt::derives!(NumberToStringDescriptor, base: StaticCallInterfaceDescriptor<NumberToStringDescriptor>);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -392,6 +452,8 @@ pub struct SmiToStringDescriptor {
     pub base: StaticCallInterfaceDescriptor<SmiToStringDescriptor>,
 }
 
+rt::derives!(SmiToStringDescriptor, base: StaticCallInterfaceDescriptor<SmiToStringDescriptor>);
+
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum SmiToStringDescriptorParameterIndices {
@@ -409,6 +471,8 @@ impl SmiToStringDescriptorParameterIndices {
 pub struct Int32ToStringDescriptor {
     pub base: StaticCallInterfaceDescriptor<Int32ToStringDescriptor>,
 }
+
+rt::derives!(Int32ToStringDescriptor, base: StaticCallInterfaceDescriptor<Int32ToStringDescriptor>);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -428,6 +492,8 @@ pub struct ToBooleanDescriptor {
     pub base: StaticCallInterfaceDescriptor<ToBooleanDescriptor>,
 }
 
+rt::derives!(ToBooleanDescriptor, base: StaticCallInterfaceDescriptor<ToBooleanDescriptor>);
+
 impl ToBooleanDescriptor {
     pub const NO_CONTEXT: bool = true;
 }
@@ -438,6 +504,8 @@ pub struct ToBooleanForBaselineJumpDescriptor {
     pub base: StaticCallInterfaceDescriptor<ToBooleanForBaselineJumpDescriptor>,
 }
 
+rt::derives!(ToBooleanForBaselineJumpDescriptor, base: StaticCallInterfaceDescriptor<ToBooleanForBaselineJumpDescriptor>);
+
 impl ToBooleanForBaselineJumpDescriptor {
     pub const NO_CONTEXT: bool = true;
 }
@@ -447,6 +515,8 @@ impl ToBooleanForBaselineJumpDescriptor {
 pub struct ToNameDescriptor {
     pub base: StaticCallInterfaceDescriptor<ToNameDescriptor>,
 }
+
+rt::derives!(ToNameDescriptor, base: StaticCallInterfaceDescriptor<ToNameDescriptor>);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -470,6 +540,8 @@ pub struct ToObjectDescriptor {
     pub base: StaticCallInterfaceDescriptor<ToObjectDescriptor>,
 }
 
+rt::derives!(ToObjectDescriptor, base: StaticCallInterfaceDescriptor<ToObjectDescriptor>);
+
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ToObjectDescriptorParameterIndices {
@@ -492,11 +564,15 @@ pub struct IncBlockCounterDescriptor {
     pub base: StaticCallInterfaceDescriptor<IncBlockCounterDescriptor>,
 }
 
+rt::derives!(IncBlockCounterDescriptor, base: StaticCallInterfaceDescriptor<IncBlockCounterDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GetTemplateObjectDescriptor {
     pub base: StaticCallInterfaceDescriptor<GetTemplateObjectDescriptor>,
 }
+
+rt::derives!(GetTemplateObjectDescriptor, base: StaticCallInterfaceDescriptor<GetTemplateObjectDescriptor>);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -522,6 +598,8 @@ impl GetTemplateObjectDescriptor {
 pub struct ForInNextDescriptor {
     pub base: StaticCallInterfaceDescriptor<ForInNextDescriptor>,
 }
+
+rt::derives!(ForInNextDescriptor, base: StaticCallInterfaceDescriptor<ForInNextDescriptor>);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -550,6 +628,8 @@ pub struct GetImportMetaObjectBaselineDescriptor {
     pub base: StaticCallInterfaceDescriptor<GetImportMetaObjectBaselineDescriptor>,
 }
 
+rt::derives!(GetImportMetaObjectBaselineDescriptor, base: StaticCallInterfaceDescriptor<GetImportMetaObjectBaselineDescriptor>);
+
 impl GetImportMetaObjectBaselineDescriptor {
     pub const NO_CONTEXT: bool = true;
 }
@@ -559,6 +639,8 @@ impl GetImportMetaObjectBaselineDescriptor {
 pub struct GetIteratorWithFeedbackDescriptor {
     pub base: StaticCallInterfaceDescriptor<GetIteratorWithFeedbackDescriptor>,
 }
+
+rt::derives!(GetIteratorWithFeedbackDescriptor, base: StaticCallInterfaceDescriptor<GetIteratorWithFeedbackDescriptor>);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -585,6 +667,8 @@ pub struct GetIteratorBaselineDescriptor {
     pub base: StaticCallInterfaceDescriptor<GetIteratorBaselineDescriptor>,
 }
 
+rt::derives!(GetIteratorBaselineDescriptor, base: StaticCallInterfaceDescriptor<GetIteratorBaselineDescriptor>);
+
 impl GetIteratorBaselineDescriptor {
     pub const NO_CONTEXT: bool = true;
 }
@@ -594,6 +678,8 @@ impl GetIteratorBaselineDescriptor {
 pub struct CreateAsyncFromSyncIteratorBaselineDescriptor {
     pub base: StaticCallInterfaceDescriptor<CreateAsyncFromSyncIteratorBaselineDescriptor>,
 }
+
+rt::derives!(CreateAsyncFromSyncIteratorBaselineDescriptor, base: StaticCallInterfaceDescriptor<CreateAsyncFromSyncIteratorBaselineDescriptor>);
 
 impl CreateAsyncFromSyncIteratorBaselineDescriptor {
     pub const NO_CONTEXT: bool = true;
@@ -605,17 +691,23 @@ pub struct ForOfNextBaselineDescriptor {
     pub base: StaticCallInterfaceDescriptor<ForOfNextBaselineDescriptor>,
 }
 
+rt::derives!(ForOfNextBaselineDescriptor, base: StaticCallInterfaceDescriptor<ForOfNextBaselineDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayDestructureDescriptor {
     pub base: StaticCallInterfaceDescriptor<ArrayDestructureDescriptor>,
 }
 
+rt::derives!(ArrayDestructureDescriptor, base: StaticCallInterfaceDescriptor<ArrayDestructureDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FulfillPromiseDescriptor {
     pub base: StaticCallInterfaceDescriptor<FulfillPromiseDescriptor>,
 }
+
+rt::derives!(FulfillPromiseDescriptor, base: StaticCallInterfaceDescriptor<FulfillPromiseDescriptor>);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -630,6 +722,7 @@ impl FulfillPromiseDescriptorParameterIndices {
     pub const CONTEXT: Self = Self::ParameterCount;
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl FulfillPromiseDescriptor {
     #[cfg(feature = "builtins")]
     #[inline]
@@ -644,6 +737,9 @@ pub struct RejectPromiseDescriptor {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(RejectPromiseDescriptor, base: StaticCallInterfaceDescriptor<RejectPromiseDescriptor>);
+
+#[cfg(feature = "builtins")]
 impl RejectPromiseDescriptor {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::new(Self::key()) } }
@@ -654,6 +750,8 @@ impl RejectPromiseDescriptor {
 pub struct NewSloppyArgumentsElementsDescriptor {
     pub base: StaticCallInterfaceDescriptor<NewSloppyArgumentsElementsDescriptor>,
 }
+
+rt::derives!(NewSloppyArgumentsElementsDescriptor, base: StaticCallInterfaceDescriptor<NewSloppyArgumentsElementsDescriptor>);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -675,11 +773,15 @@ pub struct NewStrictArgumentsElementsDescriptor {
     pub base: StaticCallInterfaceDescriptor<NewStrictArgumentsElementsDescriptor>,
 }
 
+rt::derives!(NewStrictArgumentsElementsDescriptor, base: StaticCallInterfaceDescriptor<NewStrictArgumentsElementsDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NewRestArgumentsElementsDescriptor {
     pub base: StaticCallInterfaceDescriptor<NewRestArgumentsElementsDescriptor>,
 }
+
+rt::derives!(NewRestArgumentsElementsDescriptor, base: StaticCallInterfaceDescriptor<NewRestArgumentsElementsDescriptor>);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -687,11 +789,15 @@ pub struct FastNewSloppyArgumentsDescriptor {
     pub base: StaticCallInterfaceDescriptor<FastNewSloppyArgumentsDescriptor>,
 }
 
+rt::derives!(FastNewSloppyArgumentsDescriptor, base: StaticCallInterfaceDescriptor<FastNewSloppyArgumentsDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FastNewStrictArgumentsDescriptor {
     pub base: StaticCallInterfaceDescriptor<FastNewStrictArgumentsDescriptor>,
 }
+
+rt::derives!(FastNewStrictArgumentsDescriptor, base: StaticCallInterfaceDescriptor<FastNewStrictArgumentsDescriptor>);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -699,11 +805,15 @@ pub struct FastNewRestArgumentsDescriptor {
     pub base: StaticCallInterfaceDescriptor<FastNewRestArgumentsDescriptor>,
 }
 
+rt::derives!(FastNewRestArgumentsDescriptor, base: StaticCallInterfaceDescriptor<FastNewRestArgumentsDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoadFromContextCellDescriptor {
     pub base: StaticCallInterfaceDescriptor<LoadFromContextCellDescriptor>,
 }
+
+rt::derives!(LoadFromContextCellDescriptor, base: StaticCallInterfaceDescriptor<LoadFromContextCellDescriptor>);
 
 impl LoadFromContextCellDescriptor {
     pub const NO_CONTEXT: bool = true;
@@ -715,6 +825,8 @@ pub struct StoreCurrentContextElementBaselineDescriptor {
     pub base: StaticCallInterfaceDescriptor<StoreCurrentContextElementBaselineDescriptor>,
 }
 
+rt::derives!(StoreCurrentContextElementBaselineDescriptor, base: StaticCallInterfaceDescriptor<StoreCurrentContextElementBaselineDescriptor>);
+
 impl StoreCurrentContextElementBaselineDescriptor {
     pub const NO_CONTEXT: bool = true;
 }
@@ -725,6 +837,8 @@ pub struct StoreContextElementBaselineDescriptor {
     pub base: StaticCallInterfaceDescriptor<StoreContextElementBaselineDescriptor>,
 }
 
+rt::derives!(StoreContextElementBaselineDescriptor, base: StaticCallInterfaceDescriptor<StoreContextElementBaselineDescriptor>);
+
 impl StoreContextElementBaselineDescriptor {
     pub const NO_CONTEXT: bool = true;
 }
@@ -734,6 +848,8 @@ impl StoreContextElementBaselineDescriptor {
 pub struct DetachContextCellDescriptor {
     pub base: StaticCallInterfaceDescriptor<DetachContextCellDescriptor>,
 }
+
+rt::derives!(DetachContextCellDescriptor, base: StaticCallInterfaceDescriptor<DetachContextCellDescriptor>);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -755,17 +871,23 @@ pub struct StringIndexOfDescriptor {
     pub base: StaticCallInterfaceDescriptor<StringIndexOfDescriptor>,
 }
 
+rt::derives!(StringIndexOfDescriptor, base: StaticCallInterfaceDescriptor<StringIndexOfDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringFastLocaleCompareDescriptor {
     pub base: StaticCallInterfaceDescriptor<StringFastLocaleCompareDescriptor>,
 }
 
+rt::derives!(StringFastLocaleCompareDescriptor, base: StaticCallInterfaceDescriptor<StringFastLocaleCompareDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmInt32ToHeapNumberDescriptor {
     pub base: StaticCallInterfaceDescriptor<WasmInt32ToHeapNumberDescriptor>,
 }
+
+rt::derives!(WasmInt32ToHeapNumberDescriptor, base: StaticCallInterfaceDescriptor<WasmInt32ToHeapNumberDescriptor>);
 
 impl WasmInt32ToHeapNumberDescriptor {
     #[inline]
@@ -777,6 +899,8 @@ impl WasmInt32ToHeapNumberDescriptor {
 pub struct WasmTaggedNonSmiToInt32Descriptor {
     pub base: StaticCallInterfaceDescriptor<WasmTaggedNonSmiToInt32Descriptor>,
 }
+
+rt::derives!(WasmTaggedNonSmiToInt32Descriptor, base: StaticCallInterfaceDescriptor<WasmTaggedNonSmiToInt32Descriptor>);
 
 impl WasmTaggedNonSmiToInt32Descriptor {
     #[inline]
@@ -791,6 +915,8 @@ pub struct WasmTaggedToFloat64Descriptor {
     pub base: StaticCallInterfaceDescriptor<WasmTaggedToFloat64Descriptor>,
 }
 
+rt::derives!(WasmTaggedToFloat64Descriptor, base: StaticCallInterfaceDescriptor<WasmTaggedToFloat64Descriptor>);
+
 impl WasmTaggedToFloat64Descriptor {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::new(Self::key()) } }
@@ -804,11 +930,15 @@ pub struct WasmMemoryGrowDescriptor {
     pub base: StaticCallInterfaceDescriptor<WasmMemoryGrowDescriptor>,
 }
 
+rt::derives!(WasmMemoryGrowDescriptor, base: StaticCallInterfaceDescriptor<WasmMemoryGrowDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmInternalFunctionCreateExternalDescriptor {
     pub base: StaticCallInterfaceDescriptor<WasmInternalFunctionCreateExternalDescriptor>,
 }
+
+rt::derives!(WasmInternalFunctionCreateExternalDescriptor, base: StaticCallInterfaceDescriptor<WasmInternalFunctionCreateExternalDescriptor>);
 
 impl WasmInternalFunctionCreateExternalDescriptor {
     #[inline]
@@ -824,11 +954,16 @@ pub struct WasmThrowRefDescriptor {
     pub base: StaticCallInterfaceDescriptor<WasmThrowRefDescriptor>,
 }
 
+#[cfg(feature = "builtins")]
+rt::derives!(WasmThrowRefDescriptor, base: StaticCallInterfaceDescriptor<WasmThrowRefDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmRethrowExplicitContextDescriptor {
     pub base: StaticCallInterfaceDescriptor<WasmRethrowExplicitContextDescriptor>,
 }
+
+rt::derives!(WasmRethrowExplicitContextDescriptor, base: StaticCallInterfaceDescriptor<WasmRethrowExplicitContextDescriptor>);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -856,6 +991,8 @@ pub struct WasmGrowableStackGuardDescriptor {
     pub base: StaticCallInterfaceDescriptor<WasmGrowableStackGuardDescriptor>,
 }
 
+rt::derives!(WasmGrowableStackGuardDescriptor, base: StaticCallInterfaceDescriptor<WasmGrowableStackGuardDescriptor>);
+
 impl WasmGrowableStackGuardDescriptor {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::new(Self::key()) } }
@@ -866,6 +1003,8 @@ impl WasmGrowableStackGuardDescriptor {
 pub struct WasmStackGuardDescriptor {
     pub base: StaticCallInterfaceDescriptor<WasmStackGuardDescriptor>,
 }
+
+rt::derives!(WasmStackGuardDescriptor, base: StaticCallInterfaceDescriptor<WasmStackGuardDescriptor>);
 
 impl WasmStackGuardDescriptor {
     #[inline]
@@ -878,11 +1017,15 @@ pub struct WasmTraceGlobalDescriptor {
     pub base: StaticCallInterfaceDescriptor<WasmTraceGlobalDescriptor>,
 }
 
+rt::derives!(WasmTraceGlobalDescriptor, base: StaticCallInterfaceDescriptor<WasmTraceGlobalDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmTraceMemoryDescriptor {
     pub base: StaticCallInterfaceDescriptor<WasmTraceMemoryDescriptor>,
 }
+
+rt::derives!(WasmTraceMemoryDescriptor, base: StaticCallInterfaceDescriptor<WasmTraceMemoryDescriptor>);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -890,11 +1033,15 @@ pub struct WasmTraceExitDescriptor {
     pub base: StaticCallInterfaceDescriptor<WasmTraceExitDescriptor>,
 }
 
+rt::derives!(WasmTraceExitDescriptor, base: StaticCallInterfaceDescriptor<WasmTraceExitDescriptor>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmAllocateJSArrayDescriptor {
     pub base: StaticCallInterfaceDescriptor<WasmAllocateJSArrayDescriptor>,
 }
+
+rt::derives!(WasmAllocateJSArrayDescriptor, base: StaticCallInterfaceDescriptor<WasmAllocateJSArrayDescriptor>);
 
 impl WasmAllocateJSArrayDescriptor {
     #[inline]

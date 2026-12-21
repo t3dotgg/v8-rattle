@@ -4,7 +4,6 @@
 //
 // From experimental/redline/commands/minimize_command.cc
 
-use std::ptr;
 use crate::experimental::redline::base::file_util::{read_file_to_string, write_string_to_file};
 use crate::experimental::redline::base::flags::Flags;
 use crate::experimental::redline::base::log::{LogLevel, log, redline_error, redline_warn};
@@ -14,23 +13,21 @@ use crate::experimental::redline::copies::lib::algorithm::set_difference;
 use crate::experimental::redline::core_::component::{Component, format_stats_table};
 use crate::experimental::redline::core_::program::{Lineage, Program};
 use crate::experimental::redline::engine::prelude::default_prelude;
-use crate::experimental::redline::exec::coverage::CoverageMap;
 use crate::experimental::redline::exec::execution::{Execution, Outcome};
 use crate::experimental::redline::exec::runner::ScriptRunner;
 use crate::experimental::redline::exec::target_options::TargetOptions;
-use crate::experimental::redline::fast::ast::Node;
 use crate::experimental::redline::fast::printer::{PrintOptions, print};
 use crate::experimental::redline::fast::tree::Tree;
 use crate::experimental::redline::minimizer::minimizer::{Minimizer, MinimizerOptions, Reducer};
 use crate::imports::{fputs, stderr};
-use crate::include::v8_maybe::{Dtor, NewWithZone};
-use crate::lib::functional::{NewMoveReduceClosure, function_3};
+use crate::include::v8_maybe::NewWithZone;
+use crate::lib::functional::{NewMoveReduceClosure, function_2};
 use crate::lib::iterator::back_inserter;
-use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, eq_value, shared_ptr, unique_ptr};
+use crate::lib::memory::{ProgramPtr, allocator, default_delete, eq_unique_ptr, eq_value_ptrrtcvoid, unique_ptr};
 use crate::lib::string::{add_string_copy, add_string_string_copy, eq, eq_str, string};
 use crate::lib::string_view::string_view;
-use crate::lib::type_traits::CallWithSeed;
-use crate::lib::vector::{VectorReducer, vector};
+use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 
 // redline minimize: run the minimizer (or single reducers) on a program
 // against a chosen oracle, outside of a fuzzing session.
@@ -39,235 +36,207 @@ pub static LOG: rt::Const<[i8; 9]> = rt::Const::new(rt::chars(b"minimize"));
 
 pub static USAGE: rt::Const<[i8; 1626]> = rt::Const::new(rt::chars(b"usage: redline minimize --d8=PATH [options] FILE.js\n\nMinimizes FILE.js while an oracle keeps holding, and prints the result\n(or writes it with --out=FILE). Oracles:\n  --oracle=edges      (default) the edges the program reaches on its\n                      first run and that survive --reruns re-executions\n                      must still be reached, by a successful execution.\n                      With --baseline=FILE,... only the edges that none\n                      of the baseline programs reach count (this is what\n                      the fuzzer preserves: the edges new w.r.t. the\n                      parent)\n  --oracle=crash      the program must still crash\n  --oracle=fail       the program must still fail (uncaught exception)\n  --oracle=output     stdout of the program must stay identical\n\noptions:\n  --baseline=FILE,... programs whose edges are subtracted (edges oracle)\n  --reducer=NAME,...  run only these reducers, in this order (see --list)\n  --max-tests=N       oracle executions (default 300)\n  --max-time-ms=N     wall-clock bound (default 30000)\n  --reruns=N          re-runs to settle the edge set (default 2)\n  --probe-timeout-ms=N  timeout for the reduced candidates (default:\n                      5x the program's run time + 20 ms, at least 50 ms;\n                      a reduction can create an endless loop)\n  --prelude=FILE|none JS prepended at execution time (default: the\n                      mjsunit shim)\n  --out=FILE          write the result to FILE instead of stdout\n  --list              list the reducers and exit\n  --v8-flags=\"...\"    flags for the in-process V8 syntax oracle\n\n"));
 
-pub unsafe fn run(flags: *const Flags) -> i32 {
+pub unsafe fn run(flags: Ptr<Flags>) -> i32 {
     rt::object!(minimizer = Minimizer::construct(MinimizerOptions::new()));
-    if Flags::get_bool(flags, string_view::of(c"list"), false) {
-        rt::printf(c"reducers (default order):\n".as_ptr(), rt::va!());
-        let range = Minimizer::reducers(minimizer);
-        for reducer in rt::each(VectorReducer::begin(range).__i, VectorReducer::end(range).__i) {
+    if flags.get_bool(string_view::of(c"list"), false) {
+        rt::printf(c"reducers (default order):\n".p(), rt::va!());
+        let range = minimizer.reducers();
+        for reducer in rt::each(range.begin().__i, range.end().__i) {
             rt::printf(
-                c"  %-12s %s\n".as_ptr(),
+                c"  %-12s %s\n".p(),
                 rt::va!(
-                    string::c_str_i8(Component::name((*reducer).arrow() as *const Component)),
-                    string::c_str_i8(
-                        &rt::scoped(string::with_string_view(
-                            Reducer::description((*reducer).arrow()),
-                            rt::zeroed!(allocator<i8>)
-                        ))
-                        .0
-                    )
+                    reducer.name().c_str(),
+                    rt::scoped(string::with_string_view(reducer.description(), rt::zeroed!(allocator<i8>))).0.c_str()
                 ),
             );
         }
         return EXIT_OK;
     }
-    if vector::<string, allocator<string>>::size_string(Flags::positional(flags)) != 1 {
-        fputs(USAGE.p() as *const i8, *stderr.p());
+    if flags.positional().size() != 1 {
+        fputs(USAGE.p().raw() as *const i8, (*stderr.p()).raw());
         return EXIT_USAGE;
     }
-    let path = vector::<string, allocator<string>>::index_string(Flags::positional(flags), 0);
+    let path = flags.positional().index(0);
     rt::scoped!(string, source = string::new());
     rt::scoped!(string, error = string::new());
-    if !read_file_to_string(path, &raw mut source, &raw mut error) {
-        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str_i8(&raw const error));
+    if !read_file_to_string(path, source.p(), error.p()) {
+        redline_error!(LOG.p().cast(), c"%s".p(), error.c_str());
         return EXIT_FAILURE;
     }
     rt::scoped!(Lineage, lineage = Lineage::new());
-    string::assign_str_2(&raw mut lineage.origin, c"import".as_ptr());
-    string::assign_str_str_2(&raw mut lineage.detail, path);
+    lineage.origin.assign_str_2(c"import".p());
+    lineage.detail.assign_str_str_2(path);
     rt::scoped!(
-        shared_ptr<Program>,
+        ProgramPtr,
         program = Program::parse(
-            string::to_basic_string_view(&raw const source),
-            &mut rt::scoped(Lineage::new_copy(&raw const lineage)).0,
-            &raw mut error
+            source.to_basic_string_view(),
+            Ptr::to(&mut rt::scoped(Lineage::new_copy(lineage.p())).0),
+            error.p()
         )
     );
-    if eq_value(program, ptr::null_mut()) {
-        log(
-            LogLevel::Error,
-            LOG.p() as *const i8,
-            c"%s: %s".as_ptr(),
-            rt::va!(string::c_str_i8(path), string::c_str_i8(&raw const error)),
-        );
+    if eq_value_ptrrtcvoid(program, Ptr::null()) {
+        log(LogLevel::Error, LOG.p().cast(), c"%s: %s".p(), rt::va!(path.c_str(), error.c_str()));
         return EXIT_FAILURE;
     }
     rt::scoped!(
-        vector<*mut Reducer, allocator<*mut Reducer>>,
-        reducers = vector::<*mut Reducer, allocator<*mut Reducer>>::new()
+        vector<Ptr<Reducer>, allocator<Ptr<Reducer>>>,
+        reducers = vector::<Ptr<Reducer>, allocator<Ptr<Reducer>>>::new()
     );
     {
-        rt::object!(vector<string, allocator<string>>, range = Flags::get_list(flags, string_view::of(c"reducer"), b',' as i8));
-        for name in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
-            let reducer = Minimizer::find(minimizer, string::to_basic_string_view(name));
+        rt::object!(vector<string, allocator<string>>, range = flags.get_list(string_view::of(c"reducer"), b',' as i8));
+        for name in rt::each(range.begin_mut().__i, range.end_mut().__i) {
+            let reducer = minimizer.find(name.to_basic_string_view());
             if reducer.is_null() {
-                redline_error!(
-                    LOG.p() as *const i8,
-                    c"unknown reducer '%s' (see --list)".as_ptr(),
-                    string::c_str_i8(name)
-                );
+                redline_error!(LOG.p().cast(), c"unknown reducer '%s' (see --list)".p(), name.c_str());
                 return EXIT_USAGE;
             }
-            vector::push_back_copy(&raw mut reducers, reducer);
+            reducers.push_back_copy(reducer);
         }
     }
-    if vector::empty(&raw const reducers) {
-        let range = Minimizer::reducers(minimizer);
-        for reducer in rt::each(VectorReducer::begin(range).__i, VectorReducer::end(range).__i) {
-            vector::push_back(&raw mut reducers, (*reducer).get());
+    if reducers.empty() {
+        let range = minimizer.reducers();
+        for reducer in rt::each(range.begin().__i, range.end().__i) {
+            reducers.push_back_move(reducer.get());
         }
     }
     let mut options = MinimizerOptions::new();
-    options.max_tests = Flags::get_int(flags, string_view::of(c"max-tests"), options.max_tests as isize) as i32;
-    options.max_time_ms = Flags::get_int(flags, string_view::of(c"max-time-ms"), options.max_time_ms as isize) as usize;
+    options.max_tests = flags.get_int(string_view::of(c"max-tests"), options.max_tests as isize) as i32;
+    options.max_time_ms = flags.get_int(string_view::of(c"max-time-ms"), options.max_time_ms as isize) as usize;
     rt::object!(configured = Minimizer::construct(options));
     // Use the reducers of `minimizer` (which carry the stats) with the
     // configured budget.
     rt::object!(
         string,
-        oracle_name = Flags::get_string(
-            flags,
+        oracle_name = flags.get_string(
             string_view::of(c"oracle"),
-            &mut rt::scoped(string::with_value(c"edges".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            Ptr::to(&mut rt::scoped(string::with_value(c"edges".p(), rt::zeroed!(allocator<i8>))).0)
         )
     );
     rt::scoped!(string, prelude = string::new());
     rt::object!(
         string,
-        prelude_flag = Flags::get_string(
-            flags,
+        prelude_flag = flags.get_string(
             string_view::of(c"prelude"),
-            &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
+            Ptr::to(&mut rt::scoped(string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>))).0)
         )
     );
-    if string::empty(prelude_flag) {
-        string::assign_move(
-            &raw mut prelude,
+    if prelude_flag.empty() {
+        prelude.assign_move(Ptr::to(
             &mut rt::scoped(string::with_string_view(default_prelude(), rt::zeroed!(allocator<i8>))).0,
-        );
-    } else if !eq_str(prelude_flag, c"none".as_ptr())
-        && !read_file_to_string(prelude_flag, &raw mut prelude, &raw mut error)
-    {
-        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str_i8(&raw const error));
+        ));
+    } else if !eq_str(prelude_flag, c"none".p()) && !read_file_to_string(prelude_flag, prelude.p(), error.p()) {
+        redline_error!(LOG.p().cast(), c"%s".p(), error.c_str());
         return EXIT_FAILURE;
     }
     if {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        Flags::get_string(t_2.p(), flags, string_view::of(c"v8-flags"), {
-            *t.p() = string::with_value(
-                c"--allow-natives-syntax --js-staging --js-decorators".as_ptr(),
-                rt::zeroed!(allocator<i8>),
-            );
-            t.live()
-        });
-        !initialize_v8(t_2.live(), &raw mut error)
+        let a = string_view::of(c"v8-flags");
+        rt::scoped!(
+            string,
+            t = string::with_value(
+                c"--allow-natives-syntax --js-staging --js-decorators".p(),
+                rt::zeroed!(allocator<i8>)
+            )
+        );
+        rt::object!(string, t_2 = flags.get_string(a, t.p()));
+        !initialize_v8(t_2, error.p())
     } {
-        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str_i8(&raw const error));
+        redline_error!(LOG.p().cast(), c"%s".p(), error.c_str());
         return EXIT_FAILURE;
     }
     rt::object!(checker = SyntaxChecker::construct());
     rt::object!(target = TargetOptions::construct());
-    if !TargetOptions::from_flags(flags, target, &raw mut error) {
-        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str_i8(&raw const error));
+    if !TargetOptions::from_flags(flags, target, error.p()) {
+        redline_error!(LOG.p().cast(), c"%s".p(), error.c_str());
         return EXIT_USAGE;
     }
-    rt::scoped!(unique_ptr<ScriptRunner, default_delete<ScriptRunner>>, runner = ScriptRunner::create(target, 0, &raw mut error));
-    if eq_unique_ptr(runner, ptr::null_mut()) || !ScriptRunner::initialize(runner.arrow(), &raw mut error) {
-        redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str_i8(&raw const error));
+    rt::scoped!(unique_ptr<ScriptRunner, default_delete<ScriptRunner>>, runner = ScriptRunner::create(target, 0, error.p()));
+    if eq_unique_ptr(runner, Ptr::null()) || !runner.initialize(error.p()) {
+        redline_error!(LOG.p().cast(), c"%s".p(), error.c_str());
         return EXIT_FAILURE;
     }
-    let mut execute = RunClosure_5 { prelude: &raw mut prelude, runner: &raw mut runner };
+    let mut execute = RunClosure_5 { prelude: prelude.p(), runner: runner.p() };
     let execute_full = {
-        let execute = &raw mut execute;
-        move |candidate: *const string, execution: *mut Execution| {
-            RunClosure_5::call(execute, candidate, execution, (*target).timeout_us)
-        }
+        let execute = execute.p();
+        move |candidate: Ptr<string>, execution: Ptr<Execution>| execute.call(candidate, execution, target.timeout_us)
     };
     // Establish the property on the original program.
     rt::scoped!(Execution, first = Execution::new());
-    if !execute_full(Program::source(program.arrow()), &raw mut first) {
+    if !execute_full(program.source(), first.p()) {
         return EXIT_FAILURE;
     }
-    let mut probe_timeout_us =
-        (Flags::get_int(flags, string_view::of(c"probe-timeout-ms"), 0) as usize).wrapping_mul(1000);
+    let mut probe_timeout_us = (flags.get_int(string_view::of(c"probe-timeout-ms"), 0) as usize).wrapping_mul(1000);
     if probe_timeout_us == 0 {
         probe_timeout_us = 5usize.wrapping_mul(first.exec_time_us).wrapping_add(20_000).max(50_000);
     }
-    probe_timeout_us = probe_timeout_us.min((*target).timeout_us);
+    probe_timeout_us = probe_timeout_us.min(target.timeout_us);
     rt::scoped!(vector<u32, allocator<u32>>, edges = vector::<u32, allocator<u32>>::new());
     rt::scoped!(string, expected_output = string::new());
-    rt::scoped!(function_3<*const string>, oracle = <function_3<*const string>>::new());
-    if eq_str(oracle_name, c"edges".as_ptr()) {
-        if !Execution::succeeded(&raw const first) {
+    rt::scoped!(function_2<*const string>, oracle = <function_2<*const string>>::new());
+    if eq_str(oracle_name, c"edges".p()) {
+        if !first.succeeded() {
             redline_error!(
-                LOG.p() as *const i8,
-                c"the program does not run successfully (outcome %s); use --oracle=crash/fail".as_ptr(),
-                (if Execution::crashed(&raw const first) {
-                    c"crashed".as_ptr()
-                } else if Execution::timed_out(&raw const first) {
-                    c"timed out".as_ptr()
+                LOG.p().cast(),
+                c"the program does not run successfully (outcome %s); use --oracle=crash/fail".p(),
+                (if first.crashed() {
+                    c"crashed".p()
+                } else if first.timed_out() {
+                    c"timed out".p()
                 } else {
-                    c"failed".as_ptr()
+                    c"failed".p()
                 })
             );
             return EXIT_FAILURE;
         }
         {
-            rt::temp!(t, vector<u32, allocator<u32>>);
-            CoverageMap::current_edges(t.p(), ScriptRunner::coverage(runner.arrow()));
-            vector::assign_move(&raw mut edges, t.live());
+            rt::object!(vector<u32, allocator<u32>>, t = runner.coverage().current_edges());
+            edges.assign_move(t);
         }
-        let reruns = Flags::get_int(flags, string_view::of(c"reruns"), 2) as i32;
+        let reruns = flags.get_int(string_view::of(c"reruns"), 2) as i32;
         for i in 0..reruns {
             rt::scoped!(Execution, again = Execution::new());
-            if !execute_full(Program::source(program.arrow()), &raw mut again)
-                || !Execution::succeeded(&raw const again)
-            {
+            if !execute_full(program.source(), again.p()) || !again.succeeded() {
                 redline_error!(
-                    LOG.p() as *const i8,
-                    c"the program is not deterministic (re-run %d did not succeed)".as_ptr(),
+                    LOG.p().cast(),
+                    c"the program is not deterministic (re-run %d did not succeed)".p(),
                     i + 1
                 );
                 return EXIT_FAILURE;
             }
-            rt::object!(vector<u32, allocator<u32>>, missing = CoverageMap::missing_edges(ScriptRunner::coverage(runner.arrow()), &raw const edges));
-            if !vector::empty(missing) {
+            rt::object!(vector<u32, allocator<u32>>, missing = runner.coverage().missing_edges(edges.p()));
+            if !missing.empty() {
                 rt::scoped!(vector<u32, allocator<u32>>, kept = vector::<u32, allocator<u32>>::new());
                 set_difference(
-                    vector::begin_mut(&raw mut edges),
-                    vector::end_mut(&raw mut edges),
-                    vector::begin_mut(missing),
-                    vector::end_mut(missing),
-                    back_inserter(&raw mut kept),
+                    edges.begin_mut(),
+                    edges.end_mut(),
+                    missing.begin_mut(),
+                    missing.end_mut(),
+                    back_inserter(kept.p()),
                 );
-                vector::swap(&raw mut edges, &raw mut kept);
+                edges.swap(kept.p());
             }
         }
-        let settled = vector::<u32, allocator<u32>>::size_u32(&raw const edges);
+        let settled = edges.size();
         // Subtract everything the baseline programs reach in any of their runs.
-        rt::object!(vector<string, allocator<string>>, baselines = Flags::get_list(flags, string_view::of(c"baseline"), b',' as i8));
-        if !vector::<string, allocator<string>>::empty_string(baselines) {
-            rt::scoped!(vector<u8, allocator<u8>>, seen = vector::<u8, allocator<u8>>::with_n_and_value_2(CoverageMap::num_edges(ScriptRunner::coverage(runner.arrow())).wrapping_add(1) as usize, &0));
-            for baseline_path in rt::each(vector::begin_mut(baselines).__i, vector::end_mut(baselines).__i) {
+        rt::object!(vector<string, allocator<string>>, baselines = flags.get_list(string_view::of(c"baseline"), b',' as i8));
+        if !baselines.empty() {
+            rt::scoped!(vector<u8, allocator<u8>>, seen = vector::<u8, allocator<u8>>::with_n_and_value_2(runner.coverage().num_edges().wrapping_add(1) as usize, Ptr::to(&mut 0)));
+            for baseline_path in rt::each(baselines.begin_mut().__i, baselines.end_mut().__i) {
                 rt::scoped!(string, baseline = string::new());
-                if !read_file_to_string(baseline_path, &raw mut baseline, &raw mut error) {
-                    redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str_i8(&raw const error));
+                if !read_file_to_string(baseline_path, baseline.p(), error.p()) {
+                    redline_error!(LOG.p().cast(), c"%s".p(), error.c_str());
                     return EXIT_FAILURE;
                 }
                 let mut i: i32 = 0;
                 while i <= reruns {
                     {
                         rt::scoped!(Execution, run = Execution::new());
-                        if !execute_full(&raw const baseline, &raw mut run) {
+                        if !execute_full(baseline.p(), run.p()) {
                             return EXIT_FAILURE;
                         }
-                        {
-                            rt::object!(vector<u32, allocator<u32>>, range = CoverageMap::current_edges(ScriptRunner::coverage(runner.arrow())));
-                            for edge in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
-                                if (edge as usize) < vector::size(&raw const seen) {
-                                    *vector::index_mut(&raw mut seen, edge as usize) = 1;
-                                }
+                        rt::object!(vector<u32, allocator<u32>>, range = runner.coverage().current_edges());
+                        for edge in rt::values(range.begin_mut().__i, range.end_mut().__i) {
+                            if (edge as usize) < seen.size() {
+                                *seen.index_mut(edge as usize).m() = 1;
                             }
                         }
                     }
@@ -275,151 +244,125 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
                 }
             }
             rt::scoped!(vector<u32, allocator<u32>>, remaining = vector::<u32, allocator<u32>>::new());
-            for edge in rt::values(vector::begin_mut(&raw mut edges).__i, vector::end_mut(&raw mut edges).__i) {
-                if edge as usize >= vector::size(&raw const seen)
-                    || *vector::index_mut(&raw mut seen, edge as usize) == 0
-                {
-                    vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut remaining, edge);
+            for edge in rt::values(edges.begin_mut().__i, edges.end_mut().__i) {
+                if edge as usize >= seen.size() || *seen.index_mut(edge as usize) == 0 {
+                    remaining.push_back_copy(edge);
                 }
             }
-            vector::swap(&raw mut edges, &raw mut remaining);
-            if vector::empty(&raw const edges) {
+            edges.swap(remaining.p());
+            if edges.empty() {
                 redline_error!(
-                    LOG.p() as *const i8,
-                    c"the program reaches no edge beyond the %zu baseline program(s)".as_ptr(),
-                    vector::<string, allocator<string>>::size_string(baselines)
+                    LOG.p().cast(),
+                    c"the program reaches no edge beyond the %zu baseline program(s)".p(),
+                    baselines.size()
                 );
                 return EXIT_FAILURE;
             }
         }
         log(
             LogLevel::Info,
-            LOG.p() as *const i8,
-            c"preserving %zu edges (%zu settled over %d re-runs%s); probe timeout %llu ms".as_ptr(),
+            LOG.p().cast(),
+            c"preserving %zu edges (%zu settled over %d re-runs%s); probe timeout %llu ms".p(),
             rt::va!(
-                vector::<u32, allocator<u32>>::size_u32(&raw const edges),
+                edges.size(),
                 settled,
                 reruns,
-                if vector::<string, allocator<string>>::empty_string(baselines) {
-                    rt::EMPTY.as_ptr()
-                } else {
-                    c", minus the baseline".as_ptr()
-                },
+                if baselines.empty() { Ptr::new(rt::EMPTY.as_ptr()) } else { c", minus the baseline".p() },
                 (probe_timeout_us / 1000) as u64
             ),
         );
-        function_3::assign_move_(
-            &raw mut oracle,
-            &mut RunClosure_2 {
-                execute: &raw mut execute,
-                probe_timeout_us: &raw mut probe_timeout_us,
-                runner: &raw mut runner,
-                edges: &raw mut edges,
-            },
-        );
-    } else if eq_str(oracle_name, c"crash".as_ptr()) {
-        if !Execution::crashed(&raw const first) {
-            redline_error!(
-                LOG.p() as *const i8,
-                c"the program does not crash (exit code %d)".as_ptr(),
-                first.exit_code
-            );
+        oracle.assign_move_(Ptr::to(&mut RunClosure_2 {
+            execute: execute.p(),
+            probe_timeout_us: probe_timeout_us.p(),
+            runner: runner.p(),
+            edges: edges.p(),
+        }));
+    } else if eq_str(oracle_name, c"crash".p()) {
+        if !first.crashed() {
+            redline_error!(LOG.p().cast(), c"the program does not crash (exit code %d)".p(), first.exit_code);
             return EXIT_FAILURE;
         }
-        function_3::assign_move_(
-            &raw mut oracle,
-            &mut RunClosure_4 { execute: &raw mut execute, probe_timeout_us: &raw mut probe_timeout_us },
-        );
-    } else if eq_str(oracle_name, c"fail".as_ptr()) {
+        oracle
+            .assign_move_(Ptr::to(&mut RunClosure_4 { execute: execute.p(), probe_timeout_us: probe_timeout_us.p() }));
+    } else if eq_str(oracle_name, c"fail".p()) {
         if !matches!(first.outcome, Outcome::Failed) {
-            log(LogLevel::Error, LOG.p() as *const i8, c"the program does not fail".as_ptr(), rt::va!());
+            log(LogLevel::Error, LOG.p().cast(), c"the program does not fail".p(), rt::va!());
             return EXIT_FAILURE;
         }
-        rt::object!(string, signature = Execution::exception_signature(&raw const first));
-        if string::empty(signature) {
+        rt::object!(string, signature = first.exception_signature());
+        if signature.empty() {
             log(
                 LogLevel::Info,
-                LOG.p() as *const i8,
-                c"preserving the failure (no exception message captured)".as_ptr(),
+                LOG.p().cast(),
+                c"preserving the failure (no exception message captured)".p(),
                 rt::va!(),
             );
         } else {
-            log(
-                LogLevel::Info,
-                LOG.p() as *const i8,
-                c"preserving the failure `%s`".as_ptr(),
-                rt::va!(string::c_str_i8(signature)),
-            );
+            log(LogLevel::Info, LOG.p().cast(), c"preserving the failure `%s`".p(), rt::va!(signature.c_str()));
         }
-        function_3::assign_move__2(
-            &raw mut oracle,
+        oracle.assign_move__2(Ptr::to(
             &mut rt::scoped(RunClosure {
                 signature: string::new_copy(signature),
-                execute: &raw mut execute,
-                probe_timeout_us: &raw mut probe_timeout_us,
+                execute: execute.p(),
+                probe_timeout_us: probe_timeout_us.p(),
             })
             .0,
-        );
-    } else if eq_str(oracle_name, c"output".as_ptr()) {
-        string::assign_str_str_2(&raw mut expected_output, &raw const first.stdout_output);
-        function_3::assign_move_(
-            &raw mut oracle,
-            &mut RunClosure_3 {
-                execute: &raw mut execute,
-                probe_timeout_us: &raw mut probe_timeout_us,
-                first: &raw mut first,
-                expected_output: &raw mut expected_output,
-            },
-        );
+        ));
+    } else if eq_str(oracle_name, c"output".p()) {
+        expected_output.assign_str_str_2(first.stdout_output.p());
+        oracle.assign_move_(Ptr::to(&mut RunClosure_3 {
+            execute: execute.p(),
+            probe_timeout_us: probe_timeout_us.p(),
+            first: first.p(),
+            expected_output: expected_output.p(),
+        }));
     } else {
-        redline_error!(LOG.p() as *const i8, c"unknown oracle '%s'".as_ptr(), string::c_str_i8(oracle_name));
+        redline_error!(LOG.p().cast(), c"unknown oracle '%s'".p(), oracle_name.c_str());
         return EXIT_USAGE;
     }
-    rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = Program::copy_tree(program.arrow()));
-    let result = Minimizer::minimize_with(configured, &raw const reducers, tree.get(), &raw const oracle, checker);
-    rt::object!(string, minimized = print(Tree::root(tree.arrow()) as *const Node, &PrintOptions::new()));
+    rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = program.copy_tree());
+    let result = configured.minimize_with(reducers.p(), tree.get(), oracle.p(), checker);
+    rt::object!(string, minimized = print(tree.root().cast(), Ptr::to(&mut PrintOptions::new())));
     // Verify the result once more (a few attempts: the target is not fully
     // deterministic, see the fuzzer's determinism check).
     let mut holds = false;
     let mut attempt: i32 = 0;
     while attempt < 3 && !holds {
-        holds = <function_3<*const string>>::call(&raw const oracle, minimized);
+        holds = oracle.call_2::<_, bool>(minimized);
         attempt += 1;
     }
     rt::object!(
         string,
-        out_path = Flags::get_string(
-            flags,
+        out_path = flags.get_string(
             string_view::of(c"out"),
-            &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
+            Ptr::to(&mut rt::scoped(string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>))).0)
         )
     );
-    if !string::empty(out_path) {
-        if !write_string_to_file(out_path, string::to_basic_string_view(minimized), &raw mut error) {
-            redline_error!(LOG.p() as *const i8, c"%s".as_ptr(), string::c_str_i8(&raw const error));
+    if !out_path.empty() {
+        if !write_string_to_file(out_path, minimized.to_basic_string_view(), error.p()) {
+            redline_error!(LOG.p().cast(), c"%s".p(), error.c_str());
             return EXIT_FAILURE;
         }
     } else {
-        rt::printf(c"%s\n".as_ptr(), rt::va!(string::c_str_i8(minimized)));
+        rt::printf(c"%s\n".p(), rt::va!(minimized.c_str()));
     }
     rt::scoped!(
-        vector<*const Component, allocator<*const Component>>,
-        components = vector::<*const Component, allocator<*const Component>>::new()
+        vector<Ptr<Component>, allocator<Ptr<Component>>>,
+        components = vector::<Ptr<Component>, allocator<Ptr<Component>>>::new()
     );
-    vector::reserve(&raw mut components, vector::size(&raw const reducers));
-    for reducer in rt::values(vector::begin_mut(&raw mut reducers).__i, vector::end_mut(&raw mut reducers).__i) {
-        vector::push_back(&raw mut components, reducer as *const Component);
+    components.reserve(reducers.size());
+    for reducer in rt::values(reducers.begin_mut().__i, reducers.end_mut().__i) {
+        components.push_back_move(reducer.cast());
     }
     {
-        rt::temp!(t, string);
-        format_stats_table(t.p(), string_view::of(c"reducers"), &raw const components);
-        fputs(string::c_str_i8(t.live()), *stderr.p());
+        rt::object!(string, t = format_stats_table(string_view::of(c"reducers"), components.p()));
+        fputs(t.c_str().raw(), (*stderr.p()).raw());
     }
     log(
         LogLevel::Info,
-        LOG.p() as *const i8,
+        LOG.p().cast(),
         c"%zu -> %zu nodes (%.1f%%), %d tests (%d accepted, %d syntax-rejected) in %.1f s%s; property %s on the result"
-            .as_ptr(),
+            .p(),
         rt::va!(
             result.nodes_before,
             result.nodes_after,
@@ -432,52 +375,36 @@ pub unsafe fn run(flags: *const Flags) -> i32 {
             result.accepted,
             result.syntax_rejected,
             result.time_us as f64 / 1e6,
-            if result.budget_exhausted { c" (budget exhausted)".as_ptr() } else { rt::EMPTY.as_ptr() },
-            if holds { c"HOLDS".as_ptr() } else { c"DOES NOT HOLD".as_ptr() }
+            if result.budget_exhausted { c" (budget exhausted)".p() } else { Ptr::new(rt::EMPTY.as_ptr()) },
+            if holds { c"HOLDS".p() } else { c"DOES NOT HOLD".p() }
         ),
     );
     if holds { EXIT_OK } else { EXIT_FAILURE }
 }
 
+pub unsafe fn run_plain(p0: *const Flags) -> i32 { run(Ptr::new(p0)) }
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunClosure_5 {
-    pub prelude: *mut string,
-    pub runner: *mut unique_ptr<ScriptRunner, default_delete<ScriptRunner>>,
+    pub prelude: Ptr<string>,
+    pub runner: Ptr<unique_ptr<ScriptRunner, default_delete<ScriptRunner>>>,
 }
 
 impl RunClosure_5 {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        candidate: *const string,
-        execution: *mut Execution,
-        timeout_us: usize,
-    ) -> bool {
+    pub unsafe fn call(&self, candidate: Ptr<string>, execution: Ptr<Execution>, timeout_us: usize) -> bool {
         let mut script = rt::room!(string);
-        {
-            rt::temp!(t, string);
-            if string::empty((*this).prelude) {
-                script = string::new_copy(candidate);
-            } else {
-                add_string_copy(t.p(), (*this).prelude, c"\n".as_ptr());
-                add_string_string_copy(&raw mut script, t.live(), candidate);
-            }
+        if self.prelude.empty() {
+            script = string::new_copy(candidate);
+        } else {
+            rt::object!(string, t = add_string_copy(self.prelude, c"\n".p()));
+            add_string_string_copy(script.p(), t, candidate);
         }
-        let _script = rt::guard(&raw mut script);
+        let _script = rt::guard(script.p());
         rt::scoped!(string, exec_error = string::new());
-        if !ScriptRunner::run_without_evaluation(
-            (*(*this).runner).arrow(),
-            string::to_basic_string_view(&raw const script),
-            timeout_us,
-            execution,
-            &raw mut exec_error,
-        ) {
-            redline_warn!(
-                LOG.p() as *const i8,
-                c"execution failed: %s".as_ptr(),
-                string::c_str_i8(&raw const exec_error)
-            );
+        if !self.runner.run_without_evaluation(script.to_basic_string_view(), timeout_us, execution, exec_error.p()) {
+            redline_warn!(LOG.p().cast(), c"execution failed: %s".p(), exec_error.c_str());
             return false;
         }
         true
@@ -487,35 +414,34 @@ impl RunClosure_5 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunClosure_2 {
-    pub execute: *mut RunClosure_5,
-    pub probe_timeout_us: *mut usize,
-    pub runner: *mut unique_ptr<ScriptRunner, default_delete<ScriptRunner>>,
-    pub edges: *mut vector<u32, allocator<u32>>,
+    pub execute: Ptr<RunClosure_5>,
+    pub probe_timeout_us: Ptr<usize>,
+    pub runner: Ptr<unique_ptr<ScriptRunner, default_delete<ScriptRunner>>>,
+    pub edges: Ptr<vector<u32, allocator<u32>>>,
 }
 
 impl RunClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self, candidate: *const string) -> bool {
+    pub unsafe fn call(&self, candidate: Ptr<string>) -> bool {
         rt::scoped!(Execution, execution = Execution::new());
-        RunClosure_5::call((*this).execute, candidate, &raw mut execution, *(*this).probe_timeout_us)
-            && Execution::succeeded(&raw const execution)
-            && CoverageMap::all_edges_set(ScriptRunner::coverage((*(*this).runner).arrow()), (*this).edges)
+        self.execute.call(candidate, execution.p(), *self.probe_timeout_us)
+            && execution.succeeded()
+            && self.runner.coverage().all_edges_set(self.edges)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunClosure_4 {
-    pub execute: *mut RunClosure_5,
-    pub probe_timeout_us: *mut usize,
+    pub execute: Ptr<RunClosure_5>,
+    pub probe_timeout_us: Ptr<usize>,
 }
 
 impl RunClosure_4 {
     #[inline]
-    pub unsafe fn call(this: *const Self, candidate: *const string) -> bool {
+    pub unsafe fn call(&self, candidate: Ptr<string>) -> bool {
         rt::scoped!(Execution, execution = Execution::new());
-        RunClosure_5::call((*this).execute, candidate, &raw mut execution, *(*this).probe_timeout_us)
-            && Execution::crashed(&raw const execution)
+        self.execute.call(candidate, execution.p(), *self.probe_timeout_us) && execution.crashed()
     }
 }
 
@@ -523,85 +449,74 @@ impl RunClosure_4 {
 #[derive(Clone, Copy)]
 pub struct RunClosure {
     pub signature: string,
-    pub execute: *mut RunClosure_5,
-    pub probe_timeout_us: *mut usize,
+    pub execute: Ptr<RunClosure_5>,
+    pub probe_timeout_us: Ptr<usize>,
 }
 
 impl RunClosure {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            signature: string::new_copy(&raw const (*other).signature),
-            execute: (*other).execute,
-            probe_timeout_us: (*other).probe_timeout_us,
+            signature: string::new_copy(other.signature.p()),
+            execute: other.execute,
+            probe_timeout_us: other.probe_timeout_us,
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            signature: string::new_move(&raw mut (*other).signature),
-            execute: (*other).execute,
-            probe_timeout_us: (*other).probe_timeout_us,
+            signature: string::new_move(other.signature.p()),
+            execute: other.execute,
+            probe_timeout_us: other.probe_timeout_us,
         }
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, candidate: *const string) -> bool {
+    pub unsafe fn call(&self, candidate: Ptr<string>) -> bool {
         rt::scoped!(Execution, execution = Execution::new());
-        {
-            rt::temp!(t, string);
-            RunClosure_5::call((*this).execute, candidate, &raw mut execution, *(*this).probe_timeout_us)
-                && matches!(execution.outcome, Outcome::Failed)
-                && eq(
-                    {
-                        Execution::exception_signature(t.p(), &raw const execution);
-                        t.live()
-                    },
-                    &raw const (*this).signature,
-                )
-        }
+        self.execute.call(candidate, execution.p(), *self.probe_timeout_us)
+            && matches!(execution.outcome, Outcome::Failed)
+            && {
+                rt::object!(string, t = execution.exception_signature());
+                eq(t, self.signature.p())
+            }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).signature); }
+    pub unsafe fn destroy(&self) { self.signature.destroy(); }
 }
 
 impl rt::Destroy for RunClosure {
     #[inline(always)]
-    unsafe fn destroy(this: *mut RunClosure) { RunClosure::destroy(this) }
+    unsafe fn destroy(this: *mut RunClosure) { RunClosure::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunClosure_3 {
-    pub execute: *mut RunClosure_5,
-    pub probe_timeout_us: *mut usize,
-    pub first: *mut Execution,
-    pub expected_output: *mut string,
+    pub execute: Ptr<RunClosure_5>,
+    pub probe_timeout_us: Ptr<usize>,
+    pub first: Ptr<Execution>,
+    pub expected_output: Ptr<string>,
 }
 
 impl RunClosure_3 {
     #[inline]
-    pub unsafe fn call(this: *const Self, candidate: *const string) -> bool {
+    pub unsafe fn call(&self, candidate: Ptr<string>) -> bool {
         rt::scoped!(Execution, execution = Execution::new());
-        RunClosure_5::call((*this).execute, candidate, &raw mut execution, *(*this).probe_timeout_us)
-            && execution.outcome == (*(*this).first).outcome
-            && eq(&raw const execution.stdout_output, (*this).expected_output)
+        self.execute.call(candidate, execution.p(), *self.probe_timeout_us)
+            && execution.outcome == self.first.outcome
+            && eq(execution.stdout_output.p(), self.expected_output)
     }
 }
 
-rt::forward!(RunClosure_2 as CallWithSeed<*const string, bool, 0, 0>: call(this: *const Self, candidate: *const string) -> bool = Self::call);
-rt::forward!(RunClosure_4 as CallWithSeed<*const string, bool, 0, 0>: call(this: *const Self, candidate: *const string) -> bool = Self::call);
-rt::forward!(RunClosure as NewWithZone<*const RunClosure, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(RunClosure as NewMoveReduceClosure: new_move(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(RunClosure as CallWithSeed<*const string, bool, 0, 0>: call(this: *const Self, candidate: *const string) -> bool = Self::call);
-rt::forward!(RunClosure as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-rt::forward!(RunClosure_3 as CallWithSeed<*const string, bool, 0, 0>: call(this: *const Self, candidate: *const string) -> bool = Self::call);
+rt::forward!(RunClosure as NewWithZone<Ptr<RunClosure>, false, (), (), (), false>: new(other: Ptr<RunClosure>) -> Self = Self::new_copy);
+rt::forward!(RunClosure as NewMoveReduceClosure: new_move(other: Ptr<RunClosure>) -> Self = Self::new_move);
 
 pub static MINIMIZE_COMMAND: rt::Const<Command> = rt::Const::new(Command {
-    name: c"minimize".as_ptr(),
-    summary: c"Minimize a program while an oracle (edges, crash, fail, output) holds".as_ptr(),
-    usage: USAGE.p() as *const i8,
-    run: Some(run),
+    name: Ptr::new(c"minimize".as_ptr()),
+    summary: Ptr::new(c"Minimize a program while an oracle (edges, crash, fail, output) holds".as_ptr()),
+    usage: USAGE.p().cast(),
+    run: Some(run_plain),
 });

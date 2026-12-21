@@ -4,7 +4,6 @@
 //
 // From src/objects/microtask-inl.h, src/objects/microtask.h
 
-use crate::src::heap::factory_base::ConstructWithCallable;
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::foreign::Foreign;
 use crate::src::objects::heap_object::AllocationWitness;
@@ -17,6 +16,7 @@ use crate::src::objects::struct_::Struct;
 use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedObject, TaggedReadOnly};
 use crate::src::objects::tagged_field::TaggedMember;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -24,6 +24,8 @@ pub struct Microtask {
     pub base: Struct,
     pub continuation_preserved_embedder_data: TaggedMember<Object>,
 }
+
+rt::derives!(Microtask, base: Struct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -33,6 +35,8 @@ pub struct CallbackTask {
     pub data: TaggedMember<Object>,
 }
 
+rt::derives!(CallbackTask, base: Microtask);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallableTask {
@@ -40,6 +44,8 @@ pub struct CallableTask {
     pub callable: TaggedMember<JSReceiver>,
     pub context: TaggedMember<NativeContext>,
 }
+
+rt::derives!(CallableTask, base: Microtask);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -49,6 +55,8 @@ pub struct AsyncResumeTask {
     pub value: TaggedMember<Object>,
     pub kind: TaggedMember<Smi>,
 }
+
+rt::derives!(AsyncResumeTask, base: Microtask);
 
 /// Determines which resume logic the microtask handler executes.
 #[repr(u32)]
@@ -92,73 +100,53 @@ impl Microtask {
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        witness: *const AllocationWitness,
+        &self,
+        witness: Ptr<AllocationWitness>,
         map: TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>,
         continuation_preserved_embedder_data: TaggedObject,
     ) {
-        Struct::construct(this as *mut Struct, map);
-        TaggedMember::construct_with_witness(
-            &raw mut (*this).continuation_preserved_embedder_data,
-            witness,
-            continuation_preserved_embedder_data,
-        );
+        Struct::construct(self, map);
+        self.continuation_preserved_embedder_data.construct_with_witness(witness, continuation_preserved_embedder_data);
     }
 }
 
 impl CallbackTask {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        witness: *const AllocationWitness,
+        &self,
+        witness: Ptr<AllocationWitness>,
         callback: Tagged<Foreign>,
         data: TaggedObject,
         continuation_preserved_embedder_data: TaggedObject,
     ) {
-        Microtask::construct(
-            this as *mut Microtask,
-            witness,
-            AllocationWitness::roots(witness).callback_task_map(),
-            continuation_preserved_embedder_data,
-        );
-        TaggedMember::construct_with_witness(&raw mut (*this).callback, witness, callback);
-        TaggedMember::construct_with_witness(&raw mut (*this).data, witness, data);
+        Microtask::construct(self, witness, witness.roots().callback_task_map(), continuation_preserved_embedder_data);
+        self.callback.construct_with_witness(witness, callback);
+        self.data.construct_with_witness(witness, data);
     }
 }
-
-rt::forward!(CallbackTask as ConstructWithCallable<Foreign, TaggedObject, TaggedObject>: construct(this: *mut Self, witness: *const AllocationWitness, callback: Tagged<Foreign>, data: TaggedObject, continuation_preserved_embedder_data: TaggedObject) = Self::construct);
 
 impl CallableTask {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        witness: *const AllocationWitness,
+        &self,
+        witness: Ptr<AllocationWitness>,
         callable: Tagged<JSReceiver>,
         context: Tagged<NativeContext>,
         continuation_preserved_embedder_data: TaggedObject,
     ) {
-        Microtask::construct(
-            this as *mut Microtask,
-            witness,
-            AllocationWitness::roots(witness).callable_task_map(),
-            continuation_preserved_embedder_data,
-        );
-        TaggedMember::construct_with_witness(&raw mut (*this).callable, witness, callable);
-        TaggedMember::construct_with_witness(&raw mut (*this).context, witness, context);
+        Microtask::construct(self, witness, witness.roots().callable_task_map(), continuation_preserved_embedder_data);
+        self.callable.construct_with_witness(witness, callable);
+        self.context.construct_with_witness(witness, context);
     }
-}
 
-rt::forward!(CallableTask as ConstructWithCallable<JSReceiver, Tagged<NativeContext>, TaggedObject>: construct(this: *mut Self, witness: *const AllocationWitness, callable: Tagged<JSReceiver>, context: Tagged<NativeContext>, continuation_preserved_embedder_data: TaggedObject) = Self::construct);
-
-impl CallableTask {
     #[inline]
-    pub unsafe fn callable(this: *const Self) -> Tagged<JSReceiver> { (*this).callable.load() }
+    pub unsafe fn callable(&self) -> Tagged<JSReceiver> { self.callable.load() }
 }
 
 impl AsyncResumeTask {
     #[inline]
-    pub unsafe fn generator(this: *const Self) -> Tagged<JSGeneratorObject> { (*this).generator.load() }
+    pub unsafe fn generator(&self) -> Tagged<JSGeneratorObject> { self.generator.load() }
 
     #[inline]
-    pub unsafe fn kind(this: *const Self) -> i32 { (*this).kind.load_smi().value() }
+    pub unsafe fn kind(&self) -> i32 { self.kind.load_smi().value() }
 }

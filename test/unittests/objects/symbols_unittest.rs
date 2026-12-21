@@ -29,16 +29,13 @@
 
 use std::ptr;
 use crate::lib::memory::{UniquePtrSymbolsTestCreateTest, allocator, make_unique};
-use crate::lib::ostream::{ostream, print_str};
+use crate::lib::ostream::print_str;
 use crate::lib::string::string;
-use crate::src::base::logging::{check, v8_fatal};
+use crate::src::base::logging::{check, check_gt};
 use crate::src::common::globals::AllocationType;
-use crate::src::copies::base::logging::cmp_gt_impl_lhs_u32;
-use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::Handle;
-use crate::src::heap::factory::Factory;
+use crate::src::handles::handles::Handle_2;
 use crate::src::objects::heap_object::{is_name_heap_object, is_symbol_heap_object};
-use crate::src::objects::name::{Name, Symbol, is_unique_name_heap_object};
+use crate::src::objects::name::{Symbol, is_unique_name_heap_object};
 use crate::src::objects::objects::{Brief, Object, print_brief};
 use crate::src::objects::tagged::TaggedObject;
 use crate::src::utils::ostreams::StdoutStream;
@@ -48,9 +45,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -58,59 +56,54 @@ pub struct SymbolsTestCreateTest {
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(SymbolsTestCreateTest, base: InternalTestWithIsolate);
+
 impl SymbolsTestCreateTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let num_symbols: i32 = 30;
-        rt::local!(symbols, [Handle<Symbol>; 30]);
-        rt::construct_array(symbols as *mut Handle<Symbol>, rt::len(symbols), |e_1| *e_1 = Handle::<Symbol>::new());
+        rt::local!(symbols, [Handle_2<Symbol>; 30]);
+        rt::construct_array(symbols.cast::<Handle_2<Symbol>>(), rt::len(symbols), |e_1| {
+            *e_1.m() = Handle_2::<Symbol>::new()
+        });
         rt::object!(os = StdoutStream::construct());
         for i in 0..num_symbols {
-            *(symbols as *mut Handle<Symbol>).offset(i as isize) = Factory::new_symbol(
-                Isolate::factory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
-                AllocationType::Old,
-            );
+            *symbols.cast::<Handle_2<Symbol>>().offset(i as isize).m() =
+                self.isolate().factory().new_symbol(AllocationType::Old);
             check!(
-                is_name_heap_object((*(symbols as *mut Handle<Symbol>).offset(i as isize)).deref().base),
+                is_name_heap_object((*symbols.cast::<Handle_2<Symbol>>().offset(i as isize)).deref().base),
                 c"IsName(*symbols[i])"
             );
             check!(
-                is_symbol_heap_object((*(symbols as *mut Handle<Symbol>).offset(i as isize)).deref().base),
+                is_symbol_heap_object((*symbols.cast::<Handle_2<Symbol>>().offset(i as isize)).deref().base),
                 c"IsSymbol(*symbols[i])"
             );
+            check!(symbols.cast::<Handle_2<Symbol>>().offset(i as isize).has_hash_code(), c"symbols[i]->HasHashCode()");
             check!(
-                Name::has_hash_code(
-                    (*(symbols as *mut Handle<Symbol>).offset(i as isize)).arrow().arrow() as *const Name
-                ),
-                c"symbols[i]->HasHashCode()"
-            );
-            check!(
-                is_unique_name_heap_object((*(symbols as *mut Handle<Symbol>).offset(i as isize)).deref().base),
+                is_unique_name_heap_object((*symbols.cast::<Handle_2<Symbol>>().offset(i as isize)).deref().base),
                 c"IsUniqueName(*symbols[i])"
             );
-            let _cmp = cmp_gt_impl_lhs_u32(
-                Name::hash((*(symbols as *mut Handle<Symbol>).offset(i as isize)).arrow().arrow() as *const Name),
-                0,
-            );
-            rt::check!(_cmp, v8_fatal, c"symbols[i]->hash() > 0u");
+            check_gt!(symbols.cast::<Handle_2<Symbol>>().offset(i as isize).hash(), 0, c"symbols[i]->hash() > 0u");
             print_str(
                 print_brief(
-                    os as *mut ostream,
-                    &Brief::new((*(symbols as *mut Handle<Symbol>).offset(i as isize)).deref().base.base),
+                    os.cast(),
+                    Ptr::to(&mut Brief::new(
+                        (*symbols.cast::<Handle_2<Symbol>>().offset(i as isize)).deref().base.base,
+                    )),
                 ),
-                c"\n".as_ptr(),
+                c"\n".p(),
             );
         }
-        TestWithIsolate::invoke_minor_gc(this as *mut TestWithIsolate, ptr::null_mut());
-        TestWithIsolate::invoke_major_gc(this as *mut TestWithIsolate, ptr::null_mut());
+        TestWithIsolate::invoke_minor_gc(self, Ptr::null());
+        TestWithIsolate::invoke_major_gc(self, Ptr::null());
         // All symbols should be distinct.
         for i in 0..num_symbols {
             check!(
                 Object::same_value(
                     TaggedObject::from_tagged_impl(
-                        (*(symbols as *mut Handle<Symbol>).offset(i as isize)).deref().base.base
+                        (*symbols.cast::<Handle_2<Symbol>>().offset(i as isize)).deref().base.base
                     ),
                     TaggedObject::from_tagged_impl(
-                        (*(symbols as *mut Handle<Symbol>).offset(i as isize)).deref().base.base
+                        (*symbols.cast::<Handle_2<Symbol>>().offset(i as isize)).deref().base.base
                     )
                 ),
                 c"Object::SameValue(*symbols[i], *symbols[i])"
@@ -119,10 +112,10 @@ impl SymbolsTestCreateTest {
                 check!(
                     !Object::same_value(
                         TaggedObject::from_tagged_impl(
-                            (*(symbols as *mut Handle<Symbol>).offset(i as isize)).deref().base.base
+                            (*symbols.cast::<Handle_2<Symbol>>().offset(i as isize)).deref().base.base
                         ),
                         TaggedObject::from_tagged_impl(
-                            (*(symbols as *mut Handle<Symbol>).offset(j as isize)).deref().base.base
+                            (*symbols.cast::<Handle_2<Symbol>>().offset(j as isize)).deref().base.base
                         )
                     ),
                     c"!Object::SameValue(*symbols[i], *symbols[j])"
@@ -132,59 +125,59 @@ impl SymbolsTestCreateTest {
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"SymbolsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Create".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/objects/symbols-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"SymbolsTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Create".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/objects/symbols-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    46,
                 ))
                 .0,
-                46,
-            ))
-            .0,
+            ),
             get_type_id_test_with_isolate_with_internal_isolate_mixin(),
             SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/symbols-unittest.cc".as_ptr(),
+                c"../../test/unittests/objects/symbols-unittest.cc".p(),
                 46,
             ),
             SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/symbols-unittest.cc".as_ptr(),
+                c"../../test/unittests/objects/symbols-unittest.cc".p(),
                 46,
             ),
-            UniquePtrSymbolsTestCreateTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrSymbolsTestCreateTest>(TestFactoryImpl::<
                     SymbolsTestCreateTest,
                 >::new_symbols_test_create_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl SymbolsTestCreateTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(SYMBOLS_TEST_CREATE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(SYMBOLS_TEST_CREATE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -203,14 +196,17 @@ pub static SYMBOLS_TEST_CREATE_TEST_VTABLE: rt::Const<(rt::VTable<SymbolsTestCre
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SymbolsTestCreateTestVtable {
-            destroy: SymbolsTestCreateTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SymbolsTestCreateTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: SymbolsTestCreateTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

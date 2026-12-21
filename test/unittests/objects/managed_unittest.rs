@@ -5,11 +5,10 @@
 // From test/unittests/objects/managed-unittest.cc
 
 use std::ptr;
-use crate::include::v8_isolate;
 use crate::include::v8_array_buffer::ArrayBufferAllocator;
-use crate::include::v8_internal::{ManagedTypeId, WASM_FUTEX_MANAGED_OBJECT_WAIT_LIST_TAG};
-use crate::include::v8_isolate::CreateParams;
-use crate::include::v8_maybe::{Dtor, NewWithZone};
+use crate::include::v8_internal::ManagedTypeId;
+use crate::include::v8_isolate::{CreateParams, Isolate};
+use crate::include::v8_maybe::NewWithZone;
 use crate::lib::memory::{
     UniquePtrManagedTestCollectAcrossIsolatesTest, UniquePtrManagedTestCppGCManagedGCCausesDestructionTest,
     UniquePtrManagedTestDisposeAcrossIsolatesTest, UniquePtrManagedTestDisposeCausesDestruction1Test,
@@ -19,17 +18,16 @@ use crate::lib::memory::{
     shared_ptr, unique_ptr,
 };
 use crate::lib::string::string;
-use crate::src::base::logging::{check_eq, cmp_eq_impl_ptr, v8_fatal};
+use crate::src::base::logging::check_eq;
 use crate::src::base::macros::{Use, use_, use_2};
 use crate::src::base::strong_alias::SharedFlag;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::AllocationType;
-use crate::src::copies::base::logging::cmp_eq_impl_isize_3;
-use crate::src::execution::isolate::Isolate;
+use crate::src::execution::isolate;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{DirectHandle, HandleScope};
+use crate::src::handles::handles::{DirectHandleWithSharedManagedTag, HandleScope};
 use crate::src::heap::heap::DisableConservativeStackScanningScopeForTesting;
-use crate::src::objects::managed::{CppGCManaged, Managed, ManagedPtr, ManagedPtrDestructor, TrustedManaged};
+use crate::src::objects::managed::{CppGCManaged, Managed, ManagedPtrDestructor, TrustedManaged};
 use crate::src::utils::allocation::Malloced;
 use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
@@ -41,40 +39,42 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeleteCounter {
-    pub deleted: *mut i32,
+    pub deleted: Ptr<i32>,
 }
 
 impl DeleteCounter {
     pub const TYPE_ID: ManagedTypeId = ManagedTypeId::TestDeleteCounter;
 
     #[inline]
-    pub unsafe fn new(deleted: *mut i32) -> Self {
+    pub unsafe fn new(deleted: Ptr<i32>) -> Self {
         let this = Self { deleted };
-        *this.deleted = 0;
+        *this.deleted.m() = 0;
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { *(*this).deleted = (*(*this).deleted).wrapping_add(1); }
+    pub unsafe fn destroy(&self) { *self.deleted.m() = (*self.deleted).wrapping_add(1); }
 
     #[inline]
-    pub unsafe fn deleter(arg: *mut rt::c_void) {
-        if !(arg as *mut Self).is_null() {
-            Self::destroy(arg as *mut Self);
+    pub unsafe fn deleter(arg: Ptr<rt::c_void>) {
+        if !arg.cast::<Self>().is_null() {
+            arg.cast::<Self>().destroy();
             rt::operator_delete(arg);
         }
     }
+
+    pub unsafe fn deleter_plain(p0: *mut rt::c_void) { Self::deleter(Ptr::new(p0)) }
 }
 
-rt::forward!(DeleteCounter as NewWithZone<*mut i32, (), false, (), (), false>: new(deleted: *mut i32) -> Self = Self::new);
-rt::forward!(DeleteCounter as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(DeleteCounter as NewWithZone<Ptr<i32>, false, (), (), (), false>: new(deleted: Ptr<i32>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -87,10 +87,10 @@ impl WithSharedManagedTag {
     pub unsafe fn new(dummy: i32) -> Self { Self { dummy } }
 
     #[inline]
-    pub unsafe fn dummy(this: *mut Self) -> i32 { (*this).dummy }
+    pub unsafe fn dummy(&self) -> i32 { self.dummy }
 }
 
-rt::forward!(WithSharedManagedTag as NewWithZone<i32, (), false, (), (), false>: new(dummy: i32) -> Self = Self::new);
+rt::forward!(WithSharedManagedTag as NewWithZone<i32, false, (), (), (), false>: new(dummy: i32) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -98,88 +98,85 @@ pub struct ManagedTestGCCausesDestructionTest {
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(ManagedTestGCCausesDestructionTest, base: InternalTestWithIsolate);
+
 impl ManagedTestGCCausesDestructionTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut deleted1: i32 = 0;
         let mut deleted2: i32 = 0;
-        rt::scoped!(unique_ptr<DeleteCounter, default_delete<DeleteCounter>>, d2 = make_unique::<_, unique_ptr<DeleteCounter, default_delete<DeleteCounter>>>(DeleteCounter::new(&raw mut deleted2)));
+        rt::scoped!(unique_ptr<DeleteCounter, default_delete<DeleteCounter>>, d2 = make_unique::<_, unique_ptr<DeleteCounter, default_delete<DeleteCounter>>>(DeleteCounter::new(deleted2.p())));
         {
-            let _scope =
-                rt::scoped(HandleScope::new(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)));
-            use_2!(Use::new(&mut CppGCManaged::<DeleteCounter>::create(
-                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
+            let _scope = rt::scoped(HandleScope::new(self.isolate()));
+            use_!(Use::new(Ptr::to(&mut CppGCManaged::<DeleteCounter>::create(
+                self.isolate(),
                 0,
-                make_shared_with_arg(&raw mut deleted1),
+                make_shared_with_arg(deleted1.p()),
                 AllocationType::Young
-            )));
+            ))));
         }
         // We need to invoke GC without stack, otherwise the objects may survive.
-        rt::object!(
-            scope = DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap_mut(
-                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)
-            ))
-        );
-        invoke_memory_reducing_major_gcs(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
+        rt::object!(scope = DisableConservativeStackScanningScopeForTesting::construct(self.isolate().heap_mut()));
+        invoke_memory_reducing_major_gcs(self.isolate());
         check_eq!(1, deleted1, c"1 == deleted1");
         check_eq!(0, deleted2, c"0 == deleted2");
-        unique_ptr::<DeleteCounter, default_delete<DeleteCounter>>::reset::<()>(&raw mut d2, ptr::null_mut());
+        d2.reset::<(), (), (), ()>(Ptr::null());
         check_eq!(1, deleted2, c"1 == deleted2");
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"GCCausesDestruction".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"ManagedTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"GCCausesDestruction".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/objects/managed-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    44,
                 ))
                 .0,
-                44,
-            ))
-            .0,
+            ),
             get_type_id_test_with_isolate_with_internal_isolate_mixin(),
             SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
+                c"../../test/unittests/objects/managed-unittest.cc".p(),
                 44,
             ),
             SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
+                c"../../test/unittests/objects/managed-unittest.cc".p(),
                 44,
             ),
-            UniquePtrManagedTestGCCausesDestructionTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrManagedTestGCCausesDestructionTest>(
                     TestFactoryImpl::<ManagedTestGCCausesDestructionTest>::new_managed_test_gc_causes_destruction_test(
                     ),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl ManagedTestGCCausesDestructionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(MANAGED_TEST_GC_CAUSES_DESTRUCTION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(MANAGED_TEST_GC_CAUSES_DESTRUCTION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -199,15 +196,18 @@ pub static MANAGED_TEST_GC_CAUSES_DESTRUCTION_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ManagedTestGCCausesDestructionTestVtable {
-        destroy: ManagedTestGCCausesDestructionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ManagedTestGCCausesDestructionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ManagedTestGCCausesDestructionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -217,53 +217,45 @@ pub struct ManagedTestCppGCManagedGCCausesDestructionTest {
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(ManagedTestCppGCManagedGCCausesDestructionTest, base: InternalTestWithIsolate);
+
 impl ManagedTestCppGCManagedGCCausesDestructionTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut deleted: i32 = 0;
         {
-            let _scope =
-                rt::scoped(HandleScope::new(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)));
-            use_2!(Use::new(&mut CppGCManaged::<DeleteCounter>::create(
-                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
+            let _scope = rt::scoped(HandleScope::new(self.isolate()));
+            use_!(Use::new(Ptr::to(&mut CppGCManaged::<DeleteCounter>::create(
+                self.isolate(),
                 0,
-                make_shared_with_arg(&raw mut deleted),
+                make_shared_with_arg(deleted.p()),
                 AllocationType::Young
-            )));
+            ))));
         }
-        rt::object!(
-            scope = DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap_mut(
-                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)
-            ))
-        );
-        invoke_memory_reducing_major_gcs(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
+        rt::object!(scope = DisableConservativeStackScanningScopeForTesting::construct(self.isolate().heap_mut()));
+        invoke_memory_reducing_major_gcs(self.isolate());
         check_eq!(1, deleted, c"1 == deleted");
     }
 }
 
-pub static MANAGED_TEST_CPP_GC_MANAGED_GC_CAUSES_DESTRUCTION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static MANAGED_TEST_CPP_GC_MANAGED_GC_CAUSES_DESTRUCTION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_managed_test_cpp_gc_managed_gc_causes_destruction_test_test_info() {
-    *MANAGED_TEST_CPP_GC_MANAGED_GC_CAUSES_DESTRUCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CppGCManagedGCCausesDestruction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 64)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 64), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 64), UniquePtrManagedTestCppGCManagedGCCausesDestructionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrManagedTestCppGCManagedGCCausesDestructionTest>(TestFactoryImpl::<ManagedTestCppGCManagedGCCausesDestructionTest>::new_managed_test_cpp_gc_managed_gc_causes_destruction_test())).0) as *mut TestFactoryBase)
+    *MANAGED_TEST_CPP_GC_MANAGED_GC_CAUSES_DESTRUCTION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ManagedTest".p(), rt::zeroed!(allocator<i8>))).0), c"CppGCManagedGCCausesDestruction".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/managed-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 64)).0), get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".p(), 64), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".p(), 64), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrManagedTestCppGCManagedGCCausesDestructionTest>(TestFactoryImpl::<ManagedTestCppGCManagedGCCausesDestructionTest>::new_managed_test_cpp_gc_managed_gc_causes_destruction_test())).0).release().cast())
     };
 }
 
 impl ManagedTestCppGCManagedGCCausesDestructionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(MANAGED_TEST_CPP_GC_MANAGED_GC_CAUSES_DESTRUCTION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MANAGED_TEST_CPP_GC_MANAGED_GC_CAUSES_DESTRUCTION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -283,15 +275,18 @@ pub static MANAGED_TEST_CPP_GC_MANAGED_GC_CAUSES_DESTRUCTION_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ManagedTestCppGCManagedGCCausesDestructionTestVtable {
-        destroy: ManagedTestCppGCManagedGCCausesDestructionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ManagedTestCppGCManagedGCCausesDestructionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ManagedTestCppGCManagedGCCausesDestructionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -301,53 +296,49 @@ pub struct ManagedTestDisposeCausesDestruction1Test {
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(ManagedTestDisposeCausesDestruction1Test, base: InternalTestWithIsolate);
+
 impl ManagedTestDisposeCausesDestruction1Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(create_params = CreateParams::construct());
-        (*create_params).array_buffer_allocator =
-            Isolate::array_buffer_allocator(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
-        let isolate = v8_isolate::Isolate::make(create_params);
-        let i_isolate = isolate as *mut Isolate;
-        v8_isolate::Isolate::enter(isolate);
+        create_params.m().array_buffer_allocator = self.isolate().array_buffer_allocator();
+        let isolate = Isolate::make(create_params);
+        let i_isolate = isolate.cast::<isolate::Isolate>();
+        isolate.enter();
         let mut deleted1: i32 = 0;
         {
             let _scope = rt::scoped(HandleScope::new(i_isolate));
-            use_2!(Use::new(&mut CppGCManaged::<DeleteCounter>::create(
+            use_!(Use::new(Ptr::to(&mut CppGCManaged::<DeleteCounter>::create(
                 i_isolate,
                 0,
-                make_shared_with_arg(&raw mut deleted1),
+                make_shared_with_arg(deleted1.p()),
                 AllocationType::Young
-            )));
+            ))));
         }
-        v8_isolate::Isolate::exit(isolate);
-        v8_isolate::Isolate::dispose(isolate);
+        isolate.exit();
+        isolate.dispose();
         check_eq!(1, deleted1, c"1 == deleted1");
     }
 }
 
-pub static MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION1_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_managed_test_dispose_causes_destruction1_test_test_info() {
-    *MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisposeCausesDestruction1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 78)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 78), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 78), UniquePtrManagedTestDisposeCausesDestruction1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrManagedTestDisposeCausesDestruction1Test>(TestFactoryImpl::<ManagedTestDisposeCausesDestruction1Test>::new_managed_test_dispose_causes_destruction1_test())).0) as *mut TestFactoryBase)
+    *MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION1_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ManagedTest".p(), rt::zeroed!(allocator<i8>))).0), c"DisposeCausesDestruction1".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/managed-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 78)).0), get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".p(), 78), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".p(), 78), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrManagedTestDisposeCausesDestruction1Test>(TestFactoryImpl::<ManagedTestDisposeCausesDestruction1Test>::new_managed_test_dispose_causes_destruction1_test())).0).release().cast())
     };
 }
 
 impl ManagedTestDisposeCausesDestruction1Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION1_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION1_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -367,15 +358,18 @@ pub static MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION1_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ManagedTestDisposeCausesDestruction1TestVtable {
-        destroy: ManagedTestDisposeCausesDestruction1Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ManagedTestDisposeCausesDestruction1Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ManagedTestDisposeCausesDestruction1Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -385,64 +379,60 @@ pub struct ManagedTestDisposeCausesDestruction2Test {
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(ManagedTestDisposeCausesDestruction2Test, base: InternalTestWithIsolate);
+
 impl ManagedTestDisposeCausesDestruction2Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(create_params = CreateParams::construct());
-        (*create_params).array_buffer_allocator =
-            Isolate::array_buffer_allocator(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
-        let isolate = v8_isolate::Isolate::make(create_params);
-        let i_isolate = isolate as *mut Isolate;
-        v8_isolate::Isolate::enter(isolate);
+        create_params.m().array_buffer_allocator = self.isolate().array_buffer_allocator();
+        let isolate = Isolate::make(create_params);
+        let i_isolate = isolate.cast::<isolate::Isolate>();
+        isolate.enter();
         let mut deleted1: i32 = 0;
         let mut deleted2: i32 = 0;
         {
             let _scope = rt::scoped(HandleScope::new(i_isolate));
-            use_2!(Use::new(&mut CppGCManaged::<DeleteCounter>::create(
+            use_!(Use::new(Ptr::to(&mut CppGCManaged::<DeleteCounter>::create(
                 i_isolate,
                 0,
-                make_shared_with_arg(&raw mut deleted1),
+                make_shared_with_arg(deleted1.p()),
                 AllocationType::Young
-            )));
+            ))));
         }
         let d2 = rt::new_at(
-            rt::operator_new(size_of::<DeleteCounter>()) as *mut DeleteCounter,
-            DeleteCounter::new(&raw mut deleted2),
+            rt::operator_new(size_of::<DeleteCounter>()).cast::<DeleteCounter>(),
+            DeleteCounter::new(deleted2.p()),
         );
         let destructor = rt::new_at(
-            Malloced::operator_new(size_of::<ManagedPtrDestructor>()) as *mut ManagedPtrDestructor,
-            ManagedPtrDestructor::new(0, d2 as *mut rt::c_void, Some(DeleteCounter::deleter), SharedFlag::new(false)),
+            Malloced::operator_new(size_of::<ManagedPtrDestructor>()).cast::<ManagedPtrDestructor>(),
+            ManagedPtrDestructor::new(0, d2.cast(), Some(DeleteCounter::deleter_plain), SharedFlag::new(false)),
         );
-        Isolate::register_managed_ptr_destructor(i_isolate, destructor);
-        v8_isolate::Isolate::exit(isolate);
-        v8_isolate::Isolate::dispose(isolate);
+        i_isolate.register_managed_ptr_destructor(destructor);
+        isolate.exit();
+        isolate.dispose();
         check_eq!(1, deleted1, c"1 == deleted1");
         check_eq!(1, deleted2, c"1 == deleted2");
     }
 }
 
-pub static MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION2_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_managed_test_dispose_causes_destruction2_test_test_info() {
-    *MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisposeCausesDestruction2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 96)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 96), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 96), UniquePtrManagedTestDisposeCausesDestruction2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrManagedTestDisposeCausesDestruction2Test>(TestFactoryImpl::<ManagedTestDisposeCausesDestruction2Test>::new_managed_test_dispose_causes_destruction2_test())).0) as *mut TestFactoryBase)
+    *MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION2_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ManagedTest".p(), rt::zeroed!(allocator<i8>))).0), c"DisposeCausesDestruction2".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/managed-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 96)).0), get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".p(), 96), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".p(), 96), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrManagedTestDisposeCausesDestruction2Test>(TestFactoryImpl::<ManagedTestDisposeCausesDestruction2Test>::new_managed_test_dispose_causes_destruction2_test())).0).release().cast())
     };
 }
 
 impl ManagedTestDisposeCausesDestruction2Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION2_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION2_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -462,15 +452,18 @@ pub static MANAGED_TEST_DISPOSE_CAUSES_DESTRUCTION2_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ManagedTestDisposeCausesDestruction2TestVtable {
-        destroy: ManagedTestDisposeCausesDestruction2Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ManagedTestDisposeCausesDestruction2Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ManagedTestDisposeCausesDestruction2Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -480,31 +473,29 @@ pub struct ManagedTestDisposeWithAnotherSharedPtrTest {
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(ManagedTestDisposeWithAnotherSharedPtrTest, base: InternalTestWithIsolate);
+
 impl ManagedTestDisposeWithAnotherSharedPtrTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(create_params = CreateParams::construct());
-        (*create_params).array_buffer_allocator =
-            Isolate::array_buffer_allocator(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
-        let isolate = v8_isolate::Isolate::make(create_params);
-        let i_isolate = isolate as *mut Isolate;
-        v8_isolate::Isolate::enter(isolate);
+        create_params.m().array_buffer_allocator = self.isolate().array_buffer_allocator();
+        let isolate = Isolate::make(create_params);
+        let i_isolate = isolate.cast::<isolate::Isolate>();
+        isolate.enter();
         let mut deleted1: i32 = 0;
         {
-            rt::scoped!(
-                shared_ptr<DeleteCounter>,
-                shared = make_shared_with_arg::<DeleteCounter, _, _>(&raw mut deleted1)
-            );
+            rt::scoped!(shared_ptr<DeleteCounter>, shared = make_shared_with_arg::<DeleteCounter, _, _>(deleted1.p()));
             {
                 let _scope = rt::scoped(HandleScope::new(i_isolate));
-                use_2!(Use::new(&mut CppGCManaged::<DeleteCounter>::create(
+                use_!(Use::new(Ptr::to(&mut CppGCManaged::<DeleteCounter>::create(
                     i_isolate,
                     0,
                     shared_ptr::new_copy(shared),
                     AllocationType::Young
-                )));
+                ))));
             }
-            v8_isolate::Isolate::exit(isolate);
-            v8_isolate::Isolate::dispose(isolate);
+            isolate.exit();
+            isolate.dispose();
             check_eq!(0, deleted1, c"0 == deleted1");
         }
         // Should be deleted after the second shared pointer is destroyed.
@@ -512,29 +503,24 @@ impl ManagedTestDisposeWithAnotherSharedPtrTest {
     }
 }
 
-pub static MANAGED_TEST_DISPOSE_WITH_ANOTHER_SHARED_PTR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MANAGED_TEST_DISPOSE_WITH_ANOTHER_SHARED_PTR_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_managed_test_dispose_with_another_shared_ptr_test_test_info() {
-    *MANAGED_TEST_DISPOSE_WITH_ANOTHER_SHARED_PTR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisposeWithAnotherSharedPtr".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 121)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 121), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 121), UniquePtrManagedTestDisposeWithAnotherSharedPtrTest::release(&mut rt::scoped(make_unique::<_, UniquePtrManagedTestDisposeWithAnotherSharedPtrTest>(TestFactoryImpl::<ManagedTestDisposeWithAnotherSharedPtrTest>::new_managed_test_dispose_with_another_shared_ptr_test())).0) as *mut TestFactoryBase)
+    *MANAGED_TEST_DISPOSE_WITH_ANOTHER_SHARED_PTR_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ManagedTest".p(), rt::zeroed!(allocator<i8>))).0), c"DisposeWithAnotherSharedPtr".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/managed-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 121)).0), get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".p(), 121), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".p(), 121), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrManagedTestDisposeWithAnotherSharedPtrTest>(TestFactoryImpl::<ManagedTestDisposeWithAnotherSharedPtrTest>::new_managed_test_dispose_with_another_shared_ptr_test())).0).release().cast())
     };
 }
 
 impl ManagedTestDisposeWithAnotherSharedPtrTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(MANAGED_TEST_DISPOSE_WITH_ANOTHER_SHARED_PTR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MANAGED_TEST_DISPOSE_WITH_ANOTHER_SHARED_PTR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -554,15 +540,18 @@ pub static MANAGED_TEST_DISPOSE_WITH_ANOTHER_SHARED_PTR_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ManagedTestDisposeWithAnotherSharedPtrTestVtable {
-        destroy: ManagedTestDisposeWithAnotherSharedPtrTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ManagedTestDisposeWithAnotherSharedPtrTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ManagedTestDisposeWithAnotherSharedPtrTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -572,20 +561,22 @@ pub struct TestWithZoneDisposeAcrossIsolatesSharedTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(TestWithZoneDisposeAcrossIsolatesSharedTest, base: TestWithZone);
+
 impl TestWithZoneDisposeAcrossIsolatesSharedTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(shared_heap_flag_scope = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).shared_heap, true));
+    pub unsafe fn test_body(&self) {
+        rt::object!(shared_heap_flag_scope = FlagScope::<bool>::construct(V8_FLAGS.p().shared_heap.p(), true));
         rt::object!(create_params = CreateParams::construct());
-        (*create_params).array_buffer_allocator = ArrayBufferAllocator::new_default_allocator();
-        let isolate1 = v8_isolate::Isolate::make(create_params);
-        let i_isolate1 = isolate1 as *mut Isolate;
-        v8_isolate::Isolate::enter(isolate1);
+        create_params.m().array_buffer_allocator = ArrayBufferAllocator::new_default_allocator();
+        let isolate1 = Isolate::make(create_params);
+        let i_isolate1 = isolate1.cast::<isolate::Isolate>();
+        isolate1.enter();
         {
             let _scope1 = rt::scoped(HandleScope::new(i_isolate1));
-            let isolate2 = v8_isolate::Isolate::make(create_params);
-            let i_isolate2 = isolate2 as *mut Isolate;
-            v8_isolate::Isolate::enter(isolate2);
-            let managed1: DirectHandle<Managed<WithSharedManagedTag>> = {
+            let isolate2 = Isolate::make(create_params);
+            let i_isolate2 = isolate2.cast::<isolate::Isolate>();
+            isolate2.enter();
+            let managed1: DirectHandleWithSharedManagedTag = {
                 let _scope2 = rt::scoped(HandleScope::new(i_isolate2));
                 rt::scoped!(
                     shared_ptr<WithSharedManagedTag>,
@@ -598,65 +589,51 @@ impl TestWithZoneDisposeAcrossIsolatesSharedTest {
                     AllocationType::SharedOld,
                 );
                 check_eq!(
-                    WithSharedManagedTag::dummy(ManagedPtr::arrow(
-                        &mut rt::scoped(Managed::ptr::<{ WASM_FUTEX_MANAGED_OBJECT_WAIT_LIST_TAG }>(
-                            managed2.arrow().arrow().arrow()
-                        ))
-                        .0
-                    )),
+                    Ptr::to(&mut rt::scoped(managed2.arrow().arrow().arrow().ptr()).0).arrow().dummy(),
                     42,
                     c"managed2->ptr()->dummy() == 42"
                 );
-                v8_isolate::Isolate::exit(isolate2);
+                isolate2.exit();
                 check_eq!(
-                    WithSharedManagedTag::dummy(ManagedPtr::arrow(
-                        &mut rt::scoped(Managed::ptr::<{ WASM_FUTEX_MANAGED_OBJECT_WAIT_LIST_TAG }>(
-                            managed2.arrow().arrow().arrow()
-                        ))
-                        .0
-                    )),
+                    Ptr::to(&mut rt::scoped(managed2.arrow().arrow().arrow().ptr()).0).arrow().dummy(),
                     42,
                     c"managed2->ptr()->dummy() == 42"
                 );
-                DirectHandle::with_object(managed2.deref(), i_isolate1)
+                DirectHandleWithSharedManagedTag::with_object(managed2.deref(), i_isolate1)
             };
-            v8_isolate::Isolate::dispose(isolate2);
+            isolate2.dispose();
             check_eq!(
-                WithSharedManagedTag::dummy(ManagedPtr::arrow(
-                    &mut rt::scoped(Managed::ptr::<{ WASM_FUTEX_MANAGED_OBJECT_WAIT_LIST_TAG }>(
-                        managed1.arrow().arrow().arrow()
-                    ))
-                    .0
-                )),
+                Ptr::to(&mut rt::scoped(managed1.arrow().arrow().arrow().ptr()).0).arrow().dummy(),
                 42,
                 c"managed1->ptr()->dummy() == 42"
             );
         }
-        v8_isolate::Isolate::exit(isolate1);
-        v8_isolate::Isolate::dispose(isolate1);
-        if !(*create_params).array_buffer_allocator.is_null() {
-            ArrayBufferAllocator::delete((*create_params).array_buffer_allocator);
+        isolate1.exit();
+        isolate1.dispose();
+        if !create_params.array_buffer_allocator.is_null() {
+            create_params.array_buffer_allocator.delete();
         }
     }
 }
 
-pub static TEST_WITH_ZONE_DISPOSE_ACROSS_ISOLATES_SHARED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_WITH_ZONE_DISPOSE_ACROSS_ISOLATES_SHARED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_with_zone_dispose_across_isolates_shared_test_test_info() {
-    *TEST_WITH_ZONE_DISPOSE_ACROSS_ISOLATES_SHARED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestWithZone".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisposeAcrossIsolatesShared".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 144)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 144), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 144), UniquePtrTestWithZoneDisposeAcrossIsolatesSharedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestWithZoneDisposeAcrossIsolatesSharedTest>(TestFactoryImpl::<TestWithZoneDisposeAcrossIsolatesSharedTest>::new_test_with_zone_dispose_across_isolates_shared_test())).0) as *mut TestFactoryBase)
+    *TEST_WITH_ZONE_DISPOSE_ACROSS_ISOLATES_SHARED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"TestWithZone".p(), rt::zeroed!(allocator<i8>))).0), c"DisposeAcrossIsolatesShared".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/managed-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 144)).0), get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".p(), 144), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".p(), 144), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTestWithZoneDisposeAcrossIsolatesSharedTest>(TestFactoryImpl::<TestWithZoneDisposeAcrossIsolatesSharedTest>::new_test_with_zone_dispose_across_isolates_shared_test())).0).release().cast())
     };
 }
 
 impl TestWithZoneDisposeAcrossIsolatesSharedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(TEST_WITH_ZONE_DISPOSE_ACROSS_ISOLATES_SHARED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TEST_WITH_ZONE_DISPOSE_ACROSS_ISOLATES_SHARED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -676,15 +653,18 @@ pub static TEST_WITH_ZONE_DISPOSE_ACROSS_ISOLATES_SHARED_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TestWithZoneDisposeAcrossIsolatesSharedTestVtable {
-        destroy: TestWithZoneDisposeAcrossIsolatesSharedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TestWithZoneDisposeAcrossIsolatesSharedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: TestWithZoneDisposeAcrossIsolatesSharedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -694,75 +674,67 @@ pub struct ManagedTestDisposeAcrossIsolatesTest {
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(ManagedTestDisposeAcrossIsolatesTest, base: InternalTestWithIsolate);
+
 impl ManagedTestDisposeAcrossIsolatesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(create_params = CreateParams::construct());
-        (*create_params).array_buffer_allocator =
-            Isolate::array_buffer_allocator(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
+        create_params.m().array_buffer_allocator = self.isolate().array_buffer_allocator();
         let mut deleted: i32 = 0;
-        let isolate1 = v8_isolate::Isolate::make(create_params);
-        let i_isolate1 = isolate1 as *mut Isolate;
-        v8_isolate::Isolate::enter(isolate1);
+        let isolate1 = Isolate::make(create_params);
+        let i_isolate1 = isolate1.cast::<isolate::Isolate>();
+        isolate1.enter();
         {
             let _scope1 = rt::scoped(HandleScope::new(i_isolate1));
-            rt::scoped!(
-                shared_ptr<DeleteCounter>,
-                shared = make_shared_with_arg::<DeleteCounter, _, _>(&raw mut deleted)
-            );
-            use_!(Use::new(&mut CppGCManaged::<DeleteCounter>::create(
+            rt::scoped!(shared_ptr<DeleteCounter>, shared = make_shared_with_arg::<DeleteCounter, _, _>(deleted.p()));
+            use_2!(Use::new(Ptr::to(&mut CppGCManaged::<DeleteCounter>::create(
                 i_isolate1,
                 0,
                 shared_ptr::new_copy(shared),
                 AllocationType::Young
-            )));
-            let isolate2 = v8_isolate::Isolate::make(create_params);
-            let i_isolate2 = isolate2 as *mut Isolate;
-            v8_isolate::Isolate::enter(isolate2);
+            ))));
+            let isolate2 = Isolate::make(create_params);
+            let i_isolate2 = isolate2.cast::<isolate::Isolate>();
+            isolate2.enter();
             {
                 let _scope = rt::scoped(HandleScope::new(i_isolate2));
-                use_!(Use::new(&mut CppGCManaged::<DeleteCounter>::create(
+                use_2!(Use::new(Ptr::to(&mut CppGCManaged::<DeleteCounter>::create(
                     i_isolate2,
                     0,
                     shared_ptr::new_copy(shared),
                     AllocationType::Young
-                )));
-                shared_ptr::reset(&raw mut shared);
+                ))));
+                shared.reset();
             }
-            v8_isolate::Isolate::exit(isolate2);
-            v8_isolate::Isolate::dispose(isolate2);
+            isolate2.exit();
+            isolate2.dispose();
             // The DeleteCounter is kept alive by the CppGCManaged in the first isolate.
             check_eq!(0, deleted, c"0 == deleted");
         }
         // Should be deleted after the first isolate is destroyed.
-        v8_isolate::Isolate::exit(isolate1);
-        v8_isolate::Isolate::dispose(isolate1);
+        isolate1.exit();
+        isolate1.dispose();
         check_eq!(1, deleted, c"1 == deleted");
     }
 }
 
-pub static MANAGED_TEST_DISPOSE_ACROSS_ISOLATES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MANAGED_TEST_DISPOSE_ACROSS_ISOLATES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_managed_test_dispose_across_isolates_test_test_info() {
-    *MANAGED_TEST_DISPOSE_ACROSS_ISOLATES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DisposeAcrossIsolates".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 186)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 186), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 186), UniquePtrManagedTestDisposeAcrossIsolatesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrManagedTestDisposeAcrossIsolatesTest>(TestFactoryImpl::<ManagedTestDisposeAcrossIsolatesTest>::new_managed_test_dispose_across_isolates_test())).0) as *mut TestFactoryBase)
+    *MANAGED_TEST_DISPOSE_ACROSS_ISOLATES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ManagedTest".p(), rt::zeroed!(allocator<i8>))).0), c"DisposeAcrossIsolates".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/managed-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 186)).0), get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".p(), 186), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".p(), 186), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrManagedTestDisposeAcrossIsolatesTest>(TestFactoryImpl::<ManagedTestDisposeAcrossIsolatesTest>::new_managed_test_dispose_across_isolates_test())).0).release().cast())
     };
 }
 
 impl ManagedTestDisposeAcrossIsolatesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(MANAGED_TEST_DISPOSE_ACROSS_ISOLATES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(MANAGED_TEST_DISPOSE_ACROSS_ISOLATES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -782,15 +754,18 @@ pub static MANAGED_TEST_DISPOSE_ACROSS_ISOLATES_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ManagedTestDisposeAcrossIsolatesTestVtable {
-        destroy: ManagedTestDisposeAcrossIsolatesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ManagedTestDisposeAcrossIsolatesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ManagedTestDisposeAcrossIsolatesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -800,84 +775,74 @@ pub struct ManagedTestCollectAcrossIsolatesTest {
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(ManagedTestCollectAcrossIsolatesTest, base: InternalTestWithIsolate);
+
 impl ManagedTestCollectAcrossIsolatesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(create_params = CreateParams::construct());
-        (*create_params).array_buffer_allocator =
-            Isolate::array_buffer_allocator(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
+        create_params.m().array_buffer_allocator = self.isolate().array_buffer_allocator();
         let mut deleted: i32 = 0;
-        let isolate1 = v8_isolate::Isolate::make(create_params);
-        let i_isolate1 = isolate1 as *mut Isolate;
-        v8_isolate::Isolate::enter(isolate1);
+        let isolate1 = Isolate::make(create_params);
+        let i_isolate1 = isolate1.cast::<isolate::Isolate>();
+        isolate1.enter();
         {
             let _scope1 = rt::scoped(HandleScope::new(i_isolate1));
-            rt::scoped!(
-                shared_ptr<DeleteCounter>,
-                shared = make_shared_with_arg::<DeleteCounter, _, _>(&raw mut deleted)
-            );
-            use_!(Use::new(&mut CppGCManaged::<DeleteCounter>::create(
+            rt::scoped!(shared_ptr<DeleteCounter>, shared = make_shared_with_arg::<DeleteCounter, _, _>(deleted.p()));
+            use_2!(Use::new(Ptr::to(&mut CppGCManaged::<DeleteCounter>::create(
                 i_isolate1,
                 0,
                 shared_ptr::new_copy(shared),
                 AllocationType::Young
-            )));
-            let isolate2 = v8_isolate::Isolate::make(create_params);
-            let i_isolate2 = isolate2 as *mut Isolate;
-            v8_isolate::Isolate::enter(isolate2);
+            ))));
+            let isolate2 = Isolate::make(create_params);
+            let i_isolate2 = isolate2.cast::<isolate::Isolate>();
+            isolate2.enter();
             {
                 let _scope = rt::scoped(HandleScope::new(i_isolate2));
-                use_!(Use::new(&mut CppGCManaged::<DeleteCounter>::create(
+                use_2!(Use::new(Ptr::to(&mut CppGCManaged::<DeleteCounter>::create(
                     i_isolate2,
                     0,
                     shared_ptr::new_copy(shared),
                     AllocationType::Young
-                )));
-                shared_ptr::reset(&raw mut shared);
+                ))));
+                shared.reset();
             }
             invoke_memory_reducing_major_gcs(i_isolate2);
             check_eq!(0, deleted, c"0 == deleted");
-            v8_isolate::Isolate::exit(isolate2);
-            v8_isolate::Isolate::dispose(isolate2);
+            isolate2.exit();
+            isolate2.dispose();
             check_eq!(0, deleted, c"0 == deleted");
         }
         // Should be deleted after the first isolate is destroyed.
         // We need to invoke GC without stack, otherwise the object may survive.
         {
-            rt::object!(
-                scope = DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap_mut(i_isolate1))
-            );
+            rt::object!(scope = DisableConservativeStackScanningScopeForTesting::construct(i_isolate1.heap_mut()));
             invoke_memory_reducing_major_gcs(i_isolate1);
         }
         check_eq!(1, deleted, c"1 == deleted");
-        v8_isolate::Isolate::exit(isolate1);
-        v8_isolate::Isolate::dispose(isolate1);
+        isolate1.exit();
+        isolate1.dispose();
         check_eq!(1, deleted, c"1 == deleted");
     }
 }
 
-pub static MANAGED_TEST_COLLECT_ACROSS_ISOLATES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MANAGED_TEST_COLLECT_ACROSS_ISOLATES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_managed_test_collect_across_isolates_test_test_info() {
-    *MANAGED_TEST_COLLECT_ACROSS_ISOLATES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CollectAcrossIsolates".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 219)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 219), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".as_ptr(), 219), UniquePtrManagedTestCollectAcrossIsolatesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrManagedTestCollectAcrossIsolatesTest>(TestFactoryImpl::<ManagedTestCollectAcrossIsolatesTest>::new_managed_test_collect_across_isolates_test())).0) as *mut TestFactoryBase)
+    *MANAGED_TEST_COLLECT_ACROSS_ISOLATES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ManagedTest".p(), rt::zeroed!(allocator<i8>))).0), c"CollectAcrossIsolates".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/managed-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 219)).0), get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".p(), 219), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/managed-unittest.cc".p(), 219), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrManagedTestCollectAcrossIsolatesTest>(TestFactoryImpl::<ManagedTestCollectAcrossIsolatesTest>::new_managed_test_collect_across_isolates_test())).0).release().cast())
     };
 }
 
 impl ManagedTestCollectAcrossIsolatesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(MANAGED_TEST_COLLECT_ACROSS_ISOLATES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(MANAGED_TEST_COLLECT_ACROSS_ISOLATES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -897,15 +862,18 @@ pub static MANAGED_TEST_COLLECT_ACROSS_ISOLATES_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ManagedTestCollectAcrossIsolatesTestVtable {
-        destroy: ManagedTestCollectAcrossIsolatesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ManagedTestCollectAcrossIsolatesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ManagedTestCollectAcrossIsolatesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -915,121 +883,109 @@ pub struct ManagedTestTrustedManagedTest {
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(ManagedTestTrustedManagedTest, base: InternalTestWithIsolate);
+
 impl ManagedTestTrustedManagedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut deleted: i32 = 0;
         {
-            let _scope =
-                rt::scoped(HandleScope::new(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)));
-            rt::scoped!(
-                shared_ptr<DeleteCounter>,
-                shared = make_shared_with_arg::<DeleteCounter, _, _>(&raw mut deleted)
-            );
+            let _scope = rt::scoped(HandleScope::new(self.isolate()));
+            rt::scoped!(shared_ptr<DeleteCounter>, shared = make_shared_with_arg::<DeleteCounter, _, _>(deleted.p()));
             let expected = shared.get();
-            let _cmp = cmp_eq_impl_isize_3(1, shared.use_count());
-            rt::check!(_cmp, v8_fatal, c"1 == shared.use_count()");
-            let trusted_managed = TrustedManaged::<DeleteCounter>::from(
-                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                0,
-                shared_ptr::new_copy(shared),
-            );
-            let _cmp = cmp_eq_impl_isize_3(2, shared.use_count());
-            rt::check!(_cmp, v8_fatal, c"2 == shared.use_count()");
-            let _cmp = cmp_eq_impl_ptr(
+            check_eq!(1, shared.use_count(), c"1 == shared.use_count()");
+            let trusted_managed =
+                TrustedManaged::<DeleteCounter>::from(self.isolate(), 0, shared_ptr::new_copy(shared));
+            check_eq!(2, shared.use_count(), c"2 == shared.use_count()");
+            check_eq!(
                 expected,
-                TrustedManaged::raw(trusted_managed.arrow().arrow().arrow(), DisallowGarbageCollection::new()),
+                (*trusted_managed.arrow().arrow().arrow()).raw(DisallowGarbageCollection::new()),
+                c"expected == trusted_managed->raw(DisallowGarbageCollection{})"
             );
-            rt::check!(_cmp, v8_fatal, c"expected == trusted_managed->raw(DisallowGarbageCollection{})");
-            let _cmp = cmp_eq_impl_ptr(expected, TrustedManaged::unsafe_raw(trusted_managed.arrow().arrow().arrow()));
-            rt::check!(_cmp, v8_fatal, c"expected == trusted_managed->unsafe_raw()");
-            let _cmp = cmp_eq_impl_isize_3(2, shared.use_count());
-            rt::check!(_cmp, v8_fatal, c"2 == shared.use_count()");
+            check_eq!(
+                expected,
+                trusted_managed.arrow().arrow().arrow().unsafe_raw(),
+                c"expected == trusted_managed->unsafe_raw()"
+            );
+            check_eq!(2, shared.use_count(), c"2 == shared.use_count()");
             {
-                rt::scoped!(
-                    shared_ptr<DeleteCounter>,
-                    copy = TrustedManaged::<DeleteCounter>::get(trusted_managed.arrow().arrow().arrow())
-                );
-                let _cmp = cmp_eq_impl_ptr(expected, copy.get());
-                rt::check!(_cmp, v8_fatal, c"expected == copy.get()");
-                let _cmp = cmp_eq_impl_isize_3(3, shared.use_count());
-                rt::check!(_cmp, v8_fatal, c"3 == shared.use_count()");
+                rt::scoped!(shared_ptr<DeleteCounter>, copy = trusted_managed.arrow().arrow().arrow().get());
+                check_eq!(expected, copy.get(), c"expected == copy.get()");
+                check_eq!(3, shared.use_count(), c"3 == shared.use_count()");
             }
-            let _cmp = cmp_eq_impl_isize_3(2, shared.use_count());
-            rt::check!(_cmp, v8_fatal, c"2 == shared.use_count()");
-            shared_ptr::reset(&raw mut shared);
+            check_eq!(2, shared.use_count(), c"2 == shared.use_count()");
+            shared.reset();
             check_eq!(0, deleted, c"0 == deleted");
-            invoke_memory_reducing_major_gcs(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
+            invoke_memory_reducing_major_gcs(self.isolate());
             check_eq!(0, deleted, c"0 == deleted");
-            let _cmp = cmp_eq_impl_ptr(
+            check_eq!(
                 expected,
-                TrustedManaged::raw(trusted_managed.arrow().arrow().arrow(), DisallowGarbageCollection::new()),
+                (*trusted_managed.arrow().arrow().arrow()).raw(DisallowGarbageCollection::new()),
+                c"expected == trusted_managed->raw(DisallowGarbageCollection{})"
             );
-            rt::check!(_cmp, v8_fatal, c"expected == trusted_managed->raw(DisallowGarbageCollection{})");
-            let _cmp = cmp_eq_impl_ptr(expected, TrustedManaged::unsafe_raw(trusted_managed.arrow().arrow().arrow()));
-            rt::check!(_cmp, v8_fatal, c"expected == trusted_managed->unsafe_raw()");
+            check_eq!(
+                expected,
+                trusted_managed.arrow().arrow().arrow().unsafe_raw(),
+                c"expected == trusted_managed->unsafe_raw()"
+            );
         }
-        rt::object!(
-            scope = DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap_mut(
-                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)
-            ))
-        );
-        invoke_memory_reducing_major_gcs(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
+        rt::object!(scope = DisableConservativeStackScanningScopeForTesting::construct(self.isolate().heap_mut()));
+        invoke_memory_reducing_major_gcs(self.isolate());
         check_eq!(1, deleted, c"1 == deleted");
     }
 }
 
-pub static MANAGED_TEST_TRUSTED_MANAGED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MANAGED_TEST_TRUSTED_MANAGED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_managed_test_trusted_managed_test_test_info() {
-    *MANAGED_TEST_TRUSTED_MANAGED_TEST_TEST_INFO.start() = {
+    *MANAGED_TEST_TRUSTED_MANAGED_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"ManagedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"TrustedManaged".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"ManagedTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"TrustedManaged".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/objects/managed-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    259,
                 ))
                 .0,
-                259,
-            ))
-            .0,
+            ),
             get_type_id_test_with_isolate_with_internal_isolate_mixin(),
             SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
+                c"../../test/unittests/objects/managed-unittest.cc".p(),
                 259,
             ),
             SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/managed-unittest.cc".as_ptr(),
+                c"../../test/unittests/objects/managed-unittest.cc".p(),
                 259,
             ),
-            UniquePtrManagedTestTrustedManagedTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrManagedTestTrustedManagedTest>(
                     TestFactoryImpl::<ManagedTestTrustedManagedTest>::new_managed_test_trusted_managed_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl ManagedTestTrustedManagedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(MANAGED_TEST_TRUSTED_MANAGED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(MANAGED_TEST_TRUSTED_MANAGED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -1048,14 +1004,17 @@ pub static MANAGED_TEST_TRUSTED_MANAGED_TEST_VTABLE: rt::Const<(rt::VTable<Manag
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ManagedTestTrustedManagedTestVtable {
-            destroy: ManagedTestTrustedManagedTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ManagedTestTrustedManagedTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: ManagedTestTrustedManagedTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

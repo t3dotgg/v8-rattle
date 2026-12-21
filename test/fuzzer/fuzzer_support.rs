@@ -4,17 +4,15 @@
 //
 // From test/fuzzer/fuzzer-support.cc, test/fuzzer/fuzzer-support.h
 
-use std::ptr;
 use crate::imports::{setenv, stderr};
 use crate::include::libplatform::libplatform::{IdleTaskSupport, InProcessStackDumping, MessageLoopBehavior, PriorityMode};
 use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_context::Context;
 use crate::include::v8_initialization::V8;
 use crate::include::v8_internal::MB;
-use crate::include::v8_isolate::{CreateParams, Isolate, IsolateScope, ResourceConstraints};
+use crate::include::v8_isolate::{CreateParams, Isolate, IsolateScope};
 use crate::include::v8_local_handle::{EscapableHandleScope, HandleScope, Local, MaybeLocal};
-use crate::include::v8_maybe::Dtor;
-use crate::include::v8_persistent_handle::{Global, PersistentBase};
+use crate::include::v8_persistent_handle::Global;
 use crate::include::v8_platform::Platform;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
@@ -22,22 +20,23 @@ use crate::include::v8_snapshot::{
 use crate::lib::algorithm::move_;
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::base::logging::{check, fatal};
-use crate::src::flags::flags::{FlagList, FlagValue, V8_FLAGS};
+use crate::src::flags::flags::{FlagList, V8_FLAGS};
 use crate::src::libplatform::default_platform::{new_default_platform, notify_isolate_shutdown, pump_message_loop};
 use crate::test_::common::copies::lib::memory::make_unique_i32;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FuzzerSupport {
     pub platform: unique_ptr<Platform, default_delete<Platform>>,
-    pub allocator: *mut ArrayBufferAllocator,
-    pub isolate: *mut Isolate,
+    pub allocator: Ptr<ArrayBufferAllocator>,
+    pub isolate: Ptr<Isolate>,
     pub context: Global<Context>,
 }
 
 impl FuzzerSupport {
     #[inline]
-    pub unsafe fn get_isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
+    pub unsafe fn get_isolate(&self) -> Ptr<Isolate> { self.isolate }
 }
 
 /// Use a lower max old generation size which is consistent across different
@@ -45,17 +44,17 @@ impl FuzzerSupport {
 pub const MAX_OLD_GENERATION_SIZE: usize = (512 * MB) as usize;
 
 impl FuzzerSupport {
-    pub unsafe fn construct(this: *mut Self, argc: *mut i32, argv: *mut *mut *mut i8) {
-        (*this).platform = unique_ptr::new();
-        (*this).context = Global::new();
+    pub unsafe fn construct(&self, argc: Ptr<i32>, argv: Ptr<Ptr<Ptr<i8>>>) {
+        self.m().platform = unique_ptr::<Platform, default_delete<Platform>>::new();
+        self.m().context = Global::<Context>::new();
         // Disable hard abort, which generates a trap instead of a proper abortion.
         // Traps by default do not cause libfuzzer to generate a crash file.
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).hard_abort, false);
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).expose_gc, true);
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).fuzzing, true);
+        V8_FLAGS.hard_abort.set(false);
+        V8_FLAGS.expose_gc.set(true);
+        V8_FLAGS.fuzzing.set(true);
         // Allow changing flags in fuzzers.
         // TODO(12887): Refactor fuzzers to not change flags after initialization.
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).freeze_flags_after_init, false);
+        V8_FLAGS.freeze_flags_after_init.set(false);
         let use_default_trap_handler = true;
         if !V8::enable_web_assembly_trap_handler(use_default_trap_handler) {
             fatal!(c"Could not register trap handler");
@@ -65,7 +64,7 @@ impl FuzzerSupport {
         let mut arg_idx: i32 = 1;
         'outer: while arg_idx < *argc {
             'next: {
-                let arg = *(*argv).offset(arg_idx as isize) as *const i8;
+                let arg = *(*argv).offset(arg_idx as isize);
                 if *arg.add(0) as u8 != b'-' || *arg.add(1) as u8 != b'-' {
                     break 'next;
                 }
@@ -73,26 +72,25 @@ impl FuzzerSupport {
                 if *arg.add(2) == 0 {
                     break 'outer;
                 }
-                rt::fprintf(*stderr.p(), c"Unrecognized flag %s\n".as_ptr(), rt::va!(arg));
+                rt::fprintf(*stderr.p(), c"Unrecognized flag %s\n".p(), rt::va!(arg));
                 // Move remaining flags down.
                 move_(
                     (*argv).offset(arg_idx as isize).add(1),
                     (*argv).offset(*argc as isize),
                     (*argv).offset(arg_idx as isize),
                 );
-                *argc = (*argc).wrapping_sub(1);
+                *argc.m() = (*argc).wrapping_sub(1);
                 arg_idx = arg_idx.wrapping_sub(1);
             }
             arg_idx = arg_idx.wrapping_add(1);
         }
         FlagList::resolve_contradictions_when_fuzzing();
         check!(
-            V8::initialize_icu_default_location(*(*argv).add(0), ptr::null()),
+            V8::initialize_icu_default_location(*(*argv).add(0), Ptr::null()),
             c"v8::V8::InitializeICUDefaultLocation((*argv)[0])"
         );
         V8::initialize_external_startup_data(*(*argv).add(0));
-        unique_ptr::assign_move::<(), (), ()>(
-            &raw mut (*this).platform,
+        self.platform.assign_move::<(), (), ()>(Ptr::to(
             &mut rt::scoped(new_default_platform(
                 0,
                 IdleTaskSupport::Disabled,
@@ -101,65 +99,57 @@ impl FuzzerSupport {
                 PriorityMode::DontApply,
             ))
             .0,
-        );
-        V8::initialize_platform((*this).platform.get());
+        ));
+        V8::initialize_platform(self.platform.get());
         V8::initialize();
-        (*this).allocator = ArrayBufferAllocator::new_default_allocator();
+        self.m().allocator = ArrayBufferAllocator::new_default_allocator();
         rt::object!(create_params = CreateParams::construct());
-        (*create_params).array_buffer_allocator = (*this).allocator;
-        (*create_params).allow_atomics_wait = false;
-        ResourceConstraints::set_max_old_generation_size_in_bytes(
-            &raw mut (*create_params).constraints,
-            MAX_OLD_GENERATION_SIZE,
+        create_params.m().array_buffer_allocator = self.allocator;
+        create_params.m().allow_atomics_wait = false;
+        create_params.constraints.set_max_old_generation_size_in_bytes(MAX_OLD_GENERATION_SIZE);
+        self.m().isolate = Isolate::make(create_params);
+        let _isolate_scope = rt::scoped(IsolateScope::new(self.isolate));
+        let _handle_scope = rt::scoped(HandleScope::new(self.isolate));
+        self.context.reset_with_isolate(
+            self.isolate,
+            Ptr::to(&mut Context::make(
+                self.isolate,
+                Ptr::null(),
+                MaybeLocal::new(),
+                MaybeLocal::new(),
+                DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+                Ptr::null(),
+                DeserializeContextDataCallback::new(None, Ptr::null()),
+                DeserializeAPIWrapperCallback::new(None, Ptr::null()),
+            )),
         );
-        (*this).isolate = Isolate::make(create_params);
-        {
-            let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate));
-            let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
-            PersistentBase::reset_with_isolate(
-                &raw mut (*this).context.base,
-                (*this).isolate,
-                &Context::make(
-                    (*this).isolate,
-                    ptr::null_mut(),
-                    MaybeLocal::new(),
-                    MaybeLocal::new(),
-                    DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-                    ptr::null_mut(),
-                    DeserializeContextDataCallback::new(None, ptr::null_mut()),
-                    DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
-                ),
-            );
-        }
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy(&self) {
         {
-            let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate));
+            let _isolate_scope = rt::scoped(IsolateScope::new(self.isolate));
             {
-                while Self::pump_message_loop(this, MessageLoopBehavior::DoNotWait) {
+                while self.pump_message_loop(MessageLoopBehavior::DoNotWait) {
                     // empty
                 }
-                let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
-                PersistentBase::reset(&raw mut (*this).context.base);
+                let _handle_scope = rt::scoped(HandleScope::new(self.isolate));
+                self.context.reset();
             }
-            Isolate::low_memory_notification((*this).isolate);
+            self.isolate.low_memory_notification();
         }
-        notify_isolate_shutdown((*this).platform.get(), (*this).isolate);
-        Isolate::dispose((*this).isolate);
-        (*this).isolate = ptr::null_mut();
-        if !(*this).allocator.is_null() {
-            ArrayBufferAllocator::delete((*this).allocator);
+        notify_isolate_shutdown(self.platform.get(), self.isolate);
+        self.isolate.dispose();
+        self.m().isolate = Ptr::null();
+        if !self.allocator.is_null() {
+            self.allocator.delete();
         }
-        (*this).allocator = ptr::null_mut();
+        self.m().allocator = Ptr::null();
         V8::dispose();
         V8::dispose_platform();
-        Global::destroy(&raw mut (*this).context);
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).platform);
+        self.context.destroy();
+        self.platform.destroy::<(), (), (), ()>();
     }
 }
-
-rt::forward!(FuzzerSupport as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 pub static FUZZER_SUPPORT: rt::Global<unique_ptr<FuzzerSupport, default_delete<FuzzerSupport>>> = rt::Global::zeroed();
 
@@ -168,22 +158,22 @@ pub unsafe fn start_fuzzer_support() {
 }
 
 impl FuzzerSupport {
-    pub unsafe fn initialize_fuzzer_support(argc: *mut i32, argv: *mut *mut *mut i8) {
+    pub unsafe fn initialize_fuzzer_support(argc: Ptr<i32>, argv: Ptr<Ptr<Ptr<i8>>>) {
         // DCHECK_NULL(FuzzerSupport::fuzzer_support);
-        unique_ptr::assign_move_unique_ptr(FUZZER_SUPPORT.p(), &mut rt::scoped(make_unique_i32(argc, argv)).0);
+        FUZZER_SUPPORT.p().assign_move::<(), (), ()>(Ptr::to(&mut rt::scoped(make_unique_i32(argc, argv)).0));
     }
 
     // DCHECK_NOT_NULL(FuzzerSupport::fuzzer_support);
-    pub unsafe fn get() -> *mut Self { (*FUZZER_SUPPORT.p()).get() }
+    pub unsafe fn get() -> Ptr<Self> { FUZZER_SUPPORT.p().get() }
 
-    pub unsafe fn get_context(this: *mut Self) -> Local<Context> {
-        let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate));
-        rt::object!(handle_scope = EscapableHandleScope::construct((*this).isolate));
-        let context = Local::make_persistent_base((*this).isolate, &raw const (*this).context.base);
-        EscapableHandleScope::escape(handle_scope, context)
+    pub unsafe fn get_context(&self) -> Local<Context> {
+        let _isolate_scope = rt::scoped(IsolateScope::new(self.isolate));
+        rt::object!(handle_scope = EscapableHandleScope::construct(self.isolate));
+        let context = Local::make_persistent_base(self.isolate, self.context.base.p());
+        handle_scope.escape(context)
     }
 
-    pub unsafe fn pump_message_loop(this: *mut Self, behavior: MessageLoopBehavior) -> bool {
-        pump_message_loop((*this).platform.get(), (*this).isolate, behavior)
+    pub unsafe fn pump_message_loop(&self, behavior: MessageLoopBehavior) -> bool {
+        pump_message_loop(self.platform.get(), self.isolate, behavior)
     }
 }

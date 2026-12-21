@@ -9,81 +9,71 @@ use crate::src::base::logging::unreachable;
 use crate::src::base::small_vector::SmallVector;
 use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::compiler::common_operator::{
-    BranchSemantics, CommonOperatorBuilder, DeoptimizeParameters, branch_parameters_of, deoptimize_parameters_of,
+    BranchSemantics, CommonOperatorBuilder, branch_parameters_of, deoptimize_parameters_of,
 };
-use crate::src::compiler::control_path_state::{
-    AdvancedReducerWithControlPathState, ControlPathState, Eq, IsSet, Ne, New, NodeUniqueness,
-};
+use crate::src::compiler::control_path_state::{AdvancedReducerWithControlPathState, ControlPathState, New, NodeUniqueness};
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
 use crate::src::compiler::js_graph::JSGraph;
-use crate::src::compiler::machine_graph::MachineGraph;
-use crate::src::compiler::node::{Edge, InputsConstIterator, Node, UseEdgesIterator, UsesConstIterator};
+use crate::src::compiler::node::Node;
 use crate::src::compiler::node_matchers::Int32Matcher;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
-use crate::src::compiler::operator::Operator;
-use crate::src::compiler::persistent_map::AssignMove;
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::copies::base::small_vector::INLINE_SIZE_2;
 use crate::src::execution::isolate::Isolate;
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Represents a condition along with its value in the current control path.
 /// Also stores the node that branched on this condition.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchCondition {
-    pub node: *mut Node,
-    pub branch: *mut Node,
+    pub node: Ptr<Node>,
+    pub branch: Ptr<Node>,
     pub is_true: bool,
 }
 
 impl BranchCondition {
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).node = (*other).node;
-        (*this).branch = (*other).branch;
-        (*this).is_true = (*other).is_true;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().node = other.node;
+        self.m().branch = other.branch;
+        self.m().is_true = other.is_true;
+        self.p()
     }
-}
-
-rt::forward!(BranchCondition as AssignMove: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-
-impl BranchCondition {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { node: ptr::null_mut(), branch: ptr::null_mut(), is_true: false } }
 
     #[inline]
-    pub unsafe fn with_condition(condition: *mut Node, branch: *mut Node, is_true: bool) -> Self {
+    pub unsafe fn new() -> Self { Self { node: Ptr::null(), branch: Ptr::null(), is_true: false } }
+
+    #[inline]
+    pub unsafe fn with_condition(condition: Ptr<Node>, branch: Ptr<Node>, is_true: bool) -> Self {
         Self { node: condition, branch, is_true }
     }
 
     #[inline]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
-        (*this).node == (*other).node && (*this).branch == (*other).branch && (*this).is_true == (*other).is_true
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool {
+        self.node == other.node && self.branch == other.branch && self.is_true == other.is_true
     }
 
     #[inline]
-    pub unsafe fn ne(this: *const Self, other: *const Self) -> bool { !Self::eq(this, other) }
+    pub unsafe fn ne(&self, other: Ptr<Self>) -> bool { !self.eq(other) }
 
     #[inline]
-    pub unsafe fn is_set(this: *mut Self) -> bool { !(*this).node.is_null() }
+    pub unsafe fn is_set(&self) -> bool { !self.node.is_null() }
 }
 
 rt::forward!(BranchCondition as New: new() -> Self = Self::new);
-rt::forward!(BranchCondition as Eq: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
-rt::forward!(BranchCondition as Ne: ne(this: *const Self, other: *const Self) -> bool = Self::ne);
-rt::forward!(BranchCondition as IsSet: is_set(this: *mut Self) -> bool = Self::is_set);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BranchElimination {
     pub base: AdvancedReducerWithControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>,
-    pub jsgraph: *mut JSGraph,
-    pub dead: *mut Node,
+    pub jsgraph: Ptr<JSGraph>,
+    pub dead: Ptr<Node>,
     pub phase: BranchEliminationPhase,
 }
+
+rt::derives!(BranchElimination, base: AdvancedReducerWithControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>);
 
 /// TODO(nicohartmann@): Remove {Phase} once all Branch operators have
 /// specified semantics.
@@ -96,23 +86,19 @@ pub enum BranchEliminationPhase {
 
 impl BranchElimination {
     #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"BranchElimination".as_ptr() }
+    pub unsafe fn reducer_name(&self) -> Ptr<i8> { c"BranchElimination".p() }
 
     #[inline]
     pub unsafe fn update_states_helper(
-        this: *mut Self,
-        node: *mut Node,
+        &self,
+        node: Ptr<Node>,
         prev_conditions: ControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>,
-        current_condition: *mut Node,
-        current_branch: *mut Node,
+        current_condition: Ptr<Node>,
+        current_branch: Ptr<Node>,
         is_true_branch: bool,
         in_new_block: bool,
     ) -> Reduction {
-        AdvancedReducerWithControlPathState::update_states_with_additional_node(
-            this as *mut AdvancedReducerWithControlPathState<
-                BranchCondition,
-                { NodeUniqueness::UniqueInstance as u32 },
-            >,
+        self.update_states_with_additional_node(
             node,
             prev_conditions,
             current_condition,
@@ -122,10 +108,10 @@ impl BranchElimination {
     }
 
     #[inline]
-    pub unsafe fn dead(this: *const Self) -> *mut Node { (*this).dead }
+    pub unsafe fn dead(&self) -> Ptr<Node> { self.dead }
 
     #[inline]
-    pub unsafe fn jsgraph(this: *const Self) -> *mut JSGraph { (*this).jsgraph }
+    pub unsafe fn jsgraph(&self) -> Ptr<JSGraph> { self.jsgraph }
 }
 
 #[repr(C)]
@@ -140,7 +126,7 @@ pub struct BranchEliminationVtable {
 
 impl rt::Destroy for BranchElimination {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BranchElimination) { BranchElimination::destroy(this) }
+    unsafe fn destroy(this: *mut BranchElimination) { BranchElimination::destroy(&*this) }
 }
 
 pub static BRANCH_ELIMINATION_VTABLE: rt::Const<(rt::VTable<BranchEliminationVtable>,)> =
@@ -148,64 +134,60 @@ pub static BRANCH_ELIMINATION_VTABLE: rt::Const<(rt::VTable<BranchEliminationVta
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BranchEliminationVtable {
-            destroy: BranchElimination::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BranchElimination::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            reducer_name: BranchElimination::reducer_name,
-            finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
-            reduce: BranchElimination::reduce,
+            reducer_name: |p0| unsafe { (*p0).reducer_name().raw() as *const i8 },
+            finalize: |p0| unsafe { Ptr::new(p0 as *mut Reducer).finalize() },
+            reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
         },
     },));
 
 impl BranchElimination {
     pub unsafe fn construct(
-        this: *mut Self,
-        editor: *mut AdvancedReducerEditor,
-        js_graph: *mut JSGraph,
-        zone: *mut Zone,
+        &self,
+        editor: Ptr<AdvancedReducerEditor>,
+        js_graph: Ptr<JSGraph>,
+        zone: Ptr<Zone>,
         phase: BranchEliminationPhase,
     ) {
-        *(this as *mut AdvancedReducerWithControlPathState<
-            BranchCondition,
-            { NodeUniqueness::UniqueInstance as u32 },
-        >) = AdvancedReducerWithControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::new(
-            editor,
-            zone,
-            MachineGraph::graph(js_graph as *const MachineGraph),
-        );
-        *(this as *mut *const rt::Table) = rt::table!(BRANCH_ELIMINATION_VTABLE);
-        (*this).jsgraph = js_graph;
-        (*this).dead = MachineGraph::dead(js_graph as *mut MachineGraph);
-        (*this).phase = phase;
+        *self
+            .p()
+            .cast::<AdvancedReducerWithControlPathState<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>>()
+            .m() =
+            AdvancedReducerWithControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::new(
+                editor,
+                zone,
+                js_graph.graph(),
+            );
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BRANCH_ELIMINATION_VTABLE));
+        self.m().jsgraph = js_graph;
+        self.m().dead = js_graph.dead();
+        self.m().phase = phase;
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy(&self) {
         AdvancedReducerWithControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::destroy(
-            this as *mut AdvancedReducerWithControlPathState<
-                BranchCondition,
-                { NodeUniqueness::UniqueInstance as u32 },
-            >,
+            self,
         );
     }
 
-    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        match Node::opcode(node) {
+    pub unsafe fn reduce(&self, node: Ptr<Node>) -> Reduction {
+        match node.opcode() {
             IrOpcodeValue::Dead => Reducer::no_change(),
-            IrOpcodeValue::DeoptimizeIf | IrOpcodeValue::DeoptimizeUnless => {
-                Self::reduce_deoptimize_conditional(this, node)
-            }
-            IrOpcodeValue::Merge => Self::reduce_merge(this, node),
-            IrOpcodeValue::Loop => Self::reduce_loop(this, node),
-            IrOpcodeValue::Branch => Self::reduce_branch(this, node),
-            IrOpcodeValue::IfFalse => Self::reduce_if(this, node, false),
-            IrOpcodeValue::IfTrue => Self::reduce_if(this, node, true),
-            IrOpcodeValue::TrapIf | IrOpcodeValue::TrapUnless => Self::reduce_trap_conditional(this, node),
-            IrOpcodeValue::Start => Self::reduce_start(this, node),
+            IrOpcodeValue::DeoptimizeIf | IrOpcodeValue::DeoptimizeUnless => self.reduce_deoptimize_conditional(node),
+            IrOpcodeValue::Merge => self.reduce_merge(node),
+            IrOpcodeValue::Loop => self.reduce_loop(node),
+            IrOpcodeValue::Branch => self.reduce_branch(node),
+            IrOpcodeValue::IfFalse => self.reduce_if(node, false),
+            IrOpcodeValue::IfTrue => self.reduce_if(node, true),
+            IrOpcodeValue::TrapIf | IrOpcodeValue::TrapUnless => self.reduce_trap_conditional(node),
+            IrOpcodeValue::Start => self.reduce_start(node),
             _ => {
-                if Operator::control_output_count(Node::op(node)) > 0 {
-                    Self::reduce_other_control(this, node)
+                if node.op().control_output_count() > 0 {
+                    self.reduce_other_control(node)
                 } else {
                     Reducer::no_change()
                 }
@@ -213,7 +195,7 @@ impl BranchElimination {
         }
     }
 
-    pub unsafe fn simplify_branch_condition(this: *mut Self, branch: *mut Node) {
+    pub unsafe fn simplify_branch_condition(&self, branch: Ptr<Node>) {
         // Try to use a phi as a branch condition if the control flow from the branch
         // is known from previous branches. For example, in the graph below, the
         // control flow of the second_branch is predictable because the first_branch
@@ -243,11 +225,11 @@ impl BranchElimination {
         //                                   second_true  second_false
         //
 
-        let phase = (*this).phase;
-        let semantics_of = move |branch: *mut Node| -> BranchSemantics {
+        let phase = self.phase;
+        let semantics_of = move |branch: Ptr<Node>| -> BranchSemantics {
             let mut semantics = BranchSemantics::Unspecified;
-            if matches!(Node::opcode(branch), IrOpcodeValue::Branch) {
-                semantics = (*branch_parameters_of(Node::op(branch))).semantics();
+            if matches!(branch.opcode(), IrOpcodeValue::Branch) {
+                semantics = branch_parameters_of(branch.op()).semantics();
             }
             if matches!(semantics, BranchSemantics::Unspecified) {
                 semantics = if matches!(phase, BranchEliminationPhase::EARLY) {
@@ -258,32 +240,23 @@ impl BranchElimination {
             }
             semantics
         };
-        rt::dcheck!(matches!(Node::opcode(branch), IrOpcodeValue::Branch));
+        rt::dcheck!(matches!(branch.opcode(), IrOpcodeValue::Branch));
         let mut merge = NodeProperties::get_control_input(branch, 0);
-        if !matches!(Node::opcode(merge), IrOpcodeValue::Merge) {
+        if !matches!(merge.opcode(), IrOpcodeValue::Merge) {
             return;
         }
-        let condition = Node::input_at(branch, 0);
+        let condition = branch.input_at(0);
         let mut semantics: BranchSemantics = semantics_of(branch);
-        let graph = MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph);
-        rt::object!(
-            SmallVector<*mut Node, 2>,
-            phi_inputs = <SmallVector<*mut Node, 2>>::construct::<{ INLINE_SIZE_2 }>()
-        );
-        let inputs = Node::inputs(merge);
+        let graph = self.jsgraph().graph();
+        rt::object!(SmallVector<Ptr<Node>, 2>, phi_inputs = <SmallVector<Ptr<Node>, 2>>::construct());
+        let inputs = merge.inputs();
         let input_count = inputs.count();
         let mut i: i32 = 0;
         while i != input_count {
             let input = inputs.index(i);
-            let from_input = AdvancedReducerWithControlPathState::get_state(
-                this as *mut AdvancedReducerWithControlPathState<
-                    BranchCondition,
-                    { NodeUniqueness::UniqueInstance as u32 },
-                >,
-                input,
-            );
-            let mut branch_condition = ControlPathState::lookup_state(&raw const from_input, condition);
-            if !BranchCondition::is_set(&raw mut branch_condition) {
+            let from_input = self.get_state(input);
+            let branch_condition = from_input.lookup_state(condition);
+            if !branch_condition.is_set() {
                 return;
             }
             if semantics_of(branch_condition.branch) != semantics {
@@ -291,40 +264,20 @@ impl BranchElimination {
             }
             let condition_value = branch_condition.is_true;
             if matches!(semantics, BranchSemantics::JS) {
-                <SmallVector<*mut Node, 2>>::emplace_back_node(
-                    phi_inputs,
-                    &mut JSGraph::boolean_constant(Self::jsgraph(this), condition_value),
-                );
+                phi_inputs.emplace_back_node(Ptr::to(&mut self.jsgraph().boolean_constant(condition_value)));
             } else {
                 rt::dcheck!(matches!(semantics, BranchSemantics::Machine));
-                SmallVector::emplace_back(
-                    phi_inputs,
-                    &mut if condition_value {
-                        TFGraph::new_node_2(
-                            graph,
-                            CommonOperatorBuilder::int32_constant(
-                                MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
-                                1,
-                            ),
-                        )
-                    } else {
-                        TFGraph::new_node_2(
-                            graph,
-                            CommonOperatorBuilder::int32_constant(
-                                MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
-                                0,
-                            ),
-                        )
-                    },
-                );
+                phi_inputs.emplace_back(Ptr::to(&mut if condition_value {
+                    graph.new_node_2(self.jsgraph().common().int32_constant(1))
+                } else {
+                    graph.new_node_2(self.jsgraph().common().int32_constant(0))
+                }));
             }
             i = i.wrapping_add(1);
         }
-        SmallVector::emplace_back(phi_inputs, &raw mut merge);
-        let new_phi = TFGraph::new_node_with_input_count(
-            graph,
-            CommonOperatorBuilder::phi(
-                Self::common(this),
+        phi_inputs.emplace_back(merge.p());
+        let new_phi = graph.new_node_with_input_count(
+            self.common().phi(
                 if matches!(semantics, BranchSemantics::JS) {
                     MachineRepresentation::Tagged
                 } else {
@@ -333,7 +286,7 @@ impl BranchElimination {
                 input_count,
             ),
             input_count.wrapping_add(1),
-            SmallVector::at_mut(phi_inputs, 0),
+            phi_inputs.at_mut(0),
             false,
         );
         // Replace the branch condition with the new phi.
@@ -341,10 +294,10 @@ impl BranchElimination {
     }
 
     pub unsafe fn try_eliminate_branch_with_phi_condition(
-        this: *mut Self,
-        branch: *mut Node,
-        phi: *mut Node,
-        merge: *mut Node,
+        &self,
+        branch: Ptr<Node>,
+        phi: Ptr<Node>,
+        merge: Ptr<Node>,
     ) -> bool {
         // If the condition of the branch comes from two constant values,
         // then try to merge the branches successors into its predecessors,
@@ -365,238 +318,173 @@ impl BranchElimination {
         //   succ0  succ1
         //
 
-        rt::dcheck!(matches!(Node::opcode(branch), IrOpcodeValue::Branch));
-        rt::dcheck!(matches!(Node::opcode(phi), IrOpcodeValue::Phi));
-        rt::dcheck!(matches!(Node::opcode(merge), IrOpcodeValue::Merge));
+        rt::dcheck!(matches!(branch.opcode(), IrOpcodeValue::Branch));
+        rt::dcheck!(matches!(phi.opcode(), IrOpcodeValue::Phi));
+        rt::dcheck!(matches!(merge.opcode(), IrOpcodeValue::Merge));
         rt::dcheck!(NodeProperties::get_control_input(branch, 0) == merge);
-        if !Node::owned_by(phi, branch) {
+        if !phi.owned_by(branch) {
             return false;
         }
-        if Node::input_count(phi) != 3 {
+        if phi.input_count() != 3 {
             return false;
         }
-        if Node::input_at(phi, 2) != merge {
+        if phi.input_at(2) != merge {
             return false;
         }
-        if Node::use_count(merge) != 2 {
+        if merge.use_count() != 2 {
             return false;
         }
-        let phi_inputs = Node::inputs(phi);
+        let phi_inputs = phi.inputs();
         let first_value = phi_inputs.index(0);
         let second_value = phi_inputs.index(1);
-        if !matches!(Node::opcode(first_value), IrOpcodeValue::Int32Constant)
-            || !matches!(Node::opcode(second_value), IrOpcodeValue::Int32Constant)
+        if !matches!(first_value.opcode(), IrOpcodeValue::Int32Constant)
+            || !matches!(second_value.opcode(), IrOpcodeValue::Int32Constant)
         {
             return false;
         }
-        let merge_inputs = Node::inputs(merge);
+        let merge_inputs = merge.inputs();
         let predecessor0 = merge_inputs.index(0);
         let predecessor1 = merge_inputs.index(1);
-        rt::dcheck!(Operator::control_output_count(Node::op(branch)) == 2);
-        let projections = Zone::allocate_array::<*mut Node>(
-            AdvancedReducerWithControlPathState::zone(
-                this as *mut AdvancedReducerWithControlPathState<
-                    BranchCondition,
-                    { NodeUniqueness::UniqueInstance as u32 },
-                >,
-            ),
-            2,
-        );
+        rt::dcheck!(branch.op().control_output_count() == 2);
+        let projections = self.zone().allocate_array::<Ptr<Node>>(2);
         NodeProperties::collect_control_projections(branch, projections, 2);
         let branch_true = *projections.add(0);
         let branch_false = *projections.add(1);
-        rt::dcheck!(matches!(Node::opcode(branch_true), IrOpcodeValue::IfTrue));
-        rt::dcheck!(matches!(Node::opcode(branch_false), IrOpcodeValue::IfFalse));
+        rt::dcheck!(matches!(branch_true.opcode(), IrOpcodeValue::IfTrue));
+        rt::dcheck!(matches!(branch_false.opcode(), IrOpcodeValue::IfFalse));
         // The input values of phi should be true(1) and false(0).
         let mfirst_value = Int32Matcher::new(first_value);
         let msecond_value = Int32Matcher::new(second_value);
-        let predecessor_true: *mut Node;
-        let predecessor_false: *mut Node;
-        if Int32Matcher::is(&raw const mfirst_value, &1) && Int32Matcher::is(&raw const msecond_value, &0) {
+        let predecessor_true: Ptr<Node>;
+        let predecessor_false: Ptr<Node>;
+        if mfirst_value.is(Ptr::to(&mut 1)) && msecond_value.is(Ptr::to(&mut 0)) {
             predecessor_true = predecessor0;
             predecessor_false = predecessor1;
-        } else if Int32Matcher::is(&raw const mfirst_value, &0) && Int32Matcher::is(&raw const msecond_value, &1) {
+        } else if mfirst_value.is(Ptr::to(&mut 0)) && msecond_value.is(Ptr::to(&mut 1)) {
             predecessor_true = predecessor1;
             predecessor_false = predecessor0;
         } else {
             return false;
         }
         // Merge the branches successors into its predecessors.
-        let range = Node::use_edges(branch_true);
-        let mut begin = range.begin();
+        let range = branch_true.use_edges();
+        let begin = range.begin();
         let end = range.end();
         while begin.ne(end) {
-            let mut edge = begin.deref();
-            Edge::update_to(&raw mut edge, predecessor_true);
-            UseEdgesIterator::inc(&raw mut begin);
+            let edge = begin.deref();
+            edge.update_to(predecessor_true);
+            begin.inc();
         }
-        let range_2 = Node::use_edges(branch_false);
-        let mut begin_2 = range_2.begin();
+        let range_2 = branch_false.use_edges();
+        let begin_2 = range_2.begin();
         let end_2 = range_2.end();
         while begin_2.ne(end_2) {
-            let mut edge = begin_2.deref();
-            Edge::update_to(&raw mut edge, predecessor_false);
-            UseEdgesIterator::inc(&raw mut begin_2);
+            let edge = begin_2.deref();
+            edge.update_to(predecessor_false);
+            begin_2.inc();
         }
-        Node::kill(branch_true);
-        Node::kill(branch_false);
-        Node::kill(branch);
-        Node::kill(phi);
-        Node::kill(merge);
+        branch_true.kill();
+        branch_false.kill();
+        branch.kill();
+        phi.kill();
+        merge.kill();
         true
     }
 
-    pub unsafe fn reduce_branch(this: *mut Self, node: *mut Node) -> Reduction {
-        let condition = Node::input_at(node, 0);
+    pub unsafe fn reduce_branch(&self, node: Ptr<Node>) -> Reduction {
+        let condition = node.input_at(0);
         let control_input = NodeProperties::get_control_input(node, 0);
-        if !AdvancedReducerWithControlPathState::is_reduced(
-            this as *mut AdvancedReducerWithControlPathState<
-                BranchCondition,
-                { NodeUniqueness::UniqueInstance as u32 },
-            >,
-            control_input,
-        ) {
+        if !self.is_reduced(control_input) {
             return Reducer::no_change();
         }
-        let from_input = AdvancedReducerWithControlPathState::get_state(
-            this as *mut AdvancedReducerWithControlPathState<
-                BranchCondition,
-                { NodeUniqueness::UniqueInstance as u32 },
-            >,
-            control_input,
-        );
+        let from_input = self.get_state(control_input);
         // If we know the condition we can discard the branch.
-        let mut branch_condition = ControlPathState::lookup_state(&raw const from_input, condition);
-        if BranchCondition::is_set(&raw mut branch_condition) {
+        let branch_condition = from_input.lookup_state(condition);
+        if branch_condition.is_set() {
             let condition_value = branch_condition.is_true;
-            let range = Node::uses(node);
-            let mut begin = range.begin();
+            let range = node.uses();
+            let begin = range.begin();
             let end = range.end();
             while begin.ne(end) {
                 let use_ = begin.deref();
-                match Node::opcode(use_) {
+                match use_.opcode() {
                     IrOpcodeValue::IfTrue => {
-                        AdvancedReducer::replace_with_replacement(
-                            this as *mut AdvancedReducer,
-                            use_,
-                            if condition_value { control_input } else { Self::dead(this) },
-                        );
+                        self.replace_with_replacement(use_, if condition_value { control_input } else { self.dead() });
                     }
                     IrOpcodeValue::IfFalse => {
-                        AdvancedReducer::replace_with_replacement(
-                            this as *mut AdvancedReducer,
-                            use_,
-                            if condition_value { Self::dead(this) } else { control_input },
-                        );
+                        self.replace_with_replacement(use_, if condition_value { self.dead() } else { control_input });
                     }
                     _ => {
                         unreachable!();
                     }
                 }
-                UsesConstIterator::inc(&raw mut begin);
+                begin.inc();
             }
-            return AdvancedReducer::replace(Self::dead(this));
+            return AdvancedReducer::replace(self.dead());
         }
-        Self::simplify_branch_condition(this, node);
+        self.simplify_branch_condition(node);
         // Try to reduce the pattern that branch condition comes from phi node.
-        if matches!(Node::opcode(condition), IrOpcodeValue::Phi)
-            && matches!(Node::opcode(control_input), IrOpcodeValue::Merge)
-        {
-            if Self::try_eliminate_branch_with_phi_condition(this, node, condition, control_input) {
-                return AdvancedReducer::replace(Self::dead(this));
+        if matches!(condition.opcode(), IrOpcodeValue::Phi) && matches!(control_input.opcode(), IrOpcodeValue::Merge) {
+            if self.try_eliminate_branch_with_phi_condition(node, condition, control_input) {
+                return AdvancedReducer::replace(self.dead());
             }
         }
         // Trigger revisits of the IfTrue/IfFalse projections, since they depend on
         // the branch condition.
-        let range = Node::uses(node);
-        let mut begin = range.begin();
+        let range = node.uses();
+        let begin = range.begin();
         let end = range.end();
         while begin.ne(end) {
             let use_ = begin.deref();
-            AdvancedReducer::revisit(this as *mut AdvancedReducer, use_);
-            UsesConstIterator::inc(&raw mut begin);
+            self.revisit(use_);
+            begin.inc();
         }
-        AdvancedReducerWithControlPathState::take_states_from_first_control(
-            this as *mut AdvancedReducerWithControlPathState<
-                BranchCondition,
-                { NodeUniqueness::UniqueInstance as u32 },
-            >,
-            node,
-        )
+        self.take_states_from_first_control(node)
     }
 
-    pub unsafe fn reduce_trap_conditional(this: *mut Self, node: *mut Node) -> Reduction {
+    pub unsafe fn reduce_trap_conditional(&self, node: Ptr<Node>) -> Reduction {
         rt::dcheck!(
-            matches!(Node::opcode(node), IrOpcodeValue::TrapIf)
-                || matches!(Node::opcode(node), IrOpcodeValue::TrapUnless)
+            matches!(node.opcode(), IrOpcodeValue::TrapIf) || matches!(node.opcode(), IrOpcodeValue::TrapUnless)
         );
-        let trapping_condition = matches!(Node::opcode(node), IrOpcodeValue::TrapIf);
-        let condition = Node::input_at(node, 0);
+        let trapping_condition = matches!(node.opcode(), IrOpcodeValue::TrapIf);
+        let condition = node.input_at(0);
         let control_input = NodeProperties::get_control_input(node, 0);
         // If we do not know anything about the predecessor, do not propagate just
         // yet because we will have to recompute anyway once we compute the
         // predecessor.
-        if !AdvancedReducerWithControlPathState::is_reduced(
-            this as *mut AdvancedReducerWithControlPathState<
-                BranchCondition,
-                { NodeUniqueness::UniqueInstance as u32 },
-            >,
-            control_input,
-        ) {
+        if !self.is_reduced(control_input) {
             return Reducer::no_change();
         }
-        let from_input = AdvancedReducerWithControlPathState::get_state(
-            this as *mut AdvancedReducerWithControlPathState<
-                BranchCondition,
-                { NodeUniqueness::UniqueInstance as u32 },
-            >,
-            control_input,
-        );
-        let mut branch_condition = ControlPathState::lookup_state(&raw const from_input, condition);
-        if BranchCondition::is_set(&raw mut branch_condition) {
+        let from_input = self.get_state(control_input);
+        let branch_condition = from_input.lookup_state(condition);
+        if branch_condition.is_set() {
             let condition_value = branch_condition.is_true;
             if condition_value == trapping_condition {
                 // This will always trap. Mark its outputs as dead and connect it to
                 // graph()->end().
-                AdvancedReducer::replace_with_value(
-                    this as *mut AdvancedReducer,
-                    node,
-                    Self::dead(this),
-                    Self::dead(this),
-                    Self::dead(this),
-                );
-                let control = TFGraph::new_node_with_2_nodes(
-                    Self::graph(this),
-                    CommonOperatorBuilder::throw(Self::common(this)),
-                    node,
-                    node,
-                );
-                AdvancedReducer::merge_control_to_end(
-                    this as *mut AdvancedReducer,
-                    Self::graph(this),
-                    Self::common(this),
-                    control,
-                );
+                self.replace_with_value(node, self.dead(), self.dead(), self.dead());
+                let control = self.graph().new_node_with_2_nodes(self.common().throw(), node, node);
+                self.merge_control_to_end(self.graph(), self.common(), control);
                 return Reducer::changed(node);
             } else {
                 // This will not trap, remove it by relaxing effect/control.
-                AdvancedReducer::relax_effects_and_controls(this as *mut AdvancedReducer, node);
+                self.relax_effects_and_controls(node);
                 let control = NodeProperties::get_control_input(node, 0);
-                Node::kill(node);
+                node.kill();
                 // Irrelevant argument
                 return AdvancedReducer::replace(control);
             }
         }
-        Self::update_states_helper(this, node, from_input, condition, node, !trapping_condition, false)
+        self.update_states_helper(node, from_input, condition, node, !trapping_condition, false)
     }
 
-    pub unsafe fn reduce_deoptimize_conditional(this: *mut Self, node: *mut Node) -> Reduction {
+    pub unsafe fn reduce_deoptimize_conditional(&self, node: Ptr<Node>) -> Reduction {
         rt::dcheck!(
-            matches!(Node::opcode(node), IrOpcodeValue::DeoptimizeIf)
-                || matches!(Node::opcode(node), IrOpcodeValue::DeoptimizeUnless)
+            matches!(node.opcode(), IrOpcodeValue::DeoptimizeIf)
+                || matches!(node.opcode(), IrOpcodeValue::DeoptimizeUnless)
         );
-        let condition_is_true = matches!(Node::opcode(node), IrOpcodeValue::DeoptimizeUnless);
-        let p = *deoptimize_parameters_of(Node::op(node));
+        let condition_is_true = matches!(node.opcode(), IrOpcodeValue::DeoptimizeUnless);
+        let p = *deoptimize_parameters_of(node.op());
         let condition = NodeProperties::get_value_input(node, 0);
         let frame_state = NodeProperties::get_value_input(node, 1);
         let effect = NodeProperties::get_effect_input(node, 0);
@@ -604,128 +492,70 @@ impl BranchElimination {
         // If we do not know anything about the predecessor, do not propagate just
         // yet because we will have to recompute anyway once we compute the
         // predecessor.
-        if !AdvancedReducerWithControlPathState::is_reduced(
-            this as *mut AdvancedReducerWithControlPathState<
-                BranchCondition,
-                { NodeUniqueness::UniqueInstance as u32 },
-            >,
-            control,
-        ) {
+        if !self.is_reduced(control) {
             return Reducer::no_change();
         }
-        let conditions = AdvancedReducerWithControlPathState::get_state(
-            this as *mut AdvancedReducerWithControlPathState<
-                BranchCondition,
-                { NodeUniqueness::UniqueInstance as u32 },
-            >,
-            control,
-        );
-        let mut branch_condition = ControlPathState::lookup_state(&raw const conditions, condition);
-        if BranchCondition::is_set(&raw mut branch_condition) {
+        let conditions = self.get_state(control);
+        let branch_condition = conditions.lookup_state(condition);
+        if branch_condition.is_set() {
             // If we know the condition we can discard the branch.
             let condition_value = branch_condition.is_true;
             if condition_is_true == condition_value {
                 // We don't update the conditions here, because we're replacing {node}
                 // with the {control} node that already contains the right information.
-                AdvancedReducer::replace_with_value(
-                    this as *mut AdvancedReducer,
-                    node,
-                    Self::dead(this),
-                    effect,
-                    control,
-                );
+                self.replace_with_value(node, self.dead(), effect, control);
             } else {
-                control = TFGraph::new_node_with_3_nodes(
-                    Self::graph(this),
-                    CommonOperatorBuilder::deoptimize(
-                        Self::common(this),
-                        DeoptimizeParameters::reason(&raw const p),
-                        DeoptimizeParameters::feedback(&raw const p),
-                    ),
+                control = self.graph().new_node_with_3_nodes(
+                    self.common().deoptimize(p.reason(), p.feedback()),
                     frame_state,
                     effect,
                     control,
                 );
-                AdvancedReducer::merge_control_to_end(
-                    this as *mut AdvancedReducer,
-                    Self::graph(this),
-                    Self::common(this),
-                    control,
-                );
+                self.merge_control_to_end(self.graph(), self.common(), control);
             }
-            return AdvancedReducer::replace(Self::dead(this));
+            return AdvancedReducer::replace(self.dead());
         }
-        Self::update_states_helper(this, node, conditions, condition, node, condition_is_true, false)
+        self.update_states_helper(node, conditions, condition, node, condition_is_true, false)
     }
 
-    pub unsafe fn reduce_if(this: *mut Self, node: *mut Node, is_true_branch: bool) -> Reduction {
+    pub unsafe fn reduce_if(&self, node: Ptr<Node>, is_true_branch: bool) -> Reduction {
         // Add the condition to the list arriving from the input branch.
         let branch = NodeProperties::get_control_input(node, 0);
-        let from_branch = AdvancedReducerWithControlPathState::get_state(
-            this as *mut AdvancedReducerWithControlPathState<
-                BranchCondition,
-                { NodeUniqueness::UniqueInstance as u32 },
-            >,
-            branch,
-        );
+        let from_branch = self.get_state(branch);
         // If we do not know anything about the predecessor, do not propagate just
         // yet because we will have to recompute anyway once we compute the
         // predecessor.
-        if !AdvancedReducerWithControlPathState::is_reduced(
-            this as *mut AdvancedReducerWithControlPathState<
-                BranchCondition,
-                { NodeUniqueness::UniqueInstance as u32 },
-            >,
-            branch,
-        ) {
+        if !self.is_reduced(branch) {
             return Reducer::no_change();
         }
-        let condition = Node::input_at(branch, 0);
-        Self::update_states_helper(this, node, from_branch, condition, branch, is_true_branch, true)
+        let condition = branch.input_at(0);
+        self.update_states_helper(node, from_branch, condition, branch, is_true_branch, true)
     }
 
-    pub unsafe fn reduce_loop(this: *mut Self, node: *mut Node) -> Reduction {
+    pub unsafe fn reduce_loop(&self, node: Ptr<Node>) -> Reduction {
         // Here we rely on having only reducible loops:
         // The loop entry edge always dominates the header, so we can just use
         // the information from the loop entry edge.
-        AdvancedReducerWithControlPathState::take_states_from_first_control(
-            this as *mut AdvancedReducerWithControlPathState<
-                BranchCondition,
-                { NodeUniqueness::UniqueInstance as u32 },
-            >,
-            node,
-        )
+        self.take_states_from_first_control(node)
     }
 
-    pub unsafe fn reduce_merge(this: *mut Self, node: *mut Node) -> Reduction {
+    pub unsafe fn reduce_merge(&self, node: Ptr<Node>) -> Reduction {
         // Shortcut for the case when we do not know anything about some
         // input.
-        let inputs = Node::inputs(node);
-        let mut begin = inputs.begin();
+        let inputs = node.inputs();
+        let begin = inputs.begin();
         let end = inputs.end();
         while begin.ne(end) {
             let input = begin.deref();
-            if !AdvancedReducerWithControlPathState::is_reduced(
-                this as *mut AdvancedReducerWithControlPathState<
-                    BranchCondition,
-                    { NodeUniqueness::UniqueInstance as u32 },
-                >,
-                input,
-            ) {
+            if !self.is_reduced(input) {
                 return Reducer::no_change();
             }
-            InputsConstIterator::inc(&raw mut begin);
+            begin.inc();
         }
-        let mut input_it = inputs.begin();
+        let input_it = inputs.begin();
         rt::dcheck!(inputs.count() > 0);
-        let mut conditions = AdvancedReducerWithControlPathState::get_state(
-            this as *mut AdvancedReducerWithControlPathState<
-                BranchCondition,
-                { NodeUniqueness::UniqueInstance as u32 },
-            >,
-            input_it.deref(),
-        );
-        InputsConstIterator::inc(&raw mut input_it);
+        let conditions = self.get_state(input_it.deref());
+        input_it.inc();
         // Merge the first input's conditions with the conditions from the other
         // inputs.
         let input_end = inputs.end();
@@ -733,64 +563,27 @@ impl BranchElimination {
             // Change the current condition block list to a longest common tail of this
             // condition list and the other list. (The common tail should correspond to
             // the list from the common dominator.)
-            ControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::reset_to_common_ancestor(
-                &raw mut conditions,
-                AdvancedReducerWithControlPathState::get_state(
-                    this as *mut AdvancedReducerWithControlPathState<
-                        BranchCondition,
-                        { NodeUniqueness::UniqueInstance as u32 },
-                    >,
-                    input_it.deref(),
-                ),
-            );
-            InputsConstIterator::inc(&raw mut input_it);
+            conditions.reset_to_common_ancestor(self.get_state(input_it.deref()));
+            input_it.inc();
         }
-        AdvancedReducerWithControlPathState::update_states(
-            this as *mut AdvancedReducerWithControlPathState<
-                BranchCondition,
-                { NodeUniqueness::UniqueInstance as u32 },
-            >,
-            node,
-            conditions,
-        )
+        self.update_states(node, conditions)
     }
 
-    pub unsafe fn reduce_start(this: *mut Self, node: *mut Node) -> Reduction {
-        AdvancedReducerWithControlPathState::update_states(
-            this as *mut AdvancedReducerWithControlPathState<
-                BranchCondition,
-                { NodeUniqueness::UniqueInstance as u32 },
-            >,
+    pub unsafe fn reduce_start(&self, node: Ptr<Node>) -> Reduction {
+        self.update_states(
             node,
-            ControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::new(
-                AdvancedReducerWithControlPathState::zone(
-                    this as *mut AdvancedReducerWithControlPathState<
-                        BranchCondition,
-                        { NodeUniqueness::UniqueInstance as u32 },
-                    >,
-                ),
-            ),
+            ControlPathState::<BranchCondition, { NodeUniqueness::UniqueInstance as u32 }>::new(self.zone()),
         )
     }
 
     // DCHECK_EQ(1, node->op()->control_input_count());
-    pub unsafe fn reduce_other_control(this: *mut Self, node: *mut Node) -> Reduction {
-        AdvancedReducerWithControlPathState::take_states_from_first_control(
-            this as *mut AdvancedReducerWithControlPathState<
-                BranchCondition,
-                { NodeUniqueness::UniqueInstance as u32 },
-            >,
-            node,
-        )
+    pub unsafe fn reduce_other_control(&self, node: Ptr<Node>) -> Reduction {
+        self.take_states_from_first_control(node)
     }
 
-    pub unsafe fn graph(this: *const Self) -> *mut TFGraph {
-        MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph)
-    }
+    pub unsafe fn graph(&self) -> Ptr<TFGraph> { self.jsgraph().graph() }
 
-    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { JSGraph::isolate(Self::jsgraph(this)) }
+    pub unsafe fn isolate(&self) -> Ptr<Isolate> { self.jsgraph().isolate() }
 
-    pub unsafe fn common(this: *const Self) -> *mut CommonOperatorBuilder {
-        MachineGraph::common(Self::jsgraph(this) as *const MachineGraph)
-    }
+    pub unsafe fn common(&self) -> Ptr<CommonOperatorBuilder> { self.jsgraph().common() }
 }

@@ -2,6 +2,7 @@
 // source code is governed by a BSD-style license that can be found in the
 // LICENSE file.
 
+#include 'src/builtins/builtins-string-gen.h'
 #include 'src/ic/binary-op-assembler.h'
 
 extern enum Operation extends uint31 {
@@ -318,6 +319,8 @@ transitioning javascript builtin NumberParseFloat(
 }
 
 extern macro TruncateFloat64ToWord32(float64): uint32;
+extern macro StringBuiltinsAssembler::ShortDecimalToSmi(String):
+    Smi labels NoNumber, Other;
 
 transitioning builtin ParseInt(
     implicit context: Context)(input: JSAny, radix: JSAny): Number {
@@ -363,8 +366,9 @@ transitioning builtin ParseInt(
       const arrayIndex: uint32 = DecodeArrayIndexFromHashField(hash);
       return SmiFromUint32(arrayIndex);
     }
-    // Fall back to the runtime.
-    goto CallRuntime;
+    return ShortDecimalToSmi(s) otherwise NoNumber, CallRuntime;
+  } label NoNumber {
+    return kNaN;
   } label CallRuntime {
     tail runtime::StringParseInt(input, radix);
   }

@@ -16,6 +16,7 @@
 use crate::imports::dispose_23;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::opaque::MeasureUnitImpl;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A unit such as length, mass, volume, currency, etc.  A unit is
 /// coupled with a numeric amount to produce a Measure.
@@ -28,7 +29,7 @@ pub struct MeasureUnit {
     pub base: UObject,
     /// Used by new draft APIs in ICU 67. If non-null, fImpl is owned by the
     /// MeasureUnit.
-    pub f_impl: *mut MeasureUnitImpl,
+    pub f_impl: Ptr<MeasureUnitImpl>,
     /// An index into a static string list in measunit.cpp. If set to -1, fImpl
     /// is in use instead of fTypeId and fSubTypeId.
     pub f_sub_type_id: i16,
@@ -37,13 +38,15 @@ pub struct MeasureUnit {
     pub f_type_id: i8,
 }
 
+rt::derives!(MeasureUnit, base: UObject);
+
 impl MeasureUnit {
     /// Inequality operator.  Return true if this object is not equal
     /// to the given object.
     /// @stable ICU 53
     #[inline]
-    pub unsafe fn ne(this: *const Self, other: *const UObject) -> bool {
-        !((**(this as *const *const MeasureUnitVtable)).eq)(this, other)
+    pub unsafe fn ne(&self, other: Ptr<UObject>) -> bool {
+        !((*self.p().cast::<Ptr<MeasureUnitVtable>>()).eq)(self.p().raw(), other.raw())
     }
 }
 

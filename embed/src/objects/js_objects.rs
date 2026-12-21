@@ -11,7 +11,7 @@ use crate::include::v8_platform::PlatformVtable;
 
 impl JSDate {
     /// Returns the time value (UTC) identifying the current time in milliseconds.
-    pub unsafe fn current_time_value(isolate: *mut Isolate) -> isize {
+    pub unsafe fn current_time_value(isolate: Ptr<Isolate>) -> isize {
         if V8_FLAGS.log_timer_events.to_value() {
             log!(isolate, current_time_event());
         }
@@ -23,6 +23,6 @@ impl JSDate {
         // time is milliseconds. Therefore, we floor the result of getting
         // the OS time.
         let object = V8::get_current_platform();
-        ((**(object as *const *const PlatformVtable)).current_clock_time_milliseconds)(object)
+        ((*object.cast::<Ptr<PlatformVtable>>()).current_clock_time_milliseconds)(object.raw())
     }
 }

@@ -14,96 +14,95 @@ use crate::imports::getloc;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::iterator::istreambuf_iterator;
 use crate::lib::locale_dir::locale;
-use crate::lib::streambuf::streambuf;
 use crate::lib::string::CharTraitsI8;
 use crate::test_::common::copies::lib::locale_dir::{num_get, use_facet};
+use rt::{Place as _, Ptr, Text as _};
 
 pub trait Get<T>: Sized {
     unsafe fn get(
-        this: *const num_get,
+        &self,
         __b: istreambuf_iterator,
         __e: istreambuf_iterator,
-        __iob: *mut ios_base,
-        __err: *mut u32,
-        __v: *mut T,
+        __iob: Ptr<ios_base>,
+        __err: Ptr<u32>,
+        __v: Ptr<T>,
     ) -> istreambuf_iterator;
 }
 
-pub unsafe fn __input_arithmetic<_Tp: Copy>(__is: *mut istream, __n: *mut _Tp) -> *mut istream
+pub unsafe fn __input_arithmetic<_Tp: Copy>(__is: Ptr<istream>, __n: Ptr<_Tp>) -> Ptr<istream>
 where
     num_get: Get<_Tp>,
 {
     let mut state = ios_base::GOODBIT;
     let s = basic_istream_sentry::new(__is, false);
-    if basic_istream_sentry::to_bool(&raw const s) {
+    if s.to_bool() {
         {
             rt::temp!(t, locale);
-            getloc(t.p(), rt::virtual_base_const::<istream, ios_base>(__is, -3));
+            getloc(t.p().raw(), rt::virtual_base::<istream, ios_base>(__is, -3).raw());
             <num_get as Get<_Tp>>::get(
-                use_facet(t.live()),
+                &use_facet(t.live()),
                 istreambuf_iterator::from_istream(__is),
                 istreambuf_iterator::new(),
                 rt::virtual_base::<istream, ios_base>(__is, -3),
-                &raw mut state,
+                state.p(),
                 __n,
             );
         }
-        ios::setstate(rt::virtual_base::<istream, ios>(__is, -3), state);
+        rt::virtual_base::<istream, ios>(__is, -3).setstate(state);
     }
     __is
 }
 
 impl istream {
-    pub unsafe fn shr_usize(this: *mut Self, __n: *mut usize) -> *mut Self { __input_arithmetic(this, __n) }
+    pub unsafe fn shr_usize(&self, __n: Ptr<usize>) -> Ptr<Self> { __input_arithmetic(self.p(), __n) }
 
-    pub unsafe fn get(this: *mut Self) -> i32 {
+    pub unsafe fn get(&self) -> i32 {
         let mut state = ios_base::GOODBIT;
-        (*this).__gc = 0;
+        self.m().__gc = 0;
         let mut r = CharTraitsI8::eof_2();
-        let s = basic_istream_sentry::new(this, true);
-        if basic_istream_sentry::to_bool(&raw const s) {
-            r = streambuf::sbumpc(ios::rdbuf(rt::virtual_base::<Self, ios>(this, -3)));
+        let s = basic_istream_sentry::new(self.p(), true);
+        if s.to_bool() {
+            r = rt::virtual_base::<Self, ios>(self.p(), -3).rdbuf().sbumpc();
             if CharTraitsI8::eq_int_type_2(r, CharTraitsI8::eof_2()) {
                 state |= ios_base::FAILBIT | ios_base::EOFBIT;
             } else {
-                (*this).__gc = 1;
+                self.m().__gc = 1;
             }
-            ios::setstate(rt::virtual_base::<Self, ios>(this, -3), state);
+            rt::virtual_base::<Self, ios>(self.p(), -3).setstate(state);
         }
         r
     }
 
-    pub unsafe fn peek(this: *mut Self) -> i32 {
+    pub unsafe fn peek(&self) -> i32 {
         let mut state = ios_base::GOODBIT;
-        (*this).__gc = 0;
+        self.m().__gc = 0;
         let mut r = CharTraitsI8::eof_2();
-        let sen = basic_istream_sentry::new(this, true);
-        if basic_istream_sentry::to_bool(&raw const sen) {
-            r = streambuf::sgetc(ios::rdbuf(rt::virtual_base::<Self, ios>(this, -3)));
+        let sen = basic_istream_sentry::new(self.p(), true);
+        if sen.to_bool() {
+            r = rt::virtual_base::<Self, ios>(self.p(), -3).rdbuf().sgetc();
             if CharTraitsI8::eq_int_type_2(r, CharTraitsI8::eof_2()) {
                 state |= ios_base::EOFBIT;
             }
-            ios::setstate(rt::virtual_base::<Self, ios>(this, -3), state);
+            rt::virtual_base::<Self, ios>(self.p(), -3).setstate(state);
         }
         r
     }
 
-    pub unsafe fn putback(this: *mut Self, __c: i8) -> *mut Self {
-        let mut state = ios::rdstate(rt::virtual_base::<Self, ios>(this, -3)) & !ios_base::EOFBIT;
-        (*this).__gc = 0;
-        ios::clear(rt::virtual_base::<Self, ios>(this, -3), state);
-        let sen = basic_istream_sentry::new(this, true);
-        if basic_istream_sentry::to_bool(&raw const sen) {
-            if ios::rdbuf(rt::virtual_base::<Self, ios>(this, -3)).is_null()
-                || streambuf::sputbackc(ios::rdbuf(rt::virtual_base::<Self, ios>(this, -3)), __c)
-                    == CharTraitsI8::eof_2()
+    pub unsafe fn putback(&self, __c: i8) -> Ptr<Self> {
+        let mut state = rt::virtual_base::<Self, ios>(self.p(), -3).rdstate() & !ios_base::EOFBIT;
+        self.m().__gc = 0;
+        rt::virtual_base::<Self, ios>(self.p(), -3).clear(state);
+        let sen = basic_istream_sentry::new(self.p(), true);
+        if sen.to_bool() {
+            if rt::virtual_base::<Self, ios>(self.p(), -3).rdbuf().is_null()
+                || rt::virtual_base::<Self, ios>(self.p(), -3).rdbuf().sputbackc(__c) == CharTraitsI8::eof_2()
             {
                 state |= ios_base::BADBIT;
             }
         } else {
             state |= ios_base::FAILBIT;
         }
-        ios::setstate(rt::virtual_base::<Self, ios>(this, -3), state);
-        this
+        rt::virtual_base::<Self, ios>(self.p(), -3).setstate(state);
+        self.p()
     }
 }

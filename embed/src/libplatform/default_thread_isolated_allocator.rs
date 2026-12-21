@@ -19,34 +19,34 @@ pub struct DefaultThreadIsolatedAllocatorVtable {
 }
 
 unsafe extern "C" fn default_thread_isolated_allocator_vtable_destroy(p0: *mut DefaultThreadIsolatedAllocator) {
-    DefaultThreadIsolatedAllocator::destroy(p0)
+    (*p0).destroy()
 }
 
 unsafe extern "C" fn default_thread_isolated_allocator_vtable_delete(p0: *mut DefaultThreadIsolatedAllocator) {
-    DefaultThreadIsolatedAllocator::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn default_thread_isolated_allocator_vtable_allocate(
     p0: *mut DefaultThreadIsolatedAllocator,
     p1: usize,
 ) -> *mut rt::c_void {
-    DefaultThreadIsolatedAllocator::allocate(p0, p1)
+    (*p0).allocate(p1).raw()
 }
 
 unsafe extern "C" fn default_thread_isolated_allocator_vtable_free(
     p0: *mut DefaultThreadIsolatedAllocator,
     p1: *mut rt::c_void,
 ) {
-    DefaultThreadIsolatedAllocator::free(p0, p1)
+    (*p0).free(Ptr::new(p1))
 }
 
 unsafe extern "C" fn default_thread_isolated_allocator_vtable_type_(p0: *const DefaultThreadIsolatedAllocator) -> i32 {
-    DefaultThreadIsolatedAllocator::type_(p0) as i32
+    (*p0).type_() as i32
 }
 
 unsafe extern "C" fn default_thread_isolated_allocator_vtable_pkey(p0: *const DefaultThreadIsolatedAllocator) -> i32 {
-    DefaultThreadIsolatedAllocator::pkey(p0)
+    (*p0).pkey()
 }
 
 pub static DEFAULT_THREAD_ISOLATED_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<DefaultThreadIsolatedAllocatorVtable>,)> =

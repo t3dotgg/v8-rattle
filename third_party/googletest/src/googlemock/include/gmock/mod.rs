@@ -8,5 +8,5 @@ pub mod gmock_more_matchers;
 pub mod gmock_nice_strict;
 #[cfg(feature = "testing")]
 pub mod gmock_spec_builders;
-#[cfg(feature = "v8")]
+#[cfg(feature = "testing")]
 pub mod internal;

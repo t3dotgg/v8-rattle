@@ -31,7 +31,7 @@ use crate::lib::memory::{
     UniquePtrRegisterAllocatorTestTaggedConstantSlotReferenceMapTest,
     UniquePtrRegisterAllocatorTestValidMultipleDeferredBlockSpillsTest, allocator, make_unique, shared_ptr,
 };
-use crate::lib::ostream::{ostream, print_str};
+use crate::lib::ostream::print_str;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::tuple::{TupleCartesianProductHolder, TupleParamGeneratorParamGenerator, make_tuple};
@@ -44,18 +44,15 @@ use crate::src::codegen::register_base::NUM_REGISTERS;
 use crate::src::codegen::x64::register_x64::FP_ALIASING;
 use crate::src::common::globals::{AliasingKind, NO_SOURCE_POSITION};
 use crate::src::compiler::backend::instruction::{
-    AllocatedOperand, GapPosition, Instruction, InstructionOperand, InstructionSequence, LocationKind, MoveOperands,
-    ParallelMove, PhiInstruction, ReferenceMap,
+    AllocatedOperand, GapPosition, Instruction, InstructionOperand, InstructionSequence, LocationKind, ParallelMove,
+    PhiInstruction,
 };
-use crate::src::compiler::osr::OsrHelper;
 use crate::src::compiler::turbofan_graph_visualizer::TurboJsonFile;
 use crate::src::compiler::turboshaft::phase::{PipelineData, TurboshaftPipelineKind};
 use crate::src::compiler::turboshaft::pipelines::{NO_LINKAGE, Pipeline};
 use crate::src::compiler::zone_stats::ZoneStats;
-use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
 use crate::src::objects::code_kind::CodeKind;
-use crate::src::zone::zone_containers::{InstructionOperandVector, ZoneVector};
 use crate::test_::unittests::compiler::backend::instruction_sequence_unittest::{
     InstructionSequenceTest, TestOperand, TestOperandType, VReg,
 };
@@ -64,36 +61,27 @@ use crate::test_::unittests::copies::lib::tuple::{
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_register_allocator_test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface,
-    WithParamInterfaceVtable, cmp_helper_ne,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface, WithParamInterfaceVtable,
+    assert_false, assert_true, expect_eq, expect_eq_2, expect_false, expect_false_2, expect_ne_2, expect_true,
+    expect_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_param_test::{combine, range, values_in};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, always_false,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl, always_false,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
-    CartesianProductHolderParameterType, ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry,
-    TestMetaFactory, TestMetaFactoryBase, TestParamInfo, default_param_name_2,
+    CartesianProductHolderParameterType, ParamGenerator, TestMetaFactory, TestParamInfo, default_param_name_2,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 /// We can't just use the size of the moves collection, because of
 /// redundant moves which need to be discounted.
-pub unsafe fn get_move_count(moves: *const ParallelMove) -> i32 {
+pub unsafe fn get_move_count(moves: Ptr<ParallelMove>) -> i32 {
     let mut move_count: i32 = 0;
-    for move_ in rt::values(
-        ZoneVector::begin(moves as *const ZoneVector<*mut MoveOperands>),
-        ZoneVector::end(moves as *const ZoneVector<*mut MoveOperands>),
-    ) {
-        if MoveOperands::is_eliminated(move_) || MoveOperands::is_redundant(move_) {
+    for move_ in rt::values(moves.begin(), moves.end()) {
+        if move_.is_eliminated() || move_.is_redundant() {
             continue;
         }
         move_count = move_count.wrapping_add(1);
@@ -101,29 +89,23 @@ pub unsafe fn get_move_count(moves: *const ParallelMove) -> i32 {
     move_count
 }
 
-pub unsafe fn are_operands_of_same_type(op: *const AllocatedOperand, test_op: *const TestOperand) -> bool {
-    let test_op_is_reg = matches!((*test_op).type_, TestOperandType::FixedRegister | TestOperandType::Register);
-    (InstructionOperand::is_register(&raw const (*op).base.base) && test_op_is_reg)
-        || (InstructionOperand::is_stack_slot(&raw const (*op).base.base) && !test_op_is_reg)
+pub unsafe fn are_operands_of_same_type(op: Ptr<AllocatedOperand>, test_op: Ptr<TestOperand>) -> bool {
+    let test_op_is_reg = matches!(test_op.type_, TestOperandType::FixedRegister | TestOperandType::Register);
+    (op.is_register() && test_op_is_reg) || (op.is_stack_slot() && !test_op_is_reg)
 }
 
-pub unsafe fn allocated_operand_matches(op: *const AllocatedOperand, test_op: *const TestOperand) -> bool {
+pub unsafe fn allocated_operand_matches(op: Ptr<AllocatedOperand>, test_op: Ptr<TestOperand>) -> bool {
     are_operands_of_same_type(op, test_op)
-        && (if InstructionOperand::is_register(&raw const (*op).base.base) {
-            (*op).base.get_register().base.code() as i32
-        } else {
-            (*op).base.index()
-        } == (*test_op).value
-            || (*test_op).value == InstructionSequenceTest::NO_VALUE)
+        && (if op.is_register() { op.get_register().code() as i32 } else { op.index() } == test_op.value
+            || test_op.value == InstructionSequenceTest::NO_VALUE)
 }
 
 pub unsafe fn get_parallel_move_count(
     instr_index: i32,
     gap_pos: GapPosition,
-    sequence: *const InstructionSequence,
+    sequence: Ptr<InstructionSequence>,
 ) -> i32 {
-    let moves = Instruction::get_parallel_move_mut(InstructionSequence::instruction_at(sequence, instr_index), gap_pos)
-        as *const ParallelMove;
+    let moves = sequence.instruction_at(instr_index).get_parallel_move_mut(gap_pos);
     if moves.is_null() {
         return 0;
     }
@@ -133,50 +115,27 @@ pub unsafe fn get_parallel_move_count(
 pub unsafe fn is_parallel_move_present(
     instr_index: i32,
     gap_pos: GapPosition,
-    sequence: *const InstructionSequence,
-    src: *const TestOperand,
-    dest: *const TestOperand,
+    sequence: Ptr<InstructionSequence>,
+    src: Ptr<TestOperand>,
+    dest: Ptr<TestOperand>,
 ) -> bool {
-    let moves = Instruction::get_parallel_move_mut(InstructionSequence::instruction_at(sequence, instr_index), gap_pos)
-        as *const ParallelMove;
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        cmp_helper_ne(
-            &raw mut gtest_ar,
-            c"nullptr".as_ptr(),
-            c"moves".as_ptr(),
-            &ptr::null_mut::<rt::c_void>(),
-            &raw const moves,
-        );
-        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t, Message);
-                rt::temp!(t_2, AssertHelper);
-                Message::construct(t.p());
-                let a = t.live() as *const Message;
-                AssertHelper::construct(
-                    t_2.p(),
-                    TestPartResultType::NonFatalFailure,
-                    c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                    64,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::assign(t_2.live(), a);
-            }
-        }
-    }
+    let moves = sequence.instruction_at(instr_index).get_parallel_move_mut(gap_pos);
+    expect_ne_2!(
+        Ptr::to(&mut Ptr::null()),
+        moves.p(),
+        ParallelMove,
+        c"moves",
+        c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+        64
+    );
     let mut found_match = false;
-    for move_ in rt::values(
-        ZoneVector::begin(moves as *const ZoneVector<*mut MoveOperands>),
-        ZoneVector::end(moves as *const ZoneVector<*mut MoveOperands>),
-    ) {
-        if MoveOperands::is_eliminated(move_) || MoveOperands::is_redundant(move_) {
+    for move_ in rt::values(moves.begin(), moves.end()) {
+        if move_.is_eliminated() || move_.is_redundant() {
             continue;
         }
-        if allocated_operand_matches(&AllocatedOperand::cast_instruction_operand(MoveOperands::source_mut(move_)), src)
+        if allocated_operand_matches(Ptr::to(&mut AllocatedOperand::cast_instruction_operand(move_.source_mut())), src)
             && allocated_operand_matches(
-                &AllocatedOperand::cast_instruction_operand(MoveOperands::destination_mut(move_)),
+                Ptr::to(&mut AllocatedOperand::cast_instruction_operand(move_.destination_mut())),
                 dest,
             )
         {
@@ -193,38 +152,40 @@ pub struct RegisterAllocatorTest {
     pub base: InstructionSequenceTest,
 }
 
+rt::derives!(RegisterAllocatorTest, base: InstructionSequenceTest);
+
 impl RegisterAllocatorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InstructionSequenceTest::construct(this as *mut InstructionSequenceTest);
-        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InstructionSequenceTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InstructionSequenceTest::destroy(this as *mut InstructionSequenceTest); }
+    pub unsafe fn destroy(&self) { InstructionSequenceTest::destroy(self); }
 
     #[inline]
-    pub unsafe fn allocate(this: *mut Self) {
-        InstructionSequenceTest::wire_blocks(this as *mut InstructionSequenceTest);
-        let sequence = InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest);
+    pub unsafe fn allocate(&self) {
+        self.wire_blocks();
+        let sequence = self.sequence();
         rt::object!(
             info = OptimizedCompilationInfo::construct(
                 string_view::of(c"testing"),
-                InstructionSequence::zone(sequence),
+                sequence.zone(),
                 CodeKind::FOR_TESTING,
                 builtin::NoBuiltinId
             )
         );
-        rt::object!(zone_stats = ZoneStats::construct(Isolate::allocator(InstructionSequence::isolate(sequence))));
+        rt::object!(zone_stats = ZoneStats::construct(sequence.isolate().allocator()));
         rt::object!(
             data = PipelineData::construct(
                 zone_stats,
                 TurboshaftPipelineKind::CSA,
-                ptr::null_mut(),
+                Ptr::null(),
                 info,
-                &{
+                Ptr::to(&mut {
                     let mut v = rt::room!(AssemblerOptions);
-                    v.record_reloc_info_for_serialization = !InstructionSequence::isolate(sequence).is_null();
+                    v.record_reloc_info_for_serialization = !sequence.isolate().is_null();
                     v.enable_root_relative_access = false;
                     v.enable_simulator_code = false;
                     v.isolate_independent_code = false;
@@ -236,34 +197,26 @@ impl RegisterAllocatorTest {
                     v.emit_code_comments = FlagValues::CODE_COMMENTS.to_value();
                     v.is_wasm = false;
                     v
-                },
+                }),
                 NO_SOURCE_POSITION
             )
         );
-        PipelineData::initialize_codegen_component(
-            data,
-            <shared_ptr<OsrHelper>>::from_mutrtcvoid(ptr::null_mut()),
-            ptr::null_mut(),
-        );
-        PipelineData::initialize_frame_data(data, ptr::null_mut());
-        PipelineData::initialize_instruction_component_with_sequence(data, sequence);
-        if OptimizedCompilationInfo::trace_turbo_json(info) {
+        data.initialize_codegen_component(shared_ptr::from_ptrrtcvoid(Ptr::null()), Ptr::null());
+        data.initialize_frame_data(Ptr::null());
+        data.initialize_instruction_component_with_sequence(sequence);
+        if info.trace_turbo_json() {
             rt::object!(json_of = TurboJsonFile::construct(info, ios_base::TRUNC));
             print_str(
                 print_str(
-                    print_str(json_of as *mut ostream, c"{\"function\":\"".as_ptr()),
-                    rt::scoped(OptimizedCompilationInfo::get_debug_name(info)).0.get(),
+                    print_str(json_of.cast(), c"{\"function\":\"".p()),
+                    rt::scoped(info.get_debug_name()).0.get(),
                 ),
-                c"\", \"source\":\"\",\n\"phases\":[".as_ptr(),
+                c"\", \"source\":\"\",\n\"phases\":[".p(),
             );
         }
         rt::scoped!(Pipeline, pipeline = Pipeline::new_no_linkage(data, NO_LINKAGE));
         check!(
-            Pipeline::allocate_registers_register_configuration(
-                &raw mut pipeline,
-                InstructionSequenceTest::config(this as *mut InstructionSequenceTest),
-                true
-            ),
+            pipeline.allocate_registers_register_configuration(self.config(), true),
             c"pipeline.AllocateRegisters(config(), true)"
         );
     }
@@ -286,17 +239,20 @@ pub static REGISTER_ALLOCATOR_TEST_VTABLE: rt::Const<(rt::VTable<RegisterAllocat
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RegisterAllocatorTestVtable {
-            destroy: RegisterAllocatorTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RegisterAllocatorTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
             does_register_allocation: |p0| unsafe {
-                InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+                Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
             },
         },
     },));
@@ -307,49 +263,51 @@ pub struct RegisterAllocatorTestCanAllocateThreeRegistersTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestCanAllocateThreeRegistersTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestCanAllocateThreeRegistersTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // return p0 + p1;
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let a_reg = InstructionSequenceTest::parameter(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(InstructionSequenceTest::NO_VALUE, InstructionSequenceTest::NO_REP),
-        );
-        let b_reg = InstructionSequenceTest::parameter(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(InstructionSequenceTest::NO_VALUE, InstructionSequenceTest::NO_REP),
-        );
-        let c_reg = InstructionSequenceTest::emit_oi_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.start_block(false);
+        let a_reg = self.parameter(InstructionSequenceTest::reg_i32(
+            InstructionSequenceTest::NO_VALUE,
+            InstructionSequenceTest::NO_REP,
+        ));
+        let b_reg = self.parameter(InstructionSequenceTest::reg_i32(
+            InstructionSequenceTest::NO_VALUE,
+            InstructionSequenceTest::NO_REP,
+        ));
+        let c_reg = self.emit_oi_test_operand(
             InstructionSequenceTest::reg_i32(1, InstructionSequenceTest::NO_REP),
             InstructionSequenceTest::reg(a_reg, 1),
             InstructionSequenceTest::reg(b_reg, 0),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::return_(this as *mut InstructionSequenceTest, c_reg);
-        InstructionSequenceTest::end_block(this as *mut InstructionSequenceTest, InstructionSequenceTest::last());
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.return_(c_reg);
+        self.end_block(InstructionSequenceTest::last());
+        self.allocate();
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CanAllocateThreeRegisters".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 108)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 108), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 108), UniquePtrRegisterAllocatorTestCanAllocateThreeRegistersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestCanAllocateThreeRegistersTest>(TestFactoryImpl::<RegisterAllocatorTestCanAllocateThreeRegistersTest>::new_register_allocator_test_can_allocate_three_registers_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"CanAllocateThreeRegisters".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 108)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 108), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 108), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestCanAllocateThreeRegistersTest>(TestFactoryImpl::<RegisterAllocatorTestCanAllocateThreeRegistersTest>::new_register_allocator_test_can_allocate_three_registers_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestCanAllocateThreeRegistersTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_CAN_ALLOCATE_THREE_REGISTERS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_CAN_ALLOCATE_THREE_REGISTERS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -370,17 +328,20 @@ pub static REGISTER_ALLOCATOR_TEST_CAN_ALLOCATE_THREE_REGISTERS_TEST_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestCanAllocateThreeRegistersTestVtable {
-        destroy: RegisterAllocatorTestCanAllocateThreeRegistersTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestCanAllocateThreeRegistersTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestCanAllocateThreeRegistersTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -391,153 +352,85 @@ pub struct RegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if !matches!(FP_ALIASING, AliasingKind::Combine) {
             return;
         }
         // Four double registers give two Simd128 registers under combine aliasing;
         // the second Simd128 register aliases the two upper double registers.
-        InstructionSequenceTest::set_num_regs(this as *mut InstructionSequenceTest, 4, 4);
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
+        self.set_num_regs(4, 4);
+        self.start_block(false);
         // Occupy the first Simd128 register for the whole block.
-        let blocker = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fp_reg(0, InstructionSequenceTest::SIMD128),
-        );
+        let blocker = self.define(InstructionSequenceTest::fp_reg(0, InstructionSequenceTest::SIMD128));
         // The Simd128 value below has to share resources with the fixed double
         // definition that follows, since that double aliases the only remaining
         // Simd128 register.
-        let simd = InstructionSequenceTest::emit_oi_test_operand(
-            this as *mut InstructionSequenceTest,
+        let simd = self.emit_oi_test_operand(
             InstructionSequenceTest::fp_reg(InstructionSequenceTest::NO_VALUE, InstructionSequenceTest::SIMD128),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::emit_oi_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.emit_oi_test_operand(
             InstructionSequenceTest::fp_reg(2, InstructionSequenceTest::FLOAT64),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        let use_ = InstructionSequenceTest::emit_i_test_operand(
-            this as *mut InstructionSequenceTest,
+        let use_ = self.emit_i_test_operand(
             InstructionSequenceTest::reg(simd, InstructionSequenceTest::NO_VALUE),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::emit_i_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.emit_i_test_operand(
             InstructionSequenceTest::reg(blocker, 0),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::end_block(this as *mut InstructionSequenceTest, InstructionSequenceTest::last());
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.end_block(InstructionSequenceTest::last());
+        self.allocate();
         let d2 = AllocatedOperand::new(LocationKind::REGISTER, InstructionSequenceTest::FLOAT64, 2);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        (*Instruction::input_at_mut(use_, 0)).is_any_location_operand()
-                    ),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        141,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"use->InputAt(0)->IsAnyLocationOperand()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(InstructionOperand::interferes_with(
-                        Instruction::input_at_mut(use_, 0),
-                        &raw const d2.base.base
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        142,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"use->InputAt(0)->InterferesWith(d2)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            use_.input_at_mut(0).is_any_location_operand(),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"use->InputAt(0)->IsAnyLocationOperand()",
+            141
+        );
+        expect_false_2!(
+            use_.input_at_mut(0).interferes_with(d2.base.base.p()),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"use->InputAt(0)->InterferesWith(d2)",
+            142
+        );
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_COMBINE_FP_ALIASING_SIMD128_INACTIVE_DOUBLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static REGISTER_ALLOCATOR_TEST_COMBINE_FP_ALIASING_SIMD128_INACTIVE_DOUBLE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_combine_fp_aliasing_simd128_inactive_double_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_COMBINE_FP_ALIASING_SIMD128_INACTIVE_DOUBLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CombineFPAliasingSimd128InactiveDouble".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 120)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 120), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 120), UniquePtrRegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest>(TestFactoryImpl::<RegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest>::new_register_allocator_test_combine_fp_aliasing_simd128_inactive_double_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_COMBINE_FP_ALIASING_SIMD128_INACTIVE_DOUBLE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"CombineFPAliasingSimd128InactiveDouble".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 120)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 120), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 120), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest>(TestFactoryImpl::<RegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest>::new_register_allocator_test_combine_fp_aliasing_simd128_inactive_double_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(REGISTER_ALLOCATOR_TEST_COMBINE_FP_ALIASING_SIMD128_INACTIVE_DOUBLE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_COMBINE_FP_ALIASING_SIMD128_INACTIVE_DOUBLE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -561,17 +454,20 @@ pub static REGISTER_ALLOCATOR_TEST_COMBINE_FP_ALIASING_SIMD128_INACTIVE_DOUBLE_T
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTestVtable {
-        destroy: RegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestCombineFPAliasingSimd128InactiveDoubleTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -582,83 +478,67 @@ pub struct RegisterAllocatorTestCanAllocateFPRegistersTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestCanAllocateFPRegistersTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestCanAllocateFPRegistersTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
+    pub unsafe fn test_body(&self) {
+        self.start_block(false);
         let mut inputs: [TestOperand; 6] = [
             InstructionSequenceTest::reg(
-                InstructionSequenceTest::fp_parameter(
-                    this as *mut InstructionSequenceTest,
-                    InstructionSequenceTest::FLOAT64,
-                ),
+                self.fp_parameter(InstructionSequenceTest::FLOAT64),
                 InstructionSequenceTest::NO_VALUE,
             ),
             InstructionSequenceTest::reg(
-                InstructionSequenceTest::fp_parameter(
-                    this as *mut InstructionSequenceTest,
-                    InstructionSequenceTest::FLOAT64,
-                ),
+                self.fp_parameter(InstructionSequenceTest::FLOAT64),
                 InstructionSequenceTest::NO_VALUE,
             ),
             InstructionSequenceTest::reg(
-                InstructionSequenceTest::fp_parameter(
-                    this as *mut InstructionSequenceTest,
-                    InstructionSequenceTest::FLOAT32,
-                ),
+                self.fp_parameter(InstructionSequenceTest::FLOAT32),
                 InstructionSequenceTest::NO_VALUE,
             ),
             InstructionSequenceTest::reg(
-                InstructionSequenceTest::fp_parameter(
-                    this as *mut InstructionSequenceTest,
-                    InstructionSequenceTest::FLOAT32,
-                ),
+                self.fp_parameter(InstructionSequenceTest::FLOAT32),
                 InstructionSequenceTest::NO_VALUE,
             ),
             InstructionSequenceTest::reg(
-                InstructionSequenceTest::fp_parameter(
-                    this as *mut InstructionSequenceTest,
-                    InstructionSequenceTest::SIMD128,
-                ),
+                self.fp_parameter(InstructionSequenceTest::SIMD128),
                 InstructionSequenceTest::NO_VALUE,
             ),
             InstructionSequenceTest::reg(
-                InstructionSequenceTest::fp_parameter(
-                    this as *mut InstructionSequenceTest,
-                    InstructionSequenceTest::SIMD128,
-                ),
+                self.fp_parameter(InstructionSequenceTest::SIMD128),
                 InstructionSequenceTest::NO_VALUE,
             ),
         ];
-        let out1 = InstructionSequenceTest::emit_oi(
-            this as *mut InstructionSequenceTest,
+        let out1 = self.emit_oi(
             InstructionSequenceTest::fp_reg(1, InstructionSequenceTest::FLOAT64),
             arraysize!(inputs),
-            &raw mut inputs as *mut TestOperand,
+            inputs.p().cast(),
         );
-        InstructionSequenceTest::return_(this as *mut InstructionSequenceTest, out1);
-        InstructionSequenceTest::end_block(this as *mut InstructionSequenceTest, InstructionSequenceTest::last());
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.return_(out1);
+        self.end_block(InstructionSequenceTest::last());
+        self.allocate();
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_CAN_ALLOCATE_FP_REGISTERS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static REGISTER_ALLOCATOR_TEST_CAN_ALLOCATE_FP_REGISTERS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_can_allocate_fp_registers_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_CAN_ALLOCATE_FP_REGISTERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CanAllocateFPRegisters".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 145)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 145), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 145), UniquePtrRegisterAllocatorTestCanAllocateFPRegistersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestCanAllocateFPRegistersTest>(TestFactoryImpl::<RegisterAllocatorTestCanAllocateFPRegistersTest>::new_register_allocator_test_can_allocate_fp_registers_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_CAN_ALLOCATE_FP_REGISTERS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"CanAllocateFPRegisters".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 145)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 145), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 145), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestCanAllocateFPRegistersTest>(TestFactoryImpl::<RegisterAllocatorTestCanAllocateFPRegistersTest>::new_register_allocator_test_can_allocate_fp_registers_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestCanAllocateFPRegistersTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_CAN_ALLOCATE_FP_REGISTERS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_CAN_ALLOCATE_FP_REGISTERS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -679,17 +559,20 @@ pub static REGISTER_ALLOCATOR_TEST_CAN_ALLOCATE_FP_REGISTERS_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestCanAllocateFPRegistersTestVtable {
-        destroy: RegisterAllocatorTestCanAllocateFPRegistersTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestCanAllocateFPRegistersTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestCanAllocateFPRegistersTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -700,79 +583,62 @@ pub struct RegisterAllocatorTestSimpleLoopTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestSimpleLoopTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestSimpleLoopTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // i = K;
         // while(true) { i++ }
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let i_reg = InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0);
+        self.start_block(false);
+        let i_reg = self.define_constant(0);
         // Add a branch around the loop to ensure the end-block
         // is connected.
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(
-                InstructionSequenceTest::reg(
-                    InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0),
-                    InstructionSequenceTest::NO_VALUE,
-                ),
-                3,
-                1,
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        InstructionSequenceTest::start_loop(this as *mut InstructionSequenceTest, 1);
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let phi = InstructionSequenceTest::phi(this as *mut InstructionSequenceTest, i_reg, 2);
-        let ipp = InstructionSequenceTest::emit_oi_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.end_block(InstructionSequenceTest::branch(
+            InstructionSequenceTest::reg(self.define_constant(0), InstructionSequenceTest::NO_VALUE),
+            3,
+            1,
+        ));
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.start_loop(1);
+        self.start_block(false);
+        let phi = self.phi(i_reg, 2);
+        let ipp = self.emit_oi_test_operand(
             InstructionSequenceTest::same(),
             InstructionSequenceTest::reg(VReg::from_phi_instruction(phi), InstructionSequenceTest::NO_VALUE),
-            InstructionSequenceTest::use_(InstructionSequenceTest::define_constant(
-                this as *mut InstructionSequenceTest,
-                0,
-            )),
+            InstructionSequenceTest::use_(self.define_constant(0)),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::set_input(this as *mut InstructionSequenceTest, phi, 1, ipp);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                0,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::end_loop(this as *mut InstructionSequenceTest);
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.set_input(phi, 1, ipp);
+        self.end_block(InstructionSequenceTest::jump(
+            0,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.end_loop();
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.allocate();
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_SIMPLE_LOOP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REGISTER_ALLOCATOR_TEST_SIMPLE_LOOP_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_simple_loop_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_SIMPLE_LOOP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleLoop".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 158)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 158), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 158), UniquePtrRegisterAllocatorTestSimpleLoopTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestSimpleLoopTest>(TestFactoryImpl::<RegisterAllocatorTestSimpleLoopTest>::new_register_allocator_test_simple_loop_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_SIMPLE_LOOP_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"SimpleLoop".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 158)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 158), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 158), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestSimpleLoopTest>(TestFactoryImpl::<RegisterAllocatorTestSimpleLoopTest>::new_register_allocator_test_simple_loop_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestSimpleLoopTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_SIMPLE_LOOP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_SIMPLE_LOOP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -793,17 +659,20 @@ pub static REGISTER_ALLOCATOR_TEST_SIMPLE_LOOP_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestSimpleLoopTestVtable {
-        destroy: RegisterAllocatorTestSimpleLoopTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestSimpleLoopTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestSimpleLoopTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -814,48 +683,46 @@ pub struct RegisterAllocatorTestSimpleBranchTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestSimpleBranchTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestSimpleBranchTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // return i ? K1 : K2
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let i = InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(InstructionSequenceTest::reg(i, InstructionSequenceTest::NO_VALUE), 1, 2),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::return_(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0),
-        );
-        InstructionSequenceTest::end_block(this as *mut InstructionSequenceTest, InstructionSequenceTest::last());
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::return_(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0),
-        );
-        InstructionSequenceTest::end_block(this as *mut InstructionSequenceTest, InstructionSequenceTest::last());
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.start_block(false);
+        let i = self.define_constant(0);
+        self.end_block(InstructionSequenceTest::branch(
+            InstructionSequenceTest::reg(i, InstructionSequenceTest::NO_VALUE),
+            1,
+            2,
+        ));
+        self.start_block(false);
+        self.return_(self.define_constant(0));
+        self.end_block(InstructionSequenceTest::last());
+        self.start_block(false);
+        self.return_(self.define_constant(0));
+        self.end_block(InstructionSequenceTest::last());
+        self.allocate();
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_SIMPLE_BRANCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REGISTER_ALLOCATOR_TEST_SIMPLE_BRANCH_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_simple_branch_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_SIMPLE_BRANCH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleBranch".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 188)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 188), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 188), UniquePtrRegisterAllocatorTestSimpleBranchTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestSimpleBranchTest>(TestFactoryImpl::<RegisterAllocatorTestSimpleBranchTest>::new_register_allocator_test_simple_branch_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_SIMPLE_BRANCH_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"SimpleBranch".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 188)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 188), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 188), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestSimpleBranchTest>(TestFactoryImpl::<RegisterAllocatorTestSimpleBranchTest>::new_register_allocator_test_simple_branch_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestSimpleBranchTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_SIMPLE_BRANCH_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_SIMPLE_BRANCH_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -876,17 +743,20 @@ pub static REGISTER_ALLOCATOR_TEST_SIMPLE_BRANCH_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestSimpleBranchTestVtable {
-        destroy: RegisterAllocatorTestSimpleBranchTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestSimpleBranchTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestSimpleBranchTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -897,65 +767,56 @@ pub struct RegisterAllocatorTestSimpleDiamondTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestSimpleDiamondTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestSimpleDiamondTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // return p0 ? p0 : p0
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let param = InstructionSequenceTest::parameter(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(InstructionSequenceTest::NO_VALUE, InstructionSequenceTest::NO_REP),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(
-                InstructionSequenceTest::reg(param, InstructionSequenceTest::NO_VALUE),
-                1,
-                2,
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                2,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                1,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::return_(this as *mut InstructionSequenceTest, param);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.start_block(false);
+        let param = self.parameter(InstructionSequenceTest::reg_i32(
+            InstructionSequenceTest::NO_VALUE,
+            InstructionSequenceTest::NO_REP,
+        ));
+        self.end_block(InstructionSequenceTest::branch(
+            InstructionSequenceTest::reg(param, InstructionSequenceTest::NO_VALUE),
+            1,
+            2,
+        ));
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::jump(
+            2,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::jump(
+            1,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_block(false);
+        self.return_(param);
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.allocate();
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_simple_diamond_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleDiamond".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 205)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 205), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 205), UniquePtrRegisterAllocatorTestSimpleDiamondTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestSimpleDiamondTest>(TestFactoryImpl::<RegisterAllocatorTestSimpleDiamondTest>::new_register_allocator_test_simple_diamond_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"SimpleDiamond".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 205)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 205), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 205), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestSimpleDiamondTest>(TestFactoryImpl::<RegisterAllocatorTestSimpleDiamondTest>::new_register_allocator_test_simple_diamond_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestSimpleDiamondTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -976,17 +837,20 @@ pub static REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestSimpleDiamondTestVtable {
-        destroy: RegisterAllocatorTestSimpleDiamondTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestSimpleDiamondTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestSimpleDiamondTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -997,78 +861,57 @@ pub struct RegisterAllocatorTestSimpleDiamondPhiTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestSimpleDiamondPhiTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestSimpleDiamondPhiTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // return i ? K1 : K2
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(
-                InstructionSequenceTest::reg(
-                    InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0),
-                    InstructionSequenceTest::NO_VALUE,
-                ),
-                1,
-                2,
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let t_val = InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                2,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let f_val = InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                1,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::return_test_operand(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg(
-                VReg::from_phi_instruction(InstructionSequenceTest::phi_v_reg(
-                    this as *mut InstructionSequenceTest,
-                    t_val,
-                    f_val,
-                    VReg::new(),
-                    VReg::new(),
-                )),
-                InstructionSequenceTest::NO_VALUE,
-            ),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::branch(
+            InstructionSequenceTest::reg(self.define_constant(0), InstructionSequenceTest::NO_VALUE),
+            1,
+            2,
+        ));
+        self.start_block(false);
+        let t_val = self.define_constant(0);
+        self.end_block(InstructionSequenceTest::jump(
+            2,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_block(false);
+        let f_val = self.define_constant(0);
+        self.end_block(InstructionSequenceTest::jump(
+            1,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_block(false);
+        self.return_test_operand(InstructionSequenceTest::reg(
+            VReg::from_phi_instruction(self.phi_v_reg(t_val, f_val, VReg::new(), VReg::new())),
+            InstructionSequenceTest::NO_VALUE,
+        ));
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.allocate();
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_PHI_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_PHI_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_simple_diamond_phi_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_PHI_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleDiamondPhi".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 224)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 224), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 224), UniquePtrRegisterAllocatorTestSimpleDiamondPhiTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestSimpleDiamondPhiTest>(TestFactoryImpl::<RegisterAllocatorTestSimpleDiamondPhiTest>::new_register_allocator_test_simple_diamond_phi_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_PHI_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"SimpleDiamondPhi".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 224)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 224), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 224), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestSimpleDiamondPhiTest>(TestFactoryImpl::<RegisterAllocatorTestSimpleDiamondPhiTest>::new_register_allocator_test_simple_diamond_phi_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestSimpleDiamondPhiTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_PHI_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_PHI_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1089,17 +932,20 @@ pub static REGISTER_ALLOCATOR_TEST_SIMPLE_DIAMOND_PHI_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestSimpleDiamondPhiTestVtable {
-        destroy: RegisterAllocatorTestSimpleDiamondPhiTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestSimpleDiamondPhiTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestSimpleDiamondPhiTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -1110,96 +956,77 @@ pub struct RegisterAllocatorTestDiamondManyPhisTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestDiamondManyPhisTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestDiamondManyPhisTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let phis = NUM_REGISTERS as i32 * 2;
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(
-                InstructionSequenceTest::reg(
-                    InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0),
-                    InstructionSequenceTest::NO_VALUE,
-                ),
-                1,
-                2,
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::branch(
+            InstructionSequenceTest::reg(self.define_constant(0), InstructionSequenceTest::NO_VALUE),
+            1,
+            2,
+        ));
+        self.start_block(false);
         rt::local!(t_vals, [VReg; 32]);
-        rt::construct_array(t_vals as *mut VReg, rt::len(t_vals), |e_1| *e_1 = VReg::new());
+        rt::construct_array(t_vals.cast::<VReg>(), rt::len(t_vals), |e_1| *e_1.m() = VReg::new());
         for i in 0..phis {
-            *(t_vals as *mut VReg).offset(i as isize) =
-                InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0);
+            *t_vals.cast::<VReg>().offset(i as isize).m() = self.define_constant(0);
         }
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                2,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
+        self.end_block(InstructionSequenceTest::jump(
+            2,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_block(false);
         rt::local!(f_vals, [VReg; 32]);
-        rt::construct_array(f_vals as *mut VReg, rt::len(f_vals), |e_2| *e_2 = VReg::new());
+        rt::construct_array(f_vals.cast::<VReg>(), rt::len(f_vals), |e_2| *e_2.m() = VReg::new());
         for i in 0..phis {
-            *(f_vals as *mut VReg).offset(i as isize) =
-                InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0);
+            *f_vals.cast::<VReg>().offset(i as isize).m() = self.define_constant(0);
         }
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                1,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
+        self.end_block(InstructionSequenceTest::jump(
+            1,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_block(false);
         rt::local!(merged, [TestOperand; 32]);
-        rt::construct_array(merged as *mut TestOperand, rt::len(merged), |e_3| *e_3 = TestOperand::new());
+        rt::construct_array(merged.cast::<TestOperand>(), rt::len(merged), |e_3| *e_3.m() = TestOperand::new());
         for i in 0..phis {
-            *(merged as *mut TestOperand).offset(i as isize) =
-                InstructionSequenceTest::use_(VReg::from_phi_instruction(InstructionSequenceTest::phi_v_reg(
-                    this as *mut InstructionSequenceTest,
-                    *(t_vals as *mut VReg).offset(i as isize),
-                    *(f_vals as *mut VReg).offset(i as isize),
+            *merged.cast::<TestOperand>().offset(i as isize).m() =
+                InstructionSequenceTest::use_(VReg::from_phi_instruction(self.phi_v_reg(
+                    *t_vals.cast::<VReg>().offset(i as isize),
+                    *f_vals.cast::<VReg>().offset(i as isize),
                     VReg::new(),
                     VReg::new(),
                 )));
         }
-        InstructionSequenceTest::return_(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::emit_call(
-                this as *mut InstructionSequenceTest,
-                InstructionSequenceTest::slot_i32(-1, InstructionSequenceTest::NO_REP),
-                phis as usize,
-                merged as *mut TestOperand,
-            ),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.return_(self.emit_call(
+            InstructionSequenceTest::slot_i32(-1, InstructionSequenceTest::NO_REP),
+            phis as usize,
+            merged.cast(),
+        ));
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.allocate();
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_DIAMOND_MANY_PHIS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REGISTER_ALLOCATOR_TEST_DIAMOND_MANY_PHIS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_diamond_many_phis_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_DIAMOND_MANY_PHIS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DiamondManyPhis".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 244)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 244), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 244), UniquePtrRegisterAllocatorTestDiamondManyPhisTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestDiamondManyPhisTest>(TestFactoryImpl::<RegisterAllocatorTestDiamondManyPhisTest>::new_register_allocator_test_diamond_many_phis_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_DIAMOND_MANY_PHIS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"DiamondManyPhis".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 244)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 244), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 244), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestDiamondManyPhisTest>(TestFactoryImpl::<RegisterAllocatorTestDiamondManyPhisTest>::new_register_allocator_test_diamond_many_phis_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestDiamondManyPhisTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_DIAMOND_MANY_PHIS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_DIAMOND_MANY_PHIS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1220,17 +1047,20 @@ pub static REGISTER_ALLOCATOR_TEST_DIAMOND_MANY_PHIS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestDiamondManyPhisTestVtable {
-        destroy: RegisterAllocatorTestDiamondManyPhisTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestDiamondManyPhisTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestDiamondManyPhisTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -1241,124 +1071,92 @@ pub struct RegisterAllocatorTestDoubleDiamondManyRedundantPhisTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestDoubleDiamondManyRedundantPhisTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestDoubleDiamondManyRedundantPhisTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let phis = NUM_REGISTERS as i32 * 2;
         // First diamond.
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
+        self.start_block(false);
         rt::local!(vals, [VReg; 32]);
-        rt::construct_array(vals as *mut VReg, rt::len(vals), |e_1| *e_1 = VReg::new());
+        rt::construct_array(vals.cast::<VReg>(), rt::len(vals), |e_1| *e_1.m() = VReg::new());
         for i in 0..phis {
-            *(vals as *mut VReg).offset(i as isize) = InstructionSequenceTest::parameter(
-                this as *mut InstructionSequenceTest,
-                InstructionSequenceTest::slot_i32(-1 - i, InstructionSequenceTest::NO_REP),
-            );
+            *vals.cast::<VReg>().offset(i as isize).m() =
+                self.parameter(InstructionSequenceTest::slot_i32(-1 - i, InstructionSequenceTest::NO_REP));
         }
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(
-                InstructionSequenceTest::reg(
-                    InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0),
-                    InstructionSequenceTest::NO_VALUE,
-                ),
-                1,
-                2,
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                2,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                1,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
+        self.end_block(InstructionSequenceTest::branch(
+            InstructionSequenceTest::reg(self.define_constant(0), InstructionSequenceTest::NO_VALUE),
+            1,
+            2,
+        ));
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::jump(
+            2,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::jump(
+            1,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
         // Second diamond.
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(
-                InstructionSequenceTest::reg(
-                    InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0),
-                    InstructionSequenceTest::NO_VALUE,
-                ),
-                1,
-                2,
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                2,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                1,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::branch(
+            InstructionSequenceTest::reg(self.define_constant(0), InstructionSequenceTest::NO_VALUE),
+            1,
+            2,
+        ));
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::jump(
+            2,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::jump(
+            1,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_block(false);
         rt::local!(merged, [TestOperand; 32]);
-        rt::construct_array(merged as *mut TestOperand, rt::len(merged), |e_2| *e_2 = TestOperand::new());
+        rt::construct_array(merged.cast::<TestOperand>(), rt::len(merged), |e_2| *e_2.m() = TestOperand::new());
         for i in 0..phis {
-            *(merged as *mut TestOperand).offset(i as isize) =
-                InstructionSequenceTest::use_(VReg::from_phi_instruction(InstructionSequenceTest::phi_v_reg(
-                    this as *mut InstructionSequenceTest,
-                    *(vals as *mut VReg).offset(i as isize),
-                    *(vals as *mut VReg).offset(i as isize),
+            *merged.cast::<TestOperand>().offset(i as isize).m() =
+                InstructionSequenceTest::use_(VReg::from_phi_instruction(self.phi_v_reg(
+                    *vals.cast::<VReg>().offset(i as isize),
+                    *vals.cast::<VReg>().offset(i as isize),
                     VReg::new(),
                     VReg::new(),
                 )));
         }
-        InstructionSequenceTest::return_(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::emit_call(
-                this as *mut InstructionSequenceTest,
-                InstructionSequenceTest::reg_i32(0, InstructionSequenceTest::NO_REP),
-                phis as usize,
-                merged as *mut TestOperand,
-            ),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.return_(self.emit_call(
+            InstructionSequenceTest::reg_i32(0, InstructionSequenceTest::NO_REP),
+            phis as usize,
+            merged.cast(),
+        ));
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.allocate();
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_DOUBLE_DIAMOND_MANY_REDUNDANT_PHIS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static REGISTER_ALLOCATOR_TEST_DOUBLE_DIAMOND_MANY_REDUNDANT_PHIS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_double_diamond_many_redundant_phis_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_DOUBLE_DIAMOND_MANY_REDUNDANT_PHIS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DoubleDiamondManyRedundantPhis".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 275)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 275), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 275), UniquePtrRegisterAllocatorTestDoubleDiamondManyRedundantPhisTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestDoubleDiamondManyRedundantPhisTest>(TestFactoryImpl::<RegisterAllocatorTestDoubleDiamondManyRedundantPhisTest>::new_register_allocator_test_double_diamond_many_redundant_phis_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_DOUBLE_DIAMOND_MANY_REDUNDANT_PHIS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"DoubleDiamondManyRedundantPhis".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 275)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 275), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 275), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestDoubleDiamondManyRedundantPhisTest>(TestFactoryImpl::<RegisterAllocatorTestDoubleDiamondManyRedundantPhisTest>::new_register_allocator_test_double_diamond_many_redundant_phis_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestDoubleDiamondManyRedundantPhisTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(REGISTER_ALLOCATOR_TEST_DOUBLE_DIAMOND_MANY_REDUNDANT_PHIS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_DOUBLE_DIAMOND_MANY_REDUNDANT_PHIS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1380,17 +1178,20 @@ pub static REGISTER_ALLOCATOR_TEST_DOUBLE_DIAMOND_MANY_REDUNDANT_PHIS_TEST_VTABL
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestDoubleDiamondManyRedundantPhisTestVtable {
-        destroy: RegisterAllocatorTestDoubleDiamondManyRedundantPhisTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestDoubleDiamondManyRedundantPhisTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestDoubleDiamondManyRedundantPhisTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -1401,114 +1202,87 @@ pub struct RegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let num_regs: usize = 3;
         // Override number of registers.
-        InstructionSequenceTest::set_num_regs(this as *mut InstructionSequenceTest, num_regs as i32, num_regs as i32);
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let constant = InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0);
+        self.set_num_regs(num_regs as i32, num_regs as i32);
+        self.start_block(false);
+        let constant = self.define_constant(0);
         let mut parameters = rt::room!([VReg; 4]);
-        rt::construct_array(&raw mut parameters as *mut VReg, rt::len(&raw const parameters), |e_1| *e_1 = VReg::new());
+        rt::construct_array(parameters.p().cast::<VReg>(), rt::len(parameters.p()), |e_1| *e_1.m() = VReg::new());
         let mut i: usize = 0;
         while i < arraysize!(parameters) {
-            *(&raw mut parameters as *mut VReg).add(i) =
-                InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0);
+            *parameters.p().cast::<VReg>().add(i).m() = self.define_constant(0);
             i += 1;
         }
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        let mut phis = rt::room!([*mut PhiInstruction; 4]);
-        InstructionSequenceTest::start_loop(this as *mut InstructionSequenceTest, 2);
+        self.end_block(InstructionSequenceTest::fall_through());
+        let mut phis = rt::room!([Ptr<PhiInstruction>; 4]);
+        self.start_loop(2);
         // Loop header.
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
+        self.start_block(false);
         let mut i: usize = 0;
         while i < arraysize!(parameters) {
-            *(&raw mut phis as *mut *mut PhiInstruction).add(i) = InstructionSequenceTest::phi(
-                this as *mut InstructionSequenceTest,
-                *(&raw mut parameters as *mut VReg).add(i),
-                2,
-            );
+            *phis.p().cast::<Ptr<PhiInstruction>>().add(i).m() = self.phi(*parameters.p().cast::<VReg>().add(i), 2);
             i += 1;
         }
         // Perform some computations.
         // something like phi[i] += const
         let mut i: usize = 0;
         while i < arraysize!(parameters) {
-            let result = InstructionSequenceTest::emit_oi_test_operand(
-                this as *mut InstructionSequenceTest,
+            let result = self.emit_oi_test_operand(
                 InstructionSequenceTest::same(),
                 InstructionSequenceTest::reg(
-                    VReg::from_phi_instruction(*(&raw mut phis as *mut *mut PhiInstruction).add(i)),
+                    VReg::from_phi_instruction(*phis.p().cast::<Ptr<PhiInstruction>>().add(i)),
                     InstructionSequenceTest::NO_VALUE,
                 ),
                 InstructionSequenceTest::use_(constant),
                 TestOperand::new(),
                 TestOperand::new(),
             );
-            InstructionSequenceTest::set_input(
-                this as *mut InstructionSequenceTest,
-                *(&raw mut phis as *mut *mut PhiInstruction).add(i),
-                1,
-                result,
-            );
+            self.set_input(*phis.p().cast::<Ptr<PhiInstruction>>().add(i), 1, result);
             i += 1;
         }
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(
-                InstructionSequenceTest::reg(
-                    InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0),
-                    InstructionSequenceTest::NO_VALUE,
-                ),
-                1,
-                2,
-            ),
-        );
+        self.end_block(InstructionSequenceTest::branch(
+            InstructionSequenceTest::reg(self.define_constant(0), InstructionSequenceTest::NO_VALUE),
+            1,
+            2,
+        ));
         // Jump back to loop header.
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                -1,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::end_loop(this as *mut InstructionSequenceTest);
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::return_(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::jump(
+            -1,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.end_loop();
+        self.start_block(false);
+        self.return_(self.define_constant(0));
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.allocate();
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_REGRESSION_PHIS_NEED_TOO_MANY_REGISTERS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static REGISTER_ALLOCATOR_TEST_REGRESSION_PHIS_NEED_TOO_MANY_REGISTERS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_regression_phis_need_too_many_registers_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_REGRESSION_PHIS_NEED_TOO_MANY_REGISTERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RegressionPhisNeedTooManyRegisters".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 313)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 313), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 313), UniquePtrRegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest>(TestFactoryImpl::<RegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest>::new_register_allocator_test_regression_phis_need_too_many_registers_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_REGRESSION_PHIS_NEED_TOO_MANY_REGISTERS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"RegressionPhisNeedTooManyRegisters".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 313)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 313), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 313), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest>(TestFactoryImpl::<RegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest>::new_register_allocator_test_regression_phis_need_too_many_registers_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(REGISTER_ALLOCATOR_TEST_REGRESSION_PHIS_NEED_TOO_MANY_REGISTERS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_REGRESSION_PHIS_NEED_TOO_MANY_REGISTERS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1531,17 +1305,20 @@ pub static REGISTER_ALLOCATOR_TEST_REGRESSION_PHIS_NEED_TOO_MANY_REGISTERS_TEST_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestRegressionPhisNeedTooManyRegistersTestVtable {
-        destroy: RegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestRegressionPhisNeedTooManyRegistersTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -1552,112 +1329,91 @@ pub struct RegisterAllocatorTestSpillPhiTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestSpillPhiTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestSpillPhiTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(
-                InstructionSequenceTest::imm(this as *mut InstructionSequenceTest, 0),
-                1,
-                2,
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let left = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(0, InstructionSequenceTest::NO_REP),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                2,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let right = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(0, InstructionSequenceTest::NO_REP),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let phi = InstructionSequenceTest::phi_v_reg(
-            this as *mut InstructionSequenceTest,
-            left,
-            right,
-            VReg::new(),
-            VReg::new(),
-        );
-        InstructionSequenceTest::emit_call_test_operand(
-            this as *mut InstructionSequenceTest,
+    pub unsafe fn test_body(&self) {
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::branch(self.imm(0), 1, 2));
+        self.start_block(false);
+        let left = self.define(InstructionSequenceTest::reg_i32(0, InstructionSequenceTest::NO_REP));
+        self.end_block(InstructionSequenceTest::jump(
+            2,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_block(false);
+        let right = self.define(InstructionSequenceTest::reg_i32(0, InstructionSequenceTest::NO_REP));
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.start_block(false);
+        let phi = self.phi_v_reg(left, right, VReg::new(), VReg::new());
+        self.emit_call_test_operand(
             InstructionSequenceTest::slot_i32(-1, InstructionSequenceTest::NO_REP),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::return_test_operand(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg(VReg::from_phi_instruction(phi), InstructionSequenceTest::NO_VALUE),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.return_test_operand(InstructionSequenceTest::reg(
+            VReg::from_phi_instruction(phi),
+            InstructionSequenceTest::NO_VALUE,
+        ));
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.allocate();
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_SPILL_PHI_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REGISTER_ALLOCATOR_TEST_SPILL_PHI_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_spill_phi_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_SPILL_PHI_TEST_TEST_INFO.start() = {
+    *REGISTER_ALLOCATOR_TEST_SPILL_PHI_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SpillPhi".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"SpillPhi".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    361,
                 ))
                 .0,
-                361,
-            ))
-            .0,
+            ),
             get_type_id_register_allocator_test(),
             SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(),
                 361,
             ),
             SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(),
                 361,
             ),
-            UniquePtrRegisterAllocatorTestSpillPhiTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestSpillPhiTest>(
                     TestFactoryImpl::<RegisterAllocatorTestSpillPhiTest>::new_register_allocator_test_spill_phi_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl RegisterAllocatorTestSpillPhiTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_SPILL_PHI_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_SPILL_PHI_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1678,17 +1434,20 @@ pub static REGISTER_ALLOCATOR_TEST_SPILL_PHI_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestSpillPhiTestVtable {
-        destroy: RegisterAllocatorTestSpillPhiTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestSpillPhiTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestSpillPhiTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -1699,55 +1458,56 @@ pub struct RegisterAllocatorTestMoveLotsOfConstantsTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestMoveLotsOfConstantsTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestMoveLotsOfConstantsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
+    pub unsafe fn test_body(&self) {
+        self.start_block(false);
         rt::local!(constants, [VReg; 16]);
-        rt::construct_array(constants as *mut VReg, rt::len(constants), |e_1| *e_1 = VReg::new());
+        rt::construct_array(constants.cast::<VReg>(), rt::len(constants), |e_1| *e_1.m() = VReg::new());
         let mut i: usize = 0;
         while i < rt::len(constants) {
-            *(constants as *mut VReg).add(i) =
-                InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0);
+            *constants.cast::<VReg>().add(i).m() = self.define_constant(0);
             i += 1;
         }
         rt::local!(call_ops, [TestOperand; 32]);
-        rt::construct_array(call_ops as *mut TestOperand, rt::len(call_ops), |e_2| *e_2 = TestOperand::new());
+        rt::construct_array(call_ops.cast::<TestOperand>(), rt::len(call_ops), |e_2| *e_2.m() = TestOperand::new());
         for i in 0..NUM_REGISTERS as i32 {
-            *(call_ops as *mut TestOperand).offset(i as isize) =
-                InstructionSequenceTest::reg(*(constants as *mut VReg).offset(i as isize), i);
+            *call_ops.cast::<TestOperand>().offset(i as isize).m() =
+                InstructionSequenceTest::reg(*constants.cast::<VReg>().offset(i as isize), i);
         }
         for i in 0..NUM_REGISTERS as i32 {
-            *(call_ops as *mut TestOperand).offset((i + NUM_REGISTERS as i32) as isize) =
-                InstructionSequenceTest::slot(*(constants as *mut VReg).offset(i as isize), i);
+            *call_ops.cast::<TestOperand>().offset((i + NUM_REGISTERS as i32) as isize).m() =
+                InstructionSequenceTest::slot(*constants.cast::<VReg>().offset(i as isize), i);
         }
-        InstructionSequenceTest::emit_call(
-            this as *mut InstructionSequenceTest,
+        self.emit_call(
             InstructionSequenceTest::slot_i32(-1, InstructionSequenceTest::NO_REP),
             rt::len(call_ops),
-            call_ops as *mut TestOperand,
+            call_ops.cast(),
         );
-        InstructionSequenceTest::end_block(this as *mut InstructionSequenceTest, InstructionSequenceTest::last());
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.end_block(InstructionSequenceTest::last());
+        self.allocate();
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_MOVE_LOTS_OF_CONSTANTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REGISTER_ALLOCATOR_TEST_MOVE_LOTS_OF_CONSTANTS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_move_lots_of_constants_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_MOVE_LOTS_OF_CONSTANTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MoveLotsOfConstants".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 382)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 382), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 382), UniquePtrRegisterAllocatorTestMoveLotsOfConstantsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestMoveLotsOfConstantsTest>(TestFactoryImpl::<RegisterAllocatorTestMoveLotsOfConstantsTest>::new_register_allocator_test_move_lots_of_constants_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_MOVE_LOTS_OF_CONSTANTS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"MoveLotsOfConstants".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 382)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 382), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 382), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestMoveLotsOfConstantsTest>(TestFactoryImpl::<RegisterAllocatorTestMoveLotsOfConstantsTest>::new_register_allocator_test_move_lots_of_constants_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestMoveLotsOfConstantsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_MOVE_LOTS_OF_CONSTANTS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_MOVE_LOTS_OF_CONSTANTS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1768,17 +1528,20 @@ pub static REGISTER_ALLOCATOR_TEST_MOVE_LOTS_OF_CONSTANTS_TEST_VTABLE: rt::Const
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestMoveLotsOfConstantsTestVtable {
-        destroy: RegisterAllocatorTestMoveLotsOfConstantsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestMoveLotsOfConstantsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestMoveLotsOfConstantsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -1789,71 +1552,64 @@ pub struct RegisterAllocatorTestSplitBeforeInstructionTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestSplitBeforeInstructionTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestSplitBeforeInstructionTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let num_regs: i32 = 6;
-        InstructionSequenceTest::set_num_regs(this as *mut InstructionSequenceTest, num_regs, num_regs);
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
+        self.set_num_regs(num_regs, num_regs);
+        self.start_block(false);
         // Stack parameters/spilled values.
-        let p_0 = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::slot_i32(-1, InstructionSequenceTest::NO_REP),
-        );
-        let p_1 = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::slot_i32(-2, InstructionSequenceTest::NO_REP),
-        );
+        let p_0 = self.define(InstructionSequenceTest::slot_i32(-1, InstructionSequenceTest::NO_REP));
+        let p_1 = self.define(InstructionSequenceTest::slot_i32(-2, InstructionSequenceTest::NO_REP));
         // Fill registers.
         rt::local!(values, [VReg; 6]);
-        rt::construct_array(values as *mut VReg, rt::len(values), |e_1| *e_1 = VReg::new());
+        rt::construct_array(values.cast::<VReg>(), rt::len(values), |e_1| *e_1.m() = VReg::new());
         let mut i: usize = 0;
         while i < rt::len(values) {
-            *(values as *mut VReg).add(i) = InstructionSequenceTest::define(
-                this as *mut InstructionSequenceTest,
-                InstructionSequenceTest::reg_i32(i as i32, InstructionSequenceTest::NO_REP),
-            );
+            *values.cast::<VReg>().add(i).m() =
+                self.define(InstructionSequenceTest::reg_i32(i as i32, InstructionSequenceTest::NO_REP));
             i += 1;
         }
         // values[0] will be split in the second half of this instruction.
         // Models Intel mod instructions.
-        InstructionSequenceTest::emit_oi_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.emit_oi_test_operand(
             InstructionSequenceTest::reg_i32(0, InstructionSequenceTest::NO_REP),
             InstructionSequenceTest::reg(p_0, 1),
             InstructionSequenceTest::unique_reg(p_1),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::emit_i_test_operand(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg((*values)[0], 0),
+        self.emit_i_test_operand(
+            InstructionSequenceTest::reg(values[0], 0),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::end_block(this as *mut InstructionSequenceTest, InstructionSequenceTest::last());
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.end_block(InstructionSequenceTest::last());
+        self.allocate();
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_split_before_instruction_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SplitBeforeInstruction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 401)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 401), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 401), UniquePtrRegisterAllocatorTestSplitBeforeInstructionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestSplitBeforeInstructionTest>(TestFactoryImpl::<RegisterAllocatorTestSplitBeforeInstructionTest>::new_register_allocator_test_split_before_instruction_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"SplitBeforeInstruction".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 401)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 401), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 401), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestSplitBeforeInstructionTest>(TestFactoryImpl::<RegisterAllocatorTestSplitBeforeInstructionTest>::new_register_allocator_test_split_before_instruction_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestSplitBeforeInstructionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1874,17 +1630,20 @@ pub static REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestSplitBeforeInstructionTestVtable {
-        destroy: RegisterAllocatorTestSplitBeforeInstructionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestSplitBeforeInstructionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestSplitBeforeInstructionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -1895,34 +1654,27 @@ pub struct RegisterAllocatorTestSplitBeforeInstruction2Test {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestSplitBeforeInstruction2Test, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestSplitBeforeInstruction2Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let num_regs: i32 = 6;
-        InstructionSequenceTest::set_num_regs(this as *mut InstructionSequenceTest, num_regs, num_regs);
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
+        self.set_num_regs(num_regs, num_regs);
+        self.start_block(false);
         // Stack parameters/spilled values.
-        let p_0 = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::slot_i32(-1, InstructionSequenceTest::NO_REP),
-        );
-        let p_1 = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::slot_i32(-2, InstructionSequenceTest::NO_REP),
-        );
+        let p_0 = self.define(InstructionSequenceTest::slot_i32(-1, InstructionSequenceTest::NO_REP));
+        let p_1 = self.define(InstructionSequenceTest::slot_i32(-2, InstructionSequenceTest::NO_REP));
         // Fill registers.
         rt::local!(values, [VReg; 6]);
-        rt::construct_array(values as *mut VReg, rt::len(values), |e_1| *e_1 = VReg::new());
+        rt::construct_array(values.cast::<VReg>(), rt::len(values), |e_1| *e_1.m() = VReg::new());
         let mut i: usize = 0;
         while i < rt::len(values) {
-            *(values as *mut VReg).add(i) = InstructionSequenceTest::define(
-                this as *mut InstructionSequenceTest,
-                InstructionSequenceTest::reg_i32(i as i32, InstructionSequenceTest::NO_REP),
-            );
+            *values.cast::<VReg>().add(i).m() =
+                self.define(InstructionSequenceTest::reg_i32(i as i32, InstructionSequenceTest::NO_REP));
             i += 1;
         }
         // values[0] and [1] will be split in the second half of this instruction.
-        InstructionSequenceTest::emit_ooi_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.emit_ooi_test_operand(
             InstructionSequenceTest::reg_i32(0, InstructionSequenceTest::NO_REP),
             InstructionSequenceTest::reg_i32(1, InstructionSequenceTest::NO_REP),
             InstructionSequenceTest::reg(p_0, 0),
@@ -1930,36 +1682,36 @@ impl RegisterAllocatorTestSplitBeforeInstruction2Test {
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::emit_i_test_operand(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg((*values)[0], InstructionSequenceTest::NO_VALUE),
-            InstructionSequenceTest::reg((*values)[1], InstructionSequenceTest::NO_VALUE),
+        self.emit_i_test_operand(
+            InstructionSequenceTest::reg(values[0], InstructionSequenceTest::NO_VALUE),
+            InstructionSequenceTest::reg(values[1], InstructionSequenceTest::NO_VALUE),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::end_block(this as *mut InstructionSequenceTest, InstructionSequenceTest::last());
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.end_block(InstructionSequenceTest::last());
+        self.allocate();
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION2_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION2_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_split_before_instruction2_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SplitBeforeInstruction2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 426)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 426), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 426), UniquePtrRegisterAllocatorTestSplitBeforeInstruction2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestSplitBeforeInstruction2Test>(TestFactoryImpl::<RegisterAllocatorTestSplitBeforeInstruction2Test>::new_register_allocator_test_split_before_instruction2_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION2_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"SplitBeforeInstruction2".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 426)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 426), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 426), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestSplitBeforeInstruction2Test>(TestFactoryImpl::<RegisterAllocatorTestSplitBeforeInstruction2Test>::new_register_allocator_test_split_before_instruction2_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestSplitBeforeInstruction2Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION2_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION2_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1980,17 +1732,20 @@ pub static REGISTER_ALLOCATOR_TEST_SPLIT_BEFORE_INSTRUCTION2_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestSplitBeforeInstruction2TestVtable {
-        destroy: RegisterAllocatorTestSplitBeforeInstruction2Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestSplitBeforeInstruction2Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestSplitBeforeInstruction2Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -2001,136 +1756,94 @@ pub struct RegisterAllocatorTestNestedDiamondPhiMergeTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestNestedDiamondPhiMergeTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestNestedDiamondPhiMergeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Outer diamond.
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(
-                InstructionSequenceTest::imm(this as *mut InstructionSequenceTest, 0),
-                1,
-                5,
-            ),
-        );
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::branch(self.imm(0), 1, 5));
         // Diamond 1
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(
-                InstructionSequenceTest::imm(this as *mut InstructionSequenceTest, 0),
-                1,
-                2,
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let ll = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(InstructionSequenceTest::NO_VALUE, InstructionSequenceTest::NO_REP),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                2,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let lr = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(InstructionSequenceTest::NO_VALUE, InstructionSequenceTest::NO_REP),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let l_phi =
-            InstructionSequenceTest::phi_v_reg(this as *mut InstructionSequenceTest, ll, lr, VReg::new(), VReg::new());
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                5,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::branch(self.imm(0), 1, 2));
+        self.start_block(false);
+        let ll = self.define(InstructionSequenceTest::reg_i32(
+            InstructionSequenceTest::NO_VALUE,
+            InstructionSequenceTest::NO_REP,
+        ));
+        self.end_block(InstructionSequenceTest::jump(
+            2,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_block(false);
+        let lr = self.define(InstructionSequenceTest::reg_i32(
+            InstructionSequenceTest::NO_VALUE,
+            InstructionSequenceTest::NO_REP,
+        ));
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.start_block(false);
+        let l_phi = self.phi_v_reg(ll, lr, VReg::new(), VReg::new());
+        self.end_block(InstructionSequenceTest::jump(
+            5,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
         // Diamond 2
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(
-                InstructionSequenceTest::imm(this as *mut InstructionSequenceTest, 0),
-                1,
-                2,
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let rl = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(InstructionSequenceTest::NO_VALUE, InstructionSequenceTest::NO_REP),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                2,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let rr = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(InstructionSequenceTest::NO_VALUE, InstructionSequenceTest::NO_REP),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let r_phi =
-            InstructionSequenceTest::phi_v_reg(this as *mut InstructionSequenceTest, rl, rr, VReg::new(), VReg::new());
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::branch(self.imm(0), 1, 2));
+        self.start_block(false);
+        let rl = self.define(InstructionSequenceTest::reg_i32(
+            InstructionSequenceTest::NO_VALUE,
+            InstructionSequenceTest::NO_REP,
+        ));
+        self.end_block(InstructionSequenceTest::jump(
+            2,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_block(false);
+        let rr = self.define(InstructionSequenceTest::reg_i32(
+            InstructionSequenceTest::NO_VALUE,
+            InstructionSequenceTest::NO_REP,
+        ));
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.start_block(false);
+        let r_phi = self.phi_v_reg(rl, rr, VReg::new(), VReg::new());
+        self.end_block(InstructionSequenceTest::fall_through());
         // Outer diamond merge.
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let phi = InstructionSequenceTest::phi_v_reg(
-            this as *mut InstructionSequenceTest,
+        self.start_block(false);
+        let phi = self.phi_v_reg(
             VReg::from_phi_instruction(l_phi),
             VReg::from_phi_instruction(r_phi),
             VReg::new(),
             VReg::new(),
         );
-        InstructionSequenceTest::return_test_operand(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg(VReg::from_phi_instruction(phi), InstructionSequenceTest::NO_VALUE),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.return_test_operand(InstructionSequenceTest::reg(
+            VReg::from_phi_instruction(phi),
+            InstructionSequenceTest::NO_VALUE,
+        ));
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.allocate();
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_nested_diamond_phi_merge_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedDiamondPhiMerge".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 450)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 450), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 450), UniquePtrRegisterAllocatorTestNestedDiamondPhiMergeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestNestedDiamondPhiMergeTest>(TestFactoryImpl::<RegisterAllocatorTestNestedDiamondPhiMergeTest>::new_register_allocator_test_nested_diamond_phi_merge_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"NestedDiamondPhiMerge".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 450)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 450), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 450), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestNestedDiamondPhiMergeTest>(TestFactoryImpl::<RegisterAllocatorTestNestedDiamondPhiMergeTest>::new_register_allocator_test_nested_diamond_phi_merge_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestNestedDiamondPhiMergeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2151,17 +1864,20 @@ pub static REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestNestedDiamondPhiMergeTestVtable {
-        destroy: RegisterAllocatorTestNestedDiamondPhiMergeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestNestedDiamondPhiMergeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestNestedDiamondPhiMergeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -2172,137 +1888,82 @@ pub struct RegisterAllocatorTestNestedDiamondPhiMergeDifferentTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestNestedDiamondPhiMergeDifferentTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestNestedDiamondPhiMergeDifferentTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Outer diamond.
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(
-                InstructionSequenceTest::imm(this as *mut InstructionSequenceTest, 0),
-                1,
-                5,
-            ),
-        );
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::branch(self.imm(0), 1, 5));
         // Diamond 1
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(
-                InstructionSequenceTest::imm(this as *mut InstructionSequenceTest, 0),
-                1,
-                2,
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let ll = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(0, InstructionSequenceTest::NO_REP),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                2,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let lr = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(1, InstructionSequenceTest::NO_REP),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let l_phi =
-            InstructionSequenceTest::phi_v_reg(this as *mut InstructionSequenceTest, ll, lr, VReg::new(), VReg::new());
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                5,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::branch(self.imm(0), 1, 2));
+        self.start_block(false);
+        let ll = self.define(InstructionSequenceTest::reg_i32(0, InstructionSequenceTest::NO_REP));
+        self.end_block(InstructionSequenceTest::jump(
+            2,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_block(false);
+        let lr = self.define(InstructionSequenceTest::reg_i32(1, InstructionSequenceTest::NO_REP));
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.start_block(false);
+        let l_phi = self.phi_v_reg(ll, lr, VReg::new(), VReg::new());
+        self.end_block(InstructionSequenceTest::jump(
+            5,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
         // Diamond 2
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(
-                InstructionSequenceTest::imm(this as *mut InstructionSequenceTest, 0),
-                1,
-                2,
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let rl = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(2, InstructionSequenceTest::NO_REP),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                2,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let rr = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(3, InstructionSequenceTest::NO_REP),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let r_phi =
-            InstructionSequenceTest::phi_v_reg(this as *mut InstructionSequenceTest, rl, rr, VReg::new(), VReg::new());
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::branch(self.imm(0), 1, 2));
+        self.start_block(false);
+        let rl = self.define(InstructionSequenceTest::reg_i32(2, InstructionSequenceTest::NO_REP));
+        self.end_block(InstructionSequenceTest::jump(
+            2,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_block(false);
+        let rr = self.define(InstructionSequenceTest::reg_i32(3, InstructionSequenceTest::NO_REP));
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.start_block(false);
+        let r_phi = self.phi_v_reg(rl, rr, VReg::new(), VReg::new());
+        self.end_block(InstructionSequenceTest::fall_through());
         // Outer diamond merge.
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let phi = InstructionSequenceTest::phi_v_reg(
-            this as *mut InstructionSequenceTest,
+        self.start_block(false);
+        let phi = self.phi_v_reg(
             VReg::from_phi_instruction(l_phi),
             VReg::from_phi_instruction(r_phi),
             VReg::new(),
             VReg::new(),
         );
-        InstructionSequenceTest::return_test_operand(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg(VReg::from_phi_instruction(phi), InstructionSequenceTest::NO_VALUE),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.return_test_operand(InstructionSequenceTest::reg(
+            VReg::from_phi_instruction(phi),
+            InstructionSequenceTest::NO_VALUE,
+        ));
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.allocate();
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_DIFFERENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_DIFFERENT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_nested_diamond_phi_merge_different_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_DIFFERENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedDiamondPhiMergeDifferent".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 496)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 496), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 496), UniquePtrRegisterAllocatorTestNestedDiamondPhiMergeDifferentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestNestedDiamondPhiMergeDifferentTest>(TestFactoryImpl::<RegisterAllocatorTestNestedDiamondPhiMergeDifferentTest>::new_register_allocator_test_nested_diamond_phi_merge_different_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_DIFFERENT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"NestedDiamondPhiMergeDifferent".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 496)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 496), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 496), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestNestedDiamondPhiMergeDifferentTest>(TestFactoryImpl::<RegisterAllocatorTestNestedDiamondPhiMergeDifferentTest>::new_register_allocator_test_nested_diamond_phi_merge_different_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestNestedDiamondPhiMergeDifferentTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_DIFFERENT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_DIFFERENT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2324,17 +1985,20 @@ pub static REGISTER_ALLOCATOR_TEST_NESTED_DIAMOND_PHI_MERGE_DIFFERENT_TEST_VTABL
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestNestedDiamondPhiMergeDifferentTestVtable {
-        destroy: RegisterAllocatorTestNestedDiamondPhiMergeDifferentTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestNestedDiamondPhiMergeDifferentTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestNestedDiamondPhiMergeDifferentTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -2345,12 +2009,14 @@ pub struct RegisterAllocatorTestRegressionSplitBeforeAndMoveTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestRegressionSplitBeforeAndMoveTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestRegressionSplitBeforeAndMoveTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
+    pub unsafe fn test_body(&self) {
+        self.start_block(false);
         // Fill registers.
         rt::local!(values, [VReg; 16]);
-        rt::construct_array(values as *mut VReg, rt::len(values), |e_1| *e_1 = VReg::new());
+        rt::construct_array(values.cast::<VReg>(), rt::len(values), |e_1| *e_1.m() = VReg::new());
         let mut i: usize = 0;
         while i < rt::len(values) {
             'next: {
@@ -2358,17 +2024,14 @@ impl RegisterAllocatorTestRegressionSplitBeforeAndMoveTest {
                     // Leave a hole for c_1 to take.
                     break 'next;
                 }
-                *(values as *mut VReg).add(i) = InstructionSequenceTest::define(
-                    this as *mut InstructionSequenceTest,
-                    InstructionSequenceTest::reg_i32(i as i32, InstructionSequenceTest::NO_REP),
-                );
+                *values.cast::<VReg>().add(i).m() =
+                    self.define(InstructionSequenceTest::reg_i32(i as i32, InstructionSequenceTest::NO_REP));
             }
             i += 1;
         }
-        let c_0 = InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0);
-        let c_1 = InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0);
-        InstructionSequenceTest::emit_oi_test_operand(
-            this as *mut InstructionSequenceTest,
+        let c_0 = self.define_constant(0);
+        let c_1 = self.define_constant(0);
+        self.emit_oi_test_operand(
             InstructionSequenceTest::reg_i32(1, InstructionSequenceTest::NO_REP),
             InstructionSequenceTest::reg(c_0, 0),
             InstructionSequenceTest::unique_reg(c_1),
@@ -2382,9 +2045,8 @@ impl RegisterAllocatorTestRegressionSplitBeforeAndMoveTest {
                 if i == 0 || i == 1 {
                     break 'next;
                 }
-                InstructionSequenceTest::emit_i_test_operand(
-                    this as *mut InstructionSequenceTest,
-                    InstructionSequenceTest::reg(*(values as *mut VReg).add(i), i as i32),
+                self.emit_i_test_operand(
+                    InstructionSequenceTest::reg(*values.cast::<VReg>().add(i), i as i32),
                     TestOperand::new(),
                     TestOperand::new(),
                     TestOperand::new(),
@@ -2392,30 +2054,30 @@ impl RegisterAllocatorTestRegressionSplitBeforeAndMoveTest {
             }
             i += 1;
         }
-        InstructionSequenceTest::end_block(this as *mut InstructionSequenceTest, InstructionSequenceTest::last());
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.end_block(InstructionSequenceTest::last());
+        self.allocate();
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_REGRESSION_SPLIT_BEFORE_AND_MOVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static REGISTER_ALLOCATOR_TEST_REGRESSION_SPLIT_BEFORE_AND_MOVE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_regression_split_before_and_move_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_REGRESSION_SPLIT_BEFORE_AND_MOVE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RegressionSplitBeforeAndMove".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 542)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 542), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 542), UniquePtrRegisterAllocatorTestRegressionSplitBeforeAndMoveTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestRegressionSplitBeforeAndMoveTest>(TestFactoryImpl::<RegisterAllocatorTestRegressionSplitBeforeAndMoveTest>::new_register_allocator_test_regression_split_before_and_move_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_REGRESSION_SPLIT_BEFORE_AND_MOVE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"RegressionSplitBeforeAndMove".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 542)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 542), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 542), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestRegressionSplitBeforeAndMoveTest>(TestFactoryImpl::<RegisterAllocatorTestRegressionSplitBeforeAndMoveTest>::new_register_allocator_test_regression_split_before_and_move_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestRegressionSplitBeforeAndMoveTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(REGISTER_ALLOCATOR_TEST_REGRESSION_SPLIT_BEFORE_AND_MOVE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_REGRESSION_SPLIT_BEFORE_AND_MOVE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2437,17 +2099,20 @@ pub static REGISTER_ALLOCATOR_TEST_REGRESSION_SPLIT_BEFORE_AND_MOVE_TEST_VTABLE:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestRegressionSplitBeforeAndMoveTestVtable {
-        destroy: RegisterAllocatorTestRegressionSplitBeforeAndMoveTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestRegressionSplitBeforeAndMoveTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestRegressionSplitBeforeAndMoveTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -2458,43 +2123,42 @@ pub struct RegisterAllocatorTestRegressionSpillTwiceTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestRegressionSpillTwiceTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestRegressionSpillTwiceTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let p_0 = InstructionSequenceTest::parameter(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(1, InstructionSequenceTest::NO_REP),
-        );
-        InstructionSequenceTest::emit_call_test_operand(
-            this as *mut InstructionSequenceTest,
+    pub unsafe fn test_body(&self) {
+        self.start_block(false);
+        let p_0 = self.parameter(InstructionSequenceTest::reg_i32(1, InstructionSequenceTest::NO_REP));
+        self.emit_call_test_operand(
             InstructionSequenceTest::slot_i32(-2, InstructionSequenceTest::NO_REP),
             InstructionSequenceTest::unique(p_0),
             InstructionSequenceTest::reg(p_0, 1),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::end_block(this as *mut InstructionSequenceTest, InstructionSequenceTest::last());
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.end_block(InstructionSequenceTest::last());
+        self.allocate();
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_REGRESSION_SPILL_TWICE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static REGISTER_ALLOCATOR_TEST_REGRESSION_SPILL_TWICE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_regression_spill_twice_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_REGRESSION_SPILL_TWICE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RegressionSpillTwice".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 568)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 568), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 568), UniquePtrRegisterAllocatorTestRegressionSpillTwiceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestRegressionSpillTwiceTest>(TestFactoryImpl::<RegisterAllocatorTestRegressionSpillTwiceTest>::new_register_allocator_test_regression_spill_twice_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_REGRESSION_SPILL_TWICE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"RegressionSpillTwice".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 568)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 568), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 568), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestRegressionSpillTwiceTest>(TestFactoryImpl::<RegisterAllocatorTestRegressionSpillTwiceTest>::new_register_allocator_test_regression_spill_twice_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestRegressionSpillTwiceTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_REGRESSION_SPILL_TWICE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_REGRESSION_SPILL_TWICE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2515,17 +2179,20 @@ pub static REGISTER_ALLOCATOR_TEST_REGRESSION_SPILL_TWICE_TEST_VTABLE: rt::Const
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestRegressionSpillTwiceTestVtable {
-        destroy: RegisterAllocatorTestRegressionSpillTwiceTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestRegressionSpillTwiceTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestRegressionSpillTwiceTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -2536,101 +2203,81 @@ pub struct RegisterAllocatorTestRegressionLoadConstantBeforeSpillTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestRegressionLoadConstantBeforeSpillTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestRegressionLoadConstantBeforeSpillTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
+    pub unsafe fn test_body(&self) {
+        self.start_block(false);
         // Fill registers.
         rt::local!(values, [VReg; 16]);
-        rt::construct_array(values as *mut VReg, rt::len(values), |e_1| *e_1 = VReg::new());
+        rt::construct_array(values.cast::<VReg>(), rt::len(values), |e_1| *e_1.m() = VReg::new());
         let mut i: usize = rt::len(values);
         while i > 0 {
-            *(values as *mut VReg).add(i - 1) = InstructionSequenceTest::define(
-                this as *mut InstructionSequenceTest,
-                InstructionSequenceTest::reg_i32((i - 1) as i32, InstructionSequenceTest::NO_REP),
-            );
+            *values.cast::<VReg>().add(i - 1).m() =
+                self.define(InstructionSequenceTest::reg_i32((i - 1) as i32, InstructionSequenceTest::NO_REP));
             i -= 1;
         }
-        let c = InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0);
-        let to_spill = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(InstructionSequenceTest::NO_VALUE, InstructionSequenceTest::NO_REP),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                1,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_loop(this as *mut InstructionSequenceTest, 1);
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
+        let c = self.define_constant(0);
+        let to_spill = self.define(InstructionSequenceTest::reg_i32(
+            InstructionSequenceTest::NO_VALUE,
+            InstructionSequenceTest::NO_REP,
+        ));
+        self.end_block(InstructionSequenceTest::jump(
+            1,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_loop(1);
+        self.start_block(false);
         // Create a use for c in second half of prev block's last gap
-        InstructionSequenceTest::phi_v_reg(
-            this as *mut InstructionSequenceTest,
-            c,
-            VReg::new(),
-            VReg::new(),
-            VReg::new(),
-        );
+        self.phi_v_reg(c, VReg::new(), VReg::new(), VReg::new());
         let mut i: usize = rt::len(values);
         while i > 0 {
-            InstructionSequenceTest::phi_v_reg(
-                this as *mut InstructionSequenceTest,
-                *(values as *mut VReg).add(i - 1),
-                VReg::new(),
-                VReg::new(),
-                VReg::new(),
-            );
+            self.phi_v_reg(*values.cast::<VReg>().add(i - 1), VReg::new(), VReg::new(), VReg::new());
             i -= 1;
         }
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                1,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::end_loop(this as *mut InstructionSequenceTest);
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
+        self.end_block(InstructionSequenceTest::jump(
+            1,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.end_loop();
+        self.start_block(false);
         // Force c to split within to_spill's definition.
-        InstructionSequenceTest::emit_i_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.emit_i_test_operand(
             InstructionSequenceTest::reg(c, InstructionSequenceTest::NO_VALUE),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::emit_i_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.emit_i_test_operand(
             InstructionSequenceTest::reg(to_spill, InstructionSequenceTest::NO_VALUE),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::end_block(this as *mut InstructionSequenceTest, InstructionSequenceTest::last());
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.end_block(InstructionSequenceTest::last());
+        self.allocate();
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_REGRESSION_LOAD_CONSTANT_BEFORE_SPILL_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static REGISTER_ALLOCATOR_TEST_REGRESSION_LOAD_CONSTANT_BEFORE_SPILL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_regression_load_constant_before_spill_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_REGRESSION_LOAD_CONSTANT_BEFORE_SPILL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RegressionLoadConstantBeforeSpill".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 577)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 577), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 577), UniquePtrRegisterAllocatorTestRegressionLoadConstantBeforeSpillTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestRegressionLoadConstantBeforeSpillTest>(TestFactoryImpl::<RegisterAllocatorTestRegressionLoadConstantBeforeSpillTest>::new_register_allocator_test_regression_load_constant_before_spill_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_REGRESSION_LOAD_CONSTANT_BEFORE_SPILL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"RegressionLoadConstantBeforeSpill".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 577)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 577), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 577), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestRegressionLoadConstantBeforeSpillTest>(TestFactoryImpl::<RegisterAllocatorTestRegressionLoadConstantBeforeSpillTest>::new_register_allocator_test_regression_load_constant_before_spill_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestRegressionLoadConstantBeforeSpillTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(REGISTER_ALLOCATOR_TEST_REGRESSION_LOAD_CONSTANT_BEFORE_SPILL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_REGRESSION_LOAD_CONSTANT_BEFORE_SPILL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2653,17 +2300,20 @@ pub static REGISTER_ALLOCATOR_TEST_REGRESSION_LOAD_CONSTANT_BEFORE_SPILL_TEST_VT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestRegressionLoadConstantBeforeSpillTestVtable {
-        destroy: RegisterAllocatorTestRegressionLoadConstantBeforeSpillTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestRegressionLoadConstantBeforeSpillTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestRegressionLoadConstantBeforeSpillTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -2674,82 +2324,70 @@ pub struct RegisterAllocatorTestDiamondWithCallFirstBlockTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestDiamondWithCallFirstBlockTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestDiamondWithCallFirstBlockTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let x = InstructionSequenceTest::emit_oi_test_operand(
-            this as *mut InstructionSequenceTest,
+    pub unsafe fn test_body(&self) {
+        self.start_block(false);
+        let x = self.emit_oi_test_operand(
             InstructionSequenceTest::reg_i32(0, InstructionSequenceTest::NO_REP),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(InstructionSequenceTest::reg(x, InstructionSequenceTest::NO_VALUE), 1, 2),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::emit_call_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.end_block(InstructionSequenceTest::branch(
+            InstructionSequenceTest::reg(x, InstructionSequenceTest::NO_VALUE),
+            1,
+            2,
+        ));
+        self.start_block(false);
+        self.emit_call_test_operand(
             InstructionSequenceTest::slot_i32(-1, InstructionSequenceTest::NO_REP),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::emit_oi_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.emit_oi_test_operand(
             InstructionSequenceTest::reg_i32(0, InstructionSequenceTest::NO_REP),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                2,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::return_test_operand(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg(x, InstructionSequenceTest::NO_VALUE),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.end_block(InstructionSequenceTest::jump(
+            2,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.start_block(false);
+        self.return_test_operand(InstructionSequenceTest::reg(x, InstructionSequenceTest::NO_VALUE));
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.allocate();
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_FIRST_BLOCK_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_FIRST_BLOCK_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_diamond_with_call_first_block_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_FIRST_BLOCK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DiamondWithCallFirstBlock".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 611)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 611), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 611), UniquePtrRegisterAllocatorTestDiamondWithCallFirstBlockTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestDiamondWithCallFirstBlockTest>(TestFactoryImpl::<RegisterAllocatorTestDiamondWithCallFirstBlockTest>::new_register_allocator_test_diamond_with_call_first_block_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_FIRST_BLOCK_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"DiamondWithCallFirstBlock".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 611)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 611), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 611), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestDiamondWithCallFirstBlockTest>(TestFactoryImpl::<RegisterAllocatorTestDiamondWithCallFirstBlockTest>::new_register_allocator_test_diamond_with_call_first_block_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestDiamondWithCallFirstBlockTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_FIRST_BLOCK_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_FIRST_BLOCK_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2770,17 +2408,20 @@ pub static REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_FIRST_BLOCK_TEST_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestDiamondWithCallFirstBlockTestVtable {
-        destroy: RegisterAllocatorTestDiamondWithCallFirstBlockTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestDiamondWithCallFirstBlockTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestDiamondWithCallFirstBlockTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -2791,82 +2432,70 @@ pub struct RegisterAllocatorTestDiamondWithCallSecondBlockTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestDiamondWithCallSecondBlockTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestDiamondWithCallSecondBlockTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let x = InstructionSequenceTest::emit_oi_test_operand(
-            this as *mut InstructionSequenceTest,
+    pub unsafe fn test_body(&self) {
+        self.start_block(false);
+        let x = self.emit_oi_test_operand(
             InstructionSequenceTest::reg_i32(0, InstructionSequenceTest::NO_REP),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(InstructionSequenceTest::reg(x, InstructionSequenceTest::NO_VALUE), 1, 2),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                2,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::emit_call_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.end_block(InstructionSequenceTest::branch(
+            InstructionSequenceTest::reg(x, InstructionSequenceTest::NO_VALUE),
+            1,
+            2,
+        ));
+        self.start_block(false);
+        self.end_block(InstructionSequenceTest::jump(
+            2,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_block(false);
+        self.emit_call_test_operand(
             InstructionSequenceTest::slot_i32(-1, InstructionSequenceTest::NO_REP),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::emit_oi_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.emit_oi_test_operand(
             InstructionSequenceTest::reg_i32(0, InstructionSequenceTest::NO_REP),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::return_test_operand(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg(x, InstructionSequenceTest::NO_VALUE),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.start_block(false);
+        self.return_test_operand(InstructionSequenceTest::reg(x, InstructionSequenceTest::NO_VALUE));
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.allocate();
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_SECOND_BLOCK_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_SECOND_BLOCK_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_diamond_with_call_second_block_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_SECOND_BLOCK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DiamondWithCallSecondBlock".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 631)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 631), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 631), UniquePtrRegisterAllocatorTestDiamondWithCallSecondBlockTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestDiamondWithCallSecondBlockTest>(TestFactoryImpl::<RegisterAllocatorTestDiamondWithCallSecondBlockTest>::new_register_allocator_test_diamond_with_call_second_block_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_SECOND_BLOCK_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"DiamondWithCallSecondBlock".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 631)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 631), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 631), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestDiamondWithCallSecondBlockTest>(TestFactoryImpl::<RegisterAllocatorTestDiamondWithCallSecondBlockTest>::new_register_allocator_test_diamond_with_call_second_block_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestDiamondWithCallSecondBlockTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_SECOND_BLOCK_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_SECOND_BLOCK_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2888,17 +2517,20 @@ pub static REGISTER_ALLOCATOR_TEST_DIAMOND_WITH_CALL_SECOND_BLOCK_TEST_VTABLE: r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestDiamondWithCallSecondBlockTestVtable {
-        destroy: RegisterAllocatorTestDiamondWithCallSecondBlockTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestDiamondWithCallSecondBlockTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestDiamondWithCallSecondBlockTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -2909,156 +2541,92 @@ pub struct RegisterAllocatorTestSingleDeferredBlockSpillTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestSingleDeferredBlockSpillTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestSingleDeferredBlockSpillTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false); // B0
-        let var = InstructionSequenceTest::emit_oi_test_operand(
-            this as *mut InstructionSequenceTest,
+    pub unsafe fn test_body(&self) {
+        self.start_block(false); // B0
+        let var = self.emit_oi_test_operand(
             InstructionSequenceTest::reg_i32(0, InstructionSequenceTest::NO_REP),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(InstructionSequenceTest::reg(var, InstructionSequenceTest::NO_VALUE), 1, 2),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false); // B1
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                2,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, true); // B2
-        InstructionSequenceTest::emit_call_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.end_block(InstructionSequenceTest::branch(
+            InstructionSequenceTest::reg(var, InstructionSequenceTest::NO_VALUE),
+            1,
+            2,
+        ));
+        self.start_block(false); // B1
+        self.end_block(InstructionSequenceTest::jump(
+            2,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_block(true); // B2
+        self.emit_call_test_operand(
             InstructionSequenceTest::slot_i32(-1, InstructionSequenceTest::NO_REP),
             InstructionSequenceTest::slot(var, InstructionSequenceTest::NO_VALUE),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false); // B3
-        InstructionSequenceTest::emit_nop(this as *mut InstructionSequenceTest);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false); // B4
-        InstructionSequenceTest::return_test_operand(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg(var, 0),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.start_block(false); // B3
+        self.emit_nop();
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.start_block(false); // B4
+        self.return_test_operand(InstructionSequenceTest::reg(var, 0));
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.allocate();
         let var_def_index: i32 = 1;
         let call_index: i32 = 3;
         // We should have no parallel moves at the "var_def_index" position.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"GetParallelMoveCount(var_def_index, Instruction::START, sequence())".as_ptr(),
-                &0,
-                &get_parallel_move_count(
-                    var_def_index,
-                    GapPosition::START,
-                    InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                        678,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut get_parallel_move_count(var_def_index, GapPosition::START, self.sequence())),
+            i32,
+            i32,
+            c"0",
+            c"GetParallelMoveCount(var_def_index, Instruction::START, sequence())",
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            678
+        );
         // The spill should be performed at the position "call_index".
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_parallel_move_present(
-                        call_index,
-                        GapPosition::START,
-                        InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
-                        &InstructionSequenceTest::reg_i32(0, InstructionSequenceTest::NO_REP),
-                        &InstructionSequenceTest::slot_i32(0, InstructionSequenceTest::NO_REP)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        682,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsParallelMovePresent(call_index, Instruction::START, sequence(), Reg(0), Slot(0))"
-                                    .as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_2!(
+            is_parallel_move_present(
+                call_index,
+                GapPosition::START,
+                self.sequence(),
+                Ptr::to(&mut InstructionSequenceTest::reg_i32(0, InstructionSequenceTest::NO_REP)),
+                Ptr::to(&mut InstructionSequenceTest::slot_i32(0, InstructionSequenceTest::NO_REP))
+            ),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"IsParallelMovePresent(call_index, Instruction::START, sequence(), Reg(0), Slot(0))",
+            682
+        );
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_SINGLE_DEFERRED_BLOCK_SPILL_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static REGISTER_ALLOCATOR_TEST_SINGLE_DEFERRED_BLOCK_SPILL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_single_deferred_block_spill_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_SINGLE_DEFERRED_BLOCK_SPILL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SingleDeferredBlockSpill".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 651)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 651), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 651), UniquePtrRegisterAllocatorTestSingleDeferredBlockSpillTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestSingleDeferredBlockSpillTest>(TestFactoryImpl::<RegisterAllocatorTestSingleDeferredBlockSpillTest>::new_register_allocator_test_single_deferred_block_spill_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_SINGLE_DEFERRED_BLOCK_SPILL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"SingleDeferredBlockSpill".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 651)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 651), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 651), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestSingleDeferredBlockSpillTest>(TestFactoryImpl::<RegisterAllocatorTestSingleDeferredBlockSpillTest>::new_register_allocator_test_single_deferred_block_spill_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestSingleDeferredBlockSpillTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(REGISTER_ALLOCATOR_TEST_SINGLE_DEFERRED_BLOCK_SPILL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_SINGLE_DEFERRED_BLOCK_SPILL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3079,17 +2647,20 @@ pub static REGISTER_ALLOCATOR_TEST_SINGLE_DEFERRED_BLOCK_SPILL_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestSingleDeferredBlockSpillTestVtable {
-        destroy: RegisterAllocatorTestSingleDeferredBlockSpillTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestSingleDeferredBlockSpillTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestSingleDeferredBlockSpillTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -3100,342 +2671,179 @@ pub struct RegisterAllocatorTestValidMultipleDeferredBlockSpillsTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestValidMultipleDeferredBlockSpillsTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestValidMultipleDeferredBlockSpillsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false); // B0
-        let var1 = InstructionSequenceTest::emit_oi_test_operand(
-            this as *mut InstructionSequenceTest,
+    pub unsafe fn test_body(&self) {
+        self.start_block(false); // B0
+        let var1 = self.emit_oi_test_operand(
             InstructionSequenceTest::reg_i32(0, InstructionSequenceTest::NO_REP),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        let var2 = InstructionSequenceTest::emit_oi_test_operand(
-            this as *mut InstructionSequenceTest,
+        let var2 = self.emit_oi_test_operand(
             InstructionSequenceTest::reg_i32(1, InstructionSequenceTest::NO_REP),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        let var3 = InstructionSequenceTest::emit_oi_test_operand(
-            this as *mut InstructionSequenceTest,
+        let var3 = self.emit_oi_test_operand(
             InstructionSequenceTest::reg_i32(2, InstructionSequenceTest::NO_REP),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(InstructionSequenceTest::reg(var1, 0), 1, 2),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, true); // B1
-        InstructionSequenceTest::emit_call_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.end_block(InstructionSequenceTest::branch(InstructionSequenceTest::reg(var1, 0), 1, 2));
+        self.start_block(true); // B1
+        self.emit_call_test_operand(
             InstructionSequenceTest::slot_i32(-2, InstructionSequenceTest::NO_REP),
             InstructionSequenceTest::slot(var1, InstructionSequenceTest::NO_VALUE),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                5,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false); // B2
-        InstructionSequenceTest::emit_nop(this as *mut InstructionSequenceTest);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false); // B3
-        InstructionSequenceTest::emit_nop(this as *mut InstructionSequenceTest);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(InstructionSequenceTest::reg(var2, 0), 1, 2),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, true); // B4
-        InstructionSequenceTest::emit_call_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.end_block(InstructionSequenceTest::jump(
+            5,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_block(false); // B2
+        self.emit_nop();
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.start_block(false); // B3
+        self.emit_nop();
+        self.end_block(InstructionSequenceTest::branch(InstructionSequenceTest::reg(var2, 0), 1, 2));
+        self.start_block(true); // B4
+        self.emit_call_test_operand(
             InstructionSequenceTest::slot_i32(-1, InstructionSequenceTest::NO_REP),
             InstructionSequenceTest::slot(var2, InstructionSequenceTest::NO_VALUE),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                2,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false); // B5
-        InstructionSequenceTest::emit_nop(this as *mut InstructionSequenceTest);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false); // B6
-        InstructionSequenceTest::return_test_operand(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg(var3, 2),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::fall_through(),
-        );
+        self.end_block(InstructionSequenceTest::jump(
+            2,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        ));
+        self.start_block(false); // B5
+        self.emit_nop();
+        self.end_block(InstructionSequenceTest::fall_through());
+        self.start_block(false); // B6
+        self.return_test_operand(InstructionSequenceTest::reg(var3, 2));
+        self.end_block(InstructionSequenceTest::fall_through());
         let def_of_v2: i32 = 2;
         let call_in_b1: i32 = 4;
         let call_in_b4: i32 = 10;
         let end_of_b1: i32 = 5;
         let end_of_b4: i32 = 11;
         let start_of_b6: i32 = 14;
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.allocate();
         let var3_reg: i32 = 2;
         let var3_slot: i32 = 2;
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_parallel_move_present(
-                        def_of_v2,
-                        GapPosition::START,
-                        InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
-                        &InstructionSequenceTest::reg_i32(var3_reg, InstructionSequenceTest::NO_REP),
-                        &InstructionSequenceTest::slot_i32(
-                            InstructionSequenceTest::NO_VALUE,
-                            InstructionSequenceTest::NO_REP
-                        )
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        729,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"IsParallelMovePresent(def_of_v2, Instruction::START, sequence(), Reg(var3_reg), Slot())".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_parallel_move_present(
-                        call_in_b1,
-                        GapPosition::START,
-                        InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
-                        &InstructionSequenceTest::reg_i32(var3_reg, InstructionSequenceTest::NO_REP),
-                        &InstructionSequenceTest::slot_i32(var3_slot, InstructionSequenceTest::NO_REP)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        731,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"IsParallelMovePresent(call_in_b1, Instruction::START, sequence(), Reg(var3_reg), Slot(var3_slot))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_parallel_move_present(
-                        end_of_b1,
-                        GapPosition::START,
-                        InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
-                        &InstructionSequenceTest::slot_i32(var3_slot, InstructionSequenceTest::NO_REP),
-                        &InstructionSequenceTest::reg_i32(
-                            InstructionSequenceTest::NO_VALUE,
-                            InstructionSequenceTest::NO_REP
-                        )
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        733,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"IsParallelMovePresent(end_of_b1, Instruction::START, sequence(), Slot(var3_slot), Reg())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_parallel_move_present(
-                        call_in_b4,
-                        GapPosition::START,
-                        InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
-                        &InstructionSequenceTest::reg_i32(var3_reg, InstructionSequenceTest::NO_REP),
-                        &InstructionSequenceTest::slot_i32(var3_slot, InstructionSequenceTest::NO_REP)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        736,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"IsParallelMovePresent(call_in_b4, Instruction::START, sequence(), Reg(var3_reg), Slot(var3_slot))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_parallel_move_present(
-                        end_of_b4,
-                        GapPosition::START,
-                        InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
-                        &InstructionSequenceTest::slot_i32(var3_slot, InstructionSequenceTest::NO_REP),
-                        &InstructionSequenceTest::reg_i32(
-                            InstructionSequenceTest::NO_VALUE,
-                            InstructionSequenceTest::NO_REP
-                        )
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        738,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"IsParallelMovePresent(end_of_b4, Instruction::START, sequence(), Slot(var3_slot), Reg())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"GetParallelMoveCount(start_of_b6, Instruction::START, sequence())".as_ptr(),
-                &0,
-                &get_parallel_move_count(
-                    start_of_b6,
-                    GapPosition::START,
-                    InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                        741,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            is_parallel_move_present(
+                def_of_v2,
+                GapPosition::START,
+                self.sequence(),
+                Ptr::to(&mut InstructionSequenceTest::reg_i32(var3_reg, InstructionSequenceTest::NO_REP)),
+                Ptr::to(&mut InstructionSequenceTest::slot_i32(
+                    InstructionSequenceTest::NO_VALUE,
+                    InstructionSequenceTest::NO_REP
+                ))
+            ),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"IsParallelMovePresent(def_of_v2, Instruction::START, sequence(), Reg(var3_reg), Slot())",
+            729
+        );
+        expect_true!(
+            is_parallel_move_present(
+                call_in_b1,
+                GapPosition::START,
+                self.sequence(),
+                Ptr::to(&mut InstructionSequenceTest::reg_i32(var3_reg, InstructionSequenceTest::NO_REP)),
+                Ptr::to(&mut InstructionSequenceTest::slot_i32(var3_slot, InstructionSequenceTest::NO_REP))
+            ),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"IsParallelMovePresent(call_in_b1, Instruction::START, sequence(), Reg(var3_reg), Slot(var3_slot))",
+            731
+        );
+        expect_true!(
+            is_parallel_move_present(
+                end_of_b1,
+                GapPosition::START,
+                self.sequence(),
+                Ptr::to(&mut InstructionSequenceTest::slot_i32(var3_slot, InstructionSequenceTest::NO_REP)),
+                Ptr::to(&mut InstructionSequenceTest::reg_i32(
+                    InstructionSequenceTest::NO_VALUE,
+                    InstructionSequenceTest::NO_REP
+                ))
+            ),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"IsParallelMovePresent(end_of_b1, Instruction::START, sequence(), Slot(var3_slot), Reg())",
+            733
+        );
+        expect_true!(
+            is_parallel_move_present(
+                call_in_b4,
+                GapPosition::START,
+                self.sequence(),
+                Ptr::to(&mut InstructionSequenceTest::reg_i32(var3_reg, InstructionSequenceTest::NO_REP)),
+                Ptr::to(&mut InstructionSequenceTest::slot_i32(var3_slot, InstructionSequenceTest::NO_REP))
+            ),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"IsParallelMovePresent(call_in_b4, Instruction::START, sequence(), Reg(var3_reg), Slot(var3_slot))",
+            736
+        );
+        expect_true!(
+            is_parallel_move_present(
+                end_of_b4,
+                GapPosition::START,
+                self.sequence(),
+                Ptr::to(&mut InstructionSequenceTest::slot_i32(var3_slot, InstructionSequenceTest::NO_REP)),
+                Ptr::to(&mut InstructionSequenceTest::reg_i32(
+                    InstructionSequenceTest::NO_VALUE,
+                    InstructionSequenceTest::NO_REP
+                ))
+            ),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"IsParallelMovePresent(end_of_b4, Instruction::START, sequence(), Slot(var3_slot), Reg())",
+            738
+        );
+        expect_eq_2!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut get_parallel_move_count(start_of_b6, GapPosition::START, self.sequence())),
+            i32,
+            i32,
+            c"0",
+            c"GetParallelMoveCount(start_of_b6, Instruction::START, sequence())",
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            741
+        );
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_VALID_MULTIPLE_DEFERRED_BLOCK_SPILLS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static REGISTER_ALLOCATOR_TEST_VALID_MULTIPLE_DEFERRED_BLOCK_SPILLS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_valid_multiple_deferred_block_spills_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_VALID_MULTIPLE_DEFERRED_BLOCK_SPILLS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ValidMultipleDeferredBlockSpills".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 685)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 685), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 685), UniquePtrRegisterAllocatorTestValidMultipleDeferredBlockSpillsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestValidMultipleDeferredBlockSpillsTest>(TestFactoryImpl::<RegisterAllocatorTestValidMultipleDeferredBlockSpillsTest>::new_register_allocator_test_valid_multiple_deferred_block_spills_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_VALID_MULTIPLE_DEFERRED_BLOCK_SPILLS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"ValidMultipleDeferredBlockSpills".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 685)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 685), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 685), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestValidMultipleDeferredBlockSpillsTest>(TestFactoryImpl::<RegisterAllocatorTestValidMultipleDeferredBlockSpillsTest>::new_register_allocator_test_valid_multiple_deferred_block_spills_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestValidMultipleDeferredBlockSpillsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(REGISTER_ALLOCATOR_TEST_VALID_MULTIPLE_DEFERRED_BLOCK_SPILLS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_VALID_MULTIPLE_DEFERRED_BLOCK_SPILLS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3457,17 +2865,20 @@ pub static REGISTER_ALLOCATOR_TEST_VALID_MULTIPLE_DEFERRED_BLOCK_SPILLS_TEST_VTA
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestValidMultipleDeferredBlockSpillsTestVtable {
-        destroy: RegisterAllocatorTestValidMultipleDeferredBlockSpillsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestValidMultipleDeferredBlockSpillsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestValidMultipleDeferredBlockSpillsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -3495,31 +2906,33 @@ pub struct SlotConstraintTest {
     pub base_with_param_interface: WithParamInterface<TupleParameterType>,
 }
 
+rt::derives!(SlotConstraintTest, base_register_allocator_test: RegisterAllocatorTest);
+
 impl SlotConstraintTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *rt::base_after::<RegisterAllocatorTest, _, WithParamInterface<TupleParameterType>>(this) =
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *rt::base_after!(self.p(), RegisterAllocatorTest, WithParamInterface<TupleParameterType>).m() =
             WithParamInterface::<TupleParameterType>::new();
-        *(this as *mut *const rt::Table) = rt::table!(SLOT_CONSTRAINT_TEST_VTABLE);
-        (*this).base_with_param_interface.vptr = rt::table!(SLOT_CONSTRAINT_TEST_VTABLE, 1);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(SLOT_CONSTRAINT_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr = Ptr::new(rt::table!(SLOT_CONSTRAINT_TEST_VTABLE, 1));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<TupleParameterType>::destroy(rt::base_after::<RegisterAllocatorTest, _, _>(this));
-        RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest);
+    pub unsafe fn destroy(&self) {
+        rt::base_after!(self.p(), RegisterAllocatorTest, WithParamInterface<TupleParameterType>).destroy();
+        RegisterAllocatorTest::destroy(self);
     }
 
     pub const MAX_VARIANT: i32 = 5;
 
     #[inline]
-    pub unsafe fn parameter_type(this: *const Self) -> ParameterType {
+    pub unsafe fn parameter_type(&self) -> ParameterType {
         *get_copy_i32_parameter_type_0(WithParamInterface::<TupleParameterType>::get_param())
     }
 
     #[inline]
-    pub unsafe fn variant(this: *const Self) -> i32 {
+    pub unsafe fn variant(&self) -> i32 {
         *get_copy_i32_parameter_type_1(WithParamInterface::<TupleParameterType>::get_param())
     }
 }
@@ -3544,17 +2957,20 @@ pub static SLOT_CONSTRAINT_TEST_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SlotConstraintTestVtable {
-            destroy: SlotConstraintTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SlotConstraintTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
             does_register_allocation: |p0| unsafe {
-                InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+                Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
             },
         },
     },
@@ -3563,18 +2979,20 @@ pub static SLOT_CONSTRAINT_TEST_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<TupleParameterType> {
             destroy: |p0| unsafe {
-                SlotConstraintTest::destroy(
-                    (p0 as *mut u8).sub(offset_of!(SlotConstraintTest, base_with_param_interface))
-                        as *mut SlotConstraintTest,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(SlotConstraintTest, base_with_param_interface))
+                    .cast::<SlotConstraintTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                SlotConstraintTest::destroy(
-                    (p0 as *mut u8).sub(offset_of!(SlotConstraintTest, base_with_param_interface))
-                        as *mut SlotConstraintTest,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(SlotConstraintTest, base_with_param_interface))
+                    .cast::<SlotConstraintTest>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(SlotConstraintTest, base_with_param_interface)) as *mut rt::c_void
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(SlotConstraintTest, base_with_param_interface))
+                        .cast::<rt::c_void>(),
                 );
             },
             _of: PhantomData,
@@ -3588,31 +3006,29 @@ pub struct SlotConstraintTestSlotConstraintTest {
     pub base: SlotConstraintTest,
 }
 
+rt::derives!(SlotConstraintTestSlotConstraintTest, base: SlotConstraintTest);
+
 impl SlotConstraintTestSlotConstraintTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let p_0: VReg = match SlotConstraintTest::parameter_type(this as *const SlotConstraintTest) {
-            ParameterType::FixedSlot => InstructionSequenceTest::parameter(
-                this as *mut InstructionSequenceTest,
-                InstructionSequenceTest::slot_i32(-1, InstructionSequenceTest::NO_REP),
-            ),
-            ParameterType::Slot => InstructionSequenceTest::parameter(
-                this as *mut InstructionSequenceTest,
-                InstructionSequenceTest::slot_i32(-1, InstructionSequenceTest::NO_REP),
-            ),
-            ParameterType::Register => InstructionSequenceTest::parameter(
-                this as *mut InstructionSequenceTest,
-                InstructionSequenceTest::reg_i32(InstructionSequenceTest::NO_VALUE, InstructionSequenceTest::NO_REP),
-            ),
-            ParameterType::FixedRegister => InstructionSequenceTest::parameter(
-                this as *mut InstructionSequenceTest,
-                InstructionSequenceTest::reg_i32(1, InstructionSequenceTest::NO_REP),
-            ),
+    pub unsafe fn test_body(&self) {
+        self.start_block(false);
+        let p_0: VReg = match self.parameter_type() {
+            ParameterType::FixedSlot => {
+                self.parameter(InstructionSequenceTest::slot_i32(-1, InstructionSequenceTest::NO_REP))
+            }
+            ParameterType::Slot => {
+                self.parameter(InstructionSequenceTest::slot_i32(-1, InstructionSequenceTest::NO_REP))
+            }
+            ParameterType::Register => self.parameter(InstructionSequenceTest::reg_i32(
+                InstructionSequenceTest::NO_VALUE,
+                InstructionSequenceTest::NO_REP,
+            )),
+            ParameterType::FixedRegister => {
+                self.parameter(InstructionSequenceTest::reg_i32(1, InstructionSequenceTest::NO_REP))
+            }
         };
-        match SlotConstraintTest::variant(this as *const SlotConstraintTest) {
+        match self.variant() {
             0 => {
-                InstructionSequenceTest::emit_i_test_operand(
-                    this as *mut InstructionSequenceTest,
+                self.emit_i_test_operand(
                     InstructionSequenceTest::slot(p_0, InstructionSequenceTest::NO_VALUE),
                     InstructionSequenceTest::reg(p_0, InstructionSequenceTest::NO_VALUE),
                     TestOperand::new(),
@@ -3620,8 +3036,7 @@ impl SlotConstraintTestSlotConstraintTest {
                 );
             }
             1 => {
-                InstructionSequenceTest::emit_i_test_operand(
-                    this as *mut InstructionSequenceTest,
+                self.emit_i_test_operand(
                     InstructionSequenceTest::slot(p_0, InstructionSequenceTest::NO_VALUE),
                     TestOperand::new(),
                     TestOperand::new(),
@@ -3629,15 +3044,13 @@ impl SlotConstraintTestSlotConstraintTest {
                 );
             }
             2 => {
-                InstructionSequenceTest::emit_i_test_operand(
-                    this as *mut InstructionSequenceTest,
+                self.emit_i_test_operand(
                     InstructionSequenceTest::reg(p_0, InstructionSequenceTest::NO_VALUE),
                     TestOperand::new(),
                     TestOperand::new(),
                     TestOperand::new(),
                 );
-                InstructionSequenceTest::emit_i_test_operand(
-                    this as *mut InstructionSequenceTest,
+                self.emit_i_test_operand(
                     InstructionSequenceTest::slot(p_0, InstructionSequenceTest::NO_VALUE),
                     TestOperand::new(),
                     TestOperand::new(),
@@ -3645,15 +3058,13 @@ impl SlotConstraintTestSlotConstraintTest {
                 );
             }
             3 => {
-                InstructionSequenceTest::emit_i_test_operand(
-                    this as *mut InstructionSequenceTest,
+                self.emit_i_test_operand(
                     InstructionSequenceTest::slot(p_0, InstructionSequenceTest::NO_VALUE),
                     TestOperand::new(),
                     TestOperand::new(),
                     TestOperand::new(),
                 );
-                InstructionSequenceTest::emit_i_test_operand(
-                    this as *mut InstructionSequenceTest,
+                self.emit_i_test_operand(
                     InstructionSequenceTest::reg(p_0, InstructionSequenceTest::NO_VALUE),
                     TestOperand::new(),
                     TestOperand::new(),
@@ -3661,8 +3072,7 @@ impl SlotConstraintTestSlotConstraintTest {
                 );
             }
             4 => {
-                InstructionSequenceTest::emit_i_test_operand(
-                    this as *mut InstructionSequenceTest,
+                self.emit_i_test_operand(
                     InstructionSequenceTest::slot(p_0, -1),
                     InstructionSequenceTest::slot(p_0, InstructionSequenceTest::NO_VALUE),
                     InstructionSequenceTest::reg(p_0, InstructionSequenceTest::NO_VALUE),
@@ -3673,62 +3083,73 @@ impl SlotConstraintTestSlotConstraintTest {
                 unreachable!();
             }
         }
-        InstructionSequenceTest::end_block(this as *mut InstructionSequenceTest, InstructionSequenceTest::last());
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.end_block(InstructionSequenceTest::last());
+        self.allocate();
     }
 }
 
 pub static GTEST_REGISTERING_DUMMY: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn start_gtest_registering_dummy() {
-    *GTEST_REGISTERING_DUMMY.p() = SlotConstraintTestSlotConstraintTest::add_to_registry();
+    *GTEST_REGISTERING_DUMMY.p().m() = SlotConstraintTestSlotConstraintTest::add_to_registry();
 }
 
 impl SlotConstraintTestSlotConstraintTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { SlotConstraintTest::destroy(this as *mut SlotConstraintTest); }
+    pub unsafe fn destroy(&self) { SlotConstraintTest::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_slot_constraint_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"SlotConstraintTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_slot_constraint_test(
+                Ptr::to(&mut rt::scoped(string::with_value(c"SlotConstraintTest".p(), rt::zeroed!(allocator<i8>))).0),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        770,
                     ))
                     .0,
-                    770,
-                ))
-                .0,
-            ),
-            c"SlotConstraintTest".as_ptr(),
-            c"SlotConstraint".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, TupleParameterType>>())
-                    as *mut TestMetaFactory<Self, TupleParameterType>,
-                TestMetaFactory::<Self, TupleParameterType>::new(),
-            ) as *mut TestMetaFactoryBase<TupleParameterType>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                770,
-            ))
-            .0,
-        );
+                ),
+            )
+            .add_test_pattern(
+                c"SlotConstraintTest".p(),
+                c"SlotConstraint".p(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory<Self, TupleParameterType>>())
+                        .cast::<TestMetaFactory<Self, TupleParameterType>>(),
+                    TestMetaFactory::<Self, TupleParameterType>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        770,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        SlotConstraintTest::construct(this as *mut SlotConstraintTest);
-        *(this as *mut *const rt::Table) = rt::table!(SLOT_CONSTRAINT_TEST_SLOT_CONSTRAINT_TEST_VTABLE);
-        (*this).base.base_with_param_interface.vptr = rt::table!(SLOT_CONSTRAINT_TEST_SLOT_CONSTRAINT_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        SlotConstraintTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(SLOT_CONSTRAINT_TEST_SLOT_CONSTRAINT_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(SLOT_CONSTRAINT_TEST_SLOT_CONSTRAINT_TEST_VTABLE, 1));
     }
 }
 
@@ -3752,17 +3173,20 @@ pub static SLOT_CONSTRAINT_TEST_SLOT_CONSTRAINT_TEST_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SlotConstraintTestSlotConstraintTestVtable {
-            destroy: SlotConstraintTestSlotConstraintTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SlotConstraintTestSlotConstraintTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: SlotConstraintTestSlotConstraintTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
             does_register_allocation: |p0| unsafe {
-                InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+                Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
             },
         },
     },
@@ -3771,22 +3195,20 @@ pub static SLOT_CONSTRAINT_TEST_SLOT_CONSTRAINT_TEST_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<TupleParameterType> {
             destroy: |p0| unsafe {
-                SlotConstraintTestSlotConstraintTest::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(SlotConstraintTestSlotConstraintTest, base.base_with_param_interface))
-                        as *mut SlotConstraintTestSlotConstraintTest,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(SlotConstraintTestSlotConstraintTest, base.base_with_param_interface))
+                    .cast::<SlotConstraintTestSlotConstraintTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                SlotConstraintTestSlotConstraintTest::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(SlotConstraintTestSlotConstraintTest, base.base_with_param_interface))
-                        as *mut SlotConstraintTestSlotConstraintTest,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(SlotConstraintTestSlotConstraintTest, base.base_with_param_interface))
+                    .cast::<SlotConstraintTestSlotConstraintTest>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8)
+                    Ptr::new(p0 as *mut u8)
                         .sub(offset_of!(SlotConstraintTestSlotConstraintTest, base.base_with_param_interface))
-                        as *mut rt::c_void,
+                        .cast::<rt::c_void>(),
                 );
             },
             _of: PhantomData,
@@ -3794,88 +3216,92 @@ pub static SLOT_CONSTRAINT_TEST_SLOT_CONSTRAINT_TEST_VTABLE: rt::Const<(
     },
 ));
 
+pub unsafe fn gtest_register_allocator_test_slot_constraint_test_eval_generate_name_plain(
+    p0: *mut string,
+    p1: *const TestParamInfo<TupleParameterType>,
+) {
+    gtest_register_allocator_test_slot_constraint_test_eval_generate_name_(Ptr::new(p0), Ptr::new(p1))
+}
+
 pub unsafe fn gtest_register_allocator_test_slot_constraint_test_eval_generate_name_(
-    ret: *mut string,
-    info: *const TestParamInfo<TupleParameterType>,
+    ret: Ptr<string>,
+    info: Ptr<TestParamInfo<TupleParameterType>>,
 ) {
     if always_false() {
         let mut t = rt::room!(TupleCartesianProductHolder<CartesianProductHolderParameterType>);
         {
             rt::temp!(t_2, ParamGenerator<ParameterType>);
+            values_in::<ParameterType, 4>(t_2.p(), PARAMETER_TYPES.p());
+            let a = t_2.live();
             rt::temp!(t_3, ParamGenerator<i32>);
+            range(t_3.p(), 0, SlotConstraintTest::MAX_VARIANT);
             rt::temp!(t_4, CartesianProductHolderParameterType);
             combine::<
                 ParamGenerator<i32>,
                 TupleParamGeneratorParamGenerator<ParamGenerator<ParameterType>, ParamGenerator<i32>>,
-                *const ParamGenerator<ParameterType>,
-            >(
-                t_4.p(),
-                {
-                    values_in::<ParameterType, 4>(t_2.p(), PARAMETER_TYPES.p());
-                    t_2.live()
-                },
-                {
-                    range(t_3.p(), 0, SlotConstraintTest::MAX_VARIANT);
-                    t_3.live()
-                },
-            );
-            make_tuple(&raw mut t, t_4.live());
+                _,
+            >(t_4.p(), a, t_3.live());
+            make_tuple(t.p(), t_4.live());
         }
-        let _t = rt::guard(&raw mut t);
+        let _t = rt::guard(t.p());
     }
     default_param_name_2(ret, *info);
 }
 
-pub unsafe fn gtest_register_allocator_test_slot_constraint_test_eval_generator_(
-    ret: *mut ParamGenerator<TupleParameterType>,
+pub unsafe fn gtest_register_allocator_test_slot_constraint_test_eval_generator_plain(
+    p0: *mut ParamGenerator<TupleParameterType>,
 ) {
-    {
-        rt::temp!(t, ParamGenerator<ParameterType>);
-        rt::temp!(t_2, ParamGenerator<i32>);
-        rt::temp!(t_3, CartesianProductHolderParameterType);
-        combine::<
-            ParamGenerator<i32>,
-            TupleParamGeneratorParamGenerator<ParamGenerator<ParameterType>, ParamGenerator<i32>>,
-            *const ParamGenerator<ParameterType>,
-        >(
-            t_3.p(),
-            {
-                values_in::<ParameterType, 4>(t.p(), PARAMETER_TYPES.p());
-                t.live()
-            },
-            {
-                range(t_2.p(), 0, SlotConstraintTest::MAX_VARIANT);
-                t_2.live()
-            },
-        );
-        CartesianProductHolderParameterType::to_param_generator_2(ret, t_3.live());
-    }
+    gtest_register_allocator_test_slot_constraint_test_eval_generator_(Ptr::new(p0))
+}
+
+pub unsafe fn gtest_register_allocator_test_slot_constraint_test_eval_generator_(
+    ret: Ptr<ParamGenerator<TupleParameterType>>,
+) {
+    rt::temp!(t, ParamGenerator<ParameterType>);
+    values_in::<ParameterType, 4>(t.p(), PARAMETER_TYPES.p());
+    let a = t.live();
+    rt::temp!(t_2, ParamGenerator<i32>);
+    range(t_2.p(), 0, SlotConstraintTest::MAX_VARIANT);
+    rt::temp!(t_3, CartesianProductHolderParameterType);
+    combine::<
+        ParamGenerator<i32>,
+        TupleParamGeneratorParamGenerator<ParamGenerator<ParameterType>, ParamGenerator<i32>>,
+        _,
+    >(t_3.p(), a, t_2.live());
+    t_3.live().to_param_generator_2(ret);
 }
 
 pub static GTEST_REGISTER_ALLOCATOR_TEST_SLOT_CONSTRAINT_TEST_DUMMY: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn start_gtest_register_allocator_test_slot_constraint_test_dummy() {
-    *GTEST_REGISTER_ALLOCATOR_TEST_SLOT_CONSTRAINT_TEST_DUMMY.p() = {
-        ParameterizedTestSuiteInfo::add_test_suite_instantiation(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_slot_constraint_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"SlotConstraintTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+    *GTEST_REGISTER_ALLOCATOR_TEST_SLOT_CONSTRAINT_TEST_DUMMY.p().m() = {
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_slot_constraint_test(
+                Ptr::to(&mut rt::scoped(string::with_value(c"SlotConstraintTest".p(), rt::zeroed!(allocator<i8>))).0),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        816,
                     ))
                     .0,
-                    816,
-                ))
-                .0,
-            ),
-            &mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            Some(gtest_register_allocator_test_slot_constraint_test_eval_generator_),
-            Some(gtest_register_allocator_test_slot_constraint_test_eval_generate_name_),
-            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-            816,
-        )
+                ),
+            )
+            .add_test_suite_instantiation(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0,
+                ),
+                Some(gtest_register_allocator_test_slot_constraint_test_eval_generator_plain),
+                Some(gtest_register_allocator_test_slot_constraint_test_eval_generate_name_plain),
+                c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(),
+                816,
+            )
     };
 }
 
@@ -3885,138 +3311,117 @@ pub struct RegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InstructionSequenceTest::set_num_regs(this as *mut InstructionSequenceTest, 3, 1);
+    pub unsafe fn test_body(&self) {
+        self.set_num_regs(3, 1);
         // B0 (non-deferred): branch selector `c`, value `d` used at the deferred
         // jump, and phi inputs `w0..w2` creating register pressure.
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let c = InstructionSequenceTest::parameter(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(InstructionSequenceTest::NO_VALUE, InstructionSequenceTest::NO_REP),
-        );
-        let d = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(InstructionSequenceTest::NO_VALUE, InstructionSequenceTest::NO_REP),
-        );
-        let w0 = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(InstructionSequenceTest::NO_VALUE, InstructionSequenceTest::NO_REP),
-        );
-        let w1 = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(InstructionSequenceTest::NO_VALUE, InstructionSequenceTest::NO_REP),
-        );
-        let w2 = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(InstructionSequenceTest::NO_VALUE, InstructionSequenceTest::NO_REP),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::branch(InstructionSequenceTest::reg(c, InstructionSequenceTest::NO_VALUE), 1, 2),
-        ); // succs: B1 (deferred), B2
+        self.start_block(false);
+        let c = self.parameter(InstructionSequenceTest::reg_i32(
+            InstructionSequenceTest::NO_VALUE,
+            InstructionSequenceTest::NO_REP,
+        ));
+        let d = self.define(InstructionSequenceTest::reg_i32(
+            InstructionSequenceTest::NO_VALUE,
+            InstructionSequenceTest::NO_REP,
+        ));
+        let w0 = self.define(InstructionSequenceTest::reg_i32(
+            InstructionSequenceTest::NO_VALUE,
+            InstructionSequenceTest::NO_REP,
+        ));
+        let w1 = self.define(InstructionSequenceTest::reg_i32(
+            InstructionSequenceTest::NO_VALUE,
+            InstructionSequenceTest::NO_REP,
+        ));
+        let w2 = self.define(InstructionSequenceTest::reg_i32(
+            InstructionSequenceTest::NO_VALUE,
+            InstructionSequenceTest::NO_REP,
+        ));
+        self.end_block(InstructionSequenceTest::branch(
+            InstructionSequenceTest::reg(c, InstructionSequenceTest::NO_VALUE),
+            1,
+            2,
+        )); // succs: B1 (deferred), B2
         // B1 (deferred): a call clobbers all registers, defs re-occupy all
         // registers, ending with a jump that uses `d` in a register. The next block
         // in RPO order (B2) is not deferred.
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, true);
-        InstructionSequenceTest::emit_call_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.start_block(true);
+        self.emit_call_test_operand(
             InstructionSequenceTest::slot_i32(-1, InstructionSequenceTest::NO_REP),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        let z0 = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(InstructionSequenceTest::NO_VALUE, InstructionSequenceTest::NO_REP),
-        );
-        let z1 = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(InstructionSequenceTest::NO_VALUE, InstructionSequenceTest::NO_REP),
-        );
-        let z2 = InstructionSequenceTest::define(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg_i32(InstructionSequenceTest::NO_VALUE, InstructionSequenceTest::NO_REP),
-        );
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(2, InstructionSequenceTest::reg(d, InstructionSequenceTest::NO_VALUE)),
-        ); // succ: B3
+        let z0 = self.define(InstructionSequenceTest::reg_i32(
+            InstructionSequenceTest::NO_VALUE,
+            InstructionSequenceTest::NO_REP,
+        ));
+        let z1 = self.define(InstructionSequenceTest::reg_i32(
+            InstructionSequenceTest::NO_VALUE,
+            InstructionSequenceTest::NO_REP,
+        ));
+        let z2 = self.define(InstructionSequenceTest::reg_i32(
+            InstructionSequenceTest::NO_VALUE,
+            InstructionSequenceTest::NO_REP,
+        ));
+        self.end_block(InstructionSequenceTest::jump(
+            2,
+            InstructionSequenceTest::reg(d, InstructionSequenceTest::NO_VALUE),
+        )); // succ: B3
         // B2 (non-deferred; predecessor B0).
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        InstructionSequenceTest::emit_nop(this as *mut InstructionSequenceTest);
-        InstructionSequenceTest::end_block(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::jump(
-                1,
-                TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
-            ),
-        ); // succ: B3
+        self.start_block(false);
+        self.emit_nop();
+        self.end_block(InstructionSequenceTest::jump(
+            1,
+            TestOperand::with_type_and_value(TestOperandType::Immediate, 0, InstructionSequenceTest::NO_REP),
+        )); // succ: B3
         // B3: merge with phis keeping `z0..z2` live out of B1, and a late use of `d`
         // so that its split child survives past the B2 block boundary.
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let p0 = VReg::from_phi_instruction(InstructionSequenceTest::phi_v_reg(
-            this as *mut InstructionSequenceTest,
-            z0,
-            w0,
-            VReg::new(),
-            VReg::new(),
-        ));
-        let p1 = VReg::from_phi_instruction(InstructionSequenceTest::phi_v_reg(
-            this as *mut InstructionSequenceTest,
-            z1,
-            w1,
-            VReg::new(),
-            VReg::new(),
-        ));
-        let p2 = VReg::from_phi_instruction(InstructionSequenceTest::phi_v_reg(
-            this as *mut InstructionSequenceTest,
-            z2,
-            w2,
-            VReg::new(),
-            VReg::new(),
-        ));
-        InstructionSequenceTest::emit_i_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.start_block(false);
+        let p0 = VReg::from_phi_instruction(self.phi_v_reg(z0, w0, VReg::new(), VReg::new()));
+        let p1 = VReg::from_phi_instruction(self.phi_v_reg(z1, w1, VReg::new(), VReg::new()));
+        let p2 = VReg::from_phi_instruction(self.phi_v_reg(z2, w2, VReg::new(), VReg::new()));
+        self.emit_i_test_operand(
             InstructionSequenceTest::use_(d),
             TestOperand::new(),
             TestOperand::new(),
             TestOperand::new(),
         );
-        InstructionSequenceTest::emit_i_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.emit_i_test_operand(
             InstructionSequenceTest::use_(p0),
             InstructionSequenceTest::use_(p1),
             InstructionSequenceTest::use_(p2),
             TestOperand::new(),
         );
-        InstructionSequenceTest::return_(this as *mut InstructionSequenceTest, p0);
-        InstructionSequenceTest::end_block(this as *mut InstructionSequenceTest, InstructionSequenceTest::last());
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
+        self.return_(p0);
+        self.end_block(InstructionSequenceTest::last());
+        self.allocate();
     }
 }
 
 pub static REGISTER_ALLOCATOR_TEST_ALLOCATE_BLOCKED_REG_DEFERRED_CLAMP_BELOW_START_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_allocate_blocked_reg_deferred_clamp_below_start_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_ALLOCATE_BLOCKED_REG_DEFERRED_CLAMP_BELOW_START_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateBlockedRegDeferredClampBelowStart".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 818)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 818), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 818), UniquePtrRegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest>(TestFactoryImpl::<RegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest>::new_register_allocator_test_allocate_blocked_reg_deferred_clamp_below_start_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_ALLOCATE_BLOCKED_REG_DEFERRED_CLAMP_BELOW_START_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"AllocateBlockedRegDeferredClampBelowStart".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 818)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 818), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 818), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest>(TestFactoryImpl::<RegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest>::new_register_allocator_test_allocate_blocked_reg_deferred_clamp_below_start_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(REGISTER_ALLOCATOR_TEST_ALLOCATE_BLOCKED_REG_DEFERRED_CLAMP_BELOW_START_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_ALLOCATE_BLOCKED_REG_DEFERRED_CLAMP_BELOW_START_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -4040,17 +3445,20 @@ pub static REGISTER_ALLOCATOR_TEST_ALLOCATE_BLOCKED_REG_DEFERRED_CLAMP_BELOW_STA
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTestVtable {
-        destroy: RegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestAllocateBlockedRegDeferredClampBelowStartTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));
@@ -4061,35 +3469,26 @@ pub struct RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
     pub base: RegisterAllocatorTest,
 }
 
+rt::derives!(RegisterAllocatorTestTaggedConstantSlotReferenceMapTest, base: RegisterAllocatorTest);
+
 impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InstructionSequenceTest::start_block(this as *mut InstructionSequenceTest, false);
-        let tagged_const = InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0);
-        InstructionSequence::mark_as_representation(
-            InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
-            MachineRepresentation::Tagged,
-            tagged_const.value,
-        );
-        let compressed_const = InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0);
-        InstructionSequence::mark_as_representation(
-            InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
-            MachineRepresentation::Compressed,
-            compressed_const.value,
-        );
-        let untagged_const = InstructionSequenceTest::define_constant(this as *mut InstructionSequenceTest, 0);
+    pub unsafe fn test_body(&self) {
+        self.start_block(false);
+        let tagged_const = self.define_constant(0);
+        self.sequence().mark_as_representation(MachineRepresentation::Tagged, tagged_const.value);
+        let compressed_const = self.define_constant(0);
+        self.sequence().mark_as_representation(MachineRepresentation::Compressed, compressed_const.value);
+        let untagged_const = self.define_constant(0);
         // First call uses reference constants in registers before any slot
         // constraint; their constant spill slots are not yet initialized here.
-        InstructionSequenceTest::emit_call_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.emit_call_test_operand(
             InstructionSequenceTest::slot_i32(-1, InstructionSequenceTest::NO_REP),
             InstructionSequenceTest::reg(tagged_const, InstructionSequenceTest::NO_VALUE),
             InstructionSequenceTest::reg(compressed_const, InstructionSequenceTest::NO_VALUE),
             TestOperand::new(),
             TestOperand::new(),
         );
-        let call1_index = InstructionSequence::last_instruction_index(InstructionSequenceTest::sequence(
-            this as *mut InstructionSequenceTest,
-        ));
+        let call1_index = self.sequence().last_instruction_index();
         // Second call requires stack slots for all three constants, including
         // duplicate slot inputs for `tagged_const`.
         let mut call2_inputs: [TestOperand; 4] = [
@@ -4098,826 +3497,242 @@ impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
             InstructionSequenceTest::slot(compressed_const, InstructionSequenceTest::NO_VALUE),
             InstructionSequenceTest::slot(untagged_const, InstructionSequenceTest::NO_VALUE),
         ];
-        InstructionSequenceTest::emit_call(
-            this as *mut InstructionSequenceTest,
+        self.emit_call(
             InstructionSequenceTest::slot_i32(-2, InstructionSequenceTest::NO_REP),
             arraysize!(call2_inputs),
-            &raw mut call2_inputs as *mut TestOperand,
+            call2_inputs.p().cast(),
         );
-        let call2_index = InstructionSequence::last_instruction_index(InstructionSequenceTest::sequence(
-            this as *mut InstructionSequenceTest,
-        ));
+        let call2_index = self.sequence().last_instruction_index();
         // Third call uses reference constants in registers rather than slots.
-        InstructionSequenceTest::emit_call_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.emit_call_test_operand(
             InstructionSequenceTest::slot_i32(-3, InstructionSequenceTest::NO_REP),
             InstructionSequenceTest::reg(tagged_const, InstructionSequenceTest::NO_VALUE),
             InstructionSequenceTest::reg(compressed_const, InstructionSequenceTest::NO_VALUE),
             TestOperand::new(),
             TestOperand::new(),
         );
-        let call3_index = InstructionSequence::last_instruction_index(InstructionSequenceTest::sequence(
-            this as *mut InstructionSequenceTest,
-        ));
+        let call3_index = self.sequence().last_instruction_index();
         // Fourth call again requires stack slots for both reference constants.
-        InstructionSequenceTest::emit_call_test_operand(
-            this as *mut InstructionSequenceTest,
+        self.emit_call_test_operand(
             InstructionSequenceTest::slot_i32(-4, InstructionSequenceTest::NO_REP),
             InstructionSequenceTest::slot(tagged_const, InstructionSequenceTest::NO_VALUE),
             InstructionSequenceTest::slot(compressed_const, InstructionSequenceTest::NO_VALUE),
             TestOperand::new(),
             TestOperand::new(),
         );
-        let call4_index = InstructionSequence::last_instruction_index(InstructionSequenceTest::sequence(
-            this as *mut InstructionSequenceTest,
-        ));
+        let call4_index = self.sequence().last_instruction_index();
         // Non-call instruction requiring stack slots (e.g. eager deoptimize) has no
         // ReferenceMap; verify slots are assigned without null-dereferencing it.
-        let non_call = InstructionSequenceTest::emit_i_test_operand(
-            this as *mut InstructionSequenceTest,
+        let non_call = self.emit_i_test_operand(
             InstructionSequenceTest::slot(tagged_const, InstructionSequenceTest::NO_VALUE),
             InstructionSequenceTest::slot(compressed_const, InstructionSequenceTest::NO_VALUE),
             TestOperand::new(),
             TestOperand::new(),
-        ) as *const Instruction;
-        InstructionSequenceTest::return_test_operand(
-            this as *mut InstructionSequenceTest,
-            InstructionSequenceTest::reg(tagged_const, InstructionSequenceTest::NO_VALUE),
         );
-        InstructionSequenceTest::end_block(this as *mut InstructionSequenceTest, InstructionSequenceTest::last());
-        RegisterAllocatorTest::allocate(this as *mut RegisterAllocatorTest);
-        let call1 = InstructionSequence::instruction_at(
-            InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
-            call1_index,
-        ) as *const Instruction;
-        let call2 = InstructionSequence::instruction_at(
-            InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
-            call2_index,
-        ) as *const Instruction;
-        let call3 = InstructionSequence::instruction_at(
-            InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
-            call3_index,
-        ) as *const Instruction;
-        let call4 = InstructionSequence::instruction_at(
-            InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
-            call4_index,
-        ) as *const Instruction;
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Instruction::has_reference_map(call1)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        904,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"call1->HasReferenceMap()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Instruction::has_reference_map(call2)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        905,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"call2->HasReferenceMap()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Instruction::has_reference_map(call3)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        906,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"call3->HasReferenceMap()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Instruction::has_reference_map(call4)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        907,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"call4->HasReferenceMap()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Instruction::has_reference_map(non_call)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        908,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"non_call->HasReferenceMap()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        let tagged_slot = *Instruction::input_at(call2, 0);
-        let compressed_slot = *Instruction::input_at(call2, 2);
-        let untagged_slot = *Instruction::input_at(call2, 3);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(InstructionOperand::is_stack_slot(
-                        &raw const tagged_slot
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        913,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"tagged_slot.IsStackSlot()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(InstructionOperand::is_stack_slot(
-                        &raw const compressed_slot
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        914,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"compressed_slot.IsStackSlot()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(InstructionOperand::is_stack_slot(
-                        &raw const untagged_slot
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        915,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"untagged_slot.IsStackSlot()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(InstructionOperand::equals(
-                        &raw const tagged_slot,
-                        Instruction::input_at(call2, 1)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        916,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"tagged_slot.Equals(*call2->InputAt(1))".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(InstructionOperand::equals(
-                        &raw const tagged_slot,
-                        Instruction::input_at(call4, 0)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        917,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"tagged_slot.Equals(*call4->InputAt(0))".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(InstructionOperand::equals(
-                        &raw const compressed_slot,
-                        Instruction::input_at(call4, 1)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        918,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"compressed_slot.Equals(*call4->InputAt(1))".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(InstructionOperand::equals(
-                        &raw const tagged_slot,
-                        Instruction::input_at(non_call, 0)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        919,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"tagged_slot.Equals(*non_call->InputAt(0))".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(InstructionOperand::equals(
-                        &raw const compressed_slot,
-                        Instruction::input_at(non_call, 1)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc"),
-                        920,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"compressed_slot.Equals(*non_call->InputAt(1))".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let count_in_ref_map = |call: *const Instruction, op: *const InstructionOperand| -> isize {
-            let refs = ReferenceMap::reference_operands(Instruction::reference_map(call));
-            count(InstructionOperandVector::begin(refs), InstructionOperandVector::end(refs), op)
+        self.return_test_operand(InstructionSequenceTest::reg(tagged_const, InstructionSequenceTest::NO_VALUE));
+        self.end_block(InstructionSequenceTest::last());
+        self.allocate();
+        let call1 = self.sequence().instruction_at(call1_index);
+        let call2 = self.sequence().instruction_at(call2_index);
+        let call3 = self.sequence().instruction_at(call3_index);
+        let call4 = self.sequence().instruction_at(call4_index);
+        assert_true!(
+            call1.has_reference_map(),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"call1->HasReferenceMap()",
+            904
+        );
+        assert_true!(
+            call2.has_reference_map(),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"call2->HasReferenceMap()",
+            905
+        );
+        assert_true!(
+            call3.has_reference_map(),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"call3->HasReferenceMap()",
+            906
+        );
+        assert_true!(
+            call4.has_reference_map(),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"call4->HasReferenceMap()",
+            907
+        );
+        assert_false!(
+            non_call.has_reference_map(),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"non_call->HasReferenceMap()",
+            908
+        );
+        let tagged_slot = *call2.input_at(0);
+        let compressed_slot = *call2.input_at(2);
+        let untagged_slot = *call2.input_at(3);
+        assert_true!(
+            tagged_slot.is_stack_slot(),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"tagged_slot.IsStackSlot()",
+            913
+        );
+        assert_true!(
+            compressed_slot.is_stack_slot(),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"compressed_slot.IsStackSlot()",
+            914
+        );
+        assert_true!(
+            untagged_slot.is_stack_slot(),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"untagged_slot.IsStackSlot()",
+            915
+        );
+        expect_true!(
+            tagged_slot.equals(call2.input_at(1)),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"tagged_slot.Equals(*call2->InputAt(1))",
+            916
+        );
+        expect_true!(
+            tagged_slot.equals(call4.input_at(0)),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"tagged_slot.Equals(*call4->InputAt(0))",
+            917
+        );
+        expect_true!(
+            compressed_slot.equals(call4.input_at(1)),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"compressed_slot.Equals(*call4->InputAt(1))",
+            918
+        );
+        expect_true!(
+            tagged_slot.equals(non_call.input_at(0)),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"tagged_slot.Equals(*non_call->InputAt(0))",
+            919
+        );
+        expect_true!(
+            compressed_slot.equals(non_call.input_at(1)),
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            c"compressed_slot.Equals(*non_call->InputAt(1))",
+            920
+        );
+        let count_in_ref_map = |call: Ptr<Instruction>, op: Ptr<InstructionOperand>| -> isize {
+            let refs = call.reference_map().reference_operands();
+            count(refs.begin(), refs.end(), op)
         };
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"count_in_ref_map(call1, tagged_slot)".as_ptr(),
-                &0,
-                &count_in_ref_map(call1, &raw const tagged_slot),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                        928,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"count_in_ref_map(call1, compressed_slot)".as_ptr(),
-                &0,
-                &count_in_ref_map(call1, &raw const compressed_slot),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                        929,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"count_in_ref_map(call2, tagged_slot)".as_ptr(),
-                &1,
-                &count_in_ref_map(call2, &raw const tagged_slot),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                        930,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"count_in_ref_map(call2, compressed_slot)".as_ptr(),
-                &1,
-                &count_in_ref_map(call2, &raw const compressed_slot),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                        931,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"count_in_ref_map(call2, untagged_slot)".as_ptr(),
-                &0,
-                &count_in_ref_map(call2, &raw const untagged_slot),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                        932,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"count_in_ref_map(call3, tagged_slot)".as_ptr(),
-                &0,
-                &count_in_ref_map(call3, &raw const tagged_slot),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                        933,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"count_in_ref_map(call3, compressed_slot)".as_ptr(),
-                &0,
-                &count_in_ref_map(call3, &raw const compressed_slot),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                        934,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"count_in_ref_map(call4, tagged_slot)".as_ptr(),
-                &1,
-                &count_in_ref_map(call4, &raw const tagged_slot),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                        935,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, isize>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"count_in_ref_map(call4, compressed_slot)".as_ptr(),
-                &1,
-                &count_in_ref_map(call4, &raw const compressed_slot),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(),
-                        936,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut count_in_ref_map(call1, tagged_slot.p())),
+            i32,
+            isize,
+            c"0",
+            c"count_in_ref_map(call1, tagged_slot)",
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            928
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut count_in_ref_map(call1, compressed_slot.p())),
+            i32,
+            isize,
+            c"0",
+            c"count_in_ref_map(call1, compressed_slot)",
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            929
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut count_in_ref_map(call2, tagged_slot.p())),
+            i32,
+            isize,
+            c"1",
+            c"count_in_ref_map(call2, tagged_slot)",
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            930
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut count_in_ref_map(call2, compressed_slot.p())),
+            i32,
+            isize,
+            c"1",
+            c"count_in_ref_map(call2, compressed_slot)",
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            931
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut count_in_ref_map(call2, untagged_slot.p())),
+            i32,
+            isize,
+            c"0",
+            c"count_in_ref_map(call2, untagged_slot)",
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            932
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut count_in_ref_map(call3, tagged_slot.p())),
+            i32,
+            isize,
+            c"0",
+            c"count_in_ref_map(call3, tagged_slot)",
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            933
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut count_in_ref_map(call3, compressed_slot.p())),
+            i32,
+            isize,
+            c"0",
+            c"count_in_ref_map(call3, compressed_slot)",
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            934
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut count_in_ref_map(call4, tagged_slot.p())),
+            i32,
+            isize,
+            c"1",
+            c"count_in_ref_map(call4, tagged_slot)",
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            935
+        );
+        expect_eq_2!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut count_in_ref_map(call4, compressed_slot.p())),
+            i32,
+            isize,
+            c"1",
+            c"count_in_ref_map(call4, compressed_slot)",
+            c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc",
+            936
+        );
     }
 }
 
-pub static REGISTER_ALLOCATOR_TEST_TAGGED_CONSTANT_SLOT_REFERENCE_MAP_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static REGISTER_ALLOCATOR_TEST_TAGGED_CONSTANT_SLOT_REFERENCE_MAP_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_register_allocator_test_tagged_constant_slot_reference_map_test_test_info() {
-    *REGISTER_ALLOCATOR_TEST_TAGGED_CONSTANT_SLOT_REFERENCE_MAP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TaggedConstantSlotReferenceMap".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 860)).0, get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 860), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".as_ptr(), 860), UniquePtrRegisterAllocatorTestTaggedConstantSlotReferenceMapTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestTaggedConstantSlotReferenceMapTest>(TestFactoryImpl::<RegisterAllocatorTestTaggedConstantSlotReferenceMapTest>::new_register_allocator_test_tagged_constant_slot_reference_map_test())).0) as *mut TestFactoryBase)
+    *REGISTER_ALLOCATOR_TEST_TAGGED_CONSTANT_SLOT_REFERENCE_MAP_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RegisterAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"TaggedConstantSlotReferenceMap".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 860)).0), get_type_id_register_allocator_test(), SuiteApiResolver::<RegisterAllocatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 860), SuiteApiResolver::<RegisterAllocatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/regalloc/register-allocator-unittest.cc".p(), 860), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRegisterAllocatorTestTaggedConstantSlotReferenceMapTest>(TestFactoryImpl::<RegisterAllocatorTestTaggedConstantSlotReferenceMapTest>::new_register_allocator_test_tagged_constant_slot_reference_map_test())).0).release().cast())
     };
 }
 
 impl RegisterAllocatorTestTaggedConstantSlotReferenceMapTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RegisterAllocatorTest::construct(this as *mut RegisterAllocatorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(REGISTER_ALLOCATOR_TEST_TAGGED_CONSTANT_SLOT_REFERENCE_MAP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RegisterAllocatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(REGISTER_ALLOCATOR_TEST_TAGGED_CONSTANT_SLOT_REFERENCE_MAP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegisterAllocatorTest::destroy(this as *mut RegisterAllocatorTest); }
+    pub unsafe fn destroy(&self) { RegisterAllocatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -4939,17 +3754,20 @@ pub static REGISTER_ALLOCATOR_TEST_TAGGED_CONSTANT_SLOT_REFERENCE_MAP_TEST_VTABL
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RegisterAllocatorTestTaggedConstantSlotReferenceMapTestVtable {
-        destroy: RegisterAllocatorTestTaggedConstantSlotReferenceMapTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RegisterAllocatorTestTaggedConstantSlotReferenceMapTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RegisterAllocatorTestTaggedConstantSlotReferenceMapTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
         does_register_allocation: |p0| unsafe {
-            InstructionSequenceTest::does_register_allocation(p0 as *const InstructionSequenceTest)
+            Ptr::new(p0 as *mut InstructionSequenceTest).does_register_allocation()
         },
     },
 },));

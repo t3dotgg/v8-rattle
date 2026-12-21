@@ -21,6 +21,9 @@
 
 use crate::imports::{dispose_17, field_position_vtable};
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// <code>FieldPosition</code> is a simple class used by <code>Format</code>
 /// and its subclasses to identify fields in formatted output. Fields are
@@ -103,6 +106,8 @@ pub struct FieldPosition {
     pub f_end_index: i32,
 }
 
+rt::derives!(FieldPosition, base: UObject);
+
 /// DONT_CARE may be specified as the field to indicate that the
 /// caller doesn't need to specify a field.
 /// @stable ICU 2.0
@@ -115,7 +120,7 @@ impl FieldPosition {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: UObject::new(), f_field: Self::DONT_CARE, f_begin_index: 0, f_end_index: 0 };
-        this.base.vptr = (field_position_vtable.p() as *const usize).add(2) as *const rt::Table;
+        this.vptr = field_position_vtable.p().cast::<usize>().add(2).cast();
         this
     }
 
@@ -123,13 +128,13 @@ impl FieldPosition {
     /// @return    the field identifier.
     /// @stable ICU 2.0
     #[inline]
-    pub unsafe fn get_field(this: *const Self) -> i32 { (*this).f_field }
+    pub unsafe fn get_field(&self) -> i32 { self.f_field }
 
     /// Retrieve the index of the first character in the requested field.
     /// @return    the index of the first character in the requested field.
     /// @stable ICU 2.0
     #[inline]
-    pub unsafe fn get_begin_index(this: *const Self) -> i32 { (*this).f_begin_index }
+    pub unsafe fn get_begin_index(&self) -> i32 { self.f_begin_index }
 
     /// Retrieve the index of the character following the last character in the
     /// requested field.
@@ -137,7 +142,7 @@ impl FieldPosition {
     ///           requested field.
     /// @stable ICU 2.0
     #[inline]
-    pub unsafe fn get_end_index(this: *const Self) -> i32 { (*this).f_end_index }
+    pub unsafe fn get_end_index(&self) -> i32 { self.f_end_index }
 }
 
 impl rt::Destroy for FieldPosition {

@@ -31,5 +31,14 @@
 // What libv8.so has in another form than third_party/googletest/src/googlemock/include/gmock/gmock_actions.rs, or alone.
 
 use super::*;
+use crate::lib::functional::Destroy_3_2;
 
-pub type Action_3_2 = Action<function_2<__policy_func<unsafe fn(*const __policy_storage) -> optional<i32>>>>;
+impl<T: Copy> Action<function_3<T>> {
+    #[inline]
+    pub unsafe fn destroy(&self)
+    where
+        __policy_func<unsafe fn(*const __policy_storage) -> T>: Destroy_3_2,
+    {
+        self.fun.destroy();
+    }
+}

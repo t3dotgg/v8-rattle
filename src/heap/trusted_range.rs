@@ -4,18 +4,17 @@
 //
 // From src/heap/trusted-range.cc, src/heap/trusted-range.h
 
+use std::ptr;
 use crate::include::v8_internal::{GB, MB};
 use crate::include::v8_platform::PageAllocatorPermission;
 use crate::src::base::address_region::AddressRegion;
-use crate::src::base::bounded_page_allocator::{BoundedPageAllocator, PageFreeingMode, PageInitializationMode};
+use crate::src::base::bounded_page_allocator::{PageFreeingMode, PageInitializationMode};
 use crate::src::base::logging::check;
 use crate::src::base::macros::{is_aligned, round_down_usize};
 use crate::src::common::globals::CONTIGUOUS_READ_ONLY_RESERVATION_SIZE;
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::utils::allocation::{ReservationParams, VirtualMemoryCage, get_platform_page_allocator};
-use std::ptr;
-#[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_platform::PageAllocator;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::common::globals::MAXIMAL_TRUSTED_RANGE_SIZE};
 
@@ -30,15 +29,17 @@ pub struct TrustedRange {
     pub base: VirtualMemoryCage,
 }
 
+rt::derives!(TrustedRange, base: VirtualMemoryCage);
+
 impl TrustedRange {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        VirtualMemoryCage::construct(this as *mut VirtualMemoryCage);
-        (*this).base.vptr = rt::table!(TRUSTED_RANGE_VTABLE);
+    pub unsafe fn construct(&self) {
+        VirtualMemoryCage::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(TRUSTED_RANGE_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VirtualMemoryCage::destroy(this as *mut VirtualMemoryCage); }
+    pub unsafe fn destroy(&self) { VirtualMemoryCage::destroy(self); }
 }
 
 #[repr(C)]
@@ -52,23 +53,23 @@ pub static TRUSTED_RANGE_VTABLE: rt::Const<(rt::VTable<TrustedRangeVtable>,)> = 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrustedRangeVtable {
-        destroy: TrustedRange::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrustedRange::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
 
 #[cfg(not(feature = "libv8.so"))]
 impl TrustedRange {
-    pub unsafe fn init_reservation(this: *mut Self, requested: usize) -> bool {
+    pub unsafe fn init_reservation(&self, requested: usize) -> bool {
         rt::dcheck!(requested <= MAXIMAL_TRUSTED_RANGE_SIZE);
         // DCHECK_GE(requested, kMinimumTrustedRangeSize);
         let page_allocator = get_platform_page_allocator();
         let page_size = NormalPage::PAGE_SIZE as usize;
         check!(
-            is_aligned(page_size, PageAllocator::allocate_page_size(page_allocator)),
+            is_aligned(page_size, page_allocator.allocate_page_size()),
             c"IsAligned(kPageSize, page_allocator->AllocatePageSize())"
         );
         // We want the trusted range to be allocated above 4GB, for a few reasons:
@@ -85,7 +86,7 @@ impl TrustedRange {
         // assume that we can never map the zeroth page.
         let base_alignment: usize = 4 * GB as usize;
         let requested_start_hint =
-            round_down_usize(PageAllocator::get_random_mmap_addr(page_allocator) as usize, base_alignment as isize);
+            round_down_usize(page_allocator.get_random_mmap_addr().raw() as usize, base_alignment as isize);
         let mut params = rt::room!(ReservationParams);
         params.page_allocator = page_allocator;
         params.reservation_size = requested;
@@ -95,11 +96,7 @@ impl TrustedRange {
         params.permissions = PageAllocatorPermission::NoAccess;
         params.page_initialization_mode = PageInitializationMode::AllocatedPagesCanBeUninitialized;
         params.page_freeing_mode = PageFreeingMode::MakeInaccessible;
-        let success = VirtualMemoryCage::init_reservation(
-            this as *mut VirtualMemoryCage,
-            &raw const params,
-            AddressRegion::new(),
-        );
+        let success = VirtualMemoryCage::init_reservation(self, params.p(), AddressRegion::new());
         if success {
             // Reserve the null page to mitigate (compressed) nullptr dereference bugs.
             //
@@ -112,11 +109,10 @@ impl TrustedRange {
             // guaranteed to crash safely.
             let mut guard_region_size = (1 * MB) as usize;
             guard_region_size = guard_region_size.max(CONTIGUOUS_READ_ONLY_RESERVATION_SIZE);
-            // DCHECK(is_aligned(guard_region_size, page_allocator->allocate_page_size()));
+            rt::dcheck!(is_aligned(guard_region_size, self.page_allocator.allocate_page_size()));
             check!(
-                BoundedPageAllocator::allocate_pages_at(
-                    (*this).base.page_allocator.arrow(),
-                    VirtualMemoryCage::base(this as *const VirtualMemoryCage),
+                self.page_allocator.allocate_pages_at(
+                    self.base(),
                     guard_region_size,
                     PageAllocatorPermission::NoAccess
                 ),

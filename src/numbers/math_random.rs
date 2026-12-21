@@ -9,20 +9,19 @@ use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::common::globals::{AllocationType, SYSTEM_POINTER_SIZE};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{DirectHandle, Handle};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
+use crate::src::handles::handles::{DirectHandle, Handle_2};
 use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray};
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::Undefined;
-use crate::src::objects::pod_array::{PodArray, PodArrayBase};
+use crate::src::objects::pod_array::PodArray;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
 use crate::src::objects::union::Union;
 use crate::src::roots::roots::ReadOnlyRoots;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -38,6 +37,10 @@ pub struct MathRandomState {
 }
 
 impl MathRandom {
+    pub unsafe fn initialize_and_maybe_refill_cache_plain(p0: *mut Isolate, p1: usize) -> usize {
+        Self::initialize_and_maybe_refill_cache(Ptr::new(p0), p1)
+    }
+
     pub const CACHE_SIZE: i32 = 64;
 }
 
@@ -46,57 +49,46 @@ impl MathRandom {
 pub const USE_REFILL_CACHE: bool = SYSTEM_POINTER_SIZE == 4;
 
 impl MathRandom {
-    pub unsafe fn initialize_context(isolate: *mut Isolate, native_context: DirectHandle<Context>) {
-        let pod = DirectHandle::from_handle(PodArray::<MathRandomState>::make(isolate, 1, AllocationType::Old));
-        Context::set_math_random_state(native_context.arrow().arrow().arrow(), Tagged::from_tagged(pod.deref()));
+    pub unsafe fn initialize_context(isolate: Ptr<Isolate>, native_context: DirectHandle<Context>) {
+        let pod = <DirectHandle<PodArray<MathRandomState>>>::from_handle(PodArray::<MathRandomState>::make(
+            isolate,
+            1,
+            AllocationType::Old,
+        ));
+        native_context.set_math_random_state(Tagged::from_tagged(pod.deref()));
         Self::reset_context(native_context.deref());
         if USE_REFILL_CACHE {
-            let cache = cast::<FixedDoubleArray, FixedArrayBase, _, Handle<FixedDoubleArray>>(
-                FactoryBase::<Factory>::new_fixed_double_array(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    Self::CACHE_SIZE as u32,
-                    AllocationType::Young,
-                ),
+            let cache = cast::<FixedDoubleArray, FixedArrayBase, _, Handle_2<FixedDoubleArray>>(
+                isolate.factory().new_fixed_double_array(Self::CACHE_SIZE as u32, AllocationType::Young),
             );
             for i in 0..Self::CACHE_SIZE {
-                FixedDoubleArray::set(cache.arrow().arrow(), i as u32, 0.0);
+                cache.set(i as u32, 0.0);
             }
-            Context::set_math_random_cache(
-                native_context.arrow().arrow().arrow(),
-                TaggedUnion::from_tagged(cache.deref()),
-            );
+            native_context.set_math_random_cache(TaggedUnion::from_tagged(cache.deref()));
         } else {
-            Context::set_math_random_cache(
-                native_context.arrow().arrow().arrow(),
-                TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).undefined_value()),
-            );
+            native_context.set_math_random_cache(TaggedUnion::from_tagged_read_only(
+                ReadOnlyRoots::from_isolate(isolate).undefined_value(),
+            ));
         }
     }
 
     pub unsafe fn reset_context(native_context: Tagged<Context>) {
-        Context::set_math_random_index(native_context.arrow(), Smi::zero());
+        native_context.set_math_random_index(Smi::zero());
         let state = MathRandomState { s0: 0, s1: 0 };
-        PodArrayBase::set(
-            cast::<PodArray<MathRandomState>, ByteArray, _, Tagged<PodArray<MathRandomState>>>(
-                Context::math_random_state(native_context.arrow()),
-            )
-            .arrow() as *mut PodArrayBase<MathRandomState, ByteArray>,
-            0,
-            &raw const state,
-        );
+        cast::<PodArray<MathRandomState>, ByteArray, _, Tagged<PodArray<MathRandomState>>>(
+            native_context.math_random_state(),
+        )
+        .set(0, state.p());
     }
 
     /// Takes native context as a raw Address for ExternalReference usage.
     /// Returns a tagged Smi as a raw Address.
-    pub unsafe fn initialize_and_maybe_refill_cache(isolate: *mut Isolate, raw_native_context: usize) -> usize {
+    pub unsafe fn initialize_and_maybe_refill_cache(isolate: Ptr<Isolate>, raw_native_context: usize) -> usize {
         let native_context = cast::<Context, Object, _, Tagged<Context>>(TaggedObject::with_usize(raw_native_context));
         let pod = cast::<PodArray<MathRandomState>, ByteArray, _, Tagged<PodArray<MathRandomState>>>(
-            Context::math_random_state(native_context.arrow()),
+            native_context.math_random_state(),
         );
-        let mut state = PodArrayBase::<MathRandomState, ByteArray>::get_math_random_state(
-            pod.arrow() as *mut PodArrayBase<MathRandomState, ByteArray>,
-            0,
-        );
+        let mut state = pod.get_math_random_state(0);
         // Initialize state if not yet initialized. If a fixed random seed was
         // requested, use it to reset our state the first time a script asks for
         // random numbers in this context. This ensures the script sees a consistent
@@ -106,34 +98,30 @@ impl MathRandom {
             if V8_FLAGS.random_seed.to_value() != 0 {
                 seed = V8_FLAGS.random_seed.to_value() as usize;
             } else {
-                RandomNumberGenerator::next_bytes(
-                    Isolate::random_number_generator(isolate),
-                    &raw mut seed as *mut rt::c_void,
-                    size_of::<usize>(),
-                );
+                isolate.random_number_generator().next_bytes(seed.p().cast(), size_of::<usize>());
             }
             state.s0 = RandomNumberGenerator::murmur_hash3(seed);
             state.s1 = RandomNumberGenerator::murmur_hash3(!seed);
             check!(state.s0 != 0 || state.s1 != 0, c"state.s0 != 0 || state.s1 != 0");
         }
         if !USE_REFILL_CACHE {
-            PodArrayBase::set(pod.arrow() as *mut PodArrayBase<MathRandomState, ByteArray>, 0, &raw const state);
-            return Smi::zero().base.ptr();
+            pod.set(0, state.p());
+            return Smi::zero().ptr();
         }
         let cache = cast::<FixedDoubleArray, Union<Undefined, FixedDoubleArray>, _, Tagged<FixedDoubleArray>>(
-            Context::math_random_cache(native_context.arrow()),
+            native_context.math_random_cache(),
         );
         // Create random numbers.
         let mut i = Self::CACHE_SIZE - 1;
         while i >= 0 {
             // Generate random numbers using xorshift128+.
-            let random = RandomNumberGenerator::xor_shift128(&raw mut state.s0, &raw mut state.s1);
-            FixedDoubleArray::set(cache.arrow(), i as u32, RandomNumberGenerator::to_double(random));
+            let random = RandomNumberGenerator::xor_shift128(state.s0.p(), state.s1.p());
+            cache.set(i as u32, RandomNumberGenerator::to_double(random));
             i -= 1;
         }
-        PodArrayBase::set(pod.arrow() as *mut PodArrayBase<MathRandomState, ByteArray>, 0, &raw const state);
+        pod.set(0, state.p());
         let new_index = Smi::from_int(Self::CACHE_SIZE);
-        Context::set_math_random_index(native_context.arrow(), new_index);
-        new_index.base.ptr()
+        native_context.set_math_random_index(new_index);
+        new_index.ptr()
     }
 }

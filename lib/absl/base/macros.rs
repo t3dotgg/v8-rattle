@@ -27,6 +27,10 @@
 //
 // From third_party/abseil-cpp/absl/base/macros.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 #[inline]
 pub unsafe fn hardening_abort() -> ! {
     // Needed when this function is inlined

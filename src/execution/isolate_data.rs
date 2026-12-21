@@ -4,7 +4,6 @@
 //
 // From src/execution/isolate-data.h
 
-use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::{HandleScopeData, Internals, NULL_ADDRESS};
 use crate::lib::array::array;
@@ -42,6 +41,7 @@ use crate::src::utils::detachable_vector::{CAPACITY_OFFSET, DATA_OFFSET, SIZE_OF
 use crate::src::wasm::stacks::StackMemory;
 use crate::src::wasm::wasm_objects::WasmSuspenderObject;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -101,41 +101,39 @@ impl JSBuiltinDispatchHandleRootIdx {
 impl JSBuiltinDispatchHandleRoot {
     #[inline]
     pub unsafe fn to_builtin(idx: JSBuiltinDispatchHandleRootIdx) -> Builtin {
-        *array::index_mut(
-            &mut array::<Builtin, 28> {
-                __elems: [
-                    builtin::ProxyRevoke,
-                    builtin::AsyncFromSyncIteratorCloseSyncAndRethrow,
-                    builtin::AsyncFunctionAwaitRejectClosure,
-                    builtin::AsyncFunctionAwaitResolveClosure,
-                    builtin::AsyncGeneratorAwaitRejectClosure,
-                    builtin::AsyncGeneratorAwaitResolveClosure,
-                    builtin::AsyncGeneratorYieldWithAwaitResolveClosure,
-                    builtin::AsyncGeneratorReturnClosedResolveClosure,
-                    builtin::AsyncGeneratorReturnClosedRejectClosure,
-                    builtin::AsyncGeneratorReturnResolveClosure,
-                    builtin::AsyncIteratorValueUnwrap,
-                    builtin::ArrayFromAsyncArrayLikeOnFulfilled,
-                    builtin::ArrayFromAsyncArrayLikeOnRejected,
-                    builtin::ArrayFromAsyncIterableOnFulfilled,
-                    builtin::ArrayFromAsyncIterableOnRejected,
-                    builtin::PromiseCapabilityDefaultResolve,
-                    builtin::PromiseCapabilityDefaultReject,
-                    builtin::PromiseGetCapabilitiesExecutor,
-                    builtin::PromiseAllSettledResolveElementClosure,
-                    builtin::PromiseAllSettledRejectElementClosure,
-                    builtin::PromiseAllResolveElementClosure,
-                    builtin::PromiseAnyRejectElementClosure,
-                    builtin::PromiseThrowerFinally,
-                    builtin::PromiseValueThunkFinally,
-                    builtin::PromiseThenFinally,
-                    builtin::PromiseCatchFinally,
-                    builtin::ShadowRealmImportValueFulfilled,
-                    builtin::AsyncIteratorPrototypeAsyncDisposeResolveClosure,
-                ],
-            },
-            idx as usize,
-        )
+        *Ptr::to(&mut array::<Builtin, 28> {
+            __elems: [
+                builtin::ProxyRevoke,
+                builtin::AsyncFromSyncIteratorCloseSyncAndRethrow,
+                builtin::AsyncFunctionAwaitRejectClosure,
+                builtin::AsyncFunctionAwaitResolveClosure,
+                builtin::AsyncGeneratorAwaitRejectClosure,
+                builtin::AsyncGeneratorAwaitResolveClosure,
+                builtin::AsyncGeneratorYieldWithAwaitResolveClosure,
+                builtin::AsyncGeneratorReturnClosedResolveClosure,
+                builtin::AsyncGeneratorReturnClosedRejectClosure,
+                builtin::AsyncGeneratorReturnResolveClosure,
+                builtin::AsyncIteratorValueUnwrap,
+                builtin::ArrayFromAsyncArrayLikeOnFulfilled,
+                builtin::ArrayFromAsyncArrayLikeOnRejected,
+                builtin::ArrayFromAsyncIterableOnFulfilled,
+                builtin::ArrayFromAsyncIterableOnRejected,
+                builtin::PromiseCapabilityDefaultResolve,
+                builtin::PromiseCapabilityDefaultReject,
+                builtin::PromiseGetCapabilitiesExecutor,
+                builtin::PromiseAllSettledResolveElementClosure,
+                builtin::PromiseAllSettledRejectElementClosure,
+                builtin::PromiseAllResolveElementClosure,
+                builtin::PromiseAnyRejectElementClosure,
+                builtin::PromiseThrowerFinally,
+                builtin::PromiseValueThunkFinally,
+                builtin::PromiseThenFinally,
+                builtin::PromiseCatchFinally,
+                builtin::ShadowRealmImportValueFulfilled,
+                builtin::AsyncIteratorPrototypeAsyncDisposeResolveClosure,
+            ],
+        })
+        .index_mut(idx as usize)
     }
 
     #[inline]
@@ -321,7 +319,7 @@ pub struct IsolateData {
     /// A pointer to the static offsets vector (used to pass results from the
     /// irregexp engine to the rest of V8), or nullptr if the static offsets
     /// vector is currently in use.
-    pub regexp_static_result_offsets_vector: *mut i32,
+    pub regexp_static_result_offsets_vector: Ptr<i32>,
     /// Tier 0 tables. See also builtin_entry_table and builtin_table.
     pub builtin_tier0_entry_table: [usize; crate::builtin_definitions::TIER0_COUNT as usize],
     pub builtin_tier0_table: [usize; crate::builtin_definitions::TIER0_COUNT as usize],
@@ -346,15 +344,15 @@ pub struct IsolateData {
     /// with v8::internal::Internals (in include/v8-internal.h) constants. The
     /// layout consistency is verified in Isolate::check_isolate_layout() using
     /// runtime checks.
-    pub embedder_data: [*mut rt::c_void; Internals::NUM_ISOLATE_DATA_SLOTS as usize],
+    pub embedder_data: [Ptr<rt::c_void>; Internals::NUM_ISOLATE_DATA_SLOTS as usize],
     // Tables containing pointers to objects outside of the V8 sandbox.
     pub external_pointer_table: ExternalPointerTable,
-    pub shared_external_pointer_table: *mut ExternalPointerTable,
+    pub shared_external_pointer_table: Ptr<ExternalPointerTable>,
     pub cpp_heap_pointer_table: CppHeapPointerTable,
     pub trusted_cage_base: usize,
     pub trusted_pointer_table: TrustedPointerTable,
-    pub shared_trusted_pointer_table: *mut TrustedPointerTable,
-    pub trusted_pointer_publishing_scope: *mut TrustedPointerPublishingScope,
+    pub shared_trusted_pointer_table: Ptr<TrustedPointerTable>,
+    pub trusted_pointer_publishing_scope: Ptr<TrustedPointerPublishingScope>,
     pub js_dispatch_table: JSDispatchTable,
     /// This is a storage for an additional argument for the Api callback thunk
     /// functions, see invoke_accessor_getter_callback and invoke_function_callback.
@@ -365,14 +363,17 @@ pub struct IsolateData {
     pub regexp_exec_vector_argument: usize,
     /// This is data that should be preserved on newly created continuations.
     pub continuation_preserved_embedder_data: TaggedObject,
-    /// Cache for enqueue_microtask: avoids the NativeContext → EPT →
-    /// MicrotaskQueue chain when the same NativeContext is seen repeatedly.
-    /// Set lazily by enqueue_microtask, cleared at the end of run_microtasks.
-    pub current_microtask_queue: *mut MicrotaskQueue,
+    /// Cache for enqueue_microtask and run_microtasks: avoids the NativeContext →
+    /// EPT → MicrotaskQueue chain when the same NativeContext is seen repeatedly.
+    /// If the cached context isn't Smi zero, then it has a queue, and this is it.
+    /// Set lazily by the builtins. Cleared when the queue of the cached context
+    /// changes and in each GC, since the GC doesn't know of this reference to the
+    /// queue.
+    pub current_microtask_queue: Ptr<MicrotaskQueue>,
     pub current_microtask_native_context: TaggedObject,
     /// Pointer to the direct-mapped AllocationSiteCache owned by Isolate (cleared
     /// on every GC prologue) for JSArray elements transition tracking.
-    pub allocation_site_cache: *mut AllocationSiteCache,
+    pub allocation_site_cache: Ptr<AllocationSiteCache>,
     pub roots_table: RootsTable,
     pub external_reference_table: ExternalReferenceTable,
     /// The entry points for builtins. This corresponds to
@@ -382,7 +383,7 @@ pub struct IsolateData {
     pub builtin_entry_table: [usize; crate::builtin_definitions::COUNT as usize],
     /// The entries in this array are tagged pointers to Code objects.
     pub builtin_table: [usize; crate::builtin_definitions::COUNT as usize],
-    pub active_stack: *mut StackMemory,
+    pub active_stack: Ptr<StackMemory>,
     pub active_suspender: Tagged<WasmSuspenderObject>,
     /// Stamp value which is increased on every
     /// v8::Isolate::date_time_configuration_change_notification(..).
@@ -390,6 +391,10 @@ pub struct IsolateData {
     /// Boolean value indicating that DateCache is used (i.e. JSDate instances
     /// were created in this Isolate).
     pub is_date_cache_used: u8,
+    /// Whether the debugger needs to be notified on every new function call. Used
+    /// for stepping and side-effect checks. It is here and not in Debug, since
+    /// every call reads it.
+    pub debug_hook_on_function_call: u8,
     pub default_locale_may_require_special_case_mapping: u8,
     /// Padding for aligning raw_arguments.
     pub raw_arguments_padding: [u8; IsolateData::RAW_ARGUMENTS_PADDING_SIZE as usize],
@@ -496,6 +501,9 @@ const _: () = assert!(offset_of!(IsolateData, active_suspender) == IsolateData::
 const _: () = assert!(offset_of!(IsolateData, date_cache_stamp) == IsolateData::DATE_CACHE_STAMP_OFFSET as usize);
 const _: () = assert!(offset_of!(IsolateData, is_date_cache_used) == IsolateData::IS_DATE_CACHE_USED_OFFSET as usize);
 const _: () = assert!(
+    offset_of!(IsolateData, debug_hook_on_function_call) == IsolateData::DEBUG_HOOK_ON_FUNCTION_CALL_OFFSET as usize
+);
+const _: () = assert!(
     offset_of!(IsolateData, default_locale_may_require_special_case_mapping)
         == IsolateData::DEFAULT_LOCALE_MAY_REQUIRE_SPECIAL_CASE_MAPPING_OFFSET as usize
 );
@@ -508,9 +516,7 @@ const _: () = assert!(size_of::<IsolateData>() == IsolateData::SIZE_OFFSET as us
 
 impl IsolateData {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        HandleScopeImplementer::destroy(&raw mut (*this).handle_scope_implementer);
-    }
+    pub unsafe fn destroy(&self) { self.handle_scope_implementer.destroy(); }
 }
 
 pub type IsolateDataEnum = i32;
@@ -720,8 +726,12 @@ impl IsolateData {
     pub const IS_DATE_CACHE_USED_SIZE: IsolateDataEnum = UINT8_SIZE;
     pub const IS_DATE_CACHE_USED_OFFSET_END: IsolateDataEnum =
         Self::IS_DATE_CACHE_USED_OFFSET.wrapping_add(UINT8_SIZE).wrapping_sub(1);
+    pub const DEBUG_HOOK_ON_FUNCTION_CALL_OFFSET: IsolateDataEnum = Self::IS_DATE_CACHE_USED_OFFSET_END + 1;
+    pub const DEBUG_HOOK_ON_FUNCTION_CALL_SIZE: IsolateDataEnum = UINT8_SIZE;
+    pub const DEBUG_HOOK_ON_FUNCTION_CALL_OFFSET_END: IsolateDataEnum =
+        Self::DEBUG_HOOK_ON_FUNCTION_CALL_OFFSET.wrapping_add(UINT8_SIZE).wrapping_sub(1);
     pub const DEFAULT_LOCALE_MAY_REQUIRE_SPECIAL_CASE_MAPPING_OFFSET: IsolateDataEnum =
-        Self::IS_DATE_CACHE_USED_OFFSET_END + 1;
+        Self::DEBUG_HOOK_ON_FUNCTION_CALL_OFFSET_END + 1;
     pub const DEFAULT_LOCALE_MAY_REQUIRE_SPECIAL_CASE_MAPPING_SIZE: IsolateDataEnum = UINT8_SIZE;
     pub const DEFAULT_LOCALE_MAY_REQUIRE_SPECIAL_CASE_MAPPING_OFFSET_END: IsolateDataEnum =
         Self::DEFAULT_LOCALE_MAY_REQUIRE_SPECIAL_CASE_MAPPING_OFFSET.wrapping_add(UINT8_SIZE).wrapping_sub(1);
@@ -766,66 +776,64 @@ pub struct RawArgument {
 
 impl IsolateData {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, group: *mut IsolateGroup) {
-        (*this).cage_base = IsolateGroup::get_ptr_compr_cage_base(group);
-        (*this).stack_guard = StackGuard::new(isolate);
-        (*this).is_marking_flag = IsolateMarkingFlags::from_flag_isolate_marking_flag(IsolateMarkingFlag::NoMarking);
-        (*this).is_marking_flag_padding = 0;
-        (*this).is_shared_space_isolate_flag = false as u8;
-        (*this).uses_shared_heap_flag = false as u8;
-        FlagsIsolateExecutionModeFlag::construct(
-            &raw mut (*this).execution_mode,
-            initializer_list::of(&[IsolateExecutionModeFlag::NoFlags]),
-        );
-        (*this).stack_is_iterable = 1;
-        (*this).has_lazy_closures = 0;
-        (*this).regexp_static_result_offsets_vector = ptr::null_mut();
-        (*this).builtin_tier0_entry_table = [0; crate::builtin_definitions::TIER0_COUNT as usize];
-        (*this).builtin_tier0_table = [0; crate::builtin_definitions::TIER0_COUNT as usize];
-        (*this).new_allocation_info = LinearAllocationArea::new();
-        (*this).old_allocation_info = LinearAllocationArea::new();
-        (*this).last_young_allocation = NULL_ADDRESS;
-        (*this).fast_c_call_caller_pc = NULL_ADDRESS;
-        (*this).fast_c_call_caller_fp = NULL_ADDRESS;
-        (*this).fast_api_call_target = NULL_ADDRESS;
-        (*this).long_task_stats_counter = 0;
-        ThreadLocalTop::construct(&raw mut (*this).thread_local_top);
-        (*this).handle_scope_implementer = HandleScopeImplementer::new();
-        (*this).embedder_data = [ptr::null_mut(); Internals::NUM_ISOLATE_DATA_SLOTS as usize];
-        (*this).external_pointer_table = ExternalPointerTable::new();
-        (*this).shared_external_pointer_table = ptr::null_mut();
-        (*this).cpp_heap_pointer_table = CppHeapPointerTable::new();
-        (*this).trusted_cage_base = IsolateGroup::get_trusted_ptr_compr_cage_base(group);
-        (*this).trusted_pointer_table = TrustedPointerTable::new();
-        (*this).shared_trusted_pointer_table = ptr::null_mut();
-        (*this).trusted_pointer_publishing_scope = ptr::null_mut();
-        (*this).js_dispatch_table = JSDispatchTable::new();
-        (*this).api_callback_thunk_argument = NULL_ADDRESS;
-        (*this).regexp_exec_vector_argument = NULL_ADDRESS;
-        (*this).continuation_preserved_embedder_data = TaggedObject::from_tagged_impl(Smi::zero().base);
-        (*this).current_microtask_queue = ptr::null_mut();
-        (*this).current_microtask_native_context = TaggedObject::from_tagged_impl(Smi::zero().base);
-        (*this).allocation_site_cache = ptr::null_mut();
-        RootsTable::construct(&raw mut (*this).roots_table);
-        ExternalReferenceTable::construct(&raw mut (*this).external_reference_table);
-        (*this).builtin_entry_table = [0; crate::builtin_definitions::COUNT as usize];
-        (*this).builtin_table = [0; crate::builtin_definitions::COUNT as usize];
-        (*this).active_stack = ptr::null_mut();
-        (*this).active_suspender = Tagged::new();
-        (*this).date_cache_stamp = 0;
-        (*this).is_date_cache_used = false as u8;
-        (*this).default_locale_may_require_special_case_mapping = true as u8;
-        (*this).raw_arguments = [RawArgument { storage: [0; DOUBLE_SIZE as usize] }; 2];
-        (*this).stress_deopt_count = 0;
-        (*this).cpu_features = CpuFeatureSet::new();
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, group: Ptr<IsolateGroup>) {
+        self.m().cage_base = group.get_ptr_compr_cage_base();
+        self.m().stack_guard = StackGuard::new(isolate);
+        self.m().is_marking_flag = IsolateMarkingFlags::from_flag_isolate_marking_flag(IsolateMarkingFlag::NoMarking);
+        self.m().is_marking_flag_padding = 0;
+        self.m().is_shared_space_isolate_flag = false as u8;
+        self.m().uses_shared_heap_flag = false as u8;
+        self.execution_mode.construct(initializer_list::of(&[IsolateExecutionModeFlag::NoFlags]));
+        self.m().stack_is_iterable = 1;
+        self.m().has_lazy_closures = 0;
+        self.m().regexp_static_result_offsets_vector = Ptr::null();
+        self.m().builtin_tier0_entry_table = [0; crate::builtin_definitions::TIER0_COUNT as usize];
+        self.m().builtin_tier0_table = [0; crate::builtin_definitions::TIER0_COUNT as usize];
+        self.m().new_allocation_info = LinearAllocationArea::new();
+        self.m().old_allocation_info = LinearAllocationArea::new();
+        self.m().last_young_allocation = NULL_ADDRESS;
+        self.m().fast_c_call_caller_pc = NULL_ADDRESS;
+        self.m().fast_c_call_caller_fp = NULL_ADDRESS;
+        self.m().fast_api_call_target = NULL_ADDRESS;
+        self.m().long_task_stats_counter = 0;
+        self.thread_local_top.construct();
+        self.m().handle_scope_implementer = HandleScopeImplementer::new();
+        self.m().embedder_data = [Ptr::null(); Internals::NUM_ISOLATE_DATA_SLOTS as usize];
+        self.m().external_pointer_table = ExternalPointerTable::new();
+        self.m().shared_external_pointer_table = Ptr::null();
+        self.m().cpp_heap_pointer_table = CppHeapPointerTable::new();
+        self.m().trusted_cage_base = group.get_trusted_ptr_compr_cage_base();
+        self.m().trusted_pointer_table = TrustedPointerTable::new();
+        self.m().shared_trusted_pointer_table = Ptr::null();
+        self.m().trusted_pointer_publishing_scope = Ptr::null();
+        self.m().js_dispatch_table = JSDispatchTable::new();
+        self.m().api_callback_thunk_argument = NULL_ADDRESS;
+        self.m().regexp_exec_vector_argument = NULL_ADDRESS;
+        self.m().continuation_preserved_embedder_data = TaggedObject::from_tagged_impl(Smi::zero().base);
+        self.m().current_microtask_queue = Ptr::null();
+        self.m().current_microtask_native_context = TaggedObject::from_tagged_impl(Smi::zero().base);
+        self.m().allocation_site_cache = Ptr::null();
+        self.roots_table.construct();
+        self.external_reference_table.construct();
+        self.m().builtin_entry_table = [0; crate::builtin_definitions::COUNT as usize];
+        self.m().builtin_table = [0; crate::builtin_definitions::COUNT as usize];
+        self.m().active_stack = Ptr::null();
+        self.m().active_suspender = <Tagged<WasmSuspenderObject>>::new();
+        self.m().date_cache_stamp = 0;
+        self.m().is_date_cache_used = false as u8;
+        self.m().debug_hook_on_function_call = false as u8;
+        self.m().default_locale_may_require_special_case_mapping = true as u8;
+        self.m().raw_arguments = [RawArgument { storage: [0; DOUBLE_SIZE as usize] }; 2];
+        self.m().stress_deopt_count = 0;
+        self.m().cpu_features = CpuFeatureSet::new();
     }
 
     pub const ISOLATE_ROOT_BIAS: isize = ROOT_REGISTER_BIAS as isize;
 
     /// The value of the ROOT_REGISTER.
     #[inline]
-    pub unsafe fn isolate_root(this: *const Self) -> usize {
-        (this as usize).wrapping_add(Self::ISOLATE_ROOT_BIAS as usize)
+    pub unsafe fn isolate_root(&self) -> usize {
+        (self.p().raw() as usize).wrapping_add(Self::ISOLATE_ROOT_BIAS as usize)
     }
 
     /// Root-register-relative offsets.
@@ -833,10 +841,10 @@ impl IsolateData {
     pub unsafe fn isolate_data_offset() -> i32 { -Self::ISOLATE_ROOT_BIAS as i32 }
 
     #[inline]
-    pub unsafe fn isolate_data_address(this: *const Self) -> usize { this as usize }
+    pub unsafe fn isolate_data_address(&self) -> usize { self.p().raw() as usize }
 
     #[inline]
-    pub unsafe fn active_stack_address(this: *const Self) -> usize { &raw const (*this).active_stack as usize }
+    pub unsafe fn active_stack_address(&self) -> usize { self.active_stack.p().raw() as usize }
 
     #[inline]
     pub unsafe fn active_stack_offset() -> i32 {
@@ -844,7 +852,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn active_suspender_address(this: *const Self) -> usize { &raw const (*this).active_suspender as usize }
+    pub unsafe fn active_suspender_address(&self) -> usize { self.active_suspender.p().raw() as usize }
 
     #[inline]
     pub unsafe fn active_suspender_offset() -> i32 {
@@ -852,9 +860,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn allocation_site_cache_address(this: *const Self) -> usize {
-        &raw const (*this).allocation_site_cache as usize
-    }
+    pub unsafe fn allocation_site_cache_address(&self) -> usize { self.allocation_site_cache.p().raw() as usize }
 
     #[inline]
     pub unsafe fn allocation_site_cache_offset() -> i32 {
@@ -862,8 +868,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn api_callback_thunk_argument_address(this: *const Self) -> usize {
-        &raw const (*this).api_callback_thunk_argument as usize
+    pub unsafe fn api_callback_thunk_argument_address(&self) -> usize {
+        self.api_callback_thunk_argument.p().raw() as usize
     }
 
     #[inline]
@@ -872,9 +878,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn builtin_entry_table_address(this: *const Self) -> usize {
-        &raw const (*this).builtin_entry_table as usize
-    }
+    pub unsafe fn builtin_entry_table_address(&self) -> usize { self.builtin_entry_table.p().raw() as usize }
 
     #[inline]
     pub unsafe fn builtin_entry_table_offset() -> i32 {
@@ -882,7 +886,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn builtin_table_address(this: *const Self) -> usize { &raw const (*this).builtin_table as usize }
+    pub unsafe fn builtin_table_address(&self) -> usize { self.builtin_table.p().raw() as usize }
 
     #[inline]
     pub unsafe fn builtin_table_offset() -> i32 {
@@ -890,8 +894,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn builtin_tier0_entry_table_address(this: *const Self) -> usize {
-        &raw const (*this).builtin_tier0_entry_table as usize
+    pub unsafe fn builtin_tier0_entry_table_address(&self) -> usize {
+        self.builtin_tier0_entry_table.p().raw() as usize
     }
 
     #[inline]
@@ -900,9 +904,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn builtin_tier0_table_address(this: *const Self) -> usize {
-        &raw const (*this).builtin_tier0_table as usize
-    }
+    pub unsafe fn builtin_tier0_table_address(&self) -> usize { self.builtin_tier0_table.p().raw() as usize }
 
     #[inline]
     pub unsafe fn builtin_tier0_table_offset() -> i32 {
@@ -910,14 +912,14 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn cage_base_address(this: *const Self) -> usize { &raw const (*this).cage_base as usize }
+    pub unsafe fn cage_base_address(&self) -> usize { self.cage_base.p().raw() as usize }
 
     #[inline]
     pub unsafe fn cage_base_offset() -> i32 { Self::CAGE_BASE_OFFSET.wrapping_sub(Self::ISOLATE_ROOT_BIAS as i32) }
 
     #[inline]
-    pub unsafe fn continuation_preserved_embedder_data_address(this: *const Self) -> usize {
-        &raw const (*this).continuation_preserved_embedder_data as usize
+    pub unsafe fn continuation_preserved_embedder_data_address(&self) -> usize {
+        self.continuation_preserved_embedder_data.p().raw() as usize
     }
 
     #[inline]
@@ -926,9 +928,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn cpp_heap_pointer_table_address(this: *const Self) -> usize {
-        &raw const (*this).cpp_heap_pointer_table as usize
-    }
+    pub unsafe fn cpp_heap_pointer_table_address(&self) -> usize { self.cpp_heap_pointer_table.p().raw() as usize }
 
     #[inline]
     pub unsafe fn cpp_heap_pointer_table_offset() -> i32 {
@@ -936,7 +936,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn cpu_features_address(this: *const Self) -> usize { &raw const (*this).cpu_features as usize }
+    pub unsafe fn cpu_features_address(&self) -> usize { self.cpu_features.p().raw() as usize }
 
     #[inline]
     pub unsafe fn cpu_features_offset() -> i32 {
@@ -944,8 +944,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn current_microtask_native_context_address(this: *const Self) -> usize {
-        &raw const (*this).current_microtask_native_context as usize
+    pub unsafe fn current_microtask_native_context_address(&self) -> usize {
+        self.current_microtask_native_context.p().raw() as usize
     }
 
     #[inline]
@@ -954,9 +954,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn current_microtask_queue_address(this: *const Self) -> usize {
-        &raw const (*this).current_microtask_queue as usize
-    }
+    pub unsafe fn current_microtask_queue_address(&self) -> usize { self.current_microtask_queue.p().raw() as usize }
 
     #[inline]
     pub unsafe fn current_microtask_queue_offset() -> i32 {
@@ -964,7 +962,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn date_cache_stamp_address(this: *const Self) -> usize { &raw const (*this).date_cache_stamp as usize }
+    pub unsafe fn date_cache_stamp_address(&self) -> usize { self.date_cache_stamp.p().raw() as usize }
 
     #[inline]
     pub unsafe fn date_cache_stamp_offset() -> i32 {
@@ -972,8 +970,18 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn default_locale_may_require_special_case_mapping_address(this: *const Self) -> usize {
-        &raw const (*this).default_locale_may_require_special_case_mapping as usize
+    pub unsafe fn debug_hook_on_function_call_address(&self) -> usize {
+        self.debug_hook_on_function_call.p().raw() as usize
+    }
+
+    #[inline]
+    pub unsafe fn debug_hook_on_function_call_offset() -> i32 {
+        Self::DEBUG_HOOK_ON_FUNCTION_CALL_OFFSET.wrapping_sub(Self::ISOLATE_ROOT_BIAS as i32)
+    }
+
+    #[inline]
+    pub unsafe fn default_locale_may_require_special_case_mapping_address(&self) -> usize {
+        self.default_locale_may_require_special_case_mapping.p().raw() as usize
     }
 
     #[inline]
@@ -982,7 +990,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn embedder_data_address(this: *const Self) -> usize { &raw const (*this).embedder_data as usize }
+    pub unsafe fn embedder_data_address(&self) -> usize { self.embedder_data.p().raw() as usize }
 
     #[inline]
     pub unsafe fn embedder_data_offset() -> i32 {
@@ -990,9 +998,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn error_message_param_address(this: *const Self) -> usize {
-        &raw const (*this).error_message_param as usize
-    }
+    pub unsafe fn error_message_param_address(&self) -> usize { self.error_message_param.p().raw() as usize }
 
     #[inline]
     pub unsafe fn error_message_param_offset() -> i32 {
@@ -1000,7 +1006,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn execution_mode_address(this: *const Self) -> usize { &raw const (*this).execution_mode as usize }
+    pub unsafe fn execution_mode_address(&self) -> usize { self.execution_mode.p().raw() as usize }
 
     #[inline]
     pub unsafe fn execution_mode_offset() -> i32 {
@@ -1008,9 +1014,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn external_pointer_table_address(this: *const Self) -> usize {
-        &raw const (*this).external_pointer_table as usize
-    }
+    pub unsafe fn external_pointer_table_address(&self) -> usize { self.external_pointer_table.p().raw() as usize }
 
     #[inline]
     pub unsafe fn external_pointer_table_offset() -> i32 {
@@ -1018,9 +1022,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn external_reference_table_address(this: *const Self) -> usize {
-        &raw const (*this).external_reference_table as usize
-    }
+    pub unsafe fn external_reference_table_address(&self) -> usize { self.external_reference_table.p().raw() as usize }
 
     #[inline]
     pub unsafe fn external_reference_table_offset() -> i32 {
@@ -1028,9 +1030,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn fast_api_call_target_address(this: *const Self) -> usize {
-        &raw const (*this).fast_api_call_target as usize
-    }
+    pub unsafe fn fast_api_call_target_address(&self) -> usize { self.fast_api_call_target.p().raw() as usize }
 
     #[inline]
     pub unsafe fn fast_api_call_target_offset() -> i32 {
@@ -1038,8 +1038,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn fast_c_call_alignment_padding_address(this: *const Self) -> usize {
-        &raw const (*this).fast_c_call_alignment_padding as usize
+    pub unsafe fn fast_c_call_alignment_padding_address(&self) -> usize {
+        self.fast_c_call_alignment_padding.p().raw() as usize
     }
 
     #[inline]
@@ -1048,9 +1048,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn fast_c_call_caller_fp_address(this: *const Self) -> usize {
-        &raw const (*this).fast_c_call_caller_fp as usize
-    }
+    pub unsafe fn fast_c_call_caller_fp_address(&self) -> usize { self.fast_c_call_caller_fp.p().raw() as usize }
 
     #[inline]
     pub unsafe fn fast_c_call_caller_fp_offset() -> i32 {
@@ -1058,9 +1056,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn fast_c_call_caller_pc_address(this: *const Self) -> usize {
-        &raw const (*this).fast_c_call_caller_pc as usize
-    }
+    pub unsafe fn fast_c_call_caller_pc_address(&self) -> usize { self.fast_c_call_caller_pc.p().raw() as usize }
 
     #[inline]
     pub unsafe fn fast_c_call_caller_pc_offset() -> i32 {
@@ -1068,9 +1064,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn handle_scope_data_address(this: *const Self) -> usize {
-        &raw const (*this).handle_scope_data as usize
-    }
+    pub unsafe fn handle_scope_data_address(&self) -> usize { self.handle_scope_data.p().raw() as usize }
 
     #[inline]
     pub unsafe fn handle_scope_data_offset() -> i32 {
@@ -1078,9 +1072,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn handle_scope_implementer_address(this: *const Self) -> usize {
-        &raw const (*this).handle_scope_implementer as usize
-    }
+    pub unsafe fn handle_scope_implementer_address(&self) -> usize { self.handle_scope_implementer.p().raw() as usize }
 
     #[inline]
     pub unsafe fn handle_scope_implementer_offset() -> i32 {
@@ -1088,9 +1080,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn has_lazy_closures_address(this: *const Self) -> usize {
-        &raw const (*this).has_lazy_closures as usize
-    }
+    pub unsafe fn has_lazy_closures_address(&self) -> usize { self.has_lazy_closures.p().raw() as usize }
 
     #[inline]
     pub unsafe fn has_lazy_closures_offset() -> i32 {
@@ -1098,9 +1088,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn is_date_cache_used_address(this: *const Self) -> usize {
-        &raw const (*this).is_date_cache_used as usize
-    }
+    pub unsafe fn is_date_cache_used_address(&self) -> usize { self.is_date_cache_used.p().raw() as usize }
 
     #[inline]
     pub unsafe fn is_date_cache_used_offset() -> i32 {
@@ -1108,7 +1096,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn is_marking_flag_address(this: *const Self) -> usize { &raw const (*this).is_marking_flag as usize }
+    pub unsafe fn is_marking_flag_address(&self) -> usize { self.is_marking_flag.p().raw() as usize }
 
     #[inline]
     pub unsafe fn is_marking_flag_offset() -> i32 {
@@ -1116,9 +1104,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn is_marking_flag_padding_address(this: *const Self) -> usize {
-        &raw const (*this).is_marking_flag_padding as usize
-    }
+    pub unsafe fn is_marking_flag_padding_address(&self) -> usize { self.is_marking_flag_padding.p().raw() as usize }
 
     #[inline]
     pub unsafe fn is_marking_flag_padding_offset() -> i32 {
@@ -1126,8 +1112,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn is_shared_space_isolate_flag_address(this: *const Self) -> usize {
-        &raw const (*this).is_shared_space_isolate_flag as usize
+    pub unsafe fn is_shared_space_isolate_flag_address(&self) -> usize {
+        self.is_shared_space_isolate_flag.p().raw() as usize
     }
 
     #[inline]
@@ -1136,9 +1122,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn js_dispatch_table_address(this: *const Self) -> usize {
-        &raw const (*this).js_dispatch_table as usize
-    }
+    pub unsafe fn js_dispatch_table_address(&self) -> usize { self.js_dispatch_table.p().raw() as usize }
 
     #[inline]
     pub unsafe fn js_dispatch_table_offset() -> i32 {
@@ -1146,9 +1130,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn last_young_allocation_address(this: *const Self) -> usize {
-        &raw const (*this).last_young_allocation as usize
-    }
+    pub unsafe fn last_young_allocation_address(&self) -> usize { self.last_young_allocation.p().raw() as usize }
 
     #[inline]
     pub unsafe fn last_young_allocation_offset() -> i32 {
@@ -1156,9 +1138,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn long_task_stats_counter_address(this: *const Self) -> usize {
-        &raw const (*this).long_task_stats_counter as usize
-    }
+    pub unsafe fn long_task_stats_counter_address(&self) -> usize { self.long_task_stats_counter.p().raw() as usize }
 
     #[inline]
     pub unsafe fn long_task_stats_counter_offset() -> i32 {
@@ -1166,9 +1146,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn new_allocation_info_address(this: *const Self) -> usize {
-        &raw const (*this).new_allocation_info as usize
-    }
+    pub unsafe fn new_allocation_info_address(&self) -> usize { self.new_allocation_info.p().raw() as usize }
 
     #[inline]
     pub unsafe fn new_allocation_info_offset() -> i32 {
@@ -1176,9 +1154,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn old_allocation_info_address(this: *const Self) -> usize {
-        &raw const (*this).old_allocation_info as usize
-    }
+    pub unsafe fn old_allocation_info_address(&self) -> usize { self.old_allocation_info.p().raw() as usize }
 
     #[inline]
     pub unsafe fn old_allocation_info_offset() -> i32 {
@@ -1186,7 +1162,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn raw_arguments_address(this: *const Self) -> usize { &raw const (*this).raw_arguments as usize }
+    pub unsafe fn raw_arguments_address(&self) -> usize { self.raw_arguments.p().raw() as usize }
 
     #[inline]
     pub unsafe fn raw_arguments_offset() -> i32 {
@@ -1194,9 +1170,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn raw_arguments_padding_address(this: *const Self) -> usize {
-        &raw const (*this).raw_arguments_padding as usize
-    }
+    pub unsafe fn raw_arguments_padding_address(&self) -> usize { self.raw_arguments_padding.p().raw() as usize }
 
     #[inline]
     pub unsafe fn raw_arguments_padding_offset() -> i32 {
@@ -1204,8 +1178,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn regexp_exec_vector_argument_address(this: *const Self) -> usize {
-        &raw const (*this).regexp_exec_vector_argument as usize
+    pub unsafe fn regexp_exec_vector_argument_address(&self) -> usize {
+        self.regexp_exec_vector_argument.p().raw() as usize
     }
 
     #[inline]
@@ -1214,8 +1188,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn regexp_static_result_offsets_vector_address(this: *const Self) -> usize {
-        &raw const (*this).regexp_static_result_offsets_vector as usize
+    pub unsafe fn regexp_static_result_offsets_vector_address(&self) -> usize {
+        self.regexp_static_result_offsets_vector.p().raw() as usize
     }
 
     #[inline]
@@ -1224,14 +1198,14 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn roots_table_address(this: *const Self) -> usize { &raw const (*this).roots_table as usize }
+    pub unsafe fn roots_table_address(&self) -> usize { self.roots_table.p().raw() as usize }
 
     #[inline]
     pub unsafe fn roots_table_offset() -> i32 { Self::ROOTS_TABLE_OFFSET.wrapping_sub(Self::ISOLATE_ROOT_BIAS as i32) }
 
     #[inline]
-    pub unsafe fn shared_external_pointer_table_address(this: *const Self) -> usize {
-        &raw const (*this).shared_external_pointer_table as usize
+    pub unsafe fn shared_external_pointer_table_address(&self) -> usize {
+        self.shared_external_pointer_table.p().raw() as usize
     }
 
     #[inline]
@@ -1240,8 +1214,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn shared_trusted_pointer_table_address(this: *const Self) -> usize {
-        &raw const (*this).shared_trusted_pointer_table as usize
+    pub unsafe fn shared_trusted_pointer_table_address(&self) -> usize {
+        self.shared_trusted_pointer_table.p().raw() as usize
     }
 
     #[inline]
@@ -1250,15 +1224,13 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn stack_guard_address(this: *const Self) -> usize { &raw const (*this).stack_guard as usize }
+    pub unsafe fn stack_guard_address(&self) -> usize { self.stack_guard.p().raw() as usize }
 
     #[inline]
     pub unsafe fn stack_guard_offset() -> i32 { Self::STACK_GUARD_OFFSET.wrapping_sub(Self::ISOLATE_ROOT_BIAS as i32) }
 
     #[inline]
-    pub unsafe fn stack_is_iterable_address(this: *const Self) -> usize {
-        &raw const (*this).stack_is_iterable as usize
-    }
+    pub unsafe fn stack_is_iterable_address(&self) -> usize { self.stack_is_iterable.p().raw() as usize }
 
     #[inline]
     pub unsafe fn stack_is_iterable_offset() -> i32 {
@@ -1266,9 +1238,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn stress_deopt_count_address(this: *const Self) -> usize {
-        &raw const (*this).stress_deopt_count as usize
-    }
+    pub unsafe fn stress_deopt_count_address(&self) -> usize { self.stress_deopt_count.p().raw() as usize }
 
     #[inline]
     pub unsafe fn stress_deopt_count_offset() -> i32 {
@@ -1276,9 +1246,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn tables_alignment_padding_address(this: *const Self) -> usize {
-        &raw const (*this).tables_alignment_padding as usize
-    }
+    pub unsafe fn tables_alignment_padding_address(&self) -> usize { self.tables_alignment_padding.p().raw() as usize }
 
     #[inline]
     pub unsafe fn tables_alignment_padding_offset() -> i32 {
@@ -1286,7 +1254,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn thread_local_top_address(this: *const Self) -> usize { &raw const (*this).thread_local_top as usize }
+    pub unsafe fn thread_local_top_address(&self) -> usize { self.thread_local_top.p().raw() as usize }
 
     #[inline]
     pub unsafe fn thread_local_top_offset() -> i32 {
@@ -1294,9 +1262,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn trusted_cage_base_address(this: *const Self) -> usize {
-        &raw const (*this).trusted_cage_base as usize
-    }
+    pub unsafe fn trusted_cage_base_address(&self) -> usize { self.trusted_cage_base.p().raw() as usize }
 
     #[inline]
     pub unsafe fn trusted_cage_base_offset() -> i32 {
@@ -1304,8 +1270,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn trusted_pointer_publishing_scope_address(this: *const Self) -> usize {
-        &raw const (*this).trusted_pointer_publishing_scope as usize
+    pub unsafe fn trusted_pointer_publishing_scope_address(&self) -> usize {
+        self.trusted_pointer_publishing_scope.p().raw() as usize
     }
 
     #[inline]
@@ -1314,9 +1280,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn trusted_pointer_table_address(this: *const Self) -> usize {
-        &raw const (*this).trusted_pointer_table as usize
-    }
+    pub unsafe fn trusted_pointer_table_address(&self) -> usize { self.trusted_pointer_table.p().raw() as usize }
 
     #[inline]
     pub unsafe fn trusted_pointer_table_offset() -> i32 {
@@ -1324,9 +1288,7 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn uses_shared_heap_flag_address(this: *const Self) -> usize {
-        &raw const (*this).uses_shared_heap_flag as usize
-    }
+    pub unsafe fn uses_shared_heap_flag_address(&self) -> usize { self.uses_shared_heap_flag.p().raw() as usize }
 
     #[inline]
     pub unsafe fn uses_shared_heap_flag_offset() -> i32 {
@@ -1334,8 +1296,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn c_entry_fp_address(this: *const Self) -> usize {
-        Self::thread_local_top_address(this).wrapping_add(offset_of!(ThreadLocalTop, c_entry_fp))
+    pub unsafe fn c_entry_fp_address(&self) -> usize {
+        self.thread_local_top_address().wrapping_add(offset_of!(ThreadLocalTop, c_entry_fp))
     }
 
     #[inline]
@@ -1344,8 +1306,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn c_function_address(this: *const Self) -> usize {
-        Self::thread_local_top_address(this).wrapping_add(offset_of!(ThreadLocalTop, c_function))
+    pub unsafe fn c_function_address(&self) -> usize {
+        self.thread_local_top_address().wrapping_add(offset_of!(ThreadLocalTop, c_function))
     }
 
     #[inline]
@@ -1354,8 +1316,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn central_stack_limit_address(this: *const Self) -> usize {
-        Self::thread_local_top_address(this).wrapping_add(offset_of!(ThreadLocalTop, central_stack_limit))
+    pub unsafe fn central_stack_limit_address(&self) -> usize {
+        self.thread_local_top_address().wrapping_add(offset_of!(ThreadLocalTop, central_stack_limit))
     }
 
     #[inline]
@@ -1364,8 +1326,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn central_stack_sp_address(this: *const Self) -> usize {
-        Self::thread_local_top_address(this).wrapping_add(offset_of!(ThreadLocalTop, central_stack_sp))
+    pub unsafe fn central_stack_sp_address(&self) -> usize {
+        self.thread_local_top_address().wrapping_add(offset_of!(ThreadLocalTop, central_stack_sp))
     }
 
     #[inline]
@@ -1374,8 +1336,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn context_address(this: *const Self) -> usize {
-        Self::thread_local_top_address(this).wrapping_add(offset_of!(ThreadLocalTop, context))
+    pub unsafe fn context_address(&self) -> usize {
+        self.thread_local_top_address().wrapping_add(offset_of!(ThreadLocalTop, context))
     }
 
     #[inline]
@@ -1384,8 +1346,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn entered_context_capacity_address(this: *const Self) -> usize {
-        Self::handle_scope_implementer_address(this).wrapping_add(
+    pub unsafe fn entered_context_capacity_address(&self) -> usize {
+        self.handle_scope_implementer_address().wrapping_add(
             HandleScopeImplementer::ENTERED_CONTEXTS_OFFSET.wrapping_add(*CAPACITY_OFFSET.p()) as i32 as usize,
         )
     }
@@ -1397,8 +1359,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn entered_context_count_address(this: *const Self) -> usize {
-        Self::handle_scope_implementer_address(this).wrapping_add(HandleScopeImplementer::ENTERED_CONTEXTS_OFFSET.wrapping_add(*SIZE_OFFSET.p()) as i32 as usize)
+    pub unsafe fn entered_context_count_address(&self) -> usize {
+        self.handle_scope_implementer_address().wrapping_add(HandleScopeImplementer::ENTERED_CONTEXTS_OFFSET.wrapping_add(*SIZE_OFFSET.p()) as i32 as usize)
     }
 
     #[inline]
@@ -1408,8 +1370,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn entered_context_data_address(this: *const Self) -> usize {
-        Self::handle_scope_implementer_address(this).wrapping_add(HandleScopeImplementer::ENTERED_CONTEXTS_OFFSET.wrapping_add(*DATA_OFFSET.p()) as i32 as usize)
+    pub unsafe fn entered_context_data_address(&self) -> usize {
+        self.handle_scope_implementer_address().wrapping_add(HandleScopeImplementer::ENTERED_CONTEXTS_OFFSET.wrapping_add(*DATA_OFFSET.p()) as i32 as usize)
     }
 
     #[inline]
@@ -1419,8 +1381,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn exception_address(this: *const Self) -> usize {
-        Self::thread_local_top_address(this).wrapping_add(offset_of!(ThreadLocalTop, exception))
+    pub unsafe fn exception_address(&self) -> usize {
+        self.thread_local_top_address().wrapping_add(offset_of!(ThreadLocalTop, exception))
     }
 
     #[inline]
@@ -1429,8 +1391,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn handle_scope_level_address(this: *const Self) -> usize {
-        Self::handle_scope_data_address(this).wrapping_add(offset_of!(HandleScopeData, level_))
+    pub unsafe fn handle_scope_level_address(&self) -> usize {
+        self.handle_scope_data_address().wrapping_add(offset_of!(HandleScopeData, level_))
     }
 
     #[inline]
@@ -1439,8 +1401,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn handle_scope_limit_address(this: *const Self) -> usize {
-        Self::handle_scope_data_address(this).wrapping_add(offset_of!(HandleScopeData, limit))
+    pub unsafe fn handle_scope_limit_address(&self) -> usize {
+        self.handle_scope_data_address().wrapping_add(offset_of!(HandleScopeData, limit))
     }
 
     #[inline]
@@ -1449,8 +1411,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn handle_scope_next_address(this: *const Self) -> usize {
-        Self::handle_scope_data_address(this).wrapping_add(offset_of!(HandleScopeData, next))
+    pub unsafe fn handle_scope_next_address(&self) -> usize {
+        self.handle_scope_data_address().wrapping_add(offset_of!(HandleScopeData, next))
     }
 
     #[inline]
@@ -1459,8 +1421,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn handler_address(this: *const Self) -> usize {
-        Self::thread_local_top_address(this).wrapping_add(offset_of!(ThreadLocalTop, handler))
+    pub unsafe fn handler_address(&self) -> usize {
+        self.thread_local_top_address().wrapping_add(offset_of!(ThreadLocalTop, handler))
     }
 
     #[inline]
@@ -1469,8 +1431,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn is_on_central_stack_flag_address(this: *const Self) -> usize {
-        Self::thread_local_top_address(this).wrapping_add(offset_of!(ThreadLocalTop, is_on_central_stack_flag))
+    pub unsafe fn is_on_central_stack_flag_address(&self) -> usize {
+        self.thread_local_top_address().wrapping_add(offset_of!(ThreadLocalTop, is_on_central_stack_flag))
     }
 
     #[inline]
@@ -1479,14 +1441,14 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn isolate_address_address(this: *const Self) -> usize { Self::isolate_data_address(this) }
+    pub unsafe fn isolate_address_address(&self) -> usize { self.isolate_data_address() }
 
     #[inline]
     pub unsafe fn isolate_address_offset() -> i32 { Self::isolate_data_offset() }
 
     #[inline]
-    pub unsafe fn js_entry_sp_address(this: *const Self) -> usize {
-        Self::thread_local_top_address(this).wrapping_add(offset_of!(ThreadLocalTop, js_entry_sp))
+    pub unsafe fn js_entry_sp_address(&self) -> usize {
+        self.thread_local_top_address().wrapping_add(offset_of!(ThreadLocalTop, js_entry_sp))
     }
 
     #[inline]
@@ -1495,16 +1457,16 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn jslimit_address(this: *const Self) -> usize {
-        Self::stack_guard_address(this).wrapping_add(StackGuard::jslimit_offset() as usize)
+    pub unsafe fn jslimit_address(&self) -> usize {
+        self.stack_guard_address().wrapping_add(StackGuard::jslimit_offset() as usize)
     }
 
     #[inline]
     pub unsafe fn jslimit_offset() -> i32 { Self::stack_guard_offset().wrapping_add(StackGuard::jslimit_offset()) }
 
     #[inline]
-    pub unsafe fn last_entered_context_address(this: *const Self) -> usize {
-        Self::thread_local_top_address(this).wrapping_add(offset_of!(ThreadLocalTop, last_entered_context))
+    pub unsafe fn last_entered_context_address(&self) -> usize {
+        self.thread_local_top_address().wrapping_add(offset_of!(ThreadLocalTop, last_entered_context))
     }
 
     #[inline]
@@ -1513,8 +1475,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn new_allocation_info_limit_address(this: *const Self) -> usize {
-        Self::new_allocation_info_address(this).wrapping_add(LinearAllocationArea::limit_offset() as usize)
+    pub unsafe fn new_allocation_info_limit_address(&self) -> usize {
+        self.new_allocation_info_address().wrapping_add(LinearAllocationArea::limit_offset() as usize)
     }
 
     #[inline]
@@ -1523,8 +1485,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn new_allocation_info_start_address(this: *const Self) -> usize {
-        Self::new_allocation_info_address(this).wrapping_add(LinearAllocationArea::start_offset() as usize)
+    pub unsafe fn new_allocation_info_start_address(&self) -> usize {
+        self.new_allocation_info_address().wrapping_add(LinearAllocationArea::start_offset() as usize)
     }
 
     #[inline]
@@ -1533,8 +1495,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn new_allocation_info_top_address(this: *const Self) -> usize {
-        Self::new_allocation_info_address(this).wrapping_add(LinearAllocationArea::top_offset() as usize)
+    pub unsafe fn new_allocation_info_top_address(&self) -> usize {
+        self.new_allocation_info_address().wrapping_add(LinearAllocationArea::top_offset() as usize)
     }
 
     #[inline]
@@ -1543,8 +1505,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn no_heap_write_interrupt_request_address(this: *const Self) -> usize {
-        Self::stack_guard_address(this).wrapping_add(StackGuard::no_heap_write_interrupt_request_offset() as usize)
+    pub unsafe fn no_heap_write_interrupt_request_address(&self) -> usize {
+        self.stack_guard_address().wrapping_add(StackGuard::no_heap_write_interrupt_request_offset() as usize)
     }
 
     #[inline]
@@ -1553,8 +1515,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn num_frames_above_pending_handler_address(this: *const Self) -> usize {
-        Self::thread_local_top_address(this).wrapping_add(offset_of!(ThreadLocalTop, num_frames_above_pending_handler))
+    pub unsafe fn num_frames_above_pending_handler_address(&self) -> usize {
+        self.thread_local_top_address().wrapping_add(offset_of!(ThreadLocalTop, num_frames_above_pending_handler))
     }
 
     #[inline]
@@ -1564,8 +1526,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn old_allocation_info_limit_address(this: *const Self) -> usize {
-        Self::old_allocation_info_address(this).wrapping_add(LinearAllocationArea::limit_offset() as usize)
+    pub unsafe fn old_allocation_info_limit_address(&self) -> usize {
+        self.old_allocation_info_address().wrapping_add(LinearAllocationArea::limit_offset() as usize)
     }
 
     #[inline]
@@ -1574,8 +1536,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn old_allocation_info_start_address(this: *const Self) -> usize {
-        Self::old_allocation_info_address(this).wrapping_add(LinearAllocationArea::start_offset() as usize)
+    pub unsafe fn old_allocation_info_start_address(&self) -> usize {
+        self.old_allocation_info_address().wrapping_add(LinearAllocationArea::start_offset() as usize)
     }
 
     #[inline]
@@ -1584,8 +1546,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn old_allocation_info_top_address(this: *const Self) -> usize {
-        Self::old_allocation_info_address(this).wrapping_add(LinearAllocationArea::top_offset() as usize)
+    pub unsafe fn old_allocation_info_top_address(&self) -> usize {
+        self.old_allocation_info_address().wrapping_add(LinearAllocationArea::top_offset() as usize)
     }
 
     #[inline]
@@ -1594,8 +1556,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn pending_handler_constant_pool_address(this: *const Self) -> usize {
-        Self::thread_local_top_address(this).wrapping_add(offset_of!(ThreadLocalTop, pending_handler_constant_pool))
+    pub unsafe fn pending_handler_constant_pool_address(&self) -> usize {
+        self.thread_local_top_address().wrapping_add(offset_of!(ThreadLocalTop, pending_handler_constant_pool))
     }
 
     #[inline]
@@ -1604,8 +1566,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn pending_handler_context_address(this: *const Self) -> usize {
-        Self::thread_local_top_address(this).wrapping_add(offset_of!(ThreadLocalTop, pending_handler_context))
+    pub unsafe fn pending_handler_context_address(&self) -> usize {
+        self.thread_local_top_address().wrapping_add(offset_of!(ThreadLocalTop, pending_handler_context))
     }
 
     #[inline]
@@ -1614,8 +1576,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn pending_handler_entrypoint_address(this: *const Self) -> usize {
-        Self::thread_local_top_address(this).wrapping_add(offset_of!(ThreadLocalTop, pending_handler_entrypoint))
+    pub unsafe fn pending_handler_entrypoint_address(&self) -> usize {
+        self.thread_local_top_address().wrapping_add(offset_of!(ThreadLocalTop, pending_handler_entrypoint))
     }
 
     #[inline]
@@ -1624,8 +1586,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn pending_handler_fp_address(this: *const Self) -> usize {
-        Self::thread_local_top_address(this).wrapping_add(offset_of!(ThreadLocalTop, pending_handler_fp))
+    pub unsafe fn pending_handler_fp_address(&self) -> usize {
+        self.thread_local_top_address().wrapping_add(offset_of!(ThreadLocalTop, pending_handler_fp))
     }
 
     #[inline]
@@ -1634,8 +1596,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn pending_handler_sp_address(this: *const Self) -> usize {
-        Self::thread_local_top_address(this).wrapping_add(offset_of!(ThreadLocalTop, pending_handler_sp))
+    pub unsafe fn pending_handler_sp_address(&self) -> usize {
+        self.thread_local_top_address().wrapping_add(offset_of!(ThreadLocalTop, pending_handler_sp))
     }
 
     #[inline]
@@ -1644,8 +1606,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn pending_message_address(this: *const Self) -> usize {
-        Self::thread_local_top_address(this).wrapping_add(offset_of!(ThreadLocalTop, pending_message))
+    pub unsafe fn pending_message_address(&self) -> usize {
+        self.thread_local_top_address().wrapping_add(offset_of!(ThreadLocalTop, pending_message))
     }
 
     #[inline]
@@ -1654,8 +1616,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn real_jslimit_address(this: *const Self) -> usize {
-        Self::stack_guard_address(this).wrapping_add(StackGuard::real_jslimit_offset() as usize)
+    pub unsafe fn real_jslimit_address(&self) -> usize {
+        self.stack_guard_address().wrapping_add(StackGuard::real_jslimit_offset() as usize)
     }
 
     #[inline]
@@ -1664,8 +1626,8 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn topmost_script_having_context_address(this: *const Self) -> usize {
-        Self::thread_local_top_address(this).wrapping_add(offset_of!(ThreadLocalTop, topmost_script_having_context))
+    pub unsafe fn topmost_script_having_context_address(&self) -> usize {
+        self.thread_local_top_address().wrapping_add(offset_of!(ThreadLocalTop, topmost_script_having_context))
     }
 
     #[inline]
@@ -1696,159 +1658,145 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn new_allocation_info(this: *mut Self) -> *mut LinearAllocationArea {
-        &raw mut (*this).new_allocation_info
-    }
+    pub unsafe fn new_allocation_info(&self) -> Ptr<LinearAllocationArea> { self.new_allocation_info.p() }
 
     #[inline]
-    pub unsafe fn old_allocation_info(this: *mut Self) -> *mut LinearAllocationArea {
-        &raw mut (*this).old_allocation_info
-    }
+    pub unsafe fn old_allocation_info(&self) -> Ptr<LinearAllocationArea> { self.old_allocation_info.p() }
 
     #[inline]
-    pub unsafe fn fast_c_call_caller_fp(this: *const Self) -> usize { (*this).fast_c_call_caller_fp }
+    pub unsafe fn fast_c_call_caller_fp(&self) -> usize { self.fast_c_call_caller_fp }
 
     #[inline]
-    pub unsafe fn fast_c_call_caller_pc(this: *const Self) -> usize { (*this).fast_c_call_caller_pc }
+    pub unsafe fn fast_c_call_caller_pc(&self) -> usize { self.fast_c_call_caller_pc }
 
     #[inline]
-    pub unsafe fn fast_api_call_target(this: *const Self) -> usize { (*this).fast_api_call_target }
+    pub unsafe fn fast_api_call_target(&self) -> usize { self.fast_api_call_target }
 
     /// The value of kPointerCageBaseRegister.
     #[inline]
-    pub unsafe fn cage_base(this: *const Self) -> usize { (*this).cage_base }
+    pub unsafe fn cage_base(&self) -> usize { self.cage_base }
 
     #[inline]
-    pub unsafe fn stack_guard(this: *mut Self) -> *mut StackGuard { &raw mut (*this).stack_guard }
+    pub unsafe fn stack_guard(&self) -> Ptr<StackGuard> { self.stack_guard.p() }
 
     #[inline]
-    pub unsafe fn regexp_static_result_offsets_vector(this: *const Self) -> *mut i32 {
-        (*this).regexp_static_result_offsets_vector
+    pub unsafe fn regexp_static_result_offsets_vector(&self) -> Ptr<i32> { self.regexp_static_result_offsets_vector }
+
+    #[inline]
+    pub unsafe fn set_regexp_static_result_offsets_vector(&self, value: Ptr<i32>) {
+        self.m().regexp_static_result_offsets_vector = value;
     }
 
     #[inline]
-    pub unsafe fn set_regexp_static_result_offsets_vector(this: *mut Self, value: *mut i32) {
-        (*this).regexp_static_result_offsets_vector = value;
+    pub unsafe fn builtin_tier0_entry_table(&self) -> Ptr<usize> { self.builtin_tier0_entry_table.p().cast() }
+
+    #[inline]
+    pub unsafe fn builtin_tier0_table(&self) -> Ptr<usize> { self.builtin_tier0_table.p().cast() }
+
+    #[inline]
+    pub unsafe fn roots_mut(&self) -> Ptr<RootsTable> { self.roots_table.p() }
+
+    #[inline]
+    pub unsafe fn regexp_exec_vector_argument(&self) -> usize { self.regexp_exec_vector_argument }
+
+    #[inline]
+    pub unsafe fn continuation_preserved_embedder_data(&self) -> TaggedObject {
+        self.continuation_preserved_embedder_data
     }
 
     #[inline]
-    pub unsafe fn builtin_tier0_entry_table(this: *mut Self) -> *mut usize {
-        &raw mut (*this).builtin_tier0_entry_table as *mut usize
+    pub unsafe fn continuation_preserved_embedder_data_handle(&self) -> Handle<Object> {
+        Handle::with_location(self.continuation_preserved_embedder_data.p().cast())
     }
 
     #[inline]
-    pub unsafe fn builtin_tier0_table(this: *mut Self) -> *mut usize {
-        &raw mut (*this).builtin_tier0_table as *mut usize
+    pub unsafe fn set_continuation_preserved_embedder_data(&self, data: TaggedObject) {
+        self.m().continuation_preserved_embedder_data = data;
     }
 
     #[inline]
-    pub unsafe fn roots_mut(this: *mut Self) -> *mut RootsTable { &raw mut (*this).roots_table }
-
-    #[inline]
-    pub unsafe fn regexp_exec_vector_argument(this: *const Self) -> usize { (*this).regexp_exec_vector_argument }
-
-    #[inline]
-    pub unsafe fn continuation_preserved_embedder_data(this: *const Self) -> TaggedObject {
-        (*this).continuation_preserved_embedder_data
+    pub unsafe fn set_current_microtask_queue(&self, queue: Ptr<MicrotaskQueue>) {
+        self.m().current_microtask_queue = queue;
     }
 
     #[inline]
-    pub unsafe fn continuation_preserved_embedder_data_handle(this: *mut Self) -> Handle<Object> {
-        Handle::with_location(&raw mut (*this).continuation_preserved_embedder_data as *mut usize)
-    }
+    pub unsafe fn roots(&self) -> Ptr<RootsTable> { self.roots_table.p() }
 
     #[inline]
-    pub unsafe fn set_continuation_preserved_embedder_data(this: *mut Self, data: TaggedObject) {
-        (*this).continuation_preserved_embedder_data = data;
-    }
+    pub unsafe fn external_reference_table(&self) -> Ptr<ExternalReferenceTable> { self.external_reference_table.p() }
 
     #[inline]
-    pub unsafe fn set_current_microtask_queue(this: *mut Self, queue: *mut MicrotaskQueue) {
-        (*this).current_microtask_queue = queue;
-    }
+    pub unsafe fn handle_scope_implementer(&self) -> Ptr<HandleScopeImplementer> { self.handle_scope_implementer.p() }
 
     #[inline]
-    pub unsafe fn roots(this: *const Self) -> *const RootsTable { &raw const (*this).roots_table }
+    pub unsafe fn builtin_entry_table(&self) -> Ptr<usize> { self.builtin_entry_table.p().cast() }
 
     #[inline]
-    pub unsafe fn external_reference_table(this: *mut Self) -> *mut ExternalReferenceTable {
-        &raw mut (*this).external_reference_table
-    }
+    pub unsafe fn builtin_table(&self) -> Ptr<usize> { self.builtin_table.p().cast() }
 
     #[inline]
-    pub unsafe fn handle_scope_implementer(this: *mut Self) -> *mut HandleScopeImplementer {
-        &raw mut (*this).handle_scope_implementer
-    }
+    pub unsafe fn active_stack(&self) -> Ptr<StackMemory> { self.active_stack }
 
     #[inline]
-    pub unsafe fn builtin_entry_table(this: *mut Self) -> *mut usize {
-        &raw mut (*this).builtin_entry_table as *mut usize
-    }
+    pub unsafe fn set_active_stack(&self, stack: Ptr<StackMemory>) { self.m().active_stack = stack; }
 
     #[inline]
-    pub unsafe fn builtin_table(this: *mut Self) -> *mut usize { &raw mut (*this).builtin_table as *mut usize }
+    pub unsafe fn active_suspender(&self) -> Tagged<WasmSuspenderObject> { self.active_suspender }
 
     #[inline]
-    pub unsafe fn active_stack(this: *mut Self) -> *mut StackMemory { (*this).active_stack }
-
-    #[inline]
-    pub unsafe fn set_active_stack(this: *mut Self, stack: *mut StackMemory) { (*this).active_stack = stack; }
-
-    #[inline]
-    pub unsafe fn active_suspender(this: *mut Self) -> Tagged<WasmSuspenderObject> { (*this).active_suspender }
-
-    #[inline]
-    pub unsafe fn set_active_suspender(this: *mut Self, v: Tagged<WasmSuspenderObject>) {
-        (*this).active_suspender = v;
-    }
+    pub unsafe fn set_active_suspender(&self, v: Tagged<WasmSuspenderObject>) { self.m().active_suspender = v; }
 
     /// Accessors for storage of raw arguments for runtime functions.
     #[inline]
     // DCHECK_LT(index, GetRawArgumentCount());
-    pub unsafe fn get_raw_argument<T: Copy>(this: *const Self, index: u32) -> T {
-        *(&raw const (*(&raw const (*this).raw_arguments as *const RawArgument).offset(index as isize)).storage
-            as *const T)
+    pub unsafe fn get_raw_argument<T: Copy>(&self, index: u32) -> T {
+        *self.raw_arguments.p().cast::<RawArgument>().offset(index as isize).storage.p().cast::<T>()
     }
 
     #[inline]
-    pub unsafe fn allocation_site_cache(this: *const Self) -> *mut AllocationSiteCache { (*this).allocation_site_cache }
+    pub unsafe fn debug_hook_on_function_call(&self) -> bool { self.debug_hook_on_function_call != 0 }
 
     #[inline]
-    pub unsafe fn set_allocation_site_cache(this: *mut Self, cache: *mut AllocationSiteCache) {
-        (*this).allocation_site_cache = cache;
+    pub unsafe fn set_debug_hook_on_function_call(&self, value: bool) {
+        self.m().debug_hook_on_function_call = value as u8;
+    }
+
+    #[inline]
+    pub unsafe fn allocation_site_cache(&self) -> Ptr<AllocationSiteCache> { self.allocation_site_cache }
+
+    #[inline]
+    pub unsafe fn set_allocation_site_cache(&self, cache: Ptr<AllocationSiteCache>) {
+        self.m().allocation_site_cache = cache;
     }
 
     #[inline]
     // DCHECK(stack_is_iterable == 0 || stack_is_iterable == 1);
-    pub unsafe fn stack_is_iterable(this: *const Self) -> bool { (*this).stack_is_iterable != 0 }
+    pub unsafe fn stack_is_iterable(&self) -> bool { self.stack_is_iterable != 0 }
 
     #[inline]
-    pub unsafe fn is_marking(this: *const Self) -> bool { Self::is_any_marking_active(this) }
+    pub unsafe fn is_marking(&self) -> bool { self.is_any_marking_active() }
 
     #[inline]
-    pub unsafe fn is_local_marking(this: *const Self) -> bool {
+    pub unsafe fn is_local_marking(&self) -> bool {
         !bitand_3(
-            (*this).is_marking_flag,
+            self.is_marking_flag,
             bitor(IsolateMarkingFlag::LocalMajorMarking, IsolateMarkingFlag::LocalMinorMarking),
         )
         .eq_2(IsolateMarkingFlag::NoMarking)
     }
 
     #[inline]
-    pub unsafe fn is_shared_marking(this: *const Self) -> bool {
-        (*this)
-            .is_marking_flag
+    pub unsafe fn is_shared_marking(&self) -> bool {
+        self.is_marking_flag
             .contains(IsolateMarkingFlags::from_flag_isolate_marking_flag(IsolateMarkingFlag::SharedMarking))
     }
 
     #[inline]
-    pub unsafe fn is_any_marking_active(this: *const Self) -> bool {
-        !(*this).is_marking_flag.eq_2(IsolateMarkingFlag::NoMarking)
-    }
+    pub unsafe fn is_any_marking_active(&self) -> bool { !self.is_marking_flag.eq_2(IsolateMarkingFlag::NoMarking) }
 
     #[inline]
-    pub unsafe fn set_marking_flag(this: *mut Self, flag: IsolateMarkingFlag, value: bool) {
-        IsolateMarkingFlags::set(&raw mut (*this).is_marking_flag, flag, value);
+    pub unsafe fn set_marking_flag(&self, flag: IsolateMarkingFlag, value: bool) {
+        self.is_marking_flag.set(flag, value);
     }
 
     #[inline]
@@ -1902,6 +1850,7 @@ impl IsolateData {
             IsolateFieldId::ActiveSuspender => Self::active_suspender_offset(),
             IsolateFieldId::DateCacheStamp => Self::date_cache_stamp_offset(),
             IsolateFieldId::IsDateCacheUsed => Self::is_date_cache_used_offset(),
+            IsolateFieldId::DebugHookOnFunctionCall => Self::debug_hook_on_function_call_offset(),
             IsolateFieldId::DefaultLocaleMayRequireSpecialCaseMapping => {
                 Self::default_locale_may_require_special_case_mapping_offset()
             }
@@ -1947,99 +1896,98 @@ impl IsolateData {
     }
 
     #[inline]
-    pub unsafe fn get_address(this: *const Self, id: IsolateFieldId) -> usize {
+    pub unsafe fn get_address(&self, id: IsolateFieldId) -> usize {
         match id {
-            IsolateFieldId::CageBase => Self::cage_base_address(this),
-            IsolateFieldId::StackGuard => Self::stack_guard_address(this),
-            IsolateFieldId::IsMarkingFlag => Self::is_marking_flag_address(this),
-            IsolateFieldId::IsMarkingFlagPadding => Self::is_marking_flag_padding_address(this),
-            IsolateFieldId::IsSharedSpaceIsolateFlag => Self::is_shared_space_isolate_flag_address(this),
-            IsolateFieldId::UsesSharedHeapFlag => Self::uses_shared_heap_flag_address(this),
-            IsolateFieldId::ExecutionMode => Self::execution_mode_address(this),
-            IsolateFieldId::StackIsIterable => Self::stack_is_iterable_address(this),
-            IsolateFieldId::ErrorMessageParam => Self::error_message_param_address(this),
-            IsolateFieldId::HasLazyClosures => Self::has_lazy_closures_address(this),
-            IsolateFieldId::TablesAlignmentPadding => Self::tables_alignment_padding_address(this),
-            IsolateFieldId::RegExpStaticResultOffsetsVector => Self::regexp_static_result_offsets_vector_address(this),
-            IsolateFieldId::BuiltinTier0EntryTable => Self::builtin_tier0_entry_table_address(this),
-            IsolateFieldId::BuiltinsTier0Table => Self::builtin_tier0_table_address(this),
-            IsolateFieldId::NewAllocationInfo => Self::new_allocation_info_address(this),
-            IsolateFieldId::OldAllocationInfo => Self::old_allocation_info_address(this),
-            IsolateFieldId::LastYoungAllocation => Self::last_young_allocation_address(this),
-            IsolateFieldId::KkFastCCallAlignmentPaddingOffset => Self::fast_c_call_alignment_padding_address(this),
-            IsolateFieldId::FastCCallCallerPC => Self::fast_c_call_caller_pc_address(this),
-            IsolateFieldId::FastCCallCallerFP => Self::fast_c_call_caller_fp_address(this),
-            IsolateFieldId::FastApiCallTarget => Self::fast_api_call_target_address(this),
-            IsolateFieldId::LongTaskStatsCounter => Self::long_task_stats_counter_address(this),
-            IsolateFieldId::ThreadLocalTop => Self::thread_local_top_address(this),
-            IsolateFieldId::HandleScopeData => Self::handle_scope_data_address(this),
-            IsolateFieldId::HandleScopeImplementer => Self::handle_scope_implementer_address(this),
-            IsolateFieldId::EmbedderData => Self::embedder_data_address(this),
-            IsolateFieldId::ExternalPointerTable => Self::external_pointer_table_address(this),
-            IsolateFieldId::SharedExternalPointerTable => Self::shared_external_pointer_table_address(this),
-            IsolateFieldId::CppHeapPointerTable => Self::cpp_heap_pointer_table_address(this),
-            IsolateFieldId::TrustedCageBase => Self::trusted_cage_base_address(this),
-            IsolateFieldId::TrustedPointerTable => Self::trusted_pointer_table_address(this),
-            IsolateFieldId::SharedTrustedPointerTable => Self::shared_trusted_pointer_table_address(this),
-            IsolateFieldId::TrustedPointerPublishingScope => Self::trusted_pointer_publishing_scope_address(this),
-            IsolateFieldId::JSDispatchTable => Self::js_dispatch_table_address(this),
-            IsolateFieldId::ApiCallbackThunkArgument => Self::api_callback_thunk_argument_address(this),
-            IsolateFieldId::RegexpExecVectorArgument => Self::regexp_exec_vector_argument_address(this),
-            IsolateFieldId::ContinuationPreservedEmbedderData => {
-                Self::continuation_preserved_embedder_data_address(this)
-            }
-            IsolateFieldId::CurrentMicrotaskQueue => Self::current_microtask_queue_address(this),
-            IsolateFieldId::CurrentMicrotaskNativeContext => Self::current_microtask_native_context_address(this),
-            IsolateFieldId::AllocationSiteCache => Self::allocation_site_cache_address(this),
-            IsolateFieldId::RootsTable => Self::roots_table_address(this),
-            IsolateFieldId::ExternalReferenceTable => Self::external_reference_table_address(this),
-            IsolateFieldId::BuiltinEntryTable => Self::builtin_entry_table_address(this),
-            IsolateFieldId::BuiltinTable => Self::builtin_table_address(this),
-            IsolateFieldId::ActiveStack => Self::active_stack_address(this),
-            IsolateFieldId::ActiveSuspender => Self::active_suspender_address(this),
-            IsolateFieldId::DateCacheStamp => Self::date_cache_stamp_address(this),
-            IsolateFieldId::IsDateCacheUsed => Self::is_date_cache_used_address(this),
+            IsolateFieldId::CageBase => self.cage_base_address(),
+            IsolateFieldId::StackGuard => self.stack_guard_address(),
+            IsolateFieldId::IsMarkingFlag => self.is_marking_flag_address(),
+            IsolateFieldId::IsMarkingFlagPadding => self.is_marking_flag_padding_address(),
+            IsolateFieldId::IsSharedSpaceIsolateFlag => self.is_shared_space_isolate_flag_address(),
+            IsolateFieldId::UsesSharedHeapFlag => self.uses_shared_heap_flag_address(),
+            IsolateFieldId::ExecutionMode => self.execution_mode_address(),
+            IsolateFieldId::StackIsIterable => self.stack_is_iterable_address(),
+            IsolateFieldId::ErrorMessageParam => self.error_message_param_address(),
+            IsolateFieldId::HasLazyClosures => self.has_lazy_closures_address(),
+            IsolateFieldId::TablesAlignmentPadding => self.tables_alignment_padding_address(),
+            IsolateFieldId::RegExpStaticResultOffsetsVector => self.regexp_static_result_offsets_vector_address(),
+            IsolateFieldId::BuiltinTier0EntryTable => self.builtin_tier0_entry_table_address(),
+            IsolateFieldId::BuiltinsTier0Table => self.builtin_tier0_table_address(),
+            IsolateFieldId::NewAllocationInfo => self.new_allocation_info_address(),
+            IsolateFieldId::OldAllocationInfo => self.old_allocation_info_address(),
+            IsolateFieldId::LastYoungAllocation => self.last_young_allocation_address(),
+            IsolateFieldId::KkFastCCallAlignmentPaddingOffset => self.fast_c_call_alignment_padding_address(),
+            IsolateFieldId::FastCCallCallerPC => self.fast_c_call_caller_pc_address(),
+            IsolateFieldId::FastCCallCallerFP => self.fast_c_call_caller_fp_address(),
+            IsolateFieldId::FastApiCallTarget => self.fast_api_call_target_address(),
+            IsolateFieldId::LongTaskStatsCounter => self.long_task_stats_counter_address(),
+            IsolateFieldId::ThreadLocalTop => self.thread_local_top_address(),
+            IsolateFieldId::HandleScopeData => self.handle_scope_data_address(),
+            IsolateFieldId::HandleScopeImplementer => self.handle_scope_implementer_address(),
+            IsolateFieldId::EmbedderData => self.embedder_data_address(),
+            IsolateFieldId::ExternalPointerTable => self.external_pointer_table_address(),
+            IsolateFieldId::SharedExternalPointerTable => self.shared_external_pointer_table_address(),
+            IsolateFieldId::CppHeapPointerTable => self.cpp_heap_pointer_table_address(),
+            IsolateFieldId::TrustedCageBase => self.trusted_cage_base_address(),
+            IsolateFieldId::TrustedPointerTable => self.trusted_pointer_table_address(),
+            IsolateFieldId::SharedTrustedPointerTable => self.shared_trusted_pointer_table_address(),
+            IsolateFieldId::TrustedPointerPublishingScope => self.trusted_pointer_publishing_scope_address(),
+            IsolateFieldId::JSDispatchTable => self.js_dispatch_table_address(),
+            IsolateFieldId::ApiCallbackThunkArgument => self.api_callback_thunk_argument_address(),
+            IsolateFieldId::RegexpExecVectorArgument => self.regexp_exec_vector_argument_address(),
+            IsolateFieldId::ContinuationPreservedEmbedderData => self.continuation_preserved_embedder_data_address(),
+            IsolateFieldId::CurrentMicrotaskQueue => self.current_microtask_queue_address(),
+            IsolateFieldId::CurrentMicrotaskNativeContext => self.current_microtask_native_context_address(),
+            IsolateFieldId::AllocationSiteCache => self.allocation_site_cache_address(),
+            IsolateFieldId::RootsTable => self.roots_table_address(),
+            IsolateFieldId::ExternalReferenceTable => self.external_reference_table_address(),
+            IsolateFieldId::BuiltinEntryTable => self.builtin_entry_table_address(),
+            IsolateFieldId::BuiltinTable => self.builtin_table_address(),
+            IsolateFieldId::ActiveStack => self.active_stack_address(),
+            IsolateFieldId::ActiveSuspender => self.active_suspender_address(),
+            IsolateFieldId::DateCacheStamp => self.date_cache_stamp_address(),
+            IsolateFieldId::IsDateCacheUsed => self.is_date_cache_used_address(),
+            IsolateFieldId::DebugHookOnFunctionCall => self.debug_hook_on_function_call_address(),
             IsolateFieldId::DefaultLocaleMayRequireSpecialCaseMapping => {
-                Self::default_locale_may_require_special_case_mapping_address(this)
+                self.default_locale_may_require_special_case_mapping_address()
             }
-            IsolateFieldId::RawArgumentsPadding => Self::raw_arguments_padding_address(this),
-            IsolateFieldId::RawArguments => Self::raw_arguments_address(this),
-            IsolateFieldId::StressDeoptCount => Self::stress_deopt_count_address(this),
-            IsolateFieldId::CpuFeatures => Self::cpu_features_address(this),
-            IsolateFieldId::IsolateAddress => Self::isolate_address_address(this),
-            IsolateFieldId::Context => Self::context_address(this),
-            IsolateFieldId::LastEnteredContext => Self::last_entered_context_address(this),
-            IsolateFieldId::Exception => Self::exception_address(this),
-            IsolateFieldId::PendingMessage => Self::pending_message_address(this),
-            IsolateFieldId::TopmostScriptHavingContext => Self::topmost_script_having_context_address(this),
-            IsolateFieldId::CEntryFP => Self::c_entry_fp_address(this),
-            IsolateFieldId::Handler => Self::handler_address(this),
-            IsolateFieldId::CFunction => Self::c_function_address(this),
-            IsolateFieldId::PendingHandlerContext => Self::pending_handler_context_address(this),
-            IsolateFieldId::PendingHandlerEntrypoint => Self::pending_handler_entrypoint_address(this),
-            IsolateFieldId::PendingHandlerConstantPool => Self::pending_handler_constant_pool_address(this),
-            IsolateFieldId::PendingHandlerFP => Self::pending_handler_fp_address(this),
-            IsolateFieldId::PendingHandlerSP => Self::pending_handler_sp_address(this),
-            IsolateFieldId::NumFramesAbovePendingHandler => Self::num_frames_above_pending_handler_address(this),
-            IsolateFieldId::IsOnCentralStackFlag => Self::is_on_central_stack_flag_address(this),
-            IsolateFieldId::CentralStackSP => Self::central_stack_sp_address(this),
-            IsolateFieldId::CentralStackLimit => Self::central_stack_limit_address(this),
-            IsolateFieldId::JSEntrySP => Self::js_entry_sp_address(this),
-            IsolateFieldId::HandleScopeLevel => Self::handle_scope_level_address(this),
-            IsolateFieldId::HandleScopeNext => Self::handle_scope_next_address(this),
-            IsolateFieldId::HandleScopeLimit => Self::handle_scope_limit_address(this),
-            IsolateFieldId::EnteredContextCount => Self::entered_context_count_address(this),
-            IsolateFieldId::EnteredContextCapacity => Self::entered_context_capacity_address(this),
-            IsolateFieldId::EnteredContextData => Self::entered_context_data_address(this),
-            IsolateFieldId::NewAllocationInfoStart => Self::new_allocation_info_start_address(this),
-            IsolateFieldId::NewAllocationInfoTop => Self::new_allocation_info_top_address(this),
-            IsolateFieldId::NewAllocationInfoLimit => Self::new_allocation_info_limit_address(this),
-            IsolateFieldId::OldAllocationInfoStart => Self::old_allocation_info_start_address(this),
-            IsolateFieldId::OldAllocationInfoTop => Self::old_allocation_info_top_address(this),
-            IsolateFieldId::OldAllocationInfoLimit => Self::old_allocation_info_limit_address(this),
-            IsolateFieldId::JsLimit => Self::jslimit_address(this),
-            IsolateFieldId::RealJsLimit => Self::real_jslimit_address(this),
-            IsolateFieldId::NoHeapWriteInterruptRequest => Self::no_heap_write_interrupt_request_address(this),
+            IsolateFieldId::RawArgumentsPadding => self.raw_arguments_padding_address(),
+            IsolateFieldId::RawArguments => self.raw_arguments_address(),
+            IsolateFieldId::StressDeoptCount => self.stress_deopt_count_address(),
+            IsolateFieldId::CpuFeatures => self.cpu_features_address(),
+            IsolateFieldId::IsolateAddress => self.isolate_address_address(),
+            IsolateFieldId::Context => self.context_address(),
+            IsolateFieldId::LastEnteredContext => self.last_entered_context_address(),
+            IsolateFieldId::Exception => self.exception_address(),
+            IsolateFieldId::PendingMessage => self.pending_message_address(),
+            IsolateFieldId::TopmostScriptHavingContext => self.topmost_script_having_context_address(),
+            IsolateFieldId::CEntryFP => self.c_entry_fp_address(),
+            IsolateFieldId::Handler => self.handler_address(),
+            IsolateFieldId::CFunction => self.c_function_address(),
+            IsolateFieldId::PendingHandlerContext => self.pending_handler_context_address(),
+            IsolateFieldId::PendingHandlerEntrypoint => self.pending_handler_entrypoint_address(),
+            IsolateFieldId::PendingHandlerConstantPool => self.pending_handler_constant_pool_address(),
+            IsolateFieldId::PendingHandlerFP => self.pending_handler_fp_address(),
+            IsolateFieldId::PendingHandlerSP => self.pending_handler_sp_address(),
+            IsolateFieldId::NumFramesAbovePendingHandler => self.num_frames_above_pending_handler_address(),
+            IsolateFieldId::IsOnCentralStackFlag => self.is_on_central_stack_flag_address(),
+            IsolateFieldId::CentralStackSP => self.central_stack_sp_address(),
+            IsolateFieldId::CentralStackLimit => self.central_stack_limit_address(),
+            IsolateFieldId::JSEntrySP => self.js_entry_sp_address(),
+            IsolateFieldId::HandleScopeLevel => self.handle_scope_level_address(),
+            IsolateFieldId::HandleScopeNext => self.handle_scope_next_address(),
+            IsolateFieldId::HandleScopeLimit => self.handle_scope_limit_address(),
+            IsolateFieldId::EnteredContextCount => self.entered_context_count_address(),
+            IsolateFieldId::EnteredContextCapacity => self.entered_context_capacity_address(),
+            IsolateFieldId::EnteredContextData => self.entered_context_data_address(),
+            IsolateFieldId::NewAllocationInfoStart => self.new_allocation_info_start_address(),
+            IsolateFieldId::NewAllocationInfoTop => self.new_allocation_info_top_address(),
+            IsolateFieldId::NewAllocationInfoLimit => self.new_allocation_info_limit_address(),
+            IsolateFieldId::OldAllocationInfoStart => self.old_allocation_info_start_address(),
+            IsolateFieldId::OldAllocationInfoTop => self.old_allocation_info_top_address(),
+            IsolateFieldId::OldAllocationInfoLimit => self.old_allocation_info_limit_address(),
+            IsolateFieldId::JsLimit => self.jslimit_address(),
+            IsolateFieldId::RealJsLimit => self.real_jslimit_address(),
+            IsolateFieldId::NoHeapWriteInterruptRequest => self.no_heap_write_interrupt_request_address(),
         }
     }
 }

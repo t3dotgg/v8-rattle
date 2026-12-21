@@ -5,12 +5,15 @@
 //
 // From src/objects/js-collection-iterator-inl.h, src/objects/js-collection-iterator.h
 
-use std::marker::PhantomData;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::TaggedObject;
 use crate::src::objects::tagged_field::TaggedMember;
+use rt::{Place as _, Text as _};
+use std::marker::PhantomData;
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -19,6 +22,8 @@ pub struct JSCollectionIterator {
     pub table: TaggedMember<Object>,
     pub index: TaggedMember<Object>,
 }
+
+rt::derives!(JSCollectionIterator, base: JSObject);
 
 impl JSCollectionIterator {
     pub const HEADER_SIZE: i32 = size_of::<Self>() as i32;
@@ -43,18 +48,14 @@ pub struct OrderedHashTableIterator<Derived, TableType> {
     pub _of: PhantomData<(Derived, TableType)>,
 }
 
+rt::derives!([Derived: Copy, TableType: Copy] OrderedHashTableIterator<Derived, TableType>, base: JSCollectionIterator);
+
 impl<Derived: Copy, TableType: Copy> OrderedHashTableIterator<Derived, TableType> {
     /// Move the index forward one.
     #[inline]
-    pub unsafe fn move_next(this: *mut Self) {
-        JSCollectionIterator::set_index(
-            this as *mut JSCollectionIterator,
-            TaggedObject::from_tagged_impl(
-                Smi::from_int(
-                    Smi::to_int(JSCollectionIterator::index(this as *const JSCollectionIterator)).wrapping_add(1),
-                )
-                .base,
-            ),
+    pub unsafe fn move_next(&self) {
+        self.set_index(
+            TaggedObject::from_tagged_impl(Smi::from_int(Smi::to_int(self.index()).wrapping_add(1)).base),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
@@ -66,18 +67,18 @@ impl JSCollectionIterator {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn table(this: *const Self) -> TaggedObject { (*this).table.load_object() }
+    pub unsafe fn table(&self) -> TaggedObject { self.table.load_object() }
 
     #[inline]
-    pub unsafe fn set_table(this: *mut Self, value: TaggedObject, mode: WriteBarrierMode) {
-        <TaggedMember<Object>>::store_object(&raw mut (*this).table, &raw mut (*this).base.base.base, value, mode);
+    pub unsafe fn set_table(&self, value: TaggedObject, mode: WriteBarrierMode) {
+        self.table.store_object(self.base.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn index(this: *const Self) -> TaggedObject { (*this).index.load_object() }
+    pub unsafe fn index(&self) -> TaggedObject { self.index.load_object() }
 
     #[inline]
-    pub unsafe fn set_index(this: *mut Self, value: TaggedObject, mode: WriteBarrierMode) {
-        <TaggedMember<Object>>::store_object(&raw mut (*this).index, &raw mut (*this).base.base.base, value, mode);
+    pub unsafe fn set_index(&self, value: TaggedObject, mode: WriteBarrierMode) {
+        self.index.store_object(self.base.base.base.p(), value, mode);
     }
 }

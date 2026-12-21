@@ -8,6 +8,7 @@
 use crate::imports::dispose_33;
 use crate::lib::memory::UniquePtrStringArray;
 use crate::test_::unittests::copies::lib::map::MapValueCZString;
+use rt::{Place as _, Ptr, Text as _};
 
 /// \brief Type of the value held by a Value object.
 pub type ValueType = u32;
@@ -89,13 +90,13 @@ pub struct Value {
 #[derive(Clone, Copy)]
 pub struct CZString {
     /// actually, a prefixed string, unless policy is noDup
-    pub cstr: *const i8,
+    pub cstr: Ptr<i8>,
     pub index: u32,
 }
 
 impl CZString {
     #[inline(always)]
-    pub unsafe fn storage(&self) -> *mut StringStorage { &raw const self.index as *mut StringStorage }
+    pub unsafe fn storage(&self) -> Ptr<StringStorage> { Ptr::new(&raw const self.index as *mut StringStorage) }
 }
 
 #[repr(C)]
@@ -109,14 +110,14 @@ impl StringStorage {
     pub unsafe fn policy(&self) -> u32 { rt::bits_get(&raw const self.bits, 0, 2) as u32 }
 
     #[inline(always)]
-    pub unsafe fn set_policy(&mut self, value: u32) { rt::bits_set(&raw mut self.bits, 0, 2, value as u32) }
+    pub unsafe fn set_policy(&self, value: u32) { rt::bits_set((&raw const self.bits).cast_mut(), 0, 2, value as u32) }
 
     /// 1GB max
     #[inline(always)]
     pub unsafe fn length(&self) -> u32 { rt::bits_get(&raw const self.bits, 2, 30) as u32 }
 
     #[inline(always)]
-    pub unsafe fn set_length(&mut self, value: u32) { rt::bits_set(&raw mut self.bits, 2, 30, value as u32) }
+    pub unsafe fn set_length(&self, value: u32) { rt::bits_set((&raw const self.bits).cast_mut(), 2, 30, value as u32) }
 }
 
 // struct MemberNamesTransform
@@ -136,20 +137,22 @@ pub struct ValueHolder {
 
 impl ValueHolder {
     #[inline(always)]
-    pub unsafe fn uint(&self) -> *mut usize { &raw const self.int as *mut usize }
+    pub unsafe fn uint(&self) -> Ptr<usize> { Ptr::new(&raw const self.int as *mut usize) }
 
     #[inline(always)]
-    pub unsafe fn real(&self) -> *mut f64 { &raw const self.int as *mut f64 }
+    pub unsafe fn real(&self) -> Ptr<f64> { Ptr::new(&raw const self.int as *mut f64) }
 
     #[inline(always)]
-    pub unsafe fn bool_(&self) -> *mut bool { &raw const self.int as *mut bool }
+    pub unsafe fn bool_(&self) -> Ptr<bool> { Ptr::new(&raw const self.int as *mut bool) }
 
     /// if allocated, ptr to { unsigned, char[] }.
     #[inline(always)]
-    pub unsafe fn string(&self) -> *mut *mut i8 { &raw const self.int as *mut *mut i8 }
+    pub unsafe fn string(&self) -> Ptr<Ptr<i8>> { Ptr::new(&raw const self.int as *mut Ptr<i8>) }
 
     #[inline(always)]
-    pub unsafe fn map(&self) -> *mut *mut MapValueCZString { &raw const self.int as *mut *mut MapValueCZString }
+    pub unsafe fn map(&self) -> Ptr<Ptr<MapValueCZString>> {
+        Ptr::new(&raw const self.int as *mut Ptr<MapValueCZString>)
+    }
 }
 
 #[repr(C, align(4))]
@@ -165,14 +168,18 @@ impl ValueStruct {
     pub unsafe fn value_type(&self) -> u32 { rt::bits_get(&raw const self.bits_0, 0, 8) as u32 }
 
     #[inline(always)]
-    pub unsafe fn set_value_type(&mut self, value: u32) { rt::bits_set(&raw mut self.bits_0, 0, 8, value as u8) }
+    pub unsafe fn set_value_type(&self, value: u32) {
+        rt::bits_set((&raw const self.bits_0).cast_mut(), 0, 8, value as u8)
+    }
 
     /// Unless allocated, string must be null-terminated.
     #[inline(always)]
     pub unsafe fn allocated(&self) -> u32 { rt::bits_get(&raw const self.bits_1, 0, 1) as u32 }
 
     #[inline(always)]
-    pub unsafe fn set_allocated(&mut self, value: u32) { rt::bits_set(&raw mut self.bits_1, 0, 1, value as u8) }
+    pub unsafe fn set_allocated(&self, value: u32) {
+        rt::bits_set((&raw const self.bits_1).cast_mut(), 0, 1, value as u8)
+    }
 }
 
 #[repr(C)]

@@ -101,6 +101,7 @@ use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 #[cfg(feature = "unittests")]
 use crate::imports::{fast_int_to_buffer, fast_int_to_buffer_isize, fast_int_to_buffer_usize};
+use rt::{Place as _, Ptr, Text as _};
 
 // -----------------------------------------------------------------------------
 // AlphaNum
@@ -122,45 +123,45 @@ pub struct AlphaNum {
 impl AlphaNum {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn construct(this: *mut Self, x: i32) {
-        (*this).piece = string_view::with_value(
-            &raw mut (*this).digits as *const i8,
-            rt::ptr_diff(fast_int_to_buffer(x, &raw mut (*this).digits as *mut i8), &raw const (*this).digits[0])
+    pub unsafe fn construct(&self, x: i32) {
+        self.m().piece = string_view::with_value(
+            self.digits.p().cast(),
+            rt::ptr_diff(Ptr::new(fast_int_to_buffer(x, self.digits.p().raw() as *mut i8)), self.digits[0].p())
                 as usize,
         );
     }
 
     #[inline]
-    pub unsafe fn construct_from_u32(this: *mut Self, x: u32) {
-        (*this).piece = string_view::with_value(
-            &raw mut (*this).digits as *const i8,
-            rt::ptr_diff(fast_int_to_buffer_u32(x, &raw mut (*this).digits as *mut i8), &raw const (*this).digits[0])
-                as usize,
-        );
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn construct_from_isize(this: *mut Self, x: isize) {
-        (*this).piece = string_view::with_value(
-            &raw mut (*this).digits as *const i8,
-            rt::ptr_diff(fast_int_to_buffer_isize(x, &raw mut (*this).digits as *mut i8), &raw const (*this).digits[0])
+    pub unsafe fn construct_from_u32(&self, x: u32) {
+        self.m().piece = string_view::with_value(
+            self.digits.p().cast(),
+            rt::ptr_diff(Ptr::new(fast_int_to_buffer_u32(x, self.digits.p().raw() as *mut i8)), self.digits[0].p())
                 as usize,
         );
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn construct_from_usize(this: *mut Self, x: usize) {
-        (*this).piece = string_view::with_value(
-            &raw mut (*this).digits as *const i8,
-            rt::ptr_diff(fast_int_to_buffer_usize(x, &raw mut (*this).digits as *mut i8), &raw const (*this).digits[0])
+    pub unsafe fn construct_from_isize(&self, x: isize) {
+        self.m().piece = string_view::with_value(
+            self.digits.p().cast(),
+            rt::ptr_diff(Ptr::new(fast_int_to_buffer_isize(x, self.digits.p().raw() as *mut i8)), self.digits[0].p())
+                as usize,
+        );
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn construct_from_usize(&self, x: usize) {
+        self.m().piece = string_view::with_value(
+            self.digits.p().cast(),
+            rt::ptr_diff(Ptr::new(fast_int_to_buffer_usize(x, self.digits.p().raw() as *mut i8)), self.digits[0].p())
                 as usize,
         );
     }
 
     #[inline]
-    pub unsafe fn new(c_str: *const i8) -> Self {
+    pub unsafe fn new(c_str: Ptr<i8>) -> Self {
         Self { piece: null_safe_string_view(c_str), digits: rt::room!([i8; 32]) }
     }
 
@@ -168,32 +169,26 @@ impl AlphaNum {
     pub unsafe fn from_string_view(pc: string_view) -> Self { Self { piece: pc, digits: rt::room!([i8; 32]) } }
 
     #[inline]
-    pub unsafe fn from_string(str_: *const string) -> Self {
-        Self { piece: string::to_basic_string_view(str_), digits: rt::room!([i8; 32]) }
+    pub unsafe fn from_string(str_: Ptr<string>) -> Self {
+        Self { piece: str_.to_basic_string_view(), digits: rt::room!([i8; 32]) }
     }
 
     #[inline]
-    pub unsafe fn piece(this: *const Self) -> string_view { (*this).piece }
+    pub unsafe fn piece(&self) -> string_view { self.piece }
 }
 
 /// Support 5 or more arguments
 #[inline]
 pub unsafe fn str_append(
-    dest: *mut string,
-    a: *const AlphaNum,
-    b: *const AlphaNum,
-    c: *const AlphaNum,
-    d: *const AlphaNum,
-    e: *const AlphaNum,
+    dest: Ptr<string>,
+    a: Ptr<AlphaNum>,
+    b: Ptr<AlphaNum>,
+    c: Ptr<AlphaNum>,
+    d: Ptr<AlphaNum>,
+    e: Ptr<AlphaNum>,
 ) {
     append_pieces(
-        dest,
-        initializer_list::of(&[
-            AlphaNum::piece(a),
-            AlphaNum::piece(b),
-            AlphaNum::piece(c),
-            AlphaNum::piece(d),
-            AlphaNum::piece(e),
-        ]),
+        dest.raw(),
+        rt::same_bytes(initializer_list::of(&[a.piece(), b.piece(), c.piece(), d.piece(), e.piece()])),
     );
 }

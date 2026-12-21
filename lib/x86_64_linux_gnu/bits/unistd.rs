@@ -21,6 +21,7 @@
 use crate::imports::__read_alias;
 #[cfg(feature = "redline")]
 use crate::imports::__readlink_alias;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Read NBYTES into BUF from FD.  Return the
 /// number read, -1 for errors or 0 for EOF.
@@ -28,7 +29,10 @@ use crate::imports::__readlink_alias;
 /// This function is a cancellation point and therefore not marked with
 /// __THROW.
 #[inline(always)]
-pub unsafe fn read(__fd: i32, __buf: *mut rt::c_void, __nbytes: usize) -> isize { __read_alias(__fd, __buf, __nbytes) }
+pub unsafe fn read(__fd: i32, __buf: *mut rt::c_void, __nbytes: usize) -> isize {
+    let __buf = Ptr::new(__buf);
+    __read_alias(__fd, __buf.raw(), __nbytes)
+}
 
 /// Read the contents of the symbolic link PATH into no more than
 /// LEN bytes of BUF.  The contents are not null-terminated.
@@ -36,5 +40,7 @@ pub unsafe fn read(__fd: i32, __buf: *mut rt::c_void, __nbytes: usize) -> isize 
 #[cfg(feature = "redline")]
 #[inline(always)]
 pub unsafe fn readlink(__path: *const i8, __buf: *mut i8, __len: usize) -> isize {
-    __readlink_alias(__path, __buf, __len)
+    let __path = Ptr::new(__path);
+    let __buf = Ptr::new(__buf);
+    __readlink_alias(__path.raw(), __buf.raw(), __len)
 }

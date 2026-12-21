@@ -15,12 +15,13 @@ use crate::lib::vector::vector;
 use crate::third_party::re2::src::re2::prefilter::Prefilter;
 use crate::third_party::re2::src::re2::prefilter_tree::PrefilterTree;
 use crate::third_party::re2::src::re2::re2::{ErrorCode, RE2, RE2Options};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FilteredRE2 {
     /// All the regexps in the FilteredRE2.
-    pub re2_vec: vector<*mut RE2, allocator<*mut RE2>>,
+    pub re2_vec: vector<Ptr<RE2>, allocator<Ptr<RE2>>>,
     /// Has the FilteredRE2 been compiled using Compile()
     pub compiled: bool,
     /// An AND-OR tree of string atoms used for filtering regexps.
@@ -28,93 +29,92 @@ pub struct FilteredRE2 {
 }
 
 impl FilteredRE2 {
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).re2_vec = vector::new();
-        (*this).compiled = false;
-        let p = rt::operator_new(size_of::<PrefilterTree>()) as *mut PrefilterTree;
-        PrefilterTree::construct(p);
-        (*this).prefilter_tree = unique_ptr::with_ptr(p);
+    pub unsafe fn construct(&self) {
+        self.m().re2_vec = vector::<Ptr<RE2>, allocator<Ptr<RE2>>>::new();
+        self.m().compiled = false;
+        let p = rt::operator_new(size_of::<PrefilterTree>()).cast::<PrefilterTree>();
+        p.construct();
+        self.m().prefilter_tree = unique_ptr::<PrefilterTree, default_delete<PrefilterTree>>::with_ptr(p);
     }
 
-    pub unsafe fn construct_with_min_atom_len(this: *mut Self, min_atom_len: i32) {
-        (*this).re2_vec = vector::new();
-        (*this).compiled = false;
-        let p = rt::operator_new(size_of::<PrefilterTree>()) as *mut PrefilterTree;
-        PrefilterTree::construct_with_min_atom_len(p, min_atom_len);
-        (*this).prefilter_tree = unique_ptr::with_ptr(p);
+    pub unsafe fn construct_with_min_atom_len(&self, min_atom_len: i32) {
+        self.m().re2_vec = vector::<Ptr<RE2>, allocator<Ptr<RE2>>>::new();
+        self.m().compiled = false;
+        let p = rt::operator_new(size_of::<PrefilterTree>()).cast::<PrefilterTree>();
+        p.construct_with_min_atom_len(min_atom_len);
+        self.m().prefilter_tree = unique_ptr::<PrefilterTree, default_delete<PrefilterTree>>::with_ptr(p);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy(&self) {
         let mut i: usize = 0;
-        while i < vector::size(&raw const (*this).re2_vec) {
-            let p = *vector::index_mut(&raw mut (*this).re2_vec, i);
+        while i < self.re2_vec.size() {
+            let p = *self.re2_vec.index_mut(i);
             if !p.is_null() {
-                RE2::destroy(p);
-                rt::operator_delete(p as *mut rt::c_void);
+                p.destroy();
+                rt::operator_delete(p.cast::<rt::c_void>());
             }
             i += 1;
         }
-        unique_ptr::<PrefilterTree, default_delete<PrefilterTree>>::destroy_2::<()>(&raw mut (*this).prefilter_tree);
-        vector::destroy(&raw mut (*this).re2_vec);
+        self.prefilter_tree.destroy::<(), (), (), ()>();
+        self.re2_vec.destroy();
     }
 
     /// Movable.
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).re2_vec = vector::new_move(&raw mut (*other).re2_vec);
-        (*this).compiled = (*other).compiled;
-        (*this).prefilter_tree = unique_ptr::new_move(&raw mut (*other).prefilter_tree);
-        vector::clear(&raw mut (*other).re2_vec);
-        vector::shrink_to_fit(&raw mut (*other).re2_vec);
-        (*other).compiled = false;
-        let p = rt::operator_new(size_of::<PrefilterTree>()) as *mut PrefilterTree;
-        PrefilterTree::construct(p);
-        unique_ptr::<PrefilterTree, default_delete<PrefilterTree>>::reset::<()>(&raw mut (*other).prefilter_tree, p);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.m().re2_vec = vector::new_move(other.re2_vec.p());
+        self.m().compiled = other.compiled;
+        self.m().prefilter_tree = unique_ptr::new_move(other.prefilter_tree.p());
+        other.re2_vec.clear();
+        other.re2_vec.shrink_to_fit();
+        other.m().compiled = false;
+        other.prefilter_tree.reset::<(), (), (), ()>({
+            let p = rt::operator_new(size_of::<PrefilterTree>()).cast::<PrefilterTree>();
+            p.construct();
+            p
+        });
     }
 
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        Self::destroy(this);
-        Self::construct_move(this, other);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.destroy();
+        self.construct_move(other);
+        self.p()
     }
 
     /// Uses RE2 constructor to create a RE2 object (re). Returns
     /// re->error_code(). If error_code is other than NoError, then re is
     /// deleted and not added to re2_vec.
-    pub unsafe fn add(this: *mut Self, pattern: string_view, options: *const RE2Options, id: *mut i32) -> ErrorCode {
-        let re = rt::operator_new(size_of::<RE2>()) as *mut RE2;
-        RE2::construct_string_view(re, pattern, options);
-        let code = RE2::error_code(re);
-        if !RE2::ok(re) {
-            if RE2Options::log_errors(options) {
-                {
-                    rt::temp!(t, LogMessage);
-                    construct_with_file_and_error_tag(
-                        t.p(),
-                        c"../../third_party/re2/src/re2/filtered_re2.cc".as_ptr(),
-                        58,
-                    );
-                    rt::zeroed!(Voidify).and(shl(
-                        LogMessage::shl_i8(
-                            shl_string_view(
-                                LogMessage::shl_i8(
-                                    LogMessage::internal_stream(t.live()),
-                                    rt::literal(b"Couldn't compile regular expression, skipping: \0"),
-                                ),
-                                pattern,
-                            ),
-                            rt::literal(b" due to error \0"),
-                        ),
-                        RE2::error(re),
-                    ));
-                }
+    pub unsafe fn add(&self, pattern: string_view, options: Ptr<RE2Options>, id: Ptr<i32>) -> ErrorCode {
+        let re = rt::operator_new(size_of::<RE2>()).cast::<RE2>();
+        re.construct_string_view(pattern, options);
+        let code = re.error_code();
+        if !re.ok() {
+            if options.log_errors() {
+                rt::temp!(t, LogMessage);
+                construct_with_file_and_error_tag(
+                    t.p().raw(),
+                    c"../../third_party/re2/src/re2/filtered_re2.cc".as_ptr(),
+                    58,
+                );
+                rt::zeroed!(Voidify).and(Ptr::new(shl(
+                    (*shl_string_view(
+                        t.live()
+                            .internal_stream()
+                            .shl_i8::<48>(Ptr::new(rt::literal(b"Couldn't compile regular expression, skipping: \0")))
+                            .raw(),
+                        rt::same_bytes(pattern),
+                    ))
+                    .shl_i8::<15>(Ptr::new(rt::literal(b" due to error \0")))
+                    .raw(),
+                    re.error().raw(),
+                )));
             }
             if !re.is_null() {
-                RE2::destroy(re);
-                rt::operator_delete(re as *mut rt::c_void);
+                re.destroy();
+                rt::operator_delete(re.cast::<rt::c_void>());
             }
         } else {
-            *id = vector::size(&raw const (*this).re2_vec) as i32;
-            vector::push_back_copy(&raw mut (*this).re2_vec, re);
+            *id.m() = self.re2_vec.size() as i32;
+            self.re2_vec.push_back_copy(re);
         }
         code
     }
@@ -125,42 +125,44 @@ impl FilteredRE2 {
     /// string matching, it should be performed in a case-insensitive
     /// way or the search text should be lowercased first.  Call after
     /// all Add calls are done.
-    pub unsafe fn compile(this: *mut Self, atoms: *mut vector<string, allocator<string>>) {
-        if (*this).compiled {
+    pub unsafe fn compile(&self, atoms: Ptr<vector<string, allocator<string>>>) {
+        if self.compiled {
             {
                 rt::temp!(t, LogMessage);
-                construct_with_file_and_error_tag(t.p(), c"../../third_party/re2/src/re2/filtered_re2.cc".as_ptr(), 72);
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
-                    LogMessage::internal_stream(t.live()),
-                    rt::literal(b"Compile called already.\0"),
-                ));
+                construct_with_file_and_error_tag(
+                    t.p().raw(),
+                    c"../../third_party/re2/src/re2/filtered_re2.cc".as_ptr(),
+                    72,
+                );
+                rt::zeroed!(Voidify)
+                    .and(t.live().internal_stream().shl_i8::<24>(Ptr::new(rt::literal(b"Compile called already.\0"))));
             }
             return;
         }
         // Similarly to PrefilterTree::Compile(), make compiling
         // a no-op if it's attempted before adding any patterns.
-        if vector::empty(&raw const (*this).re2_vec) {
+        if self.re2_vec.empty() {
             return;
         }
         let mut i: usize = 0;
-        while i < vector::size(&raw const (*this).re2_vec) {
-            let prefilter = Prefilter::from_re2(*vector::index_mut(&raw mut (*this).re2_vec, i));
-            PrefilterTree::add((*this).prefilter_tree.arrow(), prefilter);
+        while i < self.re2_vec.size() {
+            let prefilter = Prefilter::from_re2(*self.re2_vec.index_mut(i));
+            (*self.prefilter_tree.arrow()).add(prefilter);
             i += 1;
         }
-        vector::clear_2(atoms);
-        PrefilterTree::compile((*this).prefilter_tree.arrow(), atoms);
-        (*this).compiled = true;
+        atoms.clear_2();
+        self.prefilter_tree.compile(atoms);
+        self.m().compiled = true;
     }
 
     /// Returns the index of the first matching regexp.
     /// Returns -1 on no match. Can be called prior to Compile.
     /// Does not do any filtering: simply tries to Match the
     /// regexps in a loop.
-    pub unsafe fn slow_first_match(this: *const Self, text: string_view) -> i32 {
+    pub unsafe fn slow_first_match(&self, text: string_view) -> i32 {
         let mut i: usize = 0;
-        while i < vector::size(&raw const (*this).re2_vec) {
-            if RE2::partial_match(text, *vector::index(&raw const (*this).re2_vec, i)) {
+        while i < self.re2_vec.size() {
+            if RE2::partial_match(text, *self.re2_vec.index(i)) {
                 return i as i32;
             }
             i += 1;
@@ -171,32 +173,30 @@ impl FilteredRE2 {
     /// Returns the index of the first matching regexp.
     /// Returns -1 on no match. Compile has to be called before
     /// calling this.
-    pub unsafe fn first_match(this: *const Self, text: string_view, atoms: *const vector<i32, allocator<i32>>) -> i32 {
-        if !(*this).compiled {
+    pub unsafe fn first_match(&self, text: string_view, atoms: Ptr<vector<i32, allocator<i32>>>) -> i32 {
+        if !self.compiled {
             {
                 rt::temp!(t, LogMessage);
                 construct_with_file_and_severity(
-                    t.p(),
+                    t.p().raw(),
                     c"../../third_party/re2/src/re2/filtered_re2.cc".as_ptr(),
                     101,
                     LOG_DEBUG_FATAL,
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
-                    LogMessage::internal_stream(t.live()),
-                    rt::literal(b"FirstMatch called before Compile.\0"),
-                ));
+                rt::zeroed!(Voidify).and(
+                    t.live()
+                        .internal_stream()
+                        .shl_i8::<34>(Ptr::new(rt::literal(b"FirstMatch called before Compile.\0"))),
+                );
             }
             return -1;
         }
         rt::scoped!(vector<i32, allocator<i32>>, regexps = vector::<i32, allocator<i32>>::new());
-        PrefilterTree::regexps_given_strings((*this).prefilter_tree.arrow(), atoms, &raw mut regexps);
+        self.prefilter_tree.regexps_given_strings(atoms, regexps.p());
         let mut i: usize = 0;
-        while i < vector::size(&raw const regexps) {
-            if RE2::partial_match(
-                text,
-                *vector::index(&raw const (*this).re2_vec, *vector::index_mut(&raw mut regexps, i) as usize),
-            ) {
-                return *vector::index_mut(&raw mut regexps, i);
+        while i < regexps.size() {
+            if RE2::partial_match(text, *self.re2_vec.index(*regexps.index_mut(i) as usize)) {
+                return *regexps.index_mut(i);
             }
             i += 1;
         }
@@ -206,25 +206,22 @@ impl FilteredRE2 {
     /// Returns the indices of all matching regexps, after first clearing
     /// matched_regexps.
     pub unsafe fn all_matches(
-        this: *const Self,
+        &self,
         text: string_view,
-        atoms: *const vector<i32, allocator<i32>>,
-        matching_regexps: *mut vector<i32, allocator<i32>>,
+        atoms: Ptr<vector<i32, allocator<i32>>>,
+        matching_regexps: Ptr<vector<i32, allocator<i32>>>,
     ) -> bool {
-        vector::clear(matching_regexps);
+        matching_regexps.clear();
         rt::scoped!(vector<i32, allocator<i32>>, regexps = vector::<i32, allocator<i32>>::new());
-        PrefilterTree::regexps_given_strings((*this).prefilter_tree.arrow(), atoms, &raw mut regexps);
+        self.prefilter_tree.regexps_given_strings(atoms, regexps.p());
         let mut i: usize = 0;
-        while i < vector::size(&raw const regexps) {
-            if RE2::partial_match(
-                text,
-                *vector::index(&raw const (*this).re2_vec, *vector::index_mut(&raw mut regexps, i) as usize),
-            ) {
-                vector::push_back_copy(matching_regexps, *vector::index_mut(&raw mut regexps, i));
+        while i < regexps.size() {
+            if RE2::partial_match(text, *self.re2_vec.index(*regexps.index_mut(i) as usize)) {
+                matching_regexps.push_back_copy(*regexps.index_mut(i));
             }
             i += 1;
         }
-        !vector::empty(matching_regexps)
+        !matching_regexps.empty()
     }
 
     /// Returns the indices of all potentially matching regexps after first
@@ -233,24 +230,22 @@ impl FilteredRE2 {
     /// If a regexp passes the filter it may still not match.
     /// A regexp that does not pass the filter is guaranteed to not match.
     pub unsafe fn all_potentials(
-        this: *const Self,
-        atoms: *const vector<i32, allocator<i32>>,
-        potential_regexps: *mut vector<i32, allocator<i32>>,
+        &self,
+        atoms: Ptr<vector<i32, allocator<i32>>>,
+        potential_regexps: Ptr<vector<i32, allocator<i32>>>,
     ) {
-        PrefilterTree::regexps_given_strings((*this).prefilter_tree.arrow(), atoms, potential_regexps);
+        self.prefilter_tree.regexps_given_strings(atoms, potential_regexps);
     }
 
     /// Useful for testing and debugging.
     pub unsafe fn regexps_given_strings(
-        this: *mut Self,
-        matched_atoms: *const vector<i32, allocator<i32>>,
-        passed_regexps: *mut vector<i32, allocator<i32>>,
+        &self,
+        matched_atoms: Ptr<vector<i32, allocator<i32>>>,
+        passed_regexps: Ptr<vector<i32, allocator<i32>>>,
     ) {
-        PrefilterTree::regexps_given_strings((*this).prefilter_tree.arrow(), matched_atoms, passed_regexps);
+        self.prefilter_tree.regexps_given_strings(matched_atoms, passed_regexps);
     }
 
     /// Print prefilter.
-    pub unsafe fn print_prefilter(this: *mut Self, regexpid: i32) {
-        PrefilterTree::print_prefilter((*this).prefilter_tree.arrow(), regexpid);
-    }
+    pub unsafe fn print_prefilter(&self, regexpid: i32) { self.prefilter_tree.print_prefilter(regexpid); }
 }

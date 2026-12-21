@@ -4,10 +4,8 @@
 //
 // From src/diagnostics/code-tracer.h
 
-use std::ptr;
 use crate::imports::stdout;
 use crate::lib::array::array;
-use crate::lib::memory::Destroy;
 use crate::lib::optional::{OptionalOFStream, OptionalStdoutStream, __optional_destruct_base, __optional_storage_base};
 use crate::lib::ostream::ostream;
 use crate::lib::span::span;
@@ -21,47 +19,46 @@ use crate::src::base::strings::{snprintf, str_n_cpy};
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::write_chars;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeTracer {
     pub mutex: Mutex,
     pub filename: array<i8, 128>,
-    pub file: *mut IOFILE,
+    pub file: Ptr<IOFILE>,
     pub scope_depth: i32,
 }
 
 impl CodeTracer {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Mutex::destroy(&raw mut (*this).mutex); }
+    pub unsafe fn destroy(&self) { self.mutex.destroy(); }
 }
-
-rt::forward!(CodeTracer as Destroy: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeTracerScope {
-    pub tracer: *mut CodeTracer,
+    pub tracer: Ptr<CodeTracer>,
 }
 
 impl CodeTracerScope {
     #[inline]
-    pub unsafe fn new(tracer: *mut CodeTracer) -> Self {
+    pub unsafe fn new(tracer: Ptr<CodeTracer>) -> Self {
         let this = Self { tracer };
-        CodeTracer::open_file(tracer);
+        tracer.open_file();
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeTracer::close_file((*this).tracer); }
+    pub unsafe fn destroy(&self) { self.tracer.close_file(); }
 
     #[inline]
-    pub unsafe fn file(this: *const Self) -> *mut IOFILE { CodeTracer::file((*this).tracer) }
+    pub unsafe fn file(&self) -> Ptr<IOFILE> { self.tracer.file() }
 }
 
 impl rt::Destroy for CodeTracerScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CodeTracerScope) { CodeTracerScope::destroy(this) }
+    unsafe fn destroy(this: *mut CodeTracerScope) { CodeTracerScope::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -73,108 +70,110 @@ pub struct StreamScope {
     pub file_stream: OptionalOFStream,
 }
 
+rt::derives!(StreamScope, base: CodeTracerScope);
+
 impl StreamScope {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, tracer: *mut CodeTracer) {
-        *(this as *mut CodeTracerScope) = CodeTracerScope::new(tracer);
-        OptionalStdoutStream::construct(&raw mut (*this).stdout_stream);
-        OptionalOFStream::construct(&raw mut (*this).file_stream);
-        let mut file = CodeTracerScope::file(this as *const CodeTracerScope);
+    pub unsafe fn construct(&self, tracer: Ptr<CodeTracer>) {
+        *self.p().cast::<CodeTracerScope>().m() = CodeTracerScope::new(tracer);
+        self.stdout_stream.construct();
+        self.file_stream.construct();
+        let mut file = self.file();
         if file == *stdout.p() {
-            OptionalStdoutStream::emplace_0_3(&raw mut (*this).stdout_stream);
+            self.stdout_stream.emplace();
         } else {
-            OptionalOFStream::emplace_io_file(&raw mut (*this).file_stream, &raw mut file);
+            self.file_stream.emplace_with_arg_3::<IOFILE, Ptr<IOFILE>>(file.p());
         }
     }
 
     #[inline]
-    pub unsafe fn stream(this: *mut Self) -> *mut ostream {
+    pub unsafe fn stream(&self) -> Ptr<ostream> {
         if __optional_storage_base::<StdoutStream, __optional_destruct_base<StdoutStream>>::has_value(
-            &raw const (*this).stdout_stream.base.base.base.base.base,
+            &self.stdout_stream.base,
         ) {
-            return OptionalStdoutStream::value_mut_2(&raw mut (*this).stdout_stream) as *mut ostream;
+            return self.stdout_stream.value_mut_2().cast();
         }
-        OptionalOFStream::value_mut_2(&raw mut (*this).file_stream) as *mut ostream
+        self.file_stream.value_mut_2().cast()
     }
 }
 
 impl rt::Destroy for StreamScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StreamScope) { StreamScope::destroy(this) }
+    unsafe fn destroy(this: *mut StreamScope) { StreamScope::destroy(&*this) }
 }
 
 impl CodeTracer {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate_id: i32) {
-        Mutex::construct(&raw mut (*this).mutex);
-        (*this).file = ptr::null_mut();
-        (*this).scope_depth = 0;
+    pub unsafe fn construct(&self, isolate_id: i32) {
+        self.mutex.construct();
+        self.m().file = Ptr::null();
+        self.m().scope_depth = 0;
         if !Self::should_redirect() {
-            (*this).file = *stdout.p();
+            self.m().file = *stdout.p();
             return;
         }
         if !V8_FLAGS.redirect_code_traces_to.to_value().is_null() {
             str_n_cpy(
-                <span<i8>>::from_array_mut::<128, _>(&raw mut (*this).filename),
+                span::from_array_mut(self.filename.p()),
                 V8_FLAGS.redirect_code_traces_to.to_value(),
-                checked_cast_u32_usize(array::size_2(&raw const (*this).filename)),
+                checked_cast_u32_usize(self.filename.size_2()),
             );
         } else if isolate_id >= 0 {
             snprintf(
-                <span<i8>>::from_array_mut::<128, _>(&raw mut (*this).filename),
-                c"code-%d-%d.asm".as_ptr(),
+                span::from_array_mut(self.filename.p()),
+                c"code-%d-%d.asm".p(),
                 rt::va!(OS::get_current_process_id(), isolate_id),
             );
         } else {
             snprintf(
-                <span<i8>>::from_array_mut::<128, _>(&raw mut (*this).filename),
-                c"code-%d.asm".as_ptr(),
+                span::from_array_mut(self.filename.p()),
+                c"code-%d.asm".p(),
                 rt::va!(OS::get_current_process_id()),
             );
         }
-        write_chars(array::data_mut(&raw mut (*this).filename), rt::EMPTY.as_ptr(), 0, false);
+        write_chars(self.filename.data_mut(), Ptr::new(rt::EMPTY.as_ptr()), 0, false);
     }
 }
 
 impl StreamScope {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        OptionalOFStream::destroy(&raw mut (*this).file_stream);
-        OptionalStdoutStream::destroy(&raw mut (*this).stdout_stream);
-        CodeTracerScope::destroy(this as *mut CodeTracerScope);
+    pub unsafe fn destroy(&self) {
+        self.file_stream.destroy();
+        self.stdout_stream.destroy();
+        CodeTracerScope::destroy(self);
     }
 }
 
 impl CodeTracer {
     #[inline]
-    pub unsafe fn open_file(this: *mut Self) {
+    pub unsafe fn open_file(&self) {
         if !Self::should_redirect() {
             return;
         }
-        let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        if (*this).file.is_null() {
-            (*this).file = OS::f_open(array::data_mut(&raw mut (*this).filename), c"ab".as_ptr());
-            check_with_msg!(!(*this).file.is_null(), c"could not open file. If on Android, try passing --redirect-code-traces-to=/sdcard/Download/<file-name>");
+        let _lock_guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        if self.file.is_null() {
+            self.m().file = OS::f_open(self.filename.data_mut(), c"ab".p());
+            check_with_msg!(!self.file.is_null(), c"could not open file. If on Android, try passing --redirect-code-traces-to=/sdcard/Download/<file-name>");
         }
-        (*this).scope_depth = (*this).scope_depth.wrapping_add(1);
+        self.m().scope_depth = self.scope_depth.wrapping_add(1);
     }
 
     #[inline]
-    pub unsafe fn close_file(this: *mut Self) {
+    pub unsafe fn close_file(&self) {
         if !Self::should_redirect() {
             return;
         }
-        let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        (*this).scope_depth = (*this).scope_depth.wrapping_sub(1);
-        if (*this).scope_depth == 0 {
-            rt::dcheck!(!(*this).file.is_null());
-            fclose((*this).file);
-            (*this).file = ptr::null_mut();
+        let _lock_guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        self.m().scope_depth = self.scope_depth.wrapping_sub(1);
+        if self.scope_depth == 0 {
+            rt::dcheck!(!self.file.is_null());
+            fclose(self.file);
+            self.m().file = Ptr::null();
         }
     }
 
     #[inline]
-    pub unsafe fn file(this: *const Self) -> *mut IOFILE { (*this).file }
+    pub unsafe fn file(&self) -> Ptr<IOFILE> { self.file }
 
     #[inline]
     pub unsafe fn should_redirect() -> bool { V8_FLAGS.redirect_code_traces.to_value() }

@@ -16,14 +16,14 @@ use crate::third_party::llvm_libc::src::src::__support::CPP::array::array;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
     FPBits, FPLayoutIEEE754Binary64, FPStorage, FPType,
 };
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_add_256, quick_mul};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_add, quick_mul};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::set_overflow;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::x86_64::nearest_integer::nearest_integer;
 use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt;
 use crate::third_party::llvm_libc::src::src::__support::frac128::Frac128;
 use crate::third_party::llvm_libc::src::src::__support::frac256::Frac256;
-use crate::third_party::llvm_libc::src::src::__support::frac64::Frac64;
 use crate::third_party::llvm_libc::src::src::__support::sign::{Sign, eq};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Polynomial approximation for log2(1 + dx):
 /// For dx in [-2^-8, 2^-7], we approximate:
@@ -1784,9 +1784,9 @@ pub static LOG2_RD_FRAC256: rt::Const<[Frac256; 128]> = rt::Const::new([
 #[inline]
 pub unsafe fn log2_f256(x_e: i32, idx_x: u32, dx: f64) -> DyadicFloat<256, 4> {
     if dx == 0.0 {
-        let log2_m = *(LOG2_RD_FRAC256.p() as *const Frac256).offset(idx_x as isize);
-        rt::local!(m_df = DyadicFloat::<256, 4>::construct_with_sign(Sign::POS, -255, &raw const log2_m.base));
-        return quick_add_256(
+        let log2_m = *LOG2_RD_FRAC256.p().cast::<Frac256>().offset(idx_x as isize);
+        rt::local!(m_df = DyadicFloat::<256, 4>::construct_with_sign(Sign::POS, -255, log2_m.base.p()));
+        return quick_add::<_, _, 256, { BigInt::<256, 4>::WORD_COUNT }>(
             {
                 rt::local!(DyadicFloat<256, 4>, v = DyadicFloat::<256, 4>::construct_from_value::<f64, { BigInt::<256, 4>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<256, 4>::WORD_COUNT }>(x_e as f64));
                 *v
@@ -1797,16 +1797,16 @@ pub unsafe fn log2_f256(x_e: i32, idx_x: u32, dx: f64) -> DyadicFloat<256, 4> {
     let abs_dx: f64 = if dx < 0.0 { -dx } else { dx };
     let bits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(abs_dx);
     // Append hidden bit.
-    let mant = bits.base.get_mantissa() | (1 << 52);
-    let shift: i32 = 255i32.wrapping_add(bits.base.get_exponent()).wrapping_sub(52);
+    let mant = bits.get_mantissa() | (1 << 52);
+    let shift: i32 = 255i32.wrapping_add(bits.get_exponent()).wrapping_sub(52);
     let mut y = rt::room!(Frac256);
     {
-        let mut t = rt::room!(BigInt<256, 4>);
+        let t = rt::room!(BigInt<256, 4>);
         if shift >= 0 {
-            BigInt::construct_from_value_usize::<{ BigInt::<256, 4>::WORD_COUNT }>(&raw mut t, mant);
-            y = Frac256::new(&BigInt::<256, 4>::shl(&raw mut t, shift as usize).val);
+            t.construct_from_value_usize::<{ BigInt::<256, 4>::WORD_COUNT }>(mant);
+            y = Frac256::new(Ptr::to(&mut t.shl(shift as usize).val));
         } else {
-            Frac256::construct(&raw mut y, 0);
+            y.construct(0);
         }
     }
     // Evaluate log2(1 + dx) using Horner scheme in 3 stages:
@@ -1819,84 +1819,59 @@ pub unsafe fn log2_f256(x_e: i32, idx_x: u32, dx: f64) -> DyadicFloat<256, 4> {
     //
     // Step 1: 64-bit evaluation, truncation error at degree 18 is bounded by:
     //   2^-63 * y^18 <= 2^-189.
-    let y64 = Frac256::to_frac64(&raw const y);
-    let mut p64 = Frac256::to_frac64(&raw const (*LOG2_POLY_256.p())[30]);
+    let y64 = y.to_frac64();
+    let mut p64 = LOG2_POLY_256.p()[30].to_frac64();
     if dx >= 0.0 {
         let mut k: i32 = 29;
         while k >= 18 {
-            p64 = Frac64::sub(
-                &Frac256::to_frac64((LOG2_POLY_256.p() as *const Frac256).offset(k as isize)),
-                Frac64::shl(&Frac64::mul(&raw const p64, y64), 1),
-            );
+            p64 = LOG2_POLY_256.p().cast::<Frac256>().offset(k as isize).to_frac64().sub(p64.mul(y64).shl(1));
             k -= 1;
         }
     } else {
         let mut k: i32 = 29;
         while k >= 18 {
-            p64 = Frac64::add(
-                &Frac256::to_frac64((LOG2_POLY_256.p() as *const Frac256).offset(k as isize)),
-                Frac64::shl(&Frac64::mul(&raw const p64, y64), 1),
-            );
+            p64 = LOG2_POLY_256.p().cast::<Frac256>().offset(k as isize).to_frac64().add(p64.mul(y64).shl(1));
             k -= 1;
         }
     }
     // Step 2: 128-bit evaluation, truncation error at degree 8 is bounded by:
     //   2^-127 * y^8 <= 2^-183.
-    let y128 = Frac256::to_frac128(&raw const y);
-    rt::local!(p128 = Frac128::construct_from_usize(&[0, *array::index_mut(&raw mut p64.base.val, 0)]));
+    let y128 = y.to_frac128();
+    rt::local!(p128 = Frac128::construct_from_usize(Ptr::to(&mut [0, *p64.val.index_mut(0)])));
     if dx >= 0.0 {
         let mut k: i32 = 17;
         while k >= 8 {
-            *p128 = Frac256::to_frac128((LOG2_POLY_256.p() as *const Frac256).offset(k as isize))
-                .sub(Frac128::mul(p128, y128).shl(1));
+            *p128.m() = LOG2_POLY_256.p().cast::<Frac256>().offset(k as isize).to_frac128().sub(p128.mul(y128).shl(1));
             k -= 1;
         }
     } else {
         let mut k: i32 = 17;
         while k >= 8 {
-            *p128 = Frac256::to_frac128((LOG2_POLY_256.p() as *const Frac256).offset(k as isize))
-                .add(Frac128::mul(p128, y128).shl(1));
+            *p128.m() = LOG2_POLY_256.p().cast::<Frac256>().offset(k as isize).to_frac128().add(p128.mul(y128).shl(1));
             k -= 1;
         }
     }
     // Step 3: 256-bit evaluation.
-    rt::local!(
-        p = Frac256::construct_from_usize(&[
-            0,
-            0,
-            *array::index_mut(&raw mut (*p128).base.val, 0),
-            *array::index_mut(&raw mut (*p128).base.val, 1)
-        ])
-    );
+    rt::local!(p = Frac256::construct_from_usize(Ptr::to(&mut [0, 0, *p128.val.index_mut(0), *p128.val.index_mut(1)])));
     if dx >= 0.0 {
         let mut k: i32 = 7;
         while k >= 0 {
-            *p = Frac256::sub(
-                (LOG2_POLY_256.p() as *const Frac256).offset(k as isize),
-                &Frac256::shl(&Frac256::mul(p, &raw const y), 1),
-            );
+            *p.m() = (*LOG2_POLY_256.p().cast::<Frac256>().offset(k as isize)).sub(Ptr::to(&mut p.mul(y.p()).shl(1)));
             k -= 1;
         }
     } else {
         let mut k: i32 = 7;
         while k >= 0 {
-            *p = Frac256::add(
-                (LOG2_POLY_256.p() as *const Frac256).offset(k as isize),
-                &Frac256::shl(&Frac256::mul(p, &raw const y), 1),
-            );
+            *p.m() = (*LOG2_POLY_256.p().cast::<Frac256>().offset(k as isize)).add(Ptr::to(&mut p.mul(y.p()).shl(1)));
             k -= 1;
         }
     }
     // log2(1 + dx) = 2 * y * P(y):
-    let log2_1p = Frac256::shl(&Frac256::mul(&raw const y, p), 2);
-    let log2_rd = *(LOG2_RD_FRAC256.p() as *const Frac256).offset(idx_x as isize);
-    let log2_m: Frac256 = if dx >= 0.0 {
-        Frac256::add(&raw const log2_rd, &raw const log2_1p)
-    } else {
-        Frac256::sub(&raw const log2_rd, &raw const log2_1p)
-    };
-    rt::local!(m_df = DyadicFloat::<256, 4>::construct_with_sign(Sign::POS, -255, &raw const log2_m.base));
-    quick_add_256(
+    let log2_1p = y.mul(p).shl(2);
+    let log2_rd = *LOG2_RD_FRAC256.p().cast::<Frac256>().offset(idx_x as isize);
+    let log2_m: Frac256 = if dx >= 0.0 { log2_rd.add(log2_1p.p()) } else { log2_rd.sub(log2_1p.p()) };
+    rt::local!(m_df = DyadicFloat::<256, 4>::construct_with_sign(Sign::POS, -255, log2_m.base.p()));
+    quick_add::<_, _, 256, { BigInt::<256, 4>::WORD_COUNT }>(
         {
             rt::local!(DyadicFloat<256, 4>, v = DyadicFloat::<256, 4>::construct_from_value::<f64, { BigInt::<256, 4>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<256, 4>::WORD_COUNT }>(x_e as f64));
             *v
@@ -1914,31 +1889,27 @@ pub unsafe fn log2_f256(x_e: i32, idx_x: u32, dx: f64) -> DyadicFloat<256, 4> {
 ///   2^z = 2^hi * EXP2_MID_FRAC256[idx] * 2^lo
 ///       = 2^hi * EXP2_MID_FRAC256[idx] * (1 + lo * P(lo)).
 #[inline]
-pub unsafe fn exp2_f256(z: *const DyadicFloat<256, 4>) -> DyadicFloat<256, 4> {
-    let z_d = DyadicFloat::to_value(z);
+pub unsafe fn exp2_f256(z: Ptr<DyadicFloat<256, 4>>) -> DyadicFloat<256, 4> {
+    let z_d = z.to_value();
     let z_scaled = z_d * 64.0;
     let kd = nearest_integer(z_scaled);
     let k: i32 = rt::f64_to_i32(kd);
     let mut hi = k >> 6;
     let idx = (k & 0x3f) as u32;
     rt::local!(DyadicFloat<256, 4>, kd_f256 = DyadicFloat::<256, 4>::construct_from_value::<f64, { BigInt::<256, 4>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<256, 4>::WORD_COUNT }>(kd * 0.015625));
-    let lo = quick_add_256(*z, DyadicFloat::<256, 4>::neg(kd_f256));
-    let m = *(EXP2_MID_FRAC256.p() as *const Frac256).offset(idx as isize);
-    if BigInt::is_zero(&raw const lo.mantissa) {
-        return {
-            rt::local!(
-                v = DyadicFloat::<256, 4>::construct_with_sign(Sign::POS, hi.wrapping_sub(255), &raw const m.base)
-            );
-            *v
-        };
+    let lo = quick_add::<_, _, 256, { BigInt::<256, 4>::WORD_COUNT }>(*z, kd_f256.neg());
+    let m = *EXP2_MID_FRAC256.p().cast::<Frac256>().offset(idx as isize);
+    if lo.mantissa.is_zero() {
+        rt::local!(v = DyadicFloat::<256, 4>::construct_with_sign(Sign::POS, hi.wrapping_sub(255), m.base.p()));
+        return *v;
     }
     let lo_is_neg = eq(lo.sign, Sign::NEG);
     let shift: i32 = (-255i32).wrapping_sub(lo.exponent);
     let mut u = rt::room!(Frac256);
     if shift < 256 {
-        u = Frac256::new(&BigInt::<256, 4>::shr(&raw const lo.mantissa, shift as usize).val);
+        u = Frac256::new(Ptr::to(&mut lo.mantissa.shr(shift as usize).val));
     } else {
-        Frac256::construct(&raw mut u, 0);
+        u.construct(0);
     }
     // Evaluate 2^lo - 1 = lo * P(lo) using Horner scheme in 3 stages:
     // - Degree 12-21: 64-bit precision evaluation.
@@ -1950,71 +1921,50 @@ pub unsafe fn exp2_f256(z: *const DyadicFloat<256, 4>) -> DyadicFloat<256, 4> {
     //
     // Step 1: 64-bit evaluation, truncation error at degree 12 is bounded by:
     //   2^-63 * u^12 <= 2^-147.
-    let u64_ = Frac256::to_frac64(&raw const u);
-    let mut p64 = Frac256::to_frac64(&raw const (*EXP2_POLY_256.p())[21]);
+    let u64_ = u.to_frac64();
+    let mut p64 = EXP2_POLY_256.p()[21].to_frac64();
     if lo_is_neg {
         let mut i: i32 = 20;
         while i >= 12 {
-            p64 = Frac64::sub(
-                &Frac256::to_frac64((EXP2_POLY_256.p() as *const Frac256).offset(i as isize)),
-                Frac64::shl(&Frac64::mul(&raw const p64, u64_), 1),
-            );
+            p64 = EXP2_POLY_256.p().cast::<Frac256>().offset(i as isize).to_frac64().sub(p64.mul(u64_).shl(1));
             i -= 1;
         }
     } else {
         let mut i: i32 = 20;
         while i >= 12 {
-            p64 = Frac64::add(
-                &Frac256::to_frac64((EXP2_POLY_256.p() as *const Frac256).offset(i as isize)),
-                Frac64::shl(&Frac64::mul(&raw const p64, u64_), 1),
-            );
+            p64 = EXP2_POLY_256.p().cast::<Frac256>().offset(i as isize).to_frac64().add(p64.mul(u64_).shl(1));
             i -= 1;
         }
     }
     // Step 2: 128-bit evaluation, truncation error at degree 6 is bounded by:
     //   2^-127 * u^6 <= 2^-169.
-    let u128_ = Frac256::to_frac128(&raw const u);
-    rt::local!(p128 = Frac128::construct_from_usize(&[0, *array::index_mut(&raw mut p64.base.val, 0)]));
+    let u128_ = u.to_frac128();
+    rt::local!(p128 = Frac128::construct_from_usize(Ptr::to(&mut [0, *p64.val.index_mut(0)])));
     if lo_is_neg {
         let mut i: i32 = 11;
         while i >= 6 {
-            *p128 = Frac256::to_frac128((EXP2_POLY_256.p() as *const Frac256).offset(i as isize))
-                .sub(Frac128::mul(p128, u128_).shl(1));
+            *p128.m() = EXP2_POLY_256.p().cast::<Frac256>().offset(i as isize).to_frac128().sub(p128.mul(u128_).shl(1));
             i -= 1;
         }
     } else {
         let mut i: i32 = 11;
         while i >= 6 {
-            *p128 = Frac256::to_frac128((EXP2_POLY_256.p() as *const Frac256).offset(i as isize))
-                .add(Frac128::mul(p128, u128_).shl(1));
+            *p128.m() = EXP2_POLY_256.p().cast::<Frac256>().offset(i as isize).to_frac128().add(p128.mul(u128_).shl(1));
             i -= 1;
         }
     }
     // Step 3: 256-bit evaluation.
-    rt::local!(
-        p = Frac256::construct_from_usize(&[
-            0,
-            0,
-            *array::index_mut(&raw mut (*p128).base.val, 0),
-            *array::index_mut(&raw mut (*p128).base.val, 1)
-        ])
-    );
+    rt::local!(p = Frac256::construct_from_usize(Ptr::to(&mut [0, 0, *p128.val.index_mut(0), *p128.val.index_mut(1)])));
     if lo_is_neg {
         let mut i: i32 = 5;
         while i >= 0 {
-            *p = Frac256::sub(
-                (EXP2_POLY_256.p() as *const Frac256).offset(i as isize),
-                &Frac256::shl(&Frac256::mul(p, &raw const u), 1),
-            );
+            *p.m() = (*EXP2_POLY_256.p().cast::<Frac256>().offset(i as isize)).sub(Ptr::to(&mut p.mul(u.p()).shl(1)));
             i -= 1;
         }
     } else {
         let mut i: i32 = 5;
         while i >= 0 {
-            *p = Frac256::add(
-                (EXP2_POLY_256.p() as *const Frac256).offset(i as isize),
-                &Frac256::shl(&Frac256::mul(p, &raw const u), 1),
-            );
+            *p.m() = (*EXP2_POLY_256.p().cast::<Frac256>().offset(i as isize)).add(Ptr::to(&mut p.mul(u.p()).shl(1)));
             i -= 1;
         }
     }
@@ -2022,20 +1972,15 @@ pub unsafe fn exp2_f256(z: *const DyadicFloat<256, 4>) -> DyadicFloat<256, 4> {
     //   t = u * P(u) ~ 2^u - 1 as Frac256
     //   mt = m * t ~ m * (2^u - 1) as Frac256
     //   m_final = m +- mt ~ m * (1 +- t) ~ m * 2^lo
-    let t = Frac256::shl(&Frac256::mul(&raw const u, p), 1);
-    let mt = Frac256::shl(&Frac256::mul(&raw const m, &raw const t), 1);
-    let mut m_final: Frac256 =
-        if lo_is_neg { Frac256::sub(&raw const m, &raw const mt) } else { Frac256::add(&raw const m, &raw const mt) };
-    if (*array::index_mut(&raw mut m_final.base.val, 3) & (1 << 63)) == 0 {
-        m_final = Frac256::shl(&raw const m_final, 1);
+    let t = u.mul(p).shl(1);
+    let mt = m.mul(t.p()).shl(1);
+    let mut m_final: Frac256 = if lo_is_neg { m.sub(mt.p()) } else { m.add(mt.p()) };
+    if (*m_final.val.index_mut(3) & (1 << 63)) == 0 {
+        m_final = m_final.shl(1);
         hi = hi.wrapping_sub(1);
     }
-    {
-        rt::local!(
-            v = DyadicFloat::<256, 4>::construct_with_sign(Sign::POS, hi.wrapping_sub(255), &raw const m_final.base)
-        );
-        *v
-    }
+    rt::local!(v = DyadicFloat::<256, 4>::construct_with_sign(Sign::POS, hi.wrapping_sub(255), m_final.base.p()));
+    *v
 }
 
 /// Accurate pow(x, y) reusing range reduction parameters in 256-bit precision.
@@ -2049,20 +1994,20 @@ pub unsafe fn exp2_f256(z: *const DyadicFloat<256, 4>) -> DyadicFloat<256, 4> {
 pub unsafe fn pow_accurate_256(y: f64, is_neg: bool, x_e: i32, idx_x: u32, dx: f64) -> f64 {
     let log2_x = log2_f256(x_e, idx_x, dx);
     rt::local!(DyadicFloat<256, 4>, y_f256 = DyadicFloat::<256, 4>::construct_from_value::<f64, { BigInt::<256, 4>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<256, 4>::WORD_COUNT }>(y));
-    let z = quick_mul::<_, _, { BigInt::<256, 4>::WORD_COUNT }, 256, 256>(y_f256, &raw const log2_x);
+    let z = quick_mul::<_, _, { BigInt::<256, 4>::WORD_COUNT }, 256, 256>(y_f256, log2_x.p());
     // For 0 < |z| <= 2^-55, x^y is between 1 - 2^-54 and 1 + 2^-53.
-    if !BigInt::is_zero(&raw const z.mantissa) && z.exponent.wrapping_add(255) <= -55 {
+    if !z.mantissa.is_zero() && z.exponent.wrapping_add(255) <= -55 {
         let mut one: f64 = 0.0;
-        rt::store_volatile(&raw mut one, 1.0f64);
+        rt::store_volatile(one.p(), 1.0f64);
         let mut eps: f64 = 0.0;
         rt::store_volatile(
-            &raw mut eps,
+            eps.p(),
             if eq(z.sign, Sign::NEG) { -7.888609052210118e-31f64 } else { 7.888609052210118e-31f64 },
         );
-        let res: f64 = rt::load_volatile(&raw mut one) + rt::load_volatile(&raw mut eps);
+        let res: f64 = rt::load_volatile(one.p()) + rt::load_volatile(eps.p());
         return if is_neg { -res } else { res };
     }
-    let mut r = exp2_f256(&raw const z);
+    let mut r = exp2_f256(z.p());
     if is_neg {
         r.sign = Sign::NEG;
     }
@@ -2070,7 +2015,7 @@ pub unsafe fn pow_accurate_256(y: f64, is_neg: bool, x_e: i32, idx_x: u32, dx: f
     if unbiased_exp >= 1024 {
         return set_overflow(r.sign);
     }
-    let res = DyadicFloat::to_value(&raw const r);
+    let res = r.to_value();
     if FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(res).base.base.is_inf() {
         return set_overflow(r.sign);
     }

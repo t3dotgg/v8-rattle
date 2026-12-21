@@ -29,12 +29,12 @@
 //
 // From third_party/googletest/src/googletest/src/gtest-assertion-result.cc
 
-use std::ptr;
-use crate::lib::memory::{eq_unique_ptr, swap, unique_ptr};
+use crate::lib::memory::{default_delete, eq_unique_ptr, swap, unique_ptr};
 use crate::lib::string::string;
 use crate::lib::utility::swap_mut;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+use rt::{Place as _, Ptr, Text as _};
 
 impl AssertionResult {
     // The Google C++ Testing and Mocking Framework (Google Test)
@@ -45,45 +45,46 @@ impl AssertionResult {
     /// Used in EXPECT_TRUE/FALSE(assertion_result).
     /// AssertionResult constructors.
     /// Used in EXPECT_TRUE/FALSE(assertion_result).
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        (*this).success = (*other).success;
-        (*this).message = unique_ptr::with_ptr(if !eq_unique_ptr((*other).message, ptr::null_mut()) {
-            rt::new_at(rt::operator_new(size_of::<string>()) as *mut string, string::new_copy((*other).message.deref()))
-        } else {
-            ptr::null_mut()
-        });
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        self.m().success = other.success;
+        self.m().message =
+            unique_ptr::<string, default_delete<string>>::with_ptr(if !eq_unique_ptr(other.message, Ptr::null()) {
+                rt::new_at(
+                    rt::operator_new(size_of::<string>()).cast::<string>(),
+                    string::new_copy(other.message.deref()),
+                )
+            } else {
+                Ptr::null()
+            });
     }
 
     /// Swap the contents of this AssertionResult with other.
     /// Swaps two AssertionResults.
-    pub unsafe fn swap(this: *mut Self, other: *mut Self) {
-        swap_mut(&raw mut (*this).success, &raw mut (*other).success);
-        swap(&raw mut (*this).message, &raw mut (*other).message);
+    pub unsafe fn swap(&self, other: Ptr<Self>) {
+        swap_mut(self.success.p(), other.success.p());
+        swap(self.message.p(), other.message.p());
     }
 
     /// Returns the assertion's negation. Used with EXPECT/ASSERT_FALSE.
-    pub unsafe fn not(ret: *mut Self, this: *const Self) {
-        *ret = Self::from_bool_2(!(*this).success);
+    pub unsafe fn not(&self, ret: Ptr<Self>) {
+        *ret.m() = Self::from_bool(!self.success);
         let _negation = rt::guard(ret);
-        if !eq_unique_ptr((*this).message, ptr::null_mut()) {
-            Self::shl(ret, (*this).message.deref());
+        if !eq_unique_ptr(self.message, Ptr::null()) {
+            ret.shl(self.message.deref());
         }
         core::mem::forget(_negation);
     }
 }
 
 /// Makes a successful assertion result.
-pub unsafe fn assertion_success(ret: *mut AssertionResult) { *ret = AssertionResult::from_bool_2(true); }
+pub unsafe fn assertion_success(ret: Ptr<AssertionResult>) { *ret.m() = AssertionResult::from_bool(true); }
 
 /// Makes a failed assertion result.
-pub unsafe fn assertion_failure(ret: *mut AssertionResult) { *ret = AssertionResult::from_bool_2(false); }
+pub unsafe fn assertion_failure(ret: Ptr<AssertionResult>) { *ret.m() = AssertionResult::from_bool(false); }
 
 /// Makes a failed assertion result with the given failure message.
 /// Deprecated; use assertion_failure() << message.
-pub unsafe fn assertion_failure_with_message(ret: *mut AssertionResult, message: *const Message) {
-    {
-        rt::temp!(t, AssertionResult);
-        assertion_failure(t.p());
-        AssertionResult::construct_copy(ret, AssertionResult::shl_2(t.live(), message));
-    }
+pub unsafe fn assertion_failure_with_message(ret: Ptr<AssertionResult>, message: Ptr<Message>) {
+    rt::object!(AssertionResult, t = assertion_failure());
+    ret.construct_copy(t.shl_3(message));
 }

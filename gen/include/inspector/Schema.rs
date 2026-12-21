@@ -4,12 +4,11 @@
 //
 // From gen/include/inspector/Schema.h
 
+use std::ptr;
 use crate::gen_::include::inspector::Runtime::Exported;
 use crate::lib::memory::allocator;
 use crate::lib::vector::vector;
-use std::ptr;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::Delete;
+use rt::{Place as _, Ptr, Text as _};
 
 // ------------- Enums.
 
@@ -21,24 +20,23 @@ pub struct Domain {
     pub base: Exported,
 }
 
+rt::derives!(Domain, base: Exported);
+
 impl Domain {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: Exported::new() };
-        this.base.vptr = rt::table!(DOMAIN_VTABLE);
+        this.vptr = Ptr::new(rt::table!(DOMAIN_VTABLE));
         this
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DomainVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<DomainVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Exported::destroy(this as *mut Exported); }
+    pub unsafe fn destroy(&self) { Exported::destroy(self); }
 }
-
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(Domain as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
@@ -55,10 +53,10 @@ pub static DOMAIN_VTABLE: rt::Const<(rt::VTable<DomainVtable>,)> = rt::Const::ne
     type_info: ptr::null(),
     slots: DomainVtable {
         append_serialized: |p0, p1| rt::pure_virtual(),
-        destroy: Domain::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Domain::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));

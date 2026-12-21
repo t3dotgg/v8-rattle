@@ -23,36 +23,39 @@ use crate::src::maglev::maglev_tracer;
 #[cfg(feature = "v8")]
 use crate::src::utils::ostreams::StdoutStream;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ostream {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub base: ios,
 }
 
+rt::derives!(ostream, base: ios);
+
 impl ostream {
     #[inline]
-    pub unsafe fn construct_base_with_sb(this: *mut Self, vtt: *const *const rt::Table, __sb: *mut streambuf) {
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(1);
-        ios::init(rt::virtual_base::<Self, ios>(this, -3), __sb);
+    pub unsafe fn construct_base_with_sb(&self, vtt: Ptr<Ptr<rt::Table>>, __sb: Ptr<streambuf>) {
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(1);
+        rt::virtual_base::<Self, ios>(self.p(), -3).init(__sb);
     }
 
     /// 27.7.2.6 Formatted output:
     #[inline]
-    pub unsafe fn shl(this: *mut Self, __pf: Option<unsafe fn(*mut Self) -> *mut Self>) -> *mut Self {
-        rt::known(__pf)(this)
+    pub unsafe fn shl(&self, __pf: Option<unsafe fn(*mut Self) -> *mut Self>) -> Ptr<Self> {
+        Ptr::new(rt::known(__pf)(self.p().raw()))
     }
 
     #[inline]
-    pub unsafe fn shl_2(this: *mut Self, __pf: Option<unsafe fn(*mut ios_base) -> *mut ios_base>) -> *mut Self {
-        rt::known(__pf)(rt::virtual_base::<Self, ios_base>(this, -3));
-        this
+    pub unsafe fn shl_2(&self, __pf: Option<unsafe fn(*mut ios_base) -> *mut ios_base>) -> Ptr<Self> {
+        rt::known(__pf)(rt::virtual_base::<Self, ios_base>(self.p(), -3).raw());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn __put_num<_Tp: Copy>(this: *mut Self, __value: _Tp) -> *mut Self
+    pub unsafe fn __put_num<_Tp: Copy>(&self, __value: _Tp) -> Ptr<Self>
     where
         num_put: Put<_Tp>,
     {
@@ -60,197 +63,190 @@ impl ostream {
             'caught: {
                 rt::tried!();
                 {
-                    rt::scoped!(basic_ostream_sentry, s = basic_ostream_sentry::new(this));
-                    if basic_ostream_sentry::to_bool(&raw const s) {
-                        let facet: *const num_put = {
+                    rt::scoped!(basic_ostream_sentry, s = basic_ostream_sentry::new(self.p()));
+                    if s.to_bool() {
+                        let facet: Ptr<num_put> = {
                             rt::temp!(t, locale);
                             use_facet_num_put({
-                                getloc(t.p(), rt::virtual_base::<Self, ios_base>(this, -3));
+                                getloc(t.p().raw(), rt::virtual_base::<Self, ios_base>(self.p(), -3).raw());
                                 t.live()
                             })
                         };
                         if <num_put as Put<_Tp>>::put(
-                            facet,
-                            ostreambuf_iterator::new(this),
-                            rt::virtual_base::<Self, ios_base>(this, -3),
-                            ios::fill(rt::virtual_base::<Self, ios>(this, -3)),
+                            &facet,
+                            ostreambuf_iterator::new(self.p()),
+                            rt::virtual_base::<Self, ios_base>(self.p(), -3),
+                            rt::virtual_base::<Self, ios>(self.p(), -3).fill(),
                             __value,
                         )
                         .failed()
                         {
-                            ios::setstate(
-                                rt::virtual_base::<Self, ios>(this, -3),
-                                ios_base::BADBIT | ios_base::FAILBIT,
-                            );
+                            rt::virtual_base::<Self, ios>(self.p(), -3).setstate(ios_base::BADBIT | ios_base::FAILBIT);
                         }
                     }
                 }
                 break 'tried;
             }
             if let Some(caught) = rt::caught_any() {
-                __set_badbit_and_consider_rethrow(rt::virtual_base::<Self, ios_base>(this, -3));
+                __set_badbit_and_consider_rethrow(rt::virtual_base::<Self, ios_base>(self.p(), -3).raw());
             }
         }
-        this
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn __put_num_2<_Tp: Copy>(this: *mut Self, __value: _Tp) -> *mut Self
+    pub unsafe fn __put_num_2<_Tp: Copy>(&self, __value: _Tp) -> Ptr<Self>
     where
         num_put: PutI64<_Tp>,
     {
-        rt::scoped!(basic_ostream_sentry, s = basic_ostream_sentry::new(this));
-        if basic_ostream_sentry::to_bool(&raw const s) {
-            let facet: *const num_put = {
+        rt::scoped!(basic_ostream_sentry, s = basic_ostream_sentry::new(self.p()));
+        if s.to_bool() {
+            let facet: Ptr<num_put> = {
                 rt::temp!(t, locale);
-                getloc(t.p(), rt::virtual_base::<Self, ios_base>(this, -3));
+                getloc(t.p().raw(), rt::virtual_base::<Self, ios_base>(self.p(), -3).raw());
                 use_facet_num_put(t.live())
             };
             if <num_put as PutI64<_Tp>>::put(
-                facet,
-                ostreambuf_iterator::new(this),
-                rt::virtual_base::<Self, ios_base>(this, -3),
-                ios::fill(rt::virtual_base::<Self, ios>(this, -3)),
+                &facet,
+                ostreambuf_iterator::new(self.p()),
+                rt::virtual_base::<Self, ios_base>(self.p(), -3),
+                rt::virtual_base::<Self, ios>(self.p(), -3).fill(),
                 __value,
             )
             .failed()
             {
-                ios::setstate(rt::virtual_base::<Self, ios>(this, -3), ios_base::BADBIT | ios_base::FAILBIT);
+                rt::virtual_base::<Self, ios>(self.p(), -3).setstate(ios_base::BADBIT | ios_base::FAILBIT);
             }
         }
-        this
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn __put_num_integer_promote_i32(this: *mut Self, __value: i32) -> *mut Self {
+    pub unsafe fn __put_num_integer_promote_i32(&self, __value: i32) -> Ptr<Self> {
         'tried: {
             'caught: {
                 rt::tried!();
                 {
-                    rt::scoped!(basic_ostream_sentry, s = basic_ostream_sentry::new(this));
-                    if basic_ostream_sentry::to_bool(&raw const s) {
-                        let flags: u32 =
-                            ios_base::flags(rt::virtual_base::<Self, ios_base>(this, -3)) & ios_base::BASEFIELD;
-                        let facet: *const num_put = {
+                    rt::scoped!(basic_ostream_sentry, s = basic_ostream_sentry::new(self.p()));
+                    if s.to_bool() {
+                        let flags: u32 = rt::virtual_base::<Self, ios_base>(self.p(), -3).flags() & ios_base::BASEFIELD;
+                        let facet: Ptr<num_put> = {
                             rt::temp!(t, locale);
                             use_facet_num_put({
-                                getloc(t.p(), rt::virtual_base::<Self, ios_base>(this, -3));
+                                getloc(t.p().raw(), rt::virtual_base::<Self, ios_base>(self.p(), -3).raw());
                                 t.live()
                             })
                         };
-                        if num_put::put_isize(
-                            facet,
-                            ostreambuf_iterator::new(this),
-                            rt::virtual_base::<Self, ios_base>(this, -3),
-                            ios::fill(rt::virtual_base::<Self, ios>(this, -3)),
-                            if flags == ios_base::OCT || flags == ios_base::HEX {
-                                __to_unsigned_like_i32(__value) as isize
-                            } else {
-                                __value as isize
-                            },
-                        )
-                        .failed()
+                        if facet
+                            .put_isize(
+                                ostreambuf_iterator::new(self.p()),
+                                rt::virtual_base::<Self, ios_base>(self.p(), -3),
+                                rt::virtual_base::<Self, ios>(self.p(), -3).fill(),
+                                if flags == ios_base::OCT || flags == ios_base::HEX {
+                                    __to_unsigned_like_i32(__value) as isize
+                                } else {
+                                    __value as isize
+                                },
+                            )
+                            .failed()
                         {
-                            ios::setstate(
-                                rt::virtual_base::<Self, ios>(this, -3),
-                                ios_base::BADBIT | ios_base::FAILBIT,
-                            );
+                            rt::virtual_base::<Self, ios>(self.p(), -3).setstate(ios_base::BADBIT | ios_base::FAILBIT);
                         }
                     }
                 }
                 break 'tried;
             }
             if let Some(caught) = rt::caught_any() {
-                __set_badbit_and_consider_rethrow(rt::virtual_base::<Self, ios_base>(this, -3));
+                __set_badbit_and_consider_rethrow(rt::virtual_base::<Self, ios_base>(self.p(), -3).raw());
             }
         }
-        this
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn __put_num_integer_promote_u32(this: *mut Self, __value: u32) -> *mut Self {
-        rt::scoped!(basic_ostream_sentry, s = basic_ostream_sentry::new(this));
-        if basic_ostream_sentry::to_bool(&raw const s) {
-            let flags = ios_base::flags(rt::virtual_base::<Self, ios_base>(this, -3)) & ios_base::BASEFIELD;
-            let facet: *const num_put = {
+    pub unsafe fn __put_num_integer_promote_u32(&self, __value: u32) -> Ptr<Self> {
+        rt::scoped!(basic_ostream_sentry, s = basic_ostream_sentry::new(self.p()));
+        if s.to_bool() {
+            let flags = rt::virtual_base::<Self, ios_base>(self.p(), -3).flags() & ios_base::BASEFIELD;
+            let facet: Ptr<num_put> = {
                 rt::temp!(t, locale);
-                getloc(t.p(), rt::virtual_base::<Self, ios_base>(this, -3));
+                getloc(t.p().raw(), rt::virtual_base::<Self, ios_base>(self.p(), -3).raw());
                 use_facet_num_put(t.live())
             };
-            if num_put::put_usize(
-                facet,
-                ostreambuf_iterator::new(this),
-                rt::virtual_base::<Self, ios_base>(this, -3),
-                ios::fill(rt::virtual_base::<Self, ios>(this, -3)),
-                if flags == ios_base::OCT || flags == ios_base::HEX { __value as usize } else { __value as usize },
-            )
-            .failed()
+            if facet
+                .put_usize(
+                    ostreambuf_iterator::new(self.p()),
+                    rt::virtual_base::<Self, ios_base>(self.p(), -3),
+                    rt::virtual_base::<Self, ios>(self.p(), -3).fill(),
+                    if flags == ios_base::OCT || flags == ios_base::HEX { __value as usize } else { __value as usize },
+                )
+                .failed()
             {
-                ios::setstate(rt::virtual_base::<Self, ios>(this, -3), ios_base::BADBIT | ios_base::FAILBIT);
+                rt::virtual_base::<Self, ios>(self.p(), -3).setstate(ios_base::BADBIT | ios_base::FAILBIT);
             }
         }
-        this
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table) {
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(1);
+    pub unsafe fn construct_base(&self, vtt: Ptr<Ptr<rt::Table>>) {
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(1);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::destroy_base(this, basic_ostream_vtt.p() as *const *const rt::Table);
-        ios::destroy((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
+    pub unsafe fn destroy(&self) {
+        self.destroy_base(basic_ostream_vtt.p().cast());
+        self.p().cast::<u8>().add(offset_of!(Self, base)).cast::<ios>().destroy();
     }
 
-    pub unsafe fn destroy_base(this: *mut Self, vtt: *const *const rt::Table) {}
+    pub unsafe fn destroy_base(&self, vtt: Ptr<Ptr<rt::Table>>) {}
 
-    pub unsafe fn shl_bool(this: *mut Self, __n: bool) -> *mut Self { Self::__put_num(this, __n) }
+    pub unsafe fn shl_bool(&self, __n: bool) -> Ptr<Self> { self.__put_num(__n) }
 
-    pub unsafe fn shl_i32(this: *mut Self, __n: i32) -> *mut Self { Self::__put_num_integer_promote_i32(this, __n) }
+    pub unsafe fn shl_i32(&self, __n: i32) -> Ptr<Self> { self.__put_num_integer_promote_i32(__n) }
 
-    pub unsafe fn shl_u32(this: *mut Self, __n: u32) -> *mut Self { Self::__put_num_integer_promote_u32(this, __n) }
+    pub unsafe fn shl_u32(&self, __n: u32) -> Ptr<Self> { self.__put_num_integer_promote_u32(__n) }
 
-    pub unsafe fn shl_isize(this: *mut Self, __n: isize) -> *mut Self { Self::__put_num(this, __n) }
+    pub unsafe fn shl_isize(&self, __n: isize) -> Ptr<Self> { self.__put_num(__n) }
 
-    pub unsafe fn shl_usize(this: *mut Self, __n: usize) -> *mut Self { Self::__put_num(this, __n) }
+    pub unsafe fn shl_usize(&self, __n: usize) -> Ptr<Self> { self.__put_num(__n) }
 
-    pub unsafe fn shl_i64(this: *mut Self, __n: i64) -> *mut Self { Self::__put_num_2(this, __n) }
+    pub unsafe fn shl_i64(&self, __n: i64) -> Ptr<Self> { self.__put_num_2(__n) }
 
-    pub unsafe fn shl_u64(this: *mut Self, __n: u64) -> *mut Self { Self::__put_num_2(this, __n) }
+    pub unsafe fn shl_u64(&self, __n: u64) -> Ptr<Self> { self.__put_num_2(__n) }
 
-    pub unsafe fn shl_f64(this: *mut Self, __n: f64) -> *mut Self { Self::__put_num(this, __n) }
+    pub unsafe fn shl_f64(&self, __n: f64) -> Ptr<Self> { self.__put_num(__n) }
 
-    pub unsafe fn shl_void(this: *mut Self, __n: *const rt::c_void) -> *mut Self { Self::__put_num(this, __n) }
+    pub unsafe fn shl_void(&self, __n: Ptr<rt::c_void>) -> Ptr<Self> { self.__put_num(__n) }
 
-    pub unsafe fn flush(this: *mut Self) -> *mut Self {
+    pub unsafe fn flush(&self) -> Ptr<Self> {
         'tried: {
             'caught: {
                 rt::tried!();
-                if !ios::rdbuf(rt::virtual_base::<Self, ios>(this, -3)).is_null() {
-                    rt::scoped!(basic_ostream_sentry, s = basic_ostream_sentry::new(this));
-                    if basic_ostream_sentry::to_bool(&raw const s) {
-                        if streambuf::pubsync(ios::rdbuf(rt::virtual_base::<Self, ios>(this, -3))) == -1 {
-                            ios::setstate(rt::virtual_base::<Self, ios>(this, -3), ios_base::BADBIT);
+                if !rt::virtual_base::<Self, ios>(self.p(), -3).rdbuf().is_null() {
+                    rt::scoped!(basic_ostream_sentry, s = basic_ostream_sentry::new(self.p()));
+                    if s.to_bool() {
+                        if rt::virtual_base::<Self, ios>(self.p(), -3).rdbuf().pubsync() == -1 {
+                            rt::virtual_base::<Self, ios>(self.p(), -3).setstate(ios_base::BADBIT);
                         }
                     }
                 }
                 break 'tried;
             }
             if let Some(caught) = rt::caught_any() {
-                __set_badbit_and_consider_rethrow(rt::virtual_base::<Self, ios_base>(this, -3));
+                __set_badbit_and_consider_rethrow(rt::virtual_base::<Self, ios_base>(self.p(), -3).raw());
             }
         }
-        this
+        self.p()
     }
 
     /// 27.7.2.5 seeks:
     #[inline]
-    pub unsafe fn tellp(this: *mut Self) -> streampos {
-        if ios::fail(rt::virtual_base::<Self, ios>(this, -3)) {
+    pub unsafe fn tellp(&self) -> streampos {
+        if rt::virtual_base::<Self, ios>(self.p(), -3).fail() {
             return streampos::new(-1);
         }
-        streambuf::pubseekoff(ios::rdbuf(rt::virtual_base::<Self, ios>(this, -3)), 0, ios_base::CUR, ios_base::OUT)
+        rt::virtual_base::<Self, ios>(self.p(), -3).rdbuf().pubseekoff(0, ios_base::CUR, ios_base::OUT)
     }
 }
 
@@ -261,61 +257,49 @@ pub struct OstreamVtable {
     pub delete: unsafe extern "C" fn(*mut ostream),
 }
 
-rt::forward!(ostream as Shl<Option<unsafe fn(*mut ios_base) -> *mut ios_base>>: shl(this: *mut Self, __pf: Option<unsafe fn(*mut ios_base) -> *mut ios_base>) -> *mut Self = Self::shl_2);
+rt::forward!(ostream as Shl<Option<unsafe fn(*mut ios_base) -> *mut ios_base>>: shl(&self, __pf: Option<unsafe fn(*mut ios_base) -> *mut ios_base>) -> Ptr<ostream> = Self::shl_2);
 
 pub trait Put<T>: Sized {
-    unsafe fn put(
-        this: *const num_put,
-        __s: ostreambuf_iterator,
-        __iob: *mut ios_base,
-        __fl: i8,
-        __v: T,
-    ) -> ostreambuf_iterator;
+    unsafe fn put(&self, __s: ostreambuf_iterator, __iob: Ptr<ios_base>, __fl: i8, __v: T) -> ostreambuf_iterator;
 }
 
 pub trait PutI64<T>: Sized {
-    unsafe fn put(
-        this: *const num_put,
-        __s: ostreambuf_iterator,
-        __iob: *mut ios_base,
-        __fl: i8,
-        __v: T,
-    ) -> ostreambuf_iterator;
+    unsafe fn put(&self, __s: ostreambuf_iterator, __iob: Ptr<ios_base>, __fl: i8, __v: T) -> ostreambuf_iterator;
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct basic_ostream_sentry {
     pub __ok: bool,
-    pub __os: *mut ostream,
+    pub __os: Ptr<ostream>,
 }
 
 impl basic_ostream_sentry {
     #[inline]
-    pub unsafe fn to_bool(this: *const Self) -> bool { (*this).__ok }
+    pub unsafe fn to_bool(&self) -> bool { self.__ok }
 
-    pub unsafe fn new(__os: *mut ostream) -> Self {
+    pub unsafe fn new(__os: Ptr<ostream>) -> Self {
         let mut this = Self { __ok: false, __os };
-        if ios::good(rt::virtual_base_const::<ostream, ios>(__os, -3)) {
-            if !ios::tie(rt::virtual_base_const::<ostream, ios>(__os, -3)).is_null() {
-                ostream::flush(ios::tie(rt::virtual_base_const::<ostream, ios>(__os, -3)));
+        if rt::virtual_base::<ostream, ios>(__os, -3).good() {
+            if !rt::virtual_base::<ostream, ios>(__os, -3).tie().is_null() {
+                rt::virtual_base::<ostream, ios>(__os, -3).tie().flush();
             }
             this.__ok = true;
         }
         this
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        if !ios::rdbuf(rt::virtual_base_const::<ostream, ios>((*this).__os, -3)).is_null()
-            && ios::good(rt::virtual_base_const::<ostream, ios>((*this).__os, -3))
-            && (ios_base::flags(rt::virtual_base_const::<ostream, ios_base>((*this).__os, -3)) & ios_base::UNITBUF) != 0
+    pub unsafe fn destroy(&self) {
+        if !rt::virtual_base::<ostream, ios>(self.__os, -3).rdbuf().is_null()
+            && rt::virtual_base::<ostream, ios>(self.__os, -3).good()
+            && (rt::virtual_base::<ostream, ios_base>(self.__os, -3).flags() & ios_base::UNITBUF) != 0
             && rt::uncaught_exceptions() == 0
         {
             'tried: {
                 'caught: {
                     rt::tried!();
-                    if streambuf::pubsync(ios::rdbuf(rt::virtual_base_const::<ostream, ios>((*this).__os, -3))) == -1 {
-                        ios::setstate(rt::virtual_base::<ostream, ios>((*this).__os, -3), ios_base::BADBIT);
+                    if rt::virtual_base::<ostream, ios>(self.__os, -3).rdbuf().pubsync() == -1 {
+                        rt::virtual_base::<ostream, ios>(self.__os, -3).setstate(ios_base::BADBIT);
                     }
                     break 'tried;
                 }
@@ -327,114 +311,113 @@ impl basic_ostream_sentry {
 
 impl rt::Destroy for basic_ostream_sentry {
     #[inline(always)]
-    unsafe fn destroy(this: *mut basic_ostream_sentry) { basic_ostream_sentry::destroy(this) }
+    unsafe fn destroy(this: *mut basic_ostream_sentry) { basic_ostream_sentry::destroy(&*this) }
 }
 
-rt::forward!(ostream as Shl<bool>: shl(this: *mut Self, __n: bool) -> *mut Self = Self::shl_bool);
+rt::forward!(ostream as Shl<bool>: shl(&self, __n: bool) -> Ptr<ostream> = Self::shl_bool);
 #[cfg(feature = "v8")]
-rt::forward!(ostream as Shl<i16>: shl(this: *mut Self, __n: i16) -> *mut Self = Self::shl_i16);
+rt::forward!(ostream as Shl<i16>: shl(&self, __n: i16) -> Ptr<ostream> = Self::shl_i16);
 #[cfg(feature = "v8")]
-rt::forward!(ostream as Shl<u16>: shl(this: *mut Self, __n: u16) -> *mut Self = Self::shl_u16);
-rt::forward!(ostream as Shl<i32>: shl(this: *mut Self, __n: i32) -> *mut Self = Self::shl_i32);
-rt::forward!(ostream as Shl<u32>: shl(this: *mut Self, __n: u32) -> *mut Self = Self::shl_u32);
-rt::forward!(ostream as Shl<isize>: shl(this: *mut Self, __n: isize) -> *mut Self = Self::shl_isize);
-rt::forward!(ostream as Shl<usize>: shl(this: *mut Self, __n: usize) -> *mut Self = Self::shl_usize);
-rt::forward!(ostream as Shl<i64>: shl(this: *mut Self, __n: i64) -> *mut Self = Self::shl_i64);
-rt::forward!(ostream as Shl<u64>: shl(this: *mut Self, __n: u64) -> *mut Self = Self::shl_u64);
+rt::forward!(ostream as Shl<u16>: shl(&self, __n: u16) -> Ptr<ostream> = Self::shl_u16);
+rt::forward!(ostream as Shl<i32>: shl(&self, __n: i32) -> Ptr<ostream> = Self::shl_i32);
+rt::forward!(ostream as Shl<u32>: shl(&self, __n: u32) -> Ptr<ostream> = Self::shl_u32);
+rt::forward!(ostream as Shl<isize>: shl(&self, __n: isize) -> Ptr<ostream> = Self::shl_isize);
+rt::forward!(ostream as Shl<usize>: shl(&self, __n: usize) -> Ptr<ostream> = Self::shl_usize);
+rt::forward!(ostream as Shl<i64>: shl(&self, __n: i64) -> Ptr<ostream> = Self::shl_i64);
+rt::forward!(ostream as Shl<u64>: shl(&self, __n: u64) -> Ptr<ostream> = Self::shl_u64);
 #[cfg(feature = "v8")]
-rt::forward!(ostream as Shl<f32>: shl(this: *mut Self, __n: f32) -> *mut Self = Self::shl_f32);
-rt::forward!(ostream as Shl<f64>: shl(this: *mut Self, __n: f64) -> *mut Self = Self::shl_f64);
-rt::forward!(ostream as Shl<*const rt::c_void>: shl(this: *mut Self, __n: *const rt::c_void) -> *mut Self = Self::shl_void);
+rt::forward!(ostream as Shl<f32>: shl(&self, __n: f32) -> Ptr<ostream> = Self::shl_f32);
+rt::forward!(ostream as Shl<f64>: shl(&self, __n: f64) -> Ptr<ostream> = Self::shl_f64);
+rt::forward!(ostream as Shl<Ptr<rt::c_void>>: shl(&self, __n: Ptr<rt::c_void>) -> Ptr<ostream> = Self::shl_void);
 
-pub unsafe fn print_i8(__os: *mut ostream, __c: i8) -> *mut ostream {
-    __put_character_sequence(__os, &raw const __c, 1)
+pub unsafe fn print_i8(__os: Ptr<ostream>, mut __c: i8) -> Ptr<ostream> { __put_character_sequence(__os, __c.p(), 1) }
+
+rt::forward!(Ptr<ostream> as OpShl<i8, CharTraitsI8>: op_shl(__os: Self, __c: i8) -> Self = print_i8);
+
+pub unsafe fn print_u8(__os: Ptr<ostream>, mut __c: u8) -> Ptr<ostream> {
+    __put_character_sequence(__os, __c.p().cast(), 1)
 }
 
-rt::forward!(*mut ostream as OpShl<i8, CharTraitsI8>: op_shl(__os: Self, __c: i8) -> Self = print_i8);
+rt::forward!(Ptr<ostream> as OpShl<u8, CharTraitsI8>: op_shl(__os: Self, __c: u8) -> Self = print_u8);
 
-pub unsafe fn print_u8(__os: *mut ostream, mut __c: u8) -> *mut ostream {
-    __put_character_sequence(__os, &raw mut __c as *const i8, 1)
-}
-
-rt::forward!(*mut ostream as OpShl<u8, CharTraitsI8>: op_shl(__os: Self, __c: u8) -> Self = print_u8);
-
-pub unsafe fn print_str(__os: *mut ostream, __str: *const i8) -> *mut ostream {
+pub unsafe fn print_str(__os: Ptr<ostream>, __str: Ptr<i8>) -> Ptr<ostream> {
     __put_character_sequence(__os, __str, CharTraitsI8::length(__str))
 }
 
-rt::forward!(*mut ostream as OpShl<*const i8, CharTraitsI8>: op_shl(__os: Self, __str: *const i8) -> Self = print_str);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<i8>, CharTraitsI8>: op_shl(__os: Self, __str: Ptr<i8>) -> Self = print_str);
 
 #[inline]
-pub unsafe fn flush(__os: *mut ostream) -> *mut ostream {
-    ostream::flush(__os);
+pub unsafe fn flush(__os: Ptr<ostream>) -> Ptr<ostream> {
+    __os.flush();
     __os
 }
 
-pub unsafe fn shl_4<_Stream: Copy, T: Copy, U: Copy>(__os: *mut _Stream, __x: T) -> *mut _Stream
+pub unsafe fn flush_plain(p0: *mut ostream) -> *mut ostream { flush(Ptr::new(p0)).raw() }
+
+pub unsafe fn shl_4<_Stream: Copy, T: Copy, U: Copy>(__os: Ptr<_Stream>, __x: T) -> Ptr<_Stream>
 where
-    *mut ostream: OpShl<T, U>,
+    Ptr<ostream>: OpShl<T, U>,
 {
-    <*mut ostream as OpShl<T, U>>::op_shl(__os as *mut ostream, __x);
+    <Ptr<ostream> as OpShl<T, U>>::op_shl(__os.cast(), __x);
     __os
 }
 
-pub unsafe fn shl_2<_Stream: Copy, T: Copy>(__os: *mut _Stream, __x: T) -> *mut _Stream
+pub unsafe fn shl_2<_Stream: Copy, T: Copy>(__os: Ptr<_Stream>, __x: T) -> Ptr<_Stream>
 where
     ostream: Shl<T>,
 {
-    <ostream as Shl<T>>::shl(__os as *mut ostream, __x);
+    <ostream as Shl<T>>::shl(&__os.cast::<ostream>(), __x);
     __os
 }
 
-pub unsafe fn shl<_Stream: Copy, const N: usize>(__os: *mut _Stream, __x: *const [i8; N]) -> *mut _Stream {
-    print_str(__os as *mut ostream, __x as *const i8);
+pub unsafe fn shl<_Stream: Copy, const N: usize>(__os: Ptr<_Stream>, __x: Ptr<[i8; N]>) -> Ptr<_Stream> {
+    print_str(__os.cast(), __x.cast());
     __os
 }
 
-pub unsafe fn shl_3<_Stream: Copy, T: Copy>(__os: *mut _Stream, __x: T) -> *mut _Stream
+pub unsafe fn shl_3<_Stream: Copy, T: Copy>(__os: Ptr<_Stream>, __x: T) -> Ptr<_Stream>
 where
-    *mut ostream: operator::OpShl<T>,
+    Ptr<ostream>: operator::OpShl<T>,
 {
-    <*mut ostream as operator::OpShl<T>>::op_shl(__os as *mut ostream, __x);
+    <Ptr<ostream> as operator::OpShl<T>>::op_shl(__os.cast(), __x);
     __os
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn shl_stdout_stream<_Tp: Copy, T: Copy, U: Copy>(__os: *mut StdoutStream, __x: _Tp) -> *mut StdoutStream
-where
-    *mut ostream: maglev_tracer::OpShl<_Tp, T, U>,
-{
-    <*mut ostream as maglev_tracer::OpShl<_Tp, T, U>>::op_shl(__os as *mut ostream, __x);
+pub unsafe fn shl_ptr<T: Copy>(__os: Ptr<StdoutStream>, __x: Ptr<T>) -> Ptr<StdoutStream> {
+    __os.cast::<ostream>().shl_void(__x.cast());
     __os
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn shl_ptr<T: Copy>(__os: *mut StdoutStream, __x: *mut T) -> *mut StdoutStream {
-    ostream::shl_void(__os as *mut ostream, __x as *const rt::c_void);
+pub unsafe fn shl_stdout_stream<_Tp: Copy, T: Copy, U: Copy>(__os: Ptr<StdoutStream>, __x: _Tp) -> Ptr<StdoutStream>
+where
+    Ptr<ostream>: maglev_tracer::OpShl<_Tp, T, U>,
+{
+    <Ptr<ostream> as maglev_tracer::OpShl<_Tp, T, U>>::op_shl(__os.cast(), __x);
     __os
 }
 
-pub unsafe fn print_string(__os: *mut ostream, __str: *const string) -> *mut ostream {
-    __put_character_sequence(__os, string::data(__str), string::size(__str))
+pub unsafe fn print_string(__os: Ptr<ostream>, __str: Ptr<string>) -> Ptr<ostream> {
+    __put_character_sequence(__os, __str.data(), __str.size())
 }
 
-pub unsafe fn print_string_view(__os: *mut ostream, __sv: string_view) -> *mut ostream {
+pub unsafe fn print_string_view(__os: Ptr<ostream>, __sv: string_view) -> Ptr<ostream> {
     __put_character_sequence_2(__os, __sv.data(), __sv.size())
 }
 
-pub unsafe fn __put_character_sequence(__os: *mut ostream, __str: *const i8, __len: usize) -> *mut ostream {
+pub unsafe fn __put_character_sequence(__os: Ptr<ostream>, __str: Ptr<i8>, __len: usize) -> Ptr<ostream> {
     'tried: {
         'caught: {
             rt::tried!();
             {
                 rt::scoped!(basic_ostream_sentry, s = basic_ostream_sentry::new(__os));
-                if basic_ostream_sentry::to_bool(&raw const s) {
+                if s.to_bool() {
                     if rt::ok!(
                         __pad_and_output(
                             ostreambuf_iterator::new(__os),
                             __str,
-                            if (ios_base::flags(rt::virtual_base_const::<ostream, ios_base>(__os, -3))
-                                & ios_base::ADJUSTFIELD)
+                            if (rt::virtual_base::<ostream, ios_base>(__os, -3).flags() & ios_base::ADJUSTFIELD)
                                 == ios_base::LEFT
                             {
                                 __str.add(__len)
@@ -443,45 +426,43 @@ pub unsafe fn __put_character_sequence(__os: *mut ostream, __str: *const i8, __l
                             },
                             __str.add(__len),
                             rt::virtual_base::<ostream, ios_base>(__os, -3),
-                            ios::fill(rt::virtual_base_const::<ostream, ios>(__os, -3))
+                            rt::virtual_base::<ostream, ios>(__os, -3).fill()
                         ),
                         break 'caught
                     )
                     .failed()
                     {
-                        ios::setstate(rt::virtual_base::<ostream, ios>(__os, -3), ios_base::BADBIT | ios_base::FAILBIT);
+                        rt::virtual_base::<ostream, ios>(__os, -3).setstate(ios_base::BADBIT | ios_base::FAILBIT);
                     }
                 }
             }
             break 'tried;
         }
         if let Some(caught) = rt::caught_any() {
-            __set_badbit_and_consider_rethrow(rt::virtual_base::<ostream, ios_base>(__os, -3));
+            __set_badbit_and_consider_rethrow(rt::virtual_base::<ostream, ios_base>(__os, -3).raw());
         }
     }
     __os
 }
 
-pub unsafe fn __put_character_sequence_2(__os: *mut ostream, __str: *const i8, __len: usize) -> *mut ostream {
+pub unsafe fn __put_character_sequence_2(__os: Ptr<ostream>, __str: Ptr<i8>, __len: usize) -> Ptr<ostream> {
     rt::scoped!(basic_ostream_sentry, s = basic_ostream_sentry::new(__os));
-    if basic_ostream_sentry::to_bool(&raw const s) {
+    if s.to_bool() {
         if __pad_and_output_2(
             ostreambuf_iterator::new(__os),
             __str,
-            if (ios_base::flags(rt::virtual_base_const::<ostream, ios_base>(__os, -3)) & ios_base::ADJUSTFIELD)
-                == ios_base::LEFT
-            {
+            if (rt::virtual_base::<ostream, ios_base>(__os, -3).flags() & ios_base::ADJUSTFIELD) == ios_base::LEFT {
                 __str.add(__len)
             } else {
                 __str
             },
             __str.add(__len),
             rt::virtual_base::<ostream, ios_base>(__os, -3),
-            ios::fill(rt::virtual_base_const::<ostream, ios>(__os, -3)),
+            rt::virtual_base::<ostream, ios>(__os, -3).fill(),
         )
         .failed()
         {
-            ios::setstate(rt::virtual_base::<ostream, ios>(__os, -3), ios_base::BADBIT | ios_base::FAILBIT);
+            rt::virtual_base::<ostream, ios>(__os, -3).setstate(ios_base::BADBIT | ios_base::FAILBIT);
         }
     }
     __os

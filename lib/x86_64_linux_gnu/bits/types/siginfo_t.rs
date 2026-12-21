@@ -1,6 +1,7 @@
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/types/siginfo_t.h
 
 use crate::lib::x86_64_linux_gnu::bits::types::sigval_t::sigval;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -21,32 +22,46 @@ pub struct SiginfoTUnion {
 impl SiginfoTUnion {
     /// kill().
     #[inline(always)]
-    pub unsafe fn _kill(&self) -> *mut SiginfoTUnionStruct { &raw const self._pad as *mut SiginfoTUnionStruct }
+    pub unsafe fn _kill(&self) -> Ptr<SiginfoTUnionStruct> {
+        Ptr::new(&raw const self._pad as *mut SiginfoTUnionStruct)
+    }
 
     /// POSIX.1b timers.
     #[inline(always)]
-    pub unsafe fn _timer(&self) -> *mut SiginfoTUnionStruct_2 { &raw const self._pad as *mut SiginfoTUnionStruct_2 }
+    pub unsafe fn _timer(&self) -> Ptr<SiginfoTUnionStruct_2> {
+        Ptr::new(&raw const self._pad as *mut SiginfoTUnionStruct_2)
+    }
 
     /// POSIX.1b signals.
     #[inline(always)]
-    pub unsafe fn _rt(&self) -> *mut SiginfoTUnionStruct_3 { &raw const self._pad as *mut SiginfoTUnionStruct_3 }
+    pub unsafe fn _rt(&self) -> Ptr<SiginfoTUnionStruct_3> {
+        Ptr::new(&raw const self._pad as *mut SiginfoTUnionStruct_3)
+    }
 
     /// SIGCHLD.
     #[inline(always)]
-    pub unsafe fn _sigchld(&self) -> *mut SiginfoTUnionStruct_4 { &raw const self._pad as *mut SiginfoTUnionStruct_4 }
+    pub unsafe fn _sigchld(&self) -> Ptr<SiginfoTUnionStruct_4> {
+        Ptr::new(&raw const self._pad as *mut SiginfoTUnionStruct_4)
+    }
 
     /// SIGILL, SIGFPE, SIGSEGV, SIGBUS.
     #[inline(always)]
-    pub unsafe fn _sigfault(&self) -> *mut SiginfoTUnionStruct_5 { &raw const self._pad as *mut SiginfoTUnionStruct_5 }
+    pub unsafe fn _sigfault(&self) -> Ptr<SiginfoTUnionStruct_5> {
+        Ptr::new(&raw const self._pad as *mut SiginfoTUnionStruct_5)
+    }
 
     /// SIGPOLL.
     #[inline(always)]
-    pub unsafe fn _sigpoll(&self) -> *mut SiginfoTUnionStruct_6 { &raw const self._pad as *mut SiginfoTUnionStruct_6 }
+    pub unsafe fn _sigpoll(&self) -> Ptr<SiginfoTUnionStruct_6> {
+        Ptr::new(&raw const self._pad as *mut SiginfoTUnionStruct_6)
+    }
 
     // SIGSYS.
 
     #[inline(always)]
-    pub unsafe fn _sigsys(&self) -> *mut SiginfoTUnionStruct_7 { &raw const self._pad as *mut SiginfoTUnionStruct_7 }
+    pub unsafe fn _sigsys(&self) -> Ptr<SiginfoTUnionStruct_7> {
+        Ptr::new(&raw const self._pad as *mut SiginfoTUnionStruct_7)
+    }
 }
 
 /// kill().
@@ -90,7 +105,7 @@ pub struct SiginfoTUnionStruct_4 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SiginfoTUnionStruct_5 {
-    pub si_addr: *mut rt::c_void,
+    pub si_addr: Ptr<rt::c_void>,
     /// Valid LSB of the reported address.
     pub si_addr_lsb: i16,
     pub _bounds: StructUnion,
@@ -106,15 +121,15 @@ pub struct StructUnion {
 impl StructUnion {
     /// used when si_code=SEGV_PKUERR
     #[inline(always)]
-    pub unsafe fn _pkey(&self) -> *mut u32 { &raw const self._addr_bnd as *mut u32 }
+    pub unsafe fn _pkey(&self) -> Ptr<u32> { Ptr::new(&raw const self._addr_bnd as *mut u32) }
 }
 
 /// used when si_code=SEGV_BNDERR
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StructUnionStruct {
-    pub _lower: *mut rt::c_void,
-    pub _upper: *mut rt::c_void,
+    pub _lower: Ptr<rt::c_void>,
+    pub _upper: Ptr<rt::c_void>,
 }
 
 /// SIGPOLL.
@@ -130,7 +145,7 @@ pub struct SiginfoTUnionStruct_6 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SiginfoTUnionStruct_7 {
-    pub _call_addr: *mut rt::c_void,
+    pub _call_addr: Ptr<rt::c_void>,
     pub _syscall: i32,
     /// AUDIT_ARCH_* of syscall.
     pub _arch: u32,

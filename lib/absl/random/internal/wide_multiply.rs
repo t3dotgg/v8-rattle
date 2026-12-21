@@ -16,6 +16,7 @@
 
 use std::marker::PhantomData;
 use crate::lib::absl::numeric::int128::{Uint128, mul, shr};
+use rt::{Place as _, Ptr, Text as _};
 
 /// wide_multiply<T> multiplies two N-bit values to a 2N-bit result.
 #[repr(C)]

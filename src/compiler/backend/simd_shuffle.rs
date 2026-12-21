@@ -4,15 +4,16 @@
 //
 // From src/compiler/backend/simd-shuffle.cc, src/compiler/backend/simd-shuffle.h
 
-use crate::lib::algorithm::{all_of_2, equal_wrap_iter};
+use crate::lib::algorithm::equal_wrap_iter;
 use crate::lib::array::{array, array_53};
-use crate::lib::iterator::{WrapIterU8Array, eq_wrap_iter_wrap_iter};
-use crate::lib::optional::optional;
-use crate::lib::type_traits::CallWithArgsAndArgs;
+use crate::lib::iterator::eq_wrap_iter;
+use crate::lib::optional::optional_3;
 use crate::lib::utility::pair;
 use crate::src::base::memory::read_unaligned_value_str;
 use crate::src::common::globals::{SIMD128_SIZE, SIMD256_SIZE};
 use crate::src::compiler::backend::instruction_codes::ArchOpcode;
+use crate::src::copies::lib::algorithm::all_of_u8;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -109,14 +110,14 @@ impl SimdShuffle {
     #[inline]
     pub unsafe fn canonicalize_shuffle<const SHUFFLE_SIZE: i32>(
         inputs_equal: bool,
-        shuffle: *mut u8,
-        needs_swap: *mut bool,
-        is_swizzle: *mut bool,
+        shuffle: Ptr<u8>,
+        needs_swap: Ptr<bool>,
+        is_swizzle: Ptr<bool>,
     ) {
-        *needs_swap = false;
+        *needs_swap.m() = false;
         // Inputs equal, then it's a swizzle.
         if inputs_equal {
-            *is_swizzle = true;
+            *is_swizzle.m() = true;
         } else {
             // Inputs are distinct; check that both are required.
             let mut src0_is_used = false;
@@ -129,12 +130,12 @@ impl SimdShuffle {
                 }
             }
             if src0_is_used && !src1_is_used {
-                *is_swizzle = true;
+                *is_swizzle.m() = true;
             } else if src1_is_used && !src0_is_used {
-                *needs_swap = true;
-                *is_swizzle = true;
+                *needs_swap.m() = true;
+                *is_swizzle.m() = true;
             } else {
-                *is_swizzle = false;
+                *is_swizzle.m() = false;
                 // Canonicalize general 2 input shuffles so that the first input lanes
                 // are encountered first. This makes architectural shuffle pattern
                 // matching easier, since we only need to consider 1 input ordering
@@ -142,16 +143,16 @@ impl SimdShuffle {
                 if *shuffle.add(0) >= 16 {
                     // The second operand is used first. Swap inputs and adjust the
                     // shuffle.
-                    *needs_swap = true;
+                    *needs_swap.m() = true;
                     for i in 0..SHUFFLE_SIZE {
-                        *shuffle.offset(i as isize) ^= 16;
+                        *shuffle.offset(i as isize).m() ^= 16;
                     }
                 }
             }
         }
         if *is_swizzle {
             for i in 0..SHUFFLE_SIZE {
-                *shuffle.offset(i as isize) &= (16i32 - 1) as u8;
+                *shuffle.offset(i as isize).m() &= (16i32 - 1) as u8;
             }
         }
     }
@@ -160,7 +161,7 @@ impl SimdShuffle {
     /// index of the lane if successful. `LANES` is the number of lanes in the
     /// input SIMD vector.
     #[inline]
-    pub unsafe fn try_match_splat<const LANES: i32, const N: usize>(shuffle: *const u8, index: *mut i32) -> bool {
+    pub unsafe fn try_match_splat<const LANES: i32, const N: usize>(shuffle: Ptr<u8>, index: Ptr<i32>) -> bool {
         let bytes_per_lane: i32 = 16 / LANES;
         let shuffle_lanes: i32 = LANES * 16 / 16;
         // Get the first lane's worth of bytes and check that indices start at a
@@ -171,27 +172,27 @@ impl SimdShuffle {
             return false;
         }
         for i in 1..bytes_per_lane {
-            *(&raw mut lane0 as *mut u8).offset(i as isize) = *shuffle.offset(i as isize);
-            if *(&raw mut lane0 as *mut u8).offset(i as isize) as i32 != (lane0[0] as i32).wrapping_add(i) {
+            *lane0.p().cast::<u8>().offset(i as isize).m() = *shuffle.offset(i as isize);
+            if *lane0.p().cast::<u8>().offset(i as isize) as i32 != (lane0[0] as i32).wrapping_add(i) {
                 return false;
             }
         }
         // Now check that the other lanes are identical to lane0.
         for i in 1..shuffle_lanes {
             for j in 0..bytes_per_lane {
-                if *(&raw mut lane0 as *mut u8).offset(j as isize)
+                if *lane0.p().cast::<u8>().offset(j as isize)
                     != *shuffle.offset(i.wrapping_mul(bytes_per_lane).wrapping_add(j) as isize)
                 {
                     return false;
                 }
             }
         }
-        *index = lane0[0] as i32 / bytes_per_lane;
+        *index.m() = lane0[0] as i32 / bytes_per_lane;
         true
     }
 
     #[inline]
-    pub unsafe fn try_match_splat_16(shuffle: *const u8, index: *mut i32) -> bool {
+    pub unsafe fn try_match_splat_16(shuffle: Ptr<u8>, index: Ptr<i32>) -> bool {
         let bytes_per_lane: i32 = 16 / 16;
         let shuffle_lanes: i32 = 16 * 16 / 16;
         // Get the first lane's worth of bytes and check that indices start at a
@@ -202,53 +203,53 @@ impl SimdShuffle {
             return false;
         }
         for i in 1..bytes_per_lane {
-            *(&raw mut lane0 as *mut u8).offset(i as isize) = *shuffle.offset(i as isize);
-            if *(&raw mut lane0 as *mut u8).offset(i as isize) as i32 != (lane0[0] as i32).wrapping_add(i) {
+            *lane0.p().cast::<u8>().offset(i as isize).m() = *shuffle.offset(i as isize);
+            if *lane0.p().cast::<u8>().offset(i as isize) as i32 != (lane0[0] as i32).wrapping_add(i) {
                 return false;
             }
         }
         // Now check that the other lanes are identical to lane0.
         for i in 1..shuffle_lanes {
             for j in 0..bytes_per_lane {
-                if *(&raw mut lane0 as *mut u8).offset(j as isize)
+                if *lane0.p().cast::<u8>().offset(j as isize)
                     != *shuffle.offset(i.wrapping_mul(bytes_per_lane).wrapping_add(j) as isize)
                 {
                     return false;
                 }
             }
         }
-        *index = lane0[0] as i32;
+        *index.m() = lane0[0] as i32;
         true
     }
 
     #[inline]
-    pub unsafe fn try_match_splat_2(shuffle: *const u8, index: *mut i32) -> bool {
+    pub unsafe fn try_match_splat_2(shuffle: Ptr<u8>, index: Ptr<i32>) -> bool {
         let bytes_per_lane: i32 = 16 / 2;
         let shuffle_lanes: i32 = 2 * 16 / 16;
         // Get the first lane's worth of bytes and check that indices start at a
         // lane boundary and are consecutive.
         rt::local!(lane0, [u8; 8]);
-        (*lane0)[0] = *shuffle.add(0);
-        if (*lane0)[0] as i32 % bytes_per_lane != 0 {
+        lane0.m()[0] = *shuffle.add(0);
+        if lane0[0] as i32 % bytes_per_lane != 0 {
             return false;
         }
         for i in 1..bytes_per_lane {
-            *(lane0 as *mut u8).offset(i as isize) = *shuffle.offset(i as isize);
-            if *(lane0 as *mut u8).offset(i as isize) as i32 != ((*lane0)[0] as i32).wrapping_add(i) {
+            *lane0.cast::<u8>().offset(i as isize).m() = *shuffle.offset(i as isize);
+            if *lane0.cast::<u8>().offset(i as isize) as i32 != (lane0[0] as i32).wrapping_add(i) {
                 return false;
             }
         }
         // Now check that the other lanes are identical to lane0.
         for i in 1..shuffle_lanes {
             for j in 0..bytes_per_lane {
-                if *(lane0 as *mut u8).offset(j as isize)
+                if *lane0.cast::<u8>().offset(j as isize)
                     != *shuffle.offset(i.wrapping_mul(bytes_per_lane).wrapping_add(j) as isize)
                 {
                     return false;
                 }
             }
         }
-        *index = (*lane0)[0] as i32 / bytes_per_lane;
+        *index.m() = lane0[0] as i32 / bytes_per_lane;
         true
     }
 }
@@ -334,7 +335,7 @@ pub static ARCH_SHUFFLES128: rt::Const<[ShuffleEntry16; 17]> = rt::Const::new([
         opcode: ArchOpcode::X64S8x16UnzipLow,
         src0_needs_reg: true,
         src1_needs_reg: true,
-        no_same_as_first_if_avx: false,
+        no_same_as_first_if_avx: true,
     },
     ShuffleEntry16 {
         shuffle: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31],
@@ -348,14 +349,14 @@ pub static ARCH_SHUFFLES128: rt::Const<[ShuffleEntry16; 17]> = rt::Const::new([
         opcode: ArchOpcode::X64S8x16TransposeLow,
         src0_needs_reg: true,
         src1_needs_reg: true,
-        no_same_as_first_if_avx: false,
+        no_same_as_first_if_avx: true,
     },
     ShuffleEntry16 {
         shuffle: [1, 17, 3, 19, 5, 21, 7, 23, 9, 25, 11, 27, 13, 29, 15, 31],
         opcode: ArchOpcode::X64S8x16TransposeHigh,
         src0_needs_reg: true,
         src1_needs_reg: true,
-        no_same_as_first_if_avx: false,
+        no_same_as_first_if_avx: true,
     },
     ShuffleEntry16 {
         shuffle: [7, 6, 5, 4, 3, 2, 1, 0, 15, 14, 13, 12, 11, 10, 9, 8],
@@ -400,26 +401,24 @@ pub static ARCH_SHUFFLES256: rt::Const<[ShuffleEntry32; 2]> = rt::Const::new([
 impl SimdShuffle {
     #[inline]
     pub unsafe fn try_match_arch_shuffle_16(
-        shuffle: *const u8,
+        shuffle: Ptr<u8>,
         is_swizzle: bool,
-        arch_shuffle: *mut *const ShuffleEntry16,
+        arch_shuffle: Ptr<Ptr<ShuffleEntry16>>,
     ) -> bool {
         let mask = if is_swizzle { 16i32 - 1 } else { 2i32 * 16 - 1 } as u8;
-        let table = ARCH_SHUFFLES128.p() as *const ShuffleEntry16;
+        let table = ARCH_SHUFFLES128.p().cast::<ShuffleEntry16>();
         let num_entries: usize = rt::len(ARCH_SHUFFLES128.p());
         for i in 0..num_entries {
             let entry = table.add(i);
             let mut j: i32 = 0;
             while j < 16 {
-                if (*(&raw const (*entry).shuffle as *const u8).offset(j as isize) & mask)
-                    != (*shuffle.offset(j as isize) & mask)
-                {
+                if (*entry.shuffle.p().cast::<u8>().offset(j as isize) & mask) != (*shuffle.offset(j as isize) & mask) {
                     break;
                 }
                 j += 1;
             }
             if j == 16 {
-                *arch_shuffle = entry;
+                *arch_shuffle.m() = entry;
                 return true;
             }
         }
@@ -428,26 +427,24 @@ impl SimdShuffle {
 
     #[inline]
     pub unsafe fn try_match_arch_shuffle_32(
-        shuffle: *const u8,
+        shuffle: Ptr<u8>,
         is_swizzle: bool,
-        arch_shuffle: *mut *const ShuffleEntry32,
+        arch_shuffle: Ptr<Ptr<ShuffleEntry32>>,
     ) -> bool {
         let mask = if is_swizzle { 32i32 - 1 } else { 2i32 * 32 - 1 } as u8;
-        let table = ARCH_SHUFFLES256.p() as *const ShuffleEntry32;
+        let table = ARCH_SHUFFLES256.p().cast::<ShuffleEntry32>();
         let num_entries: usize = rt::len(ARCH_SHUFFLES256.p());
         for i in 0..num_entries {
             let entry = table.add(i);
             let mut j: i32 = 0;
             while j < 32 {
-                if (*(&raw const (*entry).shuffle as *const u8).offset(j as isize) & mask)
-                    != (*shuffle.offset(j as isize) & mask)
-                {
+                if (*entry.shuffle.p().cast::<u8>().offset(j as isize) & mask) != (*shuffle.offset(j as isize) & mask) {
                     break;
                 }
                 j += 1;
             }
             if j == 32 {
-                *arch_shuffle = entry;
+                *arch_shuffle.m() = entry;
                 return true;
             }
         }
@@ -697,56 +694,54 @@ pub static CANONICAL_SHUFFLE_LIST: rt::Const<array_53> = rt::Const::new(array_53
 /// A single matcher for both full- and half-size shuffles, where the half-size
 /// only shuffles are padded with the sentinel value. Half-size shuffles
 /// only match the first half of each shuffle pattern.
-pub unsafe fn try_match_canonical_impl<const N: usize, const M: isize>(
-    shuffle: *const array<u8, N>,
-) -> CanonicalShuffle {
-    let mut begin = array_53::begin(CANONICAL_SHUFFLE_LIST.p());
-    let end = array_53::end(CANONICAL_SHUFFLE_LIST.p());
-    while !eq_wrap_iter_wrap_iter(begin, end) {
+pub unsafe fn try_match_canonical_impl<const N: usize, const M: isize>(shuffle: Ptr<array<u8, N>>) -> CanonicalShuffle {
+    let begin = CANONICAL_SHUFFLE_LIST.p().begin();
+    let end = CANONICAL_SHUFFLE_LIST.p().end();
+    while !eq_wrap_iter(begin, end) {
         let parts = begin.deref();
-        let lanes = &raw const (*parts).first;
-        let canonical = &raw const (*parts).second;
-        if equal_wrap_iter(array::begin(lanes), array::begin(lanes).add(M), array::begin(shuffle)) {
+        let lanes = parts.first.p();
+        let canonical = parts.second.p();
+        if equal_wrap_iter(lanes.begin(), lanes.begin().add(M), shuffle.begin()) {
             return *canonical;
         }
-        WrapIterU8Array::inc(&raw mut begin);
+        begin.inc();
     }
     CanonicalShuffle::Unknown
 }
 
 impl SimdShuffle {
     /// Matches a CanonicalShuffle to a byte mask
-    pub unsafe fn try_get_canonical_mask(canonical: CanonicalShuffle) -> optional<array<u8, 16>> {
-        let mut begin = array_53::begin(CANONICAL_SHUFFLE_LIST.p());
-        let end = array_53::end(CANONICAL_SHUFFLE_LIST.p());
-        while !eq_wrap_iter_wrap_iter(begin, end) {
+    pub unsafe fn try_get_canonical_mask(canonical: CanonicalShuffle) -> optional_3<array<u8, 16>> {
+        let begin = CANONICAL_SHUFFLE_LIST.p().begin();
+        let end = CANONICAL_SHUFFLE_LIST.p().end();
+        while !eq_wrap_iter(begin, end) {
             let parts = begin.deref();
-            let mask = &raw const (*parts).first;
-            let kind = &raw const (*parts).second;
+            let mask = parts.first.p();
+            let kind = parts.second.p();
             if *kind == canonical {
-                return optional::from_value_2(*mask);
+                return optional_3::from_value_2(*mask);
             }
-            WrapIterU8Array::inc(&raw mut begin);
+            begin.inc();
         }
-        optional::new()
+        optional_3::new()
     }
 
-    pub unsafe fn try_match_canonical(shuffle: *const array<u8, 16>) -> CanonicalShuffle {
+    pub unsafe fn try_match_canonical(shuffle: Ptr<array<u8, 16>>) -> CanonicalShuffle {
         try_match_canonical_impl::<_, 16>(shuffle)
     }
 
-    pub unsafe fn try_match_canonical_2(shuffle: *const array<u8, 8>) -> CanonicalShuffle {
+    pub unsafe fn try_match_canonical_2(shuffle: Ptr<array<u8, 8>>) -> CanonicalShuffle {
         try_match_canonical_impl::<_, 8>(shuffle)
     }
 
-    pub unsafe fn try_match_canonical_3(shuffle: *const array<u8, 4>) -> CanonicalShuffle {
+    pub unsafe fn try_match_canonical_3(shuffle: Ptr<array<u8, 4>>) -> CanonicalShuffle {
         try_match_canonical_impl::<_, 4>(shuffle)
     }
 
     /// Tries to match an 8x16 byte shuffle to the identity shuffle, which is
     /// [0 1 ... 15]. This should be called after canonicalizing the shuffle, so
     /// the second identity shuffle, [16 17 .. 31] is converted to the first one.
-    pub unsafe fn try_match_identity(shuffle: *const u8) -> bool {
+    pub unsafe fn try_match_identity(shuffle: Ptr<u8>) -> bool {
         for i in 0..SIMD128_SIZE {
             if *shuffle.offset(i as isize) as i32 != i {
                 return false;
@@ -758,9 +753,9 @@ impl SimdShuffle {
     /// Tries to match a 32x4 rotate, only makes sense if the inputs are equal
     /// (is_swizzle). A rotation is a shuffle like [1, 2, 3, 0]. This will always
     /// match a Concat, but can have better codegen.
-    pub unsafe fn try_match32x4_rotate(shuffle: *const u8, shuffle32x4: *mut u8, is_swizzle: bool) -> bool {
+    pub unsafe fn try_match32x4_rotate(shuffle: Ptr<u8>, shuffle32x4: Ptr<u8>, is_swizzle: bool) -> bool {
         let mut offset: u8 = 0;
-        let is_concat = Self::try_match_concat(shuffle, &raw mut offset);
+        let is_concat = Self::try_match_concat(shuffle, offset.p());
         rt::dcheck!(offset != 0); // 0 is identity, it should not be matched.
         // Since we already have a concat shuffle, we know that the indices goes from:
         // [ offset, ..., 15, 0, ... ], it suffices to check that the offset points
@@ -770,18 +765,18 @@ impl SimdShuffle {
         }
         let offset_32 = (offset as i32 / 4) as u8;
         for i in 0..4i32 {
-            *shuffle32x4.offset(i as isize) = ((offset_32 as i32 + i) % 4) as u8;
+            *shuffle32x4.offset(i as isize).m() = ((offset_32 as i32 + i) % 4) as u8;
         }
         true
     }
 
     /// Tries to match a 32x4 reverse shuffle: [3, 2, 1, 0].
-    pub unsafe fn try_match32x4_reverse(shuffle32x4: *const u8) -> bool {
+    pub unsafe fn try_match32x4_reverse(shuffle32x4: Ptr<u8>) -> bool {
         *shuffle32x4.add(0) == 3 && *shuffle32x4.add(1) == 2 && *shuffle32x4.add(2) == 1 && *shuffle32x4.add(3) == 0
     }
 
     /// Tries to match a one lane copy of 4x32.
-    pub unsafe fn try_match32x4_one_lane_swizzle(shuffle32x4: *const u8, from_lane: *mut u8, to_lane: *mut u8) -> bool {
+    pub unsafe fn try_match32x4_one_lane_swizzle(shuffle32x4: Ptr<u8>, from_lane: Ptr<u8>, to_lane: Ptr<u8>) -> bool {
         let mut pattern_idx: u32 = 0;
         let shuffle = read_unaligned_value_str::<u32>(shuffle32x4);
         for from in 0..4u32 {
@@ -789,10 +784,9 @@ impl SimdShuffle {
                 if from == to {
                     continue;
                 }
-                if shuffle == *(TRY_MATCH32X4_ONE_LANE_SWIZZLE_PATTERNS.p() as *const u32).offset(pattern_idx as isize)
-                {
-                    *from_lane = from as u8;
-                    *to_lane = to as u8;
+                if shuffle == *TRY_MATCH32X4_ONE_LANE_SWIZZLE_PATTERNS.p().cast::<u32>().offset(pattern_idx as isize) {
+                    *from_lane.m() = from as u8;
+                    *to_lane.m() = to as u8;
                     return true;
                 }
                 pattern_idx = pattern_idx.wrapping_add(1);
@@ -811,16 +805,13 @@ impl SimdShuffle {
     /// Tries to match an 8x16 byte shuffle to an equivalent 64x2 shuffle. If
     /// successful, it writes the 64x2 shuffle word indices. E.g.
     /// [8 9 10 11 12 13 14 15 0 1 2 3 4 5 6 7] == [1 0]
-    pub unsafe fn try_match64x2_shuffle(shuffle: *const u8, shuffle64x2: *mut u8) -> bool {
+    pub unsafe fn try_match64x2_shuffle(shuffle: Ptr<u8>, shuffle64x2: Ptr<u8>) -> bool {
         for i in 0..2u32 {
             let element = read_unaligned_value_str::<usize>(shuffle.offset((i * 8) as isize));
             for j in 0..4u32 {
-                let pattern = read_unaligned_value_str::<usize>(array::data(array::<array<u8, 8>, 4>::index(
-                    ELEMENT_PATTERNS.p(),
-                    j as usize,
-                )));
+                let pattern = read_unaligned_value_str::<usize>(ELEMENT_PATTERNS.p().index(j as usize).data());
                 if pattern == element {
-                    *shuffle64x2.offset(i as isize) = j as u8;
+                    *shuffle64x2.offset(i as isize).m() = j as u8;
                     break;
                 }
                 if j == 3 {
@@ -841,7 +832,7 @@ pub static ELEMENT_PATTERNS: rt::Const<array<array<u8, 8>, 4>> = rt::Const::new(
     ],
 });
 
-pub unsafe fn match_helper<const LANES: i32, const LANE_BYTES: i32>(input: *const u8, output: *mut u8) -> bool {
+pub unsafe fn match_helper<const LANES: i32, const LANE_BYTES: i32>(input: Ptr<u8>, output: Ptr<u8>) -> bool {
     for i in 0..LANES {
         if *input.offset(i.wrapping_mul(LANE_BYTES) as isize) as i32 % LANE_BYTES != 0 {
             return false;
@@ -854,7 +845,7 @@ pub unsafe fn match_helper<const LANES: i32, const LANE_BYTES: i32>(input: *cons
                 return false;
             }
         }
-        *output.offset(i as isize) = (*input.offset(i.wrapping_mul(LANE_BYTES) as isize) as i32 / LANE_BYTES) as u8;
+        *output.offset(i as isize).m() = (*input.offset(i.wrapping_mul(LANE_BYTES) as isize) as i32 / LANE_BYTES) as u8;
     }
     true
 }
@@ -863,28 +854,28 @@ impl SimdShuffle {
     /// Tries to match an 8x8 byte shuffle to an equivalent 64x1 shuffle. If
     /// successful, it writes the 64x1 shuffle word indices. E.g.
     /// [8 9 10 11 12 13 14 15] == [1]
-    pub unsafe fn try_match64x1_shuffle(shuffle: *const u8, shuffle64x1: *mut u8) -> bool {
+    pub unsafe fn try_match64x1_shuffle(shuffle: Ptr<u8>, shuffle64x1: Ptr<u8>) -> bool {
         match_helper::<1, 8>(shuffle, shuffle64x1)
     }
 
     /// Tries to match an 8x4 byte shuffle to an equivalent 32x1 shuffle. If
     /// successful, it writes the 32x1 shuffle word indices. E.g.
     /// [8 9 10 11] == [2]
-    pub unsafe fn try_match32x1_shuffle(shuffle: *const u8, shuffle32x1: *mut u8) -> bool {
+    pub unsafe fn try_match32x1_shuffle(shuffle: Ptr<u8>, shuffle32x1: Ptr<u8>) -> bool {
         match_helper::<1, 4>(shuffle, shuffle32x1)
     }
 
     /// Tries to match an 8x8 byte shuffle to an equivalent 32x2 shuffle. If
     /// successful, it writes the 32x2 shuffle word indices. E.g.
     /// [0 1 2 3 8 9 10 11] == [0 2]
-    pub unsafe fn try_match32x2_shuffle(shuffle: *const u8, shuffle32x2: *mut u8) -> bool {
+    pub unsafe fn try_match32x2_shuffle(shuffle: Ptr<u8>, shuffle32x2: Ptr<u8>) -> bool {
         match_helper::<2, 4>(shuffle, shuffle32x2)
     }
 
     /// Tries to match an 8x16 byte shuffle to an equivalent 32x4 shuffle. If
     /// successful, it writes the 32x4 shuffle word indices. E.g.
     /// [0 1 2 3 8 9 10 11 4 5 6 7 12 13 14 15] == [0 2 1 3]
-    pub unsafe fn try_match32x4_shuffle(shuffle: *const u8, shuffle32x4: *mut u8) -> bool {
+    pub unsafe fn try_match32x4_shuffle(shuffle: Ptr<u8>, shuffle32x4: Ptr<u8>) -> bool {
         match_helper::<4, 4>(shuffle, shuffle32x4)
     }
 
@@ -892,35 +883,35 @@ impl SimdShuffle {
     /// successful, it writes the 32x8 shuffle word indices. E.g.
     /// [0 1 2 3 8 9 10 11 4 5 6 7 12 13 14 15 16 17 18 19 24 25 26 27 20 21 22 23
     ///  28 29 30 31 == [0 2 1 3 4 6 5 7]
-    pub unsafe fn try_match32x8_shuffle(shuffle: *const u8, shuffle32x8: *mut u8) -> bool {
+    pub unsafe fn try_match32x8_shuffle(shuffle: Ptr<u8>, shuffle32x8: Ptr<u8>) -> bool {
         match_helper::<8, 4>(shuffle, shuffle32x8)
     }
 
     /// Tries to match an 8x2 byte shuffle to an equivalent 16x1 shuffle. If
     /// successful, it writes the 16x1 shuffle word indices. E.g.
     /// [8 9] == [4]
-    pub unsafe fn try_match16x1_shuffle(shuffle: *const u8, shuffle16x1: *mut u8) -> bool {
+    pub unsafe fn try_match16x1_shuffle(shuffle: Ptr<u8>, shuffle16x1: Ptr<u8>) -> bool {
         match_helper::<1, 2>(shuffle, shuffle16x1)
     }
 
     /// Tries to match an 8x4 byte shuffle to an equivalent 16x2 shuffle. If
     /// successful, it writes the 16x2 shuffle word indices. E.g.
     /// [0 1 8 9] == [0 4]
-    pub unsafe fn try_match16x2_shuffle(shuffle: *const u8, shuffle16x2: *mut u8) -> bool {
+    pub unsafe fn try_match16x2_shuffle(shuffle: Ptr<u8>, shuffle16x2: Ptr<u8>) -> bool {
         match_helper::<2, 2>(shuffle, shuffle16x2)
     }
 
     /// Tries to match an 8x8 byte shuffle to an equivalent 16x4 shuffle. If
     /// successful, it writes the 16x4 shuffle word indices. E.g.
     /// [0 1 8 9 2 3 10 11] == [0 4 1 5]
-    pub unsafe fn try_match16x4_shuffle(shuffle: *const u8, shuffle16x4: *mut u8) -> bool {
+    pub unsafe fn try_match16x4_shuffle(shuffle: Ptr<u8>, shuffle16x4: Ptr<u8>) -> bool {
         match_helper::<4, 2>(shuffle, shuffle16x4)
     }
 
     /// Tries to match an 8x16 byte shuffle to an equivalent 16x8 shuffle. If
     /// successful, it writes the 16x8 shuffle word indices. E.g.
     /// [0 1 8 9 2 3 10 11 4 5 12 13 6 7 14 15] == [0 4 1 5 2 6 3 7]
-    pub unsafe fn try_match16x8_shuffle(shuffle: *const u8, shuffle16x8: *mut u8) -> bool {
+    pub unsafe fn try_match16x8_shuffle(shuffle: Ptr<u8>, shuffle16x8: Ptr<u8>) -> bool {
         match_helper::<8, 2>(shuffle, shuffle16x8)
     }
 
@@ -928,7 +919,7 @@ impl SimdShuffle {
     /// 16 bytes from the 32 byte concatenation of the inputs.  If successful, it
     /// writes the byte offset. E.g. [4 5 6 7 .. 16 17 18 19] concatenates both
     /// source vectors with offset 4. The shuffle should be canonicalized.
-    pub unsafe fn try_match_concat(shuffle: *const u8, offset: *mut u8) -> bool {
+    pub unsafe fn try_match_concat(shuffle: Ptr<u8>, offset: Ptr<u8>) -> bool {
         // Don't match the identity shuffle (e.g. [0 1 2 ... 15]).
         let start = *shuffle.add(0);
         if start == 0 {
@@ -947,7 +938,7 @@ impl SimdShuffle {
                 }
             }
         }
-        *offset = start;
+        *offset.m() = start;
         true
     }
 
@@ -955,7 +946,7 @@ impl SimdShuffle {
     /// where no lanes change position. E.g. [0 9 2 11 .. 14 31] interleaves the
     /// even lanes of the first source with the odd lanes of the second.  The
     /// shuffle should be canonicalized.
-    pub unsafe fn try_match_blend(shuffle: *const u8) -> bool {
+    pub unsafe fn try_match_blend(shuffle: Ptr<u8>) -> bool {
         for i in 0..16i32 {
             if (*shuffle.offset(i as isize) & 0xF) as i32 != i {
                 return false;
@@ -968,7 +959,7 @@ impl SimdShuffle {
     /// operation. E.g. [8 x x x 9 x x x 10 x x x 11 x x x ] (x is arbitrary value
     /// large than 15). The shuffle should be canonicalized. Its second input
     /// should be zero.
-    pub unsafe fn try_match_byte_to_dword_zero_extend(shuffle: *const u8) -> bool {
+    pub unsafe fn try_match_byte_to_dword_zero_extend(shuffle: Ptr<u8>) -> bool {
         for i in 0..16i32 {
             if i % 4 != 0 && *shuffle.offset(i as isize) < 16 {
                 return false;
@@ -985,15 +976,15 @@ impl SimdShuffle {
 }
 
 /// Try to match the first step in a 32x4 pairwise shuffle.
-pub unsafe fn try_match32x4_pairwise(shuffle: *const u8) -> bool {
+pub unsafe fn try_match32x4_pairwise(shuffle: Ptr<u8>) -> bool {
     // Pattern to select 32-bit element 1.
     // And we'll check that element 1 is shuffled into element 0.
     let low_shuffle = read_unaligned_value_str::<u32>(shuffle);
     // Pattern to select 32-bit element 3.
     // And we'll check that element 3 is shuffled into element 2.
     let high_shuffle = read_unaligned_value_str::<u32>(shuffle.add(8));
-    let low_pattern = read_unaligned_value_str::<u32>(LOW_PATTERN_ARR.p() as *const u8);
-    let high_pattern = read_unaligned_value_str::<u32>(HIGH_PATTERN_ARR.p() as *const u8);
+    let low_pattern = read_unaligned_value_str::<u32>(LOW_PATTERN_ARR.p().cast());
+    let high_pattern = read_unaligned_value_str::<u32>(HIGH_PATTERN_ARR.p().cast());
     low_shuffle == low_pattern && high_shuffle == high_pattern
 }
 
@@ -1004,11 +995,11 @@ pub static LOW_PATTERN_ARR: rt::Const<[u8; 4]> = rt::Const::new([4, 5, 6, 7]);
 pub static HIGH_PATTERN_ARR: rt::Const<[u8; 4]> = rt::Const::new([12, 13, 14, 15]);
 
 /// Try to match the final step in a 32x4, now 32x2, pairwise shuffle.
-pub unsafe fn try_match32x2_pairwise(shuffle: *const u8) -> bool {
+pub unsafe fn try_match32x2_pairwise(shuffle: Ptr<u8>) -> bool {
     // Pattern to select 32-bit element 2.
     // And we'll check that element 2 is shuffled to element 0.
     let low_shuffle = read_unaligned_value_str::<u32>(shuffle);
-    let pattern = read_unaligned_value_str::<u32>(PATTERN_ARR.p() as *const u8);
+    let pattern = read_unaligned_value_str::<u32>(PATTERN_ARR.p().cast());
     low_shuffle == pattern
 }
 
@@ -1016,13 +1007,12 @@ pub unsafe fn try_match32x2_pairwise(shuffle: *const u8) -> bool {
 pub static PATTERN_ARR: rt::Const<[u8; 4]> = rt::Const::new([8, 9, 10, 11]);
 
 /// Try to match the first step in a upper-to-lower half shuffle.
-pub unsafe fn try_match_upper_to_lower_first(shuffle: *const u8) -> bool {
+pub unsafe fn try_match_upper_to_lower_first(shuffle: Ptr<u8>) -> bool {
     // There's 16 'active' bytes, so the pattern to select the upper half starts
     // at byte 8.
     // And we'll check that the top half is shuffled into the lower.
     let low_shuffle = read_unaligned_value_str::<usize>(shuffle);
-    let low_pattern =
-        read_unaligned_value_str::<usize>(TRY_MATCH_UPPER_TO_LOWER_FIRST_LOW_PATTERN_ARR.p() as *const u8);
+    let low_pattern = read_unaligned_value_str::<usize>(TRY_MATCH_UPPER_TO_LOWER_FIRST_LOW_PATTERN_ARR.p().cast());
     low_shuffle == low_pattern
 }
 
@@ -1032,12 +1022,12 @@ pub static TRY_MATCH_UPPER_TO_LOWER_FIRST_LOW_PATTERN_ARR: rt::Const<[u8; 8]> =
     rt::Const::new([8, 9, 10, 11, 12, 13, 14, 15]);
 
 /// Try to match the second step in a upper-to-lower half shuffle.
-pub unsafe fn try_match_upper_to_lower_second(shuffle: *const u8) -> bool {
+pub unsafe fn try_match_upper_to_lower_second(shuffle: Ptr<u8>) -> bool {
     // There's 8 'active' bytes, so the pattern to select the upper half starts
     // at byte 4.
     // And we'll check that the top half is shuffled into the lower.
     let low_shuffle = read_unaligned_value_str::<u32>(shuffle);
-    let low_pattern = read_unaligned_value_str::<u32>(TRY_MATCH_UPPER_TO_LOWER_SECOND_LOW_PATTERN_ARR.p() as *const u8);
+    let low_pattern = read_unaligned_value_str::<u32>(TRY_MATCH_UPPER_TO_LOWER_SECOND_LOW_PATTERN_ARR.p().cast());
     low_shuffle == low_pattern
 }
 
@@ -1046,11 +1036,11 @@ pub unsafe fn try_match_upper_to_lower_second(shuffle: *const u8) -> bool {
 pub static TRY_MATCH_UPPER_TO_LOWER_SECOND_LOW_PATTERN_ARR: rt::Const<[u8; 4]> = rt::Const::new([4, 5, 6, 7]);
 
 /// Try to match the third step in a upper-to-lower half shuffle.
-pub unsafe fn try_match_upper_to_lower_third(shuffle: *const u8) -> bool {
+pub unsafe fn try_match_upper_to_lower_third(shuffle: Ptr<u8>) -> bool {
     // The vector now has 4 'active' bytes, select the top two.
     // And check they're shuffled to the lower half.
     let low_shuffle = read_unaligned_value_str::<u16>(shuffle);
-    let low_pattern = read_unaligned_value_str::<u16>(TRY_MATCH_UPPER_TO_LOWER_THIRD_LOW_PATTERN_ARR.p() as *const u8);
+    let low_pattern = read_unaligned_value_str::<u16>(TRY_MATCH_UPPER_TO_LOWER_THIRD_LOW_PATTERN_ARR.p().cast());
     low_shuffle == low_pattern
 }
 
@@ -1058,17 +1048,17 @@ pub unsafe fn try_match_upper_to_lower_third(shuffle: *const u8) -> bool {
 pub static TRY_MATCH_UPPER_TO_LOWER_THIRD_LOW_PATTERN_ARR: rt::Const<[u8; 2]> = rt::Const::new([2, 3]);
 
 /// Try to match the fourth step in a upper-to-lower half shuffle.
-pub unsafe fn try_match_upper_to_lower_fourth(shuffle: *const u8) -> bool { *shuffle.add(0) == 1 }
+pub unsafe fn try_match_upper_to_lower_fourth(shuffle: Ptr<u8>) -> bool { *shuffle.add(0) == 1 }
 
 impl SimdShuffle {
     /// Tries to match a four-step reduction shuffle where, in each step, the
     /// upper half of the vector is shuffled into the bottom half. This is only
     /// valid when only lane 0 of the final shuffle result is used.
     pub unsafe fn try_match8x16_upper_to_lower_reduce(
-        shuffle1: *const u8,
-        shuffle2: *const u8,
-        shuffle3: *const u8,
-        shuffle4: *const u8,
+        shuffle1: Ptr<u8>,
+        shuffle2: Ptr<u8>,
+        shuffle3: Ptr<u8>,
+        shuffle4: Ptr<u8>,
     ) -> bool {
         try_match_upper_to_lower_first(shuffle1)
             && try_match_upper_to_lower_second(shuffle2)
@@ -1079,11 +1069,7 @@ impl SimdShuffle {
     /// Tries to match a three-step reduction shuffle where, in each step, the
     /// upper half of the vector is shuffled into the bottom half. This is only
     /// valid when only lane 0 of the final shuffle result is used.
-    pub unsafe fn try_match16x8_upper_to_lower_reduce(
-        shuffle1: *const u8,
-        shuffle2: *const u8,
-        shuffle3: *const u8,
-    ) -> bool {
+    pub unsafe fn try_match16x8_upper_to_lower_reduce(shuffle1: Ptr<u8>, shuffle2: Ptr<u8>, shuffle3: Ptr<u8>) -> bool {
         try_match_upper_to_lower_first(shuffle1)
             && try_match_upper_to_lower_second(shuffle2)
             && try_match_upper_to_lower_third(shuffle3)
@@ -1092,24 +1078,24 @@ impl SimdShuffle {
     /// Tries to match a two-step reduction shuffle where, in each step, the
     /// upper half of the vector is shuffled into the bottom half. This is only
     /// valid when only lane 0 of the final shuffle result is used.
-    pub unsafe fn try_match32x4_upper_to_lower_reduce(shuffle1: *const u8, shuffle2: *const u8) -> bool {
+    pub unsafe fn try_match32x4_upper_to_lower_reduce(shuffle1: Ptr<u8>, shuffle2: Ptr<u8>) -> bool {
         try_match_upper_to_lower_first(shuffle1) && try_match_upper_to_lower_second(shuffle2)
     }
 
     /// Tries to match a 32x4 pairwise shuffle chain where, in each step, every
     /// other element is shuffled into the lower adjacent position. This is only
     /// valid when only lane 0 of the final shuffle result is used.
-    pub unsafe fn try_match32x4_pairwise_reduce(shuffle1: *const u8, shuffle2: *const u8) -> bool {
+    pub unsafe fn try_match32x4_pairwise_reduce(shuffle1: Ptr<u8>, shuffle2: Ptr<u8>) -> bool {
         try_match32x4_pairwise(shuffle1) && try_match32x2_pairwise(shuffle2)
     }
 
     /// Tries to match a 64-bit reduction, where element 1 is shuffled into 0.
     /// This is only valid when only lane 0 of the result is used.
-    pub unsafe fn try_match64x2_reduce(shuffle64x2: *const u8) -> bool { *shuffle64x2.add(0) == 1 }
+    pub unsafe fn try_match64x2_reduce(shuffle64x2: Ptr<u8>) -> bool { *shuffle64x2.add(0) == 1 }
 
     /// Packs a 4 lane shuffle into a single imm8 suitable for use by pshufd,
     /// pshuflw, and pshufhw.
-    pub unsafe fn pack_shuffle4(shuffle: *mut u8) -> u8 {
+    pub unsafe fn pack_shuffle4(shuffle: Ptr<u8>) -> u8 {
         (*shuffle.add(0) & 3)
             | ((*shuffle.add(1) & 3) << 2)
             | ((*shuffle.add(2) & 3) << 4)
@@ -1117,7 +1103,7 @@ impl SimdShuffle {
     }
 
     /// Gets an 8 bit lane mask suitable for 16x8 pblendw.
-    pub unsafe fn pack_blend8(shuffle16x8: *const u8) -> u8 {
+    pub unsafe fn pack_blend8(shuffle16x8: Ptr<u8>) -> u8 {
         let mut result: i8 = 0;
         for i in 0..8i32 {
             result |= (if *shuffle16x8.offset(i as isize) >= 8 { 1i32 } else { 0i32 } << i) as i8;
@@ -1126,7 +1112,7 @@ impl SimdShuffle {
     }
 
     /// Gets an 8 bit lane mask suitable for 32x4 pblendw.
-    pub unsafe fn pack_blend4(shuffle32x4: *const u8) -> u8 {
+    pub unsafe fn pack_blend4(shuffle32x4: Ptr<u8>) -> u8 {
         let mut result: i8 = 0;
         for i in 0..4i32 {
             result |= (if *shuffle32x4.offset(i as isize) >= 4 { 3i32 } else { 0i32 } << (i * 2)) as i8;
@@ -1135,7 +1121,7 @@ impl SimdShuffle {
     }
 
     /// Packs 4 bytes of shuffle into a 32 bit immediate.
-    pub unsafe fn pack4_lanes(shuffle: *const u8) -> i32 {
+    pub unsafe fn pack4_lanes(shuffle: Ptr<u8>) -> i32 {
         let mut result: i32 = 0;
         let mut i: i32 = 3;
         while i >= 0 {
@@ -1147,24 +1133,24 @@ impl SimdShuffle {
     }
 
     /// Packs 16 bytes of shuffle into an array of 4 uint32_t.
-    pub unsafe fn pack16_lanes(dst: *mut u32, shuffle: *const u8) {
+    pub unsafe fn pack16_lanes(dst: Ptr<u32>, shuffle: Ptr<u8>) {
         for i in 0..4i32 {
-            *dst.offset(i as isize) = Self::pack4_lanes(shuffle.offset((i * 4) as isize)) as u32;
+            *dst.offset(i as isize).m() = Self::pack4_lanes(shuffle.offset((i * 4) as isize)) as u32;
         }
     }
 
     /// If matching success, the corresponding instrution should be:
     /// vpshufd ymm, ymm, imm8
     /// The augument 'control' is 'imm8' in the instruction.
-    pub unsafe fn try_match_vpshufd(shuffle32x8: *const u8, control: *mut u8) -> bool {
-        *control = 0;
+    pub unsafe fn try_match_vpshufd(shuffle32x8: Ptr<u8>, control: Ptr<u8>) -> bool {
+        *control.m() = 0;
         for i in 0..4i32 {
             let mut mask: u8 = 0;
             if *shuffle32x8.offset(i as isize) < 4
                 && *shuffle32x8.offset((i + 4) as isize) as i32 - *shuffle32x8.offset(i as isize) as i32 == 4
             {
                 mask = *shuffle32x8.offset(i as isize);
-                *control |= (mask as i32).wrapping_shl((2 * i) as u32) as u8;
+                *control.m() |= (mask as i32).wrapping_shl((2 * i) as u32) as u8;
                 continue;
             }
             return false;
@@ -1175,8 +1161,8 @@ impl SimdShuffle {
     /// If matching success, the corresponding instrution should be:
     /// vshufps ymm, ymm, ymm, imm8
     /// The augument 'control' is 'imm8' in the instruction.
-    pub unsafe fn try_match_shufps256(shuffle32x8: *const u8, control: *mut u8) -> bool {
-        *control = 0;
+    pub unsafe fn try_match_shufps256(shuffle32x8: Ptr<u8>, control: Ptr<u8>) -> bool {
+        *control.m() = 0;
         for i in 0..4i32 {
             // low 128-bits and high 128-bits should have the same shuffle order.
             if *shuffle32x8.offset((i + 4) as isize) as i32 - *shuffle32x8.offset(i as isize) as i32 == 4 {
@@ -1185,7 +1171,7 @@ impl SimdShuffle {
                 if (i < 2 && *shuffle32x8.offset(i as isize) < 4)
                     || (i >= 2 && *shuffle32x8.offset(i as isize) >= 8 && *shuffle32x8.offset(i as isize) < 12)
                 {
-                    *control |= (*shuffle32x8.offset(i as isize) as i32 % 4).wrapping_shl((2 * i) as u32) as u8;
+                    *control.m() |= (*shuffle32x8.offset(i as isize) as i32 % 4).wrapping_shl((2 * i) as u32) as u8;
                     continue;
                 }
                 return false;
@@ -1199,12 +1185,8 @@ impl SimdShuffle {
 impl SimdSwizzle {
     /// Checks if all the immediates are in range (< SIMD128_SIZE), and if they are
     /// not, the top bit is set.
-    pub unsafe fn all_in_range_or_top_bit_set(mut shuffle: array<u8, 16>) -> bool {
-        all_of_2(
-            array::<u8, 16>::begin_mut_u8(&raw mut shuffle),
-            array::<u8, 16>::end_mut_u8(&raw mut shuffle),
-            AllInRangeOrTopBitSetClosure { _empty: 0 },
-        )
+    pub unsafe fn all_in_range_or_top_bit_set(shuffle: array<u8, 16>) -> bool {
+        all_of_u8(shuffle.begin_mut(), shuffle.end_mut(), AllInRangeOrTopBitSetClosure { _empty: 0 })
     }
 }
 
@@ -1216,7 +1198,5 @@ pub struct AllInRangeOrTopBitSetClosure {
 
 impl AllInRangeOrTopBitSetClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: u8) -> bool { (i as i32) < SIMD128_SIZE || (i & 0x80) != 0 }
+    pub unsafe fn call(&self, i: u8) -> bool { (i as i32) < SIMD128_SIZE || (i & 0x80) != 0 }
 }
-
-rt::forward!(AllInRangeOrTopBitSetClosure as CallWithArgsAndArgs<u8, bool, u8, (), 0, 0, 0>: call(this: *const Self, i: u8) -> bool = Self::call);

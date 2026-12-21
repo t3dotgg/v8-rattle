@@ -14,6 +14,7 @@ use crate::lib::split_buffer::__split_buffer;
 use crate::src::builtins::torque_runtime::{Block, Handler};
 use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::compiler::code_assembler::CodeAssemblerLabel;
+use rt::{Place as _, Ptr, Text as _};
 
 /// `__split_buffer` is a contiguous array data structure. It may hold spare capacity at both ends of
 /// the sequence. This allows for a `__split_buffer` to grow from both the front and the back without
@@ -100,30 +101,34 @@ use crate::src::compiler::code_assembler::CodeAssemblerLabel;
 impl rt::Destroy for __split_buffer<unique_ptr<CodeAssemblerLabel, default_delete<CodeAssemblerLabel>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __split_buffer<unique_ptr<CodeAssemblerLabel, default_delete<CodeAssemblerLabel>>>) {
-        __split_buffer::<unique_ptr<CodeAssemblerLabel, default_delete<CodeAssemblerLabel>>>::destroy_5(this)
+        __split_buffer::<unique_ptr<CodeAssemblerLabel, default_delete<CodeAssemblerLabel>>>::destroy_2::<()>(&*this)
     }
 }
 
 impl rt::Destroy for __split_buffer<unique_ptr<Block, default_delete<Block>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __split_buffer<unique_ptr<Block, default_delete<Block>>>) {
-        __split_buffer::<unique_ptr<Block, default_delete<Block>>>::destroy_5(this)
+        __split_buffer::<unique_ptr<Block, default_delete<Block>>>::destroy_6(&*this)
     }
 }
 
 impl rt::Destroy for __split_buffer<unique_ptr<Handler, default_delete<Handler>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __split_buffer<unique_ptr<Handler, default_delete<Handler>>>) {
-        __split_buffer::<unique_ptr<Handler, default_delete<Handler>>>::destroy_5(this)
+        __split_buffer::<unique_ptr<Handler, default_delete<Handler>>>::destroy_6(&*this)
     }
 }
 
 impl rt::Destroy for __split_buffer<MachineRepresentation> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<MachineRepresentation>) { __split_buffer::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<MachineRepresentation>) {
+        __split_buffer::<MachineRepresentation>::destroy(&*this)
+    }
 }
 
-impl rt::Destroy for __split_buffer<*mut CodeAssemblerLabel> {
+impl rt::Destroy for __split_buffer<Ptr<CodeAssemblerLabel>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<*mut CodeAssemblerLabel>) { __split_buffer::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<Ptr<CodeAssemblerLabel>>) {
+        __split_buffer::<Ptr<CodeAssemblerLabel>>::destroy(&*this)
+    }
 }

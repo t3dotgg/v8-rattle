@@ -4,6 +4,10 @@
 //
 // From include/cppgc/heap-handle.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// Opaque handle used for additional heap APIs.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -19,10 +23,8 @@ impl HeapHandle {
     }
 
     #[inline(always)]
-    pub unsafe fn is_incremental_marking_in_progress(this: *const Self) -> bool {
-        (*this).is_incremental_marking_in_progress
-    }
+    pub unsafe fn is_incremental_marking_in_progress(&self) -> bool { self.is_incremental_marking_in_progress }
 
     #[inline(always)]
-    pub unsafe fn is_young_generation_enabled(this: *const Self) -> bool { (*this).is_young_generation_enabled }
+    pub unsafe fn is_young_generation_enabled(&self) -> bool { self.is_young_generation_enabled }
 }

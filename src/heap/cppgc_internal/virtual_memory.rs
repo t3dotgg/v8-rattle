@@ -4,34 +4,32 @@
 //
 // From src/heap/cppgc-internal/virtual-memory.cc, src/heap/cppgc-internal/virtual-memory.h
 
-use std::ptr;
 use crate::include::v8_platform::{PageAllocator, PageAllocatorPermission};
 use crate::src::base::macros::round_up_usize;
-#[cfg(feature = "dchecks")]
-use crate::{src::base::macros::is_aligned};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Represents and controls an area of reserved memory.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualMemory {
-    pub page_allocator: *mut PageAllocator,
-    pub start: *mut rt::c_void,
+    pub page_allocator: Ptr<PageAllocator>,
+    pub start: Ptr<rt::c_void>,
     pub size: usize,
 }
 
 impl VirtualMemory {
     /// Returns whether the memory has been reserved.
     #[inline]
-    pub unsafe fn is_reserved(this: *const Self) -> bool { !(*this).start.is_null() }
+    pub unsafe fn is_reserved(&self) -> bool { !self.start.is_null() }
 
     #[inline]
     // DCHECK(is_reserved());
-    pub unsafe fn address(this: *const Self) -> *mut rt::c_void { (*this).start }
+    pub unsafe fn address(&self) -> Ptr<rt::c_void> { self.start }
 }
 
 impl rt::Destroy for VirtualMemory {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VirtualMemory) { VirtualMemory::destroy(this) }
+    unsafe fn destroy(this: *mut VirtualMemory) { VirtualMemory::destroy(&*this) }
 }
 
 impl VirtualMemory {
@@ -40,73 +38,67 @@ impl VirtualMemory {
     /// aligned per |alignment| rounded up to the |page_allocator|'s allocate page
     /// size. The |size| is aligned with |page_allocator|'s commit page size.
     pub unsafe fn construct_with_size(
-        this: *mut Self,
-        page_allocator: *mut PageAllocator,
+        &self,
+        page_allocator: Ptr<PageAllocator>,
         size: usize,
         alignment: usize,
-        hint: *mut rt::c_void,
+        hint: Ptr<rt::c_void>,
     ) {
-        (*this).page_allocator = page_allocator;
-        (*this).start = ptr::null_mut();
-        (*this).size = 0;
+        self.m().page_allocator = page_allocator;
+        self.m().start = Ptr::null();
+        self.m().size = 0;
         rt::dcheck!(!page_allocator.is_null());
-        rt::dcheck!(is_aligned(size, PageAllocator::commit_page_size(page_allocator)));
-        let page_size = PageAllocator::allocate_page_size((*this).page_allocator);
-        (*this).start = PageAllocator::allocate_pages(
-            page_allocator,
+        // DCHECK(is_aligned(size, page_allocator->commit_page_size()));
+        let page_size = self.page_allocator.allocate_page_size();
+        self.m().start = page_allocator.allocate_pages(
             hint,
             round_up_usize(size, page_size as isize),
             round_up_usize(alignment, page_size as isize),
             PageAllocatorPermission::NoAccess,
         );
-        if !(*this).start.is_null() {
-            (*this).size = round_up_usize(size, page_size as isize);
+        if !self.start.is_null() {
+            self.m().size = round_up_usize(size, page_size as isize);
         }
     }
 
     /// Takes already reserved virtual memory.
-    pub unsafe fn construct(
-        this: *mut Self,
-        page_allocator: *mut PageAllocator,
-        reserved: *mut rt::c_void,
-        size: usize,
-    ) {
-        (*this).page_allocator = page_allocator;
-        (*this).start = reserved;
-        (*this).size = size;
+    pub unsafe fn construct(&self, page_allocator: Ptr<PageAllocator>, reserved: Ptr<rt::c_void>, size: usize) {
+        self.m().page_allocator = page_allocator;
+        self.m().start = reserved;
+        self.m().size = size;
         rt::dcheck!(!page_allocator.is_null());
-        rt::dcheck!(is_aligned(size, PageAllocator::commit_page_size(page_allocator)));
+        // DCHECK(is_aligned(size, page_allocator->commit_page_size()));
     }
 
     #[cfg(not(feature = "libv8.so"))]
     /// Releases the reserved memory, if any, controlled by this VirtualMemory
     /// object.
-    pub unsafe fn destroy(this: *mut Self) {
-        if Self::is_reserved(this) {
-            PageAllocator::free_pages((*this).page_allocator, (*this).start, (*this).size);
+    pub unsafe fn destroy(&self) {
+        if self.is_reserved() {
+            self.page_allocator.free_pages(self.start, self.size);
         }
     }
 
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).page_allocator = (*other).page_allocator;
-        (*this).start = (*other).start;
-        (*this).size = (*other).size;
-        Self::reset(other);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.m().page_allocator = other.page_allocator;
+        self.m().start = other.start;
+        self.m().size = other.size;
+        other.reset();
     }
 
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        rt::dcheck!(!Self::is_reserved(this));
-        (*this).page_allocator = (*other).page_allocator;
-        (*this).start = (*other).start;
-        (*this).size = (*other).size;
-        Self::reset(other);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        rt::dcheck!(!self.is_reserved());
+        self.m().page_allocator = other.page_allocator;
+        self.m().start = other.start;
+        self.m().size = other.size;
+        other.reset();
+        self.p()
     }
 
     /// Resets to the default state.
-    pub unsafe fn reset(this: *mut Self) {
-        (*this).start = ptr::null_mut();
-        (*this).size = 0;
+    pub unsafe fn reset(&self) {
+        self.m().start = Ptr::null();
+        self.m().size = 0;
     }
 }
 

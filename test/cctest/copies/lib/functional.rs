@@ -18,68 +18,32 @@
 // From third_party/libc++/src/include/__functional/function.h, third_party/libc++/src/include/__functional/hash.h
 
 use std::marker::PhantomData;
-use std::ptr;
-use crate::include::v8_context::Context;
-use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_message::Message;
+use crate::include::v8_local_handle::MaybeLocal;
 use crate::include::v8_value::Value;
 use crate::lib::functional;
 use crate::lib::functional::{
-    __hash_impl, __policy, __policy_func, __policy_func_104, __policy_func_77, __policy_func_78, __policy_func_79,
+    __hash_impl, __policy, __policy_func, __policy_func_105, __policy_func_77, __policy_func_78, __policy_func_79,
     __policy_func_80, __policy_func_89, __policy_func_92, __policy_func_93, __policy_func_94, __policy_storage,
-    function,
+    function, hash,
 };
-use crate::lib::type_traits::{
-    __invoke_r, __invoke_r_3, __invoke_r_isize, __invoke_r_ref_void_2,
-    __invoke_r_usize_test_fast_api_calls_string_closure, __invoke_r_void, false_type,
-};
+use crate::lib::type_traits::{__invoke_r_2, false_type};
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::tnode::{IntPtrT, TNode};
-use crate::src::compiler::node::Node;
-use crate::src::compiler::node_observer::ObservableNodeState;
-use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::Handle;
 use crate::src::objects::dictionary::NameDictionary;
 use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet, OrderedNameDictionary};
-use crate::src::objects::smi::Smi;
 use crate::src::objects::union::JSAny;
-use crate::test_::cctest::copies::lib::type_traits::{__invoke_r_f32, __invoke_r_f64, __invoke_r_u32};
 use crate::test_::cctest::copies::test_code_stub_assembler::CallFunctionWithStackPointerChecksClosure;
 use crate::test_::cctest::test_api::{
-    TestDeepFreezesJSApiObjectWithDelegateClosure, TestDeepFreezesJSApiObjectWithDelegateClosure_2,
-    TestDeepFreezesJSApiObjectWithDelegateClosure_3, TestFastApiCallsStringClosure, TestFastApiCallsStringClosure_10,
-    TestFastApiCallsStringClosure_11, TestFastApiCallsStringClosure_12, TestFastApiCallsStringClosure_13,
-    TestFastApiCallsStringClosure_14, TestFastApiCallsStringClosure_15, TestFastApiCallsStringClosure_16,
-    TestFastApiCallsStringClosure_17, TestFastApiCallsStringClosure_18, TestFastApiCallsStringClosure_19,
-    TestFastApiCallsStringClosure_2, TestFastApiCallsStringClosure_20, TestFastApiCallsStringClosure_21,
-    TestFastApiCallsStringClosure_22, TestFastApiCallsStringClosure_23, TestFastApiCallsStringClosure_24,
-    TestFastApiCallsStringClosure_25, TestFastApiCallsStringClosure_26, TestFastApiCallsStringClosure_27,
-    TestFastApiCallsStringClosure_28, TestFastApiCallsStringClosure_29, TestFastApiCallsStringClosure_3,
-    TestFastApiCallsStringClosure_30, TestFastApiCallsStringClosure_31, TestFastApiCallsStringClosure_32,
+    TestFastApiCallsStringClosure, TestFastApiCallsStringClosure_2, TestFastApiCallsStringClosure_3,
     TestFastApiCallsStringClosure_4, TestFastApiCallsStringClosure_5, TestFastApiCallsStringClosure_6,
-    TestFastApiCallsStringClosure_7, TestFastApiCallsStringClosure_8, TestFastApiCallsStringClosure_9,
-    TestMessageGetEndColumnClosure, TestMessageGetEndPositionClosure, TestMessageGetLineNumberClosure,
-    TestMessageGetSourceClosure, TestMessageGetSourceLineClosure, TestMessageGetStartColumnClosure,
-    TestMessageGetStartPositionClosure,
+    TestFastApiCallsStringClosure_7,
 };
 use crate::test_::cctest::test_code_stub_assembler::{
-    TestAllocateNameDictionaryClosure, TestAllocateNameDictionaryClosure_2, TestAllocateOrderedHashMapClosure,
-    TestAllocateOrderedHashMapClosure_2, TestAllocateOrderedHashSetClosure, TestAllocateOrderedHashSetClosure_2,
-    TestAllocateOrderedNameDictionaryClosure, TestAllocateOrderedNameDictionaryClosure_2, TestArgumentsForEachClosure,
+    TestAllocateNameDictionaryClosure, TestAllocateOrderedHashMapClosure, TestAllocateOrderedHashSetClosure,
+    TestAllocateOrderedNameDictionaryClosure, TestArgumentsForEachClosure,
 };
-use crate::test_::cctest::test_disasm_regex_helper::{
-    Closure, Closure_2, RegexParser, TestRegexParserMultiLinesClosure, TestRegexParserMultiLinesClosure_2,
-    TestRegexParserMultiLinesClosure_3, TestRegexParserSingleLinesClosure, TestRegexParserSingleLinesClosure_10,
-    TestRegexParserSingleLinesClosure_11, TestRegexParserSingleLinesClosure_12, TestRegexParserSingleLinesClosure_2,
-    TestRegexParserSingleLinesClosure_3, TestRegexParserSingleLinesClosure_4, TestRegexParserSingleLinesClosure_5,
-    TestRegexParserSingleLinesClosure_6, TestRegexParserSingleLinesClosure_7, TestRegexParserSingleLinesClosure_8,
-    TestRegexParserSingleLinesClosure_9,
-};
-use crate::test_::cctest::test_js_to_wasm::{
-    FastJSWasmCallTesterCompileRunWithJSWasmCallNodeObserverClosure,
-    FastJSWasmCallTesterCompileRunWithJSWasmCallNodeObserverClosure_2,
-};
-use crate::test_::cctest::torque::test_torque::TestTestRunLazyTwiceClosure;
+use crate::test_::cctest::test_disasm_regex_helper::{Closure, Closure_2, RegexParser};
+use rt::{Place as _, Ptr, Text as _};
 
 pub unsafe fn __is_null(__ptr: Option<unsafe fn() -> MaybeLocal<Value>>) -> bool { __ptr.is_none() }
 
@@ -87,1017 +51,273 @@ pub static CREATE_POLICY: rt::Const<__policy> = rt::Const::new(__policy {
     __clone: Some(__policy::__large_clone_c_call_function_with_stack_pointer_checks_closure),
     __destroy: Some(__policy::__large_destroy_c_call_function_with_stack_pointer_checks_closure),
     __is_null: false,
-    __type_info: ptr::null(),
+    __type_info: Ptr::null(),
 });
 
 impl __policy {
     pub unsafe extern "C" fn __large_clone_c_call_function_with_stack_pointer_checks_closure(
         p0: *const rt::c_void,
     ) -> *mut rt::c_void {
-        Self::__large_clone::<CallFunctionWithStackPointerChecksClosure>(p0)
+        Self::__large_clone::<CallFunctionWithStackPointerChecksClosure>(Ptr::new(p0)).raw()
     }
 
     pub unsafe extern "C" fn __large_destroy_c_call_function_with_stack_pointer_checks_closure(p0: *mut rt::c_void) {
-        Self::__large_destroy::<CallFunctionWithStackPointerChecksClosure>(p0)
-    }
-}
-
-impl __policy_func<unsafe fn(*const __policy_storage) -> bool> {
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure(__buf: *const __policy_storage) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_5;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_5>(func)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_2(__buf: *const __policy_storage) -> bool {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_6;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_6>(func)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_5,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_5>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_5>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_5;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_5>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_2(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_6,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_6>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_2);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_6>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_6;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_6>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_copy(__f: *const Self) -> Self {
-        let mut this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
-        if (*this.__policy).__clone.is_some() {
-            *this.__buf.__large() = rt::known((*this.__policy).__clone)(*(*__f).__buf.__large());
-        }
-        this
+        Self::__large_destroy::<CallFunctionWithStackPointerChecksClosure>(Ptr::new(p0))
     }
 }
 
 impl __policy_func<unsafe fn(*const __policy_storage) -> f64> {
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_3(__buf: *const __policy_storage) -> f64 {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_3;
-        __invoke_r_f64(func)
+    pub unsafe fn __call_func_plain_test_fast_api_calls_string_closure(p0: *const __policy_storage) -> f64 {
+        Self::__call_func::<TestFastApiCallsStringClosure_3, ()>(Ptr::new(p0))
     }
 
     #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_4(__buf: *const __policy_storage) -> f64 {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_16;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_16>(func)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_5(__buf: *const __policy_storage) -> f64 {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_17;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_17>(func)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_6(__buf: *const __policy_storage) -> f64 {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_18;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_18>(func)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_7(__buf: *const __policy_storage) -> f64 {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_19;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_19>(func)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_3(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_3,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_3>(__f) {
+    pub unsafe fn construct_from_test_fast_api_calls_string_closure(&self, __f: Ptr<TestFastApiCallsStringClosure_3>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if functional::__is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_3);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_3>();
+        self.m().__func = Some(Self::__call_func_plain_test_fast_api_calls_string_closure);
+        self.m().__policy = __policy::__create::<TestFastApiCallsStringClosure_3>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_3;
+            self.__buf.__small.p().cast::<TestFastApiCallsStringClosure_3>();
         } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_3>());
+            *self.__buf.__large().m() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_3>());
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_4(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_16,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_16>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_4);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_16>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_16;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_16>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_5(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_17,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_17>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_5);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_17>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_17;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_17>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_6(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_18,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_18>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_6);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_18>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_18;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_18>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_7(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_19,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_19>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_7);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_19>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_19;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_19>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_copy_10(__f: *const Self) -> Self {
-        let mut this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
-        if (*this.__policy).__clone.is_some() {
-            *this.__buf.__large() = rt::known((*this.__policy).__clone)(*(*__f).__buf.__large());
+    pub unsafe fn new_copy_10(__f: Ptr<Self>) -> Self {
+        let this = Self { __buf: __f.__buf, __func: __f.__func, __policy: __f.__policy };
+        if this.__policy.__clone.is_some() {
+            *this.__buf.__large().m() = Ptr::new(rt::known(this.__policy.__clone)((*__f.__buf.__large()).raw()));
         }
         this
     }
 
     #[inline]
-    pub unsafe fn destroy_27(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+    pub unsafe fn destroy_27(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
 
 impl __policy_func<unsafe fn(*const __policy_storage) -> f32> {
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_8(__buf: *const __policy_storage) -> f32 {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_2;
-        __invoke_r_f32(func)
+    pub unsafe fn __call_func_plain_test_fast_api_calls_string_closure_2(p0: *const __policy_storage) -> f32 {
+        Self::__call_func::<TestFastApiCallsStringClosure_2, ()>(Ptr::new(p0))
     }
 
     #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_9(__buf: *const __policy_storage) -> f32 {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_12;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_12>(func)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_10(__buf: *const __policy_storage) -> f32 {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_13;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_13>(func)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_11(__buf: *const __policy_storage) -> f32 {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_14;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_14>(func)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_12(__buf: *const __policy_storage) -> f32 {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_15;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_15>(func)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_8(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_2,
+    pub unsafe fn construct_from_test_fast_api_calls_string_closure_2(
+        &self,
+        __f: Ptr<TestFastApiCallsStringClosure_2>,
     ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_2>(__f) {
+        self.m().__policy = __policy::__create_empty_2();
+        if functional::__is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_8);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_2>();
+        self.m().__func = Some(Self::__call_func_plain_test_fast_api_calls_string_closure_2);
+        self.m().__policy = __policy::__create::<TestFastApiCallsStringClosure_2>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_2;
+            self.__buf.__small.p().cast::<TestFastApiCallsStringClosure_2>();
         } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_2>());
+            *self.__buf.__large().m() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_2>());
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_9(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_12,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_12>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_9);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_12>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_12;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_12>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_10(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_13,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_13>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_10);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_13>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_13;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_13>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_11(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_14,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_14>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_11);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_14>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_14;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_14>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_12(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_15,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_15>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_12);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_15>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_15;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_15>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_copy_15(__f: *const Self) -> Self {
-        let mut this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
-        if (*this.__policy).__clone.is_some() {
-            *this.__buf.__large() = rt::known((*this.__policy).__clone)(*(*__f).__buf.__large());
+    pub unsafe fn new_copy_15(__f: Ptr<Self>) -> Self {
+        let this = Self { __buf: __f.__buf, __func: __f.__func, __policy: __f.__policy };
+        if this.__policy.__clone.is_some() {
+            *this.__buf.__large().m() = Ptr::new(rt::known(this.__policy.__clone)((*__f.__buf.__large()).raw()));
         }
         this
     }
 
     #[inline]
-    pub unsafe fn destroy_32(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
-        }
-    }
-}
-
-impl __policy_func<unsafe fn(*const __policy_storage) -> i32> {
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_13(__buf: *const __policy_storage) -> i32 {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_7;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_7>(func)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_14(__buf: *const __policy_storage) -> i32 {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_8;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_8>(func)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_15(__buf: *const __policy_storage) -> i32 {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_9;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_9>(func)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_13(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_7,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_7>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_13);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_7>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_7;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_7>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_14(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_8,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_8>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_14);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_8>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_8;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_8>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_15(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_9,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_9>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_15);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_9>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_9;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_9>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_copy_16(__f: *const Self) -> Self {
-        let mut this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
-        if (*this.__policy).__clone.is_some() {
-            *this.__buf.__large() = rt::known((*this.__policy).__clone)(*(*__f).__buf.__large());
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn destroy_34(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+    pub unsafe fn destroy_32(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
 
 impl __policy_func<unsafe fn(*const __policy_storage) -> isize> {
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_16(__buf: *const __policy_storage) -> isize {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_28;
-        __invoke_r_isize(func)
+    pub unsafe fn __call_func_plain_test_fast_api_calls_string_closure_3(p0: *const __policy_storage) -> isize {
+        Self::__call_func::<TestFastApiCallsStringClosure_4, ()>(Ptr::new(p0))
+    }
+
+    pub unsafe fn __call_func_plain_test_fast_api_calls_string_closure_4(p0: *const __policy_storage) -> isize {
+        Self::__call_func::<TestFastApiCallsStringClosure_5, ()>(Ptr::new(p0))
     }
 
     #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_17(__buf: *const __policy_storage) -> isize {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_20;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_20>(func)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_18(__buf: *const __policy_storage) -> isize {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_21;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_21>(func)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_19(__buf: *const __policy_storage) -> isize {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_29;
-        __invoke_r_isize(func)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_20(__buf: *const __policy_storage) -> isize {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_22;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_22>(func)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_21(__buf: *const __policy_storage) -> isize {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_23;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_23>(func)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_16(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_28,
+    pub unsafe fn construct_from_test_fast_api_calls_string_closure_3(
+        &self,
+        __f: Ptr<TestFastApiCallsStringClosure_4>,
     ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_28>(__f) {
+        self.m().__policy = __policy::__create_empty_2();
+        if functional::__is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_16);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_28>();
+        self.m().__func = Some(Self::__call_func_plain_test_fast_api_calls_string_closure_3);
+        self.m().__policy = __policy::__create::<TestFastApiCallsStringClosure_4>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_28;
+            self.__buf.__small.p().cast::<TestFastApiCallsStringClosure_4>();
         } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_28>());
+            *self.__buf.__large().m() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_4>());
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_17(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_20,
+    pub unsafe fn construct_from_test_fast_api_calls_string_closure_4(
+        &self,
+        __f: Ptr<TestFastApiCallsStringClosure_5>,
     ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_20>(__f) {
+        self.m().__policy = __policy::__create_empty_2();
+        if functional::__is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_17);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_20>();
+        self.m().__func = Some(Self::__call_func_plain_test_fast_api_calls_string_closure_4);
+        self.m().__policy = __policy::__create::<TestFastApiCallsStringClosure_5>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_20;
+            self.__buf.__small.p().cast::<TestFastApiCallsStringClosure_5>();
         } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_20>());
+            *self.__buf.__large().m() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_5>());
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_18(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_21,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_21>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_18);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_21>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_21;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_21>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_19(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_29,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_29>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_19);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_29>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_29;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_29>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_20(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_22,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_22>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_20);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_22>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_22;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_22>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_21(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_23,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_23>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_21);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_23>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_23;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_23>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_copy_18(__f: *const Self) -> Self {
-        let mut this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
-        if (*this.__policy).__clone.is_some() {
-            *this.__buf.__large() = rt::known((*this.__policy).__clone)(*(*__f).__buf.__large());
+    pub unsafe fn new_copy_18(__f: Ptr<Self>) -> Self {
+        let this = Self { __buf: __f.__buf, __func: __f.__func, __policy: __f.__policy };
+        if this.__policy.__clone.is_some() {
+            *this.__buf.__large().m() = Ptr::new(rt::known(this.__policy.__clone)((*__f.__buf.__large()).raw()));
         }
         this
     }
 
     #[inline]
-    pub unsafe fn destroy_38(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+    pub unsafe fn destroy_38(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
 
 impl __policy_func<unsafe fn(*const __policy_storage) -> u32> {
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_22(__buf: *const __policy_storage) -> u32 {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure;
-        __invoke_r_u32(func)
+    pub unsafe fn __call_func_plain_test_fast_api_calls_string_closure_5(p0: *const __policy_storage) -> u32 {
+        Self::__call_func::<TestFastApiCallsStringClosure, ()>(Ptr::new(p0))
     }
 
     #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_23(__buf: *const __policy_storage) -> u32 {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_10;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_10>(func)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_24(__buf: *const __policy_storage) -> u32 {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_11;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_11>(func)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_22(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure>(__f) {
+    pub unsafe fn construct_from_test_fast_api_calls_string_closure_5(&self, __f: Ptr<TestFastApiCallsStringClosure>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if functional::__is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_22);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure>();
+        self.m().__func = Some(Self::__call_func_plain_test_fast_api_calls_string_closure_5);
+        self.m().__policy = __policy::__create::<TestFastApiCallsStringClosure>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure;
+            self.__buf.__small.p().cast::<TestFastApiCallsStringClosure>();
         } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure>());
+            *self.__buf.__large().m() = rt::operator_new(size_of::<TestFastApiCallsStringClosure>());
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_23(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_10,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_10>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_23);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_10>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_10;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_10>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_24(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_11,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_11>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_24);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_11>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_11;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_11>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_copy_109(__f: *const Self) -> Self {
-        let mut this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
-        if (*this.__policy).__clone.is_some() {
-            *this.__buf.__large() = rt::known((*this.__policy).__clone)(*(*__f).__buf.__large());
+    pub unsafe fn new_copy_109(__f: Ptr<Self>) -> Self {
+        let this = Self { __buf: __f.__buf, __func: __f.__func, __policy: __f.__policy };
+        if this.__policy.__clone.is_some() {
+            *this.__buf.__large().m() = Ptr::new(rt::known(this.__policy.__clone)((*__f.__buf.__large()).raw()));
         }
         this
     }
 
     #[inline]
-    pub unsafe fn destroy_150(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+    pub unsafe fn destroy_150(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
 
 impl __policy_func<unsafe fn(*const __policy_storage) -> usize> {
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_25(__buf: *const __policy_storage) -> usize {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_30;
-        __invoke_r_usize_test_fast_api_calls_string_closure(func)
+    pub unsafe fn __call_func_plain_test_fast_api_calls_string_closure_6(p0: *const __policy_storage) -> usize {
+        Self::__call_func::<TestFastApiCallsStringClosure_6, ()>(Ptr::new(p0))
+    }
+
+    pub unsafe fn __call_func_plain_test_fast_api_calls_string_closure_7(p0: *const __policy_storage) -> usize {
+        Self::__call_func::<TestFastApiCallsStringClosure_7, ()>(Ptr::new(p0))
     }
 
     #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_26(__buf: *const __policy_storage) -> usize {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_24;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_24>(func)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_27(__buf: *const __policy_storage) -> usize {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_25;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_25>(func)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_28(__buf: *const __policy_storage) -> usize {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_31;
-        __invoke_r_usize_test_fast_api_calls_string_closure(func)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_29(__buf: *const __policy_storage) -> usize {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_26;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_26>(func)
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_30(__buf: *const __policy_storage) -> usize {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_27;
-        __invoke_r::<_, _, TestFastApiCallsStringClosure_27>(func)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_25(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_30,
+    pub unsafe fn construct_from_test_fast_api_calls_string_closure_6(
+        &self,
+        __f: Ptr<TestFastApiCallsStringClosure_6>,
     ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_30>(__f) {
+        self.m().__policy = __policy::__create_empty_2();
+        if functional::__is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_25);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_30>();
+        self.m().__func = Some(Self::__call_func_plain_test_fast_api_calls_string_closure_6);
+        self.m().__policy = __policy::__create::<TestFastApiCallsStringClosure_6>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_30;
+            self.__buf.__small.p().cast::<TestFastApiCallsStringClosure_6>();
         } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_30>());
+            *self.__buf.__large().m() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_6>());
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_26(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_24,
+    pub unsafe fn construct_from_test_fast_api_calls_string_closure_7(
+        &self,
+        __f: Ptr<TestFastApiCallsStringClosure_7>,
     ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_24>(__f) {
+        self.m().__policy = __policy::__create_empty_2();
+        if functional::__is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_26);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_24>();
+        self.m().__func = Some(Self::__call_func_plain_test_fast_api_calls_string_closure_7);
+        self.m().__policy = __policy::__create::<TestFastApiCallsStringClosure_7>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_24;
+            self.__buf.__small.p().cast::<TestFastApiCallsStringClosure_7>();
         } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_24>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_27(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_25,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_25>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_27);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_25>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_25;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_25>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_28(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_31,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_31>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_28);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_31>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_31;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_31>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_29(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_26,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_26>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_29);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_26>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_26;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_26>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_30(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_27,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_27>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_30);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_27>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_27;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_27>());
+            *self.__buf.__large().m() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_7>());
         }
     }
 }
 
 impl __policy_func<unsafe fn(*const __policy_storage) -> MaybeLocal<Value>> {
     #[inline]
-    pub unsafe fn __call_func_fn(__buf: *const __policy_storage) -> MaybeLocal<Value> {
-        let func =
-            &raw mut (*(__buf as *mut __policy_storage)).__small as *mut Option<unsafe fn() -> MaybeLocal<Value>>;
-        __invoke_r::<_, Option<unsafe fn() -> MaybeLocal<Value>>, Option<unsafe fn() -> MaybeLocal<Value>>>(*func)
+    pub unsafe fn __call_func_fn(__buf: Ptr<__policy_storage>) -> MaybeLocal<Value> {
+        let func = __buf.__small.p().cast::<Option<unsafe fn() -> MaybeLocal<Value>>>();
+        __invoke_r_2::<_, Option<unsafe fn() -> MaybeLocal<Value>>, Option<unsafe fn() -> MaybeLocal<Value>>, _, _>(
+            *func,
+        )
+    }
+
+    pub unsafe fn __call_func_plain_fn(p0: *const __policy_storage) -> MaybeLocal<Value> {
+        Self::__call_func_fn(Ptr::new(p0))
     }
 
     #[inline]
-    pub unsafe fn construct_from_fn_7(this: *mut Self, __f: Option<unsafe fn() -> MaybeLocal<Value>>) {
-        (*this).__policy = __policy::__create_empty_2();
+    pub unsafe fn construct_from_fn_7(&self, __f: Option<unsafe fn() -> MaybeLocal<Value>>) {
+        self.m().__policy = __policy::__create_empty_2();
         if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_fn);
-        (*this).__policy = __policy::__create::<Option<unsafe fn() -> MaybeLocal<Value>>>();
+        self.m().__func = Some(Self::__call_func_plain_fn);
+        self.m().__policy = __policy::__create::<Option<unsafe fn() -> MaybeLocal<Value>>>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut Option<unsafe fn() -> MaybeLocal<Value>>, __f);
+            rt::new_at(self.__buf.__small.p().cast::<Option<unsafe fn() -> MaybeLocal<Value>>>(), __f);
         } else {
-            *(*this).__buf.__large() = rt::new_at(
+            *self.__buf.__large().m() = rt::new_at(
                 rt::operator_new(size_of::<Option<unsafe fn() -> MaybeLocal<Value>>>())
-                    as *mut Option<unsafe fn() -> MaybeLocal<Value>>,
+                    .cast::<Option<unsafe fn() -> MaybeLocal<Value>>>(),
                 __f,
-            ) as *mut rt::c_void;
-        }
-    }
-}
-
-impl __policy_func_77 {
-    #[inline]
-    pub unsafe fn __call_func_test_allocate_name_dictionary_closure(
-        __buf: *const __policy_storage,
-        __args: *mut Isolate,
-        __args_2: i32,
-    ) -> Handle<NameDictionary> {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestAllocateNameDictionaryClosure_2;
-        __invoke_r_3(func, __args, __args_2)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_allocate_name_dictionary_closure(
-        this: *mut Self,
-        __f: *mut TestAllocateNameDictionaryClosure_2,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestAllocateNameDictionaryClosure_2>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_allocate_name_dictionary_closure);
-        (*this).__policy = __policy::__create::<TestAllocateNameDictionaryClosure_2>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestAllocateNameDictionaryClosure_2;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestAllocateNameDictionaryClosure_2>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_162(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
-        }
-    }
-}
-
-impl __policy_func_78 {
-    #[inline]
-    pub unsafe fn __call_func_test_allocate_ordered_hash_map_closure(
-        __buf: *const __policy_storage,
-        __args: *mut Isolate,
-        __args_2: i32,
-    ) -> Handle<OrderedHashMap> {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestAllocateOrderedHashMapClosure_2;
-        __invoke_r_3(func, __args, __args_2)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_allocate_ordered_hash_map_closure(
-        this: *mut Self,
-        __f: *mut TestAllocateOrderedHashMapClosure_2,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestAllocateOrderedHashMapClosure_2>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_allocate_ordered_hash_map_closure);
-        (*this).__policy = __policy::__create::<TestAllocateOrderedHashMapClosure_2>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestAllocateOrderedHashMapClosure_2;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestAllocateOrderedHashMapClosure_2>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_164(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
-        }
-    }
-}
-
-impl __policy_func_79 {
-    #[inline]
-    pub unsafe fn __call_func_test_allocate_ordered_hash_set_closure(
-        __buf: *const __policy_storage,
-        __args: *mut Isolate,
-        __args_2: i32,
-    ) -> Handle<OrderedHashSet> {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestAllocateOrderedHashSetClosure_2;
-        __invoke_r_3(func, __args, __args_2)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_allocate_ordered_hash_set_closure(
-        this: *mut Self,
-        __f: *mut TestAllocateOrderedHashSetClosure_2,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestAllocateOrderedHashSetClosure_2>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_allocate_ordered_hash_set_closure);
-        (*this).__policy = __policy::__create::<TestAllocateOrderedHashSetClosure_2>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestAllocateOrderedHashSetClosure_2;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestAllocateOrderedHashSetClosure_2>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_165(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
-        }
-    }
-}
-
-impl __policy_func_80 {
-    #[inline]
-    pub unsafe fn __call_func_test_allocate_ordered_name_dictionary_closure(
-        __buf: *const __policy_storage,
-        __args: *mut Isolate,
-        __args_2: i32,
-    ) -> Handle<OrderedNameDictionary> {
-        let func =
-            &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestAllocateOrderedNameDictionaryClosure_2;
-        __invoke_r_3(func, __args, __args_2)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_allocate_ordered_name_dictionary_closure(
-        this: *mut Self,
-        __f: *mut TestAllocateOrderedNameDictionaryClosure_2,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestAllocateOrderedNameDictionaryClosure_2>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_allocate_ordered_name_dictionary_closure);
-        (*this).__policy = __policy::__create::<TestAllocateOrderedNameDictionaryClosure_2>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestAllocateOrderedNameDictionaryClosure_2;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestAllocateOrderedNameDictionaryClosure_2>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_166(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+            )
+            .cast();
         }
     }
 }
@@ -1108,31 +328,35 @@ impl __policy_func_89 {
         p1: *mut CodeStubAssembler,
         p2: *mut TNode<IntPtrT>,
     ) -> TNode<NameDictionary> {
-        Self::__call_func_with_2_args::<TestAllocateNameDictionaryClosure, _, _, _>(p0, p1, *p2)
+        Self::__call_func_with_2_args::<TestAllocateNameDictionaryClosure, Ptr<CodeStubAssembler>, _, _, _>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+            *p2,
+        )
     }
 
     #[inline]
-    pub unsafe fn construct_from_test_allocate_name_dictionary_closure_2(
-        this: *mut Self,
-        __f: *mut TestAllocateNameDictionaryClosure,
+    pub unsafe fn construct_from_test_allocate_name_dictionary_closure(
+        &self,
+        __f: Ptr<TestAllocateNameDictionaryClosure>,
     ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestAllocateNameDictionaryClosure>(__f) {
+        self.m().__policy = __policy::__create_empty_2();
+        if functional::__is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_test_allocate_name_dictionary_closure);
-        (*this).__policy = __policy::__create::<TestAllocateNameDictionaryClosure>();
+        self.m().__func = Some(Self::__call_func_plain_test_allocate_name_dictionary_closure);
+        self.m().__policy = __policy::__create::<TestAllocateNameDictionaryClosure>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestAllocateNameDictionaryClosure;
+            self.__buf.__small.p().cast::<TestAllocateNameDictionaryClosure>();
         } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestAllocateNameDictionaryClosure>());
+            *self.__buf.__large().m() = rt::operator_new(size_of::<TestAllocateNameDictionaryClosure>());
         }
     }
 
     #[inline]
-    pub unsafe fn destroy_186(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+    pub unsafe fn destroy_187(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
@@ -1143,31 +367,35 @@ impl __policy_func_92 {
         p1: *mut CodeStubAssembler,
         p2: *mut TNode<IntPtrT>,
     ) -> TNode<OrderedHashMap> {
-        Self::__call_func_with_2_args::<TestAllocateOrderedHashMapClosure, _, _, _>(p0, p1, *p2)
+        Self::__call_func_with_2_args::<TestAllocateOrderedHashMapClosure, Ptr<CodeStubAssembler>, _, _, _>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+            *p2,
+        )
     }
 
     #[inline]
-    pub unsafe fn construct_from_test_allocate_ordered_hash_map_closure_2(
-        this: *mut Self,
-        __f: *mut TestAllocateOrderedHashMapClosure,
+    pub unsafe fn construct_from_test_allocate_ordered_hash_map_closure(
+        &self,
+        __f: Ptr<TestAllocateOrderedHashMapClosure>,
     ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestAllocateOrderedHashMapClosure>(__f) {
+        self.m().__policy = __policy::__create_empty_2();
+        if functional::__is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_test_allocate_ordered_hash_map_closure);
-        (*this).__policy = __policy::__create::<TestAllocateOrderedHashMapClosure>();
+        self.m().__func = Some(Self::__call_func_plain_test_allocate_ordered_hash_map_closure);
+        self.m().__policy = __policy::__create::<TestAllocateOrderedHashMapClosure>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestAllocateOrderedHashMapClosure;
+            self.__buf.__small.p().cast::<TestAllocateOrderedHashMapClosure>();
         } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestAllocateOrderedHashMapClosure>());
+            *self.__buf.__large().m() = rt::operator_new(size_of::<TestAllocateOrderedHashMapClosure>());
         }
     }
 
     #[inline]
-    pub unsafe fn destroy_190(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+    pub unsafe fn destroy_191(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
@@ -1178,31 +406,35 @@ impl __policy_func_93 {
         p1: *mut CodeStubAssembler,
         p2: *mut TNode<IntPtrT>,
     ) -> TNode<OrderedHashSet> {
-        Self::__call_func_with_2_args::<TestAllocateOrderedHashSetClosure, _, _, _>(p0, p1, *p2)
+        Self::__call_func_with_2_args::<TestAllocateOrderedHashSetClosure, Ptr<CodeStubAssembler>, _, _, _>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+            *p2,
+        )
     }
 
     #[inline]
-    pub unsafe fn construct_from_test_allocate_ordered_hash_set_closure_2(
-        this: *mut Self,
-        __f: *mut TestAllocateOrderedHashSetClosure,
+    pub unsafe fn construct_from_test_allocate_ordered_hash_set_closure(
+        &self,
+        __f: Ptr<TestAllocateOrderedHashSetClosure>,
     ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestAllocateOrderedHashSetClosure>(__f) {
+        self.m().__policy = __policy::__create_empty_2();
+        if functional::__is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_test_allocate_ordered_hash_set_closure);
-        (*this).__policy = __policy::__create::<TestAllocateOrderedHashSetClosure>();
+        self.m().__func = Some(Self::__call_func_plain_test_allocate_ordered_hash_set_closure);
+        self.m().__policy = __policy::__create::<TestAllocateOrderedHashSetClosure>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestAllocateOrderedHashSetClosure;
+            self.__buf.__small.p().cast::<TestAllocateOrderedHashSetClosure>();
         } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestAllocateOrderedHashSetClosure>());
+            *self.__buf.__large().m() = rt::operator_new(size_of::<TestAllocateOrderedHashSetClosure>());
         }
     }
 
     #[inline]
-    pub unsafe fn destroy_191(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+    pub unsafe fn destroy_192(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
@@ -1213,870 +445,82 @@ impl __policy_func_94 {
         p1: *mut CodeStubAssembler,
         p2: *mut TNode<IntPtrT>,
     ) -> TNode<OrderedNameDictionary> {
-        Self::__call_func_with_2_args::<TestAllocateOrderedNameDictionaryClosure, _, _, _>(p0, p1, *p2)
+        Self::__call_func_with_2_args::<TestAllocateOrderedNameDictionaryClosure, Ptr<CodeStubAssembler>, _, _, _>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+            *p2,
+        )
     }
 
     #[inline]
-    pub unsafe fn construct_from_test_allocate_ordered_name_dictionary_closure_2(
-        this: *mut Self,
-        __f: *mut TestAllocateOrderedNameDictionaryClosure,
+    pub unsafe fn construct_from_test_allocate_ordered_name_dictionary_closure(
+        &self,
+        __f: Ptr<TestAllocateOrderedNameDictionaryClosure>,
     ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestAllocateOrderedNameDictionaryClosure>(__f) {
+        self.m().__policy = __policy::__create_empty_2();
+        if functional::__is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_test_allocate_ordered_name_dictionary_closure);
-        (*this).__policy = __policy::__create::<TestAllocateOrderedNameDictionaryClosure>();
+        self.m().__func = Some(Self::__call_func_plain_test_allocate_ordered_name_dictionary_closure);
+        self.m().__policy = __policy::__create::<TestAllocateOrderedNameDictionaryClosure>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestAllocateOrderedNameDictionaryClosure;
+            self.__buf.__small.p().cast::<TestAllocateOrderedNameDictionaryClosure>();
         } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestAllocateOrderedNameDictionaryClosure>());
+            *self.__buf.__large().m() = rt::operator_new(size_of::<TestAllocateOrderedNameDictionaryClosure>());
         }
     }
 
     #[inline]
-    pub unsafe fn destroy_192(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
-        }
-    }
-}
-
-impl __policy_func<unsafe fn(*const __policy_storage) -> TNode<Smi>> {
-    #[inline]
-    pub unsafe fn __call_func_test_test_run_lazy_twice_closure(__buf: *const __policy_storage) -> TNode<Smi> {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestTestRunLazyTwiceClosure;
-        __invoke_r::<_, _, TestTestRunLazyTwiceClosure>(func)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_test_run_lazy_twice_closure(
-        this: *mut Self,
-        __f: *mut TestTestRunLazyTwiceClosure,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestTestRunLazyTwiceClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_test_run_lazy_twice_closure);
-        (*this).__policy = __policy::__create::<TestTestRunLazyTwiceClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut TestTestRunLazyTwiceClosure, *__f);
-        } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<TestTestRunLazyTwiceClosure>()) as *mut TestTestRunLazyTwiceClosure,
-                *__f,
-            ) as *mut rt::c_void;
-        }
-    }
-}
-
-impl __policy_func<unsafe fn(*const __policy_storage, *const Node, *const ObservableNodeState) -> i32> {
-    pub unsafe fn __call_func_plain_compile_run_with_js_wasm_call_node_observer_closure(
-        p0: *const __policy_storage,
-        p1: *const Node,
-        p2: *const ObservableNodeState,
-    ) -> i32 {
-        Self::__call_func_with_2_args::<FastJSWasmCallTesterCompileRunWithJSWasmCallNodeObserverClosure_2, _, _, _>(
-            p0, p1, p2,
-        ) as i32
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_compile_run_with_js_wasm_call_node_observer_closure(
-        this: *mut Self,
-        __f: *mut FastJSWasmCallTesterCompileRunWithJSWasmCallNodeObserverClosure_2,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const FastJSWasmCallTesterCompileRunWithJSWasmCallNodeObserverClosure_2>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_plain_compile_run_with_js_wasm_call_node_observer_closure);
-        (*this).__policy = __policy::__create::<FastJSWasmCallTesterCompileRunWithJSWasmCallNodeObserverClosure_2>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(
-                &raw mut (*this).__buf.__small
-                    as *mut FastJSWasmCallTesterCompileRunWithJSWasmCallNodeObserverClosure_2,
-                *__f,
-            );
-        } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<FastJSWasmCallTesterCompileRunWithJSWasmCallNodeObserverClosure_2>())
-                    as *mut FastJSWasmCallTesterCompileRunWithJSWasmCallNodeObserverClosure_2,
-                *__f,
-            ) as *mut rt::c_void;
-        }
-    }
-}
-
-impl __policy_func<unsafe fn(*const __policy_storage)> {
-    #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_31(__buf: *const __policy_storage) {}
-
-    #[inline]
-    pub unsafe fn __call_func_test_deep_freezes_js_api_object_with_delegate_closure(__buf: *const __policy_storage) {
-        let func =
-            &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestDeepFreezesJSApiObjectWithDelegateClosure;
-        __invoke_r_void(func);
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_deep_freezes_js_api_object_with_delegate_closure_2(__buf: *const __policy_storage) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small
-            as *mut TestDeepFreezesJSApiObjectWithDelegateClosure_2;
-        __invoke_r_void(func);
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_deep_freezes_js_api_object_with_delegate_closure_3(__buf: *const __policy_storage) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small
-            as *mut TestDeepFreezesJSApiObjectWithDelegateClosure_3;
-        __invoke_r_void(func);
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_31(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_32,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_32>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_31);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_32>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_32;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_32>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_deep_freezes_js_api_object_with_delegate_closure(
-        this: *mut Self,
-        __f: *mut TestDeepFreezesJSApiObjectWithDelegateClosure,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestDeepFreezesJSApiObjectWithDelegateClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_deep_freezes_js_api_object_with_delegate_closure);
-        (*this).__policy = __policy::__create::<TestDeepFreezesJSApiObjectWithDelegateClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestDeepFreezesJSApiObjectWithDelegateClosure;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestDeepFreezesJSApiObjectWithDelegateClosure>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_deep_freezes_js_api_object_with_delegate_closure_2(
-        this: *mut Self,
-        __f: *mut TestDeepFreezesJSApiObjectWithDelegateClosure_2,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestDeepFreezesJSApiObjectWithDelegateClosure_2>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_deep_freezes_js_api_object_with_delegate_closure_2);
-        (*this).__policy = __policy::__create::<TestDeepFreezesJSApiObjectWithDelegateClosure_2>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestDeepFreezesJSApiObjectWithDelegateClosure_2;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestDeepFreezesJSApiObjectWithDelegateClosure_2>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_deep_freezes_js_api_object_with_delegate_closure_3(
-        this: *mut Self,
-        __f: *mut TestDeepFreezesJSApiObjectWithDelegateClosure_3,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestDeepFreezesJSApiObjectWithDelegateClosure_3>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_deep_freezes_js_api_object_with_delegate_closure_3);
-        (*this).__policy = __policy::__create::<TestDeepFreezesJSApiObjectWithDelegateClosure_3>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestDeepFreezesJSApiObjectWithDelegateClosure_3;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestDeepFreezesJSApiObjectWithDelegateClosure_3>());
+    pub unsafe fn destroy_193(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
 
 impl __policy_func<unsafe fn(*const __policy_storage, *const RegexParser)> {
-    #[inline]
-    pub unsafe fn __call_func_test_regex_parser_single_lines_closure(
-        __buf: *const __policy_storage,
-        __args: *const RegexParser,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestRegexParserSingleLinesClosure;
-        __invoke_r_ref_void_2::<*const RegexParser, _, _, TestRegexParserSingleLinesClosure, ()>(func, __args);
+    pub unsafe fn __call_func_plain_closure_regex_parser(p0: *const __policy_storage, p1: *const RegexParser) {
+        Self::__call_func_with_arg_closure::<RegexParser>(Ptr::new(p0), Ptr::new(p1))
+    }
+
+    pub unsafe fn __call_func_plain_closure_regex_parser_2(p0: *const __policy_storage, p1: *const RegexParser) {
+        Self::__call_func_with_arg_closure::<RegexParser>(Ptr::new(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn __call_func_test_regex_parser_single_lines_closure_2(
-        __buf: *const __policy_storage,
-        __args: *const RegexParser,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestRegexParserSingleLinesClosure_2;
-        __invoke_r_ref_void_2::<*const RegexParser, _, _, TestRegexParserSingleLinesClosure_2, ()>(func, __args);
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_regex_parser_single_lines_closure_3(
-        __buf: *const __policy_storage,
-        __args: *const RegexParser,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestRegexParserSingleLinesClosure_3;
-        __invoke_r_ref_void_2::<*const RegexParser, _, _, TestRegexParserSingleLinesClosure_3, ()>(func, __args);
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_regex_parser_single_lines_closure_4(
-        __buf: *const __policy_storage,
-        __args: *const RegexParser,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestRegexParserSingleLinesClosure_4;
-        __invoke_r_ref_void_2::<*const RegexParser, _, _, TestRegexParserSingleLinesClosure_4, ()>(func, __args);
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_regex_parser_single_lines_closure_5(
-        __buf: *const __policy_storage,
-        __args: *const RegexParser,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestRegexParserSingleLinesClosure_5;
-        __invoke_r_ref_void_2::<*const RegexParser, _, _, TestRegexParserSingleLinesClosure_5, ()>(func, __args);
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_regex_parser_single_lines_closure_6(
-        __buf: *const __policy_storage,
-        __args: *const RegexParser,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestRegexParserSingleLinesClosure_6;
-        __invoke_r_ref_void_2::<*const RegexParser, _, _, TestRegexParserSingleLinesClosure_6, ()>(func, __args);
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_regex_parser_single_lines_closure_7(
-        __buf: *const __policy_storage,
-        __args: *const RegexParser,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestRegexParserSingleLinesClosure_7;
-        __invoke_r_ref_void_2::<*const RegexParser, _, _, TestRegexParserSingleLinesClosure_7, ()>(func, __args);
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_regex_parser_single_lines_closure_8(
-        __buf: *const __policy_storage,
-        __args: *const RegexParser,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestRegexParserSingleLinesClosure_8;
-        __invoke_r_ref_void_2::<*const RegexParser, _, _, TestRegexParserSingleLinesClosure_8, ()>(func, __args);
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_regex_parser_single_lines_closure_9(
-        __buf: *const __policy_storage,
-        __args: *const RegexParser,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestRegexParserSingleLinesClosure_9;
-        __invoke_r_ref_void_2::<*const RegexParser, _, _, TestRegexParserSingleLinesClosure_9, ()>(func, __args);
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_regex_parser_single_lines_closure_10(
-        __buf: *const __policy_storage,
-        __args: *const RegexParser,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestRegexParserSingleLinesClosure_10;
-        __invoke_r_ref_void_2::<*const RegexParser, _, _, TestRegexParserSingleLinesClosure_10, ()>(func, __args);
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_regex_parser_single_lines_closure_11(
-        __buf: *const __policy_storage,
-        __args: *const RegexParser,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestRegexParserSingleLinesClosure_11;
-        __invoke_r_ref_void_2::<*const RegexParser, _, _, TestRegexParserSingleLinesClosure_11, ()>(func, __args);
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_regex_parser_single_lines_closure_12(
-        __buf: *const __policy_storage,
-        __args: *const RegexParser,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestRegexParserSingleLinesClosure_12;
-        __invoke_r_ref_void_2::<*const RegexParser, _, _, TestRegexParserSingleLinesClosure_12, ()>(func, __args);
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_regex_parser_multi_lines_closure(
-        __buf: *const __policy_storage,
-        __args: *const RegexParser,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestRegexParserMultiLinesClosure;
-        __invoke_r_ref_void_2::<*const RegexParser, _, _, TestRegexParserMultiLinesClosure, ()>(func, __args);
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_regex_parser_multi_lines_closure_2(
-        __buf: *const __policy_storage,
-        __args: *const RegexParser,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestRegexParserMultiLinesClosure_2;
-        __invoke_r_ref_void_2::<*const RegexParser, _, _, TestRegexParserMultiLinesClosure_2, ()>(func, __args);
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_test_regex_parser_multi_lines_closure_3(
-        __buf: *const __policy_storage,
-        __args: *const RegexParser,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestRegexParserMultiLinesClosure_3;
-        __invoke_r_ref_void_2::<*const RegexParser, _, _, TestRegexParserMultiLinesClosure_3, ()>(func, __args);
-    }
-
-    #[inline]
-    pub unsafe fn __call_func_closure_regex_parser(__buf: *const __policy_storage, __args: *const RegexParser) {}
-
-    #[inline]
-    pub unsafe fn __call_func_closure_regex_parser_2(__buf: *const __policy_storage, __args: *const RegexParser) {}
-
-    #[inline]
-    pub unsafe fn construct_from_test_regex_parser_single_lines_closure(
-        this: *mut Self,
-        __f: *mut TestRegexParserSingleLinesClosure,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestRegexParserSingleLinesClosure>(__f) {
+    pub unsafe fn construct_from_closure_2(&self, __f: Ptr<Closure_2>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if functional::__is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_test_regex_parser_single_lines_closure);
-        (*this).__policy = __policy::__create::<TestRegexParserSingleLinesClosure>();
+        self.m().__func = Some(Self::__call_func_plain_closure_regex_parser);
+        self.m().__policy = __policy::__create::<Closure_2>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestRegexParserSingleLinesClosure;
+            self.__buf.__small.p().cast::<Closure_2>();
         } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestRegexParserSingleLinesClosure>());
+            *self.__buf.__large().m() = rt::operator_new(size_of::<Closure_2>());
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_test_regex_parser_single_lines_closure_2(
-        this: *mut Self,
-        __f: *mut TestRegexParserSingleLinesClosure_2,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestRegexParserSingleLinesClosure_2>(__f) {
+    pub unsafe fn construct_from_closure_3(&self, __f: Ptr<Closure>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if functional::__is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_test_regex_parser_single_lines_closure_2);
-        (*this).__policy = __policy::__create::<TestRegexParserSingleLinesClosure_2>();
+        self.m().__func = Some(Self::__call_func_plain_closure_regex_parser_2);
+        self.m().__policy = __policy::__create::<Closure>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestRegexParserSingleLinesClosure_2;
+            self.__buf.__small.p().cast::<Closure>();
         } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestRegexParserSingleLinesClosure_2>());
+            *self.__buf.__large().m() = rt::operator_new(size_of::<Closure>());
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_test_regex_parser_single_lines_closure_3(
-        this: *mut Self,
-        __f: *mut TestRegexParserSingleLinesClosure_3,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestRegexParserSingleLinesClosure_3>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_regex_parser_single_lines_closure_3);
-        (*this).__policy = __policy::__create::<TestRegexParserSingleLinesClosure_3>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestRegexParserSingleLinesClosure_3;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestRegexParserSingleLinesClosure_3>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_regex_parser_single_lines_closure_4(
-        this: *mut Self,
-        __f: *mut TestRegexParserSingleLinesClosure_4,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestRegexParserSingleLinesClosure_4>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_regex_parser_single_lines_closure_4);
-        (*this).__policy = __policy::__create::<TestRegexParserSingleLinesClosure_4>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestRegexParserSingleLinesClosure_4;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestRegexParserSingleLinesClosure_4>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_regex_parser_single_lines_closure_5(
-        this: *mut Self,
-        __f: *mut TestRegexParserSingleLinesClosure_5,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestRegexParserSingleLinesClosure_5>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_regex_parser_single_lines_closure_5);
-        (*this).__policy = __policy::__create::<TestRegexParserSingleLinesClosure_5>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestRegexParserSingleLinesClosure_5;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestRegexParserSingleLinesClosure_5>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_regex_parser_single_lines_closure_6(
-        this: *mut Self,
-        __f: *mut TestRegexParserSingleLinesClosure_6,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestRegexParserSingleLinesClosure_6>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_regex_parser_single_lines_closure_6);
-        (*this).__policy = __policy::__create::<TestRegexParserSingleLinesClosure_6>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestRegexParserSingleLinesClosure_6;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestRegexParserSingleLinesClosure_6>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_regex_parser_single_lines_closure_7(
-        this: *mut Self,
-        __f: *mut TestRegexParserSingleLinesClosure_7,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestRegexParserSingleLinesClosure_7>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_regex_parser_single_lines_closure_7);
-        (*this).__policy = __policy::__create::<TestRegexParserSingleLinesClosure_7>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestRegexParserSingleLinesClosure_7;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestRegexParserSingleLinesClosure_7>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_regex_parser_single_lines_closure_8(
-        this: *mut Self,
-        __f: *mut TestRegexParserSingleLinesClosure_8,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestRegexParserSingleLinesClosure_8>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_regex_parser_single_lines_closure_8);
-        (*this).__policy = __policy::__create::<TestRegexParserSingleLinesClosure_8>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestRegexParserSingleLinesClosure_8;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestRegexParserSingleLinesClosure_8>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_regex_parser_single_lines_closure_9(
-        this: *mut Self,
-        __f: *mut TestRegexParserSingleLinesClosure_9,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestRegexParserSingleLinesClosure_9>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_regex_parser_single_lines_closure_9);
-        (*this).__policy = __policy::__create::<TestRegexParserSingleLinesClosure_9>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestRegexParserSingleLinesClosure_9;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestRegexParserSingleLinesClosure_9>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_regex_parser_single_lines_closure_10(
-        this: *mut Self,
-        __f: *mut TestRegexParserSingleLinesClosure_10,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestRegexParserSingleLinesClosure_10>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_regex_parser_single_lines_closure_10);
-        (*this).__policy = __policy::__create::<TestRegexParserSingleLinesClosure_10>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestRegexParserSingleLinesClosure_10;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestRegexParserSingleLinesClosure_10>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_regex_parser_single_lines_closure_11(
-        this: *mut Self,
-        __f: *mut TestRegexParserSingleLinesClosure_11,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestRegexParserSingleLinesClosure_11>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_regex_parser_single_lines_closure_11);
-        (*this).__policy = __policy::__create::<TestRegexParserSingleLinesClosure_11>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestRegexParserSingleLinesClosure_11;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestRegexParserSingleLinesClosure_11>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_regex_parser_single_lines_closure_12(
-        this: *mut Self,
-        __f: *mut TestRegexParserSingleLinesClosure_12,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestRegexParserSingleLinesClosure_12>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_regex_parser_single_lines_closure_12);
-        (*this).__policy = __policy::__create::<TestRegexParserSingleLinesClosure_12>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestRegexParserSingleLinesClosure_12;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestRegexParserSingleLinesClosure_12>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_regex_parser_multi_lines_closure(
-        this: *mut Self,
-        __f: *mut TestRegexParserMultiLinesClosure,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestRegexParserMultiLinesClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_regex_parser_multi_lines_closure);
-        (*this).__policy = __policy::__create::<TestRegexParserMultiLinesClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestRegexParserMultiLinesClosure;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestRegexParserMultiLinesClosure>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_regex_parser_multi_lines_closure_2(
-        this: *mut Self,
-        __f: *mut TestRegexParserMultiLinesClosure_2,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestRegexParserMultiLinesClosure_2>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_regex_parser_multi_lines_closure_2);
-        (*this).__policy = __policy::__create::<TestRegexParserMultiLinesClosure_2>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestRegexParserMultiLinesClosure_2;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestRegexParserMultiLinesClosure_2>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_regex_parser_multi_lines_closure_3(
-        this: *mut Self,
-        __f: *mut TestRegexParserMultiLinesClosure_3,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestRegexParserMultiLinesClosure_3>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_regex_parser_multi_lines_closure_3);
-        (*this).__policy = __policy::__create::<TestRegexParserMultiLinesClosure_3>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestRegexParserMultiLinesClosure_3;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestRegexParserMultiLinesClosure_3>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_closure_2(this: *mut Self, __f: *mut Closure_2) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const Closure_2>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_closure_regex_parser);
-        (*this).__policy = __policy::__create::<Closure_2>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut Closure_2;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<Closure_2>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_closure_3(this: *mut Self, __f: *mut Closure) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const Closure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_closure_regex_parser_2);
-        (*this).__policy = __policy::__create::<Closure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut Closure;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<Closure>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_224(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
-        }
-    }
-}
-
-impl __policy_func<unsafe fn(*const __policy_storage, *const Node)> {
-    #[inline]
-    pub unsafe fn __call_func_compile_run_with_js_wasm_call_node_observer_closure(
-        __buf: *const __policy_storage,
-        __args: *const Node,
-    ) {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small
-            as *mut FastJSWasmCallTesterCompileRunWithJSWasmCallNodeObserverClosure;
-        __invoke_r_ref_void_2::<*const Node, _, _, FastJSWasmCallTesterCompileRunWithJSWasmCallNodeObserverClosure, ()>(
-            func, __args,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_compile_run_with_js_wasm_call_node_observer_closure_2(
-        this: *mut Self,
-        __f: *mut FastJSWasmCallTesterCompileRunWithJSWasmCallNodeObserverClosure,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const FastJSWasmCallTesterCompileRunWithJSWasmCallNodeObserverClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_compile_run_with_js_wasm_call_node_observer_closure);
-        (*this).__policy = __policy::__create::<FastJSWasmCallTesterCompileRunWithJSWasmCallNodeObserverClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut FastJSWasmCallTesterCompileRunWithJSWasmCallNodeObserverClosure;
-        } else {
-            *(*this).__buf.__large() =
-                rt::operator_new(size_of::<FastJSWasmCallTesterCompileRunWithJSWasmCallNodeObserverClosure>());
-        }
-    }
-}
-
-impl __policy_func_104 {
-    pub unsafe fn __call_func_plain_test_message_get_line_number_closure(
-        p0: *const __policy_storage,
-        p1: *mut Local<Context>,
-        p2: *mut Local<Message>,
-    ) {
-        Self::__call_func_with_2_args_2::<TestMessageGetLineNumberClosure, _, _>(p0, *p1, *p2)
-    }
-
-    pub unsafe fn __call_func_plain_test_message_get_start_column_closure(
-        p0: *const __policy_storage,
-        p1: *mut Local<Context>,
-        p2: *mut Local<Message>,
-    ) {
-        Self::__call_func_with_2_args_2::<TestMessageGetStartColumnClosure, _, _>(p0, *p1, *p2)
-    }
-
-    pub unsafe fn __call_func_plain_test_message_get_end_column_closure(
-        p0: *const __policy_storage,
-        p1: *mut Local<Context>,
-        p2: *mut Local<Message>,
-    ) {
-        Self::__call_func_with_2_args_2::<TestMessageGetEndColumnClosure, _, _>(p0, *p1, *p2)
-    }
-
-    pub unsafe fn __call_func_plain_test_message_get_start_position_closure(
-        p0: *const __policy_storage,
-        p1: *mut Local<Context>,
-        p2: *mut Local<Message>,
-    ) {
-        Self::__call_func_with_2_args_2::<TestMessageGetStartPositionClosure, _, _>(p0, *p1, *p2)
-    }
-
-    pub unsafe fn __call_func_plain_test_message_get_end_position_closure(
-        p0: *const __policy_storage,
-        p1: *mut Local<Context>,
-        p2: *mut Local<Message>,
-    ) {
-        Self::__call_func_with_2_args_2::<TestMessageGetEndPositionClosure, _, _>(p0, *p1, *p2)
-    }
-
-    pub unsafe fn __call_func_plain_test_message_get_source_closure(
-        p0: *const __policy_storage,
-        p1: *mut Local<Context>,
-        p2: *mut Local<Message>,
-    ) {
-        Self::__call_func_with_2_args_2::<TestMessageGetSourceClosure, _, _>(p0, *p1, *p2)
-    }
-
-    pub unsafe fn __call_func_plain_test_message_get_source_line_closure(
-        p0: *const __policy_storage,
-        p1: *mut Local<Context>,
-        p2: *mut Local<Message>,
-    ) {
-        Self::__call_func_with_2_args_2::<TestMessageGetSourceLineClosure, _, _>(p0, *p1, *p2)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_message_get_line_number_closure(
-        this: *mut Self,
-        __f: *mut TestMessageGetLineNumberClosure,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestMessageGetLineNumberClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_plain_test_message_get_line_number_closure);
-        (*this).__policy = __policy::__create::<TestMessageGetLineNumberClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestMessageGetLineNumberClosure;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestMessageGetLineNumberClosure>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_message_get_start_column_closure(
-        this: *mut Self,
-        __f: *mut TestMessageGetStartColumnClosure,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestMessageGetStartColumnClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_plain_test_message_get_start_column_closure);
-        (*this).__policy = __policy::__create::<TestMessageGetStartColumnClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestMessageGetStartColumnClosure;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestMessageGetStartColumnClosure>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_message_get_end_column_closure(
-        this: *mut Self,
-        __f: *mut TestMessageGetEndColumnClosure,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestMessageGetEndColumnClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_plain_test_message_get_end_column_closure);
-        (*this).__policy = __policy::__create::<TestMessageGetEndColumnClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestMessageGetEndColumnClosure;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestMessageGetEndColumnClosure>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_message_get_start_position_closure(
-        this: *mut Self,
-        __f: *mut TestMessageGetStartPositionClosure,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestMessageGetStartPositionClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_plain_test_message_get_start_position_closure);
-        (*this).__policy = __policy::__create::<TestMessageGetStartPositionClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestMessageGetStartPositionClosure;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestMessageGetStartPositionClosure>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_message_get_end_position_closure(
-        this: *mut Self,
-        __f: *mut TestMessageGetEndPositionClosure,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestMessageGetEndPositionClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_plain_test_message_get_end_position_closure);
-        (*this).__policy = __policy::__create::<TestMessageGetEndPositionClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestMessageGetEndPositionClosure;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestMessageGetEndPositionClosure>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_message_get_source_closure(
-        this: *mut Self,
-        __f: *mut TestMessageGetSourceClosure,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestMessageGetSourceClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_plain_test_message_get_source_closure);
-        (*this).__policy = __policy::__create::<TestMessageGetSourceClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestMessageGetSourceClosure;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestMessageGetSourceClosure>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_message_get_source_line_closure(
-        this: *mut Self,
-        __f: *mut TestMessageGetSourceLineClosure,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestMessageGetSourceLineClosure>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_plain_test_message_get_source_line_closure);
-        (*this).__policy = __policy::__create::<TestMessageGetSourceLineClosure>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestMessageGetSourceLineClosure;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestMessageGetSourceLineClosure>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_243(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+    pub unsafe fn destroy_227(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
@@ -2086,28 +530,29 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut TNode<IntPtrT>)> {
         p0: *const __policy_storage,
         p1: *mut TNode<IntPtrT>,
     ) {
-        Self::__call_func_with_arg_2::<CallFunctionWithStackPointerChecksClosure, _, TNode<IntPtrT>, _>(p0, *p1)
+        Self::__call_func_with_arg_2::<CallFunctionWithStackPointerChecksClosure, _, _, _>(Ptr::new(p0), *p1)
     }
 
     #[inline]
     pub unsafe fn construct_from_call_function_with_stack_pointer_checks_closure(
-        this: *mut Self,
-        __f: *mut CallFunctionWithStackPointerChecksClosure,
+        &self,
+        __f: Ptr<CallFunctionWithStackPointerChecksClosure>,
     ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const CallFunctionWithStackPointerChecksClosure>(__f) {
+        self.m().__policy = __policy::__create_empty_2();
+        if functional::__is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_call_function_with_stack_pointer_checks_closure);
-        (*this).__policy = __policy::__create::<CallFunctionWithStackPointerChecksClosure>();
+        self.m().__func = Some(Self::__call_func_plain_call_function_with_stack_pointer_checks_closure);
+        self.m().__policy = __policy::__create::<CallFunctionWithStackPointerChecksClosure>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<false>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut CallFunctionWithStackPointerChecksClosure, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<CallFunctionWithStackPointerChecksClosure>(), *__f);
         } else {
-            *(*this).__buf.__large() = rt::new_at(
+            *self.__buf.__large().m() = rt::new_at(
                 rt::operator_new(size_of::<CallFunctionWithStackPointerChecksClosure>())
-                    as *mut CallFunctionWithStackPointerChecksClosure,
+                    .cast::<CallFunctionWithStackPointerChecksClosure>(),
                 *__f,
-            ) as *mut rt::c_void;
+            )
+            .cast();
         }
     }
 }
@@ -2117,79 +562,131 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut TNode<JSAny>)> {
         p0: *const __policy_storage,
         p1: *mut TNode<JSAny>,
     ) {
-        Self::__call_func_move_3::<TestArgumentsForEachClosure, _, JSAny>(p0, *p1)
+        Self::__call_func_with_arg::<TestArgumentsForEachClosure, _, _>(Ptr::new(p0), *p1)
     }
 
     #[inline]
-    pub unsafe fn construct_from_test_arguments_for_each_closure(
-        this: *mut Self,
-        __f: *mut TestArgumentsForEachClosure,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestArgumentsForEachClosure>(__f) {
+    pub unsafe fn construct_from_test_arguments_for_each_closure(&self, __f: Ptr<TestArgumentsForEachClosure>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if functional::__is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_test_arguments_for_each_closure);
-        (*this).__policy = __policy::__create::<TestArgumentsForEachClosure>();
+        self.m().__func = Some(Self::__call_func_plain_test_arguments_for_each_closure);
+        self.m().__policy = __policy::__create::<TestArgumentsForEachClosure>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut TestArgumentsForEachClosure, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<TestArgumentsForEachClosure>(), *__f);
         } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<TestArgumentsForEachClosure>()) as *mut TestArgumentsForEachClosure,
+            *self.__buf.__large().m() = rt::new_at(
+                rt::operator_new(size_of::<TestArgumentsForEachClosure>()).cast::<TestArgumentsForEachClosure>(),
                 *__f,
-            ) as *mut rt::c_void;
+            )
+            .cast();
+        }
+    }
+}
+
+impl __policy_func<unsafe fn(*const __policy_storage) -> bool> {
+    #[inline]
+    pub unsafe fn new_copy(__f: Ptr<Self>) -> Self {
+        let this = Self { __buf: __f.__buf, __func: __f.__func, __policy: __f.__policy };
+        if this.__policy.__clone.is_some() {
+            *this.__buf.__large().m() = Ptr::new(rt::known(this.__policy.__clone)((*__f.__buf.__large()).raw()));
+        }
+        this
+    }
+}
+
+impl __policy_func<unsafe fn(*const __policy_storage) -> i32> {
+    #[inline]
+    pub unsafe fn new_copy_16(__f: Ptr<Self>) -> Self {
+        let this = Self { __buf: __f.__buf, __func: __f.__func, __policy: __f.__policy };
+        if this.__policy.__clone.is_some() {
+            *this.__buf.__large().m() = Ptr::new(rt::known(this.__policy.__clone)((*__f.__buf.__large()).raw()));
+        }
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy_34(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
 
 impl __policy_func<unsafe fn(*const __policy_storage) -> *mut rt::c_void> {
     #[inline]
-    pub unsafe fn __call_func_test_fast_api_calls_string_closure_32(__buf: *const __policy_storage) -> *mut rt::c_void {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestFastApiCallsStringClosure_4;
-        __invoke_r::<*mut rt::c_void, _, TestFastApiCallsStringClosure_4>(func)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_test_fast_api_calls_string_closure_32(
-        this: *mut Self,
-        __f: *mut TestFastApiCallsStringClosure_4,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if functional::__is_null::<*const TestFastApiCallsStringClosure_4>(__f) {
-            return;
-        }
-        (*this).__func = Some(Self::__call_func_test_fast_api_calls_string_closure_32);
-        (*this).__policy = __policy::__create::<TestFastApiCallsStringClosure_4>();
-        if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut TestFastApiCallsStringClosure_4;
-        } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<TestFastApiCallsStringClosure_4>());
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_copy_173(__f: *const Self) -> Self {
-        let mut this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
-        if (*this.__policy).__clone.is_some() {
-            *this.__buf.__large() = rt::known((*this.__policy).__clone)(*(*__f).__buf.__large());
+    pub unsafe fn new_copy_173(__f: Ptr<Self>) -> Self {
+        let this = Self { __buf: __f.__buf, __func: __f.__func, __policy: __f.__policy };
+        if this.__policy.__clone.is_some() {
+            *this.__buf.__large().m() = Ptr::new(rt::known(this.__policy.__clone)((*__f.__buf.__large()).raw()));
         }
         this
     }
 
     #[inline]
-    pub unsafe fn destroy_301(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+    pub unsafe fn destroy_304(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
+        }
+    }
+}
+
+impl __policy_func_77 {
+    #[inline]
+    pub unsafe fn destroy_162(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
+        }
+    }
+}
+
+impl __policy_func_78 {
+    #[inline]
+    pub unsafe fn destroy_164(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
+        }
+    }
+}
+
+impl __policy_func_79 {
+    #[inline]
+    pub unsafe fn destroy_165(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
+        }
+    }
+}
+
+impl __policy_func_80 {
+    #[inline]
+    pub unsafe fn destroy_166(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
+        }
+    }
+}
+
+impl __policy_func_105 {
+    #[inline]
+    pub unsafe fn destroy_246(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
 
 impl rt::Destroy for function<*const __policy_storage, *const RegexParser> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut function<*const __policy_storage, *const RegexParser>) { function::destroy(this) }
+    unsafe fn destroy(this: *mut function<*const __policy_storage, *const RegexParser>) {
+        function::<*const __policy_storage, *const RegexParser>::destroy(&*this)
+    }
 }
 
 impl __hash_impl<isize> {
     #[inline]
     pub unsafe fn call(self, __v: isize) -> usize { __v as usize }
 }
+
+rt::derives!(hash<isize> as __hash_impl<isize>);

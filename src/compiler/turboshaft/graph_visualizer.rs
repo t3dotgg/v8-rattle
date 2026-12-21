@@ -12,362 +12,297 @@ use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::span::span;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
-use crate::src::base::iterator::{DerefPtrIterator, iterator_range};
 use crate::src::base::small_vector::SmallVector;
 use crate::src::compiler::turbofan_graph_visualizer;
-use crate::src::compiler::node_origin_table::{NodeOrigin, NodeOriginTable};
+use crate::src::compiler::node_origin_table::NodeOriginTable;
 use crate::src::compiler::turbofan_graph_visualizer::{
     as_json_node_origin, print_node_origin_as_json, print_source_position_as_json,
 };
-use crate::src::compiler::turboshaft::graph::{Block, Graph, OpIndexIterator, OperationIterator, print_block_kind};
+use crate::src::compiler::turboshaft::graph::{Block, Graph, print_block_kind};
 use crate::src::compiler::turboshaft::index::{BlockIndex, OpIndex};
-use crate::src::compiler::turboshaft::operations::{Operation, OperationT, StoreOp, opcode_name, print_op_effects};
-use crate::src::compiler::turboshaft::sidetable::GrowingOpIndexSidetable;
+use crate::src::compiler::turboshaft::operations::{OperationT, StoreOp, opcode_name, print_op_effects};
 use crate::src::copies::base::small_vector::INLINE_SIZE_32;
 use crate::src::zone::zone::Zone;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftGraphAsJSON {
-    pub turboshaft_graph: *const Graph,
-    pub origins: *mut NodeOriginTable,
-    pub temp_zone: *mut Zone,
+    pub turboshaft_graph: Ptr<Graph>,
+    pub origins: Ptr<NodeOriginTable>,
+    pub temp_zone: Ptr<Zone>,
 }
 
 #[inline(always)]
-pub unsafe fn as_json(
-    graph: *const Graph,
-    origins: *mut NodeOriginTable,
-    temp_zone: *mut Zone,
-) -> TurboshaftGraphAsJSON {
+pub unsafe fn as_json(graph: Ptr<Graph>, origins: Ptr<NodeOriginTable>, temp_zone: Ptr<Zone>) -> TurboshaftGraphAsJSON {
     TurboshaftGraphAsJSON { turboshaft_graph: graph, origins, temp_zone }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSONTurboshaftGraphWriter {
-    pub os: *mut ostream,
-    pub zone: *mut Zone,
-    pub turboshaft_graph: *const Graph,
-    pub origins: *mut NodeOriginTable,
+    pub os: Ptr<ostream>,
+    pub zone: Ptr<Zone>,
+    pub turboshaft_graph: Ptr<Graph>,
+    pub origins: Ptr<NodeOriginTable>,
 }
 
 impl JSONTurboshaftGraphWriter {
     pub unsafe fn construct(
-        this: *mut Self,
-        os: *mut ostream,
-        turboshaft_graph: *const Graph,
-        origins: *mut NodeOriginTable,
-        zone: *mut Zone,
+        &self,
+        os: Ptr<ostream>,
+        turboshaft_graph: Ptr<Graph>,
+        origins: Ptr<NodeOriginTable>,
+        zone: Ptr<Zone>,
     ) {
-        (*this).os = os;
-        (*this).zone = zone;
-        (*this).turboshaft_graph = turboshaft_graph;
-        (*this).origins = origins;
+        self.m().os = os;
+        self.m().zone = zone;
+        self.m().turboshaft_graph = turboshaft_graph;
+        self.m().origins = origins;
     }
 
-    pub unsafe fn print(this: *mut Self) {
-        print_str((*this).os, c"{\n\"nodes\":[".as_ptr());
-        Self::print_nodes(this);
-        print_str((*this).os, c"\n],\n\"edges\":[".as_ptr());
-        Self::print_edges(this);
-        print_str((*this).os, c"\n],\n\"blocks\":[".as_ptr());
-        Self::print_blocks(this);
-        print_str((*this).os, c"\n]}".as_ptr());
+    pub unsafe fn print(&self) {
+        print_str(self.os, c"{\n\"nodes\":[".p());
+        self.print_nodes();
+        print_str(self.os, c"\n],\n\"edges\":[".p());
+        self.print_edges();
+        print_str(self.os, c"\n],\n\"blocks\":[".p());
+        self.print_blocks();
+        print_str(self.os, c"\n]}".p());
     }
 
-    pub unsafe fn print_nodes(this: *mut Self) {
+    pub unsafe fn print_nodes(&self) {
         let mut first = true;
-        let range = Graph::blocks((*this).turboshaft_graph);
-        let mut begin = range.begin();
-        let end = range.end();
+        let range = self.turboshaft_graph.blocks();
+        let begin = range.begin_2();
+        let end = range.end_2();
         while !begin.eq(end) {
             'next: {
                 let block = begin.deref();
                 // Skip incomplete blocks. This can happen e.g. if a phase bails out early.
-                if !Block::is_complete(block) {
+                if !block.is_complete() {
                     break 'next;
                 }
-                let range_2 = Graph::operations((*this).turboshaft_graph, block);
-                let mut begin_2 = iterator_range::begin_2(&raw const range_2);
-                let end_2 = iterator_range::end_2(&raw const range_2);
+                let range_2 = self.turboshaft_graph.operations(block);
+                let begin_2 = range_2.begin();
+                let end_2 = range_2.end();
                 while begin_2.ne(end_2) {
-                    let op = OperationIterator::<*const Graph>::deref(&raw mut begin_2);
-                    let index = Graph::index((*this).turboshaft_graph, op);
+                    let op = begin_2.deref_const();
+                    let index = self.turboshaft_graph.index(op);
                     if !first {
-                        print_str((*this).os, c",\n".as_ptr());
+                        print_str(self.os, c",\n".p());
                     }
                     first = false;
-                    print_str(ostream::shl_u32(print_str((*this).os, c"{\"id\":".as_ptr()), index.id()), c",".as_ptr());
-                    print_str(
-                        print_str(print_str((*this).os, c"\"title\":\"".as_ptr()), opcode_name((*op).opcode)),
-                        c"\",".as_ptr(),
-                    );
-                    print_str(
-                        ostream::shl_u32(print_str((*this).os, c"\"block_id\":".as_ptr()), Block::index(block).id()),
-                        c",".as_ptr(),
-                    );
-                    print_str(
-                        print_op_effects(print_str((*this).os, c"\"op_effects\":\"".as_ptr()), Operation::effects(op)),
-                        c"\"".as_ptr(),
-                    );
-                    if !(*this).origins.is_null() {
-                        let mut origin = NodeOriginTable::get_node_origin_u32((*this).origins, index.id());
-                        if NodeOrigin::is_known(&raw mut origin) {
+                    print_str(print_str(self.os, c"{\"id\":".p()).shl_u32(index.id()), c",".p());
+                    print_str(print_str(print_str(self.os, c"\"title\":\"".p()), opcode_name(op.opcode)), c"\",".p());
+                    print_str(print_str(self.os, c"\"block_id\":".p()).shl_u32(block.index().id()), c",".p());
+                    print_str(print_op_effects(print_str(self.os, c"\"op_effects\":\"".p()), op.effects()), c"\"".p());
+                    if !self.origins.is_null() {
+                        let origin = self.origins.get_node_origin_u32(index.id());
+                        if origin.is_known() {
                             print_node_origin_as_json(
-                                print_str((*this).os, c", \"origin\":".as_ptr()),
-                                &as_json_node_origin(&raw const origin),
+                                print_str(self.os, c", \"origin\":".p()),
+                                Ptr::to(&mut as_json_node_origin(origin.p())),
                             );
                         }
                     }
-                    let position =
-                        *GrowingOpIndexSidetable::index(Graph::source_positions((*this).turboshaft_graph), index);
+                    let position = *self.turboshaft_graph.source_positions().index(index);
                     if position.is_known() {
                         print_source_position_as_json(
-                            print_str((*this).os, c", \"sourcePosition\":".as_ptr()),
-                            &turbofan_graph_visualizer::as_json(&raw const position),
+                            print_str(self.os, c", \"sourcePosition\":".p()),
+                            Ptr::to(&mut turbofan_graph_visualizer::as_json(position.p())),
                         );
                     }
-                    print_str((*this).os, c"}".as_ptr());
-                    OperationIterator::<*const Graph>::inc(&raw mut begin_2);
+                    print_str(self.os, c"}".p());
+                    begin_2.inc();
                 }
             }
-            DerefPtrIterator::inc(&raw mut begin);
+            begin.inc();
         }
     }
 
-    pub unsafe fn print_edges(this: *mut Self) {
+    pub unsafe fn print_edges(&self) {
         let mut first = true;
-        let range = Graph::blocks((*this).turboshaft_graph);
-        let mut begin = range.begin();
-        let end = range.end();
+        let range = self.turboshaft_graph.blocks();
+        let begin = range.begin_2();
+        let end = range.end_2();
         while !begin.eq(end) {
             'next: {
                 let block = begin.deref();
                 // Skip incomplete blocks. This can happen e.g. if a phase bails out early.
-                if !Block::is_complete(block) {
+                if !block.is_complete() {
                     break 'next;
                 }
-                let range_2 = Graph::operations((*this).turboshaft_graph, block);
-                let mut begin_2 = iterator_range::begin_2(&raw const range_2);
-                let end_2 = iterator_range::end_2(&raw const range_2);
+                let range_2 = self.turboshaft_graph.operations(block);
+                let begin_2 = range_2.begin();
+                let end_2 = range_2.end();
                 while begin_2.ne(end_2) {
                     {
-                        let op = OperationIterator::<*const Graph>::deref(&raw mut begin_2);
-                        let target_id = Graph::index((*this).turboshaft_graph, op).id() as i32;
-                        rt::object!(SmallVector<OpIndex, 32>, inputs = <SmallVector<OpIndex, 32>>::construct_with_init_span_span::<{ INLINE_SIZE_32 }>(span::from_value_2(Operation::inputs(op)), rt::zeroed!(allocator<OpIndex>)));
+                        let op = begin_2.deref_const();
+                        let target_id = self.turboshaft_graph.index(op).id() as i32;
+                        rt::object!(SmallVector<OpIndex, 32>, inputs = <SmallVector<OpIndex, 32>>::construct_with_init_span_span::<{ INLINE_SIZE_32 }>(span::from_value(op.inputs()), rt::zeroed!(allocator<OpIndex>)));
                         // Reorder the inputs to correspond to the order used in constructor and
                         // assembler functions.
-                        let store = Operation::try_cast::<StoreOp, { OperationT::<StoreOp>::OPCODE as u8 }>(op);
+                        let store = op.try_cast::<StoreOp, { OperationT::<StoreOp>::OPCODE as u8 }>();
                         if !store.is_null() {
-                            if StoreOp::index(store).base.valid() {
-                                rt::dcheck!((*(store as *const Operation)).input_count == 3);
-                                {
-                                    let mut t = rt::room!([OpIndex; 3]);
-                                    rt::temp!(t_2, SmallVector<OpIndex, 32>);
-                                    <SmallVector<OpIndex, 32>>::construct_with_init::<{ INLINE_SIZE_32 }>(
-                                        t_2.p(),
-                                        initializer_list::<OpIndex>::of({
-                                            t = [
-                                                StoreOp::base(store),
-                                                StoreOp::index(store).value_or_invalid(),
-                                                StoreOp::value(store),
-                                            ];
-                                            &raw const t
-                                        }),
-                                        rt::zeroed!(allocator<OpIndex>),
-                                    );
-                                    SmallVector::assign_move_small_vector_move::<{ INLINE_SIZE_32 }>(
-                                        inputs,
-                                        t_2.live(),
-                                    );
-                                }
+                            if store.index().valid() {
+                                rt::dcheck!(store.input_count == 3);
+                                let mut t = rt::room!([OpIndex; 3]);
+                                rt::object!(SmallVector<OpIndex, 32>, t_2 = <SmallVector<OpIndex, 32>>::construct_with_init::<{ INLINE_SIZE_32 }>(initializer_list::<OpIndex>::of({
+                                    t = [store.base(), store.index().value_or_invalid(), store.value()];
+                                    t.p().raw()
+                                }), rt::zeroed!(allocator<OpIndex>)));
+                                inputs.assign_move_small_vector_move::<{ INLINE_SIZE_32 }>(t_2);
                             }
                         }
-                        for input in rt::values(SmallVector::begin_mut(inputs), SmallVector::end_mut(inputs)) {
+                        for input in rt::values(inputs.begin_mut(), inputs.end_mut()) {
                             if !first {
-                                print_str((*this).os, c",\n".as_ptr());
+                                print_str(self.os, c",\n".p());
                             }
                             first = false;
-                            print_str(
-                                ostream::shl_u32(print_str((*this).os, c"{\"source\":".as_ptr()), input.id()),
-                                c",".as_ptr(),
-                            );
-                            print_str(
-                                ostream::shl_i32(print_str((*this).os, c"\"target\":".as_ptr()), target_id),
-                                c"}".as_ptr(),
-                            );
+                            print_str(print_str(self.os, c"{\"source\":".p()).shl_u32(input.id()), c",".p());
+                            print_str(print_str(self.os, c"\"target\":".p()).shl_i32(target_id), c"}".p());
                         }
                     }
-                    OperationIterator::<*const Graph>::inc(&raw mut begin_2);
+                    begin_2.inc();
                 }
             }
-            DerefPtrIterator::inc(&raw mut begin);
+            begin.inc();
         }
     }
 
-    pub unsafe fn print_blocks(this: *mut Self) {
+    pub unsafe fn print_blocks(&self) {
         let mut first_block = true;
-        let range = Graph::blocks((*this).turboshaft_graph);
-        let mut begin = range.begin();
-        let end = range.end();
+        let range = self.turboshaft_graph.blocks();
+        let begin = range.begin_2();
+        let end = range.end_2();
         while !begin.eq(end) {
             let block = begin.deref();
             if !first_block {
-                print_str((*this).os, c",\n".as_ptr());
+                print_str(self.os, c",\n".p());
             }
             first_block = false;
-            print_str(
-                ostream::shl_u32(print_str((*this).os, c"{\"id\":".as_ptr()), Block::index(block).id()),
-                c",".as_ptr(),
-            );
-            print_str(
-                print_block_kind(print_str((*this).os, c"\"type\":\"".as_ptr()), &Block::kind(block)),
-                c"\",".as_ptr(),
-            );
-            print_str((*this).os, c"\"predecessors\":[".as_ptr());
+            print_str(print_str(self.os, c"{\"id\":".p()).shl_u32(block.index().id()), c",".p());
+            print_str(print_block_kind(print_str(self.os, c"\"type\":\"".p()), Ptr::to(&mut block.kind())), c"\",".p());
+            print_str(self.os, c"\"predecessors\":[".p());
             let mut first_predecessor = true;
             {
-                let mut range_2 = rt::room!(SmallVector<*mut Block, 8>);
-                Block::predecessors(&raw mut range_2, block);
-                let _range = rt::guard(&raw mut range_2);
-                for at_2 in rt::each(SmallVector::begin_mut(&raw mut range_2), SmallVector::end_mut(&raw mut range_2)) {
-                    let pred = *at_2 as *const Block;
+                rt::object!(SmallVector<Ptr<Block>, 8>, mut range_2 = block.predecessors());
+                for at_2 in rt::each(range_2.begin_mut(), range_2.end_mut()) {
+                    let pred = *at_2;
                     if !first_predecessor {
-                        print_str((*this).os, c", ".as_ptr());
+                        print_str(self.os, c", ".p());
                     }
                     first_predecessor = false;
-                    ostream::shl_u32((*this).os, Block::index(pred).id());
+                    self.os.shl_u32(pred.index().id());
                 }
             }
-            print_str((*this).os, c"]}".as_ptr());
-            DerefPtrIterator::inc(&raw mut begin);
+            print_str(self.os, c"]}".p());
+            begin.inc();
         }
     }
 }
 
-pub unsafe fn print_turboshaft_graph_as_json(os: *mut ostream, ad: *const TurboshaftGraphAsJSON) -> *mut ostream {
-    rt::local!(
-        writer = JSONTurboshaftGraphWriter::construct(os, (*ad).turboshaft_graph, (*ad).origins, (*ad).temp_zone)
-    );
-    JSONTurboshaftGraphWriter::print(writer);
+pub unsafe fn print_turboshaft_graph_as_json(os: Ptr<ostream>, ad: Ptr<TurboshaftGraphAsJSON>) -> Ptr<ostream> {
+    rt::local!(writer = JSONTurboshaftGraphWriter::construct(os, ad.turboshaft_graph, ad.origins, ad.temp_zone));
+    writer.print();
     os
 }
 
 pub unsafe fn print_turboshaft_custom_data_per_operation(
-    stream: *mut ofstream,
-    data_name: *const i8,
-    graph: *const Graph,
-    printer: *mut function_8<*mut ostream, *const Graph, *mut OpIndex>,
+    stream: Ptr<ofstream>,
+    data_name: Ptr<i8>,
+    graph: Ptr<Graph>,
+    printer: Ptr<function_8<*mut ostream, *const Graph, *mut OpIndex>>,
 ) {
     // DCHECK(printer);
     print_str(
-        print_str(print_str(stream as *mut ostream, c"{\"name\":\"".as_ptr()), data_name),
-        c"\", \"type\":\"turboshaft_custom_data\", \"data_target\":\"operations\", \"data\":[".as_ptr(),
+        print_str(print_str(stream.cast(), c"{\"name\":\"".p()), data_name),
+        c"\", \"type\":\"turboshaft_custom_data\", \"data_target\":\"operations\", \"data\":[".p(),
     );
     let mut first = true;
-    let range = Graph::all_operation_indices(graph);
-    let mut begin = iterator_range::begin_2(&raw const range);
-    let end = iterator_range::end_2(&raw const range);
+    let range = graph.all_operation_indices();
+    let begin = range.begin();
+    let end = range.end();
     while begin.ne(end) {
         {
             let index = begin.deref();
             rt::object!(sstream = stringstream::construct());
-            if <function_8<*mut ostream, *const Graph, *mut OpIndex>>::call(
-                printer,
-                (sstream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                graph,
-                index,
-            ) {
+            if printer.call(sstream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), graph, index) {
                 {
                     rt::temp!(t, string);
                     print_str(
                         print_string(
                             print_str(
-                                ostream::shl_u32(
-                                    print_str(
-                                        print_str(
-                                            stream as *mut ostream,
-                                            if first { c"\n".as_ptr() } else { c",\n".as_ptr() },
-                                        ),
-                                        c"{\"key\":".as_ptr(),
-                                    ),
-                                    index.id(),
-                                ),
-                                c", \"value\":\"".as_ptr(),
+                                print_str(
+                                    print_str(stream.cast(), if first { c"\n".p() } else { c",\n".p() }),
+                                    c"{\"key\":".p(),
+                                )
+                                .shl_u32(index.id()),
+                                c", \"value\":\"".p(),
                             ),
                             {
-                                stringstream::str(t.p(), sstream);
+                                sstream.str(t.p());
                                 t.live()
                             },
                         ),
-                        c"\"}".as_ptr(),
+                        c"\"}".p(),
                     );
                 }
                 first = false;
             }
         }
-        OpIndexIterator::inc(&raw mut begin);
+        begin.inc();
     }
-    print_str(stream as *mut ostream, c"]},\n".as_ptr());
+    print_str(stream.cast(), c"]},\n".p());
 }
 
 pub unsafe fn print_turboshaft_custom_data_per_block(
-    stream: *mut ofstream,
-    data_name: *const i8,
-    graph: *const Graph,
-    printer: *mut function_8<*mut ostream, *const Graph, *mut BlockIndex>,
+    stream: Ptr<ofstream>,
+    data_name: Ptr<i8>,
+    graph: Ptr<Graph>,
+    printer: Ptr<function_8<*mut ostream, *const Graph, *mut BlockIndex>>,
 ) {
     // DCHECK(printer);
     print_str(
-        print_str(print_str(stream as *mut ostream, c"{\"name\":\"".as_ptr()), data_name),
-        c"\", \"type\":\"turboshaft_custom_data\", \"data_target\":\"blocks\", \"data\":[".as_ptr(),
+        print_str(print_str(stream.cast(), c"{\"name\":\"".p()), data_name),
+        c"\", \"type\":\"turboshaft_custom_data\", \"data_target\":\"blocks\", \"data\":[".p(),
     );
     let mut first = true;
-    let range = Graph::blocks(graph);
-    let mut begin = range.begin();
-    let end = range.end();
+    let range = graph.blocks();
+    let begin = range.begin_2();
+    let end = range.end_2();
     while !begin.eq(end) {
         {
             let block = begin.deref();
             rt::object!(sstream = stringstream::construct());
-            let index = Block::index(block);
-            if <function_8<*mut ostream, *const Graph, *mut BlockIndex>>::call(
-                printer,
-                (sstream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                graph,
-                index,
-            ) {
+            let index = block.index();
+            if printer.call(sstream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), graph, index) {
                 {
                     rt::temp!(t, string);
                     print_str(
                         print_string(
                             print_str(
-                                ostream::shl_u32(
-                                    print_str(
-                                        print_str(
-                                            stream as *mut ostream,
-                                            if first { c"\n".as_ptr() } else { c",\n".as_ptr() },
-                                        ),
-                                        c"{\"key\":".as_ptr(),
-                                    ),
-                                    index.id(),
-                                ),
-                                c", \"value\":\"".as_ptr(),
+                                print_str(
+                                    print_str(stream.cast(), if first { c"\n".p() } else { c",\n".p() }),
+                                    c"{\"key\":".p(),
+                                )
+                                .shl_u32(index.id()),
+                                c", \"value\":\"".p(),
                             ),
                             {
-                                stringstream::str(t.p(), sstream);
+                                sstream.str(t.p());
                                 t.live()
                             },
                         ),
-                        c"\"}".as_ptr(),
+                        c"\"}".p(),
                     );
                 }
                 first = false;
             }
         }
-        DerefPtrIterator::inc(&raw mut begin);
+        begin.inc();
     }
-    print_str(stream as *mut ostream, c"]},\n".as_ptr());
+    print_str(stream.cast(), c"]},\n".p());
 }

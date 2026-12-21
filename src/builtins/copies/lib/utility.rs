@@ -6,33 +6,47 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__utility/pair.h, third_party/libc++/src/include/__utility/try_key_extraction.h
+// From third_party/libc++/src/include/__utility/pair.h
 
-use crate::lib::tree::TreeIteratorBool;
-use crate::lib::utility::{PairObject, __priority_tag_1, pair};
+use crate::lib::string::string;
+use crate::lib::tuple::{get_mut_tuple_ref_2, tuple_0, tuple_1};
+use crate::lib::utility::{PairObject, __integer_sequence, __integer_sequence_0, pair, piecewise_construct_t};
+use crate::src::builtins::profile_data_reader::ProfileDataFromFileInternal;
 use crate::src::codegen::tnode::TNode;
-use crate::src::compiler::code_assembler::CodeAssemblerCheckedNode;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::Boolean;
+use rt::{Place as _, Ptr, Text as _};
 
-impl pair<*const i8, i32> {
+impl pair<string, ProfileDataFromFileInternal> {
     #[inline]
-    pub unsafe fn with_u1_str(__u1: *const i8, __u2: usize) -> Self { Self { first: __u1, second: __u2 as i32 } }
+    pub unsafe fn destroy_profile_data_from_file_internal(&self) {
+        self.second.destroy();
+        self.first.destroy();
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_piecewise_construct_t(
+        &self,
+        p1: piecewise_construct_t,
+        __first_args: Ptr<tuple_1<Ptr<string>>>,
+        __second_args: tuple_0,
+        p4: __integer_sequence_0,
+        p5: __integer_sequence,
+    ) {
+        self.m().first = string::new_copy(get_mut_tuple_ref_2(__first_args));
+        self.m().second = rt::zeroed!(ProfileDataFromFileInternal);
+        self.second.construct();
+    }
+}
+
+impl pair<Ptr<i8>, i32> {
+    #[inline]
+    pub unsafe fn with_u1_str_str(__u1: Ptr<i8>, __u2: usize) -> Self { Self { first: __u1, second: __u2 as i32 } }
 }
 
 impl pair<TNode<Object>, TNode<Boolean>> {
     #[inline]
-    pub unsafe fn from_pair(__p: *mut PairObject) -> Self {
-        Self { first: (*__p).first, second: CodeAssemblerCheckedNode::to_t_node(&raw mut (*__p).second) }
+    pub unsafe fn from_pair(__p: Ptr<PairObject>) -> Self {
+        Self { first: __p.first, second: __p.second.to_t_node::<Boolean>() }
     }
-}
-
-pub unsafe fn __try_key_extraction_impl(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const pair<usize, usize>, *mut pair<pair<usize, usize>, bool>) -> pair<TreeIteratorBool, bool>
-    + Copy,
-    p3: impl Fn(*mut pair<pair<usize, usize>, bool>) -> pair<TreeIteratorBool, bool> + Copy,
-    __arg: *mut pair<pair<usize, usize>, bool>,
-) -> pair<TreeIteratorBool, bool> {
-    __with_key(&raw const (*__arg).first, __arg)
 }

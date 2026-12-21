@@ -9,32 +9,22 @@
 //
 // From third_party/libc++/src/include/map
 
-use crate::lib::map::{LazySynthThreeWayComparatorStringConst, MapStringBasicStringString};
-use crate::lib::memory::UniquePtrStringValueTypeString;
+use crate::lib::map::MapStringBasicStringString;
 use crate::lib::string::string;
-use crate::lib::tree::{TreeStringBasicStringString, __tree_iterator};
-use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_with_arg, tuple_1};
+use crate::lib::tuple::{forward_as_tuple_2, forward_as_tuple_with_arg};
 use crate::lib::utility::PIECEWISE_CONSTRUCT_STATIC;
+use rt::{Place as _, Ptr, Text as _};
 
 impl MapStringBasicStringString {
-    pub unsafe fn index_copy_string_basic_string_basic_string_2(this: *mut Self, __k: *const string) -> *mut string {
-        &raw mut (*__tree_iterator::arrow(
-            &TreeStringBasicStringString::__emplace_unique_tuple::<
-                _,
-                _,
-                (),
-                (),
-                UniquePtrStringValueTypeString,
-                *const string,
-                LazySynthThreeWayComparatorStringConst,
-            >(
-                &raw mut (*this).__tree,
+    pub unsafe fn index_copy_string_basic_string_2(&self, __k: Ptr<string>) -> Ptr<string> {
+        self.__tree
+            .__emplace_unique_tuple_tuple(
                 PIECEWISE_CONSTRUCT_STATIC.p(),
-                &mut forward_as_tuple_with_arg::<_, tuple_1<*const string>>(__k),
-                &mut forward_as_tuple(),
+                Ptr::to(&mut forward_as_tuple_with_arg(__k)),
+                Ptr::to(&mut forward_as_tuple_2()),
             )
-            .first,
-        ))
-        .second
+            .first
+            .second
+            .p()
     }
 }

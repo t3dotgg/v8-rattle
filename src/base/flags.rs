@@ -4,17 +4,19 @@
 //
 // From src/base/flags.h
 
-use crate::lib::atomic::{AtomicBaseTrue, atomic};
+use crate::lib::atomic::{__atomic_base, atomic};
 use crate::src::base::hashing::HashValueWithFlags;
 use crate::src::common::globals::{
     DefineKeyedOwnPropertyFlag, DefineKeyedOwnPropertyInLiteralFlag, IsolateExecutionModeFlag, IsolateMarkingFlag,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest::Ne;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(feature = "cctest")]
 use crate::test_::cctest::cctest::ApiCheckerResult;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::constants::{AbstractTypeFlag, ClassFlag, StructFlag};
+#[cfg(feature = "torque_base")]
+use crate::src::torque::declarable::BuiltinFlag;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::implementation_visitor::FieldSectionType;
 #[cfg(feature = "torque_base")]
@@ -59,8 +61,6 @@ use crate::src::objects::js_regexp::JSRegExpFlag;
 use crate::src::objects::string::Utf8EncodingFlag;
 #[cfg(feature = "v8")]
 use crate::src::parsing::parser_base::ParseFunctionFlag;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::torque::declarable::BuiltinFlag;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::codegen::code_stub_assembler::AllocationFlag;
@@ -99,7 +99,7 @@ pub type DefineKeyedOwnPropertyInLiteralFlags = Flags<DefineKeyedOwnPropertyInLi
 #[cfg(feature = "v8")]
 pub type GCFlags = Flags<GCFlag, u8>;
 
-pub type FlagsIsolateExecutionModeFlag = Flags<IsolateExecutionModeFlag, u8, atomic<u8, AtomicBaseTrue<u8>>>;
+pub type FlagsIsolateExecutionModeFlag = Flags<IsolateExecutionModeFlag, u8, atomic<u8, __atomic_base<u8>>>;
 
 pub type IsolateMarkingFlags = Flags<IsolateMarkingFlag, u8>;
 
@@ -134,29 +134,29 @@ impl<EnumT: Copy> Flags<EnumT, u32, u32> {
     pub unsafe fn eq(self, flags: Self) -> bool { self.mask == flags.mask }
 
     #[inline]
-    pub unsafe fn bitand_assign_flags(this: *mut Self, flags: Self) -> *mut Self {
-        (*this).mask &= flags.mask;
-        this
+    pub unsafe fn bitand_assign_flags(&self, flags: Self) -> Ptr<Self> {
+        self.m().mask &= flags.mask;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn bitor_assign_2(this: *mut Self, flags: Self) -> *mut Self {
-        (*this).mask |= flags.mask;
-        this
+    pub unsafe fn bitor_assign_2(&self, flags: Self) -> Ptr<Self> {
+        self.m().mask |= flags.mask;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn bitxor_assign(this: *mut Self, flags: Self) -> *mut Self {
-        (*this).mask ^= flags.mask;
-        this
+    pub unsafe fn bitxor_assign(&self, flags: Self) -> Ptr<Self> {
+        self.m().mask ^= flags.mask;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn bitxor_assign_2(this: *mut Self, flag: EnumT) -> *mut Self
+    pub unsafe fn bitxor_assign_2(&self, flag: EnumT) -> Ptr<Self>
     where
         Self: New<EnumT>,
     {
-        Self::bitxor_assign(this, <Self as New<EnumT>>::new(flag))
+        self.bitxor_assign(<Self as New<EnumT>>::new(flag))
     }
 
     #[inline]
@@ -168,15 +168,15 @@ impl<EnumT: Copy> Flags<EnumT, i32, i32> {
     pub unsafe fn new() -> Self { Self { mask: 0, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn bitand_assign_flags(this: *mut Self, flags: Self) -> *mut Self {
-        (*this).mask &= flags.mask;
-        this
+    pub unsafe fn bitand_assign_flags(&self, flags: Self) -> Ptr<Self> {
+        self.m().mask &= flags.mask;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn bitor_assign_2(this: *mut Self, flags: Self) -> *mut Self {
-        (*this).mask |= flags.mask;
-        this
+    pub unsafe fn bitor_assign_2(&self, flags: Self) -> Ptr<Self> {
+        self.m().mask |= flags.mask;
+        self.p()
     }
 
     #[inline]
@@ -194,9 +194,9 @@ impl<EnumT: Copy> Flags<EnumT, u8, u8> {
     pub unsafe fn eq(self, flags: Self) -> bool { self.mask == flags.mask }
 
     #[inline]
-    pub unsafe fn bitor_assign_2(this: *mut Self, flags: Self) -> *mut Self {
-        (*this).mask |= flags.mask;
-        this
+    pub unsafe fn bitor_assign_2(&self, flags: Self) -> Ptr<Self> {
+        self.m().mask |= flags.mask;
+        self.p()
     }
 
     #[inline]
@@ -218,46 +218,46 @@ impl<EnumT: Copy, BitfieldT: Copy> Flags<EnumT, BitfieldT, BitfieldT> {
     #[inline]
     pub unsafe fn ne(self, flags: Self) -> bool
     where
-        Self: Eq<Self>,
+        Self: Eq,
     {
-        !<Self as Eq<Self>>::eq(self, flags)
+        !<Self as Eq>::eq(&self, flags)
     }
 
     /// Sets or clears given flag.
     #[inline]
-    pub unsafe fn set(this: *mut Self, flag: EnumT, value: bool) -> *mut Self
+    pub unsafe fn set(&self, flag: EnumT, value: bool) -> Ptr<Self>
     where
         Self: BitorAssign + BitandAssign + Bitnot + New<EnumT>,
     {
-        Self::set_2(this, &<Self as New<EnumT>>::new(flag), value)
+        self.set_2(Ptr::to(&mut <Self as New<EnumT>>::new(flag)), value)
     }
 
     /// Sets or clears given flags.
     #[inline]
-    pub unsafe fn set_2(this: *mut Self, flags: *const Self, value: bool) -> *mut Self
+    pub unsafe fn set_2(&self, flags: Ptr<Self>, value: bool) -> Ptr<Self>
     where
         Self: BitorAssign + BitandAssign + Bitnot,
     {
         if value {
-            return <Self as BitorAssign>::bitor_assign(this, *flags);
+            return <Self as BitorAssign>::bitor_assign(self, *flags);
         }
-        <Self as BitandAssign>::bitand_assign(this, <Self as Bitnot>::bitnot(*flags))
+        <Self as BitandAssign>::bitand_assign(self, <Self as Bitnot>::bitnot(&flags))
     }
 
     #[inline]
-    pub unsafe fn without(this: *const Self, flags: Self) -> Self
+    pub unsafe fn without(&self, flags: Self) -> Self
     where
         Self: Bitand + Bitnot,
     {
-        <Self as Bitand>::bitand(*this, <Self as Bitnot>::bitnot(flags))
+        <Self as Bitand>::bitand(*self, <Self as Bitnot>::bitnot(&flags))
     }
 
     #[inline]
-    pub unsafe fn bitor_assign(this: *mut Self, flag: EnumT) -> *mut Self
+    pub unsafe fn bitor_assign(&self, flag: EnumT) -> Ptr<Self>
     where
         Self: BitorAssign + New<EnumT>,
     {
-        <Self as BitorAssign>::bitor_assign(this, <Self as New<EnumT>>::new(flag))
+        <Self as BitorAssign>::bitor_assign(self, <Self as New<EnumT>>::new(flag))
     }
 
     /// NOLINTNEXTLINE
@@ -270,9 +270,9 @@ pub unsafe fn hash_value<EnumT: Copy>(flags: Flags<EnumT, u8, u8>) -> usize { fl
 
 impl<EnumT: Copy> Flags<EnumT, u8> {
     #[inline]
-    pub unsafe fn bitand_assign_flags(this: *mut Self, flags: Self) -> *mut Self {
-        (*this).mask &= flags.mask;
-        this
+    pub unsafe fn bitand_assign_flags(&self, flags: Self) -> Ptr<Self> {
+        self.m().mask &= flags.mask;
+        self.p()
     }
 }
 
@@ -425,32 +425,21 @@ rt::forward!(StructFlags as New<StructFlag>: new(flag: StructFlag) -> Self = Sel
 #[cfg(feature = "torque_base")]
 rt::forward!(Flags<ClassificationFlag, i32> as New<ClassificationFlag>: new(flag: ClassificationFlag) -> Self = Self::from_flag_classification_flag);
 
-impl<EnumT: Copy> Eq<Flags<EnumT, u32, u32>> for Flags<EnumT, u32, u32> {
+impl<EnumT: Copy> Eq for Flags<EnumT, u32, u32> {
     #[inline(always)]
-    unsafe fn eq(this: Self, flags: Self) -> bool { Flags::<EnumT, u32, u32>::eq(this, flags) }
+    unsafe fn eq(&self, flags: Self) -> bool { Flags::<EnumT, u32, u32>::eq(*self, flags) }
+}
+
+impl<EnumT: Copy> Eq for Flags<EnumT, u8, u8> {
+    #[inline(always)]
+    unsafe fn eq(&self, flags: Self) -> bool { Flags::<EnumT, u8, u8>::eq(*self, flags) }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(Flags<MemoryChunkFlag, usize> as Eq<Flags<MemoryChunkFlag, usize>>: eq(this: Self, flags: Self) -> bool = Self::eq);
+rt::forward!(Flags<i32, i32, i32> as Eq: eq(self, flags: Self) -> bool = Self::eq);
 
-impl<EnumT: Copy> Eq<Flags<EnumT, u8, u8>> for Flags<EnumT, u8, u8> {
-    #[inline(always)]
-    unsafe fn eq(this: Self, flags: Self) -> bool { Flags::<EnumT, u8, u8>::eq(this, flags) }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(Flags<i32, i32, i32> as Eq<Flags<i32, i32, i32>>: eq(this: Self, flags: Self) -> bool = Self::eq);
-
-pub trait Eq<T>: Sized {
-    unsafe fn eq(this: Self, other: T) -> bool;
-}
-
-impl<EnumT: Copy, BitfieldT: Copy> Ne for Flags<EnumT, BitfieldT, BitfieldT>
-where
-    Self: Eq<Self>,
-{
-    #[inline(always)]
-    unsafe fn ne(this: Self, flags: Self) -> bool { Flags::<EnumT, BitfieldT, BitfieldT>::ne(this, flags) }
+pub trait Eq: Sized {
+    unsafe fn eq(&self, flags: Self) -> bool;
 }
 
 pub trait New<EnumT>: Sized {
@@ -458,15 +447,15 @@ pub trait New<EnumT>: Sized {
 }
 
 pub trait BitandAssign: Sized {
-    unsafe fn bitand_assign(this: *mut Self, flags: Self) -> *mut Self;
+    unsafe fn bitand_assign(&self, flags: Self) -> Ptr<Self>;
 }
 
 pub trait BitorAssign: Sized {
-    unsafe fn bitor_assign(this: *mut Self, flags: Self) -> *mut Self;
+    unsafe fn bitor_assign(&self, flags: Self) -> Ptr<Self>;
 }
 
 pub trait Bitnot: Sized {
-    unsafe fn bitnot(this: Self) -> Self;
+    unsafe fn bitnot(&self) -> Self;
 }
 
 pub trait Bitand: Sized {
@@ -483,22 +472,22 @@ rt::forward!(Flags<CallDescriptorFlag, u32> as HashValueWithFlags: hash_value(fl
 
 impl<EnumT: Copy> BitandAssign for Flags<EnumT, u32, u32> {
     #[inline(always)]
-    unsafe fn bitand_assign(this: *mut Self, flags: Self) -> *mut Self {
-        Flags::<EnumT, u32, u32>::bitand_assign_flags(this, flags)
+    unsafe fn bitand_assign(&self, flags: Self) -> Ptr<Flags<EnumT, u32, u32>> {
+        Flags::<EnumT, u32, u32>::bitand_assign_flags(self, flags)
     }
 }
 
 impl<EnumT: Copy> BitandAssign for Flags<EnumT, u8> {
     #[inline(always)]
-    unsafe fn bitand_assign(this: *mut Self, flags: Self) -> *mut Self {
-        <Flags<EnumT, u8>>::bitand_assign_flags(this, flags)
+    unsafe fn bitand_assign(&self, flags: Self) -> Ptr<Flags<EnumT, u8>> {
+        <Flags<EnumT, u8>>::bitand_assign_flags(self, flags)
     }
 }
 
 impl<EnumT: Copy> BitandAssign for Flags<EnumT, i32, i32> {
     #[inline(always)]
-    unsafe fn bitand_assign(this: *mut Self, flags: Self) -> *mut Self {
-        Flags::<EnumT, i32, i32>::bitand_assign_flags(this, flags)
+    unsafe fn bitand_assign(&self, flags: Self) -> Ptr<Flags<EnumT, i32, i32>> {
+        Flags::<EnumT, i32, i32>::bitand_assign_flags(self, flags)
     }
 }
 
@@ -526,27 +515,27 @@ pub trait Bitor: Sized {
 
 impl<EnumT: Copy> BitorAssign for Flags<EnumT, u8, u8> {
     #[inline(always)]
-    unsafe fn bitor_assign(this: *mut Self, flags: Self) -> *mut Self {
-        Flags::<EnumT, u8, u8>::bitor_assign_2(this, flags)
+    unsafe fn bitor_assign(&self, flags: Self) -> Ptr<Flags<EnumT, u8, u8>> {
+        Flags::<EnumT, u8, u8>::bitor_assign_2(self, flags)
     }
 }
 
 impl<EnumT: Copy> BitorAssign for Flags<EnumT, u32, u32> {
     #[inline(always)]
-    unsafe fn bitor_assign(this: *mut Self, flags: Self) -> *mut Self {
-        Flags::<EnumT, u32, u32>::bitor_assign_2(this, flags)
+    unsafe fn bitor_assign(&self, flags: Self) -> Ptr<Flags<EnumT, u32, u32>> {
+        Flags::<EnumT, u32, u32>::bitor_assign_2(self, flags)
     }
 }
 
 impl<EnumT: Copy> BitorAssign for Flags<EnumT, i32, i32> {
     #[inline(always)]
-    unsafe fn bitor_assign(this: *mut Self, flags: Self) -> *mut Self {
-        Flags::<EnumT, i32, i32>::bitor_assign_2(this, flags)
+    unsafe fn bitor_assign(&self, flags: Self) -> Ptr<Flags<EnumT, i32, i32>> {
+        Flags::<EnumT, i32, i32>::bitor_assign_2(self, flags)
     }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(Flags<MemoryChunkFlag, usize> as BitorAssign: bitor_assign(this: *mut Self, flags: Self) -> *mut Self = Self::bitor_assign_2);
+rt::forward!(Flags<MemoryChunkFlag, usize> as BitorAssign: bitor_assign(&self, flags: Self) -> Ptr<Flags<MemoryChunkFlag, usize>> = Self::bitor_assign_2);
 #[cfg(feature = "torque_base")]
 rt::forward!(AbstractTypeFlags as Bitor: bitor(flags1: Self, flags2: Self) -> Self = crate::src::torque::copies::src::base::flags::bitor);
 
@@ -565,18 +554,18 @@ rt::forward!(Flags<MemoryChunkFlag, usize> as Bitor: bitor(flags1: Self, flags2:
 
 impl<EnumT: Copy> Bitnot for Flags<EnumT, u32, u32> {
     #[inline(always)]
-    unsafe fn bitnot(this: Self) -> Self { Flags::<EnumT, u32, u32>::bitnot(this) }
+    unsafe fn bitnot(&self) -> Self { Flags::<EnumT, u32, u32>::bitnot(*self) }
 }
 
 impl<EnumT: Copy> Bitnot for Flags<EnumT, u8, u8> {
     #[inline(always)]
-    unsafe fn bitnot(this: Self) -> Self { Flags::<EnumT, u8, u8>::bitnot(this) }
+    unsafe fn bitnot(&self) -> Self { Flags::<EnumT, u8, u8>::bitnot(*self) }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(Flags<MemoryChunkFlag, usize> as Bitnot: bitnot(this: Self) -> Self = Self::bitnot);
+rt::forward!(Flags<MemoryChunkFlag, usize> as Bitnot: bitnot(self) -> Self = Self::bitnot);
 
 impl<EnumT: Copy> Bitnot for Flags<EnumT, i32, i32> {
     #[inline(always)]
-    unsafe fn bitnot(this: Self) -> Self { Flags::<EnumT, i32, i32>::bitnot(this) }
+    unsafe fn bitnot(&self) -> Self { Flags::<EnumT, i32, i32>::bitnot(*self) }
 }

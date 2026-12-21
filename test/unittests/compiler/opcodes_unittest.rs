@@ -13,17 +13,14 @@ use crate::lib::memory::{
 use crate::lib::string::string;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcodeValue};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq,
+    ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq_2, expect_streq_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    cmp_helper_streq, get_test_type_id, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
+use rt::{Place as _, Ptr, Text as _};
 
 pub unsafe fn is_common_opcode(opcode: IrOpcodeValue) -> bool {
     match opcode {
@@ -326,1044 +323,1044 @@ pub unsafe fn is_comparison_opcode(opcode: IrOpcodeValue) -> bool {
     }
 }
 
-pub static MNEMONICS: rt::Const<[*const i8; 1037]> = rt::Const::new([
-    c"Start".as_ptr(),
-    c"Loop".as_ptr(),
-    c"Branch".as_ptr(),
-    c"Switch".as_ptr(),
-    c"IfTrue".as_ptr(),
-    c"IfFalse".as_ptr(),
-    c"IfSuccess".as_ptr(),
-    c"IfException".as_ptr(),
-    c"IfValue".as_ptr(),
-    c"IfDefault".as_ptr(),
-    c"Merge".as_ptr(),
-    c"Deoptimize".as_ptr(),
-    c"DeoptimizeIf".as_ptr(),
-    c"DeoptimizeUnless".as_ptr(),
-    c"Assert".as_ptr(),
-    c"TrapIf".as_ptr(),
-    c"TrapUnless".as_ptr(),
-    c"Return".as_ptr(),
-    c"TailCall".as_ptr(),
-    c"Terminate".as_ptr(),
-    c"Throw".as_ptr(),
-    c"End".as_ptr(),
-    c"ExternalConstant".as_ptr(),
-    c"NumberConstant".as_ptr(),
-    c"PointerConstant".as_ptr(),
-    c"HeapConstant".as_ptr(),
-    c"TrustedHeapConstant".as_ptr(),
-    c"Int32Constant".as_ptr(),
-    c"Int64Constant".as_ptr(),
-    c"TaggedIndexConstant".as_ptr(),
-    c"Float32Constant".as_ptr(),
-    c"Float64Constant".as_ptr(),
-    c"CompressedHeapConstant".as_ptr(),
-    c"RelocatableInt32Constant".as_ptr(),
-    c"RelocatableInt64Constant".as_ptr(),
-    c"Select".as_ptr(),
-    c"Phi".as_ptr(),
-    c"EffectPhi".as_ptr(),
-    c"InductionVariablePhi".as_ptr(),
-    c"Checkpoint".as_ptr(),
-    c"BeginRegion".as_ptr(),
-    c"FinishRegion".as_ptr(),
-    c"FrameState".as_ptr(),
-    c"StateValues".as_ptr(),
-    c"TypedStateValues".as_ptr(),
-    c"ArgumentsElementsState".as_ptr(),
-    c"ArgumentsLengthState".as_ptr(),
-    c"ObjectState".as_ptr(),
-    c"ObjectId".as_ptr(),
-    c"TypedObjectState".as_ptr(),
-    c"Call".as_ptr(),
-    c"Parameter".as_ptr(),
-    c"OsrValue".as_ptr(),
-    c"LoopExit".as_ptr(),
-    c"LoopExitValue".as_ptr(),
-    c"LoopExitEffect".as_ptr(),
-    c"Projection".as_ptr(),
-    c"Retain".as_ptr(),
-    c"MapGuard".as_ptr(),
-    c"TypeGuard".as_ptr(),
-    c"EnterMachineGraph".as_ptr(),
-    c"ExitMachineGraph".as_ptr(),
-    c"Unreachable".as_ptr(),
-    c"DeadValue".as_ptr(),
-    c"Dead".as_ptr(),
-    c"Plug".as_ptr(),
-    c"SLVerifierHint".as_ptr(),
-    c"MajorGCForCompilerTesting".as_ptr(),
-    c"LoadTrustedPointer".as_ptr(),
-    c"StaticAssert".as_ptr(),
-    c"ChangeTaggedSignedToInt32".as_ptr(),
-    c"ChangeTaggedSignedToInt64".as_ptr(),
-    c"ChangeTaggedToInt32".as_ptr(),
-    c"ChangeTaggedToInt64".as_ptr(),
-    c"ChangeTaggedToUint32".as_ptr(),
-    c"ChangeTaggedToFloat64".as_ptr(),
-    c"ChangeTaggedToTaggedSigned".as_ptr(),
-    c"ChangeTaggedToTaggedPointer".as_ptr(),
-    c"ChangeSmiOrHoleToFloat64".as_ptr(),
-    c"ChangeNumberOrHoleToFloat64".as_ptr(),
-    c"ChangeInt31ToTaggedSigned".as_ptr(),
-    c"ChangeInt32ToTagged".as_ptr(),
-    c"ChangeInt64ToTagged".as_ptr(),
-    c"ChangeUint32ToTagged".as_ptr(),
-    c"ChangeUint64ToTagged".as_ptr(),
-    c"ChangeFloat64ToTagged".as_ptr(),
-    c"ChangeFloat64ToTaggedPointer".as_ptr(),
-    c"ChangeFloat64OrUndefinedToTagged".as_ptr(),
-    c"ChangeTaggedToBit".as_ptr(),
-    c"ChangeBitToTagged".as_ptr(),
-    c"ChangeInt64ToBigInt".as_ptr(),
-    c"ChangeUint64ToBigInt".as_ptr(),
-    c"TruncateBigIntToWord64".as_ptr(),
-    c"TruncateNumberOrOddballToWord32".as_ptr(),
-    c"TruncateSmiOrHoleToWord32".as_ptr(),
-    c"TruncateNumberOrOddballOrHoleToWord32".as_ptr(),
-    c"TruncateTaggedToFloat64".as_ptr(),
-    c"TruncateTaggedToFloat64PreserveUndefined".as_ptr(),
-    c"TruncateTaggedToBit".as_ptr(),
-    c"TruncateTaggedPointerToBit".as_ptr(),
-    c"CheckedInt32Add".as_ptr(),
-    c"CheckedInt32Sub".as_ptr(),
-    c"CheckedInt32Div".as_ptr(),
-    c"CheckedInt32Mod".as_ptr(),
-    c"CheckedUint32Div".as_ptr(),
-    c"CheckedUint32Mod".as_ptr(),
-    c"CheckedInt32Mul".as_ptr(),
-    c"CheckedInt64Add".as_ptr(),
-    c"CheckedAdditiveSafeIntegerAdd".as_ptr(),
-    c"CheckedAdditiveSafeIntegerSub".as_ptr(),
-    c"CheckedInt64Sub".as_ptr(),
-    c"CheckedInt64Mul".as_ptr(),
-    c"CheckedInt64Div".as_ptr(),
-    c"CheckedInt64Mod".as_ptr(),
-    c"CheckedInt32ToTaggedSigned".as_ptr(),
-    c"CheckedInt64ToInt32".as_ptr(),
-    c"CheckedInt64ToAdditiveSafeInteger".as_ptr(),
-    c"CheckedInt64ToTaggedSigned".as_ptr(),
-    c"CheckedUint32Bounds".as_ptr(),
-    c"CheckedUint32ToInt32".as_ptr(),
-    c"CheckedUint32ToTaggedSigned".as_ptr(),
-    c"CheckedUint64Bounds".as_ptr(),
-    c"CheckedUint64ToInt32".as_ptr(),
-    c"CheckedUint64ToInt64".as_ptr(),
-    c"CheckedUint64ToTaggedSigned".as_ptr(),
-    c"CheckedFloat64ToInt32".as_ptr(),
-    c"CheckedFloat64ToInt64".as_ptr(),
-    c"CheckedInt32ToUint64".as_ptr(),
-    c"CheckedInt64ToUint64".as_ptr(),
-    c"CheckedFloat64ToUint64".as_ptr(),
-    c"CheckedFloat64ToAdditiveSafeInteger".as_ptr(),
-    c"CheckedTaggedSignedToInt32".as_ptr(),
-    c"CheckedTaggedToInt32".as_ptr(),
-    c"CheckedTaggedToArrayIndex".as_ptr(),
-    c"CheckedTruncateTaggedToWord32".as_ptr(),
-    c"CheckedTaggedToFloat64".as_ptr(),
-    c"CheckedTaggedToAdditiveSafeInteger".as_ptr(),
-    c"CheckedTaggedToInt64".as_ptr(),
-    c"CheckedTaggedToUint64".as_ptr(),
-    c"CheckedTaggedToTaggedSigned".as_ptr(),
-    c"CheckedTaggedToTaggedPointer".as_ptr(),
-    c"NumberEqual".as_ptr(),
-    c"NumberLessThan".as_ptr(),
-    c"NumberLessThanOrEqual".as_ptr(),
-    c"SpeculativeNumberEqual".as_ptr(),
-    c"SpeculativeNumberLessThan".as_ptr(),
-    c"SpeculativeNumberLessThanOrEqual".as_ptr(),
-    c"ReferenceEqual".as_ptr(),
-    c"SameValue".as_ptr(),
-    c"SameValueNumbersOnly".as_ptr(),
-    c"NumberSameValue".as_ptr(),
-    c"StringEqual".as_ptr(),
-    c"StringLessThan".as_ptr(),
-    c"StringLessThanOrEqual".as_ptr(),
-    c"StringOrOddballStrictEqual".as_ptr(),
-    c"BigIntEqual".as_ptr(),
-    c"BigIntLessThan".as_ptr(),
-    c"BigIntLessThanOrEqual".as_ptr(),
-    c"SpeculativeBigIntEqual".as_ptr(),
-    c"SpeculativeBigIntLessThan".as_ptr(),
-    c"SpeculativeBigIntLessThanOrEqual".as_ptr(),
-    c"NumberAdd".as_ptr(),
-    c"NumberSubtract".as_ptr(),
-    c"NumberMultiply".as_ptr(),
-    c"NumberDivide".as_ptr(),
-    c"NumberModulus".as_ptr(),
-    c"NumberBitwiseOr".as_ptr(),
-    c"NumberBitwiseXor".as_ptr(),
-    c"NumberBitwiseAnd".as_ptr(),
-    c"NumberShiftLeft".as_ptr(),
-    c"NumberShiftRight".as_ptr(),
-    c"NumberShiftRightLogical".as_ptr(),
-    c"NumberAtan2".as_ptr(),
-    c"NumberImul".as_ptr(),
-    c"NumberMax".as_ptr(),
-    c"NumberMin".as_ptr(),
-    c"NumberPow".as_ptr(),
-    c"BigIntAdd".as_ptr(),
-    c"BigIntSubtract".as_ptr(),
-    c"BigIntMultiply".as_ptr(),
-    c"BigIntDivide".as_ptr(),
-    c"BigIntModulus".as_ptr(),
-    c"BigIntBitwiseAnd".as_ptr(),
-    c"BigIntBitwiseOr".as_ptr(),
-    c"BigIntBitwiseXor".as_ptr(),
-    c"BigIntShiftLeft".as_ptr(),
-    c"BigIntShiftRight".as_ptr(),
-    c"SpeculativeNumberAdd".as_ptr(),
-    c"SpeculativeNumberSubtract".as_ptr(),
-    c"SpeculativeNumberMultiply".as_ptr(),
-    c"SpeculativeNumberPow".as_ptr(),
-    c"SpeculativeNumberDivide".as_ptr(),
-    c"SpeculativeNumberModulus".as_ptr(),
-    c"SpeculativeNumberBitwiseAnd".as_ptr(),
-    c"SpeculativeNumberBitwiseOr".as_ptr(),
-    c"SpeculativeNumberBitwiseXor".as_ptr(),
-    c"SpeculativeNumberShiftLeft".as_ptr(),
-    c"SpeculativeNumberShiftRight".as_ptr(),
-    c"SpeculativeNumberShiftRightLogical".as_ptr(),
-    c"SpeculativeAdditiveSafeIntegerAdd".as_ptr(),
-    c"SpeculativeAdditiveSafeIntegerSubtract".as_ptr(),
-    c"SpeculativeSmallIntegerAdd".as_ptr(),
-    c"SpeculativeSmallIntegerSubtract".as_ptr(),
-    c"NumberAbs".as_ptr(),
-    c"NumberAcos".as_ptr(),
-    c"NumberAcosh".as_ptr(),
-    c"NumberAsin".as_ptr(),
-    c"NumberAsinh".as_ptr(),
-    c"NumberAtan".as_ptr(),
-    c"NumberAtanh".as_ptr(),
-    c"NumberCbrt".as_ptr(),
-    c"NumberCeil".as_ptr(),
-    c"NumberClz32".as_ptr(),
-    c"NumberCos".as_ptr(),
-    c"NumberCosh".as_ptr(),
-    c"NumberExp".as_ptr(),
-    c"NumberExpm1".as_ptr(),
-    c"NumberFloor".as_ptr(),
-    c"NumberFround".as_ptr(),
-    c"NumberLog".as_ptr(),
-    c"NumberLog1p".as_ptr(),
-    c"NumberLog2".as_ptr(),
-    c"NumberLog10".as_ptr(),
-    c"NumberRound".as_ptr(),
-    c"NumberSign".as_ptr(),
-    c"NumberSin".as_ptr(),
-    c"NumberSinh".as_ptr(),
-    c"NumberSqrt".as_ptr(),
-    c"NumberTan".as_ptr(),
-    c"NumberTanh".as_ptr(),
-    c"NumberTrunc".as_ptr(),
-    c"NumberToBoolean".as_ptr(),
-    c"NumberToInt32".as_ptr(),
-    c"NumberToString".as_ptr(),
-    c"NumberToUint32".as_ptr(),
-    c"NumberToUint8Clamped".as_ptr(),
-    c"Integral32OrMinusZeroToBigInt".as_ptr(),
-    c"NumberSilenceNaN".as_ptr(),
-    c"BigIntNegate".as_ptr(),
-    c"CheckBigInt".as_ptr(),
-    c"CheckedBigIntToBigInt64".as_ptr(),
-    c"SpeculativeToNumber".as_ptr(),
-    c"SpeculativeBigIntAsIntN".as_ptr(),
-    c"SpeculativeBigIntAsUintN".as_ptr(),
-    c"SpeculativeBigIntNegate".as_ptr(),
-    c"SpeculativeToBigInt".as_ptr(),
-    c"SpeculativeBigIntAdd".as_ptr(),
-    c"SpeculativeBigIntSubtract".as_ptr(),
-    c"SpeculativeBigIntMultiply".as_ptr(),
-    c"SpeculativeBigIntDivide".as_ptr(),
-    c"SpeculativeBigIntModulus".as_ptr(),
-    c"SpeculativeBigIntBitwiseAnd".as_ptr(),
-    c"SpeculativeBigIntBitwiseOr".as_ptr(),
-    c"SpeculativeBigIntBitwiseXor".as_ptr(),
-    c"SpeculativeBigIntShiftLeft".as_ptr(),
-    c"SpeculativeBigIntShiftRight".as_ptr(),
-    c"AssertNotNull".as_ptr(),
-    c"IsNull".as_ptr(),
-    c"IsNotNull".as_ptr(),
-    c"Null".as_ptr(),
-    c"RttCanon".as_ptr(),
-    c"WasmTypeCast".as_ptr(),
-    c"WasmTypeCastAbstract".as_ptr(),
-    c"WasmTypeCheck".as_ptr(),
-    c"WasmTypeCheckAbstract".as_ptr(),
-    c"WasmAnyConvertExtern".as_ptr(),
-    c"WasmExternConvertAny".as_ptr(),
-    c"WasmStructGet".as_ptr(),
-    c"WasmStructSet".as_ptr(),
-    c"WasmArrayGet".as_ptr(),
-    c"WasmArraySet".as_ptr(),
-    c"WasmArrayLength".as_ptr(),
-    c"WasmArrayInitializeLength".as_ptr(),
-    c"StringAsWtf16".as_ptr(),
-    c"StringPrepareForGetCodeunit".as_ptr(),
-    c"Allocate".as_ptr(),
-    c"AllocateRaw".as_ptr(),
-    c"ArgumentsLength".as_ptr(),
-    c"AssertType".as_ptr(),
-    c"BooleanNot".as_ptr(),
-    c"ChangeFloat64HoleToTagged".as_ptr(),
-    c"ChangeFloat64OrUndefinedOrHoleToTagged".as_ptr(),
-    c"CheckBounds".as_ptr(),
-    c"CheckClosure".as_ptr(),
-    c"CheckEqualsInternalizedString".as_ptr(),
-    c"CheckEqualsSymbol".as_ptr(),
-    c"CheckFloat64Hole".as_ptr(),
-    c"CheckHeapObject".as_ptr(),
-    c"CheckIf".as_ptr(),
-    c"CheckInternalizedString".as_ptr(),
-    c"CheckMaps".as_ptr(),
-    c"CheckHomomorphic".as_ptr(),
-    c"CheckNotTaggedHole".as_ptr(),
-    c"CheckNumber".as_ptr(),
-    c"CheckNumberOrUndefined".as_ptr(),
-    c"CheckNumberFitsInt32".as_ptr(),
-    c"CheckReceiver".as_ptr(),
-    c"CheckReceiverOrNullOrUndefined".as_ptr(),
-    c"CheckSmi".as_ptr(),
-    c"CheckString".as_ptr(),
-    c"CheckStringOrStringWrapper".as_ptr(),
-    c"CheckStringOrOddball".as_ptr(),
-    c"CheckSymbol".as_ptr(),
-    c"CheckTurboshaftTypeOf".as_ptr(),
-    c"CompareMaps".as_ptr(),
-    c"ConvertReceiver".as_ptr(),
-    c"ConvertTaggedHoleToUndefined".as_ptr(),
-    c"DateNow".as_ptr(),
-    c"DoubleArrayMax".as_ptr(),
-    c"DoubleArrayMin".as_ptr(),
-    c"EnsureWritableFastElements".as_ptr(),
-    c"FastApiCall".as_ptr(),
-    c"FindOrderedHashMapEntry".as_ptr(),
-    c"FindOrderedHashMapEntryForInt32Key".as_ptr(),
-    c"FindOrderedHashSetEntry".as_ptr(),
-    c"WeakCollectionGet".as_ptr(),
-    c"InitializeImmutableInObject".as_ptr(),
-    c"LoadDataViewElement".as_ptr(),
-    c"LoadDictionaryField".as_ptr(),
-    c"LoadElement".as_ptr(),
-    c"LoadField".as_ptr(),
-    c"LoadFieldByIndex".as_ptr(),
-    c"LoadFromObject".as_ptr(),
-    c"LoadImmutableFromObject".as_ptr(),
-    c"LoadMessage".as_ptr(),
-    c"LoadStackArgument".as_ptr(),
-    c"LoadTypedElement".as_ptr(),
-    c"MaybeGrowFastElements".as_ptr(),
-    c"NewArgumentsElements".as_ptr(),
-    c"NewConsString".as_ptr(),
-    c"NewDoubleElements".as_ptr(),
-    c"NewSmiOrObjectElements".as_ptr(),
-    c"NumberIsFinite".as_ptr(),
-    c"NumberIsFloat64Hole".as_ptr(),
-    c"NumberIsInteger".as_ptr(),
-    c"NumberIsMinusZero".as_ptr(),
-    c"NumberIsNaN".as_ptr(),
-    c"NumberIsSafeInteger".as_ptr(),
-    c"ObjectIsArrayBufferView".as_ptr(),
-    c"ObjectIsBigInt".as_ptr(),
-    c"ObjectIsCallable".as_ptr(),
-    c"ObjectIsConstructor".as_ptr(),
-    c"ObjectIsDetectableCallable".as_ptr(),
-    c"ObjectIsFiniteNumber".as_ptr(),
-    c"ObjectIsInteger".as_ptr(),
-    c"ObjectIsMinusZero".as_ptr(),
-    c"ObjectIsNaN".as_ptr(),
-    c"ObjectIsNonCallable".as_ptr(),
-    c"ObjectIsNumber".as_ptr(),
-    c"ObjectIsReceiver".as_ptr(),
-    c"ObjectIsSafeInteger".as_ptr(),
-    c"ObjectIsSmi".as_ptr(),
-    c"ObjectIsString".as_ptr(),
-    c"ObjectIsSymbol".as_ptr(),
-    c"ObjectIsUndetectable".as_ptr(),
-    c"PlainPrimitiveToFloat64".as_ptr(),
-    c"PlainPrimitiveToNumber".as_ptr(),
-    c"PlainPrimitiveToWord32".as_ptr(),
-    c"RestLength".as_ptr(),
-    c"RuntimeAbort".as_ptr(),
-    c"StoreDataViewElement".as_ptr(),
-    c"StoreElement".as_ptr(),
-    c"StoreField".as_ptr(),
-    c"StoreMessage".as_ptr(),
-    c"StoreSignedSmallElement".as_ptr(),
-    c"StoreToObject".as_ptr(),
-    c"StoreTypedElement".as_ptr(),
-    c"StringCharCodeAt".as_ptr(),
-    c"StringCodePointAt".as_ptr(),
-    c"StringConcat".as_ptr(),
-    c"StringFromCodePointAt".as_ptr(),
-    c"StringFromSingleCharCode".as_ptr(),
-    c"StringFromSingleCodePoint".as_ptr(),
-    c"StringIndexOf".as_ptr(),
-    c"StringLength".as_ptr(),
-    c"StringWrapperLength".as_ptr(),
-    c"StringSubstring".as_ptr(),
-    c"StringLocaleCompareIntl".as_ptr(),
-    c"StringToLowerCaseIntl".as_ptr(),
-    c"StringToNumber".as_ptr(),
-    c"StringToUpperCaseIntl".as_ptr(),
-    c"ToBoolean".as_ptr(),
-    c"TransitionAndStoreElement".as_ptr(),
-    c"TransitionAndStoreNonNumberElement".as_ptr(),
-    c"TransitionAndStoreNumberElement".as_ptr(),
-    c"TransitionElementsKind".as_ptr(),
-    c"TransitionElementsKindOrCheckMap".as_ptr(),
-    c"TypedArrayLength".as_ptr(),
-    c"TypeOf".as_ptr(),
-    c"Unsigned32Divide".as_ptr(),
-    c"VerifyType".as_ptr(),
-    c"GetContinuationPreservedEmbedderData".as_ptr(),
-    c"SetContinuationPreservedEmbedderData".as_ptr(),
-    c"Word32Clz".as_ptr(),
-    c"Word32Ctz".as_ptr(),
-    c"Int32AbsWithOverflow".as_ptr(),
-    c"Word32ReverseBits".as_ptr(),
-    c"Word32ReverseBytes".as_ptr(),
-    c"Word32And".as_ptr(),
-    c"Word32Or".as_ptr(),
-    c"Word32Xor".as_ptr(),
-    c"Word32Shl".as_ptr(),
-    c"Word32Shr".as_ptr(),
-    c"Word32Sar".as_ptr(),
-    c"Word32Rol".as_ptr(),
-    c"Word32Ror".as_ptr(),
-    c"Int32Add".as_ptr(),
-    c"Int32AddWithOverflow".as_ptr(),
-    c"Int32Sub".as_ptr(),
-    c"Int32SubWithOverflow".as_ptr(),
-    c"Int32Mul".as_ptr(),
-    c"Int32MulWithOverflow".as_ptr(),
-    c"Int32MulHigh".as_ptr(),
-    c"Int32Div".as_ptr(),
-    c"Int32Mod".as_ptr(),
-    c"Uint32Div".as_ptr(),
-    c"Uint32Mod".as_ptr(),
-    c"Uint32MulHigh".as_ptr(),
-    c"Word64And".as_ptr(),
-    c"Word64Or".as_ptr(),
-    c"Word64Xor".as_ptr(),
-    c"Word64Shl".as_ptr(),
-    c"Word64Shr".as_ptr(),
-    c"Word64Sar".as_ptr(),
-    c"Word64Rol".as_ptr(),
-    c"Word64Ror".as_ptr(),
-    c"Word64RolLowerable".as_ptr(),
-    c"Word64RorLowerable".as_ptr(),
-    c"Int64Add".as_ptr(),
-    c"Int64AddWithOverflow".as_ptr(),
-    c"Int64Sub".as_ptr(),
-    c"Int64SubWithOverflow".as_ptr(),
-    c"Int64Mul".as_ptr(),
-    c"Int64MulHigh".as_ptr(),
-    c"Int64MulWithOverflow".as_ptr(),
-    c"Int64Div".as_ptr(),
-    c"Int64Mod".as_ptr(),
-    c"Uint64Div".as_ptr(),
-    c"Uint64Mod".as_ptr(),
-    c"Uint64MulHigh".as_ptr(),
-    c"Word32Equal".as_ptr(),
-    c"Word64Equal".as_ptr(),
-    c"Int32LessThan".as_ptr(),
-    c"Int32LessThanOrEqual".as_ptr(),
-    c"Uint32LessThan".as_ptr(),
-    c"Uint32LessThanOrEqual".as_ptr(),
-    c"Int64LessThan".as_ptr(),
-    c"Int64LessThanOrEqual".as_ptr(),
-    c"Uint64LessThan".as_ptr(),
-    c"Uint64LessThanOrEqual".as_ptr(),
-    c"Float32Equal".as_ptr(),
-    c"Float32LessThan".as_ptr(),
-    c"Float32LessThanOrEqual".as_ptr(),
-    c"Float64Equal".as_ptr(),
-    c"Float64LessThan".as_ptr(),
-    c"Float64LessThanOrEqual".as_ptr(),
-    c"Float32Add".as_ptr(),
-    c"Float32Sub".as_ptr(),
-    c"Float32Mul".as_ptr(),
-    c"Float32Div".as_ptr(),
-    c"Float32Max".as_ptr(),
-    c"Float32Min".as_ptr(),
-    c"Float32Abs".as_ptr(),
-    c"Float32Neg".as_ptr(),
-    c"Float32RoundDown".as_ptr(),
-    c"Float32RoundTiesEven".as_ptr(),
-    c"Float32RoundTruncate".as_ptr(),
-    c"Float32RoundUp".as_ptr(),
-    c"Float32Sqrt".as_ptr(),
-    c"Float64Atan2".as_ptr(),
-    c"Float64Max".as_ptr(),
-    c"Float64Min".as_ptr(),
-    c"Float64Add".as_ptr(),
-    c"Float64Sub".as_ptr(),
-    c"Float64Mul".as_ptr(),
-    c"Float64Div".as_ptr(),
-    c"Float64Mod".as_ptr(),
-    c"Float64Pow".as_ptr(),
-    c"Float64Abs".as_ptr(),
-    c"Float64Acos".as_ptr(),
-    c"Float64Acosh".as_ptr(),
-    c"Float64Asin".as_ptr(),
-    c"Float64Asinh".as_ptr(),
-    c"Float64Atan".as_ptr(),
-    c"Float64Atanh".as_ptr(),
-    c"Float64Cbrt".as_ptr(),
-    c"Float64Cos".as_ptr(),
-    c"Float64Cosh".as_ptr(),
-    c"Float64Exp".as_ptr(),
-    c"Float64Expm1".as_ptr(),
-    c"Float64Log".as_ptr(),
-    c"Float64Log1p".as_ptr(),
-    c"Float64Log10".as_ptr(),
-    c"Float64Log2".as_ptr(),
-    c"Float64Neg".as_ptr(),
-    c"Float64RoundDown".as_ptr(),
-    c"Float64RoundTiesAway".as_ptr(),
-    c"Float64RoundTiesEven".as_ptr(),
-    c"Float64RoundTruncate".as_ptr(),
-    c"Float64RoundUp".as_ptr(),
-    c"Float64Sin".as_ptr(),
-    c"Float64Sinh".as_ptr(),
-    c"Float64Sqrt".as_ptr(),
-    c"Float64Tan".as_ptr(),
-    c"Float64Tanh".as_ptr(),
-    c"Word32AtomicLoad".as_ptr(),
-    c"Word32AtomicStore".as_ptr(),
-    c"Word32AtomicExchange".as_ptr(),
-    c"Word32AtomicCompareExchange".as_ptr(),
-    c"Word32AtomicAdd".as_ptr(),
-    c"Word32AtomicSub".as_ptr(),
-    c"Word32AtomicAnd".as_ptr(),
-    c"Word32AtomicOr".as_ptr(),
-    c"Word32AtomicXor".as_ptr(),
-    c"Word32AtomicPairLoad".as_ptr(),
-    c"Word32AtomicPairStore".as_ptr(),
-    c"Word32AtomicPairAdd".as_ptr(),
-    c"Word32AtomicPairSub".as_ptr(),
-    c"Word32AtomicPairAnd".as_ptr(),
-    c"Word32AtomicPairOr".as_ptr(),
-    c"Word32AtomicPairXor".as_ptr(),
-    c"Word32AtomicPairExchange".as_ptr(),
-    c"Word32AtomicPairCompareExchange".as_ptr(),
-    c"Word64AtomicLoad".as_ptr(),
-    c"Word64AtomicStore".as_ptr(),
-    c"Word64AtomicAdd".as_ptr(),
-    c"Word64AtomicSub".as_ptr(),
-    c"Word64AtomicAnd".as_ptr(),
-    c"Word64AtomicOr".as_ptr(),
-    c"Word64AtomicXor".as_ptr(),
-    c"Word64AtomicExchange".as_ptr(),
-    c"Word64AtomicCompareExchange".as_ptr(),
-    c"AbortCSADcheck".as_ptr(),
-    c"DebugBreak".as_ptr(),
-    c"Comment".as_ptr(),
-    c"Load".as_ptr(),
-    c"LoadImmutable".as_ptr(),
-    c"Store".as_ptr(),
-    c"StorePair".as_ptr(),
-    c"StoreTrustedPointer".as_ptr(),
-    c"StackSlot".as_ptr(),
-    c"Word32Popcnt".as_ptr(),
-    c"Word64Popcnt".as_ptr(),
-    c"Word64Clz".as_ptr(),
-    c"Word64Ctz".as_ptr(),
-    c"Word64ClzLowerable".as_ptr(),
-    c"Word64CtzLowerable".as_ptr(),
-    c"Word64ReverseBits".as_ptr(),
-    c"Word64ReverseBytes".as_ptr(),
-    c"Simd128ReverseBytes".as_ptr(),
-    c"Int64AbsWithOverflow".as_ptr(),
-    c"BitcastTaggedToWord".as_ptr(),
-    c"BitcastTaggedToWordForTagAndSmiBits".as_ptr(),
-    c"BitcastWordToTagged".as_ptr(),
-    c"BitcastWordToTaggedSigned".as_ptr(),
-    c"TruncateFloat64ToWord32".as_ptr(),
-    c"ChangeFloat32ToFloat64".as_ptr(),
-    c"ChangeFloat64ToInt32".as_ptr(),
-    c"ChangeFloat64ToInt64".as_ptr(),
-    c"ChangeFloat64ToUint32".as_ptr(),
-    c"ChangeFloat64ToUint64".as_ptr(),
-    c"Float64SilenceNaN".as_ptr(),
-    c"TruncateFloat64ToInt64".as_ptr(),
-    c"TruncateFloat64ToUint32".as_ptr(),
-    c"TruncateFloat32ToInt32".as_ptr(),
-    c"TruncateFloat32ToUint32".as_ptr(),
-    c"TryTruncateFloat32ToInt64".as_ptr(),
-    c"TryTruncateFloat64ToInt64".as_ptr(),
-    c"TryTruncateFloat32ToUint64".as_ptr(),
-    c"TryTruncateFloat64ToUint64".as_ptr(),
-    c"TryTruncateFloat64ToInt32".as_ptr(),
-    c"TryTruncateFloat64ToUint32".as_ptr(),
-    c"ChangeInt32ToFloat64".as_ptr(),
-    c"ChangeInt32ToInt64".as_ptr(),
-    c"ChangeInt64ToFloat64".as_ptr(),
-    c"ChangeUint32ToFloat64".as_ptr(),
-    c"ChangeUint32ToUint64".as_ptr(),
-    c"ChangeFloat16RawBitsToFloat64".as_ptr(),
-    c"TruncateFloat64ToFloat32".as_ptr(),
-    c"TruncateFloat64ToFloat16RawBits".as_ptr(),
-    c"TruncateInt64ToInt32".as_ptr(),
-    c"RoundFloat64ToInt32".as_ptr(),
-    c"RoundInt32ToFloat32".as_ptr(),
-    c"RoundInt64ToFloat32".as_ptr(),
-    c"RoundInt64ToFloat64".as_ptr(),
-    c"RoundUint32ToFloat32".as_ptr(),
-    c"RoundUint64ToFloat32".as_ptr(),
-    c"RoundUint64ToFloat64".as_ptr(),
-    c"BitcastFloat32ToInt32".as_ptr(),
-    c"BitcastFloat64ToInt64".as_ptr(),
-    c"BitcastInt32ToFloat32".as_ptr(),
-    c"BitcastInt64ToFloat64".as_ptr(),
-    c"Float64ExtractLowWord32".as_ptr(),
-    c"Float64ExtractHighWord32".as_ptr(),
-    c"Float64InsertLowWord32".as_ptr(),
-    c"Float64InsertHighWord32".as_ptr(),
-    c"Word32Select".as_ptr(),
-    c"Word64Select".as_ptr(),
-    c"Float32Select".as_ptr(),
-    c"Float64Select".as_ptr(),
-    c"LoadStackCheckOffset".as_ptr(),
-    c"LoadFramePointer".as_ptr(),
-    c"LoadStackPointer".as_ptr(),
-    c"SetStackPointer".as_ptr(),
-    c"LoadParentFramePointer".as_ptr(),
-    c"LoadRootRegister".as_ptr(),
-    c"UnalignedLoad".as_ptr(),
-    c"UnalignedStore".as_ptr(),
-    c"Int32PairAdd".as_ptr(),
-    c"Int32PairSub".as_ptr(),
-    c"Int32PairMul".as_ptr(),
-    c"Word32PairShl".as_ptr(),
-    c"Word32PairShr".as_ptr(),
-    c"Word32PairSar".as_ptr(),
-    c"TrappingLoad".as_ptr(),
-    c"TrappingStore".as_ptr(),
-    c"LoadTrapOnNull".as_ptr(),
-    c"StoreTrapOnNull".as_ptr(),
-    c"MemoryBarrier".as_ptr(),
-    c"SignExtendWord8ToInt32".as_ptr(),
-    c"SignExtendWord16ToInt32".as_ptr(),
-    c"SignExtendWord8ToInt64".as_ptr(),
-    c"SignExtendWord16ToInt64".as_ptr(),
-    c"SignExtendWord32ToInt64".as_ptr(),
-    c"StackPointerGreaterThan".as_ptr(),
-    c"TraceInstruction".as_ptr(),
-    c"F64x2Splat".as_ptr(),
-    c"F64x2ExtractLane".as_ptr(),
-    c"F64x2ReplaceLane".as_ptr(),
-    c"F64x2MoveLane".as_ptr(),
-    c"F64x2Abs".as_ptr(),
-    c"F64x2Neg".as_ptr(),
-    c"F64x2Sqrt".as_ptr(),
-    c"F64x2Add".as_ptr(),
-    c"F64x2Sub".as_ptr(),
-    c"F64x2Mul".as_ptr(),
-    c"F64x2Div".as_ptr(),
-    c"F64x2Min".as_ptr(),
-    c"F64x2Max".as_ptr(),
-    c"F64x2Eq".as_ptr(),
-    c"F64x2Ne".as_ptr(),
-    c"F64x2Lt".as_ptr(),
-    c"F64x2Le".as_ptr(),
-    c"F64x2Qfma".as_ptr(),
-    c"F64x2Qfms".as_ptr(),
-    c"F64x2Pmin".as_ptr(),
-    c"F64x2Pmax".as_ptr(),
-    c"F64x2Ceil".as_ptr(),
-    c"F64x2Floor".as_ptr(),
-    c"F64x2Trunc".as_ptr(),
-    c"F64x2NearestInt".as_ptr(),
-    c"F64x2ConvertLowI32x4S".as_ptr(),
-    c"F64x2ConvertLowI32x4U".as_ptr(),
-    c"F64x2PromoteLowF32x4".as_ptr(),
-    c"F32x4Splat".as_ptr(),
-    c"F32x4ExtractLane".as_ptr(),
-    c"F32x4ReplaceLane".as_ptr(),
-    c"F32x4MoveLane".as_ptr(),
-    c"F32x4SConvertI32x4".as_ptr(),
-    c"F32x4UConvertI32x4".as_ptr(),
-    c"F32x4Abs".as_ptr(),
-    c"F32x4Neg".as_ptr(),
-    c"F32x4Sqrt".as_ptr(),
-    c"F32x4Add".as_ptr(),
-    c"F32x4Sub".as_ptr(),
-    c"F32x4Mul".as_ptr(),
-    c"F32x4Div".as_ptr(),
-    c"F32x4Min".as_ptr(),
-    c"F32x4Max".as_ptr(),
-    c"F32x4Eq".as_ptr(),
-    c"F32x4Ne".as_ptr(),
-    c"F32x4Lt".as_ptr(),
-    c"F32x4Le".as_ptr(),
-    c"F32x4Gt".as_ptr(),
-    c"F32x4Ge".as_ptr(),
-    c"F32x4Qfma".as_ptr(),
-    c"F32x4Qfms".as_ptr(),
-    c"F32x4Pmin".as_ptr(),
-    c"F32x4Pmax".as_ptr(),
-    c"F32x4Ceil".as_ptr(),
-    c"F32x4Floor".as_ptr(),
-    c"F32x4Trunc".as_ptr(),
-    c"F32x4NearestInt".as_ptr(),
-    c"F32x4DemoteF64x2Zero".as_ptr(),
-    c"F16x8Splat".as_ptr(),
-    c"F16x8ExtractLane".as_ptr(),
-    c"F16x8ReplaceLane".as_ptr(),
-    c"F16x8MoveLane".as_ptr(),
-    c"F16x8Abs".as_ptr(),
-    c"F16x8Neg".as_ptr(),
-    c"F16x8Sqrt".as_ptr(),
-    c"F16x8Ceil".as_ptr(),
-    c"F16x8Floor".as_ptr(),
-    c"F16x8Trunc".as_ptr(),
-    c"F16x8NearestInt".as_ptr(),
-    c"F16x8Add".as_ptr(),
-    c"F16x8Sub".as_ptr(),
-    c"F16x8Mul".as_ptr(),
-    c"F16x8Div".as_ptr(),
-    c"F16x8Min".as_ptr(),
-    c"F16x8Max".as_ptr(),
-    c"F16x8Pmin".as_ptr(),
-    c"F16x8Pmax".as_ptr(),
-    c"F16x8Eq".as_ptr(),
-    c"F16x8Ne".as_ptr(),
-    c"F16x8Lt".as_ptr(),
-    c"F16x8Le".as_ptr(),
-    c"F16x8Gt".as_ptr(),
-    c"F16x8Ge".as_ptr(),
-    c"I16x8SConvertF16x8".as_ptr(),
-    c"I16x8UConvertF16x8".as_ptr(),
-    c"F16x8SConvertI16x8".as_ptr(),
-    c"F16x8UConvertI16x8".as_ptr(),
-    c"F16x8DemoteF32x4Zero".as_ptr(),
-    c"F16x8DemoteF64x2Zero".as_ptr(),
-    c"F32x4PromoteLowF16x8".as_ptr(),
-    c"F16x8Qfma".as_ptr(),
-    c"F16x8Qfms".as_ptr(),
-    c"I64x2Splat".as_ptr(),
-    c"I64x2SplatI32Pair".as_ptr(),
-    c"I64x2ExtractLane".as_ptr(),
-    c"I64x2ReplaceLane".as_ptr(),
-    c"I64x2MoveLane".as_ptr(),
-    c"I64x2ReplaceLaneI32Pair".as_ptr(),
-    c"I64x2Abs".as_ptr(),
-    c"I64x2Neg".as_ptr(),
-    c"I64x2SConvertI32x4Low".as_ptr(),
-    c"I64x2SConvertI32x4High".as_ptr(),
-    c"I64x2UConvertI32x4Low".as_ptr(),
-    c"I64x2UConvertI32x4High".as_ptr(),
-    c"I64x2BitMask".as_ptr(),
-    c"I64x2Shl".as_ptr(),
-    c"I64x2ShrS".as_ptr(),
-    c"I64x2Add".as_ptr(),
-    c"I64x2Sub".as_ptr(),
-    c"I64x2Mul".as_ptr(),
-    c"I64x2Eq".as_ptr(),
-    c"I64x2Ne".as_ptr(),
-    c"I64x2GtS".as_ptr(),
-    c"I64x2GeS".as_ptr(),
-    c"I64x2ShrU".as_ptr(),
-    c"I64x2ExtMulLowI32x4S".as_ptr(),
-    c"I64x2ExtMulHighI32x4S".as_ptr(),
-    c"I64x2ExtMulLowI32x4U".as_ptr(),
-    c"I64x2ExtMulHighI32x4U".as_ptr(),
-    c"I32x4Splat".as_ptr(),
-    c"I32x4ExtractLane".as_ptr(),
-    c"I32x4ReplaceLane".as_ptr(),
-    c"I32x4MoveLane".as_ptr(),
-    c"I32x4SConvertF32x4".as_ptr(),
-    c"I32x4SConvertI16x8Low".as_ptr(),
-    c"I32x4SConvertI16x8High".as_ptr(),
-    c"I32x4Neg".as_ptr(),
-    c"I32x4Shl".as_ptr(),
-    c"I32x4ShrS".as_ptr(),
-    c"I32x4Add".as_ptr(),
-    c"I32x4Sub".as_ptr(),
-    c"I32x4Mul".as_ptr(),
-    c"I32x4MinS".as_ptr(),
-    c"I32x4MaxS".as_ptr(),
-    c"I32x4Eq".as_ptr(),
-    c"I32x4Ne".as_ptr(),
-    c"I32x4LtS".as_ptr(),
-    c"I32x4LeS".as_ptr(),
-    c"I32x4GtS".as_ptr(),
-    c"I32x4GeS".as_ptr(),
-    c"I32x4UConvertF32x4".as_ptr(),
-    c"I32x4UConvertI16x8Low".as_ptr(),
-    c"I32x4UConvertI16x8High".as_ptr(),
-    c"I32x4ShrU".as_ptr(),
-    c"I32x4MinU".as_ptr(),
-    c"I32x4MaxU".as_ptr(),
-    c"I32x4LtU".as_ptr(),
-    c"I32x4LeU".as_ptr(),
-    c"I32x4GtU".as_ptr(),
-    c"I32x4GeU".as_ptr(),
-    c"I32x4Abs".as_ptr(),
-    c"I32x4BitMask".as_ptr(),
-    c"I32x4DotI16x8S".as_ptr(),
-    c"I32x4DotI8x16S".as_ptr(),
-    c"I32x4AddPairwise".as_ptr(),
-    c"I32x4ExtMulLowI16x8S".as_ptr(),
-    c"I32x4ExtMulHighI16x8S".as_ptr(),
-    c"I32x4ExtMulLowI16x8U".as_ptr(),
-    c"I32x4ExtMulHighI16x8U".as_ptr(),
-    c"I32x4ExtAddPairwiseI16x8S".as_ptr(),
-    c"I32x4ExtAddPairwiseI16x8U".as_ptr(),
-    c"I32x4TruncSatF64x2SZero".as_ptr(),
-    c"I32x4TruncSatF64x2UZero".as_ptr(),
-    c"I16x8Splat".as_ptr(),
-    c"I16x8ExtractLaneU".as_ptr(),
-    c"I16x8ExtractLaneS".as_ptr(),
-    c"I16x8ReplaceLane".as_ptr(),
-    c"I16x8MoveLane".as_ptr(),
-    c"I16x8SConvertI8x16Low".as_ptr(),
-    c"I16x8SConvertI8x16High".as_ptr(),
-    c"I16x8Neg".as_ptr(),
-    c"I16x8Shl".as_ptr(),
-    c"I16x8ShrS".as_ptr(),
-    c"I16x8SConvertI32x4".as_ptr(),
-    c"I16x8Add".as_ptr(),
-    c"I16x8AddSatS".as_ptr(),
-    c"I16x8Sub".as_ptr(),
-    c"I16x8SubSatS".as_ptr(),
-    c"I16x8Mul".as_ptr(),
-    c"I16x8MinS".as_ptr(),
-    c"I16x8MaxS".as_ptr(),
-    c"I16x8Eq".as_ptr(),
-    c"I16x8Ne".as_ptr(),
-    c"I16x8LtS".as_ptr(),
-    c"I16x8LeS".as_ptr(),
-    c"I16x8GtS".as_ptr(),
-    c"I16x8GeS".as_ptr(),
-    c"I16x8UConvertI8x16Low".as_ptr(),
-    c"I16x8UConvertI8x16High".as_ptr(),
-    c"I16x8ShrU".as_ptr(),
-    c"I16x8UConvertI32x4".as_ptr(),
-    c"I16x8AddSatU".as_ptr(),
-    c"I16x8SubSatU".as_ptr(),
-    c"I16x8MinU".as_ptr(),
-    c"I16x8MaxU".as_ptr(),
-    c"I16x8LtU".as_ptr(),
-    c"I16x8LeU".as_ptr(),
-    c"I16x8GtU".as_ptr(),
-    c"I16x8GeU".as_ptr(),
-    c"I16x8RoundingAverageU".as_ptr(),
-    c"I16x8Q15MulRSatS".as_ptr(),
-    c"I16x8Abs".as_ptr(),
-    c"I16x8BitMask".as_ptr(),
-    c"I16x8ExtMulLowI8x16S".as_ptr(),
-    c"I16x8ExtMulHighI8x16S".as_ptr(),
-    c"I16x8ExtMulLowI8x16U".as_ptr(),
-    c"I16x8ExtMulHighI8x16U".as_ptr(),
-    c"I16x8ExtAddPairwiseI8x16S".as_ptr(),
-    c"I16x8ExtAddPairwiseI8x16U".as_ptr(),
-    c"I8x16Splat".as_ptr(),
-    c"I8x16ExtractLaneU".as_ptr(),
-    c"I8x16ExtractLaneS".as_ptr(),
-    c"I8x16ReplaceLane".as_ptr(),
-    c"I8x16MoveLane".as_ptr(),
-    c"I8x16SConvertI16x8".as_ptr(),
-    c"I8x16Neg".as_ptr(),
-    c"I8x16Shl".as_ptr(),
-    c"I8x16ShrS".as_ptr(),
-    c"I8x16Add".as_ptr(),
-    c"I8x16AddSatS".as_ptr(),
-    c"I8x16Sub".as_ptr(),
-    c"I8x16SubSatS".as_ptr(),
-    c"I8x16MinS".as_ptr(),
-    c"I8x16MaxS".as_ptr(),
-    c"I8x16Eq".as_ptr(),
-    c"I8x16Ne".as_ptr(),
-    c"I8x16LtS".as_ptr(),
-    c"I8x16LeS".as_ptr(),
-    c"I8x16GtS".as_ptr(),
-    c"I8x16GeS".as_ptr(),
-    c"I8x16UConvertI16x8".as_ptr(),
-    c"I8x16AddSatU".as_ptr(),
-    c"I8x16SubSatU".as_ptr(),
-    c"I8x16ShrU".as_ptr(),
-    c"I8x16MinU".as_ptr(),
-    c"I8x16MaxU".as_ptr(),
-    c"I8x16LtU".as_ptr(),
-    c"I8x16LeU".as_ptr(),
-    c"I8x16GtU".as_ptr(),
-    c"I8x16GeU".as_ptr(),
-    c"I8x16RoundingAverageU".as_ptr(),
-    c"I8x16Popcnt".as_ptr(),
-    c"I8x16Abs".as_ptr(),
-    c"I8x16BitMask".as_ptr(),
-    c"S128Zero".as_ptr(),
-    c"S128Const".as_ptr(),
-    c"S128Not".as_ptr(),
-    c"S128And".as_ptr(),
-    c"S128Or".as_ptr(),
-    c"S128Xor".as_ptr(),
-    c"S128Select".as_ptr(),
-    c"S128AndNot".as_ptr(),
-    c"I8x16Swizzle".as_ptr(),
-    c"I8x16RelaxedLaneSelect".as_ptr(),
-    c"I16x8RelaxedLaneSelect".as_ptr(),
-    c"I32x4RelaxedLaneSelect".as_ptr(),
-    c"I64x2RelaxedLaneSelect".as_ptr(),
-    c"F32x4RelaxedMin".as_ptr(),
-    c"F32x4RelaxedMax".as_ptr(),
-    c"F64x2RelaxedMin".as_ptr(),
-    c"F64x2RelaxedMax".as_ptr(),
-    c"I32x4RelaxedTruncF32x4S".as_ptr(),
-    c"I32x4RelaxedTruncF32x4U".as_ptr(),
-    c"I32x4RelaxedTruncF64x2SZero".as_ptr(),
-    c"I32x4RelaxedTruncF64x2UZero".as_ptr(),
-    c"I16x8RelaxedQ15MulRS".as_ptr(),
-    c"I16x8DotI8x16I7x16S".as_ptr(),
-    c"I32x4DotI8x16I7x16AddS".as_ptr(),
-    c"I8x16AddReduce".as_ptr(),
-    c"I16x8AddReduce".as_ptr(),
-    c"I32x4AddReduce".as_ptr(),
-    c"I64x2AddReduce".as_ptr(),
-    c"F32x4AddReduce".as_ptr(),
-    c"F64x2AddReduce".as_ptr(),
-    c"I8x16Shuffle".as_ptr(),
-    c"I8x8Shuffle".as_ptr(),
-    c"I8x4Shuffle".as_ptr(),
-    c"I8x2Shuffle".as_ptr(),
-    c"I8x1Shuffle".as_ptr(),
-    c"V128AnyTrue".as_ptr(),
-    c"I64x2AllTrue".as_ptr(),
-    c"I32x4AllTrue".as_ptr(),
-    c"I16x8AllTrue".as_ptr(),
-    c"I8x16AllTrue".as_ptr(),
-    c"LoadTransform".as_ptr(),
-    c"LoadLane".as_ptr(),
-    c"StoreLane".as_ptr(),
-    c"JSEqual".as_ptr(),
-    c"JSStrictEqual".as_ptr(),
-    c"JSLessThan".as_ptr(),
-    c"JSGreaterThan".as_ptr(),
-    c"JSLessThanOrEqual".as_ptr(),
-    c"JSGreaterThanOrEqual".as_ptr(),
-    c"JSBitwiseOr".as_ptr(),
-    c"JSBitwiseXor".as_ptr(),
-    c"JSBitwiseAnd".as_ptr(),
-    c"JSShiftLeft".as_ptr(),
-    c"JSShiftRight".as_ptr(),
-    c"JSShiftRightLogical".as_ptr(),
-    c"JSAdd".as_ptr(),
-    c"JSSubtract".as_ptr(),
-    c"JSMultiply".as_ptr(),
-    c"JSDivide".as_ptr(),
-    c"JSModulus".as_ptr(),
-    c"JSExponentiate".as_ptr(),
-    c"JSHasInPrototypeChain".as_ptr(),
-    c"JSInstanceOf".as_ptr(),
-    c"JSOrdinaryHasInstance".as_ptr(),
-    c"JSDecrement".as_ptr(),
-    c"JSIncrement".as_ptr(),
-    c"JSBitwiseNot".as_ptr(),
-    c"JSNegate".as_ptr(),
-    c"JSToLength".as_ptr(),
-    c"JSToName".as_ptr(),
-    c"JSToNumber".as_ptr(),
-    c"JSToNumberConvertBigInt".as_ptr(),
-    c"JSToBigInt".as_ptr(),
-    c"JSToBigIntConvertNumber".as_ptr(),
-    c"JSToNumeric".as_ptr(),
-    c"JSToObject".as_ptr(),
-    c"JSToString".as_ptr(),
-    c"JSParseInt".as_ptr(),
-    c"JSCloneObject".as_ptr(),
-    c"JSCreate".as_ptr(),
-    c"JSCreateArguments".as_ptr(),
-    c"JSCreateArray".as_ptr(),
-    c"JSCreateArrayFromIterable".as_ptr(),
-    c"JSCreateArrayIterator".as_ptr(),
-    c"JSCreateAsyncFunctionObject".as_ptr(),
-    c"JSCreateBoundFunction".as_ptr(),
-    c"JSCreateClosure".as_ptr(),
-    c"JSCreateCollectionIterator".as_ptr(),
-    c"JSCreateEmptyLiteralArray".as_ptr(),
-    c"JSCreateEmptyLiteralObject".as_ptr(),
-    c"JSCreateGeneratorObject".as_ptr(),
-    c"JSCreateIterResultObject".as_ptr(),
-    c"JSCreateKeyValueArray".as_ptr(),
-    c"JSCreateLiteralArray".as_ptr(),
-    c"JSCreateLiteralObject".as_ptr(),
-    c"JSCreateLiteralRegExp".as_ptr(),
-    c"JSCreateObject".as_ptr(),
-    c"JSCreateStringWrapper".as_ptr(),
-    c"JSCreatePromise".as_ptr(),
-    c"JSCreateStringIterator".as_ptr(),
-    c"JSCreateTypedArray".as_ptr(),
-    c"JSGetTemplateObject".as_ptr(),
-    c"JSLoadProperty".as_ptr(),
-    c"JSLoadNamed".as_ptr(),
-    c"JSLoadNamedFromSuper".as_ptr(),
-    c"JSLoadGlobal".as_ptr(),
-    c"JSSetKeyedProperty".as_ptr(),
-    c"JSDefineKeyedOwnProperty".as_ptr(),
-    c"JSSetNamedProperty".as_ptr(),
-    c"JSSetPrototypeProperties".as_ptr(),
-    c"JSDefineNamedOwnProperty".as_ptr(),
-    c"JSStoreGlobal".as_ptr(),
-    c"JSDefineKeyedOwnPropertyInLiteral".as_ptr(),
-    c"JSStoreInArrayLiteral".as_ptr(),
-    c"JSDeleteProperty".as_ptr(),
-    c"JSHasProperty".as_ptr(),
-    c"JSGetSuperConstructor".as_ptr(),
-    c"JSFindNonDefaultConstructorOrConstruct".as_ptr(),
-    c"JSHasContextExtension".as_ptr(),
-    c"JSLoadContextNoCell".as_ptr(),
-    c"JSLoadContext".as_ptr(),
-    c"JSStoreContextNoCell".as_ptr(),
-    c"JSStoreContext".as_ptr(),
-    c"JSCreateFunctionContext".as_ptr(),
-    c"JSCreateCatchContext".as_ptr(),
-    c"JSCreateWithContext".as_ptr(),
-    c"JSCreateBlockContext".as_ptr(),
-    c"JSCall".as_ptr(),
-    c"JSCallForwardVarargs".as_ptr(),
-    c"JSCallWithArrayLike".as_ptr(),
-    c"JSCallWithSpread".as_ptr(),
-    c"JSWasmCall".as_ptr(),
-    c"JSConstructForwardVarargs".as_ptr(),
-    c"JSConstructForwardAllArgs".as_ptr(),
-    c"JSConstruct".as_ptr(),
-    c"JSConstructWithArrayLike".as_ptr(),
-    c"JSConstructWithSpread".as_ptr(),
-    c"JSAsyncFunctionAwait".as_ptr(),
-    c"JSAsyncFunctionEnter".as_ptr(),
-    c"JSAsyncFunctionReject".as_ptr(),
-    c"JSAsyncFunctionResolve".as_ptr(),
-    c"JSCallRuntime".as_ptr(),
-    c"JSDetachContextCell".as_ptr(),
-    c"JSForInEnumerate".as_ptr(),
-    c"JSForInNext".as_ptr(),
-    c"JSForInPrepare".as_ptr(),
-    c"JSGetIterator".as_ptr(),
-    c"JSForOfNext".as_ptr(),
-    c"JSLoadMessage".as_ptr(),
-    c"JSStoreMessage".as_ptr(),
-    c"JSLoadModule".as_ptr(),
-    c"JSStoreModule".as_ptr(),
-    c"JSGetImportMeta".as_ptr(),
-    c"JSGeneratorStore".as_ptr(),
-    c"JSGeneratorRestoreContinuation".as_ptr(),
-    c"JSGeneratorRestoreContextNoCell".as_ptr(),
-    c"JSGeneratorRestoreRegister".as_ptr(),
-    c"JSGeneratorRestoreInputOrDebugPos".as_ptr(),
-    c"JSFulfillPromise".as_ptr(),
-    c"JSPerformPromiseThen".as_ptr(),
-    c"JSPromiseResolve".as_ptr(),
-    c"JSRejectPromise".as_ptr(),
-    c"JSResolvePromise".as_ptr(),
-    c"JSStackCheck".as_ptr(),
-    c"JSObjectIsArray".as_ptr(),
-    c"JSRegExpTest".as_ptr(),
-    c"JSDebugger".as_ptr(),
+pub static MNEMONICS: rt::Const<[Ptr<i8>; 1037]> = rt::Const::new([
+    Ptr::new(c"Start".as_ptr()),
+    Ptr::new(c"Loop".as_ptr()),
+    Ptr::new(c"Branch".as_ptr()),
+    Ptr::new(c"Switch".as_ptr()),
+    Ptr::new(c"IfTrue".as_ptr()),
+    Ptr::new(c"IfFalse".as_ptr()),
+    Ptr::new(c"IfSuccess".as_ptr()),
+    Ptr::new(c"IfException".as_ptr()),
+    Ptr::new(c"IfValue".as_ptr()),
+    Ptr::new(c"IfDefault".as_ptr()),
+    Ptr::new(c"Merge".as_ptr()),
+    Ptr::new(c"Deoptimize".as_ptr()),
+    Ptr::new(c"DeoptimizeIf".as_ptr()),
+    Ptr::new(c"DeoptimizeUnless".as_ptr()),
+    Ptr::new(c"Assert".as_ptr()),
+    Ptr::new(c"TrapIf".as_ptr()),
+    Ptr::new(c"TrapUnless".as_ptr()),
+    Ptr::new(c"Return".as_ptr()),
+    Ptr::new(c"TailCall".as_ptr()),
+    Ptr::new(c"Terminate".as_ptr()),
+    Ptr::new(c"Throw".as_ptr()),
+    Ptr::new(c"End".as_ptr()),
+    Ptr::new(c"ExternalConstant".as_ptr()),
+    Ptr::new(c"NumberConstant".as_ptr()),
+    Ptr::new(c"PointerConstant".as_ptr()),
+    Ptr::new(c"HeapConstant".as_ptr()),
+    Ptr::new(c"TrustedHeapConstant".as_ptr()),
+    Ptr::new(c"Int32Constant".as_ptr()),
+    Ptr::new(c"Int64Constant".as_ptr()),
+    Ptr::new(c"TaggedIndexConstant".as_ptr()),
+    Ptr::new(c"Float32Constant".as_ptr()),
+    Ptr::new(c"Float64Constant".as_ptr()),
+    Ptr::new(c"CompressedHeapConstant".as_ptr()),
+    Ptr::new(c"RelocatableInt32Constant".as_ptr()),
+    Ptr::new(c"RelocatableInt64Constant".as_ptr()),
+    Ptr::new(c"Select".as_ptr()),
+    Ptr::new(c"Phi".as_ptr()),
+    Ptr::new(c"EffectPhi".as_ptr()),
+    Ptr::new(c"InductionVariablePhi".as_ptr()),
+    Ptr::new(c"Checkpoint".as_ptr()),
+    Ptr::new(c"BeginRegion".as_ptr()),
+    Ptr::new(c"FinishRegion".as_ptr()),
+    Ptr::new(c"FrameState".as_ptr()),
+    Ptr::new(c"StateValues".as_ptr()),
+    Ptr::new(c"TypedStateValues".as_ptr()),
+    Ptr::new(c"ArgumentsElementsState".as_ptr()),
+    Ptr::new(c"ArgumentsLengthState".as_ptr()),
+    Ptr::new(c"ObjectState".as_ptr()),
+    Ptr::new(c"ObjectId".as_ptr()),
+    Ptr::new(c"TypedObjectState".as_ptr()),
+    Ptr::new(c"Call".as_ptr()),
+    Ptr::new(c"Parameter".as_ptr()),
+    Ptr::new(c"OsrValue".as_ptr()),
+    Ptr::new(c"LoopExit".as_ptr()),
+    Ptr::new(c"LoopExitValue".as_ptr()),
+    Ptr::new(c"LoopExitEffect".as_ptr()),
+    Ptr::new(c"Projection".as_ptr()),
+    Ptr::new(c"Retain".as_ptr()),
+    Ptr::new(c"MapGuard".as_ptr()),
+    Ptr::new(c"TypeGuard".as_ptr()),
+    Ptr::new(c"EnterMachineGraph".as_ptr()),
+    Ptr::new(c"ExitMachineGraph".as_ptr()),
+    Ptr::new(c"Unreachable".as_ptr()),
+    Ptr::new(c"DeadValue".as_ptr()),
+    Ptr::new(c"Dead".as_ptr()),
+    Ptr::new(c"Plug".as_ptr()),
+    Ptr::new(c"SLVerifierHint".as_ptr()),
+    Ptr::new(c"MajorGCForCompilerTesting".as_ptr()),
+    Ptr::new(c"LoadTrustedPointer".as_ptr()),
+    Ptr::new(c"StaticAssert".as_ptr()),
+    Ptr::new(c"ChangeTaggedSignedToInt32".as_ptr()),
+    Ptr::new(c"ChangeTaggedSignedToInt64".as_ptr()),
+    Ptr::new(c"ChangeTaggedToInt32".as_ptr()),
+    Ptr::new(c"ChangeTaggedToInt64".as_ptr()),
+    Ptr::new(c"ChangeTaggedToUint32".as_ptr()),
+    Ptr::new(c"ChangeTaggedToFloat64".as_ptr()),
+    Ptr::new(c"ChangeTaggedToTaggedSigned".as_ptr()),
+    Ptr::new(c"ChangeTaggedToTaggedPointer".as_ptr()),
+    Ptr::new(c"ChangeSmiOrHoleToFloat64".as_ptr()),
+    Ptr::new(c"ChangeNumberOrHoleToFloat64".as_ptr()),
+    Ptr::new(c"ChangeInt31ToTaggedSigned".as_ptr()),
+    Ptr::new(c"ChangeInt32ToTagged".as_ptr()),
+    Ptr::new(c"ChangeInt64ToTagged".as_ptr()),
+    Ptr::new(c"ChangeUint32ToTagged".as_ptr()),
+    Ptr::new(c"ChangeUint64ToTagged".as_ptr()),
+    Ptr::new(c"ChangeFloat64ToTagged".as_ptr()),
+    Ptr::new(c"ChangeFloat64ToTaggedPointer".as_ptr()),
+    Ptr::new(c"ChangeFloat64OrUndefinedToTagged".as_ptr()),
+    Ptr::new(c"ChangeTaggedToBit".as_ptr()),
+    Ptr::new(c"ChangeBitToTagged".as_ptr()),
+    Ptr::new(c"ChangeInt64ToBigInt".as_ptr()),
+    Ptr::new(c"ChangeUint64ToBigInt".as_ptr()),
+    Ptr::new(c"TruncateBigIntToWord64".as_ptr()),
+    Ptr::new(c"TruncateNumberOrOddballToWord32".as_ptr()),
+    Ptr::new(c"TruncateSmiOrHoleToWord32".as_ptr()),
+    Ptr::new(c"TruncateNumberOrOddballOrHoleToWord32".as_ptr()),
+    Ptr::new(c"TruncateTaggedToFloat64".as_ptr()),
+    Ptr::new(c"TruncateTaggedToFloat64PreserveUndefined".as_ptr()),
+    Ptr::new(c"TruncateTaggedToBit".as_ptr()),
+    Ptr::new(c"TruncateTaggedPointerToBit".as_ptr()),
+    Ptr::new(c"CheckedInt32Add".as_ptr()),
+    Ptr::new(c"CheckedInt32Sub".as_ptr()),
+    Ptr::new(c"CheckedInt32Div".as_ptr()),
+    Ptr::new(c"CheckedInt32Mod".as_ptr()),
+    Ptr::new(c"CheckedUint32Div".as_ptr()),
+    Ptr::new(c"CheckedUint32Mod".as_ptr()),
+    Ptr::new(c"CheckedInt32Mul".as_ptr()),
+    Ptr::new(c"CheckedInt64Add".as_ptr()),
+    Ptr::new(c"CheckedAdditiveSafeIntegerAdd".as_ptr()),
+    Ptr::new(c"CheckedAdditiveSafeIntegerSub".as_ptr()),
+    Ptr::new(c"CheckedInt64Sub".as_ptr()),
+    Ptr::new(c"CheckedInt64Mul".as_ptr()),
+    Ptr::new(c"CheckedInt64Div".as_ptr()),
+    Ptr::new(c"CheckedInt64Mod".as_ptr()),
+    Ptr::new(c"CheckedInt32ToTaggedSigned".as_ptr()),
+    Ptr::new(c"CheckedInt64ToInt32".as_ptr()),
+    Ptr::new(c"CheckedInt64ToAdditiveSafeInteger".as_ptr()),
+    Ptr::new(c"CheckedInt64ToTaggedSigned".as_ptr()),
+    Ptr::new(c"CheckedUint32Bounds".as_ptr()),
+    Ptr::new(c"CheckedUint32ToInt32".as_ptr()),
+    Ptr::new(c"CheckedUint32ToTaggedSigned".as_ptr()),
+    Ptr::new(c"CheckedUint64Bounds".as_ptr()),
+    Ptr::new(c"CheckedUint64ToInt32".as_ptr()),
+    Ptr::new(c"CheckedUint64ToInt64".as_ptr()),
+    Ptr::new(c"CheckedUint64ToTaggedSigned".as_ptr()),
+    Ptr::new(c"CheckedFloat64ToInt32".as_ptr()),
+    Ptr::new(c"CheckedFloat64ToInt64".as_ptr()),
+    Ptr::new(c"CheckedInt32ToUint64".as_ptr()),
+    Ptr::new(c"CheckedInt64ToUint64".as_ptr()),
+    Ptr::new(c"CheckedFloat64ToUint64".as_ptr()),
+    Ptr::new(c"CheckedFloat64ToAdditiveSafeInteger".as_ptr()),
+    Ptr::new(c"CheckedTaggedSignedToInt32".as_ptr()),
+    Ptr::new(c"CheckedTaggedToInt32".as_ptr()),
+    Ptr::new(c"CheckedTaggedToArrayIndex".as_ptr()),
+    Ptr::new(c"CheckedTruncateTaggedToWord32".as_ptr()),
+    Ptr::new(c"CheckedTaggedToFloat64".as_ptr()),
+    Ptr::new(c"CheckedTaggedToAdditiveSafeInteger".as_ptr()),
+    Ptr::new(c"CheckedTaggedToInt64".as_ptr()),
+    Ptr::new(c"CheckedTaggedToUint64".as_ptr()),
+    Ptr::new(c"CheckedTaggedToTaggedSigned".as_ptr()),
+    Ptr::new(c"CheckedTaggedToTaggedPointer".as_ptr()),
+    Ptr::new(c"NumberEqual".as_ptr()),
+    Ptr::new(c"NumberLessThan".as_ptr()),
+    Ptr::new(c"NumberLessThanOrEqual".as_ptr()),
+    Ptr::new(c"SpeculativeNumberEqual".as_ptr()),
+    Ptr::new(c"SpeculativeNumberLessThan".as_ptr()),
+    Ptr::new(c"SpeculativeNumberLessThanOrEqual".as_ptr()),
+    Ptr::new(c"ReferenceEqual".as_ptr()),
+    Ptr::new(c"SameValue".as_ptr()),
+    Ptr::new(c"SameValueNumbersOnly".as_ptr()),
+    Ptr::new(c"NumberSameValue".as_ptr()),
+    Ptr::new(c"StringEqual".as_ptr()),
+    Ptr::new(c"StringLessThan".as_ptr()),
+    Ptr::new(c"StringLessThanOrEqual".as_ptr()),
+    Ptr::new(c"StringOrOddballStrictEqual".as_ptr()),
+    Ptr::new(c"BigIntEqual".as_ptr()),
+    Ptr::new(c"BigIntLessThan".as_ptr()),
+    Ptr::new(c"BigIntLessThanOrEqual".as_ptr()),
+    Ptr::new(c"SpeculativeBigIntEqual".as_ptr()),
+    Ptr::new(c"SpeculativeBigIntLessThan".as_ptr()),
+    Ptr::new(c"SpeculativeBigIntLessThanOrEqual".as_ptr()),
+    Ptr::new(c"NumberAdd".as_ptr()),
+    Ptr::new(c"NumberSubtract".as_ptr()),
+    Ptr::new(c"NumberMultiply".as_ptr()),
+    Ptr::new(c"NumberDivide".as_ptr()),
+    Ptr::new(c"NumberModulus".as_ptr()),
+    Ptr::new(c"NumberBitwiseOr".as_ptr()),
+    Ptr::new(c"NumberBitwiseXor".as_ptr()),
+    Ptr::new(c"NumberBitwiseAnd".as_ptr()),
+    Ptr::new(c"NumberShiftLeft".as_ptr()),
+    Ptr::new(c"NumberShiftRight".as_ptr()),
+    Ptr::new(c"NumberShiftRightLogical".as_ptr()),
+    Ptr::new(c"NumberAtan2".as_ptr()),
+    Ptr::new(c"NumberImul".as_ptr()),
+    Ptr::new(c"NumberMax".as_ptr()),
+    Ptr::new(c"NumberMin".as_ptr()),
+    Ptr::new(c"NumberPow".as_ptr()),
+    Ptr::new(c"BigIntAdd".as_ptr()),
+    Ptr::new(c"BigIntSubtract".as_ptr()),
+    Ptr::new(c"BigIntMultiply".as_ptr()),
+    Ptr::new(c"BigIntDivide".as_ptr()),
+    Ptr::new(c"BigIntModulus".as_ptr()),
+    Ptr::new(c"BigIntBitwiseAnd".as_ptr()),
+    Ptr::new(c"BigIntBitwiseOr".as_ptr()),
+    Ptr::new(c"BigIntBitwiseXor".as_ptr()),
+    Ptr::new(c"BigIntShiftLeft".as_ptr()),
+    Ptr::new(c"BigIntShiftRight".as_ptr()),
+    Ptr::new(c"SpeculativeNumberAdd".as_ptr()),
+    Ptr::new(c"SpeculativeNumberSubtract".as_ptr()),
+    Ptr::new(c"SpeculativeNumberMultiply".as_ptr()),
+    Ptr::new(c"SpeculativeNumberPow".as_ptr()),
+    Ptr::new(c"SpeculativeNumberDivide".as_ptr()),
+    Ptr::new(c"SpeculativeNumberModulus".as_ptr()),
+    Ptr::new(c"SpeculativeNumberBitwiseAnd".as_ptr()),
+    Ptr::new(c"SpeculativeNumberBitwiseOr".as_ptr()),
+    Ptr::new(c"SpeculativeNumberBitwiseXor".as_ptr()),
+    Ptr::new(c"SpeculativeNumberShiftLeft".as_ptr()),
+    Ptr::new(c"SpeculativeNumberShiftRight".as_ptr()),
+    Ptr::new(c"SpeculativeNumberShiftRightLogical".as_ptr()),
+    Ptr::new(c"SpeculativeAdditiveSafeIntegerAdd".as_ptr()),
+    Ptr::new(c"SpeculativeAdditiveSafeIntegerSubtract".as_ptr()),
+    Ptr::new(c"SpeculativeSmallIntegerAdd".as_ptr()),
+    Ptr::new(c"SpeculativeSmallIntegerSubtract".as_ptr()),
+    Ptr::new(c"NumberAbs".as_ptr()),
+    Ptr::new(c"NumberAcos".as_ptr()),
+    Ptr::new(c"NumberAcosh".as_ptr()),
+    Ptr::new(c"NumberAsin".as_ptr()),
+    Ptr::new(c"NumberAsinh".as_ptr()),
+    Ptr::new(c"NumberAtan".as_ptr()),
+    Ptr::new(c"NumberAtanh".as_ptr()),
+    Ptr::new(c"NumberCbrt".as_ptr()),
+    Ptr::new(c"NumberCeil".as_ptr()),
+    Ptr::new(c"NumberClz32".as_ptr()),
+    Ptr::new(c"NumberCos".as_ptr()),
+    Ptr::new(c"NumberCosh".as_ptr()),
+    Ptr::new(c"NumberExp".as_ptr()),
+    Ptr::new(c"NumberExpm1".as_ptr()),
+    Ptr::new(c"NumberFloor".as_ptr()),
+    Ptr::new(c"NumberFround".as_ptr()),
+    Ptr::new(c"NumberLog".as_ptr()),
+    Ptr::new(c"NumberLog1p".as_ptr()),
+    Ptr::new(c"NumberLog2".as_ptr()),
+    Ptr::new(c"NumberLog10".as_ptr()),
+    Ptr::new(c"NumberRound".as_ptr()),
+    Ptr::new(c"NumberSign".as_ptr()),
+    Ptr::new(c"NumberSin".as_ptr()),
+    Ptr::new(c"NumberSinh".as_ptr()),
+    Ptr::new(c"NumberSqrt".as_ptr()),
+    Ptr::new(c"NumberTan".as_ptr()),
+    Ptr::new(c"NumberTanh".as_ptr()),
+    Ptr::new(c"NumberTrunc".as_ptr()),
+    Ptr::new(c"NumberToBoolean".as_ptr()),
+    Ptr::new(c"NumberToInt32".as_ptr()),
+    Ptr::new(c"NumberToString".as_ptr()),
+    Ptr::new(c"NumberToUint32".as_ptr()),
+    Ptr::new(c"NumberToUint8Clamped".as_ptr()),
+    Ptr::new(c"Integral32OrMinusZeroToBigInt".as_ptr()),
+    Ptr::new(c"NumberSilenceNaN".as_ptr()),
+    Ptr::new(c"BigIntNegate".as_ptr()),
+    Ptr::new(c"CheckBigInt".as_ptr()),
+    Ptr::new(c"CheckedBigIntToBigInt64".as_ptr()),
+    Ptr::new(c"SpeculativeToNumber".as_ptr()),
+    Ptr::new(c"SpeculativeBigIntAsIntN".as_ptr()),
+    Ptr::new(c"SpeculativeBigIntAsUintN".as_ptr()),
+    Ptr::new(c"SpeculativeBigIntNegate".as_ptr()),
+    Ptr::new(c"SpeculativeToBigInt".as_ptr()),
+    Ptr::new(c"SpeculativeBigIntAdd".as_ptr()),
+    Ptr::new(c"SpeculativeBigIntSubtract".as_ptr()),
+    Ptr::new(c"SpeculativeBigIntMultiply".as_ptr()),
+    Ptr::new(c"SpeculativeBigIntDivide".as_ptr()),
+    Ptr::new(c"SpeculativeBigIntModulus".as_ptr()),
+    Ptr::new(c"SpeculativeBigIntBitwiseAnd".as_ptr()),
+    Ptr::new(c"SpeculativeBigIntBitwiseOr".as_ptr()),
+    Ptr::new(c"SpeculativeBigIntBitwiseXor".as_ptr()),
+    Ptr::new(c"SpeculativeBigIntShiftLeft".as_ptr()),
+    Ptr::new(c"SpeculativeBigIntShiftRight".as_ptr()),
+    Ptr::new(c"AssertNotNull".as_ptr()),
+    Ptr::new(c"IsNull".as_ptr()),
+    Ptr::new(c"IsNotNull".as_ptr()),
+    Ptr::new(c"Null".as_ptr()),
+    Ptr::new(c"RttCanon".as_ptr()),
+    Ptr::new(c"WasmTypeCast".as_ptr()),
+    Ptr::new(c"WasmTypeCastAbstract".as_ptr()),
+    Ptr::new(c"WasmTypeCheck".as_ptr()),
+    Ptr::new(c"WasmTypeCheckAbstract".as_ptr()),
+    Ptr::new(c"WasmAnyConvertExtern".as_ptr()),
+    Ptr::new(c"WasmExternConvertAny".as_ptr()),
+    Ptr::new(c"WasmStructGet".as_ptr()),
+    Ptr::new(c"WasmStructSet".as_ptr()),
+    Ptr::new(c"WasmArrayGet".as_ptr()),
+    Ptr::new(c"WasmArraySet".as_ptr()),
+    Ptr::new(c"WasmArrayLength".as_ptr()),
+    Ptr::new(c"WasmArrayInitializeLength".as_ptr()),
+    Ptr::new(c"StringAsWtf16".as_ptr()),
+    Ptr::new(c"StringPrepareForGetCodeunit".as_ptr()),
+    Ptr::new(c"Allocate".as_ptr()),
+    Ptr::new(c"AllocateRaw".as_ptr()),
+    Ptr::new(c"ArgumentsLength".as_ptr()),
+    Ptr::new(c"AssertType".as_ptr()),
+    Ptr::new(c"BooleanNot".as_ptr()),
+    Ptr::new(c"ChangeFloat64HoleToTagged".as_ptr()),
+    Ptr::new(c"ChangeFloat64OrUndefinedOrHoleToTagged".as_ptr()),
+    Ptr::new(c"CheckBounds".as_ptr()),
+    Ptr::new(c"CheckClosure".as_ptr()),
+    Ptr::new(c"CheckEqualsInternalizedString".as_ptr()),
+    Ptr::new(c"CheckEqualsSymbol".as_ptr()),
+    Ptr::new(c"CheckFloat64Hole".as_ptr()),
+    Ptr::new(c"CheckHeapObject".as_ptr()),
+    Ptr::new(c"CheckIf".as_ptr()),
+    Ptr::new(c"CheckInternalizedString".as_ptr()),
+    Ptr::new(c"CheckMaps".as_ptr()),
+    Ptr::new(c"CheckHomomorphic".as_ptr()),
+    Ptr::new(c"CheckNotTaggedHole".as_ptr()),
+    Ptr::new(c"CheckNumber".as_ptr()),
+    Ptr::new(c"CheckNumberOrUndefined".as_ptr()),
+    Ptr::new(c"CheckNumberFitsInt32".as_ptr()),
+    Ptr::new(c"CheckReceiver".as_ptr()),
+    Ptr::new(c"CheckReceiverOrNullOrUndefined".as_ptr()),
+    Ptr::new(c"CheckSmi".as_ptr()),
+    Ptr::new(c"CheckString".as_ptr()),
+    Ptr::new(c"CheckStringOrStringWrapper".as_ptr()),
+    Ptr::new(c"CheckStringOrOddball".as_ptr()),
+    Ptr::new(c"CheckSymbol".as_ptr()),
+    Ptr::new(c"CheckTurboshaftTypeOf".as_ptr()),
+    Ptr::new(c"CompareMaps".as_ptr()),
+    Ptr::new(c"ConvertReceiver".as_ptr()),
+    Ptr::new(c"ConvertTaggedHoleToUndefined".as_ptr()),
+    Ptr::new(c"DateNow".as_ptr()),
+    Ptr::new(c"DoubleArrayMax".as_ptr()),
+    Ptr::new(c"DoubleArrayMin".as_ptr()),
+    Ptr::new(c"EnsureWritableFastElements".as_ptr()),
+    Ptr::new(c"FastApiCall".as_ptr()),
+    Ptr::new(c"FindOrderedHashMapEntry".as_ptr()),
+    Ptr::new(c"FindOrderedHashMapEntryForInt32Key".as_ptr()),
+    Ptr::new(c"FindOrderedHashSetEntry".as_ptr()),
+    Ptr::new(c"WeakCollectionGet".as_ptr()),
+    Ptr::new(c"InitializeImmutableInObject".as_ptr()),
+    Ptr::new(c"LoadDataViewElement".as_ptr()),
+    Ptr::new(c"LoadDictionaryField".as_ptr()),
+    Ptr::new(c"LoadElement".as_ptr()),
+    Ptr::new(c"LoadField".as_ptr()),
+    Ptr::new(c"LoadFieldByIndex".as_ptr()),
+    Ptr::new(c"LoadFromObject".as_ptr()),
+    Ptr::new(c"LoadImmutableFromObject".as_ptr()),
+    Ptr::new(c"LoadMessage".as_ptr()),
+    Ptr::new(c"LoadStackArgument".as_ptr()),
+    Ptr::new(c"LoadTypedElement".as_ptr()),
+    Ptr::new(c"MaybeGrowFastElements".as_ptr()),
+    Ptr::new(c"NewArgumentsElements".as_ptr()),
+    Ptr::new(c"NewConsString".as_ptr()),
+    Ptr::new(c"NewDoubleElements".as_ptr()),
+    Ptr::new(c"NewSmiOrObjectElements".as_ptr()),
+    Ptr::new(c"NumberIsFinite".as_ptr()),
+    Ptr::new(c"NumberIsFloat64Hole".as_ptr()),
+    Ptr::new(c"NumberIsInteger".as_ptr()),
+    Ptr::new(c"NumberIsMinusZero".as_ptr()),
+    Ptr::new(c"NumberIsNaN".as_ptr()),
+    Ptr::new(c"NumberIsSafeInteger".as_ptr()),
+    Ptr::new(c"ObjectIsArrayBufferView".as_ptr()),
+    Ptr::new(c"ObjectIsBigInt".as_ptr()),
+    Ptr::new(c"ObjectIsCallable".as_ptr()),
+    Ptr::new(c"ObjectIsConstructor".as_ptr()),
+    Ptr::new(c"ObjectIsDetectableCallable".as_ptr()),
+    Ptr::new(c"ObjectIsFiniteNumber".as_ptr()),
+    Ptr::new(c"ObjectIsInteger".as_ptr()),
+    Ptr::new(c"ObjectIsMinusZero".as_ptr()),
+    Ptr::new(c"ObjectIsNaN".as_ptr()),
+    Ptr::new(c"ObjectIsNonCallable".as_ptr()),
+    Ptr::new(c"ObjectIsNumber".as_ptr()),
+    Ptr::new(c"ObjectIsReceiver".as_ptr()),
+    Ptr::new(c"ObjectIsSafeInteger".as_ptr()),
+    Ptr::new(c"ObjectIsSmi".as_ptr()),
+    Ptr::new(c"ObjectIsString".as_ptr()),
+    Ptr::new(c"ObjectIsSymbol".as_ptr()),
+    Ptr::new(c"ObjectIsUndetectable".as_ptr()),
+    Ptr::new(c"PlainPrimitiveToFloat64".as_ptr()),
+    Ptr::new(c"PlainPrimitiveToNumber".as_ptr()),
+    Ptr::new(c"PlainPrimitiveToWord32".as_ptr()),
+    Ptr::new(c"RestLength".as_ptr()),
+    Ptr::new(c"RuntimeAbort".as_ptr()),
+    Ptr::new(c"StoreDataViewElement".as_ptr()),
+    Ptr::new(c"StoreElement".as_ptr()),
+    Ptr::new(c"StoreField".as_ptr()),
+    Ptr::new(c"StoreMessage".as_ptr()),
+    Ptr::new(c"StoreSignedSmallElement".as_ptr()),
+    Ptr::new(c"StoreToObject".as_ptr()),
+    Ptr::new(c"StoreTypedElement".as_ptr()),
+    Ptr::new(c"StringCharCodeAt".as_ptr()),
+    Ptr::new(c"StringCodePointAt".as_ptr()),
+    Ptr::new(c"StringConcat".as_ptr()),
+    Ptr::new(c"StringFromCodePointAt".as_ptr()),
+    Ptr::new(c"StringFromSingleCharCode".as_ptr()),
+    Ptr::new(c"StringFromSingleCodePoint".as_ptr()),
+    Ptr::new(c"StringIndexOf".as_ptr()),
+    Ptr::new(c"StringLength".as_ptr()),
+    Ptr::new(c"StringWrapperLength".as_ptr()),
+    Ptr::new(c"StringSubstring".as_ptr()),
+    Ptr::new(c"StringLocaleCompareIntl".as_ptr()),
+    Ptr::new(c"StringToLowerCaseIntl".as_ptr()),
+    Ptr::new(c"StringToNumber".as_ptr()),
+    Ptr::new(c"StringToUpperCaseIntl".as_ptr()),
+    Ptr::new(c"ToBoolean".as_ptr()),
+    Ptr::new(c"TransitionAndStoreElement".as_ptr()),
+    Ptr::new(c"TransitionAndStoreNonNumberElement".as_ptr()),
+    Ptr::new(c"TransitionAndStoreNumberElement".as_ptr()),
+    Ptr::new(c"TransitionElementsKind".as_ptr()),
+    Ptr::new(c"TransitionElementsKindOrCheckMap".as_ptr()),
+    Ptr::new(c"TypedArrayLength".as_ptr()),
+    Ptr::new(c"TypeOf".as_ptr()),
+    Ptr::new(c"Unsigned32Divide".as_ptr()),
+    Ptr::new(c"VerifyType".as_ptr()),
+    Ptr::new(c"GetContinuationPreservedEmbedderData".as_ptr()),
+    Ptr::new(c"SetContinuationPreservedEmbedderData".as_ptr()),
+    Ptr::new(c"Word32Clz".as_ptr()),
+    Ptr::new(c"Word32Ctz".as_ptr()),
+    Ptr::new(c"Int32AbsWithOverflow".as_ptr()),
+    Ptr::new(c"Word32ReverseBits".as_ptr()),
+    Ptr::new(c"Word32ReverseBytes".as_ptr()),
+    Ptr::new(c"Word32And".as_ptr()),
+    Ptr::new(c"Word32Or".as_ptr()),
+    Ptr::new(c"Word32Xor".as_ptr()),
+    Ptr::new(c"Word32Shl".as_ptr()),
+    Ptr::new(c"Word32Shr".as_ptr()),
+    Ptr::new(c"Word32Sar".as_ptr()),
+    Ptr::new(c"Word32Rol".as_ptr()),
+    Ptr::new(c"Word32Ror".as_ptr()),
+    Ptr::new(c"Int32Add".as_ptr()),
+    Ptr::new(c"Int32AddWithOverflow".as_ptr()),
+    Ptr::new(c"Int32Sub".as_ptr()),
+    Ptr::new(c"Int32SubWithOverflow".as_ptr()),
+    Ptr::new(c"Int32Mul".as_ptr()),
+    Ptr::new(c"Int32MulWithOverflow".as_ptr()),
+    Ptr::new(c"Int32MulHigh".as_ptr()),
+    Ptr::new(c"Int32Div".as_ptr()),
+    Ptr::new(c"Int32Mod".as_ptr()),
+    Ptr::new(c"Uint32Div".as_ptr()),
+    Ptr::new(c"Uint32Mod".as_ptr()),
+    Ptr::new(c"Uint32MulHigh".as_ptr()),
+    Ptr::new(c"Word64And".as_ptr()),
+    Ptr::new(c"Word64Or".as_ptr()),
+    Ptr::new(c"Word64Xor".as_ptr()),
+    Ptr::new(c"Word64Shl".as_ptr()),
+    Ptr::new(c"Word64Shr".as_ptr()),
+    Ptr::new(c"Word64Sar".as_ptr()),
+    Ptr::new(c"Word64Rol".as_ptr()),
+    Ptr::new(c"Word64Ror".as_ptr()),
+    Ptr::new(c"Word64RolLowerable".as_ptr()),
+    Ptr::new(c"Word64RorLowerable".as_ptr()),
+    Ptr::new(c"Int64Add".as_ptr()),
+    Ptr::new(c"Int64AddWithOverflow".as_ptr()),
+    Ptr::new(c"Int64Sub".as_ptr()),
+    Ptr::new(c"Int64SubWithOverflow".as_ptr()),
+    Ptr::new(c"Int64Mul".as_ptr()),
+    Ptr::new(c"Int64MulHigh".as_ptr()),
+    Ptr::new(c"Int64MulWithOverflow".as_ptr()),
+    Ptr::new(c"Int64Div".as_ptr()),
+    Ptr::new(c"Int64Mod".as_ptr()),
+    Ptr::new(c"Uint64Div".as_ptr()),
+    Ptr::new(c"Uint64Mod".as_ptr()),
+    Ptr::new(c"Uint64MulHigh".as_ptr()),
+    Ptr::new(c"Word32Equal".as_ptr()),
+    Ptr::new(c"Word64Equal".as_ptr()),
+    Ptr::new(c"Int32LessThan".as_ptr()),
+    Ptr::new(c"Int32LessThanOrEqual".as_ptr()),
+    Ptr::new(c"Uint32LessThan".as_ptr()),
+    Ptr::new(c"Uint32LessThanOrEqual".as_ptr()),
+    Ptr::new(c"Int64LessThan".as_ptr()),
+    Ptr::new(c"Int64LessThanOrEqual".as_ptr()),
+    Ptr::new(c"Uint64LessThan".as_ptr()),
+    Ptr::new(c"Uint64LessThanOrEqual".as_ptr()),
+    Ptr::new(c"Float32Equal".as_ptr()),
+    Ptr::new(c"Float32LessThan".as_ptr()),
+    Ptr::new(c"Float32LessThanOrEqual".as_ptr()),
+    Ptr::new(c"Float64Equal".as_ptr()),
+    Ptr::new(c"Float64LessThan".as_ptr()),
+    Ptr::new(c"Float64LessThanOrEqual".as_ptr()),
+    Ptr::new(c"Float32Add".as_ptr()),
+    Ptr::new(c"Float32Sub".as_ptr()),
+    Ptr::new(c"Float32Mul".as_ptr()),
+    Ptr::new(c"Float32Div".as_ptr()),
+    Ptr::new(c"Float32Max".as_ptr()),
+    Ptr::new(c"Float32Min".as_ptr()),
+    Ptr::new(c"Float32Abs".as_ptr()),
+    Ptr::new(c"Float32Neg".as_ptr()),
+    Ptr::new(c"Float32RoundDown".as_ptr()),
+    Ptr::new(c"Float32RoundTiesEven".as_ptr()),
+    Ptr::new(c"Float32RoundTruncate".as_ptr()),
+    Ptr::new(c"Float32RoundUp".as_ptr()),
+    Ptr::new(c"Float32Sqrt".as_ptr()),
+    Ptr::new(c"Float64Atan2".as_ptr()),
+    Ptr::new(c"Float64Max".as_ptr()),
+    Ptr::new(c"Float64Min".as_ptr()),
+    Ptr::new(c"Float64Add".as_ptr()),
+    Ptr::new(c"Float64Sub".as_ptr()),
+    Ptr::new(c"Float64Mul".as_ptr()),
+    Ptr::new(c"Float64Div".as_ptr()),
+    Ptr::new(c"Float64Mod".as_ptr()),
+    Ptr::new(c"Float64Pow".as_ptr()),
+    Ptr::new(c"Float64Abs".as_ptr()),
+    Ptr::new(c"Float64Acos".as_ptr()),
+    Ptr::new(c"Float64Acosh".as_ptr()),
+    Ptr::new(c"Float64Asin".as_ptr()),
+    Ptr::new(c"Float64Asinh".as_ptr()),
+    Ptr::new(c"Float64Atan".as_ptr()),
+    Ptr::new(c"Float64Atanh".as_ptr()),
+    Ptr::new(c"Float64Cbrt".as_ptr()),
+    Ptr::new(c"Float64Cos".as_ptr()),
+    Ptr::new(c"Float64Cosh".as_ptr()),
+    Ptr::new(c"Float64Exp".as_ptr()),
+    Ptr::new(c"Float64Expm1".as_ptr()),
+    Ptr::new(c"Float64Log".as_ptr()),
+    Ptr::new(c"Float64Log1p".as_ptr()),
+    Ptr::new(c"Float64Log10".as_ptr()),
+    Ptr::new(c"Float64Log2".as_ptr()),
+    Ptr::new(c"Float64Neg".as_ptr()),
+    Ptr::new(c"Float64RoundDown".as_ptr()),
+    Ptr::new(c"Float64RoundTiesAway".as_ptr()),
+    Ptr::new(c"Float64RoundTiesEven".as_ptr()),
+    Ptr::new(c"Float64RoundTruncate".as_ptr()),
+    Ptr::new(c"Float64RoundUp".as_ptr()),
+    Ptr::new(c"Float64Sin".as_ptr()),
+    Ptr::new(c"Float64Sinh".as_ptr()),
+    Ptr::new(c"Float64Sqrt".as_ptr()),
+    Ptr::new(c"Float64Tan".as_ptr()),
+    Ptr::new(c"Float64Tanh".as_ptr()),
+    Ptr::new(c"Word32AtomicLoad".as_ptr()),
+    Ptr::new(c"Word32AtomicStore".as_ptr()),
+    Ptr::new(c"Word32AtomicExchange".as_ptr()),
+    Ptr::new(c"Word32AtomicCompareExchange".as_ptr()),
+    Ptr::new(c"Word32AtomicAdd".as_ptr()),
+    Ptr::new(c"Word32AtomicSub".as_ptr()),
+    Ptr::new(c"Word32AtomicAnd".as_ptr()),
+    Ptr::new(c"Word32AtomicOr".as_ptr()),
+    Ptr::new(c"Word32AtomicXor".as_ptr()),
+    Ptr::new(c"Word32AtomicPairLoad".as_ptr()),
+    Ptr::new(c"Word32AtomicPairStore".as_ptr()),
+    Ptr::new(c"Word32AtomicPairAdd".as_ptr()),
+    Ptr::new(c"Word32AtomicPairSub".as_ptr()),
+    Ptr::new(c"Word32AtomicPairAnd".as_ptr()),
+    Ptr::new(c"Word32AtomicPairOr".as_ptr()),
+    Ptr::new(c"Word32AtomicPairXor".as_ptr()),
+    Ptr::new(c"Word32AtomicPairExchange".as_ptr()),
+    Ptr::new(c"Word32AtomicPairCompareExchange".as_ptr()),
+    Ptr::new(c"Word64AtomicLoad".as_ptr()),
+    Ptr::new(c"Word64AtomicStore".as_ptr()),
+    Ptr::new(c"Word64AtomicAdd".as_ptr()),
+    Ptr::new(c"Word64AtomicSub".as_ptr()),
+    Ptr::new(c"Word64AtomicAnd".as_ptr()),
+    Ptr::new(c"Word64AtomicOr".as_ptr()),
+    Ptr::new(c"Word64AtomicXor".as_ptr()),
+    Ptr::new(c"Word64AtomicExchange".as_ptr()),
+    Ptr::new(c"Word64AtomicCompareExchange".as_ptr()),
+    Ptr::new(c"AbortCSADcheck".as_ptr()),
+    Ptr::new(c"DebugBreak".as_ptr()),
+    Ptr::new(c"Comment".as_ptr()),
+    Ptr::new(c"Load".as_ptr()),
+    Ptr::new(c"LoadImmutable".as_ptr()),
+    Ptr::new(c"Store".as_ptr()),
+    Ptr::new(c"StorePair".as_ptr()),
+    Ptr::new(c"StoreTrustedPointer".as_ptr()),
+    Ptr::new(c"StackSlot".as_ptr()),
+    Ptr::new(c"Word32Popcnt".as_ptr()),
+    Ptr::new(c"Word64Popcnt".as_ptr()),
+    Ptr::new(c"Word64Clz".as_ptr()),
+    Ptr::new(c"Word64Ctz".as_ptr()),
+    Ptr::new(c"Word64ClzLowerable".as_ptr()),
+    Ptr::new(c"Word64CtzLowerable".as_ptr()),
+    Ptr::new(c"Word64ReverseBits".as_ptr()),
+    Ptr::new(c"Word64ReverseBytes".as_ptr()),
+    Ptr::new(c"Simd128ReverseBytes".as_ptr()),
+    Ptr::new(c"Int64AbsWithOverflow".as_ptr()),
+    Ptr::new(c"BitcastTaggedToWord".as_ptr()),
+    Ptr::new(c"BitcastTaggedToWordForTagAndSmiBits".as_ptr()),
+    Ptr::new(c"BitcastWordToTagged".as_ptr()),
+    Ptr::new(c"BitcastWordToTaggedSigned".as_ptr()),
+    Ptr::new(c"TruncateFloat64ToWord32".as_ptr()),
+    Ptr::new(c"ChangeFloat32ToFloat64".as_ptr()),
+    Ptr::new(c"ChangeFloat64ToInt32".as_ptr()),
+    Ptr::new(c"ChangeFloat64ToInt64".as_ptr()),
+    Ptr::new(c"ChangeFloat64ToUint32".as_ptr()),
+    Ptr::new(c"ChangeFloat64ToUint64".as_ptr()),
+    Ptr::new(c"Float64SilenceNaN".as_ptr()),
+    Ptr::new(c"TruncateFloat64ToInt64".as_ptr()),
+    Ptr::new(c"TruncateFloat64ToUint32".as_ptr()),
+    Ptr::new(c"TruncateFloat32ToInt32".as_ptr()),
+    Ptr::new(c"TruncateFloat32ToUint32".as_ptr()),
+    Ptr::new(c"TryTruncateFloat32ToInt64".as_ptr()),
+    Ptr::new(c"TryTruncateFloat64ToInt64".as_ptr()),
+    Ptr::new(c"TryTruncateFloat32ToUint64".as_ptr()),
+    Ptr::new(c"TryTruncateFloat64ToUint64".as_ptr()),
+    Ptr::new(c"TryTruncateFloat64ToInt32".as_ptr()),
+    Ptr::new(c"TryTruncateFloat64ToUint32".as_ptr()),
+    Ptr::new(c"ChangeInt32ToFloat64".as_ptr()),
+    Ptr::new(c"ChangeInt32ToInt64".as_ptr()),
+    Ptr::new(c"ChangeInt64ToFloat64".as_ptr()),
+    Ptr::new(c"ChangeUint32ToFloat64".as_ptr()),
+    Ptr::new(c"ChangeUint32ToUint64".as_ptr()),
+    Ptr::new(c"ChangeFloat16RawBitsToFloat64".as_ptr()),
+    Ptr::new(c"TruncateFloat64ToFloat32".as_ptr()),
+    Ptr::new(c"TruncateFloat64ToFloat16RawBits".as_ptr()),
+    Ptr::new(c"TruncateInt64ToInt32".as_ptr()),
+    Ptr::new(c"RoundFloat64ToInt32".as_ptr()),
+    Ptr::new(c"RoundInt32ToFloat32".as_ptr()),
+    Ptr::new(c"RoundInt64ToFloat32".as_ptr()),
+    Ptr::new(c"RoundInt64ToFloat64".as_ptr()),
+    Ptr::new(c"RoundUint32ToFloat32".as_ptr()),
+    Ptr::new(c"RoundUint64ToFloat32".as_ptr()),
+    Ptr::new(c"RoundUint64ToFloat64".as_ptr()),
+    Ptr::new(c"BitcastFloat32ToInt32".as_ptr()),
+    Ptr::new(c"BitcastFloat64ToInt64".as_ptr()),
+    Ptr::new(c"BitcastInt32ToFloat32".as_ptr()),
+    Ptr::new(c"BitcastInt64ToFloat64".as_ptr()),
+    Ptr::new(c"Float64ExtractLowWord32".as_ptr()),
+    Ptr::new(c"Float64ExtractHighWord32".as_ptr()),
+    Ptr::new(c"Float64InsertLowWord32".as_ptr()),
+    Ptr::new(c"Float64InsertHighWord32".as_ptr()),
+    Ptr::new(c"Word32Select".as_ptr()),
+    Ptr::new(c"Word64Select".as_ptr()),
+    Ptr::new(c"Float32Select".as_ptr()),
+    Ptr::new(c"Float64Select".as_ptr()),
+    Ptr::new(c"LoadStackCheckOffset".as_ptr()),
+    Ptr::new(c"LoadFramePointer".as_ptr()),
+    Ptr::new(c"LoadStackPointer".as_ptr()),
+    Ptr::new(c"SetStackPointer".as_ptr()),
+    Ptr::new(c"LoadParentFramePointer".as_ptr()),
+    Ptr::new(c"LoadRootRegister".as_ptr()),
+    Ptr::new(c"UnalignedLoad".as_ptr()),
+    Ptr::new(c"UnalignedStore".as_ptr()),
+    Ptr::new(c"Int32PairAdd".as_ptr()),
+    Ptr::new(c"Int32PairSub".as_ptr()),
+    Ptr::new(c"Int32PairMul".as_ptr()),
+    Ptr::new(c"Word32PairShl".as_ptr()),
+    Ptr::new(c"Word32PairShr".as_ptr()),
+    Ptr::new(c"Word32PairSar".as_ptr()),
+    Ptr::new(c"TrappingLoad".as_ptr()),
+    Ptr::new(c"TrappingStore".as_ptr()),
+    Ptr::new(c"LoadTrapOnNull".as_ptr()),
+    Ptr::new(c"StoreTrapOnNull".as_ptr()),
+    Ptr::new(c"MemoryBarrier".as_ptr()),
+    Ptr::new(c"SignExtendWord8ToInt32".as_ptr()),
+    Ptr::new(c"SignExtendWord16ToInt32".as_ptr()),
+    Ptr::new(c"SignExtendWord8ToInt64".as_ptr()),
+    Ptr::new(c"SignExtendWord16ToInt64".as_ptr()),
+    Ptr::new(c"SignExtendWord32ToInt64".as_ptr()),
+    Ptr::new(c"StackPointerGreaterThan".as_ptr()),
+    Ptr::new(c"TraceInstruction".as_ptr()),
+    Ptr::new(c"F64x2Splat".as_ptr()),
+    Ptr::new(c"F64x2ExtractLane".as_ptr()),
+    Ptr::new(c"F64x2ReplaceLane".as_ptr()),
+    Ptr::new(c"F64x2MoveLane".as_ptr()),
+    Ptr::new(c"F64x2Abs".as_ptr()),
+    Ptr::new(c"F64x2Neg".as_ptr()),
+    Ptr::new(c"F64x2Sqrt".as_ptr()),
+    Ptr::new(c"F64x2Add".as_ptr()),
+    Ptr::new(c"F64x2Sub".as_ptr()),
+    Ptr::new(c"F64x2Mul".as_ptr()),
+    Ptr::new(c"F64x2Div".as_ptr()),
+    Ptr::new(c"F64x2Min".as_ptr()),
+    Ptr::new(c"F64x2Max".as_ptr()),
+    Ptr::new(c"F64x2Eq".as_ptr()),
+    Ptr::new(c"F64x2Ne".as_ptr()),
+    Ptr::new(c"F64x2Lt".as_ptr()),
+    Ptr::new(c"F64x2Le".as_ptr()),
+    Ptr::new(c"F64x2Qfma".as_ptr()),
+    Ptr::new(c"F64x2Qfms".as_ptr()),
+    Ptr::new(c"F64x2Pmin".as_ptr()),
+    Ptr::new(c"F64x2Pmax".as_ptr()),
+    Ptr::new(c"F64x2Ceil".as_ptr()),
+    Ptr::new(c"F64x2Floor".as_ptr()),
+    Ptr::new(c"F64x2Trunc".as_ptr()),
+    Ptr::new(c"F64x2NearestInt".as_ptr()),
+    Ptr::new(c"F64x2ConvertLowI32x4S".as_ptr()),
+    Ptr::new(c"F64x2ConvertLowI32x4U".as_ptr()),
+    Ptr::new(c"F64x2PromoteLowF32x4".as_ptr()),
+    Ptr::new(c"F32x4Splat".as_ptr()),
+    Ptr::new(c"F32x4ExtractLane".as_ptr()),
+    Ptr::new(c"F32x4ReplaceLane".as_ptr()),
+    Ptr::new(c"F32x4MoveLane".as_ptr()),
+    Ptr::new(c"F32x4SConvertI32x4".as_ptr()),
+    Ptr::new(c"F32x4UConvertI32x4".as_ptr()),
+    Ptr::new(c"F32x4Abs".as_ptr()),
+    Ptr::new(c"F32x4Neg".as_ptr()),
+    Ptr::new(c"F32x4Sqrt".as_ptr()),
+    Ptr::new(c"F32x4Add".as_ptr()),
+    Ptr::new(c"F32x4Sub".as_ptr()),
+    Ptr::new(c"F32x4Mul".as_ptr()),
+    Ptr::new(c"F32x4Div".as_ptr()),
+    Ptr::new(c"F32x4Min".as_ptr()),
+    Ptr::new(c"F32x4Max".as_ptr()),
+    Ptr::new(c"F32x4Eq".as_ptr()),
+    Ptr::new(c"F32x4Ne".as_ptr()),
+    Ptr::new(c"F32x4Lt".as_ptr()),
+    Ptr::new(c"F32x4Le".as_ptr()),
+    Ptr::new(c"F32x4Gt".as_ptr()),
+    Ptr::new(c"F32x4Ge".as_ptr()),
+    Ptr::new(c"F32x4Qfma".as_ptr()),
+    Ptr::new(c"F32x4Qfms".as_ptr()),
+    Ptr::new(c"F32x4Pmin".as_ptr()),
+    Ptr::new(c"F32x4Pmax".as_ptr()),
+    Ptr::new(c"F32x4Ceil".as_ptr()),
+    Ptr::new(c"F32x4Floor".as_ptr()),
+    Ptr::new(c"F32x4Trunc".as_ptr()),
+    Ptr::new(c"F32x4NearestInt".as_ptr()),
+    Ptr::new(c"F32x4DemoteF64x2Zero".as_ptr()),
+    Ptr::new(c"F16x8Splat".as_ptr()),
+    Ptr::new(c"F16x8ExtractLane".as_ptr()),
+    Ptr::new(c"F16x8ReplaceLane".as_ptr()),
+    Ptr::new(c"F16x8MoveLane".as_ptr()),
+    Ptr::new(c"F16x8Abs".as_ptr()),
+    Ptr::new(c"F16x8Neg".as_ptr()),
+    Ptr::new(c"F16x8Sqrt".as_ptr()),
+    Ptr::new(c"F16x8Ceil".as_ptr()),
+    Ptr::new(c"F16x8Floor".as_ptr()),
+    Ptr::new(c"F16x8Trunc".as_ptr()),
+    Ptr::new(c"F16x8NearestInt".as_ptr()),
+    Ptr::new(c"F16x8Add".as_ptr()),
+    Ptr::new(c"F16x8Sub".as_ptr()),
+    Ptr::new(c"F16x8Mul".as_ptr()),
+    Ptr::new(c"F16x8Div".as_ptr()),
+    Ptr::new(c"F16x8Min".as_ptr()),
+    Ptr::new(c"F16x8Max".as_ptr()),
+    Ptr::new(c"F16x8Pmin".as_ptr()),
+    Ptr::new(c"F16x8Pmax".as_ptr()),
+    Ptr::new(c"F16x8Eq".as_ptr()),
+    Ptr::new(c"F16x8Ne".as_ptr()),
+    Ptr::new(c"F16x8Lt".as_ptr()),
+    Ptr::new(c"F16x8Le".as_ptr()),
+    Ptr::new(c"F16x8Gt".as_ptr()),
+    Ptr::new(c"F16x8Ge".as_ptr()),
+    Ptr::new(c"I16x8SConvertF16x8".as_ptr()),
+    Ptr::new(c"I16x8UConvertF16x8".as_ptr()),
+    Ptr::new(c"F16x8SConvertI16x8".as_ptr()),
+    Ptr::new(c"F16x8UConvertI16x8".as_ptr()),
+    Ptr::new(c"F16x8DemoteF32x4Zero".as_ptr()),
+    Ptr::new(c"F16x8DemoteF64x2Zero".as_ptr()),
+    Ptr::new(c"F32x4PromoteLowF16x8".as_ptr()),
+    Ptr::new(c"F16x8Qfma".as_ptr()),
+    Ptr::new(c"F16x8Qfms".as_ptr()),
+    Ptr::new(c"I64x2Splat".as_ptr()),
+    Ptr::new(c"I64x2SplatI32Pair".as_ptr()),
+    Ptr::new(c"I64x2ExtractLane".as_ptr()),
+    Ptr::new(c"I64x2ReplaceLane".as_ptr()),
+    Ptr::new(c"I64x2MoveLane".as_ptr()),
+    Ptr::new(c"I64x2ReplaceLaneI32Pair".as_ptr()),
+    Ptr::new(c"I64x2Abs".as_ptr()),
+    Ptr::new(c"I64x2Neg".as_ptr()),
+    Ptr::new(c"I64x2SConvertI32x4Low".as_ptr()),
+    Ptr::new(c"I64x2SConvertI32x4High".as_ptr()),
+    Ptr::new(c"I64x2UConvertI32x4Low".as_ptr()),
+    Ptr::new(c"I64x2UConvertI32x4High".as_ptr()),
+    Ptr::new(c"I64x2BitMask".as_ptr()),
+    Ptr::new(c"I64x2Shl".as_ptr()),
+    Ptr::new(c"I64x2ShrS".as_ptr()),
+    Ptr::new(c"I64x2Add".as_ptr()),
+    Ptr::new(c"I64x2Sub".as_ptr()),
+    Ptr::new(c"I64x2Mul".as_ptr()),
+    Ptr::new(c"I64x2Eq".as_ptr()),
+    Ptr::new(c"I64x2Ne".as_ptr()),
+    Ptr::new(c"I64x2GtS".as_ptr()),
+    Ptr::new(c"I64x2GeS".as_ptr()),
+    Ptr::new(c"I64x2ShrU".as_ptr()),
+    Ptr::new(c"I64x2ExtMulLowI32x4S".as_ptr()),
+    Ptr::new(c"I64x2ExtMulHighI32x4S".as_ptr()),
+    Ptr::new(c"I64x2ExtMulLowI32x4U".as_ptr()),
+    Ptr::new(c"I64x2ExtMulHighI32x4U".as_ptr()),
+    Ptr::new(c"I32x4Splat".as_ptr()),
+    Ptr::new(c"I32x4ExtractLane".as_ptr()),
+    Ptr::new(c"I32x4ReplaceLane".as_ptr()),
+    Ptr::new(c"I32x4MoveLane".as_ptr()),
+    Ptr::new(c"I32x4SConvertF32x4".as_ptr()),
+    Ptr::new(c"I32x4SConvertI16x8Low".as_ptr()),
+    Ptr::new(c"I32x4SConvertI16x8High".as_ptr()),
+    Ptr::new(c"I32x4Neg".as_ptr()),
+    Ptr::new(c"I32x4Shl".as_ptr()),
+    Ptr::new(c"I32x4ShrS".as_ptr()),
+    Ptr::new(c"I32x4Add".as_ptr()),
+    Ptr::new(c"I32x4Sub".as_ptr()),
+    Ptr::new(c"I32x4Mul".as_ptr()),
+    Ptr::new(c"I32x4MinS".as_ptr()),
+    Ptr::new(c"I32x4MaxS".as_ptr()),
+    Ptr::new(c"I32x4Eq".as_ptr()),
+    Ptr::new(c"I32x4Ne".as_ptr()),
+    Ptr::new(c"I32x4LtS".as_ptr()),
+    Ptr::new(c"I32x4LeS".as_ptr()),
+    Ptr::new(c"I32x4GtS".as_ptr()),
+    Ptr::new(c"I32x4GeS".as_ptr()),
+    Ptr::new(c"I32x4UConvertF32x4".as_ptr()),
+    Ptr::new(c"I32x4UConvertI16x8Low".as_ptr()),
+    Ptr::new(c"I32x4UConvertI16x8High".as_ptr()),
+    Ptr::new(c"I32x4ShrU".as_ptr()),
+    Ptr::new(c"I32x4MinU".as_ptr()),
+    Ptr::new(c"I32x4MaxU".as_ptr()),
+    Ptr::new(c"I32x4LtU".as_ptr()),
+    Ptr::new(c"I32x4LeU".as_ptr()),
+    Ptr::new(c"I32x4GtU".as_ptr()),
+    Ptr::new(c"I32x4GeU".as_ptr()),
+    Ptr::new(c"I32x4Abs".as_ptr()),
+    Ptr::new(c"I32x4BitMask".as_ptr()),
+    Ptr::new(c"I32x4DotI16x8S".as_ptr()),
+    Ptr::new(c"I32x4DotI8x16S".as_ptr()),
+    Ptr::new(c"I32x4AddPairwise".as_ptr()),
+    Ptr::new(c"I32x4ExtMulLowI16x8S".as_ptr()),
+    Ptr::new(c"I32x4ExtMulHighI16x8S".as_ptr()),
+    Ptr::new(c"I32x4ExtMulLowI16x8U".as_ptr()),
+    Ptr::new(c"I32x4ExtMulHighI16x8U".as_ptr()),
+    Ptr::new(c"I32x4ExtAddPairwiseI16x8S".as_ptr()),
+    Ptr::new(c"I32x4ExtAddPairwiseI16x8U".as_ptr()),
+    Ptr::new(c"I32x4TruncSatF64x2SZero".as_ptr()),
+    Ptr::new(c"I32x4TruncSatF64x2UZero".as_ptr()),
+    Ptr::new(c"I16x8Splat".as_ptr()),
+    Ptr::new(c"I16x8ExtractLaneU".as_ptr()),
+    Ptr::new(c"I16x8ExtractLaneS".as_ptr()),
+    Ptr::new(c"I16x8ReplaceLane".as_ptr()),
+    Ptr::new(c"I16x8MoveLane".as_ptr()),
+    Ptr::new(c"I16x8SConvertI8x16Low".as_ptr()),
+    Ptr::new(c"I16x8SConvertI8x16High".as_ptr()),
+    Ptr::new(c"I16x8Neg".as_ptr()),
+    Ptr::new(c"I16x8Shl".as_ptr()),
+    Ptr::new(c"I16x8ShrS".as_ptr()),
+    Ptr::new(c"I16x8SConvertI32x4".as_ptr()),
+    Ptr::new(c"I16x8Add".as_ptr()),
+    Ptr::new(c"I16x8AddSatS".as_ptr()),
+    Ptr::new(c"I16x8Sub".as_ptr()),
+    Ptr::new(c"I16x8SubSatS".as_ptr()),
+    Ptr::new(c"I16x8Mul".as_ptr()),
+    Ptr::new(c"I16x8MinS".as_ptr()),
+    Ptr::new(c"I16x8MaxS".as_ptr()),
+    Ptr::new(c"I16x8Eq".as_ptr()),
+    Ptr::new(c"I16x8Ne".as_ptr()),
+    Ptr::new(c"I16x8LtS".as_ptr()),
+    Ptr::new(c"I16x8LeS".as_ptr()),
+    Ptr::new(c"I16x8GtS".as_ptr()),
+    Ptr::new(c"I16x8GeS".as_ptr()),
+    Ptr::new(c"I16x8UConvertI8x16Low".as_ptr()),
+    Ptr::new(c"I16x8UConvertI8x16High".as_ptr()),
+    Ptr::new(c"I16x8ShrU".as_ptr()),
+    Ptr::new(c"I16x8UConvertI32x4".as_ptr()),
+    Ptr::new(c"I16x8AddSatU".as_ptr()),
+    Ptr::new(c"I16x8SubSatU".as_ptr()),
+    Ptr::new(c"I16x8MinU".as_ptr()),
+    Ptr::new(c"I16x8MaxU".as_ptr()),
+    Ptr::new(c"I16x8LtU".as_ptr()),
+    Ptr::new(c"I16x8LeU".as_ptr()),
+    Ptr::new(c"I16x8GtU".as_ptr()),
+    Ptr::new(c"I16x8GeU".as_ptr()),
+    Ptr::new(c"I16x8RoundingAverageU".as_ptr()),
+    Ptr::new(c"I16x8Q15MulRSatS".as_ptr()),
+    Ptr::new(c"I16x8Abs".as_ptr()),
+    Ptr::new(c"I16x8BitMask".as_ptr()),
+    Ptr::new(c"I16x8ExtMulLowI8x16S".as_ptr()),
+    Ptr::new(c"I16x8ExtMulHighI8x16S".as_ptr()),
+    Ptr::new(c"I16x8ExtMulLowI8x16U".as_ptr()),
+    Ptr::new(c"I16x8ExtMulHighI8x16U".as_ptr()),
+    Ptr::new(c"I16x8ExtAddPairwiseI8x16S".as_ptr()),
+    Ptr::new(c"I16x8ExtAddPairwiseI8x16U".as_ptr()),
+    Ptr::new(c"I8x16Splat".as_ptr()),
+    Ptr::new(c"I8x16ExtractLaneU".as_ptr()),
+    Ptr::new(c"I8x16ExtractLaneS".as_ptr()),
+    Ptr::new(c"I8x16ReplaceLane".as_ptr()),
+    Ptr::new(c"I8x16MoveLane".as_ptr()),
+    Ptr::new(c"I8x16SConvertI16x8".as_ptr()),
+    Ptr::new(c"I8x16Neg".as_ptr()),
+    Ptr::new(c"I8x16Shl".as_ptr()),
+    Ptr::new(c"I8x16ShrS".as_ptr()),
+    Ptr::new(c"I8x16Add".as_ptr()),
+    Ptr::new(c"I8x16AddSatS".as_ptr()),
+    Ptr::new(c"I8x16Sub".as_ptr()),
+    Ptr::new(c"I8x16SubSatS".as_ptr()),
+    Ptr::new(c"I8x16MinS".as_ptr()),
+    Ptr::new(c"I8x16MaxS".as_ptr()),
+    Ptr::new(c"I8x16Eq".as_ptr()),
+    Ptr::new(c"I8x16Ne".as_ptr()),
+    Ptr::new(c"I8x16LtS".as_ptr()),
+    Ptr::new(c"I8x16LeS".as_ptr()),
+    Ptr::new(c"I8x16GtS".as_ptr()),
+    Ptr::new(c"I8x16GeS".as_ptr()),
+    Ptr::new(c"I8x16UConvertI16x8".as_ptr()),
+    Ptr::new(c"I8x16AddSatU".as_ptr()),
+    Ptr::new(c"I8x16SubSatU".as_ptr()),
+    Ptr::new(c"I8x16ShrU".as_ptr()),
+    Ptr::new(c"I8x16MinU".as_ptr()),
+    Ptr::new(c"I8x16MaxU".as_ptr()),
+    Ptr::new(c"I8x16LtU".as_ptr()),
+    Ptr::new(c"I8x16LeU".as_ptr()),
+    Ptr::new(c"I8x16GtU".as_ptr()),
+    Ptr::new(c"I8x16GeU".as_ptr()),
+    Ptr::new(c"I8x16RoundingAverageU".as_ptr()),
+    Ptr::new(c"I8x16Popcnt".as_ptr()),
+    Ptr::new(c"I8x16Abs".as_ptr()),
+    Ptr::new(c"I8x16BitMask".as_ptr()),
+    Ptr::new(c"S128Zero".as_ptr()),
+    Ptr::new(c"S128Const".as_ptr()),
+    Ptr::new(c"S128Not".as_ptr()),
+    Ptr::new(c"S128And".as_ptr()),
+    Ptr::new(c"S128Or".as_ptr()),
+    Ptr::new(c"S128Xor".as_ptr()),
+    Ptr::new(c"S128Select".as_ptr()),
+    Ptr::new(c"S128AndNot".as_ptr()),
+    Ptr::new(c"I8x16Swizzle".as_ptr()),
+    Ptr::new(c"I8x16RelaxedLaneSelect".as_ptr()),
+    Ptr::new(c"I16x8RelaxedLaneSelect".as_ptr()),
+    Ptr::new(c"I32x4RelaxedLaneSelect".as_ptr()),
+    Ptr::new(c"I64x2RelaxedLaneSelect".as_ptr()),
+    Ptr::new(c"F32x4RelaxedMin".as_ptr()),
+    Ptr::new(c"F32x4RelaxedMax".as_ptr()),
+    Ptr::new(c"F64x2RelaxedMin".as_ptr()),
+    Ptr::new(c"F64x2RelaxedMax".as_ptr()),
+    Ptr::new(c"I32x4RelaxedTruncF32x4S".as_ptr()),
+    Ptr::new(c"I32x4RelaxedTruncF32x4U".as_ptr()),
+    Ptr::new(c"I32x4RelaxedTruncF64x2SZero".as_ptr()),
+    Ptr::new(c"I32x4RelaxedTruncF64x2UZero".as_ptr()),
+    Ptr::new(c"I16x8RelaxedQ15MulRS".as_ptr()),
+    Ptr::new(c"I16x8DotI8x16I7x16S".as_ptr()),
+    Ptr::new(c"I32x4DotI8x16I7x16AddS".as_ptr()),
+    Ptr::new(c"I8x16AddReduce".as_ptr()),
+    Ptr::new(c"I16x8AddReduce".as_ptr()),
+    Ptr::new(c"I32x4AddReduce".as_ptr()),
+    Ptr::new(c"I64x2AddReduce".as_ptr()),
+    Ptr::new(c"F32x4AddReduce".as_ptr()),
+    Ptr::new(c"F64x2AddReduce".as_ptr()),
+    Ptr::new(c"I8x16Shuffle".as_ptr()),
+    Ptr::new(c"I8x8Shuffle".as_ptr()),
+    Ptr::new(c"I8x4Shuffle".as_ptr()),
+    Ptr::new(c"I8x2Shuffle".as_ptr()),
+    Ptr::new(c"I8x1Shuffle".as_ptr()),
+    Ptr::new(c"V128AnyTrue".as_ptr()),
+    Ptr::new(c"I64x2AllTrue".as_ptr()),
+    Ptr::new(c"I32x4AllTrue".as_ptr()),
+    Ptr::new(c"I16x8AllTrue".as_ptr()),
+    Ptr::new(c"I8x16AllTrue".as_ptr()),
+    Ptr::new(c"LoadTransform".as_ptr()),
+    Ptr::new(c"LoadLane".as_ptr()),
+    Ptr::new(c"StoreLane".as_ptr()),
+    Ptr::new(c"JSEqual".as_ptr()),
+    Ptr::new(c"JSStrictEqual".as_ptr()),
+    Ptr::new(c"JSLessThan".as_ptr()),
+    Ptr::new(c"JSGreaterThan".as_ptr()),
+    Ptr::new(c"JSLessThanOrEqual".as_ptr()),
+    Ptr::new(c"JSGreaterThanOrEqual".as_ptr()),
+    Ptr::new(c"JSBitwiseOr".as_ptr()),
+    Ptr::new(c"JSBitwiseXor".as_ptr()),
+    Ptr::new(c"JSBitwiseAnd".as_ptr()),
+    Ptr::new(c"JSShiftLeft".as_ptr()),
+    Ptr::new(c"JSShiftRight".as_ptr()),
+    Ptr::new(c"JSShiftRightLogical".as_ptr()),
+    Ptr::new(c"JSAdd".as_ptr()),
+    Ptr::new(c"JSSubtract".as_ptr()),
+    Ptr::new(c"JSMultiply".as_ptr()),
+    Ptr::new(c"JSDivide".as_ptr()),
+    Ptr::new(c"JSModulus".as_ptr()),
+    Ptr::new(c"JSExponentiate".as_ptr()),
+    Ptr::new(c"JSHasInPrototypeChain".as_ptr()),
+    Ptr::new(c"JSInstanceOf".as_ptr()),
+    Ptr::new(c"JSOrdinaryHasInstance".as_ptr()),
+    Ptr::new(c"JSDecrement".as_ptr()),
+    Ptr::new(c"JSIncrement".as_ptr()),
+    Ptr::new(c"JSBitwiseNot".as_ptr()),
+    Ptr::new(c"JSNegate".as_ptr()),
+    Ptr::new(c"JSToLength".as_ptr()),
+    Ptr::new(c"JSToName".as_ptr()),
+    Ptr::new(c"JSToNumber".as_ptr()),
+    Ptr::new(c"JSToNumberConvertBigInt".as_ptr()),
+    Ptr::new(c"JSToBigInt".as_ptr()),
+    Ptr::new(c"JSToBigIntConvertNumber".as_ptr()),
+    Ptr::new(c"JSToNumeric".as_ptr()),
+    Ptr::new(c"JSToObject".as_ptr()),
+    Ptr::new(c"JSToString".as_ptr()),
+    Ptr::new(c"JSParseInt".as_ptr()),
+    Ptr::new(c"JSCloneObject".as_ptr()),
+    Ptr::new(c"JSCreate".as_ptr()),
+    Ptr::new(c"JSCreateArguments".as_ptr()),
+    Ptr::new(c"JSCreateArray".as_ptr()),
+    Ptr::new(c"JSCreateArrayFromIterable".as_ptr()),
+    Ptr::new(c"JSCreateArrayIterator".as_ptr()),
+    Ptr::new(c"JSCreateAsyncFunctionObject".as_ptr()),
+    Ptr::new(c"JSCreateBoundFunction".as_ptr()),
+    Ptr::new(c"JSCreateClosure".as_ptr()),
+    Ptr::new(c"JSCreateCollectionIterator".as_ptr()),
+    Ptr::new(c"JSCreateEmptyLiteralArray".as_ptr()),
+    Ptr::new(c"JSCreateEmptyLiteralObject".as_ptr()),
+    Ptr::new(c"JSCreateGeneratorObject".as_ptr()),
+    Ptr::new(c"JSCreateIterResultObject".as_ptr()),
+    Ptr::new(c"JSCreateKeyValueArray".as_ptr()),
+    Ptr::new(c"JSCreateLiteralArray".as_ptr()),
+    Ptr::new(c"JSCreateLiteralObject".as_ptr()),
+    Ptr::new(c"JSCreateLiteralRegExp".as_ptr()),
+    Ptr::new(c"JSCreateObject".as_ptr()),
+    Ptr::new(c"JSCreateStringWrapper".as_ptr()),
+    Ptr::new(c"JSCreatePromise".as_ptr()),
+    Ptr::new(c"JSCreateStringIterator".as_ptr()),
+    Ptr::new(c"JSCreateTypedArray".as_ptr()),
+    Ptr::new(c"JSGetTemplateObject".as_ptr()),
+    Ptr::new(c"JSLoadProperty".as_ptr()),
+    Ptr::new(c"JSLoadNamed".as_ptr()),
+    Ptr::new(c"JSLoadNamedFromSuper".as_ptr()),
+    Ptr::new(c"JSLoadGlobal".as_ptr()),
+    Ptr::new(c"JSSetKeyedProperty".as_ptr()),
+    Ptr::new(c"JSDefineKeyedOwnProperty".as_ptr()),
+    Ptr::new(c"JSSetNamedProperty".as_ptr()),
+    Ptr::new(c"JSSetPrototypeProperties".as_ptr()),
+    Ptr::new(c"JSDefineNamedOwnProperty".as_ptr()),
+    Ptr::new(c"JSStoreGlobal".as_ptr()),
+    Ptr::new(c"JSDefineKeyedOwnPropertyInLiteral".as_ptr()),
+    Ptr::new(c"JSStoreInArrayLiteral".as_ptr()),
+    Ptr::new(c"JSDeleteProperty".as_ptr()),
+    Ptr::new(c"JSHasProperty".as_ptr()),
+    Ptr::new(c"JSGetSuperConstructor".as_ptr()),
+    Ptr::new(c"JSFindNonDefaultConstructorOrConstruct".as_ptr()),
+    Ptr::new(c"JSHasContextExtension".as_ptr()),
+    Ptr::new(c"JSLoadContextNoCell".as_ptr()),
+    Ptr::new(c"JSLoadContext".as_ptr()),
+    Ptr::new(c"JSStoreContextNoCell".as_ptr()),
+    Ptr::new(c"JSStoreContext".as_ptr()),
+    Ptr::new(c"JSCreateFunctionContext".as_ptr()),
+    Ptr::new(c"JSCreateCatchContext".as_ptr()),
+    Ptr::new(c"JSCreateWithContext".as_ptr()),
+    Ptr::new(c"JSCreateBlockContext".as_ptr()),
+    Ptr::new(c"JSCall".as_ptr()),
+    Ptr::new(c"JSCallForwardVarargs".as_ptr()),
+    Ptr::new(c"JSCallWithArrayLike".as_ptr()),
+    Ptr::new(c"JSCallWithSpread".as_ptr()),
+    Ptr::new(c"JSWasmCall".as_ptr()),
+    Ptr::new(c"JSConstructForwardVarargs".as_ptr()),
+    Ptr::new(c"JSConstructForwardAllArgs".as_ptr()),
+    Ptr::new(c"JSConstruct".as_ptr()),
+    Ptr::new(c"JSConstructWithArrayLike".as_ptr()),
+    Ptr::new(c"JSConstructWithSpread".as_ptr()),
+    Ptr::new(c"JSAsyncFunctionAwait".as_ptr()),
+    Ptr::new(c"JSAsyncFunctionEnter".as_ptr()),
+    Ptr::new(c"JSAsyncFunctionReject".as_ptr()),
+    Ptr::new(c"JSAsyncFunctionResolve".as_ptr()),
+    Ptr::new(c"JSCallRuntime".as_ptr()),
+    Ptr::new(c"JSDetachContextCell".as_ptr()),
+    Ptr::new(c"JSForInEnumerate".as_ptr()),
+    Ptr::new(c"JSForInNext".as_ptr()),
+    Ptr::new(c"JSForInPrepare".as_ptr()),
+    Ptr::new(c"JSGetIterator".as_ptr()),
+    Ptr::new(c"JSForOfNext".as_ptr()),
+    Ptr::new(c"JSLoadMessage".as_ptr()),
+    Ptr::new(c"JSStoreMessage".as_ptr()),
+    Ptr::new(c"JSLoadModule".as_ptr()),
+    Ptr::new(c"JSStoreModule".as_ptr()),
+    Ptr::new(c"JSGetImportMeta".as_ptr()),
+    Ptr::new(c"JSGeneratorStore".as_ptr()),
+    Ptr::new(c"JSGeneratorRestoreContinuation".as_ptr()),
+    Ptr::new(c"JSGeneratorRestoreContextNoCell".as_ptr()),
+    Ptr::new(c"JSGeneratorRestoreRegister".as_ptr()),
+    Ptr::new(c"JSGeneratorRestoreInputOrDebugPos".as_ptr()),
+    Ptr::new(c"JSFulfillPromise".as_ptr()),
+    Ptr::new(c"JSPerformPromiseThen".as_ptr()),
+    Ptr::new(c"JSPromiseResolve".as_ptr()),
+    Ptr::new(c"JSRejectPromise".as_ptr()),
+    Ptr::new(c"JSResolvePromise".as_ptr()),
+    Ptr::new(c"JSStackCheck".as_ptr()),
+    Ptr::new(c"JSObjectIsArray".as_ptr()),
+    Ptr::new(c"JSRegExpTest".as_ptr()),
+    Ptr::new(c"JSDebugger".as_ptr()),
 ]);
 
 pub static OPCODES: rt::Const<[IrOpcodeValue; 1037]> = rt::Const::new([
@@ -2412,117 +2409,97 @@ pub struct IrOpcodeTestIsCommonOpcodeTest {
     pub base: Test,
 }
 
+rt::derives!(IrOpcodeTestIsCommonOpcodeTest, base: Test);
+
 impl IrOpcodeTestIsCommonOpcodeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         for opcode in rt::values_in(OPCODES.p()) {
             let mut opcode_done = false;
             while !opcode_done {
+                rt::local!(gtest_trace, ScopedTrace);
                 {
-                    rt::local!(gtest_trace, ScopedTrace);
+                    rt::object!(t = Message::construct());
+                    gtest_trace.construct_message(
+                        c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
+                        96,
+                        t.shl_i8_array::<7>(Ptr::new(rt::literal(b"opcode\0")))
+                            .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                            .shl_2(opcode),
+                    );
+                }
+                let _gtest_trace = rt::guard(gtest_trace);
+                while !opcode_done {
                     {
-                        rt::temp!(t, Message);
-                        ScopedTrace::construct_message(
-                            gtest_trace,
-                            c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                            96,
-                            Message::shl_2(
-                                Message::shl_i8_array(
-                                    Message::shl_i8_array(
-                                        {
-                                            Message::construct(t.p());
-                                            t.live()
-                                        },
-                                        rt::literal(b"opcode\0"),
-                                    ),
-                                    rt::literal(b" = \0"),
-                                ),
-                                opcode,
-                            ),
+                        expect_eq_2!(
+                            Ptr::to(&mut is_common_opcode(opcode)),
+                            Ptr::to(&mut IrOpcode::is_common_opcode(opcode)),
+                            bool,
+                            bool,
+                            c"IsCommonOpcode(opcode)",
+                            c"IrOpcode::IsCommonOpcode(opcode)",
+                            c"../../test/unittests/compiler/opcodes-unittest.cc",
+                            97
                         );
                     }
-                    let _gtest_trace = rt::guard(gtest_trace);
-                    while !opcode_done {
-                        {
-                            let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare(
-                                &raw mut gtest_ar,
-                                c"IsCommonOpcode(opcode)".as_ptr(),
-                                c"IrOpcode::IsCommonOpcode(opcode)".as_ptr(),
-                                &is_common_opcode(opcode),
-                                &IrOpcode::is_common_opcode(opcode),
-                            );
-                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                {
-                                    rt::temp!(t, Message);
-                                    rt::temp!(t_2, AssertHelper);
-                                    Message::construct(t.p());
-                                    let a = t.live() as *const Message;
-                                    AssertHelper::construct(
-                                        t_2.p(),
-                                        TestPartResultType::NonFatalFailure,
-                                        c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                                        97,
-                                        AssertionResult::failure_message(&raw const gtest_ar),
-                                    );
-                                    AssertHelper::assign(t_2.live(), a);
-                                }
-                            }
-                        }
-                        opcode_done = true;
-                    }
+                    opcode_done = true;
                 }
             }
         }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IsCommonOpcode".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"IrOpcodeTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"IsCommonOpcode".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    95,
                 ))
                 .0,
-                95,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
                 95,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
                 95,
             ),
-            UniquePtrIrOpcodeTestIsCommonOpcodeTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrIrOpcodeTestIsCommonOpcodeTest>(
                     TestFactoryImpl::<IrOpcodeTestIsCommonOpcodeTest>::new_ir_opcode_test_is_common_opcode_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl IrOpcodeTestIsCommonOpcodeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(IR_OPCODE_TEST_IS_COMMON_OPCODE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(IR_OPCODE_TEST_IS_COMMON_OPCODE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -2541,15 +2518,18 @@ pub static IR_OPCODE_TEST_IS_COMMON_OPCODE_TEST_VTABLE: rt::Const<(rt::VTable<Ir
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: IrOpcodeTestIsCommonOpcodeTestVtable {
-            destroy: IrOpcodeTestIsCommonOpcodeTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                IrOpcodeTestIsCommonOpcodeTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: IrOpcodeTestIsCommonOpcodeTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -2559,98 +2539,97 @@ pub struct IrOpcodeTestIsControlOpcodeTest {
     pub base: Test,
 }
 
+rt::derives!(IrOpcodeTestIsControlOpcodeTest, base: Test);
+
 impl IrOpcodeTestIsControlOpcodeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         for opcode in rt::values_in(OPCODES.p()) {
             let mut opcode_done = false;
             while !opcode_done {
+                rt::local!(gtest_trace, ScopedTrace);
                 {
-                    rt::local!(gtest_trace, ScopedTrace);
+                    rt::object!(t = Message::construct());
+                    gtest_trace.construct_message(
+                        c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
+                        102,
+                        t.shl_i8_array::<7>(Ptr::new(rt::literal(b"opcode\0")))
+                            .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                            .shl_2(opcode),
+                    );
+                }
+                let _gtest_trace = rt::guard(gtest_trace);
+                while !opcode_done {
                     {
-                        rt::temp!(t, Message);
-                        ScopedTrace::construct_message(
-                            gtest_trace,
-                            c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                            102,
-                            Message::shl_2(
-                                Message::shl_i8_array(
-                                    Message::shl_i8_array(
-                                        {
-                                            Message::construct(t.p());
-                                            t.live()
-                                        },
-                                        rt::literal(b"opcode\0"),
-                                    ),
-                                    rt::literal(b" = \0"),
-                                ),
-                                opcode,
-                            ),
-                        );
-                    }
-                    let _gtest_trace = rt::guard(gtest_trace);
-                    while !opcode_done {
-                        expect_eq!(
-                            t,
-                            &is_control_opcode(opcode),
-                            &IrOpcode::is_control_opcode(opcode),
+                        expect_eq_2!(
+                            Ptr::to(&mut is_control_opcode(opcode)),
+                            Ptr::to(&mut IrOpcode::is_control_opcode(opcode)),
+                            bool,
+                            bool,
                             c"IsControlOpcode(opcode)",
                             c"IrOpcode::IsControlOpcode(opcode)",
-                            c"../../test/unittests/compiler/opcodes-unittest.cc"
+                            c"../../test/unittests/compiler/opcodes-unittest.cc",
+                            103
                         );
-                        opcode_done = true;
                     }
+                    opcode_done = true;
                 }
             }
         }
     }
 }
 
-pub static IR_OPCODE_TEST_IS_CONTROL_OPCODE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static IR_OPCODE_TEST_IS_CONTROL_OPCODE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_ir_opcode_test_is_control_opcode_test_test_info() {
-    *IR_OPCODE_TEST_IS_CONTROL_OPCODE_TEST_TEST_INFO.start() = {
+    *IR_OPCODE_TEST_IS_CONTROL_OPCODE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IsControlOpcode".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"IrOpcodeTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"IsControlOpcode".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    101,
                 ))
                 .0,
-                101,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
                 101,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
                 101,
             ),
-            UniquePtrIrOpcodeTestIsControlOpcodeTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrIrOpcodeTestIsControlOpcodeTest>(
                     TestFactoryImpl::<IrOpcodeTestIsControlOpcodeTest>::new_ir_opcode_test_is_control_opcode_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl IrOpcodeTestIsControlOpcodeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(IR_OPCODE_TEST_IS_CONTROL_OPCODE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(IR_OPCODE_TEST_IS_CONTROL_OPCODE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -2670,15 +2649,18 @@ pub static IR_OPCODE_TEST_IS_CONTROL_OPCODE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: IrOpcodeTestIsControlOpcodeTestVtable {
-        destroy: IrOpcodeTestIsControlOpcodeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            IrOpcodeTestIsControlOpcodeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: IrOpcodeTestIsControlOpcodeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2688,117 +2670,97 @@ pub struct IrOpcodeTestIsJsOpcodeTest {
     pub base: Test,
 }
 
+rt::derives!(IrOpcodeTestIsJsOpcodeTest, base: Test);
+
 impl IrOpcodeTestIsJsOpcodeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         for opcode in rt::values_in(OPCODES.p()) {
             let mut opcode_done = false;
             while !opcode_done {
+                rt::local!(gtest_trace, ScopedTrace);
                 {
-                    rt::local!(gtest_trace, ScopedTrace);
+                    rt::object!(t = Message::construct());
+                    gtest_trace.construct_message(
+                        c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
+                        108,
+                        t.shl_i8_array::<7>(Ptr::new(rt::literal(b"opcode\0")))
+                            .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                            .shl_2(opcode),
+                    );
+                }
+                let _gtest_trace = rt::guard(gtest_trace);
+                while !opcode_done {
                     {
-                        rt::temp!(t, Message);
-                        ScopedTrace::construct_message(
-                            gtest_trace,
-                            c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                            108,
-                            Message::shl_2(
-                                Message::shl_i8_array(
-                                    Message::shl_i8_array(
-                                        {
-                                            Message::construct(t.p());
-                                            t.live()
-                                        },
-                                        rt::literal(b"opcode\0"),
-                                    ),
-                                    rt::literal(b" = \0"),
-                                ),
-                                opcode,
-                            ),
+                        expect_eq_2!(
+                            Ptr::to(&mut is_js_opcode(opcode)),
+                            Ptr::to(&mut IrOpcode::is_js_opcode(opcode)),
+                            bool,
+                            bool,
+                            c"IsJsOpcode(opcode)",
+                            c"IrOpcode::IsJsOpcode(opcode)",
+                            c"../../test/unittests/compiler/opcodes-unittest.cc",
+                            109
                         );
                     }
-                    let _gtest_trace = rt::guard(gtest_trace);
-                    while !opcode_done {
-                        {
-                            let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare(
-                                &raw mut gtest_ar,
-                                c"IsJsOpcode(opcode)".as_ptr(),
-                                c"IrOpcode::IsJsOpcode(opcode)".as_ptr(),
-                                &is_js_opcode(opcode),
-                                &IrOpcode::is_js_opcode(opcode),
-                            );
-                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                {
-                                    rt::temp!(t, Message);
-                                    rt::temp!(t_2, AssertHelper);
-                                    Message::construct(t.p());
-                                    let a = t.live() as *const Message;
-                                    AssertHelper::construct(
-                                        t_2.p(),
-                                        TestPartResultType::NonFatalFailure,
-                                        c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                                        109,
-                                        AssertionResult::failure_message(&raw const gtest_ar),
-                                    );
-                                    AssertHelper::assign(t_2.live(), a);
-                                }
-                            }
-                        }
-                        opcode_done = true;
-                    }
+                    opcode_done = true;
                 }
             }
         }
     }
 }
 
-pub static IR_OPCODE_TEST_IS_JS_OPCODE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static IR_OPCODE_TEST_IS_JS_OPCODE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_ir_opcode_test_is_js_opcode_test_test_info() {
-    *IR_OPCODE_TEST_IS_JS_OPCODE_TEST_TEST_INFO.start() = {
+    *IR_OPCODE_TEST_IS_JS_OPCODE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IsJsOpcode".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"IrOpcodeTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"IsJsOpcode".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    107,
                 ))
                 .0,
-                107,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
                 107,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
                 107,
             ),
-            UniquePtrIrOpcodeTestIsJsOpcodeTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrIrOpcodeTestIsJsOpcodeTest>(
                     TestFactoryImpl::<IrOpcodeTestIsJsOpcodeTest>::new_ir_opcode_test_is_js_opcode_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl IrOpcodeTestIsJsOpcodeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(IR_OPCODE_TEST_IS_JS_OPCODE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(IR_OPCODE_TEST_IS_JS_OPCODE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -2817,15 +2779,18 @@ pub static IR_OPCODE_TEST_IS_JS_OPCODE_TEST_VTABLE: rt::Const<(rt::VTable<IrOpco
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: IrOpcodeTestIsJsOpcodeTestVtable {
-            destroy: IrOpcodeTestIsJsOpcodeTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                IrOpcodeTestIsJsOpcodeTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: IrOpcodeTestIsJsOpcodeTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -2835,117 +2800,97 @@ pub struct IrOpcodeTestIsConstantOpcodeTest {
     pub base: Test,
 }
 
+rt::derives!(IrOpcodeTestIsConstantOpcodeTest, base: Test);
+
 impl IrOpcodeTestIsConstantOpcodeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         for opcode in rt::values_in(OPCODES.p()) {
             let mut opcode_done = false;
             while !opcode_done {
+                rt::local!(gtest_trace, ScopedTrace);
                 {
-                    rt::local!(gtest_trace, ScopedTrace);
+                    rt::object!(t = Message::construct());
+                    gtest_trace.construct_message(
+                        c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
+                        114,
+                        t.shl_i8_array::<7>(Ptr::new(rt::literal(b"opcode\0")))
+                            .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                            .shl_2(opcode),
+                    );
+                }
+                let _gtest_trace = rt::guard(gtest_trace);
+                while !opcode_done {
                     {
-                        rt::temp!(t, Message);
-                        ScopedTrace::construct_message(
-                            gtest_trace,
-                            c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                            114,
-                            Message::shl_2(
-                                Message::shl_i8_array(
-                                    Message::shl_i8_array(
-                                        {
-                                            Message::construct(t.p());
-                                            t.live()
-                                        },
-                                        rt::literal(b"opcode\0"),
-                                    ),
-                                    rt::literal(b" = \0"),
-                                ),
-                                opcode,
-                            ),
+                        expect_eq_2!(
+                            Ptr::to(&mut is_constant_opcode(opcode)),
+                            Ptr::to(&mut IrOpcode::is_constant_opcode(opcode)),
+                            bool,
+                            bool,
+                            c"IsConstantOpcode(opcode)",
+                            c"IrOpcode::IsConstantOpcode(opcode)",
+                            c"../../test/unittests/compiler/opcodes-unittest.cc",
+                            115
                         );
                     }
-                    let _gtest_trace = rt::guard(gtest_trace);
-                    while !opcode_done {
-                        {
-                            let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare(
-                                &raw mut gtest_ar,
-                                c"IsConstantOpcode(opcode)".as_ptr(),
-                                c"IrOpcode::IsConstantOpcode(opcode)".as_ptr(),
-                                &is_constant_opcode(opcode),
-                                &IrOpcode::is_constant_opcode(opcode),
-                            );
-                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                {
-                                    rt::temp!(t, Message);
-                                    rt::temp!(t_2, AssertHelper);
-                                    Message::construct(t.p());
-                                    let a = t.live() as *const Message;
-                                    AssertHelper::construct(
-                                        t_2.p(),
-                                        TestPartResultType::NonFatalFailure,
-                                        c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                                        115,
-                                        AssertionResult::failure_message(&raw const gtest_ar),
-                                    );
-                                    AssertHelper::assign(t_2.live(), a);
-                                }
-                            }
-                        }
-                        opcode_done = true;
-                    }
+                    opcode_done = true;
                 }
             }
         }
     }
 }
 
-pub static IR_OPCODE_TEST_IS_CONSTANT_OPCODE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static IR_OPCODE_TEST_IS_CONSTANT_OPCODE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_ir_opcode_test_is_constant_opcode_test_test_info() {
-    *IR_OPCODE_TEST_IS_CONSTANT_OPCODE_TEST_TEST_INFO.start() = {
+    *IR_OPCODE_TEST_IS_CONSTANT_OPCODE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IsConstantOpcode".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"IrOpcodeTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"IsConstantOpcode".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    113,
                 ))
                 .0,
-                113,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
                 113,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
                 113,
             ),
-            UniquePtrIrOpcodeTestIsConstantOpcodeTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrIrOpcodeTestIsConstantOpcodeTest>(
                     TestFactoryImpl::<IrOpcodeTestIsConstantOpcodeTest>::new_ir_opcode_test_is_constant_opcode_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl IrOpcodeTestIsConstantOpcodeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(IR_OPCODE_TEST_IS_CONSTANT_OPCODE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(IR_OPCODE_TEST_IS_CONSTANT_OPCODE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -2965,15 +2910,18 @@ pub static IR_OPCODE_TEST_IS_CONSTANT_OPCODE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: IrOpcodeTestIsConstantOpcodeTestVtable {
-        destroy: IrOpcodeTestIsConstantOpcodeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            IrOpcodeTestIsConstantOpcodeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: IrOpcodeTestIsConstantOpcodeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2983,118 +2931,98 @@ pub struct IrOpcodeTestIsComparisonOpcodeTest {
     pub base: Test,
 }
 
+rt::derives!(IrOpcodeTestIsComparisonOpcodeTest, base: Test);
+
 impl IrOpcodeTestIsComparisonOpcodeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         for opcode in rt::values_in(OPCODES.p()) {
             let mut opcode_done = false;
             while !opcode_done {
+                rt::local!(gtest_trace, ScopedTrace);
                 {
-                    rt::local!(gtest_trace, ScopedTrace);
+                    rt::object!(t = Message::construct());
+                    gtest_trace.construct_message(
+                        c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
+                        120,
+                        t.shl_i8_array::<7>(Ptr::new(rt::literal(b"opcode\0")))
+                            .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                            .shl_2(opcode),
+                    );
+                }
+                let _gtest_trace = rt::guard(gtest_trace);
+                while !opcode_done {
                     {
-                        rt::temp!(t, Message);
-                        ScopedTrace::construct_message(
-                            gtest_trace,
-                            c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                            120,
-                            Message::shl_2(
-                                Message::shl_i8_array(
-                                    Message::shl_i8_array(
-                                        {
-                                            Message::construct(t.p());
-                                            t.live()
-                                        },
-                                        rt::literal(b"opcode\0"),
-                                    ),
-                                    rt::literal(b" = \0"),
-                                ),
-                                opcode,
-                            ),
+                        expect_eq_2!(
+                            Ptr::to(&mut is_comparison_opcode(opcode)),
+                            Ptr::to(&mut IrOpcode::is_comparison_opcode(opcode)),
+                            bool,
+                            bool,
+                            c"IsComparisonOpcode(opcode)",
+                            c"IrOpcode::IsComparisonOpcode(opcode)",
+                            c"../../test/unittests/compiler/opcodes-unittest.cc",
+                            121
                         );
                     }
-                    let _gtest_trace = rt::guard(gtest_trace);
-                    while !opcode_done {
-                        {
-                            let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare(
-                                &raw mut gtest_ar,
-                                c"IsComparisonOpcode(opcode)".as_ptr(),
-                                c"IrOpcode::IsComparisonOpcode(opcode)".as_ptr(),
-                                &is_comparison_opcode(opcode),
-                                &IrOpcode::is_comparison_opcode(opcode),
-                            );
-                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                {
-                                    rt::temp!(t, Message);
-                                    rt::temp!(t_2, AssertHelper);
-                                    Message::construct(t.p());
-                                    let a = t.live() as *const Message;
-                                    AssertHelper::construct(
-                                        t_2.p(),
-                                        TestPartResultType::NonFatalFailure,
-                                        c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                                        121,
-                                        AssertionResult::failure_message(&raw const gtest_ar),
-                                    );
-                                    AssertHelper::assign(t_2.live(), a);
-                                }
-                            }
-                        }
-                        opcode_done = true;
-                    }
+                    opcode_done = true;
                 }
             }
         }
     }
 }
 
-pub static IR_OPCODE_TEST_IS_COMPARISON_OPCODE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static IR_OPCODE_TEST_IS_COMPARISON_OPCODE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_ir_opcode_test_is_comparison_opcode_test_test_info() {
-    *IR_OPCODE_TEST_IS_COMPARISON_OPCODE_TEST_TEST_INFO.start() = {
+    *IR_OPCODE_TEST_IS_COMPARISON_OPCODE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IsComparisonOpcode".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"IrOpcodeTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"IsComparisonOpcode".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    119,
                 ))
                 .0,
-                119,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
                 119,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
                 119,
             ),
-            UniquePtrIrOpcodeTestIsComparisonOpcodeTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrIrOpcodeTestIsComparisonOpcodeTest>(
                     TestFactoryImpl::<IrOpcodeTestIsComparisonOpcodeTest>::new_ir_opcode_test_is_comparison_opcode_test(
                     ),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl IrOpcodeTestIsComparisonOpcodeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(IR_OPCODE_TEST_IS_COMPARISON_OPCODE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(IR_OPCODE_TEST_IS_COMPARISON_OPCODE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -3114,15 +3042,18 @@ pub static IR_OPCODE_TEST_IS_COMPARISON_OPCODE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: IrOpcodeTestIsComparisonOpcodeTestVtable {
-        destroy: IrOpcodeTestIsComparisonOpcodeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            IrOpcodeTestIsComparisonOpcodeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: IrOpcodeTestIsComparisonOpcodeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3132,118 +3063,96 @@ pub struct IrOpcodeTestMnemonicTest {
     pub base: Test,
 }
 
+rt::derives!(IrOpcodeTestMnemonicTest, base: Test);
+
 impl IrOpcodeTestMnemonicTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         for opcode in rt::values_in(OPCODES.p()) {
             let mut opcode_done = false;
             while !opcode_done {
+                rt::local!(gtest_trace, ScopedTrace);
                 {
-                    rt::local!(gtest_trace, ScopedTrace);
+                    rt::object!(t = Message::construct());
+                    gtest_trace.construct_message(
+                        c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
+                        126,
+                        t.shl_i8_array::<7>(Ptr::new(rt::literal(b"opcode\0")))
+                            .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                            .shl_2(opcode),
+                    );
+                }
+                let _gtest_trace = rt::guard(gtest_trace);
+                while !opcode_done {
                     {
-                        rt::temp!(t, Message);
-                        ScopedTrace::construct_message(
-                            gtest_trace,
-                            c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                            126,
-                            Message::shl_2(
-                                Message::shl_i8_array(
-                                    Message::shl_i8_array(
-                                        {
-                                            Message::construct(t.p());
-                                            t.live()
-                                        },
-                                        rt::literal(b"opcode\0"),
-                                    ),
-                                    rt::literal(b" = \0"),
-                                ),
-                                opcode,
-                            ),
+                        expect_streq_2!(
+                            *MNEMONICS.p().cast::<Ptr<i8>>().offset(opcode as isize),
+                            IrOpcode::mnemonic(opcode),
+                            c"kMnemonics[opcode]",
+                            c"IrOpcode::Mnemonic(opcode)",
+                            c"../../test/unittests/compiler/opcodes-unittest.cc",
+                            127
                         );
                     }
-                    let _gtest_trace = rt::guard(gtest_trace);
-                    while !opcode_done {
-                        {
-                            let mut gtest_ar = rt::room!(AssertionResult);
-                            cmp_helper_streq(
-                                &raw mut gtest_ar,
-                                c"kMnemonics[opcode]".as_ptr(),
-                                c"IrOpcode::Mnemonic(opcode)".as_ptr(),
-                                *(MNEMONICS.p() as *const *const i8).offset(opcode as isize),
-                                IrOpcode::mnemonic(opcode),
-                            );
-                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                {
-                                    rt::temp!(t, Message);
-                                    rt::temp!(t_2, AssertHelper);
-                                    Message::construct(t.p());
-                                    let a = t.live() as *const Message;
-                                    AssertHelper::construct(
-                                        t_2.p(),
-                                        TestPartResultType::NonFatalFailure,
-                                        c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                                        127,
-                                        AssertionResult::failure_message(&raw const gtest_ar),
-                                    );
-                                    AssertHelper::assign(t_2.live(), a);
-                                }
-                            }
-                        }
-                        opcode_done = true;
-                    }
+                    opcode_done = true;
                 }
             }
         }
     }
 }
 
-pub static IR_OPCODE_TEST_MNEMONIC_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static IR_OPCODE_TEST_MNEMONIC_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_ir_opcode_test_mnemonic_test_test_info() {
-    *IR_OPCODE_TEST_MNEMONIC_TEST_TEST_INFO.start() = {
+    *IR_OPCODE_TEST_MNEMONIC_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"IrOpcodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Mnemonic".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"IrOpcodeTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Mnemonic".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    125,
                 ))
                 .0,
-                125,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
                 125,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/opcodes-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/opcodes-unittest.cc".p(),
                 125,
             ),
-            UniquePtrIrOpcodeTestMnemonicTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrIrOpcodeTestMnemonicTest>(TestFactoryImpl::<
                     IrOpcodeTestMnemonicTest,
                 >::new_ir_opcode_test_mnemonic_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl IrOpcodeTestMnemonicTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(IR_OPCODE_TEST_MNEMONIC_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(IR_OPCODE_TEST_MNEMONIC_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -3262,14 +3171,17 @@ pub static IR_OPCODE_TEST_MNEMONIC_TEST_VTABLE: rt::Const<(rt::VTable<IrOpcodeTe
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: IrOpcodeTestMnemonicTestVtable {
-            destroy: IrOpcodeTestMnemonicTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                IrOpcodeTestMnemonicTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: IrOpcodeTestMnemonicTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

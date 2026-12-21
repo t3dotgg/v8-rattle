@@ -21,6 +21,12 @@ extern transitioning macro
     RegExpBuiltinsAssembler::RegExpReplaceGlobalSimpleString(
         implicit context: Context)(JSRegExp, String, RegExpData, String):
         String;
+extern transitioning macro
+    RegExpBuiltinsAssembler::RegExpReplaceOnceSimpleString(
+        implicit context: Context)(JSRegExp, String, RegExpData, String):
+        String;
+extern macro RegExpBuiltinsAssembler::HasDollarSign(implicit context: Context)(
+    String): bool;
 
 // matchesCapacity is the length of the matchesElements FixedArray, and
 // matchesElements is allowed to contain holes at the end.
@@ -138,36 +144,24 @@ transitioning macro RegExpReplaceFastString(
   // The fast path is reached only if {receiver} is an unmodified JSRegExp
   // instance, {replace_value} is non-callable, and ToString({replace_value})
   // does not contain '$', i.e. we're doing a simple string replacement.
-  let result: String = kEmptyString;
-  let unicode: bool = false;
-  const replaceLength: Smi = replaceString.length_smi;
   const fastRegexp = UnsafeCast<FastJSRegExp>(regexp);
-  const global: bool = fastRegexp.global;
+  const data: RegExpData =
+      LoadRegExpDataFromObject(fastRegexp, kJSRegExpRegExpDataOffset);
 
-  if (global) {
-    unicode = fastRegexp.unicode || fastRegexp.unicodeSets;
-    fastRegexp.lastIndex = 0;
-
-    const data: RegExpData =
-        LoadRegExpDataFromObject(fastRegexp, kJSRegExpRegExpDataOffset);
-    return RegExpReplaceGlobalSimpleString(regexp, string, data, replaceString);
+  if (fastRegexp.global) {
+    return RegExpReplaceGlobalSimpleString(
+        fastRegexp, string, data, replaceString);
   }
 
-  dcheck(!global);
+  if (FastFlagGetter(fastRegexp, Flag::kSticky)) deferred {
+      const match: RegExpMatchInfo =
+          RegExpPrototypeExecBodyWithoutResultFast(regexp, string)
+          otherwise return string;
+      return SubString(string, 0, match.GetStartOfCapture(0)) + replaceString +
+          SubString(string, match.GetEndOfCapture(0), string.length_smi);
+    }
 
-  const match: RegExpMatchInfo =
-      RegExpPrototypeExecBodyWithoutResultFast(regexp, string)
-      otherwise return string;
-  const matchStart: Smi = match.GetStartOfCapture(0);
-  const matchEnd: Smi = match.GetEndOfCapture(0);
-
-  // TODO(jgruber): We could skip many of the checks that using SubString
-  // here entails.
-  result = result + SubString(string, 0, matchStart);
-
-  if (replaceLength != 0) result = result + replaceString;
-
-  return result + SubString(string, matchEnd, string.length_smi);
+  return RegExpReplaceOnceSimpleString(fastRegexp, string, data, replaceString);
 }
 
 transitioning builtin RegExpReplace(
@@ -177,32 +171,34 @@ transitioning builtin RegExpReplace(
   // from Torque.
   dcheck(Is<FastJSRegExp>(regexp));
 
-  // 2. Is {replace_value} callable?
-  typeswitch (replaceValue) {
-    case (replaceFn: Callable): {
-      return regexp.global ?
-          RegExpReplaceFastGlobalCallable(regexp, string, replaceFn) :
-          StringReplaceNonGlobalRegExpWithFunction(string, regexp, replaceFn);
-    }
-    case (JSAny): {
-      const stableRegexp: JSRegExp = regexp;
-      const replaceString: String = ToString_Inline(replaceValue);
-
-      try {
+  const stableRegexp: JSRegExp = regexp;
+  try {
+    typeswitch (replaceValue) {
+      case (replaceString: String): {
+        goto IfString(replaceString);
+      }
+      // 2. Is {replace_value} callable?
+      case (replaceFn: Callable): {
+        return regexp.global ?
+            RegExpReplaceFastGlobalCallable(regexp, string, replaceFn) :
+            StringReplaceNonGlobalRegExpWithFunction(string, regexp, replaceFn);
+      }
+      case (JSAny): {
+        const replaceString: String = ToString_Inline(replaceValue);
         // ToString(replaceValue) could potentially change the shape of the
         // RegExp object. Recheck that we are still on the fast path and bail
         // to runtime otherwise.
-        const fastRegexp = Cast<FastJSRegExp>(stableRegexp) otherwise Runtime;
-        if (StringIndexOf(
-                replaceString, SingleCharacterStringConstant('$'), 0) != -1) {
-          goto Runtime;
-        }
-
-        return RegExpReplaceFastString(fastRegexp, string, replaceString);
-      } label Runtime deferred {
-        return RegExpReplaceRT(context, stableRegexp, string, replaceString);
+        Cast<FastJSRegExp>(stableRegexp)
+            otherwise return RegExpReplaceRT(
+            context, stableRegexp, string, replaceString);
+        goto IfString(replaceString);
       }
     }
+  } label IfString(replaceString: String) {
+    if (HasDollarSign(replaceString)) deferred {
+        return RegExpReplaceRT(context, stableRegexp, string, replaceString);
+      }
+    return RegExpReplaceFastString(stableRegexp, string, replaceString);
   }
 }
 

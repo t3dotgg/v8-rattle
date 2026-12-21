@@ -11,27 +11,27 @@
 
 use crate::copies::lib::istream::{basic_istream_sentry, istream};
 use crate::lib::ios::{ios, ios_base};
-use crate::lib::streambuf::streambuf;
+use rt::{Place as _, Ptr, Text as _};
 
 impl istream {
-    pub unsafe fn read(this: *mut Self, __s: *mut i8, __n: isize) -> *mut Self {
+    pub unsafe fn read(&self, __s: Ptr<i8>, __n: isize) -> Ptr<Self> {
         let mut state = ios_base::GOODBIT;
-        (*this).__gc = 0;
-        let sen: basic_istream_sentry = basic_istream_sentry::new(this, true);
-        if basic_istream_sentry::to_bool(&raw const sen) {
+        self.m().__gc = 0;
+        let sen: basic_istream_sentry = basic_istream_sentry::new(self.p(), true);
+        if sen.to_bool() {
             'tried: {
                 'caught: {
                     rt::tried!();
-                    (*this).__gc = streambuf::sgetn(ios::rdbuf(rt::virtual_base::<Self, ios>(this, -3)), __s, __n);
-                    if (*this).__gc != __n {
+                    self.m().__gc = rt::virtual_base::<Self, ios>(self.p(), -3).rdbuf().sgetn(__s, __n);
+                    if self.__gc != __n {
                         state |= ios_base::FAILBIT | ios_base::EOFBIT;
                     }
                     break 'tried;
                 }
                 if let Some(caught) = rt::caught_any() {
                     state |= ios_base::BADBIT;
-                    ios_base::__setstate_nothrow(rt::virtual_base::<Self, ios_base>(this, -3), state);
-                    if (ios::exceptions(rt::virtual_base::<Self, ios>(this, -3)) & ios_base::BADBIT) != 0 {
+                    rt::virtual_base::<Self, ios_base>(self.p(), -3).__setstate_nothrow(state);
+                    if (rt::virtual_base::<Self, ios>(self.p(), -3).exceptions() & ios_base::BADBIT) != 0 {
                         rt::throw_again();
                         return rt::nothing();
                     }
@@ -40,7 +40,7 @@ impl istream {
         } else {
             state |= ios_base::FAILBIT;
         }
-        ios::setstate(rt::virtual_base::<Self, ios>(this, -3), state);
-        this
+        rt::virtual_base::<Self, ios>(self.p(), -3).setstate(state);
+        self.p()
     }
 }

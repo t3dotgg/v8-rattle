@@ -4,6 +4,8 @@
 //
 // From src/tracing/trace-event-no-perfetto.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StaticString {
@@ -12,7 +14,7 @@ pub struct StaticString {
 
 impl StaticString {
     #[inline]
-    pub unsafe fn new(p1: *const i8) -> Self { Self { _empty: 0 } }
+    pub unsafe fn new(p1: Ptr<i8>) -> Self { Self { _empty: 0 } }
 }
 
 #[repr(C)]
@@ -26,8 +28,8 @@ impl NamedTrack {
     pub unsafe fn new<T: Copy>(name: T) -> Self { Self { _empty: 0 } }
 
     #[inline]
-    pub unsafe fn from_pointer(name: *const i8, ptr: *const rt::c_void) -> Self { rt::zeroed!(Self) }
+    pub unsafe fn from_pointer(name: Ptr<i8>, ptr: Ptr<rt::c_void>) -> Self { rt::zeroed!(Self) }
 
     #[inline]
-    pub unsafe fn disable_sibling_merge(this: *mut Self) -> Self { *this }
+    pub unsafe fn disable_sibling_merge(&self) -> Self { *self }
 }

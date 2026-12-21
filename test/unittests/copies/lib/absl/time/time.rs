@@ -67,6 +67,7 @@ use crate::lib::absl::strings::internal::stringify_sink;
 use crate::lib::absl::time::time::{Duration, TICKS_PER_NANOSECOND, from_int64_ratio, make_normalized_duration};
 use crate::lib::ratio::ratio;
 use crate::lib::string::string;
+use rt::{Place as _, Ptr, Text as _};
 
 impl Duration {
     /// Overloads that forward to either the int64_t or double overloads above.
@@ -77,31 +78,31 @@ impl Duration {
     /// returned as either the resolution or zero.  In particular, `d / 2.0`
     /// can produce `d` when it is the resolution and "even".
     #[inline]
-    pub unsafe fn mul_assign(this: *mut Self, r: i32) -> *mut Self {
+    pub unsafe fn mul_assign(&self, r: i32) -> Ptr<Self> {
         let x = r as isize;
-        mul_assign(this, x)
+        Ptr::new(mul_assign(self.p().raw(), x))
     }
 
     #[inline]
-    pub unsafe fn div_assign(this: *mut Self, r: usize) -> *mut Self {
+    pub unsafe fn div_assign(&self, r: usize) -> Ptr<Self> {
         let x = r as isize;
-        div_assign(this, x)
+        Ptr::new(div_assign(self.p().raw(), x))
     }
 
     #[inline]
-    pub unsafe fn mul_assign_f32(this: *mut Self, r: f32) -> *mut Self {
+    pub unsafe fn mul_assign_f32(&self, r: f32) -> Ptr<Self> {
         let x = r as f64;
-        mul_assign_f64(this, x)
+        Ptr::new(mul_assign_f64(self.p().raw(), x))
     }
 }
 
 /// Multiplicative Operators
 /// Integer operands must be representable as int64_t.
-pub unsafe fn mul(mut lhs: Duration, rhs: i32) -> Duration { *Duration::mul_assign(&raw mut lhs, rhs) }
+pub unsafe fn mul(lhs: Duration, rhs: i32) -> Duration { *lhs.mul_assign(rhs) }
 
-pub unsafe fn mul_f32(lhs: f32, mut rhs: Duration) -> Duration { *Duration::mul_assign_f32(&raw mut rhs, lhs) }
+pub unsafe fn mul_f32(lhs: f32, rhs: Duration) -> Duration { *rhs.mul_assign_f32(lhs) }
 
-pub unsafe fn div(mut lhs: Duration, rhs: usize) -> Duration { *Duration::div_assign(&raw mut lhs, rhs) }
+pub unsafe fn div(lhs: Duration, rhs: usize) -> Duration { *lhs.div_assign(rhs) }
 
 #[inline]
 pub unsafe fn seconds_i32(n: i32) -> Duration { from_int64(n as isize, ratio::<1, 1> { _empty: 0 }) }
@@ -113,20 +114,21 @@ pub unsafe fn seconds_isize(n: isize) -> Duration { from_int64(n, ratio::<1, 1> 
 pub unsafe fn minutes(n: i32) -> Duration { from_int64_ratio(n as isize, ratio::<60, 1> { _empty: 0 }) }
 
 /// Support for str_format(), str_cat() etc.
-pub unsafe fn absl_stringify(sink: *mut StringifySink, d: Duration) {
-    {
-        rt::temp!(t, string);
-        format_duration(t.p(), d);
-        StringifySink::append(sink, string::to_basic_string_view(t.live()));
-    }
+pub unsafe fn absl_stringify(sink: Ptr<StringifySink>, d: Duration) {
+    rt::temp!(t, string);
+    sink.append(
+        ({
+            format_duration(t.p().raw(), d);
+            t.live()
+        })
+        .to_basic_string_view(),
+    );
 }
 
-pub unsafe fn absl_stringify_2(sink: *mut stringify_sink::StringifySink, d: Duration) {
-    {
-        rt::temp!(t, string);
-        format_duration(t.p(), d);
-        append(sink, string::to_basic_string_view(t.live()));
-    }
+pub unsafe fn absl_stringify_2(sink: Ptr<stringify_sink::StringifySink>, d: Duration) {
+    rt::temp!(t, string);
+    format_duration(t.p().raw(), d);
+    append(sink.raw(), rt::same_bytes(t.live().to_basic_string_view()));
 }
 
 #[inline]

@@ -14,41 +14,26 @@
 //
 // From third_party/abseil-cpp/absl/functional/internal/function_ref.h
 
-use crate::lib::absl::strings::cord::Cord;
+use crate::lib::algorithm::InvokeHashEqHash;
 use crate::lib::functional::{
-    invoke, invoke_4, invoke_5, invoke_8, invoke_move, invoke_ref, invoke_string_view_run_command_closure,
+    Invoke, InvokeExecuteMainThreadWhileParkedClosure, InvokeGetBufferSizeAndAlignmentForClosure,
+    InvokePrintCorpusValueClosure, invoke, invoke_5, invoke_6, invoke_move, invoke_ref,
 };
-use crate::lib::string_view::string_view;
-use crate::lib::type_traits::{CallWithArgs, CallWithIndex, CallWithMin, CallWithSeed, CallWithTest, Call_2, Call_5};
-use crate::src::baseline::baseline_compiler;
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::HashKey;
-use crate::third_party::abseil_cpp::absl::container::internal::hashtable_control_bytes::ctrl_t;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::AssertHashEqConsistentImplClosure;
-use crate::third_party::abseil_cpp::absl::status::internal::status_internal::StatusRepToStringClosure;
-use crate::third_party::abseil_cpp::absl::status::status_builder::SetCodeClosure;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::FuzzTest;
 #[cfg(feature = "v8")]
-use crate::lib::functional::{
-    invoke_7, invoke_execute_main_thread_while_parked_closure, invoke_execute_while_parked_closure,
-    invoke_js_function_ref, invoke_value_node,
-};
-#[cfg(feature = "v8")]
-use crate::lib::type_traits::CallWithTarget;
+use crate::lib::functional::{InvokeTryReduceArrayForEachClosure, invoke_js_function_ref};
 #[cfg(feature = "v8")]
 use crate::src::compiler::heap_refs::JSFunctionRef;
 #[cfg(feature = "v8")]
-use crate::src::heap::local_heap::{Call, ExecuteMainThreadWhileParkedClosure, ExecuteWhileParkedClosure};
-#[cfg(feature = "v8")]
 use crate::src::maglev::maglev_graph_builder::MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3;
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_ir::{Node, ValueNode};
+use crate::src::maglev::maglev_ir::ValueNode;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_reducer::ReduceResult;
-#[cfg(feature = "v8")]
-use crate::src::objects::backing_store;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::type_traits::CallWithAlt;
+use crate::lib::functional::{InvokeHandleReplacementFieldClosure, invoke_3};
 
 /// Like a void* that can handle function pointers as well. The standard does not
 /// allow function pointers to round-trip through void*, but void(*)() is fine.
@@ -59,13 +44,13 @@ use crate::lib::type_traits::CallWithAlt;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VoidPtr {
-    pub obj: *const rt::c_void,
+    pub obj: Ptr<rt::c_void>,
 }
 
 impl VoidPtr {
     #[inline(always)]
-    pub unsafe fn fun(&self) -> *mut Option<unsafe extern "C" fn()> {
-        &raw const self.obj as *mut Option<unsafe extern "C" fn()>
+    pub unsafe fn fun(&self) -> Ptr<Option<unsafe extern "C" fn()>> {
+        Ptr::new(&raw const self.obj as *mut Option<unsafe extern "C" fn()>)
     }
 }
 
@@ -74,57 +59,26 @@ impl VoidPtr {
 /// used as Invokers for objects or functions respectively.
 ///
 /// static_cast<R> handles the case the return type is void.
-pub unsafe fn invoke_object_ref_void_ptr_2<T: Copy>(ptr: VoidPtr)
+pub unsafe fn invoke_object_void_void_ptr<T: Copy>(ptr: VoidPtr)
 where
-    T: Call_2,
+    Ptr<T>: InvokeExecuteMainThreadWhileParkedClosure<Ptr<T>>,
 {
-    invoke_8(ptr.obj as *mut T);
+    invoke_6::<Ptr<T>, T>(ptr.obj.cast());
 }
 
-pub unsafe fn invoke_object_ref_void_ptr<T: Copy>(ptr: VoidPtr)
+pub unsafe fn invoke_object_with_2_args<Args0: Copy, Args1: Copy, T: Copy>(ptr: VoidPtr, args: Args0, args_2: Args1)
 where
-    T: Call_5,
+    Ptr<T>: InvokeGetBufferSizeAndAlignmentForClosure<Args0, Args1>,
 {
-    invoke_ref(ptr.obj as *mut T);
-}
-
-#[cfg(feature = "v8")]
-pub unsafe fn invoke_object_execute_while_parked_closure<T: Copy>(ptr: VoidPtr)
-where
-    T: Call,
-{
-    invoke_execute_while_parked_closure(ptr.obj as *mut ExecuteWhileParkedClosure<T>);
-}
-
-#[cfg(feature = "v8")]
-pub unsafe fn invoke_object_execute_main_thread_while_parked_closure<T: Copy>(ptr: VoidPtr)
-where
-    T: Call,
-{
-    invoke_execute_main_thread_while_parked_closure(ptr.obj as *mut ExecuteMainThreadWhileParkedClosure<T>);
-}
-
-pub unsafe fn invoke_object_with_2_args_ref<Args0: Copy, Args1: Copy, T: Copy>(ptr: VoidPtr, args: Args0, args_2: Args1)
-where
-    T: baseline_compiler::Call<Args0, Args1>,
-{
-    invoke_move(ptr.obj as *mut T, args, args_2);
-}
-
-pub unsafe fn invoke_object_plain_to_string_closure(p0: usize, p1: string_view, p2: *const Cord) {
-    invoke_object_with_2_args_ref::<_, _, StatusRepToStringClosure>(rt::same_bytes(p0), p1, p2)
-}
-
-pub unsafe fn invoke_object_plain_set_code_closure(p0: usize, p1: string_view, p2: *const Cord) {
-    invoke_object_with_2_args_ref::<_, _, SetCodeClosure>(rt::same_bytes(p0), p1, p2)
+    invoke_move::<_, Args1, T>(ptr.obj.cast(), args, args_2);
 }
 
 #[cfg(feature = "unittests")]
-pub unsafe fn invoke_object_ref_fuzz_test<T: Copy>(ptr: VoidPtr, args: *mut FuzzTest)
+pub unsafe fn invoke_object_void_fuzz_test<T: Copy>(ptr: VoidPtr, args: Ptr<FuzzTest>)
 where
-    T: CallWithAlt<*mut FuzzTest, FuzzTest, 0, (), 0, 0>,
+    Ptr<T>: InvokeHandleReplacementFieldClosure<Ptr<FuzzTest>, Ptr<T>, Ptr<FuzzTest>, ()>,
 {
-    invoke::<_, _, FuzzTest>(ptr.obj as *mut T, args);
+    invoke_3::<Ptr<T>, Ptr<FuzzTest>, T, _>(ptr.obj.cast(), args);
 }
 
 pub unsafe fn invoke_object_with_3_args<Args0: Copy, Args1: Copy, Args2: Copy, T: Copy, U: Copy>(
@@ -133,115 +87,68 @@ pub unsafe fn invoke_object_with_3_args<Args0: Copy, Args1: Copy, Args2: Copy, T
     args_2: Args1,
     args_3: T,
 ) where
-    *mut U: Invoke<Args0, Args1, T, Args2>,
+    Ptr<U>: InvokePrintCorpusValueClosure<Args0, Args1, T, Args2>,
 {
-    <*mut U as Invoke<Args0, Args1, T, Args2>>::invoke(ptr.obj as *mut U, args, args_2, args_3);
-}
-
-pub unsafe fn invoke_object_run_command_closure<T: Copy>(ptr: VoidPtr, args: string_view)
-where
-    T: CallWithArgs<string_view, ()>,
-{
-    invoke_string_view_run_command_closure(ptr.obj as *mut T, args);
-}
-
-pub unsafe fn invoke_object_hash_key<T: Copy, U: Copy, const N: bool, const M: usize, V: Copy>(
-    ptr: VoidPtr,
-    args: usize,
-) -> usize
-where
-    HashKey<T, U, N, M, V>: CallWithSeed<usize, usize, 0, 0>,
-{
-    invoke_5::<_, _, _, _, 0>(ptr.obj as *mut HashKey<T, U, N, M, V>, args)
-}
-
-#[cfg(feature = "v8")]
-pub unsafe fn invoke_object<R: Copy, T: Copy>(ptr: VoidPtr) -> R
-where
-    T: backing_store::Call<*const T, R>,
-{
-    invoke_7(ptr.obj as *const T)
-}
-
-pub unsafe fn invoke_object_with_2_args<Args0: Copy, Args1: Copy, T: Copy>(ptr: VoidPtr, args: Args0, args_2: Args1)
-where
-    T: CallWithIndex<Args0, Args1>,
-{
-    invoke_move(ptr.obj as *const T, args, args_2);
-}
-
-#[cfg(feature = "v8")]
-pub unsafe fn invoke_object_bool<T: Copy>(ptr: VoidPtr) -> bool
-where
-    T: backing_store::Call<*const T, *mut rt::c_void>,
-{
-    !invoke_7::<_, *mut rt::c_void>(ptr.obj as *const T).is_null()
+    invoke_ref::<_, _, Args2, U, _>(ptr.obj.cast(), args, args_2, args_3);
 }
 
 pub unsafe fn invoke_object_with_arg<R: Copy, Args0: Copy, T: Copy>(ptr: VoidPtr, args: Args0) -> R
 where
-    T: CallWithTest<*const T, Args0, R, (), (), (), (), (), (), (), (), (), ()>,
+    Ptr<T>: InvokeHashEqHash<Args0, R, Ptr<T>, Args0, (), (), (), (), (), (), (), (), (), (), (), ()>,
 {
-    invoke_4::<_, _, _, (), (), (), (), (), (), (), (), (), ()>(ptr.obj as *const T, args)
+    invoke::<Ptr<T>, Args0, Ptr<T>, _, _, (), (), (), (), (), (), (), (), (), (), (), ()>(ptr.obj.cast(), args)
+}
+
+pub unsafe fn invoke_object_bool<T: Copy>(ptr: VoidPtr) -> bool
+where
+    Ptr<T>: Invoke<Ptr<rt::c_void>>,
+{
+    !invoke_5::<T, Ptr<rt::c_void>>(ptr.obj.cast()).is_null()
+}
+
+pub unsafe fn invoke_object<R: Copy, T: Copy>(ptr: VoidPtr) -> R
+where
+    Ptr<T>: Invoke<R>,
+{
+    invoke_5::<T, _>(ptr.obj.cast())
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn invoke_object_build_virtual_arguments_object_closure<const N: u8>(ptr: VoidPtr) -> ReduceResult {
+pub unsafe fn invoke_object_reduce_result_build_virtual_arguments_object_closure<const N: u8>(
+    ptr: VoidPtr,
+) -> ReduceResult {
     ReduceResult::new(
-        &raw mut (*invoke_7(ptr.obj as *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<N>))
+        invoke_5::<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<N>, _>(ptr.obj.cast())
             .base
             .base
             .base
             .base
-            .base,
+            .base
+            .p(),
     )
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn invoke_object_reduce_result_void_ptr<T: Copy, U: Copy>(ptr: VoidPtr) -> ReduceResult
+pub unsafe fn invoke_object_reduce_result<T: Copy, U: Copy>(ptr: VoidPtr) -> ReduceResult
 where
-    T: backing_store::Call<*const T, *mut U>,
+    Ptr<T>: Invoke<Ptr<U>>,
 {
-    ReduceResult::new(invoke_7::<_, *mut U>(ptr.obj as *const T) as *mut Node)
+    ReduceResult::new(invoke_5::<T, Ptr<U>>(ptr.obj.cast()).cast())
 }
 
 #[cfg(feature = "v8")]
 pub unsafe fn invoke_object_js_function_ref<R: Copy, T: Copy>(
-    ret: *mut R,
+    ret: Ptr<R>,
     ptr: VoidPtr,
     args: JSFunctionRef,
-    args_2: *mut ValueNode,
-    args_3: *mut ValueNode,
-    args_4: *mut ValueNode,
-    args_5: *mut ValueNode,
-    args_6: *mut ValueNode,
-    args_7: *mut ValueNode,
+    args_2: Ptr<ValueNode>,
+    args_3: Ptr<ValueNode>,
+    args_4: Ptr<ValueNode>,
+    args_5: Ptr<ValueNode>,
+    args_6: Ptr<ValueNode>,
+    args_7: Ptr<ValueNode>,
 ) where
-    T: CallWithTarget<R>,
+    Ptr<R>: InvokeTryReduceArrayForEachClosure<T, Ptr<T>>,
 {
-    invoke_js_function_ref(ret, ptr.obj as *const T, args, args_2, args_3, args_4, args_5, args_6, args_7);
-}
-
-#[cfg(feature = "v8")]
-pub unsafe fn invoke_object_reduce_result_value_node<T: Copy>(
-    ptr: VoidPtr,
-    args: *mut ValueNode,
-    args_2: *mut ValueNode,
-) -> ReduceResult
-where
-    T: CallWithMin<*const T, *mut ValueNode, ReduceResult>,
-{
-    invoke_value_node(ptr.obj as *const T, args, args_2)
-}
-
-pub unsafe fn invoke_object_plain_assert_hash_eq_consistent_impl_closure(
-    p0: usize,
-    p1: *const ctrl_t,
-    p2: *mut rt::c_void,
-) {
-    invoke_object_with_2_args::<_, _, AssertHashEqConsistentImplClosure>(rt::same_bytes(p0), p1, p2)
-}
-
-pub trait Invoke<_Args0, _Args1, T, _Args2>: Sized {
-    unsafe fn invoke(__f: Self, __args: _Args0, __args_2: _Args1, __args_3: T);
+    invoke_js_function_ref::<_, T>(ret, ptr.obj.cast(), args, args_2, args_3, args_4, args_5, args_6, args_7);
 }

@@ -6,7 +6,6 @@
 
 use std::ptr;
 use crate::include::v8_local_handle::HandleScope;
-use crate::include::v8_maybe::Maybe;
 use crate::lib::memory::{
     UniquePtrElementsKindTestIsFastPackedElementsKindTest, UniquePtrElementsKindTestIsHoleyElementsKindForReadTest,
     UniquePtrElementsKindTestIsHoleyElementsKindTest,
@@ -21,68 +20,56 @@ use crate::lib::memory::{
 };
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::src::base::logging::{
-    check, check_eq, check_eq_2, check_eq_4, check_le_3, check_ne, cmp_eq_impl_i32, cmp_eq_impl_tagged, v8_fatal,
-};
-use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::base::logging::{check, check_eq, check_eq_5, check_le, check_ne_2, v8_fatal};
 use crate::src::common::globals::{
     AllocationType, LanguageMode, NewJSObjectType, SYSTEM_POINTER_SIZE, SYSTEM_POINTER_SIZE_LOG2, ShouldThrow,
 };
-use crate::src::copies::base::logging::cmp_eq_impl_elements_kind;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged};
-use crate::src::heap::factory::{ArrayStorageAllocationMode, Factory};
-use crate::src::heap::factory_base::FactoryBase;
+use crate::src::handles::handles::{DirectHandle, Handle, Handle_2, direct_handle_tagged};
+use crate::src::heap::factory::ArrayStorageAllocationMode;
 use crate::src::objects::casting::cast;
 use crate::src::objects::elements_kind::{
     ElementsKind, elements_kind_to_byte_size, elements_kind_to_shift_size, is_fast_packed_elements_kind,
     is_holey_elements_kind, is_holey_elements_kind_for_read,
 };
-use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
-use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_details::NONE;
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged, TaggedObject};
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
+use crate::src::objects::union::Number;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
 use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2, expect_eq_3, expect_true,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 //
 // Helper functions.
 
-pub unsafe fn equals<T: Copy, M: Copy>(isolate: *mut Isolate, left: DirectHandle<T>, right: Handle<M>) -> bool {
+pub unsafe fn equals<T: Copy, M: Copy>(isolate: Ptr<Isolate>, left: DirectHandle<T>, right: Handle_2<M>) -> bool {
     if left.deref().base.base.eq(right.deref().base.base) {
         return true;
     }
-    Maybe::from_just_move(&mut Object::equals(
+    Ptr::to(&mut Object::equals(
         isolate,
         cast::<Object, T, _, _>(left),
         DirectHandle::from_handle(cast::<Object, M, _, Handle<Object>>(right)),
     ))
+    .from_just_move()
 }
 
-pub unsafe fn equals_tagged<M: Copy, T: Copy>(isolate: *mut Isolate, left: Tagged<T>, right: Handle<M>) -> bool {
-    equals(isolate, direct_handle_tagged::<T, Tagged<T>>(left, isolate), right)
+pub unsafe fn equals_tagged<M: Copy, T: Copy>(isolate: Ptr<Isolate>, left: Tagged<T>, right: Handle_2<M>) -> bool {
+    equals(isolate, direct_handle_tagged::<T, _, Handle_2<T>>(left, isolate), right)
 }
 
 pub unsafe fn elements_kind_is_holey_elements_kind_for_read(kind: ElementsKind) -> bool {
@@ -122,41 +109,38 @@ pub struct ElementsKindTestSystemPointerElementsKindTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(ElementsKindTestSystemPointerElementsKindTest, base: TestWithContext);
+
 impl ElementsKindTestSystemPointerElementsKindTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let _cmp = cmp_eq_impl_i32(
-            elements_kind_to_shift_size(ElementsKind::SYSTEM_POINTER_ELEMENTS),
-            SYSTEM_POINTER_SIZE_LOG2,
-        );
+    pub unsafe fn test_body(&self) {
+        let _cmp = elements_kind_to_shift_size(ElementsKind::SYSTEM_POINTER_ELEMENTS) == SYSTEM_POINTER_SIZE_LOG2;
         rt::check!(_cmp, v8_fatal, c"ElementsKindToShiftSize(SYSTEM_POINTER_ELEMENTS) == kSystemPointerSizeLog2");
-        let _cmp =
-            cmp_eq_impl_i32(elements_kind_to_byte_size(ElementsKind::SYSTEM_POINTER_ELEMENTS), SYSTEM_POINTER_SIZE);
+        let _cmp = elements_kind_to_byte_size(ElementsKind::SYSTEM_POINTER_ELEMENTS) == SYSTEM_POINTER_SIZE;
         rt::check!(_cmp, v8_fatal, c"ElementsKindToByteSize(SYSTEM_POINTER_ELEMENTS) == kSystemPointerSize");
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SystemPointerElementsKind".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 96)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 96), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 96), UniquePtrElementsKindTestSystemPointerElementsKindTest::release(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestSystemPointerElementsKindTest>(TestFactoryImpl::<ElementsKindTestSystemPointerElementsKindTest>::new_elements_kind_test_system_pointer_elements_kind_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ElementsKindTest".p(), rt::zeroed!(allocator<i8>))).0), c"SystemPointerElementsKind".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 96)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 96), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 96), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestSystemPointerElementsKindTest>(TestFactoryImpl::<ElementsKindTestSystemPointerElementsKindTest>::new_elements_kind_test_system_pointer_elements_kind_test())).0).release().cast())
     };
 }
 
 impl ElementsKindTestSystemPointerElementsKindTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(ELEMENTS_KIND_TEST_SYSTEM_POINTER_ELEMENTS_KIND_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ELEMENTS_KIND_TEST_SYSTEM_POINTER_ELEMENTS_KIND_TEST_VTABLE));
         //
         // Tests
         //
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -176,15 +160,18 @@ pub static ELEMENTS_KIND_TEST_SYSTEM_POINTER_ELEMENTS_KIND_TEST_VTABLE: rt::Cons
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ElementsKindTestSystemPointerElementsKindTestVtable {
-        destroy: ElementsKindTestSystemPointerElementsKindTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ElementsKindTestSystemPointerElementsKindTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ElementsKindTestSystemPointerElementsKindTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -194,56 +181,40 @@ pub struct ElementsKindTestJSObjectAddingPropertiesTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(ElementsKindTestJSObjectAddingPropertiesTest, base: TestWithContext);
+
 impl ElementsKindTestJSObjectAddingPropertiesTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let empty_fixed_array = FactoryBase::<Factory>::empty_fixed_array(factory as *mut FactoryBase<Factory>);
-        let empty_property_array = FactoryBase::empty_property_array::<Isolate>(factory as *mut FactoryBase<Factory>);
-        let function = DirectHandle::from_handle(Factory::new_function_for_testing(
-            factory,
-            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
-                factory as *mut FactoryBase<Factory>,
-            )),
-        ));
-        let value = DirectHandle::<Object>::with_object_object(
-            TaggedObject::from_tagged_impl(Smi::from_int(42).base),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+    pub unsafe fn test_body(&self) {
+        let factory = TestWithIsolate::i_isolate(self).factory();
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(self)));
+        let empty_fixed_array = factory.empty_fixed_array();
+        let empty_property_array = factory.empty_property_array();
+        let function = <DirectHandle<JSFunction>>::from_handle(
+            factory.new_function_for_testing(DirectHandle::from_handle_internalized_string(factory.empty_string())),
         );
-        let object = DirectHandle::from_handle(Factory::new_js_object(
-            factory,
+        let value = DirectHandle::<Object, Handle<Object>>::with_object_object(
+            TaggedObject::from_tagged_impl(Smi::from_int(42).base),
+            TestWithIsolate::i_isolate(self),
+        );
+        let object = <DirectHandle<JSObject>>::from_handle(factory.new_js_object(
             function,
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        let previous_map = DirectHandle::with_object(
-            HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::HOLEY_ELEMENTS,
-            Map::elements_kind(previous_map.arrow().arrow().arrow()),
-        );
+        let previous_map = <DirectHandle<Map>>::with_object(object.map(), TestWithIsolate::i_isolate(self));
+        let _cmp = matches!(previous_map.elements_kind(), ElementsKind::HOLEY_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == previous_map->elements_kind()");
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver),
-                empty_property_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), object.property_array(), empty_property_array),
             c"EQUALS(i_isolate(), object->property_array(), empty_property_array)"
         );
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSObject::elements(object.arrow().arrow().arrow()),
-                empty_fixed_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), object.elements(), empty_fixed_array),
             c"EQUALS(i_isolate(), object->elements(), empty_fixed_array)"
         );
         // For the default constructor function no in-object properties are reserved
         // hence adding a single property will initialize the property-array.
-        let name = TestWithIsolate::make_name(this as *mut TestWithIsolate, c"property".as_ptr(), 0);
+        let name = TestWithIsolate::make_name(self, c"property".p(), 0);
         JSObject::define_property_or_element_ignore_attributes(
             object,
             DirectHandle::from_direct_handle(name),
@@ -251,53 +222,39 @@ impl ElementsKindTestJSObjectAddingPropertiesTest {
             NONE,
         )
         .check();
-        check_ne!(
-            HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-            c"object->map() != *previous_map"
-        );
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::HOLEY_ELEMENTS,
-            Map::elements_kind(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_ne_2!(object.map(), previous_map.deref(), c"object->map() != *previous_map");
+        let _cmp = matches!(object.map().elements_kind(), ElementsKind::HOLEY_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == object->map()->elements_kind()");
-        check_le_3!(
+        check_le!(
             1,
-            *SafeHeapObjectSize::value_move(&mut PropertyArray::length(
-                JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver).arrow()
-            )),
+            *Ptr::to(&mut object.property_array().length()).value_move(),
             c"1u <= object->property_array()->length().value()"
         );
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSObject::elements(object.arrow().arrow().arrow()),
-                empty_fixed_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), object.elements(), empty_fixed_array),
             c"EQUALS(i_isolate(), object->elements(), empty_fixed_array)"
         );
     }
 }
 
-pub static ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_PROPERTIES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_PROPERTIES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_elements_kind_test_js_object_adding_properties_test_test_info() {
-    *ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_PROPERTIES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSObjectAddingProperties".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 102)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 102), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 102), UniquePtrElementsKindTestJSObjectAddingPropertiesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestJSObjectAddingPropertiesTest>(TestFactoryImpl::<ElementsKindTestJSObjectAddingPropertiesTest>::new_elements_kind_test_js_object_adding_properties_test())).0) as *mut TestFactoryBase)
+    *ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_PROPERTIES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ElementsKindTest".p(), rt::zeroed!(allocator<i8>))).0), c"JSObjectAddingProperties".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 102)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 102), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 102), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestJSObjectAddingPropertiesTest>(TestFactoryImpl::<ElementsKindTestJSObjectAddingPropertiesTest>::new_elements_kind_test_js_object_adding_properties_test())).0).release().cast())
     };
 }
 
 impl ElementsKindTestJSObjectAddingPropertiesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_PROPERTIES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_PROPERTIES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -317,15 +274,18 @@ pub static ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_PROPERTIES_TEST_VTABLE: rt::Const
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ElementsKindTestJSObjectAddingPropertiesTestVtable {
-        destroy: ElementsKindTestJSObjectAddingPropertiesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ElementsKindTestJSObjectAddingPropertiesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ElementsKindTestJSObjectAddingPropertiesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -335,64 +295,45 @@ pub struct ElementsKindTestJSObjectInObjectAddingPropertiesTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(ElementsKindTestJSObjectInObjectAddingPropertiesTest, base: TestWithContext);
+
 impl ElementsKindTestJSObjectInObjectAddingPropertiesTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let empty_fixed_array = FactoryBase::<Factory>::empty_fixed_array(factory as *mut FactoryBase<Factory>);
-        let empty_property_array = FactoryBase::empty_property_array::<Isolate>(factory as *mut FactoryBase<Factory>);
-        let function = DirectHandle::from_handle(Factory::new_function_for_testing(
-            factory,
-            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
-                factory as *mut FactoryBase<Factory>,
-            )),
-        ));
+    pub unsafe fn test_body(&self) {
+        let factory = TestWithIsolate::i_isolate(self).factory();
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(self)));
+        let empty_fixed_array = factory.empty_fixed_array();
+        let empty_property_array = factory.empty_property_array();
+        let function = <DirectHandle<JSFunction>>::from_handle(
+            factory.new_function_for_testing(DirectHandle::from_handle_internalized_string(factory.empty_string())),
+        );
         let nof_inobject_properties: i32 = 10;
         // Force in object properties by changing the expected_nof_properties
         // (we always reserve 8 inobject properties slack on top).
-        SharedFunctionInfo::set_expected_nof_properties(
-            JSFunction::shared(function.arrow().arrow().arrow()).arrow(),
-            (nof_inobject_properties - 8) as u8,
-        );
-        let value = DirectHandle::<Object>::with_object_object(
+        function.shared().set_expected_nof_properties((nof_inobject_properties - 8) as u8);
+        let value = DirectHandle::<Object, Handle<Object>>::with_object_object(
             TaggedObject::from_tagged_impl(Smi::from_int(42).base),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
         );
-        let object = DirectHandle::from_handle(Factory::new_js_object(
-            factory,
+        let object = <DirectHandle<JSObject>>::from_handle(factory.new_js_object(
             function,
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        let previous_map = DirectHandle::with_object(
-            HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::HOLEY_ELEMENTS,
-            Map::elements_kind(previous_map.arrow().arrow().arrow()),
-        );
+        let previous_map = <DirectHandle<Map>>::with_object(object.map(), TestWithIsolate::i_isolate(self));
+        let _cmp = matches!(previous_map.elements_kind(), ElementsKind::HOLEY_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == previous_map->elements_kind()");
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver),
-                empty_property_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), object.property_array(), empty_property_array),
             c"EQUALS(i_isolate(), object->property_array(), empty_property_array)"
         );
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSObject::elements(object.arrow().arrow().arrow()),
-                empty_fixed_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), object.elements(), empty_fixed_array),
             c"EQUALS(i_isolate(), object->elements(), empty_fixed_array)"
         );
         // We have reserved space for in-object properties, hence adding up to
         // |nof_inobject_properties| will not create a property store.
         for i in 0..nof_inobject_properties {
-            let name = TestWithIsolate::make_name(this as *mut TestWithIsolate, c"property".as_ptr(), i);
+            let name = TestWithIsolate::make_name(self, c"property".p(), i);
             JSObject::define_property_or_element_ignore_attributes(
                 object,
                 DirectHandle::from_direct_handle(name),
@@ -401,36 +342,21 @@ impl ElementsKindTestJSObjectInObjectAddingPropertiesTest {
             )
             .check();
         }
-        check_ne!(
-            HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-            c"object->map() != *previous_map"
-        );
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::HOLEY_ELEMENTS,
-            Map::elements_kind(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_ne_2!(object.map(), previous_map.deref(), c"object->map() != *previous_map");
+        let _cmp = matches!(object.map().elements_kind(), ElementsKind::HOLEY_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == object->map()->elements_kind()");
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver),
-                empty_property_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), object.property_array(), empty_property_array),
             c"EQUALS(i_isolate(), object->property_array(), empty_property_array)"
         );
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSObject::elements(object.arrow().arrow().arrow()),
-                empty_fixed_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), object.elements(), empty_fixed_array),
             c"EQUALS(i_isolate(), object->elements(), empty_fixed_array)"
         );
         // Adding one more property will not fit in the in-object properties, thus
         // creating a property store.
         let index = nof_inobject_properties + 1;
-        let name = TestWithIsolate::make_name(this as *mut TestWithIsolate, c"property".as_ptr(), index);
+        let name = TestWithIsolate::make_name(self, c"property".p(), index);
         JSObject::define_property_or_element_ignore_attributes(
             object,
             DirectHandle::from_direct_handle(name),
@@ -438,56 +364,41 @@ impl ElementsKindTestJSObjectInObjectAddingPropertiesTest {
             NONE,
         )
         .check();
-        check_ne!(
-            HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-            c"object->map() != *previous_map"
-        );
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::HOLEY_ELEMENTS,
-            Map::elements_kind(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_ne_2!(object.map(), previous_map.deref(), c"object->map() != *previous_map");
+        let _cmp = matches!(object.map().elements_kind(), ElementsKind::HOLEY_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == object->map()->elements_kind()");
         // There must be at least 1 element in the properties store.
-        check_le_3!(
+        check_le!(
             1,
-            *SafeHeapObjectSize::value_move(&mut PropertyArray::length(
-                JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver).arrow()
-            )),
+            *Ptr::to(&mut object.property_array().length()).value_move(),
             c"1u <= object->property_array()->length().value()"
         );
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSObject::elements(object.arrow().arrow().arrow()),
-                empty_fixed_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), object.elements(), empty_fixed_array),
             c"EQUALS(i_isolate(), object->elements(), empty_fixed_array)"
         );
     }
 }
 
-pub static ELEMENTS_KIND_TEST_JS_OBJECT_IN_OBJECT_ADDING_PROPERTIES_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static ELEMENTS_KIND_TEST_JS_OBJECT_IN_OBJECT_ADDING_PROPERTIES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_elements_kind_test_js_object_in_object_adding_properties_test_test_info() {
-    *ELEMENTS_KIND_TEST_JS_OBJECT_IN_OBJECT_ADDING_PROPERTIES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSObjectInObjectAddingProperties".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 129)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 129), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 129), UniquePtrElementsKindTestJSObjectInObjectAddingPropertiesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestJSObjectInObjectAddingPropertiesTest>(TestFactoryImpl::<ElementsKindTestJSObjectInObjectAddingPropertiesTest>::new_elements_kind_test_js_object_in_object_adding_properties_test())).0) as *mut TestFactoryBase)
+    *ELEMENTS_KIND_TEST_JS_OBJECT_IN_OBJECT_ADDING_PROPERTIES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ElementsKindTest".p(), rt::zeroed!(allocator<i8>))).0), c"JSObjectInObjectAddingProperties".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 129)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 129), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 129), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestJSObjectInObjectAddingPropertiesTest>(TestFactoryImpl::<ElementsKindTestJSObjectInObjectAddingPropertiesTest>::new_elements_kind_test_js_object_in_object_adding_properties_test())).0).release().cast())
     };
 }
 
 impl ElementsKindTestJSObjectInObjectAddingPropertiesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) =
-            rt::table!(ELEMENTS_KIND_TEST_JS_OBJECT_IN_OBJECT_ADDING_PROPERTIES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ELEMENTS_KIND_TEST_JS_OBJECT_IN_OBJECT_ADDING_PROPERTIES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -508,15 +419,18 @@ pub static ELEMENTS_KIND_TEST_JS_OBJECT_IN_OBJECT_ADDING_PROPERTIES_TEST_VTABLE:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ElementsKindTestJSObjectInObjectAddingPropertiesTestVtable {
-        destroy: ElementsKindTestJSObjectInObjectAddingPropertiesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ElementsKindTestJSObjectInObjectAddingPropertiesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ElementsKindTestJSObjectInObjectAddingPropertiesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -526,56 +440,39 @@ pub struct ElementsKindTestJSObjectAddingElementsTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(ElementsKindTestJSObjectAddingElementsTest, base: TestWithContext);
+
 impl ElementsKindTestJSObjectAddingElementsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let empty_fixed_array = FactoryBase::<Factory>::empty_fixed_array(factory as *mut FactoryBase<Factory>);
-        let empty_property_array = FactoryBase::empty_property_array::<Isolate>(factory as *mut FactoryBase<Factory>);
-        let function = DirectHandle::from_handle(Factory::new_function_for_testing(
-            factory,
-            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
-                factory as *mut FactoryBase<Factory>,
-            )),
-        ));
-        let value = DirectHandle::<Object>::with_object_object(
-            TaggedObject::from_tagged_impl(Smi::from_int(42).base),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+    pub unsafe fn test_body(&self) {
+        let factory = TestWithIsolate::i_isolate(self).factory();
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(self)));
+        let empty_fixed_array = factory.empty_fixed_array();
+        let empty_property_array = factory.empty_property_array();
+        let function = <DirectHandle<JSFunction>>::from_handle(
+            factory.new_function_for_testing(DirectHandle::from_handle_internalized_string(factory.empty_string())),
         );
-        let object = DirectHandle::from_handle(Factory::new_js_object(
-            factory,
+        let value = DirectHandle::<Object, Handle<Object>>::with_object_object(
+            TaggedObject::from_tagged_impl(Smi::from_int(42).base),
+            TestWithIsolate::i_isolate(self),
+        );
+        let object = <DirectHandle<JSObject>>::from_handle(factory.new_js_object(
             function,
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        let previous_map = DirectHandle::with_object(
-            HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::HOLEY_ELEMENTS,
-            Map::elements_kind(previous_map.arrow().arrow().arrow()),
-        );
+        let previous_map = <DirectHandle<Map>>::with_object(object.map(), TestWithIsolate::i_isolate(self));
+        let _cmp = matches!(previous_map.elements_kind(), ElementsKind::HOLEY_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == previous_map->elements_kind()");
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver),
-                empty_property_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), object.property_array(), empty_property_array),
             c"EQUALS(i_isolate(), object->property_array(), empty_property_array)"
         );
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSObject::elements(object.arrow().arrow().arrow()),
-                empty_fixed_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), object.elements(), empty_fixed_array),
             c"EQUALS(i_isolate(), object->elements(), empty_fixed_array)"
         );
         // Adding an indexed element initializes the elements array.
-        let mut name =
-            DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"0".as_ptr()));
+        let mut name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"0".p()));
         JSObject::define_property_or_element_ignore_attributes(
             object,
             DirectHandle::from_direct_handle(name),
@@ -584,35 +481,22 @@ impl ElementsKindTestJSObjectAddingElementsTest {
         )
         .check();
         // No change in elements_kind => no map transition.
-        let _cmp = cmp_eq_impl_tagged(
-            HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-        );
-        rt::check!(_cmp, v8_fatal, c"object->map() == *previous_map");
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::HOLEY_ELEMENTS,
-            Map::elements_kind(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_eq_5!(object.map(), previous_map.deref(), c"object->map() == *previous_map");
+        let _cmp = matches!(object.map().elements_kind(), ElementsKind::HOLEY_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == object->map()->elements_kind()");
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver),
-                empty_property_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), object.property_array(), empty_property_array),
             c"EQUALS(i_isolate(), object->property_array(), empty_property_array)"
         );
-        check_le_3!(
+        check_le!(
             1,
-            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
-                JSObject::elements(object.arrow().arrow().arrow()).arrow()
-            )),
+            *Ptr::to(&mut object.elements().length()).value_move(),
             c"1u <= object->elements()->length().value()"
         );
         // Adding more consecutive elements without a change in the backing store.
         let non_dict_backing_store_limit: u32 = 100;
         for i in 1..non_dict_backing_store_limit {
-            name = TestWithIsolate::make_name(this as *mut TestWithIsolate, rt::EMPTY.as_ptr(), i as i32);
+            name = TestWithIsolate::make_name(self, Ptr::new(rt::EMPTY.as_ptr()), i as i32);
             JSObject::define_property_or_element_ignore_attributes(
                 object,
                 DirectHandle::from_direct_handle(name),
@@ -622,37 +506,21 @@ impl ElementsKindTestJSObjectAddingElementsTest {
             .check();
         }
         // No change in elements_kind => no map transition.
-        let _cmp = cmp_eq_impl_tagged(
-            HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-        );
-        rt::check!(_cmp, v8_fatal, c"object->map() == *previous_map");
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::HOLEY_ELEMENTS,
-            Map::elements_kind(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_eq_5!(object.map(), previous_map.deref(), c"object->map() == *previous_map");
+        let _cmp = matches!(object.map().elements_kind(), ElementsKind::HOLEY_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == object->map()->elements_kind()");
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver),
-                empty_property_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), object.property_array(), empty_property_array),
             c"EQUALS(i_isolate(), object->property_array(), empty_property_array)"
         );
-        check_le_3!(
+        check_le!(
             non_dict_backing_store_limit,
-            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
-                JSObject::elements(object.arrow().arrow().arrow()).arrow()
-            )),
+            *Ptr::to(&mut object.elements().length()).value_move(),
             c"non_dict_backing_store_limit <= object->elements()->length().value()"
         );
         // Adding an element at an very large index causes a change to
         // DICTIONARY_ELEMENTS.
-        name = DirectHandle::from_handle(TestWithIsolate::make_string(
-            this as *mut TestWithIsolate,
-            c"100000000".as_ptr(),
-        ));
+        name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"100000000".p()));
         JSObject::define_property_or_element_ignore_attributes(
             object,
             DirectHandle::from_direct_handle(name),
@@ -661,53 +529,39 @@ impl ElementsKindTestJSObjectAddingElementsTest {
         )
         .check();
         // Change in elements_kind => map transition.
-        check_ne!(
-            HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-            c"object->map() != *previous_map"
-        );
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::DICTIONARY_ELEMENTS,
-            Map::elements_kind(HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_ne_2!(object.map(), previous_map.deref(), c"object->map() != *previous_map");
+        let _cmp = matches!(object.map().elements_kind(), ElementsKind::DICTIONARY_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"DICTIONARY_ELEMENTS == object->map()->elements_kind()");
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSReceiver::property_array(object.arrow().arrow().arrow() as *const JSReceiver),
-                empty_property_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), object.property_array(), empty_property_array),
             c"EQUALS(i_isolate(), object->property_array(), empty_property_array)"
         );
-        check_le_3!(
+        check_le!(
             non_dict_backing_store_limit,
-            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
-                JSObject::elements(object.arrow().arrow().arrow()).arrow()
-            )),
+            *Ptr::to(&mut object.elements().length()).value_move(),
             c"non_dict_backing_store_limit <= object->elements()->length().value()"
         );
     }
 }
 
-pub static ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_ELEMENTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_ELEMENTS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_elements_kind_test_js_object_adding_elements_test_test_info() {
-    *ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_ELEMENTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSObjectAddingElements".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 174)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 174), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 174), UniquePtrElementsKindTestJSObjectAddingElementsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestJSObjectAddingElementsTest>(TestFactoryImpl::<ElementsKindTestJSObjectAddingElementsTest>::new_elements_kind_test_js_object_adding_elements_test())).0) as *mut TestFactoryBase)
+    *ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_ELEMENTS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ElementsKindTest".p(), rt::zeroed!(allocator<i8>))).0), c"JSObjectAddingElements".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 174)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 174), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 174), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestJSObjectAddingElementsTest>(TestFactoryImpl::<ElementsKindTestJSObjectAddingElementsTest>::new_elements_kind_test_js_object_adding_elements_test())).0).release().cast())
     };
 }
 
 impl ElementsKindTestJSObjectAddingElementsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_ELEMENTS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_ELEMENTS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -727,15 +581,18 @@ pub static ELEMENTS_KIND_TEST_JS_OBJECT_ADDING_ELEMENTS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ElementsKindTestJSObjectAddingElementsTestVtable {
-        destroy: ElementsKindTestJSObjectAddingElementsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ElementsKindTestJSObjectAddingElementsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ElementsKindTestJSObjectAddingElementsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -745,57 +602,40 @@ pub struct ElementsKindTestJSArrayAddingPropertiesTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(ElementsKindTestJSArrayAddingPropertiesTest, base: TestWithContext);
+
 impl ElementsKindTestJSArrayAddingPropertiesTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let empty_fixed_array = FactoryBase::<Factory>::empty_fixed_array(factory as *mut FactoryBase<Factory>);
-        let empty_property_array = FactoryBase::empty_property_array::<Isolate>(factory as *mut FactoryBase<Factory>);
-        let value = DirectHandle::<Object>::with_object_object(
+    pub unsafe fn test_body(&self) {
+        let factory = TestWithIsolate::i_isolate(self).factory();
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(self)));
+        let empty_fixed_array = factory.empty_fixed_array();
+        let empty_property_array = factory.empty_property_array();
+        let value = DirectHandle::<Object, Handle<Object>>::with_object_object(
             TaggedObject::from_tagged_impl(Smi::from_int(42).base),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
         );
-        let array = DirectHandle::from_handle(Factory::new_js_array_elements_kind(
-            factory,
+        let array = <DirectHandle<JSArray>>::from_handle(factory.new_js_array_elements_kind(
             ElementsKind::PACKED_SMI_ELEMENTS,
             0,
             0,
             ArrayStorageAllocationMode::DONT_INITIALIZE_ARRAY_ELEMENTS,
             AllocationType::Young,
         ));
-        let previous_map = DirectHandle::with_object(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::PACKED_SMI_ELEMENTS,
-            Map::elements_kind(previous_map.arrow().arrow().arrow()),
-        );
+        let previous_map = <DirectHandle<Map>>::with_object(array.map(), TestWithIsolate::i_isolate(self));
+        let _cmp = matches!(previous_map.elements_kind(), ElementsKind::PACKED_SMI_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"PACKED_SMI_ELEMENTS == previous_map->elements_kind()");
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSReceiver::property_array(array.arrow().arrow().arrow() as *const JSReceiver),
-                empty_property_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), array.property_array(), empty_property_array),
             c"EQUALS(i_isolate(), array->property_array(), empty_property_array)"
         );
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSObject::elements(array.arrow().arrow().arrow() as *const JSObject),
-                empty_fixed_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), array.elements(), empty_fixed_array),
             c"EQUALS(i_isolate(), array->elements(), empty_fixed_array)"
         );
-        check_eq!(
-            0,
-            Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
-            c"0 == Smi::ToInt(array->length())"
-        );
+        check_eq!(0, Smi::to_int(array.length().base), c"0 == Smi::ToInt(array->length())");
         // For the default constructor function no in-object properties are reserved
         // hence adding a single property will initialize the property-array.
-        let name = TestWithIsolate::make_name(this as *mut TestWithIsolate, c"property".as_ptr(), 0);
+        let name = TestWithIsolate::make_name(self, c"property".p(), 0);
         JSObject::define_property_or_element_ignore_attributes(
             DirectHandle::from_direct_handle_js_array(array),
             DirectHandle::from_direct_handle(name),
@@ -804,58 +644,40 @@ impl ElementsKindTestJSArrayAddingPropertiesTest {
         )
         .check();
         // No change in elements_kind but added property => new map.
-        check_ne!(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-            c"array->map() != *previous_map"
-        );
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::PACKED_SMI_ELEMENTS,
-            Map::elements_kind(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_ne_2!(array.map(), previous_map.deref(), c"array->map() != *previous_map");
+        let _cmp = matches!(array.map().elements_kind(), ElementsKind::PACKED_SMI_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"PACKED_SMI_ELEMENTS == array->map()->elements_kind()");
-        check_le_3!(
+        check_le!(
             1,
-            *SafeHeapObjectSize::value_move(&mut PropertyArray::length(
-                JSReceiver::property_array(array.arrow().arrow().arrow() as *const JSReceiver).arrow()
-            )),
+            *Ptr::to(&mut array.property_array().length()).value_move(),
             c"1u <= array->property_array()->length().value()"
         );
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSObject::elements(array.arrow().arrow().arrow() as *const JSObject),
-                empty_fixed_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), array.elements(), empty_fixed_array),
             c"EQUALS(i_isolate(), array->elements(), empty_fixed_array)"
         );
-        check_eq!(
-            0,
-            Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
-            c"0 == Smi::ToInt(array->length())"
-        );
+        check_eq!(0, Smi::to_int(array.length().base), c"0 == Smi::ToInt(array->length())");
     }
 }
 
-pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_PROPERTIES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_PROPERTIES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_elements_kind_test_js_array_adding_properties_test_test_info() {
-    *ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_PROPERTIES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSArrayAddingProperties".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 226)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 226), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 226), UniquePtrElementsKindTestJSArrayAddingPropertiesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestJSArrayAddingPropertiesTest>(TestFactoryImpl::<ElementsKindTestJSArrayAddingPropertiesTest>::new_elements_kind_test_js_array_adding_properties_test())).0) as *mut TestFactoryBase)
+    *ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_PROPERTIES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ElementsKindTest".p(), rt::zeroed!(allocator<i8>))).0), c"JSArrayAddingProperties".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 226)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 226), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 226), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestJSArrayAddingPropertiesTest>(TestFactoryImpl::<ElementsKindTestJSArrayAddingPropertiesTest>::new_elements_kind_test_js_array_adding_properties_test())).0).release().cast())
     };
 }
 
 impl ElementsKindTestJSArrayAddingPropertiesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_PROPERTIES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_PROPERTIES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -875,15 +697,18 @@ pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_PROPERTIES_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ElementsKindTestJSArrayAddingPropertiesTestVtable {
-        destroy: ElementsKindTestJSArrayAddingPropertiesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ElementsKindTestJSArrayAddingPropertiesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ElementsKindTestJSArrayAddingPropertiesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -893,57 +718,39 @@ pub struct ElementsKindTestJSArrayAddingElementsTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(ElementsKindTestJSArrayAddingElementsTest, base: TestWithContext);
+
 impl ElementsKindTestJSArrayAddingElementsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let empty_fixed_array = FactoryBase::<Factory>::empty_fixed_array(factory as *mut FactoryBase<Factory>);
-        let empty_property_array = FactoryBase::empty_property_array::<Isolate>(factory as *mut FactoryBase<Factory>);
-        let value = DirectHandle::<Object>::with_object_object(
+    pub unsafe fn test_body(&self) {
+        let factory = TestWithIsolate::i_isolate(self).factory();
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(self)));
+        let empty_fixed_array = factory.empty_fixed_array();
+        let empty_property_array = factory.empty_property_array();
+        let value = DirectHandle::<Object, Handle<Object>>::with_object_object(
             TaggedObject::from_tagged_impl(Smi::from_int(42).base),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
         );
-        let array = DirectHandle::from_handle(Factory::new_js_array_elements_kind(
-            factory,
+        let array = <DirectHandle<JSArray>>::from_handle(factory.new_js_array_elements_kind(
             ElementsKind::PACKED_SMI_ELEMENTS,
             0,
             0,
             ArrayStorageAllocationMode::DONT_INITIALIZE_ARRAY_ELEMENTS,
             AllocationType::Young,
         ));
-        let previous_map = DirectHandle::with_object(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::PACKED_SMI_ELEMENTS,
-            Map::elements_kind(previous_map.arrow().arrow().arrow()),
-        );
+        let previous_map = <DirectHandle<Map>>::with_object(array.map(), TestWithIsolate::i_isolate(self));
+        let _cmp = matches!(previous_map.elements_kind(), ElementsKind::PACKED_SMI_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"PACKED_SMI_ELEMENTS == previous_map->elements_kind()");
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSReceiver::property_array(array.arrow().arrow().arrow() as *const JSReceiver),
-                empty_property_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), array.property_array(), empty_property_array),
             c"EQUALS(i_isolate(), array->property_array(), empty_property_array)"
         );
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSObject::elements(array.arrow().arrow().arrow() as *const JSObject),
-                empty_fixed_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), array.elements(), empty_fixed_array),
             c"EQUALS(i_isolate(), array->elements(), empty_fixed_array)"
         );
-        check_eq!(
-            0,
-            Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
-            c"0 == Smi::ToInt(array->length())"
-        );
+        check_eq!(0, Smi::to_int(array.length().base), c"0 == Smi::ToInt(array->length())");
         // Adding an indexed element initializes the elements array.
-        let mut name =
-            DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"0".as_ptr()));
+        let mut name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"0".p()));
         JSObject::define_property_or_element_ignore_attributes(
             DirectHandle::from_direct_handle_js_array(array),
             DirectHandle::from_direct_handle(name),
@@ -952,40 +759,23 @@ impl ElementsKindTestJSArrayAddingElementsTest {
         )
         .check();
         // No change in elements_kind => no map transition.
-        let _cmp = cmp_eq_impl_tagged(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-        );
-        rt::check!(_cmp, v8_fatal, c"array->map() == *previous_map");
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::PACKED_SMI_ELEMENTS,
-            Map::elements_kind(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_eq_5!(array.map(), previous_map.deref(), c"array->map() == *previous_map");
+        let _cmp = matches!(array.map().elements_kind(), ElementsKind::PACKED_SMI_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"PACKED_SMI_ELEMENTS == array->map()->elements_kind()");
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSReceiver::property_array(array.arrow().arrow().arrow() as *const JSReceiver),
-                empty_property_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), array.property_array(), empty_property_array),
             c"EQUALS(i_isolate(), array->property_array(), empty_property_array)"
         );
-        check_le_3!(
+        check_le!(
             1,
-            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
-                JSObject::elements(array.arrow().arrow().arrow() as *const JSObject).arrow()
-            )),
+            *Ptr::to(&mut array.elements().length()).value_move(),
             c"1u <= array->elements()->length().value()"
         );
-        check_eq!(
-            1,
-            Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
-            c"1 == Smi::ToInt(array->length())"
-        );
+        check_eq!(1, Smi::to_int(array.length().base), c"1 == Smi::ToInt(array->length())");
         // Adding more consecutive elements without a change in the backing store.
         let non_dict_backing_store_limit: u32 = 100;
         for i in 1..non_dict_backing_store_limit {
-            name = TestWithIsolate::make_name(this as *mut TestWithIsolate, rt::EMPTY.as_ptr(), i as i32);
+            name = TestWithIsolate::make_name(self, Ptr::new(rt::EMPTY.as_ptr()), i as i32);
             JSObject::define_property_or_element_ignore_attributes(
                 DirectHandle::from_direct_handle_js_array(array),
                 DirectHandle::from_direct_handle(name),
@@ -995,40 +785,27 @@ impl ElementsKindTestJSArrayAddingElementsTest {
             .check();
         }
         // No change in elements_kind => no map transition.
-        let _cmp = cmp_eq_impl_tagged(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-        );
-        rt::check!(_cmp, v8_fatal, c"array->map() == *previous_map");
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::PACKED_SMI_ELEMENTS,
-            Map::elements_kind(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_eq_5!(array.map(), previous_map.deref(), c"array->map() == *previous_map");
+        let _cmp = matches!(array.map().elements_kind(), ElementsKind::PACKED_SMI_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"PACKED_SMI_ELEMENTS == array->map()->elements_kind()");
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSReceiver::property_array(array.arrow().arrow().arrow() as *const JSReceiver),
-                empty_property_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), array.property_array(), empty_property_array),
             c"EQUALS(i_isolate(), array->property_array(), empty_property_array)"
         );
-        check_le_3!(
+        check_le!(
             non_dict_backing_store_limit,
-            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
-                JSObject::elements(array.arrow().arrow().arrow() as *const JSObject).arrow()
-            )),
+            *Ptr::to(&mut array.elements().length()).value_move(),
             c"non_dict_backing_store_limit <= array->elements()->length().value()"
         );
-        check_eq_2!(
+        check_eq!(
             non_dict_backing_store_limit,
-            Smi::to_uint(JSArray::length(array.arrow().arrow().arrow()).base),
+            Smi::to_uint(array.length().base),
             c"non_dict_backing_store_limit == Smi::ToUInt(array->length())"
         );
         // Adding an element at an very large index causes a change to
         // DICTIONARY_ELEMENTS.
         let index: i32 = 100000000;
-        name = TestWithIsolate::make_name(this as *mut TestWithIsolate, rt::EMPTY.as_ptr(), index);
+        name = TestWithIsolate::make_name(self, Ptr::new(rt::EMPTY.as_ptr()), index);
         JSObject::define_property_or_element_ignore_attributes(
             DirectHandle::from_direct_handle_js_array(array),
             DirectHandle::from_direct_handle(name),
@@ -1037,65 +814,45 @@ impl ElementsKindTestJSArrayAddingElementsTest {
         )
         .check();
         // Change in elements_kind => map transition.
-        check_ne!(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-            c"array->map() != *previous_map"
-        );
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::DICTIONARY_ELEMENTS,
-            Map::elements_kind(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_ne_2!(array.map(), previous_map.deref(), c"array->map() != *previous_map");
+        let _cmp = matches!(array.map().elements_kind(), ElementsKind::DICTIONARY_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"DICTIONARY_ELEMENTS == array->map()->elements_kind()");
         check!(
-            equals_tagged(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                JSReceiver::property_array(array.arrow().arrow().arrow() as *const JSReceiver),
-                empty_property_array
-            ),
+            equals_tagged(TestWithIsolate::i_isolate(self), array.property_array(), empty_property_array),
             c"EQUALS(i_isolate(), array->property_array(), empty_property_array)"
         );
-        check_le_3!(
+        check_le!(
             non_dict_backing_store_limit,
-            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
-                JSObject::elements(array.arrow().arrow().arrow() as *const JSObject).arrow()
-            )),
+            *Ptr::to(&mut array.elements().length()).value_move(),
             c"non_dict_backing_store_limit <= array->elements()->length().value()"
         );
-        check_le_3!(
-            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
-                JSObject::elements(array.arrow().arrow().arrow() as *const JSObject).arrow()
-            )),
+        check_le!(
+            *Ptr::to(&mut array.elements().length()).value_move(),
             index as u32,
             c"array->elements()->length().value() <= static_cast<uint32_t>(index)"
         );
-        check_eq!(
-            index + 1,
-            Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
-            c"index + 1 == Smi::ToInt(array->length())"
-        );
+        check_eq!(index + 1, Smi::to_int(array.length().base), c"index + 1 == Smi::ToInt(array->length())");
     }
 }
 
-pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_elements_kind_test_js_array_adding_elements_test_test_info() {
-    *ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSArrayAddingElements".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 255)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 255), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 255), UniquePtrElementsKindTestJSArrayAddingElementsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestJSArrayAddingElementsTest>(TestFactoryImpl::<ElementsKindTestJSArrayAddingElementsTest>::new_elements_kind_test_js_array_adding_elements_test())).0) as *mut TestFactoryBase)
+    *ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ElementsKindTest".p(), rt::zeroed!(allocator<i8>))).0), c"JSArrayAddingElements".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 255)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 255), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 255), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestJSArrayAddingElementsTest>(TestFactoryImpl::<ElementsKindTestJSArrayAddingElementsTest>::new_elements_kind_test_js_array_adding_elements_test())).0).release().cast())
     };
 }
 
 impl ElementsKindTestJSArrayAddingElementsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -1115,15 +872,18 @@ pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ElementsKindTestJSArrayAddingElementsTestVtable {
-        destroy: ElementsKindTestJSArrayAddingElementsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ElementsKindTestJSArrayAddingElementsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ElementsKindTestJSArrayAddingElementsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1133,47 +893,34 @@ pub struct ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest
     pub base: TestWithContext,
 }
 
+rt::derives!(ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest, base: TestWithContext);
+
 impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let value_smi = DirectHandle::<Object>::with_object_object(
+    pub unsafe fn test_body(&self) {
+        let factory = TestWithIsolate::i_isolate(self).factory();
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(self)));
+        let value_smi = DirectHandle::<Object, Handle<Object>>::with_object_object(
             TaggedObject::from_tagged_impl(Smi::from_int(42).base),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
         );
-        let value_string = DirectHandle::<Object>::from_handle_string(TestWithIsolate::make_string(
-            this as *mut TestWithIsolate,
-            c"value".as_ptr(),
+        let value_string = DirectHandle::<Object, Handle<Object>>::from_handle_string(TestWithIsolate::make_string(
+            self,
+            c"value".p(),
         ));
-        let value_double = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
-            factory as *mut FactoryBase<Factory>,
-            3.1415,
-        ));
-        let array = DirectHandle::from_handle(Factory::new_js_array_elements_kind(
-            factory,
+        let value_double = DirectHandle::<Object, Handle<Object>>::from_handle_number(factory.new_number_young(3.1415));
+        let array = <DirectHandle<JSArray>>::from_handle(factory.new_js_array_elements_kind(
             ElementsKind::PACKED_SMI_ELEMENTS,
             0,
             0,
             ArrayStorageAllocationMode::DONT_INITIALIZE_ARRAY_ELEMENTS,
             AllocationType::Young,
         ));
-        let mut previous_map = DirectHandle::with_object(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::PACKED_SMI_ELEMENTS,
-            Map::elements_kind(previous_map.arrow().arrow().arrow()),
-        );
+        let mut previous_map = <DirectHandle<Map>>::with_object(array.map(), TestWithIsolate::i_isolate(self));
+        let _cmp = matches!(previous_map.elements_kind(), ElementsKind::PACKED_SMI_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"PACKED_SMI_ELEMENTS == previous_map->elements_kind()");
-        check_eq!(
-            0,
-            Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
-            c"0 == Smi::ToInt(array->length())"
-        );
+        check_eq!(0, Smi::to_int(array.length().base), c"0 == Smi::ToInt(array->length())");
         // `array[0] = smi_value` doesn't change the elements_kind.
-        let mut name =
-            DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"0".as_ptr()));
+        let mut name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"0".p()));
         JSObject::define_property_or_element_ignore_attributes(
             DirectHandle::from_direct_handle_js_array(array),
             DirectHandle::from_direct_handle(name),
@@ -1182,54 +929,29 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
         )
         .check();
         // no change in elements_kind => no map transition
-        let _cmp = cmp_eq_impl_tagged(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-        );
-        rt::check!(_cmp, v8_fatal, c"array->map() == *previous_map");
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::PACKED_SMI_ELEMENTS,
-            Map::elements_kind(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_eq_5!(array.map(), previous_map.deref(), c"array->map() == *previous_map");
+        let _cmp = matches!(array.map().elements_kind(), ElementsKind::PACKED_SMI_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"PACKED_SMI_ELEMENTS == array->map()->elements_kind()");
-        check_eq!(
-            1,
-            Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
-            c"1 == Smi::ToInt(array->length())"
-        );
+        check_eq!(1, Smi::to_int(array.length().base), c"1 == Smi::ToInt(array->length())");
         // `delete array[0]` does not alter length, but changes the elements_kind.
-        name = DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"0".as_ptr()));
+        name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"0".p()));
         check!(
             JSReceiver::delete_property_or_element(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolate::i_isolate(self),
                 DirectHandle::from_direct_handle_js_array(array),
                 DirectHandle::from_direct_handle(name),
                 LanguageMode::Sloppy
             )
-            .from_maybe(&false),
+            .from_maybe(Ptr::to(&mut false)),
             c"JSReceiver::DeletePropertyOrElement(i_isolate(), array, name) .FromMaybe(false)"
         );
-        check_ne!(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-            c"array->map() != *previous_map"
-        );
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::HOLEY_SMI_ELEMENTS,
-            Map::elements_kind(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_ne_2!(array.map(), previous_map.deref(), c"array->map() != *previous_map");
+        let _cmp = matches!(array.map().elements_kind(), ElementsKind::HOLEY_SMI_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"HOLEY_SMI_ELEMENTS == array->map()->elements_kind()");
-        check_eq!(
-            1,
-            Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
-            c"1 == Smi::ToInt(array->length())"
-        );
-        previous_map = direct_handle_tagged::<Map, Tagged<Map>>(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
+        check_eq!(1, Smi::to_int(array.length().base), c"1 == Smi::ToInt(array->length())");
+        previous_map = direct_handle_tagged::<Map, _, Handle_2<Map>>(array.map(), TestWithIsolate::i_isolate(self));
         // Add a couple of elements again.
-        name = DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"0".as_ptr()));
+        name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"0".p()));
         JSObject::define_property_or_element_ignore_attributes(
             DirectHandle::from_direct_handle_js_array(array),
             DirectHandle::from_direct_handle(name),
@@ -1237,7 +959,7 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
             NONE,
         )
         .check();
-        name = DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"1".as_ptr()));
+        name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"1".p()));
         JSObject::define_property_or_element_ignore_attributes(
             DirectHandle::from_direct_handle_js_array(array),
             DirectHandle::from_direct_handle(name),
@@ -1245,23 +967,12 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
             NONE,
         )
         .check();
-        let _cmp = cmp_eq_impl_tagged(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-        );
-        rt::check!(_cmp, v8_fatal, c"array->map() == *previous_map");
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::HOLEY_SMI_ELEMENTS,
-            Map::elements_kind(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_eq_5!(array.map(), previous_map.deref(), c"array->map() == *previous_map");
+        let _cmp = matches!(array.map().elements_kind(), ElementsKind::HOLEY_SMI_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"HOLEY_SMI_ELEMENTS == array->map()->elements_kind()");
-        check_eq!(
-            2,
-            Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
-            c"2 == Smi::ToInt(array->length())"
-        );
+        check_eq!(2, Smi::to_int(array.length().base), c"2 == Smi::ToInt(array->length())");
         // Adding a string to the array changes from FAST_HOLEY_SMI to FAST_HOLEY.
-        name = DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"0".as_ptr()));
+        name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"0".p()));
         JSObject::define_property_or_element_ignore_attributes(
             DirectHandle::from_direct_handle_js_array(array),
             DirectHandle::from_direct_handle(name),
@@ -1269,27 +980,13 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
             NONE,
         )
         .check();
-        check_ne!(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-            c"array->map() != *previous_map"
-        );
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::HOLEY_ELEMENTS,
-            Map::elements_kind(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_ne_2!(array.map(), previous_map.deref(), c"array->map() != *previous_map");
+        let _cmp = matches!(array.map().elements_kind(), ElementsKind::HOLEY_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == array->map()->elements_kind()");
-        check_eq!(
-            2,
-            Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
-            c"2 == Smi::ToInt(array->length())"
-        );
-        previous_map = direct_handle_tagged::<Map, Tagged<Map>>(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
+        check_eq!(2, Smi::to_int(array.length().base), c"2 == Smi::ToInt(array->length())");
+        previous_map = direct_handle_tagged::<Map, _, Handle_2<Map>>(array.map(), TestWithIsolate::i_isolate(self));
         // We don't transition back to FAST_SMI even if we remove the string.
-        name = DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"0".as_ptr()));
+        name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"0".p()));
         JSObject::define_property_or_element_ignore_attributes(
             DirectHandle::from_direct_handle_js_array(array),
             DirectHandle::from_direct_handle(name),
@@ -1297,13 +994,9 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
             NONE,
         )
         .check();
-        let _cmp = cmp_eq_impl_tagged(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-        );
-        rt::check!(_cmp, v8_fatal, c"array->map() == *previous_map");
+        check_eq_5!(array.map(), previous_map.deref(), c"array->map() == *previous_map");
         // Adding a double doesn't change the map either.
-        name = DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"0".as_ptr()));
+        name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"0".p()));
         JSObject::define_property_or_element_ignore_attributes(
             DirectHandle::from_direct_handle_js_array(array),
             DirectHandle::from_direct_handle(name),
@@ -1311,36 +1004,31 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
             NONE,
         )
         .check();
-        let _cmp = cmp_eq_impl_tagged(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-        );
-        rt::check!(_cmp, v8_fatal, c"array->map() == *previous_map");
+        check_eq_5!(array.map(), previous_map.deref(), c"array->map() == *previous_map");
     }
 }
 
 pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_SMI_ELEMENTS_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_elements_kind_test_js_array_adding_elements_generalizingi_fast_smi_elements_test_test_info() {
-    *ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_SMI_ELEMENTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSArrayAddingElementsGeneralizingiFastSmiElements".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 312)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 312), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 312), UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest>(TestFactoryImpl::<ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest>::new_elements_kind_test_js_array_adding_elements_generalizingi_fast_smi_elements_test())).0) as *mut TestFactoryBase)
+    *ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_SMI_ELEMENTS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ElementsKindTest".p(), rt::zeroed!(allocator<i8>))).0), c"JSArrayAddingElementsGeneralizingiFastSmiElements".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 312)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 312), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 312), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest>(TestFactoryImpl::<ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest>::new_elements_kind_test_js_array_adding_elements_generalizingi_fast_smi_elements_test())).0).release().cast())
     };
 }
 
 impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) =
-            rt::table!(ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_SMI_ELEMENTS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_SMI_ELEMENTS_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -1362,15 +1050,18 @@ pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_SMI_EL
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTestVtable {
-        destroy: ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ElementsKindTestJSArrayAddingElementsGeneralizingiFastSmiElementsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1380,43 +1071,33 @@ pub struct ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest, base: TestWithContext);
+
 impl ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let value_smi = DirectHandle::<Object>::with_object_object(
+    pub unsafe fn test_body(&self) {
+        let factory = TestWithIsolate::i_isolate(self).factory();
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(self)));
+        let value_smi = DirectHandle::<Object, Handle<Object>>::with_object_object(
             TaggedObject::from_tagged_impl(Smi::from_int(42).base),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
         );
-        let value_string = DirectHandle::<Object>::from_handle_string(TestWithIsolate::make_string(
-            this as *mut TestWithIsolate,
-            c"value".as_ptr(),
+        let value_string = DirectHandle::<Object, Handle<Object>>::from_handle_string(TestWithIsolate::make_string(
+            self,
+            c"value".p(),
         ));
-        let array = DirectHandle::from_handle(Factory::new_js_array_elements_kind(
-            factory,
+        let array = <DirectHandle<JSArray>>::from_handle(factory.new_js_array_elements_kind(
             ElementsKind::PACKED_ELEMENTS,
             0,
             0,
             ArrayStorageAllocationMode::DONT_INITIALIZE_ARRAY_ELEMENTS,
             AllocationType::Young,
         ));
-        let mut previous_map = DirectHandle::with_object(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::PACKED_ELEMENTS,
-            Map::elements_kind(previous_map.arrow().arrow().arrow()),
-        );
+        let mut previous_map = <DirectHandle<Map>>::with_object(array.map(), TestWithIsolate::i_isolate(self));
+        let _cmp = matches!(previous_map.elements_kind(), ElementsKind::PACKED_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"PACKED_ELEMENTS == previous_map->elements_kind()");
-        check_eq!(
-            0,
-            Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
-            c"0 == Smi::ToInt(array->length())"
-        );
+        check_eq!(0, Smi::to_int(array.length().base), c"0 == Smi::ToInt(array->length())");
         // `array[0] = smi_value` doesn't change the elements_kind.
-        let mut name =
-            DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"0".as_ptr()));
+        let mut name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"0".p()));
         JSObject::define_property_or_element_ignore_attributes(
             DirectHandle::from_direct_handle_js_array(array),
             DirectHandle::from_direct_handle(name),
@@ -1425,54 +1106,29 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest {
         )
         .check();
         // no change in elements_kind => no map transition
-        let _cmp = cmp_eq_impl_tagged(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-        );
-        rt::check!(_cmp, v8_fatal, c"array->map() == *previous_map");
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::PACKED_ELEMENTS,
-            Map::elements_kind(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_eq_5!(array.map(), previous_map.deref(), c"array->map() == *previous_map");
+        let _cmp = matches!(array.map().elements_kind(), ElementsKind::PACKED_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"PACKED_ELEMENTS == array->map()->elements_kind()");
-        check_eq!(
-            1,
-            Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
-            c"1 == Smi::ToInt(array->length())"
-        );
+        check_eq!(1, Smi::to_int(array.length().base), c"1 == Smi::ToInt(array->length())");
         // `delete array[0]` does not alter length, but changes the elements_kind.
-        name = DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"0".as_ptr()));
+        name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"0".p()));
         check!(
             JSReceiver::delete_property_or_element(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolate::i_isolate(self),
                 DirectHandle::from_direct_handle_js_array(array),
                 DirectHandle::from_direct_handle(name),
                 LanguageMode::Sloppy
             )
-            .from_maybe(&false),
+            .from_maybe(Ptr::to(&mut false)),
             c"JSReceiver::DeletePropertyOrElement(i_isolate(), array, name) .FromMaybe(false)"
         );
-        check_ne!(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-            c"array->map() != *previous_map"
-        );
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::HOLEY_ELEMENTS,
-            Map::elements_kind(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_ne_2!(array.map(), previous_map.deref(), c"array->map() != *previous_map");
+        let _cmp = matches!(array.map().elements_kind(), ElementsKind::HOLEY_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == array->map()->elements_kind()");
-        check_eq!(
-            1,
-            Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
-            c"1 == Smi::ToInt(array->length())"
-        );
-        previous_map = direct_handle_tagged::<Map, Tagged<Map>>(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
+        check_eq!(1, Smi::to_int(array.length().base), c"1 == Smi::ToInt(array->length())");
+        previous_map = direct_handle_tagged::<Map, _, Handle_2<Map>>(array.map(), TestWithIsolate::i_isolate(self));
         // Add a couple of elements, elements_kind stays HOLEY.
-        name = DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"0".as_ptr()));
+        name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"0".p()));
         JSObject::define_property_or_element_ignore_attributes(
             DirectHandle::from_direct_handle_js_array(array),
             DirectHandle::from_direct_handle(name),
@@ -1480,7 +1136,7 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest {
             NONE,
         )
         .check();
-        name = DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"1".as_ptr()));
+        name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"1".p()));
         JSObject::define_property_or_element_ignore_attributes(
             DirectHandle::from_direct_handle_js_array(array),
             DirectHandle::from_direct_handle(name),
@@ -1488,46 +1144,33 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest {
             NONE,
         )
         .check();
-        let _cmp = cmp_eq_impl_tagged(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-        );
-        rt::check!(_cmp, v8_fatal, c"array->map() == *previous_map");
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::HOLEY_ELEMENTS,
-            Map::elements_kind(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_eq_5!(array.map(), previous_map.deref(), c"array->map() == *previous_map");
+        let _cmp = matches!(array.map().elements_kind(), ElementsKind::HOLEY_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == array->map()->elements_kind()");
-        check_eq!(
-            2,
-            Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
-            c"2 == Smi::ToInt(array->length())"
-        );
+        check_eq!(2, Smi::to_int(array.length().base), c"2 == Smi::ToInt(array->length())");
     }
 }
 
 pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZING_FAST_ELEMENTS_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_elements_kind_test_js_array_adding_elements_generalizing_fast_elements_test_test_info() {
-    *ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZING_FAST_ELEMENTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSArrayAddingElementsGeneralizingFastElements".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 384)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 384), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 384), UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest>(TestFactoryImpl::<ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest>::new_elements_kind_test_js_array_adding_elements_generalizing_fast_elements_test())).0) as *mut TestFactoryBase)
+    *ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZING_FAST_ELEMENTS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ElementsKindTest".p(), rt::zeroed!(allocator<i8>))).0), c"JSArrayAddingElementsGeneralizingFastElements".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 384)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 384), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 384), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest>(TestFactoryImpl::<ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest>::new_elements_kind_test_js_array_adding_elements_generalizing_fast_elements_test())).0).release().cast())
     };
 }
 
 impl ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) =
-            rt::table!(ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZING_FAST_ELEMENTS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZING_FAST_ELEMENTS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -1549,15 +1192,18 @@ pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZING_FAST_ELEMENT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTestVtable {
-        destroy: ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ElementsKindTestJSArrayAddingElementsGeneralizingFastElementsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1567,38 +1213,32 @@ pub struct ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsT
     pub base: TestWithContext,
 }
 
+rt::derives!(ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest, base: TestWithContext);
+
 impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let value_smi = DirectHandle::<Object>::with_object_object(
+    pub unsafe fn test_body(&self) {
+        let factory = TestWithIsolate::i_isolate(self).factory();
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(self)));
+        let value_smi = DirectHandle::<Object, Handle<Object>>::with_object_object(
             TaggedObject::from_tagged_impl(Smi::from_int(42).base),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
         );
-        let value_string = DirectHandle::<Object>::from_handle_string(TestWithIsolate::make_string(
-            this as *mut TestWithIsolate,
-            c"value".as_ptr(),
+        let value_string = DirectHandle::<Object, Handle<Object>>::from_handle_string(TestWithIsolate::make_string(
+            self,
+            c"value".p(),
         ));
-        let value_double = DirectHandle::<Object>::from_handle_number(FactoryBase::<Factory>::new_number_young(
-            factory as *mut FactoryBase<Factory>,
-            3.1415,
-        ));
-        let array = DirectHandle::from_handle(Factory::new_js_array_elements_kind(
-            factory,
+        let value_double = DirectHandle::<Object, Handle<Object>>::from_handle_number(factory.new_number_young(3.1415));
+        let array = <DirectHandle<JSArray>>::from_handle(factory.new_js_array_elements_kind(
             ElementsKind::PACKED_SMI_ELEMENTS,
             0,
             0,
             ArrayStorageAllocationMode::DONT_INITIALIZE_ARRAY_ELEMENTS,
             AllocationType::Young,
         ));
-        let mut previous_map = DirectHandle::with_object(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
+        let mut previous_map = <DirectHandle<Map>>::with_object(array.map(), TestWithIsolate::i_isolate(self));
         // `array[0] = value_double` changes |elements_kind| to
         // PACKED_DOUBLE_ELEMENTS.
-        let mut name =
-            DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"0".as_ptr()));
+        let mut name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"0".p()));
         JSObject::define_property_or_element_ignore_attributes(
             DirectHandle::from_direct_handle_js_array(array),
             DirectHandle::from_direct_handle(name),
@@ -1606,27 +1246,13 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest {
             NONE,
         )
         .check();
-        check_ne!(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-            c"array->map() != *previous_map"
-        );
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::PACKED_DOUBLE_ELEMENTS,
-            Map::elements_kind(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_ne_2!(array.map(), previous_map.deref(), c"array->map() != *previous_map");
+        let _cmp = matches!(array.map().elements_kind(), ElementsKind::PACKED_DOUBLE_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"PACKED_DOUBLE_ELEMENTS == array->map()->elements_kind()");
-        check_eq!(
-            1,
-            Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
-            c"1 == Smi::ToInt(array->length())"
-        );
-        previous_map = direct_handle_tagged::<Map, Tagged<Map>>(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
+        check_eq!(1, Smi::to_int(array.length().base), c"1 == Smi::ToInt(array->length())");
+        previous_map = direct_handle_tagged::<Map, _, Handle_2<Map>>(array.map(), TestWithIsolate::i_isolate(self));
         // `array[1] = value_smi` doesn't alter the |elements_kind|.
-        name = DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"1".as_ptr()));
+        name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"1".p()));
         JSObject::define_property_or_element_ignore_attributes(
             DirectHandle::from_direct_handle_js_array(array),
             DirectHandle::from_direct_handle(name),
@@ -1634,54 +1260,29 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest {
             NONE,
         )
         .check();
-        let _cmp = cmp_eq_impl_tagged(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-        );
-        rt::check!(_cmp, v8_fatal, c"array->map() == *previous_map");
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::PACKED_DOUBLE_ELEMENTS,
-            Map::elements_kind(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_eq_5!(array.map(), previous_map.deref(), c"array->map() == *previous_map");
+        let _cmp = matches!(array.map().elements_kind(), ElementsKind::PACKED_DOUBLE_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"PACKED_DOUBLE_ELEMENTS == array->map()->elements_kind()");
-        check_eq!(
-            2,
-            Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
-            c"2 == Smi::ToInt(array->length())"
-        );
+        check_eq!(2, Smi::to_int(array.length().base), c"2 == Smi::ToInt(array->length())");
         // `delete array[0]` does not alter length, but changes the elements_kind.
-        name = DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"0".as_ptr()));
+        name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"0".p()));
         check!(
             JSReceiver::delete_property_or_element(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolate::i_isolate(self),
                 DirectHandle::from_direct_handle_js_array(array),
                 DirectHandle::from_direct_handle(name),
                 LanguageMode::Sloppy
             )
-            .from_maybe(&false),
+            .from_maybe(Ptr::to(&mut false)),
             c"JSReceiver::DeletePropertyOrElement(i_isolate(), array, name) .FromMaybe(false)"
         );
-        check_ne!(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-            c"array->map() != *previous_map"
-        );
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::HOLEY_DOUBLE_ELEMENTS,
-            Map::elements_kind(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_ne_2!(array.map(), previous_map.deref(), c"array->map() != *previous_map");
+        let _cmp = matches!(array.map().elements_kind(), ElementsKind::HOLEY_DOUBLE_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"HOLEY_DOUBLE_ELEMENTS == array->map()->elements_kind()");
-        check_eq!(
-            2,
-            Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
-            c"2 == Smi::ToInt(array->length())"
-        );
-        previous_map = direct_handle_tagged::<Map, Tagged<Map>>(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
+        check_eq!(2, Smi::to_int(array.length().base), c"2 == Smi::ToInt(array->length())");
+        previous_map = direct_handle_tagged::<Map, _, Handle_2<Map>>(array.map(), TestWithIsolate::i_isolate(self));
         // Filling the hole `array[0] = value_smi` again doesn't transition back.
-        name = DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"0".as_ptr()));
+        name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"0".p()));
         JSObject::define_property_or_element_ignore_attributes(
             DirectHandle::from_direct_handle_js_array(array),
             DirectHandle::from_direct_handle(name),
@@ -1689,23 +1290,12 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest {
             NONE,
         )
         .check();
-        let _cmp = cmp_eq_impl_tagged(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-        );
-        rt::check!(_cmp, v8_fatal, c"array->map() == *previous_map");
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::HOLEY_DOUBLE_ELEMENTS,
-            Map::elements_kind(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_eq_5!(array.map(), previous_map.deref(), c"array->map() == *previous_map");
+        let _cmp = matches!(array.map().elements_kind(), ElementsKind::HOLEY_DOUBLE_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"HOLEY_DOUBLE_ELEMENTS == array->map()->elements_kind()");
-        check_eq!(
-            2,
-            Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
-            c"2 == Smi::ToInt(array->length())"
-        );
+        check_eq!(2, Smi::to_int(array.length().base), c"2 == Smi::ToInt(array->length())");
         // Adding a string to the array changes to elements_kind PACKED_ELEMENTS.
-        name = DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"1".as_ptr()));
+        name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"1".p()));
         JSObject::define_property_or_element_ignore_attributes(
             DirectHandle::from_direct_handle_js_array(array),
             DirectHandle::from_direct_handle(name),
@@ -1713,27 +1303,13 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest {
             NONE,
         )
         .check();
-        check_ne!(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-            c"array->map() != *previous_map"
-        );
-        let _cmp = cmp_eq_impl_elements_kind(
-            ElementsKind::HOLEY_ELEMENTS,
-            Map::elements_kind(HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject).arrow()),
-        );
+        check_ne_2!(array.map(), previous_map.deref(), c"array->map() != *previous_map");
+        let _cmp = matches!(array.map().elements_kind(), ElementsKind::HOLEY_ELEMENTS);
         rt::check!(_cmp, v8_fatal, c"HOLEY_ELEMENTS == array->map()->elements_kind()");
-        check_eq!(
-            2,
-            Smi::to_int(JSArray::length(array.arrow().arrow().arrow()).base),
-            c"2 == Smi::ToInt(array->length())"
-        );
-        previous_map = direct_handle_tagged::<Map, Tagged<Map>>(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
+        check_eq!(2, Smi::to_int(array.length().base), c"2 == Smi::ToInt(array->length())");
+        previous_map = direct_handle_tagged::<Map, _, Handle_2<Map>>(array.map(), TestWithIsolate::i_isolate(self));
         // Adding a double doesn't change the map.
-        name = DirectHandle::from_handle(TestWithIsolate::make_string(this as *mut TestWithIsolate, c"0".as_ptr()));
+        name = <DirectHandle<String>>::from_handle(TestWithIsolate::make_string(self, c"0".p()));
         JSObject::define_property_or_element_ignore_attributes(
             DirectHandle::from_direct_handle_js_array(array),
             DirectHandle::from_direct_handle(name),
@@ -1741,36 +1317,31 @@ impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest {
             NONE,
         )
         .check();
-        let _cmp = cmp_eq_impl_tagged(
-            HeapObject::map(array.arrow().arrow().arrow() as *const HeapObject),
-            previous_map.deref(),
-        );
-        rt::check!(_cmp, v8_fatal, c"array->map() == *previous_map");
+        check_eq_5!(array.map(), previous_map.deref(), c"array->map() == *previous_map");
     }
 }
 
 pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_DOUBLE_ELEMENTS_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_elements_kind_test_js_array_adding_elements_generalizingi_fast_double_elements_test_test_info() {
-    *ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_DOUBLE_ELEMENTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSArrayAddingElementsGeneralizingiFastDoubleElements".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 431)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 431), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 431), UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest>(TestFactoryImpl::<ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest>::new_elements_kind_test_js_array_adding_elements_generalizingi_fast_double_elements_test())).0) as *mut TestFactoryBase)
+    *ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_DOUBLE_ELEMENTS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ElementsKindTest".p(), rt::zeroed!(allocator<i8>))).0), c"JSArrayAddingElementsGeneralizingiFastDoubleElements".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 431)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 431), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 431), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest>(TestFactoryImpl::<ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest>::new_elements_kind_test_js_array_adding_elements_generalizingi_fast_double_elements_test())).0).release().cast())
     };
 }
 
 impl ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) =
-            rt::table!(ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_DOUBLE_ELEMENTS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_DOUBLE_ELEMENTS_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -1792,15 +1363,18 @@ pub static ELEMENTS_KIND_TEST_JS_ARRAY_ADDING_ELEMENTS_GENERALIZINGI_FAST_DOUBLE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTestVtable {
-        destroy: ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ElementsKindTestJSArrayAddingElementsGeneralizingiFastDoubleElementsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1810,12 +1384,14 @@ pub struct ElementsKindTestIsHoleyElementsKindForReadTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(ElementsKindTestIsHoleyElementsKindForReadTest, base: TestWithContext);
+
 impl ElementsKindTestIsHoleyElementsKindForReadTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut i: i32 = 0;
         while i <= ElementsKind::LAST_ELEMENTS_KIND as i32 {
             let kind = ElementsKind::from_raw(i as u8);
-            check_eq_4!(
+            check_eq!(
                 elements_kind_is_holey_elements_kind_for_read(kind),
                 is_holey_elements_kind_for_read(kind),
                 c"ElementsKindIsHoleyElementsKindForRead(kind) == IsHoleyElementsKindForRead(kind)"
@@ -1825,26 +1401,25 @@ impl ElementsKindTestIsHoleyElementsKindForReadTest {
     }
 }
 
-pub static ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_FOR_READ_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_FOR_READ_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_elements_kind_test_is_holey_elements_kind_for_read_test_test_info() {
-    *ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_FOR_READ_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsHoleyElementsKindForRead".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 500)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 500), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 500), UniquePtrElementsKindTestIsHoleyElementsKindForReadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestIsHoleyElementsKindForReadTest>(TestFactoryImpl::<ElementsKindTestIsHoleyElementsKindForReadTest>::new_elements_kind_test_is_holey_elements_kind_for_read_test())).0) as *mut TestFactoryBase)
+    *ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_FOR_READ_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ElementsKindTest".p(), rt::zeroed!(allocator<i8>))).0), c"IsHoleyElementsKindForRead".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 500)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 500), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 500), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestIsHoleyElementsKindForReadTest>(TestFactoryImpl::<ElementsKindTestIsHoleyElementsKindForReadTest>::new_elements_kind_test_is_holey_elements_kind_for_read_test())).0).release().cast())
     };
 }
 
 impl ElementsKindTestIsHoleyElementsKindForReadTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_FOR_READ_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_FOR_READ_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -1864,15 +1439,18 @@ pub static ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_FOR_READ_TEST_VTABLE: rt::C
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ElementsKindTestIsHoleyElementsKindForReadTestVtable {
-        destroy: ElementsKindTestIsHoleyElementsKindForReadTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ElementsKindTestIsHoleyElementsKindForReadTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ElementsKindTestIsHoleyElementsKindForReadTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1882,12 +1460,14 @@ pub struct ElementsKindTestIsHoleyElementsKindTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(ElementsKindTestIsHoleyElementsKindTest, base: TestWithContext);
+
 impl ElementsKindTestIsHoleyElementsKindTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut i: i32 = 0;
         while i <= ElementsKind::LAST_ELEMENTS_KIND as i32 {
             let kind = ElementsKind::from_raw(i as u8);
-            check_eq_4!(
+            check_eq!(
                 elements_kind_is_holey_elements_kind(kind),
                 is_holey_elements_kind(kind),
                 c"ElementsKindIsHoleyElementsKind(kind) == IsHoleyElementsKind(kind)"
@@ -1897,25 +1477,24 @@ impl ElementsKindTestIsHoleyElementsKindTest {
     }
 }
 
-pub static ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_elements_kind_test_is_holey_elements_kind_test_test_info() {
-    *ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsHoleyElementsKind".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 508)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 508), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 508), UniquePtrElementsKindTestIsHoleyElementsKindTest::release(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestIsHoleyElementsKindTest>(TestFactoryImpl::<ElementsKindTestIsHoleyElementsKindTest>::new_elements_kind_test_is_holey_elements_kind_test())).0) as *mut TestFactoryBase)
+    *ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ElementsKindTest".p(), rt::zeroed!(allocator<i8>))).0), c"IsHoleyElementsKind".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 508)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 508), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 508), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestIsHoleyElementsKindTest>(TestFactoryImpl::<ElementsKindTestIsHoleyElementsKindTest>::new_elements_kind_test_is_holey_elements_kind_test())).0).release().cast())
     };
 }
 
 impl ElementsKindTestIsHoleyElementsKindTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -1935,15 +1514,18 @@ pub static ELEMENTS_KIND_TEST_IS_HOLEY_ELEMENTS_KIND_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ElementsKindTestIsHoleyElementsKindTestVtable {
-        destroy: ElementsKindTestIsHoleyElementsKindTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ElementsKindTestIsHoleyElementsKindTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ElementsKindTestIsHoleyElementsKindTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1953,12 +1535,14 @@ pub struct ElementsKindTestIsFastPackedElementsKindTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(ElementsKindTestIsFastPackedElementsKindTest, base: TestWithContext);
+
 impl ElementsKindTestIsFastPackedElementsKindTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut i: i32 = 0;
         while i <= ElementsKind::LAST_ELEMENTS_KIND as i32 {
             let kind = ElementsKind::from_raw(i as u8);
-            check_eq_4!(
+            check_eq!(
                 elements_kind_is_fast_packed_elements_kind(kind),
                 is_fast_packed_elements_kind(kind),
                 c"ElementsKindIsFastPackedElementsKind(kind) == IsFastPackedElementsKind(kind)"
@@ -1968,25 +1552,24 @@ impl ElementsKindTestIsFastPackedElementsKindTest {
     }
 }
 
-pub static ELEMENTS_KIND_TEST_IS_FAST_PACKED_ELEMENTS_KIND_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ELEMENTS_KIND_TEST_IS_FAST_PACKED_ELEMENTS_KIND_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_elements_kind_test_is_fast_packed_elements_kind_test_test_info() {
-    *ELEMENTS_KIND_TEST_IS_FAST_PACKED_ELEMENTS_KIND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsFastPackedElementsKind".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 515)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 515), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 515), UniquePtrElementsKindTestIsFastPackedElementsKindTest::release(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestIsFastPackedElementsKindTest>(TestFactoryImpl::<ElementsKindTestIsFastPackedElementsKindTest>::new_elements_kind_test_is_fast_packed_elements_kind_test())).0) as *mut TestFactoryBase)
+    *ELEMENTS_KIND_TEST_IS_FAST_PACKED_ELEMENTS_KIND_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ElementsKindTest".p(), rt::zeroed!(allocator<i8>))).0), c"IsFastPackedElementsKind".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 515)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 515), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 515), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestIsFastPackedElementsKindTest>(TestFactoryImpl::<ElementsKindTestIsFastPackedElementsKindTest>::new_elements_kind_test_is_fast_packed_elements_kind_test())).0).release().cast())
     };
 }
 
 impl ElementsKindTestIsFastPackedElementsKindTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(ELEMENTS_KIND_TEST_IS_FAST_PACKED_ELEMENTS_KIND_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ELEMENTS_KIND_TEST_IS_FAST_PACKED_ELEMENTS_KIND_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -2006,15 +1589,18 @@ pub static ELEMENTS_KIND_TEST_IS_FAST_PACKED_ELEMENTS_KIND_TEST_VTABLE: rt::Cons
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ElementsKindTestIsFastPackedElementsKindTestVtable {
-        destroy: ElementsKindTestIsFastPackedElementsKindTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ElementsKindTestIsFastPackedElementsKindTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ElementsKindTestIsFastPackedElementsKindTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2024,267 +1610,83 @@ pub struct ElementsKindTestJSArraySetLengthDictionaryElementsTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(ElementsKindTestJSArraySetLengthDictionaryElementsTest, base: TestWithContext);
+
 impl ElementsKindTestJSArraySetLengthDictionaryElementsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let name = DirectHandle::from_handle(Factory::internalize_utf8_string(
-            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            string_view::of(c"Array"),
-        ));
-        let array = DirectHandle::from_handle(Factory::new_js_array_elements_kind(
-            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
-            ElementsKind::PACKED_SMI_ELEMENTS,
-            0,
-            0,
-            ArrayStorageAllocationMode::DONT_INITIALIZE_ARRAY_ELEMENTS,
-            AllocationType::Young,
-        ));
+    pub unsafe fn test_body(&self) {
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(self)));
+        let name = <DirectHandle<String>>::from_handle(
+            TestWithIsolate::i_isolate(self).factory().internalize_utf8_string(string_view::of(c"Array")),
+        );
+        let array = <DirectHandle<JSArray>>::from_handle(
+            TestWithIsolate::i_isolate(self).factory().new_js_array_elements_kind(
+                ElementsKind::PACKED_SMI_ELEMENTS,
+                0,
+                0,
+                ArrayStorageAllocationMode::DONT_INITIALIZE_ARRAY_ELEMENTS,
+                AllocationType::Young,
+            ),
+        );
         // Set array length to 0.
-        JSArray::set_length_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate), array, 0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"Smi::zero()".as_ptr(),
-                c"array->length()".as_ptr(),
-                &Smi::zero(),
-                &JSArray::length(array.arrow().arrow().arrow()),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                        532,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(JSObject::has_smi_or_object_elements(
-                        array.arrow().arrow().arrow() as *const JSObject
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/elements-kind-unittest.cc"),
-                        533,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"array->HasSmiOrObjectElements()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        JSArray::set_length_isolate(TestWithIsolate::i_isolate(self), array, 0);
+        expect_eq!(Ptr::to(&mut Smi::zero()), Ptr::to(&mut array.length()), TaggedSmi, TaggedUnion<Number, TaggedObject>, c"Smi::zero()", c"array->length()", c"../../test/unittests/objects/elements-kind-unittest.cc", 532);
+        expect_true!(
+            array.has_smi_or_object_elements(),
+            c"../../test/unittests/objects/elements-kind-unittest.cc",
+            c"array->HasSmiOrObjectElements()",
+            533
+        );
         // array[0] = name.
         Object::set_element(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             DirectHandle::from_direct_handle_js_array(array),
             0,
             DirectHandle::from_direct_handle(name),
             ShouldThrow::DontThrow,
         )
         .check();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"Smi::FromInt(1)".as_ptr(),
-                c"array->length()".as_ptr(),
-                &Smi::from_int(1),
-                &JSArray::length(array.arrow().arrow().arrow()),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                        538,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let mut element = DirectHandle::from_handle(
-            Object::get_element(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::from_direct_handle_js_array(array),
-                0,
-            )
-            .to_handle_checked(),
+        expect_eq!(Ptr::to(&mut Smi::from_int(1)), Ptr::to(&mut array.length()), TaggedSmi, TaggedUnion<Number, TaggedObject>, c"Smi::FromInt(1)", c"array->length()", c"../../test/unittests/objects/elements-kind-unittest.cc", 538);
+        let mut element = DirectHandle::<Object, Handle<Object>>::from_handle(
+            Object::get_element(TestWithIsolate::i_isolate(self), DirectHandle::from_direct_handle_js_array(array), 0)
+                .to_handle_checked_2(),
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"*element".as_ptr(),
-                c"*name".as_ptr(),
-                &element.deref_object(),
-                &name.deref(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                        541,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut element.deref_object()),
+            Ptr::to(&mut name.deref()),
+            TaggedObject,
+            Tagged<String>,
+            c"*element",
+            c"*name",
+            c"../../test/unittests/objects/elements-kind-unittest.cc",
+            541
+        );
         // Set array length with large value exceeding Smi range.
         let large_length = Smi::MAX_VALUE as u32 + 1;
-        JSArray::set_length_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate), array, large_length);
+        JSArray::set_length_isolate(TestWithIsolate::i_isolate(self), array, large_length);
         let mut int_length: u32 = 0;
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Object::to_array_index(
-                        JSArray::length(array.arrow().arrow().arrow()).base,
-                        &raw mut int_length
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/elements-kind-unittest.cc"),
-                        548,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"Object::ToArrayIndex(array->length(), &int_length)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"large_length".as_ptr(),
-                c"int_length".as_ptr(),
-                &raw const large_length,
-                &raw const int_length,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                        549,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(JSObject::has_dictionary_elements(
-                        array.arrow().arrow().arrow() as *const JSObject
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/elements-kind-unittest.cc"),
-                        550,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"array->HasDictionaryElements()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            Object::to_array_index(array.length().base, int_length.p()),
+            c"../../test/unittests/objects/elements-kind-unittest.cc",
+            c"Object::ToArrayIndex(array->length(), &int_length)",
+            548
+        );
+        expect_eq_3!(
+            large_length.p(),
+            int_length.p(),
+            c"large_length",
+            c"int_length",
+            c"../../test/unittests/objects/elements-kind-unittest.cc",
+            549
+        );
+        expect_true!(
+            array.has_dictionary_elements(),
+            c"../../test/unittests/objects/elements-kind-unittest.cc",
+            c"array->HasDictionaryElements()",
+            550
+        );
         // array[length] = name.
         Object::set_element(
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             DirectHandle::from_direct_handle_js_array(array),
             int_length,
             DirectHandle::from_direct_handle(name),
@@ -2292,165 +1694,74 @@ impl ElementsKindTestJSArraySetLengthDictionaryElementsTest {
         )
         .check();
         let mut new_int_length: u32 = 0;
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Object::to_array_index(
-                        JSArray::length(array.arrow().arrow().arrow()).base,
-                        &raw mut new_int_length
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/elements-kind-unittest.cc"),
-                        557,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"Object::ToArrayIndex(array->length(), &new_int_length)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"int_length + 1".as_ptr(),
-                c"new_int_length".as_ptr(),
-                &int_length.wrapping_add(1),
-                &raw const new_int_length,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                        558,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        element = DirectHandle::from_handle(
+        expect_true!(
+            Object::to_array_index(array.length().base, new_int_length.p()),
+            c"../../test/unittests/objects/elements-kind-unittest.cc",
+            c"Object::ToArrayIndex(array->length(), &new_int_length)",
+            557
+        );
+        expect_eq_3!(
+            Ptr::to(&mut int_length.wrapping_add(1)),
+            new_int_length.p(),
+            c"int_length + 1",
+            c"new_int_length",
+            c"../../test/unittests/objects/elements-kind-unittest.cc",
+            558
+        );
+        element = DirectHandle::<Object, Handle<Object>>::from_handle(
             Object::get_element(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                TestWithIsolate::i_isolate(self),
                 DirectHandle::from_direct_handle_js_array(array),
                 int_length,
             )
-            .to_handle_checked(),
+            .to_handle_checked_2(),
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"*element".as_ptr(),
-                c"*name".as_ptr(),
-                &element.deref_object(),
-                &name.deref(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                        561,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        element = DirectHandle::from_handle(
-            Object::get_element(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                DirectHandle::from_direct_handle_js_array(array),
-                0,
-            )
-            .to_handle_checked(),
+        expect_eq!(
+            Ptr::to(&mut element.deref_object()),
+            Ptr::to(&mut name.deref()),
+            TaggedObject,
+            Tagged<String>,
+            c"*element",
+            c"*name",
+            c"../../test/unittests/objects/elements-kind-unittest.cc",
+            561
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"*element".as_ptr(),
-                c"*name".as_ptr(),
-                &element.deref_object(),
-                &name.deref(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(),
-                        563,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        element = DirectHandle::<Object, Handle<Object>>::from_handle(
+            Object::get_element(TestWithIsolate::i_isolate(self), DirectHandle::from_direct_handle_js_array(array), 0)
+                .to_handle_checked_2(),
+        );
+        expect_eq_2!(
+            Ptr::to(&mut element.deref_object()),
+            Ptr::to(&mut name.deref()),
+            TaggedObject,
+            Tagged<String>,
+            c"*element",
+            c"*name",
+            c"../../test/unittests/objects/elements-kind-unittest.cc",
+            563
+        );
     }
 }
 
-pub static ELEMENTS_KIND_TEST_JS_ARRAY_SET_LENGTH_DICTIONARY_ELEMENTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static ELEMENTS_KIND_TEST_JS_ARRAY_SET_LENGTH_DICTIONARY_ELEMENTS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_elements_kind_test_js_array_set_length_dictionary_elements_test_test_info() {
-    *ELEMENTS_KIND_TEST_JS_ARRAY_SET_LENGTH_DICTIONARY_ELEMENTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ElementsKindTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSArraySetLengthDictionaryElements".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 523)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 523), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".as_ptr(), 523), UniquePtrElementsKindTestJSArraySetLengthDictionaryElementsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestJSArraySetLengthDictionaryElementsTest>(TestFactoryImpl::<ElementsKindTestJSArraySetLengthDictionaryElementsTest>::new_elements_kind_test_js_array_set_length_dictionary_elements_test())).0) as *mut TestFactoryBase)
+    *ELEMENTS_KIND_TEST_JS_ARRAY_SET_LENGTH_DICTIONARY_ELEMENTS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ElementsKindTest".p(), rt::zeroed!(allocator<i8>))).0), c"JSArraySetLengthDictionaryElements".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 523)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 523), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/elements-kind-unittest.cc".p(), 523), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrElementsKindTestJSArraySetLengthDictionaryElementsTest>(TestFactoryImpl::<ElementsKindTestJSArraySetLengthDictionaryElementsTest>::new_elements_kind_test_js_array_set_length_dictionary_elements_test())).0).release().cast())
     };
 }
 
 impl ElementsKindTestJSArraySetLengthDictionaryElementsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) =
-            rt::table!(ELEMENTS_KIND_TEST_JS_ARRAY_SET_LENGTH_DICTIONARY_ELEMENTS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ELEMENTS_KIND_TEST_JS_ARRAY_SET_LENGTH_DICTIONARY_ELEMENTS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -2471,14 +1782,17 @@ pub static ELEMENTS_KIND_TEST_JS_ARRAY_SET_LENGTH_DICTIONARY_ELEMENTS_TEST_VTABL
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ElementsKindTestJSArraySetLengthDictionaryElementsTestVtable {
-        destroy: ElementsKindTestJSArraySetLengthDictionaryElementsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ElementsKindTestJSArraySetLengthDictionaryElementsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ElementsKindTestJSArraySetLengthDictionaryElementsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

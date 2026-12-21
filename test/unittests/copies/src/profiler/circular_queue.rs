@@ -5,9 +5,9 @@
 //
 // From src/profiler/circular-queue-inl.h, src/profiler/circular-queue.h
 
-use std::ptr;
 use crate::src::base::atomicops::{acquire_load_i32, release_store_i32, seq_cst_memory_fence};
 use crate::src::profiler::circular_queue::{EMPTY, FULL, SamplingCircularQueueEntry};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Lock-free cache-friendly sampling circular queue for large
 /// records. Intended for fast transfer of large records between a
@@ -19,124 +19,124 @@ use crate::src::profiler::circular_queue::{EMPTY, FULL, SamplingCircularQueueEnt
 #[derive(Clone, Copy)]
 pub struct SamplingCircularQueue12 {
     pub buffer: [SamplingCircularQueueEntry<isize, 12>; 12],
-    pub enqueue_pos: *mut SamplingCircularQueueEntry<isize, 12>,
+    pub enqueue_pos: Ptr<SamplingCircularQueueEntry<isize, 12>>,
     pub pad_776: [u8; 56],
-    pub dequeue_pos: *mut SamplingCircularQueueEntry<isize, 12>,
+    pub dequeue_pos: Ptr<SamplingCircularQueueEntry<isize, 12>>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplingCircularQueue4 {
     pub buffer: [SamplingCircularQueueEntry<isize, 4>; 4],
-    pub enqueue_pos: *mut SamplingCircularQueueEntry<isize, 4>,
+    pub enqueue_pos: Ptr<SamplingCircularQueueEntry<isize, 4>>,
     pub pad_264: [u8; 56],
-    pub dequeue_pos: *mut SamplingCircularQueueEntry<isize, 4>,
+    pub dequeue_pos: Ptr<SamplingCircularQueueEntry<isize, 4>>,
 }
 
 impl SamplingCircularQueue12 {
     // Include the non-inl header before the rest of the headers.
 
     /// Executed on the application thread.
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         rt::construct_array(
-            &raw mut (*this).buffer as *mut SamplingCircularQueueEntry<isize, 12>,
-            rt::len(&raw const (*this).buffer),
-            |e_1| *e_1 = SamplingCircularQueueEntry::<isize, 12>::new(),
+            self.buffer.p().cast::<SamplingCircularQueueEntry<isize, 12>>(),
+            rt::len(self.buffer.p()),
+            |e_1| *e_1.m() = SamplingCircularQueueEntry::<isize, 12>::new(),
         );
-        (*this).enqueue_pos = &raw mut (*this).buffer as *mut SamplingCircularQueueEntry<isize, 12>;
-        (*this).dequeue_pos = &raw mut (*this).buffer as *mut SamplingCircularQueueEntry<isize, 12>;
+        self.m().enqueue_pos = self.buffer.p().cast();
+        self.m().dequeue_pos = self.buffer.p().cast();
     }
 
     /// Executed on the consumer (analyzer) thread.
     /// Retrieves, but does not remove, the head of this queue, returning nullptr
     /// if this queue is empty. After the record had been read by a consumer,
     /// Remove must be called.
-    pub unsafe fn peek(this: *mut Self) -> *mut isize {
+    pub unsafe fn peek(&self) -> Ptr<isize> {
         seq_cst_memory_fence();
-        if acquire_load_i32(&raw const (*(*this).dequeue_pos).marker) == FULL as i32 {
-            return &raw mut (*(*this).dequeue_pos).record;
+        if acquire_load_i32(self.dequeue_pos.marker.p().raw()) == FULL as i32 {
+            return self.dequeue_pos.record.p();
         }
-        ptr::null_mut()
+        Ptr::null()
     }
 
-    pub unsafe fn remove(this: *mut Self) {
-        release_store_i32(&raw mut (*(*this).dequeue_pos).marker, EMPTY as i32);
-        (*this).dequeue_pos = Self::next(this, (*this).dequeue_pos);
+    pub unsafe fn remove(&self) {
+        release_store_i32(self.dequeue_pos.marker.p().raw(), EMPTY as i32);
+        self.m().dequeue_pos = self.next(self.dequeue_pos);
     }
 
     /// start_enqueue returns a pointer to a memory location for storing the next
     /// record or nullptr if all entries are full at the moment.
-    pub unsafe fn start_enqueue(this: *mut Self) -> *mut isize {
+    pub unsafe fn start_enqueue(&self) -> Ptr<isize> {
         seq_cst_memory_fence();
-        if acquire_load_i32(&raw const (*(*this).enqueue_pos).marker) == EMPTY as i32 {
-            return &raw mut (*(*this).enqueue_pos).record;
+        if acquire_load_i32(self.enqueue_pos.marker.p().raw()) == EMPTY as i32 {
+            return self.enqueue_pos.record.p();
         }
-        ptr::null_mut()
+        Ptr::null()
     }
 
     /// Notifies the queue that the producer has complete writing data into the
     /// memory returned by start_enqueue and it can be passed to the consumer.
-    pub unsafe fn finish_enqueue(this: *mut Self) {
-        release_store_i32(&raw mut (*(*this).enqueue_pos).marker, FULL as i32);
-        (*this).enqueue_pos = Self::next(this, (*this).enqueue_pos);
+    pub unsafe fn finish_enqueue(&self) {
+        release_store_i32(self.enqueue_pos.marker.p().raw(), FULL as i32);
+        self.m().enqueue_pos = self.next(self.enqueue_pos);
     }
 
     pub unsafe fn next(
-        this: *mut Self,
-        entry: *mut SamplingCircularQueueEntry<isize, 12>,
-    ) -> *mut SamplingCircularQueueEntry<isize, 12> {
+        &self,
+        entry: Ptr<SamplingCircularQueueEntry<isize, 12>>,
+    ) -> Ptr<SamplingCircularQueueEntry<isize, 12>> {
         let next = entry.add(1);
-        if next == (&raw mut (*this).buffer as *mut SamplingCircularQueueEntry<isize, 12>).add(12) {
-            return &raw mut (*this).buffer as *mut SamplingCircularQueueEntry<isize, 12>;
+        if next == self.buffer.p().cast::<SamplingCircularQueueEntry<isize, 12>>().add(12) {
+            return self.buffer.p().cast();
         }
         next
     }
 }
 
 impl SamplingCircularQueue4 {
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         rt::construct_array(
-            &raw mut (*this).buffer as *mut SamplingCircularQueueEntry<isize, 4>,
-            rt::len(&raw const (*this).buffer),
-            |e_1| *e_1 = SamplingCircularQueueEntry::<isize, 4>::new(),
+            self.buffer.p().cast::<SamplingCircularQueueEntry<isize, 4>>(),
+            rt::len(self.buffer.p()),
+            |e_1| *e_1.m() = SamplingCircularQueueEntry::<isize, 4>::new(),
         );
-        (*this).enqueue_pos = &raw mut (*this).buffer as *mut SamplingCircularQueueEntry<isize, 4>;
-        (*this).dequeue_pos = &raw mut (*this).buffer as *mut SamplingCircularQueueEntry<isize, 4>;
+        self.m().enqueue_pos = self.buffer.p().cast();
+        self.m().dequeue_pos = self.buffer.p().cast();
     }
 
-    pub unsafe fn peek(this: *mut Self) -> *mut isize {
+    pub unsafe fn peek(&self) -> Ptr<isize> {
         seq_cst_memory_fence();
-        if acquire_load_i32(&raw const (*(*this).dequeue_pos).marker) == FULL as i32 {
-            return &raw mut (*(*this).dequeue_pos).record;
+        if acquire_load_i32(self.dequeue_pos.marker.p().raw()) == FULL as i32 {
+            return self.dequeue_pos.record.p();
         }
-        ptr::null_mut()
+        Ptr::null()
     }
 
-    pub unsafe fn remove(this: *mut Self) {
-        release_store_i32(&raw mut (*(*this).dequeue_pos).marker, EMPTY as i32);
-        (*this).dequeue_pos = Self::next(this, (*this).dequeue_pos);
+    pub unsafe fn remove(&self) {
+        release_store_i32(self.dequeue_pos.marker.p().raw(), EMPTY as i32);
+        self.m().dequeue_pos = self.next(self.dequeue_pos);
     }
 
-    pub unsafe fn start_enqueue(this: *mut Self) -> *mut isize {
+    pub unsafe fn start_enqueue(&self) -> Ptr<isize> {
         seq_cst_memory_fence();
-        if acquire_load_i32(&raw const (*(*this).enqueue_pos).marker) == EMPTY as i32 {
-            return &raw mut (*(*this).enqueue_pos).record;
+        if acquire_load_i32(self.enqueue_pos.marker.p().raw()) == EMPTY as i32 {
+            return self.enqueue_pos.record.p();
         }
-        ptr::null_mut()
+        Ptr::null()
     }
 
-    pub unsafe fn finish_enqueue(this: *mut Self) {
-        release_store_i32(&raw mut (*(*this).enqueue_pos).marker, FULL as i32);
-        (*this).enqueue_pos = Self::next(this, (*this).enqueue_pos);
+    pub unsafe fn finish_enqueue(&self) {
+        release_store_i32(self.enqueue_pos.marker.p().raw(), FULL as i32);
+        self.m().enqueue_pos = self.next(self.enqueue_pos);
     }
 
     pub unsafe fn next(
-        this: *mut Self,
-        entry: *mut SamplingCircularQueueEntry<isize, 4>,
-    ) -> *mut SamplingCircularQueueEntry<isize, 4> {
+        &self,
+        entry: Ptr<SamplingCircularQueueEntry<isize, 4>>,
+    ) -> Ptr<SamplingCircularQueueEntry<isize, 4>> {
         let next = entry.add(1);
-        if next == (&raw mut (*this).buffer as *mut SamplingCircularQueueEntry<isize, 4>).add(4) {
-            return &raw mut (*this).buffer as *mut SamplingCircularQueueEntry<isize, 4>;
+        if next == self.buffer.p().cast::<SamplingCircularQueueEntry<isize, 4>>().add(4) {
+            return self.buffer.p().cast();
         }
         next
     }

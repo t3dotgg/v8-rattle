@@ -13,22 +13,15 @@ use crate::lib::memory::{
     allocator, make_unique,
 };
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::src::heap::marking_progress_tracker::MarkingProgressTracker;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_true, expect_eq_2, expect_false_2, expect_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
+use rt::{Place as _, Ptr, Text as _};
 
 pub const OBJECT_SIZE: usize = 1 << 18;
 
@@ -38,66 +31,37 @@ pub struct MarkingProgressTrackerDefaultDisabledTest {
     pub base: Test,
 }
 
+rt::derives!(MarkingProgressTrackerDefaultDisabledTest, base: Test);
+
 impl MarkingProgressTrackerDefaultDisabledTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let progress_tracker = MarkingProgressTracker::new();
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MarkingProgressTracker::is_enabled(
-                        &raw const progress_tracker
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc"),
-                        16,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"progress_tracker.IsEnabled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false_2!(
+            progress_tracker.is_enabled(),
+            c"../../test/unittests/heap/marking-progress-tracker-unittest.cc",
+            c"progress_tracker.IsEnabled()",
+            16
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DefaultDisabled".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 14)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 14), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 14), UniquePtrMarkingProgressTrackerDefaultDisabledTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerDefaultDisabledTest>(TestFactoryImpl::<MarkingProgressTrackerDefaultDisabledTest>::new_marking_progress_tracker_default_disabled_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".p(), rt::zeroed!(allocator<i8>))).0), c"DefaultDisabled".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 14)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), 14), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), 14), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerDefaultDisabledTest>(TestFactoryImpl::<MarkingProgressTrackerDefaultDisabledTest>::new_marking_progress_tracker_default_disabled_test())).0).release().cast())
     };
 }
 
 impl MarkingProgressTrackerDefaultDisabledTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(MARKING_PROGRESS_TRACKER_DEFAULT_DISABLED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(MARKING_PROGRESS_TRACKER_DEFAULT_DISABLED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -117,15 +81,18 @@ pub static MARKING_PROGRESS_TRACKER_DEFAULT_DISABLED_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MarkingProgressTrackerDefaultDisabledTestVtable {
-        destroy: MarkingProgressTrackerDefaultDisabledTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MarkingProgressTrackerDefaultDisabledTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MarkingProgressTrackerDefaultDisabledTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -135,68 +102,39 @@ pub struct MarkingProgressTrackerEnabledAfterExplicitEnableTest {
     pub base: Test,
 }
 
+rt::derives!(MarkingProgressTrackerEnabledAfterExplicitEnableTest, base: Test);
+
 impl MarkingProgressTrackerEnabledAfterExplicitEnableTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut progress_tracker = MarkingProgressTracker::new();
-        MarkingProgressTracker::enable(&raw mut progress_tracker, OBJECT_SIZE);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MarkingProgressTracker::is_enabled(
-                        &raw const progress_tracker
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc"),
-                        22,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"progress_tracker.IsEnabled()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        let progress_tracker = MarkingProgressTracker::new();
+        progress_tracker.enable(OBJECT_SIZE);
+        expect_true_2!(
+            progress_tracker.is_enabled(),
+            c"../../test/unittests/heap/marking-progress-tracker-unittest.cc",
+            c"progress_tracker.IsEnabled()",
+            22
+        );
     }
 }
 
-pub static MARKING_PROGRESS_TRACKER_ENABLED_AFTER_EXPLICIT_ENABLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static MARKING_PROGRESS_TRACKER_ENABLED_AFTER_EXPLICIT_ENABLE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_marking_progress_tracker_enabled_after_explicit_enable_test_test_info() {
-    *MARKING_PROGRESS_TRACKER_ENABLED_AFTER_EXPLICIT_ENABLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnabledAfterExplicitEnable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 19)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 19), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 19), UniquePtrMarkingProgressTrackerEnabledAfterExplicitEnableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerEnabledAfterExplicitEnableTest>(TestFactoryImpl::<MarkingProgressTrackerEnabledAfterExplicitEnableTest>::new_marking_progress_tracker_enabled_after_explicit_enable_test())).0) as *mut TestFactoryBase)
+    *MARKING_PROGRESS_TRACKER_ENABLED_AFTER_EXPLICIT_ENABLE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".p(), rt::zeroed!(allocator<i8>))).0), c"EnabledAfterExplicitEnable".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 19)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), 19), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), 19), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerEnabledAfterExplicitEnableTest>(TestFactoryImpl::<MarkingProgressTrackerEnabledAfterExplicitEnableTest>::new_marking_progress_tracker_enabled_after_explicit_enable_test())).0).release().cast())
     };
 }
 
 impl MarkingProgressTrackerEnabledAfterExplicitEnableTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(MARKING_PROGRESS_TRACKER_ENABLED_AFTER_EXPLICIT_ENABLE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(MARKING_PROGRESS_TRACKER_ENABLED_AFTER_EXPLICIT_ENABLE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -217,15 +155,18 @@ pub static MARKING_PROGRESS_TRACKER_ENABLED_AFTER_EXPLICIT_ENABLE_TEST_VTABLE: r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MarkingProgressTrackerEnabledAfterExplicitEnableTestVtable {
-        destroy: MarkingProgressTrackerEnabledAfterExplicitEnableTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MarkingProgressTrackerEnabledAfterExplicitEnableTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MarkingProgressTrackerEnabledAfterExplicitEnableTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -235,95 +176,48 @@ pub struct MarkingProgressTrackerZerothChunkFirstTest {
     pub base: Test,
 }
 
+rt::derives!(MarkingProgressTrackerZerothChunkFirstTest, base: Test);
+
 impl MarkingProgressTrackerZerothChunkFirstTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut progress_tracker = MarkingProgressTracker::new();
-        MarkingProgressTracker::enable(&raw mut progress_tracker, OBJECT_SIZE);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MarkingProgressTracker::is_enabled(
-                        &raw const progress_tracker
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc"),
-                        28,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"progress_tracker.IsEnabled()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"progress_tracker.GetNextChunkToMark()".as_ptr(),
-                &0,
-                &MarkingProgressTracker::get_next_chunk_to_mark(&raw mut progress_tracker),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(),
-                        29,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        let progress_tracker = MarkingProgressTracker::new();
+        progress_tracker.enable(OBJECT_SIZE);
+        assert_true!(
+            progress_tracker.is_enabled(),
+            c"../../test/unittests/heap/marking-progress-tracker-unittest.cc",
+            c"progress_tracker.IsEnabled()",
+            28
+        );
+        expect_eq_2!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut progress_tracker.get_next_chunk_to_mark()),
+            u32,
+            usize,
+            c"0u",
+            c"progress_tracker.GetNextChunkToMark()",
+            c"../../test/unittests/heap/marking-progress-tracker-unittest.cc",
+            29
+        );
     }
 }
 
-pub static MARKING_PROGRESS_TRACKER_ZEROTH_CHUNK_FIRST_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MARKING_PROGRESS_TRACKER_ZEROTH_CHUNK_FIRST_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_marking_progress_tracker_zeroth_chunk_first_test_test_info() {
-    *MARKING_PROGRESS_TRACKER_ZEROTH_CHUNK_FIRST_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ZerothChunkFirst".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 25)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 25), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 25), UniquePtrMarkingProgressTrackerZerothChunkFirstTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerZerothChunkFirstTest>(TestFactoryImpl::<MarkingProgressTrackerZerothChunkFirstTest>::new_marking_progress_tracker_zeroth_chunk_first_test())).0) as *mut TestFactoryBase)
+    *MARKING_PROGRESS_TRACKER_ZEROTH_CHUNK_FIRST_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".p(), rt::zeroed!(allocator<i8>))).0), c"ZerothChunkFirst".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 25)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), 25), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), 25), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerZerothChunkFirstTest>(TestFactoryImpl::<MarkingProgressTrackerZerothChunkFirstTest>::new_marking_progress_tracker_zeroth_chunk_first_test())).0).release().cast())
     };
 }
 
 impl MarkingProgressTrackerZerothChunkFirstTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(MARKING_PROGRESS_TRACKER_ZEROTH_CHUNK_FIRST_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(MARKING_PROGRESS_TRACKER_ZEROTH_CHUNK_FIRST_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -343,15 +237,18 @@ pub static MARKING_PROGRESS_TRACKER_ZEROTH_CHUNK_FIRST_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MarkingProgressTrackerZerothChunkFirstTestVtable {
-        destroy: MarkingProgressTrackerZerothChunkFirstTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MarkingProgressTrackerZerothChunkFirstTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MarkingProgressTrackerZerothChunkFirstTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -361,95 +258,48 @@ pub struct MarkingProgressTrackerNumberOfChunksTest {
     pub base: Test,
 }
 
+rt::derives!(MarkingProgressTrackerNumberOfChunksTest, base: Test);
+
 impl MarkingProgressTrackerNumberOfChunksTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut progress_tracker = MarkingProgressTracker::new();
-        MarkingProgressTracker::enable(&raw mut progress_tracker, OBJECT_SIZE);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MarkingProgressTracker::is_enabled(
-                        &raw const progress_tracker
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc"),
-                        35,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"progress_tracker.IsEnabled()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"(kObjectSize + MarkingProgressTracker::kChunkSize - 1) / MarkingProgressTracker::kChunkSize".as_ptr(),
-                c"progress_tracker.TotalNumberOfChunks()".as_ptr(),
-                &((OBJECT_SIZE + MarkingProgressTracker::CHUNK_SIZE - 1) / MarkingProgressTracker::CHUNK_SIZE),
-                &MarkingProgressTracker::total_number_of_chunks(&raw const progress_tracker),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(),
-                        38,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        let progress_tracker = MarkingProgressTracker::new();
+        progress_tracker.enable(OBJECT_SIZE);
+        assert_true!(
+            progress_tracker.is_enabled(),
+            c"../../test/unittests/heap/marking-progress-tracker-unittest.cc",
+            c"progress_tracker.IsEnabled()",
+            35
+        );
+        expect_eq_2!(
+            Ptr::to(&mut ((OBJECT_SIZE + MarkingProgressTracker::CHUNK_SIZE - 1) / MarkingProgressTracker::CHUNK_SIZE)),
+            Ptr::to(&mut progress_tracker.total_number_of_chunks()),
+            usize,
+            usize,
+            c"(kObjectSize + MarkingProgressTracker::kChunkSize - 1) / MarkingProgressTracker::kChunkSize",
+            c"progress_tracker.TotalNumberOfChunks()",
+            c"../../test/unittests/heap/marking-progress-tracker-unittest.cc",
+            38
+        );
     }
 }
 
-pub static MARKING_PROGRESS_TRACKER_NUMBER_OF_CHUNKS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MARKING_PROGRESS_TRACKER_NUMBER_OF_CHUNKS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_marking_progress_tracker_number_of_chunks_test_test_info() {
-    *MARKING_PROGRESS_TRACKER_NUMBER_OF_CHUNKS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NumberOfChunks".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 32)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 32), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 32), UniquePtrMarkingProgressTrackerNumberOfChunksTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerNumberOfChunksTest>(TestFactoryImpl::<MarkingProgressTrackerNumberOfChunksTest>::new_marking_progress_tracker_number_of_chunks_test())).0) as *mut TestFactoryBase)
+    *MARKING_PROGRESS_TRACKER_NUMBER_OF_CHUNKS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".p(), rt::zeroed!(allocator<i8>))).0), c"NumberOfChunks".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 32)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), 32), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), 32), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerNumberOfChunksTest>(TestFactoryImpl::<MarkingProgressTrackerNumberOfChunksTest>::new_marking_progress_tracker_number_of_chunks_test())).0).release().cast())
     };
 }
 
 impl MarkingProgressTrackerNumberOfChunksTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(MARKING_PROGRESS_TRACKER_NUMBER_OF_CHUNKS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(MARKING_PROGRESS_TRACKER_NUMBER_OF_CHUNKS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -469,15 +319,18 @@ pub static MARKING_PROGRESS_TRACKER_NUMBER_OF_CHUNKS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MarkingProgressTrackerNumberOfChunksTestVtable {
-        destroy: MarkingProgressTrackerNumberOfChunksTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MarkingProgressTrackerNumberOfChunksTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MarkingProgressTrackerNumberOfChunksTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -487,101 +340,56 @@ pub struct MarkingProgressTrackerGetNextChunkToMarkIncrementsTest {
     pub base: Test,
 }
 
+rt::derives!(MarkingProgressTrackerGetNextChunkToMarkIncrementsTest, base: Test);
+
 impl MarkingProgressTrackerGetNextChunkToMarkIncrementsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut progress_tracker = MarkingProgressTracker::new();
-        MarkingProgressTracker::enable(&raw mut progress_tracker, OBJECT_SIZE);
-        let num_chunks = MarkingProgressTracker::total_number_of_chunks(&raw const progress_tracker);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MarkingProgressTracker::is_enabled(
-                        &raw const progress_tracker
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc"),
-                        45,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"progress_tracker.IsEnabled()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        let progress_tracker = MarkingProgressTracker::new();
+        progress_tracker.enable(OBJECT_SIZE);
+        let num_chunks = progress_tracker.total_number_of_chunks();
+        assert_true!(
+            progress_tracker.is_enabled(),
+            c"../../test/unittests/heap/marking-progress-tracker-unittest.cc",
+            c"progress_tracker.IsEnabled()",
+            45
+        );
         let mut i: usize = 0;
         while i < num_chunks {
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"progress_tracker.GetNextChunkToMark()".as_ptr(),
-                    c"i".as_ptr(),
-                    &MarkingProgressTracker::get_next_chunk_to_mark(&raw mut progress_tracker),
-                    &raw const i,
+                expect_eq_2!(
+                    Ptr::to(&mut progress_tracker.get_next_chunk_to_mark()),
+                    i.p(),
+                    usize,
+                    usize,
+                    c"progress_tracker.GetNextChunkToMark()",
+                    c"i",
+                    c"../../test/unittests/heap/marking-progress-tracker-unittest.cc",
+                    47
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(),
-                            47,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
             }
             i = i.wrapping_add(1);
         }
     }
 }
 
-pub static MARKING_PROGRESS_TRACKER_GET_NEXT_CHUNK_TO_MARK_INCREMENTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static MARKING_PROGRESS_TRACKER_GET_NEXT_CHUNK_TO_MARK_INCREMENTS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_marking_progress_tracker_get_next_chunk_to_mark_increments_test_test_info() {
-    *MARKING_PROGRESS_TRACKER_GET_NEXT_CHUNK_TO_MARK_INCREMENTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetNextChunkToMarkIncrements".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 41)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 41), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 41), UniquePtrMarkingProgressTrackerGetNextChunkToMarkIncrementsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerGetNextChunkToMarkIncrementsTest>(TestFactoryImpl::<MarkingProgressTrackerGetNextChunkToMarkIncrementsTest>::new_marking_progress_tracker_get_next_chunk_to_mark_increments_test())).0) as *mut TestFactoryBase)
+    *MARKING_PROGRESS_TRACKER_GET_NEXT_CHUNK_TO_MARK_INCREMENTS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".p(), rt::zeroed!(allocator<i8>))).0), c"GetNextChunkToMarkIncrements".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 41)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), 41), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), 41), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerGetNextChunkToMarkIncrementsTest>(TestFactoryImpl::<MarkingProgressTrackerGetNextChunkToMarkIncrementsTest>::new_marking_progress_tracker_get_next_chunk_to_mark_increments_test())).0).release().cast())
     };
 }
 
 impl MarkingProgressTrackerGetNextChunkToMarkIncrementsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(MARKING_PROGRESS_TRACKER_GET_NEXT_CHUNK_TO_MARK_INCREMENTS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(MARKING_PROGRESS_TRACKER_GET_NEXT_CHUNK_TO_MARK_INCREMENTS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -602,15 +410,18 @@ pub static MARKING_PROGRESS_TRACKER_GET_NEXT_CHUNK_TO_MARK_INCREMENTS_TEST_VTABL
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MarkingProgressTrackerGetNextChunkToMarkIncrementsTestVtable {
-        destroy: MarkingProgressTrackerGetNextChunkToMarkIncrementsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MarkingProgressTrackerGetNextChunkToMarkIncrementsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MarkingProgressTrackerGetNextChunkToMarkIncrementsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -620,68 +431,39 @@ pub struct MarkingProgressTrackerResetIfEnabledOnDisabledTest {
     pub base: Test,
 }
 
+rt::derives!(MarkingProgressTrackerResetIfEnabledOnDisabledTest, base: Test);
+
 impl MarkingProgressTrackerResetIfEnabledOnDisabledTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut progress_tracker = MarkingProgressTracker::new();
-        MarkingProgressTracker::reset_if_enabled(&raw mut progress_tracker);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MarkingProgressTracker::is_enabled(
-                        &raw const progress_tracker
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc"),
-                        54,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"progress_tracker.IsEnabled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        let progress_tracker = MarkingProgressTracker::new();
+        progress_tracker.reset_if_enabled();
+        expect_false_2!(
+            progress_tracker.is_enabled(),
+            c"../../test/unittests/heap/marking-progress-tracker-unittest.cc",
+            c"progress_tracker.IsEnabled()",
+            54
+        );
     }
 }
 
-pub static MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_DISABLED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_DISABLED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_marking_progress_tracker_reset_if_enabled_on_disabled_test_test_info() {
-    *MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_DISABLED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ResetIfEnabledOnDisabled".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 51)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 51), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 51), UniquePtrMarkingProgressTrackerResetIfEnabledOnDisabledTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerResetIfEnabledOnDisabledTest>(TestFactoryImpl::<MarkingProgressTrackerResetIfEnabledOnDisabledTest>::new_marking_progress_tracker_reset_if_enabled_on_disabled_test())).0) as *mut TestFactoryBase)
+    *MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_DISABLED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".p(), rt::zeroed!(allocator<i8>))).0), c"ResetIfEnabledOnDisabled".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 51)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), 51), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), 51), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerResetIfEnabledOnDisabledTest>(TestFactoryImpl::<MarkingProgressTrackerResetIfEnabledOnDisabledTest>::new_marking_progress_tracker_reset_if_enabled_on_disabled_test())).0).release().cast())
     };
 }
 
 impl MarkingProgressTrackerResetIfEnabledOnDisabledTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_DISABLED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_DISABLED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -701,15 +483,18 @@ pub static MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_DISABLED_TEST_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MarkingProgressTrackerResetIfEnabledOnDisabledTestVtable {
-        destroy: MarkingProgressTrackerResetIfEnabledOnDisabledTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MarkingProgressTrackerResetIfEnabledOnDisabledTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MarkingProgressTrackerResetIfEnabledOnDisabledTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -719,98 +504,51 @@ pub struct MarkingProgressTrackerResetIfEnabledOnEnabledTest {
     pub base: Test,
 }
 
+rt::derives!(MarkingProgressTrackerResetIfEnabledOnEnabledTest, base: Test);
+
 impl MarkingProgressTrackerResetIfEnabledOnEnabledTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut progress_tracker = MarkingProgressTracker::new();
-        MarkingProgressTracker::enable(&raw mut progress_tracker, OBJECT_SIZE);
-        MarkingProgressTracker::get_next_chunk_to_mark(&raw mut progress_tracker);
-        MarkingProgressTracker::reset_if_enabled(&raw mut progress_tracker);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MarkingProgressTracker::is_enabled(
-                        &raw const progress_tracker
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc"),
-                        62,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"progress_tracker.IsEnabled()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"progress_tracker.GetNextChunkToMark()".as_ptr(),
-                &0,
-                &MarkingProgressTracker::get_next_chunk_to_mark(&raw mut progress_tracker),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(),
-                        63,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        let progress_tracker = MarkingProgressTracker::new();
+        progress_tracker.enable(OBJECT_SIZE);
+        progress_tracker.get_next_chunk_to_mark();
+        progress_tracker.reset_if_enabled();
+        assert_true!(
+            progress_tracker.is_enabled(),
+            c"../../test/unittests/heap/marking-progress-tracker-unittest.cc",
+            c"progress_tracker.IsEnabled()",
+            62
+        );
+        expect_eq_2!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut progress_tracker.get_next_chunk_to_mark()),
+            u32,
+            usize,
+            c"0u",
+            c"progress_tracker.GetNextChunkToMark()",
+            c"../../test/unittests/heap/marking-progress-tracker-unittest.cc",
+            63
+        );
     }
 }
 
-pub static MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_ENABLED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_ENABLED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_marking_progress_tracker_reset_if_enabled_on_enabled_test_test_info() {
-    *MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_ENABLED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ResetIfEnabledOnEnabled".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 57)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 57), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".as_ptr(), 57), UniquePtrMarkingProgressTrackerResetIfEnabledOnEnabledTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerResetIfEnabledOnEnabledTest>(TestFactoryImpl::<MarkingProgressTrackerResetIfEnabledOnEnabledTest>::new_marking_progress_tracker_reset_if_enabled_on_enabled_test())).0) as *mut TestFactoryBase)
+    *MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_ENABLED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MarkingProgressTracker".p(), rt::zeroed!(allocator<i8>))).0), c"ResetIfEnabledOnEnabled".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 57)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), 57), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/marking-progress-tracker-unittest.cc".p(), 57), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMarkingProgressTrackerResetIfEnabledOnEnabledTest>(TestFactoryImpl::<MarkingProgressTrackerResetIfEnabledOnEnabledTest>::new_marking_progress_tracker_reset_if_enabled_on_enabled_test())).0).release().cast())
     };
 }
 
 impl MarkingProgressTrackerResetIfEnabledOnEnabledTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_ENABLED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_ENABLED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -830,14 +568,17 @@ pub static MARKING_PROGRESS_TRACKER_RESET_IF_ENABLED_ON_ENABLED_TEST_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MarkingProgressTrackerResetIfEnabledOnEnabledTestVtable {
-        destroy: MarkingProgressTrackerResetIfEnabledOnEnabledTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MarkingProgressTrackerResetIfEnabledOnEnabledTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MarkingProgressTrackerResetIfEnabledOnEnabledTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

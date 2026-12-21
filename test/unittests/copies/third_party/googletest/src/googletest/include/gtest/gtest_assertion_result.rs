@@ -31,14 +31,18 @@
 
 use crate::include::cppgc::internal::pointer_policies::WeakPersistentPolicy;
 use crate::include::cppgc::persistent::BasicPersistent;
+use crate::lib::bit_reference::__bit_reference;
 use crate::lib::memory::unique_ptr;
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_3;
 use crate::src::base::flags::Flags;
 use crate::src::base::platform::platform_linux::MemoryRegion;
 use crate::src::base::strong_alias::HasGuardRegions;
+use crate::src::copies::lib::vector::VectorBool;
 use crate::src::flags::flags::FlagValue;
+use crate::src::torque::source_positions::SourcePosition;
 use crate::test_::unittests::heap::cppgc::member_unittest::GCedWithMembers;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
+use rt::{Place as _, Ptr, Text as _};
 
 impl AssertionResult {
     /// Used in the EXPECT_TRUE/FALSE(bool_expression).
@@ -49,8 +53,18 @@ impl AssertionResult {
     /// the argument is implicitly convertible to AssertionResult. In that case
     /// we want AssertionResult's copy constructor to be used.
     #[inline]
-    pub unsafe fn from_memory_region(success: *mut optional<MemoryRegion>) -> Self {
-        Self { success: optional::to_bool_3(success), message: unique_ptr::new() }
+    pub unsafe fn from_bool_vector(success: __bit_reference<VectorBool>) -> Self {
+        Self { success: success.to_bool(), message: unique_ptr::new() }
+    }
+
+    #[inline]
+    pub unsafe fn from_memory_region(success: Ptr<optional_3<MemoryRegion>>) -> Self {
+        Self { success: success.to_bool_3(), message: unique_ptr::new() }
+    }
+
+    #[inline]
+    pub unsafe fn from_source_position(success: Ptr<optional_3<SourcePosition>>) -> Self {
+        Self { success: success.to_bool_2(), message: unique_ptr::new() }
     }
 
     #[inline]
@@ -59,12 +73,12 @@ impl AssertionResult {
     }
 
     #[inline]
-    pub unsafe fn from_has_guard_regions(success: *mut HasGuardRegions) -> Self {
-        Self { success: *HasGuardRegions::to_ref(success), message: unique_ptr::new() }
+    pub unsafe fn from_has_guard_regions(success: Ptr<HasGuardRegions>) -> Self {
+        Self { success: *success.to_ref(), message: unique_ptr::new() }
     }
 
     #[inline]
-    pub unsafe fn from_bool(success: FlagValue<bool>) -> Self {
+    pub unsafe fn from_bool_flag_value(success: FlagValue<bool>) -> Self {
         Self { success: success.to_value(), message: unique_ptr::new() }
     }
 
@@ -72,12 +86,9 @@ impl AssertionResult {
     /// unnecessary or problematic (e.g., bitfields).
     #[inline]
     pub unsafe fn from_g_ced_with_members(
-        success: *const BasicPersistent<GCedWithMembers, WeakPersistentPolicy>,
+        success: Ptr<BasicPersistent<GCedWithMembers, WeakPersistentPolicy>>,
     ) -> Self {
-        Self {
-            success: BasicPersistent::<GCedWithMembers, WeakPersistentPolicy>::to_bool_g_ced_with_members(success),
-            message: unique_ptr::new(),
-        }
+        Self { success: success.to_bool(), message: unique_ptr::new() }
     }
 
     #[inline]
@@ -90,7 +101,7 @@ impl AssertionResult {
     pub unsafe fn from_usize(success: usize) -> Self { Self { success: success != 0, message: unique_ptr::new() } }
 
     #[inline]
-    pub unsafe fn from_bool_flag_value(success: FlagValue<bool>) -> Self {
+    pub unsafe fn from_bool_flag_value_2(success: FlagValue<bool>) -> Self {
         Self { success: success.to_value(), message: unique_ptr::new() }
     }
 }

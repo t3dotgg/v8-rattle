@@ -4,40 +4,40 @@
 //
 // From src/bigint/div-barrett.cc
 
-use std::ptr;
 use crate::src::bigint::bigint::{
-    BURNIKEL_THRESHOLD, DIGIT_BITS, Digits, NEWTON_INVERSION_THRESHOLD, Processor, RWDigits, WritableDigitReference,
-    add, add_digits_, digit_div, digit_sub2, div_ceil, greater_than_or_equal, inplace_add_and_return_carry,
-    inplace_sub_and_return_borrow, subtract, subtract_and_return_borrow,
+    BURNIKEL_THRESHOLD, DIGIT_BITS, Digits, NEWTON_INVERSION_THRESHOLD, RWDigits, add, add_digits_, digit_div,
+    digit_sub2, div_ceil, greater_than_or_equal, inplace_add_and_return_carry, inplace_sub_and_return_borrow, subtract,
+    subtract_and_return_borrow,
 };
 use crate::src::bigint::bigint_internal::{MAX_NUM_DIGITS, ProcessorImpl, ScratchDigits};
 use crate::src::bigint::div_helpers::{
     INVERT_NEWTON_EXTRA_SPACE, ShiftedDigits, divide_barrett_scratch_space, invert_scratch_space, left_shift, put_at,
     right_shift,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 impl ProcessorImpl {
     /// Z := (the fractional part of) 1/V, via naive division.
     /// See comments at {Invert} and {invert_newton} below for details.
-    pub unsafe fn invert_basecase(this: *mut Self, mut z: RWDigits, mut v: Digits, scratch: RWDigits) {
-        let n = Digits::len(&raw mut v);
+    pub unsafe fn invert_basecase(&self, mut z: RWDigits, mut v: Digits, scratch: RWDigits) {
+        let n = v.len();
         let mut x = RWDigits::with_src(scratch, 0, 2u32.wrapping_mul(n));
         let mut borrow: usize = 0;
         let mut i: u32 = 0;
         while i < n {
-            WritableDigitReference::assign(&mut RWDigits::index(&raw mut x, i), 0);
+            Ptr::to(&mut x.index(i)).assign(0);
             i += 1;
         }
         while i < 2u32.wrapping_mul(n) {
-            let a = digit_sub2(0, Digits::index(&raw mut v, i.wrapping_sub(n)), borrow, &raw mut borrow);
-            WritableDigitReference::assign(&mut RWDigits::index(&raw mut x, i), a);
+            let a = digit_sub2(0, v.index(i.wrapping_sub(n)), borrow, borrow.p());
+            Ptr::to(&mut x.index(i)).assign(a);
             i += 1;
         }
-        let mut r = RWDigits::new(ptr::null_mut(), 0); // We don't need the remainder.
+        let mut r = RWDigits::new(Ptr::null(), 0); // We don't need the remainder.
         if n < BURNIKEL_THRESHOLD {
-            Self::divide_schoolbook(this, &raw mut z, &raw mut r, &raw mut x.base, &raw mut v);
+            Self::divide_schoolbook(self.p().raw(), z.p().raw(), r.p().raw(), x.base.p().raw(), v.p().raw());
         } else {
-            Self::divide_burnikel_ziegler(this, z, r, x.base, v);
+            self.divide_burnikel_ziegler(z, r, x.base, v);
         }
     }
 
@@ -50,8 +50,8 @@ impl ProcessorImpl {
     /// correct, half the time it is one too much, and in the corner case where V is
     /// minimal and the implicit top digit would have to be 2 it is one too little).
     /// Barrett's division algorithm can handle that, so we don't care.
-    pub unsafe fn invert_newton(this: *mut Self, mut z: RWDigits, mut v: Digits, scratch: RWDigits) {
-        let vn = Digits::len(&raw mut v);
+    pub unsafe fn invert_newton(&self, z: RWDigits, v: Digits, scratch: RWDigits) {
+        let vn = v.len();
         let s_offset: u32 = 0;
         let w_offset: u32 = 0; // S and W can share their scratch space.
         let u_offset = vn.wrapping_add(INVERT_NEWTON_EXTRA_SPACE);
@@ -67,7 +67,7 @@ impl ProcessorImpl {
         let mut iteration: i32 = -1; // "i" in the paper, except inverted to run downwards.
         while k > basecase_precision.wrapping_mul(DIGIT_BITS as u32) {
             iteration = iteration.wrapping_add(1);
-            *(target_fraction_bits as *mut i32).offset(iteration as isize) = k as i32;
+            *target_fraction_bits.cast::<i32>().offset(iteration as isize).m() = k as i32;
             k = k.wrapping_sub(1) / 2 + 1;
         }
         // At this point, k <= kBasecasePrecision*DIGIT_BITS is the number of
@@ -77,84 +77,71 @@ impl ProcessorImpl {
         // Step (2): Initial approximation.
         let initial_digits = div_ceil!(k.wrapping_add(1));
         let top_part_of_v = Digits::with_src(v, vn.wrapping_sub(initial_digits), initial_digits);
-        Self::invert_basecase(this, z, top_part_of_v, scratch);
-        WritableDigitReference::assign(
-            &mut RWDigits::index(&raw mut z, initial_digits),
-            WritableDigitReference::to_usize(&mut RWDigits::index(&raw mut z, initial_digits)).wrapping_add(1),
-        ); // Implicit top digit.
+        self.invert_basecase(z, top_part_of_v, scratch);
+        Ptr::to(&mut z.index(initial_digits)).assign(Ptr::to(&mut z.index(initial_digits)).to_usize().wrapping_add(1)); // Implicit top digit.
         // From now on, we'll keep Z.len updated to the part that's already computed.
-        RWDigits::set_len(&raw mut z, initial_digits + 1);
+        z.set_len(initial_digits + 1);
         // Step (3): Precision doubling loop.
         loop {
             // (3b): S = Z^2
-            let mut s = RWDigits::with_src(scratch, s_offset, 2u32.wrapping_mul(Digits::len(&raw mut z.base)));
-            Self::multiply(this, s, z.base, z.base);
-            if Self::should_terminate(this) {
+            let s = RWDigits::with_src(scratch, s_offset, 2u32.wrapping_mul(z.len()));
+            self.multiply(s, z.base, z.base);
+            if self.should_terminate() {
                 return;
             }
-            Digits::trim_one(&raw mut s.base); // Top digit of S is unused.
+            s.trim_one(); // Top digit of S is unused.
             // (3c): T = V, truncated so that at least 2k+3 fraction bits remain.
             let mut fraction_digits: u32 = div_ceil!(2u32.wrapping_mul(k).wrapping_add(3));
-            let t_len = Digits::len(&raw mut v).min(fraction_digits);
-            let mut t = Digits::with_src(v, Digits::len(&raw mut v).wrapping_sub(t_len), t_len);
+            let t_len = v.len().min(fraction_digits);
+            let t = Digits::with_src(v, v.len().wrapping_sub(t_len), t_len);
             // (3d): U = T * S, truncated so that at least 2k+1 fraction bits remain
             // (U has one integer digit, which might be zero).
             fraction_digits = div_ceil!(2u32.wrapping_mul(k).wrapping_add(1));
-            let mut u = RWDigits::with_src(
-                scratch,
-                u_offset,
-                Digits::len(&raw mut s.base).wrapping_add(Digits::len(&raw mut t)),
-            );
-            Self::multiply(this, u, s.base, t);
-            if Self::should_terminate(this) {
+            let mut u = RWDigits::with_src(scratch, u_offset, s.len().wrapping_add(t.len()));
+            self.multiply(u, s.base, t);
+            if self.should_terminate() {
                 return;
             }
-            u = RWDigits::add(
-                &raw mut u,
-                Digits::len(&raw mut u.base).wrapping_sub(1u32.wrapping_add(fraction_digits)),
-            );
+            u = u.add(u.len().wrapping_sub(1u32.wrapping_add(fraction_digits)));
             // (3e): W = 2 * Z, padded with "0" fraction bits so that it has the
             // same number of fraction bits as U.
-            let mut w = RWDigits::with_src(scratch, w_offset, Digits::len(&raw mut u.base));
-            let padding_digits = Digits::len(&raw mut u.base).wrapping_sub(Digits::len(&raw mut z.base));
+            let w = RWDigits::with_src(scratch, w_offset, u.len());
+            let padding_digits = u.len().wrapping_sub(z.len());
             for i in 0..padding_digits {
-                WritableDigitReference::assign(&mut RWDigits::index(&raw mut w, i), 0);
+                Ptr::to(&mut w.index(i)).assign(0);
             }
-            left_shift(RWDigits::add(&raw mut w, padding_digits), z.base, 1);
+            left_shift(w.add(padding_digits), z.base, 1);
             // (3f): Z = W - U.
             // This check is '<=' instead of '<' because U's top digit is its
             // integer part, and we want vn fraction digits.
-            if Digits::len(&raw mut u.base) <= vn {
+            if u.len() <= vn {
                 // Normal subtraction.
                 // This is not the last iteration.
-                RWDigits::set_len(&raw mut z, Digits::len(&raw mut u.base));
+                z.set_len(u.len());
                 subtract_and_return_borrow(z, w.base, u.base);
             } else {
                 // Truncate some least significant digits so that we get vn
                 // fraction digits, and compute the integer digit separately.
                 // This is the last iteration.
-                RWDigits::set_len(&raw mut z, vn);
-                let w_part =
-                    Digits::with_src(w.base, Digits::len(&raw mut w.base).wrapping_sub(vn).wrapping_sub(1), vn);
-                let u_part =
-                    Digits::with_src(u.base, Digits::len(&raw mut u.base).wrapping_sub(vn).wrapping_sub(1), vn);
+                z.set_len(vn);
+                let w_part = Digits::with_src(w.base, w.len().wrapping_sub(vn).wrapping_sub(1), vn);
+                let u_part = Digits::with_src(u.base, u.len().wrapping_sub(vn).wrapping_sub(1), vn);
                 let borrow = subtract_and_return_borrow(z, w_part, u_part);
-                let integer_part =
-                    Digits::msd(&raw mut w.base).wrapping_sub(Digits::msd(&raw mut u.base)).wrapping_sub(borrow);
+                let integer_part = w.msd().wrapping_sub(u.msd()).wrapping_sub(borrow);
                 if integer_part == 2 {
                     // This is the rare case where the correct result would be 2.0, but
                     // since we can't express that by returning only the fractional part
                     // with an implicit 1-digit, we have to return [1.]9999... instead.
                     let mut i: u32 = 0;
-                    while i < Digits::len(&raw mut z.base) {
-                        WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), !0);
+                    while i < z.len() {
+                        Ptr::to(&mut z.index(i)).assign(!0);
                         i += 1;
                     }
                 }
                 break;
             }
             // (3g, 3h): Update local variables and loop.
-            k = *(target_fraction_bits as *mut i32).offset(iteration as isize) as u32;
+            k = *target_fraction_bits.cast::<i32>().offset(iteration as isize) as u32;
             iteration = iteration.wrapping_sub(1);
         }
     }
@@ -165,25 +152,25 @@ impl ProcessorImpl {
     /// (Corner case: if V is minimal, the implicit digit should be 2; in that case
     /// we return one less than the correct answer. divide_barrett can handle that.)
     /// Needs invert_scratch_space(V.len) digits of scratch space.
-    pub unsafe fn invert(this: *mut Self, mut z: RWDigits, mut v: Digits, scratch: RWDigits) {
-        let vn = Digits::len(&raw mut v);
+    pub unsafe fn invert(&self, z: RWDigits, v: Digits, scratch: RWDigits) {
+        let vn = v.len();
         if vn >= NEWTON_INVERSION_THRESHOLD {
-            Self::invert_newton(this, z, v, scratch);
+            self.invert_newton(z, v, scratch);
             return;
         }
         if vn == 1 {
-            let d = Digits::index(&raw mut v, 0);
+            let d = v.index(0);
             let mut dummy_remainder: usize = 0;
-            let a = digit_div(!d, !0, d, &raw mut dummy_remainder);
-            WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, 0), a);
-            WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, 1), 0);
+            let a = digit_div(!d, !0, d, dummy_remainder.p().raw());
+            Ptr::to(&mut z.index(0)).assign(a);
+            Ptr::to(&mut z.index(1)).assign(0);
         } else {
-            Self::invert_basecase(this, z, v, scratch);
-            if WritableDigitReference::to_usize(&mut RWDigits::index(&raw mut z, vn)) == 1 {
+            self.invert_basecase(z, v, scratch);
+            if Ptr::to(&mut z.index(vn)).to_usize() == 1 {
                 for i in 0..vn {
-                    WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), !0);
+                    Ptr::to(&mut z.index(i)).assign(!0);
                 }
-                WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, vn), 0);
+                Ptr::to(&mut z.index(vn)).assign(0);
             }
         }
     }
@@ -193,45 +180,43 @@ impl ProcessorImpl {
     /// precomputed approximation of 1/B (e.g. with invert() above).
     /// Needs divide_barrett_scratch_space(A.len) scratch space.
     pub unsafe fn divide_barrett_with_digits(
-        this: *mut Self,
-        mut q: RWDigits,
-        mut r: RWDigits,
-        mut a: Digits,
-        mut b: Digits,
-        mut i: Digits,
+        &self,
+        q: RWDigits,
+        r: RWDigits,
+        a: Digits,
+        b: Digits,
+        i: Digits,
         scratch: RWDigits,
     ) {
-        let orig_q_len = Digits::len(&raw mut q.base);
+        let orig_q_len = q.len();
         // (1): A1 = A with B.len fewer digits.
-        let a1 = Digits::add(&raw mut a, Digits::len(&raw mut b));
+        let a1 = a.add(b.len());
         // (2): Q = A1*I with I.len fewer digits.
         // {I} has an implicit high digit with value 1, so we add {A1} to the high
         // part of the multiplication result.
-        let mut k = RWDigits::with_src(scratch, 0, 2u32.wrapping_mul(Digits::len(&raw mut i)));
-        Self::multiply(this, k, a1, i);
-        if Self::should_terminate(this) {
+        let k = RWDigits::with_src(scratch, 0, 2u32.wrapping_mul(i.len()));
+        self.multiply(k, a1, i);
+        if self.should_terminate() {
             return;
         }
-        RWDigits::set_len(&raw mut q, Digits::len(&raw mut i).wrapping_add(1));
-        add_digits_(q, RWDigits::add(&raw mut k, Digits::len(&raw mut i)).base, a1);
+        q.set_len(i.len().wrapping_add(1));
+        add_digits_(q, k.add(i.len()).base, a1);
         // K is no longer used, can reuse {scratch} for P.
 
         // (3): R = A - B*Q (approximate remainder).
-        let mut p = RWDigits::with_src(scratch, 0, Digits::len(&raw mut a).wrapping_add(1));
-        Self::multiply(this, p, b, q.base);
-        if Self::should_terminate(this) {
+        let p = RWDigits::with_src(scratch, 0, a.len().wrapping_add(1));
+        self.multiply(p, b, q.base);
+        if self.should_terminate() {
             return;
         }
-        let borrow = subtract_and_return_borrow(r, a, Digits::with_src(p.base, 0, Digits::len(&raw mut b)));
+        let borrow = subtract_and_return_borrow(r, a, Digits::with_src(p.base, 0, b.len()));
         // R may be allocated wider than B, zero out any extra digits if so.
-        let mut i_2 = Digits::len(&raw mut b);
-        while i_2 < Digits::len(&raw mut r.base) {
-            WritableDigitReference::assign(&mut RWDigits::index(&raw mut r, i_2), 0);
+        let mut i_2 = b.len();
+        while i_2 < r.len() {
+            Ptr::to(&mut r.index(i_2)).assign(0);
             i_2 += 1;
         }
-        let mut r_high = Digits::index(&raw mut a, Digits::len(&raw mut b))
-            .wrapping_sub(WritableDigitReference::to_usize(&mut RWDigits::index(&raw mut p, Digits::len(&raw mut b))))
-            .wrapping_sub(borrow);
+        let mut r_high = a.index(b.len()).wrapping_sub(Ptr::to(&mut p.index(b.len())).to_usize()).wrapping_sub(borrow);
         // Adjust R and Q so that they become the correct remainder and quotient.
         // The number of iterations is guaranteed to be at most some very small
         // constant, unless the caller gave us a bad approximate quotient.
@@ -256,96 +241,71 @@ impl ProcessorImpl {
             add(q, q_add);
         }
         // (5a): Return.
-        let final_q_len = Digits::len(&raw mut q.base);
-        RWDigits::set_len(&raw mut q, orig_q_len);
+        let final_q_len = q.len();
+        q.set_len(orig_q_len);
         for i_2 in final_q_len..orig_q_len {
-            WritableDigitReference::assign(&mut RWDigits::index(&raw mut q, i_2), 0);
+            Ptr::to(&mut q.index(i_2)).assign(0);
         }
     }
 
     /// Computes Q(uotient) and R(emainder) for A/B, using Barrett division.
-    pub unsafe fn divide_barrett(this: *mut Self, mut q: RWDigits, r: RWDigits, mut a: Digits, mut b: Digits) {
+    pub unsafe fn divide_barrett(&self, q: RWDigits, r: RWDigits, mut a: Digits, mut b: Digits) {
         // Normalize B, and shift A by the same amount.
+        rt::scoped!(ShiftedDigits, b_normalized = ShiftedDigits::new(b.p(), self.platform(), -1, false));
         rt::scoped!(
             ShiftedDigits,
-            b_normalized = ShiftedDigits::new(&raw mut b, Processor::platform(this as *mut Processor), -1, false)
-        );
-        rt::scoped!(
-            ShiftedDigits,
-            a_normalized = ShiftedDigits::new(
-                &raw mut a,
-                Processor::platform(this as *mut Processor),
-                ShiftedDigits::shift(&raw mut b_normalized),
-                false
-            )
+            a_normalized = ShiftedDigits::new(a.p(), self.platform(), b_normalized.shift(), false)
         );
         // Keep the code below more concise.
-        b = *(&raw const b_normalized as *const Digits);
-        a = *(&raw const a_normalized as *const Digits);
+        b = *b_normalized.p().cast::<Digits>();
+        a = *a_normalized.p().cast::<Digits>();
         // The core divide_barrett function above only supports A having at most
         // twice as many digits as B. We generalize this to arbitrary inputs
         // similar to Burnikel-Ziegler division by performing a t-by-1 division
         // of B-sized chunks. It's easy to special-case the situation where we
         // don't need to bother.
-        let barrett_dividend_length: u32 = if Digits::len(&raw mut a) <= 2u32.wrapping_mul(Digits::len(&raw mut b)) {
-            Digits::len(&raw mut a)
-        } else {
-            2u32.wrapping_mul(Digits::len(&raw mut b))
-        };
-        let i_len = barrett_dividend_length.wrapping_sub(Digits::len(&raw mut b));
+        let barrett_dividend_length: u32 =
+            if a.len() <= 2u32.wrapping_mul(b.len()) { a.len() } else { 2u32.wrapping_mul(b.len()) };
+        let i_len = barrett_dividend_length.wrapping_sub(b.len());
         // +1 is for temporary use by invert().
-        rt::scoped!(
-            ScratchDigits,
-            i = ScratchDigits::new(i_len.wrapping_add(1), Processor::platform(this as *mut Processor))
-        );
+        rt::scoped!(ScratchDigits, i = ScratchDigits::new(i_len.wrapping_add(1), self.platform()));
         let scratch_len = invert_scratch_space(i_len).max(divide_barrett_scratch_space(barrett_dividend_length));
-        rt::scoped!(
-            ScratchDigits,
-            scratch = ScratchDigits::new(scratch_len, Processor::platform(this as *mut Processor))
-        );
-        Self::invert(
-            this,
-            i.base,
-            Digits::with_src(b, Digits::len(&raw mut b).wrapping_sub(i_len), i_len),
-            scratch.base,
-        );
-        if Self::should_terminate(this) {
+        rt::scoped!(ScratchDigits, scratch = ScratchDigits::new(scratch_len, self.platform()));
+        self.invert(i.base, Digits::with_src(b, b.len().wrapping_sub(i_len), i_len), scratch.base);
+        if self.should_terminate() {
             return;
         }
-        Digits::trim_one(&raw mut i.base.base);
-        if Digits::len(&raw mut a) > 2u32.wrapping_mul(Digits::len(&raw mut b)) {
+        i.trim_one();
+        if a.len() > 2u32.wrapping_mul(b.len()) {
             // This follows the variable names and and algorithmic steps of
             // divide_burnikel_ziegler().
-            let n = Digits::len(&raw mut b); // Chunk length.
+            let n = b.len(); // Chunk length.
             // (5): {t} is the number of B-sized chunks of A.
-            let t: u32 = rt::div(Digits::len(&raw mut a).wrapping_sub(1), n).wrapping_add(1);
+            let t: u32 = rt::div(a.len().wrapping_sub(1), n).wrapping_add(1);
             // (6)/(7): Z is used for the current 2-chunk block to be divided by B,
             // initialized to the two topmost chunks of A.
             let z_len = n.wrapping_mul(2);
-            rt::scoped!(ScratchDigits, z = ScratchDigits::new(z_len, Processor::platform(this as *mut Processor)));
-            put_at(z.base, Digits::add(&raw mut a, n.wrapping_mul(t.wrapping_sub(2))), z_len);
+            rt::scoped!(ScratchDigits, z = ScratchDigits::new(z_len, self.platform()));
+            put_at(z.base, a.add(n.wrapping_mul(t.wrapping_sub(2))), z_len);
             // (8): For i from t-2 downto 0 do
             let qi_len = n.wrapping_add(1);
-            rt::scoped!(ScratchDigits, qi = ScratchDigits::new(qi_len, Processor::platform(this as *mut Processor)));
-            rt::scoped!(ScratchDigits, ri = ScratchDigits::new(n, Processor::platform(this as *mut Processor)));
+            rt::scoped!(ScratchDigits, qi = ScratchDigits::new(qi_len, self.platform()));
+            rt::scoped!(ScratchDigits, ri = ScratchDigits::new(n, self.platform()));
             // First iteration unrolled and specialized.
             let mut i_2 = t.wrapping_sub(2);
-            Self::divide_barrett_with_digits(this, qi.base, ri.base, z.base.base, b, i.base.base, scratch.base);
-            if Self::should_terminate(this) {
+            self.divide_barrett_with_digits(qi.base, ri.base, z.base.base, b, i.base.base, scratch.base);
+            if self.should_terminate() {
                 return;
             }
-            let mut target = RWDigits::add(&raw mut q, n.wrapping_mul(i_2));
+            let target = q.add(n.wrapping_mul(i_2));
             // In the first iteration, all qi_len = n + 1 digits may be used.
-            let to_copy = qi_len.min(Digits::len(&raw mut target.base));
+            let to_copy = qi_len.min(target.len());
             for j in 0..to_copy {
-                WritableDigitReference::assign_writable_digit_reference(
-                    &mut RWDigits::index(&raw mut target, j),
-                    RWDigits::index(&raw mut qi.base, j),
-                );
+                Ptr::to(&mut target.index(j)).assign_writable_digit_reference(qi.index(j));
             }
             let mut j = to_copy;
-            while j < Digits::len(&raw mut target.base) {
-                WritableDigitReference::assign(&mut RWDigits::index(&raw mut target, j), 0);
+            while j < target.len() {
+                Ptr::to(&mut target.index(j)).assign(0);
                 j += 1;
             }
             // Now loop over any remaining iterations.
@@ -353,26 +313,26 @@ impl ProcessorImpl {
             while i_2 >= 0 {
                 // (8b): If i > 0, set Z_(i-1) = [Ri, A_(i-1)].
                 // (De-duped with unrolled first iteration, hence reading A_(i).)
-                put_at(RWDigits::add(&raw mut z.base, n), ri.base.base, n);
-                put_at(z.base, Digits::add(&raw mut a, n.wrapping_mul(i_2 as u32)), n);
+                put_at(z.add(n), ri.base.base, n);
+                put_at(z.base, a.add(n.wrapping_mul(i_2 as u32)), n);
                 // (8a): Compute Qi, Ri such that Zi = B*Qi + Ri.
-                Self::divide_barrett_with_digits(this, qi.base, ri.base, z.base.base, b, i.base.base, scratch.base);
-                if Self::should_terminate(this) {
+                self.divide_barrett_with_digits(qi.base, ri.base, z.base.base, b, i.base.base, scratch.base);
+                if self.should_terminate() {
                     return;
                 }
                 // (9): Return Q = [Q_(t-2), ..., Q_0]...
-                put_at(RWDigits::add(&raw mut q, n.wrapping_mul(i_2 as u32)), qi.base.base, n);
+                put_at(q.add(n.wrapping_mul(i_2 as u32)), qi.base.base, n);
                 i_2 -= 1;
             }
-            Digits::normalize(&raw mut ri.base.base);
+            ri.normalize();
             // (9): ...and R = R_0 * 2^(-leading_zeros).
-            right_shift(r, ri.base.base, ShiftedDigits::shift(&raw mut b_normalized));
+            right_shift(r, ri.base.base, b_normalized.shift());
         } else {
-            Self::divide_barrett_with_digits(this, q, r, a, b, i.base.base, scratch.base);
-            if Self::should_terminate(this) {
+            self.divide_barrett_with_digits(q, r, a, b, i.base.base, scratch.base);
+            if self.should_terminate() {
                 return;
             }
-            right_shift(r, r.base, ShiftedDigits::shift(&raw mut b_normalized));
+            right_shift(r, r.base, b_normalized.shift());
         }
     }
 }

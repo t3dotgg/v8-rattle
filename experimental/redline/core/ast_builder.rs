@@ -4,19 +4,18 @@
 //
 // From experimental/redline/core/ast_builder.cc
 
-use std::ptr;
 use crate::experimental::redline::fast::ast::{
     ArrayExpression, ArrowFunctionExpression, AssignOp, AssignmentExpression, AssignmentPattern, AwaitExpression,
     BigIntLiteral, BinaryExpression, BinaryOp, BlockStatement, BooleanLiteral, BreakStatement, CallExpression,
-    CatchClause, ChainExpression, ClassBody, ClassData, ClassDeclaration, ClassExpression, ConditionalExpression,
-    ContinueStatement, DoWhileStatement, EmptyStatement, Expression, ExpressionStatement, ForInStatement,
-    ForOfStatement, ForStatement, FunctionData, FunctionDeclaration, FunctionExpression, Identifier, IfStatement,
-    LabeledStatement, LogicalExpression, LogicalOp, MemberExpression, MetaProperty, MetaPropertyKind, MethodDefinition,
-    MethodKind, NativeCallExpression, NewExpression, Node, NullLiteral, NumericLiteral, ObjectExpression,
-    PrivateIdentifier, Property, PropertyDefinition, PropertyKind, RegExpLiteral, RestElement, ReturnStatement,
-    SequenceExpression, SpreadElement, Statement, StringLiteral, SwitchCase, SwitchStatement, TemplateElement,
-    TemplateLiteral, ThisExpression, ThrowStatement, TryStatement, UnaryExpression, UnaryOp, UpdateExpression,
-    UpdateOp, VariableDeclaration, VariableDeclarator, VariableKind, WhileStatement, YieldExpression, walk,
+    ChainExpression, ClassData, ClassDeclaration, ClassExpression, ConditionalExpression, ContinueStatement,
+    DoWhileStatement, EmptyStatement, Expression, ExpressionStatement, ForInStatement, ForOfStatement, ForStatement,
+    FunctionData, FunctionDeclaration, FunctionExpression, Identifier, IfStatement, LabeledStatement,
+    LogicalExpression, LogicalOp, MemberExpression, MetaProperty, MetaPropertyKind, MethodDefinition, MethodKind,
+    NativeCallExpression, NewExpression, Node, NullLiteral, NumericLiteral, ObjectExpression, PrivateIdentifier,
+    Property, PropertyDefinition, PropertyKind, RegExpLiteral, RestElement, ReturnStatement, SequenceExpression,
+    SpreadElement, Statement, StringLiteral, SwitchCase, SwitchStatement, TemplateLiteral, ThisExpression,
+    ThrowStatement, TryStatement, UnaryExpression, UnaryOp, UpdateExpression, UpdateOp, VariableDeclaration,
+    VariableKind, WhileStatement, YieldExpression, walk,
 };
 use crate::experimental::redline::fast::tree::Tree;
 use crate::lib::initializer_list::initializer_list;
@@ -24,349 +23,338 @@ use crate::lib::memory::allocator;
 use crate::lib::string::{add_string, string};
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn id(t: *mut Tree, name: string_view) -> *mut Identifier {
-    let id = Tree::make::<Identifier>(t, -1, -1);
-    (*id).name = Tree::intern(t, name);
+pub unsafe fn id(t: Ptr<Tree>, name: string_view) -> Ptr<Identifier> {
+    let id = t.make_identifier(-1, -1);
+    id.m().name = t.intern(name);
     id
 }
 
-pub unsafe fn num(t: *mut Tree, value: f64) -> *mut NumericLiteral {
-    let n = Tree::make::<NumericLiteral>(t, -1, -1);
-    (*n).value = value;
+pub unsafe fn num(t: Ptr<Tree>, value: f64) -> Ptr<NumericLiteral> {
+    let n = t.make_numeric_literal(-1, -1);
+    n.m().value = value;
     n
 }
 
-pub unsafe fn str_(t: *mut Tree, value: string_view) -> *mut StringLiteral {
-    let s = Tree::make_2::<StringLiteral>(t, -1, -1);
-    string::assign_move(
-        &raw mut (*s).value,
-        &mut rt::scoped(string::with_string_view(value, rt::zeroed!(allocator<i8>))).0,
-    );
+pub unsafe fn str_(t: Ptr<Tree>, value: string_view) -> Ptr<StringLiteral> {
+    let s = t.make_string_literal(-1, -1);
+    s.value.assign_move(Ptr::to(&mut rt::scoped(string::with_string_view(value, rt::zeroed!(allocator<i8>))).0));
     s
 }
 
-pub unsafe fn bool_(t: *mut Tree, value: bool) -> *mut BooleanLiteral {
-    let b = Tree::make::<BooleanLiteral>(t, -1, -1);
-    (*b).value = value;
+pub unsafe fn bool_(t: Ptr<Tree>, value: bool) -> Ptr<BooleanLiteral> {
+    let b = t.make_boolean_literal(-1, -1);
+    b.m().value = value;
     b
 }
 
-pub unsafe fn null(t: *mut Tree) -> *mut NullLiteral { Tree::make::<NullLiteral>(t, -1, -1) }
+pub unsafe fn null(t: Ptr<Tree>) -> Ptr<NullLiteral> { t.make_null_literal(-1, -1) }
 
-pub unsafe fn undefined(t: *mut Tree) -> *mut Identifier { id(t, string_view::of(c"undefined")) }
+pub unsafe fn undefined(t: Ptr<Tree>) -> Ptr<Identifier> { id(t, string_view::of(c"undefined")) }
 
 /// without 'n'
-pub unsafe fn bigint(t: *mut Tree, digits: string_view) -> *mut BigIntLiteral {
-    let b = Tree::make::<BigIntLiteral>(t, -1, -1);
+pub unsafe fn bigint(t: Ptr<Tree>, digits: string_view) -> Ptr<BigIntLiteral> {
+    let b = t.make_bigint_literal(-1, -1);
     {
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        add_string(
-            t_3.p(),
-            {
-                *t_2.p() = string::with_string_view(digits, rt::zeroed!(allocator<i8>));
-                t_2.live()
-            },
-            c"n".as_ptr(),
-        );
-        (*b).raw = Tree::intern(t, string::to_basic_string_view(t_3.live()));
+        rt::scoped!(string, t_2 = string::with_string_view(digits, rt::zeroed!(allocator<i8>)));
+        rt::object!(string, t_3 = add_string(t_2.p(), c"n".p()));
+        b.m().raw = t.intern(t_3.to_basic_string_view());
     }
     b
 }
 
-pub unsafe fn regexp(t: *mut Tree, pattern: string_view, flags: string_view) -> *mut RegExpLiteral {
-    let r = Tree::make::<RegExpLiteral>(t, -1, -1);
-    (*r).pattern = Tree::intern(t, pattern);
-    (*r).regexp_flags = Tree::intern(t, flags);
+pub unsafe fn regexp(t: Ptr<Tree>, pattern: string_view, flags: string_view) -> Ptr<RegExpLiteral> {
+    let r = t.make_regexp_literal(-1, -1);
+    r.m().pattern = t.intern(pattern);
+    r.m().regexp_flags = t.intern(flags);
     r
 }
 
-pub unsafe fn this_(t: *mut Tree) -> *mut ThisExpression { Tree::make::<ThisExpression>(t, -1, -1) }
+pub unsafe fn this_(t: Ptr<Tree>) -> Ptr<ThisExpression> { t.make_this_expression(-1, -1) }
 
-pub unsafe fn new_target(t: *mut Tree) -> *mut MetaProperty {
-    let m = Tree::make::<MetaProperty>(t, -1, -1);
-    (*m).meta_kind = MetaPropertyKind::NewTarget;
+pub unsafe fn new_target(t: Ptr<Tree>) -> Ptr<MetaProperty> {
+    let m = t.make_meta_property(-1, -1);
+    m.m().meta_kind = MetaPropertyKind::NewTarget;
     m
 }
 
 pub unsafe fn template(
-    t: *mut Tree,
-    strings: *mut vector<string_view, allocator<string_view>>,
-    expressions: *mut vector<*mut Expression, allocator<*mut Expression>>,
-) -> *mut TemplateLiteral {
-    let tl = Tree::make_2::<TemplateLiteral>(t, -1, -1);
+    t: Ptr<Tree>,
+    strings: Ptr<vector<string_view, allocator<string_view>>>,
+    expressions: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
+) -> Ptr<TemplateLiteral> {
+    let tl = t.make_template_literal(-1, -1);
     let mut i: usize = 0;
-    while i < vector::size(strings) {
-        let e = Tree::make_2::<TemplateElement>(t, -1, -1);
-        (*e).raw = Tree::intern(t, *vector::index_mut(strings, i));
-        string::assign_move(
-            &raw mut (*e).cooked,
-            &mut rt::scoped(string::with_string_view(*vector::index_mut(strings, i), rt::zeroed!(allocator<i8>))).0,
-        );
-        (*e).tail = i + 1 == vector::size(strings);
-        vector::push_back_copy(&raw mut (*tl).quasis, e);
+    while i < strings.size() {
+        let e = t.make_template_element(-1, -1);
+        e.m().raw = t.intern(*strings.index_mut(i));
+        e.cooked.assign_move(Ptr::to(
+            &mut rt::scoped(string::with_string_view(*strings.index_mut(i), rt::zeroed!(allocator<i8>))).0,
+        ));
+        e.m().tail = i + 1 == strings.size();
+        tl.quasis.push_back_copy(e);
         i += 1;
     }
-    vector::assign_move(&raw mut (*tl).expressions, expressions);
+    tl.expressions.assign_move(expressions);
     tl
 }
 
 pub unsafe fn array(
-    t: *mut Tree,
-    elements: *mut vector<*mut Expression, allocator<*mut Expression>>,
-) -> *mut ArrayExpression {
-    let a = Tree::make_2::<ArrayExpression>(t, -1, -1);
-    vector::assign_move(&raw mut (*a).elements, elements);
+    t: Ptr<Tree>,
+    elements: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
+) -> Ptr<ArrayExpression> {
+    let a = t.make_array_expression(-1, -1);
+    a.elements.assign_move(elements);
     a
 }
 
-pub unsafe fn object(t: *mut Tree, properties: *mut vector<*mut Node, allocator<*mut Node>>) -> *mut ObjectExpression {
-    let o = Tree::make_2::<ObjectExpression>(t, -1, -1);
-    vector::assign_move(&raw mut (*o).properties, properties);
+pub unsafe fn object(t: Ptr<Tree>, properties: Ptr<vector<Ptr<Node>, allocator<Ptr<Node>>>>) -> Ptr<ObjectExpression> {
+    let o = t.make_object_expression(-1, -1);
+    o.properties.assign_move(properties);
     o
 }
 
-pub unsafe fn prop(t: *mut Tree, key: string_view, value: *mut Expression) -> *mut Property {
-    let p = Tree::make::<Property>(t, -1, -1);
-    (*p).key = id(t, key) as *mut Expression;
-    (*p).value = value;
+pub unsafe fn prop(t: Ptr<Tree>, key: string_view, value: Ptr<Expression>) -> Ptr<Property> {
+    let p = t.make_property(-1, -1);
+    p.m().key = id(t, key).cast();
+    p.m().value = value;
     p
 }
 
 pub unsafe fn prop_expression(
-    t: *mut Tree,
-    key: *mut Expression,
-    value: *mut Expression,
+    t: Ptr<Tree>,
+    key: Ptr<Expression>,
+    value: Ptr<Expression>,
     computed: bool,
-) -> *mut Property {
-    let p = Tree::make::<Property>(t, -1, -1);
-    (*p).key = key;
-    (*p).value = value;
-    (*p).computed = computed;
+) -> Ptr<Property> {
+    let p = t.make_property(-1, -1);
+    p.m().key = key;
+    p.m().value = value;
+    p.m().computed = computed;
     p
 }
 
-pub unsafe fn accessor(t: *mut Tree, key: string_view, fn_: *mut FunctionExpression, getter: bool) -> *mut Property {
-    let p = prop(t, key, fn_ as *mut Expression);
-    (*p).property_kind = if getter { PropertyKind::Get } else { PropertyKind::Set };
+pub unsafe fn accessor(t: Ptr<Tree>, key: string_view, fn_: Ptr<FunctionExpression>, getter: bool) -> Ptr<Property> {
+    let p = prop(t, key, fn_.cast());
+    p.m().property_kind = if getter { PropertyKind::Get } else { PropertyKind::Set };
     p
 }
 
-pub unsafe fn method(t: *mut Tree, key: string_view, fn_: *mut FunctionExpression) -> *mut Property {
-    let p = prop(t, key, fn_ as *mut Expression);
-    (*p).method = true;
+pub unsafe fn method(t: Ptr<Tree>, key: string_view, fn_: Ptr<FunctionExpression>) -> Ptr<Property> {
+    let p = prop(t, key, fn_.cast());
+    p.m().method = true;
     p
 }
 
-pub unsafe fn spread(t: *mut Tree, argument: *mut Expression) -> *mut SpreadElement {
-    let s = Tree::make::<SpreadElement>(t, -1, -1);
-    (*s).argument = argument;
+pub unsafe fn spread(t: Ptr<Tree>, argument: Ptr<Expression>) -> Ptr<SpreadElement> {
+    let s = t.make_spread_element(-1, -1);
+    s.m().argument = argument;
     s
 }
 
 /// `...argument`: a rest parameter, or the rest element of a pattern.
-pub unsafe fn rest(t: *mut Tree, argument: *mut Expression) -> *mut RestElement {
-    let r = Tree::make::<RestElement>(t, -1, -1);
-    (*r).argument = argument;
+pub unsafe fn rest(t: Ptr<Tree>, argument: Ptr<Expression>) -> Ptr<RestElement> {
+    let r = t.make_rest_element(-1, -1);
+    r.m().argument = argument;
     r
 }
 
 /// `left = right`: a parameter or a pattern element with a default value.
-pub unsafe fn with_default(t: *mut Tree, left: *mut Expression, right: *mut Expression) -> *mut AssignmentPattern {
-    let p = Tree::make::<AssignmentPattern>(t, -1, -1);
-    (*p).left = left;
-    (*p).right = right;
+pub unsafe fn with_default(t: Ptr<Tree>, left: Ptr<Expression>, right: Ptr<Expression>) -> Ptr<AssignmentPattern> {
+    let p = t.make_assignment_pattern(-1, -1);
+    p.m().left = left;
+    p.m().right = right;
     p
 }
 
-pub unsafe fn unary(t: *mut Tree, op: UnaryOp, argument: *mut Expression) -> *mut UnaryExpression {
-    let u = Tree::make::<UnaryExpression>(t, -1, -1);
-    (*u).op = op;
-    (*u).argument = argument;
+pub unsafe fn unary(t: Ptr<Tree>, op: UnaryOp, argument: Ptr<Expression>) -> Ptr<UnaryExpression> {
+    let u = t.make_unary_expression(-1, -1);
+    u.m().op = op;
+    u.m().argument = argument;
     u
 }
 
-pub unsafe fn update(t: *mut Tree, op: UpdateOp, prefix: bool, argument: *mut Expression) -> *mut UpdateExpression {
-    let u = Tree::make::<UpdateExpression>(t, -1, -1);
-    (*u).op = op;
-    (*u).prefix = prefix;
-    (*u).argument = argument;
+pub unsafe fn update(t: Ptr<Tree>, op: UpdateOp, prefix: bool, argument: Ptr<Expression>) -> Ptr<UpdateExpression> {
+    let u = t.make_update_expression(-1, -1);
+    u.m().op = op;
+    u.m().prefix = prefix;
+    u.m().argument = argument;
     u
 }
 
 pub unsafe fn binary(
-    t: *mut Tree,
+    t: Ptr<Tree>,
     op: BinaryOp,
-    left: *mut Expression,
-    right: *mut Expression,
-) -> *mut BinaryExpression {
-    let b = Tree::make::<BinaryExpression>(t, -1, -1);
-    (*b).op = op;
-    (*b).left = left;
-    (*b).right = right;
+    left: Ptr<Expression>,
+    right: Ptr<Expression>,
+) -> Ptr<BinaryExpression> {
+    let b = t.make_binary_expression(-1, -1);
+    b.m().op = op;
+    b.m().left = left;
+    b.m().right = right;
     b
 }
 
 pub unsafe fn logical(
-    t: *mut Tree,
+    t: Ptr<Tree>,
     op: LogicalOp,
-    left: *mut Expression,
-    right: *mut Expression,
-) -> *mut LogicalExpression {
-    let l = Tree::make::<LogicalExpression>(t, -1, -1);
-    (*l).op = op;
-    (*l).left = left;
-    (*l).right = right;
+    left: Ptr<Expression>,
+    right: Ptr<Expression>,
+) -> Ptr<LogicalExpression> {
+    let l = t.make_logical_expression(-1, -1);
+    l.m().op = op;
+    l.m().left = left;
+    l.m().right = right;
     l
 }
 
 pub unsafe fn assign(
-    t: *mut Tree,
-    target: *mut Expression,
-    value: *mut Expression,
+    t: Ptr<Tree>,
+    target: Ptr<Expression>,
+    value: Ptr<Expression>,
     op: AssignOp,
-) -> *mut AssignmentExpression {
-    let a = Tree::make::<AssignmentExpression>(t, -1, -1);
-    (*a).op = op;
-    (*a).left = target;
-    (*a).right = value;
+) -> Ptr<AssignmentExpression> {
+    let a = t.make_assignment_expression(-1, -1);
+    a.m().op = op;
+    a.m().left = target;
+    a.m().right = value;
     a
 }
 
 pub unsafe fn cond(
-    t: *mut Tree,
-    test: *mut Expression,
-    consequent: *mut Expression,
-    alternate: *mut Expression,
-) -> *mut ConditionalExpression {
-    let c = Tree::make::<ConditionalExpression>(t, -1, -1);
-    (*c).test = test;
-    (*c).consequent = consequent;
-    (*c).alternate = alternate;
+    t: Ptr<Tree>,
+    test: Ptr<Expression>,
+    consequent: Ptr<Expression>,
+    alternate: Ptr<Expression>,
+) -> Ptr<ConditionalExpression> {
+    let c = t.make_conditional_expression(-1, -1);
+    c.m().test = test;
+    c.m().consequent = consequent;
+    c.m().alternate = alternate;
     c
 }
 
 pub unsafe fn seq(
-    t: *mut Tree,
-    expressions: *mut vector<*mut Expression, allocator<*mut Expression>>,
-) -> *mut SequenceExpression {
-    let s = Tree::make_2::<SequenceExpression>(t, -1, -1);
-    vector::assign_move(&raw mut (*s).expressions, expressions);
+    t: Ptr<Tree>,
+    expressions: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
+) -> Ptr<SequenceExpression> {
+    let s = t.make_sequence_expression(-1, -1);
+    s.expressions.assign_move(expressions);
     s
 }
 
-pub unsafe fn member(t: *mut Tree, object: *mut Expression, name: string_view) -> *mut MemberExpression {
-    let m = Tree::make::<MemberExpression>(t, -1, -1);
-    (*m).object = object;
-    (*m).property = id(t, name) as *mut Expression;
+pub unsafe fn member(t: Ptr<Tree>, object: Ptr<Expression>, name: string_view) -> Ptr<MemberExpression> {
+    let m = t.make_member_expression(-1, -1);
+    m.m().object = object;
+    m.m().property = id(t, name).cast();
     m
 }
 
-pub unsafe fn index(t: *mut Tree, object: *mut Expression, index: *mut Expression) -> *mut MemberExpression {
-    let m = Tree::make::<MemberExpression>(t, -1, -1);
-    (*m).object = object;
-    (*m).property = index;
-    (*m).computed = true;
+pub unsafe fn index(t: Ptr<Tree>, object: Ptr<Expression>, index: Ptr<Expression>) -> Ptr<MemberExpression> {
+    let m = t.make_member_expression(-1, -1);
+    m.m().object = object;
+    m.m().property = index;
+    m.m().computed = true;
     m
 }
 
 pub unsafe fn call(
-    t: *mut Tree,
-    callee: *mut Expression,
-    args: *mut vector<*mut Expression, allocator<*mut Expression>>,
-) -> *mut CallExpression {
-    let c = Tree::make_2::<CallExpression>(t, -1, -1);
-    (*c).callee = callee;
-    vector::assign_move(&raw mut (*c).arguments, args);
+    t: Ptr<Tree>,
+    callee: Ptr<Expression>,
+    args: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
+) -> Ptr<CallExpression> {
+    let c = t.make_call_expression(-1, -1);
+    c.m().callee = callee;
+    c.arguments.assign_move(args);
     c
 }
 
 pub unsafe fn call_method(
-    t: *mut Tree,
-    object: *mut Expression,
+    t: Ptr<Tree>,
+    object: Ptr<Expression>,
     name: string_view,
-    args: *mut vector<*mut Expression, allocator<*mut Expression>>,
-) -> *mut CallExpression {
-    call(t, member(t, object, name) as *mut Expression, &mut rt::scoped(vector::new_move(args)).0)
+    args: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
+) -> Ptr<CallExpression> {
+    call(t, member(t, object, name).cast(), Ptr::to(&mut rt::scoped(vector::new_move(args)).0))
 }
 
 pub unsafe fn make(
-    t: *mut Tree,
-    callee: *mut Expression,
-    args: *mut vector<*mut Expression, allocator<*mut Expression>>,
-) -> *mut NewExpression {
-    let n = Tree::make_2::<NewExpression>(t, -1, -1);
-    (*n).callee = callee;
-    vector::assign_move(&raw mut (*n).arguments, args);
+    t: Ptr<Tree>,
+    callee: Ptr<Expression>,
+    args: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
+) -> Ptr<NewExpression> {
+    let n = t.make_new_expression(-1, -1);
+    n.m().callee = callee;
+    n.arguments.assign_move(args);
     n
 }
 
 pub unsafe fn native(
-    t: *mut Tree,
+    t: Ptr<Tree>,
     name: string_view,
-    args: *mut vector<*mut Expression, allocator<*mut Expression>>,
-) -> *mut NativeCallExpression {
-    let n = Tree::make_2::<NativeCallExpression>(t, -1, -1);
-    (*n).name = Tree::intern(t, name);
-    vector::assign_move(&raw mut (*n).arguments, args);
+    args: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
+) -> Ptr<NativeCallExpression> {
+    let n = t.make_native_call_expression(-1, -1);
+    n.m().name = t.intern(name);
+    n.arguments.assign_move(args);
     n
 }
 
-pub unsafe fn await_(t: *mut Tree, argument: *mut Expression) -> *mut AwaitExpression {
-    let a = Tree::make::<AwaitExpression>(t, -1, -1);
-    (*a).argument = argument;
+pub unsafe fn await_(t: Ptr<Tree>, argument: Ptr<Expression>) -> Ptr<AwaitExpression> {
+    let a = t.make_await_expression(-1, -1);
+    a.m().argument = argument;
     a
 }
 
-pub unsafe fn yield_(t: *mut Tree, argument: *mut Expression, delegate: bool) -> *mut YieldExpression {
-    let y = Tree::make::<YieldExpression>(t, -1, -1);
-    (*y).argument = argument;
-    (*y).delegate = delegate;
+pub unsafe fn yield_(t: Ptr<Tree>, argument: Ptr<Expression>, delegate: bool) -> Ptr<YieldExpression> {
+    let y = t.make_yield_expression(-1, -1);
+    y.m().argument = argument;
+    y.m().delegate = delegate;
     y
 }
 
-pub unsafe fn chain(t: *mut Tree, expression: *mut Expression) -> *mut ChainExpression {
-    let c = Tree::make::<ChainExpression>(t, -1, -1);
-    (*c).expression = expression;
+pub unsafe fn chain(t: Ptr<Tree>, expression: Ptr<Expression>) -> Ptr<ChainExpression> {
+    let c = t.make_chain_expression(-1, -1);
+    c.m().expression = expression;
     c
 }
 
 pub unsafe fn fill_function(
-    t: *mut Tree,
-    fn_: *mut FunctionData,
+    t: Ptr<Tree>,
+    fn_: Ptr<FunctionData>,
     name: string_view,
-    params: *mut vector<string_view, allocator<string_view>>,
-    body: *mut vector<*mut Statement, allocator<*mut Statement>>,
+    params: Ptr<vector<string_view, allocator<string_view>>>,
+    body: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
     is_async: bool,
     is_generator: bool,
 ) {
     if !name.empty() {
-        (*fn_).name = id(t, name);
+        fn_.m().name = id(t, name);
     }
-    for param in rt::values(vector::begin_mut(params).__i, vector::end_mut(params).__i) {
-        vector::push_back(&raw mut (*fn_).params, id(t, param) as *mut Expression);
+    for param in rt::values(params.begin_mut().__i, params.end_mut().__i) {
+        fn_.params.push_back_move(id(t, param).cast());
     }
     if !body.is_null() {
-        (*fn_).body = block(t, &mut rt::scoped(vector::new_move(body)).0);
+        fn_.m().body = block(t, Ptr::to(&mut rt::scoped(vector::new_move(body)).0));
     }
-    (*fn_).is_async = is_async;
-    (*fn_).is_generator = is_generator;
+    fn_.m().is_async = is_async;
+    fn_.m().is_generator = is_generator;
 }
 
 /// Functions. `body` statements are moved into a fresh block.
 pub unsafe fn function(
-    t: *mut Tree,
+    t: Ptr<Tree>,
     name: string_view,
-    params: *mut vector<string_view, allocator<string_view>>,
-    body: *mut vector<*mut Statement, allocator<*mut Statement>>,
+    params: Ptr<vector<string_view, allocator<string_view>>>,
+    body: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
     is_async: bool,
     is_generator: bool,
-) -> *mut FunctionExpression {
-    let fn_ = Tree::make_2::<FunctionExpression>(t, -1, -1);
+) -> Ptr<FunctionExpression> {
+    let fn_ = t.make_function_expression(-1, -1);
     fill_function(
         t,
-        if fn_.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(fn_) },
+        if fn_.is_null() { Ptr::null() } else { fn_.cast::<u8>().add(size_of::<Expression>()).cast() },
         name,
         params,
         body,
@@ -377,58 +365,58 @@ pub unsafe fn function(
 }
 
 pub unsafe fn arrow(
-    t: *mut Tree,
-    params: *mut vector<string_view, allocator<string_view>>,
-    body: *mut vector<*mut Statement, allocator<*mut Statement>>,
+    t: Ptr<Tree>,
+    params: Ptr<vector<string_view, allocator<string_view>>>,
+    body: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
     is_async: bool,
-) -> *mut ArrowFunctionExpression {
-    let fn_ = Tree::make_2::<ArrowFunctionExpression>(t, -1, -1);
+) -> Ptr<ArrowFunctionExpression> {
+    let fn_ = t.make_arrow_function_expression(-1, -1);
     fill_function(
         t,
-        if fn_.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(fn_) },
+        if fn_.is_null() { Ptr::null() } else { fn_.cast::<u8>().add(size_of::<Expression>()).cast() },
         string_view::new(),
         params,
         body,
         is_async,
         false,
     );
-    (*fn_).base_function_data.is_arrow = true;
+    fn_.m().base_function_data.is_arrow = true;
     fn_
 }
 
 pub unsafe fn arrow_expr(
-    t: *mut Tree,
-    params: *mut vector<string_view, allocator<string_view>>,
-    body: *mut Expression,
+    t: Ptr<Tree>,
+    params: Ptr<vector<string_view, allocator<string_view>>>,
+    body: Ptr<Expression>,
     is_async: bool,
-) -> *mut ArrowFunctionExpression {
-    let fn_ = Tree::make_2::<ArrowFunctionExpression>(t, -1, -1);
+) -> Ptr<ArrowFunctionExpression> {
+    let fn_ = t.make_arrow_function_expression(-1, -1);
     fill_function(
         t,
-        if fn_.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(fn_) },
+        if fn_.is_null() { Ptr::null() } else { fn_.cast::<u8>().add(size_of::<Expression>()).cast() },
         string_view::new(),
         params,
-        ptr::null_mut(),
+        Ptr::null(),
         is_async,
         false,
     );
-    (*fn_).base_function_data.is_arrow = true;
-    (*fn_).base_function_data.expression_body = body;
+    fn_.m().base_function_data.is_arrow = true;
+    fn_.m().base_function_data.expression_body = body;
     fn_
 }
 
 pub unsafe fn function_decl(
-    t: *mut Tree,
+    t: Ptr<Tree>,
     name: string_view,
-    params: *mut vector<string_view, allocator<string_view>>,
-    body: *mut vector<*mut Statement, allocator<*mut Statement>>,
+    params: Ptr<vector<string_view, allocator<string_view>>>,
+    body: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
     is_async: bool,
     is_generator: bool,
-) -> *mut FunctionDeclaration {
-    let fn_ = Tree::make_2::<FunctionDeclaration>(t, -1, -1);
+) -> Ptr<FunctionDeclaration> {
+    let fn_ = t.make_function_declaration(-1, -1);
     fill_function(
         t,
-        if fn_.is_null() { ptr::null_mut() } else { rt::base_after::<Statement, _, _>(fn_) },
+        if fn_.is_null() { Ptr::null() } else { fn_.cast::<u8>().add(size_of::<Statement>()).cast() },
         name,
         params,
         body,
@@ -439,342 +427,330 @@ pub unsafe fn function_decl(
 }
 
 pub unsafe fn class_method(
-    t: *mut Tree,
+    t: Ptr<Tree>,
     name: string_view,
-    fn_: *mut FunctionExpression,
+    fn_: Ptr<FunctionExpression>,
     kind: MethodKind,
     is_static: bool,
-) -> *mut MethodDefinition {
-    class_method_expression(t, id(t, name) as *mut Expression, fn_, kind, is_static)
+) -> Ptr<MethodDefinition> {
+    class_method_expression(t, id(t, name).cast(), fn_, kind, is_static)
 }
 
 pub unsafe fn class_field(
-    t: *mut Tree,
+    t: Ptr<Tree>,
     name: string_view,
-    value: *mut Expression,
+    value: Ptr<Expression>,
     is_static: bool,
-) -> *mut PropertyDefinition {
-    class_field_expression(t, id(t, name) as *mut Expression, value, is_static)
+) -> Ptr<PropertyDefinition> {
+    class_field_expression(t, id(t, name).cast(), value, is_static)
 }
 
 /// The same with an explicit key node (a PrivateIdentifier for `#name`
 /// members, or any expression for computed keys).
 pub unsafe fn class_method_expression(
-    t: *mut Tree,
-    key: *mut Expression,
-    fn_: *mut FunctionExpression,
+    t: Ptr<Tree>,
+    key: Ptr<Expression>,
+    fn_: Ptr<FunctionExpression>,
     kind: MethodKind,
     is_static: bool,
-) -> *mut MethodDefinition {
-    let m = Tree::make::<MethodDefinition>(t, -1, -1);
-    (*m).key = key;
-    (*m).value = fn_;
-    (*m).method_kind = kind;
-    (*m).is_static = is_static;
+) -> Ptr<MethodDefinition> {
+    let m = t.make_method_definition(-1, -1);
+    m.m().key = key;
+    m.m().value = fn_;
+    m.m().method_kind = kind;
+    m.m().is_static = is_static;
     m
 }
 
 pub unsafe fn class_field_expression(
-    t: *mut Tree,
-    key: *mut Expression,
-    value: *mut Expression,
+    t: Ptr<Tree>,
+    key: Ptr<Expression>,
+    value: Ptr<Expression>,
     is_static: bool,
-) -> *mut PropertyDefinition {
-    let p = Tree::make::<PropertyDefinition>(t, -1, -1);
-    (*p).key = key;
-    (*p).value = value;
-    (*p).is_static = is_static;
+) -> Ptr<PropertyDefinition> {
+    let p = t.make_property_definition(-1, -1);
+    p.m().key = key;
+    p.m().value = value;
+    p.m().is_static = is_static;
     p
 }
 
 /// name without the '#'
-pub unsafe fn private_id(t: *mut Tree, name: string_view) -> *mut PrivateIdentifier {
-    let p = Tree::make::<PrivateIdentifier>(t, -1, -1);
-    (*p).name = Tree::intern(t, name);
+pub unsafe fn private_id(t: Ptr<Tree>, name: string_view) -> Ptr<PrivateIdentifier> {
+    let p = t.make_private_identifier(-1, -1);
+    p.m().name = t.intern(name);
     p
 }
 
 /// `object.#name` (name without the '#').
-pub unsafe fn private_member(t: *mut Tree, object: *mut Expression, name: string_view) -> *mut MemberExpression {
-    let m = Tree::make::<MemberExpression>(t, -1, -1);
-    (*m).object = object;
-    (*m).property = private_id(t, name) as *mut Expression;
+pub unsafe fn private_member(t: Ptr<Tree>, object: Ptr<Expression>, name: string_view) -> Ptr<MemberExpression> {
+    let m = t.make_member_expression(-1, -1);
+    m.m().object = object;
+    m.m().property = private_id(t, name).cast();
     m
 }
 
 pub unsafe fn fill_class(
-    t: *mut Tree,
-    cls: *mut ClassData,
+    t: Ptr<Tree>,
+    cls: Ptr<ClassData>,
     name: string_view,
-    super_class: *mut Expression,
-    members: *mut vector<*mut Node, allocator<*mut Node>>,
+    super_class: Ptr<Expression>,
+    members: Ptr<vector<Ptr<Node>, allocator<Ptr<Node>>>>,
 ) {
     if !name.empty() {
-        (*cls).name = id(t, name);
+        cls.m().name = id(t, name);
     }
-    (*cls).super_class = super_class;
-    (*cls).body = Tree::make_2::<ClassBody>(t, -1, -1);
-    vector::assign_move(&raw mut (*(*cls).body).members, members);
+    cls.m().super_class = super_class;
+    cls.m().body = t.make_class_body(-1, -1);
+    cls.body.members.assign_move(members);
 }
 
 pub unsafe fn class_decl(
-    t: *mut Tree,
+    t: Ptr<Tree>,
     name: string_view,
-    super_class: *mut Expression,
-    members: *mut vector<*mut Node, allocator<*mut Node>>,
-) -> *mut ClassDeclaration {
-    let cls = Tree::make::<ClassDeclaration>(t, -1, -1);
-    fill_class(
-        t,
-        if cls.is_null() { ptr::null_mut() } else { &raw mut (*cls).base_class_data },
-        name,
-        super_class,
-        members,
-    );
+    super_class: Ptr<Expression>,
+    members: Ptr<vector<Ptr<Node>, allocator<Ptr<Node>>>>,
+) -> Ptr<ClassDeclaration> {
+    let cls = t.make_class_declaration(-1, -1);
+    fill_class(t, if cls.is_null() { Ptr::null() } else { cls.base_class_data.p() }, name, super_class, members);
     cls
 }
 
 pub unsafe fn class(
-    t: *mut Tree,
+    t: Ptr<Tree>,
     name: string_view,
-    super_class: *mut Expression,
-    members: *mut vector<*mut Node, allocator<*mut Node>>,
-) -> *mut ClassExpression {
-    let cls = Tree::make::<ClassExpression>(t, -1, -1);
-    fill_class(
-        t,
-        if cls.is_null() { ptr::null_mut() } else { &raw mut (*cls).base_class_data },
-        name,
-        super_class,
-        members,
-    );
+    super_class: Ptr<Expression>,
+    members: Ptr<vector<Ptr<Node>, allocator<Ptr<Node>>>>,
+) -> Ptr<ClassExpression> {
+    let cls = t.make_class_expression(-1, -1);
+    fill_class(t, if cls.is_null() { Ptr::null() } else { cls.base_class_data.p() }, name, super_class, members);
     cls
 }
 
 /// Statements.
-pub unsafe fn expr_stmt(t: *mut Tree, expression: *mut Expression) -> *mut ExpressionStatement {
-    let s = Tree::make::<ExpressionStatement>(t, -1, -1);
-    (*s).expression = expression;
+pub unsafe fn expr_stmt(t: Ptr<Tree>, expression: Ptr<Expression>) -> Ptr<ExpressionStatement> {
+    let s = t.make_expression_statement(-1, -1);
+    s.m().expression = expression;
     s
 }
 
 pub unsafe fn declare(
-    t: *mut Tree,
+    t: Ptr<Tree>,
     kind: VariableKind,
     name: string_view,
-    init: *mut Expression,
-) -> *mut VariableDeclaration {
-    let d = Tree::make_2::<VariableDeclaration>(t, -1, -1);
-    (*d).declaration_kind = kind;
-    let declarator = Tree::make::<VariableDeclarator>(t, -1, -1);
-    (*declarator).target = id(t, name) as *mut Expression;
-    (*declarator).init = init;
-    vector::push_back_copy(&raw mut (*d).declarations, declarator);
+    init: Ptr<Expression>,
+) -> Ptr<VariableDeclaration> {
+    let d = t.make_variable_declaration(-1, -1);
+    d.m().declaration_kind = kind;
+    let declarator = t.make_variable_declarator(-1, -1);
+    declarator.m().target = id(t, name).cast();
+    declarator.m().init = init;
+    d.declarations.push_back_copy(declarator);
     d
 }
 
-pub unsafe fn let_(t: *mut Tree, name: string_view, init: *mut Expression) -> *mut VariableDeclaration {
+pub unsafe fn let_(t: Ptr<Tree>, name: string_view, init: Ptr<Expression>) -> Ptr<VariableDeclaration> {
     declare(t, VariableKind::Let, name, init)
 }
 
-pub unsafe fn const_(t: *mut Tree, name: string_view, init: *mut Expression) -> *mut VariableDeclaration {
+pub unsafe fn const_(t: Ptr<Tree>, name: string_view, init: Ptr<Expression>) -> Ptr<VariableDeclaration> {
     declare(t, VariableKind::Const, name, init)
 }
 
-pub unsafe fn var(t: *mut Tree, name: string_view, init: *mut Expression) -> *mut VariableDeclaration {
+pub unsafe fn var(t: Ptr<Tree>, name: string_view, init: Ptr<Expression>) -> Ptr<VariableDeclaration> {
     declare(t, VariableKind::Var, name, init)
 }
 
-pub unsafe fn block(t: *mut Tree, body: *mut vector<*mut Statement, allocator<*mut Statement>>) -> *mut BlockStatement {
-    let b = Tree::make_2::<BlockStatement>(t, -1, -1);
-    vector::assign_move(&raw mut (*b).body, body);
+pub unsafe fn block(t: Ptr<Tree>, body: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>) -> Ptr<BlockStatement> {
+    let b = t.make_block_statement(-1, -1);
+    b.body.assign_move(body);
     b
 }
 
 /// Wraps a statement into a block unless it already is one.
-pub unsafe fn as_block(t: *mut Tree, statement: *mut Statement) -> *mut BlockStatement {
-    let block = Node::as_mut::<BlockStatement, { BlockStatement::KIND as u8 }>(statement as *mut Node);
+pub unsafe fn as_block(t: Ptr<Tree>, statement: Ptr<Statement>) -> Ptr<BlockStatement> {
+    let block = statement.as_mut::<BlockStatement, { BlockStatement::KIND as u8 }>();
     if !block.is_null() {
         return block;
     }
-    self::block(t, &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[statement]))).0)
+    self::block(t, Ptr::to(&mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[statement]))).0))
 }
 
 pub unsafe fn if_(
-    t: *mut Tree,
-    test: *mut Expression,
-    consequent: *mut Statement,
-    alternate: *mut Statement,
-) -> *mut IfStatement {
-    let s = Tree::make::<IfStatement>(t, -1, -1);
-    (*s).test = test;
-    (*s).consequent = consequent;
-    (*s).alternate = alternate;
+    t: Ptr<Tree>,
+    test: Ptr<Expression>,
+    consequent: Ptr<Statement>,
+    alternate: Ptr<Statement>,
+) -> Ptr<IfStatement> {
+    let s = t.make_if_statement(-1, -1);
+    s.m().test = test;
+    s.m().consequent = consequent;
+    s.m().alternate = alternate;
     s
 }
 
-pub unsafe fn return_(t: *mut Tree, argument: *mut Expression) -> *mut ReturnStatement {
-    let s = Tree::make::<ReturnStatement>(t, -1, -1);
-    (*s).argument = argument;
+pub unsafe fn return_(t: Ptr<Tree>, argument: Ptr<Expression>) -> Ptr<ReturnStatement> {
+    let s = t.make_return_statement(-1, -1);
+    s.m().argument = argument;
     s
 }
 
-pub unsafe fn throw(t: *mut Tree, argument: *mut Expression) -> *mut ThrowStatement {
-    let s = Tree::make::<ThrowStatement>(t, -1, -1);
-    (*s).argument = argument;
+pub unsafe fn throw(t: Ptr<Tree>, argument: Ptr<Expression>) -> Ptr<ThrowStatement> {
+    let s = t.make_throw_statement(-1, -1);
+    s.m().argument = argument;
     s
 }
 
 pub unsafe fn for_(
-    t: *mut Tree,
-    init: *mut Node,
-    test: *mut Expression,
-    update: *mut Expression,
-    body: *mut Statement,
-) -> *mut ForStatement {
-    let s = Tree::make::<ForStatement>(t, -1, -1);
-    (*s).init = init;
-    (*s).test = test;
-    (*s).update = update;
-    (*s).body = body;
+    t: Ptr<Tree>,
+    init: Ptr<Node>,
+    test: Ptr<Expression>,
+    update: Ptr<Expression>,
+    body: Ptr<Statement>,
+) -> Ptr<ForStatement> {
+    let s = t.make_for_statement(-1, -1);
+    s.m().init = init;
+    s.m().test = test;
+    s.m().update = update;
+    s.m().body = body;
     s
 }
 
 /// for (let i = 0; i < count; i++) body
 pub unsafe fn counted_loop(
-    t: *mut Tree,
+    t: Ptr<Tree>,
     counter: string_view,
-    count: *mut Expression,
-    body: *mut Statement,
-) -> *mut ForStatement {
+    count: Ptr<Expression>,
+    body: Ptr<Statement>,
+) -> Ptr<ForStatement> {
     for_(
         t,
-        &raw mut (*let_(t, counter, num(t, 0.0) as *mut Expression)).base.base,
-        binary(t, BinaryOp::LessThan, id(t, counter) as *mut Expression, count) as *mut Expression,
-        update(t, UpdateOp::Increment, false, id(t, counter) as *mut Expression) as *mut Expression,
+        let_(t, counter, num(t, 0.0).cast()).base.base.p(),
+        binary(t, BinaryOp::LessThan, id(t, counter).cast(), count).cast(),
+        update(t, UpdateOp::Increment, false, id(t, counter).cast()).cast(),
         body,
     )
 }
 
-pub unsafe fn while_(t: *mut Tree, test: *mut Expression, body: *mut Statement) -> *mut WhileStatement {
-    let s = Tree::make::<WhileStatement>(t, -1, -1);
-    (*s).test = test;
-    (*s).body = body;
+pub unsafe fn while_(t: Ptr<Tree>, test: Ptr<Expression>, body: Ptr<Statement>) -> Ptr<WhileStatement> {
+    let s = t.make_while_statement(-1, -1);
+    s.m().test = test;
+    s.m().body = body;
     s
 }
 
-pub unsafe fn do_while(t: *mut Tree, body: *mut Statement, test: *mut Expression) -> *mut DoWhileStatement {
-    let s = Tree::make::<DoWhileStatement>(t, -1, -1);
-    (*s).body = body;
-    (*s).test = test;
+pub unsafe fn do_while(t: Ptr<Tree>, body: Ptr<Statement>, test: Ptr<Expression>) -> Ptr<DoWhileStatement> {
+    let s = t.make_do_while_statement(-1, -1);
+    s.m().body = body;
+    s.m().test = test;
     s
 }
 
 pub unsafe fn for_of(
-    t: *mut Tree,
+    t: Ptr<Tree>,
     kind: VariableKind,
     name: string_view,
-    iterable: *mut Expression,
-    body: *mut Statement,
+    iterable: Ptr<Expression>,
+    body: Ptr<Statement>,
     is_await: bool,
-) -> *mut ForOfStatement {
-    let s = Tree::make::<ForOfStatement>(t, -1, -1);
-    (*s).left = &raw mut (*declare(t, kind, name, ptr::null_mut())).base.base;
-    (*s).right = iterable;
-    (*s).body = body;
-    (*s).is_await = is_await;
+) -> Ptr<ForOfStatement> {
+    let s = t.make_for_of_statement(-1, -1);
+    s.m().left = declare(t, kind, name, Ptr::null()).base.base.p();
+    s.m().right = iterable;
+    s.m().body = body;
+    s.m().is_await = is_await;
     s
 }
 
 pub unsafe fn for_in(
-    t: *mut Tree,
+    t: Ptr<Tree>,
     kind: VariableKind,
     name: string_view,
-    object: *mut Expression,
-    body: *mut Statement,
-) -> *mut ForInStatement {
-    let s = Tree::make::<ForInStatement>(t, -1, -1);
-    (*s).left = &raw mut (*declare(t, kind, name, ptr::null_mut())).base.base;
-    (*s).right = object;
-    (*s).body = body;
+    object: Ptr<Expression>,
+    body: Ptr<Statement>,
+) -> Ptr<ForInStatement> {
+    let s = t.make_for_in_statement(-1, -1);
+    s.m().left = declare(t, kind, name, Ptr::null()).base.base.p();
+    s.m().right = object;
+    s.m().body = body;
     s
 }
 
 pub unsafe fn try_(
-    t: *mut Tree,
-    block: *mut vector<*mut Statement, allocator<*mut Statement>>,
+    t: Ptr<Tree>,
+    block: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
     catch_param: string_view,
-    handler: *mut vector<*mut Statement, allocator<*mut Statement>>,
-    finalizer: *mut vector<*mut Statement, allocator<*mut Statement>>,
-) -> *mut TryStatement {
-    let s = Tree::make::<TryStatement>(t, -1, -1);
-    (*s).block = self::block(t, &mut rt::scoped(vector::new_move(block)).0);
-    let clause = Tree::make::<CatchClause>(t, -1, -1);
+    handler: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
+    finalizer: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
+) -> Ptr<TryStatement> {
+    let s = t.make_try_statement(-1, -1);
+    s.m().block = self::block(t, Ptr::to(&mut rt::scoped(vector::new_move(block)).0));
+    let clause = t.make_catch_clause(-1, -1);
     if !catch_param.empty() {
-        (*clause).param = id(t, catch_param) as *mut Expression;
+        clause.m().param = id(t, catch_param).cast();
     }
-    (*clause).body = self::block(t, &mut rt::scoped(vector::new_move(handler)).0);
-    (*s).handler = clause;
+    clause.m().body = self::block(t, Ptr::to(&mut rt::scoped(vector::new_move(handler)).0));
+    s.m().handler = clause;
     if !finalizer.is_null() {
-        (*s).finalizer = self::block(t, &mut rt::scoped(vector::new_move(finalizer)).0);
+        s.m().finalizer = self::block(t, Ptr::to(&mut rt::scoped(vector::new_move(finalizer)).0));
     }
     s
 }
 
 pub unsafe fn switch(
-    t: *mut Tree,
-    discriminant: *mut Expression,
-    cases: *mut vector<*mut SwitchCase, allocator<*mut SwitchCase>>,
-) -> *mut SwitchStatement {
-    let s = Tree::make_2::<SwitchStatement>(t, -1, -1);
-    (*s).discriminant = discriminant;
-    vector::assign_move(&raw mut (*s).cases, cases);
+    t: Ptr<Tree>,
+    discriminant: Ptr<Expression>,
+    cases: Ptr<vector<Ptr<SwitchCase>, allocator<Ptr<SwitchCase>>>>,
+) -> Ptr<SwitchStatement> {
+    let s = t.make_switch_statement(-1, -1);
+    s.m().discriminant = discriminant;
+    s.cases.assign_move(cases);
     s
 }
 
 pub unsafe fn case(
-    t: *mut Tree,
-    test: *mut Expression,
-    body: *mut vector<*mut Statement, allocator<*mut Statement>>,
-) -> *mut SwitchCase {
-    let c = Tree::make_2::<SwitchCase>(t, -1, -1);
-    (*c).test = test;
-    vector::assign_move(&raw mut (*c).consequent, body);
+    t: Ptr<Tree>,
+    test: Ptr<Expression>,
+    body: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
+) -> Ptr<SwitchCase> {
+    let c = t.make_switch_case(-1, -1);
+    c.m().test = test;
+    c.consequent.assign_move(body);
     c
 }
 
-pub unsafe fn break_(t: *mut Tree, label: string_view) -> *mut BreakStatement {
-    let s = Tree::make::<BreakStatement>(t, -1, -1);
+pub unsafe fn break_(t: Ptr<Tree>, label: string_view) -> Ptr<BreakStatement> {
+    let s = t.make_break_statement(-1, -1);
     if !label.empty() {
-        (*s).label = id(t, label);
+        s.m().label = id(t, label);
     }
     s
 }
 
-pub unsafe fn continue_(t: *mut Tree, label: string_view) -> *mut ContinueStatement {
-    let s = Tree::make::<ContinueStatement>(t, -1, -1);
+pub unsafe fn continue_(t: Ptr<Tree>, label: string_view) -> Ptr<ContinueStatement> {
+    let s = t.make_continue_statement(-1, -1);
     if !label.empty() {
-        (*s).label = id(t, label);
+        s.m().label = id(t, label);
     }
     s
 }
 
-pub unsafe fn labeled(t: *mut Tree, label: string_view, body: *mut Statement) -> *mut LabeledStatement {
-    let s = Tree::make::<LabeledStatement>(t, -1, -1);
-    (*s).label = id(t, label);
-    (*s).body = body;
+pub unsafe fn labeled(t: Ptr<Tree>, label: string_view, body: Ptr<Statement>) -> Ptr<LabeledStatement> {
+    let s = t.make_labeled_statement(-1, -1);
+    s.m().label = id(t, label);
+    s.m().body = body;
     s
 }
 
-pub unsafe fn empty(t: *mut Tree) -> *mut EmptyStatement { Tree::make::<EmptyStatement>(t, -1, -1) }
+pub unsafe fn empty(t: Ptr<Tree>) -> Ptr<EmptyStatement> { t.make_empty_statement(-1, -1) }
 
 /// Sets the source position of every node in `node`'s subtree to
 /// [anchor, anchor] so that textual-order based analyses (TDZ
 /// approximation) treat synthesized code as located at `anchor`.
-pub unsafe fn anchor(node: *mut Node, anchor: i32) {
-    walk(node, move |n: *mut Node| -> bool {
-        (*n).start = anchor;
-        (*n).end = anchor;
+pub unsafe fn anchor(node: Ptr<Node>, anchor: i32) {
+    walk(node, move |n: Ptr<Node>| -> bool {
+        n.m().start = anchor;
+        n.m().end = anchor;
         true
     });
 }

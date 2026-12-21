@@ -1,6 +1,4 @@
 pub mod base;
-pub mod baseline;
-pub mod codegen;
 pub mod common;
 pub mod compiler;
 pub mod heap;

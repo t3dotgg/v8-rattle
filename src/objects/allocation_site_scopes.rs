@@ -5,52 +5,46 @@
 //
 // From src/objects/allocation-site-scopes-inl.h, src/objects/allocation-site-scopes.h
 
-use std::ptr;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
-use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::handles::handles::{DirectHandle, Handle_2};
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::casting::cast;
-use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::tagged::Tagged;
 use crate::src::utils::utils::printf;
+use rt::{Place as _, Ptr, Text as _};
 
 /// AllocationSiteContext is the base class for walking and copying a nested
 /// boilerplate with AllocationSite tracking support.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationSiteContext {
-    pub isolate: *mut Isolate,
-    pub top: Handle<AllocationSite>,
-    pub current: Handle<AllocationSite>,
+    pub isolate: Ptr<Isolate>,
+    pub top: Handle_2<AllocationSite>,
+    pub current: Handle_2<AllocationSite>,
 }
 
 impl AllocationSiteContext {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self {
-        let mut this = Self { isolate: ptr::null_mut(), top: Handle::new(), current: Handle::new() };
+    pub unsafe fn new(isolate: Ptr<Isolate>) -> Self {
+        let mut this = Self { isolate: Ptr::null(), top: Handle_2::new(), current: Handle_2::new() };
         this.isolate = isolate;
         this
     }
 
     #[inline]
-    pub unsafe fn top(this: *mut Self) -> DirectHandle<AllocationSite> { DirectHandle::from_handle((*this).top) }
+    pub unsafe fn top(&self) -> DirectHandle<AllocationSite> { DirectHandle::from_handle(self.top) }
 
     #[inline]
-    pub unsafe fn current(this: *mut Self) -> DirectHandle<AllocationSite> {
-        DirectHandle::from_handle((*this).current)
-    }
+    pub unsafe fn current(&self) -> DirectHandle<AllocationSite> { DirectHandle::from_handle(self.current) }
 
     #[inline]
-    pub unsafe fn isolate(this: *mut Self) -> *mut Isolate { (*this).isolate }
+    pub unsafe fn isolate(&self) -> Ptr<Isolate> { self.isolate }
 
     #[inline]
-    pub unsafe fn update_current_site(this: *mut Self, site: Tagged<AllocationSite>) {
-        Handle::patch_value(&raw mut (*this).current, site);
-    }
+    pub unsafe fn update_current_site(&self, site: Tagged<AllocationSite>) { self.current.patch_value(site); }
 }
 
 /// AllocationSiteUsageContext aids in tracking AllocationSites for components of
@@ -59,13 +53,15 @@ impl AllocationSiteContext {
 #[derive(Clone, Copy)]
 pub struct AllocationSiteUsageContext {
     pub base: AllocationSiteContext,
-    pub top_site: Handle<AllocationSite>,
+    pub top_site: Handle_2<AllocationSite>,
     pub activated: bool,
 }
 
+rt::derives!(AllocationSiteUsageContext, base: AllocationSiteContext);
+
 impl AllocationSiteUsageContext {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, site: Handle<AllocationSite>, activated: bool) -> Self {
+    pub unsafe fn new(isolate: Ptr<Isolate>, site: Handle_2<AllocationSite>, activated: bool) -> Self {
         Self { base: AllocationSiteContext::new(isolate), top_site: site, activated }
     }
 
@@ -76,49 +72,36 @@ impl AllocationSiteContext {
     // Include the non-inl header before the rest of the headers.
 
     #[inline]
-    pub unsafe fn initialize_traversal(this: *mut Self, site: Handle<AllocationSite>) {
-        (*this).top = site;
+    pub unsafe fn initialize_traversal(&self, site: Handle_2<AllocationSite>) {
+        self.m().top = site;
         // {current} is updated in place to not create unnecessary Handles, hence
         // we initially need a separate handle.
-        (*this).current = Handle::make((*this).top.deref(), Self::isolate(this));
+        self.m().current = Handle_2::make(self.top.deref(), self.isolate());
     }
 }
 
 impl AllocationSiteUsageContext {
     #[inline]
-    pub unsafe fn enter_new_scope(this: *mut Self) -> Handle<AllocationSite> {
-        if AllocationSiteContext::top(this as *mut AllocationSiteContext).is_null() {
-            AllocationSiteContext::initialize_traversal(this as *mut AllocationSiteContext, (*this).top_site);
+    pub unsafe fn enter_new_scope(&self) -> Handle_2<AllocationSite> {
+        if self.top().is_null() {
+            self.initialize_traversal(self.top_site);
         } else {
             // Advance current site
-            let nested_site = AllocationSite::nested_site(
-                AllocationSiteContext::current(this as *mut AllocationSiteContext).arrow().arrow().arrow(),
-            )
-            .base;
+            let nested_site = self.current().nested_site().base;
             // Something is wrong if we advance to the end of the list here.
-            AllocationSiteContext::update_current_site(
-                this as *mut AllocationSiteContext,
-                cast::<AllocationSite, Object, _, _>(nested_site),
-            );
+            self.update_current_site(cast::<AllocationSite, Object, _, _>(nested_site));
         }
-        Handle::with_object(
-            AllocationSiteContext::current(this as *mut AllocationSiteContext).deref(),
-            AllocationSiteContext::isolate(this as *mut AllocationSiteContext),
-        )
+        Handle_2::with_object(self.current().deref(), self.isolate())
     }
 
     #[inline]
-    pub unsafe fn should_track_allocation_site(this: *mut Self, object: DirectHandle<JSObject>) -> bool {
-        if (*this).activated
-            && AllocationSite::can_track(Map::instance_type(
-                HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject).arrow(),
-            ))
-        {
-            if AllocationSite::should_track(JSObject::get_elements_kind(object.arrow().arrow().arrow())) {
+    pub unsafe fn should_track_allocation_site(&self, object: DirectHandle<JSObject>) -> bool {
+        if self.activated && AllocationSite::can_track(object.map().instance_type()) {
+            if AllocationSite::should_track(object.get_elements_kind()) {
                 if FlagValues::TRACE_CREATION_ALLOCATION_SITES.to_value() {
                     printf(
-                        c"*** Tracking AllocationSite for JSArray %p\n".as_ptr(),
-                        rt::va!(HeapObject::ptr(object.arrow().arrow().arrow() as *const HeapObject) as *mut rt::c_void),
+                        c"*** Tracking AllocationSite for JSArray %p\n".p(),
+                        rt::va!(Ptr::new(object.ptr() as *mut rt::c_void)),
                     );
                 }
                 return true;

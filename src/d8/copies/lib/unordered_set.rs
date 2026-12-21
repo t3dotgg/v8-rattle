@@ -9,17 +9,15 @@
 //
 // From third_party/libc++/src/include/unordered_set
 
-use crate::lib::hash_table::HashTableWorker;
 use crate::lib::unordered_set::UnorderedSetWorker;
+use rt::{Place as _, Ptr, Text as _};
 
 impl UnorderedSetWorker {
     #[inline]
-    pub unsafe fn swap(this: *mut Self, __u: *mut Self) {
-        HashTableWorker::swap(&raw mut (*this).__table, &raw mut (*__u).__table);
-    }
+    pub unsafe fn swap(&self, __u: Ptr<Self>) { self.__table.swap(__u.__table.p()); }
 }
 
 impl rt::Destroy for UnorderedSetWorker {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnorderedSetWorker) { UnorderedSetWorker::destroy_2(this) }
+    unsafe fn destroy(this: *mut UnorderedSetWorker) { UnorderedSetWorker::destroy_2(&*this) }
 }

@@ -14,8 +14,8 @@ pub unsafe fn same_thread_enabled_checking_policy_base_check_pointer_impl_for_cx
     i3: usize,
 ) -> usize {
     SameThreadEnabledCheckingPolicyBase::check_pointer_impl(
-        i0 as *mut SameThreadEnabledCheckingPolicyBase,
-        i1 as *const rt::c_void,
+        rt::this(Ptr::new(i0 as *mut SameThreadEnabledCheckingPolicyBase)),
+        Ptr::new(i1 as *mut rt::c_void),
         i2 as u8 != 0,
         i3 as u8 != 0,
     );
@@ -23,21 +23,21 @@ pub unsafe fn same_thread_enabled_checking_policy_base_check_pointer_impl_for_cx
 }
 
 pub unsafe fn strong_persistent_policy_get_persistent_region_for_cxx(i0: usize) -> usize {
-    let r = StrongPersistentPolicy::get_persistent_region(i0 as *const rt::c_void);
-    r as usize
+    let r = StrongPersistentPolicy::get_persistent_region(Ptr::new(i0 as *mut rt::c_void));
+    r.raw() as usize
 }
 
 pub unsafe fn weak_persistent_policy_get_persistent_region_for_cxx(i0: usize) -> usize {
-    let r = WeakPersistentPolicy::get_persistent_region(i0 as *const rt::c_void);
-    r as usize
+    let r = WeakPersistentPolicy::get_persistent_region(Ptr::new(i0 as *mut rt::c_void));
+    r.raw() as usize
 }
 
 pub unsafe fn strong_cross_thread_persistent_policy_get_persistent_region_for_cxx(i0: usize) -> usize {
-    let r = StrongCrossThreadPersistentPolicy::get_persistent_region(i0 as *const rt::c_void);
-    r as usize
+    let r = StrongCrossThreadPersistentPolicy::get_persistent_region(Ptr::new(i0 as *mut rt::c_void));
+    r.raw() as usize
 }
 
 pub unsafe fn weak_cross_thread_persistent_policy_get_persistent_region_for_cxx(i0: usize) -> usize {
-    let r = WeakCrossThreadPersistentPolicy::get_persistent_region(i0 as *const rt::c_void);
-    r as usize
+    let r = WeakCrossThreadPersistentPolicy::get_persistent_region(Ptr::new(i0 as *mut rt::c_void));
+    r.raw() as usize
 }

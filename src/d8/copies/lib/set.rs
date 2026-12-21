@@ -11,12 +11,12 @@
 
 use crate::lib::memory::shared_ptr;
 use crate::lib::set::SetWorker;
-use crate::lib::tree::TreeWorker;
 use crate::src::d8::d8::Worker;
+use rt::{Place as _, Ptr, Text as _};
 
 impl SetWorker {
     #[inline]
-    pub unsafe fn erase_value_worker(this: *mut Self, __k: *const shared_ptr<Worker>) -> usize {
-        TreeWorker::__erase_unique_2(&raw mut (*this).__tree, __k)
+    pub unsafe fn erase_value_worker(&self, __k: Ptr<shared_ptr<Worker>>) -> usize {
+        self.__tree.__erase_unique_2::<shared_ptr<Worker>>(__k)
     }
 }

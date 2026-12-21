@@ -13,6 +13,7 @@ use crate::src::execution::simulator::{
     GeneratedCodeU32F32, GeneratedCodeU32U32, GeneratedCodeUsizePtr, GeneratedCodeUsizeU32, GeneratedCodeVoid,
     GeneratedCodeVoidVoid,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 impl GeneratedCode<unsafe fn(*mut i32, *mut i32) -> bool> {
     #[inline]
@@ -338,6 +339,11 @@ impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, i32) -> i32> {
             (args, args_2, args_3),
         )
     }
+
+    #[inline]
+    pub unsafe fn call_sandboxed_i32_void(&self, args: Ptr<rt::c_void>, args_2: Ptr<rt::c_void>, args_3: i32) -> i32 {
+        Self::call_void_2(self.p().raw(), args.raw(), args_2.raw(), args_3)
+    }
 }
 
 impl GeneratedCodeVoidVoid {
@@ -363,14 +369,14 @@ impl GeneratedCodeVoidVoid {
 
     #[inline]
     pub unsafe fn call_sandboxed_with_5_args(
-        this: *mut Self,
-        args: *mut rt::c_void,
-        args_2: *mut rt::c_void,
-        args_3: *mut rt::c_void,
-        args_4: *mut rt::c_void,
-        args_5: *mut rt::c_void,
+        &self,
+        args: Ptr<rt::c_void>,
+        args_2: Ptr<rt::c_void>,
+        args_3: Ptr<rt::c_void>,
+        args_4: Ptr<rt::c_void>,
+        args_5: Ptr<rt::c_void>,
     ) -> i32 {
-        Self::call_with_5_args(this, args, args_2, args_3, args_4, args_5)
+        Self::call_with_5_args(self.p().raw(), args.raw(), args_2.raw(), args_3.raw(), args_4.raw(), args_5.raw())
     }
 }
 
@@ -393,6 +399,17 @@ impl GeneratedCodeVoid {
             (args, args_2, args_3, args_4),
         )
     }
+
+    #[inline]
+    pub unsafe fn call_sandboxed_with_4_args_i32(
+        &self,
+        args: Ptr<rt::c_void>,
+        args_2: Ptr<rt::c_void>,
+        args_3: Ptr<rt::c_void>,
+        args_4: Ptr<rt::c_void>,
+    ) -> i32 {
+        Self::call_with_4_args_i32(self.p().raw(), args.raw(), args_2.raw(), args_3.raw(), args_4.raw())
+    }
 }
 
 impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void) -> i32> {
@@ -412,6 +429,16 @@ impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void) 
             rt::fn_address((*this).fn_ptr),
             (args, args_2, args_3),
         )
+    }
+
+    #[inline]
+    pub unsafe fn call_sandboxed_with_3_args_i32(
+        &self,
+        args: Ptr<rt::c_void>,
+        args_2: Ptr<rt::c_void>,
+        args_3: Ptr<rt::c_void>,
+    ) -> i32 {
+        Self::call_with_3_args_i32_2(self.p().raw(), args.raw(), args_2.raw(), args_3.raw())
     }
 }
 
@@ -436,6 +463,11 @@ impl GeneratedCode<unsafe fn(*mut rt::c_void) -> i32> {
     #[inline]
     pub unsafe fn call_with_arg_i32_4(this: *mut Self, args: *mut rt::c_void) -> i32 {
         rt::call_machine_code::<i32, (*mut rt::c_void,)>(rt::fn_address((*this).fn_ptr), (args,))
+    }
+
+    #[inline]
+    pub unsafe fn call_sandboxed_with_arg_i32(&self, args: Ptr<rt::c_void>) -> i32 {
+        Self::call_with_arg_i32_4(self.p().raw(), args.raw())
     }
 }
 
@@ -730,7 +762,7 @@ impl GeneratedCodeF64IsizeIsize_3 {
 
     #[inline]
     pub unsafe fn call_sandboxed_isize(
-        this: *mut Self,
+        &self,
         args: isize,
         args_2: f64,
         args_3: isize,
@@ -744,7 +776,18 @@ impl GeneratedCodeF64IsizeIsize_3 {
         args_11: isize,
     ) -> isize {
         Self::call_isize_f64_isize(
-            this, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10, args_11,
+            self.p().raw(),
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+            args_6,
+            args_7,
+            args_8,
+            args_9,
+            args_10,
+            args_11,
         )
     }
 }
@@ -1204,14 +1247,14 @@ impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void, 
     }
 
     #[inline]
-    pub unsafe fn call_sandboxed_with_4_args_2(
-        this: *mut Self,
-        args: *mut rt::c_void,
-        args_2: *mut rt::c_void,
-        args_3: *mut rt::c_void,
-        args_4: *mut rt::c_void,
+    pub unsafe fn call_sandboxed_with_4_args_void(
+        &self,
+        args: Ptr<rt::c_void>,
+        args_2: Ptr<rt::c_void>,
+        args_3: Ptr<rt::c_void>,
+        args_4: Ptr<rt::c_void>,
     ) {
-        Self::call_with_4_args_void(this, args, args_2, args_3, args_4);
+        Self::call_with_4_args_void(self.p().raw(), args.raw(), args_2.raw(), args_3.raw(), args_4.raw());
     }
 }
 
@@ -1235,13 +1278,13 @@ impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void)>
     }
 
     #[inline]
-    pub unsafe fn call_sandboxed_with_3_args_2(
-        this: *mut Self,
-        args: *mut rt::c_void,
-        args_2: *mut rt::c_void,
-        args_3: *mut rt::c_void,
+    pub unsafe fn call_sandboxed_with_3_args_void(
+        &self,
+        args: Ptr<rt::c_void>,
+        args_2: Ptr<rt::c_void>,
+        args_3: Ptr<rt::c_void>,
     ) {
-        Self::call_with_3_args_void(this, args, args_2, args_3);
+        Self::call_with_3_args_void(self.p().raw(), args.raw(), args_2.raw(), args_3.raw());
     }
 }
 
@@ -1257,8 +1300,8 @@ impl GeneratedCode<unsafe fn(*mut rt::c_void, *mut rt::c_void)> {
     }
 
     #[inline]
-    pub unsafe fn call_sandboxed_with_2_args_2(this: *mut Self, args: *mut rt::c_void, args_2: *mut rt::c_void) {
-        Self::call_with_2_args_void(this, args, args_2);
+    pub unsafe fn call_sandboxed_with_2_args_2(&self, args: Ptr<rt::c_void>, args_2: Ptr<rt::c_void>) {
+        Self::call_with_2_args_void(self.p().raw(), args.raw(), args_2.raw());
     }
 }
 
@@ -1274,8 +1317,8 @@ impl GeneratedCode<unsafe fn(*mut rt::c_void)> {
     }
 
     #[inline]
-    pub unsafe fn call_sandboxed_with_arg_2(this: *mut Self, args: *mut rt::c_void) {
-        Self::call_with_arg_void_2(this, args);
+    pub unsafe fn call_sandboxed_with_arg_void(&self, args: Ptr<rt::c_void>) {
+        Self::call_with_arg_void_2(self.p().raw(), args.raw());
     }
 }
 
@@ -1294,7 +1337,7 @@ impl GeneratedCode<unsafe fn()> {
     pub unsafe fn call_void(this: *mut Self) { rt::call_machine_code::<(), ()>(rt::fn_address((*this).fn_ptr), ()) }
 
     #[inline]
-    pub unsafe fn call_sandboxed_void(this: *mut Self) { Self::call_void(this); }
+    pub unsafe fn call_sandboxed_void(&self) { Self::call_void(self.p().raw()); }
 }
 
 impl GeneratedCode<unsafe fn(*mut f64, *mut f64, *mut f64) -> i32> {

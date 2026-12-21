@@ -8,211 +8,170 @@
 use super::*;
 use crate::include::v8_inspector::V8InspectorClientVtable;
 
-pub unsafe fn report_error(context: Local<Context>, try_catch: *const TryCatch) {
+pub unsafe fn report_error(context: Local<Context>, try_catch: Ptr<TryCatch>) {
     let isolate = Isolate::get_current();
     // Reporting the error calls into V8, which would clear a pending termination
     // exception, so don't report anything when execution is terminating.
-    if Isolate::is_execution_terminating(isolate) {
+    if isolate.is_execution_terminating() {
         return;
     }
-    let inspector = get_inspector(isolate) as *mut V8InspectorImpl;
+    let inspector = get_inspector(isolate).cast::<V8InspectorImpl>();
     let context_id = InspectedContext::context_id_with_context(context);
-    let group_id = V8InspectorImpl::context_group_id_i32(inspector, context_id);
+    let group_id = inspector.context_group_id_i32(context_id);
     if group_id == 0 {
         return;
     }
     let mut message: Local<String> = {
-        rt::temp!(t, String16);
-        String16::construct_from_str(t.p(), c"<no message available>".as_ptr());
-        to_v8_string(isolate, t.live())
+        rt::object!(t = String16::construct_from_str(c"<no message available>".p()));
+        to_v8_string(isolate, t)
     };
-    if !TryCatch::message(try_catch).base.base.is_empty() {
-        message = Message::get(Local::arrow(&TryCatch::message(try_catch)));
+    if !try_catch.message().base.is_empty() {
+        message = try_catch.message().get();
     }
     let prefix: Local<String> = {
-        rt::temp!(t, String16);
-        String16::construct_from_str(t.p(), c"Custom Formatter Failed: ".as_ptr());
-        to_v8_string(isolate, t.live())
+        rt::object!(t = String16::construct_from_str(c"Custom Formatter Failed: ".p()));
+        to_v8_string(isolate, t)
     };
     message = String::concat(isolate, prefix, message);
-    if message.base.base.is_empty() {
+    if message.base.is_empty() {
         // String::concat() returns an empty handle if the resulting string would
         // exceed v8::String::MAX_LENGTH, so leave out the actual message then.
-        {
-            rt::temp!(t, String16);
-            String16::construct_from_str(t.p(), c"<message too long>".as_ptr());
-            message = String::concat(isolate, prefix, to_v8_string(isolate, t.live()));
-        }
+        rt::object!(t = String16::construct_from_str(c"<message too long>".p()));
+        message = String::concat(isolate, prefix, to_v8_string(isolate, t));
     }
     rt::scoped!(LocalVector<Value>, arguments = LocalVector::<Value>::new(isolate));
-    LocalVector::push_back(&raw mut arguments, Local::<Value>::from_local(message));
-    let object = V8InspectorImpl::client(inspector);
-    rt::scoped!(unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>, console_message = V8ConsoleMessage::create_for_console_api(context, context_id, group_id, inspector, ((**(object as *const *const V8InspectorClientVtable)).current_time_ms)(object), ConsoleAPIType::Error, span::<Local<Value>, *const Local<Value>>::from_value_value(&raw mut arguments), &mut rt::scoped(String16::new()).0, unique_ptr::from_mutrtcvoid(ptr::null_mut())));
-    if V8InspectorImpl::context_group_id_i32(inspector, context_id) == 0 {
+    arguments.push_back(Local::<Value>::from_local(message));
+    let object = inspector.client();
+    rt::scoped!(unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>, console_message = V8ConsoleMessage::create_for_console_api(context, context_id, group_id, inspector, ((*object.cast::<Ptr<V8InspectorClientVtable>>()).current_time_ms)(object.raw()), ConsoleAPIType::Error, span::<Local<Value>>::from_value_value(arguments.p()), Ptr::to(&mut rt::scoped(String16::new()).0), unique_ptr::from_ptrrtcvoid(Ptr::null())));
+    if inspector.context_group_id_i32(context_id) == 0 {
         return;
     }
-    V8ConsoleMessageStorage::add_message(
-        V8InspectorImpl::ensure_console_message_storage(inspector, group_id),
-        unique_ptr::new_move(&raw mut console_message),
-    );
+    inspector.ensure_console_message_storage(group_id).add_message(unique_ptr::new_move(console_message.p()));
 }
 
-pub unsafe extern "C" fn body_callback_c(p0: *const FunctionCallbackInfo<Value>) { body_callback(p0) }
+pub unsafe extern "C" fn body_callback_c(p0: *const FunctionCallbackInfo<Value>) { body_callback(Ptr::new(p0)) }
 
 pub unsafe fn generate_custom_preview(
-    injected_script: *mut InjectedScript,
-    group_name: *const String16,
+    injected_script: Ptr<InjectedScript>,
+    group_name: Ptr<String16>,
     object: Local<Object>,
     maybe_config: MaybeLocal<Value>,
     max_depth: i32,
-    mut budget: *mut CustomPreviewBudget,
-    preview: *mut unique_ptr<CustomPreview, default_delete<CustomPreview>>,
+    mut budget: Ptr<CustomPreviewBudget>,
+    preview: Ptr<unique_ptr<CustomPreview, default_delete<CustomPreview>>>,
 ) {
-    let isolate = InspectedContext::isolate(InjectedScript::context(injected_script));
-    let session_id = InjectedScript::session_id(injected_script);
-    let wrapping_context_id = InspectedContext::context_id(InjectedScript::context(injected_script));
+    let isolate = injected_script.context().isolate();
+    let session_id = injected_script.session_id();
+    let wrapping_context_id = injected_script.context().context_id();
     let mut context = Local::<Context>::new();
-    if !MaybeLocal::to_local(
-        &Object::get_creation_context_with_isolate(Local::arrow(&raw const object), isolate),
-        &raw mut context,
-    ) {
+    if !object.get_creation_context_with_isolate(isolate).to_local(context.p()) {
         return;
     }
     rt::object!(context_scope = ContextScope::construct(context));
     rt::object!(microtasks_scope = MicrotasksScope::construct(context, MicrotasksScopeType::DoNotRunMicrotasks));
     rt::object!(try_catch = TryCatch::construct(isolate));
-    rt::object!(suppress = SuppressMicrotaskExecutionScope::construct(isolate, ptr::null_mut()));
+    rt::object!(suppress = SuppressMicrotaskExecutionScope::construct(isolate, Ptr::null()));
     let mut config_value = Local::<Value>::new();
-    if !MaybeLocal::to_local(&raw const maybe_config, &raw mut config_value) {
+    if !maybe_config.to_local(config_value.p()) {
         config_value = Local::<Value>::from_local_primitive(undefined(isolate));
     }
-    let global = Context::global(Local::arrow(&raw const context));
+    let global = context.global();
     let mut formatters_value = Local::<Value>::new();
     if {
         rt::temp!(t, String16);
-        !MaybeLocal::to_local(
-            &Object::get(
-                Local::arrow(&raw const global),
+        !global
+            .get(
                 context,
                 Local::from_local(to_v8_string(isolate, {
-                    String16::construct_from_str(t.p(), c"devtoolsFormatters".as_ptr());
+                    t.p().construct_from_str(c"devtoolsFormatters".p());
                     t.live()
                 })),
-            ),
-            &raw mut formatters_value,
-        )
+            )
+            .to_local(formatters_value.p())
     } {
         report_error(context, try_catch);
         return;
     }
-    if !Value::is_array(Local::arrow(&raw const formatters_value)) {
+    if !formatters_value.is_array() {
         return;
     }
-    let formatters = formatters_value.as_array();
+    let formatters = formatters_value.as_array_();
     let header_literal: Local<String> = {
-        rt::temp!(t, String16);
-        String16::construct_from_str(t.p(), c"header".as_ptr());
-        to_v8_string(isolate, t.live())
+        rt::object!(t = String16::construct_from_str(c"header".p()));
+        to_v8_string(isolate, t)
     };
     let has_body_literal: Local<String> = {
-        rt::temp!(t, String16);
-        String16::construct_from_str(t.p(), c"hasBody".as_ptr());
-        to_v8_string(isolate, t.live())
+        rt::object!(t = String16::construct_from_str(c"hasBody".p()));
+        to_v8_string(isolate, t)
     };
     let mut i: u32 = 0;
-    while i < Array::length(Local::arrow(&raw const formatters)) {
+    while i < formatters.length() {
         'next: {
             let mut formatter_value = Local::<Value>::new();
-            if !MaybeLocal::to_local(
-                &Object::get_u32(Local::arrow(&raw const formatters) as *mut Object, context, i),
-                &raw mut formatter_value,
-            ) {
+            if !formatters.get_u32(context, i).to_local(formatter_value.p()) {
                 report_error(context, try_catch);
                 return;
             }
-            if !Value::is_object(Local::arrow(&raw const formatter_value)) {
+            if !formatter_value.is_object() {
                 {
-                    rt::temp!(t, String16);
-                    report_error_with_message(context, try_catch, {
-                        String16::construct_from_str(t.p(), c"formatter should be an Object".as_ptr());
-                        t.live()
-                    });
+                    let context_2 = context;
+                    rt::object!(t = String16::construct_from_str(c"formatter should be an Object".p()));
+                    report_error_with_message(context_2, try_catch, t);
                 }
                 return;
             }
             let formatter = formatter_value.as_();
             let mut header_value = Local::<Value>::new();
-            if !MaybeLocal::to_local(
-                &Object::get(Local::arrow(&raw const formatter), context, Local::from_local(header_literal)),
-                &raw mut header_value,
-            ) {
+            if !formatter.get(context, Local::from_local(header_literal)).to_local(header_value.p()) {
                 report_error(context, try_catch);
                 return;
             }
-            if !Value::is_function(Local::arrow(&raw const header_value)) {
+            if !header_value.is_function() {
                 {
-                    rt::temp!(t, String16);
-                    report_error_with_message(context, try_catch, {
-                        String16::construct_from_str(t.p(), c"header should be a Function".as_ptr());
-                        t.live()
-                    });
+                    let context_2 = context;
+                    rt::object!(t = String16::construct_from_str(c"header should be a Function".p()));
+                    report_error_with_message(context_2, try_catch, t);
                 }
                 return;
             }
             let header_function = header_value.as_function();
             let mut formatted_value = Local::<Value>::new();
             let mut args: [Local<Value>; 2] = [Local::<Value>::from_local_object(object), config_value];
-            if !MaybeLocal::to_local(
-                &Function::call(
-                    Local::arrow(&raw const header_function),
-                    context,
-                    Local::from_local_object(formatter),
-                    2,
-                    &raw mut args as *mut Local<Value>,
-                ),
-                &raw mut formatted_value,
-            ) {
+            if !header_function
+                .call(context, Local::from_local_object(formatter), 2, args.p().cast())
+                .to_local(formatted_value.p())
+            {
                 report_error(context, try_catch);
                 return;
             }
-            if !Value::is_array(Local::arrow(&raw const formatted_value)) {
+            if !formatted_value.is_array() {
                 break 'next;
             }
-            let json_ml = formatted_value.as_array();
+            let json_ml = formatted_value.as_array_();
             let mut has_body_function_value = Local::<Value>::new();
-            if !MaybeLocal::to_local(
-                &Object::get(Local::arrow(&raw const formatter), context, Local::from_local(has_body_literal)),
-                &raw mut has_body_function_value,
-            ) {
+            if !formatter.get(context, Local::from_local(has_body_literal)).to_local(has_body_function_value.p()) {
                 report_error(context, try_catch);
                 return;
             }
-            if !Value::is_function(Local::arrow(&raw const has_body_function_value)) {
+            if !has_body_function_value.is_function() {
                 break 'next;
             }
             let has_body_function = has_body_function_value.as_function();
             let mut has_body_value = Local::<Value>::new();
-            if !MaybeLocal::to_local(
-                &Function::call(
-                    Local::arrow(&raw const has_body_function),
-                    context,
-                    Local::from_local_object(formatter),
-                    2,
-                    &raw mut args as *mut Local<Value>,
-                ),
-                &raw mut has_body_value,
-            ) {
+            if !has_body_function
+                .call(context, Local::from_local_object(formatter), 2, args.p().cast())
+                .to_local(has_body_value.p())
+            {
                 report_error(context, try_catch);
                 return;
             }
-            let has_body =
-                Boolean::value(Local::arrow(&Value::to_boolean(Local::arrow(&raw const has_body_value), isolate)));
+            let has_body = has_body_value.to_boolean(isolate).value();
             rt::scoped!(unique_ptr<ListValue, default_delete<ListValue>>, protocol_json_ml = unique_ptr::<ListValue, default_delete<ListValue>>::new());
             let mut default_budget = CustomPreviewBudget::new();
             if budget.is_null() {
-                budget = &raw mut default_budget;
+                budget = default_budget.p();
             }
-            let budget_before = (*budget).characters;
+            let budget_before = budget.characters;
             if !substitute_object_tags(
                 session_id,
                 group_name,
@@ -220,194 +179,163 @@ pub unsafe fn generate_custom_preview(
                 json_ml,
                 max_depth,
                 budget,
-                &raw mut protocol_json_ml,
+                protocol_json_ml.p(),
             ) {
                 return;
             }
             rt::scoped!(vector<u8, allocator<u8>>, json = vector::<u8, allocator<u8>>::new());
             {
-                rt::temp!(t, vector<u8, allocator<u8>>);
-                Serializable::serialize(t.p(), &raw const (*protocol_json_ml.arrow()).base.base);
-                convert_cbor_to_json(span_from_vector(t.live()), &raw mut json);
+                rt::object!(vector<u8, allocator<u8>>, t = protocol_json_ml.serialize());
+                convert_cbor_to_json(span_from_vector(t), json.p());
             }
-            let charged = budget_before.wrapping_sub((*budget).characters);
-            if vector::size(&raw const json) > charged as usize
-                && !CustomPreviewBudget::take_characters(
-                    budget,
-                    vector::size(&raw const json).wrapping_sub(charged as usize),
-                )
-            {
+            let charged = budget_before.wrapping_sub(budget.characters);
+            if json.size() > charged as usize && !budget.take_characters(json.size().wrapping_sub(charged as usize)) {
                 {
-                    rt::temp!(t, String16);
-                    report_error_with_message(context, try_catch, {
-                        String16::construct_from_str(t.p(), c"JSONML is too large".as_ptr());
-                        t.live()
-                    });
+                    let context_2 = context;
+                    rt::object!(t = String16::construct_from_str(c"JSONML is too large".p()));
+                    report_error_with_message(context_2, try_catch, t);
                 }
                 return;
             }
-            let serialized =
-                StringView::with_characters(vector::data_mut(&raw mut json), vector::size(&raw const json));
-            if StringView::length(&raw const serialized) >= String::MAX_LENGTH as usize {
-                (*budget).exhausted = true;
+            let serialized = StringView::with_characters(json.data_mut(), json.size());
+            if serialized.length() >= String::MAX_LENGTH as usize {
+                budget.m().exhausted = true;
                 {
-                    rt::temp!(t, String16);
-                    report_error_with_message(context, try_catch, {
-                        String16::construct_from_str(t.p(), c"cannot serialize header".as_ptr());
-                        t.live()
-                    });
+                    let context_2 = context;
+                    rt::object!(t = String16::construct_from_str(c"cannot serialize header".p()));
+                    report_error_with_message(context_2, try_catch, t);
                 }
                 return;
             }
-            rt::object!(String16, header = to_string16(&raw const serialized));
+            rt::object!(String16, header = to_string16(serialized.p()));
             let mut body_function = Local::<Function>::new();
             if has_body {
                 let body_config = Object::make(isolate);
                 if {
                     rt::temp!(t, String16);
-                    Object::create_data_property(
-                        Local::arrow(&raw const body_config),
-                        context,
-                        Local::from_local(to_v8_string(isolate, {
-                            String16::construct_from_str(t.p(), c"sessionId".as_ptr());
-                            t.live()
-                        })),
-                        Local::from_local_integer(Integer::make(isolate, session_id)),
-                    )
-                    .is_nothing()
+                    body_config
+                        .create_data_property(
+                            context,
+                            Local::from_local(to_v8_string(isolate, {
+                                t.p().construct_from_str(c"sessionId".p());
+                                t.live()
+                            })),
+                            Local::from_local_integer(Integer::make(isolate, session_id)),
+                        )
+                        .is_nothing()
                 } {
                     report_error(context, try_catch);
                     return;
                 }
                 if {
                     rt::temp!(t, String16);
-                    Object::create_data_property(
-                        Local::arrow(&raw const body_config),
-                        context,
-                        Local::from_local(to_v8_string(isolate, {
-                            String16::construct_from_str(t.p(), c"formatter".as_ptr());
-                            t.live()
-                        })),
-                        Local::from_local_object(formatter),
-                    )
-                    .is_nothing()
+                    body_config
+                        .create_data_property(
+                            context,
+                            Local::from_local(to_v8_string(isolate, {
+                                t.p().construct_from_str(c"formatter".p());
+                                t.live()
+                            })),
+                            Local::from_local_object(formatter),
+                        )
+                        .is_nothing()
                 } {
                     report_error(context, try_catch);
                     return;
                 }
                 if {
                     rt::temp!(t, String16);
-                    Object::create_data_property(
-                        Local::arrow(&raw const body_config),
-                        context,
-                        Local::from_local(to_v8_string(isolate, {
-                            String16::construct_from_str(t.p(), c"groupName".as_ptr());
-                            t.live()
-                        })),
-                        Local::from_local(to_v8_string(isolate, group_name)),
-                    )
-                    .is_nothing()
+                    body_config
+                        .create_data_property(
+                            context,
+                            Local::from_local(to_v8_string(isolate, {
+                                t.p().construct_from_str(c"groupName".p());
+                                t.live()
+                            })),
+                            Local::from_local(to_v8_string(isolate, group_name)),
+                        )
+                        .is_nothing()
                 } {
                     report_error(context, try_catch);
                     return;
                 }
                 if {
                     rt::temp!(t, String16);
-                    Object::create_data_property(
-                        Local::arrow(&raw const body_config),
-                        context,
-                        Local::from_local(to_v8_string(isolate, {
-                            String16::construct_from_str(t.p(), c"config".as_ptr());
-                            t.live()
-                        })),
-                        config_value,
-                    )
-                    .is_nothing()
+                    body_config
+                        .create_data_property(
+                            context,
+                            Local::from_local(to_v8_string(isolate, {
+                                t.p().construct_from_str(c"config".p());
+                                t.live()
+                            })),
+                            config_value,
+                        )
+                        .is_nothing()
                 } {
                     report_error(context, try_catch);
                     return;
                 }
                 if {
                     rt::temp!(t, String16);
-                    Object::create_data_property(
-                        Local::arrow(&raw const body_config),
-                        context,
-                        Local::from_local(to_v8_string(isolate, {
-                            String16::construct_from_str(t.p(), c"object".as_ptr());
-                            t.live()
-                        })),
-                        Local::from_local_object(object),
-                    )
-                    .is_nothing()
+                    body_config
+                        .create_data_property(
+                            context,
+                            Local::from_local(to_v8_string(isolate, {
+                                t.p().construct_from_str(c"object".p());
+                                t.live()
+                            })),
+                            Local::from_local_object(object),
+                        )
+                        .is_nothing()
                 } {
                     report_error(context, try_catch);
                     return;
                 }
-                if !MaybeLocal::to_local(
-                    &Function::make(
-                        context,
-                        Some(body_callback_c),
-                        Local::from_local_object(body_config),
-                        0,
-                        ConstructorBehavior::Allow,
-                        SideEffectType::HasSideEffect,
-                    ),
-                    &raw mut body_function,
-                ) {
+                if !Function::make(
+                    context,
+                    Some(body_callback_c),
+                    Local::from_local_object(body_config),
+                    0,
+                    ConstructorBehavior::Allow,
+                    SideEffectType::HasSideEffect,
+                )
+                .to_local(body_function.p())
+                {
                     report_error(context, try_catch);
                     return;
                 }
             }
-            unique_ptr::assign_move::<(), (), ()>(
-                preview,
-                &mut rt::scoped(CustomPreviewBuilder::<2>::build(CustomPreviewBuilder::<0>::set_header(
-                    &mut rt::scoped(CustomPreview::create()).0,
-                    header,
-                )))
-                .0,
-            );
-            if !body_function.base.base.is_empty() {
-                let inspector = get_inspector(isolate) as *mut V8InspectorImpl;
+            preview.assign_move::<(), (), ()>(Ptr::to(
+                &mut rt::scoped(Ptr::to(&mut rt::scoped(CustomPreview::create()).0).set_header(header).build()).0,
+            ));
+            if !body_function.base.is_empty() {
+                let inspector = get_inspector(isolate).cast::<V8InspectorImpl>();
                 rt::scoped!(
                     shared_ptr<InspectedContext>,
-                    inspected_context = V8InspectorImpl::get_context(inspector, wrapping_context_id)
+                    inspected_context = inspector.get_context(wrapping_context_id)
                 );
                 if !inspected_context.to_bool() {
                     {
-                        rt::temp!(t, String16);
-                        report_error_with_message(context, try_catch, {
-                            String16::construct_from_str(t.p(), c"cannot find context with specified id".as_ptr());
-                            t.live()
-                        });
+                        let context_2 = context;
+                        rt::object!(t = String16::construct_from_str(c"cannot find context with specified id".p()));
+                        report_error_with_message(context_2, try_catch, t);
                     }
                     return;
                 }
-                rt::scoped!(
-                    shared_ptr<InjectedScript>,
-                    script = InspectedContext::get_injected_script(inspected_context.arrow(), session_id)
-                );
+                rt::scoped!(shared_ptr<InjectedScript>, script = inspected_context.get_injected_script(session_id));
                 if !script.to_bool() {
                     {
-                        rt::temp!(t, String16);
-                        report_error_with_message(context, try_catch, {
-                            String16::construct_from_str(t.p(), c"cannot find context with specified id".as_ptr());
-                            t.live()
-                        });
+                        let context_2 = context;
+                        rt::object!(t = String16::construct_from_str(c"cannot find context with specified id".p()));
+                        report_error_with_message(context_2, try_catch, t);
                     }
                     return;
                 }
-                {
-                    rt::temp!(t, String16);
-                    CustomPreview::set_body_getter_id((*preview).arrow(), {
-                        InjectedScript::bind_object(
-                            t.p(),
-                            script.arrow(),
-                            Local::from_local_function(body_function),
-                            group_name,
-                        );
-                        t.live()
-                    });
-                }
+                rt::temp!(t, String16);
+                preview.set_body_getter_id({
+                    script.bind_object(t.p(), Local::from_local_function(body_function), group_name);
+                    t.live()
+                });
             }
             return;
         }

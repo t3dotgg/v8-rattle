@@ -12,6 +12,9 @@ use crate::src::base::numerics::safe_conversions::{SATURATE_FAST_OP_IS_SUPPORTED
 use crate::src::base::numerics::safe_conversions_impl::{
     DstRangeRelationToSrcRangeImplSigned, DstRangeRelationToSrcRangeImpl_2, IntegerRepresentation,
 };
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // Slightly adapted for inclusion in V8.
 // Copyright 2025 the V8 project authors. All rights reserved.

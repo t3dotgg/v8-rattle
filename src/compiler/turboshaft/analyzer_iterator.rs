@@ -4,13 +4,13 @@
 //
 // From src/compiler/turboshaft/analyzer-iterator.cc, src/compiler/turboshaft/analyzer-iterator.h
 
-use std::ptr;
 use crate::src::compiler::turboshaft::graph::{Block, Graph};
 use crate::src::compiler::turboshaft::loop_finder::LoopFinder;
-use crate::src::compiler::turboshaft::operations::{GotoOp, Operation};
-use crate::src::compiler::turboshaft::sidetable::{FixedBlockSidetable, FixedSidetable};
+use crate::src::compiler::turboshaft::operations::GotoOp;
+use crate::src::compiler::turboshaft::sidetable::FixedBlockSidetable;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
+use rt::{Place as _, Ptr, Text as _};
 
 // AnalyzerIterator provides methods to iterate forward a Graph in a way that is
 // efficient for the SnapshotTable: blocks that are close in the graphs will be
@@ -74,8 +74,8 @@ use crate::src::zone::zone_containers::ZoneVector;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AnalyzerIterator {
-    pub graph: *const Graph,
-    pub loop_finder: *const LoopFinder,
+    pub graph: Ptr<Graph>,
+    pub loop_finder: Ptr<LoopFinder>,
     pub current_generation: usize,
     /// The last block returned by Next.
     pub curr: StackNode,
@@ -92,152 +92,134 @@ pub struct AnalyzerIterator {
 
 impl AnalyzerIterator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackNode {
-    pub block: *const Block,
+    pub block: Ptr<Block>,
     pub generation: usize,
 }
 
 impl AnalyzerIterator {
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        phase_zone: *mut Zone,
-        graph: *const Graph,
-        loop_finder: *const LoopFinder,
-    ) {
-        (*this).graph = graph;
-        (*this).loop_finder = loop_finder;
-        (*this).current_generation = Self::GENERATION_FOR_FIRST_VISIT;
-        (*this).curr = StackNode { block: ptr::null(), generation: 0 };
-        (*this).visited = FixedBlockSidetable::with_initial_value(
-            Graph::block_count(graph) as usize,
+    pub unsafe fn construct(&self, phase_zone: Ptr<Zone>, graph: Ptr<Graph>, loop_finder: Ptr<LoopFinder>) {
+        self.m().graph = graph;
+        self.m().loop_finder = loop_finder;
+        self.m().current_generation = Self::GENERATION_FOR_FIRST_VISIT;
+        self.m().curr = StackNode { block: Ptr::null(), generation: 0 };
+        self.m().visited = FixedBlockSidetable::with_initial_value(
+            graph.block_count() as usize,
             Self::NOT_VISITED_GENERATION,
             phase_zone,
         );
-        (*this).stack = ZoneVector::new(phase_zone);
-        ZoneVector::push_back(
-            &raw mut (*this).stack,
-            &mut StackNode { block: Graph::start_block(graph), generation: Self::GENERATION_FOR_FIRST_VISIT },
-        );
+        self.m().stack = ZoneVector::<StackNode>::new(phase_zone);
+        self.stack.push_back(Ptr::to(&mut StackNode {
+            block: graph.start_block(),
+            generation: Self::GENERATION_FOR_FIRST_VISIT,
+        }));
     }
 
     #[inline]
     // DCHECK_IMPLIES(!stack.empty(), !is_outdated(stack.back()));
-    pub unsafe fn has_next(this: *const Self) -> bool { !ZoneVector::empty(&raw const (*this).stack) }
+    pub unsafe fn has_next(&self) -> bool { !self.stack.empty() }
 
     pub const NOT_VISITED_GENERATION: usize = 0;
 
     pub const GENERATION_FOR_FIRST_VISIT: usize = 1;
 
     #[inline]
-    pub unsafe fn is_outdated(this: *const Self, node: StackNode) -> bool {
-        *FixedSidetable::index(&raw const (*this).visited.base, Block::index(node.block)) >= node.generation
+    pub unsafe fn is_outdated(&self, node: StackNode) -> bool {
+        *self.visited.index(node.block.index()) >= node.generation
     }
 }
 
 impl rt::Destroy for AnalyzerIterator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AnalyzerIterator) { AnalyzerIterator::destroy(this) }
+    unsafe fn destroy(this: *mut AnalyzerIterator) { AnalyzerIterator::destroy(&*this) }
 }
 
 impl AnalyzerIterator {
-    pub unsafe fn pop_outdated(this: *mut Self) {
-        while !ZoneVector::empty(&raw const (*this).stack) {
-            if Self::is_outdated(this, *ZoneVector::back_mut(&raw mut (*this).stack)) {
-                ZoneVector::pop_back(&raw mut (*this).stack);
+    pub unsafe fn pop_outdated(&self) {
+        while !self.stack.empty() {
+            if self.is_outdated(*self.stack.back_mut()) {
+                self.stack.pop_back();
             } else {
                 return;
             }
         }
     }
 
-    pub unsafe fn next(this: *mut Self) -> *const Block {
-        rt::dcheck!(Self::has_next(this));
+    pub unsafe fn next(&self) -> Ptr<Block> {
+        rt::dcheck!(self.has_next());
         // DCHECK(!is_outdated(stack.back()));
-        (*this).curr = *ZoneVector::back_mut(&raw mut (*this).stack);
-        ZoneVector::pop_back(&raw mut (*this).stack);
-        let curr_header: *const Block = if Block::is_loop((*this).curr.block) {
-            (*this).curr.block
-        } else {
-            LoopFinder::get_loop_header((*this).loop_finder, (*this).curr.block)
-        };
+        self.m().curr = *self.stack.back_mut();
+        self.stack.pop_back();
+        let curr_header: Ptr<Block> =
+            if self.curr.block.is_loop() { self.curr.block } else { self.loop_finder.get_loop_header(self.curr.block) };
         // Pushing on the stack the children that are not in the same loop as Next
         // (remember that since we're doing a DFS with a Last-In-First-Out stack,
         // pushing them first on the stack means that they will be visited last).
-        let mut child = (*(*this).curr.block).base.base.last_child() as *const Block;
+        let mut child = self.curr.block.last_child();
         while !child.is_null() {
-            if LoopFinder::get_loop_header((*this).loop_finder, child) != curr_header {
-                ZoneVector::push_back(
-                    &raw mut (*this).stack,
-                    &mut StackNode { block: child, generation: (*this).current_generation },
-                );
+            if self.loop_finder.get_loop_header(child) != curr_header {
+                self.stack.push_back(Ptr::to(&mut StackNode { block: child, generation: self.current_generation }));
             }
-            child = (*child).base.base.neighboring_child();
+            child = child.neighboring_child();
         }
         // Pushing on the stack the children that are in the same loop as Next (they
         // are pushed last, so that they will be visited first).
-        let mut child = (*(*this).curr.block).base.base.last_child() as *const Block;
+        let mut child = self.curr.block.last_child();
         while !child.is_null() {
-            if LoopFinder::get_loop_header((*this).loop_finder, child) == curr_header {
-                ZoneVector::push_back(
-                    &raw mut (*this).stack,
-                    &mut StackNode { block: child, generation: (*this).current_generation },
-                );
+            if self.loop_finder.get_loop_header(child) == curr_header {
+                self.stack.push_back(Ptr::to(&mut StackNode { block: child, generation: self.current_generation }));
             }
-            child = (*child).base.base.neighboring_child();
+            child = child.neighboring_child();
         }
-        *FixedSidetable::index_mut(&raw mut (*this).visited.base, Block::index((*this).curr.block)) =
-            (*this).current_generation;
+        *self.visited.index_mut(self.curr.block.index()).m() = self.current_generation;
         // Note that pop_outdated must be called after updating {visited}, because
         // this way, if the stack contained initially [{Bx, 1}, {Bx, 2}] (where `Bx`
         // is the same block both time and it hasn't been visited before), then we
         // popped the second entry at the begining of this function, but if we call
         // PopOutdate before updating {visited}, then it won't pop the first entry.
-        Self::pop_outdated(this);
-        (*this).curr.block
+        self.pop_outdated();
+        self.curr.block
     }
 
     /// Schedule the loop pointed to by the current block (as a backedge)
     /// to be revisited on the next iteration.
-    pub unsafe fn mark_loop_for_revisit(this: *mut Self) {
-        rt::dcheck!(!(*this).curr.block.is_null());
-        rt::dcheck!((*this).curr.generation != Self::NOT_VISITED_GENERATION);
+    pub unsafe fn mark_loop_for_revisit(&self) {
+        rt::dcheck!(!self.curr.block.is_null());
+        rt::dcheck!(self.curr.generation != Self::NOT_VISITED_GENERATION);
         // DCHECK(curr.block->HasBackedge(graph));
-        let header = (*Operation::cast::<GotoOp>(Block::last_operation((*this).curr.block, (*this).graph))).destination
-            as *const Block;
-        (*this).current_generation = (*this).current_generation.wrapping_add(1);
-        ZoneVector::push_back(
-            &raw mut (*this).stack,
-            &mut StackNode { block: header, generation: (*this).current_generation },
-        );
+        let header = (*self.curr.block.last_operation(self.graph)).cast::<GotoOp>().destination;
+        self.stack.push_back(Ptr::to(&mut StackNode {
+            block: header,
+            generation: {
+                self.m().current_generation = self.current_generation.wrapping_add(1);
+                self.current_generation
+            },
+        }));
     }
 
     /// Schedule the loop pointed to by the current block (as a backedge) to be
     /// revisited on the next iteration but skip the loop header.
-    pub unsafe fn mark_loop_for_revisit_skip_header(this: *mut Self) {
-        rt::dcheck!(!(*this).curr.block.is_null());
-        rt::dcheck!((*this).curr.generation != Self::NOT_VISITED_GENERATION);
+    pub unsafe fn mark_loop_for_revisit_skip_header(&self) {
+        rt::dcheck!(!self.curr.block.is_null());
+        rt::dcheck!(self.curr.generation != Self::NOT_VISITED_GENERATION);
         // DCHECK(curr.block->HasBackedge(graph));
-        let header = (*Operation::cast::<GotoOp>(Block::last_operation((*this).curr.block, (*this).graph))).destination
-            as *const Block;
-        let mut child = (*header).base.base.last_child() as *const Block;
+        let header = (*self.curr.block.last_operation(self.graph)).cast::<GotoOp>().destination;
+        let mut child = header.last_child();
         while !child.is_null() {
-            ZoneVector::push_back(
-                &raw mut (*this).stack,
-                &mut StackNode {
-                    block: child,
-                    generation: {
-                        (*this).current_generation = (*this).current_generation.wrapping_add(1);
-                        (*this).current_generation
-                    },
+            self.stack.push_back(Ptr::to(&mut StackNode {
+                block: child,
+                generation: {
+                    self.m().current_generation = self.current_generation.wrapping_add(1);
+                    self.current_generation
                 },
-            );
-            child = (*child).base.base.neighboring_child();
+            }));
+            child = child.neighboring_child();
         }
     }
 }

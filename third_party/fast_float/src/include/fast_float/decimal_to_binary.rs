@@ -4,6 +4,9 @@ use crate::third_party::fast_float::src::include::fast_float::fast_table::{POWER
 use crate::third_party::fast_float::src::include::fast_float::float_common::{
     INVALID_AM_BIAS, Value128, adjusted_mantissa, binary_format, full_multiplication, leading_zeroes,
 };
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// This will compute or rather approximate w * 5**q and return a pair of 64-bit
 /// words approximating the result, with the "high" part corresponding to the
@@ -15,7 +18,7 @@ pub unsafe fn compute_product_approximation(q: isize, w: usize) -> Value128 {
     // For small values of q, e.g., q in [0,27], the answer is always exact
     // because The line value128 firstproduct = full_multiplication(w,
     // power_of_five_128[index]); gives the exact answer.
-    let mut firstproduct = full_multiplication(w, *(POWER_OF_FIVE_128.p() as *const usize).offset(index as isize));
+    let mut firstproduct = full_multiplication(w, *POWER_OF_FIVE_128.p().cast::<usize>().offset(index as isize));
     let precision_mask: usize = 0xFFFFFFFFFFFFFFFF >> 55;
     if (firstproduct.high & precision_mask) == precision_mask {
         // could further guard with  (lower + w < lower)
@@ -23,7 +26,7 @@ pub unsafe fn compute_product_approximation(q: isize, w: usize) -> Value128 {
         // expectation is that the compiler will optimize this extra work away if
         // needed.
         let secondproduct =
-            full_multiplication(w, *(POWER_OF_FIVE_128.p() as *const usize).offset(index.wrapping_add(1) as isize));
+            full_multiplication(w, *POWER_OF_FIVE_128.p().cast::<usize>().offset(index.wrapping_add(1) as isize));
         firstproduct.low = firstproduct.low.wrapping_add(secondproduct.high);
         if secondproduct.high > firstproduct.low {
             firstproduct.high = firstproduct.high.wrapping_add(1);

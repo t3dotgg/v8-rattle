@@ -52,9 +52,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -62,15 +63,17 @@ pub struct WasmMacroGenTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(WasmMacroGenTest, base: TestWithZone);
+
 impl WasmMacroGenTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_MACRO_GEN_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_MACRO_GEN_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -89,17 +92,140 @@ pub static WASM_MACRO_GEN_TEST_VTABLE: rt::Const<(rt::VTable<WasmMacroGenTestVta
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WasmMacroGenTestVtable {
-            destroy: WasmMacroGenTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WasmMacroGenTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
+
+macro_rules! expect_size {
+    ($size:expr, $a:expr, $a_2:expr, $a_3:expr, $n:literal) => {
+        {
+            let code: [u8; 5] = [$a, $a_2, $a, $a_2, $a_3];
+            rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult, mut gtest_ar = crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(5)".p(), c"sizeof(code)".p(), Ptr::to(&mut $size), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(), $n, gtest_ar.failure_message()));
+                t_2.assign(t);
+            }
+        }
+    };
+    ($size:expr, $a:expr, $a_2:expr, $n:literal) => {
+        {
+            let code: [u8; 2] = [$a, $a_2];
+            rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult, mut gtest_ar = crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(2)".p(), c"sizeof(code)".p(), Ptr::to(&mut $size), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(), $n, gtest_ar.failure_message()));
+                t_2.assign(t);
+            }
+        }
+    };
+    ($size:expr, $a:expr, $a_2:expr, $a_3:expr, $a_4:expr, $a_5:expr, $n:literal) => {
+        {
+            let code: [u8; 5] = [$a, $a_2, $a_3, $a_4, $a_5];
+            rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult, mut gtest_ar = crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(5)".p(), c"sizeof(code)".p(), Ptr::to(&mut $size), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(), $n, gtest_ar.failure_message()));
+                t_2.assign(t);
+            }
+        }
+    };
+    ($size:expr, $a:expr, $a_2:expr, $a_3:expr, $a_4:expr, $n:literal) => {
+        {
+            let code: [u8; 4] = [$a, $a_2, $a_3, $a_4];
+            rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult, mut gtest_ar = crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(4)".p(), c"sizeof(code)".p(), Ptr::to(&mut $size), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(), $n, gtest_ar.failure_message()));
+                t_2.assign(t);
+            }
+        }
+    };
+    ($size:expr, $a:expr, $a_2:expr, $a_3:expr, $a_4:expr, $a_5:expr, $a_6:expr, $n:literal) => {
+        {
+            let code: [u8; 6] = [$a, $a_2, $a_3, $a_4, $a_5, $a_6];
+            rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult, mut gtest_ar = crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(6)".p(), c"sizeof(code)".p(), Ptr::to(&mut $size), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(), $n, gtest_ar.failure_message()));
+                t_2.assign(t);
+            }
+        }
+    };
+    ($size:expr, $a:expr, $n:literal) => {
+        {
+            let code: [u8; 1] = [$a];
+            rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult, mut gtest_ar = crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(1)".p(), c"sizeof(code)".p(), Ptr::to(&mut $size), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(), $n, gtest_ar.failure_message()));
+                t_2.assign(t);
+            }
+        }
+    };
+}
+pub(crate) use expect_size;
+
+macro_rules! expect_size_2 {
+    ($size:expr, $a:expr, $a_2:expr, $a_3:expr, $n:literal) => {
+        {
+            let code: [u8; 3] = [$a, $a_2, $a_3];
+            rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult, mut gtest_ar = crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(3)".p(), c"sizeof(code)".p(), Ptr::to(&mut $size), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(), $n, gtest_ar.failure_message()));
+                t_2.assign(t);
+            }
+        }
+    };
+    ($size:expr, $a:expr, $a_2:expr, $a_3:expr, $a_4:expr, $n:literal) => {
+        {
+            let code: [u8; 5] = [$a, $a_2, $a_3, $a_3, $a_4];
+            rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult, mut gtest_ar = crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(5)".p(), c"sizeof(code)".p(), Ptr::to(&mut $size), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(), $n, gtest_ar.failure_message()));
+                t_2.assign(t);
+            }
+        }
+    };
+}
+pub(crate) use expect_size_2;
+
+macro_rules! expect_size_3 {
+    ($size:expr, $a:expr, $a_2:expr, $a_3:expr, $n:literal) => {
+        let code: [u8; 3] = [$a, $a_2, $a_3];
+        rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult, mut gtest_ar = crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(3)".p(), c"sizeof(code)".p(), Ptr::to(&mut $size), Ptr::to(&mut rt::len(code.p()))));
+        if !gtest_ar.to_bool() {
+            rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+            rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(), $n, gtest_ar.failure_message()));
+            t_2.assign(t);
+        }
+    };
+    ($size:expr, $a:expr, $a_2:expr, $a_3:expr, $a_4:expr, $n:literal) => {
+        {
+            let code: [u8; 5] = [$a, $a_2, $a_3, $a_4, $a_4];
+            rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult, mut gtest_ar = crate::third_party::googletest::src::googletest::include::gtest::gtest::EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(5)".p(), c"sizeof(code)".p(), Ptr::to(&mut $size), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(), $n, gtest_ar.failure_message()));
+                t_2.assign(t);
+            }
+        }
+    };
+}
+pub(crate) use expect_size_3;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -107,472 +233,84 @@ pub struct WasmMacroGenTestConstantsTest {
     pub base: WasmMacroGenTest,
 }
 
+rt::derives!(WasmMacroGenTestConstantsTest, base: WasmMacroGenTest);
+
 impl WasmMacroGenTestConstantsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let code: [u8; 2] = [EXPR_I32_CONST as u8, 1 & (1u8 << 7).wrapping_sub(1)];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(2)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &2,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            23,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 2] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1)];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(2)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &2,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            24,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 2] = [EXPR_I32_CONST as u8, 234 & (1u8 << 7).wrapping_sub(1)];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(2)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &2,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            26,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 2] = [EXPR_I32_CONST as u8, 54 & (1u8 << 7).wrapping_sub(1)];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(2)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &2,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            27,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 2] = [EXPR_I32_CONST as u8, 1 & (1u8 << 7).wrapping_sub(1)];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(2)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &2,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            29,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [
-                EXPR_I32_CONST as u8,
-                (200 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((200i32 >> 7) & ((1 << 7) - 1)) as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            30,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 4] = [
-                EXPR_I32_CONST as u8,
-                (16 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10000i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10000i32 >> 14) & ((1 << 7) - 1)) as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(4)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &4,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            31,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                (186 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((-9828934i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((-9828934i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((-9828934i32 >> 21) & ((1 << 7) - 1)) as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            32,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 6] = [
-                EXPR_I32_CONST as u8,
-                (58 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((-1119828934i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((-1119828934i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((-1119828934i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((-1119828934i32 >> 28) & ((1 << 7) - 1)) as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(6)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &6,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            33,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 2] = [EXPR_I64_CONST as u8, 1 & (1u8 << 7).wrapping_sub(1)];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(2)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &2,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            35,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [
-                EXPR_I64_CONST as u8,
-                (44 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((300isize >> 7) & ((1 << 7) - 1)) as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            36,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 4] = [
-                EXPR_I64_CONST as u8,
-                (16 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((10000isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((10000isize >> 14) & ((1 << 7) - 1)) as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(4)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &4,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            37,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I64_CONST as u8,
-                (186 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((-9828934isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((-9828934isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((-9828934isize >> 21) & ((1 << 7) - 1)) as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            38,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 6] = [
-                EXPR_I64_CONST as u8,
-                (58 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((-1119828934isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((-1119828934isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((-1119828934isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((-1119828934isize >> 28) & ((1 << 7) - 1)) as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(6)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &6,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            39,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_size!(2, EXPR_I32_CONST as u8, 1 & (1u8 << 7).wrapping_sub(1), 23);
+        expect_size!(2, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), 24);
+        expect_size!(2, EXPR_I32_CONST as u8, 234 & (1u8 << 7).wrapping_sub(1), 26);
+        expect_size!(2, EXPR_I32_CONST as u8, 54 & (1u8 << 7).wrapping_sub(1), 27);
+        expect_size!(2, EXPR_I32_CONST as u8, 1 & (1u8 << 7).wrapping_sub(1), 29);
+        expect_size_2!(
+            3,
+            EXPR_I32_CONST as u8,
+            (200 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((200i32 >> 7) & ((1 << 7) - 1)) as u8,
+            30
+        );
+        expect_size!(
+            4,
+            EXPR_I32_CONST as u8,
+            (16 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10000i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10000i32 >> 14) & ((1 << 7) - 1)) as u8,
+            31
+        );
+        expect_size!(
+            5,
+            EXPR_I32_CONST as u8,
+            (186 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((-9828934i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((-9828934i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((-9828934i32 >> 21) & ((1 << 7) - 1)) as u8,
+            32
+        );
+        expect_size!(
+            6,
+            EXPR_I32_CONST as u8,
+            (58 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((-1119828934i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((-1119828934i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((-1119828934i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((-1119828934i32 >> 28) & ((1 << 7) - 1)) as u8,
+            33
+        );
+        expect_size!(2, EXPR_I64_CONST as u8, 1 & (1u8 << 7).wrapping_sub(1), 35);
+        expect_size_2!(
+            3,
+            EXPR_I64_CONST as u8,
+            (44 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((300isize >> 7) & ((1 << 7) - 1)) as u8,
+            36
+        );
+        expect_size!(
+            4,
+            EXPR_I64_CONST as u8,
+            (16 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((10000isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((10000isize >> 14) & ((1 << 7) - 1)) as u8,
+            37
+        );
+        expect_size!(
+            5,
+            EXPR_I64_CONST as u8,
+            (186 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((-9828934isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((-9828934isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((-9828934isize >> 21) & ((1 << 7) - 1)) as u8,
+            38
+        );
+        expect_size!(
+            6,
+            EXPR_I64_CONST as u8,
+            (58 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((-1119828934isize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((-1119828934isize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((-1119828934isize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((-1119828934isize >> 28) & ((1 << 7) - 1)) as u8,
+            39
+        );
         {
             let code: [u8; 10] = [
                 EXPR_I64_CONST as u8,
@@ -586,309 +324,178 @@ impl WasmMacroGenTestConstantsTest {
                 (((0x123456789ABCDEF0isize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
                 ((0x123456789ABCDEF0isize >> 56) & ((1 << 7) - 1)) as u8,
             ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(10)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &10,
-                    &rt::len(&raw const code),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(10)".p(), c"sizeof(code)".p(), Ptr::to(&mut 10), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                        40,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            40,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
+        expect_size!(
+            5,
+            EXPR_F32_CONST as u8,
+            bit_cast::<i32, f32>(Ptr::to(&mut 1.0)) as u8,
+            (bit_cast::<u32, f32>(Ptr::to(&mut 1.0)) >> 8) as u8,
+            (bit_cast::<u32, f32>(Ptr::to(&mut 1.0)) >> 16) as u8,
+            (bit_cast::<u32, f32>(Ptr::to(&mut 1.0)) >> 24) as u8,
+            42
+        );
+        expect_size!(
+            5,
+            EXPR_F32_CONST as u8,
+            bit_cast::<i32, f32>(Ptr::to(&mut 10000.0)) as u8,
+            (bit_cast::<u32, f32>(Ptr::to(&mut 10000.0)) >> 8) as u8,
+            (bit_cast::<u32, f32>(Ptr::to(&mut 10000.0)) >> 16) as u8,
+            (bit_cast::<u32, f32>(Ptr::to(&mut 10000.0)) >> 24) as u8,
+            43
+        );
+        expect_size!(
+            5,
+            EXPR_F32_CONST as u8,
+            bit_cast::<i32, f32>(Ptr::to(&mut -9828934.0)) as u8,
+            (bit_cast::<u32, f32>(Ptr::to(&mut -9828934.0)) >> 8) as u8,
+            (bit_cast::<u32, f32>(Ptr::to(&mut -9828934.0)) >> 16) as u8,
+            (bit_cast::<u32, f32>(Ptr::to(&mut -9828934.0)) >> 24) as u8,
+            44
+        );
         {
-            let code: [u8; 5] = [
-                EXPR_F32_CONST as u8,
-                bit_cast::<i32, f32>(&1.0) as u8,
-                (bit_cast::<u32, f32>(&1.0) >> 8) as u8,
-                (bit_cast::<u32, f32>(&1.0) >> 16) as u8,
-                (bit_cast::<u32, f32>(&1.0) >> 24) as u8,
+            let code: [u8; 9] = [
+                EXPR_F64_CONST as u8,
+                bit_cast::<usize, f64>(Ptr::to(&mut 1.5)) as u8,
+                (bit_cast::<usize, f64>(Ptr::to(&mut 1.5)) >> 8) as u8,
+                (bit_cast::<usize, f64>(Ptr::to(&mut 1.5)) >> 16) as u8,
+                (bit_cast::<usize, f64>(Ptr::to(&mut 1.5)) >> 24) as u8,
+                (bit_cast::<usize, f64>(Ptr::to(&mut 1.5)) >> 32) as u8,
+                (bit_cast::<usize, f64>(Ptr::to(&mut 1.5)) >> 40) as u8,
+                (bit_cast::<usize, f64>(Ptr::to(&mut 1.5)) >> 48) as u8,
+                (bit_cast::<usize, f64>(Ptr::to(&mut 1.5)) >> 56) as u8,
             ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(9)".p(), c"sizeof(code)".p(), Ptr::to(&mut 9), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                        46,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            42,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_F32_CONST as u8,
-                bit_cast::<i32, f32>(&10000.0) as u8,
-                (bit_cast::<u32, f32>(&10000.0) >> 8) as u8,
-                (bit_cast::<u32, f32>(&10000.0) >> 16) as u8,
-                (bit_cast::<u32, f32>(&10000.0) >> 24) as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            43,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_F32_CONST as u8,
-                bit_cast::<i32, f32>(&-9828934.0) as u8,
-                (bit_cast::<u32, f32>(&-9828934.0) >> 8) as u8,
-                (bit_cast::<u32, f32>(&-9828934.0) >> 16) as u8,
-                (bit_cast::<u32, f32>(&-9828934.0) >> 24) as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            44,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
         {
             let code: [u8; 9] = [
                 EXPR_F64_CONST as u8,
-                bit_cast::<usize, f64>(&1.5) as u8,
-                (bit_cast::<usize, f64>(&1.5) >> 8) as u8,
-                (bit_cast::<usize, f64>(&1.5) >> 16) as u8,
-                (bit_cast::<usize, f64>(&1.5) >> 24) as u8,
-                (bit_cast::<usize, f64>(&1.5) >> 32) as u8,
-                (bit_cast::<usize, f64>(&1.5) >> 40) as u8,
-                (bit_cast::<usize, f64>(&1.5) >> 48) as u8,
-                (bit_cast::<usize, f64>(&1.5) >> 56) as u8,
+                bit_cast::<usize, f64>(Ptr::to(&mut 10200.0)) as u8,
+                (bit_cast::<usize, f64>(Ptr::to(&mut 10200.0)) >> 8) as u8,
+                (bit_cast::<usize, f64>(Ptr::to(&mut 10200.0)) >> 16) as u8,
+                (bit_cast::<usize, f64>(Ptr::to(&mut 10200.0)) >> 24) as u8,
+                (bit_cast::<usize, f64>(Ptr::to(&mut 10200.0)) >> 32) as u8,
+                (bit_cast::<usize, f64>(Ptr::to(&mut 10200.0)) >> 40) as u8,
+                (bit_cast::<usize, f64>(Ptr::to(&mut 10200.0)) >> 48) as u8,
+                (bit_cast::<usize, f64>(Ptr::to(&mut 10200.0)) >> 56) as u8,
             ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(9)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &9,
-                    &rt::len(&raw const code),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(9)".p(), c"sizeof(code)".p(), Ptr::to(&mut 9), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                        47,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            46,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 9] = [
-                EXPR_F64_CONST as u8,
-                bit_cast::<usize, f64>(&10200.0) as u8,
-                (bit_cast::<usize, f64>(&10200.0) >> 8) as u8,
-                (bit_cast::<usize, f64>(&10200.0) >> 16) as u8,
-                (bit_cast::<usize, f64>(&10200.0) >> 24) as u8,
-                (bit_cast::<usize, f64>(&10200.0) >> 32) as u8,
-                (bit_cast::<usize, f64>(&10200.0) >> 40) as u8,
-                (bit_cast::<usize, f64>(&10200.0) >> 48) as u8,
-                (bit_cast::<usize, f64>(&10200.0) >> 56) as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(9)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &9,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            47,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
         let code: [u8; 9] = [
             EXPR_F64_CONST as u8,
-            bit_cast::<usize, f64>(&-9818934.0) as u8,
-            (bit_cast::<usize, f64>(&-9818934.0) >> 8) as u8,
-            (bit_cast::<usize, f64>(&-9818934.0) >> 16) as u8,
-            (bit_cast::<usize, f64>(&-9818934.0) >> 24) as u8,
-            (bit_cast::<usize, f64>(&-9818934.0) >> 32) as u8,
-            (bit_cast::<usize, f64>(&-9818934.0) >> 40) as u8,
-            (bit_cast::<usize, f64>(&-9818934.0) >> 48) as u8,
-            (bit_cast::<usize, f64>(&-9818934.0) >> 56) as u8,
+            bit_cast::<usize, f64>(Ptr::to(&mut -9818934.0)) as u8,
+            (bit_cast::<usize, f64>(Ptr::to(&mut -9818934.0)) >> 8) as u8,
+            (bit_cast::<usize, f64>(Ptr::to(&mut -9818934.0)) >> 16) as u8,
+            (bit_cast::<usize, f64>(Ptr::to(&mut -9818934.0)) >> 24) as u8,
+            (bit_cast::<usize, f64>(Ptr::to(&mut -9818934.0)) >> 32) as u8,
+            (bit_cast::<usize, f64>(Ptr::to(&mut -9818934.0)) >> 40) as u8,
+            (bit_cast::<usize, f64>(Ptr::to(&mut -9818934.0)) >> 48) as u8,
+            (bit_cast::<usize, f64>(Ptr::to(&mut -9818934.0)) >> 56) as u8,
         ];
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"static_cast<size_t>(9)".as_ptr(),
-                c"sizeof(code)".as_ptr(),
-                &9,
-                &rt::len(&raw const code),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(9)".p(), c"sizeof(code)".p(), Ptr::to(&mut 9), Ptr::to(&mut rt::len(code.p()))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                    48,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                        48,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Constants".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Constants".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    22,
                 ))
                 .0,
-                22,
-            ))
-            .0,
+            ),
             get_type_id_wasm_macro_gen_test(),
             SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 22,
             ),
             SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 22,
             ),
-            UniquePtrWasmMacroGenTestConstantsTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestConstantsTest>(
                     TestFactoryImpl::<WasmMacroGenTestConstantsTest>::new_wasm_macro_gen_test_constants_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl WasmMacroGenTestConstantsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmMacroGenTest::construct(this as *mut WasmMacroGenTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_MACRO_GEN_TEST_CONSTANTS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmMacroGenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_MACRO_GEN_TEST_CONSTANTS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmMacroGenTest::destroy(this as *mut WasmMacroGenTest); }
+    pub unsafe fn destroy(&self) { WasmMacroGenTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -907,15 +514,18 @@ pub static WASM_MACRO_GEN_TEST_CONSTANTS_TEST_VTABLE: rt::Const<(rt::VTable<Wasm
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WasmMacroGenTestConstantsTestVtable {
-            destroy: WasmMacroGenTestConstantsTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WasmMacroGenTestConstantsTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: WasmMacroGenTestConstantsTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -925,128 +535,14 @@ pub struct WasmMacroGenTestStatementsTest {
     pub base: WasmMacroGenTest,
 }
 
+rt::derives!(WasmMacroGenTestStatementsTest, base: WasmMacroGenTest);
+
 impl WasmMacroGenTestStatementsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let code: [u8; 1] = [EXPR_NOP as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(1)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &1,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            52,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 1] = [EXPR_END as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(1)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &1,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            53,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 4] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_LOCAL_SET as u8, 0];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(4)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &4,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            55,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 4] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_GLOBAL_SET as u8, 0];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(4)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &4,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            57,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_size!(1, EXPR_NOP as u8, 52);
+        expect_size!(1, EXPR_END as u8, 53);
+        expect_size!(4, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_LOCAL_SET as u8, 0, 55);
+        expect_size!(4, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_GLOBAL_SET as u8, 0, 57);
         {
             let code: [u8; 7] = [
                 EXPR_I32_CONST as u8,
@@ -1057,71 +553,30 @@ impl WasmMacroGenTestStatementsTest {
                 0,
                 0,
             ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(7)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &7,
-                    &rt::len(&raw const code),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(7)".p(), c"sizeof(code)".p(), Ptr::to(&mut 7), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                        59,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            59,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
-        {
-            let code: [u8; 6] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_IF as u8,
-                VOID_CODE,
-                EXPR_NOP as u8,
-                EXPR_END as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(6)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &6,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            61,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
+        expect_size!(
+            6,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_IF as u8,
+            VOID_CODE,
+            EXPR_NOP as u8,
+            EXPR_END as u8,
+            61
+        );
         {
             let code: [u8; 8] = [
                 EXPR_I32_CONST as u8,
@@ -1133,372 +588,63 @@ impl WasmMacroGenTestStatementsTest {
                 EXPR_NOP as u8,
                 EXPR_END as u8,
             ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(8)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &8,
-                    &rt::len(&raw const code),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(8)".p(), c"sizeof(code)".p(), Ptr::to(&mut 8), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                        63,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            63,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_NOP as u8,
-                EXPR_NOP as u8,
-                EXPR_SELECT as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            65,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 2] = [EXPR_BR as u8, 0];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(2)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &2,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            67,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 4] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_BR_IF as u8, 0];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(4)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &4,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            68,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 4] = [EXPR_BLOCK as u8, VOID_CODE, EXPR_NOP as u8, EXPR_END as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(4)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &4,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            70,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [EXPR_BLOCK as u8, VOID_CODE, EXPR_NOP as u8, EXPR_NOP as u8, EXPR_END as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            71,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
+        expect_size_2!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_NOP as u8, EXPR_SELECT as u8, 65);
+        expect_size!(2, EXPR_BR as u8, 0, 67);
+        expect_size!(4, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_BR_IF as u8, 0, 68);
+        expect_size!(4, EXPR_BLOCK as u8, VOID_CODE, EXPR_NOP as u8, EXPR_END as u8, 70);
+        expect_size_2!(5, EXPR_BLOCK as u8, VOID_CODE, EXPR_NOP as u8, EXPR_END as u8, 71);
         {
             let code: [u8; 6] =
                 [EXPR_BLOCK as u8, VOID_CODE, EXPR_NOP as u8, EXPR_NOP as u8, EXPR_NOP as u8, EXPR_END as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(6)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &6,
-                    &rt::len(&raw const code),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(6)".p(), c"sizeof(code)".p(), Ptr::to(&mut 6), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                        72,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            72,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
-        {
-            let code: [u8; 5] = [EXPR_LOOP as u8, VOID_CODE, EXPR_BR as u8, 0, EXPR_END as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            74,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 4] = [EXPR_LOOP as u8, VOID_CODE, EXPR_NOP as u8, EXPR_END as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(4)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &4,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            76,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [EXPR_LOOP as u8, VOID_CODE, EXPR_NOP as u8, EXPR_NOP as u8, EXPR_END as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            77,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
+        expect_size!(5, EXPR_LOOP as u8, VOID_CODE, EXPR_BR as u8, 0, EXPR_END as u8, 74);
+        expect_size!(4, EXPR_LOOP as u8, VOID_CODE, EXPR_NOP as u8, EXPR_END as u8, 76);
+        expect_size_2!(5, EXPR_LOOP as u8, VOID_CODE, EXPR_NOP as u8, EXPR_END as u8, 77);
         {
             let code: [u8; 6] =
                 [EXPR_LOOP as u8, VOID_CODE, EXPR_NOP as u8, EXPR_NOP as u8, EXPR_NOP as u8, EXPR_END as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(6)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &6,
-                    &rt::len(&raw const code),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(6)".p(), c"sizeof(code)".p(), Ptr::to(&mut 6), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                        78,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            78,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
-        {
-            let code: [u8; 5] = [EXPR_LOOP as u8, VOID_CODE, EXPR_BR as u8, 0, EXPR_END as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            79,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
+        expect_size!(5, EXPR_LOOP as u8, VOID_CODE, EXPR_BR as u8, 0, EXPR_END as u8, 79);
         {
             let code: [u8; 7] = [
                 EXPR_LOOP as u8,
@@ -1509,171 +655,91 @@ impl WasmMacroGenTestStatementsTest {
                 0,
                 EXPR_END as u8,
             ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(7)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &7,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            80,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 1] = [EXPR_RETURN as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(1)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &1,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            82,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_RETURN as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            83,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        let code: [u8; 1] = [EXPR_UNREACHABLE as u8];
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"static_cast<size_t>(1)".as_ptr(),
-                c"sizeof(code)".as_ptr(),
-                &1,
-                &rt::len(&raw const code),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(7)".p(), c"sizeof(code)".p(), Ptr::to(&mut 7), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                        85,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                        80,
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
+        }
+        expect_size!(1, EXPR_RETURN as u8, 82);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_RETURN as u8, 83);
+        let code: [u8; 1] = [EXPR_UNREACHABLE as u8];
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(1)".p(), c"sizeof(code)".p(), Ptr::to(&mut 1), Ptr::to(&mut rt::len(code.p()))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                    85,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static WASM_MACRO_GEN_TEST_STATEMENTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static WASM_MACRO_GEN_TEST_STATEMENTS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_wasm_macro_gen_test_statements_test_test_info() {
-    *WASM_MACRO_GEN_TEST_STATEMENTS_TEST_TEST_INFO.start() = {
+    *WASM_MACRO_GEN_TEST_STATEMENTS_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Statements".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Statements".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    51,
                 ))
                 .0,
-                51,
-            ))
-            .0,
+            ),
             get_type_id_wasm_macro_gen_test(),
             SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 51,
             ),
             SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 51,
             ),
-            UniquePtrWasmMacroGenTestStatementsTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestStatementsTest>(
                     TestFactoryImpl::<WasmMacroGenTestStatementsTest>::new_wasm_macro_gen_test_statements_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl WasmMacroGenTestStatementsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmMacroGenTest::construct(this as *mut WasmMacroGenTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_MACRO_GEN_TEST_STATEMENTS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmMacroGenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_MACRO_GEN_TEST_STATEMENTS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmMacroGenTest::destroy(this as *mut WasmMacroGenTest); }
+    pub unsafe fn destroy(&self) { WasmMacroGenTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1692,15 +758,18 @@ pub static WASM_MACRO_GEN_TEST_STATEMENTS_TEST_VTABLE: rt::Const<(rt::VTable<Was
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WasmMacroGenTestStatementsTestVtable {
-            destroy: WasmMacroGenTestStatementsTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WasmMacroGenTestStatementsTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: WasmMacroGenTestStatementsTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1710,8 +779,10 @@ pub struct WasmMacroGenTestMacroStatementsTest {
     pub base: WasmMacroGenTest,
 }
 
+rt::derives!(WasmMacroGenTestMacroStatementsTest, base: WasmMacroGenTest);
+
 impl WasmMacroGenTestMacroStatementsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         {
             let code: [u8; 11] = [
                 EXPR_LOOP as u8,
@@ -1726,144 +797,88 @@ impl WasmMacroGenTestMacroStatementsTest {
                 EXPR_END as u8,
                 EXPR_END as u8,
             ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(11)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &11,
-                    &rt::len(&raw const code),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(11)".p(), c"sizeof(code)".p(), Ptr::to(&mut 11), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                        89,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            89,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
         {
             let code: [u8; 7] =
                 [EXPR_LOCAL_GET as u8, 0, EXPR_I32_CONST as u8, 1, EXPR_I32_ADD as u8, EXPR_LOCAL_TEE as u8, 0];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(7)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &7,
-                    &rt::len(&raw const code),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(7)".p(), c"sizeof(code)".p(), Ptr::to(&mut 7), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                        90,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            90,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
         {
             let code: [u8; 7] =
                 [EXPR_LOCAL_GET as u8, 0, EXPR_I32_CONST as u8, 3, EXPR_I32_ADD as u8, EXPR_LOCAL_SET as u8, 0];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(7)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &7,
-                    &rt::len(&raw const code),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(7)".p(), c"sizeof(code)".p(), Ptr::to(&mut 7), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                        91,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            91,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
         let code: [u8; 2] = [EXPR_BR as u8, 0];
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"static_cast<size_t>(2)".as_ptr(),
-                c"sizeof(code)".as_ptr(),
-                &2,
-                &rt::len(&raw const code),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(2)".p(), c"sizeof(code)".p(), Ptr::to(&mut 2), Ptr::to(&mut rt::len(code.p()))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                    93,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                        93,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static WASM_MACRO_GEN_TEST_MACRO_STATEMENTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static WASM_MACRO_GEN_TEST_MACRO_STATEMENTS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_wasm_macro_gen_test_macro_statements_test_test_info() {
-    *WASM_MACRO_GEN_TEST_MACRO_STATEMENTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MacroStatements".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 88)).0, get_type_id_wasm_macro_gen_test(), SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), 88), SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), 88), UniquePtrWasmMacroGenTestMacroStatementsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestMacroStatementsTest>(TestFactoryImpl::<WasmMacroGenTestMacroStatementsTest>::new_wasm_macro_gen_test_macro_statements_test())).0) as *mut TestFactoryBase)
+    *WASM_MACRO_GEN_TEST_MACRO_STATEMENTS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".p(), rt::zeroed!(allocator<i8>))).0), c"MacroStatements".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 88)).0), get_type_id_wasm_macro_gen_test(), SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(), 88), SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(), 88), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestMacroStatementsTest>(TestFactoryImpl::<WasmMacroGenTestMacroStatementsTest>::new_wasm_macro_gen_test_macro_statements_test())).0).release().cast())
     };
 }
 
 impl WasmMacroGenTestMacroStatementsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmMacroGenTest::construct(this as *mut WasmMacroGenTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_MACRO_GEN_TEST_MACRO_STATEMENTS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmMacroGenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_MACRO_GEN_TEST_MACRO_STATEMENTS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmMacroGenTest::destroy(this as *mut WasmMacroGenTest); }
+    pub unsafe fn destroy(&self) { WasmMacroGenTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1883,15 +898,18 @@ pub static WASM_MACRO_GEN_TEST_MACRO_STATEMENTS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmMacroGenTestMacroStatementsTestVtable {
-        destroy: WasmMacroGenTestMacroStatementsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmMacroGenTestMacroStatementsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmMacroGenTestMacroStatementsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1901,8 +919,10 @@ pub struct WasmMacroGenTestBrTableTest {
     pub base: WasmMacroGenTest,
 }
 
+rt::derives!(WasmMacroGenTestBrTableTest, base: WasmMacroGenTest);
+
 impl WasmMacroGenTestBrTableTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         {
             let code: [u8; 5] = [
                 EXPR_I32_CONST as u8,
@@ -1911,32 +931,18 @@ impl WasmMacroGenTestBrTableTest {
                 1 & (1u8 << 7).wrapping_sub(1),
                 br_target!(),
             ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(5)".p(), c"sizeof(code)".p(), Ptr::to(&mut 5), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                        97,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            97,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
         let code: [u8; 6] = [
@@ -1947,82 +953,74 @@ impl WasmMacroGenTestBrTableTest {
             br_target!(),
             br_target!(),
         ];
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"static_cast<size_t>(6)".as_ptr(),
-                c"sizeof(code)".as_ptr(),
-                &6,
-                &rt::len(&raw const code),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(6)".p(), c"sizeof(code)".p(), Ptr::to(&mut 6), Ptr::to(&mut rt::len(code.p()))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                    98,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                        98,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static WASM_MACRO_GEN_TEST_BR_TABLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static WASM_MACRO_GEN_TEST_BR_TABLE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_wasm_macro_gen_test_br_table_test_test_info() {
-    *WASM_MACRO_GEN_TEST_BR_TABLE_TEST_TEST_INFO.start() = {
+    *WASM_MACRO_GEN_TEST_BR_TABLE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"BrTable".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"BrTable".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    96,
                 ))
                 .0,
-                96,
-            ))
-            .0,
+            ),
             get_type_id_wasm_macro_gen_test(),
             SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 96,
             ),
             SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 96,
             ),
-            UniquePtrWasmMacroGenTestBrTableTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestBrTableTest>(
                     TestFactoryImpl::<WasmMacroGenTestBrTableTest>::new_wasm_macro_gen_test_br_table_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl WasmMacroGenTestBrTableTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmMacroGenTest::construct(this as *mut WasmMacroGenTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_MACRO_GEN_TEST_BR_TABLE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmMacroGenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_MACRO_GEN_TEST_BR_TABLE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmMacroGenTest::destroy(this as *mut WasmMacroGenTest); }
+    pub unsafe fn destroy(&self) { WasmMacroGenTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2041,15 +1039,18 @@ pub static WASM_MACRO_GEN_TEST_BR_TABLE_TEST_VTABLE: rt::Const<(rt::VTable<WasmM
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WasmMacroGenTestBrTableTestVtable {
-            destroy: WasmMacroGenTestBrTableTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WasmMacroGenTestBrTableTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: WasmMacroGenTestBrTableTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -2059,356 +1060,42 @@ pub struct WasmMacroGenTestExpressionsTest {
     pub base: WasmMacroGenTest,
 }
 
+rt::derives!(WasmMacroGenTestExpressionsTest, base: WasmMacroGenTest);
+
 impl WasmMacroGenTestExpressionsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let code: [u8; 2] = [EXPR_LOCAL_GET as u8, 0];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(2)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &2,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            102,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 2] = [EXPR_LOCAL_GET as u8, 1];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(2)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &2,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            103,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 2] = [EXPR_LOCAL_GET as u8, 12];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(2)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &2,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            104,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 2] = [EXPR_GLOBAL_GET as u8, 0];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(2)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &2,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            105,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 2] = [EXPR_GLOBAL_GET as u8, 1];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(2)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &2,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            106,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 2] = [EXPR_GLOBAL_GET as u8, 12];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(2)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &2,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            107,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                load_store_opcode_of(MachineType::Int32(), false) as u8,
-                0,
-                0,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            108,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                load_store_opcode_of(MachineType::Float64(), false) as u8,
-                0,
-                0,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            109,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                load_store_opcode_of(MachineType::Float32(), false) as u8,
-                0,
-                0,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            110,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_EQZ as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            112,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 4] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_BR as u8, 1];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(4)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &4,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            114,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_size!(2, EXPR_LOCAL_GET as u8, 0, 102);
+        expect_size!(2, EXPR_LOCAL_GET as u8, 1, 103);
+        expect_size!(2, EXPR_LOCAL_GET as u8, 12, 104);
+        expect_size!(2, EXPR_GLOBAL_GET as u8, 0, 105);
+        expect_size!(2, EXPR_GLOBAL_GET as u8, 1, 106);
+        expect_size!(2, EXPR_GLOBAL_GET as u8, 12, 107);
+        expect_size_3!(
+            5,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            load_store_opcode_of(MachineType::Int32(), false) as u8,
+            0,
+            108
+        );
+        expect_size_3!(
+            5,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            load_store_opcode_of(MachineType::Float64(), false) as u8,
+            0,
+            109
+        );
+        expect_size_3!(
+            5,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            load_store_opcode_of(MachineType::Float32(), false) as u8,
+            0,
+            110
+        );
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_EQZ as u8, 112);
+        expect_size!(4, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_BR as u8, 1, 114);
         {
             let code: [u8; 6] = [
                 EXPR_I32_CONST as u8,
@@ -2418,102 +1105,39 @@ impl WasmMacroGenTestExpressionsTest {
                 EXPR_BR_IF as u8,
                 1,
             ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(6)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &6,
-                    &rt::len(&raw const code),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(6)".p(), c"sizeof(code)".p(), Ptr::to(&mut 6), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                        115,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            115,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
-        {
-            let code: [u8; 5] =
-                [EXPR_BLOCK as u8, VOID_CODE, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_END as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            117,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 6] = [
-                EXPR_BLOCK as u8,
-                VOID_CODE,
-                EXPR_NOP as u8,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_END as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(6)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &6,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            118,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
+        expect_size!(
+            5,
+            EXPR_BLOCK as u8,
+            VOID_CODE,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_END as u8,
+            117
+        );
+        expect_size!(
+            6,
+            EXPR_BLOCK as u8,
+            VOID_CODE,
+            EXPR_NOP as u8,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_END as u8,
+            118
+        );
         {
             let code: [u8; 7] = [
                 EXPR_BLOCK as u8,
@@ -2524,102 +1148,39 @@ impl WasmMacroGenTestExpressionsTest {
                 0 & (1u8 << 7).wrapping_sub(1),
                 EXPR_END as u8,
             ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(7)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &7,
-                    &rt::len(&raw const code),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(7)".p(), c"sizeof(code)".p(), Ptr::to(&mut 7), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                        119,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            119,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
-        {
-            let code: [u8; 5] =
-                [EXPR_LOOP as u8, VOID_CODE, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_END as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            121,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 6] = [
-                EXPR_LOOP as u8,
-                VOID_CODE,
-                EXPR_NOP as u8,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_END as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(6)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &6,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            122,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
+        expect_size!(
+            5,
+            EXPR_LOOP as u8,
+            VOID_CODE,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_END as u8,
+            121
+        );
+        expect_size!(
+            6,
+            EXPR_LOOP as u8,
+            VOID_CODE,
+            EXPR_NOP as u8,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_END as u8,
+            122
+        );
         let code: [u8; 7] = [
             EXPR_LOOP as u8,
             VOID_CODE,
@@ -2629,82 +1190,74 @@ impl WasmMacroGenTestExpressionsTest {
             0 & (1u8 << 7).wrapping_sub(1),
             EXPR_END as u8,
         ];
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"static_cast<size_t>(7)".as_ptr(),
-                c"sizeof(code)".as_ptr(),
-                &7,
-                &rt::len(&raw const code),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(7)".p(), c"sizeof(code)".p(), Ptr::to(&mut 7), Ptr::to(&mut rt::len(code.p()))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                    123,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                        123,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static WASM_MACRO_GEN_TEST_EXPRESSIONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static WASM_MACRO_GEN_TEST_EXPRESSIONS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_wasm_macro_gen_test_expressions_test_test_info() {
-    *WASM_MACRO_GEN_TEST_EXPRESSIONS_TEST_TEST_INFO.start() = {
+    *WASM_MACRO_GEN_TEST_EXPRESSIONS_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Expressions".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Expressions".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    101,
                 ))
                 .0,
-                101,
-            ))
-            .0,
+            ),
             get_type_id_wasm_macro_gen_test(),
             SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 101,
             ),
             SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 101,
             ),
-            UniquePtrWasmMacroGenTestExpressionsTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestExpressionsTest>(
                     TestFactoryImpl::<WasmMacroGenTestExpressionsTest>::new_wasm_macro_gen_test_expressions_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl WasmMacroGenTestExpressionsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmMacroGenTest::construct(this as *mut WasmMacroGenTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_MACRO_GEN_TEST_EXPRESSIONS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmMacroGenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_MACRO_GEN_TEST_EXPRESSIONS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmMacroGenTest::destroy(this as *mut WasmMacroGenTest); }
+    pub unsafe fn destroy(&self) { WasmMacroGenTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2724,15 +1277,18 @@ pub static WASM_MACRO_GEN_TEST_EXPRESSIONS_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmMacroGenTestExpressionsTestVtable {
-        destroy: WasmMacroGenTestExpressionsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmMacroGenTestExpressionsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmMacroGenTestExpressionsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2742,128 +1298,14 @@ pub struct WasmMacroGenTestCallFunctionTest {
     pub base: WasmMacroGenTest,
 }
 
+rt::derives!(WasmMacroGenTestCallFunctionTest, base: WasmMacroGenTest);
+
 impl WasmMacroGenTestCallFunctionTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let code: [u8; 2] = [EXPR_CALL_FUNCTION as u8, 0];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(2)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &2,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            127,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 2] = [EXPR_CALL_FUNCTION as u8, 1];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(2)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &2,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            128,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 2] = [EXPR_CALL_FUNCTION as u8, 11];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(2)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &2,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            129,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 4] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_CALL_FUNCTION as u8, 0];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(4)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &4,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            131,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_size!(2, EXPR_CALL_FUNCTION as u8, 0, 127);
+        expect_size!(2, EXPR_CALL_FUNCTION as u8, 1, 128);
+        expect_size!(2, EXPR_CALL_FUNCTION as u8, 11, 129);
+        expect_size!(4, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_CALL_FUNCTION as u8, 0, 131);
         let code: [u8; 6] = [
             EXPR_I32_CONST as u8,
             0 & (1u8 << 7).wrapping_sub(1),
@@ -2872,82 +1314,74 @@ impl WasmMacroGenTestCallFunctionTest {
             EXPR_CALL_FUNCTION as u8,
             1,
         ];
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"static_cast<size_t>(6)".as_ptr(),
-                c"sizeof(code)".as_ptr(),
-                &6,
-                &rt::len(&raw const code),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(6)".p(), c"sizeof(code)".p(), Ptr::to(&mut 6), Ptr::to(&mut rt::len(code.p()))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                    132,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                        132,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static WASM_MACRO_GEN_TEST_CALL_FUNCTION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static WASM_MACRO_GEN_TEST_CALL_FUNCTION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_wasm_macro_gen_test_call_function_test_test_info() {
-    *WASM_MACRO_GEN_TEST_CALL_FUNCTION_TEST_TEST_INFO.start() = {
+    *WASM_MACRO_GEN_TEST_CALL_FUNCTION_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CallFunction".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"CallFunction".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    126,
                 ))
                 .0,
-                126,
-            ))
-            .0,
+            ),
             get_type_id_wasm_macro_gen_test(),
             SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 126,
             ),
             SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 126,
             ),
-            UniquePtrWasmMacroGenTestCallFunctionTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestCallFunctionTest>(
                     TestFactoryImpl::<WasmMacroGenTestCallFunctionTest>::new_wasm_macro_gen_test_call_function_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl WasmMacroGenTestCallFunctionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmMacroGenTest::construct(this as *mut WasmMacroGenTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_MACRO_GEN_TEST_CALL_FUNCTION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmMacroGenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_MACRO_GEN_TEST_CALL_FUNCTION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmMacroGenTest::destroy(this as *mut WasmMacroGenTest); }
+    pub unsafe fn destroy(&self) { WasmMacroGenTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2967,15 +1401,18 @@ pub static WASM_MACRO_GEN_TEST_CALL_FUNCTION_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmMacroGenTestCallFunctionTestVtable {
-        destroy: WasmMacroGenTestCallFunctionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmMacroGenTestCallFunctionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmMacroGenTestCallFunctionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2985,101 +1422,37 @@ pub struct WasmMacroGenTestCallIndirectTest {
     pub base: WasmMacroGenTest,
 }
 
+rt::derives!(WasmMacroGenTestCallIndirectTest, base: WasmMacroGenTest);
+
 impl WasmMacroGenTestCallIndirectTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let code: [u8; 5] =
-                [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_CALL_INDIRECT as u8, to_byte(0), 0];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            136,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] =
-                [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_CALL_INDIRECT as u8, to_byte(1), 0];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            137,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] =
-                [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_CALL_INDIRECT as u8, to_byte(11), 0];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            138,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_size!(
+            5,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_CALL_INDIRECT as u8,
+            to_byte(0),
+            0,
+            136
+        );
+        expect_size!(
+            5,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_CALL_INDIRECT as u8,
+            to_byte(1),
+            0,
+            137
+        );
+        expect_size!(
+            5,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_CALL_INDIRECT as u8,
+            to_byte(11),
+            0,
+            138
+        );
         {
             let code: [u8; 7] = [
                 EXPR_I32_CONST as u8,
@@ -3090,32 +1463,18 @@ impl WasmMacroGenTestCallIndirectTest {
                 to_byte(0),
                 0,
             ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(7)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &7,
-                    &rt::len(&raw const code),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(7)".p(), c"sizeof(code)".p(), Ptr::to(&mut 7), Ptr::to(&mut rt::len(code.p()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                        140,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            140,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
         let code: [u8; 9] = [
@@ -3129,82 +1488,74 @@ impl WasmMacroGenTestCallIndirectTest {
             to_byte(1),
             0,
         ];
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"static_cast<size_t>(9)".as_ptr(),
-                c"sizeof(code)".as_ptr(),
-                &9,
-                &rt::len(&raw const code),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(9)".p(), c"sizeof(code)".p(), Ptr::to(&mut 9), Ptr::to(&mut rt::len(code.p()))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                    141,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                        141,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static WASM_MACRO_GEN_TEST_CALL_INDIRECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static WASM_MACRO_GEN_TEST_CALL_INDIRECT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_wasm_macro_gen_test_call_indirect_test_test_info() {
-    *WASM_MACRO_GEN_TEST_CALL_INDIRECT_TEST_TEST_INFO.start() = {
+    *WASM_MACRO_GEN_TEST_CALL_INDIRECT_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CallIndirect".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"CallIndirect".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    135,
                 ))
                 .0,
-                135,
-            ))
-            .0,
+            ),
             get_type_id_wasm_macro_gen_test(),
             SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 135,
             ),
             SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 135,
             ),
-            UniquePtrWasmMacroGenTestCallIndirectTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestCallIndirectTest>(
                     TestFactoryImpl::<WasmMacroGenTestCallIndirectTest>::new_wasm_macro_gen_test_call_indirect_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl WasmMacroGenTestCallIndirectTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmMacroGenTest::construct(this as *mut WasmMacroGenTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_MACRO_GEN_TEST_CALL_INDIRECT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmMacroGenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_MACRO_GEN_TEST_CALL_INDIRECT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmMacroGenTest::destroy(this as *mut WasmMacroGenTest); }
+    pub unsafe fn destroy(&self) { WasmMacroGenTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3224,15 +1575,18 @@ pub static WASM_MACRO_GEN_TEST_CALL_INDIRECT_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmMacroGenTestCallIndirectTestVtable {
-        destroy: WasmMacroGenTestCallIndirectTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmMacroGenTestCallIndirectTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmMacroGenTestCallIndirectTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3242,1039 +1596,93 @@ pub struct WasmMacroGenTestInt32OpsTest {
     pub base: WasmMacroGenTest,
 }
 
+rt::derives!(WasmMacroGenTestInt32OpsTest, base: WasmMacroGenTest);
+
 impl WasmMacroGenTestInt32OpsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_ADD as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            145,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_SUB as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            146,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_MUL as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            147,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_DIV_S as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            148,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_DIV_U as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            149,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_REM_S as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            150,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_REM_U as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            151,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_AND as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            152,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_IOR as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            153,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_XOR as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            154,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_SHL as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            155,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_SHR_U as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            156,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_SHR_S as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            157,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_ROR as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            158,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_ROL as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            159,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_EQ as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            160,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_LT_S as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            162,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_LE_S as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            163,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_LT_U as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            164,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_LE_U as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            165,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_GT_S as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            167,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_GE_S as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            168,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_GT_U as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            169,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_GE_U as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            170,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_CLZ as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            172,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_CTZ as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            173,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_POPCNT as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            174,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_EQZ as u8];
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"static_cast<size_t>(3)".as_ptr(),
-                c"sizeof(code)".as_ptr(),
-                &3,
-                &rt::len(&raw const code),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                        176,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_ADD as u8, 145);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_SUB as u8, 146);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_MUL as u8, 147);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_DIV_S as u8, 148);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_DIV_U as u8, 149);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_REM_S as u8, 150);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_REM_U as u8, 151);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_AND as u8, 152);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_IOR as u8, 153);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_XOR as u8, 154);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_SHL as u8, 155);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_SHR_U as u8, 156);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_SHR_S as u8, 157);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_ROR as u8, 158);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_ROL as u8, 159);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_EQ as u8, 160);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_LT_S as u8, 162);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_LE_S as u8, 163);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_LT_U as u8, 164);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_LE_U as u8, 165);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_GT_S as u8, 167);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_GE_S as u8, 168);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_GT_U as u8, 169);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_GE_U as u8, 170);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_CLZ as u8, 172);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_CTZ as u8, 173);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_POPCNT as u8, 174);
+        expect_size_3!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_EQZ as u8, 176);
     }
 }
 
-pub static WASM_MACRO_GEN_TEST_INT32_OPS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static WASM_MACRO_GEN_TEST_INT32_OPS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_wasm_macro_gen_test_int32_ops_test_test_info() {
-    *WASM_MACRO_GEN_TEST_INT32_OPS_TEST_TEST_INFO.start() = {
+    *WASM_MACRO_GEN_TEST_INT32_OPS_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Int32Ops".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Int32Ops".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    144,
                 ))
                 .0,
-                144,
-            ))
-            .0,
+            ),
             get_type_id_wasm_macro_gen_test(),
             SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 144,
             ),
             SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 144,
             ),
-            UniquePtrWasmMacroGenTestInt32OpsTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestInt32OpsTest>(
                     TestFactoryImpl::<WasmMacroGenTestInt32OpsTest>::new_wasm_macro_gen_test_int32_ops_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl WasmMacroGenTestInt32OpsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmMacroGenTest::construct(this as *mut WasmMacroGenTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_MACRO_GEN_TEST_INT32_OPS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmMacroGenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_MACRO_GEN_TEST_INT32_OPS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmMacroGenTest::destroy(this as *mut WasmMacroGenTest); }
+    pub unsafe fn destroy(&self) { WasmMacroGenTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -4293,15 +1701,18 @@ pub static WASM_MACRO_GEN_TEST_INT32_OPS_TEST_VTABLE: rt::Const<(rt::VTable<Wasm
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WasmMacroGenTestInt32OpsTestVtable {
-            destroy: WasmMacroGenTestInt32OpsTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WasmMacroGenTestInt32OpsTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: WasmMacroGenTestInt32OpsTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -4311,1039 +1722,93 @@ pub struct WasmMacroGenTestInt64OpsTest {
     pub base: WasmMacroGenTest,
 }
 
+rt::derives!(WasmMacroGenTestInt64OpsTest, base: WasmMacroGenTest);
+
 impl WasmMacroGenTestInt64OpsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_ADD as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            180,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_SUB as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            181,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_MUL as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            182,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_DIV_S as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            183,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_DIV_U as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            184,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_REM_S as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            185,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_REM_U as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            186,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_AND as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            187,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_IOR as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            188,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_XOR as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            189,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_SHL as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            190,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_SHR_U as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            191,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_SHR_S as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            192,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_ROR as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            193,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_ROL as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            194,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_EQ as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            195,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_LT_S as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            197,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_LE_S as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            198,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_LT_U as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            199,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_LE_U as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            200,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_GT_S as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            202,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_GE_S as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            203,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_GT_U as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            204,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I64_GE_U as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            205,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_CLZ as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            207,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_CTZ as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            208,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_POPCNT as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            209,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_EQZ as u8];
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"static_cast<size_t>(3)".as_ptr(),
-                c"sizeof(code)".as_ptr(),
-                &3,
-                &rt::len(&raw const code),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                        211,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_ADD as u8, 180);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_SUB as u8, 181);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_MUL as u8, 182);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_DIV_S as u8, 183);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_DIV_U as u8, 184);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_REM_S as u8, 185);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_REM_U as u8, 186);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_AND as u8, 187);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_IOR as u8, 188);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_XOR as u8, 189);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_SHL as u8, 190);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_SHR_U as u8, 191);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_SHR_S as u8, 192);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_ROR as u8, 193);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_ROL as u8, 194);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_EQ as u8, 195);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_LT_S as u8, 197);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_LE_S as u8, 198);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_LT_U as u8, 199);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_LE_U as u8, 200);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_GT_S as u8, 202);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_GE_S as u8, 203);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_GT_U as u8, 204);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_GE_U as u8, 205);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_CLZ as u8, 207);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_CTZ as u8, 208);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_POPCNT as u8, 209);
+        expect_size_3!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_EQZ as u8, 211);
     }
 }
 
-pub static WASM_MACRO_GEN_TEST_INT64_OPS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static WASM_MACRO_GEN_TEST_INT64_OPS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_wasm_macro_gen_test_int64_ops_test_test_info() {
-    *WASM_MACRO_GEN_TEST_INT64_OPS_TEST_TEST_INFO.start() = {
+    *WASM_MACRO_GEN_TEST_INT64_OPS_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Int64Ops".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Int64Ops".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    179,
                 ))
                 .0,
-                179,
-            ))
-            .0,
+            ),
             get_type_id_wasm_macro_gen_test(),
             SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 179,
             ),
             SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 179,
             ),
-            UniquePtrWasmMacroGenTestInt64OpsTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestInt64OpsTest>(
                     TestFactoryImpl::<WasmMacroGenTestInt64OpsTest>::new_wasm_macro_gen_test_int64_ops_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl WasmMacroGenTestInt64OpsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmMacroGenTest::construct(this as *mut WasmMacroGenTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_MACRO_GEN_TEST_INT64_OPS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmMacroGenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_MACRO_GEN_TEST_INT64_OPS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmMacroGenTest::destroy(this as *mut WasmMacroGenTest); }
+    pub unsafe fn destroy(&self) { WasmMacroGenTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -5362,15 +1827,18 @@ pub static WASM_MACRO_GEN_TEST_INT64_OPS_TEST_VTABLE: rt::Const<(rt::VTable<Wasm
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WasmMacroGenTestInt64OpsTestVtable {
-            destroy: WasmMacroGenTestInt64OpsTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WasmMacroGenTestInt64OpsTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: WasmMacroGenTestInt64OpsTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -5380,614 +1848,28 @@ pub struct WasmMacroGenTestFloat32OpsTest {
     pub base: WasmMacroGenTest,
 }
 
+rt::derives!(WasmMacroGenTestFloat32OpsTest, base: WasmMacroGenTest);
+
 impl WasmMacroGenTestFloat32OpsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F32_ADD as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            215,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F32_SUB as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            216,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F32_MUL as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            217,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F32_DIV as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            218,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F32_MIN as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            219,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F32_MAX as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            220,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F32_COPY_SIGN as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            221,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_ABS as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            223,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_NEG as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            224,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_CEIL as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            225,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_FLOOR as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            226,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_TRUNC as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            227,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_NEAREST_INT as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            228,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_SQRT as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            229,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F32_EQ as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            231,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F32_LT as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            232,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F32_LE as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            233,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F32_GT as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            234,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_ADD as u8, 215);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_SUB as u8, 216);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_MUL as u8, 217);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_DIV as u8, 218);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_MIN as u8, 219);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_MAX as u8, 220);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_COPY_SIGN as u8, 221);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_ABS as u8, 223);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_NEG as u8, 224);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_CEIL as u8, 225);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_FLOOR as u8, 226);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_TRUNC as u8, 227);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_NEAREST_INT as u8, 228);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_SQRT as u8, 229);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_EQ as u8, 231);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_LT as u8, 232);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_LE as u8, 233);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_GT as u8, 234);
         let code: [u8; 5] = [
             EXPR_I32_CONST as u8,
             0 & (1u8 << 7).wrapping_sub(1),
@@ -5995,82 +1877,74 @@ impl WasmMacroGenTestFloat32OpsTest {
             0 & (1u8 << 7).wrapping_sub(1),
             EXPR_F32_GE as u8,
         ];
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"static_cast<size_t>(5)".as_ptr(),
-                c"sizeof(code)".as_ptr(),
-                &5,
-                &rt::len(&raw const code),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(5)".p(), c"sizeof(code)".p(), Ptr::to(&mut 5), Ptr::to(&mut rt::len(code.p()))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                    235,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                        235,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static WASM_MACRO_GEN_TEST_FLOAT32_OPS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static WASM_MACRO_GEN_TEST_FLOAT32_OPS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_wasm_macro_gen_test_float32_ops_test_test_info() {
-    *WASM_MACRO_GEN_TEST_FLOAT32_OPS_TEST_TEST_INFO.start() = {
+    *WASM_MACRO_GEN_TEST_FLOAT32_OPS_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Float32Ops".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Float32Ops".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    214,
                 ))
                 .0,
-                214,
-            ))
-            .0,
+            ),
             get_type_id_wasm_macro_gen_test(),
             SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 214,
             ),
             SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 214,
             ),
-            UniquePtrWasmMacroGenTestFloat32OpsTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestFloat32OpsTest>(
                     TestFactoryImpl::<WasmMacroGenTestFloat32OpsTest>::new_wasm_macro_gen_test_float32_ops_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl WasmMacroGenTestFloat32OpsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmMacroGenTest::construct(this as *mut WasmMacroGenTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_MACRO_GEN_TEST_FLOAT32_OPS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmMacroGenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_MACRO_GEN_TEST_FLOAT32_OPS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmMacroGenTest::destroy(this as *mut WasmMacroGenTest); }
+    pub unsafe fn destroy(&self) { WasmMacroGenTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -6089,15 +1963,18 @@ pub static WASM_MACRO_GEN_TEST_FLOAT32_OPS_TEST_VTABLE: rt::Const<(rt::VTable<Wa
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WasmMacroGenTestFloat32OpsTestVtable {
-            destroy: WasmMacroGenTestFloat32OpsTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WasmMacroGenTestFloat32OpsTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: WasmMacroGenTestFloat32OpsTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -6107,614 +1984,28 @@ pub struct WasmMacroGenTestFloat64OpsTest {
     pub base: WasmMacroGenTest,
 }
 
+rt::derives!(WasmMacroGenTestFloat64OpsTest, base: WasmMacroGenTest);
+
 impl WasmMacroGenTestFloat64OpsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F64_ADD as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            239,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F64_SUB as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            240,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F64_MUL as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            241,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F64_DIV as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            242,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F64_MIN as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            243,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F64_MAX as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            244,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F64_COPY_SIGN as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            245,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_ABS as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            247,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_NEG as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            248,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_CEIL as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            249,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_FLOOR as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            250,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_TRUNC as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            251,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_NEAREST_INT as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            252,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_SQRT as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            253,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F64_EQ as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            255,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F64_LT as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            256,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F64_LE as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            257,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 5] = [
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_F64_GT as u8,
-            ];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(5)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &5,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            258,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_ADD as u8, 239);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_SUB as u8, 240);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_MUL as u8, 241);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_DIV as u8, 242);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_MIN as u8, 243);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_MAX as u8, 244);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_COPY_SIGN as u8, 245);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_ABS as u8, 247);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_NEG as u8, 248);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_CEIL as u8, 249);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_FLOOR as u8, 250);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_TRUNC as u8, 251);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_NEAREST_INT as u8, 252);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_SQRT as u8, 253);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_EQ as u8, 255);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_LT as u8, 256);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_LE as u8, 257);
+        expect_size!(5, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_GT as u8, 258);
         let code: [u8; 5] = [
             EXPR_I32_CONST as u8,
             0 & (1u8 << 7).wrapping_sub(1),
@@ -6722,82 +2013,74 @@ impl WasmMacroGenTestFloat64OpsTest {
             0 & (1u8 << 7).wrapping_sub(1),
             EXPR_F64_GE as u8,
         ];
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"static_cast<size_t>(5)".as_ptr(),
-                c"sizeof(code)".as_ptr(),
-                &5,
-                &rt::len(&raw const code),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(5)".p(), c"sizeof(code)".p(), Ptr::to(&mut 5), Ptr::to(&mut rt::len(code.p()))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                    259,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                        259,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static WASM_MACRO_GEN_TEST_FLOAT64_OPS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static WASM_MACRO_GEN_TEST_FLOAT64_OPS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_wasm_macro_gen_test_float64_ops_test_test_info() {
-    *WASM_MACRO_GEN_TEST_FLOAT64_OPS_TEST_TEST_INFO.start() = {
+    *WASM_MACRO_GEN_TEST_FLOAT64_OPS_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Float64Ops".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Float64Ops".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    238,
                 ))
                 .0,
-                238,
-            ))
-            .0,
+            ),
             get_type_id_wasm_macro_gen_test(),
             SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 238,
             ),
             SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 238,
             ),
-            UniquePtrWasmMacroGenTestFloat64OpsTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestFloat64OpsTest>(
                     TestFactoryImpl::<WasmMacroGenTestFloat64OpsTest>::new_wasm_macro_gen_test_float64_ops_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl WasmMacroGenTestFloat64OpsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmMacroGenTest::construct(this as *mut WasmMacroGenTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_MACRO_GEN_TEST_FLOAT64_OPS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmMacroGenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_MACRO_GEN_TEST_FLOAT64_OPS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmMacroGenTest::destroy(this as *mut WasmMacroGenTest); }
+    pub unsafe fn destroy(&self) { WasmMacroGenTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -6816,15 +2099,18 @@ pub static WASM_MACRO_GEN_TEST_FLOAT64_OPS_TEST_VTABLE: rt::Const<(rt::VTable<Wa
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WasmMacroGenTestFloat64OpsTestVtable {
-            destroy: WasmMacroGenTestFloat64OpsTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WasmMacroGenTestFloat64OpsTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: WasmMacroGenTestFloat64OpsTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -6834,745 +2120,88 @@ pub struct WasmMacroGenTestConversionsTest {
     pub base: WasmMacroGenTest,
 }
 
+rt::derives!(WasmMacroGenTestConversionsTest, base: WasmMacroGenTest);
+
 impl WasmMacroGenTestConversionsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_S_CONVERT_F32 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            263,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_S_CONVERT_F64 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            264,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_U_CONVERT_F32 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            265,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_U_CONVERT_F64 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            266,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_CONVERT_I64 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            267,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_S_CONVERT_F32 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            268,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_S_CONVERT_F64 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            269,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_U_CONVERT_F32 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            270,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_U_CONVERT_F64 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            271,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_S_CONVERT_I32 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            272,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_U_CONVERT_I32 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            273,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_S_CONVERT_I32 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            274,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_U_CONVERT_I32 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            275,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_S_CONVERT_I64 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            276,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_U_CONVERT_I64 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            277,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_CONVERT_F64 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            278,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_REINTERPRET_I32 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            279,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_S_CONVERT_I32 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            280,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_U_CONVERT_I32 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            281,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_S_CONVERT_I64 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            282,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_U_CONVERT_I64 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            283,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_CONVERT_F32 as u8];
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, usize>(
-                    &raw mut gtest_ar,
-                    c"static_cast<size_t>(3)".as_ptr(),
-                    c"sizeof(code)".as_ptr(),
-                    &3,
-                    &rt::len(&raw const code),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                            284,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        let code: [u8; 3] = [EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_REINTERPRET_I64 as u8];
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, usize>(
-                &raw mut gtest_ar,
-                c"static_cast<size_t>(3)".as_ptr(),
-                c"sizeof(code)".as_ptr(),
-                &3,
-                &rt::len(&raw const code),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                        285,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_S_CONVERT_F32 as u8, 263);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_S_CONVERT_F64 as u8, 264);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_U_CONVERT_F32 as u8, 265);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_U_CONVERT_F64 as u8, 266);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_CONVERT_I64 as u8, 267);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_S_CONVERT_F32 as u8, 268);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_S_CONVERT_F64 as u8, 269);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_U_CONVERT_F32 as u8, 270);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_U_CONVERT_F64 as u8, 271);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_S_CONVERT_I32 as u8, 272);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I64_U_CONVERT_I32 as u8, 273);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_S_CONVERT_I32 as u8, 274);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_U_CONVERT_I32 as u8, 275);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_S_CONVERT_I64 as u8, 276);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_U_CONVERT_I64 as u8, 277);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_CONVERT_F64 as u8, 278);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F32_REINTERPRET_I32 as u8, 279);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_S_CONVERT_I32 as u8, 280);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_U_CONVERT_I32 as u8, 281);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_S_CONVERT_I64 as u8, 282);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_U_CONVERT_I64 as u8, 283);
+        expect_size_2!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_CONVERT_F32 as u8, 284);
+        expect_size_3!(3, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_F64_REINTERPRET_I64 as u8, 285);
     }
 }
 
-pub static WASM_MACRO_GEN_TEST_CONVERSIONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static WASM_MACRO_GEN_TEST_CONVERSIONS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_wasm_macro_gen_test_conversions_test_test_info() {
-    *WASM_MACRO_GEN_TEST_CONVERSIONS_TEST_TEST_INFO.start() = {
+    *WASM_MACRO_GEN_TEST_CONVERSIONS_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Conversions".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Conversions".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    262,
                 ))
                 .0,
-                262,
-            ))
-            .0,
+            ),
             get_type_id_wasm_macro_gen_test(),
             SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 262,
             ),
             SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
                 262,
             ),
-            UniquePtrWasmMacroGenTestConversionsTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestConversionsTest>(
                     TestFactoryImpl::<WasmMacroGenTestConversionsTest>::new_wasm_macro_gen_test_conversions_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl WasmMacroGenTestConversionsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmMacroGenTest::construct(this as *mut WasmMacroGenTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_MACRO_GEN_TEST_CONVERSIONS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmMacroGenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_MACRO_GEN_TEST_CONVERSIONS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmMacroGenTest::destroy(this as *mut WasmMacroGenTest); }
+    pub unsafe fn destroy(&self) { WasmMacroGenTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -7592,15 +2221,18 @@ pub static WASM_MACRO_GEN_TEST_CONVERSIONS_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmMacroGenTestConversionsTestVtable {
-        destroy: WasmMacroGenTestConversionsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmMacroGenTestConversionsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmMacroGenTestConversionsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -7623,44 +2255,32 @@ pub struct WasmMacroGenTestLoadsAndStoresTest {
     pub base: WasmMacroGenTest,
 }
 
+rt::derives!(WasmMacroGenTestLoadsAndStoresTest, base: WasmMacroGenTest);
+
 impl WasmMacroGenTestLoadsAndStoresTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut i: usize = 0;
         while i < rt::len(MEM_TYPES.p()) {
             {
                 let code: [u8; 5] = [
                     EXPR_I32_CONST as u8,
                     0 & (1u8 << 7).wrapping_sub(1),
-                    load_store_opcode_of(*(MEM_TYPES.p() as *const MachineType).add(i), false) as u8,
+                    load_store_opcode_of(*MEM_TYPES.p().cast::<MachineType>().add(i), false) as u8,
                     0,
                     0,
                 ];
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<usize, usize>(
-                        &raw mut gtest_ar,
-                        c"static_cast<size_t>(5)".as_ptr(),
-                        c"sizeof(code)".as_ptr(),
-                        &5,
-                        &rt::len(&raw const code),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(5)".p(), c"sizeof(code)".p(), Ptr::to(&mut 5), Ptr::to(&mut rt::len(code.p()))));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
+                            TestPartResultType::NonFatalFailure,
+                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                            296,
+                            gtest_ar.failure_message()
+                        )
                     );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                                296,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
+                    t_2.assign(t);
                 }
             }
             i += 1;
@@ -7673,36 +2293,22 @@ impl WasmMacroGenTestLoadsAndStoresTest {
                     0 & (1u8 << 7).wrapping_sub(1),
                     EXPR_LOCAL_GET as u8,
                     0,
-                    load_store_opcode_of(*(MEM_TYPES.p() as *const MachineType).add(i), true) as u8,
+                    load_store_opcode_of(*MEM_TYPES.p().cast::<MachineType>().add(i), true) as u8,
                     0,
                     0,
                 ];
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<usize, usize>(
-                        &raw mut gtest_ar,
-                        c"static_cast<size_t>(7)".as_ptr(),
-                        c"sizeof(code)".as_ptr(),
-                        &7,
-                        &rt::len(&raw const code),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(7)".p(), c"sizeof(code)".p(), Ptr::to(&mut 7), Ptr::to(&mut rt::len(code.p()))));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
+                            TestPartResultType::NonFatalFailure,
+                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                            299,
+                            gtest_ar.failure_message()
+                        )
                     );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                                299,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
+                    t_2.assign(t);
                 }
             }
             i += 1;
@@ -7710,23 +2316,23 @@ impl WasmMacroGenTestLoadsAndStoresTest {
     }
 }
 
-pub static WASM_MACRO_GEN_TEST_LOADS_AND_STORES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static WASM_MACRO_GEN_TEST_LOADS_AND_STORES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_wasm_macro_gen_test_loads_and_stores_test_test_info() {
-    *WASM_MACRO_GEN_TEST_LOADS_AND_STORES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadsAndStores".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 294)).0, get_type_id_wasm_macro_gen_test(), SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), 294), SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), 294), UniquePtrWasmMacroGenTestLoadsAndStoresTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestLoadsAndStoresTest>(TestFactoryImpl::<WasmMacroGenTestLoadsAndStoresTest>::new_wasm_macro_gen_test_loads_and_stores_test())).0) as *mut TestFactoryBase)
+    *WASM_MACRO_GEN_TEST_LOADS_AND_STORES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".p(), rt::zeroed!(allocator<i8>))).0), c"LoadsAndStores".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 294)).0), get_type_id_wasm_macro_gen_test(), SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(), 294), SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(), 294), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestLoadsAndStoresTest>(TestFactoryImpl::<WasmMacroGenTestLoadsAndStoresTest>::new_wasm_macro_gen_test_loads_and_stores_test())).0).release().cast())
     };
 }
 
 impl WasmMacroGenTestLoadsAndStoresTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmMacroGenTest::construct(this as *mut WasmMacroGenTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_MACRO_GEN_TEST_LOADS_AND_STORES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmMacroGenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_MACRO_GEN_TEST_LOADS_AND_STORES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmMacroGenTest::destroy(this as *mut WasmMacroGenTest); }
+    pub unsafe fn destroy(&self) { WasmMacroGenTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -7746,15 +2352,18 @@ pub static WASM_MACRO_GEN_TEST_LOADS_AND_STORES_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmMacroGenTestLoadsAndStoresTestVtable {
-        destroy: WasmMacroGenTestLoadsAndStoresTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmMacroGenTestLoadsAndStoresTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmMacroGenTestLoadsAndStoresTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -7764,44 +2373,32 @@ pub struct WasmMacroGenTestLoadsAndStoresWithOffsetTest {
     pub base: WasmMacroGenTest,
 }
 
+rt::derives!(WasmMacroGenTestLoadsAndStoresWithOffsetTest, base: WasmMacroGenTest);
+
 impl WasmMacroGenTestLoadsAndStoresWithOffsetTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut i: usize = 0;
         while i < rt::len(MEM_TYPES.p()) {
             {
                 let code: [u8; 5] = [
                     EXPR_I32_CONST as u8,
                     0 & (1u8 << 7).wrapping_sub(1),
-                    load_store_opcode_of(*(MEM_TYPES.p() as *const MachineType).add(i), false) as u8,
+                    load_store_opcode_of(*MEM_TYPES.p().cast::<MachineType>().add(i), false) as u8,
                     0,
                     11,
                 ];
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<usize, usize>(
-                        &raw mut gtest_ar,
-                        c"static_cast<size_t>(5)".as_ptr(),
-                        c"sizeof(code)".as_ptr(),
-                        &5,
-                        &rt::len(&raw const code),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(5)".p(), c"sizeof(code)".p(), Ptr::to(&mut 5), Ptr::to(&mut rt::len(code.p()))));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
+                            TestPartResultType::NonFatalFailure,
+                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                            305,
+                            gtest_ar.failure_message()
+                        )
                     );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                                305,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
+                    t_2.assign(t);
                 }
             }
             i += 1;
@@ -7814,36 +2411,22 @@ impl WasmMacroGenTestLoadsAndStoresWithOffsetTest {
                     0 & (1u8 << 7).wrapping_sub(1),
                     EXPR_LOCAL_GET as u8,
                     0,
-                    load_store_opcode_of(*(MEM_TYPES.p() as *const MachineType).add(i), true) as u8,
+                    load_store_opcode_of(*MEM_TYPES.p().cast::<MachineType>().add(i), true) as u8,
                     0,
                     13,
                 ];
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<usize, usize>(
-                        &raw mut gtest_ar,
-                        c"static_cast<size_t>(7)".as_ptr(),
-                        c"sizeof(code)".as_ptr(),
-                        &7,
-                        &rt::len(&raw const code),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"static_cast<size_t>(7)".p(), c"sizeof(code)".p(), Ptr::to(&mut 7), Ptr::to(&mut rt::len(code.p()))));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
+                            TestPartResultType::NonFatalFailure,
+                            c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(),
+                            309,
+                            gtest_ar.failure_message()
+                        )
                     );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
-                                309,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
+                    t_2.assign(t);
                 }
             }
             i += 1;
@@ -7851,24 +2434,25 @@ impl WasmMacroGenTestLoadsAndStoresWithOffsetTest {
     }
 }
 
-pub static WASM_MACRO_GEN_TEST_LOADS_AND_STORES_WITH_OFFSET_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_MACRO_GEN_TEST_LOADS_AND_STORES_WITH_OFFSET_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_macro_gen_test_loads_and_stores_with_offset_test_test_info() {
-    *WASM_MACRO_GEN_TEST_LOADS_AND_STORES_WITH_OFFSET_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoadsAndStoresWithOffset".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 303)).0, get_type_id_wasm_macro_gen_test(), SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), 303), SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(), 303), UniquePtrWasmMacroGenTestLoadsAndStoresWithOffsetTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestLoadsAndStoresWithOffsetTest>(TestFactoryImpl::<WasmMacroGenTestLoadsAndStoresWithOffsetTest>::new_wasm_macro_gen_test_loads_and_stores_with_offset_test())).0) as *mut TestFactoryBase)
+    *WASM_MACRO_GEN_TEST_LOADS_AND_STORES_WITH_OFFSET_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmMacroGenTest".p(), rt::zeroed!(allocator<i8>))).0), c"LoadsAndStoresWithOffset".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 303)).0), get_type_id_wasm_macro_gen_test(), SuiteApiResolver::<WasmMacroGenTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(), 303), SuiteApiResolver::<WasmMacroGenTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".p(), 303), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmMacroGenTestLoadsAndStoresWithOffsetTest>(TestFactoryImpl::<WasmMacroGenTestLoadsAndStoresWithOffsetTest>::new_wasm_macro_gen_test_loads_and_stores_with_offset_test())).0).release().cast())
     };
 }
 
 impl WasmMacroGenTestLoadsAndStoresWithOffsetTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmMacroGenTest::construct(this as *mut WasmMacroGenTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_MACRO_GEN_TEST_LOADS_AND_STORES_WITH_OFFSET_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmMacroGenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_MACRO_GEN_TEST_LOADS_AND_STORES_WITH_OFFSET_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmMacroGenTest::destroy(this as *mut WasmMacroGenTest); }
+    pub unsafe fn destroy(&self) { WasmMacroGenTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -7888,14 +2472,17 @@ pub static WASM_MACRO_GEN_TEST_LOADS_AND_STORES_WITH_OFFSET_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmMacroGenTestLoadsAndStoresWithOffsetTestVtable {
-        destroy: WasmMacroGenTestLoadsAndStoresWithOffsetTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmMacroGenTestLoadsAndStoresWithOffsetTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmMacroGenTestLoadsAndStoresWithOffsetTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

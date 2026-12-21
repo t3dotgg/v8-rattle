@@ -15,83 +15,81 @@ pub struct DefaultForegroundTaskRunnerVtable {
     pub non_nestable_delayed_tasks_enabled: unsafe extern "C" fn(*const DefaultForegroundTaskRunner) -> bool,
     pub destroy: unsafe extern "C" fn(*mut DefaultForegroundTaskRunner),
     pub delete: unsafe extern "C" fn(*mut DefaultForegroundTaskRunner),
-    pub post_task_impl: unsafe extern "C" fn(*mut DefaultForegroundTaskRunner, usize, *const SourceLocation),
-    pub post_non_nestable_task_impl:
-        unsafe extern "C" fn(*mut DefaultForegroundTaskRunner, usize, *const SourceLocation),
-    pub post_delayed_task_impl:
-        unsafe extern "C" fn(*mut DefaultForegroundTaskRunner, usize, f64, *const SourceLocation),
+    pub post_task_impl: unsafe extern "C" fn(*mut DefaultForegroundTaskRunner, u64, *const SourceLocation),
+    pub post_non_nestable_task_impl: unsafe extern "C" fn(*mut DefaultForegroundTaskRunner, u64, *const SourceLocation),
+    pub post_delayed_task_impl: unsafe extern "C" fn(*mut DefaultForegroundTaskRunner, u64, f64, *const SourceLocation),
     pub post_non_nestable_delayed_task_impl:
-        unsafe extern "C" fn(*mut DefaultForegroundTaskRunner, usize, f64, *const SourceLocation),
-    pub post_idle_task_impl: unsafe extern "C" fn(*mut DefaultForegroundTaskRunner, usize, *const SourceLocation),
+        unsafe extern "C" fn(*mut DefaultForegroundTaskRunner, u64, f64, *const SourceLocation),
+    pub post_idle_task_impl: unsafe extern "C" fn(*mut DefaultForegroundTaskRunner, u64, *const SourceLocation),
 }
 
 unsafe extern "C" fn default_foreground_task_runner_vtable_idle_tasks_enabled(
     p0: *mut DefaultForegroundTaskRunner,
 ) -> bool {
-    DefaultForegroundTaskRunner::idle_tasks_enabled(p0)
+    (*p0).idle_tasks_enabled()
 }
 
 unsafe extern "C" fn default_foreground_task_runner_vtable_non_nestable_tasks_enabled(
     p0: *const DefaultForegroundTaskRunner,
 ) -> bool {
-    DefaultForegroundTaskRunner::non_nestable_tasks_enabled(p0)
+    (*p0).non_nestable_tasks_enabled()
 }
 
 unsafe extern "C" fn default_foreground_task_runner_vtable_non_nestable_delayed_tasks_enabled(
     p0: *const DefaultForegroundTaskRunner,
 ) -> bool {
-    DefaultForegroundTaskRunner::non_nestable_delayed_tasks_enabled(p0)
+    (*p0).non_nestable_delayed_tasks_enabled()
 }
 
 unsafe extern "C" fn default_foreground_task_runner_vtable_destroy(p0: *mut DefaultForegroundTaskRunner) {
-    DefaultForegroundTaskRunner::destroy(p0)
+    (*p0).destroy()
 }
 
 unsafe extern "C" fn default_foreground_task_runner_vtable_delete(p0: *mut DefaultForegroundTaskRunner) {
-    DefaultForegroundTaskRunner::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn default_foreground_task_runner_vtable_post_task_impl(
     p0: *mut DefaultForegroundTaskRunner,
-    p1: usize,
+    p1: u64,
     p2: *const SourceLocation,
 ) {
-    DefaultForegroundTaskRunner::post_task_impl(p0, rt::same_bytes(p1), p2)
+    (*p0).post_task_impl(rt::same_bytes(p1), Ptr::new(p2))
 }
 
 unsafe extern "C" fn default_foreground_task_runner_vtable_post_non_nestable_task_impl(
     p0: *mut DefaultForegroundTaskRunner,
-    p1: usize,
+    p1: u64,
     p2: *const SourceLocation,
 ) {
-    DefaultForegroundTaskRunner::post_non_nestable_task_impl(p0, rt::same_bytes(p1), p2)
+    (*p0).post_non_nestable_task_impl(rt::same_bytes(p1), Ptr::new(p2))
 }
 
 unsafe extern "C" fn default_foreground_task_runner_vtable_post_delayed_task_impl(
     p0: *mut DefaultForegroundTaskRunner,
-    p1: usize,
+    p1: u64,
     p2: f64,
     p3: *const SourceLocation,
 ) {
-    DefaultForegroundTaskRunner::post_delayed_task_impl(p0, rt::same_bytes(p1), p2, p3)
+    (*p0).post_delayed_task_impl(rt::same_bytes(p1), p2, Ptr::new(p3))
 }
 
 unsafe extern "C" fn default_foreground_task_runner_vtable_post_non_nestable_delayed_task_impl(
     p0: *mut DefaultForegroundTaskRunner,
-    p1: usize,
+    p1: u64,
     p2: f64,
     p3: *const SourceLocation,
 ) {
-    DefaultForegroundTaskRunner::post_non_nestable_delayed_task_impl(p0, rt::same_bytes(p1), p2, p3)
+    (*p0).post_non_nestable_delayed_task_impl(rt::same_bytes(p1), p2, Ptr::new(p3))
 }
 
 unsafe extern "C" fn default_foreground_task_runner_vtable_post_idle_task_impl(
     p0: *mut DefaultForegroundTaskRunner,
-    p1: usize,
+    p1: u64,
     p2: *const SourceLocation,
 ) {
-    DefaultForegroundTaskRunner::post_idle_task_impl(p0, rt::same_bytes(p1), p2)
+    (*p0).post_idle_task_impl(rt::same_bytes(p1), Ptr::new(p2))
 }
 
 pub static DEFAULT_FOREGROUND_TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<DefaultForegroundTaskRunnerVtable>,)> =

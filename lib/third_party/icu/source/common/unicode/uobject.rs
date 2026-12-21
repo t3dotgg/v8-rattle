@@ -20,6 +20,7 @@
 
 #[cfg(feature = "v8")]
 use crate::imports::u_object_vtable;
+use rt::{Place as _, Ptr, Text as _};
 
 /// UMemory is the common ICU base class.
 /// All other ICU C++ classes are derived from UMemory (starting with ICU 2.4).
@@ -57,11 +58,11 @@ pub struct UMemory {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UObject {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl UObject {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: (u_object_vtable.p() as *const usize).add(2) as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: u_object_vtable.p().cast::<usize>().add(2).cast() } }
 }

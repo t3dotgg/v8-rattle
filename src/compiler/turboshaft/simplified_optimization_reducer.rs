@@ -6,114 +6,78 @@
 
 use crate::lib::tuple::tuple;
 use crate::src::base::bits::signed_add_overflow32;
-use crate::src::base::template_meta_programming::list::{List1, List1RequiredOptimizationReducer};
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::globals::CheckForMinusZeroMode;
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, AssemblerOpInterface, AssemblerOpInterfaceSimplifiedOptimizationReducer,
-    AssemblerOpInterfaceTurbolevEarlyLoweringReducer, AssemblerOpInterfaceWasmInJSInliningReducer,
-    AssemblerSimplifiedOptimizationReducer, AssemblerTurbolevEarlyLoweringReducer, AssemblerWasmInJSInliningReducer,
-    EmitProjectionReducer, GraphEmitter, ReduceChangeOrDeopt, ReduceObjectIs, ReduceTruncateJsPrimitiveToWord32OrDeopt,
-    ReduceWordBinopDeoptOnOverflow, ReducerBase, StackBottom,
+    AssemblerData, AssemblerOpInterfaceSimplifiedOptimizationReducer, AssemblerOpInterfaceTurbolevEarlyLoweringReducer,
+    AssemblerOpInterfaceWasmInJSInliningReducer, AssemblerSimplifiedOptimizationReducer,
+    AssemblerTurbolevEarlyLoweringReducer, AssemblerWasmInJSInliningReducer, EmitProjectionReducer,
 };
-use crate::src::compiler::turboshaft::branch_elimination_reducer::{Construct, Destroy};
-use crate::src::compiler::turboshaft::copying_phase::{ReduceConvert, ReduceTruncateJsPrimitiveToUntagged};
-use crate::src::compiler::turboshaft::explicit_truncation_reducer::ExplicitTruncationReducer;
-use crate::src::compiler::turboshaft::index::{
-    ConstOrV, EagerFrameState, Float, Float64, OpIndex, Untagged, V, Word, Word32,
-};
+use crate::src::compiler::turboshaft::index::{ConstOrV, EagerFrameState, Float64, OpIndex, Untagged, V, Word, Word32};
 use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducerGraphEmitter;
 use crate::src::compiler::turboshaft::operation_matcher::OperationMatcher;
 use crate::src::compiler::turboshaft::operations::{
-    ChangeOrDeoptOp, ChangeOrDeoptOpKind, ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind, ConvertOp,
-    ConvertOpKind, ConvertUntaggedToJSPrimitiveOp, ConvertUntaggedToJSPrimitiveOpInputInterpretation,
+    ChangeOrDeoptOpKind, ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind, ConvertOpKind,
+    ConvertUntaggedToJSPrimitiveOp, ConvertUntaggedToJSPrimitiveOpInputInterpretation,
     ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind, IsSmiDecision, OPERATION_T_OPCODE, OP_MASK_T_MASK_1095216660735,
-    ObjectIsOp, ObjectIsOpInputAssumptions, ObjectIsOpKind, OpMaskT, OperationT, SelectOp, TaggedBitcastOp,
-    TruncateJSPrimitiveToUntaggedOp, TruncateJSPrimitiveToUntaggedOpInputAssumptions,
-    TruncateJSPrimitiveToUntaggedOpUntaggedKind, TruncateJSPrimitiveToWord32OrDeoptOp, WordBinopDeoptOnOverflowOp,
-    WordBinopDeoptOnOverflowOpKind,
+    ObjectIsOpInputAssumptions, ObjectIsOpKind, OpMaskT, OperationT, TruncateJSPrimitiveToUntaggedOpInputAssumptions,
+    TruncateJSPrimitiveToUntaggedOpUntaggedKind, WordBinopDeoptOnOverflowOp, WordBinopDeoptOnOverflowOpKind,
 };
 use crate::src::compiler::turboshaft::representations::{
     MAX_VALUE, MultiSwitch, RegisterRepresentation, WordRepresentation, eq,
 };
-use crate::src::compiler::turboshaft::turbolev_graph_builder::BlockOriginTrackingReducer;
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
 use crate::src::compiler::turboshaft::utils::{MultiSwitchIntegral, any_of, eq_4, multi, should_skip_optimization_step};
 use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer;
 use crate::src::compiler::turboshaft::variable_reducer::VariableReducer;
-use crate::src::compiler::turboshaft::wasm_in_js_inlining_reducer::WasmInJSInliningReducer;
-use crate::src::handles::handles::Handle;
+use crate::src::handles::handles::Handle_2;
 use crate::src::numbers::conversions::{double_to_int32, is_int32_double};
-use crate::src::objects::casting::try_cast;
+use crate::src::objects::casting::{CastTraitsImpl, try_cast};
 use crate::src::objects::heap_number::HeapNumber;
-use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::heap_object::{CastTraitsHeapNumber, HeapObject};
 use crate::src::objects::hole::{OptimizedOut, TheHole};
-use crate::src::objects::objects::Object;
-use crate::src::objects::oddball::Oddball;
+use crate::src::objects::objects::{CastTraitsOptimizedOut, CastTraitsTheHole, Object};
+use crate::src::objects::oddball::{CastTraitsOddball, Oddball};
 use crate::src::objects::tagged::Tagged;
 use crate::src::objects::union::JSPrimitive;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOptimizationReducer<Next> {
     pub base: Next,
-    pub matcher: *const OperationMatcher,
+    pub matcher: Ptr<OperationMatcher>,
 }
 
-impl<Next: Copy> SimplifiedOptimizationReducer<Next> {
-    #[inline]
-    pub unsafe fn construct<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self)
-    where
-        Next: Construct<T, W, X, V, (), (), X, (), (), ()>,
-    {
-        <Next as Construct<T, W, X, V, (), (), X, (), (), ()>>::construct(this as *mut Next);
-        (*this).matcher =
-            AssemblerOpInterface::matcher((Self::asm::<T>(this) as *const u8).add(size_of::<AssemblerData>())
-                as *const AssemblerOpInterface<ReducerBase<GraphEmitter<StackBottom<T, U>>>>);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self)
-    where
-        Next: Destroy,
-    {
-        <Next as Destroy>::destroy(this as *mut Next);
-    }
-
-    #[inline]
-    pub unsafe fn asm<T: Copy>(this: *mut Self) -> *mut T {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
-    }
-}
-
-impl<Next: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy> Construct<T, U, V, W, X, (), (), (), (), ()>
-    for SimplifiedOptimizationReducer<Next>
-where
-    Next: Construct<T, W, X, V, (), (), X, (), (), ()>,
-{
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { SimplifiedOptimizationReducer::<Next>::construct::<T, U, V, W, X>(this) }
-}
-
-impl<Next: Copy> Destroy for SimplifiedOptimizationReducer<Next>
-where
-    Next: Destroy,
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { SimplifiedOptimizationReducer::<Next>::destroy(this) }
-}
+rt::derives!([Next: Copy] SimplifiedOptimizationReducer<Next>, base: Next);
 
 impl
     SimplifiedOptimizationReducer<
         EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
     >
 {
+    #[inline]
+    pub unsafe fn construct(&self) {
+        EmitProjectionReducer::<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>::construct(self);
+        self.m().matcher = rt::base_after!(
+            self.asm::<AssemblerWasmInJSInliningReducer>(),
+            AssemblerData,
+            AssemblerOpInterfaceWasmInJSInliningReducer
+        )
+        .matcher();
+    }
+
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        EmitProjectionReducer::<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>::destroy(self);
+    }
+
     // TODO(dmercadier): support more optimization of Untagged->Tagged->Untagged
     // and Tagged->Untagged->Tagged.
 
     #[inline]
     pub unsafe fn reduce_truncate_js_primitive_to_untagged(
-        this: *mut Self,
+        &self,
         input: V<JSPrimitive>,
         kind: TruncateJSPrimitiveToUntaggedOpUntaggedKind,
         input_assumptions: TruncateJSPrimitiveToUntaggedOpInputAssumptions,
@@ -122,9 +86,9 @@ impl
             if should_skip_optimization_step() {
                 break 'no_change;
             }
-            let convert = (*(*this).matcher).try_cast::<ConvertUntaggedToJSPrimitiveOp, { OperationT::<ConvertUntaggedToJSPrimitiveOp>::OPCODE as u8 }>(V::from_v(input));
+            let convert = self.matcher.try_cast::<ConvertUntaggedToJSPrimitiveOp, { OperationT::<ConvertUntaggedToJSPrimitiveOp>::OPCODE as u8 }>(V::from_v_js_primitive(input));
             if !convert.is_null() {
-                match (*convert).kind {
+                match convert.kind {
                     ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::HeapNumber
                     | ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::HeapNumberOrUndefined
                     | ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Number => {
@@ -138,22 +102,16 @@ impl
                                 MultiSwitchIntegral<TruncateJSPrimitiveToUntaggedOpUntaggedKind, 4>,
                                 { MAX_VALUE },
                                 MultiSwitch<RegisterRepresentation>,
-                            >((*convert).input_rep, kind)
+                            >(convert.input_rep, kind)
                             {
                                 3 => {
-                                    return V::from_v(
-                                        AssemblerOpInterfaceWasmInJSInliningReducer::js_truncate_float64_to_word32(
-                                            rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                                AssemblerWasmInJSInliningReducer,
-                                            >(
-                                                this
-                                            )),
-                                            ConstOrV::<Float64, f64>::from_v(ConvertUntaggedToJSPrimitiveOp::input::<
-                                                Float64,
-                                            >(
-                                                convert
-                                            )),
-                                        ),
+                                    return V::from_v_word32_word_with_bits(
+                                        rt::base_after!(
+                                            self.asm::<AssemblerWasmInJSInliningReducer>(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceWasmInJSInliningReducer
+                                        )
+                                        .js_truncate_float64_to_word32(ConstOrV::from_v(convert.input::<Float64>())),
                                     );
                                 }
                                 _ => {
@@ -162,621 +120,48 @@ impl
                             }
                         }
                         if matches!(
-                            (*convert).input_interpretation,
+                            convert.input_interpretation,
                             ConvertUntaggedToJSPrimitiveOpInputInterpretation::Signed
-                        ) && eq((*convert).input_rep.base, RegisterRepresentation::word32().base)
+                        ) && eq(convert.input_rep.base, RegisterRepresentation::word32().base)
                             && matches!(kind, TruncateJSPrimitiveToUntaggedOpUntaggedKind::Int32)
                         {
                             // Signed conversion from Word32 to Number and back to Word32 can be
                             // completely replaced with the original input.
-                            return V::from_v(ConvertUntaggedToJSPrimitiveOp::input::<Word32>(convert));
+                            return V::from_v_word32_word_with_bits(convert.input::<Word32>());
                         }
                         // When converting to a single bit, signedness doesn't matter.
-                        if eq((*convert).input_rep.base, RegisterRepresentation::word32().base)
+                        if eq(convert.input_rep.base, RegisterRepresentation::word32().base)
                             && matches!(kind, TruncateJSPrimitiveToUntaggedOpUntaggedKind::Bit)
                         {
-                            return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_select_2::<
-                                ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                                EmitProjectionReducer<
-                                    ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                                >,
-                                AssemblerWasmInJSInliningReducer,
-                                SelectOp,
-                                GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                                WasmInJSInliningReducer,
-                                ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-                            >(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmInJSInliningReducer>(
-                                    this,
-                                )),
-                                ConstOrV::<Word32, u32>::from_v(
-                                    AssemblerOpInterfaceWasmInJSInliningReducer::word32_equal_value_numbering_reducer(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                            AssemblerWasmInJSInliningReducer,
-                                        >(
-                                            this
-                                        )),
-                                        ConstOrV::<Word32, u32>::from_v(
-                                            ConvertUntaggedToJSPrimitiveOp::input::<Word32>(convert),
+                            return V::from_v_word32_word_with_bits(
+                                rt::base_after!(
+                                    self.asm::<AssemblerWasmInJSInliningReducer>(),
+                                    AssemblerData,
+                                    AssemblerOpInterfaceWasmInJSInliningReducer
+                                )
+                                .word32_select(
+                                    ConstOrV::from_v(
+                                        rt::base_after!(
+                                            self.asm::<AssemblerWasmInJSInliningReducer>(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceWasmInJSInliningReducer
+                                        )
+                                        .word32_equal(
+                                            ConstOrV::from_v(convert.input::<Word32>()),
+                                            <ConstOrV<Word32, u32>>::new(0),
                                         ),
-                                        ConstOrV::new(0),
                                     ),
-                                ),
-                                ConstOrV::new(0),
-                                ConstOrV::new(1),
-                            ));
-                        }
-                    }
-                    ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Smi => {
-                        if eq((*convert).input_rep.base, RegisterRepresentation::word32().base)
-                            && matches!(kind, TruncateJSPrimitiveToUntaggedOpUntaggedKind::Int32)
-                        {
-                            return V::from_v(ConvertUntaggedToJSPrimitiveOp::input::<Word32>(convert));
-                        }
-                    }
-                    ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::BigInt
-                    | ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Boolean
-                    | ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::String => {}
-                }
-            }
-            let mut cst = Handle::<HeapObject>::new();
-            if matches!(kind, TruncateJSPrimitiveToUntaggedOpUntaggedKind::Int32)
-                && (*(*this).matcher).match_heap_constant(V::from_v(input), &raw mut cst)
-            {
-                let mut optimized_out = <Tagged<OptimizedOut>>::new();
-                if try_cast::<OptimizedOut, _, _, _, _, _, _, _, _, _, _>(
-                    cst.deref_heap_object(),
-                    &raw mut optimized_out,
-                ) {
-                    // OptimizedOut happens in dead code, so this truncation doesn't matter.
-                    return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_constant_i32(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmInJSInliningReducer>(this)),
-                        0,
-                    ));
-                } else {
-                    let mut hole = <Tagged<TheHole>>::new();
-                    if try_cast::<TheHole, _, _, _, _, _, _, _, _, _, _>(cst.deref_heap_object(), &raw mut hole) {
-                        // Holes are allowed for InputAssumptions::NumberOrOddballOrHole.
-                        // Hole->Undefined->nan->0.
-                        return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmInJSInliningReducer>(this)),
-                            0,
-                        ));
-                    } else {
-                        let mut heap_number = <Tagged<HeapNumber>>::new();
-                        if try_cast::<HeapNumber, HeapObject, _, _, _, _, _, _, _, _, _>(
-                            cst.deref_heap_object(),
-                            &raw mut heap_number,
-                        ) {
-                            return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_constant_i32(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmInJSInliningReducer>(
-                                    this,
-                                )),
-                                double_to_int32(HeapNumber::value(heap_number.arrow())),
-                            ));
-                        } else {
-                            let mut oddball = <Tagged<Oddball>>::new();
-                            if try_cast::<Oddball, _, _, _, _, _, _, _, _, _, _>(
-                                cst.deref_heap_object(),
-                                &raw mut oddball,
-                            ) {
-                                return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_constant_i32(
-                                    rt::base_after::<AssemblerData, _, _>(
-                                        Self::asm::<AssemblerWasmInJSInliningReducer>(this),
-                                    ),
-                                    double_to_int32(Oddball::to_number_raw(oddball.arrow())),
-                                ));
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        V::from_op_index(UniformReducerAdapter::reduce_truncate_js_primitive_to_untagged::<
-            _,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-            AssemblerWasmInJSInliningReducer,
-            TruncateJSPrimitiveToUntaggedOp,
-            AssemblerWasmInJSInliningReducer,
-            GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-            WasmInJSInliningReducer,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-            (),
-        >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-            input,
-            kind,
-            input_assumptions,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn reduce_truncate_js_primitive_to_word32_or_deopt(
-        this: *mut Self,
-        input: V<JSPrimitive>,
-        frame_state: V<EagerFrameState>,
-        input_requirement: ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
-        feedback: *const FeedbackSource,
-    ) -> V<Word32> {
-        'no_change: {
-            if should_skip_optimization_step() {
-                break 'no_change;
-            }
-            // Fold truncate_js_primitive_to_word32_or_deopt(convert_untagged_to_js_primitive(x))
-            // -> x if the conversion kinds are compatible.
-            let convert = (*(*this).matcher).try_cast::<ConvertUntaggedToJSPrimitiveOp, { OperationT::<ConvertUntaggedToJSPrimitiveOp>::OPCODE as u8 }>(V::from_v(input));
-            if !convert.is_null() {
-                let is_valid_conversion: bool =
-                    if matches!(input_requirement, ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind::Smi) {
-                        matches!((*convert).kind, ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Smi)
-                    } else {
-                        eq_4(
-                            (*convert).kind,
-                            any_of::<
-                                tuple<
-                                    *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-                                    *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-                                    *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-                                >,
-                            >::new(
-                                &ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Smi,
-                                &ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Number,
-                                &ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::HeapNumber,
-                            ),
-                        )
-                    };
-                if is_valid_conversion && eq((*convert).input_rep.base, RegisterRepresentation::word32().base) {
-                    return ConvertUntaggedToJSPrimitiveOp::input::<Word32>(convert);
-                }
-            }
-        }
-        V::from_op_index(UniformReducerAdapter::reduce_truncate_js_primitive_to_word32_or_deopt::<
-            _,
-            _,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-            AssemblerWasmInJSInliningReducer,
-            TruncateJSPrimitiveToWord32OrDeoptOp,
-            TruncateJSPrimitiveToWord32OrDeoptOp,
-            AssemblerWasmInJSInliningReducer,
-            GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-            WasmInJSInliningReducer,
-            (),
-            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-        >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-            input,
-            frame_state,
-            input_requirement,
-            *feedback,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn reduce_change_or_deopt(
-        this: *mut Self,
-        input: V<Untagged>,
-        frame_state: V<EagerFrameState>,
-        kind: ChangeOrDeoptOpKind,
-        minus_zero_mode: CheckForMinusZeroMode,
-        feedback: *const FeedbackSource,
-    ) -> V<Untagged> {
-        'no_change: {
-            if should_skip_optimization_step() {
-                break 'no_change;
-            }
-            if matches!(kind, ChangeOrDeoptOpKind::Float64ToInt32) {
-                let mut cst = 0.0f64;
-                if (*(*this).matcher).match_float64_constant(V::from_v(input), &raw mut cst) && is_int32_double(cst) {
-                    return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::word32_constant_i32(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmInJSInliningReducer>(this)),
-                        rt::f64_to_i32(cst),
-                    ));
-                }
-            }
-        }
-        V::from_op_index(UniformReducerAdapter::reduce_change_or_deopt::<
-            _,
-            _,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-            AssemblerWasmInJSInliningReducer,
-            ChangeOrDeoptOp,
-            AssemblerWasmInJSInliningReducer,
-            GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-            WasmInJSInliningReducer,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-            (),
-        >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-            input,
-            frame_state,
-            kind,
-            minus_zero_mode,
-            *feedback,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn reduce_convert(
-        this: *mut Self,
-        input: V<Object>,
-        from: ConvertOpKind,
-        to: ConvertOpKind,
-    ) -> V<Object> {
-        'no_change: {
-            if should_skip_optimization_step() {
-                break 'no_change;
-            }
-            if matches!(to, ConvertOpKind::HeapObject) {
-                match AssemblerWasmInJSInliningReducer::decide_object_is_smi(
-                    Self::asm::<AssemblerWasmInJSInliningReducer>(this),
-                    input,
-                ) {
-                    IsSmiDecision::False => return input,
-                    IsSmiDecision::True => {
-                        return V::from_v(AssemblerOpInterfaceWasmInJSInliningReducer::convert_int32_to_heap_number::<
-                            ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                            AssemblerWasmInJSInliningReducer,
-                            ConvertUntaggedToJSPrimitiveOp,
-                            GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                            WasmInJSInliningReducer,
-                            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmInJSInliningReducer>(this)),
-                            AssemblerOpInterfaceWasmInJSInliningReducer::untag_smi::<
-                                ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                                EmitProjectionReducer<
-                                    ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>,
-                                >,
-                                AssemblerWasmInJSInliningReducer,
-                                TaggedBitcastOp,
-                                AssemblerWasmInJSInliningReducer,
-                                GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-                                WasmInJSInliningReducer,
-                                ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-                            >(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmInJSInliningReducer>(
-                                    this,
-                                )),
-                                V::cast(input),
-                            ),
-                        ));
-                    }
-                    IsSmiDecision::Unknown => {}
-                }
-            }
-            if matches!(to, ConvertOpKind::Smi)
-                && matches!(
-                    AssemblerWasmInJSInliningReducer::decide_object_is_smi(
-                        Self::asm::<AssemblerWasmInJSInliningReducer>(this),
-                        input
-                    ),
-                    IsSmiDecision::True
-                )
-            {
-                return input;
-            }
-        }
-        V::from_op_index(UniformReducerAdapter::reduce_convert::<
-            _,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-            AssemblerWasmInJSInliningReducer,
-            ConvertOp,
-            AssemblerWasmInJSInliningReducer,
-            GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-            WasmInJSInliningReducer,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-            (),
-        >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-            input,
-            from,
-            to,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn reduce_object_is(
-        this: *mut Self,
-        input: V<Object>,
-        kind: ObjectIsOpKind,
-        input_assumptions: ObjectIsOpInputAssumptions,
-    ) -> OpIndex {
-        'no_change: {
-            if should_skip_optimization_step() {
-                break 'no_change;
-            }
-            match kind {
-                ObjectIsOpKind::Smi => {
-                    match AssemblerWasmInJSInliningReducer::decide_object_is_smi(
-                        Self::asm::<AssemblerWasmInJSInliningReducer>(this),
-                        input,
-                    ) {
-                        IsSmiDecision::True => {
-                            return AssemblerOpInterfaceWasmInJSInliningReducer::word32_constant_i32(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmInJSInliningReducer>(
-                                    this,
-                                )),
-                                1,
-                            )
-                            .base;
-                        }
-                        IsSmiDecision::False => {
-                            return AssemblerOpInterfaceWasmInJSInliningReducer::word32_constant_i32(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmInJSInliningReducer>(
-                                    this,
-                                )),
-                                0,
-                            )
-                            .base;
-                        }
-                        IsSmiDecision::Unknown => {}
-                    }
-                }
-                ObjectIsOpKind::ArrayBufferView
-                | ObjectIsOpKind::BigInt
-                | ObjectIsOpKind::BigInt64
-                | ObjectIsOpKind::Callable
-                | ObjectIsOpKind::Constructor
-                | ObjectIsOpKind::DetectableCallable
-                | ObjectIsOpKind::InternalizedString
-                | ObjectIsOpKind::Receiver
-                | ObjectIsOpKind::ReceiverOrNullOrUndefined
-                | ObjectIsOpKind::String
-                | ObjectIsOpKind::StringOrStringWrapper
-                | ObjectIsOpKind::StringOrOddball
-                | ObjectIsOpKind::Symbol
-                | ObjectIsOpKind::Undetectable
-                | ObjectIsOpKind::NonCallable => {
-                    match AssemblerWasmInJSInliningReducer::decide_object_is_smi(
-                        Self::asm::<AssemblerWasmInJSInliningReducer>(this),
-                        input,
-                    ) {
-                        IsSmiDecision::True => {
-                            return AssemblerOpInterfaceWasmInJSInliningReducer::word32_constant_i32(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmInJSInliningReducer>(
-                                    this,
-                                )),
-                                0,
-                            )
-                            .base;
-                        }
-                        IsSmiDecision::False | IsSmiDecision::Unknown => {}
-                    }
-                }
-                ObjectIsOpKind::Number
-                | ObjectIsOpKind::NumberOrUndefined
-                | ObjectIsOpKind::NumberFitsInt32
-                | ObjectIsOpKind::NumberOrBigInt => {
-                    match AssemblerWasmInJSInliningReducer::decide_object_is_smi(
-                        Self::asm::<AssemblerWasmInJSInliningReducer>(this),
-                        input,
-                    ) {
-                        IsSmiDecision::True => {
-                            return AssemblerOpInterfaceWasmInJSInliningReducer::word32_constant_i32(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmInJSInliningReducer>(
-                                    this,
-                                )),
-                                1,
-                            )
-                            .base;
-                        }
-                        IsSmiDecision::False | IsSmiDecision::Unknown => {}
-                    }
-                }
-            }
-        }
-        UniformReducerAdapter::reduce_object_is::<
-            _,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-            AssemblerWasmInJSInliningReducer,
-            ObjectIsOp,
-            AssemblerWasmInJSInliningReducer,
-            GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-            WasmInJSInliningReducer,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-            (),
-        >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-            input,
-            kind,
-            input_assumptions,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn reduce_word_binop_deopt_on_overflow(
-        this: *mut Self,
-        left: V<Word>,
-        right: V<Word>,
-        frame_state: V<EagerFrameState>,
-        kind: WordBinopDeoptOnOverflowOpKind,
-        rep: WordRepresentation,
-        feedback: FeedbackSource,
-        mode: CheckForMinusZeroMode,
-    ) -> V<Word> {
-        let mut right_cst: i32 = 0;
-        'no_change: {
-            if should_skip_optimization_step() {
-                break 'no_change;
-            }
-            if WordBinopDeoptOnOverflowOp::is_commutative(kind)
-                && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(left))
-                && !(*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(right))
-            {
-                return AssemblerOpInterfaceWasmInJSInliningReducer::word_binop_deopt_on_overflow::<
-                    EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmInJSInliningReducer>(this)),
-                    right,
-                    left,
-                    frame_state,
-                    kind,
-                    rep,
-                    feedback,
-                    mode,
-                );
-            }
-            // Trying to remove unnecessary checks for minus 0 in multiplications. Note
-            // that the only way to get a -0 here is if we have a negative number
-            // multiplied by 0.
-            if matches!(mode, CheckForMinusZeroMode::CheckForMinusZero)
-                && matches!(kind, WordBinopDeoptOnOverflowOpKind::SignedMul)
-            {
-                let mut cst: i32 = 0;
-                if ((*(*this).matcher).match_integral_word32_constant_i32(V::from_v(left), &raw mut cst) && cst > 0)
-                    || ((*(*this).matcher).match_integral_word32_constant_i32(V::from_v(right), &raw mut cst)
-                        && cst > 0)
-                {
-                    // At least one side is strictly positive ==> this multiplication cannot
-                    // produce -0.
-                    return AssemblerOpInterfaceWasmInJSInliningReducer::word_binop_deopt_on_overflow::<
-                        EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerWasmInJSInliningReducer>(this)),
-                        left,
-                        right,
-                        frame_state,
-                        kind,
-                        rep,
-                        feedback,
-                        CheckForMinusZeroMode::DontCheckForMinusZero,
-                    );
-                }
-            }
-            // TODO(dmercadier): consider also supporting Word64 rep for this
-            // optimization.
-            if eq(rep.base.base, WordRepresentation::word32().base.base)
-                && matches!(kind, WordBinopDeoptOnOverflowOpKind::SignedAdd)
-                && (*(*this).matcher).match_integral_word32_constant_i32(V::from_v(right), &raw mut right_cst)
-            {
-                // (x + a) + b => x + (a + b) where a and b are constants and have the
-                // same sign.
-                let left_input = (*(*this).matcher).try_cast_op_mask_t::<WordBinopDeoptOnOverflowOp, { OP_MASK_T_MASK_1095216660735 }, { OpMaskT::<WordBinopDeoptOnOverflowOp, 0xff000000ff, 123>::VALUE }>(V::from_v(left));
-                if !left_input.is_null() {
-                    let mut left_cst: i32 = 0;
-                    if (*(*this).matcher).match_integral_word32_constant_i32(
-                        V::from_v(WordBinopDeoptOnOverflowOp::right(left_input)),
-                        &raw mut left_cst,
-                    ) && (right_cst >= 0) == (left_cst >= 0)
-                    {
-                        let mut left_plus_right: i32 = 0;
-                        let overflow = signed_add_overflow32(left_cst, right_cst, &raw mut left_plus_right);
-                        if !overflow {
-                            return V::from_op_index(
-                                AssemblerOpInterfaceWasmInJSInliningReducer::word32_signed_add_deopt_on_overflow(
-                                    rt::base_after::<AssemblerData, _, _>(
-                                        Self::asm::<AssemblerWasmInJSInliningReducer>(this),
-                                    ),
-                                    ConstOrV::<Word32, u32>::from_v(WordBinopDeoptOnOverflowOp::left(left_input)),
-                                    ConstOrV::new(left_plus_right as u32),
-                                    frame_state,
-                                    feedback,
-                                    CheckForMinusZeroMode::DontCheckForMinusZero,
+                                    <ConstOrV<Word32, u32>>::new(0),
+                                    <ConstOrV<Word32, u32>>::new(1),
                                 ),
                             );
                         }
                     }
-                }
-            }
-        }
-        V::from_op_index(UniformReducerAdapter::reduce_word_binop_deopt_on_overflow::<
-            _,
-            _,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-            AssemblerWasmInJSInliningReducer,
-            GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>,
-            WasmInJSInliningReducer,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerWasmInJSInliningReducer, List1>>>,
-            AssemblerWasmInJSInliningReducer,
-            WordBinopDeoptOnOverflowOp,
-            (),
-        >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>,
-            left,
-            right,
-            frame_state,
-            kind,
-            rep,
-            feedback,
-            mode,
-        ))
-    }
-}
-
-impl SimplifiedOptimizationReducer<MachineOptimizationReducerGraphEmitter> {
-    #[inline]
-    pub unsafe fn reduce_truncate_js_primitive_to_untagged(
-        this: *mut Self,
-        input: V<JSPrimitive>,
-        kind: TruncateJSPrimitiveToUntaggedOpUntaggedKind,
-        input_assumptions: TruncateJSPrimitiveToUntaggedOpInputAssumptions,
-    ) -> V<Untagged> {
-        'no_change: {
-            if should_skip_optimization_step() {
-                break 'no_change;
-            }
-            let convert = (*(*this).matcher).try_cast::<ConvertUntaggedToJSPrimitiveOp, { OperationT::<ConvertUntaggedToJSPrimitiveOp>::OPCODE as u8 }>(V::from_v(input));
-            if !convert.is_null() {
-                match (*convert).kind {
-                    ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::HeapNumber
-                    | ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::HeapNumberOrUndefined
-                    | ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Number => {
-                        if matches!(input_assumptions, TruncateJSPrimitiveToUntaggedOpInputAssumptions::NumberOrOddball)
-                        {
-                            // There is an unnecessary convertion to JSPrimitive. We'll bypass
-                            // it and simply to an untagged conversion/truncation.
-                            match multi::<
-                                _,
-                                _,
-                                MultiSwitchIntegral<TruncateJSPrimitiveToUntaggedOpUntaggedKind, 4>,
-                                { MAX_VALUE },
-                                MultiSwitch<RegisterRepresentation>,
-                            >((*convert).input_rep, kind)
-                            {
-                                3 => {
-                                    return V::from_v(
-                                        AssemblerOpInterfaceTurbolevEarlyLoweringReducer::js_truncate_float64_to_word32(
-                                            rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                                AssemblerTurbolevEarlyLoweringReducer,
-                                            >(
-                                                this
-                                            )),
-                                            ConstOrV::<Float64, f64>::from_v(ConvertUntaggedToJSPrimitiveOp::input::<
-                                                Float64,
-                                            >(
-                                                convert
-                                            )),
-                                        ),
-                                    );
-                                }
-                                _ => {
-                                    // TODO(dmercadier): support more cases.
-                                }
-                            }
-                        }
-                        if matches!(
-                            (*convert).input_interpretation,
-                            ConvertUntaggedToJSPrimitiveOpInputInterpretation::Signed
-                        ) && eq((*convert).input_rep.base, RegisterRepresentation::word32().base)
-                            && matches!(kind, TruncateJSPrimitiveToUntaggedOpUntaggedKind::Int32)
-                        {
-                            // Signed conversion from Word32 to Number and back to Word32 can be
-                            // completely replaced with the original input.
-                            return V::from_v(ConvertUntaggedToJSPrimitiveOp::input::<Word32>(convert));
-                        }
-                        // When converting to a single bit, signedness doesn't matter.
-                        if eq((*convert).input_rep.base, RegisterRepresentation::word32().base)
-                            && matches!(kind, TruncateJSPrimitiveToUntaggedOpUntaggedKind::Bit)
-                        {
-                            return V::from_v(AssemblerOpInterfaceTurbolevEarlyLoweringReducer::word32_select::<MachineOptimizationReducerGraphEmitter, ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>, AssemblerTurbolevEarlyLoweringReducer, GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>, BlockOriginTrackingReducer, ReducerBase<GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>>>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerTurbolevEarlyLoweringReducer>(this)), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceTurbolevEarlyLoweringReducer::word32_equal_machine_optimization_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerTurbolevEarlyLoweringReducer>(this)), ConstOrV::<Word32, u32>::from_v(ConvertUntaggedToJSPrimitiveOp::input::<Word32>(convert)), ConstOrV::new(0))), ConstOrV::new(0), ConstOrV::new(1)));
-                        }
-                    }
                     ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Smi => {
-                        if eq((*convert).input_rep.base, RegisterRepresentation::word32().base)
+                        if eq(convert.input_rep.base, RegisterRepresentation::word32().base)
                             && matches!(kind, TruncateJSPrimitiveToUntaggedOpUntaggedKind::Int32)
                         {
-                            return V::from_v(ConvertUntaggedToJSPrimitiveOp::input::<Word32>(convert));
+                            return V::from_v_word32_word_with_bits(convert.input::<Word32>());
                         }
                     }
                     ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::BigInt
@@ -784,58 +169,119 @@ impl SimplifiedOptimizationReducer<MachineOptimizationReducerGraphEmitter> {
                     | ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::String => {}
                 }
             }
-            let mut cst = Handle::<HeapObject>::new();
+            let mut cst = Handle_2::<HeapObject>::new();
             if matches!(kind, TruncateJSPrimitiveToUntaggedOpUntaggedKind::Int32)
-                && (*(*this).matcher).match_heap_constant(V::from_v(input), &raw mut cst)
+                && self.matcher.match_heap_constant(V::from_v_js_primitive(input), cst.p())
             {
                 let mut optimized_out = <Tagged<OptimizedOut>>::new();
-                if try_cast::<OptimizedOut, _, _, _, _, _, _, _, _, _, _>(
-                    cst.deref_heap_object(),
-                    &raw mut optimized_out,
-                ) {
+                if try_cast::<
+                    OptimizedOut,
+                    HeapObject,
+                    _,
+                    _,
+                    CastTraitsImpl<OptimizedOut>,
+                    CastTraitsOptimizedOut,
+                    (),
+                    _,
+                    CastTraitsOptimizedOut,
+                    (),
+                    _,
+                    _,
+                    _,
+                    _,
+                >(cst.deref_heap_object(), optimized_out.p())
+                {
                     // OptimizedOut happens in dead code, so this truncation doesn't matter.
-                    return V::from_v(AssemblerOpInterfaceTurbolevEarlyLoweringReducer::word32_constant_i32(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerTurbolevEarlyLoweringReducer>(this)),
-                        0,
-                    ));
+                    return V::from_v_word32_word_with_bits(
+                        rt::base_after!(
+                            self.asm::<AssemblerWasmInJSInliningReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceWasmInJSInliningReducer
+                        )
+                        .word32_constant_i32(0),
+                    );
                 } else {
                     let mut hole = <Tagged<TheHole>>::new();
-                    if try_cast::<TheHole, _, _, _, _, _, _, _, _, _, _>(cst.deref_heap_object(), &raw mut hole) {
+                    if try_cast::<
+                        TheHole,
+                        HeapObject,
+                        _,
+                        _,
+                        CastTraitsImpl<TheHole>,
+                        CastTraitsTheHole,
+                        (),
+                        _,
+                        CastTraitsTheHole,
+                        (),
+                        _,
+                        _,
+                        _,
+                        _,
+                    >(cst.deref_heap_object(), hole.p())
+                    {
                         // Holes are allowed for InputAssumptions::NumberOrOddballOrHole.
                         // Hole->Undefined->nan->0.
-                        return V::from_v(AssemblerOpInterfaceTurbolevEarlyLoweringReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerTurbolevEarlyLoweringReducer>(
-                                this,
-                            )),
-                            0,
-                        ));
+                        return V::from_v_word32_word_with_bits(
+                            rt::base_after!(
+                                self.asm::<AssemblerWasmInJSInliningReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceWasmInJSInliningReducer
+                            )
+                            .word32_constant_i32(0),
+                        );
                     } else {
                         let mut heap_number = <Tagged<HeapNumber>>::new();
-                        if try_cast::<HeapNumber, HeapObject, _, _, _, _, _, _, _, _, _>(
-                            cst.deref_heap_object(),
-                            &raw mut heap_number,
-                        ) {
-                            return V::from_v(AssemblerOpInterfaceTurbolevEarlyLoweringReducer::word32_constant_i32(
-                                rt::base_after::<AssemblerData, _, _>(
-                                    Self::asm::<AssemblerTurbolevEarlyLoweringReducer>(this),
-                                ),
-                                double_to_int32(HeapNumber::value(heap_number.arrow())),
-                            ));
+                        if try_cast::<
+                            HeapNumber,
+                            HeapObject,
+                            _,
+                            _,
+                            CastTraitsImpl<HeapNumber>,
+                            CastTraitsHeapNumber,
+                            (),
+                            _,
+                            CastTraitsHeapNumber,
+                            (),
+                            _,
+                            _,
+                            _,
+                            _,
+                        >(cst.deref_heap_object(), heap_number.p())
+                        {
+                            return V::from_v_word32_word_with_bits(
+                                rt::base_after!(
+                                    self.asm::<AssemblerWasmInJSInliningReducer>(),
+                                    AssemblerData,
+                                    AssemblerOpInterfaceWasmInJSInliningReducer
+                                )
+                                .word32_constant_i32(double_to_int32(heap_number.value())),
+                            );
                         } else {
                             let mut oddball = <Tagged<Oddball>>::new();
-                            if try_cast::<Oddball, _, _, _, _, _, _, _, _, _, _>(
-                                cst.deref_heap_object(),
-                                &raw mut oddball,
-                            ) {
-                                return V::from_v(
-                                    AssemblerOpInterfaceTurbolevEarlyLoweringReducer::word32_constant_i32(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                            AssemblerTurbolevEarlyLoweringReducer,
-                                        >(
-                                            this
-                                        )),
-                                        double_to_int32(Oddball::to_number_raw(oddball.arrow())),
-                                    ),
+                            if try_cast::<
+                                Oddball,
+                                HeapObject,
+                                _,
+                                _,
+                                CastTraitsImpl<Oddball>,
+                                CastTraitsOddball,
+                                (),
+                                _,
+                                CastTraitsOddball,
+                                (),
+                                _,
+                                _,
+                                _,
+                                _,
+                            >(cst.deref_heap_object(), oddball.p())
+                            {
+                                return V::from_v_word32_word_with_bits(
+                                    rt::base_after!(
+                                        self.asm::<AssemblerWasmInJSInliningReducer>(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceWasmInJSInliningReducer
+                                    )
+                                    .word32_constant_i32(double_to_int32(oddball.to_number_raw())),
                                 );
                             }
                         }
@@ -843,33 +289,16 @@ impl SimplifiedOptimizationReducer<MachineOptimizationReducerGraphEmitter> {
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::reduce_truncate_js_primitive_to_untagged::<
-            _,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>,
-            AssemblerTurbolevEarlyLoweringReducer,
-            TruncateJSPrimitiveToUntaggedOp,
-            AssemblerTurbolevEarlyLoweringReducer,
-            GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>,
-            BlockOriginTrackingReducer,
-            ReducerBase<
-                GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>,
-            >,
-            (),
-        >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>,
-            input,
-            kind,
-            input_assumptions,
-        ))
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>::reduce_truncate_js_primitive_to_untagged::<V<JSPrimitive>>(self, input, kind, input_assumptions))
     }
 
     #[inline]
     pub unsafe fn reduce_truncate_js_primitive_to_word32_or_deopt(
-        this: *mut Self,
+        &self,
         input: V<JSPrimitive>,
         frame_state: V<EagerFrameState>,
         input_requirement: ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
-        feedback: *const FeedbackSource,
+        feedback: Ptr<FeedbackSource>,
     ) -> V<Word32> {
         'no_change: {
             if should_skip_optimization_step() {
@@ -877,63 +306,43 @@ impl SimplifiedOptimizationReducer<MachineOptimizationReducerGraphEmitter> {
             }
             // Fold truncate_js_primitive_to_word32_or_deopt(convert_untagged_to_js_primitive(x))
             // -> x if the conversion kinds are compatible.
-            let convert = (*(*this).matcher).try_cast::<ConvertUntaggedToJSPrimitiveOp, { OperationT::<ConvertUntaggedToJSPrimitiveOp>::OPCODE as u8 }>(V::from_v(input));
+            let convert = self.matcher.try_cast::<ConvertUntaggedToJSPrimitiveOp, { OperationT::<ConvertUntaggedToJSPrimitiveOp>::OPCODE as u8 }>(V::from_v_js_primitive(input));
             if !convert.is_null() {
                 let is_valid_conversion: bool =
                     if matches!(input_requirement, ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind::Smi) {
-                        matches!((*convert).kind, ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Smi)
+                        matches!(convert.kind, ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Smi)
                     } else {
                         eq_4(
-                            (*convert).kind,
+                            convert.kind,
                             any_of::<
                                 tuple<
-                                    *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-                                    *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-                                    *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
+                                    Ptr<ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind>,
+                                    Ptr<ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind>,
+                                    Ptr<ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind>,
                                 >,
                             >::new(
-                                &ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Smi,
-                                &ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Number,
-                                &ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::HeapNumber,
+                                Ptr::to(&mut ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Smi),
+                                Ptr::to(&mut ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Number),
+                                Ptr::to(&mut ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::HeapNumber),
                             ),
                         )
                     };
-                if is_valid_conversion && eq((*convert).input_rep.base, RegisterRepresentation::word32().base) {
-                    return ConvertUntaggedToJSPrimitiveOp::input::<Word32>(convert);
+                if is_valid_conversion && eq(convert.input_rep.base, RegisterRepresentation::word32().base) {
+                    return convert.input::<Word32>();
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::reduce_truncate_js_primitive_to_word32_or_deopt::<
-            _,
-            _,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>,
-            AssemblerTurbolevEarlyLoweringReducer,
-            TruncateJSPrimitiveToWord32OrDeoptOp,
-            TruncateJSPrimitiveToWord32OrDeoptOp,
-            AssemblerTurbolevEarlyLoweringReducer,
-            GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>,
-            BlockOriginTrackingReducer,
-            (),
-            ReducerBase<
-                GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>,
-            >,
-        >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>,
-            input,
-            frame_state,
-            input_requirement,
-            *feedback,
-        ))
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>::reduce_truncate_js_primitive_to_word32_or_deopt::<V<JSPrimitive>, V<EagerFrameState>>(self, input, frame_state, input_requirement, *feedback))
     }
 
     #[inline]
     pub unsafe fn reduce_change_or_deopt(
-        this: *mut Self,
+        &self,
         input: V<Untagged>,
         frame_state: V<EagerFrameState>,
         kind: ChangeOrDeoptOpKind,
         minus_zero_mode: CheckForMinusZeroMode,
-        feedback: *const FeedbackSource,
+        feedback: Ptr<FeedbackSource>,
     ) -> V<Untagged> {
         'no_change: {
             if should_skip_optimization_step() {
@@ -941,40 +350,69 @@ impl SimplifiedOptimizationReducer<MachineOptimizationReducerGraphEmitter> {
             }
             if matches!(kind, ChangeOrDeoptOpKind::Float64ToInt32) {
                 let mut cst = 0.0f64;
-                if (*(*this).matcher).match_float64_constant(V::from_v(input), &raw mut cst) && is_int32_double(cst) {
-                    return V::from_v(AssemblerOpInterfaceTurbolevEarlyLoweringReducer::word32_constant_i32(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerTurbolevEarlyLoweringReducer>(this)),
-                        rt::f64_to_i32(cst),
-                    ));
+                if self.matcher.match_float64_constant(V::from_v_untagged(input), cst.p()) && is_int32_double(cst) {
+                    return V::from_v_word32_word_with_bits(
+                        rt::base_after!(
+                            self.asm::<AssemblerWasmInJSInliningReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceWasmInJSInliningReducer
+                        )
+                        .word32_constant_i32(rt::f64_to_i32(cst)),
+                    );
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::reduce_change_or_deopt::<
-            _,
-            _,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>,
-            AssemblerTurbolevEarlyLoweringReducer,
-            ChangeOrDeoptOp,
-            AssemblerTurbolevEarlyLoweringReducer,
-            GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>,
-            BlockOriginTrackingReducer,
-            ReducerBase<
-                GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>,
-            >,
-            (),
-        >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>,
-            input,
-            frame_state,
-            kind,
-            minus_zero_mode,
-            *feedback,
-        ))
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>::reduce_change_or_deopt::<V<Untagged>, V<EagerFrameState>>(self, input, frame_state, kind, minus_zero_mode, *feedback))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_convert(&self, input: V<Object>, from: ConvertOpKind, to: ConvertOpKind) -> V<Object> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            if matches!(to, ConvertOpKind::HeapObject) {
+                match self.asm::<AssemblerWasmInJSInliningReducer>().decide_object_is_smi(input) {
+                    IsSmiDecision::False => return input,
+                    IsSmiDecision::True => {
+                        return V::from_v_heap_number(
+                            rt::base_after!(
+                                self.asm::<AssemblerWasmInJSInliningReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceWasmInJSInliningReducer
+                            )
+                            .convert_int32_to_heap_number(
+                                rt::base_after!(
+                                    self.asm::<AssemblerWasmInJSInliningReducer>(),
+                                    AssemblerData,
+                                    AssemblerOpInterfaceWasmInJSInliningReducer
+                                )
+                                .untag_smi(V::cast(input)),
+                            ),
+                        );
+                    }
+                    IsSmiDecision::Unknown => {}
+                }
+            }
+            if matches!(to, ConvertOpKind::Smi)
+                && matches!(
+                    self.asm::<AssemblerWasmInJSInliningReducer>().decide_object_is_smi(input),
+                    IsSmiDecision::True
+                )
+            {
+                return input;
+            }
+        }
+        V::from_op_index(
+            UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>::reduce_convert::<
+                V<Object>,
+            >(self, input, from, to),
+        )
     }
 
     #[inline]
     pub unsafe fn reduce_object_is(
-        this: *mut Self,
+        &self,
         input: V<Object>,
         kind: ObjectIsOpKind,
         input_assumptions: ObjectIsOpInputAssumptions,
@@ -985,26 +423,23 @@ impl SimplifiedOptimizationReducer<MachineOptimizationReducerGraphEmitter> {
             }
             match kind {
                 ObjectIsOpKind::Smi => {
-                    match AssemblerTurbolevEarlyLoweringReducer::decide_object_is_smi(
-                        Self::asm::<AssemblerTurbolevEarlyLoweringReducer>(this),
-                        input,
-                    ) {
+                    match self.asm::<AssemblerWasmInJSInliningReducer>().decide_object_is_smi(input) {
                         IsSmiDecision::True => {
-                            return AssemblerOpInterfaceTurbolevEarlyLoweringReducer::word32_constant_i32(
-                                rt::base_after::<AssemblerData, _, _>(
-                                    Self::asm::<AssemblerTurbolevEarlyLoweringReducer>(this),
-                                ),
-                                1,
+                            return rt::base_after!(
+                                self.asm::<AssemblerWasmInJSInliningReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceWasmInJSInliningReducer
                             )
+                            .word32_constant_i32(1)
                             .base;
                         }
                         IsSmiDecision::False => {
-                            return AssemblerOpInterfaceTurbolevEarlyLoweringReducer::word32_constant_i32(
-                                rt::base_after::<AssemblerData, _, _>(
-                                    Self::asm::<AssemblerTurbolevEarlyLoweringReducer>(this),
-                                ),
-                                0,
+                            return rt::base_after!(
+                                self.asm::<AssemblerWasmInJSInliningReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceWasmInJSInliningReducer
                             )
+                            .word32_constant_i32(0)
                             .base;
                         }
                         IsSmiDecision::Unknown => {}
@@ -1025,17 +460,14 @@ impl SimplifiedOptimizationReducer<MachineOptimizationReducerGraphEmitter> {
                 | ObjectIsOpKind::Symbol
                 | ObjectIsOpKind::Undetectable
                 | ObjectIsOpKind::NonCallable => {
-                    match AssemblerTurbolevEarlyLoweringReducer::decide_object_is_smi(
-                        Self::asm::<AssemblerTurbolevEarlyLoweringReducer>(this),
-                        input,
-                    ) {
+                    match self.asm::<AssemblerWasmInJSInliningReducer>().decide_object_is_smi(input) {
                         IsSmiDecision::True => {
-                            return AssemblerOpInterfaceTurbolevEarlyLoweringReducer::word32_constant_i32(
-                                rt::base_after::<AssemblerData, _, _>(
-                                    Self::asm::<AssemblerTurbolevEarlyLoweringReducer>(this),
-                                ),
-                                0,
+                            return rt::base_after!(
+                                self.asm::<AssemblerWasmInJSInliningReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceWasmInJSInliningReducer
                             )
+                            .word32_constant_i32(0)
                             .base;
                         }
                         IsSmiDecision::False | IsSmiDecision::Unknown => {}
@@ -1045,17 +477,14 @@ impl SimplifiedOptimizationReducer<MachineOptimizationReducerGraphEmitter> {
                 | ObjectIsOpKind::NumberOrUndefined
                 | ObjectIsOpKind::NumberFitsInt32
                 | ObjectIsOpKind::NumberOrBigInt => {
-                    match AssemblerTurbolevEarlyLoweringReducer::decide_object_is_smi(
-                        Self::asm::<AssemblerTurbolevEarlyLoweringReducer>(this),
-                        input,
-                    ) {
+                    match self.asm::<AssemblerWasmInJSInliningReducer>().decide_object_is_smi(input) {
                         IsSmiDecision::True => {
-                            return AssemblerOpInterfaceTurbolevEarlyLoweringReducer::word32_constant_i32(
-                                rt::base_after::<AssemblerData, _, _>(
-                                    Self::asm::<AssemblerTurbolevEarlyLoweringReducer>(this),
-                                ),
-                                1,
+                            return rt::base_after!(
+                                self.asm::<AssemblerWasmInJSInliningReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceWasmInJSInliningReducer
                             )
+                            .word32_constant_i32(1)
                             .base;
                         }
                         IsSmiDecision::False | IsSmiDecision::Unknown => {}
@@ -1063,29 +492,14 @@ impl SimplifiedOptimizationReducer<MachineOptimizationReducerGraphEmitter> {
                 }
             }
         }
-        UniformReducerAdapter::reduce_object_is::<
-            _,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>,
-            AssemblerTurbolevEarlyLoweringReducer,
-            ObjectIsOp,
-            AssemblerTurbolevEarlyLoweringReducer,
-            GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>,
-            BlockOriginTrackingReducer,
-            ReducerBase<
-                GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>,
-            >,
-            (),
-        >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>,
-            input,
-            kind,
-            input_assumptions,
-        )
+        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>::reduce_object_is::<
+            V<Object>,
+        >(self, input, kind, input_assumptions)
     }
 
     #[inline]
     pub unsafe fn reduce_word_binop_deopt_on_overflow(
-        this: *mut Self,
+        &self,
         left: V<Word>,
         right: V<Word>,
         frame_state: V<EagerFrameState>,
@@ -1100,21 +514,15 @@ impl SimplifiedOptimizationReducer<MachineOptimizationReducerGraphEmitter> {
                 break 'no_change;
             }
             if WordBinopDeoptOnOverflowOp::is_commutative(kind)
-                && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(left))
-                && !(*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(right))
+                && self.matcher.is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(left))
+                && !self.matcher.is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(right))
             {
-                return AssemblerOpInterfaceTurbolevEarlyLoweringReducer::word_binop_deopt_on_overflow::<
-                    MachineOptimizationReducerGraphEmitter,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerTurbolevEarlyLoweringReducer>(this)),
-                    right,
-                    left,
-                    frame_state,
-                    kind,
-                    rep,
-                    feedback,
-                    mode,
-                );
+                return rt::base_after!(
+                    self.asm::<AssemblerWasmInJSInliningReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceWasmInJSInliningReducer
+                )
+                .word_binop_deopt_on_overflow(right, left, frame_state, kind, rep, feedback, mode);
             }
             // Trying to remove unnecessary checks for minus 0 in multiplications. Note
             // that the only way to get a -0 here is if we have a negative number
@@ -1123,16 +531,17 @@ impl SimplifiedOptimizationReducer<MachineOptimizationReducerGraphEmitter> {
                 && matches!(kind, WordBinopDeoptOnOverflowOpKind::SignedMul)
             {
                 let mut cst: i32 = 0;
-                if ((*(*this).matcher).match_integral_word32_constant_i32(V::from_v(left), &raw mut cst) && cst > 0)
-                    || ((*(*this).matcher).match_integral_word32_constant_i32(V::from_v(right), &raw mut cst)
-                        && cst > 0)
+                if (self.matcher.match_integral_word32_constant_i32(V::from_v(left), cst.p()) && cst > 0)
+                    || (self.matcher.match_integral_word32_constant_i32(V::from_v(right), cst.p()) && cst > 0)
                 {
                     // At least one side is strictly positive ==> this multiplication cannot
                     // produce -0.
-                    return AssemblerOpInterfaceTurbolevEarlyLoweringReducer::word_binop_deopt_on_overflow::<
-                        MachineOptimizationReducerGraphEmitter,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerTurbolevEarlyLoweringReducer>(this)),
+                    return rt::base_after!(
+                        self.asm::<AssemblerWasmInJSInliningReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceWasmInJSInliningReducer
+                    )
+                    .word_binop_deopt_on_overflow(
                         left,
                         right,
                         frame_state,
@@ -1147,28 +556,28 @@ impl SimplifiedOptimizationReducer<MachineOptimizationReducerGraphEmitter> {
             // optimization.
             if eq(rep.base.base, WordRepresentation::word32().base.base)
                 && matches!(kind, WordBinopDeoptOnOverflowOpKind::SignedAdd)
-                && (*(*this).matcher).match_integral_word32_constant_i32(V::from_v(right), &raw mut right_cst)
+                && self.matcher.match_integral_word32_constant_i32(V::from_v(right), right_cst.p())
             {
                 // (x + a) + b => x + (a + b) where a and b are constants and have the
                 // same sign.
-                let left_input = (*(*this).matcher).try_cast_op_mask_t::<WordBinopDeoptOnOverflowOp, { OP_MASK_T_MASK_1095216660735 }, { OpMaskT::<WordBinopDeoptOnOverflowOp, 0xff000000ff, 123>::VALUE }>(V::from_v(left));
+                let left_input = self.matcher.try_cast_op_mask_t::<WordBinopDeoptOnOverflowOp, { OP_MASK_T_MASK_1095216660735 }, { OpMaskT::<WordBinopDeoptOnOverflowOp, 0xff000000ff, 124>::VALUE }>(V::from_v(left));
                 if !left_input.is_null() {
                     let mut left_cst: i32 = 0;
-                    if (*(*this).matcher).match_integral_word32_constant_i32(
-                        V::from_v(WordBinopDeoptOnOverflowOp::right(left_input)),
-                        &raw mut left_cst,
-                    ) && (right_cst >= 0) == (left_cst >= 0)
+                    if self.matcher.match_integral_word32_constant_i32(V::from_v(left_input.right()), left_cst.p())
+                        && (right_cst >= 0) == (left_cst >= 0)
                     {
                         let mut left_plus_right: i32 = 0;
-                        let overflow = signed_add_overflow32(left_cst, right_cst, &raw mut left_plus_right);
+                        let overflow = signed_add_overflow32(left_cst, right_cst, left_plus_right.p());
                         if !overflow {
                             return V::from_op_index(
-                                AssemblerOpInterfaceTurbolevEarlyLoweringReducer::word32_signed_add_deopt_on_overflow(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                        AssemblerTurbolevEarlyLoweringReducer,
-                                    >(this)),
-                                    ConstOrV::<Word32, u32>::from_v(WordBinopDeoptOnOverflowOp::left(left_input)),
-                                    ConstOrV::new(left_plus_right as u32),
+                                rt::base_after!(
+                                    self.asm::<AssemblerWasmInJSInliningReducer>(),
+                                    AssemblerData,
+                                    AssemblerOpInterfaceWasmInJSInliningReducer
+                                )
+                                .word32_signed_add_deopt_on_overflow(
+                                    ConstOrV::from_v(left_input.left()),
+                                    <ConstOrV<Word32, u32>>::new(left_plus_right as u32),
                                     frame_state,
                                     feedback,
                                     CheckForMinusZeroMode::DontCheckForMinusZero,
@@ -1179,29 +588,492 @@ impl SimplifiedOptimizationReducer<MachineOptimizationReducerGraphEmitter> {
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::reduce_word_binop_deopt_on_overflow::<
-            _,
-            _,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>,
-            AssemblerTurbolevEarlyLoweringReducer,
-            GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>,
-            BlockOriginTrackingReducer,
-            ReducerBase<
-                GraphEmitter<StackBottom<AssemblerTurbolevEarlyLoweringReducer, List1RequiredOptimizationReducer>>,
-            >,
-            AssemblerTurbolevEarlyLoweringReducer,
-            WordBinopDeoptOnOverflowOp,
-            (),
-        >(
-            this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>,
-            left,
-            right,
-            frame_state,
-            kind,
-            rep,
-            feedback,
-            mode,
-        ))
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>::reduce_word_binop_deopt_on_overflow::<V<Word>, V<EagerFrameState>>(self, left, right, frame_state, kind, rep, feedback, mode))
+    }
+}
+
+impl SimplifiedOptimizationReducer<MachineOptimizationReducerGraphEmitter> {
+    #[inline]
+    pub unsafe fn construct(&self) {
+        MachineOptimizationReducerGraphEmitter::construct(self);
+        self.m().matcher = rt::base_after!(
+            self.asm::<AssemblerTurbolevEarlyLoweringReducer>(),
+            AssemblerData,
+            AssemblerOpInterfaceTurbolevEarlyLoweringReducer
+        )
+        .matcher();
+    }
+
+    #[inline]
+    pub unsafe fn destroy(&self) { MachineOptimizationReducerGraphEmitter::destroy(self); }
+
+    #[inline]
+    pub unsafe fn reduce_truncate_js_primitive_to_untagged(
+        &self,
+        input: V<JSPrimitive>,
+        kind: TruncateJSPrimitiveToUntaggedOpUntaggedKind,
+        input_assumptions: TruncateJSPrimitiveToUntaggedOpInputAssumptions,
+    ) -> V<Untagged> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            let convert = self.matcher.try_cast::<ConvertUntaggedToJSPrimitiveOp, { OperationT::<ConvertUntaggedToJSPrimitiveOp>::OPCODE as u8 }>(V::from_v_js_primitive(input));
+            if !convert.is_null() {
+                match convert.kind {
+                    ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::HeapNumber
+                    | ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::HeapNumberOrUndefined
+                    | ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Number => {
+                        if matches!(input_assumptions, TruncateJSPrimitiveToUntaggedOpInputAssumptions::NumberOrOddball)
+                        {
+                            // There is an unnecessary convertion to JSPrimitive. We'll bypass
+                            // it and simply to an untagged conversion/truncation.
+                            match multi::<
+                                _,
+                                _,
+                                MultiSwitchIntegral<TruncateJSPrimitiveToUntaggedOpUntaggedKind, 4>,
+                                { MAX_VALUE },
+                                MultiSwitch<RegisterRepresentation>,
+                            >(convert.input_rep, kind)
+                            {
+                                3 => {
+                                    return V::from_v_word32_word_with_bits(
+                                        rt::base_after!(
+                                            self.asm::<AssemblerTurbolevEarlyLoweringReducer>(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceTurbolevEarlyLoweringReducer
+                                        )
+                                        .js_truncate_float64_to_word32(ConstOrV::from_v(convert.input::<Float64>())),
+                                    );
+                                }
+                                _ => {
+                                    // TODO(dmercadier): support more cases.
+                                }
+                            }
+                        }
+                        if matches!(
+                            convert.input_interpretation,
+                            ConvertUntaggedToJSPrimitiveOpInputInterpretation::Signed
+                        ) && eq(convert.input_rep.base, RegisterRepresentation::word32().base)
+                            && matches!(kind, TruncateJSPrimitiveToUntaggedOpUntaggedKind::Int32)
+                        {
+                            // Signed conversion from Word32 to Number and back to Word32 can be
+                            // completely replaced with the original input.
+                            return V::from_v_word32_word_with_bits(convert.input::<Word32>());
+                        }
+                        // When converting to a single bit, signedness doesn't matter.
+                        if eq(convert.input_rep.base, RegisterRepresentation::word32().base)
+                            && matches!(kind, TruncateJSPrimitiveToUntaggedOpUntaggedKind::Bit)
+                        {
+                            return V::from_v_word32_word_with_bits(
+                                rt::base_after!(
+                                    self.asm::<AssemblerTurbolevEarlyLoweringReducer>(),
+                                    AssemblerData,
+                                    AssemblerOpInterfaceTurbolevEarlyLoweringReducer
+                                )
+                                .word32_select(
+                                    ConstOrV::from_v(
+                                        rt::base_after!(
+                                            self.asm::<AssemblerTurbolevEarlyLoweringReducer>(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceTurbolevEarlyLoweringReducer
+                                        )
+                                        .word32_equal(
+                                            ConstOrV::from_v(convert.input::<Word32>()),
+                                            <ConstOrV<Word32, u32>>::new(0),
+                                        ),
+                                    ),
+                                    <ConstOrV<Word32, u32>>::new(0),
+                                    <ConstOrV<Word32, u32>>::new(1),
+                                ),
+                            );
+                        }
+                    }
+                    ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Smi => {
+                        if eq(convert.input_rep.base, RegisterRepresentation::word32().base)
+                            && matches!(kind, TruncateJSPrimitiveToUntaggedOpUntaggedKind::Int32)
+                        {
+                            return V::from_v_word32_word_with_bits(convert.input::<Word32>());
+                        }
+                    }
+                    ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::BigInt
+                    | ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Boolean
+                    | ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::String => {}
+                }
+            }
+            let mut cst = Handle_2::<HeapObject>::new();
+            if matches!(kind, TruncateJSPrimitiveToUntaggedOpUntaggedKind::Int32)
+                && self.matcher.match_heap_constant(V::from_v_js_primitive(input), cst.p())
+            {
+                let mut optimized_out = <Tagged<OptimizedOut>>::new();
+                if try_cast::<
+                    OptimizedOut,
+                    HeapObject,
+                    _,
+                    _,
+                    CastTraitsImpl<OptimizedOut>,
+                    CastTraitsOptimizedOut,
+                    (),
+                    _,
+                    CastTraitsOptimizedOut,
+                    (),
+                    _,
+                    _,
+                    _,
+                    _,
+                >(cst.deref_heap_object(), optimized_out.p())
+                {
+                    // OptimizedOut happens in dead code, so this truncation doesn't matter.
+                    return V::from_v_word32_word_with_bits(
+                        rt::base_after!(
+                            self.asm::<AssemblerTurbolevEarlyLoweringReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceTurbolevEarlyLoweringReducer
+                        )
+                        .word32_constant_i32(0),
+                    );
+                } else {
+                    let mut hole = <Tagged<TheHole>>::new();
+                    if try_cast::<
+                        TheHole,
+                        HeapObject,
+                        _,
+                        _,
+                        CastTraitsImpl<TheHole>,
+                        CastTraitsTheHole,
+                        (),
+                        _,
+                        CastTraitsTheHole,
+                        (),
+                        _,
+                        _,
+                        _,
+                        _,
+                    >(cst.deref_heap_object(), hole.p())
+                    {
+                        // Holes are allowed for InputAssumptions::NumberOrOddballOrHole.
+                        // Hole->Undefined->nan->0.
+                        return V::from_v_word32_word_with_bits(
+                            rt::base_after!(
+                                self.asm::<AssemblerTurbolevEarlyLoweringReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceTurbolevEarlyLoweringReducer
+                            )
+                            .word32_constant_i32(0),
+                        );
+                    } else {
+                        let mut heap_number = <Tagged<HeapNumber>>::new();
+                        if try_cast::<
+                            HeapNumber,
+                            HeapObject,
+                            _,
+                            _,
+                            CastTraitsImpl<HeapNumber>,
+                            CastTraitsHeapNumber,
+                            (),
+                            _,
+                            CastTraitsHeapNumber,
+                            (),
+                            _,
+                            _,
+                            _,
+                            _,
+                        >(cst.deref_heap_object(), heap_number.p())
+                        {
+                            return V::from_v_word32_word_with_bits(
+                                rt::base_after!(
+                                    self.asm::<AssemblerTurbolevEarlyLoweringReducer>(),
+                                    AssemblerData,
+                                    AssemblerOpInterfaceTurbolevEarlyLoweringReducer
+                                )
+                                .word32_constant_i32(double_to_int32(heap_number.value())),
+                            );
+                        } else {
+                            let mut oddball = <Tagged<Oddball>>::new();
+                            if try_cast::<
+                                Oddball,
+                                HeapObject,
+                                _,
+                                _,
+                                CastTraitsImpl<Oddball>,
+                                CastTraitsOddball,
+                                (),
+                                _,
+                                CastTraitsOddball,
+                                (),
+                                _,
+                                _,
+                                _,
+                                _,
+                            >(cst.deref_heap_object(), oddball.p())
+                            {
+                                return V::from_v_word32_word_with_bits(
+                                    rt::base_after!(
+                                        self.asm::<AssemblerTurbolevEarlyLoweringReducer>(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceTurbolevEarlyLoweringReducer
+                                    )
+                                    .word32_constant_i32(double_to_int32(oddball.to_number_raw())),
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>::reduce_truncate_js_primitive_to_untagged::<V<JSPrimitive>>(self, input, kind, input_assumptions))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_truncate_js_primitive_to_word32_or_deopt(
+        &self,
+        input: V<JSPrimitive>,
+        frame_state: V<EagerFrameState>,
+        input_requirement: ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
+        feedback: Ptr<FeedbackSource>,
+    ) -> V<Word32> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            // Fold truncate_js_primitive_to_word32_or_deopt(convert_untagged_to_js_primitive(x))
+            // -> x if the conversion kinds are compatible.
+            let convert = self.matcher.try_cast::<ConvertUntaggedToJSPrimitiveOp, { OperationT::<ConvertUntaggedToJSPrimitiveOp>::OPCODE as u8 }>(V::from_v_js_primitive(input));
+            if !convert.is_null() {
+                let is_valid_conversion: bool =
+                    if matches!(input_requirement, ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind::Smi) {
+                        matches!(convert.kind, ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Smi)
+                    } else {
+                        eq_4(
+                            convert.kind,
+                            any_of::<
+                                tuple<
+                                    Ptr<ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind>,
+                                    Ptr<ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind>,
+                                    Ptr<ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind>,
+                                >,
+                            >::new(
+                                Ptr::to(&mut ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Smi),
+                                Ptr::to(&mut ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Number),
+                                Ptr::to(&mut ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::HeapNumber),
+                            ),
+                        )
+                    };
+                if is_valid_conversion && eq(convert.input_rep.base, RegisterRepresentation::word32().base) {
+                    return convert.input::<Word32>();
+                }
+            }
+        }
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>::reduce_truncate_js_primitive_to_word32_or_deopt::<V<JSPrimitive>, V<EagerFrameState>>(self, input, frame_state, input_requirement, *feedback))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_change_or_deopt(
+        &self,
+        input: V<Untagged>,
+        frame_state: V<EagerFrameState>,
+        kind: ChangeOrDeoptOpKind,
+        minus_zero_mode: CheckForMinusZeroMode,
+        feedback: Ptr<FeedbackSource>,
+    ) -> V<Untagged> {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            if matches!(kind, ChangeOrDeoptOpKind::Float64ToInt32) {
+                let mut cst = 0.0f64;
+                if self.matcher.match_float64_constant(V::from_v_untagged(input), cst.p()) && is_int32_double(cst) {
+                    return V::from_v_word32_word_with_bits(
+                        rt::base_after!(
+                            self.asm::<AssemblerTurbolevEarlyLoweringReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceTurbolevEarlyLoweringReducer
+                        )
+                        .word32_constant_i32(rt::f64_to_i32(cst)),
+                    );
+                }
+            }
+        }
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>::reduce_change_or_deopt::<V<Untagged>, V<EagerFrameState>>(self, input, frame_state, kind, minus_zero_mode, *feedback))
+    }
+
+    #[inline]
+    pub unsafe fn reduce_object_is(
+        &self,
+        input: V<Object>,
+        kind: ObjectIsOpKind,
+        input_assumptions: ObjectIsOpInputAssumptions,
+    ) -> OpIndex {
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            match kind {
+                ObjectIsOpKind::Smi => {
+                    match self.asm::<AssemblerTurbolevEarlyLoweringReducer>().decide_object_is_smi(input) {
+                        IsSmiDecision::True => {
+                            return rt::base_after!(
+                                self.asm::<AssemblerTurbolevEarlyLoweringReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceTurbolevEarlyLoweringReducer
+                            )
+                            .word32_constant_i32(1)
+                            .base;
+                        }
+                        IsSmiDecision::False => {
+                            return rt::base_after!(
+                                self.asm::<AssemblerTurbolevEarlyLoweringReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceTurbolevEarlyLoweringReducer
+                            )
+                            .word32_constant_i32(0)
+                            .base;
+                        }
+                        IsSmiDecision::Unknown => {}
+                    }
+                }
+                ObjectIsOpKind::ArrayBufferView
+                | ObjectIsOpKind::BigInt
+                | ObjectIsOpKind::BigInt64
+                | ObjectIsOpKind::Callable
+                | ObjectIsOpKind::Constructor
+                | ObjectIsOpKind::DetectableCallable
+                | ObjectIsOpKind::InternalizedString
+                | ObjectIsOpKind::Receiver
+                | ObjectIsOpKind::ReceiverOrNullOrUndefined
+                | ObjectIsOpKind::String
+                | ObjectIsOpKind::StringOrStringWrapper
+                | ObjectIsOpKind::StringOrOddball
+                | ObjectIsOpKind::Symbol
+                | ObjectIsOpKind::Undetectable
+                | ObjectIsOpKind::NonCallable => {
+                    match self.asm::<AssemblerTurbolevEarlyLoweringReducer>().decide_object_is_smi(input) {
+                        IsSmiDecision::True => {
+                            return rt::base_after!(
+                                self.asm::<AssemblerTurbolevEarlyLoweringReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceTurbolevEarlyLoweringReducer
+                            )
+                            .word32_constant_i32(0)
+                            .base;
+                        }
+                        IsSmiDecision::False | IsSmiDecision::Unknown => {}
+                    }
+                }
+                ObjectIsOpKind::Number
+                | ObjectIsOpKind::NumberOrUndefined
+                | ObjectIsOpKind::NumberFitsInt32
+                | ObjectIsOpKind::NumberOrBigInt => {
+                    match self.asm::<AssemblerTurbolevEarlyLoweringReducer>().decide_object_is_smi(input) {
+                        IsSmiDecision::True => {
+                            return rt::base_after!(
+                                self.asm::<AssemblerTurbolevEarlyLoweringReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceTurbolevEarlyLoweringReducer
+                            )
+                            .word32_constant_i32(1)
+                            .base;
+                        }
+                        IsSmiDecision::False | IsSmiDecision::Unknown => {}
+                    }
+                }
+            }
+        }
+        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>::reduce_object_is::<V<Object>>(self, input, kind, input_assumptions)
+    }
+
+    #[inline]
+    pub unsafe fn reduce_word_binop_deopt_on_overflow(
+        &self,
+        left: V<Word>,
+        right: V<Word>,
+        frame_state: V<EagerFrameState>,
+        kind: WordBinopDeoptOnOverflowOpKind,
+        rep: WordRepresentation,
+        feedback: FeedbackSource,
+        mode: CheckForMinusZeroMode,
+    ) -> V<Word> {
+        let mut right_cst: i32 = 0;
+        'no_change: {
+            if should_skip_optimization_step() {
+                break 'no_change;
+            }
+            if WordBinopDeoptOnOverflowOp::is_commutative(kind)
+                && self.matcher.is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(left))
+                && !self.matcher.is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(right))
+            {
+                return rt::base_after!(
+                    self.asm::<AssemblerTurbolevEarlyLoweringReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceTurbolevEarlyLoweringReducer
+                )
+                .word_binop_deopt_on_overflow(right, left, frame_state, kind, rep, feedback, mode);
+            }
+            // Trying to remove unnecessary checks for minus 0 in multiplications. Note
+            // that the only way to get a -0 here is if we have a negative number
+            // multiplied by 0.
+            if matches!(mode, CheckForMinusZeroMode::CheckForMinusZero)
+                && matches!(kind, WordBinopDeoptOnOverflowOpKind::SignedMul)
+            {
+                let mut cst: i32 = 0;
+                if (self.matcher.match_integral_word32_constant_i32(V::from_v(left), cst.p()) && cst > 0)
+                    || (self.matcher.match_integral_word32_constant_i32(V::from_v(right), cst.p()) && cst > 0)
+                {
+                    // At least one side is strictly positive ==> this multiplication cannot
+                    // produce -0.
+                    return rt::base_after!(
+                        self.asm::<AssemblerTurbolevEarlyLoweringReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceTurbolevEarlyLoweringReducer
+                    )
+                    .word_binop_deopt_on_overflow(
+                        left,
+                        right,
+                        frame_state,
+                        kind,
+                        rep,
+                        feedback,
+                        CheckForMinusZeroMode::DontCheckForMinusZero,
+                    );
+                }
+            }
+            // TODO(dmercadier): consider also supporting Word64 rep for this
+            // optimization.
+            if eq(rep.base.base, WordRepresentation::word32().base.base)
+                && matches!(kind, WordBinopDeoptOnOverflowOpKind::SignedAdd)
+                && self.matcher.match_integral_word32_constant_i32(V::from_v(right), right_cst.p())
+            {
+                // (x + a) + b => x + (a + b) where a and b are constants and have the
+                // same sign.
+                let left_input = self.matcher.try_cast_op_mask_t::<WordBinopDeoptOnOverflowOp, { OP_MASK_T_MASK_1095216660735 }, { OpMaskT::<WordBinopDeoptOnOverflowOp, 0xff000000ff, 124>::VALUE }>(V::from_v(left));
+                if !left_input.is_null() {
+                    let mut left_cst: i32 = 0;
+                    if self.matcher.match_integral_word32_constant_i32(V::from_v(left_input.right()), left_cst.p())
+                        && (right_cst >= 0) == (left_cst >= 0)
+                    {
+                        let mut left_plus_right: i32 = 0;
+                        let overflow = signed_add_overflow32(left_cst, right_cst, left_plus_right.p());
+                        if !overflow {
+                            return V::from_op_index(
+                                rt::base_after!(
+                                    self.asm::<AssemblerTurbolevEarlyLoweringReducer>(),
+                                    AssemblerData,
+                                    AssemblerOpInterfaceTurbolevEarlyLoweringReducer
+                                )
+                                .word32_signed_add_deopt_on_overflow(
+                                    ConstOrV::from_v(left_input.left()),
+                                    <ConstOrV<Word32, u32>>::new(left_plus_right as u32),
+                                    frame_state,
+                                    feedback,
+                                    CheckForMinusZeroMode::DontCheckForMinusZero,
+                                ),
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        V::from_op_index(UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceTurbolevEarlyLoweringReducer>>::reduce_word_binop_deopt_on_overflow::<V<Word>, V<EagerFrameState>>(self, left, right, frame_state, kind, rep, feedback, mode))
     }
 }
 
@@ -1213,8 +1085,28 @@ impl
     >
 {
     #[inline]
+    pub unsafe fn construct(&self) {
+        VariableReducer::<
+            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>>,
+        >::construct_assembler_emit_projection_reducer(self);
+        self.m().matcher = rt::base_after!(
+            self.asm::<AssemblerSimplifiedOptimizationReducer>(),
+            AssemblerData,
+            AssemblerOpInterfaceSimplifiedOptimizationReducer
+        )
+        .matcher();
+    }
+
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        VariableReducer::<
+            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>>,
+        >::destroy(self);
+    }
+
+    #[inline]
     pub unsafe fn reduce_truncate_js_primitive_to_untagged(
-        this: *mut Self,
+        &self,
         input: V<JSPrimitive>,
         kind: TruncateJSPrimitiveToUntaggedOpUntaggedKind,
         input_assumptions: TruncateJSPrimitiveToUntaggedOpInputAssumptions,
@@ -1223,9 +1115,9 @@ impl
             if should_skip_optimization_step() {
                 break 'no_change;
             }
-            let convert = (*(*this).matcher).try_cast::<ConvertUntaggedToJSPrimitiveOp, { OperationT::<ConvertUntaggedToJSPrimitiveOp>::OPCODE as u8 }>(V::from_v(input));
+            let convert = self.matcher.try_cast::<ConvertUntaggedToJSPrimitiveOp, { OperationT::<ConvertUntaggedToJSPrimitiveOp>::OPCODE as u8 }>(V::from_v_js_primitive(input));
             if !convert.is_null() {
-                match (*convert).kind {
+                match convert.kind {
                     ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::HeapNumber
                     | ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::HeapNumberOrUndefined
                     | ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Number => {
@@ -1239,49 +1131,66 @@ impl
                                 MultiSwitchIntegral<TruncateJSPrimitiveToUntaggedOpUntaggedKind, 4>,
                                 { MAX_VALUE },
                                 MultiSwitch<RegisterRepresentation>,
-                            >((*convert).input_rep, kind)
+                            >(convert.input_rep, kind)
                             {
-                                3 => return V::from_v(
-                                    AssemblerOpInterfaceSimplifiedOptimizationReducer::js_truncate_float64_to_word32(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                            AssemblerSimplifiedOptimizationReducer,
-                                        >(
-                                            this
-                                        )),
-                                        ConstOrV::<Float64, f64>::from_v(ConvertUntaggedToJSPrimitiveOp::input::<
-                                            Float64,
-                                        >(
-                                            convert
-                                        )),
-                                    ),
-                                ),
+                                3 => {
+                                    return V::from_v_word32_word_with_bits(
+                                        rt::base_after!(
+                                            self.asm::<AssemblerSimplifiedOptimizationReducer>(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceSimplifiedOptimizationReducer
+                                        )
+                                        .js_truncate_float64_to_word32(ConstOrV::from_v(convert.input::<Float64>())),
+                                    );
+                                }
                                 _ => {
                                     // TODO(dmercadier): support more cases.
                                 }
                             }
                         }
                         if matches!(
-                            (*convert).input_interpretation,
+                            convert.input_interpretation,
                             ConvertUntaggedToJSPrimitiveOpInputInterpretation::Signed
-                        ) && eq((*convert).input_rep.base, RegisterRepresentation::word32().base)
+                        ) && eq(convert.input_rep.base, RegisterRepresentation::word32().base)
                             && matches!(kind, TruncateJSPrimitiveToUntaggedOpUntaggedKind::Int32)
                         {
                             // Signed conversion from Word32 to Number and back to Word32 can be
                             // completely replaced with the original input.
-                            return V::from_v(ConvertUntaggedToJSPrimitiveOp::input::<Word32>(convert));
+                            return V::from_v_word32_word_with_bits(convert.input::<Word32>());
                         }
                         // When converting to a single bit, signedness doesn't matter.
-                        if eq((*convert).input_rep.base, RegisterRepresentation::word32().base)
+                        if eq(convert.input_rep.base, RegisterRepresentation::word32().base)
                             && matches!(kind, TruncateJSPrimitiveToUntaggedOpUntaggedKind::Bit)
                         {
-                            return V::from_v(AssemblerOpInterfaceSimplifiedOptimizationReducer::word32_select_2::<SimplifiedOptimizationReducer<VariableReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>>>>, ExplicitTruncationReducer, (), (), (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSimplifiedOptimizationReducer>(this)), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceSimplifiedOptimizationReducer::word32_equal_value_numbering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSimplifiedOptimizationReducer>(this)), ConstOrV::<Word32, u32>::from_v(ConvertUntaggedToJSPrimitiveOp::input::<Word32>(convert)), ConstOrV::new(0))), ConstOrV::new(0), ConstOrV::new(1)));
+                            return V::from_v_word32_word_with_bits(
+                                rt::base_after!(
+                                    self.asm::<AssemblerSimplifiedOptimizationReducer>(),
+                                    AssemblerData,
+                                    AssemblerOpInterfaceSimplifiedOptimizationReducer
+                                )
+                                .word32_select(
+                                    ConstOrV::from_v(
+                                        rt::base_after!(
+                                            self.asm::<AssemblerSimplifiedOptimizationReducer>(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceSimplifiedOptimizationReducer
+                                        )
+                                        .word32_equal(
+                                            ConstOrV::from_v(convert.input::<Word32>()),
+                                            <ConstOrV<Word32, u32>>::new(0),
+                                        ),
+                                    ),
+                                    <ConstOrV<Word32, u32>>::new(0),
+                                    <ConstOrV<Word32, u32>>::new(1),
+                                ),
+                            );
                         }
                     }
                     ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Smi => {
-                        if eq((*convert).input_rep.base, RegisterRepresentation::word32().base)
+                        if eq(convert.input_rep.base, RegisterRepresentation::word32().base)
                             && matches!(kind, TruncateJSPrimitiveToUntaggedOpUntaggedKind::Int32)
                         {
-                            return V::from_v(ConvertUntaggedToJSPrimitiveOp::input::<Word32>(convert));
+                            return V::from_v_word32_word_with_bits(convert.input::<Word32>());
                         }
                     }
                     ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::BigInt
@@ -1289,60 +1198,119 @@ impl
                     | ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::String => {}
                 }
             }
-            let mut cst = Handle::<HeapObject>::new();
+            let mut cst = Handle_2::<HeapObject>::new();
             if matches!(kind, TruncateJSPrimitiveToUntaggedOpUntaggedKind::Int32)
-                && (*(*this).matcher).match_heap_constant(V::from_v(input), &raw mut cst)
+                && self.matcher.match_heap_constant(V::from_v_js_primitive(input), cst.p())
             {
                 let mut optimized_out = <Tagged<OptimizedOut>>::new();
-                if try_cast::<OptimizedOut, _, _, _, _, _, _, _, _, _, _>(
-                    cst.deref_heap_object(),
-                    &raw mut optimized_out,
-                ) {
+                if try_cast::<
+                    OptimizedOut,
+                    HeapObject,
+                    _,
+                    _,
+                    CastTraitsImpl<OptimizedOut>,
+                    CastTraitsOptimizedOut,
+                    (),
+                    _,
+                    CastTraitsOptimizedOut,
+                    (),
+                    _,
+                    _,
+                    _,
+                    _,
+                >(cst.deref_heap_object(), optimized_out.p())
+                {
                     // OptimizedOut happens in dead code, so this truncation doesn't matter.
-                    return V::from_v(AssemblerOpInterfaceSimplifiedOptimizationReducer::word32_constant_i32(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSimplifiedOptimizationReducer>(
-                            this,
-                        )),
-                        0,
-                    ));
+                    return V::from_v_word32_word_with_bits(
+                        rt::base_after!(
+                            self.asm::<AssemblerSimplifiedOptimizationReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceSimplifiedOptimizationReducer
+                        )
+                        .word32_constant_i32(0),
+                    );
                 } else {
                     let mut hole = <Tagged<TheHole>>::new();
-                    if try_cast::<TheHole, _, _, _, _, _, _, _, _, _, _>(cst.deref_heap_object(), &raw mut hole) {
+                    if try_cast::<
+                        TheHole,
+                        HeapObject,
+                        _,
+                        _,
+                        CastTraitsImpl<TheHole>,
+                        CastTraitsTheHole,
+                        (),
+                        _,
+                        CastTraitsTheHole,
+                        (),
+                        _,
+                        _,
+                        _,
+                        _,
+                    >(cst.deref_heap_object(), hole.p())
+                    {
                         // Holes are allowed for InputAssumptions::NumberOrOddballOrHole.
                         // Hole->Undefined->nan->0.
-                        return V::from_v(AssemblerOpInterfaceSimplifiedOptimizationReducer::word32_constant_i32(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSimplifiedOptimizationReducer>(
-                                this,
-                            )),
-                            0,
-                        ));
+                        return V::from_v_word32_word_with_bits(
+                            rt::base_after!(
+                                self.asm::<AssemblerSimplifiedOptimizationReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceSimplifiedOptimizationReducer
+                            )
+                            .word32_constant_i32(0),
+                        );
                     } else {
                         let mut heap_number = <Tagged<HeapNumber>>::new();
-                        if try_cast::<HeapNumber, HeapObject, _, _, _, _, _, _, _, _, _>(
-                            cst.deref_heap_object(),
-                            &raw mut heap_number,
-                        ) {
-                            return V::from_v(AssemblerOpInterfaceSimplifiedOptimizationReducer::word32_constant_i32(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                    AssemblerSimplifiedOptimizationReducer,
-                                >(this)),
-                                double_to_int32(HeapNumber::value(heap_number.arrow())),
-                            ));
+                        if try_cast::<
+                            HeapNumber,
+                            HeapObject,
+                            _,
+                            _,
+                            CastTraitsImpl<HeapNumber>,
+                            CastTraitsHeapNumber,
+                            (),
+                            _,
+                            CastTraitsHeapNumber,
+                            (),
+                            _,
+                            _,
+                            _,
+                            _,
+                        >(cst.deref_heap_object(), heap_number.p())
+                        {
+                            return V::from_v_word32_word_with_bits(
+                                rt::base_after!(
+                                    self.asm::<AssemblerSimplifiedOptimizationReducer>(),
+                                    AssemblerData,
+                                    AssemblerOpInterfaceSimplifiedOptimizationReducer
+                                )
+                                .word32_constant_i32(double_to_int32(heap_number.value())),
+                            );
                         } else {
                             let mut oddball = <Tagged<Oddball>>::new();
-                            if try_cast::<Oddball, _, _, _, _, _, _, _, _, _, _>(
-                                cst.deref_heap_object(),
-                                &raw mut oddball,
-                            ) {
-                                return V::from_v(
-                                    AssemblerOpInterfaceSimplifiedOptimizationReducer::word32_constant_i32(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                            AssemblerSimplifiedOptimizationReducer,
-                                        >(
-                                            this
-                                        )),
-                                        double_to_int32(Oddball::to_number_raw(oddball.arrow())),
-                                    ),
+                            if try_cast::<
+                                Oddball,
+                                HeapObject,
+                                _,
+                                _,
+                                CastTraitsImpl<Oddball>,
+                                CastTraitsOddball,
+                                (),
+                                _,
+                                CastTraitsOddball,
+                                (),
+                                _,
+                                _,
+                                _,
+                                _,
+                            >(cst.deref_heap_object(), oddball.p())
+                            {
+                                return V::from_v_word32_word_with_bits(
+                                    rt::base_after!(
+                                        self.asm::<AssemblerSimplifiedOptimizationReducer>(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceSimplifiedOptimizationReducer
+                                    )
+                                    .word32_constant_i32(double_to_int32(oddball.to_number_raw())),
                                 );
                             }
                         }
@@ -1350,33 +1318,20 @@ impl
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::reduce_truncate_js_primitive_to_untagged::<
-            _,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>>,
-            AssemblerSimplifiedOptimizationReducer,
-            TruncateJSPrimitiveToUntaggedOp,
-            AssemblerSimplifiedOptimizationReducer,
-            GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>,
-            GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>>,
-            (),
-        >(
-            this as *mut UniformReducerAdapter<
-                ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>,
-            >,
-            input,
-            kind,
-            input_assumptions,
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>,
+        >::reduce_truncate_js_primitive_to_untagged::<V<JSPrimitive>>(
+            self, input, kind, input_assumptions
         ))
     }
 
     #[inline]
     pub unsafe fn reduce_truncate_js_primitive_to_word32_or_deopt(
-        this: *mut Self,
+        &self,
         input: V<JSPrimitive>,
         frame_state: V<EagerFrameState>,
         input_requirement: ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind,
-        feedback: *const FeedbackSource,
+        feedback: Ptr<FeedbackSource>,
     ) -> V<Word32> {
         'no_change: {
             if should_skip_optimization_step() {
@@ -1384,48 +1339,36 @@ impl
             }
             // Fold truncate_js_primitive_to_word32_or_deopt(convert_untagged_to_js_primitive(x))
             // -> x if the conversion kinds are compatible.
-            let convert = (*(*this).matcher).try_cast::<ConvertUntaggedToJSPrimitiveOp, { OperationT::<ConvertUntaggedToJSPrimitiveOp>::OPCODE as u8 }>(V::from_v(input));
+            let convert = self.matcher.try_cast::<ConvertUntaggedToJSPrimitiveOp, { OperationT::<ConvertUntaggedToJSPrimitiveOp>::OPCODE as u8 }>(V::from_v_js_primitive(input));
             if !convert.is_null() {
                 let is_valid_conversion: bool =
                     if matches!(input_requirement, ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind::Smi) {
-                        matches!((*convert).kind, ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Smi)
+                        matches!(convert.kind, ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Smi)
                     } else {
                         eq_4(
-                            (*convert).kind,
+                            convert.kind,
                             any_of::<
                                 tuple<
-                                    *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-                                    *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
-                                    *const ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
+                                    Ptr<ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind>,
+                                    Ptr<ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind>,
+                                    Ptr<ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind>,
                                 >,
                             >::new(
-                                &ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Smi,
-                                &ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Number,
-                                &ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::HeapNumber,
+                                Ptr::to(&mut ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Smi),
+                                Ptr::to(&mut ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Number),
+                                Ptr::to(&mut ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::HeapNumber),
                             ),
                         )
                     };
-                if is_valid_conversion && eq((*convert).input_rep.base, RegisterRepresentation::word32().base) {
-                    return ConvertUntaggedToJSPrimitiveOp::input::<Word32>(convert);
+                if is_valid_conversion && eq(convert.input_rep.base, RegisterRepresentation::word32().base) {
+                    return convert.input::<Word32>();
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::reduce_truncate_js_primitive_to_word32_or_deopt::<
-            _,
-            _,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>>,
-            AssemblerSimplifiedOptimizationReducer,
-            TruncateJSPrimitiveToWord32OrDeoptOp,
-            TruncateJSPrimitiveToWord32OrDeoptOp,
-            AssemblerSimplifiedOptimizationReducer,
-            GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>,
-            GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>,
-            (),
-            ReducerBase<GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>>,
-        >(
-            this as *mut UniformReducerAdapter<
-                ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>,
-            >,
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>,
+        >::reduce_truncate_js_primitive_to_word32_or_deopt::<V<JSPrimitive>, V<EagerFrameState>>(
+            self,
             input,
             frame_state,
             input_requirement,
@@ -1435,12 +1378,12 @@ impl
 
     #[inline]
     pub unsafe fn reduce_change_or_deopt(
-        this: *mut Self,
+        &self,
         input: V<Untagged>,
         frame_state: V<EagerFrameState>,
         kind: ChangeOrDeoptOpKind,
         minus_zero_mode: CheckForMinusZeroMode,
-        feedback: *const FeedbackSource,
+        feedback: Ptr<FeedbackSource>,
     ) -> V<Untagged> {
         'no_change: {
             if should_skip_optimization_step() {
@@ -1448,31 +1391,22 @@ impl
             }
             if matches!(kind, ChangeOrDeoptOpKind::Float64ToInt32) {
                 let mut cst = 0.0f64;
-                if (*(*this).matcher).match_float64_constant(V::from_v(input), &raw mut cst) && is_int32_double(cst) {
-                    return V::from_v(AssemblerOpInterfaceSimplifiedOptimizationReducer::word32_constant_i32(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSimplifiedOptimizationReducer>(
-                            this,
-                        )),
-                        rt::f64_to_i32(cst),
-                    ));
+                if self.matcher.match_float64_constant(V::from_v_untagged(input), cst.p()) && is_int32_double(cst) {
+                    return V::from_v_word32_word_with_bits(
+                        rt::base_after!(
+                            self.asm::<AssemblerSimplifiedOptimizationReducer>(),
+                            AssemblerData,
+                            AssemblerOpInterfaceSimplifiedOptimizationReducer
+                        )
+                        .word32_constant_i32(rt::f64_to_i32(cst)),
+                    );
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::reduce_change_or_deopt::<
-            _,
-            _,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>>,
-            AssemblerSimplifiedOptimizationReducer,
-            ChangeOrDeoptOp,
-            AssemblerSimplifiedOptimizationReducer,
-            GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>,
-            GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>>,
-            (),
-        >(
-            this as *mut UniformReducerAdapter<
-                ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>,
-            >,
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>,
+        >::reduce_change_or_deopt::<V<Untagged>, V<EagerFrameState>>(
+            self,
             input,
             frame_state,
             kind,
@@ -1482,65 +1416,28 @@ impl
     }
 
     #[inline]
-    pub unsafe fn reduce_convert(
-        this: *mut Self,
-        input: V<Object>,
-        from: ConvertOpKind,
-        to: ConvertOpKind,
-    ) -> V<Object> {
+    pub unsafe fn reduce_convert(&self, input: V<Object>, from: ConvertOpKind, to: ConvertOpKind) -> V<Object> {
         'no_change: {
             if should_skip_optimization_step() {
                 break 'no_change;
             }
             if matches!(to, ConvertOpKind::HeapObject) {
-                match AssemblerSimplifiedOptimizationReducer::decide_object_is_smi(
-                    Self::asm::<AssemblerSimplifiedOptimizationReducer>(this),
-                    input,
-                ) {
+                match self.asm::<AssemblerSimplifiedOptimizationReducer>().decide_object_is_smi(input) {
                     IsSmiDecision::False => return input,
                     IsSmiDecision::True => {
-                        return V::from_v(
-                            AssemblerOpInterfaceSimplifiedOptimizationReducer::convert_int32_to_heap_number::<
-                                SimplifiedOptimizationReducer<
-                                    VariableReducer<
-                                        EmitProjectionReducer<
-                                            ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>,
-                                        >,
-                                    >,
-                                >,
-                                ExplicitTruncationReducer,
-                                (),
-                                (),
-                                (),
-                                (),
-                                (),
-                            >(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                    AssemblerSimplifiedOptimizationReducer,
-                                >(this)),
-                                AssemblerOpInterfaceSimplifiedOptimizationReducer::untag_smi::<
-                                    SimplifiedOptimizationReducer<
-                                        VariableReducer<
-                                            EmitProjectionReducer<
-                                                ValueNumberingReducer<
-                                                    AssemblerOpInterfaceSimplifiedOptimizationReducer,
-                                                >,
-                                            >,
-                                        >,
-                                    >,
-                                    ExplicitTruncationReducer,
-                                    _,
-                                    _,
-                                    _,
-                                    _,
-                                    _,
-                                    _,
-                                >(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                        AssemblerSimplifiedOptimizationReducer,
-                                    >(this)),
-                                    V::cast(input),
-                                ),
+                        return V::from_v_heap_number(
+                            rt::base_after!(
+                                self.asm::<AssemblerSimplifiedOptimizationReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceSimplifiedOptimizationReducer
+                            )
+                            .convert_int32_to_heap_number(
+                                rt::base_after!(
+                                    self.asm::<AssemblerSimplifiedOptimizationReducer>(),
+                                    AssemblerData,
+                                    AssemblerOpInterfaceSimplifiedOptimizationReducer
+                                )
+                                .untag_smi(V::cast(input)),
                             ),
                         );
                     }
@@ -1549,39 +1446,21 @@ impl
             }
             if matches!(to, ConvertOpKind::Smi)
                 && matches!(
-                    AssemblerSimplifiedOptimizationReducer::decide_object_is_smi(
-                        Self::asm::<AssemblerSimplifiedOptimizationReducer>(this),
-                        input
-                    ),
+                    self.asm::<AssemblerSimplifiedOptimizationReducer>().decide_object_is_smi(input),
                     IsSmiDecision::True
                 )
             {
                 return input;
             }
         }
-        V::from_op_index(UniformReducerAdapter::reduce_convert::<
-            _,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>>,
-            AssemblerSimplifiedOptimizationReducer,
-            ConvertOp,
-            AssemblerSimplifiedOptimizationReducer,
-            GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>,
-            GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>>,
-            (),
-        >(
-            this as *mut UniformReducerAdapter<
-                ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>,
-            >,
-            input,
-            from,
-            to,
-        ))
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>,
+        >::reduce_convert::<V<Object>>(self, input, from, to))
     }
 
     #[inline]
     pub unsafe fn reduce_object_is(
-        this: *mut Self,
+        &self,
         input: V<Object>,
         kind: ObjectIsOpKind,
         input_assumptions: ObjectIsOpInputAssumptions,
@@ -1592,26 +1471,23 @@ impl
             }
             match kind {
                 ObjectIsOpKind::Smi => {
-                    match AssemblerSimplifiedOptimizationReducer::decide_object_is_smi(
-                        Self::asm::<AssemblerSimplifiedOptimizationReducer>(this),
-                        input,
-                    ) {
+                    match self.asm::<AssemblerSimplifiedOptimizationReducer>().decide_object_is_smi(input) {
                         IsSmiDecision::True => {
-                            return AssemblerOpInterfaceSimplifiedOptimizationReducer::word32_constant_i32(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                    AssemblerSimplifiedOptimizationReducer,
-                                >(this)),
-                                1,
+                            return rt::base_after!(
+                                self.asm::<AssemblerSimplifiedOptimizationReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceSimplifiedOptimizationReducer
                             )
+                            .word32_constant_i32(1)
                             .base;
                         }
                         IsSmiDecision::False => {
-                            return AssemblerOpInterfaceSimplifiedOptimizationReducer::word32_constant_i32(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                    AssemblerSimplifiedOptimizationReducer,
-                                >(this)),
-                                0,
+                            return rt::base_after!(
+                                self.asm::<AssemblerSimplifiedOptimizationReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceSimplifiedOptimizationReducer
                             )
+                            .word32_constant_i32(0)
                             .base;
                         }
                         IsSmiDecision::Unknown => {}
@@ -1632,17 +1508,14 @@ impl
                 | ObjectIsOpKind::Symbol
                 | ObjectIsOpKind::Undetectable
                 | ObjectIsOpKind::NonCallable => {
-                    match AssemblerSimplifiedOptimizationReducer::decide_object_is_smi(
-                        Self::asm::<AssemblerSimplifiedOptimizationReducer>(this),
-                        input,
-                    ) {
+                    match self.asm::<AssemblerSimplifiedOptimizationReducer>().decide_object_is_smi(input) {
                         IsSmiDecision::True => {
-                            return AssemblerOpInterfaceSimplifiedOptimizationReducer::word32_constant_i32(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                    AssemblerSimplifiedOptimizationReducer,
-                                >(this)),
-                                0,
+                            return rt::base_after!(
+                                self.asm::<AssemblerSimplifiedOptimizationReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceSimplifiedOptimizationReducer
                             )
+                            .word32_constant_i32(0)
                             .base;
                         }
                         IsSmiDecision::False | IsSmiDecision::Unknown => {}
@@ -1652,17 +1525,14 @@ impl
                 | ObjectIsOpKind::NumberOrUndefined
                 | ObjectIsOpKind::NumberFitsInt32
                 | ObjectIsOpKind::NumberOrBigInt => {
-                    match AssemblerSimplifiedOptimizationReducer::decide_object_is_smi(
-                        Self::asm::<AssemblerSimplifiedOptimizationReducer>(this),
-                        input,
-                    ) {
+                    match self.asm::<AssemblerSimplifiedOptimizationReducer>().decide_object_is_smi(input) {
                         IsSmiDecision::True => {
-                            return AssemblerOpInterfaceSimplifiedOptimizationReducer::word32_constant_i32(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                    AssemblerSimplifiedOptimizationReducer,
-                                >(this)),
-                                1,
+                            return rt::base_after!(
+                                self.asm::<AssemblerSimplifiedOptimizationReducer>(),
+                                AssemblerData,
+                                AssemblerOpInterfaceSimplifiedOptimizationReducer
                             )
+                            .word32_constant_i32(1)
                             .base;
                         }
                         IsSmiDecision::False | IsSmiDecision::Unknown => {}
@@ -1670,29 +1540,12 @@ impl
                 }
             }
         }
-        UniformReducerAdapter::reduce_object_is::<
-            _,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>>,
-            AssemblerSimplifiedOptimizationReducer,
-            ObjectIsOp,
-            AssemblerSimplifiedOptimizationReducer,
-            GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>,
-            GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>>,
-            (),
-        >(
-            this as *mut UniformReducerAdapter<
-                ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>,
-            >,
-            input,
-            kind,
-            input_assumptions,
-        )
+        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>>::reduce_object_is::<V<Object>>(self, input, kind, input_assumptions)
     }
 
     #[inline]
     pub unsafe fn reduce_word_binop_deopt_on_overflow(
-        this: *mut Self,
+        &self,
         left: V<Word>,
         right: V<Word>,
         frame_state: V<EagerFrameState>,
@@ -1707,19 +1560,15 @@ impl
                 break 'no_change;
             }
             if WordBinopDeoptOnOverflowOp::is_commutative(kind)
-                && (*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(left))
-                && !(*(*this).matcher).is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(right))
+                && self.matcher.is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(left))
+                && !self.matcher.is::<{ OPERATION_T_OPCODE as u8 }>(V::from_v(right))
             {
-                return AssemblerOpInterfaceSimplifiedOptimizationReducer::word_binop_deopt_on_overflow_assembler(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSimplifiedOptimizationReducer>(this)),
-                    right,
-                    left,
-                    frame_state,
-                    kind,
-                    rep,
-                    feedback,
-                    mode,
-                );
+                return rt::base_after!(
+                    self.asm::<AssemblerSimplifiedOptimizationReducer>(),
+                    AssemblerData,
+                    AssemblerOpInterfaceSimplifiedOptimizationReducer
+                )
+                .word_binop_deopt_on_overflow(right, left, frame_state, kind, rep, feedback, mode);
             }
             // Trying to remove unnecessary checks for minus 0 in multiplications. Note
             // that the only way to get a -0 here is if we have a negative number
@@ -1728,16 +1577,17 @@ impl
                 && matches!(kind, WordBinopDeoptOnOverflowOpKind::SignedMul)
             {
                 let mut cst: i32 = 0;
-                if ((*(*this).matcher).match_integral_word32_constant_i32(V::from_v(left), &raw mut cst) && cst > 0)
-                    || ((*(*this).matcher).match_integral_word32_constant_i32(V::from_v(right), &raw mut cst)
-                        && cst > 0)
+                if (self.matcher.match_integral_word32_constant_i32(V::from_v(left), cst.p()) && cst > 0)
+                    || (self.matcher.match_integral_word32_constant_i32(V::from_v(right), cst.p()) && cst > 0)
                 {
                     // At least one side is strictly positive ==> this multiplication cannot
                     // produce -0.
-                    return AssemblerOpInterfaceSimplifiedOptimizationReducer::word_binop_deopt_on_overflow_assembler(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerSimplifiedOptimizationReducer>(
-                            this,
-                        )),
+                    return rt::base_after!(
+                        self.asm::<AssemblerSimplifiedOptimizationReducer>(),
+                        AssemblerData,
+                        AssemblerOpInterfaceSimplifiedOptimizationReducer
+                    )
+                    .word_binop_deopt_on_overflow(
                         left,
                         right,
                         frame_state,
@@ -1752,28 +1602,28 @@ impl
             // optimization.
             if eq(rep.base.base, WordRepresentation::word32().base.base)
                 && matches!(kind, WordBinopDeoptOnOverflowOpKind::SignedAdd)
-                && (*(*this).matcher).match_integral_word32_constant_i32(V::from_v(right), &raw mut right_cst)
+                && self.matcher.match_integral_word32_constant_i32(V::from_v(right), right_cst.p())
             {
                 // (x + a) + b => x + (a + b) where a and b are constants and have the
                 // same sign.
-                let left_input = (*(*this).matcher).try_cast_op_mask_t::<WordBinopDeoptOnOverflowOp, { OP_MASK_T_MASK_1095216660735 }, { OpMaskT::<WordBinopDeoptOnOverflowOp, 0xff000000ff, 123>::VALUE }>(V::from_v(left));
+                let left_input = self.matcher.try_cast_op_mask_t::<WordBinopDeoptOnOverflowOp, { OP_MASK_T_MASK_1095216660735 }, { OpMaskT::<WordBinopDeoptOnOverflowOp, 0xff000000ff, 124>::VALUE }>(V::from_v(left));
                 if !left_input.is_null() {
                     let mut left_cst: i32 = 0;
-                    if (*(*this).matcher).match_integral_word32_constant_i32(
-                        V::from_v(WordBinopDeoptOnOverflowOp::right(left_input)),
-                        &raw mut left_cst,
-                    ) && (right_cst >= 0) == (left_cst >= 0)
+                    if self.matcher.match_integral_word32_constant_i32(V::from_v(left_input.right()), left_cst.p())
+                        && (right_cst >= 0) == (left_cst >= 0)
                     {
                         let mut left_plus_right: i32 = 0;
-                        let overflow = signed_add_overflow32(left_cst, right_cst, &raw mut left_plus_right);
+                        let overflow = signed_add_overflow32(left_cst, right_cst, left_plus_right.p());
                         if !overflow {
                             return V::from_op_index(
-                                AssemblerOpInterfaceSimplifiedOptimizationReducer::word32_signed_add_deopt_on_overflow(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm::<
-                                        AssemblerSimplifiedOptimizationReducer,
-                                    >(this)),
-                                    ConstOrV::<Word32, u32>::from_v(WordBinopDeoptOnOverflowOp::left(left_input)),
-                                    ConstOrV::new(left_plus_right as u32),
+                                rt::base_after!(
+                                    self.asm::<AssemblerSimplifiedOptimizationReducer>(),
+                                    AssemblerData,
+                                    AssemblerOpInterfaceSimplifiedOptimizationReducer
+                                )
+                                .word32_signed_add_deopt_on_overflow(
+                                    ConstOrV::from_v(left_input.left()),
+                                    <ConstOrV<Word32, u32>>::new(left_plus_right as u32),
                                     frame_state,
                                     feedback,
                                     CheckForMinusZeroMode::DontCheckForMinusZero,
@@ -1784,21 +1634,10 @@ impl
                 }
             }
         }
-        V::from_op_index(UniformReducerAdapter::reduce_word_binop_deopt_on_overflow::<
-            _,
-            _,
-            EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>>,
-            AssemblerSimplifiedOptimizationReducer,
-            GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>,
-            GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>,
-            ReducerBase<GraphEmitter<StackBottom<AssemblerSimplifiedOptimizationReducer, List1>>>,
-            AssemblerSimplifiedOptimizationReducer,
-            WordBinopDeoptOnOverflowOp,
-            (),
-        >(
-            this as *mut UniformReducerAdapter<
-                ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>,
-            >,
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceSimplifiedOptimizationReducer>,
+        >::reduce_word_binop_deopt_on_overflow::<V<Word>, V<EagerFrameState>>(
+            self,
             left,
             right,
             frame_state,
@@ -1810,13 +1649,7 @@ impl
     }
 }
 
-rt::forward!(SimplifiedOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>> as ReduceTruncateJsPrimitiveToUntagged<Word, Float>: reduce_truncate_js_primitive_to_untagged(this: *mut Self, input: V<JSPrimitive>, kind: TruncateJSPrimitiveToUntaggedOpUntaggedKind, input_assumptions: TruncateJSPrimitiveToUntaggedOpInputAssumptions) -> V<Untagged> = Self::reduce_truncate_js_primitive_to_untagged);
-rt::forward!(SimplifiedOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>> as ReduceTruncateJsPrimitiveToWord32OrDeopt<Word32>: reduce_truncate_js_primitive_to_word32_or_deopt(this: *mut Self, input: V<JSPrimitive>, frame_state: V<EagerFrameState>, input_requirement: ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind, feedback: *const FeedbackSource) -> V<Word32> = Self::reduce_truncate_js_primitive_to_word32_or_deopt);
-rt::forward!(SimplifiedOptimizationReducer<MachineOptimizationReducerGraphEmitter> as ReduceTruncateJsPrimitiveToWord32OrDeopt<Word32>: reduce_truncate_js_primitive_to_word32_or_deopt(this: *mut Self, input: V<JSPrimitive>, frame_state: V<EagerFrameState>, input_requirement: ConvertJSPrimitiveToUntaggedOrDeoptOpJSPrimitiveKind, feedback: *const FeedbackSource) -> V<Word32> = Self::reduce_truncate_js_primitive_to_word32_or_deopt);
-rt::forward!(SimplifiedOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>> as ReduceChangeOrDeopt: reduce_change_or_deopt(this: *mut Self, input: V<Untagged>, frame_state: V<EagerFrameState>, kind: ChangeOrDeoptOpKind, minus_zero_mode: CheckForMinusZeroMode, feedback: *const FeedbackSource) -> V<Untagged> = Self::reduce_change_or_deopt);
-rt::forward!(SimplifiedOptimizationReducer<MachineOptimizationReducerGraphEmitter> as ReduceChangeOrDeopt: reduce_change_or_deopt(this: *mut Self, input: V<Untagged>, frame_state: V<EagerFrameState>, kind: ChangeOrDeoptOpKind, minus_zero_mode: CheckForMinusZeroMode, feedback: *const FeedbackSource) -> V<Untagged> = Self::reduce_change_or_deopt);
-rt::forward!(SimplifiedOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>> as ReduceConvert: reduce_convert(this: *mut Self, input: V<Object>, from: ConvertOpKind, to: ConvertOpKind) -> V<Object> = Self::reduce_convert);
-rt::forward!(SimplifiedOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>> as ReduceObjectIs<OpIndex>: reduce_object_is(this: *mut Self, input: V<Object>, kind: ObjectIsOpKind, input_assumptions: ObjectIsOpInputAssumptions) -> OpIndex = Self::reduce_object_is);
-rt::forward!(SimplifiedOptimizationReducer<MachineOptimizationReducerGraphEmitter> as ReduceObjectIs<OpIndex>: reduce_object_is(this: *mut Self, input: V<Object>, kind: ObjectIsOpKind, input_assumptions: ObjectIsOpInputAssumptions) -> OpIndex = Self::reduce_object_is);
-rt::forward!(SimplifiedOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer<AssemblerOpInterfaceWasmInJSInliningReducer>>> as ReduceWordBinopDeoptOnOverflow: reduce_word_binop_deopt_on_overflow(this: *mut Self, left: V<Word>, right: V<Word>, frame_state: V<EagerFrameState>, kind: WordBinopDeoptOnOverflowOpKind, rep: WordRepresentation, feedback: FeedbackSource, mode: CheckForMinusZeroMode) -> V<Word> = Self::reduce_word_binop_deopt_on_overflow);
-rt::forward!(SimplifiedOptimizationReducer<MachineOptimizationReducerGraphEmitter> as ReduceWordBinopDeoptOnOverflow: reduce_word_binop_deopt_on_overflow(this: *mut Self, left: V<Word>, right: V<Word>, frame_state: V<EagerFrameState>, kind: WordBinopDeoptOnOverflowOpKind, rep: WordRepresentation, feedback: FeedbackSource, mode: CheckForMinusZeroMode) -> V<Word> = Self::reduce_word_binop_deopt_on_overflow);
+impl<Next: Copy> SimplifiedOptimizationReducer<Next> {
+    #[inline]
+    pub unsafe fn asm<T: Copy>(&self) -> Ptr<T> { self.p().cast::<u8>().sub(size_of::<AssemblerData>()).cast() }
+}

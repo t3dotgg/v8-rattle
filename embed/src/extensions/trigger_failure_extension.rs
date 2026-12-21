@@ -9,15 +9,15 @@ use super::*;
 
 impl TriggerFailureExtension {
     pub unsafe extern "C" fn trigger_check_false_c(p0: *const FunctionCallbackInfo<Value>) {
-        Self::trigger_check_false(p0)
+        Self::trigger_check_false(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn trigger_assert_false_c(p0: *const FunctionCallbackInfo<Value>) {
-        Self::trigger_assert_false(p0)
+        Self::trigger_assert_false(Ptr::new(p0))
     }
 
     pub unsafe extern "C" fn trigger_slow_assert_false_c(p0: *const FunctionCallbackInfo<Value>) {
-        Self::trigger_slow_assert_false(p0)
+        Self::trigger_slow_assert_false(Ptr::new(p0))
     }
 }
 
@@ -26,24 +26,22 @@ impl TriggerFailureExtension {
 pub struct TriggerFailureExtensionVtable {
     pub destroy: unsafe extern "C" fn(*mut TriggerFailureExtension),
     pub delete: unsafe extern "C" fn(*mut TriggerFailureExtension),
-    pub get_native_function_template: unsafe extern "C" fn(*mut TriggerFailureExtension, *mut Isolate, usize) -> usize,
+    pub get_native_function_template: unsafe extern "C" fn(*mut TriggerFailureExtension, *mut Isolate, u64) -> u64,
 }
 
-unsafe extern "C" fn trigger_failure_extension_vtable_destroy(p0: *mut TriggerFailureExtension) {
-    TriggerFailureExtension::destroy(p0)
-}
+unsafe extern "C" fn trigger_failure_extension_vtable_destroy(p0: *mut TriggerFailureExtension) { (*p0).destroy() }
 
 unsafe extern "C" fn trigger_failure_extension_vtable_delete(p0: *mut TriggerFailureExtension) {
-    TriggerFailureExtension::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn trigger_failure_extension_vtable_get_native_function_template(
     p0: *mut TriggerFailureExtension,
     p1: *mut Isolate,
-    p2: usize,
-) -> usize {
-    rt::same_bytes(TriggerFailureExtension::get_native_function_template(p0, p1, rt::same_bytes(p2)))
+    p2: u64,
+) -> u64 {
+    rt::same_bytes((*p0).get_native_function_template(Ptr::new(p1), rt::same_bytes(p2)))
 }
 
 pub static TRIGGER_FAILURE_EXTENSION_VTABLE: rt::Const<(rt::VTable<TriggerFailureExtensionVtable>,)> =
@@ -59,14 +57,13 @@ pub static TRIGGER_FAILURE_EXTENSION_VTABLE: rt::Const<(rt::VTable<TriggerFailur
 
 impl TriggerFailureExtension {
     pub unsafe fn get_native_function_template(
-        this: *mut Self,
-        isolate: *mut Isolate,
+        &self,
+        isolate: Ptr<Isolate>,
         str_: Local<String>,
     ) -> Local<FunctionTemplate> {
         if {
-            rt::temp!(t, Utf8Value);
-            Utf8Value::construct(t.p(), isolate, Local::from_local(str_));
-            strcmp(Utf8Value::deref_mut(t.live()), c"triggerCheckFalse".as_ptr()) == 0
+            rt::object!(t = Utf8Value::construct(isolate, Local::from_local(str_)));
+            strcmp((*t).deref_mut().raw(), c"triggerCheckFalse".as_ptr()) == 0
         } {
             FunctionTemplate::make(
                 isolate,
@@ -76,15 +73,14 @@ impl TriggerFailureExtension {
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
             )
         } else if {
-            rt::temp!(t, Utf8Value);
-            Utf8Value::construct(t.p(), isolate, Local::from_local(str_));
-            strcmp(Utf8Value::deref_mut(t.live()), c"triggerAssertFalse".as_ptr()) == 0
+            rt::object!(t = Utf8Value::construct(isolate, Local::from_local(str_)));
+            strcmp((*t).deref_mut().raw(), c"triggerAssertFalse".as_ptr()) == 0
         } {
             FunctionTemplate::make(
                 isolate,
@@ -94,7 +90,7 @@ impl TriggerFailureExtension {
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
@@ -102,8 +98,8 @@ impl TriggerFailureExtension {
         } else {
             let _cmp: bool = {
                 rt::temp!(t, Utf8Value);
-                Utf8Value::construct(t.p(), isolate, Local::from_local(str_));
-                cmp_eq_impl_i32(0, strcmp(Utf8Value::deref_mut(t.live()), c"triggerSlowAssertFalse".as_ptr()))
+                t.p().construct(isolate, Local::from_local(str_));
+                0 == strcmp((*t.live()).deref_mut().raw(), c"triggerSlowAssertFalse".as_ptr())
             };
             rt::check!(
                 _cmp,
@@ -118,7 +114,7 @@ impl TriggerFailureExtension {
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,

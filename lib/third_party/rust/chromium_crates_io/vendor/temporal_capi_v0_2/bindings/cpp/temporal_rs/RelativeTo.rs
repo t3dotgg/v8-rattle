@@ -1,38 +1,30 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/RelativeTo.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/RelativeTo.hpp
 
-use std::ptr;
 use crate::opaque::{PlainDate, ZonedDateTime};
+use rt::{Place as _, Ptr, Text as _};
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CapiRelativeTo {
+    pub date: Ptr<PlainDate>,
+    pub zoned: Ptr<ZonedDateTime>,
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RelativeTo {
-    pub date: *const PlainDate,
-    pub zoned: *const ZonedDateTime,
+    pub date: Ptr<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate>,
+    pub zoned: Ptr<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TemporalRsRelativeTo {
-    pub date: *const crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate,
-    pub zoned: *const crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime,
-}
-
-impl TemporalRsRelativeTo {
+impl RelativeTo {
     #[inline]
-    pub unsafe fn as_ffi(self) -> RelativeTo {
+    pub unsafe fn as_ffi(self) -> CapiRelativeTo {
         // .date =
         // .zoned =
-        RelativeTo {
-            date: if !self.date.is_null() {
-                crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate::as_ffi(self.date)
-            } else {
-                ptr::null()
-            },
-            zoned: if !self.zoned.is_null() {
-                crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime::as_ffi(self.zoned)
-            } else {
-                ptr::null()
-            },
+        CapiRelativeTo {
+            date: if !self.date.is_null() { self.date.as_ffi() } else { Ptr::null() },
+            zoned: if !self.zoned.is_null() { self.zoned.as_ffi() } else { Ptr::null() },
         }
     }
 }

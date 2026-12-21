@@ -4,7 +4,6 @@
 //
 // From src/compiler/turboshaft/string-escape-analysis-reducer.cc, src/compiler/turboshaft/string-escape-analysis-reducer.h
 
-use crate::lib::iterator::{ne, reverse_iterator};
 use crate::lib::utility::{PairStringV, pair};
 use crate::src::base::iterator::{iterator_range, reversed_iterator_range};
 use crate::src::base::logging::unreachable;
@@ -12,18 +11,13 @@ use crate::src::base::small_vector::SmallVector;
 use crate::src::base::template_meta_programming::list::List1MachineLoweringReducer;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::common::globals::CreateArgumentsType;
-use crate::src::compiler::frame_states::FrameStateInfo;
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer,
-    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, EmitProjectionReducer, GraphEmitter, ReducerBase,
-    StackBottom,
+    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
 };
-use crate::src::compiler::turboshaft::branch_elimination_reducer::{Construct, Destroy};
-use crate::src::compiler::turboshaft::copying_phase::{Analyze, GraphVisitor};
-use crate::src::compiler::turboshaft::deopt_data::{
-    FrameStateData, FrameStateDataBuilder, FrameStateDataInstr, FrameStateDataIterator,
-};
-use crate::src::compiler::turboshaft::graph::{Block, Graph};
+use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
+use crate::src::compiler::turboshaft::deopt_data::{FrameStateDataBuilder, FrameStateDataInstr, FrameStateDataIterator};
+use crate::src::compiler::turboshaft::graph::{Block, Graph, OpIndexIterator};
 use crate::src::compiler::turboshaft::index::{Any, AnyFrameState, BlockIndex, OpIndex, V, Word32};
 use crate::src::compiler::turboshaft::js_generic_lowering_reducer::JSGenericLoweringReducer;
 use crate::src::compiler::turboshaft::operations::{
@@ -33,17 +27,15 @@ use crate::src::compiler::turboshaft::sidetable::{FixedOpIndexSidetable, SparseO
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
 use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer;
 use crate::src::compiler::turboshaft::wasm_lowering_reducer::WasmLoweringReducer;
-use crate::src::copies::base::small_vector::INLINE_SIZE_16;
+use crate::src::copies::lib::iterator::ne_op_index_iterator;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::objects::string::String;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneAbslFlatHashMapElidedStringPart, ZoneVector};
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicyBase;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::MapSlotTypeElidedStringPart;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetElidedStringPart, RawHashSetIteratorStringV,
-};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::RawHashSetElidedStringPart;
+use rt::{Place as _, Ptr, Text as _};
 
 // StringEscapeAnalysisReducer tries to remove string concatenations whose
 // results are unused, or used only in FrameStates or in other string concations
@@ -58,8 +50,8 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringEscapeAnalyzer {
-    pub graph: *const Graph,
-    pub zone: *mut Zone,
+    pub graph: Ptr<Graph>,
+    pub zone: Ptr<Zone>,
     /// {escaping_operations_and_frame_states_to_recreate} is used for 2 things:
     ///   - For FrameState OpIndex, if the stored value is `true`, then the reducer
     ///     should later reconstruct this FrameState (because it either contains an
@@ -83,10 +75,10 @@ pub struct StringEscapeAnalyzer {
 
 impl StringEscapeAnalyzer {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline]
-    pub unsafe fn new(graph: *const Graph, phase_zone: *mut Zone) -> Self {
+    pub unsafe fn new(graph: Ptr<Graph>, phase_zone: Ptr<Zone>) -> Self {
         let mut this = Self {
             graph,
             zone: phase_zone,
@@ -96,7 +88,7 @@ impl StringEscapeAnalyzer {
             max_frame_state_input_count: 0,
         };
         this.escaping_operations_and_frame_states_to_reconstruct =
-            FixedOpIndexSidetable::with_default_value(Graph::op_id_count(graph) as usize, false, this.zone, graph);
+            FixedOpIndexSidetable::with_default_value(graph.op_id_count() as usize, false, this.zone, graph);
         this.maybe_non_escaping_string_concats = ZoneVector::<V<String>>::new(phase_zone);
         this.maybe_to_reconstruct_frame_states = ZoneVector::<V<AnyFrameState>>::new(phase_zone);
         this.max_frame_state_input_count = 0;
@@ -105,41 +97,29 @@ impl StringEscapeAnalyzer {
 
     #[inline]
     // DCHECK(!graph.Get(idx).Is<FrameStateOp>());
-    pub unsafe fn is_escaping(this: *const Self, idx: OpIndex) -> bool {
-        *FixedOpIndexSidetable::index(&raw const (*this).escaping_operations_and_frame_states_to_reconstruct, idx)
+    pub unsafe fn is_escaping(&self, idx: OpIndex) -> bool {
+        *self.escaping_operations_and_frame_states_to_reconstruct.index(idx)
     }
 
     #[inline]
-    pub unsafe fn should_reconstruct_frame_state(this: *mut Self, idx: V<AnyFrameState>) -> bool {
-        *FixedOpIndexSidetable::index_mut(
-            &raw mut (*this).escaping_operations_and_frame_states_to_reconstruct,
-            idx.base,
-        )
+    pub unsafe fn should_reconstruct_frame_state(&self, idx: V<AnyFrameState>) -> bool {
+        *self.escaping_operations_and_frame_states_to_reconstruct.index_mut(idx.base)
     }
 
     #[inline]
-    pub unsafe fn mark_as_escaping(this: *mut Self, index: OpIndex) {
+    pub unsafe fn mark_as_escaping(&self, index: OpIndex) {
         // DCHECK(!graph.Get(index).Is<FrameStateOp>());
-        *FixedOpIndexSidetable::index_mut(
-            &raw mut (*this).escaping_operations_and_frame_states_to_reconstruct,
-            index,
-        ) = true;
+        *self.escaping_operations_and_frame_states_to_reconstruct.index_mut(index).m() = true;
     }
 
     #[inline]
-    pub unsafe fn recursive_mark_as_should_reconstruct(this: *mut Self, idx: V<AnyFrameState>) {
-        *FixedOpIndexSidetable::index_mut(
-            &raw mut (*this).escaping_operations_and_frame_states_to_reconstruct,
-            idx.base,
-        ) = true;
-        let mut frame_state = Operation::cast::<FrameStateOp>(Graph::get((*this).graph, idx.base));
-        while (*frame_state).inlined {
-            let parent = FrameStateOp::parent_frame_state(frame_state);
-            *FixedOpIndexSidetable::index_mut(
-                &raw mut (*this).escaping_operations_and_frame_states_to_reconstruct,
-                parent.base,
-            ) = true;
-            frame_state = Operation::cast::<FrameStateOp>(Graph::get((*this).graph, parent.base));
+    pub unsafe fn recursive_mark_as_should_reconstruct(&self, idx: V<AnyFrameState>) {
+        *self.escaping_operations_and_frame_states_to_reconstruct.index_mut(idx.base).m() = true;
+        let mut frame_state = (*self.graph.get(idx.base)).cast::<FrameStateOp>();
+        while frame_state.inlined {
+            let parent = frame_state.parent_frame_state();
+            *self.escaping_operations_and_frame_states_to_reconstruct.index_mut(parent.base).m() = true;
+            frame_state = (*self.graph.get(parent.base)).cast::<FrameStateOp>();
         }
     }
 }
@@ -153,178 +133,149 @@ pub struct StringEscapeAnalysisReducer {
     /// that are their left and right sides of the concatenation.
     pub elided_strings: ZoneAbslFlatHashMapElidedStringPart,
     /// Mapping from input-graph FrameState to the corresponding deduplicator.
-    pub deduplicators: SparseOpIndexSideTable<*mut StringEscapeAnalysisReducerDeduplicator>,
+    pub deduplicators: SparseOpIndexSideTable<Ptr<StringEscapeAnalysisReducerDeduplicator>>,
 }
+
+rt::derives!(StringEscapeAnalysisReducer, base: JSGenericLoweringReducer);
 
 impl StringEscapeAnalysisReducer {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        JSGenericLoweringReducer::construct(this as *mut JSGenericLoweringReducer);
-        (*this).analyzer = StringEscapeAnalyzer::new(
-            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer::input_graph(Self::asm(this)),
-            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer::phase_zone(Self::asm(this)),
-        );
-        ZoneAbslFlatHashMapElidedStringPart::construct(
-            &raw mut (*this).elided_strings,
-            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer::phase_zone(Self::asm(this)),
-            0,
-        );
-        SparseOpIndexSideTable::<*mut StringEscapeAnalysisReducerDeduplicator>::construct(
-            &raw mut (*this).deduplicators,
-            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer::phase_zone(Self::asm(this)),
-            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer::input_graph(Self::asm(this)),
-        );
+    pub unsafe fn construct(&self) {
+        JSGenericLoweringReducer::construct(self);
+        self.m().analyzer = StringEscapeAnalyzer::new(self.asm().input_graph(), self.asm().phase_zone());
+        self.elided_strings.construct(self.asm().phase_zone(), 0);
+        self.deduplicators.construct(self.asm().phase_zone(), self.asm().input_graph());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        SparseOpIndexSideTable::<*mut StringEscapeAnalysisReducerDeduplicator>::destroy(&raw mut (*this).deduplicators);
-        ZoneAbslFlatHashMapElidedStringPart::destroy_string(&raw mut (*this).elided_strings);
-        StringEscapeAnalyzer::destroy(&raw mut (*this).analyzer);
-        JSGenericLoweringReducer::destroy(this as *mut JSGenericLoweringReducer);
+    pub unsafe fn destroy(&self) {
+        self.deduplicators.destroy();
+        self.elided_strings.destroy_3();
+        self.analyzer.destroy();
+        JSGenericLoweringReducer::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerWasmLoweringReducerStringEscapeAnalysisReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>())
-            as *mut AssemblerWasmLoweringReducerStringEscapeAnalysisReducer
+    pub unsafe fn asm(&self) -> Ptr<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer> {
+        self.p().cast::<u8>().sub(size_of::<AssemblerData>()).cast()
     }
 
     #[inline]
-    pub unsafe fn analyze(this: *mut Self) {
+    pub unsafe fn analyze(&self) {
         if V8_FLAGS.turboshaft_string_concat_escape_analysis.to_value() {
-            StringEscapeAnalyzer::run(&raw mut (*this).analyzer);
+            self.analyzer.run();
         }
     }
 
     #[inline]
-    pub unsafe fn reduce_input_graph_string_concat(
-        this: *mut Self,
-        ig_index: V<String>,
-        op: *const StringConcatOp,
-    ) -> V<String> {
+    pub unsafe fn reduce_input_graph_string_concat(&self, ig_index: V<String>, op: Ptr<StringConcatOp>) -> V<String> {
         'no_change: {
             if !V8_FLAGS.turboshaft_string_concat_escape_analysis.to_value() {
                 break 'no_change;
             }
-            if StringEscapeAnalyzer::is_escaping(&raw const (*this).analyzer, ig_index.base) {
+            if self.analyzer.is_escaping(ig_index.base) {
                 break 'no_change;
             }
             // We're eliding this StringConcat.
-            let left = Self::get_elided_string_input(this, StringConcatOp::left(op));
-            let right = Self::get_elided_string_input(this, StringConcatOp::right(op));
-            RawHashSetElidedStringPart::insert_move::<FlatHashMapPolicyBase>(
-                &raw mut (*this).elided_strings.base.base.base,
-                &mut PairStringV::with_u1(ig_index, pair::with_u1(left, right)),
+            let left = self.get_elided_string_input(op.left());
+            let right = self.get_elided_string_input(op.right());
+            RawHashSetElidedStringPart::insert_move::<MapSlotTypeElidedStringPart>(
+                &self.elided_strings,
+                Ptr::to(&mut PairStringV::with_u1(ig_index, pair::with_u1(left, right))),
             );
             return V::invalid();
         }
         V::from_op_index(UniformReducerAdapter::<
             ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-        >::reduce_input_graph_string_concat_assembler_value_numbering_reducer(
-            this as *mut UniformReducerAdapter<
-                ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-            >,
-            ig_index.base,
-            op,
-        ))
+        >::reduce_input_graph_string_concat::<()>(self, ig_index.base, op))
     }
 
     #[inline]
     pub unsafe fn reduce_input_graph_new_cons_string(
-        this: *mut Self,
+        &self,
         ig_index: V<String>,
-        op: *const NewConsStringOp,
+        op: Ptr<NewConsStringOp>,
     ) -> V<String> {
         'no_change: {
             if !V8_FLAGS.turboshaft_string_concat_escape_analysis.to_value() {
                 break 'no_change;
             }
-            if StringEscapeAnalyzer::is_escaping(&raw const (*this).analyzer, ig_index.base) {
+            if self.analyzer.is_escaping(ig_index.base) {
                 break 'no_change;
             }
             // We're eliding this NewConsString.
-            let left = Self::get_elided_string_input(this, NewConsStringOp::first(op));
-            let right = Self::get_elided_string_input(this, NewConsStringOp::second(op));
-            RawHashSetElidedStringPart::insert_move::<FlatHashMapPolicyBase>(
-                &raw mut (*this).elided_strings.base.base.base,
-                &mut PairStringV::with_u1(ig_index, pair::with_u1(left, right)),
+            let left = self.get_elided_string_input(op.first());
+            let right = self.get_elided_string_input(op.second());
+            RawHashSetElidedStringPart::insert_move::<MapSlotTypeElidedStringPart>(
+                &self.elided_strings,
+                Ptr::to(&mut PairStringV::with_u1(ig_index, pair::with_u1(left, right))),
             );
             return V::invalid();
         }
         V::from_op_index(UniformReducerAdapter::<
             ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-        >::reduce_input_graph_new_cons_string_assembler_value_numbering_reducer(
-            this as *mut UniformReducerAdapter<
-                ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-            >,
-            ig_index.base,
-            op,
-        ))
+        >::reduce_input_graph_new_cons_string::<()>(self, ig_index.base, op))
     }
 
     #[inline]
     pub unsafe fn reduce_input_graph_frame_state(
-        this: *mut Self,
+        &self,
         ig_index: V<AnyFrameState>,
-        frame_state: *const FrameStateOp,
+        frame_state: Ptr<FrameStateOp>,
     ) -> V<AnyFrameState> {
         'no_change: {
             if !V8_FLAGS.turboshaft_string_concat_escape_analysis.to_value() {
                 break 'no_change;
             }
-            if !StringEscapeAnalyzer::should_reconstruct_frame_state(&raw mut (*this).analyzer, ig_index) {
+            if !self.analyzer.should_reconstruct_frame_state(ig_index) {
                 break 'no_change;
             }
-            return Self::build_frame_state(this, frame_state, ig_index.base);
+            return self.build_frame_state(frame_state, ig_index.base);
         }
-        V::from_op_index(UniformReducerAdapter::reduce_input_graph_frame_state(
-            this as *mut UniformReducerAdapter<
-                ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-            >,
-            ig_index.base,
-            frame_state,
-        ))
+        V::from_op_index(UniformReducerAdapter::<
+            ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
+        >::reduce_input_graph_frame_state::<
+            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
+            List1MachineLoweringReducer,
+            (),
+        >(self, ig_index.base, frame_state))
     }
 
     #[inline]
-    pub unsafe fn reduce_input_graph_string_length(
-        this: *mut Self,
-        ig_index: V<Word32>,
-        op: *const StringLengthOp,
-    ) -> V<Word32> {
+    pub unsafe fn reduce_input_graph_string_length(&self, ig_index: V<Word32>, op: Ptr<StringLengthOp>) -> V<Word32> {
         'no_change: {
             if !V8_FLAGS.turboshaft_string_concat_escape_analysis.to_value() {
                 break 'no_change;
             }
-            let input_index = StringLengthOp::string(op);
-            let string_concat_input =
-                Operation::try_cast::<StringConcatOp, { OperationT::<StringConcatOp>::OPCODE as u8 }>(Graph::get(
-                    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer::input_graph(Self::asm(this)),
-                    input_index.base,
-                ));
-            if !string_concat_input.is_null()
-                && !StringEscapeAnalyzer::is_escaping(&raw const (*this).analyzer, input_index.base)
-            {
-                return AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::untag_smi_wasm_lowering_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), GraphVisitor::<WasmLoweringReducer<Self>>::map_to_new_graph_v::<false, _, AssemblerWasmLoweringReducerStringEscapeAnalysisReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), StringConcatOp::length(string_concat_input), -1));
+            let input_index = op.string();
+            let string_concat_input = self
+                .asm()
+                .input_graph()
+                .get(input_index.base)
+                .try_cast::<StringConcatOp, { OperationT::<StringConcatOp>::OPCODE as u8 }>();
+            if !string_concat_input.is_null() && !self.analyzer.is_escaping(input_index.base) {
+                return rt::base_after!(
+                    self.asm(),
+                    AssemblerData,
+                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer
+                )
+                .untag_smi(
+                    rt::base_after!(self.asm(), AssemblerData, GraphVisitor<WasmLoweringReducer<Self>>)
+                        .map_to_new_graph_v::<false, _, AssemblerWasmLoweringReducerStringEscapeAnalysisReducer>(
+                        string_concat_input.length(),
+                        -1,
+                    ),
+                );
             } else {
-                let new_cons_string_input = Operation::try_cast::<
-                    NewConsStringOp,
-                    { OperationT::<NewConsStringOp>::OPCODE as u8 },
-                >(Graph::get(
-                    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer::input_graph(Self::asm(this)),
-                    input_index.base,
-                ));
-                if !new_cons_string_input.is_null()
-                    && !StringEscapeAnalyzer::is_escaping(&raw const (*this).analyzer, input_index.base)
-                {
-                    return GraphVisitor::<WasmLoweringReducer<Self>>::map_to_new_graph_v::<
-                        false,
-                        _,
-                        AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        NewConsStringOp::length(new_cons_string_input),
+                let new_cons_string_input = self
+                    .asm()
+                    .input_graph()
+                    .get(input_index.base)
+                    .try_cast::<NewConsStringOp, { OperationT::<NewConsStringOp>::OPCODE as u8 }>();
+                if !new_cons_string_input.is_null() && !self.analyzer.is_escaping(input_index.base) {
+                    return rt::base_after!(self.asm(), AssemblerData, GraphVisitor<WasmLoweringReducer<Self>>)
+                        .map_to_new_graph_v::<false, _, AssemblerWasmLoweringReducerStringEscapeAnalysisReducer>(
+                        new_cons_string_input.length(),
                         -1,
                     );
                 }
@@ -332,34 +283,27 @@ impl StringEscapeAnalysisReducer {
         }
         V::from_op_index(UniformReducerAdapter::<
             ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-        >::reduce_input_graph_string_length_assembler_value_numbering_reducer(
-            this as *mut UniformReducerAdapter<
-                ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-            >,
-            ig_index.base,
-            op,
-        ))
+        >::reduce_input_graph_string_length::<()>(self, ig_index.base, op))
     }
 
     #[inline]
     pub unsafe fn build_frame_state(
-        this: *mut Self,
-        input_frame_state: *const FrameStateOp,
+        &self,
+        input_frame_state: Ptr<FrameStateOp>,
         ig_index: OpIndex,
     ) -> V<AnyFrameState> {
         // DCHECK(v8_flags.turboshaft_string_concat_escape_analysis);
-        let info = (*(*input_frame_state).data).frame_state_info;
+        let info = input_frame_state.data.frame_state_info;
         rt::object!(builder = FrameStateDataBuilder::construct());
-        let mut it = FrameStateData::iterator((*input_frame_state).data, FrameStateOp::state_values(input_frame_state));
-        let deduplicator: *mut StringEscapeAnalysisReducerDeduplicator = if (*input_frame_state).inlined {
-            let parent_ig_index = FrameStateOp::parent_frame_state(input_frame_state);
-            FrameStateDataBuilder::add_parent_frame_state(
-                builder,
-                GraphVisitor::<WasmLoweringReducer<Self>>::map_to_new_graph_v::<
-                    false,
-                    _,
-                    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), parent_ig_index, -1),
+        let mut it = input_frame_state.data.iterator(input_frame_state.state_values());
+        let deduplicator: Ptr<StringEscapeAnalysisReducerDeduplicator> = if input_frame_state.inlined {
+            let parent_ig_index = input_frame_state.parent_frame_state();
+            builder.add_parent_frame_state(
+                rt::base_after!(self.asm(), AssemblerData, GraphVisitor<WasmLoweringReducer<Self>>)
+                    .map_to_new_graph_v::<false, _, AssemblerWasmLoweringReducerStringEscapeAnalysisReducer>(
+                    parent_ig_index,
+                    -1,
+                ),
             );
             // The parent FrameState could contain dematerialized objects, and the
             // current FrameState could reference those. Also, new IDs created for the
@@ -367,142 +311,99 @@ impl StringEscapeAnalysisReducer {
             // state. Thus, we need to initialize the current Deduplicator with the
             // one from the parent FrameState.
             // DCHECK(analyzer.should_reconstruct_frame_state(parent_ig_index));
-            StringEscapeAnalysisReducerDeduplicator::clone(
-                *SparseOpIndexSideTable::index(&raw mut (*this).deduplicators, parent_ig_index.base),
-                AssemblerWasmLoweringReducerStringEscapeAnalysisReducer::phase_zone(Self::asm(this)),
-            )
+            (**self.deduplicators.index(parent_ig_index.base)).clone(self.asm().phase_zone())
         } else {
-            Zone::make(
-                AssemblerWasmLoweringReducerStringEscapeAnalysisReducer::phase_zone(Self::asm(this)),
-                StringEscapeAnalysisReducerDeduplicator::new(
-                    AssemblerWasmLoweringReducerStringEscapeAnalysisReducer::phase_zone(Self::asm(this)),
-                ),
-            )
+            self.asm().phase_zone().make(StringEscapeAnalysisReducerDeduplicator::new(self.asm().phase_zone()))
         };
-        *SparseOpIndexSideTable::index(&raw mut (*this).deduplicators, ig_index) = deduplicator;
+        *self.deduplicators.index(ig_index).m() = deduplicator;
         // Closure
-        Self::build_frame_state_input(this, builder, &raw mut it, deduplicator);
+        self.build_frame_state_input(builder, it.p(), deduplicator);
         // Parameters
         let mut i: i32 = 0;
-        while i < FrameStateInfo::parameter_count(info) as i32 {
-            Self::build_frame_state_input(this, builder, &raw mut it, deduplicator);
+        while i < info.parameter_count() as i32 {
+            self.build_frame_state_input(builder, it.p(), deduplicator);
             i += 1;
         }
         // Context
-        Self::build_frame_state_input(this, builder, &raw mut it, deduplicator);
+        self.build_frame_state_input(builder, it.p(), deduplicator);
         // Registers/locals
         let mut i: i32 = 0;
-        while i < FrameStateInfo::local_count(info) {
-            Self::build_frame_state_input(this, builder, &raw mut it, deduplicator);
+        while i < info.local_count() {
+            self.build_frame_state_input(builder, it.p(), deduplicator);
             i += 1;
         }
         // Accumulator
         let mut i: i32 = 0;
-        while i < FrameStateInfo::stack_count(info) {
-            Self::build_frame_state_input(this, builder, &raw mut it, deduplicator);
+        while i < info.stack_count() {
+            self.build_frame_state_input(builder, it.p(), deduplicator);
             i += 1;
         }
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::frame_state::<
-            AnyFrameState,
-            ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-            EmitProjectionReducer<
-                ValueNumberingReducer<AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer>,
-            >,
-            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-            FrameStateOp,
-            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-            GraphEmitter<
-                StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
-            >,
-            GraphEmitter<
-                StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
-            >,
-            ReducerBase<
-                GraphEmitter<
-                    StackBottom<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, List1MachineLoweringReducer>,
-                >,
-            >,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            FrameStateDataBuilder::inputs(builder),
-            FrameStateDataBuilder::inlined(builder),
-            FrameStateDataBuilder::allocate_frame_state_data(
-                builder,
-                info,
-                AssemblerWasmLoweringReducerStringEscapeAnalysisReducer::graph_zone(Self::asm(this)),
-            ),
-        )
+        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer)
+            .frame_state(
+                builder.inputs(),
+                builder.inlined(),
+                builder.allocate_frame_state_data(info, self.asm().graph_zone()),
+            )
     }
 
     #[inline]
     pub unsafe fn build_frame_state_input(
-        this: *mut Self,
-        builder: *mut FrameStateDataBuilder,
-        it: *mut FrameStateDataIterator,
-        deduplicator: *mut StringEscapeAnalysisReducerDeduplicator,
+        &self,
+        builder: Ptr<FrameStateDataBuilder>,
+        it: Ptr<FrameStateDataIterator>,
+        deduplicator: Ptr<StringEscapeAnalysisReducerDeduplicator>,
     ) {
-        match FrameStateDataIterator::current_instr(it) {
+        match it.current_instr() {
             FrameStateDataInstr::Input => {
                 let mut type_ = MachineType::new();
                 let mut input = OpIndex::new();
-                FrameStateDataIterator::consume_input(it, &raw mut type_, &raw mut input);
-                if RawHashSetElidedStringPart::contains::<
-                    _,
-                    MapSlotTypeElidedStringPart,
-                    FlatHashMapPolicyBase,
-                    FlatHashMapPolicyBase,
-                >(
-                    &raw const (*this).elided_strings.base.base.base, &V::<String>::from_op_index(input)
+                it.consume_input(type_.p(), input.p());
+                if RawHashSetElidedStringPart::contains::<V<String>, MapSlotTypeElidedStringPart>(
+                    &self.elided_strings,
+                    Ptr::to(&mut V::<String>::from_op_index(input)),
                 ) {
                     // DCHECK(type.is_tagged());
-                    Self::build_maybe_elided_string(
-                        this,
+                    self.build_maybe_elided_string(
                         builder,
                         ElidedStringPart::elided(V::from_op_index(input)),
                         deduplicator,
                     );
                 } else {
-                    FrameStateDataBuilder::add_input(
-                        builder,
-                        type_,
-                        GraphVisitor::<WasmLoweringReducer<Self>>::map_to_new_graph_op_index_op_index::<
-                            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-                        >(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), input, -1),
-                    );
+                    builder.add_input(type_, rt::base_after!(self.asm(), AssemblerData, GraphVisitor<WasmLoweringReducer<Self>>).map_to_new_graph_op_index_op_index_no_can_be_invalid::<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer>(input, -1));
                 }
             }
             FrameStateDataInstr::DematerializedObject => {
                 let mut old_id: u32 = 0;
                 let mut field_count: u32 = 0;
-                FrameStateDataIterator::consume_dematerialized_object(it, &raw mut old_id, &raw mut field_count);
-                FrameStateDataBuilder::add_dematerialized_object(builder, old_id, field_count);
+                it.consume_dematerialized_object(old_id.p(), field_count.p());
+                builder.add_dematerialized_object(old_id, field_count);
                 let mut i: u32 = 0;
                 while i < field_count {
-                    Self::build_frame_state_input(this, builder, it, deduplicator);
+                    self.build_frame_state_input(builder, it, deduplicator);
                     i += 1;
                 }
             }
             FrameStateDataInstr::DematerializedObjectReference => {
                 let mut old_id: u32 = 0;
-                FrameStateDataIterator::consume_dematerialized_object_reference(it, &raw mut old_id);
-                FrameStateDataBuilder::add_dematerialized_object_reference(builder, old_id);
+                it.consume_dematerialized_object_reference(old_id.p());
+                builder.add_dematerialized_object_reference(old_id);
             }
             FrameStateDataInstr::ArgumentsElements => {
                 let mut type_ = CreateArgumentsType::MappedArguments;
-                FrameStateDataIterator::consume_arguments_elements(it, &raw mut type_);
-                FrameStateDataBuilder::add_arguments_elements(builder, type_);
+                it.consume_arguments_elements(type_.p());
+                builder.add_arguments_elements(type_);
             }
             FrameStateDataInstr::ArgumentsLength => {
-                FrameStateDataIterator::consume_arguments_length(it);
-                FrameStateDataBuilder::add_arguments_length(builder);
+                it.consume_arguments_length();
+                builder.add_arguments_length();
             }
             FrameStateDataInstr::RestLength => {
-                FrameStateDataIterator::consume_rest_length(it);
-                FrameStateDataBuilder::add_rest_length(builder);
+                it.consume_rest_length();
+                builder.add_rest_length();
             }
             FrameStateDataInstr::UnusedRegister => {
-                FrameStateDataIterator::consume_unused_register(it);
-                FrameStateDataBuilder::add_unused_register(builder);
+                it.consume_unused_register();
+                builder.add_unused_register();
             }
             FrameStateDataInstr::DematerializedStringConcat
             | FrameStateDataInstr::DematerializedStringConcatReference => {
@@ -514,64 +415,44 @@ impl StringEscapeAnalysisReducer {
 
     #[inline]
     pub unsafe fn build_maybe_elided_string(
-        this: *mut Self,
-        builder: *mut FrameStateDataBuilder,
+        &self,
+        builder: Ptr<FrameStateDataBuilder>,
         maybe_elided: ElidedStringPart,
-        deduplicator: *mut StringEscapeAnalysisReducerDeduplicator,
+        deduplicator: Ptr<StringEscapeAnalysisReducerDeduplicator>,
     ) {
         if maybe_elided.is_elided() {
-            let dup_id = StringEscapeAnalysisReducerDeduplicator::get_duplicated_id_for_elided_string(
-                deduplicator,
-                maybe_elided,
-            );
+            let dup_id = deduplicator.get_duplicated_id_for_elided_string(maybe_elided);
             if dup_id.duplicated {
                 // For performance reasons, we de-duplicate repeated StringConcat inputs
                 // in the FrameState. Unlike for elided objects, deduplication has no
                 // impact on correctness.
-                FrameStateDataBuilder::add_dematerialized_string_concat_reference(builder, dup_id.id);
+                builder.add_dematerialized_string_concat_reference(dup_id.id);
                 return;
             }
-            FrameStateDataBuilder::add_dematerialized_string_concat(builder, dup_id.id);
-            let inputs = *raw_hash_map::at_mut::<
-                _,
-                pair<ElidedStringPart, ElidedStringPart>,
-                RawHashSetIteratorStringV,
-                FlatHashMapPolicyBase,
-                FlatHashMapPolicyBase,
-                (),
-                V<String>,
-            >(&raw mut (*this).elided_strings.base.base, &maybe_elided.ig_index());
-            Self::build_maybe_elided_string(this, builder, inputs.first, deduplicator);
-            Self::build_maybe_elided_string(this, builder, inputs.second, deduplicator);
+            builder.add_dematerialized_string_concat(dup_id.id);
+            let inputs = *raw_hash_map::<RawHashSetElidedStringPart>::at_mut::<V<String>>(
+                &self.elided_strings,
+                Ptr::to(&mut maybe_elided.ig_index()),
+            );
+            self.build_maybe_elided_string(builder, inputs.first, deduplicator);
+            self.build_maybe_elided_string(builder, inputs.second, deduplicator);
         } else {
-            FrameStateDataBuilder::add_input(builder, MachineType::AnyTagged(), maybe_elided.og_index().base);
+            builder.add_input(MachineType::AnyTagged(), maybe_elided.og_index().base);
         }
     }
 
     #[inline]
-    pub unsafe fn get_elided_string_input(this: *mut Self, ig_index: V<String>) -> ElidedStringPart {
-        if RawHashSetElidedStringPart::contains::<
-            _,
-            MapSlotTypeElidedStringPart,
-            FlatHashMapPolicyBase,
-            FlatHashMapPolicyBase,
-        >(&raw const (*this).elided_strings.base.base.base, &raw const ig_index)
-        {
+    pub unsafe fn get_elided_string_input(&self, ig_index: V<String>) -> ElidedStringPart {
+        if RawHashSetElidedStringPart::contains::<V<String>, MapSlotTypeElidedStringPart>(
+            &self.elided_strings,
+            ig_index.p(),
+        ) {
             ElidedStringPart::elided(ig_index)
         } else {
-            ElidedStringPart::not_elided(GraphVisitor::<WasmLoweringReducer<Self>>::map_to_new_graph_v::<
-                false,
-                _,
-                AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-            >(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ig_index, -1
-            ))
+            ElidedStringPart::not_elided(rt::base_after!(self.asm(), AssemblerData, GraphVisitor<WasmLoweringReducer<Self>>).map_to_new_graph_v::<false, _, AssemblerWasmLoweringReducerStringEscapeAnalysisReducer>(ig_index, -1))
         }
     }
 }
-
-rt::forward!(StringEscapeAnalysisReducer as Construct<(), (), (), (), (), (), (), (), (), ()>: construct(this: *mut Self) = Self::construct);
-rt::forward!(StringEscapeAnalysisReducer as Destroy: destroy(this: *mut Self) = Self::destroy);
 
 /// ElidedStringPart is an input of a StringConcat that is getting elided. It
 /// could be either a regular String that appears in the output graph
@@ -598,7 +479,7 @@ pub struct ElidedStringPartUnion {
 
 impl ElidedStringPartUnion {
     #[inline(always)]
-    pub unsafe fn ig_index(&self) -> *mut V<String> { &raw const self.og_index as *mut V<String> }
+    pub unsafe fn ig_index(&self) -> Ptr<V<String>> { Ptr::new(&raw const self.og_index as *mut V<String>) }
 }
 
 impl ElidedStringPart {
@@ -617,7 +498,7 @@ impl ElidedStringPart {
 
     #[inline]
     // DCHECK_EQ(kind, Kind::Elided);
-    pub unsafe fn ig_index(mut self) -> V<String> { *self.data.ig_index() }
+    pub unsafe fn ig_index(self) -> V<String> { *self.data.ig_index() }
 
     #[inline]
     pub unsafe fn eq(self, other: Self) -> bool {
@@ -625,8 +506,8 @@ impl ElidedStringPart {
             return false;
         }
         match self.kind {
-            ElidedStringPartKind::Elided => self.ig_index().base.eq(other.ig_index().base),
-            ElidedStringPartKind::NotElided => self.og_index().base.eq(other.og_index().base),
+            ElidedStringPartKind::Elided => self.ig_index().eq(other.ig_index().base),
+            ElidedStringPartKind::NotElided => self.og_index().eq(other.og_index().base),
         }
     }
 
@@ -660,68 +541,66 @@ pub struct StringEscapeAnalysisReducerDeduplicatorDuplicatedId {
 
 impl StringEscapeAnalysisReducerDeduplicator {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self { Self { string_ids: ZoneVector::new(zone) } }
+    pub unsafe fn new(zone: Ptr<Zone>) -> Self { Self { string_ids: ZoneVector::new(zone) } }
 
     #[inline]
     pub unsafe fn get_duplicated_id_for_elided_string(
-        this: *mut Self,
+        &self,
         index: ElidedStringPart,
     ) -> StringEscapeAnalysisReducerDeduplicatorDuplicatedId {
         // TODO(dmercadier): do better than a linear search here.
         let mut id: u32 = 0;
-        while (id as usize) < ZoneVector::size(&raw const (*this).string_ids) {
-            if (*ZoneVector::index_mut(&raw mut (*this).string_ids, id as usize)).eq(index) {
+        while (id as usize) < self.string_ids.size() {
+            if (*self.string_ids.index_mut(id as usize)).eq(index) {
                 return StringEscapeAnalysisReducerDeduplicatorDuplicatedId { id, duplicated: true };
             }
             id = id.wrapping_add(1);
         }
-        let new_id = ZoneVector::size(&raw const (*this).string_ids) as u32;
-        ZoneVector::push_back_copy(&raw mut (*this).string_ids, &raw const index);
+        let new_id = self.string_ids.size() as u32;
+        self.string_ids.push_back_copy(index.p());
         StringEscapeAnalysisReducerDeduplicatorDuplicatedId { id: new_id, duplicated: false }
     }
 
     #[inline]
-    pub unsafe fn clone(this: *const Self, zone: *mut Zone) -> *mut Self {
-        Zone::make_string_escape_analysis_reducer_deduplicator(zone, &raw const (*this).string_ids)
+    pub unsafe fn clone(&self, zone: Ptr<Zone>) -> Ptr<Self> {
+        zone.make_string_escape_analysis_reducer_deduplicator(self.string_ids.p())
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, string_ids: *const ZoneVector<ElidedStringPart>) {
-        ZoneVector::construct_copy(&raw mut (*this).string_ids, string_ids);
+    pub unsafe fn construct(&self, string_ids: Ptr<ZoneVector<ElidedStringPart>>) {
+        self.string_ids.construct_copy(string_ids);
     }
 }
 
-rt::forward!(StringEscapeAnalysisReducer as Analyze<()>: analyze(this: *mut Self) = Self::analyze);
-
-pub unsafe fn is_string_concatenation(op: *const Operation) -> bool {
-    Operation::is::<{ OperationT::<StringConcatOp>::OPCODE as u8 }>(op)
-        || Operation::is::<{ OperationT::<NewConsStringOp>::OPCODE as u8 }>(op)
+pub unsafe fn is_string_concatenation(op: Ptr<Operation>) -> bool {
+    op.is::<{ OperationT::<StringConcatOp>::OPCODE as u8 }>()
+        || op.is::<{ OperationT::<NewConsStringOp>::OPCODE as u8 }>()
 }
 
 impl StringEscapeAnalyzer {
-    pub unsafe fn run(this: *mut Self) {
-        let mut processed = Graph::block_count((*this).graph);
+    pub unsafe fn run(&self) {
+        let mut processed = self.graph.block_count();
         while processed > 0 {
             let block_index = BlockIndex::with_id(processed - 1);
-            let block = Graph::get_block_index((*this).graph, block_index);
-            Self::process_block(this, block);
+            let block = self.graph.get_block_index(block_index);
+            self.process_block(block);
             processed -= 1;
         }
         // Because of loop phis, some StringConcat could now be escaping even though
         // they weren't escaping on first use.
-        Self::reprocess_string_concats(this);
+        self.reprocess_string_concats();
         // Now that we know for a fact which StringConcat will be elided, we can
         // compute which FrameStates will need to be reconstructed in the reducer.
-        Self::compute_frame_states_to_reconstruct(this);
+        self.compute_frame_states_to_reconstruct();
     }
 
-    pub unsafe fn mark_next_frame_state_input_as_escaping(this: *mut Self, it: *mut FrameStateDataIterator) {
-        match FrameStateDataIterator::current_instr(it) {
+    pub unsafe fn mark_next_frame_state_input_as_escaping(&self, it: Ptr<FrameStateDataIterator>) {
+        match it.current_instr() {
             FrameStateDataInstr::Input => {
                 let mut type_ = MachineType::new();
                 let mut input = OpIndex::new();
-                FrameStateDataIterator::consume_input(it, &raw mut type_, &raw mut input);
-                Self::mark_as_escaping(this, input);
+                it.consume_input(type_.p(), input.p());
+                self.mark_as_escaping(input);
             }
             FrameStateDataInstr::ArgumentsElements
             | FrameStateDataInstr::ArgumentsLength
@@ -734,50 +613,48 @@ impl StringEscapeAnalyzer {
         }
     }
 
-    pub unsafe fn process_frame_state(this: *mut Self, index: V<AnyFrameState>, framestate: *const FrameStateOp) {
-        (*this).max_frame_state_input_count =
-            (*this).max_frame_state_input_count.max((*framestate).base.base.input_count as u32);
-        let range = OperationT::inputs(framestate as *const OperationT<FrameStateOp>);
+    pub unsafe fn process_frame_state(&self, index: V<AnyFrameState>, framestate: Ptr<FrameStateOp>) {
+        self.m().max_frame_state_input_count = self.max_frame_state_input_count.max(framestate.input_count as u32);
+        let range = framestate.inputs_frame_state_op();
         for at_1 in rt::each(range.begin(), range.end()) {
             let input_idx = V::<Any>::from_op_index(*at_1);
-            if is_string_concatenation(Graph::get((*this).graph, input_idx.base)) {
+            if is_string_concatenation(self.graph.get(input_idx.base)) {
                 // This FrameState has a StringConcat as input, so we might need to
                 // recreate it in the reducer.
-                ZoneVector::push_back_copy(&raw mut (*this).maybe_to_reconstruct_frame_states, &raw const index);
+                self.maybe_to_reconstruct_frame_states.push_back_copy(index.p());
                 break;
             }
         }
         // We need to mark the Function and the Receiver as escaping. See
         // https://crbug.com/40059369.
-        let mut it = FrameStateData::iterator((*framestate).data, FrameStateOp::state_values(framestate));
+        let mut it = framestate.data.iterator(framestate.state_values());
         // Function
-        Self::mark_next_frame_state_input_as_escaping(this, &raw mut it);
+        self.mark_next_frame_state_input_as_escaping(it.p());
         // 1st parameter = receiver
-        Self::mark_next_frame_state_input_as_escaping(this, &raw mut it);
+        self.mark_next_frame_state_input_as_escaping(it.p());
         // Other FrameState uses are not considered as escaping.
     }
 
-    pub unsafe fn process_block(this: *mut Self, block: *const Block) {
-        let range = reversed_iterator_range(&Graph::operation_indices((*this).graph, block));
-        let mut begin = iterator_range::begin_2(&raw const range);
-        let end = iterator_range::end_2(&raw const range);
-        while ne(begin, end) {
-            let index = V::<Any>::from_op_index(begin.deref_2::<OpIndex, 0>());
-            let op = Graph::get((*this).graph, index.base);
-            match (*op).opcode {
+    pub unsafe fn process_block(&self, block: Ptr<Block>) {
+        let range = reversed_iterator_range::<_, Ptr<iterator_range<OpIndexIterator>>>(Ptr::to(
+            &mut self.graph.operation_indices(block),
+        ));
+        let begin = range.begin();
+        let end = range.end();
+        while ne_op_index_iterator(begin, end) {
+            let index = V::<Any>::from_op_index(begin.deref());
+            let op = self.graph.get(index.base);
+            match op.opcode {
                 Opcode::FrameState => {
-                    Self::process_frame_state(this, V::cast(index), Operation::cast::<FrameStateOp>(op));
+                    self.process_frame_state(V::cast(index), (*op).cast::<FrameStateOp>());
                 }
                 Opcode::StringConcat | Opcode::NewConsString => {
                     // The inputs of a StringConcat are only escaping if the StringConcat
                     // itself is already escaping itself.
-                    if Self::is_escaping(this, index.base) {
-                        Self::mark_all_inputs_as_escaping(this, op);
+                    if self.is_escaping(index.base) {
+                        self.mark_all_inputs_as_escaping(op);
                     } else {
-                        ZoneVector::push_back(
-                            &raw mut (*this).maybe_non_escaping_string_concats,
-                            &mut V::<String>::cast(index),
-                        );
+                        self.maybe_non_escaping_string_concats.push_back(Ptr::to(&mut V::<String>::cast(index)));
                     }
                 }
                 Opcode::StringLength => {
@@ -787,50 +664,46 @@ impl StringEscapeAnalyzer {
                 }
                 _ => {
                     // By default, all uses are considered as escaping their inputs.
-                    Self::mark_all_inputs_as_escaping(this, op);
+                    self.mark_all_inputs_as_escaping(op);
                 }
             }
-            reverse_iterator::inc(&raw mut begin);
+            begin.inc();
         }
     }
 
-    pub unsafe fn mark_all_inputs_as_escaping(this: *mut Self, op: *const Operation) {
-        let range = Operation::inputs(op);
+    pub unsafe fn mark_all_inputs_as_escaping(&self, op: Ptr<Operation>) {
+        let range = op.inputs();
         for at_1 in rt::each(range.begin(), range.end()) {
             let input = V::<Any>::from_op_index(*at_1);
-            if !Operation::is::<{ OperationT::<FrameStateOp>::OPCODE as u8 }>(Graph::get((*this).graph, input.base)) {
-                Self::mark_as_escaping(this, input.base);
+            if !self.graph.get(input.base).is::<{ OperationT::<FrameStateOp>::OPCODE as u8 }>() {
+                self.mark_as_escaping(input.base);
             }
         }
     }
 
-    pub unsafe fn recursively_mark_all_string_concat_inputs_as_escaping(this: *mut Self, concat: *const Operation) {
+    pub unsafe fn recursively_mark_all_string_concat_inputs_as_escaping(&self, concat: Ptr<Operation>) {
         rt::dcheck!(is_string_concatenation(concat));
-        rt::object!(
-            SmallVector<*const Operation, 16>,
-            to_mark = <SmallVector<*const Operation, 16>>::construct::<{ INLINE_SIZE_16 }>()
-        );
-        SmallVector::push_back(to_mark, concat);
-        while !SmallVector::empty(to_mark) {
-            let curr = *SmallVector::back_mut(to_mark);
+        rt::object!(SmallVector<Ptr<Operation>, 16>, to_mark = <SmallVector<Ptr<Operation>, 16>>::construct());
+        to_mark.push_back(concat);
+        while !to_mark.empty() {
+            let curr = *to_mark.back_mut();
             rt::dcheck!(is_string_concatenation(curr));
-            SmallVector::pop_back(to_mark, 1);
-            let range = Operation::inputs(curr);
+            to_mark.pop_back(1);
+            let range = curr.inputs();
             for at_1 in rt::each(range.begin(), range.end()) {
                 let input_index = V::<Any>::from_op_index(*at_1);
-                let input = Graph::get((*this).graph, input_index.base);
-                if is_string_concatenation(input) && !Self::is_escaping(this, input_index.base) {
-                    Self::mark_as_escaping(this, input_index.base);
-                    SmallVector::push_back(to_mark, input);
+                let input = self.graph.get(input_index.base);
+                if is_string_concatenation(input) && !self.is_escaping(input_index.base) {
+                    self.mark_as_escaping(input_index.base);
+                    to_mark.push_back(input);
                 }
             }
         }
     }
 
-    pub unsafe fn reprocess_string_concats(this: *mut Self) {
+    pub unsafe fn reprocess_string_concats(&self) {
         let max_op_input_count = u16::MAX as u32;
-        if ZoneVector::size(&raw const (*this).maybe_non_escaping_string_concats)
-            .wrapping_add((*this).max_frame_state_input_count as usize)
+        if self.maybe_non_escaping_string_concats.size().wrapping_add(self.max_frame_state_input_count as usize)
             > max_op_input_count as usize
         {
             // There is a risk that in order to elide some StringConcat, we end up
@@ -841,39 +714,34 @@ impl StringEscapeAnalyzer {
             // all operations as "escaping", so that the reducer doesn't try to elide
             // anything.
             for index in rt::values(
-                ZoneVector::begin_mut(&raw mut (*this).maybe_non_escaping_string_concats),
-                ZoneVector::end_mut(&raw mut (*this).maybe_non_escaping_string_concats),
+                self.maybe_non_escaping_string_concats.begin_mut(),
+                self.maybe_non_escaping_string_concats.end_mut(),
             ) {
-                Self::mark_as_escaping(this, index.base);
+                self.mark_as_escaping(index.base);
             }
             return;
         }
         for index in rt::values(
-            ZoneVector::begin_mut(&raw mut (*this).maybe_non_escaping_string_concats),
-            ZoneVector::end_mut(&raw mut (*this).maybe_non_escaping_string_concats),
+            self.maybe_non_escaping_string_concats.begin_mut(),
+            self.maybe_non_escaping_string_concats.end_mut(),
         ) {
-            if Self::is_escaping(this, index.base) {
-                Self::recursively_mark_all_string_concat_inputs_as_escaping(
-                    this,
-                    Graph::get((*this).graph, index.base),
-                );
+            if self.is_escaping(index.base) {
+                self.recursively_mark_all_string_concat_inputs_as_escaping(self.graph.get(index.base));
             }
         }
     }
 
-    pub unsafe fn compute_frame_states_to_reconstruct(this: *mut Self) {
+    pub unsafe fn compute_frame_states_to_reconstruct(&self) {
         for frame_state_idx in rt::values(
-            ZoneVector::begin_mut(&raw mut (*this).maybe_to_reconstruct_frame_states),
-            ZoneVector::end_mut(&raw mut (*this).maybe_to_reconstruct_frame_states),
+            self.maybe_to_reconstruct_frame_states.begin_mut(),
+            self.maybe_to_reconstruct_frame_states.end_mut(),
         ) {
-            let frame_state = Operation::cast::<FrameStateOp>(Graph::get((*this).graph, frame_state_idx.base));
-            let range = OperationT::inputs(frame_state as *const OperationT<FrameStateOp>);
+            let frame_state = (*self.graph.get(frame_state_idx.base)).cast::<FrameStateOp>();
+            let range = frame_state.inputs_frame_state_op();
             for at_2 in rt::each(range.begin(), range.end()) {
                 let input = V::<Any>::from_op_index(*at_2);
-                if is_string_concatenation(Graph::get((*this).graph, input.base))
-                    && !Self::is_escaping(this, input.base)
-                {
-                    Self::recursive_mark_as_should_reconstruct(this, frame_state_idx);
+                if is_string_concatenation(self.graph.get(input.base)) && !self.is_escaping(input.base) {
+                    self.recursive_mark_as_should_reconstruct(frame_state_idx);
                     break;
                 }
             }

@@ -32,18 +32,17 @@
 use std::ptr;
 use crate::copies::lib::istream::istream;
 use crate::imports::{dup, dup2, fflush, fseek, ftell, getpid, mkstemp, remove, stderr, stdout, strcmp, strtol};
-use crate::include::v8_maybe::Dtor;
 use crate::lib::fstream::ifstream;
 use crate::lib::ios::ios_base;
 use crate::lib::memory::allocator;
-use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::ostream::{print_str, print_string};
 use crate::lib::regex::{ECMA_SCRIPT, MATCH_DEFAULT, regex};
 use crate::lib::string::{add_string, add_string_copy, add_string_string, string};
 use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fread;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::src::copies::lib::istream::shr;
-use crate::src::copies::lib::ostream::endl;
+use crate::src::copies::lib::ostream::endl_plain;
 use crate::test_::common::copies::lib::regex::{regex_match, regex_search};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::{Message, streamable_to_string};
@@ -52,20 +51,21 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     GTestLog, GTestLogSeverity, RE, abort, close, f_close, f_open, get_env, to_upper,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::get_argvs;
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn read_proc_file_field(filename: *const string, mut field: i32) -> usize {
+pub unsafe fn read_proc_file_field(filename: Ptr<string>, mut field: i32) -> usize {
     rt::scoped!(string, dummy = string::new());
-    rt::object!(file = ifstream::construct_with_value(string::c_str_i8(filename), ios_base::IN));
+    rt::object!(file = ifstream::construct_with_value(filename.c_str(), ios_base::IN));
     while {
         let v = field;
         field = v.wrapping_sub(1);
         v
     } > 0
     {
-        shr(file as *mut istream, &raw mut dummy);
+        shr(file.cast(), dummy.p());
     }
     let mut output: usize = 0;
-    istream::shr_usize(file as *mut istream, &raw mut output);
+    file.cast::<istream>().shr_usize(output.p());
     output
 }
 
@@ -73,166 +73,123 @@ pub unsafe fn read_proc_file_field(filename: *const string, mut field: i32) -> u
 pub unsafe fn get_thread_count() -> usize {
     rt::local!(filename, string);
     {
-        rt::temp!(t, Message);
-        Message::construct(t.p());
-        Message::get_string(
-            filename,
-            Message::shl_i8_array(
-                Message::shl(Message::shl_i8_array(t.live(), rt::literal(b"/proc/\0")), getpid()),
-                rt::literal(b"/stat\0"),
-            ),
-        );
+        rt::object!(t = Message::construct());
+        t.shl_i8_array::<7>(Ptr::new(rt::literal(b"/proc/\0")))
+            .shl(getpid())
+            .shl_i8_array::<6>(Ptr::new(rt::literal(b"/stat\0")))
+            .get_string(filename);
     }
     let _filename = rt::guard(filename);
     read_proc_file_field(filename, 19)
 }
 
 impl RE {
-    pub unsafe fn destroy(this: *mut Self) {
-        regex::destroy(&raw mut (*this).regex);
-        string::destroy(&raw mut (*this).pattern);
+    pub unsafe fn destroy(&self) {
+        self.regex.destroy();
+        self.pattern.destroy();
     }
-}
 
-rt::forward!(RE as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl RE {
     /// Returns true if and only if regular expression re matches the entire str.
-    pub unsafe fn full_match_str(str_: *const i8, re: *const Self) -> bool {
-        if !(*re).is_valid || str_.is_null() {
+    pub unsafe fn full_match_str(str_: Ptr<i8>, re: Ptr<Self>) -> bool {
+        if !re.is_valid || str_.is_null() {
             return false;
         }
-        regex_match(str_, &raw const (*re).regex, MATCH_DEFAULT)
+        regex_match(str_, re.regex.p(), MATCH_DEFAULT)
     }
 
     /// Returns true if and only if regular expression re matches a substring of
     /// str (including str itself).
-    pub unsafe fn partial_match_str(str_: *const i8, re: *const Self) -> bool {
-        if !(*re).is_valid || str_.is_null() {
+    pub unsafe fn partial_match_str(str_: Ptr<i8>, re: Ptr<Self>) -> bool {
+        if !re.is_valid || str_.is_null() {
             return false;
         }
-        regex_search(str_, &raw const (*re).regex, MATCH_DEFAULT)
+        regex_search(str_, re.regex.p(), MATCH_DEFAULT)
     }
 
     /// Initializes an RE from its string representation.
-    pub unsafe fn init(this: *mut Self, regex: *const i8) {
-        string::assign_str_2(&raw mut (*this).pattern, if regex.is_null() { rt::EMPTY.as_ptr() } else { regex });
-        (*this).is_valid = false;
+    pub unsafe fn init(&self, regex: Ptr<i8>) {
+        self.pattern.assign_str_2(if regex.is_null() { Ptr::new(rt::EMPTY.as_ptr()) } else { regex });
+        self.m().is_valid = false;
         if regex.is_null() {
             {
-                rt::temp!(t, Message);
-                rt::temp!(t_2, AssertHelper);
-                Message::construct(t.p());
-                let a = Message::shl_i8_array(t.live(), rt::literal(b"NULL is not a valid regular expression.\0"))
-                    as *const Message;
-                AssertHelper::construct(
-                    t_2.p(),
-                    TestPartResultType::NonFatalFailure,
-                    c"../../third_party/googletest/src/googletest/src/gtest-port.cc".as_ptr(),
-                    792,
-                    c"Failed".as_ptr(),
+                rt::object!(t = Message::construct());
+                let a = t.shl_i8_array::<40>(Ptr::new(rt::literal(b"NULL is not a valid regular expression.\0")));
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../third_party/googletest/src/googletest/src/gtest-port.cc".p(),
+                        792,
+                        c"Failed".p()
+                    )
                 );
-                AssertHelper::assign(t_2.live(), a);
+                t_2.assign(a);
             }
             return;
         }
         {
-            rt::temp!(t, regex);
-            regex::construct_with_c_str(t.p(), regex, ECMA_SCRIPT);
-            regex::assign_move(&raw mut (*this).regex, t.live());
+            rt::object!(t = regex::construct_with_c_str(regex, ECMA_SCRIPT));
+            self.regex.assign_move(t);
         }
-        (*this).is_valid = true;
+        self.m().is_valid = true;
     }
 }
 
 pub static UNKNOWN_FILE: rt::Const<[i8; 13]> = rt::Const::new(rt::chars(b"unknown file"));
 
-pub unsafe fn format_file_location(ret: *mut string, file: *const i8, line: i32) {
+pub unsafe fn format_file_location(ret: Ptr<string>, file: Ptr<i8>, line: i32) {
     rt::scoped!(
         string,
-        file_name = string::with_value(
-            if file.is_null() { UNKNOWN_FILE.p() as *const i8 } else { file },
-            rt::zeroed!(allocator<i8>)
-        )
+        file_name =
+            string::with_value(if file.is_null() { UNKNOWN_FILE.p().cast() } else { file }, rt::zeroed!(allocator<i8>))
     );
     if line < 0 {
-        add_string_copy(ret, &raw const file_name, c":".as_ptr());
+        add_string_copy(ret, file_name.p(), c":".p());
         return;
     }
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        add_string_string(
-            t_3.p(),
-            {
-                add_string_copy(t.p(), &raw const file_name, c":".as_ptr());
-                t.live()
-            },
-            {
-                streamable_to_string(t_2.p(), &raw const line);
-                t_2.live()
-            },
-        );
-        add_string(ret, t_3.live(), c":".as_ptr());
-    }
+    rt::object!(string, t = add_string_copy(file_name.p(), c":".p()));
+    rt::object!(string, t_2 = streamable_to_string::<i32, i32>(line.p()));
+    rt::object!(string, t_3 = add_string_string(t, t_2));
+    add_string(ret, t_3, c":".p());
 }
 
-pub unsafe fn format_compiler_independent_file_location(ret: *mut string, file: *const i8, line: i32) {
+pub unsafe fn format_compiler_independent_file_location(ret: Ptr<string>, file: Ptr<i8>, line: i32) {
     rt::scoped!(
         string,
-        file_name = string::with_value(
-            if file.is_null() { UNKNOWN_FILE.p() as *const i8 } else { file },
-            rt::zeroed!(allocator<i8>)
-        )
+        file_name =
+            string::with_value(if file.is_null() { UNKNOWN_FILE.p().cast() } else { file }, rt::zeroed!(allocator<i8>))
     );
     if line < 0 {
-        *ret = string::new_copy(&raw const file_name);
+        *ret.m() = string::new_copy(file_name.p());
     } else {
-        {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            add_string_copy(t.p(), &raw const file_name, c":".as_ptr());
-            add_string_string(ret, t.live(), {
-                streamable_to_string(t_2.p(), &raw const line);
-                t_2.live()
-            });
-        }
+        rt::object!(string, t = add_string_copy(file_name.p(), c":".p()));
+        rt::object!(string, t_2 = streamable_to_string::<i32, i32>(line.p()));
+        add_string_string(ret, t, t_2);
     }
 }
 
 impl GTestLog {
-    pub unsafe fn construct(this: *mut Self, severity: GTestLogSeverity, file: *const i8, line: i32) {
-        (*this).severity = severity;
-        let marker = if matches!(severity, GTestLogSeverity::GTEST_INFO) {
-            rt::literal(b"[  INFO ]\0")
+    pub unsafe fn construct(&self, severity: GTestLogSeverity, file: Ptr<i8>, line: i32) {
+        self.m().severity = severity;
+        let marker = (if matches!(severity, GTestLogSeverity::GTEST_INFO) {
+            Ptr::new(rt::literal(b"[  INFO ]\0"))
         } else if matches!(severity, GTestLogSeverity::GTEST_WARNING) {
-            rt::literal(b"[WARNING]\0")
+            Ptr::new(rt::literal(b"[WARNING]\0"))
         } else if matches!(severity, GTestLogSeverity::GTEST_ERROR) {
-            rt::literal(b"[ ERROR ]\0")
+            Ptr::new(rt::literal(b"[ ERROR ]\0"))
         } else {
-            rt::literal(b"[ FATAL ]\0")
-        } as *const i8;
-        {
-            rt::temp!(t, string);
-            print_str(
-                print_str(
-                    print_str(print_str(ostream::shl(Self::get_stream(this), Some(endl)), marker), c" ".as_ptr()),
-                    string::c_str_i8({
-                        format_file_location(t.p(), file, line);
-                        t.live()
-                    }),
-                ),
-                c": ".as_ptr(),
-            );
-        }
+            Ptr::new(rt::literal(b"[ FATAL ]\0"))
+        })
+        .cast::<i8>();
+        let a = print_str(print_str(self.get_stream().shl(Some(endl_plain)), marker), c" ".p());
+        rt::object!(string, t = format_file_location(file, line));
+        print_str(print_str(a, t.c_str()), c": ".p());
     }
 
     /// Flushes the buffers and, if severity is GTEST_FATAL, aborts the program.
-    pub unsafe fn destroy(this: *mut Self) {
-        ostream::shl(Self::get_stream(this), Some(endl));
-        if matches!((*this).severity, GTestLogSeverity::GTEST_FATAL) {
-            fflush(*stderr.p());
+    pub unsafe fn destroy(&self) {
+        self.get_stream().shl(Some(endl_plain));
+        if matches!(self.severity, GTestLogSeverity::GTEST_FATAL) {
+            fflush((*stderr.p()).raw());
             abort();
         }
     }
@@ -253,38 +210,32 @@ impl CapturedStream {
     /// The ctor redirects the stream to a temporary file.
     #[inline]
     pub unsafe fn new(fd: i32) -> Self {
-        let mut this = Self { fd, uncaptured_fd: dup(fd), filename: string::new() };
+        let this = Self { fd, uncaptured_fd: dup(fd), filename: string::new() };
         // There's no guarantee that a test has write access to the current
         // directory, so we create the temporary file in a temporary directory.
         rt::scoped!(string, name_template = string::new());
-        string::assign_str_2(&raw mut name_template, c"/tmp/".as_ptr());
-        string::append_i8(&raw mut name_template, c"gtest_captured_stream.XXXXXX".as_ptr());
+        name_template.assign_str_2(c"/tmp/".p());
+        name_template.append_i8(c"gtest_captured_stream.XXXXXX".p());
         // mkstemp() modifies the string bytes in place, and does not go beyond the
         // string's length. This results in well-defined behavior in C++17.
         //
         // The const_cast is needed below C++17. The constraints on std::string
         // implementations in C++11 and above make assumption behind the const_cast
         // fairly safe.
-        let captured_fd = mkstemp(string::data_mut_i8(&raw mut name_template));
+        let captured_fd = mkstemp(name_template.data_mut().raw());
         if captured_fd == -1 {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
-                    GTestLogSeverity::GTEST_WARNING,
-                    c"../../third_party/googletest/src/googletest/src/gtest-port.cc".as_ptr(),
-                    967,
-                );
-                print_str(
-                    print_string(
-                        print_str(GTestLog::get_stream(t.live()), c"Failed to create tmp file ".as_ptr()),
-                        &raw const name_template,
-                    ),
-                    c" for test; does the test have access to the /tmp directory?".as_ptr(),
-                );
-            }
+            rt::temp!(t, GTestLog);
+            t.p().construct(
+                GTestLogSeverity::GTEST_WARNING,
+                c"../../third_party/googletest/src/googletest/src/gtest-port.cc".p(),
+                967,
+            );
+            print_str(
+                print_string(print_str(t.live().get_stream(), c"Failed to create tmp file ".p()), name_template.p()),
+                c" for test; does the test have access to the /tmp directory?".p(),
+            );
         }
-        string::assign_move(&raw mut this.filename, &raw mut name_template);
+        this.filename.assign_move(name_template.p());
         fflush(ptr::null_mut());
         dup2(captured_fd, this.fd);
         close(captured_fd);
@@ -292,38 +243,32 @@ impl CapturedStream {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        remove(string::c_str_i8(&raw const (*this).filename));
-        string::destroy(&raw mut (*this).filename);
+    pub unsafe fn destroy(&self) {
+        remove(self.filename.c_str().raw());
+        self.filename.destroy();
     }
 
     #[inline]
-    pub unsafe fn get_captured_string(ret: *mut string, this: *mut Self) {
-        if (*this).uncaptured_fd != -1 {
+    pub unsafe fn get_captured_string(&self, ret: Ptr<string>) {
+        if self.uncaptured_fd != -1 {
             // Restores the original stream.
             fflush(ptr::null_mut());
-            dup2((*this).uncaptured_fd, (*this).fd);
-            close((*this).uncaptured_fd);
-            (*this).uncaptured_fd = -1;
+            dup2(self.uncaptured_fd, self.fd);
+            close(self.uncaptured_fd);
+            self.m().uncaptured_fd = -1;
         }
-        let file = f_open(string::c_str_i8(&raw const (*this).filename), c"r".as_ptr());
+        let file = f_open(self.filename.c_str(), c"r".p());
         if file.is_null() {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
-                    GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/src/gtest-port.cc".as_ptr(),
-                    999,
-                );
-                print_str(
-                    print_string(
-                        print_str(GTestLog::get_stream(t.live()), c"Failed to open tmp file ".as_ptr()),
-                        &raw const (*this).filename,
-                    ),
-                    c" for capturing stream.".as_ptr(),
-                );
-            }
+            rt::temp!(t, GTestLog);
+            t.p().construct(
+                GTestLogSeverity::GTEST_FATAL,
+                c"../../third_party/googletest/src/googletest/src/gtest-port.cc".p(),
+                999,
+            );
+            print_str(
+                print_string(print_str(t.live().get_stream(), c"Failed to open tmp file ".p()), self.filename.p()),
+                c" for capturing stream.".p(),
+            );
         }
         read_entire_file(ret, file);
         let _content = rt::guard(ret);
@@ -332,39 +277,37 @@ impl CapturedStream {
     }
 }
 
-pub static G_CAPTURED_STDERR: rt::Global<*mut CapturedStream> = rt::Global::new(ptr::null_mut());
+pub static G_CAPTURED_STDERR: rt::Global<Ptr<CapturedStream>> = rt::Global::new(Ptr::null());
 
-pub static G_CAPTURED_STDOUT: rt::Global<*mut CapturedStream> = rt::Global::new(ptr::null_mut());
+pub static G_CAPTURED_STDOUT: rt::Global<Ptr<CapturedStream>> = rt::Global::new(Ptr::null());
 
 /// Starts capturing an output stream (stdout/stderr).
-pub unsafe fn capture_stream(fd: i32, stream_name: *const i8, stream: *mut *mut CapturedStream) {
+pub unsafe fn capture_stream(fd: i32, stream_name: Ptr<i8>, stream: Ptr<Ptr<CapturedStream>>) {
     if !(*stream).is_null() {
-        {
-            rt::temp!(t, GTestLog);
-            GTestLog::construct(
-                t.p(),
-                GTestLogSeverity::GTEST_FATAL,
-                c"../../third_party/googletest/src/googletest/src/gtest-port.cc".as_ptr(),
-                1026,
-            );
-            print_str(
-                print_str(print_str(GTestLog::get_stream(t.live()), c"Only one ".as_ptr()), stream_name),
-                c" capturer can exist at a time.".as_ptr(),
-            );
-        }
+        rt::temp!(t, GTestLog);
+        t.p().construct(
+            GTestLogSeverity::GTEST_FATAL,
+            c"../../third_party/googletest/src/googletest/src/gtest-port.cc".p(),
+            1026,
+        );
+        print_str(
+            print_str(print_str(t.live().get_stream(), c"Only one ".p()), stream_name),
+            c" capturer can exist at a time.".p(),
+        );
     }
-    *stream = rt::new_at(rt::operator_new(size_of::<CapturedStream>()) as *mut CapturedStream, CapturedStream::new(fd));
+    *stream.m() =
+        rt::new_at(rt::operator_new(size_of::<CapturedStream>()).cast::<CapturedStream>(), CapturedStream::new(fd));
 }
 
 /// Stops capturing the output stream and returns the captured string.
-pub unsafe fn get_captured_stream(ret: *mut string, captured_stream: *mut *mut CapturedStream) {
-    CapturedStream::get_captured_string(ret, *captured_stream);
+pub unsafe fn get_captured_stream(ret: Ptr<string>, captured_stream: Ptr<Ptr<CapturedStream>>) {
+    (*captured_stream).get_captured_string(ret);
     let _content = rt::guard(ret);
     if !(*captured_stream).is_null() {
-        CapturedStream::destroy(*captured_stream);
-        rt::operator_delete(*captured_stream as *mut rt::c_void);
+        (*captured_stream).destroy();
+        rt::operator_delete((*captured_stream).cast::<rt::c_void>());
     }
-    *captured_stream = ptr::null_mut();
+    *captured_stream.m() = Ptr::null();
     core::mem::forget(_content);
 }
 
@@ -373,142 +316,126 @@ pub const STD_OUT_FILENO: i32 = 1;
 pub const STD_ERR_FILENO: i32 = 2;
 
 /// Starts capturing stdout.
-pub unsafe fn capture_stdout() { capture_stream(STD_OUT_FILENO, c"stdout".as_ptr(), G_CAPTURED_STDOUT.p()); }
+pub unsafe fn capture_stdout() { capture_stream(STD_OUT_FILENO, c"stdout".p(), G_CAPTURED_STDOUT.p()); }
 
 /// Starts capturing stderr.
-pub unsafe fn capture_stderr() { capture_stream(STD_ERR_FILENO, c"stderr".as_ptr(), G_CAPTURED_STDERR.p()); }
+pub unsafe fn capture_stderr() { capture_stream(STD_ERR_FILENO, c"stderr".p(), G_CAPTURED_STDERR.p()); }
 
 /// Stops capturing stdout and returns the captured string.
-pub unsafe fn get_captured_stdout(ret: *mut string) { get_captured_stream(ret, G_CAPTURED_STDOUT.p()); }
+pub unsafe fn get_captured_stdout(ret: Ptr<string>) { get_captured_stream(ret, G_CAPTURED_STDOUT.p()); }
 
 /// Stops capturing stderr and returns the captured string.
-pub unsafe fn get_captured_stderr(ret: *mut string) { get_captured_stream(ret, G_CAPTURED_STDERR.p()); }
+pub unsafe fn get_captured_stderr(ret: Ptr<string>) { get_captured_stream(ret, G_CAPTURED_STDERR.p()); }
 
-pub unsafe fn get_file_size(file: *mut IOFILE) -> usize {
-    fseek(file, 0, 2);
-    ftell(file) as usize
+pub unsafe fn get_file_size(file: Ptr<IOFILE>) -> usize {
+    fseek(file.raw(), 0, 2);
+    ftell(file.raw()) as usize
 }
 
-pub unsafe fn read_entire_file(ret: *mut string, file: *mut IOFILE) {
+pub unsafe fn read_entire_file(ret: Ptr<string>, file: Ptr<IOFILE>) {
     let file_size = get_file_size(file);
-    let buffer = rt::operator_new_array(rt::array_size::<i8>(file_size, 0)) as *mut i8;
+    let buffer = rt::operator_new_array(rt::array_size::<i8>(file_size, 0)).cast::<i8>();
     let mut bytes_last_read: usize = 0; // # of bytes read in the last fread()
     let mut bytes_read: usize = 0; // # of bytes read so far
-    fseek(file, 0, 0);
+    fseek(file.raw(), 0, 0);
     // Keeps reading the file until we cannot read further or the
     // pre-determined file size is reached.
     loop {
-        bytes_last_read = fread(buffer.add(bytes_read) as *mut rt::c_void, 1, file_size.wrapping_sub(bytes_read), file);
+        bytes_last_read =
+            fread(buffer.add(bytes_read).raw() as *mut rt::c_void, 1, file_size.wrapping_sub(bytes_read), file.raw());
         bytes_read = bytes_read.wrapping_add(bytes_last_read);
         if !(bytes_last_read > 0 && bytes_read < file_size) {
             break;
         }
     }
-    *ret = string::with_value_and_n(buffer, bytes_read, rt::zeroed!(allocator<i8>));
+    *ret.m() = string::with_value_and_n(buffer, bytes_read, rt::zeroed!(allocator<i8>));
     let _content = rt::guard(ret);
     if !buffer.is_null() {
-        rt::operator_delete_array(buffer as *mut rt::c_void);
+        rt::operator_delete_array(buffer.cast::<rt::c_void>());
     }
     core::mem::forget(_content);
 }
 
 /// Owned.
-pub static G_INJECTED_TEST_ARGVS: rt::Global<*const vector<string, allocator<string>>> = rt::Global::new(ptr::null());
+pub static G_INJECTED_TEST_ARGVS: rt::Global<Ptr<vector<string, allocator<string>>>> = rt::Global::new(Ptr::null());
 
-pub unsafe fn get_injectable_argvs(ret: *mut vector<string, allocator<string>>) {
+pub unsafe fn get_injectable_argvs(ret: Ptr<vector<string, allocator<string>>>) {
     if !(*G_INJECTED_TEST_ARGVS.p()).is_null() {
-        *ret = vector::<string, allocator<string>>::new_copy_string_basic_string(*G_INJECTED_TEST_ARGVS.p());
+        *ret.m() = vector::new_copy_vector(*G_INJECTED_TEST_ARGVS.p());
         return;
     }
     get_argvs(ret);
 }
 
 /// Deprecated: pass the args vector by value instead.
-pub unsafe fn set_injectable_argvs(new_argvs: *const vector<string, allocator<string>>) {
+pub unsafe fn set_injectable_argvs(new_argvs: Ptr<vector<string, allocator<string>>>) {
     if *G_INJECTED_TEST_ARGVS.p() != new_argvs {
-        let p = *G_INJECTED_TEST_ARGVS.p() as *mut vector<string, allocator<string>>;
+        let p = *G_INJECTED_TEST_ARGVS.p();
         if !p.is_null() {
-            vector::destroy_2(p);
-            rt::operator_delete(p as *mut rt::c_void);
+            p.destroy_2();
+            rt::operator_delete(p.cast::<rt::c_void>());
         }
     }
-    *G_INJECTED_TEST_ARGVS.p() = new_argvs;
+    *G_INJECTED_TEST_ARGVS.p().m() = new_argvs;
 }
 
-pub unsafe fn set_injectable_argvs_string(new_argvs: *const vector<string, allocator<string>>) {
+pub unsafe fn set_injectable_argvs_string(new_argvs: Ptr<vector<string, allocator<string>>>) {
     set_injectable_argvs(rt::new_at(
-        rt::operator_new(size_of::<vector<string, allocator<string>>>()) as *mut vector<string, allocator<string>>,
-        vector::<string, allocator<string>>::with_first_first_2(vector::begin(new_argvs), vector::end(new_argvs)),
+        rt::operator_new(size_of::<vector<string, allocator<string>>>()).cast::<vector<string, allocator<string>>>(),
+        vector::<string, allocator<string>>::with_first_first_4(new_argvs.begin(), new_argvs.end()),
     ));
 }
 
 pub unsafe fn clear_injectable_argvs() {
-    let p = *G_INJECTED_TEST_ARGVS.p() as *mut vector<string, allocator<string>>;
+    let p = *G_INJECTED_TEST_ARGVS.p();
     if !p.is_null() {
-        vector::destroy_2(p);
-        rt::operator_delete(p as *mut rt::c_void);
+        p.destroy_2();
+        rt::operator_delete(p.cast::<rt::c_void>());
     }
-    *G_INJECTED_TEST_ARGVS.p() = ptr::null();
+    *G_INJECTED_TEST_ARGVS.p().m() = Ptr::null();
 }
 
 /// Returns the name of the environment variable corresponding to the
 /// given flag.  For example, flag_to_env_var("foo") will return
 /// "GTEST_FOO" in the open-source version.
-pub unsafe fn flag_to_env_var(ret: *mut string, flag: *const i8) {
+pub unsafe fn flag_to_env_var(ret: Ptr<string>, flag: Ptr<i8>) {
     rt::local!(full_flag, string);
     {
-        rt::temp!(t, Message);
-        Message::construct(t.p());
-        Message::get_string(
-            full_flag,
-            Message::shl_i8_const(Message::shl_i8_array(t.live(), rt::literal(b"gtest_\0")), flag),
-        );
+        rt::object!(t = Message::construct());
+        t.shl_i8_array::<7>(Ptr::new(rt::literal(b"gtest_\0"))).shl_4(flag).get_string(full_flag);
     }
     let _full_flag = rt::guard(full_flag);
     rt::object!(env_var = Message::construct());
     let mut i: usize = 0;
-    while i != string::length(full_flag) {
-        Message::shl_3(env_var, to_upper(*string::index(full_flag, i)));
+    while i != full_flag.length() {
+        env_var.shl_3(to_upper(*full_flag.index(i)));
         i = i.wrapping_add(1);
     }
-    Message::get_string(ret, env_var);
+    env_var.get_string(ret);
 }
 
 /// Parses 'str' for a 32-bit signed integer.  If successful, writes
 /// the result to *value and returns true; otherwise leaves *value
 /// unchanged and returns false.
-pub unsafe fn parse_int32(src_text: *const Message, str_: *const i8, value: *mut i32) -> bool {
+pub unsafe fn parse_int32(src_text: Ptr<Message>, str_: Ptr<i8>, value: Ptr<i32>) -> bool {
     // Parses the environment variable as a decimal integer.
-    let mut end: *mut i8 = ptr::null_mut();
-    let long_value = strtol(str_, &raw mut end, 10); // NOLINT
+    let mut end: Ptr<i8> = Ptr::null();
+    let long_value = strtol(str_.raw(), end.p().raw(), 10); // NOLINT
     // Has strtol() consumed all characters in the string?
     if *end != 0 {
         // No - an invalid character was encountered.
         rt::object!(msg = Message::construct());
-        Message::shl_i8_array(
-            Message::shl_i8_const(
-                Message::shl_i8_array(
-                    Message::shl_i8_array(
-                        Message::shl_2(Message::shl_i8_array(msg, rt::literal(b"WARNING: \0")), src_text),
-                        rt::literal(b" is expected to be a 32-bit integer, but actually\0"),
-                    ),
-                    rt::literal(b" has value \"\0"),
-                ),
-                str_,
-            ),
-            rt::literal(b"\".\n\0"),
-        );
+        msg.shl_i8_array::<10>(Ptr::new(rt::literal(b"WARNING: \0")))
+            .shl_2(src_text)
+            .shl_i8_array::<50>(Ptr::new(rt::literal(b" is expected to be a 32-bit integer, but actually\0")))
+            .shl_i8_array::<13>(Ptr::new(rt::literal(b" has value \"\0")))
+            .shl_4(str_)
+            .shl_i8_array::<4>(Ptr::new(rt::literal(b"\".\n\0")));
         {
-            rt::temp!(t, string);
-            rt::printf(
-                c"%s".as_ptr(),
-                rt::va!(string::c_str_i8({
-                    Message::get_string(t.p(), msg);
-                    t.live()
-                })),
-            );
+            rt::object!(string, t = msg.get_string());
+            rt::printf(c"%s".p(), rt::va!(t.c_str()));
         }
-        fflush(*stdout.p());
+        fflush((*stdout.p()).raw());
         return false;
     }
     // Is the parsed value in the range of an int32_t?
@@ -518,33 +445,20 @@ pub unsafe fn parse_int32(src_text: *const Message, str_: *const i8, value: *mut
     // The parsed value overflows as an int32_t.
     if long_value == isize::MAX || long_value == -isize::MAX - 1 || result as isize != long_value {
         rt::object!(msg = Message::construct());
-        Message::shl_i8_array(
-            Message::shl_i8_const(
-                Message::shl_i8_array(
-                    Message::shl_i8_array(
-                        Message::shl_2(Message::shl_i8_array(msg, rt::literal(b"WARNING: \0")), src_text),
-                        rt::literal(b" is expected to be a 32-bit integer, but actually\0"),
-                    ),
-                    rt::literal(b" has value \0"),
-                ),
-                str_,
-            ),
-            rt::literal(b", which overflows.\n\0"),
-        );
+        msg.shl_i8_array::<10>(Ptr::new(rt::literal(b"WARNING: \0")))
+            .shl_2(src_text)
+            .shl_i8_array::<50>(Ptr::new(rt::literal(b" is expected to be a 32-bit integer, but actually\0")))
+            .shl_i8_array::<12>(Ptr::new(rt::literal(b" has value \0")))
+            .shl_4(str_)
+            .shl_i8_array::<20>(Ptr::new(rt::literal(b", which overflows.\n\0")));
         {
-            rt::temp!(t, string);
-            rt::printf(
-                c"%s".as_ptr(),
-                rt::va!(string::c_str_i8({
-                    Message::get_string(t.p(), msg);
-                    t.live()
-                })),
-            );
+            rt::object!(string, t = msg.get_string());
+            rt::printf(c"%s".p(), rt::va!(t.c_str()));
         }
-        fflush(*stdout.p());
+        fflush((*stdout.p()).raw());
         return false;
     }
-    *value = result;
+    *value.m() = result;
     true
 }
 
@@ -554,53 +468,37 @@ pub unsafe fn parse_int32(src_text: *const Message, str_: *const i8, value: *mut
 /// the given flag; if it's not set, returns default_value.
 ///
 /// The value is considered true if and only if it's not "0".
-pub unsafe fn bool_from_g_test_env(flag: *const i8, default_value: bool) -> bool {
+pub unsafe fn bool_from_g_test_env(flag: Ptr<i8>, default_value: bool) -> bool {
     rt::object!(string, env_var = flag_to_env_var(flag));
-    let string_value = get_env(string::c_str_i8(env_var));
-    if string_value.is_null() { default_value } else { strcmp(string_value, c"0".as_ptr()) != 0 }
+    let string_value = get_env(env_var.c_str());
+    if string_value.is_null() { default_value } else { strcmp(string_value.raw(), c"0".as_ptr()) != 0 }
 }
 
 /// Reads and returns a 32-bit integer stored in the environment
 /// variable corresponding to the given flag; if it isn't set or
 /// doesn't represent a valid 32-bit integer, returns default_value.
-pub unsafe fn int32_from_g_test_env(flag: *const i8, default_value: i32) -> i32 {
+pub unsafe fn int32_from_g_test_env(flag: Ptr<i8>, default_value: i32) -> i32 {
     rt::object!(string, env_var = flag_to_env_var(flag));
-    let string_value = get_env(string::c_str_i8(env_var));
+    let string_value = get_env(env_var.c_str());
     if string_value.is_null() {
         // The environment variable is not set.
         return default_value;
     }
     let mut result = default_value;
     if {
-        rt::temp!(t, Message);
-        Message::construct(t.p());
+        rt::object!(t = Message::construct());
         !parse_int32(
-            Message::shl_string(Message::shl_i8_array(t.live(), rt::literal(b"Environment variable \0")), env_var),
+            t.shl_i8_array::<22>(Ptr::new(rt::literal(b"Environment variable \0"))).shl_string(env_var),
             string_value,
-            &raw mut result,
+            result.p(),
         )
     } {
         {
-            rt::temp!(t, Message);
-            rt::temp!(t_2, string);
-            rt::printf(
-                c"The default value %s is used.\n".as_ptr(),
-                rt::va!(string::c_str_i8({
-                    Message::get_string(
-                        t_2.p(),
-                        Message::shl(
-                            {
-                                Message::construct(t.p());
-                                t.live()
-                            },
-                            default_value,
-                        ),
-                    );
-                    t_2.live()
-                })),
-            );
+            rt::object!(t = Message::construct());
+            rt::object!(string, t_2 = t.shl(default_value).get_string());
+            rt::printf(c"The default value %s is used.\n".p(), rt::va!(t_2.c_str()));
         }
-        fflush(*stdout.p());
+        fflush((*stdout.p()).raw());
         return default_value;
     }
     result
@@ -614,32 +512,22 @@ pub unsafe fn int32_from_g_test_env(flag: *const i8, default_value: i32) -> i32 
 /// not check that the flag is 'output'
 /// In essence this checks an env variable called XML_OUTPUT_FILE
 /// and if it is set we prepend "xml:" to its value, if it not set we return ""
-pub unsafe fn output_flag_also_check_env_var(ret: *mut string) {
-    *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+pub unsafe fn output_flag_also_check_env_var(ret: Ptr<string>) {
+    *ret.m() = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
     let _default_value_for_output_flag = rt::guard(ret);
-    let xml_output_file_env = get_env(c"XML_OUTPUT_FILE".as_ptr());
+    let xml_output_file_env = get_env(c"XML_OUTPUT_FILE".p());
     if !xml_output_file_env.is_null() {
-        {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            add_string(
-                t_2.p(),
-                {
-                    *t.p() = string::with_value(c"xml:".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                },
-                xml_output_file_env,
-            );
-            string::assign_move(ret, t_2.live());
-        }
+        rt::scoped!(string, t = string::with_value(c"xml:".p(), rt::zeroed!(allocator<i8>)));
+        rt::object!(string, t_2 = add_string(t.p(), xml_output_file_env));
+        ret.assign_move(t_2);
     }
     core::mem::forget(_default_value_for_output_flag);
 }
 
 /// Reads and returns the string environment variable corresponding to
 /// the given flag; if it's not set, returns default_value.
-pub unsafe fn string_from_g_test_env(flag: *const i8, default_value: *const i8) -> *const i8 {
+pub unsafe fn string_from_g_test_env(flag: Ptr<i8>, default_value: Ptr<i8>) -> Ptr<i8> {
     rt::object!(string, env_var = flag_to_env_var(flag));
-    let value = get_env(string::c_str_i8(env_var));
+    let value = get_env(env_var.c_str());
     if value.is_null() { default_value } else { value }
 }

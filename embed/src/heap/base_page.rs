@@ -7,6 +7,7 @@
 // What libv8.so has in another form than src/heap/base_page.rs, or alone.
 
 use super::*;
+use crate::lib::atomic::__cxx_atomic_base_impl;
 
 /// Base class for all pages of any size or type on the heap.
 ///
@@ -24,17 +25,17 @@ pub struct BasePage {
     pub wasted_memory: usize,
     /// Assuming the initial allocation on a page is sequential, count highest
     /// number of bytes ever allocated on the page.
-    pub high_water_mark: atomic<isize, AtomicBaseTrue<isize>>,
+    pub high_water_mark: atomic<isize, __atomic_base<isize>>,
     /// Overall size of the chunk, including the header and guards.
     pub size: usize,
     pub area_end: usize,
     // The most accessed fields start at heap and end at
     // MutablePage::slot_set. See MutablePage::MutablePage() for details.
     /// The heap this chunk belongs to. May be null for read-only chunks.
-    pub heap: *mut Heap,
+    pub heap: Ptr<Heap>,
     /// Start and end of allocatable memory on this chunk.
     pub area_start: usize,
     /// The space owning this memory chunk.
-    pub owner: AtomicPtr<*mut BaseSpace, __cxx_atomic_base_impl<*mut BaseSpace>>,
+    pub owner: AtomicPtr<Ptr<BaseSpace>, __cxx_atomic_base_impl<Ptr<BaseSpace>>>,
     pub flags: u32,
 }

@@ -11,6 +11,7 @@ use crate::src::torque::cpp_builder::FunctionFlag;
 use crate::src::torque::declarable::BuiltinFlag;
 use crate::src::torque::implementation_visitor::FieldSectionType;
 use crate::src::torque::types::ClassificationFlag;
+use rt::{Place as _, Ptr, Text as _};
 
 impl FieldSections {
     #[inline]

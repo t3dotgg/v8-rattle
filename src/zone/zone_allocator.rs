@@ -5,15 +5,16 @@
 // From src/zone/zone-allocator.h
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::include::v8_maybe::NewWithZone;
+use crate::lib::array::array;
 use crate::lib::forward_list::__forward_list_node;
 use crate::lib::hash_table::__hash_node;
 use crate::lib::tree::__tree_node;
+use crate::lib::tuple::tuple_3;
 use crate::lib::utility::pair;
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::base::doubly_threaded_list::DoublyThreadedList;
-use crate::src::base::growing_circular_queue::{Allocate, Deallocate};
+use crate::src::codegen::label::Label;
 use crate::src::compiler::backend::instruction::{InstructionOperand, ParallelMove};
 use crate::src::compiler::branch_elimination::BranchCondition;
 use crate::src::compiler::csa_load_elimination::CsaLoadEliminationFieldInfo;
@@ -31,7 +32,7 @@ use crate::src::compiler::turboshaft::snapshot_table::{
 use crate::src::compiler::turboshaft::wasm_revec_reducer::StoreLoadInfo;
 use crate::src::compiler::wasm_gc_operator_reducer::NodeWithType;
 use crate::src::compiler::wasm_load_elimination::FieldOrElementValue;
-use crate::src::handles::handles::Handle;
+use crate::src::handles::handles::{Handle, Handle_2};
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::maglev::maglev_basic_block;
 use crate::src::maglev::maglev_ir::{DeoptFrame, InlinedAllocation, NodeBase, Phi, ValueNode};
@@ -46,11 +47,12 @@ use crate::src::wasm::value_type::ValueType;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{SmallZoneVector, ZoneMap};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::New;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ZoneAllocator<T> {
-    pub zone: *mut Zone,
+    pub zone: Ptr<Zone>,
     pub _of: PhantomData<T>,
 }
 
@@ -59,20 +61,22 @@ pub type ZoneBoolAllocator = ZoneAllocator<bool>;
 pub type ZoneIntAllocator = ZoneAllocator<i32>;
 
 pub type ZoneAllocatorSourceTextModuleForwardListNodeEvaluating =
-    ZoneAllocator<__forward_list_node<Handle<InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>>>;
+    ZoneAllocator<__forward_list_node<Handle_2<InState<SourceTextModule, { ModuleStatus::Evaluating as i32 }>>>>;
 
 pub type ZoneAllocatorSourceTextModuleForwardListNodeLinking =
-    ZoneAllocator<__forward_list_node<Handle<InState<SourceTextModule, { ModuleStatus::Linking as i32 }>>>>;
+    ZoneAllocator<__forward_list_node<Handle_2<InState<SourceTextModule, { ModuleStatus::Linking as i32 }>>>>;
 
-pub type ZoneAllocatorModule = ZoneAllocator<__hash_node<Handle<Module>, Handle<Module>>>;
+pub type ZoneAllocatorModule = ZoneAllocator<__hash_node<Handle_2<Module>, Handle_2<Module>>>;
 
-pub type ZoneAllocatorStringHashNode = ZoneAllocator<__hash_node<Handle<String>, Handle<String>>>;
+pub type ZoneAllocatorStringHashNode = ZoneAllocator<__hash_node<Handle_2<String>, Handle_2<String>>>;
 
 pub type ZoneAllocatorSourceTextModuleHashNode =
     ZoneAllocator<__hash_node<Tagged<SourceTextModule>, Tagged<SourceTextModule>>>;
 
+pub type ZoneAllocatorValueNode = ZoneAllocator<__tree_node<tuple_3<Ptr<ValueNode>>, tuple_3<Ptr<ValueNode>>>>;
+
 pub type ZoneAllocatorSourceTextModuleTreeNode =
-    ZoneAllocator<__tree_node<Handle<SourceTextModule>, Handle<SourceTextModule>>>;
+    ZoneAllocator<__tree_node<Handle_2<SourceTextModule>, Handle_2<SourceTextModule>>>;
 
 pub type ZoneAllocatorStoreOp = ZoneAllocator<__tree_node<StoreLoadInfo<StoreOp>, StoreLoadInfo<StoreOp>>>;
 
@@ -83,31 +87,34 @@ pub type ZoneAllocatorI32OpIndex_2 = ZoneAllocator<
     pair<i32, DoublyThreadedList<SnapshotTableKeyOpIndex_2, wasm_load_elimination_reducer::OffsetListTraits>>,
 >;
 
-pub type ZoneAllocatorI32I32 = ZoneAllocator<pair<i32, *mut ZoneMap<i32, *mut BasicBlock>>>;
+pub type ZoneAllocatorI32I32 = ZoneAllocator<pair<i32, Ptr<ZoneMap<i32, Ptr<BasicBlock>>>>>;
 
-pub type ZoneAllocatorI32Node = ZoneAllocator<pair<i32, PersistentMap<*mut Node, FieldOrElementValue>>>;
+pub type ZoneAllocatorI32Node = ZoneAllocator<pair<i32, PersistentMap<Ptr<Node>, FieldOrElementValue>>>;
 
-pub type ZoneAllocatorI32ValueNode = ZoneAllocator<pair<i32, SnapshotTableKey<*const ValueNode, NoKeyData>>>;
+pub type ZoneAllocatorI32ValueNode = ZoneAllocator<pair<i32, SnapshotTableKey<Ptr<ValueNode>, NoKeyData>>>;
 
-pub type ZoneAllocatorI32Pair = ZoneAllocator<pair<pair<i32, i8>, *mut Node>>;
+pub type ZoneAllocatorUsizeArray = ZoneAllocator<pair<array<usize, 4>, Label>>;
 
-pub type ZoneAllocatorIsize = ZoneAllocator<pair<pair<isize, i8>, *mut Node>>;
+pub type ZoneAllocatorI32Pair = ZoneAllocator<pair<pair<i32, i8>, Ptr<Node>>>;
 
-pub type ZoneAllocatorNodePairBranchCondition = ZoneAllocator<pair<pair<*mut Node, usize>, BranchCondition>>;
+pub type ZoneAllocatorIsize = ZoneAllocator<pair<pair<isize, i8>, Ptr<Node>>>;
 
-pub type ZoneAllocatorNodePairNodeWithType = ZoneAllocator<pair<pair<*mut Node, usize>, NodeWithType>>;
+pub type ZoneAllocatorUsizePair = ZoneAllocator<pair<pair<usize, usize>, Label>>;
+
+pub type ZoneAllocatorNodePairBranchCondition = ZoneAllocator<pair<pair<Ptr<Node>, usize>, BranchCondition>>;
+
+pub type ZoneAllocatorNodePairNodeWithType = ZoneAllocator<pair<pair<Ptr<Node>, usize>, NodeWithType>>;
 
 pub type ZoneAllocatorParallelMove =
-    ZoneAllocator<pair<pair<*mut ParallelMove, InstructionOperand>, InstructionOperand>>;
+    ZoneAllocator<pair<pair<Ptr<ParallelMove>, InstructionOperand>, InstructionOperand>>;
 
 pub type ZoneAllocatorOpIndexPair = ZoneAllocator<pair<pair<OpIndex, i32>, SnapshotTableKeyStoreObservability>>;
 
-pub type ZoneAllocatorU32 = ZoneAllocator<pair<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>;
+pub type ZoneAllocatorU32 = ZoneAllocator<pair<u32, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>>;
 
-pub type ZoneAllocatorAstRawString =
-    ZoneAllocator<pair<*const AstRawString, pair<*const AstRawString, ScannerLocation>>>;
+pub type ZoneAllocatorAstRawString = ZoneAllocator<pair<Ptr<AstRawString>, pair<Ptr<AstRawString>, ScannerLocation>>>;
 
-pub type ZoneAllocatorStringPair = ZoneAllocator<pair<Handle<String>, Handle<Object>>>;
+pub type ZoneAllocatorStringPair = ZoneAllocator<pair<Handle_2<String>, Handle<Object>>>;
 
 pub type ZoneAllocatorOpIndexBool = ZoneAllocator<pair<OpIndex, SnapshotTableKey<bool, NoKeyData>>>;
 
@@ -116,64 +123,60 @@ pub type ZoneAllocatorOpIndexMapMaskAndOr = ZoneAllocator<pair<OpIndex, Snapshot
 pub type ZoneAllocatorOpIndexValueType = ZoneAllocator<pair<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>>;
 
 pub type ZoneAllocatorNodeFieldInfo =
-    ZoneAllocator<pair<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>;
+    ZoneAllocator<pair<Ptr<Node>, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>>;
 
 pub type ZoneAllocatorNodeFieldOrElementValue =
-    ZoneAllocator<pair<*mut Node, PersistentMap<*mut Node, FieldOrElementValue>>>;
+    ZoneAllocator<pair<Ptr<Node>, PersistentMap<Ptr<Node>, FieldOrElementValue>>>;
 
 pub type ZoneAllocatorBasicBlock =
-    ZoneAllocator<pair<*mut maglev_basic_block::BasicBlock, MaybeSnapshot<*mut ValueNode, ObjectField>>>;
+    ZoneAllocator<pair<Ptr<maglev_basic_block::BasicBlock>, MaybeSnapshot<Ptr<ValueNode>, ObjectField>>>;
 
-pub type ZoneAllocatorDeoptFrame = ZoneAllocator<pair<*mut DeoptFrame, pair<Register, i32>>>;
+pub type ZoneAllocatorDeoptFrame = ZoneAllocator<pair<Ptr<DeoptFrame>, pair<Register, i32>>>;
 
 pub type ZoneAllocatorInlinedAllocation =
-    ZoneAllocator<pair<*mut InlinedAllocation, SmallZoneVector<*mut InlinedAllocation, 2>>>;
+    ZoneAllocator<pair<Ptr<InlinedAllocation>, SmallZoneVector<Ptr<InlinedAllocation>, 2>>>;
 
-pub type ZoneAllocatorNodeBase = ZoneAllocator<pair<*mut NodeBase, SnapshotTableSnapshot<*mut ValueNode, ObjectField>>>;
+pub type ZoneAllocatorNodeBase = ZoneAllocator<pair<Ptr<NodeBase>, SnapshotTableSnapshot<Ptr<ValueNode>, ObjectField>>>;
 
-pub type ZoneAllocatorPhi = ZoneAllocator<pair<*mut Phi, SnapshotTableKey<*mut ValueNode, NoKeyData>>>;
+pub type ZoneAllocatorPhi = ZoneAllocator<pair<Ptr<Phi>, SnapshotTableKey<Ptr<ValueNode>, NoKeyData>>>;
 
 pub type ZoneAllocatorSourceTextModulePtr = ZoneAllocator<
-    *mut Handle<
-        InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>,
+    Ptr<
+        Handle_2<
+            InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>,
+        >,
     >,
 >;
 
 pub type ZoneAllocatorSourceTextModuleHandle = ZoneAllocator<
-    Handle<InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>>,
+    Handle_2<InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>>,
 >;
 
 impl<T: Copy> ZoneAllocator<T> {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self { Self { zone, _of: PhantomData } }
+    pub unsafe fn new(zone: Ptr<Zone>) -> Self { Self { zone, _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_other<U: Copy>(other: ZoneAllocator<U>) -> Self { Self::new(other.zone()) }
 
     #[inline]
-    pub unsafe fn allocate(this: *mut Self, length: usize) -> *mut T { Zone::allocate_array::<T>((*this).zone, length) }
+    pub unsafe fn allocate(&self, length: usize) -> Ptr<T> { self.zone.allocate_array::<T>(length) }
 
     #[inline]
     pub unsafe fn eq(self, other: Self) -> bool { self.zone == other.zone }
 
     #[inline]
-    pub unsafe fn zone(self) -> *mut Zone { self.zone }
+    pub unsafe fn zone(self) -> Ptr<Zone> { self.zone }
 }
 
-impl<T: Copy> NewWithZone<*mut Zone, (), false, (), (), false> for ZoneAllocator<T> {
+impl<T: Copy> NewWithZone<Ptr<Zone>, false, (), (), (), false> for ZoneAllocator<T> {
     #[inline(always)]
-    unsafe fn new(zone: *mut Zone) -> Self { ZoneAllocator::<T>::new(zone) }
+    unsafe fn new(zone: Ptr<Zone>) -> Self { ZoneAllocator::<T>::new(zone) }
 }
 
 impl<U: Copy, T: Copy> New<ZoneAllocator<U>, U> for ZoneAllocator<T> {
     #[inline(always)]
     unsafe fn new(other: ZoneAllocator<U>) -> Self { ZoneAllocator::<T>::from_other::<U>(other) }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy> Allocate<T> for ZoneAllocator<T> {
-    #[inline(always)]
-    unsafe fn allocate(this: *mut Self, length: usize) -> *mut T { ZoneAllocator::<T>::allocate(this, length) }
 }
 
 /// A recycling zone allocator maintains a free list of deallocated chunks
@@ -184,72 +187,76 @@ impl<T: Copy> Allocate<T> for ZoneAllocator<T> {
 #[derive(Clone, Copy)]
 pub struct RecyclingZoneAllocator<T> {
     pub base: ZoneAllocator<T>,
-    pub free_list: *mut FreeBlock<T>,
+    pub free_list: Ptr<FreeBlock<T>>,
     pub _of: PhantomData<T>,
 }
 
+rt::derives!([T: Copy] RecyclingZoneAllocator<T>, base: ZoneAllocator<T>);
+
 pub type RecyclingZoneAllocatorPtr = RecyclingZoneAllocator<
-    *mut Handle<
-        InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>,
+    Ptr<
+        Handle_2<
+            InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>,
+        >,
     >,
 >;
 
 pub type RecyclingZoneAllocator_2 = RecyclingZoneAllocator<
-    Handle<InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>>,
+    Handle_2<InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>>,
 >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FreeBlock<T> {
-    pub next: *mut FreeBlock<T>,
+    pub next: Ptr<FreeBlock<T>>,
     pub size: usize,
     pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> RecyclingZoneAllocator<T> {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self {
-        Self { base: ZoneAllocator::new(zone), free_list: ptr::null_mut(), _of: PhantomData }
+    pub unsafe fn new(zone: Ptr<Zone>) -> Self {
+        Self { base: ZoneAllocator::new(zone), free_list: Ptr::null(), _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_recycling_zone_allocator<U: Copy>(other: RecyclingZoneAllocator<U>) -> Self {
-        Self { base: ZoneAllocator::from_other(other.base), free_list: ptr::null_mut(), _of: PhantomData }
+        Self { base: ZoneAllocator::from_other(other.base), free_list: Ptr::null(), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn allocate(this: *mut Self, n: usize) -> *mut T {
+    pub unsafe fn allocate(&self, n: usize) -> Ptr<T> {
         // Only check top block in free list, since this will be equal to or larger
         // than the other blocks in the free list.
-        if !(*this).free_list.is_null() && (*(*this).free_list).size >= n {
-            let return_val = (*this).free_list as *mut T;
-            (*this).free_list = (*(*this).free_list).next;
+        if !self.free_list.is_null() && self.free_list.size >= n {
+            let return_val = self.free_list.cast::<T>();
+            self.m().free_list = self.free_list.next;
             return return_val;
         }
-        ZoneAllocator::allocate(this as *mut ZoneAllocator<T>, n)
+        ZoneAllocator::<T>::allocate(self, n)
     }
 
     #[inline]
-    pub unsafe fn deallocate(this: *mut Self, p: *mut T, n: usize) {
+    pub unsafe fn deallocate(&self, p: Ptr<T>, n: usize) {
         if size_of::<T>().wrapping_mul(n) < size_of::<FreeBlock<T>>() {
             return;
         }
         // Only add block to free_list if it is equal or larger than previous block
         // so that allocation stays O(1) only having to look at the top block.
-        if (*this).free_list.is_null() || (*(*this).free_list).size <= n {
+        if self.free_list.is_null() || self.free_list.size <= n {
             // Store the free-list within the block being deallocated.
             // DCHECK((sizeof(T) * n >= sizeof(FreeBlock)));
-            let new_free_block = p as *mut FreeBlock<T>;
-            (*new_free_block).size = n;
-            (*new_free_block).next = (*this).free_list;
-            (*this).free_list = new_free_block;
+            let new_free_block = p.cast::<FreeBlock<T>>();
+            new_free_block.m().size = n;
+            new_free_block.m().next = self.free_list;
+            self.m().free_list = new_free_block;
         }
     }
 }
 
-impl<T: Copy> NewWithZone<*mut Zone, (), false, (), (), false> for RecyclingZoneAllocator<T> {
+impl<T: Copy> NewWithZone<Ptr<Zone>, false, (), (), (), false> for RecyclingZoneAllocator<T> {
     #[inline(always)]
-    unsafe fn new(zone: *mut Zone) -> Self { RecyclingZoneAllocator::<T>::new(zone) }
+    unsafe fn new(zone: Ptr<Zone>) -> Self { RecyclingZoneAllocator::<T>::new(zone) }
 }
 
 impl<U: Copy, T: Copy> New<RecyclingZoneAllocator<U>, U> for RecyclingZoneAllocator<T> {
@@ -259,29 +266,14 @@ impl<U: Copy, T: Copy> New<RecyclingZoneAllocator<U>, U> for RecyclingZoneAlloca
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
-impl<T: Copy> Allocate<T> for RecyclingZoneAllocator<T> {
-    #[inline(always)]
-    unsafe fn allocate(this: *mut Self, n: usize) -> *mut T { RecyclingZoneAllocator::<T>::allocate(this, n) }
-}
-
-impl<T: Copy> Deallocate<T> for RecyclingZoneAllocator<T> {
-    #[inline(always)]
-    unsafe fn deallocate(this: *mut Self, p: *mut T, n: usize) { RecyclingZoneAllocator::<T>::deallocate(this, p, n) }
-}
-
 pub type FreeBlockPtr = FreeBlock<
-    *mut Handle<
-        InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>,
+    Ptr<
+        Handle_2<
+            InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>,
+        >,
     >,
 >;
 
 pub type FreeBlock_2 = FreeBlock<
-    Handle<InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>>,
+    Handle_2<InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>>,
 >;
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../embed/src/zone/zone_allocator.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

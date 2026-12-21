@@ -4,10 +4,9 @@
 //
 // From include/cppgc/custom-space.h
 
-use std::ptr;
 use std::marker::PhantomData;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::Delete;
+use std::ptr;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Index identifying a custom space.
 #[repr(C)]
@@ -27,24 +26,24 @@ impl CustomSpaceIndex {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CustomSpaceBase {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl CustomSpaceBase {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(CUSTOM_SPACE_BASE_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(CUSTOM_SPACE_BASE_VTABLE)) } }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CustomSpaceBaseVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<CustomSpaceBaseVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn is_compactable(this: *const Self) -> bool {
-        ((**(this as *const *const CustomSpaceBaseVtable)).is_compactable)(this)
+    pub unsafe fn is_compactable(&self) -> bool {
+        ((*self.p().cast::<Ptr<CustomSpaceBaseVtable>>()).is_compactable)(self.p().raw())
     }
 }
 
@@ -63,18 +62,15 @@ pub static CUSTOM_SPACE_BASE_VTABLE: rt::Const<(rt::VTable<CustomSpaceBaseVtable
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CustomSpaceBaseVtable {
-        destroy: CustomSpaceBase::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CustomSpaceBase::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         get_custom_space_index: |p0| rt::pure_virtual(),
         is_compactable: |p0| rt::pure_virtual(),
     },
 },));
-
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(CustomSpaceBase as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 /// Base class custom spaces should directly inherit from. The class inheriting
 /// from `CustomSpace` must define `SPACE_INDEX` as unique space index. These
@@ -96,6 +92,19 @@ rt::forward!(CustomSpaceBase as Delete<(), (), ()>: delete(this: *mut Self) = Se
 pub struct CustomSpace<ConcreteCustomSpace> {
     pub base: CustomSpaceBase,
     pub _of: PhantomData<ConcreteCustomSpace>,
+}
+
+rt::derives!([ConcreteCustomSpace: Copy] CustomSpace<ConcreteCustomSpace>, base: CustomSpaceBase);
+
+impl<ConcreteCustomSpace: Copy> CustomSpace<ConcreteCustomSpace> {
+    #[inline]
+    pub unsafe fn destroy(&self) { CustomSpaceBase::destroy(self); }
+
+    #[inline]
+    pub unsafe fn get_custom_space_index<const N: usize>(&self) -> CustomSpaceIndex { CustomSpaceIndex::new(N) }
+
+    #[inline]
+    pub unsafe fn is_compactable<const N: bool>(&self) -> bool { N }
 }
 
 #[cfg(not(feature = "libv8.so"))]

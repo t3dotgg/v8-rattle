@@ -19,6 +19,7 @@ use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 use crate::lib::third_party::icu::source::i18n::unicode::udatpg::{UDATPG_FIELD_COUNT, UDATPG_NARROW};
 use crate::opaque::{DateTimeMatcher, DistanceInfo, FormatParser, Hashtable, PatternMap};
+use rt::{Place as _, Ptr, Text as _};
 
 /// This class provides flexible generation of date format patterns, like "yy-MM-dd".
 /// The user can build up the generator by adding successive patterns. Once that
@@ -39,17 +40,17 @@ pub struct DateTimePatternGenerator {
     pub base: UObject,
     /// pattern locale
     pub p_locale: Locale,
-    pub fp: *mut FormatParser,
-    pub dt_matcher: *mut DateTimeMatcher,
-    pub distance_info: *mut DistanceInfo,
-    pub pattern_map: *mut PatternMap,
+    pub fp: Ptr<FormatParser>,
+    pub dt_matcher: Ptr<DateTimeMatcher>,
+    pub distance_info: Ptr<DistanceInfo>,
+    pub pattern_map: Ptr<PatternMap>,
     pub append_item_formats: [UnicodeString; UDATPG_FIELD_COUNT as usize],
     pub field_display_names:
         [[UnicodeString; DateTimePatternGenerator::UDATPG_WIDTH_COUNT as usize]; UDATPG_FIELD_COUNT as usize],
     pub date_time_format: [UnicodeString; 4],
     pub decimal: UnicodeString,
-    pub skip_matcher: *mut DateTimeMatcher,
-    pub f_available_format_key_hash: *mut Hashtable,
+    pub skip_matcher: Ptr<DateTimeMatcher>,
+    pub f_available_format_key_hash: Ptr<Hashtable>,
     pub empty_string: UnicodeString,
     pub f_default_hour_format_char: u16,
     /// Actually an array of AllowedHourFormat enum type, ending with UNKNOWN.
@@ -59,6 +60,8 @@ pub struct DateTimePatternGenerator {
     /// When this is set to an error the object is in an invalid state.
     pub internal_error_code: UErrorCode,
 }
+
+rt::derives!(DateTimePatternGenerator, base: UObject);
 
 impl DateTimePatternGenerator {
     pub const UDATPG_WIDTH_COUNT: i32 = UDATPG_NARROW as i32 + 1;

@@ -17,23 +17,23 @@ use crate::include::v8_isolate::Isolate;
 pub unsafe fn __libcpp_allocate_fn(
     __n: __element_count,
     __align: usize,
-) -> *mut Option<unsafe extern "C" fn(*mut Isolate)> {
+) -> Ptr<Option<unsafe extern "C" fn(*mut Isolate)>> {
     let size = __n.wrapping_mul(size_of::<Option<unsafe extern "C" fn(*mut Isolate)>>());
     if __is_overaligned_for_new_2(__align) {
-        return rt::operator_new_aligned(size, __align) as *mut Option<unsafe extern "C" fn(*mut Isolate)>;
+        return rt::operator_new_aligned(size, __align).cast();
     }
-    rt::operator_new(size) as *mut Option<unsafe extern "C" fn(*mut Isolate)>
+    rt::operator_new(size).cast()
 }
 
 #[inline]
 pub unsafe fn __libcpp_deallocate_fn(
-    __ptr: *mut Option<unsafe extern "C" fn(*mut Isolate)>,
+    __ptr: Ptr<Option<unsafe extern "C" fn(*mut Isolate)>>,
     __n: __element_count,
     __align: usize,
 ) {
     if __is_overaligned_for_new_2(__align) {
-        rt::operator_delete_aligned(__ptr as *mut rt::c_void, __align);
+        rt::operator_delete_aligned(__ptr.cast::<rt::c_void>(), __align);
         return;
     }
-    rt::operator_delete(__ptr as *mut rt::c_void);
+    rt::operator_delete(__ptr.cast::<rt::c_void>());
 }

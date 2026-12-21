@@ -11,14 +11,14 @@ use crate::include::v8_platform::VirtualAddressSpaceVtable;
 
 impl VirtualAddressSpacePageAllocator {
     #[inline]
-    pub unsafe fn set_random_mmap_seed(this: *mut Self, seed: isize) {
-        ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).set_random_seed)((*this).vas, seed);
+    pub unsafe fn set_random_mmap_seed(&self, seed: isize) {
+        ((*self.vas.cast::<Ptr<VirtualAddressSpaceVtable>>()).set_random_seed)(self.vas.raw(), seed);
     }
 
     #[inline]
-    pub unsafe fn get_random_mmap_addr(this: *mut Self) -> *mut rt::c_void {
-        ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).random_page_address)((*this).vas)
-            as *mut rt::c_void
+    pub unsafe fn get_random_mmap_addr(&self) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.vas.cast::<Ptr<VirtualAddressSpaceVtable>>()).random_page_address)(self.vas.raw())
+            as *mut rt::c_void)
     }
 }
 
@@ -43,7 +43,7 @@ pub struct VirtualAddressSpacePageAllocatorVtable {
         usize,
         usize,
         u32,
-        PageAllocatorAllocationHint,
+        rt::Words<u64, u64>,
     ) -> *mut rt::c_void,
     pub resize_allocation_at:
         unsafe extern "C" fn(*mut VirtualAddressSpacePageAllocator, *mut rt::c_void, usize, usize, u32) -> bool,
@@ -61,42 +61,42 @@ pub struct VirtualAddressSpacePageAllocatorVtable {
     pub reserve_for_shared_memory_mapping:
         unsafe extern "C" fn(*mut VirtualAddressSpacePageAllocator, *mut rt::c_void, usize) -> bool,
     pub allocate_shared_pages:
-        unsafe extern "C" fn(*mut VirtualAddressSpacePageAllocator, usize, *const rt::c_void) -> usize,
+        unsafe extern "C" fn(*mut VirtualAddressSpacePageAllocator, usize, *const rt::c_void) -> u64,
     pub can_allocate_shared_pages: unsafe extern "C" fn(*mut VirtualAddressSpacePageAllocator) -> bool,
 }
 
 unsafe extern "C" fn virtual_address_space_page_allocator_vtable_destroy(p0: *mut VirtualAddressSpacePageAllocator) {
-    VirtualAddressSpacePageAllocator::destroy(p0)
+    (*p0).destroy()
 }
 
 unsafe extern "C" fn virtual_address_space_page_allocator_vtable_delete(p0: *mut VirtualAddressSpacePageAllocator) {
-    VirtualAddressSpacePageAllocator::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn virtual_address_space_page_allocator_vtable_allocate_page_size(
     p0: *mut VirtualAddressSpacePageAllocator,
 ) -> usize {
-    VirtualAddressSpacePageAllocator::allocate_page_size(p0)
+    (*p0).allocate_page_size()
 }
 
 unsafe extern "C" fn virtual_address_space_page_allocator_vtable_commit_page_size(
     p0: *mut VirtualAddressSpacePageAllocator,
 ) -> usize {
-    VirtualAddressSpacePageAllocator::commit_page_size(p0)
+    (*p0).commit_page_size()
 }
 
 unsafe extern "C" fn virtual_address_space_page_allocator_vtable_set_random_mmap_seed(
     p0: *mut VirtualAddressSpacePageAllocator,
     p1: isize,
 ) {
-    VirtualAddressSpacePageAllocator::set_random_mmap_seed(p0, p1)
+    (*p0).set_random_mmap_seed(p1)
 }
 
 unsafe extern "C" fn virtual_address_space_page_allocator_vtable_get_random_mmap_addr(
     p0: *mut VirtualAddressSpacePageAllocator,
 ) -> *mut rt::c_void {
-    VirtualAddressSpacePageAllocator::get_random_mmap_addr(p0)
+    (*p0).get_random_mmap_addr().raw()
 }
 
 unsafe extern "C" fn virtual_address_space_page_allocator_vtable_allocate_pages(
@@ -106,7 +106,7 @@ unsafe extern "C" fn virtual_address_space_page_allocator_vtable_allocate_pages(
     p3: usize,
     p4: u32,
 ) -> *mut rt::c_void {
-    VirtualAddressSpacePageAllocator::allocate_pages(p0, p1, p2, p3, PageAllocatorPermission::from_raw(p4))
+    (*p0).allocate_pages(Ptr::new(p1), p2, p3, PageAllocatorPermission::from_raw(p4)).raw()
 }
 
 unsafe extern "C" fn virtual_address_space_page_allocator_vtable_allocate_pages_2(
@@ -114,9 +114,11 @@ unsafe extern "C" fn virtual_address_space_page_allocator_vtable_allocate_pages_
     p1: usize,
     p2: usize,
     p3: u32,
-    p4: PageAllocatorAllocationHint,
+    p4: rt::Words<u64, u64>,
 ) -> *mut rt::c_void {
-    PageAllocator::allocate_pages_usize(p0 as *mut PageAllocator, p1, p2, PageAllocatorPermission::from_raw(p3), p4)
+    Ptr::new(p0 as *mut PageAllocator)
+        .allocate_pages_usize(p1, p2, PageAllocatorPermission::from_raw(p3), rt::same_bytes(p4))
+        .raw()
 }
 
 unsafe extern "C" fn virtual_address_space_page_allocator_vtable_resize_allocation_at(
@@ -126,7 +128,7 @@ unsafe extern "C" fn virtual_address_space_page_allocator_vtable_resize_allocati
     p3: usize,
     p4: u32,
 ) -> bool {
-    PageAllocator::resize_allocation_at(p0 as *mut PageAllocator, p1, p2, p3, PageAllocatorPermission::from_raw(p4))
+    Ptr::new(p0 as *mut PageAllocator).resize_allocation_at(Ptr::new(p1), p2, p3, PageAllocatorPermission::from_raw(p4))
 }
 
 unsafe extern "C" fn virtual_address_space_page_allocator_vtable_free_pages(
@@ -134,7 +136,7 @@ unsafe extern "C" fn virtual_address_space_page_allocator_vtable_free_pages(
     p1: *mut rt::c_void,
     p2: usize,
 ) -> bool {
-    VirtualAddressSpacePageAllocator::free_pages(p0, p1, p2)
+    (*p0).free_pages(Ptr::new(p1), p2)
 }
 
 unsafe extern "C" fn virtual_address_space_page_allocator_vtable_release_pages(
@@ -143,7 +145,7 @@ unsafe extern "C" fn virtual_address_space_page_allocator_vtable_release_pages(
     p2: usize,
     p3: usize,
 ) -> bool {
-    VirtualAddressSpacePageAllocator::release_pages(p0, p1, p2, p3)
+    (*p0).release_pages(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn virtual_address_space_page_allocator_vtable_set_permissions(
@@ -152,7 +154,7 @@ unsafe extern "C" fn virtual_address_space_page_allocator_vtable_set_permissions
     p2: usize,
     p3: u32,
 ) -> bool {
-    VirtualAddressSpacePageAllocator::set_permissions(p0, p1, p2, PageAllocatorPermission::from_raw(p3))
+    (*p0).set_permissions(Ptr::new(p1), p2, PageAllocatorPermission::from_raw(p3))
 }
 
 unsafe extern "C" fn virtual_address_space_page_allocator_vtable_recommit_pages(
@@ -161,7 +163,7 @@ unsafe extern "C" fn virtual_address_space_page_allocator_vtable_recommit_pages(
     p2: usize,
     p3: u32,
 ) -> bool {
-    VirtualAddressSpacePageAllocator::recommit_pages(p0, p1, p2, PageAllocatorPermission::from_raw(p3))
+    (*p0).recommit_pages(Ptr::new(p1), p2, PageAllocatorPermission::from_raw(p3))
 }
 
 unsafe extern "C" fn virtual_address_space_page_allocator_vtable_discard_system_pages(
@@ -169,7 +171,7 @@ unsafe extern "C" fn virtual_address_space_page_allocator_vtable_discard_system_
     p1: *mut rt::c_void,
     p2: usize,
 ) -> bool {
-    VirtualAddressSpacePageAllocator::discard_system_pages(p0, p1, p2)
+    (*p0).discard_system_pages(Ptr::new(p1), p2)
 }
 
 unsafe extern "C" fn virtual_address_space_page_allocator_vtable_decommit_pages(
@@ -177,7 +179,7 @@ unsafe extern "C" fn virtual_address_space_page_allocator_vtable_decommit_pages(
     p1: *mut rt::c_void,
     p2: usize,
 ) -> bool {
-    VirtualAddressSpacePageAllocator::decommit_pages(p0, p1, p2)
+    (*p0).decommit_pages(Ptr::new(p1), p2)
 }
 
 unsafe extern "C" fn virtual_address_space_page_allocator_vtable_seal_pages(
@@ -185,7 +187,7 @@ unsafe extern "C" fn virtual_address_space_page_allocator_vtable_seal_pages(
     p1: *mut rt::c_void,
     p2: usize,
 ) -> bool {
-    VirtualAddressSpacePageAllocator::seal_pages(p0, p1, p2)
+    (*p0).seal_pages(Ptr::new(p1), p2)
 }
 
 unsafe extern "C" fn virtual_address_space_page_allocator_vtable_reserve_for_shared_memory_mapping(
@@ -193,21 +195,21 @@ unsafe extern "C" fn virtual_address_space_page_allocator_vtable_reserve_for_sha
     p1: *mut rt::c_void,
     p2: usize,
 ) -> bool {
-    PageAllocator::reserve_for_shared_memory_mapping(p0 as *mut PageAllocator, p1, p2)
+    Ptr::new(p0 as *mut PageAllocator).reserve_for_shared_memory_mapping(Ptr::new(p1), p2)
 }
 
 unsafe extern "C" fn virtual_address_space_page_allocator_vtable_allocate_shared_pages(
     p0: *mut VirtualAddressSpacePageAllocator,
     p1: usize,
     p2: *const rt::c_void,
-) -> usize {
-    rt::same_bytes(PageAllocator::allocate_shared_pages(p0 as *mut PageAllocator, p1, p2))
+) -> u64 {
+    rt::same_bytes(Ptr::new(p0 as *mut PageAllocator).allocate_shared_pages(p1, Ptr::new(p2)))
 }
 
 unsafe extern "C" fn virtual_address_space_page_allocator_vtable_can_allocate_shared_pages(
     p0: *mut VirtualAddressSpacePageAllocator,
 ) -> bool {
-    PageAllocator::can_allocate_shared_pages(p0 as *mut PageAllocator)
+    Ptr::new(p0 as *mut PageAllocator).can_allocate_shared_pages()
 }
 
 pub static VIRTUAL_ADDRESS_SPACE_PAGE_ALLOCATOR_VTABLE: rt::Const<(
@@ -241,35 +243,35 @@ pub static VIRTUAL_ADDRESS_SPACE_PAGE_ALLOCATOR_VTABLE: rt::Const<(
 
 impl VirtualAddressSpacePageAllocator {
     pub unsafe fn allocate_pages(
-        this: *mut Self,
-        hint: *mut rt::c_void,
+        &self,
+        hint: Ptr<rt::c_void>,
         size: usize,
         alignment: usize,
         access: PageAllocatorPermission,
-    ) -> *mut rt::c_void {
-        ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).allocate_pages)(
-            (*this).vas,
-            hint as usize,
+    ) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.vas.cast::<Ptr<VirtualAddressSpaceVtable>>()).allocate_pages)(
+            self.vas.raw(),
+            hint.raw() as usize,
             size,
             alignment,
             convert_page_allocator_permission(access) as i32,
-        ) as *mut rt::c_void
+        ) as *mut rt::c_void)
     }
 
-    pub unsafe fn free_pages(this: *mut Self, ptr: *mut rt::c_void, mut size: usize) -> bool {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        let address = ptr as usize;
+    pub unsafe fn free_pages(&self, ptr: Ptr<rt::c_void>, mut size: usize) -> bool {
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        let address = ptr.raw() as usize;
         // Was this allocation resized previously? If so, use the original size.
-        let result = UnorderedMapUsizeUsize::find_mut_2(&raw mut (*this).resized_allocations, &raw const address);
-        if !eq(result, UnorderedMapUsizeUsize::end_mut(&raw mut (*this).resized_allocations)) {
-            size = (*result.arrow()).second;
-            UnorderedMapUsizeUsize::erase(&raw mut (*this).resized_allocations, result);
+        let result = self.resized_allocations.find_mut_2(address.p());
+        if !eq(result, self.resized_allocations.end_mut()) {
+            size = result.second;
+            self.resized_allocations.erase(result);
         }
-        ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).free_pages)((*this).vas, address, size);
+        ((*self.vas.cast::<Ptr<VirtualAddressSpaceVtable>>()).free_pages)(self.vas.raw(), address, size);
         true
     }
 
-    pub unsafe fn release_pages(this: *mut Self, ptr: *mut rt::c_void, size: usize, new_size: usize) -> bool {
+    pub unsafe fn release_pages(&self, ptr: Ptr<rt::c_void>, size: usize, new_size: usize) -> bool {
         // The VirtualAddressSpace class doesn't support this method because it can't
         // be properly implemented on top of Windows placeholder mappings (they cannot
         // be partially freed or resized while being allocated). Instead, we emulate
@@ -277,13 +279,13 @@ impl VirtualAddressSpacePageAllocator {
         // exactly what release_pages would normally do as well. However, we still need
         // to pass the original size to free_pages eventually, so we'll need to keep
         // track of that.
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
         // Will fail if the allocation was resized previously, which is desired.
-        let address = ptr as usize;
-        UnorderedMapUsizeUsize::insert_move(&raw mut (*this).resized_allocations, &mut pair::with_u1(address, size));
+        let address = ptr.raw() as usize;
+        self.resized_allocations.insert_move(Ptr::to(&mut pair::with_u1(address, size)));
         check!(
-            ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).decommit_pages)(
-                (*this).vas,
+            ((*self.vas.cast::<Ptr<VirtualAddressSpaceVtable>>()).decommit_pages)(
+                self.vas.raw(),
                 address.wrapping_add(new_size),
                 size.wrapping_sub(new_size)
             ),
@@ -293,45 +295,45 @@ impl VirtualAddressSpacePageAllocator {
     }
 
     pub unsafe fn set_permissions(
-        this: *mut Self,
-        address: *mut rt::c_void,
+        &self,
+        address: Ptr<rt::c_void>,
         size: usize,
         access: PageAllocatorPermission,
     ) -> bool {
-        ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).set_page_permissions)(
-            (*this).vas,
-            address as usize,
+        ((*self.vas.cast::<Ptr<VirtualAddressSpaceVtable>>()).set_page_permissions)(
+            self.vas.raw(),
+            address.raw() as usize,
             size,
             convert_page_allocator_permission(access) as i32,
         )
     }
 
     pub unsafe fn recommit_pages(
-        this: *mut Self,
-        address: *mut rt::c_void,
+        &self,
+        address: Ptr<rt::c_void>,
         size: usize,
         access: PageAllocatorPermission,
     ) -> bool {
-        ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).recommit_pages)(
-            (*this).vas,
-            address as usize,
+        ((*self.vas.cast::<Ptr<VirtualAddressSpaceVtable>>()).recommit_pages)(
+            self.vas.raw(),
+            address.raw() as usize,
             size,
             convert_page_allocator_permission(access) as i32,
         )
     }
 
-    pub unsafe fn discard_system_pages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
-        ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).discard_system_pages)(
-            (*this).vas,
-            address as usize,
+    pub unsafe fn discard_system_pages(&self, address: Ptr<rt::c_void>, size: usize) -> bool {
+        ((*self.vas.cast::<Ptr<VirtualAddressSpaceVtable>>()).discard_system_pages)(
+            self.vas.raw(),
+            address.raw() as usize,
             size,
         )
     }
 
-    pub unsafe fn decommit_pages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
-        ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).decommit_pages)(
-            (*this).vas,
-            address as usize,
+    pub unsafe fn decommit_pages(&self, address: Ptr<rt::c_void>, size: usize) -> bool {
+        ((*self.vas.cast::<Ptr<VirtualAddressSpaceVtable>>()).decommit_pages)(
+            self.vas.raw(),
+            address.raw() as usize,
             size,
         )
     }

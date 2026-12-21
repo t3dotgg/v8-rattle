@@ -18,6 +18,7 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/pthreadtypes.h
 
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "v8")]
 use crate::lib::x86_64_linux_gnu::bits::struct_mutex::__pthread_mutex_s;
 #[cfg(feature = "v8")]
@@ -32,7 +33,7 @@ pub struct pthread_mutexattr_t {
 
 impl pthread_mutexattr_t {
     #[inline(always)]
-    pub unsafe fn __size(&self) -> *mut [i8; 4] { &raw const self.__align as *mut [i8; 4] }
+    pub unsafe fn __size(&self) -> Ptr<[i8; 4]> { Ptr::new(&raw const self.__align as *mut [i8; 4]) }
 }
 
 #[repr(C, align(8))]
@@ -43,7 +44,7 @@ pub struct pthread_attr_t {
 
 impl pthread_attr_t {
     #[inline(always)]
-    pub unsafe fn __align(&self) -> *mut isize { &raw const self.__size as *mut isize }
+    pub unsafe fn __align(&self) -> Ptr<isize> { Ptr::new(&raw const self.__size as *mut isize) }
 }
 
 #[cfg(feature = "v8")]
@@ -56,10 +57,10 @@ pub struct pthread_mutex_t {
 #[cfg(feature = "v8")]
 impl pthread_mutex_t {
     #[inline(always)]
-    pub unsafe fn __size(&self) -> *mut [i8; 40] { &raw const self.__data as *mut [i8; 40] }
+    pub unsafe fn __size(&self) -> Ptr<[i8; 40]> { Ptr::new(&raw const self.__data as *mut [i8; 40]) }
 
     #[inline(always)]
-    pub unsafe fn __align(&self) -> *mut isize { &raw const self.__data as *mut isize }
+    pub unsafe fn __align(&self) -> Ptr<isize> { Ptr::new(&raw const self.__data as *mut isize) }
 }
 
 #[cfg(feature = "testing")]
@@ -72,8 +73,8 @@ pub struct pthread_cond_t {
 #[cfg(feature = "testing")]
 impl pthread_cond_t {
     #[inline(always)]
-    pub unsafe fn __size(&self) -> *mut [i8; 48] { &raw const self.__data as *mut [i8; 48] }
+    pub unsafe fn __size(&self) -> Ptr<[i8; 48]> { Ptr::new(&raw const self.__data as *mut [i8; 48]) }
 
     #[inline(always)]
-    pub unsafe fn __align(&self) -> *mut i64 { &raw const self.__data as *mut i64 }
+    pub unsafe fn __align(&self) -> Ptr<i64> { Ptr::new(&raw const self.__data as *mut i64) }
 }

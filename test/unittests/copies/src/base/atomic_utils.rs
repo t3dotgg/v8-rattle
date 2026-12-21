@@ -7,6 +7,7 @@
 use crate::src::base::atomic_utils::{AsAtomic8, AsAtomicImplCastHelper, AsAtomicWord, AtomicValueCastHelper};
 use crate::src::base::atomicops::relaxed_load_i8;
 use crate::test_::unittests::base::atomic_utils_unittest::TestFlag;
+use rt::{Place as _, Ptr, Text as _};
 
 impl AtomicValueCastHelper<TestFlag> {
     #[inline]
@@ -26,8 +27,8 @@ impl AsAtomicImplCastHelper<i8, u8> {
 
 impl AsAtomic8 {
     #[inline]
-    pub unsafe fn relaxed_load_u8(addr: *mut u8) -> u8 {
-        AsAtomicImplCastHelper::<i8, u8>::to_return_type(relaxed_load_i8(Self::to_storage_addr_mut(addr)))
+    pub unsafe fn relaxed_load_u8(addr: Ptr<u8>) -> u8 {
+        AsAtomicImplCastHelper::<i8, u8>::to_return_type(relaxed_load_i8(Self::to_storage_addr_mut(addr).raw()))
     }
 }
 
@@ -35,7 +36,7 @@ impl AsAtomicWord {
     /// Atomically sets bits selected by the mask to the given value.
     /// Returns false if the bits are already set as needed.
     #[inline]
-    pub unsafe fn release_set_bits(addr: *mut usize, bits: usize, mask: usize) -> bool {
+    pub unsafe fn release_set_bits(addr: Ptr<usize>, bits: usize, mask: usize) -> bool {
         // DCHECK_EQ(bits & ~mask, static_cast<T>(0));
         let mut old_value = Self::relaxed_load_usize(addr);
         let mut new_value: usize = 0;

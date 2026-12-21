@@ -103,7 +103,6 @@ pub mod node_unittest;
 pub mod opcodes_unittest;
 #[cfg(feature = "unittests")]
 pub mod operator_unittest;
-#[cfg(feature = "unittests")]
 pub mod persistent_unittest;
 #[cfg(feature = "unittests")]
 pub mod redundancy_elimination_unittest;

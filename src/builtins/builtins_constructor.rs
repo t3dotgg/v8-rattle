@@ -10,6 +10,9 @@ use crate::src::objects::contexts::{Context, ContextField};
 use crate::src::objects::dictionary::{NameDictionary, NameDictionaryShape};
 use crate::src::objects::hash_table::HashTable;
 use crate::src::objects::js_array::JSArray;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]

@@ -18,29 +18,28 @@ pub struct WasmMemoryMapDescriptorVtable {
     pub trace: unsafe extern "C" fn(*const WasmMemoryMapDescriptor, *mut Visitor),
 }
 
-unsafe extern "C" fn wasm_memory_map_descriptor_vtable_destroy(p0: *mut WasmMemoryMapDescriptor) {
-    WasmMemoryMapDescriptor::destroy(p0)
-}
+unsafe extern "C" fn wasm_memory_map_descriptor_vtable_destroy(p0: *mut WasmMemoryMapDescriptor) { (*p0).destroy() }
 
 unsafe extern "C" fn wasm_memory_map_descriptor_vtable_delete(p0: *mut WasmMemoryMapDescriptor) {
-    WasmMemoryMapDescriptor::destroy(p0);
-    GarbageCollected::<ObjectWrappable>::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    GarbageCollected::<ObjectWrappable>::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn wasm_memory_map_descriptor_vtable_get_human_readable_name(
     p0: *const WasmMemoryMapDescriptor,
 ) -> *const i8 {
-    ObjectWrappable::get_human_readable_name(p0 as *const ObjectWrappable)
+    Ptr::new(p0 as *mut ObjectWrappable).get_human_readable_name().raw()
 }
 
 unsafe extern "C" fn wasm_memory_map_descriptor_vtable_get_wrapper_type_info(
     p0: *const WasmMemoryMapDescriptor,
 ) -> *const ObjectWrapperTypeInfo {
-    ObjectWrappable::get_wrapper_type_info(p0 as *const ObjectWrappable)
+    let p_ = Ptr::new(p0 as *mut ObjectWrappable).get_wrapper_type_info();
+    p_.raw()
 }
 
 unsafe extern "C" fn wasm_memory_map_descriptor_vtable_trace(p0: *const WasmMemoryMapDescriptor, p1: *mut Visitor) {
-    WasmMemoryMapDescriptor::trace(p0, p1)
+    (*p0).trace(Ptr::new(p1))
 }
 
 pub static WASM_MEMORY_MAP_DESCRIPTOR_VTABLE: rt::Const<(rt::VTable<WasmMemoryMapDescriptorVtable>,)> =
@@ -60,114 +59,91 @@ impl WasmMemoryMapDescriptor {
     /// Returns the number of bytes that got mapped into the WebAssembly.Memory, or
     /// 0 if an error occurred.
     pub unsafe fn map(
-        this: *mut Self,
-        isolate: *mut Isolate,
+        &self,
+        isolate: Ptr<Isolate>,
         memory: DirectHandle<wasm_objects::WasmMemoryObject>,
         offset: usize,
     ) -> usize {
         check_3!(V8_FLAGS.wasm_memory_control, c"v8_flags.wasm_memory_control");
-        if !(*this).mapped_memory.base.base.is_empty() {
-            Isolate::throw_error::<51, _>(
-                isolate,
-                rt::literal(b"WasmMemoryMapDescriptor::Map called more than once\0"),
-            );
+        if !self.mapped_memory.is_empty() {
+            isolate
+                .throw_error::<51, 51>(Ptr::new(rt::literal(b"WasmMemoryMapDescriptor::Map called more than once\0")));
             return 0;
         }
-        rt::scoped!(
-            CppGCManagedPtr<BackingStore>,
-            backing_store = wasm_objects::WasmMemoryObject::backing_store(memory.arrow().arrow().arrow())
-        );
-        if *SharedFlag::to_ref(&BackingStore::is_shared(CppGCManagedPtr::arrow_mut(&raw mut backing_store))) {
+        rt::scoped!(CppGCManagedPtr<BackingStore>, backing_store = memory.backing_store());
+        if *backing_store.arrow_mut().is_shared().to_ref() {
             // TODO(ahaas): Handle concurrent calls to `MapDescriptor`. To prevent
             // concurrency issues, we disable `MapDescriptor` for shared wasm memories
             // so far.
             return 0;
         }
-        if wasm_objects::WasmMemoryObject::is_memory64(memory.arrow().arrow().arrow()) {
+        if memory.is_memory64() {
             // TODO(339678654, ahaas): Handle memory64. It may already be possible, but
             // we need to test it.
             return 0;
         }
-        let target =
-            (BackingStore::buffer_start(CppGCManagedPtr::arrow_mut(&raw mut backing_store)) as *mut u8).add(offset);
+        let target = backing_store.arrow_mut().buffer_start().cast::<u8>().add(offset);
         rt::local!(stat_for_size, stat);
-        if fstat(Self::file_descriptor(this), stat_for_size) == -1 {
+        if fstat(self.file_descriptor(), stat_for_size.raw()) == -1 {
             // Could not determine file size.
             return 0;
         }
-        let size = round_up_value_isize((*stat_for_size).st_size, {
+        let size = round_up_value_isize(stat_for_size.st_size, {
             let object = get_array_buffer_page_allocator();
-            ((**(object as *const *const PageAllocatorVtable)).allocate_page_size)(object)
+            ((*object.cast::<Ptr<PageAllocatorVtable>>()).allocate_page_size)(object.raw())
         } as isize) as usize;
         if size.wrapping_add(offset) < size {
             // Overflow
             return 0;
         }
-        if size.wrapping_add(offset)
-            > BackingStore::byte_length(CppGCManagedPtr::arrow_mut(&raw mut backing_store), MEMORY_ORDER_RELAXED)
-        {
+        if size.wrapping_add(offset) > backing_store.arrow_mut().byte_length(MEMORY_ORDER_RELAXED) {
             return 0;
         }
-        let ret_val = mmap(target as *mut rt::c_void, size, 1 | 2, 0x10 | 1, Self::file_descriptor(this), 0);
-        if ret_val == usize::MAX as *mut rt::c_void {
+        let ret_val = Ptr::new(mmap(target.raw() as *mut rt::c_void, size, 1 | 2, 0x10 | 1, self.file_descriptor(), 0));
+        if ret_val == Ptr::new(usize::MAX as *mut rt::c_void) {
             return 0;
         }
-        let _cmp = cmp_eq_impl_ptr_7(ret_val, target);
+        let _cmp = ret_val == target.cast();
         rt::check!(_cmp, v8_fatal, c"ret_val == target");
-        PersistentBase::reset_with_isolate(
-            &raw mut (*this).mapped_memory.base,
-            isolate,
-            &Utils::to_local_wasm_memory_object(memory),
-        );
-        PersistentBase::set_weak(&raw mut (*this).mapped_memory.base);
-        (*this).size = size;
-        (*this).offset = offset;
+        self.mapped_memory.reset_with_isolate(isolate, Ptr::to(&mut Utils::to_local_wasm_memory_object(memory)));
+        self.mapped_memory.set_weak();
+        self.m().size = size;
+        self.m().offset = offset;
         size
     }
 
     /// Returns `false` if an error occurred, otherwise `true`.
-    pub unsafe fn unmap(this: *mut Self, isolate: *mut Isolate) -> bool {
+    pub unsafe fn unmap(&self, isolate: Ptr<Isolate>) -> bool {
         check_3!(V8_FLAGS.wasm_memory_control, c"v8_flags.wasm_memory_control");
-        if (*this).mapped_memory.base.base.is_empty() {
+        if self.mapped_memory.is_empty() {
             return false;
         }
-        let memory = Utils::open_direct_handle_wasm_memory_object(Local::deref(&PersistentBase::get(
-            &raw const (*this).mapped_memory.base,
-            isolate,
-        )));
-        PersistentBase::reset(&raw mut (*this).mapped_memory.base);
+        let memory = Utils::open_direct_handle_wasm_memory_object(self.mapped_memory.get(isolate).deref());
+        self.mapped_memory.reset();
         check!(!memory.is_null(), c"!memory.is_null()");
-        rt::scoped!(
-            CppGCManagedPtr<BackingStore>,
-            backing_store = wasm_objects::WasmMemoryObject::backing_store(memory.arrow().arrow().arrow())
-        );
+        rt::scoped!(CppGCManagedPtr<BackingStore>, backing_store = memory.backing_store());
         // The following checks already passed during `MapDescriptor`, and they should
         // still pass.
-        check!(!wasm_objects::WasmMemoryObject::is_memory64(memory.arrow().arrow().arrow()), c"!memory->is_memory64()");
-        check!(
-            !*SharedFlag::to_ref(&BackingStore::is_shared(CppGCManagedPtr::arrow_mut(&raw mut backing_store))),
-            c"!backing_store->is_shared()"
-        );
+        check!(!memory.is_memory64(), c"!memory->is_memory64()");
+        check!(!*backing_store.arrow_mut().is_shared().to_ref(), c"!backing_store->is_shared()");
         let _cmp = cmp_eq_impl_i32_lhs::<usize>(
-            rt::rem((*this).size, {
+            rt::rem(self.size, {
                 let object = get_array_buffer_page_allocator();
-                ((**(object as *const *const PageAllocatorVtable)).allocate_page_size)(object)
+                ((*object.cast::<Ptr<PageAllocatorVtable>>()).allocate_page_size)(object.raw())
             }),
             0,
         );
         rt::check!(_cmp, v8_fatal, c"size_ % GetArrayBufferPageAllocator()->AllocatePageSize() == 0");
-        check_ge_2!((*this).size.wrapping_add((*this).offset), (*this).size, c"size_ + offset_ >= size_");
+        check_ge!(self.size.wrapping_add(self.offset), self.size, c"size_ + offset_ >= size_");
         check_le!(
-            (*this).size.wrapping_add((*this).offset),
-            BackingStore::byte_length(CppGCManagedPtr::arrow_mut(&raw mut backing_store), MEMORY_ORDER_RELAXED),
+            self.size.wrapping_add(self.offset),
+            backing_store.arrow_mut().byte_length(MEMORY_ORDER_RELAXED),
             c"size_ + offset_ <= backing_store->byte_length()"
         );
-        let target = (BackingStore::buffer_start(CppGCManagedPtr::arrow_mut(&raw mut backing_store)) as *mut u8)
-            .add((*this).offset);
-        let ret_val = mmap(target as *mut rt::c_void, (*this).size, 1 | 2, 0x10 | 1 | 0x20, -1, 0);
-        let _cmp = cmp_ne_impl_ptr_2(ret_val, usize::MAX as *mut rt::c_void);
-        rt::check!(_cmp, v8_fatal, c"ret_val != ((void *) -1)");
-        let _cmp = cmp_eq_impl_ptr_7(ret_val, target);
+        let target = backing_store.arrow_mut().buffer_start().cast::<u8>().add(self.offset);
+        let ret_val = Ptr::new(mmap(target.raw() as *mut rt::c_void, self.size, 1 | 2, 0x10 | 1 | 0x20, -1, 0));
+        check_ne!(ret_val, Ptr::new(usize::MAX as *mut rt::c_void), c"ret_val != ((void *) -1)");
+        let _cmp = ret_val == target.cast();
         rt::check!(_cmp, v8_fatal, c"ret_val == target");
         true
     }

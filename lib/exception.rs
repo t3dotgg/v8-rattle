@@ -8,10 +8,10 @@
 //
 // From third_party/libc++/src/include/__exception/exception.h, third_party/libc++/src/include/__exception/exception_ptr.h
 
-use std::ptr;
 use crate::imports::{dispose_36, exception_vtable};
 #[cfg(feature = "unittests")]
 use crate::imports::dispose_37;
+use rt::{Place as _, Ptr, Text as _};
 
 // On all other platforms, we define our own std::exception and std::bad_exception types
 // regardless of whether exceptions are turned on as a language feature.
@@ -19,12 +19,12 @@ use crate::imports::dispose_37;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct exception {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl exception {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: (exception_vtable.p() as *const usize).add(2) as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: exception_vtable.p().cast::<usize>().add(2).cast() } }
 }
 
 impl rt::Destroy for exception {
@@ -35,22 +35,22 @@ impl rt::Destroy for exception {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct exception_ptr {
-    pub __ptr: *mut rt::c_void,
+    pub __ptr: Ptr<rt::c_void>,
 }
 
 impl exception_ptr {
     #[inline]
-    pub unsafe fn new() -> Self { Self { __ptr: ptr::null_mut() } }
+    pub unsafe fn new() -> Self { Self { __ptr: Ptr::null() } }
 
     #[inline]
-    pub unsafe fn from_mutrtcvoid(p1: *mut rt::c_void) -> Self { Self { __ptr: ptr::null_mut() } }
+    pub unsafe fn from_ptrrtcvoid(p1: Ptr<rt::c_void>) -> Self { Self { __ptr: Ptr::null() } }
 }
 
 #[inline]
-pub unsafe fn eq(__x: *const exception_ptr, __y: *const exception_ptr) -> bool { (*__x).__ptr == (*__y).__ptr }
+pub unsafe fn eq(__x: Ptr<exception_ptr>, __y: Ptr<exception_ptr>) -> bool { __x.__ptr == __y.__ptr }
 
 #[inline]
-pub unsafe fn ne(__x: *const exception_ptr, __y: *const exception_ptr) -> bool { !eq(__x, __y) }
+pub unsafe fn ne(__x: Ptr<exception_ptr>, __y: Ptr<exception_ptr>) -> bool { !eq(__x, __y) }
 
 #[cfg(feature = "unittests")]
 impl rt::Destroy for exception_ptr {

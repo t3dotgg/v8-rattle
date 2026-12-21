@@ -4,6 +4,8 @@
 //
 // From src/wasm/wasm-tier.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 /// All the tiers of Wasm execution.
 #[repr(i8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -25,11 +27,11 @@ impl ExecutionTier {
 }
 
 #[inline]
-pub unsafe fn execution_tier_to_string(tier: ExecutionTier) -> *const i8 {
+pub unsafe fn execution_tier_to_string(tier: ExecutionTier) -> Ptr<i8> {
     match tier {
-        ExecutionTier::Turbofan => c"turbofan".as_ptr(),
-        ExecutionTier::Liftoff => c"liftoff".as_ptr(),
-        ExecutionTier::None => c"none".as_ptr(),
+        ExecutionTier::Turbofan => c"turbofan".p(),
+        ExecutionTier::Liftoff => c"liftoff".p(),
+        ExecutionTier::None => c"none".p(),
     }
 }
 

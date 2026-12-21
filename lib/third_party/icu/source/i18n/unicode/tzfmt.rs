@@ -14,6 +14,7 @@ use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString
 use crate::lib::third_party::icu::source::i18n::unicode::format::Format;
 use crate::lib::third_party::icu::source::i18n::unicode::tznames::TimeZoneNames;
 use crate::opaque::{TZDBTimeZoneNames, TimeZoneGenericNames, UVector};
+use rt::{Place as _, Ptr, Text as _};
 
 pub type UTimeZoneFormatGMTOffsetPatternType = u32;
 /// Positive offset with hours and minutes fields
@@ -62,9 +63,9 @@ pub struct TimeZoneFormat {
     /// Stores the region (could be implicit default)
     pub f_target_region: [i8; 4],
     /// TimeZoneNames object used by this formatter
-    pub f_time_zone_names: *mut TimeZoneNames,
+    pub f_time_zone_names: Ptr<TimeZoneNames>,
     /// TimeZoneGenericNames object used by this formatter - lazily instantiated
-    pub f_time_zone_generic_names: *mut TimeZoneGenericNames,
+    pub f_time_zone_generic_names: Ptr<TimeZoneGenericNames>,
     /// Localized GMT format pattern - e.g. "GMT{0}"
     pub f_gmt_pattern: UnicodeString,
     /// Array of offset patterns used by Localized GMT format - e.g. "+HH:mm"
@@ -81,8 +82,10 @@ pub struct TimeZoneFormat {
     /// Substring after {0}
     pub f_gmt_pattern_suffix: UnicodeString,
     /// Compiled offset patterns generated from fGMTOffsetPatterns[]
-    pub f_gmt_offset_pattern_items: [*mut UVector; UTZFMT_PAT_COUNT as usize],
+    pub f_gmt_offset_pattern_items: [Ptr<UVector>; UTZFMT_PAT_COUNT as usize],
     pub f_abutting_offset_hours_and_minutes: i8,
     /// TZDBTimeZoneNames object used for parsing
-    pub f_tzdb_time_zone_names: *mut TZDBTimeZoneNames,
+    pub f_tzdb_time_zone_names: Ptr<TZDBTimeZoneNames>,
 }
+
+rt::derives!(TimeZoneFormat, base: Format);

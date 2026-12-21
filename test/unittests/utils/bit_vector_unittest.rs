@@ -16,24 +16,21 @@ use crate::lib::memory::{
     allocator, make_unique,
 };
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::utils::bit_vector::{BitVector, BitVectorIterator, BitVectorReverseIterator, IteratorBase};
+use crate::src::utils::bit_vector::{BitVector, BitVectorIterator, BitVectorReverseIterator};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_zone;
 use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_2, expect_true_4,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2, expect_false,
+    expect_false_2, expect_ne_4, expect_true, expect_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -41,205 +38,77 @@ pub struct BitVectorTestSmallBitVectorTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(BitVectorTestSmallBitVectorTest, base: TestWithZone);
+
 impl BitVectorTestSmallBitVectorTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(v = BitVector::construct_with_length(15, TestWithZone::zone(this as *mut TestWithZone)));
-        BitVector::add(v, 1);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 1)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        21,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(1)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        BitVector::remove(v, 0);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 0)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        23,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(0)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        BitVector::add(v, 0);
-        BitVector::add(v, 1);
-        rt::local!(w = BitVector::construct_with_length(15, TestWithZone::zone(this as *mut TestWithZone)));
-        BitVector::add(w, 1);
-        BitVector::intersect(v, w);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 0)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        29,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(0)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 1)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        30,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(1)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        rt::local!(v = BitVector::construct_with_length(15, self.zone()));
+        (*v).add(1);
+        expect_true!(v.contains(1), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(1)", 21);
+        v.remove(0);
+        expect_false!(v.contains(0), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(0)", 23);
+        (*v).add(0);
+        (*v).add(1);
+        rt::local!(w = BitVector::construct_with_length(15, self.zone()));
+        (*w).add(1);
+        v.intersect(w);
+        expect_false!(v.contains(0), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(0)", 29);
+        expect_true_2!(v.contains(1), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(1)", 30);
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SmallBitVector".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"BitVectorTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"SmallBitVector".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    18,
                 ))
                 .0,
-                18,
-            ))
-            .0,
+            ),
             get_type_id_test_with_zone(),
             SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
                 18,
             ),
             SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
                 18,
             ),
-            UniquePtrBitVectorTestSmallBitVectorTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestSmallBitVectorTest>(
                     TestFactoryImpl::<BitVectorTestSmallBitVectorTest>::new_bit_vector_test_small_bit_vector_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitVectorTestSmallBitVectorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(BIT_VECTOR_TEST_SMALL_BIT_VECTOR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BIT_VECTOR_TEST_SMALL_BIT_VECTOR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -259,15 +128,18 @@ pub static BIT_VECTOR_TEST_SMALL_BIT_VECTOR_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BitVectorTestSmallBitVectorTestVtable {
-        destroy: BitVectorTestSmallBitVectorTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BitVectorTestSmallBitVectorTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BitVectorTestSmallBitVectorTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -277,581 +149,150 @@ pub struct BitVectorTestSmallBitVectorIteratorTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(BitVectorTestSmallBitVectorIteratorTest, base: TestWithZone);
+
 impl BitVectorTestSmallBitVectorIteratorTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(v = BitVector::construct_with_length(64, TestWithZone::zone(this as *mut TestWithZone)));
-        BitVector::add(v, 27);
-        BitVector::add(v, 30);
-        BitVector::add(v, 31);
-        BitVector::add(v, 33);
-        let mut iter = BitVector::begin(v);
-        let end = BitVector::end(v);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        41,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"27".as_ptr(),
-                c"*iter".as_ptr(),
-                &27,
-                &IteratorBase::deref(&raw const iter.base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        42,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BitVectorIterator::inc(&raw mut iter);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        44,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"30".as_ptr(),
-                c"*iter".as_ptr(),
-                &30,
-                &IteratorBase::deref(&raw const iter.base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        45,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BitVectorIterator::inc(&raw mut iter);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        47,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"31".as_ptr(),
-                c"*iter".as_ptr(),
-                &31,
-                &IteratorBase::deref(&raw const iter.base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        48,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BitVectorIterator::inc(&raw mut iter);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        50,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"33".as_ptr(),
-                c"*iter".as_ptr(),
-                &33,
-                &IteratorBase::deref(&raw const iter.base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        51,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BitVectorIterator::inc(&raw mut iter);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(IteratorBase::eq(
-                        &raw const iter.base,
-                        &raw const end.base
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        53,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter == end".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!IteratorBase::eq(
-                        &raw const iter.base,
-                        &raw const end.base
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        54,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter != end".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let mut riter = BitVector::rbegin(v);
-        let rend = BitVector::rend(v);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2(&raw mut gtest_ar, c"riter".as_ptr(), c"rend".as_ptr(), &raw const riter, &raw const rend);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        58,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"33".as_ptr(),
-                c"*riter".as_ptr(),
-                &33,
-                &IteratorBase::deref(&raw const riter.base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        59,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BitVectorReverseIterator::inc(&raw mut riter);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2(&raw mut gtest_ar, c"riter".as_ptr(), c"rend".as_ptr(), &raw const riter, &raw const rend);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        61,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"31".as_ptr(),
-                c"*riter".as_ptr(),
-                &31,
-                &IteratorBase::deref(&raw const riter.base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        62,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BitVectorReverseIterator::inc(&raw mut riter);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2(&raw mut gtest_ar, c"riter".as_ptr(), c"rend".as_ptr(), &raw const riter, &raw const rend);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        64,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"30".as_ptr(),
-                c"*riter".as_ptr(),
-                &30,
-                &IteratorBase::deref(&raw const riter.base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        65,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BitVectorReverseIterator::inc(&raw mut riter);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2(&raw mut gtest_ar, c"riter".as_ptr(), c"rend".as_ptr(), &raw const riter, &raw const rend);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        67,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"27".as_ptr(),
-                c"*riter".as_ptr(),
-                &27,
-                &IteratorBase::deref(&raw const riter.base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        68,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BitVectorReverseIterator::inc(&raw mut riter);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(IteratorBase::eq(
-                        &raw const riter.base,
-                        &raw const rend.base
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        70,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"riter == rend".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!IteratorBase::eq(
-                        &raw const riter.base,
-                        &raw const rend.base
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        71,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"riter != rend".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        rt::local!(v = BitVector::construct_with_length(64, self.zone()));
+        (*v).add(27);
+        (*v).add(30);
+        (*v).add(31);
+        (*v).add(33);
+        let iter = v.begin();
+        let end = v.end();
+        expect_ne_4!(iter.p(), end.p(), BitVectorIterator, c"iter", c"end", 41);
+        expect_eq!(
+            Ptr::to(&mut 27),
+            Ptr::to(&mut iter.deref()),
+            i32,
+            i32,
+            c"27",
+            c"*iter",
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            42
+        );
+        iter.inc();
+        expect_ne_4!(iter.p(), end.p(), BitVectorIterator, c"iter", c"end", 44);
+        expect_eq!(
+            Ptr::to(&mut 30),
+            Ptr::to(&mut iter.deref()),
+            i32,
+            i32,
+            c"30",
+            c"*iter",
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            45
+        );
+        iter.inc();
+        expect_ne_4!(iter.p(), end.p(), BitVectorIterator, c"iter", c"end", 47);
+        expect_eq!(
+            Ptr::to(&mut 31),
+            Ptr::to(&mut iter.deref()),
+            i32,
+            i32,
+            c"31",
+            c"*iter",
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            48
+        );
+        iter.inc();
+        expect_ne_4!(iter.p(), end.p(), BitVectorIterator, c"iter", c"end", 50);
+        expect_eq!(
+            Ptr::to(&mut 33),
+            Ptr::to(&mut iter.deref()),
+            i32,
+            i32,
+            c"33",
+            c"*iter",
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            51
+        );
+        iter.inc();
+        expect_true!(iter.eq(end.base.p()), c"../../test/unittests/utils/bit-vector-unittest.cc", c"iter == end", 53);
+        expect_false!(!iter.eq(end.base.p()), c"../../test/unittests/utils/bit-vector-unittest.cc", c"iter != end", 54);
+        let riter = v.rbegin();
+        let rend = v.rend();
+        expect_ne_4!(riter.p(), rend.p(), BitVectorReverseIterator, c"riter", c"rend", 58);
+        expect_eq!(
+            Ptr::to(&mut 33),
+            Ptr::to(&mut riter.deref()),
+            i32,
+            i32,
+            c"33",
+            c"*riter",
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            59
+        );
+        riter.inc();
+        expect_ne_4!(riter.p(), rend.p(), BitVectorReverseIterator, c"riter", c"rend", 61);
+        expect_eq!(
+            Ptr::to(&mut 31),
+            Ptr::to(&mut riter.deref()),
+            i32,
+            i32,
+            c"31",
+            c"*riter",
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            62
+        );
+        riter.inc();
+        expect_ne_4!(riter.p(), rend.p(), BitVectorReverseIterator, c"riter", c"rend", 64);
+        expect_eq!(
+            Ptr::to(&mut 30),
+            Ptr::to(&mut riter.deref()),
+            i32,
+            i32,
+            c"30",
+            c"*riter",
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            65
+        );
+        riter.inc();
+        expect_ne_4!(riter.p(), rend.p(), BitVectorReverseIterator, c"riter", c"rend", 67);
+        expect_eq!(
+            Ptr::to(&mut 27),
+            Ptr::to(&mut riter.deref()),
+            i32,
+            i32,
+            c"27",
+            c"*riter",
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            68
+        );
+        riter.inc();
+        expect_true!(
+            riter.eq(rend.base.p()),
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            c"riter == rend",
+            70
+        );
+        expect_false_2!(
+            !riter.eq(rend.base.p()),
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            c"riter != rend",
+            71
+        );
     }
 }
 
-pub static BIT_VECTOR_TEST_SMALL_BIT_VECTOR_ITERATOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BIT_VECTOR_TEST_SMALL_BIT_VECTOR_ITERATOR_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bit_vector_test_small_bit_vector_iterator_test_test_info() {
-    *BIT_VECTOR_TEST_SMALL_BIT_VECTOR_ITERATOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallBitVectorIterator".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 33)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 33), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 33), UniquePtrBitVectorTestSmallBitVectorIteratorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestSmallBitVectorIteratorTest>(TestFactoryImpl::<BitVectorTestSmallBitVectorIteratorTest>::new_bit_vector_test_small_bit_vector_iterator_test())).0) as *mut TestFactoryBase)
+    *BIT_VECTOR_TEST_SMALL_BIT_VECTOR_ITERATOR_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"BitVectorTest".p(), rt::zeroed!(allocator<i8>))).0), c"SmallBitVectorIterator".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/utils/bit-vector-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 33)).0), get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".p(), 33), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".p(), 33), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestSmallBitVectorIteratorTest>(TestFactoryImpl::<BitVectorTestSmallBitVectorIteratorTest>::new_bit_vector_test_small_bit_vector_iterator_test())).0).release().cast())
     };
 }
 
 impl BitVectorTestSmallBitVectorIteratorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(BIT_VECTOR_TEST_SMALL_BIT_VECTOR_ITERATOR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(BIT_VECTOR_TEST_SMALL_BIT_VECTOR_ITERATOR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -871,15 +312,18 @@ pub static BIT_VECTOR_TEST_SMALL_BIT_VECTOR_ITERATOR_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BitVectorTestSmallBitVectorIteratorTestVtable {
-        destroy: BitVectorTestSmallBitVectorIteratorTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BitVectorTestSmallBitVectorIteratorTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BitVectorTestSmallBitVectorIteratorTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -889,133 +333,73 @@ pub struct BitVectorTestUnionTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(BitVectorTestUnionTest, base: TestWithZone);
+
 impl BitVectorTestUnionTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(v = BitVector::construct_with_length(15, TestWithZone::zone(this as *mut TestWithZone)));
-        BitVector::add(v, 0);
-        rt::local!(w = BitVector::construct_with_length(15, TestWithZone::zone(this as *mut TestWithZone)));
-        BitVector::add(w, 1);
-        BitVector::union_(v, w);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 0)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        80,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(0)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 1)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        81,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(1)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        rt::local!(v = BitVector::construct_with_length(15, self.zone()));
+        (*v).add(0);
+        rt::local!(w = BitVector::construct_with_length(15, self.zone()));
+        (*w).add(1);
+        v.union_(w);
+        expect_true!(v.contains(0), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(0)", 80);
+        expect_true_2!(v.contains(1), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(1)", 81);
     }
 }
 
-pub static BIT_VECTOR_TEST_UNION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BIT_VECTOR_TEST_UNION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bit_vector_test_union_test_test_info() {
-    *BIT_VECTOR_TEST_UNION_TEST_TEST_INFO.start() = {
+    *BIT_VECTOR_TEST_UNION_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Union".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"BitVectorTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Union".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    74,
                 ))
                 .0,
-                74,
-            ))
-            .0,
+            ),
             get_type_id_test_with_zone(),
             SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
                 74,
             ),
             SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
                 74,
             ),
-            UniquePtrBitVectorTestUnionTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestUnionTest>(TestFactoryImpl::<
                     BitVectorTestUnionTest,
                 >::new_bit_vector_test_union_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitVectorTestUnionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(BIT_VECTOR_TEST_UNION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BIT_VECTOR_TEST_UNION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -1034,15 +418,18 @@ pub static BIT_VECTOR_TEST_UNION_TEST_VTABLE: rt::Const<(rt::VTable<BitVectorTes
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitVectorTestUnionTestVtable {
-            destroy: BitVectorTestUnionTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitVectorTestUnionTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitVectorTestUnionTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1052,239 +439,77 @@ pub struct BitVectorTestCopyFromTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(BitVectorTestCopyFromTest, base: TestWithZone);
+
 impl BitVectorTestCopyFromTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(v = BitVector::construct_with_length(15, TestWithZone::zone(this as *mut TestWithZone)));
-        BitVector::add(v, 0);
-        rt::local!(w = BitVector::construct_with_length(15, TestWithZone::zone(this as *mut TestWithZone)));
-        BitVector::copy_from(w, v);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(w, 0)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        89,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"w.Contains(0)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        BitVector::add(w, 1);
-        rt::local!(u = BitVector::construct_with_other(w, TestWithZone::zone(this as *mut TestWithZone)));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(u, 0)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        92,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"u.Contains(0)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(u, 1)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        93,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"u.Contains(1)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        BitVector::union_(v, w);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 0)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        95,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(0)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 1)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        96,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(1)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        rt::local!(v = BitVector::construct_with_length(15, self.zone()));
+        (*v).add(0);
+        rt::local!(w = BitVector::construct_with_length(15, self.zone()));
+        w.copy_from(v);
+        expect_true!(w.contains(0), c"../../test/unittests/utils/bit-vector-unittest.cc", c"w.Contains(0)", 89);
+        (*w).add(1);
+        rt::local!(u = BitVector::construct_with_other(w, self.zone()));
+        expect_true!(u.contains(0), c"../../test/unittests/utils/bit-vector-unittest.cc", c"u.Contains(0)", 92);
+        expect_true!(u.contains(1), c"../../test/unittests/utils/bit-vector-unittest.cc", c"u.Contains(1)", 93);
+        v.union_(w);
+        expect_true!(v.contains(0), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(0)", 95);
+        expect_true_2!(v.contains(1), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(1)", 96);
     }
 }
 
-pub static BIT_VECTOR_TEST_COPY_FROM_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BIT_VECTOR_TEST_COPY_FROM_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bit_vector_test_copy_from_test_test_info() {
-    *BIT_VECTOR_TEST_COPY_FROM_TEST_TEST_INFO.start() = {
+    *BIT_VECTOR_TEST_COPY_FROM_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CopyFrom".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"BitVectorTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"CopyFrom".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    84,
                 ))
                 .0,
-                84,
-            ))
-            .0,
+            ),
             get_type_id_test_with_zone(),
             SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
                 84,
             ),
             SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
                 84,
             ),
-            UniquePtrBitVectorTestCopyFromTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestCopyFromTest>(
                     TestFactoryImpl::<BitVectorTestCopyFromTest>::new_bit_vector_test_copy_from_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitVectorTestCopyFromTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(BIT_VECTOR_TEST_COPY_FROM_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BIT_VECTOR_TEST_COPY_FROM_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -1303,15 +528,18 @@ pub static BIT_VECTOR_TEST_COPY_FROM_TEST_VTABLE: rt::Const<(rt::VTable<BitVecto
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitVectorTestCopyFromTestVtable {
-            destroy: BitVectorTestCopyFromTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitVectorTestCopyFromTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitVectorTestCopyFromTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1321,103 +549,73 @@ pub struct BitVectorTestUnion2Test {
     pub base: TestWithZone,
 }
 
+rt::derives!(BitVectorTestUnion2Test, base: TestWithZone);
+
 impl BitVectorTestUnion2Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(v = BitVector::construct_with_length(35, TestWithZone::zone(this as *mut TestWithZone)));
-        BitVector::add(v, 0);
-        rt::local!(w = BitVector::construct_with_length(35, TestWithZone::zone(this as *mut TestWithZone)));
-        BitVector::add(w, 33);
-        BitVector::union_(v, w);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 0)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        105,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(0)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        expect_true_4!(
-            BitVector::contains(v, 33),
-            c"../../test/unittests/utils/bit-vector-unittest.cc",
-            c"v.Contains(33)"
-        );
+    pub unsafe fn test_body(&self) {
+        rt::local!(v = BitVector::construct_with_length(35, self.zone()));
+        (*v).add(0);
+        rt::local!(w = BitVector::construct_with_length(35, self.zone()));
+        (*w).add(33);
+        v.union_(w);
+        expect_true!(v.contains(0), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(0)", 105);
+        expect_true_2!(v.contains(33), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(33)", 106);
     }
 }
 
-pub static BIT_VECTOR_TEST_UNION2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BIT_VECTOR_TEST_UNION2_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bit_vector_test_union2_test_test_info() {
-    *BIT_VECTOR_TEST_UNION2_TEST_TEST_INFO.start() = {
+    *BIT_VECTOR_TEST_UNION2_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Union2".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"BitVectorTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Union2".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    99,
                 ))
                 .0,
-                99,
-            ))
-            .0,
+            ),
             get_type_id_test_with_zone(),
             SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
                 99,
             ),
             SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
                 99,
             ),
-            UniquePtrBitVectorTestUnion2Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestUnion2Test>(TestFactoryImpl::<
                     BitVectorTestUnion2Test,
                 >::new_bit_vector_test_union2_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitVectorTestUnion2Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(BIT_VECTOR_TEST_UNION2_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BIT_VECTOR_TEST_UNION2_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -1436,15 +634,18 @@ pub static BIT_VECTOR_TEST_UNION2_TEST_VTABLE: rt::Const<(rt::VTable<BitVectorTe
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitVectorTestUnion2TestVtable {
-            destroy: BitVectorTestUnion2Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitVectorTestUnion2Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitVectorTestUnion2Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1454,205 +655,77 @@ pub struct BitVectorTestIntersectTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(BitVectorTestIntersectTest, base: TestWithZone);
+
 impl BitVectorTestIntersectTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(v = BitVector::construct_with_length(35, TestWithZone::zone(this as *mut TestWithZone)));
-        BitVector::add(v, 32);
-        BitVector::add(v, 33);
-        rt::local!(w = BitVector::construct_with_length(35, TestWithZone::zone(this as *mut TestWithZone)));
-        BitVector::add(w, 33);
-        BitVector::intersect(v, w);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 32)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        116,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(32)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 33)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        117,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(33)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        rt::local!(r = BitVector::construct_with_length(35, TestWithZone::zone(this as *mut TestWithZone)));
-        BitVector::copy_from(r, v);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(r, 32)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        120,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"r.Contains(32)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(r, 33)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        121,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"r.Contains(33)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        rt::local!(v = BitVector::construct_with_length(35, self.zone()));
+        (*v).add(32);
+        (*v).add(33);
+        rt::local!(w = BitVector::construct_with_length(35, self.zone()));
+        (*w).add(33);
+        v.intersect(w);
+        expect_false!(v.contains(32), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(32)", 116);
+        expect_true!(v.contains(33), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(33)", 117);
+        rt::local!(r = BitVector::construct_with_length(35, self.zone()));
+        r.copy_from(v);
+        expect_false!(r.contains(32), c"../../test/unittests/utils/bit-vector-unittest.cc", c"r.Contains(32)", 120);
+        expect_true_2!(r.contains(33), c"../../test/unittests/utils/bit-vector-unittest.cc", c"r.Contains(33)", 121);
     }
 }
 
-pub static BIT_VECTOR_TEST_INTERSECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BIT_VECTOR_TEST_INTERSECT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bit_vector_test_intersect_test_test_info() {
-    *BIT_VECTOR_TEST_INTERSECT_TEST_TEST_INFO.start() = {
+    *BIT_VECTOR_TEST_INTERSECT_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Intersect".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"BitVectorTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Intersect".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    109,
                 ))
                 .0,
-                109,
-            ))
-            .0,
+            ),
             get_type_id_test_with_zone(),
             SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
                 109,
             ),
             SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
                 109,
             ),
-            UniquePtrBitVectorTestIntersectTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestIntersectTest>(
                     TestFactoryImpl::<BitVectorTestIntersectTest>::new_bit_vector_test_intersect_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitVectorTestIntersectTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(BIT_VECTOR_TEST_INTERSECT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BIT_VECTOR_TEST_INTERSECT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -1671,15 +744,18 @@ pub static BIT_VECTOR_TEST_INTERSECT_TEST_VTABLE: rt::Const<(rt::VTable<BitVecto
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitVectorTestIntersectTestVtable {
-            destroy: BitVectorTestIntersectTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitVectorTestIntersectTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitVectorTestIntersectTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1689,588 +765,86 @@ pub struct BitVectorTestResizeTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(BitVectorTestResizeTest, base: TestWithZone);
+
 impl BitVectorTestResizeTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(v = BitVector::construct_with_length(35, TestWithZone::zone(this as *mut TestWithZone)));
-        BitVector::add(v, 32);
-        BitVector::add(v, 33);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 32)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        128,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(32)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 33)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        129,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(33)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 22)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        130,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(22)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 34)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        131,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(34)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        BitVector::resize(v, 50, TestWithZone::zone(this as *mut TestWithZone));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 32)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        133,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(32)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 33)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        134,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(33)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 22)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        135,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(22)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 34)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        136,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(34)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 43)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        137,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(43)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        BitVector::resize(v, 300, TestWithZone::zone(this as *mut TestWithZone));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 32)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        139,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(32)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 33)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        140,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(33)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 22)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        141,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(22)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 34)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        142,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(34)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 43)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        143,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(43)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 243)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        144,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(243)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        rt::local!(v = BitVector::construct_with_length(35, self.zone()));
+        (*v).add(32);
+        (*v).add(33);
+        expect_true!(v.contains(32), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(32)", 128);
+        expect_true!(v.contains(33), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(33)", 129);
+        expect_false!(v.contains(22), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(22)", 130);
+        expect_false!(v.contains(34), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(34)", 131);
+        v.resize(50, self.zone());
+        expect_true!(v.contains(32), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(32)", 133);
+        expect_true!(v.contains(33), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(33)", 134);
+        expect_false!(v.contains(22), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(22)", 135);
+        expect_false!(v.contains(34), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(34)", 136);
+        expect_false!(v.contains(43), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(43)", 137);
+        v.resize(300, self.zone());
+        expect_true!(v.contains(32), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(32)", 139);
+        expect_true!(v.contains(33), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(33)", 140);
+        expect_false!(v.contains(22), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(22)", 141);
+        expect_false!(v.contains(34), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(34)", 142);
+        expect_false!(v.contains(43), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(43)", 143);
+        expect_false_2!(v.contains(243), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(243)", 144);
     }
 }
 
-pub static BIT_VECTOR_TEST_RESIZE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BIT_VECTOR_TEST_RESIZE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bit_vector_test_resize_test_test_info() {
-    *BIT_VECTOR_TEST_RESIZE_TEST_TEST_INFO.start() = {
+    *BIT_VECTOR_TEST_RESIZE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Resize".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"BitVectorTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Resize".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    124,
                 ))
                 .0,
-                124,
-            ))
-            .0,
+            ),
             get_type_id_test_with_zone(),
             SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
                 124,
             ),
             SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
                 124,
             ),
-            UniquePtrBitVectorTestResizeTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestResizeTest>(TestFactoryImpl::<
                     BitVectorTestResizeTest,
                 >::new_bit_vector_test_resize_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitVectorTestResizeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(BIT_VECTOR_TEST_RESIZE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BIT_VECTOR_TEST_RESIZE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -2289,15 +863,18 @@ pub static BIT_VECTOR_TEST_RESIZE_TEST_VTABLE: rt::Const<(rt::VTable<BitVectorTe
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitVectorTestResizeTestVtable {
-            destroy: BitVectorTestResizeTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitVectorTestResizeTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitVectorTestResizeTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -2307,632 +884,227 @@ pub struct BitVectorTestBigBitVectorIteratorTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(BitVectorTestBigBitVectorIteratorTest, base: TestWithZone);
+
 impl BitVectorTestBigBitVectorIteratorTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Big BitVector with big and small entries.
-        rt::local!(v = BitVector::construct_with_length(500, TestWithZone::zone(this as *mut TestWithZone)));
-        BitVector::add(v, 27);
-        BitVector::add(v, 300);
-        BitVector::add(v, 499);
-        let mut iter = BitVector::begin(v);
-        let mut end = BitVector::end(v);
+        rt::local!(v = BitVector::construct_with_length(500, self.zone()));
+        (*v).add(27);
+        (*v).add(300);
+        (*v).add(499);
+        let mut iter = v.begin();
+        let mut end = v.end();
+        expect_ne_4!(iter.p(), end.p(), BitVectorIterator, c"iter", c"end", 155);
+        expect_eq!(
+            Ptr::to(&mut 27),
+            Ptr::to(&mut iter.deref()),
+            i32,
+            i32,
+            c"27",
+            c"*iter",
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            156
+        );
+        iter.inc();
+        expect_ne_4!(iter.p(), end.p(), BitVectorIterator, c"iter", c"end", 158);
+        expect_eq!(
+            Ptr::to(&mut 300),
+            Ptr::to(&mut iter.deref()),
+            i32,
+            i32,
+            c"300",
+            c"*iter",
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            159
+        );
+        iter.inc();
+        expect_ne_4!(iter.p(), end.p(), BitVectorIterator, c"iter", c"end", 161);
+        expect_eq!(
+            Ptr::to(&mut 499),
+            Ptr::to(&mut iter.deref()),
+            i32,
+            i32,
+            c"499",
+            c"*iter",
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            162
+        );
+        iter.inc();
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_6::<BitVectorIterator>(c"iter".p(), c"end".p(), iter.p(), end.p()));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        155,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"27".as_ptr(),
-                c"*iter".as_ptr(),
-                &27,
-                &IteratorBase::deref(&raw const iter.base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        156,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BitVectorIterator::inc(&raw mut iter);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        158,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"300".as_ptr(),
-                c"*iter".as_ptr(),
-                &300,
-                &IteratorBase::deref(&raw const iter.base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        159,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BitVectorIterator::inc(&raw mut iter);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        161,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"499".as_ptr(),
-                c"*iter".as_ptr(),
-                &499,
-                &IteratorBase::deref(&raw const iter.base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        162,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BitVectorIterator::inc(&raw mut iter);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_8(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                        c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
                         164,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        let mut riter = BitVector::rbegin(v);
-        let mut rend = BitVector::rend(v);
+        let mut riter = v.rbegin();
+        let mut rend = v.rend();
+        expect_ne_4!(riter.p(), rend.p(), BitVectorReverseIterator, c"riter", c"rend", 168);
+        expect_eq!(
+            Ptr::to(&mut 499),
+            Ptr::to(&mut riter.deref()),
+            i32,
+            i32,
+            c"499",
+            c"*riter",
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            169
+        );
+        riter.inc();
+        expect_ne_4!(riter.p(), rend.p(), BitVectorReverseIterator, c"riter", c"rend", 171);
+        expect_eq!(
+            Ptr::to(&mut 300),
+            Ptr::to(&mut riter.deref()),
+            i32,
+            i32,
+            c"300",
+            c"*riter",
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            172
+        );
+        riter.inc();
+        expect_ne_4!(riter.p(), rend.p(), BitVectorReverseIterator, c"riter", c"rend", 174);
+        expect_eq!(
+            Ptr::to(&mut 27),
+            Ptr::to(&mut riter.deref()),
+            i32,
+            i32,
+            c"27",
+            c"*riter",
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            175
+        );
+        riter.inc();
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2(&raw mut gtest_ar, c"riter".as_ptr(), c"rend".as_ptr(), &raw const riter, &raw const rend);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_6::<BitVectorReverseIterator>(c"riter".p(), c"rend".p(), riter.p(), rend.p()));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        168,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"499".as_ptr(),
-                c"*riter".as_ptr(),
-                &499,
-                &IteratorBase::deref(&raw const riter.base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        169,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BitVectorReverseIterator::inc(&raw mut riter);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2(&raw mut gtest_ar, c"riter".as_ptr(), c"rend".as_ptr(), &raw const riter, &raw const rend);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        171,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"300".as_ptr(),
-                c"*riter".as_ptr(),
-                &300,
-                &IteratorBase::deref(&raw const riter.base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        172,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BitVectorReverseIterator::inc(&raw mut riter);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2(&raw mut gtest_ar, c"riter".as_ptr(), c"rend".as_ptr(), &raw const riter, &raw const rend);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        174,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"27".as_ptr(),
-                c"*riter".as_ptr(),
-                &27,
-                &IteratorBase::deref(&raw const riter.base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        175,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BitVectorReverseIterator::inc(&raw mut riter);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_8(
-                &raw mut gtest_ar,
-                c"riter".as_ptr(),
-                c"rend".as_ptr(),
-                &raw const riter,
-                &raw const rend,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                        c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
                         177,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         // Remove small entries, add another big one.
-        BitVector::resize(v, 1000, TestWithZone::zone(this as *mut TestWithZone));
-        BitVector::remove(v, 27);
-        BitVector::remove(v, 300);
-        BitVector::add(v, 500);
-        iter = BitVector::begin(v);
-        end = BitVector::end(v);
+        v.resize(1000, self.zone());
+        v.remove(27);
+        v.remove(300);
+        (*v).add(500);
+        iter = v.begin();
+        end = v.end();
+        expect_ne_4!(iter.p(), end.p(), BitVectorIterator, c"iter", c"end", 186);
+        expect_eq!(
+            Ptr::to(&mut 499),
+            Ptr::to(&mut iter.deref()),
+            i32,
+            i32,
+            c"499",
+            c"*iter",
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            187
+        );
+        iter.inc();
+        expect_ne_4!(iter.p(), end.p(), BitVectorIterator, c"iter", c"end", 189);
+        expect_eq!(
+            Ptr::to(&mut 500),
+            Ptr::to(&mut iter.deref()),
+            i32,
+            i32,
+            c"500",
+            c"*iter",
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            190
+        );
+        iter.inc();
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_6::<BitVectorIterator>(c"iter".p(), c"end".p(), iter.p(), end.p()));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        186,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"499".as_ptr(),
-                c"*iter".as_ptr(),
-                &499,
-                &IteratorBase::deref(&raw const iter.base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        187,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BitVectorIterator::inc(&raw mut iter);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        189,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"500".as_ptr(),
-                c"*iter".as_ptr(),
-                &500,
-                &IteratorBase::deref(&raw const iter.base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        190,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BitVectorIterator::inc(&raw mut iter);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_8(&raw mut gtest_ar, c"iter".as_ptr(), c"end".as_ptr(), &raw const iter, &raw const end);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                        c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
                         192,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        riter = BitVector::rbegin(v);
-        rend = BitVector::rend(v);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2(&raw mut gtest_ar, c"riter".as_ptr(), c"rend".as_ptr(), &raw const riter, &raw const rend);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        196,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"500".as_ptr(),
-                c"*riter".as_ptr(),
-                &500,
-                &IteratorBase::deref(&raw const riter.base),
+        riter = v.rbegin();
+        rend = v.rend();
+        expect_ne_4!(riter.p(), rend.p(), BitVectorReverseIterator, c"riter", c"rend", 196);
+        expect_eq!(
+            Ptr::to(&mut 500),
+            Ptr::to(&mut riter.deref()),
+            i32,
+            i32,
+            c"500",
+            c"*riter",
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            197
+        );
+        riter.inc();
+        expect_ne_4!(riter.p(), rend.p(), BitVectorReverseIterator, c"riter", c"rend", 199);
+        expect_eq!(
+            Ptr::to(&mut 499),
+            Ptr::to(&mut riter.deref()),
+            i32,
+            i32,
+            c"499",
+            c"*riter",
+            c"../../test/unittests/utils/bit-vector-unittest.cc",
+            200
+        );
+        riter.inc();
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_6::<BitVectorReverseIterator>(c"riter".p(), c"rend".p(), riter.p(), rend.p()));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
+                    202,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        197,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BitVectorReverseIterator::inc(&raw mut riter);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_2(&raw mut gtest_ar, c"riter".as_ptr(), c"rend".as_ptr(), &raw const riter, &raw const rend);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        199,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"499".as_ptr(),
-                c"*riter".as_ptr(),
-                &499,
-                &IteratorBase::deref(&raw const riter.base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        200,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BitVectorReverseIterator::inc(&raw mut riter);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_8(
-                &raw mut gtest_ar,
-                c"riter".as_ptr(),
-                c"rend".as_ptr(),
-                &raw const riter,
-                &raw const rend,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                        202,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static BIT_VECTOR_TEST_BIG_BIT_VECTOR_ITERATOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BIT_VECTOR_TEST_BIG_BIT_VECTOR_ITERATOR_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bit_vector_test_big_bit_vector_iterator_test_test_info() {
-    *BIT_VECTOR_TEST_BIG_BIT_VECTOR_ITERATOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BigBitVectorIterator".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 147)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 147), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 147), UniquePtrBitVectorTestBigBitVectorIteratorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestBigBitVectorIteratorTest>(TestFactoryImpl::<BitVectorTestBigBitVectorIteratorTest>::new_bit_vector_test_big_bit_vector_iterator_test())).0) as *mut TestFactoryBase)
+    *BIT_VECTOR_TEST_BIG_BIT_VECTOR_ITERATOR_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"BitVectorTest".p(), rt::zeroed!(allocator<i8>))).0), c"BigBitVectorIterator".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/utils/bit-vector-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 147)).0), get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".p(), 147), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".p(), 147), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestBigBitVectorIteratorTest>(TestFactoryImpl::<BitVectorTestBigBitVectorIteratorTest>::new_bit_vector_test_big_bit_vector_iterator_test())).0).release().cast())
     };
 }
 
 impl BitVectorTestBigBitVectorIteratorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(BIT_VECTOR_TEST_BIG_BIT_VECTOR_ITERATOR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(BIT_VECTOR_TEST_BIG_BIT_VECTOR_ITERATOR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -2952,15 +1124,18 @@ pub static BIT_VECTOR_TEST_BIG_BIT_VECTOR_ITERATOR_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BitVectorTestBigBitVectorIteratorTestVtable {
-        destroy: BitVectorTestBigBitVectorIteratorTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BitVectorTestBigBitVectorIteratorTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BitVectorTestBigBitVectorIteratorTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2970,461 +1145,59 @@ pub struct BitVectorTestMoveConstructorInlineTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(BitVectorTestMoveConstructorInlineTest, base: TestWithZone);
+
 impl BitVectorTestMoveConstructorInlineTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(v = BitVector::construct_with_length(30, TestWithZone::zone(this as *mut TestWithZone)));
-        BitVector::add(v, 12);
-        BitVector::add(v, 29);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 12)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        209,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(12)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 29)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        210,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(29)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 22)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        211,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(22)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 28)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        212,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(28)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        rt::local!(v = BitVector::construct_with_length(30, self.zone()));
+        (*v).add(12);
+        (*v).add(29);
+        expect_true!(v.contains(12), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(12)", 209);
+        expect_true!(v.contains(29), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(29)", 210);
+        expect_false!(v.contains(22), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(22)", 211);
+        expect_false!(v.contains(28), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(28)", 212);
         rt::local!(a = BitVector::construct_move(v));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 12)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        214,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(12)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 29)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        215,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(29)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 22)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        216,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(22)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 28)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        217,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(28)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
+        expect_true!(a.contains(12), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(12)", 214);
+        expect_true!(a.contains(29), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(29)", 215);
+        expect_false!(a.contains(22), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(22)", 216);
+        expect_false!(a.contains(28), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(28)", 217);
         // Check the data from `v` was properly moved out and doesn't affect `a`.
         // As moving out doesn't provide a clear state of the moved out object,
         // explicitly set it to a well-known state.
         {
-            rt::local!(t = BitVector::construct_with_length(31, TestWithZone::zone(this as *mut TestWithZone)));
-            BitVector::assign_move(v, t);
+            rt::local!(t, BitVector);
+            v.assign_move({
+                t.construct_with_length(31, self.zone());
+                t
+            });
         }
-        BitVector::add(v, 22);
-        BitVector::add(v, 28);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 12)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        224,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(12)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 29)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        225,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(29)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 22)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        226,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(22)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 28)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        227,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(28)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
+        (*v).add(22);
+        (*v).add(28);
+        expect_true!(a.contains(12), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(12)", 224);
+        expect_true!(a.contains(29), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(29)", 225);
+        expect_false!(a.contains(22), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(22)", 226);
+        expect_false_2!(a.contains(28), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(28)", 227);
     }
 }
 
-pub static BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_INLINE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_INLINE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bit_vector_test_move_constructor_inline_test_test_info() {
-    *BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_INLINE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MoveConstructorInline".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 205)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 205), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 205), UniquePtrBitVectorTestMoveConstructorInlineTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestMoveConstructorInlineTest>(TestFactoryImpl::<BitVectorTestMoveConstructorInlineTest>::new_bit_vector_test_move_constructor_inline_test())).0) as *mut TestFactoryBase)
+    *BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_INLINE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"BitVectorTest".p(), rt::zeroed!(allocator<i8>))).0), c"MoveConstructorInline".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/utils/bit-vector-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 205)).0), get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".p(), 205), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".p(), 205), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestMoveConstructorInlineTest>(TestFactoryImpl::<BitVectorTestMoveConstructorInlineTest>::new_bit_vector_test_move_constructor_inline_test())).0).release().cast())
     };
 }
 
 impl BitVectorTestMoveConstructorInlineTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_INLINE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_INLINE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -3444,15 +1217,18 @@ pub static BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_INLINE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BitVectorTestMoveConstructorInlineTestVtable {
-        destroy: BitVectorTestMoveConstructorInlineTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BitVectorTestMoveConstructorInlineTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BitVectorTestMoveConstructorInlineTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3462,491 +1238,94 @@ pub struct BitVectorTestMoveAssignInlineTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(BitVectorTestMoveAssignInlineTest, base: TestWithZone);
+
 impl BitVectorTestMoveAssignInlineTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(v = BitVector::construct_with_length(30, TestWithZone::zone(this as *mut TestWithZone)));
-        BitVector::add(v, 12);
-        BitVector::add(v, 29);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 12)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        234,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(12)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 29)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        235,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(29)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 22)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        236,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(22)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 28)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        237,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(28)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        rt::local!(v = BitVector::construct_with_length(30, self.zone()));
+        (*v).add(12);
+        (*v).add(29);
+        expect_true!(v.contains(12), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(12)", 234);
+        expect_true!(v.contains(29), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(29)", 235);
+        expect_false!(v.contains(22), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(22)", 236);
+        expect_false!(v.contains(28), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(28)", 237);
         rt::local!(a = BitVector::construct());
-        BitVector::assign_move(a, v);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 12)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        240,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(12)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 29)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        241,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(29)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 22)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        242,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(22)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 28)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        243,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(28)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
+        a.assign_move(v);
+        expect_true!(a.contains(12), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(12)", 240);
+        expect_true!(a.contains(29), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(29)", 241);
+        expect_false!(a.contains(22), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(22)", 242);
+        expect_false!(a.contains(28), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(28)", 243);
         // Check the data from `v` was properly moved out and doesn't affect `a`.
         // As moving out doesn't provide a clear state of the moved out object,
         // explicitly set it to a well-known state.
         {
-            rt::local!(t = BitVector::construct_with_length(31, TestWithZone::zone(this as *mut TestWithZone)));
-            BitVector::assign_move(v, t);
+            rt::local!(t, BitVector);
+            v.assign_move({
+                t.construct_with_length(31, self.zone());
+                t
+            });
         }
-        BitVector::add(v, 22);
-        BitVector::add(v, 28);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 12)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        250,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(12)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 29)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        251,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(29)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 22)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        252,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(22)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 28)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        253,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(28)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
+        (*v).add(22);
+        (*v).add(28);
+        expect_true!(a.contains(12), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(12)", 250);
+        expect_true!(a.contains(29), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(29)", 251);
+        expect_false!(a.contains(22), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(22)", 252);
+        expect_false_2!(a.contains(28), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(28)", 253);
     }
 }
 
-pub static BIT_VECTOR_TEST_MOVE_ASSIGN_INLINE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BIT_VECTOR_TEST_MOVE_ASSIGN_INLINE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bit_vector_test_move_assign_inline_test_test_info() {
-    *BIT_VECTOR_TEST_MOVE_ASSIGN_INLINE_TEST_TEST_INFO.start() = {
+    *BIT_VECTOR_TEST_MOVE_ASSIGN_INLINE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"MoveAssignInline".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"BitVectorTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"MoveAssignInline".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    230,
                 ))
                 .0,
-                230,
-            ))
-            .0,
+            ),
             get_type_id_test_with_zone(),
             SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
                 230,
             ),
             SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
                 230,
             ),
-            UniquePtrBitVectorTestMoveAssignInlineTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestMoveAssignInlineTest>(
                     TestFactoryImpl::<BitVectorTestMoveAssignInlineTest>::new_bit_vector_test_move_assign_inline_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitVectorTestMoveAssignInlineTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(BIT_VECTOR_TEST_MOVE_ASSIGN_INLINE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BIT_VECTOR_TEST_MOVE_ASSIGN_INLINE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -3966,15 +1345,18 @@ pub static BIT_VECTOR_TEST_MOVE_ASSIGN_INLINE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BitVectorTestMoveAssignInlineTestVtable {
-        destroy: BitVectorTestMoveAssignInlineTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BitVectorTestMoveAssignInlineTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BitVectorTestMoveAssignInlineTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3984,461 +1366,59 @@ pub struct BitVectorTestMoveConstructorLargeTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(BitVectorTestMoveConstructorLargeTest, base: TestWithZone);
+
 impl BitVectorTestMoveConstructorLargeTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(v = BitVector::construct_with_length(200, TestWithZone::zone(this as *mut TestWithZone)));
-        BitVector::add(v, 31);
-        BitVector::add(v, 133);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 31)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        260,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(31)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 133)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        261,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(133)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 22)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        262,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(22)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 134)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        263,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(134)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        rt::local!(v = BitVector::construct_with_length(200, self.zone()));
+        (*v).add(31);
+        (*v).add(133);
+        expect_true!(v.contains(31), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(31)", 260);
+        expect_true!(v.contains(133), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(133)", 261);
+        expect_false!(v.contains(22), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(22)", 262);
+        expect_false!(v.contains(134), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(134)", 263);
         rt::local!(a = BitVector::construct_move(v));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 31)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        265,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(31)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 133)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        266,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(133)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 22)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        267,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(22)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 134)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        268,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(134)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
+        expect_true!(a.contains(31), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(31)", 265);
+        expect_true!(a.contains(133), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(133)", 266);
+        expect_false!(a.contains(22), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(22)", 267);
+        expect_false!(a.contains(134), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(134)", 268);
         // Check the data from `v` was properly moved out and doesn't affect `a`.
         // As moving out doesn't provide a clear state of the moved out object,
         // explicitly set it to a well-known state.
         {
-            rt::local!(t = BitVector::construct_with_length(205, TestWithZone::zone(this as *mut TestWithZone)));
-            BitVector::assign_move(v, t);
+            rt::local!(t, BitVector);
+            v.assign_move({
+                t.construct_with_length(205, self.zone());
+                t
+            });
         }
-        BitVector::add(v, 22);
-        BitVector::add(v, 134);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 31)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        275,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(31)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 133)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        276,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(133)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 22)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        277,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(22)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 134)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        278,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(134)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
+        (*v).add(22);
+        (*v).add(134);
+        expect_true!(a.contains(31), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(31)", 275);
+        expect_true!(a.contains(133), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(133)", 276);
+        expect_false!(a.contains(22), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(22)", 277);
+        expect_false_2!(a.contains(134), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(134)", 278);
     }
 }
 
-pub static BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_LARGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_LARGE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bit_vector_test_move_constructor_large_test_test_info() {
-    *BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_LARGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MoveConstructorLarge".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 256)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 256), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 256), UniquePtrBitVectorTestMoveConstructorLargeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestMoveConstructorLargeTest>(TestFactoryImpl::<BitVectorTestMoveConstructorLargeTest>::new_bit_vector_test_move_constructor_large_test())).0) as *mut TestFactoryBase)
+    *BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_LARGE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"BitVectorTest".p(), rt::zeroed!(allocator<i8>))).0), c"MoveConstructorLarge".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/utils/bit-vector-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 256)).0), get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".p(), 256), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".p(), 256), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestMoveConstructorLargeTest>(TestFactoryImpl::<BitVectorTestMoveConstructorLargeTest>::new_bit_vector_test_move_constructor_large_test())).0).release().cast())
     };
 }
 
 impl BitVectorTestMoveConstructorLargeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_LARGE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_LARGE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -4458,15 +1438,18 @@ pub static BIT_VECTOR_TEST_MOVE_CONSTRUCTOR_LARGE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BitVectorTestMoveConstructorLargeTestVtable {
-        destroy: BitVectorTestMoveConstructorLargeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BitVectorTestMoveConstructorLargeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BitVectorTestMoveConstructorLargeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -4476,491 +1459,94 @@ pub struct BitVectorTestMoveAssignLargeTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(BitVectorTestMoveAssignLargeTest, base: TestWithZone);
+
 impl BitVectorTestMoveAssignLargeTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(v = BitVector::construct_with_length(200, TestWithZone::zone(this as *mut TestWithZone)));
-        BitVector::add(v, 31);
-        BitVector::add(v, 133);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 31)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        285,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(31)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 133)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        286,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(133)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 22)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        287,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(22)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(v, 134)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        288,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v.Contains(134)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        rt::local!(v = BitVector::construct_with_length(200, self.zone()));
+        (*v).add(31);
+        (*v).add(133);
+        expect_true!(v.contains(31), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(31)", 285);
+        expect_true!(v.contains(133), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(133)", 286);
+        expect_false!(v.contains(22), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(22)", 287);
+        expect_false!(v.contains(134), c"../../test/unittests/utils/bit-vector-unittest.cc", c"v.Contains(134)", 288);
         rt::local!(a = BitVector::construct());
-        BitVector::assign_move(a, v);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 31)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        291,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(31)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 133)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        292,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(133)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 22)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        293,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(22)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 134)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        294,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(134)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
+        a.assign_move(v);
+        expect_true!(a.contains(31), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(31)", 291);
+        expect_true!(a.contains(133), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(133)", 292);
+        expect_false!(a.contains(22), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(22)", 293);
+        expect_false!(a.contains(134), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(134)", 294);
         // Check the data from `v` was properly moved out and doesn't affect `a`.
         // As moving out doesn't provide a clear state of the moved out object,
         // explicitly set it to a well-known state.
         {
-            rt::local!(t = BitVector::construct_with_length(205, TestWithZone::zone(this as *mut TestWithZone)));
-            BitVector::assign_move(v, t);
+            rt::local!(t, BitVector);
+            v.assign_move({
+                t.construct_with_length(205, self.zone());
+                t
+            });
         }
-        BitVector::add(v, 22);
-        BitVector::add(v, 134);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 31)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        301,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(31)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 133)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        302,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(133)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 22)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        303,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(22)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BitVector::contains(a, 134)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                        304,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"a.Contains(134)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
+        (*v).add(22);
+        (*v).add(134);
+        expect_true!(a.contains(31), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(31)", 301);
+        expect_true!(a.contains(133), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(133)", 302);
+        expect_false!(a.contains(22), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(22)", 303);
+        expect_false_2!(a.contains(134), c"../../test/unittests/utils/bit-vector-unittest.cc", c"a.Contains(134)", 304);
     }
 }
 
-pub static BIT_VECTOR_TEST_MOVE_ASSIGN_LARGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BIT_VECTOR_TEST_MOVE_ASSIGN_LARGE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bit_vector_test_move_assign_large_test_test_info() {
-    *BIT_VECTOR_TEST_MOVE_ASSIGN_LARGE_TEST_TEST_INFO.start() = {
+    *BIT_VECTOR_TEST_MOVE_ASSIGN_LARGE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"MoveAssignLarge".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"BitVectorTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"MoveAssignLarge".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    281,
                 ))
                 .0,
-                281,
-            ))
-            .0,
+            ),
             get_type_id_test_with_zone(),
             SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
                 281,
             ),
             SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/utils/bit-vector-unittest.cc".p(),
                 281,
             ),
-            UniquePtrBitVectorTestMoveAssignLargeTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestMoveAssignLargeTest>(
                     TestFactoryImpl::<BitVectorTestMoveAssignLargeTest>::new_bit_vector_test_move_assign_large_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitVectorTestMoveAssignLargeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(BIT_VECTOR_TEST_MOVE_ASSIGN_LARGE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BIT_VECTOR_TEST_MOVE_ASSIGN_LARGE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -4980,15 +1566,18 @@ pub static BIT_VECTOR_TEST_MOVE_ASSIGN_LARGE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BitVectorTestMoveAssignLargeTestVtable {
-        destroy: BitVectorTestMoveAssignLargeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BitVectorTestMoveAssignLargeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BitVectorTestMoveAssignLargeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -4998,267 +1587,120 @@ pub struct BitVectorTestBoundedAddRemoveAndCopyFromTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(BitVectorTestBoundedAddRemoveAndCopyFromTest, base: TestWithZone);
+
 impl BitVectorTestBoundedAddRemoveAndCopyFromTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let length: i32 = 250;
-        {
-            rt::local!(t, [i32; 11]);
-            *(t as *mut i32) = 0;
-            *(t as *mut i32).add(1) = 1;
-            *(t as *mut i32).add(2) = 7;
-            *(t as *mut i32).add(3) = 31;
-            *(t as *mut i32).add(4) = 32;
-            *(t as *mut i32).add(5) = 63;
-            *(t as *mut i32).add(6) = 64;
-            *(t as *mut i32).add(7) = 65;
-            *(t as *mut i32).add(8) = 127;
-            *(t as *mut i32).add(9) = 128;
-            *(t as *mut i32).add(10) = 190;
-            let range = initializer_list::<i32>::of(t);
-            for start in rt::values(range.begin(), range.end()) {
-                {
-                    rt::local!(t_2, [i32; 12]);
-                    *(t_2 as *mut i32) = 0;
-                    *(t_2 as *mut i32).add(1) = 1;
-                    *(t_2 as *mut i32).add(2) = 2;
-                    *(t_2 as *mut i32).add(3) = 5;
-                    *(t_2 as *mut i32).add(4) = 31;
-                    *(t_2 as *mut i32).add(5) = 32;
-                    *(t_2 as *mut i32).add(6) = 33;
-                    *(t_2 as *mut i32).add(7) = 63;
-                    *(t_2 as *mut i32).add(8) = 64;
-                    *(t_2 as *mut i32).add(9) = 65;
-                    *(t_2 as *mut i32).add(10) = 128;
-                    *(t_2 as *mut i32).add(11) = 135;
-                    let range_2 = initializer_list::<i32>::of(t_2);
-                    for count in rt::values(range_2.begin(), range_2.end()) {
-                        if start.wrapping_add(count) > length {
-                            continue;
-                        }
-                        rt::local!(
-                            added =
-                                BitVector::construct_with_length(length, TestWithZone::zone(this as *mut TestWithZone))
+        rt::local!(t, [i32; 11]);
+        *t.cast::<i32>().m() = 0;
+        *t.cast::<i32>().add(1).m() = 1;
+        *t.cast::<i32>().add(2).m() = 7;
+        *t.cast::<i32>().add(3).m() = 31;
+        *t.cast::<i32>().add(4).m() = 32;
+        *t.cast::<i32>().add(5).m() = 63;
+        *t.cast::<i32>().add(6).m() = 64;
+        *t.cast::<i32>().add(7).m() = 65;
+        *t.cast::<i32>().add(8).m() = 127;
+        *t.cast::<i32>().add(9).m() = 128;
+        *t.cast::<i32>().add(10).m() = 190;
+        let range = initializer_list::<i32>::of(t.raw());
+        for start in rt::values(range.begin(), range.end()) {
+            rt::local!(t_2, [i32; 12]);
+            *t_2.cast::<i32>().m() = 0;
+            *t_2.cast::<i32>().add(1).m() = 1;
+            *t_2.cast::<i32>().add(2).m() = 2;
+            *t_2.cast::<i32>().add(3).m() = 5;
+            *t_2.cast::<i32>().add(4).m() = 31;
+            *t_2.cast::<i32>().add(5).m() = 32;
+            *t_2.cast::<i32>().add(6).m() = 33;
+            *t_2.cast::<i32>().add(7).m() = 63;
+            *t_2.cast::<i32>().add(8).m() = 64;
+            *t_2.cast::<i32>().add(9).m() = 65;
+            *t_2.cast::<i32>().add(10).m() = 128;
+            *t_2.cast::<i32>().add(11).m() = 135;
+            let range_2 = initializer_list::<i32>::of(t_2.raw());
+            for count in rt::values(range_2.begin(), range_2.end()) {
+                if start.wrapping_add(count) > length {
+                    continue;
+                }
+                rt::local!(added = BitVector::construct_with_length(length, self.zone()));
+                (*added).add_with_count(start, count);
+                for i in 0..length {
+                    let expected = i >= start && i < start.wrapping_add(count);
+                    expect_eq_2!(
+                        expected.p(),
+                        Ptr::to(&mut added.contains(i)),
+                        bool,
+                        bool,
+                        c"expected",
+                        c"added.Contains(i)",
+                        c"../../test/unittests/utils/bit-vector-unittest.cc",
+                        317
+                    );
+                }
+                rt::local!(removed = BitVector::construct_with_length(length, self.zone()));
+                removed.add_all();
+                removed.remove_with_count(start, count);
+                for i in 0..length {
+                    let expected = i < start || i >= start.wrapping_add(count);
+                    expect_eq_2!(
+                        expected.p(),
+                        Ptr::to(&mut removed.contains(i)),
+                        bool,
+                        bool,
+                        c"expected",
+                        c"removed.Contains(i)",
+                        c"../../test/unittests/utils/bit-vector-unittest.cc",
+                        325
+                    );
+                }
+                rt::local!(src = BitVector::construct_with_length(length, self.zone()));
+                for i in 0..length {
+                    if (i * 7 + 3) % 5 < 2 {
+                        (*src).add(i);
+                    }
+                }
+                rt::local!(dst_ones = BitVector::construct_with_length(length, self.zone()));
+                dst_ones.add_all();
+                dst_ones.copy_from_with_index(src, start, count);
+                rt::local!(dst_zeros = BitVector::construct_with_length(length, self.zone()));
+                dst_zeros.copy_from_with_index(src, start, count);
+                for i in 0..length {
+                    if i >= start && i < start.wrapping_add(count) {
+                        expect_eq!(
+                            Ptr::to(&mut src.contains(i)),
+                            Ptr::to(&mut dst_ones.contains(i)),
+                            bool,
+                            bool,
+                            c"src.Contains(i)",
+                            c"dst_ones.Contains(i)",
+                            c"../../test/unittests/utils/bit-vector-unittest.cc",
+                            342
                         );
-                        BitVector::add_with_count(added, start, count);
-                        for i in 0..length {
-                            let expected = i >= start && i < start.wrapping_add(count);
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare(
-                                    &raw mut gtest_ar,
-                                    c"expected".as_ptr(),
-                                    c"added.Contains(i)".as_ptr(),
-                                    &raw const expected,
-                                    &BitVector::contains(added, i),
-                                );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t_3, Message);
-                                        rt::temp!(t_4, AssertHelper);
-                                        Message::construct(t_3.p());
-                                        let a = t_3.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_4.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                                            317,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_4.live(), a);
-                                    }
-                                }
-                            }
-                        }
-                        rt::local!(
-                            removed =
-                                BitVector::construct_with_length(length, TestWithZone::zone(this as *mut TestWithZone))
+                        expect_eq_2!(
+                            Ptr::to(&mut src.contains(i)),
+                            Ptr::to(&mut dst_zeros.contains(i)),
+                            bool,
+                            bool,
+                            c"src.Contains(i)",
+                            c"dst_zeros.Contains(i)",
+                            c"../../test/unittests/utils/bit-vector-unittest.cc",
+                            343
                         );
-                        BitVector::add_all(removed);
-                        BitVector::remove_with_count(removed, start, count);
-                        for i in 0..length {
-                            let expected = i < start || i >= start.wrapping_add(count);
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare(
-                                    &raw mut gtest_ar,
-                                    c"expected".as_ptr(),
-                                    c"removed.Contains(i)".as_ptr(),
-                                    &raw const expected,
-                                    &BitVector::contains(removed, i),
-                                );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t_3, Message);
-                                        rt::temp!(t_4, AssertHelper);
-                                        Message::construct(t_3.p());
-                                        let a = t_3.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_4.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                                            325,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_4.live(), a);
-                                    }
-                                }
-                            }
-                        }
-                        rt::local!(
-                            src =
-                                BitVector::construct_with_length(length, TestWithZone::zone(this as *mut TestWithZone))
+                    } else {
+                        expect_true!(
+                            dst_ones.contains(i),
+                            c"../../test/unittests/utils/bit-vector-unittest.cc",
+                            c"dst_ones.Contains(i)",
+                            345
                         );
-                        for i in 0..length {
-                            if (i * 7 + 3) % 5 < 2 {
-                                BitVector::add(src, i);
-                            }
-                        }
-                        rt::local!(
-                            dst_ones =
-                                BitVector::construct_with_length(length, TestWithZone::zone(this as *mut TestWithZone))
+                        expect_false_2!(
+                            dst_zeros.contains(i),
+                            c"../../test/unittests/utils/bit-vector-unittest.cc",
+                            c"dst_zeros.Contains(i)",
+                            346
                         );
-                        BitVector::add_all(dst_ones);
-                        BitVector::copy_from_with_index(dst_ones, src, start, count);
-                        rt::local!(
-                            dst_zeros =
-                                BitVector::construct_with_length(length, TestWithZone::zone(this as *mut TestWithZone))
-                        );
-                        BitVector::copy_from_with_index(dst_zeros, src, start, count);
-                        for i in 0..length {
-                            if i >= start && i < start.wrapping_add(count) {
-                                {
-                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare(
-                                        &raw mut gtest_ar,
-                                        c"src.Contains(i)".as_ptr(),
-                                        c"dst_ones.Contains(i)".as_ptr(),
-                                        &BitVector::contains(src, i),
-                                        &BitVector::contains(dst_ones, i),
-                                    );
-                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                        {
-                                            rt::temp!(t_3, Message);
-                                            rt::temp!(t_4, AssertHelper);
-                                            Message::construct(t_3.p());
-                                            let a = t_3.live() as *const Message;
-                                            AssertHelper::construct(
-                                                t_4.p(),
-                                                TestPartResultType::NonFatalFailure,
-                                                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                                                342,
-                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                            );
-                                            AssertHelper::assign(t_4.live(), a);
-                                        }
-                                    }
-                                }
-                                {
-                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare(
-                                        &raw mut gtest_ar,
-                                        c"src.Contains(i)".as_ptr(),
-                                        c"dst_zeros.Contains(i)".as_ptr(),
-                                        &BitVector::contains(src, i),
-                                        &BitVector::contains(dst_zeros, i),
-                                    );
-                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                        {
-                                            rt::temp!(t_3, Message);
-                                            rt::temp!(t_4, AssertHelper);
-                                            Message::construct(t_3.p());
-                                            let a = t_3.live() as *const Message;
-                                            AssertHelper::construct(
-                                                t_4.p(),
-                                                TestPartResultType::NonFatalFailure,
-                                                c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(),
-                                                343,
-                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                            );
-                                            AssertHelper::assign(t_4.live(), a);
-                                        }
-                                    }
-                                }
-                            } else {
-                                {
-                                    rt::scoped!(
-                                        AssertionResultExpectation,
-                                        gtest_are_ = AssertionResultExpectation {
-                                            assertion_result: AssertionResult::from_bool_2(BitVector::contains(
-                                                dst_ones, i
-                                            )),
-                                            expected_result: true
-                                        }
-                                    );
-                                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                        {
-                                            rt::temp!(t_3, Message);
-                                            rt::temp!(t_4, string);
-                                            rt::temp!(t_5, AssertHelper);
-                                            Message::construct(t_3.p());
-                                            let a = t_3.live() as *const Message;
-                                            AssertHelper::construct_string_view(
-                                                t_5.p(),
-                                                TestPartResultType::NonFatalFailure,
-                                                string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                                                345,
-                                                string::to_basic_string_view({
-                                                    get_bool_assertion_failure_message(
-                                                        t_4.p(),
-                                                        &raw const gtest_are_.assertion_result,
-                                                        c"dst_ones.Contains(i)".as_ptr(),
-                                                        c"false".as_ptr(),
-                                                        c"true".as_ptr(),
-                                                    );
-                                                    t_4.live()
-                                                }),
-                                            );
-                                            AssertHelper::assign(t_5.live(), a);
-                                        }
-                                    }
-                                }
-                                {
-                                    rt::scoped!(
-                                        AssertionResultExpectation,
-                                        gtest_are_ = AssertionResultExpectation {
-                                            assertion_result: AssertionResult::from_bool_2(BitVector::contains(
-                                                dst_zeros, i
-                                            )),
-                                            expected_result: false
-                                        }
-                                    );
-                                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                        {
-                                            rt::temp!(t_3, Message);
-                                            rt::temp!(t_4, string);
-                                            rt::temp!(t_5, AssertHelper);
-                                            Message::construct(t_3.p());
-                                            let a = t_3.live() as *const Message;
-                                            AssertHelper::construct_string_view(
-                                                t_5.p(),
-                                                TestPartResultType::NonFatalFailure,
-                                                string_view::of(c"../../test/unittests/utils/bit-vector-unittest.cc"),
-                                                346,
-                                                string::to_basic_string_view({
-                                                    get_bool_assertion_failure_message(
-                                                        t_4.p(),
-                                                        &raw const gtest_are_.assertion_result,
-                                                        c"dst_zeros.Contains(i)".as_ptr(),
-                                                        c"true".as_ptr(),
-                                                        c"false".as_ptr(),
-                                                    );
-                                                    t_4.live()
-                                                }),
-                                            );
-                                            AssertHelper::assign(t_5.live(), a);
-                                        }
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -5266,24 +1708,25 @@ impl BitVectorTestBoundedAddRemoveAndCopyFromTest {
     }
 }
 
-pub static BIT_VECTOR_TEST_BOUNDED_ADD_REMOVE_AND_COPY_FROM_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static BIT_VECTOR_TEST_BOUNDED_ADD_REMOVE_AND_COPY_FROM_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_bit_vector_test_bounded_add_remove_and_copy_from_test_test_info() {
-    *BIT_VECTOR_TEST_BOUNDED_ADD_REMOVE_AND_COPY_FROM_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BoundedAddRemoveAndCopyFrom".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 307)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 307), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".as_ptr(), 307), UniquePtrBitVectorTestBoundedAddRemoveAndCopyFromTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestBoundedAddRemoveAndCopyFromTest>(TestFactoryImpl::<BitVectorTestBoundedAddRemoveAndCopyFromTest>::new_bit_vector_test_bounded_add_remove_and_copy_from_test())).0) as *mut TestFactoryBase)
+    *BIT_VECTOR_TEST_BOUNDED_ADD_REMOVE_AND_COPY_FROM_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"BitVectorTest".p(), rt::zeroed!(allocator<i8>))).0), c"BoundedAddRemoveAndCopyFrom".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/utils/bit-vector-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 307)).0), get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".p(), 307), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/utils/bit-vector-unittest.cc".p(), 307), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrBitVectorTestBoundedAddRemoveAndCopyFromTest>(TestFactoryImpl::<BitVectorTestBoundedAddRemoveAndCopyFromTest>::new_bit_vector_test_bounded_add_remove_and_copy_from_test())).0).release().cast())
     };
 }
 
 impl BitVectorTestBoundedAddRemoveAndCopyFromTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(BIT_VECTOR_TEST_BOUNDED_ADD_REMOVE_AND_COPY_FROM_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(BIT_VECTOR_TEST_BOUNDED_ADD_REMOVE_AND_COPY_FROM_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -5303,14 +1746,17 @@ pub static BIT_VECTOR_TEST_BOUNDED_ADD_REMOVE_AND_COPY_FROM_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BitVectorTestBoundedAddRemoveAndCopyFromTestVtable {
-        destroy: BitVectorTestBoundedAddRemoveAndCopyFromTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BitVectorTestBoundedAddRemoveAndCopyFromTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BitVectorTestBoundedAddRemoveAndCopyFromTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

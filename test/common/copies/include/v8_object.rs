@@ -9,6 +9,7 @@ use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_object::{Object, ObjectWrappable};
 use crate::include::v8_sandbox::cpp_heap_pointer_tag;
+use rt::{Place as _, Ptr, Text as _};
 
 impl Object {
     /// Wraps a JS wrapper with a C++ instance.
@@ -20,16 +21,11 @@ impl Object {
     /// \param wrappable The C++ object instance that is wrapped by the JS object.
     #[inline(always)]
     pub unsafe fn wrap_first_v8_internal_wrappable_tag(
-        isolate: *mut Isolate,
-        wrapper: *const Local<Self>,
-        wrappable: *mut ObjectWrappable,
+        isolate: Ptr<Isolate>,
+        wrapper: Ptr<Local<Self>>,
+        wrappable: Ptr<ObjectWrappable>,
     ) {
-        let obj = ValueHelper::value_as_address(Local::deref(wrapper));
-        Self::wrap_usize(
-            isolate,
-            obj,
-            cpp_heap_pointer_tag::FIRST_V8_INTERNAL_WRAPPABLE_TAG,
-            wrappable as *mut rt::c_void,
-        );
+        let obj = ValueHelper::value_as_address((*wrapper).deref());
+        Self::wrap_usize(isolate, obj, cpp_heap_pointer_tag::FIRST_V8_INTERNAL_WRAPPABLE_TAG, wrappable.cast());
     }
 }

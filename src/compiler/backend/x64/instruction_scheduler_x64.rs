@@ -7,36 +7,33 @@
 use crate::lib::array::to_array_6;
 use crate::lib::utility::pair;
 use crate::src::base::logging::unreachable;
-use crate::src::compiler::backend::instruction::{Instruction, InstructionOperand};
+use crate::src::compiler::backend::instruction::Instruction;
 use crate::src::compiler::backend::instruction_codes::{AddressingMode, ArchOpcode};
 use crate::src::compiler::backend::instruction_scheduler::{
     ArchInstResource, ArchOpcodeFlags, InstructionScheduler, ResourceAllocation,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 impl InstructionScheduler {
     pub unsafe fn scheduler_supported() -> bool { true }
 
     pub unsafe fn get_resource_table() -> ResourceAllocation {
-        let units = to_array_6::<_, *mut [pair<ArchInstResource, i8>; 6]>(&mut [
+        let units = to_array_6::<pair<ArchInstResource, i8>>(Ptr::to(&mut [
             pair::<ArchInstResource, i8>::with_u1_arch_inst_resource(ArchInstResource::Fetch, 1),
             pair::<ArchInstResource, i8>::with_u1_arch_inst_resource(ArchInstResource::IntSingle, 1),
             pair::<ArchInstResource, i8>::with_u1_arch_inst_resource(ArchInstResource::IntMulti, 1),
             pair::<ArchInstResource, i8>::with_u1_arch_inst_resource(ArchInstResource::FP, 1),
             pair::<ArchInstResource, i8>::with_u1_arch_inst_resource(ArchInstResource::Load, 1),
             pair::<ArchInstResource, i8>::with_u1_arch_inst_resource(ArchInstResource::Store, 1),
-        ]);
-        {
-            rt::local!(v = ResourceAllocation::construct(units));
-            *v
-        }
+        ]));
+        rt::local!(v = ResourceAllocation::construct(units));
+        *v
     }
 
-    pub unsafe fn get_instruction_resource(instr: *const Instruction) -> ArchInstResource {
-        ArchInstResource::IntSingle
-    }
+    pub unsafe fn get_instruction_resource(instr: Ptr<Instruction>) -> ArchInstResource { ArchInstResource::IntSingle }
 
-    pub unsafe fn get_target_instruction_flags(this: *const Self, instr: *const Instruction) -> i32 {
-        match Instruction::arch_opcode(instr) {
+    pub unsafe fn get_target_instruction_flags(&self, instr: Ptr<Instruction>) -> i32 {
+        match instr.arch_opcode() {
             ArchOpcode::X64TraceInstruction => ArchOpcodeFlags::HasSideEffect as i32,
             ArchOpcode::X64Add
             | ArchOpcode::X64Add32
@@ -49,6 +46,7 @@ impl InstructionScheduler {
             | ArchOpcode::X64Cmp32
             | ArchOpcode::X64Cmp16
             | ArchOpcode::X64Cmp8
+            | ArchOpcode::X64Cmp32Any
             | ArchOpcode::X64Test
             | ArchOpcode::X64Test32
             | ArchOpcode::X64Test16
@@ -238,6 +236,8 @@ impl InstructionScheduler {
             | ArchOpcode::X64I64x4ExtMulI32x4S
             | ArchOpcode::X64I64x2ExtMulLowI32x4U
             | ArchOpcode::X64I64x2ExtMulHighI32x4U
+            | ArchOpcode::X64I64x2ExtMulEvenI32x4S
+            | ArchOpcode::X64I64x2ExtMulEvenI32x4U
             | ArchOpcode::X64I64x4ExtMulI32x4U
             | ArchOpcode::X64I64x2SConvertI32x4Low
             | ArchOpcode::X64I64x2SConvertI32x4High
@@ -245,6 +245,8 @@ impl InstructionScheduler {
             | ArchOpcode::X64I64x2UConvertI32x4Low
             | ArchOpcode::X64I64x2UConvertI32x4High
             | ArchOpcode::X64I64x4UConvertI32x4
+            | ArchOpcode::X64I64x4MulEvenI32x8S
+            | ArchOpcode::X64I64x4MulEvenI32x8U
             | ArchOpcode::X64I32x4SConvertF32x4
             | ArchOpcode::X64I32x8SConvertF32x8
             | ArchOpcode::X64I32x4SConvertI16x8Low
@@ -325,12 +327,14 @@ impl InstructionScheduler {
             | ArchOpcode::X64IAllTrue
             | ArchOpcode::X64I8x16Swizzle
             | ArchOpcode::X64Vpshufd
+            | ArchOpcode::X64Vpermq
             | ArchOpcode::X64I8x16Shuffle
             | ArchOpcode::X64I8x16Popcnt
             | ArchOpcode::X64Shufps
             | ArchOpcode::X64S32x4Rotate
             | ArchOpcode::X64S32x4Swizzle
             | ArchOpcode::X64S32x4Shuffle
+            | ArchOpcode::X64Vpshufb
             | ArchOpcode::X64S16x8Blend
             | ArchOpcode::X64S16x8HalfShuffle1
             | ArchOpcode::X64S16x8HalfShuffle2
@@ -362,14 +366,14 @@ impl InstructionScheduler {
             | ArchOpcode::X64Pblendvb
             | ArchOpcode::X64ExtractF128
             | ArchOpcode::X64InsertI128 => {
-                if matches!(Instruction::addressing_mode(instr), AddressingMode::Mode_None) {
+                if matches!(instr.addressing_mode(), AddressingMode::Mode_None) {
                     ArchOpcodeFlags::NoOpcodeFlags as i32
                 } else {
                     ArchOpcodeFlags::IsLoadOperation as i32 | ArchOpcodeFlags::HasSideEffect as i32
                 }
             }
             ArchOpcode::X64Idiv | ArchOpcode::X64Idiv32 | ArchOpcode::X64Udiv | ArchOpcode::X64Udiv32 => {
-                if matches!(Instruction::addressing_mode(instr), AddressingMode::Mode_None) {
+                if matches!(instr.addressing_mode(), AddressingMode::Mode_None) {
                     ArchOpcodeFlags::MayNeedDeoptOrTrapCheck as i32
                 } else {
                     ArchOpcodeFlags::MayNeedDeoptOrTrapCheck as i32
@@ -386,7 +390,7 @@ impl InstructionScheduler {
             | ArchOpcode::X64Movsxwq
             | ArchOpcode::X64Movzxwq
             | ArchOpcode::X64Movsxlq => {
-                (if InstructionOperand::is_register(Instruction::input_at(instr, 0)) {
+                (if instr.input_at(0).is_register() {
                     ArchOpcodeFlags::NoOpcodeFlags
                 } else {
                     ArchOpcodeFlags::IsLoadOperation
@@ -397,9 +401,9 @@ impl InstructionScheduler {
             | ArchOpcode::X64S128Store32Lane
             | ArchOpcode::X64S128Store64Lane => ArchOpcodeFlags::HasSideEffect as i32,
             ArchOpcode::X64Pextrb | ArchOpcode::X64Pextrw | ArchOpcode::X64Movl => {
-                if Instruction::has_output(instr) {
-                    rt::dcheck!(1 <= Instruction::input_count(instr));
-                    (if InstructionOperand::is_register(Instruction::input_at(instr, 0)) {
+                if instr.has_output() {
+                    rt::dcheck!(1 <= instr.input_count());
+                    (if instr.input_at(0).is_register() {
                         ArchOpcodeFlags::NoOpcodeFlags
                     } else {
                         ArchOpcodeFlags::IsLoadOperation
@@ -442,11 +446,8 @@ impl InstructionScheduler {
             | ArchOpcode::X64S256Load16x8U
             | ArchOpcode::X64S256Load32x4S
             | ArchOpcode::X64S256Load32x4U => {
-                (if Instruction::has_output(instr) {
-                    ArchOpcodeFlags::IsLoadOperation
-                } else {
-                    ArchOpcodeFlags::HasSideEffect
-                }) as i32
+                (if instr.has_output() { ArchOpcodeFlags::IsLoadOperation } else { ArchOpcodeFlags::HasSideEffect })
+                    as i32
             }
             ArchOpcode::X64Peek => ArchOpcodeFlags::IsLoadOperation as i32,
             ArchOpcode::X64Push | ArchOpcode::X64Poke => ArchOpcodeFlags::HasSideEffect as i32,
@@ -572,10 +573,10 @@ impl InstructionScheduler {
         }
     }
 
-    pub unsafe fn get_instruction_latency(instr: *const Instruction) -> i32 {
+    pub unsafe fn get_instruction_latency(instr: Ptr<Instruction>) -> i32 {
         // Basic latency modeling for x64 instructions. They have been determined
         // in an empirical way.
-        match Instruction::arch_opcode(instr) {
+        match instr.arch_opcode() {
             ArchOpcode::SSEFloat64Mul => 5,
             ArchOpcode::X64Imul
             | ArchOpcode::X64ImulWide

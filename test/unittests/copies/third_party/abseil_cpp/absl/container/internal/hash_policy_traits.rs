@@ -15,12 +15,18 @@
 // From third_party/abseil-cpp/absl/container/internal/hash_policy_traits.h
 
 use crate::lib::string::string;
-use crate::lib::utility::PairRawHashSetIteratorBool_10;
+use crate::lib::string_view::string_view;
+use crate::lib::utility::pair;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicyBase;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
-use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::hash_policy_traits;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{EmplaceDecomposable, raw_hash_set_2};
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::EqualElement;
+use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::StringEq;
+use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::{
+    HashPolicyTraitsFnPair, hash_policy_traits,
+};
+use rt::{Place as _, Ptr, Text as _};
 
-impl hash_policy_traits<FlatHashSetPolicy<string>> {
+impl HashPolicyTraitsFnPair {
     /// Provides generalized access to the key for elements, both for elements in
     /// the table and for elements that have not yet been inserted (or even
     /// constructed).  We would like an API that allows us to say: `key(args...)`
@@ -51,10 +57,17 @@ impl hash_policy_traits<FlatHashSetPolicy<string>> {
     /// If `Ts...` is `[cv] value_type[&]` or `[cv] init_type[&]`,
     /// `Policy::apply()` must work. A compile error is not allowed, SFINAE or not.
     #[inline]
-    pub unsafe fn apply_string(
-        f: *mut EmplaceDecomposable<raw_hash_set_2<FlatHashSetPolicy<string>>>,
-        ts: *mut string,
-    ) -> PairRawHashSetIteratorBool_10 {
+    pub unsafe fn apply_string_flat_hash_map_policy(
+        f: Ptr<EqualElement<string, StringEq, Ptr<string>>>,
+        ts: Ptr<pair<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>>,
+    ) -> bool {
+        FlatHashMapPolicyBase::apply_string(f, ts)
+    }
+}
+
+impl hash_policy_traits<FlatHashSetPolicy<string>> {
+    #[inline]
+    pub unsafe fn apply_string_flat_hash_set_policy(f: EqualElement<string_view, StringEq>, ts: Ptr<string>) -> bool {
         FlatHashSetPolicy::<string>::apply_string(f, ts)
     }
 }

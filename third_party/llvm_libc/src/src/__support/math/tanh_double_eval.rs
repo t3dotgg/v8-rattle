@@ -27,6 +27,9 @@ use crate::third_party::llvm_libc::src::src::__support::math::tanh_accurate_128:
     tanh_accurate_128, tanh_small_accurate_128,
 };
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Leading 11-bit split of c_0 ~ -1/3 for exact cubic reconstruction:
 ///   TANH_C0_HI_11 = round(-1/3, 11, RZ) = -0x1.554p-2
@@ -63,9 +66,9 @@ pub static TANH_SMALL_P_COEFFS: rt::Const<[f64; 6]> = rt::Const::new([
 pub unsafe fn tanh_small_poly(x2: f64) -> f64 {
     let x4 = x2 * x2;
     let x8 = x4 * x4;
-    let c0 = multiply_add(x2, (*TANH_SMALL_P_COEFFS.p())[1], (*TANH_SMALL_P_COEFFS.p())[0]);
-    let c1 = multiply_add(x2, (*TANH_SMALL_P_COEFFS.p())[3], (*TANH_SMALL_P_COEFFS.p())[2]);
-    let c2 = multiply_add(x2, (*TANH_SMALL_P_COEFFS.p())[5], (*TANH_SMALL_P_COEFFS.p())[4]);
+    let c0 = multiply_add(x2, TANH_SMALL_P_COEFFS.p()[1], TANH_SMALL_P_COEFFS.p()[0]);
+    let c1 = multiply_add(x2, TANH_SMALL_P_COEFFS.p()[3], TANH_SMALL_P_COEFFS.p()[2]);
+    let c2 = multiply_add(x2, TANH_SMALL_P_COEFFS.p()[5], TANH_SMALL_P_COEFFS.p()[4]);
     let c01 = multiply_add(x4, c1, c0);
     multiply_add(x8, c2, c01)
 }
@@ -91,7 +94,7 @@ pub unsafe fn tanh_small_poly(x2: f64) -> f64 {
 #[inline(always)]
 pub unsafe fn tanh_eval(x: f64) -> f64 {
     let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
-    let x_a = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&xbits.base.abs());
+    let x_a = xbits.abs().get_val();
     let x_2: f64 = 2.0 * x_a;
     let log2_e_scale: f64 = 184.6649652337873;
     // Using ROUND_BIAS, ROUND_SHIFT, and ROUND_MASK (see exp_utils.h), we compute
@@ -100,7 +103,7 @@ pub unsafe fn tanh_eval(x: f64) -> f64 {
     //   k_p = (k_bits >> 32) & 0x3'ffff.
     let k_biased = multiply_add(x_2, log2_e_scale, ROUND_BIAS);
     let kd = fp_and(k_biased, ROUND_MASK) - ROUND_SHIFT;
-    let k_p = (bit_cast::<usize, _>(&raw const k_biased) >> 32) as i32 & 0x3_ffff;
+    let k_p = (bit_cast::<usize, _>(k_biased.p()) >> 32) as i32 & 0x3_ffff;
     let k_m = -k_p;
     let hi_m = k_m >> EXP_N_BITS;
     let idx_m = (k_m & EXP_MASK) as u32;
@@ -111,7 +114,7 @@ pub unsafe fn tanh_eval(x: f64) -> f64 {
     // - Since EXP2_MID[0].lo == 0.0, we scale m.lo by multiplying by:
     //     s_m = scale_exp2(1.0, hi_m).
     let s_m = scale_exp2(1.0, hi_m);
-    let mut m = *(EXP2_MID.p() as *const NumberPair).offset(idx_m as isize);
+    let mut m = *EXP2_MID.p().cast::<NumberPair>().offset(idx_m as isize);
     m.lo *= s_m;
     m.hi = scale_exp2(m.hi, hi_m);
     // Reduced argument:
@@ -207,7 +210,7 @@ pub unsafe fn tanh_small_eval(x: f64, x_abs: usize) -> f64 {
         }
         let res = multiply_add(x, -2.7755575615628914e-17, x);
         if x_abs <= 0x0010_0000_0000_0000 {
-            if FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(res).base.abs().base.uintval()
+            if FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(res).abs().uintval()
                 < 0x0010_0000_0000_0000
             {}
         }
@@ -271,15 +274,15 @@ pub unsafe fn tanh_exceptional(x: f64) -> f64 {
         return x + 1.0;
     }
     if xbits.base.base.is_inf() {
-        return if xbits.base.is_neg() { -1.0 } else { 1.0 };
+        return if xbits.is_neg() { -1.0 } else { 1.0 };
     }
-    if xbits.base.is_neg() { round_result_slightly_up(-1.0) } else { round_result_slightly_down(1.0) }
+    if xbits.is_neg() { round_result_slightly_up(-1.0) } else { round_result_slightly_down(1.0) }
 }
 
 #[inline(always)]
 pub unsafe fn tanh(x: f64) -> f64 {
     let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
-    let x_abs = xbits.base.abs().base.uintval();
+    let x_abs = xbits.abs().uintval();
     // - Small bound: 2^-3 = 0x1.0p-3
     let small_bound: usize = 0x3fc0_0000_0000_0000;
     // - Saturation bound:

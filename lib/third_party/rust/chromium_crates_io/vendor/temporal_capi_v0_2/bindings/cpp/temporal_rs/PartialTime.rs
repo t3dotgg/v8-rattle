@@ -1,9 +1,12 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialTime.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialTime.hpp
 
 use crate::include::v8_maybe::New;
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_2;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{OptionU16,
 OptionU8};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -19,24 +22,24 @@ pub struct CapiPartialTime {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PartialTime {
-    pub hour: optional<u8>,
-    pub minute: optional<u8>,
-    pub second: optional<u8>,
-    pub millisecond: optional<u16>,
-    pub microsecond: optional<u16>,
-    pub nanosecond: optional<u16>,
+    pub hour: optional_2<u8>,
+    pub minute: optional_2<u8>,
+    pub second: optional_2<u8>,
+    pub millisecond: optional_2<u16>,
+    pub microsecond: optional_2<u16>,
+    pub nanosecond: optional_2<u16>,
 }
 
 impl PartialTime {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            hour: optional::<u8>::new_2(),
-            minute: optional::<u8>::new_2(),
-            second: optional::<u8>::new_2(),
-            millisecond: optional::<u16>::new_2(),
-            microsecond: optional::<u16>::new_2(),
-            nanosecond: optional::<u16>::new_2(),
+            hour: optional_2::new(),
+            minute: optional_2::new(),
+            second: optional_2::new(),
+            millisecond: optional_2::new(),
+            microsecond: optional_2::new(),
+            nanosecond: optional_2::new(),
         }
     }
 }
@@ -45,7 +48,7 @@ rt::forward!(PartialTime as New: new() -> Self = Self::new);
 
 impl PartialTime {
     #[inline]
-    pub unsafe fn as_ffi(this: *const Self) -> CapiPartialTime {
+    pub unsafe fn as_ffi(&self) -> CapiPartialTime {
         // .hour =
         // .minute =
         // .second =
@@ -53,33 +56,33 @@ impl PartialTime {
         // .microsecond =
         // .nanosecond =
         CapiPartialTime {
-            hour: if (*this).hour.base.base.base.base.base.has_value() {
-                OptionU8 { ok: *optional::value(&raw const (*this).hour), is_ok: true }
+            hour: if self.hour.has_value() {
+                OptionU8 { ok: *self.hour.value(), is_ok: true }
             } else {
                 OptionU8 { ok: 0, is_ok: false }
             },
-            minute: if (*this).minute.base.base.base.base.base.has_value() {
-                OptionU8 { ok: *optional::value(&raw const (*this).minute), is_ok: true }
+            minute: if self.minute.has_value() {
+                OptionU8 { ok: *self.minute.value(), is_ok: true }
             } else {
                 OptionU8 { ok: 0, is_ok: false }
             },
-            second: if (*this).second.base.base.base.base.base.has_value() {
-                OptionU8 { ok: *optional::value(&raw const (*this).second), is_ok: true }
+            second: if self.second.has_value() {
+                OptionU8 { ok: *self.second.value(), is_ok: true }
             } else {
                 OptionU8 { ok: 0, is_ok: false }
             },
-            millisecond: if (*this).millisecond.base.base.base.base.base.has_value() {
-                OptionU16 { ok: *optional::value(&raw const (*this).millisecond), is_ok: true }
+            millisecond: if self.millisecond.has_value() {
+                OptionU16 { ok: *self.millisecond.value(), is_ok: true }
             } else {
                 OptionU16 { ok: 0, is_ok: false }
             },
-            microsecond: if (*this).microsecond.base.base.base.base.base.has_value() {
-                OptionU16 { ok: *optional::value(&raw const (*this).microsecond), is_ok: true }
+            microsecond: if self.microsecond.has_value() {
+                OptionU16 { ok: *self.microsecond.value(), is_ok: true }
             } else {
                 OptionU16 { ok: 0, is_ok: false }
             },
-            nanosecond: if (*this).nanosecond.base.base.base.base.base.has_value() {
-                OptionU16 { ok: *optional::value(&raw const (*this).nanosecond), is_ok: true }
+            nanosecond: if self.nanosecond.has_value() {
+                OptionU16 { ok: *self.nanosecond.value(), is_ok: true }
             } else {
                 OptionU16 { ok: 0, is_ok: false }
             },

@@ -5,33 +5,34 @@
 // From src/torque/utils.cc, src/torque/utils.h
 
 use std::marker::PhantomData;
-use crate::copies::lib::istream::istream;
-use crate::include::v8_maybe::{Dtor, NewWithZone, OpAssign};
-use crate::lib::algorithm::{any_of_3, find, replace, transform};
+use crate::include::v8_maybe::NewWithZone;
+use crate::lib::algorithm::{any_of_3, find_str, replace, transform};
 use crate::lib::ctype::{isdigit, islower, isupper, isxdigit, tolower, toupper};
 use crate::lib::deque::deque;
 use crate::lib::fstream::{ifstream, ofstream};
 use crate::lib::functional::equal_to;
-use crate::lib::hash_table::{__hash_table, ne_hash_const_iterator};
+use crate::lib::hash_table::{
+    CallBuiltinPointerType, __hash_node, __hash_node_destructor, __hash_table, ne_hash_const_iterator,
+};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::{IosVtable, ios, ios_base, ios_base_seekdir, streampos};
 use crate::lib::iterator::{
-    __wrap_iter, back_inserter, begin_const, distance_2, end_const, eq_wrap_iter, eq_wrap_iter_wrap_iter,
-    istreambuf_iterator, ne_wrap_iter, reverse_iterator,
+    __wrap_iter, back_inserter, begin, distance, end, eq_wrap_iter, istreambuf_iterator, ne_ptr___wrap_iter,
+    reverse_iterator,
 };
 use crate::lib::locale_dir::locale;
-use crate::lib::memory::allocator;
-use crate::lib::optional::{NULLOPT, OptionalStringBasicString, optional};
+use crate::lib::memory::{ConstructAtJsonObject, ConstructAtType, DestroyAt, allocator, unique_ptr_2};
+use crate::lib::optional::{Destroy_5, NULLOPT, OptionalStringBasicString, optional_2, optional_3};
 use crate::lib::ostream::{OstreamVtable, ostream, print_i8, print_str, print_string, print_u8};
 use crate::lib::queue::queue;
 use crate::lib::set::SetType;
+use crate::lib::split_buffer::{SplitBufferConstructTransaction, __split_buffer};
 use crate::lib::sstream::{ostringstream, stringstream};
 use crate::lib::streambuf::streambuf;
 use crate::lib::string::{CharTraitsI8, add_str, add_str_copy, add_string, string};
 use crate::lib::string_view::string_view;
 use crate::lib::tree::{__tree_const_iterator, __tree_node, ne_tree_const_iterator};
-use crate::lib::type_traits::CallWithSeed;
-use crate::lib::unordered_set::{UnorderedSetBlock, UnorderedSetBuiltinPointerType, UnorderedSetUnionType, unordered_set};
+use crate::lib::unordered_set::{UnorderedSetBlock, unordered_set};
 use crate::lib::utility::{__exception_guard_exceptions, pair};
 use crate::lib::vector::{
     GenericParameters, TypeVector, VectorConstructTransaction, VectorStringPairString, VectorTypePtr, vector,
@@ -41,10 +42,10 @@ use crate::src::base::bits::count_trailing_zeros;
 use crate::src::base::contextual::{
     ContextualVariable, ContextualVariableScopeTorqueMessages, ContextualVariableTorqueMessages,
 };
-use crate::src::base::hashing::hash;
+use crate::src::base::hashing::{HashValueWithValue, hash};
 use crate::src::base::iterator::{iterator_range, reversed};
-use crate::src::base::logging::unreachable;
-use crate::src::base::macros::{Use, use_};
+use crate::src::base::logging::{Shl, unreachable};
+use crate::src::base::macros::{Use, use_, use_2};
 use crate::src::torque::types;
 use crate::src::torque::ast::{GenericParameter, Identifier, print_identifier};
 use crate::src::torque::cfg::Block;
@@ -54,8 +55,8 @@ use crate::src::torque::copies::lib::streambuf::STREAMBUF_TYPE_INFO;
 use crate::src::torque::copies::lib::vector::eq;
 use crate::src::torque::copies::src::base::contextual::CONTEXTUAL_VARIABLE_TOP_TORQUE_MESSAGES;
 use crate::src::torque::declarable::{
-    Callable, CurrentScope, Declarable, Macro, PrintGenericCallableClosure, QualifiedName, Scope,
-    SpecializationRequester, print_qualified_name,
+    Callable, CurrentScope, Macro, PrintGenericCallableClosure, QualifiedName, Scope, SpecializationRequester,
+    print_qualified_name,
 };
 use crate::src::torque::instructions::{
     DefinitionLocation, PrintCallCsaMacroAndBranchInstructionClosure, PrintCallIntrinsicInstructionClosure,
@@ -63,61 +64,56 @@ use crate::src::torque::instructions::{
 use crate::src::torque::rust_generator::{EmitBlockWithDeclarationsClosure, WriteFunctionHeadClosure};
 use crate::src::torque::source_positions::{CurrentSourcePosition, SourcePosition, print_source_position};
 use crate::src::torque::types::{
-    AbstractType, AggregateType, BuiltinPointerType, ClassType, ExtendClosure, Type, UnionType, print_type,
+    AbstractType, AggregateType, BuiltinPointerType, ClassType, ExtendClosure, Type, print_type,
 };
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueMessage {
     pub message: string,
-    pub position: optional<SourcePosition>,
+    pub position: optional_3<SourcePosition>,
     pub kind: TorqueMessageKind,
 }
 
 impl TorqueMessage {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { message: string::new(), position: optional::new(), kind: TorqueMessageKind::Error }
+        Self { message: string::new(), position: optional_3::new(), kind: TorqueMessageKind::Error }
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            message: string::new_copy(&raw const (*other).message),
-            position: (*other).position,
-            kind: (*other).kind,
-        }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { message: string::new_move(other.message.p()), position: other.position, kind: other.kind }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { message: string::new_move(&raw mut (*other).message), position: (*other).position, kind: (*other).kind }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { message: string::new_copy(other.message.p()), position: other.position, kind: other.kind }
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        string::assign_str_str_2(&raw mut (*this).message, &raw const (*other).message);
-        (*this).position = (*other).position;
-        (*this).kind = (*other).kind;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.message.assign_move(other.message.p());
+        self.m().position = other.position;
+        self.m().kind = other.kind;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        string::assign_move(&raw mut (*this).message, &raw mut (*other).message);
-        (*this).position = (*other).position;
-        (*this).kind = (*other).kind;
-        this
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.message.assign_str_str_2(other.message.p());
+        self.m().position = other.position;
+        self.m().kind = other.kind;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).message); }
+    pub unsafe fn destroy(&self) { self.message.destroy(); }
 }
 
-rt::forward!(TorqueMessage as NewWithZone<*const TorqueMessage, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(TorqueMessage as NewWithZone<*mut TorqueMessage, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(TorqueMessage as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(TorqueMessage as NewWithZone<Ptr<TorqueMessage>, false, (), (), (), false>: new(other: Ptr<TorqueMessage>) -> Self = Self::new_move);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -128,7 +124,7 @@ pub enum TorqueMessageKind {
 
 impl rt::Destroy for TorqueMessage {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TorqueMessage) { TorqueMessage::destroy(this) }
+    unsafe fn destroy(this: *mut TorqueMessage) { TorqueMessage::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -137,3069 +133,2404 @@ pub struct TorqueMessages {
     pub _empty: u8,
 }
 
-pub trait OpShlWithValue<T>: Sized {
-    unsafe fn op_shl(os: *mut ostream, t: *const T) -> *mut ostream;
+pub trait OpShl<T>: Sized {
+    unsafe fn op_shl(os: Ptr<ostream>, t: Ptr<T>) -> Ptr<ostream>;
 }
 
-pub unsafe fn to_string_i8<const N: usize>(ret: *mut string, args: *const [i8; N]) {
+pub unsafe fn to_string_i8<const N: usize>(ret: Ptr<string>, args: Ptr<[i8; N]>) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
     let _stream = rt::guard(stream);
-    use_!(Use::new::<ostream>(print_str(
-        (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-        args as *const i8
+    use_2!(Use::new::<ostream>(print_str(
+        stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+        args.cast()
     )));
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
-pub unsafe fn to_string_string<const N: usize, const M: usize>(
-    ret: *mut string,
-    args: *const [i8; N],
-    args_2: *const string,
-    args_3: *const [i8; M],
-    args_4: *mut string,
+pub unsafe fn to_string_4<const N: usize, const M: usize>(
+    ret: Ptr<string>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<string>,
 ) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
             )),
             Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 args_2,
             )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
             )),
             Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 args_4,
             )),
         ];
     }
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
 pub unsafe fn to_string_type_type_type<const N: usize, const M: usize>(
-    ret: *mut string,
-    args: *const [i8; N],
-    args_2: *const Type,
-    args_3: *const [i8; M],
-    args_4: *const Type,
+    ret: Ptr<string>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<Type>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<Type>,
 ) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
             )),
             Use::new::<ostream>(rt::ok!(print_type(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 args_2
             ))),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
             )),
             Use::new::<ostream>(rt::ok!(print_type(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 args_4
             ))),
         ];
     }
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
 pub unsafe fn to_string_string_usize(
-    ret: *mut string,
-    args: *const [i8; 10],
-    args_2: *mut usize,
-    args_3: *const [i8; 19],
-    args_4: *const string,
-    args_5: *const [i8; 8],
-    args_6: *mut usize,
+    ret: Ptr<string>,
+    args: Ptr<[i8; 10]>,
+    args_2: Ptr<usize>,
+    args_3: Ptr<[i8; 19]>,
+    args_4: Ptr<string>,
+    args_5: Ptr<[i8; 8]>,
+    args_6: Ptr<usize>,
 ) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
             )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_2,
-            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_2),
+            ),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
             )),
             Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 args_4,
             )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
             )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_6,
-            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_6),
+            ),
         ];
     }
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
-pub unsafe fn to_string_type<const N: usize>(ret: *mut string, args: *const [i8; N], args_2: *const Type) {
+pub unsafe fn to_string_type<const N: usize>(ret: Ptr<string>, args: Ptr<[i8; N]>, args_2: Ptr<Type>) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
     let _stream = rt::guard(stream);
     use_!(
-        Use::new::<ostream>(print_str(
-            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            args as *const i8
-        )),
+        Use::new::<ostream>(print_str(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), args.cast())),
         Use::new::<ostream>(rt::ok!(print_type(
-            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
             args_2
         )))
     );
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
-pub unsafe fn to_string_5<const N: usize>(ret: *mut string, args: *const [i8; N], args_2: *mut string) {
+pub unsafe fn to_string_6<const N: usize>(ret: Ptr<string>, args: Ptr<[i8; N]>, args_2: Ptr<string>) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
     let _stream = rt::guard(stream);
     use_!(
-        Use::new::<ostream>(print_str(
-            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            args as *const i8
-        )),
-        Use::new::<ostream>(print_string(
-            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            args_2
-        ))
+        Use::new::<ostream>(print_str(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), args.cast())),
+        Use::new::<ostream>(print_string(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), args_2))
     );
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
 pub unsafe fn to_string_string_ref_usize(
-    ret: *mut string,
-    args: *const [i8; 11],
-    args_2: *const string,
-    args_3: *const [i8; 2],
-    args_4: *mut string,
-    args_5: *const [i8; 3],
-    args_6: *mut usize,
-    args_7: *const [i8; 12],
-    args_8: *mut usize,
-    args_9: *const [i8; 10],
-    args_10: *const i32,
-    args_11: *const [i8; 5],
-    args_12: *const i32,
-    args_13: *const [i8; 11],
+    ret: Ptr<string>,
+    args: Ptr<[i8; 11]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 2]>,
+    args_4: Ptr<string>,
+    args_5: Ptr<[i8; 3]>,
+    args_6: Ptr<usize>,
+    args_7: Ptr<[i8; 12]>,
+    args_8: Ptr<usize>,
+    args_9: Ptr<[i8; 10]>,
+    args_10: Ptr<i32>,
+    args_11: Ptr<[i8; 5]>,
+    args_12: Ptr<i32>,
+    args_13: Ptr<[i8; 11]>,
 ) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 13] = [
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
             )),
             Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 args_2,
             )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
             )),
             Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 args_4,
             )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
             )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_6,
-            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_6),
+            ),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_7.cast(),
             )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_8,
-            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_8),
+            ),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_9 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_9.cast(),
             )),
-            Use::new::<ostream>(ostream::shl_i32(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_10,
-            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_i32(*args_10),
+            ),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_11 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_11.cast(),
             )),
-            Use::new::<ostream>(ostream::shl_i32(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_12,
-            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_i32(*args_12),
+            ),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_13 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_13.cast(),
             )),
         ];
     }
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
 pub unsafe fn to_string_type_type_isize(
-    ret: *mut string,
-    args: *const [i8; 11],
-    args_2: *mut isize,
-    args_3: *const [i8; 17],
-    args_4: *const Type,
-    args_5: *const [i8; 17],
-    args_6: *const Type,
+    ret: Ptr<string>,
+    args: Ptr<[i8; 11]>,
+    args_2: Ptr<isize>,
+    args_3: Ptr<[i8; 17]>,
+    args_4: Ptr<Type>,
+    args_5: Ptr<[i8; 17]>,
+    args_6: Ptr<Type>,
 ) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 6] = [
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
             )),
-            Use::new::<ostream>(ostream::shl_isize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_2,
-            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_isize(*args_2),
+            ),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
             )),
             Use::new::<ostream>(rt::ok!(print_type(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 args_4
             ))),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
             )),
             Use::new::<ostream>(rt::ok!(print_type(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 args_6
             ))),
         ];
     }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_i8_array_string_i8<const N: usize, const M: usize>(
-    ret: *mut string,
-    args: *const [i8; N],
-    args_2: *const string,
-    args_3: *const [i8; M],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_i8_array_string_ref(
-    ret: *mut string,
-    args: *const [i8; 12],
-    args_2: *mut string,
-    args_3: *mut *const i8,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_3,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_string_str<const N: usize, const M: usize>(
-    ret: *mut string,
-    args: *const [i8; N],
-    args_2: *mut *const i8,
-    args_3: *const [i8; M],
-    args_4: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_qualified_name<const N: usize, const M: usize>(
-    ret: *mut string,
-    args: *const [i8; N],
-    args_2: *mut *const i8,
-    args_3: *const [i8; M],
-    args_4: *const QualifiedName,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_qualified_name(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_str_usize(
-    ret: *mut string,
-    args: *const [i8; 13],
-    args_2: *const string,
-    args_3: *const [i8; 21],
-    args_4: *const *const i8,
-    args_5: *const [i8; 2],
-    args_6: *mut usize,
-    args_7: *const [i8; 22],
-    args_8: *const usize,
-    args_9: *const [i8; 58],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 9] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_6,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_8,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_9 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_i32(
-    ret: *mut string,
-    args: *const [i8; 13],
-    args_2: *const string,
-    args_3: *const [i8; 40],
-    args_4: *const i32,
-    args_5: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_i32(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_string_i8_string<const N: usize, const M: usize, const K: usize>(
-    ret: *mut string,
-    args: *const [i8; N],
-    args_2: *const string,
-    args_3: *const [i8; M],
-    args_4: *const string,
-    args_5: *const [i8; K],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_string_string_ref_basic_string(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 14],
-    args_4: *const string,
-    args_5: *const [i8; 48],
-    args_6: *mut string,
-    args_7: *const [i8; 21],
-    args_8: *mut string,
-    args_9: *const string,
-    args_10: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 10] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_6,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_9,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_10 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_string_usize_ref(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 14],
-    args_4: *const string,
-    args_5: *const [i8; 6],
-    args_6: *mut usize,
-    args_7: *const [i8; 26],
-    args_8: *const string,
-    args_9: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 9] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_6,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_8,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_9 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_string_string<const N: usize, const M: usize>(
-    ret: *mut string,
-    args: *const [i8; N],
-    args_2: *const string,
-    args_3: *const [i8; M],
-    args_4: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_str_i8(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 3],
-    args_4: *mut *const i8,
-    args_5: *const [i8; 33],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_i8_array_qualified_name(
-    ret: *mut string,
-    args: *const [i8; 14],
-    args_2: *const QualifiedName,
-    args_3: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_qualified_name(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_type_i8_string(
-    ret: *mut string,
-    args: *const [i8; 15],
-    args_2: *mut string,
-    args_3: *const [i8; 27],
-    args_4: *const Type,
-    args_5: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(rt::ok!(print_type(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4
-            ))),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_i8_array_type_2<const N: usize, const M: usize>(
-    ret: *mut string,
-    args: *const [i8; N],
-    args_2: *const Type,
-    args_3: *const [i8; M],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(rt::ok!(print_type(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2
-            ))),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_string_ref_string<const N: usize>(
-    ret: *mut string,
-    args: *const [i8; N],
-    args_2: *const string,
-    args_3: *const [i8; 14],
-    args_4: *mut string,
-    args_5: *const [i8; 27],
-    args_6: *mut string,
-    args_7: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_6,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_string_basic_string_string_basic_string(
-    ret: *mut string,
-    args: *const [i8; 17],
-    args_2: *const string,
-    args_3: *const [i8; 15],
-    args_4: *mut string,
-    args_5: *const [i8; 7],
-    args_6: *mut string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_6,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_usize_2<const N: usize, const M: usize, const K: usize>(
-    ret: *mut string,
-    args: *const [i8; N],
-    args_2: *const string,
-    args_3: *const [i8; M],
-    args_4: *mut usize,
-    args_5: *const [i8; K],
-    args_6: *mut usize,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_6,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_i8_array_identifier<const N: usize, const M: usize>(
-    ret: *mut string,
-    args: *const [i8; N],
-    args_2: *mut *mut Identifier,
-    args_3: *const [i8; M],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 3] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_identifier(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_i8_2(
-    ret: *mut string,
-    args: *const [i8; 18],
-    args_2: *const string,
-    args_3: *const [i8; 8],
-    args_4: *const i8,
-    args_5: *mut *mut Scope,
-    args_6: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_i8(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_4,
-            )),
-            Use::new::<ostream>(ostream::shl_void(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_5 as *const rt::c_void,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_6 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_6<const N: usize>(ret: *mut string, args: *const [i8; N], args_2: *const string) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    use_!(
-        Use::new::<ostream>(print_str(
-            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            args as *const i8
-        )),
-        Use::new::<ostream>(print_string(
-            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            args_2
-        ))
-    );
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_string_i8_str(
-    ret: *mut string,
-    args: *const [i8; 22],
-    args_2: *mut *const i8,
-    args_3: *const [i8; 3],
-    args_4: *const string,
-    args_5: *const [i8; 43],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_string_ref_i8(
-    ret: *mut string,
-    args: *const [i8; 22],
-    args_2: *const string,
-    args_3: *const [i8; 15],
-    args_4: *mut string,
-    args_5: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_usize_3<const N: usize, const M: usize, const K: usize>(
-    ret: *mut string,
-    args: *const [i8; N],
-    args_2: *mut usize,
-    args_3: *const [i8; M],
-    args_4: *mut usize,
-    args_5: *const [i8; K],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_source_position_2(
-    ret: *mut string,
-    args: *const [i8; 24],
-    args_2: *const string,
-    args_3: *const [i8; 58],
-    args_4: *mut SourcePosition,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_source_position(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_4,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_4<const N: usize, T: Copy, U: Copy>(ret: *mut string, args: *const [i8; N], args_2: *const T)
-where
-    *mut ostream: OpShlWithValue<U>,
-{
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    use_!(
-        Use::new::<ostream>(print_str(
-            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            args as *const i8
-        )),
-        Use::new::<ostream>(rt::ok!(<*mut ostream as OpShlWithValue<U>>::op_shl(
-            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            args_2 as *const U
-        )))
-    );
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_string_string_string_ref(
-    ret: *mut string,
-    args: *const [i8; 25],
-    args_2: *mut string,
-    args_3: *const [i8; 6],
-    args_4: *const string,
-    args_5: *const [i8; 11],
-    args_6: *const string,
-    args_7: *const [i8; 27],
-    args_8: *mut string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 8] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_6,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_string_string_ref(
-    ret: *mut string,
-    args: *const [i8; 26],
-    args_2: *const string,
-    args_3: *const [i8; 6],
-    args_4: *const string,
-    args_5: *const [i8; 27],
-    args_6: *mut string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_6,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
 pub unsafe fn to_string_i8_array<const N: usize, const M: usize>(
-    ret: *mut string,
-    args: *const [i8; N],
-    args_2: *mut string,
-    args_3: *const [i8; M],
+    ret: Ptr<string>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; M]>,
 ) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 3] = [
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
             )),
             Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 args_2,
             )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
             )),
         ];
     }
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
-pub unsafe fn to_string_type_vector_source_position(
-    ret: *mut string,
-    args: *const [i8; 27],
-    args_2: *const string,
-    args_3: *const [i8; 14],
-    args_4: *const TypeVector,
-    args_5: *const [i8; 15],
-    args_6: *mut SourcePosition,
+pub unsafe fn to_string_i8_array_string_ref(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 12]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<Ptr<i8>>,
 ) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(rt::ok!(types::print_type_vector(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4
-            ))),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(print_source_position(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_6,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_string_i32(
-    ret: *mut string,
-    args: *const [i8; 32],
-    args_2: *mut i32,
-    args_3: *const [i8; 5],
-    args_4: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_i32(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_type_vector_i8(
-    ret: *mut string,
-    args: *const [i8; 36],
-    args_2: *const string,
-    args_3: *const [i8; 14],
-    args_4: *const TypeVector,
-    args_5: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(rt::ok!(types::print_type_vector(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4
-            ))),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_type_i8_type(
-    ret: *mut string,
-    args: *const [i8; 36],
-    args_2: *const Type,
-    args_3: *const [i8; 29],
-    args_4: *const Type,
-    args_5: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(rt::ok!(print_type(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2
-            ))),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(rt::ok!(print_type(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4
-            ))),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_type_aggregate_type(
-    ret: *mut string,
-    args: *const [i8; 37],
-    args_2: *mut AggregateType,
-    args_3: *const [i8; 20],
-    args_4: *const Type,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(rt::ok!(print_type(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2 as *const Type
-            ))),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(rt::ok!(print_type(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4
-            ))),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_i8_array_builtin_pointer_type(
-    ret: *mut string,
-    args: *const [i8; 39],
-    args_2: *const BuiltinPointerType,
-    args_3: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 3] = [
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
             )),
-            Use::new::<ostream>(rt::ok!(print_type(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2 as *const Type
-            ))),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
             )),
+            Use::new::<ostream>(print_str(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), *args_3)),
         ];
     }
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
-pub unsafe fn to_string_string_basic_string_string_ref(
-    ret: *mut string,
-    args: *const [i8; 42],
-    args_2: *mut string,
-    args_3: *const [i8; 33],
-    args_4: *mut string,
+pub unsafe fn to_string_string_str<const N: usize, const M: usize>(
+    ret: Ptr<string>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<Ptr<i8>>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<string>,
 ) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
             )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
+            Use::new::<ostream>(print_str(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), *args_2)),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
             )),
             Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 args_4,
             )),
         ];
     }
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
-pub unsafe fn to_string_string_identifier(
-    ret: *mut string,
-    args: *const [i8; 43],
-    args_2: *mut *mut Identifier,
-    args_3: *const [i8; 18],
-    args_4: *const string,
+pub unsafe fn to_string_qualified_name<const N: usize, const M: usize>(
+    ret: Ptr<string>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<Ptr<i8>>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<QualifiedName>,
 ) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
             )),
-            Use::new::<ostream>(print_identifier(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_2,
-            )),
+            Use::new::<ostream>(print_str(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), *args_2)),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
             )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            Use::new::<ostream>(print_qualified_name(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 args_4,
             )),
         ];
     }
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
-pub unsafe fn to_string_string_basic_string_i8(
-    ret: *mut string,
-    args: *const [i8; 44],
-    args_2: *mut string,
-    args_3: *const [i8; 22],
-    args_4: *mut string,
-    args_5: *const [i8; 3],
+pub unsafe fn to_string_str_usize(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 13]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 21]>,
+    args_4: Ptr<Ptr<i8>>,
+    args_5: Ptr<[i8; 2]>,
+    args_6: Ptr<usize>,
+    args_7: Ptr<[i8; 22]>,
+    args_8: Ptr<usize>,
+    args_9: Ptr<[i8; 58]>,
 ) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_type_usize(
-    ret: *mut string,
-    args: *const [i8; 45],
-    args_2: *const Type,
-    args_3: *const [i8; 21],
-    args_4: *const Type,
-    args_5: *const [i8; 16],
-    args_6: *mut usize,
-    args_7: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(rt::ok!(print_type(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2
-            ))),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(rt::ok!(print_type(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4
-            ))),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_6,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_identifier(ret: *mut string, args: *const [i8; 46], args_2: *mut *mut Identifier) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    use_!(
-        Use::new::<ostream>(print_str(
-            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            args as *const i8
-        )),
-        Use::new::<ostream>(print_identifier(
-            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            *args_2
-        ))
-    );
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_string_string_string<const N: usize, const M: usize, const K: usize>(
-    ret: *mut string,
-    args: *const [i8; N],
-    args_2: *const string,
-    args_3: *const [i8; M],
-    args_4: *const string,
-    args_5: *const [i8; K],
-    args_6: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_6,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_type_i8_identifier(
-    ret: *mut string,
-    args: *const [i8; 59],
-    args_2: *mut *mut Identifier,
-    args_3: *const [i8; 11],
-    args_4: *const Type,
-    args_5: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_identifier(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(rt::ok!(print_type(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4
-            ))),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_type_vector_list_print_adaptor(
-    ret: *mut string,
-    args: *const [i8; 64],
-    args_2: *const string,
-    args_3: *const [i8; 15],
-    args_4: *mut ListPrintAdaptor<TypeVector, PrintListClosure<TypeVector>>,
-    args_5: *const [i8; 17],
-    args_6: *const Type,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(rt::ok!(print_type_vector_3(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4
-            ))),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(rt::ok!(print_type(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_6
-            ))),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_7<const N: usize>(ret: *mut string, args: *const [i8; N], args_2: *mut usize) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    use_!(
-        Use::new::<ostream>(print_str(
-            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            args as *const i8
-        )),
-        Use::new::<ostream>(ostream::shl_usize(
-            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            *args_2
-        ))
-    );
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_usize_ref_string_basic_string<const N: usize>(
-    ret: *mut string,
-    args: *const [i8; N],
-    args_2: *mut string,
-    args_3: *const [i8; 13],
-    args_4: *mut usize,
-    args_5: *const [i8; 10],
-    args_6: *mut string,
-    args_7: *const [i8; 11],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_6,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_string_i8_string_ref<const N: usize, const M: usize, const K: usize>(
-    ret: *mut string,
-    args: *const [i8; N],
-    args_2: *mut string,
-    args_3: *const [i8; M],
-    args_4: *const string,
-    args_5: *const [i8; K],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 5] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_usize_ref<const N: usize, const M: usize, const K: usize, const L: usize>(
-    ret: *mut string,
-    args: *const [i8; N],
-    args_2: *mut string,
-    args_3: *const [i8; M],
-    args_4: *mut usize,
-    args_5: *const [i8; K],
-    args_6: *mut usize,
-    args_7: *const [i8; L],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_6,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_string_usize_ref_basic_string(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 10],
-    args_4: *const string,
-    args_5: *const [i8; 6],
-    args_6: *mut usize,
-    args_7: *const [i8; 10],
-    args_8: *mut string,
-    args_9: *const [i8; 11],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 9] = [
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
             )),
             Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 args_2,
             )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
             )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4,
-            )),
+            Use::new::<ostream>(print_str(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), *args_4)),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
             )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_6,
-            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_6),
+            ),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_7.cast(),
             )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_8,
-            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_8),
+            ),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_9 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_9.cast(),
             )),
         ];
     }
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
-pub unsafe fn to_string_residue_class(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 12],
-    args_4: *mut ResidueClass,
-    args_5: *const [i8; 9],
-    args_6: *mut usize,
-    args_7: *const [i8; 15],
-) {
+pub unsafe fn to_string_i8_3<const N: usize, const M: usize, T: Copy, const K: usize>(
+    ret: Ptr<string>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<T>,
+    args_5: Ptr<[i8; K]>,
+) where
+    ostream: Shl<T>,
+{
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_residue_class(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_6,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_3<const N: usize, const M: usize, const K: usize>(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; N],
-    args_4: *mut usize,
-    args_5: *const [i8; M],
-    args_6: *mut usize,
-    args_7: *const [i8; K],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_6,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_usize_ref_string_ref(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 17],
-    args_4: *mut usize,
-    args_5: *const [i8; 5],
-    args_6: *mut string,
-    args_7: *const [i8; 19],
-    args_8: *const string,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 8] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_6,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_str_string(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 21],
-    args_4: *mut *const i8,
-    args_5: *const [i8; 9],
-    args_6: *mut string,
-    args_7: *const [i8; 11],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_6,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_2_string_views(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 22],
-    args_4: *mut string_view,
-    args_5: *const [i8; 10],
-    args_6: *mut string_view,
-    args_7: *const [i8; 11],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_string_view(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(print_string_view(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_6,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_str_str(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 3],
-    args_4: *mut *const i8,
-    args_5: *const [i8; 10],
-    args_6: *mut *const i8,
-    args_7: *const [i8; 11],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_6,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_string_view_type(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 3],
-    args_4: *mut string_view,
-    args_5: *const [i8; 38],
-    args_6: *const Type,
-    args_7: *const [i8; 5],
-    args_8: *mut string_view,
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 8] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(print_string_view(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(rt::ok!(print_type(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_6
-            ))),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
-            )),
-            Use::new::<ostream>(print_string_view(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_bool(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 43],
-    args_4: *mut bool,
-    args_5: *const [i8; 15],
-    args_6: *const bool,
-    args_7: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 7] = [
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_bool(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_bool(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_6,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_type_vector_ref(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 57],
-    args_4: *mut TypeVector,
-    args_5: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
             )),
             Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 args_2,
             )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
             )),
-            Use::new::<ostream>(types::print_type_vector(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4,
+            Use::new::<ostream>(<ostream as Shl<T>>::shl(
+                &stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>(),
+                *args_4,
             )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
             )),
         ];
     }
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
-pub unsafe fn to_string_usize_string(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 65],
-    args_4: *mut usize,
-    args_5: *const [i8; 5],
-    args_6: *mut usize,
-    args_7: *const [i8; 13],
-    args_8: *mut usize,
-    args_9: *const [i8; 5],
-    args_10: *mut usize,
+pub unsafe fn to_string_i8_2<const N: usize, const M: usize, const K: usize>(
+    ret: Ptr<string>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<string>,
+    args_5: Ptr<[i8; K]>,
 ) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 5] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_string_string_ref(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 14]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 14]>,
+    args_4: Ptr<string>,
+    args_5: Ptr<[i8; 48]>,
+    args_6: Ptr<string>,
+    args_7: Ptr<[i8; 21]>,
+    args_8: Ptr<string>,
+    args_9: Ptr<string>,
+    args_10: Ptr<[i8; 2]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 10] = [
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
             )),
             Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 args_2,
             )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
             )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_4,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_6,
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4,
             )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
             )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_8,
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_6,
             )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_9 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_7.cast(),
             )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_10,
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_8,
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_9,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_10.cast(),
             )),
         ];
     }
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
-pub unsafe fn to_string_usize_ref_i8(
-    ret: *mut string,
-    args: *const [i8; 7],
-    args_2: *mut string,
-    args_3: *const [i8; 6],
-    args_4: *mut usize,
-    args_5: *const [i8; 33],
+pub unsafe fn to_string_string_usize_ref<const N: usize, const M: usize, const K: usize, const L: usize>(
+    ret: Ptr<string>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<string>,
+    args_5: Ptr<[i8; 6]>,
+    args_6: Ptr<usize>,
+    args_7: Ptr<[i8; K]>,
+    args_8: Ptr<string>,
+    args_9: Ptr<[i8; L]>,
 ) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 9] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_6),
+            ),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_7.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_8,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_9.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_str_i8(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 14]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 3]>,
+    args_4: Ptr<Ptr<i8>>,
+    args_5: Ptr<[i8; 33]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 5] = [
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
             )),
             Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 args_2,
             )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
             )),
-            Use::new::<ostream>(ostream::shl_usize(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_4,
-            )),
+            Use::new::<ostream>(print_str(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), *args_4)),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
             )),
         ];
     }
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
-pub unsafe fn to_string_type_identifier(
-    ret: *mut string,
-    args: *const [i8; 9],
-    args_2: *mut string,
-    args_3: *const [i8; 60],
-    args_4: *const Type,
-    args_5: *const [i8; 15],
-    args_6: *mut *mut Identifier,
-    args_7: *const [i8; 176],
+pub unsafe fn to_string_i8_array_qualified_name(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 14]>,
+    args_2: Ptr<QualifiedName>,
+    args_3: Ptr<[i8; 2]>,
 ) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 3] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_qualified_name(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_i8_4<const N: usize, const M: usize, T: Copy>(
+    ret: Ptr<string>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<T>,
+    args_5: Ptr<[i8; 2]>,
+) where
+    Ptr<ostream>: OpShl<T>,
+{
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 5] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(rt::ok!(<Ptr<ostream> as OpShl<T>>::op_shl(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4
+            ))),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_i8_array_type_2<const N: usize, const M: usize>(
+    ret: Ptr<string>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<Type>,
+    args_3: Ptr<[i8; M]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 3] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(rt::ok!(print_type(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2
+            ))),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_string_ref_string<const N: usize>(
+    ret: Ptr<string>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 14]>,
+    args_4: Ptr<string>,
+    args_5: Ptr<[i8; 27]>,
+    args_6: Ptr<string>,
+    args_7: Ptr<[i8; 2]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 7] = [
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
             )),
             Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 args_2,
             )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
             )),
-            Use::new::<ostream>(rt::ok!(print_type(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4
-            ))),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5 as *const i8,
-            )),
-            Use::new::<ostream>(print_identifier(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_6,
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4,
             )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_6,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_7.cast(),
             )),
         ];
     }
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
-pub unsafe fn to_string_i8_array_str(
-    ret: *mut string,
-    args: *mut *const i8,
-    args_2: *const [i8; 37],
-    args_3: *mut *const i8,
-    args_4: *const [i8; 12],
+pub unsafe fn to_string_string<const N: usize, const M: usize, const K: usize>(
+    ret: Ptr<string>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<string>,
+    args_5: Ptr<[i8; K]>,
+    args_6: Ptr<string>,
 ) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 6] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_6,
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_usize<const N: usize, const M: usize, const K: usize>(
+    ret: Ptr<string>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<usize>,
+    args_5: Ptr<[i8; K]>,
+    args_6: Ptr<usize>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 6] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_4),
+            ),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_6),
+            ),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_i8_array_identifier<const N: usize, const M: usize>(
+    ret: Ptr<string>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<Ptr<Identifier>>,
+    args_3: Ptr<[i8; M]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 3] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_identifier(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                *args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_i8_5(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 18]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 8]>,
+    args_4: Ptr<i8>,
+    args_5: Ptr<Ptr<Scope>>,
+    args_6: Ptr<[i8; 2]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 6] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(print_i8(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), *args_4)),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_void((*args_5).cast()),
+            ),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_6.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_string_i8(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 22]>,
+    args_2: Ptr<Ptr<i8>>,
+    args_3: Ptr<[i8; 3]>,
+    args_4: Ptr<string>,
+    args_5: Ptr<[i8; 43]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 5] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_str(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), *args_2)),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_usize_2<const N: usize, const M: usize, const K: usize>(
+    ret: Ptr<string>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<usize>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<usize>,
+    args_5: Ptr<[i8; K]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 5] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_2),
+            ),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_4),
+            ),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_source_position_2(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 24]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 58]>,
+    args_4: Ptr<SourcePosition>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
             )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
             )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                *args_3,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4 as *const i8,
+            Use::new::<ostream>(print_source_position(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                *args_4,
             )),
         ];
     }
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
-pub unsafe fn to_string_i8_array_string_string(
-    ret: *mut string,
-    args: *const string,
-    args_2: *const [i8; 3],
-    args_3: *const string,
-    args_4: *const [i8; 20],
-    args_5: *const string,
-    args_6: *const [i8; 21],
-) {
+pub unsafe fn to_string_5<const N: usize, T: Copy, U: Copy>(ret: Ptr<string>, args: Ptr<[i8; N]>, args_2: Ptr<T>)
+where
+    Ptr<ostream>: OpShl<U>,
+{
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_6 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_usize(ret: *mut string, args: *const usize) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    use_!(Use::new::<ostream>(ostream::shl_usize(
-        (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-        *args
-    )));
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_i8_array_class_type(ret: *mut string, args: *const ClassType, args_2: *const [i8; 54]) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
     let _stream = rt::guard(stream);
     use_!(
-        Use::new::<ostream>(rt::ok!(print_type(
-            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            args as *const Type
-        ))),
-        Use::new::<ostream>(print_str(
-            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            args_2 as *const i8
-        ))
+        Use::new::<ostream>(print_str(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), args.cast())),
+        Use::new::<ostream>(rt::ok!(<Ptr<ostream> as OpShl<U>>::op_shl(
+            stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+            args_2.cast()
+        )))
     );
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
-pub unsafe fn to_string_i8_array_type(ret: *mut string, args: *const Type, args_2: *const [i8; 55]) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    use_!(
-        Use::new::<ostream>(rt::ok!(print_type(
-            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            args
-        ))),
-        Use::new::<ostream>(print_str(
-            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            args_2 as *const i8
-        ))
-    );
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_i8_array_string_string_ref(
-    ret: *mut string,
-    args: *mut string,
-    args_2: *const [i8; 3],
-    args_3: *const string,
-    args_4: *const [i8; 35],
-    args_5: *const string,
-    args_6: *const [i8; 17],
+pub unsafe fn to_string_string_string(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 25]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 6]>,
+    args_4: Ptr<string>,
+    args_5: Ptr<[i8; 11]>,
+    args_6: Ptr<string>,
+    args_7: Ptr<[i8; 27]>,
+    args_8: Ptr<string>,
 ) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    {
-        let unused_tmp_array_for_use_macro: [Use; 6] = [
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4 as *const i8,
-            )),
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_6 as *const i8,
-            )),
-        ];
-    }
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_i8_array_string_string_ref_2(
-    ret: *mut string,
-    args: *mut string,
-    args_2: *const [i8; 3],
-    args_3: *const string,
-    args_4: *const [i8; 35],
-    args_5: *const string,
-    args_6: *const [i8; 45],
-    args_7: *const string,
-    args_8: *const [i8; 2],
-) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 8] = [
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args,
-            )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
             )),
             Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
             )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
             )),
             Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_5,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4,
             )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_6 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
             )),
             Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_7,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_6,
             )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_8 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_7.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_8,
             )),
         ];
     }
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
-pub unsafe fn to_string_2(ret: *mut string, args: *mut string) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    use_!(Use::new::<ostream>(print_string(
-        (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-        args
-    )));
-    stringstream::str(ret, stream);
-}
-
-pub unsafe fn to_string_i8_array_string_move<const N: usize>(
-    ret: *mut string,
-    args: *mut string,
-    args_2: *const [i8; 2],
-    args_3: *const string,
-    args_4: *const [i8; N],
+pub unsafe fn to_string_type_vector(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 27]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 14]>,
+    args_4: Ptr<TypeVector>,
+    args_5: Ptr<[i8; 15]>,
+    args_6: Ptr<SourcePosition>,
 ) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 6] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(rt::ok!(types::print_type_vector(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4
+            ))),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+            Use::new::<ostream>(print_source_position(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                *args_6,
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_string_i32(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 32]>,
+    args_2: Ptr<i32>,
+    args_3: Ptr<[i8; 5]>,
+    args_4: Ptr<string>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
     let _stream = rt::guard(stream);
     {
         let unused_tmp_array_for_use_macro: [Use; 4] = [
-            Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args,
-            )),
             Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_2 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_i32(*args_2),
+            ),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
             )),
             Use::new::<ostream>(print_string(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_3,
-            )),
-            Use::new::<ostream>(print_str(
-                (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                args_4 as *const i8,
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4,
             )),
         ];
     }
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
-pub unsafe fn to_string(ret: *mut string, args: *mut usize) {
+pub unsafe fn to_string_type_i8_type(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 36]>,
+    args_2: Ptr<Type>,
+    args_3: Ptr<[i8; 29]>,
+    args_4: Ptr<Type>,
+    args_5: Ptr<[i8; 2]>,
+) {
     rt::local!(stream, stringstream);
-    stringstream::construct(stream);
+    stream.construct();
     let _stream = rt::guard(stream);
-    use_!(Use::new::<ostream>(ostream::shl_usize(
-        (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    {
+        let unused_tmp_array_for_use_macro: [Use; 5] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(rt::ok!(print_type(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2
+            ))),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(rt::ok!(print_type(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4
+            ))),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_type_aggregate_type(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 37]>,
+    args_2: Ptr<AggregateType>,
+    args_3: Ptr<[i8; 20]>,
+    args_4: Ptr<Type>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 4] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(rt::ok!(print_type(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2.cast()
+            ))),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(rt::ok!(print_type(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4
+            ))),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_i8_array_builtin_pointer_type(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 39]>,
+    args_2: Ptr<BuiltinPointerType>,
+    args_3: Ptr<[i8; 2]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 3] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(rt::ok!(print_type(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2.cast()
+            ))),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_string_identifier(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 43]>,
+    args_2: Ptr<Ptr<Identifier>>,
+    args_3: Ptr<[i8; 18]>,
+    args_4: Ptr<string>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 4] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_identifier(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                *args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4,
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_type_usize(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 45]>,
+    args_2: Ptr<Type>,
+    args_3: Ptr<[i8; 21]>,
+    args_4: Ptr<Type>,
+    args_5: Ptr<[i8; 16]>,
+    args_6: Ptr<usize>,
+    args_7: Ptr<[i8; 2]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 7] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(rt::ok!(print_type(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2
+            ))),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(rt::ok!(print_type(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4
+            ))),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_6),
+            ),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_7.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_identifier(ret: Ptr<string>, args: Ptr<[i8; 46]>, args_2: Ptr<Ptr<Identifier>>) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    use_!(
+        Use::new::<ostream>(print_str(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), args.cast())),
+        Use::new::<ostream>(print_identifier(
+            stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+            *args_2
+        ))
+    );
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_type_i8_identifier(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 59]>,
+    args_2: Ptr<Ptr<Identifier>>,
+    args_3: Ptr<[i8; 11]>,
+    args_4: Ptr<Type>,
+    args_5: Ptr<[i8; 2]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 5] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_identifier(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                *args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(rt::ok!(print_type(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4
+            ))),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_type_vector_list_print_adaptor(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 64]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 15]>,
+    args_4: Ptr<ListPrintAdaptor<TypeVector, PrintListClosure<TypeVector>>>,
+    args_5: Ptr<[i8; 17]>,
+    args_6: Ptr<Type>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 6] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(rt::ok!(print_type_vector_3(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4
+            ))),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+            Use::new::<ostream>(rt::ok!(print_type(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_6
+            ))),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_7<const N: usize>(ret: Ptr<string>, args: Ptr<[i8; N]>, args_2: Ptr<usize>) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    use_!(
+        Use::new::<ostream>(print_str(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), args.cast())),
+        Use::new::<ostream>(
+            stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_2)
+        )
+    );
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_usize_ref_ref<const N: usize>(
+    ret: Ptr<string>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 13]>,
+    args_4: Ptr<usize>,
+    args_5: Ptr<[i8; 10]>,
+    args_6: Ptr<string>,
+    args_7: Ptr<[i8; 11]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 7] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_4),
+            ),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_6,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_7.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_3<const N: usize, const M: usize, T: Copy, const K: usize, const L: usize>(
+    ret: Ptr<string>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<T>,
+    args_5: Ptr<[i8; K]>,
+    args_6: Ptr<T>,
+    args_7: Ptr<[i8; L]>,
+) where
+    ostream: Shl<T>,
+{
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 7] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(<ostream as Shl<T>>::shl(
+                &stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>(),
+                *args_4,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+            Use::new::<ostream>(<ostream as Shl<T>>::shl(
+                &stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>(),
+                *args_6,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_7.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_residue_class(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 7]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 12]>,
+    args_4: Ptr<ResidueClass>,
+    args_5: Ptr<[i8; 9]>,
+    args_6: Ptr<usize>,
+    args_7: Ptr<[i8; 15]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 7] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(print_residue_class(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_6),
+            ),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_7.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_usize_ref(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 7]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 17]>,
+    args_4: Ptr<usize>,
+    args_5: Ptr<[i8; 5]>,
+    args_6: Ptr<string>,
+    args_7: Ptr<[i8; 19]>,
+    args_8: Ptr<string>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 8] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_4),
+            ),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_6,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_7.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_8,
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_str_string(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 7]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 21]>,
+    args_4: Ptr<Ptr<i8>>,
+    args_5: Ptr<[i8; 9]>,
+    args_6: Ptr<string>,
+    args_7: Ptr<[i8; 11]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 7] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(print_str(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), *args_4)),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_6,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_7.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_2_string_views(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 7]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 22]>,
+    args_4: Ptr<string_view>,
+    args_5: Ptr<[i8; 10]>,
+    args_6: Ptr<string_view>,
+    args_7: Ptr<[i8; 11]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 7] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(print_string_view(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                *args_4,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+            Use::new::<ostream>(print_string_view(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                *args_6,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_7.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_str_str(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 7]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 3]>,
+    args_4: Ptr<Ptr<i8>>,
+    args_5: Ptr<[i8; 10]>,
+    args_6: Ptr<Ptr<i8>>,
+    args_7: Ptr<[i8; 11]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 7] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(print_str(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), *args_4)),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+            Use::new::<ostream>(print_str(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), *args_6)),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_7.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_string_view_type(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 7]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 3]>,
+    args_4: Ptr<string_view>,
+    args_5: Ptr<[i8; 38]>,
+    args_6: Ptr<Type>,
+    args_7: Ptr<[i8; 5]>,
+    args_8: Ptr<string_view>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 8] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(print_string_view(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                *args_4,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+            Use::new::<ostream>(rt::ok!(print_type(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_6
+            ))),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_7.cast(),
+            )),
+            Use::new::<ostream>(print_string_view(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                *args_8,
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_type_vector_ref(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 7]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 57]>,
+    args_4: Ptr<TypeVector>,
+    args_5: Ptr<[i8; 2]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 5] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(types::print_type_vector(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_usize_string(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 7]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 65]>,
+    args_4: Ptr<usize>,
+    args_5: Ptr<[i8; 5]>,
+    args_6: Ptr<usize>,
+    args_7: Ptr<[i8; 13]>,
+    args_8: Ptr<usize>,
+    args_9: Ptr<[i8; 5]>,
+    args_10: Ptr<usize>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 10] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_4),
+            ),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_6),
+            ),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_7.cast(),
+            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_8),
+            ),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_9.cast(),
+            )),
+            Use::new::<ostream>(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args_10),
+            ),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_type_identifier(
+    ret: Ptr<string>,
+    args: Ptr<[i8; 9]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 60]>,
+    args_4: Ptr<Type>,
+    args_5: Ptr<[i8; 15]>,
+    args_6: Ptr<Ptr<Identifier>>,
+    args_7: Ptr<[i8; 176]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 7] = [
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3.cast(),
+            )),
+            Use::new::<ostream>(rt::ok!(print_type(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4
+            ))),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5.cast(),
+            )),
+            Use::new::<ostream>(print_identifier(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                *args_6,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_7.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_i8_array_str(
+    ret: Ptr<string>,
+    args: Ptr<Ptr<i8>>,
+    args_2: Ptr<[i8; 37]>,
+    args_3: Ptr<Ptr<i8>>,
+    args_4: Ptr<[i8; 12]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 4] = [
+            Use::new::<ostream>(print_str(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), *args)),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2.cast(),
+            )),
+            Use::new::<ostream>(print_str(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), *args_3)),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_i8_array_string<const N: usize, const M: usize>(
+    ret: Ptr<string>,
+    args: Ptr<string>,
+    args_2: Ptr<[i8; 3]>,
+    args_3: Ptr<string>,
+    args_4: Ptr<[i8; N]>,
+    args_5: Ptr<string>,
+    args_6: Ptr<[i8; M]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 6] = [
+            Use::new::<ostream>(print_string(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), args)),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_6.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string(ret: Ptr<string>, args: Ptr<usize>) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    use_2!(Use::new::<ostream>(
+        stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_usize(*args)
+    ));
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_i8_array_class_type(ret: Ptr<string>, args: Ptr<ClassType>, args_2: Ptr<[i8; 54]>) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    use_!(
+        Use::new::<ostream>(rt::ok!(print_type(
+            stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+            args.cast()
+        ))),
+        Use::new::<ostream>(print_str(
+            stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+            args_2.cast()
+        ))
+    );
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_i8_array_type(ret: Ptr<string>, args: Ptr<Type>, args_2: Ptr<[i8; 55]>) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    use_!(
+        Use::new::<ostream>(rt::ok!(print_type(
+            stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+            args
+        ))),
+        Use::new::<ostream>(print_str(
+            stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+            args_2.cast()
+        ))
+    );
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_i8_array_string_string(
+    ret: Ptr<string>,
+    args: Ptr<string>,
+    args_2: Ptr<[i8; 3]>,
+    args_3: Ptr<string>,
+    args_4: Ptr<[i8; 35]>,
+    args_5: Ptr<string>,
+    args_6: Ptr<[i8; 45]>,
+    args_7: Ptr<string>,
+    args_8: Ptr<[i8; 2]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 8] = [
+            Use::new::<ostream>(print_string(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), args)),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_5,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_6.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_7,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_8.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_2(ret: Ptr<string>, args: Ptr<string>) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    use_2!(Use::new::<ostream>(print_string(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), args)));
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_i8_array_string_move<const N: usize>(
+    ret: Ptr<string>,
+    args: Ptr<string>,
+    args_2: Ptr<[i8; 2]>,
+    args_3: Ptr<string>,
+    args_4: Ptr<[i8; N]>,
+) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    {
+        let unused_tmp_array_for_use_macro: [Use; 4] = [
+            Use::new::<ostream>(print_string(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), args)),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_2.cast(),
+            )),
+            Use::new::<ostream>(print_string(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_3,
+            )),
+            Use::new::<ostream>(print_str(
+                stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                args_4.cast(),
+            )),
+        ];
+    }
+    stream.str(ret);
+}
+
+pub unsafe fn to_string_source_position(ret: Ptr<string>, args: Ptr<SourcePosition>) {
+    rt::local!(stream, stringstream);
+    stream.construct();
+    let _stream = rt::guard(stream);
+    use_2!(Use::new::<ostream>(print_source_position(
+        stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
         *args
     )));
-    stringstream::str(ret, stream);
+    stream.str(ret);
 }
 
-pub unsafe fn to_string_source_position(ret: *mut string, args: *mut SourcePosition) {
-    rt::local!(stream, stringstream);
-    stringstream::construct(stream);
-    let _stream = rt::guard(stream);
-    use_!(Use::new::<ostream>(print_source_position(
-        (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-        *args
-    )));
-    stringstream::str(ret, stream);
-}
-
-impl<const N: usize> ToString<*const [i8; N], *const [i8; N]> for *mut string {
+impl<const N: usize> ToString<[i8; N], Ptr<[i8; N]>> for Ptr<string> {
     #[inline(always)]
-    unsafe fn to_string(ret: Self, args: *const [i8; N]) { to_string_i8::<N>(ret, args) }
+    unsafe fn to_string(ret: Self, args: Ptr<[i8; N]>) { to_string_i8::<N>(ret, args) }
 }
 
 impl<const N: usize, const M: usize, T: Copy>
-    ToStringWith3Args<*const [i8; N], *const string, *const [i8; M], *mut string, *const [i8; N], T> for *mut string
+    ToStringWith3Args<[i8; N], string, [i8; M], string, Ptr<[i8; N]>, Ptr<string>, Ptr<[i8; M]>, T> for Ptr<string>
 {
     #[inline(always)]
-    unsafe fn to_string(ret: Self, args: *const [i8; N], args_2: *const string, args_3: *const [i8; M], args_4: Self) {
-        to_string_string::<N, M>(ret, args, args_2, args_3, args_4)
+    unsafe fn to_string(ret: Self, args: Ptr<[i8; N]>, args_2: Self, args_3: Ptr<[i8; M]>, args_4: Self) {
+        to_string_4::<N, M>(ret, args, args_2, args_3, args_4)
     }
 }
 
-impl<const N: usize, const M: usize> ToStringWith3ArgsType<N, *const Type, M, *const [i8; N], *const [i8; M]>
-    for *mut string
+impl<const N: usize, const M: usize> ToStringWith3ArgsType<N, Type, M, Ptr<[i8; N]>, Ptr<Type>, Ptr<[i8; M]>>
+    for Ptr<string>
 {
     #[inline(always)]
-    unsafe fn to_string(
-        ret: Self,
-        args: *const [i8; N],
-        args_2: *const Type,
-        args_3: *const [i8; M],
-        args_4: *const Type,
-    ) {
+    unsafe fn to_string(ret: Self, args: Ptr<[i8; N]>, args_2: Ptr<Type>, args_3: Ptr<[i8; M]>, args_4: Ptr<Type>) {
         to_string_type_type_type::<N, M>(ret, args, args_2, args_3, args_4)
     }
 }
 
-rt::forward!(*mut string as ToStringWith5Args<*const [i8; 10], *mut usize, [i8; 19], *const string, *const [i8; 8], *mut usize, *const [i8; 19], *const string, usize>: to_string(ret: Self, args: *const [i8; 10], args_2: *mut usize, args_3: *const [i8; 19], args_4: *const string, args_5: *const [i8; 8], args_6: *mut usize) = to_string_string_usize);
+rt::forward!(Ptr<string> as ToStringWith5Args<[i8; 10], usize, [i8; 19], string, [i8; 8], usize, Ptr<[i8; 10]>, Ptr<usize>, Ptr<[i8; 19]>, Ptr<string>, Ptr<[i8; 8]>, usize>: to_string(ret: Self, args: Ptr<[i8; 10]>, args_2: Ptr<usize>, args_3: Ptr<[i8; 19]>, args_4: Self, args_5: Ptr<[i8; 8]>, args_6: Ptr<usize>) = to_string_string_usize);
 
-impl<const N: usize> ToStringWithArgs<[i8; N], Type, *const [i8; N], *const Type> for *mut string {
+impl<const N: usize> ToStringWithArgs<[i8; N], Type, Ptr<[i8; N]>, Ptr<Type>> for Ptr<string> {
     #[inline(always)]
-    unsafe fn to_string(ret: Self, args: *const [i8; N], args_2: *const Type) { to_string_type::<N>(ret, args, args_2) }
+    unsafe fn to_string(ret: Self, args: Ptr<[i8; N]>, args_2: Ptr<Type>) { to_string_type::<N>(ret, args, args_2) }
 }
 
-impl<const N: usize, T: Copy> ToStringWithArgsString<N, *mut string, *const [i8; N], T> for *mut string {
+impl<const N: usize, T: Copy> ToStringWithArgsString<N, string, Ptr<[i8; N]>, T> for Ptr<string> {
     #[inline(always)]
-    unsafe fn to_string(ret: Self, args: *const [i8; N], args_2: Self) { to_string_5::<N>(ret, args, args_2) }
+    unsafe fn to_string(ret: Self, args: Ptr<[i8; N]>, args_2: Self) { to_string_6::<N>(ret, args, args_2) }
 }
 
-rt::forward!(*mut string as ToStringWith5ArgsIsize<11, *mut isize, 17, *const Type, 17, *const Type, *const [i8; 11], *const [i8; 17], *const Type, *const [i8; 17], *const Type>: to_string(ret: Self, args: *const [i8; 11], args_2: *mut isize, args_3: *const [i8; 17], args_4: *const Type, args_5: *const [i8; 17], args_6: *const Type) = to_string_type_type_isize);
+rt::forward!(Ptr<string> as ToStringWith5ArgsIsize<11, isize, 17, Type, 17, Type, Ptr<[i8; 11]>, Ptr<isize>, Ptr<[i8; 17]>, Ptr<Type>, Ptr<[i8; 17]>, Ptr<Type>>: to_string(ret: Self, args: Ptr<[i8; 11]>, args_2: Ptr<isize>, args_3: Ptr<[i8; 17]>, args_4: Ptr<Type>, args_5: Ptr<[i8; 17]>, args_6: Ptr<Type>) = to_string_type_type_isize);
 
-impl<const N: usize, const M: usize> ToStringWith2Args<N, *const string, *const [i8; M], *const [i8; N], *const string>
-    for *mut string
+impl<const N: usize, const M: usize, T: Copy> ToStringWith2Args<N, string, [i8; M], Ptr<[i8; N]>, T, Ptr<[i8; M]>>
+    for Ptr<string>
 {
     #[inline(always)]
-    unsafe fn to_string(ret: Self, args: *const [i8; N], args_2: *const string, args_3: *const [i8; M]) {
-        to_string_i8_array_string_i8::<N, M>(ret, args, args_2, args_3)
+    unsafe fn to_string(ret: Self, args: Ptr<[i8; N]>, args_2: Self, args_3: Ptr<[i8; M]>) {
+        to_string_i8_array::<N, M>(ret, args, args_2, args_3)
     }
 }
 
-rt::forward!(*mut string as ToStringWith2Args<12, *mut string, *mut *const i8, *const [i8; 12], *mut string>: to_string(ret: Self, args: *const [i8; 12], args_2: Self, args_3: *mut *const i8) = to_string_i8_array_string_ref);
+rt::forward!(Ptr<string> as ToStringWith2Args<12, string, Ptr<i8>, Ptr<[i8; 12]>, Ptr<string>, Ptr<Ptr<i8>>>: to_string(ret: Self, args: Ptr<[i8; 12]>, args_2: Self, args_3: Ptr<Ptr<i8>>) = to_string_i8_array_string_ref);
 
 impl<const N: usize, const M: usize>
-    ToStringWith3Args<*const [i8; N], *mut *const i8, *const [i8; M], *const string, *const [i8; N], *const string>
-    for *mut string
+    ToStringWith3Args<[i8; N], Ptr<i8>, [i8; M], string, Ptr<[i8; N]>, Ptr<Ptr<i8>>, Ptr<[i8; M]>, Ptr<string>>
+    for Ptr<string>
 {
     #[inline(always)]
-    unsafe fn to_string(
-        ret: Self,
-        args: *const [i8; N],
-        args_2: *mut *const i8,
-        args_3: *const [i8; M],
-        args_4: *const string,
-    ) {
+    unsafe fn to_string(ret: Self, args: Ptr<[i8; N]>, args_2: Ptr<Ptr<i8>>, args_3: Ptr<[i8; M]>, args_4: Self) {
         to_string_string_str::<N, M>(ret, args, args_2, args_3, args_4)
     }
 }
 
 impl<const N: usize, const M: usize>
     ToStringWith3Args<
-        *const [i8; N],
-        *mut *const i8,
-        *const [i8; M],
-        *const QualifiedName,
-        *const [i8; N],
-        *const QualifiedName,
-    > for *mut string
+        [i8; N],
+        Ptr<i8>,
+        [i8; M],
+        QualifiedName,
+        Ptr<[i8; N]>,
+        Ptr<Ptr<i8>>,
+        Ptr<[i8; M]>,
+        Ptr<QualifiedName>,
+    > for Ptr<string>
 {
     #[inline(always)]
     unsafe fn to_string(
         ret: Self,
-        args: *const [i8; N],
-        args_2: *mut *const i8,
-        args_3: *const [i8; M],
-        args_4: *const QualifiedName,
+        args: Ptr<[i8; N]>,
+        args_2: Ptr<Ptr<i8>>,
+        args_3: Ptr<[i8; M]>,
+        args_4: Ptr<QualifiedName>,
     ) {
         to_string_qualified_name::<N, M>(ret, args, args_2, args_3, args_4)
     }
 }
 
-rt::forward!(*mut string as ToStringWith8Args<13, 21, *const i8, 2, 22, *const usize, 58, *const [i8; 13], *const [i8; 21], *const *const i8, *const [i8; 2], *const [i8; 22], *const usize, *const [i8; 58]>: to_string(ret: Self, args: *const [i8; 13], args_2: *const string, args_3: *const [i8; 21], args_4: *const *const i8, args_5: *const [i8; 2], args_6: *mut usize, args_7: *const [i8; 22], args_8: *const usize, args_9: *const [i8; 58]) = to_string_str_usize);
-rt::forward!(*mut string as ToStringWith4Args<13, *const string, 40, *const i32, 2, *const [i8; 13], *const string, *const [i8; 40], *const i32, *const [i8; 2]>: to_string(ret: Self, args: *const [i8; 13], args_2: *const string, args_3: *const [i8; 40], args_4: *const i32, args_5: *const [i8; 2]) = to_string_i32);
+rt::forward!(Ptr<string> as ToStringWith8Args<13, 21, Ptr<i8>, 2, 22, usize, 58, Ptr<[i8; 13]>, Ptr<[i8; 21]>, Ptr<Ptr<i8>>, Ptr<[i8; 2]>, Ptr<[i8; 22]>, Ptr<usize>, Ptr<[i8; 58]>>: to_string(ret: Self, args: Ptr<[i8; 13]>, args_2: Self, args_3: Ptr<[i8; 21]>, args_4: Ptr<Ptr<i8>>, args_5: Ptr<[i8; 2]>, args_6: Ptr<usize>, args_7: Ptr<[i8; 22]>, args_8: Ptr<usize>, args_9: Ptr<[i8; 58]>) = to_string_str_usize);
 
-impl<const N: usize, const M: usize, const K: usize>
-    ToStringWith4Args<
+impl<const N: usize, const M: usize, const K: usize, T: Copy>
+    ToStringWith4Args<N, string, M, string, K, Ptr<[i8; N]>, Ptr<string>, Ptr<[i8; M]>, T, Ptr<[i8; K]>>
+    for Ptr<string>
+{
+    #[inline(always)]
+    unsafe fn to_string(
+        ret: Self,
+        args: Ptr<[i8; N]>,
+        args_2: Self,
+        args_3: Ptr<[i8; M]>,
+        args_4: Self,
+        args_5: Ptr<[i8; K]>,
+    ) {
+        to_string_i8_2::<N, M, K>(ret, args, args_2, args_3, args_4, args_5)
+    }
+}
+
+rt::forward!(Ptr<string> as ToStringWith9Args<14, 14, string, 48, 21, string, [i8; 2], Ptr<[i8; 14]>, Ptr<[i8; 14]>, Ptr<string>, Ptr<[i8; 48]>, Ptr<string>, Ptr<[i8; 21]>, string, Ptr<string>, Ptr<[i8; 2]>>: to_string(ret: Self, args: Ptr<[i8; 14]>, args_2: Self, args_3: Ptr<[i8; 14]>, args_4: Self, args_5: Ptr<[i8; 48]>, args_6: Self, args_7: Ptr<[i8; 21]>, args_8: Self, args_9: Self, args_10: Ptr<[i8; 2]>) = to_string_string_string_ref);
+
+impl<const N: usize, const M: usize, const K: usize, const L: usize, T: Copy>
+    ToStringWith8Args<
         N,
-        *const string,
         M,
-        *const string,
+        string,
+        6,
         K,
-        *const [i8; N],
-        *const string,
-        *const [i8; M],
-        *const string,
-        *const [i8; K],
-    > for *mut string
+        string,
+        L,
+        Ptr<[i8; N]>,
+        Ptr<[i8; M]>,
+        Ptr<string>,
+        Ptr<[i8; 6]>,
+        Ptr<[i8; K]>,
+        T,
+        Ptr<[i8; L]>,
+    > for Ptr<string>
 {
     #[inline(always)]
     unsafe fn to_string(
         ret: Self,
-        args: *const [i8; N],
-        args_2: *const string,
-        args_3: *const [i8; M],
-        args_4: *const string,
-        args_5: *const [i8; K],
+        args: Ptr<[i8; N]>,
+        args_2: Self,
+        args_3: Ptr<[i8; M]>,
+        args_4: Self,
+        args_5: Ptr<[i8; 6]>,
+        args_6: Ptr<usize>,
+        args_7: Ptr<[i8; K]>,
+        args_8: Self,
+        args_9: Ptr<[i8; L]>,
     ) {
-        to_string_string_i8_string::<N, M, K>(ret, args, args_2, args_3, args_4, args_5)
+        to_string_string_usize_ref::<N, M, K, L>(
+            ret, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9,
+        )
     }
 }
 
-rt::forward!(*mut string as ToStringWith9Args<14, 14, *const string, 48, string, 21, string, *const [i8; 2], *const [i8; 14], *const [i8; 14], *const string, *const [i8; 48], *mut string, *const [i8; 21], string, *const string, *const [i8; 2]>: to_string(ret: Self, args: *const [i8; 14], args_2: *const string, args_3: *const [i8; 14], args_4: *const string, args_5: *const [i8; 48], args_6: Self, args_7: *const [i8; 21], args_8: Self, args_9: *const string, args_10: *const [i8; 2]) = to_string_string_string_ref_basic_string);
-rt::forward!(*mut string as ToStringWith8Args<14, 14, string, 6, 26, *const string, 2, *const [i8; 14], *const [i8; 14], *const string, *const [i8; 6], *const [i8; 26], *const string, *const [i8; 2]>: to_string(ret: Self, args: *const [i8; 14], args_2: *const string, args_3: *const [i8; 14], args_4: *const string, args_5: *const [i8; 6], args_6: *mut usize, args_7: *const [i8; 26], args_8: *const string, args_9: *const [i8; 2]) = to_string_string_usize_ref);
+rt::forward!(Ptr<string> as ToStringWith4Args<14, string, 3, Ptr<i8>, 33, Ptr<[i8; 14]>, Ptr<string>, Ptr<[i8; 3]>, Ptr<i8>, Ptr<[i8; 33]>>: to_string(ret: Self, args: Ptr<[i8; 14]>, args_2: Self, args_3: Ptr<[i8; 3]>, args_4: Ptr<Ptr<i8>>, args_5: Ptr<[i8; 33]>) = to_string_str_i8);
+rt::forward!(Ptr<string> as ToStringWith2Args<14, QualifiedName, [i8; 2], Ptr<[i8; 14]>, Ptr<QualifiedName>, Ptr<[i8; 2]>>: to_string(ret: Self, args: Ptr<[i8; 14]>, args_2: Ptr<QualifiedName>, args_3: Ptr<[i8; 2]>) = to_string_i8_array_qualified_name);
 
-impl<const N: usize, const M: usize>
-    ToStringWith3Args<*const [i8; N], *const string, *const [i8; M], *const string, *const [i8; N], *const string>
-    for *mut string
+impl<const N: usize, const M: usize, T: Copy>
+    ToStringWith4ArgsMut<N, string, M, T, Ptr<[i8; N]>, Ptr<string>, Ptr<[i8; M]>, Ptr<T>> for Ptr<string>
+where
+    Ptr<ostream>: OpShl<T>,
 {
     #[inline(always)]
     unsafe fn to_string(
         ret: Self,
-        args: *const [i8; N],
-        args_2: *const string,
-        args_3: *const [i8; M],
-        args_4: *const string,
+        args: Ptr<[i8; N]>,
+        args_2: Self,
+        args_3: Ptr<[i8; M]>,
+        args_4: Ptr<T>,
+        args_5: Ptr<[i8; 2]>,
     ) {
-        to_string_string_string::<N, M>(ret, args, args_2, args_3, args_4)
+        to_string_i8_4::<N, M, T>(ret, args, args_2, args_3, args_4, args_5)
     }
 }
 
-rt::forward!(*mut string as ToStringWith4Args<14, *const string, 3, *mut *const i8, 33, *const [i8; 14], *const string, *const [i8; 3], *const i8, *const [i8; 33]>: to_string(ret: Self, args: *const [i8; 14], args_2: *const string, args_3: *const [i8; 3], args_4: *mut *const i8, args_5: *const [i8; 33]) = to_string_str_i8);
-rt::forward!(*mut string as ToStringWith2Args<14, *const QualifiedName, *const [i8; 2], *const [i8; 14], *const QualifiedName>: to_string(ret: Self, args: *const [i8; 14], args_2: *const QualifiedName, args_3: *const [i8; 2]) = to_string_i8_array_qualified_name);
-rt::forward!(*mut string as ToStringWith4ArgsMut<15, *mut string, 27, Type, *const [i8; 15], *const [i8; 27], *const Type>: to_string(ret: Self, args: *const [i8; 15], args_2: Self, args_3: *const [i8; 27], args_4: *const Type, args_5: *const [i8; 2]) = to_string_type_i8_string);
-
-impl<const N: usize, const M: usize> ToStringWith2ArgsType<N, Type, M, *const [i8; N], *const Type, *const [i8; M]>
-    for *mut string
+impl<const N: usize, const M: usize> ToStringWith2ArgsType<N, Type, M, Ptr<[i8; N]>, Ptr<Type>, Ptr<[i8; M]>>
+    for Ptr<string>
 {
     #[inline(always)]
-    unsafe fn to_string(ret: Self, args: *const [i8; N], args_2: *const Type, args_3: *const [i8; M]) {
+    unsafe fn to_string(ret: Self, args: Ptr<[i8; N]>, args_2: Ptr<Type>, args_3: Ptr<[i8; M]>) {
         to_string_i8_array_type_2::<N, M>(ret, args, args_2, args_3)
     }
 }
@@ -3207,315 +2538,281 @@ impl<const N: usize, const M: usize> ToStringWith2ArgsType<N, Type, M, *const [i
 impl<const N: usize>
     ToStringWith6Args<
         N,
-        *const string,
         14,
         string,
         27,
-        *mut string,
+        string,
         2,
-        *const [i8; N],
-        *const [i8; 14],
-        *mut string,
-        *const [i8; 27],
-        *mut string,
-        *const [i8; 2],
-    > for *mut string
+        Ptr<[i8; N]>,
+        Ptr<[i8; 14]>,
+        Ptr<string>,
+        Ptr<[i8; 27]>,
+        Ptr<string>,
+        Ptr<[i8; 2]>,
+    > for Ptr<string>
 {
     #[inline(always)]
     unsafe fn to_string(
         ret: Self,
-        args: *const [i8; N],
-        args_2: *const string,
-        args_3: *const [i8; 14],
+        args: Ptr<[i8; N]>,
+        args_2: Self,
+        args_3: Ptr<[i8; 14]>,
         args_4: Self,
-        args_5: *const [i8; 27],
+        args_5: Ptr<[i8; 27]>,
         args_6: Self,
-        args_7: *const [i8; 2],
+        args_7: Ptr<[i8; 2]>,
     ) {
         to_string_string_ref_string::<N>(ret, args, args_2, args_3, args_4, args_5, args_6, args_7)
     }
 }
 
-rt::forward!(*mut string as ToStringWith5Args<*const [i8; 17], *const string, [i8; 15], *mut string, *const [i8; 7], *mut string, *const [i8; 15], string, string>: to_string(ret: Self, args: *const [i8; 17], args_2: *const string, args_3: *const [i8; 15], args_4: Self, args_5: *const [i8; 7], args_6: Self) = to_string_string_basic_string_string_basic_string);
-
 impl<const N: usize, const M: usize, const K: usize, T: Copy>
     ToStringWith5Args<
-        *const [i8; N],
-        *const string,
+        [i8; N],
+        string,
         [i8; M],
-        *mut usize,
-        *const [i8; K],
-        *mut usize,
-        *const [i8; M],
+        string,
+        [i8; K],
+        string,
+        Ptr<[i8; N]>,
+        Ptr<string>,
+        Ptr<[i8; M]>,
         T,
-        usize,
-    > for *mut string
+        Ptr<[i8; K]>,
+        T,
+    > for Ptr<string>
 {
     #[inline(always)]
     unsafe fn to_string(
         ret: Self,
-        args: *const [i8; N],
-        args_2: *const string,
-        args_3: *const [i8; M],
-        args_4: *mut usize,
-        args_5: *const [i8; K],
-        args_6: *mut usize,
+        args: Ptr<[i8; N]>,
+        args_2: Self,
+        args_3: Ptr<[i8; M]>,
+        args_4: Self,
+        args_5: Ptr<[i8; K]>,
+        args_6: Self,
     ) {
-        to_string_usize_2::<N, M, K>(ret, args, args_2, args_3, args_4, args_5, args_6)
+        to_string_string::<N, M, K>(ret, args, args_2, args_3, args_4, args_5, args_6)
+    }
+}
+
+impl<const N: usize, const M: usize, const K: usize, T: Copy>
+    ToStringWith5Args<
+        [i8; N],
+        string,
+        [i8; M],
+        usize,
+        [i8; K],
+        usize,
+        Ptr<[i8; N]>,
+        Ptr<string>,
+        Ptr<[i8; M]>,
+        T,
+        Ptr<[i8; K]>,
+        usize,
+    > for Ptr<string>
+{
+    #[inline(always)]
+    unsafe fn to_string(
+        ret: Self,
+        args: Ptr<[i8; N]>,
+        args_2: Self,
+        args_3: Ptr<[i8; M]>,
+        args_4: Ptr<usize>,
+        args_5: Ptr<[i8; K]>,
+        args_6: Ptr<usize>,
+    ) {
+        to_string_usize::<N, M, K>(ret, args, args_2, args_3, args_4, args_5, args_6)
     }
 }
 
 impl<const N: usize, const M: usize>
-    ToStringWith2Args<N, *mut *mut Identifier, *const [i8; M], *const [i8; N], *mut *mut Identifier> for *mut string
+    ToStringWith2Args<N, Ptr<Identifier>, [i8; M], Ptr<[i8; N]>, Ptr<Ptr<Identifier>>, Ptr<[i8; M]>> for Ptr<string>
 {
     #[inline(always)]
-    unsafe fn to_string(ret: Self, args: *const [i8; N], args_2: *mut *mut Identifier, args_3: *const [i8; M]) {
+    unsafe fn to_string(ret: Self, args: Ptr<[i8; N]>, args_2: Ptr<Ptr<Identifier>>, args_3: Ptr<[i8; M]>) {
         to_string_i8_array_identifier::<N, M>(ret, args, args_2, args_3)
     }
 }
 
-rt::forward!(*mut string as ToStringWith5Args<*const [i8; 18], *const string, [i8; 8], *const i8, *mut *mut Scope, *const [i8; 2], *const [i8; 8], *const i8, *const [i8; 2]>: to_string(ret: Self, args: *const [i8; 18], args_2: *const string, args_3: *const [i8; 8], args_4: *const i8, args_5: *mut *mut Scope, args_6: *const [i8; 2]) = to_string_i8_2);
-
-impl<const N: usize, T: Copy> ToStringWithArgsString<N, *const string, *const [i8; N], T> for *mut string {
-    #[inline(always)]
-    unsafe fn to_string(ret: Self, args: *const [i8; N], args_2: *const string) { to_string_6::<N>(ret, args, args_2) }
-}
-
-rt::forward!(*mut string as ToStringWith4Args<22, *mut *const i8, 3, *const string, 43, *const [i8; 22], *mut *const i8, *const [i8; 3], *const string, *const [i8; 43]>: to_string(ret: Self, args: *const [i8; 22], args_2: *mut *const i8, args_3: *const [i8; 3], args_4: *const string, args_5: *const [i8; 43]) = to_string_string_i8_str);
-rt::forward!(*mut string as ToStringWith4Args<22, *const string, 15, *mut string, 2, *const [i8; 22], *const string, *const [i8; 15], *mut string, *const [i8; 2]>: to_string(ret: Self, args: *const [i8; 22], args_2: *const string, args_3: *const [i8; 15], args_4: Self, args_5: *const [i8; 2]) = to_string_string_ref_i8);
+rt::forward!(Ptr<string> as ToStringWith5Args<[i8; 18], string, [i8; 8], i8, Ptr<Scope>, [i8; 2], Ptr<[i8; 18]>, Ptr<string>, Ptr<[i8; 8]>, Ptr<i8>, Ptr<Ptr<Scope>>, Ptr<[i8; 2]>>: to_string(ret: Self, args: Ptr<[i8; 18]>, args_2: Self, args_3: Ptr<[i8; 8]>, args_4: Ptr<i8>, args_5: Ptr<Ptr<Scope>>, args_6: Ptr<[i8; 2]>) = to_string_i8_5);
+rt::forward!(Ptr<string> as ToStringWith4Args<22, Ptr<i8>, 3, string, 43, Ptr<[i8; 22]>, Ptr<Ptr<i8>>, Ptr<[i8; 3]>, Ptr<string>, Ptr<[i8; 43]>>: to_string(ret: Self, args: Ptr<[i8; 22]>, args_2: Ptr<Ptr<i8>>, args_3: Ptr<[i8; 3]>, args_4: Self, args_5: Ptr<[i8; 43]>) = to_string_string_i8);
 
 impl<const N: usize, const M: usize, const K: usize, T: Copy>
-    ToStringWith4Args<N, *mut usize, M, *mut usize, K, *const [i8; N], T, *const [i8; M], usize, *const [i8; K]>
-    for *mut string
+    ToStringWith4Args<N, usize, M, usize, K, Ptr<[i8; N]>, T, Ptr<[i8; M]>, usize, Ptr<[i8; K]>> for Ptr<string>
 {
     #[inline(always)]
     unsafe fn to_string(
         ret: Self,
-        args: *const [i8; N],
-        args_2: *mut usize,
-        args_3: *const [i8; M],
-        args_4: *mut usize,
-        args_5: *const [i8; K],
+        args: Ptr<[i8; N]>,
+        args_2: Ptr<usize>,
+        args_3: Ptr<[i8; M]>,
+        args_4: Ptr<usize>,
+        args_5: Ptr<[i8; K]>,
     ) {
-        to_string_usize_3::<N, M, K>(ret, args, args_2, args_3, args_4, args_5)
+        to_string_usize_2::<N, M, K>(ret, args, args_2, args_3, args_4, args_5)
     }
 }
 
-rt::forward!(*mut string as ToStringWith3Args<*const [i8; 24], *const string, *const [i8; 58], *mut SourcePosition, *const [i8; 24], SourcePosition>: to_string(ret: Self, args: *const [i8; 24], args_2: *const string, args_3: *const [i8; 58], args_4: *mut SourcePosition) = to_string_source_position_2);
-rt::forward!(*mut string as ToStringWithArgs<[i8; 25], Macro, *const [i8; 25], *const Macro>: to_string(ret: Self, args: *const [i8; 25], args_2: *const Macro) = to_string_4::<25, Macro, Callable>);
-rt::forward!(*mut string as ToStringWithArgs<[i8; 49], AbstractType, *const [i8; 49], *const AbstractType>: to_string(ret: Self, args: *const [i8; 49], args_2: *const AbstractType) = to_string_4::<49, AbstractType, Type>);
-rt::forward!(*mut string as ToStringWith7Args<*const [i8; 25], *mut string, [i8; 6], *const string, [i8; 11], *const string, [i8; 27], *mut string, *const [i8; 6], *const [i8; 11], *const [i8; 27]>: to_string(ret: Self, args: *const [i8; 25], args_2: Self, args_3: *const [i8; 6], args_4: *const string, args_5: *const [i8; 11], args_6: *const string, args_7: *const [i8; 27], args_8: Self) = to_string_string_string_string_ref);
-rt::forward!(*mut string as ToStringWith5Args<*const [i8; 26], *const string, [i8; 6], *const string, *const [i8; 27], *mut string, *const [i8; 6], *const string, *mut string>: to_string(ret: Self, args: *const [i8; 26], args_2: *const string, args_3: *const [i8; 6], args_4: *const string, args_5: *const [i8; 27], args_6: Self) = to_string_string_string_ref);
+rt::forward!(Ptr<string> as ToStringWith3Args<[i8; 24], string, [i8; 58], SourcePosition, Ptr<[i8; 24]>, Ptr<string>, Ptr<[i8; 58]>, SourcePosition>: to_string(ret: Self, args: Ptr<[i8; 24]>, args_2: Self, args_3: Ptr<[i8; 58]>, args_4: Ptr<SourcePosition>) = to_string_source_position_2);
+rt::forward!(Ptr<string> as ToStringWithArgs<[i8; 25], Macro, Ptr<[i8; 25]>, Ptr<Macro>>: to_string(ret: Self, args: Ptr<[i8; 25]>, args_2: Ptr<Macro>) = to_string_5::<25, Macro, Callable>);
+rt::forward!(Ptr<string> as ToStringWithArgs<[i8; 49], AbstractType, Ptr<[i8; 49]>, Ptr<AbstractType>>: to_string(ret: Self, args: Ptr<[i8; 49]>, args_2: Ptr<AbstractType>) = to_string_5::<49, AbstractType, Type>);
+rt::forward!(Ptr<string> as ToStringWith7Args<[i8; 25], string, [i8; 6], string, [i8; 11], string, [i8; 27], string, Ptr<[i8; 25]>, Ptr<string>, Ptr<[i8; 6]>, Ptr<string>, Ptr<[i8; 11]>, Ptr<string>, Ptr<[i8; 27]>, Ptr<string>>: to_string(ret: Self, args: Ptr<[i8; 25]>, args_2: Self, args_3: Ptr<[i8; 6]>, args_4: Self, args_5: Ptr<[i8; 11]>, args_6: Self, args_7: Ptr<[i8; 27]>, args_8: Self) = to_string_string_string);
+rt::forward!(Ptr<string> as ToStringWith5ArgsIsize<27, string, 14, TypeVector, 15, SourcePosition, Ptr<[i8; 27]>, Ptr<string>, Ptr<[i8; 14]>, Ptr<TypeVector>, Ptr<[i8; 15]>, SourcePosition>: to_string(ret: Self, args: Ptr<[i8; 27]>, args_2: Self, args_3: Ptr<[i8; 14]>, args_4: Ptr<TypeVector>, args_5: Ptr<[i8; 15]>, args_6: Ptr<SourcePosition>) = to_string_type_vector);
+rt::forward!(Ptr<string> as ToStringWith3Args<[i8; 32], i32, [i8; 5], string, Ptr<[i8; 32]>, Ptr<i32>, Ptr<[i8; 5]>, Ptr<string>>: to_string(ret: Self, args: Ptr<[i8; 32]>, args_2: Ptr<i32>, args_3: Ptr<[i8; 5]>, args_4: Self) = to_string_string_i32);
+rt::forward!(Ptr<string> as ToStringWith4ArgsMut<36, Type, 29, Type, Ptr<[i8; 36]>, Ptr<Type>, Ptr<[i8; 29]>, Ptr<Type>>: to_string(ret: Self, args: Ptr<[i8; 36]>, args_2: Ptr<Type>, args_3: Ptr<[i8; 29]>, args_4: Ptr<Type>, args_5: Ptr<[i8; 2]>) = to_string_type_i8_type);
+rt::forward!(Ptr<string> as ToStringWith3ArgsType<37, AggregateType, 20, Ptr<[i8; 37]>, Ptr<AggregateType>, Ptr<[i8; 20]>>: to_string(ret: Self, args: Ptr<[i8; 37]>, args_2: Ptr<AggregateType>, args_3: Ptr<[i8; 20]>, args_4: Ptr<Type>) = to_string_type_aggregate_type);
+rt::forward!(Ptr<string> as ToStringWith2ArgsType<39, BuiltinPointerType, 2, Ptr<[i8; 39]>, Ptr<BuiltinPointerType>, Ptr<[i8; 2]>>: to_string(ret: Self, args: Ptr<[i8; 39]>, args_2: Ptr<BuiltinPointerType>, args_3: Ptr<[i8; 2]>) = to_string_i8_array_builtin_pointer_type);
+rt::forward!(Ptr<string> as ToStringWith3Args<[i8; 43], Ptr<Identifier>, [i8; 18], string, Ptr<[i8; 43]>, Ptr<Ptr<Identifier>>, Ptr<[i8; 18]>, Ptr<string>>: to_string(ret: Self, args: Ptr<[i8; 43]>, args_2: Ptr<Ptr<Identifier>>, args_3: Ptr<[i8; 18]>, args_4: Self) = to_string_string_identifier);
+rt::forward!(Ptr<string> as ToStringWith6ArgsType<45, Type, 21, 16, usize, 2, Ptr<[i8; 45]>, Ptr<Type>, Ptr<[i8; 21]>, Ptr<[i8; 16]>, usize, Ptr<[i8; 2]>>: to_string(ret: Self, args: Ptr<[i8; 45]>, args_2: Ptr<Type>, args_3: Ptr<[i8; 21]>, args_4: Ptr<Type>, args_5: Ptr<[i8; 16]>, args_6: Ptr<usize>, args_7: Ptr<[i8; 2]>) = to_string_type_usize);
+rt::forward!(Ptr<string> as ToStringWithArgsString<46, Ptr<Identifier>, Ptr<[i8; 46]>, Ptr<Ptr<Identifier>>>: to_string(ret: Self, args: Ptr<[i8; 46]>, args_2: Ptr<Ptr<Identifier>>) = to_string_identifier);
+rt::forward!(Ptr<string> as ToStringWith4ArgsMut<59, Ptr<Identifier>, 11, Type, Ptr<[i8; 59]>, Ptr<Ptr<Identifier>>, Ptr<[i8; 11]>, Ptr<Type>>: to_string(ret: Self, args: Ptr<[i8; 59]>, args_2: Ptr<Ptr<Identifier>>, args_3: Ptr<[i8; 11]>, args_4: Ptr<Type>, args_5: Ptr<[i8; 2]>) = to_string_type_i8_identifier);
+rt::forward!(Ptr<string> as ToStringWith5ArgsIsize<64, string, 15, ListPrintAdaptor<TypeVector, PrintListClosure<TypeVector>>, 17, Type, Ptr<[i8; 64]>, Ptr<string>, Ptr<[i8; 15]>, ListPrintAdaptor<TypeVector, PrintListClosure<TypeVector>>, Ptr<[i8; 17]>, Ptr<Type>>: to_string(ret: Self, args: Ptr<[i8; 64]>, args_2: Self, args_3: Ptr<[i8; 15]>, args_4: Ptr<ListPrintAdaptor<TypeVector, PrintListClosure<TypeVector>>>, args_5: Ptr<[i8; 17]>, args_6: Ptr<Type>) = to_string_type_vector_list_print_adaptor);
 
-impl<const N: usize, const M: usize, T: Copy> ToStringWith2Args<N, *mut string, *const [i8; M], *const [i8; N], T>
-    for *mut string
-{
+impl<const N: usize, T: Copy> ToStringWithArgsString<N, usize, Ptr<[i8; N]>, T> for Ptr<string> {
     #[inline(always)]
-    unsafe fn to_string(ret: Self, args: *const [i8; N], args_2: Self, args_3: *const [i8; M]) {
-        to_string_i8_array::<N, M>(ret, args, args_2, args_3)
-    }
-}
-
-rt::forward!(*mut string as ToStringWith5ArgsIsize<27, *const string, 14, *const TypeVector, 15, *mut SourcePosition, *const [i8; 27], *const [i8; 14], *const TypeVector, *const [i8; 15], SourcePosition>: to_string(ret: Self, args: *const [i8; 27], args_2: *const string, args_3: *const [i8; 14], args_4: *const TypeVector, args_5: *const [i8; 15], args_6: *mut SourcePosition) = to_string_type_vector_source_position);
-rt::forward!(*mut string as ToStringWith3Args<*const [i8; 32], *mut i32, *const [i8; 5], *const string, *const [i8; 32], *const string>: to_string(ret: Self, args: *const [i8; 32], args_2: *mut i32, args_3: *const [i8; 5], args_4: *const string) = to_string_string_i32);
-rt::forward!(*mut string as ToStringWith4ArgsMut<36, *const string, 14, TypeVector, *const [i8; 36], *const [i8; 14], *const TypeVector>: to_string(ret: Self, args: *const [i8; 36], args_2: *const string, args_3: *const [i8; 14], args_4: *const TypeVector, args_5: *const [i8; 2]) = to_string_type_vector_i8);
-rt::forward!(*mut string as ToStringWith4ArgsMut<36, *const Type, 29, Type, *const [i8; 36], *const [i8; 29], *const Type>: to_string(ret: Self, args: *const [i8; 36], args_2: *const Type, args_3: *const [i8; 29], args_4: *const Type, args_5: *const [i8; 2]) = to_string_type_i8_type);
-rt::forward!(*mut string as ToStringWith3ArgsType<37, *mut AggregateType, 20, *const [i8; 37], *const [i8; 20]>: to_string(ret: Self, args: *const [i8; 37], args_2: *mut AggregateType, args_3: *const [i8; 20], args_4: *const Type) = to_string_type_aggregate_type);
-rt::forward!(*mut string as ToStringWith2ArgsType<39, BuiltinPointerType, 2, *const [i8; 39], *const BuiltinPointerType, *const [i8; 2]>: to_string(ret: Self, args: *const [i8; 39], args_2: *const BuiltinPointerType, args_3: *const [i8; 2]) = to_string_i8_array_builtin_pointer_type);
-rt::forward!(*mut string as ToStringWith3Args<*const [i8; 42], *mut string, *const [i8; 33], *mut string, *const [i8; 42], string>: to_string(ret: Self, args: *const [i8; 42], args_2: Self, args_3: *const [i8; 33], args_4: Self) = to_string_string_basic_string_string_ref);
-rt::forward!(*mut string as ToStringWith3Args<*const [i8; 43], *mut *mut Identifier, *const [i8; 18], *const string, *const [i8; 43], *const string>: to_string(ret: Self, args: *const [i8; 43], args_2: *mut *mut Identifier, args_3: *const [i8; 18], args_4: *const string) = to_string_string_identifier);
-rt::forward!(*mut string as ToStringWith4Args<44, *mut string, 22, *mut string, 3, *const [i8; 44], *mut string, *const [i8; 22], string, *const [i8; 3]>: to_string(ret: Self, args: *const [i8; 44], args_2: Self, args_3: *const [i8; 22], args_4: Self, args_5: *const [i8; 3]) = to_string_string_basic_string_i8);
-rt::forward!(*mut string as ToStringWith6ArgsType<45, *const Type, 21, 16, usize, 2, *const [i8; 45], *const [i8; 21], *const [i8; 16], usize, *const [i8; 2]>: to_string(ret: Self, args: *const [i8; 45], args_2: *const Type, args_3: *const [i8; 21], args_4: *const Type, args_5: *const [i8; 16], args_6: *mut usize, args_7: *const [i8; 2]) = to_string_type_usize);
-rt::forward!(*mut string as ToStringWithArgsString<46, *mut *mut Identifier, *const [i8; 46], *mut *mut Identifier>: to_string(ret: Self, args: *const [i8; 46], args_2: *mut *mut Identifier) = to_string_identifier);
-
-impl<const N: usize, const M: usize, const K: usize>
-    ToStringWith5Args<
-        *const [i8; N],
-        *const string,
-        [i8; M],
-        *const string,
-        *const [i8; K],
-        *const string,
-        *const [i8; M],
-        *const string,
-        *const string,
-    > for *mut string
-{
-    #[inline(always)]
-    unsafe fn to_string(
-        ret: Self,
-        args: *const [i8; N],
-        args_2: *const string,
-        args_3: *const [i8; M],
-        args_4: *const string,
-        args_5: *const [i8; K],
-        args_6: *const string,
-    ) {
-        to_string_string_string_string::<N, M, K>(ret, args, args_2, args_3, args_4, args_5, args_6)
-    }
-}
-
-rt::forward!(*mut string as ToStringWith4ArgsMut<59, *mut *mut Identifier, 11, Type, *const [i8; 59], *const [i8; 11], *const Type>: to_string(ret: Self, args: *const [i8; 59], args_2: *mut *mut Identifier, args_3: *const [i8; 11], args_4: *const Type, args_5: *const [i8; 2]) = to_string_type_i8_identifier);
-rt::forward!(*mut string as ToStringWith5ArgsIsize<64, *const string, 15, *mut ListPrintAdaptor<TypeVector, PrintListClosure<TypeVector>>, 17, *const Type, *const [i8; 64], *const [i8; 15], ListPrintAdaptor<TypeVector, PrintListClosure<TypeVector>>, *const [i8; 17], *const Type>: to_string(ret: Self, args: *const [i8; 64], args_2: *const string, args_3: *const [i8; 15], args_4: *mut ListPrintAdaptor<TypeVector, PrintListClosure<TypeVector>>, args_5: *const [i8; 17], args_6: *const Type) = to_string_type_vector_list_print_adaptor);
-
-impl<const N: usize, T: Copy> ToStringWithArgsString<N, *mut usize, *const [i8; N], T> for *mut string {
-    #[inline(always)]
-    unsafe fn to_string(ret: Self, args: *const [i8; N], args_2: *mut usize) { to_string_7::<N>(ret, args, args_2) }
+    unsafe fn to_string(ret: Self, args: Ptr<[i8; N]>, args_2: Ptr<usize>) { to_string_7::<N>(ret, args, args_2) }
 }
 
 impl<const N: usize>
     ToStringWith6Args<
         N,
-        *mut string,
         13,
         usize,
         10,
-        *mut string,
-        11,
-        *const [i8; N],
-        *const [i8; 13],
-        *mut usize,
-        *const [i8; 10],
         string,
-        *const [i8; 11],
-    > for *mut string
+        11,
+        Ptr<[i8; N]>,
+        Ptr<[i8; 13]>,
+        Ptr<usize>,
+        Ptr<[i8; 10]>,
+        string,
+        Ptr<[i8; 11]>,
+    > for Ptr<string>
 {
     #[inline(always)]
     unsafe fn to_string(
         ret: Self,
-        args: *const [i8; N],
+        args: Ptr<[i8; N]>,
         args_2: Self,
-        args_3: *const [i8; 13],
-        args_4: *mut usize,
-        args_5: *const [i8; 10],
+        args_3: Ptr<[i8; 13]>,
+        args_4: Ptr<usize>,
+        args_5: Ptr<[i8; 10]>,
         args_6: Self,
-        args_7: *const [i8; 11],
+        args_7: Ptr<[i8; 11]>,
     ) {
-        to_string_usize_ref_string_basic_string::<N>(ret, args, args_2, args_3, args_4, args_5, args_6, args_7)
+        to_string_usize_ref_ref::<N>(ret, args, args_2, args_3, args_4, args_5, args_6, args_7)
     }
 }
 
-impl<const N: usize, const M: usize, const K: usize>
-    ToStringWith4Args<
-        N,
-        *mut string,
-        M,
-        *const string,
-        K,
-        *const [i8; N],
-        *mut string,
-        *const [i8; M],
-        *const string,
-        *const [i8; K],
-    > for *mut string
-{
-    #[inline(always)]
-    unsafe fn to_string(
-        ret: Self,
-        args: *const [i8; N],
-        args_2: Self,
-        args_3: *const [i8; M],
-        args_4: *const string,
-        args_5: *const [i8; K],
-    ) {
-        to_string_string_i8_string_ref::<N, M, K>(ret, args, args_2, args_3, args_4, args_5)
-    }
-}
-
-impl<const N: usize, const M: usize, const K: usize, const L: usize, T: Copy>
+impl<const N: usize, const M: usize>
     ToStringWith6Args<
         N,
-        *mut string,
         M,
         usize,
-        K,
-        *mut usize,
-        L,
-        *const [i8; N],
-        *const [i8; M],
-        *mut usize,
-        *const [i8; K],
-        T,
-        *const [i8; L],
-    > for *mut string
+        10,
+        usize,
+        11,
+        Ptr<[i8; N]>,
+        Ptr<[i8; M]>,
+        Ptr<usize>,
+        Ptr<[i8; 10]>,
+        Ptr<usize>,
+        Ptr<[i8; 11]>,
+    > for Ptr<string>
 {
     #[inline(always)]
     unsafe fn to_string(
         ret: Self,
-        args: *const [i8; N],
+        args: Ptr<[i8; N]>,
         args_2: Self,
-        args_3: *const [i8; M],
-        args_4: *mut usize,
-        args_5: *const [i8; K],
-        args_6: *mut usize,
-        args_7: *const [i8; L],
+        args_3: Ptr<[i8; M]>,
+        args_4: Ptr<usize>,
+        args_5: Ptr<[i8; 10]>,
+        args_6: Ptr<usize>,
+        args_7: Ptr<[i8; 11]>,
     ) {
-        to_string_usize_ref::<N, M, K, L>(ret, args, args_2, args_3, args_4, args_5, args_6, args_7)
+        to_string_3::<N, M, usize, 10, 11>(ret, args, args_2, args_3, args_4, args_5, args_6, args_7)
     }
 }
 
-rt::forward!(*mut string as ToStringWith8Args<7, 10, string, 6, 10, *mut string, 11, *const [i8; 7], *const [i8; 10], *const string, *const [i8; 6], *const [i8; 10], string, *const [i8; 11]>: to_string(ret: Self, args: *const [i8; 7], args_2: *const string, args_3: *const [i8; 10], args_4: *const string, args_5: *const [i8; 6], args_6: *mut usize, args_7: *const [i8; 10], args_8: Self, args_9: *const [i8; 11]) = to_string_string_usize_ref_basic_string);
-rt::forward!(*mut string as ToStringWith6Args<7, *const string, 12, ResidueClass, 9, *mut usize, 15, *const [i8; 7], *const [i8; 12], *mut ResidueClass, *const [i8; 9], usize, *const [i8; 15]>: to_string(ret: Self, args: *const [i8; 7], args_2: *const string, args_3: *const [i8; 12], args_4: *mut ResidueClass, args_5: *const [i8; 9], args_6: *mut usize, args_7: *const [i8; 15]) = to_string_residue_class);
+rt::forward!(Ptr<string> as ToStringWith6Args<7, 18, usize, 50, usize, 10, Ptr<[i8; 7]>, Ptr<[i8; 18]>, usize, Ptr<[i8; 50]>, usize, Ptr<[i8; 10]>>: to_string(ret: Self, args: Ptr<[i8; 7]>, args_2: Self, args_3: Ptr<[i8; 18]>, args_4: Ptr<usize>, args_5: Ptr<[i8; 50]>, args_6: Ptr<usize>, args_7: Ptr<[i8; 10]>) = to_string_3::<7, 18, usize, 50, 10>);
+rt::forward!(Ptr<string> as ToStringWith6Args<7, 43, bool, 15, bool, 2, Ptr<[i8; 7]>, Ptr<[i8; 43]>, Ptr<bool>, Ptr<[i8; 15]>, Ptr<bool>, Ptr<[i8; 2]>>: to_string(ret: Self, args: Ptr<[i8; 7]>, args_2: Self, args_3: Ptr<[i8; 43]>, args_4: Ptr<bool>, args_5: Ptr<[i8; 15]>, args_6: Ptr<bool>, args_7: Ptr<[i8; 2]>) = to_string_3::<7, 43, bool, 15, 2>);
 
-impl<const N: usize, const M: usize, const K: usize, T: Copy>
-    ToStringWith6Args<
-        7,
-        *const string,
-        N,
-        usize,
-        M,
-        *mut usize,
-        K,
-        *const [i8; 7],
-        *const [i8; N],
-        T,
-        *const [i8; M],
-        T,
-        *const [i8; K],
-    > for *mut string
+impl<const N: usize, const M: usize, T: Copy>
+    ToStringWith6Args<7, N, usize, 18, usize, M, Ptr<[i8; 7]>, Ptr<[i8; N]>, Ptr<usize>, Ptr<[i8; 18]>, T, Ptr<[i8; M]>>
+    for Ptr<string>
 {
     #[inline(always)]
     unsafe fn to_string(
         ret: Self,
-        args: *const [i8; 7],
-        args_2: *const string,
-        args_3: *const [i8; N],
-        args_4: *mut usize,
-        args_5: *const [i8; M],
-        args_6: *mut usize,
-        args_7: *const [i8; K],
+        args: Ptr<[i8; 7]>,
+        args_2: Self,
+        args_3: Ptr<[i8; N]>,
+        args_4: Ptr<usize>,
+        args_5: Ptr<[i8; 18]>,
+        args_6: Ptr<usize>,
+        args_7: Ptr<[i8; M]>,
     ) {
-        to_string_3::<N, M, K>(ret, args, args_2, args_3, args_4, args_5, args_6, args_7)
+        to_string_3::<7, N, usize, 18, M>(ret, args, args_2, args_3, args_4, args_5, args_6, args_7)
     }
 }
 
-rt::forward!(*mut string as ToStringWith7Args<*const [i8; 7], *const string, [i8; 17], *mut usize, [i8; 5], *mut string, [i8; 19], *const string, *const [i8; 17], *const [i8; 5], *const [i8; 19]>: to_string(ret: Self, args: *const [i8; 7], args_2: *const string, args_3: *const [i8; 17], args_4: *mut usize, args_5: *const [i8; 5], args_6: Self, args_7: *const [i8; 19], args_8: *const string) = to_string_usize_ref_string_ref);
-rt::forward!(*mut string as ToStringWith6Args<7, *const string, 21, *const i8, 9, *mut string, 11, *const [i8; 7], *const [i8; 21], *const i8, *const [i8; 9], string, *const [i8; 11]>: to_string(ret: Self, args: *const [i8; 7], args_2: *const string, args_3: *const [i8; 21], args_4: *mut *const i8, args_5: *const [i8; 9], args_6: Self, args_7: *const [i8; 11]) = to_string_str_string);
-rt::forward!(*mut string as ToStringWith6Args<7, *const string, 22, string_view, 10, *mut string_view, 11, *const [i8; 7], *const [i8; 22], string_view, *const [i8; 10], string_view, *const [i8; 11]>: to_string(ret: Self, args: *const [i8; 7], args_2: *const string, args_3: *const [i8; 22], args_4: *mut string_view, args_5: *const [i8; 10], args_6: *mut string_view, args_7: *const [i8; 11]) = to_string_2_string_views);
-rt::forward!(*mut string as ToStringWith6Args<7, *const string, 3, *const i8, 10, *mut *const i8, 11, *const [i8; 7], *const [i8; 3], *const i8, *const [i8; 10], *const i8, *const [i8; 11]>: to_string(ret: Self, args: *const [i8; 7], args_2: *const string, args_3: *const [i8; 3], args_4: *mut *const i8, args_5: *const [i8; 10], args_6: *mut *const i8, args_7: *const [i8; 11]) = to_string_str_str);
-rt::forward!(*mut string as ToStringWith6Args<7, *const string, 43, bool, 15, *const bool, 2, *const [i8; 7], *const [i8; 43], *mut bool, *const [i8; 15], *const bool, *const [i8; 2]>: to_string(ret: Self, args: *const [i8; 7], args_2: *const string, args_3: *const [i8; 43], args_4: *mut bool, args_5: *const [i8; 15], args_6: *const bool, args_7: *const [i8; 2]) = to_string_bool);
-rt::forward!(*mut string as ToStringWith4Args<7, *const string, 57, *mut TypeVector, 2, *const [i8; 7], *const string, *const [i8; 57], *mut TypeVector, *const [i8; 2]>: to_string(ret: Self, args: *const [i8; 7], args_2: *const string, args_3: *const [i8; 57], args_4: *mut TypeVector, args_5: *const [i8; 2]) = to_string_type_vector_ref);
-rt::forward!(*mut string as ToStringWith9Args<7, 65, *mut usize, 5, usize, 13, [i8; 5], *mut usize, *const [i8; 7], *const [i8; 65], usize, *const [i8; 5], *mut usize, *const [i8; 13], *mut usize, *const [i8; 5], usize>: to_string(ret: Self, args: *const [i8; 7], args_2: *const string, args_3: *const [i8; 65], args_4: *mut usize, args_5: *const [i8; 5], args_6: *mut usize, args_7: *const [i8; 13], args_8: *mut usize, args_9: *const [i8; 5], args_10: *mut usize) = to_string_usize_string);
-rt::forward!(*mut string as ToStringWith4Args<7, *mut string, 6, *mut usize, 33, *const [i8; 7], *mut string, *const [i8; 6], *mut usize, *const [i8; 33]>: to_string(ret: Self, args: *const [i8; 7], args_2: Self, args_3: *const [i8; 6], args_4: *mut usize, args_5: *const [i8; 33]) = to_string_usize_ref_i8);
-rt::forward!(*mut string as ToStringWith6ArgsType<9, *mut string, 60, 15, *mut Identifier, 176, *const [i8; 9], *const [i8; 60], *const [i8; 15], *mut *mut Identifier, *const [i8; 176]>: to_string(ret: Self, args: *const [i8; 9], args_2: Self, args_3: *const [i8; 60], args_4: *const Type, args_5: *const [i8; 15], args_6: *mut *mut Identifier, args_7: *const [i8; 176]) = to_string_type_identifier);
-rt::forward!(*mut string as ToStringWith3Args<*mut *const i8, *const [i8; 37], *mut *const i8, *const [i8; 12], *mut *const i8, *const [i8; 12]>: to_string(ret: Self, args: *mut *const i8, args_2: *const [i8; 37], args_3: *mut *const i8, args_4: *const [i8; 12]) = to_string_i8_array_str);
-rt::forward!(*mut string as ToStringWith5Args<*const string, *const [i8; 3], string, *const [i8; 20], *const string, *const [i8; 21], *const string, *const [i8; 20], *const [i8; 21]>: to_string(ret: Self, args: *const string, args_2: *const [i8; 3], args_3: *const string, args_4: *const [i8; 20], args_5: *const string, args_6: *const [i8; 21]) = to_string_i8_array_string_string);
-rt::forward!(*mut string as ToStringWithArgs<ClassType, [i8; 54], *const ClassType, *const [i8; 54]>: to_string(ret: Self, args: *const ClassType, args_2: *const [i8; 54]) = to_string_i8_array_class_type);
-rt::forward!(*mut string as ToStringWithArgs<Type, [i8; 55], *const Type, *const [i8; 55]>: to_string(ret: Self, args: *const Type, args_2: *const [i8; 55]) = to_string_i8_array_type);
-rt::forward!(*mut string as ToStringWith5Args<*mut string, *const [i8; 3], string, *const [i8; 35], *const string, *const [i8; 17], *const string, *const [i8; 35], *const [i8; 17]>: to_string(ret: Self, args: Self, args_2: *const [i8; 3], args_3: *const string, args_4: *const [i8; 35], args_5: *const string, args_6: *const [i8; 17]) = to_string_i8_array_string_string_ref);
-rt::forward!(*mut string as ToStringWith7Args<*mut string, *const [i8; 3], string, *const [i8; 35], string, *const [i8; 45], string, *const [i8; 2], *const string, *const string, *const string>: to_string(ret: Self, args: Self, args_2: *const [i8; 3], args_3: *const string, args_4: *const [i8; 35], args_5: *const string, args_6: *const [i8; 45], args_7: *const string, args_8: *const [i8; 2]) = to_string_i8_array_string_string_ref_2);
+rt::forward!(Ptr<string> as ToStringWith6Args<7, 12, ResidueClass, 9, usize, 15, Ptr<[i8; 7]>, Ptr<[i8; 12]>, Ptr<ResidueClass>, Ptr<[i8; 9]>, usize, Ptr<[i8; 15]>>: to_string(ret: Self, args: Ptr<[i8; 7]>, args_2: Self, args_3: Ptr<[i8; 12]>, args_4: Ptr<ResidueClass>, args_5: Ptr<[i8; 9]>, args_6: Ptr<usize>, args_7: Ptr<[i8; 15]>) = to_string_residue_class);
+rt::forward!(Ptr<string> as ToStringWith7Args<[i8; 7], string, [i8; 17], usize, [i8; 5], string, [i8; 19], string, Ptr<[i8; 7]>, Ptr<string>, Ptr<[i8; 17]>, Ptr<usize>, Ptr<[i8; 5]>, Ptr<string>, Ptr<[i8; 19]>, Ptr<string>>: to_string(ret: Self, args: Ptr<[i8; 7]>, args_2: Self, args_3: Ptr<[i8; 17]>, args_4: Ptr<usize>, args_5: Ptr<[i8; 5]>, args_6: Self, args_7: Ptr<[i8; 19]>, args_8: Self) = to_string_usize_ref);
+rt::forward!(Ptr<string> as ToStringWith6Args<7, 21, Ptr<i8>, 9, string, 11, Ptr<[i8; 7]>, Ptr<[i8; 21]>, Ptr<i8>, Ptr<[i8; 9]>, string, Ptr<[i8; 11]>>: to_string(ret: Self, args: Ptr<[i8; 7]>, args_2: Self, args_3: Ptr<[i8; 21]>, args_4: Ptr<Ptr<i8>>, args_5: Ptr<[i8; 9]>, args_6: Self, args_7: Ptr<[i8; 11]>) = to_string_str_string);
+rt::forward!(Ptr<string> as ToStringWith6Args<7, 22, string_view, 10, string_view, 11, Ptr<[i8; 7]>, Ptr<[i8; 22]>, string_view, Ptr<[i8; 10]>, string_view, Ptr<[i8; 11]>>: to_string(ret: Self, args: Ptr<[i8; 7]>, args_2: Self, args_3: Ptr<[i8; 22]>, args_4: Ptr<string_view>, args_5: Ptr<[i8; 10]>, args_6: Ptr<string_view>, args_7: Ptr<[i8; 11]>) = to_string_2_string_views);
+rt::forward!(Ptr<string> as ToStringWith6Args<7, 3, Ptr<i8>, 10, Ptr<i8>, 11, Ptr<[i8; 7]>, Ptr<[i8; 3]>, Ptr<i8>, Ptr<[i8; 10]>, Ptr<i8>, Ptr<[i8; 11]>>: to_string(ret: Self, args: Ptr<[i8; 7]>, args_2: Self, args_3: Ptr<[i8; 3]>, args_4: Ptr<Ptr<i8>>, args_5: Ptr<[i8; 10]>, args_6: Ptr<Ptr<i8>>, args_7: Ptr<[i8; 11]>) = to_string_str_str);
+rt::forward!(Ptr<string> as ToStringWith4Args<7, string, 57, TypeVector, 2, Ptr<[i8; 7]>, Ptr<string>, Ptr<[i8; 57]>, Ptr<TypeVector>, Ptr<[i8; 2]>>: to_string(ret: Self, args: Ptr<[i8; 7]>, args_2: Self, args_3: Ptr<[i8; 57]>, args_4: Ptr<TypeVector>, args_5: Ptr<[i8; 2]>) = to_string_type_vector_ref);
+rt::forward!(Ptr<string> as ToStringWith9Args<7, 65, usize, 5, 13, [i8; 5], usize, Ptr<[i8; 7]>, Ptr<[i8; 65]>, usize, Ptr<[i8; 5]>, Ptr<usize>, Ptr<[i8; 13]>, Ptr<usize>, Ptr<[i8; 5]>, usize>: to_string(ret: Self, args: Ptr<[i8; 7]>, args_2: Self, args_3: Ptr<[i8; 65]>, args_4: Ptr<usize>, args_5: Ptr<[i8; 5]>, args_6: Ptr<usize>, args_7: Ptr<[i8; 13]>, args_8: Ptr<usize>, args_9: Ptr<[i8; 5]>, args_10: Ptr<usize>) = to_string_usize_string);
+rt::forward!(Ptr<string> as ToStringWith6ArgsType<9, string, 60, 15, Ptr<Identifier>, 176, Ptr<[i8; 9]>, Ptr<string>, Ptr<[i8; 60]>, Ptr<[i8; 15]>, Ptr<Ptr<Identifier>>, Ptr<[i8; 176]>>: to_string(ret: Self, args: Ptr<[i8; 9]>, args_2: Self, args_3: Ptr<[i8; 60]>, args_4: Ptr<Type>, args_5: Ptr<[i8; 15]>, args_6: Ptr<Ptr<Identifier>>, args_7: Ptr<[i8; 176]>) = to_string_type_identifier);
+rt::forward!(Ptr<string> as ToStringWith3Args<Ptr<i8>, [i8; 37], Ptr<i8>, [i8; 12], Ptr<Ptr<i8>>, Ptr<[i8; 37]>, Ptr<Ptr<i8>>, Ptr<[i8; 12]>>: to_string(ret: Self, args: Ptr<Ptr<i8>>, args_2: Ptr<[i8; 37]>, args_3: Ptr<Ptr<i8>>, args_4: Ptr<[i8; 12]>) = to_string_i8_array_str);
 
-impl<T: Copy> ToString<*mut string, T> for *mut string {
+impl<const N: usize, const M: usize>
+    ToStringWith5Args<
+        string,
+        [i8; 3],
+        string,
+        [i8; N],
+        string,
+        [i8; M],
+        Ptr<string>,
+        Ptr<[i8; 3]>,
+        Ptr<string>,
+        Ptr<[i8; N]>,
+        Ptr<string>,
+        Ptr<[i8; M]>,
+    > for Ptr<string>
+{
+    #[inline(always)]
+    unsafe fn to_string(
+        ret: Self,
+        args: Self,
+        args_2: Ptr<[i8; 3]>,
+        args_3: Self,
+        args_4: Ptr<[i8; N]>,
+        args_5: Self,
+        args_6: Ptr<[i8; M]>,
+    ) {
+        to_string_i8_array_string::<N, M>(ret, args, args_2, args_3, args_4, args_5, args_6)
+    }
+}
+
+rt::forward!(Ptr<string> as ToStringWithArgs<ClassType, [i8; 54], Ptr<ClassType>, Ptr<[i8; 54]>>: to_string(ret: Self, args: Ptr<ClassType>, args_2: Ptr<[i8; 54]>) = to_string_i8_array_class_type);
+rt::forward!(Ptr<string> as ToStringWithArgs<Type, [i8; 55], Ptr<Type>, Ptr<[i8; 55]>>: to_string(ret: Self, args: Ptr<Type>, args_2: Ptr<[i8; 55]>) = to_string_i8_array_type);
+rt::forward!(Ptr<string> as ToStringWith7Args<string, [i8; 3], string, [i8; 35], string, [i8; 45], string, [i8; 2], Ptr<string>, Ptr<[i8; 3]>, Ptr<string>, Ptr<[i8; 35]>, Ptr<string>, Ptr<[i8; 45]>, Ptr<string>, Ptr<[i8; 2]>>: to_string(ret: Self, args: Self, args_2: Ptr<[i8; 3]>, args_3: Self, args_4: Ptr<[i8; 35]>, args_5: Self, args_6: Ptr<[i8; 45]>, args_7: Self, args_8: Ptr<[i8; 2]>) = to_string_i8_array_string_string);
+
+impl<T: Copy> ToString<string, T> for Ptr<string> {
     #[inline(always)]
     unsafe fn to_string(ret: Self, args: Self) { to_string_2(ret, args) }
 }
 
 impl<const N: usize>
-    ToStringWith3Args<*mut string, *const [i8; 2], *const string, *const [i8; N], string, *const [i8; N]>
-    for *mut string
+    ToStringWith3Args<string, [i8; 2], string, [i8; N], string, Ptr<[i8; 2]>, Ptr<string>, Ptr<[i8; N]>>
+    for Ptr<string>
 {
     #[inline(always)]
-    unsafe fn to_string(ret: Self, args: Self, args_2: *const [i8; 2], args_3: *const string, args_4: *const [i8; N]) {
+    unsafe fn to_string(ret: Self, args: Self, args_2: Ptr<[i8; 2]>, args_3: Self, args_4: Ptr<[i8; N]>) {
         to_string_i8_array_string_move::<N>(ret, args, args_2, args_3, args_4)
     }
 }
@@ -3529,17 +2826,17 @@ pub struct MessageBuilder {
 
 impl MessageBuilder {
     #[inline]
-    pub unsafe fn position(this: *mut Self, mut position: SourcePosition) -> *mut Self {
-        optional::<SourcePosition>::assign_value_source_position(&raw mut (*this).message.position, &raw mut position);
-        this
+    pub unsafe fn position(&self, mut position: SourcePosition) -> Ptr<Self> {
+        self.message.position.assign_value_source_position(position.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy(&self) {
         // This will also get called in case the error is thrown.
-        Self::report(this);
-        vector::destroy_4(&raw mut (*this).extra_messages);
-        TorqueMessage::destroy(&raw mut (*this).message);
+        self.report();
+        self.extra_messages.destroy_4();
+        self.message.destroy();
     }
 }
 
@@ -3547,7 +2844,7 @@ impl rt::Destroy for MessageBuilder {
     #[inline(always)]
     unsafe fn destroy(this: *mut MessageBuilder) {
         let _hidden = rt::hide_thrown();
-        MessageBuilder::destroy(this)
+        MessageBuilder::destroy(&*this)
     }
 }
 
@@ -3560,45 +2857,46 @@ pub struct TorqueAbortCompilation {
 }
 
 pub trait ToString<T, Args0>: Sized {
-    unsafe fn to_string(ret: *mut string, args: T);
+    unsafe fn to_string(ret: Ptr<string>, args: Ptr<T>);
 }
 
-pub trait ToStringWith3Args<T, Args1, Args2, U, Args0, Args3>: Sized {
-    unsafe fn to_string(ret: *mut string, args: T, args_2: Args1, args_3: Args2, args_4: U);
+pub trait ToStringWith3Args<T, U, V, W, Args0, Args1, Args2, Args3>: Sized {
+    unsafe fn to_string(ret: Ptr<string>, args: Ptr<T>, args_2: Args1, args_3: Args2, args_4: Ptr<W>);
 }
 
-pub trait ToStringWith3ArgsType<const N: usize, Args1, const M: usize, Args0, Args2>: Sized {
-    unsafe fn to_string(ret: *mut string, args: Args0, args_2: Args1, args_3: Args2, args_4: *const Type);
+pub trait ToStringWith3ArgsType<const N: usize, T, const M: usize, Args0, Args1, Args2>: Sized {
+    unsafe fn to_string(ret: Ptr<string>, args: Args0, args_2: Args1, args_3: Args2, args_4: Ptr<Type>);
 }
 
-pub trait ToStringWith5Args<Args0, Args1, T, U, Args4, V, Args2, Args3, Args5>: Sized {
+pub trait ToStringWith5Args<T, U, V, W, X, Y, Args0, Args1, Args2, Args3, Args4, Args5>: Sized {
     unsafe fn to_string(
-        ret: *mut string,
+        ret: Ptr<string>,
         args: Args0,
         args_2: Args1,
         args_3: Args2,
-        args_4: U,
+        args_4: Ptr<W>,
         args_5: Args4,
-        args_6: V,
+        args_6: Ptr<Y>,
     );
 }
 
 pub trait ToStringWithArgs<T, U, Args0, Args1>: Sized {
-    unsafe fn to_string(ret: *mut string, args: Args0, args_2: Args1);
+    unsafe fn to_string(ret: Ptr<string>, args: Args0, args_2: Args1);
 }
 
 pub trait ToStringWithArgsString<const N: usize, T, Args0, Args1>: Sized {
-    unsafe fn to_string(ret: *mut string, args: Args0, args_2: T);
+    unsafe fn to_string(ret: Ptr<string>, args: Args0, args_2: Ptr<T>);
 }
 
 pub trait ToStringWith5ArgsIsize<
     const N: usize,
-    Args1,
-    const M: usize,
     T,
-    const K: usize,
+    const M: usize,
     U,
+    const K: usize,
+    V,
     Args0,
+    Args1,
     Args2,
     Args3,
     Args4,
@@ -3606,18 +2904,18 @@ pub trait ToStringWith5ArgsIsize<
 >: Sized
 {
     unsafe fn to_string(
-        ret: *mut string,
+        ret: Ptr<string>,
         args: Args0,
         args_2: Args1,
         args_3: Args2,
-        args_4: T,
+        args_4: Ptr<U>,
         args_5: Args4,
-        args_6: U,
+        args_6: Ptr<V>,
     );
 }
 
-pub trait ToStringWith2Args<const N: usize, T, Args2, Args0, Args1>: Sized {
-    unsafe fn to_string(ret: *mut string, args: Args0, args_2: T, args_3: Args2);
+pub trait ToStringWith2Args<const N: usize, T, U, Args0, Args1, Args2>: Sized {
+    unsafe fn to_string(ret: Ptr<string>, args: Args0, args_2: Ptr<T>, args_3: Args2);
 }
 
 pub trait ToStringWith8Args<
@@ -3638,15 +2936,15 @@ pub trait ToStringWith8Args<
 >: Sized
 {
     unsafe fn to_string(
-        ret: *mut string,
+        ret: Ptr<string>,
         args: Args0,
-        args_2: *const string,
+        args_2: Ptr<string>,
         args_3: Args2,
         args_4: Args3,
         args_5: Args4,
-        args_6: *mut usize,
+        args_6: Ptr<usize>,
         args_7: Args6,
-        args_8: U,
+        args_8: Ptr<U>,
         args_9: Args8,
     );
 }
@@ -3654,7 +2952,7 @@ pub trait ToStringWith8Args<
 pub trait ToStringWith4Args<const N: usize, T, const M: usize, U, const K: usize, Args0, Args1, Args2, Args3, Args4>:
     Sized
 {
-    unsafe fn to_string(ret: *mut string, args: Args0, args_2: T, args_3: Args2, args_4: U, args_5: Args4);
+    unsafe fn to_string(ret: Ptr<string>, args: Args0, args_2: Ptr<T>, args_3: Args2, args_4: Ptr<U>, args_5: Args4);
 }
 
 pub trait ToStringWith9Args<
@@ -3662,10 +2960,9 @@ pub trait ToStringWith9Args<
     const M: usize,
     T,
     const K: usize,
-    U,
     const L: usize,
+    U,
     V,
-    W,
     Args0,
     Args2,
     Args3,
@@ -3678,38 +2975,37 @@ pub trait ToStringWith9Args<
 >: Sized
 {
     unsafe fn to_string(
-        ret: *mut string,
+        ret: Ptr<string>,
         args: Args0,
-        args_2: *const string,
+        args_2: Ptr<string>,
         args_3: Args2,
-        args_4: T,
+        args_4: Args5,
         args_5: Args4,
         args_6: Args5,
         args_7: Args6,
         args_8: Args5,
         args_9: Args8,
-        args_10: W,
+        args_10: Ptr<V>,
     );
 }
 
-pub trait ToStringWith4ArgsMut<const N: usize, Args1, const M: usize, T, Args0, Args2, Args3>: Sized {
+pub trait ToStringWith4ArgsMut<const N: usize, T, const M: usize, U, Args0, Args1, Args2, Args3>: Sized {
     unsafe fn to_string(
-        ret: *mut string,
+        ret: Ptr<string>,
         args: Args0,
         args_2: Args1,
         args_3: Args2,
         args_4: Args3,
-        args_5: *const [i8; 2],
+        args_5: Ptr<[i8; 2]>,
     );
 }
 
 pub trait ToStringWith2ArgsType<const N: usize, T, const M: usize, Args0, Args1, Args2>: Sized {
-    unsafe fn to_string(ret: *mut string, args: Args0, args_2: Args1, args_3: Args2);
+    unsafe fn to_string(ret: Ptr<string>, args: Args0, args_2: Args1, args_3: Args2);
 }
 
 pub trait ToStringWith6Args<
     const N: usize,
-    Args1,
     const M: usize,
     T,
     const K: usize,
@@ -3724,20 +3020,22 @@ pub trait ToStringWith6Args<
 >: Sized
 {
     unsafe fn to_string(
-        ret: *mut string,
+        ret: Ptr<string>,
         args: Args0,
-        args_2: Args1,
+        args_2: Ptr<string>,
         args_3: Args2,
-        args_4: *mut T,
+        args_4: Ptr<T>,
         args_5: Args4,
-        args_6: U,
+        args_6: Ptr<U>,
         args_7: Args6,
     );
 }
 
-pub trait ToStringWith7Args<Args0, Args1, T, Args3, U, Args5, V, Args7, Args2, Args4, Args6>: Sized {
+pub trait ToStringWith7Args<T, U, V, W, X, Y, Z, T2, Args0, Args1, Args2, Args3, Args4, Args5, Args6, Args7>:
+    Sized
+{
     unsafe fn to_string(
-        ret: *mut string,
+        ret: Ptr<string>,
         args: Args0,
         args_2: Args1,
         args_3: Args2,
@@ -3751,12 +3049,13 @@ pub trait ToStringWith7Args<Args0, Args1, T, Args3, U, Args5, V, Args7, Args2, A
 
 pub trait ToStringWith6ArgsType<
     const N: usize,
-    Args1,
+    T,
     const M: usize,
     const K: usize,
-    T,
+    U,
     const L: usize,
     Args0,
+    Args1,
     Args2,
     Args4,
     Args5,
@@ -3764,27 +3063,26 @@ pub trait ToStringWith6ArgsType<
 >: Sized
 {
     unsafe fn to_string(
-        ret: *mut string,
+        ret: Ptr<string>,
         args: Args0,
         args_2: Args1,
         args_3: Args2,
-        args_4: *const Type,
+        args_4: Ptr<Type>,
         args_5: Args4,
-        args_6: *mut T,
+        args_6: Ptr<U>,
         args_7: Args6,
     );
 }
 
-pub unsafe fn message_with_arg<Args0: Copy, T: Copy>(ret: *mut MessageBuilder, kind: TorqueMessageKind, args: T)
+pub unsafe fn message_with_arg<Args0: Copy, T: Copy>(ret: Ptr<MessageBuilder>, kind: TorqueMessageKind, args: Ptr<T>)
 where
-    *mut string: ToString<T, Args0>,
+    Ptr<string>: ToString<T, Args0>,
 {
     {
         rt::temp!(t, string);
-        MessageBuilder::construct(
-            ret,
+        ret.construct(
             {
-                <*mut string as ToString<T, Args0>>::to_string(t.p(), args);
+                <Ptr<string> as ToString<T, Args0>>::to_string(t.p(), args);
                 t.live()
             },
             kind,
@@ -3792,22 +3090,21 @@ where
     }
 }
 
-pub unsafe fn message_with_4_args<Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy, T: Copy, U: Copy>(
-    ret: *mut MessageBuilder,
+pub unsafe fn message_with_4_args<Args0: Copy, Args3: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
+    ret: Ptr<MessageBuilder>,
     kind: TorqueMessageKind,
-    args: T,
-    args_2: Args1,
-    args_3: Args2,
-    args_4: U,
+    args: Ptr<T>,
+    args_2: Ptr<U>,
+    args_3: Ptr<V>,
+    args_4: Ptr<W>,
 ) where
-    *mut string: ToStringWith3Args<T, Args1, Args2, U, Args0, Args3>,
+    Ptr<string>: ToStringWith3Args<T, U, V, W, Args0, Ptr<U>, Ptr<V>, Args3>,
 {
     {
         rt::temp!(t, string);
-        MessageBuilder::construct(
-            ret,
+        ret.construct(
             {
-                <*mut string as ToStringWith3Args<T, Args1, Args2, U, Args0, Args3>>::to_string(
+                <Ptr<string> as ToStringWith3Args<T, U, V, W, Args0, Ptr<U>, Ptr<V>, Args3>>::to_string(
                     t.p(),
                     args,
                     args_2,
@@ -3821,62 +3118,40 @@ pub unsafe fn message_with_4_args<Args0: Copy, Args1: Copy, Args2: Copy, Args3: 
     }
 }
 
-pub unsafe fn message_with_6_args<
-    Args0: Copy,
-    Args1: Copy,
-    Args3: Copy,
-    Args4: Copy,
-    Args5: Copy,
-    T: Copy,
-    U: Copy,
-    V: Copy,
->(
-    ret: *mut MessageBuilder,
+pub unsafe fn message_with_6_args<Args3: Copy, Args5: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+    ret: Ptr<MessageBuilder>,
     kind: TorqueMessageKind,
-    args: Args0,
-    args_2: Args1,
-    args_3: *const T,
-    args_4: U,
-    args_5: Args4,
-    args_6: V,
+    args: Ptr<T>,
+    args_2: Ptr<U>,
+    args_3: Ptr<V>,
+    args_4: Ptr<W>,
+    args_5: Ptr<X>,
+    args_6: Ptr<Y>,
 ) where
-    *mut string: ToStringWith5Args<Args0, Args1, T, U, Args4, V, *const T, Args3, Args5>,
+    Ptr<string>: ToStringWith5Args<T, U, V, W, X, Y, Ptr<T>, Ptr<U>, Ptr<V>, Args3, Ptr<X>, Args5>,
 {
     {
         rt::temp!(t, string);
-        MessageBuilder::construct(
-            ret,
-            {
-                <*mut string as ToStringWith5Args<Args0, Args1, T, U, Args4, V, *const T, Args3, Args5>>::to_string(
-                    t.p(),
-                    args,
-                    args_2,
-                    args_3,
-                    args_4,
-                    args_5,
-                    args_6,
-                );
-                t.live()
-            },
-            kind,
-        );
+        ret.construct({
+            <Ptr<string> as ToStringWith5Args<T, U, V, W, X, Y, Ptr<T>, Ptr<U>, Ptr<V>, Args3, Ptr<X>, Args5>>::to_string(t.p(), args, args_2, args_3, args_4, args_5, args_6);
+            t.live()
+        }, kind);
     }
 }
 
 pub unsafe fn message_with_2_args<T: Copy, U: Copy>(
-    ret: *mut MessageBuilder,
+    ret: Ptr<MessageBuilder>,
     kind: TorqueMessageKind,
-    args: *const T,
-    args_2: *const U,
+    args: Ptr<T>,
+    args_2: Ptr<U>,
 ) where
-    *mut string: ToStringWithArgs<T, U, *const T, *const U>,
+    Ptr<string>: ToStringWithArgs<T, U, Ptr<T>, Ptr<U>>,
 {
     {
         rt::temp!(t, string);
-        MessageBuilder::construct(
-            ret,
+        ret.construct(
             {
-                rt::ok!(<*mut string as ToStringWithArgs<T, U, *const T, *const U>>::to_string(t.p(), args, args_2));
+                rt::ok!(<Ptr<string> as ToStringWithArgs<T, U, Ptr<T>, Ptr<U>>>::to_string(t.p(), args, args_2));
                 t.live()
             },
             kind,
@@ -3885,19 +3160,18 @@ pub unsafe fn message_with_2_args<T: Copy, U: Copy>(
 }
 
 pub unsafe fn message_2<Args1: Copy, const N: usize, T: Copy>(
-    ret: *mut MessageBuilder,
+    ret: Ptr<MessageBuilder>,
     kind: TorqueMessageKind,
-    args: *const [i8; N],
-    args_2: T,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
 ) where
-    *mut string: ToStringWithArgsString<N, T, *const [i8; N], Args1>,
+    Ptr<string>: ToStringWithArgsString<N, T, Ptr<[i8; N]>, Args1>,
 {
     {
         rt::temp!(t, string);
-        MessageBuilder::construct(
-            ret,
+        ret.construct(
             {
-                <*mut string as ToStringWithArgsString<N, T, *const [i8; N], Args1>>::to_string(t.p(), args, args_2);
+                <Ptr<string> as ToStringWithArgsString<N, T, Ptr<[i8; N]>, Args1>>::to_string(t.p(), args, args_2);
                 t.live()
             },
             kind,
@@ -3906,26 +3180,25 @@ pub unsafe fn message_2<Args1: Copy, const N: usize, T: Copy>(
 }
 
 pub unsafe fn message_usize_string(
-    ret: *mut MessageBuilder,
+    ret: Ptr<MessageBuilder>,
     kind: TorqueMessageKind,
-    args: *const [i8; 11],
-    args_2: *const string,
-    args_3: *const [i8; 2],
-    args_4: *mut string,
-    args_5: *const [i8; 3],
-    args_6: *mut usize,
-    args_7: *const [i8; 12],
-    args_8: *mut usize,
-    args_9: *const [i8; 10],
-    args_10: *const i32,
-    args_11: *const [i8; 5],
-    args_12: *const i32,
-    args_13: *const [i8; 11],
+    args: Ptr<[i8; 11]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 2]>,
+    args_4: Ptr<string>,
+    args_5: Ptr<[i8; 3]>,
+    args_6: Ptr<usize>,
+    args_7: Ptr<[i8; 12]>,
+    args_8: Ptr<usize>,
+    args_9: Ptr<[i8; 10]>,
+    args_10: Ptr<i32>,
+    args_11: Ptr<[i8; 5]>,
+    args_12: Ptr<i32>,
+    args_13: Ptr<[i8; 11]>,
 ) {
     {
         rt::temp!(t, string);
-        MessageBuilder::construct(
-            ret,
+        ret.construct(
             {
                 to_string_string_ref_usize(
                     t.p(),
@@ -3951,43 +3224,43 @@ pub unsafe fn message_usize_string(
 }
 
 pub unsafe fn message_i8<
-    Args1: Copy,
     Args3: Copy,
     Args5: Copy,
     const N: usize,
-    const M: usize,
     T: Copy,
-    const K: usize,
+    const M: usize,
     U: Copy,
+    const K: usize,
+    V: Copy,
 >(
-    ret: *mut MessageBuilder,
+    ret: Ptr<MessageBuilder>,
     kind: TorqueMessageKind,
-    args: *const [i8; N],
-    args_2: Args1,
-    args_3: *const [i8; M],
-    args_4: T,
-    args_5: *const [i8; K],
-    args_6: U,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<U>,
+    args_5: Ptr<[i8; K]>,
+    args_6: Ptr<V>,
 ) where
-    *mut string:
-        ToStringWith5ArgsIsize<N, Args1, M, T, K, U, *const [i8; N], *const [i8; M], Args3, *const [i8; K], Args5>,
+    Ptr<string>:
+        ToStringWith5ArgsIsize<N, T, M, U, K, V, Ptr<[i8; N]>, Ptr<T>, Ptr<[i8; M]>, Args3, Ptr<[i8; K]>, Args5>,
 {
     {
         rt::temp!(t, string);
-        MessageBuilder::construct(
-            ret,
+        ret.construct(
             {
-                rt::ok!(<*mut string as ToStringWith5ArgsIsize<
+                rt::ok!(<Ptr<string> as ToStringWith5ArgsIsize<
                     N,
-                    Args1,
-                    M,
                     T,
-                    K,
+                    M,
                     U,
-                    *const [i8; N],
-                    *const [i8; M],
+                    K,
+                    V,
+                    Ptr<[i8; N]>,
+                    Ptr<T>,
+                    Ptr<[i8; M]>,
                     Args3,
-                    *const [i8; K],
+                    Ptr<[i8; K]>,
                     Args5,
                 >>::to_string(t.p(), args, args_2, args_3, args_4, args_5, args_6));
                 t.live()
@@ -3997,21 +3270,20 @@ pub unsafe fn message_i8<
     }
 }
 
-pub unsafe fn message<Args1: Copy, Args2: Copy, const N: usize, T: Copy>(
-    ret: *mut MessageBuilder,
+pub unsafe fn message<Args1: Copy, const N: usize, T: Copy, U: Copy>(
+    ret: Ptr<MessageBuilder>,
     kind: TorqueMessageKind,
-    args: *const [i8; N],
-    args_2: T,
-    args_3: Args2,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<U>,
 ) where
-    *mut string: ToStringWith2Args<N, T, Args2, *const [i8; N], Args1>,
+    Ptr<string>: ToStringWith2Args<N, T, U, Ptr<[i8; N]>, Args1, Ptr<U>>,
 {
     {
         rt::temp!(t, string);
-        MessageBuilder::construct(
-            ret,
+        ret.construct(
             {
-                <*mut string as ToStringWith2Args<N, T, Args2, *const [i8; N], Args1>>::to_string(
+                <Ptr<string> as ToStringWith2Args<N, T, U, Ptr<[i8; N]>, Args1, Ptr<U>>>::to_string(
                     t.p(),
                     args,
                     args_2,
@@ -4034,19 +3306,19 @@ pub unsafe fn message_usize<
     U: Copy,
     const N2: usize,
 >(
-    ret: *mut MessageBuilder,
+    ret: Ptr<MessageBuilder>,
     kind: TorqueMessageKind,
-    args: *const [i8; N],
-    args_2: *const string,
-    args_3: *const [i8; M],
-    args_4: *const T,
-    args_5: *const [i8; K],
-    args_6: *mut usize,
-    args_7: *const [i8; L],
-    args_8: U,
-    args_9: *const [i8; N2],
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<T>,
+    args_5: Ptr<[i8; K]>,
+    args_6: Ptr<usize>,
+    args_7: Ptr<[i8; L]>,
+    args_8: Ptr<U>,
+    args_9: Ptr<[i8; N2]>,
 ) where
-    *mut string: ToStringWith8Args<
+    Ptr<string>: ToStringWith8Args<
             N,
             M,
             T,
@@ -4054,21 +3326,20 @@ pub unsafe fn message_usize<
             L,
             U,
             N2,
-            *const [i8; N],
-            *const [i8; M],
-            *const T,
-            *const [i8; K],
-            *const [i8; L],
+            Ptr<[i8; N]>,
+            Ptr<[i8; M]>,
+            Ptr<T>,
+            Ptr<[i8; K]>,
+            Ptr<[i8; L]>,
             Args7,
-            *const [i8; N2],
+            Ptr<[i8; N2]>,
         >,
 {
     {
         rt::temp!(t, string);
-        MessageBuilder::construct(
-            ret,
+        ret.construct(
             {
-                <*mut string as ToStringWith8Args<
+                <Ptr<string> as ToStringWith8Args<
                     N,
                     M,
                     T,
@@ -4076,16 +3347,39 @@ pub unsafe fn message_usize<
                     L,
                     U,
                     N2,
-                    *const [i8; N],
-                    *const [i8; M],
-                    *const T,
-                    *const [i8; K],
-                    *const [i8; L],
+                    Ptr<[i8; N]>,
+                    Ptr<[i8; M]>,
+                    Ptr<T>,
+                    Ptr<[i8; K]>,
+                    Ptr<[i8; L]>,
                     Args7,
-                    *const [i8; N2],
+                    Ptr<[i8; N2]>,
                 >>::to_string(
                     t.p(), args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9
                 );
+                t.live()
+            },
+            kind,
+        );
+    }
+}
+
+pub unsafe fn message_torque_message_kind_3<const N: usize, const M: usize, T: Copy, const K: usize>(
+    ret: Ptr<MessageBuilder>,
+    kind: TorqueMessageKind,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<T>,
+    args_5: Ptr<[i8; K]>,
+) where
+    ostream: Shl<T>,
+{
+    {
+        rt::temp!(t, string);
+        ret.construct(
+            {
+                to_string_i8_3(t.p(), args, args_2, args_3, args_4, args_5);
                 t.live()
             },
             kind,
@@ -4102,32 +3396,31 @@ pub unsafe fn message_torque_message_kind<
     U: Copy,
     const K: usize,
 >(
-    ret: *mut MessageBuilder,
+    ret: Ptr<MessageBuilder>,
     kind: TorqueMessageKind,
-    args: *const [i8; N],
-    args_2: T,
-    args_3: *const [i8; M],
-    args_4: U,
-    args_5: *const [i8; K],
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<U>,
+    args_5: Ptr<[i8; K]>,
 ) where
-    *mut string: ToStringWith4Args<N, T, M, U, K, *const [i8; N], Args1, *const [i8; M], Args3, *const [i8; K]>,
+    Ptr<string>: ToStringWith4Args<N, T, M, U, K, Ptr<[i8; N]>, Args1, Ptr<[i8; M]>, Args3, Ptr<[i8; K]>>,
 {
     {
         rt::temp!(t, string);
-        MessageBuilder::construct(
-            ret,
+        ret.construct(
             {
-                <*mut string as ToStringWith4Args<
+                <Ptr<string> as ToStringWith4Args<
                     N,
                     T,
                     M,
                     U,
                     K,
-                    *const [i8; N],
+                    Ptr<[i8; N]>,
                     Args1,
-                    *const [i8; M],
+                    Ptr<[i8; M]>,
                     Args3,
-                    *const [i8; K],
+                    Ptr<[i8; K]>,
                 >>::to_string(t.p(), args, args_2, args_3, args_4, args_5);
                 t.live()
             },
@@ -4144,66 +3437,62 @@ pub unsafe fn message_ref<
     const M: usize,
     T: Copy,
     const K: usize,
-    U: Copy,
     const L: usize,
+    U: Copy,
     V: Copy,
-    W: Copy,
 >(
-    ret: *mut MessageBuilder,
+    ret: Ptr<MessageBuilder>,
     kind: TorqueMessageKind,
-    args: *const [i8; N],
-    args_2: *const string,
-    args_3: *const [i8; M],
-    args_4: T,
-    args_5: *const [i8; K],
-    args_6: *mut U,
-    args_7: *const [i8; L],
-    args_8: *mut U,
-    args_9: *const V,
-    args_10: W,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<T>,
+    args_5: Ptr<[i8; K]>,
+    args_6: Ptr<T>,
+    args_7: Ptr<[i8; L]>,
+    args_8: Ptr<T>,
+    args_9: Ptr<U>,
+    args_10: Ptr<V>,
 ) where
-    *mut string: ToStringWith9Args<
+    Ptr<string>: ToStringWith9Args<
             N,
             M,
             T,
             K,
-            U,
             L,
+            U,
             V,
-            W,
-            *const [i8; N],
-            *const [i8; M],
+            Ptr<[i8; N]>,
+            Ptr<[i8; M]>,
             Args3,
-            *const [i8; K],
-            *mut U,
-            *const [i8; L],
+            Ptr<[i8; K]>,
+            Ptr<T>,
+            Ptr<[i8; L]>,
             Args7,
-            *const V,
+            Ptr<U>,
             Args9,
         >,
 {
     {
         rt::temp!(t, string);
-        MessageBuilder::construct(
-            ret,
+        ret.construct(
             {
-                <*mut string as ToStringWith9Args<
+                <Ptr<string> as ToStringWith9Args<
                     N,
                     M,
                     T,
                     K,
-                    U,
                     L,
+                    U,
                     V,
-                    W,
-                    *const [i8; N],
-                    *const [i8; M],
+                    Ptr<[i8; N]>,
+                    Ptr<[i8; M]>,
                     Args3,
-                    *const [i8; K],
-                    *mut U,
-                    *const [i8; L],
+                    Ptr<[i8; K]>,
+                    Ptr<T>,
+                    Ptr<[i8; L]>,
                     Args7,
-                    *const V,
+                    Ptr<U>,
                     Args9,
                 >>::to_string(
                     t.p(), args, args_2, args_3, args_4, args_5, args_6, args_7, args_8, args_9, args_10
@@ -4215,23 +3504,22 @@ pub unsafe fn message_ref<
     }
 }
 
-pub unsafe fn message_i8_3<Args1: Copy, const N: usize, const M: usize>(
-    ret: *mut MessageBuilder,
+pub unsafe fn message_i8_3<const N: usize, T: Copy, const M: usize>(
+    ret: Ptr<MessageBuilder>,
     kind: TorqueMessageKind,
-    args: *const [i8; N],
-    args_2: Args1,
-    args_3: *const [i8; M],
-    args_4: *const Type,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<Type>,
 ) where
-    *mut string: ToStringWith3ArgsType<N, Args1, M, *const [i8; N], *const [i8; M]>,
+    Ptr<string>: ToStringWith3ArgsType<N, T, M, Ptr<[i8; N]>, Ptr<T>, Ptr<[i8; M]>>,
 {
     {
         rt::temp!(t, string);
-        MessageBuilder::construct(
-            ret,
+        ret.construct(
             {
                 rt::ok!(
-                    <*mut string as ToStringWith3ArgsType<N, Args1, M, *const [i8; N], *const [i8; M]>>::to_string(
+                    <Ptr<string> as ToStringWith3ArgsType<N, T, M, Ptr<[i8; N]>, Ptr<T>, Ptr<[i8; M]>>>::to_string(
                         t.p(),
                         args,
                         args_2,
@@ -4246,30 +3534,30 @@ pub unsafe fn message_i8_3<Args1: Copy, const N: usize, const M: usize>(
     }
 }
 
-pub unsafe fn message_torque_message_kind_2<Args1: Copy, const N: usize, const M: usize, T: Copy>(
-    ret: *mut MessageBuilder,
+pub unsafe fn message_torque_message_kind_2<const N: usize, T: Copy, const M: usize, U: Copy>(
+    ret: Ptr<MessageBuilder>,
     kind: TorqueMessageKind,
-    args: *const [i8; N],
-    args_2: Args1,
-    args_3: *const [i8; M],
-    args_4: *const T,
-    args_5: *const [i8; 2],
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<U>,
+    args_5: Ptr<[i8; 2]>,
 ) where
-    *mut string: ToStringWith4ArgsMut<N, Args1, M, T, *const [i8; N], *const [i8; M], *const T>,
+    Ptr<string>: ToStringWith4ArgsMut<N, T, M, U, Ptr<[i8; N]>, Ptr<T>, Ptr<[i8; M]>, Ptr<U>>,
 {
     {
         rt::temp!(t, string);
-        MessageBuilder::construct(
-            ret,
+        ret.construct(
             {
-                rt::ok!(<*mut string as ToStringWith4ArgsMut<
+                rt::ok!(<Ptr<string> as ToStringWith4ArgsMut<
                     N,
-                    Args1,
-                    M,
                     T,
-                    *const [i8; N],
-                    *const [i8; M],
-                    *const T,
+                    M,
+                    U,
+                    Ptr<[i8; N]>,
+                    Ptr<T>,
+                    Ptr<[i8; M]>,
+                    Ptr<U>,
                 >>::to_string(t.p(), args, args_2, args_3, args_4, args_5));
                 t.live()
             },
@@ -4279,20 +3567,26 @@ pub unsafe fn message_torque_message_kind_2<Args1: Copy, const N: usize, const M
 }
 
 pub unsafe fn message_i8_2<const N: usize, T: Copy, const M: usize>(
-    ret: *mut MessageBuilder,
+    ret: Ptr<MessageBuilder>,
     kind: TorqueMessageKind,
-    args: *const [i8; N],
-    args_2: *const T,
-    args_3: *const [i8; M],
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<[i8; M]>,
 ) where
-    *mut string: ToStringWith2ArgsType<N, T, M, *const [i8; N], *const T, *const [i8; M]>,
+    Ptr<string>: ToStringWith2ArgsType<N, T, M, Ptr<[i8; N]>, Ptr<T>, Ptr<[i8; M]>>,
 {
     {
         rt::temp!(t, string);
-        MessageBuilder::construct(
-            ret,
+        ret.construct(
             {
-                rt::ok!(<*mut string as ToStringWith2ArgsType<N, T, M, *const [i8; N], *const T, *const [i8; M]>>::to_string(t.p(), args, args_2, args_3));
+                rt::ok!(
+                    <Ptr<string> as ToStringWith2ArgsType<N, T, M, Ptr<[i8; N]>, Ptr<T>, Ptr<[i8; M]>>>::to_string(
+                        t.p(),
+                        args,
+                        args_2,
+                        args_3
+                    )
+                );
                 t.live()
             },
             kind,
@@ -4301,7 +3595,6 @@ pub unsafe fn message_i8_2<const N: usize, T: Copy, const M: usize>(
 }
 
 pub unsafe fn message_3<
-    Args1: Copy,
     Args3: Copy,
     Args5: Copy,
     const N: usize,
@@ -4311,51 +3604,36 @@ pub unsafe fn message_3<
     U: Copy,
     const L: usize,
 >(
-    ret: *mut MessageBuilder,
+    ret: Ptr<MessageBuilder>,
     kind: TorqueMessageKind,
-    args: *const [i8; N],
-    args_2: Args1,
-    args_3: *const [i8; M],
-    args_4: *mut T,
-    args_5: *const [i8; K],
-    args_6: U,
-    args_7: *const [i8; L],
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<T>,
+    args_5: Ptr<[i8; K]>,
+    args_6: Ptr<U>,
+    args_7: Ptr<[i8; L]>,
 ) where
-    *mut string: ToStringWith6Args<
-            N,
-            Args1,
-            M,
-            T,
-            K,
-            U,
-            L,
-            *const [i8; N],
-            *const [i8; M],
-            Args3,
-            *const [i8; K],
-            Args5,
-            *const [i8; L],
-        >,
+    Ptr<string>:
+        ToStringWith6Args<N, M, T, K, U, L, Ptr<[i8; N]>, Ptr<[i8; M]>, Args3, Ptr<[i8; K]>, Args5, Ptr<[i8; L]>>,
 {
     {
         rt::temp!(t, string);
-        MessageBuilder::construct(
-            ret,
+        ret.construct(
             {
-                <*mut string as ToStringWith6Args<
+                <Ptr<string> as ToStringWith6Args<
                     N,
-                    Args1,
                     M,
                     T,
                     K,
                     U,
                     L,
-                    *const [i8; N],
-                    *const [i8; M],
+                    Ptr<[i8; N]>,
+                    Ptr<[i8; M]>,
                     Args3,
-                    *const [i8; K],
+                    Ptr<[i8; K]>,
                     Args5,
-                    *const [i8; L],
+                    Ptr<[i8; L]>,
                 >>::to_string(t.p(), args, args_2, args_3, args_4, args_5, args_6, args_7);
                 t.live()
             },
@@ -4364,46 +3642,42 @@ pub unsafe fn message_3<
     }
 }
 
-pub unsafe fn message_with_8_args<
-    Args0: Copy,
-    Args1: Copy,
-    Args3: Copy,
-    Args5: Copy,
-    Args7: Copy,
-    T: Copy,
-    U: Copy,
-    V: Copy,
->(
-    ret: *mut MessageBuilder,
+pub unsafe fn message_with_8_args<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>(
+    ret: Ptr<MessageBuilder>,
     kind: TorqueMessageKind,
-    args: Args0,
-    args_2: Args1,
-    args_3: *const T,
-    args_4: Args3,
-    args_5: *const U,
-    args_6: Args5,
-    args_7: *const V,
-    args_8: Args7,
+    args: Ptr<T>,
+    args_2: Ptr<U>,
+    args_3: Ptr<V>,
+    args_4: Ptr<W>,
+    args_5: Ptr<X>,
+    args_6: Ptr<Y>,
+    args_7: Ptr<Z>,
+    args_8: Ptr<T2>,
 ) where
-    *mut string: ToStringWith7Args<Args0, Args1, T, Args3, U, Args5, V, Args7, *const T, *const U, *const V>,
+    Ptr<string>:
+        ToStringWith7Args<T, U, V, W, X, Y, Z, T2, Ptr<T>, Ptr<U>, Ptr<V>, Ptr<W>, Ptr<X>, Ptr<Y>, Ptr<Z>, Ptr<T2>>,
 {
     {
         rt::temp!(t, string);
-        MessageBuilder::construct(
-            ret,
+        ret.construct(
             {
-                <*mut string as ToStringWith7Args<
-                    Args0,
-                    Args1,
+                <Ptr<string> as ToStringWith7Args<
                     T,
-                    Args3,
                     U,
-                    Args5,
                     V,
-                    Args7,
-                    *const T,
-                    *const U,
-                    *const V,
+                    W,
+                    X,
+                    Y,
+                    Z,
+                    T2,
+                    Ptr<T>,
+                    Ptr<U>,
+                    Ptr<V>,
+                    Ptr<W>,
+                    Ptr<X>,
+                    Ptr<Y>,
+                    Ptr<Z>,
+                    Ptr<T2>,
                 >>::to_string(t.p(), args, args_2, args_3, args_4, args_5, args_6, args_7, args_8);
                 t.live()
             },
@@ -4413,55 +3687,44 @@ pub unsafe fn message_with_8_args<
 }
 
 pub unsafe fn message_type<
-    Args1: Copy,
     Args5: Copy,
     const N: usize,
+    T: Copy,
     const M: usize,
     const K: usize,
-    T: Copy,
+    U: Copy,
     const L: usize,
 >(
-    ret: *mut MessageBuilder,
+    ret: Ptr<MessageBuilder>,
     kind: TorqueMessageKind,
-    args: *const [i8; N],
-    args_2: Args1,
-    args_3: *const [i8; M],
-    args_4: *const Type,
-    args_5: *const [i8; K],
-    args_6: *mut T,
-    args_7: *const [i8; L],
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<Type>,
+    args_5: Ptr<[i8; K]>,
+    args_6: Ptr<U>,
+    args_7: Ptr<[i8; L]>,
 ) where
-    *mut string: ToStringWith6ArgsType<
-            N,
-            Args1,
-            M,
-            K,
-            T,
-            L,
-            *const [i8; N],
-            *const [i8; M],
-            *const [i8; K],
-            Args5,
-            *const [i8; L],
-        >,
+    Ptr<string>:
+        ToStringWith6ArgsType<N, T, M, K, U, L, Ptr<[i8; N]>, Ptr<T>, Ptr<[i8; M]>, Ptr<[i8; K]>, Args5, Ptr<[i8; L]>>,
 {
     {
         rt::temp!(t, string);
-        MessageBuilder::construct(
-            ret,
+        ret.construct(
             {
-                rt::ok!(<*mut string as ToStringWith6ArgsType<
+                rt::ok!(<Ptr<string> as ToStringWith6ArgsType<
                     N,
-                    Args1,
+                    T,
                     M,
                     K,
-                    T,
+                    U,
                     L,
-                    *const [i8; N],
-                    *const [i8; M],
-                    *const [i8; K],
+                    Ptr<[i8; N]>,
+                    Ptr<T>,
+                    Ptr<[i8; M]>,
+                    Ptr<[i8; K]>,
                     Args5,
-                    *const [i8; L],
+                    Ptr<[i8; L]>,
                 >>::to_string(t.p(), args, args_2, args_3, args_4, args_5, args_6, args_7));
                 t.live()
             },
@@ -4471,21 +3734,20 @@ pub unsafe fn message_type<
 }
 
 pub unsafe fn message_type_2(
-    ret: *mut MessageBuilder,
+    ret: Ptr<MessageBuilder>,
     kind: TorqueMessageKind,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 3],
-    args_4: *mut string_view,
-    args_5: *const [i8; 38],
-    args_6: *const Type,
-    args_7: *const [i8; 5],
-    args_8: *mut string_view,
+    args: Ptr<[i8; 7]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 3]>,
+    args_4: Ptr<string_view>,
+    args_5: Ptr<[i8; 38]>,
+    args_6: Ptr<Type>,
+    args_7: Ptr<[i8; 5]>,
+    args_8: Ptr<string_view>,
 ) {
     {
         rt::temp!(t, string);
-        MessageBuilder::construct(
-            ret,
+        ret.construct(
             {
                 rt::ok!(to_string_string_view_type(
                     t.p(),
@@ -4505,46 +3767,37 @@ pub unsafe fn message_type_2(
     }
 }
 
-pub unsafe fn error_with_arg<Args0: Copy, T: Copy>(ret: *mut MessageBuilder, args: T)
+pub unsafe fn error_with_arg<Args0: Copy, T: Copy>(ret: Ptr<MessageBuilder>, args: Ptr<T>)
 where
-    *mut string: ToString<T, Args0>,
+    Ptr<string>: ToString<T, Args0>,
 {
     message_with_arg::<Args0, _>(ret, TorqueMessageKind::Error, args);
 }
 
-pub unsafe fn error_with_4_args<Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy, T: Copy>(
-    ret: *mut MessageBuilder,
-    args: Args0,
-    args_2: Args1,
-    args_3: Args2,
-    args_4: T,
+pub unsafe fn error_with_4_args<Args3: Copy, T: Copy, U: Copy, V: Copy, W: Copy>(
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<T>,
+    args_2: Ptr<U>,
+    args_3: Ptr<V>,
+    args_4: Ptr<W>,
 ) where
-    *mut string: ToStringWith3Args<Args0, Args1, Args2, T, Args0, Args3>,
+    Ptr<string>: ToStringWith3Args<T, U, V, W, Ptr<T>, Ptr<U>, Ptr<V>, Args3>,
 {
-    message_with_4_args::<Args0, _, _, Args3, _, _>(ret, TorqueMessageKind::Error, args, args_2, args_3, args_4);
+    message_with_4_args::<Ptr<T>, Args3, _, _, _, _>(ret, TorqueMessageKind::Error, args, args_2, args_3, args_4);
 }
 
-pub unsafe fn error_with_6_args<
-    Args0: Copy,
-    Args1: Copy,
-    Args3: Copy,
-    Args4: Copy,
-    Args5: Copy,
-    T: Copy,
-    U: Copy,
-    V: Copy,
->(
-    ret: *mut MessageBuilder,
-    args: Args0,
-    args_2: Args1,
-    args_3: *const T,
-    args_4: U,
-    args_5: Args4,
-    args_6: V,
+pub unsafe fn error_with_6_args<Args3: Copy, Args5: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<T>,
+    args_2: Ptr<U>,
+    args_3: Ptr<V>,
+    args_4: Ptr<W>,
+    args_5: Ptr<X>,
+    args_6: Ptr<Y>,
 ) where
-    *mut string: ToStringWith5Args<Args0, Args1, T, U, Args4, V, *const T, Args3, Args5>,
+    Ptr<string>: ToStringWith5Args<T, U, V, W, X, Y, Ptr<T>, Ptr<U>, Ptr<V>, Args3, Ptr<X>, Args5>,
 {
-    message_with_6_args::<_, _, Args3, _, Args5, _, _, _>(
+    message_with_6_args::<Args3, Args5, _, _, _, _, _, _>(
         ret,
         TorqueMessageKind::Error,
         args,
@@ -4556,35 +3809,38 @@ pub unsafe fn error_with_6_args<
     );
 }
 
-pub unsafe fn error_with_2_args<T: Copy, U: Copy>(ret: *mut MessageBuilder, args: *const T, args_2: *const U)
+pub unsafe fn error_with_2_args<T: Copy, U: Copy>(ret: Ptr<MessageBuilder>, args: Ptr<T>, args_2: Ptr<U>)
 where
-    *mut string: ToStringWithArgs<T, U, *const T, *const U>,
+    Ptr<string>: ToStringWithArgs<T, U, Ptr<T>, Ptr<U>>,
 {
     rt::ok!(message_with_2_args(ret, TorqueMessageKind::Error, args, args_2));
 }
 
-pub unsafe fn error_2<Args1: Copy, const N: usize, T: Copy>(ret: *mut MessageBuilder, args: *const [i8; N], args_2: T)
-where
-    *mut string: ToStringWithArgsString<N, T, *const [i8; N], Args1>,
+pub unsafe fn error_2<Args1: Copy, const N: usize, T: Copy>(
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+) where
+    Ptr<string>: ToStringWithArgsString<N, T, Ptr<[i8; N]>, Args1>,
 {
     message_2::<Args1, _, _>(ret, TorqueMessageKind::Error, args, args_2);
 }
 
 pub unsafe fn error_usize_string(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 11],
-    args_2: *const string,
-    args_3: *const [i8; 2],
-    args_4: *mut string,
-    args_5: *const [i8; 3],
-    args_6: *mut usize,
-    args_7: *const [i8; 12],
-    args_8: *mut usize,
-    args_9: *const [i8; 10],
-    args_10: *const i32,
-    args_11: *const [i8; 5],
-    args_12: *const i32,
-    args_13: *const [i8; 11],
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<[i8; 11]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 2]>,
+    args_4: Ptr<string>,
+    args_5: Ptr<[i8; 3]>,
+    args_6: Ptr<usize>,
+    args_7: Ptr<[i8; 12]>,
+    args_8: Ptr<usize>,
+    args_9: Ptr<[i8; 10]>,
+    args_10: Ptr<i32>,
+    args_11: Ptr<[i8; 5]>,
+    args_12: Ptr<i32>,
+    args_13: Ptr<[i8; 11]>,
 ) {
     message_usize_string(
         ret,
@@ -4606,27 +3862,27 @@ pub unsafe fn error_usize_string(
 }
 
 pub unsafe fn error_i8<
-    Args1: Copy,
     Args3: Copy,
     Args5: Copy,
     const N: usize,
-    const M: usize,
     T: Copy,
-    const K: usize,
+    const M: usize,
     U: Copy,
+    const K: usize,
+    V: Copy,
 >(
-    ret: *mut MessageBuilder,
-    args: *const [i8; N],
-    args_2: Args1,
-    args_3: *const [i8; M],
-    args_4: T,
-    args_5: *const [i8; K],
-    args_6: U,
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<U>,
+    args_5: Ptr<[i8; K]>,
+    args_6: Ptr<V>,
 ) where
-    *mut string:
-        ToStringWith5ArgsIsize<N, Args1, M, T, K, U, *const [i8; N], *const [i8; M], Args3, *const [i8; K], Args5>,
+    Ptr<string>:
+        ToStringWith5ArgsIsize<N, T, M, U, K, V, Ptr<[i8; N]>, Ptr<T>, Ptr<[i8; M]>, Args3, Ptr<[i8; K]>, Args5>,
 {
-    rt::ok!(message_i8::<_, Args3, Args5, _, _, _, _, _>(
+    rt::ok!(message_i8::<Args3, Args5, _, _, _, _, _, _>(
         ret,
         TorqueMessageKind::Error,
         args,
@@ -4639,12 +3895,12 @@ pub unsafe fn error_i8<
 }
 
 pub unsafe fn error<Args1: Copy, const N: usize, T: Copy, const M: usize>(
-    ret: *mut MessageBuilder,
-    args: *const [i8; N],
-    args_2: T,
-    args_3: *const [i8; M],
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<[i8; M]>,
 ) where
-    *mut string: ToStringWith2Args<N, T, *const [i8; M], *const [i8; N], Args1>,
+    Ptr<string>: ToStringWith2Args<N, T, [i8; M], Ptr<[i8; N]>, Args1, Ptr<[i8; M]>>,
 {
     message::<Args1, _, _, _>(ret, TorqueMessageKind::Error, args, args_2, args_3);
 }
@@ -4659,18 +3915,18 @@ pub unsafe fn error_usize<
     U: Copy,
     const N2: usize,
 >(
-    ret: *mut MessageBuilder,
-    args: *const [i8; N],
-    args_2: *const string,
-    args_3: *const [i8; M],
-    args_4: *const T,
-    args_5: *const [i8; K],
-    args_6: *mut usize,
-    args_7: *const [i8; L],
-    args_8: U,
-    args_9: *const [i8; N2],
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<T>,
+    args_5: Ptr<[i8; K]>,
+    args_6: Ptr<usize>,
+    args_7: Ptr<[i8; L]>,
+    args_8: Ptr<U>,
+    args_9: Ptr<[i8; N2]>,
 ) where
-    *mut string: ToStringWith8Args<
+    Ptr<string>: ToStringWith8Args<
             N,
             M,
             T,
@@ -4678,13 +3934,13 @@ pub unsafe fn error_usize<
             L,
             U,
             N2,
-            *const [i8; N],
-            *const [i8; M],
-            *const T,
-            *const [i8; K],
-            *const [i8; L],
+            Ptr<[i8; N]>,
+            Ptr<[i8; M]>,
+            Ptr<T>,
+            Ptr<[i8; K]>,
+            Ptr<[i8; L]>,
             Args7,
-            *const [i8; N2],
+            Ptr<[i8; N2]>,
         >,
 {
     message_usize::<Args7, _, _, _, _, _, _, _>(
@@ -4702,15 +3958,28 @@ pub unsafe fn error_usize<
     );
 }
 
-pub unsafe fn error_i8_2<Args1: Copy, Args3: Copy, const N: usize, T: Copy, const M: usize, U: Copy, const K: usize>(
-    ret: *mut MessageBuilder,
-    args: *const [i8; N],
-    args_2: T,
-    args_3: *const [i8; M],
-    args_4: U,
-    args_5: *const [i8; K],
+pub unsafe fn error_i8_4<const N: usize, const M: usize, T: Copy, const K: usize>(
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<T>,
+    args_5: Ptr<[i8; K]>,
 ) where
-    *mut string: ToStringWith4Args<N, T, M, U, K, *const [i8; N], Args1, *const [i8; M], Args3, *const [i8; K]>,
+    ostream: Shl<T>,
+{
+    message_torque_message_kind_3(ret, TorqueMessageKind::Error, args, args_2, args_3, args_4, args_5);
+}
+
+pub unsafe fn error_i8_2<Args1: Copy, Args3: Copy, const N: usize, T: Copy, const M: usize, U: Copy, const K: usize>(
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<U>,
+    args_5: Ptr<[i8; K]>,
+) where
+    Ptr<string>: ToStringWith4Args<N, T, M, U, K, Ptr<[i8; N]>, Args1, Ptr<[i8; M]>, Args3, Ptr<[i8; K]>>,
 {
     message_torque_message_kind::<Args1, Args3, _, _, _, _, _>(
         ret,
@@ -4731,44 +4000,42 @@ pub unsafe fn error_ref<
     const M: usize,
     T: Copy,
     const K: usize,
-    U: Copy,
     const L: usize,
+    U: Copy,
     V: Copy,
-    W: Copy,
 >(
-    ret: *mut MessageBuilder,
-    args: *const [i8; N],
-    args_2: *const string,
-    args_3: *const [i8; M],
-    args_4: T,
-    args_5: *const [i8; K],
-    args_6: *mut U,
-    args_7: *const [i8; L],
-    args_8: *mut U,
-    args_9: *const V,
-    args_10: W,
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<T>,
+    args_5: Ptr<[i8; K]>,
+    args_6: Ptr<T>,
+    args_7: Ptr<[i8; L]>,
+    args_8: Ptr<T>,
+    args_9: Ptr<U>,
+    args_10: Ptr<V>,
 ) where
-    *mut string: ToStringWith9Args<
+    Ptr<string>: ToStringWith9Args<
             N,
             M,
             T,
             K,
-            U,
             L,
+            U,
             V,
-            W,
-            *const [i8; N],
-            *const [i8; M],
+            Ptr<[i8; N]>,
+            Ptr<[i8; M]>,
             Args3,
-            *const [i8; K],
-            *mut U,
-            *const [i8; L],
+            Ptr<[i8; K]>,
+            Ptr<T>,
+            Ptr<[i8; L]>,
             Args7,
-            *const V,
+            Ptr<U>,
             Args9,
         >,
 {
-    message_ref::<Args3, Args7, Args9, _, _, _, _, _, _, _, _>(
+    message_ref::<Args3, Args7, Args9, _, _, _, _, _, _, _>(
         ret,
         TorqueMessageKind::Error,
         args,
@@ -4784,44 +4051,43 @@ pub unsafe fn error_ref<
     );
 }
 
-pub unsafe fn error_4<Args1: Copy, const N: usize, const M: usize>(
-    ret: *mut MessageBuilder,
-    args: *const [i8; N],
-    args_2: Args1,
-    args_3: *const [i8; M],
-    args_4: *const Type,
+pub unsafe fn error_4<const N: usize, T: Copy, const M: usize>(
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<Type>,
 ) where
-    *mut string: ToStringWith3ArgsType<N, Args1, M, *const [i8; N], *const [i8; M]>,
+    Ptr<string>: ToStringWith3ArgsType<N, T, M, Ptr<[i8; N]>, Ptr<T>, Ptr<[i8; M]>>,
 {
     rt::ok!(message_i8_3(ret, TorqueMessageKind::Error, args, args_2, args_3, args_4));
 }
 
-pub unsafe fn error_i8_3<Args1: Copy, const N: usize, const M: usize, T: Copy>(
-    ret: *mut MessageBuilder,
-    args: *const [i8; N],
-    args_2: Args1,
-    args_3: *const [i8; M],
-    args_4: *const T,
-    args_5: *const [i8; 2],
+pub unsafe fn error_i8_3<const N: usize, T: Copy, const M: usize, U: Copy>(
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<U>,
+    args_5: Ptr<[i8; 2]>,
 ) where
-    *mut string: ToStringWith4ArgsMut<N, Args1, M, T, *const [i8; N], *const [i8; M], *const T>,
+    Ptr<string>: ToStringWith4ArgsMut<N, T, M, U, Ptr<[i8; N]>, Ptr<T>, Ptr<[i8; M]>, Ptr<U>>,
 {
     rt::ok!(message_torque_message_kind_2(ret, TorqueMessageKind::Error, args, args_2, args_3, args_4, args_5));
 }
 
 pub unsafe fn error_i8_i8<const N: usize, T: Copy, const M: usize>(
-    ret: *mut MessageBuilder,
-    args: *const [i8; N],
-    args_2: *const T,
-    args_3: *const [i8; M],
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<[i8; M]>,
 ) where
-    *mut string: ToStringWith2ArgsType<N, T, M, *const [i8; N], *const T, *const [i8; M]>,
+    Ptr<string>: ToStringWith2ArgsType<N, T, M, Ptr<[i8; N]>, Ptr<T>, Ptr<[i8; M]>>,
 {
     rt::ok!(message_i8_2(ret, TorqueMessageKind::Error, args, args_2, args_3));
 }
 
 pub unsafe fn error_3<
-    Args1: Copy,
     Args3: Copy,
     Args5: Copy,
     const N: usize,
@@ -4831,32 +4097,19 @@ pub unsafe fn error_3<
     U: Copy,
     const L: usize,
 >(
-    ret: *mut MessageBuilder,
-    args: *const [i8; N],
-    args_2: Args1,
-    args_3: *const [i8; M],
-    args_4: *mut T,
-    args_5: *const [i8; K],
-    args_6: U,
-    args_7: *const [i8; L],
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<T>,
+    args_5: Ptr<[i8; K]>,
+    args_6: Ptr<U>,
+    args_7: Ptr<[i8; L]>,
 ) where
-    *mut string: ToStringWith6Args<
-            N,
-            Args1,
-            M,
-            T,
-            K,
-            U,
-            L,
-            *const [i8; N],
-            *const [i8; M],
-            Args3,
-            *const [i8; K],
-            Args5,
-            *const [i8; L],
-        >,
+    Ptr<string>:
+        ToStringWith6Args<N, M, T, K, U, L, Ptr<[i8; N]>, Ptr<[i8; M]>, Args3, Ptr<[i8; K]>, Args5, Ptr<[i8; L]>>,
 {
-    message_3::<_, Args3, Args5, _, _, _, _, _, _>(
+    message_3::<Args3, Args5, _, _, _, _, _, _>(
         ret,
         TorqueMessageKind::Error,
         args,
@@ -4869,64 +4122,45 @@ pub unsafe fn error_3<
     );
 }
 
-pub unsafe fn error_with_8_args<
-    Args0: Copy,
-    Args1: Copy,
-    Args3: Copy,
-    Args5: Copy,
-    Args7: Copy,
-    T: Copy,
-    U: Copy,
-    V: Copy,
->(
-    ret: *mut MessageBuilder,
-    args: Args0,
-    args_2: Args1,
-    args_3: *const T,
-    args_4: Args3,
-    args_5: *const U,
-    args_6: Args5,
-    args_7: *const V,
-    args_8: Args7,
+pub unsafe fn error_with_8_args<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>(
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<T>,
+    args_2: Ptr<U>,
+    args_3: Ptr<V>,
+    args_4: Ptr<W>,
+    args_5: Ptr<X>,
+    args_6: Ptr<Y>,
+    args_7: Ptr<Z>,
+    args_8: Ptr<T2>,
 ) where
-    *mut string: ToStringWith7Args<Args0, Args1, T, Args3, U, Args5, V, Args7, *const T, *const U, *const V>,
+    Ptr<string>:
+        ToStringWith7Args<T, U, V, W, X, Y, Z, T2, Ptr<T>, Ptr<U>, Ptr<V>, Ptr<W>, Ptr<X>, Ptr<Y>, Ptr<Z>, Ptr<T2>>,
 {
     message_with_8_args(ret, TorqueMessageKind::Error, args, args_2, args_3, args_4, args_5, args_6, args_7, args_8);
 }
 
 pub unsafe fn error_type<
-    Args1: Copy,
     Args5: Copy,
     const N: usize,
+    T: Copy,
     const M: usize,
     const K: usize,
-    T: Copy,
+    U: Copy,
     const L: usize,
 >(
-    ret: *mut MessageBuilder,
-    args: *const [i8; N],
-    args_2: Args1,
-    args_3: *const [i8; M],
-    args_4: *const Type,
-    args_5: *const [i8; K],
-    args_6: *mut T,
-    args_7: *const [i8; L],
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<Type>,
+    args_5: Ptr<[i8; K]>,
+    args_6: Ptr<U>,
+    args_7: Ptr<[i8; L]>,
 ) where
-    *mut string: ToStringWith6ArgsType<
-            N,
-            Args1,
-            M,
-            K,
-            T,
-            L,
-            *const [i8; N],
-            *const [i8; M],
-            *const [i8; K],
-            Args5,
-            *const [i8; L],
-        >,
+    Ptr<string>:
+        ToStringWith6ArgsType<N, T, M, K, U, L, Ptr<[i8; N]>, Ptr<T>, Ptr<[i8; M]>, Ptr<[i8; K]>, Args5, Ptr<[i8; L]>>,
 {
-    rt::ok!(message_type::<_, Args5, _, _, _, _, _>(
+    rt::ok!(message_type::<Args5, _, _, _, _, _, _>(
         ret,
         TorqueMessageKind::Error,
         args,
@@ -4940,15 +4174,15 @@ pub unsafe fn error_type<
 }
 
 pub unsafe fn error_type_2(
-    ret: *mut MessageBuilder,
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 3],
-    args_4: *mut string_view,
-    args_5: *const [i8; 38],
-    args_6: *const Type,
-    args_7: *const [i8; 5],
-    args_8: *mut string_view,
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<[i8; 7]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 3]>,
+    args_4: Ptr<string_view>,
+    args_5: Ptr<[i8; 38]>,
+    args_6: Ptr<Type>,
+    args_7: Ptr<[i8; 5]>,
+    args_8: Ptr<string_view>,
 ) {
     rt::ok!(message_type_2(
         ret,
@@ -4964,35 +4198,35 @@ pub unsafe fn error_type_2(
     ));
 }
 
-pub unsafe fn lint_2<const N: usize>(ret: *mut MessageBuilder, args: *const [i8; N]) {
-    message_with_arg::<*const [i8; N], _>(ret, TorqueMessageKind::Lint, args);
+pub unsafe fn lint_2<const N: usize>(ret: Ptr<MessageBuilder>, args: Ptr<[i8; N]>) {
+    message_with_arg::<Ptr<[i8; N]>, _>(ret, TorqueMessageKind::Lint, args);
 }
 
-pub unsafe fn lint_3<Args1: Copy, Args2: Copy, const N: usize>(
-    ret: *mut MessageBuilder,
-    args: *const [i8; N],
-    args_2: Args1,
-    args_3: Args2,
+pub unsafe fn lint_3<const N: usize, T: Copy>(
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<T>,
 ) where
-    *mut string: ToStringWith2Args<N, Args1, Args2, *const [i8; N], Args1>,
+    Ptr<string>: ToStringWith2Args<N, string, T, Ptr<[i8; N]>, Ptr<string>, Ptr<T>>,
 {
-    message::<Args1, _, _, _>(ret, TorqueMessageKind::Lint, args, args_2, args_3);
+    message::<Ptr<string>, N, string, T>(ret, TorqueMessageKind::Lint, args, args_2, args_3);
 }
 
-pub unsafe fn lint<const N: usize>(ret: *mut MessageBuilder, args: *const [i8; N], args_2: *mut string) {
-    message_2::<*mut string, _, _>(ret, TorqueMessageKind::Lint, args, args_2);
+pub unsafe fn lint<const N: usize>(ret: Ptr<MessageBuilder>, args: Ptr<[i8; N]>, args_2: Ptr<string>) {
+    message_2::<Ptr<string>, _, _>(ret, TorqueMessageKind::Lint, args, args_2);
 }
 
 pub unsafe fn lint_string(
-    ret: *mut MessageBuilder,
-    args: *const string,
-    args_2: *const [i8; 3],
-    args_3: *const string,
-    args_4: *const [i8; 20],
-    args_5: *const string,
-    args_6: *const [i8; 21],
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<string>,
+    args_2: Ptr<[i8; 3]>,
+    args_3: Ptr<string>,
+    args_4: Ptr<[i8; 20]>,
+    args_5: Ptr<string>,
+    args_6: Ptr<[i8; 21]>,
 ) {
-    message_with_6_args::<_, _, *const [i8; 20], _, *const [i8; 21], _, _, _>(
+    message_with_6_args::<Ptr<[i8; 20]>, Ptr<[i8; 21]>, _, _, _, _, _, _>(
         ret,
         TorqueMessageKind::Lint,
         args,
@@ -5005,143 +4239,123 @@ pub unsafe fn lint_string(
 }
 
 pub unsafe fn lint_string_basic_string<const N: usize>(
-    ret: *mut MessageBuilder,
-    args: *mut string,
-    args_2: *const [i8; 2],
-    args_3: *const string,
-    args_4: *const [i8; N],
+    ret: Ptr<MessageBuilder>,
+    args: Ptr<string>,
+    args_2: Ptr<[i8; 2]>,
+    args_3: Ptr<string>,
+    args_4: Ptr<[i8; N]>,
 ) {
-    message_with_4_args::<string, _, _, *const [i8; N], _, _>(
-        ret,
-        TorqueMessageKind::Lint,
-        args,
-        args_2,
-        args_3,
-        args_4,
-    );
+    message_with_4_args::<string, Ptr<[i8; N]>, _, _, _, _>(ret, TorqueMessageKind::Lint, args, args_2, args_3, args_4);
 }
 
-pub unsafe fn report_error_with_arg<Args0: Copy, T: Copy>(args: T)
+pub unsafe fn report_error_with_arg<Args0: Copy, T: Copy>(args: Ptr<T>)
 where
-    *mut string: ToString<T, Args0>,
+    Ptr<string>: ToString<T, Args0>,
 {
     rt::temp!(t, MessageBuilder);
     {
-        MessageBuilder::throw({
+        ({
             error_with_arg::<Args0, _>(t.p(), args);
             t.live()
-        });
+        })
+        .throw();
         return rt::nothing();
     }
 }
 
-pub unsafe fn report_error_4<Args1: Copy, Args3: Copy, const N: usize, const M: usize, T: Copy>(
-    args: *const [i8; N],
-    args_2: Args1,
-    args_3: *const [i8; M],
-    args_4: T,
+pub unsafe fn report_error_3<Args3: Copy, const N: usize, T: Copy, const M: usize, U: Copy>(
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<U>,
 ) where
-    *mut string: ToStringWith3Args<*const [i8; N], Args1, *const [i8; M], T, *const [i8; N], Args3>,
+    Ptr<string>: ToStringWith3Args<[i8; N], T, [i8; M], U, Ptr<[i8; N]>, Ptr<T>, Ptr<[i8; M]>, Args3>,
 {
     rt::temp!(t, MessageBuilder);
     {
-        MessageBuilder::throw({
-            error_with_4_args::<_, _, _, Args3, _>(t.p(), args, args_2, args_3, args_4);
+        ({
+            error_with_4_args::<Args3, _, _, _, _>(t.p(), args, args_2, args_3, args_4);
             t.live()
-        });
+        })
+        .throw();
         return rt::nothing();
     }
 }
 
-pub unsafe fn report_error_with_6_args<Args0: Copy, Args1: Copy, Args4: Copy, Args5: Copy, T: Copy, U: Copy, V: Copy>(
-    args: Args0,
-    args_2: Args1,
-    args_3: *const T,
-    args_4: *const U,
-    args_5: Args4,
-    args_6: V,
+pub unsafe fn report_error_with_6_args<Args5: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+    args: Ptr<T>,
+    args_2: Ptr<U>,
+    args_3: Ptr<V>,
+    args_4: Ptr<W>,
+    args_5: Ptr<X>,
+    args_6: Ptr<Y>,
 ) where
-    *mut string: ToStringWith5Args<Args0, Args1, T, *const U, Args4, V, *const T, *const U, Args5>,
+    Ptr<string>: ToStringWith5Args<T, U, V, W, X, Y, Ptr<T>, Ptr<U>, Ptr<V>, Ptr<W>, Ptr<X>, Args5>,
 {
     rt::temp!(t, MessageBuilder);
     {
-        MessageBuilder::throw({
-            error_with_6_args::<_, _, *const U, _, Args5, _, _, _>(t.p(), args, args_2, args_3, args_4, args_5, args_6);
+        ({
+            error_with_6_args::<Ptr<W>, Args5, _, _, _, _, _, _>(t.p(), args, args_2, args_3, args_4, args_5, args_6);
             t.live()
-        });
+        })
+        .throw();
         return rt::nothing();
     }
 }
 
-pub unsafe fn report_error_with_2_args<T: Copy, U: Copy>(args: *const T, args_2: *const U)
+pub unsafe fn report_error_with_2_args<T: Copy, U: Copy>(args: Ptr<T>, args_2: Ptr<U>)
 where
-    *mut string: ToStringWithArgs<T, U, *const T, *const U>,
+    Ptr<string>: ToStringWithArgs<T, U, Ptr<T>, Ptr<U>>,
 {
     rt::temp!(t, MessageBuilder);
     {
-        MessageBuilder::throw({
+        ({
             rt::ok!(error_with_2_args(t.p(), args, args_2));
             t.live()
-        });
+        })
+        .throw();
         return rt::nothing();
     }
 }
 
-pub unsafe fn report_error_2<Args1: Copy, const N: usize, T: Copy>(args: *const [i8; N], args_2: T)
+pub unsafe fn report_error_4<Args1: Copy, const N: usize, T: Copy>(args: Ptr<[i8; N]>, args_2: Ptr<T>)
 where
-    *mut string: ToStringWithArgsString<N, T, *const [i8; N], Args1>,
+    Ptr<string>: ToStringWithArgsString<N, T, Ptr<[i8; N]>, Args1>,
 {
     rt::temp!(t, MessageBuilder);
     {
-        MessageBuilder::throw({
+        ({
             error_2::<Args1, _, _>(t.p(), args, args_2);
             t.live()
-        });
+        })
+        .throw();
         return rt::nothing();
     }
 }
 
-pub unsafe fn report_error_3<
-    Args1: Copy,
-    Args5: Copy,
-    const N: usize,
-    const M: usize,
-    T: Copy,
-    const K: usize,
-    U: Copy,
->(
-    args: *const [i8; N],
-    args_2: Args1,
-    args_3: *const [i8; M],
-    args_4: *const T,
-    args_5: *const [i8; K],
-    args_6: U,
+pub unsafe fn report_error_2<Args5: Copy, const N: usize, T: Copy, const M: usize, U: Copy, const K: usize, V: Copy>(
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<U>,
+    args_5: Ptr<[i8; K]>,
+    args_6: Ptr<V>,
 ) where
-    *mut string: ToStringWith5ArgsIsize<
-            N,
-            Args1,
-            M,
-            *const T,
-            K,
-            U,
-            *const [i8; N],
-            *const [i8; M],
-            *const T,
-            *const [i8; K],
-            Args5,
-        >,
+    Ptr<string>:
+        ToStringWith5ArgsIsize<N, T, M, U, K, V, Ptr<[i8; N]>, Ptr<T>, Ptr<[i8; M]>, Ptr<U>, Ptr<[i8; K]>, Args5>,
 {
     rt::temp!(t, MessageBuilder);
     {
-        MessageBuilder::throw({
-            rt::ok!(error_i8::<_, *const T, Args5, _, _, _, _, _>(t.p(), args, args_2, args_3, args_4, args_5, args_6));
+        ({
+            rt::ok!(error_i8::<Ptr<U>, Args5, _, _, _, _, _, _>(t.p(), args, args_2, args_3, args_4, args_5, args_6));
             t.live()
-        });
+        })
+        .throw();
         return rt::nothing();
     }
 }
 
-pub unsafe fn report_error_usize_ref<
+pub unsafe fn report_error_usize<
     const N: usize,
     const M: usize,
     T: Copy,
@@ -5150,37 +4364,37 @@ pub unsafe fn report_error_usize_ref<
     U: Copy,
     const N2: usize,
 >(
-    args: *const [i8; N],
-    args_2: *const string,
-    args_3: *const [i8; M],
-    args_4: *const T,
-    args_5: *const [i8; K],
-    args_6: *mut usize,
-    args_7: *const [i8; L],
-    args_8: *const U,
-    args_9: *const [i8; N2],
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<T>,
+    args_5: Ptr<[i8; K]>,
+    args_6: Ptr<usize>,
+    args_7: Ptr<[i8; L]>,
+    args_8: Ptr<U>,
+    args_9: Ptr<[i8; N2]>,
 ) where
-    *mut string: ToStringWith8Args<
+    Ptr<string>: ToStringWith8Args<
             N,
             M,
             T,
             K,
             L,
-            *const U,
+            U,
             N2,
-            *const [i8; N],
-            *const [i8; M],
-            *const T,
-            *const [i8; K],
-            *const [i8; L],
-            *const U,
-            *const [i8; N2],
+            Ptr<[i8; N]>,
+            Ptr<[i8; M]>,
+            Ptr<T>,
+            Ptr<[i8; K]>,
+            Ptr<[i8; L]>,
+            Ptr<U>,
+            Ptr<[i8; N2]>,
         >,
 {
     rt::temp!(t, MessageBuilder);
     {
-        MessageBuilder::throw({
-            error_usize::<*const U, _, _, _, _, _, _, _>(
+        ({
+            error_usize::<Ptr<U>, _, _, _, _, _, _, _>(
                 t.p(),
                 args,
                 args_2,
@@ -5193,24 +4407,44 @@ pub unsafe fn report_error_usize_ref<
                 args_9,
             );
             t.live()
-        });
+        })
+        .throw();
         return rt::nothing();
     }
 }
 
 pub unsafe fn report_error<Args1: Copy, const N: usize, T: Copy, const M: usize>(
-    args: *const [i8; N],
-    args_2: T,
-    args_3: *const [i8; M],
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<[i8; M]>,
 ) where
-    *mut string: ToStringWith2Args<N, T, *const [i8; M], *const [i8; N], Args1>,
+    Ptr<string>: ToStringWith2Args<N, T, [i8; M], Ptr<[i8; N]>, Args1, Ptr<[i8; M]>>,
 {
     rt::temp!(t, MessageBuilder);
     {
-        MessageBuilder::throw({
+        ({
             error::<Args1, _, _, _>(t.p(), args, args_2, args_3);
             t.live()
-        });
+        })
+        .throw();
+        return rt::nothing();
+    }
+}
+
+pub unsafe fn report_error_i32(
+    args: Ptr<[i8; 13]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 40]>,
+    args_4: Ptr<i32>,
+    args_5: Ptr<[i8; 2]>,
+) {
+    rt::temp!(t, MessageBuilder);
+    {
+        ({
+            error_i8_4(t.p(), args, args_2, args_3, args_4, args_5);
+            t.live()
+        })
+        .throw();
         return rt::nothing();
     }
 }
@@ -5224,40 +4458,41 @@ pub unsafe fn report_error_i8<
     U: Copy,
     const K: usize,
 >(
-    args: *const [i8; N],
-    args_2: T,
-    args_3: *const [i8; M],
-    args_4: U,
-    args_5: *const [i8; K],
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<U>,
+    args_5: Ptr<[i8; K]>,
 ) where
-    *mut string: ToStringWith4Args<N, T, M, U, K, *const [i8; N], Args1, *const [i8; M], Args3, *const [i8; K]>,
+    Ptr<string>: ToStringWith4Args<N, T, M, U, K, Ptr<[i8; N]>, Args1, Ptr<[i8; M]>, Args3, Ptr<[i8; K]>>,
 {
     rt::temp!(t, MessageBuilder);
     {
-        MessageBuilder::throw({
+        ({
             error_i8_2::<Args1, Args3, _, _, _, _, _>(t.p(), args, args_2, args_3, args_4, args_5);
             t.live()
-        });
+        })
+        .throw();
         return rt::nothing();
     }
 }
 
 pub unsafe fn report_error_string(
-    args: *const [i8; 14],
-    args_2: *const string,
-    args_3: *const [i8; 14],
-    args_4: *const string,
-    args_5: *const [i8; 48],
-    args_6: *mut string,
-    args_7: *const [i8; 21],
-    args_8: *mut string,
-    args_9: *const string,
-    args_10: *const [i8; 2],
+    args: Ptr<[i8; 14]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 14]>,
+    args_4: Ptr<string>,
+    args_5: Ptr<[i8; 48]>,
+    args_6: Ptr<string>,
+    args_7: Ptr<[i8; 21]>,
+    args_8: Ptr<string>,
+    args_9: Ptr<string>,
+    args_10: Ptr<[i8; 2]>,
 ) {
     rt::temp!(t, MessageBuilder);
     {
-        MessageBuilder::throw({
-            error_ref::<*const string, string, *const [i8; 2], _, _, _, _, _, _, _, _>(
+        ({
+            error_ref::<Ptr<string>, string, Ptr<[i8; 2]>, _, _, _, _, _, _, _>(
                 t.p(),
                 args,
                 args_2,
@@ -5271,128 +4506,127 @@ pub unsafe fn report_error_string(
                 args_10,
             );
             t.live()
-        });
+        })
+        .throw();
         return rt::nothing();
     }
 }
 
-pub unsafe fn report_error_type<Args1: Copy, const N: usize, const M: usize>(
-    args: *const [i8; N],
-    args_2: Args1,
-    args_3: *const [i8; M],
-    args_4: *const Type,
+pub unsafe fn report_error_type<const N: usize, T: Copy, const M: usize>(
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<Type>,
 ) where
-    *mut string: ToStringWith3ArgsType<N, Args1, M, *const [i8; N], *const [i8; M]>,
+    Ptr<string>: ToStringWith3ArgsType<N, T, M, Ptr<[i8; N]>, Ptr<T>, Ptr<[i8; M]>>,
 {
     rt::temp!(t, MessageBuilder);
     {
-        MessageBuilder::throw({
+        ({
             rt::ok!(error_4(t.p(), args, args_2, args_3, args_4));
             t.live()
-        });
+        })
+        .throw();
         return rt::nothing();
     }
 }
 
-pub unsafe fn report_error_i8_2<Args1: Copy, const N: usize, const M: usize, T: Copy>(
-    args: *const [i8; N],
-    args_2: Args1,
-    args_3: *const [i8; M],
-    args_4: *const T,
-    args_5: *const [i8; 2],
+pub unsafe fn report_error_i8_2<const N: usize, const M: usize, T: Copy>(
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; M]>,
+    args_4: Ptr<T>,
+    args_5: Ptr<[i8; 2]>,
 ) where
-    *mut string: ToStringWith4ArgsMut<N, Args1, M, T, *const [i8; N], *const [i8; M], *const T>,
+    Ptr<ostream>: OpShl<T>,
 {
     rt::temp!(t, MessageBuilder);
     {
-        MessageBuilder::throw({
+        ({
             rt::ok!(error_i8_3(t.p(), args, args_2, args_3, args_4, args_5));
             t.live()
-        });
+        })
+        .throw();
         return rt::nothing();
     }
 }
 
-pub unsafe fn report_error_i8_i8<const N: usize, T: Copy, const M: usize>(
-    args: *const [i8; N],
-    args_2: *const T,
-    args_3: *const [i8; M],
+pub unsafe fn report_error_i8_3<const N: usize, T: Copy, const M: usize>(
+    args: Ptr<[i8; N]>,
+    args_2: Ptr<T>,
+    args_3: Ptr<[i8; M]>,
 ) where
-    *mut string: ToStringWith2ArgsType<N, T, M, *const [i8; N], *const T, *const [i8; M]>,
+    Ptr<string>: ToStringWith2ArgsType<N, T, M, Ptr<[i8; N]>, Ptr<T>, Ptr<[i8; M]>>,
 {
     rt::temp!(t, MessageBuilder);
     {
-        MessageBuilder::throw({
+        ({
             rt::ok!(error_i8_i8(t.p(), args, args_2, args_3));
             t.live()
-        });
+        })
+        .throw();
         return rt::nothing();
     }
 }
 
-pub unsafe fn report_error_with_8_args<
-    Args0: Copy,
-    Args1: Copy,
-    Args7: Copy,
-    T: Copy,
-    U: Copy,
-    V: Copy,
-    W: Copy,
-    X: Copy,
->(
-    args: Args0,
-    args_2: Args1,
-    args_3: *const T,
-    args_4: *const U,
-    args_5: *const V,
-    args_6: *const W,
-    args_7: *const X,
-    args_8: Args7,
+pub unsafe fn report_error_with_8_args<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy>(
+    args: Ptr<T>,
+    args_2: Ptr<U>,
+    args_3: Ptr<V>,
+    args_4: Ptr<W>,
+    args_5: Ptr<X>,
+    args_6: Ptr<Y>,
+    args_7: Ptr<Z>,
+    args_8: Ptr<T2>,
 ) where
-    *mut string: ToStringWith7Args<Args0, Args1, T, *const U, V, *const W, X, Args7, *const T, *const V, *const X>,
+    Ptr<string>:
+        ToStringWith7Args<T, U, V, W, X, Y, Z, T2, Ptr<T>, Ptr<U>, Ptr<V>, Ptr<W>, Ptr<X>, Ptr<Y>, Ptr<Z>, Ptr<T2>>,
 {
     rt::temp!(t, MessageBuilder);
     {
-        MessageBuilder::throw({
+        ({
             error_with_8_args(t.p(), args, args_2, args_3, args_4, args_5, args_6, args_7, args_8);
             t.live()
-        });
+        })
+        .throw();
         return rt::nothing();
     }
 }
 
-pub unsafe fn report_error_usize(
-    args: *const [i8; 45],
-    args_2: *const Type,
-    args_3: *const [i8; 21],
-    args_4: *const Type,
-    args_5: *const [i8; 16],
-    args_6: *mut usize,
-    args_7: *const [i8; 2],
+pub unsafe fn report_error_type_type(
+    args: Ptr<[i8; 45]>,
+    args_2: Ptr<Type>,
+    args_3: Ptr<[i8; 21]>,
+    args_4: Ptr<Type>,
+    args_5: Ptr<[i8; 16]>,
+    args_6: Ptr<usize>,
+    args_7: Ptr<[i8; 2]>,
 ) {
     rt::temp!(t, MessageBuilder);
     {
-        MessageBuilder::throw({
-            rt::ok!(error_type::<_, usize, _, _, _, _, _>(t.p(), args, args_2, args_3, args_4, args_5, args_6, args_7));
+        ({
+            rt::ok!(error_type::<usize, _, _, _, _, _, _>(t.p(), args, args_2, args_3, args_4, args_5, args_6, args_7));
             t.live()
-        });
+        })
+        .throw();
         return rt::nothing();
     }
 }
 
-pub unsafe fn report_error_i8_type_vector(
-    args: *const [i8; 7],
-    args_2: *const string,
-    args_3: *const [i8; 57],
-    args_4: *mut TypeVector,
-    args_5: *const [i8; 2],
+pub unsafe fn report_error_type_vector(
+    args: Ptr<[i8; 7]>,
+    args_2: Ptr<string>,
+    args_3: Ptr<[i8; 57]>,
+    args_4: Ptr<TypeVector>,
+    args_5: Ptr<[i8; 2]>,
 ) -> ! {
     rt::temp!(t, MessageBuilder);
     {
-        MessageBuilder::throw({
-            error_i8_2::<*const string, *mut TypeVector, _, _, _, _, _>(t.p(), args, args_2, args_3, args_4, args_5);
+        ({
+            error_i8_2::<Ptr<string>, Ptr<TypeVector>, _, _, _, _, _>(t.p(), args, args_2, args_3, args_4, args_5);
             t.live()
-        });
+        })
+        .throw();
         return rt::nothing();
     }
 }
@@ -5406,104 +4640,90 @@ pub struct Deduplicator<T> {
 
 impl<T: Copy> Deduplicator<T> {
     #[inline]
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.storage.construct_move(other.storage.p()); }
+
+    #[inline]
     pub unsafe fn new() -> Self { Self { storage: unordered_set::new(), _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        unordered_set::<T, hash<T>, equal_to<T>, allocator<T>, __hash_table<T, hash<T>, equal_to<T>>>::construct_move(
-            &raw mut (*this).storage,
-            &raw mut (*other).storage,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
-        T: Dtor<(), (), (), 0, 0, 0>,
+        Ptr<T>: DestroyAt<()>,
     {
-        unordered_set::<T, hash<T>, equal_to<T>, allocator<T>, __hash_table<T, hash<T>, equal_to<T>>>::destroy_4(
-            &raw mut (*this).storage,
-        );
+        self.storage.destroy_4();
     }
-}
 
-impl Deduplicator<BuiltinPointerType> {
     #[inline]
-    pub unsafe fn add(this: *mut Self, x: *mut BuiltinPointerType) -> *const BuiltinPointerType {
-        UnorderedSetBuiltinPointerType::insert_move(&raw mut (*this).storage, x).first.deref()
-    }
-}
-
-impl Deduplicator<UnionType> {
-    #[inline]
-    pub unsafe fn add(this: *mut Self, x: *mut UnionType) -> *const UnionType {
-        UnorderedSetUnionType::insert_move(&raw mut (*this).storage, x).first.deref()
+    pub unsafe fn add(&self, x: Ptr<T>) -> Ptr<T>
+    where
+        unique_ptr_2<__hash_node<T, T>, __hash_node_destructor<allocator<__hash_node<T, T>>>>: rt::Destroy,
+        Ptr<T>: HashValueWithValue + ConstructAtJsonObject<Ptr<T>, T>,
+        equal_to<T>: CallBuiltinPointerType<T>,
+    {
+        self.storage.insert_2(x).first.deref()
     }
 }
 
 impl<T: Copy> rt::Destroy for Deduplicator<T>
 where
-    T: Dtor<(), (), (), 0, 0, 0>,
+    Ptr<T>: DestroyAt<()>,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Deduplicator<T>) { Deduplicator::<T>::destroy(this) }
+    unsafe fn destroy(this: *mut Deduplicator<T>) { Deduplicator::<T>::destroy(&*this) }
 }
 
-pub unsafe fn dereference_if_pointer(x: *const Type) -> *const Type { x }
+pub unsafe fn dereference_if_pointer(x: Ptr<Type>) -> Ptr<Type> { x }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ListPrintAdaptor<T, L> {
-    pub list: *const T,
-    pub separator: *const string,
+    pub list: Ptr<T>,
+    pub separator: Ptr<string>,
     pub transformer: L,
 }
 
 pub type ListPrintAdaptorEmitBlockWithDeclarationsClosure =
-    ListPrintAdaptor<vector<string, allocator<string>>, *mut EmitBlockWithDeclarationsClosure>;
+    ListPrintAdaptor<vector<string, allocator<string>>, Ptr<EmitBlockWithDeclarationsClosure>>;
 
 pub type ListPrintAdaptorPrintListClosure =
     ListPrintAdaptor<vector<string, allocator<string>>, PrintListClosure<vector<string, allocator<string>>>>;
 
 pub type ListPrintAdaptorPrintCallCsaMacroAndBranchInstructionClosure =
-    ListPrintAdaptor<vector<*mut Block, allocator<*mut Block>>, *mut PrintCallCsaMacroAndBranchInstructionClosure>;
+    ListPrintAdaptor<vector<Ptr<Block>, allocator<Ptr<Block>>>, Ptr<PrintCallCsaMacroAndBranchInstructionClosure>>;
 
 #[inline]
 pub unsafe fn print_type_vector_3(
-    os: *mut ostream,
-    l: *const ListPrintAdaptor<TypeVector, PrintListClosure<TypeVector>>,
-) -> *mut ostream {
+    os: Ptr<ostream>,
+    l: Ptr<ListPrintAdaptor<TypeVector, PrintListClosure<TypeVector>>>,
+) -> Ptr<ostream> {
     let mut first = true;
-    for e in rt::each(TypeVector::begin((*l).list).__i, TypeVector::end((*l).list).__i) {
+    for e in rt::each(l.list.begin().__i, l.list.end().__i) {
         if first {
             first = false;
         } else {
-            print_string(os, (*l).separator);
+            print_string(os, l.separator);
         }
-        rt::ok!(print_type(
-            os,
-            dereference_if_pointer(PrintListClosure::<TypeVector>::call(&raw const (*l).transformer, *e))
-        ));
+        rt::ok!(print_type(os, dereference_if_pointer(l.transformer.call(*e))));
     }
     os
 }
 
 #[inline]
 pub unsafe fn print_generic_parameters(
-    os: *mut ostream,
-    l: *const ListPrintAdaptor<GenericParameters, *mut PrintGenericCallableClosure>,
-) -> *mut ostream {
+    os: Ptr<ostream>,
+    l: Ptr<ListPrintAdaptor<GenericParameters, Ptr<PrintGenericCallableClosure>>>,
+) -> Ptr<ostream> {
     let mut first = true;
-    for e in rt::each(GenericParameters::begin((*l).list).__i, GenericParameters::end((*l).list).__i) {
+    for e in rt::each(l.list.begin().__i, l.list.end().__i) {
         if first {
             first = false;
         } else {
-            print_string(os, (*l).separator);
+            print_string(os, l.separator);
         }
         {
             rt::temp!(t, string);
             print_string(os, {
-                PrintGenericCallableClosure::call(t.p(), (*l).transformer, e);
+                l.transformer.call(t.p(), e);
                 t.live()
             });
         }
@@ -5513,20 +4733,20 @@ pub unsafe fn print_generic_parameters(
 
 #[inline]
 pub unsafe fn print_type_vector(
-    os: *mut ostream,
-    l: *const ListPrintAdaptor<TypeVector, Option<unsafe fn(*mut string, *const Type)>>,
-) -> *mut ostream {
+    os: Ptr<ostream>,
+    l: Ptr<ListPrintAdaptor<TypeVector, Option<unsafe fn(*mut string, *const Type)>>>,
+) -> Ptr<ostream> {
     let mut first = true;
-    for e in rt::each(TypeVector::begin((*l).list).__i, TypeVector::end((*l).list).__i) {
+    for e in rt::each(l.list.begin().__i, l.list.end().__i) {
         if first {
             first = false;
         } else {
-            print_string(os, (*l).separator);
+            print_string(os, l.separator);
         }
         {
             rt::temp!(t, string);
             print_string(os, {
-                rt::ok!(rt::known((*l).transformer)(t.p(), *e));
+                rt::ok!(rt::known(l.transformer)(t.p().raw(), (*e).raw()));
                 t.live()
             });
         }
@@ -5536,51 +4756,51 @@ pub unsafe fn print_type_vector(
 
 #[inline]
 pub unsafe fn print_block(
-    os: *mut ostream,
-    l: *const ListPrintAdaptorPrintCallCsaMacroAndBranchInstructionClosure,
-) -> *mut ostream {
+    os: Ptr<ostream>,
+    l: Ptr<ListPrintAdaptorPrintCallCsaMacroAndBranchInstructionClosure>,
+) -> Ptr<ostream> {
     let mut first = true;
-    for e in rt::each(vector::begin((*l).list).__i, vector::end((*l).list).__i) {
+    for e in rt::each(l.list.begin().__i, l.list.end().__i) {
         if first {
             first = false;
         } else {
-            print_string(os, (*l).separator);
+            print_string(os, l.separator);
         }
-        ostream::shl_usize(os, PrintCallCsaMacroAndBranchInstructionClosure::call((*l).transformer, *e));
+        os.shl_usize(l.transformer.call(*e));
     }
     os
 }
 
 #[inline]
 pub unsafe fn print_type_vector_2(
-    os: *mut ostream,
-    l: *const ListPrintAdaptor<TypeVector, *mut PrintCallIntrinsicInstructionClosure>,
-) -> *mut ostream {
+    os: Ptr<ostream>,
+    l: Ptr<ListPrintAdaptor<TypeVector, Ptr<PrintCallIntrinsicInstructionClosure>>>,
+) -> Ptr<ostream> {
     let mut first = true;
-    for e in rt::each(TypeVector::begin((*l).list).__i, TypeVector::end((*l).list).__i) {
+    for e in rt::each(l.list.begin().__i, l.list.end().__i) {
         if first {
             first = false;
         } else {
-            print_string(os, (*l).separator);
+            print_string(os, l.separator);
         }
-        rt::ok!(print_type(os, PrintCallIntrinsicInstructionClosure::call((*l).transformer, *e)));
+        rt::ok!(print_type(os, l.transformer.call(*e)));
     }
     os
 }
 
 #[inline]
-pub unsafe fn print_string_vector(os: *mut ostream, l: *const ListPrintAdaptorPrintListClosure) -> *mut ostream {
+pub unsafe fn print_string_vector(os: Ptr<ostream>, l: Ptr<ListPrintAdaptorPrintListClosure>) -> Ptr<ostream> {
     let mut first = true;
-    for e in rt::each(vector::begin((*l).list).__i, vector::end((*l).list).__i) {
+    for e in rt::each(l.list.begin().__i, l.list.end().__i) {
         if first {
             first = false;
         } else {
-            print_string(os, (*l).separator);
+            print_string(os, l.separator);
         }
         {
             rt::temp!(t, string);
             print_string(os, {
-                PrintListClosure::<vector<string, allocator<string>>>::call(t.p(), &raw const (*l).transformer, e);
+                l.transformer.call(t.p(), e);
                 t.live()
             });
         }
@@ -5590,20 +4810,20 @@ pub unsafe fn print_string_vector(os: *mut ostream, l: *const ListPrintAdaptorPr
 
 #[inline]
 pub unsafe fn print_string_vector_2(
-    os: *mut ostream,
-    l: *const ListPrintAdaptorEmitBlockWithDeclarationsClosure,
-) -> *mut ostream {
+    os: Ptr<ostream>,
+    l: Ptr<ListPrintAdaptorEmitBlockWithDeclarationsClosure>,
+) -> Ptr<ostream> {
     let mut first = true;
-    for e in rt::each(vector::begin((*l).list).__i, vector::end((*l).list).__i) {
+    for e in rt::each(l.list.begin().__i, l.list.end().__i) {
         if first {
             first = false;
         } else {
-            print_string(os, (*l).separator);
+            print_string(os, l.separator);
         }
         {
             rt::temp!(t, string);
             print_string(os, {
-                EmitBlockWithDeclarationsClosure::call(t.p(), (*l).transformer, e);
+                l.transformer.call(t.p(), e);
                 t.live()
             });
         }
@@ -5613,20 +4833,20 @@ pub unsafe fn print_string_vector_2(
 
 #[inline]
 pub unsafe fn print_string_pair(
-    os: *mut ostream,
-    l: *const ListPrintAdaptor<VectorStringPairString, *mut WriteFunctionHeadClosure>,
-) -> *mut ostream {
+    os: Ptr<ostream>,
+    l: Ptr<ListPrintAdaptor<VectorStringPairString, Ptr<WriteFunctionHeadClosure>>>,
+) -> Ptr<ostream> {
     let mut first = true;
-    for e in rt::each(VectorStringPairString::begin((*l).list).__i, VectorStringPairString::end((*l).list).__i) {
+    for e in rt::each(l.list.begin().__i, l.list.end().__i) {
         if first {
             first = false;
         } else {
-            print_string(os, (*l).separator);
+            print_string(os, l.separator);
         }
         {
             rt::temp!(t, string);
             print_string(os, {
-                WriteFunctionHeadClosure::call(t.p(), (*l).transformer, e);
+                l.transformer.call(t.p(), e);
                 t.live()
             });
         }
@@ -5634,16 +4854,16 @@ pub unsafe fn print_string_pair(
     os
 }
 
-rt::forward!(*mut ostream as OpShl<GenericParameter, PrintGenericCallableClosure, GenericParameters, *mut PrintGenericCallableClosure>: op_shl(os: Self, l: *const ListPrintAdaptor<GenericParameters, *mut PrintGenericCallableClosure>) -> Self = print_generic_parameters);
-rt::forward!(*mut ostream as PrintTypeVector<Option<unsafe fn(*mut string, *const Type)>>: print_type_vector(os: Self, l: *const ListPrintAdaptor<TypeVector, Option<unsafe fn(*mut string, *const Type)>>) -> Self = print_type_vector);
-rt::forward!(*mut ostream as OpShl<*mut Block, PrintCallCsaMacroAndBranchInstructionClosure, vector<*mut Block, allocator<*mut Block>>, *mut PrintCallCsaMacroAndBranchInstructionClosure>: op_shl(os: Self, l: *const ListPrintAdaptorPrintCallCsaMacroAndBranchInstructionClosure) -> Self = print_block);
-rt::forward!(*mut ostream as PrintTypeVector<*mut PrintCallIntrinsicInstructionClosure>: print_type_vector(os: Self, l: *const ListPrintAdaptor<TypeVector, *mut PrintCallIntrinsicInstructionClosure>) -> Self = print_type_vector_2);
-rt::forward!(*mut ostream as OpShl<string, EmitBlockWithDeclarationsClosure, vector<string, allocator<string>>, *mut EmitBlockWithDeclarationsClosure>: op_shl(os: Self, l: *const ListPrintAdaptorEmitBlockWithDeclarationsClosure) -> Self = print_string_vector_2);
-rt::forward!(*mut ostream as OpShl<pair<string, string>, WriteFunctionHeadClosure, VectorStringPairString, *mut WriteFunctionHeadClosure>: op_shl(os: Self, l: *const ListPrintAdaptor<VectorStringPairString, *mut WriteFunctionHeadClosure>) -> Self = print_string_pair);
+rt::forward!(Ptr<ostream> as OpShlWithValue<GenericParameter, PrintGenericCallableClosure, GenericParameters, Ptr<PrintGenericCallableClosure>>: op_shl(os: Self, l: Ptr<ListPrintAdaptor<GenericParameters, Ptr<PrintGenericCallableClosure>>>) -> Self = print_generic_parameters);
+rt::forward!(Ptr<ostream> as PrintTypeVector<Option<unsafe fn(*mut string, *const Type)>>: print_type_vector(os: Self, l: Ptr<ListPrintAdaptor<TypeVector, Option<unsafe fn(*mut string, *const Type)>>>) -> Self = print_type_vector);
+rt::forward!(Ptr<ostream> as OpShlWithValue<Ptr<Block>, PrintCallCsaMacroAndBranchInstructionClosure, vector<Ptr<Block>, allocator<Ptr<Block>>>, Ptr<PrintCallCsaMacroAndBranchInstructionClosure>>: op_shl(os: Self, l: Ptr<ListPrintAdaptorPrintCallCsaMacroAndBranchInstructionClosure>) -> Self = print_block);
+rt::forward!(Ptr<ostream> as PrintTypeVector<Ptr<PrintCallIntrinsicInstructionClosure>>: print_type_vector(os: Self, l: Ptr<ListPrintAdaptor<TypeVector, Ptr<PrintCallIntrinsicInstructionClosure>>>) -> Self = print_type_vector_2);
+rt::forward!(Ptr<ostream> as OpShlWithValue<string, EmitBlockWithDeclarationsClosure, vector<string, allocator<string>>, Ptr<EmitBlockWithDeclarationsClosure>>: op_shl(os: Self, l: Ptr<ListPrintAdaptorEmitBlockWithDeclarationsClosure>) -> Self = print_string_vector_2);
+rt::forward!(Ptr<ostream> as OpShlWithValue<pair<string, string>, WriteFunctionHeadClosure, VectorStringPairString, Ptr<WriteFunctionHeadClosure>>: op_shl(os: Self, l: Ptr<ListPrintAdaptor<VectorStringPairString, Ptr<WriteFunctionHeadClosure>>>) -> Self = print_string_pair);
 
 pub unsafe fn print_list<T: Copy>(
-    list: *const vector<T, allocator<T>>,
-    separator: *const string,
+    list: Ptr<vector<T, allocator<T>>>,
+    separator: Ptr<string>,
 ) -> ListPrintAdaptor<vector<T, allocator<T>>, PrintListClosure<vector<T, allocator<T>>>> {
     let id = PrintListClosure::<vector<T, allocator<T>>> { _empty: 0, _of: PhantomData };
     ListPrintAdaptor::<vector<T, allocator<T>>, PrintListClosure<vector<T, allocator<T>>>> {
@@ -5662,75 +4882,81 @@ pub struct PrintListClosure<T> {
 
 impl PrintListClosure<TypeVector> {
     #[inline]
-    pub unsafe fn call(this: *const Self, el: *const Type) -> *const Type { el }
+    pub unsafe fn call(&self, el: Ptr<Type>) -> Ptr<Type> { el }
 }
 
 impl PrintListClosure<vector<string, allocator<string>>> {
     #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self, el: *const string) { *ret = string::new_copy(el); }
+    pub unsafe fn call(&self, ret: Ptr<string>, el: Ptr<string>) { *ret.m() = string::new_copy(el); }
 }
 
 pub unsafe fn print_list_with_transformer<T: Copy, U: Copy>(
-    list: *const vector<T, allocator<T>>,
-    separator: *const string,
+    list: Ptr<vector<T, allocator<T>>>,
+    separator: Ptr<string>,
     transformer: U,
 ) -> ListPrintAdaptor<vector<T, allocator<T>>, U> {
     ListPrintAdaptor::<vector<T, allocator<T>>, U> { list, separator, transformer }
 }
 
-pub trait OpShl<T, U, T_2, L>: Sized {
-    unsafe fn op_shl(os: *mut ostream, l: *const ListPrintAdaptor<T_2, L>) -> *mut ostream;
+pub trait OpShlWithValue<T, U, T_2, L>: Sized {
+    unsafe fn op_shl(os: Ptr<ostream>, l: Ptr<ListPrintAdaptor<T_2, L>>) -> Ptr<ostream>;
 }
 
 pub trait PrintTypeVector<L>: Sized {
-    unsafe fn print_type_vector(os: *mut ostream, l: *const ListPrintAdaptor<TypeVector, L>) -> *mut ostream;
+    unsafe fn print_type_vector(os: Ptr<ostream>, l: Ptr<ListPrintAdaptor<TypeVector, L>>) -> Ptr<ostream>;
 }
 
 pub unsafe fn print_comma_separated_list_with_transform<C: Copy, T: Copy>(
-    os: *mut ostream,
-    list: *const vector<T, allocator<T>>,
-    transform: *mut C,
+    os: Ptr<ostream>,
+    list: Ptr<vector<T, allocator<T>>>,
+    transform: Ptr<C>,
 ) where
-    *mut ostream: OpShl<T, C, vector<T, allocator<T>>, *mut C>,
+    Ptr<ostream>: OpShlWithValue<T, C, vector<T, allocator<T>>, Ptr<C>>,
 {
-    <*mut ostream as OpShl<T, C, vector<T, allocator<T>>, *mut C>>::op_shl(
+    <Ptr<ostream> as OpShlWithValue<T, C, vector<T, allocator<T>>, Ptr<C>>>::op_shl(
         os,
-        &print_list_with_transformer(
+        Ptr::to(&mut print_list_with_transformer(
             list,
-            &rt::scoped(string::with_value(c", ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            Ptr::to(&mut rt::scoped(string::with_value(c", ".p(), rt::zeroed!(allocator<i8>))).0),
             transform,
-        ),
+        )),
     );
 }
 
 pub unsafe fn print_comma_separated_list_with_transform_type_vector<T: Copy>(
-    os: *mut ostream,
-    list: *const TypeVector,
+    os: Ptr<ostream>,
+    list: Ptr<TypeVector>,
     transform: T,
 ) where
-    *mut ostream: PrintTypeVector<T>,
+    Ptr<ostream>: PrintTypeVector<T>,
 {
-    rt::ok!(<*mut ostream as PrintTypeVector<T>>::print_type_vector(
+    rt::ok!(<Ptr<ostream> as PrintTypeVector<T>>::print_type_vector(
         os,
-        &print_list_with_transformer::<_, T>(
+        Ptr::to(&mut print_list_with_transformer::<_, T>(
             list,
-            &rt::scoped(string::with_value(c", ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            Ptr::to(&mut rt::scoped(string::with_value(c", ".p(), rt::zeroed!(allocator<i8>))).0),
             transform
-        )
+        ))
     ));
 }
 
-pub unsafe fn print_comma_separated_list_type_vector(os: *mut ostream, list: *const TypeVector) {
+pub unsafe fn print_comma_separated_list_type_vector(os: Ptr<ostream>, list: Ptr<TypeVector>) {
     rt::ok!(print_type_vector_3(
         os,
-        &print_list(list, &rt::scoped(string::with_value(c", ".as_ptr(), rt::zeroed!(allocator<i8>))).0)
+        Ptr::to(&mut print_list(
+            list,
+            Ptr::to(&mut rt::scoped(string::with_value(c", ".p(), rt::zeroed!(allocator<i8>))).0)
+        ))
     ));
 }
 
-pub unsafe fn print_comma_separated_list_string(os: *mut ostream, list: *const vector<string, allocator<string>>) {
+pub unsafe fn print_comma_separated_list_string(os: Ptr<ostream>, list: Ptr<vector<string, allocator<string>>>) {
     print_string_vector(
         os,
-        &print_list(list, &rt::scoped(string::with_value(c", ".as_ptr(), rt::zeroed!(allocator<i8>))).0),
+        Ptr::to(&mut print_list(
+            list,
+            Ptr::to(&mut rt::scoped(string::with_value(c", ".p(), rt::zeroed!(allocator<i8>))).0),
+        )),
     );
 }
 
@@ -5742,9 +4968,9 @@ pub struct BottomOffset {
 
 impl BottomOffset {
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
-        (*this).offset = (*this).offset.wrapping_add(1);
-        this
+    pub unsafe fn inc(&self) -> Ptr<Self> {
+        self.m().offset = self.offset.wrapping_add(1);
+        self.p()
     }
 
     #[inline]
@@ -5762,8 +4988,8 @@ impl BottomOffset {
 }
 
 #[inline]
-pub unsafe fn print_bottom_offset(out: *mut ostream, from_bottom: BottomOffset) -> *mut ostream {
-    print_str(ostream::shl_usize(print_str(out, c"BottomOffset{".as_ptr()), from_bottom.offset), c"}".as_ptr())
+pub unsafe fn print_bottom_offset(out: Ptr<ostream>, from_bottom: BottomOffset) -> Ptr<ostream> {
+    print_str(print_str(out, c"BottomOffset{".p()).shl_usize(from_bottom.offset), c"}".p())
 }
 
 /// An iterator-style range of stack slots.
@@ -5783,9 +5009,9 @@ impl StackRange {
     pub unsafe fn eq(self, other: Self) -> bool { self.begin.eq(other.begin) && self.end.eq(other.end) }
 
     #[inline]
-    pub unsafe fn extend(this: *mut Self, adjacent: Self) {
-        rt::dcheck!((*this).end.eq(adjacent.begin));
-        (*this).end = adjacent.end;
+    pub unsafe fn extend(&self, adjacent: Self) {
+        rt::dcheck!(self.end.eq(adjacent.begin));
+        self.m().end = adjacent.end;
     }
 
     #[inline]
@@ -5799,13 +5025,13 @@ impl StackRange {
 }
 
 #[inline]
-pub unsafe fn print_stack_range(out: *mut ostream, range: StackRange) -> *mut ostream {
+pub unsafe fn print_stack_range(out: Ptr<ostream>, range: StackRange) -> Ptr<ostream> {
     print_str(
         print_bottom_offset(
-            print_str(print_bottom_offset(print_str(out, c"StackRange{".as_ptr()), range.begin()), c", ".as_ptr()),
+            print_str(print_bottom_offset(print_str(out, c"StackRange{".p()), range.begin()), c", ".p()),
             range.end(),
         ),
-        c"}".as_ptr(),
+        c"}".p(),
     )
 }
 
@@ -5817,326 +5043,257 @@ pub struct Stack<T> {
 
 impl<T: Copy> Stack<T> {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { elements: vector::new_move(other.elements.p()) } }
+
+    #[inline]
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
         __exception_guard_exceptions<vector_destroy_vector<T, allocator<T>, vector<T, allocator<T>>>>: rt::Destroy,
     {
-        Self { elements: vector::new_copy_2(&raw const (*other).elements) }
+        Self { elements: vector::new_copy_2(other.elements.p()) }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self { Self { elements: vector::new_move(&raw mut (*other).elements) } }
-
-    #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self>
     where
         VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     {
-        vector::assign_value_2(&raw mut (*this).elements, &raw const (*other).elements);
-        this
+        self.elements.assign_value_2(other.elements.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy_3(&raw mut (*this).elements); }
+    pub unsafe fn destroy(&self) { self.elements.destroy_3(); }
 
     #[inline]
     pub unsafe fn new() -> Self { Self { elements: vector::new() } }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { vector::size(&raw const (*this).elements) }
+    pub unsafe fn size(&self) -> usize { self.elements.size() }
 
     #[inline]
-    pub unsafe fn peek(this: *const Self, from_bottom: BottomOffset) -> *const T {
-        vector::at_usize(&raw const (*this).elements, from_bottom.offset)
-    }
+    pub unsafe fn peek(&self, from_bottom: BottomOffset) -> Ptr<T> { self.elements.at_2(from_bottom.offset) }
 
     #[inline]
-    pub unsafe fn poke(this: *mut Self, from_bottom: BottomOffset, x: T) {
-        *vector::at_mut_usize(&raw mut (*this).elements, from_bottom.offset) = x;
-    }
+    pub unsafe fn poke(&self, from_bottom: BottomOffset, x: T) { *self.elements.at_mut_2(from_bottom.offset).m() = x; }
 
     #[inline]
     // DCHECK_GE(Size(), slot_count);
-    pub unsafe fn top_range(this: *const Self, slot_count: usize) -> StackRange {
-        StackRange::new(Self::above_top(this).sub(slot_count), Self::above_top(this))
+    pub unsafe fn top_range(&self, slot_count: usize) -> StackRange {
+        StackRange::new(self.above_top().sub(slot_count), self.above_top())
     }
 
     #[inline]
-    pub unsafe fn top(this: *const Self) -> *const T { Self::peek(this, Self::above_top(this).sub(1)) }
+    pub unsafe fn top(&self) -> Ptr<T> { self.peek(self.above_top().sub(1)) }
 
     #[inline]
-    pub unsafe fn pop(this: *mut Self) -> T
-    where
-        vector<T, allocator<T>>: Back<T>,
-    {
-        let result = *<vector<T, allocator<T>> as Back<T>>::back(&raw mut (*this).elements);
-        vector::pop_back(&raw mut (*this).elements);
+    pub unsafe fn pop(&self) -> T {
+        let result = *self.elements.back_mut();
+        self.elements.pop_back();
         result
+    }
+
+    #[inline]
+    pub unsafe fn pop_many(&self, ret: Ptr<vector<T, allocator<T>>>, count: usize)
+    where
+        __split_buffer<T>: rt::Destroy,
+        vector<T, allocator<T>>: rt::Destroy + Resize,
+        Ptr<T>: ConstructAtJsonObject<Ptr<T>, T>,
+    {
+        // DCHECK_GE(elements.size(), count);
+        *ret.m() = vector::new();
+        let _result = rt::guard(ret);
+        ret.reserve_3(count);
+        let it: __wrap_iter<Ptr<T>> = self.elements.end_mut().sub(count as isize);
+        while !eq_wrap_iter(it, self.elements.end_mut()) {
+            ret.push_back_move_3(it.deref());
+            it.inc();
+        }
+        <vector<T, allocator<T>> as Resize>::resize(&self.elements, self.elements.size().wrapping_sub(count));
+        core::mem::forget(_result);
     }
 
     /// The invalid offset above the top element. This is useful for StackRange.
     #[inline]
-    pub unsafe fn above_top(this: *const Self) -> BottomOffset { BottomOffset { offset: Self::size(this) } }
+    pub unsafe fn above_top(&self) -> BottomOffset { BottomOffset { offset: self.size() } }
 
     /// Delete the slots in {range}, moving higher slots to fill the gap.
     #[inline]
-    pub unsafe fn delete_range(this: *mut Self, range: StackRange)
+    pub unsafe fn delete_range(&self, range: StackRange)
     where
-        vector<T, allocator<T>>: Resize,
+        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+        SplitBufferConstructTransaction<T, allocator<T>, __split_buffer<T>>: rt::Destroy,
+        __split_buffer<T>: rt::Destroy,
+        Ptr<T>: ConstructAtType,
     {
         // DCHECK_LE(range.end(), above_top());
         if range.size() == 0 {
             return;
         }
-        let mut i: BottomOffset = range.end();
-        while i.lt(Self::above_top(this)) {
-            *vector::index_mut(&raw mut (*this).elements, i.offset.wrapping_sub(range.size())) =
-                *vector::index_mut(&raw mut (*this).elements, i.offset);
-            BottomOffset::inc(&raw mut i);
+        let i: BottomOffset = range.end();
+        while i.lt(self.above_top()) {
+            *self.elements.index_mut(i.offset.wrapping_sub(range.size())).m() = *self.elements.index_mut(i.offset);
+            i.inc();
         }
-        <vector<T, allocator<T>> as Resize>::resize(
-            &raw mut (*this).elements,
-            vector::size(&raw const (*this).elements).wrapping_sub(range.size()),
-        );
+        self.elements.resize_usize_3(self.elements.size().wrapping_sub(range.size()));
     }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> *const T { vector::data(&raw const (*this).elements) }
+    pub unsafe fn begin(&self) -> Ptr<T> { self.elements.data() }
 }
 
-impl Stack<*const Type> {
+impl Stack<Ptr<Type>> {
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        TypeVector::assign_move_move_2(&raw mut (*this).elements, &raw mut (*other).elements);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.elements.assign_move_move_2(other.elements.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn push(this: *mut Self, x: *const Type) { TypeVector::push_back_move_6(&raw mut (*this).elements, x); }
+    pub unsafe fn push(&self, x: Ptr<Type>) { self.elements.push_back_move_4(x); }
 
     #[inline]
-    pub unsafe fn push_many(this: *mut Self, v: *const TypeVector) -> StackRange {
-        for x in rt::each(TypeVector::begin(v).__i, TypeVector::end(v).__i) {
-            Self::push(this, *x);
+    pub unsafe fn push_many(&self, v: Ptr<TypeVector>) -> StackRange {
+        for x in rt::each(v.begin().__i, v.end().__i) {
+            self.push(*x);
         }
-        Self::top_range(this, TypeVector::size(v))
+        self.top_range(v.size())
     }
 
     #[inline]
-    pub unsafe fn pop_many(ret: *mut TypeVector, this: *mut Self, count: usize) {
+    pub unsafe fn pop_many_type(&self, ret: Ptr<TypeVector>, count: usize) {
         // DCHECK_GE(elements.size(), count);
-        *ret = TypeVector::new();
+        *ret.m() = TypeVector::new();
         let _result = rt::guard(ret);
-        TypeVector::reserve_4(ret, count);
-        let mut it: __wrap_iter<*mut *const Type> = TypeVector::end_mut(&raw mut (*this).elements).sub(count as isize);
-        while !eq_wrap_iter(it, TypeVector::end_mut(&raw mut (*this).elements)) {
-            TypeVector::push_back_move_6(ret, *it.deref());
-            __wrap_iter::<*mut *const Type>::inc(&raw mut it);
+        ret.reserve_3(count);
+        let it: __wrap_iter<Ptr<Ptr<Type>>> = self.elements.end_mut().sub(count as isize);
+        while !eq_wrap_iter(it, self.elements.end_mut()) {
+            ret.push_back_move_4(*it.deref());
+            it.inc();
         }
-        TypeVector::resize_type(
-            &raw mut (*this).elements,
-            TypeVector::size(&raw const (*this).elements).wrapping_sub(count),
-        );
+        self.elements.resize_usize_3(self.elements.size().wrapping_sub(count));
         core::mem::forget(_result);
     }
 
     #[inline]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
-        eq(&raw const (*this).elements, &raw const (*other).elements)
-    }
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool { eq(self.elements.p(), other.elements.p()) }
 
     #[inline]
-    pub unsafe fn begin_mut(this: *mut Self) -> *mut *const Type { TypeVector::data_mut(&raw mut (*this).elements) }
+    pub unsafe fn begin_mut(&self) -> Ptr<Ptr<Type>> { self.elements.data_mut() }
 
     #[inline]
-    pub unsafe fn end_mut(this: *mut Self) -> *mut *const Type {
-        Self::begin_mut(this).add(TypeVector::size(&raw const (*this).elements))
-    }
+    pub unsafe fn end_mut(&self) -> Ptr<Ptr<Type>> { self.begin_mut().add(self.elements.size()) }
 }
 
 impl Stack<string> {
     #[inline]
-    pub unsafe fn new_copy_string(other: *const Self) -> Self {
-        Self { elements: vector::new_copy_3(&raw const (*other).elements) }
+    pub unsafe fn new_copy_string(other: Ptr<Self>) -> Self {
+        Self { elements: vector::new_copy_3(other.elements.p()) }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        vector::assign_move_vector(&raw mut (*this).elements, &raw mut (*other).elements);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.elements.assign_move_vector(other.elements.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy_string(this: *mut Self) { vector::destroy_4(&raw mut (*this).elements); }
+    pub unsafe fn destroy_string(&self) { self.elements.destroy_4(); }
 
     #[inline]
-    pub unsafe fn poke_string(this: *mut Self, from_bottom: BottomOffset, x: *mut string) {
-        string::assign_move(vector::at_mut_usize(&raw mut (*this).elements, from_bottom.offset), x);
+    pub unsafe fn poke_string(&self, from_bottom: BottomOffset, x: Ptr<string>) {
+        self.elements.at_mut_2(from_bottom.offset).assign_move(x);
     }
 
     #[inline]
-    pub unsafe fn push(this: *mut Self, x: *mut string) { vector::push_back_move_4(&raw mut (*this).elements, x); }
+    pub unsafe fn push(&self, x: Ptr<string>) { self.elements.push_back_move_3(x); }
 
     #[inline]
-    pub unsafe fn push_many(this: *mut Self, v: *const vector<string, allocator<string>>) -> StackRange {
-        for x in rt::each(vector::begin(v).__i, vector::end(v).__i) {
-            Self::push(this, &mut rt::scoped(string::new_copy(x)).0);
+    pub unsafe fn push_many(&self, v: Ptr<vector<string, allocator<string>>>) -> StackRange {
+        for x in rt::each(v.begin().__i, v.end().__i) {
+            self.push(Ptr::to(&mut rt::scoped(string::new_copy(x)).0));
         }
-        Self::top_range(this, vector::size(v))
+        self.top_range(v.size())
     }
 
     #[inline]
-    pub unsafe fn pop_string(ret: *mut string, this: *mut Self) {
-        *ret = string::new_move(vector::<string, allocator<string>>::back_mut_string(&raw mut (*this).elements));
+    pub unsafe fn pop_string(&self, ret: Ptr<string>) {
+        *ret.m() = string::new_move(self.elements.back_mut());
         let _result = rt::guard(ret);
-        vector::pop_back_2(&raw mut (*this).elements);
+        self.elements.pop_back_2();
         core::mem::forget(_result);
     }
 
     #[inline]
-    pub unsafe fn pop_many(ret: *mut vector<string, allocator<string>>, this: *mut Self, count: usize) {
-        // DCHECK_GE(elements.size(), count);
-        *ret = vector::new();
-        let _result = rt::guard(ret);
-        vector::reserve_4(ret, count);
-        let mut it: __wrap_iter<*mut string> = vector::end_mut(&raw mut (*this).elements).sub(count as isize);
-        while !eq_wrap_iter(it, vector::end_mut(&raw mut (*this).elements)) {
-            vector::push_back_move_4(ret, it.deref());
-            __wrap_iter::<*mut string>::inc(&raw mut it);
-        }
-        vector::<string, allocator<string>>::resize_string(
-            &raw mut (*this).elements,
-            vector::size(&raw const (*this).elements).wrapping_sub(count),
-        );
-        core::mem::forget(_result);
-    }
-
-    #[inline]
-    pub unsafe fn delete_range_string(this: *mut Self, range: StackRange) {
+    pub unsafe fn delete_range_string(&self, range: StackRange) {
         // DCHECK_LE(range.end(), above_top());
         if range.size() == 0 {
             return;
         }
-        let mut i: BottomOffset = range.end();
-        while i.lt(Self::above_top(this)) {
-            string::assign_move(
-                vector::index_mut(&raw mut (*this).elements, i.offset.wrapping_sub(range.size())),
-                vector::index_mut(&raw mut (*this).elements, i.offset),
-            );
-            BottomOffset::inc(&raw mut i);
+        let i: BottomOffset = range.end();
+        while i.lt(self.above_top()) {
+            self.elements.index_mut(i.offset.wrapping_sub(range.size())).assign_move(self.elements.index_mut(i.offset));
+            i.inc();
         }
-        vector::<string, allocator<string>>::resize_string(
-            &raw mut (*this).elements,
-            vector::size(&raw const (*this).elements).wrapping_sub(range.size()),
-        );
+        self.elements.resize_string(self.elements.size().wrapping_sub(range.size()));
     }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> *const string {
-        Self::begin(this).add(vector::size(&raw const (*this).elements))
-    }
+    pub unsafe fn end(&self) -> Ptr<string> { self.begin().add(self.elements.size()) }
 }
 
-impl<T: Copy> NewWithZone<*const Stack<T>, (), false, (), (), false> for Stack<T>
+impl<T: Copy> NewWithZone<Ptr<Stack<T>>, false, (), (), (), false> for Stack<T>
 where
     VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     __exception_guard_exceptions<vector_destroy_vector<T, allocator<T>, vector<T, allocator<T>>>>: rt::Destroy,
 {
     #[inline(always)]
-    unsafe fn new(other: *const Self) -> Self { Stack::<T>::new_copy(other) }
+    unsafe fn new(other: Ptr<Stack<T>>) -> Self { Stack::<T>::new_copy(other) }
 }
 
-impl<T: Copy> NewWithZone<*mut Stack<T>, (), false, (), (), false> for Stack<T> {
-    #[inline(always)]
-    unsafe fn new(other: *mut Self) -> Self { Stack::<T>::new_move(other) }
-}
-
-impl<T: Copy> OpAssign<*const Stack<T>, (), (), ()> for Stack<T>
-where
-    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-{
-    #[inline(always)]
-    unsafe fn op_assign(this: *mut Self, other: *const Self) -> *mut Self { Stack::<T>::assign(this, other) }
-}
-
-rt::forward!(Stack<*const Type> as OpAssign<*mut Stack<*const Type>, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-
-impl<T: Copy> Dtor<(), (), (), 0, 0, 0> for Stack<T> {
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { Stack::<T>::destroy(this) }
-}
-
-rt::forward!(Stack<string> as OpAssign<*mut Stack<string>, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(Stack<Ptr<Type>> as Destroy_5: destroy(&self) = Self::destroy);
+rt::forward!(Stack<DefinitionLocation> as Destroy_5: destroy(&self) = Self::destroy);
+rt::forward!(Stack<string> as Destroy_5: destroy(&self) = Self::destroy_string);
 
 impl Stack<DefinitionLocation> {
     #[inline]
-    pub unsafe fn push(this: *mut Self, mut x: DefinitionLocation) {
-        vector::push_back_move_8(&raw mut (*this).elements, &raw mut x);
-    }
-
-    #[inline]
-    pub unsafe fn pop_many(
-        ret: *mut vector<DefinitionLocation, allocator<DefinitionLocation>>,
-        this: *mut Self,
-        count: usize,
-    ) {
-        // DCHECK_GE(elements.size(), count);
-        *ret = vector::new();
-        let _result = rt::guard(ret);
-        vector::reserve_4(ret, count);
-        let mut it: __wrap_iter<*mut DefinitionLocation> =
-            vector::end_mut(&raw mut (*this).elements).sub(count as isize);
-        while !eq_wrap_iter(it, vector::end_mut(&raw mut (*this).elements)) {
-            vector::push_back_move_8(ret, it.deref());
-            __wrap_iter::<*mut DefinitionLocation>::inc(&raw mut it);
-        }
-        vector::<DefinitionLocation, allocator<DefinitionLocation>>::resize_definition_location(
-            &raw mut (*this).elements,
-            vector::size(&raw const (*this).elements).wrapping_sub(count),
-        );
-        core::mem::forget(_result);
-    }
+    pub unsafe fn push(&self, mut x: DefinitionLocation) { self.elements.push_back_move_3(x.p()); }
 }
 
-impl rt::Destroy for Stack<*const Type> {
+impl rt::Destroy for Stack<Ptr<Type>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Stack<*const Type>) { Stack::destroy(this) }
+    unsafe fn destroy(this: *mut Stack<Ptr<Type>>) { Stack::<Ptr<Type>>::destroy(&*this) }
 }
 
 impl rt::Destroy for Stack<string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Stack<string>) { Stack::<string>::destroy_string(this) }
+    unsafe fn destroy(this: *mut Stack<string>) { Stack::<string>::destroy_string(&*this) }
 }
 
 impl rt::Destroy for Stack<DefinitionLocation> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Stack<DefinitionLocation>) { Stack::destroy(this) }
-}
-
-pub trait Back<_Tp>: Sized {
-    unsafe fn back(this: *mut Self) -> *mut _Tp;
+    unsafe fn destroy(this: *mut Stack<DefinitionLocation>) { Stack::<DefinitionLocation>::destroy(&*this) }
 }
 
 pub trait Resize: Sized {
-    unsafe fn resize(this: *mut Self, __new_size: usize);
+    unsafe fn resize(&self, __new_size: usize);
 }
 
-pub static BASE_NAMESPACE_NAME: rt::Const<*const i8> = rt::Const::new(c"base".as_ptr());
+pub static BASE_NAMESPACE_NAME: rt::Const<Ptr<i8>> = rt::Const::new(Ptr::new(c"base".as_ptr()));
 
-pub static TEST_NAMESPACE_NAME: rt::Const<*const i8> = rt::Const::new(c"test".as_ptr());
+pub static TEST_NAMESPACE_NAME: rt::Const<Ptr<i8>> = rt::Const::new(Ptr::new(c"test".as_ptr()));
 
 /// Erase elements of a container that has a constant-time erase function, like
 /// std::set or std::list. Calling this on std::vector would have quadratic
 /// complexity.
-pub unsafe fn erase_if(container: *mut SetType, f: ExtendClosure) {
-    let mut it: __tree_const_iterator<*const Type, *mut __tree_node<*const Type, *const Type>> =
-        SetType::begin_mut(container);
-    while ne_tree_const_iterator(it, SetType::end_mut(container)) {
-        if ExtendClosure::call(&raw const f, *__tree_const_iterator::deref::<*const Type>(&raw const it)) {
-            it = SetType::erase_type(container, it);
+pub unsafe fn erase_if(container: Ptr<SetType>, f: ExtendClosure) {
+    let mut it: __tree_const_iterator<Ptr<Type>, Ptr<__tree_node<Ptr<Type>, Ptr<Type>>>> = container.begin_mut();
+    while ne_tree_const_iterator(it, container.end_mut()) {
+        if f.call(*it.deref()) {
+            it = container.erase_type(it);
         } else {
-            __tree_const_iterator::inc(&raw mut it);
+            it.inc();
         }
     }
 }
@@ -6148,29 +5305,30 @@ pub struct NullStreambuf {
     pub buffer: [i8; 64],
 }
 
+rt::derives!(NullStreambuf, base: streambuf);
+
 impl NullStreambuf {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        streambuf::construct(this as *mut streambuf);
-        (*this).base.vptr = rt::table!(NULL_STREAMBUF_VTABLE);
+    pub unsafe fn construct(&self) {
+        streambuf::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(NULL_STREAMBUF_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { streambuf::destroy(this as *mut streambuf); }
+    pub unsafe fn destroy(&self) { streambuf::destroy(self); }
 
     #[inline]
-    pub unsafe fn overflow(this: *mut Self, c: i32) -> i32 {
-        streambuf::setp(
-            this as *mut streambuf,
-            &raw mut (*this).buffer as *mut i8,
-            (&raw mut (*this).buffer as *mut i8).add(rt::len(&raw const (*this).buffer)),
-        );
+    pub unsafe fn overflow(&self, c: i32) -> i32 {
+        self.setp(self.buffer.p().cast(), self.buffer.p().cast::<i8>().add(rt::len(self.buffer.p())));
         if c == CharTraitsI8::eof() { 0 } else { c }
     }
 }
 
 pub static NULL_STREAMBUF_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque13NullStreambufE", STREAMBUF_TYPE_INFO.p()));
+    rt::Const::new(rt::TypeInfo::with_base(
+        c"N2v88internal6torque13NullStreambufE",
+        STREAMBUF_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+    ));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6193,19 +5351,20 @@ pub struct NullStreambufVtable {
 
 impl rt::Destroy for NullStreambuf {
     #[inline(always)]
-    unsafe fn destroy(this: *mut NullStreambuf) { NullStreambuf::destroy(this) }
+    unsafe fn destroy(this: *mut NullStreambuf) { NullStreambuf::destroy(&*this) }
 }
 
-unsafe extern "C" fn null_streambuf_vtable_destroy(p0: *mut NullStreambuf) { NullStreambuf::destroy(p0) }
+unsafe extern "C" fn null_streambuf_vtable_destroy(p0: *mut NullStreambuf) { (*p0).destroy() }
 unsafe extern "C" fn null_streambuf_vtable_delete(p0: *mut NullStreambuf) {
-    NullStreambuf::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 unsafe extern "C" fn null_streambuf_vtable_imbue(p0: *mut NullStreambuf, p1: *const locale) {
-    streambuf::imbue(p0 as *mut streambuf, p1)
+    Ptr::new(p0 as *mut streambuf).imbue(Ptr::new(p1))
 }
 unsafe extern "C" fn null_streambuf_vtable_setbuf(p0: *mut NullStreambuf, p1: *mut i8, p2: isize) -> *mut streambuf {
-    streambuf::setbuf(p0 as *mut streambuf, p1, p2)
+    let p_ = Ptr::new(p0 as *mut streambuf).setbuf(Ptr::new(p1), p2);
+    p_.raw()
 }
 unsafe extern "C" fn null_streambuf_vtable_seekoff(
     p0: *mut NullStreambuf,
@@ -6213,36 +5372,34 @@ unsafe extern "C" fn null_streambuf_vtable_seekoff(
     p2: ios_base_seekdir,
     p3: u32,
 ) -> streampos {
-    streambuf::seekoff(p0 as *mut streambuf, p1, p2, p3)
+    Ptr::new(p0 as *mut streambuf).seekoff(p1, p2, p3)
 }
 unsafe extern "C" fn null_streambuf_vtable_seekpos(p0: *mut NullStreambuf, p1: streampos, p2: u32) -> streampos {
-    streambuf::seekpos(p0 as *mut streambuf, p1, p2)
+    Ptr::new(p0 as *mut streambuf).seekpos(p1, p2)
 }
-unsafe extern "C" fn null_streambuf_vtable_sync(p0: *mut NullStreambuf) -> i32 { streambuf::sync(p0 as *mut streambuf) }
+unsafe extern "C" fn null_streambuf_vtable_sync(p0: *mut NullStreambuf) -> i32 { Ptr::new(p0 as *mut streambuf).sync() }
 unsafe extern "C" fn null_streambuf_vtable_showmanyc(p0: *mut NullStreambuf) -> isize {
-    streambuf::showmanyc(p0 as *mut streambuf)
+    Ptr::new(p0 as *mut streambuf).showmanyc()
 }
 unsafe extern "C" fn null_streambuf_vtable_xsgetn(p0: *mut NullStreambuf, p1: *mut i8, p2: isize) -> isize {
-    streambuf::xsgetn(p0 as *mut streambuf, p1, p2)
+    Ptr::new(p0 as *mut streambuf).xsgetn(Ptr::new(p1), p2)
 }
 unsafe extern "C" fn null_streambuf_vtable_underflow(p0: *mut NullStreambuf) -> i32 {
-    streambuf::underflow(p0 as *mut streambuf)
+    Ptr::new(p0 as *mut streambuf).underflow()
 }
 unsafe extern "C" fn null_streambuf_vtable_uflow(p0: *mut NullStreambuf) -> i32 {
-    streambuf::uflow(p0 as *mut streambuf)
+    Ptr::new(p0 as *mut streambuf).uflow()
 }
 unsafe extern "C" fn null_streambuf_vtable_pbackfail(p0: *mut NullStreambuf, p1: i32) -> i32 {
-    streambuf::pbackfail(p0 as *mut streambuf, p1)
+    Ptr::new(p0 as *mut streambuf).pbackfail(p1)
 }
 unsafe extern "C" fn null_streambuf_vtable_xsputn(p0: *mut NullStreambuf, p1: *const i8, p2: isize) -> isize {
-    streambuf::xsputn(p0 as *mut streambuf, p1, p2)
+    Ptr::new(p0 as *mut streambuf).xsputn(Ptr::new(p1), p2)
 }
-unsafe extern "C" fn null_streambuf_vtable_overflow(p0: *mut NullStreambuf, p1: i32) -> i32 {
-    NullStreambuf::overflow(p0, p1)
-}
+unsafe extern "C" fn null_streambuf_vtable_overflow(p0: *mut NullStreambuf, p1: i32) -> i32 { (*p0).overflow(p1) }
 pub static NULL_STREAMBUF_VTABLE: rt::Const<(rt::VTable<NullStreambufVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: NULL_STREAMBUF_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: NULL_STREAMBUF_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: NullStreambufVtable {
         destroy: null_streambuf_vtable_destroy,
         delete: null_streambuf_vtable_delete,
@@ -6264,47 +5421,49 @@ pub static NULL_STREAMBUF_VTABLE: rt::Const<(rt::VTable<NullStreambufVtable>,)> 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NullOStream {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub buffer: NullStreambuf,
     pub base: ios,
 }
 
+rt::derives!(NullOStream, base: ios);
+
 impl NullOStream {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::destroy_base(this, NULL_O_STREAM_VTT.p() as *const *const rt::Table);
-        ios::destroy((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
+    pub unsafe fn destroy(&self) {
+        self.destroy_base(NULL_O_STREAM_VTT.p().cast());
+        self.p().cast::<u8>().add(offset_of!(Self, base)).cast::<ios>().destroy();
     }
 
     #[inline]
-    pub unsafe fn destroy_base(this: *mut Self, vtt: *const *const rt::Table) {
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        NullStreambuf::destroy(&raw mut (*this).buffer);
-        ostream::destroy_base(this as *mut ostream, vtt.add(1));
+    pub unsafe fn destroy_base(&self, vtt: Ptr<Ptr<rt::Table>>) {
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(3);
+        self.buffer.destroy();
+        self.p().cast::<ostream>().destroy_base(vtt.add(1));
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
+    pub unsafe fn construct(&self) {
+        self.p().cast::<u8>().add(offset_of!(Self, base)).cast::<ios>().construct();
 
-        Self::construct_base(this, NULL_O_STREAM_VTT.p() as *const *const rt::Table);
+        self.construct_base(NULL_O_STREAM_VTT.p().cast());
     }
 
     #[inline]
-    pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table) {
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        ostream::construct_base_with_sb(this as *mut ostream, vtt.add(1), &raw mut (*this).buffer as *mut streambuf);
+    pub unsafe fn construct_base(&self, vtt: Ptr<Ptr<rt::Table>>) {
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(3);
+        self.p().cast::<ostream>().construct_base_with_sb(vtt.add(1), self.buffer.p().cast());
 
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        NullStreambuf::construct(&raw mut (*this).buffer);
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(3);
+        self.buffer.construct();
     }
 }
 
 pub static NULL_O_STREAM_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque11NullOStreamE", OSTREAM_TYPE_INFO.p() as *const rt::TypeInfo),
+    rt::TypeInfo::with_base(c"N2v88internal6torque11NullOStreamE", OSTREAM_TYPE_INFO.p().raw() as *const rt::TypeInfo),
 );
 
 #[repr(C)]
@@ -6316,81 +5475,81 @@ pub struct NullOStreamVtable {
 
 impl rt::Destroy for NullOStream {
     #[inline(always)]
-    unsafe fn destroy(this: *mut NullOStream) { NullOStream::destroy(this) }
+    unsafe fn destroy(this: *mut NullOStream) { NullOStream::destroy(&*this) }
 }
 
-unsafe extern "C" fn null_o_stream_vtt_destroy(p0: *mut ostream) { ostream::destroy(p0) }
+unsafe extern "C" fn null_o_stream_vtt_destroy(p0: *mut ostream) { (*p0).destroy() }
 unsafe extern "C" fn null_o_stream_vtt_delete(p0: *mut ostream) {
-    ostream::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 unsafe extern "C" fn null_o_stream_vtt_destroy_2(p0: *mut ios) {
-    ostream::destroy((p0 as *mut u8).sub(136) as *mut ostream)
+    Ptr::new(p0 as *mut u8).sub(136).cast::<ostream>().destroy()
 }
 unsafe extern "C" fn null_o_stream_vtt_delete_2(p0: *mut ios) {
-    ostream::destroy((p0 as *mut u8).sub(136) as *mut ostream);
-    rt::operator_delete((p0 as *mut u8).sub(136) as *mut rt::c_void);
+    Ptr::new(p0 as *mut u8).sub(136).cast::<ostream>().destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut u8).sub(136).cast::<rt::c_void>());
 }
 static NULL_O_STREAM_VTT_TABLES: rt::Const<(rt::VTableOf<OstreamVtable, 1>, rt::VTableOf<IosVtable, 1>)> =
     rt::Const::new((
         rt::VTableOf {
             offsets: [136],
             offset_to_top: 0,
-            type_info: OSTREAM_TYPE_INFO.p() as *const rt::TypeInfo,
+            type_info: OSTREAM_TYPE_INFO.p().raw() as *const rt::TypeInfo,
             slots: OstreamVtable { destroy: null_o_stream_vtt_destroy, delete: null_o_stream_vtt_delete },
         },
         rt::VTableOf {
             offsets: [-136],
             offset_to_top: -136,
-            type_info: OSTREAM_TYPE_INFO.p() as *const rt::TypeInfo,
+            type_info: OSTREAM_TYPE_INFO.p().raw() as *const rt::TypeInfo,
             slots: IosVtable { destroy: null_o_stream_vtt_destroy_2, delete: null_o_stream_vtt_delete_2 },
         },
     ));
-pub static NULL_O_STREAM_VTT: rt::Const<[*const rt::Table; 4]> = rt::Const::new([
-    rt::table!(NULL_O_STREAM_VTABLE),
-    rt::table!(NULL_O_STREAM_VTT_TABLES),
-    rt::table!(NULL_O_STREAM_VTT_TABLES, 1),
-    rt::table!(NULL_O_STREAM_VTABLE, 1),
+pub static NULL_O_STREAM_VTT: rt::Const<[Ptr<rt::Table>; 4]> = rt::Const::new([
+    Ptr::new(rt::table!(NULL_O_STREAM_VTABLE)),
+    Ptr::new(rt::table!(NULL_O_STREAM_VTT_TABLES)),
+    Ptr::new(rt::table!(NULL_O_STREAM_VTT_TABLES, 1)),
+    Ptr::new(rt::table!(NULL_O_STREAM_VTABLE, 1)),
 ]);
 
-unsafe extern "C" fn null_o_stream_vtable_destroy(p0: *mut NullOStream) { NullOStream::destroy(p0) }
+unsafe extern "C" fn null_o_stream_vtable_destroy(p0: *mut NullOStream) { (*p0).destroy() }
 unsafe extern "C" fn null_o_stream_vtable_delete(p0: *mut NullOStream) {
-    NullOStream::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 unsafe extern "C" fn null_o_stream_vtable_destroy_2(p0: *mut ios) {
-    NullOStream::destroy((p0 as *mut u8).sub(offset_of!(NullOStream, base)) as *mut NullOStream)
+    Ptr::new(p0 as *mut u8).sub(offset_of!(NullOStream, base)).cast::<NullOStream>().destroy()
 }
 unsafe extern "C" fn null_o_stream_vtable_delete_2(p0: *mut ios) {
-    NullOStream::destroy((p0 as *mut u8).sub(offset_of!(NullOStream, base)) as *mut NullOStream);
-    rt::operator_delete((p0 as *mut u8).sub(offset_of!(NullOStream, base)) as *mut rt::c_void);
+    Ptr::new(p0 as *mut u8).sub(offset_of!(NullOStream, base)).cast::<NullOStream>().destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut u8).sub(offset_of!(NullOStream, base)).cast::<rt::c_void>());
 }
 pub static NULL_O_STREAM_VTABLE: rt::Const<(rt::VTableOf<NullOStreamVtable, 1>, rt::VTableOf<IosVtable, 1>)> =
     rt::Const::new((
         rt::VTableOf {
             offsets: [offset_of!(NullOStream, base) as isize],
             offset_to_top: 0,
-            type_info: NULL_O_STREAM_TYPE_INFO.p() as *const rt::TypeInfo,
+            type_info: NULL_O_STREAM_TYPE_INFO.p().raw() as *const rt::TypeInfo,
             slots: NullOStreamVtable { destroy: null_o_stream_vtable_destroy, delete: null_o_stream_vtable_delete },
         },
         rt::VTableOf {
             offsets: [-(offset_of!(NullOStream, base) as isize)],
             offset_to_top: -(offset_of!(NullOStream, base) as isize),
-            type_info: NULL_O_STREAM_TYPE_INFO.p() as *const rt::TypeInfo,
+            type_info: NULL_O_STREAM_TYPE_INFO.p().raw() as *const rt::TypeInfo,
             slots: IosVtable { destroy: null_o_stream_vtable_destroy_2, delete: null_o_stream_vtable_delete_2 },
         },
     ));
 
 #[inline]
-pub unsafe fn string_starts_with(s: *const string, prefix: *const string) -> bool {
-    if string::size(s) < string::size(prefix) {
+pub unsafe fn string_starts_with(s: Ptr<string>, prefix: Ptr<string>) -> bool {
+    if s.size() < prefix.size() {
         return false;
     }
     {
         rt::temp!(t, string);
         crate::lib::string::eq(
             {
-                string::substr(t.p(), s, 0, string::size(prefix));
+                s.substr(t.p(), 0, prefix.size());
                 t.live()
             },
             prefix,
@@ -6399,15 +5558,15 @@ pub unsafe fn string_starts_with(s: *const string, prefix: *const string) -> boo
 }
 
 #[inline]
-pub unsafe fn string_ends_with(s: *const string, suffix: *const string) -> bool {
-    if string::size(s) < string::size(suffix) {
+pub unsafe fn string_ends_with(s: Ptr<string>, suffix: Ptr<string>) -> bool {
+    if s.size() < suffix.size() {
         return false;
     }
     {
         rt::temp!(t, string);
         crate::lib::string::eq(
             {
-                string::substr(t.p(), s, string::size(s).wrapping_sub(string::size(suffix)), usize::MAX);
+                s.substr(t.p(), s.size().wrapping_sub(suffix.size()), usize::MAX);
                 t.live()
             },
             suffix,
@@ -6418,14 +5577,14 @@ pub unsafe fn string_ends_with(s: *const string, suffix: *const string) -> bool 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IfDefScope {
-    pub os: *mut ostream,
+    pub os: Ptr<ostream>,
     pub d: string,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NamespaceScope {
-    pub os: *mut ostream,
+    pub os: Ptr<ostream>,
     pub d: vector<string, allocator<string>>,
 }
 
@@ -6433,14 +5592,14 @@ impl rt::Destroy for NamespaceScope {
     #[inline(always)]
     unsafe fn destroy(this: *mut NamespaceScope) {
         let _hidden = rt::hide_thrown();
-        NamespaceScope::destroy(this)
+        NamespaceScope::destroy(&*this)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IncludeGuardScope {
-    pub os: *mut ostream,
+    pub os: Ptr<ostream>,
     pub d: string,
 }
 
@@ -6448,14 +5607,14 @@ impl rt::Destroy for IncludeGuardScope {
     #[inline(always)]
     unsafe fn destroy(this: *mut IncludeGuardScope) {
         let _hidden = rt::hide_thrown();
-        IncludeGuardScope::destroy(this)
+        IncludeGuardScope::destroy(&*this)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IncludeObjectMacrosScope {
-    pub os: *mut ostream,
+    pub os: Ptr<ostream>,
 }
 
 /// A value of ResidueClass is a congruence class of integers modulo a power
@@ -6495,17 +5654,17 @@ impl ResidueClass {
     /// If the modulus corresponds to the size of size_t, it represents a concrete
     /// value.
     #[inline]
-    pub unsafe fn single_value(this: *const Self) -> optional<usize> {
-        if (*this).modulus_log_2 == Self::MAX_MODULUS_LOG2 {
-            return optional::from_value_2((*this).value);
+    pub unsafe fn single_value(&self) -> optional_2<usize> {
+        if self.modulus_log_2 == Self::MAX_MODULUS_LOG2 {
+            return optional_2::from_value_2(self.value);
         }
-        optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT)
+        optional_2::from_nullopt_t(NULLOPT)
     }
 }
 
 #[inline]
-pub unsafe fn add(a: *const ResidueClass, b: *const ResidueClass) -> ResidueClass {
-    ResidueClass::new((*a).value.wrapping_add((*b).value), (*a).modulus_log_2.min((*b).modulus_log_2))
+pub unsafe fn add(a: Ptr<ResidueClass>, b: Ptr<ResidueClass>) -> ResidueClass {
+    ResidueClass::new(a.value.wrapping_add(b.value), a.modulus_log_2.min(b.modulus_log_2))
 }
 
 /// Reasoning for the choice of the new modulus:
@@ -6516,26 +5675,24 @@ pub unsafe fn add(a: *const ResidueClass, b: *const ResidueClass) -> ResidueClas
 /// x<2^a and y<2^b.
 /// So we use the gcd of x2^b and y2^a as the new modulus.
 #[inline]
-pub unsafe fn mul(a: *const ResidueClass, b: *const ResidueClass) -> ResidueClass {
+pub unsafe fn mul(a: Ptr<ResidueClass>, b: Ptr<ResidueClass>) -> ResidueClass {
     ResidueClass::new(
-        (*a).value.wrapping_mul((*b).value),
-        (*a).modulus_log_2
-            .wrapping_add(ResidueClass::alignment_log2(b))
-            .min((*b).modulus_log_2.wrapping_add(ResidueClass::alignment_log2(a))),
+        a.value.wrapping_mul(b.value),
+        a.modulus_log_2.wrapping_add(b.alignment_log2()).min(b.modulus_log_2.wrapping_add(a.alignment_log2())),
     )
 }
 
 impl ResidueClass {
     #[inline]
-    pub unsafe fn add_assign(this: *mut Self, other: *const Self) -> *mut Self {
-        *this = add(this, other);
-        this
+    pub unsafe fn add_assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        *self.m() = add(self.p(), other);
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn mul_assign(this: *mut Self, other: *const Self) -> *mut Self {
-        *this = mul(this, other);
-        this
+    pub unsafe fn mul_assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        *self.m() = mul(self.p(), other);
+        self.p()
     }
 
     /// size_t values are modulo 2^MAX_MODULUS_LOG2, so we don't consider larger
@@ -6546,7 +5703,7 @@ impl ResidueClass {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Worklist {
-    pub queue: queue<*mut Block, deque<*mut Block>>,
+    pub queue: queue<Ptr<Block>, deque<Ptr<Block>>>,
     pub contained: UnorderedSetBlock,
 }
 
@@ -6555,37 +5712,35 @@ impl Worklist {
     pub unsafe fn new() -> Self { Self { queue: queue::new(), contained: UnorderedSetBlock::new() } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        UnorderedSetBlock::destroy_3(&raw mut (*this).contained);
-        queue::<*mut Block, deque<*mut Block>>::destroy(&raw mut (*this).queue);
+    pub unsafe fn destroy(&self) {
+        self.contained.destroy_3();
+        self.queue.destroy_block();
     }
 
     #[inline]
     // DCHECK_EQ(queue.size(), contained.size());
-    pub unsafe fn is_empty(this: *const Self) -> bool {
-        queue::<*mut Block, deque<*mut Block>>::empty(&raw const (*this).queue)
-    }
+    pub unsafe fn is_empty(&self) -> bool { self.queue.empty() }
 
     #[inline]
-    pub unsafe fn enqueue(this: *mut Self, value: *mut Block) -> bool {
-        if ne_hash_const_iterator::<*mut Block, *mut Block>(
-            UnorderedSetBlock::find_mut_block(&raw mut (*this).contained, &raw const value),
-            UnorderedSetBlock::end_mut(&raw mut (*this).contained),
+    pub unsafe fn enqueue(&self, value: Ptr<Block>) -> bool {
+        if ne_hash_const_iterator::<Ptr<Block>, Ptr<Block>>(
+            self.contained.find_mut_block(value.p()),
+            self.contained.end_mut(),
         ) {
             return false;
         }
-        queue::<*mut Block, deque<*mut Block>>::push_copy(&raw mut (*this).queue, &raw const value);
-        UnorderedSetBlock::insert_copy_3(&raw mut (*this).contained, &raw const value);
+        self.queue.push_copy(value.p());
+        self.contained.insert_copy_3(value.p());
         // DCHECK_EQ(queue.size(), contained.size());
         true
     }
 
     #[inline]
-    pub unsafe fn dequeue(this: *mut Self) -> *mut Block {
-        // DCHECK(!IsEmpty());
-        let value = *queue::<*mut Block, deque<*mut Block>>::front::<64>(&raw mut (*this).queue);
-        queue::<*mut Block, deque<*mut Block>>::pop(&raw mut (*this).queue);
-        UnorderedSetBlock::erase_value_ptr(&raw mut (*this).contained, &raw const value);
+    pub unsafe fn dequeue(&self) -> Ptr<Block> {
+        // DCHECK(!is_empty());
+        let value = *self.queue.front::<64>();
+        self.queue.pop_block();
+        self.contained.erase_value_ptr(value.p());
         // DCHECK_EQ(queue.size(), contained.size());
         value
     }
@@ -6593,21 +5748,21 @@ impl Worklist {
 
 impl rt::Destroy for Worklist {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Worklist) { Worklist::destroy(this) }
+    unsafe fn destroy(this: *mut Worklist) { Worklist::destroy(&*this) }
 }
 
 pub unsafe fn transform_vector_with_transform_vector_closure(
-    ret: *mut VectorTypePtr,
-    v: *const TypeVector,
+    ret: Ptr<VectorTypePtr>,
+    v: Ptr<TypeVector>,
     f: TransformVectorClosure,
 ) {
-    *ret = VectorTypePtr::new();
+    *ret.m() = VectorTypePtr::new();
     let _result = rt::guard(ret);
-    transform_type_ptr(TypeVector::begin(v), TypeVector::end(v), back_inserter(ret), f);
+    transform_type_ptr(v.begin(), v.end(), back_inserter(ret), f);
     core::mem::forget(_result);
 }
 
-pub unsafe fn transform_vector(ret: *mut VectorTypePtr, v: *const TypeVector) {
+pub unsafe fn transform_vector(ret: Ptr<VectorTypePtr>, v: Ptr<TypeVector>) {
     transform_vector_with_transform_vector_closure(ret, v, TransformVectorClosure { _empty: 0 });
 }
 
@@ -6619,103 +5774,85 @@ pub struct TransformVectorClosure {
 
 impl TransformVectorClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, x: *const Type) -> optional<*const Type> { optional::from_value_2(x) }
+    pub unsafe fn call(&self, x: Ptr<Type>) -> optional_2<Ptr<Type>> { optional_2::from_value_2(x) }
 }
 
 impl ContextualVariableTorqueMessages {
     /// Same as `Top()`, but non-inline and exported to DLLs/libraries.
     /// If there is a linking error for `exported_top()`, then the contextual
     /// variable probably needs to be exported using EXPORT_CONTEXTUAL_VARIABLE.
-    pub unsafe fn exported_top() -> *mut *mut ContextualVariableScopeTorqueMessages {
+    pub unsafe fn exported_top() -> Ptr<Ptr<ContextualVariableScopeTorqueMessages>> {
         CONTEXTUAL_VARIABLE_TOP_TORQUE_MESSAGES.p()
     }
 }
 
-pub unsafe fn string_literal_unquote(ret: *mut string, s: *const string) {
+pub unsafe fn string_literal_unquote(ret: Ptr<string>, s: Ptr<string>) {
     // DCHECK(('"' == s.front() && '"' == s.back()) || ('\'' == s.front() && '\'' == s.back()));
     rt::local!(result, stringstream);
-    stringstream::construct(result);
+    result.construct();
     let _result = rt::guard(result);
     let mut i: usize = 1;
-    while i < string::length(s).wrapping_sub(1) {
-        if *string::index(s, i) == 92 {
+    while i < s.length().wrapping_sub(1) {
+        if *s.index(i) == 92 {
             i += 1;
-            match *string::index(s, i) as u8 {
+            match *s.index(i) as u8 {
                 b'n' => {
-                    print_i8((result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, b'\n' as i8);
+                    print_i8(result.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), b'\n' as i8);
                 }
                 b'r' => {
-                    print_i8((result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, 13);
+                    print_i8(result.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), 13);
                 }
                 b't' => {
-                    print_i8((result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, 9);
+                    print_i8(result.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), 9);
                 }
                 b'\'' | b'"' | b'\\' => {
-                    print_i8(
-                        (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                        *string::index(s, i),
-                    );
+                    print_i8(result.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), *s.index(i));
                 }
                 _ => {
                     unreachable!();
                 }
             }
         } else {
-            print_i8((result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, *string::index(s, i));
+            print_i8(result.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), *s.index(i));
         }
         i = i.wrapping_add(1);
     }
-    stringstream::str(ret, result);
+    result.str(ret);
 }
 
-pub unsafe fn string_literal_quote(ret: *mut string, s: *const string) {
+pub unsafe fn string_literal_quote(ret: Ptr<string>, s: Ptr<string>) {
     rt::local!(result, stringstream);
-    stringstream::construct(result);
+    result.construct();
     let _result = rt::guard(result);
-    print_i8((result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, b'"' as i8);
+    print_i8(result.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), b'"' as i8);
     {
         let mut i: usize = 0;
-        while i < string::length(s) {
-            match *string::index(s, i) as u8 {
+        while i < s.length() {
+            match *s.index(i) as u8 {
                 b'\n' => {
-                    print_str(
-                        (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                        c"\\n".as_ptr(),
-                    );
+                    print_str(result.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c"\\n".p());
                 }
                 b'\r' => {
-                    print_str(
-                        (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                        c"\\r".as_ptr(),
-                    );
+                    print_str(result.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c"\\r".p());
                 }
                 b'\t' => {
-                    print_str(
-                        (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                        c"\\t".as_ptr(),
-                    );
+                    print_str(result.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c"\\t".p());
                 }
                 b'"' | b'\\' => {
                     print_i8(
-                        print_str(
-                            (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                            c"\\".as_ptr(),
-                        ),
-                        *string::index(s, i),
+                        print_str(result.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c"\\".p()),
+                        *s.index(i),
                     );
                 }
                 _ => {
-                    print_i8(
-                        (result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                        *string::index(s, i),
-                    );
+                    print_i8(result.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), *s.index(i));
                 }
             }
             i += 1;
         }
     }
-    print_i8((result as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, b'"' as i8);
-    stringstream::str(ret, result);
+    print_i8(result.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), b'"' as i8);
+    result.str(ret);
 }
 
 pub static FILE_URI_PREFIX: rt::Const<[i8; 8]> = rt::Const::new(rt::chars(b"file://"));
@@ -6733,126 +5870,115 @@ pub unsafe fn hex_char_to_int(c: u8) -> i32 {
     c as i32 - b'a' as i32 + 10
 }
 
-pub unsafe fn file_uri_decode(ret: *mut OptionalStringBasicString, uri: string_view) {
+pub unsafe fn file_uri_decode(ret: Ptr<OptionalStringBasicString>, uri: string_view) {
     // Abort decoding of URIs that don't start with "file://".
-    if uri.rfind_str(FILE_URI_PREFIX.p() as *const i8, usize::MAX) != 0 {
-        *ret = OptionalStringBasicString::from_nullopt_t(NULLOPT);
+    if uri.rfind_str(FILE_URI_PREFIX.p().cast(), usize::MAX) != 0 {
+        *ret.m() = OptionalStringBasicString::from_nullopt_t(NULLOPT);
         return;
     }
     let path: string_view = uri.substr(FILE_URI_PREFIX_LENGTH as usize, usize::MAX);
     rt::local!(decoded, ostringstream);
-    ostringstream::construct(decoded);
+    decoded.construct();
     let _decoded = rt::guard(decoded);
-    let mut iter: __wrap_iter<*const i8> = path.begin();
-    let end: __wrap_iter<*const i8> = path.end();
-    while !eq_wrap_iter_wrap_iter(iter, end) {
+    let iter: __wrap_iter<Ptr<i8>> = path.begin();
+    let end: __wrap_iter<Ptr<i8>> = path.end();
+    while !eq_wrap_iter(iter, end) {
         'next: {
             let c = *iter.deref();
             // Normal characters are appended.
             if c as u8 != b'%' {
-                print_i8(decoded as *mut ostream, c);
+                print_i8(decoded.cast(), c);
                 break 'next;
             }
             // If '%' is not followed by at least two hex digits, we abort.
-            if distance_2(iter, end) <= 2 {
-                *ret = OptionalStringBasicString::from_nullopt_t(NULLOPT);
+            if distance(iter, end) <= 2 {
+                *ret.m() = OptionalStringBasicString::from_nullopt_t(NULLOPT);
                 return;
             }
-            let first = *(*__wrap_iter::<*const i8>::inc(&raw mut iter)).deref() as u8;
-            let second = *(*__wrap_iter::<*const i8>::inc(&raw mut iter)).deref() as u8;
+            let first = *(*iter.inc()).deref() as u8;
+            let second = *(*iter.inc()).deref() as u8;
             if isxdigit(first as i32) == 0 || isxdigit(second as i32) == 0 {
-                *ret = OptionalStringBasicString::from_nullopt_t(NULLOPT);
+                *ret.m() = OptionalStringBasicString::from_nullopt_t(NULLOPT);
                 return;
             }
             // An escaped hex value needs converting.
             let value = hex_char_to_int(first).wrapping_mul(16).wrapping_add(hex_char_to_int(second)) as u8;
-            print_u8(decoded as *mut ostream, value);
+            print_u8(decoded.cast(), value);
         }
-        __wrap_iter::<*const i8>::inc(&raw mut iter);
+        iter.inc();
     }
-    *ret = {
+    *ret.m() = {
         rt::temp!(t, string);
         OptionalStringBasicString::from_value({
-            ostringstream::str(t.p(), decoded);
+            decoded.str(t.p());
             t.live()
         })
     };
 }
 
 impl MessageBuilder {
-    pub unsafe fn construct(this: *mut Self, message: *const string, kind: TorqueMessageKind) {
-        (*this).message = TorqueMessage::new();
+    pub unsafe fn construct(&self, message: Ptr<string>, kind: TorqueMessageKind) {
+        self.m().message = TorqueMessage::new();
 
-        (*this).extra_messages = vector::new();
+        self.m().extra_messages = vector::<TorqueMessage, allocator<TorqueMessage>>::new();
 
-        let mut position: optional<SourcePosition> = optional::<SourcePosition>::new();
+        let position: optional_3<SourcePosition> = optional_3::<SourcePosition>::new();
         if ContextualVariable::<CurrentSourcePosition, SourcePosition>::has_scope() {
-            optional::<SourcePosition>::assign_value_source_position(
-                &raw mut position,
-                ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
-            );
+            position.assign_value_source_position(ContextualVariable::<CurrentSourcePosition, SourcePosition>::get());
         }
-        TorqueMessage::assign_move(
-            &raw mut (*this).message,
+        self.message.assign_move(Ptr::to(
             &mut rt::scoped(TorqueMessage { message: string::new_copy(message), position, kind }).0,
-        );
-        if ContextualVariable::<CurrentScope, *mut Scope>::has_scope() {
+        ));
+        if ContextualVariable::<CurrentScope, Ptr<Scope>>::has_scope() {
             // Traverse the parent scopes to find one that was created to represent a
             // specialization of something generic. If we find one, then log it and
             // continue walking the scope tree of the code that requested that
             // specialization. This allows us to collect the stack of locations that
             // caused a specialization.
-            let mut scope = *ContextualVariable::<CurrentScope, *mut Scope>::get();
+            let mut scope = *ContextualVariable::<CurrentScope, Ptr<Scope>>::get();
             while !scope.is_null() {
                 rt::scoped!(
                     SpecializationRequester,
-                    requester = SpecializationRequester::new_copy(Scope::get_specialization_requester(scope))
+                    requester = SpecializationRequester::new_copy(scope.get_specialization_requester())
                 );
-                if !SpecializationRequester::is_none(&raw const requester) {
+                if !requester.is_none() {
                     {
                         rt::temp!(t, string);
                         rt::temp!(t_2, TorqueMessage);
-                        vector::push_back_move_7(&raw mut (*this).extra_messages, {
+                        self.extra_messages.push_back_move_5({
                             {
                                 let v = t_2.p();
                                 add_string(
-                                    &raw mut (*v).message,
+                                    v.message.p(),
                                     {
-                                        add_str_copy(
-                                            t.p(),
-                                            c"Note: in specialization ".as_ptr(),
-                                            &raw const requester.name,
-                                        );
+                                        add_str_copy(t.p(), c"Note: in specialization ".p(), requester.name.p());
                                         t.live()
                                     },
-                                    c" requested here".as_ptr(),
+                                    c" requested here".p(),
                                 );
 
-                                (*v).position = optional::from_value_4(&raw mut requester.position);
-                                (*v).kind = kind;
+                                v.m().position = optional_3::from_value_4(requester.position.p());
+                                v.m().kind = kind;
                             }
                             t_2.live()
                         });
                     }
                     scope = requester.scope;
                 } else {
-                    scope = Declarable::parent_scope(scope as *const Declarable);
+                    scope = scope.parent_scope();
                 }
             }
         }
     }
 
-    pub unsafe fn report(this: *const Self) {
-        vector::push_back_copy_8(ContextualVariableTorqueMessages::get(), &raw const (*this).message);
-        for message in rt::each(
-            vector::begin(&raw const (*this).extra_messages).__i,
-            vector::end(&raw const (*this).extra_messages).__i,
-        ) {
-            vector::push_back_copy_8(ContextualVariableTorqueMessages::get(), message);
+    pub unsafe fn report(&self) {
+        ContextualVariableTorqueMessages::get().push_back_copy_6(self.message.p());
+        for message in rt::each(self.extra_messages.begin().__i, self.extra_messages.end().__i) {
+            ContextualVariableTorqueMessages::get().push_back_copy_6(message);
         }
     }
 
-    pub unsafe fn throw(this: *const Self) {
+    pub unsafe fn throw(&self) {
         let thrown = rt::exception::<TorqueAbortCompilation>();
         rt::throw_plain(thrown, &[rt::Kind(c"N2v88internal6torque22TorqueAbortCompilationE", 0)]);
         return rt::nothing();
@@ -6863,14 +5989,14 @@ pub unsafe fn contains_underscore(s: string_view) -> bool {
     if s.empty() {
         return false;
     }
-    s.find_str(c"_".as_ptr(), 0) != usize::MAX
+    s.find_str(c"_".p(), 0) != usize::MAX
 }
 
-pub unsafe fn contains_upper_case(s: *const string) -> bool {
-    if string::empty(s) {
+pub unsafe fn contains_upper_case(s: Ptr<string>) -> bool {
+    if s.empty() {
         return false;
     }
-    any_of_3::<__wrap_iter<*const i8>, _>(string::begin(s), string::end(s), ContainsUpperCaseClosure { _empty: 0 })
+    any_of_3::<__wrap_iter<Ptr<i8>>, _>(s.begin(), s.end(), ContainsUpperCaseClosure { _empty: 0 })
 }
 
 #[repr(C)]
@@ -6881,66 +6007,58 @@ pub struct ContainsUpperCaseClosure {
 
 impl ContainsUpperCaseClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, c: i8) -> i32 { isupper(c as i32) }
+    pub unsafe fn call(&self, c: i8) -> i32 { isupper(c as i32) }
 }
-
-rt::forward!(ContainsUpperCaseClosure as CallWithSeed<i8, i32, 0, 0>: call(this: *const Self, c: i8) -> i32 = Self::call);
 
 /// Torque has some namespace constants that are used like language level
 /// keywords, e.g.: 'True', 'Undefined', etc.
 /// These do not need to follow the default naming convention for constants.
 pub unsafe fn is_keyword_like_name(s: string_view) -> bool {
-    find::<_, *const i8>(
-        begin_const::<*const i8, 7>(KEYWORD_LIKE_CONSTANTS.p()),
-        end_const::<*const i8, 7>(KEYWORD_LIKE_CONSTANTS.p()),
-        &raw const s,
-    ) != end_const::<*const i8, 7>(KEYWORD_LIKE_CONSTANTS.p())
+    find_str(begin::<Ptr<i8>, 7>(KEYWORD_LIKE_CONSTANTS.p()), end::<Ptr<i8>, 7>(KEYWORD_LIKE_CONSTANTS.p()), s.p())
+        != end::<Ptr<i8>, 7>(KEYWORD_LIKE_CONSTANTS.p())
 }
 
-pub static KEYWORD_LIKE_CONSTANTS: rt::Const<[*const i8; 7]> = rt::Const::new([
-    c"True".as_ptr(),
-    c"False".as_ptr(),
-    c"TheHole".as_ptr(),
-    c"TdzHole".as_ptr(),
-    c"PromiseHole".as_ptr(),
-    c"Null".as_ptr(),
-    c"Undefined".as_ptr(),
+pub static KEYWORD_LIKE_CONSTANTS: rt::Const<[Ptr<i8>; 7]> = rt::Const::new([
+    Ptr::new(c"True".as_ptr()),
+    Ptr::new(c"False".as_ptr()),
+    Ptr::new(c"TheHole".as_ptr()),
+    Ptr::new(c"TdzHole".as_ptr()),
+    Ptr::new(c"PromiseHole".as_ptr()),
+    Ptr::new(c"Null".as_ptr()),
+    Ptr::new(c"Undefined".as_ptr()),
 ]);
 
 /// Untagged/MachineTypes like 'int32', 'intptr' etc. follow a 'all-lowercase'
 /// naming convention and are those exempt from the normal type convention.
-pub unsafe fn is_machine_type(s: *const string) -> bool {
-    find::<_, *const i8>(
-        begin_const::<*const i8, 23>(MACHINE_TYPES.p()),
-        end_const::<*const i8, 23>(MACHINE_TYPES.p()),
-        s,
-    ) != end_const::<*const i8, 23>(MACHINE_TYPES.p())
+pub unsafe fn is_machine_type(s: Ptr<string>) -> bool {
+    find_str(begin::<Ptr<i8>, 23>(MACHINE_TYPES.p()), end::<Ptr<i8>, 23>(MACHINE_TYPES.p()), s)
+        != end::<Ptr<i8>, 23>(MACHINE_TYPES.p())
 }
 
-pub static MACHINE_TYPES: rt::Const<[*const i8; 23]> = rt::Const::new([
-    c"void".as_ptr(),
-    c"never".as_ptr(),
-    c"int8".as_ptr(),
-    c"uint8".as_ptr(),
-    c"int16".as_ptr(),
-    c"uint16".as_ptr(),
-    c"int31".as_ptr(),
-    c"uint31".as_ptr(),
-    c"int32".as_ptr(),
-    c"uint32".as_ptr(),
-    c"int64".as_ptr(),
-    c"uint64".as_ptr(),
-    c"intptr".as_ptr(),
-    c"uintptr".as_ptr(),
-    c"float16_raw_bits".as_ptr(),
-    c"float32".as_ptr(),
-    c"float64".as_ptr(),
-    c"float64_or_undefined_or_hole".as_ptr(),
-    c"bool".as_ptr(),
-    c"string".as_ptr(),
-    c"bint".as_ptr(),
-    c"char8".as_ptr(),
-    c"char16".as_ptr(),
+pub static MACHINE_TYPES: rt::Const<[Ptr<i8>; 23]> = rt::Const::new([
+    Ptr::new(c"void".as_ptr()),
+    Ptr::new(c"never".as_ptr()),
+    Ptr::new(c"int8".as_ptr()),
+    Ptr::new(c"uint8".as_ptr()),
+    Ptr::new(c"int16".as_ptr()),
+    Ptr::new(c"uint16".as_ptr()),
+    Ptr::new(c"int31".as_ptr()),
+    Ptr::new(c"uint31".as_ptr()),
+    Ptr::new(c"int32".as_ptr()),
+    Ptr::new(c"uint32".as_ptr()),
+    Ptr::new(c"int64".as_ptr()),
+    Ptr::new(c"uint64".as_ptr()),
+    Ptr::new(c"intptr".as_ptr()),
+    Ptr::new(c"uintptr".as_ptr()),
+    Ptr::new(c"float16_raw_bits".as_ptr()),
+    Ptr::new(c"float32".as_ptr()),
+    Ptr::new(c"float64".as_ptr()),
+    Ptr::new(c"float64_or_undefined_or_hole".as_ptr()),
+    Ptr::new(c"bool".as_ptr()),
+    Ptr::new(c"string".as_ptr()),
+    Ptr::new(c"bint".as_ptr()),
+    Ptr::new(c"char8".as_ptr()),
+    Ptr::new(c"char16".as_ptr()),
 ]);
 
 pub unsafe fn is_lower_camel_case(s: string_view) -> bool {
@@ -6965,8 +6083,8 @@ pub unsafe fn is_upper_camel_case(s: string_view) -> bool {
     isupper(*s.index(start) as i32) != 0
 }
 
-pub unsafe fn is_snake_case(s: *const string) -> bool {
-    if string::empty(s) {
+pub unsafe fn is_snake_case(s: Ptr<string>) -> bool {
+    if s.empty() {
         return false;
     }
     !contains_upper_case(s)
@@ -6982,37 +6100,37 @@ pub unsafe fn is_valid_namespace_const_name(s: string_view) -> bool {
     *s.index(0) as u8 == b'k' && is_upper_camel_case(s.substr(1, usize::MAX))
 }
 
-pub unsafe fn is_valid_type_name(s: *const string) -> bool {
-    if string::empty(s) {
+pub unsafe fn is_valid_type_name(s: Ptr<string>) -> bool {
+    if s.empty() {
         return false;
     }
     if is_machine_type(s) {
         return true;
     }
-    is_upper_camel_case(string::to_basic_string_view(s))
+    is_upper_camel_case(s.to_basic_string_view())
 }
 
-pub unsafe fn capify_string_with_underscores(ret: *mut string, camellified_string: *const string) {
+pub unsafe fn capify_string_with_underscores(ret: Ptr<string>, camellified_string: Ptr<string>) {
     // Special case: JSAbc yields JS_ABC, not JSABC, for any Abc.
-    let js_position: usize = string::find_str(camellified_string, c"JS".as_ptr(), 0);
-    *ret = string::new();
+    let js_position: usize = camellified_string.find_str(c"JS".p(), 0);
+    *ret.m() = string::new();
     let _result = rt::guard(ret);
     let mut previous_was_lower_or_digit = false;
     let mut index: usize = 0;
-    while index < string::size(camellified_string) {
+    while index < camellified_string.size() {
         'next: {
-            let current = *string::index(camellified_string, index);
+            let current = *camellified_string.index(index);
             if (previous_was_lower_or_digit && isupper(current as i32) != 0)
                 || (js_position != usize::MAX && index == js_position.wrapping_add(2))
             {
-                string::add_assign_i8(ret, b'_' as i8);
+                ret.add_assign_i8(b'_' as i8);
             }
             if current as u8 == b'.' || current as u8 == b'-' {
-                string::add_assign_i8(ret, b'_' as i8);
+                ret.add_assign_i8(b'_' as i8);
                 previous_was_lower_or_digit = false;
                 break 'next;
             }
-            string::add_assign_i8(ret, toupper(current as i32) as i8);
+            ret.add_assign_i8(toupper(current as i32) as i8);
             previous_was_lower_or_digit = islower(current as i32) != 0 || isdigit(current as i32) != 0;
         }
         index += 1;
@@ -7020,11 +6138,11 @@ pub unsafe fn capify_string_with_underscores(ret: *mut string, camellified_strin
     core::mem::forget(_result);
 }
 
-pub unsafe fn camelify_string(ret: *mut string, underscore_string: *const string) {
-    *ret = string::new();
+pub unsafe fn camelify_string(ret: Ptr<string>, underscore_string: Ptr<string>) {
+    *ret.m() = string::new();
     let _result = rt::guard(ret);
     let mut word_beginning = true;
-    for mut current in rt::values(string::begin(underscore_string).__i, string::end(underscore_string).__i) {
+    for mut current in rt::values(underscore_string.begin().__i, underscore_string.end().__i) {
         if current as u8 == b'_' || current as u8 == b'-' {
             word_beginning = true;
             continue;
@@ -7032,174 +6150,167 @@ pub unsafe fn camelify_string(ret: *mut string, underscore_string: *const string
         if word_beginning {
             current = toupper(current as i32) as i8;
         }
-        string::add_assign_i8(ret, current);
+        ret.add_assign_i8(current);
         word_beginning = false;
     }
     core::mem::forget(_result);
 }
 
-pub unsafe fn snakeify_string(ret: *mut string, camel_string: *const string) {
-    *ret = string::new();
+pub unsafe fn snakeify_string(ret: Ptr<string>, camel_string: Ptr<string>) {
+    *ret.m() = string::new();
     let _result = rt::guard(ret);
     let mut previous_was_lower = false;
-    for current in rt::values(string::begin(camel_string).__i, string::end(camel_string).__i) {
+    for current in rt::values(camel_string.begin().__i, camel_string.end().__i) {
         if previous_was_lower && isupper(current as i32) != 0 {
-            string::add_assign_i8(ret, b'_' as i8);
+            ret.add_assign_i8(b'_' as i8);
         }
-        string::add_assign_i8(ret, tolower(current as i32) as i8);
+        ret.add_assign_i8(tolower(current as i32) as i8);
         previous_was_lower = islower(current as i32) != 0;
     }
     core::mem::forget(_result);
 }
 
-pub unsafe fn dashify_string(ret: *mut string, underscore_string: *const string) {
-    *ret = string::new_copy(underscore_string);
+pub unsafe fn dashify_string(ret: Ptr<string>, underscore_string: Ptr<string>) {
+    *ret.m() = string::new_copy(underscore_string);
     let _result = rt::guard(ret);
-    replace(string::begin_mut(ret), string::end_mut(ret), &(b'_' as i8), &(b'-' as i8));
+    replace(ret.begin_mut(), ret.end_mut(), Ptr::to(&mut (b'_' as i8)), Ptr::to(&mut (b'-' as i8)));
     core::mem::forget(_result);
 }
 
-pub unsafe fn underlinify_path(ret: *mut string, path: *mut string) {
-    replace(string::begin_mut(path), string::end_mut(path), &(b'-' as i8), &(b'_' as i8));
-    replace(string::begin_mut(path), string::end_mut(path), &(b'/' as i8), &(b'_' as i8));
-    replace(string::begin_mut(path), string::end_mut(path), &92, &(b'_' as i8));
-    replace(string::begin_mut(path), string::end_mut(path), &(b'.' as i8), &(b'_' as i8));
-    transform(string::begin_mut(path), string::end_mut(path), string::begin_mut(path), Some(toupper));
-    *ret = string::new_move(path);
+pub unsafe fn underlinify_path(ret: Ptr<string>, path: Ptr<string>) {
+    replace(path.begin_mut(), path.end_mut(), Ptr::to(&mut (b'-' as i8)), Ptr::to(&mut (b'_' as i8)));
+    replace(path.begin_mut(), path.end_mut(), Ptr::to(&mut (b'/' as i8)), Ptr::to(&mut (b'_' as i8)));
+    replace(path.begin_mut(), path.end_mut(), Ptr::to(&mut 92), Ptr::to(&mut (b'_' as i8)));
+    replace(path.begin_mut(), path.end_mut(), Ptr::to(&mut (b'.' as i8)), Ptr::to(&mut (b'_' as i8)));
+    transform(path.begin_mut(), path.end_mut(), path.begin_mut(), Some(toupper));
+    *ret.m() = string::new_move(path);
 }
 
-pub unsafe fn starts_with_single_underscore(str_: *const string) -> bool {
-    string::length(str_) >= 2 && *string::index(str_, 0) as u8 == b'_' && *string::index(str_, 1) as u8 != b'_'
+pub unsafe fn starts_with_single_underscore(str_: Ptr<string>) -> bool {
+    str_.length() >= 2 && *str_.index(0) as u8 == b'_' && *str_.index(1) as u8 != b'_'
 }
 
-pub unsafe fn replace_file_contents_if_different(file_path: *const string, contents: *const string) {
+pub unsafe fn replace_file_contents_if_different(file_path: Ptr<string>, contents: Ptr<string>) {
     rt::local!(old_contents_stream, ifstream);
-    ifstream::construct_with_value(old_contents_stream, string::c_str_i8(file_path), ios_base::IN);
+    old_contents_stream.construct_with_value(file_path.c_str(), ios_base::IN);
     let _old_contents_stream = rt::guard(old_contents_stream);
     rt::scoped!(string, old_contents = string::new());
     let mut file_exists = false;
-    if ios::good(rt::virtual_base_const::<ifstream, ios>(old_contents_stream, -3)) {
+    if rt::virtual_base::<ifstream, ios>(old_contents_stream, -3).good() {
         file_exists = true;
         let eos: istreambuf_iterator = istreambuf_iterator::new();
-        string::assign_move(
-            &raw mut old_contents,
-            &mut rt::scoped(string::with_first_i8_2(
-                istreambuf_iterator::from_istream(old_contents_stream as *mut istream),
+        old_contents.assign_move(Ptr::to(
+            &mut rt::scoped(string::with_first::<istreambuf_iterator>(
+                istreambuf_iterator::from_istream(old_contents_stream.cast()),
                 eos,
                 rt::zeroed!(allocator<i8>),
             ))
             .0,
-        );
-        ifstream::close(old_contents_stream);
+        ));
+        old_contents_stream.close();
     }
-    if !file_exists || !crate::lib::string::eq(&raw const old_contents, contents) {
+    if !file_exists || !crate::lib::string::eq(old_contents.p(), contents) {
         rt::local!(new_contents_stream, ofstream);
-        ofstream::construct(new_contents_stream);
+        new_contents_stream.construct();
         let _new_contents_stream = rt::guard(new_contents_stream);
-        ofstream::open_str(new_contents_stream, string::c_str_i8(file_path), ios_base::OUT);
-        print_string(new_contents_stream as *mut ostream, contents);
-        ofstream::close(new_contents_stream);
+        new_contents_stream.open_str(file_path.c_str(), ios_base::OUT);
+        print_string(new_contents_stream.cast(), contents);
+        new_contents_stream.close();
     }
 }
 
 impl IfDefScope {
-    pub unsafe fn construct(this: *mut Self, os: *mut ostream, d: *mut string) {
-        (*this).os = os;
-        (*this).d = string::new_move(d);
+    pub unsafe fn construct(&self, os: Ptr<ostream>, d: Ptr<string>) {
+        self.m().os = os;
+        self.m().d = string::new_move(d);
 
-        print_str(print_string(print_str((*this).os, c"#ifdef ".as_ptr()), &raw const (*this).d), c"\n".as_ptr());
+        print_str(print_string(print_str(self.os, c"#ifdef ".p()), self.d.p()), c"\n".p());
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        print_str(print_string(print_str((*this).os, c"#endif  // ".as_ptr()), &raw const (*this).d), c"\n".as_ptr());
-        string::destroy(&raw mut (*this).d);
+    pub unsafe fn destroy(&self) {
+        print_str(print_string(print_str(self.os, c"#endif  // ".p()), self.d.p()), c"\n".p());
+        self.d.destroy();
     }
 }
 
 impl NamespaceScope {
-    pub unsafe fn construct(this: *mut Self, os: *mut ostream, namespaces: initializer_list<string>) {
-        (*this).os = os;
-        (*this).d = vector::from_initializer_list_initializer_list_2(namespaces);
+    pub unsafe fn construct(&self, os: Ptr<ostream>, namespaces: initializer_list<string>) {
+        self.m().os = os;
+        self.m().d = vector::from_initializer_list_initializer_list_2(namespaces);
 
-        for s in rt::each(vector::begin_mut(&raw mut (*this).d).__i, vector::end_mut(&raw mut (*this).d).__i) {
-            print_str(print_string(print_str((*this).os, c"namespace ".as_ptr()), s), c" {\n".as_ptr());
+        for s in rt::each(self.d.begin_mut().__i, self.d.end_mut().__i) {
+            print_str(print_string(print_str(self.os, c"namespace ".p()), s), c" {\n".p());
         }
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        let range: iterator_range<reverse_iterator<__wrap_iter<*mut string>>> =
-            reversed::<_, __wrap_iter<*mut string>, _>(&raw mut (*this).d);
-        let mut begin: reverse_iterator<__wrap_iter<*mut string>> = range.begin();
-        let end: reverse_iterator<__wrap_iter<*mut string>> = range.end();
-        while ne_wrap_iter(begin, end) {
-            let ns = begin.deref_2::<*mut string, 0>() as *const string;
-            print_str(print_string(print_str((*this).os, c"}  // namespace ".as_ptr()), ns), c"\n".as_ptr());
-            reverse_iterator::inc(&raw mut begin);
+    pub unsafe fn destroy(&self) {
+        let range: iterator_range<reverse_iterator<__wrap_iter<Ptr<string>>>> = reversed(self.d.p());
+        let begin: reverse_iterator<__wrap_iter<Ptr<string>>> = range.begin_2();
+        let end: reverse_iterator<__wrap_iter<Ptr<string>>> = range.end_2();
+        while ne_ptr___wrap_iter(begin, end) {
+            let ns: Ptr<string> = begin.deref();
+            print_str(print_string(print_str(self.os, c"}  // namespace ".p()), ns), c"\n".p());
+            begin.inc();
         }
-        vector::destroy_4(&raw mut (*this).d);
+        self.d.destroy_4();
     }
 }
 
 impl IncludeGuardScope {
-    pub unsafe fn construct(this: *mut Self, os: *mut ostream, file_name: *mut string) {
-        (*this).os = os;
+    pub unsafe fn construct(&self, os: Ptr<ostream>, file_name: Ptr<string>) {
+        self.m().os = os;
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
             add_string(
-                &raw mut (*this).d,
+                self.d.p(),
                 {
-                    add_str(t_2.p(), c"V8_GEN_TORQUE_GENERATED_".as_ptr(), {
+                    add_str(t_2.p(), c"V8_GEN_TORQUE_GENERATED_".p(), {
                         capify_string_with_underscores(t.p(), file_name);
                         t.live()
                     });
                     t_2.live()
                 },
-                c"_".as_ptr(),
+                c"_".p(),
             );
         }
 
-        print_str(print_string(print_str((*this).os, c"#ifndef ".as_ptr()), &raw const (*this).d), c"\n".as_ptr());
-        print_str(print_string(print_str((*this).os, c"#define ".as_ptr()), &raw const (*this).d), c"\n\n".as_ptr());
+        print_str(print_string(print_str(self.os, c"#ifndef ".p()), self.d.p()), c"\n".p());
+        print_str(print_string(print_str(self.os, c"#define ".p()), self.d.p()), c"\n\n".p());
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        print_str(print_string(print_str((*this).os, c"#endif  // ".as_ptr()), &raw const (*this).d), c"\n".as_ptr());
-        string::destroy(&raw mut (*this).d);
+    pub unsafe fn destroy(&self) {
+        print_str(print_string(print_str(self.os, c"#endif  // ".p()), self.d.p()), c"\n".p());
+        self.d.destroy();
     }
 }
 
 impl IncludeObjectMacrosScope {
-    pub unsafe fn construct(this: *mut Self, os: *mut ostream) {
-        (*this).os = os;
-        print_str((*this).os, c"\n// Has to be the last include (doesn't have include guards):\n#include \"src/objects/object-macros.h\"\n".as_ptr());
+    pub unsafe fn construct(&self, os: Ptr<ostream>) {
+        self.m().os = os;
+        print_str(self.os, c"\n// Has to be the last include (doesn't have include guards):\n#include \"src/objects/object-macros.h\"\n".p());
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        print_str((*this).os, c"\n#include \"src/objects/object-macros-undef.h\"\n".as_ptr());
-    }
+    pub unsafe fn destroy(&self) { print_str(self.os, c"\n#include \"src/objects/object-macros-undef.h\"\n".p()); }
 }
 
 impl ResidueClass {
     /// 2^alignment_log2() is the larget power of 2 that divides all elements of the
     /// congruence class.
-    pub unsafe fn alignment_log2(this: *const Self) -> usize {
-        if (*this).value == 0 {
-            return (*this).modulus_log_2;
+    pub unsafe fn alignment_log2(&self) -> usize {
+        if self.value == 0 {
+            return self.modulus_log_2;
         }
-        count_trailing_zeros((*this).value) as usize
+        count_trailing_zeros(self.value) as usize
     }
 }
 
-pub unsafe fn print_residue_class(os: *mut ostream, a: *const ResidueClass) -> *mut ostream {
-    if ResidueClass::single_value(a).base.base.base.base.base.has_value() {
-        return ostream::shl_usize(os, *optional::<usize>::deref_move(&mut ResidueClass::single_value(a)));
+pub unsafe fn print_residue_class(os: Ptr<ostream>, a: Ptr<ResidueClass>) -> Ptr<ostream> {
+    if a.single_value().has_value() {
+        return os.shl_usize(*(*Ptr::to(&mut a.single_value())).deref_move());
     }
     print_str(
-        ostream::shl_usize(
-            print_str(ostream::shl_usize(print_str(os, c"[".as_ptr()), (*a).value), c" mod 2^".as_ptr()),
-            (*a).modulus_log_2,
-        ),
-        c"]".as_ptr(),
+        print_str(print_str(os, c"[".p()).shl_usize(a.value), c" mod 2^".p()).shl_usize(a.modulus_log_2),
+        c"]".p(),
     )
 }

@@ -4,10 +4,14 @@
 //
 // From src/execution/isolate-data-fields.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// In SYSTEM_POINTER_SIZE.
 pub const FAST_C_CALL_ALIGNMENT_PADDING_COUNT: i32 = 5;
 
-pub const NUM_ISOLATE_FIELD_IDS: u8 = 87;
+pub const NUM_ISOLATE_FIELD_IDS: u8 = 88;
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -60,6 +64,7 @@ pub enum IsolateFieldId {
     ActiveSuspender,
     DateCacheStamp,
     IsDateCacheUsed,
+    DebugHookOnFunctionCall,
     DefaultLocaleMayRequireSpecialCaseMapping,
     RawArgumentsPadding,
     RawArguments,

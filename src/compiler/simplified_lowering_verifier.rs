@@ -8,17 +8,17 @@ use crate::include::v8_internal::is64;
 use crate::include::v8_maybe::New;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::allocator;
-use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::ostream::{ostream, print_str};
+use crate::lib::optional::{NULLOPT, optional_3};
+use crate::lib::ostream::print_str;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
 use crate::lib::unordered_map::{UnorderedMapNodeVector, eq};
 use crate::lib::vector::vector;
 use crate::src::base::container_utils::vector_append_node_vector;
-use crate::src::base::logging::{check, cmp_eq_impl_16, unreachable, v8_fatal};
+use crate::src::base::logging::{check, unreachable, v8_fatal};
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineSemantic, MachineType};
 use crate::src::compiler::common_operator::{
-    BranchSemantics, SLVerifierHintParameters, branch_parameters_of, machine_types_of, sl_verifier_hint_parameters_of,
+    BranchSemantics, branch_parameters_of, machine_types_of, sl_verifier_hint_parameters_of,
     value_input_count_of_return,
 };
 use crate::src::compiler::globals::CheckForMinusZeroMode;
@@ -26,15 +26,16 @@ use crate::src::compiler::node::{Node, NodeUses};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcodeValue};
 use crate::src::compiler::operation_typer::OperationTyper;
-use crate::src::compiler::operator::{OpEqualTo, OpHash, Operator, op_parameter};
-use crate::src::compiler::simplified_operator::{CheckMinusZeroParameters, check_minus_zero_parameters_of};
+use crate::src::compiler::operator::{OpEqualTo, OpHash, op_parameter};
+use crate::src::compiler::simplified_operator::check_minus_zero_parameters_of;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::type_cache::TypeCache;
 use crate::src::compiler::use_info::{IdentifyZeros, Truncation, TruncationKind};
-use crate::src::copies::base::logging::{cmp_eq_impl_branch_semantics, cmp_ne_impl_ir_opcode_value};
+use crate::src::copies::base::logging::cmp_eq_impl_lhs_truncation;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{NodeVector, ZoneUnorderedMapNodeVector, ZoneVector};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -42,14 +43,14 @@ pub struct SimplifiedLoweringVerifier {
     pub hints: NodeVector,
     pub machine_uses_of_constants: ZoneUnorderedMapNodeVector,
     pub data: ZoneVector<PerNodeData>,
-    pub graph: *mut TFGraph,
-    pub zone: *mut Zone,
+    pub graph: Ptr<TFGraph>,
+    pub zone: Ptr<Zone>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PerNodeData {
-    pub type_: optional<Type>,
+    pub type_: optional_3<Type>,
     pub truncation: Truncation,
 }
 
@@ -57,7 +58,7 @@ impl PerNodeData {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            type_: optional::from_nullopt_t(NULLOPT),
+            type_: optional_3::from_nullopt_t(NULLOPT),
             truncation: Truncation::any(IdentifyZeros::DistinguishZeros, false),
         }
     }
@@ -65,46 +66,45 @@ impl PerNodeData {
 
 impl SimplifiedLoweringVerifier {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, zone: *mut Zone, graph: *mut TFGraph) {
-        (*this).hints = NodeVector::new(zone);
-        ZoneUnorderedMapNodeVector::construct(&raw mut (*this).machine_uses_of_constants, zone, 0);
-        (*this).data = ZoneVector::new(zone);
-        (*this).graph = graph;
-        (*this).zone = zone;
+    pub unsafe fn construct(&self, zone: Ptr<Zone>, graph: Ptr<TFGraph>) {
+        self.m().hints = NodeVector::new(zone);
+        self.machine_uses_of_constants.construct(zone, 0);
+        self.m().data = ZoneVector::<PerNodeData>::new(zone);
+        self.m().graph = graph;
+        self.m().zone = zone;
     }
 
     #[inline]
-    pub unsafe fn record_hint(this: *mut Self, node: *mut Node) {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::SLVerifierHint));
-        NodeVector::push_back_copy(&raw mut (*this).hints, &raw const node);
+    pub unsafe fn record_hint(&self, node: Ptr<Node>) {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::SLVerifierHint));
+        self.hints.push_back_copy(node.p());
     }
 
     #[inline]
-    pub unsafe fn inserted_hints(this: *const Self) -> *const NodeVector { &raw const (*this).hints }
+    pub unsafe fn inserted_hints(&self) -> Ptr<NodeVector> { self.hints.p() }
 
     #[inline]
-    pub unsafe fn record_machine_uses_of_constant(this: *mut Self, mut constant: *mut Node, uses: NodeUses) {
-        rt::dcheck!(IrOpcode::is_machine_constant_opcode(Node::opcode(constant)));
-        let mut it =
-            UnorderedMapNodeVector::find_mut(&raw mut (*this).machine_uses_of_constants.base, &raw const constant);
-        if eq(it, UnorderedMapNodeVector::end_mut(&raw mut (*this).machine_uses_of_constants.base)) {
-            it = UnorderedMapNodeVector::emplace::<*mut *mut Node, NodeVector>(
-                &raw mut (*this).machine_uses_of_constants.base,
-                &raw mut constant,
-                &mut NodeVector::new((*this).zone),
+    pub unsafe fn record_machine_uses_of_constant(&self, mut constant: Ptr<Node>, uses: NodeUses) {
+        rt::dcheck!(IrOpcode::is_machine_constant_opcode(constant.opcode()));
+        let mut it = UnorderedMapNodeVector::find_mut(&self.machine_uses_of_constants, constant.p());
+        if eq(it, UnorderedMapNodeVector::end_mut(&self.machine_uses_of_constants)) {
+            it = UnorderedMapNodeVector::emplace(
+                &self.machine_uses_of_constants,
+                constant.p(),
+                Ptr::to(&mut NodeVector::new(self.zone)),
             )
             .first;
         }
-        vector_append_node_vector(&raw mut (*it.arrow()).second, uses);
+        vector_append_node_vector(it.second.p(), uses);
     }
 
     #[inline]
-    pub unsafe fn machine_uses_of_constants(this: *const Self) -> *const ZoneUnorderedMapNodeVector {
-        &raw const (*this).machine_uses_of_constants
+    pub unsafe fn machine_uses_of_constants(&self) -> Ptr<ZoneUnorderedMapNodeVector> {
+        self.machine_uses_of_constants.p()
     }
 
     #[inline]
-    pub unsafe fn get_type(this: *const Self, node: *mut Node) -> optional<Type> {
+    pub unsafe fn get_type(&self, node: Ptr<Node>) -> optional_3<Type> {
         if NodeProperties::is_typed(node) {
             let type_ = NodeProperties::get_type(node);
             // We do not use the static type for constants, even if we have one,
@@ -112,62 +112,55 @@ impl SimplifiedLoweringVerifier {
             // and non-machine subgraphs. The former might have assigned
             // Type::machine() to them.
             // DCHECK(type.Is(Type::machine()));
-            if !IrOpcode::is_machine_constant_opcode(Node::opcode(node)) {
-                return optional::from_value(type_);
+            if !IrOpcode::is_machine_constant_opcode(node.opcode()) {
+                return optional_3::from_value(type_);
             }
         }
         // For nodes that have not been typed before SL, we use the type that has
         // been inferred by the verifier.
-        if (Node::id(node) as usize) < ZoneVector::size(&raw const (*this).data) {
-            return (*ZoneVector::index(&raw const (*this).data, Node::id(node) as usize)).type_;
+        if (node.id() as usize) < self.data.size() {
+            return self.data.index(node.id() as usize).type_;
         }
-        optional::from_nullopt_t(NULLOPT)
+        optional_3::from_nullopt_t(NULLOPT)
     }
 
     #[inline]
-    pub unsafe fn resize_data_if_necessary(this: *mut Self, node: *mut Node) {
-        if ZoneVector::size(&raw const (*this).data) <= Node::id(node) as usize {
-            ZoneVector::resize(&raw mut (*this).data, Node::id(node).wrapping_add(1) as usize);
+    pub unsafe fn resize_data_if_necessary(&self, node: Ptr<Node>) {
+        if self.data.size() <= node.id() as usize {
+            self.data.resize(node.id().wrapping_add(1) as usize);
         }
         // DCHECK_EQ(data[node->id()].truncation, Truncation::Any(IdentifyZeros::DistinguishZeros));
     }
 
     #[inline]
-    pub unsafe fn set_type(this: *mut Self, node: *mut Node, type_: *const Type) {
-        Self::resize_data_if_necessary(this, node);
-        optional::assign_value(
-            &raw mut (*ZoneVector::index_mut(&raw mut (*this).data, Node::id(node) as usize)).type_,
-            *type_,
-        );
+    pub unsafe fn set_type(&self, node: Ptr<Node>, type_: Ptr<Type>) {
+        self.resize_data_if_necessary(node);
+        self.data.index_mut(node.id() as usize).type_.assign_value_3(*type_);
     }
 
     #[inline]
-    pub unsafe fn input_type(this: *const Self, node: *mut Node, input_index: i32) -> Type {
+    pub unsafe fn input_type(&self, node: Ptr<Node>, input_index: i32) -> Type {
         // TODO(nicohartmann): Check that inputs are typed, once all operators are
         // supported.
-        let mut type_opt = Self::get_type(this, Node::input_at(node, input_index));
-        if type_opt.base.base.base.base.base.has_value() {
-            *optional::deref_mut(&raw mut type_opt)
-        } else {
-            Type::none()
-        }
+        let type_opt = self.get_type(node.input_at(input_index));
+        if type_opt.base.has_value() { *type_opt.deref_mut_2() } else { Type::none() }
     }
 
     #[inline]
-    pub unsafe fn set_truncation(this: *mut Self, node: *mut Node, truncation: *const Truncation) {
-        Self::resize_data_if_necessary(this, node);
-        (*ZoneVector::index_mut(&raw mut (*this).data, Node::id(node) as usize)).truncation = *truncation;
+    pub unsafe fn set_truncation(&self, node: Ptr<Node>, truncation: Ptr<Truncation>) {
+        self.resize_data_if_necessary(node);
+        self.data.index_mut(node.id() as usize).m().truncation = *truncation;
     }
 
     #[inline]
-    pub unsafe fn input_truncation(this: *const Self, node: *mut Node, input_index: i32) -> Truncation {
+    pub unsafe fn input_truncation(&self, node: Ptr<Node>, input_index: i32) -> Truncation {
         if ANY_TRUNCATION_GUARD.begin() {
-            *ANY_TRUNCATION.start() = Truncation::any(IdentifyZeros::DistinguishZeros, false);
+            *ANY_TRUNCATION.start().m() = Truncation::any(IdentifyZeros::DistinguishZeros, false);
             ANY_TRUNCATION_GUARD.end();
         }
-        let input = Node::input_at(node, input_index);
-        if (Node::id(input) as usize) < ZoneVector::size(&raw const (*this).data) {
-            return (*ZoneVector::index(&raw const (*this).data, Node::id(input) as usize)).truncation;
+        let input = node.input_at(input_index);
+        if (input.id() as usize) < self.data.size() {
+            return self.data.index(input.id() as usize).truncation;
         }
         *ANY_TRUNCATION.p()
     }
@@ -180,118 +173,110 @@ pub static ANY_TRUNCATION_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 impl SimplifiedLoweringVerifier {
     #[inline]
     pub unsafe fn join_truncation_with_t3(
-        this: *mut Self,
-        t1: *const Truncation,
-        t2: *const Truncation,
-        t3: *const Truncation,
+        &self,
+        t1: Ptr<Truncation>,
+        t2: Ptr<Truncation>,
+        t3: Ptr<Truncation>,
     ) -> Truncation {
-        Self::join_truncation(this, &Self::join_truncation(this, t1, t2), t3)
+        self.join_truncation(Ptr::to(&mut self.join_truncation(t1, t2)), t3)
     }
 
     #[inline]
-    pub unsafe fn graph_zone(this: *const Self) -> *mut Zone { TFGraph::zone((*this).graph) }
+    pub unsafe fn graph_zone(&self) -> Ptr<Zone> { self.graph.zone() }
 }
 
 rt::forward!(PerNodeData as New: new() -> Self = Self::new);
 
 pub unsafe fn is_non_truncating_machine_type_for(
-    mt: *const MachineType,
-    type_: *const Type,
-    graph_zone: *mut Zone,
+    mt: Ptr<MachineType>,
+    type_: Ptr<Type>,
+    graph_zone: Ptr<Zone>,
 ) -> bool {
-    if (*type_).is_none() {
+    if type_.is_none() {
         return true;
     }
     // TODO(nicohartmann@): Add more cases here.
-    if Type::is(type_, Type::bigint()) {
-        if matches!((*mt).representation(), MachineRepresentation::Word64) {
-            return Type::is(type_, Type::signed_bigint64()) || Type::is(type_, Type::unsigned_bigint64());
+    if type_.is(Type::bigint()) {
+        if matches!(mt.representation(), MachineRepresentation::Word64) {
+            return type_.is(Type::signed_bigint64()) || type_.is(Type::unsigned_bigint64());
         }
-        return matches!((*mt).representation(), MachineRepresentation::TaggedPointer)
-            || matches!((*mt).representation(), MachineRepresentation::Tagged);
+        return matches!(mt.representation(), MachineRepresentation::TaggedPointer)
+            || matches!(mt.representation(), MachineRepresentation::Tagged);
     }
-    match (*mt).representation() {
+    match mt.representation() {
         MachineRepresentation::Bit => {
             check!(
-                matches!((*mt).semantic(), MachineSemantic::Bool) || matches!((*mt).semantic(), MachineSemantic::Any),
+                matches!(mt.semantic(), MachineSemantic::Bool) || matches!(mt.semantic(), MachineSemantic::Any),
                 c"mt.semantic() == MachineSemantic::kBool || mt.semantic() == MachineSemantic::kAny"
             );
-            Type::is(type_, Type::boolean()) || Type::is(type_, Type::range_f64(0.0, 1.0, graph_zone))
+            type_.is(Type::boolean()) || type_.is(Type::range_f64(0.0, 1.0, graph_zone))
         }
         _ => true,
     }
 }
 
 impl SimplifiedLoweringVerifier {
-    pub unsafe fn check_type(this: *mut Self, node: *mut Node, type_: *const Type) {
+    pub unsafe fn check_type(&self, node: Ptr<Node>, type_: Ptr<Type>) {
         check!(NodeProperties::is_typed(node), c"NodeProperties::IsTyped(node)");
         let node_type = NodeProperties::get_type(node);
-        if !Type::is(type_, node_type) {
+        if !type_.is(node_type) {
             rt::object!(type_str = ostringstream::construct());
-            Type::print_to(type_, type_str as *mut ostream);
+            type_.print_to(type_str.cast());
             rt::object!(node_type_str = ostringstream::construct());
-            Type::print_to(&raw const node_type, node_type_str as *mut ostream);
+            node_type.print_to(node_type_str.cast());
             {
                 rt::temp!(t, string);
+                type_str.str(t.p());
                 rt::temp!(t_2, string);
-                v8_fatal(c"SimplifiedLoweringVerifierError: verified type %s of node #%d:%s does not match with type %s assigned during lowering".as_ptr(), rt::va!(string::c_str_i8({
-                    ostringstream::str(t.p(), type_str);
-                    t.live()
-                }), Node::id(node), Operator::mnemonic(Node::op(node)), string::c_str_i8({
-                    ostringstream::str(t_2.p(), node_type_str);
+                v8_fatal(c"SimplifiedLoweringVerifierError: verified type %s of node #%d:%s does not match with type %s assigned during lowering".p(), rt::va!(t.live().c_str(), node.id(), node.op().mnemonic(), ({
+                    node_type_str.str(t_2.p());
                     t_2.live()
-                })))
+                }).c_str()))
             }
         }
     }
 
-    pub unsafe fn check_and_set(this: *mut Self, node: *mut Node, type_: *const Type, trunc: *const Truncation) {
-        rt::dcheck!(!(*type_).is_invalid());
+    pub unsafe fn check_and_set(&self, node: Ptr<Node>, type_: Ptr<Type>, trunc: Ptr<Truncation>) {
+        rt::dcheck!(!type_.is_invalid());
         if NodeProperties::is_typed(node) {
-            Self::check_type(this, node, type_);
+            self.check_type(node, type_);
         } else {
             // We store the type inferred by the verification pass. We do not update
             // the node's type directly, because following phases might encounter
             // unsound types as long as the verification is not complete.
-            Self::set_type(this, node, type_);
+            self.set_type(node, type_);
         }
-        Self::set_truncation(this, node, &Self::generalize_truncation(this, trunc, type_));
+        self.set_truncation(node, Ptr::to(&mut self.generalize_truncation(trunc, type_)));
     }
 
-    pub unsafe fn report_invalid_type_combination(
-        this: *mut Self,
-        node: *mut Node,
-        types: *const vector<Type, allocator<Type>>,
-    ) {
+    pub unsafe fn report_invalid_type_combination(&self, node: Ptr<Node>, types: Ptr<vector<Type, allocator<Type>>>) {
         rt::object!(types_str = ostringstream::construct());
         let mut i: usize = 0;
-        while i < vector::size(types) {
+        while i < types.size() {
             if i != 0 {
-                print_str(types_str as *mut ostream, c", ".as_ptr());
+                print_str(types_str.cast(), c", ".p());
             }
-            Type::print_to(vector::index(types, i), types_str as *mut ostream);
+            types.index(i).print_to(types_str.cast());
             i += 1;
         }
         rt::object!(graph_str = ostringstream::construct());
-        Node::print_with_os(node, graph_str as *mut ostream, 2);
+        node.print_with_os(graph_str.cast(), 2);
         {
             rt::temp!(t, string);
+            types_str.str(t.p());
             rt::temp!(t_2, string);
-            v8_fatal(c"SimplifiedLoweringVerifierError: invalid combination of input types %s  for node #%d:%s.\n\nGraph is: %s".as_ptr(), rt::va!(string::c_str_i8({
-                ostringstream::str(t.p(), types_str);
-                t.live()
-            }), Node::id(node), Operator::mnemonic(Node::op(node)), string::c_str_i8({
-                ostringstream::str(t_2.p(), graph_str);
+            v8_fatal(c"SimplifiedLoweringVerifierError: invalid combination of input types %s  for node #%d:%s.\n\nGraph is: %s".p(), rt::va!(t.live().c_str(), node.id(), node.op().mnemonic(), ({
+                graph_str.str(t_2.p());
                 t_2.live()
-            })))
+            }).c_str()))
         }
     }
 }
 
-pub unsafe fn is_modulo_truncation(truncation: *const Truncation) -> bool {
-    (*truncation).is_used_as_word32()
-        || (is64() && (*truncation).is_used_as_word64())
-        || Truncation::is_less_general_than(&Truncation::any(IdentifyZeros::DistinguishZeros, false), *truncation)
+pub unsafe fn is_modulo_truncation(truncation: Ptr<Truncation>) -> bool {
+    truncation.is_used_as_word32()
+        || (is64() && truncation.is_used_as_word64())
+        || Truncation::any(IdentifyZeros::DistinguishZeros, false).is_less_general_than(*truncation)
 }
 
 impl SimplifiedLoweringVerifier {
@@ -301,37 +286,32 @@ impl SimplifiedLoweringVerifier {
     /// the values of the given type. We can use Truncation::Any[DistinguishZeros]
     /// instead to avoid a combinatorial explosion of occurring type-truncation-
     /// pairs.
-    pub unsafe fn generalize_truncation(
-        this: *const Self,
-        truncation: *const Truncation,
-        type_: *const Type,
-    ) -> Truncation {
-        let mut identify_zeros = (*truncation).identify_zeros();
-        if !Type::maybe(type_, Type::minus_zero()) {
+    pub unsafe fn generalize_truncation(&self, truncation: Ptr<Truncation>, type_: Ptr<Type>) -> Truncation {
+        let mut identify_zeros = truncation.identify_zeros();
+        if !type_.maybe(Type::minus_zero()) {
             identify_zeros = IdentifyZeros::DistinguishZeros;
         }
-        match (*truncation).kind() {
+        match truncation.kind() {
             TruncationKind::Any => Truncation::any(identify_zeros, false),
             TruncationKind::Bool => {
-                if Type::is(type_, Type::boolean()) {
+                if type_.is(Type::boolean()) {
                     return Truncation::any(IdentifyZeros::DistinguishZeros, false);
                 }
                 Truncation::new(TruncationKind::Bool, identify_zeros, false)
             }
             TruncationKind::Word32 => {
-                if Type::is(type_, Type::signed32_or_minus_zero()) || Type::is(type_, Type::unsigned32_or_minus_zero())
-                {
+                if type_.is(Type::signed32_or_minus_zero()) || type_.is(Type::unsigned32_or_minus_zero()) {
                     return Truncation::any(identify_zeros, false);
                 }
                 Truncation::new(TruncationKind::Word32, identify_zeros, false)
             }
             TruncationKind::Word64 => {
-                if Type::is(type_, Type::bigint()) {
+                if type_.is(Type::bigint()) {
                     rt::dcheck!(matches!(identify_zeros, IdentifyZeros::DistinguishZeros));
-                    if Type::is(type_, Type::signed_bigint64()) || Type::is(type_, Type::unsigned_bigint64()) {
+                    if type_.is(Type::signed_bigint64()) || type_.is(Type::unsigned_bigint64()) {
                         return Truncation::any(IdentifyZeros::DistinguishZeros, false);
                     }
-                } else if Type::is(type_, (*TypeCache::get()).safe_integer_or_minus_zero) {
+                } else if type_.is(TypeCache::get().safe_integer_or_minus_zero) {
                     return Truncation::any(identify_zeros, false);
                 }
                 Truncation::new(TruncationKind::Word64, identify_zeros, false)
@@ -343,28 +323,25 @@ impl SimplifiedLoweringVerifier {
         }
     }
 
-    pub unsafe fn join_truncation(this: *mut Self, t1: *const Truncation, t2: *const Truncation) -> Truncation {
+    pub unsafe fn join_truncation(&self, t1: Ptr<Truncation>, t2: Ptr<Truncation>) -> Truncation {
         let mut kind = TruncationKind::None;
-        if Truncation::less_general((*t1).kind(), (*t2).kind()) {
-            kind = (*t1).kind();
+        if Truncation::less_general(t1.kind(), t2.kind()) {
+            kind = t1.kind();
         } else {
-            check!(
-                Truncation::less_general((*t2).kind(), (*t1).kind()),
-                c"Truncation::LessGeneral(t2.kind(), t1.kind())"
-            );
-            kind = (*t2).kind();
+            check!(Truncation::less_general(t2.kind(), t1.kind()), c"Truncation::LessGeneral(t2.kind(), t1.kind())");
+            kind = t2.kind();
         }
         let identify_zeros: IdentifyZeros =
-            if Truncation::less_general_identify_zeros((*t1).identify_zeros(), (*t2).identify_zeros()) {
-                (*t1).identify_zeros()
+            if Truncation::less_general_identify_zeros(t1.identify_zeros(), t2.identify_zeros()) {
+                t1.identify_zeros()
             } else {
-                (*t2).identify_zeros()
+                t2.identify_zeros()
             };
         Truncation::new(kind, identify_zeros, false)
     }
 
-    pub unsafe fn visit_node(this: *mut Self, node: *mut Node, op_typer: *mut OperationTyper) {
-        match Node::opcode(node) {
+    pub unsafe fn visit_node(&self, node: Ptr<Node>, op_typer: Ptr<OperationTyper>) {
+        match node.opcode() {
             IrOpcodeValue::Start
             | IrOpcodeValue::IfTrue
             | IrOpcodeValue::IfFalse
@@ -383,13 +360,12 @@ impl SimplifiedLoweringVerifier {
                 // put behind additional SLVerifierHints to provide the required
                 // Type::machine() to them, such that we can treat constants here as
                 // having JS types to satisfy their non-machine uses.
-                let value = *op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(Node::op(node));
-                let type_ = Type::constant(value as f64, Self::graph_zone(this));
-                Self::set_type(this, node, &raw const type_);
-                Self::set_truncation(
-                    this,
+                let value = *op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(node.op());
+                let type_ = Type::constant(value as f64, self.graph_zone());
+                self.set_type(node, type_.p());
+                self.set_truncation(
                     node,
-                    &Self::generalize_truncation(this, &Truncation::word32(), &raw const type_),
+                    Ptr::to(&mut self.generalize_truncation(Ptr::to(&mut Truncation::word32()), type_.p())),
                 );
             }
             IrOpcodeValue::Int64Constant | IrOpcodeValue::Float64Constant => {
@@ -399,34 +375,33 @@ impl SimplifiedLoweringVerifier {
             }
             IrOpcodeValue::HeapConstant => {}
             IrOpcodeValue::CheckedFloat64ToInt32 => {
-                let mut input_type = Self::input_type(this, node, 0);
-                rt::dcheck!(Type::is(&raw const input_type, Type::number()));
-                let p = check_minus_zero_parameters_of(Node::op(node));
-                if matches!(CheckMinusZeroParameters::mode(p), CheckForMinusZeroMode::CheckForMinusZero) {
+                let mut input_type = self.input_type(node, 0);
+                rt::dcheck!(input_type.is(Type::number()));
+                let p = check_minus_zero_parameters_of(node.op());
+                if matches!(p.mode(), CheckForMinusZeroMode::CheckForMinusZero) {
                     // Remove -0 from input_type.
-                    input_type = Type::intersect(input_type, Type::signed32(), Self::graph_zone(this));
+                    input_type = Type::intersect(input_type, Type::signed32(), self.graph_zone());
                 } else {
-                    input_type = Type::intersect(input_type, Type::signed32_or_minus_zero(), Self::graph_zone(this));
+                    input_type = Type::intersect(input_type, Type::signed32_or_minus_zero(), self.graph_zone());
                 }
-                Self::check_and_set(this, node, &raw const input_type, &Truncation::word32());
+                self.check_and_set(node, input_type.p(), Ptr::to(&mut Truncation::word32()));
             }
             IrOpcodeValue::CheckedTaggedToTaggedSigned => {
-                let mut input_type = Self::input_type(this, node, 0);
-                let mut output_type = Type::intersect(input_type, Type::signed_small(), Self::graph_zone(this));
-                let output_trunc = Self::input_truncation(this, node, 0);
-                Self::check_and_set(this, node, &raw const output_type, &raw const output_trunc);
+                let mut input_type = self.input_type(node, 0);
+                let mut output_type = Type::intersect(input_type, Type::signed_small(), self.graph_zone());
+                let output_trunc = self.input_truncation(node, 0);
+                self.check_and_set(node, output_type.p(), output_trunc.p());
             }
             IrOpcodeValue::CheckedTaggedToTaggedPointer => {
-                Self::check_and_set(
-                    this,
+                self.check_and_set(
                     node,
-                    &Self::input_type(this, node, 0),
-                    &Self::input_truncation(this, node, 0),
+                    Ptr::to(&mut self.input_type(node, 0)),
+                    Ptr::to(&mut self.input_truncation(node, 0)),
                 );
             }
             IrOpcodeValue::TruncateTaggedToBit => {
-                let mut input_type = Self::input_type(this, node, 0);
-                let mut input_trunc = Self::input_truncation(this, node, 0);
+                let mut input_type = self.input_type(node, 0);
+                let mut input_trunc = self.input_truncation(node, 0);
                 // Cannot have other truncation here, because identified values lead to
                 // different results when converted to bit.
                 check!(
@@ -434,72 +409,70 @@ impl SimplifiedLoweringVerifier {
                         || input_trunc.eq(Truncation::any(IdentifyZeros::DistinguishZeros, false)),
                     c"input_trunc == Truncation::Bool() || input_trunc == Truncation::Any()"
                 );
-                let mut output_type = OperationTyper::to_boolean(op_typer, input_type);
-                Self::check_and_set(this, node, &raw const output_type, &Truncation::bool());
+                let mut output_type = op_typer.to_boolean(input_type);
+                self.check_and_set(node, output_type.p(), Ptr::to(&mut Truncation::bool()));
             }
             IrOpcodeValue::Int32Add => {
-                let mut left_type = Self::input_type(this, node, 0);
-                let mut right_type = Self::input_type(this, node, 1);
+                let mut left_type = self.input_type(node, 0);
+                let mut right_type = self.input_type(node, 1);
                 let mut output_type = Type::new();
                 if left_type.is_none() && right_type.is_none() {
                     output_type = Type::none();
-                } else if Type::is(&raw const left_type, Type::machine())
-                    && Type::is(&raw const right_type, Type::machine())
-                {
+                } else if left_type.is(Type::machine()) && right_type.is(Type::machine()) {
                     output_type = Type::machine();
-                } else if Type::is(&raw const left_type, Type::number_or_oddball())
-                    && Type::is(&raw const right_type, Type::number_or_oddball())
-                {
-                    left_type = OperationTyper::to_number(op_typer, left_type);
-                    right_type = OperationTyper::to_number(op_typer, right_type);
-                    output_type = OperationTyper::number_add(op_typer, left_type, right_type);
+                } else if left_type.is(Type::number_or_oddball()) && right_type.is(Type::number_or_oddball()) {
+                    left_type = op_typer.to_number(left_type);
+                    right_type = op_typer.to_number(right_type);
+                    output_type = op_typer.number_add(left_type, right_type);
                 } else {
-                    Self::report_invalid_type_combination(
-                        this,
+                    self.report_invalid_type_combination(
                         node,
-                        &rt::scoped(vector::from_initializer_list(initializer_list::of(&[left_type, right_type]))).0,
+                        Ptr::to(
+                            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                                left_type, right_type,
+                            ])))
+                            .0,
+                        ),
                     );
                 }
-                let output_trunc = Self::join_truncation_with_t3(
-                    this,
-                    &Self::input_truncation(this, node, 0),
-                    &Self::input_truncation(this, node, 1),
-                    &Truncation::word32(),
+                let output_trunc = self.join_truncation_with_t3(
+                    Ptr::to(&mut self.input_truncation(node, 0)),
+                    Ptr::to(&mut self.input_truncation(node, 1)),
+                    Ptr::to(&mut Truncation::word32()),
                 );
-                check!(is_modulo_truncation(&raw const output_trunc), c"IsModuloTruncation(output_trunc)");
-                Self::check_and_set(this, node, &raw const output_type, &raw const output_trunc);
+                check!(is_modulo_truncation(output_trunc.p()), c"IsModuloTruncation(output_trunc)");
+                self.check_and_set(node, output_type.p(), output_trunc.p());
             }
             IrOpcodeValue::Int32Sub => {
-                let mut left_type = Self::input_type(this, node, 0);
-                let mut right_type = Self::input_type(this, node, 1);
+                let mut left_type = self.input_type(node, 0);
+                let mut right_type = self.input_type(node, 1);
                 let mut output_type = Type::new();
                 if left_type.is_none() && right_type.is_none() {
                     output_type = Type::none();
-                } else if Type::is(&raw const left_type, Type::machine())
-                    && Type::is(&raw const right_type, Type::machine())
-                {
+                } else if left_type.is(Type::machine()) && right_type.is(Type::machine()) {
                     output_type = Type::machine();
-                } else if Type::is(&raw const left_type, Type::number_or_oddball())
-                    && Type::is(&raw const right_type, Type::number_or_oddball())
-                {
-                    left_type = OperationTyper::to_number(op_typer, left_type);
-                    right_type = OperationTyper::to_number(op_typer, right_type);
-                    output_type = OperationTyper::number_subtract(op_typer, left_type, right_type);
+                } else if left_type.is(Type::number_or_oddball()) && right_type.is(Type::number_or_oddball()) {
+                    left_type = op_typer.to_number(left_type);
+                    right_type = op_typer.to_number(right_type);
+                    output_type = op_typer.number_subtract(left_type, right_type);
                 } else {
-                    Self::report_invalid_type_combination(
-                        this,
+                    self.report_invalid_type_combination(
                         node,
-                        &rt::scoped(vector::from_initializer_list(initializer_list::of(&[left_type, right_type]))).0,
+                        Ptr::to(
+                            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                                left_type, right_type,
+                            ])))
+                            .0,
+                        ),
                     );
                 }
-                let output_trunc = Self::join_truncation_with_t3(
-                    this,
-                    &Self::input_truncation(this, node, 0),
-                    &Self::input_truncation(this, node, 1),
-                    &Truncation::word32(),
+                let output_trunc = self.join_truncation_with_t3(
+                    Ptr::to(&mut self.input_truncation(node, 0)),
+                    Ptr::to(&mut self.input_truncation(node, 1)),
+                    Ptr::to(&mut Truncation::word32()),
                 );
-                check!(is_modulo_truncation(&raw const output_trunc), c"IsModuloTruncation(output_trunc)");
-                Self::check_and_set(this, node, &raw const output_type, &raw const output_trunc);
+                check!(is_modulo_truncation(output_trunc.p()), c"IsModuloTruncation(output_trunc)");
+                self.check_and_set(node, output_type.p(), output_trunc.p());
             }
             IrOpcodeValue::ChangeInt31ToTaggedSigned
             | IrOpcodeValue::ChangeInt32ToTagged
@@ -509,220 +482,206 @@ impl SimplifiedLoweringVerifier {
             | IrOpcodeValue::ChangeUint64ToTagged => {
                 // These change operators do not truncate any values and can simply
                 // forward input type and truncation.
-                Self::check_and_set(
-                    this,
+                self.check_and_set(
                     node,
-                    &Self::input_type(this, node, 0),
-                    &Self::input_truncation(this, node, 0),
+                    Ptr::to(&mut self.input_type(node, 0)),
+                    Ptr::to(&mut self.input_truncation(node, 0)),
                 );
             }
             IrOpcodeValue::ChangeFloat64ToInt64 | IrOpcodeValue::TruncateFloat64ToInt64 => {
-                let output_trunc =
-                    Self::join_truncation(this, &Self::input_truncation(this, node, 0), &Truncation::word64());
-                Self::check_and_set(this, node, &Self::input_type(this, node, 0), &raw const output_trunc);
+                let output_trunc = self
+                    .join_truncation(Ptr::to(&mut self.input_truncation(node, 0)), Ptr::to(&mut Truncation::word64()));
+                self.check_and_set(node, Ptr::to(&mut self.input_type(node, 0)), output_trunc.p());
             }
             IrOpcodeValue::Int64Add => {
-                let mut left_type = Self::input_type(this, node, 0);
-                let mut right_type = Self::input_type(this, node, 1);
+                let mut left_type = self.input_type(node, 0);
+                let mut right_type = self.input_type(node, 1);
                 let mut output_type = Type::new();
                 if left_type.is_none() && right_type.is_none() {
                     // None x None -> None
                     output_type = Type::none();
-                } else if Type::is(&raw const left_type, Type::machine())
-                    && Type::is(&raw const right_type, Type::machine())
-                {
+                } else if left_type.is(Type::machine()) && right_type.is(Type::machine()) {
                     // Machine x Machine -> Machine
                     output_type = Type::machine();
-                } else if Type::is(&raw const left_type, Type::bigint())
-                    && Type::is(&raw const right_type, Type::bigint())
-                {
+                } else if left_type.is(Type::bigint()) && right_type.is(Type::bigint()) {
                     // BigInt x BigInt -> BigInt
-                    output_type = OperationTyper::bigint_add(op_typer, left_type, right_type);
-                } else if Type::is(&raw const left_type, Type::number_or_oddball())
-                    && Type::is(&raw const right_type, Type::number_or_oddball())
-                {
+                    output_type = op_typer.bigint_add(left_type, right_type);
+                } else if left_type.is(Type::number_or_oddball()) && right_type.is(Type::number_or_oddball()) {
                     // Number x Number -> Number
-                    left_type = OperationTyper::to_number(op_typer, left_type);
-                    right_type = OperationTyper::to_number(op_typer, right_type);
-                    output_type = OperationTyper::number_add(op_typer, left_type, right_type);
+                    left_type = op_typer.to_number(left_type);
+                    right_type = op_typer.to_number(right_type);
+                    output_type = op_typer.number_add(left_type, right_type);
                 } else {
                     // Invalid type combination.
-                    Self::report_invalid_type_combination(
-                        this,
+                    self.report_invalid_type_combination(
                         node,
-                        &rt::scoped(vector::from_initializer_list(initializer_list::of(&[left_type, right_type]))).0,
+                        Ptr::to(
+                            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                                left_type, right_type,
+                            ])))
+                            .0,
+                        ),
                     );
                 }
-                let output_trunc = Self::join_truncation_with_t3(
-                    this,
-                    &Self::input_truncation(this, node, 0),
-                    &Self::input_truncation(this, node, 1),
-                    &Truncation::word64(),
+                let output_trunc = self.join_truncation_with_t3(
+                    Ptr::to(&mut self.input_truncation(node, 0)),
+                    Ptr::to(&mut self.input_truncation(node, 1)),
+                    Ptr::to(&mut Truncation::word64()),
                 );
-                check!(is_modulo_truncation(&raw const output_trunc), c"IsModuloTruncation(output_trunc)");
-                Self::check_and_set(this, node, &raw const output_type, &raw const output_trunc);
+                check!(is_modulo_truncation(output_trunc.p()), c"IsModuloTruncation(output_trunc)");
+                self.check_and_set(node, output_type.p(), output_trunc.p());
             }
             IrOpcodeValue::Int64Sub => {
-                let mut left_type = Self::input_type(this, node, 0);
-                let mut right_type = Self::input_type(this, node, 1);
+                let mut left_type = self.input_type(node, 0);
+                let mut right_type = self.input_type(node, 1);
                 let mut output_type = Type::new();
                 if left_type.is_none() && right_type.is_none() {
                     // None x None -> None
                     output_type = Type::none();
-                } else if Type::is(&raw const left_type, Type::machine())
-                    && Type::is(&raw const right_type, Type::machine())
-                {
+                } else if left_type.is(Type::machine()) && right_type.is(Type::machine()) {
                     // Machine x Machine -> Machine
                     output_type = Type::machine();
-                } else if Type::is(&raw const left_type, Type::bigint())
-                    && Type::is(&raw const right_type, Type::bigint())
-                {
+                } else if left_type.is(Type::bigint()) && right_type.is(Type::bigint()) {
                     // BigInt x BigInt -> BigInt
-                    output_type = OperationTyper::bigint_subtract(op_typer, left_type, right_type);
-                } else if Type::is(&raw const left_type, Type::number_or_oddball())
-                    && Type::is(&raw const right_type, Type::number_or_oddball())
-                {
+                    output_type = op_typer.bigint_subtract(left_type, right_type);
+                } else if left_type.is(Type::number_or_oddball()) && right_type.is(Type::number_or_oddball()) {
                     // Number x Number -> Number
-                    left_type = OperationTyper::to_number(op_typer, left_type);
-                    right_type = OperationTyper::to_number(op_typer, right_type);
-                    output_type = OperationTyper::number_subtract(op_typer, left_type, right_type);
+                    left_type = op_typer.to_number(left_type);
+                    right_type = op_typer.to_number(right_type);
+                    output_type = op_typer.number_subtract(left_type, right_type);
                 } else {
                     // Invalid type combination.
-                    Self::report_invalid_type_combination(
-                        this,
+                    self.report_invalid_type_combination(
                         node,
-                        &rt::scoped(vector::from_initializer_list(initializer_list::of(&[left_type, right_type]))).0,
+                        Ptr::to(
+                            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                                left_type, right_type,
+                            ])))
+                            .0,
+                        ),
                     );
                 }
-                let output_trunc = Self::join_truncation_with_t3(
-                    this,
-                    &Self::input_truncation(this, node, 0),
-                    &Self::input_truncation(this, node, 1),
-                    &Truncation::word64(),
+                let output_trunc = self.join_truncation_with_t3(
+                    Ptr::to(&mut self.input_truncation(node, 0)),
+                    Ptr::to(&mut self.input_truncation(node, 1)),
+                    Ptr::to(&mut Truncation::word64()),
                 );
-                check!(is_modulo_truncation(&raw const output_trunc), c"IsModuloTruncation(output_trunc)");
-                Self::check_and_set(this, node, &raw const output_type, &raw const output_trunc);
+                check!(is_modulo_truncation(output_trunc.p()), c"IsModuloTruncation(output_trunc)");
+                self.check_and_set(node, output_type.p(), output_trunc.p());
             }
             IrOpcodeValue::DeadValue => {
-                for i in 0..Operator::value_input_count(Node::op(node)) {
+                for i in 0..node.op().value_input_count() {
                     let input = NodeProperties::get_value_input(node, i);
                     check!(
-                        !IrOpcode::is_constant_opcode(Node::opcode(input)),
+                        !IrOpcode::is_constant_opcode(input.opcode()),
                         c"!IrOpcode::IsConstantOpcode(input->opcode())"
                     );
                     check!(
-                        !IrOpcode::is_machine_constant_opcode(Node::opcode(input)),
+                        !IrOpcode::is_machine_constant_opcode(input.opcode()),
                         c"!IrOpcode::IsMachineConstantOpcode(input->opcode())"
                     );
-                    let _cmp = cmp_ne_impl_ir_opcode_value(Node::opcode(input), IrOpcodeValue::Plug);
+                    let _cmp = !matches!(input.opcode(), IrOpcodeValue::Plug);
                     rt::check!(_cmp, v8_fatal, c"input->opcode() != IrOpcode::kPlug");
-                    check!(Self::input_type(this, node, i).is_none(), c"InputType(node, i).IsNone()");
+                    check!(self.input_type(node, i).is_none(), c"InputType(node, i).IsNone()");
                 }
-                Self::check_and_set(
-                    this,
+                self.check_and_set(
                     node,
-                    &Type::none(),
-                    &Truncation::any(IdentifyZeros::DistinguishZeros, false),
+                    Ptr::to(&mut Type::none()),
+                    Ptr::to(&mut Truncation::any(IdentifyZeros::DistinguishZeros, false)),
                 );
             }
             IrOpcodeValue::TypeGuard => {
-                let mut output_type =
-                    OperationTyper::type_type_guard(op_typer, Node::op(node), Self::input_type(this, node, 0));
+                let mut output_type = op_typer.type_type_guard(node.op(), self.input_type(node, 0));
                 // type_guard has no effect on trunction, but the restricted type may help
                 // generalize it.
-                Self::check_and_set(this, node, &raw const output_type, &Self::input_truncation(this, node, 0));
+                self.check_and_set(node, output_type.p(), Ptr::to(&mut self.input_truncation(node, 0)));
             }
             IrOpcodeValue::TruncateBigIntToWord64 => {
-                let mut input_type = Self::input_type(this, node, 0);
-                check!(Type::is(&raw const input_type, Type::bigint()), c"input_type.Is(Type::BigInt())");
+                let mut input_type = self.input_type(node, 0);
+                check!(input_type.is(Type::bigint()), c"input_type.Is(Type::BigInt())");
                 check!(
-                    Truncation::is_less_general_than(&Truncation::word64(), Self::input_truncation(this, node, 0)),
+                    Truncation::word64().is_less_general_than(self.input_truncation(node, 0)),
                     c"Truncation::Word64().IsLessGeneralThan(InputTruncation(node, 0))"
                 );
-                Self::check_and_set(this, node, &raw const input_type, &Truncation::word64());
+                self.check_and_set(node, input_type.p(), Ptr::to(&mut Truncation::word64()));
             }
             IrOpcodeValue::ChangeTaggedSignedToInt64 => {
-                let mut input_type = Self::input_type(this, node, 0);
-                check!(Type::is(&raw const input_type, Type::number()), c"input_type.Is(Type::Number())");
-                let output_trunc =
-                    Self::join_truncation(this, &Self::input_truncation(this, node, 0), &Truncation::word64());
-                Self::check_and_set(this, node, &raw const input_type, &raw const output_trunc);
+                let mut input_type = self.input_type(node, 0);
+                check!(input_type.is(Type::number()), c"input_type.Is(Type::Number())");
+                let output_trunc = self
+                    .join_truncation(Ptr::to(&mut self.input_truncation(node, 0)), Ptr::to(&mut Truncation::word64()));
+                self.check_and_set(node, input_type.p(), output_trunc.p());
             }
             IrOpcodeValue::CheckBigInt => {
-                let mut input_type = Self::input_type(this, node, 0);
-                input_type = Type::intersect(input_type, Type::bigint(), Self::graph_zone(this));
-                Self::check_and_set(this, node, &raw const input_type, &Self::input_truncation(this, node, 0));
+                let mut input_type = self.input_type(node, 0);
+                input_type = Type::intersect(input_type, Type::bigint(), self.graph_zone());
+                self.check_and_set(node, input_type.p(), Ptr::to(&mut self.input_truncation(node, 0)));
             }
             IrOpcodeValue::CheckedBigIntToBigInt64 => {
-                let mut input_type = Self::input_type(this, node, 0);
-                check!(Type::is(&raw const input_type, Type::bigint()), c"input_type.Is(Type::BigInt())");
-                input_type = Type::intersect(input_type, Type::signed_bigint64(), Self::graph_zone(this));
-                Self::check_and_set(this, node, &raw const input_type, &Self::input_truncation(this, node, 0));
+                let mut input_type = self.input_type(node, 0);
+                check!(input_type.is(Type::bigint()), c"input_type.Is(Type::BigInt())");
+                input_type = Type::intersect(input_type, Type::signed_bigint64(), self.graph_zone());
+                self.check_and_set(node, input_type.p(), Ptr::to(&mut self.input_truncation(node, 0)));
             }
             IrOpcodeValue::Return => {
-                let return_value_count = value_input_count_of_return(Node::op(node));
+                let return_value_count = value_input_count_of_return(node.op());
                 for i in 0..return_value_count {
-                    let mut input_type = Self::input_type(this, node, 1 + i);
-                    let mut input_trunc = Self::input_truncation(this, node, 1 + i);
-                    input_trunc = Self::generalize_truncation(this, &raw const input_trunc, &raw const input_type);
+                    let mut input_type = self.input_type(node, 1 + i);
+                    let mut input_trunc = self.input_truncation(node, 1 + i);
+                    input_trunc = self.generalize_truncation(input_trunc.p(), input_type.p());
                     // No values must be lost due to truncation.
-                    let _cmp = cmp_eq_impl_16(input_trunc, Truncation::any(IdentifyZeros::DistinguishZeros, false));
+                    let _cmp = cmp_eq_impl_lhs_truncation(
+                        input_trunc,
+                        Truncation::any(IdentifyZeros::DistinguishZeros, false),
+                    );
                     rt::check!(_cmp, v8_fatal, c"input_trunc == Truncation::Any()");
                 }
             }
             IrOpcodeValue::SLVerifierHint => {
-                let mut output_type = Self::input_type(this, node, 0);
-                let output_trunc = Self::input_truncation(this, node, 0);
-                let p = sl_verifier_hint_parameters_of(Node::op(node));
-                let semantics = SLVerifierHintParameters::semantics(p);
+                let mut output_type = self.input_type(node, 0);
+                let output_trunc = self.input_truncation(node, 0);
+                let p = sl_verifier_hint_parameters_of(node.op());
+                let semantics = p.semantics();
                 if !semantics.is_null() {
-                    match IrOpcodeValue::try_from_raw(Operator::opcode(semantics) as u32) {
+                    match IrOpcodeValue::try_from_raw(semantics.opcode() as u32) {
                         Some(IrOpcodeValue::PlainPrimitiveToNumber) => {
-                            output_type = OperationTyper::to_number(op_typer, output_type);
+                            output_type = op_typer.to_number(output_type);
                         }
                         _ => {
                             unreachable!();
                         }
                     }
                 }
-                if (*SLVerifierHintParameters::override_output_type(p)).to_bool() {
-                    output_type = *optional::deref(SLVerifierHintParameters::override_output_type(p));
+                if p.override_output_type().to_bool() {
+                    output_type = *(*p.override_output_type()).deref();
                 }
-                Self::set_type(this, node, &raw const output_type);
-                Self::set_truncation(
-                    this,
-                    node,
-                    &Self::generalize_truncation(this, &raw const output_trunc, &raw const output_type),
-                );
+                self.set_type(node, output_type.p());
+                self.set_truncation(node, Ptr::to(&mut self.generalize_truncation(output_trunc.p(), output_type.p())));
             }
             IrOpcodeValue::Branch => {
-                let _cmp = cmp_eq_impl_branch_semantics(
-                    (*branch_parameters_of(Node::op(node))).semantics(),
-                    BranchSemantics::Machine,
-                );
+                let _cmp = matches!(branch_parameters_of(node.op()).semantics(), BranchSemantics::Machine);
                 rt::check!(_cmp, v8_fatal, c"BranchParametersOf(node->op()).semantics() == BranchSemantics::kMachine");
-                let mut input_type = Self::input_type(this, node, 0);
+                let mut input_type = self.input_type(node, 0);
                 check!(
-                    Type::is(&raw const input_type, Type::boolean())
-                        || Type::is(&raw const input_type, Type::machine()),
+                    input_type.is(Type::boolean()) || input_type.is(Type::machine()),
                     c"input_type.Is(Type::Boolean()) || input_type.Is(Type::Machine())"
                 );
             }
             IrOpcodeValue::TypedStateValues => {
-                let machine_types = machine_types_of(Node::op(node));
+                let machine_types = machine_types_of(node.op());
                 let mut i: i32 = 0;
-                while i < ZoneVector::size(machine_types) as i32 {
+                while i < machine_types.size() as i32 {
                     // Inputs must not be truncated.
-                    let _cmp = cmp_eq_impl_16(
-                        Self::input_truncation(this, node, i),
+                    let _cmp = cmp_eq_impl_lhs_truncation(
+                        self.input_truncation(node, i),
                         Truncation::any(IdentifyZeros::DistinguishZeros, false),
                     );
                     rt::check!(_cmp, v8_fatal, c"InputTruncation(node, i) == Truncation::Any()");
                     check!(
                         is_non_truncating_machine_type_for(
-                            ZoneVector::at(machine_types, i as usize),
-                            &Self::input_type(this, node, i),
-                            Self::graph_zone(this)
+                            machine_types.at(i as usize),
+                            Ptr::to(&mut self.input_type(node, i)),
+                            self.graph_zone()
                         ),
                         c"IsNonTruncatingMachineTypeFor(machine_types->at(i), InputType(node, i), graph_zone())"
                     );
@@ -731,7 +690,7 @@ impl SimplifiedLoweringVerifier {
             }
             IrOpcodeValue::Parameter => {
                 check!(NodeProperties::is_typed(node), c"NodeProperties::IsTyped(node)");
-                Self::set_truncation(this, node, &Truncation::any(IdentifyZeros::DistinguishZeros, false));
+                self.set_truncation(node, Ptr::to(&mut Truncation::any(IdentifyZeros::DistinguishZeros, false)));
             }
             IrOpcodeValue::EnterMachineGraph | IrOpcodeValue::ExitMachineGraph => {
                 // Eliminated during lowering.

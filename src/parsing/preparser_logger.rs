@@ -4,6 +4,10 @@
 //
 // From src/parsing/preparser-logger.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PreParserLogger {
@@ -19,17 +23,11 @@ impl PreParserLogger {
     pub unsafe fn new() -> Self { Self { end: -1, num_parameters: -1, function_length: -1, num_inner_infos: -1 } }
 
     #[inline]
-    pub unsafe fn log_function(
-        this: *mut Self,
-        end: i32,
-        num_parameters: i32,
-        function_length: i32,
-        num_inner_infos: i32,
-    ) {
-        (*this).end = end;
-        (*this).num_parameters = num_parameters;
-        (*this).function_length = function_length;
-        (*this).num_inner_infos = num_inner_infos;
+    pub unsafe fn log_function(&self, end: i32, num_parameters: i32, function_length: i32, num_inner_infos: i32) {
+        self.m().end = end;
+        self.m().num_parameters = num_parameters;
+        self.m().function_length = function_length;
+        self.m().num_inner_infos = num_inner_infos;
     }
 
     #[inline]

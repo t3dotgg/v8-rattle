@@ -4,9 +4,10 @@
 //
 // From test/common/noop-bytecode-verifier.h
 
-use crate::src::handles::handles::Handle;
+use crate::src::handles::handles::Handle_2;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::sandbox::isolate::IsolateForSandbox;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A no-op bytecode verifier that doesn't perform any validation.
 /// This must only be used for testing purposes.
@@ -18,7 +19,7 @@ pub struct NoOpBytecodeVerifier {
 
 impl NoOpBytecodeVerifier {
     #[inline]
-    pub unsafe fn verify(isolate: IsolateForSandbox, bytecode: Handle<BytecodeArray>) {
-        BytecodeArray::mark_verified(bytecode.arrow().arrow(), isolate);
+    pub unsafe fn verify(isolate: IsolateForSandbox, bytecode: Handle_2<BytecodeArray>) {
+        bytecode.mark_verified(isolate);
     }
 }

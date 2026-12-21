@@ -8,11 +8,11 @@
 use super::*;
 
 pub unsafe fn base_object_size_trait_get_object_size_for_garbage_collected_for_cxx(i0: usize) -> usize {
-    let r = BaseObjectSizeTrait::get_object_size_for_garbage_collected(i0 as *const rt::c_void);
+    let r = BaseObjectSizeTrait::get_object_size_for_garbage_collected(Ptr::new(i0 as *mut rt::c_void));
     r as usize
 }
 
 pub unsafe fn base_object_size_trait_get_object_size_for_garbage_collected_mixin_for_cxx(i0: usize) -> usize {
-    let r = BaseObjectSizeTrait::get_object_size_for_garbage_collected_mixin(i0 as *const rt::c_void);
+    let r = BaseObjectSizeTrait::get_object_size_for_garbage_collected_mixin(Ptr::new(i0 as *mut rt::c_void));
     r as usize
 }

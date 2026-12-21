@@ -6,7 +6,6 @@
 
 use std::marker::PhantomData;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{Rbegin_2, Rend_2};
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::logging::check;
 use crate::src::codegen::register_base;
@@ -14,6 +13,7 @@ use crate::src::codegen::register_base::{New, RegisterBase};
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 use crate::src::copies::base::bits::{count_leading_zeros_u16, count_population_u16, count_trailing_zeros_non_zero_u16};
 use crate::src::maglev::maglev_regalloc::Has;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -31,9 +31,9 @@ impl<RegisterT: Copy> RegListBase<RegisterT> {
     where
         Self: Set<RegisterT>,
     {
-        let mut this = Self { regs: 0, _of: PhantomData };
+        let this = Self { regs: 0, _of: PhantomData };
         for reg in rt::values(regs.begin(), regs.end()) {
-            <Self as Set<RegisterT>>::set(&raw mut this, reg);
+            <Self as Set<RegisterT>>::set(&this, reg);
         }
         this
     }
@@ -57,9 +57,9 @@ impl<RegisterT: Copy> RegListBase<RegisterT> {
     pub unsafe fn sub(self, other: Self) -> Self { Self::with_bits(self.regs & !other.regs) }
 
     #[inline]
-    pub unsafe fn bitor_assign(this: *mut Self, other: Self) -> *mut Self {
-        (*this).regs |= other.regs;
-        this
+    pub unsafe fn bitor_assign(&self, other: Self) -> Ptr<Self> {
+        self.m().regs |= other.regs;
+        self.p()
     }
 
     #[inline]
@@ -86,13 +86,13 @@ impl<RegisterT: Copy> RegListBase<RegisterT> {
     }
 
     #[inline]
-    pub unsafe fn pop_first(this: *mut Self) -> RegisterT
+    pub unsafe fn pop_first(&self) -> RegisterT
     where
         RegisterT: New,
         Self: Clear<RegisterT>,
     {
-        let reg = (*this).first();
-        <Self as Clear<RegisterT>>::clear(this, reg);
+        let reg = self.first();
+        <Self as Clear<RegisterT>>::clear(self, reg);
         reg
     }
 
@@ -118,27 +118,27 @@ impl<RegisterT: Copy> RegListBase<RegisterT> {
 
 impl RegListBase<Register> {
     #[inline]
-    pub unsafe fn set(this: *mut Self, reg: Register) {
-        if !reg.base.is_valid() {
+    pub unsafe fn set(&self, reg: Register) {
+        if !reg.is_valid() {
             return;
         }
-        (*this).regs |= 1i32.wrapping_shl(reg.base.code() as u32) as u16;
+        self.m().regs |= 1i32.wrapping_shl(reg.code() as u32) as u16;
     }
 
     #[inline]
-    pub unsafe fn clear(this: *mut Self, reg: Register) {
-        if !reg.base.is_valid() {
+    pub unsafe fn clear(&self, reg: Register) {
+        if !reg.is_valid() {
             return;
         }
-        (*this).regs &= !1i32.wrapping_shl(reg.base.code() as u32) as u16;
+        self.m().regs &= !1i32.wrapping_shl(reg.code() as u32) as u16;
     }
 
     #[inline]
     pub unsafe fn has(self, reg: Register) -> bool {
-        if !reg.base.is_valid() {
+        if !reg.is_valid() {
             return false;
         }
-        (self.regs as i32 & 1i32.wrapping_shl(reg.base.code() as u32)) != 0
+        (self.regs as i32 & 1i32.wrapping_shl(reg.code() as u32)) != 0
     }
 
     #[inline]
@@ -152,43 +152,43 @@ impl RegListBase<Register> {
 
 impl RegListBase<XMMRegister> {
     #[inline]
-    pub unsafe fn set(this: *mut Self, reg: XMMRegister) {
-        if !reg.base.is_valid() {
+    pub unsafe fn set(&self, reg: XMMRegister) {
+        if !reg.is_valid() {
             return;
         }
-        (*this).regs |= 1i32.wrapping_shl(reg.base.code() as u32) as u16;
+        self.m().regs |= 1i32.wrapping_shl(reg.code() as u32) as u16;
     }
 
     #[inline]
-    pub unsafe fn clear(this: *mut Self, reg: XMMRegister) {
-        if !reg.base.is_valid() {
+    pub unsafe fn clear(&self, reg: XMMRegister) {
+        if !reg.is_valid() {
             return;
         }
-        (*this).regs &= !1i32.wrapping_shl(reg.base.code() as u32) as u16;
+        self.m().regs &= !1i32.wrapping_shl(reg.code() as u32) as u16;
     }
 
     #[inline]
     pub unsafe fn has(self, reg: XMMRegister) -> bool {
-        if !reg.base.is_valid() {
+        if !reg.is_valid() {
             return false;
         }
-        (self.regs as i32 & 1i32.wrapping_shl(reg.base.code() as u32)) != 0
+        (self.regs as i32 & 1i32.wrapping_shl(reg.code() as u32)) != 0
     }
 }
 
 pub trait Set<RegisterT>: Sized {
-    unsafe fn set(this: *mut Self, reg: RegisterT);
+    unsafe fn set(&self, reg: RegisterT);
 }
 
-rt::forward!(RegListBase<Register> as Set<Register>: set(this: *mut Self, reg: Register) = Self::set);
-rt::forward!(RegListBase<XMMRegister> as Set<XMMRegister>: set(this: *mut Self, reg: XMMRegister) = Self::set);
-rt::forward!(RegListBase<Register> as Clear<Register>: clear(this: *mut Self, reg: Register) = Self::clear);
-rt::forward!(RegListBase<XMMRegister> as Clear<XMMRegister>: clear(this: *mut Self, reg: XMMRegister) = Self::clear);
-rt::forward!(RegListBase<Register> as Has<Register>: has(this: Self, reg: Register) -> bool = Self::has);
-rt::forward!(RegListBase<XMMRegister> as Has<XMMRegister>: has(this: Self, reg: XMMRegister) -> bool = Self::has);
+rt::forward!(RegListBase<Register> as Set<Register>: set(&self, reg: Register) = Self::set);
+rt::forward!(RegListBase<XMMRegister> as Set<XMMRegister>: set(&self, reg: XMMRegister) = Self::set);
+rt::forward!(RegListBase<Register> as Clear<Register>: clear(&self, reg: Register) = Self::clear);
+rt::forward!(RegListBase<XMMRegister> as Clear<XMMRegister>: clear(&self, reg: XMMRegister) = Self::clear);
+rt::forward!(RegListBase<Register> as Has<Register>: has(self, reg: Register) -> bool = Self::has);
+rt::forward!(RegListBase<XMMRegister> as Has<XMMRegister>: has(self, reg: XMMRegister) -> bool = Self::has);
 
 pub trait Clear<RegisterT>: Sized {
-    unsafe fn clear(this: *mut Self, reg: RegisterT);
+    unsafe fn clear(&self, reg: RegisterT);
 }
 
 #[repr(C)]
@@ -200,25 +200,25 @@ pub struct RegListBaseIterator<RegisterT> {
 
 impl<RegisterT: Copy> RegListBaseIterator<RegisterT> {
     #[inline]
-    pub unsafe fn deref(this: *mut Self) -> RegisterT
+    pub unsafe fn deref(&self) -> RegisterT
     where
         RegisterT: New,
     {
-        (*this).remaining.first()
+        self.remaining.first()
     }
 
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self
+    pub unsafe fn inc(&self) -> Ptr<Self>
     where
         RegListBase<RegisterT>: Clear<RegisterT>,
         RegisterT: New,
     {
-        <RegListBase<RegisterT> as Clear<RegisterT>>::clear(&raw mut (*this).remaining, (*this).remaining.first());
-        this
+        <RegListBase<RegisterT> as Clear<RegisterT>>::clear(&self.remaining, self.remaining.first());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn ne(this: *mut Self, other: Self) -> bool { (*this).remaining.ne(other.remaining) }
+    pub unsafe fn ne(&self, other: Self) -> bool { self.remaining.ne(other.remaining) }
 
     #[inline]
     pub unsafe fn new(remaining: RegListBase<RegisterT>) -> Self { Self { remaining, _of: PhantomData } }
@@ -233,62 +233,55 @@ pub struct RegListBaseReverseIterator<RegisterT> {
 
 impl<RegisterT: Copy> RegListBaseReverseIterator<RegisterT> {
     #[inline]
-    pub unsafe fn deref(this: *mut Self) -> RegisterT
+    pub unsafe fn deref(&self) -> RegisterT
     where
         RegisterT: New,
     {
-        (*this).remaining.last()
+        self.remaining.last()
     }
 
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self
+    pub unsafe fn inc(&self) -> Ptr<Self>
     where
         RegListBase<RegisterT>: Clear<RegisterT>,
         RegisterT: New,
     {
-        <RegListBase<RegisterT> as Clear<RegisterT>>::clear(&raw mut (*this).remaining, (*this).remaining.last());
-        this
+        <RegListBase<RegisterT> as Clear<RegisterT>>::clear(&self.remaining, self.remaining.last());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn ne(this: *mut Self, other: Self) -> bool { (*this).remaining.ne(other.remaining) }
+    pub unsafe fn ne(&self, other: Self) -> bool { self.remaining.ne(other.remaining) }
 
     #[inline]
     pub unsafe fn new(remaining: RegListBase<RegisterT>) -> Self { Self { remaining, _of: PhantomData } }
 }
 
-impl<RegisterT: Copy> Rbegin_2<RegListBaseReverseIterator<RegisterT>> for RegListBase<RegisterT> {
-    #[inline(always)]
-    unsafe fn rbegin(this: Self) -> RegListBaseReverseIterator<RegisterT> { RegListBase::<RegisterT>::rbegin(this) }
-}
-
-impl<RegisterT: Copy> Rend_2<RegListBaseReverseIterator<RegisterT>> for RegListBase<RegisterT> {
-    #[inline(always)]
-    unsafe fn rend(this: Self) -> RegListBaseReverseIterator<RegisterT> { RegListBase::<RegisterT>::rend(this) }
-}
-
 #[inline]
-pub unsafe fn print_register(os: *mut ostream, mut reglist: RegListBase<Register>) -> *mut ostream {
-    print_str(os, c"{".as_ptr());
+pub unsafe fn print_register(os: Ptr<ostream>, reglist: RegListBase<Register>) -> Ptr<ostream> {
+    print_str(os, c"{".p());
     let mut first = true;
     while !reglist.is_empty() {
         let reg = reglist.first();
-        RegListBase::<Register>::clear(&raw mut reglist, reg);
-        register_base::print_register(print_str(os, if first { rt::EMPTY.as_ptr() } else { c", ".as_ptr() }), reg);
+        reglist.clear(reg);
+        register_base::print_register(print_str(os, if first { Ptr::new(rt::EMPTY.as_ptr()) } else { c", ".p() }), reg);
         first = false;
     }
-    print_str(os, c"}".as_ptr())
+    print_str(os, c"}".p())
 }
 
 #[inline]
-pub unsafe fn print_xmm_register(os: *mut ostream, mut reglist: RegListBase<XMMRegister>) -> *mut ostream {
-    print_str(os, c"{".as_ptr());
+pub unsafe fn print_xmm_register(os: Ptr<ostream>, reglist: RegListBase<XMMRegister>) -> Ptr<ostream> {
+    print_str(os, c"{".p());
     let mut first = true;
     while !reglist.is_empty() {
         let reg = reglist.first();
-        RegListBase::<XMMRegister>::clear(&raw mut reglist, reg);
-        register_base::print_xmm_register(print_str(os, if first { rt::EMPTY.as_ptr() } else { c", ".as_ptr() }), reg);
+        reglist.clear(reg);
+        register_base::print_xmm_register(
+            print_str(os, if first { Ptr::new(rt::EMPTY.as_ptr()) } else { c", ".p() }),
+            reg,
+        );
         first = false;
     }
-    print_str(os, c"}".as_ptr())
+    print_str(os, c"}".p())
 }

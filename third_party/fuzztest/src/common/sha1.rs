@@ -14,6 +14,8 @@
 //
 // From third_party/fuzztest/src/common/sha1.cc, third_party/fuzztest/src/common/sha1.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 pub const SHA_DIGEST_LENGTH: usize = 20;
 
 #[repr(C)]
@@ -31,35 +33,35 @@ pub struct sha1nfo {
 
 // code
 
-pub unsafe fn sha1_init(s: *mut sha1nfo) {
-    (*s).state[0] = 0x67452301;
-    (*s).state[1] = 0xefcdab89;
-    (*s).state[2] = 0x98badcfe;
-    (*s).state[3] = 0x10325476;
-    (*s).state[4] = 0xc3d2e1f0;
-    (*s).byte_count = 0;
-    (*s).buffer_offset = 0;
+pub unsafe fn sha1_init(s: Ptr<sha1nfo>) {
+    s.m().state[0] = 0x67452301;
+    s.m().state[1] = 0xefcdab89;
+    s.m().state[2] = 0x98badcfe;
+    s.m().state[3] = 0x10325476;
+    s.m().state[4] = 0xc3d2e1f0;
+    s.m().byte_count = 0;
+    s.m().buffer_offset = 0;
 }
 
 pub unsafe fn sha1_rol32(number: u32, bits: u8) -> u32 {
     number.wrapping_shl(bits as u32) | number.wrapping_shr((32 - bits as i32) as u32)
 }
 
-pub unsafe fn sha1_hash_block(s: *mut sha1nfo) {
+pub unsafe fn sha1_hash_block(s: Ptr<sha1nfo>) {
     let mut t: u32 = 0;
-    let mut a = (*s).state[0];
-    let mut b = (*s).state[1];
-    let mut c = (*s).state[2];
-    let mut d = (*s).state[3];
-    let mut e = (*s).state[4];
+    let mut a = s.state[0];
+    let mut b = s.state[1];
+    let mut c = s.state[2];
+    let mut d = s.state[3];
+    let mut e = s.state[4];
     let mut i: u8 = 0;
     while i < 80 {
         if i >= 16 {
-            t = *(&raw mut (*s).buffer as *mut u32).offset(((i as i32 + 13) & 15) as isize)
-                ^ *(&raw mut (*s).buffer as *mut u32).offset(((i as i32 + 8) & 15) as isize)
-                ^ *(&raw mut (*s).buffer as *mut u32).offset(((i as i32 + 2) & 15) as isize)
-                ^ *(&raw mut (*s).buffer as *mut u32).offset((i & 15) as isize);
-            *(&raw mut (*s).buffer as *mut u32).offset((i & 15) as isize) = sha1_rol32(t, 1);
+            t = *s.buffer.p().cast::<u32>().offset(((i as i32 + 13) & 15) as isize)
+                ^ *s.buffer.p().cast::<u32>().offset(((i as i32 + 8) & 15) as isize)
+                ^ *s.buffer.p().cast::<u32>().offset(((i as i32 + 2) & 15) as isize)
+                ^ *s.buffer.p().cast::<u32>().offset((i & 15) as isize);
+            *s.buffer.p().cast::<u32>().offset((i & 15) as isize).m() = sha1_rol32(t, 1);
         }
         if i < 20 {
             t = (d ^ (b & (c ^ d))).wrapping_add(0x5a827999);
@@ -71,9 +73,7 @@ pub unsafe fn sha1_hash_block(s: *mut sha1nfo) {
             t = (b ^ c ^ d).wrapping_add(0xca62c1d6);
         }
         t = t.wrapping_add(
-            sha1_rol32(a, 5)
-                .wrapping_add(e)
-                .wrapping_add(*(&raw mut (*s).buffer as *mut u32).offset((i & 15) as isize)),
+            sha1_rol32(a, 5).wrapping_add(e).wrapping_add(*s.buffer.p().cast::<u32>().offset((i & 15) as isize)),
         );
         e = d;
         d = c;
@@ -82,34 +82,34 @@ pub unsafe fn sha1_hash_block(s: *mut sha1nfo) {
         a = t;
         i += 1;
     }
-    let p = &raw mut (*s).state[0];
-    *p = (*p).wrapping_add(a);
-    let p_2 = &raw mut (*s).state[1];
-    *p_2 = (*p_2).wrapping_add(b);
-    let p_3 = &raw mut (*s).state[2];
-    *p_3 = (*p_3).wrapping_add(c);
-    let p_4 = &raw mut (*s).state[3];
-    *p_4 = (*p_4).wrapping_add(d);
-    let p_5 = &raw mut (*s).state[4];
-    *p_5 = (*p_5).wrapping_add(e);
+    let p = s.state[0].p();
+    *p.m() = (*p).wrapping_add(a);
+    let p_2 = s.state[1].p();
+    *p_2.m() = (*p_2).wrapping_add(b);
+    let p_3 = s.state[2].p();
+    *p_3.m() = (*p_3).wrapping_add(c);
+    let p_4 = s.state[3].p();
+    *p_4.m() = (*p_4).wrapping_add(d);
+    let p_5 = s.state[4].p();
+    *p_5.m() = (*p_5).wrapping_add(e);
 }
 
-pub unsafe fn sha1_add_uncounted(s: *mut sha1nfo, data: u8) {
-    let b = &raw mut (*s).buffer as *mut u8;
-    *b.offset(((*s).buffer_offset ^ 3) as isize) = data;
-    (*s).buffer_offset = (*s).buffer_offset.wrapping_add(1);
-    if (*s).buffer_offset == 64 {
+pub unsafe fn sha1_add_uncounted(s: Ptr<sha1nfo>, data: u8) {
+    let b = s.buffer.p().cast::<u8>();
+    *b.offset((s.buffer_offset ^ 3) as isize).m() = data;
+    s.m().buffer_offset = s.buffer_offset.wrapping_add(1);
+    if s.buffer_offset == 64 {
         sha1_hash_block(s);
-        (*s).buffer_offset = 0;
+        s.m().buffer_offset = 0;
     }
 }
 
-pub unsafe fn sha1_writebyte(s: *mut sha1nfo, data: u8) {
-    (*s).byte_count = (*s).byte_count.wrapping_add(1);
+pub unsafe fn sha1_writebyte(s: Ptr<sha1nfo>, data: u8) {
+    s.m().byte_count = s.byte_count.wrapping_add(1);
     sha1_add_uncounted(s, data);
 }
 
-pub unsafe fn sha1_write(s: *mut sha1nfo, mut data: *const i8, mut len: usize) {
+pub unsafe fn sha1_write(s: Ptr<sha1nfo>, mut data: Ptr<i8>, mut len: usize) {
     while {
         let v = len;
         len = v.wrapping_sub(1);
@@ -121,48 +121,48 @@ pub unsafe fn sha1_write(s: *mut sha1nfo, mut data: *const i8, mut len: usize) {
     }
 }
 
-pub unsafe fn sha1_pad(s: *mut sha1nfo) {
+pub unsafe fn sha1_pad(s: Ptr<sha1nfo>) {
     // Implement SHA-1 padding (fips180-2 §5.1.1)
 
     // Pad with 0x80 followed by 0x00 until the end of the block
     sha1_add_uncounted(s, 0x80);
-    while (*s).buffer_offset != 56 {
+    while s.buffer_offset != 56 {
         sha1_add_uncounted(s, 0);
     }
     // Append length in the last 8 bytes
     sha1_add_uncounted(s, 0); // We're only using 32 bit lengths
     sha1_add_uncounted(s, 0); // But SHA-1 supports 64 bit lengths
     sha1_add_uncounted(s, 0); // So zero pad the top bits
-    sha1_add_uncounted(s, ((*s).byte_count >> 29) as u8); // Shifting to multiply by 8
-    sha1_add_uncounted(s, ((*s).byte_count >> 21) as u8); // as SHA-1 supports bitstreams as well as
-    sha1_add_uncounted(s, ((*s).byte_count >> 13) as u8); // byte.
-    sha1_add_uncounted(s, ((*s).byte_count >> 5) as u8);
-    sha1_add_uncounted(s, ((*s).byte_count << 3) as u8);
+    sha1_add_uncounted(s, (s.byte_count >> 29) as u8); // Shifting to multiply by 8
+    sha1_add_uncounted(s, (s.byte_count >> 21) as u8); // as SHA-1 supports bitstreams as well as
+    sha1_add_uncounted(s, (s.byte_count >> 13) as u8); // byte.
+    sha1_add_uncounted(s, (s.byte_count >> 5) as u8);
+    sha1_add_uncounted(s, (s.byte_count << 3) as u8);
 }
 
-pub unsafe fn sha1_result(s: *mut sha1nfo) -> *mut u8 {
+pub unsafe fn sha1_result(s: Ptr<sha1nfo>) -> Ptr<u8> {
     // Pad to complete the last block
     sha1_pad(s);
     // Swap byte order back
     let mut i: i32 = 0;
     while i < 5 {
-        *(&raw mut (*s).state as *mut u32).offset(i as isize) =
-            ((*(&raw mut (*s).state as *mut u32).offset(i as isize) << 24) & 0xff000000)
-                | ((*(&raw mut (*s).state as *mut u32).offset(i as isize) << 8) & 0x00ff0000)
-                | ((*(&raw mut (*s).state as *mut u32).offset(i as isize) >> 8) & 0x0000ff00)
-                | ((*(&raw mut (*s).state as *mut u32).offset(i as isize) >> 24) & 0x000000ff);
+        *s.state.p().cast::<u32>().offset(i as isize).m() = ((*s.state.p().cast::<u32>().offset(i as isize) << 24)
+            & 0xff000000)
+            | ((*s.state.p().cast::<u32>().offset(i as isize) << 8) & 0x00ff0000)
+            | ((*s.state.p().cast::<u32>().offset(i as isize) >> 8) & 0x0000ff00)
+            | ((*s.state.p().cast::<u32>().offset(i as isize) >> 24) & 0x000000ff);
         i += 1;
     }
     // Return pointer to hash (20 characters)
-    &raw mut (*s).state as *mut u8
+    s.state.p().cast()
 }
 
 const _: () = assert!(SHA_DIGEST_LENGTH == 20);
 
 /// Computes the SHA1 hash of the data given by `data` and `len`, and writes the
 /// result to `out`. `out` must have at least `SHA_DIGEST_LENGTH` bytes of space.
-pub unsafe fn sha1(data: *const u8, len: usize, out: *mut u8) {
+pub unsafe fn sha1(data: Ptr<u8>, len: usize, out: Ptr<u8>) {
     rt::local!(sha1nfo, s = sha1_init());
-    sha1_write(s, data as *const i8, len);
-    rt::memcpy_inline(out as *mut rt::c_void, sha1_result(s) as *const rt::c_void, SHA_DIGEST_LENGTH);
+    sha1_write(s, data.cast(), len);
+    rt::memcpy_inline(out.cast::<rt::c_void>(), sha1_result(s).cast::<rt::c_void>(), SHA_DIGEST_LENGTH);
 }

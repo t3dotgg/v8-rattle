@@ -25,7 +25,7 @@ pub mod streambuf;
 pub mod string;
 pub mod tree;
 pub mod type_traits;
+pub mod unordered_map;
 pub mod unordered_set;
 pub mod utility;
-pub mod variant;
 pub mod vector;

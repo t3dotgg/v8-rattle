@@ -1,12 +1,15 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/RoundingOptions.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/RoundingOptions.hpp
 
-use crate::lib::optional::optional;
+use crate::lib::optional::{optional_2, optional_3};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::RoundingMode::{RoundingMode,
 RoundingModeOption};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Unit::{
     Unit, UnitOption,
 };
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::OptionU32;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -20,37 +23,37 @@ pub struct CapiRoundingOptions {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RoundingOptions {
-    pub largest_unit: optional<Unit>,
-    pub smallest_unit: optional<Unit>,
-    pub rounding_mode: optional<RoundingMode>,
-    pub increment: optional<u32>,
+    pub largest_unit: optional_3<Unit>,
+    pub smallest_unit: optional_3<Unit>,
+    pub rounding_mode: optional_3<RoundingMode>,
+    pub increment: optional_2<u32>,
 }
 
 impl RoundingOptions {
     #[inline]
-    pub unsafe fn as_ffi(this: *const Self) -> CapiRoundingOptions {
+    pub unsafe fn as_ffi(&self) -> CapiRoundingOptions {
         // .largest_unit =
         // .smallest_unit =
         // .rounding_mode =
         // .increment =
         CapiRoundingOptions {
-            largest_unit: if (*this).largest_unit.base.base.base.base.base.has_value() {
-                UnitOption { ok: (*optional::value(&raw const (*this).largest_unit)).as_ffi(), is_ok: true }
+            largest_unit: if self.largest_unit.base.has_value() {
+                UnitOption { ok: self.largest_unit.value().as_ffi(), is_ok: true }
             } else {
                 UnitOption { ok: 0, is_ok: false }
             },
-            smallest_unit: if (*this).smallest_unit.base.base.base.base.base.has_value() {
-                UnitOption { ok: (*optional::value(&raw const (*this).smallest_unit)).as_ffi(), is_ok: true }
+            smallest_unit: if self.smallest_unit.base.has_value() {
+                UnitOption { ok: self.smallest_unit.value().as_ffi(), is_ok: true }
             } else {
                 UnitOption { ok: 0, is_ok: false }
             },
-            rounding_mode: if (*this).rounding_mode.base.base.base.base.base.has_value() {
-                RoundingModeOption { ok: (*optional::value(&raw const (*this).rounding_mode)).as_ffi(), is_ok: true }
+            rounding_mode: if self.rounding_mode.base.has_value() {
+                RoundingModeOption { ok: self.rounding_mode.value().as_ffi(), is_ok: true }
             } else {
                 RoundingModeOption { ok: 0, is_ok: false }
             },
-            increment: if (*this).increment.base.base.base.base.base.has_value() {
-                OptionU32 { ok: *optional::value(&raw const (*this).increment), is_ok: true }
+            increment: if self.increment.has_value() {
+                OptionU32 { ok: *self.increment.value(), is_ok: true }
             } else {
                 OptionU32 { ok: 0, is_ok: false }
             },

@@ -16,6 +16,7 @@ use crate::src::base::numerics::safe_conversions_impl::{
     dst_range_relation_to_src_range, is_value_negative_i32,
 };
 use crate::src::builtins::builtins_iterator::{StrictCast, StrictCastF64};
+use rt::{Place as _, Text as _};
 use std::marker::PhantomData;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::src::base::numerics::safe_conversions;
@@ -26,7 +27,9 @@ use crate::test_::unittests::copies::src::base::numerics::safe_conversions::{
     saturated_cast_impl_u32,
 };
 #[cfg(not(feature = "libv8.so"))]
-use crate::test_::unittests::wasm::run_wasm_relaxed_simd_unittest::CheckedCast;
+use crate::test_::unittests::wasm::run_wasm_relaxed_simd_unittest::{CheckedCast, CheckedCast_2};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// The following special case a few specific integer conversions where we can
 /// eke out better performance than range checking.
@@ -346,13 +349,13 @@ pub unsafe fn checked_cast(value: i32) -> u16 {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(f64 as CheckedCast<i32>: checked_cast(value: Self) -> i32 = checked_cast_i32_f64);
+rt::forward!(f64 as CheckedCast: checked_cast(value: Self) -> i32 = checked_cast_i32_f64);
 #[cfg(feature = "unittests")]
-rt::forward!(f32 as CheckedCast<i32>: checked_cast(value: Self) -> i32 = checked_cast_i32_f32);
+rt::forward!(f32 as CheckedCast: checked_cast(value: Self) -> i32 = checked_cast_i32_f32);
 #[cfg(feature = "unittests")]
-rt::forward!(f64 as CheckedCast<u32>: checked_cast(value: Self) -> u32 = checked_cast_u32_f64);
+rt::forward!(f64 as CheckedCast_2: checked_cast(value: Self) -> u32 = checked_cast_u32_f64);
 #[cfg(feature = "unittests")]
-rt::forward!(f32 as CheckedCast<u32>: checked_cast(value: Self) -> u32 = checked_cast_u32_f32);
+rt::forward!(f32 as CheckedCast_2: checked_cast(value: Self) -> u32 = checked_cast_u32_f32);
 
 /// Default boundaries for integral/float: max/infinity, lowest/-infinity, 0/NaN.
 /// You may provide your own limits (e.g. to saturated_cast) so long as you

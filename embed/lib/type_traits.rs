@@ -20,20 +20,27 @@
 
 use super::*;
 use crate::lib::algorithm::FindGenericClosureFnPtr;
-use crate::lib::functional::__identity;
+use crate::src::base::once::CallOnceClosureVoid;
+
+#[inline]
+pub unsafe fn __invoke_call_once_closure_2(__args: Ptr<CallOnceClosureVoid>) { __args.call(); }
 
 #[inline]
 pub unsafe fn __invoke_find_generic_closure_fn(
-    __args: *mut FindGenericClosureFnPtr,
+    __args: Ptr<FindGenericClosureFnPtr>,
     __args_2: Option<unsafe extern "C" fn(*mut Isolate)>,
 ) -> bool {
-    FindGenericClosureFnPtr::call(__args, __args_2)
+    __args.call(__args_2)
 }
 
 #[inline]
-pub unsafe fn __invoke_identity(
+pub unsafe fn __invoke_identity_fn(
     __args: __identity,
-    __args_2: *mut Option<unsafe extern "C" fn(*mut Isolate)>,
-) -> *mut Option<unsafe extern "C" fn(*mut Isolate)> {
+    __args_2: Ptr<Option<unsafe extern "C" fn(*mut Isolate)>>,
+) -> Ptr<Option<unsafe extern "C" fn(*mut Isolate)>> {
     __args.call_fn(__args_2)
 }
+
+rt::forward!(Ptr<CallOnceClosureCodeRange> as Invoke<Ptr<CallOnceClosureCodeRange>>: __invoke(__args: Self) = crate::src::copies::lib::type_traits::__invoke_call_once_closure_2);
+
+rt::forward!(Ptr<CallOnceClosureVoid> as Invoke<Ptr<CallOnceClosureVoid>>: __invoke(__args: Self) = __invoke_call_once_closure_2);

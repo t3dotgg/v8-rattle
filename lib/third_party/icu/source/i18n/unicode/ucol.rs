@@ -10,6 +10,9 @@
 // From third_party/icu/source/i18n/unicode/ucol.h
 
 use crate::lib::third_party::icu::source::common::unicode::uscript::USCRIPT_UNKNOWN;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 pub type UCollationResult = i32;
 /// string a == string b

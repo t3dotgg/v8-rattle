@@ -10,8 +10,7 @@ use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::objects::casting::cast;
 use crate::src::objects::cpp_heap_external_object::CppHeapExternalObject;
 use crate::src::objects::heap_object::{
-    HeapObject, is_cpp_gc_managed_base_heap_object, is_cpp_heap_external_object_heap_object,
-    is_external_string_heap_object,
+    is_cpp_gc_managed_base_heap_object, is_cpp_heap_external_object_heap_object, is_external_string_heap_object,
 };
 use crate::src::objects::js_objects::{JSAPIObjectWithEmbedderSlots, JSObject, JSSpecialObject};
 use crate::src::objects::managed::CppGCManagedBase;
@@ -20,6 +19,7 @@ use crate::src::objects::tagged::{Tagged, TaggedUnion};
 use crate::src::objects::union::UnionCppGCManagedBase;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::objects::heap_object::is_js_object_heap_object};
 
@@ -87,11 +87,8 @@ impl CppHeapObjectWrapper {
     }
 
     #[inline(always)]
-    pub unsafe fn initialize_cpp_heap_wrapper(this: *mut Self) {
-        HeapObject::setup_lazily_initialized_cpp_heap_pointer_field(
-            (*this).object.base.arrow(),
-            (*this).offset as usize,
-        );
+    pub unsafe fn initialize_cpp_heap_wrapper(&self) {
+        self.object.base.setup_lazily_initialized_cpp_heap_pointer_field(self.offset as usize);
     }
 
     #[inline(always)]
@@ -99,32 +96,27 @@ impl CppHeapObjectWrapper {
         self,
         isolate: IsolateForPointerCompression,
         tag_range: CppHeapPointerTagRange,
-    ) -> *mut rt::c_void {
-        HeapObject::read_cpp_heap_pointer_field_with_tag_range(
-            self.object.base.arrow(),
-            self.offset as usize,
-            isolate,
-            tag_range,
-        ) as *mut rt::c_void
+    ) -> Ptr<rt::c_void> {
+        Ptr::new(self.object.base.read_cpp_heap_pointer_field_with_tag_range(self.offset as usize, isolate, tag_range)
+            as *mut rt::c_void)
     }
 
     #[inline(always)]
     pub unsafe fn set_cpp_heap_wrappable(
-        this: *mut Self,
+        &self,
         isolate: IsolateForPointerCompression,
-        instance: *mut rt::c_void,
+        instance: Ptr<rt::c_void>,
         tag: CppHeapPointerTag,
     ) {
-        HeapObject::write_lazily_initialized_cpp_heap_pointer_field(
-            (*this).object.base.arrow(),
-            (*this).offset as usize,
+        self.object.base.write_lazily_initialized_cpp_heap_pointer_field(
+            self.offset as usize,
             isolate,
-            instance as usize,
+            instance.raw() as usize,
             tag,
         );
         WriteBarrier::for_cpp_heap_pointer(
-            (*this).object,
-            HeapObject::raw_cpp_heap_pointer_field((*this).object.base.arrow(), (*this).offset),
+            self.object,
+            self.object.base.raw_cpp_heap_pointer_field(self.offset),
             instance,
         );
     }

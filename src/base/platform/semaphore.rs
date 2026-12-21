@@ -8,6 +8,7 @@ use crate::imports::{__errno_location, sem_destroy, sem_init, sem_post, sem_time
 use crate::lib::x86_64_linux_gnu::bits::semaphore::sem_t;
 use crate::src::base::logging::fatal;
 use crate::src::base::platform::time::{Time, TimeDelta};
+use rt::{Place as _, Ptr, Text as _};
 
 // ----------------------------------------------------------------------------
 // Semaphore
@@ -26,37 +27,37 @@ pub struct Semaphore {
 
 impl rt::Destroy for Semaphore {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Semaphore) { Semaphore::destroy(this) }
+    unsafe fn destroy(this: *mut Semaphore) { Semaphore::destroy(&*this) }
 }
 
 impl Semaphore {
-    pub unsafe fn construct(this: *mut Self, count: i32) {
+    pub unsafe fn construct(&self, count: i32) {
         rt::dcheck!(count >= 0);
-        sem_init(&raw mut (*this).native_handle, 0, count as u32);
+        sem_init(self.native_handle.p().raw(), 0, count as u32);
         // DCHECK_EQ(0, result);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        sem_destroy(&raw mut (*this).native_handle);
+    pub unsafe fn destroy(&self) {
+        sem_destroy(self.native_handle.p().raw());
         // DCHECK_EQ(0, result);
     }
 
     /// Increments the semaphore counter.
-    pub unsafe fn signal(this: *mut Self) {
-        let result = sem_post(&raw mut (*this).native_handle);
+    pub unsafe fn signal(&self) {
+        let result = sem_post(self.native_handle.p().raw());
         // This check may fail with <libc-2.21, which we use on the try bots, if the
         // semaphore is destroyed while sem_post is still executed. A work around is
         // to extend the lifetime of the semaphore.
         if result != 0 {
-            fatal!(c"Error when signaling semaphore, errno: %d".as_ptr(), *__errno_location());
+            fatal!(c"Error when signaling semaphore, errno: %d".p(), *__errno_location());
         }
     }
 
     /// Decrements the semaphore counter if it is positive, or blocks until it
     /// becomes positive and then decrements the counter.
-    pub unsafe fn wait(this: *mut Self) {
+    pub unsafe fn wait(&self) {
         loop {
-            let result = sem_wait(&raw mut (*this).native_handle);
+            let result = sem_wait(self.native_handle.p().raw());
             if result == 0 {
                 // Semaphore was signalled.
                 return;
@@ -70,13 +71,13 @@ impl Semaphore {
     /// Like wait() but returns after rel_time time has passed. If the timeout
     /// happens the return value is false and the counter is unchanged. Otherwise
     /// the semaphore counter is decremented and true is returned.
-    pub unsafe fn wait_for(this: *mut Self, rel_time: *const TimeDelta) -> bool {
+    pub unsafe fn wait_for(&self, rel_time: Ptr<TimeDelta>) -> bool {
         // Compute the time for end of timeout.
-        let time = Time::now_from_system_time().base.add(*rel_time);
-        let ts = Time::to_timespec(&raw const time);
+        let time = Time::now_from_system_time().add(*rel_time);
+        let ts = time.to_timespec();
         // Wait for semaphore signalled or timeout.
         loop {
-            let result = sem_timedwait(&raw mut (*this).native_handle, &raw const ts);
+            let result = sem_timedwait(self.native_handle.p().raw(), ts.p().raw());
             if result == 0 {
                 // Semaphore was signalled.
                 return true;

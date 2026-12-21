@@ -60,7 +60,8 @@
 use crate::imports::{construct_with_duration, lock, unlock, wait_common};
 use crate::lib::absl::synchronization::internal::kernel_timeout::KernelTimeout;
 use crate::lib::absl::time::time::Duration;
-use crate::lib::atomic::{AtomicBaseTrue, atomic};
+use crate::lib::atomic::{__atomic_base, atomic};
+use rt::{Place as _, Ptr, Text as _};
 
 // -----------------------------------------------------------------------------
 // Mutex
@@ -132,7 +133,7 @@ use crate::lib::atomic::{AtomicBaseTrue, atomic};
 #[derive(Clone, Copy)]
 pub struct Mutex {
     /// The Mutex state.
-    pub mu: atomic<isize, AtomicBaseTrue<isize>>,
+    pub mu: atomic<isize, __atomic_base<isize>>,
 }
 
 // -----------------------------------------------------------------------------
@@ -160,7 +161,7 @@ pub struct Mutex {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MutexLock {
-    pub mu: *mut Mutex,
+    pub mu: Ptr<Mutex>,
 }
 
 impl MutexLock {
@@ -169,18 +170,18 @@ impl MutexLock {
     /// Calls `mu.lock()` and returns when that call returns. That is, `mu` is
     /// guaranteed to be locked when this object is constructed.
     #[inline]
-    pub unsafe fn construct(this: *mut Self, mu: *mut Mutex) {
-        (*this).mu = mu;
-        lock((*this).mu);
+    pub unsafe fn construct(&self, mu: Ptr<Mutex>) {
+        self.m().mu = mu;
+        lock(self.mu.raw());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { unlock((*this).mu); }
+    pub unsafe fn destroy(&self) { unlock(self.mu.raw()); }
 }
 
 impl rt::Destroy for MutexLock {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MutexLock) { MutexLock::destroy(this) }
+    unsafe fn destroy(this: *mut MutexLock) { MutexLock::destroy(&*this) }
 }
 
 /// -----------------------------------------------------------------------------
@@ -204,13 +205,13 @@ impl rt::Destroy for MutexLock {
 ///       mu.Lock();
 ///       while (!C) { cv->wait(&mu); }        // releases and reacquires mu
 ///       //  C holds; process data
-///       mu.Unlock();
+///       mu.unlock();
 ///
 /// Usage to wake T is:
 ///       mu.Lock();
 ///       // process data, possibly establishing C
 ///       if (C) { cv->signal(); }
-///       mu.Unlock();
+///       mu.unlock();
 ///
 /// If C may be useful to more than one waiter, use `signal_all()` instead of
 /// `signal()`.
@@ -221,7 +222,7 @@ impl rt::Destroy for MutexLock {
 #[derive(Clone, Copy)]
 pub struct CondVar {
     /// Condition variable state.
-    pub cv: atomic<isize, AtomicBaseTrue<isize>>,
+    pub cv: atomic<isize, __atomic_base<isize>>,
 }
 
 impl CondVar {
@@ -233,8 +234,8 @@ impl CondVar {
     ///
     /// Requires and ensures that the current thread holds the `Mutex`.
     #[inline]
-    pub unsafe fn wait(this: *mut Self, mu: *mut Mutex) {
-        wait_common(this, mu, rt::same_bytes(KernelTimeout::never()));
+    pub unsafe fn wait(&self, mu: Ptr<Mutex>) {
+        wait_common(self.p().raw(), mu.raw(), rt::same_bytes(KernelTimeout::never()));
     }
 
     /// CondVar::wait_with_timeout()
@@ -251,12 +252,13 @@ impl CondVar {
     ///
     /// Requires and ensures that the current thread holds the `Mutex`.
     #[inline]
-    pub unsafe fn wait_with_timeout(this: *mut Self, mu: *mut Mutex, timeout: Duration) -> bool {
+    pub unsafe fn wait_with_timeout(&self, mu: Ptr<Mutex>, timeout: Duration) -> bool {
         wait_common(
-            this,
-            mu,
+            self.p().raw(),
+            mu.raw(),
             rt::same_bytes::<KernelTimeout, usize>({
-                rt::local!(KernelTimeout, v = construct_with_duration(timeout));
+                rt::local!(v, KernelTimeout);
+                construct_with_duration(v.raw(), timeout);
                 *v
             }),
         )

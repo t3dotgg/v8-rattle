@@ -167,6 +167,7 @@ unsafe extern "C" {
     fn rt_stdout() -> *mut FILE;
     fn rt_stderr() -> *mut FILE;
     fn rt_environ() -> *mut *mut *mut i8;
+    fn rt_program_invocation_name() -> *const i8;
     fn __errno_location() -> *mut i32;
 }
 
@@ -191,6 +192,15 @@ pub fn stderr() -> *mut FILE {
 #[inline(always)]
 pub fn environ() -> *mut *mut *mut i8 {
     unsafe { rt_environ() }
+}
+
+/// How the program was called.
+#[inline(always)]
+pub fn program_invocation_name() -> *const i8 {
+    #[cfg(any(feature = "swap", feature = "interpret"))]
+    return c"".as_ptr();
+    #[cfg(not(any(feature = "swap", feature = "interpret")))]
+    unsafe { rt_program_invocation_name() }
 }
 
 /// The address of `errno`.

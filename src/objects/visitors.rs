@@ -8,7 +8,7 @@
 use std::ptr;
 use crate::src::base::logging::unreachable;
 use crate::src::base::strong_alias::JSDispatchHandle;
-use crate::src::codegen::reloc_info::{RelocInfo, RelocIterator, RelocIteratorBase};
+use crate::src::codegen::reloc_info::{RelocInfo, RelocIterator};
 use crate::src::common::globals::{GarbageCollector, PtrComprCageBase, TrustedPointerMode};
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::heap::Heap;
@@ -23,17 +23,13 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::object_predicates::is_heap_object;
 use crate::src::objects::objects::Object;
-use crate::src::objects::objects_body_descriptors::{
-    VisitCppHeapPointer, VisitExternalPointer, VisitJsDispatchTableEntry, VisitPointerCompressedMaybeObjectSlot_2,
-    VisitPointer_2, VisitProtectedPointer, VisitProtectedPointerProtectedMaybeObjectSlot, VisitTrustedPointer,
-    VisitTrustedPointerTableEntry,
-};
 use crate::src::objects::slots::{
-    CppHeapPointerSlot, ExternalPointerSlot, FullObjectSlot, SLOT_DATA_SIZE_U32, SLOT_DATA_SIZE_USIZE, SlotBase,
+    CppHeapPointerSlot, ExternalPointerSlot, FullObjectSlot, SLOT_DATA_SIZE_U32, SLOT_DATA_SIZE_USIZE,
     TrustedPointerSlot,
 };
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
 use crate::src::objects::trusted_object::TrustedObject;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -134,63 +130,63 @@ impl Root {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RootVisitor {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl RootVisitor {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(ROOT_VISITOR_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(ROOT_VISITOR_VTABLE)) } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     /// Visits a contiguous arrays of pointers in the half-open range
     /// [start, end). Any or all of the values may be modified on return.
     #[inline(always)]
     pub unsafe fn visit_root_pointers(
-        this: *mut Self,
+        &self,
         root: Root,
-        description: *const i8,
+        description: Ptr<i8>,
         start: FullObjectSlot,
         end: FullObjectSlot,
     ) {
-        ((**(this as *const *const RootVisitorVtable)).visit_root_pointers)(
-            this,
+        ((*self.p().cast::<Ptr<RootVisitorVtable>>()).visit_root_pointers)(
+            self.p().raw(),
             root as i32,
-            description,
+            description.raw(),
             rt::same_bytes(start),
             rt::same_bytes(end),
         )
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_visit_root_pointer(this: *mut Self, root: Root, description: *const i8, p: FullObjectSlot) {
-        ((**(this as *const *const RootVisitorVtable)).visit_root_pointer)(
-            this,
+    pub unsafe fn dyn_visit_root_pointer(&self, root: Root, description: Ptr<i8>, p: FullObjectSlot) {
+        ((*self.p().cast::<Ptr<RootVisitorVtable>>()).visit_root_pointer)(
+            self.p().raw(),
             root as i32,
-            description,
+            description.raw(),
             rt::same_bytes(p),
         )
     }
 
     /// Handy shorthand for visiting a single pointer.
     #[inline]
-    pub unsafe fn visit_root_pointer(this: *mut Self, root: Root, description: *const i8, p: FullObjectSlot) {
-        Self::visit_root_pointers(this, root, description, p, p.base.add::<{ SLOT_DATA_SIZE_USIZE }>(1));
+    pub unsafe fn visit_root_pointer(&self, root: Root, description: Ptr<i8>, p: FullObjectSlot) {
+        self.visit_root_pointers(root, description, p, p.add(1));
     }
 
     #[inline(always)]
     pub unsafe fn dyn_visit_compressed_root_pointers(
-        this: *mut Self,
+        &self,
         root: Root,
-        description: *const i8,
+        description: Ptr<i8>,
         start: OffHeapObjectSlot,
         end: OffHeapObjectSlot,
     ) {
-        ((**(this as *const *const RootVisitorVtable)).visit_compressed_root_pointers)(
-            this,
+        ((*self.p().cast::<Ptr<RootVisitorVtable>>()).visit_compressed_root_pointers)(
+            self.p().raw(),
             root as i32,
-            description,
+            description.raw(),
             rt::same_bytes(start),
             rt::same_bytes(end),
         )
@@ -214,9 +210,9 @@ impl RootVisitor {
     ///   2) Implementing it for all visitors.
     #[inline]
     pub unsafe fn visit_compressed_root_pointers(
-        this: *mut Self,
+        &self,
         root: Root,
-        description: *const i8,
+        description: Ptr<i8>,
         start: OffHeapObjectSlot,
         end: OffHeapObjectSlot,
     ) {
@@ -224,13 +220,9 @@ impl RootVisitor {
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_visit_running_code(
-        this: *mut Self,
-        code_slot: FullObjectSlot,
-        istream_or_smi_zero_slot: FullObjectSlot,
-    ) {
-        ((**(this as *const *const RootVisitorVtable)).visit_running_code)(
-            this,
+    pub unsafe fn dyn_visit_running_code(&self, code_slot: FullObjectSlot, istream_or_smi_zero_slot: FullObjectSlot) {
+        ((*self.p().cast::<Ptr<RootVisitorVtable>>()).visit_running_code)(
+            self.p().raw(),
             rt::same_bytes(code_slot),
             rt::same_bytes(istream_or_smi_zero_slot),
         )
@@ -239,31 +231,27 @@ impl RootVisitor {
     /// Visits a running Code object and potentially its associated
     /// InstructionStream from the execution stack.
     #[inline]
-    pub unsafe fn visit_running_code(
-        this: *mut Self,
-        code_slot: FullObjectSlot,
-        istream_or_smi_zero_slot: FullObjectSlot,
-    ) {
+    pub unsafe fn visit_running_code(&self, code_slot: FullObjectSlot, istream_or_smi_zero_slot: FullObjectSlot) {
         // For most visitors, currently running code is no different than any other
         // on-stack pointer.
-        Self::dyn_visit_root_pointer(this, Root::StackRoots, ptr::null(), istream_or_smi_zero_slot);
-        Self::dyn_visit_root_pointer(this, Root::StackRoots, ptr::null(), code_slot);
+        self.dyn_visit_root_pointer(Root::StackRoots, Ptr::null(), istream_or_smi_zero_slot);
+        self.dyn_visit_root_pointer(Root::StackRoots, Ptr::null(), code_slot);
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_synchronize(this: *mut Self, tag: SyncTag) {
-        ((**(this as *const *const RootVisitorVtable)).synchronize)(this, tag as u32)
+    pub unsafe fn dyn_synchronize(&self, tag: SyncTag) {
+        ((*self.p().cast::<Ptr<RootVisitorVtable>>()).synchronize)(self.p().raw(), tag as u32)
     }
 
     /// Intended for serialization/deserialization checking: insert, or
     /// check for the presence of, a tag at this position in the stream.
     /// Also used for marking up GC roots in heap snapshots.
     #[inline]
-    pub unsafe fn synchronize(this: *mut Self, tag: SyncTag) {}
+    pub unsafe fn synchronize(&self, tag: SyncTag) {}
 
     #[inline(always)]
-    pub unsafe fn dyn_collector(this: *const Self) -> GarbageCollector {
-        GarbageCollector::from_raw(((**(this as *const *const RootVisitorVtable)).collector)(this))
+    pub unsafe fn dyn_collector(&self) -> GarbageCollector {
+        GarbageCollector::from_raw(((*self.p().cast::<Ptr<RootVisitorVtable>>()).collector)(self.p().raw()))
     }
 
     /// The type of collector that invokes this visitor. This is used by the
@@ -272,7 +260,7 @@ impl RootVisitor {
     /// default) all pointers are followed, whereas for young generation
     /// collectors only pointers to objects in the young generation are followed.
     #[inline]
-    pub unsafe fn collector(this: *const Self) -> GarbageCollector { GarbageCollector::MARK_COMPACTOR }
+    pub unsafe fn collector(&self) -> GarbageCollector { GarbageCollector::MARK_COMPACTOR }
 }
 
 #[repr(C)]
@@ -292,29 +280,26 @@ pub static ROOT_VISITOR_VTABLE: rt::Const<(rt::VTable<RootVisitorVtable>,)> = rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RootVisitorVtable {
-        destroy: RootVisitor::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RootVisitor::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         visit_root_pointers: |p0, p1, p2, p3, p4| rt::pure_virtual(),
         visit_root_pointer: |p0, p1, p2, p3| unsafe {
-            RootVisitor::visit_root_pointer(p0, Root::from_raw(p1), p2, rt::same_bytes(p3))
+            (*p0).visit_root_pointer(Root::from_raw(p1), Ptr::new(p2), rt::same_bytes(p3))
         },
         visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-            RootVisitor::visit_compressed_root_pointers(
-                p0,
+            (*p0).visit_compressed_root_pointers(
                 Root::from_raw(p1),
-                p2,
+                Ptr::new(p2),
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
             )
         },
-        visit_running_code: |p0, p1, p2| unsafe {
-            RootVisitor::visit_running_code(p0, rt::same_bytes(p1), rt::same_bytes(p2))
-        },
-        synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0, SyncTag::from_raw(p1)) },
-        collector: |p0| unsafe { RootVisitor::collector(p0) as i32 },
+        visit_running_code: |p0, p1, p2| unsafe { (*p0).visit_running_code(rt::same_bytes(p1), rt::same_bytes(p2)) },
+        synchronize: |p0, p1| unsafe { (*p0).synchronize(SyncTag::from_raw(p1)) },
+        collector: |p0| unsafe { (*p0).collector() as i32 },
     },
 },));
 
@@ -323,27 +308,27 @@ pub static ROOT_VISITOR_VTABLE: rt::Const<(rt::VTable<RootVisitorVtable>,)> = rt
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectVisitor {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl ObjectVisitor {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(OBJECT_VISITOR_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(OBJECT_VISITOR_VTABLE)) } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     /// Visits a contiguous arrays of pointers in the half-open range
     /// [start, end). Any or all of the values may be modified on return.
     #[inline(always)]
     pub unsafe fn visit_pointers(
-        this: *mut Self,
+        &self,
         host: TaggedHeapObject,
         start: CompressedObjectSlot,
         end: CompressedObjectSlot,
     ) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_pointers)(
-            this,
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_pointers)(
+            self.p().raw(),
             rt::same_bytes(host),
             rt::same_bytes(start),
             rt::same_bytes(end),
@@ -352,13 +337,13 @@ impl ObjectVisitor {
 
     #[inline(always)]
     pub unsafe fn visit_pointers_compressed_maybe_object_slot(
-        this: *mut Self,
+        &self,
         host: TaggedHeapObject,
         start: CompressedMaybeObjectSlot,
         end: CompressedMaybeObjectSlot,
     ) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_pointers_2)(
-            this,
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_pointers_2)(
+            self.p().raw(),
             rt::same_bytes(host),
             rt::same_bytes(start),
             rt::same_bytes(end),
@@ -368,11 +353,11 @@ impl ObjectVisitor {
     /// When V8_EXTERNAL_CODE_SPACE is enabled, visits an InstructionStream pointer
     /// slot. The values may be modified on return. Not used when
     /// V8_EXTERNAL_CODE_SPACE is not enabled (the InstructionStream pointer slots
-    /// are visited as a part of on-heap slot visitation - via VisitPointers()).
+    /// are visited as a part of on-heap slot visitation - via visit_pointers()).
     #[inline(always)]
-    pub unsafe fn visit_instruction_stream_pointer(this: *mut Self, host: Tagged<Code>, slot: InstructionStreamSlot) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_instruction_stream_pointer)(
-            this,
+    pub unsafe fn visit_instruction_stream_pointer(&self, host: Tagged<Code>, slot: InstructionStreamSlot) {
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_instruction_stream_pointer)(
+            self.p().raw(),
             rt::same_bytes(host),
             rt::same_bytes(slot),
         )
@@ -380,13 +365,13 @@ impl ObjectVisitor {
 
     #[inline(always)]
     pub unsafe fn dyn_visit_custom_weak_pointers(
-        this: *mut Self,
+        &self,
         host: TaggedHeapObject,
         start: CompressedObjectSlot,
         end: CompressedObjectSlot,
     ) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_custom_weak_pointers)(
-            this,
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_custom_weak_pointers)(
+            self.p().raw(),
             rt::same_bytes(host),
             rt::same_bytes(start),
             rt::same_bytes(end),
@@ -399,67 +384,75 @@ impl ObjectVisitor {
     /// ignore them must override this function with empty.
     #[inline]
     pub unsafe fn visit_custom_weak_pointers(
-        this: *mut Self,
+        &self,
         host: TaggedHeapObject,
         start: CompressedObjectSlot,
         end: CompressedObjectSlot,
     ) {
-        Self::visit_pointers(this, host, start, end);
+        self.visit_pointers(host, start, end);
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_visit_pointer(this: *mut Self, host: TaggedHeapObject, p: CompressedObjectSlot) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_pointer)(this, rt::same_bytes(host), rt::same_bytes(p))
+    pub unsafe fn dyn_visit_pointer(&self, host: TaggedHeapObject, p: CompressedObjectSlot) {
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_pointer)(
+            self.p().raw(),
+            rt::same_bytes(host),
+            rt::same_bytes(p),
+        )
     }
 
     /// Handy shorthand for visiting a single pointer.
     #[inline]
-    pub unsafe fn visit_pointer(this: *mut Self, host: TaggedHeapObject, p: CompressedObjectSlot) {
-        Self::visit_pointers(this, host, p, p.base.add::<{ SLOT_DATA_SIZE_U32 }>(1));
+    pub unsafe fn visit_pointer(&self, host: TaggedHeapObject, p: CompressedObjectSlot) {
+        self.visit_pointers(host, p, p.add(1));
     }
 
     #[inline(always)]
     pub unsafe fn dyn_visit_pointer_compressed_maybe_object_slot(
-        this: *mut Self,
+        &self,
         host: TaggedHeapObject,
         p: CompressedMaybeObjectSlot,
     ) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_pointer_2)(this, rt::same_bytes(host), rt::same_bytes(p))
-    }
-
-    #[inline]
-    pub unsafe fn visit_pointer_compressed_maybe_object_slot(
-        this: *mut Self,
-        host: TaggedHeapObject,
-        p: CompressedMaybeObjectSlot,
-    ) {
-        Self::visit_pointers_compressed_maybe_object_slot(this, host, p, p.base.add::<{ SLOT_DATA_SIZE_U32 }>(1));
-    }
-
-    #[inline(always)]
-    pub unsafe fn dyn_visit_custom_weak_pointer(this: *mut Self, host: TaggedHeapObject, p: CompressedObjectSlot) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_custom_weak_pointer)(
-            this,
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_pointer_2)(
+            self.p().raw(),
             rt::same_bytes(host),
             rt::same_bytes(p),
         )
     }
 
     #[inline]
-    pub unsafe fn visit_custom_weak_pointer(this: *mut Self, host: TaggedHeapObject, p: CompressedObjectSlot) {
-        Self::dyn_visit_custom_weak_pointers(this, host, p, p.base.add::<{ SLOT_DATA_SIZE_U32 }>(1));
+    pub unsafe fn visit_pointer_compressed_maybe_object_slot(
+        &self,
+        host: TaggedHeapObject,
+        p: CompressedMaybeObjectSlot,
+    ) {
+        self.visit_pointers_compressed_maybe_object_slot(host, p, p.add(1));
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_visit_custom_weak_pointer(&self, host: TaggedHeapObject, p: CompressedObjectSlot) {
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_custom_weak_pointer)(
+            self.p().raw(),
+            rt::same_bytes(host),
+            rt::same_bytes(p),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn visit_custom_weak_pointer(&self, host: TaggedHeapObject, p: CompressedObjectSlot) {
+        self.dyn_visit_custom_weak_pointers(host, p, p.add(1));
     }
 
     #[inline(always)]
     pub unsafe fn dyn_visit_ephemeron(
-        this: *mut Self,
+        &self,
         host: TaggedHeapObject,
         index: i32,
         key: CompressedObjectSlot,
         value: CompressedObjectSlot,
     ) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_ephemeron)(
-            this,
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_ephemeron)(
+            self.p().raw(),
             rt::same_bytes(host),
             index,
             rt::same_bytes(key),
@@ -469,77 +462,93 @@ impl ObjectVisitor {
 
     #[inline]
     pub unsafe fn visit_ephemeron(
-        this: *mut Self,
+        &self,
         host: TaggedHeapObject,
         index: i32,
         key: CompressedObjectSlot,
         value: CompressedObjectSlot,
     ) {
-        Self::dyn_visit_pointer(this, host, key);
-        Self::dyn_visit_pointer(this, host, value);
+        self.dyn_visit_pointer(host, key);
+        self.dyn_visit_pointer(host, value);
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_visit_code_target(this: *mut Self, host: Tagged<InstructionStream>, rinfo: *mut RelocInfo) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_code_target)(this, rt::same_bytes(host), rinfo)
-    }
-
-    #[inline]
-    pub unsafe fn visit_code_target(this: *mut Self, host: Tagged<InstructionStream>, rinfo: *mut RelocInfo) {}
-
-    #[inline(always)]
-    pub unsafe fn dyn_visit_embedded_pointer(this: *mut Self, host: Tagged<InstructionStream>, rinfo: *mut RelocInfo) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_embedded_pointer)(this, rt::same_bytes(host), rinfo)
+    pub unsafe fn dyn_visit_code_target(&self, host: Tagged<InstructionStream>, rinfo: Ptr<RelocInfo>) {
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_code_target)(
+            self.p().raw(),
+            rt::same_bytes(host),
+            rinfo.raw(),
+        )
     }
 
     #[inline]
-    pub unsafe fn visit_embedded_pointer(this: *mut Self, host: Tagged<InstructionStream>, rinfo: *mut RelocInfo) {}
+    pub unsafe fn visit_code_target(&self, host: Tagged<InstructionStream>, rinfo: Ptr<RelocInfo>) {}
 
     #[inline(always)]
-    pub unsafe fn dyn_visit_external_reference(
-        this: *mut Self,
-        host: Tagged<InstructionStream>,
-        rinfo: *mut RelocInfo,
-    ) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_external_reference)(this, rt::same_bytes(host), rinfo)
+    pub unsafe fn dyn_visit_embedded_pointer(&self, host: Tagged<InstructionStream>, rinfo: Ptr<RelocInfo>) {
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_embedded_pointer)(
+            self.p().raw(),
+            rt::same_bytes(host),
+            rinfo.raw(),
+        )
     }
 
     #[inline]
-    pub unsafe fn visit_external_reference(this: *mut Self, host: Tagged<InstructionStream>, rinfo: *mut RelocInfo) {}
+    pub unsafe fn visit_embedded_pointer(&self, host: Tagged<InstructionStream>, rinfo: Ptr<RelocInfo>) {}
 
     #[inline(always)]
-    pub unsafe fn dyn_visit_internal_reference(
-        this: *mut Self,
-        host: Tagged<InstructionStream>,
-        rinfo: *mut RelocInfo,
-    ) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_internal_reference)(this, rt::same_bytes(host), rinfo)
+    pub unsafe fn dyn_visit_external_reference(&self, host: Tagged<InstructionStream>, rinfo: Ptr<RelocInfo>) {
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_external_reference)(
+            self.p().raw(),
+            rt::same_bytes(host),
+            rinfo.raw(),
+        )
     }
 
     #[inline]
-    pub unsafe fn visit_internal_reference(this: *mut Self, host: Tagged<InstructionStream>, rinfo: *mut RelocInfo) {}
+    pub unsafe fn visit_external_reference(&self, host: Tagged<InstructionStream>, rinfo: Ptr<RelocInfo>) {}
 
     #[inline(always)]
-    pub unsafe fn dyn_visit_off_heap_target(this: *mut Self, host: Tagged<InstructionStream>, rinfo: *mut RelocInfo) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_off_heap_target)(this, rt::same_bytes(host), rinfo)
+    pub unsafe fn dyn_visit_internal_reference(&self, host: Tagged<InstructionStream>, rinfo: Ptr<RelocInfo>) {
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_internal_reference)(
+            self.p().raw(),
+            rt::same_bytes(host),
+            rinfo.raw(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn visit_internal_reference(&self, host: Tagged<InstructionStream>, rinfo: Ptr<RelocInfo>) {}
+
+    #[inline(always)]
+    pub unsafe fn dyn_visit_off_heap_target(&self, host: Tagged<InstructionStream>, rinfo: Ptr<RelocInfo>) {
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_off_heap_target)(
+            self.p().raw(),
+            rt::same_bytes(host),
+            rinfo.raw(),
+        )
     }
 
     /// TODO(ishell): rename to VisitBuiltinEntry.
     #[inline]
-    pub unsafe fn visit_off_heap_target(this: *mut Self, host: Tagged<InstructionStream>, rinfo: *mut RelocInfo) {}
+    pub unsafe fn visit_off_heap_target(&self, host: Tagged<InstructionStream>, rinfo: Ptr<RelocInfo>) {}
 
     #[inline(always)]
-    pub unsafe fn dyn_visit_external_pointer(this: *mut Self, host: TaggedHeapObject, slot: ExternalPointerSlot) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_external_pointer)(this, rt::same_bytes(host), slot)
+    pub unsafe fn dyn_visit_external_pointer(&self, host: TaggedHeapObject, slot: ExternalPointerSlot) {
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_external_pointer)(
+            self.p().raw(),
+            rt::same_bytes(host),
+            slot,
+        )
     }
 
     #[inline]
-    pub unsafe fn visit_external_pointer(this: *mut Self, host: TaggedHeapObject, slot: ExternalPointerSlot) {}
+    pub unsafe fn visit_external_pointer(&self, host: TaggedHeapObject, slot: ExternalPointerSlot) {}
 
     #[inline(always)]
-    pub unsafe fn dyn_visit_cpp_heap_pointer(this: *mut Self, host: TaggedHeapObject, slot: CppHeapPointerSlot) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_cpp_heap_pointer)(
-            this,
+    pub unsafe fn dyn_visit_cpp_heap_pointer(&self, host: TaggedHeapObject, slot: CppHeapPointerSlot) {
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_cpp_heap_pointer)(
+            self.p().raw(),
             rt::same_bytes(host),
             rt::same_bytes(slot),
         )
@@ -548,17 +557,17 @@ impl ObjectVisitor {
     /// Same as `VisitExternalPointer` with the difference that the slot's contents
     /// are known to be managed by `CppHeap`.
     #[inline]
-    pub unsafe fn visit_cpp_heap_pointer(this: *mut Self, host: TaggedHeapObject, slot: CppHeapPointerSlot) {}
+    pub unsafe fn visit_cpp_heap_pointer(&self, host: TaggedHeapObject, slot: CppHeapPointerSlot) {}
 
     #[inline(always)]
     pub unsafe fn dyn_visit_trusted_pointer(
-        this: *mut Self,
+        &self,
         host: TaggedHeapObject,
         slot: TrustedPointerSlot,
         mode: TrustedPointerMode,
     ) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_trusted_pointer)(
-            this,
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_trusted_pointer)(
+            self.p().raw(),
             rt::same_bytes(host),
             slot,
             mode as i32,
@@ -567,7 +576,7 @@ impl ObjectVisitor {
 
     #[inline]
     pub unsafe fn visit_trusted_pointer(
-        this: *mut Self,
+        &self,
         host: TaggedHeapObject,
         slot: TrustedPointerSlot,
         mode: TrustedPointerMode,
@@ -575,29 +584,25 @@ impl ObjectVisitor {
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_visit_protected_pointer(
-        this: *mut Self,
-        host: Tagged<TrustedObject>,
-        slot: ProtectedPointerSlot,
-    ) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_protected_pointer)(
-            this,
+    pub unsafe fn dyn_visit_protected_pointer(&self, host: Tagged<TrustedObject>, slot: ProtectedPointerSlot) {
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_protected_pointer)(
+            self.p().raw(),
             rt::same_bytes(host),
             rt::same_bytes(slot),
         )
     }
 
     #[inline]
-    pub unsafe fn visit_protected_pointer(this: *mut Self, host: Tagged<TrustedObject>, slot: ProtectedPointerSlot) {}
+    pub unsafe fn visit_protected_pointer(&self, host: Tagged<TrustedObject>, slot: ProtectedPointerSlot) {}
 
     #[inline(always)]
     pub unsafe fn dyn_visit_protected_pointer_protected_maybe_object_slot(
-        this: *mut Self,
+        &self,
         host: Tagged<TrustedObject>,
         slot: ProtectedMaybeObjectSlot,
     ) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_protected_pointer_2)(
-            this,
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_protected_pointer_2)(
+            self.p().raw(),
             rt::same_bytes(host),
             rt::same_bytes(slot),
         )
@@ -605,49 +610,44 @@ impl ObjectVisitor {
 
     #[inline]
     pub unsafe fn visit_protected_pointer_protected_maybe_object_slot(
-        this: *mut Self,
+        &self,
         host: Tagged<TrustedObject>,
         slot: ProtectedMaybeObjectSlot,
     ) {
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_visit_trusted_pointer_table_entry(
-        this: *mut Self,
-        host: TaggedHeapObject,
-        slot: TrustedPointerSlot,
-    ) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_trusted_pointer_table_entry)(
-            this,
+    pub unsafe fn dyn_visit_trusted_pointer_table_entry(&self, host: TaggedHeapObject, slot: TrustedPointerSlot) {
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_trusted_pointer_table_entry)(
+            self.p().raw(),
             rt::same_bytes(host),
             slot,
         )
     }
 
     #[inline]
-    pub unsafe fn visit_trusted_pointer_table_entry(this: *mut Self, host: TaggedHeapObject, slot: TrustedPointerSlot) {
-    }
+    pub unsafe fn visit_trusted_pointer_table_entry(&self, host: TaggedHeapObject, slot: TrustedPointerSlot) {}
 
     #[inline(always)]
-    pub unsafe fn dyn_visit_js_dispatch_table_entry(this: *mut Self, host: TaggedHeapObject, handle: JSDispatchHandle) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_js_dispatch_table_entry)(
-            this,
+    pub unsafe fn dyn_visit_js_dispatch_table_entry(&self, host: TaggedHeapObject, handle: JSDispatchHandle) {
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_js_dispatch_table_entry)(
+            self.p().raw(),
             rt::same_bytes(host),
             rt::same_bytes(handle),
         )
     }
 
     #[inline]
-    pub unsafe fn visit_js_dispatch_table_entry(this: *mut Self, host: TaggedHeapObject, handle: JSDispatchHandle) {}
+    pub unsafe fn visit_js_dispatch_table_entry(&self, host: TaggedHeapObject, handle: JSDispatchHandle) {}
 
     #[inline(always)]
     pub unsafe fn dyn_visit_js_dispatch_table_entry_instruction_stream(
-        this: *mut Self,
+        &self,
         host: Tagged<InstructionStream>,
         handle: JSDispatchHandle,
     ) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_js_dispatch_table_entry_2)(
-            this,
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_js_dispatch_table_entry_2)(
+            self.p().raw(),
             rt::same_bytes(host),
             rt::same_bytes(handle),
         )
@@ -655,20 +655,20 @@ impl ObjectVisitor {
 
     #[inline]
     pub unsafe fn visit_js_dispatch_table_entry_instruction_stream(
-        this: *mut Self,
+        &self,
         host: Tagged<InstructionStream>,
         handle: JSDispatchHandle,
     ) {
-        Self::dyn_visit_js_dispatch_table_entry(this, cast::<HeapObject, InstructionStream, _, _>(host), handle);
+        self.dyn_visit_js_dispatch_table_entry(cast::<HeapObject, InstructionStream, _, _>(host), handle);
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_visit_map_pointer(this: *mut Self, host: TaggedHeapObject) {
-        ((**(this as *const *const ObjectVisitorVtable)).visit_map_pointer)(this, rt::same_bytes(host))
+    pub unsafe fn dyn_visit_map_pointer(&self, host: TaggedHeapObject) {
+        ((*self.p().cast::<Ptr<ObjectVisitorVtable>>()).visit_map_pointer)(self.p().raw(), rt::same_bytes(host))
     }
 
     #[inline]
-    pub unsafe fn visit_map_pointer(this: *mut Self, host: TaggedHeapObject) { unreachable!() }
+    pub unsafe fn visit_map_pointer(&self, host: TaggedHeapObject) { unreachable!() }
 }
 
 #[repr(C)]
@@ -704,79 +704,61 @@ pub static OBJECT_VISITOR_VTABLE: rt::Const<(rt::VTable<ObjectVisitorVtable>,)> 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ObjectVisitorVtable {
-        destroy: ObjectVisitor::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ObjectVisitor::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         visit_pointers: |p0, p1, p2, p3| rt::pure_virtual(),
         visit_pointers_2: |p0, p1, p2, p3| rt::pure_virtual(),
         visit_instruction_stream_pointer: |p0, p1, p2| rt::pure_virtual(),
         visit_custom_weak_pointers: |p0, p1, p2, p3| unsafe {
-            ObjectVisitor::visit_custom_weak_pointers(p0, rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3))
+            (*p0).visit_custom_weak_pointers(rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3))
         },
-        visit_pointer: |p0, p1, p2| unsafe { ObjectVisitor::visit_pointer(p0, rt::same_bytes(p1), rt::same_bytes(p2)) },
+        visit_pointer: |p0, p1, p2| unsafe { (*p0).visit_pointer(rt::same_bytes(p1), rt::same_bytes(p2)) },
         visit_pointer_2: |p0, p1, p2| unsafe {
-            ObjectVisitor::visit_pointer_compressed_maybe_object_slot(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+            (*p0).visit_pointer_compressed_maybe_object_slot(rt::same_bytes(p1), rt::same_bytes(p2))
         },
         visit_custom_weak_pointer: |p0, p1, p2| unsafe {
-            ObjectVisitor::visit_custom_weak_pointer(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+            (*p0).visit_custom_weak_pointer(rt::same_bytes(p1), rt::same_bytes(p2))
         },
         visit_ephemeron: |p0, p1, p2, p3, p4| unsafe {
-            ObjectVisitor::visit_ephemeron(p0, rt::same_bytes(p1), p2, rt::same_bytes(p3), rt::same_bytes(p4))
+            (*p0).visit_ephemeron(rt::same_bytes(p1), p2, rt::same_bytes(p3), rt::same_bytes(p4))
         },
-        visit_code_target: |p0, p1, p2| unsafe { ObjectVisitor::visit_code_target(p0, rt::same_bytes(p1), p2) },
-        visit_embedded_pointer: |p0, p1, p2| unsafe {
-            ObjectVisitor::visit_embedded_pointer(p0, rt::same_bytes(p1), p2)
-        },
+        visit_code_target: |p0, p1, p2| unsafe { (*p0).visit_code_target(rt::same_bytes(p1), Ptr::new(p2)) },
+        visit_embedded_pointer: |p0, p1, p2| unsafe { (*p0).visit_embedded_pointer(rt::same_bytes(p1), Ptr::new(p2)) },
         visit_external_reference: |p0, p1, p2| unsafe {
-            ObjectVisitor::visit_external_reference(p0, rt::same_bytes(p1), p2)
+            (*p0).visit_external_reference(rt::same_bytes(p1), Ptr::new(p2))
         },
         visit_internal_reference: |p0, p1, p2| unsafe {
-            ObjectVisitor::visit_internal_reference(p0, rt::same_bytes(p1), p2)
+            (*p0).visit_internal_reference(rt::same_bytes(p1), Ptr::new(p2))
         },
-        visit_off_heap_target: |p0, p1, p2| unsafe { ObjectVisitor::visit_off_heap_target(p0, rt::same_bytes(p1), p2) },
-        visit_external_pointer: |p0, p1, p2| unsafe {
-            ObjectVisitor::visit_external_pointer(p0, rt::same_bytes(p1), p2)
-        },
+        visit_off_heap_target: |p0, p1, p2| unsafe { (*p0).visit_off_heap_target(rt::same_bytes(p1), Ptr::new(p2)) },
+        visit_external_pointer: |p0, p1, p2| unsafe { (*p0).visit_external_pointer(rt::same_bytes(p1), p2) },
         visit_cpp_heap_pointer: |p0, p1, p2| unsafe {
-            ObjectVisitor::visit_cpp_heap_pointer(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+            (*p0).visit_cpp_heap_pointer(rt::same_bytes(p1), rt::same_bytes(p2))
         },
         visit_trusted_pointer: |p0, p1, p2, p3| unsafe {
-            ObjectVisitor::visit_trusted_pointer(p0, rt::same_bytes(p1), p2, TrustedPointerMode::from_raw(p3))
+            (*p0).visit_trusted_pointer(rt::same_bytes(p1), p2, TrustedPointerMode::from_raw(p3))
         },
         visit_protected_pointer: |p0, p1, p2| unsafe {
-            ObjectVisitor::visit_protected_pointer(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+            (*p0).visit_protected_pointer(rt::same_bytes(p1), rt::same_bytes(p2))
         },
         visit_protected_pointer_2: |p0, p1, p2| unsafe {
-            ObjectVisitor::visit_protected_pointer_protected_maybe_object_slot(
-                p0,
-                rt::same_bytes(p1),
-                rt::same_bytes(p2),
-            )
+            (*p0).visit_protected_pointer_protected_maybe_object_slot(rt::same_bytes(p1), rt::same_bytes(p2))
         },
         visit_trusted_pointer_table_entry: |p0, p1, p2| unsafe {
-            ObjectVisitor::visit_trusted_pointer_table_entry(p0, rt::same_bytes(p1), p2)
+            (*p0).visit_trusted_pointer_table_entry(rt::same_bytes(p1), p2)
         },
         visit_js_dispatch_table_entry: |p0, p1, p2| unsafe {
-            ObjectVisitor::visit_js_dispatch_table_entry(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+            (*p0).visit_js_dispatch_table_entry(rt::same_bytes(p1), rt::same_bytes(p2))
         },
         visit_js_dispatch_table_entry_2: |p0, p1, p2| unsafe {
-            ObjectVisitor::visit_js_dispatch_table_entry_instruction_stream(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+            (*p0).visit_js_dispatch_table_entry_instruction_stream(rt::same_bytes(p1), rt::same_bytes(p2))
         },
-        visit_map_pointer: |p0, p1| unsafe { ObjectVisitor::visit_map_pointer(p0, rt::same_bytes(p1)) },
+        visit_map_pointer: |p0, p1| unsafe { (*p0).visit_map_pointer(rt::same_bytes(p1)) },
     },
 },));
-
-rt::forward!(ObjectVisitor as VisitPointer_2: visit_pointer(this: *mut Self, host: TaggedHeapObject, p: CompressedObjectSlot) = Self::visit_pointer);
-rt::forward!(ObjectVisitor as VisitPointerCompressedMaybeObjectSlot_2: visit_pointer(this: *mut Self, host: TaggedHeapObject, p: CompressedMaybeObjectSlot) = Self::visit_pointer_compressed_maybe_object_slot);
-rt::forward!(ObjectVisitor as VisitExternalPointer: visit_external_pointer(this: *mut Self, host: TaggedHeapObject, slot: ExternalPointerSlot) = Self::visit_external_pointer);
-rt::forward!(ObjectVisitor as VisitCppHeapPointer: visit_cpp_heap_pointer(this: *mut Self, host: TaggedHeapObject, slot: CppHeapPointerSlot) = Self::visit_cpp_heap_pointer);
-rt::forward!(ObjectVisitor as VisitTrustedPointer: visit_trusted_pointer(this: *mut Self, host: TaggedHeapObject, slot: TrustedPointerSlot, mode: TrustedPointerMode) = Self::visit_trusted_pointer);
-rt::forward!(ObjectVisitor as VisitProtectedPointer: visit_protected_pointer(this: *mut Self, host: Tagged<TrustedObject>, slot: ProtectedPointerSlot) = Self::visit_protected_pointer);
-rt::forward!(ObjectVisitor as VisitProtectedPointerProtectedMaybeObjectSlot: visit_protected_pointer(this: *mut Self, host: Tagged<TrustedObject>, slot: ProtectedMaybeObjectSlot) = Self::visit_protected_pointer_protected_maybe_object_slot);
-rt::forward!(ObjectVisitor as VisitTrustedPointerTableEntry: visit_trusted_pointer_table_entry(this: *mut Self, host: TaggedHeapObject, slot: TrustedPointerSlot) = Self::visit_trusted_pointer_table_entry);
-rt::forward!(ObjectVisitor as VisitJsDispatchTableEntry: visit_js_dispatch_table_entry(this: *mut Self, host: TaggedHeapObject, handle: JSDispatchHandle) = Self::visit_js_dispatch_table_entry);
 
 /// Helper version of ObjectVisitor that also takes care of caching base values
 /// of the main pointer compression cage and for the code cage.
@@ -788,19 +770,21 @@ pub struct ObjectVisitorWithCageBases {
     pub code_cage_base: PtrComprCageBase,
 }
 
+rt::derives!(ObjectVisitorWithCageBases, base: ObjectVisitor);
+
 impl ObjectVisitorWithCageBases {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ObjectVisitor::destroy(this as *mut ObjectVisitor); }
+    pub unsafe fn destroy(&self) { ObjectVisitor::destroy(self); }
 
     /// The pointer compression cage base value used for decompression of all
     /// tagged values except references to InstructionStream objects.
     #[inline]
-    pub unsafe fn cage_base(this: *const Self) -> PtrComprCageBase { (*this).cage_base }
+    pub unsafe fn cage_base(&self) -> PtrComprCageBase { self.cage_base }
 
     /// The pointer compression cage base value used for decompression of
     /// references to InstructionStream objects.
     #[inline]
-    pub unsafe fn code_cage_base(this: *const Self) -> PtrComprCageBase { (*this).code_cage_base }
+    pub unsafe fn code_cage_base(&self) -> PtrComprCageBase { self.code_cage_base }
 }
 
 #[repr(C)]
@@ -837,42 +821,33 @@ pub static OBJECT_VISITOR_WITH_CAGE_BASES_VTABLE: rt::Const<(rt::VTable<ObjectVi
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ObjectVisitorWithCageBasesVtable {
-            destroy: ObjectVisitorWithCageBases::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ObjectVisitorWithCageBases::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             visit_pointers: |p0, p1, p2, p3| rt::pure_virtual(),
             visit_pointers_2: |p0, p1, p2, p3| rt::pure_virtual(),
             visit_instruction_stream_pointer: |p0, p1, p2| rt::pure_virtual(),
             visit_custom_weak_pointers: |p0, p1, p2, p3| unsafe {
-                ObjectVisitor::visit_custom_weak_pointers(
-                    p0 as *mut ObjectVisitor,
+                Ptr::new(p0 as *mut ObjectVisitor).visit_custom_weak_pointers(
                     rt::same_bytes(p1),
                     rt::same_bytes(p2),
                     rt::same_bytes(p3),
                 )
             },
             visit_pointer: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_pointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
+                Ptr::new(p0 as *mut ObjectVisitor).visit_pointer(rt::same_bytes(p1), rt::same_bytes(p2))
             },
             visit_pointer_2: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_pointer_compressed_maybe_object_slot(
-                    p0 as *mut ObjectVisitor,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                )
+                Ptr::new(p0 as *mut ObjectVisitor)
+                    .visit_pointer_compressed_maybe_object_slot(rt::same_bytes(p1), rt::same_bytes(p2))
             },
             visit_custom_weak_pointer: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_custom_weak_pointer(
-                    p0 as *mut ObjectVisitor,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                )
+                Ptr::new(p0 as *mut ObjectVisitor).visit_custom_weak_pointer(rt::same_bytes(p1), rt::same_bytes(p2))
             },
             visit_ephemeron: |p0, p1, p2, p3, p4| unsafe {
-                ObjectVisitor::visit_ephemeron(
-                    p0 as *mut ObjectVisitor,
+                Ptr::new(p0 as *mut ObjectVisitor).visit_ephemeron(
                     rt::same_bytes(p1),
                     p2,
                     rt::same_bytes(p3),
@@ -880,63 +855,52 @@ pub static OBJECT_VISITOR_WITH_CAGE_BASES_VTABLE: rt::Const<(rt::VTable<ObjectVi
                 )
             },
             visit_code_target: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_code_target(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+                Ptr::new(p0 as *mut ObjectVisitor).visit_code_target(rt::same_bytes(p1), Ptr::new(p2))
             },
             visit_embedded_pointer: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_embedded_pointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+                Ptr::new(p0 as *mut ObjectVisitor).visit_embedded_pointer(rt::same_bytes(p1), Ptr::new(p2))
             },
             visit_external_reference: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_external_reference(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+                Ptr::new(p0 as *mut ObjectVisitor).visit_external_reference(rt::same_bytes(p1), Ptr::new(p2))
             },
             visit_internal_reference: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_internal_reference(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+                Ptr::new(p0 as *mut ObjectVisitor).visit_internal_reference(rt::same_bytes(p1), Ptr::new(p2))
             },
             visit_off_heap_target: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_off_heap_target(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+                Ptr::new(p0 as *mut ObjectVisitor).visit_off_heap_target(rt::same_bytes(p1), Ptr::new(p2))
             },
             visit_external_pointer: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_external_pointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+                Ptr::new(p0 as *mut ObjectVisitor).visit_external_pointer(rt::same_bytes(p1), p2)
             },
             visit_cpp_heap_pointer: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_cpp_heap_pointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
+                Ptr::new(p0 as *mut ObjectVisitor).visit_cpp_heap_pointer(rt::same_bytes(p1), rt::same_bytes(p2))
             },
             visit_trusted_pointer: |p0, p1, p2, p3| unsafe {
-                ObjectVisitor::visit_trusted_pointer(
-                    p0 as *mut ObjectVisitor,
+                Ptr::new(p0 as *mut ObjectVisitor).visit_trusted_pointer(
                     rt::same_bytes(p1),
                     p2,
                     TrustedPointerMode::from_raw(p3),
                 )
             },
             visit_protected_pointer: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_protected_pointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
+                Ptr::new(p0 as *mut ObjectVisitor).visit_protected_pointer(rt::same_bytes(p1), rt::same_bytes(p2))
             },
             visit_protected_pointer_2: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_protected_pointer_protected_maybe_object_slot(
-                    p0 as *mut ObjectVisitor,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                )
+                Ptr::new(p0 as *mut ObjectVisitor)
+                    .visit_protected_pointer_protected_maybe_object_slot(rt::same_bytes(p1), rt::same_bytes(p2))
             },
             visit_trusted_pointer_table_entry: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_trusted_pointer_table_entry(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+                Ptr::new(p0 as *mut ObjectVisitor).visit_trusted_pointer_table_entry(rt::same_bytes(p1), p2)
             },
             visit_js_dispatch_table_entry: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_js_dispatch_table_entry(
-                    p0 as *mut ObjectVisitor,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                )
+                Ptr::new(p0 as *mut ObjectVisitor).visit_js_dispatch_table_entry(rt::same_bytes(p1), rt::same_bytes(p2))
             },
             visit_js_dispatch_table_entry_2: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_js_dispatch_table_entry_instruction_stream(
-                    p0 as *mut ObjectVisitor,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                )
+                Ptr::new(p0 as *mut ObjectVisitor)
+                    .visit_js_dispatch_table_entry_instruction_stream(rt::same_bytes(p1), rt::same_bytes(p2))
             },
             visit_map_pointer: |p0, p1| unsafe {
-                ObjectVisitor::visit_map_pointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1))
+                Ptr::new(p0 as *mut ObjectVisitor).visit_map_pointer(rt::same_bytes(p1))
             },
         },
     },));
@@ -948,59 +912,59 @@ pub static OBJECT_VISITOR_WITH_CAGE_BASES_VTABLE: rt::Const<(rt::VTable<ObjectVi
 #[derive(Clone, Copy)]
 pub struct ClientRootVisitor {
     pub base: RootVisitor,
-    pub actual_visitor: *mut RootVisitor,
+    pub actual_visitor: Ptr<RootVisitor>,
 }
+
+rt::derives!(ClientRootVisitor, base: RootVisitor);
 
 impl ClientRootVisitor {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RootVisitor::destroy(this as *mut RootVisitor); }
+    pub unsafe fn destroy(&self) { RootVisitor::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(actual_visitor: *mut RootVisitor) -> Self {
+    pub unsafe fn new(actual_visitor: Ptr<RootVisitor>) -> Self {
         let mut this = Self { base: RootVisitor::new(), actual_visitor };
-        this.base.vptr = rt::table!(CLIENT_ROOT_VISITOR_VTABLE);
+        this.vptr = Ptr::new(rt::table!(CLIENT_ROOT_VISITOR_VTABLE));
         this
     }
 
     #[inline]
     pub unsafe fn visit_root_pointers(
-        this: *mut Self,
+        &self,
         root: Root,
-        description: *const i8,
+        description: Ptr<i8>,
         start: FullObjectSlot,
         end: FullObjectSlot,
     ) {
-        let mut p = start;
-        while p.base.lt(end.base) {
+        let p = start;
+        while p.lt(end.base) {
             'next: {
                 let object = p.deref();
                 if !Self::is_shared_heap_object(object) {
                     break 'next;
                 }
-                RootVisitor::dyn_visit_root_pointer((*this).actual_visitor, root, description, p);
+                self.actual_visitor.dyn_visit_root_pointer(root, description, p);
             }
-            SlotBase::inc::<{ SLOT_DATA_SIZE_USIZE }>(&raw mut p.base);
+            p.inc::<{ SLOT_DATA_SIZE_USIZE }>();
         }
     }
 
     #[inline]
     pub unsafe fn visit_compressed_root_pointers(
-        this: *mut Self,
+        &self,
         root: Root,
-        description: *const i8,
+        description: Ptr<i8>,
         start: OffHeapObjectSlot,
         end: OffHeapObjectSlot,
     ) {
-        RootVisitor::dyn_visit_compressed_root_pointers((*this).actual_visitor, root, description, start, end);
+        self.actual_visitor.dyn_visit_compressed_root_pointers(root, description, start, end);
     }
 
     #[inline]
-    pub unsafe fn synchronize(this: *mut Self, tag: SyncTag) {
-        RootVisitor::dyn_synchronize((*this).actual_visitor, tag);
-    }
+    pub unsafe fn synchronize(&self, tag: SyncTag) { self.actual_visitor.dyn_synchronize(tag); }
 
     #[inline]
-    pub unsafe fn visit_running_code(this: *mut Self, code_slot: FullObjectSlot, maybe_istream_slot: FullObjectSlot) {}
+    pub unsafe fn visit_running_code(&self, code_slot: FullObjectSlot, maybe_istream_slot: FullObjectSlot) {}
 
     #[inline(always)]
     pub unsafe fn is_shared_heap_object(object: TaggedObject) -> bool {
@@ -1026,37 +990,34 @@ pub static CLIENT_ROOT_VISITOR_VTABLE: rt::Const<(rt::VTable<ClientRootVisitorVt
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ClientRootVisitorVtable {
-            destroy: ClientRootVisitor::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ClientRootVisitor::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-                ClientRootVisitor::visit_root_pointers(
-                    p0,
-                    Root::from_raw(p1),
-                    p2,
-                    rt::same_bytes(p3),
-                    rt::same_bytes(p4),
-                )
+                (*p0).visit_root_pointers(Root::from_raw(p1), Ptr::new(p2), rt::same_bytes(p3), rt::same_bytes(p4))
             },
             visit_root_pointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
+                Ptr::new(p0 as *mut RootVisitor).visit_root_pointer(
+                    Root::from_raw(p1),
+                    Ptr::new(p2),
+                    rt::same_bytes(p3),
+                )
             },
             visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-                ClientRootVisitor::visit_compressed_root_pointers(
-                    p0,
+                (*p0).visit_compressed_root_pointers(
                     Root::from_raw(p1),
-                    p2,
+                    Ptr::new(p2),
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_running_code: |p0, p1, p2| unsafe {
-                ClientRootVisitor::visit_running_code(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+                (*p0).visit_running_code(rt::same_bytes(p1), rt::same_bytes(p2))
             },
-            synchronize: |p0, p1| unsafe { ClientRootVisitor::synchronize(p0, SyncTag::from_raw(p1)) },
-            collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
+            synchronize: |p0, p1| unsafe { (*p0).synchronize(SyncTag::from_raw(p1)) },
+            collector: |p0| unsafe { Ptr::new(p0 as *mut RootVisitor).collector() as i32 },
         },
     },));
 
@@ -1069,58 +1030,56 @@ pub static CLIENT_ROOT_VISITOR_VTABLE: rt::Const<(rt::VTable<ClientRootVisitorVt
 #[derive(Clone, Copy)]
 pub struct ClientObjectVisitor {
     pub base: ObjectVisitorWithCageBases,
-    pub actual_visitor: *mut ObjectVisitorWithCageBases,
+    pub actual_visitor: Ptr<ObjectVisitorWithCageBases>,
 }
+
+rt::derives!(ClientObjectVisitor, base: ObjectVisitorWithCageBases);
 
 impl ClientObjectVisitor {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ObjectVisitorWithCageBases::destroy(this as *mut ObjectVisitorWithCageBases);
-    }
+    pub unsafe fn destroy(&self) { ObjectVisitorWithCageBases::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(actual_visitor: *mut ObjectVisitorWithCageBases) -> Self {
+    pub unsafe fn new(actual_visitor: Ptr<ObjectVisitorWithCageBases>) -> Self {
         let mut this = Self {
             base: ObjectVisitorWithCageBases::with_cage_base(
-                ObjectVisitorWithCageBases::cage_base(actual_visitor),
-                ObjectVisitorWithCageBases::code_cage_base(actual_visitor),
+                actual_visitor.cage_base(),
+                actual_visitor.code_cage_base(),
             ),
             actual_visitor,
         };
-        this.base.base.vptr = rt::table!(CLIENT_OBJECT_VISITOR_VTABLE);
+        this.vptr = Ptr::new(rt::table!(CLIENT_OBJECT_VISITOR_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn visit_pointer(this: *mut Self, host: TaggedHeapObject, p: CompressedObjectSlot) {
-        if !Self::is_shared_heap_object(
-            p.load_with_cage_base(ObjectVisitorWithCageBases::cage_base(this as *const ObjectVisitorWithCageBases)),
-        ) {
+    pub unsafe fn visit_pointer(&self, host: TaggedHeapObject, p: CompressedObjectSlot) {
+        if !Self::is_shared_heap_object(p.load_with_cage_base(self.cage_base())) {
             return;
         }
-        ObjectVisitor::dyn_visit_pointer((*this).actual_visitor as *mut ObjectVisitor, host, p);
+        self.actual_visitor.dyn_visit_pointer(host, p);
     }
 
     #[inline]
     pub unsafe fn visit_pointers(
-        this: *mut Self,
+        &self,
         host: TaggedHeapObject,
         start: CompressedObjectSlot,
         end: CompressedObjectSlot,
     ) {
-        let mut p = start;
-        while p.base.lt(end.base) {
-            // The map slot should be handled in VisitMapPointer.
+        let p = start;
+        while p.lt(end.base) {
+            // The map slot should be handled in visit_map_pointer.
             // DCHECK_NE(host->map_slot(), p);
             // DCHECK(!HasWeakHeapObjectTag(p.load(cage_base())));
-            Self::visit_pointer(this, host, p);
-            SlotBase::inc::<{ SLOT_DATA_SIZE_U32 }>(&raw mut p.base);
+            self.visit_pointer(host, p);
+            p.inc::<{ SLOT_DATA_SIZE_U32 }>();
         }
     }
 
     #[inline]
     pub unsafe fn visit_pointers_compressed_maybe_object_slot(
-        this: *mut Self,
+        &self,
         host: TaggedHeapObject,
         start: CompressedMaybeObjectSlot,
         end: CompressedMaybeObjectSlot,
@@ -1130,25 +1089,25 @@ impl ClientObjectVisitor {
     }
 
     #[inline]
-    pub unsafe fn visit_map_pointer(this: *mut Self, host: TaggedHeapObject) {
-        if !Self::is_shared_heap_object(TaggedObject::from_tagged_impl(HeapObject::map(host.arrow()).base.base)) {
+    pub unsafe fn visit_map_pointer(&self, host: TaggedHeapObject) {
+        if !Self::is_shared_heap_object(TaggedObject::from_tagged_impl(host.map().base.base)) {
             return;
         }
-        ObjectVisitor::dyn_visit_map_pointer((*this).actual_visitor as *mut ObjectVisitor, host);
+        self.actual_visitor.dyn_visit_map_pointer(host);
     }
 
     #[inline]
-    pub unsafe fn visit_instruction_stream_pointer(this: *mut Self, host: Tagged<Code>, slot: InstructionStreamSlot) {}
+    pub unsafe fn visit_instruction_stream_pointer(&self, host: Tagged<Code>, slot: InstructionStreamSlot) {}
 
     #[inline]
-    pub unsafe fn visit_code_target(this: *mut Self, host: Tagged<InstructionStream>, rinfo: *mut RelocInfo) {}
+    pub unsafe fn visit_code_target(&self, host: Tagged<InstructionStream>, rinfo: Ptr<RelocInfo>) {}
 
     #[inline]
-    pub unsafe fn visit_embedded_pointer(this: *mut Self, host: Tagged<InstructionStream>, rinfo: *mut RelocInfo) {
-        if !Self::is_shared_heap_object(TaggedObject::from_tagged_impl(RelocInfo::target_object(rinfo).base)) {
+    pub unsafe fn visit_embedded_pointer(&self, host: Tagged<InstructionStream>, rinfo: Ptr<RelocInfo>) {
+        if !Self::is_shared_heap_object(TaggedObject::from_tagged_impl(rinfo.target_object().base)) {
             return;
         }
-        ObjectVisitor::dyn_visit_embedded_pointer((*this).actual_visitor as *mut ObjectVisitor, host, rinfo);
+        self.actual_visitor.dyn_visit_embedded_pointer(host, rinfo);
     }
 
     #[inline(always)]
@@ -1191,116 +1150,91 @@ pub static CLIENT_OBJECT_VISITOR_VTABLE: rt::Const<(rt::VTable<ClientObjectVisit
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ClientObjectVisitorVtable {
-            destroy: ClientObjectVisitor::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ClientObjectVisitor::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             visit_pointers: |p0, p1, p2, p3| unsafe {
-                ClientObjectVisitor::visit_pointers(p0, rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3))
+                (*p0).visit_pointers(rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3))
             },
             visit_pointers_2: |p0, p1, p2, p3| unsafe {
-                ClientObjectVisitor::visit_pointers_compressed_maybe_object_slot(
-                    p0,
+                (*p0).visit_pointers_compressed_maybe_object_slot(
                     rt::same_bytes(p1),
                     rt::same_bytes(p2),
                     rt::same_bytes(p3),
                 )
             },
             visit_instruction_stream_pointer: |p0, p1, p2| unsafe {
-                ClientObjectVisitor::visit_instruction_stream_pointer(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+                (*p0).visit_instruction_stream_pointer(rt::same_bytes(p1), rt::same_bytes(p2))
             },
             visit_custom_weak_pointers: |p0, p1, p2, p3| unsafe {
-                ObjectVisitor::visit_custom_weak_pointers(
-                    p0 as *mut ObjectVisitor,
+                Ptr::new(p0 as *mut ObjectVisitor).visit_custom_weak_pointers(
                     rt::same_bytes(p1),
                     rt::same_bytes(p2),
                     rt::same_bytes(p3),
                 )
             },
-            visit_pointer: |p0, p1, p2| unsafe {
-                ClientObjectVisitor::visit_pointer(p0, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
+            visit_pointer: |p0, p1, p2| unsafe { (*p0).visit_pointer(rt::same_bytes(p1), rt::same_bytes(p2)) },
             visit_pointer_2: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_pointer_compressed_maybe_object_slot(
-                    p0 as *mut ObjectVisitor,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                )
+                Ptr::new(p0 as *mut ObjectVisitor)
+                    .visit_pointer_compressed_maybe_object_slot(rt::same_bytes(p1), rt::same_bytes(p2))
             },
             visit_custom_weak_pointer: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_custom_weak_pointer(
-                    p0 as *mut ObjectVisitor,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                )
+                Ptr::new(p0 as *mut ObjectVisitor).visit_custom_weak_pointer(rt::same_bytes(p1), rt::same_bytes(p2))
             },
             visit_ephemeron: |p0, p1, p2, p3, p4| unsafe {
-                ObjectVisitor::visit_ephemeron(
-                    p0 as *mut ObjectVisitor,
+                Ptr::new(p0 as *mut ObjectVisitor).visit_ephemeron(
                     rt::same_bytes(p1),
                     p2,
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
-            visit_code_target: |p0, p1, p2| unsafe {
-                ClientObjectVisitor::visit_code_target(p0, rt::same_bytes(p1), p2)
-            },
+            visit_code_target: |p0, p1, p2| unsafe { (*p0).visit_code_target(rt::same_bytes(p1), Ptr::new(p2)) },
             visit_embedded_pointer: |p0, p1, p2| unsafe {
-                ClientObjectVisitor::visit_embedded_pointer(p0, rt::same_bytes(p1), p2)
+                (*p0).visit_embedded_pointer(rt::same_bytes(p1), Ptr::new(p2))
             },
             visit_external_reference: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_external_reference(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+                Ptr::new(p0 as *mut ObjectVisitor).visit_external_reference(rt::same_bytes(p1), Ptr::new(p2))
             },
             visit_internal_reference: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_internal_reference(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+                Ptr::new(p0 as *mut ObjectVisitor).visit_internal_reference(rt::same_bytes(p1), Ptr::new(p2))
             },
             visit_off_heap_target: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_off_heap_target(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+                Ptr::new(p0 as *mut ObjectVisitor).visit_off_heap_target(rt::same_bytes(p1), Ptr::new(p2))
             },
             visit_external_pointer: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_external_pointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+                Ptr::new(p0 as *mut ObjectVisitor).visit_external_pointer(rt::same_bytes(p1), p2)
             },
             visit_cpp_heap_pointer: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_cpp_heap_pointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
+                Ptr::new(p0 as *mut ObjectVisitor).visit_cpp_heap_pointer(rt::same_bytes(p1), rt::same_bytes(p2))
             },
             visit_trusted_pointer: |p0, p1, p2, p3| unsafe {
-                ObjectVisitor::visit_trusted_pointer(
-                    p0 as *mut ObjectVisitor,
+                Ptr::new(p0 as *mut ObjectVisitor).visit_trusted_pointer(
                     rt::same_bytes(p1),
                     p2,
                     TrustedPointerMode::from_raw(p3),
                 )
             },
             visit_protected_pointer: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_protected_pointer(p0 as *mut ObjectVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
+                Ptr::new(p0 as *mut ObjectVisitor).visit_protected_pointer(rt::same_bytes(p1), rt::same_bytes(p2))
             },
             visit_protected_pointer_2: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_protected_pointer_protected_maybe_object_slot(
-                    p0 as *mut ObjectVisitor,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                )
+                Ptr::new(p0 as *mut ObjectVisitor)
+                    .visit_protected_pointer_protected_maybe_object_slot(rt::same_bytes(p1), rt::same_bytes(p2))
             },
             visit_trusted_pointer_table_entry: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_trusted_pointer_table_entry(p0 as *mut ObjectVisitor, rt::same_bytes(p1), p2)
+                Ptr::new(p0 as *mut ObjectVisitor).visit_trusted_pointer_table_entry(rt::same_bytes(p1), p2)
             },
             visit_js_dispatch_table_entry: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_js_dispatch_table_entry(
-                    p0 as *mut ObjectVisitor,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                )
+                Ptr::new(p0 as *mut ObjectVisitor).visit_js_dispatch_table_entry(rt::same_bytes(p1), rt::same_bytes(p2))
             },
             visit_js_dispatch_table_entry_2: |p0, p1, p2| unsafe {
-                ObjectVisitor::visit_js_dispatch_table_entry_instruction_stream(
-                    p0 as *mut ObjectVisitor,
-                    rt::same_bytes(p1),
-                    rt::same_bytes(p2),
-                )
+                Ptr::new(p0 as *mut ObjectVisitor)
+                    .visit_js_dispatch_table_entry_instruction_stream(rt::same_bytes(p1), rt::same_bytes(p2))
             },
-            visit_map_pointer: |p0, p1| unsafe { ClientObjectVisitor::visit_map_pointer(p0, rt::same_bytes(p1)) },
+            visit_map_pointer: |p0, p1| unsafe { (*p0).visit_map_pointer(rt::same_bytes(p1)) },
         },
     },));
 
@@ -1310,52 +1244,52 @@ impl ObjectVisitorWithCageBases {
     #[inline]
     pub unsafe fn with_cage_base(cage_base: PtrComprCageBase, code_cage_base: PtrComprCageBase) -> Self {
         let mut this = Self { base: ObjectVisitor::new(), cage_base, code_cage_base };
-        this.base.vptr = rt::table!(OBJECT_VISITOR_WITH_CAGE_BASES_VTABLE);
+        this.vptr = Ptr::new(rt::table!(OBJECT_VISITOR_WITH_CAGE_BASES_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self {
+    pub unsafe fn new(isolate: Ptr<Isolate>) -> Self {
         Self::with_cage_base(
-            PtrComprCageBase::new(Isolate::cage_base(isolate)),
-            PtrComprCageBase::new(Isolate::code_cage_base(isolate)),
+            PtrComprCageBase::new(isolate.cage_base()),
+            PtrComprCageBase::new(isolate.code_cage_base()),
         )
     }
 
     #[inline]
-    pub unsafe fn from_heap(heap: *mut Heap) -> Self { Self::new(Isolate::from_heap(heap)) }
+    pub unsafe fn from_heap(heap: Ptr<Heap>) -> Self { Self::new(Isolate::from_heap(heap)) }
 }
 
 impl RootVisitor {
-    pub unsafe fn root_name(root: Root) -> *const i8 {
+    pub unsafe fn root_name(root: Root) -> Ptr<i8> {
         match root {
-            Root::Bootstrapper => return c"(Bootstrapper)".as_ptr(),
-            Root::Builtins => return c"(Builtins)".as_ptr(),
-            Root::ClientHeap => return c"(Client heap)".as_ptr(),
-            Root::CodeFlusher => return c"(Code flusher)".as_ptr(),
-            Root::CompilationCache => return c"(Compilation cache)".as_ptr(),
-            Root::Debug => return c"(Debugger)".as_ptr(),
-            Root::Extensions => return c"(Extensions)".as_ptr(),
-            Root::EternalHandles => return c"(Eternal handles)".as_ptr(),
-            Root::ExternalStringsTable => return c"(External strings)".as_ptr(),
-            Root::GlobalHandles => return c"(Global handles)".as_ptr(),
-            Root::HandleScope => return c"(Handle scope)".as_ptr(),
-            Root::IdentityMap => return c"(Identity map)".as_ptr(),
-            Root::MicroTasks => return c"(Micro tasks)".as_ptr(),
-            Root::ReadOnlyRootList => return c"(Read-only roots)".as_ptr(),
-            Root::Relocatable => return c"(Relocatable)".as_ptr(),
-            Root::RetainMaps => return c"(Retain maps)".as_ptr(),
-            Root::SharedHeapObjectCache => return c"(Shareable object cache)".as_ptr(),
-            Root::SmiRootList => return c"(Smi roots)".as_ptr(),
-            Root::StackRoots => return c"(Stack roots)".as_ptr(),
-            Root::StartupObjectCache => return c"(Startup object cache)".as_ptr(),
-            Root::StringTable => return c"(Internalized strings)".as_ptr(),
-            Root::StrongRootList => return c"(Strong root list)".as_ptr(),
-            Root::StrongRoots => return c"(Strong roots)".as_ptr(),
-            Root::ThreadManager => return c"(Thread manager)".as_ptr(),
-            Root::TracedHandles => return c"(Traced handles)".as_ptr(),
-            Root::WeakRoots => return c"(Weak roots)".as_ptr(),
-            Root::WriteBarrier => return c"(Write barrier)".as_ptr(),
+            Root::Bootstrapper => return c"(Bootstrapper)".p(),
+            Root::Builtins => return c"(Builtins)".p(),
+            Root::ClientHeap => return c"(Client heap)".p(),
+            Root::CodeFlusher => return c"(Code flusher)".p(),
+            Root::CompilationCache => return c"(Compilation cache)".p(),
+            Root::Debug => return c"(Debugger)".p(),
+            Root::Extensions => return c"(Extensions)".p(),
+            Root::EternalHandles => return c"(Eternal handles)".p(),
+            Root::ExternalStringsTable => return c"(External strings)".p(),
+            Root::GlobalHandles => return c"(Global handles)".p(),
+            Root::HandleScope => return c"(Handle scope)".p(),
+            Root::IdentityMap => return c"(Identity map)".p(),
+            Root::MicroTasks => return c"(Micro tasks)".p(),
+            Root::ReadOnlyRootList => return c"(Read-only roots)".p(),
+            Root::Relocatable => return c"(Relocatable)".p(),
+            Root::RetainMaps => return c"(Retain maps)".p(),
+            Root::SharedHeapObjectCache => return c"(Shareable object cache)".p(),
+            Root::SmiRootList => return c"(Smi roots)".p(),
+            Root::StackRoots => return c"(Stack roots)".p(),
+            Root::StartupObjectCache => return c"(Startup object cache)".p(),
+            Root::StringTable => return c"(Internalized strings)".p(),
+            Root::StrongRootList => return c"(Strong root list)".p(),
+            Root::StrongRoots => return c"(Strong roots)".p(),
+            Root::ThreadManager => return c"(Thread manager)".p(),
+            Root::TracedHandles => return c"(Traced handles)".p(),
+            Root::WeakRoots => return c"(Weak roots)".p(),
+            Root::WriteBarrier => return c"(Write barrier)".p(),
             Root::NumberOfRoots => {}
         }
         unreachable!()
@@ -1364,13 +1298,13 @@ impl RootVisitor {
 
 impl ObjectVisitor {
     /// Visits the relocation info using the given iterator.
-    pub unsafe fn visit_reloc_info(this: *mut Self, host: Tagged<InstructionStream>, it: *mut RelocIterator) {
+    pub unsafe fn visit_reloc_info(&self, host: Tagged<InstructionStream>, it: Ptr<RelocIterator>) {
         // RelocInfo iteration is only valid for fully-initialized InstructionStream
         // objects. Callers must ensure this.
         // DCHECK(host->is_fully_initialized());
-        while !RelocIteratorBase::done(it as *const RelocIteratorBase<RelocInfo>) {
-            RelocInfo::visit(RelocIteratorBase::rinfo(it as *mut RelocIteratorBase<RelocInfo>), host, this);
-            RelocIteratorBase::next(it as *mut RelocIteratorBase<RelocInfo>);
+        while !it.done() {
+            it.rinfo().visit(host, self.p());
+            it.next();
         }
     }
 }

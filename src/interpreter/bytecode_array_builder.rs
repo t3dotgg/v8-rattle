@@ -5,15 +5,14 @@
 // From src/interpreter/bytecode-array-builder.cc, src/interpreter/bytecode-array-builder.h
 
 use std::ptr;
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::optional::{NULLOPT, optional_3};
 use crate::lib::ostream::{ostream, print_str};
-use crate::src::ast::modules;
-use crate::src::ast::ast::{AstNode, BinaryOperation, Expression, NaryOperation, NewNumber, Statement, TheHoleValue};
-use crate::src::ast::ast_value_factory::{AstBigInt, AstConsString, AstRawString, EmptyString, Factory};
+use crate::src::ast::ast::{Expression, Statement};
+use crate::src::ast::ast_value_factory::{AstBigInt, AstConsString, AstRawString};
 use crate::src::ast::scopes::Scope;
 use crate::src::ast::variables::Variable;
 use crate::src::base::flags::{DefineKeyedOwnPropertyFlags, DefineKeyedOwnPropertyInLiteralFlags, Flags};
-use crate::src::base::logging::{cmp_le_impl_i32, unreachable, v8_fatal};
+use crate::src::base::logging::{unreachable, v8_fatal};
 use crate::src::base::numerics::safe_conversions::checked_cast;
 use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::handler_table::CatchPrediction;
@@ -23,13 +22,7 @@ use crate::src::common::globals::{
     MaybeAssignedFlag, NO_SOURCE_POSITION, TypeofMode, UNINITIALIZED_EMBEDDED_FEEDBACK,
 };
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles;
-use crate::src::handles::handles::Handle;
-use crate::src::heap::factory_base::{
-    AllocateRaw, AllocateRawWithImmortalMap, AllocationTypeForInPlaceInternalizableString, DirectHandle,
-    EmptyFixedArray, FactoryBase, InitDontPublish, Isolate, NewRawStringWithMap, NewTrustedByteArray, ReadOnlyRoots,
-    RootsTable,
-};
+use crate::src::handles::handles::{DirectHandle, Handle, Handle_2};
 use crate::src::interpreter::bytecode_array_writer::BytecodeArrayWriter;
 use crate::src::interpreter::bytecode_flags_and_tokens::{LiteralFlag, StoreLookupSlotFlags, TestTypeOfFlags};
 use crate::src::interpreter::bytecode_jump_table::BytecodeJumpTable;
@@ -43,26 +36,21 @@ use crate::src::interpreter::bytecode_register_optimizer::{
 };
 use crate::src::interpreter::bytecode_source_info::{BytecodeSourceInfo, BytecodeSourceInfoPositionType};
 use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes};
-use crate::src::interpreter::constant_array_builder::{
-    ConstantArrayBuilder, IteratorSymbol, NanValue, NewTrustedFixedArray,
-};
+use crate::src::interpreter::constant_array_builder::ConstantArrayBuilder;
 use crate::src::interpreter::handler_table_builder::HandlerTableBuilder;
 use crate::src::interpreter::interpreter_intrinsics::IntrinsicsHelper;
-use crate::src::numbers::conversions::{BigintProcessor, Construct, StringToBigIntHelper, double_to_smi_integer};
-use crate::src::objects::bigint::{FreshlyAllocatedBigInt, MutableBigInt, Terminate, ThrowBigintTooBig};
-use crate::src::objects::bytecode_array::{BytecodeArray, BytecodeWrapper};
+use crate::src::numbers::conversions::double_to_smi_integer;
+use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::code::Code;
 use crate::src::objects::feedback_vector::FeedbackVectorSpec;
 use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString};
-use crate::src::objects::tagged::{Tagged, TaggedSmi};
-use crate::src::objects::trusted_object::ExposedTrustedObject;
+use crate::src::objects::tagged::TaggedSmi;
 use crate::src::parsing::token::TokenValue;
 use crate::src::runtime::runtime::FunctionId;
-use crate::src::sandbox::isolate::ForSandbox;
 use crate::src::zone::zone::{Zone, ZoneObject};
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{
     src::common::globals::FEEDBACK_IS_EMBEDDED, src::common::globals::VariableMode,
@@ -73,8 +61,8 @@ use crate::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeArrayBuilder {
-    pub zone: *mut Zone,
-    pub feedback_vector_spec: *mut FeedbackVectorSpec,
+    pub zone: Ptr<Zone>,
+    pub feedback_vector_spec: Ptr<FeedbackVectorSpec>,
     pub bytecode_generated: bool,
     pub constant_array_builder: ConstantArrayBuilder,
     pub handler_table_builder: HandlerTableBuilder,
@@ -83,7 +71,7 @@ pub struct BytecodeArrayBuilder {
     pub local_register_count: i32,
     pub register_allocator: BytecodeRegisterAllocator,
     pub bytecode_array_writer: BytecodeArrayWriter,
-    pub register_optimizer: *mut BytecodeRegisterOptimizer,
+    pub register_optimizer: Ptr<BytecodeRegisterOptimizer>,
     pub latest_source_info: BytecodeSourceInfo,
     pub deferred_source_info: BytecodeSourceInfo,
     pub potentially_throwing_bytecode_count: i32,
@@ -91,7 +79,7 @@ pub struct BytecodeArrayBuilder {
 
 impl BytecodeArrayBuilder {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ConstantArrayBuilder::destroy(&raw mut (*this).constant_array_builder); }
+    pub unsafe fn destroy(&self) { self.constant_array_builder.destroy(); }
 }
 
 #[repr(i32)]
@@ -114,177 +102,151 @@ pub enum NilValue {
 impl BytecodeArrayBuilder {
     /// Get the number of parameters expected by function.
     #[inline]
-    pub unsafe fn parameter_count(this: *const Self) -> u16 { (*this).parameter_count }
+    pub unsafe fn parameter_count(&self) -> u16 { self.parameter_count }
 
     #[inline]
-    pub unsafe fn max_arguments(this: *const Self) -> u16 { (*this).max_arguments }
+    pub unsafe fn max_arguments(&self) -> u16 { self.max_arguments }
 
     #[inline]
-    pub unsafe fn update_max_arguments(this: *mut Self, max_arguments: i32) {
-        let _cmp = cmp_le_impl_i32(max_arguments, Code::MAX_ARGUMENTS);
+    pub unsafe fn update_max_arguments(&self, max_arguments: i32) {
+        let _cmp = max_arguments <= Code::MAX_ARGUMENTS;
         rt::check!(_cmp, v8_fatal, c"max_arguments <= Code::kMaxArguments");
-        (*this).max_arguments = (*this).max_arguments.max(max_arguments as u16);
+        self.m().max_arguments = self.max_arguments.max(max_arguments as u16);
     }
 
     /// Get the number of locals required for bytecode array.
     #[inline]
     // DCHECK_GE(local_register_count, 0);
-    pub unsafe fn locals_count(this: *const Self) -> i32 { (*this).local_register_count }
+    pub unsafe fn locals_count(&self) -> i32 { self.local_register_count }
 
     #[inline]
-    pub unsafe fn potentially_throwing_bytecode_count(this: *const Self) -> i32 {
-        (*this).potentially_throwing_bytecode_count
-    }
+    pub unsafe fn potentially_throwing_bytecode_count(&self) -> i32 { self.potentially_throwing_bytecode_count }
 
     /// Returns the number of fixed (non-temporary) registers.
     #[inline]
-    pub unsafe fn fixed_register_count(this: *const Self) -> i32 { Self::locals_count(this) }
+    pub unsafe fn fixed_register_count(&self) -> i32 { self.locals_count() }
 
     /// Returns the number of fixed and temporary registers.
     #[inline]
     // DCHECK_LE(fixed_register_count(), register_allocator()->maximum_register_count());
-    pub unsafe fn total_register_count(this: *const Self) -> i32 {
-        BytecodeRegisterAllocator::maximum_register_count(Self::register_allocator(this))
-    }
+    pub unsafe fn total_register_count(&self) -> i32 { self.register_allocator().maximum_register_count() }
 
     /// Creates a new handler table entry and returns a {hander_id} identifying the
     /// entry, so that it can be referenced by above exception handling support.
     #[inline]
-    pub unsafe fn new_handler_entry(this: *mut Self) -> i32 {
-        HandlerTableBuilder::new_handler_entry(Self::handler_table_builder(this))
+    pub unsafe fn new_handler_entry(&self) -> i32 { self.handler_table_builder().new_handler_entry() }
+
+    #[inline]
+    pub unsafe fn get_register_optimizer(&self) -> Ptr<BytecodeRegisterOptimizer> { self.register_optimizer }
+
+    #[inline]
+    pub unsafe fn set_statement_position(&self, stmt: Ptr<Statement>, is_breakable: bool) {
+        self.set_statement_position_i32(stmt.position(), is_breakable);
     }
 
     #[inline]
-    pub unsafe fn get_register_optimizer(this: *mut Self) -> *mut BytecodeRegisterOptimizer {
-        (*this).register_optimizer
-    }
-
-    #[inline]
-    pub unsafe fn set_statement_position(this: *mut Self, stmt: *mut Statement, is_breakable: bool) {
-        Self::set_statement_position_i32(this, (*stmt).base.position(), is_breakable);
-    }
-
-    #[inline]
-    pub unsafe fn maybe_pop_source_position(this: *mut Self, scope_start: i32) -> optional<BytecodeSourceInfo> {
-        if !BytecodeSourceInfo::is_valid(&raw const (*this).latest_source_info)
-            || BytecodeSourceInfo::source_position(&raw const (*this).latest_source_info) < scope_start
-        {
-            return optional::from_nullopt_t(NULLOPT);
+    pub unsafe fn maybe_pop_source_position(&self, scope_start: i32) -> optional_3<BytecodeSourceInfo> {
+        if !self.latest_source_info.is_valid() || self.latest_source_info.source_position() < scope_start {
+            return optional_3::from_nullopt_t(NULLOPT);
         }
-        let mut source_info = (*this).latest_source_info;
-        BytecodeSourceInfo::set_invalid(&raw mut (*this).latest_source_info);
-        optional::from_value_4(&raw mut source_info)
+        let mut source_info = self.latest_source_info;
+        self.latest_source_info.set_invalid();
+        optional_3::from_value_4(source_info.p())
     }
 
     #[inline]
-    pub unsafe fn push_source_position(this: *mut Self, source_info: *mut BytecodeSourceInfo) {
-        rt::dcheck!(!BytecodeSourceInfo::is_valid(&raw const (*this).latest_source_info));
-        (*this).latest_source_info = *source_info;
+    pub unsafe fn push_source_position(&self, source_info: Ptr<BytecodeSourceInfo>) {
+        rt::dcheck!(!self.latest_source_info.is_valid());
+        self.m().latest_source_info = *source_info;
     }
 
     #[inline]
-    pub unsafe fn set_statement_position_i32(this: *mut Self, position: i32, is_breakable: bool) {
+    pub unsafe fn set_statement_position_i32(&self, position: i32, is_breakable: bool) {
         if position == NO_SOURCE_POSITION {
             return;
         }
-        BytecodeSourceInfo::make_statement_position(&raw mut (*this).latest_source_info, position, is_breakable);
+        self.latest_source_info.make_statement_position(position, is_breakable);
     }
 
     #[inline]
-    pub unsafe fn set_expression_position(this: *mut Self, expr: *mut Expression) {
-        Self::set_expression_position_i32(this, (*expr).base.position());
+    pub unsafe fn set_expression_position(&self, expr: Ptr<Expression>) {
+        self.set_expression_position_i32(expr.position());
     }
 
     #[inline]
-    pub unsafe fn set_expression_position_i32(this: *mut Self, position: i32) {
+    pub unsafe fn set_expression_position_i32(&self, position: i32) {
         if position == NO_SOURCE_POSITION {
             return;
         }
-        if !BytecodeSourceInfo::is_statement(&raw const (*this).latest_source_info) {
+        if !self.latest_source_info.is_statement() {
             // Ensure the current expression position is overwritten with the
             // latest value.
-            BytecodeSourceInfo::make_expression_position(&raw mut (*this).latest_source_info, position);
+            self.latest_source_info.make_expression_position(position);
         }
     }
 
     #[inline]
-    pub unsafe fn set_expression_as_statement_position(this: *mut Self, mut expr: *mut Expression, is_breakable: bool) {
+    pub unsafe fn set_expression_as_statement_position(&self, mut expr: Ptr<Expression>, is_breakable: bool) {
         // A binary comma expression is positioned at its right operand, which the
         // parser uses as the end of the preceding arrow function parameter's
         // initializer. As a statement, it starts at its leftmost operand instead,
         // which can also be nested in the first operand of an n-ary one.
         loop {
-            if (*expr).base.is_binary_operation()
-                && matches!(BinaryOperation::op(AstNode::as_binary_operation(expr as *mut AstNode)), TokenValue::Comma)
-            {
-                expr = BinaryOperation::left(AstNode::as_binary_operation(expr as *mut AstNode));
-            } else if (*expr).base.is_nary_operation()
-                && matches!(NaryOperation::op(AstNode::as_nary_operation(expr as *mut AstNode)), TokenValue::Comma)
-            {
-                expr = NaryOperation::first(AstNode::as_nary_operation(expr as *mut AstNode));
+            if expr.is_binary_operation() && matches!(expr.as_binary_operation().op(), TokenValue::Comma) {
+                expr = expr.as_binary_operation().left();
+            } else if expr.is_nary_operation() && matches!(expr.as_nary_operation().op(), TokenValue::Comma) {
+                expr = expr.as_nary_operation().first();
             } else {
                 break;
             }
         }
-        Self::set_statement_position_i32(this, (*expr).base.position(), is_breakable);
+        self.set_statement_position_i32(expr.position(), is_breakable);
     }
 
     #[inline]
-    pub unsafe fn remainder_of_block_is_dead(this: *const Self) -> bool {
-        BytecodeArrayWriter::remainder_of_block_is_dead(&raw const (*this).bytecode_array_writer)
-    }
+    pub unsafe fn remainder_of_block_is_dead(&self) -> bool { self.bytecode_array_writer.remainder_of_block_is_dead() }
 
     #[inline]
-    pub unsafe fn current_bytecode_size(this: *const Self) -> usize {
-        BytecodeArrayWriter::current_bytecode_size(&raw const (*this).bytecode_array_writer)
-    }
+    pub unsafe fn current_bytecode_size(&self) -> usize { self.bytecode_array_writer.current_bytecode_size() }
 
     /// Accessors
     #[inline]
-    pub unsafe fn register_allocator_mut(this: *mut Self) -> *mut BytecodeRegisterAllocator {
-        &raw mut (*this).register_allocator
-    }
+    pub unsafe fn register_allocator_mut(&self) -> Ptr<BytecodeRegisterAllocator> { self.register_allocator.p() }
 
     #[inline]
-    pub unsafe fn register_allocator(this: *const Self) -> *const BytecodeRegisterAllocator {
-        &raw const (*this).register_allocator
-    }
+    pub unsafe fn register_allocator(&self) -> Ptr<BytecodeRegisterAllocator> { self.register_allocator.p() }
 
     #[inline]
-    pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone }
+    pub unsafe fn zone(&self) -> Ptr<Zone> { self.zone }
 
     #[inline]
-    pub unsafe fn constant_array_builder(this: *mut Self) -> *mut ConstantArrayBuilder {
-        &raw mut (*this).constant_array_builder
-    }
+    pub unsafe fn constant_array_builder(&self) -> Ptr<ConstantArrayBuilder> { self.constant_array_builder.p() }
 
     #[inline]
-    pub unsafe fn handler_table_builder(this: *mut Self) -> *mut HandlerTableBuilder {
-        &raw mut (*this).handler_table_builder
-    }
+    pub unsafe fn handler_table_builder(&self) -> Ptr<HandlerTableBuilder> { self.handler_table_builder.p() }
 }
 
 impl rt::Destroy for BytecodeArrayBuilder {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BytecodeArrayBuilder) { BytecodeArrayBuilder::destroy(this) }
+    unsafe fn destroy(this: *mut BytecodeArrayBuilder) { BytecodeArrayBuilder::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThrowTrackingScope {
-    pub builder: *mut BytecodeArrayBuilder,
+    pub builder: Ptr<BytecodeArrayBuilder>,
     pub start_count: i32,
 }
 
 impl ThrowTrackingScope {
     #[inline]
-    pub unsafe fn new(builder: *mut BytecodeArrayBuilder) -> Self {
-        Self { builder, start_count: BytecodeArrayBuilder::potentially_throwing_bytecode_count(builder) }
+    pub unsafe fn new(builder: Ptr<BytecodeArrayBuilder>) -> Self {
+        Self { builder, start_count: builder.potentially_throwing_bytecode_count() }
     }
 
     #[inline]
     pub unsafe fn has_emitted_throwing_bytecode(self) -> bool {
-        BytecodeArrayBuilder::potentially_throwing_bytecode_count(self.builder) > self.start_count
+        self.builder.potentially_throwing_bytecode_count() > self.start_count
     }
 }
 
@@ -292,36 +254,30 @@ impl ThrowTrackingScope {
 #[derive(Clone, Copy)]
 pub struct RegisterTransferWriter {
     pub base: BytecodeRegisterOptimizerBytecodeWriter,
-    pub builder: *mut BytecodeArrayBuilder,
+    pub builder: Ptr<BytecodeArrayBuilder>,
 }
+
+rt::derives!(RegisterTransferWriter, base: BytecodeRegisterOptimizerBytecodeWriter);
 
 impl RegisterTransferWriter {
     #[inline]
-    pub unsafe fn new(builder: *mut BytecodeArrayBuilder) -> Self {
+    pub unsafe fn new(builder: Ptr<BytecodeArrayBuilder>) -> Self {
         let mut this = Self { base: BytecodeRegisterOptimizerBytecodeWriter::new(), builder };
-        this.base.vptr = rt::table!(REGISTER_TRANSFER_WRITER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(REGISTER_TRANSFER_WRITER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        BytecodeRegisterOptimizerBytecodeWriter::destroy(this as *mut BytecodeRegisterOptimizerBytecodeWriter);
-    }
+    pub unsafe fn destroy(&self) { BytecodeRegisterOptimizerBytecodeWriter::destroy(self); }
 
     #[inline]
-    pub unsafe fn emit_ldar(this: *mut Self, input: Register) {
-        BytecodeArrayBuilder::output_ldar_raw((*this).builder, input);
-    }
+    pub unsafe fn emit_ldar(&self, input: Register) { self.builder.output_ldar_raw(input); }
 
     #[inline]
-    pub unsafe fn emit_star(this: *mut Self, output: Register) {
-        BytecodeArrayBuilder::output_star_raw((*this).builder, output);
-    }
+    pub unsafe fn emit_star(&self, output: Register) { self.builder.output_star_raw(output); }
 
     #[inline]
-    pub unsafe fn emit_mov(this: *mut Self, input: Register, output: Register) {
-        BytecodeArrayBuilder::output_mov_raw((*this).builder, input, output);
-    }
+    pub unsafe fn emit_mov(&self, input: Register, output: Register) { self.builder.output_mov_raw(input, output); }
 }
 
 #[repr(C)]
@@ -339,202 +295,179 @@ pub static REGISTER_TRANSFER_WRITER_VTABLE: rt::Const<(rt::VTable<RegisterTransf
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RegisterTransferWriterVtable {
-            destroy: RegisterTransferWriter::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RegisterTransferWriter::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<RegisterTransferWriter>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<RegisterTransferWriter>());
             },
-            emit_ldar: |p0, p1| unsafe { RegisterTransferWriter::emit_ldar(p0, rt::same_bytes(p1)) },
-            emit_star: |p0, p1| unsafe { RegisterTransferWriter::emit_star(p0, rt::same_bytes(p1)) },
-            emit_mov: |p0, p1, p2| unsafe {
-                RegisterTransferWriter::emit_mov(p0, rt::same_bytes(p1), rt::same_bytes(p2))
-            },
+            emit_ldar: |p0, p1| unsafe { (*p0).emit_ldar(rt::same_bytes(p1)) },
+            emit_star: |p0, p1| unsafe { (*p0).emit_star(rt::same_bytes(p1)) },
+            emit_mov: |p0, p1, p2| unsafe { (*p0).emit_mov(rt::same_bytes(p1), rt::same_bytes(p2)) },
         },
     },));
 
 impl BytecodeArrayBuilder {
     pub unsafe fn construct_with_zone(
-        this: *mut Self,
-        zone: *mut Zone,
+        &self,
+        zone: Ptr<Zone>,
         parameter_count: i32,
         locals_count: i32,
-        feedback_vector_spec: *mut FeedbackVectorSpec,
+        feedback_vector_spec: Ptr<FeedbackVectorSpec>,
         source_position_mode: RecordingMode,
     ) {
-        (*this).zone = zone;
-        (*this).feedback_vector_spec = feedback_vector_spec;
-        (*this).bytecode_generated = false;
-        ConstantArrayBuilder::construct(&raw mut (*this).constant_array_builder, zone);
-        HandlerTableBuilder::construct(&raw mut (*this).handler_table_builder, zone);
-        (*this).parameter_count = checked_cast(parameter_count);
-        (*this).max_arguments = 0;
-        (*this).local_register_count = locals_count;
-        (*this).register_allocator = BytecodeRegisterAllocator::new(Self::fixed_register_count(this));
-        BytecodeArrayWriter::construct(
-            &raw mut (*this).bytecode_array_writer,
-            zone,
-            &raw mut (*this).constant_array_builder,
-            source_position_mode,
-        );
-        (*this).register_optimizer = ptr::null_mut();
-        (*this).latest_source_info = BytecodeSourceInfo::new();
-        (*this).deferred_source_info = BytecodeSourceInfo::new();
-        (*this).potentially_throwing_bytecode_count = 0;
-        rt::dcheck!((*this).parameter_count as i32 >= kJSArgcReceiverSlots);
-        rt::dcheck!((*this).parameter_count <= u16::MAX);
-        rt::dcheck!((*this).local_register_count >= 0);
+        self.m().zone = zone;
+        self.m().feedback_vector_spec = feedback_vector_spec;
+        self.m().bytecode_generated = false;
+        self.constant_array_builder.construct(zone);
+        self.handler_table_builder.construct(zone);
+        self.m().parameter_count = checked_cast(parameter_count);
+        self.m().max_arguments = 0;
+        self.m().local_register_count = locals_count;
+        self.m().register_allocator = BytecodeRegisterAllocator::new(self.fixed_register_count());
+        self.bytecode_array_writer.construct(zone, self.constant_array_builder.p(), source_position_mode);
+        self.m().register_optimizer = Ptr::null();
+        self.m().latest_source_info = BytecodeSourceInfo::new();
+        self.m().deferred_source_info = BytecodeSourceInfo::new();
+        self.m().potentially_throwing_bytecode_count = 0;
+        rt::dcheck!(self.parameter_count as i32 >= kJSArgcReceiverSlots);
+        rt::dcheck!(self.parameter_count <= u16::MAX);
+        rt::dcheck!(self.local_register_count >= 0);
         if V8_FLAGS.ignition_reo.to_value() {
-            (*this).register_optimizer = Zone::make_bytecode_register_optimizer(
+            self.m().register_optimizer = zone.make_bytecode_register_optimizer(
                 zone,
-                zone,
-                &raw mut (*this).register_allocator,
-                Self::fixed_register_count(this),
+                self.register_allocator.p(),
+                self.fixed_register_count(),
                 parameter_count,
-                Zone::make(zone, RegisterTransferWriter::new(this)) as *mut BytecodeRegisterOptimizerBytecodeWriter,
+                zone.make(RegisterTransferWriter::new(self.p())).cast(),
             );
         }
     }
 
-    pub unsafe fn parameter(this: *const Self, parameter_index: i32) -> Register {
+    pub unsafe fn parameter(&self, parameter_index: i32) -> Register {
         rt::dcheck!(parameter_index >= 0);
         // The parameter indices are shifted by 1 (receiver is the
         // first entry).
         Register::from_parameter_index(parameter_index.wrapping_add(1))
     }
 
-    pub unsafe fn receiver(this: *const Self) -> Register { Register::from_parameter_index(0) }
+    pub unsafe fn receiver(&self) -> Register { Register::from_parameter_index(0) }
 
     // DCHECK_LT(index, locals_count());
-    pub unsafe fn local(this: *const Self, index: i32) -> Register { Register::new(index) }
+    pub unsafe fn local(&self, index: i32) -> Register { Register::new(index) }
 
-    pub unsafe fn to_bytecode_array<IsolateT: Copy, T: Copy>(
-        this: *mut Self,
-        isolate: *mut IsolateT,
-    ) -> Handle<BytecodeArray>
+    pub unsafe fn to_bytecode_array<IsolateT: Copy>(&self, isolate: Ptr<IsolateT>) -> Handle_2<BytecodeArray>
     where
-        StringToBigIntHelper<IsolateT>: rt::Destroy + Construct<IsolateT>,
-        FactoryBase<T>: NewTrustedByteArray
-            + NewTrustedFixedArray
-            + TheHoleValue
-            + EmptyString
-            + ReadOnlyRoots
-            + NewRawStringWithMap<SeqOneByteString>
-            + NewRawStringWithMap<SeqTwoByteString>
-            + NewNumber
-            + AllocateRawWithImmortalMap
-            + Isolate<IsolateT>
-            + EmptyFixedArray
-            + IteratorSymbol
-            + NanValue,
-        IsolateT: Factory<T> + BigintProcessor + RootsTable + ForSandbox,
-        TaggedSmi: modules::Handle<IsolateT, Smi>,
-        T: AllocationTypeForInPlaceInternalizableString + AllocateRaw,
-        *mut IsolateT: ThrowBigintTooBig<MutableBigInt> + Terminate,
-        Tagged<FreshlyAllocatedBigInt>: modules::Handle<IsolateT, FreshlyAllocatedBigInt>,
-        *const BytecodeWrapper: DirectHandle<IsolateT, BytecodeWrapper>,
-        ExposedTrustedObject: InitDontPublish<IsolateT>,
-        Tagged<BytecodeArray>: modules::Handle<IsolateT, BytecodeArray>,
+        HandlerTableBuilder: ToHandlerTable<IsolateT>,
+        BytecodeArrayWriter: ToBytecodeArray<IsolateT>,
     {
         // DCHECK(remainder_of_block_is_dead());
         // DCHECK(!bytecode_generated);
-        (*this).bytecode_generated = true;
-        let mut register_count = Self::total_register_count(this);
-        if !(*this).register_optimizer.is_null() {
-            BytecodeRegisterOptimizer::flush((*this).register_optimizer);
-            register_count =
-                BytecodeRegisterOptimizer::maxiumum_register_index((*this).register_optimizer).wrapping_add(1);
+        self.m().bytecode_generated = true;
+        let mut register_count = self.total_register_count();
+        if !self.register_optimizer.is_null() {
+            self.register_optimizer.flush();
+            register_count = self.register_optimizer.maxiumum_register_index().wrapping_add(1);
         }
-        let handler_table = HandlerTableBuilder::to_handler_table::<_, T>(Self::handler_table_builder(this), isolate);
-        BytecodeArrayWriter::to_bytecode_array::<IsolateT, T>(
-            &raw mut (*this).bytecode_array_writer,
+        let handler_table =
+            <HandlerTableBuilder as ToHandlerTable<IsolateT>>::to_handler_table(&self.handler_table_builder(), isolate);
+        <BytecodeArrayWriter as ToBytecodeArray<IsolateT>>::to_bytecode_array(
+            &self.bytecode_array_writer,
             isolate,
             register_count,
-            Self::parameter_count(this),
-            Self::max_arguments(this),
+            self.parameter_count(),
+            self.max_arguments(),
             handler_table,
         )
     }
 
     // DCHECK(remainder_of_block_is_dead());
     pub unsafe fn to_source_position_table<IsolateT: Copy>(
-        this: *mut Self,
-        isolate: *mut IsolateT,
-    ) -> handles::DirectHandle<TrustedByteArray>
+        &self,
+        isolate: Ptr<IsolateT>,
+    ) -> DirectHandle<TrustedByteArray>
     where
         BytecodeArrayWriter: ToSourcePositionTable<IsolateT>,
     {
         <BytecodeArrayWriter as ToSourcePositionTable<IsolateT>>::to_source_position_table(
-            &raw mut (*this).bytecode_array_writer,
+            &self.bytecode_array_writer,
             isolate,
         )
     }
 
-    pub unsafe fn prepare_to_output_bytecode<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>(this: *mut Self) {
-        if !(*this).register_optimizer.is_null() {
-            BytecodeRegisterOptimizer::prepare_for_bytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(
-                (*this).register_optimizer,
-            );
+    pub unsafe fn prepare_to_output_bytecode<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>(&self) {
+        if !self.register_optimizer.is_null() {
+            self.register_optimizer.prepare_for_bytecode::<BYTECODE, IMPLICIT_REGISTER_USE>();
         }
     }
 }
 
+pub trait ToBytecodeArray<IsolateT>: Sized {
+    unsafe fn to_bytecode_array(
+        &self,
+        isolate: Ptr<IsolateT>,
+        register_count: i32,
+        parameter_count: u16,
+        max_arguments: u16,
+        handler_table: DirectHandle<TrustedByteArray>,
+    ) -> Handle_2<BytecodeArray>;
+}
+
+pub trait ToHandlerTable<IsolateT>: Sized {
+    unsafe fn to_handler_table(&self, isolate: Ptr<IsolateT>) -> DirectHandle<TrustedByteArray>;
+}
+
 pub trait ToSourcePositionTable<IsolateT>: Sized {
-    unsafe fn to_source_position_table(
-        this: *mut BytecodeArrayWriter,
-        isolate: *mut IsolateT,
-    ) -> handles::DirectHandle<TrustedByteArray>;
+    unsafe fn to_source_position_table(&self, isolate: Ptr<IsolateT>) -> DirectHandle<TrustedByteArray>;
 }
 
 impl BytecodeArrayBuilder {
     /// Returns the current source position for the given |bytecode|.
     #[inline(always)]
-    pub unsafe fn current_source_position(ret: *mut BytecodeSourceInfo, this: *mut Self, bytecode: Bytecode) {
-        *ret = BytecodeSourceInfo::new();
-        if BytecodeSourceInfo::is_valid(&raw const (*this).latest_source_info) {
+    pub unsafe fn current_source_position(&self, ret: Ptr<BytecodeSourceInfo>, bytecode: Bytecode) {
+        *ret.m() = BytecodeSourceInfo::new();
+        if self.latest_source_info.is_valid() {
             // Statement positions need to be emitted immediately.  Expression
             // positions can be pushed back until a bytecode is found that can
             // throw (if expression position filtering is turned on). We only
             // invalidate the existing source position information if it is used.
-            if BytecodeSourceInfo::is_statement(&raw const (*this).latest_source_info)
+            if self.latest_source_info.is_statement()
                 || !V8_FLAGS.ignition_filter_expression_positions.to_value()
                 || !Bytecodes::is_without_external_side_effects(bytecode)
                 || Bytecodes::is_jump_if_to_boolean(bytecode)
             {
-                *ret = (*this).latest_source_info;
-                BytecodeSourceInfo::set_invalid(&raw mut (*this).latest_source_info);
+                *ret.m() = self.latest_source_info;
+                self.latest_source_info.set_invalid();
             }
         }
     }
 
     /// Sets a deferred source info which should be emitted before any future
     /// source info (either attached to a following bytecode or as a nop).
-    pub unsafe fn set_deferred_source_info(this: *mut Self, source_info: *mut BytecodeSourceInfo) {
-        if !BytecodeSourceInfo::is_valid(source_info) {
+    pub unsafe fn set_deferred_source_info(&self, source_info: Ptr<BytecodeSourceInfo>) {
+        if !source_info.is_valid() {
             return;
         }
-        (*this).deferred_source_info = *source_info;
+        self.m().deferred_source_info = *source_info;
     }
 
     /// Either attach deferred source info to node, or emit it as a nop bytecode
     /// if node already have valid source info.
-    pub unsafe fn attach_or_emit_deferred_source_info(this: *mut Self, node: *mut BytecodeNode) {
-        if !BytecodeSourceInfo::is_valid(&raw const (*this).deferred_source_info) {
+    pub unsafe fn attach_or_emit_deferred_source_info(&self, node: Ptr<BytecodeNode>) {
+        if !self.deferred_source_info.is_valid() {
             return;
         }
-        if !BytecodeSourceInfo::is_valid(BytecodeNode::source_info(node)) {
-            BytecodeNode::set_source_info(node, &mut { (*this).deferred_source_info });
-        } else if BytecodeSourceInfo::is_statement(&raw const (*this).deferred_source_info)
-            && BytecodeSourceInfo::is_expression(BytecodeNode::source_info(node))
-        {
-            let mut source_position = *BytecodeNode::source_info(node);
-            BytecodeSourceInfo::make_statement_position(
-                &raw mut source_position,
-                BytecodeSourceInfo::source_position(&raw const source_position),
-                true,
-            );
-            BytecodeNode::set_source_info(node, &mut { source_position });
+        if !node.source_info().is_valid() {
+            node.set_source_info(Ptr::to(&mut { self.deferred_source_info }));
+        } else if self.deferred_source_info.is_statement() && node.source_info().is_expression() {
+            let source_position = *node.source_info();
+            source_position.make_statement_position(source_position.source_position(), true);
+            node.set_source_info(Ptr::to(&mut { source_position }));
         }
-        BytecodeSourceInfo::set_invalid(&raw mut (*this).deferred_source_info);
+        self.deferred_source_info.set_invalid();
+    }
+
+    pub unsafe fn attach_or_emit_deferred_source_info_raw(p0: *mut Self, p1: *mut BytecodeNode) {
+        (*p0).attach_or_emit_deferred_source_info(Ptr::new(p1))
     }
 
     /// All bytecodes but jumps and switches come through here. What C++ does in eight functions, in their order.
@@ -545,7 +478,7 @@ impl BytecodeArrayBuilder {
         compare_with_cpp(bytecode);
         let facts = FACTS[bytecode as usize];
         if (*this).deferred_source_info.position_type != BytecodeSourceInfoPositionType::None {
-            Self::attach_or_emit_deferred_source_info(this, node);
+            Self::attach_or_emit_deferred_source_info_raw(this, node);
         }
         (*this).potentially_throwing_bytecode_count =
             (*this).potentially_throwing_bytecode_count.wrapping_add((facts & ACTS != 0) as i32);
@@ -573,55 +506,55 @@ impl BytecodeArrayBuilder {
                 .wrapping_sub(rt::Pointer::address((*bytes).data) as usize);
         }
         // Most functions are compiled without positions, and again if an error needs them.
-        if has_position && !SourcePositionTableBuilder::omit(&raw const (*writer).source_position_table_builder) {
-            BytecodeArrayWriter::update_source_position_table(writer, node);
+        if has_position && !SourcePositionTableBuilder::omit_raw(&raw const (*writer).source_position_table_builder) {
+            BytecodeArrayWriter::update_source_position_table_raw(writer, node);
         }
         BytecodeArrayWriter::emit_bytecode(writer, node);
     }
 
-    pub unsafe fn write_jump(this: *mut Self, node: *mut BytecodeNode, label: *mut BytecodeLabel) {
-        Self::attach_or_emit_deferred_source_info(this, node);
-        rt::dcheck!(Bytecodes::is_without_external_side_effects(BytecodeNode::bytecode(node)));
-        BytecodeArrayWriter::write_jump(&raw mut (*this).bytecode_array_writer, node, label);
+    pub unsafe fn write_jump(&self, node: Ptr<BytecodeNode>, label: Ptr<BytecodeLabel>) {
+        self.attach_or_emit_deferred_source_info(node);
+        rt::dcheck!(Bytecodes::is_without_external_side_effects(node.bytecode()));
+        self.bytecode_array_writer.write_jump(node, label);
     }
 
-    pub unsafe fn write_jump_loop(this: *mut Self, node: *mut BytecodeNode, loop_header: *mut BytecodeLoopHeader) {
-        Self::attach_or_emit_deferred_source_info(this, node);
+    pub unsafe fn write_jump_loop(&self, node: Ptr<BytecodeNode>, loop_header: Ptr<BytecodeLoopHeader>) {
+        self.attach_or_emit_deferred_source_info(node);
         // JumpLoop can throw due to interrupt checks (stack overflow, termination).
-        (*this).potentially_throwing_bytecode_count = (*this).potentially_throwing_bytecode_count.wrapping_add(1);
-        BytecodeArrayWriter::write_jump_loop(&raw mut (*this).bytecode_array_writer, node, loop_header);
+        self.m().potentially_throwing_bytecode_count = self.potentially_throwing_bytecode_count.wrapping_add(1);
+        self.bytecode_array_writer.write_jump_loop(node, loop_header);
     }
 
-    pub unsafe fn write_switch(this: *mut Self, node: *mut BytecodeNode, jump_table: *mut BytecodeJumpTable) {
-        Self::attach_or_emit_deferred_source_info(this, node);
-        rt::dcheck!(Bytecodes::is_without_external_side_effects(BytecodeNode::bytecode(node)));
-        BytecodeArrayWriter::write_switch(&raw mut (*this).bytecode_array_writer, node, jump_table);
+    pub unsafe fn write_switch(&self, node: Ptr<BytecodeNode>, jump_table: Ptr<BytecodeJumpTable>) {
+        self.attach_or_emit_deferred_source_info(node);
+        rt::dcheck!(Bytecodes::is_without_external_side_effects(node.bytecode()));
+        self.bytecode_array_writer.write_switch(node, jump_table);
     }
 
     /// Outputs raw register transfer bytecodes without going through the register
     /// optimizer.
-    pub unsafe fn output_ldar_raw(this: *mut Self, reg: Register) {
+    pub unsafe fn output_ldar_raw(&self, reg: Register) {
         let operand = reg.to_operand() as u32;
-        let mut node = BytecodeNode::ldar(&mut BytecodeSourceInfo::new(), operand);
-        Self::write(this, &raw mut node);
+        let mut node = BytecodeNode::ldar(Ptr::to(&mut BytecodeSourceInfo::new()), operand);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
-    pub unsafe fn output_star_raw(this: *mut Self, reg: Register) {
+    pub unsafe fn output_star_raw(&self, reg: Register) {
         let operand = reg.to_operand() as u32;
-        let mut short_code = reg.try_to_short_star();
+        let short_code = reg.try_to_short_star();
         let mut node: BytecodeNode = if short_code.to_bool() {
-            BytecodeNode::new(*optional::deref_mut(&raw mut short_code), &mut BytecodeSourceInfo::new())
+            BytecodeNode::new(*short_code.deref_mut(), Ptr::to(&mut BytecodeSourceInfo::new()))
         } else {
-            BytecodeNode::star(&mut BytecodeSourceInfo::new(), operand)
+            BytecodeNode::star(Ptr::to(&mut BytecodeSourceInfo::new()), operand)
         };
-        Self::write(this, &raw mut node);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
-    pub unsafe fn output_mov_raw(this: *mut Self, src: Register, dest: Register) {
+    pub unsafe fn output_mov_raw(&self, src: Register, dest: Register) {
         let operand0 = src.to_operand() as u32;
         let operand1 = dest.to_operand() as u32;
-        let mut node = BytecodeNode::mov(&mut BytecodeSourceInfo::new(), operand0, operand1);
-        Self::write(this, &raw mut node);
+        let mut node = BytecodeNode::mov(Ptr::to(&mut BytecodeSourceInfo::new()), operand0, operand1);
+        Self::write(self.p().raw(), node.p().raw());
     }
 }
 
@@ -634,25 +567,25 @@ pub struct UnsignedOperandHelper<const TYPE_INFO: u8> {
 impl<const TYPE_INFO: u8> UnsignedOperandHelper<TYPE_INFO> {
     #[inline(always)]
     // DCHECK(is_valid(value));
-    pub unsafe fn convert(builder: *mut BytecodeArrayBuilder, value: usize) -> u32 { value as u32 }
+    pub unsafe fn convert(builder: Ptr<BytecodeArrayBuilder>, value: usize) -> u32 { value as u32 }
 
     #[inline(always)]
     // DCHECK_GE(value, 0);
-    pub unsafe fn convert_i32(builder: *mut BytecodeArrayBuilder, value: i32) -> u32 {
+    pub unsafe fn convert_i32(builder: Ptr<BytecodeArrayBuilder>, value: i32) -> u32 {
         Self::convert(builder, value as usize)
     }
 }
 
 impl<const TYPE_INFO: u8> Convert<usize> for UnsignedOperandHelper<TYPE_INFO> {
     #[inline(always)]
-    unsafe fn convert(builder: *mut BytecodeArrayBuilder, value: usize) -> u32 {
+    unsafe fn convert(builder: Ptr<BytecodeArrayBuilder>, value: usize) -> u32 {
         UnsignedOperandHelper::<TYPE_INFO>::convert(builder, value)
     }
 }
 
 impl<const TYPE_INFO: u8> Convert<i32> for UnsignedOperandHelper<TYPE_INFO> {
     #[inline(always)]
-    unsafe fn convert(builder: *mut BytecodeArrayBuilder, value: i32) -> u32 {
+    unsafe fn convert(builder: Ptr<BytecodeArrayBuilder>, value: i32) -> u32 {
         UnsignedOperandHelper::<TYPE_INFO>::convert_i32(builder, value)
     }
 }
@@ -665,10 +598,10 @@ pub struct OperandHelperImm {
 
 impl OperandHelperImm {
     #[inline(always)]
-    pub unsafe fn convert(builder: *mut BytecodeArrayBuilder, value: i32) -> u32 { value as u32 }
+    pub unsafe fn convert(builder: Ptr<BytecodeArrayBuilder>, value: i32) -> u32 { value as u32 }
 }
 
-rt::forward!(OperandHelperImm as Convert<i32>: convert(builder: *mut BytecodeArrayBuilder, value: i32) -> u32 = Self::convert);
+rt::forward!(OperandHelperImm as Convert<i32>: convert(builder: Ptr<BytecodeArrayBuilder>, value: i32) -> u32 = Self::convert);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -678,12 +611,12 @@ pub struct OperandHelperReg {
 
 impl OperandHelperReg {
     #[inline(always)]
-    pub unsafe fn convert(builder: *mut BytecodeArrayBuilder, reg: Register) -> u32 {
-        BytecodeArrayBuilder::get_input_register_operand(builder, reg)
+    pub unsafe fn convert(builder: Ptr<BytecodeArrayBuilder>, reg: Register) -> u32 {
+        builder.get_input_register_operand(reg)
     }
 }
 
-rt::forward!(OperandHelperReg as Convert<Register>: convert(builder: *mut BytecodeArrayBuilder, reg: Register) -> u32 = Self::convert);
+rt::forward!(OperandHelperReg as Convert<Register>: convert(builder: Ptr<BytecodeArrayBuilder>, reg: Register) -> u32 = Self::convert);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -693,12 +626,12 @@ pub struct OperandHelperRegList {
 
 impl OperandHelperRegList {
     #[inline(always)]
-    pub unsafe fn convert(builder: *mut BytecodeArrayBuilder, reg_list: RegisterList) -> u32 {
-        BytecodeArrayBuilder::get_input_register_list_operand(builder, reg_list)
+    pub unsafe fn convert(builder: Ptr<BytecodeArrayBuilder>, reg_list: RegisterList) -> u32 {
+        builder.get_input_register_list_operand(reg_list)
     }
 }
 
-rt::forward!(OperandHelperRegList as Convert<RegisterList>: convert(builder: *mut BytecodeArrayBuilder, reg_list: RegisterList) -> u32 = Self::convert);
+rt::forward!(OperandHelperRegList as Convert<RegisterList>: convert(builder: Ptr<BytecodeArrayBuilder>, reg_list: RegisterList) -> u32 = Self::convert);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -709,12 +642,12 @@ pub struct OperandHelperRegPair {
 impl OperandHelperRegPair {
     #[inline(always)]
     // DCHECK_EQ(reg_list.register_count(), 2);
-    pub unsafe fn convert(builder: *mut BytecodeArrayBuilder, reg_list: RegisterList) -> u32 {
-        BytecodeArrayBuilder::get_input_register_list_operand(builder, reg_list)
+    pub unsafe fn convert(builder: Ptr<BytecodeArrayBuilder>, reg_list: RegisterList) -> u32 {
+        builder.get_input_register_list_operand(reg_list)
     }
 }
 
-rt::forward!(OperandHelperRegPair as Convert<RegisterList>: convert(builder: *mut BytecodeArrayBuilder, reg_list: RegisterList) -> u32 = Self::convert);
+rt::forward!(OperandHelperRegPair as Convert<RegisterList>: convert(builder: Ptr<BytecodeArrayBuilder>, reg_list: RegisterList) -> u32 = Self::convert);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -724,12 +657,12 @@ pub struct OperandHelperRegOut {
 
 impl OperandHelperRegOut {
     #[inline(always)]
-    pub unsafe fn convert(builder: *mut BytecodeArrayBuilder, reg: Register) -> u32 {
-        BytecodeArrayBuilder::get_output_register_operand(builder, reg)
+    pub unsafe fn convert(builder: Ptr<BytecodeArrayBuilder>, reg: Register) -> u32 {
+        builder.get_output_register_operand(reg)
     }
 }
 
-rt::forward!(OperandHelperRegOut as Convert<Register>: convert(builder: *mut BytecodeArrayBuilder, reg: Register) -> u32 = Self::convert);
+rt::forward!(OperandHelperRegOut as Convert<Register>: convert(builder: Ptr<BytecodeArrayBuilder>, reg: Register) -> u32 = Self::convert);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -739,12 +672,12 @@ pub struct OperandHelperRegOutList {
 
 impl OperandHelperRegOutList {
     #[inline(always)]
-    pub unsafe fn convert(builder: *mut BytecodeArrayBuilder, reg_list: RegisterList) -> u32 {
-        BytecodeArrayBuilder::get_output_register_list_operand(builder, reg_list)
+    pub unsafe fn convert(builder: Ptr<BytecodeArrayBuilder>, reg_list: RegisterList) -> u32 {
+        builder.get_output_register_list_operand(reg_list)
     }
 }
 
-rt::forward!(OperandHelperRegOutList as Convert<RegisterList>: convert(builder: *mut BytecodeArrayBuilder, reg_list: RegisterList) -> u32 = Self::convert);
+rt::forward!(OperandHelperRegOutList as Convert<RegisterList>: convert(builder: Ptr<BytecodeArrayBuilder>, reg_list: RegisterList) -> u32 = Self::convert);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -755,12 +688,12 @@ pub struct OperandHelperRegOutPair {
 impl OperandHelperRegOutPair {
     #[inline(always)]
     // DCHECK_EQ(2, reg_list.register_count());
-    pub unsafe fn convert(builder: *mut BytecodeArrayBuilder, reg_list: RegisterList) -> u32 {
-        BytecodeArrayBuilder::get_output_register_list_operand(builder, reg_list)
+    pub unsafe fn convert(builder: Ptr<BytecodeArrayBuilder>, reg_list: RegisterList) -> u32 {
+        builder.get_output_register_list_operand(reg_list)
     }
 }
 
-rt::forward!(OperandHelperRegOutPair as Convert<RegisterList>: convert(builder: *mut BytecodeArrayBuilder, reg_list: RegisterList) -> u32 = Self::convert);
+rt::forward!(OperandHelperRegOutPair as Convert<RegisterList>: convert(builder: Ptr<BytecodeArrayBuilder>, reg_list: RegisterList) -> u32 = Self::convert);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -771,12 +704,12 @@ pub struct OperandHelperRegOutTriple {
 impl OperandHelperRegOutTriple {
     #[inline(always)]
     // DCHECK_EQ(3, reg_list.register_count());
-    pub unsafe fn convert(builder: *mut BytecodeArrayBuilder, reg_list: RegisterList) -> u32 {
-        BytecodeArrayBuilder::get_output_register_list_operand(builder, reg_list)
+    pub unsafe fn convert(builder: Ptr<BytecodeArrayBuilder>, reg_list: RegisterList) -> u32 {
+        builder.get_output_register_list_operand(reg_list)
     }
 }
 
-rt::forward!(OperandHelperRegOutTriple as Convert<RegisterList>: convert(builder: *mut BytecodeArrayBuilder, reg_list: RegisterList) -> u32 = Self::convert);
+rt::forward!(OperandHelperRegOutTriple as Convert<RegisterList>: convert(builder: Ptr<BytecodeArrayBuilder>, reg_list: RegisterList) -> u32 = Self::convert);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -786,12 +719,12 @@ pub struct OperandHelperRegInOut {
 
 impl OperandHelperRegInOut {
     #[inline(always)]
-    pub unsafe fn convert(builder: *mut BytecodeArrayBuilder, reg: Register) -> u32 {
-        BytecodeArrayBuilder::get_input_output_register_operand(builder, reg)
+    pub unsafe fn convert(builder: Ptr<BytecodeArrayBuilder>, reg: Register) -> u32 {
+        builder.get_input_output_register_operand(reg)
     }
 }
 
-rt::forward!(OperandHelperRegInOut as Convert<Register>: convert(builder: *mut BytecodeArrayBuilder, reg: Register) -> u32 = Self::convert);
+rt::forward!(OperandHelperRegInOut as Convert<Register>: convert(builder: Ptr<BytecodeArrayBuilder>, reg: Register) -> u32 = Self::convert);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1279,13 +1212,13 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES0: 
 {
     #[inline(always)]
     pub unsafe fn make<Operands0: Copy, T: Copy>(
-        builder: *mut BytecodeArrayBuilder,
+        builder: Ptr<BytecodeArrayBuilder>,
         operands: Operands0,
     ) -> BytecodeNode
     where
         T: Convert<Operands0>,
     {
-        BytecodeArrayBuilder::prepare_to_output_bytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
+        builder.prepare_to_output_bytecode::<BYTECODE, IMPLICIT_REGISTER_USE>();
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::Reg, OperandType::Imm>::Make<
@@ -1293,14 +1226,11 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES0: 
         // the code will expand into:
         //    OperandHelper<OperandType::Reg>::Convert(builder, reg),
         //    OperandHelper<OperandType::Imm>::Convert(builder, immediate),
-        {
-            let mut t = rt::room!(BytecodeSourceInfo);
-            BytecodeArrayBuilder::current_source_position(&raw mut t, builder, Bytecode::from_raw(BYTECODE));
-            BytecodeNode::create_with_operand0::<BYTECODE, OPERAND_TYPES0>(
-                &raw mut t,
-                <T as Convert<Operands0>>::convert(builder, operands),
-            )
-        }
+        rt::local!(BytecodeSourceInfo, mut t = builder.current_source_position(Bytecode::from_raw(BYTECODE)));
+        BytecodeNode::create_with_operand0::<BYTECODE, OPERAND_TYPES0>(
+            t.p(),
+            <T as Convert<Operands0>>::convert(builder, operands),
+        )
     }
 }
 
@@ -1309,7 +1239,7 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES0: 
 {
     #[inline(always)]
     pub unsafe fn make<Operands0: Copy, Operands1: Copy, T: Copy, U: Copy>(
-        builder: *mut BytecodeArrayBuilder,
+        builder: Ptr<BytecodeArrayBuilder>,
         operands: Operands0,
         operands_2: Operands1,
     ) -> BytecodeNode
@@ -1317,7 +1247,7 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES0: 
         T: Convert<Operands0>,
         U: Convert<Operands1>,
     {
-        BytecodeArrayBuilder::prepare_to_output_bytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
+        builder.prepare_to_output_bytecode::<BYTECODE, IMPLICIT_REGISTER_USE>();
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::Reg, OperandType::Imm>::Make<
@@ -1325,30 +1255,24 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES0: 
         // the code will expand into:
         //    OperandHelper<OperandType::Reg>::Convert(builder, reg),
         //    OperandHelper<OperandType::Imm>::Convert(builder, immediate),
-        {
-            let mut t = rt::room!(BytecodeSourceInfo);
-            BytecodeArrayBuilder::current_source_position(&raw mut t, builder, Bytecode::from_raw(BYTECODE));
-            BytecodeNode::create_with_operand0_and_operand1::<BYTECODE, OPERAND_TYPES0, OPERAND_TYPES1>(
-                &raw mut t,
-                <T as Convert<Operands0>>::convert(builder, operands),
-                <U as Convert<Operands1>>::convert(builder, operands_2),
-            )
-        }
+        rt::local!(BytecodeSourceInfo, mut t = builder.current_source_position(Bytecode::from_raw(BYTECODE)));
+        BytecodeNode::create_with_operand0_and_operand1::<BYTECODE, OPERAND_TYPES0, OPERAND_TYPES1>(
+            t.p(),
+            <T as Convert<Operands0>>::convert(builder, operands),
+            <U as Convert<Operands1>>::convert(builder, operands_2),
+        )
     }
 }
 
 impl BytecodeNodeBuilderAddStringConstantInternalize {
     #[inline(always)]
     pub unsafe fn make_register(
-        builder: *mut BytecodeArrayBuilder,
+        builder: Ptr<BytecodeArrayBuilder>,
         operands: Register,
         operands_2: i32,
         operands_3: u8,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::prepare_to_output_bytecode::<
-            { Bytecode::Add_StringConstant_Internalize as u8 },
-            { implicit_register_use::READ_WRITE_ACCUMULATOR },
-        >(builder);
+        builder.prepare_to_output_bytecode::<{ Bytecode::Add_StringConstant_Internalize as u8 }, { implicit_register_use::READ_WRITE_ACCUMULATOR }>();
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::Reg, OperandType::Imm>::Make<
@@ -1356,30 +1280,21 @@ impl BytecodeNodeBuilderAddStringConstantInternalize {
         // the code will expand into:
         //    OperandHelper<OperandType::Reg>::Convert(builder, reg),
         //    OperandHelper<OperandType::Imm>::Convert(builder, immediate),
-        {
-            let mut t = rt::room!(BytecodeSourceInfo);
-            BytecodeArrayBuilder::current_source_position(
-                &raw mut t,
+        rt::local!(BytecodeSourceInfo, mut t = builder.current_source_position(Bytecode::Add_StringConstant_Internalize));
+        BytecodeNode::create_with_operand0_and_operand1_and_operand2::<
+            { Bytecode::Add_StringConstant_Internalize as u8 },
+            { OperandType::Reg as u8 },
+            { OperandType::FeedbackSlot as u8 },
+            { OperandType::Flag8 as u8 },
+        >(
+            t.p(),
+            OperandHelperReg::convert(builder, operands),
+            UnsignedOperandHelper::<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>::convert_i32(builder, operands_2),
+            UnsignedOperandHelper::<{ OperandTypeInfo::FixedUnsignedByte as u8 }>::convert_i32(
                 builder,
-                Bytecode::Add_StringConstant_Internalize,
-            );
-            BytecodeNode::create_with_operand0_and_operand1_and_operand2::<
-                { Bytecode::Add_StringConstant_Internalize as u8 },
-                { OperandType::Reg as u8 },
-                { OperandType::FeedbackSlot as u8 },
-                { OperandType::Flag8 as u8 },
-            >(
-                &raw mut t,
-                OperandHelperReg::convert(builder, operands),
-                UnsignedOperandHelper::<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>::convert_i32(
-                    builder, operands_2,
-                ),
-                UnsignedOperandHelper::<{ OperandTypeInfo::FixedUnsignedByte as u8 }>::convert_i32(
-                    builder,
-                    operands_3 as i32,
-                ),
-            )
-        }
+                operands_3 as i32,
+            ),
+        )
     }
 }
 
@@ -1401,7 +1316,7 @@ impl<
 {
     #[inline(always)]
     pub unsafe fn make<Operands1: Copy, Operands2: Copy, T: Copy, U: Copy>(
-        builder: *mut BytecodeArrayBuilder,
+        builder: Ptr<BytecodeArrayBuilder>,
         operands: Register,
         operands_2: Operands1,
         operands_3: Operands2,
@@ -1411,7 +1326,7 @@ impl<
         T: Convert<Operands1>,
         U: Convert<Operands2>,
     {
-        BytecodeArrayBuilder::prepare_to_output_bytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
+        builder.prepare_to_output_bytecode::<BYTECODE, IMPLICIT_REGISTER_USE>();
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::Reg, OperandType::Imm>::Make<
@@ -1419,25 +1334,20 @@ impl<
         // the code will expand into:
         //    OperandHelper<OperandType::Reg>::Convert(builder, reg),
         //    OperandHelper<OperandType::Imm>::Convert(builder, immediate),
-        {
-            let mut t = rt::room!(BytecodeSourceInfo);
-            BytecodeArrayBuilder::current_source_position(&raw mut t, builder, Bytecode::from_raw(BYTECODE));
-            BytecodeNode::create_with_operand0_and_operand1_and_operand2_and_operand3::<
-                BYTECODE,
-                { OperandType::Reg as u8 },
-                OPERAND_TYPES1,
-                OPERAND_TYPES2,
-                OPERAND_TYPES3,
-            >(
-                &raw mut t,
-                OperandHelperReg::convert(builder, operands),
-                <T as Convert<Operands1>>::convert(builder, operands_2),
-                <U as Convert<Operands2>>::convert(builder, operands_3),
-                UnsignedOperandHelper::<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>::convert_i32(
-                    builder, operands_4,
-                ),
-            )
-        }
+        rt::local!(BytecodeSourceInfo, mut t = builder.current_source_position(Bytecode::from_raw(BYTECODE)));
+        BytecodeNode::create_with_operand0_and_operand1_and_operand2_and_operand3::<
+            BYTECODE,
+            { OperandType::Reg as u8 },
+            OPERAND_TYPES1,
+            OPERAND_TYPES2,
+            OPERAND_TYPES3,
+        >(
+            t.p(),
+            OperandHelperReg::convert(builder, operands),
+            <T as Convert<Operands1>>::convert(builder, operands_2),
+            <U as Convert<Operands2>>::convert(builder, operands_3),
+            UnsignedOperandHelper::<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>::convert_i32(builder, operands_4),
+        )
     }
 }
 
@@ -1451,7 +1361,7 @@ impl<
 {
     #[inline(always)]
     pub unsafe fn make<Operands0: Copy, Operands1: Copy, Operands2: Copy, T: Copy, U: Copy, V: Copy>(
-        builder: *mut BytecodeArrayBuilder,
+        builder: Ptr<BytecodeArrayBuilder>,
         operands: Operands0,
         operands_2: Operands1,
         operands_3: Operands2,
@@ -1461,7 +1371,7 @@ impl<
         U: Convert<Operands1>,
         V: Convert<Operands2>,
     {
-        BytecodeArrayBuilder::prepare_to_output_bytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
+        builder.prepare_to_output_bytecode::<BYTECODE, IMPLICIT_REGISTER_USE>();
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::Reg, OperandType::Imm>::Make<
@@ -1469,21 +1379,18 @@ impl<
         // the code will expand into:
         //    OperandHelper<OperandType::Reg>::Convert(builder, reg),
         //    OperandHelper<OperandType::Imm>::Convert(builder, immediate),
-        {
-            let mut t = rt::room!(BytecodeSourceInfo);
-            BytecodeArrayBuilder::current_source_position(&raw mut t, builder, Bytecode::from_raw(BYTECODE));
-            BytecodeNode::create_with_operand0_and_operand1_and_operand2::<
-                BYTECODE,
-                OPERAND_TYPES0,
-                OPERAND_TYPES1,
-                OPERAND_TYPES2,
-            >(
-                &raw mut t,
-                <T as Convert<Operands0>>::convert(builder, operands),
-                <U as Convert<Operands1>>::convert(builder, operands_2),
-                <V as Convert<Operands2>>::convert(builder, operands_3),
-            )
-        }
+        rt::local!(BytecodeSourceInfo, mut t = builder.current_source_position(Bytecode::from_raw(BYTECODE)));
+        BytecodeNode::create_with_operand0_and_operand1_and_operand2::<
+            BYTECODE,
+            OPERAND_TYPES0,
+            OPERAND_TYPES1,
+            OPERAND_TYPES2,
+        >(
+            t.p(),
+            <T as Convert<Operands0>>::convert(builder, operands),
+            <U as Convert<Operands1>>::convert(builder, operands_2),
+            <V as Convert<Operands2>>::convert(builder, operands_3),
+        )
     }
 }
 
@@ -1492,7 +1399,7 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES1: 
 {
     #[inline(always)]
     pub unsafe fn make<Operands1: Copy, T: Copy>(
-        builder: *mut BytecodeArrayBuilder,
+        builder: Ptr<BytecodeArrayBuilder>,
         operands: Register,
         operands_2: Operands1,
         operands_3: Operands1,
@@ -1502,7 +1409,7 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES1: 
     where
         T: Convert<Operands1>,
     {
-        BytecodeArrayBuilder::prepare_to_output_bytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
+        builder.prepare_to_output_bytecode::<BYTECODE, IMPLICIT_REGISTER_USE>();
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::Reg, OperandType::Imm>::Make<
@@ -1510,40 +1417,32 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES1: 
         // the code will expand into:
         //    OperandHelper<OperandType::Reg>::Convert(builder, reg),
         //    OperandHelper<OperandType::Imm>::Convert(builder, immediate),
-        {
-            let mut t = rt::room!(BytecodeSourceInfo);
-            BytecodeArrayBuilder::current_source_position(&raw mut t, builder, Bytecode::from_raw(BYTECODE));
-            BytecodeNode::create_with_operand0_and_operand1_and_operand2_and_operand3_and_operand4::<
-                BYTECODE,
-                OPERAND_TYPES1,
-                OPERAND_TYPES2,
-            >(
-                &raw mut t,
-                OperandHelperReg::convert(builder, operands),
-                <T as Convert<Operands1>>::convert(builder, operands_2),
-                <T as Convert<Operands1>>::convert(builder, operands_3),
-                OperandHelperReg::convert(builder, operands_4),
-                UnsignedOperandHelper::<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>::convert_i32(
-                    builder, operands_5,
-                ),
-            )
-        }
+        rt::local!(BytecodeSourceInfo, mut t = builder.current_source_position(Bytecode::from_raw(BYTECODE)));
+        BytecodeNode::create_with_operand0_and_operand1_and_operand2_and_operand3_and_operand4::<
+            BYTECODE,
+            OPERAND_TYPES1,
+            OPERAND_TYPES2,
+        >(
+            t.p(),
+            OperandHelperReg::convert(builder, operands),
+            <T as Convert<Operands1>>::convert(builder, operands_2),
+            <T as Convert<Operands1>>::convert(builder, operands_3),
+            OperandHelperReg::convert(builder, operands_4),
+            UnsignedOperandHelper::<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>::convert_i32(builder, operands_5),
+        )
     }
 }
 
 impl BytecodeNodeBuilderCallRuntimeForPair {
     #[inline(always)]
     pub unsafe fn make_register_list(
-        builder: *mut BytecodeArrayBuilder,
+        builder: Ptr<BytecodeArrayBuilder>,
         operands: u16,
         operands_2: RegisterList,
         operands_3: i32,
         operands_4: RegisterList,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::prepare_to_output_bytecode::<
-            { Bytecode::CallRuntimeForPair as u8 },
-            { implicit_register_use::CLOBBER_ACCUMULATOR },
-        >(builder);
+        builder.prepare_to_output_bytecode::<{ Bytecode::CallRuntimeForPair as u8 }, { implicit_register_use::CLOBBER_ACCUMULATOR }>();
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::Reg, OperandType::Imm>::Make<
@@ -1551,35 +1450,30 @@ impl BytecodeNodeBuilderCallRuntimeForPair {
         // the code will expand into:
         //    OperandHelper<OperandType::Reg>::Convert(builder, reg),
         //    OperandHelper<OperandType::Imm>::Convert(builder, immediate),
-        {
-            let mut t = rt::room!(BytecodeSourceInfo);
-            BytecodeArrayBuilder::current_source_position(&raw mut t, builder, Bytecode::CallRuntimeForPair);
-            BytecodeNode::create_with_operand0_and_operand1_and_operand2_and_operand3::<
-                { Bytecode::CallRuntimeForPair as u8 },
-                { OperandType::RuntimeId as u8 },
-                { OperandType::RegList as u8 },
-                { OperandType::RegCount as u8 },
-                { OperandType::RegOutPair as u8 },
-            >(
-                &raw mut t,
-                UnsignedOperandHelper::<{ OperandTypeInfo::FixedUnsignedShort as u8 }>::convert_i32(
-                    builder,
-                    operands as i32,
-                ),
-                OperandHelperRegList::convert(builder, operands_2),
-                UnsignedOperandHelper::<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>::convert_i32(
-                    builder, operands_3,
-                ),
-                OperandHelperRegOutPair::convert(builder, operands_4),
-            )
-        }
+        rt::local!(BytecodeSourceInfo, mut t = builder.current_source_position(Bytecode::CallRuntimeForPair));
+        BytecodeNode::create_with_operand0_and_operand1_and_operand2_and_operand3::<
+            { Bytecode::CallRuntimeForPair as u8 },
+            { OperandType::RuntimeId as u8 },
+            { OperandType::RegList as u8 },
+            { OperandType::RegCount as u8 },
+            { OperandType::RegOutPair as u8 },
+        >(
+            t.p(),
+            UnsignedOperandHelper::<{ OperandTypeInfo::FixedUnsignedShort as u8 }>::convert_i32(
+                builder,
+                operands as i32,
+            ),
+            OperandHelperRegList::convert(builder, operands_2),
+            UnsignedOperandHelper::<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>::convert_i32(builder, operands_3),
+            OperandHelperRegOutPair::convert(builder, operands_4),
+        )
     }
 }
 
 impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8> BytecodeNodeBuilder0<BYTECODE, IMPLICIT_REGISTER_USE> {
     #[inline(always)]
-    pub unsafe fn make(builder: *mut BytecodeArrayBuilder) -> BytecodeNode {
-        BytecodeArrayBuilder::prepare_to_output_bytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
+    pub unsafe fn make(builder: Ptr<BytecodeArrayBuilder>) -> BytecodeNode {
+        builder.prepare_to_output_bytecode::<BYTECODE, IMPLICIT_REGISTER_USE>();
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::Reg, OperandType::Imm>::Make<
@@ -1587,11 +1481,8 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8> BytecodeNodeBuilder0<B
         // the code will expand into:
         //    OperandHelper<OperandType::Reg>::Convert(builder, reg),
         //    OperandHelper<OperandType::Imm>::Convert(builder, immediate),
-        {
-            let mut t = rt::room!(BytecodeSourceInfo);
-            BytecodeArrayBuilder::current_source_position(&raw mut t, builder, Bytecode::from_raw(BYTECODE));
-            BytecodeNode::create::<BYTECODE>(&raw mut t)
-        }
+        rt::local!(BytecodeSourceInfo, mut t = builder.current_source_position(Bytecode::from_raw(BYTECODE)));
+        BytecodeNode::create::<BYTECODE>(t.p())
     }
 }
 
@@ -1607,13 +1498,13 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>
 {
     #[inline(always)]
     pub unsafe fn make_register<T: Copy>(
-        builder: *mut BytecodeArrayBuilder,
+        builder: Ptr<BytecodeArrayBuilder>,
         operands: Register,
         operands_2: Register,
         operands_3: Flags<T, i32>,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeArrayBuilder::prepare_to_output_bytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
+        builder.prepare_to_output_bytecode::<BYTECODE, IMPLICIT_REGISTER_USE>();
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::Reg, OperandType::Imm>::Make<
@@ -1621,28 +1512,23 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>
         // the code will expand into:
         //    OperandHelper<OperandType::Reg>::Convert(builder, reg),
         //    OperandHelper<OperandType::Imm>::Convert(builder, immediate),
-        {
-            let mut t = rt::room!(BytecodeSourceInfo);
-            BytecodeArrayBuilder::current_source_position(&raw mut t, builder, Bytecode::from_raw(BYTECODE));
-            BytecodeNode::create_with_operand0_and_operand1_and_operand2_and_operand3::<
-                BYTECODE,
-                { OperandType::Reg as u8 },
-                { OperandType::Reg as u8 },
-                { OperandType::Flag8 as u8 },
-                { OperandType::FeedbackSlot as u8 },
-            >(
-                &raw mut t,
-                OperandHelperReg::convert(builder, operands),
-                OperandHelperReg::convert(builder, operands_2),
-                UnsignedOperandHelper::<{ OperandTypeInfo::FixedUnsignedByte as u8 }>::convert_i32(
-                    builder,
-                    operands_3.to_mask_type(),
-                ),
-                UnsignedOperandHelper::<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>::convert_i32(
-                    builder, operands_4,
-                ),
-            )
-        }
+        rt::local!(BytecodeSourceInfo, mut t = builder.current_source_position(Bytecode::from_raw(BYTECODE)));
+        BytecodeNode::create_with_operand0_and_operand1_and_operand2_and_operand3::<
+            BYTECODE,
+            { OperandType::Reg as u8 },
+            { OperandType::Reg as u8 },
+            { OperandType::Flag8 as u8 },
+            { OperandType::FeedbackSlot as u8 },
+        >(
+            t.p(),
+            OperandHelperReg::convert(builder, operands),
+            OperandHelperReg::convert(builder, operands_2),
+            UnsignedOperandHelper::<{ OperandTypeInfo::FixedUnsignedByte as u8 }>::convert_i32(
+                builder,
+                operands_3.to_mask_type(),
+            ),
+            UnsignedOperandHelper::<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>::convert_i32(builder, operands_4),
+        )
     }
 }
 
@@ -1655,11 +1541,8 @@ impl
     >
 {
     #[inline(always)]
-    pub unsafe fn make_usize(builder: *mut BytecodeArrayBuilder, operands: usize, operands_2: u8) -> BytecodeNode {
-        BytecodeArrayBuilder::prepare_to_output_bytecode::<
-            { Bytecode::StaLookupSlot as u8 },
-            { implicit_register_use::READ_WRITE_ACCUMULATOR },
-        >(builder);
+    pub unsafe fn make_usize(builder: Ptr<BytecodeArrayBuilder>, operands: usize, operands_2: u8) -> BytecodeNode {
+        builder.prepare_to_output_bytecode::<{ Bytecode::StaLookupSlot as u8 }, { implicit_register_use::READ_WRITE_ACCUMULATOR }>();
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::Reg, OperandType::Imm>::Make<
@@ -1667,22 +1550,19 @@ impl
         // the code will expand into:
         //    OperandHelper<OperandType::Reg>::Convert(builder, reg),
         //    OperandHelper<OperandType::Imm>::Convert(builder, immediate),
-        {
-            let mut t = rt::room!(BytecodeSourceInfo);
-            BytecodeArrayBuilder::current_source_position(&raw mut t, builder, Bytecode::StaLookupSlot);
-            BytecodeNode::create_with_operand0_and_operand1::<
-                { Bytecode::StaLookupSlot as u8 },
-                { OperandType::ConstantPoolIndex as u8 },
-                { OperandType::Flag8 as u8 },
-            >(
-                &raw mut t,
-                UnsignedOperandHelper::<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>::convert(builder, operands),
-                UnsignedOperandHelper::<{ OperandTypeInfo::FixedUnsignedByte as u8 }>::convert_i32(
-                    builder,
-                    operands_2 as i32,
-                ),
-            )
-        }
+        rt::local!(BytecodeSourceInfo, mut t = builder.current_source_position(Bytecode::StaLookupSlot));
+        BytecodeNode::create_with_operand0_and_operand1::<
+            { Bytecode::StaLookupSlot as u8 },
+            { OperandType::ConstantPoolIndex as u8 },
+            { OperandType::Flag8 as u8 },
+        >(
+            t.p(),
+            UnsignedOperandHelper::<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>::convert(builder, operands),
+            UnsignedOperandHelper::<{ OperandTypeInfo::FixedUnsignedByte as u8 }>::convert_i32(
+                builder,
+                operands_2 as i32,
+            ),
+        )
     }
 }
 
@@ -1694,11 +1574,8 @@ impl
     >
 {
     #[inline(always)]
-    pub unsafe fn make_u8(builder: *mut BytecodeArrayBuilder, operands: u8) -> BytecodeNode {
-        BytecodeArrayBuilder::prepare_to_output_bytecode::<
-            { Bytecode::TestTypeOf as u8 },
-            { implicit_register_use::READ_WRITE_ACCUMULATOR },
-        >(builder);
+    pub unsafe fn make_u8(builder: Ptr<BytecodeArrayBuilder>, operands: u8) -> BytecodeNode {
+        builder.prepare_to_output_bytecode::<{ Bytecode::TestTypeOf as u8 }, { implicit_register_use::READ_WRITE_ACCUMULATOR }>();
         // The "OperandHelper<operand_types>::Convert(builder, operands)..." will
         // expand both the OperandType... and Operands... parameter packs e.g. for:
         //   BytecodeNodeBuilder<OperandType::Reg, OperandType::Imm>::Make<
@@ -1706,168 +1583,179 @@ impl
         // the code will expand into:
         //    OperandHelper<OperandType::Reg>::Convert(builder, reg),
         //    OperandHelper<OperandType::Imm>::Convert(builder, immediate),
-        {
-            let mut t = rt::room!(BytecodeSourceInfo);
-            BytecodeArrayBuilder::current_source_position(&raw mut t, builder, Bytecode::TestTypeOf);
-            BytecodeNode::create_with_operand0::<{ Bytecode::TestTypeOf as u8 }, { OperandType::Flag8 as u8 }>(
-                &raw mut t,
-                UnsignedOperandHelper::<{ OperandTypeInfo::FixedUnsignedByte as u8 }>::convert_i32(
-                    builder,
-                    operands as i32,
-                ),
-            )
-        }
+        rt::local!(BytecodeSourceInfo, mut t = builder.current_source_position(Bytecode::TestTypeOf));
+        BytecodeNode::create_with_operand0::<{ Bytecode::TestTypeOf as u8 }, { OperandType::Flag8 as u8 }>(
+            t.p(),
+            UnsignedOperandHelper::<{ OperandTypeInfo::FixedUnsignedByte as u8 }>::convert_i32(
+                builder,
+                operands as i32,
+            ),
+        )
     }
 }
 
 pub trait Convert<T>: Sized {
-    unsafe fn convert(builder: *mut BytecodeArrayBuilder, value: T) -> u32;
+    unsafe fn convert(builder: Ptr<BytecodeArrayBuilder>, value: T) -> u32;
 }
 
 impl BytecodeArrayBuilder {
     #[inline(always)]
-    pub unsafe fn create_abort_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_abort_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::Abort as u8 },
             { implicit_register_use::NONE },
             { OperandType::AbortReason as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_add_node(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_add_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::Add as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_add_smi_node(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_add_smi_node(&self, operands: i32, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::AddSmi as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
     pub unsafe fn create_add_string_constant_internalize_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: i32,
         operands_3: u8,
     ) -> BytecodeNode {
-        BytecodeNodeBuilderAddStringConstantInternalize::make_register(this, operands, operands_2, operands_3)
+        BytecodeNodeBuilderAddStringConstantInternalize::make_register(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_array_destructure_node(
-        this: *mut Self,
-        operands: RegisterList,
-        operands_2: i32,
-    ) -> BytecodeNode {
+    pub unsafe fn create_array_destructure_node(&self, operands: RegisterList, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::ArrayDestructure as u8 },
             { implicit_register_use::READ_AND_CLOBBER_ACCUMULATOR },
             { OperandType::RegOutList as u8 },
             { OperandType::RegCount as u8 },
         >::make::<_, _, OperandHelperRegOutList, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_bitwise_and_node(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_bitwise_and_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::BitwiseAnd as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_bitwise_and_smi_node(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_bitwise_and_smi_node(&self, operands: i32, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::BitwiseAndSmi as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_bitwise_not_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_bitwise_not_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::BitwiseNot as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_bitwise_or_node(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_bitwise_or_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::BitwiseOr as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_bitwise_or_smi_node(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_bitwise_or_smi_node(&self, operands: i32, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::BitwiseOrSmi as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_bitwise_xor_node(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_bitwise_xor_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::BitwiseXor as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_bitwise_xor_smi_node(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_bitwise_xor_smi_node(&self, operands: i32, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::BitwiseXorSmi as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
     pub unsafe fn create_call_any_receiver_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: RegisterList,
         operands_3: i32,
@@ -1878,12 +1766,12 @@ impl BytecodeArrayBuilder {
             _,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3, operands_4)
+        >(self.p(), operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
     pub unsafe fn create_call_js_runtime_node(
-        this: *mut Self,
+        &self,
         operands: i32,
         operands_2: RegisterList,
         operands_3: i32,
@@ -1895,12 +1783,12 @@ impl BytecodeArrayBuilder {
             UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn create_call_property0_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: i32,
@@ -1912,25 +1800,29 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn create_call_property1_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: Register,
         operands_4: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderCallProperty1::make::<_, _, OperandHelperReg, OperandHelperReg>(
-            this, operands, operands_2, operands_3, operands_4,
+            self.p(),
+            operands,
+            operands_2,
+            operands_3,
+            operands_4,
         )
     }
 
     #[inline(always)]
     pub unsafe fn create_call_property2_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: Register,
@@ -1942,12 +1834,12 @@ impl BytecodeArrayBuilder {
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::Reg as u8 },
-        >::make::<_, OperandHelperReg>(this, operands, operands_2, operands_3, operands_4, operands_5)
+        >::make::<_, OperandHelperReg>(self.p(), operands, operands_2, operands_3, operands_4, operands_5)
     }
 
     #[inline(always)]
     pub unsafe fn create_call_property_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: RegisterList,
         operands_3: i32,
@@ -1958,23 +1850,29 @@ impl BytecodeArrayBuilder {
             _,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3, operands_4)
+        >(self.p(), operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
     pub unsafe fn create_call_runtime_for_pair_node(
-        this: *mut Self,
+        &self,
         operands: u16,
         operands_2: RegisterList,
         operands_3: i32,
         operands_4: RegisterList,
     ) -> BytecodeNode {
-        BytecodeNodeBuilderCallRuntimeForPair::make_register_list(this, operands, operands_2, operands_3, operands_4)
+        BytecodeNodeBuilderCallRuntimeForPair::make_register_list(
+            self.p(),
+            operands,
+            operands_2,
+            operands_3,
+            operands_4,
+        )
     }
 
     #[inline(always)]
     pub unsafe fn create_call_runtime_node(
-        this: *mut Self,
+        &self,
         operands: i32,
         operands_2: RegisterList,
         operands_3: i32,
@@ -1986,28 +1884,26 @@ impl BytecodeArrayBuilder {
             UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedShort as u8 }>,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_call_undefined_receiver0_node(
-        this: *mut Self,
-        operands: Register,
-        operands_2: i32,
-    ) -> BytecodeNode {
+    pub unsafe fn create_call_undefined_receiver0_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::CallUndefinedReceiver0 as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::FeedbackSlot as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
     pub unsafe fn create_call_undefined_receiver1_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: i32,
@@ -2019,25 +1915,29 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn create_call_undefined_receiver2_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: Register,
         operands_4: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderCallUndefinedReceiver2::make::<_, _, OperandHelperReg, OperandHelperReg>(
-            this, operands, operands_2, operands_3, operands_4,
+            self.p(),
+            operands,
+            operands_2,
+            operands_3,
+            operands_4,
         )
     }
 
     #[inline(always)]
     pub unsafe fn create_call_undefined_receiver_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: RegisterList,
         operands_3: i32,
@@ -2048,12 +1948,12 @@ impl BytecodeArrayBuilder {
             _,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3, operands_4)
+        >(self.p(), operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
     pub unsafe fn create_call_with_spread_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: RegisterList,
         operands_3: i32,
@@ -2064,12 +1964,12 @@ impl BytecodeArrayBuilder {
             _,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3, operands_4)
+        >(self.p(), operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
     pub unsafe fn create_clone_object_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: i32,
         operands_3: i32,
@@ -2081,28 +1981,26 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_construct_forward_all_args_node(
-        this: *mut Self,
-        operands: Register,
-        operands_2: i32,
-    ) -> BytecodeNode {
+    pub unsafe fn create_construct_forward_all_args_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::ConstructForwardAllArgs as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::FeedbackSlot as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
     pub unsafe fn create_construct_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: RegisterList,
         operands_3: i32,
@@ -2113,12 +2011,12 @@ impl BytecodeArrayBuilder {
             _,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3, operands_4)
+        >(self.p(), operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
     pub unsafe fn create_construct_with_spread_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: RegisterList,
         operands_3: i32,
@@ -2129,20 +2027,20 @@ impl BytecodeArrayBuilder {
             _,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3, operands_4)
+        >(self.p(), operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
-    pub unsafe fn create_create_array_from_iterable_node(this: *mut Self) -> BytecodeNode {
+    pub unsafe fn create_create_array_from_iterable_node(&self) -> BytecodeNode {
         BytecodeNodeBuilder0::<
             { Bytecode::CreateArrayFromIterable as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
-        >::make(this)
+        >::make(self.p())
     }
 
     #[inline(always)]
     pub unsafe fn create_create_array_literal_node(
-        this: *mut Self,
+        &self,
         operands: usize,
         operands_2: i32,
         operands_3: i32,
@@ -2154,41 +2052,34 @@ impl BytecodeArrayBuilder {
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_create_block_context_node(this: *mut Self, operands: usize) -> BytecodeNode {
+    pub unsafe fn create_create_block_context_node(&self, operands: usize) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::CreateBlockContext as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::ConstantPoolIndex as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_create_catch_context_node(
-        this: *mut Self,
-        operands: Register,
-        operands_2: usize,
-    ) -> BytecodeNode {
+    pub unsafe fn create_create_catch_context_node(&self, operands: Register, operands_2: usize) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::CreateCatchContext as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::ConstantPoolIndex as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_create_closure_node(
-        this: *mut Self,
-        operands: usize,
-        operands_2: i32,
-        operands_3: i32,
-    ) -> BytecodeNode {
+    pub unsafe fn create_create_closure_node(&self, operands: usize, operands_2: i32, operands_3: i32) -> BytecodeNode {
         BytecodeNodeBuilderCreateClosure::make::<
             _,
             _,
@@ -2196,25 +2087,25 @@ impl BytecodeArrayBuilder {
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_create_empty_array_literal_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_create_empty_array_literal_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::CreateEmptyArrayLiteral as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::FeedbackSlot as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_create_empty_object_literal_node(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder0::<{ Bytecode::CreateEmptyObjectLiteral as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(this)
+    pub unsafe fn create_create_empty_object_literal_node(&self) -> BytecodeNode {
+        BytecodeNodeBuilder0::<{ Bytecode::CreateEmptyObjectLiteral as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(self.p())
     }
 
     #[inline(always)]
-    pub unsafe fn create_create_eval_context_node(this: *mut Self, operands: usize, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_create_eval_context_node(&self, operands: usize, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::CreateEvalContext as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
@@ -2225,15 +2116,11 @@ impl BytecodeArrayBuilder {
             _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2)
+        >(self.p(), operands, operands_2)
     }
 
     #[inline(always)]
-    pub unsafe fn create_create_function_context_node(
-        this: *mut Self,
-        operands: usize,
-        operands_2: i32,
-    ) -> BytecodeNode {
+    pub unsafe fn create_create_function_context_node(&self, operands: usize, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::CreateFunctionContext as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
@@ -2244,12 +2131,12 @@ impl BytecodeArrayBuilder {
             _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2)
+        >(self.p(), operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn create_create_function_context_with_cells_node(
-        this: *mut Self,
+        &self,
         operands: usize,
         operands_2: i32,
     ) -> BytecodeNode {
@@ -2263,17 +2150,17 @@ impl BytecodeArrayBuilder {
             _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2)
+        >(self.p(), operands, operands_2)
     }
 
     #[inline(always)]
-    pub unsafe fn create_create_mapped_arguments_node(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder0::<{ Bytecode::CreateMappedArguments as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(this)
+    pub unsafe fn create_create_mapped_arguments_node(&self) -> BytecodeNode {
+        BytecodeNodeBuilder0::<{ Bytecode::CreateMappedArguments as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(self.p())
     }
 
     #[inline(always)]
     pub unsafe fn create_create_object_literal_node(
-        this: *mut Self,
+        &self,
         operands: usize,
         operands_2: i32,
         operands_3: i32,
@@ -2285,12 +2172,12 @@ impl BytecodeArrayBuilder {
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn create_create_regexp_literal_node(
-        this: *mut Self,
+        &self,
         operands: usize,
         operands_2: i32,
         operands_3: i32,
@@ -2302,76 +2189,80 @@ impl BytecodeArrayBuilder {
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedShort as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_create_rest_parameter_node(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder0::<{ Bytecode::CreateRestParameter as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(this)
+    pub unsafe fn create_create_rest_parameter_node(&self) -> BytecodeNode {
+        BytecodeNodeBuilder0::<{ Bytecode::CreateRestParameter as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(self.p())
     }
 
     #[inline(always)]
-    pub unsafe fn create_create_unmapped_arguments_node(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder0::<{ Bytecode::CreateUnmappedArguments as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(this)
+    pub unsafe fn create_create_unmapped_arguments_node(&self) -> BytecodeNode {
+        BytecodeNodeBuilder0::<{ Bytecode::CreateUnmappedArguments as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(self.p())
     }
 
     #[inline(always)]
-    pub unsafe fn create_create_with_context_node(
-        this: *mut Self,
-        operands: Register,
-        operands_2: usize,
-    ) -> BytecodeNode {
+    pub unsafe fn create_create_with_context_node(&self, operands: Register, operands_2: usize) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::CreateWithContext as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::ConstantPoolIndex as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_debugger_node(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder0::<{ Bytecode::Debugger as u8 }, { implicit_register_use::CLOBBER_ACCUMULATOR }>::make(this)
+    pub unsafe fn create_debugger_node(&self) -> BytecodeNode {
+        BytecodeNodeBuilder0::<{ Bytecode::Debugger as u8 }, { implicit_register_use::CLOBBER_ACCUMULATOR }>::make(
+            self.p(),
+        )
     }
 
     #[inline(always)]
-    pub unsafe fn create_dec_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_dec_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::Dec as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
     pub unsafe fn create_define_keyed_own_property_in_literal_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: DefineKeyedOwnPropertyInLiteralFlags,
         operands_4: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderDefineKeyedOwnPropertyInLiteral::make_register(
-            this, operands, operands_2, operands_3, operands_4,
+            self.p(),
+            operands,
+            operands_2,
+            operands_3,
+            operands_4,
         )
     }
 
     #[inline(always)]
     pub unsafe fn create_define_keyed_own_property_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: DefineKeyedOwnPropertyFlags,
         operands_4: i32,
     ) -> BytecodeNode {
-        BytecodeNodeBuilderDefineKeyedOwnProperty::make_register(this, operands, operands_2, operands_3, operands_4)
+        BytecodeNodeBuilderDefineKeyedOwnProperty::make_register(self.p(), operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
     pub unsafe fn create_define_named_own_property_in_literal_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: usize,
         operands_3: i32,
@@ -2383,12 +2274,12 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn create_define_named_own_property_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: usize,
         operands_3: i32,
@@ -2400,78 +2291,86 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_delete_property_sloppy_node(this: *mut Self, operands: Register) -> BytecodeNode {
+    pub unsafe fn create_delete_property_sloppy_node(&self, operands: Register) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::DeletePropertySloppy as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
-        >::make::<_, OperandHelperReg>(this, operands)
+        >::make::<_, OperandHelperReg>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_delete_property_strict_node(this: *mut Self, operands: Register) -> BytecodeNode {
+    pub unsafe fn create_delete_property_strict_node(&self, operands: Register) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::DeletePropertyStrict as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
-        >::make::<_, OperandHelperReg>(this, operands)
+        >::make::<_, OperandHelperReg>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_div_node(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_div_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::Div as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_div_smi_node(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_div_smi_node(&self, operands: i32, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::DivSmi as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_exp_node(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_exp_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::Exp as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_exp_smi_node(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_exp_smi_node(&self, operands: i32, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::ExpSmi as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
     pub unsafe fn create_find_non_default_constructor_or_construct_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: RegisterList,
@@ -2483,55 +2382,61 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             OperandHelperReg,
             OperandHelperRegOutPair,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_for_in_enumerate_node(this: *mut Self, operands: Register) -> BytecodeNode {
+    pub unsafe fn create_for_in_enumerate_node(&self, operands: Register) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::ForInEnumerate as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
-        >::make::<_, OperandHelperReg>(this, operands)
+        >::make::<_, OperandHelperReg>(self.p(), operands)
     }
 
     #[inline(always)]
     pub unsafe fn create_for_in_next_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: RegisterList,
         operands_4: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderForInNext::make::<_, _, OperandHelperReg, OperandHelperRegPair>(
-            this, operands, operands_2, operands_3, operands_4,
+            self.p(),
+            operands,
+            operands_2,
+            operands_3,
+            operands_4,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_for_in_prepare_node(this: *mut Self, operands: RegisterList, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_for_in_prepare_node(&self, operands: RegisterList, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::ForInPrepare as u8 },
             { implicit_register_use::READ_AND_CLOBBER_ACCUMULATOR },
             { OperandType::RegOutTriple as u8 },
             { OperandType::FeedbackSlot as u8 },
         >::make::<_, _, OperandHelperRegOutTriple, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_for_in_step_node(this: *mut Self, operands: Register) -> BytecodeNode {
+    pub unsafe fn create_for_in_step_node(&self, operands: Register) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::ForInStep as u8 },
             { implicit_register_use::NONE },
             { OperandType::RegInOut as u8 },
-        >::make::<_, OperandHelperRegInOut>(this, operands)
+        >::make::<_, OperandHelperRegInOut>(self.p(), operands)
     }
 
     #[inline(always)]
     pub unsafe fn create_for_of_next_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: i32,
@@ -2543,25 +2448,29 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn create_get_enumerated_keyed_property_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: Register,
         operands_4: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilderGetEnumeratedKeyedProperty::make::<_, _, OperandHelperReg, OperandHelperReg>(
-            this, operands, operands_2, operands_3, operands_4,
+            self.p(),
+            operands,
+            operands_2,
+            operands_3,
+            operands_4,
         )
     }
 
     #[inline(always)]
     pub unsafe fn create_get_iterator_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: i32,
         operands_3: i32,
@@ -2573,24 +2482,26 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_get_keyed_property_node(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_get_keyed_property_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::GetKeyedProperty as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::FeedbackSlot as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
     pub unsafe fn create_get_named_property_from_super_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: usize,
         operands_3: i32,
@@ -2602,12 +2513,12 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn create_get_named_property_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: usize,
         operands_3: i32,
@@ -2619,12 +2530,12 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn create_get_private_field_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: i32,
         operands_3: i32,
@@ -2637,21 +2548,26 @@ impl BytecodeArrayBuilder {
             { OperandType::ContextSlot as u8 },
             { OperandType::UImm as u8 },
         >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
-            this, operands, operands_2, operands_3, operands_4, operands_5,
+            self.p(),
+            operands,
+            operands_2,
+            operands_3,
+            operands_4,
+            operands_5,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_get_super_constructor_node(this: *mut Self, operands: Register) -> BytecodeNode {
+    pub unsafe fn create_get_super_constructor_node(&self, operands: Register) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::GetSuperConstructor as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::RegOut as u8 },
-        >::make::<_, OperandHelperRegOut>(this, operands)
+        >::make::<_, OperandHelperRegOut>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_get_template_object_node(this: *mut Self, operands: usize, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_get_template_object_node(&self, operands: usize, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::GetTemplateObject as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
@@ -2662,30 +2578,30 @@ impl BytecodeArrayBuilder {
             _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2)
+        >(self.p(), operands, operands_2)
     }
 
     #[inline(always)]
-    pub unsafe fn create_inc_block_counter_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_inc_block_counter_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::IncBlockCounter as u8 },
             { implicit_register_use::NONE },
             { OperandType::CoverageSlot as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_inc_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_inc_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::Inc as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
     pub unsafe fn create_invoke_intrinsic_node(
-        this: *mut Self,
+        &self,
         operands: i32,
         operands_2: RegisterList,
         operands_3: i32,
@@ -2697,21 +2613,21 @@ impl BytecodeArrayBuilder {
             UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_jump_if_false_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_jump_if_false_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::JumpIfFalse as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
     pub unsafe fn create_jump_if_for_in_done_node(
-        this: *mut Self,
+        &self,
         operands: i32,
         operands_2: Register,
         operands_3: Register,
@@ -2723,97 +2639,92 @@ impl BytecodeArrayBuilder {
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             OperandHelperReg,
             OperandHelperReg,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_jump_if_js_receiver_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_jump_if_js_receiver_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::JumpIfJSReceiver as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_jump_if_not_null_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_jump_if_not_null_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::JumpIfNotNull as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_jump_if_not_undefined_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_jump_if_not_undefined_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::JumpIfNotUndefined as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_jump_if_null_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_jump_if_null_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::JumpIfNull as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_jump_if_to_boolean_false_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_jump_if_to_boolean_false_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::JumpIfToBooleanFalse as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_jump_if_to_boolean_true_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_jump_if_to_boolean_true_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::JumpIfToBooleanTrue as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_jump_if_true_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_jump_if_true_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::JumpIfTrue as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_jump_if_undefined_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_jump_if_undefined_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::JumpIfUndefined as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_jump_if_undefined_or_null_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_jump_if_undefined_or_null_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::JumpIfUndefinedOrNull as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::UImm as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_jump_loop_node(
-        this: *mut Self,
-        operands: i32,
-        operands_2: i32,
-        operands_3: i32,
-    ) -> BytecodeNode {
+    pub unsafe fn create_jump_loop_node(&self, operands: i32, operands_2: i32, operands_3: i32) -> BytecodeNode {
         BytecodeNodeBuilderJumpLoop::make::<
             _,
             _,
@@ -2821,26 +2732,26 @@ impl BytecodeArrayBuilder {
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             OperandHelperImm,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_jump_node(this: *mut Self, operands: i32) -> BytecodeNode {
-        BytecodeNodeBuilder1::<{ Bytecode::Jump as u8 }, { implicit_register_use::NONE }, { OperandType::UImm as u8 }>::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+    pub unsafe fn create_jump_node(&self, operands: i32) -> BytecodeNode {
+        BytecodeNodeBuilder1::<{ Bytecode::Jump as u8 }, { implicit_register_use::NONE }, { OperandType::UImm as u8 }>::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_lda_constant_node(this: *mut Self, operands: usize) -> BytecodeNode {
+    pub unsafe fn create_lda_constant_node(&self, operands: usize) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::LdaConstant as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::ConstantPoolIndex as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
     pub unsafe fn create_lda_context_slot_no_cell_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: i32,
         operands_3: i32,
@@ -2852,12 +2763,12 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn create_lda_context_slot_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: i32,
         operands_3: i32,
@@ -2869,38 +2780,36 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_lda_current_context_slot_no_cell_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_lda_current_context_slot_no_cell_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::LdaCurrentContextSlotNoCell as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::ContextSlot as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_lda_current_context_slot_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_lda_current_context_slot_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::LdaCurrentContextSlot as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::ContextSlot as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_lda_false_node(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder0::<{ Bytecode::LdaFalse as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(this)
+    pub unsafe fn create_lda_false_node(&self) -> BytecodeNode {
+        BytecodeNodeBuilder0::<{ Bytecode::LdaFalse as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(
+            self.p(),
+        )
     }
 
     #[inline(always)]
-    pub unsafe fn create_lda_global_inside_typeof_node(
-        this: *mut Self,
-        operands: usize,
-        operands_2: i32,
-    ) -> BytecodeNode {
+    pub unsafe fn create_lda_global_inside_typeof_node(&self, operands: usize, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::LdaGlobalInsideTypeof as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
@@ -2911,11 +2820,11 @@ impl BytecodeArrayBuilder {
             _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2)
+        >(self.p(), operands, operands_2)
     }
 
     #[inline(always)]
-    pub unsafe fn create_lda_global_node(this: *mut Self, operands: usize, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_lda_global_node(&self, operands: usize, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::LdaGlobal as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
@@ -2926,12 +2835,12 @@ impl BytecodeArrayBuilder {
             _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2)
+        >(self.p(), operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn create_lda_immutable_context_slot_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: i32,
         operands_3: i32,
@@ -2943,21 +2852,21 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_lda_immutable_current_context_slot_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_lda_immutable_current_context_slot_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::LdaImmutableCurrentContextSlot as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::ContextSlot as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
     pub unsafe fn create_lda_lookup_context_slot_inside_typeof_node(
-        this: *mut Self,
+        &self,
         operands: usize,
         operands_2: i32,
         operands_3: i32,
@@ -2969,12 +2878,12 @@ impl BytecodeArrayBuilder {
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn create_lda_lookup_context_slot_no_cell_inside_typeof_node(
-        this: *mut Self,
+        &self,
         operands: usize,
         operands_2: i32,
         operands_3: i32,
@@ -2986,12 +2895,12 @@ impl BytecodeArrayBuilder {
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn create_lda_lookup_context_slot_no_cell_node(
-        this: *mut Self,
+        &self,
         operands: usize,
         operands_2: i32,
         operands_3: i32,
@@ -3003,12 +2912,12 @@ impl BytecodeArrayBuilder {
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn create_lda_lookup_context_slot_node(
-        this: *mut Self,
+        &self,
         operands: usize,
         operands_2: i32,
         operands_3: i32,
@@ -3020,12 +2929,12 @@ impl BytecodeArrayBuilder {
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn create_lda_lookup_global_slot_inside_typeof_node(
-        this: *mut Self,
+        &self,
         operands: usize,
         operands_2: i32,
         operands_3: i32,
@@ -3037,12 +2946,12 @@ impl BytecodeArrayBuilder {
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn create_lda_lookup_global_slot_node(
-        this: *mut Self,
+        &self,
         operands: usize,
         operands_2: i32,
         operands_3: i32,
@@ -3054,189 +2963,209 @@ impl BytecodeArrayBuilder {
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_lda_lookup_slot_inside_typeof_node(this: *mut Self, operands: usize) -> BytecodeNode {
+    pub unsafe fn create_lda_lookup_slot_inside_typeof_node(&self, operands: usize) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::LdaLookupSlotInsideTypeof as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::ConstantPoolIndex as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_lda_lookup_slot_node(this: *mut Self, operands: usize) -> BytecodeNode {
+    pub unsafe fn create_lda_lookup_slot_node(&self, operands: usize) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::LdaLookupSlot as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::ConstantPoolIndex as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_lda_module_variable_node(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_lda_module_variable_node(&self, operands: i32, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::LdaModuleVariable as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::UImm as u8 },
         >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_lda_null_node(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder0::<{ Bytecode::LdaNull as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(this)
+    pub unsafe fn create_lda_null_node(&self) -> BytecodeNode {
+        BytecodeNodeBuilder0::<{ Bytecode::LdaNull as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(
+            self.p(),
+        )
     }
 
     #[inline(always)]
-    pub unsafe fn create_lda_smi_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_lda_smi_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::LdaSmi as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
-        >::make::<_, OperandHelperImm>(this, operands)
+        >::make::<_, OperandHelperImm>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_lda_tdz_hole_node(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder0::<{ Bytecode::LdaTdzHole as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(this)
-    }
-
-    #[inline(always)]
-    pub unsafe fn create_lda_the_hole_node(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder0::<{ Bytecode::LdaTheHole as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(this)
-    }
-
-    #[inline(always)]
-    pub unsafe fn create_lda_true_node(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder0::<{ Bytecode::LdaTrue as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(this)
-    }
-
-    #[inline(always)]
-    pub unsafe fn create_lda_undefined_node(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder0::<{ Bytecode::LdaUndefined as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(
-            this,
+    pub unsafe fn create_lda_tdz_hole_node(&self) -> BytecodeNode {
+        BytecodeNodeBuilder0::<{ Bytecode::LdaTdzHole as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(
+            self.p(),
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_lda_zero_node(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder0::<{ Bytecode::LdaZero as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(this)
+    pub unsafe fn create_lda_the_hole_node(&self) -> BytecodeNode {
+        BytecodeNodeBuilder0::<{ Bytecode::LdaTheHole as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(
+            self.p(),
+        )
     }
 
     #[inline(always)]
-    pub unsafe fn create_ldar_node(this: *mut Self, operands: Register) -> BytecodeNode {
+    pub unsafe fn create_lda_true_node(&self) -> BytecodeNode {
+        BytecodeNodeBuilder0::<{ Bytecode::LdaTrue as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(
+            self.p(),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn create_lda_undefined_node(&self) -> BytecodeNode {
+        BytecodeNodeBuilder0::<{ Bytecode::LdaUndefined as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(
+            self.p(),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn create_lda_zero_node(&self) -> BytecodeNode {
+        BytecodeNodeBuilder0::<{ Bytecode::LdaZero as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }>::make(
+            self.p(),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn create_ldar_node(&self, operands: Register) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::Ldar as u8 },
             { implicit_register_use::WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
-        >::make::<_, OperandHelperReg>(this, operands)
+        >::make::<_, OperandHelperReg>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_logical_not_node(this: *mut Self) -> BytecodeNode {
+    pub unsafe fn create_logical_not_node(&self) -> BytecodeNode {
         BytecodeNodeBuilder0::<{ Bytecode::LogicalNot as u8 }, { implicit_register_use::READ_WRITE_ACCUMULATOR }>::make(
-            this,
+            self.p(),
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_mod_node(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_mod_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::Mod as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_mod_smi_node(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_mod_smi_node(&self, operands: i32, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::ModSmi as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_mov_node(this: *mut Self, operands: Register, operands_2: Register) -> BytecodeNode {
+    pub unsafe fn create_mov_node(&self, operands: Register, operands_2: Register) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::Mov as u8 },
             { implicit_register_use::NONE },
             { OperandType::Reg as u8 },
             { OperandType::RegOut as u8 },
-        >::make::<_, _, OperandHelperReg, OperandHelperRegOut>(this, operands, operands_2)
+        >::make::<_, _, OperandHelperReg, OperandHelperRegOut>(self.p(), operands, operands_2)
     }
 
     #[inline(always)]
-    pub unsafe fn create_mul_node(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_mul_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::Mul as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_mul_smi_node(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_mul_smi_node(&self, operands: i32, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::MulSmi as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_negate_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_negate_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::Negate as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::EmbeddedFeedback as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_pop_context_node(this: *mut Self, operands: Register) -> BytecodeNode {
+    pub unsafe fn create_pop_context_node(&self, operands: Register) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::PopContext as u8 },
             { implicit_register_use::NONE },
             { OperandType::Reg as u8 },
-        >::make::<_, OperandHelperReg>(this, operands)
+        >::make::<_, OperandHelperReg>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_push_context_node(this: *mut Self, operands: Register) -> BytecodeNode {
+    pub unsafe fn create_push_context_node(&self, operands: Register) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::PushContext as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::RegOut as u8 },
-        >::make::<_, OperandHelperRegOut>(this, operands)
+        >::make::<_, OperandHelperRegOut>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_re_throw_node(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder0::<{ Bytecode::ReThrow as u8 }, { implicit_register_use::READ_ACCUMULATOR }>::make(this)
+    pub unsafe fn create_re_throw_node(&self) -> BytecodeNode {
+        BytecodeNodeBuilder0::<{ Bytecode::ReThrow as u8 }, { implicit_register_use::READ_ACCUMULATOR }>::make(self.p())
     }
 
     #[inline(always)]
     pub unsafe fn create_resume_generator_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: RegisterList,
         operands_3: i32,
@@ -3248,17 +3177,17 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             OperandHelperRegOutList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_return_node(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder0::<{ Bytecode::Return as u8 }, { implicit_register_use::READ_ACCUMULATOR }>::make(this)
+    pub unsafe fn create_return_node(&self) -> BytecodeNode {
+        BytecodeNodeBuilder0::<{ Bytecode::Return as u8 }, { implicit_register_use::READ_ACCUMULATOR }>::make(self.p())
     }
 
     #[inline(always)]
     pub unsafe fn create_set_keyed_property_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: i32,
@@ -3270,12 +3199,12 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn create_set_named_property_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: usize,
         operands_3: i32,
@@ -3287,17 +3216,17 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_set_pending_message_node(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder0::<{ Bytecode::SetPendingMessage as u8 }, { implicit_register_use::READ_WRITE_ACCUMULATOR }>::make(this)
+    pub unsafe fn create_set_pending_message_node(&self) -> BytecodeNode {
+        BytecodeNodeBuilder0::<{ Bytecode::SetPendingMessage as u8 }, { implicit_register_use::READ_WRITE_ACCUMULATOR }>::make(self.p())
     }
 
     #[inline(always)]
     pub unsafe fn create_set_private_field_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: i32,
         operands_3: i32,
@@ -3310,16 +3239,17 @@ impl BytecodeArrayBuilder {
             { OperandType::ContextSlot as u8 },
             { OperandType::UImm as u8 },
         >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
-            this, operands, operands_2, operands_3, operands_4, operands_5,
+            self.p(),
+            operands,
+            operands_2,
+            operands_3,
+            operands_4,
+            operands_5,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_set_prototype_properties_node(
-        this: *mut Self,
-        operands: usize,
-        operands_2: usize,
-    ) -> BytecodeNode {
+    pub unsafe fn create_set_prototype_properties_node(&self, operands: usize, operands_2: usize) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::SetPrototypeProperties as u8 },
             { implicit_register_use::READ_AND_CLOBBER_ACCUMULATOR },
@@ -3330,88 +3260,96 @@ impl BytecodeArrayBuilder {
             _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2)
+        >(self.p(), operands, operands_2)
     }
 
     #[inline(always)]
-    pub unsafe fn create_shift_left_node(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_shift_left_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::ShiftLeft as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_shift_left_smi_node(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_shift_left_smi_node(&self, operands: i32, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::ShiftLeftSmi as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_shift_right_logical_node(
-        this: *mut Self,
-        operands: Register,
-        operands_2: i32,
-    ) -> BytecodeNode {
+    pub unsafe fn create_shift_right_logical_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::ShiftRightLogical as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_shift_right_logical_smi_node(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_shift_right_logical_smi_node(&self, operands: i32, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::ShiftRightLogicalSmi as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_shift_right_node(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_shift_right_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::ShiftRight as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_shift_right_smi_node(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_shift_right_smi_node(&self, operands: i32, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::ShiftRightSmi as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
     pub unsafe fn create_sta_context_slot_no_cell_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: i32,
         operands_3: i32,
@@ -3423,12 +3361,12 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn create_sta_context_slot_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: i32,
         operands_3: i32,
@@ -3440,29 +3378,29 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_sta_current_context_slot_no_cell_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_sta_current_context_slot_no_cell_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::StaCurrentContextSlotNoCell as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::ContextSlot as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_sta_current_context_slot_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_sta_current_context_slot_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::StaCurrentContextSlot as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::ContextSlot as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_sta_global_node(this: *mut Self, operands: usize, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_sta_global_node(&self, operands: usize, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::StaGlobal as u8 },
             { implicit_register_use::READ_AND_CLOBBER_ACCUMULATOR },
@@ -3473,12 +3411,12 @@ impl BytecodeArrayBuilder {
             _,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2)
+        >(self.p(), operands, operands_2)
     }
 
     #[inline(always)]
     pub unsafe fn create_sta_in_array_literal_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: i32,
@@ -3490,58 +3428,64 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_sta_lookup_slot_node(this: *mut Self, operands: usize, operands_2: u8) -> BytecodeNode {
+    pub unsafe fn create_sta_lookup_slot_node(&self, operands: usize, operands_2: u8) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::StaLookupSlot as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::ConstantPoolIndex as u8 },
             { OperandType::Flag8 as u8 },
-        >::make_usize(this, operands, operands_2)
+        >::make_usize(self.p(), operands, operands_2)
     }
 
     #[inline(always)]
-    pub unsafe fn create_sta_module_variable_node(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_sta_module_variable_node(&self, operands: i32, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::StaModuleVariable as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::UImm as u8 },
         >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_sub_node(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_sub_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::Sub as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_sub_smi_node(this: *mut Self, operands: i32, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_sub_smi_node(&self, operands: i32, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::SubSmi as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Imm as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperImm, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
     pub unsafe fn create_suspend_generator_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: RegisterList,
         operands_3: i32,
@@ -3552,12 +3496,12 @@ impl BytecodeArrayBuilder {
             _,
             OperandHelperRegList,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3, operands_4)
+        >(self.p(), operands, operands_2, operands_3, operands_4)
     }
 
     #[inline(always)]
     pub unsafe fn create_switch_on_generator_state_node(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: usize,
         operands_3: i32,
@@ -3569,12 +3513,12 @@ impl BytecodeArrayBuilder {
             OperandHelperReg,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
     pub unsafe fn create_switch_on_smi_no_feedback_node(
-        this: *mut Self,
+        &self,
         operands: usize,
         operands_2: i32,
         operands_3: i32,
@@ -3586,2239 +3530,2171 @@ impl BytecodeArrayBuilder {
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>,
             OperandHelperImm,
-        >(this, operands, operands_2, operands_3)
+        >(self.p(), operands, operands_2, operands_3)
     }
 
     #[inline(always)]
-    pub unsafe fn create_test_equal_node(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_test_equal_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::TestEqual as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_test_equal_strict_node(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_test_equal_strict_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::TestEqualStrict as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_test_greater_than_node(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_test_greater_than_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::TestGreaterThan as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_test_greater_than_or_equal_node(
-        this: *mut Self,
-        operands: Register,
-        operands_2: i32,
-    ) -> BytecodeNode {
+    pub unsafe fn create_test_greater_than_or_equal_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::TestGreaterThanOrEqual as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_test_in_node(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_test_in_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::TestIn as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::FeedbackSlot as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_test_instance_of_node(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_test_instance_of_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::TestInstanceOf as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::FeedbackSlot as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_test_less_than_node(this: *mut Self, operands: Register, operands_2: i32) -> BytecodeNode {
+    pub unsafe fn create_test_less_than_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::TestLessThan as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_test_less_than_or_equal_node(
-        this: *mut Self,
-        operands: Register,
-        operands_2: i32,
-    ) -> BytecodeNode {
+    pub unsafe fn create_test_less_than_or_equal_node(&self, operands: Register, operands_2: i32) -> BytecodeNode {
         BytecodeNodeBuilder2::<
             { Bytecode::TestLessThanOrEqual as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
             { OperandType::EmbeddedFeedback as u8 },
         >::make::<_, _, OperandHelperReg, UnsignedOperandHelper<{ OperandTypeInfo::FixedUnsignedByte as u8 }>>(
-            this, operands, operands_2,
+            self.p(),
+            operands,
+            operands_2,
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_test_null_node(this: *mut Self) -> BytecodeNode {
+    pub unsafe fn create_test_null_node(&self) -> BytecodeNode {
         BytecodeNodeBuilder0::<{ Bytecode::TestNull as u8 }, { implicit_register_use::READ_WRITE_ACCUMULATOR }>::make(
-            this,
+            self.p(),
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_test_reference_equal_node(this: *mut Self, operands: Register) -> BytecodeNode {
+    pub unsafe fn create_test_reference_equal_node(&self, operands: Register) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::TestReferenceEqual as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Reg as u8 },
-        >::make::<_, OperandHelperReg>(this, operands)
+        >::make::<_, OperandHelperReg>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_test_type_of_node(this: *mut Self, operands: u8) -> BytecodeNode {
+    pub unsafe fn create_test_type_of_node(&self, operands: u8) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::TestTypeOf as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::Flag8 as u8 },
-        >::make_u8(this, operands)
+        >::make_u8(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_test_undefined_node(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder0::<{ Bytecode::TestUndefined as u8 }, { implicit_register_use::READ_WRITE_ACCUMULATOR }>::make(this)
+    pub unsafe fn create_test_undefined_node(&self) -> BytecodeNode {
+        BytecodeNodeBuilder0::<{ Bytecode::TestUndefined as u8 }, { implicit_register_use::READ_WRITE_ACCUMULATOR }>::make(self.p())
     }
 
     #[inline(always)]
-    pub unsafe fn create_test_undetectable_node(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder0::<{ Bytecode::TestUndetectable as u8 }, { implicit_register_use::READ_WRITE_ACCUMULATOR }>::make(this)
+    pub unsafe fn create_test_undetectable_node(&self) -> BytecodeNode {
+        BytecodeNodeBuilder0::<{ Bytecode::TestUndetectable as u8 }, { implicit_register_use::READ_WRITE_ACCUMULATOR }>::make(self.p())
     }
 
     #[inline(always)]
-    pub unsafe fn create_throw_if_not_super_constructor_node(this: *mut Self, operands: Register) -> BytecodeNode {
+    pub unsafe fn create_throw_if_not_super_constructor_node(&self, operands: Register) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::ThrowIfNotSuperConstructor as u8 },
             { implicit_register_use::NONE },
             { OperandType::Reg as u8 },
-        >::make::<_, OperandHelperReg>(this, operands)
+        >::make::<_, OperandHelperReg>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_throw_node(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder0::<{ Bytecode::Throw as u8 }, { implicit_register_use::READ_ACCUMULATOR }>::make(this)
+    pub unsafe fn create_throw_node(&self) -> BytecodeNode {
+        BytecodeNodeBuilder0::<{ Bytecode::Throw as u8 }, { implicit_register_use::READ_ACCUMULATOR }>::make(self.p())
     }
 
     #[inline(always)]
-    pub unsafe fn create_throw_reference_error_if_tdz_hole_node(this: *mut Self, operands: usize) -> BytecodeNode {
+    pub unsafe fn create_throw_reference_error_if_tdz_hole_node(&self, operands: usize) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::ThrowReferenceErrorIfTdzHole as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::ConstantPoolIndex as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_throw_super_already_called_if_not_tdz_hole_node(this: *mut Self) -> BytecodeNode {
+    pub unsafe fn create_throw_super_already_called_if_not_tdz_hole_node(&self) -> BytecodeNode {
         BytecodeNodeBuilder0::<
             { Bytecode::ThrowSuperAlreadyCalledIfNotTdzHole as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
-        >::make(this)
+        >::make(self.p())
     }
 
     #[inline(always)]
-    pub unsafe fn create_throw_super_not_called_if_tdz_hole_node(this: *mut Self) -> BytecodeNode {
+    pub unsafe fn create_throw_super_not_called_if_tdz_hole_node(&self) -> BytecodeNode {
         BytecodeNodeBuilder0::<
             { Bytecode::ThrowSuperNotCalledIfTdzHole as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
-        >::make(this)
+        >::make(self.p())
     }
 
     #[inline(always)]
-    pub unsafe fn create_to_boolean_logical_not_node(this: *mut Self) -> BytecodeNode {
-        BytecodeNodeBuilder0::<{ Bytecode::ToBooleanLogicalNot as u8 }, { implicit_register_use::READ_WRITE_ACCUMULATOR }>::make(this)
+    pub unsafe fn create_to_boolean_logical_not_node(&self) -> BytecodeNode {
+        BytecodeNodeBuilder0::<{ Bytecode::ToBooleanLogicalNot as u8 }, { implicit_register_use::READ_WRITE_ACCUMULATOR }>::make(self.p())
     }
 
     #[inline(always)]
-    pub unsafe fn create_to_boolean_node(this: *mut Self) -> BytecodeNode {
+    pub unsafe fn create_to_boolean_node(&self) -> BytecodeNode {
         BytecodeNodeBuilder0::<{ Bytecode::ToBoolean as u8 }, { implicit_register_use::READ_WRITE_ACCUMULATOR }>::make(
-            this,
+            self.p(),
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_to_name_node(this: *mut Self) -> BytecodeNode {
+    pub unsafe fn create_to_name_node(&self) -> BytecodeNode {
         BytecodeNodeBuilder0::<{ Bytecode::ToName as u8 }, { implicit_register_use::READ_WRITE_ACCUMULATOR }>::make(
-            this,
+            self.p(),
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_to_number_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_to_number_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::ToNumber as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::FeedbackSlot as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_to_numeric_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_to_numeric_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::ToNumeric as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::FeedbackSlot as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_to_object_node(this: *mut Self, operands: Register) -> BytecodeNode {
+    pub unsafe fn create_to_object_node(&self, operands: Register) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::ToObject as u8 },
             { implicit_register_use::READ_ACCUMULATOR },
             { OperandType::RegOut as u8 },
-        >::make::<_, OperandHelperRegOut>(this, operands)
+        >::make::<_, OperandHelperRegOut>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn create_to_string_node(this: *mut Self) -> BytecodeNode {
+    pub unsafe fn create_to_string_node(&self) -> BytecodeNode {
         BytecodeNodeBuilder0::<{ Bytecode::ToString as u8 }, { implicit_register_use::READ_WRITE_ACCUMULATOR }>::make(
-            this,
+            self.p(),
         )
     }
 
     #[inline(always)]
-    pub unsafe fn create_type_of_node(this: *mut Self, operands: i32) -> BytecodeNode {
+    pub unsafe fn create_type_of_node(&self, operands: i32) -> BytecodeNode {
         BytecodeNodeBuilder1::<
             { Bytecode::TypeOf as u8 },
             { implicit_register_use::READ_WRITE_ACCUMULATOR },
             { OperandType::FeedbackSlot as u8 },
-        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(this, operands)
+        >::make::<_, UnsignedOperandHelper<{ OperandTypeInfo::ScalableUnsignedByte as u8 }>>(self.p(), operands)
     }
 
     #[inline(always)]
-    pub unsafe fn output_abort(this: *mut Self, operands: i32) {
-        let mut node = Self::create_abort_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_abort(&self, operands: i32) {
+        let mut node = self.create_abort_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_add(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_add_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_add(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_add_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_add_smi(this: *mut Self, operands: i32, operands_2: i32) {
-        let mut node = Self::create_add_smi_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_add_smi(&self, operands: i32, operands_2: i32) {
+        let mut node = self.create_add_smi_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_add_string_constant_internalize(
-        this: *mut Self,
-        operands: Register,
-        operands_2: i32,
-        operands_3: u8,
-    ) {
-        let mut node = Self::create_add_string_constant_internalize_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_add_string_constant_internalize(&self, operands: Register, operands_2: i32, operands_3: u8) {
+        let mut node = self.create_add_string_constant_internalize_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_array_destructure(this: *mut Self, operands: RegisterList, operands_2: i32) {
-        let mut node = Self::create_array_destructure_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_array_destructure(&self, operands: RegisterList, operands_2: i32) {
+        let mut node = self.create_array_destructure_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_bitwise_and(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_bitwise_and_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_bitwise_and(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_bitwise_and_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_bitwise_and_smi(this: *mut Self, operands: i32, operands_2: i32) {
-        let mut node = Self::create_bitwise_and_smi_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_bitwise_and_smi(&self, operands: i32, operands_2: i32) {
+        let mut node = self.create_bitwise_and_smi_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_bitwise_not(this: *mut Self, operands: i32) {
-        let mut node = Self::create_bitwise_not_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_bitwise_not(&self, operands: i32) {
+        let mut node = self.create_bitwise_not_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_bitwise_or(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_bitwise_or_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_bitwise_or(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_bitwise_or_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_bitwise_or_smi(this: *mut Self, operands: i32, operands_2: i32) {
-        let mut node = Self::create_bitwise_or_smi_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_bitwise_or_smi(&self, operands: i32, operands_2: i32) {
+        let mut node = self.create_bitwise_or_smi_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_bitwise_xor(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_bitwise_xor_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_bitwise_xor(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_bitwise_xor_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_bitwise_xor_smi(this: *mut Self, operands: i32, operands_2: i32) {
-        let mut node = Self::create_bitwise_xor_smi_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_bitwise_xor_smi(&self, operands: i32, operands_2: i32) {
+        let mut node = self.create_bitwise_xor_smi_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_call_any_receiver(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: RegisterList,
         operands_3: i32,
         operands_4: i32,
     ) {
-        let mut node = Self::create_call_any_receiver_node(this, operands, operands_2, operands_3, operands_4);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_call_any_receiver_node(operands, operands_2, operands_3, operands_4);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_call_js_runtime(this: *mut Self, operands: i32, operands_2: RegisterList, operands_3: i32) {
-        let mut node = Self::create_call_js_runtime_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_call_js_runtime(&self, operands: i32, operands_2: RegisterList, operands_3: i32) {
+        let mut node = self.create_call_js_runtime_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_call_property0(this: *mut Self, operands: Register, operands_2: Register, operands_3: i32) {
-        let mut node = Self::create_call_property0_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_call_property0(&self, operands: Register, operands_2: Register, operands_3: i32) {
+        let mut node = self.create_call_property0_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_call_property1(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: Register,
         operands_4: i32,
     ) {
-        let mut node = Self::create_call_property1_node(this, operands, operands_2, operands_3, operands_4);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_call_property1_node(operands, operands_2, operands_3, operands_4);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_call_property2(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: Register,
         operands_4: Register,
         operands_5: i32,
     ) {
-        let mut node = Self::create_call_property2_node(this, operands, operands_2, operands_3, operands_4, operands_5);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_call_property2_node(operands, operands_2, operands_3, operands_4, operands_5);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_call_property(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: RegisterList,
         operands_3: i32,
         operands_4: i32,
     ) {
-        let mut node = Self::create_call_property_node(this, operands, operands_2, operands_3, operands_4);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_call_property_node(operands, operands_2, operands_3, operands_4);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_call_runtime(this: *mut Self, operands: i32, operands_2: RegisterList, operands_3: i32) {
-        let mut node = Self::create_call_runtime_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_call_runtime(&self, operands: i32, operands_2: RegisterList, operands_3: i32) {
+        let mut node = self.create_call_runtime_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_call_runtime_for_pair(
-        this: *mut Self,
+        &self,
         operands: u16,
         operands_2: RegisterList,
         operands_3: i32,
         operands_4: RegisterList,
     ) {
-        let mut node = Self::create_call_runtime_for_pair_node(this, operands, operands_2, operands_3, operands_4);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_call_runtime_for_pair_node(operands, operands_2, operands_3, operands_4);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_call_undefined_receiver0(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_call_undefined_receiver0_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_call_undefined_receiver0(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_call_undefined_receiver0_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_call_undefined_receiver1(
-        this: *mut Self,
-        operands: Register,
-        operands_2: Register,
-        operands_3: i32,
-    ) {
-        let mut node = Self::create_call_undefined_receiver1_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_call_undefined_receiver1(&self, operands: Register, operands_2: Register, operands_3: i32) {
+        let mut node = self.create_call_undefined_receiver1_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_call_undefined_receiver2(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: Register,
         operands_4: i32,
     ) {
-        let mut node = Self::create_call_undefined_receiver2_node(this, operands, operands_2, operands_3, operands_4);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_call_undefined_receiver2_node(operands, operands_2, operands_3, operands_4);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_call_undefined_receiver(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: RegisterList,
         operands_3: i32,
         operands_4: i32,
     ) {
-        let mut node = Self::create_call_undefined_receiver_node(this, operands, operands_2, operands_3, operands_4);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_call_undefined_receiver_node(operands, operands_2, operands_3, operands_4);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_call_with_spread(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: RegisterList,
         operands_3: i32,
         operands_4: i32,
     ) {
-        let mut node = Self::create_call_with_spread_node(this, operands, operands_2, operands_3, operands_4);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_call_with_spread_node(operands, operands_2, operands_3, operands_4);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_clone_object(this: *mut Self, operands: Register, operands_2: i32, operands_3: i32) {
-        let mut node = Self::create_clone_object_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_clone_object(&self, operands: Register, operands_2: i32, operands_3: i32) {
+        let mut node = self.create_clone_object_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_construct(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: RegisterList,
         operands_3: i32,
         operands_4: i32,
     ) {
-        let mut node = Self::create_construct_node(this, operands, operands_2, operands_3, operands_4);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_construct_node(operands, operands_2, operands_3, operands_4);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_construct_forward_all_args(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_construct_forward_all_args_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_construct_forward_all_args(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_construct_forward_all_args_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_construct_with_spread(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: RegisterList,
         operands_3: i32,
         operands_4: i32,
     ) {
-        let mut node = Self::create_construct_with_spread_node(this, operands, operands_2, operands_3, operands_4);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_construct_with_spread_node(operands, operands_2, operands_3, operands_4);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_create_array_from_iterable(this: *mut Self) {
-        let mut node = Self::create_create_array_from_iterable_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_create_array_from_iterable(&self) {
+        let mut node = self.create_create_array_from_iterable_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_create_array_literal(this: *mut Self, operands: usize, operands_2: i32, operands_3: i32) {
-        let mut node = Self::create_create_array_literal_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_create_array_literal(&self, operands: usize, operands_2: i32, operands_3: i32) {
+        let mut node = self.create_create_array_literal_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_create_block_context(this: *mut Self, operands: usize) {
-        let mut node = Self::create_create_block_context_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_create_block_context(&self, operands: usize) {
+        let mut node = self.create_create_block_context_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_create_catch_context(this: *mut Self, operands: Register, operands_2: usize) {
-        let mut node = Self::create_create_catch_context_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_create_catch_context(&self, operands: Register, operands_2: usize) {
+        let mut node = self.create_create_catch_context_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_create_closure(this: *mut Self, operands: usize, operands_2: i32, operands_3: i32) {
-        let mut node = Self::create_create_closure_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_create_closure(&self, operands: usize, operands_2: i32, operands_3: i32) {
+        let mut node = self.create_create_closure_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_create_empty_array_literal(this: *mut Self, operands: i32) {
-        let mut node = Self::create_create_empty_array_literal_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_create_empty_array_literal(&self, operands: i32) {
+        let mut node = self.create_create_empty_array_literal_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_create_empty_object_literal(this: *mut Self) {
-        let mut node = Self::create_create_empty_object_literal_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_create_empty_object_literal(&self) {
+        let mut node = self.create_create_empty_object_literal_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_create_eval_context(this: *mut Self, operands: usize, operands_2: i32) {
-        let mut node = Self::create_create_eval_context_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_create_eval_context(&self, operands: usize, operands_2: i32) {
+        let mut node = self.create_create_eval_context_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_create_function_context(this: *mut Self, operands: usize, operands_2: i32) {
-        let mut node = Self::create_create_function_context_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_create_function_context(&self, operands: usize, operands_2: i32) {
+        let mut node = self.create_create_function_context_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_create_function_context_with_cells(this: *mut Self, operands: usize, operands_2: i32) {
-        let mut node = Self::create_create_function_context_with_cells_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_create_function_context_with_cells(&self, operands: usize, operands_2: i32) {
+        let mut node = self.create_create_function_context_with_cells_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_create_mapped_arguments(this: *mut Self) {
-        let mut node = Self::create_create_mapped_arguments_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_create_mapped_arguments(&self) {
+        let mut node = self.create_create_mapped_arguments_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_create_object_literal(this: *mut Self, operands: usize, operands_2: i32, operands_3: i32) {
-        let mut node = Self::create_create_object_literal_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_create_object_literal(&self, operands: usize, operands_2: i32, operands_3: i32) {
+        let mut node = self.create_create_object_literal_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_create_regexp_literal(this: *mut Self, operands: usize, operands_2: i32, operands_3: i32) {
-        let mut node = Self::create_create_regexp_literal_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_create_regexp_literal(&self, operands: usize, operands_2: i32, operands_3: i32) {
+        let mut node = self.create_create_regexp_literal_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_create_rest_parameter(this: *mut Self) {
-        let mut node = Self::create_create_rest_parameter_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_create_rest_parameter(&self) {
+        let mut node = self.create_create_rest_parameter_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_create_unmapped_arguments(this: *mut Self) {
-        let mut node = Self::create_create_unmapped_arguments_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_create_unmapped_arguments(&self) {
+        let mut node = self.create_create_unmapped_arguments_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_create_with_context(this: *mut Self, operands: Register, operands_2: usize) {
-        let mut node = Self::create_create_with_context_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_create_with_context(&self, operands: Register, operands_2: usize) {
+        let mut node = self.create_create_with_context_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_debugger(this: *mut Self) {
-        let mut node = Self::create_debugger_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_debugger(&self) {
+        let mut node = self.create_debugger_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_dec(this: *mut Self, operands: i32) {
-        let mut node = Self::create_dec_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_dec(&self, operands: i32) {
+        let mut node = self.create_dec_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_define_keyed_own_property(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: DefineKeyedOwnPropertyFlags,
         operands_4: i32,
     ) {
-        let mut node = Self::create_define_keyed_own_property_node(this, operands, operands_2, operands_3, operands_4);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_define_keyed_own_property_node(operands, operands_2, operands_3, operands_4);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_define_keyed_own_property_in_literal(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: DefineKeyedOwnPropertyInLiteralFlags,
         operands_4: i32,
     ) {
         let mut node =
-            Self::create_define_keyed_own_property_in_literal_node(this, operands, operands_2, operands_3, operands_4);
-        Self::write(this, &raw mut node);
+            self.create_define_keyed_own_property_in_literal_node(operands, operands_2, operands_3, operands_4);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_define_named_own_property(
-        this: *mut Self,
-        operands: Register,
-        operands_2: usize,
-        operands_3: i32,
-    ) {
-        let mut node = Self::create_define_named_own_property_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_define_named_own_property(&self, operands: Register, operands_2: usize, operands_3: i32) {
+        let mut node = self.create_define_named_own_property_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_define_named_own_property_in_literal(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: usize,
         operands_3: i32,
     ) {
-        let mut node = Self::create_define_named_own_property_in_literal_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_define_named_own_property_in_literal_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_delete_property_sloppy(this: *mut Self, operands: Register) {
-        let mut node = Self::create_delete_property_sloppy_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_delete_property_sloppy(&self, operands: Register) {
+        let mut node = self.create_delete_property_sloppy_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_delete_property_strict(this: *mut Self, operands: Register) {
-        let mut node = Self::create_delete_property_strict_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_delete_property_strict(&self, operands: Register) {
+        let mut node = self.create_delete_property_strict_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_div(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_div_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_div(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_div_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_div_smi(this: *mut Self, operands: i32, operands_2: i32) {
-        let mut node = Self::create_div_smi_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_div_smi(&self, operands: i32, operands_2: i32) {
+        let mut node = self.create_div_smi_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_exp(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_exp_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_exp(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_exp_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_exp_smi(this: *mut Self, operands: i32, operands_2: i32) {
-        let mut node = Self::create_exp_smi_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_exp_smi(&self, operands: i32, operands_2: i32) {
+        let mut node = self.create_exp_smi_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_find_non_default_constructor_or_construct(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: RegisterList,
     ) {
-        let mut node =
-            Self::create_find_non_default_constructor_or_construct_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_find_non_default_constructor_or_construct_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_for_in_enumerate(this: *mut Self, operands: Register) {
-        let mut node = Self::create_for_in_enumerate_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_for_in_enumerate(&self, operands: Register) {
+        let mut node = self.create_for_in_enumerate_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_for_in_next(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: RegisterList,
         operands_4: i32,
     ) {
-        let mut node = Self::create_for_in_next_node(this, operands, operands_2, operands_3, operands_4);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_for_in_next_node(operands, operands_2, operands_3, operands_4);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_for_in_prepare(this: *mut Self, operands: RegisterList, operands_2: i32) {
-        let mut node = Self::create_for_in_prepare_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_for_in_prepare(&self, operands: RegisterList, operands_2: i32) {
+        let mut node = self.create_for_in_prepare_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_for_in_step(this: *mut Self, operands: Register) {
-        let mut node = Self::create_for_in_step_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_for_in_step(&self, operands: Register) {
+        let mut node = self.create_for_in_step_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_for_of_next(this: *mut Self, operands: Register, operands_2: Register, operands_3: i32) {
-        let mut node = Self::create_for_of_next_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_for_of_next(&self, operands: Register, operands_2: Register, operands_3: i32) {
+        let mut node = self.create_for_of_next_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_get_enumerated_keyed_property(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: Register,
         operands_3: Register,
         operands_4: i32,
     ) {
-        let mut node =
-            Self::create_get_enumerated_keyed_property_node(this, operands, operands_2, operands_3, operands_4);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_get_enumerated_keyed_property_node(operands, operands_2, operands_3, operands_4);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_get_iterator(this: *mut Self, operands: Register, operands_2: i32, operands_3: i32) {
-        let mut node = Self::create_get_iterator_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_get_iterator(&self, operands: Register, operands_2: i32, operands_3: i32) {
+        let mut node = self.create_get_iterator_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_get_keyed_property(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_get_keyed_property_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_get_keyed_property(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_get_keyed_property_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_get_named_property(this: *mut Self, operands: Register, operands_2: usize, operands_3: i32) {
-        let mut node = Self::create_get_named_property_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_get_named_property(&self, operands: Register, operands_2: usize, operands_3: i32) {
+        let mut node = self.create_get_named_property_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_get_named_property_from_super(
-        this: *mut Self,
-        operands: Register,
-        operands_2: usize,
-        operands_3: i32,
-    ) {
-        let mut node = Self::create_get_named_property_from_super_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_get_named_property_from_super(&self, operands: Register, operands_2: usize, operands_3: i32) {
+        let mut node = self.create_get_named_property_from_super_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_get_private_field(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: i32,
         operands_3: i32,
         operands_4: Register,
         operands_5: i32,
     ) {
-        let mut node =
-            Self::create_get_private_field_node(this, operands, operands_2, operands_3, operands_4, operands_5);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_get_private_field_node(operands, operands_2, operands_3, operands_4, operands_5);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_get_super_constructor(this: *mut Self, operands: Register) {
-        let mut node = Self::create_get_super_constructor_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_get_super_constructor(&self, operands: Register) {
+        let mut node = self.create_get_super_constructor_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_get_template_object(this: *mut Self, operands: usize, operands_2: i32) {
-        let mut node = Self::create_get_template_object_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_get_template_object(&self, operands: usize, operands_2: i32) {
+        let mut node = self.create_get_template_object_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_inc(this: *mut Self, operands: i32) {
-        let mut node = Self::create_inc_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_inc(&self, operands: i32) {
+        let mut node = self.create_inc_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_inc_block_counter(this: *mut Self, operands: i32) {
-        let mut node = Self::create_inc_block_counter_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_inc_block_counter(&self, operands: i32) {
+        let mut node = self.create_inc_block_counter_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_invoke_intrinsic(this: *mut Self, operands: i32, operands_2: RegisterList, operands_3: i32) {
-        let mut node = Self::create_invoke_intrinsic_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_invoke_intrinsic(&self, operands: i32, operands_2: RegisterList, operands_3: i32) {
+        let mut node = self.create_invoke_intrinsic_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_jump(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+    pub unsafe fn output_jump(&self, label: Ptr<BytecodeLabel>, operands: i32) {
         // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
-        let mut node = Self::create_jump_node(this, operands);
-        Self::write_jump(this, &raw mut node, label);
+        let mut node = self.create_jump_node(operands);
+        self.write_jump(node.p(), label);
     }
 
     #[inline(always)]
-    pub unsafe fn output_jump_if_false(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+    pub unsafe fn output_jump_if_false(&self, label: Ptr<BytecodeLabel>, operands: i32) {
         // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
-        let mut node = Self::create_jump_if_false_node(this, operands);
-        Self::write_jump(this, &raw mut node, label);
+        let mut node = self.create_jump_if_false_node(operands);
+        self.write_jump(node.p(), label);
     }
 
     #[inline(always)]
     pub unsafe fn output_jump_if_for_in_done(
-        this: *mut Self,
-        label: *mut BytecodeLabel,
+        &self,
+        label: Ptr<BytecodeLabel>,
         operands: i32,
         operands_2: Register,
         operands_3: Register,
     ) {
         // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
-        let mut node = Self::create_jump_if_for_in_done_node(this, operands, operands_2, operands_3);
-        Self::write_jump(this, &raw mut node, label);
+        let mut node = self.create_jump_if_for_in_done_node(operands, operands_2, operands_3);
+        self.write_jump(node.p(), label);
     }
 
     #[inline(always)]
-    pub unsafe fn output_jump_if_js_receiver(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+    pub unsafe fn output_jump_if_js_receiver(&self, label: Ptr<BytecodeLabel>, operands: i32) {
         // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
-        let mut node = Self::create_jump_if_js_receiver_node(this, operands);
-        Self::write_jump(this, &raw mut node, label);
+        let mut node = self.create_jump_if_js_receiver_node(operands);
+        self.write_jump(node.p(), label);
     }
 
     #[inline(always)]
-    pub unsafe fn output_jump_if_not_null(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+    pub unsafe fn output_jump_if_not_null(&self, label: Ptr<BytecodeLabel>, operands: i32) {
         // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
-        let mut node = Self::create_jump_if_not_null_node(this, operands);
-        Self::write_jump(this, &raw mut node, label);
+        let mut node = self.create_jump_if_not_null_node(operands);
+        self.write_jump(node.p(), label);
     }
 
     #[inline(always)]
-    pub unsafe fn output_jump_if_not_undefined(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+    pub unsafe fn output_jump_if_not_undefined(&self, label: Ptr<BytecodeLabel>, operands: i32) {
         // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
-        let mut node = Self::create_jump_if_not_undefined_node(this, operands);
-        Self::write_jump(this, &raw mut node, label);
+        let mut node = self.create_jump_if_not_undefined_node(operands);
+        self.write_jump(node.p(), label);
     }
 
     #[inline(always)]
-    pub unsafe fn output_jump_if_null(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+    pub unsafe fn output_jump_if_null(&self, label: Ptr<BytecodeLabel>, operands: i32) {
         // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
-        let mut node = Self::create_jump_if_null_node(this, operands);
-        Self::write_jump(this, &raw mut node, label);
+        let mut node = self.create_jump_if_null_node(operands);
+        self.write_jump(node.p(), label);
     }
 
     #[inline(always)]
-    pub unsafe fn output_jump_if_to_boolean_false(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+    pub unsafe fn output_jump_if_to_boolean_false(&self, label: Ptr<BytecodeLabel>, operands: i32) {
         // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
-        let mut node = Self::create_jump_if_to_boolean_false_node(this, operands);
-        Self::write_jump(this, &raw mut node, label);
+        let mut node = self.create_jump_if_to_boolean_false_node(operands);
+        self.write_jump(node.p(), label);
     }
 
     #[inline(always)]
-    pub unsafe fn output_jump_if_to_boolean_true(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+    pub unsafe fn output_jump_if_to_boolean_true(&self, label: Ptr<BytecodeLabel>, operands: i32) {
         // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
-        let mut node = Self::create_jump_if_to_boolean_true_node(this, operands);
-        Self::write_jump(this, &raw mut node, label);
+        let mut node = self.create_jump_if_to_boolean_true_node(operands);
+        self.write_jump(node.p(), label);
     }
 
     #[inline(always)]
-    pub unsafe fn output_jump_if_true(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+    pub unsafe fn output_jump_if_true(&self, label: Ptr<BytecodeLabel>, operands: i32) {
         // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
-        let mut node = Self::create_jump_if_true_node(this, operands);
-        Self::write_jump(this, &raw mut node, label);
+        let mut node = self.create_jump_if_true_node(operands);
+        self.write_jump(node.p(), label);
     }
 
     #[inline(always)]
-    pub unsafe fn output_jump_if_undefined(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+    pub unsafe fn output_jump_if_undefined(&self, label: Ptr<BytecodeLabel>, operands: i32) {
         // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
-        let mut node = Self::create_jump_if_undefined_node(this, operands);
-        Self::write_jump(this, &raw mut node, label);
+        let mut node = self.create_jump_if_undefined_node(operands);
+        self.write_jump(node.p(), label);
     }
 
     #[inline(always)]
-    pub unsafe fn output_jump_if_undefined_or_null(this: *mut Self, label: *mut BytecodeLabel, operands: i32) {
+    pub unsafe fn output_jump_if_undefined_or_null(&self, label: Ptr<BytecodeLabel>, operands: i32) {
         // DCHECK(Bytecodes::is_forward_jump(Bytecode::k##name));
-        let mut node = Self::create_jump_if_undefined_or_null_node(this, operands);
-        Self::write_jump(this, &raw mut node, label);
+        let mut node = self.create_jump_if_undefined_or_null_node(operands);
+        self.write_jump(node.p(), label);
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_constant(this: *mut Self, operands: usize) {
-        let mut node = Self::create_lda_constant_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_constant(&self, operands: usize) {
+        let mut node = self.create_lda_constant_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_context_slot(this: *mut Self, operands: Register, operands_2: i32, operands_3: i32) {
-        let mut node = Self::create_lda_context_slot_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_context_slot(&self, operands: Register, operands_2: i32, operands_3: i32) {
+        let mut node = self.create_lda_context_slot_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_context_slot_no_cell(
-        this: *mut Self,
-        operands: Register,
-        operands_2: i32,
-        operands_3: i32,
-    ) {
-        let mut node = Self::create_lda_context_slot_no_cell_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_context_slot_no_cell(&self, operands: Register, operands_2: i32, operands_3: i32) {
+        let mut node = self.create_lda_context_slot_no_cell_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_current_context_slot(this: *mut Self, operands: i32) {
-        let mut node = Self::create_lda_current_context_slot_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_current_context_slot(&self, operands: i32) {
+        let mut node = self.create_lda_current_context_slot_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_current_context_slot_no_cell(this: *mut Self, operands: i32) {
-        let mut node = Self::create_lda_current_context_slot_no_cell_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_current_context_slot_no_cell(&self, operands: i32) {
+        let mut node = self.create_lda_current_context_slot_no_cell_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_false(this: *mut Self) {
-        let mut node = Self::create_lda_false_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_false(&self) {
+        let mut node = self.create_lda_false_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_global(this: *mut Self, operands: usize, operands_2: i32) {
-        let mut node = Self::create_lda_global_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_global(&self, operands: usize, operands_2: i32) {
+        let mut node = self.create_lda_global_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_global_inside_typeof(this: *mut Self, operands: usize, operands_2: i32) {
-        let mut node = Self::create_lda_global_inside_typeof_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_global_inside_typeof(&self, operands: usize, operands_2: i32) {
+        let mut node = self.create_lda_global_inside_typeof_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_immutable_context_slot(
-        this: *mut Self,
-        operands: Register,
-        operands_2: i32,
-        operands_3: i32,
-    ) {
-        let mut node = Self::create_lda_immutable_context_slot_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_immutable_context_slot(&self, operands: Register, operands_2: i32, operands_3: i32) {
+        let mut node = self.create_lda_immutable_context_slot_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_immutable_current_context_slot(this: *mut Self, operands: i32) {
-        let mut node = Self::create_lda_immutable_current_context_slot_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_immutable_current_context_slot(&self, operands: i32) {
+        let mut node = self.create_lda_immutable_current_context_slot_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_lookup_context_slot(this: *mut Self, operands: usize, operands_2: i32, operands_3: i32) {
-        let mut node = Self::create_lda_lookup_context_slot_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_lookup_context_slot(&self, operands: usize, operands_2: i32, operands_3: i32) {
+        let mut node = self.create_lda_lookup_context_slot_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_lda_lookup_context_slot_inside_typeof(
-        this: *mut Self,
+        &self,
         operands: usize,
         operands_2: i32,
         operands_3: i32,
     ) {
-        let mut node = Self::create_lda_lookup_context_slot_inside_typeof_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_lda_lookup_context_slot_inside_typeof_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_lookup_context_slot_no_cell(
-        this: *mut Self,
-        operands: usize,
-        operands_2: i32,
-        operands_3: i32,
-    ) {
-        let mut node = Self::create_lda_lookup_context_slot_no_cell_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_lookup_context_slot_no_cell(&self, operands: usize, operands_2: i32, operands_3: i32) {
+        let mut node = self.create_lda_lookup_context_slot_no_cell_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_lda_lookup_context_slot_no_cell_inside_typeof(
-        this: *mut Self,
+        &self,
         operands: usize,
         operands_2: i32,
         operands_3: i32,
     ) {
-        let mut node =
-            Self::create_lda_lookup_context_slot_no_cell_inside_typeof_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_lda_lookup_context_slot_no_cell_inside_typeof_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_lookup_global_slot(this: *mut Self, operands: usize, operands_2: i32, operands_3: i32) {
-        let mut node = Self::create_lda_lookup_global_slot_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_lookup_global_slot(&self, operands: usize, operands_2: i32, operands_3: i32) {
+        let mut node = self.create_lda_lookup_global_slot_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_lda_lookup_global_slot_inside_typeof(
-        this: *mut Self,
+        &self,
         operands: usize,
         operands_2: i32,
         operands_3: i32,
     ) {
-        let mut node = Self::create_lda_lookup_global_slot_inside_typeof_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_lda_lookup_global_slot_inside_typeof_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_lookup_slot(this: *mut Self, operands: usize) {
-        let mut node = Self::create_lda_lookup_slot_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_lookup_slot(&self, operands: usize) {
+        let mut node = self.create_lda_lookup_slot_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_lookup_slot_inside_typeof(this: *mut Self, operands: usize) {
-        let mut node = Self::create_lda_lookup_slot_inside_typeof_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_lookup_slot_inside_typeof(&self, operands: usize) {
+        let mut node = self.create_lda_lookup_slot_inside_typeof_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_module_variable(this: *mut Self, operands: i32, operands_2: i32) {
-        let mut node = Self::create_lda_module_variable_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_module_variable(&self, operands: i32, operands_2: i32) {
+        let mut node = self.create_lda_module_variable_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_null(this: *mut Self) {
-        let mut node = Self::create_lda_null_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_null(&self) {
+        let mut node = self.create_lda_null_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_smi(this: *mut Self, operands: i32) {
-        let mut node = Self::create_lda_smi_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_smi(&self, operands: i32) {
+        let mut node = self.create_lda_smi_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_tdz_hole(this: *mut Self) {
-        let mut node = Self::create_lda_tdz_hole_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_tdz_hole(&self) {
+        let mut node = self.create_lda_tdz_hole_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_the_hole(this: *mut Self) {
-        let mut node = Self::create_lda_the_hole_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_the_hole(&self) {
+        let mut node = self.create_lda_the_hole_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_true(this: *mut Self) {
-        let mut node = Self::create_lda_true_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_true(&self) {
+        let mut node = self.create_lda_true_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_undefined(this: *mut Self) {
-        let mut node = Self::create_lda_undefined_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_undefined(&self) {
+        let mut node = self.create_lda_undefined_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_lda_zero(this: *mut Self) {
-        let mut node = Self::create_lda_zero_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_lda_zero(&self) {
+        let mut node = self.create_lda_zero_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_ldar(this: *mut Self, operands: Register) {
-        let mut node = Self::create_ldar_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_ldar(&self, operands: Register) {
+        let mut node = self.create_ldar_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_logical_not(this: *mut Self) {
-        let mut node = Self::create_logical_not_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_logical_not(&self) {
+        let mut node = self.create_logical_not_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_mod(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_mod_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_mod(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_mod_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_mod_smi(this: *mut Self, operands: i32, operands_2: i32) {
-        let mut node = Self::create_mod_smi_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_mod_smi(&self, operands: i32, operands_2: i32) {
+        let mut node = self.create_mod_smi_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_mov(this: *mut Self, operands: Register, operands_2: Register) {
-        let mut node = Self::create_mov_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_mov(&self, operands: Register, operands_2: Register) {
+        let mut node = self.create_mov_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_mul(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_mul_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_mul(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_mul_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_mul_smi(this: *mut Self, operands: i32, operands_2: i32) {
-        let mut node = Self::create_mul_smi_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_mul_smi(&self, operands: i32, operands_2: i32) {
+        let mut node = self.create_mul_smi_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_negate(this: *mut Self, operands: i32) {
-        let mut node = Self::create_negate_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_negate(&self, operands: i32) {
+        let mut node = self.create_negate_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_pop_context(this: *mut Self, operands: Register) {
-        let mut node = Self::create_pop_context_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_pop_context(&self, operands: Register) {
+        let mut node = self.create_pop_context_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_push_context(this: *mut Self, operands: Register) {
-        let mut node = Self::create_push_context_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_push_context(&self, operands: Register) {
+        let mut node = self.create_push_context_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_re_throw(this: *mut Self) {
-        let mut node = Self::create_re_throw_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_re_throw(&self) {
+        let mut node = self.create_re_throw_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_resume_generator(
-        this: *mut Self,
-        operands: Register,
-        operands_2: RegisterList,
-        operands_3: i32,
-    ) {
-        let mut node = Self::create_resume_generator_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_resume_generator(&self, operands: Register, operands_2: RegisterList, operands_3: i32) {
+        let mut node = self.create_resume_generator_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_return(this: *mut Self) {
-        let mut node = Self::create_return_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_return(&self) {
+        let mut node = self.create_return_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_set_keyed_property(
-        this: *mut Self,
-        operands: Register,
-        operands_2: Register,
-        operands_3: i32,
-    ) {
-        let mut node = Self::create_set_keyed_property_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_set_keyed_property(&self, operands: Register, operands_2: Register, operands_3: i32) {
+        let mut node = self.create_set_keyed_property_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_set_named_property(this: *mut Self, operands: Register, operands_2: usize, operands_3: i32) {
-        let mut node = Self::create_set_named_property_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_set_named_property(&self, operands: Register, operands_2: usize, operands_3: i32) {
+        let mut node = self.create_set_named_property_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_set_pending_message(this: *mut Self) {
-        let mut node = Self::create_set_pending_message_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_set_pending_message(&self) {
+        let mut node = self.create_set_pending_message_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_set_private_field(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: i32,
         operands_3: i32,
         operands_4: Register,
         operands_5: i32,
     ) {
-        let mut node =
-            Self::create_set_private_field_node(this, operands, operands_2, operands_3, operands_4, operands_5);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_set_private_field_node(operands, operands_2, operands_3, operands_4, operands_5);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_set_prototype_properties(this: *mut Self, operands: usize, operands_2: usize) {
-        let mut node = Self::create_set_prototype_properties_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_set_prototype_properties(&self, operands: usize, operands_2: usize) {
+        let mut node = self.create_set_prototype_properties_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_shift_left(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_shift_left_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_shift_left(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_shift_left_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_shift_left_smi(this: *mut Self, operands: i32, operands_2: i32) {
-        let mut node = Self::create_shift_left_smi_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_shift_left_smi(&self, operands: i32, operands_2: i32) {
+        let mut node = self.create_shift_left_smi_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_shift_right(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_shift_right_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_shift_right(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_shift_right_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_shift_right_logical(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_shift_right_logical_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_shift_right_logical(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_shift_right_logical_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_shift_right_logical_smi(this: *mut Self, operands: i32, operands_2: i32) {
-        let mut node = Self::create_shift_right_logical_smi_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_shift_right_logical_smi(&self, operands: i32, operands_2: i32) {
+        let mut node = self.create_shift_right_logical_smi_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_shift_right_smi(this: *mut Self, operands: i32, operands_2: i32) {
-        let mut node = Self::create_shift_right_smi_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_shift_right_smi(&self, operands: i32, operands_2: i32) {
+        let mut node = self.create_shift_right_smi_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_sta_context_slot(this: *mut Self, operands: Register, operands_2: i32, operands_3: i32) {
-        let mut node = Self::create_sta_context_slot_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_sta_context_slot(&self, operands: Register, operands_2: i32, operands_3: i32) {
+        let mut node = self.create_sta_context_slot_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_sta_context_slot_no_cell(
-        this: *mut Self,
-        operands: Register,
-        operands_2: i32,
-        operands_3: i32,
-    ) {
-        let mut node = Self::create_sta_context_slot_no_cell_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_sta_context_slot_no_cell(&self, operands: Register, operands_2: i32, operands_3: i32) {
+        let mut node = self.create_sta_context_slot_no_cell_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_sta_current_context_slot(this: *mut Self, operands: i32) {
-        let mut node = Self::create_sta_current_context_slot_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_sta_current_context_slot(&self, operands: i32) {
+        let mut node = self.create_sta_current_context_slot_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_sta_current_context_slot_no_cell(this: *mut Self, operands: i32) {
-        let mut node = Self::create_sta_current_context_slot_no_cell_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_sta_current_context_slot_no_cell(&self, operands: i32) {
+        let mut node = self.create_sta_current_context_slot_no_cell_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_sta_global(this: *mut Self, operands: usize, operands_2: i32) {
-        let mut node = Self::create_sta_global_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_sta_global(&self, operands: usize, operands_2: i32) {
+        let mut node = self.create_sta_global_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_sta_in_array_literal(
-        this: *mut Self,
-        operands: Register,
-        operands_2: Register,
-        operands_3: i32,
-    ) {
-        let mut node = Self::create_sta_in_array_literal_node(this, operands, operands_2, operands_3);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_sta_in_array_literal(&self, operands: Register, operands_2: Register, operands_3: i32) {
+        let mut node = self.create_sta_in_array_literal_node(operands, operands_2, operands_3);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_sta_lookup_slot(this: *mut Self, operands: usize, operands_2: u8) {
-        let mut node = Self::create_sta_lookup_slot_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_sta_lookup_slot(&self, operands: usize, operands_2: u8) {
+        let mut node = self.create_sta_lookup_slot_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_sta_module_variable(this: *mut Self, operands: i32, operands_2: i32) {
-        let mut node = Self::create_sta_module_variable_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_sta_module_variable(&self, operands: i32, operands_2: i32) {
+        let mut node = self.create_sta_module_variable_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_sub(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_sub_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_sub(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_sub_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_sub_smi(this: *mut Self, operands: i32, operands_2: i32) {
-        let mut node = Self::create_sub_smi_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_sub_smi(&self, operands: i32, operands_2: i32) {
+        let mut node = self.create_sub_smi_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
     pub unsafe fn output_suspend_generator(
-        this: *mut Self,
+        &self,
         operands: Register,
         operands_2: RegisterList,
         operands_3: i32,
         operands_4: i32,
     ) {
-        let mut node = Self::create_suspend_generator_node(this, operands, operands_2, operands_3, operands_4);
-        Self::write(this, &raw mut node);
+        let mut node = self.create_suspend_generator_node(operands, operands_2, operands_3, operands_4);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_test_equal(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_test_equal_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_test_equal(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_test_equal_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_test_equal_strict(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_test_equal_strict_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_test_equal_strict(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_test_equal_strict_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_test_greater_than(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_test_greater_than_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_test_greater_than(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_test_greater_than_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_test_greater_than_or_equal(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_test_greater_than_or_equal_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_test_greater_than_or_equal(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_test_greater_than_or_equal_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_test_in(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_test_in_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_test_in(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_test_in_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_test_instance_of(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_test_instance_of_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_test_instance_of(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_test_instance_of_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_test_less_than(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_test_less_than_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_test_less_than(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_test_less_than_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_test_less_than_or_equal(this: *mut Self, operands: Register, operands_2: i32) {
-        let mut node = Self::create_test_less_than_or_equal_node(this, operands, operands_2);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_test_less_than_or_equal(&self, operands: Register, operands_2: i32) {
+        let mut node = self.create_test_less_than_or_equal_node(operands, operands_2);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_test_null(this: *mut Self) {
-        let mut node = Self::create_test_null_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_test_null(&self) {
+        let mut node = self.create_test_null_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_test_reference_equal(this: *mut Self, operands: Register) {
-        let mut node = Self::create_test_reference_equal_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_test_reference_equal(&self, operands: Register) {
+        let mut node = self.create_test_reference_equal_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_test_type_of(this: *mut Self, operands: u8) {
-        let mut node = Self::create_test_type_of_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_test_type_of(&self, operands: u8) {
+        let mut node = self.create_test_type_of_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_test_undefined(this: *mut Self) {
-        let mut node = Self::create_test_undefined_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_test_undefined(&self) {
+        let mut node = self.create_test_undefined_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_test_undetectable(this: *mut Self) {
-        let mut node = Self::create_test_undetectable_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_test_undetectable(&self) {
+        let mut node = self.create_test_undetectable_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_throw(this: *mut Self) {
-        let mut node = Self::create_throw_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_throw(&self) {
+        let mut node = self.create_throw_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_throw_if_not_super_constructor(this: *mut Self, operands: Register) {
-        let mut node = Self::create_throw_if_not_super_constructor_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_throw_if_not_super_constructor(&self, operands: Register) {
+        let mut node = self.create_throw_if_not_super_constructor_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_throw_reference_error_if_tdz_hole(this: *mut Self, operands: usize) {
-        let mut node = Self::create_throw_reference_error_if_tdz_hole_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_throw_reference_error_if_tdz_hole(&self, operands: usize) {
+        let mut node = self.create_throw_reference_error_if_tdz_hole_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_throw_super_already_called_if_not_tdz_hole(this: *mut Self) {
-        let mut node = Self::create_throw_super_already_called_if_not_tdz_hole_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_throw_super_already_called_if_not_tdz_hole(&self) {
+        let mut node = self.create_throw_super_already_called_if_not_tdz_hole_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_throw_super_not_called_if_tdz_hole(this: *mut Self) {
-        let mut node = Self::create_throw_super_not_called_if_tdz_hole_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_throw_super_not_called_if_tdz_hole(&self) {
+        let mut node = self.create_throw_super_not_called_if_tdz_hole_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_to_boolean(this: *mut Self) {
-        let mut node = Self::create_to_boolean_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_to_boolean(&self) {
+        let mut node = self.create_to_boolean_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_to_boolean_logical_not(this: *mut Self) {
-        let mut node = Self::create_to_boolean_logical_not_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_to_boolean_logical_not(&self) {
+        let mut node = self.create_to_boolean_logical_not_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_to_name(this: *mut Self) {
-        let mut node = Self::create_to_name_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_to_name(&self) {
+        let mut node = self.create_to_name_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_to_number(this: *mut Self, operands: i32) {
-        let mut node = Self::create_to_number_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_to_number(&self, operands: i32) {
+        let mut node = self.create_to_number_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_to_numeric(this: *mut Self, operands: i32) {
-        let mut node = Self::create_to_numeric_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_to_numeric(&self, operands: i32) {
+        let mut node = self.create_to_numeric_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_to_object(this: *mut Self, operands: Register) {
-        let mut node = Self::create_to_object_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_to_object(&self, operands: Register) {
+        let mut node = self.create_to_object_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_to_string(this: *mut Self) {
-        let mut node = Self::create_to_string_node(this);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_to_string(&self) {
+        let mut node = self.create_to_string_node();
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_type_of(this: *mut Self, operands: i32) {
-        let mut node = Self::create_type_of_node(this, operands);
-        Self::write(this, &raw mut node);
+    pub unsafe fn output_type_of(&self, operands: i32) {
+        let mut node = self.create_type_of_node(operands);
+        Self::write(self.p().raw(), node.p().raw());
     }
 
     #[inline(always)]
-    pub unsafe fn output_jump_loop(
-        this: *mut Self,
-        loop_header: *mut BytecodeLoopHeader,
-        loop_depth: i32,
-        feedback_slot: i32,
-    ) {
-        let mut node = Self::create_jump_loop_node(this, 0, loop_depth, feedback_slot);
-        Self::write_jump_loop(this, &raw mut node, loop_header);
+    pub unsafe fn output_jump_loop(&self, loop_header: Ptr<BytecodeLoopHeader>, loop_depth: i32, feedback_slot: i32) {
+        let mut node = self.create_jump_loop_node(0, loop_depth, feedback_slot);
+        self.write_jump_loop(node.p(), loop_header);
     }
 
     #[inline(always)]
-    pub unsafe fn output_switch_on_smi_no_feedback(this: *mut Self, jump_table: *mut BytecodeJumpTable) {
-        let mut node = Self::create_switch_on_smi_no_feedback_node(
-            this,
-            BytecodeJumpTable::constant_pool_index(jump_table),
-            BytecodeJumpTable::size(jump_table),
-            BytecodeJumpTable::case_value_base(jump_table),
+    pub unsafe fn output_switch_on_smi_no_feedback(&self, jump_table: Ptr<BytecodeJumpTable>) {
+        let mut node = self.create_switch_on_smi_no_feedback_node(
+            jump_table.constant_pool_index(),
+            jump_table.size(),
+            jump_table.case_value_base(),
         );
-        Self::write_switch(this, &raw mut node, jump_table);
+        self.write_switch(node.p(), jump_table);
     }
 
     /// Operators (register holds the lhs value, accumulator holds the rhs value).
     /// Type feedback will be recorded in the |feedback_slot|
-    pub unsafe fn binary_operation(this: *mut Self, op: TokenValue, reg: Register, feedback_slot: i32) -> *mut Self {
+    pub unsafe fn binary_operation(&self, op: TokenValue, reg: Register, feedback_slot: i32) -> Ptr<Self> {
         // feedback is embedded into bytecode array for binary operations
         rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
         match op {
             TokenValue::Add => {
-                Self::output_add(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_add(reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Sub => {
-                Self::output_sub(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_sub(reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Mul => {
-                Self::output_mul(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_mul(reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Div => {
-                Self::output_div(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_div(reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Mod => {
-                Self::output_mod(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_mod(reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Exp => {
-                Self::output_exp(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_exp(reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::BitOr => {
-                Self::output_bitwise_or(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_bitwise_or(reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::BitXor => {
-                Self::output_bitwise_xor(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_bitwise_xor(reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::BitAnd => {
-                Self::output_bitwise_and(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_bitwise_and(reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Shl => {
-                Self::output_shift_left(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_shift_left(reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Sar => {
-                Self::output_shift_right(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_shift_right(reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Shr => {
-                Self::output_shift_right_logical(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_shift_right_logical(reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             _ => {
                 unreachable!();
             }
         }
-        this
+        self.p()
     }
 
     pub unsafe fn add_string_constant_internalize(
-        this: *mut Self,
+        &self,
         op: TokenValue,
         reg: Register,
         feedback_slot: i32,
         as_variant: AddStringConstantAndInternalizeVariant,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         rt::dcheck!(matches!(op, TokenValue::Add));
-        Self::output_add_string_constant_internalize(this, reg, feedback_slot, as_variant as u8);
-        this
+        self.output_add_string_constant_internalize(reg, feedback_slot, as_variant as u8);
+        self.p()
     }
 
     /// Same as above, but lhs in the accumulator and rhs in |literal|.
     pub unsafe fn binary_operation_smi_literal(
-        this: *mut Self,
+        &self,
         op: TokenValue,
         literal: TaggedSmi,
         feedback_slot: i32,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
         match op {
             TokenValue::Add => {
-                Self::output_add_smi(this, literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_add_smi(literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Sub => {
-                Self::output_sub_smi(this, literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_sub_smi(literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Mul => {
-                Self::output_mul_smi(this, literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_mul_smi(literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Div => {
-                Self::output_div_smi(this, literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_div_smi(literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Mod => {
-                Self::output_mod_smi(this, literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_mod_smi(literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Exp => {
-                Self::output_exp_smi(this, literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_exp_smi(literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::BitOr => {
-                Self::output_bitwise_or_smi(this, literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_bitwise_or_smi(literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::BitXor => {
-                Self::output_bitwise_xor_smi(this, literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_bitwise_xor_smi(literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::BitAnd => {
-                Self::output_bitwise_and_smi(this, literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_bitwise_and_smi(literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Shl => {
-                Self::output_shift_left_smi(this, literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_shift_left_smi(literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Sar => {
-                Self::output_shift_right_smi(this, literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_shift_right_smi(literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Shr => {
-                Self::output_shift_right_logical_smi(this, literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_shift_right_logical_smi(literal.value(), UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             _ => {
                 unreachable!();
             }
         }
-        this
+        self.p()
     }
 
     /// Unary and Count Operators (value stored in accumulator).
     /// Type feedback will be recorded in the |feedback_slot|
-    pub unsafe fn unary_operation(this: *mut Self, op: TokenValue, feedback_slot: i32) -> *mut Self {
+    pub unsafe fn unary_operation(&self, op: TokenValue, feedback_slot: i32) -> Ptr<Self> {
         match op {
             TokenValue::Inc => {
                 rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
-                Self::output_inc(this, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_inc(UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Dec => {
                 rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
-                Self::output_dec(this, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_dec(UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::Add => {
-                Self::output_to_number(this, feedback_slot);
+                self.output_to_number(feedback_slot);
             }
             TokenValue::Sub => {
                 rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
-                Self::output_negate(this, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_negate(UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::BitNot => {
                 rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
-                Self::output_bitwise_not(this, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_bitwise_not(UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             _ => {
                 unreachable!();
             }
         }
-        this
+        self.p()
     }
 
     /// Unary Operators.
-    pub unsafe fn logical_not(this: *mut Self, mode: ToBooleanMode) -> *mut Self {
+    pub unsafe fn logical_not(&self, mode: ToBooleanMode) -> Ptr<Self> {
         if matches!(mode, ToBooleanMode::AlreadyBoolean) {
-            Self::output_logical_not(this);
+            self.output_logical_not();
         } else {
             rt::dcheck!(matches!(mode, ToBooleanMode::ConvertToBoolean));
-            Self::output_to_boolean_logical_not(this);
+            self.output_to_boolean_logical_not();
         }
-        this
+        self.p()
     }
 
-    pub unsafe fn type_of(this: *mut Self, feedback_slot: i32) -> *mut Self {
-        Self::output_type_of(this, feedback_slot);
-        this
+    pub unsafe fn type_of(&self, feedback_slot: i32) -> Ptr<Self> {
+        self.output_type_of(feedback_slot);
+        self.p()
     }
 
     /// Expects a heap object in the accumulator. Returns its super constructor in
     /// the register |out| if it passes the IsConstructor test. Otherwise, it
     /// throws a type_error exception.
-    pub unsafe fn get_super_constructor(this: *mut Self, out: Register) -> *mut Self {
-        Self::output_get_super_constructor(this, out);
-        this
+    pub unsafe fn get_super_constructor(&self, out: Register) -> Ptr<Self> {
+        self.output_get_super_constructor(out);
+        self.p()
     }
 
     pub unsafe fn find_non_default_constructor_or_construct(
-        this: *mut Self,
+        &self,
         this_function: Register,
         new_target: Register,
         output: RegisterList,
-    ) -> *mut Self {
-        Self::output_find_non_default_constructor_or_construct(this, this_function, new_target, output);
-        this
+    ) -> Ptr<Self> {
+        self.output_find_non_default_constructor_or_construct(this_function, new_target, output);
+        self.p()
     }
 
     /// Tests.
-    pub unsafe fn compare_operation(this: *mut Self, op: TokenValue, reg: Register, feedback_slot: i32) -> *mut Self {
+    pub unsafe fn compare_operation(&self, op: TokenValue, reg: Register, feedback_slot: i32) -> Ptr<Self> {
         match op {
             TokenValue::Eq => {
                 rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
-                Self::output_test_equal(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_test_equal(reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::EqStrict => {
                 // feedback is embedded into bytecode array for strict equal
                 rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
-                Self::output_test_equal_strict(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_test_equal_strict(reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::LessThan => {
                 rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
-                Self::output_test_less_than(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_test_less_than(reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::GreaterThan => {
                 rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
-                Self::output_test_greater_than(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_test_greater_than(reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::LessThanEq => {
                 rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
-                Self::output_test_less_than_or_equal(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_test_less_than_or_equal(reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::GreaterThanEq => {
                 rt::dcheck!(feedback_slot == FEEDBACK_IS_EMBEDDED);
-                Self::output_test_greater_than_or_equal(this, reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
+                self.output_test_greater_than_or_equal(reg, UNINITIALIZED_EMBEDDED_FEEDBACK);
             }
             TokenValue::InstanceOf => {
-                Self::output_test_instance_of(this, reg, feedback_slot);
+                self.output_test_instance_of(reg, feedback_slot);
             }
             TokenValue::In => {
-                Self::output_test_in(this, reg, feedback_slot);
+                self.output_test_in(reg, feedback_slot);
             }
             _ => {
                 unreachable!();
             }
         }
-        this
+        self.p()
     }
 
-    pub unsafe fn compare_reference(this: *mut Self, reg: Register) -> *mut Self {
-        Self::output_test_reference_equal(this, reg);
-        this
+    pub unsafe fn compare_reference(&self, reg: Register) -> Ptr<Self> {
+        self.output_test_reference_equal(reg);
+        self.p()
     }
 
-    pub unsafe fn compare_undetectable(this: *mut Self) -> *mut Self {
-        Self::output_test_undetectable(this);
-        this
+    pub unsafe fn compare_undetectable(&self) -> Ptr<Self> {
+        self.output_test_undetectable();
+        self.p()
     }
 
-    pub unsafe fn compare_undefined(this: *mut Self) -> *mut Self {
-        Self::output_test_undefined(this);
-        this
+    pub unsafe fn compare_undefined(&self) -> Ptr<Self> {
+        self.output_test_undefined();
+        self.p()
     }
 
-    pub unsafe fn compare_null(this: *mut Self) -> *mut Self {
-        Self::output_test_null(this);
-        this
+    pub unsafe fn compare_null(&self) -> Ptr<Self> {
+        self.output_test_null();
+        self.p()
     }
 
-    pub unsafe fn compare_nil(this: *mut Self, op: TokenValue, nil: NilValue) -> *mut Self {
+    pub unsafe fn compare_nil(&self, op: TokenValue, nil: NilValue) -> Ptr<Self> {
         if matches!(op, TokenValue::Eq) {
-            Self::compare_undetectable(this)
+            self.compare_undetectable()
         } else if matches!(nil, NilValue::UndefinedValue) {
-            Self::compare_undefined(this)
+            self.compare_undefined()
         } else {
-            Self::compare_null(this)
+            self.compare_null()
         }
     }
 
-    pub unsafe fn compare_type_of(this: *mut Self, literal_flag: LiteralFlag) -> *mut Self {
+    pub unsafe fn compare_type_of(&self, literal_flag: LiteralFlag) -> Ptr<Self> {
         rt::dcheck!(!matches!(literal_flag, LiteralFlag::Other));
-        Self::output_test_type_of(this, TestTypeOfFlags::encode(literal_flag));
-        this
+        self.output_test_type_of(TestTypeOfFlags::encode(literal_flag));
+        self.p()
     }
 
     /// Constant loads to accumulator.
-    pub unsafe fn load_constant_pool_entry(this: *mut Self, entry: usize) -> *mut Self {
-        Self::output_lda_constant(this, entry);
-        this
+    pub unsafe fn load_constant_pool_entry(&self, entry: usize) -> Ptr<Self> {
+        self.output_lda_constant(entry);
+        self.p()
     }
 
-    pub unsafe fn load_literal(this: *mut Self, smi: TaggedSmi) -> *mut Self {
+    pub unsafe fn load_literal(&self, smi: TaggedSmi) -> Ptr<Self> {
         let raw_smi = smi.value();
         if raw_smi == 0 {
-            Self::output_lda_zero(this);
+            self.output_lda_zero();
         } else {
-            Self::output_lda_smi(this, raw_smi);
+            self.output_lda_smi(raw_smi);
         }
-        this
+        self.p()
     }
 
-    pub unsafe fn load_literal_f64(this: *mut Self, value: f64) -> *mut Self {
+    pub unsafe fn load_literal_f64(&self, value: f64) -> Ptr<Self> {
         // If we can encode the value as a Smi, we should.
         let mut smi: i32 = 0;
-        if double_to_smi_integer(value, &raw mut smi) {
-            Self::load_literal(this, Smi::from_int(smi));
+        if double_to_smi_integer(value, smi.p()) {
+            self.load_literal(Smi::from_int(smi));
         } else {
-            let entry = Self::get_constant_pool_entry_f64(this, value);
-            Self::output_lda_constant(this, entry);
+            let entry = self.get_constant_pool_entry_f64(value);
+            self.output_lda_constant(entry);
         }
-        this
+        self.p()
     }
 
-    pub unsafe fn load_literal_ast_raw_string(this: *mut Self, raw_string: *const AstRawString) -> *mut Self {
-        let entry = Self::get_constant_pool_entry(this, raw_string);
-        Self::output_lda_constant(this, entry);
-        this
+    pub unsafe fn load_literal_ast_raw_string(&self, raw_string: Ptr<AstRawString>) -> Ptr<Self> {
+        let entry = self.get_constant_pool_entry(raw_string);
+        self.output_lda_constant(entry);
+        self.p()
     }
 
-    pub unsafe fn load_literal_ast_cons_string(this: *mut Self, cons_string: *const AstConsString) -> *mut Self {
-        let entry = Self::get_constant_pool_entry_ast_cons_string(this, cons_string);
-        Self::output_lda_constant(this, entry);
-        this
+    pub unsafe fn load_literal_ast_cons_string(&self, cons_string: Ptr<AstConsString>) -> Ptr<Self> {
+        let entry = self.get_constant_pool_entry_ast_cons_string(cons_string);
+        self.output_lda_constant(entry);
+        self.p()
     }
 
-    pub unsafe fn load_literal_scope(this: *mut Self, scope: *const Scope) -> *mut Self {
-        let entry = Self::get_constant_pool_entry_scope(this, scope);
-        Self::output_lda_constant(this, entry);
-        this
+    pub unsafe fn load_literal_scope(&self, scope: Ptr<Scope>) -> Ptr<Self> {
+        let entry = self.get_constant_pool_entry_scope(scope);
+        self.output_lda_constant(entry);
+        self.p()
     }
 
-    pub unsafe fn load_literal_ast_bigint(this: *mut Self, bigint: AstBigInt) -> *mut Self {
-        let entry = Self::get_constant_pool_entry_ast_bigint(this, bigint);
-        Self::output_lda_constant(this, entry);
-        this
+    pub unsafe fn load_literal_ast_bigint(&self, bigint: AstBigInt) -> Ptr<Self> {
+        let entry = self.get_constant_pool_entry_ast_bigint(bigint);
+        self.output_lda_constant(entry);
+        self.p()
     }
 
-    pub unsafe fn load_undefined(this: *mut Self) -> *mut Self {
-        Self::output_lda_undefined(this);
-        this
+    pub unsafe fn load_undefined(&self) -> Ptr<Self> {
+        self.output_lda_undefined();
+        self.p()
     }
 
-    pub unsafe fn load_null(this: *mut Self) -> *mut Self {
-        Self::output_lda_null(this);
-        this
+    pub unsafe fn load_null(&self) -> Ptr<Self> {
+        self.output_lda_null();
+        self.p()
     }
 
-    pub unsafe fn load_the_hole(this: *mut Self) -> *mut Self {
-        Self::output_lda_the_hole(this);
-        this
+    pub unsafe fn load_the_hole(&self) -> Ptr<Self> {
+        self.output_lda_the_hole();
+        self.p()
     }
 
-    pub unsafe fn load_tdz_hole(this: *mut Self) -> *mut Self {
-        Self::output_lda_tdz_hole(this);
-        this
+    pub unsafe fn load_tdz_hole(&self) -> Ptr<Self> {
+        self.output_lda_tdz_hole();
+        self.p()
     }
 
-    pub unsafe fn load_true(this: *mut Self) -> *mut Self {
-        Self::output_lda_true(this);
-        this
+    pub unsafe fn load_true(&self) -> Ptr<Self> {
+        self.output_lda_true();
+        self.p()
     }
 
-    pub unsafe fn load_false(this: *mut Self) -> *mut Self {
-        Self::output_lda_false(this);
-        this
+    pub unsafe fn load_false(&self) -> Ptr<Self> {
+        self.output_lda_false();
+        self.p()
     }
 
-    pub unsafe fn load_boolean(this: *mut Self, value: bool) -> *mut Self {
-        if value { Self::load_true(this) } else { Self::load_false(this) }
+    pub unsafe fn load_boolean(&self, value: bool) -> Ptr<Self> {
+        if value { self.load_true() } else { self.load_false() }
     }
 
     /// Register-accumulator transfers.
-    pub unsafe fn load_accumulator_with_register(this: *mut Self, reg: Register) -> *mut Self {
-        if !(*this).register_optimizer.is_null() {
+    pub unsafe fn load_accumulator_with_register(&self, reg: Register) -> Ptr<Self> {
+        if !self.register_optimizer.is_null() {
             // Defer source info so that if we elide the bytecode transfer, we attach
             // the source info to a subsequent bytecode if it exists.
             {
                 let mut t = rt::room!(BytecodeSourceInfo);
-                Self::current_source_position(&raw mut t, this, Bytecode::Ldar);
-                Self::set_deferred_source_info(this, &raw mut t);
+                self.set_deferred_source_info({
+                    self.current_source_position(t.p(), Bytecode::Ldar);
+                    t.p()
+                });
             }
-            BytecodeRegisterOptimizer::do_ldar((*this).register_optimizer, reg);
+            self.register_optimizer.do_ldar(reg);
         } else {
-            Self::output_ldar(this, reg);
+            self.output_ldar(reg);
         }
-        this
+        self.p()
     }
 
-    pub unsafe fn store_accumulator_in_register(this: *mut Self, reg: Register) -> *mut Self {
-        if !(*this).register_optimizer.is_null() {
+    pub unsafe fn store_accumulator_in_register(&self, reg: Register) -> Ptr<Self> {
+        if !self.register_optimizer.is_null() {
             // Defer source info so that if we elide the bytecode transfer, we attach
             // the source info to a subsequent bytecode if it exists.
             {
                 let mut t = rt::room!(BytecodeSourceInfo);
-                Self::current_source_position(&raw mut t, this, Bytecode::Star);
-                Self::set_deferred_source_info(this, &raw mut t);
+                self.set_deferred_source_info({
+                    self.current_source_position(t.p(), Bytecode::Star);
+                    t.p()
+                });
             }
-            BytecodeRegisterOptimizer::do_star((*this).register_optimizer, reg);
+            self.register_optimizer.do_star(reg);
         } else {
-            Self::output_star_raw(this, reg);
+            self.output_star_raw(reg);
         }
-        this
+        self.p()
     }
 
     /// Register-register transfer.
-    pub unsafe fn move_register(this: *mut Self, from: Register, to: Register) -> *mut Self {
+    pub unsafe fn move_register(&self, from: Register, to: Register) -> Ptr<Self> {
         rt::dcheck!(from.ne(to));
-        if !(*this).register_optimizer.is_null() {
+        if !self.register_optimizer.is_null() {
             // Defer source info so that if we elide the bytecode transfer, we attach
             // the source info to a subsequent bytecode if it exists.
             {
                 let mut t = rt::room!(BytecodeSourceInfo);
-                Self::current_source_position(&raw mut t, this, Bytecode::Mov);
-                Self::set_deferred_source_info(this, &raw mut t);
+                self.set_deferred_source_info({
+                    self.current_source_position(t.p(), Bytecode::Mov);
+                    t.p()
+                });
             }
-            BytecodeRegisterOptimizer::do_mov((*this).register_optimizer, from, to);
+            self.register_optimizer.do_mov(from, to);
         } else {
-            Self::output_mov(this, from, to);
+            self.output_mov(from, to);
         }
-        this
+        self.p()
     }
 
     /// Merges the boilerplate definition at index_obj into the prototype of the
     /// function object in accumulator
-    pub unsafe fn set_prototype_properties(this: *mut Self, index_obj: usize, slot: usize) -> *mut Self {
-        Self::output_set_prototype_properties(this, index_obj, slot);
-        this
+    pub unsafe fn set_prototype_properties(&self, index_obj: usize, slot: usize) -> Ptr<Self> {
+        self.output_set_prototype_properties(index_obj, slot);
+        self.p()
     }
 
     /// Global loads to the accumulator and stores from the accumulator.
     pub unsafe fn load_global(
-        this: *mut Self,
-        name: *const AstRawString,
+        &self,
+        name: Ptr<AstRawString>,
         feedback_slot: i32,
         typeof_mode: TypeofMode,
-    ) -> *mut Self {
-        let name_index = Self::get_constant_pool_entry(this, name);
+    ) -> Ptr<Self> {
+        let name_index = self.get_constant_pool_entry(name);
         // Ensure that typeof mode is in sync with the IC slot kind.
         // DCHECK_EQ(GetTypeofModeFromSlotKind(feedback_vector_spec()->get_kind(FeedbackVector::ToSlot(feedback_slot))),
         //     typeof_mode);
         match typeof_mode {
             TypeofMode::Inside => {
-                Self::output_lda_global_inside_typeof(this, name_index, feedback_slot);
+                self.output_lda_global_inside_typeof(name_index, feedback_slot);
             }
             TypeofMode::NotInside => {
-                Self::output_lda_global(this, name_index, feedback_slot);
+                self.output_lda_global(name_index, feedback_slot);
             }
         }
-        this
+        self.p()
     }
 
-    pub unsafe fn store_global(this: *mut Self, name: *const AstRawString, feedback_slot: i32) -> *mut Self {
-        let name_index = Self::get_constant_pool_entry(this, name);
-        Self::output_sta_global(this, name_index, feedback_slot);
-        this
+    pub unsafe fn store_global(&self, name: Ptr<AstRawString>, feedback_slot: i32) -> Ptr<Self> {
+        let name_index = self.get_constant_pool_entry(name);
+        self.output_sta_global(name_index, feedback_slot);
+        self.p()
     }
 
     /// Load the object at |variable| at |depth| in the context chain starting
     /// with |context| into the accumulator.
-    pub unsafe fn load_context_slot(
-        this: *mut Self,
-        context: Register,
-        variable: *mut Variable,
-        depth: i32,
-    ) -> *mut Self {
-        let slot_index = Variable::index(variable);
-        if matches!(Variable::maybe_assigned(variable), MaybeAssignedFlag::NotAssigned) {
+    pub unsafe fn load_context_slot(&self, context: Register, variable: Ptr<Variable>, depth: i32) -> Ptr<Self> {
+        let slot_index = variable.index();
+        if matches!(variable.maybe_assigned(), MaybeAssignedFlag::NotAssigned) {
             if context.is_current_context() && depth == 0 {
-                Self::output_lda_immutable_current_context_slot(this, slot_index);
+                self.output_lda_immutable_current_context_slot(slot_index);
             } else {
-                Self::output_lda_immutable_context_slot(this, context, slot_index, depth);
+                self.output_lda_immutable_context_slot(context, slot_index, depth);
             }
-        } else if Scope::has_context_cells(Variable::scope(variable)) {
-            rt::dcheck!(!matches!(Variable::mode(variable), VariableMode::Const));
+        } else if variable.scope().has_context_cells() {
+            rt::dcheck!(!matches!(variable.mode(), VariableMode::Const));
             if context.is_current_context() && depth == 0 {
-                Self::output_lda_current_context_slot(this, slot_index);
+                self.output_lda_current_context_slot(slot_index);
             } else {
-                Self::output_lda_context_slot(this, context, slot_index, depth);
+                self.output_lda_context_slot(context, slot_index, depth);
             }
         } else if context.is_current_context() && depth == 0 {
-            Self::output_lda_current_context_slot_no_cell(this, slot_index);
+            self.output_lda_current_context_slot_no_cell(slot_index);
         } else {
-            Self::output_lda_context_slot_no_cell(this, context, slot_index, depth);
+            self.output_lda_context_slot_no_cell(context, slot_index, depth);
         }
-        this
+        self.p()
     }
 
     /// Stores the object in the accumulator into |variable| at |depth| in the
     /// context chain starting with |context|.
-    pub unsafe fn store_context_slot(
-        this: *mut Self,
-        context: Register,
-        variable: *mut Variable,
-        depth: i32,
-    ) -> *mut Self {
-        let slot_index = Variable::index(variable);
-        if !matches!(Variable::maybe_assigned(variable), MaybeAssignedFlag::NotAssigned)
-            && Scope::has_context_cells(Variable::scope(variable))
+    pub unsafe fn store_context_slot(&self, context: Register, variable: Ptr<Variable>, depth: i32) -> Ptr<Self> {
+        let slot_index = variable.index();
+        if !matches!(variable.maybe_assigned(), MaybeAssignedFlag::NotAssigned) && variable.scope().has_context_cells()
         {
-            rt::dcheck!(!matches!(Variable::mode(variable), VariableMode::Const));
+            rt::dcheck!(!matches!(variable.mode(), VariableMode::Const));
             if context.is_current_context() && depth == 0 {
-                Self::output_sta_current_context_slot(this, slot_index);
+                self.output_sta_current_context_slot(slot_index);
             } else {
-                Self::output_sta_context_slot(this, context, slot_index, depth);
+                self.output_sta_context_slot(context, slot_index, depth);
             }
         } else if context.is_current_context() && depth == 0 {
-            Self::output_sta_current_context_slot_no_cell(this, slot_index);
+            self.output_sta_current_context_slot_no_cell(slot_index);
         } else {
-            Self::output_sta_context_slot_no_cell(this, context, slot_index, depth);
+            self.output_sta_context_slot_no_cell(context, slot_index, depth);
         }
-        this
+        self.p()
     }
 
     /// Lookup the variable with |name|.
-    pub unsafe fn load_lookup_slot(this: *mut Self, name: *const AstRawString, typeof_mode: TypeofMode) -> *mut Self {
-        let name_index = Self::get_constant_pool_entry(this, name);
+    pub unsafe fn load_lookup_slot(&self, name: Ptr<AstRawString>, typeof_mode: TypeofMode) -> Ptr<Self> {
+        let name_index = self.get_constant_pool_entry(name);
         match typeof_mode {
             TypeofMode::Inside => {
-                Self::output_lda_lookup_slot_inside_typeof(this, name_index);
+                self.output_lda_lookup_slot_inside_typeof(name_index);
             }
             TypeofMode::NotInside => {
-                Self::output_lda_lookup_slot(this, name_index);
+                self.output_lda_lookup_slot(name_index);
             }
         }
-        this
+        self.p()
     }
 
     /// Lookup the variable with |name|, which is known to be at |slot_index| at
     /// |depth| in the context chain if not shadowed by a context extension
     /// somewhere in that context chain.
     pub unsafe fn load_lookup_context_slot(
-        this: *mut Self,
-        name: *const AstRawString,
+        &self,
+        name: Ptr<AstRawString>,
         typeof_mode: TypeofMode,
         context_mode: ContextMode,
         slot_index: i32,
         depth: i32,
-    ) -> *mut Self {
-        let name_index = Self::get_constant_pool_entry(this, name);
+    ) -> Ptr<Self> {
+        let name_index = self.get_constant_pool_entry(name);
         match typeof_mode {
             TypeofMode::Inside => {
                 if matches!(context_mode, ContextMode::HasContextCells) {
-                    Self::output_lda_lookup_context_slot_inside_typeof(this, name_index, slot_index, depth);
+                    self.output_lda_lookup_context_slot_inside_typeof(name_index, slot_index, depth);
                 } else {
-                    Self::output_lda_lookup_context_slot_no_cell_inside_typeof(this, name_index, slot_index, depth);
+                    self.output_lda_lookup_context_slot_no_cell_inside_typeof(name_index, slot_index, depth);
                 }
             }
             TypeofMode::NotInside => {
                 if matches!(context_mode, ContextMode::HasContextCells) {
-                    Self::output_lda_lookup_context_slot(this, name_index, slot_index, depth);
+                    self.output_lda_lookup_context_slot(name_index, slot_index, depth);
                 } else {
-                    Self::output_lda_lookup_context_slot_no_cell(this, name_index, slot_index, depth);
+                    self.output_lda_lookup_context_slot_no_cell(name_index, slot_index, depth);
                 }
             }
         }
-        this
+        self.p()
     }
 
     /// Lookup the variable with |name|, which has its feedback in |feedback_slot|
     /// and is known to be global if not shadowed by a context extension somewhere
     /// up to |depth| in that context chain.
     pub unsafe fn load_lookup_global_slot(
-        this: *mut Self,
-        name: *const AstRawString,
+        &self,
+        name: Ptr<AstRawString>,
         typeof_mode: TypeofMode,
         feedback_slot: i32,
         depth: i32,
-    ) -> *mut Self {
-        let name_index = Self::get_constant_pool_entry(this, name);
+    ) -> Ptr<Self> {
+        let name_index = self.get_constant_pool_entry(name);
         match typeof_mode {
             TypeofMode::Inside => {
-                Self::output_lda_lookup_global_slot_inside_typeof(this, name_index, feedback_slot, depth);
+                self.output_lda_lookup_global_slot_inside_typeof(name_index, feedback_slot, depth);
             }
             TypeofMode::NotInside => {
-                Self::output_lda_lookup_global_slot(this, name_index, feedback_slot, depth);
+                self.output_lda_lookup_global_slot(name_index, feedback_slot, depth);
             }
         }
-        this
+        self.p()
     }
 
     /// Store value in the accumulator into the variable with |name|.
     pub unsafe fn store_lookup_slot(
-        this: *mut Self,
-        name: *const AstRawString,
+        &self,
+        name: Ptr<AstRawString>,
         language_mode: LanguageMode,
         lookup_hoisting_mode: LookupHoistingMode,
-    ) -> *mut Self {
-        let name_index = Self::get_constant_pool_entry(this, name);
+    ) -> Ptr<Self> {
+        let name_index = self.get_constant_pool_entry(name);
         let flags = StoreLookupSlotFlags::encode(language_mode, lookup_hoisting_mode);
-        Self::output_sta_lookup_slot(this, name_index, flags);
-        this
+        self.output_sta_lookup_slot(name_index, flags);
+        self.p()
     }
 
     /// Named load property.
     pub unsafe fn load_named_property(
-        this: *mut Self,
+        &self,
         object: Register,
-        name: *const AstRawString,
+        name: Ptr<AstRawString>,
         feedback_slot: i32,
-    ) -> *mut Self {
-        let name_index = Self::get_constant_pool_entry(this, name);
-        Self::output_get_named_property(this, object, name_index, feedback_slot);
-        this
+    ) -> Ptr<Self> {
+        let name_index = self.get_constant_pool_entry(name);
+        self.output_get_named_property(object, name_index, feedback_slot);
+        self.p()
     }
 
     pub unsafe fn load_named_property_from_super(
-        this: *mut Self,
+        &self,
         object: Register,
-        name: *const AstRawString,
+        name: Ptr<AstRawString>,
         feedback_slot: i32,
-    ) -> *mut Self {
-        let name_index = Self::get_constant_pool_entry(this, name);
-        Self::output_get_named_property_from_super(this, object, name_index, feedback_slot);
-        this
+    ) -> Ptr<Self> {
+        let name_index = self.get_constant_pool_entry(name);
+        self.output_get_named_property_from_super(object, name_index, feedback_slot);
+        self.p()
     }
 
     /// Keyed load property. The key should be in the accumulator.
-    pub unsafe fn load_keyed_property(this: *mut Self, object: Register, feedback_slot: i32) -> *mut Self {
-        Self::output_get_keyed_property(this, object, feedback_slot);
-        this
+    pub unsafe fn load_keyed_property(&self, object: Register, feedback_slot: i32) -> Ptr<Self> {
+        self.output_get_keyed_property(object, feedback_slot);
+        self.p()
     }
 
     pub unsafe fn load_enumerated_keyed_property(
-        this: *mut Self,
+        &self,
         object: Register,
         enum_index: Register,
         cache_type: Register,
         feedback_slot: i32,
-    ) -> *mut Self {
-        Self::output_get_enumerated_keyed_property(this, object, enum_index, cache_type, feedback_slot);
-        this
+    ) -> Ptr<Self> {
+        self.output_get_enumerated_keyed_property(object, enum_index, cache_type, feedback_slot);
+        self.p()
     }
 
     pub unsafe fn get_private_field(
-        this: *mut Self,
+        &self,
         context: Register,
         slot_index: i32,
         depth: i32,
         object: Register,
         feedback_slot: i32,
-    ) -> *mut Self {
-        Self::output_get_private_field(this, context, slot_index, depth, object, feedback_slot);
-        this
+    ) -> Ptr<Self> {
+        self.output_get_private_field(context, slot_index, depth, object, feedback_slot);
+        self.p()
     }
 
     pub unsafe fn set_private_field(
-        this: *mut Self,
+        &self,
         context: Register,
         slot_index: i32,
         depth: i32,
         object: Register,
         feedback_slot: i32,
-    ) -> *mut Self {
-        Self::output_set_private_field(this, context, slot_index, depth, object, feedback_slot);
-        this
+    ) -> Ptr<Self> {
+        self.output_set_private_field(context, slot_index, depth, object, feedback_slot);
+        self.p()
     }
 
     /// Named load property of the @@iterator symbol.
-    pub unsafe fn load_iterator_property(this: *mut Self, object: Register, feedback_slot: i32) -> *mut Self {
-        let name_index = Self::iterator_symbol_constant_pool_entry(this);
-        Self::output_get_named_property(this, object, name_index, feedback_slot);
-        this
+    pub unsafe fn load_iterator_property(&self, object: Register, feedback_slot: i32) -> Ptr<Self> {
+        let name_index = self.iterator_symbol_constant_pool_entry();
+        self.output_get_named_property(object, name_index, feedback_slot);
+        self.p()
     }
 
     /// Load and call property of the @@iterator symbol
-    pub unsafe fn get_iterator(
-        this: *mut Self,
-        object: Register,
-        load_feedback_slot: i32,
-        call_feedback_slot: i32,
-    ) -> *mut Self {
-        Self::output_get_iterator(this, object, load_feedback_slot, call_feedback_slot);
-        this
+    pub unsafe fn get_iterator(&self, object: Register, load_feedback_slot: i32, call_feedback_slot: i32) -> Ptr<Self> {
+        self.output_get_iterator(object, load_feedback_slot, call_feedback_slot);
+        self.p()
     }
 
-    pub unsafe fn array_destructure(this: *mut Self, outputs: RegisterList, count: i32) -> *mut Self {
-        Self::output_array_destructure(this, outputs, count);
-        this
+    pub unsafe fn array_destructure(&self, outputs: RegisterList, count: i32) -> Ptr<Self> {
+        self.output_array_destructure(outputs, count);
+        self.p()
     }
 
-    pub unsafe fn for_of_next(this: *mut Self, object: Register, next: Register, call_slot: i32) -> *mut Self {
-        Self::output_for_of_next(this, object, next, call_slot);
-        this
+    pub unsafe fn for_of_next(&self, object: Register, next: Register, call_slot: i32) -> Ptr<Self> {
+        self.output_for_of_next(object, next, call_slot);
+        self.p()
     }
 
     /// Named load property of the @@asyncIterator symbol.
-    pub unsafe fn load_async_iterator_property(this: *mut Self, object: Register, feedback_slot: i32) -> *mut Self {
-        let name_index = Self::async_iterator_symbol_constant_pool_entry(this);
-        Self::output_get_named_property(this, object, name_index, feedback_slot);
-        this
+    pub unsafe fn load_async_iterator_property(&self, object: Register, feedback_slot: i32) -> Ptr<Self> {
+        let name_index = self.async_iterator_symbol_constant_pool_entry();
+        self.output_get_named_property(object, name_index, feedback_slot);
+        self.p()
     }
 
     /// Store properties. Flag for needs_set_function_name() should
     /// be in the accumulator.
     pub unsafe fn define_keyed_own_property_in_literal(
-        this: *mut Self,
+        &self,
         object: Register,
         name: Register,
         flags: DefineKeyedOwnPropertyInLiteralFlags,
         feedback_slot: i32,
-    ) -> *mut Self {
-        Self::output_define_keyed_own_property_in_literal(this, object, name, flags, feedback_slot);
-        this
+    ) -> Ptr<Self> {
+        self.output_define_keyed_own_property_in_literal(object, name, flags, feedback_slot);
+        self.p()
     }
 
     /// Set a property named by a constant from the constant pool,
     /// trigger the setters and set traps if necessary. The value to be
     /// set should be in the accumulator.
     pub unsafe fn set_named_property(
-        this: *mut Self,
+        &self,
         object: Register,
         name_index: usize,
         feedback_slot: i32,
         language_mode: LanguageMode,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         // Ensure that language mode is in sync with the IC slot kind.
         //
         //     DCHECK_EQ(get_language_mode_from_slot_kind(feedback_vector_spec()->get_kind(FeedbackVector::ToSlot(feedback_slot))),
         //     language_mode);
-        Self::output_set_named_property(this, object, name_index, feedback_slot);
-        this
+        self.output_set_named_property(object, name_index, feedback_slot);
+        self.p()
     }
 
     /// Set a property named by a property name, trigger the setters and
     /// set traps if necessary. The value to be set should be in the
     /// accumulator.
     pub unsafe fn set_named_property_ast_raw_string(
-        this: *mut Self,
+        &self,
         object: Register,
-        name: *const AstRawString,
+        name: Ptr<AstRawString>,
         feedback_slot: i32,
         language_mode: LanguageMode,
-    ) -> *mut Self {
-        let name_index = Self::get_constant_pool_entry(this, name);
-        Self::set_named_property(this, object, name_index, feedback_slot, language_mode)
+    ) -> Ptr<Self> {
+        let name_index = self.get_constant_pool_entry(name);
+        self.set_named_property(object, name_index, feedback_slot, language_mode)
     }
 
     /// Define an own property named by a constant from the constant pool,
     /// trigger the defineProperty traps if necessary. The value to be
     /// defined should be in the accumulator.
     pub unsafe fn define_named_own_property(
-        this: *mut Self,
+        &self,
         object: Register,
-        name: *const AstRawString,
+        name: Ptr<AstRawString>,
         feedback_slot: i32,
-    ) -> *mut Self {
-        let name_index = Self::get_constant_pool_entry(this, name);
+    ) -> Ptr<Self> {
+        let name_index = self.get_constant_pool_entry(name);
         // Ensure that the store operation is in sync with the IC slot kind.
         // DCHECK_EQ(FeedbackSlotKind::DefineNamedOwn,
         //     feedback_vector_spec()->get_kind(FeedbackVector::ToSlot(feedback_slot)));
-        Self::output_define_named_own_property(this, object, name_index, feedback_slot);
-        this
+        self.output_define_named_own_property(object, name_index, feedback_slot);
+        self.p()
     }
 
     /// Like define_named_own_property, but may only be used for the initializing
@@ -5826,477 +5702,432 @@ impl BytecodeArrayBuilder {
     /// property exists in the object's map and still holds the uninitialized
     /// value.
     pub unsafe fn define_named_own_property_in_literal(
-        this: *mut Self,
+        &self,
         object: Register,
-        name: *const AstRawString,
+        name: Ptr<AstRawString>,
         feedback_slot: i32,
-    ) -> *mut Self {
-        let name_index = Self::get_constant_pool_entry(this, name);
+    ) -> Ptr<Self> {
+        let name_index = self.get_constant_pool_entry(name);
         // Ensure that the store operation is in sync with the IC slot kind.
         // DCHECK_EQ(FeedbackSlotKind::DefineNamedOwn,
         //     feedback_vector_spec()->get_kind(FeedbackVector::ToSlot(feedback_slot)));
-        Self::output_define_named_own_property_in_literal(this, object, name_index, feedback_slot);
-        this
+        self.output_define_named_own_property_in_literal(object, name_index, feedback_slot);
+        self.p()
     }
 
     /// Set a property keyed by a value in a register, trigger the setters and
     /// set traps if necessary. The value to be set should be in the
     /// accumulator.
     pub unsafe fn set_keyed_property(
-        this: *mut Self,
+        &self,
         object: Register,
         key: Register,
         feedback_slot: i32,
         language_mode: LanguageMode,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         // Ensure that language mode is in sync with the IC slot kind.
         //
         //     DCHECK_EQ(get_language_mode_from_slot_kind(feedback_vector_spec()->get_kind(FeedbackVector::ToSlot(feedback_slot))),
         //     language_mode);
-        Self::output_set_keyed_property(this, object, key, feedback_slot);
-        this
+        self.output_set_keyed_property(object, key, feedback_slot);
+        self.p()
     }
 
     /// Define an own property keyed by a value in a register, trigger the
     /// defineProperty traps if necessary. The value to be defined should be
     /// in the accumulator.
     pub unsafe fn define_keyed_own_property(
-        this: *mut Self,
+        &self,
         object: Register,
         key: Register,
         flags: DefineKeyedOwnPropertyFlags,
         feedback_slot: i32,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         // Ensure that the IC uses a strict language mode, as this is the only
         // supported mode for this use case.
         //
         //     DCHECK_EQ(get_language_mode_from_slot_kind(feedback_vector_spec()->get_kind(FeedbackVector::ToSlot(feedback_slot))),
         //     LanguageMode::Strict);
-        Self::output_define_keyed_own_property(this, object, key, flags, feedback_slot);
-        this
+        self.output_define_keyed_own_property(object, key, flags, feedback_slot);
+        self.p()
     }
 
     /// Store an own element in an array literal. The value to be stored should be
     /// in the accumulator.
-    pub unsafe fn store_in_array_literal(
-        this: *mut Self,
-        array: Register,
-        index: Register,
-        feedback_slot: i32,
-    ) -> *mut Self {
-        Self::output_sta_in_array_literal(this, array, index, feedback_slot);
-        this
+    pub unsafe fn store_in_array_literal(&self, array: Register, index: Register, feedback_slot: i32) -> Ptr<Self> {
+        self.output_sta_in_array_literal(array, index, feedback_slot);
+        self.p()
     }
 
     /// Store the class fields property. The initializer to be stored should
     /// be in the accumulator.
-    pub unsafe fn store_class_fields_initializer(
-        this: *mut Self,
-        constructor: Register,
-        feedback_slot: i32,
-    ) -> *mut Self {
-        let name_index = Self::class_fields_symbol_constant_pool_entry(this);
-        Self::set_named_property(this, constructor, name_index, feedback_slot, LanguageMode::Strict)
+    pub unsafe fn store_class_fields_initializer(&self, constructor: Register, feedback_slot: i32) -> Ptr<Self> {
+        let name_index = self.class_fields_symbol_constant_pool_entry();
+        self.set_named_property(constructor, name_index, feedback_slot, LanguageMode::Strict)
     }
 
     /// Load class fields property.
-    pub unsafe fn load_class_fields_initializer(
-        this: *mut Self,
-        constructor: Register,
-        feedback_slot: i32,
-    ) -> *mut Self {
-        let name_index = Self::class_fields_symbol_constant_pool_entry(this);
-        Self::output_get_named_property(this, constructor, name_index, feedback_slot);
-        this
+    pub unsafe fn load_class_fields_initializer(&self, constructor: Register, feedback_slot: i32) -> Ptr<Self> {
+        let name_index = self.class_fields_symbol_constant_pool_entry();
+        self.output_get_named_property(constructor, name_index, feedback_slot);
+        self.p()
     }
 
     /// Create a new closure for a SharedFunctionInfo which will be inserted at
     /// constant pool index |shared_function_info_entry|.
-    pub unsafe fn create_closure(
-        this: *mut Self,
-        shared_function_info_entry: usize,
-        slot: i32,
-        flags: i32,
-    ) -> *mut Self {
-        Self::output_create_closure(this, shared_function_info_entry, slot, flags);
-        this
+    pub unsafe fn create_closure(&self, shared_function_info_entry: usize, slot: i32, flags: i32) -> Ptr<Self> {
+        self.output_create_closure(shared_function_info_entry, slot, flags);
+        self.p()
     }
 
     /// Create a new local context for a |scope|.
-    pub unsafe fn create_block_context(this: *mut Self, scope: *const Scope) -> *mut Self {
-        let entry = Self::get_constant_pool_entry_scope(this, scope);
-        Self::output_create_block_context(this, entry);
-        this
+    pub unsafe fn create_block_context(&self, scope: Ptr<Scope>) -> Ptr<Self> {
+        let entry = self.get_constant_pool_entry_scope(scope);
+        self.output_create_block_context(entry);
+        self.p()
     }
 
     /// Create a new context for a catch block with |exception| and |scope|.
-    pub unsafe fn create_catch_context(this: *mut Self, exception: Register, scope: *const Scope) -> *mut Self {
-        let scope_index = Self::get_constant_pool_entry_scope(this, scope);
-        Self::output_create_catch_context(this, exception, scope_index);
-        this
+    pub unsafe fn create_catch_context(&self, exception: Register, scope: Ptr<Scope>) -> Ptr<Self> {
+        let scope_index = self.get_constant_pool_entry_scope(scope);
+        self.output_create_catch_context(exception, scope_index);
+        self.p()
     }
 
     /// Create a new context with the given |scope| and size |slots|.
-    pub unsafe fn create_function_context(this: *mut Self, scope: *const Scope, slots: i32) -> *mut Self {
-        let scope_index = Self::get_constant_pool_entry_scope(this, scope);
-        if Scope::has_context_cells(scope) {
-            Self::output_create_function_context_with_cells(this, scope_index, slots);
+    pub unsafe fn create_function_context(&self, scope: Ptr<Scope>, slots: i32) -> Ptr<Self> {
+        let scope_index = self.get_constant_pool_entry_scope(scope);
+        if scope.has_context_cells() {
+            self.output_create_function_context_with_cells(scope_index, slots);
         } else {
-            Self::output_create_function_context(this, scope_index, slots);
+            self.output_create_function_context(scope_index, slots);
         }
-        this
+        self.p()
     }
 
     /// Create a new eval context with the given |scope| and size |slots|.
-    pub unsafe fn create_eval_context(this: *mut Self, scope: *const Scope, slots: i32) -> *mut Self {
-        let scope_index = Self::get_constant_pool_entry_scope(this, scope);
-        Self::output_create_eval_context(this, scope_index, slots);
-        this
+    pub unsafe fn create_eval_context(&self, scope: Ptr<Scope>, slots: i32) -> Ptr<Self> {
+        let scope_index = self.get_constant_pool_entry_scope(scope);
+        self.output_create_eval_context(scope_index, slots);
+        self.p()
     }
 
     /// Creates a new context with the given |scope| for a with-statement
     /// with the |object| in a register.
-    pub unsafe fn create_with_context(this: *mut Self, object: Register, scope: *const Scope) -> *mut Self {
-        let scope_index = Self::get_constant_pool_entry_scope(this, scope);
-        Self::output_create_with_context(this, object, scope_index);
-        this
+    pub unsafe fn create_with_context(&self, object: Register, scope: Ptr<Scope>) -> Ptr<Self> {
+        let scope_index = self.get_constant_pool_entry_scope(scope);
+        self.output_create_with_context(object, scope_index);
+        self.p()
     }
 
     /// Create a new arguments object in the accumulator.
-    pub unsafe fn create_arguments(this: *mut Self, type_: CreateArgumentsType) -> *mut Self {
+    pub unsafe fn create_arguments(&self, type_: CreateArgumentsType) -> Ptr<Self> {
         match type_ {
             CreateArgumentsType::MappedArguments => {
-                Self::output_create_mapped_arguments(this);
+                self.output_create_mapped_arguments();
             }
             CreateArgumentsType::UnmappedArguments => {
-                Self::output_create_unmapped_arguments(this);
+                self.output_create_unmapped_arguments();
             }
             CreateArgumentsType::RestParameter => {
-                Self::output_create_rest_parameter(this);
+                self.output_create_rest_parameter();
             }
         }
-        this
+        self.p()
     }
 
     /// Literals creation.  Constant elements should be in the accumulator.
     pub unsafe fn create_regexp_literal(
-        this: *mut Self,
-        pattern: *const AstRawString,
+        &self,
+        pattern: Ptr<AstRawString>,
         literal_index: i32,
         flags: i32,
-    ) -> *mut Self {
-        let pattern_entry = Self::get_constant_pool_entry(this, pattern);
-        Self::output_create_regexp_literal(this, pattern_entry, literal_index, flags);
-        this
+    ) -> Ptr<Self> {
+        let pattern_entry = self.get_constant_pool_entry(pattern);
+        self.output_create_regexp_literal(pattern_entry, literal_index, flags);
+        self.p()
     }
 
-    pub unsafe fn create_empty_array_literal(this: *mut Self, literal_index: i32) -> *mut Self {
-        Self::output_create_empty_array_literal(this, literal_index);
-        this
+    pub unsafe fn create_empty_array_literal(&self, literal_index: i32) -> Ptr<Self> {
+        self.output_create_empty_array_literal(literal_index);
+        self.p()
     }
 
     pub unsafe fn create_array_literal(
-        this: *mut Self,
+        &self,
         constant_elements_entry: usize,
         literal_index: i32,
         flags: i32,
-    ) -> *mut Self {
-        Self::output_create_array_literal(this, constant_elements_entry, literal_index, flags);
-        this
+    ) -> Ptr<Self> {
+        self.output_create_array_literal(constant_elements_entry, literal_index, flags);
+        self.p()
     }
 
-    pub unsafe fn create_array_from_iterable(this: *mut Self) -> *mut Self {
-        Self::output_create_array_from_iterable(this);
-        this
+    pub unsafe fn create_array_from_iterable(&self) -> Ptr<Self> {
+        self.output_create_array_from_iterable();
+        self.p()
     }
 
     pub unsafe fn create_object_literal(
-        this: *mut Self,
+        &self,
         constant_properties_entry: usize,
         literal_index: i32,
         flags: i32,
-    ) -> *mut Self {
-        Self::output_create_object_literal(this, constant_properties_entry, literal_index, flags);
-        this
+    ) -> Ptr<Self> {
+        self.output_create_object_literal(constant_properties_entry, literal_index, flags);
+        self.p()
     }
 
-    pub unsafe fn create_empty_object_literal(this: *mut Self) -> *mut Self {
-        Self::output_create_empty_object_literal(this);
-        this
+    pub unsafe fn create_empty_object_literal(&self) -> Ptr<Self> {
+        self.output_create_empty_object_literal();
+        self.p()
     }
 
-    pub unsafe fn clone_object(this: *mut Self, source: Register, flags: i32, feedback_slot: i32) -> *mut Self {
-        Self::output_clone_object(this, source, flags, feedback_slot);
-        this
+    pub unsafe fn clone_object(&self, source: Register, flags: i32, feedback_slot: i32) -> Ptr<Self> {
+        self.output_clone_object(source, flags, feedback_slot);
+        self.p()
     }
 
     /// Gets or creates the template for a TemplateObjectDescription which will
     /// be inserted at constant pool index |template_object_description_entry|.
     pub unsafe fn get_template_object(
-        this: *mut Self,
+        &self,
         template_object_description_entry: usize,
         feedback_slot: i32,
-    ) -> *mut Self {
-        Self::output_get_template_object(this, template_object_description_entry, feedback_slot);
-        this
+    ) -> Ptr<Self> {
+        self.output_get_template_object(template_object_description_entry, feedback_slot);
+        self.p()
     }
 
     /// Push the context in accumulator as the new context, and store in register
     /// |context|.
-    pub unsafe fn push_context(this: *mut Self, context: Register) -> *mut Self {
-        Self::output_push_context(this, context);
-        this
+    pub unsafe fn push_context(&self, context: Register) -> Ptr<Self> {
+        self.output_push_context(context);
+        self.p()
     }
 
     /// Pop the current context and replace with |context|.
-    pub unsafe fn pop_context(this: *mut Self, context: Register) -> *mut Self {
-        Self::output_pop_context(this, context);
-        this
+    pub unsafe fn pop_context(&self, context: Register) -> Ptr<Self> {
+        self.output_pop_context(context);
+        self.p()
     }
 
     /// Converts accumulator and stores result in register |out|.
-    pub unsafe fn to_object(this: *mut Self, out: Register) -> *mut Self {
-        Self::output_to_object(this, out);
-        this
+    pub unsafe fn to_object(&self, out: Register) -> Ptr<Self> {
+        self.output_to_object(out);
+        self.p()
     }
 
     /// Converts accumulator and stores result back in accumulator.
-    pub unsafe fn to_name(this: *mut Self) -> *mut Self {
-        Self::output_to_name(this);
-        this
+    pub unsafe fn to_name(&self) -> Ptr<Self> {
+        self.output_to_name();
+        self.p()
     }
 
-    pub unsafe fn to_string(this: *mut Self) -> *mut Self {
-        Self::output_to_string(this);
-        this
+    pub unsafe fn to_string(&self) -> Ptr<Self> {
+        self.output_to_string();
+        self.p()
     }
 
-    pub unsafe fn to_boolean(this: *mut Self, mode: ToBooleanMode) -> *mut Self {
+    pub unsafe fn to_boolean(&self, mode: ToBooleanMode) -> Ptr<Self> {
         if matches!(mode, ToBooleanMode::AlreadyBoolean) {
             // No-op, the accumulator is already a boolean and ToBoolean both reads and
             // writes the accumulator.
         } else {
             rt::dcheck!(matches!(mode, ToBooleanMode::ConvertToBoolean));
-            Self::output_to_boolean(this);
+            self.output_to_boolean();
         }
-        this
+        self.p()
     }
 
-    pub unsafe fn to_number(this: *mut Self, feedback_slot: i32) -> *mut Self {
-        Self::output_to_number(this, feedback_slot);
-        this
+    pub unsafe fn to_number(&self, feedback_slot: i32) -> Ptr<Self> {
+        self.output_to_number(feedback_slot);
+        self.p()
     }
 
-    pub unsafe fn to_numeric(this: *mut Self, feedback_slot: i32) -> *mut Self {
-        Self::output_to_numeric(this, feedback_slot);
-        this
+    pub unsafe fn to_numeric(&self, feedback_slot: i32) -> Ptr<Self> {
+        self.output_to_numeric(feedback_slot);
+        self.p()
     }
 
     /// Flow Control.
-    pub unsafe fn bind(this: *mut Self, label: *mut BytecodeLabel) -> *mut Self {
+    pub unsafe fn bind(&self, label: Ptr<BytecodeLabel>) -> Ptr<Self> {
         // Don't generate code for a label which hasn't had a corresponding forward
         // jump generated already. For backwards jumps, use bind_loop_header.
-        if !(*label).has_referrer_jump() {
-            return this;
+        if !label.has_referrer_jump() {
+            return self.p();
         }
         // Flush the register optimizer when binding a label to ensure all
         // expected registers are valid when jumping to this label.
-        if !(*this).register_optimizer.is_null() {
-            BytecodeRegisterOptimizer::flush((*this).register_optimizer);
-            BytecodeRegisterOptimizer::reset_type_hint_for_accumulator((*this).register_optimizer);
+        if !self.register_optimizer.is_null() {
+            self.register_optimizer.flush();
+            self.register_optimizer.reset_type_hint_for_accumulator();
         }
-        BytecodeArrayWriter::bind_label(&raw mut (*this).bytecode_array_writer, label);
-        this
+        self.bytecode_array_writer.bind_label(label);
+        self.p()
     }
 
-    pub unsafe fn bind_bytecode_loop_header(this: *mut Self, loop_header: *mut BytecodeLoopHeader) -> *mut Self {
+    pub unsafe fn bind_bytecode_loop_header(&self, loop_header: Ptr<BytecodeLoopHeader>) -> Ptr<Self> {
         // Flush the register optimizer when starting a loop to ensure all expected
         // registers are valid when jumping to the loop header.
-        if !(*this).register_optimizer.is_null() {
-            BytecodeRegisterOptimizer::flush((*this).register_optimizer);
-            BytecodeRegisterOptimizer::reset_type_hint_for_accumulator((*this).register_optimizer);
+        if !self.register_optimizer.is_null() {
+            self.register_optimizer.flush();
+            self.register_optimizer.reset_type_hint_for_accumulator();
         }
-        BytecodeArrayWriter::bind_loop_header(&raw mut (*this).bytecode_array_writer, loop_header);
-        this
+        self.bytecode_array_writer.bind_loop_header(loop_header);
+        self.p()
     }
 
-    pub unsafe fn bind_bytecode_jump_table(
-        this: *mut Self,
-        jump_table: *mut BytecodeJumpTable,
-        case_value: i32,
-    ) -> *mut Self {
+    pub unsafe fn bind_bytecode_jump_table(&self, jump_table: Ptr<BytecodeJumpTable>, case_value: i32) -> Ptr<Self> {
         // Flush the register optimizer when binding a jump table entry to ensure
         // all expected registers are valid when jumping to this location.
-        if !(*this).register_optimizer.is_null() {
-            BytecodeRegisterOptimizer::flush((*this).register_optimizer);
-            BytecodeRegisterOptimizer::reset_type_hint_for_accumulator((*this).register_optimizer);
+        if !self.register_optimizer.is_null() {
+            self.register_optimizer.flush();
+            self.register_optimizer.reset_type_hint_for_accumulator();
         }
-        BytecodeArrayWriter::bind_jump_table_entry(&raw mut (*this).bytecode_array_writer, jump_table, case_value);
-        this
+        self.bytecode_array_writer.bind_jump_table_entry(jump_table, case_value);
+        self.p()
     }
 
     /// Exception handling.
-    pub unsafe fn mark_handler(this: *mut Self, handler_id: i32, catch_prediction: CatchPrediction) -> *mut Self {
+    pub unsafe fn mark_handler(&self, handler_id: i32, catch_prediction: CatchPrediction) -> Ptr<Self> {
         // The handler starts a new basic block, and any reasonable try block won't
         // let control fall through into it.
-        rt::dcheck!(
-            (*this).register_optimizer.is_null()
-                || BytecodeRegisterOptimizer::ensure_all_registers_are_flushed((*this).register_optimizer)
-        );
-        rt::dcheck!(
-            (*this).register_optimizer.is_null()
-                || BytecodeRegisterOptimizer::is_accumulator_reset((*this).register_optimizer)
-        );
-        BytecodeArrayWriter::bind_handler_target(
-            &raw mut (*this).bytecode_array_writer,
-            Self::handler_table_builder(this),
-            handler_id,
-        );
-        HandlerTableBuilder::set_prediction(Self::handler_table_builder(this), handler_id, catch_prediction);
-        this
+        rt::dcheck!(self.register_optimizer.is_null() || self.register_optimizer.ensure_all_registers_are_flushed());
+        rt::dcheck!(self.register_optimizer.is_null() || self.register_optimizer.is_accumulator_reset());
+        self.bytecode_array_writer.bind_handler_target(self.handler_table_builder(), handler_id);
+        self.handler_table_builder().set_prediction(handler_id, catch_prediction);
+        self.p()
     }
 
-    pub unsafe fn mark_try_begin(this: *mut Self, handler_id: i32, context: Register) -> *mut Self {
+    pub unsafe fn mark_try_begin(&self, handler_id: i32, context: Register) -> Ptr<Self> {
         // Flush registers to make sure everything visible to the handler is
         // materialized.
-        if !(*this).register_optimizer.is_null() {
-            BytecodeRegisterOptimizer::flush((*this).register_optimizer);
+        if !self.register_optimizer.is_null() {
+            self.register_optimizer.flush();
         }
-        BytecodeArrayWriter::bind_try_region_start(
-            &raw mut (*this).bytecode_array_writer,
-            Self::handler_table_builder(this),
-            handler_id,
-        );
-        HandlerTableBuilder::set_context_register(Self::handler_table_builder(this), handler_id, context);
-        this
+        self.bytecode_array_writer.bind_try_region_start(self.handler_table_builder(), handler_id);
+        self.handler_table_builder().set_context_register(handler_id, context);
+        self.p()
     }
 
-    pub unsafe fn mark_try_end(this: *mut Self, handler_id: i32) -> *mut Self {
-        if !(*this).register_optimizer.is_null() {
-            BytecodeRegisterOptimizer::reset_type_hint_for_accumulator((*this).register_optimizer);
+    pub unsafe fn mark_try_end(&self, handler_id: i32) -> Ptr<Self> {
+        if !self.register_optimizer.is_null() {
+            self.register_optimizer.reset_type_hint_for_accumulator();
         }
-        BytecodeArrayWriter::bind_try_region_end(
-            &raw mut (*this).bytecode_array_writer,
-            Self::handler_table_builder(this),
-            handler_id,
-        );
-        this
+        self.bytecode_array_writer.bind_try_region_end(self.handler_table_builder(), handler_id);
+        self.p()
     }
 
-    pub unsafe fn drop_handler_entry(this: *mut Self, handler_id: i32) -> *mut Self {
-        HandlerTableBuilder::drop_handler_entry(Self::handler_table_builder(this), handler_id);
-        this
+    pub unsafe fn drop_handler_entry(&self, handler_id: i32) -> Ptr<Self> {
+        self.handler_table_builder().drop_handler_entry(handler_id);
+        self.p()
     }
 
-    pub unsafe fn jump(this: *mut Self, label: *mut BytecodeLabel) -> *mut Self {
+    pub unsafe fn jump(&self, label: Ptr<BytecodeLabel>) -> Ptr<Self> {
         // DCHECK(!label->is_bound());
-        Self::output_jump(this, label, 0);
-        this
+        self.output_jump(label, 0);
+        self.p()
     }
 
-    pub unsafe fn jump_if_true(this: *mut Self, mode: ToBooleanMode, label: *mut BytecodeLabel) -> *mut Self {
+    pub unsafe fn jump_if_true(&self, mode: ToBooleanMode, label: Ptr<BytecodeLabel>) -> Ptr<Self> {
         // DCHECK(!label->is_bound());
         if matches!(mode, ToBooleanMode::AlreadyBoolean) {
-            Self::output_jump_if_true(this, label, 0);
+            self.output_jump_if_true(label, 0);
         } else {
             rt::dcheck!(matches!(mode, ToBooleanMode::ConvertToBoolean));
-            Self::output_jump_if_to_boolean_true(this, label, 0);
+            self.output_jump_if_to_boolean_true(label, 0);
         }
-        this
+        self.p()
     }
 
-    pub unsafe fn jump_if_false(this: *mut Self, mode: ToBooleanMode, label: *mut BytecodeLabel) -> *mut Self {
+    pub unsafe fn jump_if_false(&self, mode: ToBooleanMode, label: Ptr<BytecodeLabel>) -> Ptr<Self> {
         // DCHECK(!label->is_bound());
         if matches!(mode, ToBooleanMode::AlreadyBoolean) {
-            Self::output_jump_if_false(this, label, 0);
+            self.output_jump_if_false(label, 0);
         } else {
             rt::dcheck!(matches!(mode, ToBooleanMode::ConvertToBoolean));
-            Self::output_jump_if_to_boolean_false(this, label, 0);
+            self.output_jump_if_to_boolean_false(label, 0);
         }
-        this
+        self.p()
     }
 
-    pub unsafe fn jump_if_null(this: *mut Self, label: *mut BytecodeLabel) -> *mut Self {
+    pub unsafe fn jump_if_null(&self, label: Ptr<BytecodeLabel>) -> Ptr<Self> {
         // DCHECK(!label->is_bound());
-        Self::output_jump_if_null(this, label, 0);
-        this
+        self.output_jump_if_null(label, 0);
+        self.p()
     }
 
-    pub unsafe fn jump_if_not_null(this: *mut Self, label: *mut BytecodeLabel) -> *mut Self {
+    pub unsafe fn jump_if_not_null(&self, label: Ptr<BytecodeLabel>) -> Ptr<Self> {
         // DCHECK(!label->is_bound());
-        Self::output_jump_if_not_null(this, label, 0);
-        this
+        self.output_jump_if_not_null(label, 0);
+        self.p()
     }
 
-    pub unsafe fn jump_if_undefined(this: *mut Self, label: *mut BytecodeLabel) -> *mut Self {
+    pub unsafe fn jump_if_undefined(&self, label: Ptr<BytecodeLabel>) -> Ptr<Self> {
         // DCHECK(!label->is_bound());
-        Self::output_jump_if_undefined(this, label, 0);
-        this
+        self.output_jump_if_undefined(label, 0);
+        self.p()
     }
 
-    pub unsafe fn jump_if_undefined_or_null(this: *mut Self, label: *mut BytecodeLabel) -> *mut Self {
+    pub unsafe fn jump_if_undefined_or_null(&self, label: Ptr<BytecodeLabel>) -> Ptr<Self> {
         // DCHECK(!label->is_bound());
-        Self::output_jump_if_undefined_or_null(this, label, 0);
-        this
+        self.output_jump_if_undefined_or_null(label, 0);
+        self.p()
     }
 
-    pub unsafe fn jump_if_not_undefined(this: *mut Self, label: *mut BytecodeLabel) -> *mut Self {
+    pub unsafe fn jump_if_not_undefined(&self, label: Ptr<BytecodeLabel>) -> Ptr<Self> {
         // DCHECK(!label->is_bound());
-        Self::output_jump_if_not_undefined(this, label, 0);
-        this
+        self.output_jump_if_not_undefined(label, 0);
+        self.p()
     }
 
-    pub unsafe fn jump_if_nil(this: *mut Self, label: *mut BytecodeLabel, op: TokenValue, nil: NilValue) -> *mut Self {
+    pub unsafe fn jump_if_nil(&self, label: Ptr<BytecodeLabel>, op: TokenValue, nil: NilValue) -> Ptr<Self> {
         if matches!(op, TokenValue::Eq) {
             // TODO(rmcilroy): Implement jump_if_undetectable.
-            Self::jump_if_true(Self::compare_undetectable(this), ToBooleanMode::AlreadyBoolean, label)
+            self.compare_undetectable().jump_if_true(ToBooleanMode::AlreadyBoolean, label)
         } else if matches!(nil, NilValue::UndefinedValue) {
-            Self::jump_if_undefined(this, label)
+            self.jump_if_undefined(label)
         } else {
-            Self::jump_if_null(this, label)
+            self.jump_if_null(label)
         }
     }
 
-    pub unsafe fn jump_if_not_nil(
-        this: *mut Self,
-        label: *mut BytecodeLabel,
-        op: TokenValue,
-        nil: NilValue,
-    ) -> *mut Self {
+    pub unsafe fn jump_if_not_nil(&self, label: Ptr<BytecodeLabel>, op: TokenValue, nil: NilValue) -> Ptr<Self> {
         if matches!(op, TokenValue::Eq) {
             // TODO(rmcilroy): Implement jump_if_undetectable.
-            Self::jump_if_false(Self::compare_undetectable(this), ToBooleanMode::AlreadyBoolean, label)
+            self.compare_undetectable().jump_if_false(ToBooleanMode::AlreadyBoolean, label)
         } else if matches!(nil, NilValue::UndefinedValue) {
-            Self::jump_if_not_undefined(this, label)
+            self.jump_if_not_undefined(label)
         } else {
-            Self::jump_if_not_null(this, label)
+            self.jump_if_not_null(label)
         }
     }
 
-    pub unsafe fn jump_if_js_receiver(this: *mut Self, label: *mut BytecodeLabel) -> *mut Self {
+    pub unsafe fn jump_if_js_receiver(&self, label: Ptr<BytecodeLabel>) -> Ptr<Self> {
         // DCHECK(!label->is_bound());
-        Self::output_jump_if_js_receiver(this, label, 0);
-        this
+        self.output_jump_if_js_receiver(label, 0);
+        self.p()
     }
 
     pub unsafe fn jump_if_for_in_done(
-        this: *mut Self,
-        label: *mut BytecodeLabel,
+        &self,
+        label: Ptr<BytecodeLabel>,
         index: Register,
         cache_length: Register,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         // DCHECK(!label->is_bound());
-        Self::output_jump_if_for_in_done(this, label, 0, index, cache_length);
-        this
+        self.output_jump_if_for_in_done(label, 0, index, cache_length);
+        self.p()
     }
 
     pub unsafe fn jump_loop(
-        this: *mut Self,
-        loop_header: *mut BytecodeLoopHeader,
+        &self,
+        loop_header: Ptr<BytecodeLoopHeader>,
         loop_depth: i32,
         position: i32,
         feedback_slot: i32,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         if position != NO_SOURCE_POSITION {
             // We need to attach a non-breakable source position to JumpLoop for its
             // implicit stack check, so we simply add it as expression position. There
@@ -6307,174 +6138,160 @@ impl BytecodeArrayBuilder {
             // A Nop could be inserted for empty statements, but since no code
             // is associated with these positions, instead we force the jump loop's
             // expression position which eliminates the empty statement's position.
-            BytecodeSourceInfo::force_expression_position(&raw mut (*this).latest_source_info, position);
+            self.latest_source_info.force_expression_position(position);
         }
-        Self::output_jump_loop(this, loop_header, loop_depth, feedback_slot);
-        this
+        self.output_jump_loop(loop_header, loop_depth, feedback_slot);
+        self.p()
     }
 
-    pub unsafe fn switch_on_smi_no_feedback(this: *mut Self, jump_table: *mut BytecodeJumpTable) -> *mut Self {
-        Self::output_switch_on_smi_no_feedback(this, jump_table);
-        this
+    pub unsafe fn switch_on_smi_no_feedback(&self, jump_table: Ptr<BytecodeJumpTable>) -> Ptr<Self> {
+        self.output_switch_on_smi_no_feedback(jump_table);
+        self.p()
     }
 
     /// Sets the pending message to the value in the accumulator, and returns the
     /// previous pending message in the accumulator.
-    pub unsafe fn set_pending_message(this: *mut Self) -> *mut Self {
-        Self::output_set_pending_message(this);
-        this
+    pub unsafe fn set_pending_message(&self) -> Ptr<Self> {
+        self.output_set_pending_message();
+        self.p()
     }
 
-    pub unsafe fn throw(this: *mut Self) -> *mut Self {
-        Self::output_throw(this);
-        this
+    pub unsafe fn throw(&self) -> Ptr<Self> {
+        self.output_throw();
+        self.p()
     }
 
-    pub unsafe fn re_throw(this: *mut Self) -> *mut Self {
-        Self::output_re_throw(this);
-        this
+    pub unsafe fn re_throw(&self) -> Ptr<Self> {
+        self.output_re_throw();
+        self.p()
     }
 
-    pub unsafe fn abort(this: *mut Self, reason: AbortReason) -> *mut Self {
+    pub unsafe fn abort(&self, reason: AbortReason) -> Ptr<Self> {
         rt::dcheck!((reason as u8) < AbortReason::LastErrorMessage as u8);
         rt::dcheck!(reason as u8 >= AbortReason::NoReason as u8);
-        Self::output_abort(this, reason as i32);
-        this
+        self.output_abort(reason as i32);
+        self.p()
     }
 
-    pub unsafe fn return_(this: *mut Self) -> *mut Self {
-        Self::output_return(this);
-        this
+    pub unsafe fn return_(&self) -> Ptr<Self> {
+        self.output_return();
+        self.p()
     }
 
-    pub unsafe fn throw_reference_error_if_tdz_hole(this: *mut Self, name: *const AstRawString) -> *mut Self {
-        let entry = Self::get_constant_pool_entry(this, name);
-        Self::output_throw_reference_error_if_tdz_hole(this, entry);
-        this
+    pub unsafe fn throw_reference_error_if_tdz_hole(&self, name: Ptr<AstRawString>) -> Ptr<Self> {
+        let entry = self.get_constant_pool_entry(name);
+        self.output_throw_reference_error_if_tdz_hole(entry);
+        self.p()
     }
 
-    pub unsafe fn throw_super_not_called_if_tdz_hole(this: *mut Self) -> *mut Self {
-        Self::output_throw_super_not_called_if_tdz_hole(this);
-        this
+    pub unsafe fn throw_super_not_called_if_tdz_hole(&self) -> Ptr<Self> {
+        self.output_throw_super_not_called_if_tdz_hole();
+        self.p()
     }
 
-    pub unsafe fn throw_super_already_called_if_not_tdz_hole(this: *mut Self) -> *mut Self {
-        Self::output_throw_super_already_called_if_not_tdz_hole(this);
-        this
+    pub unsafe fn throw_super_already_called_if_not_tdz_hole(&self) -> Ptr<Self> {
+        self.output_throw_super_already_called_if_not_tdz_hole();
+        self.p()
     }
 
-    pub unsafe fn throw_if_not_super_constructor(this: *mut Self, constructor: Register) -> *mut Self {
-        Self::output_throw_if_not_super_constructor(this, constructor);
-        this
+    pub unsafe fn throw_if_not_super_constructor(&self, constructor: Register) -> Ptr<Self> {
+        self.output_throw_if_not_super_constructor(constructor);
+        self.p()
     }
 
     /// Debugger.
-    pub unsafe fn debugger(this: *mut Self) -> *mut Self {
-        Self::output_debugger(this);
-        this
+    pub unsafe fn debugger(&self) -> Ptr<Self> {
+        self.output_debugger();
+        self.p()
     }
 
     /// Increment the block counter at the given slot (block code coverage).
-    pub unsafe fn inc_block_counter(this: *mut Self, coverage_array_slot: i32) -> *mut Self {
-        Self::output_inc_block_counter(this, coverage_array_slot);
-        this
+    pub unsafe fn inc_block_counter(&self, coverage_array_slot: i32) -> Ptr<Self> {
+        self.output_inc_block_counter(coverage_array_slot);
+        self.p()
     }
 
     /// Complex flow control.
-    pub unsafe fn for_in_enumerate(this: *mut Self, receiver: Register) -> *mut Self {
-        Self::output_for_in_enumerate(this, receiver);
-        this
+    pub unsafe fn for_in_enumerate(&self, receiver: Register) -> Ptr<Self> {
+        self.output_for_in_enumerate(receiver);
+        self.p()
     }
 
-    pub unsafe fn for_in_prepare(this: *mut Self, cache_info_triple: RegisterList, feedback_slot: i32) -> *mut Self {
+    pub unsafe fn for_in_prepare(&self, cache_info_triple: RegisterList, feedback_slot: i32) -> Ptr<Self> {
         rt::dcheck!(3 == cache_info_triple.register_count());
-        Self::output_for_in_prepare(this, cache_info_triple, feedback_slot);
-        this
+        self.output_for_in_prepare(cache_info_triple, feedback_slot);
+        self.p()
     }
 
     pub unsafe fn for_in_next(
-        this: *mut Self,
+        &self,
         receiver: Register,
         index: Register,
         cache_type_array_pair: RegisterList,
         feedback_slot: i32,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         rt::dcheck!(2 == cache_type_array_pair.register_count());
-        Self::output_for_in_next(this, receiver, index, cache_type_array_pair, feedback_slot);
-        this
+        self.output_for_in_next(receiver, index, cache_type_array_pair, feedback_slot);
+        self.p()
     }
 
-    pub unsafe fn for_in_step(this: *mut Self, index: Register) -> *mut Self {
-        Self::output_for_in_step(this, index);
-        this
+    pub unsafe fn for_in_step(&self, index: Register) -> Ptr<Self> {
+        self.output_for_in_step(index);
+        self.p()
     }
 
     /// Store from the accumulator into a module variable. |depth| is the depth of
     /// the current context relative to the module context.
-    pub unsafe fn store_module_variable(this: *mut Self, cell_index: i32, depth: i32) -> *mut Self {
-        Self::output_sta_module_variable(this, cell_index, depth);
-        this
+    pub unsafe fn store_module_variable(&self, cell_index: i32, depth: i32) -> Ptr<Self> {
+        self.output_sta_module_variable(cell_index, depth);
+        self.p()
     }
 
     /// Load from a module variable into the accumulator. |depth| is the depth of
     /// the current context relative to the module context.
-    pub unsafe fn load_module_variable(this: *mut Self, cell_index: i32, depth: i32) -> *mut Self {
-        Self::output_lda_module_variable(this, cell_index, depth);
-        this
+    pub unsafe fn load_module_variable(&self, cell_index: i32, depth: i32) -> Ptr<Self> {
+        self.output_lda_module_variable(cell_index, depth);
+        self.p()
     }
 
     /// Generators.
-    pub unsafe fn suspend_generator(
-        this: *mut Self,
-        generator: Register,
-        registers: RegisterList,
-        suspend_id: i32,
-    ) -> *mut Self {
-        Self::output_suspend_generator(this, generator, registers, registers.register_count(), suspend_id);
-        this
+    pub unsafe fn suspend_generator(&self, generator: Register, registers: RegisterList, suspend_id: i32) -> Ptr<Self> {
+        self.output_suspend_generator(generator, registers, registers.register_count(), suspend_id);
+        self.p()
     }
 
     pub unsafe fn switch_on_generator_state(
-        this: *mut Self,
+        &self,
         generator: Register,
-        jump_table: *mut BytecodeJumpTable,
-    ) -> *mut Self {
-        rt::dcheck!(BytecodeJumpTable::case_value_base(jump_table) == 0);
-        let mut node = Self::create_switch_on_generator_state_node(
-            this,
-            generator,
-            BytecodeJumpTable::constant_pool_index(jump_table),
-            BytecodeJumpTable::size(jump_table),
-        );
-        Self::write_switch(this, &raw mut node, jump_table);
-        this
+        jump_table: Ptr<BytecodeJumpTable>,
+    ) -> Ptr<Self> {
+        rt::dcheck!(jump_table.case_value_base() == 0);
+        let mut node =
+            self.create_switch_on_generator_state_node(generator, jump_table.constant_pool_index(), jump_table.size());
+        self.write_switch(node.p(), jump_table);
+        self.p()
     }
 
-    pub unsafe fn resume_generator(this: *mut Self, generator: Register, registers: RegisterList) -> *mut Self {
-        Self::output_resume_generator(this, generator, registers, registers.register_count());
-        this
+    pub unsafe fn resume_generator(&self, generator: Register, registers: RegisterList) -> Ptr<Self> {
+        self.output_resume_generator(generator, registers, registers.register_count());
+        self.p()
     }
 
     /// Call a JS function which is known to be a property of a JS object. The
     /// JSFunction or Callable to be called should be in |callable|. The arguments
     /// should be in |args|, with the receiver in |args[0]|. Type feedback is
     /// recorded in the |feedback_slot| in the type feedback vector.
-    pub unsafe fn call_property(
-        this: *mut Self,
-        callable: Register,
-        args: RegisterList,
-        feedback_slot: i32,
-    ) -> *mut Self {
+    pub unsafe fn call_property(&self, callable: Register, args: RegisterList, feedback_slot: i32) -> Ptr<Self> {
         if args.register_count() == 1 {
-            Self::output_call_property0(this, callable, args.index(0), feedback_slot);
+            self.output_call_property0(callable, args.index(0), feedback_slot);
         } else if args.register_count() == 2 {
-            Self::output_call_property1(this, callable, args.index(0), args.index(1), feedback_slot);
+            self.output_call_property1(callable, args.index(0), args.index(1), feedback_slot);
         } else if args.register_count() == 3 {
-            Self::output_call_property2(this, callable, args.index(0), args.index(1), args.index(2), feedback_slot);
+            self.output_call_property2(callable, args.index(0), args.index(1), args.index(2), feedback_slot);
         } else {
-            Self::output_call_property(this, callable, args, args.register_count(), feedback_slot);
+            self.output_call_property(callable, args, args.register_count(), feedback_slot);
         }
-        this
+        self.p()
     }
 
     /// Call a JS function with an known undefined receiver. The JSFunction or
@@ -6482,244 +6299,219 @@ impl BytecodeArrayBuilder {
     /// |args|, with no receiver as it is implicitly set to undefined. Type
     /// feedback is recorded in the |feedback_slot| in the type feedback vector.
     pub unsafe fn call_undefined_receiver(
-        this: *mut Self,
+        &self,
         callable: Register,
         args: RegisterList,
         feedback_slot: i32,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         if args.register_count() == 0 {
-            Self::output_call_undefined_receiver0(this, callable, feedback_slot);
+            self.output_call_undefined_receiver0(callable, feedback_slot);
         } else if args.register_count() == 1 {
-            Self::output_call_undefined_receiver1(this, callable, args.index(0), feedback_slot);
+            self.output_call_undefined_receiver1(callable, args.index(0), feedback_slot);
         } else if args.register_count() == 2 {
-            Self::output_call_undefined_receiver2(this, callable, args.index(0), args.index(1), feedback_slot);
+            self.output_call_undefined_receiver2(callable, args.index(0), args.index(1), feedback_slot);
         } else {
-            Self::output_call_undefined_receiver(this, callable, args, args.register_count(), feedback_slot);
+            self.output_call_undefined_receiver(callable, args, args.register_count(), feedback_slot);
         }
-        this
+        self.p()
     }
 
     /// Call a JS function with an any receiver, possibly (but not necessarily)
     /// undefined. The JSFunction or Callable to be called should be in |callable|.
     /// The arguments should be in |args|, with the receiver in |args[0]|. Type
     /// feedback is recorded in the |feedback_slot| in the type feedback vector.
-    pub unsafe fn call_any_receiver(
-        this: *mut Self,
-        callable: Register,
-        args: RegisterList,
-        feedback_slot: i32,
-    ) -> *mut Self {
-        Self::output_call_any_receiver(this, callable, args, args.register_count(), feedback_slot);
-        this
+    pub unsafe fn call_any_receiver(&self, callable: Register, args: RegisterList, feedback_slot: i32) -> Ptr<Self> {
+        self.output_call_any_receiver(callable, args, args.register_count(), feedback_slot);
+        self.p()
     }
 
     /// Call a JS function. The JSFunction or Callable to be called should be in
     /// |callable|, the receiver in |args[0]| and the arguments in |args[1]|
     /// onwards. The final argument must be a spread.
-    pub unsafe fn call_with_spread(
-        this: *mut Self,
-        callable: Register,
-        args: RegisterList,
-        feedback_slot: i32,
-    ) -> *mut Self {
-        Self::output_call_with_spread(this, callable, args, args.register_count(), feedback_slot);
-        this
+    pub unsafe fn call_with_spread(&self, callable: Register, args: RegisterList, feedback_slot: i32) -> Ptr<Self> {
+        self.output_call_with_spread(callable, args, args.register_count(), feedback_slot);
+        self.p()
     }
 
     /// Call the Construct operator. The accumulator holds the |new_target|.
     /// The |constructor| is in a register and arguments are in |args|.
-    pub unsafe fn construct(
-        this: *mut Self,
-        constructor: Register,
-        args: RegisterList,
-        feedback_slot_id: i32,
-    ) -> *mut Self {
-        Self::output_construct(this, constructor, args, args.register_count(), feedback_slot_id);
-        this
+    pub unsafe fn construct(&self, constructor: Register, args: RegisterList, feedback_slot_id: i32) -> Ptr<Self> {
+        self.output_construct(constructor, args, args.register_count(), feedback_slot_id);
+        self.p()
     }
 
     /// Call the Construct operator for use with a spread. The accumulator holds
     /// the |new_target|. The |constructor| is in a register and arguments are in
     /// |args|. The final argument must be a spread.
     pub unsafe fn construct_with_spread(
-        this: *mut Self,
+        &self,
         constructor: Register,
         args: RegisterList,
         feedback_slot_id: i32,
-    ) -> *mut Self {
-        Self::output_construct_with_spread(this, constructor, args, args.register_count(), feedback_slot_id);
-        this
+    ) -> Ptr<Self> {
+        self.output_construct_with_spread(constructor, args, args.register_count(), feedback_slot_id);
+        self.p()
     }
 
     /// Call the Construct operator, forwarding all arguments passed to the current
     /// interpreted frame, including the receiver. The accumulator holds the
     /// |new_target|. The |constructor| is in a register.
-    pub unsafe fn construct_forward_all_args(
-        this: *mut Self,
-        constructor: Register,
-        feedback_slot_id: i32,
-    ) -> *mut Self {
-        Self::output_construct_forward_all_args(this, constructor, feedback_slot_id);
-        this
+    pub unsafe fn construct_forward_all_args(&self, constructor: Register, feedback_slot_id: i32) -> Ptr<Self> {
+        self.output_construct_forward_all_args(constructor, feedback_slot_id);
+        self.p()
     }
 
     /// Call the runtime function with |function_id| and arguments |args|.
-    pub unsafe fn call_runtime_with_args(this: *mut Self, function_id: FunctionId, args: RegisterList) -> *mut Self {
-        rt::dcheck!(1 == (*Runtime::function_for_id(function_id)).result_size);
+    pub unsafe fn call_runtime_with_args(&self, function_id: FunctionId, args: RegisterList) -> Ptr<Self> {
+        rt::dcheck!(1 == Runtime::function_for_id(function_id).result_size);
         rt::dcheck!(Bytecodes::size_for_unsigned_operand(function_id as u32) as u8 <= OperandSize::Short as u8);
-        Self::update_max_arguments(this, args.register_count());
+        self.update_max_arguments(args.register_count());
         if IntrinsicsHelper::is_supported(function_id) {
             let intrinsic_id = IntrinsicsHelper::from_runtime_id(function_id);
-            Self::output_invoke_intrinsic(this, intrinsic_id as i32, args, args.register_count());
+            self.output_invoke_intrinsic(intrinsic_id as i32, args, args.register_count());
         } else {
-            Self::output_call_runtime(this, function_id as i32, args, args.register_count());
+            self.output_call_runtime(function_id as i32, args, args.register_count());
         }
-        this
+        self.p()
     }
 
     /// Call the runtime function with |function_id| with single argument |arg|.
-    pub unsafe fn call_runtime_with_arg(this: *mut Self, function_id: FunctionId, arg: Register) -> *mut Self {
-        Self::call_runtime_with_args(this, function_id, RegisterList::with_register(arg))
+    pub unsafe fn call_runtime_with_arg(&self, function_id: FunctionId, arg: Register) -> Ptr<Self> {
+        self.call_runtime_with_args(function_id, RegisterList::with_register(arg))
     }
 
     /// Call the runtime function with |function_id| with no arguments.
-    pub unsafe fn call_runtime(this: *mut Self, function_id: FunctionId) -> *mut Self {
-        Self::call_runtime_with_args(this, function_id, RegisterList::new())
+    pub unsafe fn call_runtime(&self, function_id: FunctionId) -> Ptr<Self> {
+        self.call_runtime_with_args(function_id, RegisterList::new())
     }
 
     /// Call the runtime function with |function_id| and arguments |args|, that
     /// returns a pair of values. The return values will be returned in
     /// |return_pair|.
     pub unsafe fn call_runtime_for_pair(
-        this: *mut Self,
+        &self,
         function_id: FunctionId,
         args: RegisterList,
         return_pair: RegisterList,
-    ) -> *mut Self {
-        rt::dcheck!(2 == (*Runtime::function_for_id(function_id)).result_size);
+    ) -> Ptr<Self> {
+        rt::dcheck!(2 == Runtime::function_for_id(function_id).result_size);
         rt::dcheck!(Bytecodes::size_for_unsigned_operand(function_id as u32) as u8 <= OperandSize::Short as u8);
         rt::dcheck!(2 == return_pair.register_count());
-        Self::update_max_arguments(this, args.register_count());
-        Self::output_call_runtime_for_pair(this, function_id as u16, args, args.register_count(), return_pair);
-        this
+        self.update_max_arguments(args.register_count());
+        self.output_call_runtime_for_pair(function_id as u16, args, args.register_count(), return_pair);
+        self.p()
     }
 
     /// Call the runtime function with |function_id| with single argument |arg|
     /// that returns a pair of values. The return values will be returned in
     /// |return_pair|.
     pub unsafe fn call_runtime_for_pair_register(
-        this: *mut Self,
+        &self,
         function_id: FunctionId,
         arg: Register,
         return_pair: RegisterList,
-    ) -> *mut Self {
-        Self::call_runtime_for_pair(this, function_id, RegisterList::with_register(arg), return_pair)
+    ) -> Ptr<Self> {
+        self.call_runtime_for_pair(function_id, RegisterList::with_register(arg), return_pair)
     }
 
     /// Call the JS runtime function with |context_index| and arguments |args|,
     /// with no receiver as it is implicitly set to undefined.
-    pub unsafe fn call_js_runtime(this: *mut Self, context_index: i32, args: RegisterList) -> *mut Self {
-        Self::update_max_arguments(this, args.register_count());
-        Self::output_call_js_runtime(this, context_index, args, args.register_count());
-        this
+    pub unsafe fn call_js_runtime(&self, context_index: i32, args: RegisterList) -> Ptr<Self> {
+        self.update_max_arguments(args.register_count());
+        self.output_call_js_runtime(context_index, args, args.register_count());
+        self.p()
     }
 
     /// Deletes property from an object. This expects that accumulator contains
     /// the key to be deleted and the register contains a reference to the object.
-    pub unsafe fn delete(this: *mut Self, object: Register, language_mode: LanguageMode) -> *mut Self {
+    pub unsafe fn delete(&self, object: Register, language_mode: LanguageMode) -> Ptr<Self> {
         if matches!(language_mode, LanguageMode::Sloppy) {
-            Self::output_delete_property_sloppy(this, object);
+            self.output_delete_property_sloppy(object);
         } else {
             rt::dcheck!(matches!(language_mode, LanguageMode::Strict));
-            Self::output_delete_property_strict(this, object);
+            self.output_delete_property_strict(object);
         }
-        this
+        self.p()
     }
 
     /// Gets a constant pool entry.
-    pub unsafe fn get_constant_pool_entry(this: *mut Self, raw_string: *const AstRawString) -> usize {
-        ConstantArrayBuilder::insert_ast_raw_string(Self::constant_array_builder(this), raw_string)
+    pub unsafe fn get_constant_pool_entry(&self, raw_string: Ptr<AstRawString>) -> usize {
+        self.constant_array_builder().insert_ast_raw_string(raw_string)
     }
 
-    pub unsafe fn get_constant_pool_entry_ast_cons_string(this: *mut Self, cons_string: *const AstConsString) -> usize {
-        ConstantArrayBuilder::insert_ast_cons_string(Self::constant_array_builder(this), cons_string)
+    pub unsafe fn get_constant_pool_entry_ast_cons_string(&self, cons_string: Ptr<AstConsString>) -> usize {
+        self.constant_array_builder().insert_ast_cons_string(cons_string)
     }
 
-    pub unsafe fn get_constant_pool_entry_ast_bigint(this: *mut Self, bigint: AstBigInt) -> usize {
-        ConstantArrayBuilder::insert_ast_bigint(Self::constant_array_builder(this), bigint)
+    pub unsafe fn get_constant_pool_entry_ast_bigint(&self, bigint: AstBigInt) -> usize {
+        self.constant_array_builder().insert_ast_bigint(bigint)
     }
 
-    pub unsafe fn get_constant_pool_entry_scope(this: *mut Self, scope: *const Scope) -> usize {
-        ConstantArrayBuilder::insert_scope(Self::constant_array_builder(this), scope)
+    pub unsafe fn get_constant_pool_entry_scope(&self, scope: Ptr<Scope>) -> usize {
+        self.constant_array_builder().insert_scope(scope)
     }
 
-    pub unsafe fn get_constant_pool_entry_f64(this: *mut Self, number: f64) -> usize {
-        ConstantArrayBuilder::insert_f64(Self::constant_array_builder(this), number)
+    pub unsafe fn get_constant_pool_entry_f64(&self, number: f64) -> usize {
+        self.constant_array_builder().insert_f64(number)
     }
 
-    pub unsafe fn async_iterator_symbol_constant_pool_entry(this: *mut Self) -> usize {
-        ConstantArrayBuilder::insert_async_iterator_symbol(Self::constant_array_builder(this))
+    pub unsafe fn async_iterator_symbol_constant_pool_entry(&self) -> usize {
+        self.constant_array_builder().insert_async_iterator_symbol()
     }
 
-    pub unsafe fn class_fields_symbol_constant_pool_entry(this: *mut Self) -> usize {
-        ConstantArrayBuilder::insert_class_fields_symbol(Self::constant_array_builder(this))
+    pub unsafe fn class_fields_symbol_constant_pool_entry(&self) -> usize {
+        self.constant_array_builder().insert_class_fields_symbol()
     }
 
-    pub unsafe fn empty_array_boilerplate_description_constant_pool_entry(this: *mut Self) -> usize {
-        ConstantArrayBuilder::insert_empty_array_boilerplate_description(Self::constant_array_builder(this))
+    pub unsafe fn empty_array_boilerplate_description_constant_pool_entry(&self) -> usize {
+        self.constant_array_builder().insert_empty_array_boilerplate_description()
     }
 
-    pub unsafe fn empty_fixed_array_constant_pool_entry(this: *mut Self) -> usize {
-        ConstantArrayBuilder::insert_empty_fixed_array(Self::constant_array_builder(this))
+    pub unsafe fn empty_fixed_array_constant_pool_entry(&self) -> usize {
+        self.constant_array_builder().insert_empty_fixed_array()
     }
 
-    pub unsafe fn empty_object_boilerplate_description_constant_pool_entry(this: *mut Self) -> usize {
-        ConstantArrayBuilder::insert_empty_object_boilerplate_description(Self::constant_array_builder(this))
+    pub unsafe fn empty_object_boilerplate_description_constant_pool_entry(&self) -> usize {
+        self.constant_array_builder().insert_empty_object_boilerplate_description()
     }
 
-    pub unsafe fn interpreter_trampoline_symbol_constant_pool_entry(this: *mut Self) -> usize {
-        ConstantArrayBuilder::insert_interpreter_trampoline_symbol(Self::constant_array_builder(this))
+    pub unsafe fn interpreter_trampoline_symbol_constant_pool_entry(&self) -> usize {
+        self.constant_array_builder().insert_interpreter_trampoline_symbol()
     }
 
-    pub unsafe fn iterator_symbol_constant_pool_entry(this: *mut Self) -> usize {
-        ConstantArrayBuilder::insert_iterator_symbol(Self::constant_array_builder(this))
+    pub unsafe fn iterator_symbol_constant_pool_entry(&self) -> usize {
+        self.constant_array_builder().insert_iterator_symbol()
     }
 
-    pub unsafe fn nan_constant_pool_entry(this: *mut Self) -> usize {
-        ConstantArrayBuilder::insert_nan(Self::constant_array_builder(this))
-    }
+    pub unsafe fn nan_constant_pool_entry(&self) -> usize { self.constant_array_builder().insert_nan() }
 
     /// Allocates a new jump table of given |size| and |case_value_base| in the
     /// constant pool.
-    pub unsafe fn allocate_jump_table(this: *mut Self, size: i32, case_value_base: i32) -> *mut BytecodeJumpTable {
+    pub unsafe fn allocate_jump_table(&self, size: i32, case_value_base: i32) -> Ptr<BytecodeJumpTable> {
         rt::dcheck!(size > 0);
-        rt::dcheck!(!Self::remainder_of_block_is_dead(this));
-        let constant_pool_index =
-            ConstantArrayBuilder::insert_jump_table(Self::constant_array_builder(this), size as usize);
-        Zone::make(
-            Self::zone(this),
-            BytecodeJumpTable::new(constant_pool_index, size, case_value_base, Self::zone(this)),
-        )
+        rt::dcheck!(!self.remainder_of_block_is_dead());
+        let constant_pool_index = self.constant_array_builder().insert_jump_table(size as usize);
+        self.zone().make(BytecodeJumpTable::new(constant_pool_index, size, case_value_base, self.zone()))
     }
 
-    pub unsafe fn trim_jump_table(this: *mut Self, jump_table: *mut BytecodeJumpTable, size: i32) {
-        if size == BytecodeJumpTable::size(jump_table) {
+    pub unsafe fn trim_jump_table(&self, jump_table: Ptr<BytecodeJumpTable>, size: i32) {
+        if size == jump_table.size() {
             return;
         }
-        BytecodeArrayWriter::patch_jump_table_size(&raw mut (*this).bytecode_array_writer, jump_table, size);
+        self.bytecode_array_writer.patch_jump_table_size(jump_table, size);
     }
 
     /// Allocates a slot in the constant pool which can later be set.
-    pub unsafe fn allocate_deferred_constant_pool_entry(this: *mut Self) -> usize {
-        ConstantArrayBuilder::insert_deferred(Self::constant_array_builder(this))
+    pub unsafe fn allocate_deferred_constant_pool_entry(&self) -> usize {
+        self.constant_array_builder().insert_deferred()
     }
 
     /// Sets the deferred value into an allocated constant pool entry.
-    pub unsafe fn set_deferred_constant_pool_entry(this: *mut Self, entry: usize, object: Handle<Object>) {
-        ConstantArrayBuilder::set_deferred_at(Self::constant_array_builder(this), entry, object);
+    pub unsafe fn set_deferred_constant_pool_entry(&self, entry: usize, object: Handle<Object>) {
+        self.constant_array_builder().set_deferred_at(entry, object);
     }
 
-    pub unsafe fn register_is_valid(this: *const Self, reg: Register) -> bool {
+    pub unsafe fn register_is_valid(&self, reg: Register) -> bool {
         if !reg.is_valid() {
             return false;
         }
@@ -6727,21 +6519,21 @@ impl BytecodeArrayBuilder {
             true
         } else if reg.is_parameter() {
             let parameter_index = reg.to_parameter_index();
-            parameter_index >= 0 && parameter_index < Self::parameter_count(this) as i32
-        } else if reg.index() < Self::fixed_register_count(this) {
+            parameter_index >= 0 && parameter_index < self.parameter_count() as i32
+        } else if reg.index() < self.fixed_register_count() {
             true
         } else {
-            BytecodeRegisterAllocator::register_is_live(Self::register_allocator(this), reg)
+            self.register_allocator().register_is_live(reg)
         }
     }
 
-    pub unsafe fn register_list_is_valid(this: *const Self, reg_list: RegisterList) -> bool {
+    pub unsafe fn register_list_is_valid(&self, reg_list: RegisterList) -> bool {
         if reg_list.register_count() == 0 {
             reg_list.first_register().eq(Register::new(0))
         } else {
             let first_reg_index = reg_list.first_register().index();
             for i in 0..reg_list.register_count() {
-                if !Self::register_is_valid(this, Register::new(first_reg_index.wrapping_add(i))) {
+                if !self.register_is_valid(Register::new(first_reg_index.wrapping_add(i))) {
                     return false;
                 }
             }
@@ -6750,60 +6542,60 @@ impl BytecodeArrayBuilder {
     }
 
     /// Returns the raw operand value for the given register or register list.
-    pub unsafe fn get_input_register_operand(this: *mut Self, mut reg: Register) -> u32 {
-        rt::dcheck!(Self::register_is_valid(this, reg));
-        if !(*this).register_optimizer.is_null() {
-            reg = BytecodeRegisterOptimizer::get_input_register((*this).register_optimizer, reg);
+    pub unsafe fn get_input_register_operand(&self, mut reg: Register) -> u32 {
+        rt::dcheck!(self.register_is_valid(reg));
+        if !self.register_optimizer.is_null() {
+            reg = self.register_optimizer.get_input_register(reg);
         }
         reg.to_operand() as u32
     }
 
-    pub unsafe fn get_output_register_operand(this: *mut Self, reg: Register) -> u32 {
-        rt::dcheck!(Self::register_is_valid(this, reg));
-        if !(*this).register_optimizer.is_null() {
-            BytecodeRegisterOptimizer::prepare_output_register((*this).register_optimizer, reg);
+    pub unsafe fn get_output_register_operand(&self, reg: Register) -> u32 {
+        rt::dcheck!(self.register_is_valid(reg));
+        if !self.register_optimizer.is_null() {
+            self.register_optimizer.prepare_output_register(reg);
         }
         reg.to_operand() as u32
     }
 
-    pub unsafe fn get_input_output_register_operand(this: *mut Self, reg: Register) -> u32 {
-        rt::dcheck!(Self::register_is_valid(this, reg));
-        if !(*this).register_optimizer.is_null() {
-            BytecodeRegisterOptimizer::prepare_output_register((*this).register_optimizer, reg);
-            rt::dcheck!(reg.eq(BytecodeRegisterOptimizer::get_input_register((*this).register_optimizer, reg)));
+    pub unsafe fn get_input_output_register_operand(&self, reg: Register) -> u32 {
+        rt::dcheck!(self.register_is_valid(reg));
+        if !self.register_optimizer.is_null() {
+            self.register_optimizer.prepare_output_register(reg);
+            rt::dcheck!(reg.eq(self.register_optimizer.get_input_register(reg)));
         }
         reg.to_operand() as u32
     }
 
-    pub unsafe fn get_input_register_list_operand(this: *mut Self, mut reg_list: RegisterList) -> u32 {
-        rt::dcheck!(Self::register_list_is_valid(this, reg_list));
-        if !(*this).register_optimizer.is_null() {
-            reg_list = BytecodeRegisterOptimizer::get_input_register_list((*this).register_optimizer, reg_list);
+    pub unsafe fn get_input_register_list_operand(&self, mut reg_list: RegisterList) -> u32 {
+        rt::dcheck!(self.register_list_is_valid(reg_list));
+        if !self.register_optimizer.is_null() {
+            reg_list = self.register_optimizer.get_input_register_list(reg_list);
         }
         reg_list.first_register().to_operand() as u32
     }
 
-    pub unsafe fn get_output_register_list_operand(this: *mut Self, reg_list: RegisterList) -> u32 {
-        rt::dcheck!(Self::register_list_is_valid(this, reg_list));
-        if !(*this).register_optimizer.is_null() {
-            BytecodeRegisterOptimizer::prepare_output_register_list((*this).register_optimizer, reg_list);
+    pub unsafe fn get_output_register_list_operand(&self, reg_list: RegisterList) -> u32 {
+        rt::dcheck!(self.register_list_is_valid(reg_list));
+        if !self.register_optimizer.is_null() {
+            self.register_optimizer.prepare_output_register_list(reg_list);
         }
         reg_list.first_register().to_operand() as u32
     }
 
-    pub unsafe fn emit_function_start_source_position(this: *mut Self, position: i32) {
-        BytecodeArrayWriter::set_function_entry_source_position(&raw mut (*this).bytecode_array_writer, position);
+    pub unsafe fn emit_function_start_source_position(&self, position: i32) {
+        self.bytecode_array_writer.set_function_entry_source_position(position);
         // Force an expression position to make sure we have one. If the next bytecode
         // overwrites it, it’s fine since it would mean we have a source position
         // anyway.
-        BytecodeSourceInfo::force_expression_position(&raw mut (*this).latest_source_info, position);
+        self.latest_source_info.force_expression_position(position);
     }
 }
 
-pub unsafe fn print_to_boolean_mode(os: *mut ostream, mode: *const ToBooleanMode) -> *mut ostream {
+pub unsafe fn print_to_boolean_mode(os: Ptr<ostream>, mode: Ptr<ToBooleanMode>) -> Ptr<ostream> {
     match *mode {
-        ToBooleanMode::AlreadyBoolean => print_str(os, c"AlreadyBoolean".as_ptr()),
-        ToBooleanMode::ConvertToBoolean => print_str(os, c"ConvertToBoolean".as_ptr()),
+        ToBooleanMode::AlreadyBoolean => print_str(os, c"AlreadyBoolean".p()),
+        ToBooleanMode::ConvertToBoolean => print_str(os, c"ConvertToBoolean".p()),
     }
 }
 

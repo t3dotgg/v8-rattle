@@ -10,7 +10,7 @@ use crate::include::v8_object::Object;
 use crate::include::v8_primitive::{Number, Uint32};
 use crate::include::v8_value::Value;
 use crate::include::v8_wasm::WasmModuleObject;
-use crate::lib::vector::VectorValueLocalUnchecked;
+use rt::{Place as _, Ptr, Text as _};
 
 impl Local<Number> {
     /// Cast a handle to a subclass, e.g. Local<Value> to Local<Object>.
@@ -37,5 +37,5 @@ impl Local<Object> {
 
 impl LocalVector<Value> {
     #[inline]
-    pub unsafe fn clear(this: *mut Self) { VectorValueLocalUnchecked::clear(&raw mut (*this).backing); }
+    pub unsafe fn clear(&self) { self.backing.clear(); }
 }

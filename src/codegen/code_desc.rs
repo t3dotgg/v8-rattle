@@ -4,9 +4,8 @@
 //
 // From src/codegen/code-desc.cc, src/codegen/code-desc.h
 
-use std::ptr;
-use crate::src::codegen::assembler::AssemblerBase;
 use crate::src::codegen::x64::assembler_x64::Assembler;
+use rt::{Place as _, Ptr, Text as _};
 
 // A CodeDesc describes a buffer holding instructions and relocation
 // information. The instructions start at the beginning of the buffer
@@ -28,7 +27,7 @@ use crate::src::codegen::x64::assembler_x64::Assembler;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeDesc {
-    pub buffer: *mut u8,
+    pub buffer: Ptr<u8>,
     pub buffer_size: i32,
     // The instruction area contains executable code plus inlined metadata.
     pub instr_size: i32,
@@ -48,16 +47,16 @@ pub struct CodeDesc {
     pub reloc_offset: i32,
     pub reloc_size: i32,
     // Unwinding information.
-    pub unwinding_info: *mut u8,
+    pub unwinding_info: Ptr<u8>,
     pub unwinding_info_size: i32,
-    pub origin: *mut Assembler,
+    pub origin: Ptr<Assembler>,
 }
 
 impl CodeDesc {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            buffer: ptr::null_mut(),
+            buffer: Ptr::null(),
             buffer_size: 0,
             instr_size: 0,
             safepoint_table_offset: 0,
@@ -72,55 +71,53 @@ impl CodeDesc {
             jump_table_info_size: 0,
             reloc_offset: 0,
             reloc_size: 0,
-            unwinding_info: ptr::null_mut(),
+            unwinding_info: Ptr::null(),
             unwinding_info_size: 0,
-            origin: ptr::null_mut(),
+            origin: Ptr::null(),
         }
     }
 
     /// TODO(jgruber,v8:11036): Remove these functions once CodeDesc fields have
     /// been made consistent with InstructionStream layout.
     #[inline]
-    pub unsafe fn body_size(this: *const Self) -> i32 { (*this).instr_size.wrapping_add((*this).unwinding_info_size) }
+    pub unsafe fn body_size(&self) -> i32 { self.instr_size.wrapping_add(self.unwinding_info_size) }
 
     #[inline]
-    pub unsafe fn instruction_size(this: *const Self) -> i32 { (*this).safepoint_table_offset }
+    pub unsafe fn instruction_size(&self) -> i32 { self.safepoint_table_offset }
 
     #[inline]
-    pub unsafe fn metadata_size(this: *const Self) -> i32 {
-        Self::body_size(this).wrapping_sub(Self::instruction_size(this))
+    pub unsafe fn metadata_size(&self) -> i32 { self.body_size().wrapping_sub(self.instruction_size()) }
+
+    #[inline]
+    pub unsafe fn handler_table_offset_relative(&self) -> i32 {
+        self.handler_table_offset.wrapping_sub(self.instruction_size())
     }
 
     #[inline]
-    pub unsafe fn handler_table_offset_relative(this: *const Self) -> i32 {
-        (*this).handler_table_offset.wrapping_sub(Self::instruction_size(this))
+    pub unsafe fn constant_pool_offset_relative(&self) -> i32 {
+        self.constant_pool_offset.wrapping_sub(self.instruction_size())
     }
 
     #[inline]
-    pub unsafe fn constant_pool_offset_relative(this: *const Self) -> i32 {
-        (*this).constant_pool_offset.wrapping_sub(Self::instruction_size(this))
+    pub unsafe fn code_comments_offset_relative(&self) -> i32 {
+        self.code_comments_offset.wrapping_sub(self.instruction_size())
     }
 
     #[inline]
-    pub unsafe fn code_comments_offset_relative(this: *const Self) -> i32 {
-        (*this).code_comments_offset.wrapping_sub(Self::instruction_size(this))
+    pub unsafe fn jump_table_info_offset_relative(&self) -> i32 {
+        self.jump_table_info_offset.wrapping_sub(self.instruction_size())
     }
 
     #[inline]
-    pub unsafe fn jump_table_info_offset_relative(this: *const Self) -> i32 {
-        (*this).jump_table_info_offset.wrapping_sub(Self::instruction_size(this))
-    }
-
-    #[inline]
-    pub unsafe fn unwinding_info_offset_relative(this: *const Self) -> i32 {
+    pub unsafe fn unwinding_info_offset_relative(&self) -> i32 {
         // TODO(jgruber,v8:11036): Remove this function once unwinding_info setup
         // is more consistent with other metadata tables.
-        Self::jump_table_info_offset_relative(this).wrapping_add((*this).jump_table_info_size)
+        self.jump_table_info_offset_relative().wrapping_add(self.jump_table_info_size)
     }
 
     pub unsafe fn initialize(
-        desc: *mut Self,
-        assembler: *mut Assembler,
+        desc: Ptr<Self>,
+        assembler: Ptr<Assembler>,
         safepoint_table_offset: i32,
         handler_table_offset: i32,
         constant_pool_offset: i32,
@@ -128,23 +125,23 @@ impl CodeDesc {
         jump_table_info_offset: i32,
         reloc_info_offset: i32,
     ) {
-        (*desc).buffer = AssemblerBase::buffer_start(assembler as *const AssemblerBase);
-        (*desc).buffer_size = AssemblerBase::buffer_size(assembler as *const AssemblerBase);
-        (*desc).instr_size = AssemblerBase::instruction_size(assembler as *const AssemblerBase);
-        (*desc).jump_table_info_offset = jump_table_info_offset;
-        (*desc).jump_table_info_size = (*desc).instr_size.wrapping_sub(jump_table_info_offset);
-        (*desc).code_comments_offset = code_comments_offset;
-        (*desc).code_comments_size = (*desc).jump_table_info_offset.wrapping_sub(code_comments_offset);
-        (*desc).constant_pool_offset = constant_pool_offset;
-        (*desc).constant_pool_size = (*desc).code_comments_offset.wrapping_sub(constant_pool_offset);
-        (*desc).handler_table_offset = handler_table_offset;
-        (*desc).handler_table_size = (*desc).constant_pool_offset.wrapping_sub(handler_table_offset);
-        (*desc).safepoint_table_offset = safepoint_table_offset;
-        (*desc).safepoint_table_size = (*desc).handler_table_offset.wrapping_sub(safepoint_table_offset);
-        (*desc).reloc_offset = reloc_info_offset;
-        (*desc).reloc_size = (*desc).buffer_size.wrapping_sub(reloc_info_offset);
-        (*desc).unwinding_info_size = 0;
-        (*desc).unwinding_info = ptr::null_mut();
-        (*desc).origin = assembler;
+        desc.m().buffer = assembler.buffer_start();
+        desc.m().buffer_size = assembler.buffer_size();
+        desc.m().instr_size = assembler.instruction_size();
+        desc.m().jump_table_info_offset = jump_table_info_offset;
+        desc.m().jump_table_info_size = desc.instr_size.wrapping_sub(jump_table_info_offset);
+        desc.m().code_comments_offset = code_comments_offset;
+        desc.m().code_comments_size = desc.jump_table_info_offset.wrapping_sub(code_comments_offset);
+        desc.m().constant_pool_offset = constant_pool_offset;
+        desc.m().constant_pool_size = desc.code_comments_offset.wrapping_sub(constant_pool_offset);
+        desc.m().handler_table_offset = handler_table_offset;
+        desc.m().handler_table_size = desc.constant_pool_offset.wrapping_sub(handler_table_offset);
+        desc.m().safepoint_table_offset = safepoint_table_offset;
+        desc.m().safepoint_table_size = desc.handler_table_offset.wrapping_sub(safepoint_table_offset);
+        desc.m().reloc_offset = reloc_info_offset;
+        desc.m().reloc_size = desc.buffer_size.wrapping_sub(reloc_info_offset);
+        desc.m().unwinding_info_size = 0;
+        desc.m().unwinding_info = Ptr::null();
+        desc.m().origin = assembler;
     }
 }

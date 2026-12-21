@@ -18,5 +18,14 @@ use crate::lib::atomic::__cxx_atomic_base_impl;
 pub struct LocalizedNumberRangeFormatter {
     pub base: NumberRangeFormatterSettings<LocalizedNumberRangeFormatter>,
     pub f_atomic_formatter:
-        AtomicPtr<*mut NumberRangeFormatterImpl, __cxx_atomic_base_impl<*mut NumberRangeFormatterImpl>>,
+        AtomicPtr<Ptr<NumberRangeFormatterImpl>, __cxx_atomic_base_impl<Ptr<NumberRangeFormatterImpl>>>,
+}
+
+impl LocalizedNumberRangeFormatter {
+    #[inline]
+    pub unsafe fn construct(&self) {
+        NumberRangeFormatterSettings::<Self>::construct(self);
+        self.m().f_atomic_formatter =
+            AtomicPtr::<Ptr<NumberRangeFormatterImpl>, __cxx_atomic_base_impl<Ptr<NumberRangeFormatterImpl>>>::new();
+    }
 }

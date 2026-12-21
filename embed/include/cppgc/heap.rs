@@ -14,11 +14,11 @@ pub struct HeapVtable {
     pub delete: unsafe extern "C" fn(*mut Heap),
 }
 
-unsafe extern "C" fn heap_vtable_destroy(p0: *mut Heap) { Heap::destroy(p0) }
+unsafe extern "C" fn heap_vtable_destroy(p0: *mut Heap) { (*p0).destroy() }
 
 unsafe extern "C" fn heap_vtable_delete(p0: *mut Heap) {
-    Heap::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 pub static HEAP_VTABLE: rt::Const<(rt::VTable<HeapVtable>,)> = rt::Const::new((rt::VTable {

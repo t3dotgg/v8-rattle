@@ -23,6 +23,8 @@
 //
 // From third_party/abseil-cpp/absl/base/prefetch.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 /// Moves data into the L1 cache before it is read, or "prefetches" it.
 ///
 /// The value of `addr` is the address of the memory to prefetch. If
@@ -62,4 +64,4 @@
 /// See __builtin_prefetch:
 /// https://gcc.gnu.org/onlinedocs/gcc/Other-Builtins.html.
 #[inline(always)]
-pub unsafe fn prefetch_to_local_cache(addr: *const rt::c_void) {}
+pub unsafe fn prefetch_to_local_cache(addr: Ptr<rt::c_void>) {}

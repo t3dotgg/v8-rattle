@@ -7,8 +7,7 @@
 //
 // From src/base/debug/stack_trace_posix.cc
 
-use std::ptr;
-use crate::imports::{__cxa_demangle, _exit_2, backtrace, backtrace_symbols, backtrace_symbols_fd, sigemptyset, write};
+use crate::imports::{__cxa_demangle, _exit_2, backtrace, sigemptyset, write};
 use crate::lib::memory::{allocator, unique_ptr};
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::string::string;
@@ -23,6 +22,12 @@ use crate::src::base::debug::stack_trace::StackTrace;
 use crate::src::base::free_deleter::FreeDeleter;
 use crate::src::base::macros::arraysize_2;
 use crate::src::base::platform::memory_protection_key::MemoryProtectionKey;
+use rt::{Place as _, Ptr, Text as _};
+use std::ptr;
+#[cfg(not(feature = "libv8.so"))]
+use crate::lib::execinfo::{backtrace_symbols, backtrace_symbols_fd};
+#[cfg(feature = "libv8.so")]
+use crate::imports::backtrace_symbols_fd;
 
 pub static IN_SIGNAL_HANDLER: rt::Global<i32> = rt::Global::new(0);
 
@@ -42,35 +47,33 @@ pub static SYMBOL_CHARACTERS: rt::Const<[i8; 64]> =
 /// "out/Debug/base_unittests(_ZN10StackTraceC1Ev+0x20) [0x817778c]"
 /// =>
 /// "out/Debug/base_unittests(StackTrace::StackTrace()+0x20) [0x817778c]"
-pub unsafe fn demangle_symbols(text: *mut string) {
+pub unsafe fn demangle_symbols(text: Ptr<string>) {
     // Note: code in this function is NOT async-signal safe (std::string uses
     // malloc internally).
 
     let mut search_from: usize = 0;
-    while search_from < string::size(text) {
+    while search_from < text.size() {
         // Look for the start of a mangled symbol, from search_from.
-        let mangled_start = string::find_str(text, MANGLED_SYMBOL_PREFIX.p() as *const i8, search_from);
+        let mangled_start = text.find_str(MANGLED_SYMBOL_PREFIX.p().cast(), search_from);
         if mangled_start == usize::MAX {
             // Mangled symbol not found.
             break;
         }
         // Look for the end of the mangled symbol.
-        let mut mangled_end = string::find_first_not_of(text, SYMBOL_CHARACTERS.p() as *const i8, mangled_start);
+        let mut mangled_end = text.find_first_not_of(SYMBOL_CHARACTERS.p().cast(), mangled_start);
         if mangled_end == usize::MAX {
-            mangled_end = string::size(text);
+            mangled_end = text.size();
         }
-        let mut mangled_symbol = rt::room!(string);
-        string::substr(&raw mut mangled_symbol, text, mangled_start, mangled_end.wrapping_sub(mangled_start));
-        let _mangled_symbol = rt::guard(&raw mut mangled_symbol);
+        rt::object!(string, mut mangled_symbol = text.substr(mangled_start, mangled_end.wrapping_sub(mangled_start)));
         // Try to demangle the mangled symbol candidate.
         let mut status: i32 = 0;
-        rt::scoped!(unique_ptr<i8, FreeDeleter>, demangled_symbol = unique_ptr::<i8, FreeDeleter>::with_ptr(__cxa_demangle(string::c_str_i8(&raw const mangled_symbol), ptr::null_mut(), ptr::null_mut(), &raw mut status)));
+        rt::scoped!(unique_ptr<i8, FreeDeleter>, demangled_symbol = unique_ptr::<i8, FreeDeleter>::with_ptr(Ptr::new(__cxa_demangle(mangled_symbol.c_str().raw(), ptr::null_mut(), ptr::null_mut(), status.p().raw()))));
         if status == 0 {
             // Demangling is successful.
             // Remove the mangled symbol.
-            string::erase_usize(text, mangled_start, mangled_end.wrapping_sub(mangled_start));
+            text.erase_usize(mangled_start, mangled_end.wrapping_sub(mangled_start));
             // Insert the demangled symbol.
-            string::insert_value(text, mangled_start, demangled_symbol.get());
+            text.insert_value(mangled_start, demangled_symbol.get());
             // Next time, we'll start right after the demangled symbol we inserted.
             search_from = mangled_start.wrapping_add(rt::strlen(demangled_symbol.get()));
         } else {
@@ -83,31 +86,31 @@ pub unsafe fn demangle_symbols(text: *mut string) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BacktraceOutputHandler {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl BacktraceOutputHandler {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(BACKTRACE_OUTPUT_HANDLER_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(BACKTRACE_OUTPUT_HANDLER_VTABLE)) } }
 
     #[inline(always)]
-    pub unsafe fn handle_output(this: *mut Self, output: *const i8) {
-        ((**(this as *const *const BacktraceOutputHandlerVtable)).handle_output)(this, output)
+    pub unsafe fn handle_output(&self, output: Ptr<i8>) {
+        ((*self.p().cast::<Ptr<BacktraceOutputHandlerVtable>>()).handle_output)(self.p().raw(), output.raw())
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_output_file_descriptor(this: *const Self) -> i32 {
-        ((**(this as *const *const BacktraceOutputHandlerVtable)).output_file_descriptor)(this)
+    pub unsafe fn dyn_output_file_descriptor(&self) -> i32 {
+        ((*self.p().cast::<Ptr<BacktraceOutputHandlerVtable>>()).output_file_descriptor)(self.p().raw())
     }
 
     /// If this output handler writes directly to a file descriptor, this file
     /// descriptor can be exposed by overwriting this method. That is in turn
     /// useful for process_backtrace which can then use backtrace_symbols_fd.
     #[inline]
-    pub unsafe fn output_file_descriptor(this: *const Self) -> i32 { 0 }
+    pub unsafe fn output_file_descriptor(&self) -> i32 { 0 }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 }
 
 #[repr(C)]
@@ -125,37 +128,41 @@ pub static BACKTRACE_OUTPUT_HANDLER_VTABLE: rt::Const<(rt::VTable<BacktraceOutpu
         type_info: ptr::null(),
         slots: BacktraceOutputHandlerVtable {
             handle_output: |p0, p1| rt::pure_virtual(),
-            output_file_descriptor: BacktraceOutputHandler::output_file_descriptor,
-            destroy: BacktraceOutputHandler::destroy,
+            output_file_descriptor: |p0| unsafe { (*p0).output_file_descriptor() },
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BacktraceOutputHandler::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
-pub unsafe fn output_pointer(pointer: *mut rt::c_void, handler: *mut BacktraceOutputHandler) {
+pub unsafe fn output_pointer(pointer: Ptr<rt::c_void>, handler: Ptr<BacktraceOutputHandler>) {
     // This should be more than enough to store a 64-bit number in hex:
     // 16 hex digits + 1 for null-terminator.
     let mut buf: [i8; 17] = [0; 17];
-    BacktraceOutputHandler::handle_output(handler, c"0x".as_ptr());
-    itoa_r(pointer as usize as isize, &raw mut buf as *mut i8, rt::len(&raw const buf), 16, 12);
-    BacktraceOutputHandler::handle_output(handler, &raw mut buf as *const i8);
+    handler.handle_output(c"0x".p());
+    itoa_r(pointer.raw() as usize as isize, buf.p().cast(), rt::len(buf.p()), 16, 12);
+    handler.handle_output(buf.p().cast());
 }
 
-pub unsafe fn process_backtrace(trace: *const *mut rt::c_void, size: usize, handler: *mut BacktraceOutputHandler) {
+#[cfg(not(feature = "libv8.so"))]
+pub unsafe fn process_backtrace(trace: Ptr<Ptr<rt::c_void>>, size: usize, handler: Ptr<BacktraceOutputHandler>) {
     // NOTE: This code MUST be async-signal safe (it's used by in-process
     // stack dumping signal handler). NO malloc or stdio is allowed here.
-    BacktraceOutputHandler::handle_output(handler, c"\n".as_ptr());
-    BacktraceOutputHandler::handle_output(handler, c"==== C stack trace ===============================\n".as_ptr());
-    BacktraceOutputHandler::handle_output(handler, c"\n".as_ptr());
+    handler.handle_output(c"\n".p());
+    handler.handle_output(c"==== C stack trace ===============================\n".p());
+    handler.handle_output(c"\n".p());
     let mut printed = false;
     // Below part is async-signal unsafe (uses malloc), so execute it only
     // when we are not executing the signal handler.
     if rt::load_volatile(IN_SIGNAL_HANDLER.p()) == 0 {
         rt::scoped!(
-            unique_ptr<*mut i8, FreeDeleter>,
-            trace_symbols = unique_ptr::<*mut i8, FreeDeleter>::with_ptr(backtrace_symbols(trace, size as i32))
+            unique_ptr<Ptr<i8>, FreeDeleter>,
+            trace_symbols = unique_ptr::<Ptr<i8>, FreeDeleter>::with_ptr(Ptr::new(backtrace_symbols(
+                trace.raw() as *const *mut rt::c_void,
+                size as i32
+            ) as *mut Ptr<i8>))
         );
         if trace_symbols.to_bool() {
             for i in 0..size {
@@ -163,37 +170,41 @@ pub unsafe fn process_backtrace(trace: *const *mut rt::c_void, size: usize, hand
                     string,
                     trace_symbol = string::with_value(*trace_symbols.get().add(i), rt::zeroed!(allocator<i8>))
                 );
-                demangle_symbols(&raw mut trace_symbol);
-                BacktraceOutputHandler::handle_output(handler, c"    ".as_ptr());
-                BacktraceOutputHandler::handle_output(handler, string::c_str_i8(&raw const trace_symbol));
-                BacktraceOutputHandler::handle_output(handler, c"\n".as_ptr());
+                demangle_symbols(trace_symbol.p());
+                handler.handle_output(c"    ".p());
+                handler.handle_output(trace_symbol.c_str());
+                handler.handle_output(c"\n".p());
             }
             printed = true;
         }
-    } else if BacktraceOutputHandler::dyn_output_file_descriptor(handler) != 0 {
+    } else if handler.dyn_output_file_descriptor() != 0 {
         // In this case, we can use backtrace_symbols_fd to write directly to the
         // output file descriptor. This isn't quite as nice as we don't control the
         // formatting and because mangled function names will be used, but still
         // better than just raw addresses (which are also included in this output).
-        backtrace_symbols_fd(trace, size as i32, BacktraceOutputHandler::dyn_output_file_descriptor(handler));
+        backtrace_symbols_fd(trace.raw() as *const *mut rt::c_void, size as i32, handler.dyn_output_file_descriptor());
         printed = true;
     }
     if !printed {
         for i in 0..size {
-            BacktraceOutputHandler::handle_output(handler, c" [".as_ptr());
+            handler.handle_output(c" [".p());
             output_pointer(*trace.add(i), handler);
-            BacktraceOutputHandler::handle_output(handler, c"]\n".as_ptr());
+            handler.handle_output(c"]\n".p());
         }
     }
 }
 
-pub unsafe fn print_to_stderr(output: *const i8) {
+pub unsafe fn print_to_stderr(output: Ptr<i8>) {
     // NOTE: This code MUST be async-signal safe (it's used by in-process
     // stack dumping signal handler). NO malloc or stdio is allowed here.
-    write(2, output as *const rt::c_void, rt::strlen(output));
+    write(2, output.raw() as *const rt::c_void, rt::strlen(output));
 }
 
-pub unsafe fn stack_dump_signal_handler(signal: i32, info: *mut siginfo_t, void_context: *mut rt::c_void) {
+pub unsafe fn stack_dump_signal_handler_plain(p0: i32, p1: *mut siginfo_t, p2: *mut rt::c_void) {
+    stack_dump_signal_handler(p0, Ptr::new(p1), Ptr::new(p2))
+}
+
+pub unsafe fn stack_dump_signal_handler(signal: i32, info: Ptr<siginfo_t>, void_context: Ptr<rt::c_void>) {
     // NOTE: This code MUST be async-signal safe.
     // NO malloc or stdio is allowed here.
 
@@ -201,85 +212,78 @@ pub unsafe fn stack_dump_signal_handler(signal: i32, info: *mut siginfo_t, void_
     // of StackTrace can behave in an async-signal-safe manner.
     rt::store_volatile(IN_SIGNAL_HANDLER.p(), 1i32);
     MemoryProtectionKey::set_default_permissions_for_all_keys_in_signal_handler(false);
-    print_to_stderr(c"Received signal ".as_ptr());
+    print_to_stderr(c"Received signal ".p());
     let mut buf: [i8; 1024] = [0; 1024];
-    itoa_r(signal as isize, &raw mut buf as *mut i8, rt::len(&raw const buf), 10, 0);
-    print_to_stderr(&raw mut buf as *const i8);
+    itoa_r(signal as isize, buf.p().cast(), rt::len(buf.p()), 10, 0);
+    print_to_stderr(buf.p().cast());
     if signal == 7 {
-        if (*info).si_code == BUS_ADRALN as i32 {
-            print_to_stderr(c" BUS_ADRALN ".as_ptr());
-        } else if (*info).si_code == BUS_ADRERR as i32 {
-            print_to_stderr(c" BUS_ADRERR ".as_ptr());
-        } else if (*info).si_code == BUS_OBJERR as i32 {
-            print_to_stderr(c" BUS_OBJERR ".as_ptr());
+        if info.si_code == BUS_ADRALN as i32 {
+            print_to_stderr(c" BUS_ADRALN ".p());
+        } else if info.si_code == BUS_ADRERR as i32 {
+            print_to_stderr(c" BUS_ADRERR ".p());
+        } else if info.si_code == BUS_OBJERR as i32 {
+            print_to_stderr(c" BUS_OBJERR ".p());
         } else {
-            print_to_stderr(c" <unknown> ".as_ptr());
+            print_to_stderr(c" <unknown> ".p());
         }
     } else if signal == 8 {
-        if (*info).si_code == FPE_FLTDIV as i32 {
-            print_to_stderr(c" FPE_FLTDIV ".as_ptr());
-        } else if (*info).si_code == FPE_FLTINV as i32 {
-            print_to_stderr(c" FPE_FLTINV ".as_ptr());
-        } else if (*info).si_code == FPE_FLTOVF as i32 {
-            print_to_stderr(c" FPE_FLTOVF ".as_ptr());
-        } else if (*info).si_code == FPE_FLTRES as i32 {
-            print_to_stderr(c" FPE_FLTRES ".as_ptr());
-        } else if (*info).si_code == FPE_FLTSUB as i32 {
-            print_to_stderr(c" FPE_FLTSUB ".as_ptr());
-        } else if (*info).si_code == FPE_FLTUND as i32 {
-            print_to_stderr(c" FPE_FLTUND ".as_ptr());
-        } else if (*info).si_code == FPE_INTDIV as i32 {
-            print_to_stderr(c" FPE_INTDIV ".as_ptr());
-        } else if (*info).si_code == FPE_INTOVF as i32 {
-            print_to_stderr(c" FPE_INTOVF ".as_ptr());
+        if info.si_code == FPE_FLTDIV as i32 {
+            print_to_stderr(c" FPE_FLTDIV ".p());
+        } else if info.si_code == FPE_FLTINV as i32 {
+            print_to_stderr(c" FPE_FLTINV ".p());
+        } else if info.si_code == FPE_FLTOVF as i32 {
+            print_to_stderr(c" FPE_FLTOVF ".p());
+        } else if info.si_code == FPE_FLTRES as i32 {
+            print_to_stderr(c" FPE_FLTRES ".p());
+        } else if info.si_code == FPE_FLTSUB as i32 {
+            print_to_stderr(c" FPE_FLTSUB ".p());
+        } else if info.si_code == FPE_FLTUND as i32 {
+            print_to_stderr(c" FPE_FLTUND ".p());
+        } else if info.si_code == FPE_INTDIV as i32 {
+            print_to_stderr(c" FPE_INTDIV ".p());
+        } else if info.si_code == FPE_INTOVF as i32 {
+            print_to_stderr(c" FPE_INTOVF ".p());
         } else {
-            print_to_stderr(c" <unknown> ".as_ptr());
+            print_to_stderr(c" <unknown> ".p());
         }
     } else if signal == 4 {
-        if (*info).si_code == ILL_BADSTK as i32 {
-            print_to_stderr(c" ILL_BADSTK ".as_ptr());
-        } else if (*info).si_code == ILL_COPROC as i32 {
-            print_to_stderr(c" ILL_COPROC ".as_ptr());
-        } else if (*info).si_code == ILL_ILLOPN as i32 {
-            print_to_stderr(c" ILL_ILLOPN ".as_ptr());
-        } else if (*info).si_code == ILL_ILLADR as i32 {
-            print_to_stderr(c" ILL_ILLADR ".as_ptr());
-        } else if (*info).si_code == ILL_ILLTRP as i32 {
-            print_to_stderr(c" ILL_ILLTRP ".as_ptr());
-        } else if (*info).si_code == ILL_PRVOPC as i32 {
-            print_to_stderr(c" ILL_PRVOPC ".as_ptr());
-        } else if (*info).si_code == ILL_PRVREG as i32 {
-            print_to_stderr(c" ILL_PRVREG ".as_ptr());
+        if info.si_code == ILL_BADSTK as i32 {
+            print_to_stderr(c" ILL_BADSTK ".p());
+        } else if info.si_code == ILL_COPROC as i32 {
+            print_to_stderr(c" ILL_COPROC ".p());
+        } else if info.si_code == ILL_ILLOPN as i32 {
+            print_to_stderr(c" ILL_ILLOPN ".p());
+        } else if info.si_code == ILL_ILLADR as i32 {
+            print_to_stderr(c" ILL_ILLADR ".p());
+        } else if info.si_code == ILL_ILLTRP as i32 {
+            print_to_stderr(c" ILL_ILLTRP ".p());
+        } else if info.si_code == ILL_PRVOPC as i32 {
+            print_to_stderr(c" ILL_PRVOPC ".p());
+        } else if info.si_code == ILL_PRVREG as i32 {
+            print_to_stderr(c" ILL_PRVREG ".p());
         } else {
-            print_to_stderr(c" <unknown> ".as_ptr());
+            print_to_stderr(c" <unknown> ".p());
         }
     } else if signal == 11 {
-        if (*info).si_code == SEGV_MAPERR as i32 {
-            print_to_stderr(c" SEGV_MAPERR ".as_ptr());
-        } else if (*info).si_code == SEGV_ACCERR as i32 {
-            print_to_stderr(c" SEGV_ACCERR ".as_ptr());
+        if info.si_code == SEGV_MAPERR as i32 {
+            print_to_stderr(c" SEGV_MAPERR ".p());
+        } else if info.si_code == SEGV_ACCERR as i32 {
+            print_to_stderr(c" SEGV_ACCERR ".p());
         } else {
-            print_to_stderr(c" <unknown> ".as_ptr());
+            print_to_stderr(c" <unknown> ".p());
         }
     }
     if signal == 7 || signal == 8 || signal == 4 || signal == 11 {
-        itoa_r(
-            (*(*info)._sifields._sigfault()).si_addr as usize as isize,
-            &raw mut buf as *mut i8,
-            rt::len(&raw const buf),
-            16,
-            12,
-        );
-        print_to_stderr(&raw mut buf as *const i8);
+        itoa_r(info._sifields._sigfault().si_addr.raw() as usize as isize, buf.p().cast(), rt::len(buf.p()), 16, 12);
+        print_to_stderr(buf.p().cast());
     }
-    print_to_stderr(c"\n".as_ptr());
+    print_to_stderr(c"\n".p());
     if *DUMP_STACK_IN_SIGNAL_HANDLER.p() {
         {
-            rt::temp!(t, StackTrace);
-            StackTrace::construct(t.p());
-            StackTrace::print(t.live());
+            rt::object!(t = StackTrace::construct());
+            t.print();
         }
-        print_to_stderr(c"[end of stack trace]\n".as_ptr());
+        print_to_stderr(c"[end of stack trace]\n".p());
     }
     if rt::fn_address(rt::signal(signal, None)) == usize::MAX {
         _exit_2(1);
@@ -292,26 +296,28 @@ pub struct PrintBacktraceOutputHandler {
     pub base: BacktraceOutputHandler,
 }
 
+rt::derives!(PrintBacktraceOutputHandler, base: BacktraceOutputHandler);
+
 impl PrintBacktraceOutputHandler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BacktraceOutputHandler::destroy(this as *mut BacktraceOutputHandler); }
+    pub unsafe fn destroy(&self) { BacktraceOutputHandler::destroy(self); }
 
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: BacktraceOutputHandler::new() };
-        this.base.vptr = rt::table!(PRINT_BACKTRACE_OUTPUT_HANDLER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(PRINT_BACKTRACE_OUTPUT_HANDLER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn handle_output(this: *mut Self, output: *const i8) {
+    pub unsafe fn handle_output(&self, output: Ptr<i8>) {
         // NOTE: This code MUST be async-signal safe (it's used by in-process
         // stack dumping signal handler). NO malloc or stdio is allowed here.
         print_to_stderr(output);
     }
 
     #[inline]
-    pub unsafe fn output_file_descriptor(this: *const Self) -> i32 { 2 }
+    pub unsafe fn output_file_descriptor(&self) -> i32 { 2 }
 }
 
 #[repr(C)]
@@ -328,12 +334,12 @@ pub static PRINT_BACKTRACE_OUTPUT_HANDLER_VTABLE: rt::Const<(rt::VTable<PrintBac
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: PrintBacktraceOutputHandlerVtable {
-            handle_output: PrintBacktraceOutputHandler::handle_output,
-            output_file_descriptor: PrintBacktraceOutputHandler::output_file_descriptor,
-            destroy: PrintBacktraceOutputHandler::destroy,
+            handle_output: |p0, p1| unsafe { (*p0).handle_output(Ptr::new(p1)) },
+            output_file_descriptor: |p0| unsafe { (*p0).output_file_descriptor() },
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                PrintBacktraceOutputHandler::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
@@ -342,22 +348,24 @@ pub static PRINT_BACKTRACE_OUTPUT_HANDLER_VTABLE: rt::Const<(rt::VTable<PrintBac
 #[derive(Clone, Copy)]
 pub struct StreamBacktraceOutputHandler {
     pub base: BacktraceOutputHandler,
-    pub os: *mut ostream,
+    pub os: Ptr<ostream>,
 }
+
+rt::derives!(StreamBacktraceOutputHandler, base: BacktraceOutputHandler);
 
 impl StreamBacktraceOutputHandler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BacktraceOutputHandler::destroy(this as *mut BacktraceOutputHandler); }
+    pub unsafe fn destroy(&self) { BacktraceOutputHandler::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(os: *mut ostream) -> Self {
+    pub unsafe fn new(os: Ptr<ostream>) -> Self {
         let mut this = Self { base: BacktraceOutputHandler::new(), os };
-        this.base.vptr = rt::table!(STREAM_BACKTRACE_OUTPUT_HANDLER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(STREAM_BACKTRACE_OUTPUT_HANDLER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn handle_output(this: *mut Self, output: *const i8) { print_str((*this).os, output); }
+    pub unsafe fn handle_output(&self, output: Ptr<i8>) { print_str(self.os, output); }
 }
 
 #[repr(C)]
@@ -374,88 +382,82 @@ pub static STREAM_BACKTRACE_OUTPUT_HANDLER_VTABLE: rt::Const<(rt::VTable<StreamB
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StreamBacktraceOutputHandlerVtable {
-            handle_output: StreamBacktraceOutputHandler::handle_output,
+            handle_output: |p0, p1| unsafe { (*p0).handle_output(Ptr::new(p1)) },
             output_file_descriptor: |p0| unsafe {
-                BacktraceOutputHandler::output_file_descriptor(p0 as *const BacktraceOutputHandler)
+                Ptr::new(p0 as *mut BacktraceOutputHandler).output_file_descriptor()
             },
-            destroy: StreamBacktraceOutputHandler::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StreamBacktraceOutputHandler::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
-/// Where the program uses its computer's glibc, the first `backtrace()` loads libgcc and gets memory for it, which the report of a crash
-/// can't do. So that happens here. A program that has glibc in it needs nothing of this.
-pub unsafe fn warm_up_backtrace() { rt::warm_up_backtrace(); }
+#[cfg(not(feature = "libv8.so"))]
+/// The first `backtrace()` of glibc loads libgcc and gets memory for it, which the report of a crash can't do. So C++ walks its whole stack once at each start.
+/// In a program glibc is a part of it and has nothing to load, and the walk would read 750 KB of the tables that tools/layout/unwind.rs writes.
+pub unsafe fn warm_up_backtrace() {}
 
 pub unsafe fn enable_in_process_stack_dumping() -> bool {
     // When running in an application, our code typically expects SIGPIPE
     // to be ignored.  Therefore, when testing that same code, it should run
     // with SIGPIPE ignored as well.
     rt::local!(sigpipe_action, sigaction);
-    rt::memset_inline(sigpipe_action as *mut rt::c_void, 0i32, size_of::<sigaction>());
-    (*sigpipe_action).__sigaction_handler.sa_handler = rt::c_callback(rt::fn_from_address::<Option<unsafe fn(i32)>>(1));
-    sigemptyset(&raw mut (*sigpipe_action).sa_mask);
-    let mut success = rt::sigaction(13i32, sigpipe_action as *const rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
+    rt::memset_inline(sigpipe_action.cast::<rt::c_void>(), 0i32, size_of::<sigaction>());
+    sigpipe_action.m().__sigaction_handler.sa_handler =
+        rt::c_callback(rt::fn_from_address::<Option<unsafe fn(i32)>>(1));
+    sigemptyset(sigpipe_action.sa_mask.p().raw());
+    let mut success = rt::sigaction(13i32, sigpipe_action.raw() as *mut rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
     // Avoid hangs during backtrace initialization, see above.
     warm_up_backtrace();
     rt::local!(action, sigaction);
-    rt::memset_inline(action as *mut rt::c_void, 0i32, size_of::<sigaction>());
+    rt::memset_inline(action.cast::<rt::c_void>(), 0i32, size_of::<sigaction>());
     // Use SA_ONSTACK so that iff an alternate stack has been registered, the
     // handler will run on that stack instead of the default stack. This can be
     // useful for example if the stack pointer gets corrupted or in case of stack
     // overflows, since that might prevent the handler from running properly.
-    (*action).sa_flags = i32::MIN | 4 | 0x08000000;
-    *(*action).__sigaction_handler.sa_sigaction() =
-        rt::c_callback(Some(stack_dump_signal_handler as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
-    sigemptyset(&raw mut (*action).sa_mask);
-    success &= rt::sigaction(4i32, action as *const rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
-    success &= rt::sigaction(6i32, action as *const rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
-    success &= rt::sigaction(8i32, action as *const rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
-    success &= rt::sigaction(7i32, action as *const rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
-    success &= rt::sigaction(11i32, action as *const rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
-    success &= rt::sigaction(31i32, action as *const rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
-    *DUMP_STACK_IN_SIGNAL_HANDLER.p() = true;
+    action.m().sa_flags = i32::MIN | 4 | 0x08000000;
+    *action.__sigaction_handler.sa_sigaction().m() =
+        rt::c_callback(Some(stack_dump_signal_handler_plain as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
+    sigemptyset(action.sa_mask.p().raw());
+    success &= rt::sigaction(4i32, action.raw() as *mut rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
+    success &= rt::sigaction(6i32, action.raw() as *mut rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
+    success &= rt::sigaction(8i32, action.raw() as *mut rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
+    success &= rt::sigaction(7i32, action.raw() as *mut rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
+    success &= rt::sigaction(11i32, action.raw() as *mut rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
+    success &= rt::sigaction(31i32, action.raw() as *mut rt::c_void, ptr::null_mut::<rt::c_void>()) == 0;
+    *DUMP_STACK_IN_SIGNAL_HANDLER.p().m() = true;
     success
 }
 
-pub unsafe fn disable_signal_stack_dump() { *DUMP_STACK_IN_SIGNAL_HANDLER.p() = false; }
+pub unsafe fn disable_signal_stack_dump() { *DUMP_STACK_IN_SIGNAL_HANDLER.p().m() = false; }
 
 impl StackTrace {
     /// Creates a stacktrace from the current location.
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).count = 0;
+    pub unsafe fn construct(&self) {
+        self.m().count = 0;
         // NOTE: This code MUST be async-signal safe (it's used by in-process
         // stack dumping signal handler). NO malloc or stdio is allowed here.
 
         // Though the backtrace API man page does not list any possible negative
         // return values, we take no chance.
-        (*this).count = backtrace(&raw mut (*this).trace as *mut *mut rt::c_void, arraysize_2!((*this).trace)) as usize;
+        self.m().count = backtrace(self.trace.p().raw() as *mut Ptr<rt::c_void>, arraysize_2!(self.trace)) as usize;
     }
 
     /// Prints the stack trace to stderr.
-    pub unsafe fn print(this: *const Self) {
+    pub unsafe fn print(&self) {
         // NOTE: This code MUST be async-signal safe (it's used by in-process
         // stack dumping signal handler). NO malloc or stdio is allowed here.
 
         let mut handler = PrintBacktraceOutputHandler::new();
-        process_backtrace(
-            &raw const (*this).trace as *const *mut rt::c_void,
-            (*this).count,
-            &raw mut handler as *mut BacktraceOutputHandler,
-        );
+        process_backtrace(self.trace.p().cast(), self.count, handler.p().cast());
     }
 
     /// Resolves backtrace to symbols and write to stream.
-    pub unsafe fn output_to_stream(this: *const Self, os: *mut ostream) {
+    pub unsafe fn output_to_stream(&self, os: Ptr<ostream>) {
         let mut handler = StreamBacktraceOutputHandler::new(os);
-        process_backtrace(
-            &raw const (*this).trace as *const *mut rt::c_void,
-            (*this).count,
-            &raw mut handler as *mut BacktraceOutputHandler,
-        );
+        process_backtrace(self.trace.p().cast(), self.count, handler.p().cast());
     }
 }
 
@@ -469,15 +471,15 @@ impl StackTrace {
 /// "sz" bytes. Output will be truncated as needed, and a NUL character is always
 /// appended.
 /// NOTE: code from sandbox/linux/seccomp-bpf/demo.cc.
-pub unsafe fn itoa_r(i: isize, buf: *mut i8, sz: usize, base: i32, mut padding: usize) -> *mut i8 {
+pub unsafe fn itoa_r(i: isize, buf: Ptr<i8>, sz: usize, base: i32, mut padding: usize) -> Ptr<i8> {
     // Make sure we can write at least one NUL byte.
     let mut n: usize = 1;
     if n > sz {
-        return ptr::null_mut();
+        return Ptr::null();
     }
     if base < 2 || base > 16 {
-        *buf.add(0) = 0;
-        return ptr::null_mut();
+        *buf.add(0).m() = 0;
+        return Ptr::null();
     }
     let mut start = buf;
     let mut j = i as usize;
@@ -488,12 +490,12 @@ pub unsafe fn itoa_r(i: isize, buf: *mut i8, sz: usize, base: i32, mut padding: 
         // Make sure we can write the '-' character.
         n = n.wrapping_add(1);
         if n > sz {
-            *buf.add(0) = 0;
-            return ptr::null_mut();
+            *buf.add(0).m() = 0;
+            return Ptr::null();
         }
         let v = start;
         start = v.add(1);
-        *v = b'-' as i8;
+        *v.m() = b'-' as i8;
     }
     // Loop until we have converted the entire number. Output at least one
     // character (i.e. '0').
@@ -502,13 +504,13 @@ pub unsafe fn itoa_r(i: isize, buf: *mut i8, sz: usize, base: i32, mut padding: 
         // Make sure there is still enough space left in our output buffer.
         n = n.wrapping_add(1);
         if n > sz {
-            *buf.add(0) = 0;
-            return ptr::null_mut();
+            *buf.add(0).m() = 0;
+            return Ptr::null();
         }
         // Output the next digit.
         let v = ptr;
         ptr = v.add(1);
-        *v = *c"0123456789abcdef".as_ptr().add(j % base as usize);
+        *v.m() = *c"0123456789abcdef".p().add(j % base as usize);
         j /= base as usize;
         if padding > 0 {
             padding -= 1;
@@ -518,7 +520,7 @@ pub unsafe fn itoa_r(i: isize, buf: *mut i8, sz: usize, base: i32, mut padding: 
         }
     }
     // Terminate the output with a NUL character.
-    *ptr = 0;
+    *ptr.m() = 0;
     // Conversion to ASCII actually resulted in the digits being in reverse
     // order. We can't easily generate them in forward order, as we can't tell
     // the number of characters needed until we are done converting.
@@ -529,10 +531,16 @@ pub unsafe fn itoa_r(i: isize, buf: *mut i8, sz: usize, base: i32, mut padding: 
     } > start
     {
         let ch = *ptr;
-        *ptr = *start;
+        *ptr.m() = *start;
         let v = start;
         start = v.add(1);
-        *v = ch;
+        *v.m() = ch;
     }
     buf
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../embed/src/base/debug/stack_trace_posix.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

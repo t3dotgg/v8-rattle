@@ -9,6 +9,7 @@ use crate::include::v8_local_handle::Local;
 use crate::include::v8_object::Object;
 use crate::include::v8_primitive::String;
 use crate::src::execution::isolate;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Create new error objects by calling the corresponding error object
 /// constructor with the message.
@@ -61,7 +62,7 @@ impl ExceptionContext {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExceptionPropagationMessage {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub exception: Local<Object>,
     pub interface_name: Local<String>,
     pub property_name: Local<String>,
@@ -71,7 +72,7 @@ pub struct ExceptionPropagationMessage {
 impl ExceptionPropagationMessage {
     #[inline]
     pub unsafe fn new(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         exception: Local<Object>,
         interface_name: Local<String>,
         property_name: Local<String>,
@@ -81,29 +82,29 @@ impl ExceptionPropagationMessage {
     }
 
     #[inline(always)]
-    pub unsafe fn get_isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
+    pub unsafe fn get_isolate(&self) -> Ptr<Isolate> { self.isolate }
 
     #[inline(always)]
-    pub unsafe fn get_exception(this: *const Self) -> Local<Object> { (*this).exception }
+    pub unsafe fn get_exception(&self) -> Local<Object> { self.exception }
 
     #[inline(always)]
-    pub unsafe fn get_interface_name(this: *const Self) -> Local<String> { (*this).interface_name }
+    pub unsafe fn get_interface_name(&self) -> Local<String> { self.interface_name }
 
     #[inline(always)]
-    pub unsafe fn get_property_name(this: *const Self) -> Local<String> { (*this).property_name }
+    pub unsafe fn get_property_name(&self) -> Local<String> { self.property_name }
 
     #[inline(always)]
-    pub unsafe fn get_exception_context(this: *const Self) -> ExceptionContext { (*this).exception_context }
+    pub unsafe fn get_exception_context(&self) -> ExceptionContext { self.exception_context }
 }
 
 /// An external exception handler.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TryCatch {
-    pub i_isolate: *mut isolate::Isolate,
-    pub next: *mut TryCatch,
-    pub exception: *mut rt::c_void,
-    pub message_obj: *mut rt::c_void,
+    pub i_isolate: Ptr<isolate::Isolate>,
+    pub next: Ptr<TryCatch>,
+    pub exception: Ptr<rt::c_void>,
+    pub message_obj: Ptr<rt::c_void>,
     pub js_stack_comparable_address: usize,
     pub flags: u8,
 }
@@ -119,10 +120,10 @@ impl TryCatch {
     /// UseAfterReturn is enabled, then the address returned will be the address
     /// of the C++ try catch handler itself.
     #[inline]
-    pub unsafe fn js_stack_comparable_address_private(this: *mut Self) -> usize { (*this).js_stack_comparable_address }
+    pub unsafe fn js_stack_comparable_address_private(&self) -> usize { self.js_stack_comparable_address }
 }
 
 impl rt::Destroy for TryCatch {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TryCatch) { TryCatch::destroy(this) }
+    unsafe fn destroy(this: *mut TryCatch) { TryCatch::destroy(&*this) }
 }

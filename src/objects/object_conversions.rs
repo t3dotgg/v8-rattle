@@ -14,6 +14,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::union::Number;
+use rt::{Place as _, Ptr, Text as _};
 
 impl Object {
     /// Extract the double value of a Number (Smi or HeapNumber).
@@ -23,7 +24,7 @@ impl Object {
             return unchecked_cast_union_2::<_, TaggedSmi>(obj).value() as f64;
         }
         rt::dcheck!(is_heap_number(obj.base));
-        HeapNumber::value(unchecked_cast_union_2::<_, Tagged<HeapNumber>>(obj).arrow())
+        unchecked_cast_union_2::<_, Tagged<HeapNumber>>(obj).value()
     }
 
     /// TODO(leszeks): Remove in favour of Tagged<Number>
@@ -37,17 +38,17 @@ impl Object {
     pub unsafe fn number_value_smi(obj: TaggedSmi) -> f64 { Self::number_value(unchecked_cast_smi(obj)) }
 
     #[inline]
-    pub unsafe fn to_uint32(obj: TaggedObject, value: *mut u32) -> bool {
+    pub unsafe fn to_uint32(obj: TaggedObject, value: Ptr<u32>) -> bool {
         if is_smi_object(obj) {
             let num = Smi::to_int(obj);
             if num < 0 {
                 return false;
             }
-            *value = num as u32;
+            *value.m() = num as u32;
             return true;
         }
         if is_heap_number(obj) {
-            let num = HeapNumber::value(cast::<HeapNumber, Self, _, Tagged<HeapNumber>>(obj).arrow());
+            let num = cast::<HeapNumber, Self, _, Tagged<HeapNumber>>(obj).value();
             return double_to_uint32_if_equal_to_self(num, value);
         }
         false
@@ -56,30 +57,30 @@ impl Object {
     /// Tries to convert an object to an array length. Returns true and sets the
     /// output parameter if it succeeds.
     #[inline]
-    pub unsafe fn to_array_length(obj: TaggedObject, index: *mut u32) -> bool { Self::to_uint32(obj, index) }
+    pub unsafe fn to_array_length(obj: TaggedObject, index: Ptr<u32>) -> bool { Self::to_uint32(obj, index) }
 
     /// Tries to convert an object to an array index. Returns true and sets the
     /// output parameter if it succeeds. Equivalent to to_array_length, but does not
     /// allow kMaxUInt32.
     #[inline]
-    pub unsafe fn to_array_index(obj: TaggedObject, index: *mut u32) -> bool {
+    pub unsafe fn to_array_index(obj: TaggedObject, index: Ptr<u32>) -> bool {
         Self::to_uint32(obj, index) && *index != MAX_UINT32
     }
 
     /// Tries to convert an object to an index (in the range 0..size_t::max).
     /// Returns true and sets the output parameter if it succeeds.
     #[inline]
-    pub unsafe fn to_integer_index(obj: TaggedObject, index: *mut usize) -> bool {
+    pub unsafe fn to_integer_index(obj: TaggedObject, index: Ptr<usize>) -> bool {
         if is_smi_object(obj) {
             let num = Smi::to_int(obj);
             if num < 0 {
                 return false;
             }
-            *index = num as usize;
+            *index.m() = num as usize;
             return true;
         }
         if is_heap_number(obj) {
-            let num = HeapNumber::value(cast::<HeapNumber, Self, _, Tagged<HeapNumber>>(obj).arrow());
+            let num = cast::<HeapNumber, Self, _, Tagged<HeapNumber>>(obj).value();
             if !(num >= 0.0) {
                 // Negation to catch NaNs.
                 return false;
@@ -94,7 +95,7 @@ impl Object {
                 // Conversion lost fractional precision.
                 return false;
             }
-            *index = result;
+            *index.m() = result;
             return true;
         }
         false

@@ -17,6 +17,7 @@ use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, String};
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::oddball::Oddball;
@@ -32,9 +33,11 @@ pub struct FieldAccessTS<Class, T> {
     pub _of: PhantomData<(Class, T)>,
 }
 
+rt::derives!([Class: Copy, T: Copy] FieldAccessTS<Class, T>, base: FieldAccess);
+
 impl<Class: Copy, T: Copy> FieldAccessTS<Class, T> {
     #[inline]
-    pub unsafe fn new(base: *const FieldAccess) -> Self { Self { base: *base, _of: PhantomData } }
+    pub unsafe fn new(base: Ptr<FieldAccess>) -> Self { Self { base: *base, _of: PhantomData } }
 }
 
 /// TODO(nicohartmann): Rename this to `ElementAccess` and rely on proper
@@ -58,7 +61,7 @@ pub struct ElementAccessTS<Class, T> {
 
 impl<Class: Copy, T: Copy> ElementAccessTS<Class, T> {
     #[inline]
-    pub unsafe fn new(base: *const ElementAccess, is_array_buffer_load: bool) -> Self {
+    pub unsafe fn new(base: Ptr<ElementAccess>, is_array_buffer_load: bool) -> Self {
         let mut this = Self {
             base_is_tagged: BaseTaggedness::UntaggedBase,
             header_size: 0,
@@ -68,7 +71,7 @@ impl<Class: Copy, T: Copy> ElementAccessTS<Class, T> {
             is_array_buffer_load: false,
             _of: PhantomData,
         };
-        *(&raw mut this as *mut ElementAccess) = *base;
+        *this.p().cast::<ElementAccess>().m() = *base;
         this.is_array_buffer_load = is_array_buffer_load;
         this
     }
@@ -85,42 +88,42 @@ pub struct AccessBuilderTS {
 impl AccessBuilderTS {
     #[inline]
     pub unsafe fn for_string_length() -> FieldAccessTS<String, Word32> {
-        FieldAccessTS::new(&AccessBuilder::for_string_length())
+        FieldAccessTS::new(Ptr::to(&mut AccessBuilder::for_string_length()))
     }
 
     #[inline]
     pub unsafe fn for_name_raw_hash_field() -> FieldAccessTS<Name, Word32> {
-        FieldAccessTS::new(&AccessBuilder::for_name_raw_hash_field())
+        FieldAccessTS::new(Ptr::to(&mut AccessBuilder::for_name_raw_hash_field()))
     }
 
     #[inline]
     pub unsafe fn for_heap_number_value() -> FieldAccessTS<HeapNumber, Float64> {
-        FieldAccessTS::new(&AccessBuilder::for_heap_number_value())
+        FieldAccessTS::new(Ptr::to(&mut AccessBuilder::for_heap_number_value()))
     }
 
     #[cfg(feature = "builtins")]
     #[inline]
     pub unsafe fn for_heap_number_or_oddball_value() -> FieldAccessTS<Union<HeapNumber, Oddball>, Float64> {
-        FieldAccessTS::new(&AccessBuilder::for_heap_number_or_oddball_value())
+        FieldAccessTS::new(Ptr::to(&mut AccessBuilder::for_heap_number_or_oddball_value()))
     }
 
     #[inline]
     pub unsafe fn for_map(write_barrier: WriteBarrierKind) -> FieldAccessTS<Object, Map> {
-        FieldAccessTS::new(&AccessBuilder::for_map(write_barrier, SharedFlag::new(false)))
+        FieldAccessTS::new(Ptr::to(&mut AccessBuilder::for_map(write_barrier, SharedFlag::new(false))))
     }
 
     #[inline]
     pub unsafe fn for_seq_one_byte_string_character() -> ElementAccessTS<SeqOneByteString, Word32> {
-        ElementAccessTS::new(&AccessBuilder::for_seq_one_byte_string_character(), false)
+        ElementAccessTS::new(Ptr::to(&mut AccessBuilder::for_seq_one_byte_string_character()), false)
     }
 
     #[inline]
     pub unsafe fn for_seq_two_byte_string_character() -> ElementAccessTS<SeqTwoByteString, Word32> {
-        ElementAccessTS::new(&AccessBuilder::for_seq_two_byte_string_character(), false)
+        ElementAccessTS::new(Ptr::to(&mut AccessBuilder::for_seq_two_byte_string_character()), false)
     }
 
     #[inline]
     pub unsafe fn for_ordered_hash_map_entry_value() -> ElementAccessTS<Object, Object> {
-        ElementAccessTS::new(&AccessBuilder::for_ordered_hash_map_entry_value(), false)
+        ElementAccessTS::new(Ptr::to(&mut AccessBuilder::for_ordered_hash_map_entry_value()), false)
     }
 }

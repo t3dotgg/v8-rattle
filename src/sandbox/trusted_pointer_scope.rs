@@ -4,12 +4,12 @@
 //
 // From src/sandbox/trusted-pointer-scope.cc, src/sandbox/trusted-pointer-scope.h
 
-use std::ptr;
 use crate::lib::memory::allocator;
 use crate::lib::vector::vector;
 use crate::src::common::assert_scope::DisallowJavascriptExecution;
 use crate::src::execution::isolate::Isolate;
 use crate::src::sandbox::trusted_pointer_table::TrustedPointerTableEntry;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A TrustedPointerPublishingScope is an optional facility for tracking
 /// (multiple) newly created TrustedPointerTable entries, and having the
@@ -21,17 +21,19 @@ use crate::src::sandbox::trusted_pointer_table::TrustedPointerTableEntry;
 pub struct TrustedPointerPublishingScope {
     pub state: TrustedPointerPublishingScopeState,
     pub storage: TrustedPointerPublishingScopeStorage,
-    pub singleton: *mut TrustedPointerTableEntry,
-    pub isolate: *mut Isolate,
+    pub singleton: Ptr<TrustedPointerTableEntry>,
+    pub isolate: Ptr<Isolate>,
 }
 
 impl TrustedPointerPublishingScope {
     #[inline(always)]
     pub unsafe fn vector(
         &self,
-    ) -> *mut *mut vector<*mut TrustedPointerTableEntry, allocator<*mut TrustedPointerTableEntry>> {
-        &raw const self.singleton
-            as *mut *mut vector<*mut TrustedPointerTableEntry, allocator<*mut TrustedPointerTableEntry>>
+    ) -> Ptr<Ptr<vector<Ptr<TrustedPointerTableEntry>, allocator<Ptr<TrustedPointerTableEntry>>>>> {
+        Ptr::new(
+            &raw const self.singleton
+                as *mut Ptr<vector<Ptr<TrustedPointerTableEntry>, allocator<Ptr<TrustedPointerTableEntry>>>>,
+        )
     }
 }
 
@@ -54,105 +56,103 @@ pub enum TrustedPointerPublishingScopeStorage {
 impl TrustedPointerPublishingScope {
     /// Decide whether the tracked pointers should be published or discarded.
     #[inline]
-    pub unsafe fn mark_success(this: *mut Self) { (*this).state = TrustedPointerPublishingScopeState::Success; }
+    pub unsafe fn mark_success(&self) { self.m().state = TrustedPointerPublishingScopeState::Success; }
 
     #[inline]
-    pub unsafe fn mark_failure(this: *mut Self) { (*this).state = TrustedPointerPublishingScopeState::Failure; }
+    pub unsafe fn mark_failure(&self) { self.m().state = TrustedPointerPublishingScopeState::Failure; }
 }
 
 impl rt::Destroy for TrustedPointerPublishingScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TrustedPointerPublishingScope) { TrustedPointerPublishingScope::destroy(this) }
+    unsafe fn destroy(this: *mut TrustedPointerPublishingScope) { TrustedPointerPublishingScope::destroy(&*this) }
 }
 
 /// Temporarily disables a TrustedPointerPublishingScope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisableTrustedPointerPublishingScope {
-    pub isolate: *mut Isolate,
-    pub saved: *mut TrustedPointerPublishingScope,
+    pub isolate: Ptr<Isolate>,
+    pub saved: Ptr<TrustedPointerPublishingScope>,
 }
 
 impl rt::Destroy for DisableTrustedPointerPublishingScope {
     #[inline(always)]
     unsafe fn destroy(this: *mut DisableTrustedPointerPublishingScope) {
-        DisableTrustedPointerPublishingScope::destroy(this)
+        DisableTrustedPointerPublishingScope::destroy(&*this)
     }
 }
 
 impl TrustedPointerPublishingScope {
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, no_js: *const DisallowJavascriptExecution) {
-        (*this).state = TrustedPointerPublishingScopeState::InProgress;
-        (*this).storage = TrustedPointerPublishingScopeStorage::Empty;
-        (*this).singleton = ptr::null_mut();
-        (*this).isolate = isolate;
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, no_js: Ptr<DisallowJavascriptExecution>) {
+        self.m().state = TrustedPointerPublishingScopeState::InProgress;
+        self.m().storage = TrustedPointerPublishingScopeStorage::Empty;
+        self.m().singleton = Ptr::null();
+        self.m().isolate = isolate;
         // Nesting TrustedPointerPublishingScopes is not supported for now.
-        rt::dcheck!(Isolate::trusted_pointer_publishing_scope(isolate).is_null());
-        Isolate::set_trusted_pointer_publishing_scope(isolate, this);
+        rt::dcheck!(isolate.trusted_pointer_publishing_scope().is_null());
+        isolate.set_trusted_pointer_publishing_scope(self.p());
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        if matches!((*this).state, TrustedPointerPublishingScopeState::Failure) {
-            if matches!((*this).storage, TrustedPointerPublishingScopeStorage::Singleton) {
-                TrustedPointerTableEntry::unpublish((*this).singleton);
-            } else if matches!((*this).storage, TrustedPointerPublishingScopeStorage::Vector) {
-                for entry in
-                    rt::values(vector::begin_mut(*(*this).vector()).__i, vector::end_mut(*(*this).vector()).__i)
-                {
-                    TrustedPointerTableEntry::unpublish(entry);
+    pub unsafe fn destroy(&self) {
+        if matches!(self.state, TrustedPointerPublishingScopeState::Failure) {
+            if matches!(self.storage, TrustedPointerPublishingScopeStorage::Singleton) {
+                self.singleton.unpublish();
+            } else if matches!(self.storage, TrustedPointerPublishingScopeStorage::Vector) {
+                for entry in rt::values((*self.vector()).begin_mut().__i, (*self.vector()).end_mut().__i) {
+                    entry.unpublish();
                 }
             }
         } else {
             // If this DCHECK fails, you probably forgot to call {mark_success()}.
-            rt::dcheck!(matches!((*this).state, TrustedPointerPublishingScopeState::Success));
+            rt::dcheck!(matches!(self.state, TrustedPointerPublishingScopeState::Success));
         }
-        if matches!((*this).storage, TrustedPointerPublishingScopeStorage::Vector) {
-            let p = *(*this).vector();
+        if matches!(self.storage, TrustedPointerPublishingScopeStorage::Vector) {
+            let p = *self.vector();
             if !p.is_null() {
-                vector::destroy(p);
-                rt::operator_delete(p as *mut rt::c_void);
+                p.destroy();
+                rt::operator_delete(p.cast::<rt::c_void>());
             }
         }
-        rt::dcheck!(this == Isolate::trusted_pointer_publishing_scope((*this).isolate));
-        Isolate::set_trusted_pointer_publishing_scope((*this).isolate, ptr::null_mut());
+        rt::dcheck!(self.p() == self.isolate.trusted_pointer_publishing_scope());
+        self.isolate.set_trusted_pointer_publishing_scope(Ptr::null());
     }
 
-    pub unsafe fn track_pointer(this: *mut Self, entry: *mut TrustedPointerTableEntry) {
-        if matches!((*this).storage, TrustedPointerPublishingScopeStorage::Empty) {
-            (*this).singleton = entry;
-            (*this).storage = TrustedPointerPublishingScopeStorage::Singleton;
+    pub unsafe fn track_pointer(&self, entry: Ptr<TrustedPointerTableEntry>) {
+        if matches!(self.storage, TrustedPointerPublishingScopeStorage::Empty) {
+            self.m().singleton = entry;
+            self.m().storage = TrustedPointerPublishingScopeStorage::Singleton;
             return;
         }
-        if matches!((*this).storage, TrustedPointerPublishingScopeStorage::Singleton) {
-            let previous = (*this).singleton;
-            *(*this).vector() = rt::new_at(
+        if matches!(self.storage, TrustedPointerPublishingScopeStorage::Singleton) {
+            let previous = self.singleton;
+            *self.vector().m() = rt::new_at(
                 rt::operator_new(size_of::<
-                    vector<*mut TrustedPointerTableEntry, allocator<*mut TrustedPointerTableEntry>>,
+                    vector<Ptr<TrustedPointerTableEntry>, allocator<Ptr<TrustedPointerTableEntry>>>,
                 >())
-                    as *mut vector<*mut TrustedPointerTableEntry, allocator<*mut TrustedPointerTableEntry>>,
-                vector::<*mut TrustedPointerTableEntry, allocator<*mut TrustedPointerTableEntry>>::new(),
+                .cast::<vector<Ptr<TrustedPointerTableEntry>, allocator<Ptr<TrustedPointerTableEntry>>>>(),
+                vector::<Ptr<TrustedPointerTableEntry>, allocator<Ptr<TrustedPointerTableEntry>>>::new(),
             );
-            vector::reserve(*(*this).vector(), 4);
-            vector::push_back_copy(*(*this).vector(), previous);
-            (*this).storage = TrustedPointerPublishingScopeStorage::Vector;
+            (*self.vector()).reserve(4);
+            (*self.vector()).push_back_copy(previous);
+            self.m().storage = TrustedPointerPublishingScopeStorage::Vector;
         }
-        vector::push_back_copy(*(*this).vector(), entry);
+        (*self.vector()).push_back_copy(entry);
     }
 }
 
 impl DisableTrustedPointerPublishingScope {
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).saved = ptr::null_mut();
-        (*this).saved = Isolate::trusted_pointer_publishing_scope(isolate);
-        if !(*this).saved.is_null() {
-            Isolate::set_trusted_pointer_publishing_scope(isolate, ptr::null_mut());
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.m().saved = Ptr::null();
+        self.m().saved = isolate.trusted_pointer_publishing_scope();
+        if !self.saved.is_null() {
+            isolate.set_trusted_pointer_publishing_scope(Ptr::null());
         }
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        if !(*this).saved.is_null() {
-            Isolate::set_trusted_pointer_publishing_scope((*this).isolate, (*this).saved);
+    pub unsafe fn destroy(&self) {
+        if !self.saved.is_null() {
+            self.isolate.set_trusted_pointer_publishing_scope(self.saved);
         }
     }
 }

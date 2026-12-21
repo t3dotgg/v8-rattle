@@ -11,77 +11,78 @@ use crate::src::compiler::turboshaft::index::{OpIndex, OptionalV, V};
 use crate::src::compiler::turboshaft::runtime_call_descriptors::ThrowTypeErrorArguments;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
+use rt::{Place as _, Ptr, Text as _};
 
 impl ThrowTypeErrorArguments {
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Smi>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_object(
-        this: *const Self,
+        &self,
         arg: OptionalV<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         p4: IndexTag<1>,
     ) {
         rt::check!(
-            !must_be_nullopt || !arg.base.has_value(),
+            !must_be_nullopt || !arg.has_value(),
             v8_fatal,
             c"After the first omitted optional argument, all remaining arguments must be omitted"
         );
-        if arg.base.has_value() {
-            SmallVector::push_back(args, arg.value().base);
-            Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
+        if arg.has_value() {
+            args.push_back(arg.value().base);
+            self.collect_arguments_3(args, false, IndexTag::<2> { _empty: 0 });
         } else {
-            Self::collect_arguments_3(this, args, true, IndexTag::<2> { _empty: 0 });
+            self.collect_arguments_3(args, true, IndexTag::<2> { _empty: 0 });
         }
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_object_2(
-        this: *const Self,
+        &self,
         arg: OptionalV<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         p4: IndexTag<2>,
     ) {
         rt::check!(
-            !must_be_nullopt || !arg.base.has_value(),
+            !must_be_nullopt || !arg.has_value(),
             v8_fatal,
             c"After the first omitted optional argument, all remaining arguments must be omitted"
         );
-        if arg.base.has_value() {
-            SmallVector::push_back(args, arg.value().base);
-            Self::collect_arguments_4(this, args, false, IndexTag::<3> { _empty: 0 });
+        if arg.has_value() {
+            args.push_back(arg.value().base);
+            self.collect_arguments_4(args, false, IndexTag::<3> { _empty: 0 });
         } else {
-            Self::collect_arguments_4(this, args, true, IndexTag::<3> { _empty: 0 });
+            self.collect_arguments_4(args, true, IndexTag::<3> { _empty: 0 });
         }
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_object_3(
-        this: *const Self,
+        &self,
         arg: OptionalV<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         p4: IndexTag<3>,
     ) {
         rt::check!(
-            !must_be_nullopt || !arg.base.has_value(),
+            !must_be_nullopt || !arg.has_value(),
             v8_fatal,
             c"After the first omitted optional argument, all remaining arguments must be omitted"
         );
-        if arg.base.has_value() {
-            SmallVector::push_back(args, arg.value().base);
+        if arg.has_value() {
+            args.push_back(arg.value().base);
         }
     }
 }

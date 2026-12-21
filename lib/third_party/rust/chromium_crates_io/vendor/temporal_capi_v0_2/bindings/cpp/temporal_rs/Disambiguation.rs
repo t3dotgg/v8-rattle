@@ -1,7 +1,10 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/Disambiguation.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/Disambiguation.hpp
 
 use crate::include::v8_maybe::New;
-use crate::src::objects::js_objects;
+use crate::lib::optional::NewWithNullMaybeType;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 pub type CapiDisambiguation = u32;
 pub const DISAMBIGUATION_COMPATIBLE: CapiDisambiguation = 0;
@@ -38,7 +41,7 @@ impl Disambiguation {
 }
 
 rt::forward!(Disambiguation as New: new() -> Self = Self::new);
-rt::forward!(Disambiguation as js_objects::New<DisambiguationValue>: new(v: DisambiguationValue) -> Self = Self::from_disambiguation_value);
+rt::forward!(Disambiguation as NewWithNullMaybeType<DisambiguationValue>: new(v: DisambiguationValue) -> Self = Self::from_disambiguation_value);
 
 impl Disambiguation {
     #[inline]

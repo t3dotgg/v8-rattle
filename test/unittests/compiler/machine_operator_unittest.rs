@@ -15,7 +15,6 @@ use crate::lib::memory::{
 };
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::lib::tuple::{TupleCartesianProductHolder, TupleParamGeneratorParamGenerator, make_tuple};
 use crate::src::base::enum_set::EnumSet;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineSemantic, MachineType};
@@ -39,28 +38,24 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface,
-    WithParamInterfaceVtable,
+    WithParamInterfaceVtable, expect_eq, expect_eq_2, expect_false_2, expect_true,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_param_test::{
     combine, values_in, values_with_2_args,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, FlatTuple, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, always_false,
+    CodeLocation, FlatTuple, SuiteApiResolver, TestFactoryImpl, always_false,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
-    CartesianProductHolder, CartesianProductHolderMachineRepresentation, ParamGenerator, ParameterizedTestSuiteInfo,
-    ParameterizedTestSuiteRegistry, TestMetaFactory, TestMetaFactoryBase, TestParamInfo, ValueArray,
-    default_param_name_2,
+    CartesianProductHolder, CartesianProductHolderMachineRepresentation, ParamGenerator, TestMetaFactory,
+    TestParamInfo, ValueArray, default_param_name_2,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -70,25 +65,44 @@ pub struct MachineOperatorTestWithParam<T, U = TupleMachineRepresentationMachine
     pub _of: PhantomData<(T, U)>,
 }
 
+rt::derives!([T: Copy, U: Copy] MachineOperatorTestWithParam<T, U>, base_with_zone_mixin: TestWithZone);
+
 impl MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *rt::base_after::<TestWithZone, _, WithParamInterface<TupleMachineRepresentationMachineRepresentation>>(this) =
-            WithParamInterface::<TupleMachineRepresentationMachineRepresentation>::new();
-        *(this as *mut *const rt::Table) = rt::table!(MACHINE_OPERATOR_TEST_WITH_PARAM_MACHINE_REPRESENTATION_VTABLE);
-        (*this).base_with_param_interface.vptr =
-            rt::table!(MACHINE_OPERATOR_TEST_WITH_PARAM_MACHINE_REPRESENTATION_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *rt::base_after!(self.p(), TestWithZone, WithParamInterface<TupleMachineRepresentationMachineRepresentation>)
+            .m() = WithParamInterface::<TupleMachineRepresentationMachineRepresentation>::new();
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MACHINE_OPERATOR_TEST_WITH_PARAM_MACHINE_REPRESENTATION_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(MACHINE_OPERATOR_TEST_WITH_PARAM_MACHINE_REPRESENTATION_VTABLE, 1));
+    }
+}
+
+impl<T: Copy, U: Copy> MachineOperatorTestWithParam<T, U> {
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        rt::base_after!(self.p(), TestWithZone, WithParamInterface<U>).destroy();
+        TestWithZone::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<TupleMachineRepresentationMachineRepresentation>::destroy(rt::base_after::<
-            TestWithZone,
-            _,
-            _,
-        >(this));
-        TestWithZone::destroy(this as *mut TestWithZone);
+    pub unsafe fn representation(&self) -> MachineRepresentation
+    where
+        Ptr<U>: Get<MachineRepresentation, T>,
+        WithParamInterface<U>: GetParam<U>,
+    {
+        *<Ptr<U> as Get<MachineRepresentation, T>>::get(<WithParamInterface<U> as GetParam<U>>::get_param())
+    }
+
+    #[inline]
+    pub unsafe fn get_param(&self) -> Ptr<T>
+    where
+        Ptr<U>: Get_2<T, MachineRepresentation>,
+        WithParamInterface<U>: GetParam<U>,
+    {
+        <Ptr<U> as Get_2<T, MachineRepresentation>>::get(<WithParamInterface<U> as GetParam<U>>::get_param())
     }
 }
 
@@ -96,40 +110,14 @@ pub type MachineLoadOperatorTest = MachineOperatorTestWithParam<MachineType, Tup
 
 impl MachineLoadOperatorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *rt::base_after::<TestWithZone, _, WithParamInterface<TupleMachineRepresentationMachineType>>(this) =
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *rt::base_after!(self.p(), TestWithZone, WithParamInterface<TupleMachineRepresentationMachineType>).m() =
             WithParamInterface::<TupleMachineRepresentationMachineType>::new();
-        *(this as *mut *const rt::Table) = rt::table!(MACHINE_OPERATOR_TEST_WITH_PARAM_MACHINE_TYPE_VTABLE);
-        (*this).base_with_param_interface.vptr = rt::table!(MACHINE_OPERATOR_TEST_WITH_PARAM_MACHINE_TYPE_VTABLE, 1);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<TupleMachineRepresentationMachineType>::destroy(rt::base_after::<TestWithZone, _, _>(
-            this,
-        ));
-        TestWithZone::destroy(this as *mut TestWithZone);
-    }
-}
-
-impl<T: Copy, U: Copy> MachineOperatorTestWithParam<T, U> {
-    #[inline]
-    pub unsafe fn representation(this: *const Self) -> MachineRepresentation
-    where
-        *const U: Get<MachineRepresentation, T>,
-        WithParamInterface<U>: GetParam<U>,
-    {
-        *<*const U as Get<MachineRepresentation, T>>::get(<WithParamInterface<U> as GetParam<U>>::get_param())
-    }
-
-    #[inline]
-    pub unsafe fn get_param(this: *const Self) -> *const T
-    where
-        *const U: Get_2<T, MachineRepresentation>,
-        WithParamInterface<U>: GetParam<U>,
-    {
-        <*const U as Get_2<T, MachineRepresentation>>::get(<WithParamInterface<U> as GetParam<U>>::get_param())
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MACHINE_OPERATOR_TEST_WITH_PARAM_MACHINE_TYPE_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(MACHINE_OPERATOR_TEST_WITH_PARAM_MACHINE_TYPE_VTABLE, 1));
     }
 }
 
@@ -156,15 +144,18 @@ pub static MACHINE_OPERATOR_TEST_WITH_PARAM_MACHINE_REPRESENTATION_VTABLE: rt::C
             TupleMachineRepresentationWriteBarrierKind,
             TupleMachineRepresentationMachineRepresentation,
         > {
-            destroy: <MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                <MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
             _of: PhantomData,
         },
     },
@@ -176,26 +167,30 @@ pub static MACHINE_OPERATOR_TEST_WITH_PARAM_MACHINE_REPRESENTATION_VTABLE: rt::C
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<TupleMachineRepresentationMachineRepresentation> {
             destroy: |p0| unsafe {
-                <MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
                         MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>,
                         base_with_param_interface
                     ))
-                        as *mut MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>,
-                )
+                    .cast::<MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                <MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
                         MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>,
                         base_with_param_interface
                     ))
-                        as *mut MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>,
+                    .cast::<MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>,
+                            base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
                 );
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>,
-                    base_with_param_interface
-                )) as *mut rt::c_void);
             },
             _of: PhantomData,
         },
@@ -213,15 +208,18 @@ pub static MACHINE_OPERATOR_TEST_WITH_PARAM_MACHINE_TYPE_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: MachineLoadOperatorTestVtable {
-            destroy: MachineLoadOperatorTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                MachineLoadOperatorTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
             _of: PhantomData,
         },
     },
@@ -230,19 +228,20 @@ pub static MACHINE_OPERATOR_TEST_WITH_PARAM_MACHINE_TYPE_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<TupleMachineRepresentationMachineType> {
             destroy: |p0| unsafe {
-                MachineLoadOperatorTest::destroy(
-                    (p0 as *mut u8).sub(offset_of!(MachineLoadOperatorTest, base_with_param_interface))
-                        as *mut MachineLoadOperatorTest,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(MachineLoadOperatorTest, base_with_param_interface))
+                    .cast::<MachineLoadOperatorTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                MachineLoadOperatorTest::destroy(
-                    (p0 as *mut u8).sub(offset_of!(MachineLoadOperatorTest, base_with_param_interface))
-                        as *mut MachineLoadOperatorTest,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(MachineLoadOperatorTest, base_with_param_interface))
+                    .cast::<MachineLoadOperatorTest>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(MachineLoadOperatorTest, base_with_param_interface))
-                        as *mut rt::c_void,
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(MachineLoadOperatorTest, base_with_param_interface))
+                        .cast::<rt::c_void>(),
                 );
             },
             _of: PhantomData,
@@ -251,15 +250,15 @@ pub static MACHINE_OPERATOR_TEST_WITH_PARAM_MACHINE_TYPE_VTABLE: rt::Const<(
 ));
 
 pub trait GetParam<T>: Sized {
-    unsafe fn get_param() -> *const T;
+    unsafe fn get_param() -> Ptr<T>;
 }
 
 pub trait Get<_Tp0, _Tp1>: Sized {
-    unsafe fn get(__t: Self) -> *const _Tp0;
+    unsafe fn get(__t: Self) -> Ptr<_Tp0>;
 }
 
 pub trait Get_2<_Tp1, _Tp0>: Sized {
-    unsafe fn get(__t: Self) -> *const _Tp1;
+    unsafe fn get(__t: Self) -> Ptr<_Tp1>;
 }
 
 pub static MACHINE_REPS: rt::Const<[MachineRepresentation; 2]> =
@@ -295,56 +294,38 @@ pub struct MachineLoadOperatorTestInstancesAreGloballySharedTest {
     pub base: MachineLoadOperatorTest,
 }
 
+rt::derives!(MachineLoadOperatorTestInstancesAreGloballySharedTest, base: MachineLoadOperatorTest);
+
 impl MachineLoadOperatorTestInstancesAreGloballySharedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             machine1 = MachineOperatorBuilder::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                MachineLoadOperatorTest::representation(this as *const MachineLoadOperatorTest),
+                TestWithZone::zone(self),
+                self.representation(),
                 MachineOperatorBuilder::NO_FLAGS,
                 AlignmentRequirements::full_unaligned_access_support()
             )
         );
         rt::local!(
             machine2 = MachineOperatorBuilder::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                MachineLoadOperatorTest::representation(this as *const MachineLoadOperatorTest),
+                TestWithZone::zone(self),
+                self.representation(),
                 MachineOperatorBuilder::NO_FLAGS,
                 AlignmentRequirements::full_unaligned_access_support()
             )
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine1.Load(GetParam())".as_ptr(),
-                c"machine2.Load(GetParam())".as_ptr(),
-                &MachineOperatorBuilder::load(
-                    machine1,
-                    *MachineLoadOperatorTest::get_param(this as *const MachineLoadOperatorTest),
-                ),
-                &MachineOperatorBuilder::load(
-                    machine2,
-                    *MachineLoadOperatorTest::get_param(this as *const MachineLoadOperatorTest),
-                ),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine1.Load(GetParam())".p(), c"machine2.Load(GetParam())".p(), Ptr::to(&mut machine1.load(*self.get_param())), Ptr::to(&mut machine2.load(*self.get_param()))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                    60,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        60,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
@@ -352,56 +333,68 @@ impl MachineLoadOperatorTestInstancesAreGloballySharedTest {
 pub static GTEST_REGISTERING_DUMMY: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn start_gtest_registering_dummy() {
-    *GTEST_REGISTERING_DUMMY.p() = MachineLoadOperatorTestInstancesAreGloballySharedTest::add_to_registry();
+    *GTEST_REGISTERING_DUMMY.p().m() = MachineLoadOperatorTestInstancesAreGloballySharedTest::add_to_registry();
 }
 
 impl MachineLoadOperatorTestInstancesAreGloballySharedTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MachineLoadOperatorTest::destroy(this as *mut MachineLoadOperatorTest); }
+    pub unsafe fn destroy(&self) { MachineLoadOperatorTest::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_machine_load_operator_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"MachineLoadOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_machine_load_operator_test(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(c"MachineLoadOperatorTest".p(), rt::zeroed!(allocator<i8>))).0,
+                ),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        57,
                     ))
                     .0,
-                    57,
-                ))
-                .0,
-            ),
-            c"MachineLoadOperatorTest".as_ptr(),
-            c"InstancesAreGloballyShared".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, TupleMachineRepresentationMachineType>>())
-                    as *mut TestMetaFactory<Self, TupleMachineRepresentationMachineType>,
-                TestMetaFactory::<Self, TupleMachineRepresentationMachineType>::new(),
-            ) as *mut TestMetaFactoryBase<TupleMachineRepresentationMachineType>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                57,
-            ))
-            .0,
-        );
+                ),
+            )
+            .add_test_pattern(
+                c"MachineLoadOperatorTest".p(),
+                c"InstancesAreGloballyShared".p(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory<Self, TupleMachineRepresentationMachineType>>())
+                        .cast::<TestMetaFactory<Self, TupleMachineRepresentationMachineType>>(),
+                    TestMetaFactory::<Self, TupleMachineRepresentationMachineType>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        57,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MachineLoadOperatorTest::construct(this as *mut MachineLoadOperatorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(MACHINE_LOAD_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE);
-        (*this).base.base_with_param_interface.vptr =
-            rt::table!(MACHINE_LOAD_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        MachineLoadOperatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MACHINE_LOAD_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(MACHINE_LOAD_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE, 1));
     }
 }
 
@@ -425,15 +418,18 @@ pub static MACHINE_LOAD_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE:
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: MachineLoadOperatorTestInstancesAreGloballySharedTestVtable {
-            destroy: MachineLoadOperatorTestInstancesAreGloballySharedTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                MachineLoadOperatorTestInstancesAreGloballySharedTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: MachineLoadOperatorTestInstancesAreGloballySharedTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTable {
@@ -444,22 +440,30 @@ pub static MACHINE_LOAD_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE:
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<TupleMachineRepresentationMachineType> {
             destroy: |p0| unsafe {
-                MachineLoadOperatorTestInstancesAreGloballySharedTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    MachineLoadOperatorTestInstancesAreGloballySharedTest,
-                    base.base_with_param_interface
-                ))
-                    as *mut MachineLoadOperatorTestInstancesAreGloballySharedTest)
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        MachineLoadOperatorTestInstancesAreGloballySharedTest,
+                        base.base_with_param_interface
+                    ))
+                    .cast::<MachineLoadOperatorTestInstancesAreGloballySharedTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                MachineLoadOperatorTestInstancesAreGloballySharedTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    MachineLoadOperatorTestInstancesAreGloballySharedTest,
-                    base.base_with_param_interface
-                ))
-                    as *mut MachineLoadOperatorTestInstancesAreGloballySharedTest);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    MachineLoadOperatorTestInstancesAreGloballySharedTest,
-                    base.base_with_param_interface
-                )) as *mut rt::c_void);
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        MachineLoadOperatorTestInstancesAreGloballySharedTest,
+                        base.base_with_param_interface
+                    ))
+                    .cast::<MachineLoadOperatorTestInstancesAreGloballySharedTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            MachineLoadOperatorTestInstancesAreGloballySharedTest,
+                            base.base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
             },
             _of: PhantomData,
         },
@@ -472,209 +476,89 @@ pub struct MachineLoadOperatorTestNumberOfInputsAndOutputsTest {
     pub base: MachineLoadOperatorTest,
 }
 
+rt::derives!(MachineLoadOperatorTestNumberOfInputsAndOutputsTest, base: MachineLoadOperatorTest);
+
 impl MachineLoadOperatorTestNumberOfInputsAndOutputsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             machine = MachineOperatorBuilder::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                MachineLoadOperatorTest::representation(this as *const MachineLoadOperatorTest),
+                TestWithZone::zone(self),
+                self.representation(),
                 MachineOperatorBuilder::NO_FLAGS,
                 AlignmentRequirements::full_unaligned_access_support()
             )
         );
-        let op = MachineOperatorBuilder::load(
-            machine,
-            *MachineLoadOperatorTest::get_param(this as *const MachineLoadOperatorTest),
+        let op = machine.load(*self.get_param());
+        expect_eq!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut op.value_input_count()),
+            i32,
+            i32,
+            c"2",
+            c"op->ValueInputCount()",
+            c"../../test/unittests/compiler/machine-operator-unittest.cc",
+            68
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"2".as_ptr(),
-                c"op->ValueInputCount()".as_ptr(),
-                &2,
-                &Operator::value_input_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        68,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"op->EffectInputCount()".as_ptr(),
-                &1,
-                &Operator::effect_input_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        69,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"op->ControlInputCount()".as_ptr(),
-                &1,
-                &Operator::control_input_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        70,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"4".as_ptr(),
-                c"OperatorProperties::GetTotalInputCount(op)".as_ptr(),
-                &4,
-                &OperatorProperties::get_total_input_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        71,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"op->ValueOutputCount()".as_ptr(),
-                &1,
-                &Operator::value_output_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        73,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"op->EffectOutputCount()".as_ptr(),
-                &1,
-                &Operator::effect_output_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        74,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"op->ControlOutputCount()".as_ptr(),
-                &0,
-                &Operator::control_output_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        75,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut op.effect_input_count()),
+            i32,
+            i32,
+            c"1",
+            c"op->EffectInputCount()",
+            c"../../test/unittests/compiler/machine-operator-unittest.cc",
+            69
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut op.control_input_count()),
+            i32,
+            i32,
+            c"1",
+            c"op->ControlInputCount()",
+            c"../../test/unittests/compiler/machine-operator-unittest.cc",
+            70
+        );
+        expect_eq!(
+            Ptr::to(&mut 4),
+            Ptr::to(&mut OperatorProperties::get_total_input_count(op)),
+            i32,
+            i32,
+            c"4",
+            c"OperatorProperties::GetTotalInputCount(op)",
+            c"../../test/unittests/compiler/machine-operator-unittest.cc",
+            71
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut op.value_output_count()),
+            i32,
+            i32,
+            c"1",
+            c"op->ValueOutputCount()",
+            c"../../test/unittests/compiler/machine-operator-unittest.cc",
+            73
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut op.effect_output_count()),
+            i32,
+            i32,
+            c"1",
+            c"op->EffectOutputCount()",
+            c"../../test/unittests/compiler/machine-operator-unittest.cc",
+            74
+        );
+        expect_eq_2!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut op.control_output_count()),
+            i32,
+            i32,
+            c"0",
+            c"op->ControlOutputCount()",
+            c"../../test/unittests/compiler/machine-operator-unittest.cc",
+            75
+        );
     }
 }
 
@@ -682,57 +566,69 @@ pub static MACHINE_LOAD_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_GTEST_RE
     rt::Global::zeroed();
 
 pub unsafe fn start_machine_load_operator_test_number_of_inputs_and_outputs_test_gtest_registering_dummy() {
-    *MACHINE_LOAD_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_GTEST_REGISTERING_DUMMY.p() =
+    *MACHINE_LOAD_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_GTEST_REGISTERING_DUMMY.p().m() =
         MachineLoadOperatorTestNumberOfInputsAndOutputsTest::add_to_registry();
 }
 
 impl MachineLoadOperatorTestNumberOfInputsAndOutputsTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MachineLoadOperatorTest::destroy(this as *mut MachineLoadOperatorTest); }
+    pub unsafe fn destroy(&self) { MachineLoadOperatorTest::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_machine_load_operator_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"MachineLoadOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_machine_load_operator_test(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(c"MachineLoadOperatorTest".p(), rt::zeroed!(allocator<i8>))).0,
+                ),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        64,
                     ))
                     .0,
-                    64,
-                ))
-                .0,
-            ),
-            c"MachineLoadOperatorTest".as_ptr(),
-            c"NumberOfInputsAndOutputs".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, TupleMachineRepresentationMachineType>>())
-                    as *mut TestMetaFactory<Self, TupleMachineRepresentationMachineType>,
-                TestMetaFactory::<Self, TupleMachineRepresentationMachineType>::new(),
-            ) as *mut TestMetaFactoryBase<TupleMachineRepresentationMachineType>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                64,
-            ))
-            .0,
-        );
+                ),
+            )
+            .add_test_pattern(
+                c"MachineLoadOperatorTest".p(),
+                c"NumberOfInputsAndOutputs".p(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory<Self, TupleMachineRepresentationMachineType>>())
+                        .cast::<TestMetaFactory<Self, TupleMachineRepresentationMachineType>>(),
+                    TestMetaFactory::<Self, TupleMachineRepresentationMachineType>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        64,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MachineLoadOperatorTest::construct(this as *mut MachineLoadOperatorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(MACHINE_LOAD_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE);
-        (*this).base.base_with_param_interface.vptr =
-            rt::table!(MACHINE_LOAD_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        MachineLoadOperatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MACHINE_LOAD_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(MACHINE_LOAD_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE, 1));
     }
 }
 
@@ -756,15 +652,18 @@ pub static MACHINE_LOAD_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE: 
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: MachineLoadOperatorTestNumberOfInputsAndOutputsTestVtable {
-            destroy: MachineLoadOperatorTestNumberOfInputsAndOutputsTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                MachineLoadOperatorTestNumberOfInputsAndOutputsTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: MachineLoadOperatorTestNumberOfInputsAndOutputsTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTable {
@@ -773,22 +672,30 @@ pub static MACHINE_LOAD_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE: 
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<TupleMachineRepresentationMachineType> {
             destroy: |p0| unsafe {
-                MachineLoadOperatorTestNumberOfInputsAndOutputsTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    MachineLoadOperatorTestNumberOfInputsAndOutputsTest,
-                    base.base_with_param_interface
-                ))
-                    as *mut MachineLoadOperatorTestNumberOfInputsAndOutputsTest)
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        MachineLoadOperatorTestNumberOfInputsAndOutputsTest,
+                        base.base_with_param_interface
+                    ))
+                    .cast::<MachineLoadOperatorTestNumberOfInputsAndOutputsTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                MachineLoadOperatorTestNumberOfInputsAndOutputsTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    MachineLoadOperatorTestNumberOfInputsAndOutputsTest,
-                    base.base_with_param_interface
-                ))
-                    as *mut MachineLoadOperatorTestNumberOfInputsAndOutputsTest);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    MachineLoadOperatorTestNumberOfInputsAndOutputsTest,
-                    base.base_with_param_interface
-                )) as *mut rt::c_void);
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        MachineLoadOperatorTestNumberOfInputsAndOutputsTest,
+                        base.base_with_param_interface
+                    ))
+                    .cast::<MachineLoadOperatorTestNumberOfInputsAndOutputsTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            MachineLoadOperatorTestNumberOfInputsAndOutputsTest,
+                            base.base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
             },
             _of: PhantomData,
         },
@@ -801,46 +708,28 @@ pub struct MachineLoadOperatorTestOpcodeIsCorrectTest {
     pub base: MachineLoadOperatorTest,
 }
 
+rt::derives!(MachineLoadOperatorTestOpcodeIsCorrectTest, base: MachineLoadOperatorTest);
+
 impl MachineLoadOperatorTestOpcodeIsCorrectTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             machine = MachineOperatorBuilder::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                MachineLoadOperatorTest::representation(this as *const MachineLoadOperatorTest),
+                TestWithZone::zone(self),
+                self.representation(),
                 MachineOperatorBuilder::NO_FLAGS,
                 AlignmentRequirements::full_unaligned_access_support()
             )
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"IrOpcode::kLoad".as_ptr(),
-                c"machine.Load(GetParam())->opcode()".as_ptr(),
-                &IrOpcodeValue::Load,
-                &Operator::opcode(MachineOperatorBuilder::load(
-                    machine,
-                    *MachineLoadOperatorTest::get_param(this as *const MachineLoadOperatorTest),
-                )),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        81,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_2!(
+            Ptr::to(&mut IrOpcodeValue::Load),
+            Ptr::to(&mut machine.load(*self.get_param()).opcode()),
+            IrOpcodeValue,
+            u16,
+            c"IrOpcode::kLoad",
+            c"machine.Load(GetParam())->opcode()",
+            c"../../test/unittests/compiler/machine-operator-unittest.cc",
+            81
+        );
     }
 }
 
@@ -848,56 +737,69 @@ pub static MACHINE_LOAD_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_GTEST_REGISTERING_D
     rt::Global::zeroed();
 
 pub unsafe fn start_machine_load_operator_test_opcode_is_correct_test_gtest_registering_dummy() {
-    *MACHINE_LOAD_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_GTEST_REGISTERING_DUMMY.p() =
+    *MACHINE_LOAD_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_GTEST_REGISTERING_DUMMY.p().m() =
         MachineLoadOperatorTestOpcodeIsCorrectTest::add_to_registry();
 }
 
 impl MachineLoadOperatorTestOpcodeIsCorrectTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MachineLoadOperatorTest::destroy(this as *mut MachineLoadOperatorTest); }
+    pub unsafe fn destroy(&self) { MachineLoadOperatorTest::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_machine_load_operator_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"MachineLoadOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_machine_load_operator_test(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(c"MachineLoadOperatorTest".p(), rt::zeroed!(allocator<i8>))).0,
+                ),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        79,
                     ))
                     .0,
-                    79,
-                ))
-                .0,
-            ),
-            c"MachineLoadOperatorTest".as_ptr(),
-            c"OpcodeIsCorrect".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, TupleMachineRepresentationMachineType>>())
-                    as *mut TestMetaFactory<Self, TupleMachineRepresentationMachineType>,
-                TestMetaFactory::<Self, TupleMachineRepresentationMachineType>::new(),
-            ) as *mut TestMetaFactoryBase<TupleMachineRepresentationMachineType>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                79,
-            ))
-            .0,
-        );
+                ),
+            )
+            .add_test_pattern(
+                c"MachineLoadOperatorTest".p(),
+                c"OpcodeIsCorrect".p(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory<Self, TupleMachineRepresentationMachineType>>())
+                        .cast::<TestMetaFactory<Self, TupleMachineRepresentationMachineType>>(),
+                    TestMetaFactory::<Self, TupleMachineRepresentationMachineType>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        79,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MachineLoadOperatorTest::construct(this as *mut MachineLoadOperatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(MACHINE_LOAD_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE);
-        (*this).base.base_with_param_interface.vptr =
-            rt::table!(MACHINE_LOAD_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        MachineLoadOperatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MACHINE_LOAD_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(MACHINE_LOAD_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE, 1));
     }
 }
 
@@ -920,15 +822,18 @@ pub static MACHINE_LOAD_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: MachineLoadOperatorTestOpcodeIsCorrectTestVtable {
-            destroy: MachineLoadOperatorTestOpcodeIsCorrectTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                MachineLoadOperatorTestOpcodeIsCorrectTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: MachineLoadOperatorTestOpcodeIsCorrectTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTable {
@@ -937,22 +842,20 @@ pub static MACHINE_LOAD_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<TupleMachineRepresentationMachineType> {
             destroy: |p0| unsafe {
-                MachineLoadOperatorTestOpcodeIsCorrectTest::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(MachineLoadOperatorTestOpcodeIsCorrectTest, base.base_with_param_interface))
-                        as *mut MachineLoadOperatorTestOpcodeIsCorrectTest,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(MachineLoadOperatorTestOpcodeIsCorrectTest, base.base_with_param_interface))
+                    .cast::<MachineLoadOperatorTestOpcodeIsCorrectTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                MachineLoadOperatorTestOpcodeIsCorrectTest::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(MachineLoadOperatorTestOpcodeIsCorrectTest, base.base_with_param_interface))
-                        as *mut MachineLoadOperatorTestOpcodeIsCorrectTest,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(MachineLoadOperatorTestOpcodeIsCorrectTest, base.base_with_param_interface))
+                    .cast::<MachineLoadOperatorTestOpcodeIsCorrectTest>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8)
+                    Ptr::new(p0 as *mut u8)
                         .sub(offset_of!(MachineLoadOperatorTestOpcodeIsCorrectTest, base.base_with_param_interface))
-                        as *mut rt::c_void,
+                        .cast::<rt::c_void>(),
                 );
             },
             _of: PhantomData,
@@ -966,46 +869,28 @@ pub struct MachineLoadOperatorTestParameterIsCorrectTest {
     pub base: MachineLoadOperatorTest,
 }
 
+rt::derives!(MachineLoadOperatorTestParameterIsCorrectTest, base: MachineLoadOperatorTest);
+
 impl MachineLoadOperatorTestParameterIsCorrectTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             machine = MachineOperatorBuilder::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                MachineLoadOperatorTest::representation(this as *const MachineLoadOperatorTest),
+                TestWithZone::zone(self),
+                self.representation(),
                 MachineOperatorBuilder::NO_FLAGS,
                 AlignmentRequirements::full_unaligned_access_support()
             )
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2(
-                &raw mut gtest_ar,
-                c"GetParam()".as_ptr(),
-                c"LoadRepresentationOf(machine.Load(GetParam()))".as_ptr(),
-                MachineLoadOperatorTest::get_param(this as *const MachineLoadOperatorTest),
-                &load_representation_of(MachineOperatorBuilder::load(
-                    machine,
-                    *MachineLoadOperatorTest::get_param(this as *const MachineLoadOperatorTest),
-                )),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        87,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_2!(
+            self.get_param(),
+            Ptr::to(&mut load_representation_of(machine.load(*self.get_param()))),
+            MachineType,
+            MachineType,
+            c"GetParam()",
+            c"LoadRepresentationOf(machine.Load(GetParam()))",
+            c"../../test/unittests/compiler/machine-operator-unittest.cc",
+            87
+        );
     }
 }
 
@@ -1013,56 +898,69 @@ pub static MACHINE_LOAD_OPERATOR_TEST_PARAMETER_IS_CORRECT_TEST_GTEST_REGISTERIN
     rt::Global::zeroed();
 
 pub unsafe fn start_machine_load_operator_test_parameter_is_correct_test_gtest_registering_dummy() {
-    *MACHINE_LOAD_OPERATOR_TEST_PARAMETER_IS_CORRECT_TEST_GTEST_REGISTERING_DUMMY.p() =
+    *MACHINE_LOAD_OPERATOR_TEST_PARAMETER_IS_CORRECT_TEST_GTEST_REGISTERING_DUMMY.p().m() =
         MachineLoadOperatorTestParameterIsCorrectTest::add_to_registry();
 }
 
 impl MachineLoadOperatorTestParameterIsCorrectTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MachineLoadOperatorTest::destroy(this as *mut MachineLoadOperatorTest); }
+    pub unsafe fn destroy(&self) { MachineLoadOperatorTest::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_machine_load_operator_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"MachineLoadOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_machine_load_operator_test(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(c"MachineLoadOperatorTest".p(), rt::zeroed!(allocator<i8>))).0,
+                ),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        85,
                     ))
                     .0,
-                    85,
-                ))
-                .0,
-            ),
-            c"MachineLoadOperatorTest".as_ptr(),
-            c"ParameterIsCorrect".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, TupleMachineRepresentationMachineType>>())
-                    as *mut TestMetaFactory<Self, TupleMachineRepresentationMachineType>,
-                TestMetaFactory::<Self, TupleMachineRepresentationMachineType>::new(),
-            ) as *mut TestMetaFactoryBase<TupleMachineRepresentationMachineType>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                85,
-            ))
-            .0,
-        );
+                ),
+            )
+            .add_test_pattern(
+                c"MachineLoadOperatorTest".p(),
+                c"ParameterIsCorrect".p(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory<Self, TupleMachineRepresentationMachineType>>())
+                        .cast::<TestMetaFactory<Self, TupleMachineRepresentationMachineType>>(),
+                    TestMetaFactory::<Self, TupleMachineRepresentationMachineType>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        85,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MachineLoadOperatorTest::construct(this as *mut MachineLoadOperatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(MACHINE_LOAD_OPERATOR_TEST_PARAMETER_IS_CORRECT_TEST_VTABLE);
-        (*this).base.base_with_param_interface.vptr =
-            rt::table!(MACHINE_LOAD_OPERATOR_TEST_PARAMETER_IS_CORRECT_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        MachineLoadOperatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MACHINE_LOAD_OPERATOR_TEST_PARAMETER_IS_CORRECT_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(MACHINE_LOAD_OPERATOR_TEST_PARAMETER_IS_CORRECT_TEST_VTABLE, 1));
     }
 }
 
@@ -1085,15 +983,18 @@ pub static MACHINE_LOAD_OPERATOR_TEST_PARAMETER_IS_CORRECT_TEST_VTABLE: rt::Cons
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: MachineLoadOperatorTestParameterIsCorrectTestVtable {
-            destroy: MachineLoadOperatorTestParameterIsCorrectTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                MachineLoadOperatorTestParameterIsCorrectTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: MachineLoadOperatorTestParameterIsCorrectTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTable {
@@ -1102,22 +1003,20 @@ pub static MACHINE_LOAD_OPERATOR_TEST_PARAMETER_IS_CORRECT_TEST_VTABLE: rt::Cons
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<TupleMachineRepresentationMachineType> {
             destroy: |p0| unsafe {
-                MachineLoadOperatorTestParameterIsCorrectTest::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(MachineLoadOperatorTestParameterIsCorrectTest, base.base_with_param_interface))
-                        as *mut MachineLoadOperatorTestParameterIsCorrectTest,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(MachineLoadOperatorTestParameterIsCorrectTest, base.base_with_param_interface))
+                    .cast::<MachineLoadOperatorTestParameterIsCorrectTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                MachineLoadOperatorTestParameterIsCorrectTest::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(MachineLoadOperatorTestParameterIsCorrectTest, base.base_with_param_interface))
-                        as *mut MachineLoadOperatorTestParameterIsCorrectTest,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(MachineLoadOperatorTestParameterIsCorrectTest, base.base_with_param_interface))
+                    .cast::<MachineLoadOperatorTestParameterIsCorrectTest>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8)
+                    Ptr::new(p0 as *mut u8)
                         .sub(offset_of!(MachineLoadOperatorTestParameterIsCorrectTest, base.base_with_param_interface))
-                        as *mut rt::c_void,
+                        .cast::<rt::c_void>(),
                 );
             },
             _of: PhantomData,
@@ -1125,88 +1024,92 @@ pub static MACHINE_LOAD_OPERATOR_TEST_PARAMETER_IS_CORRECT_TEST_VTABLE: rt::Cons
     },
 ));
 
+pub unsafe fn gtest_machine_operator_test_machine_load_operator_test_eval_generate_name_plain(
+    p0: *mut string,
+    p1: *const TestParamInfo<TupleMachineRepresentationMachineType>,
+) {
+    gtest_machine_operator_test_machine_load_operator_test_eval_generate_name_(Ptr::new(p0), Ptr::new(p1))
+}
+
 pub unsafe fn gtest_machine_operator_test_machine_load_operator_test_eval_generate_name_(
-    ret: *mut string,
-    info: *const TestParamInfo<TupleMachineRepresentationMachineType>,
+    ret: Ptr<string>,
+    info: Ptr<TestParamInfo<TupleMachineRepresentationMachineType>>,
 ) {
     if always_false() {
         let mut t = rt::room!(TupleCartesianProductHolder<CartesianProductHolderMachineRepresentation>);
         {
             rt::temp!(t_2, ParamGenerator<MachineRepresentation>);
+            values_in::<MachineRepresentation, 2>(t_2.p(), MACHINE_REPS.p());
+            let a = t_2.live();
             rt::temp!(t_3, ParamGenerator<MachineType>);
+            values_in::<MachineType, 11>(t_3.p(), MACHINE_TYPES_FOR_ACCESS.p());
             rt::temp!(t_4, CartesianProductHolderMachineRepresentation);
             combine::<
                 ParamGenerator<MachineType>,
                 TupleParamGeneratorParamGenerator<ParamGenerator<MachineRepresentation>, ParamGenerator<MachineType>>,
-                *const ParamGenerator<MachineRepresentation>,
-            >(
-                t_4.p(),
-                {
-                    values_in::<MachineRepresentation, 2>(t_2.p(), MACHINE_REPS.p());
-                    t_2.live()
-                },
-                {
-                    values_in::<MachineType, 11>(t_3.p(), MACHINE_TYPES_FOR_ACCESS.p());
-                    t_3.live()
-                },
-            );
-            make_tuple(&raw mut t, t_4.live());
+                _,
+            >(t_4.p(), a, t_3.live());
+            make_tuple(t.p(), t_4.live());
         }
-        let _t = rt::guard(&raw mut t);
+        let _t = rt::guard(t.p());
     }
     default_param_name_2(ret, *info);
 }
 
-pub unsafe fn gtest_machine_operator_test_machine_load_operator_test_eval_generator_(
-    ret: *mut ParamGenerator<TupleMachineRepresentationMachineType>,
+pub unsafe fn gtest_machine_operator_test_machine_load_operator_test_eval_generator_plain(
+    p0: *mut ParamGenerator<TupleMachineRepresentationMachineType>,
 ) {
-    {
-        rt::temp!(t, ParamGenerator<MachineRepresentation>);
-        rt::temp!(t_2, ParamGenerator<MachineType>);
-        rt::temp!(t_3, CartesianProductHolderMachineRepresentation);
-        combine::<
-            ParamGenerator<MachineType>,
-            TupleParamGeneratorParamGenerator<ParamGenerator<MachineRepresentation>, ParamGenerator<MachineType>>,
-            *const ParamGenerator<MachineRepresentation>,
-        >(
-            t_3.p(),
-            {
-                values_in::<MachineRepresentation, 2>(t.p(), MACHINE_REPS.p());
-                t.live()
-            },
-            {
-                values_in::<MachineType, 11>(t_2.p(), MACHINE_TYPES_FOR_ACCESS.p());
-                t_2.live()
-            },
-        );
-        CartesianProductHolderMachineRepresentation::to_param_generator_2(ret, t_3.live());
-    }
+    gtest_machine_operator_test_machine_load_operator_test_eval_generator_(Ptr::new(p0))
+}
+
+pub unsafe fn gtest_machine_operator_test_machine_load_operator_test_eval_generator_(
+    ret: Ptr<ParamGenerator<TupleMachineRepresentationMachineType>>,
+) {
+    rt::temp!(t, ParamGenerator<MachineRepresentation>);
+    values_in::<MachineRepresentation, 2>(t.p(), MACHINE_REPS.p());
+    let a = t.live();
+    rt::temp!(t_2, ParamGenerator<MachineType>);
+    values_in::<MachineType, 11>(t_2.p(), MACHINE_TYPES_FOR_ACCESS.p());
+    rt::temp!(t_3, CartesianProductHolderMachineRepresentation);
+    combine::<
+        ParamGenerator<MachineType>,
+        TupleParamGeneratorParamGenerator<ParamGenerator<MachineRepresentation>, ParamGenerator<MachineType>>,
+        _,
+    >(t_3.p(), a, t_2.live());
+    t_3.live().to_param_generator_2(ret);
 }
 
 pub static GTEST_MACHINE_OPERATOR_TEST_MACHINE_LOAD_OPERATOR_TEST_DUMMY: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn start_gtest_machine_operator_test_machine_load_operator_test_dummy() {
-    *GTEST_MACHINE_OPERATOR_TEST_MACHINE_LOAD_OPERATOR_TEST_DUMMY.p() = {
-        ParameterizedTestSuiteInfo::add_test_suite_instantiation(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_machine_load_operator_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"MachineLoadOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+    *GTEST_MACHINE_OPERATOR_TEST_MACHINE_LOAD_OPERATOR_TEST_DUMMY.p().m() = {
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_machine_load_operator_test(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(c"MachineLoadOperatorTest".p(), rt::zeroed!(allocator<i8>))).0,
+                ),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        93,
                     ))
                     .0,
-                    93,
-                ))
-                .0,
-            ),
-            &mut rt::scoped(string::with_value(c"MachineOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            Some(gtest_machine_operator_test_machine_load_operator_test_eval_generator_),
-            Some(gtest_machine_operator_test_machine_load_operator_test_eval_generate_name_),
-            c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-            93,
-        )
+                ),
+            )
+            .add_test_suite_instantiation(
+                Ptr::to(&mut rt::scoped(string::with_value(c"MachineOperatorTest".p(), rt::zeroed!(allocator<i8>))).0),
+                Some(gtest_machine_operator_test_machine_load_operator_test_eval_generator_plain),
+                Some(gtest_machine_operator_test_machine_load_operator_test_eval_generate_name_plain),
+                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                93,
+            )
     };
 }
 
@@ -1219,32 +1122,30 @@ pub struct MachineStoreOperatorTest {
     pub base: MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>,
 }
 
+rt::derives!(MachineStoreOperatorTest, base: MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>);
+
 impl MachineStoreOperatorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        <MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>>::construct(
-            this as *mut MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(MACHINE_STORE_OPERATOR_TEST_VTABLE);
-        (*this).base.base_with_param_interface.vptr = rt::table!(MACHINE_STORE_OPERATOR_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        <MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>>::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(MACHINE_STORE_OPERATOR_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr = Ptr::new(rt::table!(MACHINE_STORE_OPERATOR_TEST_VTABLE, 1));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>>::destroy(
-            this as *mut MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>,
-        );
+    pub unsafe fn destroy(&self) {
+        <MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn get_param(this: *const Self) -> StoreRepresentation {
+    pub unsafe fn get_param(&self) -> StoreRepresentation {
         StoreRepresentation::new(
-            *get_copy_write_barrier_kind_0(MachineOperatorTestWithParam::get_param(
-                this as *const MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>,
-            )),
-            *get_copy_write_barrier_kind_1(MachineOperatorTestWithParam::get_param(
-                this as *const MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>,
-            )),
+            *get_copy_write_barrier_kind_0(
+                <MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>>::get_param(self),
+            ),
+            *get_copy_write_barrier_kind_1(
+                <MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>>::get_param(self),
+            ),
         )
     }
 }
@@ -1268,15 +1169,18 @@ pub static MACHINE_STORE_OPERATOR_TEST_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: MachineStoreOperatorTestVtable {
-            destroy: MachineStoreOperatorTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                MachineStoreOperatorTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTable {
@@ -1284,19 +1188,20 @@ pub static MACHINE_STORE_OPERATOR_TEST_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<TupleMachineRepresentationMachineRepresentation> {
             destroy: |p0| unsafe {
-                MachineStoreOperatorTest::destroy(
-                    (p0 as *mut u8).sub(offset_of!(MachineStoreOperatorTest, base.base_with_param_interface))
-                        as *mut MachineStoreOperatorTest,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(MachineStoreOperatorTest, base.base_with_param_interface))
+                    .cast::<MachineStoreOperatorTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                MachineStoreOperatorTest::destroy(
-                    (p0 as *mut u8).sub(offset_of!(MachineStoreOperatorTest, base.base_with_param_interface))
-                        as *mut MachineStoreOperatorTest,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(MachineStoreOperatorTest, base.base_with_param_interface))
+                    .cast::<MachineStoreOperatorTest>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(MachineStoreOperatorTest, base.base_with_param_interface))
-                        as *mut rt::c_void,
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(MachineStoreOperatorTest, base.base_with_param_interface))
+                        .cast::<rt::c_void>(),
                 );
             },
             _of: PhantomData,
@@ -1310,60 +1215,38 @@ pub struct MachineStoreOperatorTestInstancesAreGloballySharedTest {
     pub base: MachineStoreOperatorTest,
 }
 
+rt::derives!(MachineStoreOperatorTestInstancesAreGloballySharedTest, base: MachineStoreOperatorTest);
+
 impl MachineStoreOperatorTestInstancesAreGloballySharedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             machine1 = MachineOperatorBuilder::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                MachineOperatorTestWithParam::representation(
-                    this as *const MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>
-                ),
+                self.zone(),
+                self.representation(),
                 MachineOperatorBuilder::NO_FLAGS,
                 AlignmentRequirements::full_unaligned_access_support()
             )
         );
         rt::local!(
             machine2 = MachineOperatorBuilder::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                MachineOperatorTestWithParam::representation(
-                    this as *const MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>
-                ),
+                self.zone(),
+                self.representation(),
                 MachineOperatorBuilder::NO_FLAGS,
                 AlignmentRequirements::full_unaligned_access_support()
             )
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine1.Store(GetParam())".as_ptr(),
-                c"machine2.Store(GetParam())".as_ptr(),
-                &MachineOperatorBuilder::store(
-                    machine1,
-                    MachineStoreOperatorTest::get_param(this as *const MachineStoreOperatorTest),
-                ),
-                &MachineOperatorBuilder::store(
-                    machine2,
-                    MachineStoreOperatorTest::get_param(this as *const MachineStoreOperatorTest),
-                ),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine1.Store(GetParam())".p(), c"machine2.Store(GetParam())".p(), Ptr::to(&mut machine1.store(self.get_param())), Ptr::to(&mut machine2.store(self.get_param()))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                    118,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        118,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
@@ -1372,57 +1255,71 @@ pub static MACHINE_STORE_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_GTEST_
     rt::Global::zeroed();
 
 pub unsafe fn start_machine_store_operator_test_instances_are_globally_shared_test_gtest_registering_dummy() {
-    *MACHINE_STORE_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_GTEST_REGISTERING_DUMMY.p() =
+    *MACHINE_STORE_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_GTEST_REGISTERING_DUMMY.p().m() =
         MachineStoreOperatorTestInstancesAreGloballySharedTest::add_to_registry();
 }
 
 impl MachineStoreOperatorTestInstancesAreGloballySharedTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MachineStoreOperatorTest::destroy(this as *mut MachineStoreOperatorTest); }
+    pub unsafe fn destroy(&self) { MachineStoreOperatorTest::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_machine_store_operator_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"MachineStoreOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_machine_store_operator_test(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(c"MachineStoreOperatorTest".p(), rt::zeroed!(allocator<i8>))).0,
+                ),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        115,
                     ))
                     .0,
-                    115,
-                ))
-                .0,
-            ),
-            c"MachineStoreOperatorTest".as_ptr(),
-            c"InstancesAreGloballyShared".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, TupleMachineRepresentationMachineRepresentation>>())
-                    as *mut TestMetaFactory<Self, TupleMachineRepresentationMachineRepresentation>,
-                TestMetaFactory::<Self, TupleMachineRepresentationMachineRepresentation>::new(),
-            ) as *mut TestMetaFactoryBase<TupleMachineRepresentationMachineRepresentation>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                115,
-            ))
-            .0,
-        );
+                ),
+            )
+            .add_test_pattern(
+                c"MachineStoreOperatorTest".p(),
+                c"InstancesAreGloballyShared".p(),
+                rt::new_at(
+                    rt::operator_new(
+                        size_of::<TestMetaFactory<Self, TupleMachineRepresentationMachineRepresentation>>(),
+                    )
+                    .cast::<TestMetaFactory<Self, TupleMachineRepresentationMachineRepresentation>>(),
+                    TestMetaFactory::<Self, TupleMachineRepresentationMachineRepresentation>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        115,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MachineStoreOperatorTest::construct(this as *mut MachineStoreOperatorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(MACHINE_STORE_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE);
-        (*this).base.base.base_with_param_interface.vptr =
-            rt::table!(MACHINE_STORE_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        MachineStoreOperatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MACHINE_STORE_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(MACHINE_STORE_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE, 1));
     }
 }
 
@@ -1446,15 +1343,18 @@ pub static MACHINE_STORE_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: MachineStoreOperatorTestInstancesAreGloballySharedTestVtable {
-            destroy: MachineStoreOperatorTestInstancesAreGloballySharedTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                MachineStoreOperatorTestInstancesAreGloballySharedTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: MachineStoreOperatorTestInstancesAreGloballySharedTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTable {
@@ -1465,22 +1365,30 @@ pub static MACHINE_STORE_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<TupleMachineRepresentationMachineRepresentation> {
             destroy: |p0| unsafe {
-                MachineStoreOperatorTestInstancesAreGloballySharedTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    MachineStoreOperatorTestInstancesAreGloballySharedTest,
-                    base.base.base_with_param_interface
-                ))
-                    as *mut MachineStoreOperatorTestInstancesAreGloballySharedTest)
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        MachineStoreOperatorTestInstancesAreGloballySharedTest,
+                        base.base.base_with_param_interface
+                    ))
+                    .cast::<MachineStoreOperatorTestInstancesAreGloballySharedTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                MachineStoreOperatorTestInstancesAreGloballySharedTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    MachineStoreOperatorTestInstancesAreGloballySharedTest,
-                    base.base.base_with_param_interface
-                ))
-                    as *mut MachineStoreOperatorTestInstancesAreGloballySharedTest);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    MachineStoreOperatorTestInstancesAreGloballySharedTest,
-                    base.base.base_with_param_interface
-                )) as *mut rt::c_void);
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        MachineStoreOperatorTestInstancesAreGloballySharedTest,
+                        base.base.base_with_param_interface
+                    ))
+                    .cast::<MachineStoreOperatorTestInstancesAreGloballySharedTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            MachineStoreOperatorTestInstancesAreGloballySharedTest,
+                            base.base.base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
             },
             _of: PhantomData,
         },
@@ -1493,211 +1401,89 @@ pub struct MachineStoreOperatorTestNumberOfInputsAndOutputsTest {
     pub base: MachineStoreOperatorTest,
 }
 
+rt::derives!(MachineStoreOperatorTestNumberOfInputsAndOutputsTest, base: MachineStoreOperatorTest);
+
 impl MachineStoreOperatorTestNumberOfInputsAndOutputsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             machine = MachineOperatorBuilder::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                MachineOperatorTestWithParam::representation(
-                    this as *const MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>
-                ),
+                self.zone(),
+                self.representation(),
                 MachineOperatorBuilder::NO_FLAGS,
                 AlignmentRequirements::full_unaligned_access_support()
             )
         );
-        let op = MachineOperatorBuilder::store(
-            machine,
-            MachineStoreOperatorTest::get_param(this as *const MachineStoreOperatorTest),
+        let op = machine.store(self.get_param());
+        expect_eq!(
+            Ptr::to(&mut 3),
+            Ptr::to(&mut op.value_input_count()),
+            i32,
+            i32,
+            c"3",
+            c"op->ValueInputCount()",
+            c"../../test/unittests/compiler/machine-operator-unittest.cc",
+            126
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"3".as_ptr(),
-                c"op->ValueInputCount()".as_ptr(),
-                &3,
-                &Operator::value_input_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        126,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"op->EffectInputCount()".as_ptr(),
-                &1,
-                &Operator::effect_input_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        127,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"op->ControlInputCount()".as_ptr(),
-                &1,
-                &Operator::control_input_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        128,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"5".as_ptr(),
-                c"OperatorProperties::GetTotalInputCount(op)".as_ptr(),
-                &5,
-                &OperatorProperties::get_total_input_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        129,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"op->ValueOutputCount()".as_ptr(),
-                &0,
-                &Operator::value_output_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        131,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"op->EffectOutputCount()".as_ptr(),
-                &1,
-                &Operator::effect_output_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        132,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"op->ControlOutputCount()".as_ptr(),
-                &0,
-                &Operator::control_output_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        133,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut op.effect_input_count()),
+            i32,
+            i32,
+            c"1",
+            c"op->EffectInputCount()",
+            c"../../test/unittests/compiler/machine-operator-unittest.cc",
+            127
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut op.control_input_count()),
+            i32,
+            i32,
+            c"1",
+            c"op->ControlInputCount()",
+            c"../../test/unittests/compiler/machine-operator-unittest.cc",
+            128
+        );
+        expect_eq!(
+            Ptr::to(&mut 5),
+            Ptr::to(&mut OperatorProperties::get_total_input_count(op)),
+            i32,
+            i32,
+            c"5",
+            c"OperatorProperties::GetTotalInputCount(op)",
+            c"../../test/unittests/compiler/machine-operator-unittest.cc",
+            129
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut op.value_output_count()),
+            i32,
+            i32,
+            c"0",
+            c"op->ValueOutputCount()",
+            c"../../test/unittests/compiler/machine-operator-unittest.cc",
+            131
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut op.effect_output_count()),
+            i32,
+            i32,
+            c"1",
+            c"op->EffectOutputCount()",
+            c"../../test/unittests/compiler/machine-operator-unittest.cc",
+            132
+        );
+        expect_eq_2!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut op.control_output_count()),
+            i32,
+            i32,
+            c"0",
+            c"op->ControlOutputCount()",
+            c"../../test/unittests/compiler/machine-operator-unittest.cc",
+            133
+        );
     }
 }
 
@@ -1705,57 +1491,71 @@ pub static MACHINE_STORE_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_GTEST_R
     rt::Global::zeroed();
 
 pub unsafe fn start_machine_store_operator_test_number_of_inputs_and_outputs_test_gtest_registering_dummy() {
-    *MACHINE_STORE_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_GTEST_REGISTERING_DUMMY.p() =
+    *MACHINE_STORE_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_GTEST_REGISTERING_DUMMY.p().m() =
         MachineStoreOperatorTestNumberOfInputsAndOutputsTest::add_to_registry();
 }
 
 impl MachineStoreOperatorTestNumberOfInputsAndOutputsTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MachineStoreOperatorTest::destroy(this as *mut MachineStoreOperatorTest); }
+    pub unsafe fn destroy(&self) { MachineStoreOperatorTest::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_machine_store_operator_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"MachineStoreOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_machine_store_operator_test(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(c"MachineStoreOperatorTest".p(), rt::zeroed!(allocator<i8>))).0,
+                ),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        122,
                     ))
                     .0,
-                    122,
-                ))
-                .0,
-            ),
-            c"MachineStoreOperatorTest".as_ptr(),
-            c"NumberOfInputsAndOutputs".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, TupleMachineRepresentationMachineRepresentation>>())
-                    as *mut TestMetaFactory<Self, TupleMachineRepresentationMachineRepresentation>,
-                TestMetaFactory::<Self, TupleMachineRepresentationMachineRepresentation>::new(),
-            ) as *mut TestMetaFactoryBase<TupleMachineRepresentationMachineRepresentation>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                122,
-            ))
-            .0,
-        );
+                ),
+            )
+            .add_test_pattern(
+                c"MachineStoreOperatorTest".p(),
+                c"NumberOfInputsAndOutputs".p(),
+                rt::new_at(
+                    rt::operator_new(
+                        size_of::<TestMetaFactory<Self, TupleMachineRepresentationMachineRepresentation>>(),
+                    )
+                    .cast::<TestMetaFactory<Self, TupleMachineRepresentationMachineRepresentation>>(),
+                    TestMetaFactory::<Self, TupleMachineRepresentationMachineRepresentation>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        122,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MachineStoreOperatorTest::construct(this as *mut MachineStoreOperatorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(MACHINE_STORE_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE);
-        (*this).base.base.base_with_param_interface.vptr =
-            rt::table!(MACHINE_STORE_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        MachineStoreOperatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MACHINE_STORE_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(MACHINE_STORE_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE, 1));
     }
 }
 
@@ -1779,15 +1579,18 @@ pub static MACHINE_STORE_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE:
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: MachineStoreOperatorTestNumberOfInputsAndOutputsTestVtable {
-            destroy: MachineStoreOperatorTestNumberOfInputsAndOutputsTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                MachineStoreOperatorTestNumberOfInputsAndOutputsTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: MachineStoreOperatorTestNumberOfInputsAndOutputsTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTable {
@@ -1798,22 +1601,30 @@ pub static MACHINE_STORE_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE:
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<TupleMachineRepresentationMachineRepresentation> {
             destroy: |p0| unsafe {
-                MachineStoreOperatorTestNumberOfInputsAndOutputsTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    MachineStoreOperatorTestNumberOfInputsAndOutputsTest,
-                    base.base.base_with_param_interface
-                ))
-                    as *mut MachineStoreOperatorTestNumberOfInputsAndOutputsTest)
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        MachineStoreOperatorTestNumberOfInputsAndOutputsTest,
+                        base.base.base_with_param_interface
+                    ))
+                    .cast::<MachineStoreOperatorTestNumberOfInputsAndOutputsTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                MachineStoreOperatorTestNumberOfInputsAndOutputsTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    MachineStoreOperatorTestNumberOfInputsAndOutputsTest,
-                    base.base.base_with_param_interface
-                ))
-                    as *mut MachineStoreOperatorTestNumberOfInputsAndOutputsTest);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    MachineStoreOperatorTestNumberOfInputsAndOutputsTest,
-                    base.base.base_with_param_interface
-                )) as *mut rt::c_void);
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        MachineStoreOperatorTestNumberOfInputsAndOutputsTest,
+                        base.base.base_with_param_interface
+                    ))
+                    .cast::<MachineStoreOperatorTestNumberOfInputsAndOutputsTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            MachineStoreOperatorTestNumberOfInputsAndOutputsTest,
+                            base.base.base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
             },
             _of: PhantomData,
         },
@@ -1826,48 +1637,28 @@ pub struct MachineStoreOperatorTestOpcodeIsCorrectTest {
     pub base: MachineStoreOperatorTest,
 }
 
+rt::derives!(MachineStoreOperatorTestOpcodeIsCorrectTest, base: MachineStoreOperatorTest);
+
 impl MachineStoreOperatorTestOpcodeIsCorrectTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             machine = MachineOperatorBuilder::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                MachineOperatorTestWithParam::representation(
-                    this as *const MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>
-                ),
+                self.zone(),
+                self.representation(),
                 MachineOperatorBuilder::NO_FLAGS,
                 AlignmentRequirements::full_unaligned_access_support()
             )
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"IrOpcode::kStore".as_ptr(),
-                c"machine.Store(GetParam())->opcode()".as_ptr(),
-                &IrOpcodeValue::Store,
-                &Operator::opcode(MachineOperatorBuilder::store(
-                    machine,
-                    MachineStoreOperatorTest::get_param(this as *const MachineStoreOperatorTest),
-                )),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        139,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_2!(
+            Ptr::to(&mut IrOpcodeValue::Store),
+            Ptr::to(&mut machine.store(self.get_param()).opcode()),
+            IrOpcodeValue,
+            u16,
+            c"IrOpcode::kStore",
+            c"machine.Store(GetParam())->opcode()",
+            c"../../test/unittests/compiler/machine-operator-unittest.cc",
+            139
+        );
     }
 }
 
@@ -1875,56 +1666,71 @@ pub static MACHINE_STORE_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_GTEST_REGISTERING_
     rt::Global::zeroed();
 
 pub unsafe fn start_machine_store_operator_test_opcode_is_correct_test_gtest_registering_dummy() {
-    *MACHINE_STORE_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_GTEST_REGISTERING_DUMMY.p() =
+    *MACHINE_STORE_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_GTEST_REGISTERING_DUMMY.p().m() =
         MachineStoreOperatorTestOpcodeIsCorrectTest::add_to_registry();
 }
 
 impl MachineStoreOperatorTestOpcodeIsCorrectTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MachineStoreOperatorTest::destroy(this as *mut MachineStoreOperatorTest); }
+    pub unsafe fn destroy(&self) { MachineStoreOperatorTest::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_machine_store_operator_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"MachineStoreOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_machine_store_operator_test(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(c"MachineStoreOperatorTest".p(), rt::zeroed!(allocator<i8>))).0,
+                ),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        137,
                     ))
                     .0,
-                    137,
-                ))
-                .0,
-            ),
-            c"MachineStoreOperatorTest".as_ptr(),
-            c"OpcodeIsCorrect".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, TupleMachineRepresentationMachineRepresentation>>())
-                    as *mut TestMetaFactory<Self, TupleMachineRepresentationMachineRepresentation>,
-                TestMetaFactory::<Self, TupleMachineRepresentationMachineRepresentation>::new(),
-            ) as *mut TestMetaFactoryBase<TupleMachineRepresentationMachineRepresentation>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                137,
-            ))
-            .0,
-        );
+                ),
+            )
+            .add_test_pattern(
+                c"MachineStoreOperatorTest".p(),
+                c"OpcodeIsCorrect".p(),
+                rt::new_at(
+                    rt::operator_new(
+                        size_of::<TestMetaFactory<Self, TupleMachineRepresentationMachineRepresentation>>(),
+                    )
+                    .cast::<TestMetaFactory<Self, TupleMachineRepresentationMachineRepresentation>>(),
+                    TestMetaFactory::<Self, TupleMachineRepresentationMachineRepresentation>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        137,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MachineStoreOperatorTest::construct(this as *mut MachineStoreOperatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(MACHINE_STORE_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE);
-        (*this).base.base.base_with_param_interface.vptr =
-            rt::table!(MACHINE_STORE_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        MachineStoreOperatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MACHINE_STORE_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(MACHINE_STORE_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE, 1));
     }
 }
 
@@ -1942,52 +1748,54 @@ pub struct MachineStoreOperatorTestOpcodeIsCorrectTestVtable {
 pub static MACHINE_STORE_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE: rt::Const<(
     rt::VTable<MachineStoreOperatorTestOpcodeIsCorrectTestVtable>,
     rt::VTable<WithParamInterfaceVtable<TupleMachineRepresentationMachineRepresentation>>,
-)> =
-    rt::Const::new((
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: ptr::null(),
-            slots: MachineStoreOperatorTestOpcodeIsCorrectTestVtable {
-                destroy: MachineStoreOperatorTestOpcodeIsCorrectTest::destroy,
-                delete: |p0| unsafe {
-                    MachineStoreOperatorTestOpcodeIsCorrectTest::destroy(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-                tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-                test_body: MachineStoreOperatorTestOpcodeIsCorrectTest::test_body,
-                setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: ptr::null(),
+        slots: MachineStoreOperatorTestOpcodeIsCorrectTestVtable {
+            destroy: |p0| unsafe { (*p0).destroy() },
+            delete: |p0| unsafe {
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+            },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
             },
         },
-        rt::VTable {
-            offset_to_top: -(offset_of!(
-                MachineStoreOperatorTestOpcodeIsCorrectTest,
-                base.base.base_with_param_interface
-            ) as isize),
-            type_info: ptr::null(),
-            slots: WithParamInterfaceVtable::<TupleMachineRepresentationMachineRepresentation> {
-                destroy: |p0| unsafe {
-                    MachineStoreOperatorTestOpcodeIsCorrectTest::destroy((p0 as *mut u8).sub(offset_of!(
-                        MachineStoreOperatorTestOpcodeIsCorrectTest,
-                        base.base.base_with_param_interface
-                    ))
-                        as *mut MachineStoreOperatorTestOpcodeIsCorrectTest)
-                },
-                delete: |p0| unsafe {
-                    MachineStoreOperatorTestOpcodeIsCorrectTest::destroy((p0 as *mut u8).sub(offset_of!(
-                        MachineStoreOperatorTestOpcodeIsCorrectTest,
-                        base.base.base_with_param_interface
-                    ))
-                        as *mut MachineStoreOperatorTestOpcodeIsCorrectTest);
-                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                        MachineStoreOperatorTestOpcodeIsCorrectTest,
-                        base.base.base_with_param_interface
-                    )) as *mut rt::c_void);
-                },
-                _of: PhantomData,
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(MachineStoreOperatorTestOpcodeIsCorrectTest, base.base.base_with_param_interface)
+            as isize),
+        type_info: ptr::null(),
+        slots: WithParamInterfaceVtable::<TupleMachineRepresentationMachineRepresentation> {
+            destroy: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(MachineStoreOperatorTestOpcodeIsCorrectTest, base.base.base_with_param_interface))
+                    .cast::<MachineStoreOperatorTestOpcodeIsCorrectTest>()
+                    .destroy()
             },
+            delete: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(MachineStoreOperatorTestOpcodeIsCorrectTest, base.base.base_with_param_interface))
+                    .cast::<MachineStoreOperatorTestOpcodeIsCorrectTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            MachineStoreOperatorTestOpcodeIsCorrectTest,
+                            base.base.base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
+            },
+            _of: PhantomData,
         },
-    ));
+    },
+));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1995,47 +1803,30 @@ pub struct MachineStoreOperatorTestParameterIsCorrectTest {
     pub base: MachineStoreOperatorTest,
 }
 
+rt::derives!(MachineStoreOperatorTestParameterIsCorrectTest, base: MachineStoreOperatorTest);
+
 impl MachineStoreOperatorTestParameterIsCorrectTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             machine = MachineOperatorBuilder::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                MachineOperatorTestWithParam::representation(
-                    this as *const MachineOperatorTestWithParam<TupleMachineRepresentationWriteBarrierKind>
-                ),
+                self.zone(),
+                self.representation(),
                 MachineOperatorBuilder::NO_FLAGS,
                 AlignmentRequirements::full_unaligned_access_support()
             )
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_store_representation(
-                &raw mut gtest_ar,
-                c"GetParam()".as_ptr(),
-                c"StoreRepresentationOf(machine.Store(GetParam()))".as_ptr(),
-                &MachineStoreOperatorTest::get_param(this as *const MachineStoreOperatorTest),
-                store_representation_of(MachineOperatorBuilder::store(
-                    machine,
-                    MachineStoreOperatorTest::get_param(this as *const MachineStoreOperatorTest),
-                )),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_4::<StoreRepresentation>(c"GetParam()".p(), c"StoreRepresentationOf(machine.Store(GetParam()))".p(), Ptr::to(&mut self.get_param()), store_representation_of(machine.store(self.get_param()))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                    145,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        145,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
@@ -2044,56 +1835,71 @@ pub static MACHINE_STORE_OPERATOR_TEST_PARAMETER_IS_CORRECT_TEST_GTEST_REGISTERI
     rt::Global::zeroed();
 
 pub unsafe fn start_machine_store_operator_test_parameter_is_correct_test_gtest_registering_dummy() {
-    *MACHINE_STORE_OPERATOR_TEST_PARAMETER_IS_CORRECT_TEST_GTEST_REGISTERING_DUMMY.p() =
+    *MACHINE_STORE_OPERATOR_TEST_PARAMETER_IS_CORRECT_TEST_GTEST_REGISTERING_DUMMY.p().m() =
         MachineStoreOperatorTestParameterIsCorrectTest::add_to_registry();
 }
 
 impl MachineStoreOperatorTestParameterIsCorrectTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MachineStoreOperatorTest::destroy(this as *mut MachineStoreOperatorTest); }
+    pub unsafe fn destroy(&self) { MachineStoreOperatorTest::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_machine_store_operator_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"MachineStoreOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_machine_store_operator_test(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(c"MachineStoreOperatorTest".p(), rt::zeroed!(allocator<i8>))).0,
+                ),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        143,
                     ))
                     .0,
-                    143,
-                ))
-                .0,
-            ),
-            c"MachineStoreOperatorTest".as_ptr(),
-            c"ParameterIsCorrect".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, TupleMachineRepresentationMachineRepresentation>>())
-                    as *mut TestMetaFactory<Self, TupleMachineRepresentationMachineRepresentation>,
-                TestMetaFactory::<Self, TupleMachineRepresentationMachineRepresentation>::new(),
-            ) as *mut TestMetaFactoryBase<TupleMachineRepresentationMachineRepresentation>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                143,
-            ))
-            .0,
-        );
+                ),
+            )
+            .add_test_pattern(
+                c"MachineStoreOperatorTest".p(),
+                c"ParameterIsCorrect".p(),
+                rt::new_at(
+                    rt::operator_new(
+                        size_of::<TestMetaFactory<Self, TupleMachineRepresentationMachineRepresentation>>(),
+                    )
+                    .cast::<TestMetaFactory<Self, TupleMachineRepresentationMachineRepresentation>>(),
+                    TestMetaFactory::<Self, TupleMachineRepresentationMachineRepresentation>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        143,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MachineStoreOperatorTest::construct(this as *mut MachineStoreOperatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(MACHINE_STORE_OPERATOR_TEST_PARAMETER_IS_CORRECT_TEST_VTABLE);
-        (*this).base.base.base_with_param_interface.vptr =
-            rt::table!(MACHINE_STORE_OPERATOR_TEST_PARAMETER_IS_CORRECT_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        MachineStoreOperatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MACHINE_STORE_OPERATOR_TEST_PARAMETER_IS_CORRECT_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(MACHINE_STORE_OPERATOR_TEST_PARAMETER_IS_CORRECT_TEST_VTABLE, 1));
     }
 }
 
@@ -2116,15 +1922,18 @@ pub static MACHINE_STORE_OPERATOR_TEST_PARAMETER_IS_CORRECT_TEST_VTABLE: rt::Con
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: MachineStoreOperatorTestParameterIsCorrectTestVtable {
-            destroy: MachineStoreOperatorTestParameterIsCorrectTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                MachineStoreOperatorTestParameterIsCorrectTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: MachineStoreOperatorTestParameterIsCorrectTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTable {
@@ -2133,31 +1942,46 @@ pub static MACHINE_STORE_OPERATOR_TEST_PARAMETER_IS_CORRECT_TEST_VTABLE: rt::Con
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<TupleMachineRepresentationMachineRepresentation> {
             destroy: |p0| unsafe {
-                MachineStoreOperatorTestParameterIsCorrectTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    MachineStoreOperatorTestParameterIsCorrectTest,
-                    base.base.base_with_param_interface
-                ))
-                    as *mut MachineStoreOperatorTestParameterIsCorrectTest)
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        MachineStoreOperatorTestParameterIsCorrectTest,
+                        base.base.base_with_param_interface
+                    ))
+                    .cast::<MachineStoreOperatorTestParameterIsCorrectTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                MachineStoreOperatorTestParameterIsCorrectTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    MachineStoreOperatorTestParameterIsCorrectTest,
-                    base.base.base_with_param_interface
-                ))
-                    as *mut MachineStoreOperatorTestParameterIsCorrectTest);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    MachineStoreOperatorTestParameterIsCorrectTest,
-                    base.base.base_with_param_interface
-                )) as *mut rt::c_void);
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        MachineStoreOperatorTestParameterIsCorrectTest,
+                        base.base.base_with_param_interface
+                    ))
+                    .cast::<MachineStoreOperatorTestParameterIsCorrectTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            MachineStoreOperatorTestParameterIsCorrectTest,
+                            base.base.base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
             },
             _of: PhantomData,
         },
     },
 ));
 
+pub unsafe fn gtest_machine_operator_test_machine_store_operator_test_eval_generate_name_plain(
+    p0: *mut string,
+    p1: *const TestParamInfo<TupleMachineRepresentationMachineRepresentation>,
+) {
+    gtest_machine_operator_test_machine_store_operator_test_eval_generate_name_(Ptr::new(p0), Ptr::new(p1))
+}
+
 pub unsafe fn gtest_machine_operator_test_machine_store_operator_test_eval_generate_name_(
-    ret: *mut string,
-    info: *const TestParamInfo<TupleMachineRepresentationMachineRepresentation>,
+    ret: Ptr<string>,
+    info: Ptr<TestParamInfo<TupleMachineRepresentationMachineRepresentation>>,
 ) {
     if always_false() {
         let mut t = rt::room!(
@@ -2169,117 +1993,95 @@ pub unsafe fn gtest_machine_operator_test_machine_store_operator_test_eval_gener
             rt::temp!(t_2, ParamGenerator<MachineRepresentation>);
             rt::temp!(t_4, ParamGenerator<MachineRepresentation>);
             let mut t_5 = rt::room!(ValueArray<FlatTuple<WriteBarrierKind>>);
+            values_in::<MachineRepresentation, 2>(t_2.p(), MACHINE_REPS.p());
+            let a = t_2.live();
+            values_in::<MachineRepresentation, 7>(t_4.p(), REPRESENTATIONS_FOR_STORE.p());
             rt::temp!(t_3, CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>);
+            combine::<
+                ValueArray<FlatTuple<WriteBarrierKind>>,
+                TupleMachineRepresentationParamGeneratorWriteBarrierKind,
+                Ptr<ParamGenerator<MachineRepresentation>>,
+            >(t_3.p(), t_4.live(), {
+                t_5 = values_with_2_args(WriteBarrierKind::NoWriteBarrier, WriteBarrierKind::FullWriteBarrier);
+                t_5.p()
+            });
             rt::temp!(t_6, CartesianProductHolder<TupleMachineRepresentationParamGeneratorMachineRepresentation>);
             combine::<
                 CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>,
                 TupleMachineRepresentationParamGeneratorMachineRepresentation,
-                *const ParamGenerator<MachineRepresentation>,
-            >(
-                t_6.p(),
-                {
-                    values_in::<MachineRepresentation, 2>(t_2.p(), MACHINE_REPS.p());
-                    t_2.live()
-                },
-                {
-                    combine::<
-                        ValueArray<FlatTuple<WriteBarrierKind>>,
-                        TupleMachineRepresentationParamGeneratorWriteBarrierKind,
-                        *const ParamGenerator<MachineRepresentation>,
-                    >(
-                        t_3.p(),
-                        {
-                            values_in::<MachineRepresentation, 7>(t_4.p(), REPRESENTATIONS_FOR_STORE.p());
-                            t_4.live()
-                        },
-                        {
-                            t_5 = values_with_2_args(
-                                WriteBarrierKind::NoWriteBarrier,
-                                WriteBarrierKind::FullWriteBarrier,
-                            );
-                            &raw const t_5
-                        },
-                    );
-                    t_3.live()
-                },
-            );
-            make_tuple(&raw mut t, t_6.live());
+                _,
+            >(t_6.p(), a, t_3.live());
+            make_tuple(t.p(), t_6.live());
         }
-        let _t = rt::guard(&raw mut t);
+        let _t = rt::guard(t.p());
     }
     default_param_name_2(ret, *info);
 }
 
-pub unsafe fn gtest_machine_operator_test_machine_store_operator_test_eval_generator_(
-    ret: *mut ParamGenerator<TupleMachineRepresentationMachineRepresentation>,
+pub unsafe fn gtest_machine_operator_test_machine_store_operator_test_eval_generator_plain(
+    p0: *mut ParamGenerator<TupleMachineRepresentationMachineRepresentation>,
 ) {
-    {
-        rt::temp!(t, ParamGenerator<MachineRepresentation>);
-        rt::temp!(t_2, ParamGenerator<MachineRepresentation>);
-        let mut t_4 = rt::room!(ValueArray<FlatTuple<WriteBarrierKind>>);
-        rt::temp!(t_3, CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>);
-        rt::temp!(t_5, CartesianProductHolder<TupleMachineRepresentationParamGeneratorMachineRepresentation>);
-        combine::<
-            CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>,
-            TupleMachineRepresentationParamGeneratorMachineRepresentation,
-            *const ParamGenerator<MachineRepresentation>,
-        >(
-            t_5.p(),
-            {
-                values_in::<MachineRepresentation, 2>(t.p(), MACHINE_REPS.p());
-                t.live()
-            },
-            {
-                combine::<
-                    ValueArray<FlatTuple<WriteBarrierKind>>,
-                    TupleMachineRepresentationParamGeneratorWriteBarrierKind,
-                    *const ParamGenerator<MachineRepresentation>,
-                >(
-                    t_3.p(),
-                    {
-                        values_in::<MachineRepresentation, 7>(t_2.p(), REPRESENTATIONS_FOR_STORE.p());
-                        t_2.live()
-                    },
-                    {
-                        t_4 = values_with_2_args(WriteBarrierKind::NoWriteBarrier, WriteBarrierKind::FullWriteBarrier);
-                        &raw const t_4
-                    },
-                );
-                t_3.live()
-            },
-        );
-        CartesianProductHolder::<TupleMachineRepresentationParamGeneratorMachineRepresentation>::to_param_generator::<
-            MachineRepresentation,
-            TupleMachineRepresentationWriteBarrierKind,
-            _,
-        >(ret, t_5.live());
-    }
+    gtest_machine_operator_test_machine_store_operator_test_eval_generator_(Ptr::new(p0))
+}
+
+pub unsafe fn gtest_machine_operator_test_machine_store_operator_test_eval_generator_(
+    ret: Ptr<ParamGenerator<TupleMachineRepresentationMachineRepresentation>>,
+) {
+    rt::temp!(t, ParamGenerator<MachineRepresentation>);
+    rt::temp!(t_2, ParamGenerator<MachineRepresentation>);
+    let mut t_4 = rt::room!(ValueArray<FlatTuple<WriteBarrierKind>>);
+    values_in::<MachineRepresentation, 2>(t.p(), MACHINE_REPS.p());
+    let a = t.live();
+    values_in::<MachineRepresentation, 7>(t_2.p(), REPRESENTATIONS_FOR_STORE.p());
+    rt::temp!(t_3, CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>);
+    combine::<
+        ValueArray<FlatTuple<WriteBarrierKind>>,
+        TupleMachineRepresentationParamGeneratorWriteBarrierKind,
+        Ptr<ParamGenerator<MachineRepresentation>>,
+    >(t_3.p(), t_2.live(), {
+        t_4 = values_with_2_args(WriteBarrierKind::NoWriteBarrier, WriteBarrierKind::FullWriteBarrier);
+        t_4.p()
+    });
+    rt::temp!(t_5, CartesianProductHolder<TupleMachineRepresentationParamGeneratorMachineRepresentation>);
+    combine::<
+        CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>,
+        TupleMachineRepresentationParamGeneratorMachineRepresentation,
+        _,
+    >(t_5.p(), a, t_3.live());
+    t_5.live().to_param_generator::<MachineRepresentation, TupleMachineRepresentationWriteBarrierKind, _>(ret);
 }
 
 pub static GTEST_MACHINE_OPERATOR_TEST_MACHINE_STORE_OPERATOR_TEST_DUMMY: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn start_gtest_machine_operator_test_machine_store_operator_test_dummy() {
-    *GTEST_MACHINE_OPERATOR_TEST_MACHINE_STORE_OPERATOR_TEST_DUMMY.p() = {
-        ParameterizedTestSuiteInfo::add_test_suite_instantiation(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_machine_store_operator_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"MachineStoreOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+    *GTEST_MACHINE_OPERATOR_TEST_MACHINE_STORE_OPERATOR_TEST_DUMMY.p().m() = {
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_machine_store_operator_test(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(c"MachineStoreOperatorTest".p(), rt::zeroed!(allocator<i8>))).0,
+                ),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        154,
                     ))
                     .0,
-                    154,
-                ))
-                .0,
-            ),
-            &mut rt::scoped(string::with_value(c"MachineOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            Some(gtest_machine_operator_test_machine_store_operator_test_eval_generator_),
-            Some(gtest_machine_operator_test_machine_store_operator_test_eval_generate_name_),
-            c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-            154,
-        )
+                ),
+            )
+            .add_test_suite_instantiation(
+                Ptr::to(&mut rt::scoped(string::with_value(c"MachineOperatorTest".p(), rt::zeroed!(allocator<i8>))).0),
+                Some(gtest_machine_operator_test_machine_store_operator_test_eval_generator_plain),
+                Some(gtest_machine_operator_test_machine_store_operator_test_eval_generate_name_plain),
+                c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                154,
+            )
     };
 }
 
@@ -2290,716 +2092,720 @@ pub unsafe fn start_gtest_machine_operator_test_machine_store_operator_test_dumm
 #[derive(Clone, Copy)]
 pub struct PureOperator {
     pub constructor: rt::MemberFn,
-    pub constructor_name: *const i8,
+    pub constructor_name: Ptr<i8>,
     pub value_input_count: i32,
     pub control_input_count: i32,
     pub value_output_count: i32,
 }
 
-pub unsafe fn print_pure_operator(os: *mut ostream, pop: *const PureOperator) -> *mut ostream {
-    print_str(os, (*pop).constructor_name)
+pub unsafe fn print_pure_operator(os: Ptr<ostream>, pop: Ptr<PureOperator>) -> Ptr<ostream> {
+    print_str(os, pop.constructor_name)
 }
 
-rt::forward!(*mut ostream as OpShl<*const PureOperator>: op_shl(os: Self, pop: *const PureOperator) -> Self = print_pure_operator);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<PureOperator>>: op_shl(os: Self, pop: Ptr<PureOperator>) -> Self = print_pure_operator);
 
 pub static PURE_OPERATORS: rt::Const<[PureOperator; 76]> = rt::Const::new([
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word32_and as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::word32_and_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Word32And".as_ptr(),
+        constructor_name: Ptr::new(c"Word32And".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word32_or as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::word32_or_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Word32Or".as_ptr(),
+        constructor_name: Ptr::new(c"Word32Or".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word32_xor as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::word32_xor_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Word32Xor".as_ptr(),
+        constructor_name: Ptr::new(c"Word32Xor".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word32_shl as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::word32_shl_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Word32Shl".as_ptr(),
+        constructor_name: Ptr::new(c"Word32Shl".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word32_shr as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::word32_shr_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Word32Shr".as_ptr(),
+        constructor_name: Ptr::new(c"Word32Shr".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word32_sar as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::word32_sar_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Word32Sar".as_ptr(),
+        constructor_name: Ptr::new(c"Word32Sar".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word32_ror as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::word32_ror_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Word32Ror".as_ptr(),
+        constructor_name: Ptr::new(c"Word32Ror".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word32_equal as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::word32_equal_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Word32Equal".as_ptr(),
+        constructor_name: Ptr::new(c"Word32Equal".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word32_clz as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::word32_clz_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Word32Clz".as_ptr(),
+        constructor_name: Ptr::new(c"Word32Clz".as_ptr()),
         value_input_count: 1,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word64_and as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::word64_and_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Word64And".as_ptr(),
+        constructor_name: Ptr::new(c"Word64And".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word64_or as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::word64_or_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Word64Or".as_ptr(),
+        constructor_name: Ptr::new(c"Word64Or".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word64_xor as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::word64_xor_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Word64Xor".as_ptr(),
+        constructor_name: Ptr::new(c"Word64Xor".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word64_shl as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::word64_shl_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Word64Shl".as_ptr(),
+        constructor_name: Ptr::new(c"Word64Shl".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word64_shr as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::word64_shr_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Word64Shr".as_ptr(),
+        constructor_name: Ptr::new(c"Word64Shr".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word64_sar as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::word64_sar_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Word64Sar".as_ptr(),
+        constructor_name: Ptr::new(c"Word64Sar".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word64_ror as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::word64_ror_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Word64Ror".as_ptr(),
+        constructor_name: Ptr::new(c"Word64Ror".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word64_ror_lowerable as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::word64_ror_lowerable_plain
+                as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Word64RorLowerable".as_ptr(),
+        constructor_name: Ptr::new(c"Word64RorLowerable".as_ptr()),
         value_input_count: 2,
         control_input_count: 1,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word64_equal as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::word64_equal_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Word64Equal".as_ptr(),
+        constructor_name: Ptr::new(c"Word64Equal".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::int32_add as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::int32_add_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Int32Add".as_ptr(),
+        constructor_name: Ptr::new(c"Int32Add".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::int32_sub as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::int32_sub_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Int32Sub".as_ptr(),
+        constructor_name: Ptr::new(c"Int32Sub".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::int32_mul as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::int32_mul_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Int32Mul".as_ptr(),
+        constructor_name: Ptr::new(c"Int32Mul".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::int32_mul_high as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::int32_mul_high_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Int32MulHigh".as_ptr(),
+        constructor_name: Ptr::new(c"Int32MulHigh".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::int32_div as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::int32_div_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Int32Div".as_ptr(),
-        value_input_count: 2,
-        control_input_count: 1,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::uint32_div as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Uint32Div".as_ptr(),
+        constructor_name: Ptr::new(c"Int32Div".as_ptr()),
         value_input_count: 2,
         control_input_count: 1,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::int32_mod as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::uint32_div_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Int32Mod".as_ptr(),
+        constructor_name: Ptr::new(c"Uint32Div".as_ptr()),
         value_input_count: 2,
         control_input_count: 1,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::uint32_mod as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::int32_mod_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Uint32Mod".as_ptr(),
+        constructor_name: Ptr::new(c"Int32Mod".as_ptr()),
         value_input_count: 2,
         control_input_count: 1,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::int32_less_than as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::uint32_mod_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Int32LessThan".as_ptr(),
-        value_input_count: 2,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::int32_less_than_or_equal
-                as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Int32LessThanOrEqual".as_ptr(),
-        value_input_count: 2,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::uint32_less_than as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Uint32LessThan".as_ptr(),
-        value_input_count: 2,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::uint32_less_than_or_equal
-                as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Uint32LessThanOrEqual".as_ptr(),
-        value_input_count: 2,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::int64_add as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Int64Add".as_ptr(),
-        value_input_count: 2,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::int64_sub as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Int64Sub".as_ptr(),
-        value_input_count: 2,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::int64_mul as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Int64Mul".as_ptr(),
-        value_input_count: 2,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::int64_div as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Int64Div".as_ptr(),
+        constructor_name: Ptr::new(c"Uint32Mod".as_ptr()),
         value_input_count: 2,
         control_input_count: 1,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::uint64_div as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::int32_less_than_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Uint64Div".as_ptr(),
+        constructor_name: Ptr::new(c"Int32LessThan".as_ptr()),
+        value_input_count: 2,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::int32_less_than_or_equal_plain
+                as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Int32LessThanOrEqual".as_ptr()),
+        value_input_count: 2,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::uint32_less_than_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Uint32LessThan".as_ptr()),
+        value_input_count: 2,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::uint32_less_than_or_equal_plain
+                as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Uint32LessThanOrEqual".as_ptr()),
+        value_input_count: 2,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::int64_add_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Int64Add".as_ptr()),
+        value_input_count: 2,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::int64_sub_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Int64Sub".as_ptr()),
+        value_input_count: 2,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::int64_mul_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Int64Mul".as_ptr()),
+        value_input_count: 2,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::int64_div_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Int64Div".as_ptr()),
         value_input_count: 2,
         control_input_count: 1,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::int64_mod as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::uint64_div_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Int64Mod".as_ptr(),
+        constructor_name: Ptr::new(c"Uint64Div".as_ptr()),
         value_input_count: 2,
         control_input_count: 1,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::uint64_mod as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::int64_mod_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Uint64Mod".as_ptr(),
+        constructor_name: Ptr::new(c"Int64Mod".as_ptr()),
         value_input_count: 2,
         control_input_count: 1,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::int64_less_than as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::uint64_mod_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Int64LessThan".as_ptr(),
+        constructor_name: Ptr::new(c"Uint64Mod".as_ptr()),
+        value_input_count: 2,
+        control_input_count: 1,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::int64_less_than_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Int64LessThan".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::int64_less_than_or_equal
+            MachineOperatorBuilder::int64_less_than_or_equal_plain
                 as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Int64LessThanOrEqual".as_ptr(),
+        constructor_name: Ptr::new(c"Int64LessThanOrEqual".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::uint64_less_than as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::uint64_less_than_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Uint64LessThan".as_ptr(),
+        constructor_name: Ptr::new(c"Uint64LessThan".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::uint64_less_than_or_equal
+            MachineOperatorBuilder::uint64_less_than_or_equal_plain
                 as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Uint64LessThanOrEqual".as_ptr(),
+        constructor_name: Ptr::new(c"Uint64LessThanOrEqual".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::change_float32_to_float64
+            MachineOperatorBuilder::change_float32_to_float64_plain
                 as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"ChangeFloat32ToFloat64".as_ptr(),
+        constructor_name: Ptr::new(c"ChangeFloat32ToFloat64".as_ptr()),
         value_input_count: 1,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::change_float64_to_int32
+            MachineOperatorBuilder::change_float64_to_int32_plain
                 as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"ChangeFloat64ToInt32".as_ptr(),
+        constructor_name: Ptr::new(c"ChangeFloat64ToInt32".as_ptr()),
         value_input_count: 1,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::change_float64_to_uint32
+            MachineOperatorBuilder::change_float64_to_uint32_plain
                 as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"ChangeFloat64ToUint32".as_ptr(),
+        constructor_name: Ptr::new(c"ChangeFloat64ToUint32".as_ptr()),
         value_input_count: 1,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::change_int32_to_int64 as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"ChangeInt32ToInt64".as_ptr(),
-        value_input_count: 1,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::change_uint32_to_float64
+            MachineOperatorBuilder::change_int32_to_int64_plain
                 as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"ChangeUint32ToFloat64".as_ptr(),
+        constructor_name: Ptr::new(c"ChangeInt32ToInt64".as_ptr()),
         value_input_count: 1,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::change_uint32_to_uint64
+            MachineOperatorBuilder::change_uint32_to_float64_plain
                 as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"ChangeUint32ToUint64".as_ptr(),
+        constructor_name: Ptr::new(c"ChangeUint32ToFloat64".as_ptr()),
         value_input_count: 1,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::truncate_float64_to_float32
+            MachineOperatorBuilder::change_uint32_to_uint64_plain
                 as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"TruncateFloat64ToFloat32".as_ptr(),
+        constructor_name: Ptr::new(c"ChangeUint32ToUint64".as_ptr()),
         value_input_count: 1,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::truncate_int64_to_int32
+            MachineOperatorBuilder::truncate_float64_to_float32_plain
                 as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"TruncateInt64ToInt32".as_ptr(),
+        constructor_name: Ptr::new(c"TruncateFloat64ToFloat32".as_ptr()),
         value_input_count: 1,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float32_abs as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Float32Abs".as_ptr(),
-        value_input_count: 1,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float32_add as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Float32Add".as_ptr(),
-        value_input_count: 2,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float32_sub as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Float32Sub".as_ptr(),
-        value_input_count: 2,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float32_mul as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Float32Mul".as_ptr(),
-        value_input_count: 2,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float32_div as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Float32Div".as_ptr(),
-        value_input_count: 2,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float32_sqrt as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Float32Sqrt".as_ptr(),
-        value_input_count: 1,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float32_equal as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Float32Equal".as_ptr(),
-        value_input_count: 2,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float32_less_than as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Float32LessThan".as_ptr(),
-        value_input_count: 2,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float32_less_than_or_equal
+            MachineOperatorBuilder::truncate_int64_to_int32_plain
                 as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Float32LessThanOrEqual".as_ptr(),
-        value_input_count: 2,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float32_neg as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Float32Neg".as_ptr(),
+        constructor_name: Ptr::new(c"TruncateInt64ToInt32".as_ptr()),
         value_input_count: 1,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_abs as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::float32_abs_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Float64Abs".as_ptr(),
+        constructor_name: Ptr::new(c"Float32Abs".as_ptr()),
         value_input_count: 1,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_add as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::float32_add_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Float64Add".as_ptr(),
+        constructor_name: Ptr::new(c"Float32Add".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_sub as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::float32_sub_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Float64Sub".as_ptr(),
+        constructor_name: Ptr::new(c"Float32Sub".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_mul as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::float32_mul_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Float64Mul".as_ptr(),
+        constructor_name: Ptr::new(c"Float32Mul".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_div as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::float32_div_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Float64Div".as_ptr(),
+        constructor_name: Ptr::new(c"Float32Div".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_mod as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::float32_sqrt_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Float64Mod".as_ptr(),
-        value_input_count: 2,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_sqrt as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Float64Sqrt".as_ptr(),
+        constructor_name: Ptr::new(c"Float32Sqrt".as_ptr()),
         value_input_count: 1,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_max as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::float32_equal_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Float64Max".as_ptr(),
+        constructor_name: Ptr::new(c"Float32Equal".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_min as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Float64Min".as_ptr(),
-        value_input_count: 2,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_equal as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Float64Equal".as_ptr(),
-        value_input_count: 2,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_less_than as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
-        ),
-        constructor_name: c"Float64LessThan".as_ptr(),
-        value_input_count: 2,
-        control_input_count: 0,
-        value_output_count: 1,
-    },
-    PureOperator {
-        constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_less_than_or_equal
+            MachineOperatorBuilder::float32_less_than_plain
                 as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Float64LessThanOrEqual".as_ptr(),
+        constructor_name: Ptr::new(c"Float32LessThan".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_extract_low_word32
+            MachineOperatorBuilder::float32_less_than_or_equal_plain
                 as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Float64ExtractLowWord32".as_ptr(),
+        constructor_name: Ptr::new(c"Float32LessThanOrEqual".as_ptr()),
+        value_input_count: 2,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::float32_neg_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Float32Neg".as_ptr()),
         value_input_count: 1,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_extract_high_word32
-                as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::float64_abs_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Float64ExtractHighWord32".as_ptr(),
+        constructor_name: Ptr::new(c"Float64Abs".as_ptr()),
         value_input_count: 1,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_insert_low_word32
-                as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::float64_add_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Float64InsertLowWord32".as_ptr(),
+        constructor_name: Ptr::new(c"Float64Add".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_insert_high_word32
-                as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::float64_sub_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Float64InsertHighWord32".as_ptr(),
+        constructor_name: Ptr::new(c"Float64Sub".as_ptr()),
         value_input_count: 2,
         control_input_count: 0,
         value_output_count: 1,
     },
     PureOperator {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_neg as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+            MachineOperatorBuilder::float64_mul_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
         ),
-        constructor_name: c"Float64Neg".as_ptr(),
+        constructor_name: Ptr::new(c"Float64Mul".as_ptr()),
+        value_input_count: 2,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::float64_div_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Float64Div".as_ptr()),
+        value_input_count: 2,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::float64_mod_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Float64Mod".as_ptr()),
+        value_input_count: 2,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::float64_sqrt_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Float64Sqrt".as_ptr()),
+        value_input_count: 1,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::float64_max_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Float64Max".as_ptr()),
+        value_input_count: 2,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::float64_min_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Float64Min".as_ptr()),
+        value_input_count: 2,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::float64_equal_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Float64Equal".as_ptr()),
+        value_input_count: 2,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::float64_less_than_plain
+                as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Float64LessThan".as_ptr()),
+        value_input_count: 2,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::float64_less_than_or_equal_plain
+                as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Float64LessThanOrEqual".as_ptr()),
+        value_input_count: 2,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::float64_extract_low_word32_plain
+                as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Float64ExtractLowWord32".as_ptr()),
+        value_input_count: 1,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::float64_extract_high_word32_plain
+                as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Float64ExtractHighWord32".as_ptr()),
+        value_input_count: 1,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::float64_insert_low_word32_plain
+                as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Float64InsertLowWord32".as_ptr()),
+        value_input_count: 2,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::float64_insert_high_word32_plain
+                as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Float64InsertHighWord32".as_ptr()),
+        value_input_count: 2,
+        control_input_count: 0,
+        value_output_count: 1,
+    },
+    PureOperator {
+        constructor: rt::MemberFn::new(
+            MachineOperatorBuilder::float64_neg_plain as unsafe fn(*mut MachineOperatorBuilder) -> *const Operator,
+        ),
+        constructor_name: Ptr::new(c"Float64Neg".as_ptr()),
         value_input_count: 1,
         control_input_count: 0,
         value_output_count: 1,
@@ -3012,15 +2818,17 @@ pub struct MachinePureOperatorTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(MachinePureOperatorTest, base: TestWithZone);
+
 impl MachinePureOperatorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(MACHINE_PURE_OPERATOR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(MACHINE_PURE_OPERATOR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -3039,15 +2847,18 @@ pub static MACHINE_PURE_OPERATOR_TEST_VTABLE: rt::Const<(rt::VTable<MachinePureO
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: MachinePureOperatorTestVtable {
-            destroy: MachinePureOperatorTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                MachinePureOperatorTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -3057,235 +2868,141 @@ pub struct MachinePureOperatorTestPureOperatorsTest {
     pub base: MachinePureOperatorTest,
 }
 
+rt::derives!(MachinePureOperatorTestPureOperatorsTest, base: MachinePureOperatorTest);
+
 impl MachinePureOperatorTestPureOperatorsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         for machine_rep1 in rt::values_in(MACHINE_REPS.p()) {
             let mut machine_rep1_done = false;
             while !machine_rep1_done {
+                rt::local!(gtest_trace, ScopedTrace);
                 {
-                    rt::local!(gtest_trace, ScopedTrace);
+                    rt::object!(t = Message::construct());
+                    gtest_trace.construct_message(
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                        266,
+                        t.shl_i8_array::<13>(Ptr::new(rt::literal(b"machine_rep1\0")))
+                            .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                            .shl_2(machine_rep1),
+                    );
+                }
+                let _gtest_trace = rt::guard(gtest_trace);
+                while !machine_rep1_done {
                     {
-                        rt::temp!(t, Message);
-                        ScopedTrace::construct_message(
-                            gtest_trace,
-                            c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                            266,
-                            Message::shl_2(
-                                Message::shl_i8_array(
-                                    Message::shl_i8_array(
-                                        {
-                                            Message::construct(t.p());
-                                            t.live()
-                                        },
-                                        rt::literal(b"machine_rep1\0"),
-                                    ),
-                                    rt::literal(b" = \0"),
-                                ),
+                        rt::local!(
+                            machine1 = MachineOperatorBuilder::construct(
+                                self.zone(),
                                 machine_rep1,
-                            ),
+                                MachineOperatorBuilder::NO_FLAGS,
+                                AlignmentRequirements::full_unaligned_access_support()
+                            )
                         );
-                    }
-                    let _gtest_trace = rt::guard(gtest_trace);
-                    while !machine_rep1_done {
-                        {
-                            rt::local!(
-                                machine1 = MachineOperatorBuilder::construct(
-                                    TestWithZone::zone(this as *mut TestWithZone),
-                                    machine_rep1,
-                                    MachineOperatorBuilder::NO_FLAGS,
-                                    AlignmentRequirements::full_unaligned_access_support()
-                                )
-                            );
-                            for machine_rep2 in rt::values_in(MACHINE_REPS.p()) {
-                                let mut machine_rep2_done = false;
+                        for machine_rep2 in rt::values_in(MACHINE_REPS.p()) {
+                            let mut machine_rep2_done = false;
+                            while !machine_rep2_done {
+                                rt::local!(gtest_trace_2, ScopedTrace);
+                                {
+                                    rt::object!(t = Message::construct());
+                                    gtest_trace_2.construct_message(
+                                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                        268,
+                                        t.shl_i8_array::<13>(Ptr::new(rt::literal(b"machine_rep2\0")))
+                                            .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                            .shl_2(machine_rep2),
+                                    );
+                                }
+                                let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                 while !machine_rep2_done {
                                     {
-                                        rt::local!(gtest_trace_2, ScopedTrace);
-                                        {
-                                            rt::temp!(t, Message);
-                                            ScopedTrace::construct_message(
-                                                gtest_trace_2,
-                                                c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                                268,
-                                                Message::shl_2(
-                                                    Message::shl_i8_array(
-                                                        Message::shl_i8_array(
-                                                            {
-                                                                Message::construct(t.p());
-                                                                t.live()
-                                                            },
-                                                            rt::literal(b"machine_rep2\0"),
-                                                        ),
-                                                        rt::literal(b" = \0"),
-                                                    ),
-                                                    machine_rep2,
-                                                ),
-                                            );
-                                        }
-                                        let _gtest_trace_2 = rt::guard(gtest_trace_2);
-                                        while !machine_rep2_done {
-                                            {
-                                                rt::local!(
-                                                    machine2 = MachineOperatorBuilder::construct(
-                                                        TestWithZone::zone(this as *mut TestWithZone),
-                                                        machine_rep2,
-                                                        MachineOperatorBuilder::NO_FLAGS,
-                                                        AlignmentRequirements::full_unaligned_access_support()
-                                                    )
-                                                );
-                                                for pop in rt::values_in(PURE_OPERATORS.p()) {
-                                                    let mut pop_done = false;
-                                                    while !pop_done {
+                                        rt::local!(
+                                            machine2 = MachineOperatorBuilder::construct(
+                                                self.zone(),
+                                                machine_rep2,
+                                                MachineOperatorBuilder::NO_FLAGS,
+                                                AlignmentRequirements::full_unaligned_access_support()
+                                            )
+                                        );
+                                        for pop in rt::values_in(PURE_OPERATORS.p()) {
+                                            let mut pop_done = false;
+                                            while !pop_done {
+                                                rt::local!(gtest_trace_3, ScopedTrace);
+                                                {
+                                                    rt::object!(t = Message::construct());
+                                                    gtest_trace_3.construct_message(
+                                                        c"../../test/unittests/compiler/machine-operator-unittest.cc"
+                                                            .p(),
+                                                        270,
+                                                        t.shl_i8_array::<4>(Ptr::new(rt::literal(b"pop\0")))
+                                                            .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                                            .shl_2(pop.p()),
+                                                    );
+                                                }
+                                                let _gtest_trace_3 = rt::guard(gtest_trace_3);
+                                                while !pop_done {
+                                                    {
+                                                        let op1 = Ptr::new(pop.constructor.get::<unsafe fn(
+                                                            *mut MachineOperatorBuilder,
+                                                        )
+                                                            -> *const Operator, _>(
+                                                            machine1
+                                                        )(
+                                                            pop.constructor.adjust(machine1).raw()
+                                                        ));
+                                                        let op2 = Ptr::new(pop.constructor.get::<unsafe fn(
+                                                            *mut MachineOperatorBuilder,
+                                                        )
+                                                            -> *const Operator, _>(
+                                                            machine2
+                                                        )(
+                                                            pop.constructor.adjust(machine2).raw()
+                                                        ));
                                                         {
-                                                            rt::local!(gtest_trace_3, ScopedTrace);
-                                                            {
-                                                                rt::temp!(t, Message);
-                                                                ScopedTrace::construct_message(gtest_trace_3, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 270, Message::shl_2(Message::shl_i8_array(Message::shl_i8_array({
-                                                                    Message::construct(t.p());
-                                                                    t.live()
-                                                                }, rt::literal(b"pop\0")), rt::literal(b" = \0")), &raw const pop));
-                                                            }
-                                                            let _gtest_trace_3 = rt::guard(gtest_trace_3);
-                                                            while !pop_done {
-                                                                let op1: *const Operator =
-                                                                    pop.constructor.get::<unsafe fn(
-                                                                        *mut MachineOperatorBuilder,
-                                                                    )
-                                                                        -> *const Operator, _>(
-                                                                        machine1
-                                                                    )(
-                                                                        pop.constructor.adjust(machine1)
-                                                                    );
-                                                                let op2: *const Operator =
-                                                                    pop.constructor.get::<unsafe fn(
-                                                                        *mut MachineOperatorBuilder,
-                                                                    )
-                                                                        -> *const Operator, _>(
-                                                                        machine2
-                                                                    )(
-                                                                        pop.constructor.adjust(machine2)
-                                                                    );
-                                                                {
-                                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                                    EqHelper::compare(
-                                                                        &raw mut gtest_ar,
-                                                                        c"op1".as_ptr(),
-                                                                        c"op2".as_ptr(),
-                                                                        &raw const op1,
-                                                                        &raw const op2,
-                                                                    );
-                                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                                        {
-                                                                            rt::temp!(t, Message);
-                                                                            rt::temp!(t_2, AssertHelper);
-                                                                            Message::construct(t.p());
-                                                                            let a = t.live() as *const Message;
-                                                                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 273, AssertionResult::failure_message(&raw const gtest_ar));
-                                                                            AssertHelper::assign(t_2.live(), a);
-                                                                        }
-                                                                    }
-                                                                }
-                                                                {
-                                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                                    EqHelper::compare(
-                                                                        &raw mut gtest_ar,
-                                                                        c"pop.value_input_count".as_ptr(),
-                                                                        c"op1->ValueInputCount()".as_ptr(),
-                                                                        &raw const pop.value_input_count,
-                                                                        &Operator::value_input_count(op1),
-                                                                    );
-                                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                                        {
-                                                                            rt::temp!(t, Message);
-                                                                            rt::temp!(t_2, AssertHelper);
-                                                                            Message::construct(t.p());
-                                                                            let a = t.live() as *const Message;
-                                                                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 274, AssertionResult::failure_message(&raw const gtest_ar));
-                                                                            AssertHelper::assign(t_2.live(), a);
-                                                                        }
-                                                                    }
-                                                                }
-                                                                {
-                                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                                    EqHelper::compare(
-                                                                        &raw mut gtest_ar,
-                                                                        c"pop.control_input_count".as_ptr(),
-                                                                        c"op1->ControlInputCount()".as_ptr(),
-                                                                        &raw const pop.control_input_count,
-                                                                        &Operator::control_input_count(op1),
-                                                                    );
-                                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                                        {
-                                                                            rt::temp!(t, Message);
-                                                                            rt::temp!(t_2, AssertHelper);
-                                                                            Message::construct(t.p());
-                                                                            let a = t.live() as *const Message;
-                                                                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 275, AssertionResult::failure_message(&raw const gtest_ar));
-                                                                            AssertHelper::assign(t_2.live(), a);
-                                                                        }
-                                                                    }
-                                                                }
-                                                                {
-                                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                                    EqHelper::compare(
-                                                                        &raw mut gtest_ar,
-                                                                        c"pop.value_output_count".as_ptr(),
-                                                                        c"op1->ValueOutputCount()".as_ptr(),
-                                                                        &raw const pop.value_output_count,
-                                                                        &Operator::value_output_count(op1),
-                                                                    );
-                                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                                        {
-                                                                            rt::temp!(t, Message);
-                                                                            rt::temp!(t_2, AssertHelper);
-                                                                            Message::construct(t.p());
-                                                                            let a = t.live() as *const Message;
-                                                                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 276, AssertionResult::failure_message(&raw const gtest_ar));
-                                                                            AssertHelper::assign(t_2.live(), a);
-                                                                        }
-                                                                    }
-                                                                }
-                                                                pop_done = true;
+                                                            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"op1".p(), c"op2".p(), op1.p(), op2.p()));
+                                                            if !gtest_ar.to_bool() {
+                                                                rt::object!(t = Message::construct());
+                                                                rt::object!(t_2 = AssertHelper::construct(TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/machine-operator-unittest.cc".p(), 273, gtest_ar.failure_message()));
+                                                                t_2.assign(t);
                                                             }
                                                         }
+                                                        expect_eq!(pop.value_input_count.p(), Ptr::to(&mut op1.value_input_count()), i32, i32, c"pop.value_input_count", c"op1->ValueInputCount()", c"../../test/unittests/compiler/machine-operator-unittest.cc", 274);
+                                                        expect_eq!(pop.control_input_count.p(), Ptr::to(&mut op1.control_input_count()), i32, i32, c"pop.control_input_count", c"op1->ControlInputCount()", c"../../test/unittests/compiler/machine-operator-unittest.cc", 275);
+                                                        expect_eq_2!(pop.value_output_count.p(), Ptr::to(&mut op1.value_output_count()), i32, i32, c"pop.value_output_count", c"op1->ValueOutputCount()", c"../../test/unittests/compiler/machine-operator-unittest.cc", 276);
                                                     }
+                                                    pop_done = true;
                                                 }
                                             }
-                                            machine_rep2_done = true;
                                         }
                                     }
+                                    machine_rep2_done = true;
                                 }
                             }
                         }
-                        machine_rep1_done = true;
                     }
+                    machine_rep1_done = true;
                 }
             }
         }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MachinePureOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PureOperators".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 265)).0, get_type_id_machine_pure_operator_test(), SuiteApiResolver::<MachinePureOperatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 265), SuiteApiResolver::<MachinePureOperatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 265), UniquePtrMachinePureOperatorTestPureOperatorsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMachinePureOperatorTestPureOperatorsTest>(TestFactoryImpl::<MachinePureOperatorTestPureOperatorsTest>::new_machine_pure_operator_test_pure_operators_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MachinePureOperatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"PureOperators".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/machine-operator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 265)).0), get_type_id_machine_pure_operator_test(), SuiteApiResolver::<MachinePureOperatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/machine-operator-unittest.cc".p(), 265), SuiteApiResolver::<MachinePureOperatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/machine-operator-unittest.cc".p(), 265), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMachinePureOperatorTestPureOperatorsTest>(TestFactoryImpl::<MachinePureOperatorTestPureOperatorsTest>::new_machine_pure_operator_test_pure_operators_test())).0).release().cast())
     };
 }
 
 impl MachinePureOperatorTestPureOperatorsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MachinePureOperatorTest::construct(this as *mut MachinePureOperatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(MACHINE_PURE_OPERATOR_TEST_PURE_OPERATORS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        MachinePureOperatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MACHINE_PURE_OPERATOR_TEST_PURE_OPERATORS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MachinePureOperatorTest::destroy(this as *mut MachinePureOperatorTest); }
+    pub unsafe fn destroy(&self) { MachinePureOperatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3305,15 +3022,18 @@ pub static MACHINE_PURE_OPERATOR_TEST_PURE_OPERATORS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MachinePureOperatorTestPureOperatorsTestVtable {
-        destroy: MachinePureOperatorTestPureOperatorsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MachinePureOperatorTestPureOperatorsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MachinePureOperatorTestPureOperatorsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3324,87 +3044,88 @@ pub static MACHINE_PURE_OPERATOR_TEST_PURE_OPERATORS_TEST_VTABLE: rt::Const<(
 pub struct OptionalOperatorEntry {
     pub constructor: rt::MemberFn,
     pub enabling_flag: MachineOperatorBuilderFlag,
-    pub constructor_name: *const i8,
+    pub constructor_name: Ptr<i8>,
     pub value_input_count: i32,
     pub control_input_count: i32,
     pub value_output_count: i32,
 }
 
-pub unsafe fn print_optional_operator_entry(os: *mut ostream, pop: *const OptionalOperatorEntry) -> *mut ostream {
-    print_str(os, (*pop).constructor_name)
+pub unsafe fn print_optional_operator_entry(os: Ptr<ostream>, pop: Ptr<OptionalOperatorEntry>) -> Ptr<ostream> {
+    print_str(os, pop.constructor_name)
 }
 
-rt::forward!(*mut ostream as OpShl<*const OptionalOperatorEntry>: op_shl(os: Self, pop: *const OptionalOperatorEntry) -> Self = print_optional_operator_entry);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<OptionalOperatorEntry>>: op_shl(os: Self, pop: Ptr<OptionalOperatorEntry>) -> Self = print_optional_operator_entry);
 
 pub static OPTIONAL_OPERATORS: rt::Const<[OptionalOperatorEntry; 7]> = rt::Const::new([
     OptionalOperatorEntry {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_round_down as unsafe fn(*mut MachineOperatorBuilder) -> OptionalOperator,
+            MachineOperatorBuilder::float64_round_down_plain
+                as unsafe fn(*mut MachineOperatorBuilder) -> OptionalOperator,
         ),
         enabling_flag: MachineOperatorBuilderFlag::Float64RoundDown,
-        constructor_name: c"Float64RoundDown".as_ptr(),
+        constructor_name: Ptr::new(c"Float64RoundDown".as_ptr()),
         value_input_count: 1,
         control_input_count: 0,
         value_output_count: 1,
     },
     OptionalOperatorEntry {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_round_truncate
+            MachineOperatorBuilder::float64_round_truncate_plain
                 as unsafe fn(*mut MachineOperatorBuilder) -> OptionalOperator,
         ),
         enabling_flag: MachineOperatorBuilderFlag::Float64RoundTruncate,
-        constructor_name: c"Float64RoundTruncate".as_ptr(),
+        constructor_name: Ptr::new(c"Float64RoundTruncate".as_ptr()),
         value_input_count: 1,
         control_input_count: 0,
         value_output_count: 1,
     },
     OptionalOperatorEntry {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_round_ties_away
+            MachineOperatorBuilder::float64_round_ties_away_plain
                 as unsafe fn(*mut MachineOperatorBuilder) -> OptionalOperator,
         ),
         enabling_flag: MachineOperatorBuilderFlag::Float64RoundTiesAway,
-        constructor_name: c"Float64RoundTiesAway".as_ptr(),
+        constructor_name: Ptr::new(c"Float64RoundTiesAway".as_ptr()),
         value_input_count: 1,
         control_input_count: 0,
         value_output_count: 1,
     },
     OptionalOperatorEntry {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float64_select as unsafe fn(*mut MachineOperatorBuilder) -> OptionalOperator,
+            MachineOperatorBuilder::float64_select_plain as unsafe fn(*mut MachineOperatorBuilder) -> OptionalOperator,
         ),
         enabling_flag: MachineOperatorBuilderFlag::Float64Select,
-        constructor_name: c"Float64Select".as_ptr(),
+        constructor_name: Ptr::new(c"Float64Select".as_ptr()),
         value_input_count: 3,
         control_input_count: 0,
         value_output_count: 1,
     },
     OptionalOperatorEntry {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::float32_select as unsafe fn(*mut MachineOperatorBuilder) -> OptionalOperator,
+            MachineOperatorBuilder::float32_select_plain as unsafe fn(*mut MachineOperatorBuilder) -> OptionalOperator,
         ),
         enabling_flag: MachineOperatorBuilderFlag::Float32Select,
-        constructor_name: c"Float32Select".as_ptr(),
+        constructor_name: Ptr::new(c"Float32Select".as_ptr()),
         value_input_count: 3,
         control_input_count: 0,
         value_output_count: 1,
     },
     OptionalOperatorEntry {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word32_select as unsafe fn(*mut MachineOperatorBuilder) -> OptionalOperator,
+            MachineOperatorBuilder::word32_select_plain as unsafe fn(*mut MachineOperatorBuilder) -> OptionalOperator,
         ),
         enabling_flag: MachineOperatorBuilderFlag::Word32Select,
-        constructor_name: c"Word32Select".as_ptr(),
+        constructor_name: Ptr::new(c"Word32Select".as_ptr()),
         value_input_count: 3,
         control_input_count: 0,
         value_output_count: 1,
     },
     OptionalOperatorEntry {
         constructor: rt::MemberFn::new(
-            MachineOperatorBuilder::word64_select as unsafe fn(*mut MachineOperatorBuilder) -> OptionalOperator,
+            MachineOperatorBuilder::word64_select_plain as unsafe fn(*mut MachineOperatorBuilder) -> OptionalOperator,
         ),
         enabling_flag: MachineOperatorBuilderFlag::Word64Select,
-        constructor_name: c"Word64Select".as_ptr(),
+        constructor_name: Ptr::new(c"Word64Select".as_ptr()),
         value_input_count: 3,
         control_input_count: 0,
         value_output_count: 1,
@@ -3417,18 +3138,20 @@ pub struct MachineOptionalOperatorTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(MachineOptionalOperatorTest, base: TestWithZone);
+
 impl MachineOptionalOperatorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(MACHINE_OPTIONAL_OPERATOR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(MACHINE_OPTIONAL_OPERATOR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 
     #[inline]
-    pub unsafe fn word_rep(this: *mut Self) -> MachineRepresentation { MachineType::PointerRepresentation() }
+    pub unsafe fn word_rep(&self) -> MachineRepresentation { MachineType::PointerRepresentation() }
 }
 
 #[repr(C)]
@@ -3447,15 +3170,18 @@ pub static MACHINE_OPTIONAL_OPERATOR_TEST_VTABLE: rt::Const<(rt::VTable<MachineO
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: MachineOptionalOperatorTestVtable {
-            destroy: MachineOptionalOperatorTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                MachineOptionalOperatorTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -3465,310 +3191,199 @@ pub struct MachineOptionalOperatorTestOptionalOperatorsTest {
     pub base: MachineOptionalOperatorTest,
 }
 
+rt::derives!(MachineOptionalOperatorTestOptionalOperatorsTest, base: MachineOptionalOperatorTest);
+
 impl MachineOptionalOperatorTestOptionalOperatorsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         for pop in rt::values_in(OPTIONAL_OPERATORS.p()) {
             let mut pop_done = false;
             while !pop_done {
+                rt::local!(gtest_trace, ScopedTrace);
                 {
-                    rt::local!(gtest_trace, ScopedTrace);
-                    {
-                        rt::temp!(t, Message);
-                        ScopedTrace::construct_message(
-                            gtest_trace,
-                            c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                            326,
-                            Message::shl_2(
-                                Message::shl_i8_array(
-                                    Message::shl_i8_array(
-                                        {
-                                            Message::construct(t.p());
-                                            t.live()
-                                        },
-                                        rt::literal(b"pop\0"),
-                                    ),
-                                    rt::literal(b" = \0"),
-                                ),
-                                &raw const pop,
-                            ),
-                        );
-                    }
-                    let _gtest_trace = rt::guard(gtest_trace);
-                    while !pop_done {
-                        for machine_rep1 in rt::values_in(MACHINE_REPS.p()) {
-                            let mut machine_rep1_done = false;
+                    rt::object!(t = Message::construct());
+                    gtest_trace.construct_message(
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                        326,
+                        t.shl_i8_array::<4>(Ptr::new(rt::literal(b"pop\0")))
+                            .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                            .shl_2(pop.p()),
+                    );
+                }
+                let _gtest_trace = rt::guard(gtest_trace);
+                while !pop_done {
+                    for machine_rep1 in rt::values_in(MACHINE_REPS.p()) {
+                        let mut machine_rep1_done = false;
+                        while !machine_rep1_done {
+                            rt::local!(gtest_trace_2, ScopedTrace);
+                            {
+                                rt::object!(t = Message::construct());
+                                gtest_trace_2.construct_message(
+                                    c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                    327,
+                                    t.shl_i8_array::<13>(Ptr::new(rt::literal(b"machine_rep1\0")))
+                                        .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                        .shl_2(machine_rep1),
+                                );
+                            }
+                            let _gtest_trace_2 = rt::guard(gtest_trace_2);
                             while !machine_rep1_done {
                                 {
-                                    rt::local!(gtest_trace_2, ScopedTrace);
-                                    {
-                                        rt::temp!(t, Message);
-                                        ScopedTrace::construct_message(
-                                            gtest_trace_2,
-                                            c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                                            327,
-                                            Message::shl_2(
-                                                Message::shl_i8_array(
-                                                    Message::shl_i8_array(
-                                                        {
-                                                            Message::construct(t.p());
-                                                            t.live()
-                                                        },
-                                                        rt::literal(b"machine_rep1\0"),
-                                                    ),
-                                                    rt::literal(b" = \0"),
-                                                ),
-                                                machine_rep1,
+                                    rt::local!(
+                                        machine1 = MachineOperatorBuilder::construct(
+                                            self.zone(),
+                                            machine_rep1,
+                                            EnumSet::<MachineOperatorBuilderFlag, usize>::from_initializer_list(
+                                                initializer_list::of(&[pop.enabling_flag])
                                             ),
-                                        );
-                                    }
-                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
-                                    while !machine_rep1_done {
-                                        {
-                                            rt::local!(
-                                                machine1 = MachineOperatorBuilder::construct(
-                                                    TestWithZone::zone(this as *mut TestWithZone),
-                                                    machine_rep1,
-                                                    EnumSet::<MachineOperatorBuilderFlag, usize>::from_initializer_list(
-                                                        initializer_list::of(&[pop.enabling_flag])
-                                                    ),
-                                                    AlignmentRequirements::full_unaligned_access_support()
-                                                )
-                                            );
-                                            for machine_rep2 in rt::values_in(MACHINE_REPS.p()) {
-                                                let mut machine_rep2_done = false;
-                                                while !machine_rep2_done {
+                                            AlignmentRequirements::full_unaligned_access_support()
+                                        )
+                                    );
+                                    for machine_rep2 in rt::values_in(MACHINE_REPS.p()) {
+                                        let mut machine_rep2_done = false;
+                                        while !machine_rep2_done {
+                                            rt::local!(gtest_trace_3, ScopedTrace);
+                                            {
+                                                rt::object!(t = Message::construct());
+                                                gtest_trace_3.construct_message(
+                                                    c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                                                    330,
+                                                    t.shl_i8_array::<13>(Ptr::new(rt::literal(b"machine_rep2\0")))
+                                                        .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                                        .shl_2(machine_rep2),
+                                                );
+                                            }
+                                            let _gtest_trace_3 = rt::guard(gtest_trace_3);
+                                            while !machine_rep2_done {
+                                                {
+                                                    rt::local!(machine2 = MachineOperatorBuilder::construct(self.zone(), machine_rep2, EnumSet::<MachineOperatorBuilderFlag, usize>::from_initializer_list(initializer_list::of(&[pop.enabling_flag])), AlignmentRequirements::full_unaligned_access_support()));
+                                                    let op1 = pop.constructor.get::<unsafe fn(
+                                                        *mut MachineOperatorBuilder,
+                                                    )
+                                                        -> OptionalOperator, _>(
+                                                        machine1
+                                                    )(
+                                                        pop.constructor.adjust(machine1).raw()
+                                                    )
+                                                    .op();
+                                                    let op2 = pop.constructor.get::<unsafe fn(
+                                                        *mut MachineOperatorBuilder,
+                                                    )
+                                                        -> OptionalOperator, _>(
+                                                        machine2
+                                                    )(
+                                                        pop.constructor.adjust(machine2).raw()
+                                                    )
+                                                    .op();
                                                     {
-                                                        rt::local!(gtest_trace_3, ScopedTrace);
-                                                        {
-                                                            rt::temp!(t, Message);
-                                                            ScopedTrace::construct_message(gtest_trace_3, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 330, Message::shl_2(Message::shl_i8_array(Message::shl_i8_array({
-                                                                Message::construct(t.p());
-                                                                t.live()
-                                                            }, rt::literal(b"machine_rep2\0")), rt::literal(b" = \0")), machine_rep2));
-                                                        }
-                                                        let _gtest_trace_3 = rt::guard(gtest_trace_3);
-                                                        while !machine_rep2_done {
-                                                            {
-                                                                rt::local!(machine2 = MachineOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone), machine_rep2, EnumSet::<MachineOperatorBuilderFlag, usize>::from_initializer_list(initializer_list::of(&[pop.enabling_flag])), AlignmentRequirements::full_unaligned_access_support()));
-                                                                let op1 = pop.constructor.get::<unsafe fn(
-                                                                    *mut MachineOperatorBuilder,
-                                                                )
-                                                                    -> OptionalOperator, _>(
-                                                                    machine1
-                                                                )(
-                                                                    pop.constructor.adjust(machine1)
-                                                                )
-                                                                .op();
-                                                                let op2 = pop.constructor.get::<unsafe fn(
-                                                                    *mut MachineOperatorBuilder,
-                                                                )
-                                                                    -> OptionalOperator, _>(
-                                                                    machine2
-                                                                )(
-                                                                    pop.constructor.adjust(machine2)
-                                                                )
-                                                                .op();
-                                                                {
-                                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                                    EqHelper::compare(
-                                                                        &raw mut gtest_ar,
-                                                                        c"op1".as_ptr(),
-                                                                        c"op2".as_ptr(),
-                                                                        &raw const op1,
-                                                                        &raw const op2,
-                                                                    );
-                                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                                        {
-                                                                            rt::temp!(t, Message);
-                                                                            rt::temp!(t_2, AssertHelper);
-                                                                            Message::construct(t.p());
-                                                                            let a = t.live() as *const Message;
-                                                                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 335, AssertionResult::failure_message(&raw const gtest_ar));
-                                                                            AssertHelper::assign(t_2.live(), a);
-                                                                        }
-                                                                    }
-                                                                }
-                                                                {
-                                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                                    EqHelper::compare(
-                                                                        &raw mut gtest_ar,
-                                                                        c"pop.value_input_count".as_ptr(),
-                                                                        c"op1->ValueInputCount()".as_ptr(),
-                                                                        &raw const pop.value_input_count,
-                                                                        &Operator::value_input_count(op1),
-                                                                    );
-                                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                                        {
-                                                                            rt::temp!(t, Message);
-                                                                            rt::temp!(t_2, AssertHelper);
-                                                                            Message::construct(t.p());
-                                                                            let a = t.live() as *const Message;
-                                                                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 336, AssertionResult::failure_message(&raw const gtest_ar));
-                                                                            AssertHelper::assign(t_2.live(), a);
-                                                                        }
-                                                                    }
-                                                                }
-                                                                {
-                                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                                    EqHelper::compare(
-                                                                        &raw mut gtest_ar,
-                                                                        c"pop.control_input_count".as_ptr(),
-                                                                        c"op1->ControlInputCount()".as_ptr(),
-                                                                        &raw const pop.control_input_count,
-                                                                        &Operator::control_input_count(op1),
-                                                                    );
-                                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                                        {
-                                                                            rt::temp!(t, Message);
-                                                                            rt::temp!(t_2, AssertHelper);
-                                                                            Message::construct(t.p());
-                                                                            let a = t.live() as *const Message;
-                                                                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 337, AssertionResult::failure_message(&raw const gtest_ar));
-                                                                            AssertHelper::assign(t_2.live(), a);
-                                                                        }
-                                                                    }
-                                                                }
-                                                                {
-                                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                                    EqHelper::compare(
-                                                                        &raw mut gtest_ar,
-                                                                        c"pop.value_output_count".as_ptr(),
-                                                                        c"op1->ValueOutputCount()".as_ptr(),
-                                                                        &raw const pop.value_output_count,
-                                                                        &Operator::value_output_count(op1),
-                                                                    );
-                                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                                        {
-                                                                            rt::temp!(t, Message);
-                                                                            rt::temp!(t_2, AssertHelper);
-                                                                            Message::construct(t.p());
-                                                                            let a = t.live() as *const Message;
-                                                                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 338, AssertionResult::failure_message(&raw const gtest_ar));
-                                                                            AssertHelper::assign(t_2.live(), a);
-                                                                        }
-                                                                    }
-                                                                }
-                                                                rt::local!(machine3 = MachineOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone), MachineOptionalOperatorTest::word_rep(this as *mut MachineOptionalOperatorTest), MachineOperatorBuilder::NO_FLAGS, AlignmentRequirements::full_unaligned_access_support()));
-                                                                {
-                                                                    rt::scoped!(
-                                                                        AssertionResultExpectation,
-                                                                        gtest_are_ = AssertionResultExpectation {
-                                                                            assertion_result:
-                                                                                AssertionResult::from_bool_2(
-                                                                                    pop.constructor
-                                                                                        .get::<unsafe fn(
-                                                                                        *mut MachineOperatorBuilder,
-                                                                                    )
-                                                                                        -> OptionalOperator, _>(
-                                                                                        machine1
-                                                                                    )(
-                                                                                        pop.constructor
-                                                                                            .adjust(machine1)
-                                                                                    )
-                                                                                    .is_supported()
-                                                                                ),
-                                                                            expected_result: true
-                                                                        }
-                                                                    );
-                                                                    if !AssertionResultExpectation::to_bool(
-                                                                        &raw const gtest_are_,
-                                                                    ) {
-                                                                        {
-                                                                            rt::temp!(t, Message);
-                                                                            rt::temp!(t_2, string);
-                                                                            rt::temp!(t_3, AssertHelper);
-                                                                            Message::construct(t.p());
-                                                                            let a = t.live() as *const Message;
-                                                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/machine-operator-unittest.cc"), 341, string::to_basic_string_view({
-                                                                                get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"(machine1.*pop.constructor)().IsSupported()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                                                                                t_2.live()
-                                                                            }));
-                                                                            AssertHelper::assign(t_3.live(), a);
-                                                                        }
-                                                                    }
-                                                                }
-                                                                {
-                                                                    rt::scoped!(
-                                                                        AssertionResultExpectation,
-                                                                        gtest_are_ = AssertionResultExpectation {
-                                                                            assertion_result:
-                                                                                AssertionResult::from_bool_2(
-                                                                                    pop.constructor
-                                                                                        .get::<unsafe fn(
-                                                                                        *mut MachineOperatorBuilder,
-                                                                                    )
-                                                                                        -> OptionalOperator, _>(
-                                                                                        machine3
-                                                                                    )(
-                                                                                        pop.constructor
-                                                                                            .adjust(machine3)
-                                                                                    )
-                                                                                    .is_supported()
-                                                                                ),
-                                                                            expected_result: false
-                                                                        }
-                                                                    );
-                                                                    if !AssertionResultExpectation::to_bool(
-                                                                        &raw const gtest_are_,
-                                                                    ) {
-                                                                        {
-                                                                            rt::temp!(t, Message);
-                                                                            rt::temp!(t_2, string);
-                                                                            rt::temp!(t_3, AssertHelper);
-                                                                            Message::construct(t.p());
-                                                                            let a = t.live() as *const Message;
-                                                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/machine-operator-unittest.cc"), 342, string::to_basic_string_view({
-                                                                                get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"(machine3.*pop.constructor)().IsSupported()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
-                                                                                t_2.live()
-                                                                            }));
-                                                                            AssertHelper::assign(t_3.live(), a);
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                            machine_rep2_done = true;
+                                                        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"op1".p(), c"op2".p(), op1.p(), op2.p()));
+                                                        if !gtest_ar.to_bool() {
+                                                            rt::object!(t = Message::construct());
+                                                            rt::object!(t_2 = AssertHelper::construct(TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/machine-operator-unittest.cc".p(), 335, gtest_ar.failure_message()));
+                                                            t_2.assign(t);
                                                         }
                                                     }
+                                                    expect_eq!(
+                                                        pop.value_input_count.p(),
+                                                        Ptr::to(&mut op1.value_input_count()),
+                                                        i32,
+                                                        i32,
+                                                        c"pop.value_input_count",
+                                                        c"op1->ValueInputCount()",
+                                                        c"../../test/unittests/compiler/machine-operator-unittest.cc",
+                                                        336
+                                                    );
+                                                    expect_eq!(
+                                                        pop.control_input_count.p(),
+                                                        Ptr::to(&mut op1.control_input_count()),
+                                                        i32,
+                                                        i32,
+                                                        c"pop.control_input_count",
+                                                        c"op1->ControlInputCount()",
+                                                        c"../../test/unittests/compiler/machine-operator-unittest.cc",
+                                                        337
+                                                    );
+                                                    expect_eq!(
+                                                        pop.value_output_count.p(),
+                                                        Ptr::to(&mut op1.value_output_count()),
+                                                        i32,
+                                                        i32,
+                                                        c"pop.value_output_count",
+                                                        c"op1->ValueOutputCount()",
+                                                        c"../../test/unittests/compiler/machine-operator-unittest.cc",
+                                                        338
+                                                    );
+                                                    rt::local!(
+                                                        machine3 = MachineOperatorBuilder::construct(
+                                                            self.zone(),
+                                                            self.word_rep(),
+                                                            MachineOperatorBuilder::NO_FLAGS,
+                                                            AlignmentRequirements::full_unaligned_access_support()
+                                                        )
+                                                    );
+                                                    expect_true!(
+                                                        pop.constructor.get::<unsafe fn(
+                                                            *mut MachineOperatorBuilder,
+                                                        )
+                                                            -> OptionalOperator, _>(
+                                                            machine1
+                                                        )(
+                                                            pop.constructor.adjust(machine1).raw()
+                                                        )
+                                                        .is_supported(),
+                                                        c"../../test/unittests/compiler/machine-operator-unittest.cc",
+                                                        c"(machine1.*pop.constructor)().IsSupported()",
+                                                        341
+                                                    );
+                                                    expect_false_2!(
+                                                        pop.constructor.get::<unsafe fn(
+                                                            *mut MachineOperatorBuilder,
+                                                        )
+                                                            -> OptionalOperator, _>(
+                                                            machine3
+                                                        )(
+                                                            pop.constructor.adjust(machine3).raw()
+                                                        )
+                                                        .is_supported(),
+                                                        c"../../test/unittests/compiler/machine-operator-unittest.cc",
+                                                        c"(machine3.*pop.constructor)().IsSupported()",
+                                                        342
+                                                    );
                                                 }
+                                                machine_rep2_done = true;
                                             }
                                         }
-                                        machine_rep1_done = true;
                                     }
                                 }
+                                machine_rep1_done = true;
                             }
                         }
-                        pop_done = true;
                     }
+                    pop_done = true;
                 }
             }
         }
     }
 }
 
-pub static MACHINE_OPTIONAL_OPERATOR_TEST_OPTIONAL_OPERATORS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static MACHINE_OPTIONAL_OPERATOR_TEST_OPTIONAL_OPERATORS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_machine_optional_operator_test_optional_operators_test_test_info() {
-    *MACHINE_OPTIONAL_OPERATOR_TEST_OPTIONAL_OPERATORS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MachineOptionalOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OptionalOperators".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 325)).0, get_type_id_machine_optional_operator_test(), SuiteApiResolver::<MachineOptionalOperatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 325), SuiteApiResolver::<MachineOptionalOperatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 325), UniquePtrMachineOptionalOperatorTestOptionalOperatorsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMachineOptionalOperatorTestOptionalOperatorsTest>(TestFactoryImpl::<MachineOptionalOperatorTestOptionalOperatorsTest>::new_machine_optional_operator_test_optional_operators_test())).0) as *mut TestFactoryBase)
+    *MACHINE_OPTIONAL_OPERATOR_TEST_OPTIONAL_OPERATORS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MachineOptionalOperatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"OptionalOperators".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/machine-operator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 325)).0), get_type_id_machine_optional_operator_test(), SuiteApiResolver::<MachineOptionalOperatorTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/machine-operator-unittest.cc".p(), 325), SuiteApiResolver::<MachineOptionalOperatorTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/machine-operator-unittest.cc".p(), 325), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMachineOptionalOperatorTestOptionalOperatorsTest>(TestFactoryImpl::<MachineOptionalOperatorTestOptionalOperatorsTest>::new_machine_optional_operator_test_optional_operators_test())).0).release().cast())
     };
 }
 
 impl MachineOptionalOperatorTestOptionalOperatorsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MachineOptionalOperatorTest::construct(this as *mut MachineOptionalOperatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(MACHINE_OPTIONAL_OPERATOR_TEST_OPTIONAL_OPERATORS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        MachineOptionalOperatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MACHINE_OPTIONAL_OPERATOR_TEST_OPTIONAL_OPERATORS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        MachineOptionalOperatorTest::destroy(this as *mut MachineOptionalOperatorTest);
-    }
+    pub unsafe fn destroy(&self) { MachineOptionalOperatorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3788,15 +3403,18 @@ pub static MACHINE_OPTIONAL_OPERATOR_TEST_OPTIONAL_OPERATORS_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MachineOptionalOperatorTestOptionalOperatorsTestVtable {
-        destroy: MachineOptionalOperatorTestOptionalOperatorsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MachineOptionalOperatorTestOptionalOperatorsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MachineOptionalOperatorTestOptionalOperatorsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3806,497 +3424,293 @@ pub struct MachineOperatorTestPseudoOperatorsWhenWordSizeIs32BitTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(MachineOperatorTestPseudoOperatorsWhenWordSizeIs32BitTest, base: TestWithZone);
+
 impl MachineOperatorTestPseudoOperatorsWhenWordSizeIs32BitTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             machine = MachineOperatorBuilder::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
+                self.zone(),
                 MachineRepresentation::Word32,
                 MachineOperatorBuilder::NO_FLAGS,
                 AlignmentRequirements::full_unaligned_access_support()
             )
         );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Word32And()".as_ptr(),
-                c"machine.WordAnd()".as_ptr(),
-                &MachineOperatorBuilder::word32_and(machine),
-                &MachineOperatorBuilder::word_and(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Word32And()".p(), c"machine.WordAnd()".p(), Ptr::to(&mut machine.word32_and()), Ptr::to(&mut machine.word_and())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         356,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Word32Or()".as_ptr(),
-                c"machine.WordOr()".as_ptr(),
-                &MachineOperatorBuilder::word32_or(machine),
-                &MachineOperatorBuilder::word_or(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Word32Or()".p(), c"machine.WordOr()".p(), Ptr::to(&mut machine.word32_or()), Ptr::to(&mut machine.word_or())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         357,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Word32Xor()".as_ptr(),
-                c"machine.WordXor()".as_ptr(),
-                &MachineOperatorBuilder::word32_xor(machine),
-                &MachineOperatorBuilder::word_xor(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Word32Xor()".p(), c"machine.WordXor()".p(), Ptr::to(&mut machine.word32_xor()), Ptr::to(&mut machine.word_xor())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         358,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Word32Shl()".as_ptr(),
-                c"machine.WordShl()".as_ptr(),
-                &MachineOperatorBuilder::word32_shl(machine),
-                &MachineOperatorBuilder::word_shl(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Word32Shl()".p(), c"machine.WordShl()".p(), Ptr::to(&mut machine.word32_shl()), Ptr::to(&mut machine.word_shl())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         359,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Word32Shr()".as_ptr(),
-                c"machine.WordShr()".as_ptr(),
-                &MachineOperatorBuilder::word32_shr(machine),
-                &MachineOperatorBuilder::word_shr(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Word32Shr()".p(), c"machine.WordShr()".p(), Ptr::to(&mut machine.word32_shr()), Ptr::to(&mut machine.word_shr())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         360,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Word32Sar()".as_ptr(),
-                c"machine.WordSar()".as_ptr(),
-                &MachineOperatorBuilder::word32_sar(machine),
-                &MachineOperatorBuilder::word_sar(machine, ShiftKind::Normal),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Word32Sar()".p(), c"machine.WordSar()".p(), Ptr::to(&mut machine.word32_sar()), Ptr::to(&mut machine.word_sar(ShiftKind::Normal))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         361,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Word32Ror()".as_ptr(),
-                c"machine.WordRor()".as_ptr(),
-                &MachineOperatorBuilder::word32_ror(machine),
-                &MachineOperatorBuilder::word_ror(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Word32Ror()".p(), c"machine.WordRor()".p(), Ptr::to(&mut machine.word32_ror()), Ptr::to(&mut machine.word_ror())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         362,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Word32Equal()".as_ptr(),
-                c"machine.WordEqual()".as_ptr(),
-                &MachineOperatorBuilder::word32_equal(machine),
-                &MachineOperatorBuilder::word_equal(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Word32Equal()".p(), c"machine.WordEqual()".p(), Ptr::to(&mut machine.word32_equal()), Ptr::to(&mut machine.word_equal())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         363,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Int32Add()".as_ptr(),
-                c"machine.IntAdd()".as_ptr(),
-                &MachineOperatorBuilder::int32_add(machine),
-                &MachineOperatorBuilder::int_add(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Int32Add()".p(), c"machine.IntAdd()".p(), Ptr::to(&mut machine.int32_add()), Ptr::to(&mut machine.int_add())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         364,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Int32Sub()".as_ptr(),
-                c"machine.IntSub()".as_ptr(),
-                &MachineOperatorBuilder::int32_sub(machine),
-                &MachineOperatorBuilder::int_sub(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Int32Sub()".p(), c"machine.IntSub()".p(), Ptr::to(&mut machine.int32_sub()), Ptr::to(&mut machine.int_sub())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         365,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Int32Mul()".as_ptr(),
-                c"machine.IntMul()".as_ptr(),
-                &MachineOperatorBuilder::int32_mul(machine),
-                &MachineOperatorBuilder::int_mul(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Int32Mul()".p(), c"machine.IntMul()".p(), Ptr::to(&mut machine.int32_mul()), Ptr::to(&mut machine.int_mul())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         366,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Int32Div()".as_ptr(),
-                c"machine.IntDiv()".as_ptr(),
-                &MachineOperatorBuilder::int32_div(machine),
-                &MachineOperatorBuilder::int_div(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Int32Div()".p(), c"machine.IntDiv()".p(), Ptr::to(&mut machine.int32_div()), Ptr::to(&mut machine.int_div())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         367,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Uint32Div()".as_ptr(),
-                c"machine.UintDiv()".as_ptr(),
-                &MachineOperatorBuilder::uint32_div(machine),
-                &MachineOperatorBuilder::uint_div(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Uint32Div()".p(), c"machine.UintDiv()".p(), Ptr::to(&mut machine.uint32_div()), Ptr::to(&mut machine.uint_div())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         368,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Int32Mod()".as_ptr(),
-                c"machine.IntMod()".as_ptr(),
-                &MachineOperatorBuilder::int32_mod(machine),
-                &MachineOperatorBuilder::int_mod(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Int32Mod()".p(), c"machine.IntMod()".p(), Ptr::to(&mut machine.int32_mod()), Ptr::to(&mut machine.int_mod())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         369,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Uint32Mod()".as_ptr(),
-                c"machine.UintMod()".as_ptr(),
-                &MachineOperatorBuilder::uint32_mod(machine),
-                &MachineOperatorBuilder::uint_mod(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Uint32Mod()".p(), c"machine.UintMod()".p(), Ptr::to(&mut machine.uint32_mod()), Ptr::to(&mut machine.uint_mod())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         370,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Int32LessThan()".as_ptr(),
-                c"machine.IntLessThan()".as_ptr(),
-                &MachineOperatorBuilder::int32_less_than(machine),
-                &MachineOperatorBuilder::int_less_than(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Int32LessThan()".p(), c"machine.IntLessThan()".p(), Ptr::to(&mut machine.int32_less_than()), Ptr::to(&mut machine.int_less_than())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         371,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Int32LessThanOrEqual()".as_ptr(),
-                c"machine.IntLessThanOrEqual()".as_ptr(),
-                &MachineOperatorBuilder::int32_less_than_or_equal(machine),
-                &MachineOperatorBuilder::int_less_than_or_equal(machine),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Int32LessThanOrEqual()".p(), c"machine.IntLessThanOrEqual()".p(), Ptr::to(&mut machine.int32_less_than_or_equal()), Ptr::to(&mut machine.int_less_than_or_equal())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                    372,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        372,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static MACHINE_OPERATOR_TEST_PSEUDO_OPERATORS_WHEN_WORD_SIZE_IS32_BIT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static MACHINE_OPERATOR_TEST_PSEUDO_OPERATORS_WHEN_WORD_SIZE_IS32_BIT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_machine_operator_test_pseudo_operators_when_word_size_is32_bit_test_test_info() {
-    *MACHINE_OPERATOR_TEST_PSEUDO_OPERATORS_WHEN_WORD_SIZE_IS32_BIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MachineOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PseudoOperatorsWhenWordSizeIs32Bit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 354)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 354), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 354), UniquePtrMachineOperatorTestPseudoOperatorsWhenWordSizeIs32BitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMachineOperatorTestPseudoOperatorsWhenWordSizeIs32BitTest>(TestFactoryImpl::<MachineOperatorTestPseudoOperatorsWhenWordSizeIs32BitTest>::new_machine_operator_test_pseudo_operators_when_word_size_is32_bit_test())).0) as *mut TestFactoryBase)
+    *MACHINE_OPERATOR_TEST_PSEUDO_OPERATORS_WHEN_WORD_SIZE_IS32_BIT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MachineOperatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"PseudoOperatorsWhenWordSizeIs32Bit".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/machine-operator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 354)).0), get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/machine-operator-unittest.cc".p(), 354), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/machine-operator-unittest.cc".p(), 354), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMachineOperatorTestPseudoOperatorsWhenWordSizeIs32BitTest>(TestFactoryImpl::<MachineOperatorTestPseudoOperatorsWhenWordSizeIs32BitTest>::new_machine_operator_test_pseudo_operators_when_word_size_is32_bit_test())).0).release().cast())
     };
 }
 
 impl MachineOperatorTestPseudoOperatorsWhenWordSizeIs32BitTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) =
-            rt::table!(MACHINE_OPERATOR_TEST_PSEUDO_OPERATORS_WHEN_WORD_SIZE_IS32_BIT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MACHINE_OPERATOR_TEST_PSEUDO_OPERATORS_WHEN_WORD_SIZE_IS32_BIT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -4317,15 +3731,18 @@ pub static MACHINE_OPERATOR_TEST_PSEUDO_OPERATORS_WHEN_WORD_SIZE_IS32_BIT_TEST_V
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MachineOperatorTestPseudoOperatorsWhenWordSizeIs32BitTestVtable {
-        destroy: MachineOperatorTestPseudoOperatorsWhenWordSizeIs32BitTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MachineOperatorTestPseudoOperatorsWhenWordSizeIs32BitTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MachineOperatorTestPseudoOperatorsWhenWordSizeIs32BitTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -4335,497 +3752,293 @@ pub struct MachineOperatorTestPseudoOperatorsWhenWordSizeIs64BitTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(MachineOperatorTestPseudoOperatorsWhenWordSizeIs64BitTest, base: TestWithZone);
+
 impl MachineOperatorTestPseudoOperatorsWhenWordSizeIs64BitTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             machine = MachineOperatorBuilder::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
+                self.zone(),
                 MachineRepresentation::Word64,
                 MachineOperatorBuilder::NO_FLAGS,
                 AlignmentRequirements::full_unaligned_access_support()
             )
         );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Word64And()".as_ptr(),
-                c"machine.WordAnd()".as_ptr(),
-                &MachineOperatorBuilder::word64_and(machine),
-                &MachineOperatorBuilder::word_and(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Word64And()".p(), c"machine.WordAnd()".p(), Ptr::to(&mut machine.word64_and()), Ptr::to(&mut machine.word_and())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         378,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Word64Or()".as_ptr(),
-                c"machine.WordOr()".as_ptr(),
-                &MachineOperatorBuilder::word64_or(machine),
-                &MachineOperatorBuilder::word_or(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Word64Or()".p(), c"machine.WordOr()".p(), Ptr::to(&mut machine.word64_or()), Ptr::to(&mut machine.word_or())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         379,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Word64Xor()".as_ptr(),
-                c"machine.WordXor()".as_ptr(),
-                &MachineOperatorBuilder::word64_xor(machine),
-                &MachineOperatorBuilder::word_xor(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Word64Xor()".p(), c"machine.WordXor()".p(), Ptr::to(&mut machine.word64_xor()), Ptr::to(&mut machine.word_xor())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         380,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Word64Shl()".as_ptr(),
-                c"machine.WordShl()".as_ptr(),
-                &MachineOperatorBuilder::word64_shl(machine),
-                &MachineOperatorBuilder::word_shl(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Word64Shl()".p(), c"machine.WordShl()".p(), Ptr::to(&mut machine.word64_shl()), Ptr::to(&mut machine.word_shl())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         381,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Word64Shr()".as_ptr(),
-                c"machine.WordShr()".as_ptr(),
-                &MachineOperatorBuilder::word64_shr(machine),
-                &MachineOperatorBuilder::word_shr(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Word64Shr()".p(), c"machine.WordShr()".p(), Ptr::to(&mut machine.word64_shr()), Ptr::to(&mut machine.word_shr())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         382,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Word64Sar()".as_ptr(),
-                c"machine.WordSar()".as_ptr(),
-                &MachineOperatorBuilder::word64_sar(machine),
-                &MachineOperatorBuilder::word_sar(machine, ShiftKind::Normal),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Word64Sar()".p(), c"machine.WordSar()".p(), Ptr::to(&mut machine.word64_sar()), Ptr::to(&mut machine.word_sar(ShiftKind::Normal))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         383,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Word64Ror()".as_ptr(),
-                c"machine.WordRor()".as_ptr(),
-                &MachineOperatorBuilder::word64_ror(machine),
-                &MachineOperatorBuilder::word_ror(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Word64Ror()".p(), c"machine.WordRor()".p(), Ptr::to(&mut machine.word64_ror()), Ptr::to(&mut machine.word_ror())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         384,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Word64Equal()".as_ptr(),
-                c"machine.WordEqual()".as_ptr(),
-                &MachineOperatorBuilder::word64_equal(machine),
-                &MachineOperatorBuilder::word_equal(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Word64Equal()".p(), c"machine.WordEqual()".p(), Ptr::to(&mut machine.word64_equal()), Ptr::to(&mut machine.word_equal())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         385,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Int64Add()".as_ptr(),
-                c"machine.IntAdd()".as_ptr(),
-                &MachineOperatorBuilder::int64_add(machine),
-                &MachineOperatorBuilder::int_add(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Int64Add()".p(), c"machine.IntAdd()".p(), Ptr::to(&mut machine.int64_add()), Ptr::to(&mut machine.int_add())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         386,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Int64Sub()".as_ptr(),
-                c"machine.IntSub()".as_ptr(),
-                &MachineOperatorBuilder::int64_sub(machine),
-                &MachineOperatorBuilder::int_sub(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Int64Sub()".p(), c"machine.IntSub()".p(), Ptr::to(&mut machine.int64_sub()), Ptr::to(&mut machine.int_sub())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         387,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Int64Mul()".as_ptr(),
-                c"machine.IntMul()".as_ptr(),
-                &MachineOperatorBuilder::int64_mul(machine),
-                &MachineOperatorBuilder::int_mul(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Int64Mul()".p(), c"machine.IntMul()".p(), Ptr::to(&mut machine.int64_mul()), Ptr::to(&mut machine.int_mul())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         388,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Int64Div()".as_ptr(),
-                c"machine.IntDiv()".as_ptr(),
-                &MachineOperatorBuilder::int64_div(machine),
-                &MachineOperatorBuilder::int_div(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Int64Div()".p(), c"machine.IntDiv()".p(), Ptr::to(&mut machine.int64_div()), Ptr::to(&mut machine.int_div())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         389,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Uint64Div()".as_ptr(),
-                c"machine.UintDiv()".as_ptr(),
-                &MachineOperatorBuilder::uint64_div(machine),
-                &MachineOperatorBuilder::uint_div(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Uint64Div()".p(), c"machine.UintDiv()".p(), Ptr::to(&mut machine.uint64_div()), Ptr::to(&mut machine.uint_div())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         390,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Int64Mod()".as_ptr(),
-                c"machine.IntMod()".as_ptr(),
-                &MachineOperatorBuilder::int64_mod(machine),
-                &MachineOperatorBuilder::int_mod(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Int64Mod()".p(), c"machine.IntMod()".p(), Ptr::to(&mut machine.int64_mod()), Ptr::to(&mut machine.int_mod())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         391,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Uint64Mod()".as_ptr(),
-                c"machine.UintMod()".as_ptr(),
-                &MachineOperatorBuilder::uint64_mod(machine),
-                &MachineOperatorBuilder::uint_mod(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Uint64Mod()".p(), c"machine.UintMod()".p(), Ptr::to(&mut machine.uint64_mod()), Ptr::to(&mut machine.uint_mod())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         392,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Int64LessThan()".as_ptr(),
-                c"machine.IntLessThan()".as_ptr(),
-                &MachineOperatorBuilder::int64_less_than(machine),
-                &MachineOperatorBuilder::int_less_than(machine),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Int64LessThan()".p(), c"machine.IntLessThan()".p(), Ptr::to(&mut machine.int64_less_than()), Ptr::to(&mut machine.int_less_than())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
                         393,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"machine.Int64LessThanOrEqual()".as_ptr(),
-                c"machine.IntLessThanOrEqual()".as_ptr(),
-                &MachineOperatorBuilder::int64_less_than_or_equal(machine),
-                &MachineOperatorBuilder::int_less_than_or_equal(machine),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"machine.Int64LessThanOrEqual()".p(), c"machine.IntLessThanOrEqual()".p(), Ptr::to(&mut machine.int64_less_than_or_equal()), Ptr::to(&mut machine.int_less_than_or_equal())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/machine-operator-unittest.cc".p(),
+                    394,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(),
-                        394,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static MACHINE_OPERATOR_TEST_PSEUDO_OPERATORS_WHEN_WORD_SIZE_IS64_BIT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static MACHINE_OPERATOR_TEST_PSEUDO_OPERATORS_WHEN_WORD_SIZE_IS64_BIT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_machine_operator_test_pseudo_operators_when_word_size_is64_bit_test_test_info() {
-    *MACHINE_OPERATOR_TEST_PSEUDO_OPERATORS_WHEN_WORD_SIZE_IS64_BIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MachineOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PseudoOperatorsWhenWordSizeIs64Bit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 376)).0, get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 376), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/machine-operator-unittest.cc".as_ptr(), 376), UniquePtrMachineOperatorTestPseudoOperatorsWhenWordSizeIs64BitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMachineOperatorTestPseudoOperatorsWhenWordSizeIs64BitTest>(TestFactoryImpl::<MachineOperatorTestPseudoOperatorsWhenWordSizeIs64BitTest>::new_machine_operator_test_pseudo_operators_when_word_size_is64_bit_test())).0) as *mut TestFactoryBase)
+    *MACHINE_OPERATOR_TEST_PSEUDO_OPERATORS_WHEN_WORD_SIZE_IS64_BIT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MachineOperatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"PseudoOperatorsWhenWordSizeIs64Bit".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/machine-operator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 376)).0), get_type_id_test_with_zone(), SuiteApiResolver::<TestWithZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/machine-operator-unittest.cc".p(), 376), SuiteApiResolver::<TestWithZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/machine-operator-unittest.cc".p(), 376), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMachineOperatorTestPseudoOperatorsWhenWordSizeIs64BitTest>(TestFactoryImpl::<MachineOperatorTestPseudoOperatorsWhenWordSizeIs64BitTest>::new_machine_operator_test_pseudo_operators_when_word_size_is64_bit_test())).0).release().cast())
     };
 }
 
 impl MachineOperatorTestPseudoOperatorsWhenWordSizeIs64BitTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) =
-            rt::table!(MACHINE_OPERATOR_TEST_PSEUDO_OPERATORS_WHEN_WORD_SIZE_IS64_BIT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MACHINE_OPERATOR_TEST_PSEUDO_OPERATORS_WHEN_WORD_SIZE_IS64_BIT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -4846,14 +4059,17 @@ pub static MACHINE_OPERATOR_TEST_PSEUDO_OPERATORS_WHEN_WORD_SIZE_IS64_BIT_TEST_V
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MachineOperatorTestPseudoOperatorsWhenWordSizeIs64BitTestVtable {
-        destroy: MachineOperatorTestPseudoOperatorsWhenWordSizeIs64BitTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MachineOperatorTestPseudoOperatorsWhenWordSizeIs64BitTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MachineOperatorTestPseudoOperatorsWhenWordSizeIs64BitTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

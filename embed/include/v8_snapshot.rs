@@ -16,15 +16,15 @@ use super::*;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeInternalFieldsCallback {
-    pub callback: Option<unsafe extern "C" fn(usize, i32, *mut rt::c_void) -> StartupData>,
-    pub data: *mut rt::c_void,
+    pub callback: Option<unsafe extern "C" fn(u64, i32, *mut rt::c_void) -> rt::Words<u64, u64>>,
+    pub data: Ptr<rt::c_void>,
 }
 
 impl SerializeInternalFieldsCallback {
     #[inline]
     pub unsafe fn new(
-        function: Option<unsafe extern "C" fn(usize, i32, *mut rt::c_void) -> StartupData>,
-        data_arg: *mut rt::c_void,
+        function: Option<unsafe extern "C" fn(u64, i32, *mut rt::c_void) -> rt::Words<u64, u64>>,
+        data_arg: Ptr<rt::c_void>,
     ) -> Self {
         Self { callback: function, data: data_arg }
     }
@@ -35,15 +35,15 @@ impl SerializeInternalFieldsCallback {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeContextDataCallback {
-    pub callback: Option<unsafe extern "C" fn(usize, i32, *mut rt::c_void) -> StartupData>,
-    pub data: *mut rt::c_void,
+    pub callback: Option<unsafe extern "C" fn(u64, i32, *mut rt::c_void) -> rt::Words<u64, u64>>,
+    pub data: Ptr<rt::c_void>,
 }
 
 impl SerializeContextDataCallback {
     #[inline]
     pub unsafe fn new(
-        function: Option<unsafe extern "C" fn(usize, i32, *mut rt::c_void) -> StartupData>,
-        data_arg: *mut rt::c_void,
+        function: Option<unsafe extern "C" fn(u64, i32, *mut rt::c_void) -> rt::Words<u64, u64>>,
+        data_arg: Ptr<rt::c_void>,
     ) -> Self {
         Self { callback: function, data: data_arg }
     }
@@ -55,15 +55,15 @@ impl SerializeContextDataCallback {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeAPIWrapperCallback {
-    pub callback: Option<unsafe extern "C" fn(usize, *mut rt::c_void, *mut rt::c_void) -> StartupData>,
-    pub data: *mut rt::c_void,
+    pub callback: Option<unsafe extern "C" fn(u64, *mut rt::c_void, *mut rt::c_void) -> rt::Words<u64, u64>>,
+    pub data: Ptr<rt::c_void>,
 }
 
 impl SerializeAPIWrapperCallback {
     #[inline]
     pub unsafe fn new(
-        function: Option<unsafe extern "C" fn(usize, *mut rt::c_void, *mut rt::c_void) -> StartupData>,
-        data: *mut rt::c_void,
+        function: Option<unsafe extern "C" fn(u64, *mut rt::c_void, *mut rt::c_void) -> rt::Words<u64, u64>>,
+        data: Ptr<rt::c_void>,
     ) -> Self {
         Self { callback: function, data }
     }
@@ -74,15 +74,15 @@ impl SerializeAPIWrapperCallback {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeserializeInternalFieldsCallback {
-    pub callback: Option<unsafe extern "C" fn(usize, i32, StartupData, *mut rt::c_void)>,
-    pub data: *mut rt::c_void,
+    pub callback: Option<unsafe extern "C" fn(u64, i32, rt::Words<u64, u64>, *mut rt::c_void)>,
+    pub data: Ptr<rt::c_void>,
 }
 
 impl DeserializeInternalFieldsCallback {
     #[inline]
     pub unsafe fn new(
-        function: Option<unsafe extern "C" fn(usize, i32, StartupData, *mut rt::c_void)>,
-        data_arg: *mut rt::c_void,
+        function: Option<unsafe extern "C" fn(u64, i32, rt::Words<u64, u64>, *mut rt::c_void)>,
+        data_arg: Ptr<rt::c_void>,
     ) -> Self {
         Self { callback: function, data: data_arg }
     }
@@ -93,15 +93,15 @@ impl DeserializeInternalFieldsCallback {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeserializeContextDataCallback {
-    pub callback: Option<unsafe extern "C" fn(usize, i32, StartupData, *mut rt::c_void)>,
-    pub data: *mut rt::c_void,
+    pub callback: Option<unsafe extern "C" fn(u64, i32, rt::Words<u64, u64>, *mut rt::c_void)>,
+    pub data: Ptr<rt::c_void>,
 }
 
 impl DeserializeContextDataCallback {
     #[inline]
     pub unsafe fn new(
-        function: Option<unsafe extern "C" fn(usize, i32, StartupData, *mut rt::c_void)>,
-        data_arg: *mut rt::c_void,
+        function: Option<unsafe extern "C" fn(u64, i32, rt::Words<u64, u64>, *mut rt::c_void)>,
+        data_arg: Ptr<rt::c_void>,
     ) -> Self {
         Self { callback: function, data: data_arg }
     }
@@ -110,15 +110,15 @@ impl DeserializeContextDataCallback {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeserializeAPIWrapperCallback {
-    pub callback: Option<unsafe extern "C" fn(usize, StartupData, *mut rt::c_void)>,
-    pub data: *mut rt::c_void,
+    pub callback: Option<unsafe extern "C" fn(u64, rt::Words<u64, u64>, *mut rt::c_void)>,
+    pub data: Ptr<rt::c_void>,
 }
 
 impl DeserializeAPIWrapperCallback {
     #[inline]
     pub unsafe fn new(
-        function: Option<unsafe extern "C" fn(usize, StartupData, *mut rt::c_void)>,
-        data: *mut rt::c_void,
+        function: Option<unsafe extern "C" fn(u64, rt::Words<u64, u64>, *mut rt::c_void)>,
+        data: Ptr<rt::c_void>,
     ) -> Self {
         Self { callback: function, data }
     }

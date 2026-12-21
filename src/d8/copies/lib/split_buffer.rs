@@ -11,79 +11,21 @@
 
 use crate::include::v8_array_buffer::SharedArrayBuffer;
 use crate::include::v8_persistent_handle::Global;
-use crate::include::v8_primitive::String;
-use crate::include::v8_script::Module;
 use crate::include::v8_wasm::WasmModuleObject;
 use crate::lib::map::MapIteratorModule;
-use crate::lib::memory::{AllocatorStringGlobal, allocator, default_delete, shared_ptr, unique_ptr};
+use crate::lib::memory::{default_delete, shared_ptr, unique_ptr};
 use crate::lib::split_buffer::{
-    SplitBufferAllocator, SplitBufferConstructTransactionAsyncContext, SplitBufferSizeLayoutStringPairGlobal,
-    SplitBufferStringGlobal, __split_buffer, __split_buffer_pointer_layout, __split_buffer_size_layout,
+    SplitBufferAllocator, SplitBufferConstructTransactionAsyncContext, SplitBufferStringGlobal, __split_buffer,
 };
 use crate::lib::tuple::TuplePromise;
-use crate::lib::utility::pair;
 use crate::src::d8::async_hooks_wrapper::{AsyncContext, AsyncHooksWrap};
-use crate::src::d8::copies::lib::memory::{
-    __uninitialized_allocator_relocate_promise, __uninitialized_allocator_relocate_string,
-};
 use crate::src::d8::d8::{BundlePart, ExecutionItem, Realm, SerializationData};
-
-impl SplitBufferSizeLayoutStringPairGlobal {
-    /// Relocates the objects in the range `[__first, __first + __n)` to the front of the buffer, then
-    /// swaps `__first`, `__n`, and `__capacity` with `__begin_`, `__size_`, and `__capacity_`,
-    /// respectively.
-    ///
-    /// Precondition: `__front_spare() == __n`.
-    /// Exceptions: This function has a strong exception guarantee.
-    #[inline]
-    pub unsafe fn __relocate_string(
-        this: *mut Self,
-        __first: *mut *mut pair<Global<String>, Global<Module>>,
-        __n: *mut usize,
-        __capacity: *mut usize,
-    ) {
-        let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
-        let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_string(
-            &raw mut (*this).__front_cap as *mut AllocatorStringGlobal,
-            *__first,
-            last,
-            new_begin,
-        );
-        Self::__set_valid_range(this, new_begin, Self::end(this));
-        *__n = 0;
-        Self::__swap_layouts(this, __first, __n, __capacity);
-        (*this).__front_cap = (*this).__begin;
-    }
-}
-
-impl __split_buffer_size_layout<__split_buffer<TuplePromise>, TuplePromise> {
-    #[inline]
-    pub unsafe fn __relocate_promise(
-        this: *mut Self,
-        __first: *mut *mut TuplePromise,
-        __n: *mut usize,
-        __capacity: *mut usize,
-    ) {
-        let new_begin = (*this).__begin.offset((*__n as isize).wrapping_neg());
-        let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_promise(
-            &raw mut (*this).__front_cap as *mut allocator<TuplePromise>,
-            *__first,
-            last,
-            new_begin,
-        );
-        Self::__set_valid_range(this, new_begin, Self::end(this));
-        *__n = 0;
-        Self::__swap_layouts(this, __first, __n, __capacity);
-        (*this).__front_cap = (*this).__begin;
-    }
-}
+use rt::{Place as _, Ptr, Text as _};
 
 impl rt::Destroy for SplitBufferConstructTransactionAsyncContext {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionAsyncContext) {
-        SplitBufferConstructTransactionAsyncContext::destroy::<__split_buffer_pointer_layout<*mut AsyncContext>>(this)
+        SplitBufferConstructTransactionAsyncContext::destroy_2(&*this)
     }
 }
 
@@ -171,57 +113,71 @@ impl rt::Destroy for SplitBufferConstructTransactionAsyncContext {
 ///    };
 impl rt::Destroy for __split_buffer<ExecutionItem> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<ExecutionItem>) { __split_buffer::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<ExecutionItem>) {
+        __split_buffer::<ExecutionItem>::destroy_2::<()>(&*this)
+    }
 }
 
 impl rt::Destroy for __split_buffer<MapIteratorModule> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<MapIteratorModule>) { __split_buffer::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<MapIteratorModule>) {
+        __split_buffer::<MapIteratorModule>::destroy(&*this)
+    }
 }
 
 impl rt::Destroy for SplitBufferStringGlobal {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferStringGlobal) { SplitBufferStringGlobal::destroy_5(this) }
+    unsafe fn destroy(this: *mut SplitBufferStringGlobal) { SplitBufferStringGlobal::destroy_2::<()>(&*this) }
 }
 
 impl rt::Destroy for __split_buffer<shared_ptr<AsyncHooksWrap>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<shared_ptr<AsyncHooksWrap>>) { __split_buffer::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<shared_ptr<AsyncHooksWrap>>) {
+        __split_buffer::<shared_ptr<AsyncHooksWrap>>::destroy_2::<()>(&*this)
+    }
 }
 
 impl rt::Destroy for __split_buffer<TuplePromise> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<TuplePromise>) { __split_buffer::<TuplePromise>::destroy_5(this) }
+    unsafe fn destroy(this: *mut __split_buffer<TuplePromise>) {
+        __split_buffer::<TuplePromise>::destroy_2::<()>(&*this)
+    }
 }
 
 impl rt::Destroy for __split_buffer<unique_ptr<SerializationData, default_delete<SerializationData>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __split_buffer<unique_ptr<SerializationData, default_delete<SerializationData>>>) {
-        __split_buffer::<unique_ptr<SerializationData, default_delete<SerializationData>>>::destroy_5(this)
+        __split_buffer::<unique_ptr<SerializationData, default_delete<SerializationData>>>::destroy_2::<()>(&*this)
     }
 }
 
-impl rt::Destroy for SplitBufferAllocator<*mut AsyncContext> {
+impl rt::Destroy for SplitBufferAllocator<Ptr<AsyncContext>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SplitBufferAllocator<*mut AsyncContext>) { SplitBufferAllocator::destroy(this) }
+    unsafe fn destroy(this: *mut SplitBufferAllocator<Ptr<AsyncContext>>) {
+        SplitBufferAllocator::<Ptr<AsyncContext>>::destroy(&*this)
+    }
 }
 
 impl rt::Destroy for __split_buffer<BundlePart> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<BundlePart>) { __split_buffer::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<BundlePart>) { __split_buffer::<BundlePart>::destroy_2::<()>(&*this) }
 }
 
 impl rt::Destroy for __split_buffer<Global<SharedArrayBuffer>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<Global<SharedArrayBuffer>>) { __split_buffer::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<Global<SharedArrayBuffer>>) {
+        __split_buffer::<Global<SharedArrayBuffer>>::destroy_2::<()>(&*this)
+    }
 }
 
 impl rt::Destroy for __split_buffer<Global<WasmModuleObject>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<Global<WasmModuleObject>>) { __split_buffer::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<Global<WasmModuleObject>>) {
+        __split_buffer::<Global<WasmModuleObject>>::destroy_2::<()>(&*this)
+    }
 }
 
 impl rt::Destroy for __split_buffer<Realm> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<Realm>) { __split_buffer::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<Realm>) { __split_buffer::<Realm>::destroy_2::<()>(&*this) }
 }

@@ -12,6 +12,7 @@ use crate::src::base::logging::{check_gt, unreachable};
 use crate::src::base::vector::Vector;
 use crate::src::utils::memcopy::mem_copy;
 use crate::test_::common::collector::{Collector, MIN_CAPACITY};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -22,6 +23,8 @@ pub struct TestJSONStream {
     pub abort_countdown: i32,
 }
 
+rt::derives!(TestJSONStream, base: OutputStream);
+
 impl TestJSONStream {
     #[inline]
     pub unsafe fn new() -> Self {
@@ -31,7 +34,7 @@ impl TestJSONStream {
             eos_signaled: 0,
             abort_countdown: -1,
         };
-        this.base.vptr = rt::table!(TEST_JSON_STREAM_VTABLE);
+        this.vptr = Ptr::new(rt::table!(TEST_JSON_STREAM_VTABLE));
         this
     }
 
@@ -43,47 +46,45 @@ impl TestJSONStream {
             eos_signaled: 0,
             abort_countdown,
         };
-        this.base.vptr = rt::table!(TEST_JSON_STREAM_VTABLE);
+        this.vptr = Ptr::new(rt::table!(TEST_JSON_STREAM_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(TEST_JSON_STREAM_VTABLE);
-        Collector::<i8>::destroy(&raw mut (*this).buffer);
-        OutputStream::destroy(this as *mut OutputStream);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(TEST_JSON_STREAM_VTABLE));
+        self.buffer.destroy();
+        OutputStream::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn end_of_stream(this: *mut Self) { (*this).eos_signaled = (*this).eos_signaled.wrapping_add(1); }
+    pub unsafe fn end_of_stream(&self) { self.m().eos_signaled = self.eos_signaled.wrapping_add(1); }
 
     #[inline]
-    pub unsafe fn write_ascii_chunk(this: *mut Self, buffer: *mut i8, chars_written: i32) -> WriteResult {
-        if (*this).abort_countdown > 0 {
-            (*this).abort_countdown = (*this).abort_countdown.wrapping_sub(1);
+    pub unsafe fn write_ascii_chunk(&self, buffer: Ptr<i8>, chars_written: i32) -> WriteResult {
+        if self.abort_countdown > 0 {
+            self.m().abort_countdown = self.abort_countdown.wrapping_sub(1);
         }
-        if (*this).abort_countdown == 0 {
+        if self.abort_countdown == 0 {
             return WriteResult::Abort;
         }
         check_gt!(chars_written, 0, c"chars_written > 0");
-        let chunk = Collector::add_block_i32(&raw mut (*this).buffer, chars_written, 0);
-        mem_copy(chunk.begin() as *mut rt::c_void, buffer as *const rt::c_void, chars_written as usize);
+        let chunk = self.buffer.add_block_i32(chars_written, 0);
+        mem_copy(chunk.begin().cast(), buffer.cast(), chars_written as usize);
         WriteResult::Continue
     }
 
     #[inline]
-    pub unsafe fn write_uint32_chunk(this: *mut Self, buffer: *mut u32, chars_written: i32) -> WriteResult {
-        unreachable!()
-    }
+    pub unsafe fn write_uint32_chunk(&self, buffer: Ptr<u32>, chars_written: i32) -> WriteResult { unreachable!() }
 
     #[inline]
-    pub unsafe fn write_to(this: *mut Self, dest: Vector<i8>) { Collector::write_to(&raw mut (*this).buffer, dest); }
+    pub unsafe fn write_to(&self, dest: Vector<i8>) { self.buffer.write_to(dest); }
 
     #[inline]
-    pub unsafe fn eos_signaled(this: *mut Self) -> i32 { (*this).eos_signaled }
+    pub unsafe fn eos_signaled(&self) -> i32 { self.eos_signaled }
 
     #[inline]
-    pub unsafe fn size(this: *mut Self) -> i32 { Collector::<i8>::size(&raw mut (*this).buffer) }
+    pub unsafe fn size(&self) -> i32 { self.buffer.size() }
 }
 
 #[repr(C)]
@@ -100,25 +101,25 @@ pub struct TestJSONStreamVtable {
 
 impl rt::Destroy for TestJSONStream {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TestJSONStream) { TestJSONStream::destroy(this) }
+    unsafe fn destroy(this: *mut TestJSONStream) { TestJSONStream::destroy(&*this) }
 }
 
 pub static TEST_JSON_STREAM_VTABLE: rt::Const<(rt::VTable<TestJSONStreamVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TestJSONStreamVtable {
-        destroy: TestJSONStream::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TestJSONStream::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        end_of_stream: TestJSONStream::end_of_stream,
-        get_chunk_size: |p0| unsafe { OutputStream::get_chunk_size(p0 as *mut OutputStream) },
-        write_ascii_chunk: |p0, p1, p2| unsafe { TestJSONStream::write_ascii_chunk(p0, p1, p2) as u32 },
+        end_of_stream: |p0| unsafe { (*p0).end_of_stream() },
+        get_chunk_size: |p0| unsafe { Ptr::new(p0 as *mut OutputStream).get_chunk_size() },
+        write_ascii_chunk: |p0, p1, p2| unsafe { (*p0).write_ascii_chunk(Ptr::new(p1), p2) as u32 },
         write_heap_stats_chunk: |p0, p1, p2| unsafe {
-            OutputStream::write_heap_stats_chunk(p0 as *mut OutputStream, p1, p2) as u32
+            Ptr::new(p0 as *mut OutputStream).write_heap_stats_chunk(Ptr::new(p1), p2) as u32
         },
-        write_uint32_chunk: |p0, p1, p2| unsafe { TestJSONStream::write_uint32_chunk(p0, p1, p2) as u32 },
+        write_uint32_chunk: |p0, p1, p2| unsafe { (*p0).write_uint32_chunk(Ptr::new(p1), p2) as u32 },
     },
 },));
 
@@ -126,29 +127,29 @@ pub static TEST_JSON_STREAM_VTABLE: rt::Const<(rt::VTable<TestJSONStreamVtable>,
 #[derive(Clone, Copy)]
 pub struct OneByteResource {
     pub base: ExternalOneByteStringResource,
-    pub data: *const i8,
+    pub data: Ptr<i8>,
     pub length: usize,
 }
 
+rt::derives!(OneByteResource, base: ExternalOneByteStringResource);
+
 impl OneByteResource {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ExternalOneByteStringResource::destroy(this as *mut ExternalOneByteStringResource);
-    }
+    pub unsafe fn destroy(&self) { ExternalOneByteStringResource::destroy(self); }
 
     #[inline]
     pub unsafe fn new(string: Vector<i8>) -> Self {
         let mut this = Self { base: ExternalOneByteStringResource::new(), data: string.begin(), length: 0 };
-        this.base.base.vptr = rt::table!(ONE_BYTE_RESOURCE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ONE_BYTE_RESOURCE_VTABLE));
         this.length = string.length() as usize;
         this
     }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *const i8 { (*this).data }
+    pub unsafe fn data(&self) -> Ptr<i8> { self.data }
 
     #[inline]
-    pub unsafe fn length(this: *const Self) -> usize { (*this).length }
+    pub unsafe fn length(&self) -> usize { self.length }
 }
 
 #[repr(C)]
@@ -171,23 +172,21 @@ pub static ONE_BYTE_RESOURCE_VTABLE: rt::Const<(rt::VTable<OneByteResourceVtable
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: OneByteResourceVtable {
-        destroy: OneByteResource::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            OneByteResource::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        is_cacheable: |p0| unsafe { ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase) },
-        unaccount: |p0, p1| unsafe { ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1) },
-        estimate_memory_usage: |p0| unsafe {
-            ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
-        },
+        is_cacheable: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).is_cacheable() },
+        unaccount: |p0, p1| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).unaccount(Ptr::new(p1)) },
+        estimate_memory_usage: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).estimate_memory_usage() },
         estimate_shared_memory_usage: |p0, p1| unsafe {
-            ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
+            Ptr::new(p0 as *mut ExternalStringResourceBase).estimate_shared_memory_usage(Ptr::new(p1))
         },
-        dispose: |p0| unsafe { ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase) },
-        lock: |p0| unsafe { ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase) },
-        unlock: |p0| unsafe { ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase) },
-        data: OneByteResource::data,
-        length: OneByteResource::length,
+        dispose: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).dispose() },
+        lock: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).lock() },
+        unlock: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).unlock() },
+        data: |p0| unsafe { (*p0).data().raw() as *const i8 },
+        length: |p0| unsafe { (*p0).length() },
     },
 },));

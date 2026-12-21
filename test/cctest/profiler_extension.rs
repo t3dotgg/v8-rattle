@@ -66,13 +66,12 @@ use crate::include::v8_primitive::String;
 use crate::include::v8_profiler::{CpuProfile, CpuProfiler};
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate};
 use crate::include::v8_value::Value;
-use crate::lib::memory::Delete;
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::optional::{NULLOPT, optional_2};
 use crate::src::api::api::validate_callback_info_value;
-use crate::src::base::lazy_instance::Construct;
 use crate::src::base::logging::{check, unreachable};
 use crate::src::profiler::cpu_profiler;
 use crate::test_::cctest::cctest::v8_str_isolate;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -80,37 +79,34 @@ pub struct ProfilerExtension {
     pub base: Extension,
 }
 
+rt::derives!(ProfilerExtension, base: Extension);
+
 impl ProfilerExtension {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ProfilerExtensionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ProfilerExtensionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Extension::destroy(this as *mut Extension); }
-}
+    pub unsafe fn destroy(&self) { Extension::destroy(self); }
 
-rt::forward!(ProfilerExtension as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl ProfilerExtension {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Extension::construct(
-            this as *mut Extension,
-            c"v8/profiler".as_ptr(),
-            *PROFILER_EXTENSION_SOURCE.p(),
-            0,
-            ptr::null_mut(),
-            -1,
-        );
-        (*this).base.vptr = rt::table!(PROFILER_EXTENSION_VTABLE);
+    pub unsafe fn construct(&self) {
+        Extension::construct(self, c"v8/profiler".p(), *PROFILER_EXTENSION_SOURCE.p(), 0, Ptr::null(), -1);
+        self.m().vptr = Ptr::new(rt::table!(PROFILER_EXTENSION_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn set_profiler(profiler: *mut CpuProfiler) { *PROFILER_EXTENSION_PROFILER.p() = profiler; }
+    pub unsafe fn set_profiler(profiler: Ptr<CpuProfiler>) { *PROFILER_EXTENSION_PROFILER.p().m() = profiler; }
 
     #[inline]
-    pub unsafe fn set_profiler_2(profiler: *mut cpu_profiler::CpuProfiler) {
-        *PROFILER_EXTENSION_PROFILER.p() = profiler as *mut CpuProfiler;
+    pub unsafe fn set_profiler_2(profiler: Ptr<cpu_profiler::CpuProfiler>) {
+        *PROFILER_EXTENSION_PROFILER.p().m() = profiler.cast();
     }
+
+    pub unsafe fn start_profiling_plain(p0: *const FunctionCallbackInfo<Value>) { Self::start_profiling(Ptr::new(p0)) }
+
+    pub unsafe fn stop_profiling_plain(p0: *const FunctionCallbackInfo<Value>) { Self::stop_profiling(Ptr::new(p0)) }
+
+    pub unsafe fn collect_sample_plain(p0: *const FunctionCallbackInfo<Value>) { Self::collect_sample(Ptr::new(p0)) }
 }
 
 #[repr(C)]
@@ -126,82 +122,71 @@ pub static PROFILER_EXTENSION_VTABLE: rt::Const<(rt::VTable<ProfilerExtensionVta
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ProfilerExtensionVtable {
-            destroy: ProfilerExtension::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ProfilerExtension::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             get_native_function_template: |p0, p1, p2| unsafe {
-                ProfilerExtension::get_native_function_template(p0, p1, rt::same_bytes(p2))
+                (*p0).get_native_function_template(Ptr::new(p1), rt::same_bytes(p2))
             },
         },
     },));
 
-rt::forward!(ProfilerExtension as Construct: construct(this: *mut Self) = Self::construct);
+pub static PROFILER_EXTENSION_PROFILER: rt::Global<Ptr<CpuProfiler>> = rt::Global::new(Ptr::null());
 
-pub static PROFILER_EXTENSION_PROFILER: rt::Global<*mut CpuProfiler> = rt::Global::new(ptr::null_mut());
+pub static LAST_PROFILE: rt::Global<Ptr<CpuProfile>> = rt::Global::new(Ptr::null());
 
-pub static LAST_PROFILE: rt::Global<*mut CpuProfile> = rt::Global::new(ptr::null_mut());
-
-pub static PROFILER_EXTENSION_SOURCE: rt::Global<*const i8> = rt::Global::new(
+pub static PROFILER_EXTENSION_SOURCE: rt::Global<Ptr<i8>> = rt::Global::new(Ptr::new(
     c"native function startProfiling();native function stopProfiling();native function collectSample();".as_ptr(),
-);
+));
 
 impl ProfilerExtension {
     pub unsafe fn get_native_function_template(
-        this: *mut Self,
-        isolate: *mut Isolate,
+        &self,
+        isolate: Ptr<Isolate>,
         name: Local<String>,
     ) -> Local<FunctionTemplate> {
-        if Value::strict_equals(
-            Local::arrow(&raw const name) as *const Value,
-            Local::from_local(v8_str_isolate(isolate, c"startProfiling".as_ptr())),
-        ) {
+        if name.strict_equals(Local::from_local(v8_str_isolate(isolate, c"startProfiling".p()))) {
             return FunctionTemplate::make(
                 isolate,
-                Some(Self::start_profiling),
+                Some(Self::start_profiling_plain),
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
             );
         }
-        if Value::strict_equals(
-            Local::arrow(&raw const name) as *const Value,
-            Local::from_local(v8_str_isolate(isolate, c"stopProfiling".as_ptr())),
-        ) {
+        if name.strict_equals(Local::from_local(v8_str_isolate(isolate, c"stopProfiling".p()))) {
             return FunctionTemplate::make(
                 isolate,
-                Some(Self::stop_profiling),
+                Some(Self::stop_profiling_plain),
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
             );
         }
-        if Value::strict_equals(
-            Local::arrow(&raw const name) as *const Value,
-            Local::from_local(v8_str_isolate(isolate, c"collectSample".as_ptr())),
-        ) {
+        if name.strict_equals(Local::from_local(v8_str_isolate(isolate, c"collectSample".p()))) {
             return FunctionTemplate::make(
                 isolate,
-                Some(Self::collect_sample),
+                Some(Self::collect_sample_plain),
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
@@ -210,37 +195,26 @@ impl ProfilerExtension {
         unreachable!()
     }
 
-    pub unsafe fn start_profiling(info: *const FunctionCallbackInfo<Value>) {
+    pub unsafe fn start_profiling(info: Ptr<FunctionCallbackInfo<Value>>) {
         check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-        *LAST_PROFILE.p() = ptr::null_mut();
-        CpuProfiler::start_profiling(
-            *PROFILER_EXTENSION_PROFILER.p(),
-            if FunctionCallbackInfo::<Value>::length(info) > 0 {
-                FunctionCallbackInfo::<Value>::index(info, 0).as_string()
-            } else {
-                String::empty(FunctionCallbackInfo::<Value>::get_isolate(info))
-            },
+        *LAST_PROFILE.p().m() = Ptr::null();
+        (*PROFILER_EXTENSION_PROFILER.p()).start_profiling(
+            if info.length() > 0 { info.index(0).as_string() } else { String::empty(info.get_isolate()) },
             false,
         );
     }
 
-    pub unsafe fn stop_profiling(info: *const FunctionCallbackInfo<Value>) {
+    pub unsafe fn stop_profiling(info: Ptr<FunctionCallbackInfo<Value>>) {
         check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-        *LAST_PROFILE.p() = CpuProfiler::stop_profiling(
-            *PROFILER_EXTENSION_PROFILER.p(),
-            if FunctionCallbackInfo::<Value>::length(info) > 0 {
-                FunctionCallbackInfo::<Value>::index(info, 0).as_string()
-            } else {
-                String::empty(FunctionCallbackInfo::<Value>::get_isolate(info))
-            },
-        );
+        *LAST_PROFILE.p().m() = (*PROFILER_EXTENSION_PROFILER.p()).stop_profiling(if info.length() > 0 {
+            info.index(0).as_string()
+        } else {
+            String::empty(info.get_isolate())
+        });
     }
 
-    pub unsafe fn collect_sample(info: *const FunctionCallbackInfo<Value>) {
+    pub unsafe fn collect_sample(info: Ptr<FunctionCallbackInfo<Value>>) {
         check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-        CpuProfiler::collect_sample(
-            FunctionCallbackInfo::<Value>::get_isolate(info),
-            optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT),
-        );
+        CpuProfiler::collect_sample(info.get_isolate(), optional_2::from_nullopt_t(NULLOPT));
     }
 }

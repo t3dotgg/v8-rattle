@@ -14,36 +14,57 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/inlined_vector.h
 
-use std::ptr;
 use crate::lib::absl::types::span::Span;
 use crate::lib::algorithm::move_backward;
 use crate::lib::iterator::{distance, move_iterator};
 use crate::lib::memory::{allocator, allocator_traits};
+use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector;
 use crate::third_party::abseil_cpp::absl::container::internal::compressed_tuple::{
     CompressedTupleU8, CompressedTupleUsizeU8,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::{
     Allocation, AllocationTransaction, IteratorValueAdapter, Storage, StorageAllocated, StorageInlined,
-    assign_elements, construct_elements,
 };
+use rt::{Place as _, Ptr, Text as _};
+
+pub unsafe fn construct_elements(
+    allocator: Ptr<allocator<u8>>,
+    construct_first: Ptr<u8>,
+    values: Ptr<CopyValueAdapter>,
+    construct_size: usize,
+) {
+    for i in 0..construct_size {
+        values.construct_next(*allocator, construct_first.add(i));
+    }
+}
+
+pub unsafe fn assign_elements(assign_first: Ptr<u8>, values: Ptr<CopyValueAdapter>, assign_size: usize) {
+    for i in 0..assign_size {
+        values.assign_next(assign_first.add(i));
+    }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CopyValueAdapter {
-    pub ptr: *const u8,
+    pub ptr: Ptr<u8>,
 }
 
 impl CopyValueAdapter {
     #[inline]
-    pub unsafe fn new(p: *const u8) -> Self { Self { ptr: p } }
+    pub unsafe fn new(p: Ptr<u8>) -> Self { Self { ptr: p } }
 
     #[inline]
-    pub unsafe fn construct_next(this: *mut Self, allocator: allocator<u8>, construct_at: *mut u8) {
-        allocator_traits::<allocator<u8>>::construct_with_arg_ref(allocator, construct_at, *(*this).ptr);
+    pub unsafe fn construct_next(&self, allocator: allocator<u8>, construct_at: Ptr<u8>) {
+        allocator_traits::<allocator<u8>>::construct_with_arg::<_, Ptr<u8>, _, _, 0, 0, false>(
+            allocator,
+            construct_at,
+            *self.ptr,
+        );
     }
 
     #[inline]
-    pub unsafe fn assign_next(this: *mut Self, assign_at: *mut u8) { *assign_at = *(*this).ptr; }
+    pub unsafe fn assign_next(&self, assign_at: Ptr<u8>) { *assign_at.m() = *self.ptr; }
 }
 
 #[repr(C)]
@@ -57,31 +78,27 @@ impl ConstructionTransaction {
     #[inline]
     pub unsafe fn new(allocator: allocator<u8>) -> Self {
         Self {
-            allocator_data: CompressedTupleU8::new::<*mut allocator<u8>, *mut rt::c_void, *mut *mut rt::c_void>(
+            allocator_data: CompressedTupleU8::new::<Ptr<allocator<u8>>, Ptr<rt::c_void>, Ptr<Ptr<rt::c_void>>>(
                 allocator,
-                &mut ptr::null_mut::<rt::c_void>(),
+                Ptr::to(&mut Ptr::null()),
             ),
             size: 0,
         }
     }
 
     #[inline]
-    pub unsafe fn get_allocator(this: *mut Self) -> *mut allocator<u8> {
-        CompressedTupleU8::get_mut::<u8, 0>(&raw mut (*this).allocator_data)
-    }
+    pub unsafe fn get_allocator(&self) -> Ptr<allocator<u8>> { self.allocator_data.get_mut::<u8, 0>() }
 
     #[inline]
-    pub unsafe fn get_data(this: *mut Self) -> *mut *mut u8 {
-        CompressedTupleU8::get_mut_1(&raw mut (*this).allocator_data)
-    }
+    pub unsafe fn get_data(&self) -> Ptr<Ptr<u8>> { self.allocator_data.get_mut_1() }
 
     #[inline]
-    pub unsafe fn get_size(this: *mut Self) -> *mut usize { &raw mut (*this).size }
+    pub unsafe fn get_size(&self) -> Ptr<usize> { self.size.p() }
 
     #[inline]
-    pub unsafe fn commit(this: *mut Self) {
-        *Self::get_data(this) = ptr::null_mut();
-        *Self::get_size(this) = 0;
+    pub unsafe fn commit(&self) {
+        *self.get_data().m() = Ptr::null();
+        *self.get_size().m() = 0;
     }
 }
 
@@ -93,8 +110,8 @@ pub struct StorageDataU8 {
 
 impl StorageDataU8 {
     #[inline(always)]
-    pub unsafe fn allocated(&self) -> *mut StorageAllocated<u8, 2048> {
-        &raw const self.inlined as *mut StorageAllocated<u8, 2048>
+    pub unsafe fn allocated(&self) -> Ptr<StorageAllocated<u8, 2048>> {
+        Ptr::new(&raw const self.inlined as *mut StorageAllocated<u8, 2048>)
     }
 }
 
@@ -104,22 +121,22 @@ impl Storage<u8, 2048, StorageDataU8> {
     // ---------------------------------------------------------------------------
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).metadata = CompressedTupleUsizeU8::new::<allocator<u8>, u32, u32>(
+    pub unsafe fn construct(&self) {
+        self.m().metadata = CompressedTupleUsizeU8::new::<allocator<u8>, u32, u32>(
             rt::zeroed!(allocator<u8>),
             /* size and is_allocated */ 0,
         );
     }
 
     #[inline]
-    pub unsafe fn get_allocated_data_mut(this: *mut Self) -> *mut u8 {
+    pub unsafe fn get_allocated_data_mut(&self) -> Ptr<u8> {
         // GCC 12 has a false-positive -Wmaybe-uninitialized warning here.
 
-        (*(*this).data.allocated()).allocated_data
+        self.data.allocated().allocated_data
     }
 
     #[inline]
-    pub unsafe fn get_allocated_data(this: *const Self) -> *const u8 { (*(*this).data.allocated()).allocated_data }
+    pub unsafe fn get_allocated_data(&self) -> Ptr<u8> { self.data.allocated().allocated_data }
 
     /// ABSL_ATTRIBUTE_NO_SANITIZE_CFI is used because the memory pointed to may be
     /// uninitialized, a common pattern in allocate()+construct() APIs.
@@ -128,27 +145,23 @@ impl Storage<u8, 2048, StorageDataU8> {
     /// mention that casting `char*` and using `reinterpret_cast` qualifies
     /// as a bad cast.
     #[inline]
-    pub unsafe fn get_inlined_data_mut(this: *mut Self) -> *mut u8 {
-        &raw mut (*this).data.inlined.inlined_data as *mut u8
+    pub unsafe fn get_inlined_data_mut(&self) -> Ptr<u8> { self.data.inlined.inlined_data.p().cast() }
+
+    #[inline]
+    pub unsafe fn get_inlined_data(&self) -> Ptr<u8> { self.data.inlined.inlined_data.p().cast() }
+
+    #[inline]
+    pub unsafe fn get_allocated_capacity(&self) -> usize { self.data.allocated().allocated_capacity }
+
+    #[inline]
+    pub unsafe fn set_allocated_size(&self, size: usize) {
+        *self.get_size_and_is_allocated_mut().m() = (size << 1) | 1;
     }
 
     #[inline]
-    pub unsafe fn get_inlined_data(this: *const Self) -> *const u8 {
-        &raw const (*this).data.inlined.inlined_data as *const u8
-    }
-
-    #[inline]
-    pub unsafe fn get_allocated_capacity(this: *const Self) -> usize { (*(*this).data.allocated()).allocated_capacity }
-
-    #[inline]
-    pub unsafe fn set_allocated_size(this: *mut Self, size: usize) {
-        *Self::get_size_and_is_allocated_mut(this) = (size << 1) | 1;
-    }
-
-    #[inline]
-    pub unsafe fn set_allocation(this: *mut Self, allocation: Allocation<u8>) {
-        (*(*this).data.allocated()).allocated_data = allocation.data;
-        (*(*this).data.allocated()).allocated_capacity = allocation.capacity;
+    pub unsafe fn set_allocation(&self, allocation: Allocation<u8>) {
+        self.data.allocated().m().allocated_data = allocation.data;
+        self.data.allocated().m().allocated_capacity = allocation.capacity;
     }
 
     /// `OPTIMAL_INLINED_SIZE` is an automatically adjusted inlined capacity of the
@@ -156,77 +169,61 @@ impl Storage<u8, 2048, StorageDataU8> {
     /// the user requested `N`) without increasing the size of the `InlinedVector`.
     pub const OPTIMAL_INLINED_SIZE: usize = 2048;
 
-    pub unsafe fn insert(
-        this: *mut Self,
-        pos: *const u8,
-        mut values: CopyValueAdapter,
-        insert_count: usize,
-    ) -> *mut u8 {
-        let storage_view = Self::make_storage_view::<{ Self::OPTIMAL_INLINED_SIZE }>(this);
-        let insert_index = distance::<*const u8>(storage_view.data, pos) as usize;
+    pub unsafe fn insert(&self, pos: Ptr<u8>, mut values: CopyValueAdapter, insert_count: usize) -> Ptr<u8> {
+        let storage_view = self.make_storage_view::<{ Self::OPTIMAL_INLINED_SIZE }>();
+        let insert_index = distance(storage_view.data, pos) as usize;
         let insert_end_index = insert_index.wrapping_add(insert_count);
         let new_size = storage_view.size.wrapping_add(insert_count);
         if new_size > storage_view.capacity {
             rt::scoped!(
                 AllocationTransaction<u8>,
-                allocation_tx = AllocationTransaction::new(*Self::get_allocator_mut(this))
+                allocation_tx = AllocationTransaction::new(*self.get_allocator_mut())
             );
-            let mut construction_tx = ConstructionTransaction::new(*Self::get_allocator_mut(this));
-            let mut move_construction_tx = ConstructionTransaction::new(*Self::get_allocator_mut(this));
-            let mut move_values = IteratorValueAdapter::<allocator<u8>, move_iterator<*mut u8>>::new(
+            let construction_tx = ConstructionTransaction::new(*self.get_allocator_mut());
+            let move_construction_tx = ConstructionTransaction::new(*self.get_allocator_mut());
+            let mut move_values = IteratorValueAdapter::<allocator<u8>, move_iterator<Ptr<u8>>>::new(
                 move_iterator::new(storage_view.data),
             );
             let requested_capacity = Self::compute_capacity(storage_view.capacity, new_size);
-            let new_data = AllocationTransaction::allocate(&raw mut allocation_tx, requested_capacity);
-            ConstructionTransaction::construct(
-                &raw mut construction_tx,
-                new_data.add(insert_index),
-                &raw mut values,
-                insert_count,
-            );
-            ConstructionTransaction::construct(
-                &raw mut move_construction_tx,
-                new_data,
-                &raw mut move_values,
-                insert_index,
-            );
-            construct_elements(
-                Self::get_allocator_mut(this),
+            let new_data = allocation_tx.allocate(requested_capacity);
+            construction_tx.construct(new_data.add(insert_index), values.p(), insert_count);
+            move_construction_tx.construct(new_data, move_values.p(), insert_index);
+            inlined_vector::construct_elements(
+                self.get_allocator_mut(),
                 new_data.add(insert_end_index),
-                &raw mut move_values,
+                move_values.p(),
                 storage_view.size.wrapping_sub(insert_index),
             );
-            ConstructionTransaction::commit(&raw mut construction_tx);
-            ConstructionTransaction::commit(&raw mut move_construction_tx);
-            Self::deallocate_if_allocated(this);
-            Self::set_allocation(this, AllocationTransaction::release(&raw mut allocation_tx));
-            Self::set_allocated_size(this, new_size);
+            construction_tx.commit();
+            move_construction_tx.commit();
+            self.deallocate_if_allocated();
+            self.set_allocation(allocation_tx.release());
+            self.set_allocated_size(new_size);
             new_data.add(insert_index)
         } else {
             let move_construction_destination_index = insert_end_index.max(storage_view.size);
-            let mut move_construction_tx = ConstructionTransaction::new(*Self::get_allocator_mut(this));
+            let move_construction_tx = ConstructionTransaction::new(*self.get_allocator_mut());
             let mut move_construction_values =
-                IteratorValueAdapter::<allocator<u8>, move_iterator<*mut u8>>::new(move_iterator::new(
+                IteratorValueAdapter::<allocator<u8>, move_iterator<Ptr<u8>>>::new(move_iterator::new(
                     storage_view.data.add(move_construction_destination_index.wrapping_sub(insert_count)),
                 ));
-            let move_construction = Span::<u8, *mut u8>::with_array(
+            let move_construction = Span::with_array(
                 storage_view.data.add(move_construction_destination_index),
                 new_size.wrapping_sub(move_construction_destination_index),
             );
             let move_assignment_values = storage_view.data.add(insert_index);
-            let move_assignment = Span::<u8, *mut u8>::with_array(
+            let move_assignment = Span::with_array(
                 storage_view.data.add(insert_end_index),
                 move_construction_destination_index.wrapping_sub(insert_end_index),
             );
-            let insert_assignment = Span::<u8, *mut u8>::with_array(move_assignment_values, move_construction.size());
-            let insert_construction = Span::<u8, *mut u8>::with_array(
+            let insert_assignment = Span::with_array(move_assignment_values, move_construction.size());
+            let insert_construction = Span::with_array(
                 insert_assignment.data().add(insert_assignment.size()),
                 insert_count.wrapping_sub(insert_assignment.size()),
             );
-            ConstructionTransaction::construct(
-                &raw mut move_construction_tx,
+            move_construction_tx.construct(
                 move_construction.data(),
-                &raw mut move_construction_values,
+                move_construction_values.p(),
                 move_construction.size(),
             );
             move_backward(
@@ -234,15 +231,15 @@ impl Storage<u8, 2048, StorageDataU8> {
                 move_assignment_values.add(move_assignment.size()),
                 move_assignment.data().add(move_assignment.size()),
             );
-            assign_elements(insert_assignment.data(), &raw mut values, insert_assignment.size());
+            assign_elements(insert_assignment.data(), values.p(), insert_assignment.size());
             construct_elements(
-                Self::get_allocator_mut(this),
+                self.get_allocator_mut(),
                 insert_construction.data(),
-                &raw mut values,
+                values.p(),
                 insert_construction.size(),
             );
-            ConstructionTransaction::commit(&raw mut move_construction_tx);
-            Self::add_size(this, insert_count);
+            move_construction_tx.commit();
+            self.add_size(insert_count);
             storage_view.data.add(insert_index)
         }
     }

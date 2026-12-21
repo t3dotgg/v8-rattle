@@ -28,12 +28,12 @@ impl<T: Copy> PersistentBase<T> {
     /// WeakCallbackInfo<void>::set_second_pass_callback.
     #[inline(always)]
     pub unsafe fn set_weak_with_parameter_void(
-        this: *mut Self,
-        parameter: *mut rt::c_void,
+        &self,
+        parameter: Ptr<rt::c_void>,
         callback: Option<unsafe extern "C" fn(*const WeakCallbackInfoVoid)>,
         type_: WeakCallbackType,
     ) {
-        make_weak_usize(*IndirectHandleBase::slot_mut(this as *mut IndirectHandleBase), parameter, callback, type_);
+        make_weak_usize(*self.slot_mut(), parameter, callback, type_);
     }
 }
 
@@ -45,13 +45,11 @@ pub struct PersistentHandleVisitorVtable {
     pub visit_persistent_handle: unsafe extern "C" fn(*mut PersistentHandleVisitor, *mut Persistent<Value>, u16),
 }
 
-unsafe extern "C" fn persistent_handle_visitor_vtable_destroy(p0: *mut PersistentHandleVisitor) {
-    PersistentHandleVisitor::destroy(p0)
-}
+unsafe extern "C" fn persistent_handle_visitor_vtable_destroy(p0: *mut PersistentHandleVisitor) { (*p0).destroy() }
 
 unsafe extern "C" fn persistent_handle_visitor_vtable_delete(p0: *mut PersistentHandleVisitor) {
-    PersistentHandleVisitor::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn persistent_handle_visitor_vtable_visit_persistent_handle(
@@ -59,7 +57,7 @@ unsafe extern "C" fn persistent_handle_visitor_vtable_visit_persistent_handle(
     p1: *mut Persistent<Value>,
     p2: u16,
 ) {
-    PersistentHandleVisitor::visit_persistent_handle(p0, p1, p2)
+    (*p0).visit_persistent_handle(Ptr::new(p1), p2)
 }
 
 pub static PERSISTENT_HANDLE_VISITOR_VTABLE: rt::Const<(rt::VTable<PersistentHandleVisitorVtable>,)> =
@@ -76,14 +74,14 @@ pub static PERSISTENT_HANDLE_VISITOR_VTABLE: rt::Const<(rt::VTable<PersistentHan
 impl PersistentBase<Context> {
     #[inline(always)]
     pub unsafe fn set_weak_with_parameter(
-        this: *mut Self,
-        parameter: *mut WeakCallbackData,
+        &self,
+        parameter: Ptr<WeakCallbackData>,
         callback: Option<unsafe fn(*const WeakCallbackInfo<WeakCallbackData>)>,
         type_: WeakCallbackType,
     ) {
         make_weak_usize(
-            *IndirectHandleBase::slot_mut(this as *mut IndirectHandleBase),
-            parameter as *mut rt::c_void,
+            *self.slot_mut(),
+            parameter.cast(),
             rt::c_fn_from_address::<Option<unsafe extern "C" fn(*const WeakCallbackInfoVoid)>>(rt::fn_address(
                 callback,
             )),
@@ -95,14 +93,14 @@ impl PersistentBase<Context> {
 impl PersistentBase<Promise> {
     #[inline(always)]
     pub unsafe fn set_weak_with_parameter(
-        this: *mut Self,
-        parameter: *mut isize,
+        &self,
+        parameter: Ptr<isize>,
         callback: Option<unsafe fn(*const WeakCallbackInfo<isize>)>,
         type_: WeakCallbackType,
     ) {
         make_weak_usize(
-            *IndirectHandleBase::slot_mut(this as *mut IndirectHandleBase),
-            parameter as *mut rt::c_void,
+            *self.slot_mut(),
+            parameter.cast(),
             rt::c_fn_from_address::<Option<unsafe extern "C" fn(*const WeakCallbackInfoVoid)>>(rt::fn_address(
                 callback,
             )),
@@ -114,14 +112,14 @@ impl PersistentBase<Promise> {
 impl PersistentBase<Value> {
     #[inline(always)]
     pub unsafe fn set_weak_with_parameter_sampling_heap_profiler_sample(
-        this: *mut Self,
-        parameter: *mut SamplingHeapProfilerSample,
+        &self,
+        parameter: Ptr<SamplingHeapProfilerSample>,
         callback: Option<unsafe fn(*const WeakCallbackInfo<SamplingHeapProfilerSample>)>,
         type_: WeakCallbackType,
     ) {
         make_weak_usize(
-            *IndirectHandleBase::slot_mut(this as *mut IndirectHandleBase),
-            parameter as *mut rt::c_void,
+            *self.slot_mut(),
+            parameter.cast(),
             rt::c_fn_from_address::<Option<unsafe extern "C" fn(*const WeakCallbackInfoVoid)>>(rt::fn_address(
                 callback,
             )),
@@ -133,14 +131,14 @@ impl PersistentBase<Value> {
 impl PersistentBase<Script> {
     #[inline(always)]
     pub unsafe fn set_weak_with_parameter(
-        this: *mut Self,
-        parameter: *mut AllocationTrackerScriptData,
+        &self,
+        parameter: Ptr<AllocationTrackerScriptData>,
         callback: Option<unsafe fn(*const WeakCallbackInfo<AllocationTrackerScriptData>)>,
         type_: WeakCallbackType,
     ) {
         make_weak_usize(
-            *IndirectHandleBase::slot_mut(this as *mut IndirectHandleBase),
-            parameter as *mut rt::c_void,
+            *self.slot_mut(),
+            parameter.cast(),
             rt::c_fn_from_address::<Option<unsafe extern "C" fn(*const WeakCallbackInfoVoid)>>(rt::fn_address(
                 callback,
             )),
@@ -150,14 +148,14 @@ impl PersistentBase<Script> {
 
     #[inline(always)]
     pub unsafe fn set_weak_with_parameter_v8_debugger_script(
-        this: *mut Self,
-        parameter: *mut V8DebuggerScript,
+        &self,
+        parameter: Ptr<V8DebuggerScript>,
         callback: Option<unsafe fn(*const WeakCallbackInfo<V8DebuggerScript>)>,
         type_: WeakCallbackType,
     ) {
         make_weak_usize(
-            *IndirectHandleBase::slot_mut(this as *mut IndirectHandleBase),
-            parameter as *mut rt::c_void,
+            *self.slot_mut(),
+            parameter.cast(),
             rt::c_fn_from_address::<Option<unsafe extern "C" fn(*const WeakCallbackInfoVoid)>>(rt::fn_address(
                 callback,
             )),

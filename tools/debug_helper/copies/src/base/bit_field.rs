@@ -5,6 +5,7 @@
 // From src/base/bit-field.h
 
 use crate::src::base::bit_field::{BIT_FIELD_SIZE_1, BIT_FIELD_SIZE_16, BIT_FIELD_SIZE_4};
+use rt::{Place as _, Ptr, Text as _};
 
 pub static SIZE_BOOL_STATIC: rt::Const<i32> = rt::Const::new(BIT_FIELD_SIZE_1);
 

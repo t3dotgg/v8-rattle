@@ -16,43 +16,16 @@
 
 use std::marker::PhantomData;
 use crate::lib::memory::allocator;
-use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::lib::tuple::{tuple_0, tuple_1_2};
 use crate::lib::type_traits::false_type;
-use crate::lib::utility::{PairStringBasicStringMoveOnlyAny, piecewise_construct_t};
+use crate::lib::utility::PairStringBasicStringMoveOnlyAny;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicyMoveOnlyAny;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::{
     CommonPolicyTraitsRank2, common_policy_traits,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::MapSlotTypeMoveOnlyAny;
+use rt::{Place as _, Ptr, Text as _};
 
 impl common_policy_traits<FlatHashMapPolicyMoveOnlyAny> {
-    /// PRECONDITION: `slot` is UNINITIALIZED
-    /// POSTCONDITION: `slot` is INITIALIZED
-    #[inline]
-    pub unsafe fn construct_string_view(
-        alloc_: *mut allocator<PairStringBasicStringMoveOnlyAny>,
-        slot: *mut MapSlotTypeMoveOnlyAny,
-        args: *const piecewise_construct_t,
-        args_2: *mut tuple_1_2<*mut string_view>,
-        args_3: *mut tuple_0,
-    ) {
-        FlatHashMapPolicyMoveOnlyAny::construct_string(alloc_, slot, args, args_2, args_3);
-    }
-
-    /// PRECONDITION: `slot` is INITIALIZED
-    /// POSTCONDITION: `slot` is UNINITIALIZED
-    /// Returns std::true_type in case destroy is trivial.
-    #[inline]
-    pub unsafe fn destroy_string(
-        alloc_: *mut allocator<PairStringBasicStringMoveOnlyAny>,
-        slot: *mut MapSlotTypeMoveOnlyAny,
-    ) -> false_type {
-        FlatHashMapPolicyMoveOnlyAny::destroy_move_only_any(alloc_, slot)
-    }
-
     /// Transfers the `old_slot` to `new_slot`. Any memory allocated by the
     /// allocator inside `old_slot` to `new_slot` can be transferred.
     ///
@@ -66,9 +39,9 @@ impl common_policy_traits<FlatHashMapPolicyMoveOnlyAny> {
     ///                UNINITIALIZED
     #[inline]
     pub unsafe fn transfer_string_flat_hash_map_policy(
-        alloc_: *mut allocator<PairStringBasicStringMoveOnlyAny>,
-        new_slot: *mut MapSlotTypeMoveOnlyAny,
-        old_slot: *mut MapSlotTypeMoveOnlyAny,
+        alloc_: Ptr<allocator<PairStringBasicStringMoveOnlyAny>>,
+        new_slot: Ptr<MapSlotTypeMoveOnlyAny>,
+        old_slot: Ptr<MapSlotTypeMoveOnlyAny>,
     ) {
         Self::transfer_impl_string_flat_hash_map_policy(
             alloc_,
@@ -83,32 +56,11 @@ impl common_policy_traits<FlatHashMapPolicyMoveOnlyAny> {
     /// node_slot_policy).
     #[inline]
     pub unsafe fn transfer_impl_string_flat_hash_map_policy(
-        alloc_: *mut allocator<PairStringBasicStringMoveOnlyAny>,
-        new_slot: *mut MapSlotTypeMoveOnlyAny,
-        old_slot: *mut MapSlotTypeMoveOnlyAny,
+        alloc_: Ptr<allocator<PairStringBasicStringMoveOnlyAny>>,
+        new_slot: Ptr<MapSlotTypeMoveOnlyAny>,
+        old_slot: Ptr<MapSlotTypeMoveOnlyAny>,
         p4: CommonPolicyTraitsRank2<FlatHashMapPolicyMoveOnlyAny>,
     ) -> false_type {
         FlatHashMapPolicyMoveOnlyAny::transfer_string_basic_string(alloc_, new_slot, old_slot)
-    }
-}
-
-impl common_policy_traits<FlatHashSetPolicy<string>> {
-    #[inline]
-    pub unsafe fn construct_string(alloc_: *mut allocator<string>, slot: *mut string, args: *mut string) {
-        FlatHashSetPolicy::<string>::construct_string(alloc_, slot, args);
-    }
-}
-
-impl common_policy_traits<FlatHashSetPolicy<u8>> {
-    #[inline]
-    pub unsafe fn construct_u8(alloc_: *mut allocator<u8>, slot: *mut u8, args: i8) {
-        FlatHashSetPolicy::<u8>::construct_u8(alloc_, slot, args);
-    }
-}
-
-impl common_policy_traits<FlatHashSetPolicy<u32>> {
-    #[inline]
-    pub unsafe fn construct_u32_flat_hash_set_policy(alloc_: *mut allocator<u32>, slot: *mut u32, args: i32) {
-        FlatHashSetPolicy::<u32>::construct_u32(alloc_, slot, args);
     }
 }

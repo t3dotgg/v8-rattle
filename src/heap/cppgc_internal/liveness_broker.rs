@@ -7,6 +7,7 @@
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::src::heap::cppgc_internal::globals::AccessMode;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -15,8 +16,8 @@ pub struct LivenessBrokerFactory {
 }
 
 impl LivenessBroker {
-    pub unsafe fn is_heap_object_alive_impl(this: *const Self, payload: *const rt::c_void) -> bool {
-        HeapObjectHeader::is_marked::<{ AccessMode::NonAtomic as u8 }>(HeapObjectHeader::from_object(payload))
+    pub unsafe fn is_heap_object_alive_impl(&self, payload: Ptr<rt::c_void>) -> bool {
+        HeapObjectHeader::from_object(payload).is_marked::<{ AccessMode::NonAtomic as u8 }>()
     }
 }
 

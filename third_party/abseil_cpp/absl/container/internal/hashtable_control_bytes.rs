@@ -19,6 +19,7 @@
 
 use crate::lib::absl::base::internal::endian::load64;
 use crate::lib::bit::{CountrZero, countl_zero, countr_zero};
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
 pub unsafe fn trailing_zeros<T: Copy>(x: T) -> u32
@@ -76,8 +77,8 @@ impl NonIterableBitMask<usize, 8, 3> {
     pub unsafe fn lowest_bit_set(self) -> u32 { trailing_zeros(self.mask) >> 3 }
 }
 
-rt::forward!(NonIterableBitMask<u32, 16> as LowestBitSet: lowest_bit_set(this: Self) -> u32 = Self::lowest_bit_set);
-rt::forward!(NonIterableBitMask<usize, 8, 3> as LowestBitSet: lowest_bit_set(this: Self) -> u32 = Self::lowest_bit_set);
+rt::forward!(NonIterableBitMask<u32, 16> as LowestBitSet: lowest_bit_set(self) -> u32 = Self::lowest_bit_set);
+rt::forward!(NonIterableBitMask<usize, 8, 3> as LowestBitSet: lowest_bit_set(self) -> u32 = Self::lowest_bit_set);
 
 /// Mask that can be iterable
 ///
@@ -98,6 +99,8 @@ pub struct BitMask<T, const SIGNIFICANT_BITS: i32, const SHIFT: i32 = 0> {
     pub base: NonIterableBitMask<T, SIGNIFICANT_BITS, SHIFT>,
 }
 
+rt::derives!([T: Copy, const SIGNIFICANT_BITS: i32, const SHIFT: i32] BitMask<T, SIGNIFICANT_BITS, SHIFT>, base: NonIterableBitMask<T, SIGNIFICANT_BITS, SHIFT>);
+
 impl<T: Copy, const SIGNIFICANT_BITS: i32, const SHIFT: i32> BitMask<T, SIGNIFICANT_BITS, SHIFT> {
     #[inline]
     pub unsafe fn new(mask: T) -> Self { Self { base: NonIterableBitMask::new(mask) } }
@@ -107,7 +110,7 @@ impl<T: Copy, const SIGNIFICANT_BITS: i32, const SHIFT: i32> BitMask<T, SIGNIFIC
     where
         NonIterableBitMask<T, SIGNIFICANT_BITS, SHIFT>: LowestBitSet,
     {
-        <NonIterableBitMask<T, SIGNIFICANT_BITS, SHIFT> as LowestBitSet>::lowest_bit_set(self.base)
+        <NonIterableBitMask<T, SIGNIFICANT_BITS, SHIFT> as LowestBitSet>::lowest_bit_set(&self)
     }
 
     #[inline]
@@ -116,9 +119,9 @@ impl<T: Copy, const SIGNIFICANT_BITS: i32, const SHIFT: i32> BitMask<T, SIGNIFIC
 
 impl BitMask<u32, 16> {
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
-        (*this).base.mask &= (*this).base.mask.wrapping_sub(1);
-        this
+    pub unsafe fn inc(&self) -> Ptr<Self> {
+        self.m().mask &= self.mask.wrapping_sub(1);
+        self.p()
     }
 
     #[inline]
@@ -127,9 +130,9 @@ impl BitMask<u32, 16> {
 
 impl BitMask<usize, 8, 3> {
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
-        (*this).base.mask &= (*this).base.mask.wrapping_sub(1);
-        this
+    pub unsafe fn inc(&self) -> Ptr<Self> {
+        self.m().mask &= self.mask.wrapping_sub(1);
+        self.p()
     }
 
     #[inline]
@@ -137,13 +140,13 @@ impl BitMask<usize, 8, 3> {
 }
 
 #[inline]
-pub unsafe fn ne_u32(a: BitMask<u32, 16>, b: BitMask<u32, 16>) -> bool { a.base.mask != b.base.mask }
+pub unsafe fn ne_u32(a: BitMask<u32, 16>, b: BitMask<u32, 16>) -> bool { a.mask != b.mask }
 
 #[inline]
-pub unsafe fn ne_usize(a: BitMask<usize, 8, 3>, b: BitMask<usize, 8, 3>) -> bool { a.base.mask != b.base.mask }
+pub unsafe fn ne_usize(a: BitMask<usize, 8, 3>, b: BitMask<usize, 8, 3>) -> bool { a.mask != b.mask }
 
 pub trait LowestBitSet: Sized {
-    unsafe fn lowest_bit_set(this: Self) -> u32;
+    unsafe fn lowest_bit_set(&self) -> u32;
 }
 
 // The values here are selected for maximum performance. See the static asserts
@@ -277,8 +280,8 @@ impl GroupSse2Impl {
     pub const WIDTH: usize = 16;
 
     #[inline]
-    pub unsafe fn new(pos: *const ctrl_t) -> Self {
-        Self { ctrl: rt::x86::_mm_loadu_si128(pos as *const rt::x86::__m128i) }
+    pub unsafe fn new(pos: Ptr<ctrl_t>) -> Self {
+        Self { ctrl: rt::x86::_mm_loadu_si128(pos.raw() as *mut rt::x86::__m128i) }
     }
 
     /// Returns a bitmask representing the positions of slots that match hash.
@@ -320,7 +323,7 @@ impl GroupSse2Impl {
     }
 
     #[inline]
-    pub unsafe fn convert_special_to_empty_and_full_to_deleted(self, dst: *mut ctrl_t) {
+    pub unsafe fn convert_special_to_empty_and_full_to_deleted(self, dst: Ptr<ctrl_t>) {
         // Take advantage of the fact that kEmpty is already the smallest signed
         // char value, and using a saturated subtraction will not affect it.
         // All special values have the MSB set, so after an AND with MSBS, we
@@ -330,7 +333,7 @@ impl GroupSse2Impl {
         let msbs: rt::x86::__m128i = rt::x86::_mm_set1_epi8(-128i8);
         let twos: rt::x86::__m128i = rt::x86::_mm_set1_epi8(2i8);
         let res: rt::x86::__m128i = rt::x86::_mm_subs_epi8(rt::x86::_mm_and_si128(msbs, self.ctrl), twos);
-        rt::x86::_mm_storeu_si128(dst as *mut rt::x86::__m128i, res);
+        rt::x86::_mm_storeu_si128(dst.raw() as *mut rt::x86::__m128i, res);
     }
 
     #[inline]
@@ -345,7 +348,7 @@ pub struct GroupPortableImpl {
 
 impl GroupPortableImpl {
     #[inline]
-    pub unsafe fn new(pos: *const ctrl_t) -> Self { Self { ctrl: load64(pos as *const rt::c_void) } }
+    pub unsafe fn new(pos: Ptr<ctrl_t>) -> Self { Self { ctrl: load64(pos.cast()) } }
 
     /// Returns a bitmask representing the positions of full slots.
     /// Note: for `is_small()` tables group may contain the "same" slot twice:

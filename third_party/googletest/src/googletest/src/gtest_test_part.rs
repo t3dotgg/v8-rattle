@@ -33,17 +33,17 @@ use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::vector::vector;
 use crate::src::compiler::operator::OpShl;
-use crate::src::copies::lib::ostream::endl;
+use crate::src::copies::lib::ostream::endl_plain;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::{
     HAS_NEW_FATAL_FAILURE_HELPER_VTABLE, HasNewFatalFailureHelper, TestPartResult, TestPartResultArray,
     TestPartResultReporterInterface, TestPartResultType,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::abort;
 use crate::third_party::googletest::src::googletest::src::gtest::STACK_TRACE_MARKER;
-use crate::third_party::googletest::src::googletest::src::gtest_internal::{UnitTestImpl, get_unit_test_impl};
+use crate::third_party::googletest::src::googletest::src::gtest_internal::get_unit_test_impl;
 use crate::third_party::googletest::src::googletest::src::gtest_port::format_file_location;
+use rt::{Place as _, Ptr, Text as _};
 
 impl TestPartResult {
     //
@@ -53,84 +53,75 @@ impl TestPartResult {
     /// trace in it.
     /// Gets the summary of the failure message by omitting the stack trace
     /// in it.
-    pub unsafe fn extract_summary(ret: *mut string, message: string_view) {
-        let stack_trace = message.find_str_2(STACK_TRACE_MARKER.p() as *const i8, 0);
-        *ret = string::with_string_view(message.substr_i8(0, stack_trace), rt::zeroed!(allocator<i8>));
+    pub unsafe fn extract_summary(ret: Ptr<string>, message: string_view) {
+        let stack_trace = message.find_str_2(STACK_TRACE_MARKER.p().cast(), 0);
+        *ret.m() = string::with_string_view(message.substr_i8(0, stack_trace), rt::zeroed!(allocator<i8>));
     }
 }
 
 /// Prints a TestPartResult object.
-pub unsafe fn print_test_part_result(os: *mut ostream, result: *const TestPartResult) -> *mut ostream {
-    rt::temp!(t, string);
-    format_file_location(t.p(), TestPartResult::file_name(result), TestPartResult::line_number(result));
-    ostream::shl(
+pub unsafe fn print_test_part_result(os: Ptr<ostream>, result: Ptr<TestPartResult>) -> Ptr<ostream> {
+    rt::object!(string, t = format_file_location(result.file_name(), result.line_number()));
+    print_str(
         print_str(
             print_str(
-                print_str(
-                    print_str(print_string(os, t.live()), c" ".as_ptr()),
-                    if matches!(TestPartResult::type_(result), TestPartResultType::Success) {
-                        c"Success".as_ptr()
-                    } else if matches!(TestPartResult::type_(result), TestPartResultType::Skip) {
-                        c"Skipped".as_ptr()
-                    } else if matches!(TestPartResult::type_(result), TestPartResultType::FatalFailure) {
-                        c"Fatal failure".as_ptr()
-                    } else {
-                        c"Non-fatal failure".as_ptr()
-                    },
-                ),
-                c":\n".as_ptr(),
+                print_str(print_string(os, t), c" ".p()),
+                if matches!(result.type_(), TestPartResultType::Success) {
+                    c"Success".p()
+                } else if matches!(result.type_(), TestPartResultType::Skip) {
+                    c"Skipped".p()
+                } else if matches!(result.type_(), TestPartResultType::FatalFailure) {
+                    c"Fatal failure".p()
+                } else {
+                    c"Non-fatal failure".p()
+                },
             ),
-            TestPartResult::message(result),
+            c":\n".p(),
         ),
-        Some(endl),
+        result.message(),
     )
+    .shl(Some(endl_plain))
 }
 
-rt::forward!(*mut ostream as OpShl<*const TestPartResult>: op_shl(os: Self, result: *const TestPartResult) -> Self = print_test_part_result);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<TestPartResult>>: op_shl(os: Self, result: Ptr<TestPartResult>) -> Self = print_test_part_result);
 
 impl TestPartResultArray {
     /// Appends the given TestPartResult to the array.
     /// Appends a TestPartResult to the array.
-    pub unsafe fn append(this: *mut Self, result: *const TestPartResult) {
-        vector::push_back_copy_3(&raw mut (*this).array, result);
-    }
+    pub unsafe fn append(&self, result: Ptr<TestPartResult>) { self.array.push_back_copy_2(result); }
 
     /// Returns the TestPartResult at the given index (0-based).
-    pub unsafe fn get_test_part_result(this: *const Self, index: i32) -> *const TestPartResult {
-        if index < 0 || index >= Self::size(this) {
-            rt::printf(c"\nInvalid index (%d) into TestPartResultArray.\n".as_ptr(), rt::va!(index));
+    pub unsafe fn get_test_part_result(&self, index: i32) -> Ptr<TestPartResult> {
+        if index < 0 || index >= self.size() {
+            rt::printf(c"\nInvalid index (%d) into TestPartResultArray.\n".p(), rt::va!(index));
             abort();
         }
-        vector::index(&raw const (*this).array, index as usize)
+        self.array.index(index as usize)
     }
 
     /// Returns the number of TestPartResult objects in the array.
-    pub unsafe fn size(this: *const Self) -> i32 { vector::size(&raw const (*this).array) as i32 }
+    pub unsafe fn size(&self) -> i32 { self.array.size() as i32 }
 }
 
 impl HasNewFatalFailureHelper {
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut TestPartResultReporterInterface) = TestPartResultReporterInterface::new();
-        (*this).base.vptr = rt::table!(HAS_NEW_FATAL_FAILURE_HELPER_VTABLE);
-        (*this).has_new_fatal_failure = false;
-        (*this).original_reporter =
-            UnitTestImpl::get_test_part_result_reporter_for_current_thread(get_unit_test_impl());
-        UnitTestImpl::set_test_part_result_reporter_for_current_thread(
-            get_unit_test_impl(),
-            this as *mut TestPartResultReporterInterface,
-        );
+    pub unsafe fn construct(&self) {
+        *self.p().cast::<TestPartResultReporterInterface>().m() = TestPartResultReporterInterface::new();
+        self.m().vptr = Ptr::new(rt::table!(HAS_NEW_FATAL_FAILURE_HELPER_VTABLE));
+        self.m().has_new_fatal_failure = false;
+        self.m().original_reporter = get_unit_test_impl().get_test_part_result_reporter_for_current_thread();
+        get_unit_test_impl().set_test_part_result_reporter_for_current_thread(self.p().cast());
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(HAS_NEW_FATAL_FAILURE_HELPER_VTABLE);
-        UnitTestImpl::set_test_part_result_reporter_for_current_thread(get_unit_test_impl(), (*this).original_reporter);
-        TestPartResultReporterInterface::destroy(this as *mut TestPartResultReporterInterface);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(HAS_NEW_FATAL_FAILURE_HELPER_VTABLE));
+        get_unit_test_impl().set_test_part_result_reporter_for_current_thread(self.original_reporter);
+        TestPartResultReporterInterface::destroy(self);
     }
 
-    pub unsafe fn report_test_part_result(this: *mut Self, result: *const TestPartResult) {
-        if TestPartResult::fatally_failed(result) {
-            (*this).has_new_fatal_failure = true;
+    pub unsafe fn report_test_part_result(&self, result: Ptr<TestPartResult>) {
+        if result.fatally_failed() {
+            self.m().has_new_fatal_failure = true;
         }
-        TestPartResultReporterInterface::report_test_part_result((*this).original_reporter, result);
+        self.original_reporter.report_test_part_result(result);
     }
 }

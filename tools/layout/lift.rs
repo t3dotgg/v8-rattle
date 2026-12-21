@@ -27,7 +27,7 @@ const SAFE: i32 = 128;
 /// One for each unit of 8 bytes.
 pub type Bits = Vec<u64>;
 
-fn set(bits: &mut Bits, range: (usize, usize), is_on: bool) {
+pub fn set(bits: &mut Bits, range: (usize, usize), is_on: bool) {
     for i in range.0..range.1 {
         if is_on { bits[i / 64] |= 1 << (i % 64) } else { bits[i / 64] &= !(1 << (i % 64)) }
     }
@@ -267,11 +267,11 @@ fn functions_in_tables(it: &Definition) -> Vec<(i32, u64)> {
 
 pub struct Call {
     pub at: u32,
-    block: usize,
+    pub block: usize,
     /// The function's id, 0 if it goes through a pointer, or `NATIVE`.
     callee: u64,
     /// How many words it hands over on the stack, if that is known.
-    words: Option<usize>,
+    pub words: Option<usize>,
     /// How likely it comes back to the function that it is in, or 0 if it doesn't.
     share: f64,
     /// What is needed as long as it runs.

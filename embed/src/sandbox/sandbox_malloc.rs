@@ -8,7 +8,7 @@
 use super::*;
 use crate::include::v8_platform::AllocatorVtable;
 
-pub unsafe fn sandbox_alloc_array(num_elements: usize) -> *mut u8 {
+pub unsafe fn sandbox_alloc_array(num_elements: usize) -> Ptr<u8> {
     // It is generally unsafe to allocate non-trivial objects inside the sandbox,
     // in particular anything containing pointers. The static_assert is a
     // best-effort attempt to catch such cases, but it doesn't work for all
@@ -17,18 +17,18 @@ pub unsafe fn sandbox_alloc_array(num_elements: usize) -> *mut u8 {
     let size = check_mul(num_elements, size_of::<u8>())
         .value_or_die::<{ IntegerRepresentation::Unsigned as i32 }>()
         .to_value();
-    let allocator = IsolateGroup::get_in_sandbox_allocator(IsolateGroup::current());
-    let raw_memory: *mut rt::c_void =
-        ((**(allocator as *const *const AllocatorVtable)).allocate_uninitialized)(allocator, size);
+    let allocator = IsolateGroup::current().get_in_sandbox_allocator();
+    let raw_memory =
+        Ptr::new(((*allocator.cast::<Ptr<AllocatorVtable>>()).allocate_uninitialized)(allocator.raw(), size));
     if raw_memory.is_null() {
-        V8::fatal_process_out_of_memory(ptr::null_mut(), c"SandboxAllocArray".as_ptr(), NO_OOM_DETAILS.p());
+        V8::fatal_process_out_of_memory(Ptr::null(), c"SandboxAllocArray".p(), NO_OOM_DETAILS.p());
     }
     rt::memset(raw_memory, 0i32, size);
-    raw_memory as *mut u8
+    raw_memory.cast()
 }
 
 #[inline]
-pub unsafe fn sandbox_free(ptr: *mut rt::c_void) {
-    let allocator = IsolateGroup::get_in_sandbox_allocator(IsolateGroup::current());
-    ((**(allocator as *const *const AllocatorVtable)).free)(allocator, ptr);
+pub unsafe fn sandbox_free(ptr: Ptr<rt::c_void>) {
+    let allocator = IsolateGroup::current().get_in_sandbox_allocator();
+    ((*allocator.cast::<Ptr<AllocatorVtable>>()).free)(allocator.raw(), ptr.raw());
 }

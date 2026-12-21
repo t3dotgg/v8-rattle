@@ -14,9 +14,12 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/container_mutation_helpers.h
 
-use crate::lib::algorithm::{copy_wrap_iter, equal_with_last2};
+use crate::lib::algorithm::{copy, equal_with_last2};
 use crate::lib::iterator::{__wrap_iter, next};
-use crate::src::maglev::maglev_known_node_aspects::Begin;
+use crate::lib::memory::{ConstructAt, allocator};
+use crate::lib::split_buffer::{SplitBufferConstructTransaction, __split_buffer};
+use crate::lib::vector::{VectorConstructTransaction, vector};
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "unittests")]
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
 #[cfg(feature = "unittests")]
@@ -26,46 +29,41 @@ use crate::lib::optional::OptionalMoveBaseStringDictionaryEntry;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers;
 #[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::value_mutation_helpers::{Call_2, Call_3};
-#[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::{
-    ContainerDictionary, DictionaryEntry, GetMatchingContainerDictionaryEntries, MakeContainer,
+    Assign, ContainerDictionary, DictionaryEntry, GetMatchingContainerDictionaryEntries, MakeContainer,
     TableOfRecentlyComparedBuffers, TablesOfRecentCompares, choose_offset,
 };
 #[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_maybe::{Dtor, NewWithZone, OpAssign};
+use crate::include::v8_maybe::NewWithZone;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::absl::memory::memory::Construct;
+use crate::lib::algorithm::AssignMove;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::{allocator, allocator_traits};
+use crate::lib::memory::Destroy_2;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::optional::{__optional_destruct_base, __optional_move_base, __optional_storage_base, optional, optional_2};
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::split_buffer::{SplitBufferConstructTransaction, __split_buffer};
+use crate::lib::optional::{__optional_destruct_base, __optional_move_base, optional, optional_2};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::string::string;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::vector::{VectorConstructTransaction, vector};
+use crate::lib::vector::Emplace;
 
-pub trait Size: Sized {
-    unsafe fn size(this: *const Self) -> usize;
-}
-
+#[cfg(not(feature = "libv8.so"))]
 /// Trying to copy a segment from `from` to `to`, with given offsets.
 /// Invalid offset that cause boundary check failures will make this function
 /// return false. `is_self` tells the function whether `from` and `to` points
 /// to the same object. Returns `true` iff copying results in `to` being mutated.
-pub unsafe fn copy_part<ContainerT: Copy, T: Copy>(
-    from: *const ContainerT,
-    to: *mut ContainerT,
+pub unsafe fn copy_part<T: Copy>(
+    from: Ptr<vector<T, allocator<T>>>,
+    to: Ptr<vector<T, allocator<T>>>,
     from_segment_start_offset: usize,
     from_segment_size: usize,
     to_segment_start_offset: usize,
     max_size: usize,
 ) -> bool
 where
-    ContainerT:
-        Size + Resize + Begin<*mut ContainerT, __wrap_iter<*mut T>> + Begin<*const ContainerT, __wrap_iter<*const T>>,
+    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    SplitBufferConstructTransaction<T, allocator<T>, __split_buffer<T>>: rt::Destroy,
+    __split_buffer<T>: rt::Destroy,
+    Ptr<T>: ConstructAt,
 {
     let mut mutated = false;
     if from_segment_size == 0 {
@@ -73,49 +71,33 @@ where
     }
     let from_segment_end_offset = from_segment_start_offset.wrapping_add(from_segment_size);
     let to_segment_end_offset = to_segment_start_offset.wrapping_add(from_segment_size);
-    if from_segment_start_offset >= <ContainerT as Size>::size(from)
-        || to_segment_start_offset > <ContainerT as Size>::size(to)
-        || from_segment_end_offset > <ContainerT as Size>::size(from)
+    if from_segment_start_offset >= from.size()
+        || to_segment_start_offset > to.size()
+        || from_segment_end_offset > from.size()
         || to_segment_end_offset > max_size
     {
         return mutated;
     }
-    if to_segment_end_offset > <ContainerT as Size>::size(to) {
+    if to_segment_end_offset > to.size() {
         mutated = true;
-        <ContainerT as Resize>::resize(to, to_segment_end_offset);
+        to.resize(to_segment_end_offset);
     } else if !equal_with_last2(
-        next(<ContainerT as Begin<*mut ContainerT, __wrap_iter<*mut T>>>::begin(to), to_segment_start_offset as isize),
-        next(<ContainerT as Begin<*mut ContainerT, __wrap_iter<*mut T>>>::begin(to), to_segment_end_offset as isize),
-        next(
-            <ContainerT as Begin<*const ContainerT, __wrap_iter<*const T>>>::begin(from),
-            from_segment_start_offset as isize,
-        ),
-        next(
-            <ContainerT as Begin<*const ContainerT, __wrap_iter<*const T>>>::begin(from),
-            from_segment_end_offset as isize,
-        ),
+        next(to.begin_mut(), to_segment_start_offset as isize),
+        next(to.begin_mut(), to_segment_end_offset as isize),
+        next(from.begin(), from_segment_start_offset as isize),
+        next(from.begin(), from_segment_end_offset as isize),
     ) {
         mutated = true;
     }
     if !mutated {
         return mutated;
     }
-    copy_wrap_iter(
-        next(
-            <ContainerT as Begin<*const ContainerT, __wrap_iter<*const T>>>::begin(from),
-            from_segment_start_offset as isize,
-        ),
-        next(
-            <ContainerT as Begin<*const ContainerT, __wrap_iter<*const T>>>::begin(from),
-            from_segment_end_offset as isize,
-        ),
-        next(<ContainerT as Begin<*mut ContainerT, __wrap_iter<*mut T>>>::begin(to), to_segment_start_offset as isize),
+    copy(
+        next(from.begin(), from_segment_start_offset as isize),
+        next(from.begin(), from_segment_end_offset as isize),
+        next(to.begin_mut(), to_segment_start_offset as isize),
     );
     mutated
-}
-
-pub trait Resize: Sized {
-    unsafe fn resize(this: *mut Self, __new_size: usize);
 }
 
 /// Trying to insert a segment from `from` to `to`, with given offsets.
@@ -123,68 +105,52 @@ pub trait Resize: Sized {
 /// return false. `is_self` tells the function whether `from` and `to` points
 /// to the same object. Returns `true` iff insertion results in `to` being
 /// mutated.
-pub unsafe fn insert_part<ContainerT: Copy, T: Copy>(
-    from: *const ContainerT,
-    to: *mut ContainerT,
+pub unsafe fn insert_part<T: Copy>(
+    from: Ptr<vector<T, allocator<T>>>,
+    to: Ptr<vector<T, allocator<T>>>,
     from_segment_start_offset: usize,
     from_segment_size: usize,
     to_segment_start_offset: usize,
     max_size: usize,
 ) -> bool
 where
-    ContainerT: Size
-        + Insert<T, __wrap_iter<*const T>>
-        + Begin<*mut ContainerT, __wrap_iter<*mut T>>
-        + Begin<*const ContainerT, __wrap_iter<*const T>>,
+    vector<T, allocator<T>>: Insert<T, __wrap_iter<Ptr<T>>>,
 {
     let mut mutated = false;
     if from_segment_size == 0 {
         return mutated;
     }
     let from_segment_end_offset = from_segment_start_offset.wrapping_add(from_segment_size);
-    if from_segment_start_offset >= <ContainerT as Size>::size(from)
-        || to_segment_start_offset > <ContainerT as Size>::size(to)
-        || from_segment_end_offset > <ContainerT as Size>::size(from)
-        || from_segment_size > max_size.wrapping_sub(<ContainerT as Size>::size(to))
+    if from_segment_start_offset >= from.size()
+        || to_segment_start_offset > to.size()
+        || from_segment_end_offset > from.size()
+        || from_segment_size > max_size.wrapping_sub(to.size())
     {
         return mutated;
     }
     mutated = true;
-    <ContainerT as Insert<T, __wrap_iter<*const T>>>::insert(
-        to,
-        __wrap_iter::from_ptr(next(
-            <ContainerT as Begin<*mut ContainerT, __wrap_iter<*mut T>>>::begin(to),
-            to_segment_start_offset as isize,
-        )),
-        next(
-            <ContainerT as Begin<*const ContainerT, __wrap_iter<*const T>>>::begin(from),
-            from_segment_start_offset as isize,
-        ),
-        next(
-            <ContainerT as Begin<*const ContainerT, __wrap_iter<*const T>>>::begin(from),
-            from_segment_end_offset as isize,
-        ),
+    <vector<T, allocator<T>> as Insert<T, __wrap_iter<Ptr<T>>>>::insert(
+        &to,
+        __wrap_iter::from_ptr(next(to.begin_mut(), to_segment_start_offset as isize)),
+        next(from.begin(), from_segment_start_offset as isize),
+        next(from.begin(), from_segment_end_offset as isize),
     );
     mutated
 }
 
-pub trait Insert<_CharT, T>: Sized {
+pub trait Insert<_Tp, _ForwardIterator>: Sized {
     unsafe fn insert(
-        this: *mut Self,
-        __pos: __wrap_iter<*const _CharT>,
-        __first: T,
-        __last: T,
-    ) -> __wrap_iter<*mut _CharT>;
+        &self,
+        __position: _ForwardIterator,
+        __first: _ForwardIterator,
+        __last: _ForwardIterator,
+    ) -> _ForwardIterator;
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn get_or_guess_position_hint(mut position_hint: optional<usize>, max: usize, prng: BitGenRef) -> usize {
-    if position_hint.base.base.base.base.base.has_value() {
-        *optional::deref_mut(&raw mut position_hint)
-    } else {
-        choose_offset(max.wrapping_add(1), prng)
-    }
+pub unsafe fn get_or_guess_position_hint(position_hint: optional_2<usize>, max: usize, prng: BitGenRef) -> usize {
+    if position_hint.has_value() { *position_hint.deref_mut() } else { choose_offset(max.wrapping_add(1), prng) }
 }
 
 /// Try to copy `dict_entry.value` to `val`:
@@ -192,48 +158,66 @@ pub unsafe fn get_or_guess_position_hint(mut position_hint: optional<usize>, max
 /// guess a position hint. Return the copied-to position if mutation succeed,
 /// otherwise std::nullopt. Return true iff `val` is successfully mutated.
 #[cfg(feature = "unittests")]
-pub unsafe fn copy_from_dictionary_entry<ContainerT: Copy, T: Copy>(
-    dict_entry: *const DictionaryEntry<ContainerT>,
+pub unsafe fn copy_from_dictionary_entry<T: Copy>(
+    dict_entry: Ptr<DictionaryEntry<vector<T, allocator<T>>>>,
     prng: BitGenRef,
-    val: *mut ContainerT,
+    val: Ptr<vector<T, allocator<T>>>,
     max_size: usize,
 ) -> bool
 where
-    ContainerT:
-        Size + Resize + Begin<*mut ContainerT, __wrap_iter<*mut T>> + Begin<*const ContainerT, __wrap_iter<*const T>>,
+    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    SplitBufferConstructTransaction<T, allocator<T>, __split_buffer<T>>: rt::Destroy,
+    __split_buffer<T>: rt::Destroy,
+    Ptr<T>: ConstructAt,
 {
-    if <ContainerT as Size>::size(&raw const (*dict_entry).value) > max_size {
+    if dict_entry.value.size() > max_size {
         return false;
     }
     let position_hint = get_or_guess_position_hint(
-        (*dict_entry).position_hint,
-        <ContainerT as Size>::size(val)
-            .min(max_size.wrapping_sub(<ContainerT as Size>::size(&raw const (*dict_entry).value))),
+        dict_entry.position_hint,
+        val.size().min(max_size.wrapping_sub(dict_entry.value.size())),
         prng,
     );
-    copy_part::<_, T>(
-        &raw const (*dict_entry).value,
-        val,
-        0,
-        <ContainerT as Size>::size(&raw const (*dict_entry).value),
-        position_hint,
-        max_size,
-    )
+    copy_part::<T>(dict_entry.value.p(), val, 0, dict_entry.value.size(), position_hint, max_size)
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(Ptr<DictionaryEntry<string>> as CopyFromDictionaryEntry<string>: copy_from_dictionary_entry(dict_entry: Self, prng: BitGenRef, val: Ptr<string>, max_size: usize) -> bool = container_mutation_helpers::copy_from_dictionary_entry);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> CopyFromDictionaryEntry<vector<T, allocator<T>>> for Ptr<DictionaryEntry<vector<T, allocator<T>>>>
+where
+    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    SplitBufferConstructTransaction<T, allocator<T>, __split_buffer<T>>: rt::Destroy,
+    __split_buffer<T>: rt::Destroy,
+    Ptr<T>: ConstructAt,
+{
+    #[inline(always)]
+    unsafe fn copy_from_dictionary_entry(
+        dict_entry: Self,
+        prng: BitGenRef,
+        val: Ptr<vector<T, allocator<T>>>,
+        max_size: usize,
+    ) -> bool {
+        copy_from_dictionary_entry::<T>(dict_entry, prng, val, max_size)
+    }
 }
 
 /// The same as above, but set `permanent_dict_candidate` iff successfully
 /// mutated.
 #[cfg(feature = "unittests")]
-pub unsafe fn copy_from_dictionary_entry_vector<T: Copy>(
-    dict_entry: *const DictionaryEntry<vector<T, allocator<T>>>,
+pub unsafe fn copy_from_dictionary_entry_with_permanent_dict_candidate<T: Copy>(
+    dict_entry: Ptr<DictionaryEntry<vector<T, allocator<T>>>>,
     prng: BitGenRef,
-    val: *mut vector<T, allocator<T>>,
+    val: Ptr<vector<T, allocator<T>>>,
     max_size: usize,
-    permanent_dict_candidate: *mut optional_2<
-        DictionaryEntry<vector<T, allocator<T>>>,
-        __optional_move_base<
+    permanent_dict_candidate: Ptr<
+        optional<
             DictionaryEntry<vector<T, allocator<T>>>,
-            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+            __optional_move_base<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+            >,
         >,
     >,
 ) -> bool
@@ -242,70 +226,65 @@ where
     SplitBufferConstructTransaction<T, allocator<T>, __split_buffer<T>>: rt::Destroy,
     __split_buffer<T>: rt::Destroy,
     DictionaryEntry<vector<T, allocator<T>>>: rt::Destroy,
-    allocator_traits<allocator<T>>: Construct<allocator<T>, T>,
+    Ptr<T>: ConstructAt,
 {
-    if vector::size(&raw const (*dict_entry).value) > max_size {
+    if dict_entry.value.size() > max_size {
         return false;
     }
     let position_hint = get_or_guess_position_hint(
-        (*dict_entry).position_hint,
-        vector::size(val).min(max_size.wrapping_sub(vector::size(&raw const (*dict_entry).value))),
+        dict_entry.position_hint,
+        val.size().min(max_size.wrapping_sub(dict_entry.value.size())),
         prng,
     );
-    let mutated = copy_part(
-        &raw const (*dict_entry).value,
-        val,
-        0,
-        vector::size(&raw const (*dict_entry).value),
-        position_hint,
-        max_size,
-    );
+    let mutated = copy_part::<T>(dict_entry.value.p(), val, 0, dict_entry.value.size(), position_hint, max_size);
     if mutated {
-        optional_2::<
-            DictionaryEntry<vector<T, allocator<T>>>,
-            __optional_move_base<
-                DictionaryEntry<vector<T, allocator<T>>>,
-                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-            >,
-        >::assign_value::<*mut DictionaryEntry<vector<T, allocator<T>>>>(
-            permanent_dict_candidate,
+        permanent_dict_candidate.assign_value(Ptr::to(
             &mut rt::scoped(DictionaryEntry::<vector<T, allocator<T>>> {
-                position_hint: optional::from_value_ref(position_hint),
+                position_hint: optional_2::from_value_2(position_hint),
                 value: vector::new_copy(val),
             })
             .0,
-        );
+        ));
     }
     mutated
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*const DictionaryEntry<string> as CopyFromDictionaryEntry<string>: copy_from_dictionary_entry(dict_entry: Self, prng: BitGenRef, val: *mut string, max_size: usize, permanent_dict_candidate: *mut optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>) -> bool = container_mutation_helpers::copy_from_dictionary_entry);
+rt::forward!(Ptr<DictionaryEntry<string>> as CopyFromDictionaryEntryWithPermanentDictCandidate<string>: copy_from_dictionary_entry(dict_entry: Self, prng: BitGenRef, val: Ptr<string>, max_size: usize, permanent_dict_candidate: Ptr<optional<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>>) -> bool = container_mutation_helpers::copy_from_dictionary_entry_with_permanent_dict_candidate);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> CopyFromDictionaryEntry<vector<T, allocator<T>>> for *const DictionaryEntry<vector<T, allocator<T>>>
+impl<T: Copy> CopyFromDictionaryEntryWithPermanentDictCandidate<vector<T, allocator<T>>>
+    for Ptr<DictionaryEntry<vector<T, allocator<T>>>>
 where
     VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
     SplitBufferConstructTransaction<T, allocator<T>, __split_buffer<T>>: rt::Destroy,
     __split_buffer<T>: rt::Destroy,
     DictionaryEntry<vector<T, allocator<T>>>: rt::Destroy,
-    allocator_traits<allocator<T>>: Construct<allocator<T>, T>,
+    Ptr<T>: ConstructAt,
 {
     #[inline(always)]
     unsafe fn copy_from_dictionary_entry(
         dict_entry: Self,
         prng: BitGenRef,
-        val: *mut vector<T, allocator<T>>,
+        val: Ptr<vector<T, allocator<T>>>,
         max_size: usize,
-        permanent_dict_candidate: *mut optional_2<
-            DictionaryEntry<vector<T, allocator<T>>>,
-            __optional_move_base<
+        permanent_dict_candidate: Ptr<
+            optional<
                 DictionaryEntry<vector<T, allocator<T>>>,
-                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                >,
             >,
         >,
     ) -> bool {
-        copy_from_dictionary_entry_vector::<T>(dict_entry, prng, val, max_size, permanent_dict_candidate)
+        copy_from_dictionary_entry_with_permanent_dict_candidate::<T>(
+            dict_entry,
+            prng,
+            val,
+            max_size,
+            permanent_dict_candidate,
+        )
     }
 }
 
@@ -314,124 +293,128 @@ where
 /// guess a position hint. Return the inserted-to position if mutation succeed,
 /// otherwise std::nullopt. Return true iff successfully mutated.
 #[cfg(feature = "unittests")]
-pub unsafe fn insert_from_dictionary_entry<ContainerT: Copy, T: Copy>(
-    dict_entry: *const DictionaryEntry<ContainerT>,
+pub unsafe fn insert_from_dictionary_entry<T: Copy>(
+    dict_entry: Ptr<DictionaryEntry<vector<T, allocator<T>>>>,
     prng: BitGenRef,
-    val: *mut ContainerT,
+    val: Ptr<vector<T, allocator<T>>>,
     max_size: usize,
 ) -> bool
 where
-    ContainerT: Size
-        + Insert<T, __wrap_iter<*const T>>
-        + Begin<*mut ContainerT, __wrap_iter<*mut T>>
-        + Begin<*const ContainerT, __wrap_iter<*const T>>,
+    vector<T, allocator<T>>: Insert<T, __wrap_iter<Ptr<T>>>,
 {
-    if <ContainerT as Size>::size(val).wrapping_add(<ContainerT as Size>::size(&raw const (*dict_entry).value))
-        > max_size
-    {
+    if val.size().wrapping_add(dict_entry.value.size()) > max_size {
         return false;
     }
-    let position_hint = get_or_guess_position_hint((*dict_entry).position_hint, <ContainerT as Size>::size(val), prng);
-    insert_part::<_, T>(
-        &raw const (*dict_entry).value,
-        val,
-        0,
-        <ContainerT as Size>::size(&raw const (*dict_entry).value),
-        position_hint,
-        max_size,
-    )
-}
-
-/// The same as above, but set `permanent_dict_candidate` iff successfully
-/// mutated.
-#[cfg(feature = "unittests")]
-pub unsafe fn insert_from_dictionary_entry_vector<T: Copy>(
-    dict_entry: *const DictionaryEntry<vector<T, allocator<T>>>,
-    prng: BitGenRef,
-    val: *mut vector<T, allocator<T>>,
-    max_size: usize,
-    permanent_dict_candidate: *mut optional_2<
-        DictionaryEntry<vector<T, allocator<T>>>,
-        __optional_move_base<
-            DictionaryEntry<vector<T, allocator<T>>>,
-            __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-        >,
-    >,
-) -> bool
-where
-    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-    __split_buffer<T>: rt::Destroy,
-    SplitBufferConstructTransaction<T, allocator<T>, __split_buffer<T>>: rt::Destroy,
-    DictionaryEntry<vector<T, allocator<T>>>: rt::Destroy,
-{
-    if vector::size(val).wrapping_add(vector::size(&raw const (*dict_entry).value)) > max_size {
-        return false;
-    }
-    let position_hint = get_or_guess_position_hint((*dict_entry).position_hint, vector::size(val), prng);
-    let mutated = insert_part(
-        &raw const (*dict_entry).value,
-        val,
-        0,
-        vector::size(&raw const (*dict_entry).value),
-        position_hint,
-        max_size,
-    );
-    if mutated {
-        optional_2::<
-            DictionaryEntry<vector<T, allocator<T>>>,
-            __optional_move_base<
-                DictionaryEntry<vector<T, allocator<T>>>,
-                __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
-            >,
-        >::assign_value::<*mut DictionaryEntry<vector<T, allocator<T>>>>(
-            permanent_dict_candidate,
-            &mut rt::scoped(DictionaryEntry::<vector<T, allocator<T>>> {
-                position_hint: optional::from_value_ref(position_hint),
-                value: vector::new_copy(val),
-            })
-            .0,
-        );
-    }
-    mutated
+    let position_hint = get_or_guess_position_hint(dict_entry.position_hint, val.size(), prng);
+    insert_part(dict_entry.value.p(), val, 0, dict_entry.value.size(), position_hint, max_size)
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*const DictionaryEntry<string> as InsertFromDictionaryEntry<string>: insert_from_dictionary_entry(dict_entry: Self, prng: BitGenRef, val: *mut string, max_size: usize, permanent_dict_candidate: *mut optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>) -> bool = container_mutation_helpers::insert_from_dictionary_entry);
+rt::forward!(Ptr<DictionaryEntry<string>> as InsertFromDictionaryEntry<string>: insert_from_dictionary_entry(dict_entry: Self, prng: BitGenRef, val: Ptr<string>, max_size: usize) -> bool = container_mutation_helpers::insert_from_dictionary_entry);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy> InsertFromDictionaryEntry<vector<T, allocator<T>>> for *const DictionaryEntry<vector<T, allocator<T>>>
+impl<T: Copy> InsertFromDictionaryEntry<vector<T, allocator<T>>> for Ptr<DictionaryEntry<vector<T, allocator<T>>>>
 where
-    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-    __split_buffer<T>: rt::Destroy,
-    SplitBufferConstructTransaction<T, allocator<T>, __split_buffer<T>>: rt::Destroy,
-    DictionaryEntry<vector<T, allocator<T>>>: rt::Destroy,
+    vector<T, allocator<T>>: Insert<T, __wrap_iter<Ptr<T>>>,
 {
     #[inline(always)]
     unsafe fn insert_from_dictionary_entry(
         dict_entry: Self,
         prng: BitGenRef,
-        val: *mut vector<T, allocator<T>>,
+        val: Ptr<vector<T, allocator<T>>>,
         max_size: usize,
-        permanent_dict_candidate: *mut optional_2<
+    ) -> bool {
+        insert_from_dictionary_entry::<T>(dict_entry, prng, val, max_size)
+    }
+}
+
+/// The same as above, but set `permanent_dict_candidate` iff successfully
+/// mutated.
+#[cfg(feature = "unittests")]
+pub unsafe fn insert_from_dictionary_entry_with_permanent_dict_candidate<T: Copy>(
+    dict_entry: Ptr<DictionaryEntry<vector<T, allocator<T>>>>,
+    prng: BitGenRef,
+    val: Ptr<vector<T, allocator<T>>>,
+    max_size: usize,
+    permanent_dict_candidate: Ptr<
+        optional<
             DictionaryEntry<vector<T, allocator<T>>>,
             __optional_move_base<
                 DictionaryEntry<vector<T, allocator<T>>>,
                 __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
             >,
         >,
+    >,
+) -> bool
+where
+    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    DictionaryEntry<vector<T, allocator<T>>>: rt::Destroy,
+    vector<T, allocator<T>>: Insert<T, __wrap_iter<Ptr<T>>>,
+{
+    if val.size().wrapping_add(dict_entry.value.size()) > max_size {
+        return false;
+    }
+    let position_hint = get_or_guess_position_hint(dict_entry.position_hint, val.size(), prng);
+    let mutated = insert_part(dict_entry.value.p(), val, 0, dict_entry.value.size(), position_hint, max_size);
+    if mutated {
+        permanent_dict_candidate.assign_value(Ptr::to(
+            &mut rt::scoped(DictionaryEntry::<vector<T, allocator<T>>> {
+                position_hint: optional_2::from_value_2(position_hint),
+                value: vector::new_copy(val),
+            })
+            .0,
+        ));
+    }
+    mutated
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(Ptr<DictionaryEntry<string>> as InsertFromDictionaryEntryWithPermanentDictCandidate<string>: insert_from_dictionary_entry(dict_entry: Self, prng: BitGenRef, val: Ptr<string>, max_size: usize, permanent_dict_candidate: Ptr<optional<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>>) -> bool = container_mutation_helpers::insert_from_dictionary_entry_with_permanent_dict_candidate);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> InsertFromDictionaryEntryWithPermanentDictCandidate<vector<T, allocator<T>>>
+    for Ptr<DictionaryEntry<vector<T, allocator<T>>>>
+where
+    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
+    DictionaryEntry<vector<T, allocator<T>>>: rt::Destroy,
+    vector<T, allocator<T>>: Insert<T, __wrap_iter<Ptr<T>>>,
+{
+    #[inline(always)]
+    unsafe fn insert_from_dictionary_entry(
+        dict_entry: Self,
+        prng: BitGenRef,
+        val: Ptr<vector<T, allocator<T>>>,
+        max_size: usize,
+        permanent_dict_candidate: Ptr<
+            optional<
+                DictionaryEntry<vector<T, allocator<T>>>,
+                __optional_move_base<
+                    DictionaryEntry<vector<T, allocator<T>>>,
+                    __optional_destruct_base<DictionaryEntry<vector<T, allocator<T>>>>,
+                >,
+            >,
+        >,
     ) -> bool {
-        insert_from_dictionary_entry_vector::<T>(dict_entry, prng, val, max_size, permanent_dict_candidate)
+        insert_from_dictionary_entry_with_permanent_dict_candidate::<T>(
+            dict_entry,
+            prng,
+            val,
+            max_size,
+            permanent_dict_candidate,
+        )
     }
 }
 
 #[cfg(feature = "unittests")]
 pub unsafe fn apply_dictionary_mutation_and_save_permanent_candidate<ContainerT: Copy>(
-    val: *mut ContainerT,
-    entry: *const DictionaryEntry<ContainerT>,
+    val: Ptr<ContainerT>,
+    entry: Ptr<DictionaryEntry<ContainerT>>,
     mut prng: BitGenRef,
-    permanent_dict_candidate: *mut optional_2<
-        DictionaryEntry<ContainerT>,
-        __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+    permanent_dict_candidate: Ptr<
+        optional<
+            DictionaryEntry<ContainerT>,
+            __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+        >,
     >,
     mut max_size: usize,
 ) -> bool
@@ -452,19 +435,19 @@ where
     >>::run_one(
         prng,
         ApplyDictionaryMutationAndSavePermanentCandidateClosure::<ContainerT> {
-            mutated: &raw mut mutated,
+            mutated: mutated.p(),
             entry,
-            prng: &raw mut prng,
+            prng: prng.p(),
             val,
-            max_size: &raw mut max_size,
+            max_size: max_size.p(),
             permanent_dict_candidate,
         },
         ApplyDictionaryMutationAndSavePermanentCandidateClosure_2::<ContainerT> {
-            mutated: &raw mut mutated,
+            mutated: mutated.p(),
             entry,
-            prng: &raw mut prng,
+            prng: prng.p(),
             val,
-            max_size: &raw mut max_size,
+            max_size: max_size.p(),
             permanent_dict_candidate,
         },
     );
@@ -480,32 +463,31 @@ pub trait RunOne<T, F0, F1>: Sized {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApplyDictionaryMutationAndSavePermanentCandidateClosure<ContainerT> {
-    pub mutated: *mut bool,
-    pub entry: *const DictionaryEntry<ContainerT>,
-    pub prng: *mut BitGenRef,
-    pub val: *mut ContainerT,
-    pub max_size: *mut usize,
-    pub permanent_dict_candidate: *mut optional_2<
-        DictionaryEntry<ContainerT>,
-        __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+    pub mutated: Ptr<bool>,
+    pub entry: Ptr<DictionaryEntry<ContainerT>>,
+    pub prng: Ptr<BitGenRef>,
+    pub val: Ptr<ContainerT>,
+    pub max_size: Ptr<usize>,
+    pub permanent_dict_candidate: Ptr<
+        optional<
+            DictionaryEntry<ContainerT>,
+            __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+        >,
     >,
 }
 
 #[cfg(feature = "unittests")]
 impl<ContainerT: Copy> ApplyDictionaryMutationAndSavePermanentCandidateClosure<ContainerT> {
     #[inline]
-    pub unsafe fn call(this: *const Self)
+    pub unsafe fn call(&self)
     where
-        *const DictionaryEntry<ContainerT>: CopyFromDictionaryEntry<ContainerT>,
+        Ptr<DictionaryEntry<ContainerT>>: CopyFromDictionaryEntryWithPermanentDictCandidate<ContainerT>,
     {
-        *(*this).mutated =
-            <*const DictionaryEntry<ContainerT> as CopyFromDictionaryEntry<ContainerT>>::copy_from_dictionary_entry(
-                (*this).entry,
-                *(*this).prng,
-                (*this).val,
-                *(*this).max_size,
-                (*this).permanent_dict_candidate,
-            );
+        *self.mutated.m() = <Ptr<DictionaryEntry<ContainerT>> as CopyFromDictionaryEntryWithPermanentDictCandidate<
+            ContainerT,
+        >>::copy_from_dictionary_entry(
+            self.entry, *self.prng, self.val, *self.max_size, self.permanent_dict_candidate
+        );
     }
 }
 
@@ -513,107 +495,99 @@ impl<ContainerT: Copy> ApplyDictionaryMutationAndSavePermanentCandidateClosure<C
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<ContainerT> {
-    pub mutated: *mut bool,
-    pub entry: *const DictionaryEntry<ContainerT>,
-    pub prng: *mut BitGenRef,
-    pub val: *mut ContainerT,
-    pub max_size: *mut usize,
-    pub permanent_dict_candidate: *mut optional_2<
-        DictionaryEntry<ContainerT>,
-        __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+    pub mutated: Ptr<bool>,
+    pub entry: Ptr<DictionaryEntry<ContainerT>>,
+    pub prng: Ptr<BitGenRef>,
+    pub val: Ptr<ContainerT>,
+    pub max_size: Ptr<usize>,
+    pub permanent_dict_candidate: Ptr<
+        optional<
+            DictionaryEntry<ContainerT>,
+            __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+        >,
     >,
 }
 
 #[cfg(feature = "unittests")]
 impl<ContainerT: Copy> ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<ContainerT> {
     #[inline]
-    pub unsafe fn call(this: *const Self)
+    pub unsafe fn call(&self)
     where
-        *const DictionaryEntry<ContainerT>: InsertFromDictionaryEntry<ContainerT>,
+        Ptr<DictionaryEntry<ContainerT>>: InsertFromDictionaryEntryWithPermanentDictCandidate<ContainerT>,
     {
-        *(*this).mutated =
-            <*const DictionaryEntry<ContainerT> as InsertFromDictionaryEntry<ContainerT>>::insert_from_dictionary_entry(
-                (*this).entry,
-                *(*this).prng,
-                (*this).val,
-                *(*this).max_size,
-                (*this).permanent_dict_candidate,
-            );
+        *self.mutated.m() = <Ptr<DictionaryEntry<ContainerT>> as InsertFromDictionaryEntryWithPermanentDictCandidate<
+            ContainerT,
+        >>::insert_from_dictionary_entry(
+            self.entry,
+            *self.prng,
+            self.val,
+            *self.max_size,
+            self.permanent_dict_candidate,
+        );
     }
 }
 
 #[cfg(feature = "unittests")]
-pub trait CopyFromDictionaryEntry<ContainerT>: Sized {
+pub trait CopyFromDictionaryEntryWithPermanentDictCandidate<ContainerT>: Sized {
     unsafe fn copy_from_dictionary_entry(
         dict_entry: Self,
         prng: BitGenRef,
-        val: *mut ContainerT,
+        val: Ptr<ContainerT>,
         max_size: usize,
-        permanent_dict_candidate: *mut optional_2<
-            DictionaryEntry<ContainerT>,
-            __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+        permanent_dict_candidate: Ptr<
+            optional<
+                DictionaryEntry<ContainerT>,
+                __optional_move_base<
+                    DictionaryEntry<ContainerT>,
+                    __optional_destruct_base<DictionaryEntry<ContainerT>>,
+                >,
+            >,
         >,
     ) -> bool;
 }
 
 #[cfg(feature = "unittests")]
-impl<ContainerT: Copy> Call_2<()> for ApplyDictionaryMutationAndSavePermanentCandidateClosure<ContainerT>
-where
-    *const DictionaryEntry<ContainerT>: CopyFromDictionaryEntry<ContainerT>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        ApplyDictionaryMutationAndSavePermanentCandidateClosure::<ContainerT>::call(this)
-    }
-}
-
-#[cfg(feature = "unittests")]
-pub trait InsertFromDictionaryEntry<ContainerT>: Sized {
+pub trait InsertFromDictionaryEntryWithPermanentDictCandidate<ContainerT>: Sized {
     unsafe fn insert_from_dictionary_entry(
         dict_entry: Self,
         prng: BitGenRef,
-        val: *mut ContainerT,
+        val: Ptr<ContainerT>,
         max_size: usize,
-        permanent_dict_candidate: *mut optional_2<
-            DictionaryEntry<ContainerT>,
-            __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+        permanent_dict_candidate: Ptr<
+            optional<
+                DictionaryEntry<ContainerT>,
+                __optional_move_base<
+                    DictionaryEntry<ContainerT>,
+                    __optional_destruct_base<DictionaryEntry<ContainerT>>,
+                >,
+            >,
         >,
     ) -> bool;
-}
-
-#[cfg(feature = "unittests")]
-impl<ContainerT: Copy> Call_3<()> for ApplyDictionaryMutationAndSavePermanentCandidateClosure_2<ContainerT>
-where
-    *const DictionaryEntry<ContainerT>: InsertFromDictionaryEntry<ContainerT>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        ApplyDictionaryMutationAndSavePermanentCandidateClosure_2::<ContainerT>::call(this)
-    }
 }
 
 /// Replace or insert the dictionary contents to position hints.
 #[cfg(feature = "unittests")]
 pub unsafe fn memory_dictionary_mutation<ContainerT: Copy, const N: usize, T: Copy>(
-    val: *mut ContainerT,
+    val: Ptr<ContainerT>,
     mut prng: BitGenRef,
-    cmp_tables: *const TablesOfRecentCompares,
-    temporary_dict: *mut ContainerDictionary<ContainerT>,
-    manual_dict: *mut ContainerDictionary<ContainerT>,
-    permanent_dict: *mut ContainerDictionary<ContainerT>,
-    permanent_dict_candidate: *mut optional_2<
-        DictionaryEntry<ContainerT>,
-        __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+    cmp_tables: Ptr<TablesOfRecentCompares>,
+    temporary_dict: Ptr<ContainerDictionary<ContainerT>>,
+    manual_dict: Ptr<ContainerDictionary<ContainerT>>,
+    permanent_dict: Ptr<ContainerDictionary<ContainerT>>,
+    permanent_dict_candidate: Ptr<
+        optional<
+            DictionaryEntry<ContainerT>,
+            __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
+        >,
     >,
     mut max_size: usize,
 ) -> bool
 where
-    DictionaryEntry<ContainerT>:
-        rt::Destroy + NewWithZone<*const DictionaryEntry<ContainerT>, (), false, (), (), false>,
-    optional_2<
+    DictionaryEntry<ContainerT>: rt::Destroy + AssignMove + Destroy_2,
+    optional<
         DictionaryEntry<ContainerT>,
         __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>,
-    >: rt::Destroy,
+    >: rt::Destroy + Assign<ContainerT, Ptr<DictionaryEntry<ContainerT>>>,
     vector<DictionaryEntry<ContainerT>, allocator<DictionaryEntry<ContainerT>>>: rt::Destroy,
     BitGenRef: RunOne<
             ContainerT,
@@ -625,20 +599,17 @@ where
             MemoryDictionaryMutationClosure_2<ContainerT>,
         >,
     TableOfRecentlyComparedBuffers: GetMatchingContainerDictionaryEntries<ContainerT> + MakeContainer<ContainerT, T>,
-    ContainerT: OpAssign<*mut ContainerT, (), (), ()>
-        + OpAssign<*const ContainerT, (), (), ()>
-        + Dtor<(), (), (), 0, 0, 0>
-        + NewWithZone<*mut ContainerT, (), false, (), (), false>,
+    ContainerT: NewWithZone<Ptr<ContainerT>, false, (), (), (), false>,
 {
     let mut mutated = false;
-    let can_use_manual_dictionary = !ContainerDictionary::is_empty(manual_dict);
-    let can_use_temporary_dictionary = !ContainerDictionary::is_empty(temporary_dict);
-    let can_use_permanent_dictionary = !ContainerDictionary::is_empty(permanent_dict);
+    let can_use_manual_dictionary = !manual_dict.is_empty();
+    let can_use_temporary_dictionary = !temporary_dict.is_empty();
+    let can_use_permanent_dictionary = !permanent_dict.is_empty();
     let dictionary_action_count = can_use_manual_dictionary as i32
         + can_use_temporary_dictionary as i32
         + can_use_permanent_dictionary as i32
         + if cmp_tables.is_null() { 0 } else { 1 };
-    let mut dictionary_action = uniform_bit_gen_ref(&raw mut prng, 0, dictionary_action_count);
+    let mut dictionary_action = uniform_bit_gen_ref(prng.p(), 0, dictionary_action_count);
     if can_use_temporary_dictionary && {
         let v = dictionary_action;
         dictionary_action = v.wrapping_sub(1);
@@ -647,7 +618,7 @@ where
     {
         mutated = apply_dictionary_mutation_and_save_permanent_candidate(
             val,
-            ContainerDictionary::get_random_saved_entry(temporary_dict, prng),
+            temporary_dict.get_random_saved_entry(prng),
             prng,
             permanent_dict_candidate,
             max_size,
@@ -661,7 +632,7 @@ where
     {
         mutated = apply_dictionary_mutation_and_save_permanent_candidate(
             val,
-            ContainerDictionary::get_random_saved_entry(manual_dict, prng),
+            manual_dict.get_random_saved_entry(prng),
             prng,
             permanent_dict_candidate,
             max_size,
@@ -682,18 +653,18 @@ where
         >>::run_one(
             prng,
             MemoryDictionaryMutationClosure::<ContainerT> {
-                mutated: &raw mut mutated,
+                mutated: mutated.p(),
                 permanent_dict,
-                prng: &raw mut prng,
+                prng: prng.p(),
                 val,
-                max_size: &raw mut max_size,
+                max_size: max_size.p(),
             },
             MemoryDictionaryMutationClosure_2::<ContainerT> {
-                mutated: &raw mut mutated,
+                mutated: mutated.p(),
                 permanent_dict,
-                prng: &raw mut prng,
+                prng: prng.p(),
                 val,
-                max_size: &raw mut max_size,
+                max_size: max_size.p(),
             },
         );
     }
@@ -701,24 +672,15 @@ where
     let is = dictionary_action == 0;
     dictionary_action = dictionary_action.wrapping_sub(1);
     if is {
-        let mut dictionary_entry = rt::room::<
-            optional_2<
-                DictionaryEntry<ContainerT>,
-                __optional_move_base<
-                    DictionaryEntry<ContainerT>,
-                    __optional_destruct_base<DictionaryEntry<ContainerT>>,
-                >,
-            >,
-        >();
-        ContainerDictionary::<ContainerT>::get_random_torc_entry::<N, T>(
-            &raw mut dictionary_entry,
-            val,
-            prng,
-            cmp_tables,
-        );
-        let _dictionary_entry = rt::guard(&raw mut dictionary_entry);
-        if __optional_storage_base::<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>::has_value(&raw const dictionary_entry.base.base.base.base.base) {
-            mutated = apply_dictionary_mutation_and_save_permanent_candidate(val, optional_2::<DictionaryEntry<ContainerT>, __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>>::deref_mut(&raw mut dictionary_entry), prng, permanent_dict_candidate, max_size);
+        rt::object!(optional<DictionaryEntry<ContainerT>, __optional_move_base<DictionaryEntry<ContainerT>, __optional_destruct_base<DictionaryEntry<ContainerT>>>>, mut dictionary_entry = ContainerDictionary::<ContainerT>::get_random_torc_entry::<N, T>(val, prng, cmp_tables));
+        if dictionary_entry.base.has_value() {
+            mutated = apply_dictionary_mutation_and_save_permanent_candidate(
+                val,
+                dictionary_entry.deref_mut(),
+                prng,
+                permanent_dict_candidate,
+                max_size,
+            );
         }
     }
     mutated
@@ -733,29 +695,27 @@ pub trait RunOneMemoryDictionaryMutationClosure<T, F0, F1>: Sized {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryDictionaryMutationClosure<ContainerT> {
-    pub mutated: *mut bool,
-    pub permanent_dict: *mut ContainerDictionary<ContainerT>,
-    pub prng: *mut BitGenRef,
-    pub val: *mut ContainerT,
-    pub max_size: *mut usize,
+    pub mutated: Ptr<bool>,
+    pub permanent_dict: Ptr<ContainerDictionary<ContainerT>>,
+    pub prng: Ptr<BitGenRef>,
+    pub val: Ptr<ContainerT>,
+    pub max_size: Ptr<usize>,
 }
 
 #[cfg(feature = "unittests")]
 impl<ContainerT: Copy> MemoryDictionaryMutationClosure<ContainerT> {
     #[inline]
-    pub unsafe fn call<T: Copy>(this: *const Self)
+    pub unsafe fn call(&self)
     where
-        ContainerT: Size
-            + Resize
-            + Begin<*mut ContainerT, __wrap_iter<*mut T>>
-            + Begin<*const ContainerT, __wrap_iter<*const T>>,
+        Ptr<DictionaryEntry<ContainerT>>: CopyFromDictionaryEntry<ContainerT>,
     {
-        *(*this).mutated = copy_from_dictionary_entry::<_, T>(
-            ContainerDictionary::get_random_saved_entry((*this).permanent_dict, *(*this).prng),
-            *(*this).prng,
-            (*this).val,
-            *(*this).max_size,
-        );
+        *self.mutated.m() =
+            <Ptr<DictionaryEntry<ContainerT>> as CopyFromDictionaryEntry<ContainerT>>::copy_from_dictionary_entry(
+                self.permanent_dict.get_random_saved_entry(*self.prng),
+                *self.prng,
+                self.val,
+                *self.max_size,
+            );
     }
 }
 
@@ -763,52 +723,48 @@ impl<ContainerT: Copy> MemoryDictionaryMutationClosure<ContainerT> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryDictionaryMutationClosure_2<ContainerT> {
-    pub mutated: *mut bool,
-    pub permanent_dict: *mut ContainerDictionary<ContainerT>,
-    pub prng: *mut BitGenRef,
-    pub val: *mut ContainerT,
-    pub max_size: *mut usize,
+    pub mutated: Ptr<bool>,
+    pub permanent_dict: Ptr<ContainerDictionary<ContainerT>>,
+    pub prng: Ptr<BitGenRef>,
+    pub val: Ptr<ContainerT>,
+    pub max_size: Ptr<usize>,
 }
 
 #[cfg(feature = "unittests")]
 impl<ContainerT: Copy> MemoryDictionaryMutationClosure_2<ContainerT> {
     #[inline]
-    pub unsafe fn call<T: Copy>(this: *const Self)
+    pub unsafe fn call(&self)
     where
-        ContainerT: Size
-            + Insert<T, __wrap_iter<*const T>>
-            + Begin<*mut ContainerT, __wrap_iter<*mut T>>
-            + Begin<*const ContainerT, __wrap_iter<*const T>>,
+        Ptr<DictionaryEntry<ContainerT>>: InsertFromDictionaryEntry<ContainerT>,
     {
-        *(*this).mutated = insert_from_dictionary_entry::<_, T>(
-            ContainerDictionary::get_random_saved_entry((*this).permanent_dict, *(*this).prng),
-            *(*this).prng,
-            (*this).val,
-            *(*this).max_size,
-        );
+        *self.mutated.m() =
+            <Ptr<DictionaryEntry<ContainerT>> as InsertFromDictionaryEntry<ContainerT>>::insert_from_dictionary_entry(
+                self.permanent_dict.get_random_saved_entry(*self.prng),
+                *self.prng,
+                self.val,
+                *self.max_size,
+            );
     }
 }
 
 #[cfg(feature = "unittests")]
-impl<ContainerT: Copy, T: Copy> Call_2<T> for MemoryDictionaryMutationClosure<ContainerT>
-where
-    ContainerT:
-        Size + Resize + Begin<*mut ContainerT, __wrap_iter<*mut T>> + Begin<*const ContainerT, __wrap_iter<*const T>>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { MemoryDictionaryMutationClosure::<ContainerT>::call::<T>(this) }
+pub trait CopyFromDictionaryEntry<ContainerT>: Sized {
+    unsafe fn copy_from_dictionary_entry(
+        dict_entry: Self,
+        prng: BitGenRef,
+        val: Ptr<ContainerT>,
+        max_size: usize,
+    ) -> bool;
 }
 
 #[cfg(feature = "unittests")]
-impl<ContainerT: Copy, T: Copy> Call_3<T> for MemoryDictionaryMutationClosure_2<ContainerT>
-where
-    ContainerT: Size
-        + Insert<T, __wrap_iter<*const T>>
-        + Begin<*mut ContainerT, __wrap_iter<*mut T>>
-        + Begin<*const ContainerT, __wrap_iter<*const T>>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { MemoryDictionaryMutationClosure_2::<ContainerT>::call::<T>(this) }
+pub trait InsertFromDictionaryEntry<ContainerT>: Sized {
+    unsafe fn insert_from_dictionary_entry(
+        dict_entry: Self,
+        prng: BitGenRef,
+        val: Ptr<ContainerT>,
+        max_size: usize,
+    ) -> bool;
 }
 
 /// Randomly erases a contiguous chunk of at least 1 and at most half the
@@ -816,36 +772,20 @@ where
 /// smaller chunks more likely. The final size of `val` will be at least
 /// `min_size`.
 #[cfg(feature = "unittests")]
-pub unsafe fn erase_random_chunk<ContainerT: Copy, T: Copy>(val: *mut ContainerT, mut prng: BitGenRef, min_size: usize)
-where
-    ContainerT: Size + Begin<*mut ContainerT, __wrap_iter<*mut T>> + Erase<T>,
-{
-    if <ContainerT as Size>::size(val) <= min_size {
+pub unsafe fn erase_random_chunk<T: Copy>(val: Ptr<vector<T, allocator<T>>>, mut prng: BitGenRef, min_size: usize) {
+    if val.size() <= min_size {
         return;
     }
-    let min_final_size = min_size.max(<ContainerT as Size>::size(val) / 2);
-    let chunk_size: usize = if min_final_size.wrapping_add(1) == <ContainerT as Size>::size(val) {
+    let min_final_size = min_size.max(val.size() / 2);
+    let chunk_size: usize = if min_final_size.wrapping_add(1) == val.size() {
         1
     } else {
-        1usize.wrapping_add(zipf(
-            &raw mut prng,
-            <ContainerT as Size>::size(val).wrapping_sub(min_final_size).wrapping_sub(1),
-            2.0,
-            1.0,
-        ))
+        1usize.wrapping_add(zipf(prng.p(), val.size().wrapping_sub(min_final_size).wrapping_sub(1), 2.0, 1.0))
     };
-    let chunk_offset = choose_offset(<ContainerT as Size>::size(val).wrapping_sub(chunk_size).wrapping_add(1), prng);
-    let it_start = next(<ContainerT as Begin<*mut ContainerT, __wrap_iter<*mut T>>>::begin(val), chunk_offset as isize);
+    let chunk_offset = choose_offset(val.size().wrapping_sub(chunk_size).wrapping_add(1), prng);
+    let it_start = next(val.begin_mut(), chunk_offset as isize);
     let it_end = next(it_start, chunk_size as isize);
-    <ContainerT as Erase<T>>::erase(val, __wrap_iter::from_ptr(it_start), __wrap_iter::from_ptr(it_end));
-}
-
-pub trait Erase<_Tp>: Sized {
-    unsafe fn erase(
-        this: *mut Self,
-        __first: __wrap_iter<*const _Tp>,
-        __last: __wrap_iter<*const _Tp>,
-    ) -> __wrap_iter<*mut _Tp>;
+    val.erase_wrap_iter(__wrap_iter::from_ptr(it_start), __wrap_iter::from_ptr(it_end));
 }
 
 /// Inserts a chunk consisting of `new_element_val` at a random position in
@@ -854,34 +794,34 @@ pub trait Erase<_Tp>: Sized {
 /// chunks being more likely.
 #[cfg(feature = "unittests")]
 pub unsafe fn insert_random_chunk<T: Copy>(
-    val: *mut vector<T, allocator<T>>,
+    val: Ptr<vector<T, allocator<T>>>,
     mut prng: BitGenRef,
     max_size: usize,
     new_element_val: T,
 ) where
-    VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-    __split_buffer<T>: rt::Destroy,
-    SplitBufferConstructTransaction<T, allocator<T>, __split_buffer<T>>: rt::Destroy,
+    vector<T, allocator<T>>: Emplace<T, Ptr<T>>,
 {
-    if vector::size(val) >= max_size {
+    if val.size() >= max_size {
         return;
     }
-    let mut chunk_size: usize = if vector::size(val).wrapping_add(1) == max_size {
+    let mut chunk_size: usize = if val.size().wrapping_add(1) == max_size {
         1
     } else {
-        1usize.wrapping_add(zipf(&raw mut prng, max_size.wrapping_sub(vector::size(val)).wrapping_sub(1), 2.0, 1.0))
+        1usize.wrapping_add(zipf(prng.p(), max_size.wrapping_sub(val.size()).wrapping_sub(1), 2.0, 1.0))
     };
-    let chunk_offset = choose_offset(vector::size(val).wrapping_add(1), prng);
+    let chunk_offset = choose_offset(val.size().wrapping_add(1), prng);
     while {
         let v = chunk_size;
         chunk_size = v.wrapping_sub(1);
         v
     } != 0
     {
-        vector::insert_copy(
-            val,
-            __wrap_iter::from_ptr(next(vector::begin_mut(val), chunk_offset as isize)),
-            &raw const new_element_val,
-        );
+        val.insert_copy(__wrap_iter::from_ptr(next(val.begin_mut(), chunk_offset as isize)), new_element_val.p());
     }
 }
+
+#[cfg(feature = "libv8.so")]
+#[path = "../../../../../../embed/third_party/fuzztest/src/fuzztest/internal/domains/container_mutation_helpers.rs"]
+mod of_library;
+#[cfg(feature = "libv8.so")]
+pub use of_library::*;

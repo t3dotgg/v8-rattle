@@ -7,22 +7,18 @@
 use std::ptr;
 use crate::lib::memory::{UniquePtrErrorSupportTestEmptyTest, UniquePtrErrorSupportTestNestingTest, allocator, make_unique};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 use crate::third_party::inspector_protocol::crdtp::error_support::ErrorSupport;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -30,93 +26,72 @@ pub struct ErrorSupportTestEmptyTest {
     pub base: Test,
 }
 
+rt::derives!(ErrorSupportTestEmptyTest, base: Test);
+
 impl ErrorSupportTestEmptyTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(ErrorSupport, errors = ErrorSupport::new());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(ErrorSupport::errors(&raw const errors).empty()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../third_party/inspector_protocol/crdtp/error_support_test.cc"),
-                        15,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"errors.Errors().empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_2!(
+            errors.errors().empty(),
+            c"../../third_party/inspector_protocol/crdtp/error_support_test.cc",
+            c"errors.Errors().empty()",
+            15
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"ErrorSupportTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Empty".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"ErrorSupportTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Empty".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    13,
                 ))
                 .0,
-                13,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".as_ptr(),
+                c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".p(),
                 13,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".as_ptr(),
+                c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".p(),
                 13,
             ),
-            UniquePtrErrorSupportTestEmptyTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrErrorSupportTestEmptyTest>(
                     TestFactoryImpl::<ErrorSupportTestEmptyTest>::new_error_support_test_empty_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl ErrorSupportTestEmptyTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(ERROR_SUPPORT_TEST_EMPTY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(ERROR_SUPPORT_TEST_EMPTY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -135,15 +110,18 @@ pub static ERROR_SUPPORT_TEST_EMPTY_TEST_VTABLE: rt::Const<(rt::VTable<ErrorSupp
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ErrorSupportTestEmptyTestVtable {
-            destroy: ErrorSupportTestEmptyTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ErrorSupportTestEmptyTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: ErrorSupportTestEmptyTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -153,115 +131,105 @@ pub struct ErrorSupportTestNestingTest {
     pub base: Test,
 }
 
+rt::derives!(ErrorSupportTestNestingTest, base: Test);
+
 impl ErrorSupportTestNestingTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(ErrorSupport, errors = ErrorSupport::new());
         // Enter field foo, inter element at index 42, enter field bar, and encounter
         // an error there ("something wrong").
-        ErrorSupport::push(&raw mut errors);
-        ErrorSupport::set_name(&raw mut errors, c"foo".as_ptr());
-        ErrorSupport::push(&raw mut errors);
-        ErrorSupport::set_index(&raw mut errors, 42);
-        ErrorSupport::push(&raw mut errors);
-        ErrorSupport::set_name(&raw mut errors, c"bar_sibling".as_ptr());
-        ErrorSupport::set_name(&raw mut errors, c"bar".as_ptr());
-        ErrorSupport::add_error(&raw mut errors, c"something wrong".as_ptr());
-        ErrorSupport::pop(&raw mut errors); // bar
-        ErrorSupport::pop(&raw mut errors); // 42
+        errors.push();
+        errors.set_name(c"foo".p());
+        errors.push();
+        errors.set_index(42);
+        errors.push();
+        errors.set_name(c"bar_sibling".p());
+        errors.set_name(c"bar".p());
+        errors.add_error(c"something wrong".p());
+        errors.pop(); // bar
+        errors.pop(); // 42
         // The common case is actually that we'll enter some field, set the name
         // or index, and leave without ever producing an error.
-        ErrorSupport::push(&raw mut errors);
-        ErrorSupport::set_name(&raw mut errors, c"no_error_here".as_ptr());
-        ErrorSupport::pop(&raw mut errors); // no_error_here
-        ErrorSupport::push(&raw mut errors);
-        ErrorSupport::set_name(&raw mut errors, c"bang".as_ptr());
-        ErrorSupport::add_error(&raw mut errors, c"one last error".as_ptr());
-        ErrorSupport::pop(&raw mut errors); // bang
-        ErrorSupport::pop(&raw mut errors); // foo
+        errors.push();
+        errors.set_name(c"no_error_here".p());
+        errors.pop(); // no_error_here
+        errors.push();
+        errors.set_name(c"bang".p());
+        errors.add_error(c"one last error".p());
+        errors.pop(); // bang
+        errors.pop(); // foo
         rt::scoped!(
             string,
-            out = string::with_first::<_, ()>(
-                ErrorSupport::errors(&raw const errors).begin(),
-                ErrorSupport::errors(&raw const errors).end(),
-                rt::zeroed!(allocator<i8>)
-            )
+            out = string::with_first(errors.errors().begin(), errors.errors().end(), rt::zeroed!(allocator<i8>))
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"\"foo.42.bar: something wrong; foo.bang: one last error\"".as_ptr(),
-                c"out".as_ptr(),
-                rt::literal(b"foo.42.bar: something wrong; foo.bang: one last error\0"),
-                &raw const out,
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<[i8; 54], string, ()>(c"\"foo.42.bar: something wrong; foo.bang: one last error\"".p(), c"out".p(), Ptr::new(rt::literal(b"foo.42.bar: something wrong; foo.bang: one last error\0")), out.p()));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".p(),
+                    43,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".as_ptr(),
-                        43,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static ERROR_SUPPORT_TEST_NESTING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ERROR_SUPPORT_TEST_NESTING_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_error_support_test_nesting_test_test_info() {
-    *ERROR_SUPPORT_TEST_NESTING_TEST_TEST_INFO.start() = {
+    *ERROR_SUPPORT_TEST_NESTING_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"ErrorSupportTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Nesting".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"ErrorSupportTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Nesting".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    18,
                 ))
                 .0,
-                18,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".as_ptr(),
+                c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".p(),
                 18,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".as_ptr(),
+                c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".p(),
                 18,
             ),
-            UniquePtrErrorSupportTestNestingTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrErrorSupportTestNestingTest>(
                     TestFactoryImpl::<ErrorSupportTestNestingTest>::new_error_support_test_nesting_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl ErrorSupportTestNestingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(ERROR_SUPPORT_TEST_NESTING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(ERROR_SUPPORT_TEST_NESTING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -280,14 +248,17 @@ pub static ERROR_SUPPORT_TEST_NESTING_TEST_VTABLE: rt::Const<(rt::VTable<ErrorSu
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ErrorSupportTestNestingTestVtable {
-            destroy: ErrorSupportTestNestingTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ErrorSupportTestNestingTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: ErrorSupportTestNestingTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

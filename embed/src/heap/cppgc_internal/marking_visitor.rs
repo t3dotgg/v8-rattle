@@ -24,46 +24,44 @@ pub struct MarkingVisitorBaseVtable {
         usize,
     ) -> bool,
     pub is_concurrent: unsafe extern "C" fn(*const MarkingVisitorBase) -> bool,
-    pub visit: unsafe extern "C" fn(*mut MarkingVisitorBase, *const rt::c_void, TraceDescriptor),
+    pub visit: unsafe extern "C" fn(*mut MarkingVisitorBase, *const rt::c_void, rt::Words<u64, u64>),
     pub visit_weak: unsafe extern "C" fn(
         *mut MarkingVisitorBase,
         *const rt::c_void,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
     pub visit_ephemeron:
-        unsafe extern "C" fn(*mut MarkingVisitorBase, *const rt::c_void, *const rt::c_void, TraceDescriptor),
+        unsafe extern "C" fn(*mut MarkingVisitorBase, *const rt::c_void, *const rt::c_void, rt::Words<u64, u64>),
     pub visit_weak_container: unsafe extern "C" fn(
         *mut MarkingVisitorBase,
         *const rt::c_void,
-        TraceDescriptor,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
-    pub handle_movable_reference: unsafe extern "C" fn(*mut MarkingVisitorBase, *mut *const rt::c_void),
+    pub handle_movable_reference: unsafe extern "C" fn(*mut MarkingVisitorBase, *mut Ptr<rt::c_void>),
     pub visit_multiple_uncompressed_member: unsafe extern "C" fn(
         *mut MarkingVisitorBase,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
     pub visit_multiple_compressed_member: unsafe extern "C" fn(
         *mut MarkingVisitorBase,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
 }
 
-unsafe extern "C" fn marking_visitor_base_vtable_destroy(p0: *mut MarkingVisitorBase) {
-    MarkingVisitorBase::destroy(p0)
-}
+unsafe extern "C" fn marking_visitor_base_vtable_destroy(p0: *mut MarkingVisitorBase) { (*p0).destroy() }
 
 unsafe extern "C" fn marking_visitor_base_vtable_delete(p0: *mut MarkingVisitorBase) {
-    MarkingVisitorBase::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn marking_visitor_base_vtable_register_weak_callback(
@@ -71,7 +69,7 @@ unsafe extern "C" fn marking_visitor_base_vtable_register_weak_callback(
     p1: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p2: *const rt::c_void,
 ) {
-    MarkingVisitorBase::register_weak_callback(p0, p1, p2)
+    (*p0).register_weak_callback(p1, Ptr::new(p2))
 }
 
 unsafe extern "C" fn marking_visitor_base_vtable_defer_trace_to_mutator_thread_if_concurrent(
@@ -80,74 +78,74 @@ unsafe extern "C" fn marking_visitor_base_vtable_defer_trace_to_mutator_thread_i
     p2: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
     p3: usize,
 ) -> bool {
-    Visitor::defer_trace_to_mutator_thread_if_concurrent(p0 as *mut Visitor, p1, p2, p3)
+    Ptr::new(p0 as *mut Visitor).defer_trace_to_mutator_thread_if_concurrent(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn marking_visitor_base_vtable_is_concurrent(p0: *const MarkingVisitorBase) -> bool {
-    Visitor::is_concurrent(p0 as *const Visitor)
+    Ptr::new(p0 as *mut Visitor).is_concurrent()
 }
 
 unsafe extern "C" fn marking_visitor_base_vtable_visit(
     p0: *mut MarkingVisitorBase,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
 ) {
-    MarkingVisitorBase::visit(p0, p1, p2)
+    (*p0).visit(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn marking_visitor_base_vtable_visit_weak(
     p0: *mut MarkingVisitorBase,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
     p3: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p4: *const rt::c_void,
 ) {
-    MarkingVisitorBase::visit_weak(p0, p1, p2, p3, p4)
+    (*p0).visit_weak(Ptr::new(p1), rt::same_bytes(p2), p3, Ptr::new(p4))
 }
 
 unsafe extern "C" fn marking_visitor_base_vtable_visit_ephemeron(
     p0: *mut MarkingVisitorBase,
     p1: *const rt::c_void,
     p2: *const rt::c_void,
-    p3: TraceDescriptor,
+    p3: rt::Words<u64, u64>,
 ) {
-    MarkingVisitorBase::visit_ephemeron(p0, p1, p2, p3)
+    (*p0).visit_ephemeron(Ptr::new(p1), Ptr::new(p2), rt::same_bytes(p3))
 }
 
 unsafe extern "C" fn marking_visitor_base_vtable_visit_weak_container(
     p0: *mut MarkingVisitorBase,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
-    p3: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
+    p3: rt::Words<u64, u64>,
     p4: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p5: *const rt::c_void,
 ) {
-    MarkingVisitorBase::visit_weak_container(p0, p1, p2, p3, p4, p5)
+    (*p0).visit_weak_container(Ptr::new(p1), rt::same_bytes(p2), rt::same_bytes(p3), p4, Ptr::new(p5))
 }
 
 unsafe extern "C" fn marking_visitor_base_vtable_handle_movable_reference(
     p0: *mut MarkingVisitorBase,
-    p1: *mut *const rt::c_void,
+    p1: *mut Ptr<rt::c_void>,
 ) {
-    MarkingVisitorBase::handle_movable_reference(p0, p1)
+    (*p0).handle_movable_reference(Ptr::new(p1))
 }
 
 unsafe extern "C" fn marking_visitor_base_vtable_visit_multiple_uncompressed_member(
     p0: *mut MarkingVisitorBase,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    MarkingVisitorBase::visit_multiple_uncompressed_member(p0, p1, p2, p3)
+    (*p0).visit_multiple_uncompressed_member(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn marking_visitor_base_vtable_visit_multiple_compressed_member(
     p0: *mut MarkingVisitorBase,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    MarkingVisitorBase::visit_multiple_compressed_member(p0, p1, p2, p3)
+    (*p0).visit_multiple_compressed_member(Ptr::new(p1), p2, p3)
 }
 
 pub static MARKING_VISITOR_BASE_VTABLE: rt::Const<(rt::VTable<MarkingVisitorBaseVtable>,)> =
@@ -188,46 +186,44 @@ pub struct MutatorMarkingVisitorVtable {
         usize,
     ) -> bool,
     pub is_concurrent: unsafe extern "C" fn(*const MutatorMarkingVisitor) -> bool,
-    pub visit: unsafe extern "C" fn(*mut MutatorMarkingVisitor, *const rt::c_void, TraceDescriptor),
+    pub visit: unsafe extern "C" fn(*mut MutatorMarkingVisitor, *const rt::c_void, rt::Words<u64, u64>),
     pub visit_weak: unsafe extern "C" fn(
         *mut MutatorMarkingVisitor,
         *const rt::c_void,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
     pub visit_ephemeron:
-        unsafe extern "C" fn(*mut MutatorMarkingVisitor, *const rt::c_void, *const rt::c_void, TraceDescriptor),
+        unsafe extern "C" fn(*mut MutatorMarkingVisitor, *const rt::c_void, *const rt::c_void, rt::Words<u64, u64>),
     pub visit_weak_container: unsafe extern "C" fn(
         *mut MutatorMarkingVisitor,
         *const rt::c_void,
-        TraceDescriptor,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
-    pub handle_movable_reference: unsafe extern "C" fn(*mut MutatorMarkingVisitor, *mut *const rt::c_void),
+    pub handle_movable_reference: unsafe extern "C" fn(*mut MutatorMarkingVisitor, *mut Ptr<rt::c_void>),
     pub visit_multiple_uncompressed_member: unsafe extern "C" fn(
         *mut MutatorMarkingVisitor,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
     pub visit_multiple_compressed_member: unsafe extern "C" fn(
         *mut MutatorMarkingVisitor,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
 }
 
-unsafe extern "C" fn mutator_marking_visitor_vtable_destroy(p0: *mut MutatorMarkingVisitor) {
-    MutatorMarkingVisitor::destroy(p0)
-}
+unsafe extern "C" fn mutator_marking_visitor_vtable_destroy(p0: *mut MutatorMarkingVisitor) { (*p0).destroy() }
 
 unsafe extern "C" fn mutator_marking_visitor_vtable_delete(p0: *mut MutatorMarkingVisitor) {
-    MutatorMarkingVisitor::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn mutator_marking_visitor_vtable_register_weak_callback(
@@ -235,7 +231,7 @@ unsafe extern "C" fn mutator_marking_visitor_vtable_register_weak_callback(
     p1: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p2: *const rt::c_void,
 ) {
-    MarkingVisitorBase::register_weak_callback(p0 as *mut MarkingVisitorBase, p1, p2)
+    Ptr::new(p0 as *mut MarkingVisitorBase).register_weak_callback(p1, Ptr::new(p2))
 }
 
 unsafe extern "C" fn mutator_marking_visitor_vtable_defer_trace_to_mutator_thread_if_concurrent(
@@ -244,74 +240,80 @@ unsafe extern "C" fn mutator_marking_visitor_vtable_defer_trace_to_mutator_threa
     p2: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
     p3: usize,
 ) -> bool {
-    Visitor::defer_trace_to_mutator_thread_if_concurrent(p0 as *mut Visitor, p1, p2, p3)
+    Ptr::new(p0 as *mut Visitor).defer_trace_to_mutator_thread_if_concurrent(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn mutator_marking_visitor_vtable_is_concurrent(p0: *const MutatorMarkingVisitor) -> bool {
-    Visitor::is_concurrent(p0 as *const Visitor)
+    Ptr::new(p0 as *mut Visitor).is_concurrent()
 }
 
 unsafe extern "C" fn mutator_marking_visitor_vtable_visit(
     p0: *mut MutatorMarkingVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
 ) {
-    MarkingVisitorBase::visit(p0 as *mut MarkingVisitorBase, p1, p2)
+    Ptr::new(p0 as *mut MarkingVisitorBase).visit(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn mutator_marking_visitor_vtable_visit_weak(
     p0: *mut MutatorMarkingVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
     p3: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p4: *const rt::c_void,
 ) {
-    MarkingVisitorBase::visit_weak(p0 as *mut MarkingVisitorBase, p1, p2, p3, p4)
+    Ptr::new(p0 as *mut MarkingVisitorBase).visit_weak(Ptr::new(p1), rt::same_bytes(p2), p3, Ptr::new(p4))
 }
 
 unsafe extern "C" fn mutator_marking_visitor_vtable_visit_ephemeron(
     p0: *mut MutatorMarkingVisitor,
     p1: *const rt::c_void,
     p2: *const rt::c_void,
-    p3: TraceDescriptor,
+    p3: rt::Words<u64, u64>,
 ) {
-    MarkingVisitorBase::visit_ephemeron(p0 as *mut MarkingVisitorBase, p1, p2, p3)
+    Ptr::new(p0 as *mut MarkingVisitorBase).visit_ephemeron(Ptr::new(p1), Ptr::new(p2), rt::same_bytes(p3))
 }
 
 unsafe extern "C" fn mutator_marking_visitor_vtable_visit_weak_container(
     p0: *mut MutatorMarkingVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
-    p3: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
+    p3: rt::Words<u64, u64>,
     p4: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p5: *const rt::c_void,
 ) {
-    MarkingVisitorBase::visit_weak_container(p0 as *mut MarkingVisitorBase, p1, p2, p3, p4, p5)
+    Ptr::new(p0 as *mut MarkingVisitorBase).visit_weak_container(
+        Ptr::new(p1),
+        rt::same_bytes(p2),
+        rt::same_bytes(p3),
+        p4,
+        Ptr::new(p5),
+    )
 }
 
 unsafe extern "C" fn mutator_marking_visitor_vtable_handle_movable_reference(
     p0: *mut MutatorMarkingVisitor,
-    p1: *mut *const rt::c_void,
+    p1: *mut Ptr<rt::c_void>,
 ) {
-    MarkingVisitorBase::handle_movable_reference(p0 as *mut MarkingVisitorBase, p1)
+    Ptr::new(p0 as *mut MarkingVisitorBase).handle_movable_reference(Ptr::new(p1))
 }
 
 unsafe extern "C" fn mutator_marking_visitor_vtable_visit_multiple_uncompressed_member(
     p0: *mut MutatorMarkingVisitor,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    MarkingVisitorBase::visit_multiple_uncompressed_member(p0 as *mut MarkingVisitorBase, p1, p2, p3)
+    Ptr::new(p0 as *mut MarkingVisitorBase).visit_multiple_uncompressed_member(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn mutator_marking_visitor_vtable_visit_multiple_compressed_member(
     p0: *mut MutatorMarkingVisitor,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    MarkingVisitorBase::visit_multiple_compressed_member(p0 as *mut MarkingVisitorBase, p1, p2, p3)
+    Ptr::new(p0 as *mut MarkingVisitorBase).visit_multiple_compressed_member(Ptr::new(p1), p2, p3)
 }
 
 pub static MUTATOR_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<MutatorMarkingVisitorVtable>,)> =
@@ -352,46 +354,44 @@ pub struct ConcurrentMarkingVisitorVtable {
         usize,
     ) -> bool,
     pub is_concurrent: unsafe extern "C" fn(*const ConcurrentMarkingVisitor) -> bool,
-    pub visit: unsafe extern "C" fn(*mut ConcurrentMarkingVisitor, *const rt::c_void, TraceDescriptor),
+    pub visit: unsafe extern "C" fn(*mut ConcurrentMarkingVisitor, *const rt::c_void, rt::Words<u64, u64>),
     pub visit_weak: unsafe extern "C" fn(
         *mut ConcurrentMarkingVisitor,
         *const rt::c_void,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
     pub visit_ephemeron:
-        unsafe extern "C" fn(*mut ConcurrentMarkingVisitor, *const rt::c_void, *const rt::c_void, TraceDescriptor),
+        unsafe extern "C" fn(*mut ConcurrentMarkingVisitor, *const rt::c_void, *const rt::c_void, rt::Words<u64, u64>),
     pub visit_weak_container: unsafe extern "C" fn(
         *mut ConcurrentMarkingVisitor,
         *const rt::c_void,
-        TraceDescriptor,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
-    pub handle_movable_reference: unsafe extern "C" fn(*mut ConcurrentMarkingVisitor, *mut *const rt::c_void),
+    pub handle_movable_reference: unsafe extern "C" fn(*mut ConcurrentMarkingVisitor, *mut Ptr<rt::c_void>),
     pub visit_multiple_uncompressed_member: unsafe extern "C" fn(
         *mut ConcurrentMarkingVisitor,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
     pub visit_multiple_compressed_member: unsafe extern "C" fn(
         *mut ConcurrentMarkingVisitor,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
 }
 
-unsafe extern "C" fn concurrent_marking_visitor_vtable_destroy(p0: *mut ConcurrentMarkingVisitor) {
-    ConcurrentMarkingVisitor::destroy(p0)
-}
+unsafe extern "C" fn concurrent_marking_visitor_vtable_destroy(p0: *mut ConcurrentMarkingVisitor) { (*p0).destroy() }
 
 unsafe extern "C" fn concurrent_marking_visitor_vtable_delete(p0: *mut ConcurrentMarkingVisitor) {
-    ConcurrentMarkingVisitor::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn concurrent_marking_visitor_vtable_register_weak_callback(
@@ -399,7 +399,7 @@ unsafe extern "C" fn concurrent_marking_visitor_vtable_register_weak_callback(
     p1: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p2: *const rt::c_void,
 ) {
-    MarkingVisitorBase::register_weak_callback(p0 as *mut MarkingVisitorBase, p1, p2)
+    Ptr::new(p0 as *mut MarkingVisitorBase).register_weak_callback(p1, Ptr::new(p2))
 }
 
 unsafe extern "C" fn concurrent_marking_visitor_vtable_defer_trace_to_mutator_thread_if_concurrent(
@@ -408,74 +408,80 @@ unsafe extern "C" fn concurrent_marking_visitor_vtable_defer_trace_to_mutator_th
     p2: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
     p3: usize,
 ) -> bool {
-    ConcurrentMarkingVisitor::defer_trace_to_mutator_thread_if_concurrent(p0, p1, p2, p3)
+    (*p0).defer_trace_to_mutator_thread_if_concurrent(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn concurrent_marking_visitor_vtable_is_concurrent(p0: *const ConcurrentMarkingVisitor) -> bool {
-    ConcurrentMarkingVisitor::is_concurrent(p0)
+    (*p0).is_concurrent()
 }
 
 unsafe extern "C" fn concurrent_marking_visitor_vtable_visit(
     p0: *mut ConcurrentMarkingVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
 ) {
-    MarkingVisitorBase::visit(p0 as *mut MarkingVisitorBase, p1, p2)
+    Ptr::new(p0 as *mut MarkingVisitorBase).visit(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn concurrent_marking_visitor_vtable_visit_weak(
     p0: *mut ConcurrentMarkingVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
     p3: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p4: *const rt::c_void,
 ) {
-    MarkingVisitorBase::visit_weak(p0 as *mut MarkingVisitorBase, p1, p2, p3, p4)
+    Ptr::new(p0 as *mut MarkingVisitorBase).visit_weak(Ptr::new(p1), rt::same_bytes(p2), p3, Ptr::new(p4))
 }
 
 unsafe extern "C" fn concurrent_marking_visitor_vtable_visit_ephemeron(
     p0: *mut ConcurrentMarkingVisitor,
     p1: *const rt::c_void,
     p2: *const rt::c_void,
-    p3: TraceDescriptor,
+    p3: rt::Words<u64, u64>,
 ) {
-    MarkingVisitorBase::visit_ephemeron(p0 as *mut MarkingVisitorBase, p1, p2, p3)
+    Ptr::new(p0 as *mut MarkingVisitorBase).visit_ephemeron(Ptr::new(p1), Ptr::new(p2), rt::same_bytes(p3))
 }
 
 unsafe extern "C" fn concurrent_marking_visitor_vtable_visit_weak_container(
     p0: *mut ConcurrentMarkingVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
-    p3: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
+    p3: rt::Words<u64, u64>,
     p4: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p5: *const rt::c_void,
 ) {
-    MarkingVisitorBase::visit_weak_container(p0 as *mut MarkingVisitorBase, p1, p2, p3, p4, p5)
+    Ptr::new(p0 as *mut MarkingVisitorBase).visit_weak_container(
+        Ptr::new(p1),
+        rt::same_bytes(p2),
+        rt::same_bytes(p3),
+        p4,
+        Ptr::new(p5),
+    )
 }
 
 unsafe extern "C" fn concurrent_marking_visitor_vtable_handle_movable_reference(
     p0: *mut ConcurrentMarkingVisitor,
-    p1: *mut *const rt::c_void,
+    p1: *mut Ptr<rt::c_void>,
 ) {
-    MarkingVisitorBase::handle_movable_reference(p0 as *mut MarkingVisitorBase, p1)
+    Ptr::new(p0 as *mut MarkingVisitorBase).handle_movable_reference(Ptr::new(p1))
 }
 
 unsafe extern "C" fn concurrent_marking_visitor_vtable_visit_multiple_uncompressed_member(
     p0: *mut ConcurrentMarkingVisitor,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    MarkingVisitorBase::visit_multiple_uncompressed_member(p0 as *mut MarkingVisitorBase, p1, p2, p3)
+    Ptr::new(p0 as *mut MarkingVisitorBase).visit_multiple_uncompressed_member(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn concurrent_marking_visitor_vtable_visit_multiple_compressed_member(
     p0: *mut ConcurrentMarkingVisitor,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    MarkingVisitorBase::visit_multiple_compressed_member(p0 as *mut MarkingVisitorBase, p1, p2, p3)
+    Ptr::new(p0 as *mut MarkingVisitorBase).visit_multiple_compressed_member(Ptr::new(p1), p2, p3)
 }
 
 pub static CONCURRENT_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<ConcurrentMarkingVisitorVtable>,)> =
@@ -504,44 +510,42 @@ pub static CONCURRENT_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<ConcurrentMa
 pub struct RootMarkingVisitorVtable {
     pub destroy: unsafe extern "C" fn(*mut RootMarkingVisitor),
     pub delete: unsafe extern "C" fn(*mut RootMarkingVisitor),
-    pub visit_root: unsafe extern "C" fn(*mut RootMarkingVisitor, *const rt::c_void, TraceDescriptor, usize),
+    pub visit_root: unsafe extern "C" fn(*mut RootMarkingVisitor, *const rt::c_void, rt::Words<u64, u64>, u64),
     pub visit_weak_root: unsafe extern "C" fn(
         *mut RootMarkingVisitor,
         *const rt::c_void,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
-        usize,
+        u64,
     ),
 }
 
-unsafe extern "C" fn root_marking_visitor_vtable_destroy(p0: *mut RootMarkingVisitor) {
-    RootMarkingVisitor::destroy(p0)
-}
+unsafe extern "C" fn root_marking_visitor_vtable_destroy(p0: *mut RootMarkingVisitor) { (*p0).destroy() }
 
 unsafe extern "C" fn root_marking_visitor_vtable_delete(p0: *mut RootMarkingVisitor) {
-    RootMarkingVisitor::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn root_marking_visitor_vtable_visit_root(
     p0: *mut RootMarkingVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
-    p3: usize,
+    p2: rt::Words<u64, u64>,
+    p3: u64,
 ) {
-    RootMarkingVisitor::visit_root(p0, p1, p2, rt::same_bytes(p3))
+    (*p0).visit_root(Ptr::new(p1), rt::same_bytes(p2), rt::same_bytes(p3))
 }
 
 unsafe extern "C" fn root_marking_visitor_vtable_visit_weak_root(
     p0: *mut RootMarkingVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
     p3: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p4: *const rt::c_void,
-    p5: usize,
+    p5: u64,
 ) {
-    RootMarkingVisitor::visit_weak_root(p0, p1, p2, p3, p4, rt::same_bytes(p5))
+    (*p0).visit_weak_root(Ptr::new(p1), rt::same_bytes(p2), p3, Ptr::new(p4), rt::same_bytes(p5))
 }
 
 pub static ROOT_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<RootMarkingVisitorVtable>,)> =
@@ -558,126 +562,107 @@ pub static ROOT_MARKING_VISITOR_VTABLE: rt::Const<(rt::VTable<RootMarkingVisitor
 
 impl MarkingVisitorBase {
     pub unsafe fn visit_multiple_uncompressed_member(
-        this: *mut Self,
-        start: *const rt::c_void,
+        &self,
+        start: Ptr<rt::c_void>,
         len: usize,
-        get_trace_descriptor: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        get_trace_descriptor: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ) {
-        let mut it = start as *const i8;
+        let mut it = start.cast::<i8>();
         let end = it.add(len.wrapping_mul(SIZE_OF_UNCOMPRESSED_MEMBER));
         while it < end {
             'next: {
-                let current = it as *const RawPointer;
-                let object = RawPointer::load_atomic(current);
+                let current = it.cast::<RawPointer>();
+                let object = current.load_atomic();
                 if object.is_null() {
                     break 'next;
                 }
-                MarkingStateBase::mark_and_push_void(
-                    (*this).marking_state as *mut MarkingStateBase,
-                    object,
-                    rt::known(get_trace_descriptor)(object),
-                );
+                self.marking_state
+                    .mark_and_push_void(object, rt::same_bytes(rt::known(get_trace_descriptor)(object.raw())));
             }
             it = it.add(SIZE_OF_UNCOMPRESSED_MEMBER);
         }
     }
 
     pub unsafe fn visit_multiple_compressed_member(
-        this: *mut Self,
-        start: *const rt::c_void,
+        &self,
+        start: Ptr<rt::c_void>,
         len: usize,
-        get_trace_descriptor: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        get_trace_descriptor: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ) {
-        let mut it = start as *const i8;
+        let mut it = start.cast::<i8>();
         let end = it.add(len.wrapping_mul(SIZEOF_COMPRESSED_MEMBER));
         while it < end {
             'next: {
-                let current = it as *const CompressedPointer;
-                let object = CompressedPointer::load_atomic(current);
+                let current = it.cast::<CompressedPointer>();
+                let object = current.load_atomic();
                 if object.is_null() {
                     break 'next;
                 }
-                MarkingStateBase::mark_and_push_void(
-                    (*this).marking_state as *mut MarkingStateBase,
-                    object,
-                    rt::known(get_trace_descriptor)(object),
-                );
+                self.marking_state
+                    .mark_and_push_void(object, rt::same_bytes(rt::known(get_trace_descriptor)(object.raw())));
             }
             it = it.add(SIZEOF_COMPRESSED_MEMBER);
         }
     }
 
     pub unsafe fn visit_weak(
-        this: *mut Self,
-        object: *const rt::c_void,
+        &self,
+        object: Ptr<rt::c_void>,
         desc: TraceDescriptor,
         weak_callback: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
-        weak_member: *const rt::c_void,
+        weak_member: Ptr<rt::c_void>,
     ) {
-        BasicMarkingState::register_weak_reference_if_needed(
-            (*this).marking_state,
-            object,
-            desc,
-            weak_callback,
-            weak_member,
-        );
+        self.marking_state.register_weak_reference_if_needed(object, desc, weak_callback, weak_member);
     }
 
     pub unsafe fn visit_weak_container(
-        this: *mut Self,
-        object: *const rt::c_void,
+        &self,
+        object: Ptr<rt::c_void>,
         strong_desc: TraceDescriptor,
         weak_desc: TraceDescriptor,
         callback: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
-        data: *const rt::c_void,
+        data: Ptr<rt::c_void>,
     ) {
-        BasicMarkingState::process_weak_container((*this).marking_state, object, weak_desc, callback, data);
+        self.marking_state.process_weak_container(object, weak_desc, callback, data);
     }
 
     pub unsafe fn register_weak_callback(
-        this: *mut Self,
+        &self,
         callback: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
-        object: *const rt::c_void,
+        object: Ptr<rt::c_void>,
     ) {
-        BasicMarkingState::register_weak_custom_callback((*this).marking_state, callback, object);
+        self.marking_state.register_weak_custom_callback(callback, object);
     }
 }
 
 impl RootMarkingVisitor {
     pub unsafe fn visit_weak_root(
-        this: *mut Self,
-        object: *const rt::c_void,
+        &self,
+        object: Ptr<rt::c_void>,
         desc: TraceDescriptor,
         weak_callback: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
-        weak_root: *const rt::c_void,
+        weak_root: Ptr<rt::c_void>,
         p5: SourceLocation,
     ) {
-        MutatorMarkingState::invoke_weak_roots_callback_if_needed(
-            (*this).mutator_marking_state,
-            object,
-            desc,
-            weak_callback,
-            weak_root,
-        );
+        self.mutator_marking_state.invoke_weak_roots_callback_if_needed(object, desc, weak_callback, weak_root);
     }
 }
 
 impl ConcurrentMarkingVisitor {
     pub unsafe fn defer_trace_to_mutator_thread_if_concurrent(
-        this: *mut Self,
-        parameter: *const rt::c_void,
+        &self,
+        parameter: Ptr<rt::c_void>,
         callback: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
         deferred_size: usize,
     ) -> bool {
-        WorklistLocal::push(
-            BasicMarkingState::concurrent_marking_bailout_worklist((*this).base.marking_state),
-            ConcurrentMarkingBailoutItem { parameter, callback, bailedout_size: deferred_size },
-        );
-        ConcurrentMarkingState::account_deferred_marked_bytes(
-            (*this).base.marking_state as *mut ConcurrentMarkingState,
-            BasePage::from_payload_mut(parameter as *mut rt::c_void),
-            deferred_size,
-        );
+        self.marking_state.concurrent_marking_bailout_worklist().push(ConcurrentMarkingBailoutItem {
+            parameter,
+            callback,
+            bailedout_size: deferred_size,
+        });
+        self.marking_state
+            .cast::<ConcurrentMarkingState>()
+            .account_deferred_marked_bytes(BasePage::from_payload_mut(parameter), deferred_size);
         true
     }
 }

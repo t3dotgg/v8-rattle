@@ -5,17 +5,14 @@
 //
 // From src/objects/property-descriptor.cc, src/objects/property-descriptor.h
 
-use std::ptr;
 use crate::instance_types;
-use crate::include::v8_maybe::{Maybe, New, just};
+use crate::include::v8_maybe::{New, just};
 use crate::src::base::logging::{check, dcheck};
 use crate::src::common::globals::{AllocationType, NewJSObjectType, ShouldThrow};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, Handle, indirect_handle};
+use crate::src::handles::handles::{DirectHandle, Handle, Handle_2, indirect_handle};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle, NULL_MAYBE_HANDLE};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
 use crate::src::init::bootstrapper::Bootstrapper;
 use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::Context;
@@ -39,6 +36,7 @@ use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
 use crate::src::objects::union::{JSAny, UnionStringFunctionTemplateInfo};
 use crate::src::roots::roots::ReadOnlyRoots;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -58,37 +56,49 @@ impl PropertyDescriptor {
     pub unsafe fn enumerable_bit(&self) -> bool { rt::bits_get(&raw const self.bits, 0, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set_enumerable_bits(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 0, 1, value as u8) }
+    pub unsafe fn set_enumerable_bits(&self, value: bool) {
+        rt::bits_set((&raw const self.bits).cast_mut(), 0, 1, value as u8)
+    }
 
     #[inline(always)]
     pub unsafe fn has_enumerable_bit(&self) -> bool { rt::bits_get(&raw const self.bits, 1, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set_has_enumerable(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 1, 1, value as u8) }
+    pub unsafe fn set_has_enumerable(&self, value: bool) {
+        rt::bits_set((&raw const self.bits).cast_mut(), 1, 1, value as u8)
+    }
 
     #[inline(always)]
     pub unsafe fn configurable_bit(&self) -> bool { rt::bits_get(&raw const self.bits, 2, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set_configurable_bits(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 2, 1, value as u8) }
+    pub unsafe fn set_configurable_bits(&self, value: bool) {
+        rt::bits_set((&raw const self.bits).cast_mut(), 2, 1, value as u8)
+    }
 
     #[inline(always)]
     pub unsafe fn has_configurable_bit(&self) -> bool { rt::bits_get(&raw const self.bits, 3, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set_has_configurable(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 3, 1, value as u8) }
+    pub unsafe fn set_has_configurable(&self, value: bool) {
+        rt::bits_set((&raw const self.bits).cast_mut(), 3, 1, value as u8)
+    }
 
     #[inline(always)]
     pub unsafe fn writable_bit(&self) -> bool { rt::bits_get(&raw const self.bits, 4, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set_writable_bits(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 4, 1, value as u8) }
+    pub unsafe fn set_writable_bits(&self, value: bool) {
+        rt::bits_set((&raw const self.bits).cast_mut(), 4, 1, value as u8)
+    }
 
     #[inline(always)]
     pub unsafe fn has_writable_bit(&self) -> bool { rt::bits_get(&raw const self.bits, 5, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set_has_writable(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 5, 1, value as u8) }
+    pub unsafe fn set_has_writable(&self, value: bool) {
+        rt::bits_set((&raw const self.bits).cast_mut(), 5, 1, value as u8)
+    }
 }
 
 impl PropertyDescriptor {
@@ -99,126 +109,134 @@ impl PropertyDescriptor {
 
     /// ES6 6.2.4.1
     #[inline]
-    pub unsafe fn is_accessor_descriptor(desc: *mut Self) -> bool { Self::has_get(desc) || Self::has_set(desc) }
+    pub unsafe fn is_accessor_descriptor(desc: Ptr<Self>) -> bool { desc.has_get() || desc.has_set() }
 
     /// ES6 6.2.4.2
     #[inline]
-    pub unsafe fn is_data_descriptor(desc: *mut Self) -> bool { Self::has_value(desc) || Self::has_writable(desc) }
+    pub unsafe fn is_data_descriptor(desc: Ptr<Self>) -> bool { desc.has_value() || desc.has_writable() }
 
     /// ES6 6.2.4.3
     #[inline]
-    pub unsafe fn is_generic_descriptor(desc: *mut Self) -> bool {
+    pub unsafe fn is_generic_descriptor(desc: Ptr<Self>) -> bool {
         !Self::is_accessor_descriptor(desc) && !Self::is_data_descriptor(desc)
     }
 
     #[inline]
-    pub unsafe fn is_empty(this: *const Self) -> bool {
-        !Self::has_enumerable(this)
-            && !Self::has_configurable(this)
-            && !Self::has_writable(this)
-            && !Self::has_value(this)
-            && !Self::has_get(this)
-            && !Self::has_set(this)
+    pub unsafe fn is_empty(&self) -> bool {
+        !self.has_enumerable()
+            && !self.has_configurable()
+            && !self.has_writable()
+            && !self.has_value()
+            && !self.has_get()
+            && !self.has_set()
     }
 
     #[inline]
-    pub unsafe fn is_regular_accessor_property(this: *const Self) -> bool {
-        Self::has_configurable(this)
-            && Self::has_enumerable(this)
-            && !Self::has_value(this)
-            && !Self::has_writable(this)
-            && Self::has_get(this)
-            && Self::has_set(this)
+    pub unsafe fn is_regular_accessor_property(&self) -> bool {
+        self.has_configurable()
+            && self.has_enumerable()
+            && !self.has_value()
+            && !self.has_writable()
+            && self.has_get()
+            && self.has_set()
     }
 
     #[inline]
-    pub unsafe fn is_regular_data_property(this: *const Self) -> bool {
-        Self::has_configurable(this)
-            && Self::has_enumerable(this)
-            && Self::has_value(this)
-            && Self::has_writable(this)
-            && !Self::has_get(this)
-            && !Self::has_set(this)
+    pub unsafe fn is_regular_data_property(&self) -> bool {
+        self.has_configurable()
+            && self.has_enumerable()
+            && self.has_value()
+            && self.has_writable()
+            && !self.has_get()
+            && !self.has_set()
     }
 
     #[inline]
-    pub unsafe fn enumerable(this: *const Self) -> bool { (*this).enumerable_bit() }
+    pub unsafe fn enumerable(&self) -> bool { self.enumerable_bit() }
 
     #[inline]
-    pub unsafe fn set_enumerable(this: *mut Self, enumerable: bool) {
-        (*this).set_enumerable_bits(enumerable);
-        (*this).set_has_enumerable(true);
+    pub unsafe fn set_enumerable(&self, enumerable: bool) {
+        self.set_enumerable_bits(enumerable);
+        self.set_has_enumerable(true);
     }
 
     #[inline]
-    pub unsafe fn has_enumerable(this: *const Self) -> bool { (*this).has_enumerable_bit() }
+    pub unsafe fn has_enumerable(&self) -> bool { self.has_enumerable_bit() }
 
     #[inline]
-    pub unsafe fn configurable(this: *const Self) -> bool { (*this).configurable_bit() }
+    pub unsafe fn configurable(&self) -> bool { self.configurable_bit() }
 
     #[inline]
-    pub unsafe fn set_configurable(this: *mut Self, configurable: bool) {
-        (*this).set_configurable_bits(configurable);
-        (*this).set_has_configurable(true);
+    pub unsafe fn set_configurable(&self, configurable: bool) {
+        self.set_configurable_bits(configurable);
+        self.set_has_configurable(true);
     }
 
     #[inline]
-    pub unsafe fn has_configurable(this: *const Self) -> bool { (*this).has_configurable_bit() }
+    pub unsafe fn has_configurable(&self) -> bool { self.has_configurable_bit() }
 
     #[inline]
-    pub unsafe fn value(this: *const Self) -> Handle<JSAny> { (*this).value }
+    pub unsafe fn value(&self) -> Handle<JSAny> { self.value }
 
     #[inline]
-    pub unsafe fn set_value(this: *mut Self, value: DirectHandle<JSAny>) { (*this).value = indirect_handle(value); }
-
-    #[inline]
-    pub unsafe fn has_value(this: *const Self) -> bool { !(*this).value.base.is_null() }
-
-    #[inline]
-    pub unsafe fn writable(this: *const Self) -> bool { (*this).writable_bit() }
-
-    #[inline]
-    pub unsafe fn set_writable(this: *mut Self, writable: bool) {
-        (*this).set_writable_bits(writable);
-        (*this).set_has_writable(true);
+    pub unsafe fn set_value(&self, value: DirectHandle<JSAny, Handle<JSAny>>) {
+        self.m().value = indirect_handle(value);
     }
 
     #[inline]
-    pub unsafe fn has_writable(this: *const Self) -> bool { (*this).has_writable_bit() }
+    pub unsafe fn has_value(&self) -> bool { !self.value.is_null() }
 
     #[inline]
-    pub unsafe fn get(this: *const Self) -> Handle<UnionStringFunctionTemplateInfo> { (*this).get }
+    pub unsafe fn writable(&self) -> bool { self.writable_bit() }
 
     #[inline]
-    pub unsafe fn set_get(this: *mut Self, get: DirectHandle<UnionStringFunctionTemplateInfo>) {
-        (*this).get = indirect_handle(get);
+    pub unsafe fn set_writable(&self, writable: bool) {
+        self.set_writable_bits(writable);
+        self.set_has_writable(true);
     }
 
     #[inline]
-    pub unsafe fn has_get(this: *const Self) -> bool { !(*this).get.base.is_null() }
+    pub unsafe fn has_writable(&self) -> bool { self.has_writable_bit() }
 
     #[inline]
-    pub unsafe fn set(this: *const Self) -> Handle<UnionStringFunctionTemplateInfo> { (*this).set }
+    pub unsafe fn get(&self) -> Handle<UnionStringFunctionTemplateInfo> { self.get }
 
     #[inline]
-    pub unsafe fn set_set(this: *mut Self, set: DirectHandle<UnionStringFunctionTemplateInfo>) {
-        (*this).set = indirect_handle(set);
+    pub unsafe fn set_get(
+        &self,
+        get: DirectHandle<UnionStringFunctionTemplateInfo, Handle<UnionStringFunctionTemplateInfo>>,
+    ) {
+        self.m().get = indirect_handle(get);
     }
 
     #[inline]
-    pub unsafe fn has_set(this: *const Self) -> bool { !(*this).set.base.is_null() }
+    pub unsafe fn has_get(&self) -> bool { !self.get.is_null() }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> DirectHandle<JSAny> { DirectHandle::from_handle((*this).name) }
+    pub unsafe fn set(&self) -> Handle<UnionStringFunctionTemplateInfo> { self.set }
 
     #[inline]
-    pub unsafe fn set_name(this: *mut Self, name: DirectHandle<JSAny>) { (*this).name = indirect_handle(name); }
+    pub unsafe fn set_set(
+        &self,
+        set: DirectHandle<UnionStringFunctionTemplateInfo, Handle<UnionStringFunctionTemplateInfo>>,
+    ) {
+        self.m().set = indirect_handle(set);
+    }
 
     #[inline]
-    pub unsafe fn to_attributes(this: *mut Self) -> PropertyAttributes {
-        (if Self::has_enumerable(this) && !Self::enumerable(this) { DONT_ENUM } else { NONE })
-            | if Self::has_configurable(this) && !Self::configurable(this) { DONT_DELETE } else { NONE }
-            | if Self::has_writable(this) && !Self::writable(this) { READ_ONLY } else { NONE }
+    pub unsafe fn has_set(&self) -> bool { !self.set.is_null() }
+
+    #[inline]
+    pub unsafe fn name(&self) -> DirectHandle<JSAny, Handle<JSAny>> { DirectHandle::from_handle(self.name) }
+
+    #[inline]
+    pub unsafe fn set_name(&self, name: DirectHandle<JSAny, Handle<JSAny>>) { self.m().name = indirect_handle(name); }
+
+    #[inline]
+    pub unsafe fn to_attributes(&self) -> PropertyAttributes {
+        (if self.has_enumerable() && !self.enumerable() { DONT_ENUM } else { NONE })
+            | if self.has_configurable() && !self.configurable() { DONT_DELETE } else { NONE }
+            | if self.has_writable() && !self.writable() { READ_ONLY } else { NONE }
     }
 }
 
@@ -228,17 +246,17 @@ rt::forward!(PropertyDescriptor as New: new() -> Self = Self::new);
 /// "enumerable", other properties are handled the same way.
 /// Returns false if an exception was thrown.
 pub unsafe fn get_property_if_present(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     receiver: DirectHandle<JSReceiver>,
     name: DirectHandle<String>,
-    value: *mut Handle<JSAny>,
+    value: Ptr<Handle<JSAny>>,
 ) -> bool {
     rt::local!(
         it = LookupIterator::construct_with_lookup_start_object(
             isolate,
-            DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
-            DirectHandle::<Name>::from_direct_handle(name),
-            DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
+            DirectHandle::from_direct_handle_js_receiver(receiver),
+            DirectHandle::from_direct_handle(name),
+            DirectHandle::from_direct_handle_js_receiver(receiver),
             LookupIteratorConfiguration::DEFAULT
         )
     );
@@ -249,10 +267,10 @@ pub unsafe fn get_property_if_present(
         return false;
     }
     // 6. If hasEnumerable is true, then
-    if Maybe::from_just(&raw const has_property) == true {
+    if has_property.from_just() == true {
         // 6a. Let enum be ToBoolean(Get(Obj, "enumerable")).
         // 6b. ReturnIfAbrupt(enum).
-        if !cast::<JSAny, Object, _, MaybeHandle<JSAny>>(Object::get_property(it, false)).to_handle(value) {
+        if !cast::<JSAny, Object, _, MaybeHandle<JSAny>>(Object::get_property(it, false)).to_handle_2(value) {
             return false;
         }
     }
@@ -272,22 +290,23 @@ pub unsafe fn to_property_descriptor_fast_path(
     let cage = object & CAGE;
     let map = object_at(object, 0);
     if word(map, TYPE_AND_BITS) & 0xffff != instance_types::JS_OBJECT_TYPE as u32
-        || Map::is_access_check_needed((map - TAG) as *const Map)
+        || Map::is_access_check_needed_raw((map - TAG) as *const Map)
     {
         return false;
     }
-    let context = rt::bit_cast::<_, usize>(Isolate::raw_native_context(isolate)).wrapping_sub(TAG) as *const Context;
+    let context =
+        rt::bit_cast::<_, usize>(Isolate::raw_native_context_raw(isolate)).wrapping_sub(TAG) as *const Context;
     let prototype = word(map, PROTOTYPE);
-    if prototype != rt::bit_cast::<_, usize>(Context::initial_object_prototype(context)) as u32 {
+    if prototype != rt::bit_cast::<_, usize>(Context::initial_object_prototype_raw(context)) as u32 {
         return false;
     }
     // During bootstrapping, the object_function_prototype_map hasn't been
     // set up yet.
-    if Bootstrapper::is_active(Isolate::bootstrapper(isolate)) {
+    if Bootstrapper::is_active_raw(Isolate::bootstrapper_raw(isolate)) {
         return false;
     }
     if word(cage.wrapping_add(prototype as usize), 0)
-        != rt::bit_cast::<_, usize>(Context::object_function_prototype_map(context)) as u32
+        != rt::bit_cast::<_, usize>(Context::object_function_prototype_map_raw(context)) as u32
     {
         return false;
     }
@@ -326,7 +345,7 @@ pub unsafe fn to_property_descriptor_fast_path(
             value = cage.wrapping_add(word(storage, (details.field_offset() as usize).wrapping_mul(4)) as usize);
         } else {
             // A new number, and everything may have moved.
-            value = object_of(JSObject::fast_property_at(
+            value = object_of(JSObject::fast_property_at_raw(
                 isolate,
                 rt::bit_cast(obj),
                 details.representation(),
@@ -353,18 +372,17 @@ pub unsafe fn to_property_descriptor_fast_path(
                         .contains(&(word(object_at(value, 0), TYPE_AND_BITS) & 0xffff)),
                 c"Is<JSAny>(value)"
             );
-            value_handle =
-                rt::bit_cast(Handle::<Object>::with_object_object(rt::bit_cast::<usize, TaggedObject>(value), isolate));
+            value_handle = rt::bit_cast(Handle::<Object>::new_raw(rt::bit_cast::<usize, TaggedObject>(value), isolate));
         } else if key == crate::static_roots::writable_string {
             set_flag(WRITABLE, truth(value, isolate));
         } else if key == crate::static_roots::get_string || key == crate::static_roots::set_string {
             // Bail out to slow path to throw an exception if necessary.
-            if value & TAG == 0 || !Map::is_callable((object_at(value, 0) - TAG) as *const Map) {
+            if value & TAG == 0 || !Map::is_callable_raw((object_at(value, 0) - TAG) as *const Map) {
                 is_simple = false;
                 break;
             }
             let handle: usize =
-                rt::bit_cast(Handle::<Object>::with_object_object(rt::bit_cast::<usize, TaggedObject>(value), isolate));
+                rt::bit_cast(Handle::<Object>::new_raw(rt::bit_cast::<usize, TaggedObject>(value), isolate));
             if key == crate::static_roots::get_string {
                 get = handle;
             } else {
@@ -385,171 +403,151 @@ pub unsafe fn to_property_descriptor_fast_path(
 }
 
 pub unsafe fn create_data_property(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     object: DirectHandle<JSObject>,
-    name: Handle<String>,
-    value: DirectHandle<Object>,
+    name: Handle_2<String>,
+    value: DirectHandle<Object, Handle<Object>>,
 ) {
     let result = JSObject::create_data_property(
         isolate,
         object,
         {
-            rt::local!(v = PropertyKey::construct_handle(isolate, cast::<Name, String, _, Handle<Name>>(name)));
+            rt::local!(v = PropertyKey::construct_handle(isolate, cast::<Name, String, _, _>(name)));
             *v
         },
         value,
         just(ShouldThrow::DontThrow),
     );
-    check!(result.is_just() && Maybe::from_just(&raw const result), c"result.IsJust() && result.FromJust()");
+    check!(result.is_just() && result.from_just(), c"result.IsJust() && result.FromJust()");
 }
 
 impl PropertyDescriptor {
     /// ES6 6.2.4.4
     /// ES6 6.2.4.4 "FromPropertyDescriptor"
-    pub unsafe fn to_object(this: *mut Self, isolate: *mut Isolate) -> DirectHandle<JSObject> {
-        rt::dcheck!(!(Self::is_accessor_descriptor(this) && Self::is_data_descriptor(this)));
-        let factory = Isolate::factory(isolate);
-        if Self::is_regular_accessor_property(this) {
+    pub unsafe fn to_object(&self, isolate: Ptr<Isolate>) -> DirectHandle<JSObject> {
+        rt::dcheck!(!(Self::is_accessor_descriptor(self.p()) && Self::is_data_descriptor(self.p())));
+        let factory = isolate.factory();
+        if self.is_regular_accessor_property() {
             // Fast case for regular accessor properties.
-            let result = DirectHandle::from_handle(Factory::new_js_object_from_map(
-                factory,
-                DirectHandle::from_handle(Isolate::accessor_property_descriptor_map(isolate)),
+            let result = <DirectHandle<JSObject>>::from_handle(factory.new_js_object_from_map(
+                DirectHandle::from_handle(isolate.accessor_property_descriptor_map()),
                 AllocationType::Young,
                 MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
                 NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
             ));
-            JSObject::in_object_property_put_at_offset(
-                result.arrow().arrow().arrow(),
+            result.in_object_property_put_at_offset(
                 JSAccessorPropertyDescriptor::GET_OFFSET as i32,
-                Self::get(this).deref_2().base,
+                self.get().deref().base,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            JSObject::in_object_property_put_at_offset(
-                result.arrow().arrow().arrow(),
+            result.in_object_property_put_at_offset(
                 JSAccessorPropertyDescriptor::SET_OFFSET as i32,
-                Self::set(this).deref_2().base,
+                self.set().deref().base,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            JSObject::in_object_property_put_at_offset(
-                result.arrow().arrow().arrow(),
+            result.in_object_property_put_at_offset(
                 JSAccessorPropertyDescriptor::ENUMERABLE_OFFSET as i32,
                 TaggedObject::from_tagged_impl(
-                    ReadOnlyRoots::from_isolate(isolate).boolean_value(Self::enumerable(this)).base.base.base,
+                    ReadOnlyRoots::from_isolate(isolate).boolean_value(self.enumerable()).base.base.base,
                 ),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            JSObject::in_object_property_put_at_offset(
-                result.arrow().arrow().arrow(),
+            result.in_object_property_put_at_offset(
                 JSAccessorPropertyDescriptor::CONFIGURABLE_OFFSET as i32,
                 TaggedObject::from_tagged_impl(
-                    ReadOnlyRoots::from_isolate(isolate).boolean_value(Self::configurable(this)).base.base.base,
+                    ReadOnlyRoots::from_isolate(isolate).boolean_value(self.configurable()).base.base.base,
                 ),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             return result;
         }
-        if Self::is_regular_data_property(this) {
+        if self.is_regular_data_property() {
             // Fast case for regular data properties.
-            let result = DirectHandle::from_handle(Factory::new_js_object_from_map(
-                factory,
-                DirectHandle::from_handle(Isolate::data_property_descriptor_map(isolate)),
+            let result = <DirectHandle<JSObject>>::from_handle(factory.new_js_object_from_map(
+                DirectHandle::from_handle(isolate.data_property_descriptor_map()),
                 AllocationType::Young,
                 MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
                 NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
             ));
-            JSObject::in_object_property_put_at_offset(
-                result.arrow().arrow().arrow(),
+            result.in_object_property_put_at_offset(
                 JSDataPropertyDescriptor::VALUE_OFFSET as i32,
-                Self::value(this).deref_2().base,
+                self.value().deref().base,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            JSObject::in_object_property_put_at_offset(
-                result.arrow().arrow().arrow(),
+            result.in_object_property_put_at_offset(
                 JSDataPropertyDescriptor::WRITABLE_OFFSET as i32,
                 TaggedObject::from_tagged_impl(
-                    ReadOnlyRoots::from_isolate(isolate).boolean_value(Self::writable(this)).base.base.base,
+                    ReadOnlyRoots::from_isolate(isolate).boolean_value(self.writable()).base.base.base,
                 ),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            JSObject::in_object_property_put_at_offset(
-                result.arrow().arrow().arrow(),
+            result.in_object_property_put_at_offset(
                 JSDataPropertyDescriptor::ENUMERABLE_OFFSET as i32,
                 TaggedObject::from_tagged_impl(
-                    ReadOnlyRoots::from_isolate(isolate).boolean_value(Self::enumerable(this)).base.base.base,
+                    ReadOnlyRoots::from_isolate(isolate).boolean_value(self.enumerable()).base.base.base,
                 ),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            JSObject::in_object_property_put_at_offset(
-                result.arrow().arrow().arrow(),
+            result.in_object_property_put_at_offset(
                 JSDataPropertyDescriptor::CONFIGURABLE_OFFSET as i32,
                 TaggedObject::from_tagged_impl(
-                    ReadOnlyRoots::from_isolate(isolate).boolean_value(Self::configurable(this)).base.base.base,
+                    ReadOnlyRoots::from_isolate(isolate).boolean_value(self.configurable()).base.base.base,
                 ),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             return result;
         }
-        let result = DirectHandle::from_handle(Factory::new_js_object(
-            factory,
-            DirectHandle::from_handle(Isolate::object_function(isolate)),
+        let result = <DirectHandle<JSObject>>::from_handle(factory.new_js_object(
+            DirectHandle::from_handle(isolate.object_function()),
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        if Self::has_value(this) {
+        if self.has_value() {
             create_data_property(
                 isolate,
                 result,
-                Handle::from_handle(FactoryBase::<Factory>::value_string(factory as *mut FactoryBase<Factory>)),
-                DirectHandle::from_handle_js_any(Self::value(this)),
+                Handle_2::from_handle(factory.value_string()),
+                DirectHandle::from_handle_js_any(self.value()),
             );
         }
-        if Self::has_writable(this) {
+        if self.has_writable() {
             create_data_property(
                 isolate,
                 result,
-                Handle::from_handle(FactoryBase::writable_string::<Isolate>(factory as *mut FactoryBase<Factory>)),
-                DirectHandle::<Object>::from_handle_boolean(FactoryBase::to_boolean(
-                    factory as *mut FactoryBase<Factory>,
-                    Self::writable(this),
-                )),
+                Handle_2::from_handle(factory.writable_string()),
+                DirectHandle::<Object, Handle<Object>>::from_handle_boolean(factory.to_boolean(self.writable())),
             );
         }
-        if Self::has_get(this) {
+        if self.has_get() {
             create_data_property(
                 isolate,
                 result,
-                Handle::from_handle(FactoryBase::<Factory>::get_string(factory as *mut FactoryBase<Factory>)),
-                DirectHandle::<Object>::from_handle_smi_union_2(Self::get(this)),
+                Handle_2::from_handle(factory.get_string()),
+                DirectHandle::<Object, Handle<Object>>::from_handle_smi_union_2(self.get()),
             );
         }
-        if Self::has_set(this) {
+        if self.has_set() {
             create_data_property(
                 isolate,
                 result,
-                Handle::from_handle(FactoryBase::<Factory>::set_string_2(factory as *mut FactoryBase<Factory>)),
-                DirectHandle::<Object>::from_handle_smi_union_2(Self::set(this)),
+                Handle_2::from_handle(factory.set_string_2()),
+                DirectHandle::<Object, Handle<Object>>::from_handle_smi_union_2(self.set()),
             );
         }
-        if Self::has_enumerable(this) {
+        if self.has_enumerable() {
             create_data_property(
                 isolate,
                 result,
-                Handle::from_handle(FactoryBase::enumerable_string::<Isolate>(factory as *mut FactoryBase<Factory>)),
-                DirectHandle::<Object>::from_handle_boolean(FactoryBase::to_boolean(
-                    factory as *mut FactoryBase<Factory>,
-                    Self::enumerable(this),
-                )),
+                Handle_2::from_handle(factory.enumerable_string()),
+                DirectHandle::<Object, Handle<Object>>::from_handle_boolean(factory.to_boolean(self.enumerable())),
             );
         }
-        if Self::has_configurable(this) {
+        if self.has_configurable() {
             create_data_property(
                 isolate,
                 result,
-                Handle::from_handle(FactoryBase::configurable_string::<Isolate>(factory as *mut FactoryBase<Factory>)),
-                DirectHandle::<Object>::from_handle_boolean(FactoryBase::to_boolean(
-                    factory as *mut FactoryBase<Factory>,
-                    Self::configurable(this),
-                )),
+                Handle_2::from_handle(factory.configurable_string()),
+                DirectHandle::<Object, Handle<Object>>::from_handle_boolean(factory.to_boolean(self.configurable())),
             );
         }
         result
@@ -558,31 +556,28 @@ impl PropertyDescriptor {
     /// ES6 6.2.4.5
     /// ES6 6.2.4.5
     /// Returns false in case of exception.
-    pub unsafe fn to_property_descriptor(isolate: *mut Isolate, obj: Handle<JSAny>, desc: *mut Self) -> bool {
+    pub unsafe fn to_property_descriptor(isolate: Ptr<Isolate>, obj: Handle<JSAny>, desc: Ptr<Self>) -> bool {
         // 1. ReturnIfAbrupt(Obj).
         // 2. If Type(Obj) is not Object, throw a TypeError exception.
-        if !is_js_receiver(obj.deref_2().base) {
-            Isolate::throw(
-                isolate,
+        if !is_js_receiver(obj.deref().base) {
+            isolate.throw(
                 TaggedObject::from_tagged_impl(
-                    Factory::new_type_error_with_args_js_any_handle(
-                        Isolate::factory(isolate),
-                        MessageTemplate::PropertyDescObject,
-                        obj,
-                    )
-                    .deref()
-                    .base
-                    .base,
+                    isolate
+                        .factory()
+                        .new_type_error_with_args_js_any_handle(MessageTemplate::PropertyDescObject, obj)
+                        .deref()
+                        .base
+                        .base,
                 ),
-                ptr::null_mut(),
+                Ptr::null(),
                 false,
             );
             return false;
         }
         // 3. Let desc be a new Property Descriptor that initially has no fields.
-        rt::dcheck!(Self::is_empty(desc));
-        let receiver = DirectHandle::from_handle(cast::<JSReceiver, JSAny, _, Handle<JSReceiver>>(obj));
-        if to_property_descriptor_fast_path(isolate, receiver, desc) {
+        rt::dcheck!(desc.is_empty());
+        let receiver = <DirectHandle<JSReceiver>>::from_handle(cast::<JSReceiver, JSAny, _, Handle_2<JSReceiver>>(obj));
+        if to_property_descriptor_fast_path(isolate.raw(), receiver, desc.raw()) {
             return true;
         }
         // enumerable?
@@ -591,17 +586,14 @@ impl PropertyDescriptor {
         if !get_property_if_present(
             isolate,
             receiver,
-            DirectHandle::from_handle_internalized_string(FactoryBase::enumerable_string::<Isolate>(Isolate::factory(
-                isolate,
-            )
-                as *mut FactoryBase<Factory>)),
-            &raw mut enumerable,
+            DirectHandle::from_handle_internalized_string(isolate.factory().enumerable_string()),
+            enumerable.p(),
         ) {
             return false;
         }
         // 6c. Set the [[Enumerable]] field of desc to enum.
-        if !enumerable.base.is_null() {
-            Self::set_enumerable(desc, Object::boolean_value(enumerable.deref_2().base, isolate));
+        if !enumerable.is_null() {
+            desc.set_enumerable(Object::boolean_value(enumerable.deref().base, isolate));
         }
         // configurable?
         let mut configurable = Handle::<JSAny>::new();
@@ -609,16 +601,14 @@ impl PropertyDescriptor {
         if !get_property_if_present(
             isolate,
             receiver,
-            DirectHandle::from_handle_internalized_string(FactoryBase::configurable_string::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            )),
-            &raw mut configurable,
+            DirectHandle::from_handle_internalized_string(isolate.factory().configurable_string()),
+            configurable.p(),
         ) {
             return false;
         }
         // 9c. Set the [[Configurable]] field of desc to conf.
-        if !configurable.base.is_null() {
-            Self::set_configurable(desc, Object::boolean_value(configurable.deref_2().base, isolate));
+        if !configurable.is_null() {
+            desc.set_configurable(Object::boolean_value(configurable.deref().base, isolate));
         }
         // value?
         let mut value = Handle::<JSAny>::new();
@@ -626,16 +616,14 @@ impl PropertyDescriptor {
         if !get_property_if_present(
             isolate,
             receiver,
-            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::value_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            )),
-            &raw mut value,
+            DirectHandle::from_handle_internalized_string(isolate.factory().value_string()),
+            value.p(),
         ) {
             return false;
         }
         // 12c. Set the [[Value]] field of desc to value.
-        if !value.base.is_null() {
-            Self::set_value(desc, DirectHandle::from_handle(value));
+        if !value.is_null() {
+            desc.set_value(DirectHandle::from_handle(value));
         }
         // writable?
         let mut writable = Handle::<JSAny>::new();
@@ -643,17 +631,14 @@ impl PropertyDescriptor {
         if !get_property_if_present(
             isolate,
             receiver,
-            DirectHandle::from_handle_internalized_string(FactoryBase::writable_string::<Isolate>(Isolate::factory(
-                isolate,
-            )
-                as *mut FactoryBase<Factory>)),
-            &raw mut writable,
+            DirectHandle::from_handle_internalized_string(isolate.factory().writable_string()),
+            writable.p(),
         ) {
             return false;
         }
         // 15c. Set the [[Writable]] field of desc to writable.
-        if !writable.base.is_null() {
-            Self::set_writable(desc, Object::boolean_value(writable.deref_2().base, isolate));
+        if !writable.is_null() {
+            desc.set_writable(Object::boolean_value(writable.deref().base, isolate));
         }
         // getter?
         let mut getter = Handle::<JSAny>::new();
@@ -661,36 +646,31 @@ impl PropertyDescriptor {
         if !get_property_if_present(
             isolate,
             receiver,
-            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::get_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            )),
-            &raw mut getter,
+            DirectHandle::from_handle_internalized_string(isolate.factory().get_string()),
+            getter.p(),
         ) {
             return false;
         }
-        if !getter.base.is_null() {
+        if !getter.is_null() {
             // 18c. If IsCallable(getter) is false and getter is not undefined,
             // throw a type_error exception.
-            if !is_callable(getter.deref_2().base) && !is_undefined_object(getter.deref_2().base) {
-                Isolate::throw(
-                    isolate,
+            if !is_callable(getter.deref().base) && !is_undefined_object(getter.deref().base) {
+                isolate.throw(
                     TaggedObject::from_tagged_impl(
-                        Factory::new_type_error_with_args_js_any_handle(
-                            Isolate::factory(isolate),
-                            MessageTemplate::ObjectGetterCallable,
-                            getter,
-                        )
-                        .deref()
-                        .base
-                        .base,
+                        isolate
+                            .factory()
+                            .new_type_error_with_args_js_any_handle(MessageTemplate::ObjectGetterCallable, getter)
+                            .deref()
+                            .base
+                            .base,
                     ),
-                    ptr::null_mut(),
+                    Ptr::null(),
                     false,
                 );
                 return false;
             }
             // 18d. Set the [[Get]] field of desc to getter.
-            Self::set_get(desc, DirectHandle::from_handle_js_any(getter));
+            desc.set_get(DirectHandle::from_handle_js_any(getter));
         }
         // setter?
         let mut setter = Handle::<JSAny>::new();
@@ -698,54 +678,46 @@ impl PropertyDescriptor {
         if !get_property_if_present(
             isolate,
             receiver,
-            DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::set_string_2(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            )),
-            &raw mut setter,
+            DirectHandle::from_handle_internalized_string(isolate.factory().set_string_2()),
+            setter.p(),
         ) {
             return false;
         }
-        if !setter.base.is_null() {
+        if !setter.is_null() {
             // 21c. If IsCallable(setter) is false and setter is not undefined,
             // throw a type_error exception.
-            if !is_callable(setter.deref_2().base) && !is_undefined_object(setter.deref_2().base) {
-                Isolate::throw(
-                    isolate,
+            if !is_callable(setter.deref().base) && !is_undefined_object(setter.deref().base) {
+                isolate.throw(
                     TaggedObject::from_tagged_impl(
-                        Factory::new_type_error_with_args_js_any_handle(
-                            Isolate::factory(isolate),
-                            MessageTemplate::ObjectSetterCallable,
-                            setter,
-                        )
-                        .deref()
-                        .base
-                        .base,
+                        isolate
+                            .factory()
+                            .new_type_error_with_args_js_any_handle(MessageTemplate::ObjectSetterCallable, setter)
+                            .deref()
+                            .base
+                            .base,
                     ),
-                    ptr::null_mut(),
+                    Ptr::null(),
                     false,
                 );
                 return false;
             }
             // 21d. Set the [[Set]] field of desc to setter.
-            Self::set_set(desc, DirectHandle::from_handle_js_any(setter));
+            desc.set_set(DirectHandle::from_handle_js_any(setter));
         }
         // 22. If either desc.[[Get]] or desc.[[Set]] is present, then
         // 22a. If either desc.[[Value]] or desc.[[Writable]] is present,
         // throw a type_error exception.
-        if (Self::has_get(desc) || Self::has_set(desc)) && (Self::has_value(desc) || Self::has_writable(desc)) {
-            Isolate::throw(
-                isolate,
+        if (desc.has_get() || desc.has_set()) && (desc.has_value() || desc.has_writable()) {
+            isolate.throw(
                 TaggedObject::from_tagged_impl(
-                    Factory::new_type_error_with_args_js_any_handle(
-                        Isolate::factory(isolate),
-                        MessageTemplate::ValueAndAccessor,
-                        obj,
-                    )
-                    .deref()
-                    .base
-                    .base,
+                    isolate
+                        .factory()
+                        .new_type_error_with_args_js_any_handle(MessageTemplate::ValueAndAccessor, obj)
+                        .deref()
+                        .base
+                        .base,
                 ),
-                ptr::null_mut(),
+                Ptr::null(),
                 false,
             );
             return false;
@@ -755,7 +727,7 @@ impl PropertyDescriptor {
     }
 
     /// ES6 6.2.4.6
-    pub unsafe fn complete_property_descriptor(isolate: *mut Isolate, desc: *mut Self) {
+    pub unsafe fn complete_property_descriptor(isolate: Ptr<Isolate>, desc: Ptr<Self>) {
         // 1. ReturnIfAbrupt(Desc).
         // 2. Assert: Desc is a Property Descriptor.
         // 3. Let like be Record{
@@ -767,94 +739,67 @@ impl PropertyDescriptor {
         if !Self::is_accessor_descriptor(desc) {
             // 4a. If Desc does not have a [[Value]] field, set Desc.[[Value]] to
             //     like.[[Value]].
-            if !Self::has_value(desc) {
-                Self::set_value(
-                    desc,
-                    DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-                        isolate,
-                    )
-                        as *mut FactoryBase<Factory>)),
-                );
+            if !desc.has_value() {
+                desc.set_value(DirectHandle::from_handle_undefined(isolate.factory().undefined_value()));
             }
             // 4b. If Desc does not have a [[Writable]] field, set Desc.[[Writable]]
             //     to like.[[Writable]].
-            if !Self::has_writable(desc) {
-                Self::set_writable(desc, false);
+            if !desc.has_writable() {
+                desc.set_writable(false);
             }
         } else {
             // 5. Else,
             // 5a. If Desc does not have a [[Get]] field, set Desc.[[Get]] to
             //     like.[[Get]].
-            if !Self::has_get(desc) {
-                Self::set_get(
-                    desc,
-                    DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-                        isolate,
-                    )
-                        as *mut FactoryBase<Factory>)),
-                );
+            if !desc.has_get() {
+                desc.set_get(DirectHandle::from_handle_undefined(isolate.factory().undefined_value()));
             }
             // 5b. If Desc does not have a [[Set]] field, set Desc.[[Set]] to
             //     like.[[Set]].
-            if !Self::has_set(desc) {
-                Self::set_set(
-                    desc,
-                    DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-                        isolate,
-                    )
-                        as *mut FactoryBase<Factory>)),
-                );
+            if !desc.has_set() {
+                desc.set_set(DirectHandle::from_handle_undefined(isolate.factory().undefined_value()));
             }
         }
         // 6. If Desc does not have an [[Enumerable]] field, set
         //    Desc.[[Enumerable]] to like.[[Enumerable]].
-        if !Self::has_enumerable(desc) {
-            Self::set_enumerable(desc, false);
+        if !desc.has_enumerable() {
+            desc.set_enumerable(false);
         }
         // 7. If Desc does not have a [[Configurable]] field, set
         //    Desc.[[Configurable]] to like.[[Configurable]].
-        if !Self::has_configurable(desc) {
-            Self::set_configurable(desc, false);
+        if !desc.has_configurable() {
+            desc.set_configurable(false);
         }
         // 8. Return Desc.
     }
 
     pub unsafe fn to_property_descriptor_object(
-        this: *mut Self,
-        isolate: *mut Isolate,
+        &self,
+        isolate: Ptr<Isolate>,
     ) -> DirectHandle<PropertyDescriptorObject> {
-        let obj = Factory::new_property_descriptor_object(Isolate::factory(isolate));
+        let obj = isolate.factory().new_property_descriptor_object();
         let flags = PropertyDescriptorObjectFlags::new()
-            .with_is_enumerable((*this).enumerable_bit())
-            .with_has_enumerable((*this).has_enumerable_bit())
-            .with_is_configurable((*this).configurable_bit())
-            .with_has_configurable((*this).has_configurable_bit())
-            .with_is_writable((*this).writable_bit())
-            .with_has_writable((*this).has_writable_bit())
-            .with_has_value(Self::has_value(this))
-            .with_has_get(Self::has_get(this))
-            .with_has_set(Self::has_set(this));
-        PropertyDescriptorObject::set_flags(obj.arrow().arrow().arrow(), flags);
-        if Self::has_value(this) {
-            PropertyDescriptorObject::set_value(
-                obj.arrow().arrow().arrow(),
-                TaggedUnion::from_tagged_union((*this).value.deref_2()),
+            .with_is_enumerable(self.enumerable_bit())
+            .with_has_enumerable(self.has_enumerable_bit())
+            .with_is_configurable(self.configurable_bit())
+            .with_has_configurable(self.has_configurable_bit())
+            .with_is_writable(self.writable_bit())
+            .with_has_writable(self.has_writable_bit())
+            .with_has_value(self.has_value())
+            .with_has_get(self.has_get())
+            .with_has_set(self.has_set());
+        obj.set_flags(flags);
+        if self.has_value() {
+            obj.arrow().arrow().arrow().set_value(
+                TaggedUnion::from_tagged_union_3(self.value.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         }
-        if Self::has_get(this) {
-            PropertyDescriptorObject::set_get(
-                obj.arrow().arrow().arrow(),
-                TaggedUnion::from_tagged_union((*this).get.deref_2()),
-                WriteBarrierMode::UPDATE_WRITE_BARRIER,
-            );
+        if self.has_get() {
+            obj.set_get(TaggedUnion::from_tagged_union_3(self.get.deref()), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         }
-        if Self::has_set(this) {
-            PropertyDescriptorObject::set_set(
-                obj.arrow().arrow().arrow(),
-                TaggedUnion::from_tagged_union((*this).set.deref_2()),
-                WriteBarrierMode::UPDATE_WRITE_BARRIER,
-            );
+        if self.has_set() {
+            obj.set_set(TaggedUnion::from_tagged_union_3(self.set.deref()), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         }
         obj
     }
@@ -874,6 +819,6 @@ unsafe fn truth(value: usize, isolate: *mut Isolate) -> bool {
     } else if value as u32 == crate::static_roots::FalseValue {
         false
     } else {
-        Object::boolean_value::<Isolate>(rt::bit_cast::<usize, TaggedObject>(value), isolate)
+        Object::boolean_value_raw(rt::bit_cast::<usize, TaggedObject>(value), isolate)
     }
 }

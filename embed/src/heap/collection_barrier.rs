@@ -7,27 +7,26 @@
 
 use super::*;
 use crate::include::v8_platform::{PlatformVtable, ScopedBlockingCall};
-use crate::lib::memory::ConstructWithHeap_2;
 
 unsafe extern "C" fn background_collection_interrupt_task_vtable_destroy(p0: *mut Task) {
-    BackgroundCollectionInterruptTask::destroy(
-        (p0 as *mut u8).sub(offset_of!(BackgroundCollectionInterruptTask, base.base_task))
-            as *mut BackgroundCollectionInterruptTask,
-    )
+    Ptr::new(p0 as *mut u8)
+        .sub(offset_of!(BackgroundCollectionInterruptTask, base.base_task))
+        .cast::<BackgroundCollectionInterruptTask>()
+        .destroy()
 }
 
 unsafe extern "C" fn background_collection_interrupt_task_vtable_delete(p0: *mut Task) {
-    BackgroundCollectionInterruptTask::destroy(
-        (p0 as *mut u8).sub(offset_of!(BackgroundCollectionInterruptTask, base.base_task))
-            as *mut BackgroundCollectionInterruptTask,
-    );
+    Ptr::new(p0 as *mut u8)
+        .sub(offset_of!(BackgroundCollectionInterruptTask, base.base_task))
+        .cast::<BackgroundCollectionInterruptTask>()
+        .destroy();
     rt::operator_delete(
-        (p0 as *mut u8).sub(offset_of!(BackgroundCollectionInterruptTask, base.base_task)) as *mut rt::c_void
+        Ptr::new(p0 as *mut u8).sub(offset_of!(BackgroundCollectionInterruptTask, base.base_task)).cast::<rt::c_void>(),
     );
 }
 
 unsafe extern "C" fn background_collection_interrupt_task_vtable_run(p0: *mut Task) {
-    CancelableTask::run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)) as *mut CancelableTask)
+    Ptr::new(p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)).cast::<CancelableTask>().run()
 }
 
 pub static BACKGROUND_COLLECTION_INTERRUPT_TASK_VTABLE: rt::Const<(
@@ -38,13 +37,13 @@ pub static BACKGROUND_COLLECTION_INTERRUPT_TASK_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BackgroundCollectionInterruptTaskVtable {
-            destroy: BackgroundCollectionInterruptTask::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BackgroundCollectionInterruptTask::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: |p0| unsafe { CancelableTask::run(p0 as *mut CancelableTask) },
-            run_internal: BackgroundCollectionInterruptTask::run_internal,
+            run: |p0| unsafe { Ptr::new(p0 as *mut CancelableTask).run() },
+            run_internal: |p0| unsafe { (*p0).run_internal() },
         },
     },
     rt::VTable {
@@ -58,30 +57,28 @@ pub static BACKGROUND_COLLECTION_INTERRUPT_TASK_VTABLE: rt::Const<(
     },
 ));
 
-rt::forward!(BackgroundCollectionInterruptTask as ConstructWithHeap_2<Heap>: construct(this: *mut Self, heap: *mut Heap) = Self::construct);
-
 impl AwaitCollectionBackgroundClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) {
+    pub unsafe fn call(&self) {
         // Notify Chromium that this thread is about to block. This allows the
         // thread_pool to spawn a new thread to prevent starvation.
         let object = V8::get_current_platform();
         let _scoped_blocking_call = rt::scoped(rt::same_bytes::<
             _,
             unique_ptr<ScopedBlockingCall, default_delete<ScopedBlockingCall>>,
-        >(((**(object as *const *const PlatformVtable))
+        >(((*object.cast::<Ptr<PlatformVtable>>())
             .create_blocking_scope)(
-            object, BlockingType::WillBlock as i32
+            object.raw(), BlockingType::WillBlock as i32
         )));
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(*this).this_).mutex));
-        while CollectionRequest::has(&raw const (*(*this).this_).collection_request, (*this).kind) {
-            if (*(*this).this_).shutdown_requested {
-                *(*this).collection_performed = false;
+        let _guard = rt::scoped(MutexGuard::new(self.this_.mutex.p()));
+        while self.this_.collection_request.has(self.kind) {
+            if self.this_.shutdown_requested {
+                *self.collection_performed.m() = false;
                 return;
             }
-            ConditionVariable::wait(&raw mut (*(*this).this_).cv_wakeup, &raw mut (*(*this).this_).mutex);
+            self.this_.cv_wakeup.wait(self.this_.mutex.p());
         }
         // Collection may have been cancelled while blocking for it.
-        *(*this).collection_performed = (*(*this).this_).collection_performed;
+        *self.collection_performed.m() = self.this_.collection_performed;
     }
 }

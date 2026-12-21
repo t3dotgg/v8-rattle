@@ -4,12 +4,15 @@
 //
 // From include/v8-microtask-queue.h
 
-use std::ptr;
 use crate::include::cppgc::garbage_collected::GarbageCollected;
 use crate::include::cppgc::name_provider::NameProvider;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_isolate::Isolate;
 use crate::src::execution::{isolate, microtask_queue};
+use rt::{Place as _, Ptr, Text as _};
+use std::ptr;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::trace_trait::DynTrace;
 
 /// Represents the microtask queue, where microtasks are stored and processed.
 /// https://html.spec.whatwg.org/multipage/webappapis.html#microtask-queue
@@ -30,23 +33,25 @@ pub struct MicrotaskQueue {
     pub base: NameProvider,
 }
 
+rt::derives!(MicrotaskQueue, base: NameProvider);
+
 impl MicrotaskQueue {
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_trace(this: *const Self, visitor: *mut Visitor) {
-        ((**(this as *const *const MicrotaskQueueVtable)).trace)(this, visitor)
+    pub unsafe fn dyn_trace(&self, visitor: Ptr<Visitor>) {
+        ((*self.p().cast::<Ptr<MicrotaskQueueVtable>>()).trace)(self.p().raw(), visitor.raw())
     }
 
     #[inline]
-    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {}
+    pub unsafe fn trace(&self, visitor: Ptr<Visitor>) {}
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { NameProvider::destroy(this as *mut NameProvider); }
+    pub unsafe fn destroy(&self) { NameProvider::destroy(self); }
 
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: NameProvider::new() };
-        this.base.vptr = rt::table!(MICROTASK_QUEUE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(MICROTASK_QUEUE_VTABLE));
         this
     }
 }
@@ -79,13 +84,13 @@ pub static MICROTASK_QUEUE_VTABLE: rt::Const<(rt::VTable<MicrotaskQueueVtable>,)
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MicrotaskQueueVtable {
-        destroy: MicrotaskQueue::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MicrotaskQueue::destroy(p0);
-            GarbageCollected::<MicrotaskQueue>::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            GarbageCollected::<MicrotaskQueue>::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         get_human_readable_name: |p0| rt::pure_virtual(),
-        trace: MicrotaskQueue::trace,
+        trace: |p0, p1| unsafe { (*p0).trace(Ptr::new(p1)) },
         enqueue_microtask: |p0, p1, p2| rt::pure_virtual(),
         enqueue_microtask_2: |p0, p1, p2, p3| rt::pure_virtual(),
         enqueue_microtask_3: |p0, p1, p2, p3| rt::pure_virtual(),
@@ -99,6 +104,9 @@ pub static MICROTASK_QUEUE_VTABLE: rt::Const<(rt::VTable<MicrotaskQueueVtable>,)
     },
 },));
 
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(MicrotaskQueue as DynTrace: dyn_trace(&self, visitor: Ptr<Visitor>) = Self::dyn_trace);
+
 /// This scope is used to control microtasks when MicrotasksPolicy::Scoped
 /// is used on Isolate. In this mode every non-primitive call to V8 should be
 /// done inside some MicrotasksScope.
@@ -109,8 +117,8 @@ pub static MICROTASK_QUEUE_VTABLE: rt::Const<(rt::VTable<MicrotaskQueueVtable>,)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MicrotasksScope {
-    pub i_isolate: *mut isolate::Isolate,
-    pub microtask_queue: *mut microtask_queue::MicrotaskQueue,
+    pub i_isolate: Ptr<isolate::Isolate>,
+    pub microtask_queue: Ptr<microtask_queue::MicrotaskQueue>,
     pub run: bool,
 }
 
@@ -123,7 +131,7 @@ pub enum MicrotasksScopeType {
 
 impl rt::Destroy for MicrotasksScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MicrotasksScope) { MicrotasksScope::destroy(this) }
+    unsafe fn destroy(this: *mut MicrotasksScope) { MicrotasksScope::destroy(&*this) }
 }
 
 #[cfg(feature = "libv8.so")]

@@ -7,6 +7,7 @@
 use crate::lib::algorithm::binary_search;
 use crate::src::zone::zone_compact_set::{ZoneCompactSet, ZoneCompactSetTag};
 use crate::test_::unittests::zone::zone_compact_set_unittest::{HandleLike, ZoneCompactSetTraitsHandleLike};
+use rt::{Place as _, Ptr, Text as _};
 
 impl ZoneCompactSet<HandleLike> {
     #[inline]
@@ -17,7 +18,7 @@ impl ZoneCompactSet<HandleLike> {
         if self.is_singleton() {
             return 1;
         }
-        (*self.list::<i32>()).size()
+        self.list::<i32>().size()
     }
 
     #[inline]
@@ -31,7 +32,7 @@ impl ZoneCompactSet<HandleLike> {
         }
         let list = self.list::<i32>();
         // DCHECK(std::is_sorted(list->begin(), list->end()));
-        binary_search((*list).begin(), (*list).end(), &raw const pointer)
+        binary_search(list.begin(), list.end(), pointer.p())
     }
 
     #[inline]

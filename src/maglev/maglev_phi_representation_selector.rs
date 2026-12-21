@@ -5,109 +5,99 @@
 // From src/maglev/maglev-phi-representation-selector.cc, src/maglev/maglev-phi-representation-selector.h
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::include::v8_internal::{smi_values_are31_bits, smi_values_are32_bits};
-use crate::lib::atomic::{AtomicBaseTrue, atomic};
+use crate::lib::algorithm::find_2;
+use crate::lib::atomic::{__atomic_base, atomic};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::optional::{NULLOPT, OptionalOpProperties, optional};
-use crate::lib::ostream::{ostream, print_str, shl, shl_2, shl_3, shl_stdout_stream};
+use crate::lib::optional::{NULLOPT, OptionalOpProperties, optional_2};
+use crate::lib::ostream::{ostream, print_str, shl, shl_2, shl_3, shl_4, shl_stdout_stream};
 use crate::lib::string::string;
-use crate::lib::utility::pair;
 use crate::src::base::enum_set::{UseRepresentationSet, ValueRepresentationSet};
-use crate::src::base::logging::{check, check_lt_2, check_not_null, unimplemented, unreachable, v8_fatal};
+use crate::src::base::logging::{check, check_lt, check_not_null, unimplemented, unreachable, v8_fatal};
 use crate::src::base::numbers::double::double_to_uint64;
 use crate::src::base::small_vector::SmallVector;
-use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBaseIterator};
-use crate::src::base::vector::{ConstVector, vector_of};
-use crate::src::compiler::heap_refs::{HeapNumberRef, ObjectRef};
+use crate::src::base::vector::{Vector, vector_of};
+use crate::src::common::globals::SpeculationMode;
 use crate::src::compiler::operator::OpShl;
 use crate::src::compiler::turboshaft::snapshot_table::{
-    NoChangeCallback, NoKeyData, SnapshotTable, SnapshotTableKey, SnapshotTableSnapshot,
+    MaybeSnapshot, NoChangeCallback, NoKeyData, SnapshotTable, SnapshotTableKey, SnapshotTableSnapshot,
 };
-use crate::src::copies::base::logging::cmp_eq_impl_value_representation;
-use crate::src::copies::base::small_vector::INLINE_SIZE_8;
-use crate::src::copies::lib::ostream::{endl, shl_string_2};
+use crate::src::copies::lib::ostream::{endl_plain, shl_string_2};
 use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
-use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
 use crate::src::maglev::maglev_graph::Graph;
 use crate::src::maglev::maglev_graph_labeller::PrintNodeLabel;
-use crate::src::maglev::maglev_graph_processor::{
-    BlockProcessResult, PostProcessBasicBlock_3, PreProcessBasicBlock_3, PreProcessGraph, ProcessJumpLoop,
-    ProcessResult, ProcessWithState_5, ProcessingState,
-};
-use crate::src::maglev::maglev_interpreter_frame_state::{
-    LoopMergePointInterpreterFrameState, MergePointInterpreterFrameState,
-};
+use crate::src::maglev::maglev_graph_processor::{BlockProcessResult, ProcessDead, ProcessResult, ProcessingState};
+use crate::src::maglev::maglev_interpreter_frame_state::MergePointInterpreterFrameState;
 use crate::src::maglev::maglev_ir::{
     AssumeType, BranchIfFloat64ToBooleanTrue, BranchIfHoleyFloat64ToBooleanTrue, BranchIfInt32ToBooleanTrue,
     BranchIfToBooleanTrue, ChangeFloat64ToHoleyFloat64, ChangeInt32ToFloat64, ChangeInt32ToHoleyFloat64,
     ChangeUint32ToFloat64, ChangeUint32ToHoleyFloat64, CheckFloat64IsSmi, CheckHoleyFloat64IsSmi,
     CheckHoleyFloat64NotHoleOrUndefined, CheckInt32IsSmi, CheckNumber, CheckSmi, CheckType, CheckedFloat64ToInt32,
-    CheckedFloat64ToSmiSizedInt32, CheckedHoleyFloat64ToSmiSizedInt32, CheckedNumberOrOddballToFloat64,
-    CheckedNumberOrOddballToHoleyFloat64, CheckedNumberOrOddballToUint8Clamped, CheckedNumberToFloat64,
-    CheckedNumberToInt32, CheckedSmiSizedInt32, CheckedSmiUntag, CheckpointedJump, Dead, DeoptFrame, DeoptInfo,
-    FixedInputNodeTMixin, Float64ToBoolean, Float64ToString, Float64ToTagged, Float64ToUint8Clamped, HasProperties,
-    HeapConstant, HoleyFloat64ToTagged, INPUT_COUNT_1, Identity, InputRepresentations, Int32ToBoolean, Int32ToNumber,
-    Int32ToString, Int32ToUint8Clamped, JumpLoop, New, NodeBase, NumberConversionMode, NumberToString, Opcode, Phi,
-    RootConstant, SmiConstant, ToBoolean, ToBooleanLogicalNot, TruncateCheckedNumberOrOddballToInt32,
-    TruncateFloat64AsSafeIntToInt32, TruncateFloat64ToInt32, TruncateHoleyFloat64AsSafeIntToInt32,
-    TruncateHoleyFloat64ToInt32, TruncateUint32ToInt32, TruncateUnsafeNumberOrOddballToInt32, UnconditionalControlNode,
-    UnsafeFloat64ToInt32, UnsafeHoleyFloat64ToFloat64, UnsafeHoleyFloat64ToInt32, UnsafeNumberToFloat64,
-    UnsafeSmiTagFloat64, UnsafeSmiTagHoleyFloat64, UnsafeSmiTagInt32, UnsafeSmiUntag, UseRepresentation, ValueNode,
-    ValueRepresentation, is_truncating_to_int32, opcode_to_string,
+    CheckedFloat64ToSmiSizedInt32, CheckedHoleyFloat64ToInt32, CheckedHoleyFloat64ToSmiSizedInt32,
+    CheckedNumberOrOddballToFloat64, CheckedNumberOrOddballToHoleyFloat64, CheckedNumberOrOddballToUint8Clamped,
+    CheckedNumberToFloat64, CheckedNumberToInt32, CheckedSmiSizedInt32, CheckedSmiUntag, CheckpointedJump, Dead,
+    DeoptFrame, FixedInputNodeTMixin, Float64Constant, Float64ToBoolean, Float64ToString, Float64ToTagged,
+    Float64ToUint8Clamped, HasProperties, HeapConstant, HoleyFloat64ToTagged, Identity, InputRepresentations,
+    Int32ToBoolean, Int32ToNumber, Int32ToString, Int32ToUint8Clamped, JumpLoop, New, NewWithElementsKind, NodeBase,
+    NodeTMixin, NumberConversionMode, NumberToString, Opcode, Phi, RootConstant, SmiConstant, ToBoolean,
+    ToBooleanLogicalNot, TruncateCheckedNumberOrOddballToInt32, TruncateFloat64AsSafeIntToInt32,
+    TruncateFloat64ToInt32, TruncateHoleyFloat64AsSafeIntToInt32, TruncateHoleyFloat64ToInt32, TruncateUint32ToInt32,
+    TruncateUnsafeNumberOrOddballToInt32, UnsafeFloat64ToInt32, UnsafeHoleyFloat64ToFloat64, UnsafeHoleyFloat64ToInt32,
+    UnsafeNumberToFloat64, UnsafeSmiTagFloat64, UnsafeSmiTagHoleyFloat64, UnsafeSmiTagInt32, UnsafeSmiUntag,
+    UseRepresentation, ValueNode, ValueRepresentation, is_constant_node, is_truncating_to_int32, opcode_to_string,
 };
 use crate::src::maglev::maglev_node_type::{
     NodeType, NodeTypeIsVariant, node_type, node_type_can_be, node_type_is, node_type_is_smi,
 };
 use crate::src::maglev::maglev_reducer::{
-    BasicBlockPosition, GetDeoptFrameForEagerDeopt, MaglevReducerMaglevPhiRepresentationSelector,
+    AttachExtraInfoAndAddToGraph, BasicBlockPosition, MaglevReducerMaglevPhiRepresentationSelector,
 };
-use crate::src::numbers::conversions::double_to_int32;
+use crate::src::numbers::conversions::{double_to_int32, is_int32_double};
 use crate::src::roots::roots::RootIndex;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{ZoneAbslFlatHashMapValueNodeSnapshotTableKey, ZoneVector};
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
-    FlatHashMapPolicy, FlatHashMapPolicyBase, FlatHashMapSnapshotTableSnapshotU32,
-};
+use crate::src::zone::zone_containers::{ZoneAbslFlatHashMapValueNodeSnapshotTableKey, ZoneAbslFlatHashSetPhi, ZoneVector};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::{RawHashMapU32, raw_hash_map};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetIteratorPhiFlatHashMapPolicyValueNode, RawHashSetIteratorU32FlatHashMapPolicySnapshotTableSnapshot,
-    RawHashSetValueNodeSnapshotTableKey, raw_hash_set_2,
+    RawHashSetIteratorPhiFlatHashMapPolicyHashEqEqValueNode, RawHashSetPhiFlatHashSetPolicy,
+    RawHashSetValueNodeSnapshotTableKey,
 };
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
-use crate::{src::numbers::conversions::is_int32_double};
+use crate::{src::compiler::heap_refs::ObjectRef};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevPhiRepresentationSelector {
-    pub graph: *mut Graph,
+    pub graph: Ptr<Graph>,
     pub reducer: MaglevReducerMaglevPhiRepresentationSelector,
     /// {phi_taggings} is a SnapshotTable containing mappings from untagged Phis
     /// to Tagged alternatives for those phis.
-    pub phi_taggings: SnapshotTable<*mut ValueNode>,
+    pub phi_taggings: SnapshotTable<Ptr<ValueNode>>,
     /// {predecessors} is used during merging, but we use an instance variable for
     /// it, in order to save memory and not reallocate it for each merge.
-    pub predecessors: ZoneVector<SnapshotTableSnapshot<*mut ValueNode>>,
-    pub snapshots: FlatHashMapSnapshotTableSnapshotU32,
+    pub predecessors: ZoneVector<SnapshotTableSnapshot<Ptr<ValueNode>>>,
+    /// The snapshots at the ends of the blocks visited so far, by the block's id.
+    pub snapshots: ZoneVector<MaybeSnapshot<Ptr<ValueNode>>>,
     pub enable_truncated_int32_phis: bool,
     pub phi_keys: ZoneAbslFlatHashMapValueNodeSnapshotTableKey,
-    pub eager_deopt_frame: *mut DeoptFrame,
+    /// Those that weren't tagged before this phase.
+    pub originally_untagged_phis: ZoneAbslFlatHashSetPhi,
+    pub eager_deopt_frame: Ptr<DeoptFrame>,
 }
 
 impl MaglevPhiRepresentationSelector {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ZoneAbslFlatHashMapValueNodeSnapshotTableKey::destroy(&raw mut (*this).phi_keys);
-        FlatHashMapSnapshotTableSnapshotU32::destroy::<16>(&raw mut (*this).snapshots);
-        SnapshotTable::destroy::<32, 32>(&raw mut (*this).phi_taggings);
-        MaglevReducerMaglevPhiRepresentationSelector::destroy(&raw mut (*this).reducer);
+    pub unsafe fn destroy(&self) {
+        self.originally_untagged_phis.destroy();
+        self.phi_keys.destroy();
+        self.phi_taggings.destroy::<32, 32>();
+        self.reducer.destroy();
     }
 }
 
@@ -175,86 +165,101 @@ pub enum RetaggingKind {
 
 impl MaglevPhiRepresentationSelector {
     #[inline]
-    pub unsafe fn pre_process_graph(this: *mut Self, graph: *mut Graph) {
+    pub unsafe fn pre_process_graph(&self, graph: Ptr<Graph>) {
         if V8_FLAGS.trace_maglev_phi_untagging.to_value() {
-            {
-                rt::temp!(t, StdoutStream);
-                StdoutStream::construct(t.p());
-                shl::<StdoutStream, _>(t.live(), rt::literal(b"\nMaglevPhiRepresentationSelector\n\0"));
+            rt::object!(t = StdoutStream::construct());
+            shl::<_, 34>(t, Ptr::new(rt::literal(b"\nMaglevPhiRepresentationSelector\n\0")));
+        }
+        self.m().graph = graph;
+        // Nearly all Phis are tagged before this phase. Escape analysis however
+        // makes Float64 Phis for the double fields of the objects that it removes.
+        let range = graph.blocks();
+        for block in rt::values(range.begin_mut(), range.end_mut()) {
+            if !block.has_phi() {
+                continue;
+            }
+            let range_2 = block.phis();
+            let begin = range_2.begin_mut();
+            let end = range_2.end_mut();
+            while !begin.eq(end) {
+                let phi = *begin.deref();
+                if !phi.cast::<ValueNode>().is_tagged() {
+                    RawHashSetPhiFlatHashSetPolicy::insert_value(&self.originally_untagged_phis, phi.p());
+                }
+                begin.inc();
             }
         }
-        (*this).graph = graph;
     }
 
     #[inline]
-    pub unsafe fn post_process_graph(this: *mut Self, graph: *mut Graph) {
+    pub unsafe fn post_process_graph(&self, graph: Ptr<Graph>) {
         if V8_FLAGS.trace_maglev_phi_untagging.to_value() {
-            {
-                rt::temp!(t, StdoutStream);
-                StdoutStream::construct(t.p());
-                shl::<StdoutStream, _>(t.live(), rt::literal(b"\n\0"));
-            }
+            rt::object!(t = StdoutStream::construct());
+            shl::<_, 2>(t, Ptr::new(rt::literal(b"\n\0")));
         }
     }
 
     /// The visitor method is a no-op since phis are processed in
     /// PreProcessBasicBlock.
     #[inline]
-    pub unsafe fn process(this: *mut Self, node: *mut Phi, p2: *const ProcessingState) -> ProcessResult {
+    pub unsafe fn process(&self, node: Ptr<Phi>, p2: Ptr<ProcessingState>) -> ProcessResult { ProcessResult::Continue }
+
+    #[inline]
+    pub unsafe fn process_jump_loop(&self, node: Ptr<JumpLoop>, p2: Ptr<ProcessingState>) -> ProcessResult {
+        self.m().eager_deopt_frame = node.eager_deopt_info_mut().top_frame_mut();
+        self.fix_loop_phis_backedge(node.target());
         ProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn process_jump_loop(this: *mut Self, node: *mut JumpLoop, p2: *const ProcessingState) -> ProcessResult {
-        (*this).eager_deopt_frame = DeoptInfo::top_frame_mut(NodeBase::eager_deopt_info_mut(
-            &raw mut (*node).base.base.base.base.base.base,
-        ) as *mut DeoptInfo);
-        Self::fix_loop_phis_backedge(this, UnconditionalControlNode::target(&raw const (*node).base.base.base.base));
-        ProcessResult::Continue
-    }
-
-    #[inline]
-    pub unsafe fn process_dead(this: *mut Self, node: *mut Dead, p2: *const ProcessingState) -> ProcessResult {
+    pub unsafe fn process_dead(&self, node: Ptr<Dead>, p2: Ptr<ProcessingState>) -> ProcessResult {
         ProcessResult::Remove
     }
 
     #[inline]
-    pub unsafe fn process_node<NodeT: Copy, const N: usize, T: Copy, const M: usize>(
-        this: *mut Self,
-        node: *mut NodeT,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        Self::update_node_inputs_2::<_, N, T, M>(this, node, state)
+    pub unsafe fn process_node<NodeT: Copy, const N: usize, T: Copy>(
+        &self,
+        node: Ptr<NodeT>,
+        state: Ptr<ProcessingState>,
+    ) -> ProcessResult
+    where
+        FixedInputNodeTMixin<N, T, NodeT>: InputCount,
+    {
+        self.update_node_inputs_2::<_, N, T>(node, state)
     }
 
     #[inline]
-    pub unsafe fn process_node_4<NodeT: Copy, T: Copy>(
-        this: *mut Self,
-        node: *mut NodeT,
-        state: *const ProcessingState,
+    pub unsafe fn process_node_2<NodeT: Copy, const N: usize>(
+        &self,
+        node: Ptr<NodeT>,
+        state: Ptr<ProcessingState>,
+    ) -> ProcessResult
+    where
+        FixedInputNodeTMixin<N, NodeTMixin<ValueNode, NodeT>, NodeT>: InputCount,
+    {
+        self.update_node_inputs_3::<_, N>(node, state)
+    }
+
+    #[inline]
+    pub unsafe fn process_node_5<NodeT: Copy, T: Copy>(
+        &self,
+        node: Ptr<NodeT>,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult
     where
         Self: UpdateNodePhiInput<NodeT>,
     {
-        Self::update_node_inputs_4::<_, T>(this, node, state)
+        self.update_node_inputs_5::<_, T>(node, state)
     }
 
     #[inline]
-    pub unsafe fn process_node_2<NodeT: Copy>(
-        this: *mut Self,
-        node: *mut NodeT,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        Self::update_node_inputs_3(this, node, state)
+    pub unsafe fn process_node_3<NodeT: Copy>(&self, node: Ptr<NodeT>, state: Ptr<ProcessingState>) -> ProcessResult {
+        self.update_node_inputs_4(node, state)
     }
 
     #[inline]
-    pub unsafe fn process_node_3<NodeT: Copy>(
-        this: *mut Self,
-        node: *mut NodeT,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        Self::update_node_inputs(this, node, state)
+    pub unsafe fn process_node_4<NodeT: Copy>(&self, node: Ptr<NodeT>, state: Ptr<ProcessingState>) -> ProcessResult {
+        self.update_node_inputs(node, state)
     }
 
     /// Since this pass changes the representation of Phis, it makes some untagging
@@ -264,25 +269,24 @@ impl MaglevPhiRepresentationSelector {
     /// new conversions if needed, from Int32 to Float64 for instance).
     #[inline]
     pub unsafe fn update_node_inputs<UntaggingNodeT: Copy>(
-        this: *mut Self,
-        node: *mut UntaggingNodeT,
-        state: *const ProcessingState,
+        &self,
+        node: Ptr<UntaggingNodeT>,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult {
-        if NodeBase::is::<{ NodeBase::OPCODE_OF_PHI as u16 }>(
-            &raw const (*NodeBase::input_mut(node as *mut NodeBase, 0).node()).base.base,
-        ) && !matches!(
-            ValueNode::value_representation(NodeBase::input_mut(node as *mut NodeBase, 0).node()),
-            ValueRepresentation::Tagged
-        ) {
+        if node.cast::<NodeBase>().input_mut(0).node().is::<{ NodeBase::OPCODE_OF_PHI as u16 }>()
+            && !matches!(
+                node.cast::<NodeBase>().input_mut(0).node().value_representation(),
+                ValueRepresentation::Tagged
+            )
+        {
             // DCHECK_EQ(node->input_count(), 1);
             // This untagging conversion is outdated, since its input has been
             // untagged. Depending on the conversion, it might need to be replaced
             // by another untagged->untagged conversion, or it might need to be
             // removed altogether (or rather, replaced by an identity node).
-            return Self::update_untagging_of_phi(
-                this,
-                NodeBase::cast_mut::<Phi>(&raw mut (*NodeBase::input_mut(node as *mut NodeBase, 0).node()).base.base),
-                NodeBase::cast_mut::<ValueNode>(node as *mut NodeBase),
+            return self.update_untagging_of_phi(
+                (*node.cast::<NodeBase>().input_mut(0).node()).cast_mut::<Phi>(),
+                (*node.cast::<NodeBase>()).cast_mut::<ValueNode>(),
                 state,
             );
         }
@@ -290,105 +294,85 @@ impl MaglevPhiRepresentationSelector {
     }
 
     #[inline]
-    pub unsafe fn update_node_inputs_2<NodeT: Copy, const N: usize, T: Copy, const M: usize>(
-        this: *mut Self,
-        node: *mut NodeT,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        Self::update_non_untagging_node_inputs::<_, N, T, M>(this, node, state)
+    pub unsafe fn update_node_inputs_2<NodeT: Copy, const N: usize, T: Copy>(
+        &self,
+        node: Ptr<NodeT>,
+        state: Ptr<ProcessingState>,
+    ) -> ProcessResult
+    where
+        FixedInputNodeTMixin<N, T, NodeT>: InputCount,
+    {
+        self.update_non_untagging_node_inputs::<_, N, T>(node, state)
     }
 
     #[inline]
-    pub unsafe fn update_node_inputs_4<NodeT: Copy, T: Copy>(
-        this: *mut Self,
-        node: *mut NodeT,
-        state: *const ProcessingState,
+    pub unsafe fn update_node_inputs_3<NodeT: Copy, const N: usize>(
+        &self,
+        node: Ptr<NodeT>,
+        state: Ptr<ProcessingState>,
+    ) -> ProcessResult
+    where
+        FixedInputNodeTMixin<N, NodeTMixin<ValueNode, NodeT>, NodeT>: InputCount,
+    {
+        self.update_non_untagging_node_inputs_2::<_, N>(node, state)
+    }
+
+    #[inline]
+    pub unsafe fn update_node_inputs_5<NodeT: Copy, T: Copy>(
+        &self,
+        node: Ptr<NodeT>,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult
     where
         Self: UpdateNodePhiInput<NodeT>,
     {
-        Self::update_non_untagging_node_inputs_3::<_, T>(this, node, state)
+        self.update_non_untagging_node_inputs_4::<_, T>(node, state)
     }
 
     #[inline]
-    pub unsafe fn update_node_inputs_3<NodeT: Copy>(
-        this: *mut Self,
-        node: *mut NodeT,
-        state: *const ProcessingState,
+    pub unsafe fn update_node_inputs_4<NodeT: Copy>(
+        &self,
+        node: Ptr<NodeT>,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult {
-        Self::update_non_untagging_node_inputs_2(this, node, state)
+        self.update_non_untagging_node_inputs_3(node, state)
     }
 
     #[inline]
-    pub unsafe fn update_non_untagging_node_inputs<NodeT: Copy, const N: usize, T: Copy, const M: usize>(
-        this: *mut Self,
-        node: *mut NodeT,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        // It would be bad to re-tag the input of an untagging node, so this
-        // function should never be called on untagging nodes.
-        let mut i: i32 = 0;
-        while i < FixedInputNodeTMixin::input_count::<M>(node as *const FixedInputNodeTMixin<N, T, NodeT>) as i32 {
-            let input = NodeBase::input_mut(node as *mut NodeBase, i).node();
-            if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(&raw const (*input).base.base) {
-                // Bypassing the identity
-                NodeBase::change_input(
-                    node as *mut NodeBase,
-                    i,
-                    NodeBase::input_mut(&raw mut (*input).base.base, 0).node(),
-                );
-            } else {
-                let phi =
-                    NodeBase::try_cast_mut::<Phi, { NodeBase::OPCODE_OF_PHI as u16 }>(&raw mut (*input).base.base);
-                if !phi.is_null() {
-                    // If the input is a Phi and it was used without any untagging, then
-                    // we need to retag it (with some additional checks/changes for some
-                    // nodes, cf the overload of UpdateNodePhiInput).
-                    let result = Self::update_node_phi_input_node_base(this, node as *mut NodeBase, phi, i, state);
-                    if !matches!(result, ProcessResult::Continue) {
-                        return result;
-                    }
-                }
-            }
-            i += 1;
-        }
-        ProcessResult::Continue
-    }
-
-    #[inline]
-    pub unsafe fn update_non_untagging_node_inputs_3<NodeT: Copy, T: Copy>(
-        this: *mut Self,
-        node: *mut NodeT,
-        state: *const ProcessingState,
+    pub unsafe fn update_non_untagging_node_inputs<NodeT: Copy, const N: usize, T: Copy>(
+        &self,
+        node: Ptr<NodeT>,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult
     where
-        Self: UpdateNodePhiInput<NodeT>,
+        FixedInputNodeTMixin<N, T, NodeT>: InputCount,
     {
         // It would be bad to re-tag the input of an untagging node, so this
         // function should never be called on untagging nodes.
         let mut i: i32 = 0;
-        while i < FixedInputNodeTMixin::input_count::<{ INPUT_COUNT_1 }>(
-            node as *const FixedInputNodeTMixin<1, T, NodeT>,
+        while i < <FixedInputNodeTMixin<N, T, NodeT> as InputCount>::input_count(
+            &node.cast::<FixedInputNodeTMixin<N, T, NodeT>>(),
         ) as i32
         {
-            let input = NodeBase::input_mut(node as *mut NodeBase, i).node();
-            if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(&raw const (*input).base.base) {
-                // Bypassing the identity
-                NodeBase::change_input(
-                    node as *mut NodeBase,
-                    i,
-                    NodeBase::input_mut(&raw mut (*input).base.base, 0).node(),
-                );
-            } else {
-                let phi =
-                    NodeBase::try_cast_mut::<Phi, { NodeBase::OPCODE_OF_PHI as u16 }>(&raw mut (*input).base.base);
-                if !phi.is_null() {
-                    // If the input is a Phi and it was used without any untagging, then
-                    // we need to retag it (with some additional checks/changes for some
-                    // nodes, cf the overload of UpdateNodePhiInput).
-                    let result = <Self as UpdateNodePhiInput<NodeT>>::update_node_phi_input(this, node, phi, i, state);
-                    if !matches!(result, ProcessResult::Continue) {
-                        return result;
+            'next: {
+                let input = node.cast::<NodeBase>().input_mut(i).node();
+                if input.is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>() {
+                    // Bypassing the identity
+                    node.cast::<NodeBase>().change_input(i, input.input_mut(0).node());
+                } else {
+                    let phi = input.try_cast_mut::<Phi, { NodeBase::OPCODE_OF_PHI as u16 }>();
+                    if !phi.is_null() {
+                        // The nodes that use these Phis have always used them untagged.
+                        if self.originally_untagged_phis.contains::<Ptr<Phi>, Ptr<Phi>>(phi.p()) {
+                            break 'next;
+                        }
+                        // If the input is a Phi and it was used without any untagging, then
+                        // we need to retag it (with some additional checks/changes for some
+                        // nodes, cf the overload of UpdateNodePhiInput).
+                        let result = self.update_node_phi_input_node_base(node.cast(), phi, i, state);
+                        if !matches!(result, ProcessResult::Continue) {
+                            return result;
+                        }
                     }
                 }
             }
@@ -398,33 +382,118 @@ impl MaglevPhiRepresentationSelector {
     }
 
     #[inline]
-    pub unsafe fn update_non_untagging_node_inputs_2<NodeT: Copy>(
-        this: *mut Self,
-        node: *mut NodeT,
-        state: *const ProcessingState,
+    pub unsafe fn update_non_untagging_node_inputs_2<NodeT: Copy, const N: usize>(
+        &self,
+        node: Ptr<NodeT>,
+        state: Ptr<ProcessingState>,
+    ) -> ProcessResult
+    where
+        FixedInputNodeTMixin<N, NodeTMixin<ValueNode, NodeT>, NodeT>: InputCount,
+    {
+        // It would be bad to re-tag the input of an untagging node, so this
+        // function should never be called on untagging nodes.
+        let mut i: i32 = 0;
+        while i < <FixedInputNodeTMixin<N, NodeTMixin<ValueNode, NodeT>, NodeT> as InputCount>::input_count(
+            &node.cast::<FixedInputNodeTMixin<N, NodeTMixin<ValueNode, NodeT>, NodeT>>(),
+        ) as i32
+        {
+            'next: {
+                let input = node.cast::<NodeBase>().input_mut(i).node();
+                if input.is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>() {
+                    // Bypassing the identity
+                    node.cast::<NodeBase>().change_input(i, input.input_mut(0).node());
+                } else {
+                    let phi = input.try_cast_mut::<Phi, { NodeBase::OPCODE_OF_PHI as u16 }>();
+                    if !phi.is_null() {
+                        // The nodes that use these Phis have always used them untagged.
+                        if self.originally_untagged_phis.contains::<Ptr<Phi>, Ptr<Phi>>(phi.p()) {
+                            break 'next;
+                        }
+                        // If the input is a Phi and it was used without any untagging, then
+                        // we need to retag it (with some additional checks/changes for some
+                        // nodes, cf the overload of UpdateNodePhiInput).
+                        let result = self.update_node_phi_input_node_base(node.cast(), phi, i, state);
+                        if !matches!(result, ProcessResult::Continue) {
+                            return result;
+                        }
+                    }
+                }
+            }
+            i += 1;
+        }
+        ProcessResult::Continue
+    }
+
+    #[inline]
+    pub unsafe fn update_non_untagging_node_inputs_4<NodeT: Copy, T: Copy>(
+        &self,
+        node: Ptr<NodeT>,
+        state: Ptr<ProcessingState>,
+    ) -> ProcessResult
+    where
+        Self: UpdateNodePhiInput<NodeT>,
+    {
+        // It would be bad to re-tag the input of an untagging node, so this
+        // function should never be called on untagging nodes.
+        let mut i: i32 = 0;
+        while i < node.cast::<FixedInputNodeTMixin<1, T, NodeT>>().input_count() as i32 {
+            'next: {
+                let input = node.cast::<NodeBase>().input_mut(i).node();
+                if input.is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>() {
+                    // Bypassing the identity
+                    node.cast::<NodeBase>().change_input(i, input.input_mut(0).node());
+                } else {
+                    let phi = input.try_cast_mut::<Phi, { NodeBase::OPCODE_OF_PHI as u16 }>();
+                    if !phi.is_null() {
+                        // The nodes that use these Phis have always used them untagged.
+                        if self.originally_untagged_phis.contains::<Ptr<Phi>, Ptr<Phi>>(phi.p()) {
+                            break 'next;
+                        }
+                        // If the input is a Phi and it was used without any untagging, then
+                        // we need to retag it (with some additional checks/changes for some
+                        // nodes, cf the overload of UpdateNodePhiInput).
+                        let result =
+                            <Self as UpdateNodePhiInput<NodeT>>::update_node_phi_input(self, node, phi, i, state);
+                        if !matches!(result, ProcessResult::Continue) {
+                            return result;
+                        }
+                    }
+                }
+            }
+            i += 1;
+        }
+        ProcessResult::Continue
+    }
+
+    #[inline]
+    pub unsafe fn update_non_untagging_node_inputs_3<NodeT: Copy>(
+        &self,
+        node: Ptr<NodeT>,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult {
         // It would be bad to re-tag the input of an untagging node, so this
         // function should never be called on untagging nodes.
         let mut i: i32 = 0;
-        while i < NodeBase::input_count(node as *const NodeBase) {
-            let input = NodeBase::input_mut(node as *mut NodeBase, i).node();
-            if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(&raw const (*input).base.base) {
-                // Bypassing the identity
-                NodeBase::change_input(
-                    node as *mut NodeBase,
-                    i,
-                    NodeBase::input_mut(&raw mut (*input).base.base, 0).node(),
-                );
-            } else {
-                let phi =
-                    NodeBase::try_cast_mut::<Phi, { NodeBase::OPCODE_OF_PHI as u16 }>(&raw mut (*input).base.base);
-                if !phi.is_null() {
-                    // If the input is a Phi and it was used without any untagging, then
-                    // we need to retag it (with some additional checks/changes for some
-                    // nodes, cf the overload of UpdateNodePhiInput).
-                    let result = Self::update_node_phi_input_node_base(this, node as *mut NodeBase, phi, i, state);
-                    if !matches!(result, ProcessResult::Continue) {
-                        return result;
+        while i < node.cast::<NodeBase>().input_count() {
+            'next: {
+                let input = node.cast::<NodeBase>().input_mut(i).node();
+                if input.is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>() {
+                    // Bypassing the identity
+                    node.cast::<NodeBase>().change_input(i, input.input_mut(0).node());
+                } else {
+                    let phi = input.try_cast_mut::<Phi, { NodeBase::OPCODE_OF_PHI as u16 }>();
+                    if !phi.is_null() {
+                        // The nodes that use these Phis have always used them untagged.
+                        if self.originally_untagged_phis.contains::<Ptr<Phi>, Ptr<Phi>>(phi.p()) {
+                            break 'next;
+                        }
+                        // If the input is a Phi and it was used without any untagging, then
+                        // we need to retag it (with some additional checks/changes for some
+                        // nodes, cf the overload of UpdateNodePhiInput).
+                        let result = self.update_node_phi_input_node_base(node.cast(), phi, i, state);
+                        if !matches!(result, ProcessResult::Continue) {
+                            return result;
+                        }
                     }
                 }
             }
@@ -434,335 +503,160 @@ impl MaglevPhiRepresentationSelector {
     }
 
     #[inline]
-    pub unsafe fn add_new_node_no_input_conversion_at_block_end<NodeT: Copy, const N: u16>(
-        this: *mut Self,
-        block: *mut BasicBlock,
-        inputs: initializer_list<*mut ValueNode>,
-    ) -> *mut NodeT
+    pub unsafe fn add_new_node_no_input_conversion_at_block_end<NodeT: Copy, const N: usize, const M: u16>(
+        &self,
+        block: Ptr<BasicBlock>,
+        inputs: initializer_list<Ptr<ValueNode>>,
+    ) -> Ptr<NodeT>
     where
         NodeT: HasProperties + New + InputRepresentations,
+        MaglevReducerMaglevPhiRepresentationSelector: AttachExtraInfoAndAddToGraph<NodeT>,
     {
-        Self::add_new_node_no_input_conversion::<NodeT, N>(this, block, BasicBlockPosition::end(), inputs)
+        self.add_new_node_no_input_conversion::<NodeT, N, M>(block, BasicBlockPosition::end(), inputs)
     }
 
     #[inline]
-    pub unsafe fn add_new_node_no_input_conversion_at_block_end_node_type<NodeT: Copy>(
-        this: *mut Self,
-        block: *mut BasicBlock,
-        inputs: initializer_list<*mut ValueNode>,
-        args: *mut NodeType,
-    ) -> *mut NodeT
+    pub unsafe fn add_new_node_no_input_conversion_at_block_end_node_type<NodeT: Copy, const N: usize, const M: u16>(
+        &self,
+        block: Ptr<BasicBlock>,
+        inputs: initializer_list<Ptr<ValueNode>>,
+        args: Ptr<NodeType>,
+    ) -> Ptr<NodeT>
     where
-        MaglevReducerMaglevPhiRepresentationSelector: AddNewNodeNoInputConversion<NodeType, NodeT, NodeType, 0, ()>,
+        NodeT: HasProperties + NewWithElementsKind<NodeType> + InputRepresentations,
+        MaglevReducerMaglevPhiRepresentationSelector: AttachExtraInfoAndAddToGraph<NodeT>,
     {
-        Self::add_new_node_no_input_conversion_2::<NodeT, _, 0>(this, block, BasicBlockPosition::end(), inputs, args)
-    }
-
-    #[inline]
-    pub unsafe fn add_new_node_no_input_conversion_at_block_end_basic_block<NodeT: Copy, const N: u16>(
-        this: *mut Self,
-        block: *mut BasicBlock,
-        inputs: initializer_list<*mut ValueNode>,
-    ) -> *mut NodeT
-    where
-        NodeT: HasProperties + New + InputRepresentations,
-    {
-        Self::add_new_node_no_input_conversion_basic_block::<NodeT, N>(this, block, BasicBlockPosition::end(), inputs)
-    }
-
-    #[inline]
-    pub unsafe fn add_new_node_no_input_conversion_at_block_end_basic_block_2<NodeT: Copy, const N: u16>(
-        this: *mut Self,
-        block: *mut BasicBlock,
-        inputs: initializer_list<*mut ValueNode>,
-    ) -> *mut NodeT
-    where
-        NodeT: HasProperties + New + InputRepresentations,
-    {
-        Self::add_new_node_no_input_conversion_basic_block_2::<NodeT, N>(this, block, BasicBlockPosition::end(), inputs)
+        self.add_new_node_no_input_conversion_2::<NodeT, NodeType, N, M>(block, BasicBlockPosition::end(), inputs, args)
     }
 
     pub unsafe fn get_replacement_for_phi_input_conversion<NodeT: Copy, const N: u16>(
-        this: *mut Self,
-        input: *mut ValueNode,
-        phi: *mut Phi,
+        &self,
+        input: Ptr<ValueNode>,
+        phi: Ptr<Phi>,
         input_index: u32,
-    ) -> *mut ValueNode
+    ) -> Ptr<ValueNode>
     where
         NodeT: HasProperties + New + InputRepresentations,
+        MaglevReducerMaglevPhiRepresentationSelector: AttachExtraInfoAndAddToGraph<NodeT>,
     {
         // DCHECK(!input->Is<Identity>());
-        trace_untagging!(
-            this,
-            rt::literal(b"    @ Input \0"),
-            input_index,
-            rt::literal(b" (\0"),
-            &PrintNodeLabel::new(&raw const (*input).base.base),
-            rt::literal(b")\0"),
-            rt::literal(b": Replacing old conversion with a \0"),
-            opcode_to_string(Opcode::from_raw(N))
-        );
-        Self::add_new_node_no_input_conversion_at_block_end::<NodeT, N>(
-            this,
-            Phi::predecessor_at(phi, input_index as i32),
-            initializer_list::of(&[input]),
-        ) as *mut ValueNode
-    }
-
-    pub unsafe fn get_replacement_for_phi_input_conversion_2<NodeT: Copy, const N: u16>(
-        this: *mut Self,
-        input: *mut ValueNode,
-        phi: *mut Phi,
-        input_index: u32,
-    ) -> *mut ValueNode
-    where
-        NodeT: HasProperties + New + InputRepresentations,
-    {
-        // DCHECK(!input->Is<Identity>());
-        trace_untagging!(
-            this,
-            rt::literal(b"    @ Input \0"),
-            input_index,
-            rt::literal(b" (\0"),
-            &PrintNodeLabel::new(&raw const (*input).base.base),
-            rt::literal(b")\0"),
-            rt::literal(b": Replacing old conversion with a \0"),
-            opcode_to_string(Opcode::from_raw(N))
-        );
-        Self::add_new_node_no_input_conversion_at_block_end_basic_block_2::<NodeT, N>(
-            this,
-            Phi::predecessor_at(phi, input_index as i32),
-            initializer_list::of(&[input]),
-        ) as *mut ValueNode
-    }
-
-    /// When a BranchIfToBooleanTrue has an untagged Int32/Float64 Phi as input, we
-    /// convert it to a BranchIfInt32ToBooleanTrue/BranchIfFloat6ToBooleanTrue to
-    /// avoid retagging the Phi.
-    pub unsafe fn update_node_phi_input_for_to_boolean<NodeT: Copy>(
-        this: *mut Self,
-        node: *mut NodeT,
-        phi: *mut Phi,
-        input_index: i32,
-        flip: bool,
-    ) -> ProcessResult
-    where
-        NodeT: SetCheckType,
-    {
-        // DCHECK_EQ(input_index, 0);
-        match ValueNode::value_representation(phi as *const ValueNode) {
-            ValueRepresentation::Int32 => {
-                Int32ToBoolean::set_flip(
-                    NodeBase::overwrite_with::<Int32ToBoolean, { NodeBase::OPCODE_OF_INT32_TO_BOOLEAN as u16 }, NodeBase>(
-                        node as *mut NodeBase,
+        if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+            rt::object!(t = StdoutStream::construct());
+            shl_4(
+                shl::<_, 35>(
+                    shl::<_, 2>(
+                        shl_3::<_, Ptr<PrintNodeLabel>>(
+                            shl::<_, 3>(
+                                shl_2(shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))), input_index),
+                                Ptr::new(rt::literal(b" (\0")),
+                            ),
+                            Ptr::to(&mut PrintNodeLabel::new(input.base.base.p())),
+                        ),
+                        Ptr::new(rt::literal(b")\0")),
                     ),
-                    flip,
-                );
-                ProcessResult::Continue
-            }
-            ValueRepresentation::Float64 => {
-                Float64ToBoolean::set_flip(
-                    NodeBase::overwrite_with::<
-                        Float64ToBoolean,
-                        { NodeBase::OPCODE_OF_FLOAT64_TO_BOOLEAN as u16 },
-                        NodeBase,
-                    >(node as *mut NodeBase),
-                    flip,
-                );
-                ProcessResult::Continue
-            }
-            ValueRepresentation::HoleyFloat64 => {
-                // Note that the ToBoolean of the_hole is False, and
-                // UnsafeHoleyFloat64ToFloat64(the_hole) produces NaN, whose ToBoolean is
-                // also False.
-                let input = Self::add_new_node_no_input_conversion::<
-                    UnsafeHoleyFloat64ToFloat64,
-                    { NodeBase::OPCODE_OF_UNSAFE_HOLEY_FLOAT64_TO_FLOAT64 as u16 },
-                >(
-                    this,
-                    MaglevReducerMaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer),
-                    BasicBlockPosition::start(),
-                    initializer_list::of(&[phi as *mut ValueNode]),
-                ) as *mut ValueNode;
-                Float64ToBoolean::set_flip(
-                    NodeBase::overwrite_with::<
-                        Float64ToBoolean,
-                        { NodeBase::OPCODE_OF_FLOAT64_TO_BOOLEAN as u16 },
-                        NodeBase,
-                    >(node as *mut NodeBase),
-                    flip,
-                );
-                NodeBase::change_input(node as *mut NodeBase, 0, input);
-                ProcessResult::Continue
-            }
-            ValueRepresentation::Tagged => {
-                // The current phi isn't tagged, but it's possible for one of its input to
-                // have been untagged and retagged to Smi instead of HeapObject. We thus
-                // conservatively always set the CheckType of
-                // ToBoolean/ToBooleanLogicalNot to CheckHeapObject here.
-                <NodeT as SetCheckType>::set_check_type(node, CheckType::CheckHeapObject);
-                ProcessResult::Continue
-            }
-            ValueRepresentation::Uint32
-            | ValueRepresentation::IntPtr
-            | ValueRepresentation::RawPtr
-            | ValueRepresentation::None => unreachable!(),
+                    Ptr::new(rt::literal(b": Replacing old conversion with a \0")),
+                ),
+                opcode_to_string(Opcode::from_raw(N)),
+            )
+            .cast::<ostream>()
+            .shl(Some(endl_plain));
         }
+        self.add_new_node_no_input_conversion_at_block_end::<NodeT, 0, N>(
+            phi.predecessor_at(input_index as i32),
+            initializer_list::of(&[input]),
+        )
+        .cast()
     }
 
-    pub unsafe fn add_new_node_no_input_conversion<NodeT: Copy, const N: u16>(
-        this: *mut Self,
-        block: *mut BasicBlock,
+    pub unsafe fn add_new_node_no_input_conversion<NodeT: Copy, const N: usize, const M: u16>(
+        &self,
+        block: Ptr<BasicBlock>,
         pos: BasicBlockPosition,
-        inputs: initializer_list<*mut ValueNode>,
-    ) -> *mut NodeT
+        inputs: initializer_list<Ptr<ValueNode>>,
+    ) -> Ptr<NodeT>
     where
         NodeT: HasProperties + New + InputRepresentations,
+        MaglevReducerMaglevPhiRepresentationSelector: AttachExtraInfoAndAddToGraph<NodeT>,
     {
-        MaglevReducerMaglevPhiRepresentationSelector::set_new_node_position(&raw mut (*this).reducer, pos);
-        let new_node: *mut NodeT =
-            if block == MaglevReducerMaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer) {
-                MaglevReducerMaglevPhiRepresentationSelector::add_new_node_no_input_conversion_value_node_2::<NodeT, N>(
-                    &raw mut (*this).reducer,
-                    inputs,
-                )
-            } else {
-                MaglevReducerMaglevPhiRepresentationSelector::add_unbuffered_new_node_no_input_conversion::<NodeT, N>(
-                    &raw mut (*this).reducer,
-                    block,
-                    inputs,
-                )
-            };
-        new_node
-    }
-
-    pub unsafe fn add_new_node_no_input_conversion_basic_block<NodeT: Copy, const N: u16>(
-        this: *mut Self,
-        block: *mut BasicBlock,
-        pos: BasicBlockPosition,
-        inputs: initializer_list<*mut ValueNode>,
-    ) -> *mut NodeT
-    where
-        NodeT: HasProperties + New + InputRepresentations,
-    {
-        MaglevReducerMaglevPhiRepresentationSelector::set_new_node_position(&raw mut (*this).reducer, pos);
-        let new_node: *mut NodeT =
-            if block == MaglevReducerMaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer) {
-                MaglevReducerMaglevPhiRepresentationSelector::add_new_node_no_input_conversion::<NodeT, N>(
-                    &raw mut (*this).reducer,
-                    inputs,
-                )
-            } else {
-                MaglevReducerMaglevPhiRepresentationSelector::add_unbuffered_new_node_no_input_conversion_basic_block::<
-                    NodeT,
-                    N,
-                >(&raw mut (*this).reducer, block, inputs)
-            };
-        new_node
-    }
-
-    pub unsafe fn add_new_node_no_input_conversion_2<NodeT: Copy, Args0: Copy, const N: u16>(
-        this: *mut Self,
-        block: *mut BasicBlock,
-        pos: BasicBlockPosition,
-        inputs: initializer_list<*mut ValueNode>,
-        args: *mut Args0,
-    ) -> *mut NodeT
-    where
-        MaglevReducerMaglevPhiRepresentationSelector: AddNewNodeNoInputConversion<Args0, NodeT, Args0, N, ()>,
-    {
-        MaglevReducerMaglevPhiRepresentationSelector::set_new_node_position(&raw mut (*this).reducer, pos);
-        let new_node: *mut NodeT = if block
-            == MaglevReducerMaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer)
-        {
-            <MaglevReducerMaglevPhiRepresentationSelector as AddNewNodeNoInputConversion<Args0, NodeT, Args0, N, ()>>::add_new_node_no_input_conversion(&raw mut (*this).reducer, inputs, args)
+        self.reducer.set_new_node_position(pos);
+        let new_node: Ptr<NodeT> = if block == self.reducer.current_block() {
+            self.reducer.add_new_node_no_input_conversion_value_node::<NodeT, N, M>(inputs)
         } else {
-            MaglevReducerMaglevPhiRepresentationSelector::add_unbuffered_new_node_no_input_conversion_2::<NodeT, Args0, N>(
-                &raw mut (*this).reducer,
-                block,
-                inputs,
-                args,
-            )
+            self.reducer.add_unbuffered_new_node_no_input_conversion::<NodeT, N, M>(block, inputs)
         };
         new_node
     }
 
-    pub unsafe fn add_new_node_no_input_conversion_basic_block_2<NodeT: Copy, const N: u16>(
-        this: *mut Self,
-        block: *mut BasicBlock,
+    pub unsafe fn add_new_node_no_input_conversion_2<NodeT: Copy, Args0: Copy, const N: usize, const M: u16>(
+        &self,
+        block: Ptr<BasicBlock>,
         pos: BasicBlockPosition,
-        inputs: initializer_list<*mut ValueNode>,
-    ) -> *mut NodeT
+        inputs: initializer_list<Ptr<ValueNode>>,
+        args: Ptr<Args0>,
+    ) -> Ptr<NodeT>
     where
-        NodeT: HasProperties + New + InputRepresentations,
+        NodeT: HasProperties + NewWithElementsKind<Args0> + InputRepresentations,
+        MaglevReducerMaglevPhiRepresentationSelector: AttachExtraInfoAndAddToGraph<NodeT>,
     {
-        MaglevReducerMaglevPhiRepresentationSelector::set_new_node_position(&raw mut (*this).reducer, pos);
-        let new_node: *mut NodeT = if block
-            == MaglevReducerMaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer)
-        {
-            MaglevReducerMaglevPhiRepresentationSelector::add_new_node_no_input_conversion_value_node::<NodeT, N>(
-                &raw mut (*this).reducer,
-                inputs,
-            )
+        self.reducer.set_new_node_position(pos);
+        let new_node: Ptr<NodeT> = if block == self.reducer.current_block() {
+            self.reducer.add_new_node_no_input_conversion_3::<NodeT, Args0, N, M, NodeT>(inputs, args)
         } else {
-            MaglevReducerMaglevPhiRepresentationSelector::add_unbuffered_new_node_no_input_conversion_basic_block_2::<
-                NodeT,
-                N,
-            >(&raw mut (*this).reducer, block, inputs)
+            self.reducer.add_unbuffered_new_node_no_input_conversion_2::<NodeT, Args0, N, M>(block, inputs, args)
         };
         new_node
     }
 
     #[inline]
-    pub unsafe fn process_node_assume_type(
-        this: *mut Self,
-        node: *mut AssumeType,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        Self::update_node_inputs_assume_type(this, node, state)
+    pub unsafe fn process_node_assume_type(&self, node: Ptr<AssumeType>, state: Ptr<ProcessingState>) -> ProcessResult {
+        self.update_node_inputs_assume_type(node, state)
     }
 
     #[inline]
-    // DCHECK(CanEagerDeopt());
-    pub unsafe fn get_deopt_frame_for_eager_deopt(this: *mut Self) -> *mut DeoptFrame { (*this).eager_deopt_frame }
+    // DCHECK(can_eager_deopt());
+    pub unsafe fn get_deopt_frame_for_eager_deopt(&self) -> Ptr<DeoptFrame> { self.eager_deopt_frame }
 
     #[inline]
     pub unsafe fn update_node_inputs_assume_type(
-        this: *mut Self,
-        node: *mut AssumeType,
-        state: *const ProcessingState,
+        &self,
+        node: Ptr<AssumeType>,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult {
-        Self::update_non_untagging_node_inputs_assume_type(this, node, state)
+        self.update_non_untagging_node_inputs_assume_type(node, state)
     }
 
     #[inline]
     pub unsafe fn update_non_untagging_node_inputs_assume_type(
-        this: *mut Self,
-        node: *mut AssumeType,
-        state: *const ProcessingState,
+        &self,
+        node: Ptr<AssumeType>,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult {
         // It would be bad to re-tag the input of an untagging node, so this
         // function should never be called on untagging nodes.
         let mut i: i32 = 0;
-        while i < NodeBase::input_count(node as *const NodeBase) {
-            let input = NodeBase::input_mut(node as *mut NodeBase, i).node();
-            if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(&raw const (*input).base.base) {
-                // Bypassing the identity
-                NodeBase::change_input(
-                    node as *mut NodeBase,
-                    i,
-                    NodeBase::input_mut(&raw mut (*input).base.base, 0).node(),
-                );
-            } else {
-                let phi =
-                    NodeBase::try_cast_mut::<Phi, { NodeBase::OPCODE_OF_PHI as u16 }>(&raw mut (*input).base.base);
-                if !phi.is_null() {
-                    // If the input is a Phi and it was used without any untagging, then
-                    // we need to retag it (with some additional checks/changes for some
-                    // nodes, cf the overload of UpdateNodePhiInput).
-                    let result = Self::update_node_phi_input_assume_type(this, node, phi, i, state);
-                    if !matches!(result, ProcessResult::Continue) {
-                        return result;
+        while i < node.input_count() {
+            'next: {
+                let input = node.input_mut(i).node();
+                if input.is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>() {
+                    // Bypassing the identity
+                    node.change_input(i, input.input_mut(0).node());
+                } else {
+                    let phi = input.try_cast_mut::<Phi, { NodeBase::OPCODE_OF_PHI as u16 }>();
+                    if !phi.is_null() {
+                        // The nodes that use these Phis have always used them untagged.
+                        if RawHashSetPhiFlatHashSetPolicy::contains::<Ptr<Phi>, Ptr<Phi>>(
+                            &self.originally_untagged_phis,
+                            phi.p(),
+                        ) {
+                            break 'next;
+                        }
+                        // If the input is a Phi and it was used without any untagging, then
+                        // we need to retag it (with some additional checks/changes for some
+                        // nodes, cf the overload of UpdateNodePhiInput).
+                        let result = self.update_node_phi_input_assume_type(node, phi, i, state);
+                        if !matches!(result, ProcessResult::Continue) {
+                            return result;
+                        }
                     }
                 }
             }
@@ -772,232 +666,107 @@ impl MaglevPhiRepresentationSelector {
     }
 
     #[inline]
-    pub unsafe fn add_new_node_no_input_conversion_at_block_end_change_int32_to_float64(
-        this: *mut Self,
-        block: *mut BasicBlock,
-        inputs: initializer_list<*mut ValueNode>,
-    ) -> *mut ChangeInt32ToFloat64 {
-        Self::add_new_node_no_input_conversion_change_int32_to_float64(this, block, BasicBlockPosition::end(), inputs)
-    }
+    pub unsafe fn zone(&self) -> Ptr<Zone> { self.graph.zone() }
 
     #[inline]
-    pub unsafe fn add_new_node_no_input_conversion_at_block_end_checked_float64_to_int32(
-        this: *mut Self,
-        block: *mut BasicBlock,
-        inputs: initializer_list<*mut ValueNode>,
-    ) -> *mut CheckedFloat64ToInt32 {
-        Self::add_new_node_no_input_conversion_checked_float64_to_int32(this, block, BasicBlockPosition::end(), inputs)
-    }
-
-    #[inline]
-    pub unsafe fn zone(this: *const Self) -> *mut Zone { Graph::zone((*this).graph) }
-
-    #[inline]
-    pub unsafe fn has_key(this: *const Self, phi: *mut Phi) -> bool {
+    pub unsafe fn has_key(&self, phi: Ptr<Phi>) -> bool {
         RawHashSetValueNodeSnapshotTableKey::contains::<
-            _,
-            map_slot_type<*mut Phi, SnapshotTableKey<*mut ValueNode, NoKeyData>>,
-            FlatHashMapPolicyBase,
-            FlatHashMapPolicyBase,
-        >(&raw const (*this).phi_keys.base.base.base, &raw const phi)
+            Ptr<Phi>,
+            map_slot_type<Ptr<Phi>, SnapshotTableKey<Ptr<ValueNode>, NoKeyData>>,
+        >(&self.phi_keys, phi.p())
     }
 
     #[inline]
-    pub unsafe fn get_key(this: *const Self, phi: *mut Phi) -> SnapshotTableKey<*mut ValueNode, NoKeyData> {
-        *raw_hash_map::at::<
-            _,
-            SnapshotTableKey<*mut ValueNode, NoKeyData>,
-            RawHashSetIteratorPhiFlatHashMapPolicyValueNode,
-            FlatHashMapPolicyBase,
-            (),
-        >(&raw const (*this).phi_keys.base.base, &raw const phi)
+    pub unsafe fn get_key(&self, phi: Ptr<Phi>) -> SnapshotTableKey<Ptr<ValueNode>, NoKeyData> {
+        *raw_hash_map::<RawHashSetValueNodeSnapshotTableKey>::at(&self.phi_keys, phi.p())
     }
 
     #[inline]
-    pub unsafe fn set_key(this: *mut Self, mut phi: *mut Phi, key: SnapshotTableKey<*mut ValueNode, NoKeyData>) {
-        *raw_hash_map::index::<
-            _,
-            SnapshotTableKey<*mut ValueNode, NoKeyData>,
-            *mut Phi,
-            RawHashSetIteratorPhiFlatHashMapPolicyValueNode,
-            *mut *mut Phi,
-            FlatHashMapPolicyBase,
-        >(&raw mut (*this).phi_keys.base.base, &raw mut phi) = key;
+    pub unsafe fn set_key(&self, mut phi: Ptr<Phi>, key: SnapshotTableKey<Ptr<ValueNode>, NoKeyData>) {
+        *raw_hash_map::<RawHashSetValueNodeSnapshotTableKey>::index::<
+            Ptr<Phi>,
+            SnapshotTableKey<Ptr<ValueNode>, NoKeyData>,
+            Ptr<Phi>,
+            RawHashSetIteratorPhiFlatHashMapPolicyHashEqEqValueNode,
+            Ptr<Ptr<Phi>>,
+        >(&self.phi_keys, phi.p())
+        .m() = key;
     }
 }
 
 impl rt::Destroy for MaglevPhiRepresentationSelector {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MaglevPhiRepresentationSelector) { MaglevPhiRepresentationSelector::destroy(this) }
+    unsafe fn destroy(this: *mut MaglevPhiRepresentationSelector) { MaglevPhiRepresentationSelector::destroy(&*this) }
 }
 
-rt::forward!(MaglevPhiRepresentationSelector as PreProcessGraph: pre_process_graph(this: *mut Self, graph: *mut Graph) = Self::pre_process_graph);
-rt::forward!(MaglevPhiRepresentationSelector as ProcessJumpLoop<Phi>: process(this: *mut Self, node: *mut Phi, p2: *const ProcessingState) -> ProcessResult = Self::process);
-rt::forward!(MaglevPhiRepresentationSelector as ProcessJumpLoop<JumpLoop>: process(this: *mut Self, node: *mut JumpLoop, p2: *const ProcessingState) -> ProcessResult = Self::process_jump_loop);
-rt::forward!(MaglevPhiRepresentationSelector as ProcessJumpLoop<Dead>: process(this: *mut Self, node: *mut Dead, p2: *const ProcessingState) -> ProcessResult = Self::process_dead);
+rt::forward!(MaglevPhiRepresentationSelector as ProcessDead<Phi>: process(&self, node: Ptr<Phi>, p2: Ptr<ProcessingState>) -> ProcessResult = Self::process);
+rt::forward!(MaglevPhiRepresentationSelector as ProcessDead<JumpLoop>: process(&self, node: Ptr<JumpLoop>, p2: Ptr<ProcessingState>) -> ProcessResult = Self::process_jump_loop);
+rt::forward!(MaglevPhiRepresentationSelector as ProcessDead<Dead>: process(&self, node: Ptr<Dead>, p2: Ptr<ProcessingState>) -> ProcessResult = Self::process_dead);
 
-impl<NodeT: Copy, const N: usize, T: Copy, const M: usize> ProcessWithState_5<NodeT, N, T, M>
-    for MaglevPhiRepresentationSelector
-{
-    #[inline(always)]
-    unsafe fn process(this: *mut Self, node: *mut NodeT, state: *const ProcessingState) -> ProcessResult {
-        MaglevPhiRepresentationSelector::process_node::<NodeT, N, T, M>(this, node, state)
-    }
+pub trait InputCount: Sized {
+    unsafe fn input_count(&self) -> u16;
 }
-
-rt::forward!(MaglevPhiRepresentationSelector as GetDeoptFrameForEagerDeopt: get_deopt_frame_for_eager_deopt(this: *mut Self) -> *mut DeoptFrame = Self::get_deopt_frame_for_eager_deopt);
 
 pub trait UpdateNodePhiInput<T>: Sized {
     unsafe fn update_node_phi_input(
-        this: *mut MaglevPhiRepresentationSelector,
-        node: *mut T,
-        phi: *mut Phi,
+        &self,
+        node: Ptr<T>,
+        phi: Ptr<Phi>,
         input_index: i32,
-        state: *const ProcessingState,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult;
 }
 
-macro_rules! trace_untagging {
-    ($this:expr, $a:expr, $a_2:expr, $a_3:expr, $a_4:expr, $a_5:expr, $a_6:expr) => {
-        if crate::src::flags::flags::V8_FLAGS.trace_maglev_phi_untagging.to_value()
-            && crate::src::maglev::maglev_graph::Graph::is_tracing_enabled((*$this).graph)
-        {
-            {
-                rt::temp!(t, crate::src::utils::ostreams::StdoutStream);
-                crate::src::utils::ostreams::StdoutStream::construct(t.p());
-                crate::lib::ostream::ostream::shl(
-                    crate::lib::ostream::shl(
-                        crate::lib::ostream::shl(
-                            crate::lib::ostream::shl_3::<
-                                _,
-                                *const crate::src::maglev::maglev_graph_labeller::PrintNodeLabel,
-                            >(
-                                crate::lib::ostream::shl(
-                                    crate::lib::ostream::shl_2(
-                                        crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, _>(
-                                            t.live(),
-                                            $a,
-                                        ),
-                                        $a_2,
-                                    ),
-                                    $a_3,
-                                ),
-                                $a_4,
-                            ),
-                            $a_5,
-                        ),
-                        $a_6,
-                    ) as *mut crate::lib::ostream::ostream,
-                    Some(crate::src::copies::lib::ostream::endl),
-                );
-            }
-        }
-    };
-    ($t:ident, $this:expr, $a:expr) => {
-        if crate::src::flags::flags::V8_FLAGS.trace_maglev_phi_untagging.to_value()
-            && crate::src::maglev::maglev_graph::Graph::is_tracing_enabled((*$this).graph)
-        {
-            {
-                rt::temp!($t, crate::src::utils::ostreams::StdoutStream);
-                crate::src::utils::ostreams::StdoutStream::construct($t.p());
-                crate::lib::ostream::ostream::shl(
-                    crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, _>($t.live(), $a)
-                        as *mut crate::lib::ostream::ostream,
-                    Some(crate::src::copies::lib::ostream::endl),
-                );
-            }
-        }
-    };
-    ($this:expr, $a:expr, $a_2:expr, $a_3:expr, $a_4:expr, $a_5:expr, $a_6:expr, $a_7:expr) => {
-        if crate::src::flags::flags::V8_FLAGS.trace_maglev_phi_untagging.to_value()
-            && crate::src::maglev::maglev_graph::Graph::is_tracing_enabled((*$this).graph)
-        {
-            {
-                rt::temp!(t, crate::src::utils::ostreams::StdoutStream);
-                crate::src::utils::ostreams::StdoutStream::construct(t.p());
-                crate::lib::ostream::ostream::shl(
-                    crate::lib::ostream::shl_4(
-                        crate::lib::ostream::shl(
-                            crate::lib::ostream::shl(
-                                crate::lib::ostream::shl_3::<
-                                    _,
-                                    *const crate::src::maglev::maglev_graph_labeller::PrintNodeLabel,
-                                >(
-                                    crate::lib::ostream::shl(
-                                        crate::lib::ostream::shl_2(
-                                            crate::lib::ostream::shl::<crate::src::utils::ostreams::StdoutStream, _>(
-                                                t.live(),
-                                                $a,
-                                            ),
-                                            $a_2,
-                                        ),
-                                        $a_3,
-                                    ),
-                                    $a_4,
-                                ),
-                                $a_5,
-                            ),
-                            $a_6,
-                        ),
-                        $a_7,
-                    ) as *mut crate::lib::ostream::ostream,
-                    Some(crate::src::copies::lib::ostream::endl),
-                );
-            }
-        }
-    };
-}
-pub(crate) use trace_untagging;
-
-pub unsafe fn print_untagging_kind(os: *mut ostream, kind: UntaggingKind) -> *mut ostream {
+pub unsafe fn print_untagging_kind(os: Ptr<ostream>, kind: UntaggingKind) -> Ptr<ostream> {
     match kind {
-        UntaggingKind::None => print_str(os, c"None".as_ptr()),
-        UntaggingKind::SmiConstant => print_str(os, c"SmiConstant".as_ptr()),
-        UntaggingKind::HeapNumberConstant => print_str(os, c"HeapNumberConstant".as_ptr()),
-        UntaggingKind::UndefinedConstant => print_str(os, c"UndefinedConstant".as_ptr()),
-        UntaggingKind::Conversion => print_str(os, c"Conversion".as_ptr()),
-        UntaggingKind::UntaggedPhi => print_str(os, c"UntaggedPhi".as_ptr()),
-        UntaggingKind::KnownSmi => print_str(os, c"KnownSmi".as_ptr()),
-        UntaggingKind::KnownNumber => print_str(os, c"KnownNumber".as_ptr()),
-        UntaggingKind::SelfBackedge => print_str(os, c"SelfBackedge".as_ptr()),
-        UntaggingKind::SpeculativePhiBackedge => print_str(os, c"SpeculativePhiBackedge".as_ptr()),
-        UntaggingKind::SpeculativeAny => print_str(os, c"SpeculativeAny".as_ptr()),
-        UntaggingKind::SpeculativeOSRValue => print_str(os, c"SpeculativeOSRValue".as_ptr()),
+        UntaggingKind::None => print_str(os, c"None".p()),
+        UntaggingKind::SmiConstant => print_str(os, c"SmiConstant".p()),
+        UntaggingKind::HeapNumberConstant => print_str(os, c"HeapNumberConstant".p()),
+        UntaggingKind::UndefinedConstant => print_str(os, c"UndefinedConstant".p()),
+        UntaggingKind::Conversion => print_str(os, c"Conversion".p()),
+        UntaggingKind::UntaggedPhi => print_str(os, c"UntaggedPhi".p()),
+        UntaggingKind::KnownSmi => print_str(os, c"KnownSmi".p()),
+        UntaggingKind::KnownNumber => print_str(os, c"KnownNumber".p()),
+        UntaggingKind::SelfBackedge => print_str(os, c"SelfBackedge".p()),
+        UntaggingKind::SpeculativePhiBackedge => print_str(os, c"SpeculativePhiBackedge".p()),
+        UntaggingKind::SpeculativeAny => print_str(os, c"SpeculativeAny".p()),
+        UntaggingKind::SpeculativeOSRValue => print_str(os, c"SpeculativeOSRValue".p()),
     }
 }
 
-rt::forward!(*mut ostream as OpShl<UntaggingKind>: op_shl(os: Self, kind: UntaggingKind) -> Self = print_untagging_kind);
+rt::forward!(Ptr<ostream> as OpShl<UntaggingKind>: op_shl(os: Self, kind: UntaggingKind) -> Self = print_untagging_kind);
 
 impl MaglevPhiRepresentationSelector {
-    pub unsafe fn construct(this: *mut Self, graph: *mut Graph) {
-        (*this).graph = graph;
-        MaglevReducerMaglevPhiRepresentationSelector::construct(&raw mut (*this).reducer, this, graph, ptr::null_mut());
-        SnapshotTable::construct(&raw mut (*this).phi_taggings, Self::zone(this));
-        (*this).predecessors = ZoneVector::new(Self::zone(this));
-        (*this).snapshots = FlatHashMapSnapshotTableSnapshotU32::new();
-        (*this).enable_truncated_int32_phis =
-            (*MaglevCompilationInfo::flags(Graph::compilation_info(graph))).enable_truncated_int32_phis;
-        ZoneAbslFlatHashMapValueNodeSnapshotTableKey::construct(&raw mut (*this).phi_keys, Self::zone(this), 0);
-        (*this).eager_deopt_frame = ptr::null_mut();
+    pub unsafe fn construct(&self, graph: Ptr<Graph>) {
+        self.m().graph = graph;
+        self.reducer.construct(self.p(), graph, Ptr::null());
+        self.phi_taggings.construct(self.zone());
+        self.m().predecessors = ZoneVector::<SnapshotTableSnapshot<Ptr<ValueNode>>>::new(self.zone());
+        self.m().snapshots = ZoneVector::<MaybeSnapshot<Ptr<ValueNode>>>::new(self.zone());
+        self.m().enable_truncated_int32_phis = graph.compilation_info().flags().enable_truncated_int32_phis;
+        self.phi_keys.construct(self.zone(), 0);
+        self.originally_untagged_phis.construct(self.zone(), 0);
+        self.m().eager_deopt_frame = Ptr::null();
     }
 
-    pub unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
-        rt::dcheck!(!BasicBlock::is_unreachable(block));
-        let old_block = MaglevReducerMaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer);
-        MaglevReducerMaglevPhiRepresentationSelector::set_current_block(&raw mut (*this).reducer, block);
-        Self::prepare_phi_taggings(this, old_block, block);
-        if BasicBlock::has_phi(block) {
-            let phis = BasicBlock::phis(block);
-            let mut first_retry = ThreadedListBase::begin_mut(phis);
+    pub unsafe fn pre_process_basic_block(&self, block: Ptr<BasicBlock>) -> BlockProcessResult {
+        rt::dcheck!(!block.is_unreachable());
+        let old_block = self.reducer.current_block();
+        self.reducer.set_current_block(block);
+        self.prepare_phi_taggings(old_block, block);
+        if block.has_phi() {
+            self.speculatively_untag_int32_loop_phis(block);
+            let phis = block.phis();
+            let mut first_retry = phis.begin_mut();
             let mut end_retry = first_retry;
             let mut any_change = false;
-            let mut it = ThreadedListBase::begin_mut(phis);
+            let it = phis.begin_mut();
             while !{
-                let a = ThreadedListBase::end_mut(phis);
+                let a = phis.end_mut();
                 it.eq(a)
             } {
-                let phi = *ThreadedListBaseIterator::deref(&raw mut it);
-                match Self::process_phi(this, phi) {
+                let phi = *it.deref();
+                match self.process_phi(phi) {
                     ProcessPhiResult::None => {}
                     ProcessPhiResult::Changed => {
                         any_change = true;
@@ -1007,187 +776,164 @@ impl MaglevPhiRepresentationSelector {
                             first_retry = it;
                         }
                         end_retry = it;
-                        ThreadedListBaseIterator::inc(&raw mut end_retry);
+                        end_retry.inc();
                     }
                 }
-                ThreadedListBaseIterator::inc(&raw mut it);
+                it.inc();
             }
             // Give it one more shot in case an earlier phi has a later one as input.
             if any_change {
-                let mut it = first_retry;
+                let it = first_retry;
                 while !it.eq(end_retry) {
-                    Self::process_phi(this, *ThreadedListBaseIterator::deref(&raw mut it));
-                    ThreadedListBaseIterator::inc(&raw mut it);
+                    self.process_phi(*it.deref());
+                    it.inc();
                 }
             }
         }
         // This forces the newly added nodes to be revisited.
-        MaglevReducerMaglevPhiRepresentationSelector::flush_nodes_to_block(&raw mut (*this).reducer);
+        self.reducer.flush_nodes_to_block();
         BlockProcessResult::Continue
     }
-}
 
-rt::forward!(MaglevPhiRepresentationSelector as PreProcessBasicBlock_3: pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult = Self::pre_process_basic_block);
-
-impl MaglevPhiRepresentationSelector {
-    pub unsafe fn can_hoist_untagging_to(this: *mut Self, block: *mut BasicBlock) -> bool {
+    pub unsafe fn can_hoist_untagging_to(&self, block: Ptr<BasicBlock>) -> bool {
         if {
-            rt::temp!(t, SmallVector<*mut BasicBlock, 2>);
-            BasicBlock::successors(t.p(), block);
-            <SmallVector<*mut BasicBlock, 2>>::size(t.live()) != 1
+            rt::object!(SmallVector<Ptr<BasicBlock>, 2>, t = block.successors());
+            t.size() != 1
         } {
             return false;
         }
-        let next: *mut BasicBlock = {
-            rt::temp!(t, SmallVector<*mut BasicBlock, 2>);
-            BasicBlock::successors(t.p(), block);
-            *<SmallVector<*mut BasicBlock, 2>>::index_mut(t.live(), 0)
+        let next: Ptr<BasicBlock> = {
+            rt::object!(SmallVector<Ptr<BasicBlock>, 2>, t = block.successors());
+            *t.index_mut(0)
         };
         // A stateless successor is a peeled loop-header clone, never an edge-split.
-        rt::dcheck!(!!BasicBlock::has_state(next) || !BasicBlock::is_edge_split_block(next));
+        rt::dcheck!(!!next.has_state() || !next.is_edge_split_block());
         // To be able to hoist above resumable loops we would have to be able to
         // convert during resumption.
-        !BasicBlock::has_state(next) || !MergePointInterpreterFrameState::is_resumable_loop(BasicBlock::state(next))
+        !next.has_state() || !next.state().is_resumable_loop()
     }
 
-    pub unsafe fn process_phi(this: *mut Self, node: *mut Phi) -> ProcessPhiResult {
-        if !ValueNode::is_tagged(node as *const ValueNode) {
+    pub unsafe fn process_phi(&self, node: Ptr<Phi>) -> ProcessPhiResult {
+        if !node.cast::<ValueNode>().is_tagged() {
+            // Escape analysis made this Phi (see {originally_untagged_phis}). Its
+            // inputs can be untagging nodes that this phase has replaced by Identities,
+            // which aren't in the graph anymore. {fix_loop_phis_backedge} does the same
+            // for backedges.
+            let mut i: i32 = 0;
+            while i < node.input_count() {
+                let input = node.input_node_mut(i);
+                if input.is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>() {
+                    node.change_input(i, input.unwrap_identities_mut());
+                }
+                i += 1;
+            }
             return ProcessPhiResult::None;
         }
-        if Phi::is_exception_phi(node) {
+        if node.is_exception_phi() {
             // Exception phis have no inputs (or, at least, none accessible through
             // `node->input(...)`), so we don't know if the inputs could be untagged or
             // not, so we just keep those Phis tagged.
             return ProcessPhiResult::None;
         }
-        if NodeBase::input_count(&raw const (*node).base.base) == 1 {
+        if node.input_count() == 1 {
             // Later passes unwrap single-input Phis to their input, so uses/deopt
             // frames may already bypass this Phi while earlier uses still point to it.
             // Keep it tagged so its representation cannot diverge from its input's.
-            Self::ensure_phi_inputs_tagged(this, node);
+            self.ensure_phi_inputs_tagged(node);
             return ProcessPhiResult::None;
         }
-        if V8_FLAGS.trace_maglev_phi_untagging.to_value() && Graph::is_tracing_enabled((*this).graph) {
-            {
-                rt::temp!(t, StdoutStream);
-                StdoutStream::construct(t.p());
-                ostream::shl(
-                    shl_3::<_, *const PrintNodeLabel>(
-                        shl::<StdoutStream, _>(t.live(), rt::literal(b"Considering for untagging: \0")),
-                        &PrintNodeLabel::new(&raw const (*node).base.base),
-                    ) as *mut ostream,
-                    Some(endl),
-                );
-            }
+        if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+            rt::object!(t = StdoutStream::construct());
+            shl_3::<_, Ptr<PrintNodeLabel>>(
+                shl::<_, 28>(t, Ptr::new(rt::literal(b"Considering for untagging: \0"))),
+                Ptr::to(&mut PrintNodeLabel::new(node.base.base.p())),
+            )
+            .cast::<ostream>()
+            .shl(Some(endl_plain));
         }
         // {input_mask} represents the ValueRepresentation that {node} could have,
         // based on the ValueRepresentation of its inputs.
-        let mut input_reprs = ValueRepresentationSet::new();
-        rt::object!(SmallVector<UntaggingKind, 8>, untagging_kinds = <SmallVector<UntaggingKind, 8>>::construct::<{ INLINE_SIZE_8 }>());
-        SmallVector::resize_with_initial_value(
-            untagging_kinds,
-            NodeBase::input_count(&raw const (*node).base.base) as usize,
-            &UntaggingKind::None,
-        );
+        let input_reprs = ValueRepresentationSet::new();
+        rt::object!(SmallVector<UntaggingKind, 8>, untagging_kinds = <SmallVector<UntaggingKind, 8>>::construct());
+        untagging_kinds.resize_with_initial_value(node.input_count() as usize, Ptr::to(&mut UntaggingKind::None));
         let mut has_tagged_phi_input = false;
         let mut has_float64_constant_input = false;
         let mut i: i32 = 0;
-        'outer: while i < NodeBase::input_count(&raw const (*node).base.base) {
+        'outer: while i < node.input_count() {
             'next: {
-                let input = NodeBase::input_mut(&raw mut (*node).base.base, i).node();
-                if NodeBase::is::<{ NodeBase::OPCODE_OF_SMI_CONSTANT as u16 }>(&raw const (*input).base.base) {
+                let input = node.input_mut(i).node();
+                if input.is::<{ NodeBase::OPCODE_OF_SMI_CONSTANT as u16 }>() {
                     // Could be any representation. We treat such inputs as Int32, since we
                     // later allow ourselves to promote Int32 to Float64 if needed (but we
                     // never downgrade Float64 to Int32, as it could cause deopt loops).
-                    ValueRepresentationSet::add(&raw mut input_reprs, ValueRepresentation::Int32);
-                    *SmallVector::index_mut(untagging_kinds, i as usize) = UntaggingKind::SmiConstant;
-                } else if NodeBase::is::<{ NodeBase::OPCODE_OF_FLOAT64_CONSTANT as u16 }>(&raw const (*input).base.base)
-                {
+                    input_reprs.add(ValueRepresentation::Int32);
+                    *untagging_kinds.index_mut(i as usize).m() = UntaggingKind::SmiConstant;
+                } else if input.is::<{ NodeBase::OPCODE_OF_FLOAT64_CONSTANT as u16 }>() {
                     // TODO(victorgomes): maybe we should check if the float64 constant is
                     // actually an integer and treat it as such.
                     has_float64_constant_input = true;
-                    ValueRepresentationSet::add(&raw mut input_reprs, ValueRepresentation::Float64);
-                    *SmallVector::index_mut(untagging_kinds, i as usize) = UntaggingKind::KnownNumber;
+                    input_reprs.add(ValueRepresentation::Float64);
+                    *untagging_kinds.index_mut(i as usize).m() = UntaggingKind::KnownNumber;
                 } else {
-                    let constant = NodeBase::try_cast_mut::<HeapConstant, { NodeBase::OPCODE_OF_HEAP_CONSTANT as u16 }>(
-                        &raw mut (*input).base.base,
-                    );
+                    let constant = input.try_cast_mut::<HeapConstant, { NodeBase::OPCODE_OF_HEAP_CONSTANT as u16 }>();
                     if !constant.is_null() {
-                        if ObjectRef::is_heap_number(&HeapConstant::object(constant).base) {
+                        if constant.object().is_heap_number() {
                             has_float64_constant_input = true;
-                            ValueRepresentationSet::add(&raw mut input_reprs, ValueRepresentation::Float64);
-                            *SmallVector::index_mut(untagging_kinds, i as usize) = UntaggingKind::HeapNumberConstant;
-                        } else if ObjectRef::is_undefined(&HeapConstant::object(constant).base) {
+                            input_reprs.add(ValueRepresentation::Float64);
+                            *untagging_kinds.index_mut(i as usize).m() = UntaggingKind::HeapNumberConstant;
+                        } else if constant.object().is_undefined() {
                             // 'undefined' can flow into a holey_float64 phi as the undefined NaN
                             // pattern, which retagging and deopt materialization convert back to
                             // 'undefined'.
-                            ValueRepresentationSet::add(&raw mut input_reprs, ValueRepresentation::HoleyFloat64);
-                            *SmallVector::index_mut(untagging_kinds, i as usize) = UntaggingKind::UndefinedConstant;
+                            input_reprs.add(ValueRepresentation::HoleyFloat64);
+                            *untagging_kinds.index_mut(i as usize).m() = UntaggingKind::UndefinedConstant;
                         } else {
                             // Not a HeapConstant that we can untag.
-                            ValueRepresentationSet::remove_all(&raw mut input_reprs);
+                            input_reprs.remove_all();
                             break 'outer;
                         }
-                    } else if NodeBase::is::<{ NodeBase::OPCODE_OF_ROOT_CONSTANT as u16 }>(
-                        &raw const (*input).base.base,
-                    ) && matches!(
-                        RootConstant::index(NodeBase::cast_mut::<RootConstant>(&raw mut (*input).base.base)),
-                        RootIndex::UndefinedValue
-                    ) {
-                        // Same as HeapConstant 'undefined' above.
-                        ValueRepresentationSet::add(&raw mut input_reprs, ValueRepresentation::HoleyFloat64);
-                        *SmallVector::index_mut(untagging_kinds, i as usize) = UntaggingKind::UndefinedConstant;
-                    } else if NodeBase::is_conversion(&raw const (*input).base.base)
-                        || NodeBase::is::<{ NodeBase::OPCODE_OF_RETURNED_VALUE as u16 }>(&raw const (*input).base.base)
+                    } else if input.is::<{ NodeBase::OPCODE_OF_ROOT_CONSTANT as u16 }>()
+                        && matches!((*input).cast_mut::<RootConstant>().index(), RootIndex::UndefinedValue)
                     {
-                        rt::dcheck!(NodeBase::input_count(&raw const (*input).base.base) == 1);
+                        // Same as HeapConstant 'undefined' above.
+                        input_reprs.add(ValueRepresentation::HoleyFloat64);
+                        *untagging_kinds.index_mut(i as usize).m() = UntaggingKind::UndefinedConstant;
+                    } else if input.is_conversion() || input.is::<{ NodeBase::OPCODE_OF_RETURNED_VALUE as u16 }>() {
+                        rt::dcheck!(NodeBase::input_count(&*input) == 1);
                         // The graph builder tags all Phi inputs, so this conversion should
                         // produce a tagged value.
-                        rt::dcheck!(ValueNode::is_tagged(input));
+                        rt::dcheck!(input.is_tagged());
                         // If we want to untag {node}, then we'll drop the conversion and use its
                         // input instead.
-                        let unwrapped_conv_input = ValueNode::unwrap_identities_mut(
-                            NodeBase::input_mut(&raw mut (*input).base.base, 0).node(),
-                        );
-                        ValueRepresentationSet::add(
-                            &raw mut input_reprs,
-                            NodeBase::properties(&raw const (*unwrapped_conv_input).base.base).value_representation(),
-                        );
-                        *SmallVector::index_mut(untagging_kinds, i as usize) = UntaggingKind::Conversion;
+                        let unwrapped_conv_input = input.input_mut(0).node().unwrap_identities_mut();
+                        input_reprs.add(unwrapped_conv_input.properties().value_representation());
+                        *untagging_kinds.index_mut(i as usize).m() = UntaggingKind::Conversion;
                     } else {
-                        let input_phi = NodeBase::try_cast_mut::<Phi, { NodeBase::OPCODE_OF_PHI as u16 }>(
-                            &raw mut (*input).base.base,
-                        );
+                        let input_phi = input.try_cast_mut::<Phi, { NodeBase::OPCODE_OF_PHI as u16 }>();
                         if !input_phi.is_null() {
-                            if !ValueNode::is_tagged(input_phi as *const ValueNode) {
+                            if !input_phi.cast::<ValueNode>().is_tagged() {
                                 // An untagged phi is an input of the current phi.
-                                ValueRepresentationSet::add(
-                                    &raw mut input_reprs,
-                                    ValueNode::value_representation(input_phi as *const ValueNode),
-                                );
-                                *SmallVector::index_mut(untagging_kinds, i as usize) = UntaggingKind::UntaggedPhi;
+                                input_reprs.add(input_phi.cast::<ValueNode>().value_representation());
+                                *untagging_kinds.index_mut(i as usize).m() = UntaggingKind::UntaggedPhi;
                                 break 'next;
-                            } else if Phi::is_backedge_offset(node, i) && input_phi == node {
+                            } else if node.is_backedge_offset(i) && input_phi == node {
                                 // This is a backedge that is the Phi itself. We can skip it when
                                 // deciding to untag or not: if we untag the Phi, the backedge will be
                                 // automatically untagged as well.
                                 // TODO(dmercadier): if there are only 2 inputs and the backedge
                                 // points to the Phi itself, then we should just remove this Phi and
                                 // replace it with an Identity to its first input.
-                                *SmallVector::index_mut(untagging_kinds, i as usize) = UntaggingKind::SelfBackedge;
+                                *untagging_kinds.index_mut(i as usize).m() = UntaggingKind::SelfBackedge;
                                 break 'outer;
-                            } else if Phi::is_backedge_offset(node, i)
-                                && MergePointInterpreterFrameState::is_loop_with_peeled_iteration(Phi::merge_state_mut(
-                                    node,
-                                ))
+                            } else if node.is_backedge_offset(i)
+                                && node.merge_state_mut().is_loop_with_peeled_iteration()
                             {
                                 // This is the backedge of a loop that has a peeled iteration. We
                                 // ignore it and speculatively assume that it will be the same as
                                 // the 1st input.
-                                rt::dcheck!(NodeBase::input_count(&raw const (*node).base.base) == 2);
+                                rt::dcheck!(NodeBase::input_count(&*node) == 2);
                                 rt::dcheck!(i == 1);
-                                *SmallVector::index_mut(untagging_kinds, i as usize) =
-                                    UntaggingKind::SpeculativePhiBackedge;
+                                *untagging_kinds.index_mut(i as usize).m() = UntaggingKind::SpeculativePhiBackedge;
                                 break 'outer;
                             }
                         }
@@ -1197,15 +943,15 @@ impl MaglevPhiRepresentationSelector {
                         // node. We should figure out a way to avoid this. Either by recording
                         // untagged alternatives during graph building somewhere. Or caching the
                         // new untagged nodes when we emit the untagging during phi untagging.
-                        let static_type = ValueNode::get_static_type(input, Graph::broker((*this).graph));
+                        let static_type = input.get_static_type(self.graph.broker());
                         if node_type_is(static_type, node_type::SMI, NodeTypeIsVariant::AllowNone) {
-                            ValueRepresentationSet::add(&raw mut input_reprs, ValueRepresentation::Int32);
-                            *SmallVector::index_mut(untagging_kinds, i as usize) = UntaggingKind::KnownSmi;
+                            input_reprs.add(ValueRepresentation::Int32);
+                            *untagging_kinds.index_mut(i as usize).m() = UntaggingKind::KnownSmi;
                             break 'next;
                         }
                         if node_type_is(static_type, node_type::NUMBER, NodeTypeIsVariant::AllowNone) {
-                            ValueRepresentationSet::add(&raw mut input_reprs, ValueRepresentation::Float64);
-                            *SmallVector::index_mut(untagging_kinds, i as usize) = UntaggingKind::KnownNumber;
+                            input_reprs.add(ValueRepresentation::Float64);
+                            *untagging_kinds.index_mut(i as usize).m() = UntaggingKind::KnownNumber;
                             break 'next;
                         }
                         // This is the case where we don't have an existing conversion to attach
@@ -1214,15 +960,13 @@ impl MaglevPhiRepresentationSelector {
                         // can try to hoist untagging out of the loop.
                         // Since this hoisting can skip over several blocks we must guarantee
                         // that we are not hoisting over a resumable loop.
-                        if Graph::is_osr((*this).graph)
+                        if self.graph.is_osr()
                             && V8_FLAGS.maglev_hoist_osr_value_phi_untagging.to_value()
-                            && NodeBase::is::<{ NodeBase::OPCODE_OF_INITIAL_VALUE as u16 }>(
-                                &raw const (*input).base.base,
-                            )
-                            && Self::can_hoist_untagging_to(this, *Graph::begin((*this).graph))
-                            && !Graph::has_resumable_generator((*this).graph)
+                            && input.is::<{ NodeBase::OPCODE_OF_INITIAL_VALUE as u16 }>()
+                            && self.can_hoist_untagging_to(*self.graph.begin())
+                            && !self.graph.has_resumable_generator()
                         {
-                            *SmallVector::index_mut(untagging_kinds, i as usize) = UntaggingKind::SpeculativeOSRValue;
+                            *untagging_kinds.index_mut(i as usize).m() = UntaggingKind::SpeculativeOSRValue;
                             break 'next;
                         }
                         // TODO(olivf): Unless we untag OSR values, speculatively untagging
@@ -1231,20 +975,14 @@ impl MaglevPhiRepresentationSelector {
                         // respective checked conversion from within the loop to wire up the
                         // feedback collection.
                         if V8_FLAGS.maglev_speculative_hoist_phi_untagging.to_value() {
-                            if Phi::is_loop_phi(node) && !Phi::is_backedge_offset(node, i) {
-                                let pred =
-                                    MergePointInterpreterFrameState::predecessor_at(Phi::merge_state_mut(node), i);
-                                if Self::can_hoist_untagging_to(this, pred) {
+                            if node.is_loop_phi() && !node.is_backedge_offset(i) {
+                                let pred = node.merge_state_mut().predecessor_at(i);
+                                if self.can_hoist_untagging_to(pred) {
                                     // TODO(olivf): Currently there is no hard guarantee that the phi
                                     // merge state has a checkpointed jump.
-                                    if NodeBase::is::<{ NodeBase::OPCODE_OF_CHECKPOINTED_JUMP as u16 }>(
-                                        BasicBlock::control_node(pred) as *const NodeBase,
-                                    ) {
-                                        rt::dcheck!(!MergePointInterpreterFrameState::is_resumable_loop(
-                                            Phi::merge_state_mut(node)
-                                        ));
-                                        *SmallVector::index_mut(untagging_kinds, i as usize) =
-                                            UntaggingKind::SpeculativeAny;
+                                    if pred.control_node().is::<{ NodeBase::OPCODE_OF_CHECKPOINTED_JUMP as u16 }>() {
+                                        rt::dcheck!(!node.merge_state_mut().is_resumable_loop());
+                                        *untagging_kinds.index_mut(i as usize).m() = UntaggingKind::SpeculativeAny;
                                         break 'next;
                                     }
                                 }
@@ -1257,9 +995,9 @@ impl MaglevPhiRepresentationSelector {
                         // will have their untagged alternative passed to {node} without any
                         // explicit conversion, and we thus won't untag {node} even though we
                         // could have.
-                        ValueRepresentationSet::remove_all(&raw mut input_reprs);
-                        if NodeBase::is::<{ NodeBase::OPCODE_OF_PHI as u16 }>(&raw const (*input).base.base) {
-                            rt::dcheck!(ValueNode::is_tagged(input));
+                        input_reprs.remove_all();
+                        if input.is::<{ NodeBase::OPCODE_OF_PHI as u16 }>() {
+                            rt::dcheck!(input.is_tagged());
                             has_tagged_phi_input = true;
                         }
                         break 'outer;
@@ -1271,47 +1009,33 @@ impl MaglevPhiRepresentationSelector {
         let default_result: ProcessPhiResult =
             if has_tagged_phi_input { ProcessPhiResult::RetryOnChange } else { ProcessPhiResult::None };
         // Since TruncatedInt32 is not reversible, we should always consider all uses.
-        let mut use_reprs: UseRepresentationSet;
-        if Phi::is_loop_phi(node)
-            && !Phi::same_loop_use_repr_hints(node).empty()
-            && !Phi::same_loop_use_repr_hints(node).contains_only(UseRepresentation::TruncatedInt32)
+        let use_reprs: UseRepresentationSet;
+        if node.is_loop_phi()
+            && !node.same_loop_use_repr_hints().empty()
+            && !node.same_loop_use_repr_hints().contains_only(UseRepresentation::TruncatedInt32)
         {
             // {node} is a loop phi that has uses inside the loop; we will tag/untag
             // based on those uses, ignoring uses after the loop.
-            use_reprs = Phi::same_loop_use_repr_hints(node);
-            if V8_FLAGS.trace_maglev_phi_untagging.to_value() && Graph::is_tracing_enabled((*this).graph) {
-                {
-                    rt::temp!(t, StdoutStream);
-                    StdoutStream::construct(t.p());
-                    ostream::shl(
-                        shl(
-                            shl_stdout_stream(
-                                shl::<StdoutStream, _>(t.live(), rt::literal(b"  + use_reprs : \0")),
-                                use_reprs,
-                            ),
-                            rt::literal(b" (same loop only)\0"),
-                        ) as *mut ostream,
-                        Some(endl),
-                    );
-                }
+            use_reprs = node.same_loop_use_repr_hints();
+            if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                rt::object!(t = StdoutStream::construct());
+                shl::<_, 18>(
+                    shl_stdout_stream(shl::<_, 17>(t, Ptr::new(rt::literal(b"  + use_reprs : \0"))), use_reprs),
+                    Ptr::new(rt::literal(b" (same loop only)\0")),
+                )
+                .cast::<ostream>()
+                .shl(Some(endl_plain));
             }
         } else {
-            use_reprs = Phi::use_repr_hints(node);
-            if V8_FLAGS.trace_maglev_phi_untagging.to_value() && Graph::is_tracing_enabled((*this).graph) {
-                {
-                    rt::temp!(t, StdoutStream);
-                    StdoutStream::construct(t.p());
-                    ostream::shl(
-                        shl(
-                            shl_stdout_stream(
-                                shl::<StdoutStream, _>(t.live(), rt::literal(b"  + use_reprs  : \0")),
-                                use_reprs,
-                            ),
-                            rt::literal(b" (all uses)\0"),
-                        ) as *mut ostream,
-                        Some(endl),
-                    );
-                }
+            use_reprs = node.use_repr_hints();
+            if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                rt::object!(t = StdoutStream::construct());
+                shl::<_, 12>(
+                    shl_stdout_stream(shl::<_, 18>(t, Ptr::new(rt::literal(b"  + use_reprs  : \0"))), use_reprs),
+                    Ptr::new(rt::literal(b" (all uses)\0")),
+                )
+                .cast::<ostream>()
+                .shl(Some(endl_plain));
             }
         }
         let mut has_ignored_tagged_use = false;
@@ -1320,53 +1044,38 @@ impl MaglevPhiRepresentationSelector {
             // because retagging should be cheap. This isn't fully accurate: it's
             // possible for Int32 phis to not fit in Smi range, but we're trying to be
             // optimistic here!
-            UseRepresentationSet::remove(&raw mut use_reprs, UseRepresentation::Tagged);
+            use_reprs.remove(UseRepresentation::Tagged);
             // We need to remember that we removed a Tagged use when we later consider
             // untagging to TruncatedInt32: tagged uses prevent this untagging.
             has_ignored_tagged_use = true;
         }
-        if V8_FLAGS.trace_maglev_phi_untagging.to_value() && Graph::is_tracing_enabled((*this).graph) {
-            {
-                rt::temp!(t, StdoutStream);
-                StdoutStream::construct(t.p());
-                ostream::shl(
-                    shl_stdout_stream(
-                        shl::<StdoutStream, _>(t.live(), rt::literal(b"  + input_reprs: \0")),
-                        input_reprs,
-                    ) as *mut ostream,
-                    Some(endl),
-                );
-            }
+        if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+            rt::object!(t = StdoutStream::construct());
+            shl_stdout_stream(shl::<_, 18>(t, Ptr::new(rt::literal(b"  + input_reprs: \0"))), input_reprs)
+                .cast::<ostream>()
+                .shl(Some(endl_plain));
         }
-        if V8_FLAGS.trace_maglev_phi_untagging.to_value() && Graph::is_tracing_enabled((*this).graph) {
+        if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
             {
-                rt::temp!(t, StdoutStream);
-                StdoutStream::construct(t.p());
-                shl::<StdoutStream, _>(t.live(), rt::literal(b"Untagging kinds: {\0"));
+                rt::object!(t = StdoutStream::construct());
+                shl::<_, 19>(t, Ptr::new(rt::literal(b"Untagging kinds: {\0")));
             }
             let mut is_first = true;
             let mut i: i32 = 0;
-            while i < NodeBase::input_count(&raw const (*node).base.base) {
-                if !is_first {
-                    {
-                        rt::temp!(t, StdoutStream);
-                        StdoutStream::construct(t.p());
-                        shl::<StdoutStream, _>(t.live(), rt::literal(b", \0"));
-                    }
-                }
-                is_first = false;
+            while i < node.input_count() {
                 {
-                    rt::temp!(t, StdoutStream);
-                    StdoutStream::construct(t.p());
-                    shl_3::<StdoutStream, _>(t.live(), *SmallVector::index_mut(untagging_kinds, i as usize));
+                    if !is_first {
+                        rt::object!(t = StdoutStream::construct());
+                        shl::<_, 3>(t, Ptr::new(rt::literal(b", \0")));
+                    }
+                    is_first = false;
+                    rt::object!(t = StdoutStream::construct());
+                    shl_3(t, *untagging_kinds.index_mut(i as usize));
                 }
                 i += 1;
             }
-            {
-                rt::temp!(t, StdoutStream);
-                StdoutStream::construct(t.p());
-                ostream::shl(shl::<StdoutStream, _>(t.live(), rt::literal(b"}\0")) as *mut ostream, Some(endl));
-            }
+            rt::object!(t = StdoutStream::construct());
+            shl::<_, 2>(t, Ptr::new(rt::literal(b"}\0"))).cast::<ostream>().shl(Some(endl_plain));
         }
         if use_reprs.contains(UseRepresentation::Tagged)
             || use_reprs.contains(UseRepresentation::Uint32)
@@ -1376,16 +1085,26 @@ impl MaglevPhiRepresentationSelector {
             // them later). We also ignore phis that are used as Uint32, because this is
             // a fairly rare case and supporting it doesn't improve performance all that
             // much but will increase code complexity.
-            trace_untagging!(t, this, rt::literal(b"  => Leaving tagged [incompatible uses]\0"));
-            Self::ensure_phi_inputs_tagged(this, node);
+            if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                rt::object!(t = StdoutStream::construct());
+                shl::<_, 40>(t, Ptr::new(rt::literal(b"  => Leaving tagged [incompatible uses]\0")))
+                    .cast::<ostream>()
+                    .shl(Some(endl_plain));
+            }
+            self.ensure_phi_inputs_tagged(node);
             return default_result;
         }
         if input_reprs.contains(ValueRepresentation::Tagged)
             || input_reprs.contains(ValueRepresentation::IntPtr)
             || input_reprs.empty()
         {
-            trace_untagging!(t, this, rt::literal(b"  => Leaving tagged [tagged or intptr inputs]\0"));
-            Self::ensure_phi_inputs_tagged(this, node);
+            if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                rt::object!(t = StdoutStream::construct());
+                shl::<_, 46>(t, Ptr::new(rt::literal(b"  => Leaving tagged [tagged or intptr inputs]\0")))
+                    .cast::<ostream>()
+                    .shl(Some(endl_plain));
+            }
+            self.ensure_phi_inputs_tagged(node);
             return default_result;
         }
         // Only allowed to have Uint32, Int32, Float64 and holey_float64
@@ -1434,30 +1153,28 @@ impl MaglevPhiRepresentationSelector {
                 ValueRepresentationSet { bits: 26, _of: PhantomData }
             };
         let intersection = possible_inputs.bitand(allowed_inputs_for_uses);
-        if V8_FLAGS.trace_maglev_phi_untagging.to_value() && Graph::is_tracing_enabled((*this).graph) {
-            {
-                rt::temp!(t, StdoutStream);
-                StdoutStream::construct(t.p());
-                ostream::shl(
-                    shl_stdout_stream(
-                        shl::<StdoutStream, _>(t.live(), rt::literal(b"  + intersection reprs: \0")),
-                        intersection,
-                    ) as *mut ostream,
-                    Some(endl),
-                );
-            }
+        if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+            rt::object!(t = StdoutStream::construct());
+            shl_stdout_stream(shl::<_, 25>(t, Ptr::new(rt::literal(b"  + intersection reprs: \0"))), intersection)
+                .cast::<ostream>()
+                .shl(Some(endl_plain));
         }
-        if Self::should_skip_untagging(this, node) {
-            Self::ensure_phi_inputs_tagged(this, node);
+        if self.should_skip_untagging(node) {
+            self.ensure_phi_inputs_tagged(node);
             return default_result;
         }
         if intersection.contains(ValueRepresentation::Int32)
             && use_reprs.contains_any(UseRepresentationSet { bits: 14, _of: PhantomData })
         {
-            trace_untagging!(t, this, rt::literal(b"  => Untagging to Int32\0"));
-            Self::convert_tagged_phi_to(this, node, ValueRepresentation::Int32, untagging_kinds, false);
+            if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                rt::object!(t = StdoutStream::construct());
+                shl::<_, 24>(t, Ptr::new(rt::literal(b"  => Untagging to Int32\0")))
+                    .cast::<ostream>()
+                    .shl(Some(endl_plain));
+            }
+            self.convert_tagged_phi_to(node, ValueRepresentation::Int32, untagging_kinds, false);
             return ProcessPhiResult::Changed;
-        } else if (*this).enable_truncated_int32_phis
+        } else if self.enable_truncated_int32_phis
             && !has_ignored_tagged_use
             && !has_float64_constant_input
             && use_reprs.contains_only(UseRepresentation::TruncatedInt32)
@@ -1465,61 +1182,319 @@ impl MaglevPhiRepresentationSelector {
             // If the input is Float64/HoleyFloat64 we emit a check truncating
             // conversion, but if we know it is a float64 constant, we know we cannot
             // truncate it.
-            trace_untagging!(t, this, rt::literal(b"  => Untagging to TruncatedInt32\0"));
-            Self::convert_tagged_phi_to(
-                this,
-                node,
-                ValueRepresentation::Int32,
-                untagging_kinds,
-                /* truncating= */ true,
-            );
+            if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                rt::object!(t = StdoutStream::construct());
+                shl::<_, 33>(t, Ptr::new(rt::literal(b"  => Untagging to TruncatedInt32\0")))
+                    .cast::<ostream>()
+                    .shl(Some(endl_plain));
+            }
+            self.convert_tagged_phi_to(node, ValueRepresentation::Int32, untagging_kinds, /* truncating= */ true);
             return ProcessPhiResult::Changed;
         } else if intersection.contains(ValueRepresentation::Float64) {
-            trace_untagging!(t, this, rt::literal(b"  => Untagging to kFloat64\0"));
-            Self::convert_tagged_phi_to(this, node, ValueRepresentation::Float64, untagging_kinds, false);
+            if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                rt::object!(t = StdoutStream::construct());
+                shl::<_, 27>(t, Ptr::new(rt::literal(b"  => Untagging to kFloat64\0")))
+                    .cast::<ostream>()
+                    .shl(Some(endl_plain));
+            }
+            self.convert_tagged_phi_to(node, ValueRepresentation::Float64, untagging_kinds, false);
             return ProcessPhiResult::Changed;
         } else if intersection.contains(ValueRepresentation::HoleyFloat64) {
-            trace_untagging!(t, this, rt::literal(b"  => Untagging to HoleyFloat64\0"));
-            Self::convert_tagged_phi_to(this, node, ValueRepresentation::HoleyFloat64, untagging_kinds, false);
+            if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                rt::object!(t = StdoutStream::construct());
+                shl::<_, 31>(t, Ptr::new(rt::literal(b"  => Untagging to HoleyFloat64\0")))
+                    .cast::<ostream>()
+                    .shl(Some(endl_plain));
+            }
+            self.convert_tagged_phi_to(node, ValueRepresentation::HoleyFloat64, untagging_kinds, false);
             return ProcessPhiResult::Changed;
         }
         // DCHECK(intersection.empty());
         // We don't untag the Phi.
-        trace_untagging!(t, this, rt::literal(b"  => Leaving tagged [incompatible inputs/uses]\0"));
-        Self::ensure_phi_inputs_tagged(this, node);
+        if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+            rt::object!(t = StdoutStream::construct());
+            shl::<_, 47>(t, Ptr::new(rt::literal(b"  => Leaving tagged [incompatible inputs/uses]\0")))
+                .cast::<ostream>()
+                .shl(Some(endl_plain));
+        }
+        self.ensure_phi_inputs_tagged(node);
         default_result
     }
 
-    pub unsafe fn ensure_phi_inputs_tagged(this: *mut Self, phi: *mut Phi) {
+    /// Untags the phis of a loop to Int32 if the loop computes them as Int32, but
+    /// their first value isn't known to be one. That is checked in front of the
+    /// loop.
+    /// The state of a hash function, a checksum or a random number generator often
+    /// comes from an array, a field or a parameter, so that nothing is known about
+    /// its first value. After one iteration it is an Int32, because the loop computes
+    /// it with bitwise operations. If such a phi were a Float64 or tagged, then each
+    /// iteration would convert it back and forth. So we check its first value in
+    /// front of the loop. If it ever isn't an Int32, then the feedback of the loop
+    /// makes sure that we don't try again.
+    pub unsafe fn speculatively_untag_int32_loop_phis(&self, header: Ptr<BasicBlock>) {
+        if !self.graph.compilation_info().is_turbolev() {
+            return;
+        }
+        if !V8_FLAGS.turbolev_speculative_int32_loop_phis.to_value() {
+            return;
+        }
+        if !header.is_loop() {
+            return;
+        }
+        let loop_ = header.state().as_loop_header();
+        if loop_.is_resumable_loop() || loop_.predecessor_count() != 2 {
+            return;
+        }
+        let preheader = loop_.predecessor_at(0);
+        if !preheader.control_node().is::<{ NodeBase::OPCODE_OF_CHECKPOINTED_JUMP as u16 }>() {
+            return;
+        }
+        if !self.can_hoist_untagging_to(preheader) {
+            return;
+        }
+        let feedback = loop_.speculation_feedback();
+        if !feedback.is_valid() {
+            return;
+        }
+        if !matches!(self.graph.broker().get_feedback_for_jump_loop(feedback), SpeculationMode::AllowSpeculation) {
+            return;
+        }
+        // Phis can depend on each other, so start with all that may work, and take
+        // away those that depend on something that isn't an Int32.
+        let phis = ZoneVector::<Ptr<Phi>>::new(self.zone());
+        let range = header.phis();
+        let begin = range.begin_mut();
+        let end = range.end_mut();
+        while !begin.eq(end) {
+            let phi = *begin.deref();
+            if self.is_speculative_int32_candidate(phi) {
+                phis.push_back_copy(phi.p());
+            }
+            begin.inc();
+        }
+        let mut changed = true;
+        while changed && !phis.empty() {
+            changed = false;
+            let mut it = phis.begin_mut();
+            while it != phis.end_mut() {
+                rt::object!(visited = ZoneAbslFlatHashSetPhi::construct(self.zone(), 0));
+                if self.is_int32_in_loop((*it).backedge_input().node(), phis.p(), visited) {
+                    it = it.add(1);
+                } else {
+                    it = phis.erase(it);
+                    changed = true;
+                }
+            }
+        }
+        let saved_feedback = self.reducer.current_speculation_feedback();
+        self.reducer.set_current_speculation_feedback(*feedback);
+        for phi in rt::values(phis.begin_mut(), phis.end_mut()) {
+            if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                rt::object!(t = StdoutStream::construct());
+                shl_3::<_, Ptr<PrintNodeLabel>>(
+                    shl::<_, 35>(t, Ptr::new(rt::literal(b"Speculatively untagging to Int32: \0"))),
+                    Ptr::to(&mut PrintNodeLabel::new(phi.base.base.p())),
+                )
+                .cast::<ostream>()
+                .shl(Some(endl_plain));
+            }
+            self.convert_tagged_loop_phi_to_int32(phi, phis.p());
+        }
+        self.reducer.set_current_speculation_feedback(saved_feedback);
+    }
+}
+
+/// The frame state at the end of a loop. The loop header has it, too, but only
+/// that of the JumpLoop is kept up to date by escape analysis and branch
+/// threading.
+pub unsafe fn backedge_deopt_frame(phi: Ptr<Phi>) -> Ptr<DeoptFrame> {
+    (*phi.predecessor_at(phi.backedge_index()).control_node())
+        .cast_mut::<JumpLoop>()
+        .eager_deopt_info_mut()
+        .top_frame_mut()
+}
+
+/// The node that computes {input}, which is an input of a tagged phi.
+pub unsafe fn unwrap_tagging(mut input: Ptr<ValueNode>) -> Ptr<ValueNode> {
+    input = input.unwrap_identities_mut();
+    if input.is_conversion() || input.is::<{ NodeBase::OPCODE_OF_RETURNED_VALUE as u16 }>() {
+        return input.input_node_mut(0).unwrap_identities_mut();
+    }
+    input
+}
+
+pub unsafe fn try_get_int32(node: Ptr<ValueNode>) -> optional_2<i32> {
+    let smi = node.try_cast_mut::<SmiConstant, { NodeBase::OPCODE_OF_SMI_CONSTANT as u16 }>();
+    if !smi.is_null() {
+        return optional_2::from_value(smi.value().value());
+    }
+    let mut number = optional_2::<f64>::new();
+    let constant = node.try_cast_mut::<Float64Constant, { NodeBase::OPCODE_OF_FLOAT64_CONSTANT as u16 }>();
+    if !constant.is_null() {
+        number = optional_2::from_value(constant.value().get_scalar());
+    } else {
+        let object = node.try_cast_mut::<HeapConstant, { NodeBase::OPCODE_OF_HEAP_CONSTANT as u16 }>();
+        if !object.is_null() && object.object().is_heap_number() {
+            number = optional_2::from_value(object.object().as_heap_number().value());
+        }
+    }
+    if !number.has_value() || !is_int32_double(*number.deref_mut()) {
+        return optional_2::new();
+    }
+    optional_2::from_value(rt::f64_to_i32(*number.deref_mut()))
+}
+
+pub unsafe fn contains(phis: Ptr<ZoneVector<Ptr<Phi>>>, node: Ptr<ValueNode>) -> bool {
+    find_2(phis.begin(), phis.end(), node.p()) != phis.end()
+}
+
+impl MaglevPhiRepresentationSelector {
+    /// Whether {phi} would gain from being an Int32, and its input from outside of
+    /// the loop may turn out to be one.
+    pub unsafe fn is_speculative_int32_candidate(&self, phi: Ptr<Phi>) -> bool {
+        if !phi.cast::<ValueNode>().is_tagged() {
+            return false;
+        }
+        let uses: UseRepresentationSet =
+            if phi.same_loop_use_repr_hints().empty() { phi.use_repr_hints() } else { phi.same_loop_use_repr_hints() };
+        if !uses.contains_any(UseRepresentationSet { bits: 12, _of: PhantomData }) {
+            return false;
+        }
+        if uses.contains(UseRepresentation::Uint32) {
+            return false;
+        }
+        if self.should_skip_untagging(phi) {
+            return false;
+        }
+        let input = unwrap_tagging(phi.input_node_mut(0));
+        if try_get_int32(input).has_value() {
+            return true;
+        }
+        if input.is::<{ NodeBase::OPCODE_OF_FLOAT64_CONSTANT as u16 }>() {
+            return false;
+        }
+        match input.value_representation() {
+            ValueRepresentation::Int32 | ValueRepresentation::Float64 | ValueRepresentation::HoleyFloat64 => true,
+            ValueRepresentation::Tagged => {
+                !is_constant_node(input.opcode())
+                    && node_type_can_be(input.get_static_type(self.graph.broker()), node_type::NUMBER)
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether {value} is an Int32 if all {candidates} are.
+    pub unsafe fn is_int32_in_loop(
+        &self,
+        mut value: Ptr<ValueNode>,
+        candidates: Ptr<ZoneVector<Ptr<Phi>>>,
+        visited: Ptr<ZoneAbslFlatHashSetPhi>,
+    ) -> bool {
+        value = unwrap_tagging(value);
+        if value.is_int32() || try_get_int32(value).has_value() {
+            return true;
+        }
+        if !value.is_tagged() {
+            return false;
+        }
+        let phi = value.try_cast_mut::<Phi, { NodeBase::OPCODE_OF_PHI as u16 }>();
+        if phi.is_null() {
+            return node_type_is(
+                value.get_static_type(self.graph.broker()),
+                node_type::SMI,
+                NodeTypeIsVariant::AllowNone,
+            );
+        }
+        if contains(candidates, phi.cast()) {
+            return true;
+        }
+        if phi.is_exception_phi() {
+            return false;
+        }
+        // This is a phi of the same loop that isn't a candidate.
+        if phi.merge_state_mut() == (*candidates.front()).merge_state_mut() {
+            return false;
+        }
+        if !RawHashSetPhiFlatHashSetPolicy::insert_value(&*visited, phi.p()).second {
+            return true;
+        }
+        let mut i: i32 = 0;
+        while i < phi.input_count() {
+            if !self.is_int32_in_loop(phi.input_node_mut(i), candidates, visited) {
+                return false;
+            }
+            i += 1;
+        }
+        true
+    }
+
+    pub unsafe fn convert_tagged_loop_phi_to_int32(&self, phi: Ptr<Phi>, speculative_phis: Ptr<ZoneVector<Ptr<Phi>>>) {
+        rt::dcheck!(NodeBase::input_count(&*phi) == 2);
+        phi.change_representation(ValueRepresentation::Int32);
+        let to_int32 = move |index: i32, deopt_frame: Ptr<DeoptFrame>| -> Ptr<ValueNode> {
+            let input = unwrap_tagging(phi.input_node_mut(index));
+            let value = try_get_int32(input);
+            if value.to_bool() {
+                return self.graph.get_int32_constant(*value.deref_mut()).cast();
+            }
+            let predecessor = phi.predecessor_at(index);
+            self.m().eager_deopt_frame = deopt_frame;
+            match input.value_representation() {
+                ValueRepresentation::Int32 => input,
+                ValueRepresentation::Float64 => self.add_new_node_no_input_conversion_at_block_end::<CheckedFloat64ToInt32, 56, { NodeBase::OPCODE_OF_CHECKED_FLOAT64_TO_INT32 as u16 }>(predecessor, initializer_list::of(&[input])).cast(),
+                ValueRepresentation::HoleyFloat64 => self.add_new_node_no_input_conversion_at_block_end::<CheckedHoleyFloat64ToInt32, 56, { NodeBase::OPCODE_OF_CHECKED_HOLEY_FLOAT64_TO_INT32 as u16 }>(predecessor, initializer_list::of(&[input])).cast(),
+                ValueRepresentation::Tagged => {
+                    // The other phis of this loop are untagged right after this one.
+                    if contains(speculative_phis, input) {
+                        return input;
+                    }
+                    // Phis in the body of the loop come later in this pass. If they are
+                    // untagged to Int32, too, as we expect, then this conversion goes away.
+                    self.add_new_node_no_input_conversion_at_block_end::<CheckedNumberToInt32, 56, { NodeBase::OPCODE_OF_CHECKED_NUMBER_TO_INT32 as u16 }>(predecessor, initializer_list::of(&[input])).cast()
+                }
+                _ => unreachable!(),
+            }
+        };
+        phi.change_input(
+            0,
+            to_int32(
+                0,
+                (*phi.predecessor_at(0).control_node())
+                    .cast_mut::<CheckpointedJump>()
+                    .eager_deopt_info_mut()
+                    .top_frame_mut(),
+            ),
+        );
+        phi.change_input(1, to_int32(1, backedge_deopt_frame(phi)));
+    }
+
+    pub unsafe fn ensure_phi_inputs_tagged(&self, phi: Ptr<Phi>) {
         // Since we are untagging some Phis, it's possible that one of the inputs of
         // {phi} is an untagged Phi. However, if this function is called, then we've
         // decided that {phi} is going to stay tagged, and thus, all of its inputs
         // should be tagged. We'll thus insert tagging operation on the untagged phi
         // inputs of {phi}.
 
-        let skip_backedge: i32 = if Phi::is_loop_phi(phi) { 1 } else { 0 };
+        let skip_backedge: i32 = if phi.is_loop_phi() { 1 } else { 0 };
         let mut i: i32 = 0;
-        while i < NodeBase::input_count(&raw const (*phi).base.base).wrapping_sub(skip_backedge) {
-            let input = NodeBase::input_mut(&raw mut (*phi).base.base, i).node();
-            let phi_input =
-                NodeBase::try_cast_mut::<Phi, { NodeBase::OPCODE_OF_PHI as u16 }>(&raw mut (*input).base.base);
+        while i < phi.input_count().wrapping_sub(skip_backedge) {
+            let input = phi.input_mut(i).node();
+            let phi_input = input.try_cast_mut::<Phi, { NodeBase::OPCODE_OF_PHI as u16 }>();
             if !phi_input.is_null() {
-                NodeBase::change_input(
-                    &raw mut (*phi).base.base,
+                phi.change_input(
                     i,
-                    Self::ensure_phi_tagged(
-                        this,
+                    self.ensure_phi_tagged(
                         phi_input,
-                        Phi::predecessor_at(phi, i),
+                        phi.predecessor_at(i),
                         BasicBlockPosition::end(),
-                        ptr::null(),
-                        optional::from_value_ref(i),
+                        Ptr::null(),
+                        optional_2::from_value_2(i),
                     ),
                 );
             } else {
                 // Inputs of Phis that aren't Phi should always be tagged (except for the
                 // phis untagged by this class, but {phi} isn't one of them).
-                rt::dcheck!(ValueNode::is_tagged(input));
+                rt::dcheck!(input.is_tagged());
             }
             i = i.wrapping_add(1);
         }
@@ -1613,36 +1588,33 @@ pub unsafe fn get_opcode_for_conversion(
 
 impl MaglevPhiRepresentationSelector {
     pub unsafe fn untag_input_with_hoisted_untagging(
-        this: *mut Self,
-        phi: *mut Phi,
+        &self,
+        phi: Ptr<Phi>,
         repr: ValueRepresentation,
         truncating: bool,
         input_index: i32,
-        input: *mut ValueNode,
+        input: Ptr<ValueNode>,
         hoist_type: UntaggingKind,
     ) {
-        let _cmp =
-            cmp_eq_impl_value_representation(ValueNode::value_representation(input), ValueRepresentation::Tagged);
+        let _cmp = matches!(input.value_representation(), ValueRepresentation::Tagged);
         rt::check!(_cmp, v8_fatal, c"input->value_representation() == ValueRepresentation::kTagged");
-        let mut block = ptr::null_mut::<BasicBlock>();
-        let get_deopt_frame = |block: *mut BasicBlock| {
-            DeoptInfo::top_frame_mut(NodeBase::eager_deopt_info_mut(NodeBase::cast_mut::<CheckpointedJump>(
-                BasicBlock::control_node(block) as *mut NodeBase,
-            ) as *mut NodeBase) as *mut DeoptInfo)
+        let mut block = Ptr::<BasicBlock>::null();
+        let get_deopt_frame = |block: Ptr<BasicBlock>| {
+            (*block.control_node()).cast_mut::<CheckpointedJump>().eager_deopt_info_mut().top_frame_mut()
         };
         match hoist_type {
             UntaggingKind::KnownSmi | UntaggingKind::KnownNumber => {
-                block = MergePointInterpreterFrameState::predecessor_at(Phi::merge_state_mut(phi), input_index);
-                (*this).eager_deopt_frame = ptr::null_mut();
+                block = phi.merge_state_mut().predecessor_at(input_index);
+                self.m().eager_deopt_frame = Ptr::null();
             }
             UntaggingKind::SpeculativeAny => {
-                block = MergePointInterpreterFrameState::predecessor_at(Phi::merge_state_mut(phi), input_index);
-                (*this).eager_deopt_frame = get_deopt_frame(block);
+                block = phi.merge_state_mut().predecessor_at(input_index);
+                self.m().eager_deopt_frame = get_deopt_frame(block);
             }
             UntaggingKind::SpeculativeOSRValue => {
                 // We untag OSR values in the prologue (= the first block of the graph).
-                block = *Graph::begin((*this).graph);
-                (*this).eager_deopt_frame = get_deopt_frame(block);
+                block = *self.graph.begin();
+                self.m().eager_deopt_frame = get_deopt_frame(block);
             }
             UntaggingKind::SmiConstant
             | UntaggingKind::HeapNumberConstant
@@ -1656,73 +1628,46 @@ impl MaglevPhiRepresentationSelector {
             }
         }
         rt::dcheck!(!truncating || matches!(repr, ValueRepresentation::Int32));
-        let mut untagged: *mut ValueNode;
+        let mut untagged: Ptr<ValueNode>;
         match repr {
             ValueRepresentation::Int32 => {
-                if (*this).eager_deopt_frame.is_null() {
+                if self.eager_deopt_frame.is_null() {
                     if truncating {
                         rt::dcheck!(node_type_is(
-                            ValueNode::get_static_type(input, Graph::broker((*this).graph)),
+                            input.get_static_type(self.graph.broker()),
                             node_type::NUMBER,
                             NodeTypeIsVariant::AllowNone
                         ));
-                        untagged = Self::add_new_node_no_input_conversion_at_block_end_node_type::<
-                            TruncateUnsafeNumberOrOddballToInt32,
-                        >(
-                            this, block, initializer_list::of(&[input]), &mut node_type::NUMBER
-                        ) as *mut ValueNode;
+                        untagged = self.add_new_node_no_input_conversion_at_block_end_node_type::<TruncateUnsafeNumberOrOddballToInt32, 0, { NodeBase::OPCODE_OF_TRUNCATE_UNSAFE_NUMBER_OR_ODDBALL_TO_INT32 as u16 }>(block, initializer_list::of(&[input]), Ptr::to(&mut node_type::NUMBER)).cast();
                     } else {
                         rt::dcheck!(node_type_is(
-                            ValueNode::get_static_type(input, Graph::broker((*this).graph)),
+                            input.get_static_type(self.graph.broker()),
                             node_type::SMI,
                             NodeTypeIsVariant::AllowNone
                         ));
-                        untagged = Self::add_new_node_no_input_conversion_at_block_end::<
-                            UnsafeSmiUntag,
-                            { NodeBase::OPCODE_OF_UNSAFE_SMI_UNTAG as u16 },
-                        >(this, block, initializer_list::of(&[input]))
-                            as *mut ValueNode;
+                        untagged = self.add_new_node_no_input_conversion_at_block_end::<UnsafeSmiUntag, 0, { NodeBase::OPCODE_OF_UNSAFE_SMI_UNTAG as u16 }>(block, initializer_list::of(&[input])).cast();
                     }
                 } else if truncating {
-                    untagged = Self::add_new_node_no_input_conversion_at_block_end_node_type::<
-                        TruncateCheckedNumberOrOddballToInt32,
-                    >(this, block, initializer_list::of(&[input]), &mut node_type::NUMBER)
-                        as *mut ValueNode;
+                    untagged = self.add_new_node_no_input_conversion_at_block_end_node_type::<TruncateCheckedNumberOrOddballToInt32, 56, { NodeBase::OPCODE_OF_TRUNCATE_CHECKED_NUMBER_OR_ODDBALL_TO_INT32 as u16 }>(block, initializer_list::of(&[input]), Ptr::to(&mut node_type::NUMBER)).cast();
                 } else {
                     // TODO(victorgomes): Why not CheckedNumberToInt32?
-                    untagged = Self::add_new_node_no_input_conversion_at_block_end_basic_block::<
-                        CheckedNumberToFloat64,
-                        { NodeBase::OPCODE_OF_CHECKED_NUMBER_TO_FLOAT64 as u16 },
-                    >(this, block, initializer_list::of(&[input])) as *mut ValueNode;
-                    untagged = Self::add_new_node_no_input_conversion_at_block_end_checked_float64_to_int32(
-                        this,
-                        block,
-                        initializer_list::of(&[untagged]),
-                    ) as *mut ValueNode;
+                    untagged = self.add_new_node_no_input_conversion_at_block_end::<CheckedNumberToFloat64, 56, { NodeBase::OPCODE_OF_CHECKED_NUMBER_TO_FLOAT64 as u16 }>(block, initializer_list::of(&[input])).cast();
+                    untagged = self.add_new_node_no_input_conversion_at_block_end::<CheckedFloat64ToInt32, 56, { NodeBase::OPCODE_OF_CHECKED_FLOAT64_TO_INT32 as u16 }>(block, initializer_list::of(&[untagged])).cast();
                 }
             }
             ValueRepresentation::Float64 | ValueRepresentation::HoleyFloat64 => {
-                if (*this).eager_deopt_frame.is_null() {
+                if self.eager_deopt_frame.is_null() {
                     rt::dcheck!(node_type_is(
-                        ValueNode::get_static_type(input, Graph::broker((*this).graph)),
+                        input.get_static_type(self.graph.broker()),
                         node_type::NUMBER,
                         NodeTypeIsVariant::AllowNone
                     ));
-                    untagged = Self::add_new_node_no_input_conversion_at_block_end::<
-                        UnsafeNumberToFloat64,
-                        { NodeBase::OPCODE_OF_UNSAFE_NUMBER_TO_FLOAT64 as u16 },
-                    >(this, block, initializer_list::of(&[input])) as *mut ValueNode;
+                    untagged = self.add_new_node_no_input_conversion_at_block_end::<UnsafeNumberToFloat64, 0, { NodeBase::OPCODE_OF_UNSAFE_NUMBER_TO_FLOAT64 as u16 }>(block, initializer_list::of(&[input])).cast();
                 } else {
-                    untagged = Self::add_new_node_no_input_conversion_at_block_end_basic_block::<
-                        CheckedNumberToFloat64,
-                        { NodeBase::OPCODE_OF_CHECKED_NUMBER_TO_FLOAT64 as u16 },
-                    >(this, block, initializer_list::of(&[input])) as *mut ValueNode;
+                    untagged = self.add_new_node_no_input_conversion_at_block_end::<CheckedNumberToFloat64, 56, { NodeBase::OPCODE_OF_CHECKED_NUMBER_TO_FLOAT64 as u16 }>(block, initializer_list::of(&[input])).cast();
                 }
                 if matches!(repr, ValueRepresentation::HoleyFloat64) {
-                    untagged = Self::add_new_node_no_input_conversion_at_block_end::<
-                        ChangeFloat64ToHoleyFloat64,
-                        { NodeBase::OPCODE_OF_CHANGE_FLOAT64_TO_HOLEY_FLOAT64 as u16 },
-                    >(this, block, initializer_list::of(&[untagged])) as *mut ValueNode;
+                    untagged = self.add_new_node_no_input_conversion_at_block_end::<ChangeFloat64ToHoleyFloat64, 0, { NodeBase::OPCODE_OF_CHANGE_FLOAT64_TO_HOLEY_FLOAT64 as u16 }>(block, initializer_list::of(&[untagged])).cast();
                 }
             }
             ValueRepresentation::Tagged
@@ -1733,79 +1678,91 @@ impl MaglevPhiRepresentationSelector {
                 unreachable!();
             }
         }
-        NodeBase::change_input(&raw mut (*phi).base.base, input_index, untagged);
+        phi.change_input(input_index, untagged);
     }
 
     pub unsafe fn untag_smi_constant_input(
-        this: *mut Self,
-        phi: *mut Phi,
+        &self,
+        phi: Ptr<Phi>,
         repr: ValueRepresentation,
         input_index: i32,
-        smi_constant: *const SmiConstant,
+        smi_constant: Ptr<SmiConstant>,
     ) {
-        let input = NodeBase::cast::<ValueNode>(&raw const (*smi_constant).base.base.base.base.base.base); // For easy tracing
+        let input = NodeBase::cast::<ValueNode>(&*smi_constant); // For easy tracing
         match repr {
             ValueRepresentation::Int32 => {
-                trace_untagging!(
-                    this,
-                    rt::literal(b"    @ Input \0"),
-                    input_index,
-                    rt::literal(b" (\0"),
-                    &PrintNodeLabel::new(&raw const (*input).base.base),
-                    rt::literal(b")\0"),
-                    rt::literal(b": Making Int32 instead of Smi\0")
-                );
-                NodeBase::change_input(
-                    &raw mut (*phi).base.base,
-                    input_index,
-                    Graph::get_int32_constant((*this).graph, SmiConstant::value(smi_constant).value())
-                        as *mut ValueNode,
-                );
+                if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                    rt::object!(t = StdoutStream::construct());
+                    shl::<_, 30>(
+                        shl::<_, 2>(
+                            shl_3::<_, Ptr<PrintNodeLabel>>(
+                                shl::<_, 3>(
+                                    shl_2(shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))), input_index),
+                                    Ptr::new(rt::literal(b" (\0")),
+                                ),
+                                Ptr::to(&mut PrintNodeLabel::new(input.base.base.p())),
+                            ),
+                            Ptr::new(rt::literal(b")\0")),
+                        ),
+                        Ptr::new(rt::literal(b": Making Int32 instead of Smi\0")),
+                    )
+                    .cast::<ostream>()
+                    .shl(Some(endl_plain));
+                }
+                phi.change_input(input_index, self.graph.get_int32_constant(smi_constant.value().value()).cast());
             }
             ValueRepresentation::Float64 => {
-                trace_untagging!(
-                    this,
-                    rt::literal(b"    @ Input \0"),
+                if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                    rt::object!(t = StdoutStream::construct());
+                    shl::<_, 32>(
+                        shl::<_, 2>(
+                            shl_3::<_, Ptr<PrintNodeLabel>>(
+                                shl::<_, 3>(
+                                    shl_2(shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))), input_index),
+                                    Ptr::new(rt::literal(b" (\0")),
+                                ),
+                                Ptr::to(&mut PrintNodeLabel::new(input.base.base.p())),
+                            ),
+                            Ptr::new(rt::literal(b")\0")),
+                        ),
+                        Ptr::new(rt::literal(b": Making Float64 instead of Smi\0")),
+                    )
+                    .cast::<ostream>()
+                    .shl(Some(endl_plain));
+                }
+                phi.change_input(
                     input_index,
-                    rt::literal(b" (\0"),
-                    &PrintNodeLabel::new(&raw const (*input).base.base),
-                    rt::literal(b")\0"),
-                    rt::literal(b": Making Float64 instead of Smi\0")
-                );
-                NodeBase::change_input(
-                    &raw mut (*phi).base.base,
-                    input_index,
-                    &raw mut (*Graph::get_float64_constant(
-                        (*this).graph,
-                        SmiConstant::value(smi_constant).value() as f64,
-                    ))
-                    .base
-                    .base
-                    .base
-                    .base,
+                    self.graph.get_float64_constant(smi_constant.value().value() as f64).base.base.base.base.p(),
                 );
             }
             ValueRepresentation::HoleyFloat64 => {
-                trace_untagging!(
-                    this,
-                    rt::literal(b"    @ Input \0"),
+                if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                    rt::object!(t = StdoutStream::construct());
+                    shl::<_, 37>(
+                        shl::<_, 2>(
+                            shl_3::<_, Ptr<PrintNodeLabel>>(
+                                shl::<_, 3>(
+                                    shl_2(shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))), input_index),
+                                    Ptr::new(rt::literal(b" (\0")),
+                                ),
+                                Ptr::to(&mut PrintNodeLabel::new(input.base.base.p())),
+                            ),
+                            Ptr::new(rt::literal(b")\0")),
+                        ),
+                        Ptr::new(rt::literal(b": Making HoleyFloat64 instead of Smi\0")),
+                    )
+                    .cast::<ostream>()
+                    .shl(Some(endl_plain));
+                }
+                phi.change_input(
                     input_index,
-                    rt::literal(b" (\0"),
-                    &PrintNodeLabel::new(&raw const (*input).base.base),
-                    rt::literal(b")\0"),
-                    rt::literal(b": Making HoleyFloat64 instead of Smi\0")
-                );
-                NodeBase::change_input(
-                    &raw mut (*phi).base.base,
-                    input_index,
-                    &raw mut (*Graph::get_holey_float64_constant(
-                        (*this).graph,
-                        Float64::with_value(SmiConstant::value(smi_constant).value() as f64),
-                    ))
-                    .base
-                    .base
-                    .base
-                    .base,
+                    self.graph
+                        .get_holey_float64_constant(Float64::with_value(smi_constant.value().value() as f64))
+                        .base
+                        .base
+                        .base
+                        .base
+                        .p(),
                 );
             }
             ValueRepresentation::Uint32 => {
@@ -1818,192 +1775,183 @@ impl MaglevPhiRepresentationSelector {
     }
 
     pub unsafe fn untag_constant_input(
-        this: *mut Self,
-        phi: *mut Phi,
+        &self,
+        phi: Ptr<Phi>,
         repr: ValueRepresentation,
         truncating: bool,
         input_index: i32,
-        constant: *const HeapConstant,
+        constant: Ptr<HeapConstant>,
     ) {
-        let input = NodeBase::cast::<ValueNode>(&raw const (*constant).base.base.base.base.base.base); // For easy tracing
-        rt::dcheck!(ObjectRef::is_heap_number(&HeapConstant::object(constant).base));
+        let input = NodeBase::cast::<ValueNode>(&*constant); // For easy tracing
+        rt::dcheck!(ObjectRef::is_heap_number(&constant.object()));
         if matches!(repr, ValueRepresentation::Float64) {
-            trace_untagging!(
-                this,
-                rt::literal(b"    @ Input \0"),
+            if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                rt::object!(t = StdoutStream::construct());
+                shl::<_, 41>(
+                    shl::<_, 2>(
+                        shl_3::<_, Ptr<PrintNodeLabel>>(
+                            shl::<_, 3>(
+                                shl_2(shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))), input_index),
+                                Ptr::new(rt::literal(b" (\0")),
+                            ),
+                            Ptr::to(&mut PrintNodeLabel::new(input.base.base.p())),
+                        ),
+                        Ptr::new(rt::literal(b")\0")),
+                    ),
+                    Ptr::new(rt::literal(b": Making Float64 instead of HeapConstant\0")),
+                )
+                .cast::<ostream>()
+                .shl(Some(endl_plain));
+            }
+            phi.change_input(
                 input_index,
-                rt::literal(b" (\0"),
-                &PrintNodeLabel::new(&raw const (*input).base.base),
-                rt::literal(b")\0"),
-                rt::literal(b": Making Float64 instead of HeapConstant\0")
-            );
-            NodeBase::change_input(
-                &raw mut (*phi).base.base,
-                input_index,
-                &raw mut (*Graph::get_float64_constant(
-                    (*this).graph,
-                    HeapNumberRef::value(&ObjectRef::as_heap_number(&HeapConstant::object(constant).base)),
-                ))
-                .base
-                .base
-                .base
-                .base,
+                self.graph.get_float64_constant(constant.object().as_heap_number().value()).base.base.base.base.p(),
             );
         } else if matches!(repr, ValueRepresentation::HoleyFloat64) {
-            trace_untagging!(
-                this,
-                rt::literal(b"    @ Input \0"),
-                input_index,
-                rt::literal(b" (\0"),
-                &PrintNodeLabel::new(&raw const (*input).base.base),
-                rt::literal(b")\0"),
-                rt::literal(b": Making HoleyFloat64 instead of HeapConstant\0")
-            );
-            let mut f64_ = Float64::from_bits(double_to_uint64(HeapNumberRef::value(&ObjectRef::as_heap_number(
-                &HeapConstant::object(constant).base,
-            ))));
+            if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                rt::object!(t = StdoutStream::construct());
+                shl::<_, 46>(
+                    shl::<_, 2>(
+                        shl_3::<_, Ptr<PrintNodeLabel>>(
+                            shl::<_, 3>(
+                                shl_2(shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))), input_index),
+                                Ptr::new(rt::literal(b" (\0")),
+                            ),
+                            Ptr::to(&mut PrintNodeLabel::new(input.base.base.p())),
+                        ),
+                        Ptr::new(rt::literal(b")\0")),
+                    ),
+                    Ptr::new(rt::literal(b": Making HoleyFloat64 instead of HeapConstant\0")),
+                )
+                .cast::<ostream>()
+                .shl(Some(endl_plain));
+            }
+            let mut f64_ = Float64::from_bits(double_to_uint64(constant.object().as_heap_number().value()));
             // We need to silence hole and undefined patterns as their
             // interpretation will now change. Any other signalling NaN has to go too,
             // so that a holey_float64 only ever carries those two.
-            if Float64::is_signalling_nan(&raw const f64_) {
+            if f64_.is_signalling_nan() {
                 f64_ = f64_.to_quiet_nan();
             }
-            NodeBase::change_input(
-                &raw mut (*phi).base.base,
-                input_index,
-                &raw mut (*Graph::get_holey_float64_constant((*this).graph, f64_)).base.base.base.base,
-            );
+            phi.change_input(input_index, self.graph.get_holey_float64_constant(f64_).base.base.base.base.p());
         } else if truncating {
-            trace_untagging!(
-                this,
-                rt::literal(b"    @ Input \0"),
-                input_index,
-                rt::literal(b" (\0"),
-                &PrintNodeLabel::new(&raw const (*input).base.base),
-                rt::literal(b")\0"),
-                rt::literal(b": Making TruncatedInt32 instead of HeapConstant\0")
-            );
+            if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                rt::object!(t = StdoutStream::construct());
+                shl::<_, 48>(
+                    shl::<_, 2>(
+                        shl_3::<_, Ptr<PrintNodeLabel>>(
+                            shl::<_, 3>(
+                                shl_2(shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))), input_index),
+                                Ptr::new(rt::literal(b" (\0")),
+                            ),
+                            Ptr::to(&mut PrintNodeLabel::new(input.base.base.p())),
+                        ),
+                        Ptr::new(rt::literal(b")\0")),
+                    ),
+                    Ptr::new(rt::literal(b": Making TruncatedInt32 instead of HeapConstant\0")),
+                )
+                .cast::<ostream>()
+                .shl(Some(endl_plain));
+            }
             rt::dcheck!(matches!(repr, ValueRepresentation::Int32));
-            let value = HeapNumberRef::value(&ObjectRef::as_heap_number(&HeapConstant::object(constant).base));
+            let value = constant.object().as_heap_number().value();
             let truncated_value = double_to_int32(value);
-            NodeBase::change_input(
-                &raw mut (*phi).base.base,
-                input_index,
-                Graph::get_int32_constant((*this).graph, truncated_value) as *mut ValueNode,
-            );
+            phi.change_input(input_index, self.graph.get_int32_constant(truncated_value).cast());
         } else {
-            trace_untagging!(
-                this,
-                rt::literal(b"    @ Input \0"),
-                input_index,
-                rt::literal(b" (\0"),
-                &PrintNodeLabel::new(&raw const (*input).base.base),
-                rt::literal(b")\0"),
-                rt::literal(b": Making Int32 instead of HeapConstant\0")
-            );
+            if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                rt::object!(t = StdoutStream::construct());
+                shl::<_, 39>(
+                    shl::<_, 2>(
+                        shl_3::<_, Ptr<PrintNodeLabel>>(
+                            shl::<_, 3>(
+                                shl_2(shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))), input_index),
+                                Ptr::new(rt::literal(b" (\0")),
+                            ),
+                            Ptr::to(&mut PrintNodeLabel::new(input.base.base.p())),
+                        ),
+                        Ptr::new(rt::literal(b")\0")),
+                    ),
+                    Ptr::new(rt::literal(b": Making Int32 instead of HeapConstant\0")),
+                )
+                .cast::<ostream>()
+                .shl(Some(endl_plain));
+            }
             rt::dcheck!(matches!(repr, ValueRepresentation::Int32));
-            let value = HeapNumberRef::value(&ObjectRef::as_heap_number(&HeapConstant::object(constant).base));
+            let value = constant.object().as_heap_number().value();
             rt::dcheck!(is_int32_double(value));
-            NodeBase::change_input(
-                &raw mut (*phi).base.base,
-                input_index,
-                Graph::get_int32_constant((*this).graph, rt::f64_to_i32(value)) as *mut ValueNode,
-            );
+            phi.change_input(input_index, self.graph.get_int32_constant(rt::f64_to_i32(value)).cast());
         }
     }
 
     pub unsafe fn untag_conversion_input(
-        this: *mut Self,
-        phi: *mut Phi,
+        &self,
+        phi: Ptr<Phi>,
         repr: ValueRepresentation,
         truncating: bool,
         input_index: i32,
-        input: *mut ValueNode,
+        input: Ptr<ValueNode>,
     ) {
         // DCHECK(input->is_conversion() || input->Is<ReturnedValue>());
         // Unwrapping the conversion.
-        rt::dcheck!(matches!(ValueNode::value_representation(input), ValueRepresentation::Tagged));
+        rt::dcheck!(matches!(input.value_representation(), ValueRepresentation::Tagged));
         // Needs to insert a new conversion.
-        let bypassed_input =
-            ValueNode::unwrap_identities_mut(NodeBase::input_mut(&raw mut (*input).base.base, 0).node());
-        let from_repr = ValueNode::value_representation(bypassed_input);
-        let new_input: *mut ValueNode = if from_repr == repr {
+        let bypassed_input = input.input_mut(0).node().unwrap_identities_mut();
+        let from_repr = bypassed_input.value_representation();
+        let new_input: Ptr<ValueNode> = if from_repr == repr {
             // A HoleyFloat64ToTagged we bypass here converts holes to undefined, but
             // the two are the same value: only stores tell them apart, and those
             // canonicalize the bits themselves.
-            trace_untagging!(
-                this,
-                rt::literal(b"    @ Input \0"),
-                input_index,
-                rt::literal(b" (\0"),
-                &PrintNodeLabel::new(&raw const (*input).base.base),
-                rt::literal(b")\0"),
-                rt::literal(b": Bypassing conversion\0")
-            );
+            if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                rt::object!(t = StdoutStream::construct());
+                shl::<_, 23>(
+                    shl::<_, 2>(
+                        shl_3::<_, Ptr<PrintNodeLabel>>(
+                            shl::<_, 3>(
+                                shl_2(shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))), input_index),
+                                Ptr::new(rt::literal(b" (\0")),
+                            ),
+                            Ptr::to(&mut PrintNodeLabel::new(input.base.base.p())),
+                        ),
+                        Ptr::new(rt::literal(b")\0")),
+                    ),
+                    Ptr::new(rt::literal(b": Bypassing conversion\0")),
+                )
+                .cast::<ostream>()
+                .shl(Some(endl_plain));
+            }
             bypassed_input
         } else {
             let conv_opcode = get_opcode_for_conversion(from_repr, repr, truncating);
             match conv_opcode {
-                Opcode::ChangeInt32ToFloat64 => Self::get_replacement_for_phi_input_conversion_change_int32_to_float64(
-                    this,
-                    bypassed_input,
-                    phi,
-                    input_index as u32,
-                ),
-                Opcode::ChangeInt32ToHoleyFloat64 => Self::get_replacement_for_phi_input_conversion::<
-                    ChangeInt32ToHoleyFloat64,
-                    { NodeBase::OPCODE_OF_CHANGE_INT32_TO_HOLEY_FLOAT64 as u16 },
-                >(this, bypassed_input, phi, input_index as u32),
-                Opcode::ChangeUint32ToFloat64 => Self::get_replacement_for_phi_input_conversion::<
-                    ChangeUint32ToFloat64,
-                    { NodeBase::OPCODE_OF_CHANGE_UINT32_TO_FLOAT64 as u16 },
-                >(this, bypassed_input, phi, input_index as u32),
-                Opcode::ChangeUint32ToHoleyFloat64 => Self::get_replacement_for_phi_input_conversion::<
-                    ChangeUint32ToHoleyFloat64,
-                    { NodeBase::OPCODE_OF_CHANGE_UINT32_TO_HOLEY_FLOAT64 as u16 },
-                >(this, bypassed_input, phi, input_index as u32),
-                Opcode::ChangeFloat64ToHoleyFloat64 => Self::get_replacement_for_phi_input_conversion::<
-                    ChangeFloat64ToHoleyFloat64,
-                    { NodeBase::OPCODE_OF_CHANGE_FLOAT64_TO_HOLEY_FLOAT64 as u16 },
-                >(this, bypassed_input, phi, input_index as u32),
-                Opcode::TruncateHoleyFloat64ToInt32 => Self::get_replacement_for_phi_input_conversion_2::<
-                    TruncateHoleyFloat64ToInt32,
-                    { NodeBase::OPCODE_OF_TRUNCATE_HOLEY_FLOAT64_TO_INT32 as u16 },
-                >(this, bypassed_input, phi, input_index as u32),
-                Opcode::TruncateFloat64ToInt32 => Self::get_replacement_for_phi_input_conversion_2::<
-                    TruncateFloat64ToInt32,
-                    { NodeBase::OPCODE_OF_TRUNCATE_FLOAT64_TO_INT32 as u16 },
-                >(this, bypassed_input, phi, input_index as u32),
-                Opcode::TruncateUint32ToInt32 => Self::get_replacement_for_phi_input_conversion::<
-                    TruncateUint32ToInt32,
-                    { NodeBase::OPCODE_OF_TRUNCATE_UINT32_TO_INT32 as u16 },
-                >(this, bypassed_input, phi, input_index as u32),
+                Opcode::ChangeInt32ToFloat64 => self.get_replacement_for_phi_input_conversion::<ChangeInt32ToFloat64, { NodeBase::OPCODE_OF_CHANGE_INT32_TO_FLOAT64 as u16 }>(bypassed_input, phi, input_index as u32),
+                Opcode::ChangeInt32ToHoleyFloat64 => self.get_replacement_for_phi_input_conversion::<ChangeInt32ToHoleyFloat64, { NodeBase::OPCODE_OF_CHANGE_INT32_TO_HOLEY_FLOAT64 as u16 }>(bypassed_input, phi, input_index as u32),
+                Opcode::ChangeUint32ToFloat64 => self.get_replacement_for_phi_input_conversion::<ChangeUint32ToFloat64, { NodeBase::OPCODE_OF_CHANGE_UINT32_TO_FLOAT64 as u16 }>(bypassed_input, phi, input_index as u32),
+                Opcode::ChangeUint32ToHoleyFloat64 => self.get_replacement_for_phi_input_conversion::<ChangeUint32ToHoleyFloat64, { NodeBase::OPCODE_OF_CHANGE_UINT32_TO_HOLEY_FLOAT64 as u16 }>(bypassed_input, phi, input_index as u32),
+                Opcode::ChangeFloat64ToHoleyFloat64 => self.get_replacement_for_phi_input_conversion::<ChangeFloat64ToHoleyFloat64, { NodeBase::OPCODE_OF_CHANGE_FLOAT64_TO_HOLEY_FLOAT64 as u16 }>(bypassed_input, phi, input_index as u32),
+                Opcode::TruncateHoleyFloat64ToInt32 => self.get_replacement_for_phi_input_conversion::<TruncateHoleyFloat64ToInt32, { NodeBase::OPCODE_OF_TRUNCATE_HOLEY_FLOAT64_TO_INT32 as u16 }>(bypassed_input, phi, input_index as u32),
+                Opcode::TruncateFloat64ToInt32 => self.get_replacement_for_phi_input_conversion::<TruncateFloat64ToInt32, { NodeBase::OPCODE_OF_TRUNCATE_FLOAT64_TO_INT32 as u16 }>(bypassed_input, phi, input_index as u32),
+                Opcode::TruncateUint32ToInt32 => self.get_replacement_for_phi_input_conversion::<TruncateUint32ToInt32, { NodeBase::OPCODE_OF_TRUNCATE_UINT32_TO_INT32 as u16 }>(bypassed_input, phi, input_index as u32),
                 Opcode::Identity => {
-                    trace_untagging!(
-                        this,
-                        rt::literal(b"    @ Input \0"),
-                        input_index,
-                        rt::literal(b" (\0"),
-                        &PrintNodeLabel::new(&raw const (*input).base.base),
-                        rt::literal(b")\0"),
-                        rt::literal(b": Bypassing conversion\0")
-                    );
+                    if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                        rt::object!(t = StdoutStream::construct());
+                        shl::<_, 23>(shl::<_, 2>(shl_3::<_, Ptr<PrintNodeLabel>>(shl::<_, 3>(shl_2(shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))), input_index), Ptr::new(rt::literal(b" (\0"))), Ptr::to(&mut PrintNodeLabel::new(input.base.base.p()))), Ptr::new(rt::literal(b")\0"))), Ptr::new(rt::literal(b": Bypassing conversion\0"))).cast::<ostream>().shl(Some(endl_plain));
+                    }
                     bypassed_input
                 }
                 _ => unreachable!(),
             }
         };
-        NodeBase::change_input(&raw mut (*phi).base.base, input_index, new_input);
+        phi.change_input(input_index, new_input);
     }
 
     pub unsafe fn untag_backedge_phi_input(
-        this: *mut Self,
-        phi: *mut Phi,
+        &self,
+        phi: Ptr<Phi>,
         repr: ValueRepresentation,
         input_index: i32,
-        input_phi: *mut Phi,
+        input_phi: Ptr<Phi>,
     ) {
-        let input = NodeBase::cast_mut::<ValueNode>(&raw mut (*input_phi).base.base) as *const ValueNode; // For easy tracing
+        let input = (*input_phi).cast_mut::<ValueNode>(); // For easy tracing
         // We allow speculative untagging of the backedge for loop phis from
         // loops that have been peeled.
         // This can lead to deopt loops (eg, if after the last iteration of a
@@ -2015,83 +1963,35 @@ impl MaglevPhiRepresentationSelector {
         // untag this Phi, and this function would not have been called (because
         // except for backedges of peeled loops, tagged inputs prevent phi
         // untagging).
-        rt::dcheck!(MergePointInterpreterFrameState::is_loop_with_peeled_iteration(Phi::merge_state_mut(phi)));
-        rt::dcheck!(Phi::is_backedge_offset(phi, input_index));
+        rt::dcheck!(phi.merge_state_mut().is_loop_with_peeled_iteration());
+        rt::dcheck!(phi.is_backedge_offset(input_index));
         if input_phi == phi {
             // The backedge is the phi itself, which means that it's already been
             // untagged. Nothing to do.
-            rt::dcheck!(!matches!(
-                ValueNode::value_representation(input_phi as *const ValueNode),
-                ValueRepresentation::Tagged
-            ));
-            rt::dcheck!(ValueNode::value_representation(input_phi as *const ValueNode) == repr);
+            rt::dcheck!(!matches!(input_phi.cast::<ValueNode>().value_representation(), ValueRepresentation::Tagged));
+            rt::dcheck!(input_phi.cast::<ValueNode>().value_representation() == repr);
             return;
         }
-        rt::dcheck!(matches!(
-            ValueNode::value_representation(input_phi as *const ValueNode),
-            ValueRepresentation::Tagged
-        ));
-        (*this).eager_deopt_frame = LoopMergePointInterpreterFrameState::backedge_deopt_frame(
-            MergePointInterpreterFrameState::as_loop_header(Phi::merge_state_mut(phi)),
-        );
+        rt::dcheck!(matches!(input_phi.cast::<ValueNode>().value_representation(), ValueRepresentation::Tagged));
+        self.m().eager_deopt_frame = backedge_deopt_frame(phi);
         match repr {
             ValueRepresentation::Int32 => {
-                if node_type_is(Phi::type_(phi), node_type::SMI, NodeTypeIsVariant::AllowNone) {
+                if node_type_is(phi.type_(), node_type::SMI, NodeTypeIsVariant::AllowNone) {
                     // To preserve the Smi type we conservatively add a Smi check on the
                     // backedge.
                     // TODO(dmercadier): Consider removing this CheckedSmiUntag since there
                     // should be an earlier check guaranteeing that we have a Smi, meaning
                     // that an UnsafeSmiUntag should be enough.
-                    NodeBase::change_input(
-                        &raw mut (*phi).base.base,
-                        input_index,
-                        Self::add_new_node_no_input_conversion_at_block_end_basic_block::<
-                            CheckedSmiUntag,
-                            { NodeBase::OPCODE_OF_CHECKED_SMI_UNTAG as u16 },
-                        >(
-                            this,
-                            Phi::predecessor_at(phi, input_index),
-                            initializer_list::of(&[input_phi as *mut ValueNode]),
-                        ) as *mut ValueNode,
-                    );
+                    phi.change_input(input_index, self.add_new_node_no_input_conversion_at_block_end::<CheckedSmiUntag, 56, { NodeBase::OPCODE_OF_CHECKED_SMI_UNTAG as u16 }>(phi.predecessor_at(input_index), initializer_list::of(&[input_phi.cast()])).cast());
                 } else {
-                    NodeBase::change_input(
-                        &raw mut (*phi).base.base,
-                        input_index,
-                        Self::add_new_node_no_input_conversion_at_block_end_basic_block::<
-                            CheckedNumberToInt32,
-                            { NodeBase::OPCODE_OF_CHECKED_NUMBER_TO_INT32 as u16 },
-                        >(
-                            this,
-                            Phi::predecessor_at(phi, input_index),
-                            initializer_list::of(&[input_phi as *mut ValueNode]),
-                        ) as *mut ValueNode,
-                    );
+                    phi.change_input(input_index, self.add_new_node_no_input_conversion_at_block_end::<CheckedNumberToInt32, 56, { NodeBase::OPCODE_OF_CHECKED_NUMBER_TO_INT32 as u16 }>(phi.predecessor_at(input_index), initializer_list::of(&[input_phi.cast()])).cast());
                 }
             }
             ValueRepresentation::Float64 => {
-                NodeBase::change_input(
-                    &raw mut (*phi).base.base,
-                    input_index,
-                    Self::add_new_node_no_input_conversion_at_block_end_basic_block::<
-                        CheckedNumberToFloat64,
-                        { NodeBase::OPCODE_OF_CHECKED_NUMBER_TO_FLOAT64 as u16 },
-                    >(
-                        this, Phi::predecessor_at(phi, input_index), initializer_list::of(&[input_phi as *mut ValueNode])
-                    ) as *mut ValueNode,
-                );
+                phi.change_input(input_index, self.add_new_node_no_input_conversion_at_block_end::<CheckedNumberToFloat64, 56, { NodeBase::OPCODE_OF_CHECKED_NUMBER_TO_FLOAT64 as u16 }>(phi.predecessor_at(input_index), initializer_list::of(&[input_phi.cast()])).cast());
             }
             ValueRepresentation::HoleyFloat64 => {
-                NodeBase::change_input(
-                    &raw mut (*phi).base.base,
-                    input_index,
-                    Self::add_new_node_no_input_conversion_at_block_end_node_type::<CheckedNumberOrOddballToHoleyFloat64>(
-                        this,
-                        Phi::predecessor_at(phi, input_index),
-                        initializer_list::of(&[input_phi as *mut ValueNode]),
-                        &mut node_type::NUMBER_OR_UNDEFINED,
-                    ) as *mut ValueNode,
-                );
+                phi.change_input(input_index, self.add_new_node_no_input_conversion_at_block_end_node_type::<CheckedNumberOrOddballToHoleyFloat64, 56, { NodeBase::OPCODE_OF_CHECKED_NUMBER_OR_ODDBALL_TO_HOLEY_FLOAT64 as u16 }>(phi.predecessor_at(input_index), initializer_list::of(&[input_phi.cast()]), Ptr::to(&mut node_type::NUMBER_OR_UNDEFINED)).cast());
             }
             ValueRepresentation::Tagged
             | ValueRepresentation::IntPtr
@@ -2101,54 +2001,56 @@ impl MaglevPhiRepresentationSelector {
                 unreachable!();
             }
         }
-        if V8_FLAGS.trace_maglev_phi_untagging.to_value() && Graph::is_tracing_enabled((*this).graph) {
-            {
-                rt::temp!(t, StdoutStream);
-                StdoutStream::construct(t.p());
-                ostream::shl(
-                    shl(
-                        shl(
-                            shl_3::<_, *const PrintNodeLabel>(
-                                shl(
-                                    shl_2(
-                                        shl::<StdoutStream, _>(t.live(), rt::literal(b"    @ Input \0")),
-                                        input_index,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &PrintNodeLabel::new(&raw const (*input).base.base),
-                            ),
-                            rt::literal(b")\0"),
+        if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+            rt::object!(t = StdoutStream::construct());
+            shl::<_, 36>(
+                shl::<_, 2>(
+                    shl_3::<_, Ptr<PrintNodeLabel>>(
+                        shl::<_, 3>(
+                            shl_2(shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))), input_index),
+                            Ptr::new(rt::literal(b" (\0")),
                         ),
-                        rt::literal(b": Eagerly untagging Phi on backedge\0"),
-                    ) as *mut ostream,
-                    Some(endl),
-                );
-            }
+                        Ptr::to(&mut PrintNodeLabel::new(input.base.base.p())),
+                    ),
+                    Ptr::new(rt::literal(b")\0")),
+                ),
+                Ptr::new(rt::literal(b": Eagerly untagging Phi on backedge\0")),
+            )
+            .cast::<ostream>()
+            .shl(Some(endl_plain));
         }
     }
 
     pub unsafe fn untag_untagged_phi_input(
-        this: *mut Self,
-        phi: *mut Phi,
+        &self,
+        phi: Ptr<Phi>,
         repr: ValueRepresentation,
         truncating: bool,
         input_index: i32,
-        input_phi: *mut Phi,
+        input_phi: Ptr<Phi>,
     ) {
-        let input = NodeBase::cast_mut::<ValueNode>(&raw mut (*input_phi).base.base) as *const ValueNode; // For easy tracing
-        let from_repr = ValueNode::value_representation(input_phi as *const ValueNode);
+        let input = (*input_phi).cast_mut::<ValueNode>(); // For easy tracing
+        let from_repr = input_phi.cast::<ValueNode>().value_representation();
         rt::dcheck!(!matches!(from_repr, ValueRepresentation::Tagged));
         if from_repr == repr {
-            trace_untagging!(
-                this,
-                rt::literal(b"    @ Input \0"),
-                input_index,
-                rt::literal(b" (\0"),
-                &PrintNodeLabel::new(&raw const (*input).base.base),
-                rt::literal(b")\0"),
-                rt::literal(b": Keeping untagged Phi input as-is\0")
-            );
+            if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                rt::object!(t = StdoutStream::construct());
+                shl::<_, 35>(
+                    shl::<_, 2>(
+                        shl_3::<_, Ptr<PrintNodeLabel>>(
+                            shl::<_, 3>(
+                                shl_2(shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))), input_index),
+                                Ptr::new(rt::literal(b" (\0")),
+                            ),
+                            Ptr::to(&mut PrintNodeLabel::new(input.base.base.p())),
+                        ),
+                        Ptr::new(rt::literal(b")\0")),
+                    ),
+                    Ptr::new(rt::literal(b": Keeping untagged Phi input as-is\0")),
+                )
+                .cast::<ostream>()
+                .shl(Some(endl_plain));
+            }
             return;
         }
         if matches!(from_repr, ValueRepresentation::Int32) {
@@ -2156,125 +2058,126 @@ impl MaglevPhiRepresentationSelector {
             // current Phi having a Float64 representation but having some Int32
             // inputs, which will require an Int32ToFloat64 conversion.
             if matches!(repr, ValueRepresentation::Float64) {
-                NodeBase::change_input(
-                    &raw mut (*phi).base.base,
-                    input_index,
-                    Self::add_new_node_no_input_conversion_at_block_end_change_int32_to_float64(
-                        this,
-                        Phi::predecessor_at(phi, input_index),
-                        initializer_list::of(&[input_phi as *mut ValueNode]),
-                    ) as *mut ValueNode,
-                );
-                trace_untagging!(
-                    this,
-                    rt::literal(b"    @ Input \0"),
-                    input_index,
-                    rt::literal(b" (\0"),
-                    &PrintNodeLabel::new(&raw const (*input).base.base),
-                    rt::literal(b")\0"),
-                    rt::literal(b": Converting phi input with a ChangeInt32ToFloat64\0")
-                );
+                phi.change_input(input_index, self.add_new_node_no_input_conversion_at_block_end::<ChangeInt32ToFloat64, 0, { NodeBase::OPCODE_OF_CHANGE_INT32_TO_FLOAT64 as u16 }>(phi.predecessor_at(input_index), initializer_list::of(&[input_phi.cast()])).cast());
+                if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                    rt::object!(t = StdoutStream::construct());
+                    shl::<_, 51>(
+                        shl::<_, 2>(
+                            shl_3::<_, Ptr<PrintNodeLabel>>(
+                                shl::<_, 3>(
+                                    shl_2(shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))), input_index),
+                                    Ptr::new(rt::literal(b" (\0")),
+                                ),
+                                Ptr::to(&mut PrintNodeLabel::new(input.base.base.p())),
+                            ),
+                            Ptr::new(rt::literal(b")\0")),
+                        ),
+                        Ptr::new(rt::literal(b": Converting phi input with a ChangeInt32ToFloat64\0")),
+                    )
+                    .cast::<ostream>()
+                    .shl(Some(endl_plain));
+                }
             } else {
                 rt::dcheck!(matches!(repr, ValueRepresentation::HoleyFloat64));
-                NodeBase::change_input(
-                    &raw mut (*phi).base.base,
-                    input_index,
-                    Self::add_new_node_no_input_conversion_at_block_end::<
-                        ChangeInt32ToHoleyFloat64,
-                        { NodeBase::OPCODE_OF_CHANGE_INT32_TO_HOLEY_FLOAT64 as u16 },
-                    >(
-                        this, Phi::predecessor_at(phi, input_index), initializer_list::of(&[input_phi as *mut ValueNode])
-                    ) as *mut ValueNode,
-                );
-                trace_untagging!(
-                    this,
-                    rt::literal(b"    @ Input \0"),
-                    input_index,
-                    rt::literal(b" (\0"),
-                    &PrintNodeLabel::new(&raw const (*input).base.base),
-                    rt::literal(b")\0"),
-                    rt::literal(b": Converting phi input with a ChangeInt32ToHoleyFloat64\0")
-                );
+                phi.change_input(input_index, self.add_new_node_no_input_conversion_at_block_end::<ChangeInt32ToHoleyFloat64, 0, { NodeBase::OPCODE_OF_CHANGE_INT32_TO_HOLEY_FLOAT64 as u16 }>(phi.predecessor_at(input_index), initializer_list::of(&[input_phi.cast()])).cast());
+                if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                    rt::object!(t = StdoutStream::construct());
+                    shl::<_, 56>(
+                        shl::<_, 2>(
+                            shl_3::<_, Ptr<PrintNodeLabel>>(
+                                shl::<_, 3>(
+                                    shl_2(shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))), input_index),
+                                    Ptr::new(rt::literal(b" (\0")),
+                                ),
+                                Ptr::to(&mut PrintNodeLabel::new(input.base.base.p())),
+                            ),
+                            Ptr::new(rt::literal(b")\0")),
+                        ),
+                        Ptr::new(rt::literal(b": Converting phi input with a ChangeInt32ToHoleyFloat64\0")),
+                    )
+                    .cast::<ostream>()
+                    .shl(Some(endl_plain));
+                }
             }
             return;
         }
         if truncating {
             rt::dcheck!(matches!(repr, ValueRepresentation::Int32));
             if matches!(from_repr, ValueRepresentation::Float64) {
-                NodeBase::change_input(
-                    &raw mut (*phi).base.base,
-                    input_index,
-                    Self::add_new_node_no_input_conversion_at_block_end_basic_block_2::<
-                        TruncateFloat64ToInt32,
-                        { NodeBase::OPCODE_OF_TRUNCATE_FLOAT64_TO_INT32 as u16 },
-                    >(
-                        this, Phi::predecessor_at(phi, input_index), initializer_list::of(&[input_phi as *mut ValueNode])
-                    ) as *mut ValueNode,
-                );
-                trace_untagging!(
-                    this,
-                    rt::literal(b"    @ Input \0"),
-                    input_index,
-                    rt::literal(b" (\0"),
-                    &PrintNodeLabel::new(&raw const (*input).base.base),
-                    rt::literal(b")\0"),
-                    rt::literal(b": Converting phi input with a TruncateFloat64ToInt32\0")
-                );
+                phi.change_input(input_index, self.add_new_node_no_input_conversion_at_block_end::<TruncateFloat64ToInt32, 0, { NodeBase::OPCODE_OF_TRUNCATE_FLOAT64_TO_INT32 as u16 }>(phi.predecessor_at(input_index), initializer_list::of(&[input_phi.cast()])).cast());
+                if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                    rt::object!(t = StdoutStream::construct());
+                    shl::<_, 53>(
+                        shl::<_, 2>(
+                            shl_3::<_, Ptr<PrintNodeLabel>>(
+                                shl::<_, 3>(
+                                    shl_2(shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))), input_index),
+                                    Ptr::new(rt::literal(b" (\0")),
+                                ),
+                                Ptr::to(&mut PrintNodeLabel::new(input.base.base.p())),
+                            ),
+                            Ptr::new(rt::literal(b")\0")),
+                        ),
+                        Ptr::new(rt::literal(b": Converting phi input with a TruncateFloat64ToInt32\0")),
+                    )
+                    .cast::<ostream>()
+                    .shl(Some(endl_plain));
+                }
                 return;
             }
             rt::dcheck!(matches!(from_repr, ValueRepresentation::HoleyFloat64));
-            NodeBase::change_input(
-                &raw mut (*phi).base.base,
-                input_index,
-                Self::add_new_node_no_input_conversion_at_block_end_basic_block_2::<
-                    TruncateHoleyFloat64ToInt32,
-                    { NodeBase::OPCODE_OF_TRUNCATE_HOLEY_FLOAT64_TO_INT32 as u16 },
-                >(
-                    this, Phi::predecessor_at(phi, input_index), initializer_list::of(&[input_phi as *mut ValueNode])
-                ) as *mut ValueNode,
-            );
-            trace_untagging!(
-                this,
-                rt::literal(b"    @ Input \0"),
-                input_index,
-                rt::literal(b" (\0"),
-                &PrintNodeLabel::new(&raw const (*input).base.base),
-                rt::literal(b")\0"),
-                rt::literal(b": Converting phi input with a TruncateHoleyFloat64ToInt32\0")
-            );
+            phi.change_input(input_index, self.add_new_node_no_input_conversion_at_block_end::<TruncateHoleyFloat64ToInt32, 0, { NodeBase::OPCODE_OF_TRUNCATE_HOLEY_FLOAT64_TO_INT32 as u16 }>(phi.predecessor_at(input_index), initializer_list::of(&[input_phi.cast()])).cast());
+            if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                rt::object!(t = StdoutStream::construct());
+                shl::<_, 58>(
+                    shl::<_, 2>(
+                        shl_3::<_, Ptr<PrintNodeLabel>>(
+                            shl::<_, 3>(
+                                shl_2(shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))), input_index),
+                                Ptr::new(rt::literal(b" (\0")),
+                            ),
+                            Ptr::to(&mut PrintNodeLabel::new(input.base.base.p())),
+                        ),
+                        Ptr::new(rt::literal(b")\0")),
+                    ),
+                    Ptr::new(rt::literal(b": Converting phi input with a TruncateHoleyFloat64ToInt32\0")),
+                )
+                .cast::<ostream>()
+                .shl(Some(endl_plain));
+            }
             return;
         }
         rt::dcheck!(
             matches!(from_repr, ValueRepresentation::Float64) && matches!(repr, ValueRepresentation::HoleyFloat64)
         );
-        NodeBase::change_input(
-            &raw mut (*phi).base.base,
-            input_index,
-            Self::add_new_node_no_input_conversion_at_block_end::<
-                ChangeFloat64ToHoleyFloat64,
-                { NodeBase::OPCODE_OF_CHANGE_FLOAT64_TO_HOLEY_FLOAT64 as u16 },
-            >(
-                this, Phi::predecessor_at(phi, input_index), initializer_list::of(&[input_phi as *mut ValueNode])
-            ) as *mut ValueNode,
-        );
-        trace_untagging!(
-            this,
-            rt::literal(b"    @ Input \0"),
-            input_index,
-            rt::literal(b" (\0"),
-            &PrintNodeLabel::new(&raw const (*input).base.base),
-            rt::literal(b")\0"),
-            rt::literal(b": Converting phi input with a ChangeFloat64ToHoleyFloat64\0")
-        );
+        phi.change_input(input_index, self.add_new_node_no_input_conversion_at_block_end::<ChangeFloat64ToHoleyFloat64, 0, { NodeBase::OPCODE_OF_CHANGE_FLOAT64_TO_HOLEY_FLOAT64 as u16 }>(phi.predecessor_at(input_index), initializer_list::of(&[input_phi.cast()])).cast());
+        if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+            rt::object!(t = StdoutStream::construct());
+            shl::<_, 58>(
+                shl::<_, 2>(
+                    shl_3::<_, Ptr<PrintNodeLabel>>(
+                        shl::<_, 3>(
+                            shl_2(shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))), input_index),
+                            Ptr::new(rt::literal(b" (\0")),
+                        ),
+                        Ptr::to(&mut PrintNodeLabel::new(input.base.base.p())),
+                    ),
+                    Ptr::new(rt::literal(b")\0")),
+                ),
+                Ptr::new(rt::literal(b": Converting phi input with a ChangeFloat64ToHoleyFloat64\0")),
+            )
+            .cast::<ostream>()
+            .shl(Some(endl_plain));
+        }
     }
 
     /// Update the inputs of {phi} so that they all have {repr} representation, and
     /// updates {phi}'s representation to {repr}.
     pub unsafe fn convert_tagged_phi_to(
-        this: *mut Self,
-        phi: *mut Phi,
+        &self,
+        phi: Ptr<Phi>,
         repr: ValueRepresentation,
-        untagging_kinds: *const SmallVector<UntaggingKind, 8>,
+        untagging_kinds: Ptr<SmallVector<UntaggingKind, 8>>,
         truncating: bool,
     ) {
         rt::dcheck!(!truncating || matches!(repr, ValueRepresentation::Int32));
@@ -2283,29 +2186,16 @@ impl MaglevPhiRepresentationSelector {
             repr,
             ValueRepresentation::Int32 | ValueRepresentation::Float64 | ValueRepresentation::HoleyFloat64
         ));
-        NodeBase::change_representation(&raw mut (*phi).base.base, repr);
+        phi.change_representation(repr);
         let mut input_index: i32 = 0;
-        while input_index < NodeBase::input_count(&raw const (*phi).base.base) {
-            let input = NodeBase::input_mut(&raw mut (*phi).base.base, input_index).node();
-            match *SmallVector::index(untagging_kinds, input_index as usize) {
+        while input_index < phi.input_count() {
+            let input = phi.input_mut(input_index).node();
+            match *untagging_kinds.index(input_index as usize) {
                 UntaggingKind::SmiConstant => {
-                    Self::untag_smi_constant_input(
-                        this,
-                        phi,
-                        repr,
-                        input_index,
-                        NodeBase::cast_mut::<SmiConstant>(&raw mut (*input).base.base),
-                    );
+                    self.untag_smi_constant_input(phi, repr, input_index, (*input).cast_mut::<SmiConstant>());
                 }
                 UntaggingKind::HeapNumberConstant => {
-                    Self::untag_constant_input(
-                        this,
-                        phi,
-                        repr,
-                        truncating,
-                        input_index,
-                        NodeBase::cast_mut::<HeapConstant>(&raw mut (*input).base.base),
-                    );
+                    self.untag_constant_input(phi, repr, truncating, input_index, (*input).cast_mut::<HeapConstant>());
                 }
                 UntaggingKind::UndefinedConstant => 'switch: {
                     if truncating {
@@ -2315,95 +2205,102 @@ impl MaglevPhiRepresentationSelector {
                         // replaced by its truncation:
                         // to_int32(ToNumber(undefined)) = to_int32(NaN) = 0.
                         rt::dcheck!(matches!(repr, ValueRepresentation::Int32));
-                        trace_untagging!(
-                            this,
-                            rt::literal(b"    @ Input \0"),
-                            input_index,
-                            rt::literal(b" (\0"),
-                            &PrintNodeLabel::new(&raw const (*input).base.base),
-                            rt::literal(b")\0"),
-                            rt::literal(b": Making Int32 0 instead of undefined\0")
-                        );
-                        NodeBase::change_input(
-                            &raw mut (*phi).base.base,
-                            input_index,
-                            Graph::get_int32_constant((*this).graph, 0) as *mut ValueNode,
-                        );
+                        if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                            rt::object!(t = StdoutStream::construct());
+                            shl::<_, 38>(
+                                shl::<_, 2>(
+                                    shl_3::<_, Ptr<PrintNodeLabel>>(
+                                        shl::<_, 3>(
+                                            shl_2(
+                                                shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))),
+                                                input_index,
+                                            ),
+                                            Ptr::new(rt::literal(b" (\0")),
+                                        ),
+                                        Ptr::to(&mut PrintNodeLabel::new(input.base.base.p())),
+                                    ),
+                                    Ptr::new(rt::literal(b")\0")),
+                                ),
+                                Ptr::new(rt::literal(b": Making Int32 0 instead of undefined\0")),
+                            )
+                            .cast::<ostream>()
+                            .shl(Some(endl_plain));
+                        }
+                        phi.change_input(input_index, self.graph.get_int32_constant(0).cast());
                         break 'switch;
                     }
                     rt::dcheck!(matches!(repr, ValueRepresentation::HoleyFloat64));
-                    trace_untagging!(
-                        this,
-                        rt::literal(b"    @ Input \0"),
+                    if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                        rt::object!(t = StdoutStream::construct());
+                        shl::<_, 61>(
+                            shl::<_, 2>(
+                                shl_3::<_, Ptr<PrintNodeLabel>>(
+                                    shl::<_, 3>(
+                                        shl_2(shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))), input_index),
+                                        Ptr::new(rt::literal(b" (\0")),
+                                    ),
+                                    Ptr::to(&mut PrintNodeLabel::new(input.base.base.p())),
+                                ),
+                                Ptr::new(rt::literal(b")\0")),
+                            ),
+                            Ptr::new(rt::literal(b": Making undefined-pattern HoleyFloat64 instead of undefined\0")),
+                        )
+                        .cast::<ostream>()
+                        .shl(Some(endl_plain));
+                    }
+                    phi.change_input(
                         input_index,
-                        rt::literal(b" (\0"),
-                        &PrintNodeLabel::new(&raw const (*input).base.base),
-                        rt::literal(b")\0"),
-                        rt::literal(b": Making undefined-pattern HoleyFloat64 instead of undefined\0")
-                    );
-                    NodeBase::change_input(
-                        &raw mut (*phi).base.base,
-                        input_index,
-                        &raw mut (*Graph::get_holey_float64_constant((*this).graph, Float64::undefined_nan()))
-                            .base
-                            .base
-                            .base
-                            .base,
+                        self.graph.get_holey_float64_constant(Float64::undefined_nan()).base.base.base.base.p(),
                     );
                 }
                 UntaggingKind::Conversion => {
                     // DCHECK(input->is_conversion() || input->Is<ReturnedValue>());
-                    Self::untag_conversion_input(this, phi, repr, truncating, input_index, input);
+                    self.untag_conversion_input(phi, repr, truncating, input_index, input);
                 }
                 UntaggingKind::UntaggedPhi => {
-                    Self::untag_untagged_phi_input(
-                        this,
-                        phi,
-                        repr,
-                        truncating,
-                        input_index,
-                        NodeBase::cast_mut::<Phi>(&raw mut (*input).base.base),
-                    );
+                    self.untag_untagged_phi_input(phi, repr, truncating, input_index, (*input).cast_mut::<Phi>());
                 }
                 UntaggingKind::SelfBackedge => {
                     // Nothing to do.
-                    rt::dcheck!(ValueNode::value_representation(input) == repr);
+                    rt::dcheck!(input.value_representation() == repr);
                     // DCHECK(input->Is<Phi>());
-                    rt::dcheck!(Phi::is_backedge_offset(phi, input_index));
+                    rt::dcheck!(phi.is_backedge_offset(input_index));
                 }
                 UntaggingKind::SpeculativePhiBackedge => {
-                    Self::untag_backedge_phi_input(
-                        this,
-                        phi,
-                        repr,
-                        input_index,
-                        NodeBase::cast_mut::<Phi>(&raw mut (*input).base.base),
-                    );
+                    self.untag_backedge_phi_input(phi, repr, input_index, (*input).cast_mut::<Phi>());
                 }
                 UntaggingKind::KnownSmi
                 | UntaggingKind::KnownNumber
                 | UntaggingKind::SpeculativeAny
                 | UntaggingKind::SpeculativeOSRValue => {
-                    Self::untag_input_with_hoisted_untagging(
-                        this,
+                    self.untag_input_with_hoisted_untagging(
                         phi,
                         repr,
                         truncating,
                         input_index,
                         input,
-                        *SmallVector::index(untagging_kinds, input_index as usize),
+                        *untagging_kinds.index(input_index as usize),
                     );
                 }
                 UntaggingKind::None => {
-                    trace_untagging!(
-                        this,
-                        rt::literal(b"    @ Input \0"),
-                        input_index,
-                        rt::literal(b" (\0"),
-                        &PrintNodeLabel::new(&raw const (*input).base.base),
-                        rt::literal(b")\0"),
-                        rt::literal(b": Invalid input for untagged phi\0")
-                    );
+                    if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                        rt::object!(t = StdoutStream::construct());
+                        shl::<_, 33>(
+                            shl::<_, 2>(
+                                shl_3::<_, Ptr<PrintNodeLabel>>(
+                                    shl::<_, 3>(
+                                        shl_2(shl::<_, 13>(t, Ptr::new(rt::literal(b"    @ Input \0"))), input_index),
+                                        Ptr::new(rt::literal(b" (\0")),
+                                    ),
+                                    Ptr::to(&mut PrintNodeLabel::new(input.base.base.p())),
+                                ),
+                                Ptr::new(rt::literal(b")\0")),
+                            ),
+                            Ptr::new(rt::literal(b": Invalid input for untagged phi\0")),
+                        )
+                        .cast::<ostream>()
+                        .shl(Some(endl_plain));
+                    }
                     unreachable!();
                 }
             }
@@ -2411,43 +2308,18 @@ impl MaglevPhiRepresentationSelector {
         }
     }
 
-    pub unsafe fn get_replacement_for_phi_input_conversion_change_int32_to_float64(
-        this: *mut Self,
-        input: *mut ValueNode,
-        phi: *mut Phi,
-        input_index: u32,
-    ) -> *mut ValueNode {
-        // DCHECK(!input->Is<Identity>());
-        trace_untagging!(
-            this,
-            rt::literal(b"    @ Input \0"),
-            input_index,
-            rt::literal(b" (\0"),
-            &PrintNodeLabel::new(&raw const (*input).base.base),
-            rt::literal(b")\0"),
-            rt::literal(b": Replacing old conversion with a \0"),
-            opcode_to_string(NodeBase::OPCODE_OF_CHANGE_INT32_TO_FLOAT64)
-        );
-        Self::add_new_node_no_input_conversion_at_block_end_change_int32_to_float64(
-            this,
-            Phi::predecessor_at(phi, input_index as i32),
-            initializer_list::of(&[input]),
-        ) as *mut ValueNode
-    }
-
     /// Updates {old_untagging} to reflect that its Phi input has been untagged and
     /// that a different conversion is now needed.
     pub unsafe fn update_untagging_of_phi(
-        this: *mut Self,
-        phi: *mut Phi,
-        old_untagging: *mut ValueNode,
-        state: *const ProcessingState,
+        &self,
+        phi: Ptr<Phi>,
+        old_untagging: Ptr<ValueNode>,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult {
-        rt::dcheck!(NodeBase::input_count(&raw const (*old_untagging).base.base) == 1);
+        rt::dcheck!(NodeBase::input_count(&*old_untagging) == 1);
         // DCHECK(old_untagging->input(0).node()->Is<Phi>());
-        let from_repr =
-            ValueNode::value_representation(NodeBase::input_mut(&raw mut (*old_untagging).base.base, 0).node());
-        let to_repr = ValueNode::value_representation(old_untagging);
+        let from_repr = old_untagging.input_mut(0).node().value_representation();
+        let to_repr = old_untagging.value_representation();
         // Since initially Phis are tagged, it would make not sense for
         // {old_conversion} to convert a Phi to a Tagged value.
         rt::dcheck!(!matches!(to_repr, ValueRepresentation::Tagged));
@@ -2458,17 +2330,11 @@ impl MaglevPhiRepresentationSelector {
             // The Phi hasn't been untagged, so we leave the conversion as it is.
             return ProcessResult::Continue;
         }
-        if NodeBase::is::<{ NodeBase::OPCODE_OF_CHECKED_SMI_UNTAG as u16 }>(&raw const (*old_untagging).base.base)
-            && smi_values_are31_bits()
-        {
-            if matches!(Self::get_retagging_kind_for_phi(this, phi), RetaggingKind::HeapNumber) {
+        if old_untagging.is::<{ NodeBase::OPCODE_OF_CHECKED_SMI_UNTAG as u16 }>() && smi_values_are31_bits() {
+            if matches!(self.get_retagging_kind_for_phi(phi), RetaggingKind::HeapNumber) {
                 // Similar to CheckSmi, the CheckedSmiUntag **must** fail if the Phi has a
                 // non-Smi type (cf comment in UpdateNodePhiInput(CheckSmi)).
-                return Self::emit_unconditional_deopt(
-                    this,
-                    &raw mut (*old_untagging).base.base,
-                    DeoptimizeReason::NotASmi,
-                );
+                return self.emit_unconditional_deopt(old_untagging.base.base.p(), DeoptimizeReason::NotASmi);
             }
             // CheckedSmiUntag serves a dual-purpose: it untags a Smi but it also
             // ensures that this value is a Smi (and is therefore in Smi range). We need
@@ -2476,25 +2342,13 @@ impl MaglevPhiRepresentationSelector {
             rt::dcheck!(matches!(to_repr, ValueRepresentation::Int32));
             match from_repr {
                 ValueRepresentation::Int32 => {
-                    NodeBase::overwrite_with::<
-                        CheckedSmiSizedInt32,
-                        { NodeBase::OPCODE_OF_CHECKED_SMI_SIZED_INT32 as u16 },
-                        CheckedSmiSizedInt32,
-                    >(&raw mut (*old_untagging).base.base);
+                    old_untagging.overwrite_with::<CheckedSmiSizedInt32, { NodeBase::OPCODE_OF_CHECKED_SMI_SIZED_INT32 as u16 }, CheckedSmiSizedInt32>();
                 }
                 ValueRepresentation::Float64 => {
-                    NodeBase::overwrite_with::<
-                        CheckedFloat64ToSmiSizedInt32,
-                        { NodeBase::OPCODE_OF_CHECKED_FLOAT64_TO_SMI_SIZED_INT32 as u16 },
-                        CheckedFloat64ToSmiSizedInt32,
-                    >(&raw mut (*old_untagging).base.base);
+                    old_untagging.overwrite_with::<CheckedFloat64ToSmiSizedInt32, { NodeBase::OPCODE_OF_CHECKED_FLOAT64_TO_SMI_SIZED_INT32 as u16 }, CheckedFloat64ToSmiSizedInt32>();
                 }
                 ValueRepresentation::HoleyFloat64 => {
-                    NodeBase::overwrite_with::<
-                        CheckedHoleyFloat64ToSmiSizedInt32,
-                        { NodeBase::OPCODE_OF_CHECKED_HOLEY_FLOAT64_TO_SMI_SIZED_INT32 as u16 },
-                        CheckedHoleyFloat64ToSmiSizedInt32,
-                    >(&raw mut (*old_untagging).base.base);
+                    old_untagging.overwrite_with::<CheckedHoleyFloat64ToSmiSizedInt32, { NodeBase::OPCODE_OF_CHECKED_HOLEY_FLOAT64_TO_SMI_SIZED_INT32 as u16 }, CheckedHoleyFloat64ToSmiSizedInt32>();
                 }
                 ValueRepresentation::Uint32
                 | ValueRepresentation::IntPtr
@@ -2509,36 +2363,24 @@ impl MaglevPhiRepresentationSelector {
         if from_repr == to_repr {
             // CheckedSmiUntag needs special handling when Smis are 31 bits, cf above.
             // DCHECK_IMPLIES(smi_values_are31_bits(), !old_untagging->Is<CheckedSmiUntag>());
-            NodeBase::overwrite_with::<Identity, { NodeBase::OPCODE_OF_IDENTITY as u16 }, Identity>(
-                &raw mut (*old_untagging).base.base,
-            );
+            old_untagging.overwrite_with::<Identity, { NodeBase::OPCODE_OF_IDENTITY as u16 }, Identity>();
             // All uses (except deopt frame ones) of this identity node will by bypassed
             // in update_non_untagging_node_inputs. The node does not need to be in the
             // graph.
             return ProcessResult::Remove;
         }
-        if NodeBase::is::<{ NodeBase::OPCODE_OF_UNSAFE_SMI_UNTAG as u16 }>(&raw const (*old_untagging).base.base) {
+        if old_untagging.is::<{ NodeBase::OPCODE_OF_UNSAFE_SMI_UNTAG as u16 }>() {
             // UnsafeSmiTag are only inserted when the node is a known Smi. If the
             // current phi has a Float64/Uint32 representation, then we can safely
             // truncate it to Int32, because we know that the Float64/Uint32 fits in a
             // Smi, and therefore in an Int32.
             if matches!(from_repr, ValueRepresentation::Float64) {
-                NodeBase::overwrite_with::<
-                    UnsafeFloat64ToInt32,
-                    { NodeBase::OPCODE_OF_UNSAFE_FLOAT64_TO_INT32 as u16 },
-                    UnsafeFloat64ToInt32,
-                >(&raw mut (*old_untagging).base.base);
+                old_untagging.overwrite_with::<UnsafeFloat64ToInt32, { NodeBase::OPCODE_OF_UNSAFE_FLOAT64_TO_INT32 as u16 }, UnsafeFloat64ToInt32>();
             } else if matches!(from_repr, ValueRepresentation::HoleyFloat64) {
-                NodeBase::overwrite_with::<
-                    UnsafeHoleyFloat64ToInt32,
-                    { NodeBase::OPCODE_OF_UNSAFE_HOLEY_FLOAT64_TO_INT32 as u16 },
-                    UnsafeHoleyFloat64ToInt32,
-                >(&raw mut (*old_untagging).base.base);
+                old_untagging.overwrite_with::<UnsafeHoleyFloat64ToInt32, { NodeBase::OPCODE_OF_UNSAFE_HOLEY_FLOAT64_TO_INT32 as u16 }, UnsafeHoleyFloat64ToInt32>();
             } else {
                 rt::dcheck!(matches!(from_repr, ValueRepresentation::Int32));
-                NodeBase::overwrite_with::<Identity, { NodeBase::OPCODE_OF_IDENTITY as u16 }, Identity>(
-                    &raw mut (*old_untagging).base.base,
-                );
+                old_untagging.overwrite_with::<Identity, { NodeBase::OPCODE_OF_IDENTITY as u16 }, Identity>();
                 // All uses (except deopt frame ones) of this identity node will by
                 // bypassed in update_non_untagging_node_inputs. The node does not need to be
                 // in the graph.
@@ -2546,11 +2388,9 @@ impl MaglevPhiRepresentationSelector {
             }
             return ProcessResult::Continue;
         }
-        if NodeBase::is::<{ NodeBase::OPCODE_OF_TRUNCATE_UNSAFE_NUMBER_AS_SAFE_INT_TO_INT32 as u16 }>(
-            &raw const (*old_untagging).base.base,
-        ) || NodeBase::is::<{ NodeBase::OPCODE_OF_TRUNCATE_CHECKED_NUMBER_AS_SAFE_INT_TO_INT32 as u16 }>(
-            &raw const (*old_untagging).base.base,
-        ) {
+        if old_untagging.is::<{ NodeBase::OPCODE_OF_TRUNCATE_UNSAFE_NUMBER_AS_SAFE_INT_TO_INT32 as u16 }>()
+            || old_untagging.is::<{ NodeBase::OPCODE_OF_TRUNCATE_CHECKED_NUMBER_AS_SAFE_INT_TO_INT32 as u16 }>()
+        {
             // These conversions truncate to Int32 but must keep the
             // AdditiveSafeInteger range check: the truncation pass turned
             // Float64SpeculateSafeAdd chains into Int32 operations, which is only
@@ -2558,11 +2398,7 @@ impl MaglevPhiRepresentationSelector {
             // Using a fully checked Float64->Int32 conversion here instead would
             // deopt for any value outside Int32 range and cause deopt loops.
             if matches!(from_repr, ValueRepresentation::Float64) {
-                NodeBase::overwrite_with::<
-                    TruncateFloat64AsSafeIntToInt32,
-                    { NodeBase::OPCODE_OF_TRUNCATE_FLOAT64_AS_SAFE_INT_TO_INT32 as u16 },
-                    TruncateFloat64AsSafeIntToInt32,
-                >(&raw mut (*old_untagging).base.base);
+                old_untagging.overwrite_with::<TruncateFloat64AsSafeIntToInt32, { NodeBase::OPCODE_OF_TRUNCATE_FLOAT64_AS_SAFE_INT_TO_INT32 as u16 }, TruncateFloat64AsSafeIntToInt32>();
                 return ProcessResult::Continue;
             }
             // A phi with holey-float64 inputs untags to holey_float64. The
@@ -2573,11 +2409,7 @@ impl MaglevPhiRepresentationSelector {
             // holey_float64 is the only remaining possibility here: Tagged/Float64
             // returned above, and Int32 was folded to Identity by the from == to check.
             rt::dcheck!(matches!(from_repr, ValueRepresentation::HoleyFloat64));
-            NodeBase::overwrite_with::<
-                TruncateHoleyFloat64AsSafeIntToInt32,
-                { NodeBase::OPCODE_OF_TRUNCATE_HOLEY_FLOAT64_AS_SAFE_INT_TO_INT32 as u16 },
-                TruncateHoleyFloat64AsSafeIntToInt32,
-            >(&raw mut (*old_untagging).base.base);
+            old_untagging.overwrite_with::<TruncateHoleyFloat64AsSafeIntToInt32, { NodeBase::OPCODE_OF_TRUNCATE_HOLEY_FLOAT64_AS_SAFE_INT_TO_INT32 as u16 }, TruncateHoleyFloat64AsSafeIntToInt32>();
             return ProcessResult::Continue;
         }
         // To be safe, get_opcode_for_conversion (called below) always return a
@@ -2589,37 +2421,18 @@ impl MaglevPhiRepresentationSelector {
         // get_opcode_for_conversion to return a truncating conversion that doesn't deopt
         // when losing precision.
         let mut conversion_is_truncating_float64 = false;
-        if NodeBase::is::<{ NodeBase::OPCODE_OF_TRUNCATE_UNSAFE_NUMBER_OR_ODDBALL_TO_INT32 as u16 }>(
-            &raw const (*old_untagging).base.base,
-        ) {
+        if old_untagging.is::<{ NodeBase::OPCODE_OF_TRUNCATE_UNSAFE_NUMBER_OR_ODDBALL_TO_INT32 as u16 }>() {
             conversion_is_truncating_float64 = true;
-        } else if NodeBase::is::<{ NodeBase::OPCODE_OF_TRUNCATE_CHECKED_NUMBER_OR_ODDBALL_TO_INT32 as u16 }>(
-            &raw const (*old_untagging).base.base,
-        ) {
+        } else if old_untagging.is::<{ NodeBase::OPCODE_OF_TRUNCATE_CHECKED_NUMBER_OR_ODDBALL_TO_INT32 as u16 }>() {
             if matches!(from_repr, ValueRepresentation::HoleyFloat64) {
-                let truncate =
-                    NodeBase::cast_mut::<TruncateCheckedNumberOrOddballToInt32>(&raw mut (*old_untagging).base.base)
-                        as *const TruncateCheckedNumberOrOddballToInt32;
+                let truncate = (*old_untagging).cast_mut::<TruncateCheckedNumberOrOddballToInt32>();
                 // A holey_float64 hole really means Undefined rather than the_hole:
                 // whenever it gets rematerialized, it will always be rematerialized as
                 // Undefined. Assumptions without Undefined need to deopt on
                 // Hole/Undefined before truncating the Float64 value to Int32.
-                if !node_type_can_be(
-                    TruncateCheckedNumberOrOddballToInt32::assumed_input_type(truncate),
-                    node_type::UNDEFINED,
-                ) {
-                    (*this).eager_deopt_frame = DeoptInfo::top_frame_mut(NodeBase::eager_deopt_info_mut(
-                        &raw mut (*old_untagging).base.base,
-                    ) as *mut DeoptInfo);
-                    Self::add_new_node_no_input_conversion_basic_block::<
-                        CheckHoleyFloat64NotHoleOrUndefined,
-                        { NodeBase::OPCODE_OF_CHECK_HOLEY_FLOAT64_NOT_HOLE_OR_UNDEFINED as u16 },
-                    >(
-                        this,
-                        MaglevReducerMaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer),
-                        BasicBlockPosition::at(ProcessingState::node_index(state)),
-                        initializer_list::of(&[phi as *mut ValueNode]),
-                    );
+                if !node_type_can_be(truncate.assumed_input_type(), node_type::UNDEFINED) {
+                    self.m().eager_deopt_frame = old_untagging.eager_deopt_info_mut().top_frame_mut();
+                    self.add_new_node_no_input_conversion::<CheckHoleyFloat64NotHoleOrUndefined, 56, { NodeBase::OPCODE_OF_CHECK_HOLEY_FLOAT64_NOT_HOLE_OR_UNDEFINED as u16 }>(self.reducer.current_block(), BasicBlockPosition::at(state.node_index()), initializer_list::of(&[phi.cast()]));
                 }
                 // DCHECK_EQ(from_repr, ValueRepresentation::kFloat64);
             }
@@ -2627,13 +2440,10 @@ impl MaglevPhiRepresentationSelector {
         }
         let mut needed_conversion = get_opcode_for_conversion(from_repr, to_repr, conversion_is_truncating_float64);
         if matches!(from_repr, ValueRepresentation::HoleyFloat64) {
-            let number_untagging = NodeBase::try_cast_mut::<
-                CheckedNumberOrOddballToFloat64,
-                { NodeBase::OPCODE_OF_CHECKED_NUMBER_OR_ODDBALL_TO_FLOAT64 as u16 },
-            >(&raw mut (*old_untagging).base.base);
+            let number_untagging = old_untagging.try_cast_mut::<CheckedNumberOrOddballToFloat64, { NodeBase::OPCODE_OF_CHECKED_NUMBER_OR_ODDBALL_TO_FLOAT64 as u16 }>();
             if !number_untagging.is_null() {
                 if node_type_is(
-                    CheckedNumberOrOddballToFloat64::assumed_input_type(number_untagging),
+                    number_untagging.assumed_input_type(),
                     node_type::NUMBER_OR_BOOLEAN,
                     NodeTypeIsVariant::AllowNone,
                 ) {
@@ -2641,36 +2451,31 @@ impl MaglevPhiRepresentationSelector {
                     // original untagging did not allow holes.
                     needed_conversion = Opcode::CheckedHoleyFloat64ToFloat64;
                 }
-            } else if NodeBase::is::<{ NodeBase::OPCODE_OF_CHECKED_NUMBER_TO_FLOAT64 as u16 }>(
-                &raw const (*old_untagging).base.base,
-            ) {
+            } else if old_untagging.is::<{ NodeBase::OPCODE_OF_CHECKED_NUMBER_TO_FLOAT64 as u16 }>() {
                 // {phi} is a holey_float64 (and thus, it could be a hole), but the
                 // original untagging did not allow holes.
                 needed_conversion = Opcode::CheckedHoleyFloat64ToFloat64;
             }
         }
-        if needed_conversion != NodeBase::opcode(&raw const (*old_untagging).base.base) {
-            NodeBase::overwrite_with_with_new_opcode(
-                &raw mut (*old_untagging).base.base,
-                needed_conversion,
-                OptionalOpProperties::from_nullopt_t(NULLOPT),
-            );
+        if needed_conversion != old_untagging.opcode() {
+            old_untagging
+                .overwrite_with_with_new_opcode(needed_conversion, OptionalOpProperties::from_nullopt_t(NULLOPT));
         }
         ProcessResult::Continue
     }
 
     pub unsafe fn update_node_phi_input(
-        this: *mut Self,
-        node: *mut NumberToString,
-        phi: *mut Phi,
+        &self,
+        node: Ptr<NumberToString>,
+        phi: Ptr<Phi>,
         input_index: i32,
-        state: *const ProcessingState,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult {
-        match ValueNode::value_representation(phi as *const ValueNode) {
+        match phi.cast::<ValueNode>().value_representation() {
             ValueRepresentation::Tagged => ProcessResult::Continue,
             ValueRepresentation::Int32 => {
                 NodeBase::overwrite_with::<Int32ToString, { NodeBase::OPCODE_OF_INT32_TO_STRING as u16 }, Int32ToString>(
-                    &raw mut (*node).base.base.base.base.base.base,
+                    &*node,
                 );
                 ProcessResult::Continue
             }
@@ -2679,26 +2484,18 @@ impl MaglevPhiRepresentationSelector {
                     Float64ToString,
                     { NodeBase::OPCODE_OF_FLOAT64_TO_STRING as u16 },
                     Float64ToString,
-                >(&raw mut (*node).base.base.base.base.base.base);
+                >(&*node);
                 ProcessResult::Continue
             }
             ValueRepresentation::HoleyFloat64 => {
                 // NumberToString is only emitted for inputs that are known to be numbers.
-                let input = Self::add_new_node_no_input_conversion::<
-                    UnsafeHoleyFloat64ToFloat64,
-                    { NodeBase::OPCODE_OF_UNSAFE_HOLEY_FLOAT64_TO_FLOAT64 as u16 },
-                >(
-                    this,
-                    MaglevReducerMaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer),
-                    BasicBlockPosition::start(),
-                    initializer_list::of(&[phi as *mut ValueNode]),
-                ) as *mut ValueNode;
+                let input = self.add_new_node_no_input_conversion::<UnsafeHoleyFloat64ToFloat64, 0, { NodeBase::OPCODE_OF_UNSAFE_HOLEY_FLOAT64_TO_FLOAT64 as u16 }>(self.reducer.current_block(), BasicBlockPosition::start(), initializer_list::of(&[phi.cast()])).cast::<ValueNode>();
                 NodeBase::overwrite_with::<
                     Float64ToString,
                     { NodeBase::OPCODE_OF_FLOAT64_TO_STRING as u16 },
                     Float64ToString,
-                >(&raw mut (*node).base.base.base.base.base.base);
-                NodeBase::change_input(&raw mut (*node).base.base.base.base.base.base, input_index, input);
+                >(&*node);
+                NodeBase::change_input(&*node, input_index, input);
                 ProcessResult::Continue
             }
             ValueRepresentation::Uint32
@@ -2709,18 +2506,18 @@ impl MaglevPhiRepresentationSelector {
     }
 }
 
-rt::forward!(MaglevPhiRepresentationSelector as UpdateNodePhiInput<NumberToString>: update_node_phi_input(this: *mut Self, node: *mut NumberToString, phi: *mut Phi, input_index: i32, state: *const ProcessingState) -> ProcessResult = Self::update_node_phi_input);
+rt::forward!(MaglevPhiRepresentationSelector as UpdateNodePhiInput<NumberToString>: update_node_phi_input(&self, node: Ptr<NumberToString>, phi: Ptr<Phi>, input_index: i32, state: Ptr<ProcessingState>) -> ProcessResult = Self::update_node_phi_input);
 
 impl MaglevPhiRepresentationSelector {
     pub unsafe fn update_node_phi_input_check_smi(
-        this: *mut Self,
-        node: *mut CheckSmi,
-        phi: *mut Phi,
+        &self,
+        node: Ptr<CheckSmi>,
+        phi: Ptr<Phi>,
         input_index: i32,
-        state: *const ProcessingState,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult {
         rt::dcheck!(input_index == 0);
-        if matches!(ValueNode::value_representation(phi as *const ValueNode), ValueRepresentation::Tagged) {
+        if matches!(phi.cast::<ValueNode>().value_representation(), ValueRepresentation::Tagged) {
             // Note that it's important to get this case out of the way before the
             // `CHECK(node_type_can_be(...))` below, since with loop phis, we could end up
             // with a Phi with non-Smi static type flowing into this CheckSmi. With
@@ -2729,7 +2526,7 @@ impl MaglevPhiRepresentationSelector {
             // we can end up in this situation.
             return ProcessResult::Continue;
         }
-        if matches!(Self::get_retagging_kind_for_phi(this, phi), RetaggingKind::HeapNumber) {
+        if matches!(self.get_retagging_kind_for_phi(phi), RetaggingKind::HeapNumber) {
             // The retagging rule is that Phis whose type cannot be Smi are always
             // retagged to HeapNumber, and every other Phi is retagged to Number with
             // canonicalize_smi=true. So, if we somehow end up with a Phi with non-smi
@@ -2739,20 +2536,16 @@ impl MaglevPhiRepresentationSelector {
             // flowing into the CheckSmi but then subsequent optimizations revealed that
             // the input had non-Smi type but didn't replace the CheckSmi by an
             // unconditional deopt.
-            return Self::emit_unconditional_deopt(
-                this,
-                &raw mut (*node).base.base.base.base.base,
-                DeoptimizeReason::NotASmi,
-            );
+            return self.emit_unconditional_deopt(node.base.base.base.base.base.p(), DeoptimizeReason::NotASmi);
         }
-        match ValueNode::value_representation(phi as *const ValueNode) {
+        match phi.cast::<ValueNode>().value_representation() {
             ValueRepresentation::Int32 => {
                 if !smi_values_are32_bits() {
                     NodeBase::overwrite_with::<
                         CheckInt32IsSmi,
                         { NodeBase::OPCODE_OF_CHECK_INT32_IS_SMI as u16 },
                         CheckInt32IsSmi,
-                    >(&raw mut (*node).base.base.base.base.base);
+                    >(&*node);
                     ProcessResult::Continue
                 } else {
                     ProcessResult::Remove
@@ -2763,7 +2556,7 @@ impl MaglevPhiRepresentationSelector {
                     CheckFloat64IsSmi,
                     { NodeBase::OPCODE_OF_CHECK_FLOAT64_IS_SMI as u16 },
                     CheckFloat64IsSmi,
-                >(&raw mut (*node).base.base.base.base.base);
+                >(&*node);
                 ProcessResult::Continue
             }
             ValueRepresentation::HoleyFloat64 => {
@@ -2771,7 +2564,7 @@ impl MaglevPhiRepresentationSelector {
                     CheckHoleyFloat64IsSmi,
                     { NodeBase::OPCODE_OF_CHECK_HOLEY_FLOAT64_IS_SMI as u16 },
                     CheckHoleyFloat64IsSmi,
-                >(&raw mut (*node).base.base.base.base.base);
+                >(&*node);
                 ProcessResult::Continue
             }
             // kTagged is handled at the beginning of this function.
@@ -2784,17 +2577,17 @@ impl MaglevPhiRepresentationSelector {
     }
 }
 
-rt::forward!(MaglevPhiRepresentationSelector as UpdateNodePhiInput<CheckSmi>: update_node_phi_input(this: *mut Self, node: *mut CheckSmi, phi: *mut Phi, input_index: i32, state: *const ProcessingState) -> ProcessResult = Self::update_node_phi_input_check_smi);
+rt::forward!(MaglevPhiRepresentationSelector as UpdateNodePhiInput<CheckSmi>: update_node_phi_input(&self, node: Ptr<CheckSmi>, phi: Ptr<Phi>, input_index: i32, state: Ptr<ProcessingState>) -> ProcessResult = Self::update_node_phi_input_check_smi);
 
 impl MaglevPhiRepresentationSelector {
     pub unsafe fn update_node_phi_input_check_number(
-        this: *mut Self,
-        node: *mut CheckNumber,
-        phi: *mut Phi,
+        &self,
+        node: Ptr<CheckNumber>,
+        phi: Ptr<Phi>,
         input_index: i32,
-        state: *const ProcessingState,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult {
-        match ValueNode::value_representation(phi as *const ValueNode) {
+        match phi.cast::<ValueNode>().value_representation() {
             ValueRepresentation::Int32 | ValueRepresentation::Float64 => {
                 // The phi was untagged to a Int32 or Float64, so we know that it's a
                 // number. We thus remove this CheckNumber from the graph.
@@ -2806,7 +2599,7 @@ impl MaglevPhiRepresentationSelector {
                     CheckHoleyFloat64NotHoleOrUndefined,
                     { NodeBase::OPCODE_OF_CHECK_HOLEY_FLOAT64_NOT_HOLE_OR_UNDEFINED as u16 },
                     CheckHoleyFloat64NotHoleOrUndefined,
-                >(&raw mut (*node).base.base.base.base.base);
+                >(&*node);
                 ProcessResult::Continue
             }
             ValueRepresentation::Tagged => {
@@ -2821,16 +2614,16 @@ impl MaglevPhiRepresentationSelector {
     }
 }
 
-rt::forward!(MaglevPhiRepresentationSelector as UpdateNodePhiInput<CheckNumber>: update_node_phi_input(this: *mut Self, node: *mut CheckNumber, phi: *mut Phi, input_index: i32, state: *const ProcessingState) -> ProcessResult = Self::update_node_phi_input_check_number);
+rt::forward!(MaglevPhiRepresentationSelector as UpdateNodePhiInput<CheckNumber>: update_node_phi_input(&self, node: Ptr<CheckNumber>, phi: Ptr<Phi>, input_index: i32, state: Ptr<ProcessingState>) -> ProcessResult = Self::update_node_phi_input_check_number);
 
 impl MaglevPhiRepresentationSelector {
     // DCHECK_EQ(input_index, 0);
     pub unsafe fn update_node_phi_input_assume_type(
-        this: *mut Self,
-        node: *mut AssumeType,
-        phi: *mut Phi,
+        &self,
+        node: Ptr<AssumeType>,
+        phi: Ptr<Phi>,
         input_index: i32,
-        state: *const ProcessingState,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult {
         ProcessResult::Continue
     }
@@ -2841,20 +2634,20 @@ impl MaglevPhiRepresentationSelector {
     /// the hole or undefined NaN patterns, which clamp to 0 — exactly the result of
     /// clamping ToNumber(undefined) = NaN.
     pub unsafe fn update_node_phi_input_checked_number_or_oddball_to_uint8_clamped(
-        this: *mut Self,
-        node: *mut CheckedNumberOrOddballToUint8Clamped,
-        phi: *mut Phi,
+        &self,
+        node: Ptr<CheckedNumberOrOddballToUint8Clamped>,
+        phi: Ptr<Phi>,
         input_index: i32,
-        state: *const ProcessingState,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult {
         rt::dcheck!(input_index == 0);
-        match ValueNode::value_representation(phi as *const ValueNode) {
+        match phi.cast::<ValueNode>().value_representation() {
             ValueRepresentation::Int32 => {
                 NodeBase::overwrite_with::<
                     Int32ToUint8Clamped,
                     { NodeBase::OPCODE_OF_INT32_TO_UINT8_CLAMPED as u16 },
                     Int32ToUint8Clamped,
-                >(&raw mut (*node).base.base.base.base.base.base);
+                >(&*node);
                 ProcessResult::Continue
             }
             ValueRepresentation::Float64 => {
@@ -2862,25 +2655,17 @@ impl MaglevPhiRepresentationSelector {
                     Float64ToUint8Clamped,
                     { NodeBase::OPCODE_OF_FLOAT64_TO_UINT8_CLAMPED as u16 },
                     Float64ToUint8Clamped,
-                >(&raw mut (*node).base.base.base.base.base.base);
+                >(&*node);
                 ProcessResult::Continue
             }
             ValueRepresentation::HoleyFloat64 => {
-                let input = Self::add_new_node_no_input_conversion::<
-                    UnsafeHoleyFloat64ToFloat64,
-                    { NodeBase::OPCODE_OF_UNSAFE_HOLEY_FLOAT64_TO_FLOAT64 as u16 },
-                >(
-                    this,
-                    MaglevReducerMaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer),
-                    BasicBlockPosition::start(),
-                    initializer_list::of(&[phi as *mut ValueNode]),
-                ) as *mut ValueNode;
+                let input = self.add_new_node_no_input_conversion::<UnsafeHoleyFloat64ToFloat64, 0, { NodeBase::OPCODE_OF_UNSAFE_HOLEY_FLOAT64_TO_FLOAT64 as u16 }>(self.reducer.current_block(), BasicBlockPosition::start(), initializer_list::of(&[phi.cast()])).cast::<ValueNode>();
                 NodeBase::overwrite_with::<
                     Float64ToUint8Clamped,
                     { NodeBase::OPCODE_OF_FLOAT64_TO_UINT8_CLAMPED as u16 },
                     Float64ToUint8Clamped,
-                >(&raw mut (*node).base.base.base.base.base.base);
-                NodeBase::change_input(&raw mut (*node).base.base.base.base.base.base, 0, input);
+                >(&*node);
+                NodeBase::change_input(&*node, 0, input);
                 ProcessResult::Continue
             }
             ValueRepresentation::Tagged => {
@@ -2895,53 +2680,37 @@ impl MaglevPhiRepresentationSelector {
     }
 }
 
-rt::forward!(MaglevPhiRepresentationSelector as UpdateNodePhiInput<CheckedNumberOrOddballToUint8Clamped>: update_node_phi_input(this: *mut Self, node: *mut CheckedNumberOrOddballToUint8Clamped, phi: *mut Phi, input_index: i32, state: *const ProcessingState) -> ProcessResult = Self::update_node_phi_input_checked_number_or_oddball_to_uint8_clamped);
+rt::forward!(MaglevPhiRepresentationSelector as UpdateNodePhiInput<CheckedNumberOrOddballToUint8Clamped>: update_node_phi_input(&self, node: Ptr<CheckedNumberOrOddballToUint8Clamped>, phi: Ptr<Phi>, input_index: i32, state: Ptr<ProcessingState>) -> ProcessResult = Self::update_node_phi_input_checked_number_or_oddball_to_uint8_clamped);
 
 impl MaglevPhiRepresentationSelector {
-    pub unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+    pub unsafe fn post_process_basic_block(&self, block: Ptr<BasicBlock>) -> BlockProcessResult {
         // DCHECK_EQ(block, reducer.current_block());
-        MaglevReducerMaglevPhiRepresentationSelector::flush_nodes_to_block(&raw mut (*this).reducer);
+        self.reducer.flush_nodes_to_block();
         BlockProcessResult::Continue
     }
-}
 
-rt::forward!(MaglevPhiRepresentationSelector as PostProcessBasicBlock_3: post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult = Self::post_process_basic_block);
-
-impl MaglevPhiRepresentationSelector {
     /// When a BranchIfToBooleanTrue has an untagged Int32/Float64 Phi as input, we
     /// convert it to a BranchIfInt32ToBooleanTrue/BranchIfFloat6ToBooleanTrue to
     /// avoid retagging the Phi.
     pub unsafe fn update_node_phi_input_branch_if_to_boolean_true(
-        this: *mut Self,
-        node: *mut BranchIfToBooleanTrue,
-        phi: *mut Phi,
+        &self,
+        node: Ptr<BranchIfToBooleanTrue>,
+        phi: Ptr<Phi>,
         input_index: i32,
-        state: *const ProcessingState,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult {
         rt::dcheck!(input_index == 0);
-        match ValueNode::value_representation(phi as *const ValueNode) {
+        match phi.cast::<ValueNode>().value_representation() {
             ValueRepresentation::Int32 => {
-                NodeBase::overwrite_with::<
-                    BranchIfInt32ToBooleanTrue,
-                    { NodeBase::OPCODE_OF_BRANCH_IF_INT32_TO_BOOLEAN_TRUE as u16 },
-                    NodeBase,
-                >(&raw mut (*node).base.base.base.base.base.base.base);
+                node.overwrite_with::<BranchIfInt32ToBooleanTrue, { NodeBase::OPCODE_OF_BRANCH_IF_INT32_TO_BOOLEAN_TRUE as u16 }, NodeBase>();
                 ProcessResult::Continue
             }
             ValueRepresentation::Float64 => {
-                NodeBase::overwrite_with::<
-                    BranchIfFloat64ToBooleanTrue,
-                    { NodeBase::OPCODE_OF_BRANCH_IF_FLOAT64_TO_BOOLEAN_TRUE as u16 },
-                    NodeBase,
-                >(&raw mut (*node).base.base.base.base.base.base.base);
+                node.overwrite_with::<BranchIfFloat64ToBooleanTrue, { NodeBase::OPCODE_OF_BRANCH_IF_FLOAT64_TO_BOOLEAN_TRUE as u16 }, NodeBase>();
                 ProcessResult::Continue
             }
             ValueRepresentation::HoleyFloat64 => {
-                NodeBase::overwrite_with::<
-                    BranchIfHoleyFloat64ToBooleanTrue,
-                    { NodeBase::OPCODE_OF_BRANCH_IF_HOLEY_FLOAT64_TO_BOOLEAN_TRUE as u16 },
-                    NodeBase,
-                >(&raw mut (*node).base.base.base.base.base.base.base);
+                node.overwrite_with::<BranchIfHoleyFloat64ToBooleanTrue, { NodeBase::OPCODE_OF_BRANCH_IF_HOLEY_FLOAT64_TO_BOOLEAN_TRUE as u16 }, NodeBase>();
                 ProcessResult::Continue
             }
             ValueRepresentation::Tagged => ProcessResult::Continue,
@@ -2953,7 +2722,7 @@ impl MaglevPhiRepresentationSelector {
     }
 }
 
-rt::forward!(MaglevPhiRepresentationSelector as UpdateNodePhiInput<BranchIfToBooleanTrue>: update_node_phi_input(this: *mut Self, node: *mut BranchIfToBooleanTrue, phi: *mut Phi, input_index: i32, state: *const ProcessingState) -> ProcessResult = Self::update_node_phi_input_branch_if_to_boolean_true);
+rt::forward!(MaglevPhiRepresentationSelector as UpdateNodePhiInput<BranchIfToBooleanTrue>: update_node_phi_input(&self, node: Ptr<BranchIfToBooleanTrue>, phi: Ptr<Phi>, input_index: i32, state: Ptr<ProcessingState>) -> ProcessResult = Self::update_node_phi_input_branch_if_to_boolean_true);
 
 impl MaglevPhiRepresentationSelector {
     /// When a ToBoolean/ToBooleanLogicalNot has an untagged Int32/Float64 Phi as
@@ -2963,50 +2732,137 @@ impl MaglevPhiRepresentationSelector {
     /// untagging because retagging Float64s can produce Smis due to
     /// canonicalization.
     pub unsafe fn update_node_phi_input_to_boolean(
-        this: *mut Self,
-        node: *mut ToBoolean,
-        phi: *mut Phi,
+        &self,
+        node: Ptr<ToBoolean>,
+        phi: Ptr<Phi>,
         input_index: i32,
-        state: *const ProcessingState,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult {
-        Self::update_node_phi_input_for_to_boolean(this, node, phi, input_index, /* flip= */ false)
+        self.update_node_phi_input_for_to_boolean_to_boolean(node, phi, input_index, /* flip= */ false)
     }
 }
 
-rt::forward!(MaglevPhiRepresentationSelector as UpdateNodePhiInput<ToBoolean>: update_node_phi_input(this: *mut Self, node: *mut ToBoolean, phi: *mut Phi, input_index: i32, state: *const ProcessingState) -> ProcessResult = Self::update_node_phi_input_to_boolean);
+rt::forward!(MaglevPhiRepresentationSelector as UpdateNodePhiInput<ToBoolean>: update_node_phi_input(&self, node: Ptr<ToBoolean>, phi: Ptr<Phi>, input_index: i32, state: Ptr<ProcessingState>) -> ProcessResult = Self::update_node_phi_input_to_boolean);
 
 impl MaglevPhiRepresentationSelector {
     pub unsafe fn update_node_phi_input_to_boolean_logical_not(
-        this: *mut Self,
-        node: *mut ToBooleanLogicalNot,
-        phi: *mut Phi,
+        &self,
+        node: Ptr<ToBooleanLogicalNot>,
+        phi: Ptr<Phi>,
         input_index: i32,
-        state: *const ProcessingState,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult {
-        Self::update_node_phi_input_for_to_boolean(this, node, phi, input_index, /* flip= */ true)
+        self.update_node_phi_input_for_to_boolean_to_boolean_logical_not(node, phi, input_index, /* flip= */ true)
     }
 }
 
-rt::forward!(MaglevPhiRepresentationSelector as UpdateNodePhiInput<ToBooleanLogicalNot>: update_node_phi_input(this: *mut Self, node: *mut ToBooleanLogicalNot, phi: *mut Phi, input_index: i32, state: *const ProcessingState) -> ProcessResult = Self::update_node_phi_input_to_boolean_logical_not);
-
-pub trait SetCheckType: Sized {
-    unsafe fn set_check_type(this: *mut Self, check_type: CheckType);
-}
+rt::forward!(MaglevPhiRepresentationSelector as UpdateNodePhiInput<ToBooleanLogicalNot>: update_node_phi_input(&self, node: Ptr<ToBooleanLogicalNot>, phi: Ptr<Phi>, input_index: i32, state: Ptr<ProcessingState>) -> ProcessResult = Self::update_node_phi_input_to_boolean_logical_not);
 
 impl MaglevPhiRepresentationSelector {
+    /// When a BranchIfToBooleanTrue has an untagged Int32/Float64 Phi as input, we
+    /// convert it to a BranchIfInt32ToBooleanTrue/BranchIfFloat6ToBooleanTrue to
+    /// avoid retagging the Phi.
+    pub unsafe fn update_node_phi_input_for_to_boolean_to_boolean(
+        &self,
+        node: Ptr<ToBoolean>,
+        phi: Ptr<Phi>,
+        input_index: i32,
+        flip: bool,
+    ) -> ProcessResult {
+        // DCHECK_EQ(input_index, 0);
+        match phi.cast::<ValueNode>().value_representation() {
+            ValueRepresentation::Int32 => {
+                NodeBase::overwrite_with::<Int32ToBoolean, { NodeBase::OPCODE_OF_INT32_TO_BOOLEAN as u16 }, NodeBase>(
+                    &*node,
+                )
+                .set_flip(flip);
+                ProcessResult::Continue
+            }
+            ValueRepresentation::Float64 => {
+                NodeBase::overwrite_with::<Float64ToBoolean, { NodeBase::OPCODE_OF_FLOAT64_TO_BOOLEAN as u16 }, NodeBase>(&*node).set_flip(flip);
+                ProcessResult::Continue
+            }
+            ValueRepresentation::HoleyFloat64 => {
+                // Note that the ToBoolean of the_hole is False, and
+                // UnsafeHoleyFloat64ToFloat64(the_hole) produces NaN, whose ToBoolean is
+                // also False.
+                let input = self.add_new_node_no_input_conversion::<UnsafeHoleyFloat64ToFloat64, 0, { NodeBase::OPCODE_OF_UNSAFE_HOLEY_FLOAT64_TO_FLOAT64 as u16 }>(self.reducer.current_block(), BasicBlockPosition::start(), initializer_list::of(&[phi.cast()])).cast::<ValueNode>();
+                NodeBase::overwrite_with::<Float64ToBoolean, { NodeBase::OPCODE_OF_FLOAT64_TO_BOOLEAN as u16 }, NodeBase>(&*node).set_flip(flip);
+                NodeBase::change_input(&*node, 0, input);
+                ProcessResult::Continue
+            }
+            ValueRepresentation::Tagged => {
+                // The current phi isn't tagged, but it's possible for one of its input to
+                // have been untagged and retagged to Smi instead of HeapObject. We thus
+                // conservatively always set the CheckType of
+                // ToBoolean/ToBooleanLogicalNot to CheckHeapObject here.
+                node.set_check_type(CheckType::CheckHeapObject);
+                ProcessResult::Continue
+            }
+            ValueRepresentation::Uint32
+            | ValueRepresentation::IntPtr
+            | ValueRepresentation::RawPtr
+            | ValueRepresentation::None => unreachable!(),
+        }
+    }
+
+    pub unsafe fn update_node_phi_input_for_to_boolean_to_boolean_logical_not(
+        &self,
+        node: Ptr<ToBooleanLogicalNot>,
+        phi: Ptr<Phi>,
+        input_index: i32,
+        flip: bool,
+    ) -> ProcessResult {
+        // DCHECK_EQ(input_index, 0);
+        match phi.cast::<ValueNode>().value_representation() {
+            ValueRepresentation::Int32 => {
+                NodeBase::overwrite_with::<Int32ToBoolean, { NodeBase::OPCODE_OF_INT32_TO_BOOLEAN as u16 }, NodeBase>(
+                    &*node,
+                )
+                .set_flip(flip);
+                ProcessResult::Continue
+            }
+            ValueRepresentation::Float64 => {
+                NodeBase::overwrite_with::<Float64ToBoolean, { NodeBase::OPCODE_OF_FLOAT64_TO_BOOLEAN as u16 }, NodeBase>(&*node).set_flip(flip);
+                ProcessResult::Continue
+            }
+            ValueRepresentation::HoleyFloat64 => {
+                // Note that the ToBoolean of the_hole is False, and
+                // UnsafeHoleyFloat64ToFloat64(the_hole) produces NaN, whose ToBoolean is
+                // also False.
+                let input = self.add_new_node_no_input_conversion::<UnsafeHoleyFloat64ToFloat64, 0, { NodeBase::OPCODE_OF_UNSAFE_HOLEY_FLOAT64_TO_FLOAT64 as u16 }>(self.reducer.current_block(), BasicBlockPosition::start(), initializer_list::of(&[phi.cast()])).cast::<ValueNode>();
+                NodeBase::overwrite_with::<Float64ToBoolean, { NodeBase::OPCODE_OF_FLOAT64_TO_BOOLEAN as u16 }, NodeBase>(&*node).set_flip(flip);
+                NodeBase::change_input(&*node, 0, input);
+                ProcessResult::Continue
+            }
+            ValueRepresentation::Tagged => {
+                // The current phi isn't tagged, but it's possible for one of its input to
+                // have been untagged and retagged to Smi instead of HeapObject. We thus
+                // conservatively always set the CheckType of
+                // ToBoolean/ToBooleanLogicalNot to CheckHeapObject here.
+                node.set_check_type(CheckType::CheckHeapObject);
+                ProcessResult::Continue
+            }
+            ValueRepresentation::Uint32
+            | ValueRepresentation::IntPtr
+            | ValueRepresentation::RawPtr
+            | ValueRepresentation::None => unreachable!(),
+        }
+    }
+
     /// {node} was using {phi} without any untagging, which means that it was using
     /// {phi} as a tagged value, so, if we've untagged {phi}, we need to re-tag it
     /// for {node}.
     pub unsafe fn update_node_phi_input_node_base(
-        this: *mut Self,
-        node: *mut NodeBase,
-        phi: *mut Phi,
+        &self,
+        node: Ptr<NodeBase>,
+        phi: Ptr<Phi>,
         input_index: i32,
-        state: *const ProcessingState,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult {
-        if NodeBase::is_conversion(node)
-            || is_truncating_to_int32(NodeBase::opcode(node))
-            || NodeBase::is::<{ NodeBase::OPCODE_OF_RETURNED_VALUE as u16 }>(node)
+        if node.is_conversion()
+            || is_truncating_to_int32(node.opcode())
+            || node.is::<{ NodeBase::OPCODE_OF_RETURNED_VALUE as u16 }>()
         {
             // {node} can't be an Untagging if we reached this point (because
             // UpdateNodePhiInput is not called on untagging nodes).
@@ -3015,31 +2871,25 @@ impl MaglevPhiRepresentationSelector {
             // and this input happens to be {phi}, which means that {node} is aware that
             // {phi} isn't tagged. This means that {node} was inserted during the
             // current phase. In this case, we don't do anything.
-            rt::dcheck!(!matches!(
-                ValueNode::value_representation(phi as *const ValueNode),
-                ValueRepresentation::Tagged
-            ));
+            rt::dcheck!(!matches!(phi.cast::<ValueNode>().value_representation(), ValueRepresentation::Tagged));
             // Since IsUntagging returns true for all Tagged->Int32 truncations, those
             // nodes will not reach this function. Furthermore, since the Phi is known
             // to be untagged (due to the prior DCHECK), and there are no Uint32 Phis,
             // any is_truncating_to_int32 node that reaches here must be a Float64->Int32
             // or a holey_float64->Int32 truncation.
             rt::dcheck!(
-                !is_truncating_to_int32(NodeBase::opcode(node))
-                    || ValueNode::is_float64_or_holey_float64(phi as *const ValueNode)
+                !is_truncating_to_int32(node.opcode()) || phi.cast::<ValueNode>().is_float64_or_holey_float64()
             );
         // DCHECK_NE(new_nodes.find(node), new_nodes.end());
         } else {
-            NodeBase::change_input(
-                node,
+            node.change_input(
                 input_index,
-                Self::ensure_phi_tagged(
-                    this,
+                self.ensure_phi_tagged(
                     phi,
-                    MaglevReducerMaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer),
+                    self.reducer.current_block(),
                     BasicBlockPosition::start(),
                     state,
-                    optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT),
+                    optional_2::from_nullopt_t(NULLOPT),
                 ),
             );
         }
@@ -3062,8 +2912,8 @@ pub unsafe fn mode_for_retagging_kind(kind: RetaggingKind) -> NumberConversionMo
 }
 
 impl MaglevPhiRepresentationSelector {
-    pub unsafe fn get_retagging_kind_for_phi(this: *mut Self, phi: *mut Phi) -> RetaggingKind {
-        let static_type = Phi::type_(phi);
+    pub unsafe fn get_retagging_kind_for_phi(&self, phi: Ptr<Phi>) -> RetaggingKind {
+        let static_type = phi.type_();
         if node_type_is_smi(static_type, NodeTypeIsVariant::AllowNone) {
             RetaggingKind::Smi
         } else if !node_type_can_be(static_type, node_type::SMI) {
@@ -3082,31 +2932,27 @@ impl MaglevPhiRepresentationSelector {
     /// will produce a Smi or deopt (eg, instead of a Int32ToNumber we'll insert a
     /// CheckedSmiTagInt32).
     pub unsafe fn ensure_phi_tagged(
-        this: *mut Self,
-        phi: *mut Phi,
-        block: *mut BasicBlock,
+        &self,
+        phi: Ptr<Phi>,
+        block: Ptr<BasicBlock>,
         pos: BasicBlockPosition,
-        state: *const ProcessingState,
-        mut predecessor_index: optional<i32>,
-    ) -> *mut ValueNode {
+        state: Ptr<ProcessingState>,
+        predecessor_index: optional_2<i32>,
+    ) -> Ptr<ValueNode> {
         // DCHECK_IMPLIES(state == nullptr, pos == BasicBlockPosition::End());
-        if matches!(ValueNode::value_representation(phi as *const ValueNode), ValueRepresentation::Tagged) {
-            return phi as *mut ValueNode;
+        if matches!(phi.cast::<ValueNode>().value_representation(), ValueRepresentation::Tagged) {
+            return phi.cast();
         }
         // Try to find an existing Tagged conversion for {phi} in {phi_taggings}.
-        if Self::has_key(this, phi) {
-            let key = Self::get_key(this, phi);
-            if predecessor_index.base.base.base.base.base.has_value() {
-                let tagging = *<SnapshotTable<*mut ValueNode>>::get_predecessor_value(
-                    &raw mut (*this).phi_taggings,
-                    key,
-                    *optional::value_mut(&raw mut predecessor_index),
-                );
+        if self.has_key(phi) {
+            let key = self.get_key(phi);
+            if predecessor_index.has_value() {
+                let tagging = *self.phi_taggings.get_predecessor_value(key, *predecessor_index.value_mut());
                 if !tagging.is_null() {
                     return tagging;
                 }
             } else {
-                let tagging = *<SnapshotTable<*mut ValueNode>>::get(&raw const (*this).phi_taggings, key);
+                let tagging = *self.phi_taggings.get(key);
                 if !tagging.is_null() {
                     return tagging;
                 }
@@ -3162,70 +3008,28 @@ impl MaglevPhiRepresentationSelector {
         //    Phi, and so we can retag the phi however we want here. If possible,
         //    we'll use CanonicalizeSmi in that case.
 
-        let kind = Self::get_retagging_kind_for_phi(this, phi);
+        let kind = self.get_retagging_kind_for_phi(phi);
         // We didn't already Tag {phi} on the current path; creating this tagging now.
-        let tagged: *mut ValueNode = match ValueNode::value_representation(phi as *const ValueNode) {
+        let tagged: Ptr<ValueNode> = match phi.cast::<ValueNode>().value_representation() {
             ValueRepresentation::Float64 => {
                 if matches!(kind, RetaggingKind::Smi) {
-                    Self::add_new_node_no_input_conversion::<
-                        UnsafeSmiTagFloat64,
-                        { NodeBase::OPCODE_OF_UNSAFE_SMI_TAG_FLOAT64 as u16 },
-                    >(this, block, pos, initializer_list::of(&[phi as *mut ValueNode]))
-                        as *mut ValueNode
+                    self.add_new_node_no_input_conversion::<UnsafeSmiTagFloat64, 0, { NodeBase::OPCODE_OF_UNSAFE_SMI_TAG_FLOAT64 as u16 }>(block, pos, initializer_list::of(&[phi.cast()])).cast()
                 } else {
-                    Self::add_new_node_no_input_conversion_2::<
-                        Float64ToTagged,
-                        _,
-                        { NodeBase::OPCODE_OF_FLOAT64_TO_TAGGED as u16 },
-                    >(
-                        this,
-                        block,
-                        pos,
-                        initializer_list::of(&[phi as *mut ValueNode]),
-                        &mut mode_for_retagging_kind(kind),
-                    ) as *mut ValueNode
+                    self.add_new_node_no_input_conversion_2::<Float64ToTagged, _, 8, { NodeBase::OPCODE_OF_FLOAT64_TO_TAGGED as u16 }>(block, pos, initializer_list::of(&[phi.cast()]), Ptr::to(&mut mode_for_retagging_kind(kind))).cast()
                 }
             }
             ValueRepresentation::HoleyFloat64 => {
                 if matches!(kind, RetaggingKind::Smi) {
-                    Self::add_new_node_no_input_conversion::<
-                        UnsafeSmiTagHoleyFloat64,
-                        { NodeBase::OPCODE_OF_UNSAFE_SMI_TAG_HOLEY_FLOAT64 as u16 },
-                    >(this, block, pos, initializer_list::of(&[phi as *mut ValueNode]))
-                        as *mut ValueNode
+                    self.add_new_node_no_input_conversion::<UnsafeSmiTagHoleyFloat64, 0, { NodeBase::OPCODE_OF_UNSAFE_SMI_TAG_HOLEY_FLOAT64 as u16 }>(block, pos, initializer_list::of(&[phi.cast()])).cast()
                 } else {
-                    Self::add_new_node_no_input_conversion_2::<
-                        HoleyFloat64ToTagged,
-                        _,
-                        { NodeBase::OPCODE_OF_HOLEY_FLOAT64_TO_TAGGED as u16 },
-                    >(
-                        this,
-                        block,
-                        pos,
-                        initializer_list::of(&[phi as *mut ValueNode]),
-                        &mut mode_for_retagging_kind(kind),
-                    ) as *mut ValueNode
+                    self.add_new_node_no_input_conversion_2::<HoleyFloat64ToTagged, _, 8, { NodeBase::OPCODE_OF_HOLEY_FLOAT64_TO_TAGGED as u16 }>(block, pos, initializer_list::of(&[phi.cast()]), Ptr::to(&mut mode_for_retagging_kind(kind))).cast()
                 }
             }
             ValueRepresentation::Int32 => {
                 if matches!(kind, RetaggingKind::Smi) {
-                    Self::add_new_node_no_input_conversion::<
-                        UnsafeSmiTagInt32,
-                        { NodeBase::OPCODE_OF_UNSAFE_SMI_TAG_INT32 as u16 },
-                    >(this, block, pos, initializer_list::of(&[phi as *mut ValueNode]))
-                        as *mut ValueNode
+                    self.add_new_node_no_input_conversion::<UnsafeSmiTagInt32, 0, { NodeBase::OPCODE_OF_UNSAFE_SMI_TAG_INT32 as u16 }>(block, pos, initializer_list::of(&[phi.cast()])).cast()
                 } else {
-                    Self::add_new_node_no_input_conversion_2::<
-                        Int32ToNumber,
-                        _,
-                        { NodeBase::OPCODE_OF_INT32_TO_NUMBER as u16 },
-                    >(
-                        this,
-                        block,
-                        pos,
-                        initializer_list::of(&[phi as *mut ValueNode]),
-                        &mut mode_for_retagging_kind(kind),
-                    ) as *mut ValueNode
+                    self.add_new_node_no_input_conversion_2::<Int32ToNumber, _, 8, { NodeBase::OPCODE_OF_INT32_TO_NUMBER as u16 }>(block, pos, initializer_list::of(&[phi.cast()]), Ptr::to(&mut mode_for_retagging_kind(kind))).cast()
                 }
             }
             ValueRepresentation::Tagged
@@ -3234,7 +3038,7 @@ impl MaglevPhiRepresentationSelector {
             | ValueRepresentation::RawPtr
             | ValueRepresentation::None => unreachable!(),
         };
-        if predecessor_index.base.base.base.base.base.has_value() {
+        if predecessor_index.has_value() {
             // We inserted the new tagging node in a predecessor of the current block,
             // so we shouldn't update the snapshot table for the current block (and we
             // can't update it for the predecessor either since its snapshot is sealed).
@@ -3242,18 +3046,14 @@ impl MaglevPhiRepresentationSelector {
             //     block->successors().at(0) == block);
             return tagged;
         }
-        if Self::has_key(this, phi) {
+        if self.has_key(phi) {
             // The Key already existed, but wasn't set on the current path.
-            <SnapshotTable<*mut ValueNode>>::set_value_node(
-                &raw mut (*this).phi_taggings,
-                Self::get_key(this, phi),
-                tagged,
-            );
+            self.phi_taggings.set(self.get_key(phi), tagged);
         } else {
             // The Key didn't already exist, so we create it now.
-            let key = <SnapshotTable<*mut ValueNode>>::new_key::<32>(&raw mut (*this).phi_taggings, ptr::null_mut());
-            Self::set_key(this, phi, key);
-            <SnapshotTable<*mut ValueNode>>::set_value_node(&raw mut (*this).phi_taggings, key, tagged);
+            let key = self.phi_taggings.new_key::<32>(Ptr::null());
+            self.set_key(phi, key);
+            self.phi_taggings.set(key, tagged);
         }
         tagged
     }
@@ -3262,20 +3062,20 @@ impl MaglevPhiRepresentationSelector {
     /// necessary tagging on the backedge of the loop Phis of the loop header.
     /// Additionally, if {block} contains untagged loop phis whose backedges have
     /// been updated to Identity, fix_loop_phis_backedge unwraps those Identity.
-    pub unsafe fn fix_loop_phis_backedge(this: *mut Self, block: *mut BasicBlock) {
+    pub unsafe fn fix_loop_phis_backedge(&self, block: Ptr<BasicBlock>) {
         // TODO(dmercadier): it would be interesting to compute a fix point for loop
         // phis, or at least to go over the loop header twice.
-        if !BasicBlock::has_phi(block) {
+        if !block.has_phi() {
             return;
         }
-        let range = BasicBlock::phis(block);
-        let mut begin = ThreadedListBase::begin_mut(range);
-        let end = ThreadedListBase::end_mut(range);
+        let range = block.phis();
+        let begin = range.begin_mut();
+        let end = range.end_mut();
         while !begin.eq(end) {
-            let phi = *ThreadedListBaseIterator::deref(&raw mut begin);
-            let backedge_index = Phi::backedge_index(phi);
-            let backedge = Phi::backedge(phi);
-            if matches!(ValueNode::value_representation(phi as *const ValueNode), ValueRepresentation::Tagged) {
+            let phi = *begin.deref();
+            let backedge_index = phi.backedge_index();
+            let backedge = phi.backedge();
+            if matches!(phi.cast::<ValueNode>().value_representation(), ValueRepresentation::Tagged) {
                 // If the backedge is a Phi that was untagged, but {phi} is tagged, then
                 // we need to retag the backedge.
 
@@ -3284,176 +3084,91 @@ impl MaglevPhiRepresentationSelector {
                 // couldn't have been such an untagging node, so it shouldn't be an
                 // Identity node now.
                 // DCHECK(!backedge->Is<Identity>());
-                if !matches!(ValueNode::value_representation(backedge), ValueRepresentation::Tagged) {
+                if !matches!(backedge.value_representation(), ValueRepresentation::Tagged) {
                     // Since all Phi inputs are initially tagged, the fact that the backedge
                     // is not tagged means that it's a Phi that we recently untagged.
                     // DCHECK(backedge->Is<Phi>());
-                    NodeBase::change_input(
-                        &raw mut (*phi).base.base,
+                    phi.change_input(
                         backedge_index,
-                        Self::ensure_phi_tagged(
-                            this,
-                            NodeBase::cast_mut::<Phi>(&raw mut (*backedge).base.base),
-                            MaglevReducerMaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer),
+                        self.ensure_phi_tagged(
+                            (*backedge).cast_mut::<Phi>(),
+                            self.reducer.current_block(),
                             BasicBlockPosition::end(),
-                            /* state */ ptr::null(),
-                            optional::<i32>::from_nullopt_t_nullopt_t(/* predecessor_index */ NULLOPT),
+                            /* state */ Ptr::null(),
+                            optional_2::from_nullopt_t(/* predecessor_index */ NULLOPT),
                         ),
                     );
                 }
             } else {
                 // If {phi} was untagged and its backedge became Identity, then we need to
                 // unwrap it.
-                rt::dcheck!(!matches!(
-                    ValueNode::value_representation(phi as *const ValueNode),
-                    ValueRepresentation::Tagged
-                ));
-                if NodeBase::is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>(&raw const (*backedge).base.base) {
+                rt::dcheck!(!matches!(phi.cast::<ValueNode>().value_representation(), ValueRepresentation::Tagged));
+                if backedge.is::<{ NodeBase::OPCODE_OF_IDENTITY as u16 }>() {
                     // {backedge} should have the same representation as {phi}, although if
                     // {phi} has holey_float64 representation, the backedge is allowed to
                     // have Float64 representation rather than holey_float64.
                     rt::dcheck!(
-                        ValueNode::value_representation(NodeBase::input_mut(&raw mut (*backedge).base.base, 0).node())
-                            == ValueNode::value_representation(phi as *const ValueNode)
+                        NodeBase::input_mut(&*backedge, 0).node().value_representation()
+                            == phi.cast::<ValueNode>().value_representation()
                             || (matches!(
-                                ValueNode::value_representation(
-                                    NodeBase::input_mut(&raw mut (*backedge).base.base, 0).node()
-                                ),
+                                NodeBase::input_mut(&*backedge, 0).node().value_representation(),
                                 ValueRepresentation::Float64
                             ) && matches!(
-                                ValueNode::value_representation(phi as *const ValueNode),
+                                phi.cast::<ValueNode>().value_representation(),
                                 ValueRepresentation::HoleyFloat64
                             ))
                     );
-                    NodeBase::change_input(
-                        &raw mut (*phi).base.base,
-                        backedge_index,
-                        NodeBase::input_mut(&raw mut (*backedge).base.base, 0).node(),
-                    );
+                    phi.change_input(backedge_index, backedge.input_mut(0).node());
                 }
             }
-            ThreadedListBaseIterator::inc(&raw mut begin);
+            begin.inc();
         }
     }
 
-    pub unsafe fn add_new_node_no_input_conversion_change_int32_to_float64(
-        this: *mut Self,
-        block: *mut BasicBlock,
-        pos: BasicBlockPosition,
-        inputs: initializer_list<*mut ValueNode>,
-    ) -> *mut ChangeInt32ToFloat64 {
-        MaglevReducerMaglevPhiRepresentationSelector::set_new_node_position(&raw mut (*this).reducer, pos);
-        let new_node: *mut ChangeInt32ToFloat64 = if block
-            == MaglevReducerMaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer)
-        {
-            MaglevReducerMaglevPhiRepresentationSelector::add_new_node_no_input_conversion_change_int32_to_float64(
-                &raw mut (*this).reducer,
-                inputs,
-            )
-        } else {
-            MaglevReducerMaglevPhiRepresentationSelector::add_unbuffered_new_node_no_input_conversion_change_int32_to_float64(&raw mut (*this).reducer, block, inputs)
-        };
-        new_node
-    }
-
-    pub unsafe fn add_new_node_no_input_conversion_checked_float64_to_int32(
-        this: *mut Self,
-        block: *mut BasicBlock,
-        pos: BasicBlockPosition,
-        inputs: initializer_list<*mut ValueNode>,
-    ) -> *mut CheckedFloat64ToInt32 {
-        MaglevReducerMaglevPhiRepresentationSelector::set_new_node_position(&raw mut (*this).reducer, pos);
-        let new_node: *mut CheckedFloat64ToInt32 = if block
-            == MaglevReducerMaglevPhiRepresentationSelector::current_block(&raw const (*this).reducer)
-        {
-            MaglevReducerMaglevPhiRepresentationSelector::add_new_node_no_input_conversion_checked_float64_to_int32(
-                &raw mut (*this).reducer,
-                inputs,
-            )
-        } else {
-            MaglevReducerMaglevPhiRepresentationSelector::add_unbuffered_new_node_no_input_conversion_checked_float64_to_int32(&raw mut (*this).reducer, block, inputs)
-        };
-        new_node
-    }
-}
-
-pub trait AddNewNodeNoInputConversion<T, NodeT, Args0, const N: u16, U>: Sized {
-    unsafe fn add_new_node_no_input_conversion(
-        this: *mut Self,
-        inputs: initializer_list<*mut ValueNode>,
-        args: *mut T,
-    ) -> *mut NodeT;
-}
-
-impl MaglevPhiRepresentationSelector {
-    pub unsafe fn prepare_phi_taggings(this: *mut Self, old_block: *mut BasicBlock, new_block: *const BasicBlock) {
+    pub unsafe fn prepare_phi_taggings(&self, old_block: Ptr<BasicBlock>, new_block: Ptr<BasicBlock>) {
         // Sealing and saving current snapshot
-        if SnapshotTable::is_sealed(&raw mut (*this).phi_taggings) {
-            SnapshotTable::start_new_snapshot_initializer_list(
-                &raw mut (*this).phi_taggings,
-                initializer_list::<SnapshotTableSnapshot<*mut ValueNode>>::new(),
-                &NoChangeCallback { _empty: 0 },
+        if self.phi_taggings.is_sealed() {
+            self.phi_taggings.start_new_snapshot_initializer_list(
+                initializer_list::<SnapshotTableSnapshot<Ptr<ValueNode>>>::new(),
+                Ptr::to(&mut NoChangeCallback { _empty: 0 }),
             );
             return;
         }
-        raw_hash_set_2::<FlatHashMapPolicy<u32, SnapshotTableSnapshot<*mut ValueNode>>>::emplace::<
-            u32,
-            SnapshotTableSnapshot<*mut ValueNode>,
-            *mut u32,
-            SnapshotTableSnapshot<*mut ValueNode>,
-            SnapshotTableSnapshot<*mut ValueNode>,
-        >(
-            &raw mut (*this).snapshots.base.base,
-            &mut BasicBlock::id(old_block),
-            &mut <SnapshotTable<*mut ValueNode>>::seal(&raw mut (*this).phi_taggings),
-        );
+        let old_snapshot = self.phi_taggings.seal();
+        if old_block.id() as usize >= self.snapshots.size() {
+            self.snapshots.resize(self.graph.max_block_id() as usize);
+        }
+        let saved_snapshot = self.snapshots.index_mut(old_block.id() as usize);
+        if !saved_snapshot.has_value() {
+            saved_snapshot.set(old_snapshot);
+        }
         // Setting up new snapshot
-        ZoneVector::clear(&raw mut (*this).predecessors);
-        let is_eager_maglev = !MaglevCompilationInfo::is_turbolev(Graph::compilation_info((*this).graph))
-            && !V8_FLAGS.maglev_non_eager_inlining.to_value();
-        let get_predecessor_snapshot = move |pred: *mut BasicBlock| -> SnapshotTableSnapshot<*mut ValueNode> {
+        self.predecessors.clear();
+        let is_eager_maglev =
+            !self.graph.compilation_info().is_turbolev() && !V8_FLAGS.maglev_non_eager_inlining.to_value();
+        let get_predecessor_snapshot = move |pred: Ptr<BasicBlock>| -> SnapshotTableSnapshot<Ptr<ValueNode>> {
             check_not_null!(pred, c"(pred) != nullptr");
-            check!(!BasicBlock::is_dead(pred), c"!pred->is_dead()");
+            check!(!pred.is_dead(), c"!pred->is_dead()");
             if is_eager_maglev {
-                check_lt_2!(BasicBlock::id(pred), BasicBlock::id(new_block), c"pred->id() < new_block->id()");
+                check_lt!(pred.id(), new_block.id(), c"pred->id() < new_block->id()");
             }
-            check!(
-                raw_hash_set_2::contains::<
-                    _,
-                    map_slot_type<u32, SnapshotTableSnapshot<*mut ValueNode>>,
-                    pair<u32, SnapshotTableSnapshot<*mut ValueNode>>,
-                    FlatHashMapPolicyBase,
-                    (),
-                    Hash<u32>,
-                >(&raw const (*this).snapshots.base.base, &BasicBlock::id(pred)),
-                c"snapshots_.contains(pred->id())"
-            );
-            *RawHashMapU32::at_mut::<
-                _,
-                SnapshotTableSnapshot<*mut ValueNode>,
-                RawHashSetIteratorU32FlatHashMapPolicySnapshotTableSnapshot,
-                pair<u32, SnapshotTableSnapshot<*mut ValueNode>>,
-                FlatHashMapPolicyBase,
-                Hash<u32>,
-                u32,
-            >(&raw mut (*this).snapshots.base, &BasicBlock::id(pred))
+            let _cmp = (pred.id() as usize) < self.snapshots.size();
+            rt::check!(_cmp, v8_fatal, c"pred->id() < snapshots_.size()");
+            check!(self.snapshots.index_mut(pred.id() as usize).has_value(), c"snapshots_[pred->id()].has_value()");
+            self.snapshots.index_mut(pred.id() as usize).value()
         };
-        if !BasicBlock::is_merge_block(new_block) {
+        if !new_block.is_merge_block() {
             // A single predecessor, no merge required, we just reuse its snapshot.
-            ZoneVector::push_back(
-                &raw mut (*this).predecessors,
-                &mut get_predecessor_snapshot(BasicBlock::predecessor(new_block)),
-            );
-        } else if BasicBlock::is_loop(new_block) {
-            if !MergePointInterpreterFrameState::is_resumable_loop(BasicBlock::state(new_block)) {
+            self.predecessors.push_back(Ptr::to(&mut get_predecessor_snapshot(new_block.predecessor())));
+        } else if new_block.is_loop() {
+            if !new_block.state().is_resumable_loop() {
                 // Non-resumable loops have a single forward edge that dominates the loop;
                 // we can thus just use it as the initial snapshot for the loop.
-                rt::dcheck!(BasicBlock::predecessor_count(new_block) == 2);
+                rt::dcheck!(new_block.predecessor_count() == 2);
                 let forward_predecessor_index: i32 = 0;
-                ZoneVector::push_back(
-                    &raw mut (*this).predecessors,
-                    &mut get_predecessor_snapshot(BasicBlock::predecessor_at(new_block, forward_predecessor_index)),
-                );
+                self.predecessors.push_back(Ptr::to(&mut get_predecessor_snapshot(
+                    new_block.predecessor_at(forward_predecessor_index),
+                )));
             } else {
                 // ... while resumable loops can be entered without going through the
                 // header. In that case we don't even attempt to reuse taggings from the
@@ -3465,17 +3180,14 @@ impl MaglevPhiRepresentationSelector {
             // A regular merge, we'll create Phis for Keys that have a value in all
             // predecessors.
             let mut i: i32 = 0;
-            while i < BasicBlock::predecessor_count(new_block) {
-                ZoneVector::push_back(
-                    &raw mut (*this).predecessors,
-                    &mut get_predecessor_snapshot(BasicBlock::predecessor_at(new_block, i)),
-                );
+            while i < new_block.predecessor_count() {
+                self.predecessors.push_back(Ptr::to(&mut get_predecessor_snapshot(new_block.predecessor_at(i))));
                 i += 1;
             }
         }
-        let merge_taggings = move |key: SnapshotTableKey<*mut ValueNode, NoKeyData>,
-                                   predecessors: ConstVector<*mut ValueNode>|
-              -> *mut ValueNode {
+        let merge_taggings = move |key: SnapshotTableKey<Ptr<ValueNode>, NoKeyData>,
+                                   predecessors: Vector<Ptr<ValueNode>>|
+              -> Ptr<ValueNode> {
             for node in rt::values(predecessors.begin(), predecessors.end()) {
                 if node.is_null() {
                     // There is a predecessor that doesn't have this Tagging, so we'll
@@ -3484,104 +3196,68 @@ impl MaglevPhiRepresentationSelector {
                     // in all of the other predecesors, but it's possible that it's not used
                     // anymore or not on all future path, so this could also introduce
                     // unnecessary tagging.
-                    return ptr::null_mut();
+                    return Ptr::null();
                 }
             }
             // Only non-loop merge blocks should require Phis.
-            rt::dcheck!(BasicBlock::is_merge_block(new_block));
-            rt::dcheck!(!BasicBlock::is_loop(new_block));
+            rt::dcheck!(new_block.is_merge_block());
+            rt::dcheck!(!new_block.is_loop());
             // DCHECK_EQ(new_block->predecessor_count(), predecessors.size());
             // We create a Phi to merge all of the existing taggings.
-            let predecessor_count = BasicBlock::predecessor_count(new_block);
-            let phi = NodeBase::make_usize_with_2_args::<
-                Phi,
-                *mut MergePointInterpreterFrameState,
-                Register,
-                *mut *mut MergePointInterpreterFrameState,
-                *mut Register,
-                0,
-                { NodeBase::OPCODE_OF_PHI as u16 },
-                NodeBase,
-            >(
-                Self::zone(this),
+            let predecessor_count = new_block.predecessor_count();
+            let phi = NodeBase::make_usize_with_2_args::<Phi, Ptr<MergePointInterpreterFrameState>, Register, _, _, 0, 0>(
+                self.zone(),
                 predecessor_count as usize,
-                &mut BasicBlock::state(new_block),
-                &mut Register::new(Register::INVALID_INDEX),
+                Ptr::to(&mut new_block.state()),
+                Ptr::to(&mut Register::new(Register::INVALID_INDEX)),
             );
             for i in 0..predecessor_count {
-                NodeBase::set_input(&raw mut (*phi).base.base, i, *predecessors.index(i as usize));
+                phi.set_input(i, *predecessors.index(i as usize));
             }
-            if MaglevReducerMaglevPhiRepresentationSelector::has_graph_labeller(&raw const (*this).reducer) {
-                MaglevReducerMaglevPhiRepresentationSelector::register_node(
-                    &raw mut (*this).reducer,
-                    &raw mut (*phi).base.base,
-                );
+            if self.reducer.has_graph_labeller() {
+                self.reducer.register_node(phi.base.base.p());
             }
-            BasicBlock::add_phi(new_block, phi);
-            phi as *mut ValueNode
+            new_block.add_phi(phi);
+            phi.cast()
         };
-        SnapshotTable::start_new_snapshot_closure_no_change_callback(
-            &raw mut (*this).phi_taggings,
-            vector_of(&raw mut (*this).predecessors).to_vector(),
+        self.phi_taggings.start_new_snapshot_closure_no_change_callback(
+            vector_of(self.predecessors.p()).to_vector(),
             merge_taggings,
-            &NoChangeCallback { _empty: 0 },
+            Ptr::to(&mut NoChangeCallback { _empty: 0 }),
         );
     }
 
-    pub unsafe fn emit_unconditional_deopt(
-        this: *mut Self,
-        node: *mut NodeBase,
-        reason: DeoptimizeReason,
-    ) -> ProcessResult {
-        (*this).eager_deopt_frame = DeoptInfo::top_frame_mut(NodeBase::eager_deopt_info_mut(node) as *mut DeoptInfo);
-        let result =
-            MaglevReducerMaglevPhiRepresentationSelector::emit_unconditional_deopt(&raw mut (*this).reducer, reason);
-        check!(result.base.is_done_with_abort(), c"result.IsDoneWithAbort()");
+    pub unsafe fn emit_unconditional_deopt(&self, node: Ptr<NodeBase>, reason: DeoptimizeReason) -> ProcessResult {
+        self.m().eager_deopt_frame = node.eager_deopt_info_mut().top_frame_mut();
+        let result = self.reducer.emit_unconditional_deopt(reason);
+        check!(result.is_done_with_abort(), c"result.IsDoneWithAbort()");
         ProcessResult::TruncateBlock
     }
 
-    pub unsafe fn should_skip_untagging(this: *mut Self, phi: *mut Phi) -> bool {
+    pub unsafe fn should_skip_untagging(&self, phi: Ptr<Phi>) -> bool {
         if V8_FLAGS.maglev_untagged_phis_bisect_limit.to_value() >= 0 {
-            let current =
-                AtomicBaseTrue::<i32>::post_inc(SHOULD_SKIP_UNTAGGING_COUNTER.p() as *mut AtomicBaseTrue<i32>, 0);
+            let current = SHOULD_SKIP_UNTAGGING_COUNTER.p().post_inc(0);
             if current >= V8_FLAGS.maglev_untagged_phis_bisect_limit.to_value() {
-                if V8_FLAGS.trace_maglev_phi_untagging.to_value() && Graph::is_tracing_enabled((*this).graph) {
-                    {
-                        rt::temp!(t, StdoutStream);
-                        let mut t_3 = rt::room!(Register);
-                        rt::temp!(t_2, string);
-                        StdoutStream::construct(t.p());
-                        ostream::shl(
-                            shl_string_2(
-                                shl(
-                                    shl_string_2(
-                                        shl(
-                                            shl_2(
-                                                shl::<StdoutStream, _>(
-                                                    t.live(),
-                                                    rt::literal(
-                                                        b"[maglev-phi-untag-bisect] SKIPPING Untagging Phi #\0",
-                                                    ),
-                                                ),
-                                                current,
-                                            ),
-                                            rt::literal(b" (owner: \0"),
-                                        ),
-                                        {
-                                            Register::to_string(t_2.p(), {
-                                                t_3 = Phi::owner(phi);
-                                                &raw const t_3
-                                            });
-                                            t_2.live()
-                                        },
-                                    ),
-                                    rt::literal(b") in function \0"),
-                                ),
-                                MaglevCompilationInfo::function_name(Graph::compilation_info((*this).graph)),
-                            ) as *mut ostream,
-                            Some(endl),
-                        );
-                    }
+                if V8_FLAGS.trace_maglev_phi_untagging.to_value() && self.graph.is_tracing_enabled() {
+                    rt::object!(t = StdoutStream::construct());
+                    let a = shl::<_, 10>(
+                        shl_2(
+                            shl::<_, 51>(
+                                t,
+                                Ptr::new(rt::literal(b"[maglev-phi-untag-bisect] SKIPPING Untagging Phi #\0")),
+                            ),
+                            current,
+                        ),
+                        Ptr::new(rt::literal(b" (owner: \0")),
+                    );
+                    rt::temp!(t_2, string);
+                    phi.owner().to_string(t_2.p());
+                    shl_string_2(
+                        shl::<_, 15>(shl_string_2(a, t_2.live()), Ptr::new(rt::literal(b") in function \0"))),
+                        self.graph.compilation_info().function_name(),
+                    )
+                    .cast::<ostream>()
+                    .shl(Some(endl_plain));
                 }
                 return true;
             }
@@ -3590,4 +3266,4 @@ impl MaglevPhiRepresentationSelector {
     }
 }
 
-pub static SHOULD_SKIP_UNTAGGING_COUNTER: rt::Global<atomic<i32, AtomicBaseTrue<i32>>> = rt::Global::zeroed();
+pub static SHOULD_SKIP_UNTAGGING_COUNTER: rt::Global<atomic<i32, __atomic_base<i32>>> = rt::Global::zeroed();

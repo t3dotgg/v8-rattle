@@ -4,6 +4,10 @@
 //
 // From src/objects/instance-type-checker.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// Maps for strings allocated as the first maps in r/o space, so their lower
 /// bound is zero.
 pub const STRING_MAP_LOWER_BOUND: u32 = 0;

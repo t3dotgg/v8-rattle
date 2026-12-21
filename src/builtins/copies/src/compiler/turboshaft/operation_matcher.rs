@@ -6,15 +6,16 @@
 
 use crate::src::compiler::turboshaft::index::{Any, V};
 use crate::src::compiler::turboshaft::operation_matcher::OperationMatcher;
+use rt::{Place as _, Ptr, Text as _};
 
 impl OperationMatcher {
     #[inline]
-    pub unsafe fn match_integral_word_ptr_constant(self, matched: V<Any>, constant: *mut isize) -> bool {
+    pub unsafe fn match_integral_word_ptr_constant(self, matched: V<Any>, constant: Ptr<isize>) -> bool {
         let mut v: isize = 0;
-        if !self.match_integral_word64_constant_isize(matched, &raw mut v) {
+        if !self.match_integral_word64_constant_isize(matched, v.p()) {
             return false;
         }
-        *constant = v;
+        *constant.m() = v;
         true
     }
 }

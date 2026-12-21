@@ -8,6 +8,7 @@ use crate::src::numbers::integer_literal::IntegerLiteral;
 use crate::src::objects::tagged::TaggedSmi;
 use crate::tools::debug_helper::debug_helper::MemoryAccessResult;
 use crate::tools::debug_helper::debug_helper_internal::Value;
+use rt::{Place as _, Ptr, Text as _};
 
 // For Object::read_field<T>.
 macro_rules! read_field_or_fail {
@@ -15,7 +16,7 @@ macro_rules! read_field_or_fail {
         let mut $value: u32 = 0;
         let $validity = crate::tools::debug_helper::debug_helper::MemoryAccessResult::from_raw(rt::known($accessor)(
             $object.wrapping_sub(crate::include::v8_internal::HEAP_OBJECT_TAG as usize).wrapping_add($offset),
-            &raw mut $value as *mut rt::c_void,
+            $value.p().raw() as *mut rt::c_void,
             size_of::<u32>(),
         ));
         if !matches!($validity, crate::tools::debug_helper::debug_helper::MemoryAccessResult::Ok) {
@@ -23,7 +24,7 @@ macro_rules! read_field_or_fail {
                 crate::lib::tuple::tuple<usize, isize, isize>,
             > {
                 validity: $validity,
-                value: crate::lib::tuple::tuple::<usize, isize, isize>::new_usize(),
+                value: crate::lib::tuple::tuple::<usize, isize, isize>::new(),
             };
         }
         $destination = $value;
@@ -36,7 +37,7 @@ macro_rules! read_field_or_fail_2 {
         let mut $value: i32 = 0;
         let $validity = crate::tools::debug_helper::debug_helper::MemoryAccessResult::from_raw(rt::known($accessor)(
             $object.wrapping_sub(crate::include::v8_internal::HEAP_OBJECT_TAG as usize).wrapping_add($offset),
-            &raw mut $value as *mut rt::c_void,
+            $value.p().raw() as *mut rt::c_void,
             size_of::<i32>(),
         ));
         if !matches!($validity, crate::tools::debug_helper::debug_helper::MemoryAccessResult::Ok) {
@@ -44,7 +45,7 @@ macro_rules! read_field_or_fail_2 {
                 crate::lib::tuple::tuple<usize, isize, isize>,
             > {
                 validity: $validity,
-                value: crate::lib::tuple::tuple::<usize, isize, isize>::new_usize(),
+                value: crate::lib::tuple::tuple::<usize, isize, isize>::new(),
             };
         }
         $destination = $value;
@@ -58,7 +59,7 @@ macro_rules! read_tagged_field_or_fail {
         let mut $value: u32 = 0;
         let $validity = crate::tools::debug_helper::debug_helper::MemoryAccessResult::from_raw(rt::known($accessor)(
             $object.wrapping_sub(crate::include::v8_internal::HEAP_OBJECT_TAG as usize).wrapping_add($offset),
-            &raw mut $value as *mut rt::c_void,
+            $value.p().raw() as *mut rt::c_void,
             size_of::<u32>(),
         ));
         if !matches!($validity, crate::tools::debug_helper::debug_helper::MemoryAccessResult::Ok) {
@@ -66,7 +67,7 @@ macro_rules! read_tagged_field_or_fail {
                 crate::lib::tuple::tuple<usize, isize, isize>,
             > {
                 validity: $validity,
-                value: crate::lib::tuple::tuple::<usize, isize, isize>::new_usize(),
+                value: crate::lib::tuple::tuple::<usize, isize, isize>::new(),
             };
         }
         $destination = crate::tools::debug_helper::debug_helper_internal::ensure_decompressed($value as usize, $object);
@@ -82,7 +83,7 @@ macro_rules! assign_or_return {
                 crate::lib::tuple::tuple<usize, isize, isize>,
             > {
                 validity: $val.validity,
-                value: crate::lib::tuple::tuple::<usize, isize, isize>::new_usize(),
+                value: crate::lib::tuple::tuple::<usize, isize, isize>::new(),
             };
         }
         $dest = $val.value;
@@ -93,7 +94,7 @@ macro_rules! assign_or_return {
                 crate::lib::tuple::tuple<usize, isize, isize>,
             > {
                 validity: $val.validity,
-                value: crate::lib::tuple::tuple::<usize, isize, isize>::new_usize(),
+                value: crate::lib::tuple::tuple::<usize, isize, isize>::new(),
             };
         }
         ($tmp4, $tmp5, $tmp6) = $val.value.parts();
@@ -108,7 +109,7 @@ macro_rules! assign_or_return_2 {
                 crate::lib::tuple::tuple<usize, isize, isize>,
             > {
                 validity: $val.validity,
-                value: crate::lib::tuple::tuple::<usize, isize, isize>::new_usize(),
+                value: crate::lib::tuple::tuple::<usize, isize, isize>::new(),
             };
         }
         ($tmp2, $tmp3, $tmp4) = $val.value.parts();

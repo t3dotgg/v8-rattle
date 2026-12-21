@@ -16,7 +16,6 @@
 // What libv8.so has in another form than third_party/abseil_cpp/absl/container/internal/raw_hash_map.rs, or alone.
 
 use super::*;
-use crate::lib::string::string;
 use crate::lib::utility::pair_2;
 
 pub type RawHashMapString =

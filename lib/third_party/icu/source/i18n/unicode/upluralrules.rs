@@ -9,6 +9,10 @@
 //
 // From third_party/icu/source/i18n/unicode/upluralrules.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 // \file
 // \brief C API: Plural rules, select plural keywords for numeric values.
 //

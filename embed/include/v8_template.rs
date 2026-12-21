@@ -21,14 +21,14 @@ impl ConstructorBehavior {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NamedPropertyHandlerConfiguration {
-    pub getter: Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Value>) -> u32>,
-    pub setter: Option<unsafe extern "C" fn(usize, usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
-    pub query: Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Integer>) -> u32>,
-    pub deleter: Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
+    pub getter: Option<unsafe extern "C" fn(u64, *const PropertyCallbackInfo<Value>) -> u32>,
+    pub setter: Option<unsafe extern "C" fn(u64, u64, *const PropertyCallbackInfo<Boolean>) -> u32>,
+    pub query: Option<unsafe extern "C" fn(u64, *const PropertyCallbackInfo<Integer>) -> u32>,
+    pub deleter: Option<unsafe extern "C" fn(u64, *const PropertyCallbackInfo<Boolean>) -> u32>,
     pub enumerator: Option<unsafe extern "C" fn(*const PropertyCallbackInfo<Array>)>,
     pub definer:
-        Option<unsafe extern "C" fn(usize, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> u32>,
-    pub descriptor: Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Value>) -> u32>,
+        Option<unsafe extern "C" fn(u64, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> u32>,
+    pub descriptor: Option<unsafe extern "C" fn(u64, *const PropertyCallbackInfo<Value>) -> u32>,
     pub data: Local<Data>,
     pub flags: PropertyHandlerFlags,
 }
@@ -36,15 +36,15 @@ pub struct NamedPropertyHandlerConfiguration {
 impl NamedPropertyHandlerConfiguration {
     #[inline]
     pub unsafe fn with_definer_and_descriptor(
-        getter: Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Value>) -> u32>,
-        setter: Option<unsafe extern "C" fn(usize, usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
-        query: Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Integer>) -> u32>,
-        deleter: Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        getter: Option<unsafe extern "C" fn(u64, *const PropertyCallbackInfo<Value>) -> u32>,
+        setter: Option<unsafe extern "C" fn(u64, u64, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        query: Option<unsafe extern "C" fn(u64, *const PropertyCallbackInfo<Integer>) -> u32>,
+        deleter: Option<unsafe extern "C" fn(u64, *const PropertyCallbackInfo<Boolean>) -> u32>,
         enumerator: Option<unsafe extern "C" fn(*const PropertyCallbackInfo<Array>)>,
         definer: Option<
-            unsafe extern "C" fn(usize, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> u32,
+            unsafe extern "C" fn(u64, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> u32,
         >,
-        descriptor: Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Value>) -> u32>,
+        descriptor: Option<unsafe extern "C" fn(u64, *const PropertyCallbackInfo<Value>) -> u32>,
         data: Local<Data>,
         flags: PropertyHandlerFlags,
     ) -> Self {
@@ -53,10 +53,10 @@ impl NamedPropertyHandlerConfiguration {
 
     #[inline]
     pub unsafe fn new(
-        getter: Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Value>) -> u32>,
-        setter: Option<unsafe extern "C" fn(usize, usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
-        query: Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Integer>) -> u32>,
-        deleter: Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        getter: Option<unsafe extern "C" fn(u64, *const PropertyCallbackInfo<Value>) -> u32>,
+        setter: Option<unsafe extern "C" fn(u64, u64, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        query: Option<unsafe extern "C" fn(u64, *const PropertyCallbackInfo<Integer>) -> u32>,
+        deleter: Option<unsafe extern "C" fn(u64, *const PropertyCallbackInfo<Boolean>) -> u32>,
         enumerator: Option<unsafe extern "C" fn(*const PropertyCallbackInfo<Array>)>,
         data: Local<Data>,
         flags: PropertyHandlerFlags,
@@ -66,13 +66,13 @@ impl NamedPropertyHandlerConfiguration {
 
     #[inline]
     pub unsafe fn with_definer(
-        getter: Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Value>) -> u32>,
-        setter: Option<unsafe extern "C" fn(usize, usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
-        descriptor: Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Value>) -> u32>,
-        deleter: Option<unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        getter: Option<unsafe extern "C" fn(u64, *const PropertyCallbackInfo<Value>) -> u32>,
+        setter: Option<unsafe extern "C" fn(u64, u64, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        descriptor: Option<unsafe extern "C" fn(u64, *const PropertyCallbackInfo<Value>) -> u32>,
+        deleter: Option<unsafe extern "C" fn(u64, *const PropertyCallbackInfo<Boolean>) -> u32>,
         enumerator: Option<unsafe extern "C" fn(*const PropertyCallbackInfo<Array>)>,
         definer: Option<
-            unsafe extern "C" fn(usize, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> u32,
+            unsafe extern "C" fn(u64, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> u32,
         >,
         data: Local<Data>,
         flags: PropertyHandlerFlags,
@@ -85,14 +85,14 @@ impl NamedPropertyHandlerConfiguration {
 #[derive(Clone, Copy)]
 pub struct IndexedPropertyHandlerConfiguration {
     pub getter: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
-    pub setter: Option<unsafe extern "C" fn(u32, usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
+    pub setter: Option<unsafe extern "C" fn(u32, u64, *const PropertyCallbackInfo<Boolean>) -> u32>,
     pub query: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Integer>) -> u32>,
     pub deleter: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Boolean>) -> u32>,
     pub enumerator: Option<unsafe extern "C" fn(*const PropertyCallbackInfo<Array>)>,
     pub definer:
         Option<unsafe extern "C" fn(u32, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> u32>,
     pub descriptor: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
-    pub index_of: Option<unsafe extern "C" fn(usize, u32, u32, *mut u32, *const PropertyCallbackInfo<()>) -> u32>,
+    pub index_of: Option<unsafe extern "C" fn(u64, u32, u32, *mut u32, *const PropertyCallbackInfo<()>) -> u32>,
     pub iterable_to_list: Option<unsafe extern "C" fn(*const PropertyCallbackInfo<Value>)>,
     pub data: Local<Data>,
     pub flags: PropertyHandlerFlags,
@@ -102,7 +102,7 @@ impl IndexedPropertyHandlerConfiguration {
     #[inline]
     pub unsafe fn with_definer_and_descriptor(
         getter: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
-        setter: Option<unsafe extern "C" fn(u32, usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        setter: Option<unsafe extern "C" fn(u32, u64, *const PropertyCallbackInfo<Boolean>) -> u32>,
         query: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Integer>) -> u32>,
         deleter: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Boolean>) -> u32>,
         enumerator: Option<unsafe extern "C" fn(*const PropertyCallbackInfo<Array>)>,
@@ -131,7 +131,7 @@ impl IndexedPropertyHandlerConfiguration {
     #[inline]
     pub unsafe fn new(
         getter: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
-        setter: Option<unsafe extern "C" fn(u32, usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        setter: Option<unsafe extern "C" fn(u32, u64, *const PropertyCallbackInfo<Boolean>) -> u32>,
         query: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Integer>) -> u32>,
         deleter: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Boolean>) -> u32>,
         enumerator: Option<unsafe extern "C" fn(*const PropertyCallbackInfo<Array>)>,
@@ -156,7 +156,7 @@ impl IndexedPropertyHandlerConfiguration {
     #[inline]
     pub unsafe fn with_definer(
         getter: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
-        setter: Option<unsafe extern "C" fn(u32, usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        setter: Option<unsafe extern "C" fn(u32, u64, *const PropertyCallbackInfo<Boolean>) -> u32>,
         descriptor: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
         deleter: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Boolean>) -> u32>,
         enumerator: Option<unsafe extern "C" fn(*const PropertyCallbackInfo<Array>)>,
@@ -184,7 +184,7 @@ impl IndexedPropertyHandlerConfiguration {
     #[inline]
     pub unsafe fn with_definer_and_descriptor_and_index_of(
         getter: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
-        setter: Option<unsafe extern "C" fn(u32, usize, *const PropertyCallbackInfo<Boolean>) -> u32>,
+        setter: Option<unsafe extern "C" fn(u32, u64, *const PropertyCallbackInfo<Boolean>) -> u32>,
         query: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Integer>) -> u32>,
         deleter: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Boolean>) -> u32>,
         enumerator: Option<unsafe extern "C" fn(*const PropertyCallbackInfo<Array>)>,
@@ -192,7 +192,7 @@ impl IndexedPropertyHandlerConfiguration {
             unsafe extern "C" fn(u32, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> u32,
         >,
         descriptor: Option<unsafe extern "C" fn(u32, *const PropertyCallbackInfo<Value>) -> u32>,
-        index_of: Option<unsafe extern "C" fn(usize, u32, u32, *mut u32, *const PropertyCallbackInfo<()>) -> u32>,
+        index_of: Option<unsafe extern "C" fn(u64, u32, u32, *mut u32, *const PropertyCallbackInfo<()>) -> u32>,
         iterable_to_list: Option<unsafe extern "C" fn(*const PropertyCallbackInfo<Value>)>,
         data: Local<Data>,
         flags: PropertyHandlerFlags,

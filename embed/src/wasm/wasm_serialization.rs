@@ -10,60 +10,55 @@ use crate::include::v8_platform::{JobDelegateVtable, JobHandleVtable};
 
 impl DeserializeCodeTask {
     #[inline]
-    pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
+    pub unsafe fn run(&self, delegate: Ptr<JobDelegate>) {
         let mut finished = false;
         while !finished {
             // Repeatedly publish everything that was copied already.
-            finished = Self::try_publishing(this, delegate);
-            let mut batch = rt::room!(vector<DeserializationUnit, allocator<DeserializationUnit>>);
-            DeserializationQueue::pop(&raw mut batch, (*this).reloc_queue);
-            let _batch = rt::guard(&raw mut batch);
-            if vector::empty(&raw const batch) {
+            finished = self.try_publishing(delegate);
+            rt::object!(vector<DeserializationUnit, allocator<DeserializationUnit>>, mut batch = self.reloc_queue.pop());
+            if batch.empty() {
                 break;
             }
-            for unit in rt::each(vector::begin_mut(&raw mut batch).__i, vector::end_mut(&raw mut batch).__i) {
-                NativeModuleDeserializer::copy_and_relocate((*this).deserializer, unit);
+            for unit in rt::each(batch.begin_mut().__i, batch.end_mut().__i) {
+                self.deserializer.copy_and_relocate(unit);
             }
-            DeserializationQueue::add(
-                &raw mut (*this).publish_queue,
-                &mut rt::scoped(vector::new_move(&raw mut batch)).0,
-            );
-            ((**(delegate as *const *const JobDelegateVtable)).notify_concurrency_increase)(delegate);
+            self.publish_queue.add(Ptr::to(&mut rt::scoped(vector::new_move(batch.p())).0));
+            ((*delegate.cast::<Ptr<JobDelegateVtable>>()).notify_concurrency_increase)(delegate.raw());
         }
     }
 
     #[inline]
-    pub unsafe fn try_publishing(this: *mut Self, delegate: *mut JobDelegate) -> bool {
+    pub unsafe fn try_publishing(&self, delegate: Ptr<JobDelegate>) -> bool {
         // Publishing is sequential, so only start publishing if no one else is.
-        if __atomic_base::exchange(&raw mut (*this).publishing.base, true, MEMORY_ORDER_RELAXED) {
+        if AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::exchange(&self.publishing, true, MEMORY_ORDER_RELAXED)
+        {
             return false;
         }
         rt::object!(code_scope = WasmCodeRefScope::construct());
         loop {
             let mut yield_ = false;
             while !yield_ {
-                let mut to_publish = rt::room!(vector<DeserializationUnit, allocator<DeserializationUnit>>);
-                DeserializationQueue::pop_all(&raw mut to_publish, &raw mut (*this).publish_queue);
-                let _to_publish = rt::guard(&raw mut to_publish);
-                if vector::empty(&raw const to_publish) {
+                rt::object!(vector<DeserializationUnit, allocator<DeserializationUnit>>, mut to_publish = self.publish_queue.pop_all());
+                if to_publish.empty() {
                     break;
                 }
-                NativeModuleDeserializer::publish(
-                    (*this).deserializer,
-                    &mut rt::scoped(vector::new_move(&raw mut to_publish)).0,
-                );
-                yield_ = ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate);
+                self.deserializer.publish(Ptr::to(&mut rt::scoped(vector::new_move(to_publish.p())).0));
+                yield_ = ((*delegate.cast::<Ptr<JobDelegateVtable>>()).should_yield)(delegate.raw());
             }
-            __atomic_base::store(&raw mut (*this).publishing.base, false, MEMORY_ORDER_RELAXED);
+            AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::store(&self.publishing, false, MEMORY_ORDER_RELAXED);
             if yield_ {
                 return true;
             }
             // After finishing publishing, check again if new work arrived in the mean
             // time. If so, continue publishing.
-            if DeserializationQueue::num_batches(&raw const (*this).publish_queue) == 0 {
+            if self.publish_queue.num_batches() == 0 {
                 break;
             }
-            if __atomic_base::exchange(&raw mut (*this).publishing.base, true, MEMORY_ORDER_RELAXED) {
+            if AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::exchange(
+                &self.publishing,
+                true,
+                MEMORY_ORDER_RELAXED,
+            ) {
                 break;
             }
             // We successfully reset {publishing} from {false} to {true}.
@@ -81,24 +76,22 @@ pub struct DeserializeCodeTaskVtable {
     pub get_max_concurrency: unsafe extern "C" fn(*const DeserializeCodeTask, usize) -> usize,
 }
 
-unsafe extern "C" fn deserialize_code_task_vtable_destroy(p0: *mut DeserializeCodeTask) {
-    DeserializeCodeTask::destroy(p0)
-}
+unsafe extern "C" fn deserialize_code_task_vtable_destroy(p0: *mut DeserializeCodeTask) { (*p0).destroy() }
 
 unsafe extern "C" fn deserialize_code_task_vtable_delete(p0: *mut DeserializeCodeTask) {
-    DeserializeCodeTask::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn deserialize_code_task_vtable_run(p0: *mut DeserializeCodeTask, p1: *mut JobDelegate) {
-    DeserializeCodeTask::run(p0, p1)
+    (*p0).run(Ptr::new(p1))
 }
 
 unsafe extern "C" fn deserialize_code_task_vtable_get_max_concurrency(
     p0: *const DeserializeCodeTask,
     p1: usize,
 ) -> usize {
-    DeserializeCodeTask::get_max_concurrency(p0, p1)
+    (*p0).get_max_concurrency(p1)
 }
 
 pub static DESERIALIZE_CODE_TASK_VTABLE: rt::Const<(rt::VTable<DeserializeCodeTaskVtable>,)> =
@@ -114,49 +107,48 @@ pub static DESERIALIZE_CODE_TASK_VTABLE: rt::Const<(rt::VTable<DeserializeCodeTa
     },));
 
 impl NativeModuleDeserializer {
-    pub unsafe fn read(this: *mut Self, reader: *mut Reader) {
-        Self::read_header(this, reader);
-        let total_fns = NativeModule::num_functions((*this).native_module);
-        let first_wasm_fn = NativeModule::num_imported_functions((*this).native_module);
+    pub unsafe fn read(&self, reader: Ptr<Reader>) {
+        self.read_header(reader);
+        let total_fns = self.native_module.num_functions();
+        let first_wasm_fn = self.native_module.num_imported_functions();
         rt::object!(wasm_code_ref_scope = WasmCodeRefScope::construct());
         rt::object!(reloc_queue = DeserializationQueue::construct());
         // Create a new job without any workers; those are spawned on
         // {notify_concurrency_increase}.
-        rt::scoped!(unique_ptr<JobHandle, default_delete<JobHandle>>, job_handle = Platform::create_job(V8::get_current_platform(), TaskPriority::UserVisible, unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr(&mut rt::scoped(make_unique_deserialize_code_task(this, reloc_queue)).0), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_237_VALUE.p() })));
+        rt::scoped!(unique_ptr<JobHandle, default_delete<JobHandle>>, job_handle = V8::get_current_platform().create_job(TaskPriority::UserVisible, unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr(Ptr::to(&mut rt::scoped(make_unique_deserialize_code_task(self.p(), reloc_queue)).0)), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_860_VALUE.p() })));
         // Choose a batch size such that we do not create too small batches (>=100k
         // code bytes), but also not too many (<=100 batches).
         let min_batch_size_in_bytes: usize = 100000;
-        let batch_limit = min_batch_size_in_bytes.max((*this).remaining_code_size / 100);
+        let batch_limit = min_batch_size_in_bytes.max(self.remaining_code_size / 100);
         rt::scoped!(vector<DeserializationUnit, allocator<DeserializationUnit>>, batch = vector::<DeserializationUnit, allocator<DeserializationUnit>>::new());
         let mut batch_size: usize = 0;
         for i in first_wasm_fn..total_fns {
-            rt::scoped!(DeserializationUnit, unit = Self::read_code(this, i as i32, reader));
+            rt::scoped!(DeserializationUnit, unit = self.read_code(i as i32, reader));
             if !unit.code.to_bool() {
                 continue;
             }
-            batch_size = batch_size.wrapping_add(WasmCode::instructions(unit.code.arrow()).size());
-            vector::emplace_back_with_arg_4(&raw mut batch, &raw mut unit);
+            batch_size = batch_size.wrapping_add(unit.code.instructions().size());
+            batch.emplace_back_with_arg_2::<DeserializationUnit, DeserializationUnit>(unit.p());
             if batch_size >= batch_limit {
-                DeserializationQueue::add(reloc_queue, &mut rt::scoped(vector::new_move(&raw mut batch)).0);
+                (*reloc_queue).add(Ptr::to(&mut rt::scoped(vector::new_move(batch.p())).0));
                 batch_size = 0;
                 let object = job_handle.arrow();
-                ((**(object as *const *const JobHandleVtable)).notify_concurrency_increase)(object);
+                ((*object.cast::<Ptr<JobHandleVtable>>()).notify_concurrency_increase)(object.raw());
             }
         }
         // We should have read the expected amount of code now, and should have fully
         // utilized the allocated code space.
-        if !vector::empty(&raw const batch) {
-            DeserializationQueue::add(reloc_queue, &mut rt::scoped(vector::new_move(&raw mut batch)).0);
+        if !batch.empty() {
+            (*reloc_queue).add(Ptr::to(&mut rt::scoped(vector::new_move(batch.p())).0));
             let object = job_handle.arrow();
-            ((**(object as *const *const JobHandleVtable)).notify_concurrency_increase)(object);
+            ((*object.cast::<Ptr<JobHandleVtable>>()).notify_concurrency_increase)(object.raw());
         }
         // Wait for all tasks to finish, while participating in their work.
         let object = job_handle.arrow();
-        ((**(object as *const *const JobHandleVtable)).join)(object);
-        Self::read_tiering_budget(this, reader);
+        ((*object.cast::<Ptr<JobHandleVtable>>()).join)(object.raw());
+        self.read_tiering_budget(reader);
         // Hard fail if there's additional data. We assume that embedders pass valid
         // bytes, as we can only check very few things about it anyway.
-        let _cmp = cmp_eq_impl_i32_usize(0, Reader::current_size(reader));
-        rt::check!(_cmp, v8_fatal, c"0 == reader->current_size()");
+        check_eq_2!(0, reader.current_size(), c"0 == reader->current_size()");
     }
 }

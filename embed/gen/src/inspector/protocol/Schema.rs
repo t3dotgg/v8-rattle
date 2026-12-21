@@ -8,16 +8,16 @@
 use super::*;
 
 unsafe extern "C" fn domain_vtable_append_serialized(p0: *const Schema::Domain, p1: *mut vector<u8, allocator<u8>>) {
-    Domain::append_serialized((p0 as *const u8).sub(offset_of!(Domain, base_domain)) as *const Domain, p1)
+    Ptr::new(p0 as *mut u8).sub(offset_of!(Domain, base_domain)).cast::<Domain>().append_serialized(Ptr::new(p1))
 }
 
 unsafe extern "C" fn domain_vtable_destroy(p0: *mut Schema::Domain) {
-    Domain::destroy((p0 as *mut u8).sub(offset_of!(Domain, base_domain)) as *mut Domain)
+    Ptr::new(p0 as *mut u8).sub(offset_of!(Domain, base_domain)).cast::<Domain>().destroy()
 }
 
 unsafe extern "C" fn domain_vtable_delete(p0: *mut Schema::Domain) {
-    Domain::destroy((p0 as *mut u8).sub(offset_of!(Domain, base_domain)) as *mut Domain);
-    rt::operator_delete((p0 as *mut u8).sub(offset_of!(Domain, base_domain)) as *mut rt::c_void);
+    Ptr::new(p0 as *mut u8).sub(offset_of!(Domain, base_domain)).cast::<Domain>().destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut u8).sub(offset_of!(Domain, base_domain)).cast::<rt::c_void>());
 }
 
 pub static DOMAIN_VTABLE: rt::Const<(rt::VTable<DomainVtable>, rt::VTable<Schema::DomainVtable>)> = rt::Const::new((
@@ -25,11 +25,11 @@ pub static DOMAIN_VTABLE: rt::Const<(rt::VTable<DomainVtable>, rt::VTable<Schema
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DomainVtable {
-            append_serialized: Domain::append_serialized,
-            destroy: Domain::destroy,
+            append_serialized: |p0, p1| unsafe { (*p0).append_serialized(Ptr::new(p1)) },
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                Domain::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },
@@ -45,7 +45,7 @@ pub static DOMAIN_VTABLE: rt::Const<(rt::VTable<DomainVtable>, rt::VTable<Schema
 ));
 
 pub unsafe fn domain_from_binary_for_cxx(i0: usize, i1: usize) -> usize {
-    let r = Schema::Domain::from_binary(i0 as *const u8, i1 as usize);
+    let r = Schema::Domain::from_binary(Ptr::new(i0 as *mut u8), i1 as usize);
     let w_r = rt::c_words::<unique_ptr<Schema::Domain, default_delete<Schema::Domain>>, 1>(r);
     w_r[0]
 }

@@ -11,7 +11,7 @@ pub unsafe extern "C" fn free_icu_data_file_c() { free_icu_data_file() }
 
 /// Call this function to load ICU's data tables for the current process.  This
 /// function should be called before ICU is used.
-pub unsafe fn initialize_icu(icu_data_file: *const i8) -> bool {
+pub unsafe fn initialize_icu(icu_data_file: Ptr<i8>) -> bool {
     if icu_data_file.is_null() {
         return false;
     }
@@ -24,15 +24,15 @@ pub unsafe fn initialize_icu(icu_data_file: *const i8) -> bool {
     }
     rt::scoped!(unique_ptr<MemoryMappedFile, default_delete<MemoryMappedFile>>, file = unique_ptr::<MemoryMappedFile, default_delete<MemoryMappedFile>>::with_ptr(MemoryMappedFile::open(icu_data_file, FileMode::ReadOnly)));
     // Empty files are opened but not mapped.
-    if !file.to_bool() || PosixMemoryMappedFile::memory(file.arrow() as *const PosixMemoryMappedFile).is_null() {
+    if !file.to_bool() || file.arrow().cast::<PosixMemoryMappedFile>().memory().is_null() {
         return false;
     }
-    *G_ICU_DATA_FILE.p() = unique_ptr::release(&raw mut file);
+    *G_ICU_DATA_FILE.p().m() = file.release();
     atexit(Some(free_icu_data_file_c));
-    let data = PosixMemoryMappedFile::memory(*G_ICU_DATA_FILE.p() as *const PosixMemoryMappedFile) as *const rt::c_void;
+    let data = (*G_ICU_DATA_FILE.p()).cast::<PosixMemoryMappedFile>().memory();
     let mut err = U_ZERO_ERROR;
-    udata_set_common_data_78(data, &raw mut err);
+    udata_set_common_data_78(data.raw(), err.p().raw());
     // Never try to load ICU data from files.
-    udata_set_file_access_78(UDATA_ONLY_PACKAGES, &raw mut err);
+    udata_set_file_access_78(UDATA_ONLY_PACKAGES, err.p().raw());
     err == U_ZERO_ERROR
 }

@@ -5,6 +5,7 @@
 // From include/cppgc/sentinel-pointer.h
 
 use crate::include::cppgc::internal::api_constants::POINTER_COMPRESSION_SHIFT;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Special tag type used to denote some sentinel member. The semantics of the
 /// sentinel is defined by the embedder.
@@ -18,10 +19,7 @@ impl SentinelPointer {
     pub const SENTINEL_VALUE: isize = (1i32 << POINTER_COMPRESSION_SHIFT) as isize;
 
     #[inline]
-    pub unsafe fn to_ptr_const<T: Copy>(self) -> *const T { Self::SENTINEL_VALUE as usize as *const T }
-
-    #[inline]
-    pub unsafe fn to_ptr<T: Copy>(self) -> *mut T { Self::SENTINEL_VALUE as usize as *mut T }
+    pub unsafe fn to_ptr<T: Copy>(self) -> Ptr<T> { Ptr::new(Self::SENTINEL_VALUE as usize as *mut T) }
 }
 
 pub const SENTINEL_POINTER: SentinelPointer = SentinelPointer { _empty: 0 };

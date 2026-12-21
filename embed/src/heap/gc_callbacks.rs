@@ -12,18 +12,18 @@ use super::*;
 #[derive(Clone, Copy)]
 pub struct GCCallbacksCallbackData {
     pub callback: Option<unsafe extern "C" fn(*mut Isolate, GCType, GCCallbackFlags, *mut rt::c_void)>,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub gc_type: GCType,
-    pub user_data: *mut rt::c_void,
+    pub user_data: Ptr<rt::c_void>,
 }
 
 impl GCCallbacksCallbackData {
     #[inline]
     pub unsafe fn new(
         callback: Option<unsafe extern "C" fn(*mut Isolate, GCType, GCCallbackFlags, *mut rt::c_void)>,
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         gc_type: GCType,
-        user_data: *mut rt::c_void,
+        user_data: Ptr<rt::c_void>,
     ) -> Self {
         Self { callback, isolate, gc_type, user_data }
     }
@@ -32,44 +32,37 @@ impl GCCallbacksCallbackData {
 impl GCCallbacks {
     #[inline]
     pub unsafe fn add(
-        this: *mut Self,
+        &self,
         callback: Option<unsafe extern "C" fn(*mut Isolate, GCType, GCCallbackFlags, *mut rt::c_void)>,
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         gc_type: GCType,
-        data: *mut rt::c_void,
+        data: Ptr<rt::c_void>,
     ) {
-        vector::<GCCallbacksCallbackData, allocator<GCCallbacksCallbackData>>::emplace_back_fn(
-            &raw mut (*this).callbacks,
-            callback,
-            isolate,
-            gc_type,
-            data,
-        );
+        self.callbacks.emplace_back_gc_type(callback, isolate, gc_type, data);
     }
 
     #[inline]
     pub unsafe fn remove(
-        this: *mut Self,
+        &self,
         callback: Option<unsafe extern "C" fn(*mut Isolate, GCType, GCCallbackFlags, *mut rt::c_void)>,
-        data: *mut rt::c_void,
+        data: Ptr<rt::c_void>,
     ) {
-        let it = Self::find_callback(this, callback, data);
-        *it.deref() = *vector::back_mut(&raw mut (*this).callbacks);
-        vector::pop_back(&raw mut (*this).callbacks);
+        let it = self.find_callback(callback, data);
+        *it.deref().m() = *self.callbacks.back_mut();
+        self.callbacks.pop_back();
     }
 
     #[inline]
     pub unsafe fn find_callback(
-        this: *mut Self,
+        &self,
         callback: Option<unsafe extern "C" fn(*mut Isolate, GCType, GCCallbackFlags, *mut rt::c_void)>,
-        data: *mut rt::c_void,
-    ) -> __wrap_iter<*mut GCCallbacksCallbackData> {
-        find_if_wrap_iter(
-            vector::begin_mut(&raw mut (*this).callbacks),
-            vector::end_mut(&raw mut (*this).callbacks),
-            move |callback_data: *mut GCCallbacksCallbackData| {
-                rt::fn_address((*callback_data).callback) == rt::fn_address(callback)
-                    && (*callback_data).user_data == data
+        data: Ptr<rt::c_void>,
+    ) -> __wrap_iter<Ptr<GCCallbacksCallbackData>> {
+        find_if_wrap_iter_wrap_iter(
+            self.callbacks.begin_mut(),
+            self.callbacks.end_mut(),
+            move |callback_data: Ptr<GCCallbacksCallbackData>| {
+                rt::fn_address(callback_data.callback) == rt::fn_address(callback) && callback_data.user_data == data
             },
         )
     }
@@ -79,7 +72,7 @@ impl GCCallbacks {
 #[derive(Clone, Copy)]
 pub struct GCCallbacksInSafepointCallbackData {
     pub callback: Option<unsafe extern "C" fn(*mut rt::c_void)>,
-    pub user_data: *mut rt::c_void,
+    pub user_data: Ptr<rt::c_void>,
     pub gc_type: GCCallbacksInSafepointGCType,
 }
 
@@ -87,7 +80,7 @@ impl GCCallbacksInSafepointCallbackData {
     #[inline]
     pub unsafe fn new(
         callback: Option<unsafe extern "C" fn(*mut rt::c_void)>,
-        user_data: *mut rt::c_void,
+        user_data: Ptr<rt::c_void>,
         gc_type: GCCallbacksInSafepointGCType,
     ) -> Self {
         Self { callback, user_data, gc_type }
@@ -97,44 +90,34 @@ impl GCCallbacksInSafepointCallbackData {
 impl GCCallbacksInSafepoint {
     #[inline]
     pub unsafe fn add(
-        this: *mut Self,
+        &self,
         callback: Option<unsafe extern "C" fn(*mut rt::c_void)>,
-        data: *mut rt::c_void,
+        data: Ptr<rt::c_void>,
         gc_type: GCCallbacksInSafepointGCType,
     ) {
-        vector::<GCCallbacksInSafepointCallbackData, allocator<GCCallbacksInSafepointCallbackData>>::emplace_back_fn(
-            &raw mut (*this).callbacks,
-            callback,
-            data,
-            gc_type,
-        );
+        self.callbacks.emplace_back_gc_type(callback, data, gc_type);
     }
 
     #[inline]
-    pub unsafe fn remove(
-        this: *mut Self,
-        callback: Option<unsafe extern "C" fn(*mut rt::c_void)>,
-        data: *mut rt::c_void,
-    ) {
-        let it = Self::find_callback(this, callback, data);
-        GCCallbacksInSafepointCallbackData::assign(it.deref(), vector::back_mut(&raw mut (*this).callbacks));
-        vector::pop_back(&raw mut (*this).callbacks);
+    pub unsafe fn remove(&self, callback: Option<unsafe extern "C" fn(*mut rt::c_void)>, data: Ptr<rt::c_void>) {
+        let it = self.find_callback(callback, data);
+        it.deref().assign(self.callbacks.back_mut());
+        self.callbacks.pop_back();
     }
 }
 
 impl GCCallbacksInSafepoint {
     #[inline]
     pub unsafe fn find_callback(
-        this: *mut Self,
+        &self,
         callback: Option<unsafe extern "C" fn(*mut rt::c_void)>,
-        data: *mut rt::c_void,
-    ) -> __wrap_iter<*mut GCCallbacksInSafepointCallbackData> {
-        find_if_wrap_iter(
-            vector::begin_mut(&raw mut (*this).callbacks),
-            vector::end_mut(&raw mut (*this).callbacks),
-            move |callback_data: *mut GCCallbacksInSafepointCallbackData| {
-                rt::fn_address((*callback_data).callback) == rt::fn_address(callback)
-                    && (*callback_data).user_data == data
+        data: Ptr<rt::c_void>,
+    ) -> __wrap_iter<Ptr<GCCallbacksInSafepointCallbackData>> {
+        find_if_wrap_iter_wrap_iter(
+            self.callbacks.begin_mut(),
+            self.callbacks.end_mut(),
+            move |callback_data: Ptr<GCCallbacksInSafepointCallbackData>| {
+                rt::fn_address(callback_data.callback) == rt::fn_address(callback) && callback_data.user_data == data
             },
         )
     }

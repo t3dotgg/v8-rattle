@@ -10,31 +10,29 @@
 // From third_party/libc++/src/include/list
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::lib::list::{__list_imp, __list_node, __list_node_base, list};
-use crate::lib::memory::{AllocationGuardBlock, __construct_at_with_2_args_4, __destroy_at, allocator, allocator_traits};
-use crate::lib::optional::{OptionalMoveBaseTypePtr, optional_2};
+use crate::lib::memory::{
+    AllocationGuardBlock, __construct_at_with_2_args_4, __destroy_at_list_node, allocator, allocator_traits,
+};
+use crate::lib::optional::{OptionalMoveBaseTypePtr, optional};
 use crate::src::torque::cfg::{Block, ControlFlowGraph};
 use crate::src::torque::types::Type;
 use crate::src::torque::utils::Stack;
+use rt::{Place as _, Ptr, Text as _};
 
 impl __list_imp<Block, allocator<Block>> {
     #[inline]
-    pub unsafe fn __create_node_bool(
-        this: *mut Self,
-        __prev: *mut __list_node_base<Block>,
-        __next: *mut __list_node_base<Block>,
-        __args: *mut *mut ControlFlowGraph,
-        __args_2: *mut usize,
-        __args_3: *mut optional_2<Stack<*const Type>, OptionalMoveBaseTypePtr>,
-        __args_4: *mut bool,
-    ) -> *mut __list_node<Block> {
+    pub unsafe fn __create_node_usize(
+        &self,
+        __prev: Ptr<__list_node_base<Block>>,
+        __next: Ptr<__list_node_base<Block>>,
+        __args: Ptr<Ptr<ControlFlowGraph>>,
+        __args_2: Ptr<usize>,
+        __args_3: Ptr<optional<Stack<Ptr<Type>>, OptionalMoveBaseTypePtr>>,
+        __args_4: Ptr<bool>,
+    ) -> Ptr<__list_node<Block>> {
         rt::local!(guard, AllocationGuardBlock);
-        AllocationGuardBlock::construct_block(
-            guard,
-            allocator::<__list_node<Block>> { _empty: 0, _of: PhantomData },
-            1,
-        );
+        guard.construct_block(allocator::<__list_node<Block>> { _empty: 0, _of: PhantomData }, 1);
         let _guard = rt::guard(guard);
         // Begin the lifetime of the node itself. Note that this doesn't begin the lifetime of the value
         // held inside the node, since we need to use the allocator's construct() method for that.
@@ -42,47 +40,53 @@ impl __list_imp<Block, allocator<Block>> {
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_with_2_args_4::<__list_node<Block>, _, _, _, _>(
-            AllocationGuardBlock::__get(guard),
-            __prev,
-            __next,
-        );
+        __construct_at_with_2_args_4::<__list_node<Block>, _, _, _, _>(guard.__get(), __prev, __next);
         // Now construct the value_type using the allocator's construct() method.
-        allocator_traits::construct_0::<Block, _, _, _, _, _, _, _, _>(
+        allocator_traits::<allocator<__list_node<Block>>>::construct_0::<
+            Block,
+            usize,
+            optional<Stack<Ptr<Type>>, OptionalMoveBaseTypePtr>,
+            Ptr<bool>,
+            ControlFlowGraph,
+            usize,
+            optional<Stack<Ptr<Type>>, OptionalMoveBaseTypePtr>,
+            bool,
+            ControlFlowGraph,
+        >(
             allocator::<__list_node<Block>> { _empty: 0, _of: PhantomData },
-            __list_node::<Block>::__get_value(AllocationGuardBlock::__get(guard)),
+            guard.__get().__get_value(),
             *__args,
             *__args_2,
             __args_3,
             __args_4,
         );
-        AllocationGuardBlock::__release_ptr(guard)
+        guard.__release_ptr()
     }
 
     #[inline]
-    pub unsafe fn __delete_node_block(this: *mut Self, __node: *mut __list_node<Block>) {
+    pub unsafe fn __delete_node_block(&self, __node: Ptr<__list_node<Block>>) {
         // For the same reason as above, we use the allocator's destroy() method for the value_type,
         // but not for the node itself.
-        allocator_traits::<allocator<__list_node<Block>>>::destroy::<Block, (), (), 0>(
+        allocator_traits::<allocator<__list_node<Block>>>::destroy::<Block, allocator<__list_node<Block>>, ()>(
             allocator::<__list_node<Block>> { _empty: 0, _of: PhantomData },
-            __list_node::__get_value(__node),
+            __node.__get_value(),
         );
-        __destroy_at::<_, (), (), 0>(__node);
-        allocator_traits::deallocate_allocator(&raw mut (*this).__end as *mut allocator<__list_node<Block>>, __node, 1);
+        __destroy_at_list_node(__node);
+        allocator_traits::deallocate_2(self.__end.p().cast(), __node, 1);
     }
 
-    pub unsafe fn destroy_block(this: *mut Self) { Self::clear_block(this); }
+    pub unsafe fn destroy_block(&self) { self.clear_block(); }
 
-    pub unsafe fn clear_block(this: *mut Self) {
-        if !Self::empty(this) {
-            let mut f = (*this).__end.__next;
-            let l: *mut __list_node_base<Block> = Self::__end_as_link(this);
-            Self::__unlink_nodes(f, (*l).__prev);
-            (*this).__size = 0;
+    pub unsafe fn clear_block(&self) {
+        if !self.empty() {
+            let mut f = self.__end.__next;
+            let l: Ptr<__list_node_base<Block>> = self.__end_as_link();
+            Self::__unlink_nodes(f, l.__prev);
+            self.m().__size = 0;
             while f != l {
-                let np: *mut __list_node<Block> = __list_node_base::__as_node(f);
-                f = (*f).__next;
-                Self::__delete_node_block(this, np);
+                let np: Ptr<__list_node<Block>> = f.__as_node();
+                f = f.__next;
+                self.__delete_node_block(np);
             }
         }
     }
@@ -91,45 +95,42 @@ impl __list_imp<Block, allocator<Block>> {
 impl rt::Destroy for __list_imp<Block, allocator<Block>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __list_imp<Block, allocator<Block>>) {
-        __list_imp::<Block, allocator<Block>>::destroy_block(this)
+        __list_imp::<Block, allocator<Block>>::destroy_block(&*this)
     }
 }
 
 impl list<Block, allocator<Block>> {
     #[inline]
-    pub unsafe fn destroy_block(this: *mut Self) {
-        __list_imp::<Block, allocator<Block>>::destroy_block(this as *mut __list_imp<Block, allocator<Block>>);
-    }
+    pub unsafe fn destroy_block(&self) { __list_imp::<Block, allocator<Block>>::destroy_block(self); }
 
     #[inline]
-    pub unsafe fn clear_block(this: *mut Self) {
-        __list_imp::<Block, allocator<Block>>::clear_block(this as *mut __list_imp<Block, allocator<Block>>);
-    }
+    pub unsafe fn clear_block(&self) { __list_imp::<Block, allocator<Block>>::clear_block(self); }
 
-    pub unsafe fn emplace_back_control_flow_graph(
-        this: *mut Self,
-        __args: *mut *mut ControlFlowGraph,
-        __args_2: *mut usize,
-        __args_3: *mut optional_2<Stack<*const Type>, OptionalMoveBaseTypePtr>,
-        __args_4: *mut bool,
-    ) -> *mut Block {
-        let node: *mut __list_node<Block> = __list_imp::<Block, allocator<Block>>::__create_node_bool(
-            this as *mut __list_imp<Block, allocator<Block>>,
-            /* prev = */ ptr::null_mut(),
-            /* next = */ ptr::null_mut(),
+    pub unsafe fn emplace_back_usize(
+        &self,
+        __args: Ptr<Ptr<ControlFlowGraph>>,
+        __args_2: Ptr<usize>,
+        __args_3: Ptr<optional<Stack<Ptr<Type>>, OptionalMoveBaseTypePtr>>,
+        __args_4: Ptr<bool>,
+    ) -> Ptr<Block> {
+        let node: Ptr<__list_node<Block>> = self.__create_node_usize(
+            /* prev = */ Ptr::null(),
+            /* next = */ Ptr::null(),
             __args,
             __args_2,
             __args_3,
             __args_4,
         );
-        let nl: *mut __list_node_base<Block> = __list_node::__as_link(node);
-        Self::__link_nodes_at_back(this, nl, nl);
-        (*this).base.__size = (*this).base.__size.wrapping_add(1);
-        __list_node::__get_value(node)
+        let nl: Ptr<__list_node_base<Block>> = node.__as_link();
+        self.__link_nodes_at_back(nl, nl);
+        self.m().__size = self.__size.wrapping_add(1);
+        node.__get_value()
     }
 }
 
 impl rt::Destroy for list<Block, allocator<Block>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut list<Block, allocator<Block>>) { list::<Block, allocator<Block>>::destroy_block(this) }
+    unsafe fn destroy(this: *mut list<Block, allocator<Block>>) {
+        list::<Block, allocator<Block>>::destroy_block(&*this)
+    }
 }

@@ -6,6 +6,7 @@
 
 use crate::include::cppgc::internal::member_storage::{CageBaseGlobal, CompressedPointer};
 use crate::include::cppgc::member::MemberBase;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::internal::member_storage::CageBaseGlobalBase;
 #[cfg(feature = "libv8.so")]
@@ -20,7 +21,7 @@ pub struct CageBaseGlobalUpdater {
 impl CageBaseGlobalUpdater {
     #[inline]
     pub unsafe fn update_cage_base(cage_base: usize) {
-        *(*G_BASE.p()).base() = cage_base | CageBaseGlobal::LOWER_HALF_WORD_MASK;
+        *G_BASE.p().base().m() = cage_base | CageBaseGlobal::LOWER_HALF_WORD_MASK;
     }
 }
 
@@ -42,10 +43,10 @@ pub static G_BASE: rt::Global<CageBaseGlobalBase> = rt::Global::new(CageBaseGlob
 )))]
 #[unsafe(export_name = "_cppgc_internal_Decompress_Compressed_Pointer")]
 pub unsafe extern "C" fn _cppgc_internal_decompress_compressed_pointer_c(p0: u32) -> *mut rt::c_void {
-    _cppgc_internal_decompress_compressed_pointer(p0)
+    _cppgc_internal_decompress_compressed_pointer(p0).raw()
 }
 
-pub unsafe fn _cppgc_internal_decompress_compressed_pointer(cmprsd: u32) -> *mut rt::c_void {
+pub unsafe fn _cppgc_internal_decompress_compressed_pointer(cmprsd: u32) -> Ptr<rt::c_void> {
     CompressedPointer::decompress(cmprsd)
 }
 
@@ -57,9 +58,7 @@ pub struct MemberDebugHelper {
 
 impl MemberDebugHelper {
     #[inline]
-    pub unsafe fn uncompress(m: *mut MemberBase<CompressedPointer>) -> *mut rt::c_void {
-        MemberBase::get_raw(m) as *mut rt::c_void
-    }
+    pub unsafe fn uncompress(m: Ptr<MemberBase<CompressedPointer>>) -> Ptr<rt::c_void> { m.get_raw() }
 }
 
 #[cfg(not(any(
@@ -72,9 +71,9 @@ impl MemberDebugHelper {
 )))]
 #[unsafe(export_name = "_cppgc_internal_Uncompress_Member")]
 pub unsafe extern "C" fn _cppgc_internal_uncompress_member_c(p0: *mut rt::c_void) -> *mut rt::c_void {
-    _cppgc_internal_uncompress_member(p0)
+    _cppgc_internal_uncompress_member(Ptr::new(p0)).raw()
 }
 
-pub unsafe fn _cppgc_internal_uncompress_member(m: *mut rt::c_void) -> *mut rt::c_void {
-    MemberDebugHelper::uncompress(m as *mut MemberBase<CompressedPointer>)
+pub unsafe fn _cppgc_internal_uncompress_member(m: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+    MemberDebugHelper::uncompress(m.cast())
 }

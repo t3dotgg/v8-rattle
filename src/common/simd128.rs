@@ -7,12 +7,13 @@
 use crate::include::v8_maybe::New;
 use crate::lib::array::{array, eq};
 use crate::src::base::macros::bit_cast;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "unittests")]
 use crate::lib::absl::strings::str_format::str_format_with_arg;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::src::common::simd128::absl_stringify;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::absl::strings::internal::str_format::arg::AbslStringify;
+use crate::lib::absl::strings::internal::str_format::arg::AbslStringifyWithValue;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate;
 #[cfg(not(feature = "libv8.so"))]
@@ -34,65 +35,55 @@ impl Simd128 {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_val(val: array<f32, 4>) -> Self { Self { val: bit_cast(&raw const val) } }
+    pub unsafe fn with_val(val: array<f32, 4>) -> Self { Self { val: bit_cast(val.p()) } }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_val_i32(val: array<i32, 4>) -> Self { Self { val: bit_cast(&raw const val) } }
+    pub unsafe fn with_val_i32(val: array<i32, 4>) -> Self { Self { val: bit_cast(val.p()) } }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn with_val_i16(val: array<i16, 8>) -> Self { Self { val: bit_cast(&raw const val) } }
+    pub unsafe fn with_val_i16(val: array<i16, 8>) -> Self { Self { val: bit_cast(val.p()) } }
 
     #[inline]
-    pub unsafe fn with_val_i8(val: array<i8, 16>) -> Self { Self { val: bit_cast(&raw const val) } }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn to_f32x4(this: *const Self) -> array<f32, 4> { bit_cast(&raw const (*this).val) }
+    pub unsafe fn with_val_i8(val: array<i8, 16>) -> Self { Self { val: bit_cast(val.p()) } }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn to_f64x2(this: *const Self) -> array<f64, 2> { bit_cast(&raw const (*this).val) }
+    pub unsafe fn to_f32x4(&self) -> array<f32, 4> { bit_cast(self.val.p()) }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn to_i16x8(this: *const Self) -> array<i16, 8> { bit_cast(&raw const (*this).val) }
+    pub unsafe fn to_f64x2(&self) -> array<f64, 2> { bit_cast(self.val.p()) }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn to_i16x8(&self) -> array<i16, 8> { bit_cast(self.val.p()) }
 
     #[inline]
-    pub unsafe fn to_i32x4(this: *const Self) -> array<i32, 4> { bit_cast(&raw const (*this).val) }
+    pub unsafe fn to_i32x4(&self) -> array<i32, 4> { bit_cast(self.val.p()) }
 
     #[inline]
-    pub unsafe fn to_i64x2(this: *const Self) -> array<isize, 2> { bit_cast(&raw const (*this).val) }
+    pub unsafe fn to_i64x2(&self) -> array<isize, 2> { bit_cast(self.val.p()) }
 
     #[inline]
-    pub unsafe fn to_i8x16(this: *const Self) -> array<i8, 16> { bit_cast(&raw const (*this).val) }
+    pub unsafe fn to_i8x16(&self) -> array<i8, 16> { bit_cast(self.val.p()) }
 
     #[inline]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
-        eq(&raw const (*this).val, &raw const (*other).val)
-    }
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool { eq(self.val.p(), other.val.p()) }
 
     #[inline]
-    pub unsafe fn bytes(this: *const Self) -> *const u8 { array::data(&raw const (*this).val) }
+    pub unsafe fn bytes(&self) -> Ptr<u8> { self.val.data() }
 }
 
 rt::forward!(Simd128 as New: new() -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut FormatSink as AbslStringify<Simd128>: absl_stringify(sink: Self, value: Simd128) = absl_stringify);
+rt::forward!(Ptr<FormatSink> as AbslStringifyWithValue<Simd128>: absl_stringify(sink: Self, value: Simd128) = absl_stringify);
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn print_simd128(os: *mut ostream, simd: *const Simd128) -> *mut ostream {
-    let mut t = rt::room!(FormatSpecTemplate<{ format_conversion_char_set::V }>);
-    rt::temp!(t_2, string);
-    str_format_with_arg::<_, { format_conversion_char_set::V }, _>(
-        t_2.p(),
-        {
-            t = FormatSpecTemplate::<{ format_conversion_char_set::V }>::new(c"%v".as_ptr());
-            &raw const t
-        },
-        simd,
-    );
-    print_string(os, t_2.live())
+pub unsafe fn print_simd128(os: Ptr<ostream>, simd: Ptr<Simd128>) -> Ptr<ostream> {
+    let mut t = FormatSpecTemplate::<{ format_conversion_char_set::V }>::new(c"%v".p());
+    rt::object!(string, t_2 = str_format_with_arg::<Simd128, { format_conversion_char_set::V }>(t.p(), simd));
+    print_string(os, t_2)
 }

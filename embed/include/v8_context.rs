@@ -11,12 +11,12 @@ use super::*;
 #[derive(Clone, Copy)]
 pub struct DeepFreezeDelegateVtable {
     pub freeze_embedder_object_and_get_children:
-        unsafe extern "C" fn(*mut DeepFreezeDelegate, usize, *mut LocalVector<Object>) -> bool,
+        unsafe extern "C" fn(*mut DeepFreezeDelegate, u64, *mut LocalVector<Object>) -> bool,
 }
 
 unsafe extern "C" fn deep_freeze_delegate_vtable_freeze_embedder_object_and_get_children(
     p0: *mut DeepFreezeDelegate,
-    p1: usize,
+    p1: u64,
     p2: *mut LocalVector<Object>,
 ) -> bool {
     rt::pure_virtual()

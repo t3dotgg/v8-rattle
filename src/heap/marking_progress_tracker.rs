@@ -4,10 +4,11 @@
 //
 // From src/heap/marking-progress-tracker.h
 
-use crate::lib::atomic::{
-    AtomicBaseTrue, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic,
-};
+use crate::lib::atomic::{MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED, __atomic_base, atomic};
 use crate::src::common::globals::MAX_REGULAR_HEAP_OBJECT_SIZE;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// The MarkingProgressTracker allows for keeping track of the bytes processed of
 /// a single object. It splits marking of large arrays into chunks so that the
@@ -26,7 +27,7 @@ use crate::src::common::globals::MAX_REGULAR_HEAP_OBJECT_SIZE;
 #[derive(Clone, Copy)]
 pub struct MarkingProgressTracker {
     pub overall_chunks: usize,
-    pub current_chunk: atomic<usize, AtomicBaseTrue<usize>>,
+    pub current_chunk: atomic<usize, __atomic_base<usize>>,
 }
 
 impl MarkingProgressTracker {
@@ -36,37 +37,32 @@ impl MarkingProgressTracker {
     pub const CHUNK_SIZE: usize = MAX_REGULAR_HEAP_OBJECT_SIZE as usize;
 
     #[inline]
-    pub unsafe fn enable(this: *mut Self, size: usize) {
-        rt::dcheck!(!Self::is_enabled(this));
-        (*this).overall_chunks = size.wrapping_add(Self::CHUNK_SIZE).wrapping_sub(1) / Self::CHUNK_SIZE;
-        atomic::assign(&raw mut (*this).current_chunk, 0);
+    pub unsafe fn enable(&self, size: usize) {
+        rt::dcheck!(!self.is_enabled());
+        self.m().overall_chunks = size.wrapping_add(Self::CHUNK_SIZE).wrapping_sub(1) / Self::CHUNK_SIZE;
+        self.current_chunk.assign(0);
     }
 
     #[inline]
-    pub unsafe fn is_enabled(this: *const Self) -> bool { (*this).overall_chunks != 0 }
+    pub unsafe fn is_enabled(&self) -> bool { self.overall_chunks != 0 }
 
     #[inline]
-    pub unsafe fn get_next_chunk_to_mark(this: *mut Self) -> usize {
-        let new_chunk = AtomicBaseTrue::fetch_add(&raw mut (*this).current_chunk.base, 1, MEMORY_ORDER_ACQ_REL);
-        rt::dcheck!(new_chunk < (*this).overall_chunks);
+    pub unsafe fn get_next_chunk_to_mark(&self) -> usize {
+        let new_chunk = self.current_chunk.fetch_add(1, MEMORY_ORDER_ACQ_REL);
+        rt::dcheck!(new_chunk < self.overall_chunks);
         new_chunk
     }
 
     #[inline]
-    pub unsafe fn total_number_of_chunks(this: *const Self) -> usize { (*this).overall_chunks }
+    pub unsafe fn total_number_of_chunks(&self) -> usize { self.overall_chunks }
 
     #[inline]
-    pub unsafe fn reset_if_enabled(this: *mut Self) {
-        if Self::is_enabled(this) {
-            atomic::assign(&raw mut (*this).current_chunk, 0);
+    pub unsafe fn reset_if_enabled(&self) {
+        if self.is_enabled() {
+            self.current_chunk.assign(0);
         }
     }
 
     #[inline]
-    pub unsafe fn get_current_chunk_for_testing(this: *const Self) -> usize {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const (*this).current_chunk.base.base,
-            MEMORY_ORDER_RELAXED,
-        )
-    }
+    pub unsafe fn get_current_chunk_for_testing(&self) -> usize { self.current_chunk.load(MEMORY_ORDER_RELAXED) }
 }

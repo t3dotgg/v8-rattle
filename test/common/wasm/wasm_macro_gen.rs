@@ -14,6 +14,7 @@ use crate::src::wasm::wasm_opcodes::{
     EXPR_I32_STORE_MEM16, EXPR_I32_STORE_MEM8, EXPR_I64_LOAD_MEM, EXPR_I64_STORE_MEM, EXPR_S128_LOAD_MEM,
     EXPR_S128_STORE_MEM, WasmOpcode,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
 // DCHECK_EQ(static_cast<uint8_t>(x), x);
@@ -24,7 +25,7 @@ pub unsafe fn to_byte_value_type_code(type_code: ValueTypeCode) -> u8 { type_cod
 
 #[inline]
 // DCHECK_EQ(static_cast<uint8_t>(type_index.index), type_index.index);
-pub unsafe fn to_byte_module_type_index(type_index: ModuleTypeIndex) -> u8 { type_index.base.index as u8 }
+pub unsafe fn to_byte_module_type_index(type_index: ModuleTypeIndex) -> u8 { type_index.index as u8 }
 
 macro_rules! sig_index {
     () => {
@@ -115,7 +116,7 @@ pub(crate) use u32v_1_4;
 
 macro_rules! wasm_heap_type {
     ($heap_type:expr) => {
-        (crate::src::wasm::value_type::HeapType::code(&raw const $heap_type) & 0x7f) as u8 as i32
+        ($heap_type.code() & 0x7f) as u8 as i32
     };
 }
 pub(crate) use wasm_heap_type;
@@ -187,13 +188,6 @@ pub unsafe fn load_store_opcode_of(type_: MachineType, store: bool) -> WasmOpcod
 pub unsafe fn extract_prefixed_opcode_bytes(opcode: WasmOpcode) -> u16 {
     (if opcode as i32 > 0xffff { (opcode & 0x0fff) as i32 } else { (opcode & 0xff) as i32 }) as u16
 }
-
-macro_rules! lane {
-    ($ptr:expr, $index:expr) => {
-        *crate::lib::array::array::index_mut($ptr, $index)
-    };
-}
-pub(crate) use lane;
 
 // wasm_gc type definitions.
 macro_rules! field_count {

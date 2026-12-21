@@ -14,6 +14,7 @@ use crate::lib::third_party::icu::source::i18n::unicode::timezone::TimeZone;
 use crate::lib::third_party::icu::source::i18n::unicode::tzrule::{AnnualTimeZoneRule, InitialTimeZoneRule, TimeZoneRule};
 use crate::lib::third_party::icu::source::i18n::unicode::tztrans::TimeZoneTransition;
 use crate::lib::third_party::icu::source::i18n::unicode::ucal::UTimeZoneLocalOption;
+use rt::{Place as _, Ptr, Text as _};
 
 /// <code>BasicTimeZone</code> is an abstract class extending <code>TimeZone</code>.
 /// This class provides some additional methods to access time zone transitions and rules.
@@ -24,6 +25,8 @@ use crate::lib::third_party::icu::source::i18n::unicode::ucal::UTimeZoneLocalOpt
 pub struct BasicTimeZone {
     pub base: TimeZone,
 }
+
+rt::derives!(BasicTimeZone, base: TimeZone);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -50,17 +53,17 @@ pub struct BasicTimeZoneVtable {
     pub count_transition_rules: unsafe extern "C" fn(*const BasicTimeZone, *mut UErrorCode) -> i32,
     pub get_time_zone_rules: unsafe extern "C" fn(
         *const BasicTimeZone,
-        *mut *const InitialTimeZoneRule,
-        *mut *const TimeZoneRule,
+        *mut Ptr<InitialTimeZoneRule>,
+        *mut Ptr<TimeZoneRule>,
         *mut i32,
         *mut UErrorCode,
     ),
     pub get_simple_rules_near: unsafe extern "C" fn(
         *const BasicTimeZone,
         f64,
-        *mut *mut InitialTimeZoneRule,
-        *mut *mut AnnualTimeZoneRule,
-        *mut *mut AnnualTimeZoneRule,
+        *mut Ptr<InitialTimeZoneRule>,
+        *mut Ptr<AnnualTimeZoneRule>,
+        *mut Ptr<AnnualTimeZoneRule>,
         *mut UErrorCode,
     ),
     pub get_offset_from_local: unsafe extern "C" fn(

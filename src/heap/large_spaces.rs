@@ -7,35 +7,33 @@
 use std::ptr;
 use crate::include::v8_callbacks::GC_CALLBACK_SCHEDULE_IDLE_GARBAGE_COLLECTION;
 use crate::lib::algorithm::max;
-use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic};
-use crate::lib::functional::function_3;
-use crate::lib::memory::{ConstructWithHeap, Delete, default_delete, unique_ptr};
-use crate::lib::optional::optional;
+use crate::lib::atomic::{MEMORY_ORDER_SEQ_CST, __atomic_base, atomic};
+use crate::lib::functional::function_2;
+use crate::lib::memory::{default_delete, unique_ptr};
+use crate::lib::optional::optional_2;
 use crate::src::base::macros::round_up_usize;
 use crate::src::base::platform::mutex::{MutexGuard, RecursiveMutex, RecursiveMutexGuard};
 use crate::src::base::strong_alias::ClearFreedMemoryMode;
-use crate::src::common::globals::{AccessMode, AllocationHint, AllocationSpace, AllocationType, Executability};
-use crate::src::execution::isolate::Isolate;
+use crate::src::common::globals::{AllocationHint, AllocationSpace, Executability};
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::heap::allocation_observer::{AllocationCounter, AllocationObserver};
 use crate::src::heap::allocation_result::{AllocationOrigin, AllocationResult};
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::base_space::BaseSpace;
-use crate::src::heap::heap::{Begin, End, Heap, OldGenerationExpansionNotificationOrigin};
-use crate::src::heap::incremental_marking::IncrementalMarking;
+use crate::src::heap::heap::{Heap, OldGenerationExpansionNotificationOrigin};
 use crate::src::heap::large_page::LargePage;
 use crate::src::heap::list::List;
 use crate::src::heap::local_heap::LocalHeap;
-use crate::src::heap::marking_state::{MarkingState, MarkingStateBase};
 use crate::src::heap::memory_allocator::{MemoryAllocator, MemoryAllocatorFreeMode};
 use crate::src::heap::memory_chunk::{MemoryChunk, MemoryChunkFlag};
 use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::normal_page::NormalPage;
-use crate::src::heap::spaces::{ConstLargePageIterator, LargePageIterator, ObjectIterator, Space};
+use crate::src::heap::spaces::{ConstLargePageIterator, ObjectIterator, Space};
 use crate::src::logging::log::log;
-use crate::src::objects::heap_object::{HeapObject, is_free_space_or_filler};
+use crate::src::objects::heap_object::is_free_space_or_filler;
 use crate::src::objects::tagged::TaggedHeapObject;
 use crate::src::utils::allocation::Malloced;
+use rt::{Place as _, Ptr, Text as _};
 
 // -----------------------------------------------------------------------------
 // Large objects ( > MAX_REGULAR_HEAP_OBJECT_SIZE ) are allocated and managed by
@@ -46,11 +44,11 @@ use crate::src::utils::allocation::Malloced;
 pub struct LargeObjectSpace {
     pub base: Space,
     /// allocated bytes
-    pub size: atomic<usize, AtomicBaseTrue<usize>>,
+    pub size: atomic<usize, __atomic_base<usize>>,
     /// number of chunks
     pub page_count: i32,
     /// size of objects
-    pub objects_size: atomic<usize, AtomicBaseTrue<usize>>,
+    pub objects_size: atomic<usize, __atomic_base<usize>>,
     /// The mutex has to be recursive because profiler tick might happen while
     /// holding this lock, then the profiler will try to iterate the call stack
     /// which might end up calling CodeLargeObjectSpace::FindPage() and thus
@@ -59,66 +57,56 @@ pub struct LargeObjectSpace {
     pub allocation_counter: AllocationCounter,
 }
 
+rt::derives!(LargeObjectSpace, base: Space);
+
 impl LargeObjectSpace {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(LARGE_OBJECT_SPACE_VTABLE);
-        Self::tear_down(this);
-        AllocationCounter::destroy(&raw mut (*this).allocation_counter);
-        RecursiveMutex::destroy(&raw mut (*this).allocation_mutex);
-        Space::destroy(this as *mut Space);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(LARGE_OBJECT_SPACE_VTABLE));
+        self.tear_down();
+        self.allocation_counter.destroy();
+        self.allocation_mutex.destroy();
+        Space::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*this).size.base.base)
-    }
+    pub unsafe fn size(&self) -> usize { self.size.to_value() }
 
     #[inline]
-    pub unsafe fn size_of_objects(this: *const Self) -> usize {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*this).objects_size.base.base)
-    }
+    pub unsafe fn size_of_objects(&self) -> usize { self.objects_size.to_value() }
 
     #[inline]
-    pub unsafe fn page_count(this: *const Self) -> i32 { (*this).page_count }
+    pub unsafe fn page_count(&self) -> i32 { self.page_count }
 
     /// Checks whether the space is empty.
     #[inline]
-    pub unsafe fn is_empty(this: *const Self) -> bool { Self::first_page(this).is_null() }
+    pub unsafe fn is_empty(&self) -> bool { self.first_page().is_null() }
 
     #[inline(always)]
-    pub unsafe fn dyn_add_page(this: *mut Self, page: *mut LargePage, object_size: usize) {
-        ((**(this as *const *const LargeObjectSpaceVtable)).add_page)(this, page, object_size)
+    pub unsafe fn dyn_add_page(&self, page: Ptr<LargePage>, object_size: usize) {
+        ((*self.p().cast::<Ptr<LargeObjectSpaceVtable>>()).add_page)(self.p().raw(), page.raw(), object_size)
     }
 
     #[inline]
-    pub unsafe fn first_page_mut(this: *mut Self) -> *mut LargePage {
-        List::front_mut(&raw mut (*this).base.memory_chunk_list) as *mut LargePage
-    }
+    pub unsafe fn first_page_mut(&self) -> Ptr<LargePage> { self.memory_chunk_list.front_mut().cast() }
 
     #[inline]
-    pub unsafe fn first_page(this: *const Self) -> *const LargePage {
-        List::<MutablePage>::front(&raw const (*this).base.memory_chunk_list) as *const LargePage
-    }
+    pub unsafe fn first_page(&self) -> Ptr<LargePage> { self.memory_chunk_list.front().cast() }
 
     #[inline]
-    pub unsafe fn begin_mut(this: *mut Self) -> LargePageIterator { LargePageIterator::new(Self::first_page_mut(this)) }
+    pub unsafe fn begin_mut(&self) -> ConstLargePageIterator { ConstLargePageIterator::new(self.first_page_mut()) }
 
     #[inline]
-    pub unsafe fn end_mut(this: *mut Self) -> LargePageIterator { LargePageIterator::new(ptr::null_mut()) }
+    pub unsafe fn end_mut(&self) -> ConstLargePageIterator { ConstLargePageIterator::new(Ptr::null()) }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> ConstLargePageIterator {
-        ConstLargePageIterator::new(Self::first_page(this))
-    }
+    pub unsafe fn begin(&self) -> ConstLargePageIterator { ConstLargePageIterator::new(self.first_page()) }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> ConstLargePageIterator { ConstLargePageIterator::new(ptr::null()) }
+    pub unsafe fn end(&self) -> ConstLargePageIterator { ConstLargePageIterator::new(Ptr::null()) }
 
     #[inline]
-    pub unsafe fn set_objects_size(this: *mut Self, objects_size: usize) {
-        atomic::assign(&raw mut (*this).objects_size, objects_size);
-    }
+    pub unsafe fn set_objects_size(&self, objects_size: usize) { self.objects_size.assign(objects_size); }
 }
 
 #[repr(C)]
@@ -149,32 +137,47 @@ pub static LARGE_OBJECT_SPACE_VTABLE: rt::Const<(rt::VTable<LargeObjectSpaceVtab
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LargeObjectSpaceVtable {
-        committed_memory: |p0| unsafe { BaseSpace::committed_memory(p0 as *const BaseSpace) },
-        committed_physical_memory: LargeObjectSpace::committed_physical_memory,
-        size: LargeObjectSpace::size,
-        destroy: LargeObjectSpace::destroy,
+        committed_memory: |p0| unsafe { Ptr::new(p0 as *mut BaseSpace).committed_memory() },
+        committed_physical_memory: |p0| unsafe { (*p0).committed_physical_memory() },
+        size: |p0| unsafe { (*p0).size() },
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LargeObjectSpace::destroy(p0);
-            Malloced::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            Malloced::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        size_of_objects: LargeObjectSpace::size_of_objects,
-        available: LargeObjectSpace::available,
-        get_object_iterator: LargeObjectSpace::get_object_iterator,
-        first_page: LargeObjectSpace::first_page_mut,
-        last_page: |p0| unsafe { Space::last_page_mut(p0 as *mut Space) },
-        first_page_2: LargeObjectSpace::first_page,
-        last_page_2: |p0| unsafe { Space::last_page(p0 as *const Space) },
-        memory_chunk_list: |p0| unsafe { Space::memory_chunk_list(p0 as *mut Space) },
-        initialize_page: |p0, p1| unsafe { Space::initialize_page(p0 as *mut Space, p1) },
-        notify_black_area_created: |p0, p1| unsafe { Space::notify_black_area_created(p0 as *mut Space, p1) },
-        notify_black_area_destroyed: |p0, p1| unsafe { Space::notify_black_area_destroyed(p0 as *mut Space, p1) },
-        add_page: LargeObjectSpace::add_page,
-        remove_page: LargeObjectSpace::remove_page,
+        size_of_objects: |p0| unsafe { (*p0).size_of_objects() },
+        available: |p0| unsafe { (*p0).available() },
+        get_object_iterator: |p0, p1| unsafe { (*p0).get_object_iterator(Ptr::new(p1)) },
+        first_page: |p0| unsafe {
+            let p_ = (*p0).first_page_mut();
+            p_.raw()
+        },
+        last_page: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Space).last_page_mut();
+            p_.raw()
+        },
+        first_page_2: |p0| unsafe {
+            let p_ = (*p0).first_page();
+            p_.raw() as *const LargePage
+        },
+        last_page_2: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Space).last_page();
+            p_.raw() as *const MutablePage
+        },
+        memory_chunk_list: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Space).memory_chunk_list();
+            p_.raw()
+        },
+        initialize_page: |p0, p1| unsafe {
+            let p_ = Ptr::new(p0 as *mut Space).initialize_page(Ptr::new(p1));
+            p_.raw()
+        },
+        notify_black_area_created: |p0, p1| unsafe { Ptr::new(p0 as *mut Space).notify_black_area_created(p1) },
+        notify_black_area_destroyed: |p0, p1| unsafe { Ptr::new(p0 as *mut Space).notify_black_area_destroyed(p1) },
+        add_page: |p0, p1, p2| unsafe { (*p0).add_page(Ptr::new(p1), p2) },
+        remove_page: |p0, p1| unsafe { (*p0).remove_page(Ptr::new(p1)) },
     },
 },));
-
-rt::forward!(LargeObjectSpace as Begin<LargePage>: begin(this: *mut Self) -> LargePageIterator = Self::begin_mut);
-rt::forward!(LargeObjectSpace as End<LargePage>: end(this: *mut Self) -> LargePageIterator = Self::end_mut);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -182,15 +185,15 @@ pub struct OldLargeObjectSpace {
     pub base: LargeObjectSpace,
 }
 
+rt::derives!(OldLargeObjectSpace, base: LargeObjectSpace);
+
 impl OldLargeObjectSpace {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const OldLargeObjectSpaceVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<OldLargeObjectSpaceVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LargeObjectSpace::destroy(this as *mut LargeObjectSpace); }
+    pub unsafe fn destroy(&self) { LargeObjectSpace::destroy(self); }
 }
-
-rt::forward!(OldLargeObjectSpace as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -221,31 +224,49 @@ pub static OLD_LARGE_OBJECT_SPACE_VTABLE: rt::Const<(rt::VTable<OldLargeObjectSp
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: OldLargeObjectSpaceVtable {
-            committed_memory: |p0| unsafe { BaseSpace::committed_memory(p0 as *const BaseSpace) },
+            committed_memory: |p0| unsafe { Ptr::new(p0 as *mut BaseSpace).committed_memory() },
             committed_physical_memory: |p0| unsafe {
-                LargeObjectSpace::committed_physical_memory(p0 as *const LargeObjectSpace)
+                Ptr::new(p0 as *mut LargeObjectSpace).committed_physical_memory()
             },
-            size: |p0| unsafe { LargeObjectSpace::size(p0 as *const LargeObjectSpace) },
-            destroy: OldLargeObjectSpace::destroy,
+            size: |p0| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).size() },
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                OldLargeObjectSpace::destroy(p0);
-                Malloced::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                Malloced::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            size_of_objects: |p0| unsafe { LargeObjectSpace::size_of_objects(p0 as *const LargeObjectSpace) },
-            available: |p0| unsafe { LargeObjectSpace::available(p0 as *const LargeObjectSpace) },
+            size_of_objects: |p0| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).size_of_objects() },
+            available: |p0| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).available() },
             get_object_iterator: |p0, p1| unsafe {
-                LargeObjectSpace::get_object_iterator(p0 as *mut LargeObjectSpace, p1)
+                Ptr::new(p0 as *mut LargeObjectSpace).get_object_iterator(Ptr::new(p1))
             },
-            first_page: |p0| unsafe { LargeObjectSpace::first_page_mut(p0 as *mut LargeObjectSpace) },
-            last_page: |p0| unsafe { Space::last_page_mut(p0 as *mut Space) },
-            first_page_2: |p0| unsafe { LargeObjectSpace::first_page(p0 as *const LargeObjectSpace) },
-            last_page_2: |p0| unsafe { Space::last_page(p0 as *const Space) },
-            memory_chunk_list: |p0| unsafe { Space::memory_chunk_list(p0 as *mut Space) },
-            initialize_page: |p0, p1| unsafe { Space::initialize_page(p0 as *mut Space, p1) },
-            notify_black_area_created: |p0, p1| unsafe { Space::notify_black_area_created(p0 as *mut Space, p1) },
-            notify_black_area_destroyed: |p0, p1| unsafe { Space::notify_black_area_destroyed(p0 as *mut Space, p1) },
-            add_page: |p0, p1, p2| unsafe { LargeObjectSpace::add_page(p0 as *mut LargeObjectSpace, p1, p2) },
-            remove_page: |p0, p1| unsafe { LargeObjectSpace::remove_page(p0 as *mut LargeObjectSpace, p1) },
+            first_page: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut LargeObjectSpace).first_page_mut();
+                p_.raw()
+            },
+            last_page: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).last_page_mut();
+                p_.raw()
+            },
+            first_page_2: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut LargeObjectSpace).first_page();
+                p_.raw() as *const LargePage
+            },
+            last_page_2: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).last_page();
+                p_.raw() as *const MutablePage
+            },
+            memory_chunk_list: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).memory_chunk_list();
+                p_.raw()
+            },
+            initialize_page: |p0, p1| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).initialize_page(Ptr::new(p1));
+                p_.raw()
+            },
+            notify_black_area_created: |p0, p1| unsafe { Ptr::new(p0 as *mut Space).notify_black_area_created(p1) },
+            notify_black_area_destroyed: |p0, p1| unsafe { Ptr::new(p0 as *mut Space).notify_black_area_destroyed(p1) },
+            add_page: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).add_page(Ptr::new(p1), p2) },
+            remove_page: |p0, p1| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).remove_page(Ptr::new(p1)) },
         },
     },));
 
@@ -255,15 +276,15 @@ pub struct SharedLargeObjectSpace {
     pub base: OldLargeObjectSpace,
 }
 
+rt::derives!(SharedLargeObjectSpace, base: OldLargeObjectSpace);
+
 impl SharedLargeObjectSpace {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const SharedLargeObjectSpaceVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<SharedLargeObjectSpaceVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { OldLargeObjectSpace::destroy(this as *mut OldLargeObjectSpace); }
+    pub unsafe fn destroy(&self) { OldLargeObjectSpace::destroy(self); }
 }
-
-rt::forward!(SharedLargeObjectSpace as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -294,31 +315,49 @@ pub static SHARED_LARGE_OBJECT_SPACE_VTABLE: rt::Const<(rt::VTable<SharedLargeOb
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SharedLargeObjectSpaceVtable {
-            committed_memory: |p0| unsafe { BaseSpace::committed_memory(p0 as *const BaseSpace) },
+            committed_memory: |p0| unsafe { Ptr::new(p0 as *mut BaseSpace).committed_memory() },
             committed_physical_memory: |p0| unsafe {
-                LargeObjectSpace::committed_physical_memory(p0 as *const LargeObjectSpace)
+                Ptr::new(p0 as *mut LargeObjectSpace).committed_physical_memory()
             },
-            size: |p0| unsafe { LargeObjectSpace::size(p0 as *const LargeObjectSpace) },
-            destroy: SharedLargeObjectSpace::destroy,
+            size: |p0| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).size() },
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SharedLargeObjectSpace::destroy(p0);
-                Malloced::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                Malloced::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            size_of_objects: |p0| unsafe { LargeObjectSpace::size_of_objects(p0 as *const LargeObjectSpace) },
-            available: |p0| unsafe { LargeObjectSpace::available(p0 as *const LargeObjectSpace) },
+            size_of_objects: |p0| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).size_of_objects() },
+            available: |p0| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).available() },
             get_object_iterator: |p0, p1| unsafe {
-                LargeObjectSpace::get_object_iterator(p0 as *mut LargeObjectSpace, p1)
+                Ptr::new(p0 as *mut LargeObjectSpace).get_object_iterator(Ptr::new(p1))
             },
-            first_page: |p0| unsafe { LargeObjectSpace::first_page_mut(p0 as *mut LargeObjectSpace) },
-            last_page: |p0| unsafe { Space::last_page_mut(p0 as *mut Space) },
-            first_page_2: |p0| unsafe { LargeObjectSpace::first_page(p0 as *const LargeObjectSpace) },
-            last_page_2: |p0| unsafe { Space::last_page(p0 as *const Space) },
-            memory_chunk_list: |p0| unsafe { Space::memory_chunk_list(p0 as *mut Space) },
-            initialize_page: |p0, p1| unsafe { Space::initialize_page(p0 as *mut Space, p1) },
-            notify_black_area_created: |p0, p1| unsafe { Space::notify_black_area_created(p0 as *mut Space, p1) },
-            notify_black_area_destroyed: |p0, p1| unsafe { Space::notify_black_area_destroyed(p0 as *mut Space, p1) },
-            add_page: |p0, p1, p2| unsafe { LargeObjectSpace::add_page(p0 as *mut LargeObjectSpace, p1, p2) },
-            remove_page: |p0, p1| unsafe { LargeObjectSpace::remove_page(p0 as *mut LargeObjectSpace, p1) },
+            first_page: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut LargeObjectSpace).first_page_mut();
+                p_.raw()
+            },
+            last_page: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).last_page_mut();
+                p_.raw()
+            },
+            first_page_2: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut LargeObjectSpace).first_page();
+                p_.raw() as *const LargePage
+            },
+            last_page_2: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).last_page();
+                p_.raw() as *const MutablePage
+            },
+            memory_chunk_list: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).memory_chunk_list();
+                p_.raw()
+            },
+            initialize_page: |p0, p1| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).initialize_page(Ptr::new(p1));
+                p_.raw()
+            },
+            notify_black_area_created: |p0, p1| unsafe { Ptr::new(p0 as *mut Space).notify_black_area_created(p1) },
+            notify_black_area_destroyed: |p0, p1| unsafe { Ptr::new(p0 as *mut Space).notify_black_area_destroyed(p1) },
+            add_page: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).add_page(Ptr::new(p1), p2) },
+            remove_page: |p0, p1| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).remove_page(Ptr::new(p1)) },
         },
     },));
 
@@ -329,15 +368,15 @@ pub struct TrustedLargeObjectSpace {
     pub base: OldLargeObjectSpace,
 }
 
+rt::derives!(TrustedLargeObjectSpace, base: OldLargeObjectSpace);
+
 impl TrustedLargeObjectSpace {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TrustedLargeObjectSpaceVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<TrustedLargeObjectSpaceVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { OldLargeObjectSpace::destroy(this as *mut OldLargeObjectSpace); }
+    pub unsafe fn destroy(&self) { OldLargeObjectSpace::destroy(self); }
 }
-
-rt::forward!(TrustedLargeObjectSpace as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -370,31 +409,49 @@ pub static TRUSTED_LARGE_OBJECT_SPACE_VTABLE: rt::Const<(rt::VTable<TrustedLarge
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TrustedLargeObjectSpaceVtable {
-            committed_memory: |p0| unsafe { BaseSpace::committed_memory(p0 as *const BaseSpace) },
+            committed_memory: |p0| unsafe { Ptr::new(p0 as *mut BaseSpace).committed_memory() },
             committed_physical_memory: |p0| unsafe {
-                LargeObjectSpace::committed_physical_memory(p0 as *const LargeObjectSpace)
+                Ptr::new(p0 as *mut LargeObjectSpace).committed_physical_memory()
             },
-            size: |p0| unsafe { LargeObjectSpace::size(p0 as *const LargeObjectSpace) },
-            destroy: TrustedLargeObjectSpace::destroy,
+            size: |p0| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).size() },
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TrustedLargeObjectSpace::destroy(p0);
-                Malloced::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                Malloced::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            size_of_objects: |p0| unsafe { LargeObjectSpace::size_of_objects(p0 as *const LargeObjectSpace) },
-            available: |p0| unsafe { LargeObjectSpace::available(p0 as *const LargeObjectSpace) },
+            size_of_objects: |p0| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).size_of_objects() },
+            available: |p0| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).available() },
             get_object_iterator: |p0, p1| unsafe {
-                LargeObjectSpace::get_object_iterator(p0 as *mut LargeObjectSpace, p1)
+                Ptr::new(p0 as *mut LargeObjectSpace).get_object_iterator(Ptr::new(p1))
             },
-            first_page: |p0| unsafe { LargeObjectSpace::first_page_mut(p0 as *mut LargeObjectSpace) },
-            last_page: |p0| unsafe { Space::last_page_mut(p0 as *mut Space) },
-            first_page_2: |p0| unsafe { LargeObjectSpace::first_page(p0 as *const LargeObjectSpace) },
-            last_page_2: |p0| unsafe { Space::last_page(p0 as *const Space) },
-            memory_chunk_list: |p0| unsafe { Space::memory_chunk_list(p0 as *mut Space) },
-            initialize_page: |p0, p1| unsafe { Space::initialize_page(p0 as *mut Space, p1) },
-            notify_black_area_created: |p0, p1| unsafe { Space::notify_black_area_created(p0 as *mut Space, p1) },
-            notify_black_area_destroyed: |p0, p1| unsafe { Space::notify_black_area_destroyed(p0 as *mut Space, p1) },
-            add_page: |p0, p1, p2| unsafe { LargeObjectSpace::add_page(p0 as *mut LargeObjectSpace, p1, p2) },
-            remove_page: |p0, p1| unsafe { LargeObjectSpace::remove_page(p0 as *mut LargeObjectSpace, p1) },
+            first_page: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut LargeObjectSpace).first_page_mut();
+                p_.raw()
+            },
+            last_page: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).last_page_mut();
+                p_.raw()
+            },
+            first_page_2: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut LargeObjectSpace).first_page();
+                p_.raw() as *const LargePage
+            },
+            last_page_2: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).last_page();
+                p_.raw() as *const MutablePage
+            },
+            memory_chunk_list: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).memory_chunk_list();
+                p_.raw()
+            },
+            initialize_page: |p0, p1| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).initialize_page(Ptr::new(p1));
+                p_.raw()
+            },
+            notify_black_area_created: |p0, p1| unsafe { Ptr::new(p0 as *mut Space).notify_black_area_created(p1) },
+            notify_black_area_destroyed: |p0, p1| unsafe { Ptr::new(p0 as *mut Space).notify_black_area_destroyed(p1) },
+            add_page: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).add_page(Ptr::new(p1), p2) },
+            remove_page: |p0, p1| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).remove_page(Ptr::new(p1)) },
         },
     },));
 
@@ -405,17 +462,17 @@ pub struct SharedTrustedLargeObjectSpace {
     pub base: OldLargeObjectSpace,
 }
 
+rt::derives!(SharedTrustedLargeObjectSpace, base: OldLargeObjectSpace);
+
 impl SharedTrustedLargeObjectSpace {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) {
-        ((**(this as *const *const SharedTrustedLargeObjectSpaceVtable)).delete)(this)
+    pub unsafe fn delete(&self) {
+        ((*self.p().cast::<Ptr<SharedTrustedLargeObjectSpaceVtable>>()).delete)(self.p().raw())
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { OldLargeObjectSpace::destroy(this as *mut OldLargeObjectSpace); }
+    pub unsafe fn destroy(&self) { OldLargeObjectSpace::destroy(self); }
 }
-
-rt::forward!(SharedTrustedLargeObjectSpace as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -448,31 +505,49 @@ pub static SHARED_TRUSTED_LARGE_OBJECT_SPACE_VTABLE: rt::Const<(rt::VTable<Share
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SharedTrustedLargeObjectSpaceVtable {
-            committed_memory: |p0| unsafe { BaseSpace::committed_memory(p0 as *const BaseSpace) },
+            committed_memory: |p0| unsafe { Ptr::new(p0 as *mut BaseSpace).committed_memory() },
             committed_physical_memory: |p0| unsafe {
-                LargeObjectSpace::committed_physical_memory(p0 as *const LargeObjectSpace)
+                Ptr::new(p0 as *mut LargeObjectSpace).committed_physical_memory()
             },
-            size: |p0| unsafe { LargeObjectSpace::size(p0 as *const LargeObjectSpace) },
-            destroy: SharedTrustedLargeObjectSpace::destroy,
+            size: |p0| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).size() },
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SharedTrustedLargeObjectSpace::destroy(p0);
-                Malloced::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                Malloced::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            size_of_objects: |p0| unsafe { LargeObjectSpace::size_of_objects(p0 as *const LargeObjectSpace) },
-            available: |p0| unsafe { LargeObjectSpace::available(p0 as *const LargeObjectSpace) },
+            size_of_objects: |p0| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).size_of_objects() },
+            available: |p0| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).available() },
             get_object_iterator: |p0, p1| unsafe {
-                LargeObjectSpace::get_object_iterator(p0 as *mut LargeObjectSpace, p1)
+                Ptr::new(p0 as *mut LargeObjectSpace).get_object_iterator(Ptr::new(p1))
             },
-            first_page: |p0| unsafe { LargeObjectSpace::first_page_mut(p0 as *mut LargeObjectSpace) },
-            last_page: |p0| unsafe { Space::last_page_mut(p0 as *mut Space) },
-            first_page_2: |p0| unsafe { LargeObjectSpace::first_page(p0 as *const LargeObjectSpace) },
-            last_page_2: |p0| unsafe { Space::last_page(p0 as *const Space) },
-            memory_chunk_list: |p0| unsafe { Space::memory_chunk_list(p0 as *mut Space) },
-            initialize_page: |p0, p1| unsafe { Space::initialize_page(p0 as *mut Space, p1) },
-            notify_black_area_created: |p0, p1| unsafe { Space::notify_black_area_created(p0 as *mut Space, p1) },
-            notify_black_area_destroyed: |p0, p1| unsafe { Space::notify_black_area_destroyed(p0 as *mut Space, p1) },
-            add_page: |p0, p1, p2| unsafe { LargeObjectSpace::add_page(p0 as *mut LargeObjectSpace, p1, p2) },
-            remove_page: |p0, p1| unsafe { LargeObjectSpace::remove_page(p0 as *mut LargeObjectSpace, p1) },
+            first_page: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut LargeObjectSpace).first_page_mut();
+                p_.raw()
+            },
+            last_page: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).last_page_mut();
+                p_.raw()
+            },
+            first_page_2: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut LargeObjectSpace).first_page();
+                p_.raw() as *const LargePage
+            },
+            last_page_2: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).last_page();
+                p_.raw() as *const MutablePage
+            },
+            memory_chunk_list: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).memory_chunk_list();
+                p_.raw()
+            },
+            initialize_page: |p0, p1| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).initialize_page(Ptr::new(p1));
+                p_.raw()
+            },
+            notify_black_area_created: |p0, p1| unsafe { Ptr::new(p0 as *mut Space).notify_black_area_created(p1) },
+            notify_black_area_destroyed: |p0, p1| unsafe { Ptr::new(p0 as *mut Space).notify_black_area_destroyed(p1) },
+            add_page: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).add_page(Ptr::new(p1), p2) },
+            remove_page: |p0, p1| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).remove_page(Ptr::new(p1)) },
         },
     },));
 
@@ -483,15 +558,15 @@ pub struct NewLargeObjectSpace {
     pub capacity: usize,
 }
 
+rt::derives!(NewLargeObjectSpace, base: LargeObjectSpace);
+
 impl NewLargeObjectSpace {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const NewLargeObjectSpaceVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<NewLargeObjectSpaceVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LargeObjectSpace::destroy(this as *mut LargeObjectSpace); }
+    pub unsafe fn destroy(&self) { LargeObjectSpace::destroy(self); }
 }
-
-rt::forward!(NewLargeObjectSpace as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -522,31 +597,49 @@ pub static NEW_LARGE_OBJECT_SPACE_VTABLE: rt::Const<(rt::VTable<NewLargeObjectSp
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: NewLargeObjectSpaceVtable {
-            committed_memory: |p0| unsafe { BaseSpace::committed_memory(p0 as *const BaseSpace) },
+            committed_memory: |p0| unsafe { Ptr::new(p0 as *mut BaseSpace).committed_memory() },
             committed_physical_memory: |p0| unsafe {
-                LargeObjectSpace::committed_physical_memory(p0 as *const LargeObjectSpace)
+                Ptr::new(p0 as *mut LargeObjectSpace).committed_physical_memory()
             },
-            size: |p0| unsafe { LargeObjectSpace::size(p0 as *const LargeObjectSpace) },
-            destroy: NewLargeObjectSpace::destroy,
+            size: |p0| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).size() },
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                NewLargeObjectSpace::destroy(p0);
-                Malloced::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                Malloced::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            size_of_objects: |p0| unsafe { LargeObjectSpace::size_of_objects(p0 as *const LargeObjectSpace) },
-            available: NewLargeObjectSpace::available,
+            size_of_objects: |p0| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).size_of_objects() },
+            available: |p0| unsafe { (*p0).available() },
             get_object_iterator: |p0, p1| unsafe {
-                LargeObjectSpace::get_object_iterator(p0 as *mut LargeObjectSpace, p1)
+                Ptr::new(p0 as *mut LargeObjectSpace).get_object_iterator(Ptr::new(p1))
             },
-            first_page: |p0| unsafe { LargeObjectSpace::first_page_mut(p0 as *mut LargeObjectSpace) },
-            last_page: |p0| unsafe { Space::last_page_mut(p0 as *mut Space) },
-            first_page_2: |p0| unsafe { LargeObjectSpace::first_page(p0 as *const LargeObjectSpace) },
-            last_page_2: |p0| unsafe { Space::last_page(p0 as *const Space) },
-            memory_chunk_list: |p0| unsafe { Space::memory_chunk_list(p0 as *mut Space) },
-            initialize_page: |p0, p1| unsafe { Space::initialize_page(p0 as *mut Space, p1) },
-            notify_black_area_created: |p0, p1| unsafe { Space::notify_black_area_created(p0 as *mut Space, p1) },
-            notify_black_area_destroyed: |p0, p1| unsafe { Space::notify_black_area_destroyed(p0 as *mut Space, p1) },
-            add_page: |p0, p1, p2| unsafe { LargeObjectSpace::add_page(p0 as *mut LargeObjectSpace, p1, p2) },
-            remove_page: |p0, p1| unsafe { LargeObjectSpace::remove_page(p0 as *mut LargeObjectSpace, p1) },
+            first_page: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut LargeObjectSpace).first_page_mut();
+                p_.raw()
+            },
+            last_page: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).last_page_mut();
+                p_.raw()
+            },
+            first_page_2: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut LargeObjectSpace).first_page();
+                p_.raw() as *const LargePage
+            },
+            last_page_2: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).last_page();
+                p_.raw() as *const MutablePage
+            },
+            memory_chunk_list: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).memory_chunk_list();
+                p_.raw()
+            },
+            initialize_page: |p0, p1| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).initialize_page(Ptr::new(p1));
+                p_.raw()
+            },
+            notify_black_area_created: |p0, p1| unsafe { Ptr::new(p0 as *mut Space).notify_black_area_created(p1) },
+            notify_black_area_destroyed: |p0, p1| unsafe { Ptr::new(p0 as *mut Space).notify_black_area_destroyed(p1) },
+            add_page: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).add_page(Ptr::new(p1), p2) },
+            remove_page: |p0, p1| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).remove_page(Ptr::new(p1)) },
         },
     },));
 
@@ -556,15 +649,15 @@ pub struct CodeLargeObjectSpace {
     pub base: OldLargeObjectSpace,
 }
 
+rt::derives!(CodeLargeObjectSpace, base: OldLargeObjectSpace);
+
 impl CodeLargeObjectSpace {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CodeLargeObjectSpaceVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<CodeLargeObjectSpaceVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { OldLargeObjectSpace::destroy(this as *mut OldLargeObjectSpace); }
+    pub unsafe fn destroy(&self) { OldLargeObjectSpace::destroy(self); }
 }
-
-rt::forward!(CodeLargeObjectSpace as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -595,31 +688,49 @@ pub static CODE_LARGE_OBJECT_SPACE_VTABLE: rt::Const<(rt::VTable<CodeLargeObject
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: CodeLargeObjectSpaceVtable {
-            committed_memory: |p0| unsafe { BaseSpace::committed_memory(p0 as *const BaseSpace) },
+            committed_memory: |p0| unsafe { Ptr::new(p0 as *mut BaseSpace).committed_memory() },
             committed_physical_memory: |p0| unsafe {
-                LargeObjectSpace::committed_physical_memory(p0 as *const LargeObjectSpace)
+                Ptr::new(p0 as *mut LargeObjectSpace).committed_physical_memory()
             },
-            size: |p0| unsafe { LargeObjectSpace::size(p0 as *const LargeObjectSpace) },
-            destroy: CodeLargeObjectSpace::destroy,
+            size: |p0| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).size() },
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                CodeLargeObjectSpace::destroy(p0);
-                Malloced::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                Malloced::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            size_of_objects: |p0| unsafe { LargeObjectSpace::size_of_objects(p0 as *const LargeObjectSpace) },
-            available: |p0| unsafe { LargeObjectSpace::available(p0 as *const LargeObjectSpace) },
+            size_of_objects: |p0| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).size_of_objects() },
+            available: |p0| unsafe { Ptr::new(p0 as *mut LargeObjectSpace).available() },
             get_object_iterator: |p0, p1| unsafe {
-                LargeObjectSpace::get_object_iterator(p0 as *mut LargeObjectSpace, p1)
+                Ptr::new(p0 as *mut LargeObjectSpace).get_object_iterator(Ptr::new(p1))
             },
-            first_page: |p0| unsafe { LargeObjectSpace::first_page_mut(p0 as *mut LargeObjectSpace) },
-            last_page: |p0| unsafe { Space::last_page_mut(p0 as *mut Space) },
-            first_page_2: |p0| unsafe { LargeObjectSpace::first_page(p0 as *const LargeObjectSpace) },
-            last_page_2: |p0| unsafe { Space::last_page(p0 as *const Space) },
-            memory_chunk_list: |p0| unsafe { Space::memory_chunk_list(p0 as *mut Space) },
-            initialize_page: |p0, p1| unsafe { Space::initialize_page(p0 as *mut Space, p1) },
-            notify_black_area_created: |p0, p1| unsafe { Space::notify_black_area_created(p0 as *mut Space, p1) },
-            notify_black_area_destroyed: |p0, p1| unsafe { Space::notify_black_area_destroyed(p0 as *mut Space, p1) },
-            add_page: CodeLargeObjectSpace::add_page,
-            remove_page: CodeLargeObjectSpace::remove_page,
+            first_page: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut LargeObjectSpace).first_page_mut();
+                p_.raw()
+            },
+            last_page: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).last_page_mut();
+                p_.raw()
+            },
+            first_page_2: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut LargeObjectSpace).first_page();
+                p_.raw() as *const LargePage
+            },
+            last_page_2: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).last_page();
+                p_.raw() as *const MutablePage
+            },
+            memory_chunk_list: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).memory_chunk_list();
+                p_.raw()
+            },
+            initialize_page: |p0, p1| unsafe {
+                let p_ = Ptr::new(p0 as *mut Space).initialize_page(Ptr::new(p1));
+                p_.raw()
+            },
+            notify_black_area_created: |p0, p1| unsafe { Ptr::new(p0 as *mut Space).notify_black_area_created(p1) },
+            notify_black_area_destroyed: |p0, p1| unsafe { Ptr::new(p0 as *mut Space).notify_black_area_destroyed(p1) },
+            add_page: |p0, p1, p2| unsafe { (*p0).add_page(Ptr::new(p1), p2) },
+            remove_page: |p0, p1| unsafe { (*p0).remove_page(Ptr::new(p1)) },
         },
     },));
 
@@ -627,12 +738,14 @@ pub static CODE_LARGE_OBJECT_SPACE_VTABLE: rt::Const<(rt::VTable<CodeLargeObject
 #[derive(Clone, Copy)]
 pub struct LargeObjectSpaceObjectIterator {
     pub base: ObjectIterator,
-    pub current: *mut LargePage,
+    pub current: Ptr<LargePage>,
 }
+
+rt::derives!(LargeObjectSpaceObjectIterator, base: ObjectIterator);
 
 impl LargeObjectSpaceObjectIterator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ObjectIterator::destroy(this as *mut ObjectIterator); }
+    pub unsafe fn destroy(&self) { ObjectIterator::destroy(self); }
 }
 
 #[repr(C)]
@@ -645,7 +758,7 @@ pub struct LargeObjectSpaceObjectIteratorVtable {
 
 impl rt::Destroy for LargeObjectSpaceObjectIterator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LargeObjectSpaceObjectIterator) { LargeObjectSpaceObjectIterator::destroy(this) }
+    unsafe fn destroy(this: *mut LargeObjectSpaceObjectIterator) { LargeObjectSpaceObjectIterator::destroy(&*this) }
 }
 
 pub static LARGE_OBJECT_SPACE_OBJECT_ITERATOR_VTABLE: rt::Const<(rt::VTable<LargeObjectSpaceObjectIteratorVtable>,)> =
@@ -653,12 +766,12 @@ pub static LARGE_OBJECT_SPACE_OBJECT_ITERATOR_VTABLE: rt::Const<(rt::VTable<Larg
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: LargeObjectSpaceObjectIteratorVtable {
-            destroy: LargeObjectSpaceObjectIterator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                LargeObjectSpaceObjectIterator::destroy(p0);
-                Malloced::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                Malloced::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            next: LargeObjectSpaceObjectIterator::next,
+            next: |p0| unsafe { (*p0).next() },
         },
     },));
 
@@ -666,16 +779,16 @@ impl LargeObjectSpaceObjectIterator {
     // -----------------------------------------------------------------------------
     // LargeObjectSpaceObjectIterator
 
-    pub unsafe fn construct(this: *mut Self, space: *mut LargeObjectSpace) {
-        *(this as *mut ObjectIterator) = ObjectIterator::new();
-        (*this).base.vptr = rt::table!(LARGE_OBJECT_SPACE_OBJECT_ITERATOR_VTABLE);
-        (*this).current = LargeObjectSpace::first_page_mut(space);
+    pub unsafe fn construct(&self, space: Ptr<LargeObjectSpace>) {
+        *self.p().cast::<ObjectIterator>().m() = ObjectIterator::new();
+        self.m().vptr = Ptr::new(rt::table!(LARGE_OBJECT_SPACE_OBJECT_ITERATOR_VTABLE));
+        self.m().current = space.first_page_mut();
     }
 
-    pub unsafe fn next(this: *mut Self) -> TaggedHeapObject {
-        while !(*this).current.is_null() {
-            let object = LargePage::get_object((*this).current);
-            (*this).current = LargePage::next_page_mut((*this).current);
+    pub unsafe fn next(&self) -> TaggedHeapObject {
+        while !self.current.is_null() {
+            let object = self.current.get_object();
+            self.m().current = self.current.next_page_mut();
             if !is_free_space_or_filler(object) {
                 return object;
             }
@@ -688,89 +801,76 @@ impl LargeObjectSpace {
     // -----------------------------------------------------------------------------
     // OldLargeObjectSpace
 
-    pub unsafe fn construct(this: *mut Self, heap: *mut Heap, id: AllocationSpace) {
-        *(this as *mut Space) = Space::new(heap, id, unique_ptr::from_mutrtcvoid(ptr::null_mut()));
-        (*this).base.base.vptr = rt::table!(LARGE_OBJECT_SPACE_VTABLE);
-        (*this).size = atomic::from_value(0);
-        (*this).page_count = 0;
-        (*this).objects_size = atomic::from_value(0);
-        RecursiveMutex::construct(&raw mut (*this).allocation_mutex);
-        (*this).allocation_counter = AllocationCounter::new();
+    pub unsafe fn construct(&self, heap: Ptr<Heap>, id: AllocationSpace) {
+        *self.p().cast::<Space>().m() = Space::new(heap, id, unique_ptr::from_ptrrtcvoid(Ptr::null()));
+        self.m().vptr = Ptr::new(rt::table!(LARGE_OBJECT_SPACE_VTABLE));
+        self.m().size = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        self.m().page_count = 0;
+        self.m().objects_size = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        self.allocation_mutex.construct();
+        self.m().allocation_counter = AllocationCounter::new();
     }
 
     /// Available bytes for objects in this space.
-    pub unsafe fn available(this: *const Self) -> usize {
+    pub unsafe fn available(&self) -> usize {
         // We return zero here since we cannot take advantage of already allocated
         // large object memory.
         0
     }
 
     /// Releases internal resources, frees objects in this space.
-    pub unsafe fn tear_down(this: *mut Self) {
-        while !List::empty(&raw const (*this).base.memory_chunk_list) {
-            let page = Self::first_page_mut(this);
+    pub unsafe fn tear_down(&self) {
+        while !self.memory_chunk_list.empty() {
+            let page = self.first_page_mut();
             log!(
-                Heap::isolate(BaseSpace::heap(this as *const BaseSpace)),
-                delete_event(
-                    c"LargeObjectChunk".as_ptr(),
-                    BasePage::chunk_address(page as *const BasePage) as *mut rt::c_void
-                )
+                self.heap().isolate(),
+                delete_event(c"LargeObjectChunk".p(), Ptr::new(page.chunk_address() as *mut rt::c_void))
             );
-            List::remove(&raw mut (*this).base.memory_chunk_list, page as *mut MutablePage);
-            MemoryAllocator::free(
-                Heap::memory_allocator_mut(BaseSpace::heap(this as *const BaseSpace)),
-                MemoryAllocatorFreeMode::Immediately,
-                page as *mut MutablePage,
-            );
+            self.memory_chunk_list.remove(page.cast());
+            self.heap().memory_allocator_mut().free(MemoryAllocatorFreeMode::Immediately, page.cast());
         }
     }
 
-    pub unsafe fn advance_and_invoke_allocation_observers(this: *mut Self, soon_object: usize, object_size: usize) {
-        if !Heap::is_allocation_observer_active(BaseSpace::heap(this as *const BaseSpace)) {
+    pub unsafe fn advance_and_invoke_allocation_observers(&self, soon_object: usize, object_size: usize) {
+        if !self.heap().is_allocation_observer_active() {
             return;
         }
-        if object_size >= AllocationCounter::next_bytes(&raw const (*this).allocation_counter) {
+        if object_size >= self.allocation_counter.next_bytes() {
             // Ensure that there is a valid object
-            Heap::create_filler_object_at(
-                (*this).base.base.heap,
+            self.heap.create_filler_object_at(
                 soon_object,
                 object_size as i32,
                 ClearFreedMemoryMode::new(false),
-                optional::<AllocationType>::new_allocation_type(),
+                optional_2::new(),
             );
-            AllocationCounter::invoke_allocation_observers(
-                &raw mut (*this).allocation_counter,
-                soon_object,
-                object_size,
-                object_size,
-            );
+            self.allocation_counter.invoke_allocation_observers(soon_object, object_size, object_size);
         }
         // Large objects can be accounted immediately since no LAB is involved.
-        AllocationCounter::advance_allocation_observers(&raw mut (*this).allocation_counter, object_size);
+        self.allocation_counter.advance_allocation_observers(object_size);
     }
 
-    pub unsafe fn add_allocation_observer(this: *mut Self, observer: *mut AllocationObserver) {
-        AllocationCounter::add_allocation_observer(&raw mut (*this).allocation_counter, observer);
+    pub unsafe fn add_allocation_observer(&self, observer: Ptr<AllocationObserver>) {
+        self.allocation_counter.add_allocation_observer(observer);
     }
 
-    pub unsafe fn remove_allocation_observer(this: *mut Self, observer: *mut AllocationObserver) {
-        AllocationCounter::remove_allocation_observer(&raw mut (*this).allocation_counter, observer);
+    pub unsafe fn remove_allocation_observer(&self, observer: Ptr<AllocationObserver>) {
+        self.allocation_counter.remove_allocation_observer(observer);
     }
 }
 
 impl OldLargeObjectSpace {
     pub unsafe fn allocate_raw(
-        this: *mut Self,
-        local_heap: *mut LocalHeap,
+        &self,
+        local_heap: Ptr<LocalHeap>,
         object_size: i32,
         hint: AllocationHint,
     ) -> AllocationResult {
-        Self::allocate_raw_executability(this, local_heap, object_size, Executability::NOT_EXECUTABLE, hint)
+        self.allocate_raw_executability(local_heap, object_size, Executability::NOT_EXECUTABLE, hint)
     }
 
     pub unsafe fn allocate_raw_executability(
-        this: *mut Self,
-        local_heap: *mut LocalHeap,
+        &self,
+        local_heap: Ptr<LocalHeap>,
         object_size_in_bytes: i32,
         executable: Executability,
         hint: AllocationHint,
@@ -779,57 +879,34 @@ impl OldLargeObjectSpace {
         // DCHECK_IMPLIES(identity() == SHARED_LO_SPACE, !allocation_counter.HasAllocationObservers());
         // Check if we want to force a GC before growing the old space further.
         // If so, fail the allocation.
-        if !Heap::should_expand_old_generation_on_slow_allocation(
-            BaseSpace::heap(this as *const BaseSpace),
-            local_heap,
-            AllocationOrigin::Runtime,
-        ) || !Heap::can_expand_old_generation(BaseSpace::heap(this as *const BaseSpace), object_size as usize)
+        if !self.heap().should_expand_old_generation_on_slow_allocation(local_heap, AllocationOrigin::Runtime)
+            || !self.heap().can_expand_old_generation(object_size as usize)
         {
             return AllocationResult::failure();
         }
-        Heap::start_incremental_marking_if_allocation_limit_is_reached(
-            BaseSpace::heap(this as *const BaseSpace),
+        self.heap().start_incremental_marking_if_allocation_limit_is_reached(
             local_heap,
-            Heap::gc_flags_for_incremental_marking(BaseSpace::heap(this as *const BaseSpace)),
+            self.heap().gc_flags_for_incremental_marking(),
             GC_CALLBACK_SCHEDULE_IDLE_GARBAGE_COLLECTION,
         );
-        let page = LargeObjectSpace::allocate_large_page(
-            this as *mut LargeObjectSpace,
-            object_size_in_bytes,
-            executable,
-            hint,
-        );
+        let page = self.allocate_large_page(object_size_in_bytes, executable, hint);
         if page.is_null() {
             return AllocationResult::failure();
         }
-        let object = LargePage::get_object(page);
-        if FlagValues::STICKY_MARK_BITS.to_value()
-            || IncrementalMarking::black_allocation(Heap::incremental_marking(BaseSpace::heap(
-                this as *const BaseSpace,
-            )))
-        {
-            MarkingStateBase::<MarkingState, { AccessMode::ATOMIC as i32 }>::try_mark_and_account_live_bytes_with_object_size(Heap::marking_state(BaseSpace::heap(this as *const BaseSpace)) as *mut MarkingStateBase<MarkingState, { AccessMode::ATOMIC as i32 }>, object, object_size);
+        let object = page.get_object();
+        if FlagValues::STICKY_MARK_BITS.to_value() || self.heap().incremental_marking().black_allocation() {
+            self.heap().marking_state().try_mark_and_account_live_bytes_with_object_size(object, object_size);
         }
-        rt::dcheck!(
-            !IncrementalMarking::black_allocation(Heap::incremental_marking(BaseSpace::heap(this as *const BaseSpace)))
-                || (*Heap::marking_state(BaseSpace::heap(this as *const BaseSpace))).base.is_marked(object)
-        );
-        MemoryChunk::initialization_memory_fence(BasePage::chunk_mut(page as *mut BasePage));
-        Heap::notify_old_generation_expansion(
-            BaseSpace::heap(this as *const BaseSpace),
+        // DCHECK_IMPLIES(heap()->incremental_marking()->black_allocation(), heap()->marking_state()->is_marked(object));
+        page.chunk_mut().initialization_memory_fence();
+        self.heap().notify_old_generation_expansion(
             local_heap,
-            BaseSpace::identity(this as *const BaseSpace),
-            page as *mut MutablePage,
+            self.identity(),
+            page.cast(),
             OldGenerationExpansionNotificationOrigin::FromSameHeap,
         );
-        if LocalHeap::is_main_thread(local_heap)
-            && !matches!(BaseSpace::identity(this as *const BaseSpace), AllocationSpace::SHARED_LO_SPACE)
-        {
-            LargeObjectSpace::advance_and_invoke_allocation_observers(
-                this as *mut LargeObjectSpace,
-                object.address(),
-                object_size as usize,
-            );
+        if local_heap.is_main_thread() && !matches!(self.identity(), AllocationSpace::SHARED_LO_SPACE) {
+            self.advance_and_invoke_allocation_observers(object.address(), object_size as usize);
         }
         AllocationResult::from_object(object)
     }
@@ -837,394 +914,295 @@ impl OldLargeObjectSpace {
 
 impl LargeObjectSpace {
     pub unsafe fn allocate_large_page(
-        this: *mut Self,
+        &self,
         object_size: i32,
         executable: Executability,
         hint: AllocationHint,
-    ) -> *mut LargePage {
-        rt::scoped!(MutexGuard, expansion_guard = MutexGuard::new(Heap::heap_expansion_mutex((*this).base.base.heap)));
-        if !matches!(BaseSpace::identity(this as *const BaseSpace), AllocationSpace::NEW_LO_SPACE)
-            && !Heap::is_old_generation_expansion_allowed(
-                BaseSpace::heap(this as *const BaseSpace),
-                object_size as usize,
-                &raw const expansion_guard,
-            )
+    ) -> Ptr<LargePage> {
+        rt::scoped!(MutexGuard, expansion_guard = MutexGuard::new(self.heap.heap_expansion_mutex()));
+        if !matches!(self.identity(), AllocationSpace::NEW_LO_SPACE)
+            && !self.heap().is_old_generation_expansion_allowed(object_size as usize, expansion_guard.p())
         {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        let page = MemoryAllocator::allocate_large_page(
-            Heap::memory_allocator_mut(BaseSpace::heap(this as *const BaseSpace)),
-            this,
-            object_size as usize,
-            executable,
-            hint,
-        );
+        let page =
+            self.heap().memory_allocator_mut().allocate_large_page(self.p(), object_size as usize, executable, hint);
         if page.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        rt::dcheck!(BasePage::area_size(page as *const BasePage) >= object_size as usize);
+        rt::dcheck!(BasePage::area_size(&*page) >= object_size as usize);
         {
-            let _guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).allocation_mutex));
-            Self::dyn_add_page(this, page, object_size as usize);
+            let _guard = rt::scoped(RecursiveMutexGuard::new(self.allocation_mutex.p()));
+            self.dyn_add_page(page, object_size as usize);
         }
         page
     }
 
     /// Approximate amount of physical memory committed for this space.
-    pub unsafe fn committed_physical_memory(this: *const Self) -> usize {
+    pub unsafe fn committed_physical_memory(&self) -> usize {
         // On a platform that provides lazy committing of memory, we over-account
         // the actually committed memory. There is no easy way right now to support
         // precise accounting of committed memory in large object space.
-        BaseSpace::committed_memory(this as *const BaseSpace)
+        self.committed_memory()
     }
 }
 
 impl OldLargeObjectSpace {
-    pub unsafe fn promote_new_large_object(this: *mut Self, page: *mut LargePage) {
-        LargeObjectSpace::dyn_remove_page(
-            MutablePage::owner(page as *const MutablePage) as *mut LargeObjectSpace,
-            page,
-        );
-        MutablePage::clear_flag_non_executable(page as *mut MutablePage, MemoryChunkFlag::FROM_PAGE);
-        LargeObjectSpace::dyn_add_page(
-            this as *mut LargeObjectSpace,
-            page,
-            HeapObject::size(LargePage::get_object(page).arrow()) as usize,
-        );
-        MutablePage::set_old_generation_page_flags(
-            page as *mut MutablePage,
-            IncrementalMarking::marking_mode(Heap::incremental_marking(BaseSpace::heap(this as *const BaseSpace))),
-        );
+    pub unsafe fn promote_new_large_object(&self, page: Ptr<LargePage>) {
+        page.owner().cast::<LargeObjectSpace>().dyn_remove_page(page);
+        page.clear_flag_non_executable(MemoryChunkFlag::FROM_PAGE);
+        self.dyn_add_page(page, page.get_object().size() as usize);
+        page.set_old_generation_page_flags(self.heap().incremental_marking().marking_mode());
     }
 }
 
 impl LargeObjectSpace {
-    pub unsafe fn add_page(this: *mut Self, page: *mut LargePage, object_size: usize) {
-        AtomicBaseTrue::<usize>::add_assign(
-            &raw mut (*this).size.base,
-            BasePage::size(page as *const BasePage) as i32 as usize,
-        );
-        BaseSpace::account_committed(this as *mut BaseSpace, BasePage::size(page as *const BasePage));
-        AtomicBaseTrue::<usize>::add_assign(&raw mut (*this).objects_size.base, object_size);
-        (*this).page_count = (*this).page_count.wrapping_add(1);
-        List::push_back(&raw mut (*this).base.memory_chunk_list, page as *mut MutablePage);
-        BasePage::set_owner(page as *mut BasePage, this as *mut BaseSpace);
+    pub unsafe fn add_page(&self, page: Ptr<LargePage>, object_size: usize) {
+        self.size.add_assign(page.size() as i32 as usize);
+        self.account_committed(page.size());
+        self.objects_size.add_assign(object_size);
+        self.m().page_count = self.page_count.wrapping_add(1);
+        self.memory_chunk_list.push_back(page.cast());
+        page.set_owner(self.p().cast());
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_remove_page(this: *mut Self, page: *mut LargePage) {
-        ((**(this as *const *const LargeObjectSpaceVtable)).remove_page)(this, page)
+    pub unsafe fn dyn_remove_page(&self, page: Ptr<LargePage>) {
+        ((*self.p().cast::<Ptr<LargeObjectSpaceVtable>>()).remove_page)(self.p().raw(), page.raw())
     }
 
-    pub unsafe fn remove_page(this: *mut Self, page: *mut LargePage) {
-        AtomicBaseTrue::<usize>::sub_assign(
-            &raw mut (*this).size.base,
-            BasePage::size(page as *const BasePage) as i32 as usize,
-        );
-        BaseSpace::account_uncommitted(this as *mut BaseSpace, BasePage::size(page as *const BasePage));
-        (*this).page_count = (*this).page_count.wrapping_sub(1);
-        List::remove(&raw mut (*this).base.memory_chunk_list, page as *mut MutablePage);
-        BasePage::set_owner(page as *mut BasePage, ptr::null_mut());
+    pub unsafe fn remove_page(&self, page: Ptr<LargePage>) {
+        self.size.sub_assign(page.size() as i32 as usize);
+        self.account_uncommitted(page.size());
+        self.m().page_count = self.page_count.wrapping_sub(1);
+        self.memory_chunk_list.remove(page.cast());
+        page.set_owner(Ptr::null());
     }
 
     pub unsafe fn shrink_page_to_object_size(
-        this: *mut Self,
-        page: *mut LargePage,
+        &self,
+        page: Ptr<LargePage>,
         object: TaggedHeapObject,
         object_size: usize,
     ) {
-        let chunk = BasePage::chunk_mut(page as *mut BasePage);
+        let chunk = page.chunk_mut();
         let used_committed_size = round_up_usize(
-            MemoryChunk::offset(chunk, object.address()).wrapping_add(object_size),
+            (*chunk).offset(object.address()).wrapping_add(object_size),
             MemoryAllocator::get_commit_page_size(),
         );
         // Object shrunk since last GC.
-        if object_size < BasePage::area_size(page as *const BasePage) {
-            LargePage::clear_out_of_live_range_slots(page, object.address().wrapping_add(object_size));
-            let new_area_end = BasePage::area_start(page as *const BasePage).wrapping_add(object_size);
+        if object_size < page.area_size() {
+            page.clear_out_of_live_range_slots(object.address().wrapping_add(object_size));
+            let new_area_end = page.area_start().wrapping_add(object_size);
             // Object shrunk enough that we can even free some OS pages.
-            if used_committed_size < BasePage::size(page as *const BasePage) {
-                let bytes_to_free = BasePage::size(page as *const BasePage).wrapping_sub(used_committed_size);
-                MemoryAllocator::partial_free_memory(
-                    Heap::memory_allocator_mut(BaseSpace::heap(this as *const BaseSpace)),
-                    page as *mut BasePage,
-                    MemoryChunk::address(chunk).wrapping_add(used_committed_size),
+            if used_committed_size < page.size() {
+                let bytes_to_free = page.size().wrapping_sub(used_committed_size);
+                self.heap().memory_allocator_mut().partial_free_memory(
+                    page.cast(),
+                    chunk.address().wrapping_add(used_committed_size),
                     bytes_to_free,
                     new_area_end,
                 );
-                AtomicBaseTrue::<usize>::sub_assign(&raw mut (*this).size.base, bytes_to_free);
-                BaseSpace::account_uncommitted(this as *mut BaseSpace, bytes_to_free);
+                self.size.sub_assign(bytes_to_free);
+                self.account_uncommitted(bytes_to_free);
             } else {
                 // Can't free OS page but keep object area up-to-date.
-                BasePage::set_area_end(page as *mut BasePage, new_area_end);
+                page.set_area_end(new_area_end);
             }
         }
-        rt::dcheck!(used_committed_size == BasePage::size(page as *const BasePage));
-        rt::dcheck!(object_size == BasePage::area_size(page as *const BasePage));
+        rt::dcheck!(used_committed_size == BasePage::size(&*page));
+        rt::dcheck!(object_size == BasePage::area_size(&*page));
     }
 
-    pub unsafe fn update_accounting_after_resizing_object(
-        this: *mut Self,
-        old_object_size: usize,
-        new_object_size: usize,
-    ) {
+    pub unsafe fn update_accounting_after_resizing_object(&self, old_object_size: usize, new_object_size: usize) {
         rt::dcheck!(new_object_size >= old_object_size);
         let old_size_committed = round_up_usize(old_object_size, MemoryAllocator::get_commit_page_size());
         let new_size_committed = round_up_usize(new_object_size, MemoryAllocator::get_commit_page_size());
         rt::dcheck!(new_size_committed >= old_size_committed);
-        AtomicBaseTrue::<usize>::add_assign(
-            &raw mut (*this).size.base,
-            new_size_committed.wrapping_sub(old_size_committed),
-        );
-        BaseSpace::account_committed(this as *mut BaseSpace, new_size_committed.wrapping_sub(old_size_committed));
-        AtomicBaseTrue::fetch_add(
-            &raw mut (*this).objects_size.base,
-            new_object_size.wrapping_sub(old_object_size),
-            MEMORY_ORDER_SEQ_CST,
-        );
+        self.size.add_assign(new_size_committed.wrapping_sub(old_size_committed));
+        self.account_committed(new_size_committed.wrapping_sub(old_size_committed));
+        self.objects_size.fetch_add(new_object_size.wrapping_sub(old_object_size), MEMORY_ORDER_SEQ_CST);
     }
 
     /// Checks whether a heap object is in this space; O(1).
-    pub unsafe fn contains(this: *const Self, object: TaggedHeapObject) -> bool {
-        let chunk =
-            BasePage::from_heap_object_isolate(Heap::isolate(BaseSpace::heap(this as *const BaseSpace)), object);
-        let owned = BasePage::owner(chunk) as *const BaseSpace == this as *const BaseSpace;
+    pub unsafe fn contains(&self, object: TaggedHeapObject) -> bool {
+        let chunk = BasePage::from_heap_object_isolate(self.heap().isolate(), object);
+        let owned = chunk.owner() == self.p().cast();
         owned
     }
 
     /// Checks whether an address is in the object area in this space. Iterates all
     /// objects in the space. May be slow.
-    pub unsafe fn contains_slow(this: *const Self, addr: usize) -> bool {
+    pub unsafe fn contains_slow(&self, addr: usize) -> bool {
         let chunk = MemoryChunk::from_address(addr);
-        let mut begin = Self::begin(this);
-        let end = Self::end(this);
+        let begin = self.begin();
+        let end = self.end();
         while begin.ne(end) {
-            let page = ConstLargePageIterator::deref(&raw mut begin);
-            if BasePage::chunk(page as *const BasePage) == chunk as *const MemoryChunk {
+            let page = begin.deref();
+            if page.chunk() == chunk {
                 return true;
             }
-            ConstLargePageIterator::inc(&raw mut begin);
+            begin.inc_large_page_const();
         }
         false
     }
 
     pub unsafe fn get_object_iterator(
-        this: *mut Self,
-        heap: *mut Heap,
+        &self,
+        heap: Ptr<Heap>,
     ) -> unique_ptr<ObjectIterator, default_delete<ObjectIterator>> {
-        let p =
-            Malloced::operator_new(size_of::<LargeObjectSpaceObjectIterator>()) as *mut LargeObjectSpaceObjectIterator;
-        LargeObjectSpaceObjectIterator::construct(p, this);
-        unique_ptr::with_ptr(p as *mut ObjectIterator)
+        let p = Malloced::operator_new(size_of::<LargeObjectSpaceObjectIterator>())
+            .cast::<LargeObjectSpaceObjectIterator>();
+        p.construct(self.p());
+        unique_ptr::with_ptr(p.cast())
     }
 }
 
 impl OldLargeObjectSpace {
-    pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
-        LargeObjectSpace::construct(this as *mut LargeObjectSpace, heap, AllocationSpace::LO_SPACE);
-        *(this as *mut *const rt::Table) = rt::table!(OLD_LARGE_OBJECT_SPACE_VTABLE);
+    pub unsafe fn construct(&self, heap: Ptr<Heap>) {
+        LargeObjectSpace::construct(self, heap, AllocationSpace::LO_SPACE);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(OLD_LARGE_OBJECT_SPACE_VTABLE));
     }
-}
 
-rt::forward!(OldLargeObjectSpace as ConstructWithHeap: construct(this: *mut Self, heap: *mut Heap) = Self::construct);
-
-impl OldLargeObjectSpace {
-    pub unsafe fn construct_with_id(this: *mut Self, heap: *mut Heap, id: AllocationSpace) {
-        LargeObjectSpace::construct(this as *mut LargeObjectSpace, heap, id);
-        *(this as *mut *const rt::Table) = rt::table!(OLD_LARGE_OBJECT_SPACE_VTABLE);
+    pub unsafe fn construct_with_id(&self, heap: Ptr<Heap>, id: AllocationSpace) {
+        LargeObjectSpace::construct(self, heap, id);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(OLD_LARGE_OBJECT_SPACE_VTABLE));
     }
 }
 
 impl NewLargeObjectSpace {
-    pub unsafe fn construct(this: *mut Self, heap: *mut Heap, capacity: usize) {
-        LargeObjectSpace::construct(this as *mut LargeObjectSpace, heap, AllocationSpace::NEW_LO_SPACE);
-        *(this as *mut *const rt::Table) = rt::table!(NEW_LARGE_OBJECT_SPACE_VTABLE);
-        (*this).capacity = capacity;
+    pub unsafe fn construct(&self, heap: Ptr<Heap>, capacity: usize) {
+        LargeObjectSpace::construct(self, heap, AllocationSpace::NEW_LO_SPACE);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(NEW_LARGE_OBJECT_SPACE_VTABLE));
+        self.m().capacity = capacity;
     }
 
     pub unsafe fn allocate_raw(
-        this: *mut Self,
-        local_heap: *mut LocalHeap,
+        &self,
+        local_heap: Ptr<LocalHeap>,
         mut object_size: i32,
         hint: AllocationHint,
     ) -> AllocationResult {
         object_size = object_size;
-        rt::dcheck!(LocalHeap::is_main_thread(local_heap));
+        rt::dcheck!(local_heap.is_main_thread());
         // Do not allocate more objects if promoting the existing object would exceed
         // the old generation capacity.
-        if !Heap::can_expand_old_generation(
-            BaseSpace::heap(this as *const BaseSpace),
-            LargeObjectSpace::size_of_objects(this as *const LargeObjectSpace),
-        ) {
+        if !self.heap().can_expand_old_generation(self.size_of_objects()) {
             return AllocationResult::failure();
         }
         // Allocation for the first object must succeed independent from the capacity.
-        if LargeObjectSpace::size_of_objects(this as *const LargeObjectSpace) > 0
-            && object_size as usize > Self::available(this)
-        {
-            if !Heap::should_expand_young_generation_on_slow_allocation(
-                BaseSpace::heap(this as *const BaseSpace),
-                object_size as usize,
-            ) {
+        if self.size_of_objects() > 0 && object_size as usize > self.available() {
+            if !self.heap().should_expand_young_generation_on_slow_allocation(object_size as usize) {
                 return AllocationResult::failure();
             }
         }
-        let page = LargeObjectSpace::allocate_large_page(
-            this as *mut LargeObjectSpace,
-            object_size,
-            Executability::NOT_EXECUTABLE,
-            hint,
-        );
+        let page = self.allocate_large_page(object_size, Executability::NOT_EXECUTABLE, hint);
         if page.is_null() {
             return AllocationResult::failure();
         }
         // The size of the first object may exceed the capacity.
-        (*this).capacity =
-            *max(&raw const (*this).capacity, &LargeObjectSpace::size_of_objects(this as *const LargeObjectSpace));
-        let result = LargePage::get_object(page);
-        let chunk = BasePage::chunk_mut(page as *mut BasePage);
-        MutablePage::set_flag_non_executable(page as *mut MutablePage, MemoryChunkFlag::TO_PAGE);
+        self.m().capacity = *max(self.capacity.p(), Ptr::to(&mut self.size_of_objects()));
+        let result = page.get_object();
+        let chunk = page.chunk_mut();
+        page.set_flag_non_executable(MemoryChunkFlag::TO_PAGE);
         if V8_FLAGS.minor_ms.to_value() {
-            MutablePage::clear_liveness(page as *mut MutablePage);
+            page.clear_liveness();
         }
-        MemoryChunk::initialization_memory_fence(chunk);
-        rt::dcheck!(BasePage::is_large(page as *const BasePage));
-        rt::dcheck!(matches!(BasePage::owner_identity(page as *const BasePage), AllocationSpace::NEW_LO_SPACE));
-        LargeObjectSpace::advance_and_invoke_allocation_observers(
-            this as *mut LargeObjectSpace,
-            result.address(),
-            object_size as usize,
-        );
+        chunk.initialization_memory_fence();
+        rt::dcheck!(BasePage::is_large(&*page));
+        rt::dcheck!(matches!(BasePage::owner_identity(&*page), AllocationSpace::NEW_LO_SPACE));
+        self.advance_and_invoke_allocation_observers(result.address(), object_size as usize);
         AllocationResult::from_object(result)
     }
 
     /// Available bytes for objects in this space.
-    pub unsafe fn available(this: *const Self) -> usize {
+    pub unsafe fn available(&self) -> usize {
         // Due to resizing of large objects, size_of_objects() can become larger than
         // capacity.
-        let size_of_objects = LargeObjectSpace::size_of_objects(this as *const LargeObjectSpace);
-        if (*this).capacity > size_of_objects { (*this).capacity.wrapping_sub(size_of_objects) } else { 0 }
+        let size_of_objects = self.size_of_objects();
+        if self.capacity > size_of_objects { self.capacity.wrapping_sub(size_of_objects) } else { 0 }
     }
 
-    pub unsafe fn flip(this: *mut Self) {
-        let mut page = LargeObjectSpace::first_page_mut(this as *mut LargeObjectSpace);
+    pub unsafe fn flip(&self) {
+        let mut page = self.first_page_mut();
         while !page.is_null() {
-            MutablePage::set_flag_non_executable(page as *mut MutablePage, MemoryChunkFlag::FROM_PAGE);
-            MutablePage::clear_flag_non_executable(page as *mut MutablePage, MemoryChunkFlag::TO_PAGE);
-            page = LargePage::next_page_mut(page);
+            page.set_flag_non_executable(MemoryChunkFlag::FROM_PAGE);
+            page.clear_flag_non_executable(MemoryChunkFlag::TO_PAGE);
+            page = page.next_page_mut();
         }
     }
 
-    pub unsafe fn free_dead_objects(this: *mut Self, is_dead: *const function_3<*mut TaggedHeapObject>) {
-        rt::dcheck!(!IncrementalMarking::is_marking(Heap::incremental_marking(BaseSpace::heap(
-            this as *const BaseSpace
-        ))));
+    pub unsafe fn free_dead_objects(&self, is_dead: Ptr<function_2<*mut TaggedHeapObject>>) {
+        rt::dcheck!(!BaseSpace::heap(self).incremental_marking().is_marking());
         let mut surviving_object_size: usize = 0;
         let free_mode: MemoryAllocatorFreeMode = if V8_FLAGS.large_page_pool.to_value() {
             MemoryAllocatorFreeMode::DelayThenPool
         } else {
             MemoryAllocatorFreeMode::Immediately
         };
-        let mut it = LargeObjectSpace::begin_mut(this as *mut LargeObjectSpace);
-        while it.ne(LargeObjectSpace::end_mut(this as *mut LargeObjectSpace)) {
-            let page = LargePageIterator::deref(&raw mut it);
-            LargePageIterator::post_inc(&raw mut it, 0);
-            let object = LargePage::get_object(page);
-            if function_3::call_2(is_dead, object) {
-                LargeObjectSpace::remove_page(this as *mut LargeObjectSpace, page);
-                MemoryAllocator::free(
-                    Heap::memory_allocator_mut(BaseSpace::heap(this as *const BaseSpace)),
-                    free_mode,
-                    page as *mut MutablePage,
-                );
+        let it = self.begin_mut();
+        while it.ne(self.end_mut()) {
+            let page = it.deref();
+            it.post_inc(0);
+            let object = page.get_object();
+            if is_dead.call(object) {
+                self.remove_page(page);
+                self.heap().memory_allocator_mut().free(free_mode, page.cast());
             } else {
-                surviving_object_size = surviving_object_size.wrapping_add(HeapObject::size(object.arrow()) as usize);
+                surviving_object_size = surviving_object_size.wrapping_add(object.size() as usize);
             }
         }
         // Right-trimming does not update the objects_size counter. We are lazily
         // updating it after every GC.
-        atomic::assign(&raw mut (*this).base.objects_size, surviving_object_size);
-        MemoryAllocator::release_delayed_pages(Heap::memory_allocator_mut(BaseSpace::heap(this as *const BaseSpace)));
+        self.objects_size.assign(surviving_object_size);
+        self.heap().memory_allocator_mut().release_delayed_pages();
     }
 
-    pub unsafe fn set_capacity(this: *mut Self, capacity: usize) {
-        (*this).capacity = capacity.max(LargeObjectSpace::size_of_objects(this as *const LargeObjectSpace));
-    }
+    pub unsafe fn set_capacity(&self, capacity: usize) { self.m().capacity = capacity.max(self.size_of_objects()); }
 }
 
 impl CodeLargeObjectSpace {
-    pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
-        OldLargeObjectSpace::construct_with_id(this as *mut OldLargeObjectSpace, heap, AllocationSpace::CODE_LO_SPACE);
-        *(this as *mut *const rt::Table) = rt::table!(CODE_LARGE_OBJECT_SPACE_VTABLE);
+    pub unsafe fn construct(&self, heap: Ptr<Heap>) {
+        OldLargeObjectSpace::construct_with_id(self, heap, AllocationSpace::CODE_LO_SPACE);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(CODE_LARGE_OBJECT_SPACE_VTABLE));
     }
-}
 
-rt::forward!(CodeLargeObjectSpace as ConstructWithHeap: construct(this: *mut Self, heap: *mut Heap) = Self::construct);
-
-impl CodeLargeObjectSpace {
     pub unsafe fn allocate_raw(
-        this: *mut Self,
-        local_heap: *mut LocalHeap,
+        &self,
+        local_heap: Ptr<LocalHeap>,
         object_size: i32,
         hint: AllocationHint,
     ) -> AllocationResult {
-        OldLargeObjectSpace::allocate_raw_executability(
-            this as *mut OldLargeObjectSpace,
-            local_heap,
-            object_size,
-            Executability::EXECUTABLE,
-            hint,
-        )
+        OldLargeObjectSpace::allocate_raw_executability(self, local_heap, object_size, Executability::EXECUTABLE, hint)
     }
 
-    pub unsafe fn add_page(this: *mut Self, page: *mut LargePage, object_size: usize) {
-        LargeObjectSpace::add_page(this as *mut LargeObjectSpace, page, object_size);
+    pub unsafe fn add_page(&self, page: Ptr<LargePage>, object_size: usize) {
+        LargeObjectSpace::add_page(self, page, object_size);
     }
 
-    pub unsafe fn remove_page(this: *mut Self, page: *mut LargePage) {
-        Isolate::remove_code_memory_chunk(
-            Heap::isolate(BaseSpace::heap(this as *const BaseSpace)),
-            page as *mut MutablePage,
-        );
-        LargeObjectSpace::remove_page(this as *mut LargeObjectSpace, page);
+    pub unsafe fn remove_page(&self, page: Ptr<LargePage>) {
+        self.heap().isolate().remove_code_memory_chunk(page.cast());
+        LargeObjectSpace::remove_page(self, page);
     }
 }
 
 impl SharedLargeObjectSpace {
-    pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
-        OldLargeObjectSpace::construct_with_id(
-            this as *mut OldLargeObjectSpace,
-            heap,
-            AllocationSpace::SHARED_LO_SPACE,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(SHARED_LARGE_OBJECT_SPACE_VTABLE);
+    pub unsafe fn construct(&self, heap: Ptr<Heap>) {
+        OldLargeObjectSpace::construct_with_id(self, heap, AllocationSpace::SHARED_LO_SPACE);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(SHARED_LARGE_OBJECT_SPACE_VTABLE));
     }
 }
-
-rt::forward!(SharedLargeObjectSpace as ConstructWithHeap: construct(this: *mut Self, heap: *mut Heap) = Self::construct);
 
 impl SharedTrustedLargeObjectSpace {
-    pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
-        OldLargeObjectSpace::construct_with_id(
-            this as *mut OldLargeObjectSpace,
-            heap,
-            AllocationSpace::SHARED_TRUSTED_LO_SPACE,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(SHARED_TRUSTED_LARGE_OBJECT_SPACE_VTABLE);
+    pub unsafe fn construct(&self, heap: Ptr<Heap>) {
+        OldLargeObjectSpace::construct_with_id(self, heap, AllocationSpace::SHARED_TRUSTED_LO_SPACE);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(SHARED_TRUSTED_LARGE_OBJECT_SPACE_VTABLE));
     }
 }
-
-rt::forward!(SharedTrustedLargeObjectSpace as ConstructWithHeap: construct(this: *mut Self, heap: *mut Heap) = Self::construct);
 
 impl TrustedLargeObjectSpace {
-    pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
-        OldLargeObjectSpace::construct_with_id(
-            this as *mut OldLargeObjectSpace,
-            heap,
-            AllocationSpace::TRUSTED_LO_SPACE,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(TRUSTED_LARGE_OBJECT_SPACE_VTABLE);
+    pub unsafe fn construct(&self, heap: Ptr<Heap>) {
+        OldLargeObjectSpace::construct_with_id(self, heap, AllocationSpace::TRUSTED_LO_SPACE);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(TRUSTED_LARGE_OBJECT_SPACE_VTABLE));
     }
 }
-
-rt::forward!(TrustedLargeObjectSpace as ConstructWithHeap: construct(this: *mut Self, heap: *mut Heap) = Self::construct);

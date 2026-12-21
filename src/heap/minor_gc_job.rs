@@ -5,29 +5,25 @@
 // From src/heap/minor-gc-job.cc, src/heap/minor-gc-job.h
 
 use std::ptr;
-use crate::include::v8_maybe::Dtor;
 use crate::include::v8_platform::{Task, TaskPriority, TaskRunner, TaskVtable};
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_unwinder::StateTag;
-use crate::lib::memory::{Delete, default_delete, shared_ptr, unique_ptr};
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_637_VALUE, source_location};
+use crate::lib::memory::{default_delete, shared_ptr, unique_ptr};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_348_VALUE, source_location};
 use crate::src::common::globals::{AllocationSpace, GarbageCollectionReason};
 use crate::src::copies::lib::memory::make_unique_minor_gc_job_task;
 use crate::src::execution::isolate::{Isolate, SetCurrentIsolateScope};
 use crate::src::execution::vm_state::VMState;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::heap::allocation_observer::AllocationObserver;
-use crate::src::heap::base_space::BaseSpace;
 use crate::src::heap::gc_callbacks::GCCallbacksInSafepoint;
 use crate::src::heap::heap::Heap;
-use crate::src::heap::heap_allocator::HeapAllocator;
-use crate::src::heap::incremental_marking::IncrementalMarking;
-use crate::src::heap::local_heap::{LocalHeap, SetCurrentLocalHeapScope};
-use crate::src::heap::main_allocator::MainAllocator;
-use crate::src::heap::new_spaces::NewSpace;
-use crate::src::heap::paged_spaces::{PagedSpaceBase, StickySpace};
-use crate::src::tasks::cancelable_task::{Cancelable, CancelableTask, CancelableTaskManager};
+use crate::src::heap::local_heap::SetCurrentLocalHeapScope;
+use crate::src::tasks::cancelable_task::{CancelableTask, CancelableTaskManager};
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
+#[cfg(feature = "dchecks")]
+use crate::{src::tasks::cancelable_task::Cancelable};
 
 /// The job allows for running young generation garbage collection via platform
 /// foreground tasks.
@@ -38,43 +34,34 @@ use rt::offset_of;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MinorGCJob {
-    pub heap: *mut Heap,
+    pub heap: Ptr<Heap>,
     pub current_task_id: usize,
     pub minor_gc_task_observer: unique_ptr<AllocationObserver, default_delete<AllocationObserver>>,
 }
 
 impl MinorGCJob {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).minor_gc_task_observer);
-    }
-}
+    pub unsafe fn destroy(&self) { self.minor_gc_task_observer.destroy::<(), (), (), ()>(); }
 
-rt::forward!(MinorGCJob as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl MinorGCJob {
     #[inline]
-    pub unsafe fn is_scheduled(this: *const Self) -> bool {
-        (*this).current_task_id != CancelableTaskManager::INVALID_TASK_ID
-    }
+    pub unsafe fn is_scheduled(&self) -> bool { self.current_task_id != CancelableTaskManager::INVALID_TASK_ID }
 }
 
-pub unsafe fn young_generation_task_trigger_size(heap: *mut Heap) -> usize {
+pub unsafe fn young_generation_task_trigger_size(heap: Ptr<Heap>) -> usize {
     let young_capacity: usize = if FlagValues::STICKY_MARK_BITS.to_value() {
         // TODO(333906585): Adjust parameters.
-        PagedSpaceBase::capacity(Heap::sticky_space(heap) as *const PagedSpaceBase)
-            .wrapping_sub(StickySpace::old_objects_size(Heap::sticky_space(heap)))
+        heap.sticky_space().capacity().wrapping_sub(heap.sticky_space().old_objects_size())
     } else {
-        NewSpace::total_capacity(Heap::new_space(heap))
+        heap.new_space().total_capacity()
     };
     young_capacity.wrapping_mul(V8_FLAGS.minor_gc_task_trigger.to_value() as usize) / 100
 }
 
-pub unsafe fn young_generation_size(heap: *mut Heap) -> usize {
+pub unsafe fn young_generation_size(heap: Ptr<Heap>) -> usize {
     if FlagValues::STICKY_MARK_BITS.to_value() {
-        StickySpace::young_objects_size(Heap::sticky_space(heap))
+        heap.sticky_space().young_objects_size()
     } else {
-        BaseSpace::size(Heap::new_space(heap) as *const BaseSpace)
+        heap.new_space().size()
     }
 }
 
@@ -97,46 +84,46 @@ pub unsafe fn young_generation_size(heap: *mut Heap) -> usize {
 #[derive(Clone, Copy)]
 pub struct ScheduleMinorGCTaskObserver {
     pub base: AllocationObserver,
-    pub heap: *mut Heap,
-    pub job: *mut MinorGCJob,
+    pub heap: Ptr<Heap>,
+    pub job: Ptr<MinorGCJob>,
     pub was_added_to_space: bool,
 }
+
+rt::derives!(ScheduleMinorGCTaskObserver, base: AllocationObserver);
 
 impl ScheduleMinorGCTaskObserver {
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn construct(this: *mut Self, job: *mut MinorGCJob, heap: *mut Heap) {
-        *(this as *mut AllocationObserver) = AllocationObserver::new(AllocationObserver::NOT_USING_FIXED_STEP_SIZE);
-        (*this).base.vptr = rt::table!(SCHEDULE_MINOR_GC_TASK_OBSERVER_VTABLE);
-        (*this).heap = heap;
-        (*this).job = job;
-        (*this).was_added_to_space = false;
+    pub unsafe fn construct(&self, job: Ptr<MinorGCJob>, heap: Ptr<Heap>) {
+        *self.p().cast::<AllocationObserver>().m() =
+            AllocationObserver::new(AllocationObserver::NOT_USING_FIXED_STEP_SIZE);
+        self.m().vptr = Ptr::new(rt::table!(SCHEDULE_MINOR_GC_TASK_OBSERVER_VTABLE));
+        self.m().heap = heap;
+        self.m().job = job;
+        self.m().was_added_to_space = false;
         // Register GC callback for all atomic pause types.
-        LocalHeap::add_gc_epilogue_callback(
-            Heap::main_thread_local_heap((*this).heap),
-            Some(Self::gc_epilogue_callback),
-            this as *mut rt::c_void,
+        self.heap.main_thread_local_heap().add_gc_epilogue_callback(
+            Some(Self::gc_epilogue_callback_plain),
+            self.p().cast(),
             GCCallbacksInSafepoint::LOCAL,
         );
-        Self::add_to_new_space(this);
+        self.add_to_new_space();
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::remove_from_new_space(this);
-        LocalHeap::remove_gc_epilogue_callback(
-            Heap::main_thread_local_heap((*this).heap),
-            Some(Self::gc_epilogue_callback),
-            this as *mut rt::c_void,
-        );
-        AllocationObserver::destroy(this as *mut AllocationObserver);
+    pub unsafe fn destroy(&self) {
+        self.remove_from_new_space();
+        self.heap
+            .main_thread_local_heap()
+            .remove_gc_epilogue_callback(Some(Self::gc_epilogue_callback_plain), self.p().cast());
+        AllocationObserver::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn get_next_step_size(this: *mut Self) -> isize {
-        let new_space_threshold = young_generation_task_trigger_size((*this).heap);
-        let new_space_size = young_generation_size((*this).heap);
+    pub unsafe fn get_next_step_size(&self) -> isize {
+        let new_space_threshold = young_generation_task_trigger_size(self.heap);
+        let new_space_size = young_generation_size(self.heap);
         if new_space_size < new_space_threshold {
             return new_space_threshold.wrapping_sub(new_space_size) as isize;
         }
@@ -145,45 +132,39 @@ impl ScheduleMinorGCTaskObserver {
     }
 
     #[inline]
-    pub unsafe fn step(this: *mut Self, p1: i32, p2: usize, p3: usize) {
-        MinorGCJob::try_schedule_task((*this).job);
+    pub unsafe fn step(&self, p1: i32, p2: usize, p3: usize) {
+        self.job.try_schedule_task();
         // Remove this observer. It will be re-added after a GC.
-        MainAllocator::remove_allocation_observer(
-            HeapAllocator::new_space_allocator(Heap::allocator((*this).heap)),
-            this as *mut AllocationObserver,
-        );
-        rt::dcheck!((*this).was_added_to_space);
-        (*this).was_added_to_space = false;
+        self.heap.allocator().new_space_allocator().remove_allocation_observer(self.p().cast());
+        rt::dcheck!(self.was_added_to_space);
+        self.m().was_added_to_space = false;
     }
 
     #[inline]
-    pub unsafe fn gc_epilogue_callback(data: *mut rt::c_void) {
-        let observer = data as *mut Self;
-        Self::remove_from_new_space(observer);
-        Self::add_to_new_space(observer);
+    pub unsafe fn gc_epilogue_callback(data: Ptr<rt::c_void>) {
+        let observer = data.cast::<Self>();
+        observer.remove_from_new_space();
+        observer.add_to_new_space();
     }
 
+    #[cfg(not(feature = "libv8.so"))]
+    pub unsafe fn gc_epilogue_callback_plain(p0: *mut rt::c_void) { Self::gc_epilogue_callback(Ptr::new(p0)) }
+
     #[inline]
-    pub unsafe fn add_to_new_space(this: *mut Self) {
-        rt::dcheck!(!(*this).was_added_to_space);
+    pub unsafe fn add_to_new_space(&self) {
+        rt::dcheck!(!self.was_added_to_space);
         // DCHECK_IMPLIES(v8_flags.minor_ms, !heap->allocator()->new_space_allocator()->is_lab_valid());
-        MainAllocator::add_allocation_observer(
-            HeapAllocator::new_space_allocator(Heap::allocator((*this).heap)),
-            this as *mut AllocationObserver,
-        );
-        (*this).was_added_to_space = true;
+        self.heap.allocator().new_space_allocator().add_allocation_observer(self.p().cast());
+        self.m().was_added_to_space = true;
     }
 
     #[inline]
-    pub unsafe fn remove_from_new_space(this: *mut Self) {
-        if !(*this).was_added_to_space {
+    pub unsafe fn remove_from_new_space(&self) {
+        if !self.was_added_to_space {
             return;
         }
-        MainAllocator::remove_allocation_observer(
-            HeapAllocator::new_space_allocator(Heap::allocator((*this).heap)),
-            this as *mut AllocationObserver,
-        );
-        (*this).was_added_to_space = false;
+        self.heap.allocator().new_space_allocator().remove_allocation_observer(self.p().cast());
+        self.m().was_added_to_space = false;
     }
 }
 
@@ -201,13 +182,13 @@ pub static SCHEDULE_MINOR_GC_TASK_OBSERVER_VTABLE: rt::Const<(rt::VTable<Schedul
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ScheduleMinorGCTaskObserverVtable {
-            destroy: ScheduleMinorGCTaskObserver::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ScheduleMinorGCTaskObserver::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            step: ScheduleMinorGCTaskObserver::step,
-            get_next_step_size: ScheduleMinorGCTaskObserver::get_next_step_size,
+            step: |p0, p1, p2, p3| unsafe { (*p0).step(p1, p2, p3) },
+            get_next_step_size: |p0| unsafe { (*p0).get_next_step_size() },
         },
     },));
 
@@ -215,32 +196,30 @@ pub static SCHEDULE_MINOR_GC_TASK_OBSERVER_VTABLE: rt::Const<(rt::VTable<Schedul
 #[derive(Clone, Copy)]
 pub struct MinorGCJobTask {
     pub base: CancelableTask,
-    pub isolate: *mut Isolate,
-    pub job: *mut MinorGCJob,
+    pub isolate: Ptr<Isolate>,
+    pub job: Ptr<MinorGCJob>,
 }
+
+rt::derives!(MinorGCJobTask, base: CancelableTask);
 
 impl MinorGCJobTask {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const MinorGCJobTaskVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<MinorGCJobTaskVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CancelableTask::destroy(this as *mut CancelableTask); }
-}
+    pub unsafe fn destroy(&self) { CancelableTask::destroy(self); }
 
-rt::forward!(MinorGCJobTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl MinorGCJobTask {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, job: *mut MinorGCJob) {
-        CancelableTask::construct(this as *mut CancelableTask, isolate);
-        (*this).base.base_cancelable.vptr = rt::table!(MINOR_GC_JOB_TASK_VTABLE);
-        (*this).base.base_task.vptr = rt::table!(MINOR_GC_JOB_TASK_VTABLE, 1);
-        (*this).isolate = isolate;
-        (*this).job = job;
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, job: Ptr<MinorGCJob>) {
+        CancelableTask::construct(self, isolate);
+        self.m().vptr = Ptr::new(rt::table!(MINOR_GC_JOB_TASK_VTABLE));
+        self.m().base_task.vptr = Ptr::new(rt::table!(MINOR_GC_JOB_TASK_VTABLE, 1));
+        self.m().isolate = isolate;
+        self.m().job = job;
     }
 
     #[inline]
-    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
+    pub unsafe fn isolate(&self) -> Ptr<Isolate> { self.isolate }
 }
 
 #[repr(C)]
@@ -259,13 +238,13 @@ pub static MINOR_GC_JOB_TASK_VTABLE: rt::Const<(rt::VTable<MinorGCJobTaskVtable>
             offset_to_top: 0,
             type_info: ptr::null(),
             slots: MinorGCJobTaskVtable {
-                destroy: MinorGCJobTask::destroy,
+                destroy: |p0| unsafe { (*p0).destroy() },
                 delete: |p0| unsafe {
-                    MinorGCJobTask::destroy(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
+                    (*p0).destroy();
+                    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
                 },
-                run: |p0| unsafe { CancelableTask::run(p0 as *mut CancelableTask) },
-                run_internal: MinorGCJobTask::run_internal,
+                run: |p0| unsafe { Ptr::new(p0 as *mut CancelableTask).run() },
+                run_internal: |p0| unsafe { (*p0).run_internal() },
             },
         },
         rt::VTable {
@@ -273,40 +252,41 @@ pub static MINOR_GC_JOB_TASK_VTABLE: rt::Const<(rt::VTable<MinorGCJobTaskVtable>
             type_info: ptr::null(),
             slots: TaskVtable {
                 destroy: |p0| unsafe {
-                    MinorGCJobTask::destroy(
-                        (p0 as *mut u8).sub(offset_of!(MinorGCJobTask, base.base_task)) as *mut MinorGCJobTask
-                    )
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(MinorGCJobTask, base.base_task))
+                        .cast::<MinorGCJobTask>()
+                        .destroy()
                 },
                 delete: |p0| unsafe {
-                    MinorGCJobTask::destroy(
-                        (p0 as *mut u8).sub(offset_of!(MinorGCJobTask, base.base_task)) as *mut MinorGCJobTask
-                    );
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(MinorGCJobTask, base.base_task))
+                        .cast::<MinorGCJobTask>()
+                        .destroy();
                     rt::operator_delete(
-                        (p0 as *mut u8).sub(offset_of!(MinorGCJobTask, base.base_task)) as *mut rt::c_void
+                        Ptr::new(p0 as *mut u8).sub(offset_of!(MinorGCJobTask, base.base_task)).cast::<rt::c_void>(),
                     );
                 },
                 run: |p0| unsafe {
-                    CancelableTask::run(
-                        (p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)) as *mut CancelableTask
-                    )
+                    Ptr::new(p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)).cast::<CancelableTask>().run()
                 },
             },
         },
     ));
 
 impl MinorGCJob {
-    pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
-        (*this).heap = heap;
-        (*this).current_task_id = CancelableTaskManager::INVALID_TASK_ID;
-        let p = rt::operator_new(size_of::<ScheduleMinorGCTaskObserver>()) as *mut ScheduleMinorGCTaskObserver;
-        ScheduleMinorGCTaskObserver::construct(p, this, heap);
-        (*this).minor_gc_task_observer = unique_ptr::with_ptr(p as *mut AllocationObserver);
+    pub unsafe fn construct(&self, heap: Ptr<Heap>) {
+        self.m().heap = heap;
+        self.m().current_task_id = CancelableTaskManager::INVALID_TASK_ID;
+        let p = rt::operator_new(size_of::<ScheduleMinorGCTaskObserver>()).cast::<ScheduleMinorGCTaskObserver>();
+        p.construct(self.p(), heap);
+        self.m().minor_gc_task_observer =
+            unique_ptr::<AllocationObserver, default_delete<AllocationObserver>>::with_ptr(p.cast());
     }
 
     #[cfg(not(feature = "libv8.so"))]
     /// Tries to schedule a new minor GC task.
-    pub unsafe fn try_schedule_task(this: *mut Self) {
-        if !V8_FLAGS.minor_gc_task.to_value() || Self::is_scheduled(this) || Heap::is_tearing_down((*this).heap) {
+    pub unsafe fn try_schedule_task(&self) {
+        if !V8_FLAGS.minor_gc_task.to_value() || self.is_scheduled() || self.heap.is_tearing_down() {
             return;
         }
         let priority: TaskPriority = if V8_FLAGS.minor_gc_task_with_lower_priority.to_value() {
@@ -314,51 +294,46 @@ impl MinorGCJob {
         } else {
             TaskPriority::UserBlocking
         };
-        rt::scoped!(shared_ptr<TaskRunner>, taskrunner = Heap::get_foreground_task_runner((*this).heap, priority));
-        if TaskRunner::dyn_non_nestable_tasks_enabled(taskrunner.arrow()) {
-            rt::scoped!(unique_ptr<MinorGCJobTask, default_delete<MinorGCJobTask>>, task = make_unique_minor_gc_job_task(Heap::isolate((*this).heap), this));
-            (*this).current_task_id = Cancelable::id(&raw mut (*task.arrow()).base.base_cancelable);
-            TaskRunner::post_non_nestable_task(
-                taskrunner.arrow(),
-                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_minor_gc_job_task(&raw mut task),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_637_VALUE.p() }),
+        rt::scoped!(shared_ptr<TaskRunner>, taskrunner = self.heap.get_foreground_task_runner(priority));
+        if taskrunner.dyn_non_nestable_tasks_enabled() {
+            rt::scoped!(unique_ptr<MinorGCJobTask, default_delete<MinorGCJobTask>>, task = make_unique_minor_gc_job_task(self.heap.isolate(), self.p()));
+            self.m().current_task_id = task.id();
+            taskrunner.post_non_nestable_task(
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_minor_gc_job_task(task.p()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_348_VALUE.p() }),
             );
         }
     }
 
     /// Cancels any previously scheduled minor GC tasks that have not yet run.
-    pub unsafe fn cancel_task_if_scheduled(this: *mut Self) {
-        if !Self::is_scheduled(this) {
+    pub unsafe fn cancel_task_if_scheduled(&self) {
+        if !self.is_scheduled() {
             return;
         }
         // The task may have ran and bailed out already if major incremental marking
         // was running, in which `try_abort` will return `TaskRemoved`.
-        CancelableTaskManager::try_abort(
-            Isolate::cancelable_task_manager(Heap::isolate((*this).heap)),
-            (*this).current_task_id,
-        );
-        (*this).current_task_id = CancelableTaskManager::INVALID_TASK_ID;
+        self.heap.isolate().cancelable_task_manager().try_abort(self.current_task_id);
+        self.m().current_task_id = CancelableTaskManager::INVALID_TASK_ID;
     }
 }
 
 impl MinorGCJobTask {
     /// CancelableTask overrides.
-    pub unsafe fn run_internal(this: *mut Self) {
-        let _state = rt::scoped(VMState::<{ StateTag::GC as u16 }>::new(Self::isolate(this)));
-        rt::dcheck!((*(*this).job).current_task_id == Cancelable::id(&raw mut (*this).base.base_cancelable));
-        (*(*this).job).current_task_id = CancelableTaskManager::INVALID_TASK_ID;
+    pub unsafe fn run_internal(&self) {
+        let _state = rt::scoped(VMState::<{ StateTag::GC as u16 }>::new(self.isolate()));
+        rt::dcheck!(self.job.current_task_id == Cancelable::id(self));
+        self.job.m().current_task_id = CancelableTaskManager::INVALID_TASK_ID;
         // Set the current isolate such that trusted pointer tables etc are
         // available and the cage base is set correctly for multi-cage mode.
-        let _isolate_scope = rt::scoped(SetCurrentIsolateScope::new(Self::isolate(this)));
-        let _local_heap_scope = rt::scoped(SetCurrentLocalHeapScope::new(Self::isolate(this)));
-        let heap = Isolate::heap_mut(Self::isolate(this));
-        if IncrementalMarking::is_major_marking(Heap::incremental_marking(heap)) {
+        let _isolate_scope = rt::scoped(SetCurrentIsolateScope::new(self.isolate()));
+        let _local_heap_scope = rt::scoped(SetCurrentLocalHeapScope::new(self.isolate()));
+        let heap = self.isolate().heap_mut();
+        if heap.incremental_marking().is_major_marking() {
             // Don't trigger a minor GC while major incremental marking is active.
             return;
         }
-        Heap::collect_garbage_with_retry(
-            heap,
-            Heap::main_thread_local_heap(heap),
+        heap.collect_garbage_with_retry(
+            heap.main_thread_local_heap(),
             AllocationSpace::NEW_SPACE,
             GarbageCollectionReason::AllocationFailure,
         );

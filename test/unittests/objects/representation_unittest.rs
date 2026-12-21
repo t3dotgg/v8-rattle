@@ -36,22 +36,17 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, get_type_id_test,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl, get_type_id_test,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 pub unsafe fn test_pair_positive(more_general: Representation, less_general: Representation) {
-    check!(
-        more_general.is_more_general_than(&raw const less_general),
-        c"more_general.is_more_general_than(less_general)"
-    );
+    check!(more_general.is_more_general_than(less_general.p()), c"more_general.is_more_general_than(less_general)");
 }
 
 pub unsafe fn test_pair_negative(more_general: Representation, less_general: Representation) {
-    check!(
-        !more_general.is_more_general_than(&raw const less_general),
-        c"!more_general.is_more_general_than(less_general)"
-    );
+    check!(!more_general.is_more_general_than(less_general.p()), c"!more_general.is_more_general_than(less_general)");
 }
 
 #[repr(C)]
@@ -60,8 +55,10 @@ pub struct RepresentationTestRepresentationMoreGeneralThanTest {
     pub base: Test,
 }
 
+rt::derives!(RepresentationTestRepresentationMoreGeneralThanTest, base: Test);
+
 impl RepresentationTestRepresentationMoreGeneralThanTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         test_pair_negative(Representation::none(), Representation::none());
         test_pair_positive(Representation::smi(), Representation::none());
         test_pair_positive(Representation::heap_object(), Representation::none());
@@ -75,23 +72,23 @@ impl RepresentationTestRepresentationMoreGeneralThanTest {
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RepresentationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RepresentationMoreGeneralThan".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/representation-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 45)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/objects/representation-unittest.cc".as_ptr(), 45), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/objects/representation-unittest.cc".as_ptr(), 45), UniquePtrRepresentationTestRepresentationMoreGeneralThanTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRepresentationTestRepresentationMoreGeneralThanTest>(TestFactoryImpl::<RepresentationTestRepresentationMoreGeneralThanTest>::new_representation_test_representation_more_general_than_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RepresentationTest".p(), rt::zeroed!(allocator<i8>))).0), c"RepresentationMoreGeneralThan".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/representation-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 45)).0), get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/objects/representation-unittest.cc".p(), 45), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/objects/representation-unittest.cc".p(), 45), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRepresentationTestRepresentationMoreGeneralThanTest>(TestFactoryImpl::<RepresentationTestRepresentationMoreGeneralThanTest>::new_representation_test_representation_more_general_than_test())).0).release().cast())
     };
 }
 
 impl RepresentationTestRepresentationMoreGeneralThanTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(REPRESENTATION_TEST_REPRESENTATION_MORE_GENERAL_THAN_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(REPRESENTATION_TEST_REPRESENTATION_MORE_GENERAL_THAN_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -112,14 +109,17 @@ pub static REPRESENTATION_TEST_REPRESENTATION_MORE_GENERAL_THAN_TEST_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RepresentationTestRepresentationMoreGeneralThanTestVtable {
-        destroy: RepresentationTestRepresentationMoreGeneralThanTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RepresentationTestRepresentationMoreGeneralThanTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RepresentationTestRepresentationMoreGeneralThanTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

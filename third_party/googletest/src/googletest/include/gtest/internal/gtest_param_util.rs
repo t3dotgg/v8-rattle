@@ -31,49 +31,49 @@
 
 use std::marker::PhantomData;
 use std::ptr;
-use crate::include::v8_maybe::{Dtor, NewWithZone};
-use crate::lib::algorithm::UnwrapRange;
+use crate::include::v8_maybe::NewWithZone;
 use crate::lib::bit_reference::__bit_iterator;
 use crate::lib::filesystem::path;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
 use crate::lib::map::MapTypeParameterizedTestSuiteInfo;
 use crate::lib::memory::{
-    ConstructWithWasmWrapperHandle, Delete, NewWithCardinalityInterface, NewWithU8, UniquePtrDefaultDelete,
-    UniquePtrStringTreeNode, __allocation_guard, __shared_ptr_emplace, __shared_ptr_pointer, allocator, default_delete,
-    make_shared_with_2_args, shared_ptr, shared_ptr_shared_ptr_default_delete, unique_ptr,
+    ConstructWithValueWasmWrapperHandle, NewWithCardinalityInterface, __allocation_guard, __shared_ptr_emplace,
+    __shared_ptr_pointer, allocator, default_delete, make_shared_with_2_args, shared_ptr,
+    shared_ptr_shared_ptr_default_delete, unique_ptr,
 };
-use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::ostream::{print_str, print_string};
 use crate::lib::set::SetStringString;
 use crate::lib::split_buffer::__split_buffer;
 use crate::lib::string::{add_string_copy, string};
-use crate::lib::tree::__tree_node;
-use crate::lib::tuple::{NewWithFromTuple, TupleParamGeneratorParamGenerator, TupleParamIterator, __tuple_impl, tuple};
+use crate::lib::tuple::{
+    Destroy_4, NewWithFromTuple, TupleParamGeneratorParamGenerator, TupleParamIterator, __tuple_impl, tuple,
+};
 use crate::lib::unordered_map::UnorderedMapUsizeString;
-use crate::lib::utility::{integer_sequence, integer_sequence_2, integer_sequence_4, integer_sequence_9};
+use crate::lib::utility::{integer_sequence_2, integer_sequence_3, integer_sequence_4, integer_sequence_9};
 use crate::lib::vector::{VectorConstructTransaction, vector};
-use crate::src::base::small_vector::Distance;
 use crate::src::base::strong_alias::SharedFlag;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::compiler::simplified_operator::ElementAccess;
-use crate::src::compiler::turboshaft::assembler;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
-use crate::src::copies::lib::ostream::endl;
+use crate::src::copies::lib::ostream::endl_plain;
 use crate::src::copies::lib::vector::VectorBool;
+use crate::src::regexp::regexp_bytecode_generator::GetI8;
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::wasm::value_type::{IndependentHeapType, IndependentValueType, ValueType};
 use crate::src::wasm::wasm_module::AddressType;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::NewWithFirstAndFirst;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::Print;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::Test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
-    PrintTo, PrintToString, UniversalPrinter, UniversalTersePrinter, print_to_string, print_to_string_2,
-    print_to_string_4,
+    UniversalPrinter, UniversalTersePrinter, print_to_string, print_to_string_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, FlatTuple, FlatTuple11, FlatTuple3, FlatTuple4, FlatTuple9, FlatTupleBase3, FlatTupleBaseUsize_2,
-    FlatTupleBase_2, FlatTupleConstructTag, SuiteApiResolver, TestFactoryBase,
+    CodeLocation, FlatTuple, FlatTuple11, FlatTuple3, FlatTuple4, FlatTuple9, FlatTupleConstructTag, SuiteApiResolver,
+    TestFactoryBase,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{
-    GTestLog, GTestLogSeverity, checked_downcast_to_actual_type_const, is_al_num,
+    GTestLog, GTestLogSeverity, checked_downcast_to_actual_type, is_al_num,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     insert_synthetic_test_case, is_true, make_and_register_test_info,
@@ -83,6 +83,19 @@ use crate::third_party::libc__::src::src::string::to_string_usize;
 use crate::lib::tuple::{
     ToParamGenerator, TupleValueTypeParamGenerator, TupleValueTypeParamIterator, get_copy_param_iterator_0,
     get_copy_param_iterator_1, get_mut_param_iterator_0, get_mut_param_iterator_1,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::base::utils::random_number_generator_unittest::{
+    RandomNumberGeneratorTestNextBooleanReturnsFalseOrTrueTest,
+    RandomNumberGeneratorTestNextDoubleReturnsValueBetween0And1Test, RandomNumberGeneratorTestNextIntWithMaxValueTest,
+    RandomNumberGeneratorTestNextSample0Test, RandomNumberGeneratorTestNextSample1Test,
+    RandomNumberGeneratorTestNextSampleHalfTest, RandomNumberGeneratorTestNextSampleLessThanHalfTest,
+    RandomNumberGeneratorTestNextSampleMaxTest, RandomNumberGeneratorTestNextSampleMoreThanHalfTest,
+    RandomNumberGeneratorTestNextSampleSlow0Test, RandomNumberGeneratorTestNextSampleSlow1Test,
+    RandomNumberGeneratorTestNextSampleSlowExcludedMax1Test, RandomNumberGeneratorTestNextSampleSlowExcludedMax2Test,
+    RandomNumberGeneratorTestNextSampleSlowExcludedTest, RandomNumberGeneratorTestNextSampleSlowHalfTest,
+    RandomNumberGeneratorTestNextSampleSlowLessThanHalfTest, RandomNumberGeneratorTestNextSampleSlowMaxTest,
+    RandomNumberGeneratorTestNextSampleSlowMoreThanHalfTest,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::js_operator_unittest;
@@ -97,22 +110,42 @@ use crate::test_::unittests::compiler::backend::turboshaft_instruction_selector_
     TurboshaftInstructionSelectorTestWithParam,
 };
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::compiler::common_operator_unittest::{CommonSharedOperatorTest, SharedOperator};
+use crate::test_::unittests::compiler::common_operator_unittest::{
+    CommonSharedOperatorTest, CommonSharedOperatorTestInstancesAreGloballySharedTest,
+    CommonSharedOperatorTestNumberOfInputsAndOutputsTest, CommonSharedOperatorTestOpcodeIsCorrectTest,
+    CommonSharedOperatorTestPropertiesTest, SharedOperator,
+};
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::compiler::js_operator_unittest::JSSharedOperatorTest;
+use crate::test_::unittests::compiler::js_operator_unittest::{
+    JSSharedOperatorTest, JSSharedOperatorTestInstancesAreGloballySharedTest,
+    JSSharedOperatorTestNumberOfInputsAndOutputsTest, JSSharedOperatorTestOpcodeIsCorrectTest,
+    JSSharedOperatorTestPropertiesTest,
+};
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::compiler::machine_operator_unittest::{MachineLoadOperatorTest, MachineStoreOperatorTest};
+use crate::test_::unittests::compiler::machine_operator_unittest::{
+    MachineLoadOperatorTest, MachineLoadOperatorTestInstancesAreGloballySharedTest,
+    MachineLoadOperatorTestNumberOfInputsAndOutputsTest, MachineLoadOperatorTestOpcodeIsCorrectTest,
+    MachineLoadOperatorTestParameterIsCorrectTest, MachineStoreOperatorTest,
+    MachineStoreOperatorTestInstancesAreGloballySharedTest, MachineStoreOperatorTestNumberOfInputsAndOutputsTest,
+    MachineStoreOperatorTestOpcodeIsCorrectTest, MachineStoreOperatorTestParameterIsCorrectTest,
+};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::regalloc::register_allocator_unittest::{
     ParameterType, SlotConstraintTestSlotConstraintTest,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::simplified_operator_unittest::{
-    PureOperator, SimplifiedElementAccessOperatorTest, SimplifiedPureOperatorTest,
+    PureOperator, SimplifiedElementAccessOperatorTest, SimplifiedElementAccessOperatorTestLoadElementTest,
+    SimplifiedElementAccessOperatorTestStoreElementTest, SimplifiedPureOperatorTest,
+    SimplifiedPureOperatorTestInstancesAreGloballySharedTest, SimplifiedPureOperatorTestNumberOfInputsAndOutputsTest,
+    SimplifiedPureOperatorTestOpcodeIsCorrectTest, SimplifiedPureOperatorTestPropertiesTest,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::turboshaft::loop_unrolling_analyzer_unittest::{
-    BoundedLoop, BoundedPartialLoop, LoopUnrollingAnalyzerSmallLoopTest,
+    BoundedLoop, BoundedPartialLoop, LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTest,
+    LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTest,
+    LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTest, LoopUnrollingAnalyzerSmallLoopTest,
+    LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTest,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::x64::turboshaft_instruction_selector_x64_unittest::{
@@ -123,18 +156,24 @@ use crate::test_::unittests::compiler::x64::turboshaft_instruction_selector_x64_
     TurboshaftInstructionSelectorAddSub128TestWord64AddSub128UsesSameLoadForBothHalvesTest,
     TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithBothMemoryOperandsTest,
     TurboshaftInstructionSelectorAddSub128TestWord64AddSub128WithMemoryOperandHighTest,
+    TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfNotZeroWithParametersTest,
+    TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfOverflowWithLoopTest,
+    TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfZeroWithParametersTest,
     TurboshaftInstructionSelectorChangeInt32ToInt64TestChangeInt32ToInt64WithLoadTest,
     TurboshaftInstructionSelectorChangeUint32ToUint64TestChangeUint32ToUint64Test,
     TurboshaftInstructionSelectorElidedChangeUint32ToUint64TestParameterTest,
+    TurboshaftInstructionSelectorMemoryAccessTestLoadWithParametersTest,
+    TurboshaftInstructionSelectorMemoryAccessTestStoreWithParametersTest,
     TurboshaftInstructionSelectorSIMDArchShuffleTestSIMDArchShuffleTest,
     TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTest,
     TurboshaftInstructionSelectorSIMDSwizzleConstantTestSimdSwizzleConstantTest,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::tuple::{
-    TupleBoolBool, TupleI32TestCaseData, TupleMachineRepresentationMachineRepresentation,
-    TupleMachineRepresentationMachineType, TupleMachineRepresentationParamGeneratorWriteBarrierKind,
-    TupleMachineRepresentationWriteBarrierKind, TupleParameterType, TupleValueTypeSharedFlagSharedFlagTag,
+    TupleBoolBool, TupleI32TestCaseData, TupleI32ValueArray, TupleMachineRepresentationMachineRepresentation,
+    TupleMachineRepresentationMachineType, TupleMachineRepresentationParamGeneratorMachineRepresentation,
+    TupleMachineRepresentationParamGeneratorWriteBarrierKind, TupleMachineRepresentationWriteBarrierKind,
+    TupleParameterType, TupleValueTypeSharedFlagSharedFlagTag,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::utility::integer_sequence_11;
@@ -154,9 +193,18 @@ use crate::test_::unittests::execution::microtask_queue_unittest::{
     MicrotaskQueueTestVisitRootTest,
 };
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::flags::flag_definitions_unittest::FlagAndName;
+use crate::test_::unittests::flags::flag_definitions_unittest::{
+    ExperimentalFlagImplicationTestTestExperimentalNotEnabledTest,
+    ExperimentalFlagImplicationTestTestUnsafeNotEnabledTest, FlagAndName,
+};
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::interpreter::source_positions_unittest::TestCaseData;
+use crate::test_::unittests::interpreter::bytecode_generator_unittest::{
+    BytecodeGeneratorTestCompilationMatchesExpectationTest, BytecodeGeneratorTestExpectationNonEmptyTest,
+};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::interpreter::source_positions_unittest::{
+    SourcePositionTestSourcePositionsEquivalentTest, TestCaseData,
+};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::sandbox::bytecode_verifier_unittest::{
     BytecodeVerifierForbiddenRuntimeFunctionTest, BytecodeVerifierForbiddenRuntimeFunctionTestBasicTest,
@@ -198,6 +246,9 @@ use crate::test_::unittests::wasm::wasm_usecounters::{
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_param_test;
 #[cfg(feature = "unittests")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_param_test::values_in_vector;
+#[cfg(feature = "unittests")]
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::print_to_string_3;
+use rt::{Place as _, Ptr, Text as _};
 
 // Type and function utilities for implementing parameterized tests.
 
@@ -219,9 +270,7 @@ impl<ParamType: Copy> TestParamInfo<ParamType> {
     pub unsafe fn new(a_param: ParamType, an_index: usize) -> Self { Self { param: a_param, index: an_index } }
 
     #[inline]
-    pub unsafe fn new_2(a_param: *const ParamType, an_index: usize) -> Self {
-        Self { param: *a_param, index: an_index }
-    }
+    pub unsafe fn new_2(a_param: Ptr<ParamType>, an_index: usize) -> Self { Self { param: *a_param, index: an_index } }
 }
 
 /// Interface for iterating over elements provided by an implementation
@@ -229,13 +278,16 @@ impl<ParamType: Copy> TestParamInfo<ParamType> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParamIteratorInterface<T> {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> ParamIteratorInterface<T> {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ParamIteratorInterfaceVtable<T>)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ParamIteratorInterfaceVtable<T>>>()).delete)(self.p().raw()) }
+
+    #[inline]
+    pub unsafe fn destroy(&self) {}
 }
 
 #[repr(C)]
@@ -250,11 +302,6 @@ pub struct ParamIteratorInterfaceVtable<T> {
     pub equals: unsafe fn(*const ParamIteratorInterface<T>, *const ParamIteratorInterface<T>) -> bool,
 }
 
-impl<T: Copy> Delete<(), (), ()> for ParamIteratorInterface<T> {
-    #[inline(always)]
-    unsafe fn delete(this: *mut Self) { ParamIteratorInterface::<T>::delete(this) }
-}
-
 /// Class iterating over elements provided by an implementation of
 /// ParamGeneratorInterface<T>. It wraps ParamIteratorInterface<T>
 /// and implements the const forward iterator concept.
@@ -266,108 +313,202 @@ pub struct ParamIterator<T> {
 }
 
 impl<T: Copy> ParamIterator<T> {
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).impl_); }
+    pub unsafe fn destroy(&self) { self.impl_.destroy::<(), (), (), ()>(); }
 
     /// ParamIterator assumes ownership of the impl_ pointer.
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn new_copy<U: Copy>(other: *const Self) -> Self
+    pub unsafe fn new_copy<U: Copy>(other: Ptr<Self>) -> Self
     where
         U: Clone_<T>,
     {
         Self {
-            impl_: unique_ptr::with_ptr(<U as Clone_<T>>::clone((*other).impl_.arrow() as *const U)),
+            impl_: unique_ptr::with_ptr(<U as Clone_<T>>::clone(&(*other.impl_.arrow().cast::<U>()))),
             _of: PhantomData,
         }
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn assign<U: Copy>(this: *mut Self, other: *const Self) -> *mut Self
+    pub unsafe fn assign<U: Copy>(&self, other: Ptr<Self>) -> Ptr<Self>
     where
         U: Clone_<T>,
     {
-        if this as *const Self != other {
-            unique_ptr::<ParamIteratorInterface<T>, default_delete<ParamIteratorInterface<T>>>::reset_ptr::<(), (), ()>(
-                &raw mut (*this).impl_,
-                <U as Clone_<T>>::clone((*other).impl_.arrow() as *const U),
-            );
+        if self.p() != other {
+            self.impl_.reset::<(), (), (), ()>(<U as Clone_<T>>::clone(&(*other.impl_.arrow().cast::<U>())));
         }
-        this
+        self.p()
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn deref<U: Copy>(this: *const Self) -> *const T
+    pub unsafe fn deref<U: Copy>(&self) -> Ptr<T>
     where
         U: Current<T>,
     {
-        <U as Current<T>>::current((*this).impl_.arrow() as *const U)
+        self.impl_.arrow().cast::<U>().current()
     }
 
     /// Prefix version of operator++.
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn inc<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(this: *mut Self) -> *mut Self
+    pub unsafe fn inc<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>(&self) -> Ptr<Self>
     where
-        U: Advance<V, W, X, Y>,
+        U: Advance<V, W, X, Y, Z>,
     {
-        <U as Advance<V, W, X, Y>>::advance((*this).impl_.arrow() as *mut U);
-        this
+        self.impl_.arrow().cast::<U>().advance();
+        self.p()
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn eq<U: Copy>(&self, other: Ptr<Self>) -> bool
+    where
+        U: Equals<T>,
+    {
+        self.impl_.get() == other.impl_.get() || self.impl_.arrow().cast::<U>().equals(other.impl_.deref())
     }
 
     #[inline]
-    pub unsafe fn eq<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(this: *const Self, other: *const Self) -> bool
+    pub unsafe fn ne(&self, other: Ptr<Self>) -> bool
     where
-        U: Equals<T, V, W, X, Y>,
+        Self: Eq,
     {
-        (*this).impl_.get() == (*other).impl_.get()
-            || <U as Equals<T, V, W, X, Y>>::equals((*this).impl_.arrow() as *const U, (*other).impl_.deref())
+        !<Self as Eq>::eq(self, other)
     }
 
     #[inline]
-    pub unsafe fn ne<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(this: *const Self, other: *const Self) -> bool
-    where
-        U: Equals<T, V, W, X, Y>,
-    {
-        !Self::eq::<U, V, W, X, Y>(this, other)
-    }
-
-    #[inline]
-    pub unsafe fn new(impl_: *mut ParamIteratorInterface<T>) -> Self {
+    pub unsafe fn new(impl_: Ptr<ParamIteratorInterface<T>>) -> Self {
         Self { impl_: unique_ptr::with_ptr(impl_), _of: PhantomData }
     }
 }
 
-impl<T: Copy> Dtor<(), (), (), 0, 0, 0> for ParamIterator<T> {
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { ParamIterator::<T>::destroy(this) }
-}
-
+#[cfg(feature = "unittests")]
 impl<T: Copy> rt::Destroy for ParamIterator<T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ParamIterator<T>) { ParamIterator::destroy(this) }
+    unsafe fn destroy(this: *mut ParamIterator<T>) { ParamIterator::<T>::destroy(&*this) }
 }
 
 pub trait Clone_<T>: Sized {
-    unsafe fn clone(this: *const Self) -> *mut ParamIteratorInterface<T>;
+    unsafe fn clone(&self) -> Ptr<ParamIteratorInterface<T>>;
 }
 
-impl<T: Copy, U: Copy> NewWithZone<*const ParamIterator<T>, U, false, (), (), false> for ParamIterator<T>
-where
-    U: Clone_<T>,
-{
-    #[inline(always)]
-    unsafe fn new(other: *const Self) -> Self { ParamIterator::<T>::new_copy::<U>(other) }
-}
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<bool> as NewWithZone<Ptr<ParamIterator<bool>>, false, (), (), (), false>: new(other: Ptr<ParamIterator<bool>>) -> Self = Self::new_copy::<ValuesInIteratorRangeGeneratorIterator<bool, __bit_iterator<VectorBool, true>>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<TupleMachineRepresentationWriteBarrierKind> as NewWithZone<Ptr<ParamIterator<TupleMachineRepresentationWriteBarrierKind>>, false, (), (), (), false>: new(other: Ptr<ParamIterator<TupleMachineRepresentationWriteBarrierKind>>) -> Self = Self::new_copy::<CartesianProductGeneratorIteratorImplWriteBarrierKind>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<SharedFlag> as NewWithZone<Ptr<ParamIterator<SharedFlag>>, false, (), (), (), false>: new(other: Ptr<ParamIterator<SharedFlag>>) -> Self = Self::new_copy::<ValuesInIteratorRangeGeneratorIterator<SharedFlag>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<MachineRepresentation> as NewWithZone<Ptr<ParamIterator<MachineRepresentation>>, false, (), (), (), false>: new(other: Ptr<ParamIterator<MachineRepresentation>>) -> Self = Self::new_copy::<ValuesInIteratorRangeGeneratorIterator<MachineRepresentation>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<MachineType> as NewWithZone<Ptr<ParamIterator<MachineType>>, false, (), (), (), false>: new(other: Ptr<ParamIterator<MachineType>>) -> Self = Self::new_copy::<ValuesInIteratorRangeGeneratorIterator<MachineType>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<ParameterType> as NewWithZone<Ptr<ParamIterator<ParameterType>>, false, (), (), (), false>: new(other: Ptr<ParamIterator<ParameterType>>) -> Self = Self::new_copy::<ValuesInIteratorRangeGeneratorIterator<ParameterType>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<WriteBarrierKind> as NewWithZone<Ptr<ParamIterator<WriteBarrierKind>>, false, (), (), (), false>: new(other: Ptr<ParamIterator<WriteBarrierKind>>) -> Self = Self::new_copy::<ValuesInIteratorRangeGeneratorIterator<WriteBarrierKind>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<TestCaseData> as NewWithZone<Ptr<ParamIterator<TestCaseData>>, false, (), (), (), false>: new(other: Ptr<ParamIterator<TestCaseData>>) -> Self = Self::new_copy::<ValuesInIteratorRangeGeneratorIterator<TestCaseData>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<ValueType> as NewWithZone<Ptr<ParamIterator<ValueType>>, false, (), (), (), false>: new(other: Ptr<ParamIterator<ValueType>>) -> Self = Self::new_copy::<ValuesInIteratorRangeGeneratorIterator<ValueType>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<i32> as NewWithZone<Ptr<ParamIterator<i32>>, false, (), (), (), false>: new(other: Ptr<ParamIterator<i32>>) -> Self = Self::new_copy_i32);
 
 pub trait Current<T>: Sized {
-    unsafe fn current(this: *const Self) -> *const T;
+    unsafe fn current(&self) -> Ptr<T>;
 }
 
-pub trait Advance<T, U, V, W>: Sized {
-    unsafe fn advance(this: *mut Self);
+pub trait Advance<T, U, V, W, X>: Sized {
+    unsafe fn advance(&self);
 }
 
-pub trait Equals<T, U, V, W, X>: Sized {
-    unsafe fn equals(this: *const Self, other: *const ParamIteratorInterface<T>) -> bool;
+pub trait Equals<T>: Sized {
+    unsafe fn equals(&self, other: Ptr<ParamIteratorInterface<T>>) -> bool;
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<bool> as Eq: eq(&self, other: Ptr<ParamIterator<bool>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<bool, __bit_iterator<VectorBool, true>>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<path> as Eq: eq(&self, other: Ptr<ParamIterator<path>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<path>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<TupleBoolBool> as Eq: eq(&self, other: Ptr<ParamIterator<TupleBoolBool>>) -> bool = Self::eq::<CartesianProductGeneratorIteratorImplBoolBool>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<TupleI32TestCaseData> as Eq: eq(&self, other: Ptr<ParamIterator<TupleI32TestCaseData>>) -> bool = Self::eq::<CartesianProductGeneratorIteratorImplTestCaseData>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<TupleMachineRepresentationMachineRepresentation> as Eq: eq(&self, other: Ptr<ParamIterator<TupleMachineRepresentationMachineRepresentation>>) -> bool = Self::eq::<CartesianProductGeneratorIteratorImplMachineRepresentation>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<TupleMachineRepresentationMachineType> as Eq: eq(&self, other: Ptr<ParamIterator<TupleMachineRepresentationMachineType>>) -> bool = Self::eq::<CartesianProductGeneratorIteratorImplMachineType>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<TupleMachineRepresentationWriteBarrierKind> as Eq: eq(&self, other: Ptr<ParamIterator<TupleMachineRepresentationWriteBarrierKind>>) -> bool = Self::eq::<CartesianProductGeneratorIteratorImplWriteBarrierKind>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<TupleParameterType> as Eq: eq(&self, other: Ptr<ParamIterator<TupleParameterType>>) -> bool = Self::eq::<CartesianProductGeneratorIteratorImplI32>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<tuple<ValueType, bool, SharedFlag>> as Eq: eq(&self, other: Ptr<ParamIterator<tuple<ValueType, bool, SharedFlag>>>) -> bool = Self::eq::<CartesianProductGeneratorIteratorImplBoolValueType>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<TupleValueTypeSharedFlagSharedFlagTag> as Eq: eq(&self, other: Ptr<ParamIterator<TupleValueTypeSharedFlagSharedFlagTag>>) -> bool = Self::eq::<CartesianProductGeneratorIteratorImplSharedFlag>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<SharedFlag> as Eq: eq(&self, other: Ptr<ParamIterator<SharedFlag>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<SharedFlag>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<FlagAndName> as Eq: eq(&self, other: Ptr<ParamIterator<FlagAndName>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<FlagAndName>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<MachineRepresentation> as Eq: eq(&self, other: Ptr<ParamIterator<MachineRepresentation>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<MachineRepresentation>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<MachineType> as Eq: eq(&self, other: Ptr<ParamIterator<MachineType>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<MachineType>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<MicrotaskQueueTestConfig> as Eq: eq(&self, other: Ptr<ParamIterator<MicrotaskQueueTestConfig>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<MicrotaskQueueTestConfig>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<FunctionId> as Eq: eq(&self, other: Ptr<ParamIterator<FunctionId>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<FunctionId>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<ParameterType> as Eq: eq(&self, other: Ptr<ParamIterator<ParameterType>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<ParameterType>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<ElementAccess> as Eq: eq(&self, other: Ptr<ParamIterator<ElementAccess>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<ElementAccess>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<WriteBarrierKind> as Eq: eq(&self, other: Ptr<ParamIterator<WriteBarrierKind>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<WriteBarrierKind>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<SharedOperator> as Eq: eq(&self, other: Ptr<ParamIterator<SharedOperator>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<SharedOperator>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<js_operator_unittest::SharedOperator> as Eq: eq(&self, other: Ptr<ParamIterator<js_operator_unittest::SharedOperator>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<js_operator_unittest::SharedOperator>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<PureOperator> as Eq: eq(&self, other: Ptr<ParamIterator<PureOperator>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<PureOperator>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<BinaryOperation> as Eq: eq(&self, other: Ptr<ParamIterator<BinaryOperation>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<BinaryOperation>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<LoadWithToInt64Extension> as Eq: eq(&self, other: Ptr<ParamIterator<LoadWithToInt64Extension>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<LoadWithToInt64Extension>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<MachInst2> as Eq: eq(&self, other: Ptr<ParamIterator<MachInst2>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<MachInst2>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<MemoryAccess> as Eq: eq(&self, other: Ptr<ParamIterator<MemoryAccess>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<MemoryAccess>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<AddOrSub128> as Eq: eq(&self, other: Ptr<ParamIterator<AddOrSub128>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<AddOrSub128>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<ArchShuffle> as Eq: eq(&self, other: Ptr<ParamIterator<ArchShuffle>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<ArchShuffle>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<BoundedLoop> as Eq: eq(&self, other: Ptr<ParamIterator<BoundedLoop>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<BoundedLoop>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<BoundedPartialLoop> as Eq: eq(&self, other: Ptr<ParamIterator<BoundedPartialLoop>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<BoundedPartialLoop>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<OverflowBinopOp> as Eq: eq(&self, other: Ptr<ParamIterator<OverflowBinopOp>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<OverflowBinopOp>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<ShuffleWithZeroInput> as Eq: eq(&self, other: Ptr<ParamIterator<ShuffleWithZeroInput>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<ShuffleWithZeroInput>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<SwizzleConstants> as Eq: eq(&self, other: Ptr<ParamIterator<SwizzleConstants>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<SwizzleConstants>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<TestCaseData> as Eq: eq(&self, other: Ptr<ParamIterator<TestCaseData>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<TestCaseData>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<AddressType> as Eq: eq(&self, other: Ptr<ParamIterator<AddressType>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<AddressType>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<CompileType> as Eq: eq(&self, other: Ptr<ParamIterator<CompileType>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<CompileType>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<TrapHandlerStyle> as Eq: eq(&self, other: Ptr<ParamIterator<TrapHandlerStyle>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<TrapHandlerStyle>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<ValueType> as Eq: eq(&self, other: Ptr<ParamIterator<ValueType>>) -> bool = Self::eq::<ValuesInIteratorRangeGeneratorIterator<ValueType>>);
+#[cfg(feature = "unittests")]
+rt::forward!(ParamIterator<i32> as Eq: eq(&self, other: Ptr<ParamIterator<i32>>) -> bool = Self::eq_i32);
+
+pub trait Eq: Sized {
+    unsafe fn eq(&self, other: Ptr<Self>) -> bool;
 }
 
 /// ParamGeneratorInterface<T> is the binary interface to access generators
@@ -375,15 +516,16 @@ pub trait Equals<T, U, V, W, X>: Sized {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParamGeneratorInterface<T> {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> ParamGeneratorInterface<T> {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) {
-        ((**(this as *const *const ParamGeneratorInterfaceVtable<T>)).delete)(this)
-    }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ParamGeneratorInterfaceVtable<T>>>()).delete)(self.p().raw()) }
+
+    #[inline]
+    pub unsafe fn destroy(&self) {}
 }
 
 #[repr(C)]
@@ -396,11 +538,6 @@ pub struct ParamGeneratorInterfaceVtable<T> {
     pub _of: PhantomData<T>,
 }
 
-impl<T: Copy> Delete<(), (), ()> for ParamGeneratorInterface<T> {
-    #[inline(always)]
-    unsafe fn delete(this: *mut Self) { ParamGeneratorInterface::<T>::delete(this) }
-}
-
 /// Wraps ParamGeneratorInterface<T> and provides general generator syntax
 /// compatible with the STL Container concept.
 /// This class implements copy initialization semantics and the contained
@@ -409,73 +546,75 @@ impl<T: Copy> Delete<(), (), ()> for ParamGeneratorInterface<T> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParamGenerator<T> {
-    pub impl_: shared_ptr<ParamGeneratorInterface<T>, *const ParamGeneratorInterface<T>>,
+    pub impl_: shared_ptr<ParamGeneratorInterface<T>>,
     pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> ParamGenerator<T> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).impl_); }
+    pub unsafe fn destroy(&self) { self.impl_.destroy(); }
 
     #[inline]
-    pub unsafe fn new(impl_: *mut ParamGeneratorInterface<T>) -> Self
+    pub unsafe fn new(impl_: Ptr<ParamGeneratorInterface<T>>) -> Self
     where
         unique_ptr<ParamGeneratorInterface<T>, default_delete<ParamGeneratorInterface<T>>>: rt::Destroy,
         __shared_ptr_pointer<
-            *mut ParamGeneratorInterface<T>,
+            Ptr<ParamGeneratorInterface<T>>,
             shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
             allocator<ParamGeneratorInterface<T>>,
-        >: NewWithU8<ParamGeneratorInterface<T>>,
+        >: NewWithCardinalityInterface<
+                ParamGeneratorInterface<T>,
+                shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
+            >,
     {
         Self {
-            impl_: shared_ptr::<ParamGeneratorInterface<T>, *const ParamGeneratorInterface<T>>::with_ptr_2(impl_),
+            impl_: <shared_ptr<ParamGeneratorInterface<T>>>::with_ptr::<
+                shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
+            >(impl_),
             _of: PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { impl_: shared_ptr::new_copy((*other).impl_), _of: PhantomData }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { impl_: shared_ptr::new_copy(other.impl_), _of: PhantomData }
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn begin<U: Copy>(ret: *mut ParamIterator<T>, this: *const Self)
+    pub unsafe fn begin<U: Copy, V: Copy>(&self, ret: Ptr<ParamIterator<T>>)
     where
-        U: Begin<T>,
+        U: Begin<T, V>,
     {
-        *ret = ParamIterator::new(<U as Begin<T>>::begin((*this).impl_.arrow() as *const U));
+        *ret.m() = ParamIterator::new(self.impl_.arrow().cast::<U>().begin());
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn end<U: Copy>(ret: *mut ParamIterator<T>, this: *const Self)
+    pub unsafe fn end<U: Copy, V: Copy>(&self, ret: Ptr<ParamIterator<T>>)
     where
-        U: End<T>,
+        U: End<T, V>,
     {
-        *ret = ParamIterator::new(<U as End<T>>::end((*this).impl_.arrow() as *const U));
+        *ret.m() = ParamIterator::new(self.impl_.arrow().cast::<U>().end());
     }
-}
-
-impl<T: Copy> Dtor<(), (), (), 0, 0, 0> for ParamGenerator<T> {
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { ParamGenerator::<T>::destroy(this) }
 }
 
 impl<T: Copy> rt::Destroy for ParamGenerator<T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ParamGenerator<T>) { ParamGenerator::destroy(this) }
+    unsafe fn destroy(this: *mut ParamGenerator<T>) { ParamGenerator::<T>::destroy(&*this) }
 }
 
-impl<T: Copy> NewWithZone<*const ParamGenerator<T>, (), false, (), (), false> for ParamGenerator<T> {
+impl<T: Copy> NewWithZone<Ptr<ParamGenerator<T>>, false, (), (), (), false> for ParamGenerator<T> {
     #[inline(always)]
-    unsafe fn new(other: *const Self) -> Self { ParamGenerator::<T>::new_copy(other) }
+    unsafe fn new(other: Ptr<ParamGenerator<T>>) -> Self { ParamGenerator::<T>::new_copy(other) }
 }
 
-pub trait Begin<T>: Sized {
-    unsafe fn begin(this: *const Self) -> *mut ParamIteratorInterface<T>;
+pub trait Begin<T, U>: Sized {
+    unsafe fn begin(&self) -> Ptr<ParamIteratorInterface<T>>;
 }
 
-pub trait End<T>: Sized {
-    unsafe fn end(this: *const Self) -> *mut ParamIteratorInterface<T>;
+pub trait End<T, U>: Sized {
+    unsafe fn end(&self) -> Ptr<ParamIteratorInterface<T>>;
 }
 
 /// Generates values from a pair of STL-style iterators. Used in the
@@ -491,66 +630,91 @@ pub struct ValuesInIteratorRangeGenerator<T, U = vector<T, allocator<T>>> {
     pub _of: PhantomData<T>,
 }
 
+rt::derives!([T: Copy, U: Copy] ValuesInIteratorRangeGenerator<T, U>, base: ParamGeneratorInterface<T>);
+
 /// class ValuesInIteratorRangeGenerator::Iterator
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ValuesInIteratorRangeGeneratorIterator<T, U = __wrap_iter<*const T>> {
+pub struct ValuesInIteratorRangeGeneratorIterator<T, U = __wrap_iter<Ptr<T>>> {
     pub base_: ParamIteratorInterface<T>,
-    pub base: *const ParamGeneratorInterface<T>,
+    pub base: Ptr<ParamGeneratorInterface<T>>,
     pub iterator: U,
     /// A cached value of *iterator. We keep it here to allow access by
     /// pointer in the wrapping iterator's operator->().
     /// value needs to be mutable to be accessed in Current().
     /// Use of std::unique_ptr helps manage cached value's lifetime,
     /// which is bound by the lifespan of the iterator itself.
-    pub value: UniquePtrDefaultDelete<T>,
+    pub value: unique_ptr<T, default_delete<T>>,
+}
+
+rt::derives!([T: Copy, U: Copy] ValuesInIteratorRangeGeneratorIterator<T, U>, base_: ParamIteratorInterface<T>);
+
+impl<T: Copy, U: Copy> ValuesInIteratorRangeGeneratorIterator<T, U> {
+    #[inline]
+    pub unsafe fn base_generator(&self) -> Ptr<ParamGeneratorInterface<T>> { self.base }
+
+    #[inline]
+    pub unsafe fn clone(&self) -> Ptr<ParamIteratorInterface<T>>
+    where
+        Self: NewCopy,
+    {
+        rt::new_at(rt::operator_new(size_of::<Self>()).cast::<Self>(), <Self as NewCopy>::new_copy(self.p())).cast()
+    }
 }
 
 impl<T: Copy> ValuesInIteratorRangeGeneratorIterator<T> {
     #[inline]
-    pub unsafe fn equals(this: *const Self, other: *const ParamIteratorInterface<T>) -> bool
-    where
-        Self: BaseGenerator<T>,
-    {
+    pub unsafe fn advance(&self) {
+        self.iterator.inc();
+        self.value.reset_ptr(Ptr::null());
+    }
+
+    /// We need to use cached value referenced by iterator because *iterator
+    /// can return a temporary object (and of type other then T), so just
+    /// having "return &*iterator;" doesn't work.
+    /// value is updated here and not in Advance() because Advance()
+    /// can advance iterator beyond the end of the range, and we cannot
+    /// detect that fact. The client code, on the other hand, is
+    /// responsible for not calling Current() on an out-of-range iterator.
+    #[inline]
+    pub unsafe fn current(&self) -> Ptr<T> {
+        if self.value.get().is_null() {
+            self.value.reset_ptr(rt::new_at(rt::operator_new(size_of::<T>()).cast::<T>(), *self.iterator.deref()));
+        }
+        self.value.get()
+    }
+
+    #[inline]
+    pub unsafe fn equals(&self, other: Ptr<ParamIteratorInterface<T>>) -> bool {
         // Having the same base generator guarantees that the other
         // iterator is of the same type and we can downcast.
-        if !is_true(
-            <Self as BaseGenerator<T>>::base_generator(this)
-                == <Self as BaseGenerator<T>>::base_generator(other as *const Self),
-        ) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+        if !is_true(self.base_generator() == other.cast::<Self>().base_generator()) {
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(),
-                    348,
-                );
-                ostream::shl(
-                    print_str(
-                        print_str(
-                            print_str(
-                                GTestLog::get_stream(t.live()),
-                                c"Condition BaseGenerator() == other.BaseGenerator() failed. ".as_ptr(),
-                            ),
-                            c"The program attempted to compare iterators ".as_ptr(),
-                        ),
-                        c"from different generators.".as_ptr(),
-                    ),
-                    Some(endl),
-                );
-            }
+                    c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".p(),
+                    348
+                )
+            );
+            print_str(
+                print_str(
+                    print_str(t.get_stream(), c"Condition BaseGenerator() == other.BaseGenerator() failed. ".p()),
+                    c"The program attempted to compare iterators ".p(),
+                ),
+                c"from different generators.".p(),
+            )
+            .shl(Some(endl_plain));
         }
-        eq_wrap_iter_wrap_iter(
-            (*this).iterator,
-            (*checked_downcast_to_actual_type_const::<ValuesInIteratorRangeGeneratorIterator<T>, _>(other)).iterator,
+        eq_wrap_iter(
+            self.iterator,
+            checked_downcast_to_actual_type::<ValuesInIteratorRangeGeneratorIterator<T>, _>(other).iterator,
         )
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ValuesInIteratorRangeGeneratorIteratorVtable<T, U = __wrap_iter<*const T>> {
+pub struct ValuesInIteratorRangeGeneratorIteratorVtable<T, U = __wrap_iter<Ptr<T>>> {
     pub destroy: unsafe fn(*mut ValuesInIteratorRangeGeneratorIterator<T, U>),
     pub delete: unsafe fn(*mut ValuesInIteratorRangeGeneratorIterator<T, U>),
     pub base_generator:
@@ -567,18 +731,45 @@ impl ValuesInIteratorRangeGenerator<MachineType> {
     #[inline]
     pub unsafe fn new<ForwardIterator: Copy>(begin: ForwardIterator, end: ForwardIterator) -> Self
     where
-        ForwardIterator: Distance + UnwrapRange<*const MachineType>,
+        vector<MachineType, allocator<MachineType>>: NewWithFirstAndFirst<ForwardIterator>,
     {
         let mut this = Self {
             base: ParamGeneratorInterface::<MachineType>::new(),
-            container: vector::<MachineType, allocator<MachineType>>::with_first_first::<
-                ForwardIterator,
-                *const MachineType,
-            >(begin, end),
+            container: <vector<MachineType, allocator<MachineType>> as NewWithFirstAndFirst<ForwardIterator>>::new(
+                begin, end,
+            ),
             _of: PhantomData,
         };
-        this.base.vptr = rt::table!(VALUES_IN_ITERATOR_RANGE_GENERATOR_MACHINE_TYPE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(VALUES_IN_ITERATOR_RANGE_GENERATOR_MACHINE_TYPE_VTABLE));
         this
+    }
+}
+
+impl<T: Copy> ValuesInIteratorRangeGenerator<T> {
+    #[inline]
+    pub unsafe fn begin(&self) -> Ptr<ParamIteratorInterface<T>>
+    where
+        ValuesInIteratorRangeGeneratorIterator<T>: NewWithBase<T>,
+    {
+        rt::new_at(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGeneratorIterator<T>>())
+                .cast::<ValuesInIteratorRangeGeneratorIterator<T>>(),
+            <ValuesInIteratorRangeGeneratorIterator<T> as NewWithBase<T>>::new(self.p().cast(), self.container.begin()),
+        )
+        .cast()
+    }
+
+    #[inline]
+    pub unsafe fn end(&self) -> Ptr<ParamIteratorInterface<T>>
+    where
+        ValuesInIteratorRangeGeneratorIterator<T>: NewWithBase<T>,
+    {
+        rt::new_at(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGeneratorIterator<T>>())
+                .cast::<ValuesInIteratorRangeGeneratorIterator<T>>(),
+            <ValuesInIteratorRangeGeneratorIterator<T> as NewWithBase<T>>::new(self.p().cast(), self.container.end()),
+        )
+        .cast()
     }
 }
 
@@ -593,20 +784,20 @@ pub struct ValuesInIteratorRangeGeneratorVtable<T, U = vector<T, allocator<T>>> 
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<i32> as gtest_param_test::New<__wrap_iter<*const i32>>: new(begin: __wrap_iter<*const i32>, end: __wrap_iter<*const i32>) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<i32> as gtest_param_test::New<__wrap_iter<Ptr<i32>>>: new(begin: __wrap_iter<Ptr<i32>>, end: __wrap_iter<Ptr<i32>>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<path> as gtest_param_test::New<__wrap_iter<*const path>>: new(begin: __wrap_iter<*const path>, end: __wrap_iter<*const path>) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<path> as gtest_param_test::New<__wrap_iter<Ptr<path>>>: new(begin: __wrap_iter<Ptr<path>>, end: __wrap_iter<Ptr<path>>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<SharedFlag> as gtest_param_test::New<__wrap_iter<*const SharedFlag>>: new(begin: __wrap_iter<*const SharedFlag>, end: __wrap_iter<*const SharedFlag>) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<SharedFlag> as gtest_param_test::New<__wrap_iter<Ptr<SharedFlag>>>: new(begin: __wrap_iter<Ptr<SharedFlag>>, end: __wrap_iter<Ptr<SharedFlag>>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<FlagAndName> as gtest_param_test::New<__wrap_iter<*const FlagAndName>>: new(begin: __wrap_iter<*const FlagAndName>, end: __wrap_iter<*const FlagAndName>) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<FlagAndName> as gtest_param_test::New<__wrap_iter<Ptr<FlagAndName>>>: new(begin: __wrap_iter<Ptr<FlagAndName>>, end: __wrap_iter<Ptr<FlagAndName>>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<MachineRepresentation> as gtest_param_test::New<*const MachineRepresentation>: new(begin: *const MachineRepresentation, end: *const MachineRepresentation) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<MachineRepresentation> as gtest_param_test::New<Ptr<MachineRepresentation>>: new(begin: Ptr<MachineRepresentation>, end: Ptr<MachineRepresentation>) -> Self = Self::new);
 
 #[cfg(feature = "unittests")]
 impl<ForwardIterator: Copy> gtest_param_test::New<ForwardIterator> for ValuesInIteratorRangeGenerator<MachineType>
 where
-    ForwardIterator: Distance + UnwrapRange<*const MachineType>,
+    vector<MachineType, allocator<MachineType>>: NewWithFirstAndFirst<ForwardIterator>,
 {
     #[inline(always)]
     unsafe fn new(begin: ForwardIterator, end: ForwardIterator) -> Self {
@@ -615,398 +806,256 @@ where
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig> as gtest_param_test::New<__wrap_iter<*const MicrotaskQueueTestConfig>>: new(begin: __wrap_iter<*const MicrotaskQueueTestConfig>, end: __wrap_iter<*const MicrotaskQueueTestConfig>) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig> as gtest_param_test::New<__wrap_iter<Ptr<MicrotaskQueueTestConfig>>>: new(begin: __wrap_iter<Ptr<MicrotaskQueueTestConfig>>, end: __wrap_iter<Ptr<MicrotaskQueueTestConfig>>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<FunctionId> as gtest_param_test::New<__wrap_iter<*const FunctionId>>: new(begin: __wrap_iter<*const FunctionId>, end: __wrap_iter<*const FunctionId>) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<FunctionId> as gtest_param_test::New<__wrap_iter<Ptr<FunctionId>>>: new(begin: __wrap_iter<Ptr<FunctionId>>, end: __wrap_iter<Ptr<FunctionId>>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<ParameterType> as gtest_param_test::New<*const ParameterType>: new(begin: *const ParameterType, end: *const ParameterType) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<ParameterType> as gtest_param_test::New<Ptr<ParameterType>>: new(begin: Ptr<ParameterType>, end: Ptr<ParameterType>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<ElementAccess> as gtest_param_test::New<*const ElementAccess>: new(begin: *const ElementAccess, end: *const ElementAccess) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<ElementAccess> as gtest_param_test::New<Ptr<ElementAccess>>: new(begin: Ptr<ElementAccess>, end: Ptr<ElementAccess>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<WriteBarrierKind> as gtest_param_test::New<__wrap_iter<*const WriteBarrierKind>>: new(begin: __wrap_iter<*const WriteBarrierKind>, end: __wrap_iter<*const WriteBarrierKind>) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<WriteBarrierKind> as gtest_param_test::New<__wrap_iter<Ptr<WriteBarrierKind>>>: new(begin: __wrap_iter<Ptr<WriteBarrierKind>>, end: __wrap_iter<Ptr<WriteBarrierKind>>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<SharedOperator> as gtest_param_test::New<*const SharedOperator>: new(begin: *const SharedOperator, end: *const SharedOperator) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<SharedOperator> as gtest_param_test::New<Ptr<SharedOperator>>: new(begin: Ptr<SharedOperator>, end: Ptr<SharedOperator>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<js_operator_unittest::SharedOperator> as gtest_param_test::New<*const js_operator_unittest::SharedOperator>: new(begin: *const js_operator_unittest::SharedOperator, end: *const js_operator_unittest::SharedOperator) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<js_operator_unittest::SharedOperator> as gtest_param_test::New<Ptr<js_operator_unittest::SharedOperator>>: new(begin: Ptr<js_operator_unittest::SharedOperator>, end: Ptr<js_operator_unittest::SharedOperator>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<PureOperator> as gtest_param_test::New<*const PureOperator>: new(begin: *const PureOperator, end: *const PureOperator) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<PureOperator> as gtest_param_test::New<Ptr<PureOperator>>: new(begin: Ptr<PureOperator>, end: Ptr<PureOperator>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<BinaryOperation> as gtest_param_test::New<*const BinaryOperation>: new(begin: *const BinaryOperation, end: *const BinaryOperation) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<BinaryOperation> as gtest_param_test::New<Ptr<BinaryOperation>>: new(begin: Ptr<BinaryOperation>, end: Ptr<BinaryOperation>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<LoadWithToInt64Extension> as gtest_param_test::New<*const LoadWithToInt64Extension>: new(begin: *const LoadWithToInt64Extension, end: *const LoadWithToInt64Extension) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<LoadWithToInt64Extension> as gtest_param_test::New<Ptr<LoadWithToInt64Extension>>: new(begin: Ptr<LoadWithToInt64Extension>, end: Ptr<LoadWithToInt64Extension>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<MachInst2> as gtest_param_test::New<*const MachInst2>: new(begin: *const MachInst2, end: *const MachInst2) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<MachInst2> as gtest_param_test::New<Ptr<MachInst2>>: new(begin: Ptr<MachInst2>, end: Ptr<MachInst2>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<MemoryAccess> as gtest_param_test::New<*const MemoryAccess>: new(begin: *const MemoryAccess, end: *const MemoryAccess) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<MemoryAccess> as gtest_param_test::New<Ptr<MemoryAccess>>: new(begin: Ptr<MemoryAccess>, end: Ptr<MemoryAccess>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<AddOrSub128> as gtest_param_test::New<*const AddOrSub128>: new(begin: *const AddOrSub128, end: *const AddOrSub128) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<AddOrSub128> as gtest_param_test::New<Ptr<AddOrSub128>>: new(begin: Ptr<AddOrSub128>, end: Ptr<AddOrSub128>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<ArchShuffle> as gtest_param_test::New<*const ArchShuffle>: new(begin: *const ArchShuffle, end: *const ArchShuffle) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<ArchShuffle> as gtest_param_test::New<Ptr<ArchShuffle>>: new(begin: Ptr<ArchShuffle>, end: Ptr<ArchShuffle>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<BoundedLoop> as gtest_param_test::New<*const BoundedLoop>: new(begin: *const BoundedLoop, end: *const BoundedLoop) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<BoundedLoop> as gtest_param_test::New<Ptr<BoundedLoop>>: new(begin: Ptr<BoundedLoop>, end: Ptr<BoundedLoop>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<BoundedPartialLoop> as gtest_param_test::New<*const BoundedPartialLoop>: new(begin: *const BoundedPartialLoop, end: *const BoundedPartialLoop) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<BoundedPartialLoop> as gtest_param_test::New<Ptr<BoundedPartialLoop>>: new(begin: Ptr<BoundedPartialLoop>, end: Ptr<BoundedPartialLoop>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<OverflowBinopOp> as gtest_param_test::New<*const OverflowBinopOp>: new(begin: *const OverflowBinopOp, end: *const OverflowBinopOp) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<OverflowBinopOp> as gtest_param_test::New<Ptr<OverflowBinopOp>>: new(begin: Ptr<OverflowBinopOp>, end: Ptr<OverflowBinopOp>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<ShuffleWithZeroInput> as gtest_param_test::New<*const ShuffleWithZeroInput>: new(begin: *const ShuffleWithZeroInput, end: *const ShuffleWithZeroInput) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<ShuffleWithZeroInput> as gtest_param_test::New<Ptr<ShuffleWithZeroInput>>: new(begin: Ptr<ShuffleWithZeroInput>, end: Ptr<ShuffleWithZeroInput>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<SwizzleConstants> as gtest_param_test::New<*const SwizzleConstants>: new(begin: *const SwizzleConstants, end: *const SwizzleConstants) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<SwizzleConstants> as gtest_param_test::New<Ptr<SwizzleConstants>>: new(begin: Ptr<SwizzleConstants>, end: Ptr<SwizzleConstants>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<TestCaseData> as gtest_param_test::New<*const TestCaseData>: new(begin: *const TestCaseData, end: *const TestCaseData) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<TestCaseData> as gtest_param_test::New<Ptr<TestCaseData>>: new(begin: Ptr<TestCaseData>, end: Ptr<TestCaseData>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<AddressType> as gtest_param_test::New<__wrap_iter<*const AddressType>>: new(begin: __wrap_iter<*const AddressType>, end: __wrap_iter<*const AddressType>) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<AddressType> as gtest_param_test::New<__wrap_iter<Ptr<AddressType>>>: new(begin: __wrap_iter<Ptr<AddressType>>, end: __wrap_iter<Ptr<AddressType>>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<CompileType> as gtest_param_test::New<__wrap_iter<*const CompileType>>: new(begin: __wrap_iter<*const CompileType>, end: __wrap_iter<*const CompileType>) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<CompileType> as gtest_param_test::New<__wrap_iter<Ptr<CompileType>>>: new(begin: __wrap_iter<Ptr<CompileType>>, end: __wrap_iter<Ptr<CompileType>>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<TrapHandlerStyle> as gtest_param_test::New<__wrap_iter<*const TrapHandlerStyle>>: new(begin: __wrap_iter<*const TrapHandlerStyle>, end: __wrap_iter<*const TrapHandlerStyle>) -> Self = Self::new);
+rt::forward!(ValuesInIteratorRangeGenerator<TrapHandlerStyle> as gtest_param_test::New<__wrap_iter<Ptr<TrapHandlerStyle>>>: new(begin: __wrap_iter<Ptr<TrapHandlerStyle>>, end: __wrap_iter<Ptr<TrapHandlerStyle>>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<ValueType> as gtest_param_test::New<__wrap_iter<*const ValueType>>: new(begin: __wrap_iter<*const ValueType>, end: __wrap_iter<*const ValueType>) -> Self = Self::new);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<bool, VectorBool> as Begin<bool>: begin(this: *const Self) -> *mut ParamIteratorInterface<bool> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<path> as Begin<path>: begin(this: *const Self) -> *mut ParamIteratorInterface<path> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<SharedFlag> as Begin<SharedFlag>: begin(this: *const Self) -> *mut ParamIteratorInterface<SharedFlag> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<FlagAndName> as Begin<FlagAndName>: begin(this: *const Self) -> *mut ParamIteratorInterface<FlagAndName> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<MachineRepresentation> as Begin<MachineRepresentation>: begin(this: *const Self) -> *mut ParamIteratorInterface<MachineRepresentation> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<MachineType> as Begin<MachineType>: begin(this: *const Self) -> *mut ParamIteratorInterface<MachineType> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig> as Begin<MicrotaskQueueTestConfig>: begin(this: *const Self) -> *mut ParamIteratorInterface<MicrotaskQueueTestConfig> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<FunctionId> as Begin<FunctionId>: begin(this: *const Self) -> *mut ParamIteratorInterface<FunctionId> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<ParameterType> as Begin<ParameterType>: begin(this: *const Self) -> *mut ParamIteratorInterface<ParameterType> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<ElementAccess> as Begin<ElementAccess>: begin(this: *const Self) -> *mut ParamIteratorInterface<ElementAccess> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<WriteBarrierKind> as Begin<WriteBarrierKind>: begin(this: *const Self) -> *mut ParamIteratorInterface<WriteBarrierKind> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<SharedOperator> as Begin<SharedOperator>: begin(this: *const Self) -> *mut ParamIteratorInterface<SharedOperator> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<js_operator_unittest::SharedOperator> as Begin<js_operator_unittest::SharedOperator>: begin(this: *const Self) -> *mut ParamIteratorInterface<js_operator_unittest::SharedOperator> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<PureOperator> as Begin<PureOperator>: begin(this: *const Self) -> *mut ParamIteratorInterface<PureOperator> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<BinaryOperation> as Begin<BinaryOperation>: begin(this: *const Self) -> *mut ParamIteratorInterface<BinaryOperation> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<LoadWithToInt64Extension> as Begin<LoadWithToInt64Extension>: begin(this: *const Self) -> *mut ParamIteratorInterface<LoadWithToInt64Extension> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<MachInst2> as Begin<MachInst2>: begin(this: *const Self) -> *mut ParamIteratorInterface<MachInst2> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<MemoryAccess> as Begin<MemoryAccess>: begin(this: *const Self) -> *mut ParamIteratorInterface<MemoryAccess> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<AddOrSub128> as Begin<AddOrSub128>: begin(this: *const Self) -> *mut ParamIteratorInterface<AddOrSub128> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<ArchShuffle> as Begin<ArchShuffle>: begin(this: *const Self) -> *mut ParamIteratorInterface<ArchShuffle> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<BoundedLoop> as Begin<BoundedLoop>: begin(this: *const Self) -> *mut ParamIteratorInterface<BoundedLoop> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<BoundedPartialLoop> as Begin<BoundedPartialLoop>: begin(this: *const Self) -> *mut ParamIteratorInterface<BoundedPartialLoop> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<OverflowBinopOp> as Begin<OverflowBinopOp>: begin(this: *const Self) -> *mut ParamIteratorInterface<OverflowBinopOp> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<ShuffleWithZeroInput> as Begin<ShuffleWithZeroInput>: begin(this: *const Self) -> *mut ParamIteratorInterface<ShuffleWithZeroInput> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<SwizzleConstants> as Begin<SwizzleConstants>: begin(this: *const Self) -> *mut ParamIteratorInterface<SwizzleConstants> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<TestCaseData> as Begin<TestCaseData>: begin(this: *const Self) -> *mut ParamIteratorInterface<TestCaseData> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<AddressType> as Begin<AddressType>: begin(this: *const Self) -> *mut ParamIteratorInterface<AddressType> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<CompileType> as Begin<CompileType>: begin(this: *const Self) -> *mut ParamIteratorInterface<CompileType> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<TrapHandlerStyle> as Begin<TrapHandlerStyle>: begin(this: *const Self) -> *mut ParamIteratorInterface<TrapHandlerStyle> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<ValueType> as Begin<ValueType>: begin(this: *const Self) -> *mut ParamIteratorInterface<ValueType> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<bool, VectorBool> as End<bool>: end(this: *const Self) -> *mut ParamIteratorInterface<bool> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<path> as End<path>: end(this: *const Self) -> *mut ParamIteratorInterface<path> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<SharedFlag> as End<SharedFlag>: end(this: *const Self) -> *mut ParamIteratorInterface<SharedFlag> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<FlagAndName> as End<FlagAndName>: end(this: *const Self) -> *mut ParamIteratorInterface<FlagAndName> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<MachineRepresentation> as End<MachineRepresentation>: end(this: *const Self) -> *mut ParamIteratorInterface<MachineRepresentation> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<MachineType> as End<MachineType>: end(this: *const Self) -> *mut ParamIteratorInterface<MachineType> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig> as End<MicrotaskQueueTestConfig>: end(this: *const Self) -> *mut ParamIteratorInterface<MicrotaskQueueTestConfig> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<FunctionId> as End<FunctionId>: end(this: *const Self) -> *mut ParamIteratorInterface<FunctionId> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<ParameterType> as End<ParameterType>: end(this: *const Self) -> *mut ParamIteratorInterface<ParameterType> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<ElementAccess> as End<ElementAccess>: end(this: *const Self) -> *mut ParamIteratorInterface<ElementAccess> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<WriteBarrierKind> as End<WriteBarrierKind>: end(this: *const Self) -> *mut ParamIteratorInterface<WriteBarrierKind> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<SharedOperator> as End<SharedOperator>: end(this: *const Self) -> *mut ParamIteratorInterface<SharedOperator> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<js_operator_unittest::SharedOperator> as End<js_operator_unittest::SharedOperator>: end(this: *const Self) -> *mut ParamIteratorInterface<js_operator_unittest::SharedOperator> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<PureOperator> as End<PureOperator>: end(this: *const Self) -> *mut ParamIteratorInterface<PureOperator> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<BinaryOperation> as End<BinaryOperation>: end(this: *const Self) -> *mut ParamIteratorInterface<BinaryOperation> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<LoadWithToInt64Extension> as End<LoadWithToInt64Extension>: end(this: *const Self) -> *mut ParamIteratorInterface<LoadWithToInt64Extension> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<MachInst2> as End<MachInst2>: end(this: *const Self) -> *mut ParamIteratorInterface<MachInst2> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<MemoryAccess> as End<MemoryAccess>: end(this: *const Self) -> *mut ParamIteratorInterface<MemoryAccess> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<AddOrSub128> as End<AddOrSub128>: end(this: *const Self) -> *mut ParamIteratorInterface<AddOrSub128> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<ArchShuffle> as End<ArchShuffle>: end(this: *const Self) -> *mut ParamIteratorInterface<ArchShuffle> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<BoundedLoop> as End<BoundedLoop>: end(this: *const Self) -> *mut ParamIteratorInterface<BoundedLoop> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<BoundedPartialLoop> as End<BoundedPartialLoop>: end(this: *const Self) -> *mut ParamIteratorInterface<BoundedPartialLoop> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<OverflowBinopOp> as End<OverflowBinopOp>: end(this: *const Self) -> *mut ParamIteratorInterface<OverflowBinopOp> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<ShuffleWithZeroInput> as End<ShuffleWithZeroInput>: end(this: *const Self) -> *mut ParamIteratorInterface<ShuffleWithZeroInput> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<SwizzleConstants> as End<SwizzleConstants>: end(this: *const Self) -> *mut ParamIteratorInterface<SwizzleConstants> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<TestCaseData> as End<TestCaseData>: end(this: *const Self) -> *mut ParamIteratorInterface<TestCaseData> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<AddressType> as End<AddressType>: end(this: *const Self) -> *mut ParamIteratorInterface<AddressType> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<CompileType> as End<CompileType>: end(this: *const Self) -> *mut ParamIteratorInterface<CompileType> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<TrapHandlerStyle> as End<TrapHandlerStyle>: end(this: *const Self) -> *mut ParamIteratorInterface<TrapHandlerStyle> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGenerator<ValueType> as End<ValueType>: end(this: *const Self) -> *mut ParamIteratorInterface<ValueType> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<path> as BaseGenerator<path>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<path> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<SharedFlag> as BaseGenerator<SharedFlag>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<SharedFlag> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<FlagAndName> as BaseGenerator<FlagAndName>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<FlagAndName> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<MachineRepresentation> as BaseGenerator<MachineRepresentation>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<MachineRepresentation> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<MachineType> as BaseGenerator<MachineType>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<MachineType> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<MicrotaskQueueTestConfig> as BaseGenerator<MicrotaskQueueTestConfig>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<MicrotaskQueueTestConfig> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<FunctionId> as BaseGenerator<FunctionId>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<FunctionId> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<ParameterType> as BaseGenerator<ParameterType>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<ParameterType> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<ElementAccess> as BaseGenerator<ElementAccess>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<ElementAccess> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<WriteBarrierKind> as BaseGenerator<WriteBarrierKind>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<WriteBarrierKind> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<SharedOperator> as BaseGenerator<SharedOperator>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<SharedOperator> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<js_operator_unittest::SharedOperator> as BaseGenerator<js_operator_unittest::SharedOperator>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<js_operator_unittest::SharedOperator> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<PureOperator> as BaseGenerator<PureOperator>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<PureOperator> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<BinaryOperation> as BaseGenerator<BinaryOperation>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<BinaryOperation> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<LoadWithToInt64Extension> as BaseGenerator<LoadWithToInt64Extension>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<LoadWithToInt64Extension> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<MachInst2> as BaseGenerator<MachInst2>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<MachInst2> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<MemoryAccess> as BaseGenerator<MemoryAccess>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<MemoryAccess> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<AddOrSub128> as BaseGenerator<AddOrSub128>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<AddOrSub128> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<ArchShuffle> as BaseGenerator<ArchShuffle>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<ArchShuffle> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<BoundedLoop> as BaseGenerator<BoundedLoop>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<BoundedLoop> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<BoundedPartialLoop> as BaseGenerator<BoundedPartialLoop>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<BoundedPartialLoop> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<OverflowBinopOp> as BaseGenerator<OverflowBinopOp>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<OverflowBinopOp> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<ShuffleWithZeroInput> as BaseGenerator<ShuffleWithZeroInput>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<ShuffleWithZeroInput> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<SwizzleConstants> as BaseGenerator<SwizzleConstants>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<SwizzleConstants> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<TestCaseData> as BaseGenerator<TestCaseData>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<TestCaseData> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<AddressType> as BaseGenerator<AddressType>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<AddressType> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<CompileType> as BaseGenerator<CompileType>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<CompileType> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<TrapHandlerStyle> as BaseGenerator<TrapHandlerStyle>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<TrapHandlerStyle> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<ValueType> as BaseGenerator<ValueType>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<ValueType> = Self::base_generator);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<bool, __bit_iterator<VectorBool, true>> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<path> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<SharedFlag> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<FlagAndName> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<MachineRepresentation> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<MachineType> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<MicrotaskQueueTestConfig> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<FunctionId> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<ParameterType> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<ElementAccess> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<WriteBarrierKind> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<SharedOperator> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<js_operator_unittest::SharedOperator> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<PureOperator> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<BinaryOperation> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<LoadWithToInt64Extension> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<MachInst2> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<MemoryAccess> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<AddOrSub128> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<ArchShuffle> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<BoundedLoop> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<BoundedPartialLoop> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<OverflowBinopOp> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<ShuffleWithZeroInput> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<SwizzleConstants> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<TestCaseData> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<AddressType> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<CompileType> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<TrapHandlerStyle> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<ValueType> as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<bool, __bit_iterator<VectorBool, true>> as Clone_<bool>: clone(this: *const Self) -> *mut ParamIteratorInterface<bool> = Self::clone);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<SharedFlag> as Clone_<SharedFlag>: clone(this: *const Self) -> *mut ParamIteratorInterface<SharedFlag> = Self::clone);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<MachineRepresentation> as Clone_<MachineRepresentation>: clone(this: *const Self) -> *mut ParamIteratorInterface<MachineRepresentation> = Self::clone);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<MachineType> as Clone_<MachineType>: clone(this: *const Self) -> *mut ParamIteratorInterface<MachineType> = Self::clone);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<ParameterType> as Clone_<ParameterType>: clone(this: *const Self) -> *mut ParamIteratorInterface<ParameterType> = Self::clone);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<WriteBarrierKind> as Clone_<WriteBarrierKind>: clone(this: *const Self) -> *mut ParamIteratorInterface<WriteBarrierKind> = Self::clone);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<TestCaseData> as Clone_<TestCaseData>: clone(this: *const Self) -> *mut ParamIteratorInterface<TestCaseData> = Self::clone);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<ValueType> as Clone_<ValueType>: clone(this: *const Self) -> *mut ParamIteratorInterface<ValueType> = Self::clone);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<bool, __bit_iterator<VectorBool, true>> as Current<bool>: current(this: *const Self) -> *const bool = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<path> as Current<path>: current(this: *const Self) -> *const path = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<SharedFlag> as Current<SharedFlag>: current(this: *const Self) -> *const SharedFlag = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<FlagAndName> as Current<FlagAndName>: current(this: *const Self) -> *const FlagAndName = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<MachineRepresentation> as Current<MachineRepresentation>: current(this: *const Self) -> *const MachineRepresentation = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<MachineType> as Current<MachineType>: current(this: *const Self) -> *const MachineType = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<MicrotaskQueueTestConfig> as Current<MicrotaskQueueTestConfig>: current(this: *const Self) -> *const MicrotaskQueueTestConfig = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<FunctionId> as Current<FunctionId>: current(this: *const Self) -> *const FunctionId = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<ParameterType> as Current<ParameterType>: current(this: *const Self) -> *const ParameterType = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<ElementAccess> as Current<ElementAccess>: current(this: *const Self) -> *const ElementAccess = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<WriteBarrierKind> as Current<WriteBarrierKind>: current(this: *const Self) -> *const WriteBarrierKind = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<SharedOperator> as Current<SharedOperator>: current(this: *const Self) -> *const SharedOperator = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<js_operator_unittest::SharedOperator> as Current<js_operator_unittest::SharedOperator>: current(this: *const Self) -> *const js_operator_unittest::SharedOperator = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<PureOperator> as Current<PureOperator>: current(this: *const Self) -> *const PureOperator = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<BinaryOperation> as Current<BinaryOperation>: current(this: *const Self) -> *const BinaryOperation = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<LoadWithToInt64Extension> as Current<LoadWithToInt64Extension>: current(this: *const Self) -> *const LoadWithToInt64Extension = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<MachInst2> as Current<MachInst2>: current(this: *const Self) -> *const MachInst2 = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<MemoryAccess> as Current<MemoryAccess>: current(this: *const Self) -> *const MemoryAccess = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<AddOrSub128> as Current<AddOrSub128>: current(this: *const Self) -> *const AddOrSub128 = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<ArchShuffle> as Current<ArchShuffle>: current(this: *const Self) -> *const ArchShuffle = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<BoundedLoop> as Current<BoundedLoop>: current(this: *const Self) -> *const BoundedLoop = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<BoundedPartialLoop> as Current<BoundedPartialLoop>: current(this: *const Self) -> *const BoundedPartialLoop = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<OverflowBinopOp> as Current<OverflowBinopOp>: current(this: *const Self) -> *const OverflowBinopOp = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<ShuffleWithZeroInput> as Current<ShuffleWithZeroInput>: current(this: *const Self) -> *const ShuffleWithZeroInput = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<SwizzleConstants> as Current<SwizzleConstants>: current(this: *const Self) -> *const SwizzleConstants = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<TestCaseData> as Current<TestCaseData>: current(this: *const Self) -> *const TestCaseData = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<AddressType> as Current<AddressType>: current(this: *const Self) -> *const AddressType = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<CompileType> as Current<CompileType>: current(this: *const Self) -> *const CompileType = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<TrapHandlerStyle> as Current<TrapHandlerStyle>: current(this: *const Self) -> *const TrapHandlerStyle = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<ValueType> as Current<ValueType>: current(this: *const Self) -> *const ValueType = Self::current);
+rt::forward!(ValuesInIteratorRangeGenerator<ValueType> as gtest_param_test::New<__wrap_iter<Ptr<ValueType>>>: new(begin: __wrap_iter<Ptr<ValueType>>, end: __wrap_iter<Ptr<ValueType>>) -> Self = Self::new);
 
-pub trait BaseGenerator<T>: Sized {
-    unsafe fn base_generator(this: *const Self) -> *const ParamGeneratorInterface<T>;
+pub trait NewWithBase<T>: Sized {
+    unsafe fn new(base: Ptr<ParamGeneratorInterface<T>>, iterator: __wrap_iter<Ptr<T>>) -> Self;
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(ValuesInIteratorRangeGeneratorIterator<bool, __bit_iterator<VectorBool, true>> as Equals<bool, (), (), (), ()>: equals(this: *const Self, other: *const ParamIteratorInterface<bool>) -> bool = Self::equals);
+rt::forward!(ValuesInIteratorRangeGenerator<bool, VectorBool> as Begin<bool, ()>: begin(&self) -> Ptr<ParamIteratorInterface<bool>> = Self::begin);
 
-impl<T: Copy> Equals<T, (), (), (), ()> for ValuesInIteratorRangeGeneratorIterator<T>
+impl<T: Copy> Begin<T, ()> for ValuesInIteratorRangeGenerator<T>
 where
-    Self: BaseGenerator<T>,
+    ValuesInIteratorRangeGeneratorIterator<T>: NewWithBase<T>,
 {
     #[inline(always)]
-    unsafe fn equals(this: *const Self, other: *const ParamIteratorInterface<T>) -> bool {
-        <ValuesInIteratorRangeGeneratorIterator<T>>::equals(this, other)
+    unsafe fn begin(&self) -> Ptr<ParamIteratorInterface<T>> { <ValuesInIteratorRangeGenerator<T>>::begin(self) }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGenerator<bool, VectorBool> as End<bool, ()>: end(&self) -> Ptr<ParamIteratorInterface<bool>> = Self::end);
+
+impl<T: Copy> End<T, ()> for ValuesInIteratorRangeGenerator<T>
+where
+    ValuesInIteratorRangeGeneratorIterator<T>: NewWithBase<T>,
+{
+    #[inline(always)]
+    unsafe fn end(&self) -> Ptr<ParamIteratorInterface<T>> { <ValuesInIteratorRangeGenerator<T>>::end(self) }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<i32> as NewWithBase<i32>: new(base: Ptr<ParamGeneratorInterface<i32>>, iterator: __wrap_iter<Ptr<i32>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<path> as NewWithBase<path>: new(base: Ptr<ParamGeneratorInterface<path>>, iterator: __wrap_iter<Ptr<path>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<SharedFlag> as NewWithBase<SharedFlag>: new(base: Ptr<ParamGeneratorInterface<SharedFlag>>, iterator: __wrap_iter<Ptr<SharedFlag>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<FlagAndName> as NewWithBase<FlagAndName>: new(base: Ptr<ParamGeneratorInterface<FlagAndName>>, iterator: __wrap_iter<Ptr<FlagAndName>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<MachineRepresentation> as NewWithBase<MachineRepresentation>: new(base: Ptr<ParamGeneratorInterface<MachineRepresentation>>, iterator: __wrap_iter<Ptr<MachineRepresentation>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<MachineType> as NewWithBase<MachineType>: new(base: Ptr<ParamGeneratorInterface<MachineType>>, iterator: __wrap_iter<Ptr<MachineType>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<MicrotaskQueueTestConfig> as NewWithBase<MicrotaskQueueTestConfig>: new(base: Ptr<ParamGeneratorInterface<MicrotaskQueueTestConfig>>, iterator: __wrap_iter<Ptr<MicrotaskQueueTestConfig>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<FunctionId> as NewWithBase<FunctionId>: new(base: Ptr<ParamGeneratorInterface<FunctionId>>, iterator: __wrap_iter<Ptr<FunctionId>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<ParameterType> as NewWithBase<ParameterType>: new(base: Ptr<ParamGeneratorInterface<ParameterType>>, iterator: __wrap_iter<Ptr<ParameterType>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<ElementAccess> as NewWithBase<ElementAccess>: new(base: Ptr<ParamGeneratorInterface<ElementAccess>>, iterator: __wrap_iter<Ptr<ElementAccess>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<WriteBarrierKind> as NewWithBase<WriteBarrierKind>: new(base: Ptr<ParamGeneratorInterface<WriteBarrierKind>>, iterator: __wrap_iter<Ptr<WriteBarrierKind>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<SharedOperator> as NewWithBase<SharedOperator>: new(base: Ptr<ParamGeneratorInterface<SharedOperator>>, iterator: __wrap_iter<Ptr<SharedOperator>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<js_operator_unittest::SharedOperator> as NewWithBase<js_operator_unittest::SharedOperator>: new(base: Ptr<ParamGeneratorInterface<js_operator_unittest::SharedOperator>>, iterator: __wrap_iter<Ptr<js_operator_unittest::SharedOperator>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<PureOperator> as NewWithBase<PureOperator>: new(base: Ptr<ParamGeneratorInterface<PureOperator>>, iterator: __wrap_iter<Ptr<PureOperator>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<BinaryOperation> as NewWithBase<BinaryOperation>: new(base: Ptr<ParamGeneratorInterface<BinaryOperation>>, iterator: __wrap_iter<Ptr<BinaryOperation>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<LoadWithToInt64Extension> as NewWithBase<LoadWithToInt64Extension>: new(base: Ptr<ParamGeneratorInterface<LoadWithToInt64Extension>>, iterator: __wrap_iter<Ptr<LoadWithToInt64Extension>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<MachInst2> as NewWithBase<MachInst2>: new(base: Ptr<ParamGeneratorInterface<MachInst2>>, iterator: __wrap_iter<Ptr<MachInst2>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<MemoryAccess> as NewWithBase<MemoryAccess>: new(base: Ptr<ParamGeneratorInterface<MemoryAccess>>, iterator: __wrap_iter<Ptr<MemoryAccess>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<AddOrSub128> as NewWithBase<AddOrSub128>: new(base: Ptr<ParamGeneratorInterface<AddOrSub128>>, iterator: __wrap_iter<Ptr<AddOrSub128>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<ArchShuffle> as NewWithBase<ArchShuffle>: new(base: Ptr<ParamGeneratorInterface<ArchShuffle>>, iterator: __wrap_iter<Ptr<ArchShuffle>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<BoundedLoop> as NewWithBase<BoundedLoop>: new(base: Ptr<ParamGeneratorInterface<BoundedLoop>>, iterator: __wrap_iter<Ptr<BoundedLoop>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<BoundedPartialLoop> as NewWithBase<BoundedPartialLoop>: new(base: Ptr<ParamGeneratorInterface<BoundedPartialLoop>>, iterator: __wrap_iter<Ptr<BoundedPartialLoop>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<OverflowBinopOp> as NewWithBase<OverflowBinopOp>: new(base: Ptr<ParamGeneratorInterface<OverflowBinopOp>>, iterator: __wrap_iter<Ptr<OverflowBinopOp>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<ShuffleWithZeroInput> as NewWithBase<ShuffleWithZeroInput>: new(base: Ptr<ParamGeneratorInterface<ShuffleWithZeroInput>>, iterator: __wrap_iter<Ptr<ShuffleWithZeroInput>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<SwizzleConstants> as NewWithBase<SwizzleConstants>: new(base: Ptr<ParamGeneratorInterface<SwizzleConstants>>, iterator: __wrap_iter<Ptr<SwizzleConstants>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<TestCaseData> as NewWithBase<TestCaseData>: new(base: Ptr<ParamGeneratorInterface<TestCaseData>>, iterator: __wrap_iter<Ptr<TestCaseData>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<AddressType> as NewWithBase<AddressType>: new(base: Ptr<ParamGeneratorInterface<AddressType>>, iterator: __wrap_iter<Ptr<AddressType>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<CompileType> as NewWithBase<CompileType>: new(base: Ptr<ParamGeneratorInterface<CompileType>>, iterator: __wrap_iter<Ptr<CompileType>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<TrapHandlerStyle> as NewWithBase<TrapHandlerStyle>: new(base: Ptr<ParamGeneratorInterface<TrapHandlerStyle>>, iterator: __wrap_iter<Ptr<TrapHandlerStyle>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<ValueType> as NewWithBase<ValueType>: new(base: Ptr<ParamGeneratorInterface<ValueType>>, iterator: __wrap_iter<Ptr<ValueType>>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<bool, __bit_iterator<VectorBool, true>> as Advance<(), (), (), (), ()>: advance(&self) = Self::advance);
+
+impl<T: Copy> Advance<(), (), (), (), ()> for ValuesInIteratorRangeGeneratorIterator<T> {
+    #[inline(always)]
+    unsafe fn advance(&self) { <ValuesInIteratorRangeGeneratorIterator<T>>::advance(self) }
+}
+
+pub trait NewCopy: Sized {
+    unsafe fn new_copy(other: Ptr<Self>) -> Self;
+}
+
+impl<T: Copy, U: Copy> Clone_<T> for ValuesInIteratorRangeGeneratorIterator<T, U>
+where
+    Self: NewCopy,
+{
+    #[inline(always)]
+    unsafe fn clone(&self) -> Ptr<ParamIteratorInterface<T>> {
+        ValuesInIteratorRangeGeneratorIterator::<T, U>::clone(self)
     }
 }
+
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<bool, __bit_iterator<VectorBool, true>> as Current<bool>: current(&self) -> Ptr<bool> = Self::current);
+
+impl<T: Copy> Current<T> for ValuesInIteratorRangeGeneratorIterator<T> {
+    #[inline(always)]
+    unsafe fn current(&self) -> Ptr<T> { <ValuesInIteratorRangeGeneratorIterator<T>>::current(self) }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<bool, __bit_iterator<VectorBool, true>> as Equals<bool>: equals(&self, other: Ptr<ParamIteratorInterface<bool>>) -> bool = Self::equals);
+
+impl<T: Copy> Equals<T> for ValuesInIteratorRangeGeneratorIterator<T> {
+    #[inline(always)]
+    unsafe fn equals(&self, other: Ptr<ParamIteratorInterface<T>>) -> bool {
+        <ValuesInIteratorRangeGeneratorIterator<T>>::equals(self, other)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<bool, __bit_iterator<VectorBool, true>> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<bool, __bit_iterator<VectorBool, true>>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<i32> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<i32>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<path> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<path>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<SharedFlag> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<SharedFlag>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<FlagAndName> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<FlagAndName>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<MachineRepresentation> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<MachineRepresentation>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<MachineType> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<MachineType>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<MicrotaskQueueTestConfig> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<MicrotaskQueueTestConfig>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<FunctionId> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<FunctionId>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<ParameterType> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<ParameterType>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<ElementAccess> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<ElementAccess>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<WriteBarrierKind> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<WriteBarrierKind>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<SharedOperator> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<SharedOperator>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<js_operator_unittest::SharedOperator> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<js_operator_unittest::SharedOperator>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<PureOperator> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<PureOperator>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<BinaryOperation> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<BinaryOperation>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<LoadWithToInt64Extension> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<LoadWithToInt64Extension>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<MachInst2> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<MachInst2>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<MemoryAccess> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<MemoryAccess>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<AddOrSub128> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<AddOrSub128>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<ArchShuffle> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<ArchShuffle>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<BoundedLoop> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<BoundedLoop>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<BoundedPartialLoop> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<BoundedPartialLoop>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<OverflowBinopOp> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<OverflowBinopOp>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<ShuffleWithZeroInput> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<ShuffleWithZeroInput>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<SwizzleConstants> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<SwizzleConstants>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<TestCaseData> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<TestCaseData>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<AddressType> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<AddressType>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<CompileType> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<CompileType>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<TrapHandlerStyle> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<TrapHandlerStyle>>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(ValuesInIteratorRangeGeneratorIterator<ValueType> as NewCopy: new_copy(other: Ptr<ValuesInIteratorRangeGeneratorIterator<ValueType>>) -> Self = Self::new_copy);
 
 /// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
 ///
 /// Default parameterized test name generator, returns a string containing the
 /// integer test parameter index.
-pub unsafe fn default_param_name_2<ParamType: Copy>(ret: *mut string, info: TestParamInfo<ParamType>) {
-    to_string_usize(ret, info.index);
+pub unsafe fn default_param_name_2<ParamType: Copy>(ret: Ptr<string>, info: TestParamInfo<ParamType>) {
+    to_string_usize(ret.raw(), info.index);
 }
 
-pub unsafe fn default_param_name<ParamType: Copy>(ret: *mut string, info: *const TestParamInfo<ParamType>) {
-    to_string_usize(ret, (*info).index);
+pub unsafe fn default_param_name<ParamType: Copy>(ret: Ptr<string>, info: Ptr<TestParamInfo<ParamType>>) {
+    to_string_usize(ret.raw(), info.index);
 }
 
-pub unsafe fn test_not_empty<T: Copy>(p1: impl Fn(*mut string, *const TestParamInfo<T>) + Copy) {}
+pub unsafe fn test_not_empty<T: Copy>(p1: impl Fn(Ptr<string>, Ptr<TestParamInfo<T>>) + Copy) {}
 
 /// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
 ///
@@ -1018,6 +1067,13 @@ pub struct ParameterizedTestFactory<TestClass, T> {
     pub base: TestFactoryBase,
     pub parameter: T,
     pub _of: PhantomData<TestClass>,
+}
+
+rt::derives!([TestClass: Copy, T: Copy] ParameterizedTestFactory<TestClass, T>, base: TestFactoryBase);
+
+impl<TestClass: Copy, T: Copy> ParameterizedTestFactory<TestClass, T> {
+    #[inline]
+    pub unsafe fn destroy(&self) { TestFactoryBase::destroy(self); }
 }
 
 #[cfg(feature = "unittests")]
@@ -1068,7 +1124,47 @@ pub type ParameterizedTestFactoryVtableFunctionBodyDecoderTestAtomicRMWInvalidSt
     >;
 
 #[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<RandomNumberGeneratorTestNextBooleanReturnsFalseOrTrueTest, i32> as New<i32>: new(parameter: i32) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<RandomNumberGeneratorTestNextDoubleReturnsValueBetween0And1Test, i32> as New<i32>: new(parameter: i32) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<RandomNumberGeneratorTestNextIntWithMaxValueTest, i32> as New<i32>: new(parameter: i32) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<RandomNumberGeneratorTestNextSample0Test, i32> as New<i32>: new(parameter: i32) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<RandomNumberGeneratorTestNextSample1Test, i32> as New<i32>: new(parameter: i32) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<RandomNumberGeneratorTestNextSampleHalfTest, i32> as New<i32>: new(parameter: i32) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<RandomNumberGeneratorTestNextSampleLessThanHalfTest, i32> as New<i32>: new(parameter: i32) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<RandomNumberGeneratorTestNextSampleMaxTest, i32> as New<i32>: new(parameter: i32) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<RandomNumberGeneratorTestNextSampleMoreThanHalfTest, i32> as New<i32>: new(parameter: i32) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<RandomNumberGeneratorTestNextSampleSlow0Test, i32> as New<i32>: new(parameter: i32) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<RandomNumberGeneratorTestNextSampleSlow1Test, i32> as New<i32>: new(parameter: i32) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<RandomNumberGeneratorTestNextSampleSlowExcludedMax1Test, i32> as New<i32>: new(parameter: i32) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<RandomNumberGeneratorTestNextSampleSlowExcludedMax2Test, i32> as New<i32>: new(parameter: i32) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<RandomNumberGeneratorTestNextSampleSlowExcludedTest, i32> as New<i32>: new(parameter: i32) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<RandomNumberGeneratorTestNextSampleSlowHalfTest, i32> as New<i32>: new(parameter: i32) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<RandomNumberGeneratorTestNextSampleSlowLessThanHalfTest, i32> as New<i32>: new(parameter: i32) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<RandomNumberGeneratorTestNextSampleSlowMaxTest, i32> as New<i32>: new(parameter: i32) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<RandomNumberGeneratorTestNextSampleSlowMoreThanHalfTest, i32> as New<i32>: new(parameter: i32) -> Self = Self::new);
+#[cfg(feature = "unittests")]
 rt::forward!(ParameterizedTestFactory<BytecodeVerifierForbiddenRuntimeFunctionTestBasicTest, FunctionId> as New<FunctionId>: new(parameter: FunctionId) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<ExperimentalFlagImplicationTestTestExperimentalNotEnabledTest, FlagAndName> as New<FlagAndName>: new(parameter: FlagAndName) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<ExperimentalFlagImplicationTestTestUnsafeNotEnabledTest, FlagAndName> as New<FlagAndName>: new(parameter: FlagAndName) -> Self = Self::new);
 #[cfg(feature = "unittests")]
 rt::forward!(ParameterizedTestFactory<MicrotaskQueueTestBufferGrowthTest, MicrotaskQueueTestConfig> as New<MicrotaskQueueTestConfig>: new(parameter: MicrotaskQueueTestConfig) -> Self = Self::new);
 #[cfg(feature = "unittests")]
@@ -1100,7 +1196,67 @@ rt::forward!(ParameterizedTestFactory<MicrotaskQueueTestVisitRootTest, Microtask
 #[cfg(feature = "unittests")]
 rt::forward!(ParameterizedTestFactory<SlotConstraintTestSlotConstraintTest, TupleParameterType> as New<TupleParameterType>: new(parameter: TupleParameterType) -> Self = Self::new);
 #[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<CommonSharedOperatorTestInstancesAreGloballySharedTest, SharedOperator> as New<SharedOperator>: new(parameter: SharedOperator) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<CommonSharedOperatorTestNumberOfInputsAndOutputsTest, SharedOperator> as New<SharedOperator>: new(parameter: SharedOperator) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<CommonSharedOperatorTestOpcodeIsCorrectTest, SharedOperator> as New<SharedOperator>: new(parameter: SharedOperator) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<CommonSharedOperatorTestPropertiesTest, SharedOperator> as New<SharedOperator>: new(parameter: SharedOperator) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<JSSharedOperatorTestInstancesAreGloballySharedTest, js_operator_unittest::SharedOperator> as New<js_operator_unittest::SharedOperator>: new(parameter: js_operator_unittest::SharedOperator) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<JSSharedOperatorTestNumberOfInputsAndOutputsTest, js_operator_unittest::SharedOperator> as New<js_operator_unittest::SharedOperator>: new(parameter: js_operator_unittest::SharedOperator) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<JSSharedOperatorTestOpcodeIsCorrectTest, js_operator_unittest::SharedOperator> as New<js_operator_unittest::SharedOperator>: new(parameter: js_operator_unittest::SharedOperator) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<JSSharedOperatorTestPropertiesTest, js_operator_unittest::SharedOperator> as New<js_operator_unittest::SharedOperator>: new(parameter: js_operator_unittest::SharedOperator) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<MachineLoadOperatorTestInstancesAreGloballySharedTest, TupleMachineRepresentationMachineType> as New<TupleMachineRepresentationMachineType>: new(parameter: TupleMachineRepresentationMachineType) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<MachineLoadOperatorTestNumberOfInputsAndOutputsTest, TupleMachineRepresentationMachineType> as New<TupleMachineRepresentationMachineType>: new(parameter: TupleMachineRepresentationMachineType) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<MachineLoadOperatorTestOpcodeIsCorrectTest, TupleMachineRepresentationMachineType> as New<TupleMachineRepresentationMachineType>: new(parameter: TupleMachineRepresentationMachineType) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<MachineLoadOperatorTestParameterIsCorrectTest, TupleMachineRepresentationMachineType> as New<TupleMachineRepresentationMachineType>: new(parameter: TupleMachineRepresentationMachineType) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<MachineStoreOperatorTestInstancesAreGloballySharedTest, TupleMachineRepresentationMachineRepresentation> as New<TupleMachineRepresentationMachineRepresentation>: new(parameter: TupleMachineRepresentationMachineRepresentation) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<MachineStoreOperatorTestNumberOfInputsAndOutputsTest, TupleMachineRepresentationMachineRepresentation> as New<TupleMachineRepresentationMachineRepresentation>: new(parameter: TupleMachineRepresentationMachineRepresentation) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<MachineStoreOperatorTestOpcodeIsCorrectTest, TupleMachineRepresentationMachineRepresentation> as New<TupleMachineRepresentationMachineRepresentation>: new(parameter: TupleMachineRepresentationMachineRepresentation) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<MachineStoreOperatorTestParameterIsCorrectTest, TupleMachineRepresentationMachineRepresentation> as New<TupleMachineRepresentationMachineRepresentation>: new(parameter: TupleMachineRepresentationMachineRepresentation) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<SimplifiedElementAccessOperatorTestLoadElementTest, ElementAccess> as New<ElementAccess>: new(parameter: ElementAccess) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<SimplifiedElementAccessOperatorTestStoreElementTest, ElementAccess> as New<ElementAccess>: new(parameter: ElementAccess) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<SimplifiedPureOperatorTestInstancesAreGloballySharedTest, PureOperator> as New<PureOperator>: new(parameter: PureOperator) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<SimplifiedPureOperatorTestNumberOfInputsAndOutputsTest, PureOperator> as New<PureOperator>: new(parameter: PureOperator) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<SimplifiedPureOperatorTestOpcodeIsCorrectTest, PureOperator> as New<PureOperator>: new(parameter: PureOperator) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<SimplifiedPureOperatorTestPropertiesTest, PureOperator> as New<PureOperator>: new(parameter: PureOperator) -> Self = Self::new);
+#[cfg(feature = "unittests")]
 rt::forward!(ParameterizedTestFactory<TurboshaftInstructionSelectorChangeInt32ToInt64TestChangeInt32ToInt64WithLoadTest, LoadWithToInt64Extension> as New<LoadWithToInt64Extension>: new(parameter: LoadWithToInt64Extension) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<TurboshaftInstructionSelectorChangeUint32ToUint64TestChangeUint32ToUint64Test, BinaryOperation> as New<BinaryOperation>: new(parameter: BinaryOperation) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<TurboshaftInstructionSelectorElidedChangeUint32ToUint64TestParameterTest, MachInst2> as New<MachInst2>: new(parameter: MachInst2) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<TurboshaftInstructionSelectorMemoryAccessTestLoadWithParametersTest, MemoryAccess> as New<MemoryAccess>: new(parameter: MemoryAccess) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<TurboshaftInstructionSelectorMemoryAccessTestStoreWithParametersTest, MemoryAccess> as New<MemoryAccess>: new(parameter: MemoryAccess) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<LoopUnrollingAnalyzerLargeLoopTestLargeLoopIterCountTest, BoundedLoop> as New<BoundedLoop>: new(parameter: BoundedLoop) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<LoopUnrollingAnalyzerOverflowTestLargeLoopIterCountTest, BoundedLoop> as New<BoundedLoop>: new(parameter: BoundedLoop) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<LoopUnrollingAnalyzerPartialUnrollTestPartialUnrollCountTest, BoundedPartialLoop> as New<BoundedPartialLoop>: new(parameter: BoundedPartialLoop) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<LoopUnrollingAnalyzerSmallLoopTestExactLoopIterCountTest, BoundedLoop> as New<BoundedLoop>: new(parameter: BoundedLoop) -> Self = Self::new);
 #[cfg(feature = "unittests")]
 rt::forward!(ParameterizedTestFactory<TurboshaftInstructionSelectorAddSub128TestWord64AddSub128AliasingTest, AddOrSub128> as New<AddOrSub128>: new(parameter: AddOrSub128) -> Self = Self::new);
 #[cfg(feature = "unittests")]
@@ -1114,11 +1270,29 @@ rt::forward!(ParameterizedTestFactory<TurboshaftInstructionSelectorAddSub128Test
 #[cfg(feature = "unittests")]
 rt::forward!(ParameterizedTestFactory<TurboshaftInstructionSelectorAddSub128TestWord64AddSub128Test, AddOrSub128> as New<AddOrSub128>: new(parameter: AddOrSub128) -> Self = Self::new);
 #[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfNotZeroWithParametersTest, OverflowBinopOp> as New<OverflowBinopOp>: new(parameter: OverflowBinopOp) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfOverflowWithLoopTest, OverflowBinopOp> as New<OverflowBinopOp>: new(parameter: OverflowBinopOp) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<TurboshaftInstructionSelectorBranchIfOverflowTestBranchIfZeroWithParametersTest, OverflowBinopOp> as New<OverflowBinopOp>: new(parameter: OverflowBinopOp) -> Self = Self::new);
+#[cfg(feature = "unittests")]
 rt::forward!(ParameterizedTestFactory<TurboshaftInstructionSelectorPhiTestDoublenessTest, MachineType> as New<MachineType>: new(parameter: MachineType) -> Self = Self::new);
 #[cfg(feature = "unittests")]
 rt::forward!(ParameterizedTestFactory<TurboshaftInstructionSelectorPhiTestReferencenessTest, MachineType> as New<MachineType>: new(parameter: MachineType) -> Self = Self::new);
 #[cfg(feature = "unittests")]
 rt::forward!(ParameterizedTestFactory<TurboshaftInstructionSelectorPhiTestSingleInputTest, MachineType> as New<MachineType>: new(parameter: MachineType) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<TurboshaftInstructionSelectorSIMDArchShuffleTestSIMDArchShuffleTest, ArchShuffle> as New<ArchShuffle>: new(parameter: ArchShuffle) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTest, ShuffleWithZeroInput> as New<ShuffleWithZeroInput>: new(parameter: ShuffleWithZeroInput) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<TurboshaftInstructionSelectorSIMDSwizzleConstantTestSimdSwizzleConstantTest, SwizzleConstants> as New<SwizzleConstants>: new(parameter: SwizzleConstants) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<BytecodeGeneratorTestCompilationMatchesExpectationTest, path> as NewPath: new(parameter: Ptr<path>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<BytecodeGeneratorTestExpectationNonEmptyTest, path> as NewPath: new(parameter: Ptr<path>) -> Self = Self::new);
+#[cfg(feature = "unittests")]
+rt::forward!(ParameterizedTestFactory<SourcePositionTestSourcePositionsEquivalentTest, TupleI32TestCaseData> as New<TupleI32TestCaseData>: new(parameter: TupleI32TestCaseData) -> Self = Self::new);
 #[cfg(feature = "unittests")]
 rt::forward!(ParameterizedTestFactory<FunctionBodyDecoderTestAtomicInvalidPackedArrayTest, TupleValueTypeSharedFlagSharedFlagTag> as New<TupleValueTypeSharedFlagSharedFlagTag>: new(parameter: TupleValueTypeSharedFlagSharedFlagTag) -> Self = Self::new);
 #[cfg(feature = "unittests")]
@@ -1193,27 +1367,33 @@ rt::forward!(ParameterizedTestFactory<WasmUseCounterTestStructNewTest, CompileTy
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestMetaFactoryBase<ParamType> {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub _of: PhantomData<ParamType>,
 }
 
 impl<ParamType: Copy> TestMetaFactoryBase<ParamType> {
     #[inline(always)]
-    pub unsafe fn delete<T: Copy>(this: *mut Self) {
-        ((**(this as *const *const TestMetaFactoryBaseVtable<ParamType, T>)).delete)(this)
+    pub unsafe fn delete<T: Copy>(&self) {
+        ((*self.p().cast::<Ptr<TestMetaFactoryBaseVtable<ParamType, T>>>()).delete)(self.p().raw())
+    }
+
+    #[inline]
+    pub unsafe fn destroy(&self) {}
+
+    #[inline(always)]
+    pub unsafe fn create_test_factory(&self, parameter: ParamType) -> Ptr<TestFactoryBase> {
+        Ptr::new(((*self.p().cast::<Ptr<TestMetaFactoryBaseVtable<ParamType>>>()).create_test_factory)(
+            self.p().raw(),
+            parameter,
+        ))
     }
 
     #[inline(always)]
-    pub unsafe fn create_test_factory<T: Copy>(this: *mut Self, parameter: T) -> *mut TestFactoryBase {
-        ((**(this as *const *const TestMetaFactoryBaseVtable<ParamType, T>)).create_test_factory)(this, parameter)
-    }
-
-    #[inline(always)]
-    pub unsafe fn create_test_factory_2<T: Copy>(this: *mut Self, parameter: ParamType) -> *mut TestFactoryBase {
-        ((**(this as *const *const TestMetaFactoryBaseVtable<ParamType, T>)).create_test_factory)(
-            this,
+    pub unsafe fn create_test_factory_2<T: Copy>(&self, parameter: ParamType) -> Ptr<TestFactoryBase> {
+        Ptr::new(((*self.p().cast::<Ptr<TestMetaFactoryBaseVtable<ParamType, T>>>()).create_test_factory)(
+            self.p().raw(),
             rt::same_bytes(parameter),
-        )
+        ))
     }
 }
 
@@ -1228,46 +1408,40 @@ pub struct TestMetaFactoryBaseVtable<ParamType, T = ParamType> {
 
 pub type TestMetaFactoryBaseVtable_2 = TestMetaFactoryBaseVtable<tuple<ValueType, bool, SharedFlag>, usize>;
 
-impl<ParamType: Copy, T: Copy> Delete<T, (), ()> for TestMetaFactoryBase<ParamType> {
-    #[inline(always)]
-    unsafe fn delete(this: *mut Self) { TestMetaFactoryBase::<ParamType>::delete::<T>(this) }
-}
-
-rt::forward!(TestMetaFactoryBase<i32> as CreateTestFactory<i32>: create_test_factory(this: *mut Self, parameter: i32) -> *mut TestFactoryBase = Self::create_test_factory::<i32>);
-rt::forward!(TestMetaFactoryBase<path> as CreateTestFactory<*mut path>: create_test_factory(this: *mut Self, parameter: *mut path) -> *mut TestFactoryBase = Self::create_test_factory::<*mut path>);
+rt::forward!(TestMetaFactoryBase<i32> as CreateTestFactory<i32>: create_test_factory(&self, parameter: i32) -> Ptr<TestFactoryBase> = Self::create_test_factory);
 #[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactoryBase<TupleMachineRepresentationMachineRepresentation> as CreateTestFactory<TupleMachineRepresentationMachineRepresentation>: create_test_factory(this: *mut Self, parameter: TupleMachineRepresentationMachineRepresentation) -> *mut TestFactoryBase = Self::create_test_factory::<TupleMachineRepresentationMachineRepresentation>);
+rt::forward!(TestMetaFactoryBase<TupleMachineRepresentationMachineRepresentation> as CreateTestFactory<TupleMachineRepresentationMachineRepresentation>: create_test_factory(&self, parameter: TupleMachineRepresentationMachineRepresentation) -> Ptr<TestFactoryBase> = Self::create_test_factory);
 #[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactoryBase<TupleMachineRepresentationMachineType> as CreateTestFactory<TupleMachineRepresentationMachineType>: create_test_factory(this: *mut Self, parameter: TupleMachineRepresentationMachineType) -> *mut TestFactoryBase = Self::create_test_factory::<TupleMachineRepresentationMachineType>);
+rt::forward!(TestMetaFactoryBase<TupleMachineRepresentationMachineType> as CreateTestFactory<TupleMachineRepresentationMachineType>: create_test_factory(&self, parameter: TupleMachineRepresentationMachineType) -> Ptr<TestFactoryBase> = Self::create_test_factory);
 #[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactoryBase<FlagAndName> as CreateTestFactory<FlagAndName>: create_test_factory(this: *mut Self, parameter: FlagAndName) -> *mut TestFactoryBase = Self::create_test_factory::<FlagAndName>);
-rt::forward!(TestMetaFactoryBase<ElementAccess> as CreateTestFactory<ElementAccess>: create_test_factory(this: *mut Self, parameter: ElementAccess) -> *mut TestFactoryBase = Self::create_test_factory::<ElementAccess>);
+rt::forward!(TestMetaFactoryBase<FlagAndName> as CreateTestFactory<FlagAndName>: create_test_factory(&self, parameter: FlagAndName) -> Ptr<TestFactoryBase> = Self::create_test_factory);
+rt::forward!(TestMetaFactoryBase<ElementAccess> as CreateTestFactory<ElementAccess>: create_test_factory(&self, parameter: ElementAccess) -> Ptr<TestFactoryBase> = Self::create_test_factory);
 #[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactoryBase<SharedOperator> as CreateTestFactory<SharedOperator>: create_test_factory(this: *mut Self, parameter: SharedOperator) -> *mut TestFactoryBase = Self::create_test_factory::<SharedOperator>);
+rt::forward!(TestMetaFactoryBase<SharedOperator> as CreateTestFactory<SharedOperator>: create_test_factory(&self, parameter: SharedOperator) -> Ptr<TestFactoryBase> = Self::create_test_factory);
 #[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactoryBase<js_operator_unittest::SharedOperator> as CreateTestFactory<js_operator_unittest::SharedOperator>: create_test_factory(this: *mut Self, parameter: js_operator_unittest::SharedOperator) -> *mut TestFactoryBase = Self::create_test_factory::<js_operator_unittest::SharedOperator>);
+rt::forward!(TestMetaFactoryBase<js_operator_unittest::SharedOperator> as CreateTestFactory<js_operator_unittest::SharedOperator>: create_test_factory(&self, parameter: js_operator_unittest::SharedOperator) -> Ptr<TestFactoryBase> = Self::create_test_factory);
 #[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactoryBase<PureOperator> as CreateTestFactory<PureOperator>: create_test_factory(this: *mut Self, parameter: PureOperator) -> *mut TestFactoryBase = Self::create_test_factory::<PureOperator>);
+rt::forward!(TestMetaFactoryBase<PureOperator> as CreateTestFactory<PureOperator>: create_test_factory(&self, parameter: PureOperator) -> Ptr<TestFactoryBase> = Self::create_test_factory);
 #[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactoryBase<MemoryAccess> as CreateTestFactory<MemoryAccess>: create_test_factory(this: *mut Self, parameter: MemoryAccess) -> *mut TestFactoryBase = Self::create_test_factory::<MemoryAccess>);
+rt::forward!(TestMetaFactoryBase<MemoryAccess> as CreateTestFactory<MemoryAccess>: create_test_factory(&self, parameter: MemoryAccess) -> Ptr<TestFactoryBase> = Self::create_test_factory);
 #[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactoryBase<BoundedLoop> as CreateTestFactory<BoundedLoop>: create_test_factory(this: *mut Self, parameter: BoundedLoop) -> *mut TestFactoryBase = Self::create_test_factory::<BoundedLoop>);
+rt::forward!(TestMetaFactoryBase<BoundedLoop> as CreateTestFactory<BoundedLoop>: create_test_factory(&self, parameter: BoundedLoop) -> Ptr<TestFactoryBase> = Self::create_test_factory);
 #[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactoryBase<OverflowBinopOp> as CreateTestFactory<OverflowBinopOp>: create_test_factory(this: *mut Self, parameter: OverflowBinopOp) -> *mut TestFactoryBase = Self::create_test_factory::<OverflowBinopOp>);
-rt::forward!(TestMetaFactoryBase<tuple<ValueType, bool, SharedFlag>> as CreateTestFactory<tuple<ValueType, bool, SharedFlag>>: create_test_factory(this: *mut Self, parameter: tuple<ValueType, bool, SharedFlag>) -> *mut TestFactoryBase = Self::create_test_factory_2::<usize>);
+rt::forward!(TestMetaFactoryBase<OverflowBinopOp> as CreateTestFactory<OverflowBinopOp>: create_test_factory(&self, parameter: OverflowBinopOp) -> Ptr<TestFactoryBase> = Self::create_test_factory);
+rt::forward!(TestMetaFactoryBase<tuple<ValueType, bool, SharedFlag>> as CreateTestFactory<tuple<ValueType, bool, SharedFlag>>: create_test_factory(&self, parameter: tuple<ValueType, bool, SharedFlag>) -> Ptr<TestFactoryBase> = Self::create_test_factory_2::<usize>);
 #[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactoryBase<TupleValueTypeSharedFlagSharedFlagTag> as CreateTestFactory<TupleValueTypeSharedFlagSharedFlagTag>: create_test_factory(this: *mut Self, parameter: TupleValueTypeSharedFlagSharedFlagTag) -> *mut TestFactoryBase = Self::create_test_factory_2::<usize>);
-rt::forward!(TestMetaFactoryBase<MachineType> as CreateTestFactory<MachineType>: create_test_factory(this: *mut Self, parameter: MachineType) -> *mut TestFactoryBase = Self::create_test_factory_2::<u16>);
+rt::forward!(TestMetaFactoryBase<TupleValueTypeSharedFlagSharedFlagTag> as CreateTestFactory<TupleValueTypeSharedFlagSharedFlagTag>: create_test_factory(&self, parameter: TupleValueTypeSharedFlagSharedFlagTag) -> Ptr<TestFactoryBase> = Self::create_test_factory_2::<usize>);
+rt::forward!(TestMetaFactoryBase<MachineType> as CreateTestFactory<MachineType>: create_test_factory(&self, parameter: MachineType) -> Ptr<TestFactoryBase> = Self::create_test_factory_2::<u16>);
 #[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactoryBase<MicrotaskQueueTestConfig> as CreateTestFactory<MicrotaskQueueTestConfig>: create_test_factory(this: *mut Self, parameter: MicrotaskQueueTestConfig) -> *mut TestFactoryBase = Self::create_test_factory_2::<u16>);
+rt::forward!(TestMetaFactoryBase<MicrotaskQueueTestConfig> as CreateTestFactory<MicrotaskQueueTestConfig>: create_test_factory(&self, parameter: MicrotaskQueueTestConfig) -> Ptr<TestFactoryBase> = Self::create_test_factory_2::<u16>);
 #[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactoryBase<AddOrSub128> as CreateTestFactory<AddOrSub128>: create_test_factory(this: *mut Self, parameter: AddOrSub128) -> *mut TestFactoryBase = Self::create_test_factory_2::<usize>);
+rt::forward!(TestMetaFactoryBase<AddOrSub128> as CreateTestFactory<AddOrSub128>: create_test_factory(&self, parameter: AddOrSub128) -> Ptr<TestFactoryBase> = Self::create_test_factory_2::<usize>);
 #[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactoryBase<AddressType> as CreateTestFactory<AddressType>: create_test_factory(this: *mut Self, parameter: AddressType) -> *mut TestFactoryBase = Self::create_test_factory_address_type);
+rt::forward!(TestMetaFactoryBase<AddressType> as CreateTestFactory<AddressType>: create_test_factory(&self, parameter: AddressType) -> Ptr<TestFactoryBase> = Self::create_test_factory_address_type);
 #[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactoryBase<CompileType> as CreateTestFactory<CompileType>: create_test_factory(this: *mut Self, parameter: CompileType) -> *mut TestFactoryBase = Self::create_test_factory_compile_type);
+rt::forward!(TestMetaFactoryBase<CompileType> as CreateTestFactory<CompileType>: create_test_factory(&self, parameter: CompileType) -> Ptr<TestFactoryBase> = Self::create_test_factory_compile_type);
 #[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactoryBase<TrapHandlerStyle> as CreateTestFactory<TrapHandlerStyle>: create_test_factory(this: *mut Self, parameter: TrapHandlerStyle) -> *mut TestFactoryBase = Self::create_test_factory_trap_handler_style);
+rt::forward!(TestMetaFactoryBase<TrapHandlerStyle> as CreateTestFactory<TrapHandlerStyle>: create_test_factory(&self, parameter: TrapHandlerStyle) -> Ptr<TestFactoryBase> = Self::create_test_factory_trap_handler_style);
 
 /// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
 ///
@@ -1282,6 +1456,26 @@ rt::forward!(TestMetaFactoryBase<TrapHandlerStyle> as CreateTestFactory<TrapHand
 pub struct TestMetaFactory<TestSuite, T> {
     pub base: TestMetaFactoryBase<T>,
     pub _of: PhantomData<(TestSuite, T)>,
+}
+
+rt::derives!([TestSuite: Copy, T: Copy] TestMetaFactory<TestSuite, T>, base: TestMetaFactoryBase<T>);
+
+impl<TestSuite: Copy, T: Copy> TestMetaFactory<TestSuite, T> {
+    #[inline]
+    pub unsafe fn destroy(&self) { TestMetaFactoryBase::<T>::destroy(self); }
+
+    #[inline]
+    pub unsafe fn create_test_factory(&self, parameter: T) -> Ptr<TestFactoryBase>
+    where
+        ParameterizedTestFactory<TestSuite, T>: New<T>,
+    {
+        rt::new_at(
+            rt::operator_new(size_of::<ParameterizedTestFactory<TestSuite, T>>())
+                .cast::<ParameterizedTestFactory<TestSuite, T>>(),
+            <ParameterizedTestFactory<TestSuite, T> as New<T>>::new(parameter),
+        )
+        .cast()
+    }
 }
 
 #[cfg(feature = "unittests")]
@@ -1300,17 +1494,20 @@ pub type TestMetaFactoryFunctionBodyDecoderTestAtomicRMWInvalidArrayTest =
 pub type TestMetaFactoryFunctionBodyDecoderTestAtomicRMWInvalidStructTest =
     TestMetaFactory<FunctionBodyDecoderTestAtomicRMWInvalidStructTest, tuple<ValueType, bool, SharedFlag>>;
 
-impl<TestSuite: Copy, T: Copy> TestMetaFactory<TestSuite, T> {
+impl<TestSuite: Copy> TestMetaFactory<TestSuite, path> {
     #[inline]
-    pub unsafe fn create_test_factory(this: *mut Self, parameter: T) -> *mut TestFactoryBase
+    pub unsafe fn create_test_factory_path(&self, parameter: Ptr<path>) -> Ptr<TestFactoryBase>
     where
-        ParameterizedTestFactory<TestSuite, T>: New<T>,
+        ParameterizedTestFactory<TestSuite, path>: NewPath,
     {
         rt::new_at(
-            rt::operator_new(size_of::<ParameterizedTestFactory<TestSuite, T>>())
-                as *mut ParameterizedTestFactory<TestSuite, T>,
-            <ParameterizedTestFactory<TestSuite, T> as New<T>>::new(parameter),
-        ) as *mut TestFactoryBase
+            rt::operator_new(size_of::<ParameterizedTestFactory<TestSuite, path>>())
+                .cast::<ParameterizedTestFactory<TestSuite, path>>(),
+            <ParameterizedTestFactory<TestSuite, path> as NewPath>::new(Ptr::to(
+                &mut rt::scoped(path::new_copy(parameter)).0,
+            )),
+        )
+        .cast()
     }
 }
 
@@ -1343,120 +1540,9 @@ pub trait New<T>: Sized {
     unsafe fn new(parameter: T) -> Self;
 }
 
-#[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactory<BytecodeVerifierForbiddenRuntimeFunctionTestBasicTest, FunctionId> as CreateTestFactoryFunctionId<FunctionId>: create_test_factory(this: *mut Self, parameter: FunctionId) -> *mut TestFactoryBase = Self::create_test_factory);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> CreateTestFactoryFunctionId<MicrotaskQueueTestConfig> for TestMetaFactory<T, MicrotaskQueueTestConfig>
-where
-    ParameterizedTestFactory<T, MicrotaskQueueTestConfig>: New<MicrotaskQueueTestConfig>,
-{
-    #[inline(always)]
-    unsafe fn create_test_factory(this: *mut Self, parameter: MicrotaskQueueTestConfig) -> *mut TestFactoryBase {
-        TestMetaFactory::<T, MicrotaskQueueTestConfig>::create_test_factory(this, parameter)
-    }
+pub trait NewPath: Sized {
+    unsafe fn new(parameter: Ptr<path>) -> Self;
 }
-
-#[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactory<SlotConstraintTestSlotConstraintTest, TupleParameterType> as CreateTestFactoryFunctionId<TupleParameterType>: create_test_factory(this: *mut Self, parameter: TupleParameterType) -> *mut TestFactoryBase = Self::create_test_factory);
-#[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactory<TurboshaftInstructionSelectorChangeInt32ToInt64TestChangeInt32ToInt64WithLoadTest, LoadWithToInt64Extension> as CreateTestFactoryFunctionId<LoadWithToInt64Extension>: create_test_factory(this: *mut Self, parameter: LoadWithToInt64Extension) -> *mut TestFactoryBase = Self::create_test_factory);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> CreateTestFactoryFunctionId<AddOrSub128> for TestMetaFactory<T, AddOrSub128>
-where
-    ParameterizedTestFactory<T, AddOrSub128>: New<AddOrSub128>,
-{
-    #[inline(always)]
-    unsafe fn create_test_factory(this: *mut Self, parameter: AddOrSub128) -> *mut TestFactoryBase {
-        TestMetaFactory::<T, AddOrSub128>::create_test_factory(this, parameter)
-    }
-}
-
-impl<T: Copy> CreateTestFactoryFunctionId<MachineType> for TestMetaFactory<T, MachineType>
-where
-    ParameterizedTestFactory<T, MachineType>: New<MachineType>,
-{
-    #[inline(always)]
-    unsafe fn create_test_factory(this: *mut Self, parameter: MachineType) -> *mut TestFactoryBase {
-        TestMetaFactory::<T, MachineType>::create_test_factory(this, parameter)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> CreateTestFactoryFunctionId<TupleValueTypeSharedFlagSharedFlagTag>
-    for TestMetaFactory<T, TupleValueTypeSharedFlagSharedFlagTag>
-where
-    ParameterizedTestFactory<T, TupleValueTypeSharedFlagSharedFlagTag>: New<TupleValueTypeSharedFlagSharedFlagTag>,
-{
-    #[inline(always)]
-    unsafe fn create_test_factory(
-        this: *mut Self,
-        parameter: TupleValueTypeSharedFlagSharedFlagTag,
-    ) -> *mut TestFactoryBase {
-        TestMetaFactory::<T, TupleValueTypeSharedFlagSharedFlagTag>::create_test_factory(this, parameter)
-    }
-}
-
-impl<T: Copy> CreateTestFactoryFunctionId<tuple<ValueType, bool, SharedFlag>>
-    for TestMetaFactory<T, tuple<ValueType, bool, SharedFlag>>
-where
-    ParameterizedTestFactory<T, tuple<ValueType, bool, SharedFlag>>: New<tuple<ValueType, bool, SharedFlag>>,
-{
-    #[inline(always)]
-    unsafe fn create_test_factory(
-        this: *mut Self,
-        parameter: tuple<ValueType, bool, SharedFlag>,
-    ) -> *mut TestFactoryBase {
-        TestMetaFactory::<T, tuple<ValueType, bool, SharedFlag>>::create_test_factory(this, parameter)
-    }
-}
-
-impl<T: Copy> CreateTestFactoryFunctionId<AddressType> for TestMetaFactory<T, AddressType>
-where
-    ParameterizedTestFactory<T, AddressType>: New<AddressType>,
-{
-    #[inline(always)]
-    unsafe fn create_test_factory(this: *mut Self, parameter: AddressType) -> *mut TestFactoryBase {
-        TestMetaFactory::<T, AddressType>::create_test_factory(this, parameter)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactory<ParameterizedMemoryProtectionTestWithSignalHandlingTestSignalHandlerTest, TupleBoolBool> as CreateTestFactoryFunctionId<TupleBoolBool>: create_test_factory(this: *mut Self, parameter: TupleBoolBool) -> *mut TestFactoryBase = Self::create_test_factory);
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> CreateTestFactoryFunctionId<TrapHandlerStyle> for TestMetaFactory<T, TrapHandlerStyle>
-where
-    ParameterizedTestFactory<T, TrapHandlerStyle>: New<TrapHandlerStyle>,
-{
-    #[inline(always)]
-    unsafe fn create_test_factory(this: *mut Self, parameter: TrapHandlerStyle) -> *mut TestFactoryBase {
-        TestMetaFactory::<T, TrapHandlerStyle>::create_test_factory(this, parameter)
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<T: Copy> CreateTestFactoryFunctionId<CompileType> for TestMetaFactory<T, CompileType>
-where
-    ParameterizedTestFactory<T, CompileType>: New<CompileType>,
-{
-    #[inline(always)]
-    unsafe fn create_test_factory(this: *mut Self, parameter: CompileType) -> *mut TestFactoryBase {
-        TestMetaFactory::<T, CompileType>::create_test_factory(this, parameter)
-    }
-}
-
-#[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactory<TurboshaftInstructionSelectorChangeUint32ToUint64TestChangeUint32ToUint64Test, BinaryOperation> as CreateTestFactoryFunctionId<BinaryOperation>: create_test_factory(this: *mut Self, parameter: BinaryOperation) -> *mut TestFactoryBase = Self::create_test_factory_turboshaft_instruction_selector_change_uint32_to_uint64_test_change_uint32_to_uint64_test);
-#[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactory<TurboshaftInstructionSelectorElidedChangeUint32ToUint64TestParameterTest, MachInst2> as CreateTestFactoryMachInst2<MachInst2>: create_test_factory(this: *mut Self, parameter: MachInst2) -> *mut TestFactoryBase = Self::create_test_factory_turboshaft_instruction_selector_elided_change_uint32_to_uint64_test_parameter_test);
-#[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactory<TurboshaftInstructionSelectorSIMDArchShuffleTestSIMDArchShuffleTest, ArchShuffle> as CreateTestFactoryMachInst2<ArchShuffle>: create_test_factory(this: *mut Self, parameter: ArchShuffle) -> *mut TestFactoryBase = Self::create_test_factory_turboshaft_instruction_selector_simd_arch_shuffle_test_simd_arch_shuffle_test);
-#[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactory<TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTestSIMDShuffleWithZeroInputTestTest, ShuffleWithZeroInput> as CreateTestFactoryMachInst2<ShuffleWithZeroInput>: create_test_factory(this: *mut Self, parameter: ShuffleWithZeroInput) -> *mut TestFactoryBase = Self::create_test_factory_turboshaft_instruction_selector_simd_shuffle_with_zero_input_test_simd_shuffle_with_zero_input_test_test);
-#[cfg(feature = "unittests")]
-rt::forward!(TestMetaFactory<TurboshaftInstructionSelectorSIMDSwizzleConstantTestSimdSwizzleConstantTest, SwizzleConstants> as CreateTestFactoryMachInst2<SwizzleConstants>: create_test_factory(this: *mut Self, parameter: SwizzleConstants) -> *mut TestFactoryBase = Self::create_test_factory_turboshaft_instruction_selector_simd_swizzle_constant_test_simd_swizzle_constant_test);
 
 /// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
 ///
@@ -1471,22 +1557,24 @@ rt::forward!(TestMetaFactory<TurboshaftInstructionSelectorSIMDSwizzleConstantTes
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParameterizedTestSuiteInfoBase {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl ParameterizedTestSuiteInfoBase {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) {
-        ((**(this as *const *const ParameterizedTestSuiteInfoBaseVtable)).delete)(this)
+    pub unsafe fn delete(&self) {
+        ((*self.p().cast::<Ptr<ParameterizedTestSuiteInfoBaseVtable>>()).delete)(self.p().raw())
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     /// Test suite id to verify identity.
     #[inline(always)]
-    pub unsafe fn get_test_suite_type_id(this: *const Self) -> *const rt::c_void {
-        ((**(this as *const *const ParameterizedTestSuiteInfoBaseVtable)).get_test_suite_type_id)(this)
+    pub unsafe fn get_test_suite_type_id(&self) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.p().cast::<Ptr<ParameterizedTestSuiteInfoBaseVtable>>()).get_test_suite_type_id)(
+            self.p().raw(),
+        ))
     }
 
     /// UnitTest class invokes this method to register tests in this
@@ -1494,12 +1582,12 @@ impl ParameterizedTestSuiteInfoBase {
     /// This method should not be called more than once on any single
     /// instance of a ParameterizedTestSuiteInfoBase derived class.
     #[inline(always)]
-    pub unsafe fn register_tests(this: *mut Self) {
-        ((**(this as *const *const ParameterizedTestSuiteInfoBaseVtable)).register_tests)(this)
+    pub unsafe fn register_tests(&self) {
+        ((*self.p().cast::<Ptr<ParameterizedTestSuiteInfoBaseVtable>>()).register_tests)(self.p().raw())
     }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(PARAMETERIZED_TEST_SUITE_INFO_BASE_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(PARAMETERIZED_TEST_SUITE_INFO_BASE_VTABLE)) } }
 }
 
 #[repr(C)]
@@ -1517,10 +1605,10 @@ pub static PARAMETERIZED_TEST_SUITE_INFO_BASE_VTABLE: rt::Const<(rt::VTable<Para
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ParameterizedTestSuiteInfoBaseVtable {
-            destroy: ParameterizedTestSuiteInfoBase::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ParameterizedTestSuiteInfoBase::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             get_test_suite_name: |p0| rt::pure_virtual(),
             get_test_suite_type_id: |p0| rt::pure_virtual(),
@@ -1560,6 +1648,8 @@ pub struct ParameterizedTestSuiteInfo<TestSuite, T> {
     pub _of: PhantomData<TestSuite>,
 }
 
+rt::derives!([TestSuite: Copy, T: Copy] ParameterizedTestSuiteInfo<TestSuite, T>, base: ParameterizedTestSuiteInfoBase);
+
 #[cfg(feature = "unittests")]
 pub type ParameterizedTestSuiteInfoFunctionBodyDecoderTestAtomicInvalid =
     ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalid, tuple<ValueType, bool, SharedFlag>>;
@@ -1582,9 +1672,9 @@ pub struct ParameterizedTestSuiteInfoTestInfo<TestSuite, T> {
 impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfoTestInfo<TestSuite, T> {
     #[inline]
     pub unsafe fn new(
-        a_test_base_name: *const i8,
-        a_test_meta_factory: *mut TestMetaFactoryBase<T>,
-        a_code_location: *mut CodeLocation,
+        a_test_base_name: Ptr<i8>,
+        a_test_meta_factory: Ptr<TestMetaFactoryBase<T>>,
+        a_code_location: Ptr<CodeLocation>,
     ) -> Self {
         Self {
             test_base_name: string::with_value(a_test_base_name, rt::zeroed!(allocator<i8>)),
@@ -1594,11 +1684,12 @@ impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfoTestInfo<TestSuite, T> 
         }
     }
 
+    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn destroy<U: Copy>(this: *mut Self) {
-        CodeLocation::destroy(&raw mut (*this).code_location);
-        unique_ptr::destroy::<U, (), ()>(&raw mut (*this).test_meta_factory);
-        string::destroy(&raw mut (*this).test_base_name);
+    pub unsafe fn destroy<U: Copy>(&self) {
+        self.code_location.destroy();
+        self.test_meta_factory.destroy::<U, (), (), U>();
+        self.test_base_name.destroy();
     }
 }
 
@@ -1611,7 +1702,7 @@ pub struct InstantiationInfo<TestSuite, T> {
     pub name: string,
     pub generator: Option<unsafe fn(*mut ParamGenerator<T>)>,
     pub name_func: Option<unsafe fn(*mut string, *const TestParamInfo<T>)>,
-    pub file: *const i8,
+    pub file: Ptr<i8>,
     pub line: i32,
     pub _of: PhantomData<TestSuite>,
 }
@@ -1619,10 +1710,10 @@ pub struct InstantiationInfo<TestSuite, T> {
 impl<TestSuite: Copy, T: Copy> InstantiationInfo<TestSuite, T> {
     #[inline]
     pub unsafe fn new(
-        name_in: *mut string,
+        name_in: Ptr<string>,
         generator_in: Option<unsafe fn(*mut ParamGenerator<T>)>,
         name_func_in: Option<unsafe fn(*mut string, *const TestParamInfo<T>)>,
-        file_in: *const i8,
+        file_in: Ptr<i8>,
         line_in: i32,
     ) -> Self {
         Self {
@@ -1636,80 +1727,72 @@ impl<TestSuite: Copy, T: Copy> InstantiationInfo<TestSuite, T> {
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            name: string::new_move(&raw mut (*other).name),
-            generator: (*other).generator,
-            name_func: (*other).name_func,
-            file: (*other).file,
-            line: (*other).line,
+            name: string::new_move(other.name.p()),
+            generator: other.generator,
+            name_func: other.name_func,
+            file: other.file,
+            line: other.line,
             _of: PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).name); }
+    pub unsafe fn destroy(&self) { self.name.destroy(); }
 }
 
 impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfo<TestSuite, T> {
+    /// Test suite base name for display purposes.
+    #[inline]
+    pub unsafe fn get_test_suite_name(&self) -> Ptr<string> { self.test_suite_name.p() }
+
     /// TEST_P macro uses add_test_pattern() to record information
     /// about a single test in a LocalTestInfo structure.
     /// test_suite_name is the base name of the test suite (without invocation
     /// prefix). test_base_name is the name of an individual test without
     /// parameter index. For the test SequenceA/FooTest.DoBar/1 FooTest is
     /// test suite base name and DoBar is test base name.
+    #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn add_test_pattern(
-        this: *mut Self,
-        p1: *const i8,
-        test_base_name: *const i8,
-        meta_factory: *mut TestMetaFactoryBase<T>,
-        code_location: *mut CodeLocation,
+        &self,
+        p1: Ptr<i8>,
+        test_base_name: Ptr<i8>,
+        meta_factory: Ptr<TestMetaFactoryBase<T>>,
+        code_location: Ptr<CodeLocation>,
     ) where
-        __split_buffer<shared_ptr<ParameterizedTestSuiteInfoTestInfo<TestSuite, T>>>: rt::Destroy,
         unique_ptr<
             ParameterizedTestSuiteInfoTestInfo<TestSuite, T>,
             default_delete<ParameterizedTestSuiteInfoTestInfo<TestSuite, T>>,
         >: rt::Destroy,
+        __split_buffer<shared_ptr<ParameterizedTestSuiteInfoTestInfo<TestSuite, T>>>: rt::Destroy,
         __shared_ptr_pointer<
-            *mut ParameterizedTestSuiteInfoTestInfo<TestSuite, T>,
+            Ptr<ParameterizedTestSuiteInfoTestInfo<TestSuite, T>>,
             shared_ptr_shared_ptr_default_delete<
                 ParameterizedTestSuiteInfoTestInfo<TestSuite, T>,
                 ParameterizedTestSuiteInfoTestInfo<TestSuite, T>,
             >,
             allocator<ParameterizedTestSuiteInfoTestInfo<TestSuite, T>>,
         >: NewWithCardinalityInterface<
-                *mut ParameterizedTestSuiteInfoTestInfo<TestSuite, T>,
+                ParameterizedTestSuiteInfoTestInfo<TestSuite, T>,
                 shared_ptr_shared_ptr_default_delete<
                     ParameterizedTestSuiteInfoTestInfo<TestSuite, T>,
                     ParameterizedTestSuiteInfoTestInfo<TestSuite, T>,
                 >,
-                ParameterizedTestSuiteInfoTestInfo<TestSuite, T>,
             >,
     {
-        vector::emplace_back_with_arg_5::<
-            _,
-            ParameterizedTestSuiteInfoTestInfo<TestSuite, T>,
-            unique_ptr<
-                ParameterizedTestSuiteInfoTestInfo<TestSuite, T>,
-                default_delete<ParameterizedTestSuiteInfoTestInfo<TestSuite, T>>,
-            >,
-            shared_ptr_shared_ptr_default_delete<
-                ParameterizedTestSuiteInfoTestInfo<TestSuite, T>,
-                ParameterizedTestSuiteInfoTestInfo<TestSuite, T>,
-            >,
-        >(
-            &raw mut (*this).tests,
+        self.tests.emplace_back_with_arg_3::<Ptr<ParameterizedTestSuiteInfoTestInfo<TestSuite, T>>, _>(Ptr::to(
             &mut rt::new_at(
                 rt::operator_new(size_of::<ParameterizedTestSuiteInfoTestInfo<TestSuite, T>>())
-                    as *mut ParameterizedTestSuiteInfoTestInfo<TestSuite, T>,
+                    .cast::<ParameterizedTestSuiteInfoTestInfo<TestSuite, T>>(),
                 ParameterizedTestSuiteInfoTestInfo::<TestSuite, T>::new(
                     test_base_name,
                     meta_factory,
-                    &mut rt::scoped(CodeLocation::new_move(code_location)).0,
+                    Ptr::to(&mut rt::scoped(CodeLocation::new_move(code_location)).0),
                 ),
             ),
-        );
+        ));
     }
 
     /// INSTANTIATE_TEST_SUITE_P macro uses AddGenerator() to record information
@@ -1717,35 +1800,17 @@ impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfo<TestSuite, T> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn add_test_suite_instantiation(
-        this: *mut Self,
-        instantiation_name: *mut string,
+        &self,
+        instantiation_name: Ptr<string>,
         mut func: Option<unsafe fn(*mut ParamGenerator<T>)>,
         mut name_func: Option<unsafe fn(*mut string, *const TestParamInfo<T>)>,
-        mut file: *const i8,
+        mut file: Ptr<i8>,
         mut line: i32,
     ) -> i32
     where
         __split_buffer<InstantiationInfo<TestSuite, T>>: rt::Destroy,
     {
-        vector::emplace_back_ref::<
-            string,
-            *mut Option<unsafe fn(*mut ParamGenerator<T>)>,
-            *mut *const i8,
-            *mut i32,
-            _,
-            _,
-            _,
-            _,
-            _,
-            Option<unsafe fn(*mut string, *const TestParamInfo<T>)>,
-        >(
-            &raw mut (*this).instantiations,
-            instantiation_name,
-            &raw mut func,
-            &raw mut name_func,
-            &raw mut file,
-            &raw mut line,
-        );
+        self.instantiations.emplace_back_ref_2::<string, Ptr<Option<unsafe fn(*mut ParamGenerator<T>)>>, Ptr<Ptr<i8>>, Ptr<i32>, Ptr<string>, Ptr<Option<unsafe fn(*mut ParamGenerator<T>)>>, Ptr<Option<unsafe fn(*mut string, *const TestParamInfo<T>)>>, Ptr<Ptr<i8>>, Ptr<i32>, Option<unsafe fn(*mut string, *const TestParamInfo<T>)>>(instantiation_name, func.p(), name_func.p(), file.p(), line.p());
         // Return value used only to run this method in namespace scope.
         0
     }
@@ -1758,550 +1823,465 @@ impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfo<TestSuite, T> {
     /// register_tests
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn register_tests_5<U: Copy>(this: *mut Self)
+    pub unsafe fn register_tests_5<U: Copy>(&self)
     where
-        ValuesInIteratorRangeGenerator<T>: Begin<T> + End<T>,
-        ValuesInIteratorRangeGeneratorIterator<T>: BaseGenerator<T> + Current<T> + Advance<(), (), (), ()>,
-        T: PrintTo,
-        Self: GetTestSuiteTypeId_5 + GetTestSuiteName_5,
-        TestMetaFactory<U, T>: CreateTestFactoryFunctionId<T>,
+        ValuesInIteratorRangeGeneratorIterator<T>: NewWithBase<T>,
+        ParamIterator<T>: Eq,
+        UniversalPrinter: Print<T>,
+        Self: GetTestSuiteTypeId_5,
+        ParameterizedTestFactory<U, T>: New<T>,
     {
         let mut generated_instantiations = false;
         rt::scoped!(string, test_suite_name = string::new());
         rt::scoped!(string, test_name = string::new());
-        for test_info in
-            rt::each(vector::begin_mut(&raw mut (*this).tests).__i, vector::end_mut(&raw mut (*this).tests).__i)
-        {
-            for instantiation in rt::each(
-                vector::begin_mut(&raw mut (*this).instantiations).__i,
-                vector::end_mut(&raw mut (*this).instantiations).__i,
-            ) {
-                let instantiation_name = &raw const (*instantiation).name;
+        for test_info in rt::each(self.tests.begin_mut().__i, self.tests.end_mut().__i) {
+            for instantiation in rt::each(self.instantiations.begin_mut().__i, self.instantiations.end_mut().__i) {
+                let instantiation_name = instantiation.name.p();
                 let mut generator = rt::room::<ParamGenerator<T>>();
-                rt::known((*instantiation).generator)(&raw mut generator);
-                let _generator = rt::guard(&raw mut generator);
-                let name_func = (*instantiation).name_func;
-                let file = (*instantiation).file;
-                let line = (*instantiation).line;
-                if !string::empty(instantiation_name) {
-                    {
-                        rt::temp!(t, string);
-                        add_string_copy(t.p(), instantiation_name, c"/".as_ptr());
-                        string::assign_move(&raw mut test_suite_name, t.live());
-                    }
+                rt::known(instantiation.generator)(generator.p().raw());
+                let _generator = rt::guard(generator.p());
+                let name_func = instantiation.name_func;
+                let file = instantiation.file;
+                let line = instantiation.line;
+                if !instantiation_name.empty() {
+                    rt::object!(string, t = add_string_copy(instantiation_name, c"/".p()));
+                    test_suite_name.assign_move(t);
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    test_suite_name.clear();
                 }
-                string::add_assign(&raw mut test_suite_name, &raw const (*this).test_suite_name);
+                test_suite_name.add_assign(self.test_suite_name.p());
                 let mut i: usize = 0;
                 rt::object!(test_param_names = SetStringString::construct());
-                {
-                    let mut begin = rt::room::<ParamIterator<T>>();
-                    ParamGenerator::<T>::begin::<ValuesInIteratorRangeGenerator<T>>(
-                        &raw mut begin,
-                        &raw const generator,
-                    );
-                    let _begin = rt::guard(&raw mut begin);
-                    let mut end = rt::room::<ParamIterator<T>>();
-                    ParamGenerator::<T>::end::<ValuesInIteratorRangeGenerator<T>>(&raw mut end, &raw const generator);
-                    let _end = rt::guard(&raw mut end);
-                    while ParamIterator::ne::<ValuesInIteratorRangeGeneratorIterator<T>, (), (), (), ()>(
-                        &raw const begin,
-                        &raw const end,
-                    ) {
-                        {
-                            let param = ParamIterator::<T>::deref::<ValuesInIteratorRangeGeneratorIterator<T>>(
-                                &raw const begin,
-                            );
-                            generated_instantiations = true;
-                            string::clear(&raw mut test_name);
-                            let mut param_name = rt::room!(string);
-                            rt::known(name_func)(&raw mut param_name, &TestParamInfo::new(*param, i));
-                            let _param_name = rt::guard(&raw mut param_name);
-                            if !is_true(Self::is_valid_param_name(&raw const param_name)) {
-                                {
-                                    rt::temp!(t, GTestLog);
-                                    GTestLog::construct(t.p(), GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::shl(print_str(ostream::shl_i32(print_str(print_str(print_str(print_string(print_str(print_str(GTestLog::get_stream(t.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl));
-                                }
-                            }
-                            if !is_true(SetStringString::count_string(test_param_names, &raw const param_name) == 0) {
-                                {
-                                    rt::temp!(t, GTestLog);
-                                    GTestLog::construct(t.p(), GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::shl(ostream::shl_i32(print_str(print_str(print_str(print_string(print_str(print_str(GTestLog::get_stream(t.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl));
-                                }
-                            }
-                            if !string::empty(&raw const (*(*test_info).arrow()).test_base_name) {
-                                string::append_i8(
-                                    string::append(
-                                        &raw mut test_name,
-                                        &raw const (*(*test_info).arrow()).test_base_name,
-                                    ),
-                                    c"/".as_ptr(),
-                                );
-                            }
-                            string::add_assign(&raw mut test_name, &raw const param_name);
-                            SetStringString::insert::<__tree_node<string, string>, (), (), UniquePtrStringTreeNode>(
-                                test_param_names,
-                                &raw mut param_name,
-                            );
-                            // No type parameter.
-                            {
-                                rt::temp!(t, string);
-                                rt::temp!(t_2, string);
-                                rt::temp!(t_3, CodeLocation);
-                                *t.p() = string::new_copy(&raw const test_suite_name);
-                                make_and_register_test_info(
-                                    t.live(),
-                                    string::c_str_i8(&raw const test_name),
-                                    /* type_param= */ ptr::null(),
-                                    string::c_str_i8({
-                                        print_to_string_2::<_, UniversalTersePrinter, UniversalPrinter>(t_2.p(), param);
-                                        t_2.live()
-                                    }),
-                                    {
-                                        *t_3.p() =
-                                            CodeLocation::new_copy(&raw const (*(*test_info).arrow()).code_location);
-                                        t_3.live()
-                                    },
-                                    <Self as GetTestSuiteTypeId_5>::get_test_suite_type_id(this),
-                                    SuiteApiResolver::<TestSuite>::get_set_up_case_or_suite(file, line),
-                                    SuiteApiResolver::<TestSuite>::get_tear_down_case_or_suite(file, line),
-                                    <TestMetaFactory<U, T> as CreateTestFactoryFunctionId<T>>::create_test_factory(
-                                        (*(*test_info).arrow()).test_meta_factory.arrow() as *mut TestMetaFactory<U, T>,
-                                        *param,
-                                    ),
-                                );
-                            }
-                            i = i.wrapping_add(1);
+                rt::object!(ParamIterator<T>, mut begin = generator.begin::<ValuesInIteratorRangeGenerator<T>, ()>());
+                rt::object!(ParamIterator<T>, mut end = generator.end::<ValuesInIteratorRangeGenerator<T>, ()>());
+                while begin.ne(end.p()) {
+                    {
+                        let param = begin.deref::<ValuesInIteratorRangeGeneratorIterator<T>>();
+                        generated_instantiations = true;
+                        test_name.clear();
+                        let mut param_name = rt::room!(string);
+                        rt::known(name_func)(param_name.p().raw(), Ptr::to(&mut TestParamInfo::new(*param, i)).raw());
+                        let _param_name = rt::guard(param_name.p());
+                        if !is_true(Self::is_valid_param_name(param_name.p())) {
+                            rt::object!(t = GTestLog::construct(GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".p(), 585));
+                            print_str(print_str(print_str(print_str(print_string(print_str(print_str(t.get_stream(), c"Condition IsValidParamName(param_name) failed. ".p()), c"Parameterized test name '".p()), param_name.p()), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".p()), file), c" line ".p()).shl_i32(line), Ptr::new(rt::EMPTY.as_ptr())).shl(Some(endl_plain));
                         }
-                        ParamIterator::<T>::inc::<ValuesInIteratorRangeGeneratorIterator<T>, (), (), (), ()>(
-                            &raw mut begin,
-                        );
+                        if !is_true(test_param_names.count_string(param_name.p()) == 0) {
+                            rt::object!(t = GTestLog::construct(GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".p(), 591));
+                            print_str(
+                                print_str(
+                                    print_str(
+                                        print_string(
+                                            print_str(
+                                                print_str(
+                                                    t.get_stream(),
+                                                    c"Condition test_param_names.count(param_name) == 0 failed. ".p(),
+                                                ),
+                                                c"Duplicate parameterized test name '".p(),
+                                            ),
+                                            param_name.p(),
+                                        ),
+                                        c"', in ".p(),
+                                    ),
+                                    file,
+                                ),
+                                c" line ".p(),
+                            )
+                            .shl_i32(line)
+                            .shl(Some(endl_plain));
+                        }
+                        if !test_info.test_base_name.empty() {
+                            test_name.append(test_info.test_base_name.p()).append_i8(c"/".p());
+                        }
+                        test_name.add_assign(param_name.p());
+                        test_param_names.insert_move_2(param_name.p());
+                        // No type parameter.
+                        {
+                            rt::scoped!(string, t = string::new_copy(test_suite_name.p()));
+                            let a = test_name.c_str();
+                            rt::object!(
+                                string,
+                                t_2 = print_to_string::<T, UniversalTersePrinter, UniversalPrinter>(param)
+                            );
+                            let a_2 = t_2.c_str();
+                            rt::scoped!(CodeLocation, t_3 = CodeLocation::new_copy(test_info.code_location.p()));
+                            make_and_register_test_info(
+                                t.p(),
+                                a,
+                                /* type_param= */ Ptr::null(),
+                                a_2,
+                                t_3.p(),
+                                <Self as GetTestSuiteTypeId_5>::get_test_suite_type_id(self),
+                                SuiteApiResolver::<TestSuite>::get_set_up_case_or_suite(file, line),
+                                SuiteApiResolver::<TestSuite>::get_tear_down_case_or_suite(file, line),
+                                test_info
+                                    .test_meta_factory
+                                    .arrow()
+                                    .cast::<TestMetaFactory<U, T>>()
+                                    .create_test_factory(*param),
+                            );
+                        }
+                        i = i.wrapping_add(1);
                     }
-                } // for param
+                    begin.inc::<ValuesInIteratorRangeGeneratorIterator<T>, (), (), (), (), ()>();
+                }
             }
         }
         if !generated_instantiations {
             // There are no generaotrs, or they all generate nothing ...
             insert_synthetic_test_case(
-                <Self as GetTestSuiteName_5>::get_test_suite_name(this),
-                &mut rt::scoped(CodeLocation::new_copy(&raw const (*this).code_location)).0,
-                !vector::empty(&raw const (*this).tests),
+                self.get_test_suite_name(),
+                Ptr::to(&mut rt::scoped(CodeLocation::new_copy(self.code_location.p())).0),
+                !self.tests.empty(),
             );
         }
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn register_tests(this: *mut Self)
+    pub unsafe fn register_tests(&self)
     where
-        ValuesInIteratorRangeGenerator<T>: Begin<T> + End<T>,
-        ValuesInIteratorRangeGeneratorIterator<T>: BaseGenerator<T> + Current<T> + Advance<(), (), (), ()>,
-        *const T: PrintTo,
-        Self: GetTestSuiteTypeId + GetTestSuiteName,
+        ValuesInIteratorRangeGeneratorIterator<T>: NewWithBase<T>,
+        ParamIterator<T>: Eq,
+        UniversalPrinter: Print<Ptr<T>>,
+        Self: GetTestSuiteTypeId,
     {
         let mut generated_instantiations = false;
         rt::scoped!(string, test_suite_name = string::new());
         rt::scoped!(string, test_name = string::new());
-        for test_info in
-            rt::each(vector::begin_mut(&raw mut (*this).tests).__i, vector::end_mut(&raw mut (*this).tests).__i)
-        {
-            for instantiation in rt::each(
-                vector::begin_mut(&raw mut (*this).instantiations).__i,
-                vector::end_mut(&raw mut (*this).instantiations).__i,
-            ) {
-                let instantiation_name = &raw const (*instantiation).name;
+        for test_info in rt::each(self.tests.begin_mut().__i, self.tests.end_mut().__i) {
+            for instantiation in rt::each(self.instantiations.begin_mut().__i, self.instantiations.end_mut().__i) {
+                let instantiation_name = instantiation.name.p();
                 let mut generator = rt::room::<ParamGenerator<T>>();
-                rt::known((*instantiation).generator)(&raw mut generator);
-                let _generator = rt::guard(&raw mut generator);
-                let name_func = (*instantiation).name_func;
-                let file = (*instantiation).file;
-                let line = (*instantiation).line;
-                if !string::empty(instantiation_name) {
-                    {
-                        rt::temp!(t, string);
-                        add_string_copy(t.p(), instantiation_name, c"/".as_ptr());
-                        string::assign_move(&raw mut test_suite_name, t.live());
-                    }
+                rt::known(instantiation.generator)(generator.p().raw());
+                let _generator = rt::guard(generator.p());
+                let name_func = instantiation.name_func;
+                let file = instantiation.file;
+                let line = instantiation.line;
+                if !instantiation_name.empty() {
+                    rt::object!(string, t = add_string_copy(instantiation_name, c"/".p()));
+                    test_suite_name.assign_move(t);
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    test_suite_name.clear();
                 }
-                string::add_assign(&raw mut test_suite_name, &raw const (*this).test_suite_name);
+                test_suite_name.add_assign(self.test_suite_name.p());
                 let mut i: usize = 0;
                 rt::object!(test_param_names = SetStringString::construct());
-                {
-                    let mut begin = rt::room::<ParamIterator<T>>();
-                    ParamGenerator::<T>::begin::<ValuesInIteratorRangeGenerator<T>>(
-                        &raw mut begin,
-                        &raw const generator,
-                    );
-                    let _begin = rt::guard(&raw mut begin);
-                    let mut end = rt::room::<ParamIterator<T>>();
-                    ParamGenerator::<T>::end::<ValuesInIteratorRangeGenerator<T>>(&raw mut end, &raw const generator);
-                    let _end = rt::guard(&raw mut end);
-                    while ParamIterator::ne::<ValuesInIteratorRangeGeneratorIterator<T>, (), (), (), ()>(
-                        &raw const begin,
-                        &raw const end,
-                    ) {
-                        {
-                            let param = ParamIterator::<T>::deref::<ValuesInIteratorRangeGeneratorIterator<T>>(
-                                &raw const begin,
-                            );
-                            generated_instantiations = true;
-                            string::clear(&raw mut test_name);
-                            let mut param_name = rt::room!(string);
-                            rt::known(name_func)(&raw mut param_name, &TestParamInfo::new_2(param, i));
-                            let _param_name = rt::guard(&raw mut param_name);
-                            if !is_true(Self::is_valid_param_name(&raw const param_name)) {
-                                {
-                                    rt::temp!(t, GTestLog);
-                                    GTestLog::construct(t.p(), GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::shl(print_str(ostream::shl_i32(print_str(print_str(print_str(print_string(print_str(print_str(GTestLog::get_stream(t.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl));
-                                }
-                            }
-                            if !is_true(SetStringString::count_string(test_param_names, &raw const param_name) == 0) {
-                                {
-                                    rt::temp!(t, GTestLog);
-                                    GTestLog::construct(t.p(), GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::shl(ostream::shl_i32(print_str(print_str(print_str(print_string(print_str(print_str(GTestLog::get_stream(t.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl));
-                                }
-                            }
-                            if !string::empty(&raw const (*(*test_info).arrow()).test_base_name) {
-                                string::append_i8(
-                                    string::append(
-                                        &raw mut test_name,
-                                        &raw const (*(*test_info).arrow()).test_base_name,
-                                    ),
-                                    c"/".as_ptr(),
-                                );
-                            }
-                            string::add_assign(&raw mut test_name, &raw const param_name);
-                            SetStringString::insert::<__tree_node<string, string>, (), (), UniquePtrStringTreeNode>(
-                                test_param_names,
-                                &raw mut param_name,
-                            );
-                            // No type parameter.
-                            {
-                                rt::temp!(t, string);
-                                rt::temp!(t_2, string);
-                                rt::temp!(t_3, CodeLocation);
-                                *t.p() = string::new_copy(&raw const test_suite_name);
-                                make_and_register_test_info(
-                                    t.live(),
-                                    string::c_str_i8(&raw const test_name),
-                                    /* type_param= */ ptr::null(),
-                                    string::c_str_i8({
-                                        print_to_string::<_, UniversalPrinter>(t_2.p(), param);
-                                        t_2.live()
-                                    }),
-                                    {
-                                        *t_3.p() =
-                                            CodeLocation::new_copy(&raw const (*(*test_info).arrow()).code_location);
-                                        t_3.live()
-                                    },
-                                    <Self as GetTestSuiteTypeId>::get_test_suite_type_id(this),
-                                    SuiteApiResolver::<TestSuite>::get_set_up_case_or_suite(file, line),
-                                    SuiteApiResolver::<TestSuite>::get_tear_down_case_or_suite(file, line),
-                                    TestMetaFactoryBase::<T>::create_test_factory::<T>(
-                                        (*(*test_info).arrow()).test_meta_factory.arrow(),
-                                        *param,
-                                    ),
-                                );
-                            }
-                            i = i.wrapping_add(1);
+                rt::object!(ParamIterator<T>, mut begin = generator.begin::<ValuesInIteratorRangeGenerator<T>, ()>());
+                rt::object!(ParamIterator<T>, mut end = generator.end::<ValuesInIteratorRangeGenerator<T>, ()>());
+                while begin.ne(end.p()) {
+                    {
+                        let param = begin.deref::<ValuesInIteratorRangeGeneratorIterator<T>>();
+                        generated_instantiations = true;
+                        test_name.clear();
+                        let mut param_name = rt::room!(string);
+                        rt::known(name_func)(param_name.p().raw(), Ptr::to(&mut TestParamInfo::new_2(param, i)).raw());
+                        let _param_name = rt::guard(param_name.p());
+                        if !is_true(Self::is_valid_param_name(param_name.p())) {
+                            rt::object!(t = GTestLog::construct(GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".p(), 585));
+                            print_str(print_str(print_str(print_str(print_string(print_str(print_str(t.get_stream(), c"Condition IsValidParamName(param_name) failed. ".p()), c"Parameterized test name '".p()), param_name.p()), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".p()), file), c" line ".p()).shl_i32(line), Ptr::new(rt::EMPTY.as_ptr())).shl(Some(endl_plain));
                         }
-                        ParamIterator::<T>::inc::<ValuesInIteratorRangeGeneratorIterator<T>, (), (), (), ()>(
-                            &raw mut begin,
-                        );
+                        if !is_true(test_param_names.count_string(param_name.p()) == 0) {
+                            rt::object!(t = GTestLog::construct(GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".p(), 591));
+                            print_str(
+                                print_str(
+                                    print_str(
+                                        print_string(
+                                            print_str(
+                                                print_str(
+                                                    t.get_stream(),
+                                                    c"Condition test_param_names.count(param_name) == 0 failed. ".p(),
+                                                ),
+                                                c"Duplicate parameterized test name '".p(),
+                                            ),
+                                            param_name.p(),
+                                        ),
+                                        c"', in ".p(),
+                                    ),
+                                    file,
+                                ),
+                                c" line ".p(),
+                            )
+                            .shl_i32(line)
+                            .shl(Some(endl_plain));
+                        }
+                        if !test_info.test_base_name.empty() {
+                            test_name.append(test_info.test_base_name.p()).append_i8(c"/".p());
+                        }
+                        test_name.add_assign(param_name.p());
+                        test_param_names.insert_move_2(param_name.p());
+                        // No type parameter.
+                        {
+                            rt::scoped!(string, t = string::new_copy(test_suite_name.p()));
+                            let a = test_name.c_str();
+                            rt::object!(string, t_2 = print_to_string_3::<Ptr<T>, UniversalPrinter>(param));
+                            let a_2 = t_2.c_str();
+                            rt::scoped!(CodeLocation, t_3 = CodeLocation::new_copy(test_info.code_location.p()));
+                            make_and_register_test_info(
+                                t.p(),
+                                a,
+                                /* type_param= */ Ptr::null(),
+                                a_2,
+                                t_3.p(),
+                                <Self as GetTestSuiteTypeId>::get_test_suite_type_id(self),
+                                SuiteApiResolver::<TestSuite>::get_set_up_case_or_suite(file, line),
+                                SuiteApiResolver::<TestSuite>::get_tear_down_case_or_suite(file, line),
+                                test_info.test_meta_factory.create_test_factory(*param),
+                            );
+                        }
+                        i = i.wrapping_add(1);
                     }
-                } // for param
+                    begin.inc::<ValuesInIteratorRangeGeneratorIterator<T>, (), (), (), (), ()>();
+                }
             }
         }
         if !generated_instantiations {
             // There are no generaotrs, or they all generate nothing ...
             insert_synthetic_test_case(
-                <Self as GetTestSuiteName>::get_test_suite_name(this),
-                &mut rt::scoped(CodeLocation::new_copy(&raw const (*this).code_location)).0,
-                !vector::empty(&raw const (*this).tests),
+                self.get_test_suite_name(),
+                Ptr::to(&mut rt::scoped(CodeLocation::new_copy(self.code_location.p())).0),
+                !self.tests.empty(),
             );
         }
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn register_tests_2<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy>(this: *mut Self)
+    pub unsafe fn register_tests_2<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy, Z: Copy, T2: Copy, T2_2: Copy>(&self)
     where
-        U: Begin<T> + End<T>,
-        V: Equals<T, W, X, Y, Z> + Current<T> + Advance<X, Y, Z, W>,
-        *mut string: PrintToString<*const T>,
-        Self: GetTestSuiteTypeId_2 + GetTestSuiteName_2,
+        U: Begin<T, V> + End<T, V>,
+        ParamIterator<T>: Eq,
+        W: Current<T> + Advance<X, Y, Z, T2, T2_2>,
+        UniversalPrinter: Print<Ptr<T>>,
+        Self: GetTestSuiteTypeId_2,
         TestMetaFactoryBase<T>: CreateTestFactory<T>,
     {
         let mut generated_instantiations = false;
         rt::scoped!(string, test_suite_name = string::new());
         rt::scoped!(string, test_name = string::new());
-        for test_info in
-            rt::each(vector::begin_mut(&raw mut (*this).tests).__i, vector::end_mut(&raw mut (*this).tests).__i)
-        {
-            for instantiation in rt::each(
-                vector::begin_mut(&raw mut (*this).instantiations).__i,
-                vector::end_mut(&raw mut (*this).instantiations).__i,
-            ) {
-                let instantiation_name = &raw const (*instantiation).name;
+        for test_info in rt::each(self.tests.begin_mut().__i, self.tests.end_mut().__i) {
+            for instantiation in rt::each(self.instantiations.begin_mut().__i, self.instantiations.end_mut().__i) {
+                let instantiation_name = instantiation.name.p();
                 let mut generator = rt::room::<ParamGenerator<T>>();
-                rt::known((*instantiation).generator)(&raw mut generator);
-                let _generator = rt::guard(&raw mut generator);
-                let name_func = (*instantiation).name_func;
-                let file = (*instantiation).file;
-                let line = (*instantiation).line;
-                if !string::empty(instantiation_name) {
-                    {
-                        rt::temp!(t, string);
-                        add_string_copy(t.p(), instantiation_name, c"/".as_ptr());
-                        string::assign_move(&raw mut test_suite_name, t.live());
-                    }
+                rt::known(instantiation.generator)(generator.p().raw());
+                let _generator = rt::guard(generator.p());
+                let name_func = instantiation.name_func;
+                let file = instantiation.file;
+                let line = instantiation.line;
+                if !instantiation_name.empty() {
+                    rt::object!(string, t = add_string_copy(instantiation_name, c"/".p()));
+                    test_suite_name.assign_move(t);
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    test_suite_name.clear();
                 }
-                string::add_assign(&raw mut test_suite_name, &raw const (*this).test_suite_name);
+                test_suite_name.add_assign(self.test_suite_name.p());
                 let mut i: usize = 0;
                 rt::object!(test_param_names = SetStringString::construct());
-                {
-                    let mut begin = rt::room::<ParamIterator<T>>();
-                    ParamGenerator::<T>::begin::<U>(&raw mut begin, &raw const generator);
-                    let _begin = rt::guard(&raw mut begin);
-                    let mut end = rt::room::<ParamIterator<T>>();
-                    ParamGenerator::<T>::end::<U>(&raw mut end, &raw const generator);
-                    let _end = rt::guard(&raw mut end);
-                    while ParamIterator::<T>::ne::<V, W, X, Y, Z>(&raw const begin, &raw const end) {
-                        {
-                            let param = ParamIterator::<T>::deref::<V>(&raw const begin);
-                            generated_instantiations = true;
-                            string::clear(&raw mut test_name);
-                            let mut param_name = rt::room!(string);
-                            rt::known(name_func)(&raw mut param_name, &TestParamInfo::new(*param, i));
-                            let _param_name = rt::guard(&raw mut param_name);
-                            if !is_true(Self::is_valid_param_name(&raw const param_name)) {
-                                {
-                                    rt::temp!(t, GTestLog);
-                                    GTestLog::construct(t.p(), GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::shl(print_str(ostream::shl_i32(print_str(print_str(print_str(print_string(print_str(print_str(GTestLog::get_stream(t.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl));
-                                }
-                            }
-                            if !is_true(SetStringString::count_string(test_param_names, &raw const param_name) == 0) {
-                                {
-                                    rt::temp!(t, GTestLog);
-                                    GTestLog::construct(t.p(), GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::shl(ostream::shl_i32(print_str(print_str(print_str(print_string(print_str(print_str(GTestLog::get_stream(t.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl));
-                                }
-                            }
-                            if !string::empty(&raw const (*(*test_info).arrow()).test_base_name) {
-                                string::append_i8(
-                                    string::append(
-                                        &raw mut test_name,
-                                        &raw const (*(*test_info).arrow()).test_base_name,
-                                    ),
-                                    c"/".as_ptr(),
-                                );
-                            }
-                            string::add_assign(&raw mut test_name, &raw const param_name);
-                            SetStringString::insert::<__tree_node<string, string>, (), (), UniquePtrStringTreeNode>(
-                                test_param_names,
-                                &raw mut param_name,
-                            );
-                            // No type parameter.
-                            {
-                                rt::temp!(t, string);
-                                rt::temp!(t_2, string);
-                                rt::temp!(t_3, CodeLocation);
-                                *t.p() = string::new_copy(&raw const test_suite_name);
-                                make_and_register_test_info(
-                                    t.live(),
-                                    string::c_str_i8(&raw const test_name),
-                                    /* type_param= */ ptr::null(),
-                                    string::c_str_i8({
-                                        <*mut string as PrintToString<*const T>>::print_to_string(t_2.p(), param);
-                                        t_2.live()
-                                    }),
-                                    {
-                                        *t_3.p() =
-                                            CodeLocation::new_copy(&raw const (*(*test_info).arrow()).code_location);
-                                        t_3.live()
-                                    },
-                                    <Self as GetTestSuiteTypeId_2>::get_test_suite_type_id(this),
-                                    SuiteApiResolver::<TestSuite>::get_set_up_case_or_suite(file, line),
-                                    SuiteApiResolver::<TestSuite>::get_tear_down_case_or_suite(file, line),
-                                    <TestMetaFactoryBase<T> as CreateTestFactory<T>>::create_test_factory(
-                                        (*(*test_info).arrow()).test_meta_factory.arrow(),
-                                        *param,
-                                    ),
-                                );
-                            }
-                            i = i.wrapping_add(1);
+                rt::object!(ParamIterator<T>, mut begin = generator.begin::<U, V>());
+                rt::object!(ParamIterator<T>, mut end = generator.end::<U, V>());
+                while begin.ne(end.p()) {
+                    {
+                        let param = begin.deref::<W>();
+                        generated_instantiations = true;
+                        test_name.clear();
+                        let mut param_name = rt::room!(string);
+                        rt::known(name_func)(param_name.p().raw(), Ptr::to(&mut TestParamInfo::new(*param, i)).raw());
+                        let _param_name = rt::guard(param_name.p());
+                        if !is_true(Self::is_valid_param_name(param_name.p())) {
+                            rt::object!(t = GTestLog::construct(GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".p(), 585));
+                            print_str(print_str(print_str(print_str(print_string(print_str(print_str(t.get_stream(), c"Condition IsValidParamName(param_name) failed. ".p()), c"Parameterized test name '".p()), param_name.p()), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".p()), file), c" line ".p()).shl_i32(line), Ptr::new(rt::EMPTY.as_ptr())).shl(Some(endl_plain));
                         }
-                        ParamIterator::inc::<V, X, Y, Z, W>(&raw mut begin);
+                        if !is_true(test_param_names.count_string(param_name.p()) == 0) {
+                            rt::object!(t = GTestLog::construct(GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".p(), 591));
+                            print_str(
+                                print_str(
+                                    print_str(
+                                        print_string(
+                                            print_str(
+                                                print_str(
+                                                    t.get_stream(),
+                                                    c"Condition test_param_names.count(param_name) == 0 failed. ".p(),
+                                                ),
+                                                c"Duplicate parameterized test name '".p(),
+                                            ),
+                                            param_name.p(),
+                                        ),
+                                        c"', in ".p(),
+                                    ),
+                                    file,
+                                ),
+                                c" line ".p(),
+                            )
+                            .shl_i32(line)
+                            .shl(Some(endl_plain));
+                        }
+                        if !test_info.test_base_name.empty() {
+                            test_name.append(test_info.test_base_name.p()).append_i8(c"/".p());
+                        }
+                        test_name.add_assign(param_name.p());
+                        test_param_names.insert_move_2(param_name.p());
+                        // No type parameter.
+                        {
+                            rt::scoped!(string, t = string::new_copy(test_suite_name.p()));
+                            let a = test_name.c_str();
+                            rt::object!(string, t_2 = print_to_string_3::<Ptr<T>, UniversalPrinter>(param));
+                            let a_2 = t_2.c_str();
+                            rt::scoped!(CodeLocation, t_3 = CodeLocation::new_copy(test_info.code_location.p()));
+                            make_and_register_test_info(
+                                t.p(),
+                                a,
+                                /* type_param= */ Ptr::null(),
+                                a_2,
+                                t_3.p(),
+                                <Self as GetTestSuiteTypeId_2>::get_test_suite_type_id(self),
+                                SuiteApiResolver::<TestSuite>::get_set_up_case_or_suite(file, line),
+                                SuiteApiResolver::<TestSuite>::get_tear_down_case_or_suite(file, line),
+                                <TestMetaFactoryBase<T> as CreateTestFactory<T>>::create_test_factory(
+                                    &test_info.test_meta_factory,
+                                    *param,
+                                ),
+                            );
+                        }
+                        i = i.wrapping_add(1);
                     }
-                } // for param
+                    begin.inc::<W, X, Y, Z, T2, T2_2>();
+                }
             }
         }
         if !generated_instantiations {
             // There are no generaotrs, or they all generate nothing ...
             insert_synthetic_test_case(
-                <Self as GetTestSuiteName_2>::get_test_suite_name(this),
-                &mut rt::scoped(CodeLocation::new_copy(&raw const (*this).code_location)).0,
-                !vector::empty(&raw const (*this).tests),
+                self.get_test_suite_name(),
+                Ptr::to(&mut rt::scoped(CodeLocation::new_copy(self.code_location.p())).0),
+                !self.tests.empty(),
             );
         }
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn register_tests_3(this: *mut Self)
+    pub unsafe fn register_tests_3(&self)
     where
-        ValuesInIteratorRangeGenerator<T>: Begin<T> + End<T>,
-        ValuesInIteratorRangeGeneratorIterator<T>: BaseGenerator<T> + Current<T> + Advance<(), (), (), ()>,
-        T: PrintTo,
-        Self: GetTestSuiteTypeId_3 + GetTestSuiteName_3,
+        ValuesInIteratorRangeGeneratorIterator<T>: NewWithBase<T>,
+        ParamIterator<T>: Eq,
+        UniversalPrinter: Print<T>,
+        Self: GetTestSuiteTypeId_3,
         TestMetaFactoryBase<T>: CreateTestFactory<T>,
     {
         let mut generated_instantiations = false;
         rt::scoped!(string, test_suite_name = string::new());
         rt::scoped!(string, test_name = string::new());
-        for test_info in
-            rt::each(vector::begin_mut(&raw mut (*this).tests).__i, vector::end_mut(&raw mut (*this).tests).__i)
-        {
-            for instantiation in rt::each(
-                vector::begin_mut(&raw mut (*this).instantiations).__i,
-                vector::end_mut(&raw mut (*this).instantiations).__i,
-            ) {
-                let instantiation_name = &raw const (*instantiation).name;
+        for test_info in rt::each(self.tests.begin_mut().__i, self.tests.end_mut().__i) {
+            for instantiation in rt::each(self.instantiations.begin_mut().__i, self.instantiations.end_mut().__i) {
+                let instantiation_name = instantiation.name.p();
                 let mut generator = rt::room::<ParamGenerator<T>>();
-                rt::known((*instantiation).generator)(&raw mut generator);
-                let _generator = rt::guard(&raw mut generator);
-                let name_func = (*instantiation).name_func;
-                let file = (*instantiation).file;
-                let line = (*instantiation).line;
-                if !string::empty(instantiation_name) {
-                    {
-                        rt::temp!(t, string);
-                        add_string_copy(t.p(), instantiation_name, c"/".as_ptr());
-                        string::assign_move(&raw mut test_suite_name, t.live());
-                    }
+                rt::known(instantiation.generator)(generator.p().raw());
+                let _generator = rt::guard(generator.p());
+                let name_func = instantiation.name_func;
+                let file = instantiation.file;
+                let line = instantiation.line;
+                if !instantiation_name.empty() {
+                    rt::object!(string, t = add_string_copy(instantiation_name, c"/".p()));
+                    test_suite_name.assign_move(t);
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    test_suite_name.clear();
                 }
-                string::add_assign(&raw mut test_suite_name, &raw const (*this).test_suite_name);
+                test_suite_name.add_assign(self.test_suite_name.p());
                 let mut i: usize = 0;
                 rt::object!(test_param_names = SetStringString::construct());
-                {
-                    let mut begin = rt::room::<ParamIterator<T>>();
-                    ParamGenerator::<T>::begin::<ValuesInIteratorRangeGenerator<T>>(
-                        &raw mut begin,
-                        &raw const generator,
-                    );
-                    let _begin = rt::guard(&raw mut begin);
-                    let mut end = rt::room::<ParamIterator<T>>();
-                    ParamGenerator::<T>::end::<ValuesInIteratorRangeGenerator<T>>(&raw mut end, &raw const generator);
-                    let _end = rt::guard(&raw mut end);
-                    while ParamIterator::ne::<ValuesInIteratorRangeGeneratorIterator<T>, (), (), (), ()>(
-                        &raw const begin,
-                        &raw const end,
-                    ) {
-                        {
-                            let param = ParamIterator::<T>::deref::<ValuesInIteratorRangeGeneratorIterator<T>>(
-                                &raw const begin,
-                            );
-                            generated_instantiations = true;
-                            string::clear(&raw mut test_name);
-                            let mut param_name = rt::room!(string);
-                            rt::known(name_func)(&raw mut param_name, &TestParamInfo::new(*param, i));
-                            let _param_name = rt::guard(&raw mut param_name);
-                            if !is_true(Self::is_valid_param_name(&raw const param_name)) {
-                                {
-                                    rt::temp!(t, GTestLog);
-                                    GTestLog::construct(t.p(), GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::shl(print_str(ostream::shl_i32(print_str(print_str(print_str(print_string(print_str(print_str(GTestLog::get_stream(t.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl));
-                                }
-                            }
-                            if !is_true(SetStringString::count_string(test_param_names, &raw const param_name) == 0) {
-                                {
-                                    rt::temp!(t, GTestLog);
-                                    GTestLog::construct(t.p(), GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::shl(ostream::shl_i32(print_str(print_str(print_str(print_string(print_str(print_str(GTestLog::get_stream(t.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl));
-                                }
-                            }
-                            if !string::empty(&raw const (*(*test_info).arrow()).test_base_name) {
-                                string::append_i8(
-                                    string::append(
-                                        &raw mut test_name,
-                                        &raw const (*(*test_info).arrow()).test_base_name,
-                                    ),
-                                    c"/".as_ptr(),
-                                );
-                            }
-                            string::add_assign(&raw mut test_name, &raw const param_name);
-                            SetStringString::insert::<__tree_node<string, string>, (), (), UniquePtrStringTreeNode>(
-                                test_param_names,
-                                &raw mut param_name,
-                            );
-                            // No type parameter.
-                            {
-                                rt::temp!(t, string);
-                                rt::temp!(t_2, string);
-                                rt::temp!(t_3, CodeLocation);
-                                *t.p() = string::new_copy(&raw const test_suite_name);
-                                make_and_register_test_info(
-                                    t.live(),
-                                    string::c_str_i8(&raw const test_name),
-                                    /* type_param= */ ptr::null(),
-                                    string::c_str_i8({
-                                        print_to_string_2::<_, UniversalTersePrinter, UniversalPrinter>(t_2.p(), param);
-                                        t_2.live()
-                                    }),
-                                    {
-                                        *t_3.p() =
-                                            CodeLocation::new_copy(&raw const (*(*test_info).arrow()).code_location);
-                                        t_3.live()
-                                    },
-                                    <Self as GetTestSuiteTypeId_3>::get_test_suite_type_id(this),
-                                    SuiteApiResolver::<TestSuite>::get_set_up_case_or_suite(file, line),
-                                    SuiteApiResolver::<TestSuite>::get_tear_down_case_or_suite(file, line),
-                                    <TestMetaFactoryBase<T> as CreateTestFactory<T>>::create_test_factory(
-                                        (*(*test_info).arrow()).test_meta_factory.arrow(),
-                                        *param,
-                                    ),
-                                );
-                            }
-                            i = i.wrapping_add(1);
+                rt::object!(ParamIterator<T>, mut begin = generator.begin::<ValuesInIteratorRangeGenerator<T>, ()>());
+                rt::object!(ParamIterator<T>, mut end = generator.end::<ValuesInIteratorRangeGenerator<T>, ()>());
+                while begin.ne(end.p()) {
+                    {
+                        let param = begin.deref::<ValuesInIteratorRangeGeneratorIterator<T>>();
+                        generated_instantiations = true;
+                        test_name.clear();
+                        let mut param_name = rt::room!(string);
+                        rt::known(name_func)(param_name.p().raw(), Ptr::to(&mut TestParamInfo::new(*param, i)).raw());
+                        let _param_name = rt::guard(param_name.p());
+                        if !is_true(Self::is_valid_param_name(param_name.p())) {
+                            rt::object!(t = GTestLog::construct(GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".p(), 585));
+                            print_str(print_str(print_str(print_str(print_string(print_str(print_str(t.get_stream(), c"Condition IsValidParamName(param_name) failed. ".p()), c"Parameterized test name '".p()), param_name.p()), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".p()), file), c" line ".p()).shl_i32(line), Ptr::new(rt::EMPTY.as_ptr())).shl(Some(endl_plain));
                         }
-                        ParamIterator::<T>::inc::<ValuesInIteratorRangeGeneratorIterator<T>, (), (), (), ()>(
-                            &raw mut begin,
-                        );
+                        if !is_true(test_param_names.count_string(param_name.p()) == 0) {
+                            rt::object!(t = GTestLog::construct(GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".p(), 591));
+                            print_str(
+                                print_str(
+                                    print_str(
+                                        print_string(
+                                            print_str(
+                                                print_str(
+                                                    t.get_stream(),
+                                                    c"Condition test_param_names.count(param_name) == 0 failed. ".p(),
+                                                ),
+                                                c"Duplicate parameterized test name '".p(),
+                                            ),
+                                            param_name.p(),
+                                        ),
+                                        c"', in ".p(),
+                                    ),
+                                    file,
+                                ),
+                                c" line ".p(),
+                            )
+                            .shl_i32(line)
+                            .shl(Some(endl_plain));
+                        }
+                        if !test_info.test_base_name.empty() {
+                            test_name.append(test_info.test_base_name.p()).append_i8(c"/".p());
+                        }
+                        test_name.add_assign(param_name.p());
+                        test_param_names.insert_move_2(param_name.p());
+                        // No type parameter.
+                        {
+                            rt::scoped!(string, t = string::new_copy(test_suite_name.p()));
+                            let a = test_name.c_str();
+                            rt::object!(
+                                string,
+                                t_2 = print_to_string::<T, UniversalTersePrinter, UniversalPrinter>(param)
+                            );
+                            let a_2 = t_2.c_str();
+                            rt::scoped!(CodeLocation, t_3 = CodeLocation::new_copy(test_info.code_location.p()));
+                            make_and_register_test_info(
+                                t.p(),
+                                a,
+                                /* type_param= */ Ptr::null(),
+                                a_2,
+                                t_3.p(),
+                                <Self as GetTestSuiteTypeId_3>::get_test_suite_type_id(self),
+                                SuiteApiResolver::<TestSuite>::get_set_up_case_or_suite(file, line),
+                                SuiteApiResolver::<TestSuite>::get_tear_down_case_or_suite(file, line),
+                                <TestMetaFactoryBase<T> as CreateTestFactory<T>>::create_test_factory(
+                                    &test_info.test_meta_factory,
+                                    *param,
+                                ),
+                            );
+                        }
+                        i = i.wrapping_add(1);
                     }
-                } // for param
+                    begin.inc::<ValuesInIteratorRangeGeneratorIterator<T>, (), (), (), (), ()>();
+                }
             }
         }
         if !generated_instantiations {
             // There are no generaotrs, or they all generate nothing ...
             insert_synthetic_test_case(
-                <Self as GetTestSuiteName_3>::get_test_suite_name(this),
-                &mut rt::scoped(CodeLocation::new_copy(&raw const (*this).code_location)).0,
-                !vector::empty(&raw const (*this).tests),
+                self.get_test_suite_name(),
+                Ptr::to(&mut rt::scoped(CodeLocation::new_copy(self.code_location.p())).0),
+                !self.tests.empty(),
             );
         }
     }
 
     #[inline]
-    pub unsafe fn is_valid_param_name(name: *const string) -> bool {
+    pub unsafe fn is_valid_param_name(name: Ptr<string>) -> bool {
         // Check for empty string
-        if string::empty(name) {
+        if name.empty() {
             return false;
         }
         // Check for invalid characters
-        for index in 0..string::size(name) {
-            if !is_al_num(*string::index(name, index)) && *string::index(name, index) as u8 != b'_' {
+        for index in 0..name.size() {
+            if !is_al_num(*name.index(index)) && *name.index(index) as u8 != b'_' {
                 return false;
             }
         }
@@ -2312,122 +2292,98 @@ impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfo<TestSuite, T> {
 #[cfg(feature = "unittests")]
 impl<T: Copy> ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorTestWithParam<T>, T> {
     #[inline]
-    pub unsafe fn register_tests_4<U: Copy>(this: *mut Self)
+    pub unsafe fn register_tests_4<U: Copy>(&self)
     where
-        ValuesInIteratorRangeGenerator<T>: Begin<T> + End<T>,
-        ValuesInIteratorRangeGeneratorIterator<T>: BaseGenerator<T> + Current<T> + Advance<(), (), (), ()>,
-        Self: GetTestSuiteTypeId_4 + GetTestSuiteName_4,
-        TestMetaFactory<U, T>: CreateTestFactoryMachInst2<T>,
+        ValuesInIteratorRangeGeneratorIterator<T>: NewWithBase<T>,
+        ParamIterator<T>: Eq,
+        Self: GetTestSuiteTypeId_4,
+        ParameterizedTestFactory<U, T>: New<T>,
     {
         let mut generated_instantiations = false;
         rt::scoped!(string, test_suite_name = string::new());
         rt::scoped!(string, test_name = string::new());
-        for test_info in
-            rt::each(vector::begin_mut(&raw mut (*this).tests).__i, vector::end_mut(&raw mut (*this).tests).__i)
-        {
-            for instantiation in rt::each(
-                vector::begin_mut(&raw mut (*this).instantiations).__i,
-                vector::end_mut(&raw mut (*this).instantiations).__i,
-            ) {
-                let instantiation_name = &raw const (*instantiation).name;
+        for test_info in rt::each(self.tests.begin_mut().__i, self.tests.end_mut().__i) {
+            for instantiation in rt::each(self.instantiations.begin_mut().__i, self.instantiations.end_mut().__i) {
+                let instantiation_name = instantiation.name.p();
                 let mut generator = rt::room::<ParamGenerator<T>>();
-                rt::known((*instantiation).generator)(&raw mut generator);
-                let _generator = rt::guard(&raw mut generator);
-                let name_func = (*instantiation).name_func;
-                let file = (*instantiation).file;
-                let line = (*instantiation).line;
-                if !string::empty(instantiation_name) {
-                    {
-                        rt::temp!(t, string);
-                        add_string_copy(t.p(), instantiation_name, c"/".as_ptr());
-                        string::assign_move(&raw mut test_suite_name, t.live());
-                    }
+                rt::known(instantiation.generator)(generator.p().raw());
+                let _generator = rt::guard(generator.p());
+                let name_func = instantiation.name_func;
+                let file = instantiation.file;
+                let line = instantiation.line;
+                if !instantiation_name.empty() {
+                    rt::object!(string, t = add_string_copy(instantiation_name, c"/".p()));
+                    test_suite_name.assign_move(t);
                 } else {
-                    string::clear(&raw mut test_suite_name);
+                    test_suite_name.clear();
                 }
-                string::add_assign(&raw mut test_suite_name, &raw const (*this).test_suite_name);
+                test_suite_name.add_assign(self.test_suite_name.p());
                 let mut i: usize = 0;
                 rt::object!(test_param_names = SetStringString::construct());
-                {
-                    let mut begin = rt::room::<ParamIterator<T>>();
-                    ParamGenerator::<T>::begin::<ValuesInIteratorRangeGenerator<T>>(
-                        &raw mut begin,
-                        &raw const generator,
-                    );
-                    let _begin = rt::guard(&raw mut begin);
-                    let mut end = rt::room::<ParamIterator<T>>();
-                    ParamGenerator::<T>::end::<ValuesInIteratorRangeGenerator<T>>(&raw mut end, &raw const generator);
-                    let _end = rt::guard(&raw mut end);
-                    while ParamIterator::ne::<ValuesInIteratorRangeGeneratorIterator<T>, (), (), (), ()>(
-                        &raw const begin,
-                        &raw const end,
-                    ) {
-                        {
-                            let param = ParamIterator::<T>::deref::<ValuesInIteratorRangeGeneratorIterator<T>>(
-                                &raw const begin,
-                            );
-                            generated_instantiations = true;
-                            string::clear(&raw mut test_name);
-                            let mut param_name = rt::room!(string);
-                            rt::known(name_func)(&raw mut param_name, &TestParamInfo::new_2(param, i));
-                            let _param_name = rt::guard(&raw mut param_name);
-                            if !is_true(Self::is_valid_param_name(&raw const param_name)) {
-                                {
-                                    rt::temp!(t, GTestLog);
-                                    GTestLog::construct(t.p(), GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 585);
-                                    ostream::shl(print_str(ostream::shl_i32(print_str(print_str(print_str(print_string(print_str(print_str(GTestLog::get_stream(t.live()), c"Condition IsValidParamName(param_name) failed. ".as_ptr()), c"Parameterized test name '".as_ptr()), &raw const param_name), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".as_ptr()), file), c" line ".as_ptr()), line), rt::EMPTY.as_ptr()), Some(endl));
-                                }
-                            }
-                            if !is_true(SetStringString::count_string(test_param_names, &raw const param_name) == 0) {
-                                {
-                                    rt::temp!(t, GTestLog);
-                                    GTestLog::construct(t.p(), GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(), 591);
-                                    ostream::shl(ostream::shl_i32(print_str(print_str(print_str(print_string(print_str(print_str(GTestLog::get_stream(t.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl));
-                                }
-                            }
-                            if !string::empty(&raw const (*(*test_info).arrow()).test_base_name) {
-                                string::append_i8(
-                                    string::append(
-                                        &raw mut test_name,
-                                        &raw const (*(*test_info).arrow()).test_base_name,
-                                    ),
-                                    c"/".as_ptr(),
-                                );
-                            }
-                            string::add_assign(&raw mut test_name, &raw const param_name);
-                            SetStringString::insert::<__tree_node<string, string>, (), (), UniquePtrStringTreeNode>(
-                                test_param_names,
-                                &raw mut param_name,
-                            );
-                            // No type parameter.
-                            {
-                                rt::temp!(t, string);
-                                rt::temp!(t_2, string);
-                                rt::temp!(t_3, CodeLocation);
-                                *t.p() = string::new_copy(&raw const test_suite_name);
-                                make_and_register_test_info(t.live(), string::c_str_i8(&raw const test_name), /* type_param= */ ptr::null(), string::c_str_i8({
-                                    print_to_string_4(t_2.p(), param);
-                                    t_2.live()
-                                }), {
-                                    *t_3.p() = CodeLocation::new_copy(&raw const (*(*test_info).arrow()).code_location);
-                                    t_3.live()
-                                }, <Self as GetTestSuiteTypeId_4>::get_test_suite_type_id(this), SuiteApiResolver::<TurboshaftInstructionSelectorTestWithParam<T>>::get_set_up_case_or_suite(file, line), SuiteApiResolver::<TurboshaftInstructionSelectorTestWithParam<T>>::get_tear_down_case_or_suite(file, line), <TestMetaFactory<U, T> as CreateTestFactoryMachInst2<T>>::create_test_factory((*(*test_info).arrow()).test_meta_factory.arrow() as *mut TestMetaFactory<U, T>, *param));
-                            }
-                            i = i.wrapping_add(1);
+                rt::object!(ParamIterator<T>, mut begin = generator.begin::<ValuesInIteratorRangeGenerator<T>, ()>());
+                rt::object!(ParamIterator<T>, mut end = generator.end::<ValuesInIteratorRangeGenerator<T>, ()>());
+                while begin.ne(end.p()) {
+                    {
+                        let param = begin.deref::<ValuesInIteratorRangeGeneratorIterator<T>>();
+                        generated_instantiations = true;
+                        test_name.clear();
+                        let mut param_name = rt::room!(string);
+                        rt::known(name_func)(param_name.p().raw(), Ptr::to(&mut TestParamInfo::new_2(param, i)).raw());
+                        let _param_name = rt::guard(param_name.p());
+                        if !is_true(Self::is_valid_param_name(param_name.p())) {
+                            rt::object!(t = GTestLog::construct(GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".p(), 585));
+                            print_str(print_str(print_str(print_str(print_string(print_str(print_str(t.get_stream(), c"Condition IsValidParamName(param_name) failed. ".p()), c"Parameterized test name '".p()), param_name.p()), c"' is invalid (contains spaces, dashes, or any non-alphanumeric characters other than underscores), in ".p()), file), c" line ".p()).shl_i32(line), Ptr::new(rt::EMPTY.as_ptr())).shl(Some(endl_plain));
                         }
-                        ParamIterator::<T>::inc::<ValuesInIteratorRangeGeneratorIterator<T>, (), (), (), ()>(
-                            &raw mut begin,
-                        );
+                        if !is_true(test_param_names.count_string(param_name.p()) == 0) {
+                            rt::object!(t = GTestLog::construct(GTestLogSeverity::GTEST_FATAL, c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".p(), 591));
+                            print_str(
+                                print_str(
+                                    print_str(
+                                        print_string(
+                                            print_str(
+                                                print_str(
+                                                    t.get_stream(),
+                                                    c"Condition test_param_names.count(param_name) == 0 failed. ".p(),
+                                                ),
+                                                c"Duplicate parameterized test name '".p(),
+                                            ),
+                                            param_name.p(),
+                                        ),
+                                        c"', in ".p(),
+                                    ),
+                                    file,
+                                ),
+                                c" line ".p(),
+                            )
+                            .shl_i32(line)
+                            .shl(Some(endl_plain));
+                        }
+                        if !test_info.test_base_name.empty() {
+                            test_name.append(test_info.test_base_name.p()).append_i8(c"/".p());
+                        }
+                        test_name.add_assign(param_name.p());
+                        test_param_names.insert_move_2(param_name.p());
+                        // No type parameter.
+                        {
+                            rt::scoped!(string, t = string::new_copy(test_suite_name.p()));
+                            let a = test_name.c_str();
+                            rt::object!(string, t_2 = print_to_string_4::<T>(param));
+                            let a_2 = t_2.c_str();
+                            rt::scoped!(CodeLocation, t_3 = CodeLocation::new_copy(test_info.code_location.p()));
+                            make_and_register_test_info(t.p(), a, /* type_param= */ Ptr::null(), a_2, t_3.p(), <Self as GetTestSuiteTypeId_4>::get_test_suite_type_id(self), SuiteApiResolver::<TurboshaftInstructionSelectorTestWithParam<T>>::get_set_up_case_or_suite(file, line), SuiteApiResolver::<TurboshaftInstructionSelectorTestWithParam<T>>::get_tear_down_case_or_suite(file, line), test_info.test_meta_factory.arrow().cast::<TestMetaFactory<U, T>>().create_test_factory(*param));
+                        }
+                        i = i.wrapping_add(1);
                     }
-                } // for param
+                    begin.inc::<ValuesInIteratorRangeGeneratorIterator<T>, (), (), (), (), ()>();
+                }
             }
         }
         if !generated_instantiations {
             // There are no generaotrs, or they all generate nothing ...
             insert_synthetic_test_case(
-                <Self as GetTestSuiteName_4>::get_test_suite_name(this),
-                &mut rt::scoped(CodeLocation::new_copy(&raw const (*this).code_location)).0,
-                !vector::empty(&raw const (*this).tests),
+                self.get_test_suite_name(),
+                Ptr::to(&mut rt::scoped(CodeLocation::new_copy(self.code_location.p())).0),
+                !self.tests.empty(),
             );
         }
     }
@@ -2453,156 +2409,78 @@ pub type ParameterizedTestSuiteInfoVtableFunctionBodyDecoderTestAtomicRMWInvalid
     ParameterizedTestSuiteInfoVtable<FunctionBodyDecoderTestAtomicRMWInvalid, tuple<ValueType, bool, SharedFlag>>;
 
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<BytecodeVerifierForbiddenRuntimeFunctionTest, FunctionId> as GetTestSuiteName_5: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<BytecodeVerifierForbiddenRuntimeFunctionTest, FunctionId> as GetTestSuiteTypeId_5: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<CommonSharedOperatorTest, SharedOperator> as GetTestSuiteName: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<CommonSharedOperatorTest, SharedOperator> as GetTestSuiteTypeId: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<JSSharedOperatorTest, js_operator_unittest::SharedOperator> as GetTestSuiteName: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<JSSharedOperatorTest, js_operator_unittest::SharedOperator> as GetTestSuiteTypeId: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<MachineLoadOperatorTest, TupleMachineRepresentationMachineType> as GetTestSuiteName_2: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<MachineLoadOperatorTest, TupleMachineRepresentationMachineType> as GetTestSuiteTypeId_2: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<MachineStoreOperatorTest, TupleMachineRepresentationMachineRepresentation> as GetTestSuiteName_2: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<MachineStoreOperatorTest, TupleMachineRepresentationMachineRepresentation> as GetTestSuiteTypeId_2: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<SimplifiedElementAccessOperatorTest, ElementAccess> as GetTestSuiteName: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<SimplifiedElementAccessOperatorTest, ElementAccess> as GetTestSuiteTypeId: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<SimplifiedPureOperatorTest, PureOperator> as GetTestSuiteName: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<SimplifiedPureOperatorTest, PureOperator> as GetTestSuiteTypeId: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop> as GetTestSuiteName: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop> as GetTestSuiteTypeId: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorTestWithParam<MachineType>, MachineType> as GetTestSuiteName_3: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorTestWithParam<MachineType>, MachineType> as GetTestSuiteTypeId_3: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeUint32ToUint64Test, BinaryOperation> as GetTestSuiteName_5: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeUint32ToUint64Test, BinaryOperation> as GetTestSuiteTypeId_5: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeInt32ToInt64Test, LoadWithToInt64Extension> as GetTestSuiteName_5: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeInt32ToInt64Test, LoadWithToInt64Extension> as GetTestSuiteTypeId_5: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test, MachInst2> as GetTestSuiteName_4: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test, MachInst2> as GetTestSuiteTypeId_4: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorMemoryAccessTest, MemoryAccess> as GetTestSuiteName_3: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorMemoryAccessTest, MemoryAccess> as GetTestSuiteTypeId_3: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128> as GetTestSuiteName_2: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128> as GetTestSuiteTypeId_2: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDArchShuffleTest, ArchShuffle> as GetTestSuiteName_4: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDArchShuffleTest, ArchShuffle> as GetTestSuiteTypeId_4: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorBranchIfOverflowTest, OverflowBinopOp> as GetTestSuiteName: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorBranchIfOverflowTest, OverflowBinopOp> as GetTestSuiteTypeId: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest, ShuffleWithZeroInput> as GetTestSuiteName_4: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest, ShuffleWithZeroInput> as GetTestSuiteTypeId_4: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDSwizzleConstantTest, SwizzleConstants> as GetTestSuiteName_4: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDSwizzleConstantTest, SwizzleConstants> as GetTestSuiteTypeId_4: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfoFunctionBodyDecoderTestAtomicInvalid as GetTestSuiteName_2: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfoFunctionBodyDecoderTestAtomicInvalid as GetTestSuiteTypeId_2: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalidPacked, TupleValueTypeSharedFlagSharedFlagTag> as GetTestSuiteName_2: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalidPacked, TupleValueTypeSharedFlagSharedFlagTag> as GetTestSuiteTypeId_2: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfoFunctionBodyDecoderTestAtomicRMWInvalid as GetTestSuiteName_2: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfoFunctionBodyDecoderTestAtomicRMWInvalid as GetTestSuiteTypeId_2: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<FunctionBodyDecoderTestOnBothMemoryTypes, AddressType> as GetTestSuiteName_3: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<FunctionBodyDecoderTestOnBothMemoryTypes, AddressType> as GetTestSuiteTypeId_3: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<FunctionBodyDecoderTestTable64, AddressType> as GetTestSuiteName_3: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<FunctionBodyDecoderTestTable64, AddressType> as GetTestSuiteTypeId_3: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TrapHandlerTest, TrapHandlerStyle> as GetTestSuiteName_3: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
+rt::forward!(ParameterizedTestSuiteInfo<TrapHandlerTest, TrapHandlerStyle> as GetTestSuiteTypeId_3: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 #[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<WasmUseCounterTest, CompileType> as GetTestSuiteName_3: get_test_suite_name(this: *const Self) -> *const string = Self::get_test_suite_name);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<BytecodeVerifierForbiddenRuntimeFunctionTest, FunctionId> as GetTestSuiteTypeId_5: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<CommonSharedOperatorTest, SharedOperator> as GetTestSuiteTypeId: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<JSSharedOperatorTest, js_operator_unittest::SharedOperator> as GetTestSuiteTypeId: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<MachineLoadOperatorTest, TupleMachineRepresentationMachineType> as GetTestSuiteTypeId_2: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<MachineStoreOperatorTest, TupleMachineRepresentationMachineRepresentation> as GetTestSuiteTypeId_2: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<SimplifiedElementAccessOperatorTest, ElementAccess> as GetTestSuiteTypeId: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<SimplifiedPureOperatorTest, PureOperator> as GetTestSuiteTypeId: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop> as GetTestSuiteTypeId: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorTestWithParam<MachineType>, MachineType> as GetTestSuiteTypeId_3: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeUint32ToUint64Test, BinaryOperation> as GetTestSuiteTypeId_5: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeInt32ToInt64Test, LoadWithToInt64Extension> as GetTestSuiteTypeId_5: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test, MachInst2> as GetTestSuiteTypeId_4: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorMemoryAccessTest, MemoryAccess> as GetTestSuiteTypeId_3: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128> as GetTestSuiteTypeId_2: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDArchShuffleTest, ArchShuffle> as GetTestSuiteTypeId_4: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorBranchIfOverflowTest, OverflowBinopOp> as GetTestSuiteTypeId: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest, ShuffleWithZeroInput> as GetTestSuiteTypeId_4: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDSwizzleConstantTest, SwizzleConstants> as GetTestSuiteTypeId_4: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfoFunctionBodyDecoderTestAtomicInvalid as GetTestSuiteTypeId_2: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalidPacked, TupleValueTypeSharedFlagSharedFlagTag> as GetTestSuiteTypeId_2: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfoFunctionBodyDecoderTestAtomicRMWInvalid as GetTestSuiteTypeId_2: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<FunctionBodyDecoderTestOnBothMemoryTypes, AddressType> as GetTestSuiteTypeId_3: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<FunctionBodyDecoderTestTable64, AddressType> as GetTestSuiteTypeId_3: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<TrapHandlerTest, TrapHandlerStyle> as GetTestSuiteTypeId_3: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
-#[cfg(feature = "unittests")]
-rt::forward!(ParameterizedTestSuiteInfo<WasmUseCounterTest, CompileType> as GetTestSuiteTypeId_3: get_test_suite_type_id(this: *const Self) -> *const rt::c_void = Self::get_test_suite_type_id);
+rt::forward!(ParameterizedTestSuiteInfo<WasmUseCounterTest, CompileType> as GetTestSuiteTypeId_3: get_test_suite_type_id(&self) -> Ptr<rt::c_void> = Self::get_test_suite_type_id);
 
-pub trait CreateTestFactory<T>: Sized {
-    unsafe fn create_test_factory(this: *mut Self, parameter: T) -> *mut TestFactoryBase;
-}
-
-pub trait CreateTestFactoryFunctionId<T>: Sized {
-    unsafe fn create_test_factory(this: *mut Self, parameter: T) -> *mut TestFactoryBase;
-}
-
-pub trait CreateTestFactoryMachInst2<T>: Sized {
-    unsafe fn create_test_factory(this: *mut Self, parameter: T) -> *mut TestFactoryBase;
-}
-
-pub trait GetTestSuiteName_5: Sized {
-    unsafe fn get_test_suite_name(this: *const Self) -> *const string;
-}
-
-pub trait GetTestSuiteName: Sized {
-    unsafe fn get_test_suite_name(this: *const Self) -> *const string;
-}
-
-pub trait GetTestSuiteName_2: Sized {
-    unsafe fn get_test_suite_name(this: *const Self) -> *const string;
-}
-
-pub trait GetTestSuiteName_3: Sized {
-    unsafe fn get_test_suite_name(this: *const Self) -> *const string;
-}
-
-pub trait GetTestSuiteName_4: Sized {
-    unsafe fn get_test_suite_name(this: *const Self) -> *const string;
+pub trait CreateTestFactory<ParamType>: Sized {
+    unsafe fn create_test_factory(&self, parameter: ParamType) -> Ptr<TestFactoryBase>;
 }
 
 pub trait GetTestSuiteTypeId_5: Sized {
-    unsafe fn get_test_suite_type_id(this: *const Self) -> *const rt::c_void;
+    unsafe fn get_test_suite_type_id(&self) -> Ptr<rt::c_void>;
 }
 
 pub trait GetTestSuiteTypeId: Sized {
-    unsafe fn get_test_suite_type_id(this: *const Self) -> *const rt::c_void;
+    unsafe fn get_test_suite_type_id(&self) -> Ptr<rt::c_void>;
 }
 
 pub trait GetTestSuiteTypeId_2: Sized {
-    unsafe fn get_test_suite_type_id(this: *const Self) -> *const rt::c_void;
+    unsafe fn get_test_suite_type_id(&self) -> Ptr<rt::c_void>;
 }
 
 pub trait GetTestSuiteTypeId_3: Sized {
-    unsafe fn get_test_suite_type_id(this: *const Self) -> *const rt::c_void;
+    unsafe fn get_test_suite_type_id(&self) -> Ptr<rt::c_void>;
 }
 
 pub trait GetTestSuiteTypeId_4: Sized {
-    unsafe fn get_test_suite_type_id(this: *const Self) -> *const rt::c_void;
+    unsafe fn get_test_suite_type_id(&self) -> Ptr<rt::c_void>;
 }
 
 #[cfg(feature = "unittests")]
@@ -2613,11 +2491,6 @@ pub type ParameterizedTestSuiteInfoTestInfoFunctionBodyDecoderTestAtomicInvalid 
 pub type ParameterizedTestSuiteInfoTestInfoFunctionBodyDecoderTestAtomicRMWInvalid =
     ParameterizedTestSuiteInfoTestInfo<FunctionBodyDecoderTestAtomicRMWInvalid, tuple<ValueType, bool, SharedFlag>>;
 
-impl<TestSuite: Copy, T: Copy, U: Copy> Dtor<U, (), (), 0, 0, 0> for ParameterizedTestSuiteInfoTestInfo<TestSuite, T> {
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { ParameterizedTestSuiteInfoTestInfo::<TestSuite, T>::destroy::<U>(this) }
-}
-
 #[cfg(feature = "unittests")]
 pub type InstantiationInfoFunctionBodyDecoderTestAtomicInvalid =
     InstantiationInfo<FunctionBodyDecoderTestAtomicInvalid, tuple<ValueType, bool, SharedFlag>>;
@@ -2626,16 +2499,13 @@ pub type InstantiationInfoFunctionBodyDecoderTestAtomicInvalid =
 pub type InstantiationInfoFunctionBodyDecoderTestAtomicRMWInvalid =
     InstantiationInfo<FunctionBodyDecoderTestAtomicRMWInvalid, tuple<ValueType, bool, SharedFlag>>;
 
-impl<TestSuite: Copy, T: Copy> NewWithZone<*mut InstantiationInfo<TestSuite, T>, (), false, (), (), false>
+impl<TestSuite: Copy, T: Copy> NewWithZone<Ptr<InstantiationInfo<TestSuite, T>>, false, (), (), (), false>
     for InstantiationInfo<TestSuite, T>
 {
     #[inline(always)]
-    unsafe fn new(other: *mut Self) -> Self { InstantiationInfo::<TestSuite, T>::new_move(other) }
-}
-
-impl<TestSuite: Copy, T: Copy> Dtor<(), (), (), 0, 0, 0> for InstantiationInfo<TestSuite, T> {
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { InstantiationInfo::<TestSuite, T>::destroy(this) }
+    unsafe fn new(other: Ptr<InstantiationInfo<TestSuite, T>>) -> Self {
+        InstantiationInfo::<TestSuite, T>::new_move(other)
+    }
 }
 
 /// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
@@ -2647,7 +2517,7 @@ impl<TestSuite: Copy, T: Copy> Dtor<(), (), (), 0, 0, 0> for InstantiationInfo<T
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParameterizedTestSuiteRegistry {
-    pub test_suite_infos: vector<*mut ParameterizedTestSuiteInfoBase, allocator<*mut ParameterizedTestSuiteInfoBase>>,
+    pub test_suite_infos: vector<Ptr<ParameterizedTestSuiteInfoBase>, allocator<Ptr<ParameterizedTestSuiteInfoBase>>>,
     pub suite_name_to_info_index: UnorderedMapUsizeString,
 }
 
@@ -2658,26 +2528,20 @@ impl ParameterizedTestSuiteRegistry {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        for test_suite_info in rt::each(
-            vector::begin_mut(&raw mut (*this).test_suite_infos).__i,
-            vector::end_mut(&raw mut (*this).test_suite_infos).__i,
-        ) {
+    pub unsafe fn destroy(&self) {
+        for test_suite_info in rt::each(self.test_suite_infos.begin_mut().__i, self.test_suite_infos.end_mut().__i) {
             if !(*test_suite_info).is_null() {
-                ParameterizedTestSuiteInfoBase::delete(*test_suite_info);
+                (*test_suite_info).delete();
             }
         }
-        UnorderedMapUsizeString::destroy_5(&raw mut (*this).suite_name_to_info_index);
-        vector::destroy(&raw mut (*this).test_suite_infos);
+        self.suite_name_to_info_index.destroy();
+        self.test_suite_infos.destroy();
     }
 
     #[inline]
-    pub unsafe fn register_tests(this: *mut Self) {
-        for test_suite_info in rt::each(
-            vector::begin_mut(&raw mut (*this).test_suite_infos).__i,
-            vector::end_mut(&raw mut (*this).test_suite_infos).__i,
-        ) {
-            ParameterizedTestSuiteInfoBase::register_tests(*test_suite_info);
+    pub unsafe fn register_tests(&self) {
+        for test_suite_info in rt::each(self.test_suite_infos.begin_mut().__i, self.test_suite_infos.end_mut().__i) {
+            (*test_suite_info).register_tests();
         }
     }
 }
@@ -2693,10 +2557,10 @@ pub struct TypeParameterizedTestSuiteRegistry {
 
 impl TypeParameterizedTestSuiteRegistry {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { MapTypeParameterizedTestSuiteInfo::construct(&raw mut (*this).suites); }
+    pub unsafe fn construct(&self) { self.suites.construct(); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MapTypeParameterizedTestSuiteInfo::destroy_5(&raw mut (*this).suites); }
+    pub unsafe fn destroy(&self) { self.suites.destroy(); }
 }
 
 #[repr(C)]
@@ -2708,40 +2572,32 @@ pub struct TypeParameterizedTestSuiteInfo {
 
 impl TypeParameterizedTestSuiteInfo {
     #[inline]
-    pub unsafe fn new(c: *mut CodeLocation) -> Self {
+    pub unsafe fn new(c: Ptr<CodeLocation>) -> Self {
         Self { code_location: CodeLocation::new_move(c), instantiated: false }
     }
 }
 
 impl rt::Destroy for TypeParameterizedTestSuiteInfo {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TypeParameterizedTestSuiteInfo) { TypeParameterizedTestSuiteInfo::destroy(this) }
+    unsafe fn destroy(this: *mut TypeParameterizedTestSuiteInfo) { TypeParameterizedTestSuiteInfo::destroy(&*this) }
 }
 
 impl TypeParameterizedTestSuiteInfo {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            code_location: CodeLocation::new_copy(&raw const (*other).code_location),
-            instantiated: (*other).instantiated,
-        }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { code_location: CodeLocation::new_move(other.code_location.p()), instantiated: other.instantiated }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self {
-            code_location: CodeLocation::new_move(&raw mut (*other).code_location),
-            instantiated: (*other).instantiated,
-        }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { code_location: CodeLocation::new_copy(other.code_location.p()), instantiated: other.instantiated }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeLocation::destroy(&raw mut (*this).code_location); }
+    pub unsafe fn destroy(&self) { self.code_location.destroy(); }
 }
 
-rt::forward!(TypeParameterizedTestSuiteInfo as NewWithZone<*const TypeParameterizedTestSuiteInfo, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(TypeParameterizedTestSuiteInfo as NewWithZone<*mut TypeParameterizedTestSuiteInfo, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(TypeParameterizedTestSuiteInfo as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(TypeParameterizedTestSuiteInfo as NewWithZone<Ptr<TypeParameterizedTestSuiteInfo>, false, (), (), (), false>: new(other: Ptr<TypeParameterizedTestSuiteInfo>) -> Self = Self::new_move);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2756,29 +2612,23 @@ impl<Ts0: Copy> ValueArray<FlatTuple<Ts0>> {
     }
 
     #[inline]
-    pub unsafe fn to_param_generator<T: Copy>(ret: *mut ParamGenerator<Ts0>, this: *const Self)
+    pub unsafe fn to_param_generator<T: Copy, U: Copy>(&self, ret: Ptr<ParamGenerator<T>>)
     where
-        T: rt::Destroy,
-        Self: MakeVector_2<T>,
-        *mut ParamGenerator<Ts0>: ValuesIn<T>,
+        U: rt::Destroy,
+        Self: MakeVector<U, T>,
+        Ptr<ParamGenerator<T>>: ValuesIn<U>,
     {
         // NOLINT
-        {
-            rt::temp!(t, T);
-            <Self as MakeVector_2<T>>::make_vector(t.p(), this, rt::zeroed!(integer_sequence_2<usize>));
-            <*mut ParamGenerator<Ts0> as ValuesIn<T>>::values_in(ret, t.live());
-        }
+        rt::object!(U, t => <Self as MakeVector<U, T>>::make_vector(self, t, rt::zeroed!(integer_sequence_2<usize>)));
+        <Ptr<ParamGenerator<T>> as ValuesIn<U>>::values_in(ret, t);
     }
 
     #[inline]
-    pub unsafe fn make_vector(ret: *mut vector<Ts0, allocator<Ts0>>, this: *const Self, p1: integer_sequence_2<usize>)
+    pub unsafe fn make_vector(&self, ret: Ptr<vector<Ts0, allocator<Ts0>>>, p1: integer_sequence_2<usize>)
     where
         VectorConstructTransaction<Ts0, allocator<Ts0>, vector<Ts0, allocator<Ts0>>>: rt::Destroy,
     {
-        *ret = vector::from_initializer_list(initializer_list::of(&[
-            *FlatTupleBase_2::get(&raw const (*this).v.base),
-            *FlatTupleBase_2::get_1(&raw const (*this).v.base),
-        ]));
+        *ret.m() = vector::from_initializer_list(initializer_list::of(&[*self.v.get(), *self.v.get_1()]));
     }
 }
 
@@ -2790,24 +2640,24 @@ impl<Ts0: Copy, Ts5: Copy> ValueArray<FlatTuple9<Ts0, Ts5>> {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn to_param_generator<T: Copy>(ret: *mut ParamGenerator<T>, this: *const Self)
+    pub unsafe fn to_param_generator<T: Copy>(&self, ret: Ptr<ParamGenerator<T>>)
     where
         unique_ptr<ParamGeneratorInterface<T>, default_delete<ParamGeneratorInterface<T>>>: rt::Destroy,
         vector<T, allocator<T>>: rt::Destroy,
-        Self: MakeVector<T>,
+        Self: MakeVector_2<T>,
         __shared_ptr_pointer<
-            *mut ParamGeneratorInterface<T>,
+            Ptr<ParamGeneratorInterface<T>>,
             shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
             allocator<ParamGeneratorInterface<T>>,
-        >: NewWithU8<ParamGeneratorInterface<T>>,
-        ValuesInIteratorRangeGenerator<T>: gtest_param_test::New<__wrap_iter<*const T>>,
+        >: NewWithCardinalityInterface<
+                ParamGeneratorInterface<T>,
+                shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
+            >,
+        ValuesInIteratorRangeGenerator<T>: gtest_param_test::New<__wrap_iter<Ptr<T>>>,
     {
         // NOLINT
-        {
-            rt::temp!(t, vector<T, allocator<T>>);
-            <Self as MakeVector<T>>::make_vector(t.p(), this, rt::zeroed!(integer_sequence_9<usize>));
-            values_in_vector(ret, t.live());
-        }
+        rt::object!(vector<T, allocator<T>>, t => <Self as MakeVector_2<T>>::make_vector(self, t, rt::zeroed!(integer_sequence_9<usize>)));
+        values_in_vector(ret, t);
     }
 }
 
@@ -2819,36 +2669,33 @@ impl<Ts0: Copy> ValueArray<FlatTuple3<Ts0>> {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn to_param_generator(ret: *mut ParamGenerator<Ts0>, this: *const Self)
+    pub unsafe fn to_param_generator(&self, ret: Ptr<ParamGenerator<Ts0>>)
     where
         VectorConstructTransaction<Ts0, allocator<Ts0>, vector<Ts0, allocator<Ts0>>>: rt::Destroy,
         unique_ptr<ParamGeneratorInterface<Ts0>, default_delete<ParamGeneratorInterface<Ts0>>>: rt::Destroy,
         vector<Ts0, allocator<Ts0>>: rt::Destroy,
         __shared_ptr_pointer<
-            *mut ParamGeneratorInterface<Ts0>,
+            Ptr<ParamGeneratorInterface<Ts0>>,
             shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<Ts0>, ParamGeneratorInterface<Ts0>>,
             allocator<ParamGeneratorInterface<Ts0>>,
-        >: NewWithU8<ParamGeneratorInterface<Ts0>>,
-        ValuesInIteratorRangeGenerator<Ts0>: gtest_param_test::New<__wrap_iter<*const Ts0>>,
+        >: NewWithCardinalityInterface<
+                ParamGeneratorInterface<Ts0>,
+                shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<Ts0>, ParamGeneratorInterface<Ts0>>,
+            >,
+        ValuesInIteratorRangeGenerator<Ts0>: gtest_param_test::New<__wrap_iter<Ptr<Ts0>>>,
     {
         // NOLINT
-        {
-            rt::temp!(t, vector<Ts0, allocator<Ts0>>);
-            Self::make_vector(t.p(), this, rt::zeroed!(integer_sequence<usize>));
-            values_in_vector(ret, t.live());
-        }
+        rt::object!(vector<Ts0, allocator<Ts0>>, t = self.make_vector(rt::zeroed!(integer_sequence_3<usize>)));
+        values_in_vector(ret, t);
     }
 
     #[inline]
-    pub unsafe fn make_vector(ret: *mut vector<Ts0, allocator<Ts0>>, this: *const Self, p1: integer_sequence<usize>)
+    pub unsafe fn make_vector(&self, ret: Ptr<vector<Ts0, allocator<Ts0>>>, p1: integer_sequence_3<usize>)
     where
         VectorConstructTransaction<Ts0, allocator<Ts0>, vector<Ts0, allocator<Ts0>>>: rt::Destroy,
     {
-        *ret = vector::from_initializer_list(initializer_list::of(&[
-            *FlatTupleBase3::get(&raw const (*this).v.base),
-            *FlatTupleBase3::get_1(&raw const (*this).v.base),
-            *FlatTupleBase3::get_2(&raw const (*this).v.base),
-        ]));
+        *ret.m() =
+            vector::from_initializer_list(initializer_list::of(&[*self.v.get(), *self.v.get_1(), *self.v.get_2()]));
     }
 }
 
@@ -2887,60 +2734,60 @@ impl<Ts0: Copy, Ts5: Copy> ValueArray<FlatTuple11<Ts0, Ts5>> {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn to_param_generator<T: Copy>(ret: *mut ParamGenerator<T>, this: *const Self)
+    pub unsafe fn to_param_generator<T: Copy>(&self, ret: Ptr<ParamGenerator<T>>)
     where
         unique_ptr<ParamGeneratorInterface<T>, default_delete<ParamGeneratorInterface<T>>>: rt::Destroy,
         vector<T, allocator<T>>: rt::Destroy,
         Self: MakeVector_3<T>,
         __shared_ptr_pointer<
-            *mut ParamGeneratorInterface<T>,
+            Ptr<ParamGeneratorInterface<T>>,
             shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
             allocator<ParamGeneratorInterface<T>>,
-        >: NewWithU8<ParamGeneratorInterface<T>>,
-        ValuesInIteratorRangeGenerator<T>: gtest_param_test::New<__wrap_iter<*const T>>,
+        >: NewWithCardinalityInterface<
+                ParamGeneratorInterface<T>,
+                shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
+            >,
+        ValuesInIteratorRangeGenerator<T>: gtest_param_test::New<__wrap_iter<Ptr<T>>>,
     {
         // NOLINT
-        {
-            rt::temp!(t, vector<T, allocator<T>>);
-            <Self as MakeVector_3<T>>::make_vector(t.p(), this, rt::zeroed!(integer_sequence_11));
-            values_in_vector(ret, t.live());
-        }
+        rt::object!(vector<T, allocator<T>>, t => <Self as MakeVector_3<T>>::make_vector(self, t, rt::zeroed!(integer_sequence_11)));
+        values_in_vector(ret, t);
     }
 }
 
 impl<Ts0: Copy> ValueArray<FlatTuple4<Ts0>> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn to_param_generator(ret: *mut ParamGenerator<Ts0>, this: *const Self)
+    pub unsafe fn to_param_generator(&self, ret: Ptr<ParamGenerator<Ts0>>)
     where
         VectorConstructTransaction<Ts0, allocator<Ts0>, vector<Ts0, allocator<Ts0>>>: rt::Destroy,
         unique_ptr<ParamGeneratorInterface<Ts0>, default_delete<ParamGeneratorInterface<Ts0>>>: rt::Destroy,
         vector<Ts0, allocator<Ts0>>: rt::Destroy,
         __shared_ptr_pointer<
-            *mut ParamGeneratorInterface<Ts0>,
+            Ptr<ParamGeneratorInterface<Ts0>>,
             shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<Ts0>, ParamGeneratorInterface<Ts0>>,
             allocator<ParamGeneratorInterface<Ts0>>,
-        >: NewWithU8<ParamGeneratorInterface<Ts0>>,
-        ValuesInIteratorRangeGenerator<Ts0>: gtest_param_test::New<__wrap_iter<*const Ts0>>,
+        >: NewWithCardinalityInterface<
+                ParamGeneratorInterface<Ts0>,
+                shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<Ts0>, ParamGeneratorInterface<Ts0>>,
+            >,
+        ValuesInIteratorRangeGenerator<Ts0>: gtest_param_test::New<__wrap_iter<Ptr<Ts0>>>,
     {
         // NOLINT
-        {
-            rt::temp!(t, vector<Ts0, allocator<Ts0>>);
-            Self::make_vector(t.p(), this, rt::zeroed!(integer_sequence_4<usize>));
-            values_in_vector(ret, t.live());
-        }
+        rt::object!(vector<Ts0, allocator<Ts0>>, t = self.make_vector(rt::zeroed!(integer_sequence_4<usize>)));
+        values_in_vector(ret, t);
     }
 
     #[inline]
-    pub unsafe fn make_vector(ret: *mut vector<Ts0, allocator<Ts0>>, this: *const Self, p1: integer_sequence_4<usize>)
+    pub unsafe fn make_vector(&self, ret: Ptr<vector<Ts0, allocator<Ts0>>>, p1: integer_sequence_4<usize>)
     where
         VectorConstructTransaction<Ts0, allocator<Ts0>, vector<Ts0, allocator<Ts0>>>: rt::Destroy,
     {
-        *ret = vector::from_initializer_list(initializer_list::of(&[
-            *FlatTupleBaseUsize_2::get(&raw const (*this).v.base),
-            *FlatTupleBaseUsize_2::get_1(&raw const (*this).v.base),
-            *FlatTupleBaseUsize_2::get_2(&raw const (*this).v.base),
-            *FlatTupleBaseUsize_2::get_3(&raw const (*this).v.base),
+        *ret.m() = vector::from_initializer_list(initializer_list::of(&[
+            *self.v.get(),
+            *self.v.get_1(),
+            *self.v.get_2(),
+            *self.v.get_3(),
         ]));
     }
 }
@@ -2951,32 +2798,32 @@ rt::forward!(ValueArray<FlatTuple4<FlagAndName>> as gtest_param_test::NewWithVal
 rt::forward!(ValueArray<FlatTuple4<MicrotaskQueueTestConfig>> as gtest_param_test::NewWithValue<MicrotaskQueueTestConfig>: new(v: MicrotaskQueueTestConfig, v_2: MicrotaskQueueTestConfig, v_3: MicrotaskQueueTestConfig, v_4: MicrotaskQueueTestConfig) -> Self = Self::new);
 
 pub trait ValuesIn<Container>: Sized {
-    unsafe fn values_in(ret: Self, container: *const Container);
+    unsafe fn values_in(ret: Self, container: Ptr<Container>);
+}
+
+pub trait MakeVector<T, T_2>: Sized {
+    unsafe fn make_vector(&self, ret: Ptr<T>, p1: integer_sequence_2<usize>);
 }
 
 pub trait MakeVector_2<T>: Sized {
-    unsafe fn make_vector(ret: *mut T, this: *const Self, p1: integer_sequence_2<usize>);
-}
-
-pub trait MakeVector<T>: Sized {
-    unsafe fn make_vector(ret: *mut vector<T, allocator<T>>, this: *const Self, p1: integer_sequence_9<usize>);
+    unsafe fn make_vector(&self, ret: Ptr<vector<T, allocator<T>>>, p1: integer_sequence_9<usize>);
 }
 
 #[cfg(feature = "unittests")]
 pub trait MakeVector_3<T>: Sized {
-    unsafe fn make_vector(ret: *mut vector<T, allocator<T>>, this: *const Self, p1: integer_sequence_11);
+    unsafe fn make_vector(&self, ret: Ptr<vector<T, allocator<T>>>, p1: integer_sequence_11);
 }
 
 #[cfg(feature = "unittests")]
-impl<Ts0: Copy, T: Copy> ToParamGenerator<Ts0, T> for ValueArray<FlatTuple<Ts0>>
+impl<T: Copy, Ts0: Copy, U: Copy> ToParamGenerator<T, U> for ValueArray<FlatTuple<Ts0>>
 where
-    T: rt::Destroy,
-    Self: MakeVector_2<T>,
-    *mut ParamGenerator<Ts0>: ValuesIn<T>,
+    U: rt::Destroy,
+    Self: MakeVector<U, T>,
+    Ptr<ParamGenerator<T>>: ValuesIn<U>,
 {
     #[inline(always)]
-    unsafe fn to_param_generator(ret: *mut ParamGenerator<Ts0>, this: *const Self) {
-        ValueArray::<FlatTuple<Ts0>>::to_param_generator::<T>(ret, this)
+    unsafe fn to_param_generator(&self, ret: Ptr<ParamGenerator<T>>) {
+        ValueArray::<FlatTuple<Ts0>>::to_param_generator::<T, U>(self, ret)
     }
 }
 
@@ -2985,17 +2832,20 @@ impl<T: Copy, Ts0: Copy, Ts5: Copy> ToParamGenerator<T, ()> for ValueArray<FlatT
 where
     unique_ptr<ParamGeneratorInterface<T>, default_delete<ParamGeneratorInterface<T>>>: rt::Destroy,
     vector<T, allocator<T>>: rt::Destroy,
-    Self: MakeVector<T>,
+    Self: MakeVector_2<T>,
     __shared_ptr_pointer<
-        *mut ParamGeneratorInterface<T>,
+        Ptr<ParamGeneratorInterface<T>>,
         shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
         allocator<ParamGeneratorInterface<T>>,
-    >: NewWithU8<ParamGeneratorInterface<T>>,
-    ValuesInIteratorRangeGenerator<T>: gtest_param_test::New<__wrap_iter<*const T>>,
+    >: NewWithCardinalityInterface<
+            ParamGeneratorInterface<T>,
+            shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
+        >,
+    ValuesInIteratorRangeGenerator<T>: gtest_param_test::New<__wrap_iter<Ptr<T>>>,
 {
     #[inline(always)]
-    unsafe fn to_param_generator(ret: *mut ParamGenerator<T>, this: *const Self) {
-        ValueArray::<FlatTuple9<Ts0, Ts5>>::to_param_generator::<T>(ret, this)
+    unsafe fn to_param_generator(&self, ret: Ptr<ParamGenerator<T>>) {
+        ValueArray::<FlatTuple9<Ts0, Ts5>>::to_param_generator::<T>(self, ret)
     }
 }
 
@@ -3006,15 +2856,18 @@ where
     unique_ptr<ParamGeneratorInterface<Ts0>, default_delete<ParamGeneratorInterface<Ts0>>>: rt::Destroy,
     vector<Ts0, allocator<Ts0>>: rt::Destroy,
     __shared_ptr_pointer<
-        *mut ParamGeneratorInterface<Ts0>,
+        Ptr<ParamGeneratorInterface<Ts0>>,
         shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<Ts0>, ParamGeneratorInterface<Ts0>>,
         allocator<ParamGeneratorInterface<Ts0>>,
-    >: NewWithU8<ParamGeneratorInterface<Ts0>>,
-    ValuesInIteratorRangeGenerator<Ts0>: gtest_param_test::New<__wrap_iter<*const Ts0>>,
+    >: NewWithCardinalityInterface<
+            ParamGeneratorInterface<Ts0>,
+            shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<Ts0>, ParamGeneratorInterface<Ts0>>,
+        >,
+    ValuesInIteratorRangeGenerator<Ts0>: gtest_param_test::New<__wrap_iter<Ptr<Ts0>>>,
 {
     #[inline(always)]
-    unsafe fn to_param_generator(ret: *mut ParamGenerator<Ts0>, this: *const Self) {
-        ValueArray::<FlatTuple3<Ts0>>::to_param_generator(ret, this)
+    unsafe fn to_param_generator(&self, ret: Ptr<ParamGenerator<Ts0>>) {
+        ValueArray::<FlatTuple3<Ts0>>::to_param_generator(self, ret)
     }
 }
 
@@ -3025,41 +2878,43 @@ where
     vector<T, allocator<T>>: rt::Destroy,
     Self: MakeVector_3<T>,
     __shared_ptr_pointer<
-        *mut ParamGeneratorInterface<T>,
+        Ptr<ParamGeneratorInterface<T>>,
         shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
         allocator<ParamGeneratorInterface<T>>,
-    >: NewWithU8<ParamGeneratorInterface<T>>,
-    ValuesInIteratorRangeGenerator<T>: gtest_param_test::New<__wrap_iter<*const T>>,
+    >: NewWithCardinalityInterface<
+            ParamGeneratorInterface<T>,
+            shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
+        >,
+    ValuesInIteratorRangeGenerator<T>: gtest_param_test::New<__wrap_iter<Ptr<T>>>,
 {
     #[inline(always)]
-    unsafe fn to_param_generator(ret: *mut ParamGenerator<T>, this: *const Self) {
-        ValueArray::<FlatTuple11<Ts0, Ts5>>::to_param_generator::<T>(ret, this)
+    unsafe fn to_param_generator(&self, ret: Ptr<ParamGenerator<T>>) {
+        ValueArray::<FlatTuple11<Ts0, Ts5>>::to_param_generator::<T>(self, ret)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(ValueArray<FlatTupleIndependentValueType> as ToParamGenerator<ValueType, ()>: to_param_generator(ret: *mut ParamGenerator<ValueType>, this: *const Self) = Self::to_param_generator);
+rt::forward!(ValueArray<FlatTupleIndependentValueType> as ToParamGenerator<ValueType, ()>: to_param_generator(&self, ret: Ptr<ParamGenerator<ValueType>>) = Self::to_param_generator);
 #[cfg(feature = "unittests")]
-rt::forward!(ValueArray<FlatTuple<bool>> as MakeVector_2<VectorBool>: make_vector(ret: *mut VectorBool, this: *const Self, p1: integer_sequence_2<usize>) = Self::make_vector_bool);
+rt::forward!(ValueArray<FlatTuple<bool>> as MakeVector<VectorBool, bool>: make_vector(&self, ret: Ptr<VectorBool>, p1: integer_sequence_2<usize>) = Self::make_vector_bool);
 #[cfg(feature = "unittests")]
-rt::forward!(ValueArray<FlatTuple9<i32, i32>> as MakeVector<i32>: make_vector(ret: *mut vector<i32, allocator<i32>>, this: *const Self, p1: integer_sequence_9<usize>) = Self::make_vector);
-
-impl<Ts0: Copy> MakeVector_2<vector<Ts0, allocator<Ts0>>> for ValueArray<FlatTuple<Ts0>>
-where
-    VectorConstructTransaction<Ts0, allocator<Ts0>, vector<Ts0, allocator<Ts0>>>: rt::Destroy,
-{
-    #[inline(always)]
-    unsafe fn make_vector(ret: *mut vector<Ts0, allocator<Ts0>>, this: *const Self, p1: integer_sequence_2<usize>) {
-        ValueArray::<FlatTuple<Ts0>>::make_vector(ret, this, p1)
-    }
-}
-
+rt::forward!(ValueArray<FlatTuple<bool>> as MakeVector<vector<SharedFlag, allocator<SharedFlag>>, SharedFlag>: make_vector(&self, ret: Ptr<vector<SharedFlag, allocator<SharedFlag>>>, p1: integer_sequence_2<usize>) = Self::make_vector_shared_flag);
 #[cfg(feature = "unittests")]
-rt::forward!(ValueArray<FlatTuple11<MachineType, MachineType>> as MakeVector_3<MachineType>: make_vector(ret: *mut vector<MachineType, allocator<MachineType>>, this: *const Self, p1: integer_sequence_11) = Self::make_vector);
+rt::forward!(ValueArray<FlatTuple9<i32, i32>> as MakeVector_2<i32>: make_vector(&self, ret: Ptr<vector<i32, allocator<i32>>>, p1: integer_sequence_9<usize>) = Self::make_vector);
 #[cfg(feature = "unittests")]
-rt::forward!(ValueArray<FlatTuple11<IndependentValueType, IndependentHeapType>> as MakeVector_3<ValueType>: make_vector(ret: *mut vector<ValueType, allocator<ValueType>>, this: *const Self, p1: integer_sequence_11) = Self::make_vector);
+rt::forward!(ValueArray<FlatTuple<SharedFlag>> as MakeVector<vector<SharedFlag, allocator<SharedFlag>>, SharedFlag>: make_vector(&self, ret: Ptr<vector<SharedFlag, allocator<SharedFlag>>>, p1: integer_sequence_2<usize>) = Self::make_vector);
 #[cfg(feature = "unittests")]
-rt::forward!(ValueArray<FlatTuple9<IndependentValueType, IndependentHeapType>> as MakeVector<ValueType>: make_vector(ret: *mut vector<ValueType, allocator<ValueType>>, this: *const Self, p1: integer_sequence_9<usize>) = Self::make_vector);
+rt::forward!(ValueArray<FlatTuple<WriteBarrierKind>> as MakeVector<vector<WriteBarrierKind, allocator<WriteBarrierKind>>, WriteBarrierKind>: make_vector(&self, ret: Ptr<vector<WriteBarrierKind, allocator<WriteBarrierKind>>>, p1: integer_sequence_2<usize>) = Self::make_vector);
+#[cfg(feature = "unittests")]
+rt::forward!(ValueArray<FlatTuple<AddressType>> as MakeVector<vector<AddressType, allocator<AddressType>>, AddressType>: make_vector(&self, ret: Ptr<vector<AddressType, allocator<AddressType>>>, p1: integer_sequence_2<usize>) = Self::make_vector);
+#[cfg(feature = "unittests")]
+rt::forward!(ValueArray<FlatTuple<TrapHandlerStyle>> as MakeVector<vector<TrapHandlerStyle, allocator<TrapHandlerStyle>>, TrapHandlerStyle>: make_vector(&self, ret: Ptr<vector<TrapHandlerStyle, allocator<TrapHandlerStyle>>>, p1: integer_sequence_2<usize>) = Self::make_vector);
+#[cfg(feature = "unittests")]
+rt::forward!(ValueArray<FlatTuple11<MachineType, MachineType>> as MakeVector_3<MachineType>: make_vector(&self, ret: Ptr<vector<MachineType, allocator<MachineType>>>, p1: integer_sequence_11) = Self::make_vector);
+#[cfg(feature = "unittests")]
+rt::forward!(ValueArray<FlatTuple11<IndependentValueType, IndependentHeapType>> as MakeVector_3<ValueType>: make_vector(&self, ret: Ptr<vector<ValueType, allocator<ValueType>>>, p1: integer_sequence_11) = Self::make_vector);
+#[cfg(feature = "unittests")]
+rt::forward!(ValueArray<FlatTuple9<IndependentValueType, IndependentHeapType>> as MakeVector_2<ValueType>: make_vector(&self, ret: Ptr<vector<ValueType, allocator<ValueType>>>, p1: integer_sequence_9<usize>) = Self::make_vector);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3068,6 +2923,8 @@ pub struct CartesianProductGenerator<T, U> {
     pub generators: U,
     pub _of: PhantomData<T>,
 }
+
+rt::derives!([T: Copy, U: Copy] CartesianProductGenerator<T, U>, base: ParamGeneratorInterface<T>);
 
 #[cfg(feature = "unittests")]
 pub type CartesianProductGeneratorBoolBool = CartesianProductGenerator<
@@ -3122,12 +2979,31 @@ pub type CartesianProductGeneratorSharedFlag = CartesianProductGenerator<
 #[derive(Clone, Copy)]
 pub struct CartesianProductGeneratorIteratorImpl<T, U> {
     pub base_: ParamIteratorInterface<T>,
-    pub base: *const ParamGeneratorInterface<T>,
+    pub base: Ptr<ParamGeneratorInterface<T>>,
     pub begin: U,
     pub end: U,
     pub current: U,
     pub current_value: shared_ptr<T>,
     pub _of: PhantomData<T>,
+}
+
+rt::derives!([T: Copy, U: Copy] CartesianProductGeneratorIteratorImpl<T, U>, base_: ParamIteratorInterface<T>);
+
+impl<T: Copy, U: Copy> CartesianProductGeneratorIteratorImpl<T, U> {
+    #[inline]
+    pub unsafe fn base_generator(&self) -> Ptr<ParamGeneratorInterface<T>> { self.base }
+
+    #[inline]
+    pub unsafe fn clone(&self) -> Ptr<ParamIteratorInterface<T>>
+    where
+        Self: NewCopyUsize,
+    {
+        rt::new_at(rt::operator_new(size_of::<Self>()).cast::<Self>(), <Self as NewCopyUsize>::new_copy(self.p()))
+            .cast()
+    }
+
+    #[inline]
+    pub unsafe fn current(&self) -> Ptr<T> { self.current_value.get() }
 }
 
 impl<T: Copy, T0: Copy, T1: Copy>
@@ -3137,82 +3013,65 @@ impl<T: Copy, T0: Copy, T1: Copy>
     /// so no component iterators must be beyond end of range, either.
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn advance<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self)
+    pub unsafe fn advance<U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(&self)
     where
-        __allocation_guard<allocator<__shared_ptr_emplace<T>>, __shared_ptr_emplace<T>>: rt::Destroy,
-        U: Equals<T1, V, W, (), ()> + Clone_<T1> + Current<T1> + Advance<W, (), (), V>,
-        ValuesInIteratorRangeGeneratorIterator<T0, X>:
-            Equals<T0, (), (), (), ()> + Clone_<T0> + Current<T0> + Advance<(), (), (), ()>,
-        __shared_ptr_emplace<T>: ConstructWithWasmWrapperHandle<T, T0, T1, *const T0, *const T1>,
+        Self: AdvanceIfEnd<1, false, U, V> + ComputeCurrentValue<V>,
+        W: Advance<X, Y, Y, (), ()>,
     {
         // Advance the last iterator.
-        ParamIterator::inc::<U, W, (), (), V>(get_mut_param_iterator_1(&raw mut (*this).current));
+        get_mut_param_iterator_1(self.current.p()).inc::<W, X, Y, Y, (), ()>();
         // if that reaches end, propagate that up.
-        Self::advance_if_end::<1, T1, U, V, W, false, X>(this);
-        Self::compute_current_value::<X, U, V, W>(this);
+        <Self as AdvanceIfEnd<1, false, U, V>>::advance_if_end(self);
+        <Self as ComputeCurrentValue<V>>::compute_current_value(self);
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn equals<U: Copy, V: Copy, W: Copy, X: Copy>(
-        this: *const Self,
-        other: *const ParamIteratorInterface<T>,
-    ) -> bool
+    pub unsafe fn equals(&self, other: Ptr<ParamIteratorInterface<T>>) -> bool
     where
-        Self: BaseGenerator_2<T>,
-        ValuesInIteratorRangeGeneratorIterator<T0, U>: Equals<T0, (), (), (), ()>,
-        V: Equals<T1, W, X, (), ()>,
+        ParamIterator<T0>: Eq,
+        ParamIterator<T1>: Eq,
     {
         // Having the same base generator guarantees that the other
         // iterator is of the same type and we can downcast.
-        if !is_true(
-            <Self as BaseGenerator_2<T>>::base_generator(this)
-                == <Self as BaseGenerator_2<T>>::base_generator(other as *const Self),
-        ) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+        if !is_true(self.base_generator() == other.cast::<Self>().base_generator()) {
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".as_ptr(),
-                    883,
-                );
-                ostream::shl(
-                    print_str(
-                        print_str(
-                            print_str(
-                                GTestLog::get_stream(t.live()),
-                                c"Condition BaseGenerator() == other.BaseGenerator() failed. ".as_ptr(),
-                            ),
-                            c"The program attempted to compare iterators ".as_ptr(),
-                        ),
-                        c"from different generators.".as_ptr(),
-                    ),
-                    Some(endl),
-                );
-            }
+                    c"../../third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h".p(),
+                    883
+                )
+            );
+            print_str(
+                print_str(
+                    print_str(t.get_stream(), c"Condition BaseGenerator() == other.BaseGenerator() failed. ".p()),
+                    c"The program attempted to compare iterators ".p(),
+                ),
+                c"from different generators.".p(),
+            )
+            .shl(Some(endl_plain));
         }
-        let typed_other = checked_downcast_to_actual_type_const::<
+        let typed_other = checked_downcast_to_actual_type::<
             CartesianProductGeneratorIteratorImpl<T, TupleParamIterator<ParamIterator<T0>, ParamIterator<T1>>>,
             _,
         >(other);
         // We must report iterators equal if they both point beyond their
         // respective ranges. That can happen in a variety of fashions,
         // so we have to consult at_end().
-        if Self::at_end::<U, V, W, X>(this) && Self::at_end::<U, V, W, X>(typed_other) {
+        if self.at_end() && typed_other.at_end() {
             return true;
         }
         let mut same = true;
         same = same
-            && ParamIterator::<T0>::eq::<ValuesInIteratorRangeGeneratorIterator<T0, U>, (), (), (), ()>(
-                get_copy_param_iterator_0(&raw const (*this).current),
-                get_copy_param_iterator_0(&raw const (*typed_other).current),
+            && <ParamIterator<T0> as Eq>::eq(
+                &(*get_copy_param_iterator_0(self.current.p())),
+                get_copy_param_iterator_0(typed_other.current.p()),
             );
         let dummy: [bool; 2] = [same, {
             same = same
-                && ParamIterator::<T1>::eq::<V, W, X, (), ()>(
-                    get_copy_param_iterator_1(&raw const (*this).current),
-                    get_copy_param_iterator_1(&raw const (*typed_other).current),
+                && <ParamIterator<T1> as Eq>::eq(
+                    &(*get_copy_param_iterator_1(self.current.p())),
+                    get_copy_param_iterator_1(typed_other.current.p()),
                 );
             same
         }];
@@ -3221,22 +3080,17 @@ impl<T: Copy, T0: Copy, T1: Copy>
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn advance_if_end<const THIS_I: usize, U: Copy, V: Copy, W: Copy, X: Copy, const N: bool, Y: Copy>(
-        this: *mut Self,
-    ) where
-        V: Equals<U, W, X, (), ()> + Clone_<U>,
-        *mut TupleParamIterator<ParamIterator<T0>, ParamIterator<T1>>: Get<U, THIS_I>,
-        ValuesInIteratorRangeGeneratorIterator<T0, Y>:
-            Equals<T0, (), (), (), ()> + Clone_<T0> + Advance<(), (), (), ()>,
+    pub unsafe fn advance_if_end<const THIS_I: usize, U: Copy, const N: bool, V: Copy, W: Copy>(&self)
+    where
+        Ptr<TupleParamIterator<ParamIterator<T0>, ParamIterator<T1>>>: Get<U, THIS_I>,
+        ParamIterator<U>: Eq,
+        V: Clone_<U>,
+        ParamIterator<T0>: Eq,
+        ValuesInIteratorRangeGeneratorIterator<T0, W>: NewCopy + Advance<(), (), (), (), ()>,
     {
-        if ParamIterator::<U>::ne::<V, W, X, (), ()>(
-            <*mut TupleParamIterator<ParamIterator<T0>, ParamIterator<T1>> as Get<U, THIS_I>>::get(
-                &raw mut (*this).current,
-            ),
-            <*mut TupleParamIterator<ParamIterator<T0>, ParamIterator<T1>> as Get<U, THIS_I>>::get(
-                &raw mut (*this).end,
-            ),
-        ) {
+        if (*<Ptr<TupleParamIterator<ParamIterator<T0>, ParamIterator<T1>>> as Get<U, THIS_I>>::get(self.current.p()))
+            .ne(<Ptr<TupleParamIterator<ParamIterator<T0>, ParamIterator<T1>>> as Get<U, THIS_I>>::get(self.end.p()))
+        {
             return;
         }
         let last = N;
@@ -3244,59 +3098,57 @@ impl<T: Copy, T0: Copy, T1: Copy>
             // We are done. Nothing else to propagate.
             return;
         }
-        ParamIterator::<U>::assign::<V>(
-            <*mut TupleParamIterator<ParamIterator<T0>, ParamIterator<T1>> as Get<U, THIS_I>>::get(
-                &raw mut (*this).current,
-            ),
-            <*mut TupleParamIterator<ParamIterator<T0>, ParamIterator<T1>> as Get<U, THIS_I>>::get(
-                &raw mut (*this).begin,
-            ),
-        );
-        ParamIterator::inc::<ValuesInIteratorRangeGeneratorIterator<T0, Y>, (), (), (), ()>(get_mut_param_iterator_0(
-            &raw mut (*this).current,
-        ));
-        Self::advance_if_end::<0, T0, ValuesInIteratorRangeGeneratorIterator<T0, Y>, (), (), true, Y>(this);
+        <Ptr<TupleParamIterator<ParamIterator<T0>, ParamIterator<T1>>> as Get<U, THIS_I>>::get(self.current.p())
+            .assign::<V>(<Ptr<TupleParamIterator<ParamIterator<T0>, ParamIterator<T1>>> as Get<U, THIS_I>>::get(
+                self.begin.p(),
+            ));
+        get_mut_param_iterator_0(self.current.p())
+            .inc::<ValuesInIteratorRangeGeneratorIterator<T0, W>, (), (), (), (), ()>();
+        Self::advance_if_end::<0, T0, true, ValuesInIteratorRangeGeneratorIterator<T0, W>, W>(self);
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn compute_current_value<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self)
+    pub unsafe fn compute_current_value<U: Copy, V: Copy>(&self)
     where
         __allocation_guard<allocator<__shared_ptr_emplace<T>>, __shared_ptr_emplace<T>>: rt::Destroy,
-        ValuesInIteratorRangeGeneratorIterator<T0, U>: Equals<T0, (), (), (), ()> + Current<T0>,
-        V: Equals<T1, W, X, (), ()> + Current<T1>,
-        __shared_ptr_emplace<T>: ConstructWithWasmWrapperHandle<T, T0, T1, *const T0, *const T1>,
+        ParamIterator<T0>: Eq,
+        ParamIterator<T1>: Eq,
+        ValuesInIteratorRangeGeneratorIterator<T0, U>: Current<T0>,
+        V: Current<T1>,
+        __shared_ptr_emplace<T>: ConstructWithValueWasmWrapperHandle<T, T0, T1, Ptr<T0>, Ptr<T1>>,
     {
-        if !Self::at_end::<U, V, W, X>(this) {
-            let p = ParamIterator::<T0>::deref::<ValuesInIteratorRangeGeneratorIterator<T0, U>>(
-                get_mut_param_iterator_0(&raw mut (*this).current),
-            );
-            let p_2 = ParamIterator::<T1>::deref::<V>(get_mut_param_iterator_1(&raw mut (*this).current));
-            shared_ptr::assign_move(
-                &raw mut (*this).current_value,
-                &mut rt::scoped(make_shared_with_2_args::<T, *const T0, *const T1, _, _>(*p, *p_2)).0,
-            );
+        if !self.at_end() {
+            self.current_value.assign_move(Ptr::to(
+                &mut rt::scoped({
+                    let p = (*get_mut_param_iterator_0(self.current.p()))
+                        .deref::<ValuesInIteratorRangeGeneratorIterator<T0, U>>();
+                    let p_2 = (*get_mut_param_iterator_1(self.current.p())).deref::<V>();
+                    make_shared_with_2_args::<T, Ptr<T0>, Ptr<T1>, _, _>(*p, *p_2)
+                })
+                .0,
+            ));
         }
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn at_end<U: Copy, V: Copy, W: Copy, X: Copy>(this: *const Self) -> bool
+    pub unsafe fn at_end(&self) -> bool
     where
-        ValuesInIteratorRangeGeneratorIterator<T0, U>: Equals<T0, (), (), (), ()>,
-        V: Equals<T1, W, X, (), ()>,
+        ParamIterator<T0>: Eq,
+        ParamIterator<T1>: Eq,
     {
         let mut at_end = false;
         at_end = at_end
-            || ParamIterator::<T0>::eq::<ValuesInIteratorRangeGeneratorIterator<T0, U>, (), (), (), ()>(
-                get_copy_param_iterator_0(&raw const (*this).current),
-                get_copy_param_iterator_0(&raw const (*this).end),
+            || <ParamIterator<T0> as Eq>::eq(
+                &(*get_copy_param_iterator_0(self.current.p())),
+                get_copy_param_iterator_0(self.end.p()),
             );
         let dummy: [bool; 2] = [at_end, {
             at_end = at_end
-                || ParamIterator::<T1>::eq::<V, W, X, (), ()>(
-                    get_copy_param_iterator_1(&raw const (*this).current),
-                    get_copy_param_iterator_1(&raw const (*this).end),
+                || <ParamIterator<T1> as Eq>::eq(
+                    &(*get_copy_param_iterator_1(self.current.p())),
+                    get_copy_param_iterator_1(self.end.p()),
                 );
             at_end
         }];
@@ -3310,47 +3162,37 @@ impl CartesianProductGeneratorIteratorImplBoolValueType {
     pub unsafe fn advance_if_end<
         const THIS_I: usize,
         T: Copy,
-        U: Copy,
         const N: bool,
+        U: Copy,
         V: Copy,
         const M: usize,
-        W: Copy,
         const K: bool,
+        W: Copy,
     >(
-        this: *mut Self,
+        &self,
     ) where
-        ValuesInIteratorRangeGeneratorIterator<T, U>: Equals<T, (), (), (), ()> + Clone_<T>,
-        *mut TupleValueTypeParamIterator: assembler::Get<
-                *mut ParamIterator<T>,
-                THIS_I,
-                ParamIterator<ValueType>,
-                ParamIterator<bool>,
-                ParamIterator<SharedFlag>,
-            > + assembler::Get<
-                *mut ParamIterator<V>,
-                M,
-                ParamIterator<ValueType>,
-                ParamIterator<bool>,
-                ParamIterator<SharedFlag>,
-            >,
-        ValuesInIteratorRangeGeneratorIterator<V, W>: Equals<V, (), (), (), ()> + Clone_<V> + Advance<(), (), (), ()>,
+        Ptr<TupleValueTypeParamIterator>: GetI8<ParamIterator<T>, THIS_I, ParamIterator<ValueType>, ParamIterator<bool>, ParamIterator<SharedFlag>>
+            + GetI8<ParamIterator<V>, M, ParamIterator<ValueType>, ParamIterator<bool>, ParamIterator<SharedFlag>>,
+        ParamIterator<T>: Eq,
+        ValuesInIteratorRangeGeneratorIterator<T, U>: NewCopy,
+        ParamIterator<V>: Eq,
+        ValuesInIteratorRangeGeneratorIterator<V, W>: NewCopy + Advance<(), (), (), (), ()>,
     {
-        if ParamIterator::<T>::ne::<ValuesInIteratorRangeGeneratorIterator<T, U>, (), (), (), ()>(
-            <*mut TupleValueTypeParamIterator as assembler::Get<
-                *mut ParamIterator<T>,
-                THIS_I,
-                ParamIterator<ValueType>,
-                ParamIterator<bool>,
-                ParamIterator<SharedFlag>,
-            >>::get(&raw mut (*this).current),
-            <*mut TupleValueTypeParamIterator as assembler::Get<
-                *mut ParamIterator<T>,
-                THIS_I,
-                ParamIterator<ValueType>,
-                ParamIterator<bool>,
-                ParamIterator<SharedFlag>,
-            >>::get(&raw mut (*this).end),
-        ) {
+        if (*<Ptr<TupleValueTypeParamIterator> as GetI8<
+            ParamIterator<T>,
+            THIS_I,
+            ParamIterator<ValueType>,
+            ParamIterator<bool>,
+            ParamIterator<SharedFlag>,
+        >>::get(self.current.p()))
+        .ne(<Ptr<TupleValueTypeParamIterator> as GetI8<
+            ParamIterator<T>,
+            THIS_I,
+            ParamIterator<ValueType>,
+            ParamIterator<bool>,
+            ParamIterator<SharedFlag>,
+        >>::get(self.end.p()))
+        {
             return;
         }
         let last = N;
@@ -3358,32 +3200,29 @@ impl CartesianProductGeneratorIteratorImplBoolValueType {
             // We are done. Nothing else to propagate.
             return;
         }
-        ParamIterator::<T>::assign::<ValuesInIteratorRangeGeneratorIterator<T, U>>(
-            <*mut TupleValueTypeParamIterator as assembler::Get<
-                *mut ParamIterator<T>,
-                THIS_I,
-                ParamIterator<ValueType>,
-                ParamIterator<bool>,
-                ParamIterator<SharedFlag>,
-            >>::get(&raw mut (*this).current),
-            <*mut TupleValueTypeParamIterator as assembler::Get<
-                *mut ParamIterator<T>,
-                THIS_I,
-                ParamIterator<ValueType>,
-                ParamIterator<bool>,
-                ParamIterator<SharedFlag>,
-            >>::get(&raw mut (*this).begin),
-        );
-        ParamIterator::inc::<ValuesInIteratorRangeGeneratorIterator<V, W>, (), (), (), ()>(
-            <*mut TupleValueTypeParamIterator as assembler::Get<
-                *mut ParamIterator<V>,
-                M,
-                ParamIterator<ValueType>,
-                ParamIterator<bool>,
-                ParamIterator<SharedFlag>,
-            >>::get(&raw mut (*this).current),
-        );
-        Self::advance_if_end::<M, V, W, K, ValueType, 0, __wrap_iter<*const ValueType>, true>(this);
+        <Ptr<TupleValueTypeParamIterator> as GetI8<
+            ParamIterator<T>,
+            THIS_I,
+            ParamIterator<ValueType>,
+            ParamIterator<bool>,
+            ParamIterator<SharedFlag>,
+        >>::get(self.current.p())
+        .assign::<ValuesInIteratorRangeGeneratorIterator<T, U>>(<Ptr<TupleValueTypeParamIterator> as GetI8<
+            ParamIterator<T>,
+            THIS_I,
+            ParamIterator<ValueType>,
+            ParamIterator<bool>,
+            ParamIterator<SharedFlag>,
+        >>::get(self.begin.p()));
+        <Ptr<TupleValueTypeParamIterator> as GetI8<
+            ParamIterator<V>,
+            M,
+            ParamIterator<ValueType>,
+            ParamIterator<bool>,
+            ParamIterator<SharedFlag>,
+        >>::get(self.current.p())
+        .inc::<ValuesInIteratorRangeGeneratorIterator<V, W>, (), (), (), (), ()>();
+        Self::advance_if_end::<M, V, K, W, ValueType, 0, true, __wrap_iter<Ptr<ValueType>>>(self);
     }
 }
 
@@ -3398,6 +3237,40 @@ pub struct CartesianProductGeneratorIteratorImplVtable<T, U> {
     pub clone: unsafe fn(*const CartesianProductGeneratorIteratorImpl<T, U>) -> *mut ParamIteratorInterface<T>,
     pub current: unsafe fn(*const CartesianProductGeneratorIteratorImpl<T, U>) -> *const T,
     pub equals: unsafe fn(*const CartesianProductGeneratorIteratorImpl<T, U>, *const ParamIteratorInterface<T>) -> bool,
+}
+
+impl<T: Copy, U: Copy> CartesianProductGenerator<T, U> {
+    #[inline]
+    pub unsafe fn begin<V: Copy>(&self) -> Ptr<ParamIteratorInterface<T>>
+    where
+        CartesianProductGeneratorIteratorImpl<T, V>: Construct<T, U>,
+    {
+        let p = rt::operator_new(size_of::<CartesianProductGeneratorIteratorImpl<T, V>>())
+            .cast::<CartesianProductGeneratorIteratorImpl<T, V>>();
+        <CartesianProductGeneratorIteratorImpl<T, V> as Construct<T, U>>::construct(
+            &p,
+            self.p().cast(),
+            self.generators.p(),
+            false,
+        );
+        p.cast()
+    }
+
+    #[inline]
+    pub unsafe fn end<V: Copy>(&self) -> Ptr<ParamIteratorInterface<T>>
+    where
+        CartesianProductGeneratorIteratorImpl<T, V>: Construct<T, U>,
+    {
+        let p = rt::operator_new(size_of::<CartesianProductGeneratorIteratorImpl<T, V>>())
+            .cast::<CartesianProductGeneratorIteratorImpl<T, V>>();
+        <CartesianProductGeneratorIteratorImpl<T, V> as Construct<T, U>>::construct(
+            &p,
+            self.p().cast(),
+            self.generators.p(),
+            true,
+        );
+        p.cast()
+    }
 }
 
 #[repr(C)]
@@ -3460,51 +3333,39 @@ pub type CartesianProductGeneratorVtableSharedFlag = CartesianProductGeneratorVt
 >;
 
 #[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorBoolBool as NewWithValueBool<bool, bool>: new(g: *const TupleParamGeneratorParamGenerator<ParamGenerator<bool>, ParamGenerator<bool>>) -> Self = Self::new);
+rt::forward!(CartesianProductGeneratorBoolBool as NewWithValueBool<bool, bool>: new(g: Ptr<TupleParamGeneratorParamGenerator<ParamGenerator<bool>, ParamGenerator<bool>>>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorTestCaseData as NewWithValue<i32, TestCaseData>: new(g: *const TupleParamGeneratorParamGenerator<ParamGenerator<i32>, ParamGenerator<TestCaseData>>) -> Self = Self::new);
+rt::forward!(CartesianProductGeneratorTestCaseData as NewWithValue<i32, TestCaseData>: new(g: Ptr<TupleParamGeneratorParamGenerator<ParamGenerator<i32>, ParamGenerator<TestCaseData>>>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorMachineRepresentation as NewWithValue<MachineRepresentation, TupleMachineRepresentationWriteBarrierKind>: new(g: *const TupleParamGeneratorParamGenerator<ParamGenerator<MachineRepresentation>, ParamGenerator<TupleMachineRepresentationWriteBarrierKind>>) -> Self = Self::new);
+rt::forward!(CartesianProductGeneratorMachineRepresentation as NewWithValue<MachineRepresentation, TupleMachineRepresentationWriteBarrierKind>: new(g: Ptr<TupleParamGeneratorParamGenerator<ParamGenerator<MachineRepresentation>, ParamGenerator<TupleMachineRepresentationWriteBarrierKind>>>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorMachineType as NewWithValueBool<MachineRepresentation, MachineType>: new(g: *const TupleParamGeneratorParamGenerator<ParamGenerator<MachineRepresentation>, ParamGenerator<MachineType>>) -> Self = Self::new);
+rt::forward!(CartesianProductGeneratorMachineType as NewWithValueBool<MachineRepresentation, MachineType>: new(g: Ptr<TupleParamGeneratorParamGenerator<ParamGenerator<MachineRepresentation>, ParamGenerator<MachineType>>>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorWriteBarrierKind as NewWithValue<MachineRepresentation, WriteBarrierKind>: new(g: *const TupleParamGeneratorParamGenerator<ParamGenerator<MachineRepresentation>, ParamGenerator<WriteBarrierKind>>) -> Self = Self::new);
+rt::forward!(CartesianProductGeneratorWriteBarrierKind as NewWithValue<MachineRepresentation, WriteBarrierKind>: new(g: Ptr<TupleParamGeneratorParamGenerator<ParamGenerator<MachineRepresentation>, ParamGenerator<WriteBarrierKind>>>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorI32 as NewWithValueBool<ParameterType, i32>: new(g: *const TupleParamGeneratorParamGenerator<ParamGenerator<ParameterType>, ParamGenerator<i32>>) -> Self = Self::new);
+rt::forward!(CartesianProductGeneratorI32 as NewWithValueBool<ParameterType, i32>: new(g: Ptr<TupleParamGeneratorParamGenerator<ParamGenerator<ParameterType>, ParamGenerator<i32>>>) -> Self = Self::new);
 #[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorSharedFlag as NewWithValue<ValueType, SharedFlag>: new(g: *const TupleParamGeneratorParamGenerator<ParamGenerator<ValueType>, ParamGenerator<SharedFlag>>) -> Self = Self::new);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorBoolBool as Begin<TupleBoolBool>: begin(this: *const Self) -> *mut ParamIteratorInterface<TupleBoolBool> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorTestCaseData as Begin<TupleI32TestCaseData>: begin(this: *const Self) -> *mut ParamIteratorInterface<TupleI32TestCaseData> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorMachineRepresentation as Begin<TupleMachineRepresentationMachineRepresentation>: begin(this: *const Self) -> *mut ParamIteratorInterface<TupleMachineRepresentationMachineRepresentation> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorMachineType as Begin<TupleMachineRepresentationMachineType>: begin(this: *const Self) -> *mut ParamIteratorInterface<TupleMachineRepresentationMachineType> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorWriteBarrierKind as Begin<TupleMachineRepresentationWriteBarrierKind>: begin(this: *const Self) -> *mut ParamIteratorInterface<TupleMachineRepresentationWriteBarrierKind> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorI32 as Begin<TupleParameterType>: begin(this: *const Self) -> *mut ParamIteratorInterface<TupleParameterType> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorBoolValueType as Begin<tuple<ValueType, bool, SharedFlag>>: begin(this: *const Self) -> *mut ParamIteratorInterface<tuple<ValueType, bool, SharedFlag>> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorSharedFlag as Begin<TupleValueTypeSharedFlagSharedFlagTag>: begin(this: *const Self) -> *mut ParamIteratorInterface<TupleValueTypeSharedFlagSharedFlagTag> = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorBoolBool as End<TupleBoolBool>: end(this: *const Self) -> *mut ParamIteratorInterface<TupleBoolBool> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorTestCaseData as End<TupleI32TestCaseData>: end(this: *const Self) -> *mut ParamIteratorInterface<TupleI32TestCaseData> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorMachineRepresentation as End<TupleMachineRepresentationMachineRepresentation>: end(this: *const Self) -> *mut ParamIteratorInterface<TupleMachineRepresentationMachineRepresentation> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorMachineType as End<TupleMachineRepresentationMachineType>: end(this: *const Self) -> *mut ParamIteratorInterface<TupleMachineRepresentationMachineType> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorWriteBarrierKind as End<TupleMachineRepresentationWriteBarrierKind>: end(this: *const Self) -> *mut ParamIteratorInterface<TupleMachineRepresentationWriteBarrierKind> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorI32 as End<TupleParameterType>: end(this: *const Self) -> *mut ParamIteratorInterface<TupleParameterType> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorBoolValueType as End<tuple<ValueType, bool, SharedFlag>>: end(this: *const Self) -> *mut ParamIteratorInterface<tuple<ValueType, bool, SharedFlag>> = Self::end);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorSharedFlag as End<TupleValueTypeSharedFlagSharedFlagTag>: end(this: *const Self) -> *mut ParamIteratorInterface<TupleValueTypeSharedFlagSharedFlagTag> = Self::end);
+rt::forward!(CartesianProductGeneratorSharedFlag as NewWithValue<ValueType, SharedFlag>: new(g: Ptr<TupleParamGeneratorParamGenerator<ParamGenerator<ValueType>, ParamGenerator<SharedFlag>>>) -> Self = Self::new);
+
+pub trait Construct<T, U>: Sized {
+    unsafe fn construct(&self, base: Ptr<ParamGeneratorInterface<T>>, generators: Ptr<U>, is_end: bool);
+}
+
+impl<T: Copy, U: Copy, V: Copy> Begin<T, V> for CartesianProductGenerator<T, U>
+where
+    CartesianProductGeneratorIteratorImpl<T, V>: Construct<T, U>,
+{
+    #[inline(always)]
+    unsafe fn begin(&self) -> Ptr<ParamIteratorInterface<T>> { CartesianProductGenerator::<T, U>::begin::<V>(self) }
+}
+
+impl<T: Copy, U: Copy, V: Copy> End<T, V> for CartesianProductGenerator<T, U>
+where
+    CartesianProductGeneratorIteratorImpl<T, V>: Construct<T, U>,
+{
+    #[inline(always)]
+    unsafe fn end(&self) -> Ptr<ParamIteratorInterface<T>> { CartesianProductGenerator::<T, U>::end::<V>(self) }
+}
 
 #[cfg(feature = "unittests")]
 pub type CartesianProductGeneratorIteratorImplBoolBool =
@@ -3549,6 +3410,23 @@ pub type CartesianProductGeneratorIteratorImplSharedFlag = CartesianProductGener
     TupleValueTypeSharedFlagSharedFlagTag,
     TupleParamIterator<ParamIterator<ValueType>, ParamIterator<SharedFlag>>,
 >;
+
+#[cfg(feature = "unittests")]
+rt::forward!(CartesianProductGeneratorIteratorImplBoolBool as NewCopyUsize: new_copy(other: Ptr<CartesianProductGeneratorIteratorImplBoolBool>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(CartesianProductGeneratorIteratorImplTestCaseData as NewCopyUsize: new_copy(other: Ptr<CartesianProductGeneratorIteratorImplTestCaseData>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(CartesianProductGeneratorIteratorImplMachineRepresentation as NewCopyUsize: new_copy(other: Ptr<CartesianProductGeneratorIteratorImplMachineRepresentation>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(CartesianProductGeneratorIteratorImplMachineType as NewCopyUsize: new_copy(other: Ptr<CartesianProductGeneratorIteratorImplMachineType>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(CartesianProductGeneratorIteratorImplWriteBarrierKind as NewCopyUsize: new_copy(other: Ptr<CartesianProductGeneratorIteratorImplWriteBarrierKind>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(CartesianProductGeneratorIteratorImplI32 as NewCopyUsize: new_copy(other: Ptr<CartesianProductGeneratorIteratorImplI32>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(CartesianProductGeneratorIteratorImplBoolValueType as NewCopyUsize: new_copy(other: Ptr<CartesianProductGeneratorIteratorImplBoolValueType>) -> Self = Self::new_copy);
+#[cfg(feature = "unittests")]
+rt::forward!(CartesianProductGeneratorIteratorImplSharedFlag as NewCopyUsize: new_copy(other: Ptr<CartesianProductGeneratorIteratorImplSharedFlag>) -> Self = Self::new_copy);
 
 #[cfg(feature = "unittests")]
 pub type IteratorImplVtableBoolBool = CartesianProductGeneratorIteratorImplVtable<
@@ -3597,87 +3475,184 @@ pub type IteratorImplVtableSharedFlag = CartesianProductGeneratorIteratorImplVta
 >;
 
 #[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorIteratorImplBoolBool as BaseGenerator_2<TupleBoolBool>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<TupleBoolBool> = Self::base_generator);
+rt::forward!(CartesianProductGeneratorIteratorImplBoolBool as Construct<TupleBoolBool, TupleParamGeneratorParamGenerator<ParamGenerator<bool>, ParamGenerator<bool>>>: construct(&self, base: Ptr<ParamGeneratorInterface<TupleBoolBool>>, generators: Ptr<TupleParamGeneratorParamGenerator<ParamGenerator<bool>, ParamGenerator<bool>>>, is_end: bool) = Self::construct);
 #[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorIteratorImplMachineRepresentation as BaseGenerator_2<TupleMachineRepresentationMachineRepresentation>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<TupleMachineRepresentationMachineRepresentation> = Self::base_generator);
+rt::forward!(CartesianProductGeneratorIteratorImplTestCaseData as Construct<TupleI32TestCaseData, TupleParamGeneratorParamGenerator<ParamGenerator<i32>, ParamGenerator<TestCaseData>>>: construct(&self, base: Ptr<ParamGeneratorInterface<TupleI32TestCaseData>>, generators: Ptr<TupleParamGeneratorParamGenerator<ParamGenerator<i32>, ParamGenerator<TestCaseData>>>, is_end: bool) = Self::construct);
 #[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorIteratorImplMachineType as BaseGenerator_2<TupleMachineRepresentationMachineType>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<TupleMachineRepresentationMachineType> = Self::base_generator);
+rt::forward!(CartesianProductGeneratorIteratorImplMachineRepresentation as Construct<TupleMachineRepresentationMachineRepresentation, TupleParamGeneratorParamGenerator<ParamGenerator<MachineRepresentation>, ParamGenerator<TupleMachineRepresentationWriteBarrierKind>>>: construct(&self, base: Ptr<ParamGeneratorInterface<TupleMachineRepresentationMachineRepresentation>>, generators: Ptr<TupleParamGeneratorParamGenerator<ParamGenerator<MachineRepresentation>, ParamGenerator<TupleMachineRepresentationWriteBarrierKind>>>, is_end: bool) = Self::construct);
 #[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorIteratorImplWriteBarrierKind as BaseGenerator_2<TupleMachineRepresentationWriteBarrierKind>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<TupleMachineRepresentationWriteBarrierKind> = Self::base_generator);
+rt::forward!(CartesianProductGeneratorIteratorImplMachineType as Construct<TupleMachineRepresentationMachineType, TupleParamGeneratorParamGenerator<ParamGenerator<MachineRepresentation>, ParamGenerator<MachineType>>>: construct(&self, base: Ptr<ParamGeneratorInterface<TupleMachineRepresentationMachineType>>, generators: Ptr<TupleParamGeneratorParamGenerator<ParamGenerator<MachineRepresentation>, ParamGenerator<MachineType>>>, is_end: bool) = Self::construct);
 #[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorIteratorImplSharedFlag as BaseGenerator_2<TupleValueTypeSharedFlagSharedFlagTag>: base_generator(this: *const Self) -> *const ParamGeneratorInterface<TupleValueTypeSharedFlagSharedFlagTag> = Self::base_generator);
+rt::forward!(CartesianProductGeneratorIteratorImplWriteBarrierKind as Construct<TupleMachineRepresentationWriteBarrierKind, TupleParamGeneratorParamGenerator<ParamGenerator<MachineRepresentation>, ParamGenerator<WriteBarrierKind>>>: construct(&self, base: Ptr<ParamGeneratorInterface<TupleMachineRepresentationWriteBarrierKind>>, generators: Ptr<TupleParamGeneratorParamGenerator<ParamGenerator<MachineRepresentation>, ParamGenerator<WriteBarrierKind>>>, is_end: bool) = Self::construct);
+#[cfg(feature = "unittests")]
+rt::forward!(CartesianProductGeneratorIteratorImplI32 as Construct<TupleParameterType, TupleParamGeneratorParamGenerator<ParamGenerator<ParameterType>, ParamGenerator<i32>>>: construct(&self, base: Ptr<ParamGeneratorInterface<TupleParameterType>>, generators: Ptr<TupleParamGeneratorParamGenerator<ParamGenerator<ParameterType>, ParamGenerator<i32>>>, is_end: bool) = Self::construct);
+#[cfg(feature = "unittests")]
+rt::forward!(CartesianProductGeneratorIteratorImplBoolValueType as Construct<tuple<ValueType, bool, SharedFlag>, TupleValueTypeParamGenerator>: construct(&self, base: Ptr<ParamGeneratorInterface<tuple<ValueType, bool, SharedFlag>>>, generators: Ptr<TupleValueTypeParamGenerator>, is_end: bool) = Self::construct);
+#[cfg(feature = "unittests")]
+rt::forward!(CartesianProductGeneratorIteratorImplSharedFlag as Construct<TupleValueTypeSharedFlagSharedFlagTag, TupleParamGeneratorParamGenerator<ParamGenerator<ValueType>, ParamGenerator<SharedFlag>>>: construct(&self, base: Ptr<ParamGeneratorInterface<TupleValueTypeSharedFlagSharedFlagTag>>, generators: Ptr<TupleParamGeneratorParamGenerator<ParamGenerator<ValueType>, ParamGenerator<SharedFlag>>>, is_end: bool) = Self::construct);
+
+pub trait AdvanceIfEnd<const THIS_I: usize, const N: bool, T, U>: Sized {
+    unsafe fn advance_if_end(&self);
+}
+
+pub trait ComputeCurrentValue<T>: Sized {
+    unsafe fn compute_current_value(&self);
+}
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, T0: Copy, T1: Copy, U: Copy, V: Copy, W: Copy, X: Copy> Advance<U, V, W, X>
+impl<T: Copy, T0: Copy, T1: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy> Advance<U, V, W, X, Y>
     for CartesianProductGeneratorIteratorImpl<T, TupleParamIterator<ParamIterator<T0>, ParamIterator<T1>>>
 where
-    __allocation_guard<allocator<__shared_ptr_emplace<T>>, __shared_ptr_emplace<T>>: rt::Destroy,
-    U: Equals<T1, V, W, (), ()> + Clone_<T1> + Current<T1> + Advance<W, (), (), V>,
-    ValuesInIteratorRangeGeneratorIterator<T0, X>:
-        Equals<T0, (), (), (), ()> + Clone_<T0> + Current<T0> + Advance<(), (), (), ()>,
-    __shared_ptr_emplace<T>: ConstructWithWasmWrapperHandle<T, T0, T1, *const T0, *const T1>,
+    Self: AdvanceIfEnd<1, false, U, V> + ComputeCurrentValue<V>,
+    W: Advance<X, Y, Y, (), ()>,
 {
     #[inline(always)]
-    unsafe fn advance(this: *mut Self) {
+    unsafe fn advance(&self) {
         CartesianProductGeneratorIteratorImpl::<T, TupleParamIterator<ParamIterator<T0>, ParamIterator<T1>>>::advance::<
             U,
             V,
             W,
             X,
-        >(this)
+            Y,
+        >(self)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorIteratorImplBoolValueType as Advance<(), (), (), ()>: advance(this: *mut Self) = Self::advance);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorIteratorImplWriteBarrierKind as Clone_<TupleMachineRepresentationWriteBarrierKind>: clone(this: *const Self) -> *mut ParamIteratorInterface<TupleMachineRepresentationWriteBarrierKind> = Self::clone);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorIteratorImplBoolBool as Current<TupleBoolBool>: current(this: *const Self) -> *const TupleBoolBool = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorIteratorImplTestCaseData as Current<TupleI32TestCaseData>: current(this: *const Self) -> *const TupleI32TestCaseData = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorIteratorImplMachineRepresentation as Current<TupleMachineRepresentationMachineRepresentation>: current(this: *const Self) -> *const TupleMachineRepresentationMachineRepresentation = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorIteratorImplMachineType as Current<TupleMachineRepresentationMachineType>: current(this: *const Self) -> *const TupleMachineRepresentationMachineType = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorIteratorImplWriteBarrierKind as Current<TupleMachineRepresentationWriteBarrierKind>: current(this: *const Self) -> *const TupleMachineRepresentationWriteBarrierKind = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorIteratorImplI32 as Current<TupleParameterType>: current(this: *const Self) -> *const TupleParameterType = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorIteratorImplBoolValueType as Current<tuple<ValueType, bool, SharedFlag>>: current(this: *const Self) -> *const tuple<ValueType, bool, SharedFlag> = Self::current);
-#[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorIteratorImplSharedFlag as Current<TupleValueTypeSharedFlagSharedFlagTag>: current(this: *const Self) -> *const TupleValueTypeSharedFlagSharedFlagTag = Self::current);
+rt::forward!(CartesianProductGeneratorIteratorImplBoolValueType as Advance<(), (), (), (), ()>: advance(&self) = Self::advance);
 
-pub trait BaseGenerator_2<T>: Sized {
-    unsafe fn base_generator(this: *const Self) -> *const ParamGeneratorInterface<T>;
+pub trait NewCopyUsize: Sized {
+    unsafe fn new_copy(other: Ptr<Self>) -> Self;
 }
 
-#[cfg(feature = "unittests")]
-impl<T: Copy, T0: Copy, T1: Copy, U: Copy, V: Copy, W: Copy, X: Copy> Equals<T, U, V, W, X>
-    for CartesianProductGeneratorIteratorImpl<T, TupleParamIterator<ParamIterator<T0>, ParamIterator<T1>>>
+impl<T: Copy, U: Copy> Clone_<T> for CartesianProductGeneratorIteratorImpl<T, U>
 where
-    Self: BaseGenerator_2<T>,
-    ValuesInIteratorRangeGeneratorIterator<T0, U>: Equals<T0, (), (), (), ()>,
-    V: Equals<T1, W, X, (), ()>,
+    Self: NewCopyUsize,
 {
     #[inline(always)]
-    unsafe fn equals(this: *const Self, other: *const ParamIteratorInterface<T>) -> bool {
-        CartesianProductGeneratorIteratorImpl::<T, TupleParamIterator<ParamIterator<T0>, ParamIterator<T1>>>::equals::<
-            U,
-            V,
-            W,
-            X,
-        >(this, other)
+    unsafe fn clone(&self) -> Ptr<ParamIteratorInterface<T>> {
+        CartesianProductGeneratorIteratorImpl::<T, U>::clone(self)
+    }
+}
+
+impl<T: Copy, U: Copy> Current<T> for CartesianProductGeneratorIteratorImpl<T, U> {
+    #[inline(always)]
+    unsafe fn current(&self) -> Ptr<T> { CartesianProductGeneratorIteratorImpl::<T, U>::current(self) }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, T0: Copy, T1: Copy> Equals<T>
+    for CartesianProductGeneratorIteratorImpl<T, TupleParamIterator<ParamIterator<T0>, ParamIterator<T1>>>
+where
+    ParamIterator<T0>: Eq,
+    ParamIterator<T1>: Eq,
+{
+    #[inline(always)]
+    unsafe fn equals(&self, other: Ptr<ParamIteratorInterface<T>>) -> bool {
+        CartesianProductGeneratorIteratorImpl::<T, TupleParamIterator<ParamIterator<T0>, ParamIterator<T1>>>::equals(
+            self, other,
+        )
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(CartesianProductGeneratorIteratorImplBoolValueType as Equals<tuple<ValueType, bool, SharedFlag>, (), (), (), ()>: equals(this: *const Self, other: *const ParamIteratorInterface<tuple<ValueType, bool, SharedFlag>>) -> bool = Self::equals);
+rt::forward!(CartesianProductGeneratorIteratorImplBoolValueType as Equals<tuple<ValueType, bool, SharedFlag>>: equals(&self, other: Ptr<ParamIteratorInterface<tuple<ValueType, bool, SharedFlag>>>) -> bool = Self::equals);
 
 pub trait Get<T, const IP: usize>: Sized {
-    unsafe fn get(__t: Self) -> *mut ParamIterator<T>;
+    unsafe fn get(__t: Self) -> Ptr<ParamIterator<T>>;
 }
+
+#[cfg(feature = "unittests")]
+impl<const N: usize, const M: bool> AdvanceIfEnd<N, M, (), ()> for CartesianProductGeneratorIteratorImplBoolBool
+where
+    Ptr<TupleParamIterator<ParamIterator<bool>, ParamIterator<bool>>>: Get<bool, N>,
+{
+    #[inline(always)]
+    unsafe fn advance_if_end(&self) {
+        CartesianProductGeneratorIteratorImplBoolBool::advance_if_end::<
+            N,
+            bool,
+            M,
+            ValuesInIteratorRangeGeneratorIterator<bool, __bit_iterator<VectorBool, true>>,
+            __bit_iterator<VectorBool, true>,
+        >(self)
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<const N: usize, T: Copy, U: Copy, V: Copy, const M: bool, W: Copy> AdvanceIfEnd<N, M, V, W>
+    for CartesianProductGeneratorIteratorImpl<
+        T,
+        TupleParamIterator<ParamIterator<MachineRepresentation>, ParamIterator<U>>,
+    >
+where
+    Ptr<TupleParamIterator<ParamIterator<MachineRepresentation>, ParamIterator<U>>>: Get<V, N>,
+    ParamIterator<V>: Eq,
+    W: Clone_<V>,
+{
+    #[inline(always)]
+    unsafe fn advance_if_end(&self) {
+        CartesianProductGeneratorIteratorImpl::<
+            T,
+            TupleParamIterator<ParamIterator<MachineRepresentation>, ParamIterator<U>>,
+        >::advance_if_end::<N, V, M, W, __wrap_iter<Ptr<MachineRepresentation>>>(self)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(CartesianProductGeneratorIteratorImplI32 as AdvanceIfEnd<0, false, (), ()>: advance_if_end(&self) = Self::advance_if_end::<0, ParameterType, true, ValuesInIteratorRangeGeneratorIterator<ParameterType>, __wrap_iter<Ptr<ParameterType>>>);
+
+#[cfg(feature = "unittests")]
+impl<const N: usize, T: Copy, const M: bool> AdvanceIfEnd<N, M, T, ()>
+    for CartesianProductGeneratorIteratorImplSharedFlag
+where
+    Ptr<TupleParamIterator<ParamIterator<ValueType>, ParamIterator<SharedFlag>>>: Get<T, N>,
+    ParamIterator<T>: Eq,
+    ValuesInIteratorRangeGeneratorIterator<T>: NewCopy,
+{
+    #[inline(always)]
+    unsafe fn advance_if_end(&self) {
+        CartesianProductGeneratorIteratorImplSharedFlag::advance_if_end::<
+            N,
+            T,
+            M,
+            ValuesInIteratorRangeGeneratorIterator<T>,
+            __wrap_iter<Ptr<ValueType>>,
+        >(self)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(CartesianProductGeneratorIteratorImplTestCaseData as AdvanceIfEnd<1, false, (), ()>: advance_if_end(&self) = Self::advance_if_end_1);
+#[cfg(feature = "unittests")]
+rt::forward!(CartesianProductGeneratorIteratorImplBoolBool as ComputeCurrentValue<()>: compute_current_value(&self) = Self::compute_current_value::<__bit_iterator<VectorBool, true>, ValuesInIteratorRangeGeneratorIterator<bool, __bit_iterator<VectorBool, true>>>);
+
+#[cfg(feature = "unittests")]
+impl<T: Copy, U: Copy, V: Copy> ComputeCurrentValue<V>
+    for CartesianProductGeneratorIteratorImpl<
+        T,
+        TupleParamIterator<ParamIterator<MachineRepresentation>, ParamIterator<U>>,
+    >
+where
+    __allocation_guard<allocator<__shared_ptr_emplace<T>>, __shared_ptr_emplace<T>>: rt::Destroy,
+    ParamIterator<U>: Eq,
+    V: Current<U>,
+    __shared_ptr_emplace<T>:
+        ConstructWithValueWasmWrapperHandle<T, MachineRepresentation, U, Ptr<MachineRepresentation>, Ptr<U>>,
+{
+    #[inline(always)]
+    unsafe fn compute_current_value(&self) {
+        CartesianProductGeneratorIteratorImpl::<
+            T,
+            TupleParamIterator<ParamIterator<MachineRepresentation>, ParamIterator<U>>,
+        >::compute_current_value::<__wrap_iter<Ptr<MachineRepresentation>>, V>(self)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(CartesianProductGeneratorIteratorImplSharedFlag as ComputeCurrentValue<()>: compute_current_value(&self) = Self::compute_current_value::<__wrap_iter<Ptr<ValueType>>, ValuesInIteratorRangeGeneratorIterator<SharedFlag>>);
+#[cfg(feature = "unittests")]
+rt::forward!(CartesianProductGeneratorIteratorImplTestCaseData as ComputeCurrentValue<()>: compute_current_value(&self) = Self::compute_current_value_i32);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3690,19 +3665,11 @@ pub type CartesianProductHolderBool =
 
 impl<T: Copy> CartesianProductHolder<T> {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self
     where
         T: NewMove,
     {
-        Self { generators: <T as NewMove>::new_move(&raw mut (*other).generators) }
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self)
-    where
-        T: Destroy,
-    {
-        <T as Destroy>::destroy(&raw mut (*this).generators);
+        Self { generators: <T as NewMove>::new_move(other.generators.p()) }
     }
 
     #[inline]
@@ -3715,45 +3682,56 @@ impl<T: Copy> CartesianProductHolder<T> {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn to_param_generator<T0: Copy, T1: Copy, U: Copy>(ret: *mut ParamGenerator<U>, this: *const Self)
+    pub unsafe fn to_param_generator<T0: Copy, T1: Copy, U: Copy>(&self, ret: Ptr<ParamGenerator<U>>)
     where
         unique_ptr<ParamGeneratorInterface<U>, default_delete<ParamGeneratorInterface<U>>>: rt::Destroy,
         __shared_ptr_pointer<
-            *mut ParamGeneratorInterface<U>,
+            Ptr<ParamGeneratorInterface<U>>,
             shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<U>, ParamGeneratorInterface<U>>,
             allocator<ParamGeneratorInterface<U>>,
-        >: NewWithU8<ParamGeneratorInterface<U>>,
+        >: NewWithCardinalityInterface<
+                ParamGeneratorInterface<U>,
+                shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<U>, ParamGeneratorInterface<U>>,
+            >,
         CartesianProductGenerator<U, TupleParamGeneratorParamGenerator<ParamGenerator<T0>, ParamGenerator<T1>>>:
             NewWithValue<T0, T1>,
-        __tuple_impl<ParamGenerator<T0>, ParamGenerator<T1>>: NewWithFromTuple<T, *const T>,
+        __tuple_impl<ParamGenerator<T0>, ParamGenerator<T1>>: NewWithFromTuple<T, Ptr<T>>,
     {
-        *ret =
-            {
-                ParamGenerator::<U>::new(rt::new_at(
+        *ret.m() = {
+            ParamGenerator::<U>::new(
+                rt::new_at(
                     rt::operator_new(size_of::<
                         CartesianProductGenerator<
                             U,
                             TupleParamGeneratorParamGenerator<ParamGenerator<T0>, ParamGenerator<T1>>,
                         >,
                     >())
-                        as *mut CartesianProductGenerator<
-                            U,
-                            TupleParamGeneratorParamGenerator<ParamGenerator<T0>, ParamGenerator<T1>>,
-                        >,
+                    .cast::<CartesianProductGenerator<
+                        U,
+                        TupleParamGeneratorParamGenerator<ParamGenerator<T0>, ParamGenerator<T1>>,
+                    >>(),
                     <CartesianProductGenerator<
                         U,
                         TupleParamGeneratorParamGenerator<ParamGenerator<T0>, ParamGenerator<T1>>,
-                    > as NewWithValue<T0, T1>>::new(
-                        &rt::scoped(
+                    > as NewWithValue<T0, T1>>::new(Ptr::to(
+                        &mut rt::scoped(
                             TupleParamGeneratorParamGenerator::<ParamGenerator<T0>, ParamGenerator<T1>>::new::<T>(
-                                &raw const (*this).generators,
+                                self.generators.p(),
                             ),
                         )
                         .0,
-                    ),
-                ) as *mut ParamGeneratorInterface<U>)
-            };
+                    )),
+                )
+                .cast(),
+            )
+        };
     }
+}
+
+impl<T: Copy, U: Copy> CartesianProductHolder<TupleParamGeneratorParamGenerator<ParamGenerator<T>, ParamGenerator<U>>> {
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn destroy(&self) { self.generators.destroy(); }
 }
 
 pub type CartesianProductHolderMachineRepresentation = CartesianProductHolder<
@@ -3764,38 +3742,40 @@ pub type CartesianProductHolderMachineRepresentation = CartesianProductHolder<
 pub type CartesianProductHolderParameterType =
     CartesianProductHolder<TupleParamGeneratorParamGenerator<ParamGenerator<ParameterType>, ParamGenerator<i32>>>;
 
-pub trait Destroy: Sized {
-    unsafe fn destroy(this: *mut Self);
-}
-
 pub trait NewMove: Sized {
-    unsafe fn new_move(other: *mut Self) -> Self;
+    unsafe fn new_move(other: Ptr<Self>) -> Self;
 }
 
-impl<T: Copy> NewWithZone<*mut CartesianProductHolder<T>, (), false, (), (), false> for CartesianProductHolder<T>
+impl<T: Copy> NewWithZone<Ptr<CartesianProductHolder<T>>, false, (), (), (), false> for CartesianProductHolder<T>
 where
     T: NewMove,
 {
     #[inline(always)]
-    unsafe fn new(other: *mut Self) -> Self { CartesianProductHolder::<T>::new_move(other) }
-}
-
-impl<T: Copy> Dtor<(), (), (), 0, 0, 0> for CartesianProductHolder<T>
-where
-    T: Destroy,
-{
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { CartesianProductHolder::<T>::destroy(this) }
+    unsafe fn new(other: Ptr<CartesianProductHolder<T>>) -> Self { CartesianProductHolder::<T>::new_move(other) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind> as NewWithZone<*const CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
+impl<T: Copy, U: Copy> Destroy_4
+    for CartesianProductHolder<TupleParamGeneratorParamGenerator<ParamGenerator<T>, ParamGenerator<U>>>
+{
+    #[inline(always)]
+    unsafe fn destroy(&self) {
+        CartesianProductHolder::<TupleParamGeneratorParamGenerator<ParamGenerator<T>, ParamGenerator<U>>>::destroy(self)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(CartesianProductHolder<TupleMachineRepresentationParamGeneratorMachineRepresentation> as Destroy_4: destroy(&self) = Self::destroy);
+#[cfg(feature = "unittests")]
+rt::forward!(CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind> as Destroy_4: destroy(&self) = Self::destroy);
+#[cfg(feature = "unittests")]
+rt::forward!(CartesianProductHolder<TupleI32ValueArray> as Destroy_4: destroy(&self) = Self::destroy);
 
 impl<T: Copy> CartesianProductHolder<tuple<ValueArray<T>, ValueArray<FlatTuple<bool>>, ValueArray<FlatTuple<bool>>>> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn new_independent_value_type(
-        g: *const ValueArray<T>,
+        g: Ptr<ValueArray<T>>,
         g_2: ValueArray<FlatTuple<bool>>,
         g_3: ValueArray<FlatTuple<bool>>,
     ) -> Self {
@@ -3804,23 +3784,22 @@ impl<T: Copy> CartesianProductHolder<tuple<ValueArray<T>, ValueArray<FlatTuple<b
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn to_param_generator_value_type(
-        ret: *mut ParamGenerator<tuple<ValueType, bool, SharedFlag>>,
-        this: *const Self,
-    ) where
+    pub unsafe fn to_param_generator_value_type(&self, ret: Ptr<ParamGenerator<tuple<ValueType, bool, SharedFlag>>>)
+    where
         ValueArray<T>: ToParamGenerator<ValueType, ()>,
     {
-        *ret = {
-            ParamGenerator::new(rt::new_at(
-                rt::operator_new(size_of::<CartesianProductGeneratorBoolValueType>())
-                    as *mut CartesianProductGeneratorBoolValueType,
-                CartesianProductGeneratorBoolValueType::new(
-                    &rt::scoped(TupleValueTypeParamGenerator::from_independent_value_type(
-                        &raw const (*this).generators,
-                    ))
-                    .0,
-                ),
-            ) as *mut ParamGeneratorInterface<tuple<ValueType, bool, SharedFlag>>)
+        *ret.m() = {
+            ParamGenerator::<tuple<ValueType, bool, SharedFlag>>::new(
+                rt::new_at(
+                    rt::operator_new(size_of::<CartesianProductGeneratorBoolValueType>())
+                        .cast::<CartesianProductGeneratorBoolValueType>(),
+                    CartesianProductGeneratorBoolValueType::new(Ptr::to(
+                        &mut rt::scoped(TupleValueTypeParamGenerator::from_independent_value_type(self.generators.p()))
+                            .0,
+                    )),
+                )
+                .cast(),
+            )
         };
     }
 }
@@ -3829,18 +3808,21 @@ impl<T0: Copy, T1: Copy>
     CartesianProductHolder<TupleParamGeneratorParamGenerator<ParamGenerator<T0>, ParamGenerator<T1>>>
 {
     #[inline]
-    pub unsafe fn to_param_generator_2<T: Copy>(ret: *mut ParamGenerator<T>, this: *const Self)
+    pub unsafe fn to_param_generator_2<T: Copy>(&self, ret: Ptr<ParamGenerator<T>>)
     where
         unique_ptr<ParamGeneratorInterface<T>, default_delete<ParamGeneratorInterface<T>>>: rt::Destroy,
         __shared_ptr_pointer<
-            *mut ParamGeneratorInterface<T>,
+            Ptr<ParamGeneratorInterface<T>>,
             shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
             allocator<ParamGeneratorInterface<T>>,
-        >: NewWithU8<ParamGeneratorInterface<T>>,
+        >: NewWithCardinalityInterface<
+                ParamGeneratorInterface<T>,
+                shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
+            >,
         CartesianProductGenerator<T, TupleParamGeneratorParamGenerator<ParamGenerator<T0>, ParamGenerator<T1>>>:
             NewWithValueBool<T0, T1>,
     {
-        *ret =
+        *ret.m() =
             ParamGenerator::<T>::new(
                 rt::new_at(
                     rt::operator_new(size_of::<
@@ -3849,25 +3831,18 @@ impl<T0: Copy, T1: Copy>
                             TupleParamGeneratorParamGenerator<ParamGenerator<T0>, ParamGenerator<T1>>,
                         >,
                     >())
-                        as *mut CartesianProductGenerator<
-                            T,
-                            TupleParamGeneratorParamGenerator<ParamGenerator<T0>, ParamGenerator<T1>>,
-                        >,
+                    .cast::<CartesianProductGenerator<
+                        T,
+                        TupleParamGeneratorParamGenerator<ParamGenerator<T0>, ParamGenerator<T1>>,
+                    >>(),
                     <CartesianProductGenerator<
                         T,
                         TupleParamGeneratorParamGenerator<ParamGenerator<T0>, ParamGenerator<T1>>,
-                    > as NewWithValueBool<T0, T1>>::new(&raw const (*this).generators),
-                ) as *mut ParamGeneratorInterface<T>,
+                    > as NewWithValueBool<T0, T1>>::new(self.generators.p()),
+                )
+                .cast(),
             );
     }
-}
-
-impl<T: Copy> rt::Destroy for CartesianProductHolder<T>
-where
-    T: Destroy,
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut CartesianProductHolder<T>) { CartesianProductHolder::<T>::destroy(this) }
 }
 
 pub trait NewWithValueAndValue<T, U>: Sized {
@@ -3875,9 +3850,9 @@ pub trait NewWithValueAndValue<T, U>: Sized {
 }
 
 pub trait NewWithValueBool<T0, T1>: Sized {
-    unsafe fn new(g: *const TupleParamGeneratorParamGenerator<ParamGenerator<T0>, ParamGenerator<T1>>) -> Self;
+    unsafe fn new(g: Ptr<TupleParamGeneratorParamGenerator<ParamGenerator<T0>, ParamGenerator<T1>>>) -> Self;
 }
 
 pub trait NewWithValue<T0, T1>: Sized {
-    unsafe fn new(g: *const TupleParamGeneratorParamGenerator<ParamGenerator<T0>, ParamGenerator<T1>>) -> Self;
+    unsafe fn new(g: Ptr<TupleParamGeneratorParamGenerator<ParamGenerator<T0>, ParamGenerator<T1>>>) -> Self;
 }

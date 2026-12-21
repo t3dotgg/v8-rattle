@@ -7,7 +7,7 @@
 use std::marker::PhantomData;
 use crate::include::v8_maybe;
 use crate::include::v8_internal::{HEAP_OBJECT_TAG, Internals, NULL_ADDRESS, SMI_TAG_SIZE, WEAK_HEAP_OBJECT_TAG};
-use crate::src::api::api;
+use crate::src::base::small_vector;
 use crate::src::common::globals::HeapObjectReferenceType;
 use crate::src::objects::casting;
 use crate::src::objects::api_callbacks::InterceptorInfo;
@@ -49,6 +49,7 @@ use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::union::{
     HeapObjectReference, MaybeObject, Union, Union3, Union4, UnionStringMap, UnionTransitionArray,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 /// Weak<T> represents a reference to T that is weak.
 ///
@@ -95,6 +96,8 @@ pub struct TaggedObject {
     pub base: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
 }
 
+rt::derives!(TaggedObject, base: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>);
+
 impl TaggedObject {
     /// Allow Tagged<Object> to be created from any address.
     #[inline(always)]
@@ -111,8 +114,8 @@ impl TaggedObject {
     /// TODO(leszeks): Consider making this an explicit conversion.
     /// NOLINTNEXTLINE
     #[inline(always)]
-    pub unsafe fn from_heap_object(ptr: *const HeapObject) -> Self {
-        Self::with_usize((ptr as usize).wrapping_add(HEAP_OBJECT_TAG as usize))
+    pub unsafe fn from_heap_object(ptr: Ptr<HeapObject>) -> Self {
+        Self::with_usize((ptr.raw() as usize).wrapping_add(HEAP_OBJECT_TAG as usize))
     }
 
     /// Implicit conversion for subclasses -- all classes are subclasses of Object,
@@ -124,12 +127,9 @@ impl TaggedObject {
     }
 
     #[inline(always)]
-    pub unsafe fn assign(
-        this: *mut Self,
-        other: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
-    ) -> *mut Self {
-        *this = Self::from_tagged_impl(other);
-        this
+    pub unsafe fn assign(&self, other: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>) -> Ptr<Self> {
+        *self.m() = Self::from_tagged_impl(other);
+        self.p()
     }
 }
 
@@ -144,6 +144,8 @@ pub struct TaggedSmi {
     pub base: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
 }
 
+rt::derives!(TaggedSmi, base: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>);
+
 impl TaggedSmi {
     #[inline(always)]
     pub unsafe fn new() -> Self {
@@ -154,7 +156,7 @@ impl TaggedSmi {
     pub unsafe fn with_ptr(ptr: usize) -> Self { Self { base: TaggedImpl::with_ptr(ptr) } }
 
     #[inline(always)]
-    pub unsafe fn value(self) -> i32 { Internals::smi_value(self.base.ptr()) }
+    pub unsafe fn value(self) -> i32 { Internals::smi_value(self.ptr()) }
 }
 
 rt::forward!(TaggedSmi as v8_maybe::New: new() -> Self = Self::new);
@@ -169,6 +171,8 @@ pub struct TaggedTaggedIndex {
     pub base: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>,
 }
 
+rt::derives!(TaggedTaggedIndex, base: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>);
+
 impl TaggedTaggedIndex {
     #[inline(always)]
     pub unsafe fn new(ptr: usize) -> Self { Self { base: TaggedImpl::with_ptr(ptr) } }
@@ -177,7 +181,7 @@ impl TaggedTaggedIndex {
     #[inline(always)]
     pub unsafe fn value(self) -> isize {
         // Truncate and shift down (requires >> to be sign extending).
-        self.base.ptr() as isize >> SMI_TAG_SIZE
+        self.ptr() as isize >> SMI_TAG_SIZE
     }
 }
 
@@ -203,8 +207,8 @@ impl TaggedHeapObject {
     /// TODO(leszeks): Consider making this an explicit conversion.
     /// NOLINTNEXTLINE
     #[inline(always)]
-    pub unsafe fn from_heap_object(ptr: *const HeapObject) -> Self {
-        Self::with_ptr((ptr as usize).wrapping_add(HEAP_OBJECT_TAG as usize))
+    pub unsafe fn from_heap_object(ptr: Ptr<HeapObject>) -> Self {
+        Self::with_ptr((ptr.raw() as usize).wrapping_add(HEAP_OBJECT_TAG as usize))
     }
 
     #[inline(always)]
@@ -221,8 +225,10 @@ impl TaggedHeapObject {
     pub unsafe fn with_ptr(ptr: usize) -> Self { Self { base: TaggedImpl::with_ptr(ptr) } }
 }
 
+rt::leads!(TaggedHeapObject => HeapObject, |this| this.arrow());
+
 rt::forward!(TaggedHeapObject as v8_maybe::New: new() -> Self = Self::new);
-rt::forward!(TaggedHeapObject as NewAbstractCode<HeapObject>: new(ptr: *const HeapObject) -> Self = Self::from_heap_object);
+rt::forward!(TaggedHeapObject as NewAbstractCode<HeapObject>: new(ptr: Ptr<HeapObject>) -> Self = Self::from_heap_object);
 rt::forward!(TaggedHeapObject as casting::New<usize>: new(ptr: usize) -> Self = Self::with_ptr);
 
 /// Specialization for Weak<HeapObject>, to group together functions shared
@@ -233,12 +239,12 @@ pub struct TaggedHeapObjectWeak {
     pub base: TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>,
 }
 
+rt::derives!(TaggedHeapObjectWeak, base: TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>);
+
 impl TaggedHeapObjectWeak {
     /// Implicit conversion for subclasses.
     #[inline(always)]
-    pub unsafe fn new<T: Copy>(other: TaggedWeak<Weak<T>>) -> Self {
-        Self { base: TaggedImpl::with_ptr(other.base.base.ptr()) }
-    }
+    pub unsafe fn new<T: Copy>(other: TaggedWeak<Weak<T>>) -> Self { Self { base: TaggedImpl::with_ptr(other.ptr()) } }
 
     #[inline(always)]
     pub unsafe fn is_smi(self) -> bool { false }
@@ -248,9 +254,9 @@ impl TaggedHeapObjectWeak {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(TaggedHeapObjectWeak as api::New<TaggedClearedWeakValue, ClearedWeakValue>: new(other: TaggedClearedWeakValue) -> Self = Self::from_cleared_weak_value);
+rt::forward!(TaggedHeapObjectWeak as small_vector::New<TaggedClearedWeakValue, ClearedWeakValue>: new(other: TaggedClearedWeakValue) -> Self = Self::from_cleared_weak_value);
 
-impl<T: Copy> api::New<TaggedWeak<Weak<T>>, Weak<T>> for TaggedHeapObjectWeak {
+impl<T: Copy> small_vector::New<TaggedWeak<Weak<T>>, Weak<T>> for TaggedHeapObjectWeak {
     #[inline(always)]
     unsafe fn new(other: TaggedWeak<Weak<T>>) -> Self { TaggedHeapObjectWeak::new::<T>(other) }
 }
@@ -265,6 +271,8 @@ pub struct TaggedUnion<T, U = TaggedHeapObject> {
     pub base: U,
     pub _of: PhantomData<T>,
 }
+
+rt::derives!([T: Copy, U: Copy] TaggedUnion<T, U>, base: U);
 
 pub type TaggedUnionInterpreterData =
     TaggedUnion<Union4<BytecodeArray, InterpreterData, Code, UncompiledDataWithPreparseData>>;
@@ -342,12 +350,12 @@ impl<T: Copy, U: Copy> TaggedUnion<T, U> {
 
     /// Implicit conversion for subclasses.
     #[inline(always)]
-    pub unsafe fn assign<U_2: Copy, V: Copy>(this: *mut Self, other: V) -> *mut Self
+    pub unsafe fn assign<U_2: Copy, V: Copy>(&self, other: V) -> Ptr<Self>
     where
-        Self: api::New<V, U_2>,
+        Self: small_vector::New<V, U_2>,
     {
-        *this = <Self as api::New<V, U_2>>::new(other);
-        this
+        *self.m() = <Self as small_vector::New<V, U_2>>::new(other);
+        self.p()
     }
 
     /// Implicit conversion for subclasses.
@@ -368,7 +376,7 @@ impl<T: Copy, U: Copy> TaggedUnion<T, U> {
     }
 
     #[inline(always)]
-    pub unsafe fn from_tagged_union_2<U_2: Copy>(other: TaggedUnion<U_2>) -> Self
+    pub unsafe fn from_tagged_union<U_2: Copy>(other: TaggedUnion<U_2>) -> Self
     where
         U: casting::New<usize>,
     {
@@ -376,11 +384,11 @@ impl<T: Copy, U: Copy> TaggedUnion<T, U> {
     }
 
     #[inline(always)]
-    pub unsafe fn from_tagged_union<U_2: Copy>(other: TaggedUnion<U_2, TaggedObject>) -> Self
+    pub unsafe fn from_tagged_union_3<U_2: Copy>(other: TaggedUnion<U_2, TaggedObject>) -> Self
     where
         U: casting::New<usize>,
     {
-        Self { base: <U as casting::New<usize>>::new(other.base.base.ptr()), _of: PhantomData }
+        Self { base: <U as casting::New<usize>>::new(other.ptr()), _of: PhantomData }
     }
 
     #[inline(always)]
@@ -388,7 +396,7 @@ impl<T: Copy, U: Copy> TaggedUnion<T, U> {
     where
         U: casting::New<usize>,
     {
-        Self { base: <U as casting::New<usize>>::new(other.base.ptr()), _of: PhantomData }
+        Self { base: <U as casting::New<usize>>::new(other.ptr()), _of: PhantomData }
     }
 
     #[inline(always)]
@@ -396,7 +404,7 @@ impl<T: Copy, U: Copy> TaggedUnion<T, U> {
     where
         U: casting::New<usize>,
     {
-        Self { base: <U as casting::New<usize>>::new(other.base.ptr()), _of: PhantomData }
+        Self { base: <U as casting::New<usize>>::new(other.ptr()), _of: PhantomData }
     }
 
     #[inline(always)]
@@ -411,26 +419,26 @@ impl<T: Copy, U: Copy> TaggedUnion<T, U> {
 impl<T: Copy> TaggedUnion<T, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
     #[inline(always)]
     pub unsafe fn from_tagged_cleared_weak_value(other: TaggedClearedWeakValue) -> Self {
-        Self { base: TaggedImpl::with_ptr(other.base.ptr()), _of: PhantomData }
+        Self { base: TaggedImpl::with_ptr(other.ptr()), _of: PhantomData }
     }
 
     #[inline(always)]
     pub unsafe fn from_tagged_weak<U: Copy>(other: TaggedWeak<Weak<U>>) -> Self {
-        Self { base: TaggedImpl::with_ptr(other.base.base.ptr()), _of: PhantomData }
+        Self { base: TaggedImpl::with_ptr(other.ptr()), _of: PhantomData }
     }
 
     #[inline(always)]
-    pub unsafe fn from_tagged_union_3<U: Copy>(
+    pub unsafe fn from_tagged_union_2<U: Copy>(
         other: TaggedUnion<U, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
     ) -> Self {
-        Self { base: TaggedImpl::with_ptr(other.base.ptr()), _of: PhantomData }
+        Self { base: TaggedImpl::with_ptr(other.ptr()), _of: PhantomData }
     }
 }
 
 impl TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
     #[inline(always)]
     pub unsafe fn from_tagged_field_type(other: Tagged<FieldType, TaggedObject>) -> Self {
-        Self { base: TaggedImpl::with_ptr(other.base.base.ptr()), _of: PhantomData }
+        Self { base: TaggedImpl::with_ptr(other.base.ptr()), _of: PhantomData }
     }
 
     #[inline(always)]
@@ -440,7 +448,7 @@ impl TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 
 
     #[inline(always)]
     pub unsafe fn from_tagged_heap_object_weak(other: TaggedHeapObjectWeak) -> Self {
-        Self { base: TaggedImpl::with_ptr(other.base.ptr()), _of: PhantomData }
+        Self { base: TaggedImpl::with_ptr(other.ptr()), _of: PhantomData }
     }
 
     /// For the very specific MaybeObject case, allow the public constructor.
@@ -453,7 +461,7 @@ impl TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK
     pub unsafe fn with_other(other: TaggedHeapObject, type_: HeapObjectReferenceType) -> Self {
         Self {
             base: TaggedImpl::with_ptr(if matches!(type_, HeapObjectReferenceType::WEAK) {
-                make_weak_heap_object(other).base.ptr()
+                make_weak_heap_object(other).ptr()
             } else {
                 make_strong_heap_object(other).base.ptr()
             }),
@@ -462,7 +470,7 @@ impl TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK
     }
 }
 
-impl<U_2: Copy, T: Copy, U: Copy> api::New<Tagged<U_2>, U_2> for TaggedUnion<T, U>
+impl<U_2: Copy, T: Copy, U: Copy> small_vector::New<Tagged<U_2>, U_2> for TaggedUnion<T, U>
 where
     U: casting::New<usize>,
 {
@@ -470,7 +478,8 @@ where
     unsafe fn new(other: Tagged<U_2>) -> Self { TaggedUnion::<T, U>::from_tagged::<U_2>(other) }
 }
 
-impl<V: Copy, T: Copy, U: Copy> api::New<TaggedReadOnly<ReadOnly<V>, Tagged<V>>, ReadOnly<V>> for TaggedUnion<T, U>
+impl<V: Copy, T: Copy, U: Copy> small_vector::New<TaggedReadOnly<ReadOnly<V>, Tagged<V>>, ReadOnly<V>>
+    for TaggedUnion<T, U>
 where
     U: casting::New<usize>,
 {
@@ -480,15 +489,15 @@ where
     }
 }
 
-impl<U_2: Copy, T: Copy, U: Copy> api::New<TaggedUnion<U_2>, U_2> for TaggedUnion<T, U>
+impl<U_2: Copy, T: Copy, U: Copy> small_vector::New<TaggedUnion<U_2>, U_2> for TaggedUnion<T, U>
 where
     U: casting::New<usize>,
 {
     #[inline(always)]
-    unsafe fn new(other: TaggedUnion<U_2>) -> Self { TaggedUnion::<T, U>::from_tagged_union_2::<U_2>(other) }
+    unsafe fn new(other: TaggedUnion<U_2>) -> Self { TaggedUnion::<T, U>::from_tagged_union::<U_2>(other) }
 }
 
-impl<T: Copy> api::New<TaggedClearedWeakValue, ClearedWeakValue>
+impl<T: Copy> small_vector::New<TaggedClearedWeakValue, ClearedWeakValue>
     for TaggedUnion<T, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>
 {
     #[inline(always)]
@@ -499,7 +508,7 @@ impl<T: Copy> api::New<TaggedClearedWeakValue, ClearedWeakValue>
     }
 }
 
-impl<U: Copy, T: Copy> api::New<TaggedWeak<Weak<U>>, Weak<U>>
+impl<U: Copy, T: Copy> small_vector::New<TaggedWeak<Weak<U>>, Weak<U>>
     for TaggedUnion<T, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>
 {
     #[inline(always)]
@@ -508,7 +517,7 @@ impl<U: Copy, T: Copy> api::New<TaggedWeak<Weak<U>>, Weak<U>>
     }
 }
 
-impl<T: Copy, U: Copy> api::New<TaggedObject, Object> for TaggedUnion<T, U>
+impl<T: Copy, U: Copy> small_vector::New<TaggedObject, Object> for TaggedUnion<T, U>
 where
     U: casting::New<usize>,
 {
@@ -516,7 +525,7 @@ where
     unsafe fn new(other: TaggedObject) -> Self { TaggedUnion::<T, U>::from_tagged_object(other) }
 }
 
-impl<T: Copy, U: Copy> api::New<TaggedSmi, Smi> for TaggedUnion<T, U>
+impl<T: Copy, U: Copy> small_vector::New<TaggedSmi, Smi> for TaggedUnion<T, U>
 where
     U: casting::New<usize>,
 {
@@ -524,7 +533,7 @@ where
     unsafe fn new(other: TaggedSmi) -> Self { TaggedUnion::<T, U>::from_tagged_smi(other) }
 }
 
-rt::forward!(TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> as api::New<TaggedHeapObjectWeak, Weak<HeapObject>>: new(other: TaggedHeapObjectWeak) -> Self = Self::from_tagged_heap_object_weak);
+rt::forward!(TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> as small_vector::New<TaggedHeapObjectWeak, Weak<HeapObject>>: new(other: TaggedHeapObjectWeak) -> Self = Self::from_tagged_heap_object_weak);
 rt::forward!(TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> as casting::New<usize>: new(ptr: usize) -> Self = Self::with_ptr);
 
 impl<T: Copy> casting::New<usize> for TaggedUnion<T> {
@@ -598,21 +607,21 @@ impl<T: Copy> Tagged<T> {
     /// TODO(leszeks): Consider making this an explicit conversion.
     /// NOLINTNEXTLINE
     #[inline(always)]
-    pub unsafe fn from_ptr(ptr: *const T) -> Self {
+    pub unsafe fn from_ptr(ptr: Ptr<T>) -> Self {
         Self {
-            base: TaggedHeapObject::with_ptr((ptr as usize).wrapping_add(HEAP_OBJECT_TAG as usize)),
+            base: TaggedHeapObject::with_ptr((ptr.raw() as usize).wrapping_add(HEAP_OBJECT_TAG as usize)),
             _of: PhantomData,
         }
     }
 
     /// Implicit conversion for subclasses.
     #[inline(always)]
-    pub unsafe fn assign<U_2: Copy, U: Copy>(this: *mut Self, other: U) -> *mut Self
+    pub unsafe fn assign<U_2: Copy, U: Copy>(&self, other: U) -> Ptr<Self>
     where
-        Self: api::New<U, U_2>,
+        Self: small_vector::New<U, U_2>,
     {
-        *this = <Self as api::New<U, U_2>>::new(other);
-        this
+        *self.m() = <Self as small_vector::New<U, U_2>>::new(other);
+        self.p()
     }
 
     /// Implicit conversion for subclasses.
@@ -642,45 +651,42 @@ impl<T: Copy> Tagged<T> {
     }
 
     #[inline(always)]
-    pub unsafe fn deref(self) -> *mut T { self.to_raw_ptr() }
+    pub unsafe fn deref(self) -> Ptr<T> { self.to_raw_ptr() }
 
     #[inline(always)]
-    pub unsafe fn arrow(self) -> *mut T { self.to_raw_ptr() }
+    pub unsafe fn arrow(self) -> Ptr<T> { self.to_raw_ptr() }
 
     #[inline(always)]
-    pub unsafe fn to_raw_ptr(self) -> *mut T {
+    pub unsafe fn to_raw_ptr(self) -> Ptr<T> {
         // Check whether T is taggable on raw ptr access rather than top-level, to
         // allow forward declarations.
-        self.base.base.ptr().wrapping_sub(HEAP_OBJECT_TAG as usize) as *mut T
+        Ptr::new(self.base.base.ptr().wrapping_sub(HEAP_OBJECT_TAG as usize) as *mut T)
     }
 }
 
 impl Tagged<FixedArrayBase> {
     #[inline(always)]
-    pub unsafe fn assign_byte_array(
-        this: *mut Self,
-        other: TaggedReadOnly<ReadOnly<ByteArray>, Tagged<ByteArray>>,
-    ) -> *mut Self {
-        *this = Self::from_tagged_byte_array(other);
-        this
+    pub unsafe fn assign_byte_array(&self, other: TaggedReadOnly<ReadOnly<ByteArray>, Tagged<ByteArray>>) -> Ptr<Self> {
+        *self.m() = Self::from_tagged_byte_array(other);
+        self.p()
     }
 
     #[inline(always)]
     pub unsafe fn assign_fixed_array(
-        this: *mut Self,
+        &self,
         other: TaggedReadOnly<ReadOnly<FixedArray>, Tagged<FixedArray>>,
-    ) -> *mut Self {
-        *this = Self::from_tagged_fixed_array(other);
-        this
+    ) -> Ptr<Self> {
+        *self.m() = Self::from_tagged_fixed_array(other);
+        self.p()
     }
 
     #[inline(always)]
     pub unsafe fn assign_number_dictionary(
-        this: *mut Self,
+        &self,
         other: TaggedReadOnly<ReadOnly<NumberDictionary>, Tagged<NumberDictionary>>,
-    ) -> *mut Self {
-        *this = Self::from_tagged_number_dictionary(other);
-        this
+    ) -> Ptr<Self> {
+        *self.m() = Self::from_tagged_number_dictionary(other);
+        self.p()
     }
 
     #[inline(always)]
@@ -739,6 +745,8 @@ impl<T: Copy, U: Copy> Tagged<T, U> {
     }
 }
 
+rt::leads!([T: Copy] Tagged<T> => T, |this| this.arrow());
+
 impl<T: Copy> v8_maybe::New for Tagged<T> {
     #[inline(always)]
     unsafe fn new() -> Self { <Tagged<T>>::new() }
@@ -746,10 +754,10 @@ impl<T: Copy> v8_maybe::New for Tagged<T> {
 
 impl<T: Copy> NewAbstractCode<T> for Tagged<T> {
     #[inline(always)]
-    unsafe fn new(ptr: *const T) -> Self { <Tagged<T>>::from_ptr(ptr) }
+    unsafe fn new(ptr: Ptr<T>) -> Self { <Tagged<T>>::from_ptr(ptr) }
 }
 
-impl<T: Copy> api::New<TaggedReadOnly<ReadOnly<T>, Tagged<T>>, ReadOnly<T>> for Tagged<T> {
+impl<T: Copy> small_vector::New<TaggedReadOnly<ReadOnly<T>, Tagged<T>>, ReadOnly<T>> for Tagged<T> {
     #[inline(always)]
     unsafe fn new(other: TaggedReadOnly<ReadOnly<T>, Tagged<T>>) -> Self { <Tagged<T>>::from_tagged_read_only(other) }
 }
@@ -757,12 +765,12 @@ impl<T: Copy> api::New<TaggedReadOnly<ReadOnly<T>, Tagged<T>>, ReadOnly<T>> for 
 rt::forward!(Tagged<Boolean> as New<False, ReadOnly<False>>: new(other: TaggedReadOnly<ReadOnly<False>, Tagged<False>>) -> Self = Self::from_tagged_false);
 rt::forward!(Tagged<Boolean> as New<True, ReadOnly<True>>: new(other: TaggedReadOnly<ReadOnly<True>, Tagged<True>>) -> Self = Self::from_tagged_true);
 
-impl<U: Copy, T: Copy> api::New<Tagged<U>, U> for Tagged<T> {
+impl<U: Copy, T: Copy> small_vector::New<Tagged<U>, U> for Tagged<T> {
     #[inline(always)]
     unsafe fn new(other: Tagged<U>) -> Self { <Tagged<T>>::from_tagged::<U>(other) }
 }
 
-impl<U: Copy, T: Copy> api::New<TaggedUnion<U>, U> for Tagged<T> {
+impl<U: Copy, T: Copy> small_vector::New<TaggedUnion<U>, U> for Tagged<T> {
     #[inline(always)]
     unsafe fn new(other: TaggedUnion<U>) -> Self { <Tagged<T>>::from_tagged_union::<U>(other) }
 }
@@ -783,6 +791,8 @@ pub struct TaggedReadOnly<T, U> {
     pub base: U,
     pub _of: PhantomData<T>,
 }
+
+rt::derives!([T: Copy, U: Copy] TaggedReadOnly<T, U>, base: U);
 
 impl TaggedReadOnly<ReadOnly<Boolean>, Tagged<Boolean>> {
     /// Implicit conversion for subclasses.
@@ -816,7 +826,7 @@ pub trait New<T, U>: Sized {
     unsafe fn new(other: TaggedReadOnly<U, Tagged<T>>) -> Tagged<Boolean>;
 }
 
-impl<T: Copy> api::New<TaggedReadOnly<ReadOnly<T>, Tagged<T>>, ReadOnly<T>>
+impl<T: Copy> small_vector::New<TaggedReadOnly<ReadOnly<T>, Tagged<T>>, ReadOnly<T>>
     for TaggedReadOnly<ReadOnly<HeapObject>, TaggedHeapObject>
 {
     #[inline(always)]
@@ -843,6 +853,8 @@ pub struct TaggedClearedWeakValue {
     pub base: TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>,
 }
 
+rt::derives!(TaggedClearedWeakValue, base: TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>);
+
 impl TaggedClearedWeakValue {
     #[inline(always)]
     pub unsafe fn new(ptr: usize) -> Self { Self { base: TaggedImpl::with_ptr(ptr) } }
@@ -858,6 +870,8 @@ pub struct TaggedWeak<T> {
     pub base: TaggedHeapObjectWeak,
     pub _of: PhantomData<T>,
 }
+
+rt::derives!([T: Copy] TaggedWeak<T>, base: TaggedHeapObjectWeak);
 
 impl<T: Copy> TaggedWeak<Weak<T>> {
     #[inline(always)]
@@ -889,7 +903,7 @@ pub unsafe fn make_weak_null(value: TaggedReadOnly<ReadOnly<Null>, Tagged<Null>>
 pub unsafe fn make_weak_heap_object_reference(
     value: TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
 ) -> TaggedHeapObjectWeak {
-    TaggedHeapObjectWeak::from_usize(value.base.ptr() | WEAK_HEAP_OBJECT_TAG as usize)
+    TaggedHeapObjectWeak::from_usize(value.ptr() | WEAK_HEAP_OBJECT_TAG as usize)
 }
 
 /// Convert a Smi or reference to T into a Smi or weak reference to T.
@@ -897,13 +911,13 @@ pub unsafe fn make_weak_heap_object_reference(
 pub unsafe fn make_weak_or_smi(
     value: TaggedObject,
 ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-    if value.base.is_smi() {
+    if value.is_smi() {
         return TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::with_ptr(
-            value.base.ptr(),
+            value.ptr(),
         );
     }
     TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::with_ptr(
-        value.base.ptr() | WEAK_HEAP_OBJECT_TAG as usize,
+        value.ptr() | WEAK_HEAP_OBJECT_TAG as usize,
     )
 }
 
@@ -924,12 +938,12 @@ where
 {
     // Clearing the weak tag bit would clobber Smi payload bit 1 under 31-bit Smi
     // tagging.
-    <V as casting::New<usize>>::new(value.base.ptr() & (!WEAK_HEAP_OBJECT_TAG | HEAP_OBJECT_TAG) as usize)
+    <V as casting::New<usize>>::new(value.ptr() & (!WEAK_HEAP_OBJECT_TAG | HEAP_OBJECT_TAG) as usize)
 }
 
 #[inline]
 pub unsafe fn make_strong<T: Copy>(value: TaggedWeak<Weak<T>>) -> Tagged<T> {
     // Clearing the weak tag bit would clobber Smi payload bit 1 under 31-bit Smi
     // tagging.
-    Tagged::with_ptr(value.base.base.ptr() & (!WEAK_HEAP_OBJECT_TAG | HEAP_OBJECT_TAG) as usize)
+    Tagged::with_ptr(value.ptr() & (!WEAK_HEAP_OBJECT_TAG | HEAP_OBJECT_TAG) as usize)
 }

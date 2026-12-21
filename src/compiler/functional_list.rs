@@ -4,13 +4,13 @@
 //
 // From src/compiler/functional-list.h
 
-use std::ptr;
 use crate::include::v8_maybe::New;
 use crate::src::base::logging::check_gt_2;
-use crate::src::compiler::node_aux_data;
-use crate::src::compiler::control_path_state::{Eq, Ne};
+use crate::src::compiler::branch_elimination::BranchCondition;
 use crate::src::compiler::loop_variable_optimizer::LoopVariableOptimizerConstraint;
+use crate::src::compiler::wasm_gc_operator_reducer::NodeWithType;
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A generic stack implemented with a singly-linked list, which results in an
 /// O(1) copy operation. It can be used to model immutable lists like those in
@@ -23,41 +23,41 @@ use crate::src::zone::zone::Zone;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionalList<A> {
-    pub elements: *mut FunctionalListCons<A>,
+    pub elements: Ptr<FunctionalListCons<A>>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionalListCons<A> {
     pub top: A,
-    pub rest: *mut FunctionalListCons<A>,
+    pub rest: Ptr<FunctionalListCons<A>>,
     pub size: usize,
 }
 
 impl<A: Copy> FunctionalListCons<A> {
     #[inline]
-    pub unsafe fn new(top: A, rest: *mut Self) -> Self {
-        Self { top, rest, size: 1usize.wrapping_add(if !rest.is_null() { (*rest).size } else { 0 }) }
+    pub unsafe fn new(top: A, rest: Ptr<Self>) -> Self {
+        Self { top, rest, size: 1usize.wrapping_add(if !rest.is_null() { rest.size } else { 0 }) }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionalListIterator<A> {
-    pub current: *mut FunctionalListCons<A>,
+    pub current: Ptr<FunctionalListCons<A>>,
 }
 
 impl<A: Copy> FunctionalListIterator<A> {
     #[inline]
-    pub unsafe fn new(cur: *mut FunctionalListCons<A>) -> Self { Self { current: cur } }
+    pub unsafe fn new(cur: Ptr<FunctionalListCons<A>>) -> Self { Self { current: cur } }
 
     #[inline]
-    pub unsafe fn deref(self) -> *const A { &raw const (*self.current).top }
+    pub unsafe fn deref(self) -> Ptr<A> { self.current.top.p() }
 
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
-        (*this).current = (*(*this).current).rest;
-        this
+    pub unsafe fn inc(&self) -> Ptr<Self> {
+        self.m().current = self.current.rest;
+        self.p()
     }
 
     #[inline]
@@ -69,134 +69,168 @@ impl<A: Copy> FunctionalListIterator<A> {
 
 impl<A: Copy> FunctionalList<A> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { elements: ptr::null_mut() } }
+    pub unsafe fn new() -> Self { Self { elements: Ptr::null() } }
 
     #[inline]
-    pub unsafe fn eq(self, other: Self) -> bool
+    pub unsafe fn ne(self, other: Self) -> bool
     where
-        A: Ne,
+        Self: Eq,
     {
-        if self.size() != other.size() {
-            return false;
-        }
-        let mut it = self.begin();
-        let mut other_it = other.begin();
-        loop {
-            if it.eq(other_it) {
-                return true;
-            }
-            if <A as Ne>::ne(it.deref(), other_it.deref()) {
-                return false;
-            }
-            FunctionalListIterator::inc(&raw mut it);
-            FunctionalListIterator::inc(&raw mut other_it);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn ne_functional_list(self, other: Self) -> bool
-    where
-        A: Ne,
-    {
-        !self.eq(other)
+        !<Self as Eq>::eq(&self, other)
     }
 
     #[inline]
     // DCHECK_GT(Size(), 0);
-    pub unsafe fn front(self) -> *const A { &raw const (*self.elements).top }
+    pub unsafe fn front(self) -> Ptr<A> { self.elements.top.p() }
 
     #[inline]
     pub unsafe fn rest(self) -> Self {
-        let mut result = self;
-        Self::drop_front(&raw mut result);
+        let result = self;
+        result.drop_front();
         result
     }
 
     #[inline]
-    pub unsafe fn drop_front(this: *mut Self) {
-        check_gt_2!((*this).size(), 0, c"Size() > 0");
-        (*this).elements = (*(*this).elements).rest;
+    pub unsafe fn drop_front(&self) {
+        check_gt_2!(self.size(), 0, c"Size() > 0");
+        self.m().elements = self.elements.rest;
     }
 
     #[inline]
-    pub unsafe fn push_front(this: *mut Self, a: A, zone: *mut Zone) {
-        (*this).elements = Zone::make(zone, FunctionalListCons::new(a, (*this).elements));
-    }
-
-    /// If {hint} happens to be exactly what we want to allocate, avoid allocation
-    /// by reusing {hint}.
-    #[inline]
-    pub unsafe fn push_front_with_hint(this: *mut Self, a: A, zone: *mut Zone, hint: Self)
-    where
-        A: Eq + Ne,
-    {
-        if hint.size() == (*this).size().wrapping_add(1)
-            && <A as Eq>::eq(hint.front(), &raw const a)
-            && hint.rest().eq(*this)
-        {
-            *this = hint;
-        } else {
-            Self::push_front(this, a, zone);
-        }
+    pub unsafe fn push_front(&self, a: A, zone: Ptr<Zone>) {
+        self.m().elements = zone.make(FunctionalListCons::new(a, self.elements));
     }
 
     #[inline]
-    pub unsafe fn size(self) -> usize { if !self.elements.is_null() { (*self.elements).size } else { 0 } }
+    pub unsafe fn size(self) -> usize { if !self.elements.is_null() { self.elements.size } else { 0 } }
 
     #[inline]
     pub unsafe fn begin(self) -> FunctionalListIterator<A> { FunctionalListIterator::new(self.elements) }
 
     #[inline]
-    pub unsafe fn end(self) -> FunctionalListIterator<A> { FunctionalListIterator::new(ptr::null_mut()) }
+    pub unsafe fn end(self) -> FunctionalListIterator<A> { FunctionalListIterator::new(Ptr::null()) }
 }
 
-impl<T: Copy> FunctionalList<FunctionalList<T>> {
+impl FunctionalList<BranchCondition> {
     #[inline]
-    pub unsafe fn eq_functional_list_functional_list(self, other: Self) -> bool
-    where
-        T: Ne,
-    {
+    pub unsafe fn eq(self, other: Self) -> bool {
         if self.size() != other.size() {
             return false;
         }
-        let mut it = self.begin();
-        let mut other_it = other.begin();
+        let it = self.begin();
+        let other_it = other.begin();
         loop {
             if it.eq(other_it) {
                 return true;
             }
-            if (*it.deref()).ne_functional_list(*other_it.deref()) {
+            if (*it.deref()).ne(other_it.deref()) {
                 return false;
             }
-            FunctionalListIterator::inc(&raw mut it);
-            FunctionalListIterator::inc(&raw mut other_it);
+            it.inc();
+            other_it.inc();
         }
     }
 
+    /// If {hint} happens to be exactly what we want to allocate, avoid allocation
+    /// by reusing {hint}.
     #[inline]
-    pub unsafe fn ne(self, other: Self) -> bool
+    pub unsafe fn push_front_with_hint(&self, a: BranchCondition, zone: Ptr<Zone>, hint: Self) {
+        if hint.size() == self.size().wrapping_add(1) && (*hint.front()).eq(a.p()) && hint.rest().eq(*self) {
+            *self.m() = hint;
+        } else {
+            self.push_front(a, zone);
+        }
+    }
+}
+
+impl<T: Copy> FunctionalList<FunctionalList<T>> {
+    #[inline]
+    pub unsafe fn eq(self, other: Self) -> bool
     where
-        T: Ne,
+        FunctionalList<T>: Eq,
     {
-        !self.eq_functional_list_functional_list(other)
+        if self.size() != other.size() {
+            return false;
+        }
+        let it = self.begin();
+        let other_it = other.begin();
+        loop {
+            if it.eq(other_it) {
+                return true;
+            }
+            if (*it.deref()).ne(*other_it.deref()) {
+                return false;
+            }
+            it.inc();
+            other_it.inc();
+        }
     }
 }
 
 impl FunctionalList<LoopVariableOptimizerConstraint> {
+    #[inline]
+    pub unsafe fn eq(self, other: Self) -> bool {
+        if self.size() != other.size() {
+            return false;
+        }
+        let it = self.begin();
+        let other_it = other.begin();
+        loop {
+            if it.eq(other_it) {
+                return true;
+            }
+            if (*it.deref()).ne(other_it.deref()) {
+                return false;
+            }
+            it.inc();
+            other_it.inc();
+        }
+    }
+
     /// Drop elements until the current stack is equal to the tail shared with
     /// {other}. The shared tail must not only be equal, but also refer to the
     /// same memory.
     #[inline]
-    pub unsafe fn reset_to_common_ancestor(this: *mut Self, mut other: Self) {
-        while other.size() > (*this).size() {
-            Self::drop_front(&raw mut other);
+    pub unsafe fn reset_to_common_ancestor(&self, other: Self) {
+        while other.size() > self.size() {
+            other.drop_front();
         }
-        while other.size() < (*this).size() {
-            Self::drop_front(this);
+        while other.size() < self.size() {
+            self.drop_front();
         }
-        while (*this).elements != other.elements {
-            Self::drop_front(this);
-            Self::drop_front(&raw mut other);
+        while self.elements != other.elements {
+            self.drop_front();
+            other.drop_front();
+        }
+    }
+}
+
+impl FunctionalList<NodeWithType> {
+    #[inline]
+    pub unsafe fn eq(self, other: Self) -> bool {
+        if self.size() != other.size() {
+            return false;
+        }
+        let it = self.begin();
+        let other_it = other.begin();
+        loop {
+            if it.eq(other_it) {
+                return true;
+            }
+            if (*it.deref()).ne(other_it.deref()) {
+                return false;
+            }
+            it.inc();
+            other_it.inc();
+        }
+    }
+
+    #[inline]
+    pub unsafe fn push_front_with_hint(&self, a: NodeWithType, zone: Ptr<Zone>, hint: Self) {
+        if hint.size() == self.size().wrapping_add(1) && (*hint.front()).eq(a.p()) && hint.rest().eq(*self) {
+            *self.m() = hint;
+        } else {
+            self.push_front(a, zone);
         }
     }
 }
@@ -206,10 +240,19 @@ impl<A: Copy> New for FunctionalList<A> {
     unsafe fn new() -> Self { FunctionalList::<A>::new() }
 }
 
-impl<A: Copy> node_aux_data::Ne for FunctionalList<A>
+rt::forward!(FunctionalList<BranchCondition> as Eq: eq(self, other: Self) -> bool = Self::eq);
+
+impl<T: Copy> Eq for FunctionalList<FunctionalList<T>>
 where
-    A: Ne,
+    FunctionalList<T>: Eq,
 {
     #[inline(always)]
-    unsafe fn ne(this: Self, other: Self) -> bool { FunctionalList::<A>::ne_functional_list(this, other) }
+    unsafe fn eq(&self, other: Self) -> bool { FunctionalList::<FunctionalList<T>>::eq(*self, other) }
+}
+
+rt::forward!(FunctionalList<LoopVariableOptimizerConstraint> as Eq: eq(self, other: Self) -> bool = Self::eq);
+rt::forward!(FunctionalList<NodeWithType> as Eq: eq(self, other: Self) -> bool = Self::eq);
+
+pub trait Eq: Sized {
+    unsafe fn eq(&self, other: Self) -> bool;
 }

@@ -7,9 +7,9 @@
 use crate::lib::memory::allocator;
 use crate::lib::vector::vector;
 use crate::src::base::memory::{read_unaligned_value, write_unaligned_value};
-use crate::src::codegen::signature::Signature;
 use crate::src::common::globals::SYSTEM_POINTER_SIZE;
-use crate::src::wasm::value_type::{CanonicalSig, CanonicalValueType};
+use crate::src::wasm::value_type::CanonicalSig;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Helper class for {Push}ing Wasm value arguments onto the stack in the format
 /// that the CWasmEntryStub expects, as well as for {Pop}ping return values.
@@ -21,56 +21,57 @@ use crate::src::wasm::value_type::{CanonicalSig, CanonicalValueType};
 pub struct CWasmArgumentsPacker {
     pub on_stack_buffer: [u8; CWasmArgumentsPacker::MAX_ON_STACK_BUFFER],
     pub heap_buffer: vector<u8, allocator<u8>>,
-    pub buffer: *mut u8,
+    pub buffer: Ptr<u8>,
     pub offset: usize,
 }
 
 impl CWasmArgumentsPacker {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).heap_buffer); }
+    pub unsafe fn destroy(&self) { self.heap_buffer.destroy(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, buffer_size: usize) {
-        (*this).heap_buffer = vector::with_n(if buffer_size <= Self::MAX_ON_STACK_BUFFER { 0 } else { buffer_size });
-        (*this).buffer = if buffer_size <= Self::MAX_ON_STACK_BUFFER {
-            &raw mut (*this).on_stack_buffer as *mut u8
+    pub unsafe fn construct(&self, buffer_size: usize) {
+        self.m().heap_buffer =
+            vector::<u8, allocator<u8>>::with_n(if buffer_size <= Self::MAX_ON_STACK_BUFFER { 0 } else { buffer_size });
+        self.m().buffer = if buffer_size <= Self::MAX_ON_STACK_BUFFER {
+            self.on_stack_buffer.p().cast()
         } else {
-            vector::data_mut(&raw mut (*this).heap_buffer)
+            self.heap_buffer.data_mut()
         };
-        (*this).offset = 0;
+        self.m().offset = 0;
     }
 
     #[inline]
-    pub unsafe fn argv(this: *const Self) -> usize { (*this).buffer as usize }
+    pub unsafe fn argv(&self) -> usize { self.buffer.raw() as usize }
 
     #[inline]
-    pub unsafe fn reset(this: *mut Self) { (*this).offset = 0; }
+    pub unsafe fn reset(&self) { self.m().offset = 0; }
 
     #[inline]
-    pub unsafe fn push<T: Copy>(this: *mut Self, val: T) {
-        let address = (*this).buffer.add((*this).offset) as usize;
-        (*this).offset = (*this).offset.wrapping_add(size_of::<T>());
+    pub unsafe fn push<T: Copy>(&self, val: T) {
+        let address = self.buffer.add(self.offset).raw() as usize;
+        self.m().offset = self.offset.wrapping_add(size_of::<T>());
         write_unaligned_value(address, val);
     }
 
     #[inline]
-    pub unsafe fn pop<T: Copy>(this: *mut Self) -> T {
-        let address = (*this).buffer.add((*this).offset) as usize;
-        (*this).offset = (*this).offset.wrapping_add(size_of::<T>());
+    pub unsafe fn pop<T: Copy>(&self) -> T {
+        let address = self.buffer.add(self.offset).raw() as usize;
+        self.m().offset = self.offset.wrapping_add(size_of::<T>());
         read_unaligned_value(address)
     }
 
     #[inline]
-    pub unsafe fn total_size(sig: *const CanonicalSig) -> i32 {
+    pub unsafe fn total_size(sig: Ptr<CanonicalSig>) -> i32 {
         let mut return_size: i32 = 0;
-        let range = Signature::returns(sig as *const Signature<CanonicalValueType>);
+        let range = sig.returns();
         for t in rt::values(range.begin(), range.end()) {
-            return_size = return_size.wrapping_add(t.base.value_kind_full_size());
+            return_size = return_size.wrapping_add(t.value_kind_full_size());
         }
         let mut param_size: i32 = 0;
-        let range_2 = Signature::parameters(sig as *const Signature<CanonicalValueType>);
+        let range_2 = sig.parameters();
         for t in rt::values(range_2.begin(), range_2.end()) {
-            param_size = param_size.wrapping_add(t.base.value_kind_full_size());
+            param_size = param_size.wrapping_add(t.value_kind_full_size());
         }
         return_size.max(param_size)
     }
@@ -80,5 +81,5 @@ impl CWasmArgumentsPacker {
 
 impl rt::Destroy for CWasmArgumentsPacker {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CWasmArgumentsPacker) { CWasmArgumentsPacker::destroy(this) }
+    unsafe fn destroy(this: *mut CWasmArgumentsPacker) { CWasmArgumentsPacker::destroy(&*this) }
 }

@@ -43,6 +43,7 @@ use crate::lib::third_party::icu::source::i18n::unicode::timezone::TimeZone;
 use crate::lib::third_party::icu::source::i18n::unicode::tzfmt::TimeZoneFormat;
 use crate::lib::third_party::icu::source::i18n::unicode::udat::UDateFormatBooleanAttribute;
 use crate::opaque::{SharedNumberFormat, SimpleNumberFormatter};
+use rt::{Place as _, Ptr, Text as _};
 
 ///
 /// SimpleDateFormat is a concrete class for formatting and parsing dates in a
@@ -381,9 +382,9 @@ pub struct SimpleDateFormat {
     /// A pointer to an object containing the strings to use in formatting (e.g.,
     /// month and day names, AM and PM strings, time zone names, etc.)
     /// Owned
-    pub f_symbols: *mut DateFormatSymbols,
+    pub f_symbols: Ptr<DateFormatSymbols>,
     /// The time zone formatter
-    pub f_time_zone_format: *mut TimeZoneFormat,
+    pub f_time_zone_format: Ptr<TimeZoneFormat>,
     /// If dates have ambiguous years, we map them into the century starting
     /// at defaultCenturyStart, which may be any date.  If defaultCenturyStart is
     /// set to SYSTEM_DEFAULT_CENTURY, which it is by default, then the system
@@ -401,16 +402,18 @@ pub struct SimpleDateFormat {
     pub f_default_century_start_year: i32,
     /// The number format in use for each date field. nullptr means fall back
     /// to fNumberFormat in DateFormat.
-    pub f_shared_number_formatters: *mut *const SharedNumberFormat,
+    pub f_shared_number_formatters: Ptr<Ptr<SharedNumberFormat>>,
     /// Number formatter pre-allocated for fast performance
     ///
     /// This references the decimal symbols from fNumberFormatter if it is an instance
     /// of DecimalFormat (and is otherwise null). This should always be cleaned up before
     /// destroying fNumberFormatter.
-    pub f_simple_number_formatter: *const SimpleNumberFormatter,
+    pub f_simple_number_formatter: Ptr<SimpleNumberFormatter>,
     pub f_have_default_century: i8,
-    pub f_capitalization_brk_iter: *const BreakIterator,
+    pub f_capitalization_brk_iter: Ptr<BreakIterator>,
 }
+
+rt::derives!(SimpleDateFormat, base: DateFormat);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

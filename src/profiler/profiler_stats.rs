@@ -4,14 +4,15 @@
 //
 // From src/profiler/profiler-stats.cc, src/profiler/profiler-stats.h
 
-use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, atomic};
+use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_base, atomic};
 use crate::src::base::platform::platform::OS;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Stats are used to diagnose the reasons for dropped or unnattributed frames.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProfilerStats {
-    pub counts: [atomic<i32, AtomicBaseTrue<i32>>; ProfilerStatsReason::NumberOfReasons as usize],
+    pub counts: [atomic<i32, __atomic_base<i32>>; ProfilerStatsReason::NumberOfReasons as usize],
 }
 
 #[repr(u32)]
@@ -42,62 +43,53 @@ impl ProfilerStatsReason {
 
 impl ProfilerStats {
     #[inline]
-    pub unsafe fn instance() -> *mut Self { INSTANCE_STATS.p() }
+    pub unsafe fn instance() -> Ptr<Self> { INSTANCE_STATS.p() }
 }
 
 pub static INSTANCE_STATS: rt::Global<ProfilerStats> = rt::Global::zeroed();
 
 impl ProfilerStats {
-    pub unsafe fn add_reason(this: *mut Self, reason: ProfilerStatsReason) {
-        AtomicBaseTrue::fetch_add(
-            (&raw mut (*this).counts as *mut atomic<i32, AtomicBaseTrue<i32>>).offset(reason as isize)
-                as *mut AtomicBaseTrue<i32>,
-            1,
-            MEMORY_ORDER_RELAXED,
-        );
+    pub unsafe fn add_reason(&self, reason: ProfilerStatsReason) {
+        self.counts
+            .p()
+            .cast::<atomic<i32, __atomic_base<i32>>>()
+            .offset(reason as isize)
+            .fetch_add(1, MEMORY_ORDER_RELAXED);
     }
 
-    pub unsafe fn clear(this: *mut Self) {
+    pub unsafe fn clear(&self) {
         for i in 0..ProfilerStatsReason::NumberOfReasons as i32 {
-            __atomic_base::store(
-                &raw mut (*(&raw mut (*this).counts as *mut atomic<i32, AtomicBaseTrue<i32>>).offset(i as isize))
-                    .base
-                    .base,
-                0,
-                MEMORY_ORDER_RELAXED,
-            );
+            self.counts.p().cast::<atomic<i32, __atomic_base<i32>>>().offset(i as isize).store(0, MEMORY_ORDER_RELAXED);
         }
     }
 
-    pub unsafe fn print(this: *const Self) {
-        OS::print(c"ProfilerStats:\n".as_ptr(), rt::va!());
+    pub unsafe fn print(&self) {
+        OS::print(c"ProfilerStats:\n".p(), rt::va!());
         for i in 0..ProfilerStatsReason::NumberOfReasons as i32 {
             OS::print(
-                c"  %-30s\t\t %d\n".as_ptr(),
+                c"  %-30s\t\t %d\n".p(),
                 rt::va!(
                     Self::reason_to_string(ProfilerStatsReason::from_raw(i as u32)),
-                    __atomic_base::load(
-                        &raw const (*(&raw const (*this).counts as *const atomic<i32, AtomicBaseTrue<i32>>)
-                            .offset(i as isize))
-                        .base
-                        .base,
-                        MEMORY_ORDER_RELAXED
-                    )
+                    self.counts
+                        .p()
+                        .cast::<atomic<i32, __atomic_base<i32>>>()
+                        .offset(i as isize)
+                        .load(MEMORY_ORDER_RELAXED)
                 ),
             );
         }
     }
 
-    pub unsafe fn reason_to_string(reason: ProfilerStatsReason) -> *const i8 {
+    pub unsafe fn reason_to_string(reason: ProfilerStatsReason) -> Ptr<i8> {
         match reason {
-            ProfilerStatsReason::TickBufferFull => c"kTickBufferFull".as_ptr(),
-            ProfilerStatsReason::IsolateNotLocked => c"kIsolateNotLocked".as_ptr(),
-            ProfilerStatsReason::SimulatorFillRegistersFailed => c"kSimulatorFillRegistersFailed".as_ptr(),
-            ProfilerStatsReason::NoFrameRegion => c"kNoFrameRegion".as_ptr(),
-            ProfilerStatsReason::InCallOrApply => c"kInCallOrApply".as_ptr(),
-            ProfilerStatsReason::NoSymbolizedFrames => c"kNoSymbolizedFrames".as_ptr(),
-            ProfilerStatsReason::NullPC => c"kNullPC".as_ptr(),
-            ProfilerStatsReason::NumberOfReasons => c"kNumberOfReasons".as_ptr(),
+            ProfilerStatsReason::TickBufferFull => c"kTickBufferFull".p(),
+            ProfilerStatsReason::IsolateNotLocked => c"kIsolateNotLocked".p(),
+            ProfilerStatsReason::SimulatorFillRegistersFailed => c"kSimulatorFillRegistersFailed".p(),
+            ProfilerStatsReason::NoFrameRegion => c"kNoFrameRegion".p(),
+            ProfilerStatsReason::InCallOrApply => c"kInCallOrApply".p(),
+            ProfilerStatsReason::NoSymbolizedFrames => c"kNoSymbolizedFrames".p(),
+            ProfilerStatsReason::NullPC => c"kNullPC".p(),
+            ProfilerStatsReason::NumberOfReasons => c"kNumberOfReasons".p(),
         }
     }
 }

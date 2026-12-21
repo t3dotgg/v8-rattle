@@ -104,46 +104,29 @@ transitioning builtin ResolvePromise(
   try {
     // 8. If Type(resolution) is not Object, then
     // 8.a Return FulfillPromise(promise, resolution).
-    if (TaggedIsSmi(resolution)) {
-      return FulfillPromise(promise, resolution);
-    }
-
-    const heapResolution = UnsafeCast<HeapObject>(resolution);
+    const heapResolution = Cast<HeapObject>(resolution)
+        otherwise NotThenable;
     const resolutionMap = heapResolution.map;
-    if (!JSAnyIsNotPrimitiveMap(resolutionMap)) {
-      return FulfillPromise(promise, resolution);
+    if (!JSAnyIsNotPrimitiveMap(resolutionMap)) goto NotThenable;
+    if (IsForceSlowPath()) goto Slow;
+
+    if (!IsJSPromiseMap(resolutionMap)) {
+      // Few objects have a "then". The maps on the prototype chain tell which
+      // ones could have it.
+      BranchIfMayHaveInterestingProperties(
+          UnsafeCast<JSReceiver>(resolution), resolutionMap)
+          otherwise Slow, NotThenable;
     }
 
     // We can skip the "then" lookup on {resolution} if its [[Prototype]]
     // is the (initial) Promise.prototype and the Promise#then protector
     // is intact, as that guards the lookup path for the "then" property
     // on JSPromise instances which have the (initial) %PromisePrototype%.
-    if (IsForceSlowPath()) {
-      goto Slow;
-    }
-
     if (IsPromiseThenProtectorCellInvalid()) {
       goto Slow;
     }
 
     const nativeContext = LoadNativeContext(context);
-    if (!IsJSPromiseMap(resolutionMap)) {
-      // We can skip the lookup of "then" if the {resolution} is a (newly
-      // created) IterResultObject, as the Promise#then() protector also
-      // ensures that the intrinsic %ObjectPrototype% doesn't contain any
-      // "then" property. This helps to avoid negative lookups on iterator
-      // results from async generators.
-      dcheck(IsJSReceiverMap(resolutionMap));
-      dcheck(!IsPromiseThenProtectorCellInvalid());
-      if (resolutionMap ==
-          *NativeContextSlot(
-              nativeContext, ContextSlot::ITERATOR_RESULT_MAP_INDEX)) {
-        return FulfillPromise(promise, resolution);
-      } else {
-        goto Slow;
-      }
-    }
-
     const promisePrototype =
         *NativeContextSlot(
         nativeContext, ContextSlot::PROMISE_PROTOTYPE_INDEX);
@@ -167,11 +150,11 @@ transitioning builtin ResolvePromise(
 
     // 11. Let thenAction be then.[[Value]].
     // 12. If IsCallable(thenAction) is false, then
-    if (!Is<Callable>(then)) {
-      // a. Return FulfillPromise(promise, resolution).
-      return FulfillPromise(promise, resolution);
-    }
+    if (!Is<Callable>(then)) goto NotThenable;
     goto Enqueue;
+  } label NotThenable {
+    // Return FulfillPromise(promise, resolution).
+    return FulfillPromise(promise, resolution);
   } label Enqueue {
     // 13. Let job be NewPromiseResolveThenableJob(promise, resolution,
     //                                             thenAction).
@@ -180,8 +163,49 @@ transitioning builtin ResolvePromise(
         UnsafeCast<Callable>(then));
 
     // 14. Perform HostEnqueuePromiseJob(job.[[Job]], job.[[Realm]]).
+    EnqueueMicrotaskInline(UnsafeCast<NativeContext>(task.context), task);
+
     // 15. Return undefined.
-    return EnqueueMicrotask(task.context, task);
+    return Undefined;
+  }
+}
+
+// Does the same as ResolvePromise if there are no promise hooks. Only handles
+// native promises and values without "then" itself.
+@export
+transitioning macro ResolvePromiseInline(
+    implicit context: Context)(nativeContext: NativeContext,
+    promise: JSPromise, resolution: JSAny): void {
+  dcheck(!NeedsAnyPromiseHooks());
+  try {
+    const heapResolution =
+        Cast<HeapObject>(resolution) otherwise goto NotThenable;
+    const resolutionMap = heapResolution.map;
+    if (IsJSPromiseMap(resolutionMap)) {
+      const promisePrototype =
+          *NativeContextSlot(
+          nativeContext, ContextSlot::PROMISE_PROTOTYPE_INDEX);
+      if (resolutionMap.prototype != promisePrototype) goto CallBuiltin;
+      if (IsForceSlowPath()) goto CallBuiltin;
+      if (IsPromiseThenProtectorCellInvalid()) goto CallBuiltin;
+      if (TaggedEqual(promise, resolution)) goto CallBuiltin;
+
+      const then =
+          *NativeContextSlot(nativeContext, ContextSlot::PROMISE_THEN_INDEX);
+      const task = NewPromiseResolveThenableJobTask(
+          nativeContext, promise, UnsafeCast<JSReceiver>(resolution),
+          UnsafeCast<Callable>(then));
+      EnqueueMicrotaskInline(nativeContext, task);
+      return;
+    }
+    if (!JSAnyIsNotPrimitiveMap(resolutionMap)) goto NotThenable;
+    BranchIfMayHaveInterestingProperties(
+        UnsafeCast<JSReceiver>(resolution), resolutionMap)
+        otherwise CallBuiltin, NotThenable;
+  } label NotThenable {
+    FulfillPromiseInline(promise, resolution);
+  } label CallBuiltin {
+    ResolvePromise(context, promise, resolution);
   }
 }
 }

@@ -11,29 +11,25 @@ use crate::include::v8_internal::{
 };
 use crate::include::v8_sandbox::{CppHeapPointerTag, cpp_heap_pointer_tag};
 use crate::lib::atomic::{
-    AtomicBaseCppHeapPointerTablePayloadTaggingScheme, AtomicBaseFreelistHead, MEMORY_ORDER_ACQUIRE,
-    MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base, atomic,
+    AtomicBaseCppHeapPointerTablePayloadTaggingScheme, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED,
+    MEMORY_ORDER_RELEASE, atomic,
 };
 use crate::lib::iterator::{ne_segmented_table_segment, reverse_iterator};
-use crate::lib::memory::allocator;
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_2;
 use crate::lib::set::SetSegmentedTableSegment;
-use crate::lib::tree::{TreeConstIteratorSegmentedTableSegment, __tree_node_2};
+use crate::lib::tree::TreeConstIteratorSegmentedTableSegment;
 use crate::lib::vector::VectorSegmentedTableSegment;
 use crate::src::base::iterator::reversed;
 use crate::src::base::platform::mutex::MutexGuard;
 use crate::src::execution::isolate::Isolate;
-use crate::src::logging::counters::{Counters, Histogram};
+use crate::src::logging::counters::Counters;
 use crate::src::sandbox::compactible_external_entity_table::{
     COMPACTION_ABORTED_MARKER, CompactibleExternalEntityTable, CompactibleExternalEntityTableSpace, EvacuateMarkMode,
-    MakeEvacuationEntry,
 };
-use crate::src::sandbox::external_entity_table::{ExternalEntityTable, ExternalEntityTableSpace, GetNextFreelistEntryIndex};
-use crate::src::sandbox::segmented_table::{
-    FreelistHead, MakeFreelistEntry, SegmentedTable, SegmentedTableBase, SegmentedTableSegment,
-};
+use crate::src::sandbox::external_entity_table::ExternalEntityTable;
+use crate::src::sandbox::segmented_table::{FreelistHead, SegmentedTable};
 use crate::src::sandbox::tagged_payload::TaggedPayload;
-use crate::test_::unittests::sandbox::pointer_table_unittest::{AllocateAndInitializeEntry, Construct, Destroy};
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::common::globals::BITS_PER_SYSTEM_POINTER};
 
@@ -88,20 +84,13 @@ impl CppHeapPointerTableEntry {
         TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::TAG_AND_MARK_BIT_MASK;
 
     #[inline]
-    pub unsafe fn get_raw_payload(this: *const Self) -> TaggedPayload<CppHeapPointerTablePayloadTaggingScheme> {
-        AtomicBaseCppHeapPointerTablePayloadTaggingScheme::load(&raw const (*this).payload.base, MEMORY_ORDER_RELAXED)
+    pub unsafe fn get_raw_payload(&self) -> TaggedPayload<CppHeapPointerTablePayloadTaggingScheme> {
+        self.payload.load(MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
-    pub unsafe fn set_raw_payload(
-        this: *mut Self,
-        new_payload: TaggedPayload<CppHeapPointerTablePayloadTaggingScheme>,
-    ) {
-        AtomicBaseCppHeapPointerTablePayloadTaggingScheme::store(
-            &raw mut (*this).payload.base,
-            new_payload,
-            MEMORY_ORDER_RELAXED,
-        );
+    pub unsafe fn set_raw_payload(&self, new_payload: TaggedPayload<CppHeapPointerTablePayloadTaggingScheme>) {
+        self.payload.store(new_payload, MEMORY_ORDER_RELAXED);
     }
 }
 
@@ -135,11 +124,15 @@ pub struct CppHeapPointerTable {
     pub base: CompactibleExternalEntityTable<CppHeapPointerTableEntry>,
 }
 
+rt::derives!(CppHeapPointerTable, base: CompactibleExternalEntityTable<CppHeapPointerTableEntry>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppHeapPointerTableSpace {
     pub base: CompactibleExternalEntityTableSpace<CppHeapPointerTableEntry>,
 }
+
+rt::derives!(CppHeapPointerTableSpace, base: CompactibleExternalEntityTableSpace<CppHeapPointerTableEntry>);
 
 impl CppHeapPointerTable {
     #[inline]
@@ -148,22 +141,11 @@ impl CppHeapPointerTable {
 
 impl CppHeapPointerTableSpace {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        CompactibleExternalEntityTableSpace::construct(
-            this as *mut CompactibleExternalEntityTableSpace<CppHeapPointerTableEntry>,
-        );
-    }
+    pub unsafe fn construct(&self) { CompactibleExternalEntityTableSpace::<CppHeapPointerTableEntry>::construct(self); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CompactibleExternalEntityTableSpace::destroy(
-            this as *mut CompactibleExternalEntityTableSpace<CppHeapPointerTableEntry>,
-        );
-    }
+    pub unsafe fn destroy(&self) { CompactibleExternalEntityTableSpace::<CppHeapPointerTableEntry>::destroy(self); }
 }
-
-rt::forward!(CppHeapPointerTableSpace as Construct: construct(this: *mut Self) = Self::construct);
-rt::forward!(CppHeapPointerTableSpace as Destroy: destroy(this: *mut Self) = Self::destroy);
 
 impl CppHeapPointerTableEntry {
     // Include the non-inl header before the rest of the headers.
@@ -171,26 +153,20 @@ impl CppHeapPointerTableEntry {
     /// Make this entry a cpp heap pointer entry containing the given pointer
     /// tagged with the given tag.
     #[inline]
-    pub unsafe fn make_pointer_entry(this: *mut Self, value: usize, tag: CppHeapPointerTag, mark_as_alive: bool) {
+    pub unsafe fn make_pointer_entry(&self, value: usize, tag: CppHeapPointerTag, mark_as_alive: bool) {
         // Top bits must be zero, otherwise we'd loose information when shifting.
         rt::dcheck!(0 == value >> (BITS_PER_SYSTEM_POINTER as usize - CPP_HEAP_POINTER_PAYLOAD_SHIFT));
         rt::dcheck!(tag != cpp_heap_pointer_tag::FREE_ENTRY_TAG);
         rt::dcheck!(tag != cpp_heap_pointer_tag::EVACUATION_ENTRY_TAG);
-        let mut new_payload = TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::new::<
+        let new_payload = TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::new::<
             { TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::PAYLOAD_SHIFT },
             { TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::TAG_SHIFT },
         >(value, tag);
         // DCHECK(!new_payload.has_mark_bit_set());
         if mark_as_alive {
-            TaggedPayload::set_mark_bit::<{ TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::MARK_BIT }>(
-                &raw mut new_payload,
-            );
+            new_payload.set_mark_bit::<{ TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::MARK_BIT }>();
         }
-        AtomicBaseCppHeapPointerTablePayloadTaggingScheme::store(
-            &raw mut (*this).payload.base,
-            new_payload,
-            MEMORY_ORDER_RELEASE,
-        );
+        self.payload.store(new_payload, MEMORY_ORDER_RELEASE);
     }
 
     /// Load and untag the pointer stored in this entry.
@@ -198,11 +174,8 @@ impl CppHeapPointerTableEntry {
     /// If the tag of the entry is not within the specified tag range, the
     /// resulting pointer will be invalid and cannot be dereferenced.
     #[inline]
-    pub unsafe fn get_pointer(this: *const Self, tag_range: CppHeapPointerTagRange) -> usize {
-        let payload = AtomicBaseCppHeapPointerTablePayloadTaggingScheme::load(
-            &raw const (*this).payload.base,
-            MEMORY_ORDER_ACQUIRE,
-        );
+    pub unsafe fn get_pointer(&self, tag_range: CppHeapPointerTagRange) -> usize {
+        let payload = self.payload.load(MEMORY_ORDER_ACQUIRE);
         // DCHECK(payload.contains_pointer());
         payload.untag(tag_range)
     }
@@ -210,30 +183,24 @@ impl CppHeapPointerTableEntry {
     /// Tag and store the given pointer in this entry.
     /// This entry must be a pointer entry.
     #[inline]
-    pub unsafe fn set_pointer(this: *mut Self, value: usize, tag: CppHeapPointerTag) {
+    pub unsafe fn set_pointer(&self, value: usize, tag: CppHeapPointerTag) {
         // Top bits must be zero, otherwise we'd loose information when shifting.
         rt::dcheck!(0 == value >> (BITS_PER_SYSTEM_POINTER as usize - CPP_HEAP_POINTER_PAYLOAD_SHIFT));
         rt::dcheck!(tag != cpp_heap_pointer_tag::FREE_ENTRY_TAG);
         rt::dcheck!(tag != cpp_heap_pointer_tag::EVACUATION_ENTRY_TAG);
-        let mut old_payload = AtomicBaseCppHeapPointerTablePayloadTaggingScheme::load(
-            &raw const (*this).payload.base,
-            MEMORY_ORDER_RELAXED,
-        );
+        let mut old_payload = self.payload.load(MEMORY_ORDER_RELAXED);
         loop {
             // DCHECK(old_payload.contains_pointer());
-            let mut new_payload = TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::new::<
+            let new_payload = TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::new::<
                 { TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::PAYLOAD_SHIFT },
                 { TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::TAG_SHIFT },
             >(value, tag);
             if old_payload.has_mark_bit_set::<{ TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::MARK_BIT }>()
             {
-                TaggedPayload::set_mark_bit::<{ TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::MARK_BIT }>(
-                    &raw mut new_payload,
-                );
+                new_payload.set_mark_bit::<{ TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::MARK_BIT }>();
             }
-            if AtomicBaseCppHeapPointerTablePayloadTaggingScheme::compare_exchange_weak_with_memory_order(
-                &raw mut (*this).payload.base,
-                &raw mut old_payload,
+            if self.payload.compare_exchange_weak_with_memory_order(
+                old_payload.p(),
                 new_payload,
                 MEMORY_ORDER_RELEASE,
                 MEMORY_ORDER_RELAXED,
@@ -246,79 +213,54 @@ impl CppHeapPointerTableEntry {
     /// Invalidate the entry. Any access to a zapped entry will result in an
     /// invalid pointer that will crash upon dereference.
     #[inline]
-    pub unsafe fn make_zapped_entry(this: *mut Self) {
+    pub unsafe fn make_zapped_entry(&self) {
         let new_payload = TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::new::<
             { TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::PAYLOAD_SHIFT },
             { TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::TAG_SHIFT },
         >(NULL_ADDRESS, cpp_heap_pointer_tag::ZAPPED_ENTRY_TAG);
-        AtomicBaseCppHeapPointerTablePayloadTaggingScheme::store(
-            &raw mut (*this).payload.base,
-            new_payload,
-            MEMORY_ORDER_RELAXED,
-        );
+        self.payload.store(new_payload, MEMORY_ORDER_RELAXED);
     }
 
     /// Make this entry a freelist entry, containing the index of the next entry
     /// on the freelist.
     #[inline]
-    pub unsafe fn make_freelist_entry(this: *mut Self, next_entry_index: u32) {
+    pub unsafe fn make_freelist_entry(&self, next_entry_index: u32) {
         const { assert!(MAX_CPP_HEAP_POINTERS <= u32::MAX as usize) };
         let new_payload = TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::new::<
             { TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::PAYLOAD_SHIFT },
             { TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::TAG_SHIFT },
         >(next_entry_index as usize, cpp_heap_pointer_tag::FREE_ENTRY_TAG);
-        AtomicBaseCppHeapPointerTablePayloadTaggingScheme::store(
-            &raw mut (*this).payload.base,
-            new_payload,
-            MEMORY_ORDER_RELAXED,
-        );
+        self.payload.store(new_payload, MEMORY_ORDER_RELAXED);
     }
-}
 
-rt::forward!(CppHeapPointerTableEntry as MakeFreelistEntry: make_freelist_entry(this: *mut Self, next_entry_index: u32) = Self::make_freelist_entry);
+    /// Whether this entry was never used since its segment was allocated.
+    #[inline]
+    pub unsafe fn is_uninitialized_entry(&self) -> bool { self.payload.load(MEMORY_ORDER_RELAXED).is_zero() }
 
-impl CppHeapPointerTableEntry {
     /// Get the index of the next entry on the freelist. This method may be
     /// called even when the entry is not a freelist entry. However, the result
     /// is only valid if this is a freelist entry. This behaviour is required
-    /// for efficient entry allocation, see try_allocate_entry_from_freelist.
+    /// for efficient entry allocation, see TryAllocateEntryFromFreelist.
     #[inline]
-    pub unsafe fn get_next_freelist_entry_index(this: *const Self) -> optional<u32> {
-        let payload = AtomicBaseCppHeapPointerTablePayloadTaggingScheme::load(
-            &raw const (*this).payload.base,
-            MEMORY_ORDER_RELAXED,
-        );
+    pub unsafe fn get_next_freelist_entry_index(&self) -> optional_2<u32> {
+        let payload = self.payload.load(MEMORY_ORDER_RELAXED);
         payload.extract_freelist_link::<{ TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::TAG_MASK }, { TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::TAG_SHIFT }, { TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::FREE_ENTRY_TAG }, { TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::PAYLOAD_MASK }, { TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::PAYLOAD_SHIFT }>()
     }
-}
 
-rt::forward!(CppHeapPointerTableEntry as GetNextFreelistEntryIndex: get_next_freelist_entry_index(this: *const Self) -> optional<u32> = Self::get_next_freelist_entry_index);
-
-impl CppHeapPointerTableEntry {
     /// Mark this entry as alive during table garbage collection. Returns true if
     /// the entry transitioned from un-marked to marked, and false otherwise.
     #[inline]
-    pub unsafe fn mark(this: *mut Self) -> bool {
-        let mut old_payload = AtomicBaseCppHeapPointerTablePayloadTaggingScheme::load(
-            &raw const (*this).payload.base,
-            MEMORY_ORDER_RELAXED,
-        );
+    pub unsafe fn mark(&self) -> bool {
+        let mut old_payload = self.payload.load(MEMORY_ORDER_RELAXED);
         loop {
             // DCHECK(old_payload.contains_pointer());
             if old_payload.has_mark_bit_set::<{ TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::MARK_BIT }>()
             {
                 return false;
             }
-            let mut new_payload = old_payload;
-            TaggedPayload::set_mark_bit::<{ TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::MARK_BIT }>(
-                &raw mut new_payload,
-            );
-            if AtomicBaseCppHeapPointerTablePayloadTaggingScheme::compare_exchange_weak(
-                &raw mut (*this).payload.base,
-                &raw mut old_payload,
-                new_payload,
-                MEMORY_ORDER_RELAXED,
-            ) {
+            let new_payload = old_payload;
+            new_payload.set_mark_bit::<{ TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::MARK_BIT }>();
+            if self.payload.compare_exchange_weak(old_payload.p(), new_payload, MEMORY_ORDER_RELAXED) {
                 return true;
             }
         }
@@ -327,56 +269,34 @@ impl CppHeapPointerTableEntry {
     /// Make this entry an evacuation entry containing the address of the handle to
     /// the entry being evacuated.
     #[inline]
-    pub unsafe fn make_evacuation_entry(this: *mut Self, handle_location: usize) {
+    pub unsafe fn make_evacuation_entry(&self, handle_location: usize) {
         let new_payload = TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::new::<
             { TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::PAYLOAD_SHIFT },
             { TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::TAG_SHIFT },
         >(handle_location, cpp_heap_pointer_tag::EVACUATION_ENTRY_TAG);
-        AtomicBaseCppHeapPointerTablePayloadTaggingScheme::store(
-            &raw mut (*this).payload.base,
-            new_payload,
-            MEMORY_ORDER_RELAXED,
-        );
+        self.payload.store(new_payload, MEMORY_ORDER_RELAXED);
     }
-}
 
-rt::forward!(CppHeapPointerTableEntry as MakeEvacuationEntry: make_evacuation_entry(this: *mut Self, handle_location: usize) = Self::make_evacuation_entry);
-
-impl CppHeapPointerTableEntry {
     /// Copy the content of the provided entry into this entry.
     #[inline]
-    pub unsafe fn copy_from(this: *mut Self, other: *const Self) {
-        let payload = AtomicBaseCppHeapPointerTablePayloadTaggingScheme::load(
-            &raw const (*other).payload.base,
-            MEMORY_ORDER_RELAXED,
-        );
-        AtomicBaseCppHeapPointerTablePayloadTaggingScheme::store(
-            &raw mut (*this).payload.base,
-            payload,
-            MEMORY_ORDER_RELAXED,
-        );
+    pub unsafe fn copy_from(&self, other: Ptr<Self>) {
+        let payload = other.payload.load(MEMORY_ORDER_RELAXED);
+        self.payload.store(payload, MEMORY_ORDER_RELAXED);
     }
 
     /// Move the content of this entry into the provided entry, possibly clearing
     /// the marking bit. Used during table compaction and during promotion.
     /// Invalidates the source entry.
     #[inline]
-    pub unsafe fn evacuate(this: *mut Self, dest: *mut Self, mode: EvacuateMarkMode) {
-        let payload = AtomicBaseCppHeapPointerTablePayloadTaggingScheme::load(
-            &raw const (*this).payload.base,
-            MEMORY_ORDER_RELAXED,
-        );
+    pub unsafe fn evacuate(&self, dest: Ptr<Self>, mode: EvacuateMarkMode) {
+        let payload = self.payload.load(MEMORY_ORDER_RELAXED);
         // We expect to only evacuate entries containing external pointers.
         // DCHECK(payload.contains_pointer());
         rt::dcheck!(matches!(mode, EvacuateMarkMode::LeaveUnmarked));
         // DCHECK(!payload.has_mark_bit_set());
-        AtomicBaseCppHeapPointerTablePayloadTaggingScheme::store(
-            &raw mut (*dest).payload.base,
-            payload,
-            MEMORY_ORDER_RELAXED,
-        );
+        dest.payload.store(payload, MEMORY_ORDER_RELAXED);
         // The destination entry takes ownership of the pointer.
-        Self::make_zapped_entry(this);
+        self.make_zapped_entry();
     }
 }
 
@@ -387,24 +307,20 @@ impl CppHeapPointerTable {
     ///
     /// This method is atomic and can be called from background threads.
     #[inline]
-    pub unsafe fn get(this: *const Self, handle: u32, tag_range: CppHeapPointerTagRange) -> usize {
+    pub unsafe fn get(&self, handle: u32, tag_range: CppHeapPointerTagRange) -> usize {
         let index = Self::handle_to_index(handle);
         // DCHECK(index == 0 || at(index).has_pointer(tag_range));
-        CppHeapPointerTableEntry::get_pointer(SegmentedTable::at(&raw const (*this).base.base.base, index), tag_range)
+        self.at(index).get_pointer(tag_range)
     }
 
     /// Sets the entry referenced by the given handle.
     ///
     /// This method is atomic and can be called from background threads.
     #[inline]
-    pub unsafe fn set(this: *mut Self, handle: u32, value: usize, tag: CppHeapPointerTag) {
+    pub unsafe fn set(&self, handle: u32, value: usize, tag: CppHeapPointerTag) {
         rt::dcheck!(NULL_CPP_HEAP_POINTER_HANDLE != handle);
         let index = Self::handle_to_index(handle);
-        CppHeapPointerTableEntry::set_pointer(
-            SegmentedTable::at_mut(&raw mut (*this).base.base.base, index),
-            value,
-            tag,
-        );
+        self.at_mut(index).set_pointer(value, tag);
     }
 
     /// Allocates a new entry in the given space. The caller must provide the
@@ -413,56 +329,30 @@ impl CppHeapPointerTable {
     /// This method is atomic and can be called from background threads.
     #[inline]
     pub unsafe fn allocate_and_initialize_entry(
-        this: *mut Self,
-        space: *mut CppHeapPointerTableSpace,
+        &self,
+        space: Ptr<CppHeapPointerTableSpace>,
         initial_value: usize,
         tag: CppHeapPointerTag,
     ) -> u32 {
         // DCHECK(space->BelongsTo(this));
-        let index = CompactibleExternalEntityTable::allocate_entry::<
-            { SegmentedTable::<CppHeapPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT },
-            { ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::END_OF_READ_ONLY_INDEX },
-        >(
-            this as *mut CompactibleExternalEntityTable<CppHeapPointerTableEntry>,
-            space as *mut CompactibleExternalEntityTableSpace<CppHeapPointerTableEntry>,
-        );
-        CppHeapPointerTableEntry::make_pointer_entry(
-            SegmentedTable::at_mut(&raw mut (*this).base.base.base, index),
-            initial_value,
-            tag,
-            ExternalEntityTableSpace::allocate_black(
-                space as *mut ExternalEntityTableSpace<CppHeapPointerTableEntry, 536870912>,
-            ),
-        );
+        let index = self.allocate_entry::<{ SegmentedTable::<CppHeapPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT }, { ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::END_OF_READ_ONLY_INDEX }, { ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT }>(space.cast());
+        self.at_mut(index).make_pointer_entry(initial_value, tag, space.allocate_black());
         let handle = Self::index_to_handle(index);
         handle
     }
-}
 
-rt::forward!(CppHeapPointerTable as AllocateAndInitializeEntry<CppHeapPointerTableSpace>: allocate_and_initialize_entry(this: *mut Self, space: *mut CppHeapPointerTableSpace, initial_value: usize, tag: CppHeapPointerTag) -> u32 = Self::allocate_and_initialize_entry);
-
-impl CppHeapPointerTable {
     /// Duplicates an entry, returning a handle to the new entry.
     ///
     /// This method is atomic and can be called from background threads.
     #[inline]
-    pub unsafe fn duplicate_entry(this: *mut Self, space: *mut CppHeapPointerTableSpace, handle: u32) -> u32 {
+    pub unsafe fn duplicate_entry(&self, space: Ptr<CppHeapPointerTableSpace>, handle: u32) -> u32 {
         rt::dcheck!(handle != NULL_CPP_HEAP_POINTER_HANDLE);
         let old_index = Self::handle_to_index(handle);
-        let new_index = CompactibleExternalEntityTable::allocate_entry::<
-            { SegmentedTable::<CppHeapPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT },
-            { ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::END_OF_READ_ONLY_INDEX },
-        >(
-            this as *mut CompactibleExternalEntityTable<CppHeapPointerTableEntry>,
-            space as *mut CompactibleExternalEntityTableSpace<CppHeapPointerTableEntry>,
-        );
+        let new_index = self.allocate_entry::<{ SegmentedTable::<CppHeapPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT }, { ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::END_OF_READ_ONLY_INDEX }, { ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT }>(space.cast());
         if new_index == 0 {
             return NULL_CPP_HEAP_POINTER_HANDLE;
         }
-        CppHeapPointerTableEntry::copy_from(
-            SegmentedTable::at_mut(&raw mut (*this).base.base.base, new_index),
-            SegmentedTable::at_mut(&raw mut (*this).base.base.base, old_index),
-        );
+        self.at_mut(new_index).copy_from(self.at_mut(old_index));
         Self::index_to_handle(new_index)
     }
 
@@ -475,7 +365,7 @@ impl CppHeapPointerTable {
     ///
     /// This method is atomic and can be called from background threads.
     #[inline]
-    pub unsafe fn mark(this: *mut Self, space: *mut CppHeapPointerTableSpace, handle: u32, handle_location: usize) {
+    pub unsafe fn mark(&self, space: Ptr<CppHeapPointerTableSpace>, handle: u32, handle_location: usize) {
         // DCHECK(space->BelongsTo(this));
         // If the handle is null, it doesn't have an EPT entry; no mark is needed.
         if handle == NULL_CPP_HEAP_POINTER_HANDLE {
@@ -484,19 +374,14 @@ impl CppHeapPointerTable {
         let index = Self::handle_to_index(handle);
         // DCHECK(space->Contains(index));
         // Bail out in case the entry was already marked.
-        if !CppHeapPointerTableEntry::mark(SegmentedTable::at_mut(&raw mut (*this).base.base.base, index)) {
+        if !self.at_mut(index).mark() {
             return;
         }
         // If the table is being compacted and the entry is inside the evacuation
         // area, then allocate and set up an evacuation entry for it. Only one such
         // entry must exist for any given `handle_location` which is ensured by
         // properly bailing out on marked entries above.
-        CompactibleExternalEntityTable::maybe_create_evacuation_entry(
-            this as *mut CompactibleExternalEntityTable<CppHeapPointerTableEntry>,
-            space as *mut CompactibleExternalEntityTableSpace<CppHeapPointerTableEntry>,
-            index,
-            handle_location,
-        );
+        self.maybe_create_evacuation_entry(space.cast(), index, handle_location);
     }
 
     #[inline]
@@ -524,11 +409,8 @@ impl CppHeapPointerTable {
 
 impl CppHeapPointerTableSpace {
     #[inline]
-    pub unsafe fn notify_cpp_heap_pointer_field_invalidated(this: *mut Self, field_address: usize) {
-        CompactibleExternalEntityTableSpace::add_invalidated_field(
-            this as *mut CompactibleExternalEntityTableSpace<CppHeapPointerTableEntry>,
-            field_address,
-        );
+    pub unsafe fn notify_cpp_heap_pointer_field_invalidated(&self, field_address: usize) {
+        self.add_invalidated_field(field_address);
     }
 }
 
@@ -544,41 +426,27 @@ impl ExternalEntityTableCompactionTraitsCppHeapPointerTableEntry {
 }
 
 impl CppHeapPointerTable {
-    pub unsafe fn sweep_and_compact(
-        this: *mut Self,
-        space: *mut CppHeapPointerTableSpace,
-        counters: *mut Counters,
-    ) -> u32 {
+    pub unsafe fn sweep_and_compact(&self, space: Ptr<CppHeapPointerTableSpace>, counters: Ptr<Counters>) -> u32 {
         // DCHECK(space->BelongsTo(this));
         // Lock the space. Technically this is not necessary since no other thread can
         // allocate entries at this point, but some of the methods we call on the
         // space assert that the lock is held.
-        let _guard = rt::scoped(MutexGuard::new(
-            &raw mut (*(space as *mut ExternalEntityTableSpace<CppHeapPointerTableEntry, 536870912>)).mutex,
-        ));
+        let _guard = rt::scoped(MutexGuard::new(space.mutex.p()));
         // Same for the invalidated fields mutex.
-        let _invalidated_fields_guard = rt::scoped(MutexGuard::new(&raw mut (*space).base.invalidated_fields_mutex));
+        let _invalidated_fields_guard = rt::scoped(MutexGuard::new(space.invalidated_fields_mutex.p()));
         // There must not be any entry allocations while the table is being swept as
         // that would not be safe. Set the freelist to this special marker value to
         // easily catch any violation of this requirement.
-        AtomicBaseFreelistHead::store(
-            &raw mut (*(space as *mut ExternalEntityTableSpace<CppHeapPointerTableEntry, 536870912>))
-                .freelist_head
-                .base,
+        space.freelist_head.store(
             ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::ENTRY_ALLOCATION_IS_FORBIDDEN_MARKER,
             MEMORY_ORDER_RELAXED,
         );
         // When compacting, we can compute the number of unused segments at the end of
         // the table and skip those during sweeping.
-        let mut start_of_evacuation_area =
-            __atomic_base::load(&raw const (*space).base.start_of_evacuation_area.base.base, MEMORY_ORDER_RELAXED);
+        let mut start_of_evacuation_area = space.start_of_evacuation_area.load(MEMORY_ORDER_RELAXED);
         let mut evacuation_was_successful = false;
-        if CompactibleExternalEntityTableSpace::is_compacting(
-            space as *const CompactibleExternalEntityTableSpace<CppHeapPointerTableEntry>,
-        ) {
-            if CompactibleExternalEntityTableSpace::compacting_was_aborted(
-                space as *const CompactibleExternalEntityTableSpace<CppHeapPointerTableEntry>,
-            ) {
+        if space.is_compacting() {
+            if space.compacting_was_aborted() {
                 // Extract the original start_of_evacuation_area value so that the
                 // DCHECKs below and in try_resolve_evacuation_entry_during_sweeping work.
                 start_of_evacuation_area &= !COMPACTION_ABORTED_MARKER;
@@ -586,9 +454,7 @@ impl CppHeapPointerTable {
                 evacuation_was_successful = true;
             }
             // DCHECK(is_aligned(start_of_evacuation_area, ENTRIES_PER_SEGMENT));
-            CompactibleExternalEntityTableSpace::stop_compacting(
-                space as *mut CompactibleExternalEntityTableSpace<CppHeapPointerTableEntry>,
-            );
+            space.stop_compacting();
         }
         // Sweep top to bottom and rebuild the freelist from newly dead and
         // previously freed entries while also clearing the marking bit on live
@@ -601,64 +467,45 @@ impl CppHeapPointerTable {
         let mut current_freelist_head: u32 = 0;
         let mut current_freelist_length: u32 = 0;
         rt::scoped!(VectorSegmentedTableSegment, segments_to_deallocate = VectorSegmentedTableSegment::new());
-        let range = reversed::<_, TreeConstIteratorSegmentedTableSegment, _>(
-            &raw mut (*(space as *mut ExternalEntityTableSpace<CppHeapPointerTableEntry, 536870912>)).segments,
+        let range = reversed::<_, reverse_iterator<TreeConstIteratorSegmentedTableSegment>, SetSegmentedTableSegment>(
+            space.segments.p(),
         );
-        let mut begin = range.begin();
-        let end = range.end();
+        let begin = range.begin_2();
+        let end = range.end_2();
         while ne_segmented_table_segment(begin, end) {
-            let segment = *begin.deref_3::<*const SegmentedTableSegment<CppHeapPointerTableEntry, 536870912>>();
+            let segment = *begin.deref();
             let segment_will_be_evacuated = evacuation_was_successful
                 && segment
                     .first_entry::<{ SegmentedTable::<CppHeapPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT }>()
                     >= start_of_evacuation_area;
-            if CompactibleExternalEntityTable::<CppHeapPointerTableEntry>::sweep_and_compact_segment(
-                this as *mut CompactibleExternalEntityTable<CppHeapPointerTableEntry>,
-                space as *mut CompactibleExternalEntityTableSpace<CppHeapPointerTableEntry>,
+            if self.sweep_and_compact_segment(
+                space.cast(),
                 segment,
                 start_of_evacuation_area,
                 segment_will_be_evacuated,
-                &raw mut current_freelist_head,
-                &raw mut current_freelist_length,
+                current_freelist_head.p(),
+                current_freelist_length.p(),
             ) {
-                VectorSegmentedTableSegment::push_back_copy(&raw mut segments_to_deallocate, segment);
+                segments_to_deallocate.push_back_copy(segment);
             }
-            reverse_iterator::inc(&raw mut begin);
+            begin.inc();
         }
         // We cannot deallocate the segments during the above loop, so do it now.
-        for segment in rt::values(
-            VectorSegmentedTableSegment::begin_mut(&raw mut segments_to_deallocate).__i,
-            VectorSegmentedTableSegment::end_mut(&raw mut segments_to_deallocate).__i,
-        ) {
-            SegmentedTableBase::free_table_segment(&raw mut (*this).base.base.base.base, segment.base);
-            SetSegmentedTableSegment::erase_value::<
-                __tree_node_2<SegmentedTableSegment<CppHeapPointerTableEntry, 536870912>>,
-                allocator<__tree_node_2<SegmentedTableSegment<CppHeapPointerTableEntry, 536870912>>>,
-            >(
-                &raw mut (*(space as *mut ExternalEntityTableSpace<CppHeapPointerTableEntry, 536870912>)).segments,
-                &raw const segment,
-            );
+        for segment in rt::values(segments_to_deallocate.begin_mut().__i, segments_to_deallocate.end_mut().__i) {
+            self.free_table_segment(segment.base);
+            space.segments.erase_value_segmented_table_segment(segment.p());
         }
-        CompactibleExternalEntityTableSpace::clear_invalidated_fields(
-            space as *mut CompactibleExternalEntityTableSpace<CppHeapPointerTableEntry>,
-        );
+        space.clear_invalidated_fields();
         let new_freelist = FreelistHead::<CppHeapPointerTableEntry, 536870912>::with_next(
             current_freelist_head,
             current_freelist_length,
         );
-        AtomicBaseFreelistHead::store(
-            &raw mut (*(space as *mut ExternalEntityTableSpace<CppHeapPointerTableEntry, 536870912>))
-                .freelist_head
-                .base,
-            new_freelist,
-            MEMORY_ORDER_RELEASE,
-        );
+        space.freelist_head.store(new_freelist, MEMORY_ORDER_RELEASE);
         // DCHECK_EQ(space->freelist_length(), current_freelist_length);
-        let num_live_entries = ExternalEntityTableSpace::capacity::<
-            { ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT },
-        >(space as *mut ExternalEntityTableSpace<CppHeapPointerTableEntry, 536870912>)
-        .wrapping_sub(current_freelist_length);
-        Histogram::add_sample(Counters::cppheap_pointers_count(counters), num_live_entries as i32);
+        let num_live_entries = space
+            .capacity::<{ ExternalEntityTable::<CppHeapPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT }>()
+            .wrapping_sub(current_freelist_length);
+        counters.cppheap_pointers_count().add_sample(num_live_entries as i32);
         num_live_entries
     }
 
@@ -668,33 +515,21 @@ impl CppHeapPointerTable {
     /// (e.g. not freed or corrupted) object of the expected type. As a general
     /// rule, the table must be in a consistent state (and so pass verification)
     /// whenever we can execute JS or Wasm code.
-    pub unsafe fn verify(this: *mut Self, isolate: *mut Isolate, space: *mut CppHeapPointerTableSpace) {
-        ExternalEntityTable::iterate_entries_in::<
-            { SegmentedTable::<CppHeapPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT },
-        >(
-            &raw mut (*this).base.base,
-            space as *mut ExternalEntityTableSpace<CppHeapPointerTableEntry, 536870912>,
-            move |index: u32| {
-                let payload = CppHeapPointerTableEntry::get_raw_payload(SegmentedTable::at_mut(
-                    &raw mut (*this).base.base.base,
-                    index,
-                ));
-                let tag = payload.extract_tag::<{ TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::TAG_MASK }, { TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::TAG_SHIFT }>();
-                if tag == cpp_heap_pointer_tag::FREE_ENTRY_TAG
-                    || tag == cpp_heap_pointer_tag::EVACUATION_ENTRY_TAG
-                    || tag == cpp_heap_pointer_tag::ZAPPED_ENTRY_TAG
-                {
-                    return;
-                }
-                let pointer = payload.untag_2(tag);
-                if pointer == NULL_ADDRESS {
-                    return;
-                }
-                // We don't know the C++ type of the referenced object, so we cannot do
-                // much verification on it. What we can do is try to load the first byte of
-                // the object (we assume we don't have zero-sized objects). This way, we
-                // can at least detect issues like use-after-free on ASan builds.
-            },
-        );
+    pub unsafe fn verify(&self, isolate: Ptr<Isolate>, space: Ptr<CppHeapPointerTableSpace>) {
+        self.iterate_entries_in::<{ SegmentedTable::<CppHeapPointerTableEntry, 536870912>::ENTRIES_PER_SEGMENT }>(space.cast(), move |index: u32| {
+            let payload = self.at_mut(index).get_raw_payload();
+            let tag = payload.extract_tag::<{ TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::TAG_MASK }, { TaggedPayload::<CppHeapPointerTablePayloadTaggingScheme>::TAG_SHIFT }>();
+            if tag == cpp_heap_pointer_tag::FREE_ENTRY_TAG || tag == cpp_heap_pointer_tag::EVACUATION_ENTRY_TAG || tag == cpp_heap_pointer_tag::ZAPPED_ENTRY_TAG {
+                return;
+            }
+            let pointer = payload.untag_2(tag);
+            if pointer == NULL_ADDRESS {
+                return;
+            }
+            // We don't know the C++ type of the referenced object, so we cannot do
+            // much verification on it. What we can do is try to load the first byte of
+            // the object (we assume we don't have zero-sized objects). This way, we
+            // can at least detect issues like use-after-free on ASan builds.
+        });
     }
 }

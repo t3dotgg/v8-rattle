@@ -11,22 +11,16 @@ use crate::lib::absl::base::log_severity::LOG_DEBUG_FATAL;
 use crate::lib::absl::log::internal::log_message::LogMessage;
 use crate::lib::absl::log::internal::voidify::Voidify;
 use crate::lib::absl::synchronization::mutex::{Mutex, MutexLock};
-use crate::lib::map::{LazySynthThreeWayComparatorI32String, MapI32String, MapStringBasicStringI32};
-use crate::lib::memory::{allocator, unique_ptr_2};
+use crate::lib::map::{MapI32String, MapStringBasicStringI32};
+use crate::lib::memory::allocator;
 use crate::lib::set::RuneRangeSet;
 use crate::lib::string::{eq, string};
 use crate::lib::string_view::string_view;
-use crate::lib::tree::{
-    TreeNodeI32String, TreeNodeStringBasicStringI32, __tree_const_iterator, __tree_node_2, __tree_node_destructor,
-    eq_tree_const_iterator, ne_tree_const_iterator,
-};
+use crate::lib::tree::{__tree_const_iterator, __tree_node_2, eq_tree_const_iterator, ne_tree_const_iterator};
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
-use crate::src::base::small_map::Call;
 use crate::test_::unittests::copies::lib::absl::base::call_once::call_once_once_flag_2;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
-    FlatHashMapI32Regexp, FlatHashMapPolicy, FlatHashMapPolicyBase,
-};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapI32Regexp, FlatHashMapPolicy};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::HashEqHash;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
@@ -35,6 +29,7 @@ use crate::third_party::re2::src::re2::pod_array::PODArray;
 use crate::third_party::re2::src::re2::walker::RegexpWalker;
 use crate::third_party::re2::src::util::rune::runetochar;
 use crate::third_party::re2::src::util::utf::{RUNEMAX, UT_FMAX};
+use rt::{Place as _, Ptr, Text as _};
 
 // --- SPONSORED LINK --------------------------------------------------
 // If you want to use this library for regular expression matching,
@@ -212,48 +207,48 @@ pub struct RegexpStatus {
     /// Piece of regexp containing syntax error.
     pub error_arg: string_view,
     /// Temporary storage, possibly for error_arg.
-    pub tmp: *mut string,
+    pub tmp: Ptr<string>,
 }
 
 impl RegexpStatus {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { code: RegexpStatusCode::RegexpSuccess, error_arg: string_view::new(), tmp: ptr::null_mut() }
+        Self { code: RegexpStatusCode::RegexpSuccess, error_arg: string_view::new(), tmp: Ptr::null() }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        if !(*this).tmp.is_null() {
-            string::destroy((*this).tmp);
-            rt::operator_delete((*this).tmp as *mut rt::c_void);
+    pub unsafe fn destroy(&self) {
+        if !self.tmp.is_null() {
+            self.tmp.destroy();
+            rt::operator_delete(self.tmp.cast::<rt::c_void>());
         }
     }
 
     #[inline]
-    pub unsafe fn set_code(this: *mut Self, code: RegexpStatusCode) { (*this).code = code; }
+    pub unsafe fn set_code(&self, code: RegexpStatusCode) { self.m().code = code; }
 
     #[inline]
-    pub unsafe fn set_error_arg(this: *mut Self, error_arg: string_view) { (*this).error_arg = error_arg; }
+    pub unsafe fn set_error_arg(&self, error_arg: string_view) { self.m().error_arg = error_arg; }
 
     #[inline]
-    pub unsafe fn set_tmp(this: *mut Self, tmp: *mut string) {
-        if !(*this).tmp.is_null() {
-            string::destroy((*this).tmp);
-            rt::operator_delete((*this).tmp as *mut rt::c_void);
+    pub unsafe fn set_tmp(&self, tmp: Ptr<string>) {
+        if !self.tmp.is_null() {
+            self.tmp.destroy();
+            rt::operator_delete(self.tmp.cast::<rt::c_void>());
         }
-        (*this).tmp = tmp;
+        self.m().tmp = tmp;
     }
 
     #[inline]
-    pub unsafe fn code(this: *const Self) -> RegexpStatusCode { (*this).code }
+    pub unsafe fn code(&self) -> RegexpStatusCode { self.code }
 
     #[inline]
-    pub unsafe fn error_arg(this: *const Self) -> string_view { (*this).error_arg }
+    pub unsafe fn error_arg(&self) -> string_view { self.error_arg }
 }
 
 impl rt::Destroy for RegexpStatus {
     #[inline(always)]
-    unsafe fn destroy(this: *mut RegexpStatus) { RegexpStatus::destroy(this) }
+    unsafe fn destroy(this: *mut RegexpStatus) { RegexpStatus::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -284,35 +279,33 @@ impl RuneRangeLess {
     pub unsafe fn call(self, a: RuneRange, b: RuneRange) -> bool { a.hi < b.lo }
 }
 
-rt::forward!(RuneRangeLess as Call<RuneRange, RuneRange>: call(this: Self, a: RuneRange, b: RuneRange) -> bool = Self::call);
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CharClass {
     pub folds_ascii: bool,
     pub nrunes: i32,
-    pub ranges: *mut RuneRange,
+    pub ranges: Ptr<RuneRange>,
     pub nranges: i32,
 }
 
 impl CharClass {
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> *mut RuneRange { (*this).ranges }
+    pub unsafe fn begin(&self) -> Ptr<RuneRange> { self.ranges }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> *mut RuneRange { (*this).ranges.offset((*this).nranges as isize) }
+    pub unsafe fn end(&self) -> Ptr<RuneRange> { self.ranges.offset(self.nranges as isize) }
 
     #[inline]
-    pub unsafe fn size(this: *mut Self) -> i32 { (*this).nrunes }
+    pub unsafe fn size(&self) -> i32 { self.nrunes }
 
     #[inline]
-    pub unsafe fn empty(this: *mut Self) -> bool { (*this).nrunes == 0 }
+    pub unsafe fn empty(&self) -> bool { self.nrunes == 0 }
 
     #[inline]
-    pub unsafe fn full(this: *mut Self) -> bool { (*this).nrunes == RUNEMAX as i32 + 1 }
+    pub unsafe fn full(&self) -> bool { self.nrunes == RUNEMAX as i32 + 1 }
 
     #[inline]
-    pub unsafe fn folds_ascii(this: *mut Self) -> bool { (*this).folds_ascii }
+    pub unsafe fn folds_ascii(&self) -> bool { self.folds_ascii }
 }
 
 #[repr(C)]
@@ -346,50 +339,52 @@ pub struct Regexp {
     /// filling in sub() by hand.
     pub nsub: u16,
     /// if nsub > 1
-    pub submany: *mut *mut Regexp,
+    pub submany: Ptr<Ptr<Regexp>>,
     /// Extra space for parse and teardown stacks.
-    pub down: *mut Regexp,
+    pub down: Ptr<Regexp>,
     /// These two could be in separate union members,
     /// but it wouldn't save any space (there are other two-word structs)
     /// and keeping them separate avoids confusion during parsing.
-    pub cc: *mut CharClass,
-    pub ccb: *mut CharClassBuilder,
+    pub cc: Ptr<CharClass>,
+    pub ccb: Ptr<CharClassBuilder>,
 }
 
 impl Regexp {
     /// if nsub == 1
     #[inline(always)]
-    pub unsafe fn subone(&self) -> *mut *mut Regexp { &raw const self.submany as *mut *mut Regexp }
+    pub unsafe fn subone(&self) -> Ptr<Ptr<Regexp>> { Ptr::new(&raw const self.submany as *mut Ptr<Regexp>) }
 
     #[inline(always)]
-    pub unsafe fn max_value(&self) -> *mut i32 { &raw const self.cc as *mut i32 }
+    pub unsafe fn max_value(&self) -> Ptr<i32> { Ptr::new(&raw const self.cc as *mut i32) }
 
     #[inline(always)]
-    pub unsafe fn min_value(&self) -> *mut i32 { (&raw const self.cc as *mut u8).add(4) as *mut i32 }
+    pub unsafe fn min_value(&self) -> Ptr<i32> { Ptr::new(&raw const self.cc as *mut u8).add(4).cast::<i32>() }
 
     #[inline(always)]
-    pub unsafe fn cap_value(&self) -> *mut i32 { &raw const self.cc as *mut i32 }
+    pub unsafe fn cap_value(&self) -> Ptr<i32> { Ptr::new(&raw const self.cc as *mut i32) }
 
     #[inline(always)]
-    pub unsafe fn name_value(&self) -> *mut *mut string { &raw const self.ccb as *mut *mut string }
+    pub unsafe fn name_value(&self) -> Ptr<Ptr<string>> { Ptr::new(&raw const self.ccb as *mut Ptr<string>) }
 
     #[inline(always)]
-    pub unsafe fn nrunes_value(&self) -> *mut i32 { &raw const self.cc as *mut i32 }
+    pub unsafe fn nrunes_value(&self) -> Ptr<i32> { Ptr::new(&raw const self.cc as *mut i32) }
 
     #[inline(always)]
-    pub unsafe fn runes_value(&self) -> *mut *mut i32 { &raw const self.ccb as *mut *mut i32 }
+    pub unsafe fn runes_value(&self) -> Ptr<Ptr<i32>> { Ptr::new(&raw const self.ccb as *mut Ptr<i32>) }
 
     /// Literal
     #[inline(always)]
-    pub unsafe fn rune_value(&self) -> *mut i32 { &raw const self.cc as *mut i32 }
+    pub unsafe fn rune_value(&self) -> Ptr<i32> { Ptr::new(&raw const self.cc as *mut i32) }
 
     /// have_match
     #[inline(always)]
-    pub unsafe fn match_id_value(&self) -> *mut i32 { &raw const self.cc as *mut i32 }
+    pub unsafe fn match_id_value(&self) -> Ptr<i32> { Ptr::new(&raw const self.cc as *mut i32) }
 
     /// as big as any other element, for memset
     #[inline(always)]
-    pub unsafe fn the_union(&self) -> *mut [*mut rt::c_void; 2] { &raw const self.cc as *mut [*mut rt::c_void; 2] }
+    pub unsafe fn the_union(&self) -> Ptr<[Ptr<rt::c_void>; 2]> {
+        Ptr::new(&raw const self.cc as *mut [Ptr<rt::c_void>; 2])
+    }
 }
 
 /// Flags for parsing.  Can be ORed together.
@@ -449,56 +444,54 @@ impl Regexp {
 
     /// Get.  No set, Regexps are logically immutable once created.
     #[inline]
-    pub unsafe fn op(this: *mut Self) -> RegexpOp { (*this).op as RegexpOp }
+    pub unsafe fn op(&self) -> RegexpOp { self.op as RegexpOp }
 
     #[inline]
-    pub unsafe fn nsub(this: *mut Self) -> i32 { (*this).nsub as i32 }
+    pub unsafe fn nsub(&self) -> i32 { self.nsub as i32 }
 
     #[inline]
-    pub unsafe fn simple(this: *mut Self) -> bool { (*this).simple != 0 }
+    pub unsafe fn simple(&self) -> bool { self.simple != 0 }
 
     #[inline]
-    pub unsafe fn parse_flags(this: *mut Self) -> ParseFlags { (*this).parse_flags as ParseFlags }
+    pub unsafe fn parse_flags(&self) -> ParseFlags { self.parse_flags as ParseFlags }
 
     #[inline]
-    pub unsafe fn sub(this: *mut Self) -> *mut *mut Self {
-        if (*this).nsub <= 1 { (*this).subone() } else { (*this).submany }
-    }
+    pub unsafe fn sub(&self) -> Ptr<Ptr<Self>> { if self.nsub <= 1 { self.subone() } else { self.submany } }
 
     #[inline]
-    pub unsafe fn min(this: *mut Self) -> i32 { *(*this).min_value() }
+    pub unsafe fn min(&self) -> i32 { *self.min_value() }
 
     #[inline]
-    pub unsafe fn max(this: *mut Self) -> i32 { *(*this).max_value() }
+    pub unsafe fn max(&self) -> i32 { *self.max_value() }
 
     #[inline]
-    pub unsafe fn rune(this: *mut Self) -> i32 { *(*this).rune_value() }
+    pub unsafe fn rune(&self) -> i32 { *self.rune_value() }
 
     #[inline]
-    pub unsafe fn cc(this: *mut Self) -> *mut CharClass { (*this).cc }
+    pub unsafe fn cc(&self) -> Ptr<CharClass> { self.cc }
 
     #[inline]
-    pub unsafe fn cap(this: *mut Self) -> i32 { *(*this).cap_value() }
+    pub unsafe fn cap(&self) -> i32 { *self.cap_value() }
 
     #[inline]
-    pub unsafe fn name(this: *mut Self) -> *const string { *(*this).name_value() }
+    pub unsafe fn name(&self) -> Ptr<string> { *self.name_value() }
 
     #[inline]
-    pub unsafe fn runes(this: *mut Self) -> *mut i32 { *(*this).runes_value() }
+    pub unsafe fn runes(&self) -> Ptr<i32> { *self.runes_value() }
 
     #[inline]
-    pub unsafe fn nrunes(this: *mut Self) -> i32 { *(*this).nrunes_value() }
+    pub unsafe fn nrunes(&self) -> i32 { *self.nrunes_value() }
 
     #[inline]
-    pub unsafe fn match_id(this: *mut Self) -> i32 { *(*this).match_id_value() }
+    pub unsafe fn match_id(&self) -> i32 { *self.match_id_value() }
 
     /// Allocate space for n sub-regexps.
     #[inline]
-    pub unsafe fn alloc_sub(this: *mut Self, n: i32) {
+    pub unsafe fn alloc_sub(&self, n: i32) {
         if n > 1 {
-            (*this).submany = rt::operator_new_array(rt::array_size::<*mut Self>(n as usize, 0)) as *mut *mut Self;
+            self.m().submany = rt::operator_new_array(rt::array_size::<Ptr<Self>>(n as usize, 0)).cast();
         }
-        (*this).nsub = n as u16;
+        self.m().nsub = n as u16;
     }
 
     pub const MAX_REF: u16 = 0xffff;
@@ -519,33 +512,33 @@ pub struct CharClassBuilder {
 
 impl CharClassBuilder {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RuneRangeSet::destroy_2(&raw mut (*this).ranges); }
+    pub unsafe fn destroy(&self) { self.ranges.destroy_2(); }
 
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> __tree_const_iterator<RuneRange, *mut __tree_node_2<RuneRange>> {
-        RuneRangeSet::begin_mut_2(&raw mut (*this).ranges)
+    pub unsafe fn begin(&self) -> __tree_const_iterator<RuneRange, Ptr<__tree_node_2<RuneRange>>> {
+        self.ranges.begin_mut_2()
     }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> __tree_const_iterator<RuneRange, *mut __tree_node_2<RuneRange>> {
-        RuneRangeSet::end_mut_2(&raw mut (*this).ranges)
+    pub unsafe fn end(&self) -> __tree_const_iterator<RuneRange, Ptr<__tree_node_2<RuneRange>>> {
+        self.ranges.end_mut_2()
     }
 
     #[inline]
-    pub unsafe fn size(this: *mut Self) -> i32 { (*this).nrunes }
+    pub unsafe fn size(&self) -> i32 { self.nrunes }
 
     #[inline]
-    pub unsafe fn empty(this: *mut Self) -> bool { (*this).nrunes == 0 }
+    pub unsafe fn empty(&self) -> bool { self.nrunes == 0 }
 
     #[inline]
-    pub unsafe fn full(this: *mut Self) -> bool { (*this).nrunes == RUNEMAX as i32 + 1 }
+    pub unsafe fn full(&self) -> bool { self.nrunes == RUNEMAX as i32 + 1 }
 
     pub const ALPHA_MASK: u32 = (1 << 26) - 1;
 }
 
 impl rt::Destroy for CharClassBuilder {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CharClassBuilder) { CharClassBuilder::destroy(this) }
+    unsafe fn destroy(this: *mut CharClassBuilder) { CharClassBuilder::destroy(&*this) }
 }
 
 /// Bitwise ops on ParseFlags produce ParseFlags.
@@ -570,18 +563,18 @@ impl Regexp {
 
     /// Constructor allocates vectors as appropriate for operator.
     /// Constructor.  Allocates vectors as appropriate for operator.
-    pub unsafe fn construct(this: *mut Self, op: RegexpOp, parse_flags: ParseFlags) {
-        (*this).op = op as u8;
-        (*this).simple = false as u8;
-        (*this).parse_flags = parse_flags as u16;
-        (*this).ref_ = 1;
-        (*this).nsub = 0;
-        (*this).down = ptr::null_mut();
-        *(*this).subone() = ptr::null_mut();
+    pub unsafe fn construct(&self, op: RegexpOp, parse_flags: ParseFlags) {
+        self.m().op = op as u8;
+        self.m().simple = false as u8;
+        self.m().parse_flags = parse_flags as u16;
+        self.m().ref_ = 1;
+        self.m().nsub = 0;
+        self.m().down = Ptr::null();
+        *self.subone().m() = Ptr::null();
         rt::memset_inline(
-            (*this).the_union() as *mut rt::c_void,
+            self.the_union().cast::<rt::c_void>(),
             0i32,
-            rt::len((*this).the_union()) * size_of::<*mut rt::c_void>(),
+            rt::len(self.the_union()) * size_of::<Ptr<rt::c_void>>(),
         );
     }
 
@@ -592,43 +585,39 @@ impl Regexp {
     /// Can't call Decref on the sub-Regexps here because
     /// that could cause arbitrarily deep recursion, so
     /// required decref() to have handled them for us.
-    pub unsafe fn destroy(this: *mut Self) {
-        if (*this).nsub > 0 {
-            {
-                rt::temp!(t, LogMessage);
-                construct_with_file_and_severity(
-                    t.p(),
-                    c"../../third_party/re2/src/re2/regexp.cc".as_ptr(),
-                    50,
-                    LOG_DEBUG_FATAL,
-                );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
-                    LogMessage::internal_stream(t.live()),
-                    rt::literal(b"Regexp not destroyed.\0"),
-                ));
-            }
+    pub unsafe fn destroy(&self) {
+        if self.nsub > 0 {
+            rt::temp!(t, LogMessage);
+            construct_with_file_and_severity(
+                t.p().raw(),
+                c"../../third_party/re2/src/re2/regexp.cc".as_ptr(),
+                50,
+                LOG_DEBUG_FATAL,
+            );
+            rt::zeroed!(Voidify)
+                .and(t.live().internal_stream().shl_i8::<22>(Ptr::new(rt::literal(b"Regexp not destroyed.\0"))));
         }
-        match (*this).op as RegexpOp {
+        match self.op as RegexpOp {
             REGEXP_CAPTURE => {
-                let p = *(*this).name_value();
+                let p = *self.name_value();
                 if !p.is_null() {
-                    string::destroy(p);
-                    rt::operator_delete(p as *mut rt::c_void);
+                    p.destroy();
+                    rt::operator_delete(p.cast::<rt::c_void>());
                 }
             }
             REGEXP_LITERAL_STRING => {
-                let p = *(*this).runes_value();
+                let p = *self.runes_value();
                 if !p.is_null() {
-                    rt::operator_delete_array(p as *mut rt::c_void);
+                    rt::operator_delete_array(p.cast::<rt::c_void>());
                 }
             }
             REGEXP_CHAR_CLASS => {
-                if !(*this).cc.is_null() {
-                    CharClass::delete((*this).cc);
+                if !self.cc.is_null() {
+                    self.cc.delete();
                 }
-                if !(*this).ccb.is_null() {
-                    CharClassBuilder::destroy((*this).ccb);
-                    rt::operator_delete((*this).ccb as *mut rt::c_void);
+                if !self.ccb.is_null() {
+                    self.ccb.destroy();
+                    rt::operator_delete(self.ccb.cast::<rt::c_void>());
                 }
             }
             _ => {}
@@ -637,11 +626,11 @@ impl Regexp {
 
     /// If it's possible to destroy this regexp without recurring,
     /// do so and return true.  Else return false.
-    pub unsafe fn quick_destroy(this: *mut Self) -> bool {
-        if (*this).nsub == 0 {
-            if !this.is_null() {
-                Self::destroy(this);
-                rt::operator_delete(this as *mut rt::c_void);
+    pub unsafe fn quick_destroy(&self) -> bool {
+        if self.nsub == 0 {
+            if !self.p().is_null() {
+                self.destroy();
+                rt::operator_delete(self.p().cast::<rt::c_void>());
             }
             return true;
         }
@@ -666,57 +655,65 @@ pub static REF_STORAGE: rt::Aligned<rt::Align8<()>, rt::Global<[i8; size_of::<Re
     rt::Aligned::new(rt::Global::zeroed());
 
 #[inline]
-pub unsafe fn ref_mutex() -> *mut Mutex { &raw mut (*(REF_STORAGE.p() as *mut RefStorage)).ref_mutex }
+pub unsafe fn ref_mutex() -> Ptr<Mutex> { REF_STORAGE.p().cast::<RefStorage>().ref_mutex.p() }
 
 #[inline]
-pub unsafe fn ref_map() -> *mut FlatHashMapI32Regexp { &raw mut (*(REF_STORAGE.p() as *mut RefStorage)).ref_map }
+pub unsafe fn ref_map() -> Ptr<FlatHashMapI32Regexp> { REF_STORAGE.p().cast::<RefStorage>().ref_map.p() }
 
 impl Regexp {
     /// For testing.
-    pub unsafe fn ref_(this: *mut Self) -> i32 {
-        if (*this).ref_ < Self::MAX_REF {
-            return (*this).ref_ as i32;
+    pub unsafe fn ref_(&self) -> i32 {
+        if self.ref_ < Self::MAX_REF {
+            return self.ref_ as i32;
         }
         rt::object!(l = MutexLock::construct(ref_mutex()));
-        *raw_hash_map::index::<*mut Self, i32, *mut Self, RawHashSetIteratorRegexp, *mut Self, ()>(
-            ref_map() as *mut raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<*mut Self, i32>>>,
-            &mut { this },
-        )
+        *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<Ptr<Self>, i32>>>::index::<
+            Ptr<Self>,
+            i32,
+            Ptr<Self>,
+            RawHashSetIteratorRegexp,
+            Ptr<Self>,
+        >(&*ref_map(), Ptr::to(&mut { self.p() }))
     }
 
     /// Increments reference count, returns object as convenience.
-    pub unsafe fn incref(this: *mut Self) -> *mut Self {
-        if (*this).ref_ as i32 >= Self::MAX_REF as i32 - 1 {
+    pub unsafe fn incref(&self) -> Ptr<Self> {
+        if self.ref_ as i32 >= Self::MAX_REF as i32 - 1 {
             call_once_once_flag_2(REF_ONCE.p(), || {
-                rt::new_at(REF_STORAGE.p() as *mut RefStorage, RefStorage::new());
+                rt::new_at(REF_STORAGE.p().cast::<RefStorage>(), RefStorage::new());
             });
             // Store ref count in overflow map.
             rt::object!(l = MutexLock::construct(ref_mutex()));
-            if (*this).ref_ == Self::MAX_REF {
+            if self.ref_ == Self::MAX_REF {
                 // already overflowed
-                {
-                    let mut t = rt::room!(*mut Self);
-                    let p = raw_hash_map::index::<*mut Self, i32, *mut Self, RawHashSetIteratorRegexp, *mut Self, ()>(
-                        ref_map() as *mut raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<*mut Self, i32>>>,
-                        {
-                            t = { this };
-                            &raw mut t
-                        },
-                    );
-                    *p = (*p).wrapping_add(1);
-                }
+                let mut t = rt::room!(Ptr<Self>);
+                let p = raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<Ptr<Self>, i32>>>::index::<
+                    Ptr<Self>,
+                    i32,
+                    Ptr<Self>,
+                    RawHashSetIteratorRegexp,
+                    Ptr<Self>,
+                >(&*ref_map(), {
+                    t = { self.p() };
+                    t.p()
+                });
+                *p.m() = (*p).wrapping_add(1);
             } else {
                 // overflowing now
-                *raw_hash_map::index::<*mut Self, i32, *mut Self, RawHashSetIteratorRegexp, *mut Self, ()>(
-                    ref_map() as *mut raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<*mut Self, i32>>>,
-                    &mut { this },
-                ) = Self::MAX_REF as i32;
-                (*this).ref_ = Self::MAX_REF;
+                *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<Ptr<Self>, i32>>>::index::<
+                    Ptr<Self>,
+                    i32,
+                    Ptr<Self>,
+                    RawHashSetIteratorRegexp,
+                    Ptr<Self>,
+                >(&*ref_map(), Ptr::to(&mut { self.p() }))
+                .m() = Self::MAX_REF as i32;
+                self.m().ref_ = Self::MAX_REF;
             }
-            return this;
+            return self.p();
         }
-        (*this).ref_ = (*this).ref_.wrapping_add(1);
-        this
+        self.m().ref_ = self.ref_.wrapping_add(1);
+        self.p()
     }
 }
 
@@ -724,184 +721,185 @@ pub static REF_ONCE: rt::Global<once_flag> = rt::Global::zeroed();
 
 impl Regexp {
     /// Decrements reference count and deletes this object if count reaches 0.
-    pub unsafe fn decref(this: *mut Self) {
-        if (*this).ref_ == Self::MAX_REF {
+    pub unsafe fn decref(&self) {
+        if self.ref_ == Self::MAX_REF {
             // Ref count is stored in overflow map.
             rt::object!(l = MutexLock::construct(ref_mutex()));
-            let r = (*raw_hash_map::index::<*mut Self, i32, *mut Self, RawHashSetIteratorRegexp, *mut Self, ()>(
-                ref_map() as *mut raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<*mut Self, i32>>>,
-                &mut { this },
-            ))
+            let r = (*raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<Ptr<Self>, i32>>>::index::<
+                Ptr<Self>,
+                i32,
+                Ptr<Self>,
+                RawHashSetIteratorRegexp,
+                Ptr<Self>,
+            >(&*ref_map(), Ptr::to(&mut { self.p() })))
             .wrapping_sub(1);
             if r < Self::MAX_REF as i32 {
-                (*this).ref_ = r as u16;
-                raw_hash_set_2::erase::<
-                    *mut Self,
-                    map_slot_type<*mut Self, i32>,
-                    *mut Self,
-                    pair<*mut Self, i32>,
-                    FlatHashMapPolicyBase,
-                    HashEqHash<*mut Self>,
-                >(&raw mut (*ref_map()).base.base, &{ this });
+                self.m().ref_ = r as u16;
+                raw_hash_set_2::<FlatHashMapPolicy<Ptr<Self>, i32>>::erase::<
+                    Ptr<Self>,
+                    map_slot_type<Ptr<Self>, i32>,
+                    HashEqHash<Ptr<Self>>,
+                >(&*ref_map(), Ptr::to(&mut { self.p() }));
             } else {
-                *raw_hash_map::index::<*mut Self, i32, *mut Self, RawHashSetIteratorRegexp, *mut Self, ()>(
-                    ref_map() as *mut raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<*mut Self, i32>>>,
-                    &mut { this },
-                ) = r;
+                *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<Ptr<Self>, i32>>>::index::<
+                    Ptr<Self>,
+                    i32,
+                    Ptr<Self>,
+                    RawHashSetIteratorRegexp,
+                    Ptr<Self>,
+                >(&*ref_map(), Ptr::to(&mut { self.p() }))
+                .m() = r;
             }
             return;
         }
-        (*this).ref_ = (*this).ref_.wrapping_sub(1);
-        if (*this).ref_ == 0 {
-            Self::dispose(this);
+        self.m().ref_ = self.ref_.wrapping_sub(1);
+        if self.ref_ == 0 {
+            self.dispose();
         }
     }
 
     /// Deletes this object; ref count has count reached 0.
-    pub unsafe fn dispose(this: *mut Self) {
-        if Self::quick_destroy(this) {
+    pub unsafe fn dispose(&self) {
+        if self.quick_destroy() {
             return;
         }
         // Handle recursive Destroy with explicit stack
         // to avoid arbitrarily deep recursion on process stack [sigh].
-        (*this).down = ptr::null_mut();
-        let mut stack = this;
+        self.m().down = Ptr::null();
+        let mut stack = self.p();
         while !stack.is_null() {
             let re = stack;
-            stack = (*re).down;
-            if (*re).ref_ != 0 {
-                {
-                    rt::temp!(t, LogMessage);
-                    construct_with_file_and_severity(
-                        t.p(),
-                        c"../../third_party/re2/src/re2/regexp.cc".as_ptr(),
-                        159,
-                        LOG_DEBUG_FATAL,
-                    );
-                    rt::zeroed!(Voidify).and(LogMessage::shl_u16(
-                        LogMessage::shl_i8(
-                            LogMessage::internal_stream(t.live()),
-                            rt::literal(b"Bad reference count \0"),
-                        ),
-                        (*re).ref_,
-                    ));
-                }
+            stack = re.down;
+            if re.ref_ != 0 {
+                rt::temp!(t, LogMessage);
+                construct_with_file_and_severity(
+                    t.p().raw(),
+                    c"../../third_party/re2/src/re2/regexp.cc".as_ptr(),
+                    159,
+                    LOG_DEBUG_FATAL,
+                );
+                rt::zeroed!(Voidify).and(
+                    t.live()
+                        .internal_stream()
+                        .shl_i8::<21>(Ptr::new(rt::literal(b"Bad reference count \0")))
+                        .shl_u16(re.ref_),
+                );
             }
-            if (*re).nsub > 0 {
-                let subs = Self::sub(re);
+            if re.nsub > 0 {
+                let subs = (*re).sub();
                 let mut i: i32 = 0;
-                while i < (*re).nsub as i32 {
+                while i < re.nsub as i32 {
                     'next: {
                         let sub = *subs.offset(i as isize);
                         if sub.is_null() {
                             break 'next;
                         }
-                        if (*sub).ref_ == Self::MAX_REF {
-                            Self::decref(sub);
+                        if sub.ref_ == Self::MAX_REF {
+                            sub.decref();
                         } else {
-                            (*sub).ref_ = (*sub).ref_.wrapping_sub(1);
+                            sub.m().ref_ = sub.ref_.wrapping_sub(1);
                         }
-                        if (*sub).ref_ == 0 && !Self::quick_destroy(sub) {
-                            (*sub).down = stack;
+                        if sub.ref_ == 0 && !sub.quick_destroy() {
+                            sub.m().down = stack;
                             stack = sub;
                         }
                     }
                     i += 1;
                 }
-                if (*re).nsub > 1 {
+                if re.nsub > 1 {
                     if !subs.is_null() {
-                        rt::operator_delete_array(subs as *mut rt::c_void);
+                        rt::operator_delete_array(subs.cast::<rt::c_void>());
                     }
                 }
-                (*re).nsub = 0;
+                re.m().nsub = 0;
             }
             if !re.is_null() {
-                Self::destroy(re);
-                rt::operator_delete(re as *mut rt::c_void);
+                re.destroy();
+                rt::operator_delete(re.cast::<rt::c_void>());
             }
         }
     }
 
     /// Add Rune to literal_string
-    pub unsafe fn add_rune_to_string(this: *mut Self, r: i32) {
-        if *(*this).nrunes_value() == 0 {
+    pub unsafe fn add_rune_to_string(&self, r: i32) {
+        if *self.nrunes_value() == 0 {
             // start with 8
-            *(*this).runes_value() = rt::operator_new_array(size_of::<[i32; 8]>()) as *mut i32;
-        } else if *(*this).nrunes_value() >= 8
-            && (*(*this).nrunes_value() & (*(*this).nrunes_value()).wrapping_sub(1)) == 0
-        {
+            *self.runes_value().m() = rt::operator_new_array(size_of::<[i32; 8]>()).cast();
+        } else if *self.nrunes_value() >= 8 && (*self.nrunes_value() & (*self.nrunes_value()).wrapping_sub(1)) == 0 {
             // double on powers of two
-            let old = *(*this).runes_value();
-            *(*this).runes_value() =
-                rt::operator_new_array(rt::array_size::<i32>((*(*this).nrunes_value()).wrapping_mul(2) as usize, 0))
-                    as *mut i32;
+            let old = *self.runes_value();
+            *self.runes_value().m() =
+                rt::operator_new_array(rt::array_size::<i32>((*self.nrunes_value()).wrapping_mul(2) as usize, 0))
+                    .cast();
             let mut i: i32 = 0;
-            while i < *(*this).nrunes_value() {
-                *(*(*this).runes_value()).offset(i as isize) = *old.offset(i as isize);
+            while i < *self.nrunes_value() {
+                *(*self.runes_value()).offset(i as isize).m() = *old.offset(i as isize);
                 i += 1;
             }
             if !old.is_null() {
-                rt::operator_delete_array(old as *mut rt::c_void);
+                rt::operator_delete_array(old.cast::<rt::c_void>());
             }
         }
-        *(*(*this).runes_value()).offset({
-            let p = (*this).nrunes_value();
-            let v = *p;
-            *p = v.wrapping_add(1);
-            v
-        } as isize) = r;
+        *(*self.runes_value())
+            .offset({
+                let p = self.nrunes_value();
+                let v = *p;
+                *p.m() = v.wrapping_add(1);
+                v
+            } as isize)
+            .m() = r;
     }
 
-    pub unsafe fn have_match(match_id: i32, flags: ParseFlags) -> *mut Self {
-        let re = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(re, REGEXP_HAVE_MATCH, flags);
-        *(*re).match_id_value() = match_id;
+    pub unsafe fn have_match(match_id: i32, flags: ParseFlags) -> Ptr<Self> {
+        let re = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        re.construct(REGEXP_HAVE_MATCH, flags);
+        *re.match_id_value().m() = match_id;
         re
     }
 
     /// Constructor that generates a Star, Plus or Quest,
     /// squashing the pair if sub is also a Star, Plus or Quest.
-    pub unsafe fn star_plus_or_quest(op: RegexpOp, sub: *mut Self, flags: ParseFlags) -> *mut Self {
+    pub unsafe fn star_plus_or_quest(op: RegexpOp, sub: Ptr<Self>, flags: ParseFlags) -> Ptr<Self> {
         // Squash **, ++ and ??.
-        if op == Self::op(sub) && flags == Self::parse_flags(sub) {
+        if op == sub.op() && flags == sub.parse_flags() {
             return sub;
         }
         // Squash *+, *?, +*, +?, ?* and ?+. They all squash to *, so because
         // op is Star/Plus/Quest, we just have to check that sub->op() is too.
-        if (Self::op(sub) == REGEXP_STAR || Self::op(sub) == REGEXP_PLUS || Self::op(sub) == REGEXP_QUEST)
-            && flags == Self::parse_flags(sub)
+        if (sub.op() == REGEXP_STAR || sub.op() == REGEXP_PLUS || sub.op() == REGEXP_QUEST)
+            && flags == sub.parse_flags()
         {
             // If sub is Star, no need to rewrite it.
-            if Self::op(sub) == REGEXP_STAR {
+            if sub.op() == REGEXP_STAR {
                 return sub;
             }
             // Rewrite sub to Star.
-            let re = rt::operator_new(size_of::<Self>()) as *mut Self;
-            Self::construct(re, REGEXP_STAR, flags);
-            Self::alloc_sub(re, 1);
-            *Self::sub(re).add(0) = Self::incref(*Self::sub(sub).add(0));
-            Self::decref(sub); // We didn't consume the reference after all.
+            let re = rt::operator_new(size_of::<Self>()).cast::<Self>();
+            re.construct(REGEXP_STAR, flags);
+            re.alloc_sub(1);
+            *(*re).sub().add(0).m() = (*(*sub).sub().add(0)).incref();
+            sub.decref(); // We didn't consume the reference after all.
             return re;
         }
-        let re = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(re, op, flags);
-        Self::alloc_sub(re, 1);
-        *Self::sub(re).add(0) = sub;
+        let re = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        re.construct(op, flags);
+        re.alloc_sub(1);
+        *(*re).sub().add(0).m() = sub;
         re
     }
 
     /// Convenience functions.  They consume the passed reference,
     /// so in many cases you should use, e.g., plus(re->incref(), flags).
     /// They do not consume allocated arrays like subs or runes.
-    pub unsafe fn plus(sub: *mut Self, flags: ParseFlags) -> *mut Self {
+    pub unsafe fn plus(sub: Ptr<Self>, flags: ParseFlags) -> Ptr<Self> {
         Self::star_plus_or_quest(REGEXP_PLUS, sub, flags)
     }
 
-    pub unsafe fn star(sub: *mut Self, flags: ParseFlags) -> *mut Self {
+    pub unsafe fn star(sub: Ptr<Self>, flags: ParseFlags) -> Ptr<Self> {
         Self::star_plus_or_quest(REGEXP_STAR, sub, flags)
     }
 
-    pub unsafe fn quest(sub: *mut Self, flags: ParseFlags) -> *mut Self {
+    pub unsafe fn quest(sub: Ptr<Self>, flags: ParseFlags) -> Ptr<Self> {
         Self::star_plus_or_quest(REGEXP_QUEST, sub, flags)
     }
 
@@ -910,33 +908,33 @@ impl Regexp {
     /// a particular Regexp.
     pub unsafe fn concat_or_alternate(
         op: RegexpOp,
-        mut sub: *mut *mut Self,
+        mut sub: Ptr<Ptr<Self>>,
         mut nsub: i32,
         flags: ParseFlags,
         can_factor: bool,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         if nsub == 1 {
             return *sub.add(0);
         }
         if nsub == 0 {
             if op == REGEXP_ALTERNATE {
-                let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-                Self::construct(p, REGEXP_NO_MATCH, flags);
+                let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+                p.construct(REGEXP_NO_MATCH, flags);
                 return p;
             } else {
-                let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-                Self::construct(p, REGEXP_EMPTY_MATCH, flags);
+                let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+                p.construct(REGEXP_EMPTY_MATCH, flags);
                 return p;
             }
         }
-        rt::scoped!(PODArray<*mut Self>, subcopy = PODArray::<*mut Self>::new());
+        rt::scoped!(PODArray<Ptr<Self>>, subcopy = PODArray::<Ptr<Self>>::new());
         if op == REGEXP_ALTERNATE && can_factor {
             // Going to edit sub; make a copy so we don't step on caller.
-            PODArray::assign_move(&raw mut subcopy, &mut rt::scoped(PODArray::<*mut Self>::with_len(nsub)).0);
+            subcopy.assign_move(Ptr::to(&mut rt::scoped(PODArray::<Ptr<Self>>::with_len(nsub)).0));
             rt::memmove(
-                subcopy.data() as *mut rt::c_void,
-                sub as *const rt::c_void,
-                (nsub as usize).wrapping_mul(size_of::<*mut Self>()),
+                subcopy.data().cast::<rt::c_void>(),
+                sub.cast::<rt::c_void>(),
+                (nsub as usize).wrapping_mul(size_of::<Ptr<Self>>()),
             );
             sub = subcopy.data();
             nsub = Self::factor_alternation(sub, nsub, flags);
@@ -949,12 +947,12 @@ impl Regexp {
             // Too many subexpressions to fit in a single Regexp.
             // Make a two-level tree.  Two levels gets us to 65535^2.
             let nbigsub = nsub.wrapping_add(Self::MAX_NSUB as i32).wrapping_sub(1) / Self::MAX_NSUB as i32;
-            let re = rt::operator_new(size_of::<Self>()) as *mut Self;
-            Self::construct(re, op, flags);
-            Self::alloc_sub(re, nbigsub);
-            let subs = Self::sub(re);
+            let re = rt::operator_new(size_of::<Self>()).cast::<Self>();
+            re.construct(op, flags);
+            re.alloc_sub(nbigsub);
+            let subs = (*re).sub();
             for i in 0..nbigsub - 1 {
-                *subs.offset(i as isize) = Self::concat_or_alternate(
+                *subs.offset(i as isize).m() = Self::concat_or_alternate(
                     op,
                     sub.offset((i * Self::MAX_NSUB as i32) as isize),
                     Self::MAX_NSUB as i32,
@@ -962,7 +960,7 @@ impl Regexp {
                     false,
                 );
             }
-            *subs.offset((nbigsub - 1) as isize) = Self::concat_or_alternate(
+            *subs.offset((nbigsub - 1) as isize).m() = Self::concat_or_alternate(
                 op,
                 sub.offset((nbigsub - 1).wrapping_mul(Self::MAX_NSUB as i32) as isize),
                 nsub.wrapping_sub((nbigsub - 1).wrapping_mul(Self::MAX_NSUB as i32)),
@@ -971,98 +969,98 @@ impl Regexp {
             );
             return re;
         }
-        let re = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(re, op, flags);
-        Self::alloc_sub(re, nsub);
-        let subs = Self::sub(re);
+        let re = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        re.construct(op, flags);
+        re.alloc_sub(nsub);
+        let subs = (*re).sub();
         for i in 0..nsub {
-            *subs.offset(i as isize) = *sub.offset(i as isize);
+            *subs.offset(i as isize).m() = *sub.offset(i as isize);
         }
         re
     }
 
-    pub unsafe fn concat(sub: *mut *mut Self, nsub: i32, flags: ParseFlags) -> *mut Self {
+    pub unsafe fn concat(sub: Ptr<Ptr<Self>>, nsub: i32, flags: ParseFlags) -> Ptr<Self> {
         Self::concat_or_alternate(REGEXP_CONCAT, sub, nsub, flags, false)
     }
 
-    pub unsafe fn alternate(sub: *mut *mut Self, nsub: i32, flags: ParseFlags) -> *mut Self {
+    pub unsafe fn alternate(sub: Ptr<Ptr<Self>>, nsub: i32, flags: ParseFlags) -> Ptr<Self> {
         Self::concat_or_alternate(REGEXP_ALTERNATE, sub, nsub, flags, true)
     }
 
     /// Like Alternate but does not factor out common prefixes.
-    pub unsafe fn alternate_no_factor(sub: *mut *mut Self, nsub: i32, flags: ParseFlags) -> *mut Self {
+    pub unsafe fn alternate_no_factor(sub: Ptr<Ptr<Self>>, nsub: i32, flags: ParseFlags) -> Ptr<Self> {
         Self::concat_or_alternate(REGEXP_ALTERNATE, sub, nsub, flags, false)
     }
 
-    pub unsafe fn capture(sub: *mut Self, flags: ParseFlags, cap: i32) -> *mut Self {
-        let re = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(re, REGEXP_CAPTURE, flags);
-        Self::alloc_sub(re, 1);
-        *Self::sub(re).add(0) = sub;
-        *(*re).cap_value() = cap;
+    pub unsafe fn capture(sub: Ptr<Self>, flags: ParseFlags, cap: i32) -> Ptr<Self> {
+        let re = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        re.construct(REGEXP_CAPTURE, flags);
+        re.alloc_sub(1);
+        *(*re).sub().add(0).m() = sub;
+        *re.cap_value().m() = cap;
         re
     }
 
-    pub unsafe fn repeat(sub: *mut Self, flags: ParseFlags, min: i32, max: i32) -> *mut Self {
-        let re = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(re, REGEXP_REPEAT, flags);
-        Self::alloc_sub(re, 1);
-        *Self::sub(re).add(0) = sub;
-        *(*re).min_value() = min;
-        *(*re).max_value() = max;
+    pub unsafe fn repeat(sub: Ptr<Self>, flags: ParseFlags, min: i32, max: i32) -> Ptr<Self> {
+        let re = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        re.construct(REGEXP_REPEAT, flags);
+        re.alloc_sub(1);
+        *(*re).sub().add(0).m() = sub;
+        *re.min_value().m() = min;
+        *re.max_value().m() = max;
         re
     }
 
-    pub unsafe fn new_literal(rune: i32, flags: ParseFlags) -> *mut Self {
-        let re = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(re, REGEXP_LITERAL, flags);
-        *(*re).rune_value() = rune;
+    pub unsafe fn new_literal(rune: i32, flags: ParseFlags) -> Ptr<Self> {
+        let re = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        re.construct(REGEXP_LITERAL, flags);
+        *re.rune_value().m() = rune;
         re
     }
 
-    pub unsafe fn literal_string(runes: *mut i32, nrunes: i32, flags: ParseFlags) -> *mut Self {
+    pub unsafe fn literal_string(runes: Ptr<i32>, nrunes: i32, flags: ParseFlags) -> Ptr<Self> {
         if nrunes <= 0 {
-            let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-            Self::construct(p, REGEXP_EMPTY_MATCH, flags);
+            let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+            p.construct(REGEXP_EMPTY_MATCH, flags);
             return p;
         }
         if nrunes == 1 {
             return Self::new_literal(*runes.add(0), flags);
         }
-        let re = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(re, REGEXP_LITERAL_STRING, flags);
+        let re = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        re.construct(REGEXP_LITERAL_STRING, flags);
         for i in 0..nrunes {
-            Self::add_rune_to_string(re, *runes.offset(i as isize));
+            re.add_rune_to_string(*runes.offset(i as isize));
         }
         re
     }
 
-    pub unsafe fn new_char_class(cc: *mut CharClass, flags: ParseFlags) -> *mut Self {
-        let re = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(re, REGEXP_CHAR_CLASS, flags);
-        (*re).cc = cc;
+    pub unsafe fn new_char_class(cc: Ptr<CharClass>, flags: ParseFlags) -> Ptr<Self> {
+        let re = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        re.construct(REGEXP_CHAR_CLASS, flags);
+        re.m().cc = cc;
         re
     }
 
     /// Swaps this with that, in place.
-    pub unsafe fn swap(this: *mut Self, that: *mut Self) {
+    pub unsafe fn swap(&self, that: Ptr<Self>) {
         // Regexp is not trivially copyable, so we cannot freely copy it with
         // memmove(3), but swapping objects like so is safe for our purposes.
         rt::local!(tmp, [i8; size_of::<Self>()]);
-        let vthis = this as *mut rt::c_void;
-        let vthat = that as *mut rt::c_void;
-        rt::memmove_inline(tmp as *mut rt::c_void, vthis, size_of::<Self>());
+        let vthis = self.p().cast::<rt::c_void>();
+        let vthat = that.cast::<rt::c_void>();
+        rt::memmove_inline(tmp.cast::<rt::c_void>(), vthis, size_of::<Self>());
         rt::memmove_inline(vthis, vthat, size_of::<Self>());
-        rt::memmove_inline(vthat, tmp as *const rt::c_void, size_of::<Self>());
+        rt::memmove_inline(vthat, tmp.cast::<rt::c_void>(), size_of::<Self>());
     }
 }
 
 /// Tests equality of all top-level structure but not subregexps.
-pub unsafe fn top_equal(a: *mut Regexp, b: *mut Regexp) -> bool {
-    if Regexp::op(a) != Regexp::op(b) {
+pub unsafe fn top_equal(a: Ptr<Regexp>, b: Ptr<Regexp>) -> bool {
+    if a.op() != b.op() {
         return false;
     }
-    match Regexp::op(a) {
+    match a.op() {
         REGEXP_NO_MATCH
         | REGEXP_EMPTY_MATCH
         | REGEXP_ANY_CHAR
@@ -1075,51 +1073,48 @@ pub unsafe fn top_equal(a: *mut Regexp, b: *mut Regexp) -> bool {
         REGEXP_END_TEXT => {
             // The parse flags remember whether it's \z or (?-m:$),
             // which matters when testing against PCRE.
-            return bitand(bitxor(Regexp::parse_flags(a), Regexp::parse_flags(b)), Regexp::WAS_DOLLAR) == 0;
+            return bitand(bitxor(a.parse_flags(), b.parse_flags()), Regexp::WAS_DOLLAR) == 0;
         }
         REGEXP_LITERAL => {
-            return Regexp::rune(a) == Regexp::rune(b)
-                && bitand(bitxor(Regexp::parse_flags(a), Regexp::parse_flags(b)), Regexp::FOLD_CASE) == 0;
+            return a.rune() == b.rune() && bitand(bitxor(a.parse_flags(), b.parse_flags()), Regexp::FOLD_CASE) == 0;
         }
         REGEXP_LITERAL_STRING => {
-            return Regexp::nrunes(a) == Regexp::nrunes(b)
-                && bitand(bitxor(Regexp::parse_flags(a), Regexp::parse_flags(b)), Regexp::FOLD_CASE) == 0
+            return a.nrunes() == b.nrunes()
+                && bitand(bitxor(a.parse_flags(), b.parse_flags()), Regexp::FOLD_CASE) == 0
                 && rt::memcmp(
-                    Regexp::runes(a) as *const rt::c_void,
-                    Regexp::runes(b) as *const rt::c_void,
-                    (Regexp::nrunes(a) as usize).wrapping_mul(size_of::<i32>()),
+                    a.runes().cast::<rt::c_void>(),
+                    b.runes().cast::<rt::c_void>(),
+                    (a.nrunes() as usize).wrapping_mul(size_of::<i32>()),
                 ) == 0;
         }
-        REGEXP_ALTERNATE | REGEXP_CONCAT => return Regexp::nsub(a) == Regexp::nsub(b),
+        REGEXP_ALTERNATE | REGEXP_CONCAT => return a.nsub() == b.nsub(),
         REGEXP_STAR | REGEXP_PLUS | REGEXP_QUEST => {
-            return bitand(bitxor(Regexp::parse_flags(a), Regexp::parse_flags(b)), Regexp::NON_GREEDY) == 0;
+            return bitand(bitxor(a.parse_flags(), b.parse_flags()), Regexp::NON_GREEDY) == 0;
         }
         REGEXP_REPEAT => {
-            return bitand(bitxor(Regexp::parse_flags(a), Regexp::parse_flags(b)), Regexp::NON_GREEDY) == 0
-                && Regexp::min(a) == Regexp::min(b)
-                && Regexp::max(a) == Regexp::max(b);
+            return bitand(bitxor(a.parse_flags(), b.parse_flags()), Regexp::NON_GREEDY) == 0
+                && a.min() == b.min()
+                && a.max() == b.max();
         }
         REGEXP_CAPTURE => {
-            if Regexp::name(a).is_null() || Regexp::name(b).is_null() {
+            if a.name().is_null() || b.name().is_null() {
                 // One pointer is null, so the other pointer should also be null.
-                return Regexp::cap(a) == Regexp::cap(b) && Regexp::name(a) == Regexp::name(b);
+                return a.cap() == b.cap() && a.name() == b.name();
             } else {
                 // Neither pointer is null, so compare the pointees for equality.
-                return Regexp::cap(a) == Regexp::cap(b) && eq(Regexp::name(a), Regexp::name(b));
+                return a.cap() == b.cap() && eq(a.name(), b.name());
             }
         }
-        REGEXP_HAVE_MATCH => return Regexp::match_id(a) == Regexp::match_id(b),
+        REGEXP_HAVE_MATCH => return a.match_id() == b.match_id(),
         REGEXP_CHAR_CLASS => {
-            let acc = Regexp::cc(a);
-            let bcc = Regexp::cc(b);
-            return CharClass::size(acc) == CharClass::size(bcc)
-                && rt::ptr_diff(CharClass::end(acc), CharClass::begin(acc))
-                    == rt::ptr_diff(CharClass::end(bcc), CharClass::begin(bcc))
+            let acc = a.cc();
+            let bcc = b.cc();
+            return acc.size() == bcc.size()
+                && rt::ptr_diff(acc.end(), acc.begin()) == rt::ptr_diff(bcc.end(), bcc.begin())
                 && rt::memcmp(
-                    CharClass::begin(acc) as *const rt::c_void,
-                    CharClass::begin(bcc) as *const rt::c_void,
-                    (rt::ptr_diff(CharClass::end(acc), CharClass::begin(acc)) as usize)
-                        .wrapping_mul(size_of::<RuneRange>()),
+                    acc.begin().cast::<rt::c_void>(),
+                    bcc.begin().cast::<rt::c_void>(),
+                    (rt::ptr_diff(acc.end(), acc.begin()) as usize).wrapping_mul(size_of::<RuneRange>()),
                 ) == 0;
         }
         _ => {}
@@ -1127,18 +1122,17 @@ pub unsafe fn top_equal(a: *mut Regexp, b: *mut Regexp) -> bool {
     {
         rt::temp!(t, LogMessage);
         construct_with_file_and_severity(
-            t.p(),
+            t.p().raw(),
             c"../../third_party/re2/src/re2/regexp.cc".as_ptr(),
             426,
             LOG_DEBUG_FATAL,
         );
-        rt::zeroed!(Voidify).and(LogMessage::shl_value(
-            LogMessage::shl_i8(
-                LogMessage::internal_stream(t.live()),
-                rt::literal(b"Unexpected op in Regexp::Equal: \0"),
-            ),
-            &Regexp::op(a),
-        ));
+        rt::zeroed!(Voidify).and(
+            t.live()
+                .internal_stream()
+                .shl_i8::<33>(Ptr::new(rt::literal(b"Unexpected op in Regexp::Equal: \0")))
+                .shl_value_2(Ptr::to(&mut a.op())),
+        );
     }
     false
 }
@@ -1147,7 +1141,7 @@ impl Regexp {
     /// Is a == b?  Only efficient on regexps that have not been through
     /// Simplify yet - the expansion of a REGEXP_REPEAT will make this
     /// take a long time.  Do not call on such regexps, hence private.
-    pub unsafe fn equal(mut a: *mut Self, mut b: *mut Self) -> bool {
+    pub unsafe fn equal(mut a: Ptr<Self>, mut b: Ptr<Self>) -> bool {
         if a.is_null() || b.is_null() {
             return a == b;
         }
@@ -1156,7 +1150,7 @@ impl Regexp {
         }
         // Fast path:
         // return without allocating vector if there are no subregexps.
-        match Self::op(a) {
+        match a.op() {
             REGEXP_ALTERNATE | REGEXP_CONCAT | REGEXP_STAR | REGEXP_PLUS | REGEXP_QUEST | REGEXP_REPEAT
             | REGEXP_CAPTURE => {}
             _ => return true,
@@ -1165,28 +1159,28 @@ impl Regexp {
         // The stack (vector) has pairs of regexps waiting to
         // be compared.  The regexps are only equal if
         // all the pairs end up being equal.
-        rt::scoped!(vector<*mut Self, allocator<*mut Self>>, stk = vector::<*mut Self, allocator<*mut Self>>::new());
+        rt::scoped!(vector<Ptr<Self>, allocator<Ptr<Self>>>, stk = vector::<Ptr<Self>, allocator<Ptr<Self>>>::new());
         loop {
             // Invariant: top_equal(a, b) == true.
-            let mut a2 = ptr::null_mut::<Self>();
-            let mut b2 = ptr::null_mut::<Self>();
-            match Self::op(a) {
+            let mut a2 = Ptr::<Self>::null();
+            let mut b2 = Ptr::<Self>::null();
+            match a.op() {
                 REGEXP_ALTERNATE | REGEXP_CONCAT => {
                     let mut i: i32 = 0;
-                    while i < Self::nsub(a) {
-                        a2 = *Self::sub(a).offset(i as isize);
-                        b2 = *Self::sub(b).offset(i as isize);
+                    while i < a.nsub() {
+                        a2 = *(*a).sub().offset(i as isize);
+                        b2 = *(*b).sub().offset(i as isize);
                         if !top_equal(a2, b2) {
                             return false;
                         }
-                        vector::push_back_copy(&raw mut stk, a2);
-                        vector::push_back_copy(&raw mut stk, b2);
+                        stk.push_back_copy(a2);
+                        stk.push_back_copy(b2);
                         i += 1;
                     }
                 }
                 REGEXP_STAR | REGEXP_PLUS | REGEXP_QUEST | REGEXP_REPEAT | REGEXP_CAPTURE => {
-                    a2 = *Self::sub(a).add(0);
-                    b2 = *Self::sub(b).add(0);
+                    a2 = *(*a).sub().add(0);
+                    b2 = *(*b).sub().add(0);
                     if !top_equal(a2, b2) {
                         return false;
                     }
@@ -1201,73 +1195,70 @@ impl Regexp {
                 }
                 _ => {}
             }
-            let n = vector::size(&raw const stk);
+            let n = stk.size();
             if n == 0 {
                 break;
             }
-            a = *vector::index_mut(&raw mut stk, n.wrapping_sub(2));
-            b = *vector::index_mut(&raw mut stk, n - 1);
-            vector::resize(&raw mut stk, n.wrapping_sub(2));
+            a = *stk.index_mut(n.wrapping_sub(2));
+            b = *stk.index_mut(n - 1);
+            stk.resize(n.wrapping_sub(2));
         }
         true
     }
 }
 
 /// Keep in sync with enum RegexpStatusCode in regexp.h
-pub static ERROR_STRINGS: rt::Global<[*const i8; 15]> = rt::Global::new([
-    c"no error".as_ptr(),
-    c"unexpected error".as_ptr(),
-    c"invalid escape sequence".as_ptr(),
-    c"invalid character class".as_ptr(),
-    c"invalid character class range".as_ptr(),
-    c"missing ]".as_ptr(),
-    c"missing )".as_ptr(),
-    c"unexpected )".as_ptr(),
-    c"trailing \\".as_ptr(),
-    c"no argument for repetition operator".as_ptr(),
-    c"invalid repetition size".as_ptr(),
-    c"bad repetition operator".as_ptr(),
-    c"invalid perl operator".as_ptr(),
-    c"invalid UTF-8".as_ptr(),
-    c"invalid named capture group".as_ptr(),
+pub static ERROR_STRINGS: rt::Global<[Ptr<i8>; 15]> = rt::Global::new([
+    Ptr::new(c"no error".as_ptr()),
+    Ptr::new(c"unexpected error".as_ptr()),
+    Ptr::new(c"invalid escape sequence".as_ptr()),
+    Ptr::new(c"invalid character class".as_ptr()),
+    Ptr::new(c"invalid character class range".as_ptr()),
+    Ptr::new(c"missing ]".as_ptr()),
+    Ptr::new(c"missing )".as_ptr()),
+    Ptr::new(c"unexpected )".as_ptr()),
+    Ptr::new(c"trailing \\".as_ptr()),
+    Ptr::new(c"no argument for repetition operator".as_ptr()),
+    Ptr::new(c"invalid repetition size".as_ptr()),
+    Ptr::new(c"bad repetition operator".as_ptr()),
+    Ptr::new(c"invalid perl operator".as_ptr()),
+    Ptr::new(c"invalid UTF-8".as_ptr()),
+    Ptr::new(c"invalid named capture group".as_ptr()),
 ]);
 
 impl RegexpStatus {
     /// Returns text equivalent of code, e.g.:
     ///   "Bad character class"
-    pub unsafe fn code_text(ret: *mut string, mut code: RegexpStatusCode) {
+    pub unsafe fn code_text(ret: Ptr<string>, mut code: RegexpStatusCode) {
         if (code as i32) < 0 || code as usize >= rt::len(ERROR_STRINGS.p()) {
             code = RegexpStatusCode::RegexpInternalError;
         }
-        *ret = string::with_value(
-            *(ERROR_STRINGS.p() as *mut *const i8).offset(code as isize),
-            rt::zeroed!(allocator<i8>),
-        );
+        *ret.m() =
+            string::with_value(*ERROR_STRINGS.p().cast::<Ptr<i8>>().offset(code as isize), rt::zeroed!(allocator<i8>));
     }
 
     /// Returns text describing error, e.g.:
     ///   "Bad character class: [z-a]"
-    pub unsafe fn text(ret: *mut string, this: *const Self) {
-        if (*this).error_arg.empty() {
-            Self::code_text(ret, (*this).code);
+    pub unsafe fn text(&self, ret: Ptr<string>) {
+        if self.error_arg.empty() {
+            Self::code_text(ret, self.code);
             return;
         }
-        *ret = string::new();
+        *ret.m() = string::new();
         let _s = rt::guard(ret);
         {
-            rt::temp!(t, string);
-            Self::code_text(t.p(), (*this).code);
-            string::append(ret, t.live());
+            rt::object!(string, t = Self::code_text(self.code));
+            ret.append(t);
         }
-        string::append_i8(ret, c": ".as_ptr());
-        string::append_with_n(ret, (*this).error_arg.data(), (*this).error_arg.size());
+        ret.append_i8(c": ".p());
+        ret.append_with_n(self.error_arg.data(), self.error_arg.size());
         core::mem::forget(_s);
     }
 
     /// Copies state from status.
-    pub unsafe fn copy(this: *mut Self, status: *const Self) {
-        (*this).code = (*status).code;
-        (*this).error_arg = (*status).error_arg;
+    pub unsafe fn copy(&self, status: Ptr<Self>) {
+        self.m().code = status.code;
+        self.m().error_arg = status.error_arg;
     }
 }
 
@@ -1279,46 +1270,49 @@ pub struct NumCapturesWalker {
     pub ncapture: i32,
 }
 
+rt::derives!(NumCapturesWalker, base: RegexpWalker<i32>);
+
 impl NumCapturesWalker {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegexpWalker::<i32>::destroy(this as *mut RegexpWalker<i32>); }
+    pub unsafe fn destroy(&self) { RegexpWalker::<i32>::destroy(self); }
 
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: rt::room!(RegexpWalker<i32>), ncapture: 0 };
-        RegexpWalker::<i32>::construct(&raw mut this as *mut RegexpWalker<i32>);
-        this.base.vptr = rt::table!(NUM_CAPTURES_WALKER_VTABLE);
+        RegexpWalker::<i32>::construct(&this);
+        this.vptr = Ptr::new(rt::table!(NUM_CAPTURES_WALKER_VTABLE));
         this.ncapture = 0;
         this
     }
 
     #[inline]
-    pub unsafe fn ncapture(this: *mut Self) -> i32 { (*this).ncapture }
+    pub unsafe fn ncapture(&self) -> i32 { self.ncapture }
 
     #[inline]
-    pub unsafe fn pre_visit(this: *mut Self, re: *mut Regexp, ignored: i32, stop: *mut bool) -> i32 {
-        if Regexp::op(re) == REGEXP_CAPTURE {
-            (*this).ncapture = (*this).ncapture.wrapping_add(1);
+    pub unsafe fn pre_visit(&self, re: Ptr<Regexp>, ignored: i32, stop: Ptr<bool>) -> i32 {
+        if re.op() == REGEXP_CAPTURE {
+            self.m().ncapture = self.ncapture.wrapping_add(1);
         }
         ignored
     }
 
     #[inline]
-    pub unsafe fn short_visit(this: *mut Self, re: *mut Regexp, ignored: i32) -> i32 {
+    pub unsafe fn short_visit(&self, re: Ptr<Regexp>, ignored: i32) -> i32 {
         // Should never be called: we use walk(), not walk_exponential().
 
         {
             rt::temp!(t, LogMessage);
             construct_with_file_and_severity(
-                t.p(),
+                t.p().raw(),
                 c"../../third_party/re2/src/re2/regexp.cc".as_ptr(),
                 567,
                 LOG_DEBUG_FATAL,
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
-                LogMessage::internal_stream(t.live()),
-                rt::literal(b"NumCapturesWalker::ShortVisit called\0"),
-            ));
+            rt::zeroed!(Voidify).and(
+                t.live()
+                    .internal_stream()
+                    .shl_i8::<37>(Ptr::new(rt::literal(b"NumCapturesWalker::ShortVisit called\0"))),
+            );
         }
         ignored
     }
@@ -1337,7 +1331,7 @@ pub struct NumCapturesWalkerVtable {
 
 impl rt::Destroy for NumCapturesWalker {
     #[inline(always)]
-    unsafe fn destroy(this: *mut NumCapturesWalker) { NumCapturesWalker::destroy(this) }
+    unsafe fn destroy(this: *mut NumCapturesWalker) { NumCapturesWalker::destroy(&*this) }
 }
 
 pub static NUM_CAPTURES_WALKER_VTABLE: rt::Const<(rt::VTable<NumCapturesWalkerVtable>,)> =
@@ -1345,26 +1339,26 @@ pub static NUM_CAPTURES_WALKER_VTABLE: rt::Const<(rt::VTable<NumCapturesWalkerVt
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: NumCapturesWalkerVtable {
-            destroy: NumCapturesWalker::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                NumCapturesWalker::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            pre_visit: NumCapturesWalker::pre_visit,
+            pre_visit: |p0, p1, p2, p3| unsafe { (*p0).pre_visit(Ptr::new(p1), p2, Ptr::new(p3)) },
             post_visit: |p0, p1, p2, p3, p4, p5| unsafe {
-                RegexpWalker::<i32>::post_visit(p0 as *mut RegexpWalker<i32>, p1, p2, p3, p4, p5)
+                Ptr::new(p0 as *mut RegexpWalker<i32>).post_visit(Ptr::new(p1), p2, p3, Ptr::new(p4), p5)
             },
-            copy: |p0, p1| unsafe { RegexpWalker::<i32>::copy(p0 as *mut RegexpWalker<i32>, p1) },
-            short_visit: NumCapturesWalker::short_visit,
+            copy: |p0, p1| unsafe { Ptr::new(p0 as *mut RegexpWalker<i32>).copy(p1) },
+            short_visit: |p0, p1, p2| unsafe { (*p0).short_visit(Ptr::new(p1), p2) },
         },
     },));
 
 impl Regexp {
     /// Returns the number of capturing groups in the regexp.
-    pub unsafe fn num_captures(this: *mut Self) -> i32 {
+    pub unsafe fn num_captures(&self) -> i32 {
         rt::scoped!(NumCapturesWalker, w = NumCapturesWalker::new());
-        RegexpWalker::walk(&raw mut w.base, this, 0);
-        NumCapturesWalker::ncapture(&raw mut w)
+        w.walk(self.p(), 0);
+        w.ncapture()
     }
 }
 
@@ -1373,75 +1367,73 @@ impl Regexp {
 #[derive(Clone, Copy)]
 pub struct NamedCapturesWalker {
     pub base: RegexpWalker<i32>,
-    pub map: *mut MapI32String,
+    pub map: Ptr<MapI32String>,
 }
+
+rt::derives!(NamedCapturesWalker, base: RegexpWalker<i32>);
 
 impl NamedCapturesWalker {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: rt::room!(RegexpWalker<i32>), map: ptr::null_mut() };
-        RegexpWalker::<i32>::construct(&raw mut this as *mut RegexpWalker<i32>);
-        this.base.vptr = rt::table!(NAMED_CAPTURES_WALKER_VTABLE);
-        this.map = ptr::null_mut();
+        let mut this = Self { base: rt::room!(RegexpWalker<i32>), map: Ptr::null() };
+        RegexpWalker::<i32>::construct(&this);
+        this.vptr = Ptr::new(rt::table!(NAMED_CAPTURES_WALKER_VTABLE));
+        this.map = Ptr::null();
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(NAMED_CAPTURES_WALKER_VTABLE);
-        if !(*this).map.is_null() {
-            MapI32String::destroy_3((*this).map);
-            rt::operator_delete((*this).map as *mut rt::c_void);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(NAMED_CAPTURES_WALKER_VTABLE));
+        if !self.map.is_null() {
+            self.map.destroy();
+            rt::operator_delete(self.map.cast::<rt::c_void>());
         }
-        RegexpWalker::<i32>::destroy(this as *mut RegexpWalker<i32>);
+        RegexpWalker::<i32>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn take_map(this: *mut Self) -> *mut MapI32String {
-        let m = (*this).map;
-        (*this).map = ptr::null_mut();
+    pub unsafe fn take_map(&self) -> Ptr<MapI32String> {
+        let m = self.map;
+        self.m().map = Ptr::null();
         m
     }
 
     #[inline]
-    pub unsafe fn pre_visit(this: *mut Self, re: *mut Regexp, ignored: i32, stop: *mut bool) -> i32 {
-        if Regexp::op(re) == REGEXP_CAPTURE && !Regexp::name(re).is_null() {
+    pub unsafe fn pre_visit(&self, re: Ptr<Regexp>, ignored: i32, stop: Ptr<bool>) -> i32 {
+        if re.op() == REGEXP_CAPTURE && !re.name().is_null() {
             // Allocate map once we find a name.
-            if (*this).map.is_null() {
-                let p = rt::operator_new(size_of::<MapI32String>()) as *mut MapI32String;
-                MapI32String::construct(p);
-                (*this).map = p;
+            if self.map.is_null() {
+                let p = rt::operator_new(size_of::<MapI32String>()).cast::<MapI32String>();
+                p.construct();
+                self.m().map = p;
             }
             // Record first occurrence of each name.
             // (The rule is that if you have the same name
             // multiple times, only the leftmost one counts.)
-            MapI32String::insert::<
-                TreeNodeI32String,
-                unique_ptr_2<TreeNodeI32String, __tree_node_destructor<allocator<TreeNodeI32String>>>,
-                LazySynthThreeWayComparatorI32String,
-            >(
-                (*this).map, &mut rt::scoped(pair::<string, i32>::with_u1_5(Regexp::name(re), &mut Regexp::cap(re))).0
-            );
+            self.map
+                .insert(Ptr::to(&mut rt::scoped(pair::<string, i32>::with_u1_3(re.name(), Ptr::to(&mut re.cap()))).0));
         }
         ignored
     }
 
     #[inline]
-    pub unsafe fn short_visit(this: *mut Self, re: *mut Regexp, ignored: i32) -> i32 {
+    pub unsafe fn short_visit(&self, re: Ptr<Regexp>, ignored: i32) -> i32 {
         // Should never be called: we use walk(), not walk_exponential().
 
         {
             rt::temp!(t, LogMessage);
             construct_with_file_and_severity(
-                t.p(),
+                t.p().raw(),
                 c"../../third_party/re2/src/re2/regexp.cc".as_ptr(),
                 614,
                 LOG_DEBUG_FATAL,
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
-                LogMessage::internal_stream(t.live()),
-                rt::literal(b"NamedCapturesWalker::ShortVisit called\0"),
-            ));
+            rt::zeroed!(Voidify).and(
+                t.live()
+                    .internal_stream()
+                    .shl_i8::<39>(Ptr::new(rt::literal(b"NamedCapturesWalker::ShortVisit called\0"))),
+            );
         }
         ignored
     }
@@ -1460,7 +1452,7 @@ pub struct NamedCapturesWalkerVtable {
 
 impl rt::Destroy for NamedCapturesWalker {
     #[inline(always)]
-    unsafe fn destroy(this: *mut NamedCapturesWalker) { NamedCapturesWalker::destroy(this) }
+    unsafe fn destroy(this: *mut NamedCapturesWalker) { NamedCapturesWalker::destroy(&*this) }
 }
 
 pub static NAMED_CAPTURES_WALKER_VTABLE: rt::Const<(rt::VTable<NamedCapturesWalkerVtable>,)> =
@@ -1468,17 +1460,17 @@ pub static NAMED_CAPTURES_WALKER_VTABLE: rt::Const<(rt::VTable<NamedCapturesWalk
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: NamedCapturesWalkerVtable {
-            destroy: NamedCapturesWalker::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                NamedCapturesWalker::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            pre_visit: NamedCapturesWalker::pre_visit,
+            pre_visit: |p0, p1, p2, p3| unsafe { (*p0).pre_visit(Ptr::new(p1), p2, Ptr::new(p3)) },
             post_visit: |p0, p1, p2, p3, p4, p5| unsafe {
-                RegexpWalker::<i32>::post_visit(p0 as *mut RegexpWalker<i32>, p1, p2, p3, p4, p5)
+                Ptr::new(p0 as *mut RegexpWalker<i32>).post_visit(Ptr::new(p1), p2, p3, Ptr::new(p4), p5)
             },
-            copy: |p0, p1| unsafe { RegexpWalker::<i32>::copy(p0 as *mut RegexpWalker<i32>, p1) },
-            short_visit: NamedCapturesWalker::short_visit,
+            copy: |p0, p1| unsafe { Ptr::new(p0 as *mut RegexpWalker<i32>).copy(p1) },
+            short_visit: |p0, p1, p2| unsafe { (*p0).short_visit(Ptr::new(p1), p2) },
         },
     },));
 
@@ -1486,10 +1478,10 @@ impl Regexp {
     /// Returns a map from names to capturing group indices,
     /// or NULL if the regexp contains no named capture groups.
     /// The caller is responsible for deleting the map.
-    pub unsafe fn named_captures(this: *mut Self) -> *mut MapI32String {
+    pub unsafe fn named_captures(&self) -> Ptr<MapI32String> {
         rt::scoped!(NamedCapturesWalker, w = NamedCapturesWalker::new());
-        RegexpWalker::walk(&raw mut w.base, this, 0);
-        NamedCapturesWalker::take_map(&raw mut w)
+        w.walk(self.p(), 0);
+        w.take_map()
     }
 }
 
@@ -1498,77 +1490,70 @@ impl Regexp {
 #[derive(Clone, Copy)]
 pub struct CaptureNamesWalker {
     pub base: RegexpWalker<i32>,
-    pub map: *mut MapStringBasicStringI32,
+    pub map: Ptr<MapStringBasicStringI32>,
 }
+
+rt::derives!(CaptureNamesWalker, base: RegexpWalker<i32>);
 
 impl CaptureNamesWalker {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: rt::room!(RegexpWalker<i32>), map: ptr::null_mut() };
-        RegexpWalker::<i32>::construct(&raw mut this as *mut RegexpWalker<i32>);
-        this.base.vptr = rt::table!(CAPTURE_NAMES_WALKER_VTABLE);
-        this.map = ptr::null_mut();
+        let mut this = Self { base: rt::room!(RegexpWalker<i32>), map: Ptr::null() };
+        RegexpWalker::<i32>::construct(&this);
+        this.vptr = Ptr::new(rt::table!(CAPTURE_NAMES_WALKER_VTABLE));
+        this.map = Ptr::null();
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(CAPTURE_NAMES_WALKER_VTABLE);
-        if !(*this).map.is_null() {
-            MapStringBasicStringI32::destroy::<TreeNodeStringBasicStringI32, ()>((*this).map);
-            rt::operator_delete((*this).map as *mut rt::c_void);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(CAPTURE_NAMES_WALKER_VTABLE));
+        if !self.map.is_null() {
+            self.map.destroy();
+            rt::operator_delete(self.map.cast::<rt::c_void>());
         }
-        RegexpWalker::<i32>::destroy(this as *mut RegexpWalker<i32>);
+        RegexpWalker::<i32>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn take_map(this: *mut Self) -> *mut MapStringBasicStringI32 {
-        let m = (*this).map;
-        (*this).map = ptr::null_mut();
+    pub unsafe fn take_map(&self) -> Ptr<MapStringBasicStringI32> {
+        let m = self.map;
+        self.m().map = Ptr::null();
         m
     }
 
     #[inline]
-    pub unsafe fn pre_visit(this: *mut Self, re: *mut Regexp, ignored: i32, stop: *mut bool) -> i32 {
-        if Regexp::op(re) == REGEXP_CAPTURE && !Regexp::name(re).is_null() {
+    pub unsafe fn pre_visit(&self, re: Ptr<Regexp>, ignored: i32, stop: Ptr<bool>) -> i32 {
+        if re.op() == REGEXP_CAPTURE && !re.name().is_null() {
             // Allocate map once we find a name.
-            if (*this).map.is_null() {
-                let p = rt::operator_new(size_of::<MapStringBasicStringI32>()) as *mut MapStringBasicStringI32;
-                MapStringBasicStringI32::construct(p);
-                (*this).map = p;
+            if self.map.is_null() {
+                let p = rt::operator_new(size_of::<MapStringBasicStringI32>()).cast::<MapStringBasicStringI32>();
+                p.construct();
+                self.m().map = p;
             }
-            let a = Regexp::name(re);
-            string::assign_str_str_2(
-                MapStringBasicStringI32::index::<
-                    unique_ptr_2<
-                        TreeNodeStringBasicStringI32,
-                        __tree_node_destructor<allocator<TreeNodeStringBasicStringI32>>,
-                    >,
-                    *mut i32,
-                    (),
-                >((*this).map, &mut Regexp::cap(re)),
-                a,
-            );
+            let a = re.name();
+            self.map.index_2(Ptr::to(&mut re.cap())).assign_str_str_2(a);
         }
         ignored
     }
 
     #[inline]
-    pub unsafe fn short_visit(this: *mut Self, re: *mut Regexp, ignored: i32) -> i32 {
+    pub unsafe fn short_visit(&self, re: Ptr<Regexp>, ignored: i32) -> i32 {
         // Should never be called: we use walk(), not walk_exponential().
 
         {
             rt::temp!(t, LogMessage);
             construct_with_file_and_severity(
-                t.p(),
+                t.p().raw(),
                 c"../../third_party/re2/src/re2/regexp.cc".as_ptr(),
                 658,
                 LOG_DEBUG_FATAL,
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
-                LogMessage::internal_stream(t.live()),
-                rt::literal(b"CaptureNamesWalker::ShortVisit called\0"),
-            ));
+            rt::zeroed!(Voidify).and(
+                t.live()
+                    .internal_stream()
+                    .shl_i8::<38>(Ptr::new(rt::literal(b"CaptureNamesWalker::ShortVisit called\0"))),
+            );
         }
         ignored
     }
@@ -1587,7 +1572,7 @@ pub struct CaptureNamesWalkerVtable {
 
 impl rt::Destroy for CaptureNamesWalker {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CaptureNamesWalker) { CaptureNamesWalker::destroy(this) }
+    unsafe fn destroy(this: *mut CaptureNamesWalker) { CaptureNamesWalker::destroy(&*this) }
 }
 
 pub static CAPTURE_NAMES_WALKER_VTABLE: rt::Const<(rt::VTable<CaptureNamesWalkerVtable>,)> =
@@ -1595,17 +1580,17 @@ pub static CAPTURE_NAMES_WALKER_VTABLE: rt::Const<(rt::VTable<CaptureNamesWalker
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: CaptureNamesWalkerVtable {
-            destroy: CaptureNamesWalker::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                CaptureNamesWalker::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            pre_visit: CaptureNamesWalker::pre_visit,
+            pre_visit: |p0, p1, p2, p3| unsafe { (*p0).pre_visit(Ptr::new(p1), p2, Ptr::new(p3)) },
             post_visit: |p0, p1, p2, p3, p4, p5| unsafe {
-                RegexpWalker::<i32>::post_visit(p0 as *mut RegexpWalker<i32>, p1, p2, p3, p4, p5)
+                Ptr::new(p0 as *mut RegexpWalker<i32>).post_visit(Ptr::new(p1), p2, p3, Ptr::new(p4), p5)
             },
-            copy: |p0, p1| unsafe { RegexpWalker::<i32>::copy(p0 as *mut RegexpWalker<i32>, p1) },
-            short_visit: CaptureNamesWalker::short_visit,
+            copy: |p0, p1| unsafe { Ptr::new(p0 as *mut RegexpWalker<i32>).copy(p1) },
+            short_visit: |p0, p1, p2| unsafe { (*p0).short_visit(Ptr::new(p1), p2) },
         },
     },));
 
@@ -1613,27 +1598,27 @@ impl Regexp {
     /// Returns a map from capturing group indices to capturing group
     /// names or NULL if the regexp contains no named capture groups. The
     /// caller is responsible for deleting the map.
-    pub unsafe fn capture_names(this: *mut Self) -> *mut MapStringBasicStringI32 {
+    pub unsafe fn capture_names(&self) -> Ptr<MapStringBasicStringI32> {
         rt::scoped!(CaptureNamesWalker, w = CaptureNamesWalker::new());
-        RegexpWalker::walk(&raw mut w.base, this, 0);
-        CaptureNamesWalker::take_map(&raw mut w)
+        w.walk(self.p(), 0);
+        w.take_map()
     }
 }
 
-pub unsafe fn convert_runes_to_bytes(latin1: bool, runes: *mut i32, nrunes: i32, bytes: *mut string) {
+pub unsafe fn convert_runes_to_bytes(latin1: bool, runes: Ptr<i32>, nrunes: i32, bytes: Ptr<string>) {
     if latin1 {
-        string::resize(bytes, nrunes as usize);
+        bytes.resize(nrunes as usize);
         for i in 0..nrunes {
-            *string::index_mut(bytes, i as usize) = *runes.offset(i as isize) as i8;
+            *bytes.index_mut(i as usize).m() = *runes.offset(i as isize) as i8;
         }
     } else {
-        string::resize(bytes, nrunes.wrapping_mul(UT_FMAX as i32) as usize); // worst case
-        let mut p = string::index_mut(bytes, 0);
+        bytes.resize(nrunes.wrapping_mul(UT_FMAX as i32) as usize); // worst case
+        let mut p = bytes.index_mut(0);
         for i in 0..nrunes {
             p = p.offset(runetochar(p, runes.offset(i as isize)) as isize);
         }
-        string::resize(bytes, rt::ptr_diff(p, string::index_mut(bytes, 0)) as usize);
-        string::shrink_to_fit(bytes);
+        bytes.resize(rt::ptr_diff(p, bytes.index_mut(0)) as usize);
+        bytes.shrink_to_fit();
     }
 }
 
@@ -1648,56 +1633,47 @@ impl Regexp {
     /// with a fixed string prefix.  If so, returns the prefix and
     /// the regexp that remains after the prefix.  The prefix might
     /// be ASCII case-insensitive.
-    pub unsafe fn required_prefix(
-        this: *mut Self,
-        prefix: *mut string,
-        foldcase: *mut bool,
-        suffix: *mut *mut Self,
-    ) -> bool {
-        string::clear(prefix);
-        *foldcase = false;
-        *suffix = ptr::null_mut();
+    pub unsafe fn required_prefix(&self, prefix: Ptr<string>, foldcase: Ptr<bool>, suffix: Ptr<Ptr<Self>>) -> bool {
+        prefix.clear();
+        *foldcase.m() = false;
+        *suffix.m() = Ptr::null();
         // No need for a walker: the regexp must be of the form
         // 1. some number of ^ anchors
         // 2. a literal char or string
         // 3. the rest
-        if (*this).op as i32 != REGEXP_CONCAT as i32 {
+        if self.op as i32 != REGEXP_CONCAT as i32 {
             return false;
         }
         let mut i: i32 = 0;
-        while i < (*this).nsub as i32 && (**Self::sub(this).offset(i as isize)).op as i32 == REGEXP_BEGIN_TEXT as i32 {
+        while i < self.nsub as i32 && (*self.sub().offset(i as isize)).op as i32 == REGEXP_BEGIN_TEXT as i32 {
             i += 1;
         }
-        if i == 0 || i >= (*this).nsub as i32 {
+        if i == 0 || i >= self.nsub as i32 {
             return false;
         }
-        let re = *Self::sub(this).offset(i as isize);
-        if (*re).op as i32 != REGEXP_LITERAL as i32 && (*re).op as i32 != REGEXP_LITERAL_STRING as i32 {
+        let re = *self.sub().offset(i as isize);
+        if re.op as i32 != REGEXP_LITERAL as i32 && re.op as i32 != REGEXP_LITERAL_STRING as i32 {
             return false;
         }
         i += 1;
-        if i < (*this).nsub as i32 {
+        if i < self.nsub as i32 {
             let mut j = i;
-            while j < (*this).nsub as i32 {
-                Self::incref(*Self::sub(this).offset(j as isize));
+            while j < self.nsub as i32 {
+                (*self.sub().offset(j as isize)).incref();
                 j += 1;
             }
-            *suffix = Self::concat(
-                Self::sub(this).offset(i as isize),
-                ((*this).nsub as i32).wrapping_sub(i),
-                Self::parse_flags(this),
-            );
+            *suffix.m() =
+                Self::concat(self.sub().offset(i as isize), (self.nsub as i32).wrapping_sub(i), self.parse_flags());
         } else {
-            let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-            Self::construct(p, REGEXP_EMPTY_MATCH, Self::parse_flags(this));
-            *suffix = p;
+            let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+            p.construct(REGEXP_EMPTY_MATCH, self.parse_flags());
+            *suffix.m() = p;
         }
-        let latin1 = bitand(Self::parse_flags(re), Self::LATIN1) != 0;
-        let runes: *mut i32 =
-            if (*re).op as i32 == REGEXP_LITERAL as i32 { (*re).rune_value() } else { *(*re).runes_value() };
-        let nrunes: i32 = if (*re).op as i32 == REGEXP_LITERAL as i32 { 1 } else { *(*re).nrunes_value() };
+        let latin1 = bitand(re.parse_flags(), Self::LATIN1) != 0;
+        let runes: Ptr<i32> = if re.op as i32 == REGEXP_LITERAL as i32 { re.rune_value() } else { *re.runes_value() };
+        let nrunes: i32 = if re.op as i32 == REGEXP_LITERAL as i32 { 1 } else { *re.nrunes_value() };
         convert_runes_to_bytes(latin1, runes, nrunes, prefix);
-        *foldcase = bitand(Self::parse_flags(re), Self::FOLD_CASE) != 0;
+        *foldcase.m() = bitand(re.parse_flags(), Self::FOLD_CASE) != 0;
         true
     }
 
@@ -1709,29 +1685,28 @@ impl Regexp {
     /// Determines whether regexp matches must be unanchored
     /// with a fixed string prefix.  If so, returns the prefix.
     /// The prefix might be ASCII case-insensitive.
-    pub unsafe fn required_prefix_for_accel(this: *mut Self, prefix: *mut string, foldcase: *mut bool) -> bool {
-        string::clear(prefix);
-        *foldcase = false;
+    pub unsafe fn required_prefix_for_accel(&self, prefix: Ptr<string>, foldcase: Ptr<bool>) -> bool {
+        prefix.clear();
+        *foldcase.m() = false;
         // No need for a walker: the regexp must either begin with or be
         // a literal char or string. We "see through" capturing groups,
         // but make no effort to glue multiple prefix fragments together.
-        let mut re: *mut Self =
-            if (*this).op as i32 == REGEXP_CONCAT as i32 && (*this).nsub > 0 { *Self::sub(this).add(0) } else { this };
-        while (*re).op as i32 == REGEXP_CAPTURE as i32 {
-            re = *Self::sub(re).add(0);
-            if (*re).op as i32 == REGEXP_CONCAT as i32 && (*re).nsub > 0 {
-                re = *Self::sub(re).add(0);
+        let mut re: Ptr<Self> =
+            if self.op as i32 == REGEXP_CONCAT as i32 && self.nsub > 0 { *self.sub().add(0) } else { self.p() };
+        while re.op as i32 == REGEXP_CAPTURE as i32 {
+            re = *(*re).sub().add(0);
+            if re.op as i32 == REGEXP_CONCAT as i32 && re.nsub > 0 {
+                re = *(*re).sub().add(0);
             }
         }
-        if (*re).op as i32 != REGEXP_LITERAL as i32 && (*re).op as i32 != REGEXP_LITERAL_STRING as i32 {
+        if re.op as i32 != REGEXP_LITERAL as i32 && re.op as i32 != REGEXP_LITERAL_STRING as i32 {
             return false;
         }
-        let latin1 = bitand(Self::parse_flags(re), Self::LATIN1) != 0;
-        let runes: *mut i32 =
-            if (*re).op as i32 == REGEXP_LITERAL as i32 { (*re).rune_value() } else { *(*re).runes_value() };
-        let nrunes: i32 = if (*re).op as i32 == REGEXP_LITERAL as i32 { 1 } else { *(*re).nrunes_value() };
+        let latin1 = bitand(re.parse_flags(), Self::LATIN1) != 0;
+        let runes: Ptr<i32> = if re.op as i32 == REGEXP_LITERAL as i32 { re.rune_value() } else { *re.runes_value() };
+        let nrunes: i32 = if re.op as i32 == REGEXP_LITERAL as i32 { 1 } else { *re.nrunes_value() };
         convert_runes_to_bytes(latin1, runes, nrunes, prefix);
-        *foldcase = bitand(Self::parse_flags(re), Self::FOLD_CASE) != 0;
+        *foldcase.m() = bitand(re.parse_flags(), Self::FOLD_CASE) != 0;
         true
     }
 }
@@ -1743,16 +1718,16 @@ impl CharClassBuilder {
     // ranges as equal if they overlap at all, so that
     // lookups for a particular Rune are possible.
 
-    pub unsafe fn construct(this: *mut Self) {
-        RuneRangeSet::construct(&raw mut (*this).ranges);
-        (*this).nrunes = 0;
-        (*this).upper = 0;
-        (*this).lower = 0;
+    pub unsafe fn construct(&self) {
+        self.ranges.construct();
+        self.m().nrunes = 0;
+        self.m().upper = 0;
+        self.m().lower = 0;
     }
 
     /// returns whether class changed
     /// Add lo-hi to the class; return whether class got bigger.
-    pub unsafe fn add_range(this: *mut Self, mut lo: i32, mut hi: i32) -> bool {
+    pub unsafe fn add_range(&self, mut lo: i32, mut hi: i32) -> bool {
         if hi < lo {
             return false;
         }
@@ -1762,7 +1737,7 @@ impl CharClassBuilder {
             let mut lo1 = lo.max(b'A' as i32);
             let mut hi1 = hi.min(b'Z' as i32);
             if lo1 <= hi1 {
-                (*this).upper |= 1i32
+                self.m().upper |= 1i32
                     .wrapping_shl(hi1.wrapping_sub(lo1).wrapping_add(1) as u32)
                     .wrapping_sub(1)
                     .wrapping_shl(lo1.wrapping_sub(b'A' as i32) as u32) as u32;
@@ -1770,60 +1745,38 @@ impl CharClassBuilder {
             lo1 = lo.max(b'a' as i32);
             hi1 = hi.min(b'z' as i32);
             if lo1 <= hi1 {
-                (*this).lower |= 1i32
+                self.m().lower |= 1i32
                     .wrapping_shl(hi1.wrapping_sub(lo1).wrapping_add(1) as u32)
                     .wrapping_sub(1)
                     .wrapping_shl(lo1.wrapping_sub(b'a' as i32) as u32) as u32;
             }
         }
         // Check whether lo, hi is already in the class.
-        let it = RuneRangeSet::find_mut::<__tree_node_2<RuneRange>, (), ()>(
-            &raw mut (*this).ranges,
-            &RuneRange::with_lo(lo, lo),
-        );
-        if ne_tree_const_iterator(it, Self::end(this))
-            && (*__tree_const_iterator::arrow(&raw const it)).lo <= lo
-            && hi <= (*__tree_const_iterator::arrow(&raw const it)).hi
-        {
+        let it = self.ranges.find_mut_2(Ptr::to(&mut RuneRange::with_lo(lo, lo)));
+        if ne_tree_const_iterator(it, self.end()) && it.lo <= lo && hi <= it.hi {
             return false;
         }
         // Look for a range abutting lo on the left.
         // If it exists, take it out and increase our range.
         if lo > 0 {
-            let it = RuneRangeSet::find_mut::<__tree_node_2<RuneRange>, (), ()>(
-                &raw mut (*this).ranges,
-                &RuneRange::with_lo(lo.wrapping_sub(1), lo.wrapping_sub(1)),
-            );
-            if ne_tree_const_iterator(it, Self::end(this)) {
-                lo = (*__tree_const_iterator::arrow(&raw const it)).lo;
-                if (*__tree_const_iterator::arrow(&raw const it)).hi > hi {
-                    hi = (*__tree_const_iterator::arrow(&raw const it)).hi;
+            let it = self.ranges.find_mut_2(Ptr::to(&mut RuneRange::with_lo(lo.wrapping_sub(1), lo.wrapping_sub(1))));
+            if ne_tree_const_iterator(it, self.end()) {
+                lo = it.lo;
+                if it.hi > hi {
+                    hi = it.hi;
                 }
-                (*this).nrunes = (*this).nrunes.wrapping_sub(
-                    (*__tree_const_iterator::arrow(&raw const it))
-                        .hi
-                        .wrapping_sub((*__tree_const_iterator::arrow(&raw const it)).lo)
-                        .wrapping_add(1),
-                );
-                RuneRangeSet::erase::<_, allocator<__tree_node_2<RuneRange>>>(&raw mut (*this).ranges, it);
+                self.m().nrunes = self.nrunes.wrapping_sub(it.hi.wrapping_sub(it.lo).wrapping_add(1));
+                self.ranges.erase(it);
             }
         }
         // Look for a range abutting hi on the right.
         // If it exists, take it out and increase our range.
         if hi < RUNEMAX as i32 {
-            let it = RuneRangeSet::find_mut::<__tree_node_2<RuneRange>, (), ()>(
-                &raw mut (*this).ranges,
-                &RuneRange::with_lo(hi.wrapping_add(1), hi.wrapping_add(1)),
-            );
-            if ne_tree_const_iterator(it, Self::end(this)) {
-                hi = (*__tree_const_iterator::arrow(&raw const it)).hi;
-                (*this).nrunes = (*this).nrunes.wrapping_sub(
-                    (*__tree_const_iterator::arrow(&raw const it))
-                        .hi
-                        .wrapping_sub((*__tree_const_iterator::arrow(&raw const it)).lo)
-                        .wrapping_add(1),
-                );
-                RuneRangeSet::erase::<_, allocator<__tree_node_2<RuneRange>>>(&raw mut (*this).ranges, it);
+            let it = self.ranges.find_mut_2(Ptr::to(&mut RuneRange::with_lo(hi.wrapping_add(1), hi.wrapping_add(1))));
+            if ne_tree_const_iterator(it, self.end()) {
+                hi = it.hi;
+                self.m().nrunes = self.nrunes.wrapping_sub(it.hi.wrapping_sub(it.lo).wrapping_add(1));
+                self.ranges.erase(it);
             }
         }
         // Look for ranges between lo and hi.  Take them out.
@@ -1831,146 +1784,116 @@ impl CharClassBuilder {
         // We've already removed any ranges abutting lo and hi, so
         // any that overlap [lo, hi] must be contained within it.
         loop {
-            let it = RuneRangeSet::find_mut::<__tree_node_2<RuneRange>, (), ()>(
-                &raw mut (*this).ranges,
-                &RuneRange::with_lo(lo, hi),
-            );
-            if eq_tree_const_iterator(it, Self::end(this)) {
+            let it = self.ranges.find_mut_2(Ptr::to(&mut RuneRange::with_lo(lo, hi)));
+            if eq_tree_const_iterator(it, self.end()) {
                 break;
             }
-            (*this).nrunes = (*this).nrunes.wrapping_sub(
-                (*__tree_const_iterator::arrow(&raw const it))
-                    .hi
-                    .wrapping_sub((*__tree_const_iterator::arrow(&raw const it)).lo)
-                    .wrapping_add(1),
-            );
-            RuneRangeSet::erase::<_, allocator<__tree_node_2<RuneRange>>>(&raw mut (*this).ranges, it);
+            self.m().nrunes = self.nrunes.wrapping_sub(it.hi.wrapping_sub(it.lo).wrapping_add(1));
+            self.ranges.erase(it);
         }
         // Finally, add [lo, hi].
-        (*this).nrunes = (*this).nrunes.wrapping_add(hi.wrapping_sub(lo).wrapping_add(1));
-        RuneRangeSet::insert_move_4(&raw mut (*this).ranges, &mut RuneRange::with_lo(lo, hi));
+        self.m().nrunes = self.nrunes.wrapping_add(hi.wrapping_sub(lo).wrapping_add(1));
+        self.ranges.insert(Ptr::to(&mut RuneRange::with_lo(lo, hi)));
         true
     }
 
-    pub unsafe fn add_char_class(this: *mut Self, cc: *mut Self) {
-        let mut it = Self::begin(cc);
-        while ne_tree_const_iterator(it, Self::end(cc)) {
-            Self::add_range(
-                this,
-                (*__tree_const_iterator::arrow(&raw const it)).lo,
-                (*__tree_const_iterator::arrow(&raw const it)).hi,
-            );
-            __tree_const_iterator::inc(&raw mut it);
+    pub unsafe fn add_char_class(&self, cc: Ptr<Self>) {
+        let it = cc.begin();
+        while ne_tree_const_iterator(it, cc.end()) {
+            self.add_range(it.lo, it.hi);
+            it.inc();
         }
     }
 
-    pub unsafe fn contains(this: *mut Self, r: i32) -> bool {
-        ne_tree_const_iterator(
-            RuneRangeSet::find_mut::<__tree_node_2<RuneRange>, (), ()>(
-                &raw mut (*this).ranges,
-                &RuneRange::with_lo(r, r),
-            ),
-            Self::end(this),
-        )
+    pub unsafe fn contains(&self, r: i32) -> bool {
+        ne_tree_const_iterator(self.ranges.find_mut_2(Ptr::to(&mut RuneRange::with_lo(r, r))), self.end())
     }
 
     /// Does the character class behave the same on A-Z as on a-z?
-    pub unsafe fn folds_ascii(this: *mut Self) -> bool { (((*this).upper ^ (*this).lower) & Self::ALPHA_MASK) == 0 }
+    pub unsafe fn folds_ascii(&self) -> bool { ((self.upper ^ self.lower) & Self::ALPHA_MASK) == 0 }
 
-    pub unsafe fn copy(this: *mut Self) -> *mut Self {
-        let cc = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(cc);
-        let mut it = Self::begin(this);
-        while ne_tree_const_iterator(it, Self::end(this)) {
-            RuneRangeSet::insert_move_4(
-                &raw mut (*cc).ranges,
-                &mut RuneRange::with_lo(
-                    (*__tree_const_iterator::arrow(&raw const it)).lo,
-                    (*__tree_const_iterator::arrow(&raw const it)).hi,
-                ),
-            );
-            __tree_const_iterator::inc(&raw mut it);
+    pub unsafe fn copy(&self) -> Ptr<Self> {
+        let cc = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        cc.construct();
+        let it = self.begin();
+        while ne_tree_const_iterator(it, self.end()) {
+            cc.ranges.insert(Ptr::to(&mut RuneRange::with_lo(it.lo, it.hi)));
+            it.inc();
         }
-        (*cc).upper = (*this).upper;
-        (*cc).lower = (*this).lower;
-        (*cc).nrunes = (*this).nrunes;
+        cc.m().upper = self.upper;
+        cc.m().lower = self.lower;
+        cc.m().nrunes = self.nrunes;
         cc
     }
 
-    pub unsafe fn remove_above(this: *mut Self, r: i32) {
+    pub unsafe fn remove_above(&self, r: i32) {
         if r >= RUNEMAX as i32 {
             return;
         }
         if r < b'z' as i32 {
             if r < b'a' as i32 {
-                (*this).lower = 0;
+                self.m().lower = 0;
             } else {
-                (*this).lower &= Self::ALPHA_MASK >> (b'z' as i32 - r);
+                self.m().lower &= Self::ALPHA_MASK >> (b'z' as i32 - r);
             }
         }
         if r < b'Z' as i32 {
             if r < b'A' as i32 {
-                (*this).upper = 0;
+                self.m().upper = 0;
             } else {
-                (*this).upper &= Self::ALPHA_MASK >> (b'Z' as i32 - r);
+                self.m().upper &= Self::ALPHA_MASK >> (b'Z' as i32 - r);
             }
         }
         loop {
-            let it = RuneRangeSet::find_mut::<__tree_node_2<RuneRange>, (), ()>(
-                &raw mut (*this).ranges,
-                &RuneRange::with_lo(r + 1, RUNEMAX as i32),
-            );
-            if eq_tree_const_iterator(it, Self::end(this)) {
+            let it = self.ranges.find_mut_2(Ptr::to(&mut RuneRange::with_lo(r + 1, RUNEMAX as i32)));
+            if eq_tree_const_iterator(it, self.end()) {
                 break;
             }
-            let mut rr = *__tree_const_iterator::deref::<RuneRange>(&raw const it);
-            RuneRangeSet::erase::<_, allocator<__tree_node_2<RuneRange>>>(&raw mut (*this).ranges, it);
-            (*this).nrunes = (*this).nrunes.wrapping_sub(rr.hi.wrapping_sub(rr.lo).wrapping_add(1));
+            let mut rr = *it.deref();
+            self.ranges.erase(it);
+            self.m().nrunes = self.nrunes.wrapping_sub(rr.hi.wrapping_sub(rr.lo).wrapping_add(1));
             if rr.lo <= r {
                 rr.hi = r;
-                RuneRangeSet::insert_copy_4(&raw mut (*this).ranges, &raw const rr);
-                (*this).nrunes = (*this).nrunes.wrapping_add(rr.hi.wrapping_sub(rr.lo).wrapping_add(1));
+                self.ranges.insert_copy(rr.p());
+                self.m().nrunes = self.nrunes.wrapping_add(rr.hi.wrapping_sub(rr.lo).wrapping_add(1));
             }
         }
     }
 
-    pub unsafe fn negate(this: *mut Self) {
+    pub unsafe fn negate(&self) {
         // Build up negation and then copy in.
         // Could edit ranges in place, but C++ won't let me.
         rt::scoped!(vector<RuneRange, allocator<RuneRange>>, v = vector::<RuneRange, allocator<RuneRange>>::new());
-        vector::reserve(&raw mut v, RuneRangeSet::size(&raw const (*this).ranges).wrapping_add(1));
+        v.reserve(self.ranges.size().wrapping_add(1));
         // In negation, first range begins at 0, unless
         // the current class begins at 0.
-        let mut it = Self::begin(this);
-        if eq_tree_const_iterator(it, Self::end(this)) {
-            vector::push_back(&raw mut v, RuneRange::with_lo(0, RUNEMAX as i32));
+        let it = self.begin();
+        if eq_tree_const_iterator(it, self.end()) {
+            v.push_back_move(RuneRange::with_lo(0, RUNEMAX as i32));
         } else {
             let mut nextlo: i32 = 0;
-            if (*__tree_const_iterator::arrow(&raw const it)).lo == 0 {
-                nextlo = (*__tree_const_iterator::arrow(&raw const it)).hi.wrapping_add(1);
-                __tree_const_iterator::inc(&raw mut it);
+            if it.lo == 0 {
+                nextlo = it.hi.wrapping_add(1);
+                it.inc();
             }
-            while ne_tree_const_iterator(it, Self::end(this)) {
-                vector::push_back(
-                    &raw mut v,
-                    RuneRange::with_lo(nextlo, (*__tree_const_iterator::arrow(&raw const it)).lo.wrapping_sub(1)),
-                );
-                nextlo = (*__tree_const_iterator::arrow(&raw const it)).hi.wrapping_add(1);
-                __tree_const_iterator::inc(&raw mut it);
+            while ne_tree_const_iterator(it, self.end()) {
+                v.push_back_move(RuneRange::with_lo(nextlo, it.lo.wrapping_sub(1)));
+                nextlo = it.hi.wrapping_add(1);
+                it.inc();
             }
             if nextlo <= RUNEMAX as i32 {
-                vector::push_back(&raw mut v, RuneRange::with_lo(nextlo, RUNEMAX as i32));
+                v.push_back_move(RuneRange::with_lo(nextlo, RUNEMAX as i32));
             }
         }
-        RuneRangeSet::clear::<__tree_node_2<RuneRange>>(&raw mut (*this).ranges);
+        self.ranges.clear::<__tree_node_2<RuneRange>>();
         let mut i: usize = 0;
-        while i < vector::size(&raw const v) {
-            RuneRangeSet::insert_copy_4(&raw mut (*this).ranges, vector::index_mut(&raw mut v, i));
+        while i < v.size() {
+            self.ranges.insert_copy(v.index_mut(i));
             i += 1;
         }
-        (*this).upper = Self::ALPHA_MASK & !(*this).upper;
-        (*this).lower = Self::ALPHA_MASK & !(*this).lower;
-        (*this).nrunes = (RUNEMAX as i32 + 1).wrapping_sub((*this).nrunes);
+        self.m().upper = Self::ALPHA_MASK & !self.upper;
+        self.m().lower = Self::ALPHA_MASK & !self.lower;
+        self.m().nrunes = (RUNEMAX as i32 + 1).wrapping_sub(self.nrunes);
     }
 }
 
@@ -1979,60 +1902,61 @@ impl CharClass {
     // The ranges are allocated in the same block as the header,
     // necessitating a special allocator and Delete method.
 
-    pub unsafe fn make(maxranges: usize) -> *mut Self {
+    pub unsafe fn make(maxranges: usize) -> Ptr<Self> {
         let data = rt::operator_new_array(rt::array_size::<u8>(
             size_of::<Self>().wrapping_add(maxranges.wrapping_mul(size_of::<RuneRange>())),
             0,
-        )) as *mut u8;
-        let cc = data as *mut Self;
-        (*cc).ranges = data.add(size_of::<Self>()) as *mut RuneRange;
-        (*cc).nranges = 0;
-        (*cc).folds_ascii = false;
-        (*cc).nrunes = 0;
+        ))
+        .cast::<u8>();
+        let cc = data.cast::<Self>();
+        cc.m().ranges = data.add(size_of::<Self>()).cast();
+        cc.m().nranges = 0;
+        cc.m().folds_ascii = false;
+        cc.m().nrunes = 0;
         cc
     }
 
-    pub unsafe fn delete(this: *mut Self) {
-        let data = this as *mut u8;
+    pub unsafe fn delete(&self) {
+        let data = self.p().cast::<u8>();
         if !data.is_null() {
-            rt::operator_delete_array(data as *mut rt::c_void);
+            rt::operator_delete_array(data.cast::<rt::c_void>());
         }
     }
 
-    pub unsafe fn negate(this: *mut Self) -> *mut Self {
-        let cc = Self::make((*this).nranges.wrapping_add(1) as usize);
-        (*cc).folds_ascii = (*this).folds_ascii;
-        (*cc).nrunes = (RUNEMAX as i32 + 1).wrapping_sub((*this).nrunes);
+    pub unsafe fn negate(&self) -> Ptr<Self> {
+        let cc = Self::make(self.nranges.wrapping_add(1) as usize);
+        cc.m().folds_ascii = self.folds_ascii;
+        cc.m().nrunes = (RUNEMAX as i32 + 1).wrapping_sub(self.nrunes);
         let mut n: i32 = 0;
         let mut nextlo: i32 = 0;
-        let mut it = Self::begin(this);
-        while it != Self::end(this) {
-            if (*it).lo == nextlo {
-                nextlo = (*it).hi.wrapping_add(1);
+        let mut it = self.begin();
+        while it != self.end() {
+            if it.lo == nextlo {
+                nextlo = it.hi.wrapping_add(1);
             } else {
-                *(*cc).ranges.offset(n as isize) = RuneRange::with_lo(nextlo, (*it).lo.wrapping_sub(1));
+                *cc.ranges.offset(n as isize).m() = RuneRange::with_lo(nextlo, it.lo.wrapping_sub(1));
                 n = n.wrapping_add(1);
-                nextlo = (*it).hi.wrapping_add(1);
+                nextlo = it.hi.wrapping_add(1);
             }
             it = it.add(1);
         }
         if nextlo <= RUNEMAX as i32 {
-            *(*cc).ranges.offset(n as isize) = RuneRange::with_lo(nextlo, RUNEMAX as i32);
+            *cc.ranges.offset(n as isize).m() = RuneRange::with_lo(nextlo, RUNEMAX as i32);
             n = n.wrapping_add(1);
         }
-        (*cc).nranges = n;
+        cc.m().nranges = n;
         cc
     }
 
-    pub unsafe fn contains(this: *const Self, r: i32) -> bool {
-        let mut rr = (*this).ranges;
-        let mut n = (*this).nranges;
+    pub unsafe fn contains(&self, r: i32) -> bool {
+        let mut rr = self.ranges;
+        let mut n = self.nranges;
         while n > 0 {
             let m = n / 2;
-            if (*rr.offset(m as isize)).hi < r {
+            if rr.offset(m as isize).hi < r {
                 rr = rr.offset((m + 1) as isize);
                 n = n.wrapping_sub(m + 1);
-            } else if r < (*rr.offset(m as isize)).lo {
+            } else if r < rr.offset(m as isize).lo {
                 n = m;
             } else {
                 // rr[m].lo <= r && r <= rr[m].hi
@@ -2044,18 +1968,18 @@ impl CharClass {
 }
 
 impl CharClassBuilder {
-    pub unsafe fn get_char_class(this: *mut Self) -> *mut CharClass {
-        let cc = CharClass::make(RuneRangeSet::size(&raw const (*this).ranges));
+    pub unsafe fn get_char_class(&self) -> Ptr<CharClass> {
+        let cc = CharClass::make(self.ranges.size());
         let mut n: i32 = 0;
-        let mut it = Self::begin(this);
-        while ne_tree_const_iterator(it, Self::end(this)) {
-            *(*cc).ranges.offset(n as isize) = *__tree_const_iterator::deref::<RuneRange>(&raw const it);
+        let it = self.begin();
+        while ne_tree_const_iterator(it, self.end()) {
+            *cc.ranges.offset(n as isize).m() = *it.deref();
             n = n.wrapping_add(1);
-            __tree_const_iterator::inc(&raw mut it);
+            it.inc();
         }
-        (*cc).nranges = n;
-        (*cc).nrunes = (*this).nrunes;
-        (*cc).folds_ascii = Self::folds_ascii(this);
+        cc.m().nranges = n;
+        cc.m().nrunes = self.nrunes;
+        cc.m().folds_ascii = self.folds_ascii();
         cc
     }
 }

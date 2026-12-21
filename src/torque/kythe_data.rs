@@ -4,7 +4,6 @@
 //
 // From src/torque/kythe-data.cc, src/torque/kythe-data.h
 
-use crate::include::v8_maybe::Dtor;
 use crate::lib::hash_table::{
     HashNodeUsizeCallable, HashNodeUsizeDeclarable, HashNodeUsizeField, HashNodeUsizeUsize, HashNodeUsizeValue,
     __hash_iterator,
@@ -16,12 +15,13 @@ use crate::lib::unordered_map::{
     UnorderedMapUsizeUsize, UnorderedMapUsizeValue, __hash_map_const_iterator, __hash_map_iterator, eq,
 };
 use crate::lib::utility::make_pair;
-use crate::src::base::contextual::{Construct, ContextualVariable};
+use crate::src::base::contextual::ContextualVariable;
 use crate::src::base::logging::check_2;
 use crate::src::torque::declarable::{Callable, Declarable, Value};
 use crate::src::torque::implementation_visitor::{Binding, LocalLabel, LocalValue};
 use crate::src::torque::source_positions::{SourceFileMap, SourcePosition};
 use crate::src::torque::types::Field;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -36,27 +36,27 @@ impl KythePosition {
     pub unsafe fn new() -> Self { Self { file_path: string::new(), start_offset: 0, end_offset: 0 } }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            file_path: string::new_copy(&raw const (*other).file_path),
-            start_offset: (*other).start_offset,
-            end_offset: (*other).end_offset,
+            file_path: string::new_copy(other.file_path.p()),
+            start_offset: other.start_offset,
+            end_offset: other.end_offset,
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).file_path); }
+    pub unsafe fn destroy(&self) { self.file_path.destroy(); }
 }
 
 impl rt::Destroy for KythePosition {
     #[inline(always)]
-    unsafe fn destroy(this: *mut KythePosition) { KythePosition::destroy(this) }
+    unsafe fn destroy(this: *mut KythePosition) { KythePosition::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KytheConsumer {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 #[repr(i32)]
@@ -73,51 +73,56 @@ pub enum KytheConsumerKind {
 impl KytheConsumer {
     #[inline(always)]
     pub unsafe fn dyn_add_definition(
-        this: *mut Self,
+        &self,
         kind: KytheConsumerKind,
-        name: *mut string,
-        pos: *mut KythePosition,
+        name: Ptr<string>,
+        pos: Ptr<KythePosition>,
     ) -> usize {
-        ((**(this as *const *const KytheConsumerVtable)).add_definition)(this, kind as i32, name, pos)
-    }
-
-    #[inline(always)]
-    pub unsafe fn dyn_add_definition_with_is_extern(
-        this: *mut Self,
-        kind: KytheConsumerKind,
-        name: *mut string,
-        pos: *mut KythePosition,
-        is_extern: bool,
-        readable_name: *mut string,
-    ) -> usize {
-        ((**(this as *const *const KytheConsumerVtable)).add_definition_2)(
-            this,
+        ((*self.p().cast::<Ptr<KytheConsumerVtable>>()).add_definition)(
+            self.p().raw(),
             kind as i32,
-            name,
-            pos,
-            is_extern,
-            readable_name,
+            name.raw(),
+            pos.raw(),
         )
     }
 
     #[inline(always)]
-    pub unsafe fn add_use(this: *mut Self, kind: KytheConsumerKind, entity: usize, use_pos: *mut KythePosition) {
-        ((**(this as *const *const KytheConsumerVtable)).add_use)(this, kind as i32, entity, use_pos)
+    pub unsafe fn dyn_add_definition_with_is_extern(
+        &self,
+        kind: KytheConsumerKind,
+        name: Ptr<string>,
+        pos: Ptr<KythePosition>,
+        is_extern: bool,
+        readable_name: Ptr<string>,
+    ) -> usize {
+        ((*self.p().cast::<Ptr<KytheConsumerVtable>>()).add_definition_2)(
+            self.p().raw(),
+            kind as i32,
+            name.raw(),
+            pos.raw(),
+            is_extern,
+            readable_name.raw(),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn add_use(&self, kind: KytheConsumerKind, entity: usize, use_pos: Ptr<KythePosition>) {
+        ((*self.p().cast::<Ptr<KytheConsumerVtable>>()).add_use)(self.p().raw(), kind as i32, entity, use_pos.raw())
     }
 
     #[inline(always)]
     pub unsafe fn add_call(
-        this: *mut Self,
+        &self,
         kind: KytheConsumerKind,
         caller_entity: usize,
-        call_pos: *mut KythePosition,
+        call_pos: Ptr<KythePosition>,
         callee_entity: usize,
     ) {
-        ((**(this as *const *const KytheConsumerVtable)).add_call)(
-            this,
+        ((*self.p().cast::<Ptr<KytheConsumerVtable>>()).add_call)(
+            self.p().raw(),
             kind as i32,
             caller_entity,
-            call_pos,
+            call_pos.raw(),
             callee_entity,
         )
     }
@@ -138,7 +143,7 @@ pub struct KytheConsumerVtable {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KytheData {
-    pub consumer: *mut KytheConsumer,
+    pub consumer: Ptr<KytheConsumer>,
     pub constants: UnorderedMapUsizeValue,
     pub callables: UnorderedMapUsizeCallable,
     pub field_uses: UnorderedMapSourcePosition,
@@ -149,255 +154,226 @@ pub struct KytheData {
 
 impl KytheData {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        UnorderedMapUsizeField::destroy_3(&raw mut (*this).class_fields);
-        UnorderedMapUsizeDeclarable::destroy_3(&raw mut (*this).types);
-        UnorderedMapUsizeUsize::destroy_3(&raw mut (*this).local_bindings);
-        UnorderedMapSourcePosition::destroy_source_position(&raw mut (*this).field_uses);
-        UnorderedMapUsizeCallable::destroy_3(&raw mut (*this).callables);
-        UnorderedMapUsizeValue::destroy_3(&raw mut (*this).constants);
-    }
-}
-
-rt::forward!(KytheData as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl KytheData {
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).constants = UnorderedMapUsizeValue::new();
-        (*this).callables = UnorderedMapUsizeCallable::new();
-        (*this).field_uses = UnorderedMapSourcePosition::new();
-        (*this).local_bindings = UnorderedMapUsizeUsize::new();
-        (*this).types = UnorderedMapUsizeDeclarable::new();
-        (*this).class_fields = UnorderedMapUsizeField::new();
+    pub unsafe fn destroy(&self) {
+        self.class_fields.destroy_4();
+        self.types.destroy_4();
+        self.local_bindings.destroy_4();
+        self.field_uses.destroy_3();
+        self.callables.destroy_4();
+        self.constants.destroy_4();
     }
 
     #[inline]
-    pub unsafe fn set_consumer(consumer: *mut KytheConsumer) {
-        (*ContextualVariable::<Self, Self>::get()).consumer = consumer;
+    pub unsafe fn construct(&self) {
+        self.m().constants = UnorderedMapUsizeValue::new();
+        self.m().callables = UnorderedMapUsizeCallable::new();
+        self.m().field_uses = UnorderedMapSourcePosition::new();
+        self.m().local_bindings = UnorderedMapUsizeUsize::new();
+        self.m().types = UnorderedMapUsizeDeclarable::new();
+        self.m().class_fields = UnorderedMapUsizeField::new();
+    }
+
+    #[inline]
+    pub unsafe fn set_consumer(consumer: Ptr<KytheConsumer>) {
+        ContextualVariable::<Self, Self>::get().m().consumer = consumer;
     }
 }
 
 impl rt::Destroy for KytheData {
     #[inline(always)]
-    unsafe fn destroy(this: *mut KytheData) { KytheData::destroy(this) }
+    unsafe fn destroy(this: *mut KytheData) { KytheData::destroy(&*this) }
 }
 
-rt::forward!(KytheData as Construct: construct(this: *mut Self) = Self::construct);
-
-pub unsafe fn make_kythe_position(ret: *mut KythePosition, pos: *const SourcePosition) {
-    *ret = KythePosition::new();
+pub unsafe fn make_kythe_position(ret: Ptr<KythePosition>, pos: Ptr<SourcePosition>) {
+    *ret.m() = KythePosition::new();
     let _p = rt::guard(ret);
-    if (*pos).source.is_valid() {
-        string::assign_str_str_2(&raw mut (*ret).file_path, SourceFileMap::path_from_v8_root((*pos).source));
+    if pos.source.is_valid() {
+        ret.file_path.assign_str_str_2(SourceFileMap::path_from_v8_root(pos.source));
     } else {
-        string::assign_str_2(&raw mut (*ret).file_path, c"UNKNOWN".as_ptr());
+        ret.file_path.assign_str_2(c"UNKNOWN".p());
     }
-    (*ret).start_offset = (*pos).start.offset as usize;
-    (*ret).end_offset = (*pos).end.offset as usize;
+    ret.m().start_offset = pos.start.offset as usize;
+    ret.m().end_offset = pos.end.offset as usize;
     core::mem::forget(_p);
 }
 
 impl KytheData {
     /// Constants
-    pub unsafe fn add_constant_definition(constant: *const Value) -> usize {
-        rt::dcheck!(
-            Declarable::is_namespace_constant(constant as *const Declarable)
-                || Declarable::is_extern_constant(constant as *const Declarable)
-        );
-        let that: *mut Self = ContextualVariable::<Self, Self>::get();
+    pub unsafe fn add_constant_definition(constant: Ptr<Value>) -> usize {
+        rt::dcheck!(Declarable::is_namespace_constant(&*constant) || Declarable::is_extern_constant(&*constant));
+        let that: Ptr<Self> = ContextualVariable::<Self, Self>::get();
         // Check if we know the constant already.
-        let it: __hash_map_iterator<__hash_iterator<*mut HashNodeUsizeValue>> =
-            UnorderedMapUsizeValue::find_mut_4(&raw mut (*that).constants, &raw const constant);
-        if !eq(it, UnorderedMapUsizeValue::end_mut(&raw mut (*that).constants)) {
-            return (*it.arrow()).second;
+        let it: __hash_map_iterator<__hash_iterator<Ptr<HashNodeUsizeValue>>> = that.constants.find_mut_4(constant.p());
+        if !eq(it, that.constants.end_mut()) {
+            return it.arrow().second;
         }
         // Register this constant.
         rt::local!(pos, KythePosition);
-        make_kythe_position(pos, &raw const (*Value::name(constant)).base.pos);
+        make_kythe_position(pos, constant.name().pos.p());
         let _pos = rt::guard(pos);
-        let constant_id: usize = KytheConsumer::dyn_add_definition(
-            (*that).consumer,
+        let constant_id: usize = that.consumer.dyn_add_definition(
             KytheConsumerKind::Constant,
-            &mut rt::scoped(string::new_copy(&raw const (*Value::name(constant)).value)).0,
-            &mut rt::scoped(KythePosition::new_copy(pos)).0,
+            Ptr::to(&mut rt::scoped(string::new_copy(constant.name().value.p())).0),
+            Ptr::to(&mut rt::scoped(KythePosition::new_copy(pos)).0),
         );
-        UnorderedMapUsizeValue::insert_hash_value_type(
-            &raw mut (*that).constants,
+        that.constants.insert_hash_value_type(
             __hash_map_const_iterator::from___hash_value_type_hash_iterator(it),
-            &mut make_pair(constant, constant_id),
+            Ptr::to(&mut make_pair::<Ptr<Ptr<Value>>, Ptr<usize>, _, _, Ptr<Value>, usize>(constant, constant_id)),
         );
         constant_id
     }
 
-    pub unsafe fn add_constant_use(use_position: SourcePosition, constant: *const Value) {
-        rt::dcheck!(
-            Declarable::is_namespace_constant(constant as *const Declarable)
-                || Declarable::is_extern_constant(constant as *const Declarable)
-        );
-        let that: *mut Self = ContextualVariable::<Self, Self>::get();
+    pub unsafe fn add_constant_use(use_position: SourcePosition, constant: Ptr<Value>) {
+        rt::dcheck!(Declarable::is_namespace_constant(&*constant) || Declarable::is_extern_constant(&*constant));
+        let that: Ptr<Self> = ContextualVariable::<Self, Self>::get();
         let constant_id: usize = Self::add_constant_definition(constant);
         rt::local!(use_pos, KythePosition);
-        make_kythe_position(use_pos, &raw const use_position);
+        make_kythe_position(use_pos, use_position.p());
         let _use_pos = rt::guard(use_pos);
-        KytheConsumer::add_use(
-            (*that).consumer,
+        that.consumer.add_use(
             KytheConsumerKind::Constant,
             constant_id,
-            &mut rt::scoped(KythePosition::new_copy(use_pos)).0,
+            Ptr::to(&mut rt::scoped(KythePosition::new_copy(use_pos)).0),
         );
     }
 
     /// Callables
-    pub unsafe fn add_function_definition(callable: *mut Callable) -> usize {
-        let that: *mut Self = ContextualVariable::<Self, Self>::get();
+    pub unsafe fn add_function_definition(callable: Ptr<Callable>) -> usize {
+        let that: Ptr<Self> = ContextualVariable::<Self, Self>::get();
         // Check if we know the caller already.
-        let it: __hash_map_iterator<__hash_iterator<*mut HashNodeUsizeCallable>> =
-            UnorderedMapUsizeCallable::find_mut_4(&raw mut (*that).callables, &raw const callable);
-        if !eq(it, UnorderedMapUsizeCallable::end_mut(&raw mut (*that).callables)) {
-            return (*it.arrow()).second;
+        let it: __hash_map_iterator<__hash_iterator<Ptr<HashNodeUsizeCallable>>> =
+            that.callables.find_mut_4(callable.p());
+        if !eq(it, that.callables.end_mut()) {
+            return it.arrow().second;
         }
         // Register this callable.
-        let ident_pos: SourcePosition = Declarable::identifier_position(callable as *const Declarable);
+        let ident_pos: SourcePosition = callable.identifier_position();
         let callable_id: usize = {
             rt::temp!(t, string);
             rt::temp!(t_2, KythePosition);
             rt::temp!(t_3, string);
-            KytheConsumer::dyn_add_definition_with_is_extern(
-                (*that).consumer,
+            that.consumer.dyn_add_definition_with_is_extern(
                 KytheConsumerKind::Function,
                 {
-                    *t.p() = string::new_copy(Callable::external_name(callable));
+                    *t.p().m() = string::new_copy(callable.external_name());
                     t.live()
                 },
                 {
-                    make_kythe_position(t_2.p(), &raw const ident_pos);
+                    make_kythe_position(t_2.p(), ident_pos.p());
                     t_2.live()
                 },
-                Callable::is_external(callable),
+                callable.is_external(),
                 {
-                    *t_3.p() = string::new_copy(Callable::readable_name(callable));
+                    *t_3.p().m() = string::new_copy(callable.readable_name());
                     t_3.live()
                 },
             )
         };
-        UnorderedMapUsizeCallable::insert_hash_value_type(
-            &raw mut (*that).callables,
+        that.callables.insert_hash_value_type(
             __hash_map_const_iterator::from___hash_value_type_hash_iterator(it),
-            &mut make_pair(callable, callable_id),
+            Ptr::to(&mut make_pair::<Ptr<Ptr<Callable>>, Ptr<usize>, _, _, Ptr<Callable>, usize>(
+                callable,
+                callable_id,
+            )),
         );
         callable_id
     }
 
-    pub unsafe fn add_call(caller: *mut Callable, call_position: SourcePosition, callee: *mut Callable) {
+    pub unsafe fn add_call(caller: Ptr<Callable>, call_position: SourcePosition, callee: Ptr<Callable>) {
         if caller.is_null() {
             // Ignore those for now.
             return;
         }
         rt::dcheck!(!caller.is_null());
         rt::dcheck!(!callee.is_null());
-        let that: *mut Self = ContextualVariable::<Self, Self>::get();
+        let that: Ptr<Self> = ContextualVariable::<Self, Self>::get();
         if call_position.source.is_valid() {
             let caller_id: usize = Self::add_function_definition(caller);
             let callee_id: usize = Self::add_function_definition(callee);
             rt::local!(call_pos, KythePosition);
-            make_kythe_position(call_pos, &raw const call_position);
+            make_kythe_position(call_pos, call_position.p());
             let _call_pos = rt::guard(call_pos);
-            KytheConsumer::add_call(
-                (*that).consumer,
+            that.consumer.add_call(
                 KytheConsumerKind::Function,
                 caller_id,
-                &mut rt::scoped(KythePosition::new_copy(call_pos)).0,
+                Ptr::to(&mut rt::scoped(KythePosition::new_copy(call_pos)).0),
                 callee_id,
             );
         }
     }
 
     /// Class fields
-    pub unsafe fn add_class_field_definition(field: *const Field) -> usize {
+    pub unsafe fn add_class_field_definition(field: Ptr<Field>) -> usize {
         rt::dcheck!(!field.is_null());
-        let that: *mut Self = ContextualVariable::<Self, Self>::get();
+        let that: Ptr<Self> = ContextualVariable::<Self, Self>::get();
         // Check if we know that field already.
-        let it: __hash_map_iterator<__hash_iterator<*mut HashNodeUsizeField>> =
-            UnorderedMapUsizeField::find_mut_4(&raw mut (*that).class_fields, &raw const field);
-        if !eq(it, UnorderedMapUsizeField::end_mut(&raw mut (*that).class_fields)) {
-            return (*it.arrow()).second;
+        let it: __hash_map_iterator<__hash_iterator<Ptr<HashNodeUsizeField>>> = that.class_fields.find_mut_4(field.p());
+        if !eq(it, that.class_fields.end_mut()) {
+            return it.arrow().second;
         }
         // Register this field.
         rt::local!(pos, KythePosition);
-        make_kythe_position(pos, &raw const (*field).pos);
+        make_kythe_position(pos, field.pos.p());
         let _pos = rt::guard(pos);
-        let field_id: usize = KytheConsumer::dyn_add_definition(
-            (*that).consumer,
+        let field_id: usize = that.consumer.dyn_add_definition(
             KytheConsumerKind::ClassField,
-            &mut rt::scoped(string::new_copy(&raw const (*field).name_and_type.name)).0,
-            &mut rt::scoped(KythePosition::new_copy(pos)).0,
+            Ptr::to(&mut rt::scoped(string::new_copy(field.name_and_type.name.p())).0),
+            Ptr::to(&mut rt::scoped(KythePosition::new_copy(pos)).0),
         );
-        UnorderedMapUsizeField::insert_hash_value_type(
-            &raw mut (*that).class_fields,
+        that.class_fields.insert_hash_value_type(
             __hash_map_const_iterator::from___hash_value_type_hash_iterator(it),
-            &mut make_pair(field, field_id),
+            Ptr::to(&mut make_pair::<Ptr<Ptr<Field>>, Ptr<usize>, _, _, Ptr<Field>, usize>(field, field_id)),
         );
         field_id
     }
 
-    pub unsafe fn add_class_field_use(use_position: SourcePosition, field: *const Field) {
+    pub unsafe fn add_class_field_use(use_position: SourcePosition, field: Ptr<Field>) {
         rt::dcheck!(!field.is_null());
-        let that: *mut Self = ContextualVariable::<Self, Self>::get();
+        let that: Ptr<Self> = ContextualVariable::<Self, Self>::get();
         let field_id: usize = Self::add_class_field_definition(field);
         rt::local!(use_pos, KythePosition);
-        make_kythe_position(use_pos, &raw const use_position);
+        make_kythe_position(use_pos, use_position.p());
         let _use_pos = rt::guard(use_pos);
-        KytheConsumer::add_use(
-            (*that).consumer,
+        that.consumer.add_use(
             KytheConsumerKind::ClassField,
             field_id,
-            &mut rt::scoped(KythePosition::new_copy(use_pos)).0,
+            Ptr::to(&mut rt::scoped(KythePosition::new_copy(use_pos)).0),
         );
     }
 
     /// Bindings
-    pub unsafe fn add_binding_definition(binding: *mut Binding<LocalValue>) -> usize {
+    pub unsafe fn add_binding_definition(binding: Ptr<Binding<LocalValue>>) -> usize {
         check_2!(binding, c"binding");
-        let binding_index: usize = Binding::unique_index(binding);
-        Self::add_binding_definition_impl(
-            binding_index,
-            Binding::name(binding),
-            &Binding::declaration_position(binding),
-        )
+        let binding_index: usize = binding.unique_index();
+        Self::add_binding_definition_impl(binding_index, binding.name(), Ptr::to(&mut binding.declaration_position()))
     }
 
-    pub unsafe fn add_binding_definition_local_label(binding: *mut Binding<LocalLabel>) -> usize {
+    pub unsafe fn add_binding_definition_local_label(binding: Ptr<Binding<LocalLabel>>) -> usize {
         check_2!(binding, c"binding");
-        let binding_index: usize = Binding::unique_index(binding);
-        Self::add_binding_definition_impl(
-            binding_index,
-            Binding::name(binding),
-            &Binding::declaration_position(binding),
-        )
+        let binding_index: usize = binding.unique_index();
+        Self::add_binding_definition_impl(binding_index, binding.name(), Ptr::to(&mut binding.declaration_position()))
     }
 
     pub unsafe fn add_binding_definition_impl(
         binding_index: usize,
-        name: *const string,
-        ident_pos: *const SourcePosition,
+        name: Ptr<string>,
+        ident_pos: Ptr<SourcePosition>,
     ) -> usize {
-        let that: *mut Self = ContextualVariable::<Self, Self>::get();
+        let that: Ptr<Self> = ContextualVariable::<Self, Self>::get();
         // Check if we know the binding already.
-        let it: __hash_map_iterator<__hash_iterator<*mut HashNodeUsizeUsize>> =
-            UnorderedMapUsizeUsize::find_mut_4(&raw mut (*that).local_bindings, &raw const binding_index);
-        if !eq(it, UnorderedMapUsizeUsize::end_mut(&raw mut (*that).local_bindings)) {
-            return (*it.arrow()).second;
+        let it: __hash_map_iterator<__hash_iterator<Ptr<HashNodeUsizeUsize>>> =
+            that.local_bindings.find_mut_4(binding_index.p());
+        if !eq(it, that.local_bindings.end_mut()) {
+            return it.arrow().second;
         }
         // Register this binding.
         let binding_id: usize = {
             rt::temp!(t, string);
             rt::temp!(t_2, KythePosition);
-            KytheConsumer::dyn_add_definition(
-                (*that).consumer,
+            that.consumer.dyn_add_definition(
                 KytheConsumerKind::Variable,
                 {
-                    *t.p() = string::new_copy(name);
+                    *t.p().m() = string::new_copy(name);
                     t.live()
                 },
                 {
@@ -406,84 +382,80 @@ impl KytheData {
                 },
             )
         };
-        UnorderedMapUsizeUsize::insert_hash_value_type(
-            &raw mut (*that).local_bindings,
+        that.local_bindings.insert_hash_value_type(
             __hash_map_const_iterator::from___hash_value_type_hash_iterator(it),
-            &mut make_pair(binding_index, binding_id),
+            Ptr::to(&mut make_pair::<Ptr<usize>, Ptr<usize>, _, _, usize, usize>(binding_index, binding_id)),
         );
         binding_id
     }
 
-    pub unsafe fn add_binding_use(use_position: SourcePosition, binding: *mut Binding<LocalValue>) {
+    pub unsafe fn add_binding_use(use_position: SourcePosition, binding: Ptr<Binding<LocalValue>>) {
         check_2!(binding, c"binding");
-        let that: *mut Self = ContextualVariable::<Self, Self>::get();
+        let that: Ptr<Self> = ContextualVariable::<Self, Self>::get();
         let binding_id: usize = Self::add_binding_definition(binding);
         rt::local!(use_pos, KythePosition);
-        make_kythe_position(use_pos, &raw const use_position);
+        make_kythe_position(use_pos, use_position.p());
         let _use_pos = rt::guard(use_pos);
-        KytheConsumer::add_use(
-            (*that).consumer,
+        that.consumer.add_use(
             KytheConsumerKind::Variable,
             binding_id,
-            &mut rt::scoped(KythePosition::new_copy(use_pos)).0,
+            Ptr::to(&mut rt::scoped(KythePosition::new_copy(use_pos)).0),
         );
     }
 
-    pub unsafe fn add_binding_use_local_label(use_position: SourcePosition, binding: *mut Binding<LocalLabel>) {
+    pub unsafe fn add_binding_use_local_label(use_position: SourcePosition, binding: Ptr<Binding<LocalLabel>>) {
         check_2!(binding, c"binding");
-        let that: *mut Self = ContextualVariable::<Self, Self>::get();
+        let that: Ptr<Self> = ContextualVariable::<Self, Self>::get();
         let binding_id: usize = Self::add_binding_definition_local_label(binding);
         rt::local!(use_pos, KythePosition);
-        make_kythe_position(use_pos, &raw const use_position);
+        make_kythe_position(use_pos, use_position.p());
         let _use_pos = rt::guard(use_pos);
-        KytheConsumer::add_use(
-            (*that).consumer,
+        that.consumer.add_use(
             KytheConsumerKind::Variable,
             binding_id,
-            &mut rt::scoped(KythePosition::new_copy(use_pos)).0,
+            Ptr::to(&mut rt::scoped(KythePosition::new_copy(use_pos)).0),
         );
     }
 
     /// Types
-    pub unsafe fn add_type_definition(type_decl: *const Declarable) -> usize {
+    pub unsafe fn add_type_definition(type_decl: Ptr<Declarable>) -> usize {
         check_2!(type_decl, c"type_decl");
-        let that: *mut Self = ContextualVariable::<Self, Self>::get();
+        let that: Ptr<Self> = ContextualVariable::<Self, Self>::get();
         // Check if we know that type already.
-        let it: __hash_map_iterator<__hash_iterator<*mut HashNodeUsizeDeclarable>> =
-            UnorderedMapUsizeDeclarable::find_mut_4(&raw mut (*that).types, &raw const type_decl);
-        if !eq(it, UnorderedMapUsizeDeclarable::end_mut(&raw mut (*that).types)) {
-            return (*it.arrow()).second;
+        let it: __hash_map_iterator<__hash_iterator<Ptr<HashNodeUsizeDeclarable>>> =
+            that.types.find_mut_4(type_decl.p());
+        if !eq(it, that.types.end_mut()) {
+            return it.arrow().second;
         }
         // Register this type.
         rt::local!(pos, KythePosition);
-        make_kythe_position(pos, &Declarable::identifier_position(type_decl));
+        make_kythe_position(pos, Ptr::to(&mut type_decl.identifier_position()));
         let _pos = rt::guard(pos);
-        let type_id: usize = KytheConsumer::dyn_add_definition(
-            (*that).consumer,
+        let type_id: usize = that.consumer.dyn_add_definition(
             KytheConsumerKind::Type,
-            &mut rt::scoped(string::with_value(Declarable::dyn_type_name(type_decl), rt::zeroed!(allocator<i8>))).0,
-            &mut rt::scoped(KythePosition::new_copy(pos)).0,
+            Ptr::to(&mut rt::scoped(string::with_value(type_decl.dyn_type_name(), rt::zeroed!(allocator<i8>))).0),
+            Ptr::to(&mut rt::scoped(KythePosition::new_copy(pos)).0),
         );
-        UnorderedMapUsizeDeclarable::insert_hash_value_type(
-            &raw mut (*that).types,
+        that.types.insert_hash_value_type(
             __hash_map_const_iterator::from___hash_value_type_hash_iterator(it),
-            &mut make_pair(type_decl, type_id),
+            Ptr::to(&mut make_pair::<Ptr<Ptr<Declarable>>, Ptr<usize>, _, _, Ptr<Declarable>, usize>(
+                type_decl, type_id,
+            )),
         );
         type_id
     }
 
-    pub unsafe fn add_type_use(use_position: SourcePosition, type_decl: *const Declarable) {
+    pub unsafe fn add_type_use(use_position: SourcePosition, type_decl: Ptr<Declarable>) {
         check_2!(type_decl, c"type_decl");
-        let that: *mut Self = ContextualVariable::<Self, Self>::get();
+        let that: Ptr<Self> = ContextualVariable::<Self, Self>::get();
         let type_id: usize = Self::add_type_definition(type_decl);
         rt::local!(use_pos, KythePosition);
-        make_kythe_position(use_pos, &raw const use_position);
+        make_kythe_position(use_pos, use_position.p());
         let _use_pos = rt::guard(use_pos);
-        KytheConsumer::add_use(
-            (*that).consumer,
+        that.consumer.add_use(
             KytheConsumerKind::Type,
             type_id,
-            &mut rt::scoped(KythePosition::new_copy(use_pos)).0,
+            Ptr::to(&mut rt::scoped(KythePosition::new_copy(use_pos)).0),
         );
     }
 }

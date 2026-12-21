@@ -9,32 +9,24 @@
 //
 // From third_party/libc++/src/include/deque
 
-use crate::lib::deque::{__deque_iterator, deque};
-use crate::lib::memory::allocator_traits;
+use crate::lib::deque::deque;
+use crate::lib::memory::{allocator, allocator_traits};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
+use rt::{Place as _, Ptr, Text as _};
 
 impl deque<string> {
-    pub unsafe fn push_back_copy_string(this: *mut Self, __v: *const string) {
-        let a = Self::__alloc(this);
-        if Self::__back_spare::<21>(this) == 0 {
-            Self::__add_back_capacity::<21>(this);
+    pub unsafe fn push_back_copy_string(&self, __v: Ptr<string>) {
+        let a = self.__alloc();
+        if self.__back_spare::<21>() == 0 {
+            self.__add_back_capacity::<21>();
         }
         // __back_spare() >= 1
-        allocator_traits::construct_with_arg(*a, Self::end_mut::<21>(this).deref(), __v);
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_add(1);
-    }
-
-    pub unsafe fn emplace_back_string_view(this: *mut Self, __args: *mut string_view) -> *mut string {
-        let a = Self::__alloc(this);
-        if Self::__back_spare::<21>(this) == 0 {
-            Self::__add_back_capacity::<21>(this);
-        }
-        // __back_spare() >= 1
-        allocator_traits::construct_with_arg_string_allocator_ref(*a, Self::end_mut::<21>(this).deref(), *__args);
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_add(1);
-        (*__deque_iterator::dec::<21>(&mut Self::end_mut::<21>(this))).deref()
+        allocator_traits::<allocator<string>>::construct_with_arg::<_, Ptr<string>, _, _, 0, 0, false>(
+            *a,
+            self.end_mut::<21>().deref(),
+            __v,
+        );
+        let p = self.__size_mut();
+        *p.m() = (*p).wrapping_add(1);
     }
 }

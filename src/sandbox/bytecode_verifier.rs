@@ -8,24 +8,21 @@ use crate::src::base::bounds::is_in_half_open_range_i32;
 use crate::src::base::logging::{fatal, unreachable};
 use crate::src::base::numerics::checked_math::CheckedNumeric;
 use crate::src::base::numerics::safe_conversions_impl::IntegerRepresentation;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::codegen::bailout_reason::is_valid_abort_reason;
 use crate::src::codegen::handler_table::HandlerTable;
 use crate::src::common::globals::kJSArgcReceiverSlots;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::Handle;
-use crate::src::interpreter::bytecode_array_iterator::{
-    BytecodeArrayIterator, JumpTableTargetOffsets, JumpTableTargetOffsetsIterator,
-};
+use crate::src::handles::handles::Handle_2;
+use crate::src::interpreter::bytecode_array_iterator::BytecodeArrayIterator;
 use crate::src::interpreter::bytecode_operands::{OperandType, operand_scale};
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes};
 use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::runtime::runtime::{FunctionId, Runtime};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::bit_vector::BitVector;
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Bytecode verifier to ensure bytecode is safe to execute.
 ///
@@ -50,16 +47,16 @@ pub struct BytecodeVerifier {
 
 impl BytecodeVerifier {
     #[inline]
-    pub unsafe fn fail_verification(reason: *const i8) -> ! {
+    pub unsafe fn fail_verification(reason: Ptr<i8>) -> ! {
         // If desired, we could log more information here, such as the current
         // bytecode and its offset. This might require making the BytecodeVerifier
         // a non-static class with the BytecodeArrayIterator as a member, so that
         // we can access it here.
-        fatal!(c"Bytecode verification failed: %s".as_ptr(), reason)
+        fatal!(c"Bytecode verification failed: %s".p(), reason)
     }
 
     #[inline]
-    pub unsafe fn check(condition: bool, error_msg: *const i8) {
+    pub unsafe fn check(condition: bool, error_msg: Ptr<i8>) {
         if !condition {
             Self::fail_verification(error_msg);
         }
@@ -67,16 +64,16 @@ impl BytecodeVerifier {
 
     /// Verifies the given bytecode to guarantee certain security properties with
     /// regards to the sandbox. If verification fails, this will crash the process.
-    pub unsafe fn verify(isolate: IsolateForSandbox, bytecode: Handle<BytecodeArray>, zone: *mut Zone) {
+    pub unsafe fn verify(isolate: IsolateForSandbox, bytecode: Handle_2<BytecodeArray>, zone: Ptr<Zone>) {
         if V8_FLAGS.verify_bytecode_full.to_value() {
             Self::verify_full(isolate, bytecode, zone);
         } else if V8_FLAGS.verify_bytecode_light.to_value() {
             Self::verify_light(isolate, bytecode, zone);
         }
-        BytecodeArray::mark_verified(bytecode.arrow().arrow(), isolate);
+        bytecode.mark_verified(isolate);
     }
 
-    pub unsafe fn verify_light(isolate: IsolateForSandbox, bytecode: Handle<BytecodeArray>, zone: *mut Zone) {
+    pub unsafe fn verify_light(isolate: IsolateForSandbox, bytecode: Handle_2<BytecodeArray>, zone: Ptr<Zone>) {
         // verify_light is meant to catch the most important issues (in particular,
         // ones that we've seen in the past) and should be lightweight enough to be
         // enabled by default.
@@ -84,63 +81,60 @@ impl BytecodeVerifier {
         // In particular, the lightweight verification ensures basic control-flow
         // integrity (CFI) by validating that jump targets are valid.
 
-        let bytecode_length = BytecodeArray::length(bytecode.arrow().arrow()) as u32;
+        let bytecode_length = bytecode.length() as u32;
         rt::local!(valid_offsets = BitVector::construct_with_length(bytecode_length as i32, zone));
         rt::local!(seen_jumps = BitVector::construct_with_length(bytecode_length as i32, zone));
         rt::object!(iterator = BytecodeArrayIterator::construct(bytecode, 0));
-        while !BytecodeArrayIterator::done(iterator) {
-            let current_offset = BytecodeArrayIterator::current_offset(iterator) as u32;
-            BitVector::add(valid_offsets, current_offset as i32);
-            let current_bytecode = BytecodeArrayIterator::current_bytecode(iterator);
+        while !iterator.done() {
+            let current_offset = iterator.current_offset() as u32;
+            (*valid_offsets).add(current_offset as i32);
+            let current_bytecode = iterator.current_bytecode();
             if Bytecodes::is_jump(current_bytecode) {
-                let target_offset = BytecodeArrayIterator::get_jump_target_offset(iterator) as u32;
-                Self::check(target_offset < bytecode_length, c"Invalid jump offset".as_ptr());
+                let target_offset = iterator.get_jump_target_offset() as u32;
+                Self::check(target_offset < bytecode_length, c"Invalid jump offset".p());
                 if Bytecodes::is_forward_jump(current_bytecode) {
                     // We're specifically disallowing a forward jump with offset zero (i.e.
                     // to itself here) as that may cause our compilers to become confused.
-                    Self::check(target_offset > current_offset, c"Invalid jump offset".as_ptr());
+                    Self::check(target_offset > current_offset, c"Invalid jump offset".p());
                 } else {
-                    Self::check(target_offset <= current_offset, c"Invalid jump offset".as_ptr());
+                    Self::check(target_offset <= current_offset, c"Invalid jump offset".p());
                 }
-                BitVector::add(seen_jumps, target_offset as i32);
+                (*seen_jumps).add(target_offset as i32);
             } else if Bytecodes::is_switch(current_bytecode) {
-                let range = BytecodeArrayIterator::get_jump_table_target_offsets(iterator);
-                let mut begin = JumpTableTargetOffsets::begin(&raw const range);
-                let end = JumpTableTargetOffsets::end(&raw const range);
-                while JumpTableTargetOffsetsIterator::ne(&raw mut begin, &raw const end) {
-                    let entry = JumpTableTargetOffsetsIterator::deref(&raw mut begin);
+                let range = iterator.get_jump_table_target_offsets();
+                let begin = range.begin();
+                let end = range.end();
+                while begin.ne(end.p()) {
+                    let entry = begin.deref();
                     let target_offset = entry.target_offset as u32;
-                    Self::check(target_offset < bytecode_length, c"Invalid switch offset".as_ptr());
-                    Self::check(target_offset > current_offset, c"Invalid switch offset".as_ptr());
-                    BitVector::add(seen_jumps, target_offset as i32);
-                    JumpTableTargetOffsetsIterator::inc(&raw mut begin);
+                    Self::check(target_offset < bytecode_length, c"Invalid switch offset".p());
+                    Self::check(target_offset > current_offset, c"Invalid switch offset".p());
+                    (*seen_jumps).add(target_offset as i32);
+                    begin.inc();
                 }
             }
-            BytecodeArrayIterator::advance(iterator);
+            iterator.advance();
         }
-        Self::check(BitVector::is_subset_of(seen_jumps, valid_offsets), c"Invalid control-flow".as_ptr());
+        Self::check(seen_jumps.is_subset_of(valid_offsets), c"Invalid control-flow".p());
         rt::local!(table = HandlerTable::construct_from_bytecode_array(bytecode.deref()));
         let mut i: u32 = 0;
-        while i < HandlerTable::number_of_range_entries(table) {
-            let start = HandlerTable::get_range_start(table, i) as u32;
-            let end = HandlerTable::get_range_end(table, i) as u32;
-            let handler = HandlerTable::get_range_handler(table, i) as u32;
-            Self::check(end <= bytecode_length && start <= end, c"Invalid exception handler range".as_ptr());
-            Self::check(handler >= end, c"Exception handler must be after the try-range".as_ptr());
+        while i < table.number_of_range_entries() {
+            let start = table.get_range_start(i) as u32;
+            let end = table.get_range_end(i) as u32;
+            let handler = table.get_range_handler(i) as u32;
+            Self::check(end <= bytecode_length && start <= end, c"Invalid exception handler range".p());
+            Self::check(handler >= end, c"Exception handler must be after the try-range".p());
             Self::check(
-                handler < bytecode_length && BitVector::contains(valid_offsets, handler as i32),
-                c"Invalid exception handler offset".as_ptr(),
+                handler < bytecode_length && valid_offsets.contains(handler as i32),
+                c"Invalid exception handler offset".p(),
             );
-            let data = HandlerTable::get_range_data(table, i);
-            Self::check(
-                data >= 0 && data < BytecodeArray::register_count(bytecode.arrow().arrow()),
-                c"Invalid exception handler data".as_ptr(),
-            );
+            let data = table.get_range_data(i);
+            Self::check(data >= 0 && data < bytecode.register_count(), c"Invalid exception handler data".p());
             i += 1;
         }
     }
 
-    pub unsafe fn verify_full(isolate: IsolateForSandbox, bytecode: Handle<BytecodeArray>, zone: *mut Zone) {
+    pub unsafe fn verify_full(isolate: IsolateForSandbox, bytecode: Handle_2<BytecodeArray>, zone: Ptr<Zone>) {
         // verify_full does full verification and is for now just used during fuzzing
         // (to test the verifier). However, in the future it may also (sometimes)
         // be enabled in production as well.
@@ -154,14 +148,14 @@ impl BytecodeVerifier {
         let verify_register = move |reg: Register, is_output: bool| {
             if reg.is_parameter() {
                 let param_index = reg.to_parameter_index();
-                let parameter_count = BytecodeArray::parameter_count(bytecode.arrow().arrow()) as i32;
+                let parameter_count = bytecode.parameter_count() as i32;
                 if !is_in_half_open_range_i32(param_index, 0, parameter_count) {
                     // Access to these special objects is fine as they are inside the
                     // sandbox and so anyway untrusted. However, we must not access trusted
                     // objects/values such as the BytecodeArray itself
                     // (is_bytecode_array()) or the bytecode offset (is_bytecode_offset()).
                     if !reg.is_current_context() && !reg.is_function_closure() {
-                        Self::fail_verification(c"Parameter index out of bounds".as_ptr());
+                        Self::fail_verification(c"Parameter index out of bounds".p());
                     } else if is_output {
                         // However, we should not write to these special registers as they
                         // are not "real" parameters. This would be fine if we were only
@@ -170,42 +164,38 @@ impl BytecodeVerifier {
                         // for example our compilers sometimes assume that writes only go to
                         // "normal" parameters or registers and would otherwise crash in
                         // potentially unsafe ways. See e.g. https://crbug.com/467843950.
-                        Self::fail_verification(c"Invalid write to special register".as_ptr());
+                        Self::fail_verification(c"Invalid write to special register".p());
                     }
                 }
             } else {
                 Self::check(
-                    is_in_half_open_range_i32(reg.index(), 0, BytecodeArray::register_count(bytecode.arrow().arrow())),
-                    c"Register index out of bounds".as_ptr(),
+                    is_in_half_open_range_i32(reg.index(), 0, bytecode.register_count()),
+                    c"Register index out of bounds".p(),
                 );
             }
         };
-        let incoming_new_target_or_generator =
-            BytecodeArray::incoming_new_target_or_generator_register(bytecode.arrow().arrow());
+        let incoming_new_target_or_generator = bytecode.incoming_new_target_or_generator_register();
         if incoming_new_target_or_generator.is_valid() {
             verify_register(incoming_new_target_or_generator, true);
         }
-        let constant_pool_length = *SafeHeapObjectSize::value_move(&mut TrustedFixedArrayBase::ulength(
-            BytecodeArray::constant_pool(bytecode.arrow().arrow()).arrow() as *const TrustedFixedArrayBase,
-        ));
+        let constant_pool_length = *Ptr::to(&mut bytecode.constant_pool().ulength()).value_move();
         rt::object!(iterator = BytecodeArrayIterator::construct(bytecode, 0));
         let mut previous_bytecode = Bytecode::Illegal;
         let mut previous_bytecode_end: i32 = 0;
-        while !BytecodeArrayIterator::done(iterator) {
-            let current_bytecode = BytecodeArrayIterator::current_bytecode(iterator);
+        while !iterator.done() {
+            let current_bytecode = iterator.current_bytecode();
             previous_bytecode = current_bytecode;
-            Self::check(current_bytecode as u8 <= Bytecode::LAST as u8, c"Invalid bytecode".as_ptr());
+            Self::check(current_bytecode as u8 <= Bytecode::LAST as u8, c"Invalid bytecode".p());
             // We don't really care about this one as it will terminate the process
             // upon execution, but it will terminate it in a way that we detect as
             // a bug, so we have to disallow it here for fuzzer cleanliness.
-            Self::check(!matches!(current_bytecode, Bytecode::Illegal), c"Illegal bytecode".as_ptr());
-            let current_bytecode_start = BytecodeArrayIterator::current_offset(iterator);
-            let current_bytecode_end =
-                current_bytecode_start.wrapping_add(BytecodeArrayIterator::current_bytecode_size(iterator));
+            Self::check(!matches!(current_bytecode, Bytecode::Illegal), c"Illegal bytecode".p());
+            let current_bytecode_start = iterator.current_offset();
+            let current_bytecode_end = current_bytecode_start.wrapping_add(iterator.current_bytecode_size());
             previous_bytecode_end = current_bytecode_end;
-            if BytecodeArrayIterator::current_operand_scale(iterator) > operand_scale::SINGLE {
+            if iterator.current_operand_scale() > operand_scale::SINGLE {
                 let bytecode_can_be_scaled = Bytecodes::is_bytecode_with_scalable_operands(current_bytecode);
-                Self::check(bytecode_can_be_scaled, c"Invalid scaled bytecode".as_ptr());
+                Self::check(bytecode_can_be_scaled, c"Invalid scaled bytecode".p());
             }
             let operand_count = Bytecodes::number_of_operands(current_bytecode);
             let operand_types = Bytecodes::get_operand_types(current_bytecode);
@@ -213,7 +203,7 @@ impl BytecodeVerifier {
                 let operand_type = *operand_types.offset(i as isize);
                 match operand_type {
                     OperandType::Reg | OperandType::RegOut | OperandType::RegInOut => {
-                        let reg = BytecodeArrayIterator::get_register_operand(iterator, i);
+                        let reg = iterator.get_register_operand(i);
                         let is_output = Bytecodes::is_register_output_operand_type(operand_type);
                         verify_register(reg, is_output);
                     }
@@ -223,24 +213,21 @@ impl BytecodeVerifier {
                     | OperandType::RegList
                     | OperandType::RegOutList => {
                         let is_output = Bytecodes::is_register_output_operand_type(operand_type);
-                        let count = BytecodeArrayIterator::get_register_operand_range(iterator, i);
-                        let start = BytecodeArrayIterator::get_register_operand(iterator, i);
+                        let count = iterator.get_register_operand_range(i);
+                        let start = iterator.get_register_operand(i);
                         if count == 0 {
-                            Self::check(start.eq(Register::new(0)), c"Invalid empty register list".as_ptr());
+                            Self::check(start.eq(Register::new(0)), c"Invalid empty register list".p());
                         } else {
                             verify_register(start, is_output);
                             if is_output || count > 1 {
-                                Self::check(
-                                    !start.is_parameter(),
-                                    c"Register list cannot use parameter registers".as_ptr(),
-                                );
+                                Self::check(!start.is_parameter(), c"Register list cannot use parameter registers".p());
                             }
                             if count > 1 {
-                                let mut end_index = CheckedNumeric::from_value(start.index());
-                                CheckedNumeric::add_assign(&raw mut end_index, count - 1);
+                                let end_index = CheckedNumeric::from_value(start.index());
+                                end_index.add_assign(count - 1);
                                 Self::check(
                                     end_index.is_valid::<{ IntegerRepresentation::Signed as i32 }>(),
-                                    c"Register range end overflows".as_ptr(),
+                                    c"Register range end overflows".p(),
                                 );
                                 let end = Register::new(
                                     end_index.value_or_die::<{ IntegerRepresentation::Signed as i32 }>().to_value(),
@@ -250,22 +237,19 @@ impl BytecodeVerifier {
                         }
                     }
                     OperandType::ConstantPoolIndex => {
-                        let index = BytecodeArrayIterator::get_constant_pool_index_operand(iterator, i);
-                        Self::check(index < constant_pool_length, c"Constant pool index out of bounds".as_ptr());
+                        let index = iterator.get_constant_pool_index_operand(i);
+                        Self::check(index < constant_pool_length, c"Constant pool index out of bounds".p());
                     }
                     OperandType::RuntimeId => {
-                        let id = BytecodeArrayIterator::get_runtime_id_operand(iterator, i);
-                        Self::check(
-                            (id as i32) < FunctionId::NumFunctions as i32,
-                            c"Invalid runtime function id".as_ptr(),
-                        );
-                        Self::check(Self::is_allowed_runtime_function(id), c"Disallowed runtime function".as_ptr());
+                        let id = iterator.get_runtime_id_operand(i);
+                        Self::check((id as i32) < FunctionId::NumFunctions as i32, c"Invalid runtime function id".p());
+                        Self::check(Self::is_allowed_runtime_function(id), c"Disallowed runtime function".p());
                     }
                     OperandType::AbortReason => {
                         // This is mostly just needed for fuzzer cleanliness. Otherwise we'll
                         // perform some OOB memory reads in the abort handler.
-                        let reason = BytecodeArrayIterator::get_abort_reason_operand(iterator, i) as i32;
-                        Self::check(is_valid_abort_reason(reason), c"Invalid abort reason".as_ptr());
+                        let reason = iterator.get_abort_reason_operand(i) as i32;
+                        Self::check(is_valid_abort_reason(reason), c"Invalid abort reason".p());
                     }
                     OperandType::Flag8
                     | OperandType::Flag16
@@ -284,35 +268,32 @@ impl BytecodeVerifier {
                 }
             }
             if Bytecodes::writes_implicit_register(current_bytecode) {
-                let reg = BytecodeArrayIterator::get_star_target_register(iterator);
+                let reg = iterator.get_star_target_register();
                 verify_register(reg, true);
             }
             if matches!(
                 current_bytecode,
                 Bytecode::SuspendGenerator | Bytecode::ResumeGenerator | Bytecode::SwitchOnGeneratorState
             ) {
-                let generator = BytecodeArrayIterator::get_register_operand(iterator, 0);
-                Self::check(!generator.is_parameter(), c"Generator register cannot be a parameter".as_ptr());
+                let generator = iterator.get_register_operand(0);
+                Self::check(!generator.is_parameter(), c"Generator register cannot be a parameter".p());
             }
-            BytecodeArrayIterator::advance(iterator);
+            iterator.advance();
         }
         Self::check(
-            previous_bytecode_end == BytecodeArray::length(bytecode.arrow().arrow()),
-            c"Final instruction does not end at the end of the bytecode array".as_ptr(),
+            previous_bytecode_end == bytecode.length(),
+            c"Final instruction does not end at the end of the bytecode array".p(),
         );
         if !Bytecodes::returns(previous_bytecode)
             && !Bytecodes::unconditionally_throws(previous_bytecode)
             && !Bytecodes::is_unconditional_jump(previous_bytecode)
         {
-            Self::fail_verification(c"Bytecode does not end with a control-flow terminating instruction".as_ptr());
+            Self::fail_verification(c"Bytecode does not end with a control-flow terminating instruction".p());
         }
+        Self::check(bytecode.frame_size() >= 0, c"Invalid bytecode array frame size".p());
         Self::check(
-            BytecodeArray::frame_size(bytecode.arrow().arrow()) >= 0,
-            c"Invalid bytecode array frame size".as_ptr(),
-        );
-        Self::check(
-            BytecodeArray::parameter_count(bytecode.arrow().arrow()) as i32 >= kJSArgcReceiverSlots,
-            c"Invalid bytecode array parameter count".as_ptr(),
+            bytecode.parameter_count() as i32 >= kJSArgcReceiverSlots,
+            c"Invalid bytecode array parameter count".p(),
         );
         // Finally perform lightweight verification for CFI. If we ever enable full
         // verification in production then we'd most likely want to avoid iterating

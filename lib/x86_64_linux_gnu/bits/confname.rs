@@ -18,6 +18,10 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/confname.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// Values for the argument to `sysconf'.
 pub type Enum = u32;
 pub const _SC_ARG_MAX: Enum = 0;

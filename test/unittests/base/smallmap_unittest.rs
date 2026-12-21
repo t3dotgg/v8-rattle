@@ -9,10 +9,9 @@
 // From test/unittests/base/smallmap-unittest.cc
 
 use std::ptr;
-use crate::include::v8_maybe::{Dtor, New};
+use crate::include::v8_maybe::New;
 use crate::lib::functional::equal_to;
 use crate::lib::hash_table::{HashNodeI32I32HashValueType, HashNodeI32String, __hash_const_iterator, __hash_iterator};
-use crate::lib::map::__map_iterator;
 use crate::lib::memory::{
     UniquePtrSmallMapTestAssignmentOperatorTest, UniquePtrSmallMapTestCopyConstructorTest,
     UniquePtrSmallMapTestDefaultEqualKeyWorksTest, UniquePtrSmallMapTestEmplaceTest,
@@ -24,34 +23,28 @@ use crate::lib::memory::{
     UniquePtrSmallMapTestSubclassInitializationWithFunctionPointerTest, allocator, make_unique,
 };
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::lib::tree::{
-    TreeIteratorI32MoveOnlyType, TreeIteratorUsizeMoveOnlyType, TreeNodeI32I32ValueType, __tree_iterator,
-};
-use crate::lib::unordered_map::{UnorderedMapI32I32, __hash_map_iterator};
-use crate::lib::utility::{make_pair, make_pair_2, pair};
+use crate::lib::tree::{TreeIteratorUsizeMoveOnlyType, TreeNodeI32I32ValueType, __tree_iterator};
+use crate::lib::unordered_map::UnorderedMapI32I32;
+use crate::lib::utility::{make_pair, make_pair_3, pair};
 use crate::opaque::__value_type;
 use crate::src::base::small_map::{
-    SmallMap, SmallMapConstIteratorI32, SmallMapFn, SmallMapI32MoveOnlyType, SmallMapI32String, SmallMapIteratorI32,
-    SmallMapIteratorI32Pair, SmallMapIteratorI8, SmallMapIteratorUsize, SmallMapMap,
-    SmallMapUnorderedMapAddItemInitializer, SmallMapUsizeMoveOnlyType,
+    SmallMap, SmallMapConstIteratorI32, SmallMapFn, SmallMapI32MoveOnlyType, SmallMapI32String,
+    SmallMapIteratorI32Pair, SmallMapIteratorI8, SmallMapMap, SmallMapUnorderedMapAddItemInitializer,
+    SmallMapUsizeMoveOnlyType,
 };
-use crate::src::heap::memory_pool::Ctor;
 use crate::test_::unittests::copies::opaque::select_equal_key_equal_key;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false, expect_false_2, expect_true_2,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_eq, assert_true, expect_eq,
+    expect_eq_2, expect_false, expect_false_2, expect_true, expect_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
+use rt::{Place as _, Ptr, Text as _};
 
 // Copyright 2023 the V8 project authors. All rights reserved.
 // This file is a clone of "base/containers/small_map_unittest.h" in chromium.
@@ -63,924 +56,272 @@ pub struct SmallMapTestGeneralTest {
     pub base: Test,
 }
 
+rt::derives!(SmallMapTestGeneralTest, base: Test);
+
 impl SmallMapTestGeneralTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(SmallMap<UnorderedMapI32I32>, m = <SmallMap<UnorderedMapI32I32>>::new());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(<SmallMap<UnorderedMapI32I32>>::empty(&raw const m)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        21,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut m, &0) = 5;
-        expect_false!(
-            <SmallMap<UnorderedMapI32I32>>::empty(&raw const m),
+        expect_true!(m.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.empty()", 21);
+        *m.index(Ptr::to(&mut 0)).m() = 5;
+        expect_false!(m.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.empty()", 25);
+        expect_eq!(
+            Ptr::to(&mut m.size()),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"m.size()",
+            c"1u",
             c"../../test/unittests/base/smallmap-unittest.cc",
-            c"m.empty()"
+            26
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.size()".as_ptr(),
-                c"1u".as_ptr(),
-                &SmallMap::size(&raw const m),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        26,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut m, &9) = 2;
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(<SmallMap<UnorderedMapI32I32>>::empty(&raw const m)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        30,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.empty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.size()".as_ptr(),
-                c"2u".as_ptr(),
-                &SmallMap::size(&raw const m),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        31,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[9]".as_ptr(),
-                c"2".as_ptr(),
-                <SmallMap<UnorderedMapI32I32>>::index(&raw mut m, &9),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        33,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[0]".as_ptr(),
-                c"5".as_ptr(),
-                <SmallMap<UnorderedMapI32I32>>::index(&raw mut m, &0),
-                &5,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        34,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMap::using_full_map(&raw const m)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        35,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.UsingFullMap()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let mut iter =
-            SmallMap::begin_mut::<__hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>>(&raw mut m);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorI32Pair::eq::<
-                        __hash_iterator<*mut HashNodeI32I32HashValueType>,
-                    >(
-                        &raw const iter,
-                        SmallMap::end_mut::<__hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>>(
-                            &raw mut m
-                        )
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        38,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter != m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->first".as_ptr(),
-                c"0".as_ptr(),
-                &raw const (*iter.arrow()).first,
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        39,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->second".as_ptr(),
-                c"5".as_ptr(),
-                &raw const (*iter.arrow()).second,
-                &5,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        40,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        SmallMapIteratorI32Pair::inc(&raw mut iter);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorI32Pair::eq::<
-                        __hash_iterator<*mut HashNodeI32I32HashValueType>,
-                    >(
-                        &raw const iter,
-                        SmallMap::end_mut::<__hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>>(
-                            &raw mut m
-                        )
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        42,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter != m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"(*iter).first".as_ptr(),
-                c"9".as_ptr(),
-                &raw const (*iter.deref()).first,
-                &9,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        43,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"(*iter).second".as_ptr(),
-                c"2".as_ptr(),
-                &raw const (*iter.deref()).second,
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        44,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        SmallMapIteratorI32Pair::inc(&raw mut iter);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapIteratorI32Pair::eq::<
-                        __hash_iterator<*mut HashNodeI32I32HashValueType>,
-                    >(
-                        &raw const iter,
-                        SmallMap::end_mut::<__hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>>(
-                            &raw mut m
-                        )
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        46,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter == m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut m, &8) = 23;
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut m, &1234) = 90;
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut m, &-5) = 6;
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[9]".as_ptr(),
-                c"2".as_ptr(),
-                <SmallMap<UnorderedMapI32I32>>::index(&raw mut m, &9),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        52,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[0]".as_ptr(),
-                c"5".as_ptr(),
-                <SmallMap<UnorderedMapI32I32>>::index(&raw mut m, &0),
-                &5,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        53,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[1234]".as_ptr(),
-                c"90".as_ptr(),
-                <SmallMap<UnorderedMapI32I32>>::index(&raw mut m, &1234),
-                &90,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        54,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[8]".as_ptr(),
-                c"23".as_ptr(),
-                <SmallMap<UnorderedMapI32I32>>::index(&raw mut m, &8),
-                &23,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        55,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[-5]".as_ptr(),
-                c"6".as_ptr(),
-                <SmallMap<UnorderedMapI32I32>>::index(&raw mut m, &-5),
-                &6,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        56,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.size()".as_ptr(),
-                c"5u".as_ptr(),
-                &SmallMap::size(&raw const m),
-                &5,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        57,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(<SmallMap<UnorderedMapI32I32>>::empty(&raw const m)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        58,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.empty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMap::using_full_map(&raw const m)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        59,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.UsingFullMap()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        iter =
-            SmallMap::begin_mut::<__hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>>(&raw mut m);
+        *m.index(Ptr::to(&mut 9)).m() = 2;
+        expect_false!(m.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.empty()", 30);
+        expect_eq!(
+            Ptr::to(&mut m.size()),
+            Ptr::to(&mut 2),
+            usize,
+            u32,
+            c"m.size()",
+            c"2u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            31
+        );
+        expect_eq!(
+            m.index(Ptr::to(&mut 9)),
+            Ptr::to(&mut 2),
+            i32,
+            i32,
+            c"m[9]",
+            c"2",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            33
+        );
+        expect_eq!(
+            m.index(Ptr::to(&mut 0)),
+            Ptr::to(&mut 5),
+            i32,
+            i32,
+            c"m[0]",
+            c"5",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            34
+        );
+        expect_false!(m.using_full_map(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.UsingFullMap()", 35);
+        let mut iter = m.begin_mut();
+        assert_true!(
+            !iter.eq::<__hash_iterator<Ptr<HashNodeI32I32HashValueType>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter != m.end()",
+            38
+        );
+        expect_eq!(
+            iter.arrow().first.p(),
+            Ptr::to(&mut 0),
+            i32,
+            i32,
+            c"iter->first",
+            c"0",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            39
+        );
+        expect_eq!(
+            iter.arrow().second.p(),
+            Ptr::to(&mut 5),
+            i32,
+            i32,
+            c"iter->second",
+            c"5",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            40
+        );
+        iter.inc();
+        assert_true!(
+            !iter.eq::<__hash_iterator<Ptr<HashNodeI32I32HashValueType>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter != m.end()",
+            42
+        );
+        expect_eq!(
+            iter.deref().first.p(),
+            Ptr::to(&mut 9),
+            i32,
+            i32,
+            c"(*iter).first",
+            c"9",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            43
+        );
+        expect_eq!(
+            iter.deref().second.p(),
+            Ptr::to(&mut 2),
+            i32,
+            i32,
+            c"(*iter).second",
+            c"2",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            44
+        );
+        iter.inc();
+        expect_true!(
+            iter.eq::<__hash_iterator<Ptr<HashNodeI32I32HashValueType>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter == m.end()",
+            46
+        );
+        *m.index(Ptr::to(&mut 8)).m() = 23;
+        *m.index(Ptr::to(&mut 1234)).m() = 90;
+        *m.index(Ptr::to(&mut -5)).m() = 6;
+        expect_eq!(
+            m.index(Ptr::to(&mut 9)),
+            Ptr::to(&mut 2),
+            i32,
+            i32,
+            c"m[9]",
+            c"2",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            52
+        );
+        expect_eq!(
+            m.index(Ptr::to(&mut 0)),
+            Ptr::to(&mut 5),
+            i32,
+            i32,
+            c"m[0]",
+            c"5",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            53
+        );
+        expect_eq!(
+            m.index(Ptr::to(&mut 1234)),
+            Ptr::to(&mut 90),
+            i32,
+            i32,
+            c"m[1234]",
+            c"90",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            54
+        );
+        expect_eq!(
+            m.index(Ptr::to(&mut 8)),
+            Ptr::to(&mut 23),
+            i32,
+            i32,
+            c"m[8]",
+            c"23",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            55
+        );
+        expect_eq!(
+            m.index(Ptr::to(&mut -5)),
+            Ptr::to(&mut 6),
+            i32,
+            i32,
+            c"m[-5]",
+            c"6",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            56
+        );
+        expect_eq!(
+            Ptr::to(&mut m.size()),
+            Ptr::to(&mut 5),
+            usize,
+            u32,
+            c"m.size()",
+            c"5u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            57
+        );
+        expect_false!(m.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.empty()", 58);
+        expect_true!(m.using_full_map(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.UsingFullMap()", 59);
+        iter = m.begin_mut();
         for _ in 0..5i32 {
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorI32Pair::eq::<
-                            __hash_iterator<*mut HashNodeI32I32HashValueType>,
-                        >(
-                            &raw const iter,
-                            SmallMap::end_mut::<__hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>>(
-                                &raw mut m
-                            )
-                        )),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                            63,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"iter != m.end()".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            SmallMapIteratorI32Pair::inc(&raw mut iter);
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapIteratorI32Pair::eq::<
-                        __hash_iterator<*mut HashNodeI32I32HashValueType>,
-                    >(
-                        &raw const iter,
-                        SmallMap::end_mut::<__hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>>(
-                            &raw mut m
-                        )
-                    )),
-                    expected_result: true
-                }
+            expect_true!(
+                !iter.eq::<__hash_iterator<Ptr<HashNodeI32I32HashValueType>>>(m.end_mut()),
+                c"../../test/unittests/base/smallmap-unittest.cc",
+                c"iter != m.end()",
+                63
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        66,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter == m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
+            iter.inc();
         }
-        let ref_ = &raw const m;
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!SmallMapConstIteratorI32::eq::<
-                        __hash_const_iterator<*mut HashNodeI32I32HashValueType>,
-                    >(
-                        &<SmallMap<UnorderedMapI32I32>>::find(ref_, &1234),
-                        &SmallMapConstIteratorI32::new(SmallMap::end_mut(&raw mut m))
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        69,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"ref.find(1234) != m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapConstIteratorI32::eq::<
-                        __hash_const_iterator<*mut HashNodeI32I32HashValueType>,
-                    >(
-                        &<SmallMap<UnorderedMapI32I32>>::find(ref_, &5678),
-                        &SmallMapConstIteratorI32::new(SmallMap::end_mut(&raw mut m))
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        70,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"ref.find(5678) == m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            iter.eq::<__hash_iterator<Ptr<HashNodeI32I32HashValueType>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter == m.end()",
+            66
+        );
+        let ref_ = m.p();
+        expect_true!(
+            !ref_.find(Ptr::to(&mut 1234)).eq::<__hash_const_iterator<Ptr<HashNodeI32I32HashValueType>>>(Ptr::to(
+                &mut SmallMapConstIteratorI32::new(m.end_mut())
+            )),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"ref.find(1234) != m.end()",
+            69
+        );
+        expect_true_2!(
+            ref_.find(Ptr::to(&mut 5678)).eq::<__hash_const_iterator<Ptr<HashNodeI32I32HashValueType>>>(Ptr::to(
+                &mut SmallMapConstIteratorI32::new(m.end_mut())
+            )),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"ref.find(5678) == m.end()",
+            70
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"SmallMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"General".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"SmallMapTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"General".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/smallmap-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    18,
                 ))
                 .0,
-                18,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/smallmap-unittest.cc".p(),
                 18,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/smallmap-unittest.cc".p(),
                 18,
             ),
-            UniquePtrSmallMapTestGeneralTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrSmallMapTestGeneralTest>(TestFactoryImpl::<
                     SmallMapTestGeneralTest,
                 >::new_small_map_test_general_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl SmallMapTestGeneralTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(SMALL_MAP_TEST_GENERAL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(SMALL_MAP_TEST_GENERAL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -999,15 +340,18 @@ pub static SMALL_MAP_TEST_GENERAL_TEST_VTABLE: rt::Const<(rt::VTable<SmallMapTes
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SmallMapTestGeneralTestVtable {
-            destroy: SmallMapTestGeneralTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SmallMapTestGeneralTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: SmallMapTestGeneralTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1017,114 +361,53 @@ pub struct SmallMapTestPostFixIteratorIncrementTest {
     pub base: Test,
 }
 
+rt::derives!(SmallMapTestPostFixIteratorIncrementTest, base: Test);
+
 impl SmallMapTestPostFixIteratorIncrementTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(SmallMap<UnorderedMapI32I32>, m = <SmallMap<UnorderedMapI32I32>>::new());
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut m, &0) = 5;
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut m, &2) = 3;
-        let mut iter =
-            SmallMap::begin_mut::<__hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>>(&raw mut m);
-        let mut last = SmallMapIteratorI32Pair::post_inc(&raw mut iter, 0);
-        SmallMapIteratorI32Pair::inc(&raw mut last);
+        *m.index(Ptr::to(&mut 0)).m() = 5;
+        *m.index(Ptr::to(&mut 2)).m() = 3;
         {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapIteratorI32Pair::eq::<
-                        __hash_iterator<*mut HashNodeI32I32HashValueType>,
-                    >(&raw const last, iter)),
-                    expected_result: true
-                }
+            let iter = m.begin_mut();
+            let last = iter.post_inc(0);
+            last.inc();
+            expect_true_2!(
+                last.eq::<__hash_iterator<Ptr<HashNodeI32I32HashValueType>>>(iter),
+                c"../../test/unittests/base/smallmap-unittest.cc",
+                c"last == iter",
+                82
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        82,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"last == iter".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
         }
-        let mut iter = SmallMapConstIteratorI32::new(SmallMap::begin_mut(&raw mut m));
-        let mut last = SmallMapConstIteratorI32::post_inc(&raw mut iter, 0);
-        SmallMapConstIteratorI32::inc(&raw mut last);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapConstIteratorI32::eq::<
-                        __hash_const_iterator<*mut HashNodeI32I32HashValueType>,
-                    >(
-                        &raw const last, &raw const iter
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        89,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"last == iter".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        let iter = SmallMapConstIteratorI32::new(m.begin_mut());
+        let last = iter.post_inc(0);
+        last.inc();
+        expect_true_2!(
+            last.eq::<__hash_const_iterator<Ptr<HashNodeI32I32HashValueType>>>(iter.p()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"last == iter",
+            89
+        );
     }
 }
 
-pub static SMALL_MAP_TEST_POST_FIX_ITERATOR_INCREMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SMALL_MAP_TEST_POST_FIX_ITERATOR_INCREMENT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_small_map_test_post_fix_iterator_increment_test_test_info() {
-    *SMALL_MAP_TEST_POST_FIX_ITERATOR_INCREMENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SmallMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PostFixIteratorIncrement".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 73)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(), 73), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(), 73), UniquePtrSmallMapTestPostFixIteratorIncrementTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSmallMapTestPostFixIteratorIncrementTest>(TestFactoryImpl::<SmallMapTestPostFixIteratorIncrementTest>::new_small_map_test_post_fix_iterator_increment_test())).0) as *mut TestFactoryBase)
+    *SMALL_MAP_TEST_POST_FIX_ITERATOR_INCREMENT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"SmallMapTest".p(), rt::zeroed!(allocator<i8>))).0), c"PostFixIteratorIncrement".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/base/smallmap-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 73)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".p(), 73), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".p(), 73), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrSmallMapTestPostFixIteratorIncrementTest>(TestFactoryImpl::<SmallMapTestPostFixIteratorIncrementTest>::new_small_map_test_post_fix_iterator_increment_test())).0).release().cast())
     };
 }
 
 impl SmallMapTestPostFixIteratorIncrementTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(SMALL_MAP_TEST_POST_FIX_ITERATOR_INCREMENT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(SMALL_MAP_TEST_POST_FIX_ITERATOR_INCREMENT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -1144,15 +427,18 @@ pub static SMALL_MAP_TEST_POST_FIX_ITERATOR_INCREMENT_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: SmallMapTestPostFixIteratorIncrementTestVtable {
-        destroy: SmallMapTestPostFixIteratorIncrementTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            SmallMapTestPostFixIteratorIncrementTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: SmallMapTestPostFixIteratorIncrementTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1163,508 +449,193 @@ pub struct SmallMapTestCopyConstructorTest {
     pub base: Test,
 }
 
+rt::derives!(SmallMapTestCopyConstructorTest, base: Test);
+
 impl SmallMapTestCopyConstructorTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(SmallMap<UnorderedMapI32I32>, src = <SmallMap<UnorderedMapI32I32>>::new());
         {
-            rt::object!(
-                SmallMap<UnorderedMapI32I32>,
-                m = <SmallMap<UnorderedMapI32I32>>::construct_copy(&raw const src)
-            );
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(<SmallMap<UnorderedMapI32I32>>::empty(m)),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                            99,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"m.empty()".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            rt::object!(SmallMap<UnorderedMapI32I32>, m = <SmallMap<UnorderedMapI32I32>>::construct_copy(src.p()));
+            expect_true_2!(m.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.empty()", 99);
         }
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut src, &0) = 5;
+        *src.index(Ptr::to(&mut 0)).m() = 5;
         {
-            rt::object!(
-                SmallMap<UnorderedMapI32I32>,
-                m = <SmallMap<UnorderedMapI32I32>>::construct_copy(&raw const src)
+            rt::object!(SmallMap<UnorderedMapI32I32>, m = <SmallMap<UnorderedMapI32I32>>::construct_copy(src.p()));
+            expect_false!(m.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.empty()", 106);
+            expect_eq_2!(
+                Ptr::to(&mut m.size()),
+                Ptr::to(&mut 1),
+                usize,
+                u32,
+                c"m.size()",
+                c"1u",
+                c"../../test/unittests/base/smallmap-unittest.cc",
+                107
             );
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(<SmallMap<UnorderedMapI32I32>>::empty(m)),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                            106,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"m.empty()".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, u32>(
-                    &raw mut gtest_ar,
-                    c"m.size()".as_ptr(),
-                    c"1u".as_ptr(),
-                    &SmallMap::size(m),
-                    &1,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            107,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
         }
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut src, &9) = 2;
+        *src.index(Ptr::to(&mut 9)).m() = 2;
         {
-            rt::object!(
-                SmallMap<UnorderedMapI32I32>,
-                m = <SmallMap<UnorderedMapI32I32>>::construct_copy(&raw const src)
+            rt::object!(SmallMap<UnorderedMapI32I32>, m = <SmallMap<UnorderedMapI32I32>>::construct_copy(src.p()));
+            expect_false!(m.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.empty()", 114);
+            expect_eq!(
+                Ptr::to(&mut m.size()),
+                Ptr::to(&mut 2),
+                usize,
+                u32,
+                c"m.size()",
+                c"2u",
+                c"../../test/unittests/base/smallmap-unittest.cc",
+                115
+            );
+            expect_eq!(
+                m.index(Ptr::to(&mut 9)),
+                Ptr::to(&mut 2),
+                i32,
+                i32,
+                c"m[9]",
+                c"2",
+                c"../../test/unittests/base/smallmap-unittest.cc",
+                117
+            );
+            expect_eq!(
+                m.index(Ptr::to(&mut 0)),
+                Ptr::to(&mut 5),
+                i32,
+                i32,
+                c"m[0]",
+                c"5",
+                c"../../test/unittests/base/smallmap-unittest.cc",
+                118
             );
             expect_false_2!(
-                <SmallMap<UnorderedMapI32I32>>::empty(m),
+                m.using_full_map(),
                 c"../../test/unittests/base/smallmap-unittest.cc",
-                c"m.empty()"
-            );
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, u32>(
-                    &raw mut gtest_ar,
-                    c"m.size()".as_ptr(),
-                    c"2u".as_ptr(),
-                    &SmallMap::size(m),
-                    &2,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            115,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, i32>(
-                    &raw mut gtest_ar,
-                    c"m[9]".as_ptr(),
-                    c"2".as_ptr(),
-                    <SmallMap<UnorderedMapI32I32>>::index(m, &9),
-                    &2,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            117,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, i32>(
-                    &raw mut gtest_ar,
-                    c"m[0]".as_ptr(),
-                    c"5".as_ptr(),
-                    <SmallMap<UnorderedMapI32I32>>::index(m, &0),
-                    &5,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            118,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(SmallMap::using_full_map(m)),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                            119,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"m.UsingFullMap()".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-        }
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut src, &8) = 23;
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut src, &1234) = 90;
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut src, &-5) = 6;
-        {
-            rt::object!(
-                SmallMap<UnorderedMapI32I32>,
-                m = <SmallMap<UnorderedMapI32I32>>::construct_copy(&raw const src)
-            );
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, i32>(
-                    &raw mut gtest_ar,
-                    c"m[9]".as_ptr(),
-                    c"2".as_ptr(),
-                    <SmallMap<UnorderedMapI32I32>>::index(m, &9),
-                    &2,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            128,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, i32>(
-                    &raw mut gtest_ar,
-                    c"m[0]".as_ptr(),
-                    c"5".as_ptr(),
-                    <SmallMap<UnorderedMapI32I32>>::index(m, &0),
-                    &5,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            129,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, i32>(
-                    &raw mut gtest_ar,
-                    c"m[1234]".as_ptr(),
-                    c"90".as_ptr(),
-                    <SmallMap<UnorderedMapI32I32>>::index(m, &1234),
-                    &90,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            130,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, i32>(
-                    &raw mut gtest_ar,
-                    c"m[8]".as_ptr(),
-                    c"23".as_ptr(),
-                    <SmallMap<UnorderedMapI32I32>>::index(m, &8),
-                    &23,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            131,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, i32>(
-                    &raw mut gtest_ar,
-                    c"m[-5]".as_ptr(),
-                    c"6".as_ptr(),
-                    <SmallMap<UnorderedMapI32I32>>::index(m, &-5),
-                    &6,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            132,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, u32>(
-                    &raw mut gtest_ar,
-                    c"m.size()".as_ptr(),
-                    c"5u".as_ptr(),
-                    &SmallMap::size(m),
-                    &5,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            133,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(<SmallMap<UnorderedMapI32I32>>::empty(m)),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                            134,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"m.empty()".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            expect_true_2!(
-                SmallMap::using_full_map(m),
-                c"../../test/unittests/base/smallmap-unittest.cc",
-                c"m.UsingFullMap()"
+                c"m.UsingFullMap()",
+                119
             );
         }
+        *src.index(Ptr::to(&mut 8)).m() = 23;
+        *src.index(Ptr::to(&mut 1234)).m() = 90;
+        *src.index(Ptr::to(&mut -5)).m() = 6;
+        rt::object!(SmallMap<UnorderedMapI32I32>, m = <SmallMap<UnorderedMapI32I32>>::construct_copy(src.p()));
+        expect_eq!(
+            m.index(Ptr::to(&mut 9)),
+            Ptr::to(&mut 2),
+            i32,
+            i32,
+            c"m[9]",
+            c"2",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            128
+        );
+        expect_eq!(
+            m.index(Ptr::to(&mut 0)),
+            Ptr::to(&mut 5),
+            i32,
+            i32,
+            c"m[0]",
+            c"5",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            129
+        );
+        expect_eq!(
+            m.index(Ptr::to(&mut 1234)),
+            Ptr::to(&mut 90),
+            i32,
+            i32,
+            c"m[1234]",
+            c"90",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            130
+        );
+        expect_eq!(
+            m.index(Ptr::to(&mut 8)),
+            Ptr::to(&mut 23),
+            i32,
+            i32,
+            c"m[8]",
+            c"23",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            131
+        );
+        expect_eq!(
+            m.index(Ptr::to(&mut -5)),
+            Ptr::to(&mut 6),
+            i32,
+            i32,
+            c"m[-5]",
+            c"6",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            132
+        );
+        expect_eq!(
+            Ptr::to(&mut m.size()),
+            Ptr::to(&mut 5),
+            usize,
+            u32,
+            c"m.size()",
+            c"5u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            133
+        );
+        expect_false!(m.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.empty()", 134);
+        expect_true_2!(m.using_full_map(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.UsingFullMap()", 135);
     }
 }
 
-pub static SMALL_MAP_TEST_COPY_CONSTRUCTOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SMALL_MAP_TEST_COPY_CONSTRUCTOR_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_small_map_test_copy_constructor_test_test_info() {
-    *SMALL_MAP_TEST_COPY_CONSTRUCTOR_TEST_TEST_INFO.start() = {
+    *SMALL_MAP_TEST_COPY_CONSTRUCTOR_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"SmallMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CopyConstructor".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"SmallMapTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"CopyConstructor".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/smallmap-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    94,
                 ))
                 .0,
-                94,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/smallmap-unittest.cc".p(),
                 94,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/smallmap-unittest.cc".p(),
                 94,
             ),
-            UniquePtrSmallMapTestCopyConstructorTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrSmallMapTestCopyConstructorTest>(
                     TestFactoryImpl::<SmallMapTestCopyConstructorTest>::new_small_map_test_copy_constructor_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl SmallMapTestCopyConstructorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(SMALL_MAP_TEST_COPY_CONSTRUCTOR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(SMALL_MAP_TEST_COPY_CONSTRUCTOR_TEST_VTABLE));
         // Based on the General testcase.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -1684,41 +655,36 @@ pub static SMALL_MAP_TEST_COPY_CONSTRUCTOR_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: SmallMapTestCopyConstructorTestVtable {
-        destroy: SmallMapTestCopyConstructorTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            SmallMapTestCopyConstructorTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: SmallMapTestCopyConstructorTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
-pub unsafe fn small_map_is_subset(
-    a: *const SmallMap<UnorderedMapI32I32>,
-    b: *const SmallMap<UnorderedMapI32I32>,
-) -> bool {
-    let mut it = <SmallMap<UnorderedMapI32I32>>::begin(a);
-    while !SmallMapConstIteratorI32::eq::<__hash_const_iterator<*mut HashNodeI32I32HashValueType>>(
-        &raw const it,
-        &<SmallMap<UnorderedMapI32I32>>::end(a),
-    ) {
-        let it_in_b = <SmallMap<UnorderedMapI32I32>>::find(b, &raw const (*it.arrow()).first);
-        if SmallMapConstIteratorI32::eq::<__hash_const_iterator<*mut HashNodeI32I32HashValueType>>(
-            &raw const it_in_b,
-            &<SmallMap<UnorderedMapI32I32>>::end(b),
-        ) || (*it_in_b.arrow()).second != (*it.arrow()).second
+pub unsafe fn small_map_is_subset(a: Ptr<SmallMap<UnorderedMapI32I32>>, b: Ptr<SmallMap<UnorderedMapI32I32>>) -> bool {
+    let it = a.begin();
+    while !it.eq::<__hash_const_iterator<Ptr<HashNodeI32I32HashValueType>>>(Ptr::to(&mut a.end())) {
+        let it_in_b = b.find(it.arrow().first.p());
+        if it_in_b.eq::<__hash_const_iterator<Ptr<HashNodeI32I32HashValueType>>>(Ptr::to(&mut b.end()))
+            || it_in_b.arrow().second != it.arrow().second
         {
             return false;
         }
-        SmallMapConstIteratorI32::inc(&raw mut it);
+        it.inc();
     }
     true
 }
 
-pub unsafe fn small_map_equal(a: *const SmallMap<UnorderedMapI32I32>, b: *const SmallMap<UnorderedMapI32I32>) -> bool {
+pub unsafe fn small_map_equal(a: Ptr<SmallMap<UnorderedMapI32I32>>, b: Ptr<SmallMap<UnorderedMapI32I32>>) -> bool {
     small_map_is_subset(a, b) && small_map_is_subset(b, a)
 }
 
@@ -1728,447 +694,169 @@ pub struct SmallMapTestAssignmentOperatorTest {
     pub base: Test,
 }
 
+rt::derives!(SmallMapTestAssignmentOperatorTest, base: Test);
+
 impl SmallMapTestAssignmentOperatorTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(SmallMap<UnorderedMapI32I32>, src_small = <SmallMap<UnorderedMapI32I32>>::new());
         rt::scoped!(SmallMap<UnorderedMapI32I32>, src_large = <SmallMap<UnorderedMapI32I32>>::new());
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut src_small, &1) = 20;
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut src_small, &2) = 21;
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut src_small, &3) = 22;
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMap::using_full_map(&raw const src_small)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        162,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"src_small.UsingFullMap()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut src_large, &1) = 20;
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut src_large, &2) = 21;
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut src_large, &3) = 22;
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut src_large, &5) = 23;
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut src_large, &6) = 24;
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut src_large, &7) = 25;
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMap::using_full_map(&raw const src_large)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        170,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"src_large.UsingFullMap()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        *src_small.index(Ptr::to(&mut 1)).m() = 20;
+        *src_small.index(Ptr::to(&mut 2)).m() = 21;
+        *src_small.index(Ptr::to(&mut 3)).m() = 22;
+        expect_false!(
+            src_small.using_full_map(),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"src_small.UsingFullMap()",
+            162
+        );
+        *src_large.index(Ptr::to(&mut 1)).m() = 20;
+        *src_large.index(Ptr::to(&mut 2)).m() = 21;
+        *src_large.index(Ptr::to(&mut 3)).m() = 22;
+        *src_large.index(Ptr::to(&mut 5)).m() = 23;
+        *src_large.index(Ptr::to(&mut 6)).m() = 24;
+        *src_large.index(Ptr::to(&mut 7)).m() = 25;
+        expect_true!(
+            src_large.using_full_map(),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"src_large.UsingFullMap()",
+            170
+        );
         // Assignments to empty.
         rt::scoped!(SmallMap<UnorderedMapI32I32>, dest_small = <SmallMap<UnorderedMapI32I32>>::new());
-        <SmallMap<UnorderedMapI32I32>>::assign(&raw mut dest_small, &raw const src_small);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(small_map_equal(
-                        &raw const dest_small,
-                        &raw const src_small
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        175,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SmallMapEqual(dest_small, src_small)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"dest_small.UsingFullMap()".as_ptr(),
-                c"src_small.UsingFullMap()".as_ptr(),
-                &SmallMap::using_full_map(&raw const dest_small),
-                &SmallMap::using_full_map(&raw const src_small),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        176,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        dest_small.assign(src_small.p());
+        expect_true!(
+            small_map_equal(dest_small.p(), src_small.p()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"SmallMapEqual(dest_small, src_small)",
+            175
+        );
+        expect_eq!(
+            Ptr::to(&mut dest_small.using_full_map()),
+            Ptr::to(&mut src_small.using_full_map()),
+            bool,
+            bool,
+            c"dest_small.UsingFullMap()",
+            c"src_small.UsingFullMap()",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            176
+        );
         rt::scoped!(SmallMap<UnorderedMapI32I32>, dest_large = <SmallMap<UnorderedMapI32I32>>::new());
-        <SmallMap<UnorderedMapI32I32>>::assign(&raw mut dest_large, &raw const src_large);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(small_map_equal(
-                        &raw const dest_large,
-                        &raw const src_large
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        180,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SmallMapEqual(dest_large, src_large)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"dest_large.UsingFullMap()".as_ptr(),
-                c"src_large.UsingFullMap()".as_ptr(),
-                &SmallMap::using_full_map(&raw const dest_large),
-                &SmallMap::using_full_map(&raw const src_large),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        181,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        dest_large.assign(src_large.p());
+        expect_true!(
+            small_map_equal(dest_large.p(), src_large.p()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"SmallMapEqual(dest_large, src_large)",
+            180
+        );
+        expect_eq!(
+            Ptr::to(&mut dest_large.using_full_map()),
+            Ptr::to(&mut src_large.using_full_map()),
+            bool,
+            bool,
+            c"dest_large.UsingFullMap()",
+            c"src_large.UsingFullMap()",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            181
+        );
         // Assignments which assign from full to small, and vice versa.
-        <SmallMap<UnorderedMapI32I32>>::assign(&raw mut dest_small, &raw const src_large);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(small_map_equal(
-                        &raw const dest_small,
-                        &raw const src_large
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        185,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SmallMapEqual(dest_small, src_large)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"dest_small.UsingFullMap()".as_ptr(),
-                c"src_large.UsingFullMap()".as_ptr(),
-                &SmallMap::using_full_map(&raw const dest_small),
-                &SmallMap::using_full_map(&raw const src_large),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        186,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        <SmallMap<UnorderedMapI32I32>>::assign(&raw mut dest_large, &raw const src_small);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(small_map_equal(
-                        &raw const dest_large,
-                        &raw const src_small
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        189,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SmallMapEqual(dest_large, src_small)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"dest_large.UsingFullMap()".as_ptr(),
-                c"src_small.UsingFullMap()".as_ptr(),
-                &SmallMap::using_full_map(&raw const dest_large),
-                &SmallMap::using_full_map(&raw const src_small),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        190,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        dest_small.assign(src_large.p());
+        expect_true!(
+            small_map_equal(dest_small.p(), src_large.p()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"SmallMapEqual(dest_small, src_large)",
+            185
+        );
+        expect_eq!(
+            Ptr::to(&mut dest_small.using_full_map()),
+            Ptr::to(&mut src_large.using_full_map()),
+            bool,
+            bool,
+            c"dest_small.UsingFullMap()",
+            c"src_large.UsingFullMap()",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            186
+        );
+        dest_large.assign(src_small.p());
+        expect_true!(
+            small_map_equal(dest_large.p(), src_small.p()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"SmallMapEqual(dest_large, src_small)",
+            189
+        );
+        expect_eq!(
+            Ptr::to(&mut dest_large.using_full_map()),
+            Ptr::to(&mut src_small.using_full_map()),
+            bool,
+            bool,
+            c"dest_large.UsingFullMap()",
+            c"src_small.UsingFullMap()",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            190
+        );
         // Double check that small_map_equal works:
-        *<SmallMap<UnorderedMapI32I32>>::index(&raw mut dest_large, &42) = 666;
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(small_map_equal(
-                        &raw const dest_large,
-                        &raw const src_small
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        194,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SmallMapEqual(dest_large, src_small)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        *dest_large.index(Ptr::to(&mut 42)).m() = 666;
+        expect_false_2!(
+            small_map_equal(dest_large.p(), src_small.p()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"SmallMapEqual(dest_large, src_small)",
+            194
+        );
     }
 }
 
-pub static SMALL_MAP_TEST_ASSIGNMENT_OPERATOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SMALL_MAP_TEST_ASSIGNMENT_OPERATOR_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_small_map_test_assignment_operator_test_test_info() {
-    *SMALL_MAP_TEST_ASSIGNMENT_OPERATOR_TEST_TEST_INFO.start() = {
+    *SMALL_MAP_TEST_ASSIGNMENT_OPERATOR_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"SmallMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AssignmentOperator".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"SmallMapTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"AssignmentOperator".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/smallmap-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    155,
                 ))
                 .0,
-                155,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/smallmap-unittest.cc".p(),
                 155,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/smallmap-unittest.cc".p(),
                 155,
             ),
-            UniquePtrSmallMapTestAssignmentOperatorTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrSmallMapTestAssignmentOperatorTest>(
                     TestFactoryImpl::<SmallMapTestAssignmentOperatorTest>::new_small_map_test_assignment_operator_test(
                     ),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl SmallMapTestAssignmentOperatorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(SMALL_MAP_TEST_ASSIGNMENT_OPERATOR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(SMALL_MAP_TEST_ASSIGNMENT_OPERATOR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -2188,15 +876,18 @@ pub static SMALL_MAP_TEST_ASSIGNMENT_OPERATOR_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: SmallMapTestAssignmentOperatorTestVtable {
-        destroy: SmallMapTestAssignmentOperatorTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            SmallMapTestAssignmentOperatorTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: SmallMapTestAssignmentOperatorTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2206,506 +897,197 @@ pub struct SmallMapTestInsertTest {
     pub base: Test,
 }
 
+rt::derives!(SmallMapTestInsertTest, base: Test);
+
 impl SmallMapTestInsertTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(SmallMap<UnorderedMapI32I32>, sm = <SmallMap<UnorderedMapI32I32>>::new());
         // loop through the transition from small map to map.
         let mut i: i32 = 1;
         while i <= 10 {
-            // insert an element
-            let mut ret_ = pair::<SmallMapIteratorI32Pair, bool>::new_small_map_iterator();
-            pair::assign_move(
-                &raw mut ret_,
-                &mut <SmallMap<UnorderedMapI32I32>>::insert(
-                    &raw mut sm,
-                    &pair::from_pair_3(make_pair::<_, i32>(i, 100i32.wrapping_mul(i))),
-                ),
-            );
             {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(ret_.second),
-                        expected_result: true
-                    }
+                // insert an element
+                let ret_ = pair::<SmallMapIteratorI32Pair, bool>::new_small_map_iterator();
+                ret_.assign_move(Ptr::to(&mut sm.insert(Ptr::to(&mut pair::from_pair_2(make_pair::<
+                    Ptr<i32>,
+                    i32,
+                    _,
+                    i32,
+                    i32,
+                    i32,
+                >(
+                    i, 100i32.wrapping_mul(i)
+                ))))));
+                expect_true!(ret_.second, c"../../test/unittests/base/smallmap-unittest.cc", c"ret.second", 205);
+                expect_true!(
+                    ret_.first.eq::<__hash_iterator<Ptr<HashNodeI32I32HashValueType>>>(sm.find_mut(i.p())),
+                    c"../../test/unittests/base/smallmap-unittest.cc",
+                    c"ret.first == sm.find(i)",
+                    206
                 );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                            205,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"ret.second".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(SmallMapIteratorI32Pair::eq::<
-                            __hash_iterator<*mut HashNodeI32I32HashValueType>,
-                        >(
-                            &raw const ret_.first,
-                            <SmallMap<UnorderedMapI32I32>>::find_mut(&raw mut sm, &raw const i)
-                        )),
-                        expected_result: true
-                    }
+                expect_eq!(
+                    ret_.first.arrow().first.p(),
+                    i.p(),
+                    i32,
+                    i32,
+                    c"ret.first->first",
+                    c"i",
+                    c"../../test/unittests/base/smallmap-unittest.cc",
+                    207
                 );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                            206,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"ret.first == sm.find(i)".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"ret.first->first".as_ptr(),
-                    c"i".as_ptr(),
-                    &raw const (*ret_.first.arrow()).first,
-                    &raw const i,
+                expect_eq!(
+                    ret_.first.arrow().second.p(),
+                    Ptr::to(&mut 100i32.wrapping_mul(i)),
+                    i32,
+                    i32,
+                    c"ret.first->second",
+                    c"100 * i",
+                    c"../../test/unittests/base/smallmap-unittest.cc",
+                    208
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            207,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, i32>(
-                    &raw mut gtest_ar,
-                    c"ret.first->second".as_ptr(),
-                    c"100 * i".as_ptr(),
-                    &raw const (*ret_.first.arrow()).second,
-                    &100i32.wrapping_mul(i),
+                // try to insert it again with different value, fails, but we still get an
+                // iterator back with the original value.
+                ret_.assign_move(Ptr::to(&mut sm.insert(Ptr::to(&mut pair::from_pair_2(make_pair::<
+                    Ptr<i32>,
+                    i32,
+                    _,
+                    _,
+                    i32,
+                    i32,
+                >(
+                    i, i.wrapping_neg()
+                ))))));
+                expect_false!(ret_.second, c"../../test/unittests/base/smallmap-unittest.cc", c"ret.second", 213);
+                expect_true!(
+                    ret_.first.eq::<__hash_iterator<Ptr<HashNodeI32I32HashValueType>>>(sm.find_mut(i.p())),
+                    c"../../test/unittests/base/smallmap-unittest.cc",
+                    c"ret.first == sm.find(i)",
+                    214
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            208,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            // try to insert it again with different value, fails, but we still get an
-            // iterator back with the original value.
-            pair::assign_move(
-                &raw mut ret_,
-                &mut <SmallMap<UnorderedMapI32I32>>::insert(
-                    &raw mut sm,
-                    &pair::from_pair_3(make_pair(i, i.wrapping_neg())),
-                ),
-            );
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(ret_.second),
-                        expected_result: false
-                    }
+                expect_eq!(
+                    ret_.first.arrow().first.p(),
+                    i.p(),
+                    i32,
+                    i32,
+                    c"ret.first->first",
+                    c"i",
+                    c"../../test/unittests/base/smallmap-unittest.cc",
+                    215
                 );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                            213,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"ret.second".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(SmallMapIteratorI32Pair::eq::<
-                            __hash_iterator<*mut HashNodeI32I32HashValueType>,
-                        >(
-                            &raw const ret_.first,
-                            <SmallMap<UnorderedMapI32I32>>::find_mut(&raw mut sm, &raw const i)
-                        )),
-                        expected_result: true
-                    }
+                expect_eq!(
+                    ret_.first.arrow().second.p(),
+                    Ptr::to(&mut 100i32.wrapping_mul(i)),
+                    i32,
+                    i32,
+                    c"ret.first->second",
+                    c"100 * i",
+                    c"../../test/unittests/base/smallmap-unittest.cc",
+                    216
                 );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                // check the state of the map.
+                let mut j: i32 = 1;
+                while j <= i {
                     {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                            214,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"ret.first == sm.find(i)".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
+                        let it = sm.find_mut(j.p());
+                        expect_true!(
+                            !it.eq::<__hash_iterator<Ptr<HashNodeI32I32HashValueType>>>(sm.end_mut()),
+                            c"../../test/unittests/base/smallmap-unittest.cc",
+                            c"it != sm.end()",
+                            221
                         );
-                        AssertHelper::assign(t_3.live(), a);
+                        expect_eq!(
+                            it.arrow().first.p(),
+                            j.p(),
+                            i32,
+                            i32,
+                            c"it->first",
+                            c"j",
+                            c"../../test/unittests/base/smallmap-unittest.cc",
+                            222
+                        );
+                        expect_eq_2!(
+                            it.arrow().second.p(),
+                            Ptr::to(&mut j.wrapping_mul(100)),
+                            i32,
+                            i32,
+                            c"it->second",
+                            c"j * 100",
+                            c"../../test/unittests/base/smallmap-unittest.cc",
+                            223
+                        );
                     }
+                    j = j.wrapping_add(1);
                 }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"ret.first->first".as_ptr(),
-                    c"i".as_ptr(),
-                    &raw const (*ret_.first.arrow()).first,
-                    &raw const i,
+                expect_eq!(
+                    Ptr::to(&mut sm.size()),
+                    Ptr::to(&mut (i as usize)),
+                    usize,
+                    usize,
+                    c"sm.size()",
+                    c"static_cast<size_t>(i)",
+                    c"../../test/unittests/base/smallmap-unittest.cc",
+                    225
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            215,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, i32>(
-                    &raw mut gtest_ar,
-                    c"ret.first->second".as_ptr(),
-                    c"100 * i".as_ptr(),
-                    &raw const (*ret_.first.arrow()).second,
-                    &100i32.wrapping_mul(i),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            216,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            // check the state of the map.
-            let mut j: i32 = 1;
-            while j <= i {
-                let it = <SmallMap<UnorderedMapI32I32>>::find_mut(&raw mut sm, &raw const j);
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorI32Pair::eq::<
-                                __hash_iterator<*mut HashNodeI32I32HashValueType>,
-                            >(
-                                &raw const it,
-                                SmallMap::end_mut::<
-                                    __hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>,
-                                >(&raw mut sm)
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                                221,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_2.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"it != sm.end()".as_ptr(),
-                                        c"false".as_ptr(),
-                                        c"true".as_ptr(),
-                                    );
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare(
-                        &raw mut gtest_ar,
-                        c"it->first".as_ptr(),
-                        c"j".as_ptr(),
-                        &raw const (*it.arrow()).first,
-                        &raw const j,
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                                222,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare(
-                        &raw mut gtest_ar,
-                        c"it->second".as_ptr(),
-                        c"j * 100".as_ptr(),
-                        &raw const (*it.arrow()).second,
-                        &j.wrapping_mul(100),
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                                223,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                j = j.wrapping_add(1);
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"sm.size()".as_ptr(),
-                    c"static_cast<size_t>(i)".as_ptr(),
-                    &SmallMap::size(&raw const sm),
-                    &(i as usize),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            225,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(<SmallMap<UnorderedMapI32I32>>::empty(
-                            &raw const sm
-                        )),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                            226,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"sm.empty()".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
+                expect_false_2!(sm.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"sm.empty()", 226);
             }
             i = i.wrapping_add(1);
         }
     }
 }
 
-pub static SMALL_MAP_TEST_INSERT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SMALL_MAP_TEST_INSERT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_small_map_test_insert_test_test_info() {
-    *SMALL_MAP_TEST_INSERT_TEST_TEST_INFO.start() = {
+    *SMALL_MAP_TEST_INSERT_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"SmallMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Insert".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"SmallMapTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Insert".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/smallmap-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    197,
                 ))
                 .0,
-                197,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/smallmap-unittest.cc".p(),
                 197,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/smallmap-unittest.cc".p(),
                 197,
             ),
-            UniquePtrSmallMapTestInsertTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrSmallMapTestInsertTest>(TestFactoryImpl::<
                     SmallMapTestInsertTest,
                 >::new_small_map_test_insert_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl SmallMapTestInsertTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(SMALL_MAP_TEST_INSERT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(SMALL_MAP_TEST_INSERT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -2724,15 +1106,18 @@ pub static SMALL_MAP_TEST_INSERT_TEST_VTABLE: rt::Const<(rt::VTable<SmallMapTest
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SmallMapTestInsertTestVtable {
-            destroy: SmallMapTestInsertTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SmallMapTestInsertTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: SmallMapTestInsertTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -2742,8 +1127,10 @@ pub struct SmallMapTestInsertRangeTest {
     pub base: Test,
 }
 
+rt::derives!(SmallMapTestInsertRangeTest, base: Test);
+
 impl SmallMapTestInsertRangeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // loop through the transition from small map to map.
         let mut elements: i32 = 0;
         while elements <= 10 {
@@ -2751,144 +1138,53 @@ impl SmallMapTestInsertRangeTest {
                 rt::scoped!(UnorderedMapI32I32, normal_map = UnorderedMapI32I32::new());
                 let mut i: i32 = 1;
                 while i <= elements {
-                    UnorderedMapI32I32::insert_value_2(
-                        &raw mut normal_map,
-                        &mut make_pair::<_, i32>(i, 100i32.wrapping_mul(i)),
-                    );
+                    normal_map.insert_value_2(Ptr::to(&mut make_pair::<Ptr<i32>, i32, _, i32, i32, i32>(
+                        i,
+                        100i32.wrapping_mul(i),
+                    )));
                     i = i.wrapping_add(1);
                 }
                 rt::scoped!(SmallMap<UnorderedMapI32I32>, sm = <SmallMap<UnorderedMapI32I32>>::new());
-                <SmallMap<UnorderedMapI32I32>>::insert_hash_value_type(
-                    &raw mut sm,
-                    UnorderedMapI32I32::begin_mut(&raw mut normal_map),
-                    UnorderedMapI32I32::end_mut(&raw mut normal_map),
+                sm.insert_hash_value_type(normal_map.begin_mut(), normal_map.end_mut());
+                expect_eq!(
+                    Ptr::to(&mut normal_map.size()),
+                    Ptr::to(&mut sm.size()),
+                    usize,
+                    usize,
+                    c"normal_map.size()",
+                    c"sm.size()",
+                    c"../../test/unittests/base/smallmap-unittest.cc",
+                    240
                 );
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare(
-                        &raw mut gtest_ar,
-                        c"normal_map.size()".as_ptr(),
-                        c"sm.size()".as_ptr(),
-                        &UnorderedMapI32I32::size(&raw const normal_map),
-                        &SmallMap::size(&raw const sm),
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                                240,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
                 let mut i: i32 = 1;
                 while i <= elements {
                     {
-                        rt::scoped!(
-                            AssertionResultExpectation,
-                            gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorI32Pair::eq::<
-                                    __hash_iterator<*mut HashNodeI32I32HashValueType>,
-                                >(
-                                    &<SmallMap<UnorderedMapI32I32>>::find_mut(&raw mut sm, &raw const i),
-                                    SmallMap::end_mut::<
-                                        __hash_map_iterator<__hash_iterator<*mut HashNodeI32I32HashValueType>>,
-                                    >(&raw mut sm)
-                                )),
-                                expected_result: true
-                            }
+                        expect_true!(
+                            !sm.find_mut(i.p()).eq::<__hash_iterator<Ptr<HashNodeI32I32HashValueType>>>(sm.end_mut()),
+                            c"../../test/unittests/base/smallmap-unittest.cc",
+                            c"sm.find(i) != sm.end()",
+                            242
                         );
-                        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, string);
-                                rt::temp!(t_3, AssertHelper);
-                                Message::construct(t.p());
-                                let a = t.live() as *const Message;
-                                AssertHelper::construct_string_view(
-                                    t_3.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                                    242,
-                                    string::to_basic_string_view({
-                                        get_bool_assertion_failure_message(
-                                            t_2.p(),
-                                            &raw const gtest_are_.assertion_result,
-                                            c"sm.find(i) != sm.end()".as_ptr(),
-                                            c"false".as_ptr(),
-                                            c"true".as_ptr(),
-                                        );
-                                        t_2.live()
-                                    }),
-                                );
-                                AssertHelper::assign(t_3.live(), a);
-                            }
-                        }
-                    }
-                    {
-                        let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare(
-                            &raw mut gtest_ar,
-                            c"sm.find(i)->first".as_ptr(),
-                            c"i".as_ptr(),
-                            &raw const (*<SmallMap<UnorderedMapI32I32>>::find_mut(&raw mut sm, &raw const i).arrow())
-                                .first,
-                            &raw const i,
+                        expect_eq!(
+                            sm.find_mut(i.p()).arrow().first.p(),
+                            i.p(),
+                            i32,
+                            i32,
+                            c"sm.find(i)->first",
+                            c"i",
+                            c"../../test/unittests/base/smallmap-unittest.cc",
+                            243
                         );
-                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                        if !AssertionResult::to_bool(&raw const gtest_ar) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, AssertHelper);
-                                Message::construct(t.p());
-                                let a = t.live() as *const Message;
-                                AssertHelper::construct(
-                                    t_2.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                                    243,
-                                    AssertionResult::failure_message(&raw const gtest_ar),
-                                );
-                                AssertHelper::assign(t_2.live(), a);
-                            }
-                        }
-                    }
-                    {
-                        let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<_, i32>(
-                            &raw mut gtest_ar,
-                            c"sm.find(i)->second".as_ptr(),
-                            c"100 * i".as_ptr(),
-                            &raw const (*<SmallMap<UnorderedMapI32I32>>::find_mut(&raw mut sm, &raw const i).arrow())
-                                .second,
-                            &100i32.wrapping_mul(i),
+                        expect_eq_2!(
+                            sm.find_mut(i.p()).arrow().second.p(),
+                            Ptr::to(&mut 100i32.wrapping_mul(i)),
+                            i32,
+                            i32,
+                            c"sm.find(i)->second",
+                            c"100 * i",
+                            c"../../test/unittests/base/smallmap-unittest.cc",
+                            244
                         );
-                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                        if !AssertionResult::to_bool(&raw const gtest_ar) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, AssertHelper);
-                                Message::construct(t.p());
-                                let a = t.live() as *const Message;
-                                AssertHelper::construct(
-                                    t_2.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                                    244,
-                                    AssertionResult::failure_message(&raw const gtest_ar),
-                                );
-                                AssertHelper::assign(t_2.live(), a);
-                            }
-                        }
                     }
                     i = i.wrapping_add(1);
                 }
@@ -2898,52 +1194,58 @@ impl SmallMapTestInsertRangeTest {
     }
 }
 
-pub static SMALL_MAP_TEST_INSERT_RANGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SMALL_MAP_TEST_INSERT_RANGE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_small_map_test_insert_range_test_test_info() {
-    *SMALL_MAP_TEST_INSERT_RANGE_TEST_TEST_INFO.start() = {
+    *SMALL_MAP_TEST_INSERT_RANGE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"SmallMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"InsertRange".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"SmallMapTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"InsertRange".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/smallmap-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    230,
                 ))
                 .0,
-                230,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/smallmap-unittest.cc".p(),
                 230,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/smallmap-unittest.cc".p(),
                 230,
             ),
-            UniquePtrSmallMapTestInsertRangeTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrSmallMapTestInsertRangeTest>(
                     TestFactoryImpl::<SmallMapTestInsertRangeTest>::new_small_map_test_insert_range_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl SmallMapTestInsertRangeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(SMALL_MAP_TEST_INSERT_RANGE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(SMALL_MAP_TEST_INSERT_RANGE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -2962,15 +1264,18 @@ pub static SMALL_MAP_TEST_INSERT_RANGE_TEST_VTABLE: rt::Const<(rt::VTable<SmallM
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SmallMapTestInsertRangeTestVtable {
-            destroy: SmallMapTestInsertRangeTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SmallMapTestInsertRangeTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: SmallMapTestInsertRangeTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -2980,1482 +1285,457 @@ pub struct SmallMapTestEraseTest {
     pub base: Test,
 }
 
+rt::derives!(SmallMapTestEraseTest, base: Test);
+
 impl SmallMapTestEraseTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(m = SmallMapI32String::construct());
-        *SmallMapI32String::index(
-            m,
-            &rt::scoped(string::with_value(c"monday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        ) = 1;
-        *SmallMapI32String::index(
-            m,
-            &rt::scoped(string::with_value(c"tuesday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        ) = 2;
-        *SmallMapI32String::index(
-            m,
-            &rt::scoped(string::with_value(c"wednesday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        ) = 3;
+        *m.index(Ptr::to(&mut rt::scoped(string::with_value(c"monday".p(), rt::zeroed!(allocator<i8>))).0)).m() = 1;
+        *m.index(Ptr::to(&mut rt::scoped(string::with_value(c"tuesday".p(), rt::zeroed!(allocator<i8>))).0)).m() = 2;
+        *m.index(Ptr::to(&mut rt::scoped(string::with_value(c"wednesday".p(), rt::zeroed!(allocator<i8>))).0)).m() = 3;
+        expect_eq!(
+            m.index(Ptr::to(&mut rt::scoped(string::with_value(c"monday".p(), rt::zeroed!(allocator<i8>))).0)),
+            Ptr::to(&mut 1),
+            i32,
+            i32,
+            c"m[\"monday\"]",
+            c"1",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            257
+        );
+        expect_eq!(
+            m.index(Ptr::to(&mut rt::scoped(string::with_value(c"tuesday".p(), rt::zeroed!(allocator<i8>))).0)),
+            Ptr::to(&mut 2),
+            i32,
+            i32,
+            c"m[\"tuesday\"]",
+            c"2",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            258
+        );
+        expect_eq!(
+            m.index(Ptr::to(&mut rt::scoped(string::with_value(c"wednesday".p(), rt::zeroed!(allocator<i8>))).0)),
+            Ptr::to(&mut 3),
+            i32,
+            i32,
+            c"m[\"wednesday\"]",
+            c"3",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            259
+        );
+        expect_eq!(
+            Ptr::to(
+                &mut m
+                    .count(Ptr::to(&mut rt::scoped(string::with_value(c"tuesday".p(), rt::zeroed!(allocator<i8>))).0))
+            ),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"m.count(\"tuesday\")",
+            c"1u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            260
+        );
+        expect_false!(m.using_full_map(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.UsingFullMap()", 261);
+        let mut iter = m.begin_mut();
+        assert_true!(
+            !iter.eq::<__hash_iterator<Ptr<HashNodeI32String>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter != m.end()",
+            264
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[\"monday\"]".as_ptr(),
-                c"1".as_ptr(),
-                SmallMapI32String::index(
-                    m,
-                    &rt::scoped(string::with_value(c"monday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<string, [i8; 7], ()>(c"iter->first".p(), c"\"monday\"".p(), iter.arrow().first.p(), Ptr::new(rt::literal(b"monday\0"))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        257,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[\"tuesday\"]".as_ptr(),
-                c"2".as_ptr(),
-                SmallMapI32String::index(
-                    m,
-                    &rt::scoped(string::with_value(c"tuesday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        258,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[\"wednesday\"]".as_ptr(),
-                c"3".as_ptr(),
-                SmallMapI32String::index(
-                    m,
-                    &rt::scoped(string::with_value(c"wednesday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ),
-                &3,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        259,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.count(\"tuesday\")".as_ptr(),
-                c"1u".as_ptr(),
-                &SmallMapI32String::count(
-                    m,
-                    &rt::scoped(string::with_value(c"tuesday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        260,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapI32String::using_full_map(m)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        261,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.UsingFullMap()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let mut iter = SmallMapI32String::begin_mut(m);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorI8::eq::<
-                        __hash_iterator<*mut HashNodeI32String>,
-                    >(
-                        &raw const iter, SmallMapI32String::end_mut(m)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        264,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter != m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iter->first".as_ptr(),
-                c"\"monday\"".as_ptr(),
-                &raw const (*iter.arrow()).first,
-                rt::literal(b"monday\0"),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/smallmap-unittest.cc".p(),
                         265,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        expect_eq!(
+            iter.arrow().second.p(),
+            Ptr::to(&mut 1),
+            i32,
+            i32,
+            c"iter->second",
+            c"1",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            266
+        );
+        iter.inc();
+        assert_true!(
+            !iter.eq::<__hash_iterator<Ptr<HashNodeI32String>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter != m.end()",
+            268
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->second".as_ptr(),
-                c"1".as_ptr(),
-                &raw const (*iter.arrow()).second,
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<string, [i8; 8], ()>(c"iter->first".p(), c"\"tuesday\"".p(), iter.arrow().first.p(), Ptr::new(rt::literal(b"tuesday\0"))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        266,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        SmallMapIteratorI8::inc(&raw mut iter);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorI8::eq::<
-                        __hash_iterator<*mut HashNodeI32String>,
-                    >(
-                        &raw const iter, SmallMapI32String::end_mut(m)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        268,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter != m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iter->first".as_ptr(),
-                c"\"tuesday\"".as_ptr(),
-                &raw const (*iter.arrow()).first,
-                rt::literal(b"tuesday\0"),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/smallmap-unittest.cc".p(),
                         269,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        expect_eq!(
+            iter.arrow().second.p(),
+            Ptr::to(&mut 2),
+            i32,
+            i32,
+            c"iter->second",
+            c"2",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            270
+        );
+        iter.inc();
+        assert_true!(
+            !iter.eq::<__hash_iterator<Ptr<HashNodeI32String>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter != m.end()",
+            272
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->second".as_ptr(),
-                c"2".as_ptr(),
-                &raw const (*iter.arrow()).second,
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<string, [i8; 10], ()>(c"iter->first".p(), c"\"wednesday\"".p(), iter.arrow().first.p(), Ptr::new(rt::literal(b"wednesday\0"))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        270,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        SmallMapIteratorI8::inc(&raw mut iter);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorI8::eq::<
-                        __hash_iterator<*mut HashNodeI32String>,
-                    >(
-                        &raw const iter, SmallMapI32String::end_mut(m)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        272,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter != m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iter->first".as_ptr(),
-                c"\"wednesday\"".as_ptr(),
-                &raw const (*iter.arrow()).first,
-                rt::literal(b"wednesday\0"),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/smallmap-unittest.cc".p(),
                         273,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        expect_eq!(
+            iter.arrow().second.p(),
+            Ptr::to(&mut 3),
+            i32,
+            i32,
+            c"iter->second",
+            c"3",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            274
+        );
+        iter.inc();
+        expect_true!(
+            iter.eq::<__hash_iterator<Ptr<HashNodeI32String>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter == m.end()",
+            276
+        );
+        expect_eq!(
+            Ptr::to(&mut m.erase_string(Ptr::to(
+                &mut rt::scoped(string::with_value(c"tuesday".p(), rt::zeroed!(allocator<i8>))).0
+            ))),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"m.erase(\"tuesday\")",
+            c"1u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            278
+        );
+        expect_eq!(
+            m.index(Ptr::to(&mut rt::scoped(string::with_value(c"monday".p(), rt::zeroed!(allocator<i8>))).0)),
+            Ptr::to(&mut 1),
+            i32,
+            i32,
+            c"m[\"monday\"]",
+            c"1",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            280
+        );
+        expect_eq!(
+            m.index(Ptr::to(&mut rt::scoped(string::with_value(c"wednesday".p(), rt::zeroed!(allocator<i8>))).0)),
+            Ptr::to(&mut 3),
+            i32,
+            i32,
+            c"m[\"wednesday\"]",
+            c"3",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            281
+        );
+        expect_eq!(
+            Ptr::to(
+                &mut m
+                    .count(Ptr::to(&mut rt::scoped(string::with_value(c"tuesday".p(), rt::zeroed!(allocator<i8>))).0))
+            ),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"m.count(\"tuesday\")",
+            c"0u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            282
+        );
+        expect_eq!(
+            Ptr::to(&mut m.erase_string(Ptr::to(
+                &mut rt::scoped(string::with_value(c"tuesday".p(), rt::zeroed!(allocator<i8>))).0
+            ))),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"m.erase(\"tuesday\")",
+            c"0u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            283
+        );
+        iter = m.begin_mut();
+        assert_true!(
+            !iter.eq::<__hash_iterator<Ptr<HashNodeI32String>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter != m.end()",
+            286
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->second".as_ptr(),
-                c"3".as_ptr(),
-                &raw const (*iter.arrow()).second,
-                &3,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<string, [i8; 7], ()>(c"iter->first".p(), c"\"monday\"".p(), iter.arrow().first.p(), Ptr::new(rt::literal(b"monday\0"))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        274,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        SmallMapIteratorI8::inc(&raw mut iter);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapIteratorI8::eq::<
-                        __hash_iterator<*mut HashNodeI32String>,
-                    >(
-                        &raw const iter, SmallMapI32String::end_mut(m)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        276,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter == m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.erase(\"tuesday\")".as_ptr(),
-                c"1u".as_ptr(),
-                &SmallMapI32String::erase_string(
-                    m,
-                    &rt::scoped(string::with_value(c"tuesday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        278,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[\"monday\"]".as_ptr(),
-                c"1".as_ptr(),
-                SmallMapI32String::index(
-                    m,
-                    &rt::scoped(string::with_value(c"monday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        280,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[\"wednesday\"]".as_ptr(),
-                c"3".as_ptr(),
-                SmallMapI32String::index(
-                    m,
-                    &rt::scoped(string::with_value(c"wednesday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ),
-                &3,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        281,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.count(\"tuesday\")".as_ptr(),
-                c"0u".as_ptr(),
-                &SmallMapI32String::count(
-                    m,
-                    &rt::scoped(string::with_value(c"tuesday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        282,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.erase(\"tuesday\")".as_ptr(),
-                c"0u".as_ptr(),
-                &SmallMapI32String::erase_string(
-                    m,
-                    &rt::scoped(string::with_value(c"tuesday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        283,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        iter = SmallMapI32String::begin_mut(m);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorI8::eq::<
-                        __hash_iterator<*mut HashNodeI32String>,
-                    >(
-                        &raw const iter, SmallMapI32String::end_mut(m)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        286,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter != m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iter->first".as_ptr(),
-                c"\"monday\"".as_ptr(),
-                &raw const (*iter.arrow()).first,
-                rt::literal(b"monday\0"),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/smallmap-unittest.cc".p(),
                         287,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        expect_eq!(
+            iter.arrow().second.p(),
+            Ptr::to(&mut 1),
+            i32,
+            i32,
+            c"iter->second",
+            c"1",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            288
+        );
+        iter.inc();
+        assert_true!(
+            !iter.eq::<__hash_iterator<Ptr<HashNodeI32String>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter != m.end()",
+            290
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->second".as_ptr(),
-                c"1".as_ptr(),
-                &raw const (*iter.arrow()).second,
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<string, [i8; 10], ()>(c"iter->first".p(), c"\"wednesday\"".p(), iter.arrow().first.p(), Ptr::new(rt::literal(b"wednesday\0"))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        288,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        SmallMapIteratorI8::inc(&raw mut iter);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorI8::eq::<
-                        __hash_iterator<*mut HashNodeI32String>,
-                    >(
-                        &raw const iter, SmallMapI32String::end_mut(m)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        290,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter != m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iter->first".as_ptr(),
-                c"\"wednesday\"".as_ptr(),
-                &raw const (*iter.arrow()).first,
-                rt::literal(b"wednesday\0"),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/smallmap-unittest.cc".p(),
                         291,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->second".as_ptr(),
-                c"3".as_ptr(),
-                &raw const (*iter.arrow()).second,
-                &3,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        292,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        SmallMapIteratorI8::inc(&raw mut iter);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapIteratorI8::eq::<
-                        __hash_iterator<*mut HashNodeI32String>,
-                    >(
-                        &raw const iter, SmallMapI32String::end_mut(m)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        294,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter == m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        *SmallMapI32String::index(
-            m,
-            &rt::scoped(string::with_value(c"thursday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        ) = 4;
-        *SmallMapI32String::index(
-            m,
-            &rt::scoped(string::with_value(c"friday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        ) = 5;
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.size()".as_ptr(),
-                c"4u".as_ptr(),
-                &SmallMapI32String::size(m),
-                &4,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        298,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapI32String::empty(m)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        299,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.empty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapI32String::using_full_map(m)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        300,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.UsingFullMap()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        *SmallMapI32String::index(
-            m,
-            &rt::scoped(string::with_value(c"saturday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        ) = 6;
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapI32String::using_full_map(m)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        303,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.UsingFullMap()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.count(\"friday\")".as_ptr(),
-                c"1u".as_ptr(),
-                &SmallMapI32String::count(
-                    m,
-                    &rt::scoped(string::with_value(c"friday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        305,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.erase(\"friday\")".as_ptr(),
-                c"1u".as_ptr(),
-                &SmallMapI32String::erase_string(
-                    m,
-                    &rt::scoped(string::with_value(c"friday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        306,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapI32String::using_full_map(m)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        307,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.UsingFullMap()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.count(\"friday\")".as_ptr(),
-                c"0u".as_ptr(),
-                &SmallMapI32String::count(
-                    m,
-                    &rt::scoped(string::with_value(c"friday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        308,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.erase(\"friday\")".as_ptr(),
-                c"0u".as_ptr(),
-                &SmallMapI32String::erase_string(
-                    m,
-                    &rt::scoped(string::with_value(c"friday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        309,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.size()".as_ptr(),
-                c"4u".as_ptr(),
-                &SmallMapI32String::size(m),
-                &4,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        311,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapI32String::empty(m)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        312,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.empty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.erase(\"monday\")".as_ptr(),
-                c"1u".as_ptr(),
-                &SmallMapI32String::erase_string(
-                    m,
-                    &rt::scoped(string::with_value(c"monday".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        313,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.size()".as_ptr(),
-                c"3u".as_ptr(),
-                &SmallMapI32String::size(m),
-                &3,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        314,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapI32String::empty(m)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        315,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.empty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        SmallMapI32String::clear(m);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapI32String::using_full_map(m)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        318,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.UsingFullMap()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.size()".as_ptr(),
-                c"0u".as_ptr(),
-                &SmallMapI32String::size(m),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        319,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapI32String::empty(m)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        320,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            iter.arrow().second.p(),
+            Ptr::to(&mut 3),
+            i32,
+            i32,
+            c"iter->second",
+            c"3",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            292
+        );
+        iter.inc();
+        expect_true!(
+            iter.eq::<__hash_iterator<Ptr<HashNodeI32String>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter == m.end()",
+            294
+        );
+        *m.index(Ptr::to(&mut rt::scoped(string::with_value(c"thursday".p(), rt::zeroed!(allocator<i8>))).0)).m() = 4;
+        *m.index(Ptr::to(&mut rt::scoped(string::with_value(c"friday".p(), rt::zeroed!(allocator<i8>))).0)).m() = 5;
+        expect_eq!(
+            Ptr::to(&mut m.size()),
+            Ptr::to(&mut 4),
+            usize,
+            u32,
+            c"m.size()",
+            c"4u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            298
+        );
+        expect_false!(m.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.empty()", 299);
+        expect_false!(m.using_full_map(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.UsingFullMap()", 300);
+        *m.index(Ptr::to(&mut rt::scoped(string::with_value(c"saturday".p(), rt::zeroed!(allocator<i8>))).0)).m() = 6;
+        expect_true!(m.using_full_map(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.UsingFullMap()", 303);
+        expect_eq!(
+            Ptr::to(
+                &mut m.count(Ptr::to(&mut rt::scoped(string::with_value(c"friday".p(), rt::zeroed!(allocator<i8>))).0))
+            ),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"m.count(\"friday\")",
+            c"1u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            305
+        );
+        expect_eq!(
+            Ptr::to(&mut m.erase_string(Ptr::to(
+                &mut rt::scoped(string::with_value(c"friday".p(), rt::zeroed!(allocator<i8>))).0
+            ))),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"m.erase(\"friday\")",
+            c"1u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            306
+        );
+        expect_true!(m.using_full_map(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.UsingFullMap()", 307);
+        expect_eq!(
+            Ptr::to(
+                &mut m.count(Ptr::to(&mut rt::scoped(string::with_value(c"friday".p(), rt::zeroed!(allocator<i8>))).0))
+            ),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"m.count(\"friday\")",
+            c"0u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            308
+        );
+        expect_eq!(
+            Ptr::to(&mut m.erase_string(Ptr::to(
+                &mut rt::scoped(string::with_value(c"friday".p(), rt::zeroed!(allocator<i8>))).0
+            ))),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"m.erase(\"friday\")",
+            c"0u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            309
+        );
+        expect_eq!(
+            Ptr::to(&mut m.size()),
+            Ptr::to(&mut 4),
+            usize,
+            u32,
+            c"m.size()",
+            c"4u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            311
+        );
+        expect_false!(m.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.empty()", 312);
+        expect_eq!(
+            Ptr::to(&mut m.erase_string(Ptr::to(
+                &mut rt::scoped(string::with_value(c"monday".p(), rt::zeroed!(allocator<i8>))).0
+            ))),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"m.erase(\"monday\")",
+            c"1u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            313
+        );
+        expect_eq!(
+            Ptr::to(&mut m.size()),
+            Ptr::to(&mut 3),
+            usize,
+            u32,
+            c"m.size()",
+            c"3u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            314
+        );
+        expect_false!(m.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.empty()", 315);
+        m.clear();
+        expect_false!(m.using_full_map(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.UsingFullMap()", 318);
+        expect_eq!(
+            Ptr::to(&mut m.size()),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"m.size()",
+            c"0u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            319
+        );
+        expect_true_2!(m.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.empty()", 320);
     }
 }
 
-pub static SMALL_MAP_TEST_ERASE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SMALL_MAP_TEST_ERASE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_small_map_test_erase_test_test_info() {
-    *SMALL_MAP_TEST_ERASE_TEST_TEST_INFO.start() = {
+    *SMALL_MAP_TEST_ERASE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"SmallMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Erase".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"SmallMapTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Erase".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/smallmap-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    249,
                 ))
                 .0,
-                249,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/smallmap-unittest.cc".p(),
                 249,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/smallmap-unittest.cc".p(),
                 249,
             ),
-            UniquePtrSmallMapTestEraseTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrSmallMapTestEraseTest>(TestFactoryImpl::<
                     SmallMapTestEraseTest,
                 >::new_small_map_test_erase_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl SmallMapTestEraseTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(SMALL_MAP_TEST_ERASE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(SMALL_MAP_TEST_ERASE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -4474,15 +1754,18 @@ pub static SMALL_MAP_TEST_ERASE_TEST_VTABLE: rt::Const<(rt::VTable<SmallMapTestE
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SmallMapTestEraseTestVtable {
-            destroy: SmallMapTestEraseTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SmallMapTestEraseTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: SmallMapTestEraseTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -4492,361 +1775,144 @@ pub struct SmallMapTestEraseReturnsIteratorFollowingRemovedElementTest {
     pub base: Test,
 }
 
+rt::derives!(SmallMapTestEraseReturnsIteratorFollowingRemovedElementTest, base: Test);
+
 impl SmallMapTestEraseReturnsIteratorFollowingRemovedElementTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(m = SmallMapI32String::construct());
-        *SmallMapI32String::index(m, &rt::scoped(string::with_value(c"a".as_ptr(), rt::zeroed!(allocator<i8>))).0) = 0;
-        *SmallMapI32String::index(m, &rt::scoped(string::with_value(c"b".as_ptr(), rt::zeroed!(allocator<i8>))).0) = 1;
-        *SmallMapI32String::index(m, &rt::scoped(string::with_value(c"c".as_ptr(), rt::zeroed!(allocator<i8>))).0) = 2;
+        *m.index(Ptr::to(&mut rt::scoped(string::with_value(c"a".p(), rt::zeroed!(allocator<i8>))).0)).m() = 0;
+        *m.index(Ptr::to(&mut rt::scoped(string::with_value(c"b".p(), rt::zeroed!(allocator<i8>))).0)).m() = 1;
+        *m.index(Ptr::to(&mut rt::scoped(string::with_value(c"c".p(), rt::zeroed!(allocator<i8>))).0)).m() = 2;
         // Erase first item.
-        let mut following_iter = SmallMapI32String::erase(m, &SmallMapI32String::begin_mut(m));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"m.begin()".as_ptr(),
-                c"following_iter".as_ptr(),
-                &SmallMapI32String::begin_mut(m),
-                &raw const following_iter,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        333,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"2u".as_ptr(),
-                c"m.size()".as_ptr(),
-                &2,
-                &SmallMapI32String::size(m),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        334,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.count(\"a\")".as_ptr(),
-                c"0u".as_ptr(),
-                &SmallMapI32String::count(
-                    m,
-                    &rt::scoped(string::with_value(c"a".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        335,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.count(\"b\")".as_ptr(),
-                c"1u".as_ptr(),
-                &SmallMapI32String::count(
-                    m,
-                    &rt::scoped(string::with_value(c"b".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        336,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.count(\"c\")".as_ptr(),
-                c"1u".as_ptr(),
-                &SmallMapI32String::count(
-                    m,
-                    &rt::scoped(string::with_value(c"c".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        337,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        let mut following_iter = m.erase(Ptr::to(&mut m.begin_mut()));
+        expect_eq!(
+            Ptr::to(&mut m.begin_mut()),
+            following_iter.p(),
+            SmallMapIteratorI8,
+            SmallMapIteratorI8,
+            c"m.begin()",
+            c"following_iter",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            333
+        );
+        expect_eq!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut m.size()),
+            u32,
+            usize,
+            c"2u",
+            c"m.size()",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            334
+        );
+        expect_eq!(
+            Ptr::to(&mut m.count(Ptr::to(&mut rt::scoped(string::with_value(c"a".p(), rt::zeroed!(allocator<i8>))).0))),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"m.count(\"a\")",
+            c"0u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            335
+        );
+        expect_eq!(
+            Ptr::to(&mut m.count(Ptr::to(&mut rt::scoped(string::with_value(c"b".p(), rt::zeroed!(allocator<i8>))).0))),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"m.count(\"b\")",
+            c"1u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            336
+        );
+        expect_eq!(
+            Ptr::to(&mut m.count(Ptr::to(&mut rt::scoped(string::with_value(c"c".p(), rt::zeroed!(allocator<i8>))).0))),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"m.count(\"c\")",
+            c"1u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            337
+        );
         // Iterate to last item and erase it.
-        SmallMapIteratorI8::inc(&raw mut following_iter);
-        following_iter = SmallMapI32String::erase(m, &raw const following_iter);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"m.size()".as_ptr(),
-                &1,
-                &SmallMapI32String::size(m),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        342,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"m.end()".as_ptr(),
-                c"following_iter".as_ptr(),
-                &SmallMapI32String::end_mut(m),
-                &raw const following_iter,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        343,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.count(\"b\")".as_ptr(),
-                c"0u".as_ptr(),
-                &SmallMapI32String::count(
-                    m,
-                    &rt::scoped(string::with_value(c"b".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        344,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.count(\"c\")".as_ptr(),
-                c"1u".as_ptr(),
-                &SmallMapI32String::count(
-                    m,
-                    &rt::scoped(string::with_value(c"c".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        345,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        following_iter.inc();
+        following_iter = m.erase(following_iter.p());
+        assert_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut m.size()),
+            u32,
+            usize,
+            c"1u",
+            c"m.size()",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            342
+        );
+        expect_eq!(
+            Ptr::to(&mut m.end_mut()),
+            following_iter.p(),
+            SmallMapIteratorI8,
+            SmallMapIteratorI8,
+            c"m.end()",
+            c"following_iter",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            343
+        );
+        expect_eq!(
+            Ptr::to(&mut m.count(Ptr::to(&mut rt::scoped(string::with_value(c"b".p(), rt::zeroed!(allocator<i8>))).0))),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"m.count(\"b\")",
+            c"0u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            344
+        );
+        expect_eq!(
+            Ptr::to(&mut m.count(Ptr::to(&mut rt::scoped(string::with_value(c"c".p(), rt::zeroed!(allocator<i8>))).0))),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"m.count(\"c\")",
+            c"1u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            345
+        );
         // Erase remaining item.
-        following_iter = SmallMapI32String::erase(m, &SmallMapI32String::begin_mut(m));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapI32String::empty(m)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        349,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"m.end()".as_ptr(),
-                c"following_iter".as_ptr(),
-                &SmallMapI32String::end_mut(m),
-                &raw const following_iter,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        350,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        following_iter = m.erase(Ptr::to(&mut m.begin_mut()));
+        expect_true!(m.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.empty()", 349);
+        expect_eq_2!(
+            Ptr::to(&mut m.end_mut()),
+            following_iter.p(),
+            SmallMapIteratorI8,
+            SmallMapIteratorI8,
+            c"m.end()",
+            c"following_iter",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            350
+        );
     }
 }
 
-pub static SMALL_MAP_TEST_ERASE_RETURNS_ITERATOR_FOLLOWING_REMOVED_ELEMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static SMALL_MAP_TEST_ERASE_RETURNS_ITERATOR_FOLLOWING_REMOVED_ELEMENT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_small_map_test_erase_returns_iterator_following_removed_element_test_test_info() {
-    *SMALL_MAP_TEST_ERASE_RETURNS_ITERATOR_FOLLOWING_REMOVED_ELEMENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SmallMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EraseReturnsIteratorFollowingRemovedElement".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 323)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(), 323), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(), 323), UniquePtrSmallMapTestEraseReturnsIteratorFollowingRemovedElementTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSmallMapTestEraseReturnsIteratorFollowingRemovedElementTest>(TestFactoryImpl::<SmallMapTestEraseReturnsIteratorFollowingRemovedElementTest>::new_small_map_test_erase_returns_iterator_following_removed_element_test())).0) as *mut TestFactoryBase)
+    *SMALL_MAP_TEST_ERASE_RETURNS_ITERATOR_FOLLOWING_REMOVED_ELEMENT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"SmallMapTest".p(), rt::zeroed!(allocator<i8>))).0), c"EraseReturnsIteratorFollowingRemovedElement".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/base/smallmap-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 323)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".p(), 323), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".p(), 323), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrSmallMapTestEraseReturnsIteratorFollowingRemovedElementTest>(TestFactoryImpl::<SmallMapTestEraseReturnsIteratorFollowingRemovedElementTest>::new_small_map_test_erase_returns_iterator_following_removed_element_test())).0).release().cast())
     };
 }
 
 impl SmallMapTestEraseReturnsIteratorFollowingRemovedElementTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(SMALL_MAP_TEST_ERASE_RETURNS_ITERATOR_FOLLOWING_REMOVED_ELEMENT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr =
+            Ptr::new(rt::table!(SMALL_MAP_TEST_ERASE_RETURNS_ITERATOR_FOLLOWING_REMOVED_ELEMENT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -4868,15 +1934,18 @@ pub static SMALL_MAP_TEST_ERASE_RETURNS_ITERATOR_FOLLOWING_REMOVED_ELEMENT_TEST_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: SmallMapTestEraseReturnsIteratorFollowingRemovedElementTestVtable {
-        destroy: SmallMapTestEraseReturnsIteratorFollowingRemovedElementTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            SmallMapTestEraseReturnsIteratorFollowingRemovedElementTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: SmallMapTestEraseReturnsIteratorFollowingRemovedElementTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -4886,1425 +1955,423 @@ pub struct SmallMapTestNonHashMapTest {
     pub base: Test,
 }
 
+rt::derives!(SmallMapTestNonHashMapTest, base: Test);
+
 impl SmallMapTestNonHashMapTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(SmallMapMap<equal_to<i32>>, m = <SmallMapMap<equal_to<i32>>>::new());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapMap::empty(&raw const m)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        355,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        *<SmallMapMap<equal_to<i32>>>::index(&raw mut m, &9) = 2;
-        *<SmallMapMap<equal_to<i32>>>::index(&raw mut m, &0) = 5;
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[9]".as_ptr(),
-                c"2".as_ptr(),
-                <SmallMapMap<equal_to<i32>>>::index(&raw mut m, &9),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        360,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[0]".as_ptr(),
-                c"5".as_ptr(),
-                <SmallMapMap<equal_to<i32>>>::index(&raw mut m, &0),
-                &5,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        361,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.size()".as_ptr(),
-                c"2u".as_ptr(),
-                &SmallMapMap::size(&raw const m),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        362,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapMap::empty(&raw const m)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        363,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.empty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapMap::using_full_map(&raw const m)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        364,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.UsingFullMap()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let mut iter = SmallMapMap::begin_mut(&raw mut m);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorI32::eq::<
-                        __tree_iterator<__value_type<i32, i32>, *mut TreeNodeI32I32ValueType>,
-                    >(
-                        &raw const iter,
-                        SmallMapMap::end_mut(&raw mut m)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        367,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter != m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->first".as_ptr(),
-                c"9".as_ptr(),
-                &raw const (*SmallMapIteratorI32::arrow(&raw const iter)).first,
-                &9,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        368,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->second".as_ptr(),
-                c"2".as_ptr(),
-                &raw const (*SmallMapIteratorI32::arrow(&raw const iter)).second,
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        369,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        SmallMapIteratorI32::inc(&raw mut iter);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorI32::eq::<
-                        __tree_iterator<__value_type<i32, i32>, *mut TreeNodeI32I32ValueType>,
-                    >(
-                        &raw const iter,
-                        SmallMapMap::end_mut(&raw mut m)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        371,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter != m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->first".as_ptr(),
-                c"0".as_ptr(),
-                &raw const (*SmallMapIteratorI32::arrow(&raw const iter)).first,
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        372,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->second".as_ptr(),
-                c"5".as_ptr(),
-                &raw const (*SmallMapIteratorI32::arrow(&raw const iter)).second,
-                &5,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        373,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        SmallMapIteratorI32::inc(&raw mut iter);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapIteratorI32::eq::<
-                        __tree_iterator<__value_type<i32, i32>, *mut TreeNodeI32I32ValueType>,
-                    >(
-                        &raw const iter, SmallMapMap::end_mut(&raw mut m)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        375,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter == m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        SmallMapIteratorI32::dec(&raw mut iter);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorI32::eq::<
-                        __tree_iterator<__value_type<i32, i32>, *mut TreeNodeI32I32ValueType>,
-                    >(
-                        &raw const iter,
-                        SmallMapMap::end_mut(&raw mut m)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        377,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter != m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->first".as_ptr(),
-                c"0".as_ptr(),
-                &raw const (*SmallMapIteratorI32::arrow(&raw const iter)).first,
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        378,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->second".as_ptr(),
-                c"5".as_ptr(),
-                &raw const (*SmallMapIteratorI32::arrow(&raw const iter)).second,
-                &5,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        379,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        *<SmallMapMap<equal_to<i32>>>::index(&raw mut m, &8) = 23;
-        *<SmallMapMap<equal_to<i32>>>::index(&raw mut m, &1234) = 90;
-        *<SmallMapMap<equal_to<i32>>>::index(&raw mut m, &-5) = 6;
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[9]".as_ptr(),
-                c"2".as_ptr(),
-                <SmallMapMap<equal_to<i32>>>::index(&raw mut m, &9),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        385,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[0]".as_ptr(),
-                c"5".as_ptr(),
-                <SmallMapMap<equal_to<i32>>>::index(&raw mut m, &0),
-                &5,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        386,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[1234]".as_ptr(),
-                c"90".as_ptr(),
-                <SmallMapMap<equal_to<i32>>>::index(&raw mut m, &1234),
-                &90,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        387,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[8]".as_ptr(),
-                c"23".as_ptr(),
-                <SmallMapMap<equal_to<i32>>>::index(&raw mut m, &8),
-                &23,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        388,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[-5]".as_ptr(),
-                c"6".as_ptr(),
-                <SmallMapMap<equal_to<i32>>>::index(&raw mut m, &-5),
-                &6,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        389,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.size()".as_ptr(),
-                c"5u".as_ptr(),
-                &SmallMapMap::size(&raw const m),
-                &5,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        390,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapMap::empty(&raw const m)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        391,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.empty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapMap::using_full_map(&raw const m)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        392,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.UsingFullMap()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        iter = SmallMapMap::begin_mut(&raw mut m);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorI32::eq::<
-                        __tree_iterator<__value_type<i32, i32>, *mut TreeNodeI32I32ValueType>,
-                    >(
-                        &raw const iter,
-                        SmallMapMap::end_mut(&raw mut m)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        395,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter != m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->first".as_ptr(),
-                c"-5".as_ptr(),
-                &raw const (*SmallMapIteratorI32::arrow(&raw const iter)).first,
-                &-5,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        396,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->second".as_ptr(),
-                c"6".as_ptr(),
-                &raw const (*SmallMapIteratorI32::arrow(&raw const iter)).second,
-                &6,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        397,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        SmallMapIteratorI32::inc(&raw mut iter);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorI32::eq::<
-                        __tree_iterator<__value_type<i32, i32>, *mut TreeNodeI32I32ValueType>,
-                    >(
-                        &raw const iter,
-                        SmallMapMap::end_mut(&raw mut m)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        399,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter != m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->first".as_ptr(),
-                c"0".as_ptr(),
-                &raw const (*SmallMapIteratorI32::arrow(&raw const iter)).first,
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        400,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->second".as_ptr(),
-                c"5".as_ptr(),
-                &raw const (*SmallMapIteratorI32::arrow(&raw const iter)).second,
-                &5,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        401,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        SmallMapIteratorI32::inc(&raw mut iter);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorI32::eq::<
-                        __tree_iterator<__value_type<i32, i32>, *mut TreeNodeI32I32ValueType>,
-                    >(
-                        &raw const iter,
-                        SmallMapMap::end_mut(&raw mut m)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        403,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter != m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->first".as_ptr(),
-                c"8".as_ptr(),
-                &raw const (*SmallMapIteratorI32::arrow(&raw const iter)).first,
-                &8,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        404,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->second".as_ptr(),
-                c"23".as_ptr(),
-                &raw const (*SmallMapIteratorI32::arrow(&raw const iter)).second,
-                &23,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        405,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        SmallMapIteratorI32::inc(&raw mut iter);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorI32::eq::<
-                        __tree_iterator<__value_type<i32, i32>, *mut TreeNodeI32I32ValueType>,
-                    >(
-                        &raw const iter,
-                        SmallMapMap::end_mut(&raw mut m)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        407,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter != m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->first".as_ptr(),
-                c"9".as_ptr(),
-                &raw const (*SmallMapIteratorI32::arrow(&raw const iter)).first,
-                &9,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        408,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->second".as_ptr(),
-                c"2".as_ptr(),
-                &raw const (*SmallMapIteratorI32::arrow(&raw const iter)).second,
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        409,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        SmallMapIteratorI32::inc(&raw mut iter);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorI32::eq::<
-                        __tree_iterator<__value_type<i32, i32>, *mut TreeNodeI32I32ValueType>,
-                    >(
-                        &raw const iter,
-                        SmallMapMap::end_mut(&raw mut m)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        411,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter != m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->first".as_ptr(),
-                c"1234".as_ptr(),
-                &raw const (*SmallMapIteratorI32::arrow(&raw const iter)).first,
-                &1234,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        412,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->second".as_ptr(),
-                c"90".as_ptr(),
-                &raw const (*SmallMapIteratorI32::arrow(&raw const iter)).second,
-                &90,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        413,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        SmallMapIteratorI32::inc(&raw mut iter);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapIteratorI32::eq::<
-                        __tree_iterator<__value_type<i32, i32>, *mut TreeNodeI32I32ValueType>,
-                    >(
-                        &raw const iter, SmallMapMap::end_mut(&raw mut m)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        415,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter == m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        SmallMapIteratorI32::dec(&raw mut iter);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorI32::eq::<
-                        __tree_iterator<__value_type<i32, i32>, *mut TreeNodeI32I32ValueType>,
-                    >(
-                        &raw const iter,
-                        SmallMapMap::end_mut(&raw mut m)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        417,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iter != m.end()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->first".as_ptr(),
-                c"1234".as_ptr(),
-                &raw const (*SmallMapIteratorI32::arrow(&raw const iter)).first,
-                &1234,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        418,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iter->second".as_ptr(),
-                c"90".as_ptr(),
-                &raw const (*SmallMapIteratorI32::arrow(&raw const iter)).second,
-                &90,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        419,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_true!(m.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.empty()", 355);
+        *m.index(Ptr::to(&mut 9)).m() = 2;
+        *m.index(Ptr::to(&mut 0)).m() = 5;
+        expect_eq!(
+            m.index(Ptr::to(&mut 9)),
+            Ptr::to(&mut 2),
+            i32,
+            i32,
+            c"m[9]",
+            c"2",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            360
+        );
+        expect_eq!(
+            m.index(Ptr::to(&mut 0)),
+            Ptr::to(&mut 5),
+            i32,
+            i32,
+            c"m[0]",
+            c"5",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            361
+        );
+        expect_eq!(
+            Ptr::to(&mut m.size()),
+            Ptr::to(&mut 2),
+            usize,
+            u32,
+            c"m.size()",
+            c"2u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            362
+        );
+        expect_false!(m.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.empty()", 363);
+        expect_false!(m.using_full_map(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.UsingFullMap()", 364);
+        let mut iter = m.begin_mut();
+        assert_true!(
+            !iter.eq::<__tree_iterator<__value_type<i32, i32>, Ptr<TreeNodeI32I32ValueType>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter != m.end()",
+            367
+        );
+        expect_eq!(
+            iter.arrow().first.p(),
+            Ptr::to(&mut 9),
+            i32,
+            i32,
+            c"iter->first",
+            c"9",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            368
+        );
+        expect_eq!(
+            iter.arrow().second.p(),
+            Ptr::to(&mut 2),
+            i32,
+            i32,
+            c"iter->second",
+            c"2",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            369
+        );
+        iter.inc();
+        assert_true!(
+            !iter.eq::<__tree_iterator<__value_type<i32, i32>, Ptr<TreeNodeI32I32ValueType>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter != m.end()",
+            371
+        );
+        expect_eq!(
+            iter.arrow().first.p(),
+            Ptr::to(&mut 0),
+            i32,
+            i32,
+            c"iter->first",
+            c"0",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            372
+        );
+        expect_eq!(
+            iter.arrow().second.p(),
+            Ptr::to(&mut 5),
+            i32,
+            i32,
+            c"iter->second",
+            c"5",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            373
+        );
+        iter.inc();
+        expect_true!(
+            iter.eq::<__tree_iterator<__value_type<i32, i32>, Ptr<TreeNodeI32I32ValueType>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter == m.end()",
+            375
+        );
+        iter.dec();
+        assert_true!(
+            !iter.eq::<__tree_iterator<__value_type<i32, i32>, Ptr<TreeNodeI32I32ValueType>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter != m.end()",
+            377
+        );
+        expect_eq!(
+            iter.arrow().first.p(),
+            Ptr::to(&mut 0),
+            i32,
+            i32,
+            c"iter->first",
+            c"0",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            378
+        );
+        expect_eq!(
+            iter.arrow().second.p(),
+            Ptr::to(&mut 5),
+            i32,
+            i32,
+            c"iter->second",
+            c"5",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            379
+        );
+        *m.index(Ptr::to(&mut 8)).m() = 23;
+        *m.index(Ptr::to(&mut 1234)).m() = 90;
+        *m.index(Ptr::to(&mut -5)).m() = 6;
+        expect_eq!(
+            m.index(Ptr::to(&mut 9)),
+            Ptr::to(&mut 2),
+            i32,
+            i32,
+            c"m[9]",
+            c"2",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            385
+        );
+        expect_eq!(
+            m.index(Ptr::to(&mut 0)),
+            Ptr::to(&mut 5),
+            i32,
+            i32,
+            c"m[0]",
+            c"5",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            386
+        );
+        expect_eq!(
+            m.index(Ptr::to(&mut 1234)),
+            Ptr::to(&mut 90),
+            i32,
+            i32,
+            c"m[1234]",
+            c"90",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            387
+        );
+        expect_eq!(
+            m.index(Ptr::to(&mut 8)),
+            Ptr::to(&mut 23),
+            i32,
+            i32,
+            c"m[8]",
+            c"23",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            388
+        );
+        expect_eq!(
+            m.index(Ptr::to(&mut -5)),
+            Ptr::to(&mut 6),
+            i32,
+            i32,
+            c"m[-5]",
+            c"6",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            389
+        );
+        expect_eq!(
+            Ptr::to(&mut m.size()),
+            Ptr::to(&mut 5),
+            usize,
+            u32,
+            c"m.size()",
+            c"5u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            390
+        );
+        expect_false!(m.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.empty()", 391);
+        expect_true!(m.using_full_map(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.UsingFullMap()", 392);
+        iter = m.begin_mut();
+        assert_true!(
+            !iter.eq::<__tree_iterator<__value_type<i32, i32>, Ptr<TreeNodeI32I32ValueType>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter != m.end()",
+            395
+        );
+        expect_eq!(
+            iter.arrow().first.p(),
+            Ptr::to(&mut -5),
+            i32,
+            i32,
+            c"iter->first",
+            c"-5",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            396
+        );
+        expect_eq!(
+            iter.arrow().second.p(),
+            Ptr::to(&mut 6),
+            i32,
+            i32,
+            c"iter->second",
+            c"6",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            397
+        );
+        iter.inc();
+        assert_true!(
+            !iter.eq::<__tree_iterator<__value_type<i32, i32>, Ptr<TreeNodeI32I32ValueType>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter != m.end()",
+            399
+        );
+        expect_eq!(
+            iter.arrow().first.p(),
+            Ptr::to(&mut 0),
+            i32,
+            i32,
+            c"iter->first",
+            c"0",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            400
+        );
+        expect_eq!(
+            iter.arrow().second.p(),
+            Ptr::to(&mut 5),
+            i32,
+            i32,
+            c"iter->second",
+            c"5",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            401
+        );
+        iter.inc();
+        assert_true!(
+            !iter.eq::<__tree_iterator<__value_type<i32, i32>, Ptr<TreeNodeI32I32ValueType>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter != m.end()",
+            403
+        );
+        expect_eq!(
+            iter.arrow().first.p(),
+            Ptr::to(&mut 8),
+            i32,
+            i32,
+            c"iter->first",
+            c"8",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            404
+        );
+        expect_eq!(
+            iter.arrow().second.p(),
+            Ptr::to(&mut 23),
+            i32,
+            i32,
+            c"iter->second",
+            c"23",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            405
+        );
+        iter.inc();
+        assert_true!(
+            !iter.eq::<__tree_iterator<__value_type<i32, i32>, Ptr<TreeNodeI32I32ValueType>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter != m.end()",
+            407
+        );
+        expect_eq!(
+            iter.arrow().first.p(),
+            Ptr::to(&mut 9),
+            i32,
+            i32,
+            c"iter->first",
+            c"9",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            408
+        );
+        expect_eq!(
+            iter.arrow().second.p(),
+            Ptr::to(&mut 2),
+            i32,
+            i32,
+            c"iter->second",
+            c"2",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            409
+        );
+        iter.inc();
+        assert_true!(
+            !iter.eq::<__tree_iterator<__value_type<i32, i32>, Ptr<TreeNodeI32I32ValueType>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter != m.end()",
+            411
+        );
+        expect_eq!(
+            iter.arrow().first.p(),
+            Ptr::to(&mut 1234),
+            i32,
+            i32,
+            c"iter->first",
+            c"1234",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            412
+        );
+        expect_eq!(
+            iter.arrow().second.p(),
+            Ptr::to(&mut 90),
+            i32,
+            i32,
+            c"iter->second",
+            c"90",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            413
+        );
+        iter.inc();
+        expect_true!(
+            iter.eq::<__tree_iterator<__value_type<i32, i32>, Ptr<TreeNodeI32I32ValueType>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter == m.end()",
+            415
+        );
+        iter.dec();
+        assert_true!(
+            !iter.eq::<__tree_iterator<__value_type<i32, i32>, Ptr<TreeNodeI32I32ValueType>>>(m.end_mut()),
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            c"iter != m.end()",
+            417
+        );
+        expect_eq!(
+            iter.arrow().first.p(),
+            Ptr::to(&mut 1234),
+            i32,
+            i32,
+            c"iter->first",
+            c"1234",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            418
+        );
+        expect_eq_2!(
+            iter.arrow().second.p(),
+            Ptr::to(&mut 90),
+            i32,
+            i32,
+            c"iter->second",
+            c"90",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            419
+        );
     }
 }
 
-pub static SMALL_MAP_TEST_NON_HASH_MAP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SMALL_MAP_TEST_NON_HASH_MAP_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_small_map_test_non_hash_map_test_test_info() {
-    *SMALL_MAP_TEST_NON_HASH_MAP_TEST_TEST_INFO.start() = {
+    *SMALL_MAP_TEST_NON_HASH_MAP_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"SmallMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"NonHashMap".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"SmallMapTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"NonHashMap".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/smallmap-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    353,
                 ))
                 .0,
-                353,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/smallmap-unittest.cc".p(),
                 353,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/smallmap-unittest.cc".p(),
                 353,
             ),
-            UniquePtrSmallMapTestNonHashMapTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrSmallMapTestNonHashMapTest>(
                     TestFactoryImpl::<SmallMapTestNonHashMapTest>::new_small_map_test_non_hash_map_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl SmallMapTestNonHashMapTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(SMALL_MAP_TEST_NON_HASH_MAP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(SMALL_MAP_TEST_NON_HASH_MAP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -6323,15 +2390,18 @@ pub static SMALL_MAP_TEST_NON_HASH_MAP_TEST_VTABLE: rt::Const<(rt::VTable<SmallM
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SmallMapTestNonHashMapTestVtable {
-            destroy: SmallMapTestNonHashMapTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SmallMapTestNonHashMapTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: SmallMapTestNonHashMapTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -6341,86 +2411,54 @@ pub struct SmallMapTestDefaultEqualKeyWorksTest {
     pub base: Test,
 }
 
+rt::derives!(SmallMapTestDefaultEqualKeyWorksTest, base: Test);
+
 impl SmallMapTestDefaultEqualKeyWorksTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // If these tests compile, they pass. The EXPECT calls are only there to avoid
         // unused variable warnings.
         rt::scoped!(SmallMap<UnorderedMapI32I32>, hm = <SmallMap<UnorderedMapI32I32>>::new());
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"hm.size()".as_ptr(),
-                &0,
-                &SmallMap::size(&raw const hm),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        426,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut hm.size()),
+            u32,
+            usize,
+            c"0u",
+            c"hm.size()",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            426
+        );
         rt::scoped!(SmallMapMap<select_equal_key_equal_key>, m = <SmallMapMap<select_equal_key_equal_key>>::new());
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"m.size()".as_ptr(),
-                &0,
-                &SmallMapMap::size(&raw const m),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        428,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_2!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut m.size()),
+            u32,
+            usize,
+            c"0u",
+            c"m.size()",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            428
+        );
     }
 }
 
-pub static SMALL_MAP_TEST_DEFAULT_EQUAL_KEY_WORKS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SMALL_MAP_TEST_DEFAULT_EQUAL_KEY_WORKS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_small_map_test_default_equal_key_works_test_test_info() {
-    *SMALL_MAP_TEST_DEFAULT_EQUAL_KEY_WORKS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SmallMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DefaultEqualKeyWorks".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 422)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(), 422), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(), 422), UniquePtrSmallMapTestDefaultEqualKeyWorksTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSmallMapTestDefaultEqualKeyWorksTest>(TestFactoryImpl::<SmallMapTestDefaultEqualKeyWorksTest>::new_small_map_test_default_equal_key_works_test())).0) as *mut TestFactoryBase)
+    *SMALL_MAP_TEST_DEFAULT_EQUAL_KEY_WORKS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"SmallMapTest".p(), rt::zeroed!(allocator<i8>))).0), c"DefaultEqualKeyWorks".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/base/smallmap-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 422)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".p(), 422), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".p(), 422), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrSmallMapTestDefaultEqualKeyWorksTest>(TestFactoryImpl::<SmallMapTestDefaultEqualKeyWorksTest>::new_small_map_test_default_equal_key_works_test())).0).release().cast())
     };
 }
 
 impl SmallMapTestDefaultEqualKeyWorksTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(SMALL_MAP_TEST_DEFAULT_EQUAL_KEY_WORKS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(SMALL_MAP_TEST_DEFAULT_EQUAL_KEY_WORKS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -6440,15 +2478,18 @@ pub static SMALL_MAP_TEST_DEFAULT_EQUAL_KEY_WORKS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: SmallMapTestDefaultEqualKeyWorksTestVtable {
-        destroy: SmallMapTestDefaultEqualKeyWorksTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            SmallMapTestDefaultEqualKeyWorksTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: SmallMapTestDefaultEqualKeyWorksTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -6458,24 +2499,24 @@ pub struct unordered_map_add_item {
     pub base: UnorderedMapI32I32,
 }
 
-impl unordered_map_add_item {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UnorderedMapI32I32::destroy(this as *mut UnorderedMapI32I32); }
-}
-
-rt::forward!(unordered_map_add_item as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::derives!(unordered_map_add_item, base: UnorderedMapI32I32);
 
 impl unordered_map_add_item {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, item: *const pair<i32, i32>) {
-        *(this as *mut UnorderedMapI32I32) = UnorderedMapI32I32::new();
-        UnorderedMapI32I32::insert_value_i32(this as *mut UnorderedMapI32I32, item);
+    pub unsafe fn destroy(&self) { UnorderedMapI32I32::destroy_2(self); }
+
+    #[inline]
+    pub unsafe fn construct(&self, item: Ptr<pair<i32, i32>>) {
+        *self.p().cast::<UnorderedMapI32I32>().m() = UnorderedMapI32I32::new();
+        self.insert_value_i32(item);
     }
 }
 
-pub unsafe fn init_map(map_ctor: *mut unordered_map_add_item) {
-    unordered_map_add_item::construct(map_ctor, &make_pair::<i32, i32>(0, 0));
+pub unsafe fn init_map(map_ctor: Ptr<unordered_map_add_item>) {
+    map_ctor.construct(Ptr::to(&mut make_pair::<i32, i32, _, _, i32, i32>(0, 0)));
 }
+
+pub unsafe fn init_map_plain(p0: *mut unordered_map_add_item) { init_map(Ptr::new(p0)) }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6488,8 +2529,8 @@ impl unordered_map_add_item_initializer {
     pub unsafe fn new(item_to_add: i32) -> Self { Self { item: item_to_add } }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, map_ctor: *mut unordered_map_add_item) {
-        unordered_map_add_item::construct(map_ctor, &make_pair_2((*this).item, (*this).item));
+    pub unsafe fn call(&self, map_ctor: Ptr<unordered_map_add_item>) {
+        map_ctor.construct(Ptr::to(&mut make_pair_3(self.item, self.item)));
     }
 }
 
@@ -6499,179 +2540,79 @@ pub struct SmallMapTestSubclassInitializationWithFunctionPointerTest {
     pub base: Test,
 }
 
+rt::derives!(SmallMapTestSubclassInitializationWithFunctionPointerTest, base: Test);
+
 impl SmallMapTestSubclassInitializationWithFunctionPointerTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(SmallMapFn, m = SmallMapFn::with_functor(Some(init_map)));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapFn::empty(&raw const m)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        464,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        *SmallMapFn::index(&raw mut m, &1) = 1;
-        *SmallMapFn::index(&raw mut m, &2) = 2;
-        *SmallMapFn::index(&raw mut m, &3) = 3;
-        *SmallMapFn::index(&raw mut m, &4) = 4;
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"4u".as_ptr(),
-                c"m.size()".as_ptr(),
-                &4,
-                &SmallMapFn::size_2(&raw const m),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        471,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"m.count(0)".as_ptr(),
-                &0,
-                &SmallMapFn::count(&raw const m, &0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        472,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        *SmallMapFn::index(&raw mut m, &5) = 5;
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"6u".as_ptr(),
-                c"m.size()".as_ptr(),
-                &6,
-                &SmallMapFn::size_2(&raw const m),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        475,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        rt::scoped!(SmallMapFn, m = SmallMapFn::with_functor(Some(init_map_plain)));
+        expect_true!(m.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.empty()", 464);
+        *m.index(Ptr::to(&mut 1)).m() = 1;
+        *m.index(Ptr::to(&mut 2)).m() = 2;
+        *m.index(Ptr::to(&mut 3)).m() = 3;
+        *m.index(Ptr::to(&mut 4)).m() = 4;
+        expect_eq!(
+            Ptr::to(&mut 4),
+            Ptr::to(&mut m.size()),
+            u32,
+            usize,
+            c"4u",
+            c"m.size()",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            471
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut m.count(Ptr::to(&mut 0))),
+            u32,
+            usize,
+            c"0u",
+            c"m.count(0)",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            472
+        );
+        *m.index(Ptr::to(&mut 5)).m() = 5;
+        expect_eq!(
+            Ptr::to(&mut 6),
+            Ptr::to(&mut m.size()),
+            u32,
+            usize,
+            c"6u",
+            c"m.size()",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            475
+        );
         // Our function adds an extra item when we convert to a map.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"m.count(0)".as_ptr(),
-                &1,
-                &SmallMapFn::count(&raw const m, &0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        477,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_2!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut m.count(Ptr::to(&mut 0))),
+            u32,
+            usize,
+            c"1u",
+            c"m.count(0)",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            477
+        );
     }
 }
 
-pub static SMALL_MAP_TEST_SUBCLASS_INITIALIZATION_WITH_FUNCTION_POINTER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static SMALL_MAP_TEST_SUBCLASS_INITIALIZATION_WITH_FUNCTION_POINTER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_small_map_test_subclass_initialization_with_function_pointer_test_test_info() {
-    *SMALL_MAP_TEST_SUBCLASS_INITIALIZATION_WITH_FUNCTION_POINTER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SmallMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SubclassInitializationWithFunctionPointer".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 459)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(), 459), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(), 459), UniquePtrSmallMapTestSubclassInitializationWithFunctionPointerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSmallMapTestSubclassInitializationWithFunctionPointerTest>(TestFactoryImpl::<SmallMapTestSubclassInitializationWithFunctionPointerTest>::new_small_map_test_subclass_initialization_with_function_pointer_test())).0) as *mut TestFactoryBase)
+    *SMALL_MAP_TEST_SUBCLASS_INITIALIZATION_WITH_FUNCTION_POINTER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"SmallMapTest".p(), rt::zeroed!(allocator<i8>))).0), c"SubclassInitializationWithFunctionPointer".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/base/smallmap-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 459)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".p(), 459), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".p(), 459), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrSmallMapTestSubclassInitializationWithFunctionPointerTest>(TestFactoryImpl::<SmallMapTestSubclassInitializationWithFunctionPointerTest>::new_small_map_test_subclass_initialization_with_function_pointer_test())).0).release().cast())
     };
 }
 
 impl SmallMapTestSubclassInitializationWithFunctionPointerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(SMALL_MAP_TEST_SUBCLASS_INITIALIZATION_WITH_FUNCTION_POINTER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(SMALL_MAP_TEST_SUBCLASS_INITIALIZATION_WITH_FUNCTION_POINTER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -6692,15 +2633,18 @@ pub static SMALL_MAP_TEST_SUBCLASS_INITIALIZATION_WITH_FUNCTION_POINTER_TEST_VTA
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: SmallMapTestSubclassInitializationWithFunctionPointerTestVtable {
-        destroy: SmallMapTestSubclassInitializationWithFunctionPointerTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            SmallMapTestSubclassInitializationWithFunctionPointerTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: SmallMapTestSubclassInitializationWithFunctionPointerTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -6710,184 +2654,82 @@ pub struct SmallMapTestSubclassInitializationWithFunctionObjectTest {
     pub base: Test,
 }
 
+rt::derives!(SmallMapTestSubclassInitializationWithFunctionObjectTest, base: Test);
+
 impl SmallMapTestSubclassInitializationWithFunctionObjectTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(
             SmallMapUnorderedMapAddItemInitializer,
             m = SmallMapUnorderedMapAddItemInitializer::with_functor(unordered_map_add_item_initializer::new(-1))
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SmallMapUnorderedMapAddItemInitializer::empty(
-                        &raw const m
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                        485,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        *SmallMapUnorderedMapAddItemInitializer::index(&raw mut m, &1) = 1;
-        *SmallMapUnorderedMapAddItemInitializer::index(&raw mut m, &2) = 2;
-        *SmallMapUnorderedMapAddItemInitializer::index(&raw mut m, &3) = 3;
-        *SmallMapUnorderedMapAddItemInitializer::index(&raw mut m, &4) = 4;
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"4u".as_ptr(),
-                c"m.size()".as_ptr(),
-                &4,
-                &SmallMapUnorderedMapAddItemInitializer::size_2(&raw const m),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        492,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"m.count(-1)".as_ptr(),
-                &0,
-                &SmallMapUnorderedMapAddItemInitializer::count(&raw const m, &-1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        493,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        *SmallMapUnorderedMapAddItemInitializer::index(&raw mut m, &5) = 5;
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"6u".as_ptr(),
-                c"m.size()".as_ptr(),
-                &6,
-                &SmallMapUnorderedMapAddItemInitializer::size_2(&raw const m),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        496,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_true!(m.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"m.empty()", 485);
+        *m.index(Ptr::to(&mut 1)).m() = 1;
+        *m.index(Ptr::to(&mut 2)).m() = 2;
+        *m.index(Ptr::to(&mut 3)).m() = 3;
+        *m.index(Ptr::to(&mut 4)).m() = 4;
+        expect_eq!(
+            Ptr::to(&mut 4),
+            Ptr::to(&mut m.size()),
+            u32,
+            usize,
+            c"4u",
+            c"m.size()",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            492
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut m.count(Ptr::to(&mut -1))),
+            u32,
+            usize,
+            c"0u",
+            c"m.count(-1)",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            493
+        );
+        *m.index(Ptr::to(&mut 5)).m() = 5;
+        expect_eq!(
+            Ptr::to(&mut 6),
+            Ptr::to(&mut m.size()),
+            u32,
+            usize,
+            c"6u",
+            c"m.size()",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            496
+        );
         // Our functor adds an extra item when we convert to a map.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"m.count(-1)".as_ptr(),
-                &1,
-                &SmallMapUnorderedMapAddItemInitializer::count(&raw const m, &-1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        498,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_2!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut m.count(Ptr::to(&mut -1))),
+            u32,
+            usize,
+            c"1u",
+            c"m.count(-1)",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            498
+        );
     }
 }
 
-pub static SMALL_MAP_TEST_SUBCLASS_INITIALIZATION_WITH_FUNCTION_OBJECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static SMALL_MAP_TEST_SUBCLASS_INITIALIZATION_WITH_FUNCTION_OBJECT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_small_map_test_subclass_initialization_with_function_object_test_test_info() {
-    *SMALL_MAP_TEST_SUBCLASS_INITIALIZATION_WITH_FUNCTION_OBJECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SmallMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SubclassInitializationWithFunctionObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 480)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(), 480), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(), 480), UniquePtrSmallMapTestSubclassInitializationWithFunctionObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSmallMapTestSubclassInitializationWithFunctionObjectTest>(TestFactoryImpl::<SmallMapTestSubclassInitializationWithFunctionObjectTest>::new_small_map_test_subclass_initialization_with_function_object_test())).0) as *mut TestFactoryBase)
+    *SMALL_MAP_TEST_SUBCLASS_INITIALIZATION_WITH_FUNCTION_OBJECT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"SmallMapTest".p(), rt::zeroed!(allocator<i8>))).0), c"SubclassInitializationWithFunctionObject".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/base/smallmap-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 480)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".p(), 480), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/smallmap-unittest.cc".p(), 480), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrSmallMapTestSubclassInitializationWithFunctionObjectTest>(TestFactoryImpl::<SmallMapTestSubclassInitializationWithFunctionObjectTest>::new_small_map_test_subclass_initialization_with_function_object_test())).0).release().cast())
     };
 }
 
 impl SmallMapTestSubclassInitializationWithFunctionObjectTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(SMALL_MAP_TEST_SUBCLASS_INITIALIZATION_WITH_FUNCTION_OBJECT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(SMALL_MAP_TEST_SUBCLASS_INITIALIZATION_WITH_FUNCTION_OBJECT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -6908,15 +2750,18 @@ pub static SMALL_MAP_TEST_SUBCLASS_INITIALIZATION_WITH_FUNCTION_OBJECT_TEST_VTAB
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: SmallMapTestSubclassInitializationWithFunctionObjectTestVtable {
-        destroy: SmallMapTestSubclassInitializationWithFunctionObjectTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            SmallMapTestSubclassInitializationWithFunctionObjectTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: SmallMapTestSubclassInitializationWithFunctionObjectTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -6933,10 +2778,10 @@ impl MoveOnlyType<i32> {
     pub unsafe fn new() -> Self { Self { value: 0 } }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).value = (*other).value;
-        (*other).value = 0;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().value = other.value;
+        other.m().value = 0;
+        self.p()
     }
 }
 
@@ -6945,42 +2790,34 @@ impl<V: Copy> MoveOnlyType<V> {
     pub unsafe fn with_value(value: V) -> Self { Self { value } }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
+    pub unsafe fn construct_move(&self, other: Ptr<Self>)
     where
         Self: AssignMove,
     {
-        <Self as AssignMove>::assign_move(this, other);
+        <Self as AssignMove>::assign_move(self, other);
     }
 
     #[inline]
-    pub unsafe fn value(this: *const Self) -> V { (*this).value }
+    pub unsafe fn value(&self) -> V { self.value }
 }
 
 impl MoveOnlyType<usize> {
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).value = (*other).value;
-        (*other).value = 0;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().value = other.value;
+        other.m().value = 0;
+        self.p()
     }
 }
 
 rt::forward!(MoveOnlyType<i32> as New: new() -> Self = Self::new);
 
 pub trait AssignMove: Sized {
-    unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self;
+    unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self>;
 }
 
-impl<V: Copy> Ctor<*mut MoveOnlyType<V>, 0, (), (), (), (), (), (), (), (), (), ()> for MoveOnlyType<V>
-where
-    Self: AssignMove,
-{
-    #[inline(always)]
-    unsafe fn ctor(this: *mut Self, other: *mut Self) { MoveOnlyType::<V>::construct_move(this, other) }
-}
-
-rt::forward!(MoveOnlyType<i32> as AssignMove: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(MoveOnlyType<usize> as AssignMove: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(MoveOnlyType<i32> as AssignMove: assign_move(&self, other: Ptr<MoveOnlyType<i32>>) -> Ptr<MoveOnlyType<i32>> = Self::assign_move);
+rt::forward!(MoveOnlyType<usize> as AssignMove: assign_move(&self, other: Ptr<MoveOnlyType<usize>>) -> Ptr<MoveOnlyType<usize>> = Self::assign_move);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -6988,321 +2825,170 @@ pub struct SmallMapTestMoveOnlyValueTypeTest {
     pub base: Test,
 }
 
+rt::derives!(SmallMapTestMoveOnlyValueTypeTest, base: Test);
+
 impl SmallMapTestMoveOnlyValueTypeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(SmallMapI32MoveOnlyType, m = SmallMapI32MoveOnlyType::new());
         let mut t = MoveOnlyType::<i32>::with_value(1);
-        MoveOnlyType::<i32>::assign_move(SmallMapI32MoveOnlyType::index(&raw mut m, &0), &raw mut t);
+        m.index(Ptr::to(&mut 0)).assign_move(t.p());
         let mut t_2 = MoveOnlyType::<i32>::with_value(2);
-        MoveOnlyType::<i32>::assign_move(SmallMapI32MoveOnlyType::index(&raw mut m, &1), &raw mut t_2);
-        SmallMapI32MoveOnlyType::erase(
-            &raw mut m,
-            &SmallMapI32MoveOnlyType::begin_mut::<__map_iterator<TreeIteratorI32MoveOnlyType>>(&raw mut m),
-        );
+        m.index(Ptr::to(&mut 1)).assign_move(t_2.p());
+        m.erase(Ptr::to(&mut m.begin_mut()));
         // SmallMap will move m[1] to an earlier index in the internal array.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.size()".as_ptr(),
-                c"1u".as_ptr(),
-                &SmallMapI32MoveOnlyType::size(&raw const m),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_3, Message);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::construct(t_3.p());
-                    let a = t_3.live() as *const Message;
-                    AssertHelper::construct(
-                        t_4.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        538,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_4.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[1].value()".as_ptr(),
-                c"2".as_ptr(),
-                &MoveOnlyType::value(SmallMapI32MoveOnlyType::index(&raw mut m, &1)),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_3, Message);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::construct(t_3.p());
-                    let a = t_3.live() as *const Message;
-                    AssertHelper::construct(
-                        t_4.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        539,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_4.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut m.size()),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"m.size()",
+            c"1u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            538
+        );
+        expect_eq!(
+            Ptr::to(&mut m.index(Ptr::to(&mut 1)).value()),
+            Ptr::to(&mut 2),
+            i32,
+            i32,
+            c"m[1].value()",
+            c"2",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            539
+        );
         let mut t_3 = MoveOnlyType::<i32>::with_value(1);
-        MoveOnlyType::<i32>::assign_move(SmallMapI32MoveOnlyType::index(&raw mut m, &0), &raw mut t_3);
+        m.index(Ptr::to(&mut 0)).assign_move(t_3.p());
         // SmallMap must move the values from the array into the internal std::map.
         let mut t_4 = MoveOnlyType::<i32>::with_value(3);
-        MoveOnlyType::<i32>::assign_move(SmallMapI32MoveOnlyType::index(&raw mut m, &2), &raw mut t_4);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.size()".as_ptr(),
-                c"3u".as_ptr(),
-                &SmallMapI32MoveOnlyType::size(&raw const m),
-                &3,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::construct(t_5.p());
-                    let a = t_5.live() as *const Message;
-                    AssertHelper::construct(
-                        t_6.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        545,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_6.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[0].value()".as_ptr(),
-                c"1".as_ptr(),
-                &MoveOnlyType::value(SmallMapI32MoveOnlyType::index(&raw mut m, &0)),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::construct(t_5.p());
-                    let a = t_5.live() as *const Message;
-                    AssertHelper::construct(
-                        t_6.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        546,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_6.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[1].value()".as_ptr(),
-                c"2".as_ptr(),
-                &MoveOnlyType::value(SmallMapI32MoveOnlyType::index(&raw mut m, &1)),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::construct(t_5.p());
-                    let a = t_5.live() as *const Message;
-                    AssertHelper::construct(
-                        t_6.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        547,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_6.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[2].value()".as_ptr(),
-                c"3".as_ptr(),
-                &MoveOnlyType::value(SmallMapI32MoveOnlyType::index(&raw mut m, &2)),
-                &3,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::construct(t_5.p());
-                    let a = t_5.live() as *const Message;
-                    AssertHelper::construct(
-                        t_6.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        548,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_6.live(), a);
-                }
-            }
-        }
-        SmallMapI32MoveOnlyType::erase(
-            &raw mut m,
-            &SmallMapI32MoveOnlyType::begin_mut::<__map_iterator<TreeIteratorI32MoveOnlyType>>(&raw mut m),
+        m.index(Ptr::to(&mut 2)).assign_move(t_4.p());
+        expect_eq!(
+            Ptr::to(&mut m.size()),
+            Ptr::to(&mut 3),
+            usize,
+            u32,
+            c"m.size()",
+            c"3u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            545
         );
+        expect_eq!(
+            Ptr::to(&mut m.index(Ptr::to(&mut 0)).value()),
+            Ptr::to(&mut 1),
+            i32,
+            i32,
+            c"m[0].value()",
+            c"1",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            546
+        );
+        expect_eq!(
+            Ptr::to(&mut m.index(Ptr::to(&mut 1)).value()),
+            Ptr::to(&mut 2),
+            i32,
+            i32,
+            c"m[1].value()",
+            c"2",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            547
+        );
+        expect_eq!(
+            Ptr::to(&mut m.index(Ptr::to(&mut 2)).value()),
+            Ptr::to(&mut 3),
+            i32,
+            i32,
+            c"m[2].value()",
+            c"3",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            548
+        );
+        m.erase(Ptr::to(&mut m.begin_mut()));
         // SmallMap should also let internal std::map erase with a move-only type.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m.size()".as_ptr(),
-                c"2u".as_ptr(),
-                &SmallMapI32MoveOnlyType::size(&raw const m),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::construct(t_5.p());
-                    let a = t_5.live() as *const Message;
-                    AssertHelper::construct(
-                        t_6.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        553,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_6.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[1].value()".as_ptr(),
-                c"2".as_ptr(),
-                &MoveOnlyType::value(SmallMapI32MoveOnlyType::index(&raw mut m, &1)),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::construct(t_5.p());
-                    let a = t_5.live() as *const Message;
-                    AssertHelper::construct(
-                        t_6.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        554,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_6.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"m[2].value()".as_ptr(),
-                c"3".as_ptr(),
-                &MoveOnlyType::value(SmallMapI32MoveOnlyType::index(&raw mut m, &2)),
-                &3,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_5, Message);
-                    rt::temp!(t_6, AssertHelper);
-                    Message::construct(t_5.p());
-                    let a = t_5.live() as *const Message;
-                    AssertHelper::construct(
-                        t_6.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                        555,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_6.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut m.size()),
+            Ptr::to(&mut 2),
+            usize,
+            u32,
+            c"m.size()",
+            c"2u",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            553
+        );
+        expect_eq!(
+            Ptr::to(&mut m.index(Ptr::to(&mut 1)).value()),
+            Ptr::to(&mut 2),
+            i32,
+            i32,
+            c"m[1].value()",
+            c"2",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            554
+        );
+        expect_eq_2!(
+            Ptr::to(&mut m.index(Ptr::to(&mut 2)).value()),
+            Ptr::to(&mut 3),
+            i32,
+            i32,
+            c"m[2].value()",
+            c"3",
+            c"../../test/unittests/base/smallmap-unittest.cc",
+            555
+        );
     }
 }
 
-pub static SMALL_MAP_TEST_MOVE_ONLY_VALUE_TYPE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SMALL_MAP_TEST_MOVE_ONLY_VALUE_TYPE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_small_map_test_move_only_value_type_test_test_info() {
-    *SMALL_MAP_TEST_MOVE_ONLY_VALUE_TYPE_TEST_TEST_INFO.start() = {
+    *SMALL_MAP_TEST_MOVE_ONLY_VALUE_TYPE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"SmallMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"MoveOnlyValueType".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"SmallMapTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"MoveOnlyValueType".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/smallmap-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    530,
                 ))
                 .0,
-                530,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/smallmap-unittest.cc".p(),
                 530,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/smallmap-unittest.cc".p(),
                 530,
             ),
-            UniquePtrSmallMapTestMoveOnlyValueTypeTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrSmallMapTestMoveOnlyValueTypeTest>(
                     TestFactoryImpl::<SmallMapTestMoveOnlyValueTypeTest>::new_small_map_test_move_only_value_type_test(
                     ),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl SmallMapTestMoveOnlyValueTypeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(SMALL_MAP_TEST_MOVE_ONLY_VALUE_TYPE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(SMALL_MAP_TEST_MOVE_ONLY_VALUE_TYPE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -7322,15 +3008,18 @@ pub static SMALL_MAP_TEST_MOVE_ONLY_VALUE_TYPE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: SmallMapTestMoveOnlyValueTypeTestVtable {
-        destroy: SmallMapTestMoveOnlyValueTypeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            SmallMapTestMoveOnlyValueTypeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: SmallMapTestMoveOnlyValueTypeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -7340,496 +3029,178 @@ pub struct SmallMapTestEmplaceTest {
     pub base: Test,
 }
 
+rt::derives!(SmallMapTestEmplaceTest, base: Test);
+
 impl SmallMapTestEmplaceTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(SmallMapUsizeMoveOnlyType, sm = SmallMapUsizeMoveOnlyType::new());
         // loop through the transition from small map to map.
         let mut i: usize = 1;
         while i <= 10 {
-            // insert an element
-            let mut ret_ = SmallMapUsizeMoveOnlyType::emplace(
-                &raw mut sm,
-                &raw mut i,
-                &mut MoveOnlyType::<usize>::with_value(100usize.wrapping_mul(i)),
-            );
             {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(ret_.second),
-                        expected_result: true
-                    }
+                // insert an element
+                let ret_ = sm.emplace(i.p(), Ptr::to(&mut MoveOnlyType::<usize>::with_value(100usize.wrapping_mul(i))));
+                expect_true!(ret_.second, c"../../test/unittests/base/smallmap-unittest.cc", c"ret.second", 565);
+                expect_true!(
+                    ret_.first.eq::<TreeIteratorUsizeMoveOnlyType>(sm.find(i.p())),
+                    c"../../test/unittests/base/smallmap-unittest.cc",
+                    c"ret.first == sm.find(i)",
+                    566
                 );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                            565,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"ret.second".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(SmallMapIteratorUsize::eq::<
-                            TreeIteratorUsizeMoveOnlyType,
-                        >(
-                            &raw const ret_.first,
-                            SmallMapUsizeMoveOnlyType::find(&raw mut sm, &raw const i)
-                        )),
-                        expected_result: true
-                    }
+                expect_eq!(
+                    ret_.first.arrow().first.p(),
+                    i.p(),
+                    usize,
+                    usize,
+                    c"ret.first->first",
+                    c"i",
+                    c"../../test/unittests/base/smallmap-unittest.cc",
+                    567
                 );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                            566,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"ret.first == sm.find(i)".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"ret.first->first".as_ptr(),
-                    c"i".as_ptr(),
-                    &raw const (*SmallMapIteratorUsize::arrow(&raw const ret_.first)).first,
-                    &raw const i,
+                expect_eq!(
+                    Ptr::to(&mut ret_.first.arrow().second.value()),
+                    Ptr::to(&mut 100usize.wrapping_mul(i)),
+                    usize,
+                    usize,
+                    c"ret.first->second.value()",
+                    c"100 * i",
+                    c"../../test/unittests/base/smallmap-unittest.cc",
+                    568
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            567,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, usize>(
-                    &raw mut gtest_ar,
-                    c"ret.first->second.value()".as_ptr(),
-                    c"100 * i".as_ptr(),
-                    &MoveOnlyType::value(&raw const (*SmallMapIteratorUsize::arrow(&raw const ret_.first)).second),
-                    &100usize.wrapping_mul(i),
+                // try to insert it again with different value, fails, but we still get an
+                // iterator back with the original value.
+                ret_.assign_move(Ptr::to(&mut sm.emplace(i.p(), Ptr::to(&mut MoveOnlyType::with_value(i)))));
+                expect_false!(ret_.second, c"../../test/unittests/base/smallmap-unittest.cc", c"ret.second", 573);
+                expect_true!(
+                    ret_.first.eq::<TreeIteratorUsizeMoveOnlyType>(sm.find(i.p())),
+                    c"../../test/unittests/base/smallmap-unittest.cc",
+                    c"ret.first == sm.find(i)",
+                    574
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            568,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            // try to insert it again with different value, fails, but we still get an
-            // iterator back with the original value.
-            pair::assign_move(
-                &raw mut ret_,
-                &mut SmallMapUsizeMoveOnlyType::emplace(&raw mut sm, &raw mut i, &mut MoveOnlyType::with_value(i)),
-            );
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(ret_.second),
-                        expected_result: false
-                    }
+                expect_eq!(
+                    ret_.first.arrow().first.p(),
+                    i.p(),
+                    usize,
+                    usize,
+                    c"ret.first->first",
+                    c"i",
+                    c"../../test/unittests/base/smallmap-unittest.cc",
+                    575
                 );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                            573,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"ret.second".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(SmallMapIteratorUsize::eq::<
-                            TreeIteratorUsizeMoveOnlyType,
-                        >(
-                            &raw const ret_.first,
-                            SmallMapUsizeMoveOnlyType::find(&raw mut sm, &raw const i)
-                        )),
-                        expected_result: true
-                    }
+                expect_eq!(
+                    Ptr::to(&mut ret_.first.arrow().second.value()),
+                    Ptr::to(&mut 100usize.wrapping_mul(i)),
+                    usize,
+                    usize,
+                    c"ret.first->second.value()",
+                    c"100 * i",
+                    c"../../test/unittests/base/smallmap-unittest.cc",
+                    576
                 );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                // check the state of the map.
+                let mut j: usize = 1;
+                while j <= i {
                     {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                            574,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"ret.first == sm.find(i)".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
+                        let it = sm.find(j.p());
+                        expect_true!(
+                            !it.eq::<TreeIteratorUsizeMoveOnlyType>(sm.end()),
+                            c"../../test/unittests/base/smallmap-unittest.cc",
+                            c"it != sm.end()",
+                            581
                         );
-                        AssertHelper::assign(t_3.live(), a);
+                        expect_eq!(
+                            it.arrow().first.p(),
+                            j.p(),
+                            usize,
+                            usize,
+                            c"it->first",
+                            c"j",
+                            c"../../test/unittests/base/smallmap-unittest.cc",
+                            582
+                        );
+                        expect_eq_2!(
+                            Ptr::to(&mut it.arrow().second.value()),
+                            Ptr::to(&mut j.wrapping_mul(100)),
+                            usize,
+                            usize,
+                            c"it->second.value()",
+                            c"j * 100",
+                            c"../../test/unittests/base/smallmap-unittest.cc",
+                            583
+                        );
                     }
+                    j = j.wrapping_add(1);
                 }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"ret.first->first".as_ptr(),
-                    c"i".as_ptr(),
-                    &raw const (*SmallMapIteratorUsize::arrow(&raw const ret_.first)).first,
-                    &raw const i,
+                expect_eq!(
+                    Ptr::to(&mut sm.size()),
+                    i.p(),
+                    usize,
+                    usize,
+                    c"sm.size()",
+                    c"i",
+                    c"../../test/unittests/base/smallmap-unittest.cc",
+                    585
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            575,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, usize>(
-                    &raw mut gtest_ar,
-                    c"ret.first->second.value()".as_ptr(),
-                    c"100 * i".as_ptr(),
-                    &MoveOnlyType::value(&raw const (*SmallMapIteratorUsize::arrow(&raw const ret_.first)).second),
-                    &100usize.wrapping_mul(i),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            576,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            // check the state of the map.
-            let mut j: usize = 1;
-            while j <= i {
-                let it = SmallMapUsizeMoveOnlyType::find(&raw mut sm, &raw const j);
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(!SmallMapIteratorUsize::eq::<
-                                TreeIteratorUsizeMoveOnlyType,
-                            >(
-                                &raw const it,
-                                SmallMapUsizeMoveOnlyType::end(&raw mut sm)
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                                581,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_2.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"it != sm.end()".as_ptr(),
-                                        c"false".as_ptr(),
-                                        c"true".as_ptr(),
-                                    );
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare(
-                        &raw mut gtest_ar,
-                        c"it->first".as_ptr(),
-                        c"j".as_ptr(),
-                        &raw const (*SmallMapIteratorUsize::arrow(&raw const it)).first,
-                        &raw const j,
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                                582,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare(
-                        &raw mut gtest_ar,
-                        c"it->second.value()".as_ptr(),
-                        c"j * 100".as_ptr(),
-                        &MoveOnlyType::value(&raw const (*SmallMapIteratorUsize::arrow(&raw const it)).second),
-                        &j.wrapping_mul(100),
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                                583,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                j = j.wrapping_add(1);
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"sm.size()".as_ptr(),
-                    c"i".as_ptr(),
-                    &SmallMapUsizeMoveOnlyType::size(&raw const sm),
-                    &raw const i,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                            585,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(SmallMapUsizeMoveOnlyType::empty(&raw const sm)),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/base/smallmap-unittest.cc"),
-                            586,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"sm.empty()".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
+                expect_false_2!(sm.empty(), c"../../test/unittests/base/smallmap-unittest.cc", c"sm.empty()", 586);
             }
             i = i.wrapping_add(1);
         }
     }
 }
 
-pub static SMALL_MAP_TEST_EMPLACE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SMALL_MAP_TEST_EMPLACE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_small_map_test_emplace_test_test_info() {
-    *SMALL_MAP_TEST_EMPLACE_TEST_TEST_INFO.start() = {
+    *SMALL_MAP_TEST_EMPLACE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"SmallMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Emplace".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"SmallMapTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Emplace".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/smallmap-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    558,
                 ))
                 .0,
-                558,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/smallmap-unittest.cc".p(),
                 558,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/smallmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/smallmap-unittest.cc".p(),
                 558,
             ),
-            UniquePtrSmallMapTestEmplaceTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrSmallMapTestEmplaceTest>(TestFactoryImpl::<
                     SmallMapTestEmplaceTest,
                 >::new_small_map_test_emplace_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl SmallMapTestEmplaceTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(SMALL_MAP_TEST_EMPLACE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(SMALL_MAP_TEST_EMPLACE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -7848,14 +3219,17 @@ pub static SMALL_MAP_TEST_EMPLACE_TEST_VTABLE: rt::Const<(rt::VTable<SmallMapTes
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SmallMapTestEmplaceTestVtable {
-            destroy: SmallMapTestEmplaceTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SmallMapTestEmplaceTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: SmallMapTestEmplaceTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

@@ -11,17 +11,15 @@
 
 use std::marker::PhantomData;
 use crate::lib::chrono;
-use crate::lib::chrono::{__duration_cast, nanoseconds, seconds, steady_clock, time_point};
+use crate::lib::chrono::{nanoseconds, seconds, steady_clock, time_point};
 use crate::lib::compare::strong_ordering;
-use crate::lib::ratio::giga;
+use rt::{Place as _, Ptr, Text as _};
 
 // Duration +
 
 #[inline]
 pub unsafe fn add(__lhs: nanoseconds, __rhs: seconds) -> nanoseconds {
-    nanoseconds::new(__lhs.count().wrapping_add(
-        nanoseconds::from_0::<_, _, __duration_cast<seconds, nanoseconds, giga>, 1000000000>(__rhs).count(),
-    ))
+    nanoseconds::new(__lhs.count().wrapping_add(nanoseconds::from_0::<_, 1000000000, 1000000000>(__rhs).count()))
 }
 
 impl time_point<steady_clock, nanoseconds> {

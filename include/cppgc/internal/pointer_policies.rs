@@ -6,6 +6,7 @@
 
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
 #[cfg(not(feature = "libv8.so"))]
@@ -18,11 +19,11 @@ pub struct DijkstraWriteBarrierPolicy {
 }
 
 #[cfg(feature = "tests")]
-rt::forward!(DijkstraWriteBarrierPolicy as AssigningBarrierWithValue: assigning_barrier(slot: *const rt::c_void, value: *const rt::c_void) = Self::assigning_barrier_compressed);
+rt::forward!(DijkstraWriteBarrierPolicy as AssigningBarrierWithValue: assigning_barrier(slot: Ptr<rt::c_void>, value: Ptr<rt::c_void>) = Self::assigning_barrier_compressed);
 #[cfg(feature = "unittests")]
-rt::forward!(DijkstraWriteBarrierPolicy as AssigningBarrier<RawPointer>: assigning_barrier(slot: *const rt::c_void, storage: RawPointer) = Self::assigning_barrier_raw_pointer);
+rt::forward!(DijkstraWriteBarrierPolicy as AssigningBarrier<RawPointer>: assigning_barrier(slot: Ptr<rt::c_void>, storage: RawPointer) = Self::assigning_barrier_raw_pointer);
 #[cfg(feature = "unittests")]
-rt::forward!(DijkstraWriteBarrierPolicy as AssigningBarrier<CompressedPointer>: assigning_barrier(slot: *const rt::c_void, storage: CompressedPointer) = Self::assigning_barrier_compressed_pointer);
+rt::forward!(DijkstraWriteBarrierPolicy as AssigningBarrier<CompressedPointer>: assigning_barrier(slot: Ptr<rt::c_void>, storage: CompressedPointer) = Self::assigning_barrier_compressed_pointer);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -33,7 +34,7 @@ pub struct NoWriteBarrierPolicy {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SameThreadEnabledCheckingPolicyBase {
-    pub heap: *const HeapBase,
+    pub heap: Ptr<HeapBase>,
 }
 
 #[repr(C)]
@@ -63,6 +64,7 @@ impl KeepLocationPolicy {
     /// error when the local heap invokes this method before the remote heap runs
     /// the destructor.
     #[inline]
+    #[cfg_attr(sanitizer, sanitize(address = "off"))]
     pub unsafe fn location_from_gc(self) -> SourceLocation { self.location }
 }
 

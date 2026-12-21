@@ -6,76 +6,71 @@
 
 use std::ptr;
 use crate::imports::stderr;
+use crate::lib::algorithm::equal_wrap_iter;
 use crate::lib::initializer_list::initializer_list;
+use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{
+    UniquePtrUnicodeTestEncodeUtf16LikeOneCharacterAtATimeTest,
     UniquePtrUnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest,
     UniquePtrUnicodeTestSurrogateOverrunsBufferTest, UniquePtrUnicodeTestUtf16BufferReuseTest, allocator, make_unique,
 };
 use crate::lib::string::string;
 use crate::lib::vector::vector;
-use crate::src::base::logging::{check_eq_2, check_eq_3, cmp_eq_impl_i32_lhs, v8_fatal};
-use crate::src::base::vector::{ConstVector, vector_of_2};
+use crate::src::base::logging::{check, check_eq, check_eq_3};
+use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
+use crate::src::base::vector::{vector_of, vector_of_vector_2};
 use crate::src::strings::unicode::{Utf16, Utf8};
-use crate::src::strings::unicode_decoder::{DecoderTraitsUtf8Decoder, Utf8Decoder, Utf8DecoderBase};
+use crate::src::strings::unicode_decoder::{DecoderTraitsUtf8Decoder, Utf8Decoder};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 use crate::third_party::utf8_decoder::utf8_decoder::Utf8DfaDecoder;
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn decode_normally(bytes: *const vector<u8, allocator<u8>>, output: *mut vector<u32, allocator<u32>>) {
+pub unsafe fn decode_normally(bytes: Ptr<vector<u8, allocator<u8>>>, output: Ptr<vector<u32, allocator<u32>>>) {
     let mut cursor: usize = 0;
-    while cursor < vector::size(bytes) {
-        vector::<u32, allocator<u32>>::push_back_u32(
-            output,
-            Utf8::value_of(vector::data(bytes).add(cursor), vector::size(bytes), &raw mut cursor),
-        );
+    while cursor < bytes.size() {
+        output.push_back_move(Utf8::value_of(bytes.data().add(cursor), bytes.size(), cursor.p()));
     }
 }
 
-pub unsafe fn decode_utf16(bytes: *const vector<u8, allocator<u8>>, output: *mut vector<u32, allocator<u32>>) {
-    let utf8_data = vector_of_2::<_, ConstVector<u8>, _>(bytes);
+pub unsafe fn decode_utf16(bytes: Ptr<vector<u8, allocator<u8>>>, output: Ptr<vector<u32, allocator<u32>>>) {
+    let utf8_data = vector_of_vector_2(bytes);
     rt::local!(decoder = Utf8Decoder::construct(utf8_data));
-    rt::scoped!(vector<u16, allocator<u16>>, utf16 = vector::<u16, allocator<u16>>::with_n((*decoder).base.utf16_length() as usize));
-    Utf8DecoderBase::decode_u16::<
-        { Utf8DfaDecoder::ACCEPT },
-        Utf8DfaDecoder,
-        { DecoderTraitsUtf8Decoder::ALLOW_INCOMPLETE_SEQUENCES },
-    >(decoder as *mut Utf8DecoderBase<Utf8Decoder>, vector::data_mut(&raw mut utf16), utf8_data);
+    rt::scoped!(vector<u16, allocator<u16>>, utf16 = vector::<u16, allocator<u16>>::with_n(decoder.utf16_length() as usize));
+    decoder.decode_u16::<{ Utf8DfaDecoder::ACCEPT }, Utf8DfaDecoder, { DecoderTraitsUtf8Decoder::ALLOW_INCOMPLETE_SEQUENCES }>(utf16.data_mut(), utf8_data);
     // Decode back into code points
     let mut i: usize = 0;
-    while i < vector::size(&raw const utf16) {
-        let b = *vector::index_mut(&raw mut utf16, i);
+    while i < utf16.size() {
+        let b = *utf16.index_mut(i);
         if Utf16::is_lead_surrogate(b as i32) {
             i += 1;
-            vector::<u32, allocator<u32>>::push_back_u32(
-                output,
-                Utf16::combine_surrogate_pair(b as u32, *vector::index_mut(&raw mut utf16, i) as u32) as u32,
-            );
+            output.push_back_move(Utf16::combine_surrogate_pair(b as u32, *utf16.index_mut(i) as u32) as u32);
         } else {
-            vector::<u32, allocator<u32>>::push_back_u32(output, b as u32);
+            output.push_back_move(b as u32);
         }
         i = i.wrapping_add(1);
     }
 }
 
-pub unsafe fn decode_incrementally(bytes: *const vector<u8, allocator<u8>>, output: *mut vector<u32, allocator<u32>>) {
+pub unsafe fn decode_incrementally(bytes: Ptr<vector<u8, allocator<u8>>>, output: Ptr<vector<u32, allocator<u32>>>) {
     let mut buffer: u32 = 0;
     let mut state = Utf8DfaDecoder::ACCEPT;
-    let mut cursor = vector::data(bytes);
-    let end = vector::data(bytes).add(vector::size(bytes));
+    let mut cursor = bytes.data();
+    let end = bytes.data().add(bytes.size());
     while cursor < end {
-        let result = Utf8::value_of_incremental(&raw mut cursor, &raw mut state, &raw mut buffer);
+        let result = Utf8::value_of_incremental(cursor.p(), state.p(), buffer.p());
         if result != Utf8::INCOMPLETE {
-            vector::<u32, allocator<u32>>::push_back_copy_u32(output, result);
+            output.push_back_copy(result);
         }
     }
-    let result = Utf8::value_of_incremental_finish(&raw mut state);
+    let result = Utf8::value_of_incremental_finish(state.p());
     if result != Utf8::BUFFER_EMPTY {
-        vector::<u32, allocator<u32>>::push_back_copy_u32(output, result);
+        output.push_back_copy(result);
     }
 }
 
@@ -85,8 +80,10 @@ pub struct UnicodeTestUtf16BufferReuseTest {
     pub base: Test,
 }
 
+rt::derives!(UnicodeTestUtf16BufferReuseTest, base: Test);
+
 impl UnicodeTestUtf16BufferReuseTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Not enough continuation bytes before string ends.
         rt::local!(data, [UnicodeTestUtf16BufferReuseTestTestBodyTestCase; 7]);
         {
@@ -96,61 +93,61 @@ impl UnicodeTestUtf16BufferReuseTest {
             let mut t_6 = rt::room!([u32; 1]);
             let mut t_8 = rt::room!([u32; 1]);
             let mut t_10 = rt::room!([u32; 1]);
-            let t_12: [u8; 1] = [0];
-            *(data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase) =
+            let mut t_12: [u8; 1] = [0];
+            *data.cast::<UnicodeTestUtf16BufferReuseTestTestBodyTestCase>().m() =
                 UnicodeTestUtf16BufferReuseTestTestBodyTestCase {
-                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_12)),
+                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_12.p().raw())),
                     unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                         t = [0];
-                        &raw const t
+                        t.p().raw()
                     })),
                 };
-            let t_3: [u8; 2] = [0xC2, 0x80];
-            *(data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase).add(1) =
+            let mut t_3: [u8; 2] = [0xC2, 0x80];
+            *data.cast::<UnicodeTestUtf16BufferReuseTestTestBodyTestCase>().add(1).m() =
                 UnicodeTestUtf16BufferReuseTestTestBodyTestCase {
-                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_3)),
+                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_3.p().raw())),
                     unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                         t_2 = [0x80];
-                        &raw const t_2
+                        t_2.p().raw()
                     })),
                 };
-            let t_5: [u8; 3] = [0xE0, 0xA0, 0x80];
-            *(data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase).add(2) =
+            let mut t_5: [u8; 3] = [0xE0, 0xA0, 0x80];
+            *data.cast::<UnicodeTestUtf16BufferReuseTestTestBodyTestCase>().add(2).m() =
                 UnicodeTestUtf16BufferReuseTestTestBodyTestCase {
-                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_5)),
+                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_5.p().raw())),
                     unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                         t_4 = [0x800];
-                        &raw const t_4
+                        t_4.p().raw()
                     })),
                 };
-            let t_7: [u8; 4] = [0xF0, 0x90, 0x80, 0x80];
-            *(data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase).add(3) =
+            let mut t_7: [u8; 4] = [0xF0, 0x90, 0x80, 0x80];
+            *data.cast::<UnicodeTestUtf16BufferReuseTestTestBodyTestCase>().add(3).m() =
                 UnicodeTestUtf16BufferReuseTestTestBodyTestCase {
-                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_7)),
+                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_7.p().raw())),
                     unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                         t_6 = [0x10000];
-                        &raw const t_6
+                        t_6.p().raw()
                     })),
                 };
-            let t_9: [u8; 3] = [0xE0, 0xA0, 0x80];
-            *(data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase).add(4) =
+            let mut t_9: [u8; 3] = [0xE0, 0xA0, 0x80];
+            *data.cast::<UnicodeTestUtf16BufferReuseTestTestBodyTestCase>().add(4).m() =
                 UnicodeTestUtf16BufferReuseTestTestBodyTestCase {
-                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_9)),
+                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_9.p().raw())),
                     unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                         t_8 = [0x800];
-                        &raw const t_8
+                        t_8.p().raw()
                     })),
                 };
-            let t_11: [u8; 2] = [0xC2, 0x80];
-            *(data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase).add(5) =
+            let mut t_11: [u8; 2] = [0xC2, 0x80];
+            *data.cast::<UnicodeTestUtf16BufferReuseTestTestBodyTestCase>().add(5).m() =
                 UnicodeTestUtf16BufferReuseTestTestBodyTestCase {
-                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_11)),
+                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_11.p().raw())),
                     unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                         t_10 = [0x80];
-                        &raw const t_10
+                        t_10.p().raw()
                     })),
                 };
-            *(data as *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase).add(6) =
+            *data.cast::<UnicodeTestUtf16BufferReuseTestTestBodyTestCase>().add(6).m() =
                 UnicodeTestUtf16BufferReuseTestTestBodyTestCase {
                     bytes: vector::from_initializer_list(initializer_list::<u8>::of(&[0])),
                     unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of(&[0])),
@@ -163,22 +160,22 @@ impl UnicodeTestUtf16BufferReuseTest {
                 test = UnicodeTestUtf16BufferReuseTestTestBodyTestCase::new_copy(at_1)
             );
             // For figuring out which test fails:
-            rt::fprintf(*stderr.p(), c"test: ".as_ptr(), rt::va!());
-            for b in rt::values(vector::begin_mut(&raw mut test.bytes).__i, vector::end_mut(&raw mut test.bytes).__i) {
-                rt::fprintf(*stderr.p(), c"%x ".as_ptr(), rt::va!(b as i32));
+            rt::fprintf(*stderr.p(), c"test: ".p(), rt::va!());
+            for b in rt::values(test.bytes.begin_mut().__i, test.bytes.end_mut().__i) {
+                rt::fprintf(*stderr.p(), c"%x ".p(), rt::va!(b as i32));
             }
-            rt::fprintf(*stderr.p(), c"\n".as_ptr(), rt::va!());
+            rt::fprintf(*stderr.p(), c"\n".p(), rt::va!());
             rt::scoped!(vector<u32, allocator<u32>>, output_utf16 = vector::<u32, allocator<u32>>::new());
-            decode_utf16(&raw const test.bytes, &raw mut output_utf16);
-            check_eq_3!(
-                vector::<u32, allocator<u32>>::size_u32(&raw const output_utf16),
-                vector::<u32, allocator<u32>>::size_u32(&raw const test.unicode_expected),
+            decode_utf16(test.bytes.p(), output_utf16.p());
+            check_eq!(
+                output_utf16.size(),
+                test.unicode_expected.size(),
                 c"output_utf16.size() == test.unicode_expected.size()"
             );
-            for i in 0..vector::<u32, allocator<u32>>::size_u32(&raw const output_utf16) {
-                check_eq_2!(
-                    *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut output_utf16, i),
-                    *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut test.unicode_expected, i),
+            for i in 0..output_utf16.size() {
+                check_eq!(
+                    *output_utf16.index_mut(i),
+                    *test.unicode_expected.index_mut(i),
                     c"output_utf16[i] == test.unicode_expected[i]"
                 );
             }
@@ -186,39 +183,45 @@ impl UnicodeTestUtf16BufferReuseTest {
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"UnicodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Utf16BufferReuse".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"UnicodeTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Utf16BufferReuse".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/strings/unicode-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    71,
                 ))
                 .0,
-                70,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(),
-                70,
+                c"../../test/unittests/strings/unicode-unittest.cc".p(),
+                71,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(),
-                70,
+                c"../../test/unittests/strings/unicode-unittest.cc".p(),
+                71,
             ),
-            UniquePtrUnicodeTestUtf16BufferReuseTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrUnicodeTestUtf16BufferReuseTest>(
                     TestFactoryImpl::<UnicodeTestUtf16BufferReuseTest>::new_unicode_test_utf16_buffer_reuse_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
@@ -233,36 +236,36 @@ pub struct UnicodeTestUtf16BufferReuseTestTestBodyTestCase {
 
 impl UnicodeTestUtf16BufferReuseTestTestBodyTestCase {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            bytes: vector::new_copy(&raw const (*other).bytes),
-            unicode_expected: vector::<u32, allocator<u32>>::new_copy_u32(&raw const (*other).unicode_expected),
+            bytes: vector::new_copy(other.bytes.p()),
+            unicode_expected: vector::new_copy(other.unicode_expected.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).unicode_expected);
-        vector::destroy(&raw mut (*this).bytes);
+    pub unsafe fn destroy(&self) {
+        self.unicode_expected.destroy();
+        self.bytes.destroy();
     }
 }
 
 impl rt::Destroy for UnicodeTestUtf16BufferReuseTestTestBodyTestCase {
     #[inline(always)]
     unsafe fn destroy(this: *mut UnicodeTestUtf16BufferReuseTestTestBodyTestCase) {
-        UnicodeTestUtf16BufferReuseTestTestBodyTestCase::destroy(this)
+        UnicodeTestUtf16BufferReuseTestTestBodyTestCase::destroy(&*this)
     }
 }
 
 impl UnicodeTestUtf16BufferReuseTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(UNICODE_TEST_UTF16_BUFFER_REUSE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(UNICODE_TEST_UTF16_BUFFER_REUSE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -282,15 +285,18 @@ pub static UNICODE_TEST_UTF16_BUFFER_REUSE_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: UnicodeTestUtf16BufferReuseTestVtable {
-        destroy: UnicodeTestUtf16BufferReuseTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            UnicodeTestUtf16BufferReuseTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: UnicodeTestUtf16BufferReuseTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -300,41 +306,44 @@ pub struct UnicodeTestSurrogateOverrunsBufferTest {
     pub base: Test,
 }
 
+rt::derives!(UnicodeTestSurrogateOverrunsBufferTest, base: Test);
+
 impl UnicodeTestSurrogateOverrunsBufferTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(vector<u32, allocator<u32>>, output_utf16 = vector::<u32, allocator<u32>>::new());
         // Not enough continuation bytes before string ends.
         decode_utf16(
-            &rt::scoped(vector::from_initializer_list(initializer_list::<u8>::of(&[0, 0xF0, 0x90, 0x80, 0x80, 0]))).0,
-            &raw mut output_utf16,
+            Ptr::to(
+                &mut rt::scoped(vector::from_initializer_list(initializer_list::<u8>::of(&[
+                    0, 0xF0, 0x90, 0x80, 0x80, 0,
+                ])))
+                .0,
+            ),
+            output_utf16.p(),
         );
-        let _cmp = cmp_eq_impl_i32_lhs(*vector::<u32, allocator<u32>>::index_mut_u32(&raw mut output_utf16, 0), 0);
-        rt::check!(_cmp, v8_fatal, c"output_utf16[0] == 0x00");
-        let _cmp =
-            cmp_eq_impl_i32_lhs(*vector::<u32, allocator<u32>>::index_mut_u32(&raw mut output_utf16, 1), 0x10000);
-        rt::check!(_cmp, v8_fatal, c"output_utf16[1] == 0x10000");
-        let _cmp = cmp_eq_impl_i32_lhs(*vector::<u32, allocator<u32>>::index_mut_u32(&raw mut output_utf16, 0), 0);
-        rt::check!(_cmp, v8_fatal, c"output_utf16[0] == 0x00");
+        check_eq_3!(*output_utf16.index_mut(0), 0, c"output_utf16[0] == 0x00");
+        check_eq_3!(*output_utf16.index_mut(1), 0x10000, c"output_utf16[1] == 0x10000");
+        check_eq_3!(*output_utf16.index_mut(0), 0, c"output_utf16[0] == 0x00");
     }
 }
 
-pub static UNICODE_TEST_SURROGATE_OVERRUNS_BUFFER_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static UNICODE_TEST_SURROGATE_OVERRUNS_BUFFER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_unicode_test_surrogate_overruns_buffer_test_test_info() {
-    *UNICODE_TEST_SURROGATE_OVERRUNS_BUFFER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"UnicodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SurrogateOverrunsBuffer".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 104)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(), 104), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(), 104), UniquePtrUnicodeTestSurrogateOverrunsBufferTest::release(&mut rt::scoped(make_unique::<_, UniquePtrUnicodeTestSurrogateOverrunsBufferTest>(TestFactoryImpl::<UnicodeTestSurrogateOverrunsBufferTest>::new_unicode_test_surrogate_overruns_buffer_test())).0) as *mut TestFactoryBase)
+    *UNICODE_TEST_SURROGATE_OVERRUNS_BUFFER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"UnicodeTest".p(), rt::zeroed!(allocator<i8>))).0), c"SurrogateOverrunsBuffer".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/strings/unicode-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 105)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/strings/unicode-unittest.cc".p(), 105), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/strings/unicode-unittest.cc".p(), 105), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrUnicodeTestSurrogateOverrunsBufferTest>(TestFactoryImpl::<UnicodeTestSurrogateOverrunsBufferTest>::new_unicode_test_surrogate_overruns_buffer_test())).0).release().cast())
     };
 }
 
 impl UnicodeTestSurrogateOverrunsBufferTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(UNICODE_TEST_SURROGATE_OVERRUNS_BUFFER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(UNICODE_TEST_SURROGATE_OVERRUNS_BUFFER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -354,15 +363,199 @@ pub static UNICODE_TEST_SURROGATE_OVERRUNS_BUFFER_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: UnicodeTestSurrogateOverrunsBufferTestVtable {
-        destroy: UnicodeTestSurrogateOverrunsBufferTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            UnicodeTestSurrogateOverrunsBufferTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: UnicodeTestSurrogateOverrunsBufferTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
+    },
+},));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnicodeTestEncodeUtf16LikeOneCharacterAtATimeTest {
+    pub base: Test,
+}
+
+rt::derives!(UnicodeTestEncodeUtf16LikeOneCharacterAtATimeTest, base: Test);
+
+impl UnicodeTestEncodeUtf16LikeOneCharacterAtATimeTest {
+    pub unsafe fn test_body(&self) {
+        // Long strings are encoded with simdutf, as far as they fit for sure and up
+        // to the first unpaired surrogate. This must not make a difference.
+        rt::local!(rng = RandomNumberGenerator::construct_with_seed(1));
+        // The kinds of characters: ASCII, two bytes, three bytes, pairs of
+        // surrogates, single surrogates.
+        let mut kinds: i32 = 1;
+        while kinds <= 5 {
+            {
+                rt::local!(t, [i32; 8]);
+                *t.cast::<i32>().m() = 0;
+                *t.cast::<i32>().add(1).m() = 1;
+                *t.cast::<i32>().add(2).m() = 31;
+                *t.cast::<i32>().add(3).m() = 32;
+                *t.cast::<i32>().add(4).m() = 33;
+                *t.cast::<i32>().add(5).m() = 48;
+                *t.cast::<i32>().add(6).m() = 97;
+                *t.cast::<i32>().add(7).m() = 200;
+                let range = initializer_list::<i32>::of(t.raw());
+                for at_1 in rt::each(range.begin(), range.end()) {
+                    let length = *at_1 as usize;
+                    rt::scoped!(vector<u16, allocator<u16>>, string = vector::<u16, allocator<u16>>::new());
+                    while string.size() < length {
+                        match rng.next_int_with_max(kinds) {
+                            0 => {
+                                string.push_back_move(rng.next_int_with_max(0x80) as u16);
+                            }
+                            1 => {
+                                string.push_back_move(0x80i32.wrapping_add(rng.next_int_with_max(0x780)) as u16);
+                            }
+                            2 => {
+                                string.push_back_move(0x800i32.wrapping_add(rng.next_int_with_max(0xD000)) as u16);
+                            }
+                            3 => {
+                                string.push_back_move(0xD800i32.wrapping_add(rng.next_int_with_max(0x400)) as u16);
+                                string.push_back_move(0xDC00i32.wrapping_add(rng.next_int_with_max(0x400)) as u16);
+                            }
+                            4 => {
+                                // Few, so that most strings have some valid characters before.
+                                if rng.next_int_with_max(20) == 0 {
+                                    string.push_back_move(0xD800i32.wrapping_add(rng.next_int_with_max(0x800)) as u16);
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
+                    let mut capacity: usize = 1;
+                    while capacity <= 3usize.wrapping_mul(length).wrapping_add(2) {
+                        {
+                            let write_null = rng.next_bool();
+                            let replace_invalid = rng.next_bool();
+                            rt::scoped!(vector<i8, allocator<i8>>, expected = vector::<i8, allocator<i8>>::new());
+                            let mut read: usize = 0;
+                            while read < string.size() {
+                                let mut character = *string.index_mut(read) as u32;
+                                let mut units: usize = 1;
+                                if read + 1 < string.size()
+                                    && Utf16::is_surrogate_pair(
+                                        *string.index_mut(read) as i32,
+                                        *string.index_mut(read + 1) as i32,
+                                    )
+                                {
+                                    character = Utf16::combine_surrogate_pair(
+                                        *string.index_mut(read) as u32,
+                                        *string.index_mut(read + 1) as u32,
+                                    ) as u32;
+                                    units = 2;
+                                }
+                                let mut bytes = rt::room!([i8; Utf8::MAX_ENCODED_SIZE as usize]);
+                                let size = Utf8::encode(
+                                    bytes.p().cast(),
+                                    character,
+                                    Utf16::NO_PREVIOUS_CHARACTER,
+                                    replace_invalid,
+                                ) as usize;
+                                if expected.size().wrapping_add(size) > capacity.wrapping_sub(write_null as usize) {
+                                    break;
+                                }
+                                expected.insert_copy_with_last_ptr(
+                                    __wrap_iter::from_ptr(expected.end_mut()),
+                                    bytes.p().cast(),
+                                    bytes.p().cast::<i8>().add(size),
+                                );
+                                read = read.wrapping_add(units);
+                            }
+                            if write_null {
+                                expected.push_back_move(0);
+                            }
+                            let untouched: i8 = 0x55;
+                            rt::scoped!(vector<i8, allocator<i8>>, buffer = vector::with_n_and_value_2(capacity.wrapping_add(64), untouched.p()));
+                            let result = Utf8::encode_vector_u16(
+                                vector_of(string.p()).to_vector(),
+                                buffer.data_mut(),
+                                capacity,
+                                write_null,
+                                replace_invalid,
+                            );
+                            check_eq!(
+                                expected.size(),
+                                result.bytes_written,
+                                c"expected.size() == result.bytes_written"
+                            );
+                            check_eq!(read, result.characters_processed, c"read == result.characters_processed");
+                            check!(
+                                equal_wrap_iter(expected.begin_mut(), expected.end_mut(), buffer.begin_mut()),
+                                c"std::equal(expected.begin(), expected.end(), buffer.begin())"
+                            );
+                            for i in capacity..buffer.size() {
+                                check_eq!(untouched, *buffer.index_mut(i), c"kUntouched == buffer[i]");
+                            }
+                        }
+                        capacity = capacity.wrapping_add(1);
+                    }
+                }
+            }
+            kinds += 1;
+        }
+    }
+}
+
+pub static UNICODE_TEST_ENCODE_UTF16_LIKE_ONE_CHARACTER_AT_A_TIME_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_unicode_test_encode_utf16_like_one_character_at_a_time_test_test_info() {
+    *UNICODE_TEST_ENCODE_UTF16_LIKE_ONE_CHARACTER_AT_A_TIME_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"UnicodeTest".p(), rt::zeroed!(allocator<i8>))).0), c"EncodeUtf16LikeOneCharacterAtATime".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/strings/unicode-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 114)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/strings/unicode-unittest.cc".p(), 114), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/strings/unicode-unittest.cc".p(), 114), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrUnicodeTestEncodeUtf16LikeOneCharacterAtATimeTest>(TestFactoryImpl::<UnicodeTestEncodeUtf16LikeOneCharacterAtATimeTest>::new_unicode_test_encode_utf16_like_one_character_at_a_time_test())).0).release().cast())
+    };
+}
+
+impl UnicodeTestEncodeUtf16LikeOneCharacterAtATimeTest {
+    #[inline]
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(UNICODE_TEST_ENCODE_UTF16_LIKE_ONE_CHARACTER_AT_A_TIME_TEST_VTABLE));
+    }
+
+    #[inline]
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnicodeTestEncodeUtf16LikeOneCharacterAtATimeTestVtable {
+    pub destroy: unsafe fn(*mut UnicodeTestEncodeUtf16LikeOneCharacterAtATimeTest),
+    pub delete: unsafe fn(*mut UnicodeTestEncodeUtf16LikeOneCharacterAtATimeTest),
+    pub set_up: unsafe fn(*mut UnicodeTestEncodeUtf16LikeOneCharacterAtATimeTest),
+    pub tear_down: unsafe fn(*mut UnicodeTestEncodeUtf16LikeOneCharacterAtATimeTest),
+    pub test_body: unsafe fn(*mut UnicodeTestEncodeUtf16LikeOneCharacterAtATimeTest),
+    pub setup: unsafe fn(*mut UnicodeTestEncodeUtf16LikeOneCharacterAtATimeTest) -> *mut TestSetupShouldBeSpelledSetUp,
+}
+
+pub static UNICODE_TEST_ENCODE_UTF16_LIKE_ONE_CHARACTER_AT_A_TIME_TEST_VTABLE: rt::Const<(
+    rt::VTable<UnicodeTestEncodeUtf16LikeOneCharacterAtATimeTestVtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: ptr::null(),
+    slots: UnicodeTestEncodeUtf16LikeOneCharacterAtATimeTestVtable {
+        destroy: |p0| unsafe { (*p0).destroy() },
+        delete: |p0| unsafe {
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+        },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -372,8 +565,10 @@ pub struct UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest {
     pub base: Test,
 }
 
+rt::derives!(UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest, base: Test);
+
 impl UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Unfortunately, V8 has two UTF-8 decoders. This test checks that they
         // produce the same result. This test was inspired by
         // https://www.cl.cam.ac.uk/~mgk25/ucs/examples/UTF-8-test.txt .
@@ -594,249 +789,301 @@ impl UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest {
             let mut t_256 = rt::room!([u32; 1]);
             let mut t_258 = rt::room!([u32; 1]);
             let mut t_260 = rt::room!([u32; 32]);
-            let t_262: [u8; 11] = [0xCE, 0xBA, 0xE1, 0xBD, 0xB9, 0xCF, 0x83, 0xCE, 0xBC, 0xCE, 0xB5];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase) =
+            let mut t_262: [u8; 11] = [0xCE, 0xBA, 0xE1, 0xBD, 0xB9, 0xCF, 0x83, 0xCE, 0xBC, 0xCE, 0xB5];
+            *data.cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>().m() =
                 UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_262)),
+                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_262.p().raw())),
                     unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                         t = [0x3BA, 0x1F79, 0x3C3, 0x3BC, 0x3B5];
-                        &raw const t
+                        t.p().raw()
                     })),
                 };
-            let t_3: [u8; 1] = [0];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase).add(1) =
-                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_3)),
-                    unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
-                        t_2 = [0];
-                        &raw const t_2
-                    })),
-                };
-            let t_5: [u8; 2] = [0xC2, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase).add(2) =
-                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_5)),
-                    unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
-                        t_4 = [0x80];
-                        &raw const t_4
-                    })),
-                };
-            let t_7: [u8; 3] = [0xE0, 0xA0, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase).add(3) =
-                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_7)),
-                    unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
-                        t_6 = [0x800];
-                        &raw const t_6
-                    })),
-                };
-            let t_9: [u8; 4] = [0xF0, 0x90, 0x80, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase).add(4) =
-                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_9)),
-                    unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
-                        t_8 = [0x10000];
-                        &raw const t_8
-                    })),
-                };
-            let t_11: [u8; 5] = [0xF8, 0x88, 0x80, 0x80, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase).add(5) =
-                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_11)),
-                    unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
-                        t_10 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                        &raw const t_10
-                    })),
-                };
-            let t_13: [u8; 6] = [0xFC, 0x84, 0x80, 0x80, 0x80, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase).add(6) =
-                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_13)),
-                    unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
-                        t_12 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                        &raw const t_12
-                    })),
-                };
-            let t_15: [u8; 1] = [0x7F];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase).add(7) =
-                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_15)),
-                    unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
-                        t_14 = [0x7F];
-                        &raw const t_14
-                    })),
-                };
-            let t_17: [u8; 2] = [0xDF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase).add(8) =
-                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_17)),
-                    unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
-                        t_16 = [0x7FF];
-                        &raw const t_16
-                    })),
-                };
-            let t_19: [u8; 3] = [0xEF, 0xBF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase).add(9) =
-                UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                    bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_19)),
-                    unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
-                        t_18 = [0xFFFF];
-                        &raw const t_18
-                    })),
-                };
-            let t_21: [u8; 4] = [0xF7, 0xBF, 0xBF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(10) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_21)),
+            let mut t_3: [u8; 1] = [0];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(1)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_3.p().raw())),
+                unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
+                    t_2 = [0];
+                    t_2.p().raw()
+                })),
+            };
+            let mut t_5: [u8; 2] = [0xC2, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(2)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_5.p().raw())),
+                unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
+                    t_4 = [0x80];
+                    t_4.p().raw()
+                })),
+            };
+            let mut t_7: [u8; 3] = [0xE0, 0xA0, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(3)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_7.p().raw())),
+                unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
+                    t_6 = [0x800];
+                    t_6.p().raw()
+                })),
+            };
+            let mut t_9: [u8; 4] = [0xF0, 0x90, 0x80, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(4)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_9.p().raw())),
+                unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
+                    t_8 = [0x10000];
+                    t_8.p().raw()
+                })),
+            };
+            let mut t_11: [u8; 5] = [0xF8, 0x88, 0x80, 0x80, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(5)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_11.p().raw())),
+                unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
+                    t_10 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    t_10.p().raw()
+                })),
+            };
+            let mut t_13: [u8; 6] = [0xFC, 0x84, 0x80, 0x80, 0x80, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(6)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_13.p().raw())),
+                unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
+                    t_12 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
+                    t_12.p().raw()
+                })),
+            };
+            let mut t_15: [u8; 1] = [0x7F];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(7)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_15.p().raw())),
+                unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
+                    t_14 = [0x7F];
+                    t_14.p().raw()
+                })),
+            };
+            let mut t_17: [u8; 2] = [0xDF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(8)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_17.p().raw())),
+                unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
+                    t_16 = [0x7FF];
+                    t_16.p().raw()
+                })),
+            };
+            let mut t_19: [u8; 3] = [0xEF, 0xBF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(9)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_19.p().raw())),
+                unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
+                    t_18 = [0xFFFF];
+                    t_18.p().raw()
+                })),
+            };
+            let mut t_21: [u8; 4] = [0xF7, 0xBF, 0xBF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(10)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_21.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_20 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_20
+                    t_20.p().raw()
                 })),
             };
-            let t_23: [u8; 5] = [0xFB, 0xBF, 0xBF, 0xBF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(11) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_23)),
+            let mut t_23: [u8; 5] = [0xFB, 0xBF, 0xBF, 0xBF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(11)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_23.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_22 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_22
+                    t_22.p().raw()
                 })),
             };
-            let t_25: [u8; 6] = [0xFD, 0xBF, 0xBF, 0xBF, 0xBF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(12) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_25)),
+            let mut t_25: [u8; 6] = [0xFD, 0xBF, 0xBF, 0xBF, 0xBF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(12)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_25.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_24 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_24
+                    t_24.p().raw()
                 })),
             };
-            let t_27: [u8; 3] = [0xED, 0x9F, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(13) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_27)),
+            let mut t_27: [u8; 3] = [0xED, 0x9F, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(13)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_27.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_26 = [0xD7FF];
-                    &raw const t_26
+                    t_26.p().raw()
                 })),
             };
-            let t_29: [u8; 3] = [0xEE, 0x80, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(14) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_29)),
+            let mut t_29: [u8; 3] = [0xEE, 0x80, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(14)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_29.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_28 = [0xE000];
-                    &raw const t_28
+                    t_28.p().raw()
                 })),
             };
-            let t_31: [u8; 3] = [0xEF, 0xBF, 0xBD];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(15) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_31)),
+            let mut t_31: [u8; 3] = [0xEF, 0xBF, 0xBD];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(15)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_31.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_30 = [0xFFFD];
-                    &raw const t_30
+                    t_30.p().raw()
                 })),
             };
-            let t_33: [u8; 4] = [0xF4, 0x8F, 0xBF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(16) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_33)),
+            let mut t_33: [u8; 4] = [0xF4, 0x8F, 0xBF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(16)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_33.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_32 = [0x10FFFF];
-                    &raw const t_32
+                    t_32.p().raw()
                 })),
             };
-            let t_35: [u8; 4] = [0xF4, 0x90, 0x80, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(17) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_35)),
+            let mut t_35: [u8; 4] = [0xF4, 0x90, 0x80, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(17)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_35.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_34 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_34
+                    t_34.p().raw()
                 })),
             };
-            let t_37: [u8; 1] = [0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(18) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_37)),
+            let mut t_37: [u8; 1] = [0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(18)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_37.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_36 = [0xFFFD];
-                    &raw const t_36
+                    t_36.p().raw()
                 })),
             };
-            let t_39: [u8; 1] = [0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(19) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_39)),
+            let mut t_39: [u8; 1] = [0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(19)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_39.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_38 = [0xFFFD];
-                    &raw const t_38
+                    t_38.p().raw()
                 })),
             };
-            let t_41: [u8; 2] = [0x80, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(20) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_41)),
+            let mut t_41: [u8; 2] = [0x80, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(20)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_41.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_40 = [0xFFFD, 0xFFFD];
-                    &raw const t_40
+                    t_40.p().raw()
                 })),
             };
-            let t_43: [u8; 3] = [0x80, 0xBF, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(21) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_43)),
+            let mut t_43: [u8; 3] = [0x80, 0xBF, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(21)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_43.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_42 = [0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_42
+                    t_42.p().raw()
                 })),
             };
-            let t_45: [u8; 4] = [0x80, 0xBF, 0x80, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(22) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_45)),
+            let mut t_45: [u8; 4] = [0x80, 0xBF, 0x80, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(22)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_45.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_44 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_44
+                    t_44.p().raw()
                 })),
             };
-            let t_47: [u8; 5] = [0x80, 0xBF, 0x80, 0xBF, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(23) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_47)),
+            let mut t_47: [u8; 5] = [0x80, 0xBF, 0x80, 0xBF, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(23)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_47.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_46 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_46
+                    t_46.p().raw()
                 })),
             };
-            let t_49: [u8; 6] = [0x80, 0xBF, 0x80, 0xBF, 0x80, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(24) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_49)),
+            let mut t_49: [u8; 6] = [0x80, 0xBF, 0x80, 0xBF, 0x80, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(24)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_49.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_48 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_48
+                    t_48.p().raw()
                 })),
             };
-            let t_51: [u8; 7] = [0x80, 0xBF, 0x80, 0xBF, 0x80, 0xBF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(25) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_51)),
+            let mut t_51: [u8; 7] = [0x80, 0xBF, 0x80, 0xBF, 0x80, 0xBF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(25)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_51.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_50 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_50
+                    t_50.p().raw()
                 })),
             };
-            let t_53: [u8; 64] = [
+            let mut t_53: [u8; 64] = [
                 0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89, 0x8A, 0x8B, 0x8C, 0x8D, 0x8E, 0x8F, 0x90,
                 0x91, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9A, 0x9B, 0x9C, 0x9D, 0x9E, 0x9F, 0xA0, 0xA1,
                 0xA2, 0xA3, 0xA4, 0xA5, 0xA6, 0xA7, 0xA8, 0xA9, 0xAA, 0xAB, 0xAC, 0xAD, 0xAE, 0xAF, 0xB0, 0xB1, 0xB2,
                 0xB3, 0xB4, 0xB5, 0xB6, 0xB7, 0xB8, 0xB9, 0xBA, 0xBB, 0xBC, 0xBD, 0xBE, 0xBF,
             ];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(26) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_53)),
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(26)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_53.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_52 = [
                         0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
@@ -846,10 +1093,10 @@ impl UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest {
                         0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
                         0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
                     ];
-                    &raw const t_52
+                    t_52.p().raw()
                 })),
             };
-            let t_55: [u8; 128] = [
+            let mut t_55: [u8; 128] = [
                 0xD0, 0x80, 0xD0, 0x81, 0xD0, 0x82, 0xD0, 0x83, 0xD0, 0x84, 0xD0, 0x85, 0xD0, 0x86, 0xD0, 0x87, 0xD0,
                 0x88, 0xD0, 0x89, 0xD0, 0x8A, 0xD0, 0x8B, 0xD0, 0x8C, 0xD0, 0x8D, 0xD0, 0x8E, 0xD0, 0x8F, 0xD0, 0x90,
                 0xD0, 0x91, 0xD0, 0x92, 0xD0, 0x93, 0xD0, 0x94, 0xD0, 0x95, 0xD0, 0x96, 0xD0, 0x97, 0xD0, 0x98, 0xD0,
@@ -859,9 +1106,11 @@ impl UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest {
                 0xD0, 0xB3, 0xD0, 0xB4, 0xD0, 0xB5, 0xD0, 0xB6, 0xD0, 0xB7, 0xD0, 0xB8, 0xD0, 0xB9, 0xD0, 0xBA, 0xD0,
                 0xBB, 0xD0, 0xBC, 0xD0, 0xBD, 0xD0, 0xBE, 0xD0, 0xBF,
             ];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(27) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_55)),
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(27)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_55.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_54 = [
                         0x400, 0x401, 0x402, 0x403, 0x404, 0x405, 0x406, 0x407, 0x408, 0x409, 0x40A, 0x40B, 0x40C,
@@ -870,18 +1119,20 @@ impl UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest {
                         0x427, 0x428, 0x429, 0x42A, 0x42B, 0x42C, 0x42D, 0x42E, 0x42F, 0x430, 0x431, 0x432, 0x433,
                         0x434, 0x435, 0x436, 0x437, 0x438, 0x439, 0x43A, 0x43B, 0x43C, 0x43D, 0x43E, 0x43F,
                     ];
-                    &raw const t_54
+                    t_54.p().raw()
                 })),
             };
-            let t_57: [u8; 64] = [
+            let mut t_57: [u8; 64] = [
                 0xC0, 0x20, 0xC1, 0x20, 0xC2, 0x20, 0xC3, 0x20, 0xC4, 0x20, 0xC5, 0x20, 0xC6, 0x20, 0xC7, 0x20, 0xC8,
                 0x20, 0xC9, 0x20, 0xCA, 0x20, 0xCB, 0x20, 0xCC, 0x20, 0xCD, 0x20, 0xCE, 0x20, 0xCF, 0x20, 0xD0, 0x20,
                 0xD1, 0x20, 0xD2, 0x20, 0xD3, 0x20, 0xD4, 0x20, 0xD5, 0x20, 0xD6, 0x20, 0xD7, 0x20, 0xD8, 0x20, 0xD9,
                 0x20, 0xDA, 0x20, 0xDB, 0x20, 0xDC, 0x20, 0xDD, 0x20, 0xDE, 0x20, 0xDF, 0x20,
             ];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(28) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_57)),
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(28)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_57.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_56 = [
                         0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD,
@@ -890,938 +1141,1140 @@ impl UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest {
                         0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20,
                         0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20,
                     ];
-                    &raw const t_56
+                    t_56.p().raw()
                 })),
             };
-            let t_59: [u8; 32] = [
+            let mut t_59: [u8; 32] = [
                 0xE0, 0x20, 0xE1, 0x20, 0xE2, 0x20, 0xE3, 0x20, 0xE4, 0x20, 0xE5, 0x20, 0xE6, 0x20, 0xE7, 0x20, 0xE8,
                 0x20, 0xE9, 0x20, 0xEA, 0x20, 0xEB, 0x20, 0xEC, 0x20, 0xED, 0x20, 0xEE, 0x20, 0xEF, 0x20,
             ];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(29) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_59)),
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(29)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_59.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_58 = [
                         0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD,
                         0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20,
                         0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20,
                     ];
-                    &raw const t_58
+                    t_58.p().raw()
                 })),
             };
-            let t_61: [u8; 16] =
+            let mut t_61: [u8; 16] =
                 [0xF0, 0x20, 0xF1, 0x20, 0xF2, 0x20, 0xF3, 0x20, 0xF4, 0x20, 0xF5, 0x20, 0xF6, 0x20, 0xF7, 0x20];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(30) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_61)),
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(30)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_61.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_60 = [
                         0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD,
                         0x20, 0xFFFD, 0x20,
                     ];
-                    &raw const t_60
+                    t_60.p().raw()
                 })),
             };
-            let t_63: [u8; 8] = [0xF8, 0x20, 0xF9, 0x20, 0xFA, 0x20, 0xFB, 0x20];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(31) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_63)),
+            let mut t_63: [u8; 8] = [0xF8, 0x20, 0xF9, 0x20, 0xFA, 0x20, 0xFB, 0x20];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(31)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_63.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_62 = [0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20, 0xFFFD, 0x20];
-                    &raw const t_62
+                    t_62.p().raw()
                 })),
             };
-            let t_65: [u8; 4] = [0xFC, 0x20, 0xFD, 0x20];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(32) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_65)),
+            let mut t_65: [u8; 4] = [0xFC, 0x20, 0xFD, 0x20];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(32)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_65.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_64 = [0xFFFD, 0x20, 0xFFFD, 0x20];
-                    &raw const t_64
+                    t_64.p().raw()
                 })),
             };
-            let t_67: [u8; 1] = [0xC0];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(33) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_67)),
+            let mut t_67: [u8; 1] = [0xC0];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(33)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_67.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_66 = [0xFFFD];
-                    &raw const t_66
+                    t_66.p().raw()
                 })),
             };
-            let t_69: [u8; 1] = [0xDF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(34) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_69)),
+            let mut t_69: [u8; 1] = [0xDF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(34)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_69.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_68 = [0xFFFD];
-                    &raw const t_68
+                    t_68.p().raw()
                 })),
             };
-            let t_71: [u8; 2] = [0xE8, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(35) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_71)),
+            let mut t_71: [u8; 2] = [0xE8, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(35)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_71.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_70 = [0xFFFD];
-                    &raw const t_70
+                    t_70.p().raw()
                 })),
             };
-            let t_73: [u8; 2] = [0xE0, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(36) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_73)),
+            let mut t_73: [u8; 2] = [0xE0, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(36)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_73.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_72 = [0xFFFD];
-                    &raw const t_72
+                    t_72.p().raw()
                 })),
             };
-            let t_75: [u8; 2] = [0xEF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(37) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_75)),
+            let mut t_75: [u8; 2] = [0xEF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(37)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_75.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_74 = [0xFFFD];
-                    &raw const t_74
+                    t_74.p().raw()
                 })),
             };
-            let t_77: [u8; 2] = [0xE0, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(38) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_77)),
+            let mut t_77: [u8; 2] = [0xE0, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(38)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_77.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_76 = [0xFFFD, 0xFFFD];
-                    &raw const t_76
+                    t_76.p().raw()
                 })),
             };
-            let t_79: [u8; 3] = [0xF1, 0x80, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(39) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_79)),
+            let mut t_79: [u8; 3] = [0xF1, 0x80, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(39)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_79.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_78 = [0xFFFD];
-                    &raw const t_78
+                    t_78.p().raw()
                 })),
             };
-            let t_81: [u8; 3] = [0xF4, 0x8F, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(40) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_81)),
+            let mut t_81: [u8; 3] = [0xF4, 0x8F, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(40)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_81.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_80 = [0xFFFD];
-                    &raw const t_80
+                    t_80.p().raw()
                 })),
             };
-            let t_83: [u8; 3] = [0xF0, 0x80, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(41) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_83)),
+            let mut t_83: [u8; 3] = [0xF0, 0x80, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(41)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_83.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_82 = [0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_82
+                    t_82.p().raw()
                 })),
             };
-            let t_85: [u8; 4] = [0xF8, 0x80, 0x80, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(42) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_85)),
+            let mut t_85: [u8; 4] = [0xF8, 0x80, 0x80, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(42)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_85.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_84 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_84
+                    t_84.p().raw()
                 })),
             };
-            let t_87: [u8; 4] = [0xFB, 0xBF, 0xBF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(43) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_87)),
+            let mut t_87: [u8; 4] = [0xFB, 0xBF, 0xBF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(43)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_87.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_86 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_86
+                    t_86.p().raw()
                 })),
             };
-            let t_89: [u8; 5] = [0xFC, 0x80, 0x80, 0x80, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(44) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_89)),
+            let mut t_89: [u8; 5] = [0xFC, 0x80, 0x80, 0x80, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(44)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_89.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_88 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_88
+                    t_88.p().raw()
                 })),
             };
-            let t_91: [u8; 5] = [0xFD, 0xBF, 0xBF, 0xBF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(45) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_91)),
+            let mut t_91: [u8; 5] = [0xFD, 0xBF, 0xBF, 0xBF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(45)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_91.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_90 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_90
+                    t_90.p().raw()
                 })),
             };
-            let t_93: [u8; 37] = [
+            let mut t_93: [u8; 37] = [
                 0xC0, 0xDF, 0xE8, 0x80, 0xE0, 0xBF, 0xEF, 0xBF, 0xE0, 0x80, 0xF1, 0x80, 0x80, 0xF4, 0x8F, 0xBF, 0xF0,
                 0x80, 0x80, 0xF8, 0x80, 0x80, 0x80, 0xFB, 0xBF, 0xBF, 0xBF, 0xFC, 0x80, 0x80, 0x80, 0x80, 0xFD, 0xBF,
                 0xBF, 0xBF, 0xBF,
             ];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(46) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_93)),
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(46)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_93.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_92 = [
                         0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
                         0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
                         0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD,
                     ];
-                    &raw const t_92
+                    t_92.p().raw()
                 })),
             };
-            let t_95: [u8; 2] = [0xC0, 0x20];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(47) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_95)),
+            let mut t_95: [u8; 2] = [0xC0, 0x20];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(47)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_95.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_94 = [0xFFFD, 0x20];
-                    &raw const t_94
+                    t_94.p().raw()
                 })),
             };
-            let t_97: [u8; 2] = [0xDF, 0x20];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(48) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_97)),
+            let mut t_97: [u8; 2] = [0xDF, 0x20];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(48)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_97.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_96 = [0xFFFD, 0x20];
-                    &raw const t_96
+                    t_96.p().raw()
                 })),
             };
-            let t_99: [u8; 3] = [0xE8, 0x80, 0x20];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(49) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_99)),
+            let mut t_99: [u8; 3] = [0xE8, 0x80, 0x20];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(49)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_99.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_98 = [0xFFFD, 0x20];
-                    &raw const t_98
+                    t_98.p().raw()
                 })),
             };
-            let t_101: [u8; 3] = [0xE0, 0xBF, 0x20];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(50) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_101)),
+            let mut t_101: [u8; 3] = [0xE0, 0xBF, 0x20];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(50)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_101.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_100 = [0xFFFD, 0x20];
-                    &raw const t_100
+                    t_100.p().raw()
                 })),
             };
-            let t_103: [u8; 3] = [0xEF, 0xBF, 0x20];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(51) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_103)),
+            let mut t_103: [u8; 3] = [0xEF, 0xBF, 0x20];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(51)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_103.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_102 = [0xFFFD, 0x20];
-                    &raw const t_102
+                    t_102.p().raw()
                 })),
             };
-            let t_105: [u8; 3] = [0xE0, 0x80, 0x20];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(52) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_105)),
+            let mut t_105: [u8; 3] = [0xE0, 0x80, 0x20];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(52)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_105.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_104 = [0xFFFD, 0xFFFD, 0x20];
-                    &raw const t_104
+                    t_104.p().raw()
                 })),
             };
-            let t_107: [u8; 4] = [0xF1, 0x80, 0x80, 0x20];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(53) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_107)),
+            let mut t_107: [u8; 4] = [0xF1, 0x80, 0x80, 0x20];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(53)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_107.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_106 = [0xFFFD, 0x20];
-                    &raw const t_106
+                    t_106.p().raw()
                 })),
             };
-            let t_109: [u8; 4] = [0xF4, 0x8F, 0xBF, 0x20];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(54) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_109)),
+            let mut t_109: [u8; 4] = [0xF4, 0x8F, 0xBF, 0x20];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(54)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_109.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_108 = [0xFFFD, 0x20];
-                    &raw const t_108
+                    t_108.p().raw()
                 })),
             };
-            let t_111: [u8; 4] = [0xF0, 0x80, 0x80, 0x20];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(55) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_111)),
+            let mut t_111: [u8; 4] = [0xF0, 0x80, 0x80, 0x20];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(55)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_111.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_110 = [0xFFFD, 0xFFFD, 0xFFFD, 0x20];
-                    &raw const t_110
+                    t_110.p().raw()
                 })),
             };
-            let t_113: [u8; 5] = [0xF8, 0x80, 0x80, 0x80, 0x20];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(56) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_113)),
+            let mut t_113: [u8; 5] = [0xF8, 0x80, 0x80, 0x80, 0x20];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(56)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_113.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_112 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0x20];
-                    &raw const t_112
+                    t_112.p().raw()
                 })),
             };
-            let t_115: [u8; 5] = [0xFB, 0xBF, 0xBF, 0xBF, 0x20];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(57) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_115)),
+            let mut t_115: [u8; 5] = [0xFB, 0xBF, 0xBF, 0xBF, 0x20];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(57)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_115.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_114 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0x20];
-                    &raw const t_114
+                    t_114.p().raw()
                 })),
             };
-            let t_117: [u8; 6] = [0xFC, 0x80, 0x80, 0x80, 0x80, 0x20];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(58) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_117)),
+            let mut t_117: [u8; 6] = [0xFC, 0x80, 0x80, 0x80, 0x80, 0x20];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(58)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_117.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_116 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0x20];
-                    &raw const t_116
+                    t_116.p().raw()
                 })),
             };
-            let t_119: [u8; 6] = [0xFD, 0xBF, 0xBF, 0xBF, 0xBF, 0x20];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(59) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_119)),
+            let mut t_119: [u8; 6] = [0xFD, 0xBF, 0xBF, 0xBF, 0xBF, 0x20];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(59)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_119.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_118 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0x20];
-                    &raw const t_118
+                    t_118.p().raw()
                 })),
             };
-            let t_121: [u8; 1] = [0xFE];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(60) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_121)),
+            let mut t_121: [u8; 1] = [0xFE];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(60)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_121.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_120 = [0xFFFD];
-                    &raw const t_120
+                    t_120.p().raw()
                 })),
             };
-            let t_123: [u8; 1] = [0xFF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(61) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_123)),
+            let mut t_123: [u8; 1] = [0xFF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(61)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_123.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_122 = [0xFFFD];
-                    &raw const t_122
+                    t_122.p().raw()
                 })),
             };
-            let t_125: [u8; 4] = [0xFE, 0xFE, 0xFF, 0xFF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(62) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_125)),
+            let mut t_125: [u8; 4] = [0xFE, 0xFE, 0xFF, 0xFF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(62)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_125.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_124 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_124
+                    t_124.p().raw()
                 })),
             };
-            let t_127: [u8; 1] = [0xC0];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(63) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_127)),
+            let mut t_127: [u8; 1] = [0xC0];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(63)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_127.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_126 = [0xFFFD];
-                    &raw const t_126
+                    t_126.p().raw()
                 })),
             };
-            let t_129: [u8; 2] = [0xC0, 0xAA];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(64) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_129)),
+            let mut t_129: [u8; 2] = [0xC0, 0xAA];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(64)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_129.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_128 = [0xFFFD, 0xFFFD];
-                    &raw const t_128
+                    t_128.p().raw()
                 })),
             };
-            let t_131: [u8; 1] = [0xC1];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(65) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_131)),
+            let mut t_131: [u8; 1] = [0xC1];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(65)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_131.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_130 = [0xFFFD];
-                    &raw const t_130
+                    t_130.p().raw()
                 })),
             };
-            let t_133: [u8; 2] = [0xC1, 0xAA];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(66) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_133)),
+            let mut t_133: [u8; 2] = [0xC1, 0xAA];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(66)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_133.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_132 = [0xFFFD, 0xFFFD];
-                    &raw const t_132
+                    t_132.p().raw()
                 })),
             };
-            let t_135: [u8; 1] = [0xF5];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(67) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_135)),
+            let mut t_135: [u8; 1] = [0xF5];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(67)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_135.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_134 = [0xFFFD];
-                    &raw const t_134
+                    t_134.p().raw()
                 })),
             };
-            let t_137: [u8; 4] = [0xF5, 0xAA, 0xAA, 0xAA];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(68) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_137)),
+            let mut t_137: [u8; 4] = [0xF5, 0xAA, 0xAA, 0xAA];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(68)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_137.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_136 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_136
+                    t_136.p().raw()
                 })),
             };
-            let t_139: [u8; 1] = [0xF6];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(69) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_139)),
+            let mut t_139: [u8; 1] = [0xF6];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(69)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_139.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_138 = [0xFFFD];
-                    &raw const t_138
+                    t_138.p().raw()
                 })),
             };
-            let t_141: [u8; 4] = [0xF6, 0xAA, 0xAA, 0xAA];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(70) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_141)),
+            let mut t_141: [u8; 4] = [0xF6, 0xAA, 0xAA, 0xAA];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(70)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_141.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_140 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_140
+                    t_140.p().raw()
                 })),
             };
-            let t_143: [u8; 1] = [0xF7];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(71) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_143)),
+            let mut t_143: [u8; 1] = [0xF7];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(71)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_143.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_142 = [0xFFFD];
-                    &raw const t_142
+                    t_142.p().raw()
                 })),
             };
-            let t_145: [u8; 4] = [0xF7, 0xAA, 0xAA, 0xAA];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(72) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_145)),
+            let mut t_145: [u8; 4] = [0xF7, 0xAA, 0xAA, 0xAA];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(72)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_145.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_144 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_144
+                    t_144.p().raw()
                 })),
             };
-            let t_147: [u8; 1] = [0xF8];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(73) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_147)),
+            let mut t_147: [u8; 1] = [0xF8];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(73)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_147.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_146 = [0xFFFD];
-                    &raw const t_146
+                    t_146.p().raw()
                 })),
             };
-            let t_149: [u8; 4] = [0xF8, 0xAA, 0xAA, 0xAA];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(74) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_149)),
+            let mut t_149: [u8; 4] = [0xF8, 0xAA, 0xAA, 0xAA];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(74)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_149.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_148 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_148
+                    t_148.p().raw()
                 })),
             };
-            let t_151: [u8; 1] = [0xF9];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(75) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_151)),
+            let mut t_151: [u8; 1] = [0xF9];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(75)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_151.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_150 = [0xFFFD];
-                    &raw const t_150
+                    t_150.p().raw()
                 })),
             };
-            let t_153: [u8; 4] = [0xF9, 0xAA, 0xAA, 0xAA];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(76) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_153)),
+            let mut t_153: [u8; 4] = [0xF9, 0xAA, 0xAA, 0xAA];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(76)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_153.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_152 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_152
+                    t_152.p().raw()
                 })),
             };
-            let t_155: [u8; 1] = [0xFA];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(77) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_155)),
+            let mut t_155: [u8; 1] = [0xFA];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(77)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_155.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_154 = [0xFFFD];
-                    &raw const t_154
+                    t_154.p().raw()
                 })),
             };
-            let t_157: [u8; 4] = [0xFA, 0xAA, 0xAA, 0xAA];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(78) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_157)),
+            let mut t_157: [u8; 4] = [0xFA, 0xAA, 0xAA, 0xAA];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(78)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_157.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_156 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_156
+                    t_156.p().raw()
                 })),
             };
-            let t_159: [u8; 1] = [0xFB];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(79) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_159)),
+            let mut t_159: [u8; 1] = [0xFB];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(79)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_159.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_158 = [0xFFFD];
-                    &raw const t_158
+                    t_158.p().raw()
                 })),
             };
-            let t_161: [u8; 4] = [0xFB, 0xAA, 0xAA, 0xAA];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(80) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_161)),
+            let mut t_161: [u8; 4] = [0xFB, 0xAA, 0xAA, 0xAA];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(80)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_161.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_160 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_160
+                    t_160.p().raw()
                 })),
             };
-            let t_163: [u8; 1] = [0xFC];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(81) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_163)),
+            let mut t_163: [u8; 1] = [0xFC];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(81)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_163.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_162 = [0xFFFD];
-                    &raw const t_162
+                    t_162.p().raw()
                 })),
             };
-            let t_165: [u8; 4] = [0xFC, 0xAA, 0xAA, 0xAA];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(82) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_165)),
+            let mut t_165: [u8; 4] = [0xFC, 0xAA, 0xAA, 0xAA];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(82)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_165.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_164 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_164
+                    t_164.p().raw()
                 })),
             };
-            let t_167: [u8; 1] = [0xFD];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(83) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_167)),
+            let mut t_167: [u8; 1] = [0xFD];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(83)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_167.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_166 = [0xFFFD];
-                    &raw const t_166
+                    t_166.p().raw()
                 })),
             };
-            let t_169: [u8; 4] = [0xFD, 0xAA, 0xAA, 0xAA];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(84) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_169)),
+            let mut t_169: [u8; 4] = [0xFD, 0xAA, 0xAA, 0xAA];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(84)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_169.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_168 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_168
+                    t_168.p().raw()
                 })),
             };
-            let t_171: [u8; 1] = [0xFE];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(85) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_171)),
+            let mut t_171: [u8; 1] = [0xFE];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(85)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_171.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_170 = [0xFFFD];
-                    &raw const t_170
+                    t_170.p().raw()
                 })),
             };
-            let t_173: [u8; 4] = [0xFE, 0xAA, 0xAA, 0xAA];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(86) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_173)),
+            let mut t_173: [u8; 4] = [0xFE, 0xAA, 0xAA, 0xAA];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(86)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_173.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_172 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_172
+                    t_172.p().raw()
                 })),
             };
-            let t_175: [u8; 1] = [0xFF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(87) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_175)),
+            let mut t_175: [u8; 1] = [0xFF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(87)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_175.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_174 = [0xFFFD];
-                    &raw const t_174
+                    t_174.p().raw()
                 })),
             };
-            let t_177: [u8; 4] = [0xFF, 0xAA, 0xAA, 0xAA];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(88) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_177)),
+            let mut t_177: [u8; 4] = [0xFF, 0xAA, 0xAA, 0xAA];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(88)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_177.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_176 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_176
+                    t_176.p().raw()
                 })),
             };
-            let t_179: [u8; 2] = [0xC0, 0xAF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(89) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_179)),
+            let mut t_179: [u8; 2] = [0xC0, 0xAF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(89)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_179.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_178 = [0xFFFD, 0xFFFD];
-                    &raw const t_178
+                    t_178.p().raw()
                 })),
             };
-            let t_181: [u8; 3] = [0xE0, 0x80, 0xAF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(90) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_181)),
+            let mut t_181: [u8; 3] = [0xE0, 0x80, 0xAF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(90)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_181.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_180 = [0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_180
+                    t_180.p().raw()
                 })),
             };
-            let t_183: [u8; 4] = [0xF0, 0x80, 0x80, 0xAF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(91) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_183)),
+            let mut t_183: [u8; 4] = [0xF0, 0x80, 0x80, 0xAF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(91)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_183.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_182 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_182
+                    t_182.p().raw()
                 })),
             };
-            let t_185: [u8; 5] = [0xF8, 0x80, 0x80, 0x80, 0xAF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(92) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_185)),
+            let mut t_185: [u8; 5] = [0xF8, 0x80, 0x80, 0x80, 0xAF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(92)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_185.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_184 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_184
+                    t_184.p().raw()
                 })),
             };
-            let t_187: [u8; 6] = [0xFC, 0x80, 0x80, 0x80, 0x80, 0xAF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(93) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_187)),
+            let mut t_187: [u8; 6] = [0xFC, 0x80, 0x80, 0x80, 0x80, 0xAF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(93)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_187.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_186 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_186
+                    t_186.p().raw()
                 })),
             };
-            let t_189: [u8; 2] = [0xC1, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(94) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_189)),
+            let mut t_189: [u8; 2] = [0xC1, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(94)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_189.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_188 = [0xFFFD, 0xFFFD];
-                    &raw const t_188
+                    t_188.p().raw()
                 })),
             };
-            let t_191: [u8; 3] = [0xE0, 0x9F, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(95) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_191)),
+            let mut t_191: [u8; 3] = [0xE0, 0x9F, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(95)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_191.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_190 = [0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_190
+                    t_190.p().raw()
                 })),
             };
-            let t_193: [u8; 4] = [0xF0, 0x8F, 0xBF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(96) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_193)),
+            let mut t_193: [u8; 4] = [0xF0, 0x8F, 0xBF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(96)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_193.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_192 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_192
+                    t_192.p().raw()
                 })),
             };
-            let t_195: [u8; 5] = [0xF8, 0x87, 0xBF, 0xBF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(97) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_195)),
+            let mut t_195: [u8; 5] = [0xF8, 0x87, 0xBF, 0xBF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(97)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_195.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_194 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_194
+                    t_194.p().raw()
                 })),
             };
-            let t_197: [u8; 6] = [0xFC, 0x83, 0xBF, 0xBF, 0xBF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(98) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_197)),
+            let mut t_197: [u8; 6] = [0xFC, 0x83, 0xBF, 0xBF, 0xBF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(98)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_197.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_196 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_196
+                    t_196.p().raw()
                 })),
             };
-            let t_199: [u8; 2] = [0xC0, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(99) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_199)),
+            let mut t_199: [u8; 2] = [0xC0, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(99)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_199.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_198 = [0xFFFD, 0xFFFD];
-                    &raw const t_198
+                    t_198.p().raw()
                 })),
             };
-            let t_201: [u8; 3] = [0xE0, 0x80, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(100) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_201)),
+            let mut t_201: [u8; 3] = [0xE0, 0x80, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(100)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_201.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_200 = [0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_200
+                    t_200.p().raw()
                 })),
             };
-            let t_203: [u8; 4] = [0xF0, 0x80, 0x80, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(101) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_203)),
+            let mut t_203: [u8; 4] = [0xF0, 0x80, 0x80, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(101)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_203.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_202 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_202
+                    t_202.p().raw()
                 })),
             };
-            let t_205: [u8; 5] = [0xF8, 0x80, 0x80, 0x80, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(102) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_205)),
+            let mut t_205: [u8; 5] = [0xF8, 0x80, 0x80, 0x80, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(102)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_205.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_204 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_204
+                    t_204.p().raw()
                 })),
             };
-            let t_207: [u8; 6] = [0xFC, 0x80, 0x80, 0x80, 0x80, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(103) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_207)),
+            let mut t_207: [u8; 6] = [0xFC, 0x80, 0x80, 0x80, 0x80, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(103)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_207.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_206 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_206
+                    t_206.p().raw()
                 })),
             };
-            let t_209: [u8; 3] = [0xED, 0xA0, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(104) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_209)),
+            let mut t_209: [u8; 3] = [0xED, 0xA0, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(104)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_209.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_208 = [0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_208
+                    t_208.p().raw()
                 })),
             };
-            let t_211: [u8; 3] = [0xED, 0xA0, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(105) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_211)),
+            let mut t_211: [u8; 3] = [0xED, 0xA0, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(105)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_211.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_210 = [0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_210
+                    t_210.p().raw()
                 })),
             };
-            let t_213: [u8; 3] = [0xED, 0xAD, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(106) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_213)),
+            let mut t_213: [u8; 3] = [0xED, 0xAD, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(106)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_213.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_212 = [0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_212
+                    t_212.p().raw()
                 })),
             };
-            let t_215: [u8; 3] = [0xED, 0xAE, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(107) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_215)),
+            let mut t_215: [u8; 3] = [0xED, 0xAE, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(107)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_215.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_214 = [0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_214
+                    t_214.p().raw()
                 })),
             };
-            let t_217: [u8; 3] = [0xED, 0xAF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(108) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_217)),
+            let mut t_217: [u8; 3] = [0xED, 0xAF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(108)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_217.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_216 = [0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_216
+                    t_216.p().raw()
                 })),
             };
-            let t_219: [u8; 3] = [0xED, 0xB0, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(109) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_219)),
+            let mut t_219: [u8; 3] = [0xED, 0xB0, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(109)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_219.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_218 = [0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_218
+                    t_218.p().raw()
                 })),
             };
-            let t_221: [u8; 3] = [0xED, 0xBE, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(110) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_221)),
+            let mut t_221: [u8; 3] = [0xED, 0xBE, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(110)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_221.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_220 = [0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_220
+                    t_220.p().raw()
                 })),
             };
-            let t_223: [u8; 3] = [0xED, 0xBF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(111) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_223)),
+            let mut t_223: [u8; 3] = [0xED, 0xBF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(111)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_223.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_222 = [0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_222
+                    t_222.p().raw()
                 })),
             };
-            let t_225: [u8; 6] = [0xED, 0xA0, 0x80, 0xED, 0xB0, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(112) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_225)),
+            let mut t_225: [u8; 6] = [0xED, 0xA0, 0x80, 0xED, 0xB0, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(112)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_225.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_224 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_224
+                    t_224.p().raw()
                 })),
             };
-            let t_227: [u8; 6] = [0xED, 0xA0, 0x80, 0xED, 0xBF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(113) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_227)),
+            let mut t_227: [u8; 6] = [0xED, 0xA0, 0x80, 0xED, 0xBF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(113)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_227.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_226 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_226
+                    t_226.p().raw()
                 })),
             };
-            let t_229: [u8; 6] = [0xED, 0xAD, 0xBF, 0xED, 0xB0, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(114) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_229)),
+            let mut t_229: [u8; 6] = [0xED, 0xAD, 0xBF, 0xED, 0xB0, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(114)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_229.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_228 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_228
+                    t_228.p().raw()
                 })),
             };
-            let t_231: [u8; 6] = [0xED, 0xAD, 0xBF, 0xED, 0xBF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(115) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_231)),
+            let mut t_231: [u8; 6] = [0xED, 0xAD, 0xBF, 0xED, 0xBF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(115)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_231.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_230 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_230
+                    t_230.p().raw()
                 })),
             };
-            let t_233: [u8; 6] = [0xED, 0xAE, 0x80, 0xED, 0xB0, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(116) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_233)),
+            let mut t_233: [u8; 6] = [0xED, 0xAE, 0x80, 0xED, 0xB0, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(116)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_233.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_232 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_232
+                    t_232.p().raw()
                 })),
             };
-            let t_235: [u8; 6] = [0xED, 0xAE, 0x80, 0xED, 0xBF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(117) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_235)),
+            let mut t_235: [u8; 6] = [0xED, 0xAE, 0x80, 0xED, 0xBF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(117)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_235.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_234 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_234
+                    t_234.p().raw()
                 })),
             };
-            let t_237: [u8; 6] = [0xED, 0xAF, 0xBF, 0xED, 0xB0, 0x80];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(118) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_237)),
+            let mut t_237: [u8; 6] = [0xED, 0xAF, 0xBF, 0xED, 0xB0, 0x80];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(118)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_237.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_236 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_236
+                    t_236.p().raw()
                 })),
             };
-            let t_239: [u8; 6] = [0xED, 0xAF, 0xBF, 0xED, 0xBF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(119) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_239)),
+            let mut t_239: [u8; 6] = [0xED, 0xAF, 0xBF, 0xED, 0xBF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(119)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_239.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_238 = [0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD];
-                    &raw const t_238
+                    t_238.p().raw()
                 })),
             };
-            let t_241: [u8; 2] = [0xED, 0xA0];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(120) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_241)),
+            let mut t_241: [u8; 2] = [0xED, 0xA0];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(120)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_241.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_240 = [0xFFFD, 0xFFFD];
-                    &raw const t_240
+                    t_240.p().raw()
                 })),
             };
-            let t_243: [u8; 2] = [0xED, 0xA0];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(121) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_243)),
+            let mut t_243: [u8; 2] = [0xED, 0xA0];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(121)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_243.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_242 = [0xFFFD, 0xFFFD];
-                    &raw const t_242
+                    t_242.p().raw()
                 })),
             };
-            let t_245: [u8; 2] = [0xED, 0xAD];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(122) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_245)),
+            let mut t_245: [u8; 2] = [0xED, 0xAD];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(122)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_245.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_244 = [0xFFFD, 0xFFFD];
-                    &raw const t_244
+                    t_244.p().raw()
                 })),
             };
-            let t_247: [u8; 2] = [0xED, 0xAE];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(123) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_247)),
+            let mut t_247: [u8; 2] = [0xED, 0xAE];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(123)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_247.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_246 = [0xFFFD, 0xFFFD];
-                    &raw const t_246
+                    t_246.p().raw()
                 })),
             };
-            let t_249: [u8; 2] = [0xED, 0xAF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(124) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_249)),
+            let mut t_249: [u8; 2] = [0xED, 0xAF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(124)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_249.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_248 = [0xFFFD, 0xFFFD];
-                    &raw const t_248
+                    t_248.p().raw()
                 })),
             };
-            let t_251: [u8; 2] = [0xED, 0xB0];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(125) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_251)),
+            let mut t_251: [u8; 2] = [0xED, 0xB0];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(125)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_251.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_250 = [0xFFFD, 0xFFFD];
-                    &raw const t_250
+                    t_250.p().raw()
                 })),
             };
-            let t_253: [u8; 2] = [0xED, 0xBE];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(126) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_253)),
+            let mut t_253: [u8; 2] = [0xED, 0xBE];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(126)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_253.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_252 = [0xFFFD, 0xFFFD];
-                    &raw const t_252
+                    t_252.p().raw()
                 })),
             };
-            let t_255: [u8; 2] = [0xED, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(127) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_255)),
+            let mut t_255: [u8; 2] = [0xED, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(127)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_255.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_254 = [0xFFFD, 0xFFFD];
-                    &raw const t_254
+                    t_254.p().raw()
                 })),
             };
-            let t_257: [u8; 3] = [0xEF, 0xBF, 0xBE];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(128) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_257)),
+            let mut t_257: [u8; 3] = [0xEF, 0xBF, 0xBE];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(128)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_257.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_256 = [0xFFFE];
-                    &raw const t_256
+                    t_256.p().raw()
                 })),
             };
-            let t_259: [u8; 3] = [0xEF, 0xBF, 0xBF];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(129) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_259)),
+            let mut t_259: [u8; 3] = [0xEF, 0xBF, 0xBF];
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(129)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_259.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_258 = [0xFFFF];
-                    &raw const t_258
+                    t_258.p().raw()
                 })),
             };
-            let t_261: [u8; 96] = [
+            let mut t_261: [u8; 96] = [
                 0xEF, 0xB7, 0x90, 0xEF, 0xB7, 0x91, 0xEF, 0xB7, 0x92, 0xEF, 0xB7, 0x93, 0xEF, 0xB7, 0x94, 0xEF, 0xB7,
                 0x95, 0xEF, 0xB7, 0x96, 0xEF, 0xB7, 0x97, 0xEF, 0xB7, 0x98, 0xEF, 0xB7, 0x99, 0xEF, 0xB7, 0x9A, 0xEF,
                 0xB7, 0x9B, 0xEF, 0xB7, 0x9C, 0xEF, 0xB7, 0x9D, 0xEF, 0xB7, 0x9E, 0xEF, 0xB7, 0x9F, 0xEF, 0xB7, 0xA0,
@@ -1829,20 +2282,24 @@ impl UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest {
                 0xA6, 0xEF, 0xB7, 0xA7, 0xEF, 0xB7, 0xA8, 0xEF, 0xB7, 0xA9, 0xEF, 0xB7, 0xAA, 0xEF, 0xB7, 0xAB, 0xEF,
                 0xB7, 0xAC, 0xEF, 0xB7, 0xAD, 0xEF, 0xB7, 0xAE, 0xEF, 0xB7, 0xAF,
             ];
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(130) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
-                bytes: vector::from_initializer_list(initializer_list::<u8>::of(&raw const t_261)),
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(130)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+                bytes: vector::from_initializer_list(initializer_list::<u8>::of(t_261.p().raw())),
                 unicode_expected: vector::from_initializer_list(initializer_list::<u32>::of({
                     t_260 = [
                         0xFDD0, 0xFDD1, 0xFDD2, 0xFDD3, 0xFDD4, 0xFDD5, 0xFDD6, 0xFDD7, 0xFDD8, 0xFDD9, 0xFDDA, 0xFDDB,
                         0xFDDC, 0xFDDD, 0xFDDE, 0xFDDF, 0xFDE0, 0xFDE1, 0xFDE2, 0xFDE3, 0xFDE4, 0xFDE5, 0xFDE6, 0xFDE7,
                         0xFDE8, 0xFDE9, 0xFDEA, 0xFDEB, 0xFDEC, 0xFDED, 0xFDEE, 0xFDEF,
                     ];
-                    &raw const t_260
+                    t_260.p().raw()
                 })),
             };
-            *(data as *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase)
-                .add(131) = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
+            *data
+                .cast::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase>()
+                .add(131)
+                .m() = UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
                 bytes: vector::from_initializer_list(initializer_list::<u8>::of(&[
                     0xF0, 0x9F, 0xBF, 0xBE, 0xF0, 0x9F, 0xBF, 0xBF, 0xF0, 0xAF, 0xBF, 0xBE, 0xF0, 0xAF, 0xBF, 0xBF,
                     0xF0, 0xBF, 0xBF, 0xBE, 0xF0, 0xBF, 0xBF, 0xBF, 0xF1, 0x8F, 0xBF, 0xBE, 0xF1, 0x8F, 0xBF, 0xBF,
@@ -1863,50 +2320,50 @@ impl UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest {
                     UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase::new_copy(at_1)
             );
             // For figuring out which test fails:
-            rt::fprintf(*stderr.p(), c"test: ".as_ptr(), rt::va!());
-            for b in rt::values(vector::begin_mut(&raw mut test.bytes).__i, vector::end_mut(&raw mut test.bytes).__i) {
-                rt::fprintf(*stderr.p(), c"%x ".as_ptr(), rt::va!(b as i32));
+            rt::fprintf(*stderr.p(), c"test: ".p(), rt::va!());
+            for b in rt::values(test.bytes.begin_mut().__i, test.bytes.end_mut().__i) {
+                rt::fprintf(*stderr.p(), c"%x ".p(), rt::va!(b as i32));
             }
-            rt::fprintf(*stderr.p(), c"\n".as_ptr(), rt::va!());
+            rt::fprintf(*stderr.p(), c"\n".p(), rt::va!());
             rt::scoped!(vector<u32, allocator<u32>>, output_normal = vector::<u32, allocator<u32>>::new());
-            decode_normally(&raw const test.bytes, &raw mut output_normal);
-            check_eq_3!(
-                vector::<u32, allocator<u32>>::size_u32(&raw const output_normal),
-                vector::<u32, allocator<u32>>::size_u32(&raw const test.unicode_expected),
+            decode_normally(test.bytes.p(), output_normal.p());
+            check_eq!(
+                output_normal.size(),
+                test.unicode_expected.size(),
                 c"output_normal.size() == test.unicode_expected.size()"
             );
-            for i in 0..vector::<u32, allocator<u32>>::size_u32(&raw const output_normal) {
-                check_eq_2!(
-                    *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut output_normal, i),
-                    *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut test.unicode_expected, i),
+            for i in 0..output_normal.size() {
+                check_eq!(
+                    *output_normal.index_mut(i),
+                    *test.unicode_expected.index_mut(i),
                     c"output_normal[i] == test.unicode_expected[i]"
                 );
             }
             rt::scoped!(vector<u32, allocator<u32>>, output_incremental = vector::<u32, allocator<u32>>::new());
-            decode_incrementally(&raw const test.bytes, &raw mut output_incremental);
-            check_eq_3!(
-                vector::<u32, allocator<u32>>::size_u32(&raw const output_incremental),
-                vector::<u32, allocator<u32>>::size_u32(&raw const test.unicode_expected),
+            decode_incrementally(test.bytes.p(), output_incremental.p());
+            check_eq!(
+                output_incremental.size(),
+                test.unicode_expected.size(),
                 c"output_incremental.size() == test.unicode_expected.size()"
             );
-            for i in 0..vector::<u32, allocator<u32>>::size_u32(&raw const output_incremental) {
-                check_eq_2!(
-                    *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut output_incremental, i),
-                    *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut test.unicode_expected, i),
+            for i in 0..output_incremental.size() {
+                check_eq!(
+                    *output_incremental.index_mut(i),
+                    *test.unicode_expected.index_mut(i),
                     c"output_incremental[i] == test.unicode_expected[i]"
                 );
             }
             rt::scoped!(vector<u32, allocator<u32>>, output_utf16 = vector::<u32, allocator<u32>>::new());
-            decode_utf16(&raw const test.bytes, &raw mut output_utf16);
-            check_eq_3!(
-                vector::<u32, allocator<u32>>::size_u32(&raw const output_utf16),
-                vector::<u32, allocator<u32>>::size_u32(&raw const test.unicode_expected),
+            decode_utf16(test.bytes.p(), output_utf16.p());
+            check_eq!(
+                output_utf16.size(),
+                test.unicode_expected.size(),
                 c"output_utf16.size() == test.unicode_expected.size()"
             );
-            for i in 0..vector::<u32, allocator<u32>>::size_u32(&raw const output_utf16) {
-                check_eq_2!(
-                    *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut output_utf16, i),
-                    *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut test.unicode_expected, i),
+            for i in 0..output_utf16.size() {
+                check_eq!(
+                    *output_utf16.index_mut(i),
+                    *test.unicode_expected.index_mut(i),
                     c"output_utf16[i] == test.unicode_expected[i]"
                 );
             }
@@ -1915,12 +2372,12 @@ impl UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest {
 }
 
 pub static UNICODE_TEST_INCREMENTAL_UTF8_DECODING_VS_NON_INCREMENTAL_UTF8_DECODING_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_unicode_test_incremental_utf8_decoding_vs_non_incremental_utf8_decoding_test_test_info() {
-    *UNICODE_TEST_INCREMENTAL_UTF8_DECODING_VS_NON_INCREMENTAL_UTF8_DECODING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"UnicodeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 113)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(), 113), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/strings/unicode-unittest.cc".as_ptr(), 113), UniquePtrUnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrUnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest>(TestFactoryImpl::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest>::new_unicode_test_incremental_utf8_decoding_vs_non_incremental_utf8_decoding_test())).0) as *mut TestFactoryBase)
+    *UNICODE_TEST_INCREMENTAL_UTF8_DECODING_VS_NON_INCREMENTAL_UTF8_DECODING_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"UnicodeTest".p(), rt::zeroed!(allocator<i8>))).0), c"IncrementalUTF8DecodingVsNonIncrementalUtf8Decoding".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/strings/unicode-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 189)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/strings/unicode-unittest.cc".p(), 189), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/strings/unicode-unittest.cc".p(), 189), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrUnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest>(TestFactoryImpl::<UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest>::new_unicode_test_incremental_utf8_decoding_vs_non_incremental_utf8_decoding_test())).0).release().cast())
     };
 }
 
@@ -1936,37 +2393,37 @@ pub struct UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTes
 
 impl UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            bytes: vector::new_copy(&raw const (*other).bytes),
-            unicode_expected: vector::<u32, allocator<u32>>::new_copy_u32(&raw const (*other).unicode_expected),
+            bytes: vector::new_copy(other.bytes.p()),
+            unicode_expected: vector::new_copy(other.unicode_expected.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).unicode_expected);
-        vector::destroy(&raw mut (*this).bytes);
+    pub unsafe fn destroy(&self) {
+        self.unicode_expected.destroy();
+        self.bytes.destroy();
     }
 }
 
 impl rt::Destroy for UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase {
     #[inline(always)]
     unsafe fn destroy(this: *mut UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase) {
-        UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase::destroy(this)
+        UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestTestBodyTestCase::destroy(&*this)
     }
 }
 
 impl UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            rt::table!(UNICODE_TEST_INCREMENTAL_UTF8_DECODING_VS_NON_INCREMENTAL_UTF8_DECODING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr =
+            Ptr::new(rt::table!(UNICODE_TEST_INCREMENTAL_UTF8_DECODING_VS_NON_INCREMENTAL_UTF8_DECODING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -1988,14 +2445,17 @@ pub static UNICODE_TEST_INCREMENTAL_UTF8_DECODING_VS_NON_INCREMENTAL_UTF8_DECODI
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTestVtable {
-        destroy: UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: UnicodeTestIncrementalUTF8DecodingVsNonIncrementalUtf8DecodingTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

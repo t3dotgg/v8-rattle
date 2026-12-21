@@ -10,32 +10,28 @@ use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::trace_trait::TraceTraitBase;
 use crate::include::cppgc::visitor::RootVisitor;
 use crate::test_::cctest::test_api::TestGarbagedCollectedData;
+use rt::{Place as _, Ptr, Text as _};
 
 impl RootVisitor {
     #[inline]
     pub unsafe fn trace_test_garbaged_collected_data(
-        this: *mut Self,
-        p: *const BasicPersistent<TestGarbagedCollectedData, WeakPersistentPolicy>,
+        &self,
+        p: Ptr<BasicPersistent<TestGarbagedCollectedData, WeakPersistentPolicy>>,
     ) {
         let object = Self::extract(p);
         if object.is_null() {
             return;
         }
-        Self::dyn_visit_weak_root(
-            this,
+        self.dyn_visit_weak_root(
             object,
             TraceTraitBase::<TestGarbagedCollectedData>::get_trace_descriptor(object),
-            Some(Self::handle_weak_test_garbaged_collected_data),
-            p as *const rt::c_void,
+            Some(Self::handle_weak_plain_test_garbaged_collected_data),
+            p.cast(),
             Self::extract_location(p),
         );
     }
 
-    #[inline]
-    pub unsafe fn handle_weak_test_garbaged_collected_data(info: *const LivenessBroker, object: *const rt::c_void) {
-        let weak = object as *const BasicPersistent<TestGarbagedCollectedData, WeakPersistentPolicy>;
-        if !LivenessBroker::is_heap_object_alive(info, BasicPersistent::get_from_gc(weak)) {
-            BasicPersistent::clear_from_gc(weak);
-        }
+    pub unsafe fn handle_weak_plain_test_garbaged_collected_data(p0: *const LivenessBroker, p1: *const rt::c_void) {
+        Self::handle_weak::<TestGarbagedCollectedData>(Ptr::new(p0), Ptr::new(p1))
     }
 }

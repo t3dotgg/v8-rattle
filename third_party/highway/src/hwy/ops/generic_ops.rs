@@ -24,6 +24,9 @@ use crate::third_party::highway::src::hwy::ops::shared::Simd;
 use crate::third_party::highway::src::hwy::ops::x86_128::{
     Gt, Mask128, Vec128, ge_i8, gt_vec128, lt_2, reverse2, reverse2_u32, reverse4, reverse4_u32, reverse8,
 };
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // ------------------------------ Reductions
 

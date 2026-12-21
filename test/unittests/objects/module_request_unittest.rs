@@ -10,8 +10,6 @@ use crate::lib::memory::{UniquePtrModuleRequestTestLargePositionTest, allocator,
 use crate::lib::string::string;
 use crate::src::common::globals::AllocationType;
 use crate::src::handles::handles::{DirectHandle, HandleScope};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::source_text_module::ModuleRequest;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_internal_isolate_mixin;
 use crate::test_::unittests::test_utils::InternalTestWithIsolate;
@@ -22,9 +20,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -32,112 +31,93 @@ pub struct ModuleRequestTestLargePositionTest {
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(ModuleRequestTestLargePositionTest, base: InternalTestWithIsolate);
+
 impl ModuleRequestTestLargePositionTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let _scope =
-            rt::scoped(HandleScope::new(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)));
-        let specifier = FactoryBase::new_string_from_ascii_checked(
-            InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate) as *mut FactoryBase<Factory>,
-            c"foo.js".as_ptr(),
-            AllocationType::Young,
-        );
-        let import_attributes = FactoryBase::<Factory>::empty_fixed_array(InternalTestWithIsolate::factory(
-            this as *const InternalTestWithIsolate,
-        ) as *mut FactoryBase<Factory>);
+    pub unsafe fn test_body(&self) {
+        let _scope = rt::scoped(HandleScope::new(self.isolate()));
+        let specifier = self.factory().new_string_from_ascii_checked(c"foo.js".p(), AllocationType::Young);
+        let import_attributes = self.factory().empty_fixed_array();
         // 270MB is 283115520.
         // 283115520 << 2 = 1132462080.
         // SMI_MAX_VALUE is 1073741823.
         let large_position: i32 = 283115520;
-        let request = ModuleRequest::make(
-            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
+        let request = ModuleRequest::make_isolate(
+            self.isolate(),
             DirectHandle::from_handle(specifier),
             ModuleImportPhase::Evaluation,
             DirectHandle::from_handle(import_attributes),
             large_position,
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"request->position()".as_ptr(),
-                c"static_cast<unsigned>(large_position)".as_ptr(),
-                &ModuleRequest::position(request.arrow().arrow()),
-                &(large_position as u32),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"request->position()".p(), c"static_cast<unsigned>(large_position)".p(), Ptr::to(&mut request.position()), Ptr::to(&mut (large_position as u32))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/objects/module-request-unittest.cc".p(),
+                    29,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/module-request-unittest.cc".as_ptr(),
-                        29,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"ModuleRequestTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"LargePosition".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/objects/module-request-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"ModuleRequestTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"LargePosition".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/objects/module-request-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    15,
                 ))
                 .0,
-                15,
-            ))
-            .0,
+            ),
             get_type_id_test_with_isolate_with_internal_isolate_mixin(),
             SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/module-request-unittest.cc".as_ptr(),
+                c"../../test/unittests/objects/module-request-unittest.cc".p(),
                 15,
             ),
             SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/module-request-unittest.cc".as_ptr(),
+                c"../../test/unittests/objects/module-request-unittest.cc".p(),
                 15,
             ),
-            UniquePtrModuleRequestTestLargePositionTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrModuleRequestTestLargePositionTest>(
                     TestFactoryImpl::<ModuleRequestTestLargePositionTest>::new_module_request_test_large_position_test(
                     ),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl ModuleRequestTestLargePositionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(MODULE_REQUEST_TEST_LARGE_POSITION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(MODULE_REQUEST_TEST_LARGE_POSITION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -157,14 +137,17 @@ pub static MODULE_REQUEST_TEST_LARGE_POSITION_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ModuleRequestTestLargePositionTestVtable {
-        destroy: ModuleRequestTestLargePositionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ModuleRequestTestLargePositionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ModuleRequestTestLargePositionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

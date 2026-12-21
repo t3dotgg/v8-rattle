@@ -1,6 +1,9 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/ErrorKind.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/ErrorKind.hpp
 
 use crate::imports::abort;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 pub type ErrorKind = u32;
 pub const ERROR_KIND_GENERIC: ErrorKind = 0;

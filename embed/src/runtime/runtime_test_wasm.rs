@@ -7,54 +7,55 @@
 
 use super::*;
 
-pub unsafe extern "C" fn wasm_module_override_c(p0: *mut v8_isolate::Isolate, p1: usize) -> bool {
-    wasm_module_override(p0, rt::same_bytes(p1))
+pub unsafe extern "C" fn wasm_module_override_c(p0: *mut v8_isolate::Isolate, p1: u64) -> bool {
+    wasm_module_override(Ptr::new(p0), rt::same_bytes(p1))
 }
 
-pub unsafe extern "C" fn wasm_instance_override_c(p0: *mut v8_isolate::Isolate, p1: usize) -> bool {
-    wasm_instance_override(p0, rt::same_bytes(p1))
+pub unsafe extern "C" fn wasm_instance_override_c(p0: *mut v8_isolate::Isolate, p1: u64) -> bool {
+    wasm_instance_override(Ptr::new(p0), rt::same_bytes(p1))
 }
 
 #[inline(always)]
-pub unsafe fn runtime_set_wasm_compile_controls_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_set_wasm_compile_controls_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     if args.length() != 2 || !is_smi_object(args.index(0)) || !is_boolean(args.index(1)) {
         return crash_unless_fuzzing(isolate);
     }
-    let v8_isolate = isolate as *mut v8_isolate::Isolate;
+    let v8_isolate = isolate.cast::<v8_isolate::Isolate>();
     let block_size = args.smi_value_at(0);
-    let allow_async = Boolean::to_bool(cast::<Boolean, Object, _, Tagged<Boolean>>(args.index(1)).arrow(), isolate);
-    let _guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(G_PER_ISOLATE_WASM_CONTROLS_MUTEX.p())));
-    let ctrl = WasmCompileControlsMap::index_copy_3(get_per_isolate_wasm_controls(), &raw const v8_isolate);
-    (*ctrl).allow_any_size_for_async = allow_async;
-    (*ctrl).max_wasm_buffer_size = block_size as u32;
-    v8_isolate::Isolate::set_wasm_module_callback(v8_isolate, Some(wasm_module_override_c));
+    let allow_async = cast::<Boolean, Object, _, Tagged<Boolean>>(args.index(1)).to_bool(isolate);
+    let _guard = rt::scoped(MutexGuard::new(G_PER_ISOLATE_WASM_CONTROLS_MUTEX.p().pointer::<8>()));
+    let ctrl = get_per_isolate_wasm_controls().index_copy_3(v8_isolate.p());
+    ctrl.m().allow_any_size_for_async = allow_async;
+    ctrl.m().max_wasm_buffer_size = block_size as u32;
+    v8_isolate.set_wasm_module_callback(Some(wasm_module_override_c));
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
 #[inline(always)]
 pub unsafe fn runtime_set_wasm_instantiate_controls_impl(
     args: RuntimeArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
-    let v8_isolate = isolate as *mut v8_isolate::Isolate;
-    v8_isolate::Isolate::set_wasm_instance_callback(v8_isolate, Some(wasm_instance_override_c));
+    let v8_isolate = isolate.cast::<v8_isolate::Isolate>();
+    v8_isolate.set_wasm_instance_callback(Some(wasm_instance_override_c));
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe extern "C" fn disallow_wasm_codegen_from_strings_callback_c(p0: usize, p1: usize) -> bool {
+pub unsafe extern "C" fn disallow_wasm_codegen_from_strings_callback_c(p0: u64, p1: u64) -> bool {
     disallow_wasm_codegen_from_strings_callback(rt::same_bytes(p0), rt::same_bytes(p1))
 }
 
 #[inline(always)]
-pub unsafe fn runtime_disallow_wasm_codegen_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_disallow_wasm_codegen_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     if args.length() != 1 || !is_boolean(args.index(0)) {
         return crash_unless_fuzzing(isolate);
     }
-    let flag = Boolean::to_bool(cast::<Boolean, Object, _, Tagged<Boolean>>(args.index(0)).arrow(), isolate);
-    let v8_isolate = isolate as *mut v8_isolate::Isolate;
-    v8_isolate::Isolate::set_allow_wasm_code_generation_callback(
-        v8_isolate,
-        if flag { Some(disallow_wasm_codegen_from_strings_callback_c) } else { None },
-    );
+    let flag = cast::<Boolean, Object, _, Tagged<Boolean>>(args.index(0)).to_bool(isolate);
+    let v8_isolate = isolate.cast::<v8_isolate::Isolate>();
+    v8_isolate.set_allow_wasm_code_generation_callback(if flag {
+        Some(disallow_wasm_codegen_from_strings_callback_c)
+    } else {
+        None
+    });
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }

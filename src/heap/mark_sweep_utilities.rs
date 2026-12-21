@@ -13,10 +13,11 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::object_predicates::is_heap_object;
 use crate::src::objects::objects::Object;
-use crate::src::objects::slots::{FullObjectSlot, SLOT_DATA_SIZE_USIZE, SlotBase};
+use crate::src::objects::slots::{FullObjectSlot, SLOT_DATA_SIZE_USIZE};
 use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
 use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::roots::roots::ReadOnlyRoots;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::objects::heap_object::is_external_string, src::objects::heap_object::is_thin_string};
 
@@ -24,17 +25,19 @@ use crate::{src::objects::heap_object::is_external_string, src::objects::heap_ob
 #[derive(Clone, Copy)]
 pub struct ExternalStringTableCleanerVisitor {
     pub base: RootVisitor,
-    pub heap: *mut Heap,
+    pub heap: Ptr<Heap>,
 }
+
+rt::derives!(ExternalStringTableCleanerVisitor, base: RootVisitor);
 
 impl ExternalStringTableCleanerVisitor {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RootVisitor::destroy(this as *mut RootVisitor); }
+    pub unsafe fn destroy(&self) { RootVisitor::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(heap: *mut Heap) -> Self {
+    pub unsafe fn new(heap: Ptr<Heap>) -> Self {
         let mut this = Self { base: RootVisitor::new(), heap };
-        this.base.vptr = rt::table!(EXTERNAL_STRING_TABLE_CLEANER_VISITOR_VTABLE);
+        this.vptr = Ptr::new(rt::table!(EXTERNAL_STRING_TABLE_CLEANER_VISITOR_VTABLE));
         this
     }
 }
@@ -58,37 +61,30 @@ pub static EXTERNAL_STRING_TABLE_CLEANER_VISITOR_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ExternalStringTableCleanerVisitorVtable {
-        destroy: ExternalStringTableCleanerVisitor::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ExternalStringTableCleanerVisitor::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-            ExternalStringTableCleanerVisitor::visit_root_pointers(
-                p0,
-                Root::from_raw(p1),
-                p2,
-                rt::same_bytes(p3),
-                rt::same_bytes(p4),
-            )
+            (*p0).visit_root_pointers(Root::from_raw(p1), Ptr::new(p2), rt::same_bytes(p3), rt::same_bytes(p4))
         },
         visit_root_pointer: |p0, p1, p2, p3| unsafe {
-            RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
+            Ptr::new(p0 as *mut RootVisitor).visit_root_pointer(Root::from_raw(p1), Ptr::new(p2), rt::same_bytes(p3))
         },
         visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-            RootVisitor::visit_compressed_root_pointers(
-                p0 as *mut RootVisitor,
+            Ptr::new(p0 as *mut RootVisitor).visit_compressed_root_pointers(
                 Root::from_raw(p1),
-                p2,
+                Ptr::new(p2),
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
             )
         },
         visit_running_code: |p0, p1, p2| unsafe {
-            RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
+            Ptr::new(p0 as *mut RootVisitor).visit_running_code(rt::same_bytes(p1), rt::same_bytes(p2))
         },
-        synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::from_raw(p1)) },
-        collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
+        synchronize: |p0, p1| unsafe { Ptr::new(p0 as *mut RootVisitor).synchronize(SyncTag::from_raw(p1)) },
+        collector: |p0| unsafe { Ptr::new(p0 as *mut RootVisitor).collector() as i32 },
     },
 },));
 
@@ -98,19 +94,19 @@ const _: () = assert!(Heap::MIN_OBJECT_SIZE_IN_TAGGED_WORDS >= 2);
 
 impl ExternalStringTableCleanerVisitor {
     pub unsafe fn visit_root_pointers(
-        this: *mut Self,
+        &self,
         root: Root,
-        description: *const i8,
+        description: Ptr<i8>,
         start: FullObjectSlot,
         end: FullObjectSlot,
     ) {
         // Visit all HeapObject pointers in [start, end).
         rt::dcheck!(matches!(root, Root::ExternalStringsTable));
-        let marking_state = Heap::non_atomic_marking_state((*this).heap);
+        let marking_state = self.heap.non_atomic_marking_state();
         let the_hole =
-            TaggedObject::from_tagged_impl(ReadOnlyRoots::from_heap((*this).heap).the_hole_value().base.base.base);
-        let mut p = start;
-        while p.base.lt(end.base) {
+            TaggedObject::from_tagged_impl(ReadOnlyRoots::from_heap(self.heap).the_hole_value().base.base.base);
+        let p = start;
+        while p.lt(end.base) {
             'next: {
                 let o = p.deref();
                 if !is_heap_object(o) {
@@ -120,7 +116,7 @@ impl ExternalStringTableCleanerVisitor {
                 // MinorMS doesn't update the young strings set and so it may contain
                 // strings that are already in old space.
                 if MarkingHelper::is_marked_or_always_live_non_atomic_marking_state(
-                    (*this).heap,
+                    self.heap,
                     marking_state,
                     heap_object,
                 ) {
@@ -132,15 +128,15 @@ impl ExternalStringTableCleanerVisitor {
                 // the ExternalStringResourceWrapper destructor.
                 p.store(the_hole);
             }
-            SlotBase::inc::<{ SLOT_DATA_SIZE_USIZE }>(&raw mut p.base);
+            p.inc::<{ SLOT_DATA_SIZE_USIZE }>();
         }
     }
 }
 
 pub unsafe fn is_cpp_heap_marking_finished(
-    heap: *mut Heap,
-    local_marking_worklists: *mut MarkingWorklistsLocal,
+    heap: Ptr<Heap>,
+    local_marking_worklists: Ptr<MarkingWorklistsLocal>,
 ) -> bool {
-    let cpp_heap = CppHeap::from(Heap::cpp_heap(heap)) as *const CppHeap;
-    CppHeap::is_marking_done(cpp_heap) && MarkingWorklistsLocal::is_wrapper_empty(local_marking_worklists)
+    let cpp_heap = CppHeap::from(heap.cpp_heap());
+    cpp_heap.is_marking_done() && local_marking_worklists.is_wrapper_empty()
 }

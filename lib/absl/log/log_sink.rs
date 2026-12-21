@@ -20,6 +20,8 @@
 //
 // From third_party/abseil-cpp/absl/log/log_sink.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 /// absl::LogSink
 ///
 /// `absl::LogSink` is an interface which can be extended to intercept and
@@ -30,5 +32,5 @@
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogSink {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }

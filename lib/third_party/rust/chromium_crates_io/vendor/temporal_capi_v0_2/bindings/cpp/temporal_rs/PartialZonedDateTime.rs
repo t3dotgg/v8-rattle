@@ -1,8 +1,6 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialZonedDateTime.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PartialZonedDateTime.hpp
 
-use std::ptr;
-use crate::include::v8_maybe::Construct;
-use crate::lib::optional::{__optional_storage_base, optional};
+use crate::lib::optional::optional_3;
 use crate::lib::string_view::string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialDate::{CapiPartialDate,
 PartialDate};
@@ -13,6 +11,7 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 };
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatStringView,
 OptionStringView};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -28,45 +27,38 @@ pub struct CapiPartialZonedDateTime {
 pub struct PartialZonedDateTime {
     pub date: PartialDate,
     pub time: PartialTime,
-    pub offset: optional<string_view>,
-    pub timezone: optional<TimeZone>,
+    pub offset: optional_3<string_view>,
+    pub timezone: optional_3<TimeZone>,
 }
 
 impl PartialZonedDateTime {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).date = PartialDate::new();
-        (*this).time = PartialTime::new();
-        (*this).offset = optional::new();
-        (*this).timezone = optional::new();
+    pub unsafe fn construct(&self) {
+        self.m().date = PartialDate::new();
+        self.m().time = PartialTime::new();
+        self.m().offset = optional_3::<string_view>::new();
+        self.m().timezone = optional_3::<TimeZone>::new();
     }
-}
 
-rt::forward!(PartialZonedDateTime as Construct: construct(this: *mut Self) = Self::construct);
-
-impl PartialZonedDateTime {
     #[inline]
-    pub unsafe fn as_ffi(this: *const Self) -> CapiPartialZonedDateTime {
+    pub unsafe fn as_ffi(&self) -> CapiPartialZonedDateTime {
         // .date =
         // .time =
         // .offset =
         // .timezone =
         CapiPartialZonedDateTime {
-            date: PartialDate::as_ffi(&raw const (*this).date),
-            time: PartialTime::as_ffi(&raw const (*this).time),
-            offset: if __optional_storage_base::has_value_2(&raw const (*this).offset.base.base.base.base.base) {
+            date: self.date.as_ffi(),
+            time: self.time.as_ffi(),
+            offset: if self.offset.base.has_value_2() {
                 OptionStringView {
-                    ok: DiplomatStringView {
-                        data: (*optional::value_2(&raw const (*this).offset)).data(),
-                        len: (*optional::value_2(&raw const (*this).offset)).size(),
-                    },
+                    ok: DiplomatStringView { data: self.offset.value_2().data(), len: self.offset.value_2().size() },
                     is_ok: true,
                 }
             } else {
-                OptionStringView { ok: DiplomatStringView { data: ptr::null(), len: 0 }, is_ok: false }
+                OptionStringView { ok: DiplomatStringView { data: Ptr::null(), len: 0 }, is_ok: false }
             },
-            timezone: if __optional_storage_base::has_value_2(&raw const (*this).timezone.base.base.base.base.base) {
-                TimeZoneOption { ok: TimeZone::as_ffi(optional::value_2(&raw const (*this).timezone)), is_ok: true }
+            timezone: if self.timezone.base.has_value_2() {
+                TimeZoneOption { ok: self.timezone.value_2().as_ffi(), is_ok: true }
             } else {
                 TimeZoneOption {
                     ok: CapiTimeZone { offset_minutes: 0, resolved_id: 0, normalized_id: 0, is_iana_id: false },

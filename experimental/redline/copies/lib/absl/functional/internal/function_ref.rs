@@ -14,23 +14,24 @@
 //
 // From third_party/abseil-cpp/absl/functional/internal/function_ref.h
 
-use crate::experimental::redline::fast::ast::Node;
-use crate::experimental::redline::fast::scope::{Binding, Scope};
-use crate::lib::absl::functional::internal::function_ref::invoke_object_hash_key;
-use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::HashEqHash;
+use crate::lib::absl::functional::internal::function_ref::invoke_object_with_arg;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
+    HashKeyBinding, HashKeyNode, HashKeyScope,
+};
+use rt::{Place as _, Ptr, Text as _};
 
 pub unsafe fn invoke_object_plain(p0: usize, p1: usize) -> usize {
-    invoke_object_hash_key::<HashEqHash<*const Binding>, *mut Binding, true, 0, *mut Binding>(rt::same_bytes(p0), p1)
+    invoke_object_with_arg::<_, _, HashKeyBinding>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_2(p0: usize, p1: usize) -> usize {
-    invoke_object_hash_key::<HashEqHash<*const Node>, *mut Node, true, 0, *mut Node>(rt::same_bytes(p0), p1)
+    invoke_object_with_arg::<_, _, HashKeyNode>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_3(p0: usize, p1: usize) -> usize {
-    invoke_object_hash_key::<HashEqHash<*mut Binding>, *mut Binding, true, 0, *mut Binding>(rt::same_bytes(p0), p1)
+    invoke_object_with_arg::<_, _, HashKeyBinding>(rt::same_bytes(p0), p1)
 }
 
 pub unsafe fn invoke_object_plain_4(p0: usize, p1: usize) -> usize {
-    invoke_object_hash_key::<HashEqHash<*mut Scope>, *mut Scope, true, 0, *mut Scope>(rt::same_bytes(p0), p1)
+    invoke_object_with_arg::<_, _, HashKeyScope>(rt::same_bytes(p0), p1)
 }

@@ -4,10 +4,10 @@
 //
 // From src/inspector/v8-string-conversions.cc
 
-use std::ptr;
 use crate::lib::memory::allocator;
-use crate::lib::string::{__char_traits_base, string, u16string};
+use crate::lib::string::{string, u16string};
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 
 pub unsafe fn is_ascii(c: u16) -> bool { (c as i32 & !0x7F) == 0 }
 
@@ -56,10 +56,10 @@ pub enum ConversionResult {
 }
 
 pub unsafe fn convert_utf16_to_utf8(
-    source_start: *mut *const u16,
-    source_end: *const u16,
-    target_start: *mut *mut i8,
-    target_end: *mut i8,
+    source_start: Ptr<Ptr<u16>>,
+    source_end: Ptr<u16>,
+    target_start: Ptr<Ptr<i8>>,
+    target_end: Ptr<i8>,
     strict: bool,
 ) -> ConversionResult {
     let mut result = ConversionResult::ConversionOK;
@@ -133,26 +133,26 @@ pub unsafe fn convert_utf16_to_utf8(
                                 _ => break 'case,
                             }
                             target = target.sub(1);
-                            *target = ((ch | byte_mark) & byte_mask) as i8;
+                            *target.m() = ((ch | byte_mark) & byte_mask) as i8;
                             ch >>= 6;
                         }
                         target = target.sub(1);
-                        *target = ((ch | byte_mark) & byte_mask) as i8;
+                        *target.m() = ((ch | byte_mark) & byte_mask) as i8;
                         ch >>= 6;
                     }
                     target = target.sub(1);
-                    *target = ((ch | byte_mark) & byte_mask) as i8;
+                    *target.m() = ((ch | byte_mark) & byte_mask) as i8;
                     ch >>= 6;
                 }
                 target = target.sub(1);
-                *target = (ch | *(FIRST_BYTE_MARK.p() as *const u8).offset(bytes_to_write as isize) as u32) as i8;
+                *target.m() = (ch | *FIRST_BYTE_MARK.p().cast::<u8>().offset(bytes_to_write as isize) as u32) as i8;
             }
             _ => {}
         }
         target = target.offset(bytes_to_write as isize);
     }
-    *source_start = source;
-    *target_start = target;
+    *source_start.m() = source;
+    *target_start.m() = target;
     result
 }
 
@@ -186,7 +186,7 @@ pub unsafe fn convert_utf16_to_utf8(
 /// This must be called with the length pre-determined by the first byte.
 /// If presented with a length > 4, this returns false.  The Unicode
 /// definition of UTF-8 goes up to 4-byte sequences.
-pub unsafe fn is_legal_utf8(source: *const u8, length: i32) -> bool {
+pub unsafe fn is_legal_utf8(source: Ptr<u8>, length: i32) -> bool {
     let mut a: u8 = 0;
     let mut srcptr = source.offset(length as isize);
     match length {
@@ -266,7 +266,7 @@ pub static OFFSETS_FROM_UTF8: rt::Const<[u32; 6]> =
     rt::Const::new([0, 0x00003080, 0x000E2080, 0x03C82080, 0xFA082080, 0x82082080]);
 
 #[inline]
-pub unsafe fn read_utf8_sequence(sequence: *mut *const i8, length: usize) -> u32 {
+pub unsafe fn read_utf8_sequence(sequence: Ptr<Ptr<i8>>, length: usize) -> u32 {
     let mut character: u32 = 0;
     // The cases all fall through.
     match length {
@@ -286,56 +286,56 @@ pub unsafe fn read_utf8_sequence(sequence: *mut *const i8, length: usize) -> u32
                                 }
                                 character = character.wrapping_add(*{
                                     let v = *sequence;
-                                    *sequence = v.add(1);
+                                    *sequence.m() = v.add(1);
                                     v
                                 } as u8 as u32);
                                 character <<= 6;
                             }
                             character = character.wrapping_add(*{
                                 let v = *sequence;
-                                *sequence = v.add(1);
+                                *sequence.m() = v.add(1);
                                 v
                             } as u8 as u32);
                             character <<= 6;
                         }
                         character = character.wrapping_add(*{
                             let v = *sequence;
-                            *sequence = v.add(1);
+                            *sequence.m() = v.add(1);
                             v
                         } as u8 as u32);
                         character <<= 6;
                     }
                     character = character.wrapping_add(*{
                         let v = *sequence;
-                        *sequence = v.add(1);
+                        *sequence.m() = v.add(1);
                         v
                     } as u8 as u32);
                     character <<= 6;
                 }
                 character = character.wrapping_add(*{
                     let v = *sequence;
-                    *sequence = v.add(1);
+                    *sequence.m() = v.add(1);
                     v
                 } as u8 as u32);
                 character <<= 6;
             }
             character = character.wrapping_add(*{
                 let v = *sequence;
-                *sequence = v.add(1);
+                *sequence.m() = v.add(1);
                 v
             } as u8 as u32);
         }
         _ => {}
     }
-    character.wrapping_sub(*(OFFSETS_FROM_UTF8.p() as *const u32).add(length.wrapping_sub(1)))
+    character.wrapping_sub(*OFFSETS_FROM_UTF8.p().cast::<u32>().add(length.wrapping_sub(1)))
 }
 
 pub unsafe fn convert_utf8_to_utf16(
-    source_start: *mut *const i8,
-    source_end: *const i8,
-    target_start: *mut *mut u16,
-    target_end: *mut u16,
-    source_all_ascii: *mut bool,
+    source_start: Ptr<Ptr<i8>>,
+    source_end: Ptr<i8>,
+    target_start: Ptr<Ptr<u16>>,
+    target_end: Ptr<u16>,
+    source_all_ascii: Ptr<bool>,
     strict: bool,
 ) -> ConversionResult {
     let mut result = ConversionResult::ConversionOK;
@@ -349,11 +349,11 @@ pub unsafe fn convert_utf8_to_utf16(
             break;
         }
         // Do this check whether lenient or strict
-        if !is_legal_utf8(source as *const u8, utf8_sequence_length) {
+        if !is_legal_utf8(source.cast(), utf8_sequence_length) {
             result = ConversionResult::SourceIllegal;
             break;
         }
-        let character = read_utf8_sequence(&raw mut source, utf8_sequence_length as usize);
+        let character = read_utf8_sequence(source.p(), utf8_sequence_length as usize);
         if target >= target_end {
             source = source.offset((utf8_sequence_length as isize).wrapping_neg()); // Back up source pointer!
             result = ConversionResult::TargetExhausted;
@@ -369,12 +369,12 @@ pub unsafe fn convert_utf8_to_utf16(
                 }
                 let v = target;
                 target = v.add(1);
-                *v = REPLACEMENT_CHARACTER;
+                *v.m() = REPLACEMENT_CHARACTER;
                 or_all_data |= REPLACEMENT_CHARACTER;
             } else {
                 let v = target;
                 target = v.add(1);
-                *v = character as u16; // normal case
+                *v.m() = character as u16; // normal case
                 or_all_data |= character as u16;
             }
         } else if character.wrapping_sub(0x010000) <= 0xFFFFF {
@@ -386,10 +386,10 @@ pub unsafe fn convert_utf8_to_utf16(
             }
             let v = target;
             target = v.add(1);
-            *v = ((character >> 10) + 0xD7C0) as u16;
+            *v.m() = ((character >> 10) + 0xD7C0) as u16;
             let v_2 = target;
             target = v_2.add(1);
-            *v_2 = ((character & 0x3FF) | 0xDC00) as u16;
+            *v_2.m() = ((character & 0x3FF) | 0xDC00) as u16;
             or_all_data = 0xFFFF;
         } else if strict {
             source = source.offset((utf8_sequence_length as isize).wrapping_neg()); // return to the start
@@ -399,14 +399,14 @@ pub unsafe fn convert_utf8_to_utf16(
         } else {
             let v = target;
             target = v.add(1);
-            *v = REPLACEMENT_CHARACTER;
+            *v.m() = REPLACEMENT_CHARACTER;
             or_all_data |= REPLACEMENT_CHARACTER;
         }
     }
-    *source_start = source;
-    *target_start = target;
+    *source_start.m() = source;
+    *target_start.m() = target;
     if !source_all_ascii.is_null() {
-        *source_all_ascii = (or_all_data as i32 & !0x7F) == 0;
+        *source_all_ascii.m() = (or_all_data as i32 & !0x7F) == 0;
     }
     result
 }
@@ -414,21 +414,21 @@ pub unsafe fn convert_utf8_to_utf16(
 /// Helper to write a three-byte UTF-8 code point to the buffer, caller must
 /// check room is available.
 #[inline]
-pub unsafe fn put_utf8_triple(buffer: *mut *mut i8, ch: u16) {
+pub unsafe fn put_utf8_triple(buffer: Ptr<Ptr<i8>>, ch: u16) {
     let v = *buffer;
-    *buffer = v.add(1);
-    *v = (((ch as i32 >> 12) & 0x0F) | 0xE0) as i8;
+    *buffer.m() = v.add(1);
+    *v.m() = (((ch as i32 >> 12) & 0x0F) | 0xE0) as i8;
     let v_2 = *buffer;
-    *buffer = v_2.add(1);
-    *v_2 = (((ch as i32 >> 6) & 0x3F) | 0x80) as i8;
+    *buffer.m() = v_2.add(1);
+    *v_2.m() = (((ch as i32 >> 6) & 0x3F) | 0x80) as i8;
     let v_3 = *buffer;
-    *buffer = v_3.add(1);
-    *v_3 = ((ch & 0x3F) | 0x80) as i8;
+    *buffer.m() = v_3.add(1);
+    *v_3.m() = ((ch & 0x3F) | 0x80) as i8;
 }
 
-pub unsafe fn utf16_to_utf8(ret: *mut string, string_start: *const u16, length: usize) {
+pub unsafe fn utf16_to_utf8(ret: Ptr<string>, string_start: Ptr<u16>, length: usize) {
     if string_start.is_null() || length == 0 {
-        *ret = string::new();
+        *ret.m() = string::new();
         return;
     }
     // Allocate a buffer big enough to hold all the characters
@@ -442,26 +442,21 @@ pub unsafe fn utf16_to_utf8(ret: *mut string, string_start: *const u16, length: 
     //    have a good chance of being able to write the string into the
     //    buffer without reallocing (say, 1.5 x length).
     if length > (u32::MAX / 3) as usize {
-        *ret = string::new();
+        *ret.m() = string::new();
         return;
     }
-    *ret = string::with_n(length * 3, 0, rt::zeroed!(allocator<i8>));
+    *ret.m() = string::with_n(length * 3, 0, rt::zeroed!(allocator<i8>));
     let _output = rt::guard(ret);
     let mut characters = string_start;
     let characters_end = characters.add(length);
-    let mut buffer = string::begin_mut(ret).deref();
+    let mut buffer = ret.begin_mut().deref();
     // Dereferencing output.end() is not allowed in some STL libraries, like
     // Microsoft STL. Compute the end pointer without dereferencing.
-    let buffer_end = buffer.add(string::size(ret));
+    let buffer_end = buffer.add(ret.size());
     while characters < characters_end {
         // Use strict conversion to detect unpaired surrogates.
-        let result = convert_utf16_to_utf8(
-            &raw mut characters,
-            characters_end,
-            &raw mut buffer,
-            buffer_end,
-            /* strict= */ true,
-        );
+        let result =
+            convert_utf16_to_utf8(characters.p(), characters_end, buffer.p(), buffer_end, /* strict= */ true);
         rt::dcheck!(!matches!(result, ConversionResult::TargetExhausted));
         // Conversion fails when there is an unpaired surrogate.  Put
         // replacement character (U+FFFD) instead of the unpaired
@@ -472,44 +467,40 @@ pub unsafe fn utf16_to_utf8(ret: *mut string, string_start: *const u16, length: 
             // There should be room left, since one UChar hasn't been
             // converted.
             rt::dcheck!(buffer.add(3) <= buffer_end);
-            put_utf8_triple(&raw mut buffer, REPLACEMENT_CHARACTER);
+            put_utf8_triple(buffer.p(), REPLACEMENT_CHARACTER);
             characters = characters.add(1);
         }
     }
-    string::resize(ret, rt::ptr_diff(buffer, string::data_mut_i8(ret)) as usize);
+    ret.resize(rt::ptr_diff(buffer, ret.data_mut()) as usize);
     core::mem::forget(_output);
 }
 
 // Conversion routines between UT8 and UTF16, used by string-16.{h,cc}. You may
 // want to use string-16.h directly rather than these.
 
-pub unsafe fn utf8_to_utf16(ret: *mut u16string, string_start: *const i8, length: usize) {
+pub unsafe fn utf8_to_utf16(ret: Ptr<u16string>, string_start: Ptr<i8>, length: usize) {
     if string_start.is_null() || length == 0 {
-        *ret = u16string::new();
+        *ret.m() = u16string::new();
         return;
     }
     rt::scoped!(vector<u16, allocator<u16>>, buffer = vector::<u16, allocator<u16>>::with_n(length));
-    let buffer_start = vector::data_mut(&raw mut buffer);
+    let buffer_start = buffer.data_mut();
     let mut buffer_current = buffer_start;
     let mut string_current = string_start;
     if !matches!(
         convert_utf8_to_utf16(
-            &raw mut string_current,
+            string_current.p(),
             string_start.add(length),
-            &raw mut buffer_current,
-            buffer_current.add(vector::size(&raw const buffer)),
-            ptr::null_mut(),
+            buffer_current.p(),
+            buffer_current.add(buffer.size()),
+            Ptr::null(),
             true
         ),
         ConversionResult::ConversionOK
     ) {
-        *ret = u16string::new();
+        *ret.m() = u16string::new();
         return;
     }
     let utf16_length = rt::ptr_diff(buffer_current, buffer_start) as usize;
-    *ret = u16string::with_first::<_, __char_traits_base<u16, u16>>(
-        buffer_start,
-        buffer_start.add(utf16_length),
-        rt::zeroed!(allocator<u16>),
-    );
+    *ret.m() = u16string::with_first(buffer_start, buffer_start.add(utf16_length), rt::zeroed!(allocator<u16>));
 }

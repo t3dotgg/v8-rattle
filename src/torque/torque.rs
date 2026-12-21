@@ -6,7 +6,6 @@
 
 use crate::imports::cerr;
 use crate::lib::memory::allocator;
-use crate::lib::optional::{OptionalSourceFileMap, optional};
 use crate::lib::ostream::{print_str, print_string};
 use crate::lib::string::{eq, eq_str, string};
 use crate::lib::vector::vector;
@@ -15,110 +14,96 @@ use crate::src::base::platform::platform::OS;
 use crate::src::torque::source_positions::{SourceFileMap, position_as_string};
 use crate::src::torque::torque_compiler::{TorqueCompilerOptions, TorqueCompilerResult, compile_torque_vector};
 use crate::src::torque::utils::{TorqueMessageKind, string_ends_with};
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn error_prefix_for(ret: *mut string, kind: TorqueMessageKind) {
+pub unsafe fn error_prefix_for(ret: Ptr<string>, kind: TorqueMessageKind) {
     match kind {
         TorqueMessageKind::Error => {
-            *ret = string::with_value(c"Torque Error".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret.m() = string::with_value(c"Torque Error".p(), rt::zeroed!(allocator<i8>));
         }
         TorqueMessageKind::Lint => {
-            *ret = string::with_value(c"Lint error".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret.m() = string::with_value(c"Lint error".p(), rt::zeroed!(allocator<i8>));
         }
     }
 }
 
-pub unsafe fn wrapped_main(argc: i32, argv: *mut *const i8) -> i32 {
+pub unsafe fn wrapped_main(argc: i32, argv: Ptr<Ptr<i8>>) -> i32 {
     rt::local!(options, TorqueCompilerOptions);
-    TorqueCompilerOptions::construct(options);
+    options.construct();
     let _options = rt::guard(options);
-    (*options).collect_language_server_data = false;
-    (*options).force_assert_statements = false;
+    options.m().collect_language_server_data = false;
+    options.m().force_assert_statements = false;
     rt::scoped!(vector<string, allocator<string>>, files = vector::<string, allocator<string>>::new());
     let mut i: i32 = 1;
     while i < argc {
         {
             // Check for options
             rt::scoped!(string, argument = string::with_value(*argv.offset(i as isize), rt::zeroed!(allocator<i8>)));
-            if eq_str(&raw const argument, c"-o".as_ptr()) {
+            if eq_str(argument.p(), c"-o".p()) {
                 i = i.wrapping_add(1);
-                string::assign_str_2(&raw mut (*options).output_directory, *argv.offset(i as isize));
-            } else if eq_str(&raw const argument, c"-v8-root".as_ptr()) {
+                options.output_directory.assign_str_2(*argv.offset(i as isize));
+            } else if eq_str(argument.p(), c"-v8-root".p()) {
                 i = i.wrapping_add(1);
-                string::assign_move(
-                    &raw mut (*options).v8_root,
+                options.v8_root.assign_move(Ptr::to(
                     &mut rt::scoped(string::with_value(*argv.offset(i as isize), rt::zeroed!(allocator<i8>))).0,
-                );
-            } else if eq_str(&raw const argument, c"-m32".as_ptr()) {
-                print_str(cerr.p(), c"Pointer compression is incompatible with -m32.\n".as_ptr());
+                ));
+            } else if eq_str(argument.p(), c"-m32".p()) {
+                print_str(cerr.p(), c"Pointer compression is incompatible with -m32.\n".p());
                 OS::abort();
-            } else if eq_str(&raw const argument, c"-layout-json".as_ptr()) {
+            } else if eq_str(argument.p(), c"-layout-json".p()) {
                 i = i.wrapping_add(1);
-                string::assign_str_2(&raw mut (*options).layout_json_path, *argv.offset(i as isize));
-            } else if eq_str(&raw const argument, c"-layout-positions".as_ptr()) {
+                options.layout_json_path.assign_str_2(*argv.offset(i as isize));
+            } else if eq_str(argument.p(), c"-layout-positions".p()) {
                 i = i.wrapping_add(1);
-                string::assign_str_2(&raw mut (*options).layout_positions_path, *argv.offset(i as isize));
-            } else if eq_str(&raw const argument, c"-use-cpp-layouts".as_ptr()) {
-                (*options).use_cpp_layouts = true;
-            } else if eq_str(&raw const argument, c"-annotate-ir".as_ptr()) {
-                (*options).annotate_ir = true;
-            } else if eq_str(&raw const argument, c"-output-rust".as_ptr()) {
-                (*options).output_rust = true;
-            } else if eq_str(&raw const argument, c"-torque-dwarf".as_ptr()) {
-                (*options).torque_dwarf = true;
-            } else if eq_str(&raw const argument, c"-strip-v8-root".as_ptr()) {
-                (*options).strip_v8_root = true;
-            } else if eq_str(&raw const argument, c"-kythe-inline-metadata".as_ptr()) {
-                (*options).kythe_inline_metadata = true;
-            } else if eq_str(&raw const argument, c"-kythe-default-corpus".as_ptr()) && i.wrapping_add(1) < argc {
+                options.layout_positions_path.assign_str_2(*argv.offset(i as isize));
+            } else if eq_str(argument.p(), c"-use-cpp-layouts".p()) {
+                options.m().use_cpp_layouts = true;
+            } else if eq_str(argument.p(), c"-annotate-ir".p()) {
+                options.m().annotate_ir = true;
+            } else if eq_str(argument.p(), c"-output-rust".p()) {
+                options.m().output_rust = true;
+            } else if eq_str(argument.p(), c"-torque-dwarf".p()) {
+                options.m().torque_dwarf = true;
+            } else if eq_str(argument.p(), c"-strip-v8-root".p()) {
+                options.m().strip_v8_root = true;
+            } else if eq_str(argument.p(), c"-kythe-inline-metadata".p()) {
+                options.m().kythe_inline_metadata = true;
+            } else if eq_str(argument.p(), c"-kythe-default-corpus".p()) && i.wrapping_add(1) < argc {
                 i = i.wrapping_add(1);
-                string::assign_move(
-                    &raw mut (*options).kythe_default_corpus,
+                options.kythe_default_corpus.assign_move(Ptr::to(
                     &mut rt::scoped(string::with_value(*argv.offset(i as isize), rt::zeroed!(allocator<i8>))).0,
-                );
+                ));
             } else {
                 // Strip the v8-root in case it is a prefix of the file path itself.
                 // This is used when building in Google3.
                 if {
                     rt::temp!(t, string);
-                    (*options).strip_v8_root
+                    options.strip_v8_root
                         && eq(
                             {
-                                string::substr(
-                                    t.p(),
-                                    &raw const argument,
-                                    0,
-                                    string::size(&raw const (*options).v8_root),
-                                );
+                                argument.substr(t.p(), 0, options.v8_root.size());
                                 t.live()
                             },
-                            &raw const (*options).v8_root,
+                            options.v8_root.p(),
                         )
                 } {
                     {
                         rt::temp!(t, string);
-                        string::assign_move(&raw mut argument, {
-                            string::substr(
-                                t.p(),
-                                &raw const argument,
-                                string::size(&raw const (*options).v8_root).wrapping_add(1),
-                                usize::MAX,
-                            );
+                        argument.assign_move({
+                            argument.substr(t.p(), options.v8_root.size().wrapping_add(1), usize::MAX);
                             t.live()
                         });
                     }
                 }
                 // Otherwise it's a .tq file. Remember it for compilation.
-                vector::emplace_back_with_arg_10(&raw mut files, &raw mut argument);
+                files.emplace_back_with_arg_4::<string, _>(argument.p());
                 if !string_ends_with(
-                    vector::<string, allocator<string>>::back_mut_string(&raw mut files),
-                    &rt::scoped(string::with_value(c".tq".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    files.back_mut(),
+                    Ptr::to(&mut rt::scoped(string::with_value(c".tq".p(), rt::zeroed!(allocator<i8>))).0),
                 ) {
                     print_str(
-                        print_string(
-                            print_str(cerr.p(), c"Unexpected command-line argument \"".as_ptr()),
-                            vector::<string, allocator<string>>::back_mut_string(&raw mut files),
-                        ),
-                        c"\", expected a .tq file.\n".as_ptr(),
+                        print_string(print_str(cerr.p(), c"Unexpected command-line argument \"".p()), files.back_mut()),
+                        c"\", expected a .tq file.\n".p(),
                     );
                     OS::abort();
                 }
@@ -129,8 +114,8 @@ pub unsafe fn wrapped_main(argc: i32, argv: *mut *const i8) -> i32 {
     rt::local!(result, TorqueCompilerResult);
     {
         rt::temp!(t, TorqueCompilerOptions);
-        compile_torque_vector(result, &raw const files, {
-            TorqueCompilerOptions::construct_copy(t.p(), options);
+        compile_torque_vector(result, files.p(), {
+            t.p().construct_copy(options);
             t.live()
         });
     }
@@ -138,23 +123,18 @@ pub unsafe fn wrapped_main(argc: i32, argv: *mut *const i8) -> i32 {
     // position_as_string requires the SourceFileMap to be set to
     // resolve the file name. Needed to report errors and lint warnings.
     rt::local!(source_file_map_scope, ContextualVariableScope<SourceFileMap, SourceFileMap>);
-    ContextualVariableScope::<SourceFileMap, SourceFileMap>::construct_from_source_file_map(
-        source_file_map_scope,
-        OptionalSourceFileMap::deref_mut(&raw mut (*result).source_file_map),
-    );
+    source_file_map_scope.construct_from_source_file_map(result.source_file_map.deref_mut());
     let _source_file_map_scope = rt::guard(source_file_map_scope);
-    for message in
-        rt::each(vector::begin_mut(&raw mut (*result).messages).__i, vector::end_mut(&raw mut (*result).messages).__i)
-    {
-        if optional::to_bool_2(&raw const (*message).position) {
+    for message in rt::each(result.messages.begin_mut().__i, result.messages.end_mut().__i) {
+        if message.position.to_bool_2() {
             {
                 rt::temp!(t, string);
                 print_str(
                     print_string(cerr.p(), {
-                        position_as_string(t.p(), *optional::deref_2(&raw const (*message).position));
+                        position_as_string(t.p(), *message.position.deref_2());
                         t.live()
                     }),
-                    c": ".as_ptr(),
+                    c": ".p(),
                 );
             }
         }
@@ -164,21 +144,21 @@ pub unsafe fn wrapped_main(argc: i32, argv: *mut *const i8) -> i32 {
                 print_string(
                     print_str(
                         print_string(cerr.p(), {
-                            error_prefix_for(t.p(), (*message).kind);
+                            error_prefix_for(t.p(), message.kind);
                             t.live()
                         }),
-                        c": ".as_ptr(),
+                        c": ".p(),
                     ),
-                    &raw const (*message).message,
+                    message.message.p(),
                 ),
-                c"\n".as_ptr(),
+                c"\n".p(),
             );
         }
     }
-    if !vector::empty(&raw const (*result).messages) {
+    if !result.messages.empty() {
         OS::abort();
     }
     0
 }
 
-pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 { wrapped_main(argc, argv) }
+pub unsafe fn main_(argc: i32, argv: Ptr<Ptr<i8>>) -> i32 { wrapped_main(argc, argv) }

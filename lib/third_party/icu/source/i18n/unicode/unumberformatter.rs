@@ -3,6 +3,10 @@
 //
 // From third_party/icu/source/i18n/unicode/unumberformatter.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub type UNumberRoundingPriority = u32;
 /// Favor greater precision by relaxing one of the rounding constraints.
 ///

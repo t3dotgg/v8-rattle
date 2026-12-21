@@ -10,49 +10,40 @@ use super::*;
 impl BasicMarkingState {
     #[inline]
     pub unsafe fn register_weak_reference_if_needed(
-        this: *mut Self,
-        object: *const rt::c_void,
+        &self,
+        object: Ptr<rt::c_void>,
         desc: TraceDescriptor,
         weak_callback: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
-        parameter: *const rt::c_void,
+        parameter: Ptr<rt::c_void>,
     ) {
         // Filter out already marked values. The write barrier for WeakMember
         // ensures that any newly set value after this point is kept alive and does
         // not require the callback.
         let header = HeapObjectHeader::from_object(desc.base_object_payload);
-        if !HeapObjectHeader::is_in_construction::<{ AccessMode::Atomic as u8 }>(header)
-            && HeapObjectHeader::is_marked::<{ AccessMode::Atomic as u8 }>(header)
+        if !header.is_in_construction::<{ AccessMode::Atomic as u8 }>()
+            && header.is_marked::<{ AccessMode::Atomic as u8 }>()
         {
             return;
         }
-        WorklistLocal::push(
-            &raw mut (*this).parallel_weak_callback_worklist,
-            WeakCallbackItem { callback: weak_callback, parameter },
-        );
+        self.parallel_weak_callback_worklist.push(WeakCallbackItem { callback: weak_callback, parameter });
     }
 
     #[inline]
     pub unsafe fn register_weak_container_callback(
-        this: *mut Self,
+        &self,
         callback: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
-        object: *const rt::c_void,
+        object: Ptr<rt::c_void>,
     ) {
-        WorklistLocal::push(
-            &raw mut (*this).weak_container_callback_worklist,
-            WeakCallbackItem { callback, parameter: object },
-        );
+        self.weak_container_callback_worklist.push(WeakCallbackItem { callback, parameter: object });
     }
 
     #[inline]
     pub unsafe fn register_weak_custom_callback(
-        this: *mut Self,
+        &self,
         callback: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
-        object: *const rt::c_void,
+        object: Ptr<rt::c_void>,
     ) {
-        WorklistLocal::push(
-            &raw mut (*this).weak_custom_callback_worklist,
-            WeakCallbackItem { callback, parameter: object },
-        );
+        self.weak_custom_callback_worklist.push(WeakCallbackItem { callback, parameter: object });
     }
 
     /// Weak containers are special in that they may require re-tracing if
@@ -61,35 +52,35 @@ impl BasicMarkingState {
     /// that conservative stack scanning knows to retrace them.
     #[inline]
     pub unsafe fn process_weak_container(
-        this: *mut Self,
-        object: *const rt::c_void,
+        &self,
+        object: Ptr<rt::c_void>,
         desc: TraceDescriptor,
         callback: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
-        data: *const rt::c_void,
+        data: Ptr<rt::c_void>,
     ) {
-        let header = HeapObjectHeader::from_object_mut(object as *mut rt::c_void);
-        if HeapObjectHeader::is_in_construction::<{ AccessMode::Atomic as u8 }>(header) {
-            ExternalMarkingWorklist::push((*this).base.not_fully_constructed_worklist, header);
+        let header = HeapObjectHeader::from_object_mut(object);
+        if header.is_in_construction::<{ AccessMode::Atomic as u8 }>() {
+            self.not_fully_constructed_worklist.push(header);
             return;
         }
-        Self::register_weak_container(this, header);
+        self.register_weak_container(header);
         // Only mark the container initially. Its buckets will be processed after
         // marking.
-        if !MarkingStateBase::mark_no_push(this as *mut MarkingStateBase, header) {
+        if !self.mark_no_push(header) {
             return;
         }
         // Register final weak processing of the backing store.
-        Self::register_weak_container_callback(this, callback, data);
+        self.register_weak_container_callback(callback, data);
         // Weak containers might not require tracing. In such cases the callback in
         // the TraceDescriptor will be nullptr. For ephemerons the callback will be
         // non-nullptr so that the container is traced and the ephemeron pairs are
         // processed.
         if desc.callback.is_some() {
-            MarkingStateBase::push_marked(this as *mut MarkingStateBase, header, desc);
+            self.push_marked(header, desc);
         } else {
             // For weak containers, there's no trace callback and no processing loop to
             // update the marked bytes, hence inline that here.
-            Self::account_marked_bytes(this, header);
+            self.account_marked_bytes(header);
         }
     }
 }
@@ -97,23 +88,23 @@ impl BasicMarkingState {
 impl MutatorMarkingState {
     #[inline]
     pub unsafe fn invoke_weak_roots_callback_if_needed(
-        this: *mut Self,
-        object: *const rt::c_void,
+        &self,
+        object: Ptr<rt::c_void>,
         desc: TraceDescriptor,
         weak_callback: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
-        parameter: *const rt::c_void,
+        parameter: Ptr<rt::c_void>,
     ) {
-        rt::known(weak_callback)(&LivenessBrokerFactory::create(), parameter);
+        rt::known(weak_callback)(Ptr::to(&mut LivenessBrokerFactory::create()).raw(), parameter.raw());
     }
 }
 
 pub trait TraceImpl<const MODE: u8>: Sized {
-    unsafe fn trace_impl(this: *const HeapObjectHeader, visitor: *mut Visitor);
+    unsafe fn trace_impl(&self, visitor: Ptr<Visitor>);
 }
 
-pub unsafe fn dynamically_trace_marked_object<const MODE: u8>(visitor: *mut Visitor, header: *const HeapObjectHeader)
+pub unsafe fn dynamically_trace_marked_object<const MODE: u8>(visitor: Ptr<Visitor>, header: Ptr<HeapObjectHeader>)
 where
     HeapObjectHeader: TraceImpl<MODE>,
 {
-    <HeapObjectHeader as TraceImpl<MODE>>::trace_impl(header, visitor);
+    <HeapObjectHeader as TraceImpl<MODE>>::trace_impl(&header, visitor);
 }

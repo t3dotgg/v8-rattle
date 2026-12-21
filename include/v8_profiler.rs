@@ -8,18 +8,17 @@ use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::v8_context::Context;
 use crate::include::v8_data::Data;
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_maybe::{Dtor, NewWithZone};
+use crate::include::v8_maybe::NewWithZone;
 use crate::include::v8_message::Message;
 use crate::include::v8_persistent_handle::Global;
 use crate::include::v8_primitive::String;
 use crate::include::v8_value::Value;
 use crate::lib::memory::{NewWith3Values, allocator};
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_object::Object;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::Delete;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::profiler::heap_snapshot_generator::EmbedderGraphImpl;
 
@@ -48,35 +47,34 @@ pub enum CpuProfileSource {
 #[derive(Clone, Copy)]
 pub struct CpuProfileDeoptInfo {
     /// A pointer to a static string owned by v8.
-    pub deopt_reason: *const i8,
+    pub deopt_reason: Ptr<i8>,
     pub stack: vector<CpuProfileDeoptFrame, allocator<CpuProfileDeoptFrame>>,
 }
 
 impl CpuProfileDeoptInfo {
     #[inline]
-    pub unsafe fn new() -> Self { Self { deopt_reason: ptr::null(), stack: vector::new() } }
+    pub unsafe fn new() -> Self { Self { deopt_reason: Ptr::null(), stack: vector::new() } }
+
+    #[inline]
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { deopt_reason: other.deopt_reason, stack: vector::new_move(other.stack.p()) }
+    }
 
     #[cfg(feature = "cctest")]
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { deopt_reason: (*other).deopt_reason, stack: vector::new_copy(&raw const (*other).stack) }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { deopt_reason: other.deopt_reason, stack: vector::new_copy(other.stack.p()) }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { deopt_reason: (*other).deopt_reason, stack: vector::new_move(&raw mut (*other).stack) }
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).stack); }
+    pub unsafe fn destroy(&self) { self.stack.destroy(); }
 }
 
-rt::forward!(CpuProfileDeoptInfo as NewWithZone<*mut CpuProfileDeoptInfo, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(CpuProfileDeoptInfo as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(CpuProfileDeoptInfo as NewWithZone<Ptr<CpuProfileDeoptInfo>, false, (), (), (), false>: new(other: Ptr<CpuProfileDeoptInfo>) -> Self = Self::new_move);
 
 impl rt::Destroy for CpuProfileDeoptInfo {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CpuProfileDeoptInfo) { CpuProfileDeoptInfo::destroy(this) }
+    unsafe fn destroy(this: *mut CpuProfileDeoptInfo) { CpuProfileDeoptInfo::destroy(&*this) }
 }
 
 /// CpuProfileNode represents a node in a call graph.
@@ -123,12 +121,12 @@ impl CpuProfileNode {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OutputStream {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl OutputStream {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(OUTPUT_STREAM_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(OUTPUT_STREAM_VTABLE)) } }
 }
 
 #[repr(u32)]
@@ -151,39 +149,43 @@ impl WriteResult {
 
 impl OutputStream {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[cfg(not(feature = "libv8.so"))]
     /// Notify about the end of stream.
     #[inline(always)]
-    pub unsafe fn end_of_stream(this: *mut Self) {
-        ((**(this as *const *const OutputStreamVtable)).end_of_stream)(this)
-    }
+    pub unsafe fn end_of_stream(&self) { ((*self.p().cast::<Ptr<OutputStreamVtable>>()).end_of_stream)(self.p().raw()) }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_get_chunk_size(this: *mut Self) -> i32 {
-        ((**(this as *const *const OutputStreamVtable)).get_chunk_size)(this)
+    pub unsafe fn dyn_get_chunk_size(&self) -> i32 {
+        ((*self.p().cast::<Ptr<OutputStreamVtable>>()).get_chunk_size)(self.p().raw())
     }
 
     /// Get preferred output chunk size. Called only once.
     #[inline]
-    pub unsafe fn get_chunk_size(this: *mut Self) -> i32 { 1024 }
+    pub unsafe fn get_chunk_size(&self) -> i32 { 1024 }
 
     #[cfg(not(feature = "libv8.so"))]
     /// Writes the next chunk of snapshot data into the stream. Writing
     /// can be stopped by returning kAbort as function result. end_of_stream
     /// will not be called in case writing was aborted.
     #[inline(always)]
-    pub unsafe fn write_ascii_chunk(this: *mut Self, data: *mut i8, size: i32) -> WriteResult {
-        WriteResult::from_raw(((**(this as *const *const OutputStreamVtable)).write_ascii_chunk)(this, data, size))
+    pub unsafe fn write_ascii_chunk(&self, data: Ptr<i8>, size: i32) -> WriteResult {
+        WriteResult::from_raw(((*self.p().cast::<Ptr<OutputStreamVtable>>()).write_ascii_chunk)(
+            self.p().raw(),
+            data.raw(),
+            size,
+        ))
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_write_heap_stats_chunk(this: *mut Self, data: *mut HeapStatsUpdate, count: i32) -> WriteResult {
-        WriteResult::from_raw(((**(this as *const *const OutputStreamVtable)).write_heap_stats_chunk)(
-            this, data, count,
+    pub unsafe fn dyn_write_heap_stats_chunk(&self, data: Ptr<HeapStatsUpdate>, count: i32) -> WriteResult {
+        WriteResult::from_raw(((*self.p().cast::<Ptr<OutputStreamVtable>>()).write_heap_stats_chunk)(
+            self.p().raw(),
+            data.raw(),
+            count,
         ))
     }
 
@@ -191,7 +193,7 @@ impl OutputStream {
     /// can be stopped by returning Abort as function result. end_of_stream
     /// will not be called in case writing was aborted.
     #[inline]
-    pub unsafe fn write_heap_stats_chunk(this: *mut Self, data: *mut HeapStatsUpdate, count: i32) -> WriteResult {
+    pub unsafe fn write_heap_stats_chunk(&self, data: Ptr<HeapStatsUpdate>, count: i32) -> WriteResult {
         WriteResult::Abort
     }
 }
@@ -213,15 +215,15 @@ pub static OUTPUT_STREAM_VTABLE: rt::Const<(rt::VTable<OutputStreamVtable>,)> = 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: OutputStreamVtable {
-        destroy: OutputStream::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            OutputStream::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         end_of_stream: |p0| rt::pure_virtual(),
-        get_chunk_size: OutputStream::get_chunk_size,
+        get_chunk_size: |p0| unsafe { (*p0).get_chunk_size() },
         write_ascii_chunk: |p0, p1, p2| rt::pure_virtual(),
-        write_heap_stats_chunk: |p0, p1, p2| unsafe { OutputStream::write_heap_stats_chunk(p0, p1, p2) as u32 },
+        write_heap_stats_chunk: |p0, p1, p2| unsafe { (*p0).write_heap_stats_chunk(Ptr::new(p1), p2) as u32 },
     },
 },));
 
@@ -298,35 +300,37 @@ pub struct CpuProfilingResult {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DiscardedSamplesDelegate {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub profiler_id: u32,
 }
 
 impl DiscardedSamplesDelegate {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { vptr: rt::table!(DISCARDED_SAMPLES_DELEGATE_VTABLE), profiler_id: (*other).profiler_id }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { vptr: Ptr::new(rt::table!(DISCARDED_SAMPLES_DELEGATE_VTABLE)), profiler_id: other.profiler_id }
     }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(DISCARDED_SAMPLES_DELEGATE_VTABLE), profiler_id: 0 } }
+    pub unsafe fn new() -> Self {
+        Self { vptr: Ptr::new(rt::table!(DISCARDED_SAMPLES_DELEGATE_VTABLE)), profiler_id: 0 }
+    }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DiscardedSamplesDelegateVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<DiscardedSamplesDelegateVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn notify(this: *mut Self) { ((**(this as *const *const DiscardedSamplesDelegateVtable)).notify)(this) }
+    pub unsafe fn notify(&self) { ((*self.p().cast::<Ptr<DiscardedSamplesDelegateVtable>>()).notify)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn get_id(this: *const Self) -> u32 { (*this).profiler_id }
+    pub unsafe fn get_id(&self) -> u32 { self.profiler_id }
 
     #[inline]
-    pub unsafe fn set_id(this: *mut Self, id: u32) { (*this).profiler_id = id; }
+    pub unsafe fn set_id(&self, id: u32) { self.m().profiler_id = id; }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -344,17 +348,14 @@ pub static DISCARDED_SAMPLES_DELEGATE_VTABLE: rt::Const<(rt::VTable<DiscardedSam
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DiscardedSamplesDelegateVtable {
-            destroy: DiscardedSamplesDelegate::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DiscardedSamplesDelegate::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             notify: |p0| rt::pure_virtual(),
         },
     },));
-
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(DiscardedSamplesDelegate as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 /// Optional profiling attributes.
 #[repr(C)]
@@ -369,39 +370,39 @@ pub struct CpuProfilingOptions {
 
 impl CpuProfilingOptions {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Global::destroy(&raw mut (*this).filter_context); }
+    pub unsafe fn destroy(&self) { self.filter_context.destroy(); }
 
     /// Indicates that the sample buffer size should not be explicitly limited.
     pub const NO_SAMPLE_LIMIT: u32 = 2147483647 * 2 + 1;
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).mode = (*other).mode;
-        (*this).max_samples = (*other).max_samples;
-        (*this).sampling_interval_us = (*other).sampling_interval_us;
-        Global::construct_move(&raw mut (*this).filter_context, &raw mut (*other).filter_context);
-        (*this).profile_source = (*other).profile_source;
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.m().mode = other.mode;
+        self.m().max_samples = other.max_samples;
+        self.m().sampling_interval_us = other.sampling_interval_us;
+        self.filter_context.construct_move(other.filter_context.p());
+        self.m().profile_source = other.profile_source;
     }
 
     #[inline]
-    pub unsafe fn mode(this: *const Self) -> CpuProfilingMode { (*this).mode }
+    pub unsafe fn mode(&self) -> CpuProfilingMode { self.mode }
 
     #[inline]
-    pub unsafe fn max_samples(this: *const Self) -> u32 { (*this).max_samples }
+    pub unsafe fn max_samples(&self) -> u32 { self.max_samples }
 
     #[inline]
-    pub unsafe fn sampling_interval_us(this: *const Self) -> i32 { (*this).sampling_interval_us }
+    pub unsafe fn sampling_interval_us(&self) -> i32 { self.sampling_interval_us }
 
     #[inline]
-    pub unsafe fn profile_source(this: *const Self) -> CpuProfileSource { (*this).profile_source }
+    pub unsafe fn profile_source(&self) -> CpuProfileSource { self.profile_source }
 
     #[inline]
-    pub unsafe fn has_filter_context(this: *const Self) -> bool { !(*this).filter_context.base.base.is_empty() }
+    pub unsafe fn has_filter_context(&self) -> bool { !self.filter_context.is_empty() }
 }
 
 impl rt::Destroy for CpuProfilingOptions {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CpuProfilingOptions) { CpuProfilingOptions::destroy(this) }
+    unsafe fn destroy(this: *mut CpuProfilingOptions) { CpuProfilingOptions::destroy(&*this) }
 }
 
 /// Interface for controlling CPU profiling. Instance of the
@@ -528,12 +529,12 @@ pub enum HeapSnapshotSerializationFormat {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ActivityControl {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl ActivityControl {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(ACTIVITY_CONTROL_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(ACTIVITY_CONTROL_VTABLE)) } }
 }
 
 #[repr(u32)]
@@ -556,15 +557,17 @@ impl ControlOption {
 
 impl ActivityControl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[cfg(not(feature = "libv8.so"))]
     /// Notify about current progress. The activity can be stopped by
     /// returning kAbort as the callback result.
     #[inline(always)]
-    pub unsafe fn report_progress_value(this: *mut Self, done: u32, total: u32) -> ControlOption {
-        ControlOption::from_raw(((**(this as *const *const ActivityControlVtable)).report_progress_value)(
-            this, done, total,
+    pub unsafe fn report_progress_value(&self, done: u32, total: u32) -> ControlOption {
+        ControlOption::from_raw(((*self.p().cast::<Ptr<ActivityControlVtable>>()).report_progress_value)(
+            self.p().raw(),
+            done,
+            total,
         ))
     }
 }
@@ -583,10 +586,10 @@ pub static ACTIVITY_CONTROL_VTABLE: rt::Const<(rt::VTable<ActivityControlVtable>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ActivityControlVtable {
-        destroy: ActivityControl::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ActivityControl::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         report_progress_value: |p0, p1, p2| rt::pure_virtual(),
     },
@@ -597,12 +600,12 @@ pub static ACTIVITY_CONTROL_VTABLE: rt::Const<(rt::VTable<ActivityControlVtable>
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationProfile {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl AllocationProfile {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(ALLOCATION_PROFILE_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(ALLOCATION_PROFILE_VTABLE)) } }
 }
 
 #[repr(C)]
@@ -640,14 +643,14 @@ pub struct AllocationProfileNode {
     /// List of callees called from this node for which we have sampled
     /// allocations. The lifetime of the children is scoped to the containing
     /// AllocationProfile.
-    pub children: vector<*mut AllocationProfileNode, allocator<*mut AllocationProfileNode>>,
+    pub children: vector<Ptr<AllocationProfileNode>, allocator<Ptr<AllocationProfileNode>>>,
     /// List of self allocations done by this node in the call-graph.
     pub allocations: vector<AllocationProfileAllocation, allocator<AllocationProfileAllocation>>,
 }
 
 impl rt::Destroy for AllocationProfileNode {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AllocationProfileNode) { AllocationProfileNode::destroy(this) }
+    unsafe fn destroy(this: *mut AllocationProfileNode) { AllocationProfileNode::destroy(&*this) }
 }
 
 /// Represent a single sample recorded for an allocation.
@@ -672,39 +675,39 @@ pub struct AllocationProfileSample {
     /// HeapProfiler::start_sampling_heap_profiler, or nullptr if none was
     /// installed. The embedder is responsible for any pointee lifetime required
     /// when using it; V8 never dereferences it.
-    pub context: *mut rt::c_void,
+    pub context: Ptr<rt::c_void>,
 }
 
 impl AllocationProfileNode {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            name: (*other).name,
-            script_name: (*other).script_name,
-            script_id: (*other).script_id,
-            start_position: (*other).start_position,
-            line_number: (*other).line_number,
-            column_number: (*other).column_number,
-            node_id: (*other).node_id,
-            children: vector::new_move(&raw mut (*other).children),
-            allocations: vector::new_move(&raw mut (*other).allocations),
+            name: other.name,
+            script_name: other.script_name,
+            script_id: other.script_id,
+            start_position: other.start_position,
+            line_number: other.line_number,
+            column_number: other.column_number,
+            node_id: other.node_id,
+            children: vector::new_move(other.children.p()),
+            allocations: vector::new_move(other.allocations.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).allocations);
-        vector::destroy(&raw mut (*this).children);
+    pub unsafe fn destroy(&self) {
+        self.allocations.destroy();
+        self.children.destroy();
     }
 }
 
 impl AllocationProfile {
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const AllocationProfileVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<AllocationProfileVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     pub const NO_LINE_NUMBER_INFO: i32 = Message::NO_LINE_NUMBER_INFO;
 
@@ -730,18 +733,15 @@ pub static ALLOCATION_PROFILE_VTABLE: rt::Const<(rt::VTable<AllocationProfileVta
         slots: AllocationProfileVtable {
             get_root_node: |p0| rt::pure_virtual(),
             get_samples: |p0| rt::pure_virtual(),
-            destroy: AllocationProfile::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AllocationProfile::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
-rt::forward!(AllocationProfileNode as NewWithZone<*mut AllocationProfileNode, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(AllocationProfileNode as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(AllocationProfile as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+rt::forward!(AllocationProfileNode as NewWithZone<Ptr<AllocationProfileNode>, false, (), (), (), false>: new(other: Ptr<AllocationProfileNode>) -> Self = Self::new_move);
 
 /// An object graph consisting of embedder objects and V8 objects.
 /// Edges of the graph are strong references between the objects.
@@ -758,18 +758,18 @@ rt::forward!(AllocationProfile as Delete<(), (), ()>: delete(this: *mut Self) = 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbedderGraph {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl EmbedderGraph {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(EMBEDDER_GRAPH_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(EMBEDDER_GRAPH_VTABLE)) } }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbedderGraphNode {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 /// Detachedness specifies whether an object is attached or detached from the
@@ -798,85 +798,85 @@ impl NodeDetachedness {
 
 impl EmbedderGraphNode {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(EMBEDDER_GRAPH_NODE_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(EMBEDDER_GRAPH_NODE_VTABLE)) } }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const EmbedderGraphNodeVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<EmbedderGraphNodeVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn name(this: *mut Self) -> *const i8 {
-        ((**(this as *const *const EmbedderGraphNodeVtable)).name)(this)
+    pub unsafe fn name(&self) -> Ptr<i8> {
+        Ptr::new(((*self.p().cast::<Ptr<EmbedderGraphNodeVtable>>()).name)(self.p().raw()))
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn size_in_bytes(this: *mut Self) -> usize {
-        ((**(this as *const *const EmbedderGraphNodeVtable)).size_in_bytes)(this)
+    pub unsafe fn size_in_bytes(&self) -> usize {
+        ((*self.p().cast::<Ptr<EmbedderGraphNodeVtable>>()).size_in_bytes)(self.p().raw())
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_wrapper_node(this: *mut Self) -> *mut Self {
-        ((**(this as *const *const EmbedderGraphNodeVtable)).wrapper_node)(this)
+    pub unsafe fn dyn_wrapper_node(&self) -> Ptr<Self> {
+        Ptr::new(((*self.p().cast::<Ptr<EmbedderGraphNodeVtable>>()).wrapper_node)(self.p().raw()))
     }
 
     /// The corresponding V8 wrapper node if not null.
     /// During heap snapshot generation the embedder node and the V8 wrapper
     /// node will be merged into one node to simplify retaining paths.
     #[inline]
-    pub unsafe fn wrapper_node(this: *mut Self) -> *mut Self { ptr::null_mut() }
+    pub unsafe fn wrapper_node(&self) -> Ptr<Self> { Ptr::null() }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_is_root_node(this: *mut Self) -> bool {
-        ((**(this as *const *const EmbedderGraphNodeVtable)).is_root_node)(this)
+    pub unsafe fn dyn_is_root_node(&self) -> bool {
+        ((*self.p().cast::<Ptr<EmbedderGraphNodeVtable>>()).is_root_node)(self.p().raw())
     }
 
     #[inline]
-    pub unsafe fn is_root_node(this: *mut Self) -> bool { false }
+    pub unsafe fn is_root_node(&self) -> bool { false }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_is_embedder_node(this: *mut Self) -> bool {
-        ((**(this as *const *const EmbedderGraphNodeVtable)).is_embedder_node)(this)
+    pub unsafe fn dyn_is_embedder_node(&self) -> bool {
+        ((*self.p().cast::<Ptr<EmbedderGraphNodeVtable>>()).is_embedder_node)(self.p().raw())
     }
 
     /// Must return true for non-V8 nodes.
     #[inline]
-    pub unsafe fn is_embedder_node(this: *mut Self) -> bool { true }
+    pub unsafe fn is_embedder_node(&self) -> bool { true }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_name_prefix(this: *mut Self) -> *const i8 {
-        ((**(this as *const *const EmbedderGraphNodeVtable)).name_prefix)(this)
+    pub unsafe fn dyn_name_prefix(&self) -> Ptr<i8> {
+        Ptr::new(((*self.p().cast::<Ptr<EmbedderGraphNodeVtable>>()).name_prefix)(self.p().raw()))
     }
 
     /// Optional name prefix. It is used in Chrome for tagging detached nodes.
     #[inline]
-    pub unsafe fn name_prefix(this: *mut Self) -> *const i8 { ptr::null() }
+    pub unsafe fn name_prefix(&self) -> Ptr<i8> { Ptr::null() }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_get_native_object(this: *mut Self) -> *mut rt::c_void {
-        ((**(this as *const *const EmbedderGraphNodeVtable)).get_native_object)(this)
+    pub unsafe fn dyn_get_native_object(&self) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.p().cast::<Ptr<EmbedderGraphNodeVtable>>()).get_native_object)(self.p().raw()))
     }
 
     /// Returns the NativeObject that can be used for querying the
     /// |HeapSnapshot|.
     #[inline]
-    pub unsafe fn get_native_object(this: *mut Self) -> *mut rt::c_void { ptr::null_mut() }
+    pub unsafe fn get_native_object(&self) -> Ptr<rt::c_void> { Ptr::null() }
 
     /// Detachedness state of a given object. While unkown in general, there may
     /// be objects that specifically know their state. V8 passes this information
     /// along in the snapshot. Users of the snapshot may use it to annotate the
     /// object graph.
     #[inline]
-    pub unsafe fn get_detachedness(this: *mut Self) -> NodeDetachedness { NodeDetachedness::Unknown }
+    pub unsafe fn get_detachedness(&self) -> NodeDetachedness { NodeDetachedness::Unknown }
 
     /// Returns the address of the object in the embedder heap, or nullptr to not
     /// specify the address. If this address is provided, then V8 can generate
@@ -884,7 +884,7 @@ impl EmbedderGraphNode {
     /// devtools to determine which objects were retained from one snapshot to
     /// the next. This value is used only if get_native_object returns nullptr.
     #[inline]
-    pub unsafe fn get_address(this: *mut Self) -> *const rt::c_void { ptr::null() }
+    pub unsafe fn get_address(&self) -> Ptr<rt::c_void> { Ptr::null() }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -910,20 +910,23 @@ pub static EMBEDDER_GRAPH_NODE_VTABLE: rt::Const<(rt::VTable<EmbedderGraphNodeVt
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: EmbedderGraphNodeVtable {
-            destroy: EmbedderGraphNode::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                EmbedderGraphNode::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             name: |p0| rt::pure_virtual(),
             size_in_bytes: |p0| rt::pure_virtual(),
-            wrapper_node: EmbedderGraphNode::wrapper_node,
-            is_root_node: EmbedderGraphNode::is_root_node,
-            is_embedder_node: EmbedderGraphNode::is_embedder_node,
-            name_prefix: EmbedderGraphNode::name_prefix,
-            get_native_object: EmbedderGraphNode::get_native_object,
-            get_detachedness: |p0| unsafe { EmbedderGraphNode::get_detachedness(p0) as u8 },
-            get_address: EmbedderGraphNode::get_address,
+            wrapper_node: |p0| unsafe {
+                let p_ = (*p0).wrapper_node();
+                p_.raw()
+            },
+            is_root_node: |p0| unsafe { (*p0).is_root_node() },
+            is_embedder_node: |p0| unsafe { (*p0).is_embedder_node() },
+            name_prefix: |p0| unsafe { (*p0).name_prefix().raw() as *const i8 },
+            get_native_object: |p0| unsafe { (*p0).get_native_object().raw() },
+            get_detachedness: |p0| unsafe { (*p0).get_detachedness() as u8 },
+            get_address: |p0| unsafe { (*p0).get_address().raw() as *const rt::c_void },
         },
     },));
 
@@ -936,13 +939,8 @@ impl EmbedderGraph {
     /// If name is nullptr, the edge will have auto-increment indexes, otherwise
     /// it will be named accordingly.
     #[inline]
-    pub unsafe fn add_weak_edge(
-        this: *mut Self,
-        from: *mut EmbedderGraphNode,
-        to: *mut EmbedderGraphNode,
-        name: *const i8,
-    ) {
-        EmbedderGraphImpl::add_edge(this as *mut EmbedderGraphImpl, from, to, name);
+    pub unsafe fn add_weak_edge(&self, from: Ptr<EmbedderGraphNode>, to: Ptr<EmbedderGraphNode>, name: Ptr<i8>) {
+        self.p().cast::<EmbedderGraphImpl>().add_edge(from, to, name);
     }
 
     /// Adds a count of bytes that are not associated with any particular Node.
@@ -951,10 +949,10 @@ impl EmbedderGraph {
     /// overhead costs. This number will contribute to the total size in a heap
     /// snapshot, without being represented in the object graph.
     #[inline]
-    pub unsafe fn add_native_size(this: *mut Self, size: usize) {}
+    pub unsafe fn add_native_size(&self, size: usize) {}
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -977,39 +975,39 @@ pub static EMBEDDER_GRAPH_VTABLE: rt::Const<(rt::VTable<EmbedderGraphVtable>,)> 
     type_info: ptr::null(),
     slots: EmbedderGraphVtable {
         v8_node: |p0, p1| rt::pure_virtual(),
-        v8_node_2: EmbedderGraph::v8_node,
+        v8_node_2: |p0, p1| unsafe {
+            let p_ = (*p0).v8_node(Ptr::new(p1));
+            p_.raw()
+        },
         add_node: |p0, p1| rt::pure_virtual(),
         add_edge: |p0, p1, p2, p3| rt::pure_virtual(),
-        add_weak_edge: EmbedderGraph::add_weak_edge,
-        add_native_size: EmbedderGraph::add_native_size,
-        destroy: EmbedderGraph::destroy,
+        add_weak_edge: |p0, p1, p2, p3| unsafe { (*p0).add_weak_edge(Ptr::new(p1), Ptr::new(p2), Ptr::new(p3)) },
+        add_native_size: |p0, p1| unsafe { (*p0).add_native_size(p1) },
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            EmbedderGraph::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
 
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(EmbedderGraphNode as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct QueryObjectPredicate {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl QueryObjectPredicate {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(QUERY_OBJECT_PREDICATE_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(QUERY_OBJECT_PREDICATE_VTABLE)) } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn filter(this: *mut Self, object: Local<Object>) -> bool {
-        ((**(this as *const *const QueryObjectPredicateVtable)).filter)(this, rt::same_bytes(object))
+    pub unsafe fn filter(&self, object: Local<Object>) -> bool {
+        ((*self.p().cast::<Ptr<QueryObjectPredicateVtable>>()).filter)(self.p().raw(), rt::same_bytes(object))
     }
 }
 
@@ -1028,10 +1026,10 @@ pub static QUERY_OBJECT_PREDICATE_VTABLE: rt::Const<(rt::VTable<QueryObjectPredi
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: QueryObjectPredicateVtable {
-            destroy: QueryObjectPredicate::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                QueryObjectPredicate::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             filter: |p0, p1| rt::pure_virtual(),
         },
@@ -1058,7 +1056,7 @@ impl HeapProfiler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapProfilerContextNameResolver {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl HeapProfilerContextNameResolver {
@@ -1067,12 +1065,15 @@ impl HeapProfilerContextNameResolver {
     /// string must stay alive until snapshot collection is completed.
     /// If no user friendly name is available return nullptr.
     #[inline(always)]
-    pub unsafe fn get_name(this: *mut Self, context: Local<Context>) -> *const i8 {
-        ((**(this as *const *const HeapProfilerContextNameResolverVtable)).get_name)(this, rt::same_bytes(context))
+    pub unsafe fn get_name(&self, context: Local<Context>) -> Ptr<i8> {
+        Ptr::new(((*self.p().cast::<Ptr<HeapProfilerContextNameResolverVtable>>()).get_name)(
+            self.p().raw(),
+            rt::same_bytes(context),
+        ))
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -1107,10 +1108,10 @@ pub enum NumericsMode {
 #[derive(Clone, Copy)]
 pub struct HeapSnapshotOptions {
     /// The control used to report intermediate progress to.
-    pub control: *mut ActivityControl,
+    pub control: Ptr<ActivityControl>,
     /// The resolver used by the snapshot generator to get names for v8::Context
     /// objects.
-    pub context_name_resolver: *mut HeapProfilerContextNameResolver,
+    pub context_name_resolver: Ptr<HeapProfilerContextNameResolver>,
     /// Mode for taking the snapshot, see `HeapSnapshotMode`.
     pub snapshot_mode: HeapSnapshotMode,
     /// Mode for dealing with numeric values, see `NumericsMode`.
@@ -1126,8 +1127,8 @@ impl HeapSnapshotOptions {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            control: ptr::null_mut(),
-            context_name_resolver: ptr::null_mut(),
+            control: Ptr::null(),
+            context_name_resolver: Ptr::null(),
             snapshot_mode: HeapSnapshotMode::Regular,
             numerics_mode: NumericsMode::HideNumericValues,
             stack_state: EmbedderStackState::MayContainHeapPointers,
@@ -1146,7 +1147,7 @@ pub static UNKNOWN_OBJECT_ID_STATIC: rt::Const<u32> = rt::Const::new(HeapProfile
 
 impl HeapProfilerContextNameResolver {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(HEAP_PROFILER_CONTEXT_NAME_RESOLVER_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(HEAP_PROFILER_CONTEXT_NAME_RESOLVER_VTABLE)) } }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -1156,10 +1157,10 @@ pub static HEAP_PROFILER_CONTEXT_NAME_RESOLVER_VTABLE: rt::Const<(rt::VTable<Hea
         type_info: ptr::null(),
         slots: HeapProfilerContextNameResolverVtable {
             get_name: |p0, p1| rt::pure_virtual(),
-            destroy: HeapProfilerContextNameResolver::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                HeapProfilerContextNameResolver::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
@@ -1189,7 +1190,7 @@ impl HeapStatsUpdate {
     pub unsafe fn new(index: u32, count: u32, size: u32) -> Self { Self { index, count, size } }
 }
 
-rt::forward!(HeapStatsUpdate as NewWith3Values<u32, u32, u32, (), ()>: new(index: u32, count: u32, size: u32) -> Self = Self::new);
+rt::forward!(HeapStatsUpdate as NewWith3Values<u32, u32, u32>: new(index: u32, count: u32, size: u32) -> Self = Self::new);
 
 /// Note that this enum may be extended in the future. Please include a default
 /// case if this enum is used in a switch statement.
@@ -1222,8 +1223,8 @@ pub struct CodeEvent {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeEventHandler {
-    pub vptr: *const rt::Table,
-    pub internal_listener: *mut rt::c_void,
+    pub vptr: Ptr<rt::Table>,
+    pub internal_listener: Ptr<rt::c_void>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -1235,8 +1236,8 @@ impl CodeEventHandler {
     /// When the CodeEventType is RelocationType, the code for this CodeEvent has
     /// moved from `get_previous_code_start_address()` to `get_code_start_address()`.
     #[inline(always)]
-    pub unsafe fn handle(this: *mut Self, code_event: *mut CodeEvent) {
-        ((**(this as *const *const CodeEventHandlerVtable)).handle)(this, code_event)
+    pub unsafe fn handle(&self, code_event: Ptr<CodeEvent>) {
+        ((*self.p().cast::<Ptr<CodeEventHandlerVtable>>()).handle)(self.p().raw(), code_event.raw())
     }
 }
 
@@ -1254,10 +1255,10 @@ pub static CODE_EVENT_HANDLER_VTABLE: rt::Const<(rt::VTable<CodeEventHandlerVtab
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CodeEventHandlerVtable {
-        destroy: CodeEventHandler::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CodeEventHandler::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         handle: |p0, p1| rt::pure_virtual(),
     },

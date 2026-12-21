@@ -5,9 +5,9 @@
 // From src/compiler/node-aux-data.h
 
 use crate::src::compiler::node_aux_data::NodeAuxDataMap;
-use crate::src::zone::zone_containers::ZoneUnorderedMap;
+use rt::{Place as _, Ptr, Text as _};
 
 impl NodeAuxDataMap {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneUnorderedMap::destroy(&raw mut (*this).map); }
+    pub unsafe fn destroy(&self) { self.map.destroy(); }
 }

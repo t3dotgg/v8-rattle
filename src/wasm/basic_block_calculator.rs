@@ -4,7 +4,7 @@
 //
 // From src/wasm/basic-block-calculator.cc, src/wasm/basic-block-calculator.h
 
-use crate::src::base::vector::ConstVector;
+use crate::src::base::vector::Vector;
 use crate::src::wasm::decoder::Decoder;
 use crate::src::wasm::function_body_decoder::{BodyLocalDecls, BytecodeIterator, opcode_length};
 use crate::src::wasm::wasm_code_coverage::WasmCodeRange;
@@ -16,13 +16,14 @@ use crate::src::wasm::wasm_opcodes::{
 };
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BasicBlockCalculator {
-    pub zone: *mut Zone,
-    pub start: *const u8,
-    pub end: *const u8,
+    pub zone: Ptr<Zone>,
+    pub start: Ptr<u8>,
+    pub end: Ptr<u8>,
     pub current_basic_block: i32,
     pub current_basic_block_start_pos: u32,
     pub basic_block_ranges: ZoneVector<WasmCodeRange>,
@@ -30,7 +31,7 @@ pub struct BasicBlockCalculator {
 
 impl BasicBlockCalculator {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone, func_code: ConstVector<u8>) -> Self {
+    pub unsafe fn new(zone: Ptr<Zone>, func_code: Vector<u8>) -> Self {
         Self {
             zone,
             start: func_code.begin(),
@@ -42,30 +43,26 @@ impl BasicBlockCalculator {
     }
 
     #[inline]
-    pub unsafe fn get_code_ranges(this: *const Self) -> ConstVector<WasmCodeRange> {
-        ConstVector::with_data(
-            ZoneVector::begin(&raw const (*this).basic_block_ranges),
-            ZoneVector::size(&raw const (*this).basic_block_ranges),
-        )
+    pub unsafe fn get_code_ranges(&self) -> Vector<WasmCodeRange> {
+        Vector::with_data(self.basic_block_ranges.begin(), self.basic_block_ranges.size())
     }
 
-    pub unsafe fn start_new_block(this: *mut Self, decoder: *mut Decoder) {
-        (*this).current_basic_block = (*this).current_basic_block.wrapping_add(1);
-        (*this).current_basic_block_start_pos = Decoder::position(decoder);
+    pub unsafe fn start_new_block(&self, decoder: Ptr<Decoder>) {
+        self.m().current_basic_block = self.current_basic_block.wrapping_add(1);
+        self.m().current_basic_block_start_pos = decoder.position();
     }
 
-    pub unsafe fn end_current_block(this: *mut Self, decoder: *mut Decoder) {
-        rt::dcheck!((*this).current_basic_block >= 0);
-        rt::dcheck!(Decoder::position(decoder) >= (*this).current_basic_block_start_pos);
-        let final_instruction_length = opcode_length(Decoder::pc(decoder), Decoder::end(decoder)) as i32;
-        ZoneVector::<WasmCodeRange>::emplace_back_u32(
-            &raw mut (*this).basic_block_ranges,
-            &raw mut (*this).current_basic_block_start_pos,
-            &mut Decoder::position(decoder).wrapping_add(final_instruction_length as u32).wrapping_sub(1),
+    pub unsafe fn end_current_block(&self, decoder: Ptr<Decoder>) {
+        rt::dcheck!(self.current_basic_block >= 0);
+        rt::dcheck!(decoder.position() >= self.current_basic_block_start_pos);
+        let final_instruction_length = opcode_length(decoder.pc(), decoder.end()) as i32;
+        self.basic_block_ranges.emplace_back_wasm_code_range(
+            self.current_basic_block_start_pos.p(),
+            Ptr::to(&mut decoder.position().wrapping_add(final_instruction_length as u32).wrapping_sub(1)),
         );
     }
 
-    pub unsafe fn compute_basic_blocks(this: *mut Self) {
+    pub unsafe fn compute_basic_blocks(&self) {
         // DCHECK(basic_block_ranges.empty());
         // Basic block rules.
         // ------------------
@@ -82,31 +79,27 @@ impl BasicBlockCalculator {
         // instruction.
 
         let mut locals = BodyLocalDecls::new();
-        rt::object!(
-            iterator =
-                BytecodeIterator::construct_with_decls((*this).start, (*this).end, &raw mut locals, (*this).zone)
-        );
+        rt::object!(iterator = BytecodeIterator::construct_with_decls(self.start, self.end, locals.p(), self.zone));
         rt::dcheck!(0 < locals.encoded_size);
         // Start function.
-        (*this).current_basic_block = 0;
-        (*this).current_basic_block_start_pos = 0;
+        self.m().current_basic_block = 0;
+        self.m().current_basic_block_start_pos = 0;
         let mut at_block_end = false;
-        while BytecodeIterator::has_next(iterator) {
-            let opcode = BytecodeIterator::current(iterator);
+        while iterator.has_next() {
+            let opcode = iterator.current();
             if at_block_end {
-                Self::start_new_block(this, iterator as *mut Decoder);
+                self.start_new_block(iterator.cast());
                 at_block_end = false;
             }
             match opcode {
                 EXPR_LOOP => {
-                    rt::dcheck!((*this).current_basic_block >= 0);
-                    if Decoder::position(iterator as *const Decoder) > (*this).current_basic_block_start_pos {
-                        ZoneVector::<WasmCodeRange>::emplace_back_u32(
-                            &raw mut (*this).basic_block_ranges,
-                            &raw mut (*this).current_basic_block_start_pos,
-                            &mut Decoder::position(iterator as *const Decoder).wrapping_sub(1),
+                    rt::dcheck!(self.current_basic_block >= 0);
+                    if iterator.position() > self.current_basic_block_start_pos {
+                        self.basic_block_ranges.emplace_back_wasm_code_range(
+                            self.current_basic_block_start_pos.p(),
+                            Ptr::to(&mut iterator.position().wrapping_sub(1)),
                         );
-                        Self::start_new_block(this, iterator as *mut Decoder);
+                        self.start_new_block(iterator.cast());
                     }
                 }
                 EXPR_END
@@ -135,18 +128,17 @@ impl BasicBlockCalculator {
                 | EXPR_CALL_FUNCTION
                 | EXPR_CALL_INDIRECT
                 | EXPR_CALL_REF => {
-                    Self::end_current_block(this, iterator as *mut Decoder);
+                    self.end_current_block(iterator.cast());
                     at_block_end = true;
                 }
                 _ => {}
             }
-            BytecodeIterator::next(iterator);
+            iterator.next();
         }
         if !at_block_end {
-            ZoneVector::<WasmCodeRange>::emplace_back_u32(
-                &raw mut (*this).basic_block_ranges,
-                &raw mut (*this).current_basic_block_start_pos,
-                &mut Decoder::position(iterator as *const Decoder).wrapping_sub(1),
+            self.basic_block_ranges.emplace_back_wasm_code_range(
+                self.current_basic_block_start_pos.p(),
+                Ptr::to(&mut iterator.position().wrapping_sub(1)),
             );
         }
     }

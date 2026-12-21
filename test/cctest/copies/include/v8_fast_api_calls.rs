@@ -25,8 +25,8 @@ use crate::include::v8_fast_api_calls::{
     CFunctionBuilderWithFunctionVoidFastOneByteString, CFunctionBuilderWithFunctionVoidI32,
     CFunctionBuilderWithFunctionVoidIsize, CFunctionBuilderWithFunctionVoidPtrFastOneByteString,
     CFunctionBuilderWithFunctionVoidU32, CFunctionBuilderWithFunctionVoidUsize, CFunctionBuilderWithFunctionVoidValue,
-    CFunctionInfo, CFunctionInfoImplBoolBigIntBool, CFunctionInfoImplBoolBigIntFastOneByteString,
-    CFunctionInfoImplBoolNumberBool, CFunctionInfoImplBoolNumberFastOneByteString, CFunctionInfoImplF32BigIntF32,
+    CFunctionInfoImplBoolBigIntBool, CFunctionInfoImplBoolBigIntFastOneByteString, CFunctionInfoImplBoolNumberBool,
+    CFunctionInfoImplBoolNumberFastOneByteString, CFunctionInfoImplF32BigIntF32,
     CFunctionInfoImplF32BigIntFastOneByteString, CFunctionInfoImplF32NumberF32,
     CFunctionInfoImplF32NumberFastOneByteString, CFunctionInfoImplF64BigIntF64,
     CFunctionInfoImplF64BigIntFastOneByteString, CFunctionInfoImplF64NumberF64,
@@ -59,1348 +59,921 @@ use crate::include::v8_fast_api_calls::{
     TypeInfoHelperFastOneByteString, TypeInfoHelperI32, TypeInfoHelperIsize, TypeInfoHelperObject, TypeInfoHelperU32,
     TypeInfoHelperUsize, TypeInfoHelperValue, TypeInfoHelperVoid, TypeInfoHelperVoidPtr,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 impl CFunctionBuilderWithFunctionFastApiCallbackOptionsBoolBool {
     #[inline]
-    pub unsafe fn build_bool_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_bool_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_BOOL_BIGINT_BOOL_2_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsBoolBigInt::construct::<
-                TypeInfoHelperBool,
-                TypeInfoHelperObject,
-                TypeInfoHelperBool,
-            >(BUILD_INSTANCE_BOOL_BIGINT_BOOL_2.p());
+            BUILD_INSTANCE_BOOL_BIGINT_BOOL_2
+                .p()
+                .construct::<TypeInfoHelperBool, TypeInfoHelperObject, TypeInfoHelperBool>();
             BUILD_INSTANCE_BOOL_BIGINT_BOOL_2_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_BOOL_BIGINT_BOOL_2.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_BOOL_BIGINT_BOOL_2.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_bool_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_bool_number(&self) -> CFunction {
         if BUILD_INSTANCE_BOOL_NUMBER_BOOL_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsBoolNumber::construct::<
-                TypeInfoHelperBool,
-                TypeInfoHelperObject,
-                TypeInfoHelperBool,
-            >(BUILD_INSTANCE_BOOL_NUMBER_BOOL_2.p());
+            BUILD_INSTANCE_BOOL_NUMBER_BOOL_2
+                .p()
+                .construct::<TypeInfoHelperBool, TypeInfoHelperObject, TypeInfoHelperBool>();
             BUILD_INSTANCE_BOOL_NUMBER_BOOL_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_BOOL_NUMBER_BOOL_2.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_BOOL_NUMBER_BOOL_2.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionBoolBool {
     #[inline]
-    pub unsafe fn build_bool_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_bool_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_BOOL_BIGINT_BOOL_GUARD.begin() {
-            CFunctionInfoImplBoolBigIntBool::construct::<TypeInfoHelperBool, TypeInfoHelperObject, TypeInfoHelperBool>(
-                BUILD_INSTANCE_BOOL_BIGINT_BOOL.p(),
-            );
+            BUILD_INSTANCE_BOOL_BIGINT_BOOL
+                .p()
+                .construct::<TypeInfoHelperBool, TypeInfoHelperObject, TypeInfoHelperBool>();
             BUILD_INSTANCE_BOOL_BIGINT_BOOL_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_BOOL_BIGINT_BOOL.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_BOOL_BIGINT_BOOL.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_bool_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_bool_number(&self) -> CFunction {
         if BUILD_INSTANCE_BOOL_NUMBER_BOOL_2_GUARD.begin() {
-            CFunctionInfoImplBoolNumberBool::construct::<TypeInfoHelperBool, TypeInfoHelperObject, TypeInfoHelperBool>(
-                BUILD_INSTANCE_BOOL_NUMBER_BOOL.p(),
-            );
+            BUILD_INSTANCE_BOOL_NUMBER_BOOL
+                .p()
+                .construct::<TypeInfoHelperBool, TypeInfoHelperObject, TypeInfoHelperBool>();
             BUILD_INSTANCE_BOOL_NUMBER_BOOL_2_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_BOOL_NUMBER_BOOL.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_BOOL_NUMBER_BOOL.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionBoolFastOneByteString {
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_bool_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_one_byte_string_bool_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_BOOL_BIGINT_GUARD.begin() {
-            CFunctionInfoImplBoolBigIntFastOneByteString::construct::<
-                TypeInfoHelperBool,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_BOOL_BIGINT.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_BOOL_BIGINT
+                .p()
+                .construct::<TypeInfoHelperBool, TypeInfoHelperObject, TypeInfoHelperFastOneByteString>();
             BUILD_INSTANCE_FAST_ONE_BYTE_STRING_BOOL_BIGINT_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_BOOL_BIGINT.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_FAST_ONE_BYTE_STRING_BOOL_BIGINT.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_bool_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_one_byte_string_bool_number(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_BOOL_NUMBER_GUARD.begin() {
-            CFunctionInfoImplBoolNumberFastOneByteString::construct::<
-                TypeInfoHelperBool,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_BOOL_NUMBER.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_BOOL_NUMBER
+                .p()
+                .construct::<TypeInfoHelperBool, TypeInfoHelperObject, TypeInfoHelperFastOneByteString>();
             BUILD_INSTANCE_FAST_ONE_BYTE_STRING_BOOL_NUMBER_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_BOOL_NUMBER.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_FAST_ONE_BYTE_STRING_BOOL_NUMBER.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionF64FastOneByteString {
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_f64_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_one_byte_string_f64_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F64_BIGINT_GUARD.begin() {
-            CFunctionInfoImplF64BigIntFastOneByteString::construct::<
-                TypeInfoHelperF64,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F64_BIGINT.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F64_BIGINT
+                .p()
+                .construct::<TypeInfoHelperF64, TypeInfoHelperObject, TypeInfoHelperFastOneByteString>();
             BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F64_BIGINT_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F64_BIGINT.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F64_BIGINT.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_f64_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_one_byte_string_f64_number(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F64_NUMBER_GUARD.begin() {
-            CFunctionInfoImplF64NumberFastOneByteString::construct::<
-                TypeInfoHelperF64,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F64_NUMBER.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F64_NUMBER
+                .p()
+                .construct::<TypeInfoHelperF64, TypeInfoHelperObject, TypeInfoHelperFastOneByteString>();
             BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F64_NUMBER_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F64_NUMBER.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F64_NUMBER.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionFastApiCallbackOptionsF64F64 {
     #[inline]
-    pub unsafe fn build_f64_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_f64_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_F64_BIGINT_F64_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsF64BigInt::construct::<
-                TypeInfoHelperF64,
-                TypeInfoHelperObject,
-                TypeInfoHelperF64,
-            >(BUILD_INSTANCE_F64_BIGINT_F64_2.p());
+            BUILD_INSTANCE_F64_BIGINT_F64_2
+                .p()
+                .construct::<TypeInfoHelperF64, TypeInfoHelperObject, TypeInfoHelperF64>();
             BUILD_INSTANCE_F64_BIGINT_F64_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_F64_BIGINT_F64_2.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_F64_BIGINT_F64_2.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_f64_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_f64_number(&self) -> CFunction {
         if BUILD_INSTANCE_F64_NUMBER_F64_2_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsF64Number::construct::<
-                TypeInfoHelperF64,
-                TypeInfoHelperObject,
-                TypeInfoHelperF64,
-            >(BUILD_INSTANCE_F64_NUMBER_F64_2.p());
+            BUILD_INSTANCE_F64_NUMBER_F64_2
+                .p()
+                .construct::<TypeInfoHelperF64, TypeInfoHelperObject, TypeInfoHelperF64>();
             BUILD_INSTANCE_F64_NUMBER_F64_2_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_F64_NUMBER_F64_2.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_F64_NUMBER_F64_2.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionF64F64 {
     #[inline]
-    pub unsafe fn build_f64_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_f64_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_F64_BIGINT_F64_2_GUARD.begin() {
-            CFunctionInfoImplF64BigIntF64::construct::<TypeInfoHelperF64, TypeInfoHelperObject, TypeInfoHelperF64>(
-                BUILD_INSTANCE_F64_BIGINT_F64.p(),
-            );
+            BUILD_INSTANCE_F64_BIGINT_F64.p().construct::<TypeInfoHelperF64, TypeInfoHelperObject, TypeInfoHelperF64>();
             BUILD_INSTANCE_F64_BIGINT_F64_2_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_F64_BIGINT_F64.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_F64_BIGINT_F64.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_f64_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_f64_number(&self) -> CFunction {
         if BUILD_INSTANCE_F64_NUMBER_F64_GUARD.begin() {
-            CFunctionInfoImplF64NumberF64::construct::<TypeInfoHelperF64, TypeInfoHelperObject, TypeInfoHelperF64>(
-                BUILD_INSTANCE_F64_NUMBER_F64.p(),
-            );
+            BUILD_INSTANCE_F64_NUMBER_F64.p().construct::<TypeInfoHelperF64, TypeInfoHelperObject, TypeInfoHelperF64>();
             BUILD_INSTANCE_F64_NUMBER_F64_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_F64_NUMBER_F64.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_F64_NUMBER_F64.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionF32FastOneByteString {
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_f32_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_one_byte_string_f32_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F32_BIGINT_GUARD.begin() {
-            CFunctionInfoImplF32BigIntFastOneByteString::construct::<
-                TypeInfoHelperF32,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F32_BIGINT.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F32_BIGINT
+                .p()
+                .construct::<TypeInfoHelperF32, TypeInfoHelperObject, TypeInfoHelperFastOneByteString>();
             BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F32_BIGINT_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F32_BIGINT.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F32_BIGINT.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_f32_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_one_byte_string_f32_number(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F32_NUMBER_GUARD.begin() {
-            CFunctionInfoImplF32NumberFastOneByteString::construct::<
-                TypeInfoHelperF32,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F32_NUMBER.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F32_NUMBER
+                .p()
+                .construct::<TypeInfoHelperF32, TypeInfoHelperObject, TypeInfoHelperFastOneByteString>();
             BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F32_NUMBER_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F32_NUMBER.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_FAST_ONE_BYTE_STRING_F32_NUMBER.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionFastApiCallbackOptionsF32F32 {
     #[inline]
-    pub unsafe fn build_f32_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_f32_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_F32_BIGINT_F32_2_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsF32BigInt::construct::<
-                TypeInfoHelperF32,
-                TypeInfoHelperObject,
-                TypeInfoHelperF32,
-            >(BUILD_INSTANCE_F32_BIGINT_F32_2.p());
+            BUILD_INSTANCE_F32_BIGINT_F32_2
+                .p()
+                .construct::<TypeInfoHelperF32, TypeInfoHelperObject, TypeInfoHelperF32>();
             BUILD_INSTANCE_F32_BIGINT_F32_2_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_F32_BIGINT_F32_2.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_F32_BIGINT_F32_2.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_f32_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_f32_number(&self) -> CFunction {
         if BUILD_INSTANCE_F32_NUMBER_F32_2_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsF32Number::construct::<
-                TypeInfoHelperF32,
-                TypeInfoHelperObject,
-                TypeInfoHelperF32,
-            >(BUILD_INSTANCE_F32_NUMBER_F32_2.p());
+            BUILD_INSTANCE_F32_NUMBER_F32_2
+                .p()
+                .construct::<TypeInfoHelperF32, TypeInfoHelperObject, TypeInfoHelperF32>();
             BUILD_INSTANCE_F32_NUMBER_F32_2_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_F32_NUMBER_F32_2.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_F32_NUMBER_F32_2.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionF32F32 {
     #[inline]
-    pub unsafe fn build_f32_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_f32_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_F32_BIGINT_F32_GUARD.begin() {
-            CFunctionInfoImplF32BigIntF32::construct::<TypeInfoHelperF32, TypeInfoHelperObject, TypeInfoHelperF32>(
-                BUILD_INSTANCE_F32_BIGINT_F32.p(),
-            );
+            BUILD_INSTANCE_F32_BIGINT_F32.p().construct::<TypeInfoHelperF32, TypeInfoHelperObject, TypeInfoHelperF32>();
             BUILD_INSTANCE_F32_BIGINT_F32_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_F32_BIGINT_F32.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_F32_BIGINT_F32.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_f32_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_f32_number(&self) -> CFunction {
         if BUILD_INSTANCE_F32_NUMBER_F32_GUARD.begin() {
-            CFunctionInfoImplF32NumberF32::construct::<TypeInfoHelperF32, TypeInfoHelperObject, TypeInfoHelperF32>(
-                BUILD_INSTANCE_F32_NUMBER_F32.p(),
-            );
+            BUILD_INSTANCE_F32_NUMBER_F32.p().construct::<TypeInfoHelperF32, TypeInfoHelperObject, TypeInfoHelperF32>();
             BUILD_INSTANCE_F32_NUMBER_F32_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_F32_NUMBER_F32.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_F32_NUMBER_F32.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionI32FastOneByteString {
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_i32_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_one_byte_string_i32_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_I32_BIGINT_GUARD.begin() {
-            CFunctionInfoImplI32FastOneByteStringBigInt::construct::<
-                TypeInfoHelperI32,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_I32_BIGINT.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_I32_BIGINT
+                .p()
+                .construct::<TypeInfoHelperI32, TypeInfoHelperObject, TypeInfoHelperFastOneByteString>();
             BUILD_INSTANCE_FAST_ONE_BYTE_STRING_I32_BIGINT_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_I32_BIGINT.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_FAST_ONE_BYTE_STRING_I32_BIGINT.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_i32_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_one_byte_string_i32_number(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_I32_NUMBER_GUARD.begin() {
-            CFunctionInfoImplI32FastOneByteStringNumber::construct::<
-                TypeInfoHelperI32,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_I32_NUMBER.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_I32_NUMBER
+                .p()
+                .construct::<TypeInfoHelperI32, TypeInfoHelperObject, TypeInfoHelperFastOneByteString>();
             BUILD_INSTANCE_FAST_ONE_BYTE_STRING_I32_NUMBER_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_I32_NUMBER.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_FAST_ONE_BYTE_STRING_I32_NUMBER.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionFastApiCallbackOptionsI32I32 {
     #[inline]
-    pub unsafe fn build_i32_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_i32_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_I32_BIGINT_I32_2_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsI32BigInt::construct::<
-                TypeInfoHelperI32,
-                TypeInfoHelperObject,
-                TypeInfoHelperI32,
-            >(BUILD_INSTANCE_I32_BIGINT_I32_2.p());
+            BUILD_INSTANCE_I32_BIGINT_I32_2
+                .p()
+                .construct::<TypeInfoHelperI32, TypeInfoHelperObject, TypeInfoHelperI32>();
             BUILD_INSTANCE_I32_BIGINT_I32_2_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_I32_BIGINT_I32_2.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_I32_BIGINT_I32_2.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_i32_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_i32_number(&self) -> CFunction {
         if BUILD_INSTANCE_I32_NUMBER_I32_2_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsI32Number::construct::<
-                TypeInfoHelperI32,
-                TypeInfoHelperObject,
-                TypeInfoHelperI32,
-            >(BUILD_INSTANCE_I32_NUMBER_I32_2.p());
+            BUILD_INSTANCE_I32_NUMBER_I32_2
+                .p()
+                .construct::<TypeInfoHelperI32, TypeInfoHelperObject, TypeInfoHelperI32>();
             BUILD_INSTANCE_I32_NUMBER_I32_2_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_I32_NUMBER_I32_2.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_I32_NUMBER_I32_2.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionI32I32 {
     #[inline]
-    pub unsafe fn build_i32_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_i32_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_I32_BIGINT_I32_GUARD.begin() {
-            CFunctionInfoImplI32I32BigInt::construct::<TypeInfoHelperI32, TypeInfoHelperObject, TypeInfoHelperI32>(
-                BUILD_INSTANCE_I32_BIGINT_I32.p(),
-            );
+            BUILD_INSTANCE_I32_BIGINT_I32.p().construct::<TypeInfoHelperI32, TypeInfoHelperObject, TypeInfoHelperI32>();
             BUILD_INSTANCE_I32_BIGINT_I32_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_I32_BIGINT_I32.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_I32_BIGINT_I32.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_i32_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_i32_number(&self) -> CFunction {
         if BUILD_INSTANCE_I32_NUMBER_I32_GUARD.begin() {
-            CFunctionInfoImplI32I32Number::construct::<TypeInfoHelperI32, TypeInfoHelperObject, TypeInfoHelperI32>(
-                BUILD_INSTANCE_I32_NUMBER_I32.p(),
-            );
+            BUILD_INSTANCE_I32_NUMBER_I32.p().construct::<TypeInfoHelperI32, TypeInfoHelperObject, TypeInfoHelperI32>();
             BUILD_INSTANCE_I32_NUMBER_I32_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_I32_NUMBER_I32.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_I32_NUMBER_I32.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionIsize {
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_isize_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_one_byte_string_isize_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_ISIZE_BIGINT_GUARD.begin() {
-            CFunctionInfoImplIsizeBigInt::construct::<
-                TypeInfoHelperIsize,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_ISIZE_BIGINT.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_ISIZE_BIGINT
+                .p()
+                .construct::<TypeInfoHelperIsize, TypeInfoHelperObject, TypeInfoHelperFastOneByteString>();
             BUILD_INSTANCE_FAST_ONE_BYTE_STRING_ISIZE_BIGINT_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_ISIZE_BIGINT.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_FAST_ONE_BYTE_STRING_ISIZE_BIGINT.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_isize_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_one_byte_string_isize_number(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_ISIZE_NUMBER_GUARD.begin() {
-            CFunctionInfoImplIsizeNumber::construct::<
-                TypeInfoHelperIsize,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_ISIZE_NUMBER.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_ISIZE_NUMBER
+                .p()
+                .construct::<TypeInfoHelperIsize, TypeInfoHelperObject, TypeInfoHelperFastOneByteString>();
             BUILD_INSTANCE_FAST_ONE_BYTE_STRING_ISIZE_NUMBER_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_ISIZE_NUMBER.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_FAST_ONE_BYTE_STRING_ISIZE_NUMBER.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionU32FastOneByteString {
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_u32_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_one_byte_string_u32_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_U32_BIGINT_GUARD.begin() {
-            CFunctionInfoImplU32BigIntFastOneByteString::construct::<
-                TypeInfoHelperU32,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_U32_BIGINT.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_U32_BIGINT
+                .p()
+                .construct::<TypeInfoHelperU32, TypeInfoHelperObject, TypeInfoHelperFastOneByteString>();
             BUILD_INSTANCE_FAST_ONE_BYTE_STRING_U32_BIGINT_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_U32_BIGINT.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_FAST_ONE_BYTE_STRING_U32_BIGINT.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_u32_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_one_byte_string_u32_number(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_U32_NUMBER_GUARD.begin() {
-            CFunctionInfoImplU32NumberFastOneByteString::construct::<
-                TypeInfoHelperU32,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_U32_NUMBER.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_U32_NUMBER
+                .p()
+                .construct::<TypeInfoHelperU32, TypeInfoHelperObject, TypeInfoHelperFastOneByteString>();
             BUILD_INSTANCE_FAST_ONE_BYTE_STRING_U32_NUMBER_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_U32_NUMBER.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_FAST_ONE_BYTE_STRING_U32_NUMBER.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionFastApiCallbackOptionsU32U32 {
     #[inline]
-    pub unsafe fn build_u32_u32_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_u32_u32_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_U32_BIGINT_U32_2_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsU32U32::construct::<
-                TypeInfoHelperU32,
-                TypeInfoHelperObject,
-                TypeInfoHelperU32,
-            >(BUILD_INSTANCE_U32_BIGINT_U32_2.p());
+            BUILD_INSTANCE_U32_BIGINT_U32_2
+                .p()
+                .construct::<TypeInfoHelperU32, TypeInfoHelperObject, TypeInfoHelperU32>();
             BUILD_INSTANCE_U32_BIGINT_U32_2_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_U32_BIGINT_U32_2.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_U32_BIGINT_U32_2.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_u32_u32_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_u32_u32_number(&self) -> CFunction {
         if BUILD_INSTANCE_U32_NUMBER_U32_2_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsU32U32_2::construct::<
-                TypeInfoHelperU32,
-                TypeInfoHelperObject,
-                TypeInfoHelperU32,
-            >(BUILD_INSTANCE_U32_NUMBER_U32_2.p());
+            BUILD_INSTANCE_U32_NUMBER_U32_2
+                .p()
+                .construct::<TypeInfoHelperU32, TypeInfoHelperObject, TypeInfoHelperU32>();
             BUILD_INSTANCE_U32_NUMBER_U32_2_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_U32_NUMBER_U32_2.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_U32_NUMBER_U32_2.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionU32U32 {
     #[inline]
-    pub unsafe fn build_u32_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_u32_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_U32_BIGINT_U32_GUARD.begin() {
-            CFunctionInfoImplU32BigIntU32::construct::<TypeInfoHelperU32, TypeInfoHelperObject, TypeInfoHelperU32>(
-                BUILD_INSTANCE_U32_BIGINT_U32.p(),
-            );
+            BUILD_INSTANCE_U32_BIGINT_U32.p().construct::<TypeInfoHelperU32, TypeInfoHelperObject, TypeInfoHelperU32>();
             BUILD_INSTANCE_U32_BIGINT_U32_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_U32_BIGINT_U32.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_U32_BIGINT_U32.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_u32_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_u32_number(&self) -> CFunction {
         if BUILD_INSTANCE_U32_NUMBER_U32_GUARD.begin() {
-            CFunctionInfoImplU32NumberU32::construct::<TypeInfoHelperU32, TypeInfoHelperObject, TypeInfoHelperU32>(
-                BUILD_INSTANCE_U32_NUMBER_U32.p(),
-            );
+            BUILD_INSTANCE_U32_NUMBER_U32.p().construct::<TypeInfoHelperU32, TypeInfoHelperObject, TypeInfoHelperU32>();
             BUILD_INSTANCE_U32_NUMBER_U32_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_U32_NUMBER_U32.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_U32_NUMBER_U32.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionUsize {
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_usize_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_one_byte_string_usize_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_USIZE_BIGINT_GUARD.begin() {
-            CFunctionInfoImplUsizeBigInt::construct::<
-                TypeInfoHelperUsize,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_USIZE_BIGINT.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_USIZE_BIGINT
+                .p()
+                .construct::<TypeInfoHelperUsize, TypeInfoHelperObject, TypeInfoHelperFastOneByteString>();
             BUILD_INSTANCE_FAST_ONE_BYTE_STRING_USIZE_BIGINT_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_USIZE_BIGINT.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_FAST_ONE_BYTE_STRING_USIZE_BIGINT.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_usize_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_one_byte_string_usize_number(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_USIZE_NUMBER_GUARD.begin() {
-            CFunctionInfoImplUsizeNumber::construct::<
-                TypeInfoHelperUsize,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_USIZE_NUMBER.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_USIZE_NUMBER
+                .p()
+                .construct::<TypeInfoHelperUsize, TypeInfoHelperObject, TypeInfoHelperFastOneByteString>();
             BUILD_INSTANCE_FAST_ONE_BYTE_STRING_USIZE_NUMBER_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_USIZE_NUMBER.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_FAST_ONE_BYTE_STRING_USIZE_NUMBER.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionVoidPtrFastOneByteString {
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_void_ptr_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_one_byte_string_void_ptr_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_BIGINT_GUARD.begin() {
-            CFunctionInfoImplVoidPtrBigIntFastOneByteString::construct::<
-                TypeInfoHelperVoidPtr,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_BIGINT.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_BIGINT
+                .p()
+                .construct::<TypeInfoHelperVoidPtr, TypeInfoHelperObject, TypeInfoHelperFastOneByteString>();
             BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_BIGINT_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_BIGINT.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_BIGINT.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_void_ptr_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_one_byte_string_void_ptr_number(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_NUMBER_GUARD.begin() {
-            CFunctionInfoImplVoidPtrNumberFastOneByteString::construct::<
-                TypeInfoHelperVoidPtr,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_NUMBER.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_NUMBER
+                .p()
+                .construct::<TypeInfoHelperVoidPtr, TypeInfoHelperObject, TypeInfoHelperFastOneByteString>();
             BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_NUMBER_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_NUMBER.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_PTR_NUMBER.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionFastApiCallbackOptionsBoolVoid {
     #[inline]
-    pub unsafe fn build_bool_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_bool_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_BOOL_BIGINT_VOID_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsBoolBigInt_2::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperBool,
-            >(BUILD_INSTANCE_BOOL_BIGINT_VOID_2.p());
+            BUILD_INSTANCE_BOOL_BIGINT_VOID_2
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperBool>();
             BUILD_INSTANCE_BOOL_BIGINT_VOID_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_BOOL_BIGINT_VOID_2.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_BOOL_BIGINT_VOID_2.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_bool_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_bool_number(&self) -> CFunction {
         if BUILD_INSTANCE_BOOL_NUMBER_VOID_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsBoolNumber_2::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperBool,
-            >(BUILD_INSTANCE_BOOL_NUMBER_VOID_2.p());
+            BUILD_INSTANCE_BOOL_NUMBER_VOID_2
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperBool>();
             BUILD_INSTANCE_BOOL_NUMBER_VOID_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_BOOL_NUMBER_VOID_2.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_BOOL_NUMBER_VOID_2.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionVoidBool {
     #[inline]
-    pub unsafe fn build_bool_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_bool_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_BOOL_BIGINT_VOID_2_GUARD.begin() {
-            CFunctionInfoImplVoidBoolBigInt::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperBool>(
-                BUILD_INSTANCE_BOOL_BIGINT_VOID.p(),
-            );
+            BUILD_INSTANCE_BOOL_BIGINT_VOID
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperBool>();
             BUILD_INSTANCE_BOOL_BIGINT_VOID_2_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_BOOL_BIGINT_VOID.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_BOOL_BIGINT_VOID.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_bool_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_bool_number(&self) -> CFunction {
         if BUILD_INSTANCE_BOOL_NUMBER_VOID_2_GUARD.begin() {
-            CFunctionInfoImplVoidBoolNumber::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperBool>(
-                BUILD_INSTANCE_BOOL_NUMBER_VOID.p(),
-            );
+            BUILD_INSTANCE_BOOL_NUMBER_VOID
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperBool>();
             BUILD_INSTANCE_BOOL_NUMBER_VOID_2_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_BOOL_NUMBER_VOID.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_BOOL_NUMBER_VOID.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionVoidFastOneByteString {
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_void_c_type_info_builder_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_one_byte_string_void_c_type_info_builder_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_C_TYPE_INFO_BUILDER_BIGINT_GUARD.begin() {
-            CFunctionInfoImplVoidFastOneByteStringBigInt::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_C_TYPE_INFO_BUILDER_BIGINT.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_C_TYPE_INFO_BUILDER_BIGINT
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperFastOneByteString>();
             BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_C_TYPE_INFO_BUILDER_BIGINT_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_C_TYPE_INFO_BUILDER_BIGINT.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(
+            v = CFunction::construct(
+                self.fn_,
+                BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_C_TYPE_INFO_BUILDER_BIGINT.p().cast()
+            )
+        );
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_fast_one_byte_string_void_c_type_info_builder_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_one_byte_string_void_c_type_info_builder_number(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_C_TYPE_INFO_BUILDER_NUMBER_GUARD.begin() {
-            CFunctionInfoImplVoidFastOneByteStringNumber::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastOneByteString,
-            >(BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_C_TYPE_INFO_BUILDER_NUMBER.p());
+            BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_C_TYPE_INFO_BUILDER_NUMBER
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperFastOneByteString>();
             BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_C_TYPE_INFO_BUILDER_NUMBER_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_C_TYPE_INFO_BUILDER_NUMBER.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(
+            v = CFunction::construct(
+                self.fn_,
+                BUILD_INSTANCE_FAST_ONE_BYTE_STRING_VOID_C_TYPE_INFO_BUILDER_NUMBER.p().cast()
+            )
+        );
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionFastApiCallbackOptionsF64Void_2 {
     #[inline]
-    pub unsafe fn build_f64_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_f64_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_F64_BIGINT_VOID_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsF64BigInt_2::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperF64,
-            >(BUILD_INSTANCE_F64_BIGINT_VOID_2.p());
+            BUILD_INSTANCE_F64_BIGINT_VOID_2
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF64>();
             BUILD_INSTANCE_F64_BIGINT_VOID_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_F64_BIGINT_VOID_2.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_F64_BIGINT_VOID_2.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_f64_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_f64_number(&self) -> CFunction {
         if BUILD_INSTANCE_F64_NUMBER_VOID_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsF64Number_3::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperF64,
-            >(BUILD_INSTANCE_F64_NUMBER_VOID_2.p());
+            BUILD_INSTANCE_F64_NUMBER_VOID_2
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF64>();
             BUILD_INSTANCE_F64_NUMBER_VOID_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_F64_NUMBER_VOID_2.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_F64_NUMBER_VOID_2.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionVoidF64 {
     #[inline]
-    pub unsafe fn build_f64_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_f64_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_F64_BIGINT_VOID_2_GUARD.begin() {
-            CFunctionInfoImplVoidF64BigInt::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF64>(
-                BUILD_INSTANCE_F64_BIGINT_VOID.p(),
-            );
+            BUILD_INSTANCE_F64_BIGINT_VOID
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF64>();
             BUILD_INSTANCE_F64_BIGINT_VOID_2_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_F64_BIGINT_VOID.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_F64_BIGINT_VOID.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_f64_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_f64_number(&self) -> CFunction {
         if BUILD_INSTANCE_F64_NUMBER_VOID_2_GUARD.begin() {
-            CFunctionInfoImplVoidF64Number::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF64>(
-                BUILD_INSTANCE_F64_NUMBER_VOID.p(),
-            );
+            BUILD_INSTANCE_F64_NUMBER_VOID
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF64>();
             BUILD_INSTANCE_F64_NUMBER_VOID_2_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_F64_NUMBER_VOID.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_F64_NUMBER_VOID.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionFastApiCallbackOptionsF32Void_2 {
     #[inline]
-    pub unsafe fn build_f32_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_f32_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_F32_BIGINT_VOID_2_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsF32BigInt_2::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperF32,
-            >(BUILD_INSTANCE_F32_BIGINT_VOID_2.p());
+            BUILD_INSTANCE_F32_BIGINT_VOID_2
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF32>();
             BUILD_INSTANCE_F32_BIGINT_VOID_2_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_F32_BIGINT_VOID_2.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_F32_BIGINT_VOID_2.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_f32_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_f32_number(&self) -> CFunction {
         if BUILD_INSTANCE_F32_NUMBER_VOID_2_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsF32Number_3::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperF32,
-            >(BUILD_INSTANCE_F32_NUMBER_VOID_2.p());
+            BUILD_INSTANCE_F32_NUMBER_VOID_2
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF32>();
             BUILD_INSTANCE_F32_NUMBER_VOID_2_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_F32_NUMBER_VOID_2.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_F32_NUMBER_VOID_2.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionVoidF32 {
     #[inline]
-    pub unsafe fn build_f32_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_f32_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_F32_BIGINT_VOID_GUARD.begin() {
-            CFunctionInfoImplVoidF32BigInt::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF32>(
-                BUILD_INSTANCE_F32_BIGINT_VOID.p(),
-            );
+            BUILD_INSTANCE_F32_BIGINT_VOID
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF32>();
             BUILD_INSTANCE_F32_BIGINT_VOID_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_F32_BIGINT_VOID.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_F32_BIGINT_VOID.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_f32_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_f32_number(&self) -> CFunction {
         if BUILD_INSTANCE_F32_NUMBER_VOID_GUARD.begin() {
-            CFunctionInfoImplVoidF32Number::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF32>(
-                BUILD_INSTANCE_F32_NUMBER_VOID.p(),
-            );
+            BUILD_INSTANCE_F32_NUMBER_VOID
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperF32>();
             BUILD_INSTANCE_F32_NUMBER_VOID_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_F32_NUMBER_VOID.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_F32_NUMBER_VOID.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionVoidI32 {
     #[inline]
-    pub unsafe fn build_i32_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_i32_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_I32_BIGINT_VOID_GUARD.begin() {
-            CFunctionInfoImplVoidI32BigInt::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperI32>(
-                BUILD_INSTANCE_I32_BIGINT_VOID.p(),
-            );
+            BUILD_INSTANCE_I32_BIGINT_VOID
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperI32>();
             BUILD_INSTANCE_I32_BIGINT_VOID_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_I32_BIGINT_VOID.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_I32_BIGINT_VOID.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_i32_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_i32_number(&self) -> CFunction {
         if BUILD_INSTANCE_I32_NUMBER_VOID_GUARD.begin() {
-            CFunctionInfoImplVoidI32Number::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperI32>(
-                BUILD_INSTANCE_I32_NUMBER_VOID.p(),
-            );
+            BUILD_INSTANCE_I32_NUMBER_VOID
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperI32>();
             BUILD_INSTANCE_I32_NUMBER_VOID_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_I32_NUMBER_VOID.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_I32_NUMBER_VOID.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionFastApiCallbackOptionsIsize {
     #[inline]
-    pub unsafe fn build_isize_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_isize_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_ISIZE_BIGINT_FAST_API_CALLBACK_OPTIONS_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsIsizeBigInt::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperIsize,
-            >(BUILD_INSTANCE_ISIZE_BIGINT_FAST_API_CALLBACK_OPTIONS.p());
+            BUILD_INSTANCE_ISIZE_BIGINT_FAST_API_CALLBACK_OPTIONS
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperIsize>();
             BUILD_INSTANCE_ISIZE_BIGINT_FAST_API_CALLBACK_OPTIONS_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_ISIZE_BIGINT_FAST_API_CALLBACK_OPTIONS.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(
+            v = CFunction::construct(self.fn_, BUILD_INSTANCE_ISIZE_BIGINT_FAST_API_CALLBACK_OPTIONS.p().cast())
+        );
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_isize_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_isize_number(&self) -> CFunction {
         if BUILD_INSTANCE_ISIZE_NUMBER_FAST_API_CALLBACK_OPTIONS_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsIsizeNumber::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperIsize,
-            >(BUILD_INSTANCE_ISIZE_NUMBER_FAST_API_CALLBACK_OPTIONS.p());
+            BUILD_INSTANCE_ISIZE_NUMBER_FAST_API_CALLBACK_OPTIONS
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperIsize>();
             BUILD_INSTANCE_ISIZE_NUMBER_FAST_API_CALLBACK_OPTIONS_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_ISIZE_NUMBER_FAST_API_CALLBACK_OPTIONS.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(
+            v = CFunction::construct(self.fn_, BUILD_INSTANCE_ISIZE_NUMBER_FAST_API_CALLBACK_OPTIONS.p().cast())
+        );
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionVoidIsize {
     #[inline]
-    pub unsafe fn build_isize_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_isize_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_ISIZE_BIGINT_GUARD.begin() {
-            CFunctionInfoImplVoidIsizeBigInt::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperIsize>(
-                BUILD_INSTANCE_ISIZE_BIGINT.p(),
-            );
+            BUILD_INSTANCE_ISIZE_BIGINT
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperIsize>();
             BUILD_INSTANCE_ISIZE_BIGINT_GUARD.end();
         }
-        {
-            rt::local!(v = CFunction::construct((*this).fn_, BUILD_INSTANCE_ISIZE_BIGINT.p() as *const CFunctionInfo));
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_ISIZE_BIGINT.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_isize_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_isize_number(&self) -> CFunction {
         if BUILD_INSTANCE_ISIZE_NUMBER_GUARD.begin() {
-            CFunctionInfoImplVoidIsizeNumber::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperIsize>(
-                BUILD_INSTANCE_ISIZE_NUMBER.p(),
-            );
+            BUILD_INSTANCE_ISIZE_NUMBER
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperIsize>();
             BUILD_INSTANCE_ISIZE_NUMBER_GUARD.end();
         }
-        {
-            rt::local!(v = CFunction::construct((*this).fn_, BUILD_INSTANCE_ISIZE_NUMBER.p() as *const CFunctionInfo));
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_ISIZE_NUMBER.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionFastApiCallbackOptionsU32Void {
     #[inline]
-    pub unsafe fn build_u32_void_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_u32_void_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_U32_BIGINT_VOID_2_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsU32Void::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperU32,
-            >(BUILD_INSTANCE_U32_BIGINT_VOID_2.p());
+            BUILD_INSTANCE_U32_BIGINT_VOID_2
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperU32>();
             BUILD_INSTANCE_U32_BIGINT_VOID_2_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_U32_BIGINT_VOID_2.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_U32_BIGINT_VOID_2.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_u32_void_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_u32_void_number(&self) -> CFunction {
         if BUILD_INSTANCE_U32_NUMBER_VOID_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsU32Void_2::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperU32,
-            >(BUILD_INSTANCE_U32_NUMBER_VOID_2.p());
+            BUILD_INSTANCE_U32_NUMBER_VOID_2
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperU32>();
             BUILD_INSTANCE_U32_NUMBER_VOID_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_U32_NUMBER_VOID_2.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_U32_NUMBER_VOID_2.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionVoidU32 {
     #[inline]
-    pub unsafe fn build_u32_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_u32_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_U32_BIGINT_VOID_GUARD.begin() {
-            CFunctionInfoImplVoidU32BigInt::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperU32>(
-                BUILD_INSTANCE_U32_BIGINT_VOID.p(),
-            );
+            BUILD_INSTANCE_U32_BIGINT_VOID
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperU32>();
             BUILD_INSTANCE_U32_BIGINT_VOID_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_U32_BIGINT_VOID.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_U32_BIGINT_VOID.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_u32_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_u32_number(&self) -> CFunction {
         if BUILD_INSTANCE_U32_NUMBER_VOID_2_GUARD.begin() {
-            CFunctionInfoImplVoidU32Number::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperU32>(
-                BUILD_INSTANCE_U32_NUMBER_VOID.p(),
-            );
+            BUILD_INSTANCE_U32_NUMBER_VOID
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperU32>();
             BUILD_INSTANCE_U32_NUMBER_VOID_2_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct((*this).fn_, BUILD_INSTANCE_U32_NUMBER_VOID.p() as *const CFunctionInfo)
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_U32_NUMBER_VOID.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionFastApiCallbackOptionsUsize {
     #[inline]
-    pub unsafe fn build_usize_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_usize_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_USIZE_BIGINT_FAST_API_CALLBACK_OPTIONS_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsUsizeBigInt::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperUsize,
-            >(BUILD_INSTANCE_USIZE_BIGINT_FAST_API_CALLBACK_OPTIONS.p());
+            BUILD_INSTANCE_USIZE_BIGINT_FAST_API_CALLBACK_OPTIONS
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperUsize>();
             BUILD_INSTANCE_USIZE_BIGINT_FAST_API_CALLBACK_OPTIONS_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_USIZE_BIGINT_FAST_API_CALLBACK_OPTIONS.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(
+            v = CFunction::construct(self.fn_, BUILD_INSTANCE_USIZE_BIGINT_FAST_API_CALLBACK_OPTIONS.p().cast())
+        );
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_usize_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_usize_number(&self) -> CFunction {
         if BUILD_INSTANCE_USIZE_NUMBER_FAST_API_CALLBACK_OPTIONS_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsUsizeNumber::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperUsize,
-            >(BUILD_INSTANCE_USIZE_NUMBER_FAST_API_CALLBACK_OPTIONS.p());
+            BUILD_INSTANCE_USIZE_NUMBER_FAST_API_CALLBACK_OPTIONS
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperUsize>();
             BUILD_INSTANCE_USIZE_NUMBER_FAST_API_CALLBACK_OPTIONS_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_USIZE_NUMBER_FAST_API_CALLBACK_OPTIONS.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(
+            v = CFunction::construct(self.fn_, BUILD_INSTANCE_USIZE_NUMBER_FAST_API_CALLBACK_OPTIONS.p().cast())
+        );
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionVoidUsize {
     #[inline]
-    pub unsafe fn build_usize_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_usize_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_USIZE_BIGINT_GUARD.begin() {
-            CFunctionInfoImplVoidUsizeBigInt::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperUsize>(
-                BUILD_INSTANCE_USIZE_BIGINT.p(),
-            );
+            BUILD_INSTANCE_USIZE_BIGINT
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperUsize>();
             BUILD_INSTANCE_USIZE_BIGINT_GUARD.end();
         }
-        {
-            rt::local!(v = CFunction::construct((*this).fn_, BUILD_INSTANCE_USIZE_BIGINT.p() as *const CFunctionInfo));
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_USIZE_BIGINT.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_usize_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_usize_number(&self) -> CFunction {
         if BUILD_INSTANCE_USIZE_NUMBER_GUARD.begin() {
-            CFunctionInfoImplVoidUsizeNumber::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperUsize>(
-                BUILD_INSTANCE_USIZE_NUMBER.p(),
-            );
+            BUILD_INSTANCE_USIZE_NUMBER
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperUsize>();
             BUILD_INSTANCE_USIZE_NUMBER_GUARD.end();
         }
-        {
-            rt::local!(v = CFunction::construct((*this).fn_, BUILD_INSTANCE_USIZE_NUMBER.p() as *const CFunctionInfo));
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_USIZE_NUMBER.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionVoidFastApiCallbackOptionsObject {
     #[inline]
-    pub unsafe fn build_fast_api_callback_options_void_c_type_info_builder_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_api_callback_options_void_c_type_info_builder_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_API_CALLBACK_OPTIONS_BIGINT_GUARD.begin() {
-            CFunctionInfoImplVoidFastApiCallbackOptionsBigInt::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastApiCallbackOptions,
-            >(BUILD_INSTANCE_FAST_API_CALLBACK_OPTIONS_BIGINT.p());
+            BUILD_INSTANCE_FAST_API_CALLBACK_OPTIONS_BIGINT
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperFastApiCallbackOptions>();
             BUILD_INSTANCE_FAST_API_CALLBACK_OPTIONS_BIGINT_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_API_CALLBACK_OPTIONS_BIGINT.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_FAST_API_CALLBACK_OPTIONS_BIGINT.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_fast_api_callback_options_void_c_type_info_builder_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_fast_api_callback_options_void_c_type_info_builder_number(&self) -> CFunction {
         if BUILD_INSTANCE_FAST_API_CALLBACK_OPTIONS_NUMBER_GUARD.begin() {
-            CFunctionInfoImplVoidFastApiCallbackOptionsNumber::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperFastApiCallbackOptions,
-            >(BUILD_INSTANCE_FAST_API_CALLBACK_OPTIONS_NUMBER.p());
+            BUILD_INSTANCE_FAST_API_CALLBACK_OPTIONS_NUMBER
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperFastApiCallbackOptions>();
             BUILD_INSTANCE_FAST_API_CALLBACK_OPTIONS_NUMBER_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_FAST_API_CALLBACK_OPTIONS_NUMBER.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_FAST_API_CALLBACK_OPTIONS_NUMBER.p().cast()));
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionFastApiCallbackOptionsValueVoid {
     #[inline]
-    pub unsafe fn build_value_void_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_value_void_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_VALUE_BIGINT_FAST_API_CALLBACK_OPTIONS_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsValueVoid::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperValue,
-            >(BUILD_INSTANCE_VALUE_BIGINT_FAST_API_CALLBACK_OPTIONS.p());
+            BUILD_INSTANCE_VALUE_BIGINT_FAST_API_CALLBACK_OPTIONS
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperValue>();
             BUILD_INSTANCE_VALUE_BIGINT_FAST_API_CALLBACK_OPTIONS_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_VALUE_BIGINT_FAST_API_CALLBACK_OPTIONS.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(
+            v = CFunction::construct(self.fn_, BUILD_INSTANCE_VALUE_BIGINT_FAST_API_CALLBACK_OPTIONS.p().cast())
+        );
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_value_void_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_value_void_number(&self) -> CFunction {
         if BUILD_INSTANCE_VALUE_NUMBER_FAST_API_CALLBACK_OPTIONS_GUARD.begin() {
-            CFunctionInfoImplFastApiCallbackOptionsValueVoid_2::construct::<
-                TypeInfoHelperVoid,
-                TypeInfoHelperObject,
-                TypeInfoHelperValue,
-            >(BUILD_INSTANCE_VALUE_NUMBER_FAST_API_CALLBACK_OPTIONS.p());
+            BUILD_INSTANCE_VALUE_NUMBER_FAST_API_CALLBACK_OPTIONS
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperValue>();
             BUILD_INSTANCE_VALUE_NUMBER_FAST_API_CALLBACK_OPTIONS_GUARD.end();
         }
-        {
-            rt::local!(
-                v = CFunction::construct(
-                    (*this).fn_,
-                    BUILD_INSTANCE_VALUE_NUMBER_FAST_API_CALLBACK_OPTIONS.p() as *const CFunctionInfo
-                )
-            );
-            *v
-        }
+        rt::local!(
+            v = CFunction::construct(self.fn_, BUILD_INSTANCE_VALUE_NUMBER_FAST_API_CALLBACK_OPTIONS.p().cast())
+        );
+        *v
     }
 }
 
 impl CFunctionBuilderWithFunctionVoidValue {
     #[inline]
-    pub unsafe fn build_value_bigint(this: *mut Self) -> CFunction {
+    pub unsafe fn build_value_bigint(&self) -> CFunction {
         if BUILD_INSTANCE_VALUE_BIGINT_GUARD.begin() {
-            CFunctionInfoImplVoidValueBigInt::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperValue>(
-                BUILD_INSTANCE_VALUE_BIGINT.p(),
-            );
+            BUILD_INSTANCE_VALUE_BIGINT
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperValue>();
             BUILD_INSTANCE_VALUE_BIGINT_GUARD.end();
         }
-        {
-            rt::local!(v = CFunction::construct((*this).fn_, BUILD_INSTANCE_VALUE_BIGINT.p() as *const CFunctionInfo));
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_VALUE_BIGINT.p().cast()));
+        *v
     }
 
     #[inline]
-    pub unsafe fn build_value_number(this: *mut Self) -> CFunction {
+    pub unsafe fn build_value_number(&self) -> CFunction {
         if BUILD_INSTANCE_VALUE_NUMBER_GUARD.begin() {
-            CFunctionInfoImplVoidValueNumber::construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperValue>(
-                BUILD_INSTANCE_VALUE_NUMBER.p(),
-            );
+            BUILD_INSTANCE_VALUE_NUMBER
+                .p()
+                .construct::<TypeInfoHelperVoid, TypeInfoHelperObject, TypeInfoHelperValue>();
             BUILD_INSTANCE_VALUE_NUMBER_GUARD.end();
         }
-        {
-            rt::local!(v = CFunction::construct((*this).fn_, BUILD_INSTANCE_VALUE_NUMBER.p() as *const CFunctionInfo));
-            *v
-        }
+        rt::local!(v = CFunction::construct(self.fn_, BUILD_INSTANCE_VALUE_NUMBER.p().cast()));
+        *v
     }
 }
 

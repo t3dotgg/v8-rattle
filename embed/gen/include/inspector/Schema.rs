@@ -19,11 +19,11 @@ unsafe extern "C" fn domain_vtable_append_serialized(p0: *const Domain, p1: *mut
     rt::pure_virtual()
 }
 
-unsafe extern "C" fn domain_vtable_destroy(p0: *mut Domain) { Domain::destroy(p0) }
+unsafe extern "C" fn domain_vtable_destroy(p0: *mut Domain) { (*p0).destroy() }
 
 unsafe extern "C" fn domain_vtable_delete(p0: *mut Domain) {
-    Domain::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 pub static DOMAIN_VTABLE: rt::Const<(rt::VTable<DomainVtable>,)> = rt::Const::new((rt::VTable {

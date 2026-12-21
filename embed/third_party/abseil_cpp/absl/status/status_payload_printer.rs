@@ -33,7 +33,7 @@ pub static STORAGE: rt::Global<
                                 Some(
                                     AtomicHook::<
                                         Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>,
-                                    >::dummy_function,
+                                    >::dummy_function_plain,
                                 ),
                         },
                     _of: PhantomData,
@@ -43,6 +43,6 @@ pub static STORAGE: rt::Global<
         _of: PhantomData,
     },
     default_fn: Some(
-        AtomicHook::<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>>::dummy_function,
+        AtomicHook::<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>>::dummy_function_plain,
     ),
 });

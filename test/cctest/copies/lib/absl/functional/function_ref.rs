@@ -51,28 +51,18 @@ use crate::lib::absl::functional::internal::function_ref::VoidPtr;
 use crate::lib::utility::in_place_t;
 use crate::src::heap::local_heap::ExecuteWhileParkedClosure;
 use crate::test_::cctest::cctest::StartThreadForTaskAndJoinClosure;
-use crate::test_::cctest::copies::lib::absl::functional::internal::function_ref::{
-    invoke_object_plain_context_switch_closure, invoke_object_plain_execute_while_parked_closure,
-};
-use crate::test_::cctest::test_api::ContextSwitchClosure;
+use crate::test_::cctest::copies::lib::absl::functional::internal::function_ref::invoke_object_plain;
+use rt::{Place as _, Ptr, Text as _};
 
 impl FunctionRef<unsafe fn(usize)> {
     /// Internal constructor to supersede the copying constructor
     #[inline]
     pub unsafe fn new_in_place_t_execute_while_parked_closure_14(
         p1: in_place_t,
-        f: *mut ExecuteWhileParkedClosure<StartThreadForTaskAndJoinClosure>,
+        f: Ptr<ExecuteWhileParkedClosure<StartThreadForTaskAndJoinClosure>>,
     ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_context_switch_closure(p1: in_place_t, f: *mut ContextSwitchClosure) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_context_switch_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain) };
+        this.ptr.obj = f.cast();
         this
     }
 }

@@ -8,44 +8,40 @@
 use super::*;
 
 impl MarkingVerifierBase {
-    pub unsafe fn visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool {
+    pub unsafe fn visit_heap_object_header(&self, header: Ptr<HeapObjectHeader>) -> bool {
         // Verify only non-free marked objects.
-        if !HeapObjectHeader::is_marked::<{ AccessMode::NonAtomic as u8 }>(header) {
+        if !header.is_marked::<{ AccessMode::NonAtomic as u8 }>() {
             return true;
         }
-        if matches!((*this).collection_type, CollectionType::Minor) {
+        if matches!(self.collection_type, CollectionType::Minor) {
             CagedHeap::instance();
-            let age = AgeTable::get_age(
-                &raw const (*CagedHeapLocalData::get()).age_table,
-                CagedHeap::offset_from_address(HeapObjectHeader::object_start(header) as *const rt::c_void),
-            );
+            let age = CagedHeapLocalData::get()
+                .age_table
+                .get_age(CagedHeap::offset_from_address(header.object_start().cast()));
             if matches!(age, AgeTableAge::Old) {
                 // Do not verify old objects.
                 return true;
             } else if matches!(age, AgeTableAge::Mixed) {
                 // If the age is not known, the marked bytes may not be exact as possibly
                 // old objects are verified as well.
-                (*this).verifier_found_marked_bytes_are_exact = false;
+                self.m().verifier_found_marked_bytes_are_exact = false;
             }
             // Verify young and unknown objects.
         }
-        VerificationState::set_current_parent((*this).verification_state, header);
-        if !HeapObjectHeader::is_in_construction::<{ AccessMode::NonAtomic as u8 }>(header) {
-            HeapObjectHeader::trace_impl_non_atomic(header, (*this).visitor.get());
+        self.verification_state.set_current_parent(header);
+        if !header.is_in_construction::<{ AccessMode::NonAtomic as u8 }>() {
+            header.trace_impl_non_atomic(self.visitor.get());
         } else {
             // Dispatches to conservative tracing implementation.
-            ConservativeTracingVisitor::trace_conservatively_if_needed_heap_object_header(
-                this as *mut ConservativeTracingVisitor,
-                header,
-            );
+            self.trace_conservatively_if_needed_heap_object_header(header);
         }
         {
-            let mut t = rt::room!(ObjectView<{ AccessMode::NonAtomic as u8 }>);
-            ObjectView::construct(&raw mut t, header);
-            let v = ObjectView::size(&raw mut t).wrapping_add(size_of::<HeapObjectHeader>());
-            (*this).verifier_found_marked_bytes = (*this).verifier_found_marked_bytes.wrapping_add(v);
+            let t = rt::room!(ObjectView<{ AccessMode::NonAtomic as u8 }>);
+            t.construct(header);
+            let v = t.size().wrapping_add(size_of::<HeapObjectHeader>());
+            self.m().verifier_found_marked_bytes = self.verifier_found_marked_bytes.wrapping_add(v);
         }
-        VerificationState::set_current_parent((*this).verification_state, ptr::null());
+        self.verification_state.set_current_parent(Ptr::null());
         true
     }
 }
@@ -53,26 +49,26 @@ impl MarkingVerifierBase {
 impl VerificationVisitor {
     #[inline]
     pub unsafe fn visit_weak(
-        this: *mut Self,
-        p1: *const rt::c_void,
+        &self,
+        p1: Ptr<rt::c_void>,
         desc: TraceDescriptor,
         p3: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
-        p4: *const rt::c_void,
+        p4: Ptr<rt::c_void>,
     ) {
         // Weak objects should have been cleared at this point. As a consequence,
         // all objects found through weak references have to point to live objects
         // at this point.
-        VerificationState::verify_marked((*this).state, desc.base_object_payload);
+        self.state.verify_marked(desc.base_object_payload);
     }
 
     #[inline]
     pub unsafe fn visit_weak_container(
-        this: *mut Self,
-        object: *const rt::c_void,
+        &self,
+        object: Ptr<rt::c_void>,
         p2: TraceDescriptor,
         weak_desc: TraceDescriptor,
         p4: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
-        p5: *const rt::c_void,
+        p5: Ptr<rt::c_void>,
     ) {
         if object.is_null() {
             return;
@@ -81,7 +77,7 @@ impl VerificationVisitor {
         // and are treated strongly, similar to how they are treated strongly when
         // found through stack scanning. The verification here only makes sure that
         // the container itself is properly marked.
-        VerificationState::verify_marked((*this).state, weak_desc.base_object_payload);
+        self.state.verify_marked(weak_desc.base_object_payload);
     }
 }
 
@@ -102,46 +98,44 @@ pub struct VerificationVisitorVtable {
         usize,
     ) -> bool,
     pub is_concurrent: unsafe extern "C" fn(*const VerificationVisitor) -> bool,
-    pub visit: unsafe extern "C" fn(*mut VerificationVisitor, *const rt::c_void, TraceDescriptor),
+    pub visit: unsafe extern "C" fn(*mut VerificationVisitor, *const rt::c_void, rt::Words<u64, u64>),
     pub visit_weak: unsafe extern "C" fn(
         *mut VerificationVisitor,
         *const rt::c_void,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
     pub visit_ephemeron:
-        unsafe extern "C" fn(*mut VerificationVisitor, *const rt::c_void, *const rt::c_void, TraceDescriptor),
+        unsafe extern "C" fn(*mut VerificationVisitor, *const rt::c_void, *const rt::c_void, rt::Words<u64, u64>),
     pub visit_weak_container: unsafe extern "C" fn(
         *mut VerificationVisitor,
         *const rt::c_void,
-        TraceDescriptor,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
-    pub handle_movable_reference: unsafe extern "C" fn(*mut VerificationVisitor, *mut *const rt::c_void),
+    pub handle_movable_reference: unsafe extern "C" fn(*mut VerificationVisitor, *mut Ptr<rt::c_void>),
     pub visit_multiple_uncompressed_member: unsafe extern "C" fn(
         *mut VerificationVisitor,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
     pub visit_multiple_compressed_member: unsafe extern "C" fn(
         *mut VerificationVisitor,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
 }
 
-unsafe extern "C" fn verification_visitor_vtable_destroy(p0: *mut VerificationVisitor) {
-    VerificationVisitor::destroy(p0)
-}
+unsafe extern "C" fn verification_visitor_vtable_destroy(p0: *mut VerificationVisitor) { (*p0).destroy() }
 
 unsafe extern "C" fn verification_visitor_vtable_delete(p0: *mut VerificationVisitor) {
-    VerificationVisitor::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn verification_visitor_vtable_register_weak_callback(
@@ -149,7 +143,7 @@ unsafe extern "C" fn verification_visitor_vtable_register_weak_callback(
     p1: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p2: *const rt::c_void,
 ) {
-    Visitor::register_weak_callback(p0 as *mut Visitor, p1, p2)
+    Ptr::new(p0 as *mut Visitor).register_weak_callback(p1, Ptr::new(p2))
 }
 
 unsafe extern "C" fn verification_visitor_vtable_defer_trace_to_mutator_thread_if_concurrent(
@@ -158,74 +152,74 @@ unsafe extern "C" fn verification_visitor_vtable_defer_trace_to_mutator_thread_i
     p2: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
     p3: usize,
 ) -> bool {
-    Visitor::defer_trace_to_mutator_thread_if_concurrent(p0 as *mut Visitor, p1, p2, p3)
+    Ptr::new(p0 as *mut Visitor).defer_trace_to_mutator_thread_if_concurrent(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn verification_visitor_vtable_is_concurrent(p0: *const VerificationVisitor) -> bool {
-    Visitor::is_concurrent(p0 as *const Visitor)
+    Ptr::new(p0 as *mut Visitor).is_concurrent()
 }
 
 unsafe extern "C" fn verification_visitor_vtable_visit(
     p0: *mut VerificationVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
 ) {
-    VerificationVisitor::visit(p0, p1, p2)
+    (*p0).visit(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn verification_visitor_vtable_visit_weak(
     p0: *mut VerificationVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
     p3: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p4: *const rt::c_void,
 ) {
-    VerificationVisitor::visit_weak(p0, p1, p2, p3, p4)
+    (*p0).visit_weak(Ptr::new(p1), rt::same_bytes(p2), p3, Ptr::new(p4))
 }
 
 unsafe extern "C" fn verification_visitor_vtable_visit_ephemeron(
     p0: *mut VerificationVisitor,
     p1: *const rt::c_void,
     p2: *const rt::c_void,
-    p3: TraceDescriptor,
+    p3: rt::Words<u64, u64>,
 ) {
-    Visitor::visit_ephemeron(p0 as *mut Visitor, p1, p2, p3)
+    Ptr::new(p0 as *mut Visitor).visit_ephemeron(Ptr::new(p1), Ptr::new(p2), rt::same_bytes(p3))
 }
 
 unsafe extern "C" fn verification_visitor_vtable_visit_weak_container(
     p0: *mut VerificationVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
-    p3: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
+    p3: rt::Words<u64, u64>,
     p4: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p5: *const rt::c_void,
 ) {
-    VerificationVisitor::visit_weak_container(p0, p1, p2, p3, p4, p5)
+    (*p0).visit_weak_container(Ptr::new(p1), rt::same_bytes(p2), rt::same_bytes(p3), p4, Ptr::new(p5))
 }
 
 unsafe extern "C" fn verification_visitor_vtable_handle_movable_reference(
     p0: *mut VerificationVisitor,
-    p1: *mut *const rt::c_void,
+    p1: *mut Ptr<rt::c_void>,
 ) {
-    Visitor::handle_movable_reference(p0 as *mut Visitor, p1)
+    Ptr::new(p0 as *mut Visitor).handle_movable_reference(Ptr::new(p1))
 }
 
 unsafe extern "C" fn verification_visitor_vtable_visit_multiple_uncompressed_member(
     p0: *mut VerificationVisitor,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    Visitor::visit_multiple_uncompressed_member(p0 as *mut Visitor, p1, p2, p3)
+    Ptr::new(p0 as *mut Visitor).visit_multiple_uncompressed_member(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn verification_visitor_vtable_visit_multiple_compressed_member(
     p0: *mut VerificationVisitor,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    Visitor::visit_multiple_compressed_member(p0 as *mut Visitor, p1, p2, p3)
+    Ptr::new(p0 as *mut Visitor).visit_multiple_compressed_member(Ptr::new(p1), p2, p3)
 }
 
 pub static VERIFICATION_VISITOR_VTABLE: rt::Const<(rt::VTable<VerificationVisitorVtable>,)> =

@@ -2,7 +2,6 @@
 pub mod assembler_tester;
 #[cfg(feature = "tests")]
 pub mod c_signature;
-#[cfg(feature = "unittests")]
 pub mod call_tester;
 #[cfg(feature = "tests")]
 pub mod code_assembler_tester;

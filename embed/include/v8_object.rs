@@ -90,25 +90,26 @@ pub struct ObjectWrappableVtable {
     pub trace: unsafe extern "C" fn(*const ObjectWrappable, *mut Visitor),
 }
 
-unsafe extern "C" fn object_wrappable_vtable_destroy(p0: *mut ObjectWrappable) { ObjectWrappable::destroy(p0) }
+unsafe extern "C" fn object_wrappable_vtable_destroy(p0: *mut ObjectWrappable) { (*p0).destroy() }
 
 unsafe extern "C" fn object_wrappable_vtable_delete(p0: *mut ObjectWrappable) {
-    ObjectWrappable::destroy(p0);
-    GarbageCollected::<ObjectWrappable>::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    GarbageCollected::<ObjectWrappable>::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn object_wrappable_vtable_get_human_readable_name(p0: *const ObjectWrappable) -> *const i8 {
-    ObjectWrappable::get_human_readable_name(p0)
+    (*p0).get_human_readable_name().raw()
 }
 
 unsafe extern "C" fn object_wrappable_vtable_get_wrapper_type_info(
     p0: *const ObjectWrappable,
 ) -> *const ObjectWrapperTypeInfo {
-    ObjectWrappable::get_wrapper_type_info(p0)
+    let p_ = (*p0).get_wrapper_type_info();
+    p_.raw()
 }
 
 unsafe extern "C" fn object_wrappable_vtable_trace(p0: *const ObjectWrappable, p1: *mut Visitor) {
-    ObjectWrappable::trace(p0, p1)
+    (*p0).trace(Ptr::new(p1))
 }
 
 pub static OBJECT_WRAPPABLE_VTABLE: rt::Const<(rt::VTable<ObjectWrappableVtable>,)> = rt::Const::new((rt::VTable {

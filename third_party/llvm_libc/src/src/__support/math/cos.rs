@@ -18,7 +18,7 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
     exact_add_fast2_sum, quick_mult_number_pair,
 };
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_add_128, quick_mul};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_add, quick_mul};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::except_value_utils::round_result_slightly_down;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt;
@@ -29,21 +29,22 @@ use crate::third_party::llvm_libc::src::src::__support::math::range_reduction_do
 use crate::third_party::llvm_libc::src::src::__support::math::sincos_eval::{sincos_eval, sincos_eval_dyadic_float};
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
-pub unsafe fn cos_accurate(x: f64, x_e: u16, k: u32, range_reduction_large: *const LargeRangeReduction) -> f64 {
+pub unsafe fn cos_accurate(x: f64, x_e: u16, k: u32, range_reduction_large: Ptr<LargeRangeReduction>) -> f64 {
     rt::local!(DyadicFloat<128, 2>, u_f128 = DyadicFloat::<128, 2>::construct::<{ BigInt::<128, 2>::WORD_COUNT }>());
     rt::local!(DyadicFloat<128, 2>, sin_u = DyadicFloat::<128, 2>::construct::<{ BigInt::<128, 2>::WORD_COUNT }>());
     rt::local!(DyadicFloat<128, 2>, cos_u = DyadicFloat::<128, 2>::construct::<{ BigInt::<128, 2>::WORD_COUNT }>());
     if (x_e as i32) < FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS + 16 {
-        *u_f128 = range_reduction_small_f128(x);
+        *u_f128.m() = range_reduction_small_f128(x);
     } else {
-        *u_f128 = LargeRangeReduction::accurate(range_reduction_large);
+        *u_f128.m() = range_reduction_large.accurate();
     }
     sincos_eval_dyadic_float(u_f128, sin_u, cos_u);
     let get_sin_k = |kk: u32| -> DyadicFloat<128, 2> {
         let idx: u32 = if (kk & 64) != 0 { 64 - (kk & 63) } else { kk & 63 };
-        let mut ans = *(SIN_K_PI_OVER_128_F128.p() as *const DyadicFloat<128, 2>).offset(idx as isize);
+        let mut ans = *SIN_K_PI_OVER_128_F128.p().cast::<DyadicFloat<128, 2>>().offset(idx as isize);
         if (kk & 128) != 0 {
             ans.sign = Sign::NEG;
         }
@@ -55,22 +56,22 @@ pub unsafe fn cos_accurate(x: f64, x_e: u16, k: u32, range_reduction_large: *con
     let cos_k_f128: DyadicFloat<128, 2> = get_sin_k(k.wrapping_add(64));
     // cos(x) = cos((k * pi/128 + u)
     //        = cos(u) * cos(k*pi/128) - sin(u) * sin(k*pi/128)
-    let r = quick_add_128(
-        quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const cos_k_f128, cos_u),
-        quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const msin_k_f128, sin_u),
+    let r = quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(
+        quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(cos_k_f128.p(), cos_u),
+        quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(msin_k_f128.p(), sin_u),
     );
     // TODO: Add assertion if Ziv's accuracy tests fail in debug mode.
     // https://github.com/llvm/llvm-project/issues/96452.
 
-    DyadicFloat::to_value(&raw const r)
+    r.to_value()
 }
 
 #[inline]
 pub unsafe fn cos(x: f64) -> f64 {
     let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
-    let x_e = xbits.base.get_biased_exponent();
+    let x_e = xbits.get_biased_exponent();
     let mut y = NumberPair::new();
-    let mut range_reduction_large = LargeRangeReduction::new();
+    let range_reduction_large = LargeRangeReduction::new();
     // |x| < 2^16.
     let k: u32;
     if (x_e as i32) < FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS + 16 {
@@ -95,8 +96,8 @@ pub unsafe fn cos(x: f64) -> f64 {
             // 0x1.3cfe...p-70
             // > P;
             let x_sq = x * x;
-            let c0 = multiply_add(x_sq, (*COS_COEFFS.p())[1], (*COS_COEFFS.p())[0]);
-            let c1 = multiply_add(x_sq, (*COS_COEFFS.p())[3], (*COS_COEFFS.p())[2]);
+            let c0 = multiply_add(x_sq, COS_COEFFS.p()[1], COS_COEFFS.p()[0]);
+            let c1 = multiply_add(x_sq, COS_COEFFS.p()[3], COS_COEFFS.p()[2]);
             let x4 = x_sq * x_sq;
             let r_lo = multiply_add(x4, c1, c0) * x_sq;
             // Overall errors <= 1.0 * ulp(x^2) + 2^-69 for default rounding mode
@@ -109,37 +110,33 @@ pub unsafe fn cos(x: f64) -> f64 {
             if r_upper == r_lower {
                 return r_upper;
             }
-            k = range_reduction_small(x, &raw mut y);
-            return cos_accurate(x, x_e, k, &raw const range_reduction_large);
+            k = range_reduction_small(x, y.p());
+            return cos_accurate(x, x_e, k, range_reduction_large.p());
         } else {
             // Small range reduction.
-            k = range_reduction_small(x, &raw mut y);
+            k = range_reduction_small(x, y.p());
         }
     } else {
         // Inf or NaN
         if x_e as i32 > 2 * FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS {
             if xbits.base.base.is_signaling_nan() {
-                return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
-                    &FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0),
-                );
+                return FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0).get_val();
             }
             // cos(+-Inf) = NaN
-            if xbits.base.get_mantissa() == 0 {}
-            return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
-                &FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0),
-            );
+            if xbits.get_mantissa() == 0 {}
+            return FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0).get_val();
         }
         // Large range reduction.
-        k = LargeRangeReduction::fast(&raw mut range_reduction_large, x, &raw mut y);
+        k = range_reduction_large.fast(x, y.p());
     }
     let mut sin_y = NumberPair::new();
     let mut cos_y = NumberPair::new();
-    let err = sincos_eval(y, &raw mut sin_y, &raw mut cos_y);
+    let err = sincos_eval(y, sin_y.p(), cos_y.p());
     // Fast look up version, but needs 256-entry table.
     // -sin(k * pi/128) = sin((k + 128) * pi/128)
     // cos(k * pi/128) = sin(k * pi/128 + pi/2) = sin((k + 64) * pi/128).
-    let msin_k = *(SIN_K_PI_OVER_128.p() as *const NumberPair).offset((k.wrapping_add(128) & 255) as isize);
-    let cos_k = *(SIN_K_PI_OVER_128.p() as *const NumberPair).offset((k.wrapping_add(64) & 255) as isize);
+    let msin_k = *SIN_K_PI_OVER_128.p().cast::<NumberPair>().offset((k.wrapping_add(128) & 255) as isize);
+    let cos_k = *SIN_K_PI_OVER_128.p().cast::<NumberPair>().offset((k.wrapping_add(64) & 255) as isize);
     // After range reduction, k = round(x * 128 / pi) and y = x - k * (pi / 128).
     // So k is an integer and -pi / 256 <= y <= pi / 256.
     // Then cos(x) = cos((k * pi/128 + y)
@@ -160,7 +157,7 @@ pub unsafe fn cos(x: f64) -> f64 {
     if r_upper == r_lower {
         return r_upper;
     }
-    cos_accurate(x, x_e, k, &raw const range_reduction_large)
+    cos_accurate(x, x_e, k, range_reduction_large.p())
 }
 
 // No range reduction needed.

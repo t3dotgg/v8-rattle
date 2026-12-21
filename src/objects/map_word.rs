@@ -10,6 +10,9 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 #[cfg(feature = "dchecks")]
 use crate::{src::copies::base::macros::is_aligned_isize_isize};
 
@@ -81,7 +84,7 @@ impl MapWord {
         // chunks.
         let diff = object.base.ptr().wrapping_sub(map_word_host.base.ptr()) as isize;
         rt::dcheck!(is_aligned_isize_isize(diff, OBJECT_ALIGNMENT));
-        let map_word = Self::new(Smi::from_intptr(diff >> OBJECT_ALIGNMENT_BITS).base.ptr());
+        let map_word = Self::new(Smi::from_intptr(diff >> OBJECT_ALIGNMENT_BITS).ptr());
         rt::dcheck!(map_word.is_forwarding_address());
         map_word
     }

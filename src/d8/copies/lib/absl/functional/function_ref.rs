@@ -57,56 +57,57 @@ use crate::src::d8::d8::{
     WorkerTerminateAndWaitClosure,
 };
 use crate::src::heap::local_heap::ExecuteMainThreadWhileParkedClosure;
+use rt::{Place as _, Ptr, Text as _};
 
 impl FunctionRef<unsafe fn(usize)> {
     /// Internal constructor to supersede the copying constructor
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_17(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<WorkerTerminateAndWaitClosure>,
+        f: Ptr<ExecuteMainThreadWhileParkedClosure<WorkerTerminateAndWaitClosure>>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_11(
-        p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<WaitForAllWorkerAndIsolateThreadsClosure>,
-    ) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_3) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_4(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<QuitOnceClosure>,
+        f: Ptr<ExecuteMainThreadWhileParkedClosure<QuitOnceClosure>>,
     ) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_5) };
-        this.ptr.obj = f as *const rt::c_void;
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_3) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_7(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<JoinAllWorkerAndIsolateThreadsClosure>,
+        f: Ptr<ExecuteMainThreadWhileParkedClosure<JoinAllWorkerAndIsolateThreadsClosure>>,
+    ) -> Self {
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_2) };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_11(
+        p1: in_place_t,
+        f: Ptr<ExecuteMainThreadWhileParkedClosure<WaitForAllWorkerAndIsolateThreadsClosure>>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_4) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<MainClosure>,
+        f: Ptr<ExecuteMainThreadWhileParkedClosure<MainClosure>>,
     ) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_2) };
-        this.ptr.obj = f as *const rt::c_void;
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_5) };
+        this.ptr.obj = f.cast();
         this
     }
 }

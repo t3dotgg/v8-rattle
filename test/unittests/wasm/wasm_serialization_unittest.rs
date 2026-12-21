@@ -7,7 +7,7 @@
 use std::marker::PhantomData;
 use std::ptr;
 use crate::imports::now_2;
-use crate::include::{v8_local_handle, v8_object, v8_primitive, v8_wasm};
+use crate::include::{v8_local_handle, v8_primitive, v8_wasm};
 use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_isolate::{CreateParams, GarbageCollectionType, Isolate, IsolateScope};
@@ -15,14 +15,12 @@ use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_value::Value;
 use crate::include::v8_wasm::{CompiledWasmModule, OwnedBuffer};
-use crate::lib::atomic::AtomicBaseTrue;
 use crate::lib::chrono::{nanoseconds, seconds, steady_clock, time_point};
 use crate::lib::compare::{CmpUnspecifiedParam, gt_strong_ordering_2};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
-    UniquePtrArray_2, UniquePtrWasmSerializationTestBlockWasmCodeGenAtDeserializationTest,
+    DefaultDeleteArray, UniquePtrArray, UniquePtrWasmSerializationTestBlockWasmCodeGenAtDeserializationTest,
     UniquePtrWasmSerializationTestDeserializeEmbedderStringTest,
     UniquePtrWasmSerializationTestDeserializeIndirectCallWithDifferentCanonicalIdTest,
     UniquePtrWasmSerializationTestDeserializeMismatchingVersionTest,
@@ -41,41 +39,35 @@ use crate::lib::memory::{
     unique_ptr, weak_ptr,
 };
 use crate::lib::span::span;
-use crate::lib::string::string;
+use crate::lib::string::{CharTraitsI8, string};
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
 use crate::src::api::api::Utils;
 use crate::src::base::enum_set::EnumSet;
-use crate::src::base::logging::{
-    check, check_eq, check_eq_2, check_eq_3, check_not_null, check_null, cmp_eq_impl_4, cmp_eq_impl_7,
-    cmp_eq_impl_i32_usize, fatal, v8_fatal,
-};
+use crate::src::base::logging::{check, check_eq, check_eq_2, check_not_null, check_null, cmp_eq_impl_2, fatal, v8_fatal};
 use crate::src::base::macros::arraysize;
-use crate::src::base::unique_array::{UniqueArray, unique_copy_of};
-use crate::src::base::vector::{ConstVector, Vector, array_vector, vector_of_ref_2};
-use crate::src::codegen::reloc_info::{RelocInfo, RelocInfoMode, RelocIterator, RelocIteratorBase};
-use crate::src::copies::base::unique_array::unique_copy_of_zone_buffer;
+use crate::src::base::unique_array::{UniqueArray, unique_copy_of, unique_copy_of_zone_buffer};
+use crate::src::base::vector::{Vector, array_vector, vector_of_u8};
+use crate::src::codegen::reloc_info::{RelocInfo, RelocInfoMode, RelocIterator};
 use crate::src::execution::isolate;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{DirectHandle, HandleScope, direct_handle_tagged};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::heap::DisableConservativeStackScanningScopeForTesting;
 use crate::src::objects::casting::cast;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::managed::CppGCManagedPtr;
 use crate::src::objects::objects::Object;
-use crate::src::objects::script::Script;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::{Tagged, TaggedSmi};
+use crate::src::objects::tagged::Tagged;
 use crate::src::trap_handler::handler_outside::G_IS_TRAP_HANDLER_ENABLED;
 use crate::src::utils::version::Version;
-use crate::src::wasm::canonical_types::{TypeCanonicalizer, get_type_canonicalizer};
-use crate::src::wasm::compilation_environment::CompilationState;
+use crate::src::wasm::canonical_types::get_type_canonicalizer;
 use crate::src::wasm::value_type::{CanonicalTypeIndex, NO_SUPER_TYPE, TypeIndex, WASM_FUNC_REF};
-use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode, WasmCodeRefScope};
+use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCodeRefScope};
 use crate::src::wasm::wasm_constants::I32_CODE;
-use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
+use crate::src::wasm::wasm_engine::get_wasm_engine;
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmDetectedFeature, WasmDetectedFeatures, WasmEnabledFeatures};
 use crate::src::wasm::wasm_module_builder::{WasmFunctionBuilder, WasmModuleBuilder, ZoneBuffer};
 use crate::src::wasm::wasm_objects::WasmModuleObject;
@@ -95,7 +87,8 @@ use crate::test_::common::wasm::wasm_macro_gen::to_byte;
 use crate::test_::common::wasm::wasm_module_runner::call_wasm_function_for_testing;
 use crate::test_::unittests::copies::lib::chrono::{add_steady_clock, cmp};
 use crate::test_::unittests::copies::src::base::logging::{
-    cmp_eq_impl_execution_tier, cmp_eq_impl_i8_ptr, cmp_eq_impl_u32_atomic, cmp_eq_impl_wasm_detected_features,
+    cmp_eq_impl_canonical_type_index, cmp_eq_impl_cpp_gc_managed_ptr, cmp_eq_impl_u32_atomic,
+    cmp_eq_impl_wasm_detected_features,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     get_type_id_wasm_execution_test_base, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin,
@@ -106,9 +99,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -119,156 +113,150 @@ pub struct WasmSerializationTester {
     /// imports.
     pub compile_imports: CompileTimeImports,
     pub data: OwnedBuffer,
-    pub wire_bytes: span<u8, *const u8>,
-    pub serialized_bytes: span<u8, *const u8>,
+    pub wire_bytes: span<u8>,
+    pub serialized_bytes: span<u8>,
     pub tier_up_quickly: FlagScope<i32>,
 }
 
 impl WasmSerializationTester {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, embedder_string: *const i8) {
-        AccountingAllocator::construct(&raw mut (*this).allocator);
-        Zone::construct(&raw mut (*this).zone, &raw mut (*this).allocator, c"WasmSerializationTester".as_ptr());
-        (*this).compile_imports = CompileTimeImports::new();
-        (*this).data = OwnedBuffer::new();
-        (*this).wire_bytes = span::<u8, *const u8>::new();
-        (*this).serialized_bytes = span::<u8, *const u8>::new();
-        FlagScope::construct(&raw mut (*this).tier_up_quickly, &raw mut (*V8_FLAGS.p()).wasm_tiering_budget, 1000);
-        Self::set_up(this, embedder_string);
+    pub unsafe fn construct(&self, embedder_string: Ptr<i8>) {
+        self.allocator.construct();
+        self.zone.construct(self.allocator.p(), c"WasmSerializationTester".p());
+        self.m().compile_imports = CompileTimeImports::new();
+        self.m().data = OwnedBuffer::new();
+        self.m().wire_bytes = span::<u8>::new();
+        self.m().serialized_bytes = span::<u8>::new();
+        self.tier_up_quickly.construct(V8_FLAGS.p().wasm_tiering_budget.p(), 1000);
+        self.set_up(embedder_string);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        while Isolate::in_context(WasmExecutionTestBase::current_isolate()) {
-            Context::exit(Local::arrow(&Isolate::get_current_context(WasmExecutionTestBase::current_isolate())));
+    pub unsafe fn destroy(&self) {
+        while WasmExecutionTestBase::current_isolate().in_context() {
+            WasmExecutionTestBase::current_isolate().get_current_context().exit();
         }
-        FlagScope::destroy(&raw mut (*this).tier_up_quickly);
-        OwnedBuffer::destroy(&raw mut (*this).data);
-        CompileTimeImports::destroy(&raw mut (*this).compile_imports);
-        Zone::destroy(&raw mut (*this).zone);
-        AccountingAllocator::destroy(&raw mut (*this).allocator);
+        self.tier_up_quickly.destroy();
+        self.data.destroy();
+        self.compile_imports.destroy();
+        self.zone.destroy();
+        self.allocator.destroy();
     }
 }
 
-pub static FUNCTION_NAME: rt::Const<*const i8> = rt::Const::new(c"increment".as_ptr());
+pub static FUNCTION_NAME: rt::Const<Ptr<i8>> = rt::Const::new(Ptr::new(c"increment".as_ptr()));
 
 impl WasmSerializationTester {
     #[inline]
-    pub unsafe fn build_wire_bytes(zone: *mut Zone, buffer: *mut ZoneBuffer) {
-        let builder = Zone::make_zone::<WasmModuleBuilder>(zone, zone);
+    pub unsafe fn build_wire_bytes(zone: Ptr<Zone>, buffer: Ptr<ZoneBuffer>) {
+        let builder = zone.make_wasm_module_builder(zone);
         let sigs = rt::room!(TestSignatures);
         // Generate 3 functions, and export the last one with the name "increment".
-        let mut f = ptr::null_mut::<WasmFunctionBuilder>();
+        let mut f = Ptr::<WasmFunctionBuilder>::null();
         for _ in 0..3i32 {
-            f = WasmModuleBuilder::add_function(builder, TestSignatures::i_i());
-            WasmFunctionBuilder::emit_code(
-                f,
-                initializer_list::of(&[
-                    EXPR_LOCAL_GET as u8,
-                    0,
-                    EXPR_I32_CONST as u8,
-                    1,
-                    EXPR_I32_ADD as u8,
-                    EXPR_END as u8,
-                ]),
-            );
+            f = builder.add_function(TestSignatures::i_i());
+            f.emit_code(initializer_list::of(&[
+                EXPR_LOCAL_GET as u8,
+                0,
+                EXPR_I32_CONST as u8,
+                1,
+                EXPR_I32_ADD as u8,
+                EXPR_END as u8,
+            ]));
         }
-        WasmModuleBuilder::add_export(builder, string_view::from_value(*FUNCTION_NAME.p()), f);
-        WasmModuleBuilder::write_to(builder, buffer);
+        builder.add_export(string_view::from_value(*FUNCTION_NAME.p()), f);
+        builder.write_to(buffer);
     }
 
     #[inline]
-    pub unsafe fn clear_serialized_data(this: *mut Self) { (*this).serialized_bytes = span::<u8, *const u8>::new(); }
+    pub unsafe fn clear_serialized_data(&self) { self.m().serialized_bytes = span::<u8>::new(); }
 
     #[inline]
-    pub unsafe fn invalidate_version(this: *mut Self) {
-        let slot = ((*this).serialized_bytes.data() as *mut u8).add(WasmSerializer::VERSION_HASH_OFFSET) as *mut u32;
-        *slot = Version::hash().wrapping_add(1);
+    pub unsafe fn invalidate_version(&self) {
+        let slot = self.serialized_bytes.data().add(WasmSerializer::VERSION_HASH_OFFSET).cast::<u32>();
+        *slot.m() = Version::hash().wrapping_add(1);
     }
 
     #[inline]
-    pub unsafe fn invalidate_wire_bytes(this: *mut Self) {
-        rt::memset((*this).wire_bytes.data() as *mut rt::c_void, 0i32, (*this).wire_bytes.size() / 2);
+    pub unsafe fn invalidate_wire_bytes(&self) {
+        rt::memset(self.wire_bytes.data().cast::<rt::c_void>(), 0i32, self.wire_bytes.size() / 2);
     }
 
     #[inline]
-    pub unsafe fn deserialize(this: *mut Self, source_url: string_view) -> MaybeDirectHandle<WasmModuleObject> {
+    pub unsafe fn deserialize(&self, source_url: string_view) -> MaybeDirectHandle<WasmModuleObject> {
         // Create a separate copy because some tests want to deserialize multiple
         // times.
-        rt::local!(wire_bytes_copy, UniqueArray<u8, *const u8>);
+        rt::local!(wire_bytes_copy, UniqueArray<u8>);
         {
-            rt::temp!(t, UniqueArray<u8>);
-            unique_copy_of(t.p(), (*this).wire_bytes);
-            UniqueArray::construct_2(wire_bytes_copy, t.live());
+            rt::object!(UniqueArray<u8>, t = unique_copy_of::<span<u8>, u8, span<u8>>(self.wire_bytes));
+            wire_bytes_copy.construct_2(t);
         }
         let _wire_bytes_copy = rt::guard(wire_bytes_copy);
         deserialize_native_module(
             WasmExecutionTestBase::current_i_isolate(),
             WasmEnabledFeatures::from_isolate(WasmExecutionTestBase::current_i_isolate()),
-            vector_of_ref_2((*this).serialized_bytes),
+            vector_of_u8(self.serialized_bytes),
             wire_bytes_copy,
-            &raw const (*this).compile_imports,
+            self.compile_imports.p(),
             source_url,
         )
     }
 
     #[inline]
-    pub unsafe fn deserialize_and_run(this: *mut Self) {
+    pub unsafe fn deserialize_and_run(&self) {
         rt::scoped!(
             ErrorThrower,
-            thrower = ErrorThrower::new(WasmExecutionTestBase::current_i_isolate(), rt::EMPTY.as_ptr())
+            thrower = ErrorThrower::new(WasmExecutionTestBase::current_i_isolate(), Ptr::new(rt::EMPTY.as_ptr()))
         );
-        let mut module_object = DirectHandle::<WasmModuleObject>::new();
+        let mut module_object = <DirectHandle<WasmModuleObject>>::new();
         check!(
-            Self::deserialize(this, string_view::new()).to_handle(&raw mut module_object),
+            self.deserialize(string_view::new()).to_handle(module_object.p()),
             c"Deserialize().ToHandle(&module_object)"
         );
         {
-            rt::scoped!(
-                CppGCManagedPtr<NativeModule>,
-                native_module = WasmModuleObject::native_module(module_object.arrow().arrow().arrow())
-            );
-            let deserialized_module_wire_bytes =
-                NativeModule::wire_bytes(CppGCManagedPtr::arrow_mut(&raw mut native_module));
-            check_eq_3!(
+            rt::scoped!(CppGCManagedPtr<NativeModule>, native_module = module_object.native_module());
+            let deserialized_module_wire_bytes = native_module.arrow_mut().wire_bytes();
+            check_eq!(
                 deserialized_module_wire_bytes.size(),
-                (*this).wire_bytes.size(),
+                self.wire_bytes.size(),
                 c"deserialized_module_wire_bytes.size() == wire_bytes_.size()"
             );
             check_eq!(
                 rt::memcmp(
-                    deserialized_module_wire_bytes.begin() as *const rt::c_void,
-                    (*this).wire_bytes.data() as *const rt::c_void,
-                    (*this).wire_bytes.size()
+                    deserialized_module_wire_bytes.begin().cast::<rt::c_void>(),
+                    self.wire_bytes.data().cast::<rt::c_void>(),
+                    self.wire_bytes.size()
                 ),
                 0,
                 c"memcmp(deserialized_module_wire_bytes.begin(), wire_bytes_.data(), wire_bytes_.size()) == 0"
             );
         }
-        let instance = WasmEngine::sync_instantiate(
-            get_wasm_engine(),
-            WasmExecutionTestBase::current_i_isolate(),
-            &raw mut thrower,
-            module_object,
-            MaybeDirectHandle::from_direct_handle(DirectHandle::<JSReceiver>::null()),
-            MaybeDirectHandle::new(),
-        )
-        .to_handle_checked();
-        let mut params: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_direct_handle_smi(
-            direct_handle_tagged::<Smi, TaggedSmi>(Smi::from_int(41), WasmExecutionTestBase::current_i_isolate()),
-        )];
+        let instance = get_wasm_engine()
+            .sync_instantiate(
+                WasmExecutionTestBase::current_i_isolate(),
+                thrower.p(),
+                module_object,
+                MaybeDirectHandle::from_direct_handle(<DirectHandle<JSReceiver>>::null()),
+                MaybeDirectHandle::new(),
+            )
+            .to_handle_checked();
+        let mut params: [DirectHandle<Object, Handle<Object>>; 1] =
+            [DirectHandle::<Object, Handle<Object>>::from_direct_handle_smi(direct_handle_tagged(
+                Smi::from_int(41),
+                WasmExecutionTestBase::current_i_isolate(),
+            ))];
         let result = call_wasm_function_for_testing(
             WasmExecutionTestBase::current_i_isolate(),
             instance,
             *FUNCTION_NAME.p(),
-            array_vector(&raw mut params).to_vector(),
-            ptr::null_mut(),
+            array_vector(params.p()).to_vector(),
+            Ptr::null(),
         );
         check_eq!(42, result, c"42 == result");
     }
 
     #[inline]
-    pub unsafe fn collect_garbage(this: *mut Self) {
+    pub unsafe fn collect_garbage(&self) {
         // Try hard to collect all garbage and will therefore also invoke all weak
         // callbacks of actually unreachable persistent handles.
         // We need to invoke GC without stack, otherwise some objects may survive.
@@ -280,27 +268,26 @@ impl WasmSerializationTester {
     }
 
     #[inline]
-    pub unsafe fn wire_bytes(this: *const Self) -> span<u8, *const u8> { (*this).wire_bytes }
+    pub unsafe fn wire_bytes(&self) -> span<u8> { self.wire_bytes }
 
     #[inline]
-    pub unsafe fn make_compile_time_imports(ret: *mut CompileTimeImports, this: *mut Self) {
-        *ret = CompileTimeImports::new();
+    pub unsafe fn make_compile_time_imports(&self, ret: Ptr<CompileTimeImports>) {
+        *ret.m() = CompileTimeImports::new();
     }
 
     #[inline]
-    pub unsafe fn zone(this: *mut Self) -> *mut Zone { &raw mut (*this).zone }
+    pub unsafe fn zone(&self) -> Ptr<Zone> { self.zone.p() }
 
     #[inline]
-    pub unsafe fn set_up(this: *mut Self, embedder_string: *const i8) {
+    pub unsafe fn set_up(&self, embedder_string: Ptr<i8>) {
         WasmExecutionTestBase::init_isolate_once();
-        let mut buffer = ZoneBuffer::new(&raw mut (*this).zone, ZoneBuffer::INITIAL_SIZE);
-        Self::build_wire_bytes(Self::zone(this), &raw mut buffer);
+        let mut buffer = ZoneBuffer::new(self.zone.p(), ZoneBuffer::INITIAL_SIZE);
+        Self::build_wire_bytes(self.zone(), buffer.p());
         rt::object!(create_params = CreateParams::construct());
-        (*create_params).array_buffer_allocator =
-            isolate::Isolate::array_buffer_allocator(WasmExecutionTestBase::current_i_isolate());
+        create_params.m().array_buffer_allocator = WasmExecutionTestBase::current_i_isolate().array_buffer_allocator();
         let serialization_v8_isolate = Isolate::make(create_params);
-        let serialization_isolate = serialization_v8_isolate as *mut isolate::Isolate;
-        rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(serialization_isolate, rt::EMPTY.as_ptr()));
+        let serialization_isolate = serialization_v8_isolate.cast::<isolate::Isolate>();
+        rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(serialization_isolate, Ptr::new(rt::EMPTY.as_ptr())));
         // Keep a weak pointer so we can check that the native module dies after
         // serialization (when the isolate is disposed).
         rt::scoped!(weak_ptr<NativeModule>, weak_native_module = weak_ptr::<NativeModule>::new());
@@ -309,33 +296,30 @@ impl WasmSerializationTester {
             let _scope = rt::scoped(HandleScope::new(serialization_isolate));
             let serialization_context = Context::make(
                 serialization_v8_isolate,
-                ptr::null_mut(),
+                Ptr::null(),
                 MaybeLocal::new(),
                 MaybeLocal::new(),
-                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-                ptr::null_mut(),
-                DeserializeContextDataCallback::new(None, ptr::null_mut()),
-                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+                DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+                Ptr::null(),
+                DeserializeContextDataCallback::new(None, Ptr::null()),
+                DeserializeAPIWrapperCallback::new(None, Ptr::null()),
             );
-            Context::enter(Local::arrow(&raw const serialization_context));
+            serialization_context.enter();
             let maybe_module_object: MaybeDirectHandle<WasmModuleObject> = {
                 rt::temp!(t, CompileTimeImports);
                 rt::temp!(t_3, UniqueArray<u8>);
-                rt::temp!(t_2, UniqueArray<u8, *const u8>);
-                WasmEngine::sync_compile(
-                    get_wasm_engine(),
+                rt::temp!(t_2, UniqueArray<u8>);
+                get_wasm_engine().sync_compile(
                     serialization_isolate,
                     WasmEnabledFeatures::from_isolate(serialization_isolate),
                     {
-                        Self::make_compile_time_imports(t.p(), this);
+                        self.make_compile_time_imports(t.p());
                         t.live()
                     },
-                    &raw mut thrower,
+                    thrower.p(),
                     {
-                        UniqueArray::<u8, *const u8>::construct_2(t_2.p(), {
-                            unique_copy_of_zone_buffer(t_3.p(), &raw const buffer);
-                            t_3.live()
-                        });
+                        unique_copy_of_zone_buffer(t_3.p(), buffer.p());
+                        t_2.p().construct_2(t_3.live());
                         t_2.live()
                     },
                     string_view::new(),
@@ -343,93 +327,74 @@ impl WasmSerializationTester {
                 )
             };
             let module_object = maybe_module_object.to_handle_checked();
-            weak_ptr::assign(
-                &raw mut weak_native_module,
-                rt::scoped(CppGCManagedPtr::as_shared_ptr_move(
-                    &mut rt::scoped(WasmModuleObject::native_module(module_object.arrow().arrow().arrow())).0,
-                ))
-                .0,
-            );
+            weak_native_module
+                .assign(rt::scoped(Ptr::to(&mut rt::scoped(module_object.native_module()).0).as_shared_ptr_move()).0);
             // Check that the native module exists at this point.
-            rt::check!(
-                rt::scoped(weak_ptr::lock(&raw const weak_native_module)).0.to_bool(),
-                v8_fatal,
-                c"weak_native_module.lock()"
-            );
+            rt::check!(rt::scoped(weak_native_module.lock()).0.to_bool(), v8_fatal, c"weak_native_module.lock()");
             let v8_module_obj = Utils::to_local_js_object(cast::<JSObject, WasmModuleObject, _, _>(module_object));
-            check!(
-                Value::is_wasm_module_object(Local::arrow(&raw const v8_module_obj) as *const Value),
-                c"v8_module_obj->IsWasmModuleObject()"
-            );
+            check!(v8_module_obj.is_wasm_module_object(), c"v8_module_obj->IsWasmModuleObject()");
             let v8_module_object = v8_module_obj.as_wasm_module_object();
-            rt::object!(
-                CompiledWasmModule,
-                compiled_module =
-                    v8_wasm::WasmModuleObject::get_compiled_module(Local::arrow(&raw const v8_module_object))
-            );
-            let uncompiled_bytes = CompiledWasmModule::get_wire_bytes_ref(compiled_module);
-            let bytes_copy = Zone::allocate_array::<u8>(Self::zone(this), uncompiled_bytes.size());
+            rt::object!(CompiledWasmModule, compiled_module = v8_module_object.get_compiled_module());
+            let uncompiled_bytes = compiled_module.get_wire_bytes_ref();
+            let bytes_copy = self.zone().allocate_array::<u8>(uncompiled_bytes.size());
             rt::memcpy(
-                bytes_copy as *mut rt::c_void,
-                uncompiled_bytes.data() as *const rt::c_void,
+                bytes_copy.cast::<rt::c_void>(),
+                uncompiled_bytes.data().cast::<rt::c_void>(),
                 uncompiled_bytes.size(),
             );
-            (*this).wire_bytes = span::with_first_ptr(bytes_copy, uncompiled_bytes.size());
+            self.m().wire_bytes = span::with_first(bytes_copy, uncompiled_bytes.size());
             // Run the code until tier-up (of the single function) was observed.
-            let instance = WasmEngine::sync_instantiate(
-                get_wasm_engine(),
-                serialization_isolate,
-                &raw mut thrower,
-                module_object,
-                MaybeDirectHandle::new(),
-                MaybeDirectHandle::new(),
-            )
-            .to_handle_checked();
-            check!(OwnedBuffer::empty(&raw const (*this).data), c"data_.empty()");
-            while OwnedBuffer::empty(&raw const (*this).data) {
+            let instance = get_wasm_engine()
+                .sync_instantiate(
+                    serialization_isolate,
+                    thrower.p(),
+                    module_object,
+                    MaybeDirectHandle::new(),
+                    MaybeDirectHandle::new(),
+                )
+                .to_handle_checked();
+            check!(self.data.empty(), c"data_.empty()");
+            while self.data.empty() {
                 call_wasm_function_for_testing(
                     serialization_isolate,
                     instance,
                     *FUNCTION_NAME.p(),
-                    ConstVector::new(),
-                    ptr::null_mut(),
+                    Vector::new(),
+                    Ptr::null(),
                 );
                 let _embedder = rt::scoped(ScopedVersionEmbedderString::new(embedder_string));
-                {
-                    rt::temp!(t, OwnedBuffer);
-                    CompiledWasmModule::serialize(t.p(), compiled_module);
-                    OwnedBuffer::assign_move(&raw mut (*this).data, t.live());
-                }
+                rt::object!(OwnedBuffer, t = compiled_module.serialize());
+                self.data.assign_move(t);
             }
-            check!(!OwnedBuffer::empty(&raw const (*this).data), c"!data_.empty()");
+            check!(!self.data.empty(), c"!data_.empty()");
         }
         // Dispose of serialization isolate to destroy the reference to the
         // NativeModule, which removes it from the module cache in the wasm engine
         // and forces de-serialization in the new isolate.
-        Isolate::dispose(serialization_v8_isolate);
+        serialization_v8_isolate.dispose();
         // Busy-wait for the NativeModule to really die. Background threads might
         // temporarily keep it alive (happens very rarely, see
         // https://crbug.com/v8/10148).
-        while rt::scoped(weak_ptr::lock(&raw const weak_native_module)).0.to_bool() {}
-        (*this).serialized_bytes = OwnedBuffer::as_span(&raw const (*this).data);
+        while rt::scoped(weak_native_module.lock()).0.to_bool() {}
+        self.m().serialized_bytes = self.data.as_span();
         let _new_scope = rt::scoped(v8_local_handle::HandleScope::new(WasmExecutionTestBase::current_isolate()));
         let deserialization_context = Context::make(
             WasmExecutionTestBase::current_isolate(),
-            ptr::null_mut(),
+            Ptr::null(),
             MaybeLocal::new(),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
-        Context::enter(Local::arrow(&raw const deserialization_context));
+        deserialization_context.enter();
     }
 }
 
 impl rt::Destroy for WasmSerializationTester {
     #[inline(always)]
-    unsafe fn destroy(this: *mut WasmSerializationTester) { WasmSerializationTester::destroy(this) }
+    unsafe fn destroy(this: *mut WasmSerializationTester) { WasmSerializationTester::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -438,34 +403,37 @@ pub struct WasmSerializationTestDeserializeValidModuleTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(WasmSerializationTestDeserializeValidModuleTest, base: WasmExecutionTestBase);
+
 impl WasmSerializationTestDeserializeValidModuleTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(test = WasmSerializationTester::construct(Version::get_embedder()));
         {
             let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::current_i_isolate()));
-            WasmSerializationTester::deserialize_and_run(test);
+            test.deserialize_and_run();
         }
-        WasmSerializationTester::collect_garbage(test);
+        test.collect_garbage();
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeserializeValidModule".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 236)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 236), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 236), UniquePtrWasmSerializationTestDeserializeValidModuleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestDeserializeValidModuleTest>(TestFactoryImpl::<WasmSerializationTestDeserializeValidModuleTest>::new_wasm_serialization_test_deserialize_valid_module_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmSerializationTest".p(), rt::zeroed!(allocator<i8>))).0), c"DeserializeValidModule".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 236)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 236), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 236), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestDeserializeValidModuleTest>(TestFactoryImpl::<WasmSerializationTestDeserializeValidModuleTest>::new_wasm_serialization_test_deserialize_valid_module_test())).0).release().cast())
     };
 }
 
 impl WasmSerializationTestDeserializeValidModuleTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_SERIALIZATION_TEST_DESERIALIZE_VALID_MODULE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_SERIALIZATION_TEST_DESERIALIZE_VALID_MODULE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -485,15 +453,18 @@ pub static WASM_SERIALIZATION_TEST_DESERIALIZE_VALID_MODULE_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmSerializationTestDeserializeValidModuleTestVtable {
-        destroy: WasmSerializationTestDeserializeValidModuleTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmSerializationTestDeserializeValidModuleTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmSerializationTestDeserializeValidModuleTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -503,52 +474,52 @@ pub struct WasmSerializationTestDeserializeWithSourceUrlTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(WasmSerializationTestDeserializeWithSourceUrlTest, base: WasmExecutionTestBase);
+
 impl WasmSerializationTestDeserializeWithSourceUrlTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(test = WasmSerializationTester::construct(Version::get_embedder()));
         {
             let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::current_i_isolate()));
             rt::scoped!(
                 string,
-                url = string::with_value(c"http://example.com/example.wasm".as_ptr(), rt::zeroed!(allocator<i8>))
+                url = string::with_value(c"http://example.com/example.wasm".p(), rt::zeroed!(allocator<i8>))
             );
-            let mut module_object = DirectHandle::<WasmModuleObject>::new();
+            let mut module_object = <DirectHandle<WasmModuleObject>>::new();
             check!(
-                WasmSerializationTester::deserialize(test, string::to_basic_string_view(&raw const url))
-                    .to_handle(&raw mut module_object),
+                test.deserialize(url.to_basic_string_view()).to_handle(module_object.p()),
                 c"test.Deserialize(url).ToHandle(&module_object)"
             );
-            let url_str = cast::<String, Object, _, Tagged<String>>(Script::name(
-                WasmModuleObject::script(module_object.arrow().arrow().arrow()).arrow(),
-            ));
-            let _cmp = cmp_eq_impl_i8_ptr(
-                &raw const url,
-                rt::scoped(String::to_c_string(url_str.arrow(), ptr::null_mut())).0.get(),
+            let url_str = cast::<String, Object, _, Tagged<String>>(module_object.script().name());
+            let _cmp = cmp_eq_impl_2::<_, _, i8, CharTraitsI8, allocator<i8>>(
+                url.p(),
+                rt::scoped(url_str.to_c_string(Ptr::null())).0.get(),
             );
             rt::check!(_cmp, v8_fatal, c"url == url_str->ToCString().get()");
         }
-        WasmSerializationTester::collect_garbage(test);
+        test.collect_garbage();
     }
 }
 
-pub static WASM_SERIALIZATION_TEST_DESERIALIZE_WITH_SOURCE_URL_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_SERIALIZATION_TEST_DESERIALIZE_WITH_SOURCE_URL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_serialization_test_deserialize_with_source_url_test_test_info() {
-    *WASM_SERIALIZATION_TEST_DESERIALIZE_WITH_SOURCE_URL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeserializeWithSourceUrl".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 245)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 245), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 245), UniquePtrWasmSerializationTestDeserializeWithSourceUrlTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestDeserializeWithSourceUrlTest>(TestFactoryImpl::<WasmSerializationTestDeserializeWithSourceUrlTest>::new_wasm_serialization_test_deserialize_with_source_url_test())).0) as *mut TestFactoryBase)
+    *WASM_SERIALIZATION_TEST_DESERIALIZE_WITH_SOURCE_URL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmSerializationTest".p(), rt::zeroed!(allocator<i8>))).0), c"DeserializeWithSourceUrl".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 245)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 245), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 245), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestDeserializeWithSourceUrlTest>(TestFactoryImpl::<WasmSerializationTestDeserializeWithSourceUrlTest>::new_wasm_serialization_test_deserialize_with_source_url_test())).0).release().cast())
     };
 }
 
 impl WasmSerializationTestDeserializeWithSourceUrlTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_SERIALIZATION_TEST_DESERIALIZE_WITH_SOURCE_URL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_SERIALIZATION_TEST_DESERIALIZE_WITH_SOURCE_URL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -568,15 +539,18 @@ pub static WASM_SERIALIZATION_TEST_DESERIALIZE_WITH_SOURCE_URL_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmSerializationTestDeserializeWithSourceUrlTestVtable {
-        destroy: WasmSerializationTestDeserializeWithSourceUrlTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmSerializationTestDeserializeWithSourceUrlTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmSerializationTestDeserializeWithSourceUrlTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -586,40 +560,39 @@ pub struct WasmSerializationTestDeserializeMismatchingVersionTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(WasmSerializationTestDeserializeMismatchingVersionTest, base: WasmExecutionTestBase);
+
 impl WasmSerializationTestDeserializeMismatchingVersionTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(test = WasmSerializationTester::construct(Version::get_embedder()));
         {
             let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::current_i_isolate()));
-            WasmSerializationTester::invalidate_version(test);
-            check!(
-                WasmSerializationTester::deserialize(test, string_view::new()).is_null(),
-                c"test.Deserialize().is_null()"
-            );
+            test.invalidate_version();
+            check!(test.deserialize(string_view::new()).is_null(), c"test.Deserialize().is_null()");
         }
-        WasmSerializationTester::collect_garbage(test);
+        test.collect_garbage();
     }
 }
 
-pub static WASM_SERIALIZATION_TEST_DESERIALIZE_MISMATCHING_VERSION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_SERIALIZATION_TEST_DESERIALIZE_MISMATCHING_VERSION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_serialization_test_deserialize_mismatching_version_test_test_info() {
-    *WASM_SERIALIZATION_TEST_DESERIALIZE_MISMATCHING_VERSION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeserializeMismatchingVersion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 258)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 258), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 258), UniquePtrWasmSerializationTestDeserializeMismatchingVersionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestDeserializeMismatchingVersionTest>(TestFactoryImpl::<WasmSerializationTestDeserializeMismatchingVersionTest>::new_wasm_serialization_test_deserialize_mismatching_version_test())).0) as *mut TestFactoryBase)
+    *WASM_SERIALIZATION_TEST_DESERIALIZE_MISMATCHING_VERSION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmSerializationTest".p(), rt::zeroed!(allocator<i8>))).0), c"DeserializeMismatchingVersion".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 258)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 258), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 258), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestDeserializeMismatchingVersionTest>(TestFactoryImpl::<WasmSerializationTestDeserializeMismatchingVersionTest>::new_wasm_serialization_test_deserialize_mismatching_version_test())).0).release().cast())
     };
 }
 
 impl WasmSerializationTestDeserializeMismatchingVersionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WASM_SERIALIZATION_TEST_DESERIALIZE_MISMATCHING_VERSION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_SERIALIZATION_TEST_DESERIALIZE_MISMATCHING_VERSION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -640,15 +613,18 @@ pub static WASM_SERIALIZATION_TEST_DESERIALIZE_MISMATCHING_VERSION_TEST_VTABLE: 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmSerializationTestDeserializeMismatchingVersionTestVtable {
-        destroy: WasmSerializationTestDeserializeMismatchingVersionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmSerializationTestDeserializeMismatchingVersionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmSerializationTestDeserializeMismatchingVersionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -658,63 +634,52 @@ pub struct WasmSerializationTestDeserializeEmbedderStringTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(WasmSerializationTestDeserializeEmbedderStringTest, base: WasmExecutionTestBase);
+
 impl WasmSerializationTestDeserializeEmbedderStringTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         {
-            rt::object!(test = WasmSerializationTester::construct(rt::EMPTY.as_ptr()));
+            rt::object!(test = WasmSerializationTester::construct(Ptr::new(rt::EMPTY.as_ptr())));
             {
                 let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::current_i_isolate()));
-                let _embedder = rt::scoped(ScopedVersionEmbedderString::new(rt::EMPTY.as_ptr()));
-                check!(
-                    !WasmSerializationTester::deserialize(test, string_view::new()).is_null(),
-                    c"!test.Deserialize().is_null()"
-                );
-                let _mismatching_embedder = rt::scoped(ScopedVersionEmbedderString::new(c"-test".as_ptr()));
-                check!(
-                    WasmSerializationTester::deserialize(test, string_view::new()).is_null(),
-                    c"test.Deserialize().is_null()"
-                );
+                let _embedder = rt::scoped(ScopedVersionEmbedderString::new(Ptr::new(rt::EMPTY.as_ptr())));
+                check!(!test.deserialize(string_view::new()).is_null(), c"!test.Deserialize().is_null()");
+                let _mismatching_embedder = rt::scoped(ScopedVersionEmbedderString::new(c"-test".p()));
+                check!(test.deserialize(string_view::new()).is_null(), c"test.Deserialize().is_null()");
             }
-            WasmSerializationTester::collect_garbage(test);
+            test.collect_garbage();
         }
+        rt::object!(test = WasmSerializationTester::construct(c"-test".p()));
         {
-            rt::object!(test = WasmSerializationTester::construct(c"-test".as_ptr()));
-            {
-                let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::current_i_isolate()));
-                let _embedder = rt::scoped(ScopedVersionEmbedderString::new(c"-test".as_ptr()));
-                check!(
-                    !WasmSerializationTester::deserialize(test, string_view::new()).is_null(),
-                    c"!test.Deserialize().is_null()"
-                );
-                let _mismatching_embedder = rt::scoped(ScopedVersionEmbedderString::new(c"-test.2".as_ptr()));
-                check!(
-                    WasmSerializationTester::deserialize(test, string_view::new()).is_null(),
-                    c"test.Deserialize().is_null()"
-                );
-            }
-            WasmSerializationTester::collect_garbage(test);
+            let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::current_i_isolate()));
+            let _embedder = rt::scoped(ScopedVersionEmbedderString::new(c"-test".p()));
+            check!(!test.deserialize(string_view::new()).is_null(), c"!test.Deserialize().is_null()");
+            let _mismatching_embedder = rt::scoped(ScopedVersionEmbedderString::new(c"-test.2".p()));
+            check!(test.deserialize(string_view::new()).is_null(), c"test.Deserialize().is_null()");
         }
+        test.collect_garbage();
     }
 }
 
-pub static WASM_SERIALIZATION_TEST_DESERIALIZE_EMBEDDER_STRING_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_SERIALIZATION_TEST_DESERIALIZE_EMBEDDER_STRING_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_serialization_test_deserialize_embedder_string_test_test_info() {
-    *WASM_SERIALIZATION_TEST_DESERIALIZE_EMBEDDER_STRING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeserializeEmbedderString".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 268)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 268), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 268), UniquePtrWasmSerializationTestDeserializeEmbedderStringTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestDeserializeEmbedderStringTest>(TestFactoryImpl::<WasmSerializationTestDeserializeEmbedderStringTest>::new_wasm_serialization_test_deserialize_embedder_string_test())).0) as *mut TestFactoryBase)
+    *WASM_SERIALIZATION_TEST_DESERIALIZE_EMBEDDER_STRING_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmSerializationTest".p(), rt::zeroed!(allocator<i8>))).0), c"DeserializeEmbedderString".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 268)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 268), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 268), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestDeserializeEmbedderStringTest>(TestFactoryImpl::<WasmSerializationTestDeserializeEmbedderStringTest>::new_wasm_serialization_test_deserialize_embedder_string_test())).0).release().cast())
     };
 }
 
 impl WasmSerializationTestDeserializeEmbedderStringTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_SERIALIZATION_TEST_DESERIALIZE_EMBEDDER_STRING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_SERIALIZATION_TEST_DESERIALIZE_EMBEDDER_STRING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -734,15 +699,18 @@ pub static WASM_SERIALIZATION_TEST_DESERIALIZE_EMBEDDER_STRING_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmSerializationTestDeserializeEmbedderStringTestVtable {
-        destroy: WasmSerializationTestDeserializeEmbedderStringTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmSerializationTestDeserializeEmbedderStringTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmSerializationTestDeserializeEmbedderStringTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -752,40 +720,39 @@ pub struct WasmSerializationTestDeserializeNoSerializedDataTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(WasmSerializationTestDeserializeNoSerializedDataTest, base: WasmExecutionTestBase);
+
 impl WasmSerializationTestDeserializeNoSerializedDataTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(test = WasmSerializationTester::construct(Version::get_embedder()));
         {
             let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::current_i_isolate()));
-            WasmSerializationTester::clear_serialized_data(test);
-            check!(
-                WasmSerializationTester::deserialize(test, string_view::new()).is_null(),
-                c"test.Deserialize().is_null()"
-            );
+            test.clear_serialized_data();
+            check!(test.deserialize(string_view::new()).is_null(), c"test.Deserialize().is_null()");
         }
-        WasmSerializationTester::collect_garbage(test);
+        test.collect_garbage();
     }
 }
 
-pub static WASM_SERIALIZATION_TEST_DESERIALIZE_NO_SERIALIZED_DATA_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_SERIALIZATION_TEST_DESERIALIZE_NO_SERIALIZED_DATA_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_serialization_test_deserialize_no_serialized_data_test_test_info() {
-    *WASM_SERIALIZATION_TEST_DESERIALIZE_NO_SERIALIZED_DATA_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeserializeNoSerializedData".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 294)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 294), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 294), UniquePtrWasmSerializationTestDeserializeNoSerializedDataTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestDeserializeNoSerializedDataTest>(TestFactoryImpl::<WasmSerializationTestDeserializeNoSerializedDataTest>::new_wasm_serialization_test_deserialize_no_serialized_data_test())).0) as *mut TestFactoryBase)
+    *WASM_SERIALIZATION_TEST_DESERIALIZE_NO_SERIALIZED_DATA_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmSerializationTest".p(), rt::zeroed!(allocator<i8>))).0), c"DeserializeNoSerializedData".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 294)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 294), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 294), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestDeserializeNoSerializedDataTest>(TestFactoryImpl::<WasmSerializationTestDeserializeNoSerializedDataTest>::new_wasm_serialization_test_deserialize_no_serialized_data_test())).0).release().cast())
     };
 }
 
 impl WasmSerializationTestDeserializeNoSerializedDataTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WASM_SERIALIZATION_TEST_DESERIALIZE_NO_SERIALIZED_DATA_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_SERIALIZATION_TEST_DESERIALIZE_NO_SERIALIZED_DATA_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -806,15 +773,18 @@ pub static WASM_SERIALIZATION_TEST_DESERIALIZE_NO_SERIALIZED_DATA_TEST_VTABLE: r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmSerializationTestDeserializeNoSerializedDataTestVtable {
-        destroy: WasmSerializationTestDeserializeNoSerializedDataTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmSerializationTestDeserializeNoSerializedDataTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmSerializationTestDeserializeNoSerializedDataTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -824,42 +794,42 @@ pub struct WasmSerializationTestDeserializeWireBytesAndSerializedDataInvalidTest
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(WasmSerializationTestDeserializeWireBytesAndSerializedDataInvalidTest, base: WasmExecutionTestBase);
+
 impl WasmSerializationTestDeserializeWireBytesAndSerializedDataInvalidTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(test = WasmSerializationTester::construct(Version::get_embedder()));
         {
             let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::current_i_isolate()));
-            WasmSerializationTester::invalidate_version(test);
-            WasmSerializationTester::invalidate_wire_bytes(test);
-            check!(
-                WasmSerializationTester::deserialize(test, string_view::new()).is_null(),
-                c"test.Deserialize().is_null()"
-            );
+            test.invalidate_version();
+            test.invalidate_wire_bytes();
+            check!(test.deserialize(string_view::new()).is_null(), c"test.Deserialize().is_null()");
         }
-        WasmSerializationTester::collect_garbage(test);
+        test.collect_garbage();
     }
 }
 
 pub static WASM_SERIALIZATION_TEST_DESERIALIZE_WIRE_BYTES_AND_SERIALIZED_DATA_INVALID_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_wasm_serialization_test_deserialize_wire_bytes_and_serialized_data_invalid_test_test_info() {
-    *WASM_SERIALIZATION_TEST_DESERIALIZE_WIRE_BYTES_AND_SERIALIZED_DATA_INVALID_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeserializeWireBytesAndSerializedDataInvalid".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 304)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 304), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 304), UniquePtrWasmSerializationTestDeserializeWireBytesAndSerializedDataInvalidTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestDeserializeWireBytesAndSerializedDataInvalidTest>(TestFactoryImpl::<WasmSerializationTestDeserializeWireBytesAndSerializedDataInvalidTest>::new_wasm_serialization_test_deserialize_wire_bytes_and_serialized_data_invalid_test())).0) as *mut TestFactoryBase)
+    *WASM_SERIALIZATION_TEST_DESERIALIZE_WIRE_BYTES_AND_SERIALIZED_DATA_INVALID_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmSerializationTest".p(), rt::zeroed!(allocator<i8>))).0), c"DeserializeWireBytesAndSerializedDataInvalid".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 304)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 304), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 304), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestDeserializeWireBytesAndSerializedDataInvalidTest>(TestFactoryImpl::<WasmSerializationTestDeserializeWireBytesAndSerializedDataInvalidTest>::new_wasm_serialization_test_deserialize_wire_bytes_and_serialized_data_invalid_test())).0).release().cast())
     };
 }
 
 impl WasmSerializationTestDeserializeWireBytesAndSerializedDataInvalidTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WASM_SERIALIZATION_TEST_DESERIALIZE_WIRE_BYTES_AND_SERIALIZED_DATA_INVALID_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            WASM_SERIALIZATION_TEST_DESERIALIZE_WIRE_BYTES_AND_SERIALIZED_DATA_INVALID_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -881,15 +851,18 @@ pub static WASM_SERIALIZATION_TEST_DESERIALIZE_WIRE_BYTES_AND_SERIALIZED_DATA_IN
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmSerializationTestDeserializeWireBytesAndSerializedDataInvalidTestVtable {
-        destroy: WasmSerializationTestDeserializeWireBytesAndSerializedDataInvalidTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmSerializationTestDeserializeWireBytesAndSerializedDataInvalidTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmSerializationTestDeserializeWireBytesAndSerializedDataInvalidTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -903,43 +876,39 @@ pub struct WasmSerializationTestBlockWasmCodeGenAtDeserializationTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(WasmSerializationTestBlockWasmCodeGenAtDeserializationTest, base: WasmExecutionTestBase);
+
 impl WasmSerializationTestBlockWasmCodeGenAtDeserializationTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(test = WasmSerializationTester::construct(Version::get_embedder()));
         {
             let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::current_i_isolate()));
-            Isolate::set_allow_wasm_code_generation_callback(
-                WasmExecutionTestBase::current_isolate(),
-                Some(false_plain),
-            );
-            check!(
-                WasmSerializationTester::deserialize(test, string_view::new()).is_null(),
-                c"test.Deserialize().is_null()"
-            );
+            WasmExecutionTestBase::current_isolate().set_allow_wasm_code_generation_callback(Some(false_plain));
+            check!(test.deserialize(string_view::new()).is_null(), c"test.Deserialize().is_null()");
         }
-        WasmSerializationTester::collect_garbage(test);
+        test.collect_garbage();
     }
 }
 
-pub static WASM_SERIALIZATION_TEST_BLOCK_WASM_CODE_GEN_AT_DESERIALIZATION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_SERIALIZATION_TEST_BLOCK_WASM_CODE_GEN_AT_DESERIALIZATION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_serialization_test_block_wasm_code_gen_at_deserialization_test_test_info() {
-    *WASM_SERIALIZATION_TEST_BLOCK_WASM_CODE_GEN_AT_DESERIALIZATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BlockWasmCodeGenAtDeserialization".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 319)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 319), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 319), UniquePtrWasmSerializationTestBlockWasmCodeGenAtDeserializationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestBlockWasmCodeGenAtDeserializationTest>(TestFactoryImpl::<WasmSerializationTestBlockWasmCodeGenAtDeserializationTest>::new_wasm_serialization_test_block_wasm_code_gen_at_deserialization_test())).0) as *mut TestFactoryBase)
+    *WASM_SERIALIZATION_TEST_BLOCK_WASM_CODE_GEN_AT_DESERIALIZATION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmSerializationTest".p(), rt::zeroed!(allocator<i8>))).0), c"BlockWasmCodeGenAtDeserialization".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 319)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 319), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 319), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestBlockWasmCodeGenAtDeserializationTest>(TestFactoryImpl::<WasmSerializationTestBlockWasmCodeGenAtDeserializationTest>::new_wasm_serialization_test_block_wasm_code_gen_at_deserialization_test())).0).release().cast())
     };
 }
 
 impl WasmSerializationTestBlockWasmCodeGenAtDeserializationTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WASM_SERIALIZATION_TEST_BLOCK_WASM_CODE_GEN_AT_DESERIALIZATION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_SERIALIZATION_TEST_BLOCK_WASM_CODE_GEN_AT_DESERIALIZATION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -961,15 +930,18 @@ pub static WASM_SERIALIZATION_TEST_BLOCK_WASM_CODE_GEN_AT_DESERIALIZATION_TEST_V
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmSerializationTestBlockWasmCodeGenAtDeserializationTestVtable {
-        destroy: WasmSerializationTestBlockWasmCodeGenAtDeserializationTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmSerializationTestBlockWasmCodeGenAtDeserializationTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmSerializationTestBlockWasmCodeGenAtDeserializationTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -979,15 +951,17 @@ pub struct WasmSerializationUninitializedTestCompiledWasmModulesTransferTest {
     pub base: WasmUninitializedTestBase,
 }
 
+rt::derives!(WasmSerializationUninitializedTestCompiledWasmModulesTransferTest, base: WasmUninitializedTestBase);
+
 impl WasmSerializationUninitializedTestCompiledWasmModulesTransferTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(allocator = AccountingAllocator::construct());
-        rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
+        rt::object!(zone = Zone::construct(allocator, c"TestBody".p()));
         let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
-        WasmSerializationTester::build_wire_bytes(zone, &raw mut buffer);
+        WasmSerializationTester::build_wire_bytes(zone, buffer.p());
         rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, array_buffer_allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_ptr(ArrayBufferAllocator::new_default_allocator()));
         rt::object!(create_params = CreateParams::construct());
-        (*create_params).array_buffer_allocator = array_buffer_allocator.get();
+        create_params.m().array_buffer_allocator = array_buffer_allocator.get();
         let from_isolate = Isolate::make(create_params);
         rt::scoped!(vector<CompiledWasmModule, allocator<CompiledWasmModule>>, store = vector::<CompiledWasmModule, allocator<CompiledWasmModule>>::new());
         rt::scoped!(CppGCManagedPtr<NativeModule>, original_native_module = CppGCManagedPtr::<NativeModule>::new());
@@ -996,38 +970,35 @@ impl WasmSerializationUninitializedTestCompiledWasmModulesTransferTest {
             let _scope = rt::scoped(v8_local_handle::HandleScope::new(from_isolate));
             let env = Context::make(
                 from_isolate,
-                ptr::null_mut(),
+                Ptr::null(),
                 MaybeLocal::new(),
                 MaybeLocal::new(),
-                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-                ptr::null_mut(),
-                DeserializeContextDataCallback::new(None, ptr::null_mut()),
-                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+                DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+                Ptr::null(),
+                DeserializeContextDataCallback::new(None, Ptr::null()),
+                DeserializeAPIWrapperCallback::new(None, Ptr::null()),
             );
             rt::object!(context_scope = ContextScope::construct(env));
-            let from_i_isolate = from_isolate as *mut isolate::Isolate;
+            let from_i_isolate = from_isolate.cast::<isolate::Isolate>();
             rt::scoped!(
                 ErrorThrower,
-                thrower = ErrorThrower::new(from_i_isolate, c"TestCompiledWasmModulesTransfer".as_ptr())
+                thrower = ErrorThrower::new(from_i_isolate, c"TestCompiledWasmModulesTransfer".p())
             );
             let maybe_module_object: MaybeDirectHandle<WasmModuleObject> = {
                 rt::temp!(t, CompileTimeImports);
                 rt::temp!(t_2, UniqueArray<u8>);
-                rt::temp!(t_3, UniqueArray<u8, *const u8>);
-                WasmEngine::sync_compile(
-                    get_wasm_engine(),
+                rt::temp!(t_3, UniqueArray<u8>);
+                get_wasm_engine().sync_compile(
                     from_i_isolate,
                     WasmEnabledFeatures::from_isolate(from_i_isolate),
                     {
-                        *t.p() = CompileTimeImports::new();
+                        *t.p().m() = CompileTimeImports::new();
                         t.live()
                     },
-                    &raw mut thrower,
+                    thrower.p(),
                     {
-                        UniqueArray::<u8, *const u8>::construct_2(t_3.p(), {
-                            unique_copy_of_zone_buffer(t_2.p(), &raw const buffer);
-                            t_2.live()
-                        });
+                        unique_copy_of_zone_buffer(t_2.p(), buffer.p());
+                        t_3.p().construct_2(t_2.live());
                         t_3.live()
                     },
                     string_view::new(),
@@ -1044,14 +1015,10 @@ impl WasmSerializationUninitializedTestCompiledWasmModulesTransferTest {
                 module_object
             )));
             {
-                rt::temp!(t, CompiledWasmModule);
-                v8_wasm::WasmModuleObject::get_compiled_module(t.p(), Local::arrow(&raw const v8_module));
-                vector::push_back_move_5(&raw mut store, t.live());
+                rt::object!(CompiledWasmModule, t = v8_module.get_compiled_module());
+                store.push_back_move_2(t);
             }
-            CppGCManagedPtr::assign_move(
-                &raw mut original_native_module,
-                &mut rt::scoped(WasmModuleObject::native_module(module_object.arrow().arrow().arrow())).0,
-            );
+            original_native_module.assign_move(Ptr::to(&mut rt::scoped(module_object.native_module()).0));
         }
         let to_isolate = Isolate::make(create_params);
         {
@@ -1059,58 +1026,50 @@ impl WasmSerializationUninitializedTestCompiledWasmModulesTransferTest {
             let _scope = rt::scoped(v8_local_handle::HandleScope::new(to_isolate));
             let env = Context::make(
                 to_isolate,
-                ptr::null_mut(),
+                Ptr::null(),
                 MaybeLocal::new(),
                 MaybeLocal::new(),
-                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-                ptr::null_mut(),
-                DeserializeContextDataCallback::new(None, ptr::null_mut()),
-                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+                DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+                Ptr::null(),
+                DeserializeContextDataCallback::new(None, Ptr::null()),
+                DeserializeAPIWrapperCallback::new(None, Ptr::null()),
             );
             rt::object!(context_scope = ContextScope::construct(env));
-            let mut transferred_module =
-                v8_wasm::WasmModuleObject::from_compiled_module(to_isolate, vector::index_mut(&raw mut store, 0));
+            let transferred_module = v8_wasm::WasmModuleObject::from_compiled_module(to_isolate, store.index_mut(0));
             check!(!transferred_module.is_empty(), c"!transferred_module.IsEmpty()");
             let module_object = cast::<WasmModuleObject, JSReceiver, _, DirectHandle<WasmModuleObject>>(
-                Utils::open_direct_handle_object(Local::deref(&MaybeLocal::to_local_checked(
-                    &raw mut transferred_module,
-                )) as *const v8_object::Object),
+                Utils::open_direct_handle_object(transferred_module.to_local_checked().deref().cast()),
             );
-            rt::scoped!(
-                CppGCManagedPtr<NativeModule>,
-                transferred_native_module = WasmModuleObject::native_module(module_object.arrow().arrow().arrow())
-            );
-            let _cmp = cmp_eq_impl_7(&raw const original_native_module, transferred_native_module);
+            rt::scoped!(CppGCManagedPtr<NativeModule>, transferred_native_module = module_object.native_module());
+            let _cmp = cmp_eq_impl_cpp_gc_managed_ptr(original_native_module.p(), transferred_native_module);
             rt::check!(_cmp, v8_fatal, c"original_native_module == transferred_native_module");
         }
-        Isolate::dispose(to_isolate);
-        CppGCManagedPtr::<NativeModule>::reset(&raw mut original_native_module);
-        Isolate::dispose(from_isolate);
+        to_isolate.dispose();
+        original_native_module.reset();
+        from_isolate.dispose();
     }
 }
 
 pub static WASM_SERIALIZATION_UNINITIALIZED_TEST_COMPILED_WASM_MODULES_TRANSFER_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_wasm_serialization_uninitialized_test_compiled_wasm_modules_transfer_test_test_info() {
-    *WASM_SERIALIZATION_UNINITIALIZED_TEST_COMPILED_WASM_MODULES_TRANSFER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSerializationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompiledWasmModulesTransfer".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 330)).0, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 330), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 330), UniquePtrWasmSerializationUninitializedTestCompiledWasmModulesTransferTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationUninitializedTestCompiledWasmModulesTransferTest>(TestFactoryImpl::<WasmSerializationUninitializedTestCompiledWasmModulesTransferTest>::new_wasm_serialization_uninitialized_test_compiled_wasm_modules_transfer_test())).0) as *mut TestFactoryBase)
+    *WASM_SERIALIZATION_UNINITIALIZED_TEST_COMPILED_WASM_MODULES_TRANSFER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmSerializationUninitializedTest".p(), rt::zeroed!(allocator<i8>))).0), c"CompiledWasmModulesTransfer".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 330)).0), get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 330), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 330), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationUninitializedTestCompiledWasmModulesTransferTest>(TestFactoryImpl::<WasmSerializationUninitializedTestCompiledWasmModulesTransferTest>::new_wasm_serialization_uninitialized_test_compiled_wasm_modules_transfer_test())).0).release().cast())
     };
 }
 
 impl WasmSerializationUninitializedTestCompiledWasmModulesTransferTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmUninitializedTestBase::construct(this as *mut WasmUninitializedTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WASM_SERIALIZATION_UNINITIALIZED_TEST_COMPILED_WASM_MODULES_TRANSFER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmUninitializedTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_SERIALIZATION_UNINITIALIZED_TEST_COMPILED_WASM_MODULES_TRANSFER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WasmUninitializedTestBase::destroy(this as *mut WasmUninitializedTestBase);
-    }
+    pub unsafe fn destroy(&self) { WasmUninitializedTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -1132,15 +1091,18 @@ pub static WASM_SERIALIZATION_UNINITIALIZED_TEST_COMPILED_WASM_MODULES_TRANSFER_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmSerializationUninitializedTestCompiledWasmModulesTransferTestVtable {
-        destroy: WasmSerializationUninitializedTestCompiledWasmModulesTransferTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmSerializationUninitializedTestCompiledWasmModulesTransferTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmSerializationUninitializedTestCompiledWasmModulesTransferTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1150,63 +1112,57 @@ pub struct WasmSerializationTestTierDownAfterDeserializationTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(WasmSerializationTestTierDownAfterDeserializationTest, base: WasmExecutionTestBase);
+
 impl WasmSerializationTestTierDownAfterDeserializationTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(test = WasmSerializationTester::construct(Version::get_embedder()));
         let isolate = WasmExecutionTestBase::current_i_isolate();
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut module_object = DirectHandle::<WasmModuleObject>::new();
+        let mut module_object = <DirectHandle<WasmModuleObject>>::new();
         check!(
-            WasmSerializationTester::deserialize(test, string_view::new()).to_handle(&raw mut module_object),
+            test.deserialize(string_view::new()).to_handle(module_object.p()),
             c"test.Deserialize().ToHandle(&module_object)"
         );
-        rt::scoped!(
-            CppGCManagedPtr<NativeModule>,
-            native_module = WasmModuleObject::native_module(module_object.arrow().arrow().arrow())
-        );
-        let _cmp = cmp_eq_impl_i32_usize(
+        rt::scoped!(CppGCManagedPtr<NativeModule>, native_module = module_object.native_module());
+        check_eq_2!(
             3,
-            vector::size(
-                &raw const (*NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_module))).functions,
-            ),
+            native_module.arrow_mut().module().functions.size(),
+            c"3 == native_module->module()->functions.size()"
         );
-        rt::check!(_cmp, v8_fatal, c"3 == native_module->module()->functions.size()");
         rt::object!(code_ref_scope = WasmCodeRefScope::construct());
         // The deserialized code must be TurboFan (we wait for tier-up before
         // serializing).
-        let turbofan_code = NativeModule::get_code(CppGCManagedPtr::arrow_mut(&raw mut native_module), 2);
+        let turbofan_code = native_module.arrow_mut().get_code(2);
         check_not_null!(turbofan_code, c"(turbofan_code) != nullptr");
-        let _cmp = cmp_eq_impl_execution_tier(ExecutionTier::Turbofan, WasmCode::tier(turbofan_code));
+        let _cmp = matches!(turbofan_code.tier(), ExecutionTier::Turbofan);
         rt::check!(_cmp, v8_fatal, c"ExecutionTier::kTurbofan == turbofan_code->tier()");
-        WasmEngine::enter_debugging_for_isolate(get_wasm_engine(), isolate);
+        get_wasm_engine().enter_debugging_for_isolate(isolate);
         // Entering debugging should delete all code, so that debug code gets compiled
         // lazily.
-        check_null!(
-            NativeModule::get_code(CppGCManagedPtr::arrow_mut(&raw mut native_module), 0),
-            c"(native_module->GetCode(0)) == nullptr"
-        );
+        check_null!(native_module.arrow_mut().get_code(0), c"(native_module->GetCode(0)) == nullptr");
     }
 }
 
-pub static WASM_SERIALIZATION_TEST_TIER_DOWN_AFTER_DESERIALIZATION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_SERIALIZATION_TEST_TIER_DOWN_AFTER_DESERIALIZATION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_serialization_test_tier_down_after_deserialization_test_test_info() {
-    *WASM_SERIALIZATION_TEST_TIER_DOWN_AFTER_DESERIALIZATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TierDownAfterDeserialization".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 388)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 388), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 388), UniquePtrWasmSerializationTestTierDownAfterDeserializationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestTierDownAfterDeserializationTest>(TestFactoryImpl::<WasmSerializationTestTierDownAfterDeserializationTest>::new_wasm_serialization_test_tier_down_after_deserialization_test())).0) as *mut TestFactoryBase)
+    *WASM_SERIALIZATION_TEST_TIER_DOWN_AFTER_DESERIALIZATION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmSerializationTest".p(), rt::zeroed!(allocator<i8>))).0), c"TierDownAfterDeserialization".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 388)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 388), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 388), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestTierDownAfterDeserializationTest>(TestFactoryImpl::<WasmSerializationTestTierDownAfterDeserializationTest>::new_wasm_serialization_test_tier_down_after_deserialization_test())).0).release().cast())
     };
 }
 
 impl WasmSerializationTestTierDownAfterDeserializationTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WASM_SERIALIZATION_TEST_TIER_DOWN_AFTER_DESERIALIZATION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_SERIALIZATION_TEST_TIER_DOWN_AFTER_DESERIALIZATION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -1227,15 +1183,18 @@ pub static WASM_SERIALIZATION_TEST_TIER_DOWN_AFTER_DESERIALIZATION_TEST_VTABLE: 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmSerializationTestTierDownAfterDeserializationTestVtable {
-        destroy: WasmSerializationTestTierDownAfterDeserializationTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmSerializationTestTierDownAfterDeserializationTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmSerializationTestTierDownAfterDeserializationTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1245,39 +1204,38 @@ pub struct WasmSerializationTestSerializeLiftoffModuleFailsTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(WasmSerializationTestSerializeLiftoffModuleFailsTest, base: WasmExecutionTestBase);
+
 impl WasmSerializationTestSerializeLiftoffModuleFailsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Make sure that no function is tiered up to TurboFan.
         if !V8_FLAGS.liftoff.to_value() {
             return;
         }
-        rt::object!(no_tier_up = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_tier_up, false));
+        rt::object!(no_tier_up = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_tier_up.p(), false));
         rt::object!(allocator = AccountingAllocator::construct());
-        rt::object!(zone = Zone::construct(allocator, c"test_zone".as_ptr()));
+        rt::object!(zone = Zone::construct(allocator, c"test_zone".p()));
         WasmExecutionTestBase::init_isolate_once();
         let isolate = WasmExecutionTestBase::current_i_isolate();
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut wire_bytes_buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
-        WasmSerializationTester::build_wire_bytes(zone, &raw mut wire_bytes_buffer);
-        rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(isolate, c"Test".as_ptr()));
+        WasmSerializationTester::build_wire_bytes(zone, wire_bytes_buffer.p());
+        rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(isolate, c"Test".p()));
         let maybe_module_object: MaybeDirectHandle<WasmModuleObject> = {
             rt::temp!(t, CompileTimeImports);
             rt::temp!(t_2, UniqueArray<u8>);
-            rt::temp!(t_3, UniqueArray<u8, *const u8>);
-            WasmEngine::sync_compile(
-                get_wasm_engine(),
+            rt::temp!(t_3, UniqueArray<u8>);
+            get_wasm_engine().sync_compile(
                 isolate,
                 WasmEnabledFeatures::from_isolate(isolate),
                 {
-                    *t.p() = CompileTimeImports::new();
+                    *t.p().m() = CompileTimeImports::new();
                     t.live()
                 },
-                &raw mut thrower,
+                thrower.p(),
                 {
-                    UniqueArray::<u8, *const u8>::construct_2(t_3.p(), {
-                        unique_copy_of_zone_buffer(t_2.p(), &raw const wire_bytes_buffer);
-                        t_2.live()
-                    });
+                    unique_copy_of_zone_buffer(t_2.p(), wire_bytes_buffer.p());
+                    t_3.p().construct_2(t_2.live());
                     t_3.live()
                 },
                 string_view::new(),
@@ -1285,41 +1243,43 @@ impl WasmSerializationTestSerializeLiftoffModuleFailsTest {
             )
         };
         let module_object = maybe_module_object.to_handle_checked();
+        rt::scoped!(CppGCManagedPtr<NativeModule>, native_module = module_object.native_module());
+        rt::object!(wasm_serializer = WasmSerializer::construct(native_module.raw()));
+        let buffer_size = wasm_serializer.get_serialized_native_module_size();
         rt::scoped!(
-            CppGCManagedPtr<NativeModule>,
-            native_module = WasmModuleObject::native_module(module_object.arrow().arrow().arrow())
+            UniquePtrArray<DefaultDeleteArray<[u8; 0]>, u8>,
+            buffer = UniquePtrArray::<DefaultDeleteArray<[u8; 0]>, u8>::with_ptr(
+                rt::operator_new_array(rt::array_size::<u8>(buffer_size, 0)).cast()
+            )
         );
-        rt::object!(wasm_serializer = WasmSerializer::construct(CppGCManagedPtr::raw(&raw mut native_module)));
-        let buffer_size = WasmSerializer::get_serialized_native_module_size(wasm_serializer);
-        rt::scoped!(UniquePtrArray_2<[u8; 0], *mut u8>, buffer = UniquePtrArray_2::<[u8; 0], *mut u8>::with_ptr(rt::operator_new_array(rt::array_size::<u8>(buffer_size, 0)) as *mut u8));
         // Serialization is expected to fail if there is no TurboFan function to
         // serialize.
         check!(
-            !WasmSerializer::serialize_native_module(wasm_serializer, Vector::with_data(buffer.get(), buffer_size)),
+            !wasm_serializer.serialize_native_module(Vector::with_data(buffer.get(), buffer_size)),
             c"!wasm_serializer.SerializeNativeModule({buffer.get(), buffer_size})"
         );
     }
 }
 
-pub static WASM_SERIALIZATION_TEST_SERIALIZE_LIFTOFF_MODULE_FAILS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_SERIALIZATION_TEST_SERIALIZE_LIFTOFF_MODULE_FAILS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_serialization_test_serialize_liftoff_module_fails_test_test_info() {
-    *WASM_SERIALIZATION_TEST_SERIALIZE_LIFTOFF_MODULE_FAILS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SerializeLiftoffModuleFails".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 413)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 413), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 413), UniquePtrWasmSerializationTestSerializeLiftoffModuleFailsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestSerializeLiftoffModuleFailsTest>(TestFactoryImpl::<WasmSerializationTestSerializeLiftoffModuleFailsTest>::new_wasm_serialization_test_serialize_liftoff_module_fails_test())).0) as *mut TestFactoryBase)
+    *WASM_SERIALIZATION_TEST_SERIALIZE_LIFTOFF_MODULE_FAILS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmSerializationTest".p(), rt::zeroed!(allocator<i8>))).0), c"SerializeLiftoffModuleFails".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 413)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 413), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 413), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestSerializeLiftoffModuleFailsTest>(TestFactoryImpl::<WasmSerializationTestSerializeLiftoffModuleFailsTest>::new_wasm_serialization_test_serialize_liftoff_module_fails_test())).0).release().cast())
     };
 }
 
 impl WasmSerializationTestSerializeLiftoffModuleFailsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WASM_SERIALIZATION_TEST_SERIALIZE_LIFTOFF_MODULE_FAILS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_SERIALIZATION_TEST_SERIALIZE_LIFTOFF_MODULE_FAILS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -1340,15 +1300,18 @@ pub static WASM_SERIALIZATION_TEST_SERIALIZE_LIFTOFF_MODULE_FAILS_TEST_VTABLE: r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmSerializationTestSerializeLiftoffModuleFailsTestVtable {
-        destroy: WasmSerializationTestSerializeLiftoffModuleFailsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmSerializationTestSerializeLiftoffModuleFailsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmSerializationTestSerializeLiftoffModuleFailsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1358,75 +1321,56 @@ pub struct WasmSerializationTestSerializeTieringBudgetTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(WasmSerializationTestSerializeTieringBudgetTest, base: WasmExecutionTestBase);
+
 impl WasmSerializationTestSerializeTieringBudgetTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(test = WasmSerializationTester::construct(Version::get_embedder()));
         let isolate = WasmExecutionTestBase::current_i_isolate();
         rt::scoped!(OwnedBuffer, serialized_bytes = OwnedBuffer::new());
         let mut mock_budget: [u32; 3] = [1, 2, 3];
         {
             let _scope = rt::scoped(HandleScope::new(isolate));
-            let mut module_object = DirectHandle::<WasmModuleObject>::new();
+            let mut module_object = <DirectHandle<WasmModuleObject>>::new();
             check!(
-                WasmSerializationTester::deserialize(test, string_view::new()).to_handle(&raw mut module_object),
+                test.deserialize(string_view::new()).to_handle(module_object.p()),
                 c"test.Deserialize().ToHandle(&module_object)"
             );
-            rt::scoped!(
-                CppGCManagedPtr<NativeModule>,
-                native_module = WasmModuleObject::native_module(module_object.arrow().arrow().arrow())
-            );
+            rt::scoped!(CppGCManagedPtr<NativeModule>, native_module = module_object.native_module());
             rt::memcpy_inline(
-                NativeModule::tiering_budget_array(CppGCManagedPtr::arrow_mut(&raw mut native_module))
-                    as *mut rt::c_void,
-                &raw mut mock_budget as *const rt::c_void,
-                rt::len(&raw const mock_budget) * size_of::<u32>(),
+                native_module.arrow_mut().tiering_budget_array().cast::<rt::c_void>(),
+                mock_budget.p().cast::<rt::c_void>(),
+                rt::len(mock_budget.p()) * size_of::<u32>(),
             );
             let v8_module_obj = Utils::to_local_js_object(cast::<JSObject, WasmModuleObject, _, _>(module_object));
-            check!(
-                Value::is_wasm_module_object(Local::arrow(&raw const v8_module_obj) as *const Value),
-                c"v8_module_obj->IsWasmModuleObject()"
-            );
+            check!(v8_module_obj.is_wasm_module_object(), c"v8_module_obj->IsWasmModuleObject()");
             let v8_module_object = v8_module_obj.as_wasm_module_object();
             {
-                rt::temp!(t, CompiledWasmModule);
-                rt::temp!(t_2, OwnedBuffer);
-                CompiledWasmModule::serialize(t_2.p(), {
-                    v8_wasm::WasmModuleObject::get_compiled_module(t.p(), Local::arrow(&raw const v8_module_object));
-                    t.live()
-                });
-                OwnedBuffer::assign_move(&raw mut serialized_bytes, t_2.live());
+                rt::object!(CompiledWasmModule, t = v8_module_object.get_compiled_module());
+                rt::object!(OwnedBuffer, t_2 = t.serialize());
+                serialized_bytes.assign_move(t_2);
             }
             // Change one entry in the tiering budget after serialization to make sure
             // the module gets deserialized and not just loaded from the module cache.
-            AtomicBaseTrue::<u32>::post_inc(
-                NativeModule::tiering_budget_array(CppGCManagedPtr::arrow_mut(&raw mut native_module)).add(0)
-                    as *mut AtomicBaseTrue<u32>,
-                0,
-            );
+            native_module.arrow_mut().tiering_budget_array().add(0).post_inc(0);
         }
-        WasmSerializationTester::collect_garbage(test);
+        test.collect_garbage();
         let _scope = rt::scoped(HandleScope::new(isolate));
-        let mut module_object = DirectHandle::<WasmModuleObject>::new();
-        let mut compile_imports = rt::room!(CompileTimeImports);
-        WasmSerializationTester::make_compile_time_imports(&raw mut compile_imports, test);
-        let _compile_imports = rt::guard(&raw mut compile_imports);
-        rt::local!(wire_bytes_copy, UniqueArray<u8, *const u8>);
+        let mut module_object = <DirectHandle<WasmModuleObject>>::new();
+        rt::object!(CompileTimeImports, mut compile_imports = test.make_compile_time_imports());
+        rt::local!(wire_bytes_copy, UniqueArray<u8>);
         {
-            rt::temp!(t, UniqueArray<u8>);
-            unique_copy_of(t.p(), WasmSerializationTester::wire_bytes(test));
-            UniqueArray::construct_2(wire_bytes_copy, t.live());
+            rt::object!(UniqueArray<u8>, t = unique_copy_of::<span<u8>, u8, span<u8>>(test.wire_bytes()));
+            wire_bytes_copy.construct_2(t);
         }
         let _wire_bytes_copy = rt::guard(wire_bytes_copy);
-        check!(deserialize_native_module(isolate, WasmEnabledFeatures::from_isolate(isolate), ConstVector::from_span(OwnedBuffer::as_span(&raw const serialized_bytes)), wire_bytes_copy, &raw const compile_imports, string_view::new()).to_handle(&raw mut module_object), c"DeserializeNativeModule( isolate, WasmEnabledFeatures::FromIsolate(isolate), serialized_bytes.as_span(), wire_bytes_copy, compile_imports, {}) .ToHandle(&module_object)");
-        rt::scoped!(
-            CppGCManagedPtr<NativeModule>,
-            native_module = WasmModuleObject::native_module(module_object.arrow().arrow().arrow())
-        );
+        check!(deserialize_native_module(isolate, WasmEnabledFeatures::from_isolate(isolate), Vector::from_span(serialized_bytes.as_span()), wire_bytes_copy, compile_imports.p(), string_view::new()).to_handle(module_object.p()), c"DeserializeNativeModule( isolate, WasmEnabledFeatures::FromIsolate(isolate), serialized_bytes.as_span(), wire_bytes_copy, compile_imports, {}) .ToHandle(&module_object)");
+        rt::scoped!(CppGCManagedPtr<NativeModule>, native_module = module_object.native_module());
         let mut i: usize = 0;
         while i < arraysize!(mock_budget) {
             let _cmp = cmp_eq_impl_u32_atomic(
-                *(&raw mut mock_budget as *mut u32).add(i),
-                NativeModule::tiering_budget_array(CppGCManagedPtr::arrow_mut(&raw mut native_module)).add(i),
+                *mock_budget.p().cast::<u32>().add(i),
+                native_module.arrow_mut().tiering_budget_array().add(i),
             );
             rt::check!(_cmp, v8_fatal, c"mock_budget[i] == native_module->tiering_budget_array()[i]");
             i += 1;
@@ -1434,24 +1378,25 @@ impl WasmSerializationTestSerializeTieringBudgetTest {
     }
 }
 
-pub static WASM_SERIALIZATION_TEST_SERIALIZE_TIERING_BUDGET_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_SERIALIZATION_TEST_SERIALIZE_TIERING_BUDGET_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_serialization_test_serialize_tiering_budget_test_test_info() {
-    *WASM_SERIALIZATION_TEST_SERIALIZE_TIERING_BUDGET_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SerializeTieringBudget".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 445)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 445), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 445), UniquePtrWasmSerializationTestSerializeTieringBudgetTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestSerializeTieringBudgetTest>(TestFactoryImpl::<WasmSerializationTestSerializeTieringBudgetTest>::new_wasm_serialization_test_serialize_tiering_budget_test())).0) as *mut TestFactoryBase)
+    *WASM_SERIALIZATION_TEST_SERIALIZE_TIERING_BUDGET_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmSerializationTest".p(), rt::zeroed!(allocator<i8>))).0), c"SerializeTieringBudget".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 445)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 445), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 445), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestSerializeTieringBudgetTest>(TestFactoryImpl::<WasmSerializationTestSerializeTieringBudgetTest>::new_wasm_serialization_test_serialize_tiering_budget_test())).0).release().cast())
     };
 }
 
 impl WasmSerializationTestSerializeTieringBudgetTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_SERIALIZATION_TEST_SERIALIZE_TIERING_BUDGET_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_SERIALIZATION_TEST_SERIALIZE_TIERING_BUDGET_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -1471,15 +1416,18 @@ pub static WASM_SERIALIZATION_TEST_SERIALIZE_TIERING_BUDGET_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmSerializationTestSerializeTieringBudgetTestVtable {
-        destroy: WasmSerializationTestSerializeTieringBudgetTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmSerializationTestSerializeTieringBudgetTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmSerializationTestSerializeTieringBudgetTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1489,48 +1437,38 @@ pub struct WasmSerializationTestSerializationFailsOnChangedFlagsTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(WasmSerializationTestSerializationFailsOnChangedFlagsTest, base: WasmExecutionTestBase);
+
 impl WasmSerializationTestSerializationFailsOnChangedFlagsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(test = WasmSerializationTester::construct(Version::get_embedder()));
-        {
-            let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::current_i_isolate()));
-            rt::object!(
-                no_bounds_checks = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_bounds_checks, false)
-            );
-            check!(
-                WasmSerializationTester::deserialize(test, string_view::new()).is_null(),
-                c"test.Deserialize().is_null()"
-            );
-            rt::object!(
-                bounds_checks = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_bounds_checks, true)
-            );
-            check!(
-                !WasmSerializationTester::deserialize(test, string_view::new()).is_null(),
-                c"!test.Deserialize().is_null()"
-            );
-        }
+        let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::current_i_isolate()));
+        rt::object!(no_bounds_checks = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_bounds_checks.p(), false));
+        check!(test.deserialize(string_view::new()).is_null(), c"test.Deserialize().is_null()");
+        rt::object!(bounds_checks = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_bounds_checks.p(), true));
+        check!(!test.deserialize(string_view::new()).is_null(), c"!test.Deserialize().is_null()");
     }
 }
 
-pub static WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_FLAGS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_FLAGS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_serialization_test_serialization_fails_on_changed_flags_test_test_info() {
-    *WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_FLAGS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SerializationFailsOnChangedFlags".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 490)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 490), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 490), UniquePtrWasmSerializationTestSerializationFailsOnChangedFlagsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestSerializationFailsOnChangedFlagsTest>(TestFactoryImpl::<WasmSerializationTestSerializationFailsOnChangedFlagsTest>::new_wasm_serialization_test_serialization_fails_on_changed_flags_test())).0) as *mut TestFactoryBase)
+    *WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_FLAGS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmSerializationTest".p(), rt::zeroed!(allocator<i8>))).0), c"SerializationFailsOnChangedFlags".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 490)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 490), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 490), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestSerializationFailsOnChangedFlagsTest>(TestFactoryImpl::<WasmSerializationTestSerializationFailsOnChangedFlagsTest>::new_wasm_serialization_test_serialization_fails_on_changed_flags_test())).0).release().cast())
     };
 }
 
 impl WasmSerializationTestSerializationFailsOnChangedFlagsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_FLAGS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_FLAGS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -1551,15 +1489,18 @@ pub static WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_FLAGS_TEST_VTA
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmSerializationTestSerializationFailsOnChangedFlagsTestVtable {
-        destroy: WasmSerializationTestSerializationFailsOnChangedFlagsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmSerializationTestSerializationFailsOnChangedFlagsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmSerializationTestSerializationFailsOnChangedFlagsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1575,17 +1516,17 @@ impl TrapHandlerScope {
     #[inline]
     pub unsafe fn new(enabled: bool) -> Self {
         let this = Self { previous_value: *G_IS_TRAP_HANDLER_ENABLED.p() };
-        *G_IS_TRAP_HANDLER_ENABLED.p() = enabled;
+        *G_IS_TRAP_HANDLER_ENABLED.p().m() = enabled;
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { *G_IS_TRAP_HANDLER_ENABLED.p() = (*this).previous_value; }
+    pub unsafe fn destroy(&self) { *G_IS_TRAP_HANDLER_ENABLED.p().m() = self.previous_value; }
 }
 
 impl rt::Destroy for TrapHandlerScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TrapHandlerScope) { TrapHandlerScope::destroy(this) }
+    unsafe fn destroy(this: *mut TrapHandlerScope) { TrapHandlerScope::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -1594,8 +1535,10 @@ pub struct WasmSerializationTestSerializationFailsOnChangedTrapHandlerTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(WasmSerializationTestSerializationFailsOnChangedTrapHandlerTest, base: WasmExecutionTestBase);
+
 impl WasmSerializationTestSerializationFailsOnChangedTrapHandlerTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // The trap handler can only be enabled once per process, and embedders
         // decide whether to enable it independently of the flags. Emulate
         // deserializing in a process that decided differently.
@@ -1603,42 +1546,34 @@ impl WasmSerializationTestSerializationFailsOnChangedTrapHandlerTest {
             return;
         }
         rt::object!(test = WasmSerializationTester::construct(Version::get_embedder()));
+        let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::current_i_isolate()));
         {
-            let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::current_i_isolate()));
-            {
-                let _flipped = rt::scoped(TrapHandlerScope::new(!*G_IS_TRAP_HANDLER_ENABLED.p()));
-                check!(
-                    WasmSerializationTester::deserialize(test, string_view::new()).is_null(),
-                    c"test.Deserialize().is_null()"
-                );
-            }
-            check!(
-                !WasmSerializationTester::deserialize(test, string_view::new()).is_null(),
-                c"!test.Deserialize().is_null()"
-            );
+            let _flipped = rt::scoped(TrapHandlerScope::new(!*G_IS_TRAP_HANDLER_ENABLED.p()));
+            check!(test.deserialize(string_view::new()).is_null(), c"test.Deserialize().is_null()");
         }
+        check!(!test.deserialize(string_view::new()).is_null(), c"!test.Deserialize().is_null()");
     }
 }
 
-pub static WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_TRAP_HANDLER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_TRAP_HANDLER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_serialization_test_serialization_fails_on_changed_trap_handler_test_test_info() {
-    *WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_TRAP_HANDLER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SerializationFailsOnChangedTrapHandler".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 523)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 523), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 523), UniquePtrWasmSerializationTestSerializationFailsOnChangedTrapHandlerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestSerializationFailsOnChangedTrapHandlerTest>(TestFactoryImpl::<WasmSerializationTestSerializationFailsOnChangedTrapHandlerTest>::new_wasm_serialization_test_serialization_fails_on_changed_trap_handler_test())).0) as *mut TestFactoryBase)
+    *WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_TRAP_HANDLER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmSerializationTest".p(), rt::zeroed!(allocator<i8>))).0), c"SerializationFailsOnChangedTrapHandler".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 523)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 523), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 523), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestSerializationFailsOnChangedTrapHandlerTest>(TestFactoryImpl::<WasmSerializationTestSerializationFailsOnChangedTrapHandlerTest>::new_wasm_serialization_test_serialization_fails_on_changed_trap_handler_test())).0).release().cast())
     };
 }
 
 impl WasmSerializationTestSerializationFailsOnChangedTrapHandlerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_TRAP_HANDLER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_TRAP_HANDLER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -1660,15 +1595,18 @@ pub static WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_TRAP_HANDLER_T
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmSerializationTestSerializationFailsOnChangedTrapHandlerTestVtable {
-        destroy: WasmSerializationTestSerializationFailsOnChangedTrapHandlerTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmSerializationTestSerializationFailsOnChangedTrapHandlerTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmSerializationTestSerializationFailsOnChangedTrapHandlerTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1678,41 +1616,29 @@ pub struct WasmSerializationTestSerializationFailsOnChangedFeaturesTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(WasmSerializationTestSerializationFailsOnChangedFeaturesTest, base: WasmExecutionTestBase);
+
 impl WasmSerializationTestSerializationFailsOnChangedFeaturesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(test = WasmSerializationTester::construct(Version::get_embedder()));
-        {
-            let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::current_i_isolate()));
-            Isolate::set_wasm_custom_descriptors_enabled_callback(
-                WasmExecutionTestBase::current_isolate(),
-                WasmSerializationTestSerializationFailsOnChangedFeaturesTestTestBodyClosure::to_ptr(
-                    &WasmSerializationTestSerializationFailsOnChangedFeaturesTestTestBodyClosure { _empty: 0 },
-                ),
-            );
-            check!(
-                WasmSerializationTester::deserialize(test, string_view::new()).is_null(),
-                c"test.Deserialize().is_null()"
-            );
-            Isolate::set_wasm_custom_descriptors_enabled_callback(
-                WasmExecutionTestBase::current_isolate(),
-                WasmSerializationTestSerializationFailsOnChangedFeaturesTestTestBodyClosure_2::to_ptr(
-                    &WasmSerializationTestSerializationFailsOnChangedFeaturesTestTestBodyClosure_2 { _empty: 0 },
-                ),
-            );
-            check!(
-                !WasmSerializationTester::deserialize(test, string_view::new()).is_null(),
-                c"!test.Deserialize().is_null()"
-            );
-        }
+        let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::current_i_isolate()));
+        WasmExecutionTestBase::current_isolate().set_wasm_custom_descriptors_enabled_callback(
+            WasmSerializationTestSerializationFailsOnChangedFeaturesTestTestBodyClosure { _empty: 0 }.to_ptr(),
+        );
+        check!(test.deserialize(string_view::new()).is_null(), c"test.Deserialize().is_null()");
+        WasmExecutionTestBase::current_isolate().set_wasm_custom_descriptors_enabled_callback(
+            WasmSerializationTestSerializationFailsOnChangedFeaturesTestTestBodyClosure_2 { _empty: 0 }.to_ptr(),
+        );
+        check!(!test.deserialize(string_view::new()).is_null(), c"!test.Deserialize().is_null()");
     }
 }
 
-pub static WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_FEATURES_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_FEATURES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_serialization_test_serialization_fails_on_changed_features_test_test_info() {
-    *WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_FEATURES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SerializationFailsOnChangedFeatures".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 540)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 540), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 540), UniquePtrWasmSerializationTestSerializationFailsOnChangedFeaturesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestSerializationFailsOnChangedFeaturesTest>(TestFactoryImpl::<WasmSerializationTestSerializationFailsOnChangedFeaturesTest>::new_wasm_serialization_test_serialization_fails_on_changed_features_test())).0) as *mut TestFactoryBase)
+    *WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_FEATURES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmSerializationTest".p(), rt::zeroed!(allocator<i8>))).0), c"SerializationFailsOnChangedFeatures".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 540)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 540), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 540), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestSerializationFailsOnChangedFeaturesTest>(TestFactoryImpl::<WasmSerializationTestSerializationFailsOnChangedFeaturesTest>::new_wasm_serialization_test_serialization_fails_on_changed_features_test())).0).release().cast())
     };
 }
 
@@ -1724,15 +1650,15 @@ pub struct WasmSerializationTestSerializationFailsOnChangedFeaturesTestTestBodyC
 
 impl WasmSerializationTestSerializationFailsOnChangedFeaturesTestTestBodyClosure {
     #[inline]
-    pub unsafe fn __invoke(p1: Local<Context>) -> bool { Self::call(ptr::null(), p1) }
+    pub unsafe fn __invoke(p1: Local<Context>) -> bool { rt::zeroed!(Self).call(p1) }
 
     pub unsafe fn __invoke_plain(p0: usize) -> bool { Self::__invoke(rt::same_bytes(p0)) }
 
     #[inline]
-    pub unsafe fn to_ptr(this: *const Self) -> Option<unsafe fn(usize) -> bool> { Some(Self::__invoke_plain) }
+    pub unsafe fn to_ptr(&self) -> Option<unsafe fn(usize) -> bool> { Some(Self::__invoke_plain) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: Local<Context>) -> bool { true }
+    pub unsafe fn call(&self, p1: Local<Context>) -> bool { true }
 }
 
 #[repr(C)]
@@ -1743,27 +1669,27 @@ pub struct WasmSerializationTestSerializationFailsOnChangedFeaturesTestTestBodyC
 
 impl WasmSerializationTestSerializationFailsOnChangedFeaturesTestTestBodyClosure_2 {
     #[inline]
-    pub unsafe fn __invoke(p1: Local<Context>) -> bool { Self::call(ptr::null(), p1) }
+    pub unsafe fn __invoke(p1: Local<Context>) -> bool { rt::zeroed!(Self).call(p1) }
 
     pub unsafe fn __invoke_plain(p0: usize) -> bool { Self::__invoke(rt::same_bytes(p0)) }
 
     #[inline]
-    pub unsafe fn to_ptr(this: *const Self) -> Option<unsafe fn(usize) -> bool> { Some(Self::__invoke_plain) }
+    pub unsafe fn to_ptr(&self) -> Option<unsafe fn(usize) -> bool> { Some(Self::__invoke_plain) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: Local<Context>) -> bool { false }
+    pub unsafe fn call(&self, p1: Local<Context>) -> bool { false }
 }
 
 impl WasmSerializationTestSerializationFailsOnChangedFeaturesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_FEATURES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_FEATURES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -1785,15 +1711,18 @@ pub static WASM_SERIALIZATION_TEST_SERIALIZATION_FAILS_ON_CHANGED_FEATURES_TEST_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmSerializationTestSerializationFailsOnChangedFeaturesTestVtable {
-        destroy: WasmSerializationTestSerializationFailsOnChangedFeaturesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmSerializationTestSerializationFailsOnChangedFeaturesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmSerializationTestSerializationFailsOnChangedFeaturesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1803,8 +1732,10 @@ pub struct WasmSerializationTestDeserializeIndirectCallWithDifferentCanonicalIdT
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(WasmSerializationTestDeserializeIndirectCallWithDifferentCanonicalIdTest, base: WasmExecutionTestBase);
+
 impl WasmSerializationTestDeserializeIndirectCallWithDifferentCanonicalIdTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // This test compiles and serializes a module with an indirect call, then
         // resets the type canonicalizer, compiles another module, and then
         // deserializes the original module. This ensures that a different canonical
@@ -1813,15 +1744,13 @@ impl WasmSerializationTestDeserializeIndirectCallWithDifferentCanonicalIdTest {
         // signature ID is being used.
 
         // Compile with Turbofan right away.
-        rt::object!(no_liftoff = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).liftoff, false));
-        rt::object!(
-            no_lazy_compilation = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_lazy_compilation, false)
-        );
-        rt::object!(expose_gc = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).expose_gc, true));
+        rt::object!(no_liftoff = FlagScope::<bool>::construct(V8_FLAGS.p().liftoff.p(), false));
+        rt::object!(no_lazy_compilation = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_lazy_compilation.p(), false));
+        rt::object!(expose_gc = FlagScope::<bool>::construct(V8_FLAGS.p().expose_gc.p(), true));
         let i_isolate = WasmExecutionTestBase::init_isolate_once();
         let v8_isolate = WasmExecutionTestBase::current_isolate();
         rt::object!(allocator = AccountingAllocator::construct());
-        rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
+        rt::object!(zone = Zone::construct(allocator, c"TestBody".p()));
         let _handle_scope = rt::scoped(HandleScope::new(i_isolate));
         // Build a small module with an indirect call.
         let mut zone_buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
@@ -1829,42 +1758,39 @@ impl WasmSerializationTestDeserializeIndirectCallWithDifferentCanonicalIdTest {
             rt::object!(builder = WasmModuleBuilder::construct(zone));
             let sigs = rt::room!(TestSignatures);
             // Add the "call_indirect" function which calls table0[0].
-            let sig_id = WasmModuleBuilder::add_signature(builder, TestSignatures::i_i(), true, NO_SUPER_TYPE);
-            let f = WasmModuleBuilder::add_function_module_type_index(builder, sig_id);
+            let sig_id = builder.add_signature(TestSignatures::i_i(), true, NO_SUPER_TYPE);
+            let f = builder.add_function_module_type_index(sig_id);
             // (i) => i != 0 ? f(i-1) : 42
             // cond:
             // if_true:
             // if_false:
-            WasmFunctionBuilder::emit_code(
-                f,
-                initializer_list::of(&[
-                    EXPR_LOCAL_GET as u8,
-                    0,
-                    EXPR_IF as u8,
-                    I32_CODE,
-                    EXPR_LOCAL_GET as u8,
-                    0,
-                    EXPR_I32_CONST as u8,
-                    1 & (1u8 << 7).wrapping_sub(1),
-                    EXPR_I32_SUB as u8,
-                    EXPR_I32_CONST as u8,
-                    0 & (1u8 << 7).wrapping_sub(1),
-                    EXPR_CALL_INDIRECT as u8,
-                    to_byte((sig_id.base.index & (1u32 << 7).wrapping_sub(1)) as u8 as i32),
-                    0,
-                    EXPR_ELSE as u8,
-                    EXPR_I32_CONST as u8,
-                    42 & (1u8 << 7).wrapping_sub(1),
-                    EXPR_END as u8,
-                    EXPR_END as u8,
-                ]),
-            );
-            WasmModuleBuilder::add_export(builder, string_view::of(c"call_indirect"), f);
+            f.emit_code(initializer_list::of(&[
+                EXPR_LOCAL_GET as u8,
+                0,
+                EXPR_IF as u8,
+                I32_CODE,
+                EXPR_LOCAL_GET as u8,
+                0,
+                EXPR_I32_CONST as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
+                EXPR_I32_SUB as u8,
+                EXPR_I32_CONST as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
+                EXPR_CALL_INDIRECT as u8,
+                to_byte((sig_id.index & (1u32 << 7).wrapping_sub(1)) as u8 as i32),
+                0,
+                EXPR_ELSE as u8,
+                EXPR_I32_CONST as u8,
+                42 & (1u8 << 7).wrapping_sub(1),
+                EXPR_END as u8,
+                EXPR_END as u8,
+            ]));
+            builder.add_export(string_view::of(c"call_indirect"), f);
             // Add a function table.
-            let table_id = WasmModuleBuilder::add_table(builder, WASM_FUNC_REF.base.to_value_type(), 1);
-            WasmModuleBuilder::set_indirect_function(builder, table_id, 0, WasmFunctionBuilder::func_index(f));
+            let table_id = builder.add_table(WASM_FUNC_REF.to_value_type(), 1);
+            builder.set_indirect_function(table_id, 0, f.func_index());
             // Write the final module into {buffer}.
-            WasmModuleBuilder::write_to(builder, &raw mut zone_buffer);
+            builder.write_to(zone_buffer.p());
         }
         // Compile the module and serialize it.
         // Keep a weak pointer so we can check that the original native module died.
@@ -1872,114 +1798,88 @@ impl WasmSerializationTestDeserializeIndirectCallWithDifferentCanonicalIdTest {
         rt::scoped!(OwnedBuffer, serialized_module = OwnedBuffer::new());
         let canonical_sig_id_before_serialization: CanonicalTypeIndex;
         {
-            rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(i_isolate, rt::EMPTY.as_ptr()));
+            rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(i_isolate, Ptr::new(rt::EMPTY.as_ptr())));
             {
                 let _isolate_scope = rt::scoped(IsolateScope::new(v8_isolate));
                 let _scope = rt::scoped(HandleScope::new(i_isolate));
                 let serialization_context = Context::make(
                     v8_isolate,
-                    ptr::null_mut(),
+                    Ptr::null(),
                     MaybeLocal::new(),
                     MaybeLocal::new(),
-                    DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-                    ptr::null_mut(),
-                    DeserializeContextDataCallback::new(None, ptr::null_mut()),
-                    DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+                    DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+                    Ptr::null(),
+                    DeserializeContextDataCallback::new(None, Ptr::null()),
+                    DeserializeAPIWrapperCallback::new(None, Ptr::null()),
                 );
-                Context::enter(Local::arrow(&raw const serialization_context));
+                serialization_context.enter();
                 let module_object: DirectHandle<WasmModuleObject> = {
                     rt::temp!(t, CompileTimeImports);
                     rt::temp!(t_2, UniqueArray<u8>);
-                    rt::temp!(t_3, UniqueArray<u8, *const u8>);
-                    WasmEngine::sync_compile(
-                        get_wasm_engine(),
-                        i_isolate,
-                        WasmEnabledFeatures::from_isolate(i_isolate),
-                        {
-                            *t.p() = CompileTimeImports::new();
-                            t.live()
-                        },
-                        &raw mut thrower,
-                        {
-                            UniqueArray::<u8, *const u8>::construct_2(t_3.p(), {
-                                unique_copy_of_zone_buffer(t_2.p(), &raw const zone_buffer);
-                                t_2.live()
-                            });
-                            t_3.live()
-                        },
-                        string_view::new(),
-                        MaybeDirectHandle::new(),
-                    )
-                    .to_handle_checked()
+                    rt::temp!(t_3, UniqueArray<u8>);
+                    get_wasm_engine()
+                        .sync_compile(
+                            i_isolate,
+                            WasmEnabledFeatures::from_isolate(i_isolate),
+                            {
+                                *t.p().m() = CompileTimeImports::new();
+                                t.live()
+                            },
+                            thrower.p(),
+                            {
+                                unique_copy_of_zone_buffer(t_2.p(), zone_buffer.p());
+                                t_3.p().construct_2(t_2.live());
+                                t_3.live()
+                            },
+                            string_view::new(),
+                            MaybeDirectHandle::new(),
+                        )
+                        .to_handle_checked()
                 };
-                rt::scoped!(
-                    CppGCManagedPtr<NativeModule>,
-                    native_module = WasmModuleObject::native_module(module_object.arrow().arrow().arrow())
-                );
-                weak_ptr::assign(
-                    &raw mut weak_native_module,
-                    rt::scoped(CppGCManagedPtr::as_shared_ptr(&raw mut native_module)).0,
-                );
+                rt::scoped!(CppGCManagedPtr<NativeModule>, native_module = module_object.native_module());
+                weak_native_module.assign(rt::scoped(native_module.as_shared_ptr()).0);
                 // Retrieve the canonicalized signature ID.
-                let canonical_type_ids =
-                    &raw const (*NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_module)))
-                        .isorecursive_canonical_type_ids;
-                let _cmp = cmp_eq_impl_i32_usize(1, vector::size(canonical_type_ids));
-                rt::check!(_cmp, v8_fatal, c"1 == canonical_type_ids.size()");
-                canonical_sig_id_before_serialization = *vector::index(canonical_type_ids, 0);
+                let canonical_type_ids = native_module.arrow_mut().module().isorecursive_canonical_type_ids.p();
+                check_eq_2!(1, canonical_type_ids.size(), c"1 == canonical_type_ids.size()");
+                canonical_sig_id_before_serialization = *canonical_type_ids.index(0);
                 // Check that the embedded constant in the code is right.
                 rt::object!(code_ref_scope = WasmCodeRefScope::construct());
-                let code = NativeModule::get_code(CppGCManagedPtr::arrow_mut(&raw mut native_module), 0);
+                let code = native_module.arrow_mut().get_code(0);
                 rt::local!(
                     reloc_it = RelocIterator::construct_with_instructions(
-                        WasmCode::instructions(code),
-                        WasmCode::reloc_info(code),
-                        WasmCode::constant_pool(code),
+                        code.instructions(),
+                        code.reloc_info(),
+                        code.constant_pool(),
                         RelocInfo::mode_mask(RelocInfoMode::WASM_CANONICAL_SIG_ID)
                     )
                 );
-                check!(!RelocIteratorBase::done(reloc_it as *const RelocIteratorBase<RelocInfo>), c"!reloc_it.done()");
-                check_eq_2!(
-                    canonical_sig_id_before_serialization.base.index,
-                    RelocInfo::wasm_canonical_sig_id(RelocIteratorBase::rinfo(
-                        reloc_it as *mut RelocIteratorBase<RelocInfo>
-                    )),
+                check!(!reloc_it.done(), c"!reloc_it.done()");
+                check_eq!(
+                    canonical_sig_id_before_serialization.index,
+                    reloc_it.rinfo().wasm_canonical_sig_id(),
                     c"canonical_sig_id_before_serialization.index == reloc_it.rinfo()->wasm_canonical_sig_id()"
                 );
-                RelocIteratorBase::next(reloc_it as *mut RelocIteratorBase<RelocInfo>);
-                check!(RelocIteratorBase::done(reloc_it as *const RelocIteratorBase<RelocInfo>), c"reloc_it.done()");
+                reloc_it.next();
+                check!(reloc_it.done(), c"reloc_it.done()");
                 // Convert to API objects and serialize.
                 let v8_module_object = Utils::to_local_wasm_module_object(module_object);
-                {
-                    rt::temp!(t, CompiledWasmModule);
-                    rt::temp!(t_2, OwnedBuffer);
-                    CompiledWasmModule::serialize(t_2.p(), {
-                        v8_wasm::WasmModuleObject::get_compiled_module(
-                            t.p(),
-                            Local::arrow(&raw const v8_module_object),
-                        );
-                        t.live()
-                    });
-                    OwnedBuffer::assign_move(&raw mut serialized_module, t_2.live());
-                }
+                rt::object!(CompiledWasmModule, t = v8_module_object.get_compiled_module());
+                rt::object!(OwnedBuffer, t_2 = t.serialize());
+                serialized_module.assign_move(t_2);
             }
-            check!(!OwnedBuffer::empty(&raw const serialized_module), c"!serialized_module.empty()");
+            check!(!serialized_module.empty(), c"!serialized_module.empty()");
             // Run GC until the NativeModule died. Add a manual timeout of 60 seconds to
             // get a better error message than just a test timeout if this fails.
             let start_time: time_point<steady_clock, nanoseconds> = rt::same_bytes(now_2());
             let end_time = add_steady_clock(start_time, seconds::from_i32(60));
-            while rt::scoped(weak_ptr::lock(&raw const weak_native_module)).0.to_bool() {
+            while rt::scoped(weak_native_module.lock()).0.to_bool() {
                 // We need to invoke GC without stack, otherwise the native module may
                 // survive.
                 rt::object!(
-                    no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
-                        isolate::Isolate::heap_mut(i_isolate)
-                    )
+                    no_stack_scanning =
+                        DisableConservativeStackScanningScopeForTesting::construct(i_isolate.heap_mut())
                 );
-                Isolate::request_garbage_collection_for_testing(
-                    v8_isolate,
-                    GarbageCollectionType::FullGarbageCollection,
-                );
+                v8_isolate.request_garbage_collection_for_testing(GarbageCollectionType::FullGarbageCollection);
                 if gt_strong_ordering_2(cmp(rt::same_bytes(now_2()), end_time), CmpUnspecifiedParam { _empty: 0 }) {
                     fatal!(c"NativeModule did not die within 60 seconds");
                 }
@@ -1987,154 +1887,143 @@ impl WasmSerializationTestDeserializeIndirectCallWithDifferentCanonicalIdTest {
         }
         // Clear canonicalized types, then compile another module which adds a
         // canonical type at the same index we used in the previous module.
-        TypeCanonicalizer::empty_storage_for_testing(get_type_canonicalizer());
+        get_type_canonicalizer().empty_storage_for_testing();
         {
             let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
             rt::object!(builder = WasmModuleBuilder::construct(zone));
             let sigs = rt::room!(TestSignatures);
-            let sig_id = WasmModuleBuilder::add_signature(builder, TestSignatures::v_v(), true, NO_SUPER_TYPE);
-            let f = WasmModuleBuilder::add_function_module_type_index(builder, sig_id);
-            WasmFunctionBuilder::emit_byte(f, EXPR_END as u8);
-            WasmModuleBuilder::write_to(builder, &raw mut buffer);
-            rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(i_isolate, rt::EMPTY.as_ptr()));
-            {
-                rt::temp!(t, CompileTimeImports);
-                rt::temp!(t_2, UniqueArray<u8>);
-                rt::temp!(t_3, UniqueArray<u8, *const u8>);
-                WasmEngine::sync_compile(
-                    get_wasm_engine(),
+            let sig_id = builder.add_signature(TestSignatures::v_v(), true, NO_SUPER_TYPE);
+            let f = builder.add_function_module_type_index(sig_id);
+            f.emit_byte(EXPR_END as u8);
+            builder.write_to(buffer.p());
+            rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(i_isolate, Ptr::new(rt::EMPTY.as_ptr())));
+            rt::temp!(t, CompileTimeImports);
+            rt::temp!(t_2, UniqueArray<u8>);
+            rt::temp!(t_3, UniqueArray<u8>);
+            get_wasm_engine()
+                .sync_compile(
                     i_isolate,
                     WasmEnabledFeatures::from_isolate(i_isolate),
                     {
-                        *t.p() = CompileTimeImports::new();
+                        *t.p().m() = CompileTimeImports::new();
                         t.live()
                     },
-                    &raw mut thrower,
+                    thrower.p(),
                     {
-                        UniqueArray::<u8, *const u8>::construct_2(t_3.p(), {
-                            unique_copy_of_zone_buffer(t_2.p(), &raw const buffer);
-                            t_2.live()
-                        });
+                        unique_copy_of_zone_buffer(t_2.p(), buffer.p());
+                        t_3.p().construct_2(t_2.live());
                         t_3.live()
                     },
                     string_view::new(),
                     MaybeDirectHandle::new(),
                 )
                 .to_handle_checked();
-            }
         }
         // Now deserialize the previous module.
         let canonical_sig_id_after_deserialization = CanonicalTypeIndex {
-            base: TypeIndex { index: canonical_sig_id_before_serialization.base.index.wrapping_add(1) },
+            base: TypeIndex { index: canonical_sig_id_before_serialization.index.wrapping_add(1) },
         };
+        let deserialization_context = Context::make(
+            WasmExecutionTestBase::current_isolate(),
+            Ptr::null(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
+        );
+        deserialization_context.enter();
+        rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(i_isolate, Ptr::new(rt::EMPTY.as_ptr())));
+        let no_source_url = string_view::new();
+        rt::local!(wire_bytes_copy, UniqueArray<u8>);
         {
-            let deserialization_context = Context::make(
-                WasmExecutionTestBase::current_isolate(),
-                ptr::null_mut(),
-                MaybeLocal::new(),
-                MaybeLocal::new(),
-                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-                ptr::null_mut(),
-                DeserializeContextDataCallback::new(None, ptr::null_mut()),
-                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
-            );
-            Context::enter(Local::arrow(&raw const deserialization_context));
-            rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(i_isolate, rt::EMPTY.as_ptr()));
-            let no_source_url = string_view::new();
-            rt::local!(wire_bytes_copy, UniqueArray<u8, *const u8>);
-            {
-                rt::temp!(t, UniqueArray<u8>);
-                unique_copy_of_zone_buffer(t.p(), &raw const zone_buffer);
-                UniqueArray::construct_2(wire_bytes_copy, t.live());
-            }
-            let _wire_bytes_copy = rt::guard(wire_bytes_copy);
-            let module_object = deserialize_native_module(
-                i_isolate,
-                WasmEnabledFeatures::from_isolate(i_isolate),
-                ConstVector::from_span(OwnedBuffer::as_span(&raw const serialized_module)),
-                wire_bytes_copy,
-                &rt::scoped(CompileTimeImports::new()).0,
-                no_source_url,
+            rt::object!(UniqueArray<u8>, t = unique_copy_of_zone_buffer(zone_buffer.p()));
+            wire_bytes_copy.construct_2(t);
+        }
+        let _wire_bytes_copy = rt::guard(wire_bytes_copy);
+        let module_object = deserialize_native_module(
+            i_isolate,
+            WasmEnabledFeatures::from_isolate(i_isolate),
+            Vector::from_span(serialized_module.as_span()),
+            wire_bytes_copy,
+            Ptr::to(&mut rt::scoped(CompileTimeImports::new()).0),
+            no_source_url,
+        )
+        .to_handle_checked();
+        // Check that the signature ID got canonicalized to index 1.
+        rt::scoped!(CppGCManagedPtr<NativeModule>, native_module = module_object.native_module());
+        let canonical_type_ids = native_module.arrow_mut().module().isorecursive_canonical_type_ids.p();
+        check_eq_2!(1, canonical_type_ids.size(), c"1 == canonical_type_ids.size()");
+        let _cmp =
+            cmp_eq_impl_canonical_type_index(canonical_sig_id_after_deserialization, *canonical_type_ids.index(0));
+        rt::check!(_cmp, v8_fatal, c"canonical_sig_id_after_deserialization == canonical_type_ids[0]");
+        // Check that the embedded constant in the code is right.
+        rt::object!(code_ref_scope = WasmCodeRefScope::construct());
+        let code = native_module.arrow_mut().get_code(0);
+        rt::local!(
+            reloc_it = RelocIterator::construct_with_instructions(
+                code.instructions(),
+                code.reloc_info(),
+                code.constant_pool(),
+                RelocInfo::mode_mask(RelocInfoMode::WASM_CANONICAL_SIG_ID)
             )
-            .to_handle_checked();
-            // Check that the signature ID got canonicalized to index 1.
-            rt::scoped!(
-                CppGCManagedPtr<NativeModule>,
-                native_module = WasmModuleObject::native_module(module_object.arrow().arrow().arrow())
-            );
-            let canonical_type_ids =
-                &raw const (*NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_module)))
-                    .isorecursive_canonical_type_ids;
-            let _cmp = cmp_eq_impl_i32_usize(1, vector::size(canonical_type_ids));
-            rt::check!(_cmp, v8_fatal, c"1 == canonical_type_ids.size()");
-            let _cmp = cmp_eq_impl_4(canonical_sig_id_after_deserialization, *vector::index(canonical_type_ids, 0));
-            rt::check!(_cmp, v8_fatal, c"canonical_sig_id_after_deserialization == canonical_type_ids[0]");
-            // Check that the embedded constant in the code is right.
-            rt::object!(code_ref_scope = WasmCodeRefScope::construct());
-            let code = NativeModule::get_code(CppGCManagedPtr::arrow_mut(&raw mut native_module), 0);
-            rt::local!(
-                reloc_it = RelocIterator::construct_with_instructions(
-                    WasmCode::instructions(code),
-                    WasmCode::reloc_info(code),
-                    WasmCode::constant_pool(code),
-                    RelocInfo::mode_mask(RelocInfoMode::WASM_CANONICAL_SIG_ID)
-                )
-            );
-            check!(!RelocIteratorBase::done(reloc_it as *const RelocIteratorBase<RelocInfo>), c"!reloc_it.done()");
-            check_eq_2!(
-                canonical_sig_id_after_deserialization.base.index,
-                RelocInfo::wasm_canonical_sig_id(RelocIteratorBase::rinfo(
-                    reloc_it as *mut RelocIteratorBase<RelocInfo>
-                )),
-                c"canonical_sig_id_after_deserialization.index == reloc_it.rinfo()->wasm_canonical_sig_id()"
-            );
-            RelocIteratorBase::next(reloc_it as *mut RelocIteratorBase<RelocInfo>);
-            check!(RelocIteratorBase::done(reloc_it as *const RelocIteratorBase<RelocInfo>), c"reloc_it.done()");
-            // Now call the function.
-            let instance = WasmEngine::sync_instantiate(
-                get_wasm_engine(),
+        );
+        check!(!reloc_it.done(), c"!reloc_it.done()");
+        check_eq!(
+            canonical_sig_id_after_deserialization.index,
+            reloc_it.rinfo().wasm_canonical_sig_id(),
+            c"canonical_sig_id_after_deserialization.index == reloc_it.rinfo()->wasm_canonical_sig_id()"
+        );
+        reloc_it.next();
+        check!(reloc_it.done(), c"reloc_it.done()");
+        // Now call the function.
+        let instance = get_wasm_engine()
+            .sync_instantiate(
                 i_isolate,
-                &raw mut thrower,
+                thrower.p(),
                 module_object,
-                MaybeDirectHandle::from_direct_handle(DirectHandle::<JSReceiver>::null()),
+                MaybeDirectHandle::from_direct_handle(<DirectHandle<JSReceiver>>::null()),
                 MaybeDirectHandle::new(),
             )
             .to_handle_checked();
-            let mut params: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_direct_handle_smi(
-                direct_handle_tagged::<Smi, TaggedSmi>(Smi::from_int(1), i_isolate),
-            )];
-            let result = call_wasm_function_for_testing(
+        let mut params: [DirectHandle<Object, Handle<Object>>; 1] =
+            [DirectHandle::<Object, Handle<Object>>::from_direct_handle_smi(direct_handle_tagged(
+                Smi::from_int(1),
                 i_isolate,
-                instance,
-                c"call_indirect".as_ptr(),
-                array_vector(&raw mut params).to_vector(),
-                ptr::null_mut(),
-            );
-            check_eq!(42, result, c"42 == result");
-        }
+            ))];
+        let result = call_wasm_function_for_testing(
+            i_isolate,
+            instance,
+            c"call_indirect".p(),
+            array_vector(params.p()).to_vector(),
+            Ptr::null(),
+        );
+        check_eq!(42, result, c"42 == result");
     }
 }
 
 pub static WASM_SERIALIZATION_TEST_DESERIALIZE_INDIRECT_CALL_WITH_DIFFERENT_CANONICAL_ID_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_wasm_serialization_test_deserialize_indirect_call_with_different_canonical_id_test_test_info() {
-    *WASM_SERIALIZATION_TEST_DESERIALIZE_INDIRECT_CALL_WITH_DIFFERENT_CANONICAL_ID_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeserializeIndirectCallWithDifferentCanonicalId".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 555)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 555), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 555), UniquePtrWasmSerializationTestDeserializeIndirectCallWithDifferentCanonicalIdTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestDeserializeIndirectCallWithDifferentCanonicalIdTest>(TestFactoryImpl::<WasmSerializationTestDeserializeIndirectCallWithDifferentCanonicalIdTest>::new_wasm_serialization_test_deserialize_indirect_call_with_different_canonical_id_test())).0) as *mut TestFactoryBase)
+    *WASM_SERIALIZATION_TEST_DESERIALIZE_INDIRECT_CALL_WITH_DIFFERENT_CANONICAL_ID_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmSerializationTest".p(), rt::zeroed!(allocator<i8>))).0), c"DeserializeIndirectCallWithDifferentCanonicalId".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 555)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 555), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 555), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestDeserializeIndirectCallWithDifferentCanonicalIdTest>(TestFactoryImpl::<WasmSerializationTestDeserializeIndirectCallWithDifferentCanonicalIdTest>::new_wasm_serialization_test_deserialize_indirect_call_with_different_canonical_id_test())).0).release().cast())
     };
 }
 
 impl WasmSerializationTestDeserializeIndirectCallWithDifferentCanonicalIdTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(WASM_SERIALIZATION_TEST_DESERIALIZE_INDIRECT_CALL_WITH_DIFFERENT_CANONICAL_ID_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            WASM_SERIALIZATION_TEST_DESERIALIZE_INDIRECT_CALL_WITH_DIFFERENT_CANONICAL_ID_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -2156,15 +2045,18 @@ pub static WASM_SERIALIZATION_TEST_DESERIALIZE_INDIRECT_CALL_WITH_DIFFERENT_CANO
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmSerializationTestDeserializeIndirectCallWithDifferentCanonicalIdTestVtable {
-        destroy: WasmSerializationTestDeserializeIndirectCallWithDifferentCanonicalIdTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmSerializationTestDeserializeIndirectCallWithDifferentCanonicalIdTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmSerializationTestDeserializeIndirectCallWithDifferentCanonicalIdTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2176,90 +2068,80 @@ pub struct WasmSerializationTestSerializeDetectedFeaturesTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(WasmSerializationTestSerializeDetectedFeaturesTest, base: WasmExecutionTestBase);
+
 impl WasmSerializationTestSerializeDetectedFeaturesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // This test compiles and serializes a module which uses a use-counter-tracked
         // feature (tail calls). We check that the set of detected features is
         // preserved across serialization and deserialization. Otherwise we would
         // fail a DCHECK in lazy compilation later.
 
-        rt::object!(tier_up_quickly = FlagScope::<i32>::construct(&raw mut (*V8_FLAGS.p()).wasm_tiering_budget, 10));
-        rt::object!(expose_gc = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).expose_gc, true));
+        rt::object!(tier_up_quickly = FlagScope::<i32>::construct(V8_FLAGS.p().wasm_tiering_budget.p(), 10));
+        rt::object!(expose_gc = FlagScope::<bool>::construct(V8_FLAGS.p().expose_gc.p(), true));
         let i_isolate = WasmExecutionTestBase::init_isolate_once();
         let v8_isolate = WasmExecutionTestBase::current_isolate();
         rt::object!(allocator = AccountingAllocator::construct());
-        rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
+        rt::object!(zone = Zone::construct(allocator, c"TestBody".p()));
         let _handle_scope = rt::scoped(HandleScope::new(i_isolate));
         // Build a small module with a tail call.
         let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
         {
             rt::object!(builder = WasmModuleBuilder::construct(zone));
             // Add a function which is tail-called by another one.
-            let sig_i_v = WasmModuleBuilder::add_signature(builder, TestSignatures::i_v(), true, NO_SUPER_TYPE);
-            let a = WasmModuleBuilder::add_function_module_type_index(builder, sig_i_v);
-            WasmFunctionBuilder::emit_code(
-                a,
-                initializer_list::of(&[EXPR_I32_CONST as u8, 11 & (1u8 << 7).wrapping_sub(1), EXPR_END as u8]),
-            );
-            WasmModuleBuilder::add_export(builder, string_view::of(c"a"), a);
+            let sig_i_v = builder.add_signature(TestSignatures::i_v(), true, NO_SUPER_TYPE);
+            let a = builder.add_function_module_type_index(sig_i_v);
+            a.emit_code(initializer_list::of(&[EXPR_I32_CONST as u8, 11 & (1u8 << 7).wrapping_sub(1), EXPR_END as u8]));
+            builder.add_export(string_view::of(c"a"), a);
             // Add the function which tail-calls the first one.
-            let b = WasmModuleBuilder::add_function_module_type_index(builder, sig_i_v);
-            WasmFunctionBuilder::emit_code(
-                b,
-                initializer_list::of(&[
-                    EXPR_RETURN_CALL as u8,
-                    WasmFunctionBuilder::func_index(a) as u8,
-                    EXPR_END as u8,
-                ]),
-            );
-            WasmModuleBuilder::add_export(builder, string_view::of(c"b"), b);
+            let b = builder.add_function_module_type_index(sig_i_v);
+            b.emit_code(initializer_list::of(&[EXPR_RETURN_CALL as u8, a.func_index() as u8, EXPR_END as u8]));
+            builder.add_export(string_view::of(c"b"), b);
             // Write the final module into {buffer}.
-            WasmModuleBuilder::write_to(builder, &raw mut buffer);
+            builder.write_to(buffer.p());
         }
         // Compile and initialize the module and serialize it.
         // Keep a weak pointer so we can check that the original native module died.
         rt::scoped!(weak_ptr<NativeModule>, weak_native_module = weak_ptr::<NativeModule>::new());
         rt::scoped!(OwnedBuffer, serialized_module = OwnedBuffer::new());
         {
-            rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(i_isolate, rt::EMPTY.as_ptr()));
+            rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(i_isolate, Ptr::new(rt::EMPTY.as_ptr())));
             {
                 let _isolate_scope = rt::scoped(IsolateScope::new(v8_isolate));
                 let _scope = rt::scoped(HandleScope::new(i_isolate));
                 let serialization_context = Context::make(
                     v8_isolate,
-                    ptr::null_mut(),
+                    Ptr::null(),
                     MaybeLocal::new(),
                     MaybeLocal::new(),
-                    DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-                    ptr::null_mut(),
-                    DeserializeContextDataCallback::new(None, ptr::null_mut()),
-                    DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+                    DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+                    Ptr::null(),
+                    DeserializeContextDataCallback::new(None, Ptr::null()),
+                    DeserializeAPIWrapperCallback::new(None, Ptr::null()),
                 );
-                Context::enter(Local::arrow(&raw const serialization_context));
+                serialization_context.enter();
                 let module_object: DirectHandle<WasmModuleObject> = {
                     rt::temp!(t, CompileTimeImports);
                     rt::temp!(t_2, UniqueArray<u8>);
-                    rt::temp!(t_3, UniqueArray<u8, *const u8>);
-                    WasmEngine::sync_compile(
-                        get_wasm_engine(),
-                        i_isolate,
-                        WasmEnabledFeatures::from_isolate(i_isolate),
-                        {
-                            *t.p() = CompileTimeImports::new();
-                            t.live()
-                        },
-                        &raw mut thrower,
-                        {
-                            UniqueArray::<u8, *const u8>::construct_2(t_3.p(), {
-                                unique_copy_of_zone_buffer(t_2.p(), &raw const buffer);
-                                t_2.live()
-                            });
-                            t_3.live()
-                        },
-                        string_view::new(),
-                        MaybeDirectHandle::new(),
-                    )
-                    .to_handle_checked()
+                    rt::temp!(t_3, UniqueArray<u8>);
+                    get_wasm_engine()
+                        .sync_compile(
+                            i_isolate,
+                            WasmEnabledFeatures::from_isolate(i_isolate),
+                            {
+                                *t.p().m() = CompileTimeImports::new();
+                                t.live()
+                            },
+                            thrower.p(),
+                            {
+                                unique_copy_of_zone_buffer(t_2.p(), buffer.p());
+                                t_3.p().construct_2(t_2.live());
+                                t_3.live()
+                            },
+                            string_view::new(),
+                            MaybeDirectHandle::new(),
+                        )
+                        .to_handle_checked()
                 };
                 // Check that "return_call" is in the set of detected features.
                 let _cmp = cmp_eq_impl_wasm_detected_features(
@@ -2267,167 +2149,143 @@ impl WasmSerializationTestSerializeDetectedFeaturesTest {
                         bits: 262144,
                         _of: PhantomData,
                     }),
-                    CompilationState::detected_features(NativeModule::compilation_state(CppGCManagedPtr::arrow_mut(
-                        &mut rt::scoped(WasmModuleObject::native_module(module_object.arrow().arrow().arrow())).0,
-                    ))),
+                    Ptr::to(&mut rt::scoped(module_object.native_module()).0)
+                        .arrow_mut()
+                        .compilation_state()
+                        .detected_features(),
                 );
                 rt::check!(_cmp, v8_fatal, c"WasmDetectedFeatures{{WasmDetectedFeature::return_call}} == module_object->native_module() ->compilation_state() ->detected_features()");
-                weak_ptr::assign(
-                    &raw mut weak_native_module,
-                    rt::scoped(CppGCManagedPtr::as_shared_ptr_move(
-                        &mut rt::scoped(WasmModuleObject::native_module(module_object.arrow().arrow().arrow())).0,
-                    ))
-                    .0,
+                weak_native_module.assign(
+                    rt::scoped(Ptr::to(&mut rt::scoped(module_object.native_module()).0).as_shared_ptr_move()).0,
                 );
                 // Now call the tail-calling function "b". This triggers lazy compilation,
                 // which should not DCHECK because of a new detected feature.
-                let instance = WasmEngine::sync_instantiate(
-                    get_wasm_engine(),
-                    i_isolate,
-                    &raw mut thrower,
-                    module_object,
-                    MaybeDirectHandle::from_direct_handle(DirectHandle::<JSReceiver>::null()),
-                    MaybeDirectHandle::new(),
-                )
-                .to_handle_checked();
+                let instance = get_wasm_engine()
+                    .sync_instantiate(
+                        i_isolate,
+                        thrower.p(),
+                        module_object,
+                        MaybeDirectHandle::from_direct_handle(<DirectHandle<JSReceiver>>::null()),
+                        MaybeDirectHandle::new(),
+                    )
+                    .to_handle_checked();
                 let v8_module_object = Utils::to_local_wasm_module_object(module_object);
                 // Call function "a" until serialization succeeds (once we have TF code).
                 let start_time: time_point<steady_clock, nanoseconds> = rt::same_bytes(now_2());
                 let end_time = add_steady_clock(start_time, seconds::from_i32(60));
                 loop {
-                    let result = call_wasm_function_for_testing(
-                        i_isolate,
-                        instance,
-                        c"a".as_ptr(),
-                        ConstVector::new(),
-                        ptr::null_mut(),
-                    );
+                    let result =
+                        call_wasm_function_for_testing(i_isolate, instance, c"a".p(), Vector::new(), Ptr::null());
                     check_eq!(11, result, c"11 == result");
                     {
-                        rt::temp!(t, CompiledWasmModule);
-                        rt::temp!(t_2, OwnedBuffer);
-                        CompiledWasmModule::serialize(t_2.p(), {
-                            v8_wasm::WasmModuleObject::get_compiled_module(
-                                t.p(),
-                                Local::arrow(&raw const v8_module_object),
-                            );
-                            t.live()
-                        });
-                        OwnedBuffer::assign_move(&raw mut serialized_module, t_2.live());
+                        rt::object!(CompiledWasmModule, t = v8_module_object.get_compiled_module());
+                        rt::object!(OwnedBuffer, t_2 = t.serialize());
+                        serialized_module.assign_move(t_2);
                     }
-                    if !OwnedBuffer::empty(&raw const serialized_module) {
+                    if !serialized_module.empty() {
                         break;
                     }
-                    Isolate::request_garbage_collection_for_testing(
-                        v8_isolate,
-                        GarbageCollectionType::FullGarbageCollection,
-                    );
+                    v8_isolate.request_garbage_collection_for_testing(GarbageCollectionType::FullGarbageCollection);
                     if gt_strong_ordering_2(cmp(rt::same_bytes(now_2()), end_time), CmpUnspecifiedParam { _empty: 0 }) {
                         fatal!(c"Tier-up didn't complete within 60 seconds");
                     }
                 }
             }
-            check!(!OwnedBuffer::empty(&raw const serialized_module), c"!serialized_module.empty()");
+            check!(!serialized_module.empty(), c"!serialized_module.empty()");
             // Run GC until the NativeModule died. Add a manual timeout of 60 seconds to
             // get a better error message than just a test timeout if this fails.
             let start_time: time_point<steady_clock, nanoseconds> = rt::same_bytes(now_2());
             let end_time = add_steady_clock(start_time, seconds::from_i32(60));
-            while rt::scoped(weak_ptr::lock(&raw const weak_native_module)).0.to_bool() {
+            while rt::scoped(weak_native_module.lock()).0.to_bool() {
                 // We need to invoke GC without stack, otherwise the native module may
                 // survive.
                 rt::object!(
-                    no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
-                        isolate::Isolate::heap_mut(i_isolate)
-                    )
+                    no_stack_scanning =
+                        DisableConservativeStackScanningScopeForTesting::construct(i_isolate.heap_mut())
                 );
-                Isolate::request_garbage_collection_for_testing(
-                    v8_isolate,
-                    GarbageCollectionType::FullGarbageCollection,
-                );
+                v8_isolate.request_garbage_collection_for_testing(GarbageCollectionType::FullGarbageCollection);
                 if gt_strong_ordering_2(cmp(rt::same_bytes(now_2()), end_time), CmpUnspecifiedParam { _empty: 0 }) {
                     fatal!(c"NativeModule did not die within 60 seconds");
                 }
             }
         }
         // Now deserialize the module and check the detected features again.
+        let deserialization_context = Context::make(
+            WasmExecutionTestBase::current_isolate(),
+            Ptr::null(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
+        );
+        deserialization_context.enter();
+        rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(i_isolate, Ptr::new(rt::EMPTY.as_ptr())));
+        let no_source_url = string_view::new();
+        rt::local!(wire_bytes_copy, UniqueArray<u8>);
         {
-            let deserialization_context = Context::make(
-                WasmExecutionTestBase::current_isolate(),
-                ptr::null_mut(),
-                MaybeLocal::new(),
-                MaybeLocal::new(),
-                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-                ptr::null_mut(),
-                DeserializeContextDataCallback::new(None, ptr::null_mut()),
-                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
-            );
-            Context::enter(Local::arrow(&raw const deserialization_context));
-            rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(i_isolate, rt::EMPTY.as_ptr()));
-            let no_source_url = string_view::new();
-            rt::local!(wire_bytes_copy, UniqueArray<u8, *const u8>);
-            {
-                rt::temp!(t, UniqueArray<u8>);
-                unique_copy_of_zone_buffer(t.p(), &raw const buffer);
-                UniqueArray::construct_2(wire_bytes_copy, t.live());
-            }
-            let _wire_bytes_copy = rt::guard(wire_bytes_copy);
-            let module_object = deserialize_native_module(
+            rt::object!(UniqueArray<u8>, t = unique_copy_of_zone_buffer(buffer.p()));
+            wire_bytes_copy.construct_2(t);
+        }
+        let _wire_bytes_copy = rt::guard(wire_bytes_copy);
+        let module_object = deserialize_native_module(
+            i_isolate,
+            WasmEnabledFeatures::from_isolate(i_isolate),
+            Vector::from_span(serialized_module.as_span()),
+            wire_bytes_copy,
+            Ptr::to(&mut rt::scoped(CompileTimeImports::new()).0),
+            no_source_url,
+        )
+        .to_handle_checked();
+        let _cmp = cmp_eq_impl_wasm_detected_features(
+            WasmDetectedFeatures::from_wasm_detected_feature(EnumSet::<WasmDetectedFeature, usize> {
+                bits: 262144,
+                _of: PhantomData,
+            }),
+            Ptr::to(&mut rt::scoped(module_object.native_module()).0)
+                .arrow_mut()
+                .compilation_state()
+                .detected_features(),
+        );
+        rt::check!(_cmp, v8_fatal, c"WasmDetectedFeatures{{WasmDetectedFeature::return_call}} == module_object->native_module() ->compilation_state() ->detected_features()");
+        // Now call the tail-calling function "b". This triggers lazy compilation,
+        // which should not DCHECK because of a new detected feature.
+        let instance = get_wasm_engine()
+            .sync_instantiate(
                 i_isolate,
-                WasmEnabledFeatures::from_isolate(i_isolate),
-                ConstVector::from_span(OwnedBuffer::as_span(&raw const serialized_module)),
-                wire_bytes_copy,
-                &rt::scoped(CompileTimeImports::new()).0,
-                no_source_url,
-            )
-            .to_handle_checked();
-            let _cmp = cmp_eq_impl_wasm_detected_features(
-                WasmDetectedFeatures::from_wasm_detected_feature(EnumSet::<WasmDetectedFeature, usize> {
-                    bits: 262144,
-                    _of: PhantomData,
-                }),
-                CompilationState::detected_features(NativeModule::compilation_state(CppGCManagedPtr::arrow_mut(
-                    &mut rt::scoped(WasmModuleObject::native_module(module_object.arrow().arrow().arrow())).0,
-                ))),
-            );
-            rt::check!(_cmp, v8_fatal, c"WasmDetectedFeatures{{WasmDetectedFeature::return_call}} == module_object->native_module() ->compilation_state() ->detected_features()");
-            // Now call the tail-calling function "b". This triggers lazy compilation,
-            // which should not DCHECK because of a new detected feature.
-            let instance = WasmEngine::sync_instantiate(
-                get_wasm_engine(),
-                i_isolate,
-                &raw mut thrower,
+                thrower.p(),
                 module_object,
-                MaybeDirectHandle::from_direct_handle(DirectHandle::<JSReceiver>::null()),
+                MaybeDirectHandle::from_direct_handle(<DirectHandle<JSReceiver>>::null()),
                 MaybeDirectHandle::new(),
             )
             .to_handle_checked();
-            let result =
-                call_wasm_function_for_testing(i_isolate, instance, c"b".as_ptr(), ConstVector::new(), ptr::null_mut());
-            check_eq!(11, result, c"11 == result");
-        }
+        let result = call_wasm_function_for_testing(i_isolate, instance, c"b".p(), Vector::new(), Ptr::null());
+        check_eq!(11, result, c"11 == result");
     }
 }
 
-pub static WASM_SERIALIZATION_TEST_SERIALIZE_DETECTED_FEATURES_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static WASM_SERIALIZATION_TEST_SERIALIZE_DETECTED_FEATURES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_wasm_serialization_test_serialize_detected_features_test_test_info() {
-    *WASM_SERIALIZATION_TEST_SERIALIZE_DETECTED_FEATURES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SerializeDetectedFeatures".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 744)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 744), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".as_ptr(), 744), UniquePtrWasmSerializationTestSerializeDetectedFeaturesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestSerializeDetectedFeaturesTest>(TestFactoryImpl::<WasmSerializationTestSerializeDetectedFeaturesTest>::new_wasm_serialization_test_serialize_detected_features_test())).0) as *mut TestFactoryBase)
+    *WASM_SERIALIZATION_TEST_SERIALIZE_DETECTED_FEATURES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmSerializationTest".p(), rt::zeroed!(allocator<i8>))).0), c"SerializeDetectedFeatures".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 744)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 744), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-serialization-unittest.cc".p(), 744), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmSerializationTestSerializeDetectedFeaturesTest>(TestFactoryImpl::<WasmSerializationTestSerializeDetectedFeaturesTest>::new_wasm_serialization_test_serialize_detected_features_test())).0).release().cast())
     };
 }
 
 impl WasmSerializationTestSerializeDetectedFeaturesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_SERIALIZATION_TEST_SERIALIZE_DETECTED_FEATURES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_SERIALIZATION_TEST_SERIALIZE_DETECTED_FEATURES_TEST_VTABLE));
         // Regression test for https://crbug.com/372840600 /
         // https://crbug.com/369793713 / https://crbug.com/369869947.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -2447,14 +2305,17 @@ pub static WASM_SERIALIZATION_TEST_SERIALIZE_DETECTED_FEATURES_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmSerializationTestSerializeDetectedFeaturesTestVtable {
-        destroy: WasmSerializationTestSerializeDetectedFeaturesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmSerializationTestSerializeDetectedFeaturesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmSerializationTestSerializeDetectedFeaturesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

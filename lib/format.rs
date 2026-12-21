@@ -57,17 +57,19 @@
 // From third_party/libc++/src/include/__format/buffer.h, third_party/libc++/src/include/__format/extended_grapheme_cluster_table.h, third_party/libc++/src/include/__format/format_arg.h, third_party/libc++/src/include/__format/format_arg_store.h, third_party/libc++/src/include/__format/format_args.h, third_party/libc++/src/include/__format/format_error.h, third_party/libc++/src/include/__format/format_functions.h, third_party/libc++/src/include/__format/format_string.h, third_party/libc++/src/include/__format/formatter_char.h, third_party/libc++/src/include/__format/formatter_floating_point.h, third_party/libc++/src/include/__format/formatter_integer.h, third_party/libc++/src/include/__format/formatter_integral.h, third_party/libc++/src/include/__format/formatter_output.h, third_party/libc++/src/include/__format/indic_conjunct_break_table.h, third_party/libc++/src/include/__format/parser_std_format_spec.h, third_party/libc++/src/include/__format/parser_std_format_spec_data.h, third_party/libc++/src/include/__format/unicode.h, third_party/libc++/src/include/__format/width_estimation_table.h
 
 use crate::imports::__libcpp_verbose_abort;
+use crate::lib::algorithm::find;
 use crate::lib::charconv::{ToCharsIntegral, chars_format, chars_format_, to_chars_with_base};
-use crate::lib::compare::strong_ordering;
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::iterator::{__wrap_iter, begin, end, eq_wrap_iter};
 use crate::lib::memory::{allocator, to_address};
 use crate::lib::string::{add_string, string};
 use crate::lib::string_view::string_view;
 use crate::lib::utility::__libcpp_unreachable;
-use std::ptr;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(feature = "cctest")]
 use crate::test_::cctest::copies::lib::format::__create_format_arg;
+#[cfg(feature = "tests")]
+use crate::test_::shared::copies::lib::algorithm;
 #[cfg(feature = "tests")]
 use crate::test_::shared::copies::lib::algorithm::transform;
 #[cfg(feature = "tests")]
@@ -88,22 +90,15 @@ use crate::test_::shared::copies::lib::format::{
 #[cfg(feature = "tests")]
 use crate::test_::shared::copies::lib::locale_dir::use_facet;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::algorithm;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::algorithm::find_ptr;
-#[cfg(not(feature = "libv8.so"))]
 use crate::lib::charconv::__hex_to_upper;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::compare::{CmpUnspecifiedParam, le_2};
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::iterator::{
-    PushBack, back_insert_iterator, begin_const, end_const, eq_reverse_iterator, reverse_iterator, sub_wrap_iter,
-    sub_wrap_iter_ptr_ptr,
-};
+use crate::lib::iterator::{back_insert_iterator, cmp, eq_reverse_iterator, sub_wrap_iter};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::locale_dir::{locale, numpunct};
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::type_traits::{CallWithAlt, CallWithArgsAndArgs};
+use crate::lib::type_traits::CallWithArg;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::variant::monostate;
@@ -123,19 +118,16 @@ impl __max_output_size {
     /// number of code units written by a __output_buffer never exceeds
     /// __max_size_ code units.
     #[inline]
-    pub unsafe fn __write_request(this: *mut Self, __code_units: usize) -> usize {
-        let result: usize = if (*this).__code_units_written < (*this).__max_size {
-            __code_units.min((*this).__max_size.wrapping_sub((*this).__code_units_written))
+    pub unsafe fn __write_request(&self, __code_units: usize) -> usize {
+        let result: usize = if self.__code_units_written < self.__max_size {
+            __code_units.min(self.__max_size.wrapping_sub(self.__code_units_written))
         } else {
             0
         };
-        (*this).__code_units_written = (*this).__code_units_written.wrapping_add(__code_units);
+        self.m().__code_units_written = self.__code_units_written.wrapping_add(__code_units);
         result
     }
 }
-
-#[cfg(feature = "tests")]
-rt::forward!(__output_buffer as PushBack<i8, 0>: push_back(this: *mut Self, __c: i8) = Self::push_back);
 
 pub type __property = u8;
 pub mod __property_ {
@@ -351,20 +343,20 @@ pub unsafe fn __get_property(__code_point: u32) -> __property {
     // correct entry.
     let mut i: isize = rt::ptr_diff(
         algorithm::upper_bound(
-            begin_const::<u32, 1501>(ENTRIES.p()),
-            end_const::<u32, 1501>(ENTRIES.p()),
-            &((__code_point << 11) | 0x7ff),
+            begin::<u32, 1501>(ENTRIES.p()),
+            end::<u32, 1501>(ENTRIES.p()),
+            Ptr::to(&mut ((__code_point << 11) | 0x7ff)),
         ),
-        ENTRIES.p() as *const u32,
+        ENTRIES.p().cast::<u32>(),
     );
     if i == 0 {
         return __property_::NONE;
     }
     i = i.wrapping_sub(1);
     let upper_bound =
-        (*(ENTRIES.p() as *const u32).offset(i) >> 11) + ((*(ENTRIES.p() as *const u32).offset(i) >> 4) & 0x7f);
+        (*ENTRIES.p().cast::<u32>().offset(i) >> 11) + ((*ENTRIES.p().cast::<u32>().offset(i) >> 4) & 0x7f);
     if __code_point <= upper_bound {
-        return (*(ENTRIES.p() as *const u32).offset(i) & 0xf) as __property;
+        return (*ENTRIES.p().cast::<u32>().offset(i) & 0xf) as __property;
     }
     __property_::NONE
 }
@@ -429,7 +421,7 @@ pub unsafe fn __get_packed_type(mut __types: usize, __id: usize) -> __arg_t {
 }
 
 #[cfg(feature = "cctest")]
-rt::forward!(*const i8 as CreateFormatArg: __create_format_arg(__value: Self) -> basic_format_arg = __create_format_arg);
+rt::forward!(Ptr<i8> as CreateFormatArg: __create_format_arg(__value: Self) -> basic_format_arg = __create_format_arg);
 #[cfg(feature = "tests")]
 rt::forward!(string_view as CreateFormatArg: __create_format_arg(__value: Self) -> basic_format_arg = __create_format_arg_string_view);
 
@@ -440,43 +432,43 @@ pub trait CreateFormatArg: Sized {
 
 #[cfg(feature = "cctest")]
 pub unsafe fn __create_packed_storage<_Args0: Copy>(
-    __types: *mut usize,
-    mut __values: *mut __basic_format_arg_value,
-    __args: *mut _Args0,
-    __args_2: *mut _Args0,
+    __types: Ptr<usize>,
+    mut __values: Ptr<__basic_format_arg_value>,
+    __args: Ptr<_Args0>,
+    __args_2: Ptr<_Args0>,
 ) where
     _Args0: CreateFormatArg,
 {
     let mut shift: i32 = 0;
     let arg = <_Args0 as CreateFormatArg>::__create_format_arg(*__args);
     if shift != 0 {
-        *__types |= (arg.__type as usize).wrapping_shl(shift as u32);
+        *__types.m() |= (arg.__type as usize).wrapping_shl(shift as u32);
     } else {
         // Assigns the initial value.
-        *__types = arg.__type as usize;
+        *__types.m() = arg.__type as usize;
     }
     shift = shift.wrapping_add(PACKED_ARG_T_BITS as i32);
-    *__values = arg.__value;
+    *__values.m() = arg.__value;
     __values = __values.add(1);
     let arg_2 = <_Args0 as CreateFormatArg>::__create_format_arg(*__args_2);
     if shift != 0 {
-        *__types |= (arg_2.__type as usize).wrapping_shl(shift as u32);
+        *__types.m() |= (arg_2.__type as usize).wrapping_shl(shift as u32);
     } else {
-        *__types = arg_2.__type as usize;
+        *__types.m() = arg_2.__type as usize;
     }
     shift = shift.wrapping_add(PACKED_ARG_T_BITS as i32);
-    *__values = arg_2.__value;
+    *__values.m() = arg_2.__value;
     __values = __values.add(1);
 }
 
 #[cfg(feature = "cctest")]
-rt::forward!(*mut usize as CreatePackedStorage<*const i8, *const i8>: __create_packed_storage(__types: Self, __values: *mut __basic_format_arg_value, __args: *mut *const i8, __args_2: *mut *const i8) = __create_packed_storage::<*const i8>);
+rt::forward!(Ptr<usize> as CreatePackedStorage<Ptr<i8>, Ptr<i8>>: __create_packed_storage(__types: Self, __values: Ptr<__basic_format_arg_value>, __args: Ptr<Ptr<i8>>, __args_2: Ptr<Ptr<i8>>) = __create_packed_storage::<Ptr<i8>>);
 #[cfg(feature = "cctest")]
-rt::forward!(*mut usize as CreatePackedStorage<string_view, string_view>: __create_packed_storage(__types: Self, __values: *mut __basic_format_arg_value, __args: *mut string_view, __args_2: *mut string_view) = __create_packed_storage::<string_view>);
+rt::forward!(Ptr<usize> as CreatePackedStorage<string_view, string_view>: __create_packed_storage(__types: Self, __values: Ptr<__basic_format_arg_value>, __args: Ptr<string_view>, __args_2: Ptr<string_view>) = __create_packed_storage::<string_view>);
 #[cfg(feature = "cctest")]
-rt::forward!(*mut usize as CreatePackedStorage<string, string>: __create_packed_storage(__types: Self, __values: *mut __basic_format_arg_value, __args: *mut string, __args_2: *mut string) = crate::test_::cctest::copies::lib::format::__create_packed_storage);
+rt::forward!(Ptr<usize> as CreatePackedStorage<string, string>: __create_packed_storage(__types: Self, __values: Ptr<__basic_format_arg_value>, __args: Ptr<string>, __args_2: Ptr<string>) = crate::test_::cctest::copies::lib::format::__create_packed_storage);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut usize as CreatePackedStorage<string_view, string>: __create_packed_storage(__types: Self, __values: *mut __basic_format_arg_value, __args: *mut string_view, __args_2: *mut string) = crate::test_::unittests::copies::lib::format::__create_packed_storage);
+rt::forward!(Ptr<usize> as CreatePackedStorage<string_view, string>: __create_packed_storage(__types: Self, __values: Ptr<__basic_format_arg_value>, __args: Ptr<string_view>, __args_2: Ptr<string>) = crate::test_::unittests::copies::lib::format::__create_packed_storage);
 
 #[cfg(feature = "tests")]
 #[repr(C)]
@@ -493,8 +485,8 @@ impl<const NP: usize> __packed_format_arg_store<NP> {
         Self {
             __values: {
                 let mut v = rt::room::<[__basic_format_arg_value; NP]>();
-                rt::construct_array(&raw mut v as *mut __basic_format_arg_value, rt::len(&raw const v), |e_2| {
-                    *e_2 = __basic_format_arg_value::new()
+                rt::construct_array(v.p().cast::<__basic_format_arg_value>(), rt::len(v.p()), |e_2| {
+                    *e_2.m() = __basic_format_arg_value::new()
                 });
                 v
             },
@@ -514,14 +506,14 @@ pub struct __format_arg_store<_Args0, _Args1> {
 #[cfg(feature = "tests")]
 impl<_Args0: Copy, _Args1: Copy> __format_arg_store<_Args0, _Args1> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __args: *mut _Args0, __args_2: *mut _Args1)
+    pub unsafe fn construct(&self, __args: Ptr<_Args0>, __args_2: Ptr<_Args1>)
     where
-        *mut usize: CreatePackedStorage<_Args0, _Args1>,
+        Ptr<usize>: CreatePackedStorage<_Args0, _Args1>,
     {
-        (*this).__storage = __packed_format_arg_store::new();
-        <*mut usize as CreatePackedStorage<_Args0, _Args1>>::__create_packed_storage(
-            &raw mut (*this).__storage.__types,
-            &raw mut (*this).__storage.__values as *mut __basic_format_arg_value,
+        self.m().__storage = __packed_format_arg_store::<2>::new();
+        <Ptr<usize> as CreatePackedStorage<_Args0, _Args1>>::__create_packed_storage(
+            self.__storage.__types.p(),
+            self.__storage.__values.p().cast(),
             __args,
             __args_2,
         );
@@ -531,71 +523,71 @@ impl<_Args0: Copy, _Args1: Copy> __format_arg_store<_Args0, _Args1> {
 #[cfg(feature = "tests")]
 pub trait CreatePackedStorage<_Args0, _Args1>: Sized {
     unsafe fn __create_packed_storage(
-        __types: *mut usize,
-        __values: *mut __basic_format_arg_value,
-        __args: *mut _Args0,
-        __args_2: *mut _Args1,
+        __types: Ptr<usize>,
+        __values: Ptr<__basic_format_arg_value>,
+        __args: Ptr<_Args0>,
+        __args_2: Ptr<_Args1>,
     );
 }
 
 #[cfg(feature = "tests")]
 impl basic_format_args {
     #[inline]
-    pub unsafe fn new<_Args0: Copy, _Args1: Copy>(__store: *const __format_arg_store<_Args0, _Args1>) -> Self {
-        let mut this = Self { __size: 2, __values: ptr::null(), __types: 0 };
-        this.__values = &raw const (*__store).__storage.__values as *const __basic_format_arg_value;
-        this.__types = (*__store).__storage.__types;
+    pub unsafe fn new<_Args0: Copy, _Args1: Copy>(__store: Ptr<__format_arg_store<_Args0, _Args1>>) -> Self {
+        let mut this = Self { __size: 2, __values: Ptr::null(), __types: 0 };
+        this.__values = __store.__storage.__values.p().cast();
+        this.__types = __store.__storage.__types;
         this
     }
 }
 
 #[inline]
-pub unsafe fn __throw_format_error(__s: *const i8) -> ! {
-    __libcpp_verbose_abort(c"format_error was thrown in -fno-exceptions mode with message \"%s\"".as_ptr(), __s)
+pub unsafe fn __throw_format_error(__s: Ptr<i8>) -> ! {
+    __libcpp_verbose_abort(c"format_error was thrown in -fno-exceptions mode with message \"%s\"".as_ptr(), __s.raw())
 }
 
 #[cfg(feature = "tests")]
 pub unsafe fn make_format_args<_Args0: Copy, _Args1: Copy>(
-    __args: *mut _Args0,
-    __args_2: *mut _Args1,
+    __args: Ptr<_Args0>,
+    __args_2: Ptr<_Args1>,
 ) -> __format_arg_store<_Args0, _Args1>
 where
-    *mut usize: CreatePackedStorage<_Args0, _Args1>,
+    Ptr<usize>: CreatePackedStorage<_Args0, _Args1>,
 {
     rt::local!(v = __format_arg_store::<_Args0, _Args1>::construct(__args, __args_2));
     *v
 }
 
 #[cfg(feature = "tests")]
-rt::forward!(HandleReplacementFieldClosure as CallWithAlt<i128, i128, 0, (), 0, 0>: call(this: *const Self, __arg: i128) = Self::call_i128);
+rt::forward!(HandleReplacementFieldClosure as CallWithArg<i128>: call(&self, __arg: i128) = Self::call_i128);
 #[cfg(feature = "tests")]
-rt::forward!(HandleReplacementFieldClosure as CallWithAlt<bool, bool, 0, (), 0, 0>: call(this: *const Self, __arg: bool) = Self::call_bool);
+rt::forward!(HandleReplacementFieldClosure as CallWithArg<bool>: call(&self, __arg: bool) = Self::call_bool);
 #[cfg(feature = "tests")]
-rt::forward!(HandleReplacementFieldClosure as CallWithAlt<i8, i8, 0, (), 0, 0>: call(this: *const Self, __arg: i8) = Self::call_i8);
+rt::forward!(HandleReplacementFieldClosure as CallWithArg<i8>: call(&self, __arg: i8) = Self::call_i8);
 #[cfg(feature = "tests")]
-rt::forward!(HandleReplacementFieldClosure as CallWithAlt<*const i8, *const i8, 0, (), 0, 0>: call(this: *const Self, __arg: *const i8) = Self::call_str);
+rt::forward!(HandleReplacementFieldClosure as CallWithArg<Ptr<i8>>: call(&self, __arg: Ptr<i8>) = Self::call_str);
 #[cfg(feature = "tests")]
-rt::forward!(HandleReplacementFieldClosure as CallWithAlt<*const rt::c_void, *const rt::c_void, 0, (), 0, 0>: call(this: *const Self, __arg: *const rt::c_void) = Self::call_void);
+rt::forward!(HandleReplacementFieldClosure as CallWithArg<Ptr<rt::c_void>>: call(&self, __arg: Ptr<rt::c_void>) = Self::call_void);
 #[cfg(feature = "tests")]
-rt::forward!(HandleReplacementFieldClosure as CallWithAlt<f64, f64, 0, (), 0, 0>: call(this: *const Self, __arg: f64) = Self::call_f64);
+rt::forward!(HandleReplacementFieldClosure as CallWithArg<f64>: call(&self, __arg: f64) = Self::call_f64);
 #[cfg(feature = "tests")]
-rt::forward!(HandleReplacementFieldClosure as CallWithAlt<f32, f32, 0, (), 0, 0>: call(this: *const Self, __arg: f32) = Self::call_f32);
+rt::forward!(HandleReplacementFieldClosure as CallWithArg<f32>: call(&self, __arg: f32) = Self::call_f32);
 #[cfg(feature = "tests")]
-rt::forward!(HandleReplacementFieldClosure as CallWithAlt<i32, i32, 0, (), 0, 0>: call(this: *const Self, __arg: i32) = Self::call_i32);
+rt::forward!(HandleReplacementFieldClosure as CallWithArg<i32>: call(&self, __arg: i32) = Self::call_i32);
 #[cfg(feature = "tests")]
-rt::forward!(HandleReplacementFieldClosure as CallWithAlt<i64, i64, 0, (), 0, 0>: call(this: *const Self, __arg: i64) = Self::call_i64);
+rt::forward!(HandleReplacementFieldClosure as CallWithArg<i64>: call(&self, __arg: i64) = Self::call_i64);
 #[cfg(feature = "tests")]
-rt::forward!(HandleReplacementFieldClosure as CallWithAlt<basic_format_arg_handle, basic_format_arg_handle, 0, (), 0, 0>: call(this: *const Self, __arg: basic_format_arg_handle) = Self::call_basic_format_arg_handle);
+rt::forward!(HandleReplacementFieldClosure as CallWithArg<basic_format_arg_handle>: call(&self, __arg: basic_format_arg_handle) = Self::call_basic_format_arg_handle);
 #[cfg(feature = "tests")]
-rt::forward!(HandleReplacementFieldClosure as CallWithAlt<monostate, monostate, 0, (), 0, 0>: call(this: *const Self, __arg: monostate) = Self::call_monostate);
+rt::forward!(HandleReplacementFieldClosure as CallWithArg<monostate>: call(&self, __arg: monostate) = Self::call_monostate);
 #[cfg(feature = "tests")]
-rt::forward!(HandleReplacementFieldClosure as CallWithAlt<string_view, string_view, 0, (), 0, 0>: call(this: *const Self, __arg: string_view) = Self::call_string_view);
+rt::forward!(HandleReplacementFieldClosure as CallWithArg<string_view>: call(&self, __arg: string_view) = Self::call_string_view);
 #[cfg(feature = "tests")]
-rt::forward!(HandleReplacementFieldClosure as CallWithAlt<u128, u128, 0, (), 0, 0>: call(this: *const Self, __arg: u128) = Self::call_u128);
+rt::forward!(HandleReplacementFieldClosure as CallWithArg<u128>: call(&self, __arg: u128) = Self::call_u128);
 #[cfg(feature = "tests")]
-rt::forward!(HandleReplacementFieldClosure as CallWithAlt<u32, u32, 0, (), 0, 0>: call(this: *const Self, __arg: u32) = Self::call_u32);
+rt::forward!(HandleReplacementFieldClosure as CallWithArg<u32>: call(&self, __arg: u32) = Self::call_u32);
 #[cfg(feature = "tests")]
-rt::forward!(HandleReplacementFieldClosure as CallWithAlt<u64, u64, 0, (), 0, 0>: call(this: *const Self, __arg: u64) = Self::call_u64);
+rt::forward!(HandleReplacementFieldClosure as CallWithArg<u64>: call(&self, __arg: u64) = Self::call_u64);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -604,22 +596,22 @@ pub struct basic_format_string<_Args0, _Args1> {
     pub _of: PhantomData<(_Args0, _Args1)>,
 }
 
-impl<_Args0: Copy, _Args1: Copy> basic_format_string<_Args0, _Args1> {
+impl<T: Copy, _Args1: Copy> basic_format_string<Ptr<T>, _Args1> {
     #[inline]
     pub unsafe fn get(self) -> string_view { self.__str }
 }
 
 #[cfg(feature = "tests")]
 #[inline(always)]
-pub unsafe fn format<_Args0: Copy, _Args1: Copy, T: Copy, U: Copy>(
-    ret: *mut string,
-    __fmt: basic_format_string<_Args0, _Args1>,
-    __args: *mut T,
-    __args_2: *mut U,
+pub unsafe fn format<_Args1: Copy, T: Copy, U: Copy, V: Copy>(
+    ret: Ptr<string>,
+    __fmt: basic_format_string<Ptr<T>, _Args1>,
+    __args: Ptr<U>,
+    __args_2: Ptr<V>,
 ) where
-    *mut usize: CreatePackedStorage<T, U>,
+    Ptr<usize>: CreatePackedStorage<U, V>,
 {
-    vformat(ret, __fmt.get(), basic_format_args::new(&make_format_args(__args, __args_2)));
+    vformat(ret, __fmt.get(), basic_format_args::new(Ptr::to(&mut make_format_args(__args, __args_2))));
 }
 
 /// The maximum value of a numeric argument.
@@ -641,29 +633,32 @@ pub struct FormatterI8 {
 }
 
 #[cfg(feature = "tests")]
+rt::derives!(FormatterI8, base: __formatter_char);
+
+#[cfg(feature = "tests")]
 impl FormatterI8 {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: __formatter_char::new() } }
 }
 
 #[cfg(feature = "tests")]
-rt::forward!(*mut i8 as ToBuffer<f64>: __to_buffer(__first: Self, __last: Self, __value: f64) -> Self = __to_buffer_f64);
+rt::forward!(Ptr<i8> as ToBuffer<f64>: __to_buffer(__first: Self, __last: Self, __value: f64) -> Self = __to_buffer_f64);
 #[cfg(feature = "tests")]
-rt::forward!(*mut i8 as ToBuffer<f32>: __to_buffer(__first: Self, __last: Self, __value: f32) -> Self = __to_buffer_f32);
+rt::forward!(Ptr<i8> as ToBuffer<f32>: __to_buffer(__first: Self, __last: Self, __value: f32) -> Self = __to_buffer_f32);
 #[cfg(feature = "tests")]
-rt::forward!(*mut i8 as ToBuffer<rt::f80>: __to_buffer(__first: Self, __last: Self, __value: rt::f80) -> Self = __to_buffer_rtf80);
+rt::forward!(Ptr<i8> as ToBuffer<rt::f80>: __to_buffer(__first: Self, __last: Self, __value: rt::f80) -> Self = __to_buffer_rtf80);
 #[cfg(feature = "tests")]
-rt::forward!(*mut i8 as ToBufferWithFmt<f64>: __to_buffer(__first: Self, __last: Self, __value: f64, __fmt: chars_format) -> Self = __to_buffer_with_fmt_f64);
+rt::forward!(Ptr<i8> as ToBufferWithFmt<f64>: __to_buffer(__first: Self, __last: Self, __value: f64, __fmt: chars_format) -> Self = __to_buffer_with_fmt_f64);
 #[cfg(feature = "tests")]
-rt::forward!(*mut i8 as ToBufferWithFmt<f32>: __to_buffer(__first: Self, __last: Self, __value: f32, __fmt: chars_format) -> Self = __to_buffer_with_fmt_f32);
+rt::forward!(Ptr<i8> as ToBufferWithFmt<f32>: __to_buffer(__first: Self, __last: Self, __value: f32, __fmt: chars_format) -> Self = __to_buffer_with_fmt_f32);
 #[cfg(feature = "tests")]
-rt::forward!(*mut i8 as ToBufferWithFmt<rt::f80>: __to_buffer(__first: Self, __last: Self, __value: rt::f80, __fmt: chars_format) -> Self = __to_buffer_with_fmt_rtf80);
+rt::forward!(Ptr<i8> as ToBufferWithFmt<rt::f80>: __to_buffer(__first: Self, __last: Self, __value: rt::f80, __fmt: chars_format) -> Self = __to_buffer_with_fmt_rtf80);
 #[cfg(feature = "tests")]
-rt::forward!(*mut i8 as ToBufferWithFmtAndPrecision<f64>: __to_buffer(__first: Self, __last: Self, __value: f64, __fmt: chars_format, __precision: i32) -> Self = __to_buffer_with_fmt_and_precision_f64);
+rt::forward!(Ptr<i8> as ToBufferWithFmtAndPrecision<f64>: __to_buffer(__first: Self, __last: Self, __value: f64, __fmt: chars_format, __precision: i32) -> Self = __to_buffer_with_fmt_and_precision_f64);
 #[cfg(feature = "tests")]
-rt::forward!(*mut i8 as ToBufferWithFmtAndPrecision<f32>: __to_buffer(__first: Self, __last: Self, __value: f32, __fmt: chars_format, __precision: i32) -> Self = __to_buffer_with_fmt_and_precision_f32);
+rt::forward!(Ptr<i8> as ToBufferWithFmtAndPrecision<f32>: __to_buffer(__first: Self, __last: Self, __value: f32, __fmt: chars_format, __precision: i32) -> Self = __to_buffer_with_fmt_and_precision_f32);
 #[cfg(feature = "tests")]
-rt::forward!(*mut i8 as ToBufferWithFmtAndPrecision<rt::f80>: __to_buffer(__first: Self, __last: Self, __value: rt::f80, __fmt: chars_format, __precision: i32) -> Self = __to_buffer_with_fmt_and_precision_rtf80);
+rt::forward!(Ptr<i8> as ToBufferWithFmtAndPrecision<rt::f80>: __to_buffer(__first: Self, __last: Self, __value: rt::f80, __fmt: chars_format, __precision: i32) -> Self = __to_buffer_with_fmt_and_precision_rtf80);
 
 #[inline]
 pub unsafe fn __float_buffer_size<const N: i32, const M: i32>(__precision: i32) -> usize {
@@ -716,7 +711,7 @@ pub struct __float_buffer<_Fp, const N: usize> {
     pub __precision: i32,
     pub __num_trailing_zeros: i32,
     pub __size: usize,
-    pub __begin: *mut i8,
+    pub __begin: Ptr<i8>,
     pub __buffer: [i8; N],
     pub _of: PhantomData<_Fp>,
 }
@@ -731,12 +726,9 @@ impl<_Fp: Copy, const N: usize> __float_buffer<_Fp, N> {
     /// may be too much for some platforms. For these cases a better estimate is
     /// required.
     #[inline]
-    pub unsafe fn construct<const M: i32, const K: i32, const L: i32, const N2: usize>(
-        this: *mut Self,
-        __precision: i32,
-    ) {
-        (*this).__precision = if __precision != -1 { __precision } else { M };
-        (*this).__num_trailing_zeros = 0;
+    pub unsafe fn construct<const M: i32, const K: i32, const L: i32, const N2: usize>(&self, __precision: i32) {
+        self.m().__precision = if __precision != -1 { __precision } else { M };
+        self.m().__num_trailing_zeros = 0;
         // When the precision is larger than _Traits::__max_fractional the digits in
         // the range (_Traits::__max_fractional, precision] will contain the value
         // zero. There's no need to request to_chars to write these zeros:
@@ -746,44 +738,44 @@ impl<_Fp: Copy, const N: usize> __float_buffer<_Fp, N> {
         //   - wchar_t: same argument as char, but additional std::copy won't work.
         //     The input is always a char buffer, so every char in the buffer needs
         //     to be converted from a char to a wchar_t.
-        if (*this).__precision > M {
-            (*this).__num_trailing_zeros = (*this).__precision.wrapping_sub(M);
-            (*this).__precision = M;
+        if self.__precision > M {
+            self.m().__num_trailing_zeros = self.__precision.wrapping_sub(M);
+            self.m().__precision = M;
         }
-        (*this).__size = __float_buffer_size::<K, L>((*this).__precision);
-        if (*this).__size > N2 {
+        self.m().__size = __float_buffer_size::<K, L>(self.__precision);
+        if self.__size > N2 {
             // The allocated buffer's contents don't need initialization.
-            (*this).__begin = allocator::<i8>::allocate(&mut rt::zeroed!(allocator<i8>), (*this).__size);
+            self.m().__begin = Ptr::to(&mut rt::zeroed!(allocator<i8>)).allocate(self.__size);
         } else {
-            (*this).__begin = &raw mut (*this).__buffer as *mut i8;
+            self.m().__begin = self.__buffer.p().cast();
         }
     }
 
     #[inline]
-    pub unsafe fn destroy<const M: usize>(this: *mut Self) {
-        if (*this).__size > M {
-            allocator::deallocate(&mut rt::zeroed!(allocator<i8>), (*this).__begin, (*this).__size);
+    pub unsafe fn destroy<const M: usize>(&self) {
+        if self.__size > M {
+            Ptr::to(&mut rt::zeroed!(allocator<i8>)).deallocate(self.__begin, self.__size);
         }
     }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> *mut i8 { (*this).__begin }
+    pub unsafe fn begin(&self) -> Ptr<i8> { self.__begin }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> *mut i8 { (*this).__begin.add((*this).__size) }
+    pub unsafe fn end(&self) -> Ptr<i8> { self.__begin.add(self.__size) }
 
     #[inline]
-    pub unsafe fn __precision(this: *const Self) -> i32 { (*this).__precision }
+    pub unsafe fn __precision(&self) -> i32 { self.__precision }
 
     #[inline]
-    pub unsafe fn __num_trailing_zeros(this: *const Self) -> i32 { (*this).__num_trailing_zeros }
+    pub unsafe fn __num_trailing_zeros(&self) -> i32 { self.__num_trailing_zeros }
 
     #[inline]
-    pub unsafe fn __remove_trailing_zeros(this: *mut Self) { (*this).__num_trailing_zeros = 0; }
+    pub unsafe fn __remove_trailing_zeros(&self) { self.m().__num_trailing_zeros = 0; }
 
     #[inline]
-    pub unsafe fn __add_trailing_zeros(this: *mut Self, __zeros: i32) {
-        (*this).__num_trailing_zeros = (*this).__num_trailing_zeros.wrapping_add(__zeros);
+    pub unsafe fn __add_trailing_zeros(&self, __zeros: i32) {
+        self.m().__num_trailing_zeros = self.__num_trailing_zeros.wrapping_add(__zeros);
     }
 }
 
@@ -793,13 +785,13 @@ pub struct __float_result {
     /// Points at the beginning of the integral part in the buffer.
     ///
     /// When there's no sign character this points at the start of the buffer.
-    pub __integral: *mut i8,
+    pub __integral: Ptr<i8>,
     /// Points at the radix point, when not present it's the same as \ref __last.
-    pub __radix_point: *mut i8,
+    pub __radix_point: Ptr<i8>,
     /// Points at the exponent character, when not present it's the same as \ref __last.
-    pub __exponent: *mut i8,
+    pub __exponent: Ptr<i8>,
     /// Points beyond the last written element in the buffer.
-    pub __last: *mut i8,
+    pub __last: Ptr<i8>,
 }
 
 /// Finds the position of the exponent character 'e' at the end of the buffer.
@@ -809,7 +801,7 @@ pub struct __float_result {
 ///
 /// \returns a pointer to the exponent or __last when not found.
 #[inline]
-pub unsafe fn __find_exponent(mut __first: *mut i8, __last: *mut i8) -> *mut i8 {
+pub unsafe fn __find_exponent(mut __first: Ptr<i8>, __last: Ptr<i8>) -> Ptr<i8> {
     let size: isize = rt::ptr_diff(__last, __first);
     if size >= 4 {
         __first = __last.offset(size.min(6).wrapping_neg());
@@ -824,26 +816,25 @@ pub unsafe fn __find_exponent(mut __first: *mut i8, __last: *mut i8) -> *mut i8 
 }
 
 pub trait ToBuffer<_Tp>: Sized {
-    unsafe fn __to_buffer(__first: *mut i8, __last: *mut i8, __value: _Tp) -> *mut i8;
+    unsafe fn __to_buffer(__first: Ptr<i8>, __last: Ptr<i8>, __value: _Tp) -> Ptr<i8>;
 }
 
-#[cfg(feature = "tests")]
 pub unsafe fn __format_buffer_default<_Fp: Copy, _Tp: Copy, const N: usize>(
-    __buffer: *const __float_buffer<_Fp, N>,
+    __buffer: Ptr<__float_buffer<_Fp, N>>,
     __value: _Tp,
-    __integral: *mut i8,
+    __integral: Ptr<i8>,
 ) -> __float_result
 where
-    *mut i8: ToBuffer<_Tp>,
+    Ptr<i8>: ToBuffer<_Tp>,
 {
     let mut result = rt::room!(__float_result);
     result.__integral = __integral;
-    result.__last = <*mut i8 as ToBuffer<_Tp>>::__to_buffer(__integral, __float_buffer::end(__buffer), __value);
+    result.__last = <Ptr<i8> as ToBuffer<_Tp>>::__to_buffer(__integral, __buffer.end(), __value);
     result.__exponent = __find_exponent(result.__integral, result.__last);
     // Constrains:
     // - There's at least one decimal digit before the radix point.
     // - The radix point, when present, is placed before the exponent.
-    result.__radix_point = find_ptr(result.__integral.add(1), result.__exponent, b'.' as i8);
+    result.__radix_point = find(result.__integral.add(1), result.__exponent, b'.' as i8);
     // When the radix point isn't found its position is the exponent instead of
     // __result.__last.
     if result.__radix_point == result.__exponent {
@@ -856,42 +847,37 @@ where
 }
 
 pub trait ToBufferWithFmt<_Tp>: Sized {
-    unsafe fn __to_buffer(__first: *mut i8, __last: *mut i8, __value: _Tp, __fmt: chars_format) -> *mut i8;
+    unsafe fn __to_buffer(__first: Ptr<i8>, __last: Ptr<i8>, __value: _Tp, __fmt: chars_format) -> Ptr<i8>;
 }
 
 pub trait ToBufferWithFmtAndPrecision<_Tp>: Sized {
     unsafe fn __to_buffer(
-        __first: *mut i8,
-        __last: *mut i8,
+        __first: Ptr<i8>,
+        __last: Ptr<i8>,
         __value: _Tp,
         __fmt: chars_format,
         __precision: i32,
-    ) -> *mut i8;
+    ) -> Ptr<i8>;
 }
 
-#[cfg(feature = "tests")]
 pub unsafe fn __format_buffer_hexadecimal_lower_case<_Fp: Copy, _Tp: Copy, const N: usize, const M: i32>(
-    __buffer: *const __float_buffer<_Fp, N>,
+    __buffer: Ptr<__float_buffer<_Fp, N>>,
     __value: _Tp,
     __precision: i32,
-    __integral: *mut i8,
+    __integral: Ptr<i8>,
 ) -> __float_result
 where
-    *mut i8: ToBufferWithFmt<_Tp> + ToBufferWithFmtAndPrecision<_Tp>,
+    Ptr<i8>: ToBufferWithFmt<_Tp> + ToBufferWithFmtAndPrecision<_Tp>,
 {
     let mut result = rt::room!(__float_result);
     result.__integral = __integral;
     if __precision == -1 {
-        result.__last = <*mut i8 as ToBufferWithFmt<_Tp>>::__to_buffer(
-            __integral,
-            __float_buffer::end(__buffer),
-            __value,
-            chars_format_::HEX,
-        );
+        result.__last =
+            <Ptr<i8> as ToBufferWithFmt<_Tp>>::__to_buffer(__integral, __buffer.end(), __value, chars_format_::HEX);
     } else {
-        result.__last = <*mut i8 as ToBufferWithFmtAndPrecision<_Tp>>::__to_buffer(
+        result.__last = <Ptr<i8> as ToBufferWithFmtAndPrecision<_Tp>>::__to_buffer(
             __integral,
-            __float_buffer::end(__buffer),
+            __buffer.end(),
             __value,
             chars_format_::HEX,
             __precision,
@@ -921,7 +907,7 @@ where
         // 0123456789
         let last = result.__last.sub(2);
         first = last.offset((M as isize).wrapping_neg());
-        result.__exponent = find_ptr(first, last, b'p' as i8);
+        result.__exponent = find(first, last, b'p' as i8);
     } else {
         result.__radix_point = result.__last;
         result.__exponent = first;
@@ -934,34 +920,34 @@ where
 
 #[cfg(feature = "tests")]
 pub unsafe fn __format_buffer_hexadecimal_upper_case<_Fp: Copy, _Tp: Copy, const N: usize, const M: i32>(
-    __buffer: *const __float_buffer<_Fp, N>,
+    __buffer: Ptr<__float_buffer<_Fp, N>>,
     __value: _Tp,
     __precision: i32,
-    __integral: *mut i8,
+    __integral: Ptr<i8>,
 ) -> __float_result
 where
-    *mut i8: ToBufferWithFmt<_Tp> + ToBufferWithFmtAndPrecision<_Tp>,
+    Ptr<i8>: ToBufferWithFmt<_Tp> + ToBufferWithFmtAndPrecision<_Tp>,
 {
     let result = __format_buffer_hexadecimal_lower_case::<_, _, _, M>(__buffer, __value, __precision, __integral);
     transform(result.__integral, result.__exponent, result.__integral, Some(__hex_to_upper));
-    *result.__exponent = b'P' as i8;
+    *result.__exponent.m() = b'P' as i8;
     result
 }
 
 pub unsafe fn __format_buffer_scientific_lower_case<_Fp: Copy, _Tp: Copy, const N: usize>(
-    __buffer: *const __float_buffer<_Fp, N>,
+    __buffer: Ptr<__float_buffer<_Fp, N>>,
     __value: _Tp,
     __precision: i32,
-    __integral: *mut i8,
+    __integral: Ptr<i8>,
 ) -> __float_result
 where
-    *mut i8: ToBufferWithFmtAndPrecision<_Tp>,
+    Ptr<i8>: ToBufferWithFmtAndPrecision<_Tp>,
 {
     let mut result = rt::room!(__float_result);
     result.__integral = __integral;
-    result.__last = <*mut i8 as ToBufferWithFmtAndPrecision<_Tp>>::__to_buffer(
+    result.__last = <Ptr<i8> as ToBufferWithFmtAndPrecision<_Tp>>::__to_buffer(
         __integral,
-        __float_buffer::end(__buffer),
+        __buffer.end(),
         __value,
         chars_format_::SCIENTIFIC,
         __precision,
@@ -980,33 +966,33 @@ where
 }
 
 pub unsafe fn __format_buffer_scientific_upper_case<_Fp: Copy, _Tp: Copy, const N: usize>(
-    __buffer: *const __float_buffer<_Fp, N>,
+    __buffer: Ptr<__float_buffer<_Fp, N>>,
     __value: _Tp,
     __precision: i32,
-    __integral: *mut i8,
+    __integral: Ptr<i8>,
 ) -> __float_result
 where
-    *mut i8: ToBufferWithFmtAndPrecision<_Tp>,
+    Ptr<i8>: ToBufferWithFmtAndPrecision<_Tp>,
 {
     let result = __format_buffer_scientific_lower_case(__buffer, __value, __precision, __integral);
-    *result.__exponent = b'E' as i8;
+    *result.__exponent.m() = b'E' as i8;
     result
 }
 
 pub unsafe fn __format_buffer_fixed<_Fp: Copy, _Tp: Copy, const N: usize>(
-    __buffer: *const __float_buffer<_Fp, N>,
+    __buffer: Ptr<__float_buffer<_Fp, N>>,
     __value: _Tp,
     __precision: i32,
-    __integral: *mut i8,
+    __integral: Ptr<i8>,
 ) -> __float_result
 where
-    *mut i8: ToBufferWithFmtAndPrecision<_Tp>,
+    Ptr<i8>: ToBufferWithFmtAndPrecision<_Tp>,
 {
     let mut result = rt::room!(__float_result);
     result.__integral = __integral;
-    result.__last = <*mut i8 as ToBufferWithFmtAndPrecision<_Tp>>::__to_buffer(
+    result.__last = <Ptr<i8> as ToBufferWithFmtAndPrecision<_Tp>>::__to_buffer(
         __integral,
-        __float_buffer::end(__buffer),
+        __buffer.end(),
         __value,
         chars_format_::FIXED,
         __precision,
@@ -1023,22 +1009,21 @@ where
     result
 }
 
-#[cfg(feature = "tests")]
 pub unsafe fn __format_buffer_general_lower_case<_Fp: Copy, _Tp: Copy, const N: usize>(
-    __buffer: *mut __float_buffer<_Fp, N>,
+    __buffer: Ptr<__float_buffer<_Fp, N>>,
     __value: _Tp,
     __precision: i32,
-    __integral: *mut i8,
+    __integral: Ptr<i8>,
 ) -> __float_result
 where
-    *mut i8: ToBufferWithFmtAndPrecision<_Tp>,
+    Ptr<i8>: ToBufferWithFmtAndPrecision<_Tp>,
 {
-    __float_buffer::__remove_trailing_zeros(__buffer);
+    __buffer.__remove_trailing_zeros();
     let mut result = rt::room!(__float_result);
     result.__integral = __integral;
-    result.__last = <*mut i8 as ToBufferWithFmtAndPrecision<_Tp>>::__to_buffer(
+    result.__last = <Ptr<i8> as ToBufferWithFmtAndPrecision<_Tp>>::__to_buffer(
         __integral,
-        __float_buffer::end(__buffer),
+        __buffer.end(),
         __value,
         chars_format_::GENERAL,
         __precision,
@@ -1057,7 +1042,7 @@ where
             // In fixed mode the algorithm truncates trailing spaces and possibly the
             // radix point. There's no good guess for the position of the radix point
             // therefore scan the output after the first digit.
-            result.__radix_point = find_ptr(first, result.__last, b'.' as i8);
+            result.__radix_point = find(first, result.__last, b'.' as i8);
         }
     }
     // clang-format off
@@ -1066,19 +1051,18 @@ where
     result
 }
 
-#[cfg(feature = "tests")]
 pub unsafe fn __format_buffer_general_upper_case<_Fp: Copy, _Tp: Copy, const N: usize>(
-    __buffer: *mut __float_buffer<_Fp, N>,
+    __buffer: Ptr<__float_buffer<_Fp, N>>,
     __value: _Tp,
     __precision: i32,
-    __integral: *mut i8,
+    __integral: Ptr<i8>,
 ) -> __float_result
 where
-    *mut i8: ToBufferWithFmtAndPrecision<_Tp>,
+    Ptr<i8>: ToBufferWithFmtAndPrecision<_Tp>,
 {
     let result = __format_buffer_general_lower_case(__buffer, __value, __precision, __integral);
     if result.__exponent != result.__last {
-        *result.__exponent = b'E' as i8;
+        *result.__exponent.m() = b'E' as i8;
     }
     result
 }
@@ -1100,7 +1084,7 @@ where
 /// - localization needs to do grouping in the integral part.
 #[cfg(feature = "tests")]
 pub unsafe fn __format_buffer<_Fp: Copy, _Tp: Copy, const N: usize, const M: i32>(
-    __buffer: *mut __float_buffer<_Fp, N>,
+    __buffer: Ptr<__float_buffer<_Fp, N>>,
     __value: _Tp,
     __negative: bool,
     __has_precision: bool,
@@ -1108,13 +1092,13 @@ pub unsafe fn __format_buffer<_Fp: Copy, _Tp: Copy, const N: usize, const M: i32
     __type: __type,
 ) -> __float_result
 where
-    *mut i8: ToBufferWithFmtAndPrecision<_Tp> + ToBuffer<_Tp> + ToBufferWithFmt<_Tp>,
+    Ptr<i8>: ToBufferWithFmtAndPrecision<_Tp> + ToBuffer<_Tp> + ToBufferWithFmt<_Tp>,
 {
-    let first = __insert_sign(__float_buffer::begin(__buffer), __negative, __sign);
+    let first = __insert_sign(__buffer.begin(), __negative, __sign);
     match __type {
         __type_::DEFAULT => {
             if __has_precision {
-                __format_buffer_general_lower_case(__buffer, __value, __float_buffer::__precision(__buffer), first)
+                __format_buffer_general_lower_case(__buffer, __value, __buffer.__precision(), first)
             } else {
                 __format_buffer_default(__buffer, __value, first)
             }
@@ -1122,29 +1106,29 @@ where
         __type_::HEXFLOAT_LOWER_CASE => __format_buffer_hexadecimal_lower_case::<_, _, _, M>(
             __buffer,
             __value,
-            if __has_precision { __float_buffer::__precision(__buffer) } else { -1 },
+            if __has_precision { __buffer.__precision() } else { -1 },
             first,
         ),
         __type_::HEXFLOAT_UPPER_CASE => __format_buffer_hexadecimal_upper_case::<_, _, _, M>(
             __buffer,
             __value,
-            if __has_precision { __float_buffer::__precision(__buffer) } else { -1 },
+            if __has_precision { __buffer.__precision() } else { -1 },
             first,
         ),
         __type_::SCIENTIFIC_LOWER_CASE => {
-            __format_buffer_scientific_lower_case(__buffer, __value, __float_buffer::__precision(__buffer), first)
+            __format_buffer_scientific_lower_case(__buffer, __value, __buffer.__precision(), first)
         }
         __type_::SCIENTIFIC_UPPER_CASE => {
-            __format_buffer_scientific_upper_case(__buffer, __value, __float_buffer::__precision(__buffer), first)
+            __format_buffer_scientific_upper_case(__buffer, __value, __buffer.__precision(), first)
         }
         __type_::FIXED_LOWER_CASE | __type_::FIXED_UPPER_CASE => {
-            __format_buffer_fixed(__buffer, __value, __float_buffer::__precision(__buffer), first)
+            __format_buffer_fixed(__buffer, __value, __buffer.__precision(), first)
         }
         __type_::GENERAL_LOWER_CASE => {
-            __format_buffer_general_lower_case(__buffer, __value, __float_buffer::__precision(__buffer), first)
+            __format_buffer_general_lower_case(__buffer, __value, __buffer.__precision(), first)
         }
         __type_::GENERAL_UPPER_CASE => {
-            __format_buffer_general_upper_case(__buffer, __value, __float_buffer::__precision(__buffer), first)
+            __format_buffer_general_upper_case(__buffer, __value, __buffer.__precision(), first)
         }
         _ => __libcpp_unreachable(),
     }
@@ -1153,37 +1137,32 @@ where
 #[cfg(feature = "tests")]
 pub unsafe fn __format_locale_specific_form<_Fp: Copy, const N: usize>(
     mut __out_it: back_insert_iterator<__output_buffer>,
-    __buffer: *const __float_buffer<_Fp, N>,
-    __result: *const __float_result,
-    __loc: *mut locale,
+    __buffer: Ptr<__float_buffer<_Fp, N>>,
+    __result: Ptr<__float_result>,
+    __loc: Ptr<locale>,
     mut __specs: __parsed_specifications,
 ) -> back_insert_iterator<__output_buffer> {
     let np = use_facet(__loc);
-    let mut grouping = rt::room!(string);
-    numpunct::grouping(&raw mut grouping, np);
-    let _grouping = rt::guard(&raw mut grouping);
-    let mut first = (*__result).__integral;
+    rt::object!(string, mut grouping = np.grouping());
+    let mut first = __result.__integral;
     // When no radix point or exponent are present __last will be __result.__last.
-    let last: *mut i8 = rt::min((*__result).__radix_point, (*__result).__exponent);
+    let last: Ptr<i8> = rt::min(__result.__radix_point, __result.__exponent);
     let digits: isize = rt::ptr_diff(last, first);
-    if !string::empty(&raw const grouping) {
-        if digits <= *string::index_mut(&raw mut grouping, 0) as isize {
-            string::clear(&raw mut grouping);
+    if !grouping.empty() {
+        if digits <= *grouping.index_mut(0) as isize {
+            grouping.clear();
         } else {
-            {
-                rt::temp!(t, string);
-                __determine_grouping(t.p(), digits, &raw const grouping);
-                string::assign_move(&raw mut grouping, t.live());
-            }
+            rt::object!(string, t = __determine_grouping(digits, grouping.p()));
+            grouping.assign_move(t);
         }
     }
     // Formatted string
     // Not yet rendered zeros
     // Grouping contains one
-    let size: isize = rt::ptr_diff((*__result).__last, __float_buffer::begin(__buffer))
-        .wrapping_add(__float_buffer::__num_trailing_zeros(__buffer) as isize)
-        .wrapping_add(string::size(&raw const grouping) as isize)
-        .wrapping_sub(!string::empty(&raw const grouping) as isize); // additional character
+    let size: isize = rt::ptr_diff(__result.__last, __buffer.begin())
+        .wrapping_add(__buffer.__num_trailing_zeros() as isize)
+        .wrapping_add(grouping.size() as isize)
+        .wrapping_sub(!grouping.empty() as isize); // additional character
     let mut padding = __padding_size_result { __before: 0, __after: 0 };
     let zero_padding = __specs.__alignment() == __alignment_::ZERO_PADDING;
     if size < __specs.__width as isize {
@@ -1194,26 +1173,20 @@ pub unsafe fn __format_locale_specific_form<_Fp: Copy, const N: usize>(
         padding = __padding_size(size as usize, __specs.__width as usize, __specs.__alignment());
     }
     // sign and (zero padding or alignment)
-    if zero_padding && first != __float_buffer::begin(__buffer) {
-        back_insert_iterator::assign_copy(
-            back_insert_iterator::deref(&mut back_insert_iterator::post_inc(&raw mut __out_it, 0)),
-            *__float_buffer::begin(__buffer),
-        );
+    if zero_padding && first != __buffer.begin() {
+        (*Ptr::to(&mut __out_it.post_inc(0))).deref().assign_copy(*__buffer.begin());
     }
     __out_it = __fill_code_point(__out_it, padding.__before, __specs.__fill);
-    if !zero_padding && first != __float_buffer::begin(__buffer) {
-        back_insert_iterator::assign_copy(
-            back_insert_iterator::deref(&mut back_insert_iterator::post_inc(&raw mut __out_it, 0)),
-            *__float_buffer::begin(__buffer),
-        );
+    if !zero_padding && first != __buffer.begin() {
+        (*Ptr::to(&mut __out_it.post_inc(0))).deref().assign_copy(*__buffer.begin());
     }
     // integral part
-    if string::empty(&raw const grouping) {
+    if grouping.empty() {
         __out_it = __copy_first(first, digits as usize, __out_it);
     } else {
-        let mut r = string::rbegin_mut(&raw mut grouping);
-        let e = string::rend(&raw mut grouping).sub(1);
-        let sep = numpunct::thousands_sep(np);
+        let r = grouping.rbegin_mut();
+        let e = grouping.rend().sub(1);
+        let sep = np.thousands_sep();
         // The output is divided in small groups of numbers to write:
         // - A group before the first separator.
         // - A separator and a group, repeated for the number of separators.
@@ -1221,42 +1194,36 @@ pub unsafe fn __format_locale_specific_form<_Fp: Copy, const N: usize>(
         // This loop achieves that process by testing the termination condition
         // midway in the loop.
         loop {
-            __out_it = __copy_first(first, *r.deref_2::<*mut i8, 0>() as usize, __out_it);
-            first = first.offset(*r.deref_2::<*mut i8, 0>() as isize);
+            __out_it = __copy_first(first, *r.deref() as usize, __out_it);
+            first = first.offset(*r.deref() as isize);
             if eq_reverse_iterator(r, e) {
                 break;
             }
-            reverse_iterator::inc(&raw mut r);
-            back_insert_iterator::assign_copy(
-                back_insert_iterator::deref(&mut back_insert_iterator::post_inc(&raw mut __out_it, 0)),
-                sep,
-            );
+            r.inc();
+            (*Ptr::to(&mut __out_it.post_inc(0))).deref().assign_copy(sep);
         }
     }
     // fractional part
-    if (*__result).__radix_point != (*__result).__last {
-        let a = numpunct::decimal_point(np);
-        back_insert_iterator::assign_move(
-            back_insert_iterator::deref(&mut back_insert_iterator::post_inc(&raw mut __out_it, 0)),
-            a,
-        );
-        __out_it = __copy((*__result).__radix_point.add(1), (*__result).__exponent, __out_it);
-        __out_it = __fill(__out_it, __float_buffer::__num_trailing_zeros(__buffer) as usize, b'0' as i8);
+    if __result.__radix_point != __result.__last {
+        let a = np.decimal_point();
+        (*Ptr::to(&mut __out_it.post_inc(0))).deref().assign(a);
+        __out_it = __copy(__result.__radix_point.add(1), __result.__exponent, __out_it);
+        __out_it = __fill(__out_it, __buffer.__num_trailing_zeros() as usize, b'0' as i8);
     }
     // exponent
-    if (*__result).__exponent != (*__result).__last {
-        __out_it = __copy((*__result).__exponent, (*__result).__last, __out_it);
+    if __result.__exponent != __result.__last {
+        __out_it = __copy(__result.__exponent, __result.__last, __out_it);
     }
     // alignment
     __fill_code_point(__out_it, padding.__after, __specs.__fill)
 }
 
 #[cfg(feature = "tests")]
-rt::forward!(f64 as FormatFloatingPoint: __format_floating_point(__value: Self, __ctx: *mut format_context, __specs: __parsed_specifications) -> back_insert_iterator<__output_buffer> = __format_floating_point_f64);
+rt::forward!(f64 as FormatFloatingPoint: __format_floating_point(__value: Self, __ctx: Ptr<format_context>, __specs: __parsed_specifications) -> back_insert_iterator<__output_buffer> = __format_floating_point_f64);
 #[cfg(feature = "tests")]
-rt::forward!(f32 as FormatFloatingPoint: __format_floating_point(__value: Self, __ctx: *mut format_context, __specs: __parsed_specifications) -> back_insert_iterator<__output_buffer> = __format_floating_point_f32);
+rt::forward!(f32 as FormatFloatingPoint: __format_floating_point(__value: Self, __ctx: Ptr<format_context>, __specs: __parsed_specifications) -> back_insert_iterator<__output_buffer> = __format_floating_point_f32);
 #[cfg(feature = "tests")]
-rt::forward!(rt::f80 as FormatFloatingPoint: __format_floating_point(__value: Self, __ctx: *mut format_context, __specs: __parsed_specifications) -> back_insert_iterator<__output_buffer> = __format_floating_point_rtf80);
+rt::forward!(rt::f80 as FormatFloatingPoint: __format_floating_point(__value: Self, __ctx: Ptr<format_context>, __specs: __parsed_specifications) -> back_insert_iterator<__output_buffer> = __format_floating_point_rtf80);
 
 #[cfg(feature = "tests")]
 impl __formatter_floating_point {
@@ -1264,7 +1231,7 @@ impl __formatter_floating_point {
     pub unsafe fn format<_Tp: Copy>(
         self,
         __value: _Tp,
-        __ctx: *mut format_context,
+        __ctx: Ptr<format_context>,
     ) -> back_insert_iterator<__output_buffer>
     where
         _Tp: FormatFloatingPoint,
@@ -1281,7 +1248,7 @@ impl __formatter_floating_point {
 pub trait FormatFloatingPoint: Sized {
     unsafe fn __format_floating_point(
         __value: Self,
-        __ctx: *mut format_context,
+        __ctx: Ptr<format_context>,
         __specs: __parsed_specifications,
     ) -> back_insert_iterator<__output_buffer>;
 }
@@ -1292,14 +1259,14 @@ impl __formatter_integer {
     pub unsafe fn format<_Tp: Copy>(
         self,
         __value: _Tp,
-        __ctx: *mut format_context,
+        __ctx: Ptr<format_context>,
     ) -> back_insert_iterator<__output_buffer>
     where
         _Tp: FormatChar + FormatInteger,
     {
         let specs = self.__parser.__get_parsed_std_specifications(__ctx);
         if specs.__std.__type == __type_::CHAR {
-            return <_Tp as FormatChar>::__format_char(__value, format_context::out(__ctx), specs);
+            return <_Tp as FormatChar>::__format_char(__value, __ctx.out(), specs);
         }
         // Reduce the number of instantiation of the integer formatter
         <_Tp as FormatInteger>::__format_integer(__value, __ctx, specs)
@@ -1309,14 +1276,14 @@ impl __formatter_integer {
     pub unsafe fn format_2<_Tp: Copy>(
         self,
         __value: _Tp,
-        __ctx: *mut format_context,
+        __ctx: Ptr<format_context>,
     ) -> back_insert_iterator<__output_buffer>
     where
         _Tp: FormatCharU128 + FormatIntegerU128,
     {
         let specs = self.__parser.__get_parsed_std_specifications(__ctx);
         if specs.__std.__type == __type_::CHAR {
-            return <_Tp as FormatCharU128>::__format_char(__value, format_context::out(__ctx), specs);
+            return <_Tp as FormatCharU128>::__format_char(__value, __ctx.out(), specs);
         }
         // Reduce the number of instantiation of the integer formatter
         <_Tp as FormatIntegerU128>::__format_integer(__value, __ctx, specs, false)
@@ -1345,7 +1312,7 @@ pub trait FormatCharU128: Sized {
 pub trait FormatIntegerU128: Sized {
     unsafe fn __format_integer(
         __value: Self,
-        __ctx: *mut format_context,
+        __ctx: Ptr<format_context>,
         __specs: __parsed_specifications,
         __negative: bool,
     ) -> back_insert_iterator<__output_buffer>;
@@ -1355,7 +1322,7 @@ pub trait FormatIntegerU128: Sized {
 pub trait FormatInteger: Sized {
     unsafe fn __format_integer(
         __value: Self,
-        __ctx: *mut format_context,
+        __ctx: Ptr<format_context>,
         __specs: __parsed_specifications,
     ) -> back_insert_iterator<__output_buffer>;
 }
@@ -1375,27 +1342,27 @@ pub trait FormatInteger: Sized {
 /// regardless whether the @c std::numpunct's type is @c char or @c wchar_t.
 #[cfg(feature = "tests")]
 #[inline]
-pub unsafe fn __determine_grouping(ret: *mut string, mut __size: isize, __grouping: *const string) {
-    *ret = string::new();
+pub unsafe fn __determine_grouping(ret: Ptr<string>, mut __size: isize, __grouping: Ptr<string>) {
+    *ret.m() = string::new();
     let _r = rt::guard(ret);
-    let end = string::end(__grouping).sub(1);
-    let mut ptr = string::begin(__grouping);
+    let end = __grouping.end().sub(1);
+    let ptr = __grouping.begin();
     loop {
         __size = __size.wrapping_sub(*ptr.deref() as isize);
         if __size > 0 {
-            string::push_back(ret, *ptr.deref());
+            ret.push_back(*ptr.deref());
         } else {
             // __size <= 0 so the value pushed will be <= *__ptr.
-            string::push_back(ret, (*ptr.deref()).wrapping_add(__size as i8));
+            ret.push_back((*ptr.deref()).wrapping_add(__size as i8));
             core::mem::forget(_r);
             return;
         }
         // Proceed to the next group.
-        if !eq_wrap_iter_wrap_iter(ptr, end) {
+        if !eq_wrap_iter(ptr, end) {
             loop {
-                __wrap_iter::<*const i8>::inc(&raw mut ptr);
+                ptr.inc();
                 // Skip grouping with a width of 0.
-                if !(*ptr.deref() == 0 && !eq_wrap_iter_wrap_iter(ptr, end)) {
+                if !(*ptr.deref() == 0 && !eq_wrap_iter(ptr, end)) {
                     break;
                 }
             }
@@ -1417,76 +1384,61 @@ rt::forward!(u32 as FormatCharU128: __format_char(__value: Self, __out_it: back_
 
 /// Wrapper around @ref to_chars, returning the output iterator.
 pub unsafe fn __to_buffer<_Tp: Copy>(
-    __first: __wrap_iter<*mut i8>,
-    __last: __wrap_iter<*mut i8>,
+    __first: __wrap_iter<Ptr<i8>>,
+    __last: __wrap_iter<Ptr<i8>>,
     __value: _Tp,
     __base: i32,
-) -> __wrap_iter<*mut i8>
+) -> __wrap_iter<Ptr<i8>>
 where
-    *mut i8: ToCharsIntegral<_Tp>,
+    Ptr<i8>: ToCharsIntegral<_Tp>,
 {
     // TODO FMT Evaluate code overhead due to not calling the internal function
     // directly. (Should be zero overhead.)
     let r = to_chars_with_base(to_address(__first), to_address(__last), __value, __base);
-    let diff: isize = rt::ptr_diff(r.ptr, to_address::<*mut i8>(__first));
+    let diff: isize = rt::ptr_diff(r.ptr, to_address(__first));
     __first.add(diff)
 }
 
 #[cfg(feature = "tests")]
 pub unsafe fn __format_integer<_Tp: Copy>(
     __value: _Tp,
-    __ctx: *mut format_context,
+    __ctx: Ptr<format_context>,
     mut __specs: __parsed_specifications,
     __negative: bool,
-    __begin: __wrap_iter<*mut i8>,
-    __end: __wrap_iter<*mut i8>,
-    mut __prefix: *const i8,
+    __begin: __wrap_iter<Ptr<i8>>,
+    __end: __wrap_iter<Ptr<i8>>,
+    mut __prefix: Ptr<i8>,
     __base: i32,
 ) -> back_insert_iterator<__output_buffer>
 where
-    *mut i8: ToCharsIntegral<_Tp>,
+    Ptr<i8>: ToCharsIntegral<_Tp>,
 {
     let mut first = __insert_sign_wrap_iter(__begin, __negative, __specs.__std.__sign());
     if __specs.__std.__alternate_form() && !__prefix.is_null() {
         while *__prefix != 0 {
-            *__wrap_iter::post_inc(&raw mut first, 0).deref() = *__prefix;
+            *first.post_inc(0).deref().m() = *__prefix;
             __prefix = __prefix.add(1);
         }
     }
     let last = __to_buffer(first, __end, __value, __base);
     if __specs.__std.__locale_specific_form() {
-        let np: *const numpunct = {
-            rt::temp!(t, locale);
-            format_context::locale(t.p(), __ctx);
-            use_facet(t.live())
+        let np: Ptr<numpunct> = {
+            rt::object!(locale, t = __ctx.locale());
+            use_facet(t)
         };
-        let mut grouping = rt::room!(string);
-        numpunct::grouping(&raw mut grouping, np);
-        let _grouping = rt::guard(&raw mut grouping);
-        let size = sub_wrap_iter_ptr_ptr(last, first);
+        rt::object!(string, mut grouping = np.grouping());
+        let size = sub_wrap_iter(last, first);
         // Writing the grouped form has more overhead than the normal output
         // routines. If there will be no separators written the locale-specific
         // form is identical to the normal routine. Test whether to grouped form
         // is required.
-        if !string::empty(&raw const grouping) && size > *string::index_mut(&raw mut grouping, 0) as isize {
-            return {
-                rt::temp!(t, string);
-                __write_using_decimal_separators(
-                    format_context::out(__ctx),
-                    __begin,
-                    first,
-                    last,
-                    {
-                        __determine_grouping(t.p(), size, &raw const grouping);
-                        t.live()
-                    },
-                    numpunct::thousands_sep(np),
-                    __specs,
-                )
-            };
+        if !grouping.empty() && size > *grouping.index_mut(0) as isize {
+            let a = __ctx.out();
+            rt::object!(string, t = __determine_grouping(size, grouping.p()));
+            return __write_using_decimal_separators(a, __begin, first, last, t, np.thousands_sep(), __specs);
         }
     }
-    let mut out_it = format_context::out(__ctx);
+    let mut out_it = __ctx.out();
     if __specs.__alignment() != __alignment_::ZERO_PADDING {
         first = __begin;
     } else {
@@ -1498,23 +1450,23 @@ where
         out_it = __copy(__begin, first, out_it);
         __specs.set___alignment(__alignment_::RIGHT);
         __specs.__fill.__data[0] = b'0' as i8;
-        let size = sub_wrap_iter_ptr_ptr(first, __begin) as i32;
+        let size = sub_wrap_iter(first, __begin) as i32;
         __specs.__width = __specs.__width.wrapping_sub(size.min(__specs.__width));
     }
     if __specs.__std.__type != __type_::HEXADECIMAL_UPPER_CASE {
-        return __write(first, last, format_context::out(__ctx), __specs);
+        return __write_wrap_iter(first, last, __ctx.out(), __specs);
     }
-    __write_transformed(first, last, format_context::out(__ctx), __specs, Some(__hex_to_upper))
+    __write_transformed(first, last, __ctx.out(), __specs, Some(__hex_to_upper))
 }
 
 #[cfg(feature = "tests")]
-rt::forward!(u128 as FormatIntegerU128: __format_integer(__value: Self, __ctx: *mut format_context, __specs: __parsed_specifications, __negative: bool) -> back_insert_iterator<__output_buffer> = __format_integer_with_negative_u128);
+rt::forward!(u128 as FormatIntegerU128: __format_integer(__value: Self, __ctx: Ptr<format_context>, __specs: __parsed_specifications, __negative: bool) -> back_insert_iterator<__output_buffer> = __format_integer_with_negative_u128);
 #[cfg(feature = "tests")]
-rt::forward!(u32 as FormatIntegerU128: __format_integer(__value: Self, __ctx: *mut format_context, __specs: __parsed_specifications, __negative: bool) -> back_insert_iterator<__output_buffer> = __format_integer_with_negative_u32);
+rt::forward!(u32 as FormatIntegerU128: __format_integer(__value: Self, __ctx: Ptr<format_context>, __specs: __parsed_specifications, __negative: bool) -> back_insert_iterator<__output_buffer> = __format_integer_with_negative_u32);
 #[cfg(feature = "tests")]
-rt::forward!(i128 as FormatInteger: __format_integer(__value: Self, __ctx: *mut format_context, __specs: __parsed_specifications) -> back_insert_iterator<__output_buffer> = __format_integer_i128);
+rt::forward!(i128 as FormatInteger: __format_integer(__value: Self, __ctx: Ptr<format_context>, __specs: __parsed_specifications) -> back_insert_iterator<__output_buffer> = __format_integer_i128);
 #[cfg(feature = "tests")]
-rt::forward!(i32 as FormatInteger: __format_integer(__value: Self, __ctx: *mut format_context, __specs: __parsed_specifications) -> back_insert_iterator<__output_buffer> = __format_integer_i32);
+rt::forward!(i32 as FormatInteger: __format_integer(__value: Self, __ctx: Ptr<format_context>, __specs: __parsed_specifications) -> back_insert_iterator<__output_buffer> = __format_integer_i32);
 
 pub static BOOL_STRINGS_TRUE: rt::Const<string_view> = rt::Const::new(string_view::of(c"true"));
 
@@ -1566,64 +1518,90 @@ pub trait New<_It>: Sized {
 }
 
 #[cfg(feature = "tests")]
-pub unsafe fn __write_with_size<T: Copy>(
-    __first: __wrap_iter<T>,
-    __last: __wrap_iter<T>,
+pub unsafe fn __write_with_size(
+    __first: Ptr<i8>,
+    __last: Ptr<i8>,
     __out_it: back_insert_iterator<__output_buffer>,
     __specs: __parsed_specifications,
     __size: isize,
-) -> back_insert_iterator<__output_buffer>
-where
-    __wrap_iter<T>: Cmp,
-    string_view: New<__wrap_iter<T>>,
-{
+) -> back_insert_iterator<__output_buffer> {
     rt::check!(
-        le_2(<__wrap_iter<T> as Cmp>::cmp(__first, __last), CmpUnspecifiedParam { _empty: 0 }),
+        __first <= __last,
         __libcpp_verbose_abort(
             c"%s".as_ptr(),
-            c"formatter_output.h:233: libc++ Hardening assertion __first <= __last failed: Not a valid range\n"
-                .as_ptr()
+            c"formatter_output.h:233: libc++ Hardening assertion __first <= __last failed: Not a valid range\n".as_ptr()
+                as *mut i8
         )
     );
     crate::test_::shared::copies::lib::format::__write(
-        <string_view as New<__wrap_iter<T>>>::new(__first, __last),
+        string_view::with_begin(__first, __last),
         __out_it,
         __specs,
         __size,
     )
 }
 
-pub trait Cmp: Sized {
-    unsafe fn cmp(__x: Self, __y: Self) -> strong_ordering;
+#[cfg(feature = "tests")]
+pub unsafe fn __write_with_size_wrap_iter(
+    __first: __wrap_iter<Ptr<i8>>,
+    __last: __wrap_iter<Ptr<i8>>,
+    __out_it: back_insert_iterator<__output_buffer>,
+    __specs: __parsed_specifications,
+    __size: isize,
+) -> back_insert_iterator<__output_buffer> {
+    rt::check!(
+        le_2(cmp(__first, __last), CmpUnspecifiedParam { _empty: 0 }),
+        __libcpp_verbose_abort(
+            c"%s".as_ptr(),
+            c"formatter_output.h:233: libc++ Hardening assertion __first <= __last failed: Not a valid range\n".as_ptr()
+                as *mut i8
+        )
+    );
+    crate::test_::shared::copies::lib::format::__write(
+        string_view::with_begin_wrap_iter(__first, __last),
+        __out_it,
+        __specs,
+        __size,
+    )
 }
 
 /// \overload
 ///
 /// Calls the function above where \a __size = \a __last - \a __first.
 #[cfg(feature = "tests")]
-pub unsafe fn __write<T: Copy>(
-    __first: __wrap_iter<T>,
-    __last: __wrap_iter<T>,
+pub unsafe fn __write(
+    __first: Ptr<i8>,
+    __last: Ptr<i8>,
     __out_it: back_insert_iterator<__output_buffer>,
     __specs: __parsed_specifications,
-) -> back_insert_iterator<__output_buffer>
-where
-    __wrap_iter<T>: Cmp + Sub<T>,
-    string_view: New<__wrap_iter<T>>,
-{
+) -> back_insert_iterator<__output_buffer> {
     rt::check!(
-        le_2(<__wrap_iter<T> as Cmp>::cmp(__first, __last), CmpUnspecifiedParam { _empty: 0 }),
+        __first <= __last,
         __libcpp_verbose_abort(
             c"%s".as_ptr(),
-            c"formatter_output.h:246: libc++ Hardening assertion __first <= __last failed: Not a valid range\n"
-                .as_ptr()
+            c"formatter_output.h:246: libc++ Hardening assertion __first <= __last failed: Not a valid range\n".as_ptr()
+                as *mut i8
         )
     );
-    __write_with_size(__first, __last, __out_it, __specs, <__wrap_iter<T> as Sub<T>>::sub(__last, __first))
+    __write_with_size(__first, __last, __out_it, __specs, rt::ptr_diff(__last, __first))
 }
 
-pub trait Sub<_Iter>: Sized {
-    unsafe fn sub(__x: Self, __y: Self) -> isize;
+#[cfg(feature = "tests")]
+pub unsafe fn __write_wrap_iter(
+    __first: __wrap_iter<Ptr<i8>>,
+    __last: __wrap_iter<Ptr<i8>>,
+    __out_it: back_insert_iterator<__output_buffer>,
+    __specs: __parsed_specifications,
+) -> back_insert_iterator<__output_buffer> {
+    rt::check!(
+        le_2(cmp(__first, __last), CmpUnspecifiedParam { _empty: 0 }),
+        __libcpp_verbose_abort(
+            c"%s".as_ptr(),
+            c"formatter_output.h:246: libc++ Hardening assertion __first <= __last failed: Not a valid range\n".as_ptr()
+                as *mut i8
+        )
+    );
+    __write_with_size_wrap_iter(__first, __last, __out_it, __specs, sub_wrap_iter(__last, __first))
 }
 
 pub type IndicConjunctBreakProperty = u8;
@@ -1725,96 +1703,49 @@ pub unsafe fn __indic_conjunct_break_get_property(__code_point: u32) -> IndicCon
     // correct entry.
     let mut i: isize = rt::ptr_diff(
         algorithm::upper_bound(
-            begin_const::<u32, 403>(ENTRIES_2.p()),
-            end_const::<u32, 403>(ENTRIES_2.p()),
-            &((__code_point << 11) | 0x7ff),
+            begin::<u32, 403>(ENTRIES_2.p()),
+            end::<u32, 403>(ENTRIES_2.p()),
+            Ptr::to(&mut ((__code_point << 11) | 0x7ff)),
         ),
-        ENTRIES_2.p() as *const u32,
+        ENTRIES_2.p().cast::<u32>(),
     );
     if i == 0 {
         return indic_conjunct_break_property::NONE;
     }
     i = i.wrapping_sub(1);
-    let upper_bound = (*(ENTRIES_2.p() as *const u32).offset(i) >> 11)
-        + ((*(ENTRIES_2.p() as *const u32).offset(i) >> 2) & 0b1_1111_1111);
+    let upper_bound = (*ENTRIES_2.p().cast::<u32>().offset(i) >> 11)
+        + ((*ENTRIES_2.p().cast::<u32>().offset(i) >> 2) & 0b1_1111_1111);
     if __code_point <= upper_bound {
-        return (*(ENTRIES_2.p() as *const u32).offset(i) & 3) as IndicConjunctBreakProperty;
+        return (*ENTRIES_2.p().cast::<u32>().offset(i) & 3) as IndicConjunctBreakProperty;
     }
     indic_conjunct_break_property::NONE
 }
 
 #[inline]
-pub unsafe fn __throw_invalid_option_format_error(__id: *const i8, __option: *const i8) -> ! {
-    rt::temp!(t, string);
-    rt::temp!(t_4, string);
-    rt::temp!(t_3, string);
-    rt::temp!(t_2, string);
-    rt::temp!(t_5, string);
-    add_string(
-        t_5.p(),
-        {
-            add_string(
-                t_2.p(),
-                {
-                    add_string(
-                        t_3.p(),
-                        {
-                            add_string(
-                                t_4.p(),
-                                {
-                                    *t.p() = string::with_value(
-                                        c"The format specifier for ".as_ptr(),
-                                        rt::zeroed!(allocator<i8>),
-                                    );
-                                    t.live()
-                                },
-                                __id,
-                            );
-                            t_4.live()
-                        },
-                        c" does not allow the ".as_ptr(),
-                    );
-                    t_3.live()
-                },
-                __option,
-            );
-            t_2.live()
-        },
-        c" option".as_ptr(),
-    );
-    __throw_format_error(string::c_str_i8(t_5.live()))
+pub unsafe fn __throw_invalid_option_format_error(__id: Ptr<i8>, __option: Ptr<i8>) -> ! {
+    rt::scoped!(string, t = string::with_value(c"The format specifier for ".p(), rt::zeroed!(allocator<i8>)));
+    rt::object!(string, t_4 = add_string(t.p(), __id));
+    rt::object!(string, t_3 = add_string(t_4, c" does not allow the ".p()));
+    rt::object!(string, t_2 = add_string(t_3, __option));
+    rt::object!(string, t_5 = add_string(t_2, c" option".p()));
+    __throw_format_error(t_5.c_str())
 }
 
 #[inline]
-pub unsafe fn __throw_invalid_type_format_error(__id: *const i8) -> ! {
-    rt::temp!(t, string);
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, string);
-    add_string(
-        t_3.p(),
-        {
-            add_string(
-                t_2.p(),
-                {
-                    *t.p() = string::with_value(
-                        c"The type option contains an invalid value for ".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    );
-                    t.live()
-                },
-                __id,
-            );
-            t_2.live()
-        },
-        c" formatting argument".as_ptr(),
+pub unsafe fn __throw_invalid_type_format_error(__id: Ptr<i8>) -> ! {
+    rt::scoped!(
+        string,
+        t = string::with_value(c"The type option contains an invalid value for ".p(), rt::zeroed!(allocator<i8>))
     );
-    __throw_format_error(string::c_str_i8(t_3.live()))
+    rt::object!(string, t_2 = add_string(t.p(), __id));
+    rt::object!(string, t_3 = add_string(t_2, c" formatting argument".p()));
+    __throw_format_error(t_3.c_str())
 }
 
 #[cfg(feature = "tests")]
 impl SubstituteArgIdClosure {
     #[inline]
-    pub unsafe fn call<__arg_auto: Copy>(this: *const Self, __arg: __arg_auto) -> u32 {
+    pub unsafe fn call<__arg_auto: Copy>(&self, __arg: __arg_auto) -> u32 {
         // [format.string.std]/8
         // If { arg-idopt } is used in a width or precision, the value of the
         // corresponding formatting argument is used in its place. If the
@@ -1826,15 +1757,7 @@ impl SubstituteArgIdClosure {
         // the types checked below. Other integral types are promoted. For example,
         // a signed char is stored as an int.
         //
-        __throw_format_error(c"Replacement argument isn't a standard signed or unsigned integer type".as_ptr())
-    }
-}
-
-#[cfg(feature = "tests")]
-impl<__arg_auto: Copy> CallWithArgsAndArgs<__arg_auto, u32, __arg_auto, (), 0, 0, 0> for SubstituteArgIdClosure {
-    #[inline(always)]
-    unsafe fn call(this: *const Self, __arg: __arg_auto) -> u32 {
-        SubstituteArgIdClosure::call::<__arg_auto>(this, __arg)
+        __throw_format_error(c"Replacement argument isn't a standard signed or unsigned integer type".p())
     }
 }
 
@@ -1854,39 +1777,45 @@ impl __fields {
     pub unsafe fn __sign(&self) -> u16 { rt::bits_get(&raw const self.bits_0, 0, 1) as u16 }
 
     #[inline(always)]
-    pub unsafe fn set___sign(&mut self, value: u16) { rt::bits_set(&raw mut self.bits_0, 0, 1, value as u8) }
+    pub unsafe fn set___sign(&self, value: u16) { rt::bits_set((&raw const self.bits_0).cast_mut(), 0, 1, value as u8) }
 
     #[inline(always)]
     pub unsafe fn __alternate_form(&self) -> u16 { rt::bits_get(&raw const self.bits_0, 1, 1) as u16 }
 
     #[inline(always)]
-    pub unsafe fn set___alternate_form(&mut self, value: u16) { rt::bits_set(&raw mut self.bits_0, 1, 1, value as u8) }
+    pub unsafe fn set___alternate_form(&self, value: u16) {
+        rt::bits_set((&raw const self.bits_0).cast_mut(), 1, 1, value as u8)
+    }
 
     #[inline(always)]
     pub unsafe fn __zero_padding(&self) -> u16 { rt::bits_get(&raw const self.bits_0, 2, 1) as u16 }
 
     #[inline(always)]
-    pub unsafe fn set___zero_padding(&mut self, value: u16) { rt::bits_set(&raw mut self.bits_0, 2, 1, value as u8) }
+    pub unsafe fn set___zero_padding(&self, value: u16) {
+        rt::bits_set((&raw const self.bits_0).cast_mut(), 2, 1, value as u8)
+    }
 
     #[inline(always)]
     pub unsafe fn __precision(&self) -> u16 { rt::bits_get(&raw const self.bits_0, 3, 1) as u16 }
 
     #[inline(always)]
-    pub unsafe fn set___precision(&mut self, value: u16) { rt::bits_set(&raw mut self.bits_0, 3, 1, value as u8) }
+    pub unsafe fn set___precision(&self, value: u16) {
+        rt::bits_set((&raw const self.bits_0).cast_mut(), 3, 1, value as u8)
+    }
 
     #[inline(always)]
     pub unsafe fn __locale_specific_form(&self) -> u16 { rt::bits_get(&raw const self.bits_0, 4, 1) as u16 }
 
     #[inline(always)]
-    pub unsafe fn set___locale_specific_form(&mut self, value: u16) {
-        rt::bits_set(&raw mut self.bits_0, 4, 1, value as u8)
+    pub unsafe fn set___locale_specific_form(&self, value: u16) {
+        rt::bits_set((&raw const self.bits_0).cast_mut(), 4, 1, value as u8)
     }
 
     #[inline(always)]
     pub unsafe fn __type(&self) -> u16 { rt::bits_get(&raw const self.bits_0, 5, 1) as u16 }
 
     #[inline(always)]
-    pub unsafe fn set___type(&mut self, value: u16) { rt::bits_set(&raw mut self.bits_0, 5, 1, value as u8) }
+    pub unsafe fn set___type(&self, value: u16) { rt::bits_set((&raw const self.bits_0).cast_mut(), 5, 1, value as u8) }
 
     /// Determines the valid values for fill.
     ///
@@ -1898,19 +1827,25 @@ impl __fields {
     pub unsafe fn __use_range_fill(&self) -> u16 { rt::bits_get(&raw const self.bits_0, 6, 1) as u16 }
 
     #[inline(always)]
-    pub unsafe fn set___use_range_fill(&mut self, value: u16) { rt::bits_set(&raw mut self.bits_0, 6, 1, value as u8) }
+    pub unsafe fn set___use_range_fill(&self, value: u16) {
+        rt::bits_set((&raw const self.bits_0).cast_mut(), 6, 1, value as u8)
+    }
 
     #[inline(always)]
     pub unsafe fn __clear_brackets(&self) -> u16 { rt::bits_get(&raw const self.bits_0, 7, 1) as u16 }
 
     #[inline(always)]
-    pub unsafe fn set___clear_brackets(&mut self, value: u16) { rt::bits_set(&raw mut self.bits_0, 7, 1, value as u8) }
+    pub unsafe fn set___clear_brackets(&self, value: u16) {
+        rt::bits_set((&raw const self.bits_0).cast_mut(), 7, 1, value as u8)
+    }
 
     #[inline(always)]
     pub unsafe fn __consume_all(&self) -> u16 { rt::bits_get(&raw const self.bits_1, 0, 1) as u16 }
 
     #[inline(always)]
-    pub unsafe fn set___consume_all(&mut self, value: u16) { rt::bits_set(&raw mut self.bits_1, 0, 1, value as u8) }
+    pub unsafe fn set___consume_all(&self, value: u16) {
+        rt::bits_set((&raw const self.bits_1).cast_mut(), 0, 1, value as u8)
+    }
 }
 
 /// By not placing this constant in the formatter class it's not duplicated for
@@ -1932,7 +1867,7 @@ pub unsafe fn __create_type_mask(__t: __type) -> u32 {
         return 1;
     }
     if shift > 31 {
-        __throw_format_error(c"The type does not fit in the mask".as_ptr());
+        __throw_format_error(c"The type does not fit in the mask".p());
     }
     (1i32 << shift) as u32
 }
@@ -1949,26 +1884,32 @@ impl __std {
     pub unsafe fn __alignment(&self) -> __alignment { rt::bits_get(&raw const self.bits, 0, 3) as __alignment }
 
     #[inline(always)]
-    pub unsafe fn set___alignment(&mut self, value: __alignment) { rt::bits_set(&raw mut self.bits, 0, 3, value as u8) }
+    pub unsafe fn set___alignment(&self, value: __alignment) {
+        rt::bits_set((&raw const self.bits).cast_mut(), 0, 3, value as u8)
+    }
 
     #[inline(always)]
     pub unsafe fn __sign(&self) -> __sign { rt::bits_get(&raw const self.bits, 3, 2) as __sign }
 
     #[inline(always)]
-    pub unsafe fn set___sign(&mut self, value: __sign) { rt::bits_set(&raw mut self.bits, 3, 2, value as u8) }
+    pub unsafe fn set___sign(&self, value: __sign) {
+        rt::bits_set((&raw const self.bits).cast_mut(), 3, 2, value as u8)
+    }
 
     #[inline(always)]
     pub unsafe fn __alternate_form(&self) -> bool { rt::bits_get(&raw const self.bits, 5, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set___alternate_form(&mut self, value: bool) { rt::bits_set(&raw mut self.bits, 5, 1, value as u8) }
+    pub unsafe fn set___alternate_form(&self, value: bool) {
+        rt::bits_set((&raw const self.bits).cast_mut(), 5, 1, value as u8)
+    }
 
     #[inline(always)]
     pub unsafe fn __locale_specific_form(&self) -> bool { rt::bits_get(&raw const self.bits, 6, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set___locale_specific_form(&mut self, value: bool) {
-        rt::bits_set(&raw mut self.bits, 6, 1, value as u8)
+    pub unsafe fn set___locale_specific_form(&self, value: bool) {
+        rt::bits_set((&raw const self.bits).cast_mut(), 6, 1, value as u8)
     }
 }
 
@@ -1984,53 +1925,65 @@ impl __chrono {
     pub unsafe fn __alignment(&self) -> __alignment { rt::bits_get(&raw const self.bits_0, 0, 3) as __alignment }
 
     #[inline(always)]
-    pub unsafe fn set___alignment(&mut self, value: __alignment) {
-        rt::bits_set(&raw mut self.bits_0, 0, 3, value as u8)
+    pub unsafe fn set___alignment(&self, value: __alignment) {
+        rt::bits_set((&raw const self.bits_0).cast_mut(), 0, 3, value as u8)
     }
 
     #[inline(always)]
     pub unsafe fn __locale_specific_form(&self) -> bool { rt::bits_get(&raw const self.bits_0, 3, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set___locale_specific_form(&mut self, value: bool) {
-        rt::bits_set(&raw mut self.bits_0, 3, 1, value as u8)
+    pub unsafe fn set___locale_specific_form(&self, value: bool) {
+        rt::bits_set((&raw const self.bits_0).cast_mut(), 3, 1, value as u8)
     }
 
     #[inline(always)]
     pub unsafe fn __hour(&self) -> bool { rt::bits_get(&raw const self.bits_0, 4, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set___hour(&mut self, value: bool) { rt::bits_set(&raw mut self.bits_0, 4, 1, value as u8) }
+    pub unsafe fn set___hour(&self, value: bool) {
+        rt::bits_set((&raw const self.bits_0).cast_mut(), 4, 1, value as u8)
+    }
 
     #[inline(always)]
     pub unsafe fn __weekday_name(&self) -> bool { rt::bits_get(&raw const self.bits_0, 5, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set___weekday_name(&mut self, value: bool) { rt::bits_set(&raw mut self.bits_0, 5, 1, value as u8) }
+    pub unsafe fn set___weekday_name(&self, value: bool) {
+        rt::bits_set((&raw const self.bits_0).cast_mut(), 5, 1, value as u8)
+    }
 
     #[inline(always)]
     pub unsafe fn __weekday(&self) -> bool { rt::bits_get(&raw const self.bits_0, 6, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set___weekday(&mut self, value: bool) { rt::bits_set(&raw mut self.bits_0, 6, 1, value as u8) }
+    pub unsafe fn set___weekday(&self, value: bool) {
+        rt::bits_set((&raw const self.bits_0).cast_mut(), 6, 1, value as u8)
+    }
 
     #[inline(always)]
     pub unsafe fn __day_of_year(&self) -> bool { rt::bits_get(&raw const self.bits_0, 7, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set___day_of_year(&mut self, value: bool) { rt::bits_set(&raw mut self.bits_0, 7, 1, value as u8) }
+    pub unsafe fn set___day_of_year(&self, value: bool) {
+        rt::bits_set((&raw const self.bits_0).cast_mut(), 7, 1, value as u8)
+    }
 
     #[inline(always)]
     pub unsafe fn __week_of_year(&self) -> bool { rt::bits_get(&raw const self.bits_1, 0, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set___week_of_year(&mut self, value: bool) { rt::bits_set(&raw mut self.bits_1, 0, 1, value as u8) }
+    pub unsafe fn set___week_of_year(&self, value: bool) {
+        rt::bits_set((&raw const self.bits_1).cast_mut(), 0, 1, value as u8)
+    }
 
     #[inline(always)]
     pub unsafe fn __month_name(&self) -> bool { rt::bits_get(&raw const self.bits_1, 1, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set___month_name(&mut self, value: bool) { rt::bits_set(&raw mut self.bits_1, 1, 1, value as u8) }
+    pub unsafe fn set___month_name(&self, value: bool) {
+        rt::bits_set((&raw const self.bits_1).cast_mut(), 1, 1, value as u8)
+    }
 }
 
 #[inline]
@@ -2038,15 +1991,13 @@ pub unsafe fn __process_display_type_string(__type: __type) {
     match __type {
         __type_::DEFAULT | __type_::STRING | __type_::DEBUG => {}
         _ => {
-            __throw_format_error(
-                c"The type option contains an invalid value for a string formatting argument".as_ptr(),
-            );
+            __throw_format_error(c"The type option contains an invalid value for a string formatting argument".p());
         }
     }
 }
 
 #[inline]
-pub unsafe fn __process_display_type_pointer(__type: __type, __id: *const i8) {
+pub unsafe fn __process_display_type_pointer(__type: __type, __id: Ptr<i8>) {
     match __type {
         __type_::DEFAULT | __type_::POINTER_LOWER_CASE | __type_::POINTER_UPPER_CASE => {}
         _ => {
@@ -2177,7 +2128,9 @@ impl __consume_result {
     pub unsafe fn __code_point(&self) -> u32 { rt::bits_get(&raw const self.bits, 0, 31) as u32 }
 
     #[inline(always)]
-    pub unsafe fn set___code_point(&mut self, value: u32) { rt::bits_set(&raw mut self.bits, 0, 31, value as u32) }
+    pub unsafe fn set___code_point(&self, value: u32) {
+        rt::bits_set((&raw const self.bits).cast_mut(), 0, 31, value as u32)
+    }
 
     #[inline(always)]
     pub unsafe fn __status(&self) -> ConsumeResultEnum {
@@ -2185,8 +2138,8 @@ impl __consume_result {
     }
 
     #[inline(always)]
-    pub unsafe fn set___status(&mut self, value: ConsumeResultEnum) {
-        rt::bits_set(&raw mut self.bits, 31, 1, value as u32)
+    pub unsafe fn set___status(&self, value: ConsumeResultEnum) {
+        rt::bits_set((&raw const self.bits).cast_mut(), 31, 1, value as u32)
     }
 }
 
@@ -2215,21 +2168,19 @@ pub unsafe fn __is_code_point(__value: u32) -> bool { __value <= 0x10ffff }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __code_point_view {
-    pub __first: __wrap_iter<*const i8>,
-    pub __last: __wrap_iter<*const i8>,
+    pub __first: __wrap_iter<Ptr<i8>>,
+    pub __last: __wrap_iter<Ptr<i8>>,
 }
 
 impl __code_point_view {
     #[inline]
-    pub unsafe fn new(__first: __wrap_iter<*const i8>, __last: __wrap_iter<*const i8>) -> Self {
-        Self { __first, __last }
-    }
+    pub unsafe fn new(__first: __wrap_iter<Ptr<i8>>, __last: __wrap_iter<Ptr<i8>>) -> Self { Self { __first, __last } }
 
     #[inline]
-    pub unsafe fn __at_end(this: *const Self) -> bool { eq_wrap_iter_wrap_iter((*this).__first, (*this).__last) }
+    pub unsafe fn __at_end(&self) -> bool { eq_wrap_iter(self.__first, self.__last) }
 
     #[inline]
-    pub unsafe fn __position(self) -> __wrap_iter<*const i8> { self.__first }
+    pub unsafe fn __position(self) -> __wrap_iter<Ptr<i8>> { self.__first }
 
     /// https://www.unicode.org/versions/latest/ch03.pdf#G7404
     /// Based on Table 3-7, Well-Formed UTF-8 Byte Sequences
@@ -2255,47 +2206,43 @@ impl __code_point_view {
     /// - The code is optimized for well-formed UTF-8
     #[cfg(feature = "tests")]
     #[inline]
-    pub unsafe fn __consume(this: *mut Self) -> __consume_result {
+    pub unsafe fn __consume(&self) -> __consume_result {
         // Based on the number of leading 1 bits the number of code units in the
         // code point can be determined. See
         // https://en.wikipedia.org/wiki/UTF-8#Encoding
-        match countl_one(*(*this).__first.deref() as u8) {
+        match countl_one(*self.__first.deref() as u8) {
             0 => {
-                return {
-                    let mut v = rt::room!(__consume_result);
-                    v.bits = 0;
-                    v.set___code_point(*__wrap_iter::post_inc(&raw mut (*this).__first, 0).deref() as u8 as u32);
-                    v.set___status(__consume_result::OK);
-                    v
-                };
+                let mut v = rt::room!(__consume_result);
+                v.bits = 0;
+                v.set___code_point(*self.__first.post_inc(0).deref() as u8 as u32);
+                v.set___status(__consume_result::OK);
+                return v;
             }
             2 => 'switch: {
-                if sub_wrap_iter((*this).__last, (*this).__first) < 2 || !__is_continuation((*this).__first.add(1), 1) {
+                if sub_wrap_iter(self.__last, self.__first) < 2 || !__is_continuation(self.__first.add(1), 1) {
                     break 'switch;
                 }
-                let mut value = (*__wrap_iter::post_inc(&raw mut (*this).__first, 0).deref() as u8 & 0x1f) as u32;
+                let mut value = (*self.__first.post_inc(0).deref() as u8 & 0x1f) as u32;
                 value <<= 6;
-                value |= (*__wrap_iter::post_inc(&raw mut (*this).__first, 0).deref() as u8 & 0x3f) as u32;
+                value |= (*self.__first.post_inc(0).deref() as u8 & 0x3f) as u32;
                 // These values should be encoded in 1 UTF-8 code unit.
                 if value < 0x0080 {
                     return CONSUME_RESULT_ERROR;
                 }
-                return {
-                    let mut v = rt::room!(__consume_result);
-                    v.bits = 0;
-                    v.set___code_point(value);
-                    v
-                };
+                let mut v = rt::room!(__consume_result);
+                v.bits = 0;
+                v.set___code_point(value);
+                return v;
             }
             3 => 'switch: {
-                if sub_wrap_iter((*this).__last, (*this).__first) < 3 || !__is_continuation((*this).__first.add(1), 2) {
+                if sub_wrap_iter(self.__last, self.__first) < 3 || !__is_continuation(self.__first.add(1), 2) {
                     break 'switch;
                 }
-                let mut value = (*__wrap_iter::post_inc(&raw mut (*this).__first, 0).deref() as u8 & 0x0f) as u32;
+                let mut value = (*self.__first.post_inc(0).deref() as u8 & 0x0f) as u32;
                 value <<= 6;
-                value |= (*__wrap_iter::post_inc(&raw mut (*this).__first, 0).deref() as u8 & 0x3f) as u32;
+                value |= (*self.__first.post_inc(0).deref() as u8 & 0x3f) as u32;
                 value <<= 6;
-                value |= (*__wrap_iter::post_inc(&raw mut (*this).__first, 0).deref() as u8 & 0x3f) as u32;
+                value |= (*self.__first.post_inc(0).deref() as u8 & 0x3f) as u32;
                 // These values should be encoded in 1 or 2 UTF-8 code units.
                 if value < 0x0800 {
                     return CONSUME_RESULT_ERROR;
@@ -2304,24 +2251,22 @@ impl __code_point_view {
                 if __is_surrogate(value) {
                     return CONSUME_RESULT_ERROR;
                 }
-                return {
-                    let mut v = rt::room!(__consume_result);
-                    v.bits = 0;
-                    v.set___code_point(value);
-                    v
-                };
+                let mut v = rt::room!(__consume_result);
+                v.bits = 0;
+                v.set___code_point(value);
+                return v;
             }
             4 => 'switch: {
-                if sub_wrap_iter((*this).__last, (*this).__first) < 4 || !__is_continuation((*this).__first.add(1), 3) {
+                if sub_wrap_iter(self.__last, self.__first) < 4 || !__is_continuation(self.__first.add(1), 3) {
                     break 'switch;
                 }
-                let mut value = (*__wrap_iter::post_inc(&raw mut (*this).__first, 0).deref() as u8 & 7) as u32;
+                let mut value = (*self.__first.post_inc(0).deref() as u8 & 7) as u32;
                 value <<= 6;
-                value |= (*__wrap_iter::post_inc(&raw mut (*this).__first, 0).deref() as u8 & 0x3f) as u32;
+                value |= (*self.__first.post_inc(0).deref() as u8 & 0x3f) as u32;
                 value <<= 6;
-                value |= (*__wrap_iter::post_inc(&raw mut (*this).__first, 0).deref() as u8 & 0x3f) as u32;
+                value |= (*self.__first.post_inc(0).deref() as u8 & 0x3f) as u32;
                 value <<= 6;
-                value |= (*__wrap_iter::post_inc(&raw mut (*this).__first, 0).deref() as u8 & 0x3f) as u32;
+                value |= (*self.__first.post_inc(0).deref() as u8 & 0x3f) as u32;
                 // These values should be encoded in 1, 2, or 3 UTF-8 code units.
                 if value < 0x10000 {
                     return CONSUME_RESULT_ERROR;
@@ -2330,19 +2275,17 @@ impl __code_point_view {
                 if !__is_code_point(value) {
                     return CONSUME_RESULT_ERROR;
                 }
-                return {
-                    let mut v = rt::room!(__consume_result);
-                    v.bits = 0;
-                    v.set___code_point(value);
-                    v
-                };
+                let mut v = rt::room!(__consume_result);
+                v.bits = 0;
+                v.set___code_point(value);
+                return v;
             }
             _ => {}
         }
         // An invalid number of leading ones can be garbage or a code unit in the
         // middle of a code point. By consuming one code unit the parser may get
         // "in sync" after a few code units.
-        __wrap_iter::<*const i8>::inc(&raw mut (*this).__first);
+        self.__first.inc();
         CONSUME_RESULT_ERROR
     }
 }
@@ -2407,37 +2350,37 @@ impl __extended_grapheme_cluster_break {
 
     #[cfg(feature = "tests")]
     #[inline]
-    pub unsafe fn call(this: *mut Self, __next_code_point: u32) -> bool {
+    pub unsafe fn call(&self, __next_code_point: u32) -> bool {
         let next_property = __get_property(__next_code_point);
-        let result = Self::__evaluate(this, __next_code_point, next_property);
-        (*this).__prev_code_point = __next_code_point;
-        (*this).__prev_property = next_property;
+        let result = self.__evaluate(__next_code_point, next_property);
+        self.m().__prev_code_point = __next_code_point;
+        self.m().__prev_property = next_property;
         result
     }
 
     /// The code point whose break propery are considered during the next
     /// evaluation cyle.
     #[inline]
-    pub unsafe fn __current_code_point(this: *const Self) -> u32 { (*this).__prev_code_point }
+    pub unsafe fn __current_code_point(&self) -> u32 { self.__prev_code_point }
 
     // The naming of the identifiers matches the Unicode standard.
     // NOLINTBEGIN(readability-identifier-naming)
 
     #[cfg(feature = "tests")]
     #[inline]
-    pub unsafe fn __evaluate(this: *mut Self, __next_code_point: u32, __next_property: __property) -> bool {
-        match (*this).__active_rule {
+    pub unsafe fn __evaluate(&self, __next_code_point: u32, __next_property: __property) -> bool {
+        match self.__active_rule {
             __extended_grapheme_cluster_break_rule_::NONE => {
-                return Self::__evaluate_none(this, __next_code_point, __next_property);
+                return self.__evaluate_none(__next_code_point, __next_property);
             }
             __extended_grapheme_cluster_break_rule_::GB9C_INDIC_CONJUNCT_BREAK => {
-                return Self::__evaluate_gb9c_indic_conjunct_break(this, __next_code_point, __next_property);
+                return self.__evaluate_gb9c_indic_conjunct_break(__next_code_point, __next_property);
             }
             __extended_grapheme_cluster_break_rule_::GB11_EMOJI => {
-                return Self::__evaluate_gb11_emoji(this, __next_code_point, __next_property);
+                return self.__evaluate_gb11_emoji(__next_code_point, __next_property);
             }
             __extended_grapheme_cluster_break_rule_::GB12_GB13_REGIONAL_INDICATOR => {
-                return Self::__evaluate_gb12_gb13_regional_indicator(this, __next_code_point, __next_property);
+                return self.__evaluate_gb12_gb13_regional_indicator(__next_code_point, __next_property);
             }
             _ => {}
         }
@@ -2446,18 +2389,18 @@ impl __extended_grapheme_cluster_break {
 
     #[cfg(feature = "tests")]
     #[inline]
-    pub unsafe fn __evaluate_none(this: *mut Self, __next_code_point: u32, __next_property: __property) -> bool {
+    pub unsafe fn __evaluate_none(&self, __next_code_point: u32, __next_property: __property) -> bool {
         // *** Break at the start and end of text, unless the text is empty. ***
 
         // *** Do not break between a CR and LF. Otherwise, break before and after controls. ***
         // GB3
-        if (*this).__prev_property == __property_::__CR && __next_property == __property_::__LF {
+        if self.__prev_property == __property_::__CR && __next_property == __property_::__LF {
             return false;
         }
         // GB4
-        if (*this).__prev_property == __property_::CONTROL
-            || (*this).__prev_property == __property_::__CR
-            || (*this).__prev_property == __property_::__LF
+        if self.__prev_property == __property_::CONTROL
+            || self.__prev_property == __property_::__CR
+            || self.__prev_property == __property_::__LF
         {
             return true;
         }
@@ -2470,7 +2413,7 @@ impl __extended_grapheme_cluster_break {
         }
         // *** Do not break Hangul syllable sequences. ***
         // GB6
-        if (*this).__prev_property == __property_::__L
+        if self.__prev_property == __property_::__L
             && (__next_property == __property_::__L
                 || __next_property == __property_::__V
                 || __next_property == __property_::__LV
@@ -2479,13 +2422,13 @@ impl __extended_grapheme_cluster_break {
             return false;
         }
         // GB7
-        if ((*this).__prev_property == __property_::__LV || (*this).__prev_property == __property_::__V)
+        if (self.__prev_property == __property_::__LV || self.__prev_property == __property_::__V)
             && (__next_property == __property_::__V || __next_property == __property_::__T)
         {
             return false;
         }
         // GB8
-        if ((*this).__prev_property == __property_::__LVT || (*this).__prev_property == __property_::__T)
+        if (self.__prev_property == __property_::__LVT || self.__prev_property == __property_::__T)
             && __next_property == __property_::__T
         {
             return false;
@@ -2501,19 +2444,19 @@ impl __extended_grapheme_cluster_break {
             return false;
         }
         // GB9b
-        if (*this).__prev_property == __property_::PREPEND {
+        if self.__prev_property == __property_::PREPEND {
             return false;
         }
         // *** Do not break within certain combinations with Indic_Conjunct_Break (InCB)=Linker. ***
         if __indic_conjunct_break_get_property(__next_code_point) == indic_conjunct_break_property::CONSONANT {
-            (*this).__active_rule = __extended_grapheme_cluster_break_rule_::GB9C_INDIC_CONJUNCT_BREAK;
-            (*this).__gb9c_indic_conjunct_break_state = gb9c_indic_conjunct_break_state::CONSONANT;
+            self.m().__active_rule = __extended_grapheme_cluster_break_rule_::GB9C_INDIC_CONJUNCT_BREAK;
+            self.m().__gb9c_indic_conjunct_break_state = gb9c_indic_conjunct_break_state::CONSONANT;
             return true;
         }
         // *** Do not break within emoji modifier sequences or emoji zwj sequences. ***
         if __next_property == __property_::EXTENDED_PICTOGRAPHIC {
-            (*this).__active_rule = __extended_grapheme_cluster_break_rule_::GB11_EMOJI;
-            (*this).__gb11_emoji_state = gb11_emoji_state::EXTENDED_PICTOGRAPHIC;
+            self.m().__active_rule = __extended_grapheme_cluster_break_rule_::GB11_EMOJI;
+            self.m().__gb11_emoji_state = gb11_emoji_state::EXTENDED_PICTOGRAPHIC;
             return true;
         }
         // *** Do not break within emoji flag sequences ***
@@ -2522,7 +2465,7 @@ impl __extended_grapheme_cluster_break {
         // is an odd number of RI characters before the break point.
         if __next_property == __property_::REGIONAL_INDICATOR {
             // GB12 + GB13
-            (*this).__active_rule = __extended_grapheme_cluster_break_rule_::GB12_GB13_REGIONAL_INDICATOR;
+            self.m().__active_rule = __extended_grapheme_cluster_break_rule_::GB12_GB13_REGIONAL_INDICATOR;
             return true;
         }
         // *** Otherwise, break everywhere. ***
@@ -2533,26 +2476,26 @@ impl __extended_grapheme_cluster_break {
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn __evaluate_gb9c_indic_conjunct_break(
-        this: *mut Self,
+        &self,
         __next_code_point: u32,
         __next_property: __property,
     ) -> bool {
         let break_ = __indic_conjunct_break_get_property(__next_code_point);
         if break_ == indic_conjunct_break_property::NONE {
-            (*this).__active_rule = __extended_grapheme_cluster_break_rule_::NONE;
-            return Self::__evaluate_none(this, __next_code_point, __next_property);
+            self.m().__active_rule = __extended_grapheme_cluster_break_rule_::NONE;
+            return self.__evaluate_none(__next_code_point, __next_property);
         }
-        match (*this).__gb9c_indic_conjunct_break_state {
+        match self.__gb9c_indic_conjunct_break_state {
             gb9c_indic_conjunct_break_state::CONSONANT => {
                 if break_ == indic_conjunct_break_property::EXTEND {
                     return false;
                 }
                 if break_ == indic_conjunct_break_property::LINKER {
-                    (*this).__gb9c_indic_conjunct_break_state = gb9c_indic_conjunct_break_state::LINKER;
+                    self.m().__gb9c_indic_conjunct_break_state = gb9c_indic_conjunct_break_state::LINKER;
                     return false;
                 }
-                (*this).__active_rule = __extended_grapheme_cluster_break_rule_::NONE;
-                return Self::__evaluate_none(this, __next_code_point, __next_property);
+                self.m().__active_rule = __extended_grapheme_cluster_break_rule_::NONE;
+                return self.__evaluate_none(__next_code_point, __next_property);
             }
             gb9c_indic_conjunct_break_state::LINKER => {
                 if break_ == indic_conjunct_break_property::EXTEND {
@@ -2562,11 +2505,11 @@ impl __extended_grapheme_cluster_break {
                     return false;
                 }
                 if break_ == indic_conjunct_break_property::CONSONANT {
-                    (*this).__gb9c_indic_conjunct_break_state = gb9c_indic_conjunct_break_state::CONSONANT;
+                    self.m().__gb9c_indic_conjunct_break_state = gb9c_indic_conjunct_break_state::CONSONANT;
                     return false;
                 }
-                (*this).__active_rule = __extended_grapheme_cluster_break_rule_::NONE;
-                return Self::__evaluate_none(this, __next_code_point, __next_property);
+                self.m().__active_rule = __extended_grapheme_cluster_break_rule_::NONE;
+                return self.__evaluate_none(__next_code_point, __next_property);
             }
             _ => {}
         }
@@ -2575,33 +2518,33 @@ impl __extended_grapheme_cluster_break {
 
     #[cfg(feature = "tests")]
     #[inline]
-    pub unsafe fn __evaluate_gb11_emoji(this: *mut Self, __next_code_point: u32, __next_property: __property) -> bool {
-        let on = (*this).__gb11_emoji_state;
+    pub unsafe fn __evaluate_gb11_emoji(&self, __next_code_point: u32, __next_property: __property) -> bool {
+        let on = self.__gb11_emoji_state;
         match on {
             gb11_emoji_state::EXTENDED_PICTOGRAPHIC | gb11_emoji_state::EXTEND => {
                 if on == gb11_emoji_state::EXTENDED_PICTOGRAPHIC {
                     if __next_property == __property_::EXTEND {
-                        (*this).__gb11_emoji_state = gb11_emoji_state::EXTEND;
+                        self.m().__gb11_emoji_state = gb11_emoji_state::EXTEND;
                         return false;
                     }
                 }
                 if __next_property == __property_::__ZWJ {
-                    (*this).__gb11_emoji_state = gb11_emoji_state::__ZWJ;
+                    self.m().__gb11_emoji_state = gb11_emoji_state::__ZWJ;
                     return false;
                 }
                 if __next_property == __property_::EXTEND {
                     return false;
                 }
-                (*this).__active_rule = __extended_grapheme_cluster_break_rule_::NONE;
-                return Self::__evaluate_none(this, __next_code_point, __next_property);
+                self.m().__active_rule = __extended_grapheme_cluster_break_rule_::NONE;
+                return self.__evaluate_none(__next_code_point, __next_property);
             }
             gb11_emoji_state::__ZWJ => {
                 if __next_property == __property_::EXTENDED_PICTOGRAPHIC {
-                    (*this).__gb11_emoji_state = gb11_emoji_state::EXTENDED_PICTOGRAPHIC;
+                    self.m().__gb11_emoji_state = gb11_emoji_state::EXTENDED_PICTOGRAPHIC;
                     return false;
                 }
-                (*this).__active_rule = __extended_grapheme_cluster_break_rule_::NONE;
-                return Self::__evaluate_none(this, __next_code_point, __next_property);
+                self.m().__active_rule = __extended_grapheme_cluster_break_rule_::NONE;
+                return self.__evaluate_none(__next_code_point, __next_property);
             }
             _ => {}
         }
@@ -2611,15 +2554,15 @@ impl __extended_grapheme_cluster_break {
     #[cfg(feature = "tests")]
     #[inline]
     pub unsafe fn __evaluate_gb12_gb13_regional_indicator(
-        this: *mut Self,
+        &self,
         __next_code_point: u32,
         __next_property: __property,
     ) -> bool {
-        (*this).__active_rule = __extended_grapheme_cluster_break_rule_::NONE;
+        self.m().__active_rule = __extended_grapheme_cluster_break_rule_::NONE;
         if __next_property == __property_::REGIONAL_INDICATOR {
             return false;
         }
-        Self::__evaluate_none(this, __next_code_point, __next_property)
+        self.__evaluate_none(__next_code_point, __next_property)
     }
 }
 
@@ -2702,22 +2645,22 @@ pub unsafe fn __estimated_width(__code_point: u32) -> i32 {
     // that range, it makes sense to validate that first.
     // The std_format_spec_string_unicode benchmark gives a measurable
     // improvement.
-    if __code_point < (*ENTRIES_3.p())[0] >> 14 {
+    if __code_point < ENTRIES_3.p()[0] >> 14 {
         return 1;
     }
     let mut i: isize = rt::ptr_diff(
         algorithm::upper_bound(
-            begin_const::<u32, 110>(ENTRIES_3.p()),
-            end_const::<u32, 110>(ENTRIES_3.p()),
-            &((__code_point << 14) | 0x3fff),
+            begin::<u32, 110>(ENTRIES_3.p()),
+            end::<u32, 110>(ENTRIES_3.p()),
+            Ptr::to(&mut ((__code_point << 14) | 0x3fff)),
         ),
-        ENTRIES_3.p() as *const u32,
+        ENTRIES_3.p().cast::<u32>(),
     );
     if i == 0 {
         return 1;
     }
     i = i.wrapping_sub(1);
     let upper_bound =
-        (*(ENTRIES_3.p() as *const u32).offset(i) >> 14) + (*(ENTRIES_3.p() as *const u32).offset(i) & 0x3fff);
+        (*ENTRIES_3.p().cast::<u32>().offset(i) >> 14) + (*ENTRIES_3.p().cast::<u32>().offset(i) & 0x3fff);
     1 + (__code_point <= upper_bound) as i32
 }

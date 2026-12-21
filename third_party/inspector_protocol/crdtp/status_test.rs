@@ -10,7 +10,7 @@ use crate::lib::memory::{
 };
 use crate::lib::string::string;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher,
+    PredicateFormatterFromMatcher, expect_that_3, make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
@@ -20,11 +20,12 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
 use crate::third_party::inspector_protocol::crdtp::status::{Error, Status};
-use crate::third_party::inspector_protocol::crdtp::status_test_support::{status_is, status_is_ok};
+use crate::third_party::inspector_protocol::crdtp::status_test_support::status_is;
+use rt::{Place as _, Ptr, Text as _};
 
 // =============================================================================
 // Status and Error codes
@@ -36,40 +37,36 @@ pub struct StatusTestStatusToASCIIStringTest {
     pub base: Test,
 }
 
+rt::derives!(StatusTestStatusToASCIIStringTest, base: Test);
+
 impl StatusTestStatusToASCIIStringTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let ok_status = Status::new();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<_, string>(
-                    &raw mut gtest_ar,
-                    c"\"OK\"".as_ptr(),
-                    c"ok_status.ToASCIIString()".as_ptr(),
-                    rt::literal(b"OK\0"),
-                    {
-                        Status::to_ascii_string(t.p(), &raw const ok_status);
-                        t.live()
-                    },
+                ok_status.to_ascii_string(t.p());
+                EqHelper::compare::<[i8; 3], string, ()>(
+                    gtest_ar.p(),
+                    c"\"OK\"".p(),
+                    c"ok_status.ToASCIIString()".p(),
+                    Ptr::new(rt::literal(b"OK\0")),
+                    t.live(),
                 );
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
+                        c"../../third_party/inspector_protocol/crdtp/status_test.cc".p(),
                         16,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         let json_error = Status::with_error(Error::JSON_PARSER_COLON_EXPECTED, 42);
@@ -77,121 +74,113 @@ impl StatusTestStatusToASCIIStringTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, string);
-                EqHelper::compare::<_, string>(
-                    &raw mut gtest_ar,
-                    c"\"JSON: colon expected at position 42\"".as_ptr(),
-                    c"json_error.ToASCIIString()".as_ptr(),
-                    rt::literal(b"JSON: colon expected at position 42\0"),
-                    {
-                        Status::to_ascii_string(t.p(), &raw const json_error);
-                        t.live()
-                    },
+                json_error.to_ascii_string(t.p());
+                EqHelper::compare::<[i8; 36], string, ()>(
+                    gtest_ar.p(),
+                    c"\"JSON: colon expected at position 42\"".p(),
+                    c"json_error.ToASCIIString()".p(),
+                    Ptr::new(rt::literal(b"JSON: colon expected at position 42\0")),
+                    t.live(),
                 );
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
+                        c"../../third_party/inspector_protocol/crdtp/status_test.cc".p(),
                         18,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         let cbor_error = Status::with_error(Error::CBOR_TRAILING_JUNK, 21);
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, string);
-                EqHelper::compare::<_, string>(
-                    &raw mut gtest_ar,
-                    c"\"CBOR: trailing junk at position 21\"".as_ptr(),
-                    c"cbor_error.ToASCIIString()".as_ptr(),
-                    rt::literal(b"CBOR: trailing junk at position 21\0"),
-                    {
-                        Status::to_ascii_string(t.p(), &raw const cbor_error);
-                        t.live()
-                    },
-                );
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
-                        20,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::temp!(t, string);
+            cbor_error.to_ascii_string(t.p());
+            EqHelper::compare::<[i8; 35], string, ()>(
+                gtest_ar.p(),
+                c"\"CBOR: trailing junk at position 21\"".p(),
+                c"cbor_error.ToASCIIString()".p(),
+                Ptr::new(rt::literal(b"CBOR: trailing junk at position 21\0")),
+                t.live(),
+            );
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../third_party/inspector_protocol/crdtp/status_test.cc".p(),
+                    20,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"StatusTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"StatusToASCIIString".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"StatusTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"StatusToASCIIString".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../third_party/inspector_protocol/crdtp/status_test.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    14,
                 ))
                 .0,
-                14,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
+                c"../../third_party/inspector_protocol/crdtp/status_test.cc".p(),
                 14,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
+                c"../../third_party/inspector_protocol/crdtp/status_test.cc".p(),
                 14,
             ),
-            UniquePtrStatusTestStatusToASCIIStringTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrStatusTestStatusToASCIIStringTest>(
                     TestFactoryImpl::<StatusTestStatusToASCIIStringTest>::new_status_test_status_to_ascii_string_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl StatusTestStatusToASCIIStringTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(STATUS_TEST_STATUS_TO_ASCII_STRING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(STATUS_TEST_STATUS_TO_ASCII_STRING_TEST_VTABLE));
         // =============================================================================
         // Status and Error codes
         // =============================================================================
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -211,15 +200,18 @@ pub static STATUS_TEST_STATUS_TO_ASCII_STRING_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StatusTestStatusToASCIIStringTestVtable {
-        destroy: StatusTestStatusToASCIIStringTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StatusTestStatusToASCIIStringTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StatusTestStatusToASCIIStringTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -229,127 +221,90 @@ pub struct StatusTestStatusTestSupportTest {
     pub base: Test,
 }
 
+rt::derives!(StatusTestStatusTestSupportTest, base: Test);
+
 impl StatusTestStatusTestSupportTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let ok_status = Status::new();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<Status>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<Matcher<Status>>);
-                make_predicate_formatter_from_matcher::<Matcher<Status>>(t_2.p(), {
-                    status_is_ok(t.p());
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"ok_status".as_ptr(),
-                    &raw const ok_status,
-                );
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
-                        25,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_that_3!(ok_status.p(), c"ok_status", c"../../third_party/inspector_protocol/crdtp/status_test.cc", 25);
         let json_error = Status::with_error(Error::JSON_PARSER_COLON_EXPECTED, 42);
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<Status>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<Matcher<Status>>);
-                make_predicate_formatter_from_matcher::<Matcher<Status>>(t_2.p(), {
-                    status_is(t.p(), Error::JSON_PARSER_COLON_EXPECTED, 42);
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<Status>>::call::<Status, Status, (), 0, ()>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"json_error".as_ptr(),
-                    &raw const json_error,
-                );
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
-                        27,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::object!(Matcher<Status>, t = status_is(Error::JSON_PARSER_COLON_EXPECTED, 42));
+            rt::object!(
+                PredicateFormatterFromMatcher<Matcher<Status>>,
+                t_2 = make_predicate_formatter_from_matcher_2::<Matcher<Status>>(t)
+            );
+            t_2.call(gtest_ar.p(), c"json_error".p(), json_error.p());
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../third_party/inspector_protocol/crdtp/status_test.cc".p(),
+                    27,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static STATUS_TEST_STATUS_TEST_SUPPORT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STATUS_TEST_STATUS_TEST_SUPPORT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_status_test_status_test_support_test_test_info() {
-    *STATUS_TEST_STATUS_TEST_SUPPORT_TEST_TEST_INFO.start() = {
+    *STATUS_TEST_STATUS_TEST_SUPPORT_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"StatusTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"StatusTestSupport".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"StatusTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"StatusTestSupport".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../third_party/inspector_protocol/crdtp/status_test.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    23,
                 ))
                 .0,
-                23,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
+                c"../../third_party/inspector_protocol/crdtp/status_test.cc".p(),
                 23,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
+                c"../../third_party/inspector_protocol/crdtp/status_test.cc".p(),
                 23,
             ),
-            UniquePtrStatusTestStatusTestSupportTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrStatusTestStatusTestSupportTest>(
                     TestFactoryImpl::<StatusTestStatusTestSupportTest>::new_status_test_status_test_support_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl StatusTestStatusTestSupportTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(STATUS_TEST_STATUS_TEST_SUPPORT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(STATUS_TEST_STATUS_TEST_SUPPORT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -369,14 +324,17 @@ pub static STATUS_TEST_STATUS_TEST_SUPPORT_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StatusTestStatusTestSupportTestVtable {
-        destroy: StatusTestStatusTestSupportTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StatusTestStatusTestSupportTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StatusTestStatusTestSupportTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

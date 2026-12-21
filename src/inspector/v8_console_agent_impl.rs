@@ -7,28 +7,28 @@
 use std::ptr;
 use crate::gen_::src::inspector::protocol::Console::{Backend, Frontend};
 use crate::gen_::src::inspector::protocol::Protocol::DictionaryValue;
-use crate::lib::deque::deque;
-use crate::lib::memory::Delete;
 use crate::src::inspector::string_16::String16;
-use crate::src::inspector::v8_console_message::{V8ConsoleMessage, V8ConsoleMessageStorage, V8MessageOrigin};
-use crate::src::inspector::v8_inspector_impl::V8InspectorImpl;
+use crate::src::inspector::v8_console_message::{V8ConsoleMessage, V8MessageOrigin};
 use crate::src::inspector::v8_inspector_session_impl::V8InspectorSessionImpl;
 use crate::third_party::inspector_protocol::crdtp::dispatch::DispatchResponse;
 use crate::third_party::inspector_protocol::crdtp::frontend_channel::FrontendChannel;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8ConsoleAgentImpl {
     pub base: Backend,
-    pub m_session: *mut V8InspectorSessionImpl,
-    pub m_state: *mut DictionaryValue,
+    pub m_session: Ptr<V8InspectorSessionImpl>,
+    pub m_state: Ptr<DictionaryValue>,
     pub m_frontend: Frontend,
     pub m_enabled: bool,
 }
 
+rt::derives!(V8ConsoleAgentImpl, base: Backend);
+
 impl V8ConsoleAgentImpl {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const V8ConsoleAgentImplVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<V8ConsoleAgentImplVtable>>()).delete)(self.p().raw()) }
 }
 
 #[repr(C)]
@@ -46,91 +46,86 @@ pub static V8_CONSOLE_AGENT_IMPL_VTABLE: rt::Const<(rt::VTable<V8ConsoleAgentImp
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: V8ConsoleAgentImplVtable {
-            destroy: V8ConsoleAgentImpl::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                V8ConsoleAgentImpl::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            clear_messages: V8ConsoleAgentImpl::clear_messages,
-            disable: V8ConsoleAgentImpl::disable,
-            enable: V8ConsoleAgentImpl::enable,
+            clear_messages: |p0, p1| unsafe { (*p1).clear_messages(Ptr::new(p0)) },
+            disable: |p0, p1| unsafe { (*p1).disable(Ptr::new(p0)) },
+            enable: |p0, p1| unsafe { (*p1).enable(Ptr::new(p0)) },
         },
     },));
-
-rt::forward!(V8ConsoleAgentImpl as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 pub static CONSOLE_ENABLED: rt::Const<[i8; 15]> = rt::Const::new(rt::chars(b"consoleEnabled"));
 
 impl V8ConsoleAgentImpl {
     pub unsafe fn construct(
-        this: *mut Self,
-        session: *mut V8InspectorSessionImpl,
-        frontend_channel: *mut FrontendChannel,
-        state: *mut DictionaryValue,
+        &self,
+        session: Ptr<V8InspectorSessionImpl>,
+        frontend_channel: Ptr<FrontendChannel>,
+        state: Ptr<DictionaryValue>,
     ) {
-        *(this as *mut Backend) = Backend::new();
-        (*this).base.vptr = rt::table!(V8_CONSOLE_AGENT_IMPL_VTABLE);
-        (*this).m_session = session;
-        (*this).m_state = state;
-        (*this).m_frontend = Frontend::new(frontend_channel);
-        (*this).m_enabled = false;
+        *self.p().cast::<Backend>().m() = Backend::new();
+        self.m().vptr = Ptr::new(rt::table!(V8_CONSOLE_AGENT_IMPL_VTABLE));
+        self.m().m_session = session;
+        self.m().m_state = state;
+        self.m().m_frontend = Frontend::new(frontend_channel);
+        self.m().m_enabled = false;
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(V8_CONSOLE_AGENT_IMPL_VTABLE);
-        Backend::destroy(this as *mut Backend);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(V8_CONSOLE_AGENT_IMPL_VTABLE));
+        Backend::destroy(self);
     }
 
-    pub unsafe fn enable(ret: *mut DispatchResponse, this: *mut Self) {
-        if (*this).m_enabled {
+    pub unsafe fn enable(&self, ret: Ptr<DispatchResponse>) {
+        if self.m_enabled {
             DispatchResponse::success(ret);
             return;
         }
         {
             rt::temp!(t, String16);
-            DictionaryValue::set_boolean(
-                (*this).m_state,
+            self.m_state.set_boolean(
                 {
-                    String16::construct_from_str(t.p(), CONSOLE_ENABLED.p() as *const i8);
+                    t.p().construct_from_str(CONSOLE_ENABLED.p().cast());
                     t.live()
                 },
                 true,
             );
         }
-        (*this).m_enabled = true;
-        Self::report_all_messages(this);
+        self.m().m_enabled = true;
+        self.report_all_messages();
         DispatchResponse::success(ret);
     }
 
-    pub unsafe fn disable(ret: *mut DispatchResponse, this: *mut Self) {
-        if !(*this).m_enabled {
+    pub unsafe fn disable(&self, ret: Ptr<DispatchResponse>) {
+        if !self.m_enabled {
             DispatchResponse::success(ret);
             return;
         }
         {
             rt::temp!(t, String16);
-            DictionaryValue::set_boolean(
-                (*this).m_state,
+            self.m_state.set_boolean(
                 {
-                    String16::construct_from_str(t.p(), CONSOLE_ENABLED.p() as *const i8);
+                    t.p().construct_from_str(CONSOLE_ENABLED.p().cast());
                     t.live()
                 },
                 false,
             );
         }
-        (*this).m_enabled = false;
+        self.m().m_enabled = false;
         DispatchResponse::success(ret);
     }
 
-    pub unsafe fn clear_messages(ret: *mut DispatchResponse, this: *mut Self) { DispatchResponse::success(ret); }
+    pub unsafe fn clear_messages(&self, ret: Ptr<DispatchResponse>) { DispatchResponse::success(ret); }
 
-    pub unsafe fn restore(this: *mut Self) {
+    pub unsafe fn restore(&self) {
         if {
             rt::temp!(t, String16);
-            !DictionaryValue::boolean_property(
-                (*this).m_state,
+            !self.m_state.boolean_property(
                 {
-                    String16::construct_from_str(t.p(), CONSOLE_ENABLED.p() as *const i8);
+                    t.p().construct_from_str(CONSOLE_ENABLED.p().cast());
                     t.live()
                 },
                 false,
@@ -138,64 +133,50 @@ impl V8ConsoleAgentImpl {
         } {
             return;
         }
-        {
-            rt::temp!(t, DispatchResponse);
-            Self::enable(t.p(), this);
-            t.live();
+        rt::temp!(t, DispatchResponse);
+        self.enable(t.p());
+        t.live();
+    }
+
+    pub unsafe fn message_added(&self, message: Ptr<V8ConsoleMessage>) {
+        if self.m_enabled {
+            self.report_message(message, true);
         }
     }
 
-    pub unsafe fn message_added(this: *mut Self, message: *mut V8ConsoleMessage) {
-        if (*this).m_enabled {
-            Self::report_message(this, message, true);
-        }
-    }
+    pub unsafe fn enabled(&self) -> bool { self.m_enabled }
 
-    pub unsafe fn enabled(this: *mut Self) -> bool { (*this).m_enabled }
-
-    pub unsafe fn report_all_messages(this: *mut Self) {
-        let storage = V8InspectorImpl::ensure_console_message_storage(
-            V8InspectorSessionImpl::inspector((*this).m_session),
-            V8InspectorSessionImpl::context_group_id((*this).m_session),
-        );
+    pub unsafe fn report_all_messages(&self) {
+        let storage = self.m_session.inspector().ensure_console_message_storage(self.m_session.context_group_id());
         // The message queue can be cleared by a getter during message formatting.
         // Make a copy of the message to avoid a UAF.
         // Also, the storage itself can be destroyed and recreated, so re-fetch the
         // storage on each iteration.
-        let size = deque::size(V8ConsoleMessageStorage::messages(storage));
-        let storage_id = V8ConsoleMessageStorage::id(storage);
+        let size = storage.messages().size();
+        let storage_id = storage.id();
         for i in 0..size {
-            let inspector_storage = V8InspectorImpl::console_message_storage(
-                V8InspectorSessionImpl::inspector((*this).m_session),
-                V8InspectorSessionImpl::context_group_id((*this).m_session),
-            );
-            if inspector_storage.is_null() || V8ConsoleMessageStorage::id(inspector_storage) != storage_id {
+            let inspector_storage =
+                self.m_session.inspector().console_message_storage(self.m_session.context_group_id());
+            if inspector_storage.is_null() || inspector_storage.id() != storage_id {
                 break;
             }
-            if i >= deque::size(V8ConsoleMessageStorage::messages(storage)) {
+            if i >= storage.messages().size() {
                 break;
             }
-            rt::object!(
-                message = V8ConsoleMessage::construct_copy(
-                    (*deque::index::<64>(V8ConsoleMessageStorage::messages(storage), i)).deref()
-                )
-            );
-            if !matches!(V8ConsoleMessage::origin(message), V8MessageOrigin::Console) {
+            rt::object!(message = V8ConsoleMessage::construct_copy((*storage.messages().index::<64>(i)).deref()));
+            if !matches!(message.origin(), V8MessageOrigin::Console) {
                 continue;
             }
-            if !Self::report_message(this, message, false) {
+            if !self.report_message(message, false) {
                 break;
             }
         }
     }
 
-    pub unsafe fn report_message(this: *mut Self, message: *mut V8ConsoleMessage, generate_preview: bool) -> bool {
-        rt::dcheck!(matches!(V8ConsoleMessage::origin(message), V8MessageOrigin::Console));
-        V8ConsoleMessage::report_to_frontend(message, &raw mut (*this).m_frontend);
-        Frontend::flush(&raw mut (*this).m_frontend);
-        V8InspectorImpl::has_console_message_storage(
-            V8InspectorSessionImpl::inspector((*this).m_session),
-            V8InspectorSessionImpl::context_group_id((*this).m_session),
-        )
+    pub unsafe fn report_message(&self, message: Ptr<V8ConsoleMessage>, generate_preview: bool) -> bool {
+        rt::dcheck!(matches!(message.origin(), V8MessageOrigin::Console));
+        message.report_to_frontend(self.m_frontend.p());
+        self.m_frontend.flush();
+        self.m_session.inspector().has_console_message_storage(self.m_session.context_group_id())
     }
 }

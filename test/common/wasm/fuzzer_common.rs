@@ -12,14 +12,14 @@ use crate::include::v8_context::ContextScope;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_internal::GB;
 use crate::include::v8_isolate::{GarbageCollectionType, IsolateScope};
-use crate::include::v8_maybe::{Dtor, NewWithZone};
+use crate::include::v8_maybe::NewWithZone;
 use crate::lib::iomanip;
 use crate::lib::array::array;
-use crate::lib::atomic::{AtomicBool, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl};
+use crate::lib::atomic::{AtomicBaseFalse, AtomicBool, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __cxx_atomic_base_impl};
 use crate::lib::initializer_list::{InitializerListWasmValue, initializer_list};
 use crate::lib::iomanip::{print___iom_t6, setfill, setw};
-use crate::lib::ios::{dec, hex};
-use crate::lib::memory::{UniquePtrArray_2, allocator, eq_unique_ptr, eq_value, shared_ptr};
+use crate::lib::ios::{dec_plain, hex_plain};
+use crate::lib::memory::{DefaultDeleteArray, UniquePtrArray, allocator, eq_unique_ptr_i8, eq_value_ptrrtcvoid, shared_ptr};
 use crate::lib::optional::OptionalExecutionResult;
 use crate::lib::ostream::{ostream, print_i8, print_str, print_string, shl, shl_3};
 use crate::lib::sstream::ostringstream;
@@ -28,39 +28,32 @@ use crate::lib::string_view::{eq, string_view};
 use crate::lib::unordered_map::UnorderedMapUsizeUsize;
 use crate::lib::unordered_set::UnorderedSetUsize;
 use crate::lib::utility::pair;
-use crate::lib::variant::{UnionWasmValuePrintSymbol, __traits, get_mut_wasm_value, variant_2};
-use crate::lib::vector::{GlobalTrace, MemoryTrace, VectorWasmValuePair, VectorWasmValueVariant, vector};
-use crate::src::base::logging::{
-    check, check_eq, check_eq_3, check_eq_4, check_gt_3, check_not_null, check_with_msg_2, cmp_eq_impl_ptr_9, fatal,
-    v8_fatal,
+use crate::lib::variant::{
+    ImplPrintSymbol, UnionWasmValuePrintSymbol, __traits_2, get_if_mut_2, get_mut_wasm_value_2, variant_3,
 };
+use crate::lib::vector::{GlobalTrace, MemoryTrace, VectorWasmValuePair, VectorWasmValueVariant, vector};
+use crate::src::base::logging::{check, check_eq, check_gt, check_not_null, check_with_msg_2, fatal, v8_fatal};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::strong_alias::SharedFlag;
 use crate::src::base::unique_array::{UniqueArray, unique_copy_of};
-use crate::src::base::vector::{ConstVector, Vector, vector_of, vector_of_array_ref, vector_of_ref};
+use crate::src::base::vector::{Vector, vector_of, vector_of_2};
 use crate::src::codegen::cpu_features::{CpuFeature, CpuFeatures};
-use crate::src::copies::lib::ostream::endl;
-use crate::src::debug::debug_wasm_objects::GetFieldValue;
+use crate::src::copies::lib::ostream::endl_plain;
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::stack_guard::StackGuard;
-use crate::src::flags::flags::{FlagList, FlagValue, V8_FLAGS};
-use crate::src::handles::handles::{DirectHandle, DirectHandleVector, HandleScope};
+use crate::src::flags::flags::{FlagList, V8_FLAGS};
+use crate::src::handles::handles::{DirectHandle, DirectHandleVector, Handle, HandleScope};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
-use crate::src::heap::heap::{DisableConservativeStackScanningScopeForTesting, Heap};
+use crate::src::heap::heap::DisableConservativeStackScanningScopeForTesting;
 use crate::src::objects::backing_store::BackingStore;
 use crate::src::objects::casting::cast;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::heap_object::{
     HeapObject, is_string, is_tuple2, is_wasm_array, is_wasm_custom_map, is_wasm_func_ref, is_wasm_struct,
 };
-use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::managed::CppGCManagedPtr;
-use crate::src::objects::map::Map;
 use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::{Brief, Object};
 use crate::src::objects::oddball_predicates::{is_null_object, is_wasm_null};
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String;
 use crate::src::objects::struct_::Tuple2;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
@@ -69,7 +62,7 @@ use crate::src::utils::allocation::commit_page_size;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::wasm::baseline::liftoff_compiler::{LiftoffOptions, LocationKindForDeopt, execute_liftoff_compilation};
 use crate::src::wasm::canonical_types::{TypeCanonicalizer, get_type_canonicalizer};
-use crate::src::wasm::compilation_environment::{CompilationEnv, CompilationState};
+use crate::src::wasm::compilation_environment::CompilationEnv;
 use crate::src::wasm::function_body_decoder::FunctionBody;
 use crate::src::wasm::function_compiler::WasmCompilationResult;
 use crate::src::wasm::module_compiler::{
@@ -78,7 +71,6 @@ use crate::src::wasm::module_compiler::{
 use crate::src::wasm::module_decoder::decode_wasm_module;
 use crate::src::wasm::names_provider::NamesProvider;
 use crate::src::wasm::string_builder_multiline::MultiLineStringBuilder;
-use crate::src::wasm::struct_types::StructTypeBase;
 use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCodeManager, WasmCodeRefScope};
 use crate::src::wasm::wasm_constants::{
     EXTERNAL_FUNCTION, EXTERN_REF_CODE, F32_CODE, I32_CODE, I64_CODE, TYPE_SECTION_CODE, WASM_ARRAY_TYPE_CODE,
@@ -91,23 +83,25 @@ use crate::src::wasm::wasm_limits::MAX_MEMORY64_SIZE;
 use crate::src::wasm::wasm_module::{ModuleWireBytes, WasmModule};
 use crate::src::wasm::wasm_module_builder::ZoneBuffer;
 use crate::src::wasm::wasm_objects::{
-    WasmArray, WasmCustomMap, WasmExportedFunction, WasmExportedFunctionData, WasmFuncRef, WasmInstanceObject,
-    WasmInternalFunction, WasmMemoryObject, WasmModuleObject, WasmStruct, WasmTableObject, WasmTrustedInstanceData,
-    WasmTypeInfo,
+    WasmArray, WasmCustomMap, WasmExportedFunction, WasmFuncRef, WasmInstanceObject, WasmModuleObject, WasmStruct,
+    WasmTableObject, WasmTrustedInstanceData,
 };
 use crate::src::wasm::wasm_result::{ErrorThrower, Result, WasmError};
 use crate::src::wasm::wasm_tier::ForDebugging;
-use crate::src::wasm::wasm_tracing::{get_wasm_traces_for_testing, print_global_trace_string, print_memory_trace_string};
+use crate::src::wasm::wasm_tracing::{
+    GlobalTraceEntry, MemoryTraceEntry, get_wasm_traces_for_testing, print_global_trace_string_plain,
+    print_memory_trace_string_plain,
+};
 use crate::src::wasm::wasm_value::WasmValue;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
-use crate::test_::common::copies::lib::variant::get_if_print_symbol;
 use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::common::wasm::wasm_module_runner::{
     call_wasm_function_for_testing, get_exported_function, make_default_arguments,
 };
 use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
 use crate::tools::wasm::mjsunit_module_disassembler_impl::MjsunitModuleDis;
+use rt::{Place as _, Ptr, Text as _};
 
 pub const DEFAULT_MAX_FUZZER_EXECUTED_INSTRUCTIONS: i32 = 1_000_000;
 
@@ -116,33 +110,39 @@ pub const MAX_FUZZER_INPUT_SIZE: i32 = 512;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmExecutionFuzzer {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl WasmExecutionFuzzer {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(WASM_EXECUTION_FUZZER_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(WASM_EXECUTION_FUZZER_VTABLE)) } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline(always)]
-    pub unsafe fn dyn_max_input_size(this: *const Self) -> usize {
-        ((**(this as *const *const WasmExecutionFuzzerVtable)).max_input_size)(this)
+    pub unsafe fn dyn_max_input_size(&self) -> usize {
+        ((*self.p().cast::<Ptr<WasmExecutionFuzzerVtable>>()).max_input_size)(self.p().raw())
     }
 
     #[inline]
-    pub unsafe fn max_input_size(this: *const Self) -> usize { MAX_FUZZER_INPUT_SIZE as usize }
+    pub unsafe fn max_input_size(&self) -> usize { MAX_FUZZER_INPUT_SIZE as usize }
 
     #[inline(always)]
     pub unsafe fn generate_module(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        zone: *mut Zone,
-        data: ConstVector<u8>,
-        buffer: *mut ZoneBuffer,
+        &self,
+        isolate: Ptr<Isolate>,
+        zone: Ptr<Zone>,
+        data: Vector<u8>,
+        buffer: Ptr<ZoneBuffer>,
     ) -> bool {
-        ((**(this as *const *const WasmExecutionFuzzerVtable)).generate_module)(this, isolate, zone, data, buffer)
+        ((*self.p().cast::<Ptr<WasmExecutionFuzzerVtable>>()).generate_module)(
+            self.p().raw(),
+            isolate.raw(),
+            zone.raw(),
+            data,
+            buffer.raw(),
+        )
     }
 }
 
@@ -153,7 +153,7 @@ pub struct WasmExecutionFuzzerVtable {
     pub delete: unsafe fn(*mut WasmExecutionFuzzer),
     pub max_input_size: unsafe fn(*const WasmExecutionFuzzer) -> usize,
     pub generate_module:
-        unsafe fn(*mut WasmExecutionFuzzer, *mut Isolate, *mut Zone, ConstVector<u8>, *mut ZoneBuffer) -> bool,
+        unsafe fn(*mut WasmExecutionFuzzer, *mut Isolate, *mut Zone, Vector<u8>, *mut ZoneBuffer) -> bool,
 }
 
 pub static WASM_EXECUTION_FUZZER_VTABLE: rt::Const<(rt::VTable<WasmExecutionFuzzerVtable>,)> =
@@ -161,75 +161,74 @@ pub static WASM_EXECUTION_FUZZER_VTABLE: rt::Const<(rt::VTable<WasmExecutionFuzz
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WasmExecutionFuzzerVtable {
-            destroy: WasmExecutionFuzzer::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WasmExecutionFuzzer::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            max_input_size: WasmExecutionFuzzer::max_input_size,
+            max_input_size: |p0| unsafe { (*p0).max_input_size() },
             generate_module: |p0, p1, p2, p3, p4| rt::pure_virtual(),
         },
     },));
 
 /// This has to come after windows.h.
 pub unsafe fn compile_all_functions_for_reference_execution(
-    native_module: *mut NativeModule,
-    max_steps: *mut i32,
+    native_module: Ptr<NativeModule>,
+    max_steps: Ptr<i32>,
 ) -> bool {
-    let module = NativeModule::module(native_module);
+    let module = native_module.module();
     rt::object!(code_ref_scope = WasmCodeRefScope::construct());
     rt::scoped!(CompilationEnv, env = CompilationEnv::for_module(native_module));
-    let wire_bytes_accessor = ModuleWireBytes::new(NativeModule::wire_bytes(native_module));
-    let mut i = (*module).num_imported_functions as usize;
-    while i < vector::size(&raw const (*module).functions) {
+    let wire_bytes_accessor = ModuleWireBytes::new(native_module.wire_bytes());
+    let mut i = module.num_imported_functions as usize;
+    while i < module.functions.size() {
         {
-            let func = vector::index(&raw const (*module).functions, i);
+            let func = module.functions.index(i);
             let func_code = wire_bytes_accessor.get_function_bytes(func);
-            let func_body = FunctionBody::new((*func).sig, (*func).code.offset(), func_code.begin(), func_code.end());
+            let func_body = FunctionBody::new(func.sig, func.code.offset(), func_code.begin(), func_code.end());
             rt::object!(
                 WasmCompilationResult,
                 result = execute_liftoff_compilation(
-                    &raw mut env,
-                    &raw const func_body,
-                    &LiftoffOptions {
-                        func_index: (*func).func_index as i32,
+                    env.p(),
+                    func_body.p(),
+                    Ptr::to(&mut LiftoffOptions {
+                        func_index: func.func_index as i32,
                         for_debugging: ForDebugging::ForDebugging,
-                        counter_updates: NativeModule::counter_updates(native_module),
-                        detected_features: ptr::null_mut(),
-                        breakpoints: ConstVector::new(),
-                        dead_breakpoints: ConstVector::new(),
-                        debug_sidetable: ptr::null_mut(),
+                        counter_updates: native_module.counter_updates(),
+                        detected_features: Ptr::null(),
+                        breakpoints: Vector::new(),
+                        dead_breakpoints: Vector::new(),
+                        debug_sidetable: Ptr::null(),
                         max_steps,
                         deopt_info_bytecode_offset: u32::MAX,
                         deopt_location_kind: LocationKindForDeopt::None
-                    }
+                    })
                 )
             );
-            if !WasmCompilationResult::succeeded(result) {
+            if !result.succeeded() {
                 // Liftoff compilation can bailout on x64 / ia32 if SSE4.1 is unavailable.
                 if !CpuFeatures::is_supported(CpuFeature::SSE4_1) {
                     return false;
                 }
                 fatal!(c"Liftoff compilation failed on a valid module. Run with --trace-wasm-decoder (in a debug build) to see why.");
             }
-            NativeModule::publish_code(native_module, NativeModule::add_compiled_code(native_module, result));
+            native_module.publish_code(native_module.add_compiled_code(result));
         }
         i += 1;
     }
     true
 }
 
-pub unsafe fn values_equivalent(init_lhs: *const WasmValue, init_rhs: *const WasmValue, isolate: *mut Isolate) -> bool {
+pub unsafe fn values_equivalent(init_lhs: Ptr<WasmValue>, init_rhs: Ptr<WasmValue>, isolate: Ptr<Isolate>) -> bool {
     // Stack of elements to be checked.
     rt::scoped!(
         VectorWasmValuePair,
-        cmp =
-            VectorWasmValuePair::from_initializer_list_initializer_list_4(initializer_list::of(&[pair::<
-                WasmValue,
-                WasmValue,
-            >::with_t1_wasm_value(
-                init_lhs, init_rhs
-            )]))
+        cmp = VectorWasmValuePair::from_initializer_list_initializer_list(initializer_list::of(&[pair::<
+            WasmValue,
+            WasmValue,
+        >::with_t1_wasm_value(
+            init_lhs, init_rhs
+        )]))
     );
     // Map of lhs objects we have already seen to their rhs object on the first
     // visit. This is needed to ensure a reasonable runtime for the check.
@@ -240,104 +239,84 @@ pub unsafe fn values_equivalent(init_lhs: *const WasmValue, init_rhs: *const Was
     // 100+ comparisons.
     rt::scoped!(UnorderedMapUsizeUsize, lhs_map = UnorderedMapUsizeUsize::new());
     let check_array = {
-        let cmp = &raw mut cmp;
-        let lhs_map = &raw mut lhs_map;
+        let cmp = cmp.p();
+        let lhs_map = lhs_map.p();
         move |lhs: Tagged<WasmArray>, rhs: Tagged<WasmArray>| -> bool {
-            let pair { first: iter, second: inserted } = UnorderedMapUsizeUsize::insert_move(
-                lhs_map,
-                &mut pair::with_u1(lhs.base.base.ptr(), rhs.base.base.ptr()),
-            );
+            let pair { first: iter, second: inserted } =
+                lhs_map.insert_move(Ptr::to(&mut pair::with_u1(lhs.base.base.ptr(), rhs.base.base.ptr())));
             if !inserted {
-                return (*iter.arrow()).second == rhs.base.base.ptr();
+                return iter.second == rhs.base.base.ptr();
             }
-            if !WasmTypeInfo::type_(
-                Map::wasm_type_info(HeapObject::map(lhs.arrow() as *const HeapObject).arrow()).arrow(),
-            )
-            .eq(WasmTypeInfo::type_(
-                Map::wasm_type_info(HeapObject::map(rhs.arrow() as *const HeapObject).arrow()).arrow(),
-            )) {
+            if !lhs.map().wasm_type_info().type_().eq(rhs.map().wasm_type_info().type_()) {
                 return false;
             }
-            if WasmArray::length(lhs.arrow()) != WasmArray::length(rhs.arrow()) {
+            if lhs.length() != rhs.length() {
                 return false;
             }
-            VectorWasmValuePair::reserve(
-                cmp,
-                VectorWasmValuePair::size(cmp).wrapping_add(WasmArray::length(lhs.arrow()) as usize),
-            );
+            cmp.reserve(cmp.size().wrapping_add(lhs.length() as usize));
             let mut i: u32 = 0;
-            while i < WasmArray::length(lhs.arrow()) {
-                VectorWasmValuePair::emplace_back_with_2_args::<WasmValue, WasmValue, *mut WasmValue, *mut WasmValue>(
-                    cmp,
-                    &mut WasmArray::get_element(lhs.arrow(), i),
-                    &mut WasmArray::get_element(rhs.arrow(), i),
+            while i < lhs.length() {
+                cmp.emplace_back_with_2_args::<WasmValue, WasmValue, Ptr<WasmValue>, Ptr<WasmValue>>(
+                    Ptr::to(&mut lhs.get_element(i)),
+                    Ptr::to(&mut rhs.get_element(i)),
                 );
                 i += 1;
             }
             true
         }
     };
-    let check_struct = ValuesEquivalentClosure { cmp: &raw mut cmp, lhs_map: &raw mut lhs_map };
-    while !VectorWasmValuePair::empty(&raw const cmp) {
-        let pair { first: lhs, second: rhs } = *VectorWasmValuePair::back_mut(&raw mut cmp);
-        VectorWasmValuePair::pop_back(&raw mut cmp);
-        if !WasmValue::type_(&raw const lhs).eq(WasmValue::type_(&raw const rhs)) {
+    let check_struct = ValuesEquivalentClosure { cmp: cmp.p(), lhs_map: lhs_map.p() };
+    while !cmp.empty() {
+        let pair { first: lhs, second: rhs } = *cmp.back_mut();
+        cmp.pop_back();
+        if !lhs.type_().eq(rhs.type_()) {
             return false;
         }
         // top, bottom, void can't get here.
-        rt::check!(!WasmValue::type_(&raw const lhs).base.is_sentinel(), v8_fatal, c"!lhs.type().is_sentinel()");
-        if WasmValue::type_(&raw const lhs).base.is_numeric() {
-            if !WasmValue::eq(&raw const lhs, &raw const rhs) {
+        rt::check!(!lhs.type_().is_sentinel(), v8_fatal, c"!lhs.type().is_sentinel()");
+        if lhs.type_().is_numeric() {
+            if !lhs.eq(rhs.p()) {
                 return false;
             }
             continue;
         }
-        check!(WasmValue::type_(&raw const lhs).base.is_ref(), c"lhs.type().is_ref()");
-        let lhs_ref = WasmValue::to_ref(&raw const lhs).deref_object();
-        let rhs_ref = WasmValue::to_ref(&raw const rhs).deref_object();
+        check!(lhs.type_().is_ref(), c"lhs.type().is_ref()");
+        let lhs_ref = lhs.to_ref().deref_object();
+        let rhs_ref = rhs.to_ref().deref_object();
         // Nulls and Smis can be compared by pointer equality.
         if is_null_object(lhs_ref) || is_wasm_null(lhs_ref) || is_smi_object(lhs_ref) {
-            if rhs_ref.base.ne(lhs_ref.base) {
+            if rhs_ref.ne(lhs_ref.base) {
                 return false;
             }
         } else if is_wasm_func_ref(lhs_ref) {
             if !is_wasm_func_ref(rhs_ref) {
                 return false;
             }
-            if WasmInternalFunction::function_index(
-                WasmFuncRef::internal(
-                    cast::<WasmFuncRef, Object, _, Tagged<WasmFuncRef>>(lhs_ref).arrow(),
-                    IsolateForSandbox::new(isolate),
-                )
-                .arrow(),
-            ) != WasmInternalFunction::function_index(
-                WasmFuncRef::internal(
-                    cast::<WasmFuncRef, Object, _, Tagged<WasmFuncRef>>(rhs_ref).arrow(),
-                    IsolateForSandbox::new(isolate),
-                )
-                .arrow(),
-            ) {
+            if cast::<WasmFuncRef, Object, _, Tagged<WasmFuncRef>>(lhs_ref)
+                .internal(IsolateForSandbox::from_isolate(isolate))
+                .function_index()
+                != cast::<WasmFuncRef, Object, _, Tagged<WasmFuncRef>>(rhs_ref)
+                    .internal(IsolateForSandbox::from_isolate(isolate))
+                    .function_index()
+            {
                 return false;
             }
         } else if is_wasm_struct(lhs_ref) {
             if !is_wasm_struct(rhs_ref) {
                 return false;
             }
-            if !ValuesEquivalentClosure::call(
-                &raw const check_struct,
-                cast::<WasmStruct, Object, _, Tagged<WasmStruct>>(lhs_ref),
-                cast::<WasmStruct, Object, _, Tagged<WasmStruct>>(rhs_ref),
-            ) {
+            if !check_struct
+                .call_wasm_struct(cast::<WasmStruct, Object, _, _>(lhs_ref), cast::<WasmStruct, Object, _, _>(rhs_ref))
+            {
                 return false;
             }
         } else if is_wasm_custom_map(lhs_ref) {
             if !is_wasm_custom_map(rhs_ref) {
                 return false;
             }
-            if !ValuesEquivalentClosure::call(
-                &raw const check_struct,
-                cast::<WasmCustomMap, Object, _, Tagged<WasmCustomMap>>(lhs_ref),
-                cast::<WasmCustomMap, Object, _, Tagged<WasmCustomMap>>(rhs_ref),
+            if !check_struct.call_wasm_custom_map(
+                cast::<WasmCustomMap, Object, _, _>(lhs_ref),
+                cast::<WasmCustomMap, Object, _, _>(rhs_ref),
             ) {
                 return false;
             }
@@ -355,33 +334,24 @@ pub unsafe fn values_equivalent(init_lhs: *const WasmValue, init_rhs: *const Was
             if !is_string(rhs_ref) {
                 return false;
             }
-            if !String::equals(
-                cast::<String, Object, _, Tagged<String>>(lhs_ref).arrow(),
-                cast::<String, Object, _, _>(rhs_ref),
-            ) {
+            if !cast::<String, Object, _, Tagged<String>>(lhs_ref).equals(cast::<String, Object, _, _>(rhs_ref)) {
                 return false;
             }
         } else {
             {
-                rt::temp!(t_2, StdoutStream);
-                StdoutStream::construct(t_2.p());
-                shl(
-                    shl_3::<_, *const Brief>(
-                        shl::<StdoutStream, _>(
-                            t_2.live(),
-                            rt::literal(b"Equivalence checking not implemented for: \0"),
-                        ),
-                        &Brief::new(lhs_ref.base),
+                rt::object!(t_2 = StdoutStream::construct());
+                shl::<_, 2>(
+                    shl_3::<_, Ptr<Brief>>(
+                        shl::<_, 43>(t_2, Ptr::new(rt::literal(b"Equivalence checking not implemented for: \0"))),
+                        Ptr::to(&mut Brief::new(lhs_ref.base)),
                     ),
-                    rt::literal(b"\n\0"),
+                    Ptr::new(rt::literal(b"\n\0")),
                 );
             }
             fatal!(
                 c"Equivalence checking for instance type %d is not implemented (find printed object in output above)\n"
-                    .as_ptr(),
-                Map::instance_type(
-                    HeapObject::map(cast::<HeapObject, Object, _, TaggedHeapObject>(lhs_ref).arrow()).arrow()
-                ) as i32
+                    .p(),
+                cast::<HeapObject, Object, _, TaggedHeapObject>(lhs_ref).map().instance_type() as i32
             );
         }
     }
@@ -391,128 +361,119 @@ pub unsafe fn values_equivalent(init_lhs: *const WasmValue, init_rhs: *const Was
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValuesEquivalentClosure {
-    pub cmp: *mut VectorWasmValuePair,
-    pub lhs_map: *mut UnorderedMapUsizeUsize,
+    pub cmp: Ptr<VectorWasmValuePair>,
+    pub lhs_map: Ptr<UnorderedMapUsizeUsize>,
 }
 
 impl ValuesEquivalentClosure {
     #[inline]
-    pub unsafe fn call<Struct: Copy>(this: *const Self, lhs: Tagged<Struct>, rhs: Tagged<Struct>) -> bool
-    where
-        Struct: GetFieldValue,
-    {
-        let pair { first: iter, second: inserted } = UnorderedMapUsizeUsize::insert_move(
-            (*this).lhs_map,
-            &mut pair::with_u1(lhs.base.base.ptr(), rhs.base.base.ptr()),
-        );
+    pub unsafe fn call_wasm_custom_map(&self, lhs: Tagged<WasmCustomMap>, rhs: Tagged<WasmCustomMap>) -> bool {
+        let pair { first: iter, second: inserted } =
+            self.lhs_map.insert_move(Ptr::to(&mut pair::with_u1(lhs.base.base.ptr(), rhs.base.base.ptr())));
         if !inserted {
-            return (*iter.arrow()).second == rhs.base.base.ptr();
+            return iter.second == rhs.base.base.ptr();
         }
-        if !WasmTypeInfo::type_(Map::wasm_type_info(HeapObject::map(lhs.arrow() as *const HeapObject).arrow()).arrow())
-            .eq(WasmTypeInfo::type_(
-                Map::wasm_type_info(HeapObject::map(rhs.arrow() as *const HeapObject).arrow()).arrow(),
-            ))
-        {
+        if !lhs.map().wasm_type_info().type_().eq(rhs.map().wasm_type_info().type_()) {
             return false;
         }
-        let type_ = TypeCanonicalizer::lookup_struct(
-            get_type_canonicalizer(),
-            WasmTypeInfo::type_index(
-                Map::wasm_type_info(HeapObject::map(lhs.arrow() as *const HeapObject).arrow()).arrow(),
-            ),
-        );
-        let field_count = StructTypeBase::field_count(type_ as *const StructTypeBase);
+        let type_ = get_type_canonicalizer().lookup_struct(lhs.map().wasm_type_info().type_index());
+        let field_count = type_.field_count();
         for i in 0..field_count {
-            VectorWasmValuePair::emplace_back_with_2_args::<WasmValue, WasmValue, *mut WasmValue, *mut WasmValue>(
-                (*this).cmp,
-                &mut <Struct as GetFieldValue>::get_field_value(lhs.arrow(), i),
-                &mut <Struct as GetFieldValue>::get_field_value(rhs.arrow(), i),
+            self.cmp.emplace_back_with_2_args::<WasmValue, WasmValue, Ptr<WasmValue>, Ptr<WasmValue>>(
+                Ptr::to(&mut lhs.get_field_value(i)),
+                Ptr::to(&mut rhs.get_field_value(i)),
+            );
+        }
+        true
+    }
+
+    #[inline]
+    pub unsafe fn call_wasm_struct(&self, lhs: Tagged<WasmStruct>, rhs: Tagged<WasmStruct>) -> bool {
+        let pair { first: iter, second: inserted } =
+            self.lhs_map.insert_move(Ptr::to(&mut pair::with_u1(lhs.base.base.ptr(), rhs.base.base.ptr())));
+        if !inserted {
+            return iter.second == rhs.base.base.ptr();
+        }
+        if !lhs.map().wasm_type_info().type_().eq(rhs.map().wasm_type_info().type_()) {
+            return false;
+        }
+        let type_ = get_type_canonicalizer().lookup_struct(lhs.map().wasm_type_info().type_index());
+        let field_count = type_.field_count();
+        for i in 0..field_count {
+            self.cmp.emplace_back_with_2_args::<WasmValue, WasmValue, Ptr<WasmValue>, Ptr<WasmValue>>(
+                Ptr::to(&mut lhs.get_field_value(i)),
+                Ptr::to(&mut rhs.get_field_value(i)),
             );
         }
         true
     }
 }
 
-pub unsafe fn print_value(os: *mut ostream, value: *const WasmValue) {
+pub unsafe fn print_value(os: Ptr<ostream>, value: Ptr<WasmValue>) {
     rt::scoped!(
         VectorWasmValueVariant,
-        print_stack = VectorWasmValueVariant::from_initializer_list(InitializerListWasmValue::of(&[variant_2::<
-            __traits<WasmValue, PrintSymbol>,
+        print_stack = VectorWasmValueVariant::from_initializer_list(InitializerListWasmValue::of(&[variant_3::<
+            __traits_2<WasmValue, PrintSymbol>,
             UnionWasmValuePrintSymbol,
         >::from_wasm_value(
             value
         )]))
     );
     rt::scoped!(UnorderedSetUsize, seen_objects = UnorderedSetUsize::new());
-    while !VectorWasmValueVariant::empty(&raw const print_stack) {
-        let mut task = *VectorWasmValueVariant::back_mut(&raw mut print_stack);
-        VectorWasmValueVariant::pop_back(&raw mut print_stack);
-        let symbol = get_if_print_symbol(&raw mut task);
+    while !print_stack.empty() {
+        let mut task = *print_stack.back_mut();
+        print_stack.pop_back();
+        let symbol = get_if_mut_2::<PrintSymbol, WasmValue, _, _, _, Ptr<ImplPrintSymbol>>(task.p());
         if !symbol.is_null() {
             match *symbol {
                 PrintSymbol::StructClose => {
-                    print_str(os, c"}".as_ptr());
+                    print_str(os, c"}".p());
                 }
                 PrintSymbol::ArrayClose => {
-                    print_str(os, c"]".as_ptr());
+                    print_str(os, c"]".p());
                 }
                 PrintSymbol::Comma => {
-                    print_str(os, c", ".as_ptr());
+                    print_str(os, c", ".p());
                 }
             }
         } else {
-            let current_val = *get_mut_wasm_value(&raw mut task);
-            if WasmValue::type_(&raw const current_val).base.is_numeric() {
-                {
-                    rt::temp!(t, string);
-                    WasmValue::to_string(t.p(), &raw const current_val);
-                    print_string(os, t.live());
-                }
-            } else if WasmValue::type_(&raw const current_val).base.is_ref() {
-                let ref_ = WasmValue::to_ref(&raw const current_val).deref_object();
+            let current_val = *get_mut_wasm_value_2::<WasmValue, _, 0>(task.p());
+            if current_val.type_().is_numeric() {
+                rt::object!(string, t = current_val.to_string());
+                print_string(os, t);
+            } else if current_val.type_().is_ref() {
+                let ref_ = current_val.to_ref().deref_object();
                 if is_null_object(ref_) || is_wasm_null(ref_) {
-                    print_str(os, c"null".as_ptr());
+                    print_str(os, c"null".p());
                     continue;
                 }
                 if is_smi_object(ref_) || is_wasm_func_ref(ref_) {
                     {
-                        rt::temp!(t, string);
-                        print_str(
-                            print_string(print_str(os, c"<".as_ptr()), {
-                                WasmValue::to_string(t.p(), &raw const current_val);
-                                t.live()
-                            }),
-                            c">".as_ptr(),
-                        );
+                        let a = print_str(os, c"<".p());
+                        rt::object!(string, t = current_val.to_string());
+                        print_str(print_string(a, t), c">".p());
                     }
                     continue;
                 }
-                if UnorderedSetUsize::count_2(&raw const seen_objects, &ref_.base.ptr()) != 0 {
-                    print_str(os, c"<repeat>".as_ptr());
+                if seen_objects.count(Ptr::to(&mut ref_.ptr())) != 0 {
+                    print_str(os, c"<repeat>".p());
                     continue;
                 }
-                UnorderedSetUsize::insert_move(&raw mut seen_objects, &mut ref_.base.ptr());
-                let print_struct = PrintValueClosure { print_stack: &raw mut print_stack, os };
+                seen_objects.insert(Ptr::to(&mut ref_.ptr()));
+                let print_struct = PrintValueClosure { print_stack: print_stack.p(), os };
                 if is_wasm_struct(ref_) {
-                    PrintValueClosure::call(
-                        &raw const print_struct,
-                        cast::<WasmStruct, Object, _, Tagged<WasmStruct>>(ref_),
-                    );
+                    print_struct.call_wasm_struct(cast::<WasmStruct, Object, _, _>(ref_));
                 } else if is_wasm_custom_map(ref_) {
-                    PrintValueClosure::call(
-                        &raw const print_struct,
-                        cast::<WasmCustomMap, Object, _, Tagged<WasmCustomMap>>(ref_),
-                    );
+                    print_struct.call_wasm_custom_map(cast::<WasmCustomMap, Object, _, _>(ref_));
                 } else if is_wasm_array(ref_) {
                     let array_ref = cast::<WasmArray, Object, _, Tagged<WasmArray>>(ref_);
-                    let len = WasmArray::length(array_ref.arrow());
-                    VectorWasmValueVariant::push_back_move_3(
-                        &raw mut print_stack,
-                        &mut variant_2::<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>::new::<
-                            _,
-                            PrintSymbol,
-                        >(PrintSymbol::ArrayClose),
-                    );
+                    let len = array_ref.length();
+                    print_stack.push_back(Ptr::to(&mut variant_3::<
+                        __traits_2<WasmValue, PrintSymbol>,
+                        UnionWasmValuePrintSymbol,
+                    >::new::<_, PrintSymbol>(
+                        PrintSymbol::ArrayClose
+                    )));
                     let mut i = len;
                     while {
                         let v = i;
@@ -520,32 +481,29 @@ pub unsafe fn print_value(os: *mut ostream, value: *const WasmValue) {
                         v
                     } > 0
                     {
-                        VectorWasmValueVariant::push_back_move_3(&raw mut print_stack, &mut variant_2::<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>::from_wasm_value_move(&mut WasmArray::get_element(array_ref.arrow(), i)));
+                        print_stack.push_back(Ptr::to(&mut variant_3::<
+                            __traits_2<WasmValue, PrintSymbol>,
+                            UnionWasmValuePrintSymbol,
+                        >::from_wasm_value(Ptr::to(
+                            &mut array_ref.get_element(i),
+                        ))));
                         if i > 0 {
-                            VectorWasmValueVariant::push_back_move_3(
-                                &raw mut print_stack,
-                                &mut variant_2::<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>::new::<
-                                    _,
-                                    PrintSymbol,
-                                >(PrintSymbol::Comma),
-                            );
+                            print_stack.push_back(Ptr::to(&mut variant_3::<
+                                __traits_2<WasmValue, PrintSymbol>,
+                                UnionWasmValuePrintSymbol,
+                            >::new::<_, PrintSymbol>(
+                                PrintSymbol::Comma
+                            )));
                         }
                     }
                     print_i8(os, b'[' as i8);
                 } else {
-                    {
-                        rt::temp!(t, string);
-                        print_str(
-                            print_string(print_str(os, c"<".as_ptr()), {
-                                WasmValue::to_string(t.p(), &raw const current_val);
-                                t.live()
-                            }),
-                            c">".as_ptr(),
-                        );
-                    }
+                    let a = print_str(os, c"<".p());
+                    rt::object!(string, t = current_val.to_string());
+                    print_str(print_string(a, t), c">".p());
                 }
             } else {
-                print_str(os, c"?".as_ptr());
+                print_str(os, c"?".p());
             }
         }
     }
@@ -562,29 +520,19 @@ pub enum PrintSymbol {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrintValueClosure {
-    pub print_stack: *mut VectorWasmValueVariant,
-    pub os: *mut ostream,
+    pub print_stack: Ptr<VectorWasmValueVariant>,
+    pub os: Ptr<ostream>,
 }
 
 impl PrintValueClosure {
     #[inline]
-    pub unsafe fn call<Struct: Copy>(this: *const Self, ref_: Tagged<Struct>)
-    where
-        Struct: GetFieldValue,
-    {
-        let type_ = TypeCanonicalizer::lookup_struct(
-            get_type_canonicalizer(),
-            WasmTypeInfo::type_index(
-                Map::wasm_type_info(HeapObject::map(ref_.arrow() as *const HeapObject).arrow()).arrow(),
-            ),
-        );
-        let count = StructTypeBase::field_count(type_ as *const StructTypeBase);
-        VectorWasmValueVariant::push_back_move_3(
-            (*this).print_stack,
-            &mut variant_2::<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>::new::<_, PrintSymbol>(
-                PrintSymbol::StructClose,
-            ),
-        );
+    pub unsafe fn call_wasm_custom_map(&self, ref_: Tagged<WasmCustomMap>) {
+        let type_ = get_type_canonicalizer().lookup_struct(ref_.map().wasm_type_info().type_index());
+        let count = type_.field_count();
+        self.print_stack.push_back(Ptr::to(&mut variant_3::<
+            __traits_2<WasmValue, PrintSymbol>,
+            UnionWasmValuePrintSymbol,
+        >::new::<_, PrintSymbol>(PrintSymbol::StructClose)));
         let mut i = count;
         while {
             let v = i;
@@ -592,72 +540,87 @@ impl PrintValueClosure {
             v
         } > 0
         {
-            VectorWasmValueVariant::push_back_move_3(
-                (*this).print_stack,
-                &mut variant_2::<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>::from_wasm_value_move(
-                    &mut <Struct as GetFieldValue>::get_field_value(ref_.arrow(), i),
-                ),
-            );
+            self.print_stack.push_back(Ptr::to(&mut variant_3::<
+                __traits_2<WasmValue, PrintSymbol>,
+                UnionWasmValuePrintSymbol,
+            >::from_wasm_value(Ptr::to(
+                &mut ref_.get_field_value(i),
+            ))));
             if i > 0 {
-                VectorWasmValueVariant::push_back_move_3(
-                    (*this).print_stack,
-                    &mut variant_2::<__traits<WasmValue, PrintSymbol>, UnionWasmValuePrintSymbol>::new::<_, PrintSymbol>(
-                        PrintSymbol::Comma,
-                    ),
-                );
+                self.print_stack.push_back(Ptr::to(&mut variant_3::<
+                    __traits_2<WasmValue, PrintSymbol>,
+                    UnionWasmValuePrintSymbol,
+                >::new::<_, PrintSymbol>(PrintSymbol::Comma)));
             }
         }
-        print_i8((*this).os, b'{' as i8);
+        print_i8(self.os, b'{' as i8);
+    }
+
+    #[inline]
+    pub unsafe fn call_wasm_struct(&self, ref_: Tagged<WasmStruct>) {
+        let type_ = get_type_canonicalizer().lookup_struct(ref_.map().wasm_type_info().type_index());
+        let count = type_.field_count();
+        self.print_stack.push_back(Ptr::to(&mut variant_3::<
+            __traits_2<WasmValue, PrintSymbol>,
+            UnionWasmValuePrintSymbol,
+        >::new::<_, PrintSymbol>(PrintSymbol::StructClose)));
+        let mut i = count;
+        while {
+            let v = i;
+            i = v.wrapping_sub(1);
+            v
+        } > 0
+        {
+            self.print_stack.push_back(Ptr::to(&mut variant_3::<
+                __traits_2<WasmValue, PrintSymbol>,
+                UnionWasmValuePrintSymbol,
+            >::from_wasm_value(Ptr::to(
+                &mut ref_.get_field_value(i),
+            ))));
+            if i > 0 {
+                self.print_stack.push_back(Ptr::to(&mut variant_3::<
+                    __traits_2<WasmValue, PrintSymbol>,
+                    UnionWasmValuePrintSymbol,
+                >::new::<_, PrintSymbol>(PrintSymbol::Comma)));
+            }
+        }
+        print_i8(self.os, b'{' as i8);
     }
 }
 
-pub trait Eq: Sized {
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool;
-}
-
-pub unsafe fn compare_and_print_traces<TraceEntry: Copy>(
-    trace: *const vector<TraceEntry, allocator<TraceEntry>>,
-    ref_trace: *const vector<TraceEntry, allocator<TraceEntry>>,
-    native_module: *mut NativeModule,
-    outs: *mut ostream,
-    print_entry: Option<unsafe fn(*const TraceEntry, *mut NativeModule, *mut ostream)>,
-) where
-    TraceEntry: Eq,
-{
-    check_eq_3!(vector::size(trace), vector::size(ref_trace), c"trace.size() == ref_trace.size()");
+pub unsafe fn compare_and_print_traces_global_trace_entry(
+    trace: Ptr<GlobalTrace>,
+    ref_trace: Ptr<GlobalTrace>,
+    native_module: Ptr<NativeModule>,
+    outs: Ptr<ostream>,
+    print_entry: Option<unsafe fn(*const GlobalTraceEntry, *mut NativeModule, *mut ostream)>,
+) {
+    check_eq!(trace.size(), ref_trace.size(), c"trace.size() == ref_trace.size()");
     // If the trace is small enough, just print everything.
-    if vector::size(trace) <= MAX_TRACES_TO_PRINT {
+    if trace.size() <= MAX_TRACES_TO_PRINT {
         let mut mismatches: u32 = 0;
         let mut i: usize = 0;
-        while i < vector::size(trace) {
-            if !<TraceEntry as Eq>::eq(vector::index(trace, i), vector::index(ref_trace, i)) {
-                print_str(ostream::shl_usize(print_str(outs, c"Mismatch at line ".as_ptr()), i + 1), c"\n".as_ptr());
-                print_str(outs, c"  Reference: ".as_ptr());
-                rt::known(print_entry)(vector::index(ref_trace, i), native_module, outs);
-                print_str(outs, c"\n  Actual:    ".as_ptr());
-                rt::known(print_entry)(vector::index(trace, i), native_module, outs);
+        while i < trace.size() {
+            if !(*trace.index(i)).eq(ref_trace.index(i)) {
+                print_str(print_str(outs, c"Mismatch at line ".p()).shl_usize(i + 1), c"\n".p());
+                print_str(outs, c"  Reference: ".p());
+                rt::known(print_entry)(ref_trace.index(i).raw(), native_module.raw(), outs.raw());
+                print_str(outs, c"\n  Actual:    ".p());
+                rt::known(print_entry)(trace.index(i).raw(), native_module.raw(), outs.raw());
                 mismatches = mismatches.wrapping_add(1);
             } else {
-                rt::known(print_entry)(vector::index(trace, i), native_module, outs);
+                rt::known(print_entry)(trace.index(i).raw(), native_module.raw(), outs.raw());
             }
-            print_str(outs, c"\n".as_ptr());
+            print_str(outs, c"\n".p());
             i += 1;
         }
         if mismatches == 0 {
-            print_str(
-                ostream::shl_usize(print_str(outs, c"Traces are identical (".as_ptr()), vector::size(trace)),
-                c" entries).\n".as_ptr(),
-            );
+            print_str(print_str(outs, c"Traces are identical (".p()).shl_usize(trace.size()), c" entries).\n".p());
         } else {
             print_str(
-                ostream::shl_usize(
-                    print_str(
-                        ostream::shl_u32(print_str(outs, c"Found ".as_ptr()), mismatches),
-                        c" mismatches in ".as_ptr(),
-                    ),
-                    vector::size(trace),
-                ),
-                c" entries.\n".as_ptr(),
+                print_str(print_str(outs, c"Found ".p()).shl_u32(mismatches), c" mismatches in ".p())
+                    .shl_usize(trace.size()),
+                c" entries.\n".p(),
             );
         }
         return;
@@ -665,104 +628,212 @@ pub unsafe fn compare_and_print_traces<TraceEntry: Copy>(
     // Get the indices of each mismatch.
     rt::scoped!(vector<usize, allocator<usize>>, mismatch_indices = vector::<usize, allocator<usize>>::new());
     let mut i: usize = 0;
-    while i < vector::size(trace) {
-        if !<TraceEntry as Eq>::eq(vector::index(trace, i), vector::index(ref_trace, i)) {
-            vector::<usize, allocator<usize>>::push_back_copy_usize_2(&raw mut mismatch_indices, i);
+    while i < trace.size() {
+        if !(*trace.index(i)).eq(ref_trace.index(i)) {
+            mismatch_indices.push_back_copy_usize_2(i);
         }
         i = i.wrapping_add(1);
     }
     // If there are no mismatches, print the start and end of the trace.
-    if vector::empty(&raw const mismatch_indices) {
+    if mismatch_indices.empty() {
         let half: usize = 50 / 2;
         for i in 0..half {
-            rt::known(print_entry)(vector::index(trace, i), native_module, outs);
-            print_str(outs, c"\n".as_ptr());
+            rt::known(print_entry)(trace.index(i).raw(), native_module.raw(), outs.raw());
+            print_str(outs, c"\n".p());
         }
-        print_str(outs, c"[...]\n".as_ptr());
-        let mut i = vector::size(trace).wrapping_sub(half);
-        while i < vector::size(trace) {
-            rt::known(print_entry)(vector::index(trace, i), native_module, outs);
-            print_str(outs, c"\n".as_ptr());
+        print_str(outs, c"[...]\n".p());
+        let mut i = trace.size().wrapping_sub(half);
+        while i < trace.size() {
+            rt::known(print_entry)(trace.index(i).raw(), native_module.raw(), outs.raw());
+            print_str(outs, c"\n".p());
             i += 1;
         }
-        print_str(
-            ostream::shl_usize(print_str(outs, c"Traces are identical (".as_ptr()), vector::size(trace)),
-            c" entries).\n".as_ptr(),
-        );
+        print_str(print_str(outs, c"Traces are identical (".p()).shl_usize(trace.size()), c" entries).\n".p());
         return;
     }
     // If there are mismatches, print the first mismatch with context and then the
     // rest of the mismatches.
     print_str(
-        ostream::shl_usize(
-            print_str(
-                ostream::shl_usize(print_str(outs, c"Found ".as_ptr()), vector::size(&raw const mismatch_indices)),
-                c" mismatches in ".as_ptr(),
-            ),
-            vector::size(trace),
-        ),
-        c" entries.\n".as_ptr(),
+        print_str(print_str(outs, c"Found ".p()).shl_usize(mismatch_indices.size()), c" mismatches in ".p())
+            .shl_usize(trace.size()),
+        c" entries.\n".p(),
     );
-    let first_mismatch_idx = *vector::index_mut(&raw mut mismatch_indices, 0);
+    let first_mismatch_idx = *mismatch_indices.index_mut(0);
     print_str(
-        ostream::shl_usize(
-            print_str(outs, c"\nContext around the first mismatch at line ".as_ptr()),
-            first_mismatch_idx.wrapping_add(1),
-        ),
-        c":\n".as_ptr(),
+        print_str(outs, c"\nContext around the first mismatch at line ".p())
+            .shl_usize(first_mismatch_idx.wrapping_add(1)),
+        c":\n".p(),
     );
     let start_context: usize = if first_mismatch_idx > FIRST_MISMATCH_CONTEXT_SIZE {
         first_mismatch_idx - FIRST_MISMATCH_CONTEXT_SIZE
     } else {
         0
     };
-    let end_context =
-        vector::size(trace).min(first_mismatch_idx.wrapping_add(FIRST_MISMATCH_CONTEXT_SIZE).wrapping_add(1));
+    let end_context = trace.size().min(first_mismatch_idx.wrapping_add(FIRST_MISMATCH_CONTEXT_SIZE).wrapping_add(1));
     for i in start_context..end_context {
-        if !<TraceEntry as Eq>::eq(vector::index(trace, i), vector::index(ref_trace, i)) {
-            print_str(ostream::shl_usize(print_str(outs, c"Mismatch at line ".as_ptr()), i + 1), c"\n".as_ptr());
-            print_str(outs, c"  Reference: ".as_ptr());
-            rt::known(print_entry)(vector::index(ref_trace, i), native_module, outs);
-            print_str(outs, c"\n  Actual:    ".as_ptr());
-            rt::known(print_entry)(vector::index(trace, i), native_module, outs);
-            print_str(outs, c"\n".as_ptr());
+        if !(*trace.index(i)).eq(ref_trace.index(i)) {
+            print_str(print_str(outs, c"Mismatch at line ".p()).shl_usize(i + 1), c"\n".p());
+            print_str(outs, c"  Reference: ".p());
+            rt::known(print_entry)(ref_trace.index(i).raw(), native_module.raw(), outs.raw());
+            print_str(outs, c"\n  Actual:    ".p());
+            rt::known(print_entry)(trace.index(i).raw(), native_module.raw(), outs.raw());
+            print_str(outs, c"\n".p());
         } else {
-            print_str(ostream::shl_usize(print_str(outs, c"Match    at line ".as_ptr()), i + 1), c": ".as_ptr());
-            rt::known(print_entry)(vector::index(trace, i), native_module, outs);
-            print_str(outs, c"\n".as_ptr());
+            print_str(print_str(outs, c"Match    at line ".p()).shl_usize(i + 1), c": ".p());
+            rt::known(print_entry)(trace.index(i).raw(), native_module.raw(), outs.raw());
+            print_str(outs, c"\n".p());
         }
     }
     // Print the rest of mismatches.
     let last_printed_idx_in_context = end_context.wrapping_sub(1);
-    let mismatches_to_print = vector::size(&raw const mismatch_indices).min(MAX_TRACES_TO_PRINT);
+    let mismatches_to_print = mismatch_indices.size().min(MAX_TRACES_TO_PRINT);
     for i in 1..mismatches_to_print {
-        let current_mismatch_idx = *vector::index_mut(&raw mut mismatch_indices, i);
+        let current_mismatch_idx = *mismatch_indices.index_mut(i);
         // Skip if this mismatch was already shown in the initial context.
         if current_mismatch_idx <= last_printed_idx_in_context {
             continue;
         }
         // If there's a gap between this mismatch and the previous one, print
         // "[...]".
-        if current_mismatch_idx > (*vector::index_mut(&raw mut mismatch_indices, i - 1)).wrapping_add(1) {
-            print_str(outs, c"[...]\n".as_ptr());
+        if current_mismatch_idx > (*mismatch_indices.index_mut(i - 1)).wrapping_add(1) {
+            print_str(outs, c"[...]\n".p());
         }
-        print_str(
-            ostream::shl_usize(print_str(outs, c"Mismatch at line ".as_ptr()), current_mismatch_idx.wrapping_add(1)),
-            c"\n".as_ptr(),
-        );
-        print_str(outs, c"  Reference: ".as_ptr());
-        rt::known(print_entry)(vector::index(ref_trace, current_mismatch_idx), native_module, outs);
-        print_str(outs, c"\n  Actual:    ".as_ptr());
-        rt::known(print_entry)(vector::index(trace, current_mismatch_idx), native_module, outs);
-        print_str(outs, c"\n".as_ptr());
+        print_str(print_str(outs, c"Mismatch at line ".p()).shl_usize(current_mismatch_idx.wrapping_add(1)), c"\n".p());
+        print_str(outs, c"  Reference: ".p());
+        rt::known(print_entry)(ref_trace.index(current_mismatch_idx).raw(), native_module.raw(), outs.raw());
+        print_str(outs, c"\n  Actual:    ".p());
+        rt::known(print_entry)(trace.index(current_mismatch_idx).raw(), native_module.raw(), outs.raw());
+        print_str(outs, c"\n".p());
     }
-    if vector::size(&raw const mismatch_indices) > MAX_TRACES_TO_PRINT {
+    if mismatch_indices.size() > MAX_TRACES_TO_PRINT {
         print_str(
-            ostream::shl_usize(
-                print_str(outs, c"[... ".as_ptr()),
-                vector::size(&raw const mismatch_indices).wrapping_sub(MAX_TRACES_TO_PRINT),
-            ),
-            c" more mismatches not shown]\n".as_ptr(),
+            print_str(outs, c"[... ".p()).shl_usize(mismatch_indices.size().wrapping_sub(MAX_TRACES_TO_PRINT)),
+            c" more mismatches not shown]\n".p(),
+        );
+    }
+}
+
+pub unsafe fn compare_and_print_traces_memory_trace_entry(
+    trace: Ptr<MemoryTrace>,
+    ref_trace: Ptr<MemoryTrace>,
+    native_module: Ptr<NativeModule>,
+    outs: Ptr<ostream>,
+    print_entry: Option<unsafe fn(*const MemoryTraceEntry, *mut NativeModule, *mut ostream)>,
+) {
+    check_eq!(trace.size(), ref_trace.size(), c"trace.size() == ref_trace.size()");
+    // If the trace is small enough, just print everything.
+    if trace.size() <= MAX_TRACES_TO_PRINT {
+        let mut mismatches: u32 = 0;
+        let mut i: usize = 0;
+        while i < trace.size() {
+            if !(*trace.index(i)).eq(ref_trace.index(i)) {
+                print_str(print_str(outs, c"Mismatch at line ".p()).shl_usize(i + 1), c"\n".p());
+                print_str(outs, c"  Reference: ".p());
+                rt::known(print_entry)(ref_trace.index(i).raw(), native_module.raw(), outs.raw());
+                print_str(outs, c"\n  Actual:    ".p());
+                rt::known(print_entry)(trace.index(i).raw(), native_module.raw(), outs.raw());
+                mismatches = mismatches.wrapping_add(1);
+            } else {
+                rt::known(print_entry)(trace.index(i).raw(), native_module.raw(), outs.raw());
+            }
+            print_str(outs, c"\n".p());
+            i += 1;
+        }
+        if mismatches == 0 {
+            print_str(print_str(outs, c"Traces are identical (".p()).shl_usize(trace.size()), c" entries).\n".p());
+        } else {
+            print_str(
+                print_str(print_str(outs, c"Found ".p()).shl_u32(mismatches), c" mismatches in ".p())
+                    .shl_usize(trace.size()),
+                c" entries.\n".p(),
+            );
+        }
+        return;
+    }
+    // Get the indices of each mismatch.
+    rt::scoped!(vector<usize, allocator<usize>>, mismatch_indices = vector::<usize, allocator<usize>>::new());
+    let mut i: usize = 0;
+    while i < trace.size() {
+        if !(*trace.index(i)).eq(ref_trace.index(i)) {
+            mismatch_indices.push_back_copy_usize_2(i);
+        }
+        i = i.wrapping_add(1);
+    }
+    // If there are no mismatches, print the start and end of the trace.
+    if mismatch_indices.empty() {
+        let half: usize = 50 / 2;
+        for i in 0..half {
+            rt::known(print_entry)(trace.index(i).raw(), native_module.raw(), outs.raw());
+            print_str(outs, c"\n".p());
+        }
+        print_str(outs, c"[...]\n".p());
+        let mut i = trace.size().wrapping_sub(half);
+        while i < trace.size() {
+            rt::known(print_entry)(trace.index(i).raw(), native_module.raw(), outs.raw());
+            print_str(outs, c"\n".p());
+            i += 1;
+        }
+        print_str(print_str(outs, c"Traces are identical (".p()).shl_usize(trace.size()), c" entries).\n".p());
+        return;
+    }
+    // If there are mismatches, print the first mismatch with context and then the
+    // rest of the mismatches.
+    print_str(
+        print_str(print_str(outs, c"Found ".p()).shl_usize(mismatch_indices.size()), c" mismatches in ".p())
+            .shl_usize(trace.size()),
+        c" entries.\n".p(),
+    );
+    let first_mismatch_idx = *mismatch_indices.index_mut(0);
+    print_str(
+        print_str(outs, c"\nContext around the first mismatch at line ".p())
+            .shl_usize(first_mismatch_idx.wrapping_add(1)),
+        c":\n".p(),
+    );
+    let start_context: usize = if first_mismatch_idx > FIRST_MISMATCH_CONTEXT_SIZE {
+        first_mismatch_idx - FIRST_MISMATCH_CONTEXT_SIZE
+    } else {
+        0
+    };
+    let end_context = trace.size().min(first_mismatch_idx.wrapping_add(FIRST_MISMATCH_CONTEXT_SIZE).wrapping_add(1));
+    for i in start_context..end_context {
+        if !(*trace.index(i)).eq(ref_trace.index(i)) {
+            print_str(print_str(outs, c"Mismatch at line ".p()).shl_usize(i + 1), c"\n".p());
+            print_str(outs, c"  Reference: ".p());
+            rt::known(print_entry)(ref_trace.index(i).raw(), native_module.raw(), outs.raw());
+            print_str(outs, c"\n  Actual:    ".p());
+            rt::known(print_entry)(trace.index(i).raw(), native_module.raw(), outs.raw());
+            print_str(outs, c"\n".p());
+        } else {
+            print_str(print_str(outs, c"Match    at line ".p()).shl_usize(i + 1), c": ".p());
+            rt::known(print_entry)(trace.index(i).raw(), native_module.raw(), outs.raw());
+            print_str(outs, c"\n".p());
+        }
+    }
+    // Print the rest of mismatches.
+    let last_printed_idx_in_context = end_context.wrapping_sub(1);
+    let mismatches_to_print = mismatch_indices.size().min(MAX_TRACES_TO_PRINT);
+    for i in 1..mismatches_to_print {
+        let current_mismatch_idx = *mismatch_indices.index_mut(i);
+        // Skip if this mismatch was already shown in the initial context.
+        if current_mismatch_idx <= last_printed_idx_in_context {
+            continue;
+        }
+        // If there's a gap between this mismatch and the previous one, print
+        // "[...]".
+        if current_mismatch_idx > (*mismatch_indices.index_mut(i - 1)).wrapping_add(1) {
+            print_str(outs, c"[...]\n".p());
+        }
+        print_str(print_str(outs, c"Mismatch at line ".p()).shl_usize(current_mismatch_idx.wrapping_add(1)), c"\n".p());
+        print_str(outs, c"  Reference: ".p());
+        rt::known(print_entry)(ref_trace.index(current_mismatch_idx).raw(), native_module.raw(), outs.raw());
+        print_str(outs, c"\n  Actual:    ".p());
+        rt::known(print_entry)(trace.index(current_mismatch_idx).raw(), native_module.raw(), outs.raw());
+        print_str(outs, c"\n".p());
+    }
+    if mismatch_indices.size() > MAX_TRACES_TO_PRINT {
+        print_str(
+            print_str(outs, c"[... ".p()).shl_usize(mismatch_indices.size().wrapping_sub(MAX_TRACES_TO_PRINT)),
+            c" more mismatches not shown]\n".p(),
         );
     }
 }
@@ -772,38 +843,50 @@ pub const MAX_TRACES_TO_PRINT: usize = 50;
 pub const FIRST_MISMATCH_CONTEXT_SIZE: usize = 10;
 
 pub unsafe fn compare_and_print_memory_traces(
-    memory_trace: *mut MemoryTrace,
-    ref_memory_trace: *mut MemoryTrace,
-    native_module: *mut NativeModule,
-    outs: *mut ostream,
+    memory_trace: Ptr<MemoryTrace>,
+    ref_memory_trace: Ptr<MemoryTrace>,
+    native_module: Ptr<NativeModule>,
+    outs: Ptr<ostream>,
 ) {
-    compare_and_print_traces(memory_trace, ref_memory_trace, native_module, outs, Some(print_memory_trace_string));
+    compare_and_print_traces_memory_trace_entry(
+        memory_trace,
+        ref_memory_trace,
+        native_module,
+        outs,
+        Some(print_memory_trace_string_plain),
+    );
 }
 
 pub unsafe fn compare_and_print_global_traces(
-    global_trace: *mut GlobalTrace,
-    ref_global_trace: *mut GlobalTrace,
-    native_module: *mut NativeModule,
-    outs: *mut ostream,
+    global_trace: Ptr<GlobalTrace>,
+    ref_global_trace: Ptr<GlobalTrace>,
+    native_module: Ptr<NativeModule>,
+    outs: Ptr<ostream>,
 ) {
-    compare_and_print_traces(global_trace, ref_global_trace, native_module, outs, Some(print_global_trace_string));
+    compare_and_print_traces_global_trace_entry(
+        global_trace,
+        ref_global_trace,
+        native_module,
+        outs,
+        Some(print_global_trace_string_plain),
+    );
 }
 
-pub unsafe fn compile_time_imports_for_fuzzing(ret: *mut CompileTimeImports) {
-    *ret = CompileTimeImports::new();
+pub unsafe fn compile_time_imports_for_fuzzing(ret: Ptr<CompileTimeImports>) {
+    *ret.m() = CompileTimeImports::new();
     let _result = rt::guard(ret);
-    CompileTimeImports::add(ret, CompileTimeImport::JsString);
-    CompileTimeImports::add(ret, CompileTimeImport::TextDecoder);
-    CompileTimeImports::add(ret, CompileTimeImport::TextEncoder);
+    (*ret).add(CompileTimeImport::JsString);
+    (*ret).add(CompileTimeImport::TextDecoder);
+    (*ret).add(CompileTimeImport::TextEncoder);
     core::mem::forget(_result);
 }
 
 /// Compile a baseline module. We pass a pointer to a max step counter and a
 /// nondeterminsm flag that are updated during execution by Liftoff.
 pub unsafe fn compile_reference_module(
-    isolate: *mut Isolate,
-    wire_bytes: ConstVector<u8>,
-    max_steps: *mut i32,
+    isolate: Ptr<Isolate>,
+    wire_bytes: Vector<u8>,
+    max_steps: Ptr<i32>,
 ) -> MaybeDirectHandle<WasmModuleObject> {
     // Create the native module.
     rt::scoped!(shared_ptr<NativeModule>, native_module = <shared_ptr<NativeModule>>::new());
@@ -812,45 +895,44 @@ pub unsafe fn compile_reference_module(
     let mut detected_features = WasmDetectedFeatures::new();
     rt::object!(
         Result<shared_ptr<WasmModule>>,
-        module_res = decode_wasm_module(enabled_features, wire_bytes, no_verify_functions, &raw mut detected_features)
+        module_res = decode_wasm_module(enabled_features, wire_bytes, no_verify_functions, detected_features.p())
     );
-    check!(Result::ok(module_res), c"module_res.ok()");
-    rt::scoped!(shared_ptr<WasmModule>, module = <shared_ptr<WasmModule>>::new_move(Result::value_move(module_res)));
-    rt::check!(!eq_value(module, ptr::null_mut()), v8_fatal, c"(module) != nullptr");
+    check!(module_res.ok(), c"module_res.ok()");
+    rt::scoped!(shared_ptr<WasmModule>, module = shared_ptr::new_move(module_res.value_move()));
+    rt::check!(!eq_value_ptrrtcvoid(module, Ptr::null()), v8_fatal, c"(module) != nullptr");
     rt::object!(CompileTimeImports, compile_imports = compile_time_imports_for_fuzzing());
     rt::object!(
         WasmError,
         imports_error =
-            validate_and_set_builtin_imports(module.get(), wire_bytes, compile_imports, &raw mut detected_features)
+            validate_and_set_builtin_imports(module.get(), wire_bytes, compile_imports, detected_features.p())
     );
     // The module was compiled before.
-    rt::check!(!WasmError::has_error(imports_error), v8_fatal, c"!imports_error.has_error()");
+    rt::check!(!imports_error.has_error(), v8_fatal, c"!imports_error.has_error()");
     let code_size_estimate = WasmCodeManager::estimate_native_module_code_size(module.get());
     {
         rt::temp!(t, CompileTimeImports);
-        rt::temp!(t_2, shared_ptr<NativeModule>);
-        *t_2.p() = WasmEngine::new_native_module(
-            get_wasm_engine(),
-            isolate,
-            enabled_features,
-            detected_features,
-            {
-                compile_time_imports_for_fuzzing(t.p());
-                t.live()
-            },
-            shared_ptr::<WasmModule, *const WasmModule>::from_shared_ptr_copy(module),
-            code_size_estimate,
+        rt::scoped!(
+            shared_ptr<NativeModule>,
+            t_2 = get_wasm_engine().new_native_module(
+                isolate,
+                enabled_features,
+                detected_features,
+                {
+                    compile_time_imports_for_fuzzing(t.p());
+                    t.live()
+                },
+                shared_ptr::from_shared_ptr_copy_2(module),
+                code_size_estimate
+            )
         );
-        shared_ptr::assign_move(&raw mut native_module, t_2.live());
+        native_module.assign_move(t_2.p());
     }
     {
         rt::temp!(t, UniqueArray<u8>);
-        rt::temp!(t_2, UniqueArray<u8, *const u8>);
-        NativeModule::set_wire_bytes(native_module.arrow(), {
-            UniqueArray::<u8, *const u8>::construct_2(t_2.p(), {
-                unique_copy_of(t.p(), wire_bytes);
-                t.live()
-            });
+        rt::temp!(t_2, UniqueArray<u8>);
+        native_module.set_wire_bytes({
+            unique_copy_of(t.p(), wire_bytes);
+            t_2.p().construct_2(t.live());
             t_2.live()
         });
     }
@@ -858,10 +940,7 @@ pub unsafe fn compile_reference_module(
     // compilations, different than the sentinel value of the CompilationState
     // (-1) and the value used by native module deserialization (-2).
     let dummy_fuzzing_compilation_id: i32 = -3;
-    CompilationState::set_compilation_id(
-        NativeModule::compilation_state(native_module.arrow()),
-        dummy_fuzzing_compilation_id,
-    );
+    native_module.compilation_state().set_compilation_id(dummy_fuzzing_compilation_id);
     initialize_compilation_for_testing(native_module.get());
     // Compile all functions with Liftoff.
     // This can fail on missing CPU features.
@@ -869,12 +948,11 @@ pub unsafe fn compile_reference_module(
         return MaybeDirectHandle::new();
     }
     // Create the module object.
-    let script =
-        WasmEngine::get_or_create_script(get_wasm_engine(), isolate, &raw const native_module, *NO_SOURCE_URL.p());
+    let script = get_wasm_engine().get_or_create_script(isolate, native_module.p(), *NO_SOURCE_URL.p());
     TypeCanonicalizer::prepare_for_canonical_type_id(
         isolate,
-        WasmModule::max_canonical_type_index(module.arrow()),
-        SharedFlag::from_copy((*module.arrow()).has_shared_part),
+        module.max_canonical_type_index(),
+        SharedFlag::from_copy(module.has_shared_part),
     );
     MaybeDirectHandle::from_direct_handle(WasmModuleObject::make(isolate, script, MaybeDirectHandle::new()))
 }
@@ -886,121 +964,106 @@ pub static NO_SOURCE_URL: rt::Const<string_view> = rt::Const::new(rt::zeroed());
 #[derive(Clone, Copy)]
 pub struct ExecutionResult {
     pub instance: DirectHandle<WasmInstanceObject>,
-    pub exception: UniquePtrArray_2<[i8; 0], *const i8>,
+    pub exception: UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>,
     pub result: i32,
     pub should_execute_non_reference: bool,
 }
 
 impl ExecutionResult {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            instance: (*other).instance,
-            exception: UniquePtrArray_2::new_move(&raw mut (*other).exception),
-            result: (*other).result,
-            should_execute_non_reference: (*other).should_execute_non_reference,
+            instance: other.instance,
+            exception: UniquePtrArray::new_move(other.exception.p()),
+            result: other.result,
+            should_execute_non_reference: other.should_execute_non_reference,
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrArray_2::destroy(&raw mut (*this).exception); }
+    pub unsafe fn destroy(&self) { self.exception.destroy(); }
 }
 
-rt::forward!(ExecutionResult as NewWithZone<*mut ExecutionResult, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(ExecutionResult as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(ExecutionResult as NewWithZone<Ptr<ExecutionResult>, false, (), (), (), false>: new(other: Ptr<ExecutionResult>) -> Self = Self::new_move);
 
 impl rt::Destroy for ExecutionResult {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ExecutionResult) { ExecutionResult::destroy(this) }
+    unsafe fn destroy(this: *mut ExecutionResult) { ExecutionResult::destroy(&*this) }
 }
 
 pub unsafe fn execute_reference_run(
-    isolate: *mut Isolate,
-    wire_bytes: ConstVector<u8>,
+    isolate: Ptr<Isolate>,
+    wire_bytes: Vector<u8>,
     exported_main_function_index: i32,
     max_executed_instructions: i32,
 ) -> ExecutionResult {
     // The reference module uses a special compilation mode of Liftoff for
     // termination detection, and that would be undone by flushing that code.
-    rt::object!(
-        no_liftoff_code_flushing = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).flush_liftoff_code, false)
-    );
+    rt::object!(no_liftoff_code_flushing = FlagScope::<bool>::construct(V8_FLAGS.p().flush_liftoff_code.p(), false));
     let mut max_steps = max_executed_instructions;
-    rt::object!(
-        reference_module_zone = Zone::construct(Isolate::allocator(isolate), c"wasm reference module".as_ptr())
-    );
-    let mut module_ref = DirectHandle::<WasmModuleObject>::new();
-    if !compile_reference_module(isolate, wire_bytes, &raw mut max_steps).to_handle(&raw mut module_ref) {
+    rt::object!(reference_module_zone = Zone::construct(isolate.allocator(), c"wasm reference module".p()));
+    let mut module_ref = <DirectHandle<WasmModuleObject>>::new();
+    if !compile_reference_module(isolate, wire_bytes, max_steps.p()).to_handle(module_ref.p()) {
         return ExecutionResult {
             instance: DirectHandle::new(),
-            exception: UniquePtrArray_2::<[i8; 0], *const i8>::new(),
+            exception: UniquePtrArray::new(),
             result: -1,
             should_execute_non_reference: false,
         };
     }
-    let mut instance_ref = DirectHandle::<WasmInstanceObject>::new();
+    let mut instance_ref = <DirectHandle<WasmInstanceObject>>::new();
     // Before execution, there should be no dangling nondeterminism registered on
     // the engine, no pending exception, and no termination request.
     // DCHECK(!WasmEngine::had_nondeterminism());
-    rt::dcheck!(!Isolate::has_exception(isolate));
-    rt::dcheck!(!StackGuard::check_terminate_execution(Isolate::stack_guard(isolate)));
+    rt::dcheck!(!isolate.has_exception());
+    rt::dcheck!(!isolate.stack_guard().check_terminate_execution());
     // Try to instantiate the reference instance, return if it fails.
     {
-        rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(isolate, c"ExecuteAgainstReference".as_ptr()));
-        if !WasmEngine::sync_instantiate(
-            get_wasm_engine(),
-            isolate,
-            &raw mut thrower,
-            module_ref,
-            /* no imports */ MaybeDirectHandle::<JSReceiver>::new(),
-            MaybeDirectHandle::new(),
-        )
-        .to_handle(&raw mut instance_ref)
+        rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(isolate, c"ExecuteAgainstReference".p()));
+        if !get_wasm_engine()
+            .sync_instantiate(
+                isolate,
+                thrower.p(),
+                module_ref,
+                /* no imports */ MaybeDirectHandle::<JSReceiver>::new(),
+                MaybeDirectHandle::new(),
+            )
+            .to_handle(instance_ref.p())
         {
-            Isolate::clear_exception(isolate);
-            ErrorThrower::reset(&raw mut thrower); // Ignore errors.
+            isolate.clear_exception();
+            thrower.reset(); // Ignore errors.
             return ExecutionResult {
                 instance: DirectHandle::new(),
-                exception: UniquePtrArray_2::<[i8; 0], *const i8>::new(),
+                exception: UniquePtrArray::new(),
                 result: -1,
                 should_execute_non_reference: false,
             };
         }
     }
     // Get the "main" exported function. We checked before that this exists.
-    let mut main_function = DirectHandle::<WasmExportedFunction>::new();
+    let mut main_function = <DirectHandle<WasmExportedFunction>>::new();
     check!(
-        get_exported_function(isolate, instance_ref, c"main".as_ptr()).to_handle(&raw mut main_function),
+        get_exported_function(isolate, instance_ref, c"main".p()).to_handle(main_function.p()),
         c"testing::GetExportedFunction(isolate, instance_ref, \"main\") .ToHandle(&main_function)"
     );
     let mut oom_callback_data =
-        OomCallbackData { isolate, max_steps: &raw mut max_steps, heap_limit_reached: false, initial_limit: 0 };
+        OomCallbackData { isolate, max_steps: max_steps.p(), heap_limit_reached: false, initial_limit: 0 };
     let heap_limit_callback = ExecuteReferenceRunClosure { _empty: 0 };
-    Heap::add_near_heap_limit_callback(
-        Isolate::heap_mut(isolate),
-        ExecuteReferenceRunClosure::to_fn(&raw const heap_limit_callback),
-        &raw mut oom_callback_data as *mut rt::c_void,
-    );
-    let func_data = SharedFunctionInfo::wasm_exported_function_data(
-        JSFunction::shared(main_function.arrow().arrow().arrow() as *const JSFunction).arrow(),
-    );
+    isolate.heap_mut().add_near_heap_limit_callback(heap_limit_callback.to_fn(), oom_callback_data.p().cast());
+    let func_data = main_function.shared().wasm_exported_function_data();
     // DCHECK_EQ(exported_main_function_index, func_data->function_index());
-    let sig = (*vector::index(
-        &raw const (*WasmTrustedInstanceData::module(
-            WasmExportedFunctionData::instance_data(func_data.arrow()).arrow(),
-        ))
-        .functions,
-        WasmExportedFunctionData::function_index(func_data.arrow()) as usize,
-    ))
-    .sig;
-    rt::object!(DirectHandleVector<Object>, compiled_args = make_default_arguments(isolate, sig));
-    rt::scoped!(UniquePtrArray_2<[i8; 0], *const i8>, exception = UniquePtrArray_2::<[i8; 0], *const i8>::new());
+    let sig = func_data.instance_data().module().functions.index(func_data.function_index() as usize).sig;
+    rt::object!(DirectHandleVector<Object, Handle<Object>>, compiled_args = make_default_arguments(isolate, sig));
+    rt::scoped!(
+        UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>,
+        exception = UniquePtrArray::<DefaultDeleteArray<[i8; 0]>, i8>::new()
+    );
     let result_ref = call_wasm_function_for_testing(
         isolate,
         instance_ref,
-        c"main".as_ptr(),
+        c"main".p(),
         vector_of(compiled_args).to_vector(),
-        &raw mut exception,
+        exception.p(),
     );
     let mut execute = true;
     // Reached max steps, do not try to execute the test module as it might
@@ -1015,17 +1078,13 @@ pub unsafe fn execute_reference_run(
     }
     // Similar to max steps reached, also discard modules that need too much
     // memory.
-    Heap::remove_near_heap_limit_callback(
-        Isolate::heap_mut(isolate),
-        ExecuteReferenceRunClosure::to_fn(&raw const heap_limit_callback),
-        oom_callback_data.initial_limit,
-    );
+    isolate.heap_mut().remove_near_heap_limit_callback(heap_limit_callback.to_fn(), oom_callback_data.initial_limit);
     if oom_callback_data.heap_limit_reached {
         execute = false;
-        StackGuard::clear_terminate_execution(Isolate::stack_guard(isolate));
+        isolate.stack_guard().clear_terminate_execution();
     }
     if exception.to_bool() {
-        if strcmp(exception.get(), c"RangeError: Maximum call stack size exceeded".as_ptr()) == 0 {
+        if strcmp(exception.get().raw(), c"RangeError: Maximum call stack size exceeded".as_ptr()) == 0 {
             // There was a stack overflow, which may happen nondeterministically. We
             // cannot guarantee the behavior of the test module, and in particular it
             // may not terminate.
@@ -1034,20 +1093,17 @@ pub unsafe fn execute_reference_run(
     }
     if !execute {
         // Before discarding the module, see if Turbofan runs into any DCHECKs.
-        tier_up_all_for_testing(
-            isolate,
-            WasmInstanceObject::trusted_data(instance_ref.arrow().arrow().arrow(), IsolateForSandbox::new(isolate)),
-        );
+        tier_up_all_for_testing(isolate, instance_ref.trusted_data(IsolateForSandbox::from_isolate(isolate)));
         return ExecutionResult {
             instance: DirectHandle::new(),
-            exception: UniquePtrArray_2::<[i8; 0], *const i8>::new(),
+            exception: UniquePtrArray::new(),
             result: -1,
             should_execute_non_reference: false,
         };
     }
     ExecutionResult {
         instance: instance_ref,
-        exception: UniquePtrArray_2::new_move(&raw mut exception),
+        exception: UniquePtrArray::new_move(exception.p()),
         result: result_ref,
         should_execute_non_reference: true,
     }
@@ -1056,8 +1112,8 @@ pub unsafe fn execute_reference_run(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OomCallbackData {
-    pub isolate: *mut Isolate,
-    pub max_steps: *mut i32,
+    pub isolate: Ptr<Isolate>,
+    pub max_steps: Ptr<i32>,
     pub heap_limit_reached: bool,
     pub initial_limit: usize,
 }
@@ -1070,36 +1126,35 @@ pub struct ExecuteReferenceRunClosure {
 
 impl ExecuteReferenceRunClosure {
     #[inline]
-    pub unsafe fn __invoke(raw_data: *mut rt::c_void, current_limit: usize, initial_limit: usize) -> usize {
-        Self::call(ptr::null(), raw_data, current_limit, initial_limit)
+    pub unsafe fn __invoke(raw_data: Ptr<rt::c_void>, current_limit: usize, initial_limit: usize) -> usize {
+        rt::zeroed!(Self).call(raw_data, current_limit, initial_limit)
+    }
+
+    pub unsafe fn __invoke_plain(p0: *mut rt::c_void, p1: usize, p2: usize) -> usize {
+        Self::__invoke(Ptr::new(p0), p1, p2)
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*mut rt::c_void, usize, usize) -> usize> {
-        Some(Self::__invoke)
+    pub unsafe fn to_fn(&self) -> Option<unsafe fn(*mut rt::c_void, usize, usize) -> usize> {
+        Some(Self::__invoke_plain)
     }
 
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        raw_data: *mut rt::c_void,
-        current_limit: usize,
-        initial_limit: usize,
-    ) -> usize {
-        let data = raw_data as *mut OomCallbackData;
-        if (*data).heap_limit_reached {
+    pub unsafe fn call(&self, raw_data: Ptr<rt::c_void>, current_limit: usize, initial_limit: usize) -> usize {
+        let data = raw_data.cast::<OomCallbackData>();
+        if data.heap_limit_reached {
             return initial_limit;
         }
-        (*data).heap_limit_reached = true;
-        (*data).initial_limit = initial_limit;
+        data.m().heap_limit_reached = true;
+        data.m().initial_limit = initial_limit;
         // We can not throw an exception directly at this point, so we try to stop
         // execution as soon as possible by
         // 1) requesting termination (on the next stack check, or checked in runtime
         //    functions), and
         // 2) resetting max_steps to 0, which will make the reference run stop on
         //    the next instruction.
-        StackGuard::request_terminate_execution(Isolate::stack_guard((*data).isolate));
-        *(*data).max_steps = 0;
+        data.isolate.stack_guard().request_terminate_execution();
+        *data.max_steps.m() = 0;
         // Return a generously raised limit to maximize the chance to finish
         // executing until one of the two conditions created above is detected.
         initial_limit.wrapping_mul(4)
@@ -1109,127 +1164,119 @@ impl ExecuteReferenceRunClosure {
 /// This function instantiates and runs the module for the actual, non-reference
 /// run.
 pub unsafe fn execute_non_reference_run(
-    ret: *mut OptionalExecutionResult,
-    isolate: *mut Isolate,
-    module: *const WasmModule,
+    ret: Ptr<OptionalExecutionResult>,
+    isolate: Ptr<Isolate>,
+    module: Ptr<WasmModule>,
     module_object: DirectHandle<WasmModuleObject>,
     exported_main: i32,
 ) {
-    let mut instance = DirectHandle::<WasmInstanceObject>::new();
+    let mut instance = <DirectHandle<WasmInstanceObject>>::new();
     {
-        rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(isolate, c"ExecuteNonReferenceRun".as_ptr()));
-        if !WasmEngine::sync_instantiate(
-            get_wasm_engine(),
-            isolate,
-            &raw mut thrower,
-            module_object,
-            /* no imports */ MaybeDirectHandle::<JSReceiver>::new(),
-            MaybeDirectHandle::new(),
-        )
-        .to_handle(&raw mut instance)
+        rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(isolate, c"ExecuteNonReferenceRun".p()));
+        if !get_wasm_engine()
+            .sync_instantiate(
+                isolate,
+                thrower.p(),
+                module_object,
+                /* no imports */ MaybeDirectHandle::<JSReceiver>::new(),
+                MaybeDirectHandle::new(),
+            )
+            .to_handle(instance.p())
         {
-            check!(ErrorThrower::error(&raw const thrower), c"thrower.error()");
+            check!(thrower.error(), c"thrower.error()");
             // The only reason to fail this instantiation should be OOM, because
             // there is a previous instantiation in the reference run.
-            if !strstr_str(ErrorThrower::error_msg(&raw mut thrower), c"Out of memory".as_ptr()).is_null() {
+            if !strstr_str(thrower.error_msg(), c"Out of memory".p()).is_null() {
                 // The initial memory size might be too large for instantiation
                 // (especially on 32 bit systems), therefore do not treat it as a fuzzer
                 // failure.
-                *ret = OptionalExecutionResult::new();
+                *ret.m() = OptionalExecutionResult::new();
                 return;
             }
-            fatal!(c"Instantiation failed unexpectedly: %s".as_ptr(), ErrorThrower::error_msg(&raw mut thrower));
+            fatal!(c"Instantiation failed unexpectedly: %s".p(), thrower.error_msg());
         }
-        check!(!ErrorThrower::error(&raw const thrower), c"!thrower.error()");
+        check!(!thrower.error(), c"!thrower.error()");
     }
-    rt::scoped!(UniquePtrArray_2<[i8; 0], *const i8>, exception = UniquePtrArray_2::<[i8; 0], *const i8>::new());
-    let sig = (*vector::index(&raw const (*module).functions, exported_main as usize)).sig;
-    rt::object!(DirectHandleVector<Object>, compiled_args = make_default_arguments(isolate, sig));
+    rt::scoped!(
+        UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>,
+        exception = UniquePtrArray::<DefaultDeleteArray<[i8; 0]>, i8>::new()
+    );
+    let sig = module.functions.index(exported_main as usize).sig;
+    rt::object!(DirectHandleVector<Object, Handle<Object>>, compiled_args = make_default_arguments(isolate, sig));
     let result = call_wasm_function_for_testing(
         isolate,
         instance,
-        c"main".as_ptr(),
+        c"main".p(),
         vector_of(compiled_args).to_vector(),
-        &raw mut exception,
+        exception.p(),
     );
     if exception.to_bool() {
-        if strcmp(exception.get(), c"RangeError: Maximum call stack size exceeded".as_ptr()) == 0 {
+        if strcmp(exception.get().raw(), c"RangeError: Maximum call stack size exceeded".as_ptr()) == 0 {
             // There was a stack overflow. The reference run didn't have one,
             // otherwise we wouldn't have gotten here; but we have seen cases where
             // TF stack frames are slightly larger and optimized code hence
             // runs into a stack overflow where unoptimized code didn't.
             // Just ignore this, it's not a bug.
-            *ret = OptionalExecutionResult::new();
+            *ret.m() = OptionalExecutionResult::new();
             return;
         }
     }
-    *ret = {
-        OptionalExecutionResult::from_value(
+    *ret.m() = {
+        OptionalExecutionResult::from_value(Ptr::to(
             &mut rt::scoped(ExecutionResult {
                 instance,
-                exception: UniquePtrArray_2::new_move(&raw mut exception),
+                exception: UniquePtrArray::new_move(exception.p()),
                 result,
                 should_execute_non_reference: false,
             })
             .0,
-        )
+        ))
     };
 }
 
-pub unsafe fn find_exported_main_function(module: *const WasmModule, wire_bytes: ConstVector<u8>) -> i32 {
-    for exp in rt::each(
-        vector::begin(&raw const (*module).export_table).__i,
-        vector::end(&raw const (*module).export_table).__i,
-    ) {
-        if (*exp).kind != EXTERNAL_FUNCTION {
+pub unsafe fn find_exported_main_function(module: Ptr<WasmModule>, wire_bytes: Vector<u8>) -> i32 {
+    for exp in rt::each(module.export_table.begin().__i, module.export_table.end().__i) {
+        if exp.kind != EXTERNAL_FUNCTION {
             continue;
         }
         let name = string_view::with_value(
-            wire_bytes.begin().offset((*exp).name.offset() as isize) as *const i8,
-            (*exp).name.length() as usize,
+            wire_bytes.begin().offset(exp.name.offset() as isize).cast(),
+            exp.name.length() as usize,
         );
         if !eq(name, string_view::of(c"main")) {
             continue;
         }
-        return (*exp).index as i32;
+        return exp.index as i32;
     }
     -1
 }
 
 pub unsafe fn globals_match(
-    isolate: *mut Isolate,
-    module: *const WasmModule,
+    isolate: Ptr<Isolate>,
+    module: Ptr<WasmModule>,
     instance_data: Tagged<WasmTrustedInstanceData>,
     ref_instance_data: Tagged<WasmTrustedInstanceData>,
     print_difference: bool,
 ) -> bool {
-    let globals_count = vector::size(&raw const (*module).globals);
+    let globals_count = module.globals.size();
     let mut global_mismatches: i32 = 0;
     for i in 0..globals_count {
-        let global = vector::index(&raw const (*module).globals, i);
-        let value = WasmTrustedInstanceData::get_global_value(instance_data.arrow(), isolate, global);
-        let ref_value = WasmTrustedInstanceData::get_global_value(ref_instance_data.arrow(), isolate, global);
-        if !values_equivalent(&raw const value, &raw const ref_value, isolate) {
+        let global = module.globals.index(i);
+        let value = instance_data.get_global_value(isolate, global);
+        let ref_value = ref_instance_data.get_global_value(isolate, global);
+        if !values_equivalent(value.p(), ref_value.p(), isolate) {
             if print_difference {
                 rt::object!(ss = ostringstream::construct());
                 print_str(
-                    ostream::shl_usize(print_str(ss as *mut ostream, c"Error: Global variables at index ".as_ptr()), i),
-                    c" have different values!\n".as_ptr(),
+                    print_str(ss.cast(), c"Error: Global variables at index ".p()).shl_usize(i),
+                    c" have different values!\n".p(),
                 );
-                print_str(ss as *mut ostream, c"  - Reference: ".as_ptr());
-                print_value(ss as *mut ostream, &raw const ref_value);
-                print_str(ss as *mut ostream, c"\n  - Actual:    ".as_ptr());
-                print_value(ss as *mut ostream, &raw const value);
-                {
-                    rt::temp!(t, string);
-                    OS::print_error(
-                        c"%s\n".as_ptr(),
-                        rt::va!(string::c_str_i8({
-                            ostringstream::str(t.p(), ss);
-                            t.live()
-                        })),
-                    );
-                }
+                print_str(ss.cast(), c"  - Reference: ".p());
+                print_value(ss.cast(), ref_value.p());
+                print_str(ss.cast(), c"\n  - Actual:    ".p());
+                print_value(ss.cast(), value.p());
+                rt::object!(string, t = ss.str());
+                OS::print_error(c"%s\n".p(), rt::va!(t.c_str()));
             }
             global_mismatches = global_mismatches.wrapping_add(1);
         }
@@ -1239,7 +1286,7 @@ pub unsafe fn globals_match(
 
 /// Compares two memory regions efficiently by skipping non-resident pages.
 /// Processes memory in batches to minimize metadata overhead.
-pub unsafe fn sparse_memory_equal(addr1: *mut u8, addr2: *mut u8, total_length: usize) -> bool {
+pub unsafe fn sparse_memory_equal(addr1: Ptr<u8>, addr2: Ptr<u8>, total_length: usize) -> bool {
     if total_length == 0 {
         return true;
     }
@@ -1258,13 +1305,13 @@ pub unsafe fn sparse_memory_equal(addr1: *mut u8, addr2: *mut u8, total_length: 
             let batch_pages_2 = batch_pages.min(total_pages.wrapping_sub(page_offset));
             let batch_addr1 = addr1.add(page_offset.wrapping_mul(page_size));
             let batch_addr2 = addr2.add(page_offset.wrapping_mul(page_size));
-            let vec1 = array::data_mut(storage);
-            let vec2 = array::data_mut(storage).add(batch_pages_2);
+            let vec1 = storage.data_mut();
+            let vec2 = storage.data_mut().add(batch_pages_2);
             let batch_byte_length = batch_pages_2.wrapping_mul(page_size);
-            if mincore(batch_addr1 as *mut rt::c_void, batch_byte_length, vec1) != 0
-                || mincore(batch_addr2 as *mut rt::c_void, batch_byte_length, vec2) != 0
+            if mincore(batch_addr1.raw() as *mut rt::c_void, batch_byte_length, vec1.raw()) != 0
+                || mincore(batch_addr2.raw() as *mut rt::c_void, batch_byte_length, vec2.raw()) != 0
             {
-                fatal!(c"mincore failed: %s".as_ptr(), strerror(*__errno_location()));
+                fatal!(c"mincore failed: %s".p(), Ptr::new(strerror(*__errno_location())));
             }
             let is_resident = |val: u8| (val & 1) != 0;
             for i in 0..batch_pages_2 {
@@ -1275,8 +1322,8 @@ pub unsafe fn sparse_memory_equal(addr1: *mut u8, addr2: *mut u8, total_length: 
                     continue;
                 }
                 if rt::memcmp(
-                    batch_addr1.add(i.wrapping_mul(page_size)) as *const rt::c_void,
-                    batch_addr2.add(i.wrapping_mul(page_size)) as *const rt::c_void,
+                    batch_addr1.add(i.wrapping_mul(page_size)).cast::<rt::c_void>(),
+                    batch_addr2.add(i.wrapping_mul(page_size)).cast::<rt::c_void>(),
                     page_size,
                 ) != 0
                 {
@@ -1290,57 +1337,40 @@ pub unsafe fn sparse_memory_equal(addr1: *mut u8, addr2: *mut u8, total_length: 
 }
 
 pub unsafe fn memories_match(
-    isolate: *mut Isolate,
-    module: *const WasmModule,
+    isolate: Ptr<Isolate>,
+    module: Ptr<WasmModule>,
     instance_data: Tagged<WasmTrustedInstanceData>,
     ref_instance_data: Tagged<WasmTrustedInstanceData>,
     print_difference: bool,
 ) -> bool {
     let mut memory_mismatches: i32 = 0;
-    let memories_count = vector::size(&raw const (*module).memories);
+    let memories_count = module.memories.size();
     for i in 0..memories_count {
-        let memory_index = (*vector::index(&raw const (*module).memories, i)).index as i32;
-        let memory = WasmTrustedInstanceData::memory_object(instance_data.arrow(), memory_index);
-        let ref_memory = WasmTrustedInstanceData::memory_object(ref_instance_data.arrow(), memory_index);
-        rt::scoped!(CppGCManagedPtr<BackingStore>, store = WasmMemoryObject::backing_store(memory.arrow()));
-        rt::scoped!(CppGCManagedPtr<BackingStore>, ref_store = WasmMemoryObject::backing_store(ref_memory.arrow()));
-        let memory_size = BackingStore::byte_length(CppGCManagedPtr::arrow_mut(&raw mut store), MEMORY_ORDER_RELAXED);
-        let ref_memory_size =
-            BackingStore::byte_length(CppGCManagedPtr::arrow_mut(&raw mut ref_store), MEMORY_ORDER_RELAXED);
+        let memory_index = module.memories.index(i).index as i32;
+        let memory = instance_data.memory_object(memory_index);
+        let ref_memory = ref_instance_data.memory_object(memory_index);
+        rt::scoped!(CppGCManagedPtr<BackingStore>, store = memory.backing_store());
+        rt::scoped!(CppGCManagedPtr<BackingStore>, ref_store = ref_memory.backing_store());
+        let memory_size = store.arrow_mut().byte_length(MEMORY_ORDER_RELAXED);
+        let ref_memory_size = ref_store.arrow_mut().byte_length(MEMORY_ORDER_RELAXED);
         if ref_memory_size != memory_size {
             memory_mismatches = memory_mismatches.wrapping_add(1);
             if print_difference {
                 rt::object!(ss = ostringstream::construct());
                 print_str(
-                    ostream::shl_usize(print_str(ss as *mut ostream, c"Error: Memories at index ".as_ptr()), i),
-                    c" have different sizes!\n".as_ptr(),
+                    print_str(ss.cast(), c"Error: Memories at index ".p()).shl_usize(i),
+                    c" have different sizes!\n".p(),
                 );
-                print_str(
-                    ostream::shl_usize(print_str(ss as *mut ostream, c"  - Reference: ".as_ptr()), ref_memory_size),
-                    c" bytes\n;".as_ptr(),
-                );
-                ostream::shl(
-                    print_str(
-                        ostream::shl_usize(print_str(ss as *mut ostream, c"  - Actual:    ".as_ptr()), memory_size),
-                        c" bytes".as_ptr(),
-                    ),
-                    Some(endl),
-                );
-                {
-                    rt::temp!(t, string);
-                    OS::print_error(
-                        c"%s".as_ptr(),
-                        rt::va!(string::c_str_i8({
-                            ostringstream::str(t.p(), ss);
-                            t.live()
-                        })),
-                    );
-                }
+                print_str(print_str(ss.cast(), c"  - Reference: ".p()).shl_usize(ref_memory_size), c" bytes\n;".p());
+                print_str(print_str(ss.cast(), c"  - Actual:    ".p()).shl_usize(memory_size), c" bytes".p())
+                    .shl(Some(endl_plain));
+                rt::object!(string, t = ss.str());
+                OS::print_error(c"%s".p(), rt::va!(t.c_str()));
             }
             continue;
         }
-        let data = BackingStore::buffer_start(CppGCManagedPtr::arrow_mut(&raw mut store)) as *mut u8;
-        let ref_data = BackingStore::buffer_start(CppGCManagedPtr::arrow_mut(&raw mut ref_store)) as *mut u8;
+        let data = store.arrow_mut().buffer_start().cast::<u8>();
+        let ref_data = ref_store.arrow_mut().buffer_start().cast::<u8>();
         let memory_equal = sparse_memory_equal(ref_data, data, memory_size);
         if memory_equal {
             continue;
@@ -1350,17 +1380,14 @@ pub unsafe fn memories_match(
             continue;
         }
         let block_size: i32 = 16;
-        let print_mem_block = move |os: *mut ostream, buffer: *const u8| {
+        let print_mem_block = move |os: Ptr<ostream>, buffer: Ptr<u8>| {
             for k in 0..block_size as usize {
                 print_str(
-                    ostream::shl_u32(
-                        iomanip::print_i8(print___iom_t6(os, setw(2)), setfill(b'0' as i8)),
-                        *buffer.add(k) as u32,
-                    ),
-                    c" ".as_ptr(),
+                    iomanip::print_i8(print___iom_t6(os, setw(2)), setfill(b'0' as i8)).shl_u32(*buffer.add(k) as u32),
+                    c" ".p(),
                 );
                 if (k + 1) % 4 == 0 {
-                    print_str(os, c" ".as_ptr());
+                    print_str(os, c" ".p());
                 }
             }
         };
@@ -1370,76 +1397,50 @@ pub unsafe fn memories_match(
             let mut j: usize = 0;
             while j < memory_size {
                 if rt::memcmp(
-                    ref_data.add(j) as *const rt::c_void,
-                    data.add(j) as *const rt::c_void,
+                    ref_data.add(j).cast::<rt::c_void>(),
+                    data.add(j).cast::<rt::c_void>(),
                     block_size as usize,
                 ) != 0
                 {
                     rt::object!(ss = ostringstream::construct());
-                    ostream::shl_2(
+                    print_str(
                         print_str(
-                            ostream::shl_usize(
+                            print_str(
                                 print_str(
-                                    ostream::shl_usize(
-                                        ostream::shl_2(
-                                            print_str(
-                                                ostream::shl_usize(
-                                                    print_str(
-                                                        ostream::shl_usize(
-                                                            ostream::shl_2(
-                                                                print_str(
-                                                                    ss as *mut ostream,
-                                                                    c"Error: Memory difference found in range 0x"
-                                                                        .as_ptr(),
-                                                                ),
-                                                                Some(hex),
-                                                            ),
-                                                            j,
-                                                        ),
-                                                        c"-0x".as_ptr(),
-                                                    ),
-                                                    j.wrapping_add(block_size as usize),
-                                                ),
-                                                c" (".as_ptr(),
-                                            ),
-                                            Some(dec),
-                                        ),
-                                        j,
-                                    ),
-                                    c"-".as_ptr(),
-                                ),
-                                j.wrapping_add(block_size as usize),
-                            ),
-                            c")!\n".as_ptr(),
-                        ),
-                        Some(hex),
-                    );
-                    print_str(ss as *mut ostream, c"  - Reference: ".as_ptr());
-                    print_mem_block(ss as *mut ostream, ref_data.add(j));
-                    print_str(ss as *mut ostream, c"\n  - Actual:    ".as_ptr());
-                    print_mem_block(ss as *mut ostream, data.add(j));
-                    ostream::shl_2(ss as *mut ostream, Some(dec));
-                    print_str(ss as *mut ostream, c"\n               ".as_ptr());
+                                    print_str(ss.cast(), c"Error: Memory difference found in range 0x".p())
+                                        .shl_2(Some(hex_plain))
+                                        .shl_usize(j),
+                                    c"-0x".p(),
+                                )
+                                .shl_usize(j.wrapping_add(block_size as usize)),
+                                c" (".p(),
+                            )
+                            .shl_2(Some(dec_plain))
+                            .shl_usize(j),
+                            c"-".p(),
+                        )
+                        .shl_usize(j.wrapping_add(block_size as usize)),
+                        c")!\n".p(),
+                    )
+                    .shl_2(Some(hex_plain));
+                    print_str(ss.cast(), c"  - Reference: ".p());
+                    print_mem_block(ss.cast(), ref_data.add(j));
+                    print_str(ss.cast(), c"\n  - Actual:    ".p());
+                    print_mem_block(ss.cast(), data.add(j));
+                    ss.cast::<ostream>().shl_2(Some(dec_plain));
+                    print_str(ss.cast(), c"\n               ".p());
                     for k in 0..block_size as usize {
                         if *ref_data.add(j.wrapping_add(k)) != *data.add(j.wrapping_add(k)) {
-                            print_str(ss as *mut ostream, c"^^ ".as_ptr());
+                            print_str(ss.cast(), c"^^ ".p());
                         } else {
-                            print_str(ss as *mut ostream, c"   ".as_ptr());
+                            print_str(ss.cast(), c"   ".p());
                         }
                         if (k + 1) % 4 == 0 {
-                            print_str(ss as *mut ostream, c" ".as_ptr());
+                            print_str(ss.cast(), c" ".p());
                         }
                     }
-                    {
-                        rt::temp!(t, string);
-                        OS::print_error(
-                            c"%s\n".as_ptr(),
-                            rt::va!(string::c_str_i8({
-                                ostringstream::str(t.p(), ss);
-                                t.live()
-                            })),
-                        );
-                    }
+                    rt::object!(string, t = ss.str());
+                    OS::print_error(c"%s\n".p(), rt::va!(t.c_str()));
                 }
                 j = j.wrapping_add(block_size as usize);
             }
@@ -1449,97 +1450,64 @@ pub unsafe fn memories_match(
 }
 
 pub unsafe fn tables_match(
-    isolate: *mut Isolate,
-    module: *const WasmModule,
+    isolate: Ptr<Isolate>,
+    module: Ptr<WasmModule>,
     instance_data: Tagged<WasmTrustedInstanceData>,
     ref_instance_data: Tagged<WasmTrustedInstanceData>,
     print_difference: bool,
 ) -> bool {
-    let tables_count = vector::size(&raw const (*module).tables);
-    let tables = WasmTrustedInstanceData::tables(instance_data.arrow());
-    let ref_tables = WasmTrustedInstanceData::tables(ref_instance_data.arrow());
+    let tables_count = module.tables.size();
+    let tables = instance_data.tables();
+    let ref_tables = ref_instance_data.tables();
     let mut table_mismatches: i32 = 0;
     for i in 0..tables_count {
         let table_index = i as i32;
-        let table =
-            cast::<WasmTableObject, Object, _, Tagged<WasmTableObject>>(<TaggedArrayBase<FixedArray, Object>>::get(
-                tables.arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                table_index as u32,
-            ));
-        let ref_table =
-            cast::<WasmTableObject, Object, _, Tagged<WasmTableObject>>(<TaggedArrayBase<FixedArray, Object>>::get(
-                ref_tables.arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                table_index as u32,
-            ));
-        let length = WasmTableObject::current_length(table.arrow());
-        let ref_length = WasmTableObject::current_length(ref_table.arrow());
+        let table = cast::<WasmTableObject, Object, _, Tagged<WasmTableObject>>(tables.get(table_index as u32));
+        let ref_table = cast::<WasmTableObject, Object, _, Tagged<WasmTableObject>>(ref_tables.get(table_index as u32));
+        let length = table.current_length();
+        let ref_length = ref_table.current_length();
         if ref_length != length {
             table_mismatches = table_mismatches.wrapping_add(1);
             if print_difference {
                 rt::object!(ss = ostringstream::construct());
                 print_str(
-                    ostream::shl_usize(print_str(ss as *mut ostream, c"Error: Tables at index ".as_ptr()), i),
-                    c" have different lengths!\n".as_ptr(),
+                    print_str(ss.cast(), c"Error: Tables at index ".p()).shl_usize(i),
+                    c" have different lengths!\n".p(),
                 );
-                print_str(
-                    ostream::shl_i32(print_str(ss as *mut ostream, c"  - Reference: ".as_ptr()), ref_length),
-                    c"\n".as_ptr(),
-                );
-                ostream::shl(
-                    ostream::shl_i32(print_str(ss as *mut ostream, c"  - Actual:    ".as_ptr()), length),
-                    Some(endl),
-                );
-                {
-                    rt::temp!(t, string);
-                    OS::print_error(
-                        c"%s".as_ptr(),
-                        rt::va!(string::c_str_i8({
-                            ostringstream::str(t.p(), ss);
-                            t.live()
-                        })),
-                    );
-                }
+                print_str(print_str(ss.cast(), c"  - Reference: ".p()).shl_i32(ref_length), c"\n".p());
+                print_str(ss.cast(), c"  - Actual:    ".p()).shl_i32(length).shl(Some(endl_plain));
+                rt::object!(string, t = ss.str());
+                OS::print_error(c"%s".p(), rt::va!(t.c_str()));
             }
             continue;
         }
-        let table_entries = WasmTableObject::entries(table.arrow());
-        let ref_table_entries = WasmTableObject::entries(ref_table.arrow());
+        let table_entries = table.entries();
+        let ref_table_entries = ref_table.entries();
         for j in 0..length {
             // TODO(clemensb): Avoid handle allocation.
-            let entry = DirectHandle::<Object>::with_object_object(
-                <TaggedArrayBase<FixedArray, Object>>::get(
-                    table_entries.arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    j as u32,
-                ),
-                isolate,
-            );
-            let ref_entry = DirectHandle::<Object>::with_object_object(
-                <TaggedArrayBase<FixedArray, Object>>::get(
-                    ref_table_entries.arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    j as u32,
-                ),
-                isolate,
-            );
+            let entry =
+                DirectHandle::<Object, Handle<Object>>::with_object_object(table_entries.get(j as u32), isolate);
+            let ref_entry =
+                DirectHandle::<Object, Handle<Object>>::with_object_object(ref_table_entries.get(j as u32), isolate);
             // TODO(clemensb): Avoid putting Tuple2 in WasmValue.
-            rt::local!(
-                value = WasmValue::construct_with_ref(entry, WasmTableObject::canonical_type(table.arrow(), module))
-            );
-            rt::local!(
-                ref_value = WasmValue::construct_with_ref(
-                    ref_entry,
-                    WasmTableObject::canonical_type(ref_table.arrow(), module)
-                )
-            );
+            rt::local!(value = WasmValue::construct_with_ref(entry, table.canonical_type(module)));
+            rt::local!(ref_value = WasmValue::construct_with_ref(ref_entry, ref_table.canonical_type(module)));
             // Tuple2 is used as placeholder in tables (see
             // `WasmTableObject::set_function_table_placeholder`). They reference the
             // instance and the function index; just check the stored function index.
             if !is_wasm_null(entry.deref_object()) && is_tuple2(entry.deref_object()) {
                 if !is_wasm_null(ref_entry.deref_object())
                     && is_tuple2(ref_entry.deref_object())
-                    && Tuple2::value2(cast::<Tuple2, Object, _, Tagged<Tuple2>>(entry.deref_object()).arrow())
-                        .base
-                        .eq(Tuple2::value2(cast::<Tuple2, Object, _, Tagged<Tuple2>>(ref_entry.deref_object()).arrow())
-                            .base)
+                    && cast::<Tuple2, Object, _, Tagged<Tuple2>>(entry.deref_object()).value2().eq(cast::<
+                        Tuple2,
+                        Object,
+                        _,
+                        Tagged<Tuple2>,
+                    >(
+                        ref_entry.deref_object(),
+                    )
+                    .value2()
+                    .base)
                 {
                     continue;
                 }
@@ -1550,32 +1518,19 @@ pub unsafe fn tables_match(
             if print_difference {
                 rt::object!(ss = ostringstream::construct());
                 print_str(
-                    ostream::shl_usize(
-                        print_str(
-                            ostream::shl_i32(
-                                print_str(ss as *mut ostream, c"Error: Table entries at index ".as_ptr()),
-                                j,
-                            ),
-                            c" of table ".as_ptr(),
-                        ),
-                        i,
-                    ),
-                    c" have different values!\n".as_ptr(),
+                    print_str(
+                        print_str(ss.cast(), c"Error: Table entries at index ".p()).shl_i32(j),
+                        c" of table ".p(),
+                    )
+                    .shl_usize(i),
+                    c" have different values!\n".p(),
                 );
-                print_str(ss as *mut ostream, c"  - Reference: ".as_ptr());
-                print_value(ss as *mut ostream, ref_value);
-                print_str(ss as *mut ostream, c"\n  - Actual:    ".as_ptr());
-                print_value(ss as *mut ostream, value);
-                {
-                    rt::temp!(t, string);
-                    OS::print_error(
-                        c"%s\n".as_ptr(),
-                        rt::va!(string::c_str_i8({
-                            ostringstream::str(t.p(), ss);
-                            t.live()
-                        })),
-                    );
-                }
+                print_str(ss.cast(), c"  - Reference: ".p());
+                print_value(ss.cast(), ref_value);
+                print_str(ss.cast(), c"\n  - Actual:    ".p());
+                print_value(ss.cast(), value);
+                rt::object!(string, t = ss.str());
+                OS::print_error(c"%s\n".p(), rt::va!(t.c_str()));
             }
         }
     }
@@ -1591,24 +1546,21 @@ pub unsafe fn tables_match(
 
 /// Returns 0 or -1, see {WasmExecutionFuzzer::fuzz_wasm_module}.
 pub unsafe fn execute_against_reference(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     module_object: DirectHandle<WasmModuleObject>,
     max_executed_instructions: i32,
 ) -> i32 {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    rt::scoped!(
-        CppGCManagedPtr<NativeModule>,
-        native_module = WasmModuleObject::native_module(module_object.arrow().arrow().arrow())
-    );
-    let module = NativeModule::module(CppGCManagedPtr::arrow_mut(&raw mut native_module));
-    let wire_bytes = NativeModule::wire_bytes(CppGCManagedPtr::arrow_mut(&raw mut native_module));
+    rt::scoped!(CppGCManagedPtr<NativeModule>, native_module = module_object.native_module());
+    let module = native_module.arrow_mut().module();
+    let wire_bytes = native_module.arrow_mut().wire_bytes();
     let exported_main = find_exported_main_function(module, wire_bytes);
     if exported_main < 0 {
         return -1;
     }
     // We do not instantiate the module if there is a start function, because a
     // start function can contain an infinite loop which we cannot handle.
-    if (*module).start_function_index >= 0 {
+    if module.start_function_index >= 0 {
         return -1;
     }
     rt::scoped!(
@@ -1622,12 +1574,12 @@ pub unsafe fn execute_against_reference(
         OptionalExecutionResult,
         result_opt = execute_non_reference_run(isolate, module, module_object, exported_main)
     );
-    if !OptionalExecutionResult::to_bool(result_opt) {
+    if !result_opt.to_bool() {
         // The execution of non-reference run can fail if it runs OOM during
         // instantiation or overflows the stack.
         return -1;
     }
-    let result = OptionalExecutionResult::deref_mut(result_opt) as *const ExecutionResult;
+    let result = (*result_opt).deref_mut();
     // Also the second run can hit nondeterminism which was not hit before (when
     // growing memory). In that case, do not compare results.
     // TODO(384781857): Due to nondeterminism, the second run could even not
@@ -1635,24 +1587,23 @@ pub unsafe fn execute_against_reference(
     if WasmEngine::clear_nondeterminism() {
         return -1;
     }
-    if !eq_unique_ptr(ref_result.exception, ptr::null_mut()) != !eq_unique_ptr((*result).exception, ptr::null_mut())
-        || (ref_result.exception.to_bool() && strcmp(ref_result.exception.get(), (*result).exception.get()) != 0)
+    if !eq_unique_ptr_i8(ref_result.exception, Ptr::null()) != !eq_unique_ptr_i8(result.exception, Ptr::null())
+        || (ref_result.exception.to_bool()
+            && strcmp(ref_result.exception.get().raw(), result.exception.get().raw()) != 0)
     {
         v8_fatal(
-            c"Exception mismatch! Expected: <%s>; got: <%s>".as_ptr(),
+            c"Exception mismatch! Expected: <%s>; got: <%s>".p(),
             rt::va!(
-                if ref_result.exception.to_bool() { ref_result.exception.get() } else { c"<no exception>".as_ptr() },
-                if (*result).exception.to_bool() { (*result).exception.get() } else { c"<no exception>".as_ptr() }
+                if ref_result.exception.to_bool() { ref_result.exception.get() } else { c"<no exception>".p() },
+                if result.exception.to_bool() { result.exception.get() } else { c"<no exception>".p() }
             ),
         );
     }
-    if !(*result).exception.to_bool() {
-        check_eq!(ref_result.result, (*result).result, c"ref_result.result == result.result");
+    if !result.exception.to_bool() {
+        check_eq!(ref_result.result, result.result, c"ref_result.result == result.result");
     }
-    let instance_data =
-        WasmInstanceObject::trusted_data((*result).instance.arrow().arrow().arrow(), IsolateForSandbox::new(isolate));
-    let ref_instance_data =
-        WasmInstanceObject::trusted_data(ref_result.instance.arrow().arrow().arrow(), IsolateForSandbox::new(isolate));
+    let instance_data = result.instance.trusted_data(IsolateForSandbox::from_isolate(isolate));
+    let ref_instance_data = ref_result.instance.trusted_data(IsolateForSandbox::from_isolate(isolate));
     let globals_match = self::globals_match(isolate, module, instance_data, ref_instance_data, true);
     let memories_match = self::memories_match(isolate, module, instance_data, ref_instance_data, true);
     let tables_match = self::tables_match(isolate, module, instance_data, ref_instance_data, true);
@@ -1663,7 +1614,7 @@ pub unsafe fn execute_against_reference(
         fatal!(c"\nMismatch detected in tables! Tracing for tables is not implemented yet.");
     }
     OS::print_error(
-        c"\nMismatch detected in global variables, memories or tables - rerunning with tracing enabled.\n".as_ptr(),
+        c"\nMismatch detected in global variables, memories or tables - rerunning with tracing enabled.\n".p(),
         rt::va!(),
     );
     let should_trace_globals = !globals_match;
@@ -1671,22 +1622,20 @@ pub unsafe fn execute_against_reference(
     // Disable module cache so that the module is actually recompiled and the
     // runtime calls for tracing are generated.
     rt::object!(
-        no_native_module_cache = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_native_module_cache, false)
+        no_native_module_cache = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_native_module_cache.p(), false)
     );
     rt::object!(
-        trace_globals_scope =
-            FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).trace_wasm_globals, should_trace_globals)
+        trace_globals_scope = FlagScope::<bool>::construct(V8_FLAGS.p().trace_wasm_globals.p(), should_trace_globals)
     );
     rt::object!(
-        trace_memory_scope =
-            FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).trace_wasm_memory, should_trace_memory)
+        trace_memory_scope = FlagScope::<bool>::construct(V8_FLAGS.p().trace_wasm_memory.p(), should_trace_memory)
     );
     let traces = get_wasm_traces_for_testing();
     // This flag makes sure the runtime functions store the traces instead of
     // printing them to stdout.
-    (*traces).should_store_trace = true;
-    if Isolate::has_exception(isolate) {
-        Isolate::clear_exception(isolate);
+    traces.m().should_store_trace = true;
+    if isolate.has_exception() {
+        isolate.clear_exception();
     }
     if WasmEngine::clear_nondeterminism() {
         return -1;
@@ -1697,36 +1646,33 @@ pub unsafe fn execute_against_reference(
     );
     check!(ref_result_traced.should_execute_non_reference, c"ref_result_traced.should_execute_non_reference");
     // Copy the traces from the reference run to preserve them.
-    rt::scoped!(MemoryTrace, ref_memory_trace = MemoryTrace::new_move(&raw mut (*traces).memory_trace));
-    rt::scoped!(GlobalTrace, ref_global_trace = GlobalTrace::new_move(&raw mut (*traces).global_trace));
+    rt::scoped!(MemoryTrace, ref_memory_trace = MemoryTrace::new_move(traces.memory_trace.p()));
+    rt::scoped!(GlobalTrace, ref_global_trace = GlobalTrace::new_move(traces.global_trace.p()));
     // Reset the vectors to store the traces for the actual run.
-    MemoryTrace::clear(&raw mut (*traces).memory_trace);
-    GlobalTrace::clear(&raw mut (*traces).global_trace);
+    traces.memory_trace.clear();
+    traces.global_trace.clear();
     let module_object_traced: DirectHandle<WasmModuleObject>;
     {
         rt::scoped!(
             ErrorThrower,
-            thrower = ErrorThrower::new(isolate, c"ExecuteAgainstReference (traced compile)".as_ptr())
+            thrower = ErrorThrower::new(isolate, c"ExecuteAgainstReference (traced compile)".p())
         );
         let enabled_features = WasmEnabledFeatures::from_isolate(isolate);
         let maybe_module: MaybeDirectHandle<WasmModuleObject> = {
             rt::temp!(t, CompileTimeImports);
             rt::temp!(t_3, UniqueArray<u8>);
-            rt::temp!(t_2, UniqueArray<u8, *const u8>);
-            WasmEngine::sync_compile(
-                get_wasm_engine(),
+            rt::temp!(t_2, UniqueArray<u8>);
+            get_wasm_engine().sync_compile(
                 isolate,
                 enabled_features,
                 {
                     compile_time_imports_for_fuzzing(t.p());
                     t.live()
                 },
-                &raw mut thrower,
+                thrower.p(),
                 {
-                    UniqueArray::<u8, *const u8>::construct_2(t_2.p(), {
-                        unique_copy_of(t_3.p(), wire_bytes);
-                        t_3.live()
-                    });
+                    unique_copy_of(t_3.p(), wire_bytes);
+                    t_2.p().construct_2(t_3.live());
                     t_2.live()
                 },
                 string_view::new(),
@@ -1734,22 +1680,16 @@ pub unsafe fn execute_against_reference(
             )
         };
         module_object_traced = maybe_module.to_handle_checked();
-        check!(!ErrorThrower::error(&raw const thrower), c"!thrower.error()");
+        check!(!thrower.error(), c"!thrower.error()");
     }
     rt::object!(
         OptionalExecutionResult,
         result_traced_opt = execute_non_reference_run(isolate, module, module_object_traced, exported_main)
     );
-    rt::check!(OptionalExecutionResult::to_bool(result_traced_opt), v8_fatal, c"result_traced_opt");
-    let result_traced = OptionalExecutionResult::deref_mut(result_traced_opt) as *const ExecutionResult;
-    let instance_data_traced = WasmInstanceObject::trusted_data(
-        (*result_traced).instance.arrow().arrow().arrow(),
-        IsolateForSandbox::new(isolate),
-    );
-    let ref_instance_data_traced = WasmInstanceObject::trusted_data(
-        ref_result_traced.instance.arrow().arrow().arrow(),
-        IsolateForSandbox::new(isolate),
-    );
+    rt::check!(result_traced_opt.to_bool(), v8_fatal, c"result_traced_opt");
+    let result_traced = (*result_traced_opt).deref_mut();
+    let instance_data_traced = result_traced.instance.trusted_data(IsolateForSandbox::from_isolate(isolate));
+    let ref_instance_data_traced = ref_result_traced.instance.trusted_data(IsolateForSandbox::from_isolate(isolate));
     let globals_match_traced =
         self::globals_match(isolate, module, instance_data_traced, ref_instance_data_traced, false);
     let memories_match_traced =
@@ -1757,55 +1697,29 @@ pub unsafe fn execute_against_reference(
     if globals_match_traced && memories_match_traced {
         fatal!(c"Mismatch disappeared when re-running with tracing enabled.");
     }
-    rt::scoped!(MemoryTrace, memory_trace = MemoryTrace::new_move(&raw mut (*traces).memory_trace));
-    rt::scoped!(GlobalTrace, global_trace = GlobalTrace::new_move(&raw mut (*traces).global_trace));
+    rt::scoped!(MemoryTrace, memory_trace = MemoryTrace::new_move(traces.memory_trace.p()));
+    rt::scoped!(GlobalTrace, global_trace = GlobalTrace::new_move(traces.global_trace.p()));
     if should_trace_memory {
         rt::object!(ss = ostringstream::construct());
-        print_str(ss as *mut ostream, c"\nMemory trace.\n".as_ptr());
-        compare_and_print_memory_traces(
-            &raw mut memory_trace,
-            &raw mut ref_memory_trace,
-            CppGCManagedPtr::raw(&raw mut native_module),
-            ss as *mut ostream,
-        );
-        {
-            rt::temp!(t, string);
-            OS::print_error(
-                c"%s".as_ptr(),
-                rt::va!(string::c_str_i8({
-                    ostringstream::str(t.p(), ss);
-                    t.live()
-                })),
-            );
-        }
+        print_str(ss.cast(), c"\nMemory trace.\n".p());
+        compare_and_print_memory_traces(memory_trace.p(), ref_memory_trace.p(), native_module.raw(), ss.cast());
+        rt::object!(string, t = ss.str());
+        OS::print_error(c"%s".p(), rt::va!(t.c_str()));
     }
     if should_trace_globals {
         rt::object!(ss = ostringstream::construct());
-        print_str(ss as *mut ostream, c"\nGlobal trace.\n".as_ptr());
-        compare_and_print_global_traces(
-            &raw mut global_trace,
-            &raw mut ref_global_trace,
-            CppGCManagedPtr::raw(&raw mut native_module),
-            ss as *mut ostream,
-        );
-        {
-            rt::temp!(t, string);
-            OS::print_error(
-                c"%s".as_ptr(),
-                rt::va!(string::c_str_i8({
-                    ostringstream::str(t.p(), ss);
-                    t.live()
-                })),
-            );
-        }
+        print_str(ss.cast(), c"\nGlobal trace.\n".p());
+        compare_and_print_global_traces(global_trace.p(), ref_global_trace.p(), native_module.raw(), ss.cast());
+        rt::object!(string, t = ss.str());
+        OS::print_error(c"%s".p(), rt::va!(t.c_str()));
     }
     if !tables_match {
-        OS::print_error(c"\nTracing for tables is not implemented yet.".as_ptr(), rt::va!());
+        OS::print_error(c"\nTracing for tables is not implemented yet.".p(), rt::va!());
     }
     fatal!(c"Execution mismatch. Tracing has been printed.")
 }
 
-pub unsafe fn generate_test_case(isolate: *mut Isolate, wire_bytes: ModuleWireBytes, compiles: bool) {
+pub unsafe fn generate_test_case(isolate: Ptr<Isolate>, wire_bytes: ModuleWireBytes, compiles: bool) {
     rt::object!(os = StdoutStream::construct());
     generate_test_case_stdout_stream(
         os,
@@ -1813,14 +1727,14 @@ pub unsafe fn generate_test_case(isolate: *mut Isolate, wire_bytes: ModuleWireBy
         wire_bytes,
         compiles,
         false,
-        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
+        string_view { __data: Ptr::new(rt::EMPTY.as_ptr()), __size: 0, _of: PhantomData },
     );
-    ostream::flush(os as *mut ostream);
+    os.cast::<ostream>().flush();
 }
 
 pub unsafe fn generate_test_case_stdout_stream(
-    os: *mut StdoutStream,
-    isolate: *mut Isolate,
+    os: Ptr<StdoutStream>,
+    isolate: Ptr<Isolate>,
     wire_bytes: ModuleWireBytes,
     compiles: bool,
     emit_call_main: bool,
@@ -1830,8 +1744,8 @@ pub unsafe fn generate_test_case_stdout_stream(
     // this case we do not want multiple outputs by this function.
     // Similarly if we explicitly execute the same test multiple times (via
     // `-runs=N`).
-    if __atomic_base::exchange(
-        DID_OUTPUT_BEFORE.p() as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
+    if AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::exchange(
+        &*DID_OUTPUT_BEFORE.p(),
         true,
         MEMORY_ORDER_SEQ_CST,
     ) {
@@ -1846,20 +1760,20 @@ pub unsafe fn generate_test_case_stdout_stream(
             enabled_features,
             wire_bytes.module_bytes(),
             verify_functions,
-            &raw mut unused_detected_features
+            unused_detected_features.p()
         )
     );
-    check_with_msg_2!(Result::ok(module_res), string::c_str_i8(WasmError::message(Result::error(module_res))));
-    let module = (*Result::<shared_ptr<WasmModule>>::value(module_res)).get();
+    check_with_msg_2!(module_res.ok(), module_res.error().message().c_str());
+    let module = module_res.value().get();
     check_not_null!(module, c"(module) != nullptr");
     rt::object!(allocator = AccountingAllocator::construct());
-    rt::object!(zone = Zone::construct(allocator, c"constant expression zone".as_ptr()));
+    rt::object!(zone = Zone::construct(allocator, c"constant expression zone".p()));
     rt::object!(out = MultiLineStringBuilder::construct());
     rt::object!(names = NamesProvider::construct(module, wire_bytes.module_bytes()));
     rt::object!(disassembler = MjsunitModuleDis::construct(out, module, names, wire_bytes, allocator, !compiles));
-    MjsunitModuleDis::print_module(disassembler, extra_flags, emit_call_main);
+    disassembler.print_module(extra_flags, emit_call_main);
     let offsets = false; // Not supported by MjsunitModuleDis.
-    MultiLineStringBuilder::write_to(out, os as *mut ostream, offsets, ptr::null_mut());
+    out.write_to(os.cast(), offsets, Ptr::null());
 }
 
 /// Libfuzzer sometimes runs a test twice (for detecting memory leaks), and in
@@ -1903,26 +1817,25 @@ pub static DUMMY_MODULE_WIRE_BYTES: rt::Global<[u8; 28]> = rt::Global::new([
 /// prepulate the TypeCanonicalizer with a few canonical types, so that a
 /// module-specific type index is more likely to be different from its canonical
 /// type index.
-pub unsafe fn add_dummy_types_to_type_canonicalizer(isolate: *mut Isolate) {
-    let type_count = TypeCanonicalizer::get_current_number_of_types(get_type_canonicalizer());
+pub unsafe fn add_dummy_types_to_type_canonicalizer(isolate: Ptr<Isolate>) {
+    let type_count = get_type_canonicalizer().get_current_number_of_types();
     let is_valid: bool = {
         rt::temp!(t, CompileTimeImports);
-        WasmEngine::sync_validate(
-            get_wasm_engine(),
+        get_wasm_engine().sync_validate(
             isolate,
             WasmEnabledFeatures::new(),
             {
                 compile_time_imports_for_fuzzing(t.p());
                 t.live()
             },
-            vector_of_array_ref::<u8, 28>(DUMMY_MODULE_WIRE_BYTES.p()).to_vector(),
+            vector_of_2::<u8, 28>(DUMMY_MODULE_WIRE_BYTES.p()).to_vector(),
         )
     };
     check!(is_valid, c"is_valid");
     // As the types are reset on each run by the fuzzer, the validation should
     // have added new types to the TypeCanonicalizer.
-    check_gt_3!(
-        TypeCanonicalizer::get_current_number_of_types(get_type_canonicalizer()),
+    check_gt!(
+        get_type_canonicalizer().get_current_number_of_types(),
         type_count,
         c"GetTypeCanonicalizer()->GetCurrentNumberOfTypes() > type_count"
     );
@@ -1932,35 +1845,38 @@ pub unsafe fn add_dummy_types_to_type_canonicalizer(isolate: *mut Isolate) {
 /// that are ready for fuzzing. All subsequent calls are no-ops. This avoids race
 /// conditions with threads reading the flags. Fuzzers are executed in their own
 /// process anyway, so this should not interfere with anything.
-pub unsafe fn enable_experimental_wasm_features(isolate: *mut v8_isolate::Isolate) {
+pub unsafe fn enable_experimental_wasm_features(isolate: Ptr<v8_isolate::Isolate>) {
     // Call the constructor exactly once (per process!). The compiler will
     // properly synchronize this.
     if ONE_TIME_ENABLE_EXPERIMENTAL_FEATURES_GUARD.begin() {
-        *ONE_TIME_ENABLE_EXPERIMENTAL_FEATURES.p() = EnableExperimentalWasmFeatures::new(isolate);
+        *ONE_TIME_ENABLE_EXPERIMENTAL_FEATURES.p().m() = EnableExperimentalWasmFeatures::new(isolate);
         ONE_TIME_ENABLE_EXPERIMENTAL_FEATURES_GUARD.end();
     }
     // Ensure that within the same process we always pass the same isolate. You
     // would get surprising results otherwise.
-    let _cmp = cmp_eq_impl_ptr_9(ONE_TIME_ENABLE_EXPERIMENTAL_FEATURES.isolate, isolate);
-    rt::check!(_cmp, v8_fatal, c"one_time_enable_experimental_features.isolate == isolate");
+    check_eq!(
+        ONE_TIME_ENABLE_EXPERIMENTAL_FEATURES.isolate,
+        isolate,
+        c"one_time_enable_experimental_features.isolate == isolate"
+    );
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EnableExperimentalWasmFeatures {
-    pub isolate: *const v8_isolate::Isolate,
+    pub isolate: Ptr<v8_isolate::Isolate>,
 }
 
 impl EnableExperimentalWasmFeatures {
     #[inline]
-    pub unsafe fn new(isolate: *mut v8_isolate::Isolate) -> Self {
-        let this = Self { isolate: isolate };
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).wasm_stringref, true);
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).wasm_imported_strings_utf8, true);
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).wasm_acquire_release, true);
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).wasm_compact_imports, true);
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).wasm_custom_descriptors, true);
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).wasm_wide_arithmetic, true);
+    pub unsafe fn new(isolate: Ptr<v8_isolate::Isolate>) -> Self {
+        let this = Self { isolate };
+        V8_FLAGS.wasm_stringref.set(true);
+        V8_FLAGS.wasm_imported_strings_utf8.set(true);
+        V8_FLAGS.wasm_acquire_release.set(true);
+        V8_FLAGS.wasm_compact_imports.set(true);
+        V8_FLAGS.wasm_custom_descriptors.set(true);
+        V8_FLAGS.wasm_wide_arithmetic.set(true);
         // Enable non-staged experimental features or other experimental flags
         // that we also want to fuzz, e.g., new optimizations.
         // Note: If you add a Wasm feature here, you will also have to add the
@@ -1972,14 +1888,14 @@ impl EnableExperimentalWasmFeatures {
 
         // The "pure Wasm" part of this proposal is considered ready for
         // fuzzing, the JS-related part (prototypes etc) not yet.
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).wasm_custom_descriptors, true);
+        V8_FLAGS.wasm_custom_descriptors.set(true);
         // Fuzz revectorization, which is otherwise still considered experimental.
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true);
+        V8_FLAGS.wasm_revectorize.set(true);
         // Enforce implications from enabling features.
         FlagList::enforce_flag_implications();
         // Last, install any conditional features. Implications are handled
         // implicitly.
-        v8_isolate::Isolate::install_conditional_features(isolate, v8_isolate::Isolate::get_current_context(isolate));
+        isolate.install_conditional_features(isolate.get_current_context());
         this
     }
 }
@@ -1991,27 +1907,23 @@ pub static ONE_TIME_ENABLE_EXPERIMENTAL_FEATURES: rt::Global<EnableExperimentalW
 pub static ONE_TIME_ENABLE_EXPERIMENTAL_FEATURES_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 /// Clear the type canonicalizer storage and re-add the dummy types.
-pub unsafe fn reset_type_canonicalizer(isolate: *mut v8_isolate::Isolate) {
-    let i_isolate = isolate as *mut Isolate;
+pub unsafe fn reset_type_canonicalizer(isolate: Ptr<v8_isolate::Isolate>) {
+    let i_isolate = isolate.cast::<Isolate>();
     // Make sure that there are no NativeModules left referencing the canonical
     // types. Collecting NativeModules can require two rounds of GC.
     let mut i: i32 = 0;
-    while i < 2 && WasmEngine::native_module_count(get_wasm_engine()) != 0 {
+    while i < 2 && get_wasm_engine().native_module_count() != 0 {
         {
             // We need to invoke GC without stack, otherwise the native module may
             // survive.
             rt::object!(
-                no_stack_scanning =
-                    DisableConservativeStackScanningScopeForTesting::construct(Isolate::heap_mut(i_isolate))
+                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(i_isolate.heap_mut())
             );
-            v8_isolate::Isolate::request_garbage_collection_for_testing(
-                isolate,
-                GarbageCollectionType::FullGarbageCollection,
-            );
+            isolate.request_garbage_collection_for_testing(GarbageCollectionType::FullGarbageCollection);
         }
         i += 1;
     }
-    TypeCanonicalizer::empty_storage_for_testing(get_type_canonicalizer());
+    get_type_canonicalizer().empty_storage_for_testing();
     TypeCanonicalizer::clear_wasm_canonical_types_for_testing(i_isolate);
     add_dummy_types_to_type_canonicalizer(i_isolate);
 }
@@ -2023,19 +1935,19 @@ impl WasmExecutionFuzzer {
     /// This should be returned to libfuzzer to indicate that the test case should
     /// not be added to the corpus (see
     /// https://llvm.org/docs/LibFuzzer.html#rejecting-unwanted-inputs).
-    pub unsafe fn fuzz_wasm_module(this: *mut Self, mut data: ConstVector<u8>, require_valid: bool) -> i32 {
+    pub unsafe fn fuzz_wasm_module(&self, data: Vector<u8>, require_valid: bool) -> i32 {
         let support = FuzzerSupport::get();
-        let isolate = FuzzerSupport::get_isolate(support);
+        let isolate = support.get_isolate();
         // Strictly enforce the input size limit. Note that setting "max_len" on the
         // fuzzer target is not enough, since different fuzzers are used and not all
         // respect that limit.
-        if data.size() > Self::dyn_max_input_size(this) {
+        if data.size() > self.dyn_max_input_size() {
             return -1;
         }
-        let i_isolate = isolate as *mut Isolate;
+        let i_isolate = isolate.cast::<Isolate>();
         let _isolate_scope = rt::scoped(IsolateScope::new(isolate));
         let _handle_scope = rt::scoped(v8_local_handle::HandleScope::new(isolate));
-        rt::object!(context_scope = ContextScope::construct(FuzzerSupport::get_context(support)));
+        rt::object!(context_scope = ContextScope::construct(support.get_context()));
         // We explicitly enable staged WebAssembly features here to increase fuzzer
         // coverage. For libfuzzer fuzzers it is not possible that the fuzzer enables
         // the flag by itself.
@@ -2043,34 +1955,32 @@ impl WasmExecutionFuzzer {
         // Allow mixed old and new EH instructions in the same module for fuzzing, to
         // help us test the interaction between the two EH proposals without requiring
         // multiple modules.
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).wasm_allow_mixed_eh_for_testing, true);
+        V8_FLAGS.wasm_allow_mixed_eh_for_testing.set(true);
         rt::object!(allocator = AccountingAllocator::construct());
-        rt::object!(zone = Zone::construct(allocator, c"FuzzWasmModule".as_ptr()));
+        rt::object!(zone = Zone::construct(allocator, c"FuzzWasmModule".p()));
         // The first byte specifies which flags are set.
         let mut flags_byte = if data.empty() { 0i32 } else { *data.index(0) as i32 } as u8;
         if !data.empty() {
-            ConstVector::add_assign(&raw mut data, 1);
+            data.add_assign(1);
         }
         // Enable Wasm type assertions half the time.
         let assert_types = (flags_byte & 1) != 0;
         flags_byte >>= 1;
         rt::object!(
-            assert_types_scope = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_assert_types, assert_types)
+            assert_types_scope = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_assert_types.p(), assert_types)
         );
         // Enable rescheduling of operations in the Turboshaft graph half the time.
         let turbofan_random_rescheduling = (flags_byte & 1) != 0;
         flags_byte >>= 1;
         rt::object!(
-            rescheduling_scope = FlagScope::<bool>::construct(
-                &raw mut (*V8_FLAGS.p()).wasm_random_rescheduling,
-                turbofan_random_rescheduling
-            )
+            rescheduling_scope =
+                FlagScope::<bool>::construct(V8_FLAGS.p().wasm_random_rescheduling.p(), turbofan_random_rescheduling)
         );
         // The next byte specifies some internal configuration, like which function
         // is compiled with which compiler.
         let mut configuration_byte = if data.empty() { 0i32 } else { *data.index(0) as i32 } as u8;
         if !data.empty() {
-            ConstVector::add_assign(&raw mut data, 1);
+            data.add_assign(1);
         }
         // Derive the compiler configuration for the first four functions from the
         // configuration byte, to choose for each function between:
@@ -2093,45 +2003,40 @@ impl WasmExecutionFuzzer {
         // of Liftoff and Turbofan.
         rt::object!(
             tier_mask_scope =
-                FlagScope::<i32>::construct(&raw mut (*V8_FLAGS.p()).wasm_tier_mask_for_testing, tier_mask as i32)
+                FlagScope::<i32>::construct(V8_FLAGS.p().wasm_tier_mask_for_testing.p(), tier_mask as i32)
         );
         rt::object!(
             debug_mask_scope =
-                FlagScope::<i32>::construct(&raw mut (*V8_FLAGS.p()).wasm_debug_mask_for_testing, debug_mask as i32)
+                FlagScope::<i32>::construct(V8_FLAGS.p().wasm_debug_mask_for_testing.p(), debug_mask as i32)
         );
         let mut buffer = ZoneBuffer::new(zone, ZoneBuffer::INITIAL_SIZE);
-        if !Self::generate_module(this, i_isolate, zone, data, &raw mut buffer) {
+        if !self.generate_module(i_isolate, zone, data, buffer.p()) {
             return -1;
         }
-        sync_compile_and_execute_against_reference(
-            isolate,
-            vector_of_ref::<_, Vector<u8>, _>(&raw mut buffer).to_vector(),
-            require_valid,
-        )
+        sync_compile_and_execute_against_reference(isolate, vector_of(buffer.p()).to_vector(), require_valid)
     }
 }
 
 pub unsafe fn sync_compile_and_execute_against_reference(
-    isolate: *mut v8_isolate::Isolate,
-    wire_bytes: ConstVector<u8>,
+    isolate: Ptr<v8_isolate::Isolate>,
+    wire_bytes: Vector<u8>,
     require_valid: bool,
 ) -> i32 {
-    let i_isolate = isolate as *mut Isolate;
+    let i_isolate = isolate.cast::<Isolate>();
     // Clear recursive groups: The fuzzer creates random types in every run. These
     // are saved as recursive groups as part of the type canonicalizer, but types
     // from previous runs just waste memory.
     reset_type_canonicalizer(isolate);
     // Clear any exceptions from a prior run.
-    if Isolate::has_exception(i_isolate) {
-        Isolate::clear_exception(i_isolate);
+    if i_isolate.has_exception() {
+        i_isolate.clear_exception();
     }
     rt::object!(try_catch = TryCatch::construct(isolate));
     let _scope = rt::scoped(HandleScope::new(i_isolate));
     let enabled_features = WasmEnabledFeatures::from_isolate(i_isolate);
     let valid: bool = {
         rt::temp!(t, CompileTimeImports);
-        WasmEngine::sync_validate(
-            get_wasm_engine(),
+        get_wasm_engine().sync_validate(
             i_isolate,
             enabled_features,
             {
@@ -2144,43 +2049,40 @@ pub unsafe fn sync_compile_and_execute_against_reference(
     if V8_FLAGS.wasm_fuzzer_gen_test.to_value() {
         generate_test_case(i_isolate, ModuleWireBytes::new(wire_bytes), valid);
     }
-    rt::object!(eager_compile = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_lazy_compilation, false));
+    rt::object!(eager_compile = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_lazy_compilation.p(), false));
     // We want to keep dynamic tiering enabled because that changes the code
     // Liftoff generates as well as optimizing compilers' behavior (especially
     // around inlining). We switch it to synchronous mode to avoid the
     // nondeterminism of background jobs finishing at random times.
-    rt::object!(sync_tier_up = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_sync_tier_up, true));
-    rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(i_isolate, c"WasmFuzzerSyncCompile".as_ptr()));
+    rt::object!(sync_tier_up = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_sync_tier_up.p(), true));
+    rt::scoped!(ErrorThrower, thrower = ErrorThrower::new(i_isolate, c"WasmFuzzerSyncCompile".p()));
     let compiled_module: MaybeDirectHandle<WasmModuleObject> = {
         rt::temp!(t, CompileTimeImports);
         rt::temp!(t_2, UniqueArray<u8>);
-        rt::temp!(t_3, UniqueArray<u8, *const u8>);
-        WasmEngine::sync_compile(
-            get_wasm_engine(),
+        rt::temp!(t_3, UniqueArray<u8>);
+        get_wasm_engine().sync_compile(
             i_isolate,
             enabled_features,
             {
                 compile_time_imports_for_fuzzing(t.p());
                 t.live()
             },
-            &raw mut thrower,
+            thrower.p(),
             {
-                UniqueArray::<u8, *const u8>::construct_2(t_3.p(), {
-                    unique_copy_of(t_2.p(), wire_bytes);
-                    t_2.live()
-                });
+                unique_copy_of(t_2.p(), wire_bytes);
+                t_3.p().construct_2(t_2.live());
                 t_3.live()
             },
             string_view::new(),
             MaybeDirectHandle::new(),
         )
     };
-    check_eq_4!(valid, !compiled_module.is_null(), c"valid == !compiled_module.is_null()");
-    check_eq_4!(!valid, ErrorThrower::error(&raw const thrower), c"!valid == thrower.error()");
+    check_eq!(valid, !compiled_module.is_null(), c"valid == !compiled_module.is_null()");
+    check_eq!(!valid, thrower.error(), c"!valid == thrower.error()");
     if require_valid && !valid {
-        fatal!(c"Generated module should validate, but got: %s".as_ptr(), ErrorThrower::error_msg(&raw mut thrower));
+        fatal!(c"Generated module should validate, but got: %s".p(), thrower.error_msg());
     }
-    ErrorThrower::reset(&raw mut thrower);
+    thrower.reset();
     // Do not execute invalid modules, and return `-1` to avoid adding them to the
     // corpus. Even though invalid modules are also somewhat interesting to fuzz,
     // we will get them often enough via mutations, so we do not add them to the

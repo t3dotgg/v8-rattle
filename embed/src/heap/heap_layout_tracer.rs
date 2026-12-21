@@ -14,7 +14,7 @@ impl HeapLayoutTracer {
         p2: GCCallbackFlags,
         p3: *mut rt::c_void,
     ) {
-        Self::gc_prologue_print_heap_layout(p0, p1, p2, p3)
+        Self::gc_prologue_print_heap_layout(Ptr::new(p0), p1, p2, Ptr::new(p3))
     }
 
     pub unsafe extern "C" fn gc_epilogue_print_heap_layout_c(
@@ -23,6 +23,6 @@ impl HeapLayoutTracer {
         p2: GCCallbackFlags,
         p3: *mut rt::c_void,
     ) {
-        Self::gc_epilogue_print_heap_layout(p0, p1, p2, p3)
+        Self::gc_epilogue_print_heap_layout(Ptr::new(p0), p1, p2, Ptr::new(p3))
     }
 }

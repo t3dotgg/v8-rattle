@@ -82,6 +82,7 @@
 use std::marker::PhantomData;
 use crate::lib::tuple::{tie_with_arg, tuple_1};
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::HashImpl;
+use rt::{Place as _, Ptr, Text as _};
 
 /// HashOf
 ///
@@ -97,7 +98,7 @@ use crate::third_party::abseil_cpp::absl::hash::internal::hash::HashImpl;
 /// The requirement that the arguments match in both type and value is critical.
 /// It means that `a == b` does not necessarily imply `HashOf(a) == HashOf(b)` if
 /// `a` and `b` have different types. For example, `HashOf(2) != HashOf(2.0)`.
-pub unsafe fn hash_of(values: *const usize) -> usize {
-    let tuple = tie_with_arg::<_, tuple_1<*const usize>>(values);
-    HashImpl::<tuple_1<*const usize>> { _empty: 0, _of: PhantomData }.call_usize(tuple)
+pub unsafe fn hash_of(values: Ptr<usize>) -> usize {
+    let tuple = tie_with_arg(values);
+    HashImpl::<tuple_1<Ptr<usize>>> { _empty: 0, _of: PhantomData }.call_2(tuple)
 }

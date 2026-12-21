@@ -20,79 +20,71 @@ use crate::lib::utility::pair;
 use crate::src::base::hashing::hash;
 use crate::src::torque::earley_parser::{Item, Symbol};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    HashElement, HashElementUsize, HashKeyItem, HashKeyUsizePair,
+    HashElement, HashElementUsize, HashKeyItem, HashKeyUsizePair, type_erased_deref_and_apply_to_slot_fn,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 impl HashElementUsize {
     #[inline]
-    pub unsafe fn call_usize(
-        this: *const Self,
-        key: *const pair<usize, *mut Symbol>,
-        p2: *const pair<usize, *mut Symbol>,
-        p3: *mut SetItem,
+    pub unsafe fn call(
+        &self,
+        key: Ptr<pair<usize, Ptr<Symbol>>>,
+        p2: Ptr<pair<usize, Ptr<Symbol>>>,
+        p3: Ptr<SetItem>,
     ) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        hash::<pair<usize, *mut Symbol>> { _empty: 0, _of: PhantomData }.call_usize(key) ^ (*this).seed
+        hash::<pair<usize, Ptr<Symbol>>> { _empty: 0, _of: PhantomData }.call_usize(key) ^ self.seed
+    }
+
+    #[inline]
+    pub unsafe fn call_usize(&self, key: Ptr<pair<usize, Ptr<Symbol>>>) -> usize {
+        // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
+        hash::<pair<usize, Ptr<Symbol>>> { _empty: 0, _of: PhantomData }.call_usize(key) ^ self.seed
     }
 }
 
 impl HashElement<hash<Item>, false, 8> {
     #[inline]
-    pub unsafe fn call_item(this: *const Self, key: *const Item, p2: *mut Item) -> usize {
+    pub unsafe fn call(&self, key: Ptr<Item>, p2: Ptr<Item>) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        hash::<Item> { _empty: 0, _of: PhantomData }.call_2(key) ^ (*this).seed
+        hash::<Item> { _empty: 0, _of: PhantomData }.call_3(key) ^ self.seed
+    }
+
+    #[inline]
+    pub unsafe fn call_item(&self, key: Ptr<Item>) -> usize {
+        // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
+        hash::<Item> { _empty: 0, _of: PhantomData }.call_3(key) ^ self.seed
     }
 }
 
 impl HashKeyUsizePair {
     #[inline]
-    pub unsafe fn call_usize(this: *const Self, seed: usize) -> usize {
-        HashElementUsize::call(
-            &HashElementUsize::new(hash::<pair<usize, *mut Symbol>> { _empty: 0, _of: PhantomData }, seed),
-            &raw const (*this).key,
-        )
+    pub unsafe fn call_usize(&self, seed: usize) -> usize {
+        HashElementUsize::new(hash::<pair<usize, Ptr<Symbol>>> { _empty: 0, _of: PhantomData }, seed)
+            .call_usize(self.key.p())
     }
 
-    /// Static version of the above to pass to type erased functions.
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call_usize(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_usize_pair(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyItem {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_item(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
-/// Type erased function to apply `Fn` to data inside of the `*slot_ptr`.
-/// The data is expected to have type `T`.
-pub unsafe fn type_erased_deref_and_apply_to_slot_fn_usize(
-    fn_: *const rt::c_void,
-    slot_ptr: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_deref_and_apply_to_slot_fn_plain_usize(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const hash<pair<usize, *mut Symbol>>;
-    // We use memcpy to avoid a strict-aliasing violation when this is called from
-    // NodeHashMapPolicy::get_hash_slot_fn(). In that case, slot_ptr has type
-    // `std::pair<const T, mapped_type>**`, which is not safe to dereference as
-    // `const T**`. Note that it is safe to dereference `slot` afterwards because
-    // `IsLayoutCompatible` guarantees that `std::pair<const T, mapped_type>` is
-    // standard-layout.
-    let slot: *const pair<usize, *mut Symbol> = (slot_ptr as *const *const pair<usize, *mut Symbol>).read_unaligned();
-    HashElementUsize::call(&HashElementUsize::new(*f, seed), slot)
+    type_erased_deref_and_apply_to_slot_fn::<pair<usize, Ptr<Symbol>>>(Ptr::new(p0), Ptr::new(p1), p2)
 }
 
-pub unsafe fn type_erased_deref_and_apply_to_slot_fn_item(
-    fn_: *const rt::c_void,
-    slot_ptr: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_deref_and_apply_to_slot_fn_plain_item(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const hash<Item>;
-    // We use memcpy to avoid a strict-aliasing violation when this is called from
-    // NodeHashMapPolicy::get_hash_slot_fn(). In that case, slot_ptr has type
-    // `std::pair<const T, mapped_type>**`, which is not safe to dereference as
-    // `const T**`. Note that it is safe to dereference `slot` afterwards because
-    // `IsLayoutCompatible` guarantees that `std::pair<const T, mapped_type>` is
-    // standard-layout.
-    let slot: *const Item = (slot_ptr as *const *const Item).read_unaligned();
-    HashElement::<hash<Item>, false, 8>::call(&HashElement::<hash<Item>, false, 8>::new(*f, seed), slot)
+    type_erased_deref_and_apply_to_slot_fn::<Item>(Ptr::new(p0), Ptr::new(p1), p2)
 }

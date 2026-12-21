@@ -9,6 +9,7 @@ use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
 use crate::src::base::logging::Shl;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 /// This class allows to build a JSON object as a C++ string. Use only on trusted
 /// input.
@@ -21,124 +22,106 @@ pub struct UnsafeJsonEmitter {
 
 impl UnsafeJsonEmitter {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { stringstream::destroy(&raw mut (*this).out); }
+    pub unsafe fn destroy(&self) { self.out.destroy(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        stringstream::construct(&raw mut (*this).out);
-        (*this).first = false;
+    pub unsafe fn construct(&self) {
+        self.out.construct();
+        self.m().first = false;
     }
 
     #[inline]
-    pub unsafe fn p_2<T: Copy>(this: *mut Self, name: *const i8, value: T) -> *mut Self
+    pub unsafe fn p__2<T: Copy>(&self, name: Ptr<i8>, value: T) -> Ptr<Self>
     where
         Self: EmitValue<T>,
     {
-        if !(*this).first {
-            print_str(
-                (&raw mut (*this).out as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                c",".as_ptr(),
-            );
+        if !self.first {
+            print_str(self.out.p().cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c",".p());
         }
-        Self::emit_property_name(this, name);
-        <Self as EmitValue<T>>::emit_value(this, value);
-        (*this).first = false;
-        this
+        self.emit_property_name(name);
+        <Self as EmitValue<T>>::emit_value(self, value);
+        self.m().first = false;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn p<T: Copy>(this: *mut Self, name: *const i8, value: T) -> *mut Self
+    pub unsafe fn p_<T: Copy>(&self, name: Ptr<i8>, value: T) -> Ptr<Self>
     where
         ostream: Shl<T>,
     {
-        if !(*this).first {
-            print_str(
-                (&raw mut (*this).out as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                c",".as_ptr(),
-            );
+        if !self.first {
+            print_str(self.out.p().cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c",".p());
         }
-        Self::emit_property_name(this, name);
-        Self::emit_value_value(this, value);
-        (*this).first = false;
-        this
+        self.emit_property_name(name);
+        self.emit_value_value(value);
+        self.m().first = false;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn emit_value_value<T: Copy>(this: *mut Self, value: T)
+    pub unsafe fn emit_value_value<T: Copy>(&self, value: T)
     where
         ostream: Shl<T>,
     {
         <ostream as Shl<T>>::shl(
-            (&raw mut (*this).out as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            &self.out.p().cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>(),
             value,
         );
     }
 
     #[inline]
-    pub unsafe fn emit_value(this: *mut Self, b: bool) {
+    pub unsafe fn emit_value(&self, b: bool) {
         print_str(
-            (&raw mut (*this).out as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            if b { c"true".as_ptr() } else { c"false".as_ptr() },
+            self.out.p().cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+            if b { c"true".p() } else { c"false".p() },
         );
     }
 
     #[inline]
-    pub unsafe fn emit_value_str(this: *mut Self, value: *const i8) {
+    pub unsafe fn emit_value_str(&self, value: Ptr<i8>) {
         print_str(
             print_str(
-                print_str(
-                    (&raw mut (*this).out as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                    c"\"".as_ptr(),
-                ),
+                print_str(self.out.p().cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c"\"".p()),
                 value,
             ),
-            c"\"".as_ptr(),
+            c"\"".p(),
         );
     }
 }
 
 impl rt::Destroy for UnsafeJsonEmitter {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnsafeJsonEmitter) { UnsafeJsonEmitter::destroy(this) }
+    unsafe fn destroy(this: *mut UnsafeJsonEmitter) { UnsafeJsonEmitter::destroy(&*this) }
 }
 
 pub trait EmitValue<T>: Sized {
-    unsafe fn emit_value(this: *mut UnsafeJsonEmitter, value: T);
+    unsafe fn emit_value(&self, value: T);
 }
 
-rt::forward!(UnsafeJsonEmitter as EmitValue<bool>: emit_value(this: *mut Self, b: bool) = Self::emit_value);
-rt::forward!(UnsafeJsonEmitter as EmitValue<*const i8>: emit_value(this: *mut Self, value: *const i8) = Self::emit_value_str);
+rt::forward!(UnsafeJsonEmitter as EmitValue<bool>: emit_value(&self, b: bool) = Self::emit_value);
+rt::forward!(UnsafeJsonEmitter as EmitValue<Ptr<i8>>: emit_value(&self, value: Ptr<i8>) = Self::emit_value_str);
 
 impl UnsafeJsonEmitter {
-    pub unsafe fn object_start(this: *mut Self) -> *mut Self {
-        print_str(
-            (&raw mut (*this).out as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            c"{".as_ptr(),
-        );
-        (*this).first = true;
-        this
+    pub unsafe fn object_start(&self) -> Ptr<Self> {
+        print_str(self.out.p().cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c"{".p());
+        self.m().first = true;
+        self.p()
     }
 
-    pub unsafe fn object_end(this: *mut Self) -> *mut Self {
-        print_str(
-            (&raw mut (*this).out as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            c"}".as_ptr(),
-        );
-        this
+    pub unsafe fn object_end(&self) -> Ptr<Self> {
+        print_str(self.out.p().cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c"}".p());
+        self.p()
     }
 
-    pub unsafe fn to_string(ret: *mut string, this: *mut Self) { stringstream::str(ret, &raw const (*this).out); }
+    pub unsafe fn to_string(&self, ret: Ptr<string>) { self.out.str(ret); }
 
-    pub unsafe fn emit_property_name(this: *mut Self, name: *const i8) {
+    pub unsafe fn emit_property_name(&self, name: Ptr<i8>) {
         print_str(
             print_str(
-                print_str(
-                    (&raw mut (*this).out as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                    c"\"".as_ptr(),
-                ),
+                print_str(self.out.p().cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c"\"".p()),
                 name,
             ),
-            c"\":".as_ptr(),
+            c"\":".p(),
         );
     }
 }

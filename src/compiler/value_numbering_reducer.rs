@@ -8,30 +8,32 @@ use std::ptr;
 use crate::src::compiler::graph_reducer::{Reducer, Reduction};
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::operator::{Operator, OperatorProperty};
-use crate::src::compiler::turbofan_types::Type;
+use crate::src::compiler::operator::OperatorProperty;
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueNumberingReducer {
     pub base: Reducer,
-    pub entries: *mut *mut Node,
+    pub entries: Ptr<Ptr<Node>>,
     pub capacity: usize,
     pub size: usize,
-    pub temp_zone: *mut Zone,
-    pub graph_zone: *mut Zone,
+    pub temp_zone: Ptr<Zone>,
+    pub graph_zone: Ptr<Zone>,
 }
+
+rt::derives!(ValueNumberingReducer, base: Reducer);
 
 pub type ValueNumberingReducerEnum = u32;
 impl ValueNumberingReducer {
     pub const INITIAL_CAPACITY: ValueNumberingReducerEnum = 256;
 
     #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"ValueNumberingReducer".as_ptr() }
+    pub unsafe fn reducer_name(&self) -> Ptr<i8> { c"ValueNumberingReducer".p() }
 
     #[inline]
-    pub unsafe fn temp_zone(this: *const Self) -> *mut Zone { (*this).temp_zone }
+    pub unsafe fn temp_zone(&self) -> Ptr<Zone> { self.temp_zone }
 }
 
 #[repr(C)]
@@ -46,7 +48,7 @@ pub struct ValueNumberingReducerVtable {
 
 impl rt::Destroy for ValueNumberingReducer {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ValueNumberingReducer) { ValueNumberingReducer::destroy(this) }
+    unsafe fn destroy(this: *mut ValueNumberingReducer) { ValueNumberingReducer::destroy(&*this) }
 }
 
 pub static VALUE_NUMBERING_REDUCER_VTABLE: rt::Const<(rt::VTable<ValueNumberingReducerVtable>,)> =
@@ -54,72 +56,72 @@ pub static VALUE_NUMBERING_REDUCER_VTABLE: rt::Const<(rt::VTable<ValueNumberingR
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ValueNumberingReducerVtable {
-            destroy: ValueNumberingReducer::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ValueNumberingReducer::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            reducer_name: ValueNumberingReducer::reducer_name,
-            finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
-            reduce: ValueNumberingReducer::reduce,
+            reducer_name: |p0| unsafe { (*p0).reducer_name().raw() as *const i8 },
+            finalize: |p0| unsafe { Ptr::new(p0 as *mut Reducer).finalize() },
+            reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
         },
     },));
 
 impl ValueNumberingReducer {
-    pub unsafe fn construct(this: *mut Self, temp_zone: *mut Zone, graph_zone: *mut Zone) {
-        *(this as *mut Reducer) = Reducer::new();
-        (*this).base.vptr = rt::table!(VALUE_NUMBERING_REDUCER_VTABLE);
-        (*this).entries = ptr::null_mut();
-        (*this).capacity = 0;
-        (*this).size = 0;
-        (*this).temp_zone = temp_zone;
-        (*this).graph_zone = graph_zone;
+    pub unsafe fn construct(&self, temp_zone: Ptr<Zone>, graph_zone: Ptr<Zone>) {
+        *self.p().cast::<Reducer>().m() = Reducer::new();
+        self.m().vptr = Ptr::new(rt::table!(VALUE_NUMBERING_REDUCER_VTABLE));
+        self.m().entries = Ptr::null();
+        self.m().capacity = 0;
+        self.m().size = 0;
+        self.m().temp_zone = temp_zone;
+        self.m().graph_zone = graph_zone;
     }
 
-    pub unsafe fn destroy(this: *mut Self) { Reducer::destroy(this as *mut Reducer); }
+    pub unsafe fn destroy(&self) { Reducer::destroy(self); }
 
-    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        if !Operator::has_property(Node::op(node), OperatorProperty::Idempotent) {
+    pub unsafe fn reduce(&self, node: Ptr<Node>) -> Reduction {
+        if !node.op().has_property(OperatorProperty::Idempotent) {
             return Reducer::no_change();
         }
         let hash = NodeProperties::hash_code(node);
-        if (*this).entries.is_null() {
-            rt::dcheck!(0 == (*this).size);
-            rt::dcheck!(0 == (*this).capacity);
+        if self.entries.is_null() {
+            rt::dcheck!(0 == self.size);
+            rt::dcheck!(0 == self.capacity);
             // Allocate the initial entries and insert the first entry.
-            (*this).capacity = Self::INITIAL_CAPACITY as usize;
-            (*this).entries = Zone::allocate_array::<*mut Node>(Self::temp_zone(this), Self::INITIAL_CAPACITY as usize);
+            self.m().capacity = Self::INITIAL_CAPACITY as usize;
+            self.m().entries = self.temp_zone().allocate_array::<Ptr<Node>>(Self::INITIAL_CAPACITY as usize);
             rt::memset_inline(
-                (*this).entries as *mut rt::c_void,
+                self.entries.cast::<rt::c_void>(),
                 0i32,
-                size_of::<*mut Node>() * Self::INITIAL_CAPACITY as usize,
+                size_of::<Ptr<Node>>() * Self::INITIAL_CAPACITY as usize,
             );
-            *(*this).entries.add(hash & (Self::INITIAL_CAPACITY as i32 - 1) as usize) = node;
-            (*this).size = 1;
+            *self.entries.add(hash & (Self::INITIAL_CAPACITY as i32 - 1) as usize).m() = node;
+            self.m().size = 1;
             return Reducer::no_change();
         }
-        rt::dcheck!((*this).size < (*this).capacity);
-        rt::dcheck!((*this).size.wrapping_add((*this).size / 4) < (*this).capacity);
-        let mask = (*this).capacity.wrapping_sub(1);
-        let mut dead = (*this).capacity;
+        rt::dcheck!(self.size < self.capacity);
+        rt::dcheck!(self.size.wrapping_add(self.size / 4) < self.capacity);
+        let mask = self.capacity.wrapping_sub(1);
+        let mut dead = self.capacity;
         let mut i = hash & mask;
         loop {
             'next: {
-                let entry = *(*this).entries.add(i);
+                let entry = *self.entries.add(i);
                 if entry.is_null() {
-                    if dead != (*this).capacity {
+                    if dead != self.capacity {
                         // Reuse dead entry that we discovered on the way.
-                        *(*this).entries.add(dead) = node;
+                        *self.entries.add(dead).m() = node;
                     } else {
                         // Have to insert a new entry.
-                        *(*this).entries.add(i) = node;
-                        (*this).size = (*this).size.wrapping_add(1);
+                        *self.entries.add(i).m() = node;
+                        self.m().size = self.size.wrapping_add(1);
                         // Resize to keep load factor below 80%
-                        if (*this).size.wrapping_add((*this).size / 4) >= (*this).capacity {
-                            Self::grow(this);
+                        if self.size.wrapping_add(self.size / 4) >= self.capacity {
+                            self.grow();
                         }
                     }
-                    rt::dcheck!((*this).size.wrapping_add((*this).size / 4) < (*this).capacity);
+                    rt::dcheck!(self.size.wrapping_add(self.size / 4) < self.capacity);
                     return Reducer::no_change();
                 }
                 if entry == node {
@@ -136,36 +138,36 @@ impl ValueNumberingReducer {
                     let mut j = i.wrapping_add(1) & mask;
                     loop {
                         'next2: {
-                            let other_entry = *(*this).entries.add(j);
+                            let other_entry = *self.entries.add(j);
                             if other_entry.is_null() {
                                 // No collision, {node} is fine.
                                 return Reducer::no_change();
                             }
-                            if Node::is_dead(other_entry) {
+                            if other_entry.is_dead() {
                                 break 'next2;
                             }
                             if other_entry == node {
                                 // Collision with ourselves, doesn't count as a real collision.
                                 // Opportunistically clean-up the duplicate entry if we're at the end
                                 // of a bucket.
-                                if (*(*this).entries.add(j.wrapping_add(1) & mask)).is_null() {
-                                    *(*this).entries.add(j) = ptr::null_mut();
-                                    (*this).size = (*this).size.wrapping_sub(1);
+                                if (*self.entries.add(j.wrapping_add(1) & mask)).is_null() {
+                                    *self.entries.add(j).m() = Ptr::null();
+                                    self.m().size = self.size.wrapping_sub(1);
                                     return Reducer::no_change();
                                 }
                                 // Otherwise, keep searching for another collision.
                                 break 'next2;
                             }
                             if NodeProperties::equals(other_entry, node) {
-                                let reduction = Self::replace_if_types_match(this, node, other_entry);
+                                let reduction = self.replace_if_types_match(node, other_entry);
                                 if reduction.changed() {
                                     // Overwrite the colliding entry with the actual entry.
-                                    *(*this).entries.add(i) = other_entry;
+                                    *self.entries.add(i).m() = other_entry;
                                     // Opportunistically clean-up the duplicate entry if we're at the
                                     // end of a bucket.
-                                    if (*(*this).entries.add(j.wrapping_add(1) & mask)).is_null() {
-                                        *(*this).entries.add(j) = ptr::null_mut();
-                                        (*this).size = (*this).size.wrapping_sub(1);
+                                    if (*self.entries.add(j.wrapping_add(1) & mask)).is_null() {
+                                        *self.entries.add(j).m() = Ptr::null();
+                                        self.m().size = self.size.wrapping_sub(1);
                                     }
                                 }
                                 return reduction;
@@ -175,30 +177,30 @@ impl ValueNumberingReducer {
                     }
                 }
                 // Skip dead entries, but remember their indices so we can reuse them.
-                if Node::is_dead(entry) {
+                if entry.is_dead() {
                     dead = i;
                     break 'next;
                 }
                 if NodeProperties::equals(entry, node) {
-                    return Self::replace_if_types_match(this, node, entry);
+                    return self.replace_if_types_match(node, entry);
                 }
             }
             i = i.wrapping_add(1) & mask;
         }
     }
 
-    pub unsafe fn replace_if_types_match(this: *mut Self, node: *mut Node, replacement: *mut Node) -> Reduction {
+    pub unsafe fn replace_if_types_match(&self, node: Ptr<Node>, replacement: Ptr<Node>) -> Reduction {
         // Make sure the replacement has at least as good type as the original node.
         if NodeProperties::is_typed(replacement) && NodeProperties::is_typed(node) {
             let replacement_type = NodeProperties::get_type(replacement);
             let node_type = NodeProperties::get_type(node);
-            if !Type::is(&raw const replacement_type, node_type) {
+            if !replacement_type.is(node_type) {
                 // Ideally, we would set an intersection of {replacement_type} and
                 // {node_type} here. However, typing of NumberConstants assigns different
                 // types to constants with the same value (it creates a fresh heap
                 // number), which would make the intersection empty. To be safe, we use
                 // the smaller type if the types are comparable.
-                if Type::is(&raw const node_type, replacement_type) {
+                if node_type.is(replacement_type) {
                     NodeProperties::set_type(replacement, node_type);
                 } else {
                     // Types are not comparable => do not replace.
@@ -209,31 +211,31 @@ impl ValueNumberingReducer {
         Reducer::replace(replacement)
     }
 
-    pub unsafe fn grow(this: *mut Self) {
+    pub unsafe fn grow(&self) {
         // Allocate a new block of entries double the previous capacity.
-        let old_entries = (*this).entries;
-        let old_capacity = (*this).capacity;
-        (*this).capacity = (*this).capacity.wrapping_mul(2);
-        (*this).entries = Zone::allocate_array::<*mut Node>(Self::temp_zone(this), (*this).capacity);
-        rt::memset((*this).entries as *mut rt::c_void, 0i32, size_of::<*mut Node>().wrapping_mul((*this).capacity));
-        (*this).size = 0;
-        let mask = (*this).capacity.wrapping_sub(1);
+        let old_entries = self.entries;
+        let old_capacity = self.capacity;
+        self.m().capacity = self.capacity.wrapping_mul(2);
+        self.m().entries = self.temp_zone().allocate_array::<Ptr<Node>>(self.capacity);
+        rt::memset(self.entries.cast::<rt::c_void>(), 0i32, size_of::<Ptr<Node>>().wrapping_mul(self.capacity));
+        self.m().size = 0;
+        let mask = self.capacity.wrapping_sub(1);
         // Insert the old entries into the new block (skipping dead nodes).
         for i in 0..old_capacity {
             let old_entry = *old_entries.add(i);
-            if old_entry.is_null() || Node::is_dead(old_entry) {
+            if old_entry.is_null() || old_entry.is_dead() {
                 continue;
             }
             let mut j = NodeProperties::hash_code(old_entry) & mask;
             loop {
-                let entry = *(*this).entries.add(j);
+                let entry = *self.entries.add(j);
                 if entry == old_entry {
                     // Skip duplicate of the old entry.
                     break;
                 }
                 if entry.is_null() {
-                    *(*this).entries.add(j) = old_entry;
-                    (*this).size = (*this).size.wrapping_add(1);
+                    *self.entries.add(j).m() = old_entry;
+                    self.m().size = self.size.wrapping_add(1);
                     break;
                 }
                 j = j.wrapping_add(1) & mask;

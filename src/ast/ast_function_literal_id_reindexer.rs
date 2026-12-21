@@ -4,45 +4,41 @@
 //
 // From src/ast/ast-function-literal-id-reindexer.cc, src/ast/ast-function-literal-id-reindexer.h
 
-use std::ptr;
-use crate::include::v8_maybe::{Dtor, NewWithZone};
-use crate::src::ast::ast::{
-    AstNode, Call, ClassLiteral, ClassLiteralProperty, ClassLiteralPropertyKind, Expression, FunctionLiteral,
-};
+use crate::include::v8_maybe::NewWithZone;
+use crate::src::ast::ast::{AstNode, Call, ClassLiteral, ClassLiteralPropertyKind, Expression, FunctionLiteral};
 use crate::src::ast::ast_traversal_visitor::AstTraversalVisitor;
-use crate::src::zone::zone_list::ZoneList;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllowReindexScope {
-    pub counter: *mut i32,
+    pub counter: Ptr<i32>,
 }
 
 impl AllowReindexScope {
     #[inline]
-    pub unsafe fn new(counter: *mut i32) -> Self {
+    pub unsafe fn new(counter: Ptr<i32>) -> Self {
         let this = Self { counter };
         if !this.counter.is_null() {
-            *this.counter = (*this.counter).wrapping_add(1);
+            *this.counter.m() = (*this.counter).wrapping_add(1);
         }
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        if !(*this).counter.is_null() {
-            *(*this).counter = (*(*this).counter).wrapping_sub(1);
+    pub unsafe fn destroy(&self) {
+        if !self.counter.is_null() {
+            *self.counter.m() = (*self.counter).wrapping_sub(1);
         }
     }
 }
 
 impl rt::Destroy for AllowReindexScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AllowReindexScope) { AllowReindexScope::destroy(this) }
+    unsafe fn destroy(this: *mut AllowReindexScope) { AllowReindexScope::destroy(&*this) }
 }
 
-rt::forward!(AllowReindexScope as NewWithZone<*mut i32, (), false, (), (), false>: new(counter: *mut i32) -> Self = Self::new);
-rt::forward!(AllowReindexScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(AllowReindexScope as NewWithZone<Ptr<i32>, false, (), (), (), false>: new(counter: Ptr<i32>) -> Self = Self::new);
 
 /// Changes the ID of all FunctionLiterals in the given Expression by adding the
 /// given delta.
@@ -51,115 +47,92 @@ rt::forward!(AllowReindexScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Sel
 pub struct AstFunctionLiteralIdReindexer {
     pub stack_limit: usize,
     pub stack_overflow: bool,
-    pub root: *mut AstNode,
+    pub root: Ptr<AstNode>,
     pub depth: i32,
     pub delta: i32,
 }
 
 impl rt::Destroy for AstFunctionLiteralIdReindexer {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AstFunctionLiteralIdReindexer) { AstFunctionLiteralIdReindexer::destroy(this) }
+    unsafe fn destroy(this: *mut AstFunctionLiteralIdReindexer) { AstFunctionLiteralIdReindexer::destroy(&*this) }
 }
 
+rt::derives!(AstFunctionLiteralIdReindexer as AstTraversalVisitor<AstFunctionLiteralIdReindexer>);
+
 impl AstFunctionLiteralIdReindexer {
-    pub unsafe fn construct(this: *mut Self, stack_limit: usize, delta: i32) {
-        *(this as *mut AstTraversalVisitor<Self>) = AstTraversalVisitor::new(stack_limit, ptr::null_mut());
-        (*this).delta = delta;
+    pub unsafe fn construct(&self, stack_limit: usize, delta: i32) {
+        *self.p().cast::<AstTraversalVisitor<Self>>().m() = AstTraversalVisitor::new(stack_limit, Ptr::null());
+        self.m().delta = delta;
     }
 
-    pub unsafe fn destroy(this: *mut Self) { AstTraversalVisitor::destroy(this as *mut AstTraversalVisitor<Self>); }
+    pub unsafe fn destroy(&self) { AstTraversalVisitor::<Self>::destroy(self); }
 
-    pub unsafe fn reindex(this: *mut Self, pattern: *mut Expression, scope: *const AllowReindexScope) {
-        AstTraversalVisitor::<Self>::visit(this as *mut AstTraversalVisitor<Self>, pattern as *mut AstNode);
-        if !AstTraversalVisitor::check_stack_overflow(this as *mut AstTraversalVisitor<Self>) {}
+    pub unsafe fn reindex(&self, pattern: Ptr<Expression>, scope: Ptr<AllowReindexScope>) {
+        self.visit(pattern.cast());
+        if !self.check_stack_overflow() {}
     }
 
     /// AstTraversalVisitor implementation.
-    pub unsafe fn visit_function_literal(this: *mut Self, lit: *mut FunctionLiteral) {
+    pub unsafe fn visit_function_literal(&self, lit: Ptr<FunctionLiteral>) {
         // Make sure we're not already in the visited set.
         // DCHECK(visited.insert(lit).second);
-        AstTraversalVisitor::<Self>::visit_function_literal(this as *mut AstTraversalVisitor<Self>, lit);
-        FunctionLiteral::set_function_literal_id(
-            lit,
-            FunctionLiteral::function_literal_id(lit).wrapping_add((*this).delta),
-        );
+        AstTraversalVisitor::<Self>::visit_function_literal(self, lit);
+        lit.set_function_literal_id(lit.function_literal_id().wrapping_add(self.delta));
     }
 
-    pub unsafe fn visit_call(this: *mut Self, expr: *mut Call) {
-        AstTraversalVisitor::<Self>::visit_call(this as *mut AstTraversalVisitor<Self>, expr);
-        if Call::is_possibly_eval(expr) {
-            Call::adjust_eval_scope_info_index(expr, (*this).delta);
+    pub unsafe fn visit_call(&self, expr: Ptr<Call>) {
+        AstTraversalVisitor::<Self>::visit_call(self, expr);
+        if expr.is_possibly_eval() {
+            expr.adjust_eval_scope_info_index(self.delta);
         }
     }
 
-    pub unsafe fn visit_class_literal(this: *mut Self, expr: *mut ClassLiteral) {
+    pub unsafe fn visit_class_literal(&self, expr: Ptr<ClassLiteral>) {
         // Manually visit the class literal so that we can change the property walk.
         // This should be kept in-sync with AstTraversalVisitor::visit_class_literal.
 
-        if !ClassLiteral::extends(expr).is_null() {
-            AstTraversalVisitor::<Self>::visit(
-                this as *mut AstTraversalVisitor<Self>,
-                ClassLiteral::extends(expr) as *mut AstNode,
-            );
+        if !expr.extends().is_null() {
+            self.visit(expr.extends().cast());
         }
-        AstTraversalVisitor::<Self>::visit(
-            this as *mut AstTraversalVisitor<Self>,
-            ClassLiteral::constructor(expr) as *mut AstNode,
-        );
-        if !ClassLiteral::static_initializer(expr).is_null() {
-            AstTraversalVisitor::<Self>::visit(
-                this as *mut AstTraversalVisitor<Self>,
-                ClassLiteral::static_initializer(expr) as *mut AstNode,
-            );
+        self.visit(expr.constructor().cast());
+        if !expr.static_initializer().is_null() {
+            self.visit(expr.static_initializer().cast());
         }
-        if !ClassLiteral::instance_members_initializer_function(expr).is_null() {
-            AstTraversalVisitor::<Self>::visit(
-                this as *mut AstTraversalVisitor<Self>,
-                ClassLiteral::instance_members_initializer_function(expr) as *mut AstNode,
-            );
+        if !expr.instance_members_initializer_function().is_null() {
+            self.visit(expr.instance_members_initializer_function().cast());
         }
-        let private_members = ClassLiteral::private_members(expr);
+        let private_members = expr.private_members();
         let mut i: i32 = 0;
-        while i < ZoneList::length(private_members) {
-            let prop = *ZoneList::at(private_members, i);
+        while i < private_members.length() {
+            let prop = *private_members.at(i);
             // Private fields and auto-accessors have their key and value present in
             // instance_members_initializer_function, so they will
             // already have been visited.
-            if !(matches!(ClassLiteralProperty::kind(prop), ClassLiteralPropertyKind::FIELD)
-                || matches!(ClassLiteralProperty::kind(prop), ClassLiteralPropertyKind::AUTO_ACCESSOR))
+            if !(matches!(prop.kind(), ClassLiteralPropertyKind::FIELD)
+                || matches!(prop.kind(), ClassLiteralPropertyKind::AUTO_ACCESSOR))
             {
-                AstTraversalVisitor::<Self>::visit(
-                    this as *mut AstTraversalVisitor<Self>,
-                    (*prop).base.value() as *mut AstNode,
-                );
+                self.visit(prop.value().cast());
             }
             i += 1;
         }
-        let props = ClassLiteral::public_members(expr);
+        let props = expr.public_members();
         let mut i: i32 = 0;
-        while i < ZoneList::length(props) {
-            let prop = *ZoneList::at(props, i);
+        while i < props.length() {
+            let prop = *props.at(i);
             // Public fields and auto-accessors with computed names have their key and
             // value present in instance_members_initializer_function, so they will
             // already have been visited.
             // The value of auto-accessors is always present in
             // instance_members_initializer_function.
-            if ((*prop).base.is_computed_name()
-                && matches!(ClassLiteralProperty::kind(prop), ClassLiteralPropertyKind::FIELD))
-                || matches!(ClassLiteralProperty::kind(prop), ClassLiteralPropertyKind::AUTO_ACCESSOR)
+            if (prop.is_computed_name() && matches!(prop.kind(), ClassLiteralPropertyKind::FIELD))
+                || matches!(prop.kind(), ClassLiteralPropertyKind::AUTO_ACCESSOR)
             {
-                if !(*(*prop).base.key()).base.is_literal() {}
+                if !prop.key().is_literal() {}
             } else {
-                if !(*(*prop).base.key()).base.is_literal() {
-                    AstTraversalVisitor::<Self>::visit(
-                        this as *mut AstTraversalVisitor<Self>,
-                        (*prop).base.key() as *mut AstNode,
-                    );
+                if !prop.key().is_literal() {
+                    self.visit(prop.key().cast());
                 }
-                AstTraversalVisitor::<Self>::visit(
-                    this as *mut AstTraversalVisitor<Self>,
-                    (*prop).base.value() as *mut AstNode,
-                );
+                self.visit(prop.value().cast());
             }
             i += 1;
         }

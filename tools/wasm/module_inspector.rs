@@ -13,30 +13,24 @@ use crate::include::v8_maybe::New;
 use crate::include::v8_platform::Platform;
 use crate::lib::tree;
 use crate::lib::algorithm::{__unwrap_iter_impl, sort_with_comp, sort_with_comp_2};
-use crate::lib::atomic::__atomic_base;
-use crate::lib::fstream::{ifstream, ofstream};
+use crate::lib::fstream::ifstream;
 use crate::lib::iomanip::{print___iom_t5, print___iom_t6, setprecision_2, setw};
-use crate::lib::ios::{fixed, ios_base, left, right};
+use crate::lib::ios::{fixed_plain, ios_base, left_plain, right_plain};
 use crate::lib::iterator::{__wrap_iter, istreambuf_iterator};
-use crate::lib::map::{
-    MapConstIteratorU32I32, MapI32Map, MapIteratorI32Map, MapU32I32Allocator, MapU32U32, ne, ne_tree_const_iterator,
-};
+use crate::lib::map::{MapI32Map, MapU32U32, ne, ne_tree_const_iterator};
 use crate::lib::memory::{allocator, default_delete, shared_ptr, unique_ptr};
 use crate::lib::optional::OptionalOfstream;
 use crate::lib::ostream::{ostream, print_i8, print_str, print_string};
-use crate::lib::set::SetU32Allocator;
 use crate::lib::string::{eq_str, string};
 use crate::lib::string_view::string_view;
-use crate::lib::tree::{TreeNodeI32Map, TreeNodeU32I32, __tree_const_iterator};
-use crate::lib::unordered_map::{UnorderedMapInstructionStatisticsEntry, __hash_map_iterator, eq};
-use crate::lib::utility::{make_pair_2, pair};
+use crate::lib::unordered_map::{UnorderedMapInstructionStatisticsEntry, eq};
+use crate::lib::utility::{make_pair_3, pair};
 use crate::lib::vector::{VectorI32PairI32, VectorU32PairU32, vector};
 use crate::src::base::logging::unreachable;
-use crate::src::base::strong_alias::SharedFlag;
-use crate::src::base::vector::{ConstVector, vector_of_2};
+use crate::src::base::vector::{Vector, vector_of_vector_2};
 use crate::src::codegen::signature::{FixedSizeSignature, FixedSizeSignature0, FunctionSig};
 use crate::src::copies::lib::memory::make_unique_names_provider;
-use crate::src::copies::lib::ostream::endl;
+use crate::src::copies::lib::ostream::endl_plain;
 use crate::src::libplatform::default_platform::new_default_platform;
 use crate::src::strings::unicode::Utf8Variant;
 use crate::src::wasm::decoder::{Decoder, FullValidationTag, ITracer, NO_TRACE};
@@ -48,8 +42,7 @@ use crate::src::wasm::module_decoder::{decode_wasm_module_for_disassembler, sect
 use crate::src::wasm::module_decoder_impl::{ModuleDecoderImpl, WasmSectionIterator, consume_string_with_tracer};
 use crate::src::wasm::names_provider::{FunctionNamesBehavior, IndexAsComment, NamesProvider};
 use crate::src::wasm::string_builder::{StringBuilder, shl, shl_i8, shl_string, shl_u32};
-use crate::src::wasm::string_builder_multiline::{LabelInfo, MultiLineStringBuilder, get_num_digits};
-use crate::src::wasm::struct_types::StructTypeBase;
+use crate::src::wasm::string_builder_multiline::{MultiLineStringBuilder, get_num_digits};
 use crate::src::wasm::value_type::{HeapType, ModuleTypeIndex, TypeIndex, ValueType};
 use crate::src::wasm::wasm_constants::{NAME_SECTION_CODE, NameSectionKindCode};
 use crate::src::wasm::wasm_disassembler::print_signature_one_line;
@@ -63,15 +56,16 @@ use crate::src::wasm::wasm_opcodes::{
     EXPR_BLOCK, EXPR_END, EXPR_GLOBAL_GET, EXPR_I32_CONST, EXPR_IF, EXPR_LOCAL_GET, EXPR_LOOP, EXPR_TRY, WasmOpcode,
     WasmOpcodes, print_function_sig,
 };
-use crate::src::wasm::wasm_result::{Result, WasmError};
+use crate::src::wasm::wasm_result::Result;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 use crate::test_::common::copies::lib::math::log10;
 use crate::test_::common::copies::lib::numeric::accumulate;
 use crate::tools::wasm::mjsunit_module_disassembler_impl::{HEX_CHARS, MjsunitModuleDis};
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn print_help(argv: *mut *mut i8) -> i32 {
-    print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(cerr.p(), c"Usage: Specify an action and a module in any order.\n".as_ptr()), c"The action can be any of:\n".as_ptr()), c" --help\n".as_ptr()), c"     Print this help and exit.\n".as_ptr()), c" --list-functions\n".as_ptr()), c"     List functions in the given module\n".as_ptr()), c" --list-signatures\n".as_ptr()), c"     List signatures with their use counts in the given module\n".as_ptr()), c" --section-stats\n".as_ptr()), c"     Show information about sections in the given module\n".as_ptr()), c" --instruction-stats\n".as_ptr()), c"     Show information about instructions in the given module\n".as_ptr()), c" --function-stats [bucket_size] [bucket_count]\n".as_ptr()), c"    Show distribution of function sizes in the given module.\n".as_ptr()), c"    An optional bucket size and bucket count can be passed.\n".as_ptr()), c" --type-stats\n".as_ptr()), c"    Show information about types defined in the module\n".as_ptr()), c" --single-wat FUNC_INDEX\n".as_ptr()), c"     Print function FUNC_INDEX in .wat format\n".as_ptr()), c" --full-wat\n".as_ptr()), c"     Print full module in .wat format\n".as_ptr()), c" --single-hexdump FUNC_INDEX\n".as_ptr()), c"     Print function FUNC_INDEX in annotated hex format\n".as_ptr()), c" --full-hexdump\n".as_ptr()), c"     Print full module in annotated hex format\n".as_ptr()), c" --mjsunit\n".as_ptr()), c"     Print full module in mjsunit/wasm-module-builder.js syntax\n".as_ptr()), c" --strip\n".as_ptr()), c"     Dump the module, in binary format, without its Name".as_ptr()), c" section (requires using -o as well)\n".as_ptr()), c"\n".as_ptr()), c"Options:\n".as_ptr()), c" --offsets\n".as_ptr()), c"     Include module-relative offsets in output\n".as_ptr()), c" -o OUTFILE or --output OUTFILE\n".as_ptr()), c"     Send output to OUTFILE instead of <stdout>\n".as_ptr());
+pub unsafe fn print_help(argv: Ptr<Ptr<i8>>) -> i32 {
+    print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(cerr.p(), c"Usage: Specify an action and a module in any order.\n".p()), c"The action can be any of:\n".p()), c" --help\n".p()), c"     Print this help and exit.\n".p()), c" --list-functions\n".p()), c"     List functions in the given module\n".p()), c" --list-signatures\n".p()), c"     List signatures with their use counts in the given module\n".p()), c" --section-stats\n".p()), c"     Show information about sections in the given module\n".p()), c" --instruction-stats\n".p()), c"     Show information about instructions in the given module\n".p()), c" --function-stats [bucket_size] [bucket_count]\n".p()), c"    Show distribution of function sizes in the given module.\n".p()), c"    An optional bucket size and bucket count can be passed.\n".p()), c" --type-stats\n".p()), c"    Show information about types defined in the module\n".p()), c" --single-wat FUNC_INDEX\n".p()), c"     Print function FUNC_INDEX in .wat format\n".p()), c" --full-wat\n".p()), c"     Print full module in .wat format\n".p()), c" --single-hexdump FUNC_INDEX\n".p()), c"     Print function FUNC_INDEX in annotated hex format\n".p()), c" --full-hexdump\n".p()), c"     Print full module in annotated hex format\n".p()), c" --mjsunit\n".p()), c"     Print full module in mjsunit/wasm-module-builder.js syntax\n".p()), c" --strip\n".p()), c"     Dump the module, in binary format, without its Name".p()), c" section (requires using -o as well)\n".p()), c"\n".p()), c"Options:\n".p()), c" --offsets\n".p()), c"     Include module-relative offsets in output\n".p()), c" -o OUTFILE or --output OUTFILE\n".p()), c"     Send output to OUTFILE instead of <stdout>\n".p());
     1
 }
 
@@ -82,32 +76,32 @@ pub enum OutputMode {
     HexDump,
 }
 
-pub unsafe fn print_hex_bytes_core(mut ptr: *mut i8, num_bytes: u32, start: *const u8) -> *mut i8 {
+pub unsafe fn print_hex_bytes_core(mut ptr: Ptr<i8>, num_bytes: u32, start: Ptr<u8>) -> Ptr<i8> {
     for i in 0..num_bytes {
         let b = *start.offset(i as isize);
         let v = ptr;
         ptr = v.add(1);
-        *v = b'0' as i8;
+        *v.m() = b'0' as i8;
         let v_2 = ptr;
         ptr = v_2.add(1);
-        *v_2 = b'x' as i8;
+        *v_2.m() = b'x' as i8;
         let v_3 = ptr;
         ptr = v_3.add(1);
-        *v_3 = *(HEX_CHARS.p() as *const i8).offset((b as i32 >> 4) as isize);
+        *v_3.m() = *HEX_CHARS.p().cast::<i8>().offset((b as i32 >> 4) as isize);
         let v_4 = ptr;
         ptr = v_4.add(1);
-        *v_4 = *(HEX_CHARS.p() as *const i8).offset((b & 0xF) as isize);
+        *v_4.m() = *HEX_CHARS.p().cast::<i8>().offset((b & 0xF) as isize);
         let v_5 = ptr;
         ptr = v_5.add(1);
-        *v_5 = b',' as i8;
+        *v_5.m() = b',' as i8;
         let v_6 = ptr;
         ptr = v_6.add(1);
-        *v_6 = b' ' as i8;
+        *v_6.m() = b' ' as i8;
     }
     ptr
 }
 
-pub unsafe fn write_escaped(out: *mut StringBuilder, text: *const i8, length: usize) {
+pub unsafe fn write_escaped(out: Ptr<StringBuilder>, text: Ptr<i8>, length: usize) {
     for i in 0..length {
         let c = *text.add(i) as u8;
         if c >= 32 && c != 92 {
@@ -119,30 +113,30 @@ pub unsafe fn write_escaped(out: *mut StringBuilder, text: *const i8, length: us
             // agnostic, so play it safe and fall through to the hex escape.
             // clang-format off
             8 => {
-                shl(out, c"\\b".as_ptr());
+                shl(out, c"\\b".p());
             }
             b'\t' => {
-                shl(out, c"\\t".as_ptr());
+                shl(out, c"\\t".p());
             }
             b'\n' => {
-                shl(out, c"\\n".as_ptr());
+                shl(out, c"\\n".p());
             }
             11 => {
-                shl(out, c"\\v".as_ptr());
+                shl(out, c"\\v".p());
             }
             12 => {
-                shl(out, c"\\f".as_ptr());
+                shl(out, c"\\f".p());
             }
             b'\r' => {
-                shl(out, c"\\r".as_ptr());
+                shl(out, c"\\r".p());
             }
             b'\\' => {
-                shl(out, c"\\\\".as_ptr());
+                shl(out, c"\\\\".p());
             }
             _ => {
                 shl_i8(
-                    shl_i8(shl(out, c"\\x".as_ptr()), *(HEX_CHARS.p() as *const i8).offset((c as i32 >> 4) as isize)),
-                    *(HEX_CHARS.p() as *const i8).offset((c & 0xf) as isize),
+                    shl_i8(shl(out, c"\\x".p()), *HEX_CHARS.p().cast::<i8>().offset((c as i32 >> 4) as isize)),
+                    *HEX_CHARS.p().cast::<i8>().offset((c & 0xf) as isize),
                 );
             }
         }
@@ -161,18 +155,18 @@ pub struct InstructionStatistics {
 
 impl InstructionStatistics {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).entries = UnorderedMapInstructionStatisticsEntry::new();
-        MapI32Map::construct(&raw mut (*this).immediates);
-        (*this).total_code_size = 0;
-        (*this).locals_count = 0;
-        (*this).locals_size = 0;
+    pub unsafe fn construct(&self) {
+        self.m().entries = UnorderedMapInstructionStatisticsEntry::new();
+        self.immediates.construct();
+        self.m().total_code_size = 0;
+        self.m().locals_count = 0;
+        self.m().locals_size = 0;
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        MapI32Map::destroy::<TreeNodeI32Map, TreeNodeU32I32>(&raw mut (*this).immediates);
-        UnorderedMapInstructionStatisticsEntry::destroy(&raw mut (*this).entries);
+    pub unsafe fn destroy(&self) {
+        self.immediates.destroy();
+        self.entries.destroy_2();
     }
 }
 
@@ -186,161 +180,140 @@ pub struct InstructionStatisticsEntry {
 
 impl InstructionStatistics {
     #[inline]
-    pub unsafe fn record(this: *mut Self, opcode: WasmOpcode, size: u32) {
-        let entry = UnorderedMapInstructionStatisticsEntry::index_copy(&raw mut (*this).entries, &raw const opcode);
-        (*entry).opcode = opcode;
-        (*entry).count = (*entry).count.wrapping_add(1);
-        (*entry).total_size = (*entry).total_size.wrapping_add(size);
+    pub unsafe fn record(&self, opcode: WasmOpcode, size: u32) {
+        let entry = self.entries.index_copy_2(opcode.p());
+        entry.m().opcode = opcode;
+        entry.m().count = entry.count.wrapping_add(1);
+        entry.m().total_size = entry.total_size.wrapping_add(size);
     }
 
     #[inline]
-    pub unsafe fn record_immediate(this: *mut Self, opcode: WasmOpcode, imm_value: i32) {
-        let map = MapI32Map::index_copy(&raw mut (*this).immediates, &raw const opcode);
-        let p = MapU32I32Allocator::index_copy_5(map, &raw const imm_value);
-        *p = (*p).wrapping_add(1);
+    pub unsafe fn record_immediate(&self, opcode: WasmOpcode, imm_value: i32) {
+        let map = self.immediates.index_copy(opcode.p());
+        let p = map.index_copy_5(imm_value.p());
+        *p.m() = (*p).wrapping_add(1);
     }
 
     #[inline]
-    pub unsafe fn record_code_size(this: *mut Self, chunk: usize) {
-        (*this).total_code_size = (*this).total_code_size.wrapping_add(chunk);
+    pub unsafe fn record_code_size(&self, chunk: usize) {
+        self.m().total_code_size = self.total_code_size.wrapping_add(chunk);
     }
 
     #[inline]
-    pub unsafe fn record_locals(this: *mut Self, count: u32, size: u32) {
-        (*this).locals_count = (*this).locals_count.wrapping_add(count);
-        (*this).locals_size = (*this).locals_size.wrapping_add(size);
+    pub unsafe fn record_locals(&self, count: u32, size: u32) {
+        self.m().locals_count = self.locals_count.wrapping_add(count);
+        self.m().locals_size = self.locals_size.wrapping_add(size);
     }
 
     #[inline]
-    pub unsafe fn write_to(this: *mut Self, out: *mut ostream) {
+    pub unsafe fn write_to(&self, out: Ptr<ostream>) {
         // Sort by number of occurrences.
         rt::scoped!(vector<InstructionStatisticsEntry, allocator<InstructionStatisticsEntry>>, sorted = vector::<InstructionStatisticsEntry, allocator<InstructionStatisticsEntry>>::new());
-        vector::reserve(&raw mut sorted, UnorderedMapInstructionStatisticsEntry::size(&raw const (*this).entries));
-        let mut begin = UnorderedMapInstructionStatisticsEntry::begin_mut(&raw mut (*this).entries);
-        let end = UnorderedMapInstructionStatisticsEntry::end_mut(&raw mut (*this).entries);
+        sorted.reserve(self.entries.size());
+        let begin = self.entries.begin_mut();
+        let end = self.entries.end_mut();
         while !eq(begin, end) {
-            let e = begin.deref() as *const pair<WasmOpcode, InstructionStatisticsEntry>;
-            vector::push_back_copy(&raw mut sorted, (*e).second);
-            __hash_map_iterator::inc(&raw mut begin);
+            let e = begin.deref();
+            sorted.push_back_copy(e.second);
+            begin.inc();
         }
         sort_with_comp_2::<
             _,
             InstructionStatisticsEntry,
-            *mut InstructionStatisticsEntry,
-            __unwrap_iter_impl<__wrap_iter<*mut InstructionStatisticsEntry>>,
+            Ptr<InstructionStatisticsEntry>,
+            __unwrap_iter_impl<__wrap_iter<Ptr<InstructionStatisticsEntry>>>,
         >(
-            vector::begin_mut(&raw mut sorted),
-            vector::end_mut(&raw mut sorted),
+            sorted.begin_mut(),
+            sorted.end_mut(),
             |a: InstructionStatisticsEntry, b: InstructionStatisticsEntry| a.count > b.count,
         );
         // Prepare column widths.
         let mut longest_mnemo: i32 = 0;
-        for e in rt::each(vector::begin_mut(&raw mut sorted).__i, vector::end_mut(&raw mut sorted).__i) {
-            let s = rt::strlen(WasmOpcodes::opcode_name((*e).opcode)) as i32;
+        for e in rt::each(sorted.begin_mut().__i, sorted.end_mut().__i) {
+            let s = rt::strlen(WasmOpcodes::opcode_name(e.opcode)) as i32;
             if s > longest_mnemo {
                 longest_mnemo = s;
             }
         }
         let spacing: i32 = 2;
         longest_mnemo = longest_mnemo.max(11).wrapping_add(spacing);
-        let highest_count = (*vector::index_mut(&raw mut sorted, 0)).count;
+        let highest_count = sorted.index_mut(0).count;
         let mut count_digits = get_num_digits(highest_count);
         count_digits = count_digits.max(5);
         // Print headline.
-        print_str(ostream::shl_2(print___iom_t6(out, setw(longest_mnemo)), Some(left)), c"Instruction".as_ptr());
-        print_str(ostream::shl_2(print___iom_t6(out, setw(count_digits)), Some(right)), c"count".as_ptr());
-        print_str(print___iom_t6(out, setw(spacing)), c" ".as_ptr());
-        print_str(print___iom_t6(out, setw(8)), c"tot.size".as_ptr());
-        print_str(print___iom_t6(out, setw(spacing)), c" ".as_ptr());
-        print_str(print___iom_t6(out, setw(8)), c"avg.size".as_ptr());
-        print_str(print___iom_t6(out, setw(spacing)), c" ".as_ptr());
-        print_str(print___iom_t6(out, setw(8)), c"% of code\n".as_ptr());
+        print_str(print___iom_t6(out, setw(longest_mnemo)).shl_2(Some(left_plain)), c"Instruction".p());
+        print_str(print___iom_t6(out, setw(count_digits)).shl_2(Some(right_plain)), c"count".p());
+        print_str(print___iom_t6(out, setw(spacing)), c" ".p());
+        print_str(print___iom_t6(out, setw(8)), c"tot.size".p());
+        print_str(print___iom_t6(out, setw(spacing)), c" ".p());
+        print_str(print___iom_t6(out, setw(8)), c"avg.size".p());
+        print_str(print___iom_t6(out, setw(spacing)), c" ".p());
+        print_str(print___iom_t6(out, setw(8)), c"% of code\n".p());
         // Print instruction counts.
-        let longest_mnemo = &raw const longest_mnemo;
-        let count_digits = &raw const count_digits;
-        let print_line = move |name: *const i8, count: u32, total_size: u32| {
-            print_str(ostream::shl_2(print___iom_t6(out, setw(*longest_mnemo)), Some(left)), name);
-            ostream::shl_u32(ostream::shl_2(print___iom_t6(out, setw(*count_digits)), Some(right)), count);
-            print_str(print___iom_t6(out, setw(spacing)), c" ".as_ptr());
-            ostream::shl_u32(print___iom_t6(out, setw(8)), total_size);
-            print_str(print___iom_t6(out, setw(spacing)), c" ".as_ptr());
-            ostream::shl_f64(
-                print___iom_t6(print___iom_t5(ostream::shl_2(out, Some(fixed)), setprecision_2(2)), setw(8)),
-                total_size as f64 / count as f64,
-            );
-            print_str(print___iom_t6(out, setw(spacing)), c" ".as_ptr());
+        let longest_mnemo = longest_mnemo.p();
+        let count_digits = count_digits.p();
+        let print_line = move |name: Ptr<i8>, count: u32, total_size: u32| {
+            print_str(print___iom_t6(out, setw(*longest_mnemo)).shl_2(Some(left_plain)), name);
+            print___iom_t6(out, setw(*count_digits)).shl_2(Some(right_plain)).shl_u32(count);
+            print_str(print___iom_t6(out, setw(spacing)), c" ".p());
+            print___iom_t6(out, setw(8)).shl_u32(total_size);
+            print_str(print___iom_t6(out, setw(spacing)), c" ".p());
+            print___iom_t6(print___iom_t5(out.shl_2(Some(fixed_plain)), setprecision_2(2)), setw(8))
+                .shl_f64(total_size as f64 / count as f64);
+            print_str(print___iom_t6(out, setw(spacing)), c" ".p());
             print_str(
-                ostream::shl_f64(
-                    print___iom_t6(print___iom_t5(ostream::shl_2(out, Some(fixed)), setprecision_2(1)), setw(8)),
-                    100.0 * total_size as f64 / (*this).total_code_size as f64,
-                ),
-                c"%\n".as_ptr(),
+                print___iom_t6(print___iom_t5(out.shl_2(Some(fixed_plain)), setprecision_2(1)), setw(8))
+                    .shl_f64(100.0 * total_size as f64 / self.total_code_size as f64),
+                c"%\n".p(),
             );
         };
-        for e in rt::each(vector::begin_mut(&raw mut sorted).__i, vector::end_mut(&raw mut sorted).__i) {
-            print_line(WasmOpcodes::opcode_name((*e).opcode), (*e).count, (*e).total_size);
+        for e in rt::each(sorted.begin_mut().__i, sorted.end_mut().__i) {
+            print_line(WasmOpcodes::opcode_name(e.opcode), e.count, e.total_size);
         }
-        print_str(out, c"\n".as_ptr());
-        print_line(c"locals".as_ptr(), (*this).locals_count, (*this).locals_size);
+        print_str(out, c"\n".p());
+        print_line(c"locals".p(), self.locals_count, self.locals_size);
         // Print most common immediate values.
-        let mut begin_2 = MapI32Map::begin_mut(&raw mut (*this).immediates);
-        let end_2 = MapI32Map::end_mut(&raw mut (*this).immediates);
+        let begin_2 = self.immediates.begin_mut();
+        let end_2 = self.immediates.end_mut();
         while ne(begin_2, end_2) {
             {
-                let imm = MapIteratorI32Map::deref(&raw const begin_2) as *const pair<WasmOpcode, MapU32I32Allocator>;
-                let opcode = (*imm).first;
+                let imm = begin_2.deref();
+                let opcode = imm.first;
                 print_str(
-                    print_str(
-                        print_str(out, c"\nMost common immediates for ".as_ptr()),
-                        WasmOpcodes::opcode_name(opcode),
-                    ),
-                    c":\n".as_ptr(),
+                    print_str(print_str(out, c"\nMost common immediates for ".p()), WasmOpcodes::opcode_name(opcode)),
+                    c":\n".p(),
                 );
                 rt::scoped!(VectorI32PairI32, counts = VectorI32PairI32::new());
-                VectorI32PairI32::reserve(&raw mut counts, MapU32I32Allocator::size(&raw const (*imm).second));
-                let mut begin_3 = MapU32I32Allocator::begin_3(&raw const (*imm).second);
-                let end_3 = MapU32I32Allocator::end_4(&raw const (*imm).second);
+                counts.reserve(imm.second.size());
+                let begin_3 = imm.second.begin_2();
+                let end_3 = imm.second.end_3();
                 while ne_tree_const_iterator(begin_3, end_3) {
-                    let pair = MapConstIteratorU32I32::deref(&raw const begin_3);
-                    VectorI32PairI32::push_back(
-                        &raw mut counts,
-                        pair::<i32, i32>::from_pair(make_pair_2((*pair).first, (*pair).second)),
-                    );
-                    MapConstIteratorU32I32::inc(&raw mut begin_3);
+                    let pair = begin_3.deref();
+                    counts.push_back_move(pair::<i32, i32>::from_pair(make_pair_3(pair.first, pair.second)));
+                    begin_3.inc();
                 }
                 sort_with_comp_2::<
                     _,
                     pair<i32, u32>,
-                    *mut pair<i32, i32>,
-                    __unwrap_iter_impl<__wrap_iter<*mut pair<i32, i32>>>,
-                >(
-                    VectorI32PairI32::begin_mut(&raw mut counts),
-                    VectorI32PairI32::end_mut(&raw mut counts),
-                    |a: pair<i32, u32>, b: pair<i32, u32>| a.second > b.second,
-                );
+                    Ptr<pair<i32, i32>>,
+                    __unwrap_iter_impl<__wrap_iter<Ptr<pair<i32, i32>>>>,
+                >(counts.begin_mut(), counts.end_mut(), |a: pair<i32, u32>, b: pair<i32, u32>| {
+                    a.second > b.second
+                });
                 let imm_len: i32 = 9; // Length of "Immediate".
-                let count_len = get_num_digits((*VectorI32PairI32::index_mut(&raw mut counts, 0)).second as u32).max(5);
+                let count_len = get_num_digits(counts.index_mut(0).second as u32).max(5);
                 // How many most-common values to show.
-                let print_top = VectorI32PairI32::size(&raw const counts).min(10);
-                print_str(print___iom_t6(out, setw(imm_len)), c"Immediate".as_ptr());
-                print_str(print___iom_t6(out, setw(spacing)), c" ".as_ptr());
-                print_str(print_str(print___iom_t6(out, setw(count_len)), c"count".as_ptr()), c"\n".as_ptr());
+                let print_top = counts.size().min(10);
+                print_str(print___iom_t6(out, setw(imm_len)), c"Immediate".p());
+                print_str(print___iom_t6(out, setw(spacing)), c" ".p());
+                print_str(print_str(print___iom_t6(out, setw(count_len)), c"count".p()), c"\n".p());
                 for i in 0..print_top {
-                    ostream::shl_i32(
-                        print___iom_t6(out, setw(imm_len)),
-                        (*VectorI32PairI32::index_mut(&raw mut counts, i)).first,
-                    );
-                    print_str(print___iom_t6(out, setw(spacing)), c" ".as_ptr());
-                    print_str(
-                        ostream::shl_i32(
-                            print___iom_t6(out, setw(count_len)),
-                            (*VectorI32PairI32::index_mut(&raw mut counts, i)).second,
-                        ),
-                        c"\n".as_ptr(),
-                    );
+                    print___iom_t6(out, setw(imm_len)).shl_i32(counts.index_mut(i).first);
+                    print_str(print___iom_t6(out, setw(spacing)), c" ".p());
+                    print_str(print___iom_t6(out, setw(count_len)).shl_i32(counts.index_mut(i).second), c"\n".p());
                 }
             }
-            MapIteratorI32Map::inc(&raw mut begin_2);
+            begin_2.inc();
         }
     }
 }
@@ -352,7 +325,7 @@ impl InstructionStatisticsEntry {
 
 impl rt::Destroy for InstructionStatistics {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InstructionStatistics) { InstructionStatistics::destroy(this) }
+    unsafe fn destroy(this: *mut InstructionStatistics) { InstructionStatistics::destroy(&*this) }
 }
 
 rt::forward!(InstructionStatisticsEntry as New: new() -> Self = Self::new);
@@ -366,227 +339,177 @@ pub struct ExtendedFunctionDis {
     pub base: FunctionBodyDisassembler,
 }
 
+rt::derives!(ExtendedFunctionDis, base: FunctionBodyDisassembler);
+
 impl ExtendedFunctionDis {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { FunctionBodyDisassembler::destroy(this as *mut FunctionBodyDisassembler); }
+    pub unsafe fn destroy(&self) { FunctionBodyDisassembler::destroy(self); }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        zone: *mut Zone,
-        module: *const WasmModule,
+        &self,
+        zone: Ptr<Zone>,
+        module: Ptr<WasmModule>,
         func_index: u32,
-        detected: *mut WasmDetectedFeatures,
-        sig: *const FunctionSig,
-        start: *const u8,
-        end: *const u8,
+        detected: Ptr<WasmDetectedFeatures>,
+        sig: Ptr<FunctionSig>,
+        start: Ptr<u8>,
+        end: Ptr<u8>,
         offset: u32,
         wire_bytes: ModuleWireBytes,
-        names: *mut NamesProvider,
+        names: Ptr<NamesProvider>,
     ) {
         FunctionBodyDisassembler::construct(
-            this as *mut FunctionBodyDisassembler,
-            zone,
-            module,
-            func_index,
-            detected,
-            sig,
-            start,
-            end,
-            offset,
-            wire_bytes,
-            names,
+            self, zone, module, func_index, detected, sig, start, end, offset, wire_bytes, names,
         );
-        *(this as *mut *const rt::Table) = rt::table!(EXTENDED_FUNCTION_DIS_VTABLE);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(EXTENDED_FUNCTION_DIS_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn hex_dump(this: *mut Self, out: *mut MultiLineStringBuilder, include_header: FunctionHeader) {
-        (*this).base.out = out;
-        if !Decoder::more(this as *const Decoder) {
+    pub unsafe fn hex_dump(&self, out: Ptr<MultiLineStringBuilder>, include_header: FunctionHeader) {
+        self.m().out = out;
+        if !self.more() {
             // Fuzzers...
             return;
         }
         // Print header.
         if matches!(include_header, FunctionHeader::PrintHeader) {
-            shl(out as *mut StringBuilder, c"  // func ".as_ptr());
-            NamesProvider::print_function_name(
-                (*this).base.names,
-                out as *mut StringBuilder,
-                (*this).base.func_index,
+            shl(out.cast(), c"  // func ".p());
+            self.names.print_function_name(
+                out.cast(),
+                self.func_index,
                 FunctionNamesBehavior::DevTools,
                 IndexAsComment::DontPrintIndex,
             );
             print_signature_one_line(
-                out as *mut StringBuilder,
-                (*this).base.base.sig,
-                (*this).base.func_index,
-                (*this).base.names,
+                out.cast(),
+                self.sig,
+                self.func_index,
+                self.names,
                 true,
                 IndexAsComment::IndexAsComment,
             );
-            MultiLineStringBuilder::next_line(out, Decoder::pc_offset(this as *const Decoder));
+            out.next_line(self.pc_offset());
         }
         // Decode and print locals.
-        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_locals(
-            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-            (*(this as *mut Decoder)).pc,
-        );
-        if Decoder::failed(this as *const Decoder) {
+        self.decode_locals(self.pc);
+        if self.failed() {
             // TODO(jkummerow): Better error handling.
-            shl_i8(
-                shl_string(
-                    shl(out as *mut StringBuilder, c"Failed to decode locals: ".as_ptr()),
-                    WasmError::message(Decoder::error(this as *const Decoder)),
-                ),
-                b'\n' as i8,
-            );
+            shl_i8(shl_string(shl(out.cast(), c"Failed to decode locals: ".p()), self.error().message()), b'\n' as i8);
             return;
         }
-        let pair { first: mut entries, second: length } = Decoder::read_u32v::<FullValidationTag, *const i8>(
-            this as *mut Decoder,
-            (*(this as *mut Decoder)).pc,
-            c"LEB32".as_ptr(),
-        );
-        Self::print_hex_bytes(this, out as *mut StringBuilder, length, (*(this as *mut Decoder)).pc, 4);
-        shl(shl_u32(shl(out as *mut StringBuilder, c" // ".as_ptr()), entries), c" entries in locals list".as_ptr());
-        (*(this as *mut Decoder)).pc = (*(this as *mut Decoder)).pc.offset(length as isize);
-        MultiLineStringBuilder::next_line(out, Decoder::pc_offset(this as *const Decoder));
+        let pair { first: mut entries, second: length } =
+            self.read_u32v::<FullValidationTag, Ptr<i8>>(self.pc, c"LEB32".p());
+        self.print_hex_bytes(out.cast(), length, self.pc, 4);
+        shl(shl_u32(shl(out.cast(), c" // ".p()), entries), c" entries in locals list".p());
+        self.m().pc = self.pc.offset(length as isize);
+        out.next_line(self.pc_offset());
         while {
             let v = entries;
             entries = v.wrapping_sub(1);
             v
         } > 0
         {
-            let pair { first: count, second: count_length } = Decoder::read_u32v::<FullValidationTag, *const i8>(
-                this as *mut Decoder,
-                (*(this as *mut Decoder)).pc,
-                c"LEB32".as_ptr(),
-            );
+            let pair { first: count, second: count_length } =
+                self.read_u32v::<FullValidationTag, Ptr<i8>>(self.pc, c"LEB32".p());
             let pair { first: mut type_, second: type_length } = read_value_type_full_validation_tag(
-                this as *mut Decoder,
-                (*(this as *mut Decoder)).pc.offset(count_length as isize),
+                self.p().cast(),
+                self.pc.offset(count_length as isize),
                 WasmEnabledFeatures::all(),
-                (*this).base.base.detected,
+                self.detected,
             );
-            populate_value_type(&raw mut type_, (*this).base.base.module);
-            Self::print_hex_bytes(
-                this,
-                out as *mut StringBuilder,
-                count_length.wrapping_add(type_length),
-                (*(this as *mut Decoder)).pc,
-                4,
-            );
+            populate_value_type(type_.p(), self.module);
+            self.print_hex_bytes(out.cast(), count_length.wrapping_add(type_length), self.pc, 4);
             shl(
                 shl(
-                    shl_u32(shl(out as *mut StringBuilder, c" // ".as_ptr()), count),
-                    if count != 1 { c" locals".as_ptr() } else { c" local".as_ptr() },
+                    shl_u32(shl(out.cast(), c" // ".p()), count),
+                    if count != 1 { c" locals".p() } else { c" local".p() },
                 ),
-                c" of type ".as_ptr(),
+                c" of type ".p(),
             );
-            NamesProvider::print_value_type((*this).base.names, out as *mut StringBuilder, type_);
-            (*(this as *mut Decoder)).pc =
-                (*(this as *mut Decoder)).pc.offset(count_length.wrapping_add(type_length) as isize);
-            MultiLineStringBuilder::next_line(out, Decoder::pc_offset(this as *const Decoder));
+            self.names.print_value_type(out.cast(), type_);
+            self.m().pc = self.pc.offset(count_length.wrapping_add(type_length) as isize);
+            out.next_line(self.pc_offset());
         }
         // Main loop.
-        while (*(this as *mut Decoder)).pc < (*(this as *mut Decoder)).end && Decoder::ok(this as *const Decoder) {
-            let opcode = FunctionBodyDisassembler::get_opcode(this as *mut FunctionBodyDisassembler);
-            (*this).base.current_opcode = opcode; // Some immediates need to know this.
+        while self.pc < self.end && self.ok() {
+            let opcode = self.get_opcode();
+            self.m().current_opcode = opcode; // Some immediates need to know this.
             rt::object!(immediates = StringBuilder::construct());
-            let opcode_length = FunctionBodyDisassembler::print_immediates_and_get_length(
-                this as *mut FunctionBodyDisassembler,
-                immediates,
-            );
-            Self::print_hex_bytes(this, out as *mut StringBuilder, opcode_length, (*(this as *mut Decoder)).pc, 4);
+            let opcode_length = self.print_immediates_and_get_length(immediates);
+            self.print_hex_bytes(out.cast(), opcode_length, self.pc, 4);
             if opcode == EXPR_END {
-                shl(out as *mut StringBuilder, c" // end".as_ptr());
-                if vector::size(&raw const (*this).base.label_stack) > 0 {
-                    let label = vector::back_mut(&raw mut (*this).base.label_stack) as *const LabelInfo;
-                    if !(*label).start.is_null() {
-                        shl(out as *mut StringBuilder, c" ".as_ptr());
-                        StringBuilder::write_2(out as *mut StringBuilder, (*label).start, (*label).length);
+                shl(out.cast(), c" // end".p());
+                if self.label_stack.size() > 0 {
+                    let label = self.label_stack.back_mut();
+                    if !label.start.is_null() {
+                        shl(out.cast(), c" ".p());
+                        out.write_2(label.start, label.length);
                     }
-                    vector::pop_back(&raw mut (*this).base.label_stack);
+                    self.label_stack.pop_back();
                 }
             } else {
-                shl(shl(out as *mut StringBuilder, c" // ".as_ptr()), WasmOpcodes::opcode_name(opcode));
+                shl(shl(out.cast(), c" // ".p()), WasmOpcodes::opcode_name(opcode));
             }
-            StringBuilder::write_2(
-                out as *mut StringBuilder,
-                StringBuilder::start(immediates),
-                StringBuilder::length(immediates),
-            );
+            out.write_2(immediates.start(), immediates.length());
             if opcode == EXPR_BLOCK || opcode == EXPR_IF || opcode == EXPR_LOOP || opcode == EXPR_TRY {
-                vector::emplace_back_with_3_args::<_, _, u32>(
-                    &raw mut (*this).base.label_stack,
-                    MultiLineStringBuilder::line_number(out),
-                    StringBuilder::length(out as *const StringBuilder),
-                    {
-                        let v = (*this).base.label_occurrence_index;
-                        (*this).base.label_occurrence_index = v.wrapping_add(1);
-                        v
-                    },
-                );
+                self.label_stack.emplace_back_with_3_args::<_, _, u32>(out.line_number(), out.length(), {
+                    let v = self.label_occurrence_index;
+                    self.m().label_occurrence_index = v.wrapping_add(1);
+                    v
+                });
             }
-            (*(this as *mut Decoder)).pc = (*(this as *mut Decoder)).pc.offset(opcode_length as isize);
-            MultiLineStringBuilder::next_line(out, Decoder::pc_offset(this as *const Decoder));
+            self.m().pc = self.pc.offset(opcode_length as isize);
+            out.next_line(self.pc_offset());
         }
-        if (*(this as *mut Decoder)).pc != (*(this as *mut Decoder)).end {
+        if self.pc != self.end {
             // TODO(jkummerow): Better error handling.
-            shl(out as *mut StringBuilder, c"Beyond end of code\n".as_ptr());
+            shl(out.cast(), c"Beyond end of code\n".p());
         }
     }
 
     #[inline]
-    pub unsafe fn hexdump_constant_expression(this: *mut Self, out: *mut MultiLineStringBuilder) {
-        while (*(this as *mut Decoder)).pc < (*(this as *mut Decoder)).end && Decoder::ok(this as *const Decoder) {
-            let opcode = FunctionBodyDisassembler::get_opcode(this as *mut FunctionBodyDisassembler);
-            (*this).base.current_opcode = opcode; // Some immediates need to know this.
+    pub unsafe fn hexdump_constant_expression(&self, out: Ptr<MultiLineStringBuilder>) {
+        while self.pc < self.end && self.ok() {
+            let opcode = self.get_opcode();
+            self.m().current_opcode = opcode; // Some immediates need to know this.
             rt::object!(immediates = StringBuilder::construct());
-            let mut length = FunctionBodyDisassembler::print_immediates_and_get_length(
-                this as *mut FunctionBodyDisassembler,
-                immediates,
-            );
+            let mut length = self.print_immediates_and_get_length(immediates);
             // Don't print the final "end" separately.
-            if (*(this as *mut Decoder)).pc.offset(length as isize).add(1) == (*(this as *mut Decoder)).end
-                && *(*(this as *mut Decoder)).pc.offset(length as isize) as i32 == EXPR_END as i32
+            if self.pc.offset(length as isize).add(1) == self.end
+                && *self.pc.offset(length as isize) as i32 == EXPR_END as i32
             {
                 length = length.wrapping_add(1);
             }
-            Self::print_hex_bytes(this, out as *mut StringBuilder, length, (*(this as *mut Decoder)).pc, 4);
-            shl(shl(out as *mut StringBuilder, c" // ".as_ptr()), WasmOpcodes::opcode_name(opcode));
-            StringBuilder::write_2(
-                out as *mut StringBuilder,
-                StringBuilder::start(immediates),
-                StringBuilder::length(immediates),
-            );
-            (*(this as *mut Decoder)).pc = (*(this as *mut Decoder)).pc.offset(length as isize);
-            MultiLineStringBuilder::next_line(out, Decoder::pc_offset(this as *const Decoder));
+            self.print_hex_bytes(out.cast(), length, self.pc, 4);
+            shl(shl(out.cast(), c" // ".p()), WasmOpcodes::opcode_name(opcode));
+            out.write_2(immediates.start(), immediates.length());
+            self.m().pc = self.pc.offset(length as isize);
+            out.next_line(self.pc_offset());
         }
     }
 
     #[inline]
     pub unsafe fn print_hex_bytes(
-        this: *mut Self,
-        out: *mut StringBuilder,
+        &self,
+        out: Ptr<StringBuilder>,
         num_bytes: u32,
-        start: *const u8,
+        start: Ptr<u8>,
         fill_to_minimum: u32,
     ) {
         let chars_per_byte: i32 = 6; // Length of "0xFF, ".
         let max = num_bytes.max(fill_to_minimum).wrapping_mul(chars_per_byte as u32).wrapping_add(2);
-        let mut ptr = StringBuilder::allocate(out, max as usize);
+        let mut ptr = out.allocate(max as usize);
         let v = ptr;
         ptr = v.add(1);
-        *v = b' ' as i8;
+        *v.m() = b' ' as i8;
         let v_2 = ptr;
         ptr = v_2.add(1);
-        *v_2 = b' ' as i8;
+        *v_2.m() = b' ' as i8;
         ptr = print_hex_bytes_core(ptr, num_bytes, start);
         if fill_to_minimum > num_bytes {
             rt::memset(
-                ptr as *mut rt::c_void,
+                ptr.cast::<rt::c_void>(),
                 b' ' as i32,
                 fill_to_minimum.wrapping_sub(num_bytes).wrapping_mul(chars_per_byte as u32) as usize,
             );
@@ -594,39 +517,29 @@ impl ExtendedFunctionDis {
     }
 
     #[inline]
-    pub unsafe fn collect_instruction_stats(this: *mut Self, stats: *mut InstructionStatistics) {
-        let locals_length = WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_locals(
-            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-            (*(this as *mut Decoder)).pc,
-        );
-        if Decoder::failed(this as *const Decoder) {
+    pub unsafe fn collect_instruction_stats(&self, stats: Ptr<InstructionStatistics>) {
+        let locals_length = self.decode_locals(self.pc);
+        if self.failed() {
             return;
         }
-        InstructionStatistics::record_locals(
-            stats,
-            WasmDecoder::num_locals(
-                this as *const WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-            ),
-            locals_length,
-        );
-        Decoder::consume_bytes(this as *mut Decoder, locals_length, c"skip".as_ptr());
-        while (*(this as *mut Decoder)).pc < (*(this as *mut Decoder)).end && Decoder::ok(this as *const Decoder) {
-            let opcode = FunctionBodyDisassembler::get_opcode(this as *mut FunctionBodyDisassembler);
+        stats.record_locals(self.num_locals(), locals_length);
+        self.consume_bytes(locals_length, c"skip".p());
+        while self.pc < self.end && self.ok() {
+            let opcode = self.get_opcode();
             if opcode == EXPR_I32_CONST {
-                let imm =
-                    ImmI32Immediate::new_no_validation_tag(this as *mut Decoder, (*(this as *mut Decoder)).pc.add(1));
-                InstructionStatistics::record_immediate(stats, opcode, imm.value);
+                let imm = ImmI32Immediate::new_no_validation_tag(self.p().cast(), self.pc.add(1));
+                stats.record_immediate(opcode, imm.value);
             } else if opcode == EXPR_LOCAL_GET || opcode == EXPR_GLOBAL_GET {
                 let imm = IndexImmediate::new_no_validation_tag(
-                    this as *mut Decoder,
-                    (*(this as *mut Decoder)).pc.add(1),
-                    rt::EMPTY.as_ptr(),
+                    self.p().cast(),
+                    self.pc.add(1),
+                    Ptr::new(rt::EMPTY.as_ptr()),
                 );
-                InstructionStatistics::record_immediate(stats, opcode, imm.index as i32);
+                stats.record_immediate(opcode, imm.index as i32);
             }
-            let length = WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::opcode_length_full_validation_tag(this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>, (*(this as *mut Decoder)).pc);
-            InstructionStatistics::record(stats, opcode, length);
-            (*(this as *mut Decoder)).pc = (*(this as *mut Decoder)).pc.offset(length as isize);
+            let length = WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::opcode_length_full_validation_tag(self.p().cast(), self.pc);
+            stats.record(opcode, length);
+            self.m().pc = self.pc.offset(length as isize);
         }
     }
 }
@@ -641,7 +554,7 @@ pub struct ExtendedFunctionDisVtable {
 
 impl rt::Destroy for ExtendedFunctionDis {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ExtendedFunctionDis) { ExtendedFunctionDis::destroy(this) }
+    unsafe fn destroy(this: *mut ExtendedFunctionDis) { ExtendedFunctionDis::destroy(&*this) }
 }
 
 pub static EXTENDED_FUNCTION_DIS_VTABLE: rt::Const<(rt::VTable<ExtendedFunctionDisVtable>,)> =
@@ -649,12 +562,12 @@ pub static EXTENDED_FUNCTION_DIS_VTABLE: rt::Const<(rt::VTable<ExtendedFunctionD
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ExtendedFunctionDisVtable {
-            destroy: ExtendedFunctionDis::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ExtendedFunctionDis::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            on_first_error: |p0| unsafe { Decoder::on_first_error(p0 as *mut Decoder) },
+            on_first_error: |p0| unsafe { Ptr::new(p0 as *mut Decoder).on_first_error() },
         },
     },));
 
@@ -665,16 +578,18 @@ pub struct DumpingModuleDecoder {
     pub unused_detected_features: WasmDetectedFeatures,
 }
 
+rt::derives!(DumpingModuleDecoder, base: ModuleDecoderImpl);
+
 impl DumpingModuleDecoder {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ModuleDecoderImpl::destroy(this as *mut ModuleDecoderImpl); }
+    pub unsafe fn destroy(&self) { ModuleDecoderImpl::destroy(self); }
 
     #[inline]
-    pub unsafe fn on_first_error(this: *mut Self) {
+    pub unsafe fn on_first_error(&self) {
         // Pretend we've reached the end of the section, but contrary to the
         // superclass implementation do so without moving {pc}, so whatever
         // bytes caused the failure can still be dumped correctly.
-        (*this).base.base.end = (*this).base.base.pc;
+        self.m().end = self.pc;
     }
 }
 
@@ -691,12 +606,12 @@ pub static DUMPING_MODULE_DECODER_VTABLE: rt::Const<(rt::VTable<DumpingModuleDec
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DumpingModuleDecoderVtable {
-            destroy: DumpingModuleDecoder::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DumpingModuleDecoder::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            on_first_error: DumpingModuleDecoder::on_first_error,
+            on_first_error: |p0| unsafe { (*p0).on_first_error() },
         },
     },));
 
@@ -704,13 +619,13 @@ pub static DUMPING_MODULE_DECODER_VTABLE: rt::Const<(rt::VTable<DumpingModuleDec
 #[derive(Clone, Copy)]
 pub struct HexDumpModuleDis {
     pub base: ITracer,
-    pub out: *mut MultiLineStringBuilder,
-    pub module: *const WasmModule,
-    pub names: *mut NamesProvider,
+    pub out: Ptr<MultiLineStringBuilder>,
+    pub module: Ptr<WasmModule>,
+    pub names: Ptr<NamesProvider>,
     pub wire_bytes: ModuleWireBytes,
     pub zone: Zone,
     pub description: StringBuilder,
-    pub queue: *const u8,
+    pub queue: Ptr<u8>,
     pub queue_length: u32,
     pub line_bytes: u32,
     pub total_bytes: usize,
@@ -725,173 +640,164 @@ pub struct HexDumpModuleDis {
     pub next_string_index: u32,
 }
 
+rt::derives!(HexDumpModuleDis, base: ITracer);
+
 impl HexDumpModuleDis {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(HEX_DUMP_MODULE_DIS_VTABLE);
-        DumpingModuleDecoder::destroy(&raw mut (*this).decoder);
-        StringBuilder::destroy(&raw mut (*this).description);
-        Zone::destroy(&raw mut (*this).zone);
-        ITracer::destroy(this as *mut ITracer);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(HEX_DUMP_MODULE_DIS_VTABLE));
+        self.decoder.destroy();
+        self.description.destroy();
+        self.zone.destroy();
+        ITracer::destroy(self);
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        out: *mut MultiLineStringBuilder,
-        module: *const WasmModule,
-        names: *mut NamesProvider,
+        &self,
+        out: Ptr<MultiLineStringBuilder>,
+        module: Ptr<WasmModule>,
+        names: Ptr<NamesProvider>,
         wire_bytes: ModuleWireBytes,
-        allocator: *mut AccountingAllocator,
+        allocator: Ptr<AccountingAllocator>,
     ) {
-        *(this as *mut ITracer) = ITracer::new();
-        (*this).base.vptr = rt::table!(HEX_DUMP_MODULE_DIS_VTABLE);
-        (*this).out = out;
-        (*this).module = module;
-        (*this).names = names;
-        (*this).wire_bytes = wire_bytes;
-        Zone::construct(&raw mut (*this).zone, allocator, c"disassembler".as_ptr());
-        StringBuilder::construct(&raw mut (*this).description);
-        (*this).queue = ptr::null();
-        (*this).queue_length = 0;
-        (*this).line_bytes = 0;
-        (*this).total_bytes = 0;
-        DumpingModuleDecoder::construct(&raw mut (*this).decoder, wire_bytes, this);
-        (*this).next_type_index = 0;
-        (*this).next_import_index = 0;
-        (*this).next_table_index = 0;
-        (*this).next_global_index = 0;
-        (*this).next_tag_index = 0;
-        (*this).next_segment_index = 0;
-        (*this).next_data_segment_index = 0;
-        (*this).next_string_index = 0;
+        *self.p().cast::<ITracer>().m() = ITracer::new();
+        self.m().vptr = Ptr::new(rt::table!(HEX_DUMP_MODULE_DIS_VTABLE));
+        self.m().out = out;
+        self.m().module = module;
+        self.m().names = names;
+        self.m().wire_bytes = wire_bytes;
+        self.zone.construct(allocator, c"disassembler".p());
+        self.description.construct();
+        self.m().queue = Ptr::null();
+        self.m().queue_length = 0;
+        self.m().line_bytes = 0;
+        self.m().total_bytes = 0;
+        self.decoder.construct(wire_bytes, self.p());
+        self.m().next_type_index = 0;
+        self.m().next_import_index = 0;
+        self.m().next_table_index = 0;
+        self.m().next_global_index = 0;
+        self.m().next_tag_index = 0;
+        self.m().next_segment_index = 0;
+        self.m().next_data_segment_index = 0;
+        self.m().next_string_index = 0;
     }
 
     /// Public entrypoint.
     #[inline]
-    pub unsafe fn print_module(this: *mut Self) {
+    pub unsafe fn print_module(&self) {
         // If the module failed validation, create fakes to allow us to print
         // what we can.
         rt::scoped!(unique_ptr<WasmModule, default_delete<WasmModule>>, fake_module = unique_ptr::<WasmModule, default_delete<WasmModule>>::new());
         rt::scoped!(unique_ptr<NamesProvider, default_delete<NamesProvider>>, names_provider = unique_ptr::<NamesProvider, default_delete<NamesProvider>>::new());
-        let original_names = (*this).names;
-        if (*this).names.is_null() {
-            let p = rt::operator_new(size_of::<WasmModule>()) as *mut WasmModule;
-            WasmModule::construct(p);
-            unique_ptr::<WasmModule, default_delete<WasmModule>>::reset::<()>(&raw mut fake_module, p);
-            let p_2 = rt::operator_new(size_of::<NamesProvider>()) as *mut NamesProvider;
-            NamesProvider::construct(p_2, fake_module.get(), (*this).wire_bytes.module_bytes());
-            unique_ptr::<NamesProvider, default_delete<NamesProvider>>::reset::<()>(&raw mut names_provider, p_2);
-            (*this).names = names_provider.get();
+        let original_names = self.names;
+        if self.names.is_null() {
+            fake_module.reset::<(), (), (), ()>({
+                let p = rt::operator_new(size_of::<WasmModule>()).cast::<WasmModule>();
+                p.construct();
+                p
+            });
+            names_provider.reset::<(), (), (), ()>({
+                let p = rt::operator_new(size_of::<NamesProvider>()).cast::<NamesProvider>();
+                p.construct(fake_module.get(), self.wire_bytes.module_bytes());
+                p
+            });
+            self.m().names = names_provider.get();
         }
-        shl((*this).out as *mut StringBuilder, c"[".as_ptr());
-        MultiLineStringBuilder::next_line((*this).out, 0);
+        shl(self.out.cast(), c"[".p());
+        self.out.next_line(0);
         let no_verify_functions = false;
         {
-            rt::temp!(t, Result<shared_ptr<WasmModule>>);
-            ModuleDecoderImpl::decode_module(t.p(), &raw mut (*this).decoder.base, no_verify_functions);
-            t.live();
+            rt::object!(Result<shared_ptr<WasmModule>>, t = self.decoder.decode_module(no_verify_functions));
         }
-        Self::next_line(this);
-        shl((*this).out as *mut StringBuilder, c"]".as_ptr());
-        if (*this).total_bytes != (*this).wire_bytes.length() {
+        self.next_line();
+        shl(self.out.cast(), c"]".p());
+        if self.total_bytes != self.wire_bytes.length() {
             print_str(
-                ostream::shl_usize(
-                    print_str(
-                        ostream::shl_usize(
-                            print_str(cerr.p(), c"WARNING: OUTPUT INCOMPLETE. Disassembled ".as_ptr()),
-                            (*this).total_bytes,
-                        ),
-                        c" out of ".as_ptr(),
-                    ),
-                    (*this).wire_bytes.length(),
-                ),
-                c" bytes.\n".as_ptr(),
+                print_str(
+                    print_str(cerr.p(), c"WARNING: OUTPUT INCOMPLETE. Disassembled ".p()).shl_usize(self.total_bytes),
+                    c" out of ".p(),
+                )
+                .shl_usize(self.wire_bytes.length()),
+                c" bytes.\n".p(),
             );
         }
         // Reset members that we set to point to locals above.
-        (*this).names = original_names;
+        self.m().names = original_names;
     }
 
     /// Tracer hooks.
     #[inline]
-    pub unsafe fn bytes(this: *mut Self, start: *const u8, count: u32) {
+    pub unsafe fn bytes(&self, start: Ptr<u8>, count: u32) {
         if count > Self::MAX_BYTES_PER_LINE {
-            rt::dcheck!((*this).queue.is_null());
-            (*this).queue = start;
-            (*this).queue_length = count;
-            (*this).total_bytes = (*this).total_bytes.wrapping_add(count as usize);
+            rt::dcheck!(self.queue.is_null());
+            self.m().queue = start;
+            self.m().queue_length = count;
+            self.m().total_bytes = self.total_bytes.wrapping_add(count as usize);
             return;
         }
-        if (*this).line_bytes == 0 && count > 0 {
-            shl((*this).out as *mut StringBuilder, c"  ".as_ptr());
+        if self.line_bytes == 0 && count > 0 {
+            shl(self.out.cast(), c"  ".p());
         }
-        Self::print_hex_bytes(this, (*this).out as *mut StringBuilder, count, start);
-        (*this).line_bytes = (*this).line_bytes.wrapping_add(count);
-        (*this).total_bytes = (*this).total_bytes.wrapping_add(count as usize);
+        self.print_hex_bytes(self.out.cast(), count, start);
+        self.m().line_bytes = self.line_bytes.wrapping_add(count);
+        self.m().total_bytes = self.total_bytes.wrapping_add(count as usize);
     }
 
     #[inline]
-    pub unsafe fn description(this: *mut Self, desc: *const i8) { shl(&raw mut (*this).description, desc); }
+    pub unsafe fn description(&self, desc: Ptr<i8>) { shl(self.description.p(), desc); }
 
     #[inline]
-    pub unsafe fn description_with_length(this: *mut Self, desc: *const i8, length: usize) {
+    pub unsafe fn description_with_length(&self, desc: Ptr<i8>, length: usize) {
         // Arbitrary strings from the wire bytes go through here. We could pass
         // them through as they are, but it's nice to escape control characters.
-        write_escaped(&raw mut (*this).description, desc, length);
+        write_escaped(self.description.p(), desc, length);
     }
 
     #[inline]
-    pub unsafe fn description_u32(this: *mut Self, number: u32) {
-        if StringBuilder::length(&raw const (*this).description) != 0 {
-            shl(&raw mut (*this).description, c" ".as_ptr());
+    pub unsafe fn description_u32(&self, number: u32) {
+        if self.description.length() != 0 {
+            shl(self.description.p(), c" ".p());
         }
-        shl_u32(&raw mut (*this).description, number);
+        shl_u32(self.description.p(), number);
     }
 
     #[inline]
-    pub unsafe fn description_usize(this: *mut Self, number: usize) {
-        if StringBuilder::length(&raw const (*this).description) != 0 {
-            shl(&raw mut (*this).description, c" ".as_ptr());
+    pub unsafe fn description_usize(&self, number: usize) {
+        if self.description.length() != 0 {
+            shl(self.description.p(), c" ".p());
         }
-        shl_usize(&raw mut (*this).description, number);
+        shl_usize(self.description.p(), number);
     }
 
     #[inline]
-    pub unsafe fn description_value_type(this: *mut Self, type_: ValueType) {
-        if StringBuilder::length(&raw const (*this).description) != 0 {
-            shl(&raw mut (*this).description, c" ".as_ptr());
+    pub unsafe fn description_value_type(&self, type_: ValueType) {
+        if self.description.length() != 0 {
+            shl(self.description.p(), c" ".p());
         }
-        NamesProvider::print_value_type((*this).names, &raw mut (*this).description, type_);
+        self.names.print_value_type(self.description.p(), type_);
     }
 
     #[inline]
-    pub unsafe fn description_heap_type(this: *mut Self, type_: HeapType) {
-        if StringBuilder::length(&raw const (*this).description) != 0 {
-            shl(&raw mut (*this).description, c" ".as_ptr());
+    pub unsafe fn description_heap_type(&self, type_: HeapType) {
+        if self.description.length() != 0 {
+            shl(self.description.p(), c" ".p());
         }
-        NamesProvider::print_heap_type((*this).names, &raw mut (*this).description, type_);
+        self.names.print_heap_type(self.description.p(), type_);
     }
 
     #[inline]
-    pub unsafe fn description_function_sig(this: *mut Self, sig: *const FunctionSig) {
+    pub unsafe fn description_function_sig(&self, sig: Ptr<FunctionSig>) {
         // ignored
-        print_signature_one_line(
-            &raw mut (*this).description,
-            sig,
-            0,
-            (*this).names,
-            false,
-            IndexAsComment::DontPrintIndex,
-        );
+        print_signature_one_line(self.description.p(), sig, 0, self.names, false, IndexAsComment::DontPrintIndex);
     }
 
     #[inline]
-    pub unsafe fn function_name(this: *mut Self, func_index: u32) {
-        shl(shl_u32(&raw mut (*this).description, func_index), c" ".as_ptr());
-        NamesProvider::print_function_name(
-            (*this).names,
-            &raw mut (*this).description,
+    pub unsafe fn function_name(&self, func_index: u32) {
+        shl(shl_u32(self.description.p(), func_index), c" ".p());
+        self.names.print_function_name(
+            self.description.p(),
             func_index,
             FunctionNamesBehavior::DevTools,
             IndexAsComment::DontPrintIndex,
@@ -899,290 +805,267 @@ impl HexDumpModuleDis {
     }
 
     #[inline]
-    pub unsafe fn next_line_if_full(this: *mut Self) {
-        if !(*this).queue.is_null() || (*this).line_bytes >= Self::PAD_BYTES {
-            Self::next_line(this);
+    pub unsafe fn next_line_if_full(&self) {
+        if !self.queue.is_null() || self.line_bytes >= Self::PAD_BYTES {
+            self.next_line();
         }
     }
 
     #[inline]
-    pub unsafe fn next_line_if_non_empty(this: *mut Self) {
-        if !(*this).queue.is_null() || (*this).line_bytes > 0 {
-            Self::next_line(this);
+    pub unsafe fn next_line_if_non_empty(&self) {
+        if !self.queue.is_null() || self.line_bytes > 0 {
+            self.next_line();
         }
     }
 
     #[inline]
-    pub unsafe fn next_line(this: *mut Self) {
-        if !(*this).queue.is_null() {
+    pub unsafe fn next_line(&self) {
+        if !self.queue.is_null() {
             // Print queued hex bytes first, unless there have also been unqueued
             // bytes.
-            if (*this).line_bytes > 0 {
+            if self.line_bytes > 0 {
                 // Keep the queued bytes together on the next line.
-                while (*this).line_bytes < Self::PAD_BYTES {
-                    shl((*this).out as *mut StringBuilder, c"      ".as_ptr());
-                    (*this).line_bytes = (*this).line_bytes.wrapping_add(1);
+                while self.line_bytes < Self::PAD_BYTES {
+                    shl(self.out.cast(), c"      ".p());
+                    self.m().line_bytes = self.line_bytes.wrapping_add(1);
                 }
-                shl((*this).out as *mut StringBuilder, c" // ".as_ptr());
-                StringBuilder::write_2(
-                    (*this).out as *mut StringBuilder,
-                    StringBuilder::start(&raw const (*this).description),
-                    StringBuilder::length(&raw const (*this).description),
-                );
-                MultiLineStringBuilder::next_line((*this).out, Self::pc_offset_with_pc(this, (*this).queue));
+                shl(self.out.cast(), c" // ".p());
+                self.out.write_2(self.description.start(), self.description.length());
+                self.out.next_line(self.pc_offset_with_pc(self.queue));
             }
-            while (*this).queue_length > Self::MAX_BYTES_PER_LINE {
-                shl((*this).out as *mut StringBuilder, c"  ".as_ptr());
-                Self::print_hex_bytes(this, (*this).out as *mut StringBuilder, Self::MAX_BYTES_PER_LINE, (*this).queue);
-                (*this).queue_length = (*this).queue_length.wrapping_sub(Self::MAX_BYTES_PER_LINE);
-                (*this).queue = (*this).queue.offset(Self::MAX_BYTES_PER_LINE as isize);
-                MultiLineStringBuilder::next_line((*this).out, Self::pc_offset_with_pc(this, (*this).queue));
+            while self.queue_length > Self::MAX_BYTES_PER_LINE {
+                shl(self.out.cast(), c"  ".p());
+                self.print_hex_bytes(self.out.cast(), Self::MAX_BYTES_PER_LINE, self.queue);
+                self.m().queue_length = self.queue_length.wrapping_sub(Self::MAX_BYTES_PER_LINE);
+                self.m().queue = self.queue.offset(Self::MAX_BYTES_PER_LINE as isize);
+                self.out.next_line(self.pc_offset_with_pc(self.queue));
             }
-            if (*this).queue_length > 0 {
-                shl((*this).out as *mut StringBuilder, c"  ".as_ptr());
-                Self::print_hex_bytes(this, (*this).out as *mut StringBuilder, (*this).queue_length, (*this).queue);
+            if self.queue_length > 0 {
+                shl(self.out.cast(), c"  ".p());
+                self.print_hex_bytes(self.out.cast(), self.queue_length, self.queue);
             }
-            if (*this).line_bytes == 0 {
-                if (*this).queue_length > Self::PAD_BYTES {
-                    MultiLineStringBuilder::next_line(
-                        (*this).out,
-                        Self::pc_offset_with_pc(this, (*this).queue.offset((*this).queue_length as isize)),
-                    );
-                    shl((*this).out as *mut StringBuilder, c"                           // ".as_ptr());
+            if self.line_bytes == 0 {
+                if self.queue_length > Self::PAD_BYTES {
+                    self.out.next_line(self.pc_offset_with_pc(self.queue.offset(self.queue_length as isize)));
+                    shl(self.out.cast(), c"                           // ".p());
                 } else {
-                    for _ in (*this).queue_length..Self::PAD_BYTES {
-                        shl((*this).out as *mut StringBuilder, c"      ".as_ptr());
+                    for _ in self.queue_length..Self::PAD_BYTES {
+                        shl(self.out.cast(), c"      ".p());
                     }
-                    shl((*this).out as *mut StringBuilder, c" // ".as_ptr());
+                    shl(self.out.cast(), c" // ".p());
                 }
-                StringBuilder::write_2(
-                    (*this).out as *mut StringBuilder,
-                    StringBuilder::start(&raw const (*this).description),
-                    StringBuilder::length(&raw const (*this).description),
-                );
+                self.out.write_2(self.description.start(), self.description.length());
             }
-            (*this).queue = ptr::null();
+            self.m().queue = Ptr::null();
         } else {
             // No queued bytes; just write the accumulated description.
-            if StringBuilder::length(&raw const (*this).description) != 0 {
-                if (*this).line_bytes == 0 {
-                    shl((*this).out as *mut StringBuilder, c"  ".as_ptr());
+            if self.description.length() != 0 {
+                if self.line_bytes == 0 {
+                    shl(self.out.cast(), c"  ".p());
                 }
-                while (*this).line_bytes < Self::PAD_BYTES {
-                    shl((*this).out as *mut StringBuilder, c"      ".as_ptr());
-                    (*this).line_bytes = (*this).line_bytes.wrapping_add(1);
+                while self.line_bytes < Self::PAD_BYTES {
+                    shl(self.out.cast(), c"      ".p());
+                    self.m().line_bytes = self.line_bytes.wrapping_add(1);
                 }
-                shl((*this).out as *mut StringBuilder, c" // ".as_ptr());
-                StringBuilder::write_2(
-                    (*this).out as *mut StringBuilder,
-                    StringBuilder::start(&raw const (*this).description),
-                    StringBuilder::length(&raw const (*this).description),
-                );
+                shl(self.out.cast(), c" // ".p());
+                self.out.write_2(self.description.start(), self.description.length());
             }
         }
-        MultiLineStringBuilder::next_line((*this).out, Self::pc_offset(this));
-        (*this).line_bytes = 0;
-        StringBuilder::rewind_to_start(&raw mut (*this).description);
+        self.out.next_line(self.pc_offset());
+        self.m().line_bytes = 0;
+        self.description.rewind_to_start();
     }
 
     /// We don't care about offsets, but we can use these hooks to provide
     /// helpful indexing comments in long lists.
     #[inline]
-    pub unsafe fn type_offset(this: *mut Self, offset: u32) {
-        if (*this).module.is_null() || vector::size(&raw const (*(*this).module).types) > 3 {
-            shl(shl_u32(shl(&raw mut (*this).description, c"type #".as_ptr()), (*this).next_type_index), c" ".as_ptr());
-            NamesProvider::print_type_name_u32(
-                (*this).names,
-                &raw mut (*this).description,
-                (*this).next_type_index,
-                IndexAsComment::DontPrintIndex,
-            );
-            (*this).next_type_index = (*this).next_type_index.wrapping_add(1);
+    pub unsafe fn type_offset(&self, offset: u32) {
+        if self.module.is_null() || self.module.types.size() > 3 {
+            shl(shl_u32(shl(self.description.p(), c"type #".p()), self.next_type_index), c" ".p());
+            self.names.print_type_name_u32(self.description.p(), self.next_type_index, IndexAsComment::DontPrintIndex);
+            self.m().next_type_index = self.next_type_index.wrapping_add(1);
         }
     }
 
     #[inline]
-    pub unsafe fn import_offset(this: *mut Self, offset: u32) {
-        shl_u32(shl(&raw mut (*this).description, c"import #".as_ptr()), {
-            let v = (*this).next_import_index;
-            (*this).next_import_index = v.wrapping_add(1);
+    pub unsafe fn import_offset(&self, offset: u32) {
+        shl_u32(shl(self.description.p(), c"import #".p()), {
+            let v = self.next_import_index;
+            self.m().next_import_index = v.wrapping_add(1);
             v
         });
-        Self::next_line(this);
+        self.next_line();
     }
 
     #[inline]
-    pub unsafe fn imports_done(this: *mut Self, module: *const WasmModule) {
-        (*this).next_table_index = vector::size(&raw const (*module).tables) as u32;
-        (*this).next_global_index = vector::size(&raw const (*module).globals) as u32;
-        (*this).next_tag_index = vector::size(&raw const (*module).tags) as u32;
+    pub unsafe fn imports_done(&self, module: Ptr<WasmModule>) {
+        self.m().next_table_index = module.tables.size() as u32;
+        self.m().next_global_index = module.globals.size() as u32;
+        self.m().next_tag_index = module.tags.size() as u32;
     }
 
     #[inline]
-    pub unsafe fn table_offset(this: *mut Self, offset: u32) {
-        if (*this).module.is_null() || vector::size(&raw const (*(*this).module).tables) > 3 {
-            shl_u32(shl(&raw mut (*this).description, c"table #".as_ptr()), {
-                let v = (*this).next_table_index;
-                (*this).next_table_index = v.wrapping_add(1);
+    pub unsafe fn table_offset(&self, offset: u32) {
+        if self.module.is_null() || self.module.tables.size() > 3 {
+            shl_u32(shl(self.description.p(), c"table #".p()), {
+                let v = self.next_table_index;
+                self.m().next_table_index = v.wrapping_add(1);
                 v
             });
         }
     }
 
     #[inline]
-    pub unsafe fn memory_offset(this: *mut Self, offset: u32) {}
+    pub unsafe fn memory_offset(&self, offset: u32) {}
 
     #[inline]
-    pub unsafe fn tag_offset(this: *mut Self, offset: u32) {
-        if (*this).module.is_null() || vector::size(&raw const (*(*this).module).tags) > 3 {
+    pub unsafe fn tag_offset(&self, offset: u32) {
+        if self.module.is_null() || self.module.tags.size() > 3 {
             shl(
-                shl_u32(shl(&raw mut (*this).description, c"tag #".as_ptr()), {
-                    let v = (*this).next_tag_index;
-                    (*this).next_tag_index = v.wrapping_add(1);
+                shl_u32(shl(self.description.p(), c"tag #".p()), {
+                    let v = self.next_tag_index;
+                    self.m().next_tag_index = v.wrapping_add(1);
                     v
                 }),
-                c":".as_ptr(),
+                c":".p(),
             );
         }
     }
 
     #[inline]
-    pub unsafe fn global_offset(this: *mut Self, offset: u32) {
+    pub unsafe fn global_offset(&self, offset: u32) {
         shl(
-            shl_u32(shl(&raw mut (*this).description, c"global #".as_ptr()), {
-                let v = (*this).next_global_index;
-                (*this).next_global_index = v.wrapping_add(1);
+            shl_u32(shl(self.description.p(), c"global #".p()), {
+                let v = self.next_global_index;
+                self.m().next_global_index = v.wrapping_add(1);
                 v
             }),
-            c":".as_ptr(),
+            c":".p(),
         );
     }
 
     #[inline]
-    pub unsafe fn start_offset(this: *mut Self, offset: u32) {}
+    pub unsafe fn start_offset(&self, offset: u32) {}
 
     #[inline]
-    pub unsafe fn element_offset(this: *mut Self, offset: u32) {
-        if (*this).module.is_null() || vector::size(&raw const (*(*this).module).elem_segments) > 3 {
-            shl_u32(shl(&raw mut (*this).description, c"segment #".as_ptr()), {
-                let v = (*this).next_segment_index;
-                (*this).next_segment_index = v.wrapping_add(1);
+    pub unsafe fn element_offset(&self, offset: u32) {
+        if self.module.is_null() || self.module.elem_segments.size() > 3 {
+            shl_u32(shl(self.description.p(), c"segment #".p()), {
+                let v = self.next_segment_index;
+                self.m().next_segment_index = v.wrapping_add(1);
                 v
             });
-            Self::next_line(this);
+            self.next_line();
         }
     }
 
     #[inline]
-    pub unsafe fn data_offset(this: *mut Self, offset: u32) {
-        if (*this).module.is_null() || vector::size(&raw const (*(*this).module).data_segments) > 3 {
-            shl_u32(shl(&raw mut (*this).description, c"data segment #".as_ptr()), {
-                let v = (*this).next_data_segment_index;
-                (*this).next_data_segment_index = v.wrapping_add(1);
+    pub unsafe fn data_offset(&self, offset: u32) {
+        if self.module.is_null() || self.module.data_segments.size() > 3 {
+            shl_u32(shl(self.description.p(), c"data segment #".p()), {
+                let v = self.next_data_segment_index;
+                self.m().next_data_segment_index = v.wrapping_add(1);
                 v
             });
-            Self::next_line(this);
+            self.next_line();
         }
     }
 
     #[inline]
-    pub unsafe fn string_offset(this: *mut Self, offset: u32) {
-        if (*this).module.is_null() || vector::size(&raw const (*(*this).module).stringref_literals) > 3 {
-            shl_u32(shl(&raw mut (*this).description, c"string literal #".as_ptr()), {
-                let v = (*this).next_string_index;
-                (*this).next_string_index = v.wrapping_add(1);
+    pub unsafe fn string_offset(&self, offset: u32) {
+        if self.module.is_null() || self.module.stringref_literals.size() > 3 {
+            shl_u32(shl(self.description.p(), c"string literal #".p()), {
+                let v = self.next_string_index;
+                self.m().next_string_index = v.wrapping_add(1);
                 v
             });
-            Self::next_line(this);
+            self.next_line();
         }
     }
 
     /// We handle recgroups via {description()} hooks.
     #[inline]
-    pub unsafe fn rec_group_offset(this: *mut Self, offset: u32, group_size: u32) {}
+    pub unsafe fn rec_group_offset(&self, offset: u32, group_size: u32) {}
 
     /// The following two hooks give us an opportunity to call the hex-dumping
     /// function body disassembler for initializers and functions.
     #[inline]
-    pub unsafe fn initializer_expression(this: *mut Self, start: *const u8, end: *const u8, expected_type: ValueType) {
+    pub unsafe fn initializer_expression(&self, start: Ptr<u8>, end: Ptr<u8>, expected_type: ValueType) {
         let mut detected = WasmDetectedFeatures::new();
-        let mut sig = rt::room!(FixedSizeSignature<ValueType, 1, 0, 1>);
-        FixedSizeSignature0::returns(&raw mut sig, expected_type);
-        let offset = Decoder::pc_offset(&raw const (*this).decoder.base.base);
-        let mut module = (*this).module;
+        rt::local!(FixedSizeSignature<ValueType, 1, 0, 1>, mut sig = FixedSizeSignature0::<ValueType>::returns(expected_type));
+        let offset = self.decoder.pc_offset();
+        let mut module = self.module;
         if module.is_null() {
-            module = (*ModuleDecoderImpl::shared_module(&raw const (*this).decoder.base)).get();
+            module = self.decoder.shared_module().get();
         }
         rt::object!(
             d = ExtendedFunctionDis::construct(
-                &raw mut (*this).zone,
+                self.zone.p(),
                 module,
                 0,
-                &raw mut detected,
-                &raw mut sig as *const FunctionSig,
+                detected.p(),
+                sig.p().cast(),
                 start,
                 end,
                 offset,
-                (*this).wire_bytes,
-                (*this).names
+                self.wire_bytes,
+                self.names
             )
         );
-        ExtendedFunctionDis::hexdump_constant_expression(d, (*this).out);
-        (*this).total_bytes = (*this).total_bytes.wrapping_add(rt::ptr_diff(end, start) as usize);
+        d.hexdump_constant_expression(self.out);
+        self.m().total_bytes = self.total_bytes.wrapping_add(rt::ptr_diff(end, start) as usize);
     }
 
     #[inline]
-    pub unsafe fn function_body(this: *mut Self, func: *const WasmFunction, start: *const u8) {
-        let end = start.offset((*func).code.length() as isize);
+    pub unsafe fn function_body(&self, func: Ptr<WasmFunction>, start: Ptr<u8>) {
+        let end = start.offset(func.code.length() as isize);
         let mut detected = WasmDetectedFeatures::new();
-        rt::dcheck!(rt::ptr_diff(start, (*this).wire_bytes.start()) == Self::pc_offset(this) as isize);
-        let offset = Self::pc_offset(this);
-        let mut module = (*this).module;
+        rt::dcheck!(rt::ptr_diff(start, self.wire_bytes.start()) == self.pc_offset() as isize);
+        let offset = self.pc_offset();
+        let mut module = self.module;
         if module.is_null() {
-            module = (*ModuleDecoderImpl::shared_module(&raw const (*this).decoder.base)).get();
+            module = self.decoder.shared_module().get();
         }
         rt::object!(
             d = ExtendedFunctionDis::construct(
-                &raw mut (*this).zone,
+                self.zone.p(),
                 module,
-                (*func).func_index,
-                &raw mut detected,
-                (*func).sig,
+                func.func_index,
+                detected.p(),
+                func.sig,
                 start,
                 end,
                 offset,
-                (*this).wire_bytes,
-                (*this).names
+                self.wire_bytes,
+                self.names
             )
         );
-        ExtendedFunctionDis::hex_dump(d, (*this).out, FunctionHeader::SkipHeader);
-        (*this).total_bytes = (*this).total_bytes.wrapping_add((*func).code.length() as usize);
+        d.hex_dump(self.out, FunctionHeader::SkipHeader);
+        self.m().total_bytes = self.total_bytes.wrapping_add(func.code.length() as usize);
     }
 
     /// We have to do extra work for the name section here, because the regular
     /// decoder mostly just skips over it.
     #[inline]
-    pub unsafe fn name_section(this: *mut Self, start: *const u8, end: *const u8, offset: u32) {
+    pub unsafe fn name_section(&self, start: Ptr<u8>, end: Ptr<u8>, offset: u32) {
         rt::scoped!(Decoder, decoder = Decoder::with_start(start, end, offset));
-        while Decoder::ok(&raw const decoder) && Decoder::more(&raw const decoder) {
-            let name_type =
-                Decoder::consume_u8_with_tracer(&raw mut decoder, c"name type: ".as_ptr(), this as *mut ITracer);
-            Self::description(this, Self::name_type_name(name_type));
-            Self::next_line(this);
-            let payload_length =
-                Decoder::consume_u32v_with_tracer(&raw mut decoder, c"payload length:".as_ptr(), this as *mut ITracer);
-            Self::description_u32(this, payload_length);
-            Self::next_line(this);
-            if !Decoder::check_available(&raw mut decoder, payload_length) {
+        while decoder.ok() && decoder.more() {
+            let name_type = decoder.consume_u8_with_tracer(c"name type: ".p(), self.p().cast());
+            self.description(Self::name_type_name(name_type));
+            self.next_line();
+            let payload_length = decoder.consume_u32v_with_tracer(c"payload length:".p(), self.p().cast());
+            self.description_u32(payload_length);
+            self.next_line();
+            if !decoder.check_available(payload_length) {
                 break;
             }
             match NameSectionKindCode::try_from_raw(name_type) {
                 Some(NameSectionKindCode::ModuleCode) => {
                     consume_string_with_tracer(
-                        &raw mut decoder,
+                        decoder.p(),
                         Utf8Variant::LossyUtf8,
-                        c"module name".as_ptr(),
-                        this as *mut ITracer,
+                        c"module name".p(),
+                        self.p().cast(),
                     );
                 }
                 Some(
@@ -1195,17 +1078,17 @@ impl HexDumpModuleDis {
                     | NameSectionKindCode::DataSegmentCode
                     | NameSectionKindCode::TagCode,
                 ) => {
-                    Self::dump_name_map(this, &raw mut decoder);
+                    self.dump_name_map(decoder.p());
                 }
                 Some(
                     NameSectionKindCode::LocalCode | NameSectionKindCode::LabelCode | NameSectionKindCode::FieldCode,
                 ) => {
-                    Self::dump_indirect_name_map(this, &raw mut decoder);
+                    self.dump_indirect_name_map(decoder.p());
                 }
                 _ => {
-                    Self::bytes(this, Decoder::pc(&raw const decoder), payload_length);
-                    Self::next_line(this);
-                    Decoder::consume_bytes(&raw mut decoder, payload_length, c"skip".as_ptr());
+                    self.bytes(decoder.pc(), payload_length);
+                    self.next_line();
+                    decoder.consume_bytes(payload_length, c"skip".p());
                 }
             }
         }
@@ -1216,82 +1099,78 @@ impl HexDumpModuleDis {
     pub const PAD_BYTES: u32 = 4;
 
     #[inline]
-    pub unsafe fn print_hex_bytes(this: *mut Self, out: *mut StringBuilder, num_bytes: u32, start: *const u8) {
-        let ptr = StringBuilder::allocate(out, num_bytes.wrapping_mul(6) as usize);
+    pub unsafe fn print_hex_bytes(&self, out: Ptr<StringBuilder>, num_bytes: u32, start: Ptr<u8>) {
+        let ptr = out.allocate(num_bytes.wrapping_mul(6) as usize);
         print_hex_bytes_core(ptr, num_bytes, start);
     }
 
     #[inline]
-    pub unsafe fn dump_name_map(this: *mut Self, decoder: *mut Decoder) {
-        let count = Decoder::consume_u32v_with_tracer(decoder, c"names count".as_ptr(), this as *mut ITracer);
-        Self::description_u32(this, count);
-        Self::next_line(this);
+    pub unsafe fn dump_name_map(&self, decoder: Ptr<Decoder>) {
+        let count = decoder.consume_u32v_with_tracer(c"names count".p(), self.p().cast());
+        self.description_u32(count);
+        self.next_line();
         for _ in 0..count {
-            let index = Decoder::consume_u32v_with_tracer(decoder, c"index".as_ptr(), this as *mut ITracer);
-            Self::description_u32(this, index);
-            Self::description(this, c" ".as_ptr());
-            consume_string_with_tracer(decoder, Utf8Variant::LossyUtf8, c"name".as_ptr(), this as *mut ITracer);
-            if !Decoder::ok(decoder) {
+            let index = decoder.consume_u32v_with_tracer(c"index".p(), self.p().cast());
+            self.description_u32(index);
+            self.description(c" ".p());
+            consume_string_with_tracer(decoder, Utf8Variant::LossyUtf8, c"name".p(), self.p().cast());
+            if !decoder.ok() {
                 break;
             }
         }
     }
 
     #[inline]
-    pub unsafe fn dump_indirect_name_map(this: *mut Self, decoder: *mut Decoder) {
-        let outer_count = Decoder::consume_u32v_with_tracer(decoder, c"outer count".as_ptr(), this as *mut ITracer);
-        Self::description_u32(this, outer_count);
-        Self::next_line(this);
+    pub unsafe fn dump_indirect_name_map(&self, decoder: Ptr<Decoder>) {
+        let outer_count = decoder.consume_u32v_with_tracer(c"outer count".p(), self.p().cast());
+        self.description_u32(outer_count);
+        self.next_line();
         for _ in 0..outer_count {
-            let outer_index = Decoder::consume_u32v_with_tracer(decoder, c"outer index".as_ptr(), this as *mut ITracer);
-            Self::description_u32(this, outer_index);
-            let inner_count =
-                Decoder::consume_u32v_with_tracer(decoder, c" inner count".as_ptr(), this as *mut ITracer);
-            Self::description_u32(this, inner_count);
-            Self::next_line(this);
+            let outer_index = decoder.consume_u32v_with_tracer(c"outer index".p(), self.p().cast());
+            self.description_u32(outer_index);
+            let inner_count = decoder.consume_u32v_with_tracer(c" inner count".p(), self.p().cast());
+            self.description_u32(inner_count);
+            self.next_line();
             for _ in 0..inner_count {
-                let inner_index =
-                    Decoder::consume_u32v_with_tracer(decoder, c"inner index".as_ptr(), this as *mut ITracer);
-                Self::description_u32(this, inner_index);
-                Self::description(this, c" ".as_ptr());
-                consume_string_with_tracer(decoder, Utf8Variant::LossyUtf8, c"name".as_ptr(), this as *mut ITracer);
-                if !Decoder::ok(decoder) {
+                let inner_index = decoder.consume_u32v_with_tracer(c"inner index".p(), self.p().cast());
+                self.description_u32(inner_index);
+                self.description(c" ".p());
+                consume_string_with_tracer(decoder, Utf8Variant::LossyUtf8, c"name".p(), self.p().cast());
+                if !decoder.ok() {
                     break;
                 }
             }
-            if !Decoder::ok(decoder) {
+            if !decoder.ok() {
                 break;
             }
         }
     }
 
     #[inline]
-    pub unsafe fn name_type_name(name_type: u8) -> *const i8 {
+    pub unsafe fn name_type_name(name_type: u8) -> Ptr<i8> {
         match NameSectionKindCode::try_from_raw(name_type) {
             // clang-format off
-            Some(NameSectionKindCode::ModuleCode) => c"module".as_ptr(),
-            Some(NameSectionKindCode::FunctionCode) => c"function".as_ptr(),
-            Some(NameSectionKindCode::TypeCode) => c"type".as_ptr(),
-            Some(NameSectionKindCode::TableCode) => c"table".as_ptr(),
-            Some(NameSectionKindCode::MemoryCode) => c"memory".as_ptr(),
-            Some(NameSectionKindCode::GlobalCode) => c"global".as_ptr(),
-            Some(NameSectionKindCode::ElementSegmentCode) => c"element segment".as_ptr(),
-            Some(NameSectionKindCode::DataSegmentCode) => c"data segment".as_ptr(),
-            Some(NameSectionKindCode::TagCode) => c"tag".as_ptr(),
-            Some(NameSectionKindCode::LocalCode) => c"local".as_ptr(),
-            Some(NameSectionKindCode::LabelCode) => c"label".as_ptr(),
-            Some(NameSectionKindCode::FieldCode) => c"field".as_ptr(),
-            _ => c"unknown".as_ptr(),
+            Some(NameSectionKindCode::ModuleCode) => c"module".p(),
+            Some(NameSectionKindCode::FunctionCode) => c"function".p(),
+            Some(NameSectionKindCode::TypeCode) => c"type".p(),
+            Some(NameSectionKindCode::TableCode) => c"table".p(),
+            Some(NameSectionKindCode::MemoryCode) => c"memory".p(),
+            Some(NameSectionKindCode::GlobalCode) => c"global".p(),
+            Some(NameSectionKindCode::ElementSegmentCode) => c"element segment".p(),
+            Some(NameSectionKindCode::DataSegmentCode) => c"data segment".p(),
+            Some(NameSectionKindCode::TagCode) => c"tag".p(),
+            Some(NameSectionKindCode::LocalCode) => c"local".p(),
+            Some(NameSectionKindCode::LabelCode) => c"label".p(),
+            Some(NameSectionKindCode::FieldCode) => c"field".p(),
+            _ => c"unknown".p(),
         }
     }
 
     #[inline]
-    pub unsafe fn pc_offset(this: *mut Self) -> u32 { (*this).total_bytes as u32 }
+    pub unsafe fn pc_offset(&self) -> u32 { self.total_bytes as u32 }
 
     #[inline]
-    pub unsafe fn pc_offset_with_pc(this: *mut Self, pc: *const u8) -> u32 {
-        rt::ptr_diff(pc, (*this).wire_bytes.start()) as u32
-    }
+    pub unsafe fn pc_offset_with_pc(&self, pc: Ptr<u8>) -> u32 { rt::ptr_diff(pc, self.wire_bytes.start()) as u32 }
 }
 
 #[repr(C)]
@@ -1330,7 +1209,7 @@ pub struct HexDumpModuleDisVtable {
 
 impl rt::Destroy for HexDumpModuleDis {
     #[inline(always)]
-    unsafe fn destroy(this: *mut HexDumpModuleDis) { HexDumpModuleDis::destroy(this) }
+    unsafe fn destroy(this: *mut HexDumpModuleDis) { HexDumpModuleDis::destroy(&*this) }
 }
 
 pub static HEX_DUMP_MODULE_DIS_VTABLE: rt::Const<(rt::VTable<HexDumpModuleDisVtable>,)> =
@@ -1338,39 +1217,39 @@ pub static HEX_DUMP_MODULE_DIS_VTABLE: rt::Const<(rt::VTable<HexDumpModuleDisVta
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: HexDumpModuleDisVtable {
-            type_offset: HexDumpModuleDis::type_offset,
-            import_offset: HexDumpModuleDis::import_offset,
-            imports_done: HexDumpModuleDis::imports_done,
-            table_offset: HexDumpModuleDis::table_offset,
-            memory_offset: HexDumpModuleDis::memory_offset,
-            tag_offset: HexDumpModuleDis::tag_offset,
-            global_offset: HexDumpModuleDis::global_offset,
-            start_offset: HexDumpModuleDis::start_offset,
-            element_offset: HexDumpModuleDis::element_offset,
-            data_offset: HexDumpModuleDis::data_offset,
-            string_offset: HexDumpModuleDis::string_offset,
-            rec_group_offset: HexDumpModuleDis::rec_group_offset,
-            bytes: HexDumpModuleDis::bytes,
-            description: HexDumpModuleDis::description,
-            description_2: HexDumpModuleDis::description_with_length,
-            description_3: HexDumpModuleDis::description_u32,
-            description_4: HexDumpModuleDis::description_usize,
-            description_5: |p0, p1| unsafe { HexDumpModuleDis::description_value_type(p0, rt::same_bytes(p1)) },
-            description_6: |p0, p1| unsafe { HexDumpModuleDis::description_heap_type(p0, rt::same_bytes(p1)) },
-            description_7: HexDumpModuleDis::description_function_sig,
-            next_line: HexDumpModuleDis::next_line,
-            next_line_if_full: HexDumpModuleDis::next_line_if_full,
-            next_line_if_non_empty: HexDumpModuleDis::next_line_if_non_empty,
+            type_offset: |p0, p1| unsafe { (*p0).type_offset(p1) },
+            import_offset: |p0, p1| unsafe { (*p0).import_offset(p1) },
+            imports_done: |p0, p1| unsafe { (*p0).imports_done(Ptr::new(p1)) },
+            table_offset: |p0, p1| unsafe { (*p0).table_offset(p1) },
+            memory_offset: |p0, p1| unsafe { (*p0).memory_offset(p1) },
+            tag_offset: |p0, p1| unsafe { (*p0).tag_offset(p1) },
+            global_offset: |p0, p1| unsafe { (*p0).global_offset(p1) },
+            start_offset: |p0, p1| unsafe { (*p0).start_offset(p1) },
+            element_offset: |p0, p1| unsafe { (*p0).element_offset(p1) },
+            data_offset: |p0, p1| unsafe { (*p0).data_offset(p1) },
+            string_offset: |p0, p1| unsafe { (*p0).string_offset(p1) },
+            rec_group_offset: |p0, p1, p2| unsafe { (*p0).rec_group_offset(p1, p2) },
+            bytes: |p0, p1, p2| unsafe { (*p0).bytes(Ptr::new(p1), p2) },
+            description: |p0, p1| unsafe { (*p0).description(Ptr::new(p1)) },
+            description_2: |p0, p1, p2| unsafe { (*p0).description_with_length(Ptr::new(p1), p2) },
+            description_3: |p0, p1| unsafe { (*p0).description_u32(p1) },
+            description_4: |p0, p1| unsafe { (*p0).description_usize(p1) },
+            description_5: |p0, p1| unsafe { (*p0).description_value_type(rt::same_bytes(p1)) },
+            description_6: |p0, p1| unsafe { (*p0).description_heap_type(rt::same_bytes(p1)) },
+            description_7: |p0, p1| unsafe { (*p0).description_function_sig(Ptr::new(p1)) },
+            next_line: |p0| unsafe { (*p0).next_line() },
+            next_line_if_full: |p0| unsafe { (*p0).next_line_if_full() },
+            next_line_if_non_empty: |p0| unsafe { (*p0).next_line_if_non_empty() },
             initializer_expression: |p0, p1, p2, p3| unsafe {
-                HexDumpModuleDis::initializer_expression(p0, p1, p2, rt::same_bytes(p3))
+                (*p0).initializer_expression(Ptr::new(p1), Ptr::new(p2), rt::same_bytes(p3))
             },
-            function_body: HexDumpModuleDis::function_body,
-            function_name: HexDumpModuleDis::function_name,
-            name_section: HexDumpModuleDis::name_section,
-            destroy: HexDumpModuleDis::destroy,
+            function_body: |p0, p1, p2| unsafe { (*p0).function_body(Ptr::new(p1), Ptr::new(p2)) },
+            function_name: |p0, p1| unsafe { (*p0).function_name(p1) },
+            name_section: |p0, p1, p2, p3| unsafe { (*p0).name_section(Ptr::new(p1), Ptr::new(p2), p3) },
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                HexDumpModuleDis::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
@@ -1385,77 +1264,66 @@ pub struct FunctionStatistics {
 
 impl FunctionStatistics {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).buckets); }
+    pub unsafe fn destroy(&self) { self.buckets.destroy(); }
 
     #[inline]
     pub unsafe fn new(bucket_size: usize, bucket_count: usize) -> Self {
-        Self { bucket_size, buckets: vector::with_n(bucket_count), total_bytes: 0 }
+        Self { bucket_size, buckets: vector::<usize, allocator<usize>>::with_n(bucket_count), total_bytes: 0 }
     }
 
     #[inline]
-    pub unsafe fn add_function(this: *mut Self, size: usize) {
-        let mut index: usize = rt::div(size, (*this).bucket_size);
-        index = vector::size(&raw const (*this).buckets).wrapping_sub(1).min(index);
-        let p = vector::index_mut(&raw mut (*this).buckets, index);
-        *p = (*p).wrapping_add(1);
-        (*this).total_bytes = (*this).total_bytes.wrapping_add(size);
+    pub unsafe fn add_function(&self, size: usize) {
+        let mut index: usize = rt::div(size, self.bucket_size);
+        index = self.buckets.size().wrapping_sub(1).min(index);
+        let p = self.buckets.index_mut(index);
+        *p.m() = (*p).wrapping_add(1);
+        self.m().total_bytes = self.total_bytes.wrapping_add(size);
     }
 
     #[inline]
-    pub unsafe fn write_to(this: *mut Self, out: *mut ostream) {
-        let fct_count =
-            accumulate(vector::begin_mut(&raw mut (*this).buckets), vector::end_mut(&raw mut (*this).buckets), 0)
-                as usize;
+    pub unsafe fn write_to(&self, out: Ptr<ostream>) {
+        let fct_count = accumulate(self.buckets.begin_mut(), self.buckets.end_mut(), 0) as usize;
         if fct_count == 0 {
-            print_str(out, c"No functions found in module.\n".as_ptr());
+            print_str(out, c"No functions found in module.\n".p());
             return;
         }
-        let max_w: i32 = rt::f64_to_i32(
-            log10((*this).bucket_size.wrapping_mul(vector::size(&raw const (*this).buckets)).wrapping_sub(1)) + 1.0,
-        );
-        print_str(out, c"Function distribution:\n".as_ptr());
+        let max_w: i32 =
+            rt::f64_to_i32(log10(self.bucket_size.wrapping_mul(self.buckets.size()).wrapping_sub(1)) + 1.0);
+        print_str(out, c"Function distribution:\n".p());
         let mut i: usize = 0;
-        while i < vector::size(&raw const (*this).buckets) {
-            let lower = i.wrapping_mul((*this).bucket_size);
-            let upper = (i + 1).wrapping_mul((*this).bucket_size).wrapping_sub(1);
-            let last = i + 1 == vector::size(&raw const (*this).buckets);
-            print_str(ostream::shl_usize(print___iom_t6(out, setw(max_w)), lower), c" - ".as_ptr());
+        while i < self.buckets.size() {
+            let lower = i.wrapping_mul(self.bucket_size);
+            let upper = (i + 1).wrapping_mul(self.bucket_size).wrapping_sub(1);
+            let last = i + 1 == self.buckets.size();
+            print_str(print___iom_t6(out, setw(max_w)).shl_usize(lower), c" - ".p());
             print_str(
-                print_i8(
-                    ostream::shl_usize(print___iom_t6(out, setw(max_w)), upper),
-                    if last { b'+' as i8 } else { b' ' as i8 },
-                ),
-                c" bytes: ".as_ptr(),
+                print_i8(print___iom_t6(out, setw(max_w)).shl_usize(upper), if last { b'+' as i8 } else { b' ' as i8 }),
+                c" bytes: ".p(),
             );
-            let count = *vector::index_mut(&raw mut (*this).buckets, i);
-            ostream::shl_usize(print___iom_t6(out, setw(6)), count);
+            let count = *self.buckets.index_mut(i);
+            print___iom_t6(out, setw(6)).shl_usize(count);
             let percent: f64 = 100.0 * count as f64 / fct_count as f64;
             print_str(
-                ostream::shl_f64(
-                    print___iom_t5(
-                        print___iom_t6(ostream::shl_2(print_str(out, c"  (".as_ptr()), Some(fixed)), setw(4)),
-                        setprecision_2(1),
-                    ),
-                    percent,
-                ),
-                c"%)\n".as_ptr(),
+                print___iom_t5(
+                    print___iom_t6(print_str(out, c"  (".p()).shl_2(Some(fixed_plain)), setw(4)),
+                    setprecision_2(1),
+                )
+                .shl_f64(percent),
+                c"%)\n".p(),
             );
             i += 1;
         }
-        print_i8(ostream::shl_usize(print_str(out, c"Total function count: ".as_ptr()), fct_count), b'\n' as i8);
+        print_i8(print_str(out, c"Total function count: ".p()).shl_usize(fct_count), b'\n' as i8);
         print_str(
-            ostream::shl_usize(
-                print_str(out, c"Average size per function: ".as_ptr()),
-                (*this).total_bytes / fct_count,
-            ),
-            c" bytes\n".as_ptr(),
+            print_str(out, c"Average size per function: ".p()).shl_usize(self.total_bytes / fct_count),
+            c" bytes\n".p(),
         );
     }
 }
 
 impl rt::Destroy for FunctionStatistics {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FunctionStatistics) { FunctionStatistics::destroy(this) }
+    unsafe fn destroy(this: *mut FunctionStatistics) { FunctionStatistics::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -1463,7 +1331,7 @@ impl rt::Destroy for FunctionStatistics {
 pub struct FormatConverter {
     pub allocator: AccountingAllocator,
     pub output: FormatConverterOutput,
-    pub out: *mut ostream,
+    pub out: Ptr<ostream>,
     pub status: FormatConverterStatus,
     pub print_offsets: bool,
     pub raw_bytes: vector<u8, allocator<u8>>,
@@ -1475,13 +1343,13 @@ pub struct FormatConverter {
 
 impl FormatConverter {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<NamesProvider, default_delete<NamesProvider>>::destroy_2::<()>(&raw mut (*this).names_provider);
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).offsets_provider);
-        shared_ptr::destroy(&raw mut (*this).module);
-        vector::destroy(&raw mut (*this).raw_bytes);
-        FormatConverterOutput::destroy(&raw mut (*this).output);
-        AccountingAllocator::destroy(&raw mut (*this).allocator);
+    pub unsafe fn destroy(&self) {
+        self.names_provider.destroy::<(), (), (), ()>();
+        self.offsets_provider.destroy::<(), (), (), ()>();
+        self.module.destroy();
+        self.raw_bytes.destroy();
+        self.output.destroy();
+        self.allocator.destroy();
     }
 }
 
@@ -1518,42 +1386,35 @@ pub enum FormatConverterOutputMode {
 
 impl FormatConverterOutput {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, mut filename: *const i8) {
-        OptionalOfstream::construct(&raw mut (*this).filestream);
-        if strcmp(filename, c"-".as_ptr()) == 0 {
-            (*this).mode = FormatConverterOutputMode::Stdout;
+    pub unsafe fn construct(&self, mut filename: Ptr<i8>) {
+        self.filestream.construct();
+        if strcmp(filename.raw(), c"-".as_ptr()) == 0 {
+            self.m().mode = FormatConverterOutputMode::Stdout;
         } else {
-            (*this).mode = FormatConverterOutputMode::File;
-            OptionalOfstream::emplace_with_2_args_2::<u32, *const i8, u32, *const i8>(
-                &raw mut (*this).filestream,
-                &raw mut filename,
-                &mut (ios_base::OUT | ios_base::BINARY),
-            );
-            if !ofstream::is_open(OptionalOfstream::arrow_mut(&raw mut (*this).filestream)) {
-                print_str(
-                    print_str(print_str(cerr.p(), c"Failed to open ".as_ptr()), filename),
-                    c" for writing!\n".as_ptr(),
-                );
-                (*this).mode = FormatConverterOutputMode::Error;
+            self.m().mode = FormatConverterOutputMode::File;
+            self.filestream.emplace_with_2_args_3(filename.p(), Ptr::to(&mut (ios_base::OUT | ios_base::BINARY)));
+            if !self.filestream.arrow_mut().is_open() {
+                print_str(print_str(print_str(cerr.p(), c"Failed to open ".p()), filename), c" for writing!\n".p());
+                self.m().mode = FormatConverterOutputMode::Error;
             }
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        if matches!((*this).mode, FormatConverterOutputMode::File) {
-            ofstream::close(OptionalOfstream::arrow_mut(&raw mut (*this).filestream));
+    pub unsafe fn destroy(&self) {
+        if matches!(self.mode, FormatConverterOutputMode::File) {
+            self.filestream.arrow_mut().close();
         }
-        OptionalOfstream::destroy(&raw mut (*this).filestream);
+        self.filestream.destroy();
     }
 
     #[inline]
-    pub unsafe fn ok(this: *mut Self) -> bool { !matches!((*this).mode, FormatConverterOutputMode::Error) }
+    pub unsafe fn ok(&self) -> bool { !matches!(self.mode, FormatConverterOutputMode::Error) }
 
     #[inline]
-    pub unsafe fn get(this: *mut Self) -> *mut ostream {
-        if matches!((*this).mode, FormatConverterOutputMode::File) {
-            OptionalOfstream::value_mut_2(&raw mut (*this).filestream) as *mut ostream
+    pub unsafe fn get(&self) -> Ptr<ostream> {
+        if matches!(self.mode, FormatConverterOutputMode::File) {
+            self.filestream.value_mut_2().cast()
         } else {
             cout.p()
         }
@@ -1562,115 +1423,85 @@ impl FormatConverterOutput {
 
 impl FormatConverter {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, input: *const i8, output: *const i8, print_offsets: bool) {
-        AccountingAllocator::construct(&raw mut (*this).allocator);
-        FormatConverterOutput::construct(&raw mut (*this).output, output);
-        (*this).out = FormatConverterOutput::get(&raw mut (*this).output);
-        (*this).status = FormatConverterStatus::NotReady;
-        (*this).print_offsets = print_offsets;
-        (*this).raw_bytes = vector::new();
-        (*this).wire_bytes = ModuleWireBytes::new(ConstVector::new());
-        (*this).module = <shared_ptr<WasmModule>>::new();
-        (*this).offsets_provider = unique_ptr::new();
-        (*this).names_provider = unique_ptr::new();
-        if !FormatConverterOutput::ok(&raw mut (*this).output) {
+    pub unsafe fn construct(&self, input: Ptr<i8>, output: Ptr<i8>, print_offsets: bool) {
+        self.allocator.construct();
+        self.output.construct(output);
+        self.m().out = self.output.get();
+        self.m().status = FormatConverterStatus::NotReady;
+        self.m().print_offsets = print_offsets;
+        self.m().raw_bytes = vector::<u8, allocator<u8>>::new();
+        self.m().wire_bytes = ModuleWireBytes::new(Vector::new());
+        self.m().module = <shared_ptr<WasmModule>>::new();
+        self.m().offsets_provider = unique_ptr::<OffsetsProvider, default_delete<OffsetsProvider>>::new();
+        self.m().names_provider = unique_ptr::<NamesProvider, default_delete<NamesProvider>>::new();
+        if !self.output.ok() {
             return;
         }
-        if !Self::load_file(this, &mut rt::scoped(string::with_value(input, rt::zeroed!(allocator<i8>))).0) {
+        if !self.load_file(Ptr::to(&mut rt::scoped(string::with_value(input, rt::zeroed!(allocator<i8>))).0)) {
             return;
         }
-        (*this).wire_bytes = ModuleWireBytes::new(Self::raw_bytes(this));
-        (*this).status = FormatConverterStatus::IoInitialized;
-        unique_ptr::assign_move::<(), (), ()>(
-            &raw mut (*this).offsets_provider,
-            &mut rt::scoped(allocate_offsets_provider()).0,
-        );
+        self.m().wire_bytes = ModuleWireBytes::new(self.raw_bytes());
+        self.m().status = FormatConverterStatus::IoInitialized;
+        self.offsets_provider.assign_move::<(), (), ()>(Ptr::to(&mut rt::scoped(allocate_offsets_provider()).0));
         rt::object!(
             Result<shared_ptr<WasmModule>>,
-            result = decode_wasm_module_for_disassembler(
-                Self::raw_bytes(this),
-                (*this).offsets_provider.get() as *mut ITracer
-            )
+            result = decode_wasm_module_for_disassembler(self.raw_bytes(), self.offsets_provider.get().cast())
         );
-        if Result::failed(result) {
-            let error = Result::error(result);
+        if result.failed() {
+            let error = result.error();
             print_str(
-                ostream::shl_u32(
-                    print_str(
-                        print_string(print_str(cerr.p(), c"Decoding error: ".as_ptr()), WasmError::message(error)),
-                        c" at offset ".as_ptr(),
-                    ),
-                    WasmError::offset(error),
-                ),
-                c"\n".as_ptr(),
+                print_str(
+                    print_string(print_str(cerr.p(), c"Decoding error: ".p()), error.message()),
+                    c" at offset ".p(),
+                )
+                .shl_u32((*error).offset()),
+                c"\n".p(),
             );
             return;
         }
-        (*this).status = FormatConverterStatus::ModuleReady;
-        shared_ptr::assign(&raw mut (*this).module, *Result::<shared_ptr<WasmModule>>::value(result));
-        unique_ptr::assign_move_unique_ptr(
-            &raw mut (*this).names_provider,
-            &mut rt::scoped(make_unique_names_provider((*this).module.get(), Self::raw_bytes(this))).0,
-        );
+        self.m().status = FormatConverterStatus::ModuleReady;
+        self.module.assign(*result.value());
+        self.names_provider.assign_move::<(), (), ()>(Ptr::to(
+            &mut rt::scoped(make_unique_names_provider(self.module.get(), self.raw_bytes())).0,
+        ));
     }
 
     #[inline]
-    pub unsafe fn status(this: *const Self) -> FormatConverterStatus { (*this).status }
+    pub unsafe fn status(&self) -> FormatConverterStatus { self.status }
 
     #[inline]
-    pub unsafe fn list_functions(this: *mut Self) {
-        rt::dcheck!(matches!((*this).status, FormatConverterStatus::ModuleReady));
-        let m = Self::module(this);
-        let num_functions = vector::size(&raw const (*m).functions) as u32;
+    pub unsafe fn list_functions(&self) {
+        rt::dcheck!(matches!(self.status, FormatConverterStatus::ModuleReady));
+        let m = self.module();
+        let num_functions = m.functions.size() as u32;
         let small_function_percentage =
-            __atomic_base::to_value(&raw const (*(*this).module.arrow()).num_small_functions.base.base) as f64 * 100.0
-                / (*(*this).module.arrow()).num_declared_functions as f64;
+            self.module.num_small_functions.to_value() as f64 * 100.0 / self.module.num_declared_functions as f64;
         print_str(
-            ostream::shl_f64(
+            print_str(
                 print_str(
-                    ostream::shl_u32(
-                        print_str(
-                            ostream::shl_u32(
-                                print_str(
-                                    ostream::shl_u32(print_str((*this).out, c"There are ".as_ptr()), num_functions),
-                                    c" functions (".as_ptr(),
-                                ),
-                                (*m).num_imported_functions,
-                            ),
-                            c" imported, ".as_ptr(),
-                        ),
-                        (*m).num_declared_functions,
-                    ),
-                    c" locally defined; ".as_ptr(),
-                ),
-                small_function_percentage,
-            ),
-            c"% of them \"small\"); the following have names:\n".as_ptr(),
+                    print_str(print_str(self.out, c"There are ".p()).shl_u32(num_functions), c" functions (".p())
+                        .shl_u32(m.num_imported_functions),
+                    c" imported, ".p(),
+                )
+                .shl_u32(m.num_declared_functions),
+                c" locally defined; ".p(),
+            )
+            .shl_f64(small_function_percentage),
+            c"% of them \"small\"); the following have names:\n".p(),
         );
         for i in 0..num_functions {
             rt::object!(sb = StringBuilder::construct());
-            NamesProvider::print_function_name(
-                Self::names(this),
+            self.names().print_function_name(
                 sb,
                 i,
                 FunctionNamesBehavior::WasmInternal,
                 IndexAsComment::DontPrintIndex,
             );
-            if StringBuilder::length(sb) == 0 {
+            if sb.length() == 0 {
                 continue;
             }
-            rt::scoped!(
-                string,
-                name = string::with_value_and_n(
-                    StringBuilder::start(sb),
-                    StringBuilder::length(sb),
-                    rt::zeroed!(allocator<i8>)
-                )
-            );
-            print_str(
-                print_string(print_str(ostream::shl_u32((*this).out, i), c" ".as_ptr()), &raw const name),
-                c"\n".as_ptr(),
-            );
+            rt::scoped!(string, name = string::with_value_and_n(sb.start(), sb.length(), rt::zeroed!(allocator<i8>)));
+            print_str(print_string(print_str(self.out.shl_u32(i), c" ".p()), name.p()), c"\n".p());
         }
     }
 
@@ -1684,210 +1515,174 @@ impl FormatConverter {
     }
 
     #[inline]
-    pub unsafe fn sort_and_print_sig_uses(
-        this: *mut Self,
-        uses: *mut MapU32U32,
-        module: *const WasmModule,
-        kind: *const i8,
-    ) {
+    pub unsafe fn sort_and_print_sig_uses(&self, uses: Ptr<MapU32U32>, module: Ptr<WasmModule>, kind: Ptr<i8>) {
         rt::scoped!(
             VectorU32PairU32,
-            sig_uses_vector =
-                VectorU32PairU32::with_first_first_3(MapU32U32::begin_mut_2(uses), MapU32U32::end_mut_3(uses))
+            sig_uses_vector = VectorU32PairU32::with_first_first_2(uses.begin_mut_2(), uses.end_mut_3())
         );
         sort_with_comp::<
             _,
             Option<unsafe fn(usize, usize) -> bool>,
-            *mut pair<u32, u32>,
+            Ptr<pair<u32, u32>>,
             _,
             _,
-            __unwrap_iter_impl<__wrap_iter<*mut pair<u32, u32>>>,
-        >(
-            VectorU32PairU32::begin_mut(&raw mut sig_uses_vector),
-            VectorU32PairU32::end_mut(&raw mut sig_uses_vector),
-            Some(Self::sig_uses_vector_comparison_plain),
-        );
-        ostream::shl(
-            print_str(
-                print_str(
-                    ostream::shl_usize((*this).out, VectorU32PairU32::size(&raw const sig_uses_vector)),
-                    c" different signatures get used by ".as_ptr(),
-                ),
-                kind,
-            ),
-            Some(endl),
-        );
-        for sig_use in rt::values(
-            VectorU32PairU32::begin_mut(&raw mut sig_uses_vector).__i,
-            VectorU32PairU32::end_mut(&raw mut sig_uses_vector).__i,
-        ) {
+            __unwrap_iter_impl<__wrap_iter<Ptr<pair<u32, u32>>>>,
+        >(sig_uses_vector.begin_mut(), sig_uses_vector.end_mut(), Some(Self::sig_uses_vector_comparison_plain));
+        print_str(
+            print_str(self.out.shl_usize(sig_uses_vector.size()), c" different signatures get used by ".p()),
+            kind,
+        )
+        .shl(Some(endl_plain));
+        for sig_use in rt::values(sig_uses_vector.begin_mut().__i, sig_uses_vector.end_mut().__i) {
             let sig_index = sig_use.first;
             let use_count = sig_use.second;
-            let sig = WasmModule::signature(module, ModuleTypeIndex { base: TypeIndex { index: sig_index } });
-            ostream::shl(
-                print_function_sig(
-                    print_str(
-                        print_str(print_str(ostream::shl_u32((*this).out, use_count), c" ".as_ptr()), kind),
-                        c" use the signature ".as_ptr(),
-                    ),
-                    sig,
+            let sig = module.signature(ModuleTypeIndex { base: TypeIndex { index: sig_index } });
+            print_function_sig(
+                print_str(
+                    print_str(print_str(self.out.shl_u32(use_count), c" ".p()), kind),
+                    c" use the signature ".p(),
                 ),
-                Some(endl),
-            );
+                sig,
+            )
+            .shl(Some(endl_plain));
         }
     }
 
     #[inline]
-    pub unsafe fn list_signatures(this: *mut Self) {
-        rt::dcheck!(matches!((*this).status, FormatConverterStatus::ModuleReady));
-        let m = Self::module(this);
-        let num_functions = vector::size(&raw const (*m).functions) as u32;
+    pub unsafe fn list_signatures(&self) {
+        rt::dcheck!(matches!(self.status, FormatConverterStatus::ModuleReady));
+        let m = self.module();
+        let num_functions = m.functions.size() as u32;
         rt::object!(sig_uses = MapU32U32::construct());
         rt::object!(export_sig_uses = MapU32U32::construct());
         for i in 0..num_functions {
-            let f = vector::index(&raw const (*m).functions, i as usize);
-            let p = MapU32U32::index_copy_2(sig_uses, &raw const (*f).sig_index.base.index);
-            *p = (*p).wrapping_add(1);
-            if (*f).exported {
-                let p_2 = MapU32U32::index_copy_2(export_sig_uses, &raw const (*f).sig_index.base.index);
-                *p_2 = (*p_2).wrapping_add(1);
+            let f = m.functions.index(i as usize);
+            let p = sig_uses.index_copy_2(f.sig_index.index.p());
+            *p.m() = (*p).wrapping_add(1);
+            if f.exported {
+                let p_2 = export_sig_uses.index_copy_2(f.sig_index.index.p());
+                *p_2.m() = (*p_2).wrapping_add(1);
             }
         }
         {
-            rt::temp!(t, MapU32U32);
-            MapU32U32::construct_copy_map::<pair<u32, u32>>(t.p(), sig_uses);
-            Self::sort_and_print_sig_uses(this, t.live(), m, c"functions".as_ptr());
+            rt::object!(MapU32U32, t = MapU32U32::construct_copy_map::<pair<u32, u32>>(sig_uses));
+            self.sort_and_print_sig_uses(t, m, c"functions".p());
         }
-        ostream::shl((*this).out, Some(endl));
-        {
-            rt::temp!(t, MapU32U32);
-            MapU32U32::construct_copy_map::<pair<u32, u32>>(t.p(), export_sig_uses);
-            Self::sort_and_print_sig_uses(this, t.live(), m, c"exported functions".as_ptr());
-        }
+        self.out.shl(Some(endl_plain));
+        rt::object!(MapU32U32, t = MapU32U32::construct_copy_map::<pair<u32, u32>>(export_sig_uses));
+        self.sort_and_print_sig_uses(t, m, c"exported functions".p());
     }
 
     #[inline]
-    pub unsafe fn section_stats(this: *mut Self) {
-        rt::dcheck!(matches!((*this).status, FormatConverterStatus::ModuleReady));
-        rt::scoped!(Decoder, decoder = Decoder::new(Self::raw_bytes(this), 0));
-        Decoder::consume_bytes(&raw mut decoder, Self::MODULE_HEADER_SIZE as u32, c"module header".as_ptr());
-        let module_size = Self::raw_bytes(this).size() as u32;
+    pub unsafe fn section_stats(&self) {
+        rt::dcheck!(matches!(self.status, FormatConverterStatus::ModuleReady));
+        rt::scoped!(Decoder, decoder = Decoder::new(self.raw_bytes(), 0));
+        decoder.consume_bytes(Self::MODULE_HEADER_SIZE as u32, c"module header".p());
+        let module_size = self.raw_bytes().size() as u32;
         let digits = get_num_digits(module_size);
         let min_name_length: usize = 8;
         // 18 = kMinNameLength + strlen(" section: ").
-        print_str(ostream::shl_2(print___iom_t6((*this).out, setw(18)), Some(left)), c"Module size: ".as_ptr());
+        print_str(print___iom_t6(self.out, setw(18)).shl_2(Some(left_plain)), c"Module size: ".p());
         print_str(
-            ostream::shl_u32(ostream::shl_2(print___iom_t6((*this).out, setw(digits)), Some(right)), module_size),
-            c" bytes\n".as_ptr(),
+            print___iom_t6(self.out, setw(digits)).shl_2(Some(right_plain)).shl_u32(module_size),
+            c" bytes\n".p(),
         );
-        let mut it = WasmSectionIterator::new(&raw mut decoder, *NO_TRACE.p());
-        while WasmSectionIterator::more(&raw const it) {
-            let name = section_name(WasmSectionIterator::section_code(&raw const it));
+        let it = WasmSectionIterator::new(decoder.p(), *NO_TRACE.p());
+        while it.more() {
+            let name = section_name(it.section_code());
             let mut name_len: usize = rt::strlen(name);
-            print_str(
-                print_str((*this).out, section_name(WasmSectionIterator::section_code(&raw const it))),
-                c" section: ".as_ptr(),
-            );
+            print_str(print_str(self.out, section_name(it.section_code())), c" section: ".p());
             while name_len < min_name_length {
-                print_str((*this).out, c" ".as_ptr());
+                print_str(self.out, c" ".p());
                 name_len += 1;
             }
-            let length = WasmSectionIterator::section_length(&raw const it);
+            let length = it.section_length();
             print_str(
-                ostream::shl_u32(
-                    print___iom_t6((*this).out, setw(if name_len > min_name_length { 0 } else { digits })),
-                    length,
-                ),
-                c" bytes / ".as_ptr(),
+                print___iom_t6(self.out, setw(if name_len > min_name_length { 0 } else { digits })).shl_u32(length),
+                c" bytes / ".p(),
             );
-            ostream::shl_f64(
-                print___iom_t6(print___iom_t5(ostream::shl_2((*this).out, Some(fixed)), setprecision_2(1)), setw(4)),
-                100.0 * length as f64 / module_size as f64,
-            );
-            print_str((*this).out, c"% of total\n".as_ptr());
-            WasmSectionIterator::advance(&raw mut it, true);
+            print___iom_t6(print___iom_t5(self.out.shl_2(Some(fixed_plain)), setprecision_2(1)), setw(4))
+                .shl_f64(100.0 * length as f64 / module_size as f64);
+            print_str(self.out, c"% of total\n".p());
+            it.advance(true);
         }
     }
 
     #[inline]
-    pub unsafe fn strip(this: *mut Self) {
-        rt::dcheck!(matches!((*this).status, FormatConverterStatus::ModuleReady));
-        rt::scoped!(Decoder, decoder = Decoder::new(Self::raw_bytes(this), 0));
-        ostream::write((*this).out, Decoder::pc(&raw const decoder) as *const i8, Self::MODULE_HEADER_SIZE as isize);
-        Decoder::consume_bytes(&raw mut decoder, Self::MODULE_HEADER_SIZE as u32, c"skip".as_ptr());
-        let mut it = WasmSectionIterator::new(&raw mut decoder, *NO_TRACE.p());
-        while WasmSectionIterator::more(&raw const it) {
+    pub unsafe fn strip(&self) {
+        rt::dcheck!(matches!(self.status, FormatConverterStatus::ModuleReady));
+        rt::scoped!(Decoder, decoder = Decoder::new(self.raw_bytes(), 0));
+        self.out.write(decoder.pc().cast(), Self::MODULE_HEADER_SIZE as isize);
+        decoder.consume_bytes(Self::MODULE_HEADER_SIZE as u32, c"skip".p());
+        let it = WasmSectionIterator::new(decoder.p(), *NO_TRACE.p());
+        while it.more() {
             'next: {
-                if WasmSectionIterator::section_code(&raw const it) == NAME_SECTION_CODE {
+                if it.section_code() == NAME_SECTION_CODE {
                     break 'next;
                 }
-                ostream::write(
-                    (*this).out,
-                    WasmSectionIterator::section_start(&raw const it) as *const i8,
-                    WasmSectionIterator::section_length(&raw const it) as isize,
-                );
+                self.out.write(it.section_start().cast(), it.section_length() as isize);
             }
-            WasmSectionIterator::advance(&raw mut it, true);
+            it.advance(true);
         }
     }
 
     #[inline]
-    pub unsafe fn instruction_stats(this: *mut Self) {
-        rt::dcheck!(matches!((*this).status, FormatConverterStatus::ModuleReady));
-        rt::object!(zone = Zone::construct(&raw mut (*this).allocator, c"disassembler".as_ptr()));
+    pub unsafe fn instruction_stats(&self) {
+        rt::dcheck!(matches!(self.status, FormatConverterStatus::ModuleReady));
+        rt::object!(zone = Zone::construct(self.allocator.p(), c"disassembler".p()));
         rt::object!(stats = InstructionStatistics::construct());
-        let mut i = (*Self::module(this)).num_imported_functions;
-        while (i as usize) < vector::size(&raw const (*Self::module(this)).functions) {
+        let mut i = self.module().num_imported_functions;
+        while (i as usize) < self.module().functions.size() {
             {
-                let func = vector::index(&raw const (*Self::module(this)).functions, i as usize);
+                let func = self.module().functions.index(i as usize);
                 let mut detected = WasmDetectedFeatures::new();
-                let code = (*this).wire_bytes.get_function_bytes(func);
+                let code = self.wire_bytes.get_function_bytes(func);
                 rt::object!(
                     d = ExtendedFunctionDis::construct(
                         zone,
-                        Self::module(this),
+                        self.module(),
                         i,
-                        &raw mut detected,
-                        (*func).sig,
+                        detected.p(),
+                        func.sig,
                         code.begin(),
                         code.end(),
-                        (*func).code.offset(),
-                        (*this).wire_bytes,
-                        Self::names(this)
+                        func.code.offset(),
+                        self.wire_bytes,
+                        self.names()
                     )
                 );
-                ExtendedFunctionDis::collect_instruction_stats(d, stats);
-                InstructionStatistics::record_code_size(stats, code.size());
+                d.collect_instruction_stats(stats);
+                stats.record_code_size(code.size());
             }
             i = i.wrapping_add(1);
         }
-        InstructionStatistics::write_to(stats, (*this).out);
+        stats.write_to(self.out);
     }
 
     #[inline]
-    pub unsafe fn function_stats(this: *mut Self, bucket_size: usize, bucket_count: usize) {
-        rt::dcheck!(matches!((*this).status, FormatConverterStatus::ModuleReady));
+    pub unsafe fn function_stats(&self, bucket_size: usize, bucket_count: usize) {
+        rt::dcheck!(matches!(self.status, FormatConverterStatus::ModuleReady));
         rt::scoped!(FunctionStatistics, stats = FunctionStatistics::new(bucket_size, bucket_count));
-        let mut i = (*Self::module(this)).num_imported_functions;
-        while (i as usize) < vector::size(&raw const (*Self::module(this)).functions) {
-            let func = vector::index(&raw const (*Self::module(this)).functions, i as usize);
-            FunctionStatistics::add_function(&raw mut stats, (*this).wire_bytes.get_function_bytes(func).size());
+        let mut i = self.module().num_imported_functions;
+        while (i as usize) < self.module().functions.size() {
+            let func = self.module().functions.index(i as usize);
+            stats.add_function(self.wire_bytes.get_function_bytes(func).size());
             i = i.wrapping_add(1);
         }
-        FunctionStatistics::write_to(&raw mut stats, (*this).out);
+        stats.write_to(self.out);
     }
 
     #[inline]
-    pub unsafe fn type_stats(this: *mut Self) {
-        rt::dcheck!(matches!((*this).status, FormatConverterStatus::ModuleReady));
-        let count = |value: u32, list: *mut vector<u32, allocator<u32>>| {
-            if vector::<u32, allocator<u32>>::size_u32(list) <= value as usize {
-                vector::<u32, allocator<u32>>::resize_with_value_u32(list, value.wrapping_add(1) as usize, &0);
+    pub unsafe fn type_stats(&self) {
+        rt::dcheck!(matches!(self.status, FormatConverterStatus::ModuleReady));
+        let count = |value: u32, list: Ptr<vector<u32, allocator<u32>>>| {
+            if list.size() <= value as usize {
+                list.resize_with_value(value.wrapping_add(1) as usize, Ptr::to(&mut 0));
             }
-            let p = vector::<u32, allocator<u32>>::index_mut_u32(list, value as usize);
-            *p = (*p).wrapping_add(1);
+            let p = list.index_mut(value as usize);
+            *p.m() = (*p).wrapping_add(1);
         };
-        let num_types = vector::size(&raw const (*Self::module(this)).types) as u32;
+        let num_types = self.module().types.size() as u32;
         let mut num_structs: u32 = 0;
         let mut num_arrays: u32 = 0;
         let mut num_funcs: u32 = 0;
@@ -1901,36 +1696,33 @@ impl FormatConverter {
         rt::scoped!(vector<u32, allocator<u32>>, params = vector::<u32, allocator<u32>>::new());
         rt::scoped!(vector<u32, allocator<u32>>, results = vector::<u32, allocator<u32>>::new());
         rt::scoped!(vector<u32, allocator<u32>>, depths = vector::<u32, allocator<u32>>::new());
-        let range = &raw const (*Self::module(this)).types;
-        for type_ in rt::each(vector::begin(range).__i, vector::end(range).__i) {
-            if (*type_).supertype.base.valid() {
+        let range = self.module().types.p();
+        for type_ in rt::each(range.begin().__i, range.end().__i) {
+            if type_.supertype.valid() {
                 num_with_super = num_with_super.wrapping_add(1);
             }
-            if TypeDefinition::has_descriptor(type_) {
+            if type_.has_descriptor() {
                 num_has_descriptor = num_has_descriptor.wrapping_add(1);
             }
-            if TypeDefinition::is_descriptor(type_) {
+            if type_.is_descriptor() {
                 num_is_descriptor = num_is_descriptor.wrapping_add(1);
             }
-            if (*type_).is_final {
+            if type_.is_final {
                 num_final = num_final.wrapping_add(1);
             }
-            if *SharedFlag::to_ref(&raw const (*type_).is_shared) {
+            if *type_.is_shared.to_ref() {
                 num_shared = num_shared.wrapping_add(1);
             }
-            count((*type_).subtyping_depth as u32, &raw mut depths);
-            match (*type_).kind {
+            count(type_.subtyping_depth as u32, depths.p());
+            match type_.kind {
                 TypeDefinition::FUNCTION => {
                     num_funcs = num_funcs.wrapping_add(1);
-                    count(FunctionSig::parameter_count_value_type((*type_).function_sig) as u32, &raw mut params);
-                    count(FunctionSig::return_count((*type_).function_sig) as u32, &raw mut results);
+                    count(type_.function_sig.parameter_count() as u32, params.p());
+                    count(type_.function_sig.return_count() as u32, results.p());
                 }
                 TypeDefinition::STRUCT => {
                     num_structs = num_structs.wrapping_add(1);
-                    count(
-                        StructTypeBase::field_count(*(*type_).struct_type() as *const StructTypeBase),
-                        &raw mut field_counts,
-                    );
+                    count((*type_.struct_type()).field_count(), field_counts.p());
                 }
                 TypeDefinition::ARRAY => {
                     num_arrays = num_arrays.wrapping_add(1);
@@ -1942,105 +1734,73 @@ impl FormatConverter {
             }
         }
         rt::dcheck!(num_types == num_structs.wrapping_add(num_arrays).wrapping_add(num_funcs).wrapping_add(num_conts));
-        print_str(ostream::shl_u32((*this).out, num_types), c" types\n".as_ptr());
-        print_str(ostream::shl_u32((*this).out, num_final), c" types are final\n".as_ptr());
-        print_str(ostream::shl_u32((*this).out, num_shared), c" types are shared\n".as_ptr());
-        print_str(ostream::shl_u32((*this).out, num_has_descriptor), c" types have a descriptor\n".as_ptr());
-        print_str(ostream::shl_u32((*this).out, num_is_descriptor), c" types are descriptors\n".as_ptr());
-        print_str(
-            ostream::shl_u32(print_str((*this).out, c"\n".as_ptr()), num_with_super),
-            c" types have a supertype:\n".as_ptr(),
-        );
+        print_str(self.out.shl_u32(num_types), c" types\n".p());
+        print_str(self.out.shl_u32(num_final), c" types are final\n".p());
+        print_str(self.out.shl_u32(num_shared), c" types are shared\n".p());
+        print_str(self.out.shl_u32(num_has_descriptor), c" types have a descriptor\n".p());
+        print_str(self.out.shl_u32(num_is_descriptor), c" types are descriptors\n".p());
+        print_str(print_str(self.out, c"\n".p()).shl_u32(num_with_super), c" types have a supertype:\n".p());
         let mut i: usize = 1;
-        while i < vector::<u32, allocator<u32>>::size_u32(&raw const depths) {
+        while i < depths.size() {
             'next: {
-                let count_2 = *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut depths, i);
+                let count_2 = *depths.index_mut(i);
                 if count_2 == 0 {
                     break 'next;
                 }
                 print_str(
-                    ostream::shl_usize(
-                        print_str(
-                            ostream::shl_u32(print_str((*this).out, c" - ".as_ptr()), count_2),
-                            c" types have subtyping depth ".as_ptr(),
-                        ),
-                        i,
-                    ),
-                    c"\n".as_ptr(),
+                    print_str(print_str(self.out, c" - ".p()).shl_u32(count_2), c" types have subtyping depth ".p())
+                        .shl_usize(i),
+                    c"\n".p(),
                 );
             }
             i += 1;
         }
-        print_str(ostream::shl_u32(print_str((*this).out, c"\n".as_ptr()), num_arrays), c" array types\n".as_ptr());
+        print_str(print_str(self.out, c"\n".p()).shl_u32(num_arrays), c" array types\n".p());
+        print_str(print_str(self.out, c"\n".p()).shl_u32(num_conts), c" continuation types\n".p());
         print_str(
-            ostream::shl_u32(print_str((*this).out, c"\n".as_ptr()), num_conts),
-            c" continuation types\n".as_ptr(),
-        );
-        print_str(
-            ostream::shl_u32(print_str((*this).out, c"\n".as_ptr()), num_structs),
-            c" struct types, field count distribution:\n".as_ptr(),
+            print_str(self.out, c"\n".p()).shl_u32(num_structs),
+            c" struct types, field count distribution:\n".p(),
         );
         let mut i: usize = 0;
-        while i < vector::<u32, allocator<u32>>::size_u32(&raw const field_counts) {
+        while i < field_counts.size() {
             'next: {
-                let count_2 = *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut field_counts, i);
+                let count_2 = *field_counts.index_mut(i);
                 if count_2 == 0 {
                     break 'next;
                 }
                 print_str(
-                    ostream::shl_usize(
-                        print_str(
-                            ostream::shl_u32(print_str((*this).out, c" - ".as_ptr()), count_2),
-                            c" structs have ".as_ptr(),
-                        ),
-                        i,
-                    ),
-                    c" fields\n".as_ptr(),
+                    print_str(print_str(self.out, c" - ".p()).shl_u32(count_2), c" structs have ".p()).shl_usize(i),
+                    c" fields\n".p(),
                 );
             }
             i += 1;
         }
-        print_str(
-            ostream::shl_u32(print_str((*this).out, c"\n".as_ptr()), num_funcs),
-            c" function types, signature distribution:\n".as_ptr(),
-        );
+        print_str(print_str(self.out, c"\n".p()).shl_u32(num_funcs), c" function types, signature distribution:\n".p());
         let mut i: usize = 0;
-        while i < vector::<u32, allocator<u32>>::size_u32(&raw const params) {
+        while i < params.size() {
             'next: {
-                let count_2 = *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut params, i);
+                let count_2 = *params.index_mut(i);
                 if count_2 == 0 {
                     break 'next;
                 }
                 print_str(
-                    ostream::shl_usize(
-                        print_str(
-                            ostream::shl_u32(print_str((*this).out, c" - ".as_ptr()), count_2),
-                            c" functions have ".as_ptr(),
-                        ),
-                        i,
-                    ),
-                    c" parameters\n".as_ptr(),
+                    print_str(print_str(self.out, c" - ".p()).shl_u32(count_2), c" functions have ".p()).shl_usize(i),
+                    c" parameters\n".p(),
                 );
             }
             i += 1;
         }
-        print_str((*this).out, c"\n".as_ptr());
+        print_str(self.out, c"\n".p());
         let mut i: usize = 0;
-        while i < vector::<u32, allocator<u32>>::size_u32(&raw const results) {
+        while i < results.size() {
             'next: {
-                let count_2 = *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut results, i);
+                let count_2 = *results.index_mut(i);
                 if count_2 == 0 {
                     break 'next;
                 }
                 print_str(
-                    ostream::shl_usize(
-                        print_str(
-                            ostream::shl_u32(print_str((*this).out, c" - ".as_ptr()), count_2),
-                            c" functions have ".as_ptr(),
-                        ),
-                        i,
-                    ),
-                    c" results\n".as_ptr(),
+                    print_str(print_str(self.out, c" - ".p()).shl_u32(count_2), c" functions have ".p()).shl_usize(i),
+                    c" results\n".p(),
                 );
             }
             i += 1;
@@ -2048,185 +1808,167 @@ impl FormatConverter {
     }
 
     #[inline]
-    pub unsafe fn disassemble_function(this: *mut Self, func_index: u32, mode: OutputMode) {
-        rt::dcheck!(matches!((*this).status, FormatConverterStatus::ModuleReady));
+    pub unsafe fn disassemble_function(&self, func_index: u32, mode: OutputMode) {
+        rt::dcheck!(matches!(self.status, FormatConverterStatus::ModuleReady));
         rt::object!(sb = MultiLineStringBuilder::construct());
-        if func_index as usize >= vector::size(&raw const (*Self::module(this)).functions) {
-            shl(sb as *mut StringBuilder, c"Invalid function index!\n".as_ptr());
+        if func_index as usize >= self.module().functions.size() {
+            shl(sb.cast(), c"Invalid function index!\n".p());
             return;
         }
-        if func_index < (*Self::module(this)).num_imported_functions {
-            shl(sb as *mut StringBuilder, c"Can't disassemble imported functions!\n".as_ptr());
+        if func_index < self.module().num_imported_functions {
+            shl(sb.cast(), c"Can't disassemble imported functions!\n".p());
             return;
         }
-        let func = vector::index(&raw const (*Self::module(this)).functions, func_index as usize);
-        rt::object!(zone = Zone::construct(&raw mut (*this).allocator, c"disassembler".as_ptr()));
+        let func = self.module().functions.index(func_index as usize);
+        rt::object!(zone = Zone::construct(self.allocator.p(), c"disassembler".p()));
         let mut detected = WasmDetectedFeatures::new();
-        let code = (*this).wire_bytes.get_function_bytes(func);
+        let code = self.wire_bytes.get_function_bytes(func);
         rt::object!(
             d = ExtendedFunctionDis::construct(
                 zone,
-                Self::module(this),
+                self.module(),
                 func_index,
-                &raw mut detected,
-                (*func).sig,
+                detected.p(),
+                func.sig,
                 code.begin(),
                 code.end(),
-                (*func).code.offset(),
-                (*this).wire_bytes,
-                Self::names(this)
+                func.code.offset(),
+                self.wire_bytes,
+                self.names()
             )
         );
-        MultiLineStringBuilder::set_current_line_bytecode_offset(sb, (*func).code.offset());
+        sb.set_current_line_bytecode_offset(func.code.offset());
         if matches!(mode, OutputMode::Wat) {
-            FunctionBodyDisassembler::decode_as_wat(
-                d as *mut FunctionBodyDisassembler,
-                sb,
-                Indentation::new(0, 1),
-                FunctionHeader::PrintHeader,
-                ptr::null_mut(),
-            );
+            d.decode_as_wat(sb, Indentation::new(0, 1), FunctionHeader::PrintHeader, Ptr::null());
         } else if matches!(mode, OutputMode::HexDump) {
-            ExtendedFunctionDis::hex_dump(d, sb, FunctionHeader::PrintHeader);
+            d.hex_dump(sb, FunctionHeader::PrintHeader);
         }
         // Print any types that were used by the function.
-        MultiLineStringBuilder::next_line(sb, 0);
+        sb.next_line(0);
         // If we ever want to support disassembling more than one function, we
         // should find a way to reuse the {offsets_provider} (which is currently
         // consumed and released by the {ModuleDisassembler}).
         rt::object!(
             md = ModuleDisassembler::construct(
                 sb,
-                Self::module(this),
-                Self::names(this),
-                (*this).wire_bytes,
-                &raw mut (*this).allocator,
-                unique_ptr::new_move(&raw mut (*this).offsets_provider),
-                ptr::null_mut()
+                self.module(),
+                self.names(),
+                self.wire_bytes,
+                self.allocator.p(),
+                unique_ptr::new_move(self.offsets_provider.p()),
+                Ptr::null()
             )
         );
-        let range = FunctionBodyDisassembler::used_types(d as *mut FunctionBodyDisassembler);
-        let mut begin = SetU32Allocator::begin_mut_2(range);
-        let end = SetU32Allocator::end_mut_2(range);
+        let range = d.used_types();
+        let begin = range.begin_mut_2();
+        let end = range.end_mut_2();
         while tree::ne_tree_const_iterator(begin, end) {
-            let type_index = *__tree_const_iterator::deref::<u32>(&raw const begin);
-            ModuleDisassembler::print_type_definition(
-                md,
-                type_index,
-                Indentation::new(0, 1),
-                IndexAsComment::IndexAsComment,
-            );
-            __tree_const_iterator::inc(&raw mut begin);
+            let type_index = *begin.deref();
+            md.print_type_definition(type_index, Indentation::new(0, 1), IndexAsComment::IndexAsComment);
+            begin.inc();
         }
-        MultiLineStringBuilder::write_to(sb, (*this).out, (*this).print_offsets, ptr::null_mut());
+        sb.write_to(self.out, self.print_offsets, Ptr::null());
     }
 
     #[inline]
-    pub unsafe fn wat_for_module(this: *mut Self) {
-        rt::dcheck!(matches!((*this).status, FormatConverterStatus::ModuleReady));
+    pub unsafe fn wat_for_module(&self) {
+        rt::dcheck!(matches!(self.status, FormatConverterStatus::ModuleReady));
         rt::object!(sb = MultiLineStringBuilder::construct());
         rt::object!(
             md = ModuleDisassembler::construct(
                 sb,
-                Self::module(this),
-                Self::names(this),
-                (*this).wire_bytes,
-                &raw mut (*this).allocator,
-                unique_ptr::new_move(&raw mut (*this).offsets_provider),
-                ptr::null_mut()
+                self.module(),
+                self.names(),
+                self.wire_bytes,
+                self.allocator.p(),
+                unique_ptr::new_move(self.offsets_provider.p()),
+                Ptr::null()
             )
         );
         // 100 GB is an approximation of "unlimited".
         let max_mb: usize = 100_000;
-        ModuleDisassembler::print_module(md, Indentation::new(0, 2), max_mb);
-        MultiLineStringBuilder::write_to(sb, (*this).out, (*this).print_offsets, ptr::null_mut());
+        md.print_module(Indentation::new(0, 2), max_mb);
+        sb.write_to(self.out, self.print_offsets, Ptr::null());
     }
 
     #[inline]
-    pub unsafe fn hexdump_for_module(this: *mut Self) {
-        rt::dcheck!(!matches!((*this).status, FormatConverterStatus::NotReady));
+    pub unsafe fn hexdump_for_module(&self) {
+        rt::dcheck!(!matches!(self.status, FormatConverterStatus::NotReady));
         rt::dcheck!(
-            !matches!((*this).status, FormatConverterStatus::IoInitialized)
-                || (Self::module(this).is_null() && Self::names(this).is_null())
+            !matches!(self.status, FormatConverterStatus::IoInitialized)
+                || (self.module().is_null() && self.names().is_null())
         );
         rt::object!(sb = MultiLineStringBuilder::construct());
         rt::object!(
-            md = HexDumpModuleDis::construct(
-                sb,
-                Self::module(this),
-                Self::names(this),
-                (*this).wire_bytes,
-                &raw mut (*this).allocator
-            )
+            md = HexDumpModuleDis::construct(sb, self.module(), self.names(), self.wire_bytes, self.allocator.p())
         );
-        HexDumpModuleDis::print_module(md);
-        MultiLineStringBuilder::write_to(sb, (*this).out, (*this).print_offsets, ptr::null_mut());
+        md.print_module();
+        sb.write_to(self.out, self.print_offsets, Ptr::null());
     }
 
     #[inline]
-    pub unsafe fn mjsunit(this: *mut Self) {
-        rt::dcheck!(!matches!((*this).status, FormatConverterStatus::NotReady));
+    pub unsafe fn mjsunit(&self) {
+        rt::dcheck!(!matches!(self.status, FormatConverterStatus::NotReady));
         rt::dcheck!(
-            !matches!((*this).status, FormatConverterStatus::IoInitialized)
-                || (Self::module(this).is_null() && Self::names(this).is_null())
+            !matches!(self.status, FormatConverterStatus::IoInitialized)
+                || (self.module().is_null() && self.names().is_null())
         );
         rt::object!(sb = MultiLineStringBuilder::construct());
         rt::object!(
             md = MjsunitModuleDis::construct(
                 sb,
-                Self::module(this),
-                Self::names(this),
-                (*this).wire_bytes,
-                &raw mut (*this).allocator,
+                self.module(),
+                self.names(),
+                self.wire_bytes,
+                self.allocator.p(),
                 false
             )
         );
-        MjsunitModuleDis::print_module(md, string_view::new(), true);
+        md.print_module(string_view::new(), true);
         // Printing offsets into mjsunit test cases is not (yet?) supported:
         // the MultiLineStringBuilder doesn't know how to emit them in a
         // JS-compatible way, so the MjsunitModuleDis doesn't even collect them.
         let offsets = false;
-        MultiLineStringBuilder::write_to(sb, (*this).out, offsets, ptr::null_mut());
+        sb.write_to(self.out, offsets, Ptr::null());
     }
 
     pub const MODULE_HEADER_SIZE: i32 = 8;
 
     #[inline]
-    pub unsafe fn load_file(this: *mut Self, path: *mut string) -> bool {
-        if eq_str(path, c"-".as_ptr()) {
-            return Self::load_file_from_stream(this, cin.p());
+    pub unsafe fn load_file(&self, path: Ptr<string>) -> bool {
+        if eq_str(path, c"-".p()) {
+            return self.load_file_from_stream(cin.p());
         }
         rt::object!(input = ifstream::construct_with_value_string(path, ios_base::BINARY));
-        if !ifstream::is_open(input) {
-            print_str(print_string(print_str(cerr.p(), c"Failed to open ".as_ptr()), path), c"!\n".as_ptr());
+        if !input.is_open() {
+            print_str(print_string(print_str(cerr.p(), c"Failed to open ".p()), path), c"!\n".p());
             return false;
         }
-        Self::load_file_from_stream(this, input as *mut istream)
+        self.load_file_from_stream(input.cast())
     }
 
     #[inline]
-    pub unsafe fn load_file_from_stream(this: *mut Self, input: *mut istream) -> bool {
-        let c0 = istream::get(input);
-        let c1 = istream::get(input);
-        let c2 = istream::get(input);
-        let c3 = istream::peek(input);
-        istream::putback(input, c2 as i8);
-        istream::putback(input, c1 as i8);
-        istream::putback(input, c0 as i8);
+    pub unsafe fn load_file_from_stream(&self, input: Ptr<istream>) -> bool {
+        let c0 = input.get();
+        let c1 = input.get();
+        let c2 = input.get();
+        let c3 = input.peek();
+        input.putback(c2 as i8);
+        input.putback(c1 as i8);
+        input.putback(c0 as i8);
         if c0 == 0 && c1 == b'a' as i32 && c2 == b's' as i32 && c3 == b'm' as i32 {
             // Wasm binary module.
-            vector::assign_move(
-                &raw mut (*this).raw_bytes,
+            self.raw_bytes.assign_move(Ptr::to(
                 &mut rt::scoped(vector::<u8, allocator<u8>>::with_first(
                     istreambuf_iterator::from_istream(input),
                     istreambuf_iterator::new(),
                 ))
                 .0,
-            );
+            ));
             return true;
         }
         loop {
-            let result = Self::try_parse_literal(this, input, &raw mut (*this).raw_bytes);
+            let result = self.try_parse_literal(input, self.raw_bytes.p());
             if matches!(result, ParseLiteralResult::Success) {
                 return true;
             }
@@ -2234,14 +1976,14 @@ impl FormatConverter {
                 break;
             }
             rt::dcheck!(matches!(result, ParseLiteralResult::TryNext));
-            vector::clear(&raw mut (*this).raw_bytes);
+            self.raw_bytes.clear();
         }
-        print_str(cerr.p(), c"That's not a Wasm module!\n".as_ptr());
+        print_str(cerr.p(), c"That's not a Wasm module!\n".p());
         false
     }
 
     #[inline]
-    pub unsafe fn is_whitespace(this: *mut Self, c: i32) -> bool {
+    pub unsafe fn is_whitespace(&self, c: i32) -> bool {
         c == b' ' as i32 || c == 9 || c == b'\n' as i32 || c == 13 || c == 11
     }
 
@@ -2253,23 +1995,23 @@ impl FormatConverter {
     /// So in particular, this can consume what --full-hexdump produces.
     #[inline]
     pub unsafe fn try_parse_literal(
-        this: *mut Self,
-        input: *mut istream,
-        output_bytes: *mut vector<u8, allocator<u8>>,
+        &self,
+        input: Ptr<istream>,
+        output_bytes: Ptr<vector<u8, allocator<u8>>>,
     ) -> ParseLiteralResult {
-        let mut c = istream::get(input);
+        let mut c = input.get();
         // Skip anything before the first opening '['.
         while c != b'[' as i32 && c != -1 {
-            c = istream::get(input);
+            c = input.get();
         }
         let mut state = TryParseLiteralState::BeforeValue;
         let mut value: i32 = 0;
         loop {
-            c = istream::get(input);
+            c = input.get();
             // Skip whitespace, except inside values.
             if (state as i32) < TryParseLiteralState::Decimal as i32 {
-                while Self::is_whitespace(this, c) {
-                    c = istream::get(input);
+                while self.is_whitespace(c) {
+                    c = input.get();
                 }
             }
             // End of file before ']' is unexpected = invalid.
@@ -2277,23 +2019,23 @@ impl FormatConverter {
                 return ParseLiteralResult::EOF;
             }
             // Skip comments.
-            if c == b'/' as i32 && istream::peek(input) == b'/' as i32 {
+            if c == b'/' as i32 && input.peek() == b'/' as i32 {
                 // Line comment. Skip until '\n'.
                 loop {
-                    c = istream::get(input);
+                    c = input.get();
                     if !(c != b'\n' as i32 && c != -1) {
                         break;
                     }
                 }
                 continue;
             }
-            if c == b'/' as i32 && istream::peek(input) == b'*' as i32 {
+            if c == b'/' as i32 && input.peek() == b'*' as i32 {
                 // Block comment. Skip until "*/".
-                istream::get(input); // Consume '*' of opening "/*".
+                input.get(); // Consume '*' of opening "/*".
                 loop {
-                    c = istream::get(input);
-                    if c == b'*' as i32 && istream::peek(input) == b'/' as i32 {
-                        istream::get(input); // Consume '/'.
+                    c = input.get();
+                    if c == b'*' as i32 && input.peek() == b'/' as i32 {
+                        input.get(); // Consume '/'.
                         break;
                     }
                     if c == -1 {
@@ -2303,8 +2045,8 @@ impl FormatConverter {
                 continue;
             }
             if matches!(state, TryParseLiteralState::BeforeValue) {
-                if c == b'0' as i32 && (istream::peek(input) == b'x' as i32 || istream::peek(input) == b'X' as i32) {
-                    istream::get(input); // Consume the 'x'.
+                if c == b'0' as i32 && (input.peek() == b'x' as i32 || input.peek() == b'X' as i32) {
+                    input.get(); // Consume the 'x'.
                     state = TryParseLiteralState::Hex;
                     continue;
                 }
@@ -2312,7 +2054,7 @@ impl FormatConverter {
                     state = TryParseLiteralState::Decimal;
                     // Fall through to handling Decimal below.
                 } else if c == b']' as i32 {
-                    return if vector::size(output_bytes) > 8 {
+                    return if output_bytes.size() > 8 {
                         ParseLiteralResult::Success
                     } else {
                         ParseLiteralResult::TryNext
@@ -2327,19 +2069,15 @@ impl FormatConverter {
             ));
             if c == b',' as i32 {
                 rt::dcheck!(value < 256);
-                vector::push_back(output_bytes, value as u8);
+                output_bytes.push_back_move(value as u8);
                 state = TryParseLiteralState::BeforeValue;
                 value = 0;
                 continue;
             }
             if c == b']' as i32 {
                 rt::dcheck!(value < 256);
-                vector::push_back(output_bytes, value as u8);
-                return if vector::size(output_bytes) > 8 {
-                    ParseLiteralResult::Success
-                } else {
-                    ParseLiteralResult::TryNext
-                };
+                output_bytes.push_back_move(value as u8);
+                return if output_bytes.size() > 8 { ParseLiteralResult::Success } else { ParseLiteralResult::TryNext };
             }
             if matches!(state, TryParseLiteralState::AfterValue) {
                 // Didn't take the ',' or ']' paths above, anything else is invalid.
@@ -2347,7 +2085,7 @@ impl FormatConverter {
                 return if c == -1 { ParseLiteralResult::EOF } else { ParseLiteralResult::TryNext };
             }
             rt::dcheck!(matches!(state, TryParseLiteralState::Decimal | TryParseLiteralState::Hex));
-            if Self::is_whitespace(this, c) {
+            if self.is_whitespace(c) {
                 state = TryParseLiteralState::AfterValue;
                 continue;
             }
@@ -2381,32 +2119,32 @@ pub enum TryParseLiteralState {
 
 impl FormatConverter {
     #[inline]
-    pub unsafe fn raw_bytes(this: *const Self) -> ConstVector<u8> { vector_of_2(&raw const (*this).raw_bytes) }
+    pub unsafe fn raw_bytes(&self) -> Vector<u8> { vector_of_vector_2(self.raw_bytes.p()) }
 
     #[inline]
-    pub unsafe fn module(this: *mut Self) -> *const WasmModule { (*this).module.get() }
+    pub unsafe fn module(&self) -> Ptr<WasmModule> { self.module.get() }
 
     #[inline]
-    pub unsafe fn names(this: *mut Self) -> *mut NamesProvider { (*this).names_provider.get() }
+    pub unsafe fn names(&self) -> Ptr<NamesProvider> { self.names_provider.get() }
 }
 
 impl rt::Destroy for FormatConverter {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FormatConverter) { FormatConverter::destroy(this) }
+    unsafe fn destroy(this: *mut FormatConverter) { FormatConverter::destroy(&*this) }
 }
 
 impl DumpingModuleDecoder {
-    pub unsafe fn construct(this: *mut Self, wire_bytes: ModuleWireBytes, module_dis: *mut HexDumpModuleDis) {
-        (*this).base.base.vptr = rt::table!(DUMPING_MODULE_DECODER_VTABLE);
+    pub unsafe fn construct(&self, wire_bytes: ModuleWireBytes, module_dis: Ptr<HexDumpModuleDis>) {
+        self.m().vptr = Ptr::new(rt::table!(DUMPING_MODULE_DECODER_VTABLE));
         ModuleDecoderImpl::construct(
-            this as *mut ModuleDecoderImpl,
+            self,
             WasmEnabledFeatures::all(),
             wire_bytes.module_bytes(),
-            &raw mut (*this).unused_detected_features,
-            module_dis as *mut ITracer,
+            self.unused_detected_features.p(),
+            module_dis.cast(),
         );
-        (*this).base.base.vptr = rt::table!(DUMPING_MODULE_DECODER_VTABLE);
-        (*this).unused_detected_features = WasmDetectedFeatures::new();
+        self.m().vptr = Ptr::new(rt::table!(DUMPING_MODULE_DECODER_VTABLE));
+        self.m().unused_detected_features = WasmDetectedFeatures::new();
     }
 }
 
@@ -2432,8 +2170,8 @@ pub enum Action {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Options {
-    pub input: *const i8,
-    pub output: *const i8,
+    pub input: Ptr<i8>,
+    pub output: Ptr<i8>,
     pub action: Action,
     pub func_index: i32,
     pub offsets: bool,
@@ -2445,8 +2183,8 @@ impl Options {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            input: ptr::null(),
-            output: ptr::null(),
+            input: Ptr::null(),
+            output: Ptr::null(),
             action: Action::Unset,
             func_index: -1,
             offsets: false,
@@ -2456,151 +2194,151 @@ impl Options {
     }
 }
 
-pub unsafe fn parse_int(s: *mut i8, out: *mut i32) -> bool {
-    let mut end = ptr::null_mut::<i8>();
+pub unsafe fn parse_int(s: Ptr<i8>, out: Ptr<i32>) -> bool {
+    let mut end = Ptr::<i8>::null();
     if *s.add(0) == 0 {
         return false;
     }
     *__errno_location() = 0;
-    let l = strtol(s, &raw mut end, 10);
+    let l = strtol(s.raw(), end.p().raw(), 10);
     if *__errno_location() != 0 || *end != 0 || l > i32::MAX as isize || l < i32::MIN as isize {
         return false;
     }
-    *out = l as i32;
+    *out.m() = l as i32;
     true
 }
 
-pub unsafe fn parse_options(argc: i32, argv: *mut *mut i8, options: *mut Options) -> i32 {
+pub unsafe fn parse_options(argc: i32, argv: Ptr<Ptr<i8>>, options: Ptr<Options>) -> i32 {
     let mut i: i32 = 1;
     while i < argc {
-        if strcmp(*argv.offset(i as isize), c"--help".as_ptr()) == 0
-            || strcmp(*argv.offset(i as isize), c"-h".as_ptr()) == 0
-            || strcmp(*argv.offset(i as isize), c"help".as_ptr()) == 0
+        if strcmp((*argv.offset(i as isize)).raw(), c"--help".as_ptr()) == 0
+            || strcmp((*argv.offset(i as isize)).raw(), c"-h".as_ptr()) == 0
+            || strcmp((*argv.offset(i as isize)).raw(), c"help".as_ptr()) == 0
         {
-            (*options).action = Action::Help;
-        } else if strcmp(*argv.offset(i as isize), c"--list-functions".as_ptr()) == 0 {
-            (*options).action = Action::ListFunctions;
-        } else if strcmp(*argv.offset(i as isize), c"--list-signatures".as_ptr()) == 0 {
-            (*options).action = Action::ListSignatures;
-        } else if strcmp(*argv.offset(i as isize), c"--section-stats".as_ptr()) == 0 {
-            (*options).action = Action::SectionStats;
-        } else if strcmp(*argv.offset(i as isize), c"--instruction-stats".as_ptr()) == 0 {
-            (*options).action = Action::InstructionStats;
-        } else if strcmp(*argv.offset(i as isize), c"--function-stats".as_ptr()) == 0 {
-            (*options).action = Action::FunctionStats;
-            if i < argc - 1 && parse_int(*argv.offset((i + 1) as isize), &raw mut (*options).fct_bucket_size) {
+            options.m().action = Action::Help;
+        } else if strcmp((*argv.offset(i as isize)).raw(), c"--list-functions".as_ptr()) == 0 {
+            options.m().action = Action::ListFunctions;
+        } else if strcmp((*argv.offset(i as isize)).raw(), c"--list-signatures".as_ptr()) == 0 {
+            options.m().action = Action::ListSignatures;
+        } else if strcmp((*argv.offset(i as isize)).raw(), c"--section-stats".as_ptr()) == 0 {
+            options.m().action = Action::SectionStats;
+        } else if strcmp((*argv.offset(i as isize)).raw(), c"--instruction-stats".as_ptr()) == 0 {
+            options.m().action = Action::InstructionStats;
+        } else if strcmp((*argv.offset(i as isize)).raw(), c"--function-stats".as_ptr()) == 0 {
+            options.m().action = Action::FunctionStats;
+            if i < argc - 1 && parse_int(*argv.offset((i + 1) as isize), options.fct_bucket_size.p()) {
                 i += 1;
-                if (*options).fct_bucket_size <= 0 {
+                if options.fct_bucket_size <= 0 {
                     print_str(
                         cerr.p(),
-                        c"invalid argument for --function-stats: bucket size may not be negative\n".as_ptr(),
+                        c"invalid argument for --function-stats: bucket size may not be negative\n".p(),
                     );
                     return print_help(argv);
                 }
             }
-            if i < argc - 1 && parse_int(*argv.offset((i + 1) as isize), &raw mut (*options).fct_bucket_count) {
+            if i < argc - 1 && parse_int(*argv.offset((i + 1) as isize), options.fct_bucket_count.p()) {
                 i += 1;
-                if (*options).fct_bucket_count <= 0 {
+                if options.fct_bucket_count <= 0 {
                     print_str(
                         cerr.p(),
-                        c"invalid argument for --function-stats: bucket count may not be negative\n".as_ptr(),
+                        c"invalid argument for --function-stats: bucket count may not be negative\n".p(),
                     );
                     return print_help(argv);
                 }
             }
-        } else if strcmp(*argv.offset(i as isize), c"--type-stats".as_ptr()) == 0 {
-            (*options).action = Action::TypeStats;
-        } else if strcmp(*argv.offset(i as isize), c"--full-wat".as_ptr()) == 0 {
-            (*options).action = Action::FullWat;
-        } else if strcmp(*argv.offset(i as isize), c"--full-hexdump".as_ptr()) == 0 {
-            (*options).action = Action::FullHexdump;
-        } else if strcmp(*argv.offset(i as isize), c"--mjsunit".as_ptr()) == 0 {
-            (*options).action = Action::Mjsunit;
-        } else if strcmp(*argv.offset(i as isize), c"--single-wat".as_ptr()) == 0 {
-            (*options).action = Action::SingleWat;
+        } else if strcmp((*argv.offset(i as isize)).raw(), c"--type-stats".as_ptr()) == 0 {
+            options.m().action = Action::TypeStats;
+        } else if strcmp((*argv.offset(i as isize)).raw(), c"--full-wat".as_ptr()) == 0 {
+            options.m().action = Action::FullWat;
+        } else if strcmp((*argv.offset(i as isize)).raw(), c"--full-hexdump".as_ptr()) == 0 {
+            options.m().action = Action::FullHexdump;
+        } else if strcmp((*argv.offset(i as isize)).raw(), c"--mjsunit".as_ptr()) == 0 {
+            options.m().action = Action::Mjsunit;
+        } else if strcmp((*argv.offset(i as isize)).raw(), c"--single-wat".as_ptr()) == 0 {
+            options.m().action = Action::SingleWat;
             if i == argc - 1
                 || !parse_int(
                     *argv.offset({
                         i = i.wrapping_add(1);
                         i
                     } as isize),
-                    &raw mut (*options).func_index,
+                    options.func_index.p(),
                 )
             {
                 return print_help(argv);
             }
-        } else if strncmp(*argv.offset(i as isize), c"--single-wat=".as_ptr(), 13) == 0 {
-            (*options).action = Action::SingleWat;
-            if !parse_int((*argv.offset(i as isize)).add(13), &raw mut (*options).func_index) {
+        } else if strncmp((*argv.offset(i as isize)).raw(), c"--single-wat=".as_ptr(), 13) == 0 {
+            options.m().action = Action::SingleWat;
+            if !parse_int((*argv.offset(i as isize)).add(13), options.func_index.p()) {
                 return print_help(argv);
             }
-        } else if strcmp(*argv.offset(i as isize), c"--single-hexdump".as_ptr()) == 0 {
-            (*options).action = Action::SingleHexdump;
+        } else if strcmp((*argv.offset(i as isize)).raw(), c"--single-hexdump".as_ptr()) == 0 {
+            options.m().action = Action::SingleHexdump;
             if i == argc - 1
                 || !parse_int(
                     *argv.offset({
                         i = i.wrapping_add(1);
                         i
                     } as isize),
-                    &raw mut (*options).func_index,
+                    options.func_index.p(),
                 )
             {
                 return print_help(argv);
             }
-        } else if strncmp(*argv.offset(i as isize), c"--single-hexdump=".as_ptr(), 17) == 0 {
-            if !parse_int((*argv.offset(i as isize)).add(17), &raw mut (*options).func_index) {
+        } else if strncmp((*argv.offset(i as isize)).raw(), c"--single-hexdump=".as_ptr(), 17) == 0 {
+            if !parse_int((*argv.offset(i as isize)).add(17), options.func_index.p()) {
                 return print_help(argv);
             }
-        } else if strcmp(*argv.offset(i as isize), c"--strip".as_ptr()) == 0 {
-            (*options).action = Action::Strip;
-        } else if strcmp(*argv.offset(i as isize), c"-o".as_ptr()) == 0 {
+        } else if strcmp((*argv.offset(i as isize)).raw(), c"--strip".as_ptr()) == 0 {
+            options.m().action = Action::Strip;
+        } else if strcmp((*argv.offset(i as isize)).raw(), c"-o".as_ptr()) == 0 {
             if i == argc - 1 {
                 return print_help(argv);
             }
             i = i.wrapping_add(1);
-            (*options).output = *argv.offset(i as isize);
-        } else if strncmp(*argv.offset(i as isize), c"-o=".as_ptr(), 3) == 0 {
-            (*options).output = (*argv.offset(i as isize)).add(3);
-        } else if strcmp(*argv.offset(i as isize), c"--output".as_ptr()) == 0 {
+            options.m().output = *argv.offset(i as isize);
+        } else if strncmp((*argv.offset(i as isize)).raw(), c"-o=".as_ptr(), 3) == 0 {
+            options.m().output = (*argv.offset(i as isize)).add(3);
+        } else if strcmp((*argv.offset(i as isize)).raw(), c"--output".as_ptr()) == 0 {
             if i == argc - 1 {
                 return print_help(argv);
             }
             i = i.wrapping_add(1);
-            (*options).output = *argv.offset(i as isize);
-        } else if strncmp(*argv.offset(i as isize), c"--output=".as_ptr(), 9) == 0 {
-            (*options).output = (*argv.offset(i as isize)).add(9);
-        } else if strcmp(*argv.offset(i as isize), c"--offsets".as_ptr()) == 0 {
-            (*options).offsets = true;
-        } else if !(*options).input.is_null() {
+            options.m().output = *argv.offset(i as isize);
+        } else if strncmp((*argv.offset(i as isize)).raw(), c"--output=".as_ptr(), 9) == 0 {
+            options.m().output = (*argv.offset(i as isize)).add(9);
+        } else if strcmp((*argv.offset(i as isize)).raw(), c"--offsets".as_ptr()) == 0 {
+            options.m().offsets = true;
+        } else if !options.input.is_null() {
             return print_help(argv);
         } else {
-            (*options).input = *argv.offset(i as isize);
+            options.m().input = *argv.offset(i as isize);
         }
         i = i.wrapping_add(1);
     }
     // When piping data into wami, specifying the input as "-" is optional.
-    if (*options).input.is_null() && isatty(0) == 0 {
-        (*options).input = c"-".as_ptr();
+    if options.input.is_null() && isatty(0) == 0 {
+        options.m().input = c"-".p();
     }
-    if (*options).output.is_null() {
+    if options.output.is_null() {
         // Refuse to send binary data to the terminal.
-        if matches!((*options).action, Action::Strip) {
+        if matches!(options.action, Action::Strip) {
             // Piping binary output to another command is okay.
             if isatty(1) != 0 {
                 return print_help(argv);
             }
         }
-        (*options).output = c"-".as_ptr(); // Default output: stdout.
+        options.m().output = c"-".p(); // Default output: stdout.
     }
-    if matches!((*options).action, Action::Unset) || (*options).input.is_null() {
+    if matches!(options.action, Action::Unset) || options.input.is_null() {
         return print_help(argv);
     }
     0
 }
 
-pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
+pub unsafe fn main_(argc: i32, argv: Ptr<Ptr<i8>>) -> i32 {
     let mut options = Options::new();
-    if parse_options(argc, argv, &raw mut options) != 0 {
+    if parse_options(argc, argv, options.p()) != 0 {
         return 1;
     }
     if matches!(options.action, Action::Help) {
@@ -2608,8 +2346,8 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
         return 0;
     }
     // Bootstrap the basics.
-    if !V8::initialize_icu_default_location(*argv.add(0), ptr::null()) {
-        ostream::shl(print_str(cerr.p(), c"Failed to initialize ICU".as_ptr()), Some(endl));
+    if !V8::initialize_icu_default_location(*argv.add(0), Ptr::null()) {
+        print_str(cerr.p(), c"Failed to initialize ICU".p()).shl(Some(endl_plain));
         return 1;
     }
     V8::initialize_external_startup_data(*argv.add(0));
@@ -2617,52 +2355,50 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
     V8::initialize_platform(platform.get());
     V8::initialize();
     rt::object!(fc = FormatConverter::construct(options.input, options.output, options.offsets));
-    if matches!(FormatConverter::status(fc), FormatConverterStatus::NotReady) {
+    if matches!(fc.status(), FormatConverterStatus::NotReady) {
         return 1;
     }
     // Allow hex dumping invalid modules.
-    if !matches!(FormatConverter::status(fc), FormatConverterStatus::ModuleReady)
-        && !matches!(options.action, Action::FullHexdump)
-    {
-        print_str(cerr.p(), c"Consider using --full-hexdump to learn more.\n".as_ptr());
+    if !matches!(fc.status(), FormatConverterStatus::ModuleReady) && !matches!(options.action, Action::FullHexdump) {
+        print_str(cerr.p(), c"Consider using --full-hexdump to learn more.\n".p());
         return 1;
     }
     match options.action {
         Action::ListFunctions => {
-            FormatConverter::list_functions(fc);
+            fc.list_functions();
         }
         Action::ListSignatures => {
-            FormatConverter::list_signatures(fc);
+            fc.list_signatures();
         }
         Action::SectionStats => {
-            FormatConverter::section_stats(fc);
+            fc.section_stats();
         }
         Action::InstructionStats => {
-            FormatConverter::instruction_stats(fc);
+            fc.instruction_stats();
         }
         Action::FunctionStats => {
-            FormatConverter::function_stats(fc, options.fct_bucket_size as usize, options.fct_bucket_count as usize);
+            fc.function_stats(options.fct_bucket_size as usize, options.fct_bucket_count as usize);
         }
         Action::TypeStats => {
-            FormatConverter::type_stats(fc);
+            fc.type_stats();
         }
         Action::SingleWat => {
-            FormatConverter::disassemble_function(fc, options.func_index as u32, OutputMode::Wat);
+            fc.disassemble_function(options.func_index as u32, OutputMode::Wat);
         }
         Action::SingleHexdump => {
-            FormatConverter::disassemble_function(fc, options.func_index as u32, OutputMode::HexDump);
+            fc.disassemble_function(options.func_index as u32, OutputMode::HexDump);
         }
         Action::FullWat => {
-            FormatConverter::wat_for_module(fc);
+            fc.wat_for_module();
         }
         Action::FullHexdump => {
-            FormatConverter::hexdump_for_module(fc);
+            fc.hexdump_for_module();
         }
         Action::Mjsunit => {
-            FormatConverter::mjsunit(fc);
+            fc.mjsunit();
         }
         Action::Strip => {
-            FormatConverter::strip(fc);
+            fc.strip();
         }
         Action::Help | Action::Unset => {
             unreachable!();

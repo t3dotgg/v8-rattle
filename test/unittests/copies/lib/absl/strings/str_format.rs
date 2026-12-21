@@ -90,6 +90,8 @@ use crate::src::utils::boxed_float::Float32;
 use crate::test_::unittests::copies::lib::absl::strings::internal::str_format::bind::{
     FormatSpecTemplate0, FormatSpecTemplate262148, FormatSpecTemplate654848,
 };
+use crate::third_party::re2::src::re2::dfa::DFAState;
+use rt::{Place as _, Ptr, Text as _};
 
 /// str_format()
 ///
@@ -113,125 +115,141 @@ use crate::test_::unittests::copies::lib::absl::strings::internal::str_format::b
 ///   EXPECT_EQ("Welcome to The Village, Number 6!", s);
 ///
 /// Returns an empty string in case of error.
-pub unsafe fn str_format(ret: *mut string, format: *const FormatSpecTemplate0) {
-    format_pack(ret, *UntypedFormatSpecImpl::extract(format), <Span<FormatArgImpl>>::new());
+pub unsafe fn str_format(ret: Ptr<string>, format: Ptr<FormatSpecTemplate0>) {
+    format_pack(
+        ret.raw(),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract_11(format)),
+        rt::same_bytes(Span::<FormatArgImpl>::new()),
+    );
 }
 
-pub unsafe fn str_format_u8(
-    ret: *mut string,
-    format: *const FormatSpecTemplate_2<262148, { format_conversion_char_set::V }>,
-    args: *const i8,
-    args_2: *const i8,
-    args_3: *const i8,
-    args_4: *const i8,
-    args_5: *const i32,
-    args_6: *const u8,
-    args_7: *const Simd128,
-    args_8: *const Simd128,
+pub unsafe fn str_format_str_str(
+    ret: Ptr<string>,
+    format: Ptr<FormatSpecTemplate_2<262148, { format_conversion_char_set::V }>>,
+    args: Ptr<i8>,
+    args_2: Ptr<i8>,
+    args_3: Ptr<i8>,
+    args_4: Ptr<i8>,
+    args_5: Ptr<i32>,
+    args_6: Ptr<u8>,
+    args_7: Ptr<Simd128>,
+    args_8: Ptr<Simd128>,
 ) {
     format_pack(
-        ret,
-        *UntypedFormatSpecImpl::extract(format),
-        Span::from_initializer_list(initializer_list::of(&[
-            FormatArgImpl::from_str(args),
-            FormatArgImpl::from_str(args_2),
-            FormatArgImpl::from_str(args_3),
-            FormatArgImpl::from_str(args_4),
+        ret.raw(),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract_6(format)),
+        rt::same_bytes(Span::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new_2(args),
+            FormatArgImpl::new_2(args_2),
+            FormatArgImpl::new_2(args_3),
+            FormatArgImpl::new_2(args_4),
             FormatArgImpl::new(args_5),
             FormatArgImpl::new(args_6),
             FormatArgImpl::new(args_7),
             FormatArgImpl::new(args_8),
-        ])),
+        ]))),
     );
 }
 
-pub unsafe fn str_format_simd128(
-    ret: *mut string,
-    format: *const FormatSpecTemplate262148,
-    args: *const i8,
-    args_2: *const i8,
-    args_3: *const i8,
-    args_4: *const Simd128,
-    args_5: *const Simd128,
-    args_6: *const Simd128,
-    args_7: *const Simd128,
-    args_8: *const Simd128,
-    args_9: *const Simd128,
+pub unsafe fn str_format_str_simd128(
+    ret: Ptr<string>,
+    format: Ptr<FormatSpecTemplate262148>,
+    args: Ptr<i8>,
+    args_2: Ptr<i8>,
+    args_3: Ptr<i8>,
+    args_4: Ptr<Simd128>,
+    args_5: Ptr<Simd128>,
+    args_6: Ptr<Simd128>,
+    args_7: Ptr<Simd128>,
+    args_8: Ptr<Simd128>,
+    args_9: Ptr<Simd128>,
 ) {
     format_pack(
-        ret,
-        *UntypedFormatSpecImpl::extract(format),
-        Span::from_initializer_list(initializer_list::of(&[
-            FormatArgImpl::from_str(args),
-            FormatArgImpl::from_str(args_2),
-            FormatArgImpl::from_str(args_3),
+        ret.raw(),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract_8(format)),
+        rt::same_bytes(Span::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new_2(args),
+            FormatArgImpl::new_2(args_2),
+            FormatArgImpl::new_2(args_3),
             FormatArgImpl::new(args_4),
             FormatArgImpl::new(args_5),
             FormatArgImpl::new(args_6),
             FormatArgImpl::new(args_7),
             FormatArgImpl::new(args_8),
             FormatArgImpl::new(args_9),
-        ])),
+        ]))),
     );
 }
 
-pub unsafe fn str_format_format_spec_template(
-    ret: *mut string,
-    format: *const FormatSpecTemplate655355_917503_2,
-    args: *const i8,
-    args_2: *const u8,
-    args_3: *const u8,
-    args_4: *const i32,
-    args_5: *const i32,
+pub unsafe fn str_format_u8(
+    ret: Ptr<string>,
+    format: Ptr<FormatSpecTemplate655355_917503_2>,
+    args: Ptr<i8>,
+    args_2: Ptr<u8>,
+    args_3: Ptr<u8>,
+    args_4: Ptr<i32>,
+    args_5: Ptr<i32>,
 ) {
     format_pack(
-        ret,
-        *UntypedFormatSpecImpl::extract(format),
-        Span::from_initializer_list(initializer_list::of(&[
-            FormatArgImpl::from_str(args),
+        ret.raw(),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract_5(format)),
+        rt::same_bytes(Span::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new_2(args),
             FormatArgImpl::new(args_2),
             FormatArgImpl::new(args_3),
             FormatArgImpl::new(args_4),
             FormatArgImpl::new(args_5),
-        ])),
+        ]))),
     );
 }
 
 pub unsafe fn str_format_float32(
-    ret: *mut string,
-    format: *const FormatSpecTemplate3<262148, { format_conversion_char_set::V }, { format_conversion_char_set::V }>,
-    args: *const i8,
-    args_2: *const Float32,
-    args_3: *const Float32,
+    ret: Ptr<string>,
+    format: Ptr<FormatSpecTemplate3<262148, { format_conversion_char_set::V }, { format_conversion_char_set::V }>>,
+    args: Ptr<i8>,
+    args_2: Ptr<Float32>,
+    args_3: Ptr<Float32>,
 ) {
     format_pack(
-        ret,
-        *UntypedFormatSpecImpl::extract(format),
-        Span::from_initializer_list(initializer_list::of(&[
-            FormatArgImpl::from_str(args),
+        ret.raw(),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract_3(format)),
+        rt::same_bytes(Span::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new_2(args),
             FormatArgImpl::new(args_2),
             FormatArgImpl::new(args_3),
-        ])),
+        ]))),
     );
 }
 
-pub unsafe fn str_format_str(
-    ret: *mut string,
-    format: *const FormatSpecTemplate4<262148, { format_conversion_char_set::V }, { format_conversion_char_set::V }>,
-    args: *const i8,
-    args_2: *const Simd128,
-    args_3: *const Simd128,
-    args_4: *const Simd128,
+pub unsafe fn str_format_simd128(
+    ret: Ptr<string>,
+    format: Ptr<FormatSpecTemplate4<262148, { format_conversion_char_set::V }, { format_conversion_char_set::V }>>,
+    args: Ptr<i8>,
+    args_2: Ptr<Simd128>,
+    args_3: Ptr<Simd128>,
+    args_4: Ptr<Simd128>,
 ) {
     format_pack(
-        ret,
-        *UntypedFormatSpecImpl::extract(format),
-        Span::from_initializer_list(initializer_list::of(&[
-            FormatArgImpl::from_str(args),
+        ret.raw(),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract_4(format)),
+        rt::same_bytes(Span::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new_2(args),
             FormatArgImpl::new(args_2),
             FormatArgImpl::new(args_3),
             FormatArgImpl::new(args_4),
-        ])),
+        ]))),
+    );
+}
+
+pub unsafe fn str_format_format_spec_template(
+    ret: Ptr<string>,
+    format: Ptr<FormatSpecTemplate<{ format_conversion_char_set::P }>>,
+    args: Ptr<DFAState>,
+) {
+    format_pack(
+        ret.raw(),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract_2(format)),
+        rt::same_bytes(Span::from_initializer_list(initializer_list::of(&[FormatArgImpl::from_dfa_state(args)]))),
     );
 }
 
@@ -246,47 +264,53 @@ pub unsafe fn str_format_str(
 ///   std::string orig("For example PI is approximately ");
 ///   std::cout << str_append_format(&orig, "%12.6f", 3.14);
 pub unsafe fn str_append_format_i8(
-    dst: *mut string,
-    format: *const FormatSpecTemplate3<655355, 262148, 262148>,
-    args: *const i32,
-    args_2: *const [i8; 1],
-    args_3: *const [i8; 2],
-) -> *mut string {
-    append_pack(
-        dst,
-        *UntypedFormatSpecImpl::extract(format),
-        Span::from_initializer_list(initializer_list::of(&[
+    dst: Ptr<string>,
+    format: Ptr<FormatSpecTemplate3<655355, 262148, 262148>>,
+    args: Ptr<i32>,
+    args_2: Ptr<[i8; 1]>,
+    args_3: Ptr<[i8; 2]>,
+) -> Ptr<string> {
+    Ptr::new(append_pack(
+        dst.raw(),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract_3(format)),
+        rt::same_bytes(Span::from_initializer_list(initializer_list::of(&[
             FormatArgImpl::new(args),
             FormatArgImpl::from_i8_array(args_2),
             FormatArgImpl::from_i8_array(args_3),
-        ])),
-    )
+        ]))),
+    ))
 }
 
 pub unsafe fn str_append_format_str(
-    dst: *mut string,
-    format: *const FormatSpecTemplate2<655355, 262148>,
-    args: *const i32,
-    args_2: *const i8,
-) -> *mut string {
-    append_pack(
-        dst,
-        *UntypedFormatSpecImpl::extract(format),
-        Span::from_initializer_list(initializer_list::of(&[FormatArgImpl::new(args), FormatArgImpl::from_str(args_2)])),
-    )
+    dst: Ptr<string>,
+    format: Ptr<FormatSpecTemplate2<655355, 262148>>,
+    args: Ptr<i32>,
+    args_2: Ptr<i8>,
+) -> Ptr<string> {
+    Ptr::new(append_pack(
+        dst.raw(),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract(format)),
+        rt::same_bytes(Span::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new(args),
+            FormatArgImpl::new_2(args_2),
+        ]))),
+    ))
 }
 
 pub unsafe fn str_append_format_f64(
-    dst: *mut string,
-    format: *const FormatSpecTemplate2<655355, 0x9fe00>,
-    args: *const i32,
-    args_2: *const f64,
-) -> *mut string {
-    append_pack(
-        dst,
-        *UntypedFormatSpecImpl::extract(format),
-        Span::from_initializer_list(initializer_list::of(&[FormatArgImpl::new(args), FormatArgImpl::new(args_2)])),
-    )
+    dst: Ptr<string>,
+    format: Ptr<FormatSpecTemplate2<655355, 0x9fe00>>,
+    args: Ptr<i32>,
+    args_2: Ptr<f64>,
+) -> Ptr<string> {
+    Ptr::new(append_pack(
+        dst.raw(),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract(format)),
+        rt::same_bytes(Span::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new(args),
+            FormatArgImpl::new(args_2),
+        ]))),
+    ))
 }
 
 /// fprintf()
@@ -301,81 +325,85 @@ pub unsafe fn str_append_format_f64(
 ///   absl::fprintf(stdout, "The capital of Mongolia is %s", s);
 ///
 ///   Outputs: "The capital of Mongolia is Ulaanbaatar"
-pub unsafe fn fprintf_io_file(output: *mut IOFILE, format: *const FormatSpecTemplate0) -> i32 {
-    fprint_f(output, *UntypedFormatSpecImpl::extract(format), <Span<FormatArgImpl>>::new())
+pub unsafe fn fprintf_io_file(output: Ptr<IOFILE>, format: Ptr<FormatSpecTemplate0>) -> i32 {
+    fprint_f(
+        output.raw(),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract_11(format)),
+        rt::same_bytes(Span::<FormatArgImpl>::new()),
+    )
 }
 
 pub unsafe fn fprintf_i8(
-    output: *mut IOFILE,
-    format: *const FormatSpecTemplate655355_786440,
-    args: *const [i8; 55],
-    args_2: *const i32,
-    args_3: *const string_view,
-    args_4: *const i32,
-    args_5: *mut i8,
+    output: Ptr<IOFILE>,
+    format: Ptr<FormatSpecTemplate655355_786440>,
+    args: Ptr<[i8; 55]>,
+    args_2: Ptr<i32>,
+    args_3: Ptr<string_view>,
+    args_4: Ptr<i32>,
+    args_5: Ptr<i8>,
 ) -> i32 {
     fprint_f(
-        output,
-        *UntypedFormatSpecImpl::extract(format),
-        Span::from_initializer_list(initializer_list::of(&[
+        output.raw(),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract_5(format)),
+        rt::same_bytes(Span::from_initializer_list(initializer_list::of(&[
             FormatArgImpl::from_i8_array(args),
             FormatArgImpl::new(args_2),
             FormatArgImpl::new(args_3),
             FormatArgImpl::new(args_4),
-            FormatArgImpl::from_i8_ptr(args_5),
-        ])),
+            FormatArgImpl::new_2(args_5),
+        ]))),
     )
 }
 
-pub unsafe fn fprintf_str(output: *mut IOFILE, format: *const FormatSpecTemplate<262148>, args: *const i8) -> i32 {
+pub unsafe fn fprintf_str(output: Ptr<IOFILE>, format: Ptr<FormatSpecTemplate<262148>>, args: Ptr<i8>) -> i32 {
     fprint_f(
-        output,
-        *UntypedFormatSpecImpl::extract(format),
-        Span::from_initializer_list(initializer_list::of(&[FormatArgImpl::from_str(args)])),
+        output.raw(),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract_2(format)),
+        rt::same_bytes(Span::from_initializer_list(initializer_list::of(&[FormatArgImpl::new_2(args)]))),
     )
 }
 
 pub unsafe fn fprintf_string_view(
-    output: *mut IOFILE,
-    format: *const FormatSpecTemplate4<524292, 524292, 655355>,
-    args: *const string_view,
-    args_2: *const string_view,
-    args_3: *const bool,
-    args_4: *const bool,
+    output: Ptr<IOFILE>,
+    format: Ptr<FormatSpecTemplate4<524292, 524292, 655355>>,
+    args: Ptr<string_view>,
+    args_2: Ptr<string_view>,
+    args_3: Ptr<bool>,
+    args_4: Ptr<bool>,
 ) -> i32 {
     fprint_f(
-        output,
-        *UntypedFormatSpecImpl::extract(format),
-        Span::from_initializer_list(initializer_list::of(&[
+        output.raw(),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract_4(format)),
+        rt::same_bytes(Span::from_initializer_list(initializer_list::of(&[
             FormatArgImpl::new(args),
             FormatArgImpl::new(args_2),
             FormatArgImpl::new(args_3),
             FormatArgImpl::new(args_4),
-        ])),
+        ]))),
     )
 }
 
 pub unsafe fn fprintf_usize(
-    output: *mut IOFILE,
-    format: *const FormatSpecTemplate655355<655355, 524292, 655355>,
-    args: *const usize,
-    args_2: *const usize,
-    args_3: *const string,
-    args_4: *const usize,
-    args_5: *const i32,
-    args_6: *const usize,
+    output: Ptr<IOFILE>,
+    format: Ptr<FormatSpecTemplate655355<655355, 524292, 655355>>,
+    args: Ptr<usize>,
+    args_2: Ptr<usize>,
+    args_3: Ptr<string>,
+    args_4: Ptr<usize>,
+    args_5: Ptr<i32>,
+    args_6: Ptr<usize>,
 ) -> i32 {
     fprint_f(
-        output,
-        *UntypedFormatSpecImpl::extract(format),
-        Span::from_initializer_list(initializer_list::of(&[
+        output.raw(),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract_7(format)),
+        rt::same_bytes(Span::from_initializer_list(initializer_list::of(&[
             FormatArgImpl::new(args),
             FormatArgImpl::new(args_2),
             FormatArgImpl::new(args_3),
             FormatArgImpl::new(args_4),
             FormatArgImpl::new(args_5),
             FormatArgImpl::new(args_6),
-        ])),
+        ]))),
     )
 }
 
@@ -395,113 +423,116 @@ pub unsafe fn fprintf_usize(
 ///
 /// On failure, this function returns `false` and the state of the sink is
 /// unspecified.
-pub unsafe fn format_format_raw_sink(raw_sink: FormatRawSink, format: *const FormatSpecTemplate0) -> bool {
+pub unsafe fn format_format_raw_sink(raw_sink: FormatRawSink, format: Ptr<FormatSpecTemplate0>) -> bool {
     format_untyped(
-        FormatRawSinkImpl::extract(raw_sink),
-        *UntypedFormatSpecImpl::extract(format),
-        <Span<FormatArgImpl>>::new(),
+        rt::same_bytes(FormatRawSinkImpl::extract(raw_sink)),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract_11(format)),
+        rt::same_bytes(Span::<FormatArgImpl>::new()),
     )
 }
 
 pub unsafe fn format_str_string_view(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate2<262148, 524292>,
-    args: *const i8,
-    args_2: *const string_view,
+    format: Ptr<FormatSpecTemplate2<262148, 524292>>,
+    args: Ptr<i8>,
+    args_2: Ptr<string_view>,
 ) -> bool {
     format_untyped(
-        FormatRawSinkImpl::extract(raw_sink),
-        *UntypedFormatSpecImpl::extract(format),
-        Span::from_initializer_list(initializer_list::of(&[FormatArgImpl::from_str(args), FormatArgImpl::new(args_2)])),
+        rt::same_bytes(FormatRawSinkImpl::extract(raw_sink)),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract(format)),
+        rt::same_bytes(Span::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new_2(args),
+            FormatArgImpl::new(args_2),
+        ]))),
     )
 }
 
 pub unsafe fn format_str_format_raw_sink(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate<262148>,
-    args: *const i8,
+    format: Ptr<FormatSpecTemplate<262148>>,
+    args: Ptr<i8>,
 ) -> bool {
     format_untyped(
-        FormatRawSinkImpl::extract(raw_sink),
-        *UntypedFormatSpecImpl::extract(format),
-        Span::from_initializer_list(initializer_list::of(&[FormatArgImpl::from_str(args)])),
+        rt::same_bytes(FormatRawSinkImpl::extract(raw_sink)),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract_2(format)),
+        rt::same_bytes(Span::from_initializer_list(initializer_list::of(&[FormatArgImpl::new_2(args)]))),
     )
 }
 
 pub unsafe fn format_f64(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate654848,
-    args: *const f64,
-    args_2: *const f64,
-    args_3: *const f32,
-    args_4: *const f32,
-    args_5: *const f32,
-    args_6: *const f32,
-    args_7: *const isize,
-    args_8: *const isize,
-    args_9: *const isize,
-    args_10: *const isize,
-    args_11: *const i32,
-    args_12: *const i32,
-    args_13: *const i32,
-    args_14: *const i32,
-    args_15: *const i32,
-    args_16: *const i32,
-    args_17: *const i32,
-    args_18: *const i32,
-    args_19: *const i16,
-    args_20: *const i16,
-    args_21: *const i16,
-    args_22: *const i16,
-    args_23: *const i16,
-    args_24: *const i16,
-    args_25: *const i16,
-    args_26: *const i16,
-    args_27: *const i16,
-    args_28: *const i16,
-    args_29: *const i16,
-    args_30: *const i16,
-    args_31: *const i16,
-    args_32: *const i16,
-    args_33: *const i16,
-    args_34: *const i16,
-    args_35: *const i8,
-    args_36: *const i8,
-    args_37: *const i8,
-    args_38: *const i8,
-    args_39: *const i8,
-    args_40: *const i8,
-    args_41: *const i8,
-    args_42: *const i8,
-    args_43: *const i8,
-    args_44: *const i8,
-    args_45: *const i8,
-    args_46: *const i8,
-    args_47: *const i8,
-    args_48: *const i8,
-    args_49: *const i8,
-    args_50: *const i8,
-    args_51: *const i8,
-    args_52: *const i8,
-    args_53: *const i8,
-    args_54: *const i8,
-    args_55: *const i8,
-    args_56: *const i8,
-    args_57: *const i8,
-    args_58: *const i8,
-    args_59: *const i8,
-    args_60: *const i8,
-    args_61: *const i8,
-    args_62: *const i8,
-    args_63: *const i8,
-    args_64: *const i8,
-    args_65: *const i8,
-    args_66: *const i8,
+    format: Ptr<FormatSpecTemplate654848>,
+    args: Ptr<f64>,
+    args_2: Ptr<f64>,
+    args_3: Ptr<f32>,
+    args_4: Ptr<f32>,
+    args_5: Ptr<f32>,
+    args_6: Ptr<f32>,
+    args_7: Ptr<isize>,
+    args_8: Ptr<isize>,
+    args_9: Ptr<isize>,
+    args_10: Ptr<isize>,
+    args_11: Ptr<i32>,
+    args_12: Ptr<i32>,
+    args_13: Ptr<i32>,
+    args_14: Ptr<i32>,
+    args_15: Ptr<i32>,
+    args_16: Ptr<i32>,
+    args_17: Ptr<i32>,
+    args_18: Ptr<i32>,
+    args_19: Ptr<i16>,
+    args_20: Ptr<i16>,
+    args_21: Ptr<i16>,
+    args_22: Ptr<i16>,
+    args_23: Ptr<i16>,
+    args_24: Ptr<i16>,
+    args_25: Ptr<i16>,
+    args_26: Ptr<i16>,
+    args_27: Ptr<i16>,
+    args_28: Ptr<i16>,
+    args_29: Ptr<i16>,
+    args_30: Ptr<i16>,
+    args_31: Ptr<i16>,
+    args_32: Ptr<i16>,
+    args_33: Ptr<i16>,
+    args_34: Ptr<i16>,
+    args_35: Ptr<i8>,
+    args_36: Ptr<i8>,
+    args_37: Ptr<i8>,
+    args_38: Ptr<i8>,
+    args_39: Ptr<i8>,
+    args_40: Ptr<i8>,
+    args_41: Ptr<i8>,
+    args_42: Ptr<i8>,
+    args_43: Ptr<i8>,
+    args_44: Ptr<i8>,
+    args_45: Ptr<i8>,
+    args_46: Ptr<i8>,
+    args_47: Ptr<i8>,
+    args_48: Ptr<i8>,
+    args_49: Ptr<i8>,
+    args_50: Ptr<i8>,
+    args_51: Ptr<i8>,
+    args_52: Ptr<i8>,
+    args_53: Ptr<i8>,
+    args_54: Ptr<i8>,
+    args_55: Ptr<i8>,
+    args_56: Ptr<i8>,
+    args_57: Ptr<i8>,
+    args_58: Ptr<i8>,
+    args_59: Ptr<i8>,
+    args_60: Ptr<i8>,
+    args_61: Ptr<i8>,
+    args_62: Ptr<i8>,
+    args_63: Ptr<i8>,
+    args_64: Ptr<i8>,
+    args_65: Ptr<i8>,
+    args_66: Ptr<i8>,
 ) -> bool {
     format_untyped(
-        FormatRawSinkImpl::extract(raw_sink),
-        *UntypedFormatSpecImpl::extract(format),
-        Span::from_initializer_list(initializer_list::of(&[
+        rt::same_bytes(FormatRawSinkImpl::extract(raw_sink)),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract_10(format)),
+        rt::same_bytes(Span::from_initializer_list(initializer_list::of(&[
             FormatArgImpl::new(args),
             FormatArgImpl::new(args_2),
             FormatArgImpl::new(args_3),
@@ -568,55 +599,58 @@ pub unsafe fn format_f64(
             FormatArgImpl::from_i8(args_64),
             FormatArgImpl::from_i8(args_65),
             FormatArgImpl::from_i8(args_66),
-        ])),
+        ]))),
     )
 }
 
 pub unsafe fn format_i32(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate2<655355, 262148>,
-    args: *const i32,
-    args_2: *const i8,
+    format: Ptr<FormatSpecTemplate2<655355, 262148>>,
+    args: Ptr<i32>,
+    args_2: Ptr<i8>,
 ) -> bool {
     format_untyped(
-        FormatRawSinkImpl::extract(raw_sink),
-        *UntypedFormatSpecImpl::extract(format),
-        Span::from_initializer_list(initializer_list::of(&[FormatArgImpl::new(args), FormatArgImpl::from_str(args_2)])),
+        rt::same_bytes(FormatRawSinkImpl::extract(raw_sink)),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract(format)),
+        rt::same_bytes(Span::from_initializer_list(initializer_list::of(&[
+            FormatArgImpl::new(args),
+            FormatArgImpl::new_2(args_2),
+        ]))),
     )
 }
 
 pub unsafe fn format_string(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate3<524292, 262148, 524292>,
-    args: *const string,
-    args_2: *const i8,
-    args_3: *const string_view,
+    format: Ptr<FormatSpecTemplate3<524292, 262148, 524292>>,
+    args: Ptr<string>,
+    args_2: Ptr<i8>,
+    args_3: Ptr<string_view>,
 ) -> bool {
     format_untyped(
-        FormatRawSinkImpl::extract(raw_sink),
-        *UntypedFormatSpecImpl::extract(format),
-        Span::from_initializer_list(initializer_list::of(&[
+        rt::same_bytes(FormatRawSinkImpl::extract(raw_sink)),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract_3(format)),
+        rt::same_bytes(Span::from_initializer_list(initializer_list::of(&[
             FormatArgImpl::new(args),
-            FormatArgImpl::from_str(args_2),
+            FormatArgImpl::new_2(args_2),
             FormatArgImpl::new(args_3),
-        ])),
+        ]))),
     )
 }
 
 pub unsafe fn format_usize(
     raw_sink: FormatRawSink,
-    format: *const FormatSpecTemplate3<655355, 524292, 524292>,
-    args: *const usize,
-    args_2: *const string_view,
-    args_3: *const string_view,
+    format: Ptr<FormatSpecTemplate3<655355, 524292, 524292>>,
+    args: Ptr<usize>,
+    args_2: Ptr<string_view>,
+    args_3: Ptr<string_view>,
 ) -> bool {
     format_untyped(
-        FormatRawSinkImpl::extract(raw_sink),
-        *UntypedFormatSpecImpl::extract(format),
-        Span::from_initializer_list(initializer_list::of(&[
+        rt::same_bytes(FormatRawSinkImpl::extract(raw_sink)),
+        rt::same_bytes(*UntypedFormatSpecImpl::extract_3(format)),
+        rt::same_bytes(Span::from_initializer_list(initializer_list::of(&[
             FormatArgImpl::new(args),
             FormatArgImpl::new(args_2),
             FormatArgImpl::new(args_3),
-        ])),
+        ]))),
     )
 }

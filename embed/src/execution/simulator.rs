@@ -10,6 +10,6 @@ use super::*;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GeneratedCode_2<T> {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub fn_ptr: Option<T>,
 }

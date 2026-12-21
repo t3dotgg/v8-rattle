@@ -4,15 +4,11 @@
 //
 // From src/bigint/tostring.cc
 
-use std::ptr;
-use crate::imports::{abort, cerr};
-use crate::include::v8_maybe::Dtor;
 use crate::lib::memory::{default_delete, unique_ptr};
-use crate::lib::ostream::{ostream, print_str};
 use crate::src::bigint::vector_arithmetic;
 use crate::src::bigint::bigint::{
     DIGIT_BITS, Digits, HALF_DIGIT_BITS, HALF_DIGIT_MASK, Platform, Processor, RWDigits, Status,
-    TO_STRING_FAST_THRESHOLD, WritableDigitReference, compare, count_leading_zeros, divide_single,
+    TO_STRING_FAST_THRESHOLD, check, compare, count_leading_zeros, divide_single,
 };
 use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits, Storage};
 use crate::src::bigint::div_helpers::{
@@ -20,6 +16,7 @@ use crate::src::bigint::div_helpers::{
 };
 use crate::src::bigint::util::{count_trailing_zeros, is_power_of_two};
 use crate::src::bigint::vector_arithmetic::bit_length;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Lookup table for the maximum number of bits required per character of a
 /// base-N string representation of a number. To increase accuracy, the array
@@ -51,10 +48,10 @@ pub unsafe fn digit_pow(mut base: usize, mut exponent: usize) -> usize {
 
 /// A variant of ToStringFormatter::basecase_last, specialized for a radix
 /// known at compile-time.
-pub unsafe fn basecase_fixed_last(mut chunk: usize, mut out: *mut i8) -> *mut i8 {
+pub unsafe fn basecase_fixed_last(mut chunk: usize, mut out: Ptr<i8>) -> Ptr<i8> {
     while chunk != 0 {
         out = out.sub(1);
-        *out = (b'0' as usize).wrapping_add(chunk % 10) as i8;
+        *out.m() = (b'0' as usize).wrapping_add(chunk % 10) as i8;
         chunk = chunk / 10;
     }
     out
@@ -68,33 +65,30 @@ pub unsafe fn basecase_fixed_last(mut chunk: usize, mut out: *mut i8) -> *mut i8
 /// work with twodigit_t-by-digit_t divisions.
 /// Includes an equivalent of ToStringFormatter::basecase_middle, accordingly
 /// specialized for a radix known at compile time.
-pub unsafe fn divide_by_magic(mut rest: RWDigits, mut input: Digits, mut output: *mut i8) -> *mut i8 {
+pub unsafe fn divide_by_magic(rest: RWDigits, input: Digits, mut output: Ptr<i8>) -> Ptr<i8> {
     let chunk_chars: i32 = 9;
     let chunk_divisor: usize = 1000000000;
     let mut remainder: usize = 0;
-    let mut i = Digits::len(&raw mut input);
+    let mut i = input.len();
     while {
         let v = i;
         i = v.wrapping_sub(1);
         v
     } > 0
     {
-        let d = Digits::index(&raw mut input, i);
+        let d = input.index(i);
         let upper = (remainder << HALF_DIGIT_BITS) | (d >> HALF_DIGIT_BITS);
         let u_result = upper / chunk_divisor;
         remainder = upper % chunk_divisor;
         let lower = (remainder << HALF_DIGIT_BITS) | (d & HALF_DIGIT_MASK);
         let l_result = lower / chunk_divisor;
         remainder = lower % chunk_divisor;
-        WritableDigitReference::assign(
-            &mut RWDigits::index(&raw mut rest, i),
-            (u_result << HALF_DIGIT_BITS) | l_result,
-        );
+        Ptr::to(&mut rest.index(i)).assign((u_result << HALF_DIGIT_BITS) | l_result);
     }
     // {remainder} is now the current chunk to be written out.
     for _ in 0..chunk_chars {
         output = output.sub(1);
-        *output = (b'0' as usize).wrapping_add(remainder % 10) as i8;
+        *output.m() = (b'0' as usize).wrapping_add(remainder % 10) as i8;
         remainder = remainder / 10;
     }
     output
@@ -110,90 +104,86 @@ pub struct ToStringFormatter {
     pub radix: i32,
     pub chunk_chars: u32,
     pub sign: bool,
-    pub out_start: *mut i8,
-    pub out_end: *mut i8,
-    pub out: *mut i8,
+    pub out_start: Ptr<i8>,
+    pub out_end: Ptr<i8>,
+    pub out: Ptr<i8>,
     pub chunk_divisor: usize,
-    pub processor: *mut ProcessorImpl,
-    pub platform: *mut Platform,
+    pub processor: Ptr<ProcessorImpl>,
+    pub platform: Ptr<Platform>,
 }
 
 impl ToStringFormatter {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         x: Digits,
         radix: i32,
         sign: bool,
-        out: *mut i8,
+        out: Ptr<i8>,
         chars_available: u32,
-        processor: *mut ProcessorImpl,
+        processor: Ptr<ProcessorImpl>,
     ) {
-        (*this).digits = x;
-        (*this).radix = radix;
-        (*this).chunk_chars = 0;
-        (*this).sign = sign;
-        (*this).out_start = out;
-        (*this).out_end = out.offset(chars_available as isize);
-        (*this).out = (*this).out_end;
-        (*this).chunk_divisor = 0;
-        (*this).processor = processor;
-        (*this).platform = Processor::platform(processor as *mut Processor);
-        Digits::normalize(&raw mut (*this).digits);
+        self.m().digits = x;
+        self.m().radix = radix;
+        self.m().chunk_chars = 0;
+        self.m().sign = sign;
+        self.m().out_start = out;
+        self.m().out_end = out.offset(chars_available as isize);
+        self.m().out = self.out_end;
+        self.m().chunk_divisor = 0;
+        self.m().processor = processor;
+        self.m().platform = processor.platform();
+        self.digits.normalize();
     }
 
     #[inline]
-    pub unsafe fn classic(this: *mut Self) {
-        if Digits::len(&raw mut (*this).digits) == 0 {
-            (*this).out = (*this).out.sub(1);
-            *(*this).out = b'0' as i8;
+    pub unsafe fn classic(&self) {
+        if self.digits.len() == 0 {
+            self.m().out = self.out.sub(1);
+            *self.out.m() = b'0' as i8;
             return;
         }
-        if Digits::len(&raw mut (*this).digits) == 1 {
-            (*this).out = Self::basecase_last(this, Digits::index(&raw mut (*this).digits, 0), (*this).out);
+        if self.digits.len() == 1 {
+            self.m().out = self.basecase_last(self.digits.index(0), self.out);
             return;
         }
         // {rest} holds the part of the BigInt that we haven't looked at yet.
         // Not to be confused with "remainder"!
-        rt::scoped!(ScratchDigits, rest = ScratchDigits::new(Digits::len(&raw mut (*this).digits), (*this).platform));
+        rt::scoped!(ScratchDigits, rest = ScratchDigits::new(self.digits.len(), self.platform));
         // In the first round, divide the input, allocating a new BigInt for
         // the result == rest; from then on divide the rest in-place.
-        let mut dividend = (*this).digits;
+        let mut dividend = self.digits;
         loop {
-            if (*this).radix == 10 {
+            if self.radix == 10 {
                 // Faster but costs binary size, so we optimize the most common case.
-                (*this).out = divide_by_magic(rest.base, dividend, (*this).out);
+                self.m().out = divide_by_magic(rest.base, dividend, self.out);
             } else {
                 let mut chunk: usize = 0;
-                divide_single(rest.base, &raw mut chunk, dividend, (*this).chunk_divisor);
-                (*this).out = Self::basecase_middle(this, chunk, (*this).out);
+                divide_single(rest.base, chunk.p(), dividend, self.chunk_divisor);
+                self.m().out = self.basecase_middle(chunk, self.out);
                 // Assume that a division is about ten times as expensive as a
                 // multiplication.
             }
-            Digits::normalize(&raw mut rest.base.base);
+            rest.normalize();
             dividend = rest.base.base;
-            if Digits::len(&raw mut rest.base.base) <= 1 {
+            if rest.len() <= 1 {
                 break;
             }
         }
-        (*this).out = Self::basecase_last(
-            this,
-            WritableDigitReference::to_usize(&mut RWDigits::index(&raw mut rest.base, 0)),
-            (*this).out,
-        );
+        self.m().out = self.basecase_last(Ptr::to(&mut rest.index(0)).to_usize(), self.out);
     }
 
     /// When processing the last (most significant) digit, don't write leading
     /// zeros.
     #[inline]
-    pub unsafe fn basecase_last(this: *mut Self, mut digit: usize, mut out: *mut i8) -> *mut i8 {
-        if (*this).radix == 10 {
+    pub unsafe fn basecase_last(&self, mut digit: usize, mut out: Ptr<i8>) -> Ptr<i8> {
+        if self.radix == 10 {
             return basecase_fixed_last(digit, out);
         }
         loop {
             out = out.sub(1);
-            *out = *(CONVERSION_CHARS.p() as *const i8).add(rt::rem(digit, (*this).radix as usize));
-            digit = rt::div(digit, (*this).radix as usize);
+            *out.m() = *CONVERSION_CHARS.p().cast::<i8>().add(rt::rem(digit, self.radix as usize));
+            digit = rt::div(digit, self.radix as usize);
             if digit <= 0 {
                 break;
             }
@@ -204,84 +194,88 @@ impl ToStringFormatter {
     /// When processing a middle (non-most significant) digit, always write the
     /// same number of characters (as many '0' as necessary).
     #[inline]
-    pub unsafe fn basecase_middle(this: *mut Self, mut digit: usize, mut out: *mut i8) -> *mut i8 {
+    pub unsafe fn basecase_middle(&self, mut digit: usize, mut out: Ptr<i8>) -> Ptr<i8> {
         let mut i: u32 = 0;
-        while i < (*this).chunk_chars {
+        while i < self.chunk_chars {
             out = out.sub(1);
-            *out = *(CONVERSION_CHARS.p() as *const i8).add(rt::rem(digit, (*this).radix as usize));
-            digit = rt::div(digit, (*this).radix as usize);
+            *out.m() = *CONVERSION_CHARS.p().cast::<i8>().add(rt::rem(digit, self.radix as usize));
+            digit = rt::div(digit, self.radix as usize);
             i += 1;
         }
         out
     }
 
     /// Prepares data for {Classic}. Not needed for {base_power_of_two}.
-    pub unsafe fn start(this: *mut Self) {
-        let max_bits_per_char = *(MAX_BITS_PER_CHAR.p() as *const u8).offset((*this).radix as isize) as u32;
-        (*this).chunk_chars =
+    pub unsafe fn start(&self) {
+        let max_bits_per_char = *MAX_BITS_PER_CHAR.p().cast::<u8>().offset(self.radix as isize) as u32;
+        self.m().chunk_chars =
             rt::div(DIGIT_BITS as usize * BITS_PER_CHAR_TABLE_MULTIPLIER, max_bits_per_char as usize) as u32;
-        (*this).chunk_divisor = digit_pow((*this).radix as usize, (*this).chunk_chars as usize);
+        self.m().chunk_divisor = digit_pow(self.radix as usize, self.chunk_chars as usize);
         // By construction of chunk_chars, there can't have been overflow.
     }
 
-    pub unsafe fn finish(this: *mut Self) -> u32 {
-        while (*this).out < (*this).out_end && *(*this).out as u8 == b'0' {
-            (*this).out = (*this).out.add(1);
+    pub unsafe fn finish(&self) -> u32 {
+        while self.out < self.out_end && *self.out as u8 == b'0' {
+            self.m().out = self.out.add(1);
         }
-        if (*this).sign {
-            (*this).out = (*this).out.sub(1);
-            *(*this).out = b'-' as i8;
+        if self.sign {
+            self.m().out = self.out.sub(1);
+            *self.out.m() = b'-' as i8;
         }
         let mut excess: u32 = 0;
-        if (*this).out > (*this).out_start {
-            let actual_length = rt::ptr_diff((*this).out_end, (*this).out) as usize;
-            excess = rt::ptr_diff((*this).out, (*this).out_start) as u32;
-            rt::memmove((*this).out_start as *mut rt::c_void, (*this).out as *const rt::c_void, actual_length);
+        if self.out > self.out_start {
+            let actual_length = rt::ptr_diff(self.out_end, self.out) as usize;
+            excess = rt::ptr_diff(self.out, self.out_start) as u32;
+            rt::memmove(self.out_start.cast::<rt::c_void>(), self.out.cast::<rt::c_void>(), actual_length);
         }
         excess
     }
 
-    pub unsafe fn base_power_of_two(this: *mut Self) {
-        let bits_per_char = count_trailing_zeros((*this).radix as u32);
-        let char_mask = (*this).radix.wrapping_sub(1);
+    pub unsafe fn base_power_of_two(&self) {
+        let bits_per_char = count_trailing_zeros(self.radix as u32);
+        let char_mask = self.radix.wrapping_sub(1);
         let mut digit: usize = 0;
         // Keeps track of how many unprocessed bits there are in {digit}.
         let mut available_bits: i32 = 0;
         let mut i: u32 = 0;
-        while i < Digits::len(&raw mut (*this).digits).wrapping_sub(1) {
-            let new_digit = Digits::index(&raw mut (*this).digits, i);
+        while i < self.digits.len().wrapping_sub(1) {
+            let new_digit = self.digits.index(i);
             // Take any leftover bits from the last iteration into account.
             let current = ((digit | new_digit.wrapping_shl(available_bits as u32)) & char_mask as usize) as i32;
-            *{
-                (*this).out = (*this).out.sub(1);
-                (*this).out
-            } = *(CONVERSION_CHARS.p() as *const i8).offset(current as isize);
+            *({
+                self.m().out = self.out.sub(1);
+                self.out
+            })
+            .m() = *CONVERSION_CHARS.p().cast::<i8>().offset(current as isize);
             let consumed_bits = bits_per_char.wrapping_sub(available_bits);
             digit = new_digit.wrapping_shr(consumed_bits as u32);
             available_bits = DIGIT_BITS.wrapping_sub(consumed_bits);
             while available_bits >= bits_per_char {
-                *{
-                    (*this).out = (*this).out.sub(1);
-                    (*this).out
-                } = *(CONVERSION_CHARS.p() as *const i8).add(digit & char_mask as usize);
+                *({
+                    self.m().out = self.out.sub(1);
+                    self.out
+                })
+                .m() = *CONVERSION_CHARS.p().cast::<i8>().add(digit & char_mask as usize);
                 digit = digit.wrapping_shr(bits_per_char as u32);
                 available_bits = available_bits.wrapping_sub(bits_per_char);
             }
             i += 1;
         }
         // Take any leftover bits from the last iteration into account.
-        let msd = Digits::msd(&raw mut (*this).digits);
+        let msd = self.digits.msd();
         let current = ((digit | msd.wrapping_shl(available_bits as u32)) & char_mask as usize) as i32;
-        *{
-            (*this).out = (*this).out.sub(1);
-            (*this).out
-        } = *(CONVERSION_CHARS.p() as *const i8).offset(current as isize);
+        *({
+            self.m().out = self.out.sub(1);
+            self.out
+        })
+        .m() = *CONVERSION_CHARS.p().cast::<i8>().offset(current as isize);
         digit = msd.wrapping_shr(bits_per_char.wrapping_sub(available_bits) as u32);
         while digit != 0 {
-            *{
-                (*this).out = (*this).out.sub(1);
-                (*this).out
-            } = *(CONVERSION_CHARS.p() as *const i8).add(digit & char_mask as usize);
+            *({
+                self.m().out = self.out.sub(1);
+                self.out
+            })
+            .m() = *CONVERSION_CHARS.p().cast::<i8>().add(digit & char_mask as usize);
             digit = digit.wrapping_shr(bits_per_char as u32);
         }
     }
@@ -339,7 +333,7 @@ pub struct RecursionLevel {
     /// The number of characters generated by *each half* of this level.
     pub char_count: u32,
     pub is_toplevel: bool,
-    pub next: *mut RecursionLevel,
+    pub next: Ptr<RecursionLevel>,
     pub divisor: ScratchDigits,
     pub inverse_storage: unique_ptr<Storage, default_delete<Storage>>,
     pub inverse: Digits,
@@ -347,74 +341,65 @@ pub struct RecursionLevel {
 
 impl RecursionLevel {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        if !(*this).next.is_null() {
-            Self::destroy((*this).next);
-            rt::operator_delete((*this).next as *mut rt::c_void);
+    pub unsafe fn destroy(&self) {
+        if !self.next.is_null() {
+            self.next.destroy();
+            rt::operator_delete(self.next.cast::<rt::c_void>());
         }
-        unique_ptr::<Storage, default_delete<Storage>>::destroy_2::<()>(&raw mut (*this).inverse_storage);
-        ScratchDigits::destroy(&raw mut (*this).divisor);
+        self.inverse_storage.destroy::<(), (), (), ()>();
+        self.divisor.destroy();
     }
 
     #[inline]
     pub unsafe fn construct_with_base_divisor(
-        this: *mut Self,
+        &self,
         base_divisor: usize,
         base_char_count: u32,
-        platform: *mut Platform,
+        platform: Ptr<Platform>,
     ) {
-        (*this).leading_zero_shift = 0;
-        (*this).char_count = base_char_count;
-        (*this).is_toplevel = true;
-        (*this).next = ptr::null_mut();
-        (*this).divisor = ScratchDigits::new(1, platform);
-        (*this).inverse_storage = unique_ptr::new();
-        (*this).inverse = Digits::new();
-        WritableDigitReference::assign(&mut RWDigits::index(&raw mut (*this).divisor.base, 0), base_divisor);
+        self.m().leading_zero_shift = 0;
+        self.m().char_count = base_char_count;
+        self.m().is_toplevel = true;
+        self.m().next = Ptr::null();
+        self.m().divisor = ScratchDigits::new(1, platform);
+        self.m().inverse_storage = unique_ptr::<Storage, default_delete<Storage>>::new();
+        self.m().inverse = Digits::new();
+        Ptr::to(&mut self.divisor.index(0)).assign(base_divisor);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, next: *mut Self, platform: *mut Platform) {
-        (*this).leading_zero_shift = 0;
-        (*this).char_count = (*next).char_count.wrapping_mul(2);
-        (*this).is_toplevel = true;
-        (*this).next = next;
-        (*this).divisor = ScratchDigits::new(Digits::len(&raw mut (*next).divisor.base.base).wrapping_mul(2), platform);
-        (*this).inverse_storage = unique_ptr::new();
-        (*this).inverse = Digits::new();
-        (*next).is_toplevel = false;
-        if !((*this).char_count < u32::MAX / 2) {
-            print_str(
-                ostream::shl_i32(
-                    print_str(print_str(cerr.p(), c"../../src/bigint/tostring.cc".as_ptr()), c":".as_ptr()),
-                    344,
-                ),
-                c": ".as_ptr(),
-            );
-            print_str(cerr.p(), c"Assertion failed: char_count_ < std::numeric_limits<uint32_t>::max() / 2\n".as_ptr());
-            abort();
-        }
+    pub unsafe fn construct(&self, next: Ptr<Self>, platform: Ptr<Platform>) {
+        self.m().leading_zero_shift = 0;
+        self.m().char_count = next.char_count.wrapping_mul(2);
+        self.m().is_toplevel = true;
+        self.m().next = next;
+        self.m().divisor = ScratchDigits::new(next.divisor.len().wrapping_mul(2), platform);
+        self.m().inverse_storage = unique_ptr::<Storage, default_delete<Storage>>::new();
+        self.m().inverse = Digits::new();
+        next.m().is_toplevel = false;
+        check!(
+            self.char_count < u32::MAX / 2,
+            c"../../src/bigint/tostring.cc",
+            344,
+            c"Assertion failed: char_count_ < std::numeric_limits<uint32_t>::max() / 2\n"
+        );
     }
 
     #[inline]
-    pub unsafe fn left_shift_divisor(this: *mut Self) {
-        (*this).leading_zero_shift = count_leading_zeros(Digits::msd(&raw mut (*this).divisor.base.base));
-        left_shift((*this).divisor.base, (*this).divisor.base.base, (*this).leading_zero_shift);
+    pub unsafe fn left_shift_divisor(&self) {
+        self.m().leading_zero_shift = count_leading_zeros(self.divisor.msd());
+        left_shift(self.divisor.base, self.divisor.base.base, self.leading_zero_shift);
     }
-}
 
-rt::forward!(RecursionLevel as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl RecursionLevel {
     pub unsafe fn create_levels(
         base_divisor: usize,
         base_char_count: u32,
         target_bit_length: u32,
-        processor: *mut ProcessorImpl,
-    ) -> *mut Self {
-        let platform = Processor::platform(processor as *mut Processor);
-        let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct_with_base_divisor(p, base_divisor, base_char_count, platform);
+        processor: Ptr<ProcessorImpl>,
+    ) -> Ptr<Self> {
+        let platform = processor.platform();
+        let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        p.construct_with_base_divisor(base_divisor, base_char_count, platform);
         let mut level_ = p;
         // We can stop creating levels when the next level's divisor, which is the
         // square of the current level's divisor, would be strictly bigger (in terms
@@ -426,31 +411,26 @@ impl RecursionLevel {
         //   is bigger, we have to aim for a strictly bigger bit length.
         // - when squaring, the bit length sometimes doubles (e.g. 0b11² == 0b1001),
         //   but usually we "lose" a bit (e.g. 0b10² == 0b100).
-        while bit_length((*level_).divisor.base.base).wrapping_mul(2).wrapping_sub(1) <= target_bit_length {
+        while bit_length(level_.divisor.base.base).wrapping_mul(2).wrapping_sub(1) <= target_bit_length {
             let prev = level_;
-            let p_2 = rt::operator_new(size_of::<Self>()) as *mut Self;
-            Self::construct(p_2, prev, platform);
+            let p_2 = rt::operator_new(size_of::<Self>()).cast::<Self>();
+            p_2.construct(prev, platform);
             level_ = p_2;
-            ProcessorImpl::multiply(
-                processor,
-                (*level_).divisor.base,
-                (*prev).divisor.base.base,
-                (*prev).divisor.base.base,
-            );
-            if ProcessorImpl::should_terminate(processor) {
+            processor.multiply(level_.divisor.base, prev.divisor.base.base, prev.divisor.base.base);
+            if processor.should_terminate() {
                 if !level_.is_null() {
-                    Self::destroy(level_);
-                    rt::operator_delete(level_ as *mut rt::c_void);
+                    level_.destroy();
+                    rt::operator_delete(level_.cast::<rt::c_void>());
                 }
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            Digits::normalize(&raw mut (*level_).divisor.base.base);
+            level_.divisor.normalize();
             // Left-shifting the divisor must only happen after it's been used to
             // compute the next divisor.
-            Self::left_shift_divisor(prev);
-            Self::compute_inverse(prev, processor, 0);
+            prev.left_shift_divisor();
+            prev.compute_inverse(processor, 0);
         }
-        Self::left_shift_divisor(level_);
+        level_.left_shift_divisor();
         // Not calling info->compute_inverse here so that it can take the input's
         // length into account to save some effort on inverse generation.
         level_
@@ -458,110 +438,101 @@ impl RecursionLevel {
 
     /// The top level might get by with a smaller inverse than we could maximally
     /// compute, so the caller should provide the dividend length.
-    pub unsafe fn compute_inverse(this: *mut Self, processor: *mut ProcessorImpl, dividend_length: u32) {
-        let mut inverse_len = Digits::len(&raw mut (*this).divisor.base.base);
+    pub unsafe fn compute_inverse(&self, processor: Ptr<ProcessorImpl>, dividend_length: u32) {
+        let mut inverse_len = self.divisor.len();
         if dividend_length != 0 {
-            inverse_len = dividend_length.wrapping_sub(Digits::len(&raw mut (*this).divisor.base.base));
+            inverse_len = dividend_length.wrapping_sub(self.divisor.len());
         }
         let scratch_len = invert_scratch_space(inverse_len);
-        let platform = Processor::platform(processor as *mut Processor);
+        let platform = processor.platform();
         rt::scoped!(ScratchDigits, scratch = ScratchDigits::new(scratch_len, platform));
         let inv_storage = rt::new_at(
-            rt::operator_new(size_of::<Storage>()) as *mut Storage,
+            rt::operator_new(size_of::<Storage>()).cast::<Storage>(),
             Storage::new(inverse_len.wrapping_add(1), platform),
         );
-        unique_ptr::<Storage, default_delete<Storage>>::reset::<()>(&raw mut (*this).inverse_storage, inv_storage);
-        let mut inverse_initializer = RWDigits::new(Storage::get(inv_storage), inverse_len.wrapping_add(1));
-        let input = Digits::with_src(
-            (*this).divisor.base.base,
-            Digits::len(&raw mut (*this).divisor.base.base).wrapping_sub(inverse_len),
-            inverse_len,
-        );
-        ProcessorImpl::invert(processor, inverse_initializer, input, scratch.base);
-        Digits::trim_one(&raw mut inverse_initializer.base);
-        (*this).inverse = inverse_initializer.base;
+        self.inverse_storage.reset::<(), (), (), ()>(inv_storage);
+        let inverse_initializer = RWDigits::new(inv_storage.get(), inverse_len.wrapping_add(1));
+        let input = Digits::with_src(self.divisor.base.base, self.divisor.len().wrapping_sub(inverse_len), inverse_len);
+        processor.invert(inverse_initializer, input, scratch.base);
+        inverse_initializer.trim_one();
+        self.m().inverse = inverse_initializer.base;
     }
 
-    pub unsafe fn get_inverse(this: *mut Self, dividend_length: u32) -> Digits {
-        let inverse_len = dividend_length.wrapping_sub(Digits::len(&raw mut (*this).divisor.base.base));
-        Digits::add(&raw mut (*this).inverse, Digits::len(&raw mut (*this).inverse).wrapping_sub(inverse_len))
+    pub unsafe fn get_inverse(&self, dividend_length: u32) -> Digits {
+        let inverse_len = dividend_length.wrapping_sub(self.divisor.len());
+        self.inverse.add(self.inverse.len().wrapping_sub(inverse_len))
     }
 }
 
 impl ToStringFormatter {
-    pub unsafe fn fast(this: *mut Self) {
-        rt::scoped!(unique_ptr<RecursionLevel, default_delete<RecursionLevel>>, recursion_levels = unique_ptr::<RecursionLevel, default_delete<RecursionLevel>>::with_ptr(RecursionLevel::create_levels((*this).chunk_divisor, (*this).chunk_chars, bit_length((*this).digits), (*this).processor)));
-        if ProcessorImpl::should_terminate((*this).processor) {
+    pub unsafe fn fast(&self) {
+        rt::scoped!(unique_ptr<RecursionLevel, default_delete<RecursionLevel>>, recursion_levels = unique_ptr::<RecursionLevel, default_delete<RecursionLevel>>::with_ptr(RecursionLevel::create_levels(self.chunk_divisor, self.chunk_chars, bit_length(self.digits), self.processor)));
+        if self.processor.should_terminate() {
             return;
         }
-        (*this).out = Self::process_level(this, recursion_levels.get(), (*this).digits, (*this).out, true);
+        self.m().out = self.process_level(recursion_levels.get(), self.digits, self.out, true);
     }
 
     /// Writes '0' characters right-to-left, starting at {out}-1, until the distance
     /// from {right_boundary} to {out} equals the number of characters that {level}
     /// is supposed to produce.
     pub unsafe fn fill_with_zeros(
-        this: *mut Self,
-        level_: *mut RecursionLevel,
-        right_boundary: *mut i8,
-        mut out: *mut i8,
+        &self,
+        level_: Ptr<RecursionLevel>,
+        right_boundary: Ptr<i8>,
+        mut out: Ptr<i8>,
         is_last_on_level: bool,
-    ) -> *mut i8 {
+    ) -> Ptr<i8> {
         // Fill up with zeros up to the character count expected to be generated
         // on this level; unless this is the left edge of the result.
         if is_last_on_level {
             return out;
         }
-        let chunk_chars: u32 =
-            if level_.is_null() { (*this).chunk_chars } else { (*level_).char_count.wrapping_mul(2) };
+        let chunk_chars: u32 = if level_.is_null() { self.chunk_chars } else { level_.char_count.wrapping_mul(2) };
         let end = right_boundary.offset((chunk_chars as isize).wrapping_neg());
         while out > end {
             out = out.sub(1);
-            *out = b'0' as i8;
+            *out.m() = b'0' as i8;
         }
         out
     }
 
     pub unsafe fn process_level(
-        this: *mut Self,
-        level_: *mut RecursionLevel,
+        &self,
+        level_: Ptr<RecursionLevel>,
         mut chunk: Digits,
-        mut out: *mut i8,
+        mut out: Ptr<i8>,
         is_last_on_level: bool,
-    ) -> *mut i8 {
+    ) -> Ptr<i8> {
         // Step 0: if only one digit is left, bail out to the base case.
-        let mut normalized = chunk;
-        Digits::normalize(&raw mut normalized);
-        if Digits::len(&raw mut normalized) <= 1 {
+        let normalized = chunk;
+        normalized.normalize();
+        if normalized.len() <= 1 {
             let right_boundary = out;
-            if Digits::len(&raw mut normalized) == 1 {
-                out = Self::basecase_last(this, Digits::index(&raw mut normalized, 0), out);
+            if normalized.len() == 1 {
+                out = self.basecase_last(normalized.index(0), out);
             }
-            return Self::fill_with_zeros(this, level_, right_boundary, out, is_last_on_level);
+            return self.fill_with_zeros(level_, right_boundary, out, is_last_on_level);
         }
         // Step 1: If the chunk is guaranteed to remain smaller than the divisor
         // even after left-shifting, fall through to the next level immediately.
-        if Digits::len(&raw mut normalized) < Digits::len(&raw mut (*level_).divisor.base.base) {
+        if normalized.len() < level_.divisor.len() {
             let right_boundary = out;
-            out = Self::process_level(this, (*level_).next, chunk, out, is_last_on_level);
-            return Self::fill_with_zeros(this, level_, right_boundary, out, is_last_on_level);
+            out = self.process_level(level_.next, chunk, out, is_last_on_level);
+            return self.fill_with_zeros(level_, right_boundary, out, is_last_on_level);
         }
         // Step 2: Prepare the chunk.
-        let allow_inplace_modification = chunk.digits() != (*this).digits.digits();
+        let allow_inplace_modification = chunk.digits() != self.digits.digits();
         let original_chunk = chunk;
         rt::scoped!(
             ShiftedDigits,
-            chunk_shifted = ShiftedDigits::new(
-                &raw mut chunk,
-                (*this).platform,
-                (*level_).leading_zero_shift,
-                allow_inplace_modification
-            )
+            chunk_shifted =
+                ShiftedDigits::new(chunk.p(), self.platform, level_.leading_zero_shift, allow_inplace_modification)
         );
-        chunk = *(&raw const chunk_shifted as *const Digits);
-        Digits::normalize(&raw mut chunk);
+        chunk = *chunk_shifted.p().cast::<Digits>();
+        chunk.normalize();
         // Check (now precisely) if the chunk is smaller than the divisor.
-        let comparison = compare(chunk, (*level_).divisor.base.base);
+        let comparison = compare(chunk, level_.divisor.base.base);
         if comparison <= 0 {
             let right_boundary = out;
             if comparison < 0 {
@@ -570,105 +541,88 @@ impl ToStringFormatter {
                 // left half is all '0'.
                 // In case we shifted {chunk} in-place, we must undo that
                 // before the call...
-                ShiftedDigits::reset(&raw mut chunk_shifted);
+                chunk_shifted.reset();
                 // ...and otherwise undo the {chunk = chunk_shifted} assignment above.
                 chunk = original_chunk;
-                out = Self::process_level(this, (*level_).next, chunk, out, is_last_on_level);
+                out = self.process_level(level_.next, chunk, out, is_last_on_level);
             } else {
                 // If the chunk is equal to the divisor, we know that the right half
                 // is all '0', and the left half is '...0001'.
                 // Handling this case specially is an optimization; we could also
                 // fall through to the generic "chunk > divisor" path below.
-                out = Self::fill_with_zeros(this, (*level_).next, right_boundary, out, false);
+                out = self.fill_with_zeros(level_.next, right_boundary, out, false);
                 out = out.sub(1);
-                *out = b'1' as i8;
+                *out.m() = b'1' as i8;
             }
             // In both cases, make sure the left half is fully written.
-            return Self::fill_with_zeros(this, level_, right_boundary, out, is_last_on_level);
+            return self.fill_with_zeros(level_, right_boundary, out, is_last_on_level);
         }
         // Step 3: Allocate space for the results.
         // Allocate one extra digit so the next level can left-shift in-place.
         // TODO(jkummerow): Consider caching the allocation on {level}.
-        rt::scoped!(
-            ScratchDigits,
-            right =
-                ScratchDigits::new(Digits::len(&raw mut (*level_).divisor.base.base).wrapping_add(1), (*this).platform)
-        );
+        rt::scoped!(ScratchDigits, right = ScratchDigits::new(level_.divisor.len().wrapping_add(1), self.platform));
         // Allocate one extra digit because divide_barrett requires it.
         rt::scoped!(
             ScratchDigits,
-            left = ScratchDigits::new(
-                Digits::len(&raw mut chunk)
-                    .wrapping_sub(Digits::len(&raw mut (*level_).divisor.base.base))
-                    .wrapping_add(1),
-                (*this).platform
-            )
+            left = ScratchDigits::new(chunk.len().wrapping_sub(level_.divisor.len()).wrapping_add(1), self.platform)
         );
         // Step 4: Divide to split {chunk} into {left} and {right}.
-        let inverse_len = Digits::len(&raw mut chunk).wrapping_sub(Digits::len(&raw mut (*level_).divisor.base.base));
+        let inverse_len = chunk.len().wrapping_sub(level_.divisor.len());
         if inverse_len == 0 {
             ProcessorImpl::divide_schoolbook(
-                (*this).processor,
-                &raw mut left.base,
-                &raw mut right.base,
-                &raw mut chunk,
-                &raw mut (*level_).divisor.base.base,
+                self.processor.raw(),
+                left.base.p().raw(),
+                right.base.p().raw(),
+                chunk.p().raw(),
+                level_.divisor.base.base.p().raw(),
             );
-        } else if Digits::len(&raw mut (*level_).divisor.base.base) == 1 {
-            divide_single(
-                left.base,
-                RWDigits::digits(&raw mut right.base),
-                chunk,
-                WritableDigitReference::to_usize(&mut RWDigits::index(&raw mut (*level_).divisor.base, 0)),
-            );
+        } else if level_.divisor.len() == 1 {
+            divide_single(left.base, right.digits(), chunk, Ptr::to(&mut level_.divisor.index(0)).to_usize());
             let mut i: u32 = 1;
-            while i < Digits::len(&raw mut right.base.base) {
-                WritableDigitReference::assign(&mut RWDigits::index(&raw mut right.base, i), 0);
+            while i < right.len() {
+                Ptr::to(&mut right.index(i)).assign(0);
                 i += 1;
             }
         } else {
             rt::scoped!(
                 ScratchDigits,
-                scratch =
-                    ScratchDigits::new(divide_barrett_scratch_space(Digits::len(&raw mut chunk)), (*this).platform)
+                scratch = ScratchDigits::new(divide_barrett_scratch_space(chunk.len()), self.platform)
             );
             // The top level only computes its inverse when {chunk.len()} is
             // available. Other levels have precomputed theirs.
-            if (*level_).is_toplevel {
-                RecursionLevel::compute_inverse(level_, (*this).processor, Digits::len(&raw mut chunk));
-                if ProcessorImpl::should_terminate((*this).processor) {
+            if level_.is_toplevel {
+                level_.compute_inverse(self.processor, chunk.len());
+                if self.processor.should_terminate() {
                     return out;
                 }
             }
-            let inverse = RecursionLevel::get_inverse(level_, Digits::len(&raw mut chunk));
-            ProcessorImpl::divide_barrett_with_digits(
-                (*this).processor,
+            let inverse = level_.get_inverse(chunk.len());
+            self.processor.divide_barrett_with_digits(
                 left.base,
                 right.base,
                 chunk,
-                (*level_).divisor.base.base,
+                level_.divisor.base.base,
                 inverse,
                 scratch.base,
             );
-            if ProcessorImpl::should_terminate((*this).processor) {
+            if self.processor.should_terminate() {
                 return out;
             }
         }
-        right_shift(right.base, right.base.base, (*level_).leading_zero_shift);
+        right_shift(right.base, right.base.base, level_.leading_zero_shift);
         // Step 5: Recurse.
-        Self::process_level(this, (*level_).next, right.base.base, out, false);
-        if ProcessorImpl::should_terminate((*this).processor) {
+        self.process_level(level_.next, right.base.base, out, false);
+        if self.processor.should_terminate() {
             return out;
         }
         // The recursive calls are required and hence designed to write exactly as
         // many characters as their level is responsible for.
         // We intentionally don't use {end_of_right_part} here to be prepared for
         // potential future multi-threaded execution.
-        Self::process_level(
-            this,
-            (*level_).next,
+        self.process_level(
+            level_.next,
             left.base.base,
-            out.offset(((*level_).char_count as isize).wrapping_neg()),
+            out.offset((level_.char_count as isize).wrapping_neg()),
             is_last_on_level,
         )
     }
@@ -677,44 +631,37 @@ impl ToStringFormatter {
 impl ProcessorImpl {
     /// {out_length} initially contains the allocated capacity of {out}, and
     /// upon return will be set to the actual length of the result string.
-    pub unsafe fn to_string(
-        this: *mut Self,
-        out: *mut i8,
-        out_length: *mut u32,
-        x: *mut Digits,
-        radix: i32,
-        sign: bool,
-    ) {
-        let use_fast_algorithm = Digits::len(x) >= TO_STRING_FAST_THRESHOLD;
-        Self::to_string_impl(this, out, out_length, x, radix, sign, use_fast_algorithm);
+    pub unsafe fn to_string(&self, out: Ptr<i8>, out_length: Ptr<u32>, x: Ptr<Digits>, radix: i32, sign: bool) {
+        let use_fast_algorithm = x.len() >= TO_STRING_FAST_THRESHOLD;
+        self.to_string_impl(out, out_length, x, radix, sign, use_fast_algorithm);
     }
 
     /// Factored out so that tests can call it.
     pub unsafe fn to_string_impl(
-        this: *mut Self,
-        out: *mut i8,
-        out_length: *mut u32,
-        x: *mut Digits,
+        &self,
+        out: Ptr<i8>,
+        out_length: Ptr<u32>,
+        x: Ptr<Digits>,
         radix: i32,
         sign: bool,
         fast: bool,
     ) {
-        rt::local!(formatter = ToStringFormatter::construct(*x, radix, sign, out, *out_length, this));
+        rt::local!(formatter = ToStringFormatter::construct(*x, radix, sign, out, *out_length, self.p()));
         if is_power_of_two(radix) {
-            ToStringFormatter::base_power_of_two(formatter);
+            formatter.base_power_of_two();
         } else if fast {
-            ToStringFormatter::start(formatter);
-            ToStringFormatter::fast(formatter);
-            if Self::should_terminate(this) {
+            formatter.start();
+            formatter.fast();
+            if self.should_terminate() {
                 return;
             }
         } else {
-            ToStringFormatter::start(formatter);
-            ToStringFormatter::classic(formatter);
+            formatter.start();
+            formatter.classic();
         }
-        let excess = ToStringFormatter::finish(formatter);
-        *out_length = (*out_length).wrapping_sub(excess);
-        rt::memset(out.offset(*out_length as isize) as *mut rt::c_void, 0i32, excess as usize);
+        let excess = formatter.finish();
+        *out_length.m() = (*out_length).wrapping_sub(excess);
+        rt::memset(out.offset(*out_length as isize).cast::<rt::c_void>(), 0i32, excess as usize);
     }
 }
 
@@ -722,16 +669,16 @@ impl Processor {
     /// {out_length} initially contains the allocated capacity of {out}, and
     /// upon return will be set to the actual length of the result string.
     pub unsafe fn to_string(
-        this: *mut Self,
-        out: *mut i8,
-        out_length: *mut u32,
-        x: *mut Digits,
+        &self,
+        out: Ptr<i8>,
+        out_length: Ptr<u32>,
+        x: Ptr<Digits>,
         radix: i32,
         sign: bool,
     ) -> Status {
-        let impl_ = this as *mut ProcessorImpl;
-        ProcessorImpl::to_string(impl_, out, out_length, x, radix, sign);
-        ProcessorImpl::get_and_clear_status(impl_)
+        let impl_ = self.p().cast::<ProcessorImpl>();
+        impl_.to_string(out, out_length, x, radix, sign);
+        impl_.get_and_clear_status()
     }
 }
 
@@ -742,7 +689,7 @@ pub unsafe fn to_string_result_length(x: Digits, radix: i32, sign: bool) -> u32 
         rt::div(bit_length.wrapping_sub(1), bits_per_char).wrapping_add(1).wrapping_add(sign as u32)
     } else {
         // Maximum number of bits we can represent with one character.
-        let max_bits_per_char = *(MAX_BITS_PER_CHAR.p() as *const u8).offset(radix as isize);
+        let max_bits_per_char = *MAX_BITS_PER_CHAR.p().cast::<u8>().offset(radix as isize);
         // For estimating the result length, we have to be pessimistic and work with
         // the minimum number of bits one character can represent.
         let min_bits_per_char = max_bits_per_char.wrapping_sub(1);

@@ -18,6 +18,9 @@
 use crate::third_party::highway::src::hwy::base::{SizeTag, UnsignedTag, limits_max_u16, limits_max_u8, type_tag};
 use crate::third_party::highway::src::hwy::ops::shared::Simd;
 use crate::third_party::highway::src::hwy::ops::x86_128::{Vec128, and, bit_cast, set_u16, set_u32};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Unsigned to unsigned PromoteEvenTo/PromoteOddTo
 #[inline(always)]

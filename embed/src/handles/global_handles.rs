@@ -9,35 +9,34 @@
 
 use super::*;
 use crate::include::v8_persistent_handle::PersistentHandleVisitorVtable;
+use crate::include::v8_value::Value;
 use crate::include::v8_weak_callback_info::WeakCallbackInfoVoid;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PendingPhantomCallback {
     pub callback: Option<unsafe extern "C" fn(*const WeakCallbackInfoVoid)>,
-    pub parameter: *mut rt::c_void,
-    pub embedder_fields: [*mut rt::c_void; EMBEDDER_FIELDS_IN_WEAK_CALLBACK as usize],
+    pub parameter: Ptr<rt::c_void>,
+    pub embedder_fields: [Ptr<rt::c_void>; EMBEDDER_FIELDS_IN_WEAK_CALLBACK as usize],
 }
 
 impl PendingPhantomCallback {
     #[inline]
     pub unsafe fn new(
         callback: Option<unsafe extern "C" fn(*const WeakCallbackInfoVoid)>,
-        parameter: *mut rt::c_void,
-        embedder_fields: *mut *mut rt::c_void,
+        parameter: Ptr<rt::c_void>,
+        embedder_fields: Ptr<Ptr<rt::c_void>>,
     ) -> Self {
-        let mut this = Self { callback, parameter, embedder_fields: rt::room!([*mut rt::c_void; 2]) };
+        let mut this = Self { callback, parameter, embedder_fields: rt::room!([Ptr<rt::c_void>; 2]) };
         for i in 0..EMBEDDER_FIELDS_IN_WEAK_CALLBACK {
-            *(&raw mut this.embedder_fields as *mut *mut rt::c_void).offset(i as isize) =
+            *this.embedder_fields.p().cast::<Ptr<rt::c_void>>().offset(i as isize).m() =
                 *embedder_fields.offset(i as isize);
         }
         this
     }
 
     #[inline]
-    pub unsafe fn callback(this: *const Self) -> Option<unsafe extern "C" fn(*const WeakCallbackInfoVoid)> {
-        (*this).callback
-    }
+    pub unsafe fn callback(&self) -> Option<unsafe extern "C" fn(*const WeakCallbackInfoVoid)> { self.callback }
 }
 
 #[repr(C)]
@@ -51,24 +50,24 @@ pub struct GlobalHandlesNode {
 impl GlobalHandlesNode {
     #[inline]
     pub unsafe fn make_weak_void(
-        this: *mut Self,
-        parameter: *mut rt::c_void,
+        &self,
+        parameter: Ptr<rt::c_void>,
         phantom_callback: Option<unsafe extern "C" fn(*const WeakCallbackInfoVoid)>,
         type_: WeakCallbackType,
     ) {
-        let _cmp = cmp_ne_impl_usize((*this).base.object, GLOBAL_HANDLE_ZAP_VALUE);
+        let _cmp = self.object != GLOBAL_HANDLE_ZAP_VALUE;
         rt::check!(_cmp, v8_fatal, c"object_ != kGlobalHandleZapValue");
-        Self::set_state(this, GlobalHandlesNodeState::WEAK);
+        self.set_state(GlobalHandlesNodeState::WEAK);
         match type_ {
             WeakCallbackType::Parameter => {
-                Self::set_weakness_type(this, WeaknessType::Callback);
+                self.set_weakness_type(WeaknessType::Callback);
             }
             WeakCallbackType::InternalFields => {
-                Self::set_weakness_type(this, WeaknessType::CallbackWithTwoEmbedderFields);
+                self.set_weakness_type(WeaknessType::CallbackWithTwoEmbedderFields);
             }
         }
-        NodeBase::set_parameter(this as *mut NodeBase, parameter);
-        (*this).weak_callback = phantom_callback;
+        self.set_parameter(parameter);
+        self.m().weak_callback = phantom_callback;
     }
 }
 
@@ -83,44 +82,40 @@ impl GlobalHandles {
     /// before the callback is invoked, but the handle can still be identified
     /// in the callback by using the location() of the handle.
     pub unsafe fn make_weak_usize(
-        location: *mut usize,
-        parameter: *mut rt::c_void,
+        location: Ptr<usize>,
+        parameter: Ptr<rt::c_void>,
         phantom_callback: Option<unsafe extern "C" fn(*const WeakCallbackInfoVoid)>,
         type_: WeakCallbackType,
     ) {
-        GlobalHandlesNode::make_weak_void(NodeBase::from_location(location), parameter, phantom_callback, type_);
+        NodeBase::from_location(location).make_weak_void(parameter, phantom_callback, type_);
     }
 }
 
 impl PendingPhantomCallback {
-    pub unsafe fn invoke(this: *mut Self, isolate: *mut Isolate, type_: InvocationType) {
-        let mut callback_addr: *mut Option<unsafe extern "C" fn(*const WeakCallbackInfoVoid)> = ptr::null_mut();
+    pub unsafe fn invoke(&self, isolate: Ptr<Isolate>, type_: InvocationType) {
+        let mut callback_addr: Ptr<Option<unsafe extern "C" fn(*const WeakCallbackInfoVoid)>> = Ptr::null();
         if matches!(type_, InvocationType::FirstPass) {
-            callback_addr = &raw mut (*this).callback;
+            callback_addr = self.callback.p();
         }
-        let data = WeakCallbackInfoVoid::new(
-            isolate as *mut v8_isolate::Isolate,
-            (*this).parameter,
-            &raw mut (*this).embedder_fields as *mut *mut rt::c_void,
-            callback_addr,
-        );
-        let callback = (*this).callback;
-        (*this).callback = None;
-        rt::known(callback)(&raw const data);
+        let data =
+            WeakCallbackInfoVoid::new(isolate.cast(), self.parameter, self.embedder_fields.p().cast(), callback_addr);
+        let callback = self.callback;
+        self.m().callback = None;
+        rt::known(callback)(data.p().raw());
     }
 }
 
 impl GlobalHandles {
     pub unsafe fn apply_persistent_handle_visitor(
-        this: *mut Self,
-        visitor: *mut PersistentHandleVisitor,
-        node: *mut GlobalHandlesNode,
+        &self,
+        visitor: Ptr<PersistentHandleVisitor>,
+        node: Ptr<GlobalHandlesNode>,
     ) {
-        let mut value = NodeBase::handle(node as *mut NodeBase).base.location();
-        ((**(visitor as *const *const PersistentHandleVisitorVtable)).visit_persistent_handle)(
-            visitor,
-            &raw mut value as *mut Persistent<Value>,
-            NodeBase::wrapper_class_id(node as *const NodeBase),
+        let mut value = node.handle().location();
+        ((*visitor.cast::<Ptr<PersistentHandleVisitorVtable>>()).visit_persistent_handle)(
+            visitor.raw(),
+            value.p().raw() as *mut Persistent<Value>,
+            node.wrapper_class_id(),
         );
     }
 }

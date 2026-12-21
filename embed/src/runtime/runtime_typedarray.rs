@@ -9,11 +9,9 @@ use super::*;
 use crate::include::v8_array_buffer::ArrayBufferAllocatorVtable;
 
 #[inline(always)]
-pub unsafe fn runtime_array_buffer_max_byte_length_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_array_buffer_max_byte_length_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _shs = rt::scoped(HandleScope::new(isolate));
-    let object = Isolate::array_buffer_allocator(isolate) as *const ArrayBufferAllocator;
-    let heap_max: usize = ((**(object as *const *const ArrayBufferAllocatorVtable)).max_allocation_size)(object);
-    FactoryBase::<Factory>::new_number_young(Isolate::factory(isolate) as *mut FactoryBase<Factory>, heap_max as f64)
-        .deref_2()
-        .base
+    let object = isolate.array_buffer_allocator();
+    let heap_max: usize = ((*object.cast::<Ptr<ArrayBufferAllocatorVtable>>()).max_allocation_size)(object.raw());
+    isolate.factory().new_number_young(heap_max as f64).deref().base
 }

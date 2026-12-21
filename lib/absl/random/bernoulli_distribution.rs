@@ -16,6 +16,7 @@
 
 use crate::lib::absl::random::internal::fast_uniform_bits::{FastUniformBits, Generate};
 use crate::lib::tuple::NewWithMean;
+use rt::{Place as _, Ptr, Text as _};
 
 /// absl::bernoulli_distribution is a drop in replacement for
 /// std::bernoulli_distribution. It guarantees that (given a perfect
@@ -40,7 +41,7 @@ impl bernoulli_distribution_param_type {
     pub unsafe fn new(p: f64) -> Self { Self { prob: p } }
 
     #[inline]
-    pub unsafe fn p(self) -> f64 { self.prob }
+    pub unsafe fn p_(self) -> f64 { self.prob }
 }
 
 impl bernoulli_distribution {
@@ -48,21 +49,21 @@ impl bernoulli_distribution {
     pub unsafe fn new(p: f64) -> Self { Self { param: bernoulli_distribution_param_type::new(p) } }
 
     #[inline]
-    pub unsafe fn call<URBG: Copy>(this: *mut Self, g: *mut URBG) -> bool
+    pub unsafe fn call<URBG: Copy>(&self, g: Ptr<URBG>) -> bool
     where
         FastUniformBits<u32>: Generate<URBG, u32>,
     {
         // NOLINT(runtime/references)
-        Self::generate((*this).param.p(), g)
+        Self::generate(self.param.p_(), g)
     }
 
     /// NOLINT(runtime/references)
-    pub unsafe fn generate<URBG: Copy>(mut p: f64, g: *mut URBG) -> bool
+    pub unsafe fn generate<URBG: Copy>(mut p: f64, g: Ptr<URBG>) -> bool
     where
         FastUniformBits<u32>: Generate<URBG, u32>,
     {
         // NOLINT(runtime/references)
-        let mut fast_u32 = rt::room!(FastUniformBits<u32>);
+        let fast_u32 = rt::room!(FastUniformBits<u32>);
         loop {
             // There are two aspects of the definition of `c` below that are worth
             // commenting on.  First, because `p` is in the range [0, 1], `c` is in the
@@ -80,7 +81,7 @@ impl bernoulli_distribution {
             // implementation converts first to the signed type and then convert to
             // unsigned (which is a no-op).
             let c = rt::f64_to_isize(p * Self::P32 as f64) as usize;
-            let v = FastUniformBits::<u32>::call::<URBG>(&raw mut fast_u32, g);
+            let v = fast_u32.call::<URBG>(g);
             // FAST PATH: this path fails with probability 1/2^32.  Note that simply
             // returning v <= c would approximate P very well (up to an absolute error
             // of 1/2^32); the slow path (taken in that range of possible error, in the

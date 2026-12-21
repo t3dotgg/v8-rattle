@@ -6,6 +6,9 @@
 
 use crate::src::base::ieee754;
 use crate::src::flags::flags::V8_FLAGS;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// `x ** y`, bit for bit what glibc's `pow` gives on a processor with FMA, so each operation has to stay as it is and where it is.
 pub unsafe fn pow(x: f64, y: f64) -> f64 {

@@ -4,7 +4,9 @@
 //
 // From include/v8-container.h
 
+use crate::include::v8_object::Object;
 use crate::include::v8_value::Value;
+use rt::{Place as _, Ptr, Text as _};
 
 /// An instance of the built-in array constructor (ECMA-262, 15.4.2).
 #[repr(C)]
@@ -23,7 +25,7 @@ pub enum CallbackResult {
 
 impl Array {
     #[inline(always)]
-    pub unsafe fn cast(value: *mut Value) -> *mut Self { value as *mut Self }
+    pub unsafe fn cast(value: Ptr<Value>) -> Ptr<Self> { value.cast() }
 }
 
 impl CallbackResult {
@@ -37,6 +39,8 @@ impl CallbackResult {
     }
 }
 
+rt::derives!(Array as Object);
+
 /// An instance of the built-in Map constructor (ECMA-262, 6th Edition, 23.1.1).
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -46,8 +50,10 @@ pub struct Map {
 
 impl Map {
     #[inline(always)]
-    pub unsafe fn cast(value: *mut Value) -> *mut Self { value as *mut Self }
+    pub unsafe fn cast(value: Ptr<Value>) -> Ptr<Self> { value.cast() }
 }
+
+rt::derives!(Map as Object);
 
 /// An instance of the built-in Set constructor (ECMA-262, 6th Edition, 23.2.1).
 #[repr(C)]
@@ -58,5 +64,7 @@ pub struct Set {
 
 impl Set {
     #[inline(always)]
-    pub unsafe fn cast(value: *mut Value) -> *mut Self { value as *mut Self }
+    pub unsafe fn cast(value: Ptr<Value>) -> Ptr<Self> { value.cast() }
 }
+
+rt::derives!(Set as Object);

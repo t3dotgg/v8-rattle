@@ -6,6 +6,7 @@
 
 use crate::include::cppgc::internal::gc_info::{GCInfo, GCInfoTableSection, GCInfoTrait, GC_INFO_MANAGED_GLOBAL_WRAPPABLE};
 use crate::test_::unittests::heap::cppgc::heap_unittest::Cloner;
+use rt::{Place as _, Ptr, Text as _};
 
 impl GCInfoTrait<Cloner> {
     #[inline(always)]
@@ -47,9 +48,9 @@ pub static GC_INFO_CHECK_G_CED_WITH_MIXIN_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIS
 pub static GC_INFO_CHECK_OBJECT_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST: rt::InSection<GCInfo> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 16);
 
-pub static GC_INFO_CHILD: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 17);
+pub static GC_INFO_CHILD: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 18);
 
-pub static GC_INFO_CHILD_2: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 18);
+pub static GC_INFO_CHILD_2: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 17);
 
 pub static GC_INFO_CHILD_OF_BASE_WITH_VIRTUAL_DESTRUCTOR: rt::InSection<GCInfo> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 19);
@@ -141,23 +142,23 @@ pub static GC_INFO_FOO: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAG
 pub static GC_INFO_GC_IN_DESTRUCTOR: rt::InSection<GCInfo> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 51);
 
-pub static GC_INFO_G_CED: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 53);
+pub static GC_INFO_G_CED: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 52);
 
 pub static GC_INFO_G_CED_2: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 54);
 
-pub static GC_INFO_G_CED_3: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 52);
+pub static GC_INFO_G_CED_3: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 53);
 
 pub static GC_INFO_G_CED_4: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 57);
 
-pub static GC_INFO_G_CED_5: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 55);
+pub static GC_INFO_G_CED_5: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 56);
 
-pub static GC_INFO_G_CED_6: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 56);
+pub static GC_INFO_G_CED_6: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 55);
 
 pub static GC_INFO_G_CED_7: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 59);
 
-pub static GC_INFO_G_CED_8: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 60);
+pub static GC_INFO_G_CED_8: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 58);
 
-pub static GC_INFO_G_CED_9: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 58);
+pub static GC_INFO_G_CED_9: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 60);
 
 pub static GC_INFO_G_CED_10: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 61);
 
@@ -165,17 +166,17 @@ pub static GC_INFO_G_CED_11: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_
 
 pub static GC_INFO_G_CED_12: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 63);
 
-pub static GC_INFO_G_CED_13: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 64);
+pub static GC_INFO_G_CED_13: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 65);
 
-pub static GC_INFO_G_CED_14: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 65);
+pub static GC_INFO_G_CED_14: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 64);
 
 pub static GC_INFO_G_CED_15: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 66);
 
 pub static GC_INFO_G_CED_16: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 69);
 
-pub static GC_INFO_G_CED_17: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 67);
+pub static GC_INFO_G_CED_17: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 68);
 
-pub static GC_INFO_G_CED_18: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 68);
+pub static GC_INFO_G_CED_18: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 67);
 
 pub static GC_INFO_G_CED_19: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 70);
 
@@ -185,37 +186,37 @@ pub static GC_INFO_G_CED_21: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_
 
 pub static GC_INFO_G_CED_22: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 89);
 
-pub static GC_INFO_G_CED_23: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 73);
+pub static GC_INFO_G_CED_23: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 75);
 
-pub static GC_INFO_G_CED_24: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 81);
+pub static GC_INFO_G_CED_24: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 73);
 
-pub static GC_INFO_G_CED_25: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 80);
+pub static GC_INFO_G_CED_25: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 87);
 
-pub static GC_INFO_G_CED_26: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 74);
+pub static GC_INFO_G_CED_26: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 77);
 
-pub static GC_INFO_G_CED_27: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 78);
+pub static GC_INFO_G_CED_27: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 79);
 
 pub static GC_INFO_G_CED_28: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 85);
 
-pub static GC_INFO_G_CED_29: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 82);
+pub static GC_INFO_G_CED_29: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 76);
 
-pub static GC_INFO_G_CED_30: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 79);
+pub static GC_INFO_G_CED_30: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 88);
 
-pub static GC_INFO_G_CED_31: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 87);
+pub static GC_INFO_G_CED_31: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 81);
 
-pub static GC_INFO_G_CED_32: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 76);
+pub static GC_INFO_G_CED_32: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 83);
 
-pub static GC_INFO_G_CED_33: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 77);
+pub static GC_INFO_G_CED_33: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 84);
 
-pub static GC_INFO_G_CED_34: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 83);
+pub static GC_INFO_G_CED_34: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 80);
 
-pub static GC_INFO_G_CED_35: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 84);
+pub static GC_INFO_G_CED_35: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 86);
 
-pub static GC_INFO_G_CED_36: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 88);
+pub static GC_INFO_G_CED_36: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 82);
 
-pub static GC_INFO_G_CED_37: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 75);
+pub static GC_INFO_G_CED_37: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 74);
 
-pub static GC_INFO_G_CED_38: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 86);
+pub static GC_INFO_G_CED_38: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 78);
 
 pub static GC_INFO_G_CED_EXPECT_SWEEPING_ON_OWNING_THREAD: rt::InSection<GCInfo> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 90);
@@ -259,10 +260,10 @@ pub static GC_INFO_G_CED_WITH_CONST_WEAK_MEMBER: rt::InSection<GCInfo> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 103);
 
 pub static GC_INFO_G_CED_WITH_CUSTOM_WEAK_CALLBACK: rt::InSection<GCInfo> =
-    rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 104);
+    rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 105);
 
 pub static GC_INFO_G_CED_WITH_CUSTOM_WEAK_CALLBACK_2: rt::InSection<GCInfo> =
-    rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 105);
+    rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 104);
 
 pub static GC_INFO_G_CED_WITH_DESTRUCTOR: rt::InSection<GCInfo> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 106);
@@ -289,22 +290,22 @@ pub static GC_INFO_G_CED_WITH_MEMBERS: rt::InSection<GCInfo> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 113);
 
 pub static GC_INFO_G_CED_WITH_MIXIN: rt::InSection<GCInfo> =
-    rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 114);
-
-pub static GC_INFO_G_CED_WITH_MIXIN_2: rt::InSection<GCInfo> =
-    rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 116);
-
-pub static GC_INFO_G_CED_WITH_MIXIN_3: rt::InSection<GCInfo> =
-    rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 119);
-
-pub static GC_INFO_G_CED_WITH_MIXIN_4: rt::InSection<GCInfo> =
-    rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 117);
-
-pub static GC_INFO_G_CED_WITH_MIXIN_5: rt::InSection<GCInfo> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 118);
 
-pub static GC_INFO_G_CED_WITH_MIXIN_6: rt::InSection<GCInfo> =
+pub static GC_INFO_G_CED_WITH_MIXIN_2: rt::InSection<GCInfo> =
+    rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 114);
+
+pub static GC_INFO_G_CED_WITH_MIXIN_3: rt::InSection<GCInfo> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 115);
+
+pub static GC_INFO_G_CED_WITH_MIXIN_4: rt::InSection<GCInfo> =
+    rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 119);
+
+pub static GC_INFO_G_CED_WITH_MIXIN_5: rt::InSection<GCInfo> =
+    rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 120);
+
+pub static GC_INFO_G_CED_WITH_MIXIN_6: rt::InSection<GCInfo> =
+    rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 117);
 
 pub static GC_INFO_G_CED_WITH_MIXIN_WITH_IN_CONSTRUCTION_CALLBACK: rt::InSection<GCInfo> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 121);
@@ -338,7 +339,7 @@ pub static GC_INFO_G_CED_WITH_CALLBACK_AND_CHILD_HOLDER: rt::InSection<GCInfo> =
 
 pub static GC_INFO_HOLDER: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 133);
 
-pub static GC_INFO_HOLDER_2: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 131);
+pub static GC_INFO_HOLDER_2: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 132);
 
 pub static GC_INFO_IN_CONSTRUCTION_WITH_YOUNG_REF: rt::InSection<GCInfo> =
     rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 134);

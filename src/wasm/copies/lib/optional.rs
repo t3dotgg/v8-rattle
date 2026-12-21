@@ -8,17 +8,12 @@
 //
 // From third_party/libc++/src/include/__optional/optional.h
 
-use crate::lib::optional::{OptionalDestructBaseTrue, __optional_storage_base, optional};
+use crate::lib::optional::optional_2;
+use rt::{Place as _, Ptr, Text as _};
 
-impl optional<usize> {
+impl optional_2<usize> {
     #[inline]
-    pub unsafe fn value_or_move_usize(this: *mut Self, __v: *const u32) -> usize {
-        if (*this).base.base.base.base.base.has_value() {
-            *__optional_storage_base::<usize, OptionalDestructBaseTrue<usize>>::__get_mut(
-                &raw mut (*this).base.base.base.base.base,
-            )
-        } else {
-            *__v as usize
-        }
+    pub unsafe fn value_or_move_u32(&self, __v: Ptr<u32>) -> usize {
+        if self.has_value() { *self.__get_mut() } else { *__v as usize }
     }
 }

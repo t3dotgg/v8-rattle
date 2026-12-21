@@ -7,17 +7,17 @@
 use crate::include::v8_maybe::New;
 use crate::lib::math::{isinf, isnan, isnan_f64};
 use crate::lib::ostream::{ostream, print_str};
-use crate::src::base::flags::Eq;
-use crate::src::base::hashing::{HashValue_2, hash_value_usize};
+use crate::src::base::hashing::hash_value_usize;
 use crate::src::base::macros::bit_cast;
 use crate::src::base::numbers::double::{Double, double_to_uint64};
 use crate::src::common::globals::{HOLE_NAN_INT64, UNDEFINED_NAN_INT64};
 use crate::src::compiler::operator::OpShl;
 use crate::src::utils::ostreams::{AsHex, print_as_hex};
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::src::utils::boxed_float::absl_stringify;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::absl::strings::internal::str_format::arg::AbslStringify;
+use crate::lib::absl::strings::internal::str_format::arg::AbslStringifyWithValue;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::absl::strings::str_format::FormatSink;
 
@@ -43,41 +43,39 @@ impl Float32 {
         // NaN may be changed by a base::bit_cast, e.g. for signalling NaNs on
         // ia32.
         rt::dcheck!(!isnan(value));
-        Self { bit_pattern: bit_cast(&raw const value) }
+        Self { bit_pattern: bit_cast(value.p()) }
     }
 
     #[inline]
     pub unsafe fn get_bits(self) -> u32 { self.bit_pattern }
 
     #[inline]
-    pub unsafe fn get_scalar(this: *const Self) -> f32 { bit_cast(&raw const (*this).bit_pattern) }
+    pub unsafe fn get_scalar(&self) -> f32 { bit_cast(self.bit_pattern.p()) }
 
     #[inline]
-    pub unsafe fn is_nan(this: *const Self) -> bool {
+    pub unsafe fn is_nan(&self) -> bool {
         // Even though {get_scalar()} might set the quiet NaN bit, it's ok here,
         // because this does not change the is_nan property.
-        let nan = isnan(Self::get_scalar(this));
+        let nan = isnan(self.get_scalar());
         // DCHECK_EQ(nan, exponent() == 0xff && mantissa() != 0);
         nan
     }
 
     #[inline]
-    pub unsafe fn is_quiet_nan(this: *const Self) -> bool {
-        Self::is_nan(this) && ((*this).bit_pattern & Self::QUIET_NAN_BIT) != 0
-    }
+    pub unsafe fn is_quiet_nan(&self) -> bool { self.is_nan() && (self.bit_pattern & Self::QUIET_NAN_BIT) != 0 }
 
     #[inline]
-    pub unsafe fn is_inf(this: *const Self) -> bool {
-        let inf = isinf(Self::get_scalar(this));
+    pub unsafe fn is_inf(&self) -> bool {
+        let inf = isinf(self.get_scalar());
         // DCHECK_EQ(inf, exponent() == 0xff && mantissa() == 0);
         inf
     }
 
     #[inline]
     pub unsafe fn to_quiet_nan(self) -> Self {
-        rt::dcheck!(Self::is_nan(&raw const self));
+        rt::dcheck!(self.is_nan());
         let quiet_nan = Self::with_bit_pattern(self.bit_pattern | Self::QUIET_NAN_BIT);
-        rt::dcheck!(Self::is_quiet_nan(&raw const quiet_nan));
+        rt::dcheck!(quiet_nan.is_quiet_nan());
         quiet_nan
     }
 
@@ -96,8 +94,8 @@ impl Float32 {
     /// signalling NaN is implicitly silenced when passed here).
     #[inline]
     pub unsafe fn from_non_signalling_float(value: f32) -> Self {
-        let result = Self::from_bits(bit_cast::<u32, _>(&raw const value));
-        rt::dcheck!(!Self::is_nan(&raw const result) || Self::is_quiet_nan(&raw const result));
+        let result = Self::from_bits(bit_cast::<u32, _>(value.p()));
+        rt::dcheck!(!result.is_nan() || result.is_quiet_nan());
         result
     }
 
@@ -115,18 +113,17 @@ impl Float32 {
 }
 
 rt::forward!(Float32 as New: new() -> Self = Self::new);
-rt::forward!(Float32 as Eq<Float32>: eq(this: Self, other: Self) -> bool = Self::eq);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut FormatSink as AbslStringify<Float32>: absl_stringify(sink: Self, f: Float32) = absl_stringify);
+rt::forward!(Ptr<FormatSink> as AbslStringifyWithValue<Float32>: absl_stringify(sink: Self, f: Float32) = absl_stringify);
 
 #[inline]
-pub unsafe fn print_float32(os: *mut ostream, float32: *const Float32) -> *mut ostream {
+pub unsafe fn print_float32(os: Ptr<ostream>, float32: Ptr<Float32>) -> Ptr<ostream> {
     print_str(
         print_as_hex(
-            print_str(ostream::shl_f32(os, Float32::get_scalar(float32)), c" (".as_ptr()),
-            &AsHex::new((*float32).get_bits() as usize, 8, true),
+            print_str(os.shl_f32(float32.get_scalar()), c" (".p()),
+            Ptr::to(&mut AsHex::new(float32.get_bits() as usize, 8, true)),
         ),
-        c")".as_ptr(),
+        c")".p(),
     )
 }
 
@@ -151,7 +148,7 @@ impl Float64 {
         // NaN may be changed by a base::bit_cast, e.g. for signalling NaNs on
         // ia32.
         rt::dcheck!(!isnan_f64(value));
-        Self { bit_pattern: bit_cast(&raw const value) }
+        Self { bit_pattern: bit_cast(value.p()) }
     }
 
     #[inline]
@@ -170,7 +167,7 @@ impl Float64 {
     pub unsafe fn get_bits(self) -> usize { self.bit_pattern }
 
     #[inline]
-    pub unsafe fn get_scalar(this: *const Self) -> f64 { bit_cast(&raw const (*this).bit_pattern) }
+    pub unsafe fn get_scalar(&self) -> f64 { bit_cast(self.bit_pattern.p()) }
 
     #[inline]
     pub unsafe fn is_hole_nan(self) -> bool { self.bit_pattern == HOLE_NAN_INT64 }
@@ -182,27 +179,25 @@ impl Float64 {
     pub unsafe fn is_undefined_or_hole_nan(self) -> bool { self.is_undefined_nan() || self.is_hole_nan() }
 
     #[inline]
-    pub unsafe fn is_nan(this: *const Self) -> bool {
+    pub unsafe fn is_nan(&self) -> bool {
         // Even though {get_scalar()} might set the quiet NaN bit, it's ok here,
         // because this does not change the is_nan property.
-        let nan = isnan_f64(Self::get_scalar(this));
+        let nan = isnan_f64(self.get_scalar());
         // DCHECK_EQ(nan, exponent() == 0x7ff && mantissa() != 0);
         nan
     }
 
     #[inline]
-    pub unsafe fn is_quiet_nan(this: *const Self) -> bool {
-        Self::is_nan(this) && ((*this).bit_pattern & (1 << 51)) != 0
-    }
+    pub unsafe fn is_quiet_nan(&self) -> bool { self.is_nan() && (self.bit_pattern & (1 << 51)) != 0 }
 
     #[inline]
-    pub unsafe fn is_signalling_nan(this: *const Self) -> bool { Self::is_nan(this) && !Self::is_quiet_nan(this) }
+    pub unsafe fn is_signalling_nan(&self) -> bool { self.is_nan() && !self.is_quiet_nan() }
 
     #[inline]
     pub unsafe fn to_quiet_nan(self) -> Self {
-        rt::dcheck!(Self::is_nan(&raw const self));
+        rt::dcheck!(self.is_nan());
         let quiet_nan = Self::with_bit_pattern(self.bit_pattern | (1 << 51));
-        rt::dcheck!(Self::is_quiet_nan(&raw const quiet_nan));
+        rt::dcheck!(quiet_nan.is_quiet_nan());
         quiet_nan
     }
 
@@ -214,7 +209,7 @@ impl Float64 {
     #[inline]
     pub unsafe fn from_maybe_nan(value: f64) -> Self {
         let ret_ = Self::with_bit_pattern(double_to_uint64(value));
-        rt::dcheck!(isnan_f64(value) == Self::is_nan(&raw const ret_));
+        rt::dcheck!(isnan_f64(value) == ret_.is_nan());
         ret_
     }
 
@@ -229,18 +224,16 @@ impl Float64 {
 }
 
 rt::forward!(Float64 as New: new() -> Self = Self::new);
-rt::forward!(Float64 as Eq<Float64>: eq(this: Self, other: Self) -> bool = Self::eq);
-rt::forward!(Float64 as HashValue_2: hash_value(this: Self) -> usize = Self::hash_value);
 
 #[inline]
-pub unsafe fn print_float64(os: *mut ostream, float64: *const Float64) -> *mut ostream {
+pub unsafe fn print_float64(os: Ptr<ostream>, float64: Ptr<Float64>) -> Ptr<ostream> {
     print_str(
         print_as_hex(
-            print_str(ostream::shl_f64(os, Float64::get_scalar(float64)), c" (".as_ptr()),
-            &AsHex::new((*float64).get_bits(), 16, true),
+            print_str(os.shl_f64(float64.get_scalar()), c" (".p()),
+            Ptr::to(&mut AsHex::new(float64.get_bits(), 16, true)),
         ),
-        c")".as_ptr(),
+        c")".p(),
     )
 }
 
-rt::forward!(*mut ostream as OpShl<*const Float64>: op_shl(os: Self, float64: *const Float64) -> Self = print_float64);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<Float64>>: op_shl(os: Self, float64: Ptr<Float64>) -> Self = print_float64);

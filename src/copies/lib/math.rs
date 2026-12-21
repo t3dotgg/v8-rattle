@@ -10,6 +10,9 @@
 
 use crate::imports;
 use crate::lib::math;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[inline]
 pub unsafe fn abs(__x: isize) -> isize { __x.wrapping_abs() }

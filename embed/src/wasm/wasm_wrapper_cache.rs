@@ -6,10 +6,11 @@
 // What libv8.so has in another form than src/wasm/wasm_wrapper_cache.rs, or alone.
 
 use super::*;
+use crate::lib::atomic::__cxx_atomic_base_impl;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmWrapperHandle {
     pub code_pointer: WasmCodePointer,
-    pub code: AtomicPtr<*mut WasmCode, __cxx_atomic_base_impl<*mut WasmCode>>,
+    pub code: AtomicPtr<Ptr<WasmCode>, __cxx_atomic_base_impl<Ptr<WasmCode>>>,
 }

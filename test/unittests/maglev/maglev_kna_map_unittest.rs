@@ -9,7 +9,7 @@ use std::ptr;
 use crate::include::v8_maybe::New;
 use crate::lib::algorithm::shuffle;
 use crate::lib::functional::equal_to;
-use crate::lib::map::{MapI32I32Allocator, MapIteratorI32I32, eq, erase_if, ne};
+use crate::lib::map::{MapI32I32Allocator, eq, erase_if, ne};
 use crate::lib::memory::{
     UniquePtrKnaMapTestCopyOnWriteAndPoolFreelistReuseTest,
     UniquePtrKnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTest,
@@ -20,41 +20,32 @@ use crate::lib::memory::{
 };
 use crate::lib::random::{Mt19937, uniform_int_distribution};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::lib::tree::TreeNodeI32I32ValueType;
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
 use crate::src::base::small_vector::SmallVector;
-use crate::src::maglev::maglev_kna_map;
+use crate::src::copies::maglev::maglev_kna_map;
 use crate::src::maglev::maglev_kna_map::{
-    CallI32, CallWithLeaf, CallWithLeaf_3, CallWithLeaf_4, CallWithValue, CallWithValueAndLhs, DefaultMergeFunc, Eq,
-    EraseClosure, InternalNode, IsSharedWith, KnaMapConstIterator, KnaMapConstIteratorI32KnaMap,
-    KnaMapConstIteratorI32_4, KnaMapDestructivelyMergeWithClosure, KnaMapDestructivelyMergeWithClosure_3,
-    KnaMapEraseIfClosure, KnaMapI32, KnaMapPool, KnaMapPoolI32KnaMap, KnaMapPoolI32_4,
-    KnaMapPoolMockAvailableExpression, KnaMapPoolMockNodeInfo, KnaMap_2, LeafNode_2, NeverKeepLhsOnly, TreeNodeBase,
+    DefaultMergeFunc, InternalNode, KnaMapConstIterator, KnaMapConstIteratorI32KnaMap, KnaMapI32, KnaMapIteratorI32,
+    KnaMapPool, KnaMapPoolI32KnaMap, KnaMapPoolI32_4, KnaMapPoolMockAvailableExpression, KnaMapPoolMockNodeInfo,
+    KnaMap_2, LeafNodeI32, LeafNode_2, NeverKeepLhsOnly, TreeNodeBase,
 };
-use crate::src::zone::zone::Zone;
 use crate::test_::unittests::copies::src::maglev::maglev_kna_map::{MAX_CHILDREN, MIN_KEYS};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    cmp_helper_ge_usize_usize, cmp_helper_gt_usize_u32,
-};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_kna_map_test;
 use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_const_iterator,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_const_iterator, expect_eq,
+    expect_eq_2, expect_false, expect_ge_3, expect_gt, expect_true, expect_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -70,12 +61,12 @@ impl MockNodeInfo {
     pub unsafe fn new() -> Self { Self { type_: 0, no_info: false, unstable_map: false, stale_map: false } }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).type_ = (*other).type_;
-        (*this).no_info = (*other).no_info;
-        (*this).unstable_map = (*other).unstable_map;
-        (*this).stale_map = (*other).stale_map;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().type_ = other.type_;
+        self.m().no_info = other.no_info;
+        self.m().unstable_map = other.unstable_map;
+        self.m().stale_map = other.stale_map;
+        self.p()
     }
 }
 
@@ -100,8 +91,6 @@ impl MockNodeInfo {
     }
 }
 
-rt::forward!(MockNodeInfo as Eq: eq(this: Self, other: Self) -> bool = Self::eq);
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MockAvailableExpression {
@@ -123,119 +112,83 @@ impl MockAvailableExpression {
     }
 }
 
-rt::forward!(MockAvailableExpression as Eq: eq(this: Self, other: Self) -> bool = Self::eq);
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KnaMapTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(KnaMapTest, base: TestWithZone);
+
 impl KnaMapTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(KNA_MAP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(KNA_MAP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 
     #[inline]
     pub unsafe fn to_std_map<const N: usize, const M: usize>(
-        ret: *mut MapI32I32Allocator,
-        map: *const KnaMap_2<i32, i32, N, M>,
+        ret: Ptr<MapI32I32Allocator>,
+        map: Ptr<KnaMap_2<i32, i32, N, M>>,
     ) {
-        MapI32I32Allocator::construct(ret);
+        ret.construct();
         let _res = rt::guard(ret);
-        let mut begin = KnaMap_2::begin(map);
-        let end = KnaMap_2::end(map);
-        while KnaMapConstIterator::ne(&raw const begin, &raw const end) {
-            let parts = KnaMapConstIterator::deref(&raw const begin);
-            let k = &raw const (*parts).first;
-            let v = &raw const (*parts).second;
-            MapI32I32Allocator::emplace::<*const i32, *const i32, _, _, TreeNodeI32I32ValueType, (), (), (), ()>(
-                ret, k, v,
-            );
-            KnaMapConstIterator::<i32, i32, N, LeafNode_2<i32, i32, N>, M>::inc(&raw mut begin);
+        let begin = map.begin();
+        let end = map.end();
+        while begin.ne(end.p()) {
+            let parts = begin.deref();
+            let k = parts.first.p();
+            let v = parts.second.p();
+            ret.emplace::<Ptr<i32>, Ptr<i32>, _, TreeNodeI32I32ValueType, ()>(k, v);
+            begin.inc();
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"res.size()".as_ptr(),
-                c"map.size()".as_ptr(),
-                &MapI32I32Allocator::size(ret),
-                &KnaMap_2::size(map),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        59,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"res.empty()".as_ptr(),
-                c"map.empty()".as_ptr(),
-                &MapI32I32Allocator::empty(ret),
-                &KnaMap_2::empty(map),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        60,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut ret.size()),
+            Ptr::to(&mut map.size()),
+            usize,
+            usize,
+            c"res.size()",
+            c"map.size()",
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            59
+        );
+        expect_eq!(
+            Ptr::to(&mut ret.empty()),
+            Ptr::to(&mut map.empty()),
+            bool,
+            bool,
+            c"res.empty()",
+            c"map.empty()",
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            60
+        );
         core::mem::forget(_res);
     }
 
     #[inline]
-    pub unsafe fn same_root<T: Copy>(a: *const T, b: *const T) -> bool
-    where
-        T: IsSharedWith,
-    {
-        <T as IsSharedWith>::is_shared_with(a, b)
+    pub unsafe fn same_root<Key: Copy, Value: Copy>(
+        a: Ptr<KnaMap_2<Key, Value, 4, 5>>,
+        b: Ptr<KnaMap_2<Key, Value, 4, 5>>,
+    ) -> bool {
+        a.is_shared_with(b)
     }
 
     #[inline]
     pub unsafe fn tree_depth<const MAX_KEYS: usize, const N: usize>(
-        map: *const KnaMap_2<i32, i32, MAX_KEYS, N>,
+        map: Ptr<KnaMap_2<i32, i32, MAX_KEYS, N>>,
     ) -> usize {
         let mut depth: usize = 0;
-        let mut curr = (*map).root as *const TreeNodeBase<i32, i32, MAX_KEYS>;
+        let mut curr = map.root;
         while !curr.is_null() {
             depth = depth.wrapping_add(1);
-            if (*curr).is_leaf {
+            if curr.is_leaf {
                 break;
             }
-            curr = (*(curr as *const InternalNode<i32, i32, MAX_KEYS, N>)).children[0];
+            curr = curr.cast::<InternalNode<i32, i32, MAX_KEYS, N>>().children[0];
         }
         depth
     }
@@ -250,547 +203,203 @@ impl KnaMapTest {
         const N2_2: usize,
         const N2_3: usize,
     >(
-        this: *mut Self,
+        &self,
         expected_min_depth: usize,
     ) where
-        SmallVector<*mut TreeNodeBase<i32, i32, N>, 64>: rt::Destroy,
-        SmallVector<*mut LeafNode_2<i32, i32, N>, 64>: rt::Destroy,
-        KnaMapEraseIfClosure<i32, i32, N, EraseClosure<i32, i32, N>>: CallWithLeaf<N> + CallWithLeaf<N>,
+        SmallVector<Ptr<TreeNodeBase<i32, i32, N>>, 64>: rt::Destroy,
+        SmallVector<Ptr<LeafNode_2<i32, i32, N>>, 64>: rt::Destroy,
     {
-        let mut pool =
-            KnaMapPool::<i32, i32, N, LeafNode_2<i32, i32, N>, M>::new(TestWithZone::zone(this as *mut TestWithZone));
-        rt::scoped!(KnaMap_2<i32, i32, N, M>, map = KnaMap_2::new(&raw mut pool));
+        let mut pool = KnaMapPool::<i32, i32, N, LeafNode_2<i32, i32, N>, M>::new(self.zone());
+        rt::scoped!(KnaMap_2<i32, i32, N, M>, map = KnaMap_2::new(pool.p()));
         rt::object!(ref_ = MapI32I32Allocator::construct());
         rt::scoped!(vector<i32, allocator<i32>>, keys = vector::<i32, allocator<i32>>::with_n(300));
         for i in 0..300i32 {
-            *vector::index_mut(&raw mut keys, i as usize) = i * 3;
+            *keys.index_mut(i as usize).m() = i * 3;
         }
         rt::local!(rng = Mt19937::construct(42));
-        shuffle::<_, _, usize>(vector::begin_mut(&raw mut keys), vector::end_mut(&raw mut keys), rng);
-        for mut k in rt::values(vector::begin_mut(&raw mut keys).__i, vector::end_mut(&raw mut keys).__i) {
-            let pair { first: it, second: inserted } = KnaMap_2::try_emplace::<i32, *mut i32, K, L, N2, N2_2>(
-                &raw mut map,
-                &raw const k,
-                &mut k.wrapping_add(100),
+        shuffle::<_, _, usize>(keys.begin_mut(), keys.end_mut(), rng);
+        for mut k in rt::values(keys.begin_mut().__i, keys.end_mut().__i) {
+            let pair { first: it, second: inserted } =
+                map.try_emplace::<i32, K, L, N2, N2_2>(k.p(), Ptr::to(&mut k.wrapping_add(100)));
+            expect_true!(inserted, c"../../test/unittests/maglev/maglev-kna-map-unittest.cc", c"inserted", 118);
+            expect_eq!(
+                it.first.p(),
+                k.p(),
+                i32,
+                i32,
+                c"it->first",
+                c"k",
+                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                119
             );
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(inserted),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t_2, Message);
-                        rt::temp!(t_3, string);
-                        rt::temp!(t_4, AssertHelper);
-                        Message::construct(t_2.p());
-                        let a = t_2.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_4.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                            118,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_3.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"inserted".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_3.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_4.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"it->first".as_ptr(),
-                    c"k".as_ptr(),
-                    &raw const (*it.arrow()).first,
-                    &raw const k,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t_2, Message);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t_2.p());
-                        let a = t_2.live() as *const Message;
-                        AssertHelper::construct(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                            119,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"it->second".as_ptr(),
-                    c"k + 100".as_ptr(),
-                    &raw const (*it.arrow()).second,
-                    &k.wrapping_add(100),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t_2, Message);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t_2.p());
-                        let a = t_2.live() as *const Message;
-                        AssertHelper::construct(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                            120,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            MapI32I32Allocator::emplace_ref::<i32, i32, TreeNodeI32I32ValueType>(
-                ref_,
-                &raw mut k,
-                &mut k.wrapping_add(100),
+            expect_eq!(
+                it.second.p(),
+                Ptr::to(&mut k.wrapping_add(100)),
+                i32,
+                i32,
+                c"it->second",
+                c"k + 100",
+                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                120
             );
+            ref_.emplace::<Ptr<i32>, i32, _, TreeNodeI32I32ValueType, ()>(k.p(), Ptr::to(&mut k.wrapping_add(100)));
             // Duplicate try_emplace does not overwrite.
             let pair { first: dup_it, second: dup_inserted } =
-                KnaMap_2::try_emplace::<i32, *mut i32, K, L, N2, N2_2>(&raw mut map, &raw const k, &mut -1);
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(dup_inserted),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t_3, Message);
-                        rt::temp!(t_4, string);
-                        rt::temp!(t_5, AssertHelper);
-                        Message::construct(t_3.p());
-                        let a = t_3.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_5.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                            125,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_4.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"dup_inserted".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_4.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_5.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"dup_it->second".as_ptr(),
-                    c"k + 100".as_ptr(),
-                    &raw const (*dup_it.arrow()).second,
-                    &k.wrapping_add(100),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t_3, Message);
-                        rt::temp!(t_4, AssertHelper);
-                        Message::construct(t_3.p());
-                        let a = t_3.live() as *const Message;
-                        AssertHelper::construct(
-                            t_4.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                            126,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_4.live(), a);
-                    }
-                }
-            }
+                map.try_emplace::<i32, K, L, N2, N2_2>(k.p(), Ptr::to(&mut -1));
+            expect_false!(
+                dup_inserted,
+                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                c"dup_inserted",
+                125
+            );
+            expect_eq_2!(
+                dup_it.second.p(),
+                Ptr::to(&mut k.wrapping_add(100)),
+                i32,
+                i32,
+                c"dup_it->second",
+                c"k + 100",
+                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                126
+            );
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 rt::temp!(t, MapI32I32Allocator);
-                EqHelper::compare::<MapI32I32Allocator, _>(
-                    &raw mut gtest_ar,
-                    c"ToStdMap(map)".as_ptr(),
-                    c"ref".as_ptr(),
-                    {
-                        Self::to_std_map(t.p(), &raw const map);
-                        t.live()
-                    },
+                Self::to_std_map(t.p(), map.p());
+                EqHelper::compare::<MapI32I32Allocator, _, ()>(
+                    gtest_ar.p(),
+                    c"ToStdMap(map)".p(),
+                    c"ref".p(),
+                    t.live(),
                     ref_,
                 );
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
+                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(),
                         129,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ge_usize_usize(
-                &raw mut gtest_ar,
-                c"TreeDepth(map)".as_ptr(),
-                c"expected_min_depth".as_ptr(),
-                &Self::tree_depth(&raw const map),
-                &raw const expected_min_depth,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        131,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_ge_3!(
+            Ptr::to(&mut Self::tree_depth(map.p())),
+            expected_min_depth.p(),
+            c"TreeDepth(map)",
+            c"expected_min_depth",
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            131
+        );
         for i in 0..300i32 {
             let mut k = i * 3;
+            expect_true!(
+                map.contains(k.p()),
+                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                c"map.contains(k)",
+                138
+            );
+            expect_false!(
+                map.contains(Ptr::to(&mut k.wrapping_add(1))),
+                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                c"map.contains(k + 1)",
+                139
+            );
+            let it = map.find(k.p());
             {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(KnaMap_2::contains(
-                            &raw const map,
-                            &raw const k
-                        )),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ne_const_iterator::<i32, N, LeafNode_2<i32, i32, N>, M>(c"it".p(), c"map.end()".p(), it.p(), Ptr::to(&mut map.end())));
+                if !gtest_ar.to_bool() {
                     {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                            138,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"map.contains(k)".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
+                        rt::object!(t = Message::construct());
+                        rt::object!(
+                            t_2 = AssertHelper::construct(
+                                TestPartResultType::FatalFailure,
+                                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(),
+                                141,
+                                gtest_ar.failure_message()
+                            )
                         );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(KnaMap_2::contains(
-                            &raw const map,
-                            &k.wrapping_add(1)
-                        )),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                            139,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"map.contains(k + 1)".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            let it = KnaMap_2::find(&raw const map, &raw const k);
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_const_iterator(
-                    &raw mut gtest_ar,
-                    c"it".as_ptr(),
-                    c"map.end()".as_ptr(),
-                    &raw const it,
-                    &KnaMap_2::end(&raw const map),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::FatalFailure,
-                            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                            141,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
+                        t_2.assign(t);
                     }
                     return;
                 }
             }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"it->second".as_ptr(),
-                    c"k + 100".as_ptr(),
-                    &raw const (*KnaMapConstIterator::arrow(&raw const it)).second,
-                    &k.wrapping_add(100),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                            142,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq_2!(
+                it.arrow().second.p(),
+                Ptr::to(&mut k.wrapping_add(100)),
+                i32,
+                i32,
+                c"it->second",
+                c"k + 100",
+                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                142
+            );
         }
         // Erase all keys in another random order, exercising both in-place leaf
         // erase and full-tree rebuild/coalesce erase paths.
-        shuffle::<_, _, usize>(vector::begin_mut(&raw mut keys), vector::end_mut(&raw mut keys), rng);
+        shuffle::<_, _, usize>(keys.begin_mut(), keys.end_mut(), rng);
         let mut i: usize = 0;
-        while i < vector::size(&raw const keys) {
-            let mut k = *vector::index_mut(&raw mut keys, i);
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, u32>(
-                    &raw mut gtest_ar,
-                    c"map.erase(k + 1)".as_ptr(),
-                    c"0u".as_ptr(),
-                    &KnaMap_2::<i32, i32, N, M>::erase::<L, N2_3>(&raw mut map, &k.wrapping_add(1)),
-                    &0,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                            150,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, u32>(
-                    &raw mut gtest_ar,
-                    c"map.erase(k)".as_ptr(),
-                    c"1u".as_ptr(),
-                    &KnaMap_2::<i32, i32, N, M>::erase::<L, N2_3>(&raw mut map, &raw const k),
-                    &1,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                            151,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            MapI32I32Allocator::erase_value::<TreeNodeI32I32ValueType, allocator<TreeNodeI32I32ValueType>>(
-                ref_,
-                &raw const k,
+        while i < keys.size() {
+            let mut k = *keys.index_mut(i);
+            expect_eq!(
+                Ptr::to(&mut map.erase::<L, N2_3>(Ptr::to(&mut k.wrapping_add(1)))),
+                Ptr::to(&mut 0),
+                usize,
+                u32,
+                c"map.erase(k + 1)",
+                c"0u",
+                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                150
             );
-            if i % 15 == 0 || MapI32I32Allocator::empty(ref_) {
+            expect_eq!(
+                Ptr::to(&mut map.erase::<L, N2_3>(k.p())),
+                Ptr::to(&mut 1),
+                usize,
+                u32,
+                c"map.erase(k)",
+                c"1u",
+                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                151
+            );
+            ref_.erase_value::<TreeNodeI32I32ValueType, allocator<TreeNodeI32I32ValueType>>(k.p());
+            if i % 15 == 0 || ref_.empty() {
+                let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    {
-                        rt::temp!(t, MapI32I32Allocator);
-                        EqHelper::compare::<MapI32I32Allocator, _>(
-                            &raw mut gtest_ar,
-                            c"ToStdMap(map)".as_ptr(),
-                            c"ref".as_ptr(),
-                            {
-                                Self::to_std_map(t.p(), &raw const map);
-                                t.live()
-                            },
-                            ref_,
-                        );
-                    }
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                                154,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
+                    rt::temp!(t, MapI32I32Allocator);
+                    Self::to_std_map(t.p(), map.p());
+                    EqHelper::compare::<MapI32I32Allocator, _, ()>(
+                        gtest_ar.p(),
+                        c"ToStdMap(map)".p(),
+                        c"ref".p(),
+                        t.live(),
+                        ref_,
+                    );
+                }
+                let _gtest_ar = rt::guard(gtest_ar.p());
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
+                            TestPartResultType::NonFatalFailure,
+                            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(),
+                            154,
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
             i += 1;
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(KnaMap_2::empty(&raw const map)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                        157,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"map.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_7(
-                &raw mut gtest_ar,
-                c"map.begin()".as_ptr(),
-                c"map.end()".as_ptr(),
-                &KnaMap_2::begin(&raw const map),
-                &KnaMap_2::end(&raw const map),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        158,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_true!(map.empty(), c"../../test/unittests/maglev/maglev-kna-map-unittest.cc", c"map.empty()", 157);
+        expect_eq_2!(Ptr::to(&mut map.begin()), Ptr::to(&mut map.end()), KnaMapConstIterator<i32, i32, N, LeafNode_2<i32, i32, N>, M>, KnaMapConstIterator<i32, i32, N, LeafNode_2<i32, i32, N>, M>, c"map.begin()", c"map.end()", c"../../test/unittests/maglev/maglev-kna-map-unittest.cc", 158);
     }
 
     #[inline]
@@ -803,477 +412,289 @@ impl KnaMapTest {
         const N2_2: usize,
         const N2_3: usize,
     >(
-        this: *mut Self,
+        &self,
     ) where
-        SmallVector<*mut TreeNodeBase<i32, i32, N>, 64>: rt::Destroy,
-        SmallVector<*mut LeafNode_2<i32, i32, N>, 64>: rt::Destroy,
-        KnaMapEraseIfClosure<i32, i32, N, EraseClosure<i32, i32, N>>: CallWithLeaf<N> + CallWithLeaf<N>,
-        KnaMapEraseIfClosure<
-            i32,
-            i32,
-            N,
-            KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_4<KnaMap_2<i32, i32, N, M>>,
-        >: CallWithLeaf<N> + CallWithLeaf<N>,
-        KnaMapDestructivelyMergeWithClosure<
-            i32,
-            i32,
-            N,
-            KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_3<KnaMap_2<i32, i32, N, M>>,
-            NeverKeepLhsOnly,
-            LeafNode_2<i32, i32, N>,
-            KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_3<KnaMap_2<i32, i32, N, M>>,
-            NeverKeepLhsOnly,
-            M,
-        >: CallWithLeaf_3<i32, N> + CallWithLeaf_3<i32, N>,
-        KnaMapEraseIfClosure<
-            i32,
-            i32,
-            N,
-            KnaMapDestructivelyMergeWithClosure_3<
-                i32,
-                i32,
-                N,
-                KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_2<KnaMap_2<i32, i32, N, M>>,
-                KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure<KnaMap_2<i32, i32, N, M>>,
-            >,
-        >: CallWithLeaf<N> + CallWithLeaf<N>,
-        KnaMapDestructivelyMergeWithClosure<
-            i32,
-            i32,
-            N,
-            KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_2<KnaMap_2<i32, i32, N, M>>,
-            KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure<KnaMap_2<i32, i32, N, M>>,
-            LeafNode_2<i32, i32, N>,
-            KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_2<KnaMap_2<i32, i32, N, M>>,
-            KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure<KnaMap_2<i32, i32, N, M>>,
-            M,
-        >: CallWithLeaf_4<N> + CallWithLeaf_4<N>,
+        SmallVector<Ptr<TreeNodeBase<i32, i32, N>>, 64>: rt::Destroy,
+        SmallVector<Ptr<LeafNode_2<i32, i32, N>>, 64>: rt::Destroy,
     {
-        let mut pool =
-            KnaMapPool::<i32, i32, N, LeafNode_2<i32, i32, N>, M>::new(TestWithZone::zone(this as *mut TestWithZone));
-        rt::scoped!(KnaMap_2<i32, i32, N, M>, map = KnaMap_2::new(&raw mut pool));
+        let mut pool = KnaMapPool::<i32, i32, N, LeafNode_2<i32, i32, N>, M>::new(self.zone());
+        rt::scoped!(KnaMap_2<i32, i32, N, M>, map = KnaMap_2::new(pool.p()));
         rt::object!(ref_ = MapI32I32Allocator::construct());
-        rt::scoped!(KnaMap_2<i32, i32, N, M>, snapshot = KnaMap_2::new(&raw mut pool));
+        rt::scoped!(KnaMap_2<i32, i32, N, M>, snapshot = KnaMap_2::new(pool.p()));
         rt::object!(snapshot_ref = MapI32I32Allocator::construct());
         rt::local!(rng = Mt19937::construct(1337));
-        let mut key_dist = uniform_int_distribution::<i32>::with_value(0, 120);
-        let mut val_dist = uniform_int_distribution::<i32>::with_value(-500, 500);
-        let mut op_dist = uniform_int_distribution::<i32>::with_value(0, 9);
+        let key_dist = uniform_int_distribution::<i32>::with_value(0, 120);
+        let val_dist = uniform_int_distribution::<i32>::with_value(-500, 500);
+        let op_dist = uniform_int_distribution::<i32>::with_value(0, 9);
         let mut step: i32 = 0;
         while step < 1200 {
-            let op = uniform_int_distribution::<i32>::call(&raw mut op_dist, rng);
-            match op {
-                0 | 1 => {
-                    let k = uniform_int_distribution::<i32>::call(&raw mut key_dist, rng);
-                    let mut v = uniform_int_distribution::<i32>::call(&raw mut val_dist, rng);
-                    let pair { first: it1, second: ins1 } =
-                        KnaMap_2::try_emplace::<*mut i32, _, K, L, N2, N2_2>(&raw mut map, &raw const k, &raw mut v);
-                    let pair { first: it2, second: ins2 } =
-                        MapI32I32Allocator::try_emplace_copy_i32(ref_, &raw const k, &raw mut v);
-                    {
-                        let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare(
-                            &raw mut gtest_ar,
-                            c"ins1".as_ptr(),
-                            c"ins2".as_ptr(),
-                            &raw const ins1,
-                            &raw const ins2,
+            {
+                let op = op_dist.call(rng);
+                match op {
+                    0 | 1 => {
+                        let k = key_dist.call(rng);
+                        let mut v = val_dist.call(rng);
+                        let pair { first: it1, second: ins1 } =
+                            map.try_emplace::<Ptr<i32>, K, L, N2, N2_2>(k.p(), v.p());
+                        let pair { first: it2, second: ins2 } = ref_.try_emplace_copy_i32(k.p(), v.p());
+                        expect_eq!(
+                            ins1.p(),
+                            ins2.p(),
+                            bool,
+                            bool,
+                            c"ins1",
+                            c"ins2",
+                            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                            184
                         );
-                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                        if !AssertionResult::to_bool(&raw const gtest_ar) {
-                            {
-                                rt::temp!(t_3, Message);
-                                rt::temp!(t_4, AssertHelper);
-                                Message::construct(t_3.p());
-                                let a_2 = t_3.live() as *const Message;
-                                AssertHelper::construct(
-                                    t_4.p(),
+                        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<i32, i32, ()>(c"it1->second".p(), c"it2->second".p(), it1.second.p(), it2.second.p()));
+                        if !gtest_ar.to_bool() {
+                            rt::object!(t_3 = Message::construct());
+                            rt::object!(
+                                t_4 = AssertHelper::construct(
                                     TestPartResultType::NonFatalFailure,
-                                    c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                                    184,
-                                    AssertionResult::failure_message(&raw const gtest_ar),
-                                );
-                                AssertHelper::assign(t_4.live(), a_2);
-                            }
-                        }
-                    }
-                    {
-                        let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare(
-                            &raw mut gtest_ar,
-                            c"it1->second".as_ptr(),
-                            c"it2->second".as_ptr(),
-                            &raw const (*it1.arrow()).second,
-                            &raw const (*MapIteratorI32I32::arrow(&raw const it2)).second,
-                        );
-                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                        if !AssertionResult::to_bool(&raw const gtest_ar) {
-                            {
-                                rt::temp!(t_3, Message);
-                                rt::temp!(t_4, AssertHelper);
-                                Message::construct(t_3.p());
-                                let a_2 = t_3.live() as *const Message;
-                                AssertHelper::construct(
-                                    t_4.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
+                                    c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(),
                                     185,
-                                    AssertionResult::failure_message(&raw const gtest_ar),
-                                );
-                                AssertHelper::assign(t_4.live(), a_2);
-                            }
+                                    gtest_ar.failure_message()
+                                )
+                            );
+                            t_4.assign(t_3);
                         }
                     }
-                }
-                2 => {
-                    let k = uniform_int_distribution::<i32>::call(&raw mut key_dist, rng);
-                    let mut v = uniform_int_distribution::<i32>::call(&raw mut val_dist, rng);
-                    *KnaMap_2::index::<K, L, N2, N2_2>(&raw mut map, &raw const k) = v;
-                    *MapI32I32Allocator::index_copy_2(ref_, &raw const k) = v;
-                }
-                3 => {
-                    let k = uniform_int_distribution::<i32>::call(&raw mut key_dist, rng);
-                    {
-                        let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare(
-                            &raw mut gtest_ar,
-                            c"map.erase(k)".as_ptr(),
-                            c"ref.erase(k)".as_ptr(),
-                            &KnaMap_2::<i32, i32, N, M>::erase::<L, N2_3>(&raw mut map, &raw const k),
-                            &MapI32I32Allocator::erase_value::<
-                                TreeNodeI32I32ValueType,
-                                allocator<TreeNodeI32I32ValueType>,
-                            >(ref_, &raw const k),
-                        );
-                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                        if !AssertionResult::to_bool(&raw const gtest_ar) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, AssertHelper);
-                                Message::construct(t.p());
-                                let a_2 = t.live() as *const Message;
-                                AssertHelper::construct(
-                                    t_2.p(),
+                    2 => {
+                        let k = key_dist.call(rng);
+                        let mut v = val_dist.call(rng);
+                        *map.index::<K, L, N2, N2_2>(k.p()).m() = v;
+                        *ref_.index_copy_2(k.p()).m() = v;
+                    }
+                    3 => {
+                        let k = key_dist.call(rng);
+                        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"map.erase(k)".p(), c"ref.erase(k)".p(), Ptr::to(&mut map.erase::<L, N2_3>(k.p())), Ptr::to(&mut ref_.erase_value::<TreeNodeI32I32ValueType, allocator<TreeNodeI32I32ValueType>>(k.p()))));
+                        if !gtest_ar.to_bool() {
+                            rt::object!(t = Message::construct());
+                            rt::object!(
+                                t_2 = AssertHelper::construct(
                                     TestPartResultType::NonFatalFailure,
-                                    c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
+                                    c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(),
                                     197,
-                                    AssertionResult::failure_message(&raw const gtest_ar),
-                                );
-                                AssertHelper::assign(t_2.live(), a_2);
-                            }
+                                    gtest_ar.failure_message()
+                                )
+                            );
+                            t_2.assign(t);
                         }
                     }
-                }
-                4 => {
-                    KnaMap_2::assign(&raw mut snapshot, &raw const map);
-                    MapI32I32Allocator::assign::<()>(snapshot_ref, ref_);
-                }
-                5 => {
-                    let mod_ = step % 5 + 2;
-                    let erased_map = KnaMap_2::<i32, i32, N, M>::erase_if::<
-                        KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_4<KnaMap_2<i32, i32, N, M>>,
-                        L,
-                        N2_3,
-                    >(
-                        &raw mut map,
-                        &mut KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_4::<KnaMap_2<i32, i32, N, M>> {
-                            mod_,
-                            _of: PhantomData,
-                        },
-                    );
-                    let erased_ref = erase_if(
-                        ref_,
-                        KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_5::<KnaMap_2<i32, i32, N, M>> {
-                            mod_,
-                            _of: PhantomData,
-                        },
-                    );
-                    {
-                        let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare(
-                            &raw mut gtest_ar,
-                            c"erased_map".as_ptr(),
-                            c"erased_ref".as_ptr(),
-                            &raw const erased_map,
-                            &raw const erased_ref,
-                        );
-                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                        if !AssertionResult::to_bool(&raw const gtest_ar) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, AssertHelper);
-                                Message::construct(t.p());
-                                let a_2 = t.live() as *const Message;
-                                AssertHelper::construct(
-                                    t_2.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                                    217,
-                                    AssertionResult::failure_message(&raw const gtest_ar),
-                                );
-                                AssertHelper::assign(t_2.live(), a_2);
-                            }
-                        }
+                    4 => {
+                        snapshot.assign(map.p());
+                        snapshot_ref.assign::<()>(ref_);
                     }
-                }
-                6 => {
-                    KnaMap_2::mutate_values::<i32>(&raw mut map, |k: i32, v: *mut i32| {
-                        if k % 2 == 0 {
-                            *v ^= 3;
-                        }
-                    });
-                    let mut begin = MapI32I32Allocator::begin_mut_2(ref_);
-                    let end = MapI32I32Allocator::end_mut_3(ref_);
-                    while ne(begin, end) {
-                        let parts = MapIteratorI32I32::deref(&raw const begin);
-                        let k = &raw const (*parts).first;
-                        let mut v = &raw mut (*parts).second;
-                        if *k % 2 == 0 {
-                            *v ^= 3;
-                        }
-                        MapIteratorI32I32::inc(&raw mut begin);
-                    }
-                }
-                7 => {
-                    let remap = |k: i32| k / 2;
-                    let combine = |dst: *mut i32, src: i32| {
-                        *dst = (*dst).wrapping_add(src);
-                    };
-                    KnaMap_2::remap_keys::<K, L, N2, N2_2>(&raw mut map, remap, combine);
-                    rt::object!(new_ref = MapI32I32Allocator::construct());
-                    let mut begin = MapI32I32Allocator::begin_mut_2(ref_);
-                    let end = MapI32I32Allocator::end_mut_3(ref_);
-                    while ne(begin, end) {
-                        let parts = MapIteratorI32I32::deref(&raw const begin) as *const pair<i32, i32>;
-                        let k = &raw const (*parts).first;
-                        let mut v = &raw const (*parts).second;
-                        let pair { first: mut it, second: inserted } =
-                            MapI32I32Allocator::try_emplace(new_ref, &mut remap(*k), v);
-                        if !inserted {
-                            combine(&raw mut (*MapIteratorI32I32::arrow(&raw const it)).second, *v);
-                        }
-                        MapIteratorI32I32::inc(&raw mut begin);
-                    }
-                    MapI32I32Allocator::assign_move(ref_, new_ref);
-                }
-                8 => {
-                    if step % 2 == 0 {
-                        KnaMap_2::<i32, i32, N, M>::destructively_merge_with::<
-                            KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_3<KnaMap_2<i32, i32, N, M>>,
-                            L,
-                            N2_3,
-                        >(
-                            &raw mut map,
-                            &raw const snapshot,
-                            &mut KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_3::<KnaMap_2<i32, i32, N, M>> {
-                                _empty: 0,
+                    5 => {
+                        let mod_ = step % 5 + 2;
+                        let erased_map = map.erase_if::<_, L, N2_3>(Ptr::to(
+                            &mut KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_4::<KnaMap_2<i32, i32, N, M>> {
+                                mod_,
                                 _of: PhantomData,
                             },
-                            &mut NeverKeepLhsOnly { _empty: 0 },
+                        ));
+                        let erased_ref = erase_if(
+                            ref_,
+                            KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_5::<KnaMap_2<i32, i32, N, M>> {
+                                mod_,
+                                _of: PhantomData,
+                            },
                         );
-                        let mut it = MapI32I32Allocator::begin_mut_2(ref_);
-                        while ne(it, MapI32I32Allocator::end_mut_3(ref_)) {
-                            let sit = MapI32I32Allocator::find_mut_i32(
-                                snapshot_ref,
-                                &raw const (*MapIteratorI32I32::arrow(&raw const it)).first,
+                        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<usize, usize, ()>(c"erased_map".p(), c"erased_ref".p(), erased_map.p(), erased_ref.p()));
+                        if !gtest_ar.to_bool() {
+                            rt::object!(t = Message::construct());
+                            rt::object!(
+                                t_2 = AssertHelper::construct(
+                                    TestPartResultType::NonFatalFailure,
+                                    c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(),
+                                    217,
+                                    gtest_ar.failure_message()
+                                )
                             );
-                            if eq(sit, MapI32I32Allocator::end_mut_3(snapshot_ref))
-                                || ((*MapIteratorI32I32::arrow(&raw const it)).second & 1)
-                                    != ((*MapIteratorI32I32::arrow(&raw const sit)).second & 1)
-                            {
-                                it = MapI32I32Allocator::erase_tree_iterator(ref_, it);
-                            } else {
-                                (*MapIteratorI32I32::arrow(&raw const it)).second =
-                                    (*MapIteratorI32I32::arrow(&raw const it))
-                                        .second
-                                        .min((*MapIteratorI32I32::arrow(&raw const sit)).second);
-                                MapIteratorI32I32::inc(&raw mut it);
+                            t_2.assign(t);
+                        }
+                    }
+                    6 => {
+                        map.mutate_values::<i32>(|k: i32, v: Ptr<i32>| {
+                            if k % 2 == 0 {
+                                *v.m() ^= 3;
+                            }
+                        });
+                        let begin = ref_.begin_mut_2();
+                        let end = ref_.end_mut_3();
+                        while ne(begin, end) {
+                            let parts = begin.deref();
+                            let k = parts.first.p();
+                            let mut v = parts.second.p();
+                            if *k % 2 == 0 {
+                                *v.m() ^= 3;
+                            }
+                            begin.inc();
+                        }
+                    }
+                    7 => {
+                        let remap = |k: i32| k / 2;
+                        let combine = |dst: Ptr<i32>, src: i32| {
+                            *dst.m() = (*dst).wrapping_add(src);
+                        };
+                        map.remap_keys::<K, L, N2, N2_2>(remap, combine);
+                        rt::object!(new_ref = MapI32I32Allocator::construct());
+                        let begin = ref_.begin_mut_2();
+                        let end = ref_.end_mut_3();
+                        while ne(begin, end) {
+                            let parts = begin.deref();
+                            let k = parts.first.p();
+                            let mut v = parts.second.p();
+                            let pair { first: mut it, second: inserted } =
+                                new_ref.try_emplace(Ptr::to(&mut remap(*k)), v);
+                            if !inserted {
+                                combine(it.second.p(), *v);
+                            }
+                            begin.inc();
+                        }
+                        ref_.assign_move::<()>(new_ref);
+                    }
+                    8 => {
+                        if step % 2 == 0 {
+                            map.destructively_merge_with::<_, L, N2_3>(
+                                snapshot.p(),
+                                Ptr::to(&mut KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_3::<
+                                    KnaMap_2<i32, i32, N, M>,
+                                > {
+                                    _empty: 0,
+                                    _of: PhantomData,
+                                }),
+                                Ptr::to(&mut NeverKeepLhsOnly { _empty: 0 }),
+                            );
+                            let mut it = ref_.begin_mut_2();
+                            while ne(it, ref_.end_mut_3()) {
+                                let sit = snapshot_ref.find_mut_i32(it.first.p());
+                                if eq(sit, snapshot_ref.end_mut_3()) || (it.second & 1) != (sit.second & 1) {
+                                    it = ref_.erase_tree_iterator_2(it);
+                                } else {
+                                    it.m().second = it.second.min(sit.second);
+                                    it.inc();
+                                }
+                            }
+                        } else {
+                            map.destructively_merge_with_run_randomized_differential_against_std_map_closure::<L, N2_3>(snapshot.p(), Ptr::to(&mut KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure::<KnaMap_2<i32, i32, N, M>> { _empty: 0, _of: PhantomData }), Ptr::to(&mut KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_2::<KnaMap_2<i32, i32, N, M>> { _empty: 0, _of: PhantomData }));
+                            let mut it = ref_.begin_mut_2();
+                            while ne(it, ref_.end_mut_3()) {
+                                let sit = snapshot_ref.find_mut_i32(it.first.p());
+                                if ne(sit, snapshot_ref.end_mut_3()) {
+                                    let p = it.second.p();
+                                    *p.m() = (*p).wrapping_add(sit.second);
+                                    it.inc();
+                                } else if (it.first & 1) == 0 {
+                                    let p = it.second.p();
+                                    *p.m() = (*p).wrapping_sub(1);
+                                    it.inc();
+                                } else {
+                                    it = ref_.erase_tree_iterator_2(it);
+                                }
                             }
                         }
-                    } else {
-                        KnaMap_2::<i32, i32, N, M>::destructively_merge_with_run_randomized_differential_against_std_map_closure::<L, N2_3>(&raw mut map, &raw const snapshot, &mut KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_2::<KnaMap_2<i32, i32, N, M>> { _empty: 0, _of: PhantomData }, &mut KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure::<KnaMap_2<i32, i32, N, M>> { _empty: 0, _of: PhantomData });
-                        let mut it = MapI32I32Allocator::begin_mut_2(ref_);
-                        while ne(it, MapI32I32Allocator::end_mut_3(ref_)) {
-                            let sit = MapI32I32Allocator::find_mut_i32(
-                                snapshot_ref,
-                                &raw const (*MapIteratorI32I32::arrow(&raw const it)).first,
-                            );
-                            if ne(sit, MapI32I32Allocator::end_mut_3(snapshot_ref)) {
-                                let p = &raw mut (*MapIteratorI32I32::arrow(&raw const it)).second;
-                                *p = (*p).wrapping_add((*MapIteratorI32I32::arrow(&raw const sit)).second);
-                                MapIteratorI32I32::inc(&raw mut it);
-                            } else if ((*MapIteratorI32I32::arrow(&raw const it)).first & 1) == 0 {
-                                let p = &raw mut (*MapIteratorI32I32::arrow(&raw const it)).second;
-                                *p = (*p).wrapping_sub(1);
-                                MapIteratorI32I32::inc(&raw mut it);
-                            } else {
-                                it = MapI32I32Allocator::erase_tree_iterator(ref_, it);
+                    }
+                    9 => {
+                        let cmp = |a: i32, b: i32| a <= b;
+                        let is_empty = |a: i32| (a & 7) == 0;
+                        let mut expected = true;
+                        let begin = ref_.begin_mut_2();
+                        let end = ref_.end_mut_3();
+                        'outer: while ne(begin, end) {
+                            'next: {
+                                let parts = begin.deref();
+                                let k = parts.first.p();
+                                let mut v = parts.second.p();
+                                if is_empty(*v) {
+                                    break 'next;
+                                }
+                                let sit = snapshot_ref.find_mut_i32(k);
+                                if eq(sit, snapshot_ref.end_mut_3()) || !cmp(*v, sit.second) {
+                                    expected = false;
+                                    break 'outer;
+                                }
                             }
+                            begin.inc();
                         }
+                        expect_eq!(
+                            Ptr::to(&mut map.includes(snapshot.p(), cmp, is_empty)),
+                            expected.p(),
+                            bool,
+                            bool,
+                            c"map.Includes(snapshot, cmp, is_empty)",
+                            c"expected",
+                            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                            299
+                        );
+                        expect_true_2!(
+                            map.includes_i32(map.p(), Ptr::to(&mut equal_to::<i32> { _empty: 0, _of: PhantomData })),
+                            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                            c"map.Includes(map, std::equal_to<int>{})",
+                            300
+                        );
+                    }
+                    _ => {}
+                }
+                {
+                    let mut gtest_ar = rt::room!(AssertionResult);
+                    {
+                        rt::temp!(t, MapI32I32Allocator);
+                        Self::to_std_map(t.p(), map.p());
+                        EqHelper::compare::<MapI32I32Allocator, _, ()>(
+                            gtest_ar.p(),
+                            c"ToStdMap(map)".p(),
+                            c"ref".p(),
+                            t.live(),
+                            ref_,
+                        );
+                    }
+                    let _gtest_ar = rt::guard(gtest_ar.p());
+                    if !gtest_ar.to_bool() {
+                        {
+                            rt::object!(t = Message::construct());
+                            let a_2 = t.shl_i8_array::<18>(Ptr::new(rt::literal(b"Mismatch at step \0"))).shl(step);
+                            rt::object!(
+                                t_2 = AssertHelper::construct(
+                                    TestPartResultType::FatalFailure,
+                                    c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(),
+                                    305,
+                                    gtest_ar.failure_message()
+                                )
+                            );
+                            t_2.assign(a_2);
+                        }
+                        return;
                     }
                 }
-                9 => {
-                    let cmp = |a: i32, b: i32| a <= b;
-                    let is_empty = |a: i32| (a & 7) == 0;
-                    let mut expected = true;
-                    let mut begin = MapI32I32Allocator::begin_mut_2(ref_);
-                    let end = MapI32I32Allocator::end_mut_3(ref_);
-                    'outer: while ne(begin, end) {
-                        'next: {
-                            let parts = MapIteratorI32I32::deref(&raw const begin) as *const pair<i32, i32>;
-                            let k = &raw const (*parts).first;
-                            let mut v = &raw const (*parts).second;
-                            if is_empty(*v) {
-                                break 'next;
-                            }
-                            let sit = MapI32I32Allocator::find_mut_i32(snapshot_ref, k);
-                            if eq(sit, MapI32I32Allocator::end_mut_3(snapshot_ref))
-                                || !cmp(*v, (*MapIteratorI32I32::arrow(&raw const sit)).second)
-                            {
-                                expected = false;
-                                break 'outer;
-                            }
-                        }
-                        MapIteratorI32I32::inc(&raw mut begin);
-                    }
-                    {
-                        let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare(
-                            &raw mut gtest_ar,
-                            c"map.Includes(snapshot, cmp, is_empty)".as_ptr(),
-                            c"expected".as_ptr(),
-                            &KnaMap_2::includes(&raw const map, &raw const snapshot, cmp, is_empty),
-                            &raw const expected,
-                        );
-                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                        if !AssertionResult::to_bool(&raw const gtest_ar) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, AssertHelper);
-                                Message::construct(t.p());
-                                let a_2 = t.live() as *const Message;
-                                AssertHelper::construct(
-                                    t_2.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                                    299,
-                                    AssertionResult::failure_message(&raw const gtest_ar),
-                                );
-                                AssertHelper::assign(t_2.live(), a_2);
-                            }
-                        }
-                    }
-                    {
-                        rt::scoped!(
-                            AssertionResultExpectation,
-                            gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool_2(KnaMap_2::includes_i32(
-                                    &raw const map,
-                                    &raw const map,
-                                    &equal_to::<i32> { _empty: 0, _of: PhantomData }
-                                )),
-                                expected_result: true
-                            }
-                        );
-                        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, string);
-                                rt::temp!(t_3, AssertHelper);
-                                Message::construct(t.p());
-                                let a_2 = t.live() as *const Message;
-                                AssertHelper::construct_string_view(
-                                    t_3.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                                    300,
-                                    string::to_basic_string_view({
-                                        get_bool_assertion_failure_message(
-                                            t_2.p(),
-                                            &raw const gtest_are_.assertion_result,
-                                            c"map.Includes(map, std::equal_to<int>{})".as_ptr(),
-                                            c"false".as_ptr(),
-                                            c"true".as_ptr(),
-                                        );
-                                        t_2.live()
-                                    }),
-                                );
-                                AssertHelper::assign(t_3.live(), a_2);
-                            }
-                        }
-                    }
-                }
-                _ => {}
-            }
-            {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
                     rt::temp!(t, MapI32I32Allocator);
-                    EqHelper::compare::<MapI32I32Allocator, _>(
-                        &raw mut gtest_ar,
-                        c"ToStdMap(map)".as_ptr(),
-                        c"ref".as_ptr(),
-                        {
-                            Self::to_std_map(t.p(), &raw const map);
-                            t.live()
-                        },
-                        ref_,
-                    );
-                }
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a_2 =
-                            Message::shl(Message::shl_i8_array(t.live(), rt::literal(b"Mismatch at step \0")), step)
-                                as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::FatalFailure,
-                            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                            305,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a_2);
-                    }
-                    return;
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                {
-                    rt::temp!(t, MapI32I32Allocator);
-                    EqHelper::compare::<MapI32I32Allocator, _>(
-                        &raw mut gtest_ar,
-                        c"ToStdMap(snapshot)".as_ptr(),
-                        c"snapshot_ref".as_ptr(),
-                        {
-                            Self::to_std_map(t.p(), &raw const snapshot);
-                            t.live()
-                        },
+                    Self::to_std_map(t.p(), snapshot.p());
+                    EqHelper::compare::<MapI32I32Allocator, _, ()>(
+                        gtest_ar.p(),
+                        c"ToStdMap(snapshot)".p(),
+                        c"snapshot_ref".p(),
+                        t.live(),
                         snapshot_ref,
                     );
                 }
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
+                let _gtest_ar = rt::guard(gtest_ar.p());
+                if !gtest_ar.to_bool() {
                     {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a_2 = Message::shl(
-                            Message::shl_i8_array(t.live(), rt::literal(b"Snapshot mutated at step \0")),
-                            step,
-                        ) as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::FatalFailure,
-                            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                            306,
-                            AssertionResult::failure_message(&raw const gtest_ar),
+                        rt::object!(t = Message::construct());
+                        let a_2 = t.shl_i8_array::<26>(Ptr::new(rt::literal(b"Snapshot mutated at step \0"))).shl(step);
+                        rt::object!(
+                            t_2 = AssertHelper::construct(
+                                TestPartResultType::FatalFailure,
+                                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(),
+                                306,
+                                gtest_ar.failure_message()
+                            )
                         );
-                        AssertHelper::assign(t_2.live(), a_2);
+                        t_2.assign(a_2);
                     }
                     return;
                 }
@@ -1283,23 +704,26 @@ impl KnaMapTest {
     }
 
     #[inline]
-    pub unsafe fn free_leaf_count(pool: *const KnaMapPoolI32_4) -> usize {
+    pub unsafe fn same_root_i32(a: Ptr<KnaMapI32>, b: Ptr<KnaMapI32>) -> bool { a.is_shared_with(b) }
+
+    #[inline]
+    pub unsafe fn free_leaf_count(pool: Ptr<KnaMapPoolI32_4>) -> usize {
         let mut count: usize = 0;
-        let mut p = (*pool).free_leaves;
+        let mut p = pool.free_leaves;
         while !p.is_null() {
             count = count.wrapping_add(1);
-            p = *(*p).next_free();
+            p = *p.next_free();
         }
         count
     }
 
     #[inline]
-    pub unsafe fn free_internal_count(pool: *const KnaMapPoolI32_4) -> usize {
+    pub unsafe fn free_internal_count(pool: Ptr<KnaMapPoolI32_4>) -> usize {
         let mut count: usize = 0;
-        let mut p = (*pool).free_internals;
+        let mut p = pool.free_internals;
         while !p.is_null() {
             count = count.wrapping_add(1);
-            p = *(*p).next_free();
+            p = *p.next_free();
         }
         count
     }
@@ -1316,11 +740,11 @@ impl<const N: usize, const M: usize>
     KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_4<KnaMap_2<i32, i32, N, M>>
 {
     #[inline]
-    pub unsafe fn call(this: *const Self, k: i32, v: *mut i32) -> bool {
-        if rt::rem(k, (*this).mod_) == 0 {
+    pub unsafe fn call(&self, k: i32, v: Ptr<i32>) -> bool {
+        if rt::rem(k, self.mod_) == 0 {
             return true;
         }
-        *v = (*v).wrapping_add(1);
+        *v.m() = (*v).wrapping_add(1);
         false
     }
 }
@@ -1336,11 +760,11 @@ impl<const N: usize, const M: usize>
     KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_5<KnaMap_2<i32, i32, N, M>>
 {
     #[inline]
-    pub unsafe fn call(this: *const Self, entry: *mut pair<i32, i32>) -> bool {
-        if rt::rem((*entry).first, (*this).mod_) == 0 {
+    pub unsafe fn call(&self, entry: Ptr<pair<i32, i32>>) -> bool {
+        if rt::rem(entry.first, self.mod_) == 0 {
             return true;
         }
-        (*entry).second = (*entry).second.wrapping_add(1);
+        entry.m().second = entry.second.wrapping_add(1);
         false
     }
 }
@@ -1356,11 +780,26 @@ impl<const N: usize, const M: usize>
     KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_3<KnaMap_2<i32, i32, N, M>>
 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: *const i32, lhs: *mut i32, rhs: *const i32) -> bool {
+    pub unsafe fn call(&self, p1: Ptr<i32>, lhs: Ptr<i32>, rhs: Ptr<i32>) -> bool {
         if (*lhs & 1) != (*rhs & 1) {
             return false;
         }
-        *lhs = (*lhs).min(*rhs);
+        *lhs.m() = (*lhs).min(*rhs);
+        true
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure<Map> {
+    pub _empty: u8,
+    pub _of: PhantomData<Map>,
+}
+
+impl<const N: usize, const M: usize> KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure<KnaMap_2<i32, i32, N, M>> {
+    #[inline]
+    pub unsafe fn call(&self, p1: Ptr<i32>, lhs: Ptr<i32>, rhs: i32) -> bool {
+        *lhs.m() = (*lhs).wrapping_add(rhs);
         true
     }
 }
@@ -1376,23 +815,8 @@ impl<const N: usize, const M: usize>
     KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_2<KnaMap_2<i32, i32, N, M>>
 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: *const i32, lhs: *mut i32, rhs: i32) -> bool {
-        *lhs = (*lhs).wrapping_add(rhs);
-        true
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure<Map> {
-    pub _empty: u8,
-    pub _of: PhantomData<Map>,
-}
-
-impl<const N: usize, const M: usize> KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure<KnaMap_2<i32, i32, N, M>> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, k: *const i32, lhs: *mut i32) -> bool {
-        *lhs = (*lhs).wrapping_sub(1);
+    pub unsafe fn call(&self, k: Ptr<i32>, lhs: Ptr<i32>) -> bool {
+        *lhs.m() = (*lhs).wrapping_sub(1);
         (*k & 1) == 0
     }
 }
@@ -1412,15 +836,18 @@ pub static KNA_MAP_TEST_VTABLE: rt::Const<(rt::VTable<KnaMapTestVtable>,)> = rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: KnaMapTestVtable {
-        destroy: KnaMapTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            KnaMapTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1442,44 +869,17 @@ pub type KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure8_3 =
 pub type KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure4_3 =
     KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_3<KnaMap_2<i32, i32, 4, 5>>;
 
-impl<const N: usize, const M: usize> CallI32<*const i32, *mut i32, *const i32>
-    for KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_3<KnaMap_2<i32, i32, N, M>>
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p1: *const i32, lhs: *mut i32, rhs: *const i32) -> bool {
-        KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_3::<KnaMap_2<i32, i32, N, M>>::call(this, p1, lhs, rhs)
-    }
-}
-
 pub type KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure4_4 =
-    KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_2<KnaMap_2<i32, i32, 4, 5>>;
-
-pub type KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure8_4 =
-    KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_2<KnaMap_2<i32, i32, 8, 9>>;
-
-impl<const N: usize, const M: usize> CallI32<*const i32, *mut i32, i32>
-    for KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_2<KnaMap_2<i32, i32, N, M>>
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, p1: *const i32, lhs: *mut i32, rhs: i32) -> bool {
-        KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_2::<KnaMap_2<i32, i32, N, M>>::call(this, p1, lhs, rhs)
-    }
-}
-
-pub type KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure8_5 =
-    KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure<KnaMap_2<i32, i32, 8, 9>>;
-
-pub type KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure4_5 =
     KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure<KnaMap_2<i32, i32, 4, 5>>;
 
-impl<const N: usize, const M: usize> CallWithValueAndLhs<*const i32, i32>
-    for KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure<KnaMap_2<i32, i32, N, M>>
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, k: *const i32, lhs: *mut i32) -> bool {
-        KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure::<KnaMap_2<i32, i32, N, M>>::call(this, k, lhs)
-    }
-}
+pub type KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure8_4 =
+    KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure<KnaMap_2<i32, i32, 8, 9>>;
+
+pub type KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure8_5 =
+    KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_2<KnaMap_2<i32, i32, 8, 9>>;
+
+pub type KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure4_5 =
+    KnaMapTestRunRandomizedDifferentialAgainstStdMapClosure_2<KnaMap_2<i32, i32, 4, 5>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1487,41 +887,33 @@ pub struct KnaMapTestMultiLevelGrowthAndEraseToEmptyTest {
     pub base: KnaMapTest,
 }
 
+rt::derives!(KnaMapTestMultiLevelGrowthAndEraseToEmptyTest, base: KnaMapTest);
+
 impl KnaMapTestMultiLevelGrowthAndEraseToEmptyTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        KnaMapTest::run_multi_level_growth_and_erase_to_empty::<4, 5, 4, { MIN_KEYS }, 20, 6, { MAX_CHILDREN }>(
-            this as *mut KnaMapTest,
-            4,
-        );
-        KnaMapTest::run_multi_level_growth_and_erase_to_empty::<
-            8,
-            9,
-            8,
-            { maglev_kna_map::MIN_KEYS },
-            36,
-            10,
-            { maglev_kna_map::MAX_CHILDREN },
-        >(this as *mut KnaMapTest, 3);
+    pub unsafe fn test_body(&self) {
+        self.run_multi_level_growth_and_erase_to_empty::<4, 5, 4, { MIN_KEYS }, 20, 6, { MAX_CHILDREN }>(4);
+        self.run_multi_level_growth_and_erase_to_empty::<8, 9, 8, { maglev_kna_map::MIN_KEYS }, 36, 10, { maglev_kna_map::MAX_CHILDREN }>(3);
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MultiLevelGrowthAndEraseToEmpty".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 312)).0, get_type_id_kna_map_test(), SuiteApiResolver::<KnaMapTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(), 312), SuiteApiResolver::<KnaMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(), 312), UniquePtrKnaMapTestMultiLevelGrowthAndEraseToEmptyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrKnaMapTestMultiLevelGrowthAndEraseToEmptyTest>(TestFactoryImpl::<KnaMapTestMultiLevelGrowthAndEraseToEmptyTest>::new_kna_map_test_multi_level_growth_and_erase_to_empty_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"KnaMapTest".p(), rt::zeroed!(allocator<i8>))).0), c"MultiLevelGrowthAndEraseToEmpty".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 312)).0), get_type_id_kna_map_test(), SuiteApiResolver::<KnaMapTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(), 312), SuiteApiResolver::<KnaMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(), 312), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrKnaMapTestMultiLevelGrowthAndEraseToEmptyTest>(TestFactoryImpl::<KnaMapTestMultiLevelGrowthAndEraseToEmptyTest>::new_kna_map_test_multi_level_growth_and_erase_to_empty_test())).0).release().cast())
     };
 }
 
 impl KnaMapTestMultiLevelGrowthAndEraseToEmptyTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        KnaMapTest::construct(this as *mut KnaMapTest);
-        *(this as *mut *const rt::Table) = rt::table!(KNA_MAP_TEST_MULTI_LEVEL_GROWTH_AND_ERASE_TO_EMPTY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        KnaMapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(KNA_MAP_TEST_MULTI_LEVEL_GROWTH_AND_ERASE_TO_EMPTY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { KnaMapTest::destroy(this as *mut KnaMapTest); }
+    pub unsafe fn destroy(&self) { KnaMapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1541,15 +933,18 @@ pub static KNA_MAP_TEST_MULTI_LEVEL_GROWTH_AND_ERASE_TO_EMPTY_TEST_VTABLE: rt::C
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: KnaMapTestMultiLevelGrowthAndEraseToEmptyTestVtable {
-        destroy: KnaMapTestMultiLevelGrowthAndEraseToEmptyTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            KnaMapTestMultiLevelGrowthAndEraseToEmptyTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: KnaMapTestMultiLevelGrowthAndEraseToEmptyTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1559,427 +954,143 @@ pub struct KnaMapTestCopyOnWriteAndPoolFreelistReuseTest {
     pub base: KnaMapTest,
 }
 
+rt::derives!(KnaMapTestCopyOnWriteAndPoolFreelistReuseTest, base: KnaMapTest);
+
 impl KnaMapTestCopyOnWriteAndPoolFreelistReuseTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut pool = KnaMapPoolI32_4::new(TestWithZone::zone(this as *mut TestWithZone));
+    pub unsafe fn test_body(&self) {
+        let mut pool = KnaMapPoolI32_4::new(self.zone());
         {
-            rt::scoped!(KnaMap_2<i32, i32, 4, 5>, m1 = KnaMap_2::new(&raw mut pool));
+            rt::scoped!(KnaMap_2<i32, i32, 4, 5>, m1 = KnaMap_2::new(pool.p()));
             let mut i: i32 = 0;
             while i < 100 {
-                *KnaMap_2::index::<4, { MIN_KEYS }, 20, 6>(&raw mut m1, &raw const i) = i.wrapping_mul(10);
+                *m1.index::<4, { MIN_KEYS }, 20, 6>(i.p()).m() = i.wrapping_mul(10);
                 i = i.wrapping_add(1);
             }
-            rt::scoped!(KnaMap_2<i32, i32, 4, 5>, m2 = KnaMap_2::new_copy(&raw const m1));
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(KnaMapTest::same_root(
-                            &raw const m1,
-                            &raw const m2
-                        )),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                            332,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"SameRoot(m1, m2)".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            rt::scoped!(KnaMap_2<i32, i32, 4, 5>, m2 = KnaMap_2::new_copy(m1.p()));
+            expect_true!(
+                KnaMapTest::same_root(m1.p(), m2.p()),
+                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                c"SameRoot(m1, m2)",
+                332
+            );
             // Mutating m2 unshares only the modified path and leaves m1 intact.
-            *KnaMap_2::index::<4, { MIN_KEYS }, 20, 6>(&raw mut m2, &50) = 9999;
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(KnaMapTest::same_root(
-                            &raw const m1,
-                            &raw const m2
-                        )),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                            336,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"SameRoot(m1, m2)".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, i32>(
-                    &raw mut gtest_ar,
-                    c"std::as_const(m1).find(50)->second".as_ptr(),
-                    c"500".as_ptr(),
-                    &raw const (*KnaMapConstIteratorI32_4::arrow(&KnaMap_2::find(&raw const m1, &50))).second,
-                    &500,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                            337,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, i32>(
-                    &raw mut gtest_ar,
-                    c"std::as_const(m2).find(50)->second".as_ptr(),
-                    c"9999".as_ptr(),
-                    &raw const (*KnaMapConstIteratorI32_4::arrow(&KnaMap_2::find(&raw const m2, &50))).second,
-                    &9999,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                            338,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            *m2.index::<4, { MIN_KEYS }, 20, 6>(Ptr::to(&mut 50)).m() = 9999;
+            expect_false!(
+                KnaMapTest::same_root(m1.p(), m2.p()),
+                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                c"SameRoot(m1, m2)",
+                336
+            );
+            expect_eq!(
+                m1.find(Ptr::to(&mut 50)).arrow().second.p(),
+                Ptr::to(&mut 500),
+                i32,
+                i32,
+                c"std::as_const(m1).find(50)->second",
+                c"500",
+                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                337
+            );
+            expect_eq!(
+                m2.find(Ptr::to(&mut 50)).arrow().second.p(),
+                Ptr::to(&mut 9999),
+                i32,
+                i32,
+                c"std::as_const(m2).find(50)->second",
+                c"9999",
+                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                338
+            );
             // No-op mutate_values preserves root sharing.
-            rt::scoped!(KnaMap_2<i32, i32, 4, 5>, m3 = KnaMap_2::new_copy(&raw const m1));
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(KnaMapTest::same_root(
-                            &raw const m1,
-                            &raw const m3
-                        )),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                            342,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"SameRoot(m1, m3)".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            KnaMap_2::mutate_values::<*const i32>(&raw mut m3, |_: *const i32, _: *mut i32| {});
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(KnaMapTest::same_root(
-                            &raw const m1,
-                            &raw const m3
-                        )),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                            344,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"SameRoot(m1, m3)".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            rt::scoped!(KnaMap_2<i32, i32, 4, 5>, m3 = KnaMap_2::new_copy(m1.p()));
+            expect_true!(
+                KnaMapTest::same_root(m1.p(), m3.p()),
+                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                c"SameRoot(m1, m3)",
+                342
+            );
+            m3.mutate_values::<Ptr<i32>>(|_: Ptr<i32>, _: Ptr<i32>| {});
+            expect_true!(
+                KnaMapTest::same_root(m1.p(), m3.p()),
+                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                c"SameRoot(m1, m3)",
+                344
+            );
             // No-op erase_if preserves root sharing.
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, u32>(
-                    &raw mut gtest_ar,
-                    c"m3.EraseIf([](const int&, const int&) { return false; })".as_ptr(),
-                    c"0u".as_ptr(),
-                    &KnaMap_2::erase_if::<_, { MIN_KEYS }, { MAX_CHILDREN }>(
-                        &raw mut m3,
-                        &mut KnaMapTestCopyOnWriteAndPoolFreelistReuseTestTestBodyClosure { _empty: 0 },
-                    ),
-                    &0,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                            347,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(KnaMapTest::same_root(
-                            &raw const m1,
-                            &raw const m3
-                        )),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                            348,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"SameRoot(m1, m3)".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            expect_eq!(
+                Ptr::to(&mut m3.erase_if::<_, { MIN_KEYS }, { MAX_CHILDREN }>(Ptr::to(
+                    &mut KnaMapTestCopyOnWriteAndPoolFreelistReuseTestTestBodyClosure { _empty: 0 }
+                ))),
+                Ptr::to(&mut 0),
+                usize,
+                u32,
+                c"m3.EraseIf([](const int&, const int&) { return false; })",
+                c"0u",
+                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                347
+            );
+            expect_true_2!(
+                KnaMapTest::same_root(m1.p(), m3.p()),
+                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                c"SameRoot(m1, m3)",
+                348
+            );
         }
         // After all maps in the scope are destroyed, every allocated leaf and
         // internal node must be on the pool's freelists, so rebuilding the same
         // 100-key tree allocates 0 new bytes from the Zone.
+        expect_gt!(
+            Ptr::to(&mut KnaMapTest::free_leaf_count(pool.p())),
+            Ptr::to(&mut 0),
+            c"FreeLeafCount(pool)",
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            354
+        );
+        expect_gt!(
+            Ptr::to(&mut KnaMapTest::free_internal_count(pool.p())),
+            Ptr::to(&mut 0),
+            c"FreeInternalCount(pool)",
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            355
+        );
+        let zone_bytes_before = self.zone().allocation_size();
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_gt_usize_u32(
-                &raw mut gtest_ar,
-                c"FreeLeafCount(pool)".as_ptr(),
-                c"0u".as_ptr(),
-                &KnaMapTest::free_leaf_count(&raw const pool),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        354,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_gt_usize_u32(
-                &raw mut gtest_ar,
-                c"FreeInternalCount(pool)".as_ptr(),
-                c"0u".as_ptr(),
-                &KnaMapTest::free_internal_count(&raw const pool),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        355,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let zone_bytes_before = Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone));
-        {
-            rt::scoped!(KnaMap_2<i32, i32, 4, 5>, m_reused = KnaMap_2::new(&raw mut pool));
+            rt::scoped!(KnaMap_2<i32, i32, 4, 5>, m_reused = KnaMap_2::new(pool.p()));
             let mut i: i32 = 0;
             while i < 100 {
-                *KnaMap_2::index::<4, { MIN_KEYS }, 20, 6>(&raw mut m_reused, &raw const i) = i.wrapping_mul(10);
+                *m_reused.index::<4, { MIN_KEYS }, 20, 6>(i.p()).m() = i.wrapping_mul(10);
                 i = i.wrapping_add(1);
             }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, u32>(
-                    &raw mut gtest_ar,
-                    c"m_reused.size()".as_ptr(),
-                    c"100u".as_ptr(),
-                    &KnaMap_2::size(&raw const m_reused),
-                    &100,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                            362,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"zone()->allocation_size()".as_ptr(),
-                c"zone_bytes_before".as_ptr(),
-                &Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone)),
-                &raw const zone_bytes_before,
+            expect_eq_2!(
+                Ptr::to(&mut m_reused.size()),
+                Ptr::to(&mut 100),
+                usize,
+                u32,
+                c"m_reused.size()",
+                c"100u",
+                c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+                362
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        364,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
         }
+        expect_eq_2!(
+            Ptr::to(&mut self.zone().allocation_size()),
+            zone_bytes_before.p(),
+            usize,
+            usize,
+            c"zone()->allocation_size()",
+            c"zone_bytes_before",
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            364
+        );
     }
 }
 
-pub static KNA_MAP_TEST_COPY_ON_WRITE_AND_POOL_FREELIST_REUSE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static KNA_MAP_TEST_COPY_ON_WRITE_AND_POOL_FREELIST_REUSE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_kna_map_test_copy_on_write_and_pool_freelist_reuse_test_test_info() {
-    *KNA_MAP_TEST_COPY_ON_WRITE_AND_POOL_FREELIST_REUSE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CopyOnWriteAndPoolFreelistReuse".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 322)).0, get_type_id_kna_map_test(), SuiteApiResolver::<KnaMapTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(), 322), SuiteApiResolver::<KnaMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(), 322), UniquePtrKnaMapTestCopyOnWriteAndPoolFreelistReuseTest::release(&mut rt::scoped(make_unique::<_, UniquePtrKnaMapTestCopyOnWriteAndPoolFreelistReuseTest>(TestFactoryImpl::<KnaMapTestCopyOnWriteAndPoolFreelistReuseTest>::new_kna_map_test_copy_on_write_and_pool_freelist_reuse_test())).0) as *mut TestFactoryBase)
+    *KNA_MAP_TEST_COPY_ON_WRITE_AND_POOL_FREELIST_REUSE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"KnaMapTest".p(), rt::zeroed!(allocator<i8>))).0), c"CopyOnWriteAndPoolFreelistReuse".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 322)).0), get_type_id_kna_map_test(), SuiteApiResolver::<KnaMapTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(), 322), SuiteApiResolver::<KnaMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(), 322), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrKnaMapTestCopyOnWriteAndPoolFreelistReuseTest>(TestFactoryImpl::<KnaMapTestCopyOnWriteAndPoolFreelistReuseTest>::new_kna_map_test_copy_on_write_and_pool_freelist_reuse_test())).0).release().cast())
     };
 }
 
@@ -1991,18 +1102,19 @@ pub struct KnaMapTestCopyOnWriteAndPoolFreelistReuseTestTestBodyClosure {
 
 impl KnaMapTestCopyOnWriteAndPoolFreelistReuseTestTestBodyClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: *const i32, p2: *const i32) -> bool { false }
+    pub unsafe fn call(&self, p1: Ptr<i32>, p2: Ptr<i32>) -> bool { false }
 }
 
 impl KnaMapTestCopyOnWriteAndPoolFreelistReuseTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        KnaMapTest::construct(this as *mut KnaMapTest);
-        *(this as *mut *const rt::Table) = rt::table!(KNA_MAP_TEST_COPY_ON_WRITE_AND_POOL_FREELIST_REUSE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        KnaMapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(KNA_MAP_TEST_COPY_ON_WRITE_AND_POOL_FREELIST_REUSE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { KnaMapTest::destroy(this as *mut KnaMapTest); }
+    pub unsafe fn destroy(&self) { KnaMapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2022,15 +1134,18 @@ pub static KNA_MAP_TEST_COPY_ON_WRITE_AND_POOL_FREELIST_REUSE_TEST_VTABLE: rt::C
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: KnaMapTestCopyOnWriteAndPoolFreelistReuseTestVtable {
-        destroy: KnaMapTestCopyOnWriteAndPoolFreelistReuseTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            KnaMapTestCopyOnWriteAndPoolFreelistReuseTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: KnaMapTestCopyOnWriteAndPoolFreelistReuseTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2040,500 +1155,170 @@ pub struct KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTest {
     pub base: KnaMapTest,
 }
 
+rt::derives!(KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTest, base: KnaMapTest);
+
 impl KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut inner_pool = KnaMapPoolI32_4::new(TestWithZone::zone(this as *mut TestWithZone));
-        let mut outer_pool = KnaMapPoolI32KnaMap::new(TestWithZone::zone(this as *mut TestWithZone));
-        rt::scoped!(KnaMapI32, outer1 = KnaMapI32::new(&raw mut outer_pool));
-        let inner5 = &raw mut (*KnaMapI32::try_emplace::<*mut KnaMapPoolI32_4, *mut *mut KnaMapPoolI32_4, ()>(
-            &raw mut outer1,
-            &5,
-            &mut &raw mut inner_pool,
-        )
-        .first
-        .arrow())
-        .second;
-        *KnaMap_2::index::<4, { MIN_KEYS }, 20, 6>(inner5, &1) = 10;
-        *KnaMap_2::index::<4, { MIN_KEYS }, 20, 6>(inner5, &2) = 20;
-        *KnaMap_2::index::<4, { MIN_KEYS }, 20, 6>(inner5, &3) = 30;
-        let inner10 = &raw mut (*KnaMapI32::try_emplace::<*mut KnaMapPoolI32_4, *mut *mut KnaMapPoolI32_4, ()>(
-            &raw mut outer1,
-            &10,
-            &mut &raw mut inner_pool,
-        )
-        .first
-        .arrow())
-        .second;
-        *KnaMap_2::index::<4, { MIN_KEYS }, 20, 6>(inner10, &3) = 30;
-        rt::scoped!(KnaMapI32, outer2 = KnaMapI32::new_copy(&raw const outer1));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(KnaMapTest::same_root(
-                        &raw const outer1,
-                        &raw const outer2
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                        384,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SameRoot(outer1, outer2)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        let mut inner_pool = KnaMapPoolI32_4::new(self.zone());
+        let mut outer_pool = KnaMapPoolI32KnaMap::new(self.zone());
+        rt::scoped!(KnaMapI32, outer1 = KnaMapI32::new(outer_pool.p()));
+        let inner5 = outer1
+            .try_emplace::<_, KnaMapPoolI32_4>(Ptr::to(&mut 5), Ptr::to(&mut inner_pool.p()))
+            .first
+            .arrow()
+            .second
+            .p();
+        *inner5.index::<4, { MIN_KEYS }, 20, 6>(Ptr::to(&mut 1)).m() = 10;
+        *inner5.index::<4, { MIN_KEYS }, 20, 6>(Ptr::to(&mut 2)).m() = 20;
+        *inner5.index::<4, { MIN_KEYS }, 20, 6>(Ptr::to(&mut 3)).m() = 30;
+        let inner10 = outer1
+            .try_emplace::<_, KnaMapPoolI32_4>(Ptr::to(&mut 10), Ptr::to(&mut inner_pool.p()))
+            .first
+            .arrow()
+            .second
+            .p();
+        *inner10.index::<4, { MIN_KEYS }, 20, 6>(Ptr::to(&mut 3)).m() = 30;
+        rt::scoped!(KnaMapI32, outer2 = KnaMapI32::new_copy(outer1.p()));
+        expect_true!(
+            KnaMapTest::same_root_i32(outer1.p(), outer2.p()),
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            c"SameRoot(outer1, outer2)",
+            384
+        );
         // Const find() and missed mutable find() do not unshare outer1 and outer2.
-        let const_it10 = KnaMapI32::find(&raw const outer1, &10);
+        let const_it10 = outer1.find(Ptr::to(&mut 10));
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_const_iterator(
-                &raw mut gtest_ar,
-                c"const_it10".as_ptr(),
-                c"outer1.end()".as_ptr(),
-                &raw const const_it10,
-                &KnaMapI32::end(&raw const outer1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
+            rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ne_const_iterator::<KnaMap_2<i32, i32, 4, 5>, 4, LeafNodeI32, 5>(c"const_it10".p(), c"outer1.end()".p(), const_it10.p(), Ptr::to(&mut outer1.end())));
+            if !gtest_ar.to_bool() {
                 {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        388,
-                        AssertionResult::failure_message(&raw const gtest_ar),
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
+                            TestPartResultType::FatalFailure,
+                            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(),
+                            388,
+                            gtest_ar.failure_message()
+                        )
                     );
-                    AssertHelper::assign(t_2.live(), a);
+                    t_2.assign(t);
                 }
                 return;
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"const_it10->second.size()".as_ptr(),
-                c"1u".as_ptr(),
-                &KnaMap_2::size(&raw const (*KnaMapConstIteratorI32KnaMap::arrow(&raw const const_it10)).second),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        389,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_9(
-                &raw mut gtest_ar,
-                c"outer1.find(999)".as_ptr(),
-                c"outer1.end()".as_ptr(),
-                &KnaMapI32::find_mut(&raw mut outer1, &999),
-                &KnaMapI32::end(&raw const outer1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        390,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(KnaMapTest::same_root(
-                        &raw const outer1,
-                        &raw const outer2
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                        391,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SameRoot(outer1, outer2)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut const_it10.arrow().second.size()),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"const_it10->second.size()",
+            c"1u",
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            389
+        );
+        expect_eq!(
+            Ptr::to(&mut outer1.find_mut(Ptr::to(&mut 999))),
+            Ptr::to(&mut outer1.end()),
+            KnaMapIteratorI32,
+            KnaMapConstIteratorI32KnaMap,
+            c"outer1.find(999)",
+            c"outer1.end()",
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            390
+        );
+        expect_true!(
+            KnaMapTest::same_root_i32(outer1.p(), outer2.p()),
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            c"SameRoot(outer1, outer2)",
+            391
+        );
         // Mutable find() unshares the outer leaf while keeping unmodified inner maps
         // shared.
-        let it10 = KnaMapI32::find_mut(&raw mut outer1, &10);
+        let it10 = outer1.find_mut(Ptr::to(&mut 10));
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            gtest::cmp_helper_ne_const_iterator(
-                &raw mut gtest_ar,
-                c"it10".as_ptr(),
-                c"outer1.end()".as_ptr(),
-                &raw const it10,
-                &KnaMapI32::end(&raw const outer1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
+            rt::object!(AssertionResult, mut gtest_ar = gtest::cmp_helper_ne_const_iterator(c"it10".p(), c"outer1.end()".p(), it10.p(), Ptr::to(&mut outer1.end())));
+            if !gtest_ar.to_bool() {
                 {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        396,
-                        AssertionResult::failure_message(&raw const gtest_ar),
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
+                            TestPartResultType::FatalFailure,
+                            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(),
+                            396,
+                            gtest_ar.failure_message()
+                        )
                     );
-                    AssertHelper::assign(t_2.live(), a);
+                    t_2.assign(t);
                 }
                 return;
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(KnaMapTest::same_root(
-                        &raw const outer1,
-                        &raw const outer2
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                        397,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SameRoot(outer1, outer2)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(KnaMapTest::same_root(
-                        &raw const (*KnaMapConstIteratorI32KnaMap::arrow(&KnaMapI32::find(&raw const outer1, &5)))
-                            .second,
-                        &raw const (*KnaMapConstIteratorI32KnaMap::arrow(&KnaMapI32::find(&raw const outer2, &5)))
-                            .second
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                        399,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"SameRoot(std::as_const(outer1).find(5)->second, std::as_const(outer2).find(5)->second)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        KnaMap_2::clear(&raw mut (*it10.arrow()).second);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(KnaMap_2::empty(
-                        &raw const (*KnaMapConstIteratorI32KnaMap::arrow(&KnaMapI32::find(&raw const outer1, &10)))
-                            .second
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                        401,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"std::as_const(outer1).find(10)->second.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(KnaMap_2::empty(
-                        &raw const (*KnaMapConstIteratorI32KnaMap::arrow(&KnaMapI32::find(&raw const outer2, &10)))
-                            .second
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                        402,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"std::as_const(outer2).find(10)->second.empty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            KnaMapTest::same_root_i32(outer1.p(), outer2.p()),
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            c"SameRoot(outer1, outer2)",
+            397
+        );
+        expect_true!(
+            KnaMapTest::same_root(
+                outer1.find(Ptr::to(&mut 5)).arrow().second.p(),
+                outer2.find(Ptr::to(&mut 5)).arrow().second.p()
+            ),
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            c"SameRoot(std::as_const(outer1).find(5)->second, std::as_const(outer2).find(5)->second)",
+            399
+        );
+        it10.arrow().second.clear();
+        expect_true!(
+            outer1.find(Ptr::to(&mut 10)).arrow().second.empty(),
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            c"std::as_const(outer1).find(10)->second.empty()",
+            401
+        );
+        expect_false!(
+            outer2.find(Ptr::to(&mut 10)).arrow().second.empty(),
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            c"std::as_const(outer2).find(10)->second.empty()",
+            402
+        );
         // When outer3 is cloned from outer1 while key 10 has an in-place cleared
         // (empty) inner map, DestructivelyMergeWith must prune the empty outer entry
         // rather than blindly skipping the shared root.
-        rt::scoped!(KnaMapI32, outer3 = KnaMapI32::new_copy(&raw const outer1));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(KnaMapTest::same_root(
-                        &raw const outer1,
-                        &raw const outer3
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                        408,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SameRoot(outer1, outer3)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        KnaMapI32::destructively_merge_with(
-            &raw mut outer1,
-            &raw const outer3,
-            &mut KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTestTestBodyClosure { _empty: 0 },
-            &mut NeverKeepLhsOnly { _empty: 0 },
+        rt::scoped!(KnaMapI32, outer3 = KnaMapI32::new_copy(outer1.p()));
+        expect_true!(
+            KnaMapTest::same_root_i32(outer1.p(), outer3.p()),
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            c"SameRoot(outer1, outer3)",
+            408
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(KnaMapI32::contains(&raw const outer1, &10)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                        416,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"outer1.contains(10)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(KnaMapI32::contains(&raw const outer1, &5)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                        417,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"outer1.contains(5)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        outer1.destructively_merge_with(
+            outer3.p(),
+            Ptr::to(&mut KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTestTestBodyClosure {
+                _empty: 0,
+            }),
+            Ptr::to(&mut NeverKeepLhsOnly { _empty: 0 }),
+        );
+        expect_false!(
+            outer1.contains(Ptr::to(&mut 10)),
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            c"outer1.contains(10)",
+            416
+        );
+        expect_true_2!(
+            outer1.contains(Ptr::to(&mut 5)),
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            c"outer1.contains(5)",
+            417
+        );
     }
 }
 
 pub static KNA_MAP_TEST_FIND_CONST_VS_MUTABLE_AND_SHARED_INNER_MAP_DESTRUCTIVE_MERGE_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_kna_map_test_find_const_vs_mutable_and_shared_inner_map_destructive_merge_test_test_info() {
-    *KNA_MAP_TEST_FIND_CONST_VS_MUTABLE_AND_SHARED_INNER_MAP_DESTRUCTIVE_MERGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindConstVsMutableAndSharedInnerMapDestructiveMerge".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 367)).0, get_type_id_kna_map_test(), SuiteApiResolver::<KnaMapTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(), 367), SuiteApiResolver::<KnaMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(), 367), UniquePtrKnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrKnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTest>(TestFactoryImpl::<KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTest>::new_kna_map_test_find_const_vs_mutable_and_shared_inner_map_destructive_merge_test())).0) as *mut TestFactoryBase)
+    *KNA_MAP_TEST_FIND_CONST_VS_MUTABLE_AND_SHARED_INNER_MAP_DESTRUCTIVE_MERGE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"KnaMapTest".p(), rt::zeroed!(allocator<i8>))).0), c"FindConstVsMutableAndSharedInnerMapDestructiveMerge".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 367)).0), get_type_id_kna_map_test(), SuiteApiResolver::<KnaMapTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(), 367), SuiteApiResolver::<KnaMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(), 367), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrKnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTest>(TestFactoryImpl::<KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTest>::new_kna_map_test_find_const_vs_mutable_and_shared_inner_map_destructive_merge_test())).0).release().cast())
     };
 }
 
@@ -2546,31 +1331,30 @@ pub struct KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTestTest
 impl KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTestTestBodyClosure {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
-        p1: *const i32,
-        lhs: *mut KnaMap_2<i32, i32, 4, 5>,
-        rhs: *const KnaMap_2<i32, i32, 4, 5>,
+        &self,
+        p1: Ptr<i32>,
+        lhs: Ptr<KnaMap_2<i32, i32, 4, 5>>,
+        rhs: Ptr<KnaMap_2<i32, i32, 4, 5>>,
     ) -> bool {
-        KnaMap_2::<i32, i32, 4, 5>::destructively_merge_with_default_merge_func(
-            lhs,
+        lhs.destructively_merge_with_default_merge_func(
             rhs,
-            &mut DefaultMergeFunc { _empty: 0 },
-            &mut NeverKeepLhsOnly { _empty: 0 },
+            Ptr::to(&mut DefaultMergeFunc { _empty: 0 }),
+            Ptr::to(&mut NeverKeepLhsOnly { _empty: 0 }),
         );
-        !KnaMap_2::empty(lhs)
+        !lhs.empty()
     }
 }
 
 impl KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        KnaMapTest::construct(this as *mut KnaMapTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(KNA_MAP_TEST_FIND_CONST_VS_MUTABLE_AND_SHARED_INNER_MAP_DESTRUCTIVE_MERGE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        KnaMapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(KNA_MAP_TEST_FIND_CONST_VS_MUTABLE_AND_SHARED_INNER_MAP_DESTRUCTIVE_MERGE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { KnaMapTest::destroy(this as *mut KnaMapTest); }
+    pub unsafe fn destroy(&self) { KnaMapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2592,19 +1376,20 @@ pub static KNA_MAP_TEST_FIND_CONST_VS_MUTABLE_AND_SHARED_INNER_MAP_DESTRUCTIVE_M
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTestVtable {
-        destroy: KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
-
-rt::forward!(KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTestTestBodyClosure as CallI32<*const i32, *mut KnaMap_2<i32, i32, 4, 5>, *const KnaMap_2<i32, i32, 4, 5>>: call(this: *const Self, p1: *const i32, lhs: *mut KnaMap_2<i32, i32, 4, 5>, rhs: *const KnaMap_2<i32, i32, 4, 5>) -> bool = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2612,401 +1397,161 @@ pub struct KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors
     pub base: KnaMapTest,
 }
 
+rt::derives!(KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTest, base: KnaMapTest);
+
 impl KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Test MockNodeInfo flavor (has no_info_available / any_map_is_unstable /
         // maps_are_stale).
-        let mut info_pool = KnaMapPoolMockNodeInfo::new(TestWithZone::zone(this as *mut TestWithZone));
-        rt::scoped!(KnaMap_2<i32, MockNodeInfo, 4, 5>, infos1 = KnaMap_2::new(&raw mut info_pool));
+        let mut info_pool = KnaMapPoolMockNodeInfo::new(self.zone());
+        rt::scoped!(KnaMap_2<i32, MockNodeInfo, 4, 5>, infos1 = KnaMap_2::new(info_pool.p()));
         let mut i: i32 = 0;
         while i < 20 {
-            MockNodeInfo::assign_move(
-                KnaMap_2::index::<4, { MIN_KEYS }, 20, 6>(&raw mut infos1, &raw const i),
-                &mut MockNodeInfo { type_: i, no_info: false, unstable_map: i == 15, stale_map: false },
-            );
+            infos1.index::<4, { MIN_KEYS }, 20, 6>(i.p()).assign_move(Ptr::to(&mut MockNodeInfo {
+                type_: i,
+                no_info: false,
+                unstable_map: i == 15,
+                stale_map: false,
+            }));
             i = i.wrapping_add(1);
         }
-        rt::scoped!(KnaMap_2<i32, MockNodeInfo, 4, 5>, infos2 = KnaMap_2::new_copy(&raw const infos1));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(KnaMapTest::same_root(
-                        &raw const infos1,
-                        &raw const infos2
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                        434,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SameRoot(infos1, infos2)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        rt::scoped!(KnaMap_2<i32, MockNodeInfo, 4, 5>, infos2 = KnaMap_2::new_copy(infos1.p()));
+        expect_true!(
+            KnaMapTest::same_root(infos1.p(), infos2.p()),
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            c"SameRoot(infos1, infos2)",
+            434
+        );
         let mut saw_unstable = false;
-        KnaMap_2::<i32, MockNodeInfo, 4, 5>::destructively_merge_with::<_, { MIN_KEYS }, { MAX_CHILDREN }>(
-            &raw mut infos1,
-            &raw const infos2,
-            &mut KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure {
-                saw_unstable: &raw mut saw_unstable,
-            },
-            &mut NeverKeepLhsOnly { _empty: 0 },
+        infos1.destructively_merge_with::<_, { MIN_KEYS }, { MAX_CHILDREN }>(
+            infos2.p(),
+            Ptr::to(&mut KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure {
+                saw_unstable: saw_unstable.p(),
+            }),
+            Ptr::to(&mut NeverKeepLhsOnly { _empty: 0 }),
         );
         // Shared-root fast path must still invoke the callback on the unstable entry
         // to preserve `side_effects_require_invalidation` while keeping root shared.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(saw_unstable),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                        448,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"saw_unstable".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(KnaMapTest::same_root(
-                        &raw const infos1,
-                        &raw const infos2
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                        449,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SameRoot(infos1, infos2)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        // If an entry has `no_info_available() == true`, shared merge must prune it.
-        (*KnaMap_2::index::<4, { MIN_KEYS }, 20, 6>(&raw mut infos1, &7)).no_info = true;
-        rt::scoped!(KnaMap_2<i32, MockNodeInfo, 4, 5>, infos3 = KnaMap_2::new_copy(&raw const infos1));
-        KnaMap_2::<i32, MockNodeInfo, 4, 5>::destructively_merge_with::<_, { MIN_KEYS }, { MAX_CHILDREN }>(
-            &raw mut infos1,
-            &raw const infos3,
-            &mut KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_2 {
-                _empty: 0,
-            },
-            &mut NeverKeepLhsOnly { _empty: 0 },
+        expect_true!(saw_unstable, c"../../test/unittests/maglev/maglev-kna-map-unittest.cc", c"saw_unstable", 448);
+        expect_true!(
+            KnaMapTest::same_root(infos1.p(), infos2.p()),
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            c"SameRoot(infos1, infos2)",
+            449
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(KnaMap_2::contains(&raw const infos1, &7)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                        460,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"infos1.contains(7)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"infos1.size()".as_ptr(),
-                c"19u".as_ptr(),
-                &KnaMap_2::size(&raw const infos1),
-                &19,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        461,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        // If an entry has `no_info_available() == true`, shared merge must prune it.
+        infos1.index::<4, { MIN_KEYS }, 20, 6>(Ptr::to(&mut 7)).m().no_info = true;
+        rt::scoped!(KnaMap_2<i32, MockNodeInfo, 4, 5>, infos3 = KnaMap_2::new_copy(infos1.p()));
+        infos1.destructively_merge_with::<_, { MIN_KEYS }, { MAX_CHILDREN }>(
+            infos3.p(),
+            Ptr::to(&mut KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_2 {
+                _empty: 0,
+            }),
+            Ptr::to(&mut NeverKeepLhsOnly { _empty: 0 }),
+        );
+        expect_false!(
+            infos1.contains(Ptr::to(&mut 7)),
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            c"infos1.contains(7)",
+            460
+        );
+        expect_eq!(
+            Ptr::to(&mut infos1.size()),
+            Ptr::to(&mut 19),
+            usize,
+            u32,
+            c"infos1.size()",
+            c"19u",
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            461
+        );
         // Test MockAvailableExpression flavor (has `effect_epoch`).
-        let mut expr_pool = KnaMapPoolMockAvailableExpression::new(TestWithZone::zone(this as *mut TestWithZone));
-        rt::scoped!(KnaMap_2<u32, MockAvailableExpression, 4, 5>, exprs1 = KnaMap_2::new(&raw mut expr_pool));
+        let mut expr_pool = KnaMapPoolMockAvailableExpression::new(self.zone());
+        rt::scoped!(KnaMap_2<u32, MockAvailableExpression, 4, 5>, exprs1 = KnaMap_2::new(expr_pool.p()));
         let mut i: u32 = 0;
         while i < 20 {
             // effect_epoch=
-            *KnaMap_2::index::<0, 0, 0, 0>(&raw mut exprs1, &raw const i) =
-                MockAvailableExpression { node_id: i as i32, effect_epoch: 10 };
+            *exprs1.index::<0, 0, 0, 0>(i.p()).m() = MockAvailableExpression { node_id: i as i32, effect_epoch: 10 };
             i = i.wrapping_add(1);
         }
-        rt::scoped!(KnaMap_2<u32, MockAvailableExpression, 4, 5>, exprs2 = KnaMap_2::new_copy(&raw const exprs1));
+        rt::scoped!(KnaMap_2<u32, MockAvailableExpression, 4, 5>, exprs2 = KnaMap_2::new_copy(exprs1.p()));
         let mut current_epoch: u32 = 5;
-        KnaMap_2::<u32, MockAvailableExpression, 4, 5>::destructively_merge_with(
-            &raw mut exprs1,
-            &raw const exprs2,
-            &mut KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_3 {
-                current_epoch: &raw mut current_epoch,
-            },
-            &mut NeverKeepLhsOnly { _empty: 0 },
+        exprs1.destructively_merge_with(
+            exprs2.p(),
+            Ptr::to(&mut KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_3 {
+                current_epoch: current_epoch.p(),
+            }),
+            Ptr::to(&mut NeverKeepLhsOnly { _empty: 0 }),
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(KnaMapTest::same_root(
-                        &raw const exprs1,
-                        &raw const exprs2
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                        480,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SameRoot(exprs1, exprs2)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"exprs1.size()".as_ptr(),
-                c"20u".as_ptr(),
-                &KnaMap_2::size(&raw const exprs1),
-                &20,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        481,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            KnaMapTest::same_root(exprs1.p(), exprs2.p()),
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            c"SameRoot(exprs1, exprs2)",
+            480
+        );
+        expect_eq!(
+            Ptr::to(&mut exprs1.size()),
+            Ptr::to(&mut 20),
+            usize,
+            u32,
+            c"exprs1.size()",
+            c"20u",
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            481
+        );
         // Advancing `current_epoch` past some entries' `effect_epoch` prunes them
         // even when merging two maps that share the same root.
-        (*KnaMap_2::index::<0, 0, 0, 0>(&raw mut exprs1, &3)).effect_epoch = 2;
-        rt::scoped!(KnaMap_2<u32, MockAvailableExpression, 4, 5>, exprs3 = KnaMap_2::new_copy(&raw const exprs1));
-        KnaMap_2::<u32, MockAvailableExpression, 4, 5>::destructively_merge_with(
-            &raw mut exprs1,
-            &raw const exprs3,
-            &mut KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_4 {
-                current_epoch: &raw mut current_epoch,
-            },
-            &mut NeverKeepLhsOnly { _empty: 0 },
+        exprs1.index::<0, 0, 0, 0>(Ptr::to(&mut 3)).m().effect_epoch = 2;
+        rt::scoped!(KnaMap_2<u32, MockAvailableExpression, 4, 5>, exprs3 = KnaMap_2::new_copy(exprs1.p()));
+        exprs1.destructively_merge_with(
+            exprs3.p(),
+            Ptr::to(&mut KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_4 {
+                current_epoch: current_epoch.p(),
+            }),
+            Ptr::to(&mut NeverKeepLhsOnly { _empty: 0 }),
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(KnaMap_2::contains(&raw const exprs1, &3)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                        494,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"exprs1.contains(3u)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"exprs1.size()".as_ptr(),
-                c"19u".as_ptr(),
-                &KnaMap_2::size(&raw const exprs1),
-                &19,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        495,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            exprs1.contains(Ptr::to(&mut 3)),
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            c"exprs1.contains(3u)",
+            494
+        );
+        expect_eq_2!(
+            Ptr::to(&mut exprs1.size()),
+            Ptr::to(&mut 19),
+            usize,
+            u32,
+            c"exprs1.size()",
+            c"19u",
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            495
+        );
     }
 }
 
 pub static KNA_MAP_TEST_DESTRUCTIVELY_MERGE_WITH_NODE_INFO_AND_AVAILABLE_EXPRESSION_FLAVORS_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_kna_map_test_destructively_merge_with_node_info_and_available_expression_flavors_test_test_info() {
-    *KNA_MAP_TEST_DESTRUCTIVELY_MERGE_WITH_NODE_INFO_AND_AVAILABLE_EXPRESSION_FLAVORS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 421)).0, get_type_id_kna_map_test(), SuiteApiResolver::<KnaMapTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(), 421), SuiteApiResolver::<KnaMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(), 421), UniquePtrKnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrKnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTest>(TestFactoryImpl::<KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTest>::new_kna_map_test_destructively_merge_with_node_info_and_available_expression_flavors_test())).0) as *mut TestFactoryBase)
+    *KNA_MAP_TEST_DESTRUCTIVELY_MERGE_WITH_NODE_INFO_AND_AVAILABLE_EXPRESSION_FLAVORS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"KnaMapTest".p(), rt::zeroed!(allocator<i8>))).0), c"DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 421)).0), get_type_id_kna_map_test(), SuiteApiResolver::<KnaMapTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(), 421), SuiteApiResolver::<KnaMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(), 421), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrKnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTest>(TestFactoryImpl::<KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTest>::new_kna_map_test_destructively_merge_with_node_info_and_available_expression_flavors_test())).0).release().cast())
     };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure {
-    pub saw_unstable: *mut bool,
+    pub saw_unstable: Ptr<bool>,
 }
 
 impl KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: *const i32, lhs: *mut MockNodeInfo, rhs: *const MockNodeInfo) -> bool {
-        if (*lhs).any_map_is_unstable() && !(*lhs).maps_are_stale() {
-            *(*this).saw_unstable = true;
+    pub unsafe fn call(&self, p1: Ptr<i32>, lhs: Ptr<MockNodeInfo>, rhs: Ptr<MockNodeInfo>) -> bool {
+        if lhs.any_map_is_unstable() && !lhs.maps_are_stale() {
+            *self.saw_unstable.m() = true;
         }
-        !(*lhs).no_info_available() && !(*rhs).no_info_available()
+        !lhs.no_info_available() && !rhs.no_info_available()
     }
 }
 
@@ -3018,57 +1563,48 @@ pub struct KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors
 
 impl KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: *const i32, lhs: MockNodeInfo, rhs: *const MockNodeInfo) -> bool {
-        !lhs.no_info_available() && !(*rhs).no_info_available()
+    pub unsafe fn call(&self, p1: Ptr<i32>, lhs: MockNodeInfo, rhs: Ptr<MockNodeInfo>) -> bool {
+        !lhs.no_info_available() && !rhs.no_info_available()
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_3 {
-    pub current_epoch: *mut u32,
+    pub current_epoch: Ptr<u32>,
 }
 
 impl KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_3 {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        p1: *const u32,
-        lhs: MockAvailableExpression,
-        rhs: MockAvailableExpression,
-    ) -> bool {
-        lhs.eq(rhs) && *(*this).current_epoch <= lhs.effect_epoch
+    pub unsafe fn call(&self, p1: Ptr<u32>, lhs: MockAvailableExpression, rhs: MockAvailableExpression) -> bool {
+        lhs.eq(rhs) && *self.current_epoch <= lhs.effect_epoch
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_4 {
-    pub current_epoch: *mut u32,
+    pub current_epoch: Ptr<u32>,
 }
 
 impl KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_4 {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        p1: *const u32,
-        lhs: MockAvailableExpression,
-        rhs: MockAvailableExpression,
-    ) -> bool {
-        lhs.eq(rhs) && *(*this).current_epoch <= lhs.effect_epoch
+    pub unsafe fn call(&self, p1: Ptr<u32>, lhs: MockAvailableExpression, rhs: MockAvailableExpression) -> bool {
+        lhs.eq(rhs) && *self.current_epoch <= lhs.effect_epoch
     }
 }
 
 impl KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        KnaMapTest::construct(this as *mut KnaMapTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(KNA_MAP_TEST_DESTRUCTIVELY_MERGE_WITH_NODE_INFO_AND_AVAILABLE_EXPRESSION_FLAVORS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        KnaMapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            KNA_MAP_TEST_DESTRUCTIVELY_MERGE_WITH_NODE_INFO_AND_AVAILABLE_EXPRESSION_FLAVORS_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { KnaMapTest::destroy(this as *mut KnaMapTest); }
+    pub unsafe fn destroy(&self) { KnaMapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3090,22 +1626,20 @@ pub static KNA_MAP_TEST_DESTRUCTIVELY_MERGE_WITH_NODE_INFO_AND_AVAILABLE_EXPRESS
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestVtable {
-        destroy: KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
-
-rt::forward!(KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure as CallI32<*const i32, *mut MockNodeInfo, *const MockNodeInfo>: call(this: *const Self, p1: *const i32, lhs: *mut MockNodeInfo, rhs: *const MockNodeInfo) -> bool = Self::call);
-rt::forward!(KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_2 as CallI32<*const i32, MockNodeInfo, *const MockNodeInfo>: call(this: *const Self, p1: *const i32, lhs: MockNodeInfo, rhs: *const MockNodeInfo) -> bool = Self::call);
-rt::forward!(KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_3 as CallI32<*const u32, MockAvailableExpression, MockAvailableExpression>: call(this: *const Self, p1: *const u32, lhs: MockAvailableExpression, rhs: MockAvailableExpression) -> bool = Self::call);
-rt::forward!(KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_4 as CallI32<*const u32, MockAvailableExpression, MockAvailableExpression>: call(this: *const Self, p1: *const u32, lhs: MockAvailableExpression, rhs: MockAvailableExpression) -> bool = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3113,330 +1647,120 @@ pub struct KnaMapTestEraseAllInSharedLeafDoesNotAllocateNewLeafTest {
     pub base: KnaMapTest,
 }
 
+rt::derives!(KnaMapTestEraseAllInSharedLeafDoesNotAllocateNewLeafTest, base: KnaMapTest);
+
 impl KnaMapTestEraseAllInSharedLeafDoesNotAllocateNewLeafTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut pool = KnaMapPoolI32_4::new(TestWithZone::zone(this as *mut TestWithZone));
-        rt::scoped!(KnaMap_2<i32, i32, 4, 5>, m1 = KnaMap_2::new(&raw mut pool));
+    pub unsafe fn test_body(&self) {
+        let mut pool = KnaMapPoolI32_4::new(self.zone());
+        rt::scoped!(KnaMap_2<i32, i32, 4, 5>, m1 = KnaMap_2::new(pool.p()));
         let mut i: i32 = 0;
         while i < 4 {
-            *KnaMap_2::index::<4, { MIN_KEYS }, 20, 6>(&raw mut m1, &raw const i) = i.wrapping_mul(10);
+            *m1.index::<4, { MIN_KEYS }, 20, 6>(i.p()).m() = i.wrapping_mul(10);
             i = i.wrapping_add(1);
         }
-        rt::scoped!(KnaMap_2<i32, i32, 4, 5>, m2 = KnaMap_2::new_copy(&raw const m1));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(KnaMapTest::same_root(&raw const m1, &raw const m2)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                        504,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SameRoot(m1, m2)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let mut zone_bytes_before = Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone));
-        let erased = KnaMap_2::erase_if::<_, { MIN_KEYS }, { MAX_CHILDREN }>(
-            &raw mut m1,
-            &mut KnaMapTestEraseAllInSharedLeafDoesNotAllocateNewLeafTestTestBodyClosure { _empty: 0 },
+        rt::scoped!(KnaMap_2<i32, i32, 4, 5>, m2 = KnaMap_2::new_copy(m1.p()));
+        expect_true!(
+            KnaMapTest::same_root(m1.p(), m2.p()),
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            c"SameRoot(m1, m2)",
+            504
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(&raw mut gtest_ar, c"erased".as_ptr(), c"4u".as_ptr(), &raw const erased, &4);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        508,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(KnaMap_2::empty(&raw const m1)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                        509,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m1.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m2.size()".as_ptr(),
-                c"4u".as_ptr(),
-                &KnaMap_2::size(&raw const m2),
-                &4,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        510,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"zone()->allocation_size()".as_ptr(),
-                c"zone_bytes_before".as_ptr(),
-                &Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone)),
-                &raw const zone_bytes_before,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        511,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"FreeLeafCount(pool)".as_ptr(),
-                c"0u".as_ptr(),
-                &KnaMapTest::free_leaf_count(&raw const pool),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        512,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        let mut zone_bytes_before = self.zone().allocation_size();
+        let erased = m1.erase_if::<_, { MIN_KEYS }, { MAX_CHILDREN }>(Ptr::to(
+            &mut KnaMapTestEraseAllInSharedLeafDoesNotAllocateNewLeafTestTestBodyClosure { _empty: 0 },
+        ));
+        expect_eq!(
+            erased.p(),
+            Ptr::to(&mut 4),
+            usize,
+            u32,
+            c"erased",
+            c"4u",
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            508
+        );
+        expect_true!(m1.empty(), c"../../test/unittests/maglev/maglev-kna-map-unittest.cc", c"m1.empty()", 509);
+        expect_eq!(
+            Ptr::to(&mut m2.size()),
+            Ptr::to(&mut 4),
+            usize,
+            u32,
+            c"m2.size()",
+            c"4u",
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            510
+        );
+        expect_eq!(
+            Ptr::to(&mut self.zone().allocation_size()),
+            zone_bytes_before.p(),
+            usize,
+            usize,
+            c"zone()->allocation_size()",
+            c"zone_bytes_before",
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            511
+        );
+        expect_eq!(
+            Ptr::to(&mut KnaMapTest::free_leaf_count(pool.p())),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"FreeLeafCount(pool)",
+            c"0u",
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            512
+        );
         // Same for DestructivelyMergeWith when all entries in a shared leaf are
         // dropped.
-        rt::scoped!(KnaMap_2<i32, i32, 4, 5>, m3 = KnaMap_2::new_copy(&raw const m2));
-        rt::scoped!(KnaMap_2<i32, i32, 4, 5>, m_disjoint = KnaMap_2::new(&raw mut pool));
-        *KnaMap_2::index::<4, { MIN_KEYS }, 20, 6>(&raw mut m_disjoint, &100) = 1000;
-        zone_bytes_before = Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone));
-        KnaMap_2::<i32, i32, 4, 5>::destructively_merge_with_default_merge_func(
-            &raw mut m3,
-            &raw const m_disjoint,
-            &mut DefaultMergeFunc { _empty: 0 },
-            &mut NeverKeepLhsOnly { _empty: 0 },
+        rt::scoped!(KnaMap_2<i32, i32, 4, 5>, m3 = KnaMap_2::new_copy(m2.p()));
+        rt::scoped!(KnaMap_2<i32, i32, 4, 5>, m_disjoint = KnaMap_2::new(pool.p()));
+        *m_disjoint.index::<4, { MIN_KEYS }, 20, 6>(Ptr::to(&mut 100)).m() = 1000;
+        zone_bytes_before = self.zone().allocation_size();
+        m3.destructively_merge_with_default_merge_func(
+            m_disjoint.p(),
+            Ptr::to(&mut DefaultMergeFunc { _empty: 0 }),
+            Ptr::to(&mut NeverKeepLhsOnly { _empty: 0 }),
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(KnaMap_2::empty(&raw const m3)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc"),
-                        521,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"m3.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"m2.size()".as_ptr(),
-                c"4u".as_ptr(),
-                &KnaMap_2::size(&raw const m2),
-                &4,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        522,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"zone()->allocation_size()".as_ptr(),
-                c"zone_bytes_before".as_ptr(),
-                &Zone::allocation_size(TestWithZone::zone(this as *mut TestWithZone)),
-                &raw const zone_bytes_before,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        523,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"FreeLeafCount(pool)".as_ptr(),
-                c"0u".as_ptr(),
-                &KnaMapTest::free_leaf_count(&raw const pool),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
-                        524,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_true!(m3.empty(), c"../../test/unittests/maglev/maglev-kna-map-unittest.cc", c"m3.empty()", 521);
+        expect_eq!(
+            Ptr::to(&mut m2.size()),
+            Ptr::to(&mut 4),
+            usize,
+            u32,
+            c"m2.size()",
+            c"4u",
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            522
+        );
+        expect_eq!(
+            Ptr::to(&mut self.zone().allocation_size()),
+            zone_bytes_before.p(),
+            usize,
+            usize,
+            c"zone()->allocation_size()",
+            c"zone_bytes_before",
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            523
+        );
+        expect_eq_2!(
+            Ptr::to(&mut KnaMapTest::free_leaf_count(pool.p())),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"FreeLeafCount(pool)",
+            c"0u",
+            c"../../test/unittests/maglev/maglev-kna-map-unittest.cc",
+            524
+        );
     }
 }
 
-pub static KNA_MAP_TEST_ERASE_ALL_IN_SHARED_LEAF_DOES_NOT_ALLOCATE_NEW_LEAF_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static KNA_MAP_TEST_ERASE_ALL_IN_SHARED_LEAF_DOES_NOT_ALLOCATE_NEW_LEAF_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_kna_map_test_erase_all_in_shared_leaf_does_not_allocate_new_leaf_test_test_info() {
-    *KNA_MAP_TEST_ERASE_ALL_IN_SHARED_LEAF_DOES_NOT_ALLOCATE_NEW_LEAF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EraseAllInSharedLeafDoesNotAllocateNewLeaf".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 498)).0, get_type_id_kna_map_test(), SuiteApiResolver::<KnaMapTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(), 498), SuiteApiResolver::<KnaMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(), 498), UniquePtrKnaMapTestEraseAllInSharedLeafDoesNotAllocateNewLeafTest::release(&mut rt::scoped(make_unique::<_, UniquePtrKnaMapTestEraseAllInSharedLeafDoesNotAllocateNewLeafTest>(TestFactoryImpl::<KnaMapTestEraseAllInSharedLeafDoesNotAllocateNewLeafTest>::new_kna_map_test_erase_all_in_shared_leaf_does_not_allocate_new_leaf_test())).0) as *mut TestFactoryBase)
+    *KNA_MAP_TEST_ERASE_ALL_IN_SHARED_LEAF_DOES_NOT_ALLOCATE_NEW_LEAF_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"KnaMapTest".p(), rt::zeroed!(allocator<i8>))).0), c"EraseAllInSharedLeafDoesNotAllocateNewLeaf".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 498)).0), get_type_id_kna_map_test(), SuiteApiResolver::<KnaMapTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(), 498), SuiteApiResolver::<KnaMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(), 498), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrKnaMapTestEraseAllInSharedLeafDoesNotAllocateNewLeafTest>(TestFactoryImpl::<KnaMapTestEraseAllInSharedLeafDoesNotAllocateNewLeafTest>::new_kna_map_test_erase_all_in_shared_leaf_does_not_allocate_new_leaf_test())).0).release().cast())
     };
 }
 
@@ -3448,19 +1772,19 @@ pub struct KnaMapTestEraseAllInSharedLeafDoesNotAllocateNewLeafTestTestBodyClosu
 
 impl KnaMapTestEraseAllInSharedLeafDoesNotAllocateNewLeafTestTestBodyClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: *const i32, p2: *mut i32) -> bool { true }
+    pub unsafe fn call(&self, p1: Ptr<i32>, p2: Ptr<i32>) -> bool { true }
 }
 
 impl KnaMapTestEraseAllInSharedLeafDoesNotAllocateNewLeafTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        KnaMapTest::construct(this as *mut KnaMapTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(KNA_MAP_TEST_ERASE_ALL_IN_SHARED_LEAF_DOES_NOT_ALLOCATE_NEW_LEAF_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        KnaMapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(KNA_MAP_TEST_ERASE_ALL_IN_SHARED_LEAF_DOES_NOT_ALLOCATE_NEW_LEAF_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { KnaMapTest::destroy(this as *mut KnaMapTest); }
+    pub unsafe fn destroy(&self) { KnaMapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3481,19 +1805,20 @@ pub static KNA_MAP_TEST_ERASE_ALL_IN_SHARED_LEAF_DOES_NOT_ALLOCATE_NEW_LEAF_TEST
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: KnaMapTestEraseAllInSharedLeafDoesNotAllocateNewLeafTestVtable {
-        destroy: KnaMapTestEraseAllInSharedLeafDoesNotAllocateNewLeafTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            KnaMapTestEraseAllInSharedLeafDoesNotAllocateNewLeafTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: KnaMapTestEraseAllInSharedLeafDoesNotAllocateNewLeafTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
-
-rt::forward!(KnaMapTestEraseAllInSharedLeafDoesNotAllocateNewLeafTestTestBodyClosure as CallWithValue<*const i32, i32>: call(this: *const Self, p1: *const i32, p2: *mut i32) -> bool = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3501,41 +1826,34 @@ pub struct KnaMapTestRandomizedDifferentialAgainstStdMapTest {
     pub base: KnaMapTest,
 }
 
+rt::derives!(KnaMapTestRandomizedDifferentialAgainstStdMapTest, base: KnaMapTest);
+
 impl KnaMapTestRandomizedDifferentialAgainstStdMapTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        KnaMapTest::run_randomized_differential_against_std_map::<4, 5, 4, { MIN_KEYS }, 20, 6, { MAX_CHILDREN }>(
-            this as *mut KnaMapTest,
-        );
-        KnaMapTest::run_randomized_differential_against_std_map::<
-            8,
-            9,
-            8,
-            { maglev_kna_map::MIN_KEYS },
-            36,
-            10,
-            { maglev_kna_map::MAX_CHILDREN },
-        >(this as *mut KnaMapTest);
+    pub unsafe fn test_body(&self) {
+        self.run_randomized_differential_against_std_map::<4, 5, 4, { MIN_KEYS }, 20, 6, { MAX_CHILDREN }>();
+        self.run_randomized_differential_against_std_map::<8, 9, 8, { maglev_kna_map::MIN_KEYS }, 36, 10, { maglev_kna_map::MAX_CHILDREN }>();
     }
 }
 
-pub static KNA_MAP_TEST_RANDOMIZED_DIFFERENTIAL_AGAINST_STD_MAP_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static KNA_MAP_TEST_RANDOMIZED_DIFFERENTIAL_AGAINST_STD_MAP_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_kna_map_test_randomized_differential_against_std_map_test_test_info() {
-    *KNA_MAP_TEST_RANDOMIZED_DIFFERENTIAL_AGAINST_STD_MAP_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RandomizedDifferentialAgainstStdMap".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 528)).0, get_type_id_kna_map_test(), SuiteApiResolver::<KnaMapTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(), 528), SuiteApiResolver::<KnaMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(), 528), UniquePtrKnaMapTestRandomizedDifferentialAgainstStdMapTest::release(&mut rt::scoped(make_unique::<_, UniquePtrKnaMapTestRandomizedDifferentialAgainstStdMapTest>(TestFactoryImpl::<KnaMapTestRandomizedDifferentialAgainstStdMapTest>::new_kna_map_test_randomized_differential_against_std_map_test())).0) as *mut TestFactoryBase)
+    *KNA_MAP_TEST_RANDOMIZED_DIFFERENTIAL_AGAINST_STD_MAP_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"KnaMapTest".p(), rt::zeroed!(allocator<i8>))).0), c"RandomizedDifferentialAgainstStdMap".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 528)).0), get_type_id_kna_map_test(), SuiteApiResolver::<KnaMapTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(), 528), SuiteApiResolver::<KnaMapTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".p(), 528), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrKnaMapTestRandomizedDifferentialAgainstStdMapTest>(TestFactoryImpl::<KnaMapTestRandomizedDifferentialAgainstStdMapTest>::new_kna_map_test_randomized_differential_against_std_map_test())).0).release().cast())
     };
 }
 
 impl KnaMapTestRandomizedDifferentialAgainstStdMapTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        KnaMapTest::construct(this as *mut KnaMapTest);
-        *(this as *mut *const rt::Table) = rt::table!(KNA_MAP_TEST_RANDOMIZED_DIFFERENTIAL_AGAINST_STD_MAP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        KnaMapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(KNA_MAP_TEST_RANDOMIZED_DIFFERENTIAL_AGAINST_STD_MAP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { KnaMapTest::destroy(this as *mut KnaMapTest); }
+    pub unsafe fn destroy(&self) { KnaMapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3555,14 +1873,17 @@ pub static KNA_MAP_TEST_RANDOMIZED_DIFFERENTIAL_AGAINST_STD_MAP_TEST_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: KnaMapTestRandomizedDifferentialAgainstStdMapTestVtable {
-        destroy: KnaMapTestRandomizedDifferentialAgainstStdMapTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            KnaMapTestRandomizedDifferentialAgainstStdMapTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: KnaMapTestRandomizedDifferentialAgainstStdMapTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

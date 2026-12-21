@@ -5,6 +5,9 @@
 // From src/sandbox/code-entrypoint-tag.h
 
 use crate::src::common::globals::BITS_PER_SYSTEM_POINTER;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // A tag to distinguish code pointers with different calling conventions.
 //

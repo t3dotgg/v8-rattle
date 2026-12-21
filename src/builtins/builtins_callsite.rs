@@ -4,49 +4,40 @@
 //
 // From src/builtins/builtins-callsite.cc
 
-use std::ptr;
 use crate::include::v8_isolate::UseCounterFeature;
-use crate::lib::optional::optional;
 use crate::src::base::strong_alias::AllowAllocation;
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::globals::{AllocationType, ScopeType, ShouldThrow};
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::execution::isolate::{Isolate, return_result_or_failure};
-use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
+use crate::src::execution::isolate::{Isolate, return_result_or_failure_2};
+use crate::src::handles::handles::{DirectHandle, HandleScope, Handle_2};
 use crate::src::objects::call_site_info::{CallSiteInfo, serialize_call_site_info_should_throw};
 use crate::src::objects::casting::cast;
-use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::heap_object::{is_js_function, is_js_object, is_js_receiver};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration, LookupIteratorState};
-use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::primitive_heap_object::PrimitiveHeapObject;
-use crate::src::objects::scope_info::ScopeInfo;
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::objects::heap_object::is_context_heap_object};
 
-pub unsafe fn is_security_token_compatible(isolate: *mut Isolate, frame: DirectHandle<CallSiteInfo>) -> bool {
-    let current_native_context = Isolate::raw_native_context(isolate);
+pub unsafe fn is_security_token_compatible(isolate: Ptr<Isolate>, frame: DirectHandle<CallSiteInfo>) -> bool {
+    let current_native_context = isolate.raw_native_context();
     let is_compatible = move |obj: TaggedObject| -> bool {
         if !is_js_receiver(obj) {
             return true;
         }
-        let mut maybe_creation_context =
-            JSReceiver::get_creation_context(cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(obj).arrow());
+        let maybe_creation_context = cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(obj).get_creation_context();
         if maybe_creation_context.base.base.base.base.base.has_value() {
-            let cc = *optional::value_mut(&raw mut maybe_creation_context);
-            if !NativeContext::has_same_security_token_as(cc.arrow(), current_native_context) {
+            let cc = *maybe_creation_context.value_mut();
+            if !cc.has_same_security_token_as(current_native_context) {
                 return false;
             }
         } else {
@@ -54,18 +45,12 @@ pub unsafe fn is_security_token_compatible(isolate: *mut Isolate, frame: DirectH
         }
         true
     };
-    is_compatible(CallSiteInfo::function(frame.arrow().arrow().arrow()).base)
-        && is_compatible(CallSiteInfo::receiver_or_instance(frame.arrow().arrow().arrow()).base)
+    is_compatible(frame.function().base) && is_compatible(frame.receiver_or_instance().base)
 }
 
-pub unsafe fn positive_number_or_null(value: i32, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn positive_number_or_null(value: i32, isolate: Ptr<Isolate>) -> TaggedObject {
     if value > 0 {
-        return FactoryBase::<Factory>::new_number_from_int(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            value,
-        )
-        .deref_2()
-        .base;
+        return isolate.factory().new_number_from_int(value).deref().base;
     }
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base)
 }
@@ -76,74 +61,65 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_get_column_number(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_get_column_number(args, isolate).ptr()
     }
 }
 
 pub unsafe fn builtin_impl_call_site_prototype_get_column_number(
     args: BuiltinArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getColumnNumber".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(c"getColumnNumber".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getColumnNumber".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate.factory().new_string_from_ascii_checked(c"getColumnNumber".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
@@ -158,74 +134,69 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_get_enclosing_column_number(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_get_enclosing_column_number(args, isolate).ptr()
     }
 }
 
 pub unsafe fn builtin_impl_call_site_prototype_get_enclosing_column_number(
     args: BuiltinArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getEnclosingColumnNumber".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate
+                            .factory()
+                            .new_string_from_ascii_checked(c"getEnclosingColumnNumber".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getEnclosingColumnNumber".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate
+                            .factory()
+                            .new_string_from_ascii_checked(c"getEnclosingColumnNumber".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
@@ -240,74 +211,69 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_get_enclosing_line_number(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_get_enclosing_line_number(args, isolate).ptr()
     }
 }
 
 pub unsafe fn builtin_impl_call_site_prototype_get_enclosing_line_number(
     args: BuiltinArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getEnclosingLineNumber".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate
+                            .factory()
+                            .new_string_from_ascii_checked(c"getEnclosingLineNumber".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getEnclosingLineNumber".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate
+                            .factory()
+                            .new_string_from_ascii_checked(c"getEnclosingLineNumber".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
@@ -322,84 +288,77 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_get_eval_origin(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_get_eval_origin(args, isolate).ptr()
     }
 }
 
 pub unsafe fn builtin_impl_call_site_prototype_get_eval_origin(
     args: BuiltinArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getEvalOrigin".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(c"getEvalOrigin".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getEvalOrigin".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate.factory().new_string_from_ascii_checked(c"getEvalOrigin".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
     }
-    return_result_or_failure!(
-        isolate,
-        CallSiteInfo::get_eval_origin(DirectHandle::from_handle(frame)),
-        PrimitiveHeapObject
-    );
+    let mut result = <DirectHandle<PrimitiveHeapObject>>::new();
+    if !CallSiteInfo::get_eval_origin(DirectHandle::from_handle(frame)).to(result.p()) {
+        rt::dcheck!(isolate.has_exception());
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
+    }
+    rt::dcheck!(!isolate.has_exception());
+    return TaggedObject::from_tagged_impl(result.deref().base.base);
 }
 
 impl CppBuiltin {
@@ -408,80 +367,71 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_get_file_name(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_get_file_name(args, isolate).ptr()
     }
 }
 
 pub unsafe fn builtin_impl_call_site_prototype_get_file_name(
     args: BuiltinArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getFileName".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(c"getFileName".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getFileName".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate.factory().new_string_from_ascii_checked(c"getFileName".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
     }
-    CallSiteInfo::get_script_name(frame.arrow().arrow())
+    frame.get_script_name()
 }
 
 impl CppBuiltin {
@@ -490,134 +440,116 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_get_function(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_get_function(args, isolate).ptr()
     }
 }
 
 pub unsafe fn builtin_impl_call_site_prototype_get_function(
     args: BuiltinArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        METHOD_NAME.p() as *const i8,
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(METHOD_NAME.p().cast(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        METHOD_NAME.p() as *const i8,
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate.factory().new_string_from_ascii_checked(METHOD_NAME.p().cast(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
-    let func_obj = CallSiteInfo::function(frame.arrow().arrow()).base;
-    if CallSiteInfo::is_strict(frame.arrow().arrow())
+    let func_obj = frame.function().base;
+    if frame.is_strict()
         || (is_js_function(func_obj)
-            && SharedFunctionInfo::is_toplevel(
-                JSFunction::shared(cast::<JSFunction, Object, _, Tagged<JSFunction>>(func_obj).arrow()).arrow(),
-            ))
+            && cast::<JSFunction, Object, _, Tagged<JSFunction>>(func_obj).shared().is_toplevel())
     {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
     }
     if is_js_receiver(func_obj) {
         // Get function's creation context. Return undefined if not available.
         let function_obj = cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(func_obj);
-        let mut maybe_creation_context = JSReceiver::get_creation_context(function_obj.arrow());
+        let maybe_creation_context = function_obj.get_creation_context();
         if !maybe_creation_context.base.base.base.base.base.has_value() {
             return TaggedObject::from_tagged_impl(
                 ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base,
             );
         }
-        let creation_context = *optional::value_mut(&raw mut maybe_creation_context);
-        let current_native_context = Isolate::raw_native_context(isolate);
+        let creation_context = *maybe_creation_context.value_mut();
+        let current_native_context = isolate.raw_native_context();
         // ShadowRealms have a boundary: references to outside objects must not
         // exist in the ShadowRealm, and references to ShadowRealm objects must
         // not exist outside the ShadowRealm.
         if current_native_context.base.base.ne(creation_context.base.base)
-            && (matches!(
-                ScopeInfo::scope_type(Context::scope_info(current_native_context.arrow() as *const Context).arrow()),
-                ScopeType::SHADOW_REALM_SCOPE
-            ) || matches!(
-                ScopeInfo::scope_type(Context::scope_info(creation_context.arrow() as *const Context).arrow()),
-                ScopeType::SHADOW_REALM_SCOPE
-            ))
+            && (matches!(current_native_context.scope_info().scope_type(), ScopeType::SHADOW_REALM_SCOPE)
+                || matches!(creation_context.scope_info().scope_type(), ScopeType::SHADOW_REALM_SCOPE))
         {
-            return Isolate::throw(
-                isolate,
+            return isolate.throw(
                 TaggedObject::from_tagged_impl(
-                    Factory::new_type_error_with_args_string_handle(
-                        Isolate::factory(isolate),
-                        MessageTemplate::CallSiteMethodCrossedShadowRealmBoundary,
-                        FactoryBase::new_string_from_ascii_checked(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                            METHOD_NAME.p() as *const i8,
-                            AllocationType::Young,
-                        ),
-                    )
-                    .deref()
-                    .base
-                    .base,
+                    isolate
+                        .factory()
+                        .new_type_error_with_args_string_handle(
+                            MessageTemplate::CallSiteMethodCrossedShadowRealmBoundary,
+                            isolate
+                                .factory()
+                                .new_string_from_ascii_checked(METHOD_NAME.p().cast(), AllocationType::Young),
+                        )
+                        .deref()
+                        .base
+                        .base,
                 ),
-                ptr::null_mut(),
+                Ptr::null(),
                 false,
             );
         }
     }
-    Isolate::count_usage(isolate, UseCounterFeature::CallSiteAPIGetFunctionSloppyCall);
-    CallSiteInfo::function(frame.arrow().arrow()).base
+    isolate.count_usage(UseCounterFeature::CallSiteAPIGetFunctionSloppyCall);
+    frame.function().base
 }
 
 pub static METHOD_NAME: rt::Const<[i8; 12]> = rt::Const::new(rt::chars(b"getFunction"));
@@ -628,84 +560,75 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_get_function_name(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_get_function_name(args, isolate).ptr()
     }
 }
 
 pub unsafe fn builtin_impl_call_site_prototype_get_function_name(
     args: BuiltinArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getFunctionName".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(c"getFunctionName".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getFunctionName".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate.factory().new_string_from_ascii_checked(c"getFunctionName".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
     }
-    let func_obj = CallSiteInfo::function(frame.arrow().arrow()).base;
+    let func_obj = frame.function().base;
     if is_js_receiver(func_obj) {
         // Get function's creation context. Return null if not available.
         let function_obj = cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(func_obj);
-        let maybe_creation_context = JSReceiver::get_creation_context(function_obj.arrow());
+        let maybe_creation_context = function_obj.get_creation_context();
         if !maybe_creation_context.base.base.base.base.base.has_value() {
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
         }
@@ -719,74 +642,65 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_get_line_number(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_get_line_number(args, isolate).ptr()
     }
 }
 
 pub unsafe fn builtin_impl_call_site_prototype_get_line_number(
     args: BuiltinArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getLineNumber".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(c"getLineNumber".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getLineNumber".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate.factory().new_string_from_ascii_checked(c"getLineNumber".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
@@ -801,74 +715,65 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_get_method_name(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_get_method_name(args, isolate).ptr()
     }
 }
 
 pub unsafe fn builtin_impl_call_site_prototype_get_method_name(
     args: BuiltinArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getMethodName".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(c"getMethodName".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getMethodName".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate.factory().new_string_from_ascii_checked(c"getMethodName".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
@@ -883,74 +788,65 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_get_position(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_get_position(args, isolate).ptr()
     }
 }
 
 pub unsafe fn builtin_impl_call_site_prototype_get_position(
     args: BuiltinArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getPosition".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(c"getPosition".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getPosition".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate.factory().new_string_from_ascii_checked(c"getPosition".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
@@ -967,83 +863,71 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_get_promise_index(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_get_promise_index(args, isolate).ptr()
     }
 }
 
 pub unsafe fn builtin_impl_call_site_prototype_get_promise_index(
     args: BuiltinArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getPromiseIndex".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(c"getPromiseIndex".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getPromiseIndex".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate.factory().new_string_from_ascii_checked(c"getPromiseIndex".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
     }
-    if !CallSiteInfo::is_promise_all(frame.arrow().arrow())
-        && !CallSiteInfo::is_promise_any(frame.arrow().arrow())
-        && !CallSiteInfo::is_promise_all_settled(frame.arrow().arrow())
-    {
+    if !frame.is_promise_all() && !frame.is_promise_any() && !frame.is_promise_all_settled() {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
     }
     TaggedObject::from_tagged_impl(
@@ -1057,74 +941,65 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_get_script_hash(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_get_script_hash(args, isolate).ptr()
     }
 }
 
 pub unsafe fn builtin_impl_call_site_prototype_get_script_hash(
     args: BuiltinArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getScriptHash".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(c"getScriptHash".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getScriptHash".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate.factory().new_string_from_ascii_checked(c"getScriptHash".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
@@ -1139,199 +1014,185 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_get_script_name_or_source_url(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_get_script_name_or_source_url(args, isolate).ptr()
     }
 }
 
 pub unsafe fn builtin_impl_call_site_prototype_get_script_name_or_source_url(
     args: BuiltinArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getScriptNameOrSourceUrl".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate
+                            .factory()
+                            .new_string_from_ascii_checked(c"getScriptNameOrSourceUrl".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getScriptNameOrSourceUrl".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate
+                            .factory()
+                            .new_string_from_ascii_checked(c"getScriptNameOrSourceUrl".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
     }
-    CallSiteInfo::get_script_name_or_source_url(frame.arrow().arrow())
+    frame.get_script_name_or_source_url()
 }
 
 impl CppBuiltin {
     pub unsafe fn CallSitePrototypeGetThis(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_get_this(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_get_this(args, isolate).ptr()
     }
 }
 
-pub unsafe fn builtin_impl_call_site_prototype_get_this(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_call_site_prototype_get_this(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        BUILTIN_IMPL_CALL_SITE_PROTOTYPE_GET_THIS_METHOD_NAME.p() as *const i8,
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(
+                            BUILTIN_IMPL_CALL_SITE_PROTOTYPE_GET_THIS_METHOD_NAME.p().cast(),
+                            AllocationType::Young,
+                        ),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        BUILTIN_IMPL_CALL_SITE_PROTOTYPE_GET_THIS_METHOD_NAME.p() as *const i8,
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
-            ),
-            ptr::null_mut(),
-            false,
-        );
-    }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
-        AllowAllocation::new(true),
-    ));
-    if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
-        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
-    }
-    if CallSiteInfo::is_strict(frame.arrow().arrow()) {
-        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
-    }
-    Isolate::count_usage(isolate, UseCounterFeature::CallSiteAPIGetThisSloppyCall);
-    let this_obj = CallSiteInfo::receiver_or_instance(frame.arrow().arrow()).base;
-    if is_js_receiver(this_obj) {
-        // Get receiver's creation context. Return undefined if not available.
-        let receiver_obj = cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(this_obj);
-        let mut maybe_creation_context = JSReceiver::get_creation_context(receiver_obj.arrow());
-        if !maybe_creation_context.base.base.base.base.base.has_value() {
-            return TaggedObject::from_tagged_impl(
-                ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base,
-            );
-        }
-        let creation_context = *optional::value_mut(&raw mut maybe_creation_context);
-        let current_native_context = Isolate::raw_native_context(isolate);
-        // ShadowRealms have a boundary: references to outside objects must not
-        // exist in the ShadowRealm, and references to ShadowRealm objects must
-        // not exist outside the ShadowRealm.
-        if current_native_context.base.base.ne(creation_context.base.base)
-            && (matches!(
-                ScopeInfo::scope_type(Context::scope_info(current_native_context.arrow() as *const Context).arrow()),
-                ScopeType::SHADOW_REALM_SCOPE
-            ) || matches!(
-                ScopeInfo::scope_type(Context::scope_info(creation_context.arrow() as *const Context).arrow()),
-                ScopeType::SHADOW_REALM_SCOPE
-            ))
-        {
-            return Isolate::throw(
-                isolate,
-                TaggedObject::from_tagged_impl(
-                    Factory::new_type_error_with_args_string_handle(
-                        Isolate::factory(isolate),
-                        MessageTemplate::CallSiteMethodCrossedShadowRealmBoundary,
-                        FactoryBase::new_string_from_ascii_checked(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                            BUILTIN_IMPL_CALL_SITE_PROTOTYPE_GET_THIS_METHOD_NAME.p() as *const i8,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate.factory().new_string_from_ascii_checked(
+                            BUILTIN_IMPL_CALL_SITE_PROTOTYPE_GET_THIS_METHOD_NAME.p().cast(),
                             AllocationType::Young,
                         ),
                     )
                     .deref()
                     .base
                     .base,
+            ),
+            Ptr::null(),
+            false,
+        );
+    }
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
+        AllowAllocation::new(true),
+    ));
+    if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
+    }
+    if frame.is_strict() {
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
+    }
+    isolate.count_usage(UseCounterFeature::CallSiteAPIGetThisSloppyCall);
+    let this_obj = frame.receiver_or_instance().base;
+    if is_js_receiver(this_obj) {
+        // Get receiver's creation context. Return undefined if not available.
+        let receiver_obj = cast::<JSReceiver, Object, _, Tagged<JSReceiver>>(this_obj);
+        let maybe_creation_context = receiver_obj.get_creation_context();
+        if !maybe_creation_context.base.base.base.base.base.has_value() {
+            return TaggedObject::from_tagged_impl(
+                ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base,
+            );
+        }
+        let creation_context = *maybe_creation_context.value_mut();
+        let current_native_context = isolate.raw_native_context();
+        // ShadowRealms have a boundary: references to outside objects must not
+        // exist in the ShadowRealm, and references to ShadowRealm objects must
+        // not exist outside the ShadowRealm.
+        if current_native_context.base.base.ne(creation_context.base.base)
+            && (matches!(current_native_context.scope_info().scope_type(), ScopeType::SHADOW_REALM_SCOPE)
+                || matches!(creation_context.scope_info().scope_type(), ScopeType::SHADOW_REALM_SCOPE))
+        {
+            return isolate.throw(
+                TaggedObject::from_tagged_impl(
+                    isolate
+                        .factory()
+                        .new_type_error_with_args_string_handle(
+                            MessageTemplate::CallSiteMethodCrossedShadowRealmBoundary,
+                            isolate.factory().new_string_from_ascii_checked(
+                                BUILTIN_IMPL_CALL_SITE_PROTOTYPE_GET_THIS_METHOD_NAME.p().cast(),
+                                AllocationType::Young,
+                            ),
+                        )
+                        .deref()
+                        .base
+                        .base,
                 ),
-                ptr::null_mut(),
+                Ptr::null(),
                 false,
             );
         }
@@ -1348,74 +1209,65 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_get_type_name(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_get_type_name(args, isolate).ptr()
     }
 }
 
 pub unsafe fn builtin_impl_call_site_prototype_get_type_name(
     args: BuiltinArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getTypeName".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(c"getTypeName".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"getTypeName".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate.factory().new_string_from_ascii_checked(c"getTypeName".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
@@ -1426,83 +1278,68 @@ pub unsafe fn builtin_impl_call_site_prototype_get_type_name(
 
 impl CppBuiltin {
     pub unsafe fn CallSitePrototypeIsAsync(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_is_async(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_is_async(args, isolate).ptr()
     }
 }
 
-pub unsafe fn builtin_impl_call_site_prototype_is_async(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_call_site_prototype_is_async(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"isAsync".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(c"isAsync".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"isAsync".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate.factory().new_string_from_ascii_checked(c"isAsync".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
     }
-    TaggedObject::from_tagged_impl(
-        ReadOnlyRoots::from_isolate(isolate)
-            .boolean_value(CallSiteInfo::is_async(frame.arrow().arrow()))
-            .base
-            .base
-            .base,
-    )
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).boolean_value(frame.is_async()).base.base.base)
 }
 
 impl CppBuiltin {
@@ -1511,247 +1348,208 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_is_constructor(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_is_constructor(args, isolate).ptr()
     }
 }
 
 pub unsafe fn builtin_impl_call_site_prototype_is_constructor(
     args: BuiltinArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"isConstructor".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(c"isConstructor".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"isConstructor".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate.factory().new_string_from_ascii_checked(c"isConstructor".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
     }
     TaggedObject::from_tagged_impl(
-        ReadOnlyRoots::from_isolate(isolate)
-            .boolean_value(CallSiteInfo::is_constructor(frame.arrow().arrow()))
-            .base
-            .base
-            .base,
+        ReadOnlyRoots::from_isolate(isolate).boolean_value(frame.is_constructor()).base.base.base,
     )
 }
 
 impl CppBuiltin {
     pub unsafe fn CallSitePrototypeIsEval(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_is_eval(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_is_eval(args, isolate).ptr()
     }
 }
 
-pub unsafe fn builtin_impl_call_site_prototype_is_eval(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_call_site_prototype_is_eval(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"isEval".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(c"isEval".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"isEval".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate.factory().new_string_from_ascii_checked(c"isEval".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
     }
-    TaggedObject::from_tagged_impl(
-        ReadOnlyRoots::from_isolate(isolate).boolean_value(CallSiteInfo::is_eval(frame.arrow().arrow())).base.base.base,
-    )
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).boolean_value(frame.is_eval()).base.base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn CallSitePrototypeIsNative(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_is_native(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_is_native(args, isolate).ptr()
     }
 }
 
 pub unsafe fn builtin_impl_call_site_prototype_is_native(
     args: BuiltinArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"isNative".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(c"isNative".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"isNative".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate.factory().new_string_from_ascii_checked(c"isNative".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
     }
-    TaggedObject::from_tagged_impl(
-        ReadOnlyRoots::from_isolate(isolate)
-            .boolean_value(CallSiteInfo::is_native(frame.arrow().arrow()))
-            .base
-            .base
-            .base,
-    )
+    TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).boolean_value(frame.is_native()).base.base.base)
 }
 
 impl CppBuiltin {
@@ -1760,85 +1558,72 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_is_promise_all(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_is_promise_all(args, isolate).ptr()
     }
 }
 
 pub unsafe fn builtin_impl_call_site_prototype_is_promise_all(
     args: BuiltinArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"isPromiseAll".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(c"isPromiseAll".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"isPromiseAll".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate.factory().new_string_from_ascii_checked(c"isPromiseAll".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
     }
     TaggedObject::from_tagged_impl(
-        ReadOnlyRoots::from_isolate(isolate)
-            .boolean_value(CallSiteInfo::is_promise_all(frame.arrow().arrow()))
-            .base
-            .base
-            .base,
+        ReadOnlyRoots::from_isolate(isolate).boolean_value(frame.is_promise_all()).base.base.base,
     )
 }
 
@@ -1848,171 +1633,143 @@ impl CppBuiltin {
         args_object: *mut usize,
         isolate: *mut Isolate,
     ) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_is_toplevel(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_is_toplevel(args, isolate).ptr()
     }
 }
 
 pub unsafe fn builtin_impl_call_site_prototype_is_toplevel(
     args: BuiltinArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"isToplevel".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(c"isToplevel".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"isToplevel".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate.factory().new_string_from_ascii_checked(c"isToplevel".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).null_value().base.base.base);
     }
     TaggedObject::from_tagged_impl(
-        ReadOnlyRoots::from_isolate(isolate)
-            .boolean_value(CallSiteInfo::is_toplevel(frame.arrow().arrow()))
-            .base
-            .base
-            .base,
+        ReadOnlyRoots::from_isolate(isolate).boolean_value(frame.is_toplevel()).base.base.base,
     )
 }
 
 impl CppBuiltin {
     pub unsafe fn CallSitePrototypeToString(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_call_site_prototype_to_string(args, isolate).base.ptr()
+        builtin_impl_call_site_prototype_to_string(args, isolate).ptr()
     }
 }
 
 pub unsafe fn builtin_impl_call_site_prototype_to_string(
     args: BuiltinArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_object(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_object(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"toString".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(c"toString".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let receiver = cast::<JSObject, JSAny, _, Handle<JSObject>>(args.receiver());
+    let receiver = cast::<JSObject, JSAny, _, Handle_2<JSObject>>(args.receiver());
     rt::local!(
         it = LookupIterator::construct(
             isolate,
-            DirectHandle::<JSAny>::from_handle_js_object(receiver),
-            DirectHandle::<Name>::from_handle_symbol(FactoryBase::<Factory>::call_site_info_symbol(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>)),
+            DirectHandle::from_handle_js_object(receiver),
+            DirectHandle::from_handle_symbol(isolate.factory().call_site_info_symbol()),
             LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR
         )
     );
-    if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-        return Isolate::throw(
-            isolate,
+    if !matches!(it.state(), LookupIteratorState::DATA) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::CallSiteMethod,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"toString".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_args_string_handle(
+                        MessageTemplate::CallSiteMethod,
+                        isolate.factory().new_string_from_ascii_checked(c"toString".p(), AllocationType::Young),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let frame = cast::<CallSiteInfo, Object, _, Handle<CallSiteInfo>>(LookupIterator::get_data_value(
-        it,
+    let frame = cast::<CallSiteInfo, Object, _, Handle_2<CallSiteInfo>>(LookupIterator::get_data_value(
+        it.raw(),
         AllowAllocation::new(true),
     ));
     if !is_security_token_compatible(isolate, DirectHandle::from_handle(frame)) {
-        return TaggedObject::from_tagged_impl(
-            FactoryBase::<Factory>::empty_string(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
-                .deref()
-                .base
-                .base,
-        );
+        return TaggedObject::from_tagged_impl(isolate.factory().empty_string().deref().base.base);
     }
-    return_result_or_failure!(
+    return_result_or_failure_2!(
         isolate,
-        serialize_call_site_info_should_throw(isolate, DirectHandle::from_handle(frame), ShouldThrow::ThrowOnError),
-        String
+        serialize_call_site_info_should_throw(isolate, DirectHandle::from_handle(frame), ShouldThrow::ThrowOnError)
     );
 }

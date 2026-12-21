@@ -5,7 +5,7 @@
 // From src/base/flags.h
 
 use std::marker::PhantomData;
-use crate::lib::atomic::{AtomicBaseTrue, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::atomic::atomic;
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::flags::{
     CheckMapsFlags, DefineKeyedOwnPropertyFlags, DefineKeyedOwnPropertyInLiteralFlags, Flags,
@@ -31,6 +31,7 @@ use crate::src::heap::memory_chunk::MemoryChunkFlag;
 use crate::src::objects::js_regexp::JSRegExpFlag;
 use crate::src::objects::string::Utf8EncodingFlag;
 use crate::src::parsing::parser_base::ParseFunctionFlag;
+use rt::{Place as _, Ptr, Text as _};
 
 impl FlagsIsolateExecutionModeFlag {
     #[inline]
@@ -43,10 +44,10 @@ impl FlagsIsolateExecutionModeFlag {
 
     /// NOLINTNEXTLINE
     #[inline]
-    pub unsafe fn construct(this: *mut Self, flags: initializer_list<IsolateExecutionModeFlag>) {
-        *this = Self::new();
+    pub unsafe fn construct(&self, flags: initializer_list<IsolateExecutionModeFlag>) {
+        *self.m() = Self::new();
         for flag in rt::values(flags.begin(), flags.end()) {
-            AtomicBaseTrue::<u8>::bitor_assign(&raw mut (*this).mask as *mut AtomicBaseTrue<u8>, flag as u8);
+            self.mask.bitor_assign(flag as u8);
         }
     }
 
@@ -57,57 +58,43 @@ impl FlagsIsolateExecutionModeFlag {
 
     /// Sets or clears given flag.
     #[inline]
-    pub unsafe fn set_isolate_execution_mode_flag(
-        this: *mut Self,
-        flag: IsolateExecutionModeFlag,
-        value: bool,
-    ) -> *mut Self {
-        Self::set_isolate_execution_mode_flag_2(this, &mut Self::from_flag_isolate_execution_mode_flag(flag), value)
+    pub unsafe fn set_isolate_execution_mode_flag(&self, flag: IsolateExecutionModeFlag, value: bool) -> Ptr<Self> {
+        self.set_isolate_execution_mode_flag_2(Ptr::to(&mut Self::from_flag_isolate_execution_mode_flag(flag)), value)
     }
 
     /// Sets or clears given flags.
     #[inline]
-    pub unsafe fn set_isolate_execution_mode_flag_2(this: *mut Self, flags: *const Self, value: bool) -> *mut Self {
+    pub unsafe fn set_isolate_execution_mode_flag_2(&self, flags: Ptr<Self>, value: bool) -> Ptr<Self> {
         if value {
-            return Self::bitor_assign_2(this, flags);
+            return self.bitor_assign_2(flags);
         }
-        {
-            let mut t = rt::room!(Self);
-            Self::bitnot(&raw mut t, flags);
-            Self::bitand_assign_flags(this, &raw mut t)
-        }
+        let mut t = rt::room!(Self);
+        self.bitand_assign_flags({
+            flags.bitnot(t.p());
+            t.p()
+        })
     }
 
     #[inline]
-    pub unsafe fn bitand_assign_flags(this: *mut Self, flags: *const Self) -> *mut Self {
-        AtomicBaseTrue::<u8>::bitand_assign(
-            &raw mut (*this).mask as *mut AtomicBaseTrue<u8>,
-            __atomic_base::to_value(&raw const (*flags).mask as *const __atomic_base<u8, __cxx_atomic_base_impl<u8>>),
-        );
-        this
+    pub unsafe fn bitand_assign_flags(&self, flags: Ptr<Self>) -> Ptr<Self> {
+        self.mask.bitand_assign(flags.mask.to_value());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn bitor_assign_2(this: *mut Self, flags: *const Self) -> *mut Self {
-        AtomicBaseTrue::<u8>::bitor_assign(
-            &raw mut (*this).mask as *mut AtomicBaseTrue<u8>,
-            __atomic_base::to_value(&raw const (*flags).mask as *const __atomic_base<u8, __cxx_atomic_base_impl<u8>>),
-        );
-        this
+    pub unsafe fn bitor_assign_2(&self, flags: Ptr<Self>) -> Ptr<Self> {
+        self.mask.bitor_assign(flags.mask.to_value());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn bitnot(ret: *mut Self, this: *const Self) {
-        *ret = Self::with_mask_isolate_execution_mode_flag(!__atomic_base::to_value(
-            &raw const (*this).mask as *const __atomic_base<u8, __cxx_atomic_base_impl<u8>>,
-        ));
+    pub unsafe fn bitnot(&self, ret: Ptr<Self>) {
+        *ret.m() = Self::with_mask_isolate_execution_mode_flag(!self.mask.to_value());
     }
 
     /// NOLINTNEXTLINE
     #[inline]
-    pub unsafe fn to_mask_type_isolate_execution_mode_flag(this: *const Self) -> u8 {
-        __atomic_base::to_value(&raw const (*this).mask as *const __atomic_base<u8, __cxx_atomic_base_impl<u8>>)
-    }
+    pub unsafe fn to_mask_type_isolate_execution_mode_flag(&self) -> u8 { self.mask.to_value() }
 }
 
 impl Flags<MemoryChunkFlag, usize> {
@@ -123,15 +110,15 @@ impl Flags<MemoryChunkFlag, usize> {
     pub unsafe fn eq(self, flags: Self) -> bool { self.mask == flags.mask }
 
     #[inline]
-    pub unsafe fn bitand_assign_flags(this: *mut Self, flags: Self) -> *mut Self {
-        (*this).mask &= flags.mask;
-        this
+    pub unsafe fn bitand_assign_flags(&self, flags: Self) -> Ptr<Self> {
+        self.m().mask &= flags.mask;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn bitor_assign_2(this: *mut Self, flags: Self) -> *mut Self {
-        (*this).mask |= flags.mask;
-        this
+    pub unsafe fn bitor_assign_2(&self, flags: Self) -> Ptr<Self> {
+        self.m().mask |= flags.mask;
+        self.p()
     }
 
     #[inline]
@@ -296,28 +283,25 @@ pub unsafe fn bitand_memory_chunk_flag(
 
 #[inline]
 pub unsafe fn bitand_isolate_execution_mode_flag(
-    ret: *mut FlagsIsolateExecutionModeFlag,
-    flags1: *const FlagsIsolateExecutionModeFlag,
-    flags2: *const FlagsIsolateExecutionModeFlag,
+    ret: Ptr<FlagsIsolateExecutionModeFlag>,
+    flags1: Ptr<FlagsIsolateExecutionModeFlag>,
+    flags2: Ptr<FlagsIsolateExecutionModeFlag>,
 ) {
-    *ret = FlagsIsolateExecutionModeFlag::with_mask_isolate_execution_mode_flag(
-        __atomic_base::to_value(&raw const (*flags1).mask as *const __atomic_base<u8, __cxx_atomic_base_impl<u8>>)
-            & __atomic_base::to_value(
-                &raw const (*flags2).mask as *const __atomic_base<u8, __cxx_atomic_base_impl<u8>>,
-            ),
+    *ret.m() = FlagsIsolateExecutionModeFlag::with_mask_isolate_execution_mode_flag(
+        flags1.mask.to_value() & flags2.mask.to_value(),
     );
 }
 
 #[inline]
 pub unsafe fn bitand_isolate_execution_mode_flag_2(
-    ret: *mut FlagsIsolateExecutionModeFlag,
-    flags: *const FlagsIsolateExecutionModeFlag,
+    ret: Ptr<FlagsIsolateExecutionModeFlag>,
+    flags: Ptr<FlagsIsolateExecutionModeFlag>,
     flag: IsolateExecutionModeFlag,
 ) {
     bitand_isolate_execution_mode_flag(
         ret,
         flags,
-        &mut FlagsIsolateExecutionModeFlag::from_flag_isolate_execution_mode_flag(flag),
+        Ptr::to(&mut FlagsIsolateExecutionModeFlag::from_flag_isolate_execution_mode_flag(flag)),
     );
 }
 

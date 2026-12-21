@@ -4,7 +4,6 @@
 //
 // From src/heap/ephemeron-remembered-set.cc, src/heap/ephemeron-remembered-set.h
 
-use crate::include::v8_maybe::Dtor;
 use crate::lib::functional::equal_to;
 use crate::lib::hash_table::{HashNodeI32FlatHashSet, __hash_iterator};
 use crate::lib::unordered_map::{UnorderedMapI32FlatHashSet, __hash_map_iterator, eq};
@@ -17,6 +16,7 @@ use crate::src::objects::tagged::Tagged;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetI32Allocator, FlatHashSetPolicy};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set_2;
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Stores ephemeron entries where the EphemeronHashTable is in old-space,
 /// and the key of the entry is in new-space. Such keys do not appear in the
@@ -38,71 +38,66 @@ pub struct EphemeronRememberedSet {
 
 impl EphemeronRememberedSet {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Mutex::construct(&raw mut (*this).insertion_mutex);
-        (*this).tables = UnorderedMapI32FlatHashSet::new();
+    pub unsafe fn construct(&self) {
+        self.insertion_mutex.construct();
+        self.m().tables = UnorderedMapI32FlatHashSet::new();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        UnorderedMapI32FlatHashSet::destroy_i32_flat_hash_set(&raw mut (*this).tables);
-        Mutex::destroy(&raw mut (*this).insertion_mutex);
+    pub unsafe fn destroy(&self) {
+        self.tables.destroy();
+        self.insertion_mutex.destroy();
     }
-}
 
-rt::forward!(EphemeronRememberedSet as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl EphemeronRememberedSet {
     #[inline]
-    pub unsafe fn tables(this: *mut Self) -> *mut UnorderedMapI32FlatHashSet { &raw mut (*this).tables }
+    pub unsafe fn tables(&self) -> Ptr<UnorderedMapI32FlatHashSet> { self.tables.p() }
 
-    pub unsafe fn record_ephemeron_key_write(this: *mut Self, table: Tagged<EphemeronHashTable>, slot: usize) {
-        // DCHECK(HeapLayout::in_young_generation(HeapObjectSlot(slot).ToHeapObject()));
+    pub unsafe fn record_ephemeron_key_write(&self, table: Tagged<EphemeronHashTable>, slot: usize) {
+        // DCHECK(HeapLayout::in_young_generation(HeapObjectSlot(slot).to_heap_object()));
         let slot_index =
             HashTable::<EphemeronHashTable, EphemeronHashTableShape>::slot_to_index(table.base.address(), slot);
         let entry = HashTable::<EphemeronHashTable, EphemeronHashTableShape>::index_to_entry::<
             { ELEMENTS_START_INDEX },
             { ENTRY_SIZE },
         >(slot_index);
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).insertion_mutex));
-        let it: pair<__hash_map_iterator<__hash_iterator<*mut HashNodeI32FlatHashSet>>, bool> = {
-            rt::temp!(t, FlatHashSetI32Allocator);
-            rt::temp!(t_2, pair<Tagged<EphemeronHashTable>, FlatHashSetI32Allocator>);
-            *t.p() = FlatHashSetI32Allocator::new();
-            let a = t.live();
-            *t_2.p() = pair::with_u1_4::<_, i32, true, Hash<i32>, equal_to<i32>>(table, a);
-            UnorderedMapI32FlatHashSet::insert_move_2(&raw mut (*this).tables, t_2.live())
+        let _guard = rt::scoped(MutexGuard::new(self.insertion_mutex.p()));
+        let it: pair<__hash_map_iterator<__hash_iterator<Ptr<HashNodeI32FlatHashSet>>>, bool> = {
+            rt::scoped!(FlatHashSetI32Allocator, t = FlatHashSetI32Allocator::new());
+            rt::scoped!(
+                pair<Tagged<EphemeronHashTable>, FlatHashSetI32Allocator>,
+                t_2 = pair::<Tagged<EphemeronHashTable>, FlatHashSetI32Allocator>::with_u1_4::<
+                    _,
+                    true,
+                    i32,
+                    Hash<i32>,
+                    equal_to<i32>,
+                >(table, t.p())
+            );
+            self.tables.insert_move_pair_move::<true>(t_2.p())
         };
-        raw_hash_set_2::<FlatHashSetPolicy<i32>>::insert(
-            &raw mut (*it.first.arrow()).second as *mut raw_hash_set_2<FlatHashSetPolicy<i32>>,
-            entry.as_int(),
-        );
+        raw_hash_set_2::<FlatHashSetPolicy<i32>>::insert::<i32, i32, Hash<i32>>(&it.first.second, entry.as_int());
     }
 
     pub unsafe fn record_ephemeron_key_writes(
-        this: *mut Self,
+        &self,
         table: Tagged<EphemeronHashTable>,
-        indices: *mut FlatHashSetI32Allocator,
+        indices: Ptr<FlatHashSetI32Allocator>,
     ) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).insertion_mutex));
-        let it = UnorderedMapI32FlatHashSet::find_mut_3(&raw mut (*this).tables, &raw const table);
-        if !eq(it, UnorderedMapI32FlatHashSet::end_mut(&raw mut (*this).tables)) {
-            raw_hash_set_2::<FlatHashSetPolicy<i32>>::merge(
-                &raw mut (*it.arrow()).second as *mut raw_hash_set_2<FlatHashSetPolicy<i32>>,
-                indices as *mut raw_hash_set_2<FlatHashSetPolicy<i32>>,
-            );
+        let _guard = rt::scoped(MutexGuard::new(self.insertion_mutex.p()));
+        let it = self.tables.find_mut_3(table.p());
+        if !eq(it, self.tables.end_mut()) {
+            raw_hash_set_2::<FlatHashSetPolicy<i32>>::merge(&it.second, indices.cast());
         } else {
-            UnorderedMapI32FlatHashSet::insert_move_2(
-                &raw mut (*this).tables,
+            self.tables.insert_move_pair_move::<true>(Ptr::to(
                 &mut rt::scoped(pair::<Tagged<EphemeronHashTable>, FlatHashSetI32Allocator>::with_u1_4::<
                     _,
-                    i32,
                     true,
+                    i32,
                     Hash<i32>,
                     equal_to<i32>,
                 >(table, indices))
                 .0,
-            );
+            ));
         }
     }
 }

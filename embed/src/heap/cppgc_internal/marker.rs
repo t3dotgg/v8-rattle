@@ -9,6 +9,15 @@ use super::*;
 use crate::include::cppgc::platform::PlatformVtable;
 use crate::include::v8_platform::{JobHandleVtable, TaskRunnerVtable};
 
+pub trait DrainWorklistWithPredicate<const N: u32, T, U, const DEADLINE_CHECK_INTERVAL: usize>: Sized {
+    unsafe fn drain_worklist_with_predicate(
+        should_yield: impl Fn() -> bool + Copy,
+        create_stats_scope: impl Fn(Ptr<InternalScope<{ TraceCategory::Disabled as u32 }, N, T>>) + Copy,
+        worklist_local: Self,
+        process_worklist_item: impl Fn(Ptr<U>) + Copy,
+    ) -> bool;
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IncrementalMarkingTaskVtable {
@@ -17,18 +26,14 @@ pub struct IncrementalMarkingTaskVtable {
     pub run: unsafe extern "C" fn(*mut IncrementalMarkingTask),
 }
 
-unsafe extern "C" fn incremental_marking_task_vtable_destroy(p0: *mut IncrementalMarkingTask) {
-    IncrementalMarkingTask::destroy(p0)
-}
+unsafe extern "C" fn incremental_marking_task_vtable_destroy(p0: *mut IncrementalMarkingTask) { (*p0).destroy() }
 
 unsafe extern "C" fn incremental_marking_task_vtable_delete(p0: *mut IncrementalMarkingTask) {
-    IncrementalMarkingTask::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
-unsafe extern "C" fn incremental_marking_task_vtable_run(p0: *mut IncrementalMarkingTask) {
-    IncrementalMarkingTask::run(p0)
-}
+unsafe extern "C" fn incremental_marking_task_vtable_run(p0: *mut IncrementalMarkingTask) { (*p0).run() }
 
 pub static INCREMENTAL_MARKING_TASK_VTABLE: rt::Const<(rt::VTable<IncrementalMarkingTaskVtable>,)> =
     rt::Const::new((rt::VTable {
@@ -42,27 +47,25 @@ pub static INCREMENTAL_MARKING_TASK_VTABLE: rt::Const<(rt::VTable<IncrementalMar
     },));
 
 impl IncrementalMarkingTask {
-    pub unsafe fn post(runner: *mut TaskRunner, marker: *mut MarkerBase) -> SingleThreadedHandle {
+    pub unsafe fn post(runner: Ptr<TaskRunner>, marker: Ptr<MarkerBase>) -> SingleThreadedHandle {
         // Incremental GC is possible only via the GCInvoker, so getting here
         // guarantees that either non-nestable tasks or conservative stack
         // scanning are supported. This is required so that the incremental
         // task can safely finalize GC if needed.
         let non_nestable_tasks_enabled: bool =
-            ((**(runner as *const *const TaskRunnerVtable)).non_nestable_tasks_enabled)(runner);
+            ((*runner.cast::<Ptr<TaskRunnerVtable>>()).non_nestable_tasks_enabled)(runner.raw());
         rt::scoped!(unique_ptr<Self, default_delete<Self>>, task = make_unique_incremental_marking_task(marker, if non_nestable_tasks_enabled { EmbedderStackState::NoHeapPointers } else { EmbedderStackState::MayContainHeapPointers }));
-        let mut handle = SingleThreadedHandle::new_copy((*task.arrow()).handle);
-        let _handle = rt::guard(&raw mut handle);
+        let mut handle = SingleThreadedHandle::new_copy(task.handle);
+        let _handle = rt::guard(handle.p());
         if non_nestable_tasks_enabled {
-            TaskRunner::post_non_nestable_task(
-                runner,
-                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(&raw mut task),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_655_VALUE.p() }),
+            runner.post_non_nestable_task(
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(task.p()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_192_VALUE.p() }),
             );
         } else {
-            TaskRunner::post_task(
-                runner,
-                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(&raw mut task),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_522_VALUE.p() }),
+            runner.post_task(
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(task.p()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_774_VALUE.p() }),
             );
         }
         core::mem::forget(_handle);
@@ -71,27 +74,23 @@ impl IncrementalMarkingTask {
 }
 
 impl MarkerBase {
-    pub unsafe fn construct(this: *mut Self, heap: *mut HeapBase, platform: *mut Platform, config: MarkingConfig) {
-        (*this).vptr = rt::table!(MARKER_BASE_VTABLE);
-        (*this).heap = heap;
-        (*this).config = config;
-        (*this).platform = platform;
-        (*this).foreground_task_runner =
-            ((**((*this).platform as *const *const PlatformVtable)).get_foreground_task_runner)((*this).platform);
-        (*this).incremental_marking_handle = SingleThreadedHandle::new();
-        IncrementalMarkingAllocationObserver::construct(&raw mut (*this).incremental_marking_allocation_observer, this);
-        MarkingWorklists::construct(&raw mut (*this).marking_worklists);
-        MutatorMarkingState::construct(
-            &raw mut (*this).mutator_marking_state,
-            heap,
-            &raw mut (*this).marking_worklists,
-            Compactor::compaction_worklists(HeapBase::compactor(heap)),
+    pub unsafe fn construct(&self, heap: Ptr<HeapBase>, platform: Ptr<Platform>, config: MarkingConfig) {
+        self.m().vptr = Ptr::new(rt::table!(MARKER_BASE_VTABLE));
+        self.m().heap = heap;
+        self.m().config = config;
+        self.m().platform = platform;
+        self.m().foreground_task_runner = rt::same_bytes(
+            ((*self.platform.cast::<Ptr<PlatformVtable>>()).get_foreground_task_runner)(self.platform.raw())
         );
-        (*this).last_bytes_marked = 0;
-        (*this).is_marking = false;
-        (*this).main_marking_disabled_for_testing = false;
-        (*this).visited_cross_thread_persistents_in_atomic_pause = false;
-        (*this).processed_cross_thread_weakness = false;
+        self.m().incremental_marking_handle = SingleThreadedHandle::new();
+        self.incremental_marking_allocation_observer.construct(self.p());
+        self.marking_worklists.construct();
+        self.mutator_marking_state.construct(heap, self.marking_worklists.p(), heap.compactor().compaction_worklists());
+        self.m().last_bytes_marked = 0;
+        self.m().is_marking = false;
+        self.m().main_marking_disabled_for_testing = false;
+        self.m().visited_cross_thread_persistents_in_atomic_pause = false;
+        self.m().processed_cross_thread_weakness = false;
     }
 }
 
@@ -104,24 +103,22 @@ pub struct WeakCallbackJobTaskVtable {
     pub get_max_concurrency: unsafe extern "C" fn(*const WeakCallbackJobTask, usize) -> usize,
 }
 
-unsafe extern "C" fn weak_callback_job_task_vtable_destroy(p0: *mut WeakCallbackJobTask) {
-    WeakCallbackJobTask::destroy(p0)
-}
+unsafe extern "C" fn weak_callback_job_task_vtable_destroy(p0: *mut WeakCallbackJobTask) { (*p0).destroy() }
 
 unsafe extern "C" fn weak_callback_job_task_vtable_delete(p0: *mut WeakCallbackJobTask) {
-    WeakCallbackJobTask::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn weak_callback_job_task_vtable_run(p0: *mut WeakCallbackJobTask, p1: *mut JobDelegate) {
-    WeakCallbackJobTask::run(p0, p1)
+    (*p0).run(Ptr::new(p1))
 }
 
 unsafe extern "C" fn weak_callback_job_task_vtable_get_max_concurrency(
     p0: *const WeakCallbackJobTask,
     p1: usize,
 ) -> usize {
-    WeakCallbackJobTask::get_max_concurrency(p0, p1)
+    (*p0).get_max_concurrency(p1)
 }
 
 pub static WEAK_CALLBACK_JOB_TASK_VTABLE: rt::Const<(rt::VTable<WeakCallbackJobTaskVtable>,)> =
@@ -137,57 +134,49 @@ pub static WEAK_CALLBACK_JOB_TASK_VTABLE: rt::Const<(rt::VTable<WeakCallbackJobT
     },));
 
 impl MarkerBase {
-    pub unsafe fn process_weakness(this: *mut Self) {
-        Self::process_cross_thread_weakness_if_needed(this);
+    pub unsafe fn process_weakness(&self) {
+        self.process_cross_thread_weakness_if_needed();
         // Weakness callbacks are forbidden from allocating objects.
-        rt::object!(
-            disallow_gc_scope = DisallowGarbageCollectionScope::construct(&raw mut (*(*this).heap).base_heap_handle)
-        );
+        rt::object!(disallow_gc_scope = DisallowGarbageCollectionScope::construct(self.heap.base_heap_handle.p()));
         let _stats_scope = rt::scoped(<InternalScope<
             { TraceCategory::Enabled as u32 },
             { ScopeContext::MutatorThread as u32 },
-        >>::new(
-            HeapBase::stats_collector(Self::heap(this)), StatsCollectorScopeId::AtomicWeak
-        ));
-        rt::local!(root_marking_visitor = RootMarkingVisitor::construct(&raw mut (*this).mutator_marking_state));
+        >>::new(self.heap().stats_collector(), StatsCollectorScopeId::AtomicWeak));
+        rt::local!(root_marking_visitor = RootMarkingVisitor::construct(self.mutator_marking_state.p()));
         // Launch the parallel job before anything else to provide the maximum time
         // slice for processing.
         let mut broker = LivenessBrokerFactory::create();
-        rt::scoped!(unique_ptr<JobHandle, default_delete<JobHandle>>, job_handle = unique_ptr::<JobHandle, default_delete<JobHandle>>::from_mutrtcvoid(ptr::null_mut()));
-        if matches!(HeapBase::marking_support(Self::heap(this)), HeapMarkingType::IncrementalAndConcurrent) {
-            unique_ptr::assign_move::<(), (), ()>(
-                &raw mut job_handle,
-                &mut rt::scoped(rt::same_bytes::<_, unique_ptr<JobHandle, default_delete<JobHandle>>>(((**((*this)
+        rt::scoped!(unique_ptr<JobHandle, default_delete<JobHandle>>, job_handle = unique_ptr::<JobHandle, default_delete<JobHandle>>::from_ptrrtcvoid(Ptr::null()));
+        if matches!(self.heap().marking_support(), HeapMarkingType::IncrementalAndConcurrent) {
+            job_handle.assign_move::<(), (), ()>(Ptr::to(
+                &mut rt::scoped(rt::same_bytes::<_, unique_ptr<JobHandle, default_delete<JobHandle>>>(((*self
                     .platform
-                    as *const *const PlatformVtable))
-                    .post_job)(
-                    (*this).platform,
+                    .cast::<Ptr<PlatformVtable>>())
+                .post_job)(
+                    self.platform.raw(),
                     TaskPriority::UserBlocking as u8,
-                    rt::same_bytes(unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr(
+                    rt::same_bytes(unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr(Ptr::to(
                         &mut rt::scoped(make_unique::<
                             _,
                             unique_ptr<WeakCallbackJobTask, default_delete<WeakCallbackJobTask>>,
                         >(WeakCallbackJobTask::new(
-                            this,
-                            MarkingWorklists::parallel_weak_callback_worklist(&raw mut (*this).marking_worklists),
-                            &raw mut broker,
+                            self.p(),
+                            self.marking_worklists.parallel_weak_callback_worklist(),
+                            broker.p(),
                         )))
                         .0,
-                    )),
+                    ))),
                 )))
                 .0,
-            );
+            ));
         }
         // Process same-thread roots.
-        PersistentRegionBase::iterate(
-            HeapBase::get_weak_persistent_region(Self::heap(this)) as *mut PersistentRegionBase,
-            &raw mut (*root_marking_visitor).base.base,
-        );
+        self.heap().get_weak_persistent_region().iterate(root_marking_visitor.base.base.p());
         // Call weak callbacks on objects that may now be pointing to dead objects.
 
-        if HeapBase::generational_gc_supported(Self::heap(this)) {
-            let remembered_set = HeapBase::remembered_set(Self::heap(this));
-            if matches!((*this).config.collection_type, CollectionType::Minor) {
+        if self.heap().generational_gc_supported() {
+            let remembered_set = self.heap().remembered_set();
+            if matches!(self.config.collection_type, CollectionType::Minor) {
                 // Custom callbacks assume that untraced pointers point to not yet freed
                 // objects. They must make sure that upon callback completion no
                 // UntracedMember points to a freed object. This may not hold true if a
@@ -195,10 +184,10 @@ impl MarkerBase {
                 // object that was freed on a minor collection cycle. To maintain the
                 // invariant that UntracedMembers always point to valid objects, execute
                 // custom callbacks for old objects on each minor collection cycle.
-                OldToNewRememberedSet::execute_custom_callbacks(remembered_set, broker);
+                remembered_set.execute_custom_callbacks(broker);
             } else {
                 // For major GCs, just release all the remembered weak callbacks.
-                OldToNewRememberedSet::release_custom_callbacks(remembered_set);
+                remembered_set.release_custom_callbacks();
             }
         }
         {
@@ -207,14 +196,13 @@ impl MarkerBase {
                 { TraceCategory::Enabled as u32 },
                 { ScopeContext::MutatorThread as u32 },
             >>::new(
-                HeapBase::stats_collector(Self::heap(this)),
+                self.heap().stats_collector(),
                 StatsCollectorScopeId::WeakContainerCallbacksProcessing,
             ));
             let mut item = rt::room!(WeakCallbackItem);
-            let collections_local =
-                BasicMarkingState::weak_container_callback_worklist(&raw mut (*this).mutator_marking_state.base);
-            while WorklistLocal::pop(collections_local, &raw mut item) {
-                rt::known(item.callback)(&raw const broker, item.parameter);
+            let collections_local = self.mutator_marking_state.weak_container_callback_worklist();
+            while collections_local.pop(item.p()) {
+                rt::known(item.callback)(broker.p().raw(), item.parameter.raw());
             }
         }
         {
@@ -223,27 +211,26 @@ impl MarkerBase {
                 { TraceCategory::Enabled as u32 },
                 { ScopeContext::MutatorThread as u32 },
             >>::new(
-                HeapBase::stats_collector(Self::heap(this)),
+                self.heap().stats_collector(),
                 StatsCollectorScopeId::CustomCallbacksProcessing,
             ));
             let mut item = rt::room!(WeakCallbackItem);
-            let custom_callbacks =
-                BasicMarkingState::weak_custom_callback_worklist(&raw mut (*this).mutator_marking_state.base);
-            while WorklistLocal::pop(custom_callbacks, &raw mut item) {
-                rt::known(item.callback)(&raw const broker, item.parameter);
-                if HeapBase::generational_gc_supported(Self::heap(this)) {
-                    OldToNewRememberedSet::add_weak_callback(HeapBase::remembered_set(Self::heap(this)), item);
+            let custom_callbacks = self.mutator_marking_state.weak_custom_callback_worklist();
+            while custom_callbacks.pop(item.p()) {
+                rt::known(item.callback)(broker.p().raw(), item.parameter.raw());
+                if self.heap().generational_gc_supported() {
+                    self.heap().remembered_set().add_weak_callback(item);
                 }
             }
         }
         if job_handle.to_bool() {
             let object = job_handle.arrow();
-            ((**(object as *const *const JobHandleVtable)).join)(object);
+            ((*object.cast::<Ptr<JobHandleVtable>>()).join)(object.raw());
         } else {
             let mut item = rt::room!(WeakCallbackItem);
-            let local = BasicMarkingState::parallel_weak_callback_worklist(&raw mut (*this).mutator_marking_state.base);
-            while WorklistLocal::pop(local, &raw mut item) {
-                rt::known(item.callback)(&raw const broker, item.parameter);
+            let local = self.mutator_marking_state.parallel_weak_callback_worklist();
+            while local.pop(item.p()) {
+                rt::known(item.callback)(broker.p().raw(), item.parameter.raw());
             }
         }
         // Weak callbacks should not add any new objects for marking.

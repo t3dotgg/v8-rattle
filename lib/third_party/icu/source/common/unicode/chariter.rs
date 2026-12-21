@@ -12,6 +12,9 @@
 // From third_party/icu/source/common/unicode/chariter.h
 
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Abstract class that defines an API for forward-only iteration
 /// on text objects.
@@ -83,6 +86,8 @@ use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 pub struct ForwardCharacterIterator {
     pub base: UObject,
 }
+
+rt::derives!(ForwardCharacterIterator, base: UObject);
 
 /// Abstract class that defines an API for iteration
 /// on text objects.
@@ -269,3 +274,5 @@ pub struct CharacterIterator {
     /// @stable ICU 2.0
     pub end: i32,
 }
+
+rt::derives!(CharacterIterator, base: ForwardCharacterIterator);

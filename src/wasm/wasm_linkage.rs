@@ -13,6 +13,7 @@ use crate::src::codegen::machine_type::{
 use crate::src::codegen::x64::register_x64::{
     R9, RAX, RBX, RCX, RDX, RSI, Register, XMM1, XMM2, XMM3, XMM4, XMM5, XMM6, XMMRegister,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 /// ===========================================================================
 /// == x64 ====================================================================
@@ -46,24 +47,24 @@ pub const WASM_INSTANCE_DATA_PARAMETER_INDEX: i32 = 0;
 pub struct LinkageAllocator {
     pub gp_count: i32,
     pub gp_offset: i32,
-    pub gp_regs: *const Register,
+    pub gp_regs: Ptr<Register>,
     pub fp_count: i32,
     pub fp_offset: i32,
-    pub fp_regs: *const XMMRegister,
+    pub fp_regs: Ptr<XMMRegister>,
     pub simd128_count: i32,
     pub simd128_offset: i32,
-    pub simd128_regs: *const XMMRegister,
+    pub simd128_regs: Ptr<XMMRegister>,
     pub slot_allocator: AlignedSlotAllocator,
 }
 
 impl LinkageAllocator {
     #[inline]
     pub unsafe fn new(
-        gp: *const Register,
+        gp: Ptr<Register>,
         gpc: i32,
-        fp: *const XMMRegister,
+        fp: Ptr<XMMRegister>,
         fpc: i32,
-        simd128: *const XMMRegister,
+        simd128: Ptr<XMMRegister>,
         simd128c: i32,
     ) -> Self {
         Self {
@@ -81,74 +82,70 @@ impl LinkageAllocator {
     }
 
     #[inline]
-    pub unsafe fn can_allocate_gp(this: *const Self) -> bool { (*this).gp_offset < (*this).gp_count }
+    pub unsafe fn can_allocate_gp(&self) -> bool { self.gp_offset < self.gp_count }
 
     #[inline]
-    pub unsafe fn can_allocate_fp(this: *const Self, rep: MachineRepresentation) -> bool {
-        (*this).fp_offset < (*this).fp_count
+    pub unsafe fn can_allocate_fp(&self, rep: MachineRepresentation) -> bool { self.fp_offset < self.fp_count }
+
+    #[inline]
+    pub unsafe fn can_allocate_simd128(&self, rep: MachineRepresentation) -> bool {
+        self.simd128_offset < self.simd128_count
     }
 
     #[inline]
-    pub unsafe fn can_allocate_simd128(this: *const Self, rep: MachineRepresentation) -> bool {
-        (*this).simd128_offset < (*this).simd128_count
+    pub unsafe fn next_gp_reg(&self) -> i32 {
+        rt::dcheck!(self.gp_offset < self.gp_count);
+        self.gp_regs
+            .offset({
+                let v = self.gp_offset;
+                self.m().gp_offset = v.wrapping_add(1);
+                v
+            } as isize)
+            .code() as i32
     }
 
     #[inline]
-    pub unsafe fn next_gp_reg(this: *mut Self) -> i32 {
-        rt::dcheck!((*this).gp_offset < (*this).gp_count);
-        (*(*this).gp_regs.offset({
-            let v = (*this).gp_offset;
-            (*this).gp_offset = v.wrapping_add(1);
-            v
-        } as isize))
-        .base
-        .code() as i32
+    pub unsafe fn next_fp_reg(&self, rep: MachineRepresentation) -> i32 {
+        rt::dcheck!(self.can_allocate_fp(rep));
+        self.fp_regs
+            .offset({
+                let v = self.fp_offset;
+                self.m().fp_offset = v.wrapping_add(1);
+                v
+            } as isize)
+            .code() as i32
     }
 
     #[inline]
-    pub unsafe fn next_fp_reg(this: *mut Self, rep: MachineRepresentation) -> i32 {
-        rt::dcheck!(Self::can_allocate_fp(this, rep));
-        (*(*this).fp_regs.offset({
-            let v = (*this).fp_offset;
-            (*this).fp_offset = v.wrapping_add(1);
-            v
-        } as isize))
-        .base
-        .code() as i32
-    }
+    pub unsafe fn has_simd128_regs(&self) -> bool { self.simd128_count > 0 }
 
     #[inline]
-    pub unsafe fn has_simd128_regs(this: *const Self) -> bool { (*this).simd128_count > 0 }
-
-    #[inline]
-    pub unsafe fn next_simd128_reg(this: *mut Self) -> i32 {
-        rt::dcheck!((*this).simd128_offset < (*this).simd128_count);
-        (*(*this).simd128_regs.offset({
-            let v = (*this).simd128_offset;
-            (*this).simd128_offset = v.wrapping_add(1);
-            v
-        } as isize))
-        .base
-        .code() as i32
+    pub unsafe fn next_simd128_reg(&self) -> i32 {
+        rt::dcheck!(self.simd128_offset < self.simd128_count);
+        self.simd128_regs
+            .offset({
+                let v = self.simd128_offset;
+                self.m().simd128_offset = v.wrapping_add(1);
+                v
+            } as isize)
+            .code() as i32
     }
 
     /// Stackslots are counted upwards starting from 0 (or the offset set by
     /// {SetStackOffset}. If {type} needs more than one stack slot, the lowest
     /// used stack slot is returned.
     #[inline]
-    pub unsafe fn next_stack_slot(this: *mut Self, type_: MachineRepresentation) -> i32 {
+    pub unsafe fn next_stack_slot(&self, type_: MachineRepresentation) -> i32 {
         let num_slots = AlignedSlotAllocator::num_slots_for_width(element_size_in_bytes(type_));
-        let slot = AlignedSlotAllocator::allocate(&raw mut (*this).slot_allocator, num_slots);
+        let slot = self.slot_allocator.allocate(num_slots);
         slot
     }
 
     #[inline]
-    pub unsafe fn num_stack_slots(this: *const Self) -> i32 { (*this).slot_allocator.size() }
+    pub unsafe fn num_stack_slots(&self) -> i32 { self.slot_allocator.size() }
 
     #[inline]
-    pub unsafe fn end_slot_area(this: *mut Self) {
-        AlignedSlotAllocator::allocate_unaligned(&raw mut (*this).slot_allocator, 0);
-    }
+    pub unsafe fn end_slot_area(&self) { self.slot_allocator.allocate_unaligned(0); }
 }
 
 /// Helper for allocating either a GP, FP or Simd128 reg, or the next stack slot.
@@ -165,45 +162,39 @@ pub struct LinkageLocationAllocator {
 impl LinkageLocationAllocator {
     #[inline]
     pub unsafe fn new<const NUM_GP_REGS: usize, const N: i32>(
-        gp: *const [Register; NUM_GP_REGS],
-        fp: *const [XMMRegister; NUM_GP_REGS],
+        gp: Ptr<[Register; NUM_GP_REGS]>,
+        fp: Ptr<[XMMRegister; NUM_GP_REGS]>,
         simd128: array_0<XMMRegister, 1>,
         slot_offset: i32,
     ) -> Self {
-        Self {
-            allocator: LinkageAllocator::new(gp as *const Register, N, fp as *const XMMRegister, N, simd128.data(), 0),
-            slot_offset,
-        }
+        Self { allocator: LinkageAllocator::new(gp.cast(), N, fp.cast(), N, simd128.data(), 0), slot_offset }
     }
 
     #[inline]
-    pub unsafe fn next(this: *mut Self, rep: MachineRepresentation) -> LinkageLocation {
+    pub unsafe fn next(&self, rep: MachineRepresentation) -> LinkageLocation {
         let type_ = MachineType::TypeForRepresentation(rep, true);
-        if is_simd128(rep) && LinkageAllocator::has_simd128_regs(&raw const (*this).allocator) {
-            if LinkageAllocator::can_allocate_simd128(&raw const (*this).allocator, rep) {
-                let reg_code = LinkageAllocator::next_simd128_reg(&raw mut (*this).allocator);
+        if is_simd128(rep) && self.allocator.has_simd128_regs() {
+            if self.allocator.can_allocate_simd128(rep) {
+                let reg_code = self.allocator.next_simd128_reg();
                 return LinkageLocation::for_register(reg_code, type_);
             }
         } else if is_floating_point(rep) {
-            if LinkageAllocator::can_allocate_fp(&raw const (*this).allocator, rep) {
-                let reg_code = LinkageAllocator::next_fp_reg(&raw mut (*this).allocator, rep);
+            if self.allocator.can_allocate_fp(rep) {
+                let reg_code = self.allocator.next_fp_reg(rep);
                 return LinkageLocation::for_register(reg_code, type_);
             }
-        } else if LinkageAllocator::can_allocate_gp(&raw const (*this).allocator) {
-            let reg_code = LinkageAllocator::next_gp_reg(&raw mut (*this).allocator);
+        } else if self.allocator.can_allocate_gp() {
+            let reg_code = self.allocator.next_gp_reg();
             return LinkageLocation::for_register(reg_code, type_);
         }
         // Cannot use register; use stack slot.
-        let index: i32 =
-            -1 - (*this).slot_offset.wrapping_add(LinkageAllocator::next_stack_slot(&raw mut (*this).allocator, rep));
+        let index: i32 = -1 - self.slot_offset.wrapping_add(self.allocator.next_stack_slot(rep));
         LinkageLocation::for_caller_frame_slot(index, type_)
     }
 
     #[inline]
-    pub unsafe fn num_stack_slots(this: *const Self) -> i32 {
-        LinkageAllocator::num_stack_slots(&raw const (*this).allocator)
-    }
+    pub unsafe fn num_stack_slots(&self) -> i32 { self.allocator.num_stack_slots() }
 
     #[inline]
-    pub unsafe fn end_slot_area(this: *mut Self) { LinkageAllocator::end_slot_area(&raw mut (*this).allocator); }
+    pub unsafe fn end_slot_area(&self) { self.allocator.end_slot_area(); }
 }

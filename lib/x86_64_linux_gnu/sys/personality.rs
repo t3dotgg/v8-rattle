@@ -17,6 +17,8 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/sys/personality.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 // Taken verbatim from Linux 2.6 (include/linux/personality.h).
 
 /// Flags for bug emulation.

@@ -15,11 +15,12 @@
 // From third_party/google_benchmark_chrome/src/include/benchmark/managers.h
 
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::State;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryManager {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 #[repr(C)]
@@ -49,11 +50,11 @@ impl MemoryManager {
     pub const TOMBSTONE_VALUE: isize = isize::MAX;
 
     #[inline(always)]
-    pub unsafe fn start(this: *mut Self) { ((**(this as *const *const MemoryManagerVtable)).start)(this) }
+    pub unsafe fn start(&self) { ((*self.p().cast::<Ptr<MemoryManagerVtable>>()).start)(self.p().raw()) }
 
     #[inline(always)]
-    pub unsafe fn stop(this: *mut Self, result: *mut MemoryManagerResult) {
-        ((**(this as *const *const MemoryManagerVtable)).stop)(this, result)
+    pub unsafe fn stop(&self, result: Ptr<MemoryManagerResult>) {
+        ((*self.p().cast::<Ptr<MemoryManagerVtable>>()).stop)(self.p().raw(), result.raw())
     }
 }
 
@@ -69,18 +70,18 @@ pub struct MemoryManagerVtable {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProfilerManager {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl ProfilerManager {
     #[inline(always)]
-    pub unsafe fn dyn_after_setup_start_with_state(this: *mut Self, p1: *const State) {
-        ((**(this as *const *const ProfilerManagerVtable)).after_setup_start_with_state)(this, p1)
+    pub unsafe fn dyn_after_setup_start_with_state(&self, p1: Ptr<State>) {
+        ((*self.p().cast::<Ptr<ProfilerManagerVtable>>()).after_setup_start_with_state)(self.p().raw(), p1.raw())
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_before_teardown_stop_with_state(this: *mut Self, p1: *const State) {
-        ((**(this as *const *const ProfilerManagerVtable)).before_teardown_stop_with_state)(this, p1)
+    pub unsafe fn dyn_before_teardown_stop_with_state(&self, p1: Ptr<State>) {
+        ((*self.p().cast::<Ptr<ProfilerManagerVtable>>()).before_teardown_stop_with_state)(self.p().raw(), p1.raw())
     }
 }
 

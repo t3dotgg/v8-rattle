@@ -6,64 +6,26 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__utility/pair.h, third_party/libc++/src/include/__utility/try_key_extraction.h
+// From third_party/libc++/src/include/__utility/pair.h
 
-use crate::lib::list::list;
-use crate::lib::memory::allocator;
-use crate::lib::string::string;
 use crate::lib::tuple::{get_mut_tuple_ref_2, tuple_0, tuple_1};
-use crate::lib::utility::{
-    PairStringValueTypeI32, PairU32ConstRootIndex, PairU32ValueTypeRootIndex, __priority_tag_0, __priority_tag_1, pair,
-    piecewise_construct_t,
-};
-use crate::src::roots::roots::RootIndex;
+use crate::lib::utility::{PairU32ConstRootIndex, __integer_sequence, __integer_sequence_0, piecewise_construct_t};
+use rt::{Place as _, Ptr, Text as _};
 
 impl PairU32ConstRootIndex {
     #[inline]
-    pub unsafe fn destroy_root_index(this: *mut Self) {
-        list::<RootIndex, allocator<RootIndex>>::destroy(&raw mut (*this).second);
-    }
-}
+    pub unsafe fn destroy(&self) { self.second.destroy::<()>(); }
 
-impl pair<string, i32> {
     #[inline]
-    pub unsafe fn from_pair(__p: *mut pair<*const i8, i32>) -> Self {
-        Self { first: string::with_value((*__p).first, rt::zeroed!(allocator<i8>)), second: (*__p).second }
+    pub unsafe fn construct_with_piecewise_construct_t(
+        &self,
+        p1: piecewise_construct_t,
+        __first_args: Ptr<tuple_1<Ptr<u32>>>,
+        __second_args: tuple_0,
+        p4: __integer_sequence_0,
+        p5: __integer_sequence,
+    ) {
+        self.m().first = *get_mut_tuple_ref_2(__first_args);
+        self.second.construct();
     }
-}
-
-pub unsafe fn __try_key_extraction_impl_ref(
-    p1: __priority_tag_0,
-    p2: impl Fn(*const string, *mut *const i8, *mut i32) -> PairStringValueTypeI32 + Copy,
-    __without_key: impl Fn(*mut *const i8, *mut i32) -> PairStringValueTypeI32 + Copy,
-    __args: *mut *const i8,
-    __args_2: *mut i32,
-) -> PairStringValueTypeI32 {
-    __without_key(__args, __args_2)
-}
-
-pub unsafe fn __try_key_extraction_impl_pair(
-    p1: __priority_tag_0,
-    p2: impl Fn(*const string, *mut pair<*const i8, i32>) -> PairStringValueTypeI32 + Copy,
-    __without_key: impl Fn(*mut pair<*const i8, i32>) -> PairStringValueTypeI32 + Copy,
-    __args: *mut pair<*const i8, i32>,
-) -> PairStringValueTypeI32 {
-    __without_key(__args)
-}
-
-pub unsafe fn __try_key_extraction_impl_piecewise_construct_t(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const u32,
-        *const piecewise_construct_t,
-        *mut tuple_1<*const u32>,
-        *mut tuple_0,
-    ) -> PairU32ValueTypeRootIndex
-    + Copy,
-    p3: impl Fn(*const piecewise_construct_t, *mut tuple_1<*const u32>, *mut tuple_0) -> PairU32ValueTypeRootIndex + Copy,
-    __pc: *const piecewise_construct_t,
-    __tuple1: *mut tuple_1<*const u32>,
-    __tuple2: *mut tuple_0,
-) -> PairU32ValueTypeRootIndex {
-    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
 }

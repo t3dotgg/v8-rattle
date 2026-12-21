@@ -5,6 +5,7 @@
 // From src/heap/cppgc-internal/task-handle.h
 
 use crate::lib::memory::{make_shared_with_arg, shared_ptr};
+use rt::{Place as _, Ptr, Text as _};
 
 /// A handle that is used for cancelling individual tasks.
 #[repr(C)]
@@ -18,13 +19,13 @@ impl SingleThreadedHandle {
     pub unsafe fn new_copy(other: Self) -> Self { Self { is_cancelled: shared_ptr::new_copy(other.is_cancelled) } }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        shared_ptr::assign_move(&raw mut (*this).is_cancelled, &raw mut (*other).is_cancelled);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.is_cancelled.assign_move(other.is_cancelled.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).is_cancelled); }
+    pub unsafe fn destroy(&self) { self.is_cancelled.destroy(); }
 }
 
 #[repr(C)]
@@ -36,21 +37,21 @@ pub struct NonEmptyTag {
 impl SingleThreadedHandle {
     /// Default construction results in empty handle.
     #[inline]
-    pub unsafe fn new() -> Self { Self { is_cancelled: <shared_ptr<bool>>::new() } }
+    pub unsafe fn new() -> Self { Self { is_cancelled: shared_ptr::new() } }
 
     #[inline]
     pub unsafe fn with_non_empty_tag(p1: NonEmptyTag) -> Self { Self { is_cancelled: make_shared_with_arg(false) } }
 
     #[inline]
-    pub unsafe fn cancel(this: *mut Self) {
+    pub unsafe fn cancel(&self) {
         // DCHECK(is_cancelled);
-        *(*this).is_cancelled.deref() = true;
+        *self.is_cancelled.deref().m() = true;
     }
 
     #[inline]
-    pub unsafe fn cancel_if_non_empty(this: *mut Self) {
-        if (*this).is_cancelled.to_bool() {
-            *(*this).is_cancelled.deref() = true;
+    pub unsafe fn cancel_if_non_empty(&self) {
+        if self.is_cancelled.to_bool() {
+            *self.is_cancelled.deref().m() = true;
         }
     }
 
@@ -65,5 +66,5 @@ impl SingleThreadedHandle {
 
 impl rt::Destroy for SingleThreadedHandle {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SingleThreadedHandle) { SingleThreadedHandle::destroy(this) }
+    unsafe fn destroy(this: *mut SingleThreadedHandle) { SingleThreadedHandle::destroy(&*this) }
 }

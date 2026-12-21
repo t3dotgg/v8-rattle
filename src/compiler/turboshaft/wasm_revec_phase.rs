@@ -7,49 +7,45 @@
 use crate::lib::functional::{__policy_storage, function};
 use crate::lib::string_view::string_view;
 use crate::src::compiler::js_heap_broker::UnparkedScopeIfNeeded;
+use crate::src::compiler::turboshaft::assembler::AssemblerWasmRevecReducer;
 use crate::src::compiler::turboshaft::copying_phase::CopyingPhase1;
 use crate::src::compiler::turboshaft::graph::Graph;
 use crate::src::compiler::turboshaft::phase::PipelineData;
-use crate::src::compiler::turboshaft::pipelines::{PhaseName, Run, SynchronizationPointName};
-use crate::src::compiler::turboshaft::wasm_revec_reducer::WasmRevecAnalyzer;
+use crate::src::compiler::turboshaft::wasm_revec_reducer::{WasmRevecAnalyzer, WasmRevecReducer};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
 use crate::src::zone::zone::Zone;
-use std::ptr;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_maybe::Dtor;
+use crate::lib::memory::NewWithData;
 
-#[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmRevecVerifier {
     pub handler: function<*const __policy_storage, *const Graph>,
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl WasmRevecVerifier {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { function::destroy(&raw mut (*this).handler); }
-}
+    pub unsafe fn destroy(&self) { self.handler.destroy(); }
 
-#[cfg(feature = "unittests")]
-rt::forward!(WasmRevecVerifier as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl WasmRevecVerifier {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn new(handler: *mut function<*const __policy_storage, *const Graph>) -> Self {
+    pub unsafe fn new(handler: Ptr<function<*const __policy_storage, *const Graph>>) -> Self {
         Self { handler: function::new_copy(handler) }
     }
 
     #[inline]
-    pub unsafe fn verify(this: *mut Self, graph: *const Graph) {
-        if function::to_bool(&raw const (*this).handler) {
-            function::call_2(&raw const (*this).handler, graph);
+    pub unsafe fn verify(&self, graph: Ptr<Graph>) {
+        if self.handler.to_bool() {
+            self.handler.call(graph);
         }
     }
 }
+
+#[cfg(feature = "unittests")]
+rt::forward!(WasmRevecVerifier as NewWithData<function<*const __policy_storage, *const Graph>>: new(handler: Ptr<function<*const __policy_storage, *const Graph>>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -59,43 +55,28 @@ pub struct WasmRevecPhase {
 
 impl WasmRevecPhase {
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftWasmRevec".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurboshaftWasmRevec".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftWasmRevec") }
-}
 
-rt::forward!(WasmRevecPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(WasmRevecPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
-
-impl WasmRevecPhase {
-    pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        rt::object!(analyzer = WasmRevecAnalyzer::construct(data, temp_zone, PipelineData::graph(data)));
-        if WasmRevecAnalyzer::should_reduce(analyzer) {
-            PipelineData::set_wasm_revec_percent(data, WasmRevecAnalyzer::revectorized_percent(analyzer));
-            PipelineData::set_wasm_revec_analyzer(data, analyzer);
+    pub unsafe fn run(&self, data: Ptr<PipelineData>, temp_zone: Ptr<Zone>) {
+        rt::object!(analyzer = WasmRevecAnalyzer::construct(data, temp_zone, data.graph()));
+        if analyzer.should_reduce() {
+            data.set_wasm_revec_percent(analyzer.revectorized_percent());
+            data.set_wasm_revec_analyzer(analyzer);
             rt::object!(
-                scope = UnparkedScopeIfNeeded::construct(
-                    PipelineData::broker(data),
-                    FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_value()
-                )
+                scope =
+                    UnparkedScopeIfNeeded::construct(data.broker(), FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_value())
             );
-            CopyingPhase1::run_wasm_revec_reducer(data, temp_zone);
+            CopyingPhase1::run::<AssemblerWasmRevecReducer, WasmRevecReducer>(data, temp_zone);
             let isolate = Isolate::try_get_current();
-            let revec_observer_for_test: *mut WasmRevecVerifier =
-                if !isolate.is_null() { Isolate::wasm_revec_verifier_for_test(isolate) } else { ptr::null_mut() };
+            let revec_observer_for_test: Ptr<WasmRevecVerifier> =
+                if !isolate.is_null() { isolate.wasm_revec_verifier_for_test() } else { Ptr::null() };
             if !revec_observer_for_test.is_null() {
-                WasmRevecVerifier::verify(revec_observer_for_test, PipelineData::graph(data));
+                revec_observer_for_test.verify(data.graph());
             }
-            PipelineData::clear_wasm_revec_analyzer(data);
+            data.clear_wasm_revec_analyzer();
         }
     }
 }
-
-rt::forward!(WasmRevecPhase as Run: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../../embed/src/compiler/turboshaft/wasm_revec_phase.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

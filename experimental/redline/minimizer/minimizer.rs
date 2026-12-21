@@ -7,7 +7,10 @@
 use std::ptr;
 use crate::experimental::redline::base::time_util::{Stopwatch, monotonic_now_us};
 use crate::experimental::redline::base::v8_runtime::SyntaxChecker;
-use crate::experimental::redline::copies::lib::algorithm::remove_if_statement;
+use crate::experimental::redline::copies::lib::memory::{
+    make_unique_dataflow_reducer, make_unique_expression_simplifier, make_unique_list_trimmer,
+    make_unique_statement_remover, make_unique_truncator, make_unique_unwrapper,
+};
 use crate::experimental::redline::core_::ast_builder::{assign, expr_stmt, num};
 use crate::experimental::redline::core_::component::Component;
 use crate::experimental::redline::core_::tunable::Tunable;
@@ -24,19 +27,14 @@ use crate::experimental::redline::fast::ast::{
 };
 use crate::experimental::redline::fast::ast_visit::for_each_child_slot;
 use crate::experimental::redline::fast::printer::{PrintOptions, print};
-use crate::experimental::redline::fast::scope::{Binding, ScopeAnalysis};
+use crate::experimental::redline::fast::scope::ScopeAnalysis;
 use crate::experimental::redline::fast::tree::Tree;
-use crate::include::v8_maybe::Dtor;
-use crate::lib::algorithm::{UnwrapIterImplUsizeVector, sort_with_comp};
-use crate::lib::atomic::AtomicBaseTrue;
-use crate::lib::bit_reference::__bit_reference;
-use crate::lib::functional::function_3;
+use crate::lib::algorithm::{UnwrapIterImplUsizeVector, remove_if, sort_with_comp};
+use crate::lib::functional::function_2;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
-use crate::lib::map::{MapIteratorUsizeVector, MapUsizeVector, ne};
-use crate::lib::memory::{
-    ConstructWithOptions, Delete, UniquePtrUsizeValueTypeUsize, allocator, default_delete, make_unique_2, unique_ptr,
-};
+use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
+use crate::lib::map::{MapUsizeVector, ne};
+use crate::lib::memory::{ConstructAtChunkSourceChunk, allocator, default_delete, unique_ptr};
 use crate::lib::split_buffer::{SplitBufferConstructTransaction, __split_buffer};
 use crate::lib::string::string;
 use crate::lib::string_view::{eq, string_view};
@@ -46,8 +44,8 @@ use crate::lib::unordered_set::{
 use crate::lib::vector::{
     VectorConstructTransaction, VectorReducer, VectorStatement, VectorStatementPtr, VectorUsizeVector, vector,
 };
-use crate::src::base::lazy_instance::Construct;
 use crate::src::copies::lib::vector::VectorBool;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -110,27 +108,27 @@ impl MinimizationResult {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MinimizationHelper {
-    pub tree: *mut Tree,
-    pub oracle: *const function_3<*const string>,
-    pub checker: *mut SyntaxChecker,
-    pub options: *const MinimizerOptions,
-    pub reducer: *mut Reducer,
+    pub tree: Ptr<Tree>,
+    pub oracle: Ptr<function_2<*const string>>,
+    pub checker: Ptr<SyntaxChecker>,
+    pub options: Ptr<MinimizerOptions>,
+    pub reducer: Ptr<Reducer>,
     pub result: MinimizationResult,
     pub start_us: usize,
 }
 
 impl MinimizationHelper {
     #[inline]
-    pub unsafe fn tree(this: *mut Self) -> *mut Tree { (*this).tree }
+    pub unsafe fn tree(&self) -> Ptr<Tree> { self.tree }
 
     #[inline]
-    pub unsafe fn set_reducer(this: *mut Self, reducer: *mut Reducer) { (*this).reducer = reducer; }
+    pub unsafe fn set_reducer(&self, reducer: Ptr<Reducer>) { self.m().reducer = reducer; }
 
     #[inline]
-    pub unsafe fn result(this: *const Self) -> *const MinimizationResult { &raw const (*this).result }
+    pub unsafe fn result(&self) -> Ptr<MinimizationResult> { self.result.p() }
 
     #[inline]
-    pub unsafe fn mutable_result(this: *mut Self) -> *mut MinimizationResult { &raw mut (*this).result }
+    pub unsafe fn mutable_result(&self) -> Ptr<MinimizationResult> { self.result.p() }
 }
 
 /// One minimization strategy (statement removal, block unwrapping, ...).
@@ -142,32 +140,30 @@ pub struct Reducer {
     pub description: string_view,
 }
 
+rt::derives!(Reducer, base: Component);
+
 impl Reducer {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ReducerVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ReducerVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Component::destroy(this as *mut Component); }
-}
+    pub unsafe fn destroy(&self) { Component::destroy(self); }
 
-rt::forward!(Reducer as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl Reducer {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, name: *mut string, description: string_view) {
-        Component::construct(this as *mut Component, &mut rt::scoped(string::new_move(name)).0);
-        (*this).base.vptr = rt::table!(REDUCER_VTABLE);
-        (*this).description = description;
+    pub unsafe fn construct(&self, name: Ptr<string>, description: string_view) {
+        Component::construct(self, Ptr::to(&mut rt::scoped(string::new_move(name)).0));
+        self.m().vptr = Ptr::new(rt::table!(REDUCER_VTABLE));
+        self.m().description = description;
     }
 
     #[inline]
-    pub unsafe fn description(this: *const Self) -> string_view { (*this).description }
+    pub unsafe fn description(&self) -> string_view { self.description }
 
     /// Applies all reductions this reducer can find, keeping the ones the
     /// oracle accepts. Returns the number of accepted reductions.
     #[inline(always)]
-    pub unsafe fn reduce(this: *mut Self, helper: *mut MinimizationHelper) -> i32 {
-        ((**(this as *const *const ReducerVtable)).reduce)(this, helper)
+    pub unsafe fn reduce(&self, helper: Ptr<MinimizationHelper>) -> i32 {
+        ((*self.p().cast::<Ptr<ReducerVtable>>()).reduce)(self.p().raw(), helper.raw())
     }
 }
 
@@ -184,12 +180,12 @@ pub static REDUCER_VTABLE: rt::Const<(rt::VTable<ReducerVtable>,)> = rt::Const::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ReducerVtable {
-        destroy: Reducer::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Reducer::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        description: Reducer::description,
+        description: |p0| unsafe { (*p0).description() },
         reduce: |p0, p1| rt::pure_virtual(),
     },
 },));
@@ -203,12 +199,12 @@ pub struct Minimizer {
 
 impl Minimizer {
     #[inline]
-    pub unsafe fn reducers(this: *const Self) -> *const VectorReducer { &raw const (*this).reducers }
+    pub unsafe fn reducers(&self) -> Ptr<VectorReducer> { self.reducers.p() }
 }
 
 impl rt::Destroy for Minimizer {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Minimizer) { Minimizer::destroy(this) }
+    unsafe fn destroy(this: *mut Minimizer) { Minimizer::destroy(&*this) }
 }
 
 impl MinimizationHelper {
@@ -216,27 +212,27 @@ impl MinimizationHelper {
     // MinimizationHelper
 
     pub unsafe fn construct(
-        this: *mut Self,
-        tree: *mut Tree,
-        oracle: *const function_3<*const string>,
-        checker: *mut SyntaxChecker,
-        options: *const MinimizerOptions,
+        &self,
+        tree: Ptr<Tree>,
+        oracle: Ptr<function_2<*const string>>,
+        checker: Ptr<SyntaxChecker>,
+        options: Ptr<MinimizerOptions>,
     ) {
-        (*this).tree = tree;
-        (*this).oracle = oracle;
-        (*this).checker = checker;
-        (*this).options = options;
-        (*this).reducer = ptr::null_mut();
-        (*this).result = MinimizationResult::new();
-        (*this).start_us = monotonic_now_us();
+        self.m().tree = tree;
+        self.m().oracle = oracle;
+        self.m().checker = checker;
+        self.m().options = options;
+        self.m().reducer = Ptr::null();
+        self.m().result = MinimizationResult::new();
+        self.m().start_us = monotonic_now_us();
     }
 
-    pub unsafe fn budget_exhausted(this: *const Self) -> bool {
-        if (*this).result.tests >= (*(*this).options).max_tests {
+    pub unsafe fn budget_exhausted(&self) -> bool {
+        if self.result.tests >= self.options.max_tests {
             return true;
         }
-        if (*(*this).options).max_time_ms != 0
-            && monotonic_now_us().wrapping_sub((*this).start_us) / 1000 >= (*(*this).options).max_time_ms
+        if self.options.max_time_ms != 0
+            && monotonic_now_us().wrapping_sub(self.start_us) / 1000 >= self.options.max_time_ms
         {
             return true;
         }
@@ -245,43 +241,37 @@ impl MinimizationHelper {
 
     /// Prints the tree and asks the oracle whether the property still holds.
     /// Returns false without testing once the budget is exhausted.
-    pub unsafe fn test(this: *mut Self) -> bool {
-        if Self::budget_exhausted(this) {
-            (*this).result.budget_exhausted = true;
+    pub unsafe fn test(&self) -> bool {
+        if self.budget_exhausted() {
+            self.m().result.budget_exhausted = true;
             return false;
         }
-        rt::object!(string, source = print(Tree::root((*this).tree) as *const Node, &PrintOptions::new()));
-        if !(*this).checker.is_null() {
+        rt::object!(string, source = print(self.tree.root().cast(), Ptr::to(&mut PrintOptions::new())));
+        if !self.checker.is_null() {
             rt::scoped!(string, message = string::new());
-            if !SyntaxChecker::accepts((*this).checker, string::to_basic_string_view(source), &raw mut message) {
-                (*this).result.syntax_rejected = (*this).result.syntax_rejected.wrapping_add(1);
-                if !(*this).reducer.is_null() {
-                    AtomicBaseTrue::<usize>::post_inc(
-                        &raw mut (*Component::stats_mut((*this).reducer as *mut Component)).invalid.base,
-                        0,
-                    );
+            if !self.checker.accepts(source.to_basic_string_view(), message.p()) {
+                self.m().result.syntax_rejected = self.result.syntax_rejected.wrapping_add(1);
+                if !self.reducer.is_null() {
+                    self.reducer.stats_mut().invalid.post_inc(0);
                 }
                 return false;
             }
         }
-        (*this).result.tests = (*this).result.tests.wrapping_add(1);
+        self.m().result.tests = self.result.tests.wrapping_add(1);
         let stopwatch = Stopwatch::new();
-        let ok = <function_3<*const string>>::call((*this).oracle, source);
-        if !(*this).reducer.is_null() {
-            let stats = Component::stats_mut((*this).reducer as *mut Component);
-            AtomicBaseTrue::<usize>::post_inc(&raw mut (*stats).executed.base, 0);
-            AtomicBaseTrue::<usize>::add_assign(
-                &raw mut (*stats).time_us.base,
-                Stopwatch::elapsed_us(&raw const stopwatch),
-            );
+        let ok = self.oracle.call_2::<_, bool>(source);
+        if !self.reducer.is_null() {
+            let stats = self.reducer.stats_mut();
+            stats.executed.post_inc(0);
+            stats.time_us.add_assign(stopwatch.elapsed_us());
             if ok {
-                AtomicBaseTrue::<usize>::post_inc(&raw mut (*stats).succeeded.base, 0);
+                stats.succeeded.post_inc(0);
             } else {
-                AtomicBaseTrue::<usize>::post_inc(&raw mut (*stats).failed.base, 0);
+                stats.failed.post_inc(0);
             }
         }
         if ok {
-            (*this).result.accepted = (*this).result.accepted.wrapping_add(1);
+            self.m().result.accepted = self.result.accepted.wrapping_add(1);
         }
         ok
     }
@@ -290,36 +280,36 @@ impl MinimizationHelper {
 // ---------------------------------------------------------------------------
 // Tree helpers
 
-pub unsafe fn walk(node: *mut Node, f: impl Fn(*mut Node) + Copy) {
+pub unsafe fn walk(node: Ptr<Node>, f: impl Fn(Ptr<Node>) + Copy) {
     if node.is_null() {
         return;
     }
     f(node);
-    for_each_child_slot(node, move |slot: *mut *mut Node| {
+    for_each_child_slot(node, move |slot: Ptr<Ptr<Node>>| {
         if !(*slot).is_null() {
             walk(*slot, f);
         }
     });
 }
 
-pub unsafe fn statement_list_of(node: *mut Node) -> *mut vector<*mut Statement, allocator<*mut Statement>> {
-    match (*node).kind {
-        NodeKind::Program => &raw mut (*Node::cast_mut::<Program>(node)).body,
-        NodeKind::BlockStatement => &raw mut (*Node::cast_mut::<BlockStatement>(node)).body,
-        NodeKind::SwitchCase => &raw mut (*Node::cast_mut::<SwitchCase>(node)).consequent,
-        NodeKind::StaticBlock => &raw mut (*Node::cast_mut::<StaticBlock>(node)).body,
-        _ => ptr::null_mut(),
+pub unsafe fn statement_list_of(node: Ptr<Node>) -> Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>> {
+    match node.kind {
+        NodeKind::Program => (*node).cast_mut::<Program>().body.p(),
+        NodeKind::BlockStatement => (*node).cast_mut::<BlockStatement>().body.p(),
+        NodeKind::SwitchCase => (*node).cast_mut::<SwitchCase>().consequent.p(),
+        NodeKind::StaticBlock => (*node).cast_mut::<StaticBlock>().body.p(),
+        _ => Ptr::null(),
     }
 }
 
 /// Every statement list reachable from `root`, outermost first.
-pub unsafe fn collect_statement_lists(ret: *mut VectorStatementPtr, root: *mut Node) {
-    *ret = VectorStatementPtr::new();
+pub unsafe fn collect_statement_lists(ret: Ptr<VectorStatementPtr>, root: Ptr<Node>) {
+    *ret.m() = VectorStatementPtr::new();
     let _lists = rt::guard(ret);
-    let visit = move |node: *mut Node| {
+    let visit = move |node: Ptr<Node>| {
         let list = statement_list_of(node);
         if !list.is_null() {
-            VectorStatementPtr::push_back_copy(ret, list);
+            ret.push_back_copy(list);
         }
     };
     walk(root, visit);
@@ -327,62 +317,57 @@ pub unsafe fn collect_statement_lists(ret: *mut VectorStatementPtr, root: *mut N
 }
 
 /// The statements of a body: the block's statements or the statement itself.
-pub unsafe fn body_statements(body: *mut Statement, out: *mut vector<*mut Statement, allocator<*mut Statement>>) {
+pub unsafe fn body_statements(body: Ptr<Statement>, out: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>) {
     if body.is_null() {
         return;
     }
-    let block = Node::as_mut::<BlockStatement, { BlockStatement::KIND as u8 }>(body as *mut Node);
+    let block = body.as_mut::<BlockStatement, { BlockStatement::KIND as u8 }>();
     if !block.is_null() {
-        vector::insert_copy_with_last(
-            out,
-            __wrap_iter::from_ptr(vector::end_mut(out)),
-            vector::begin_mut(&raw mut (*block).body),
-            vector::end_mut(&raw mut (*block).body),
-        );
+        out.insert_copy_with_last(__wrap_iter::from_ptr(out.end_mut()), block.body.begin_mut(), block.body.end_mut());
     } else {
-        vector::push_back_copy(out, body);
+        out.push_back_copy(body);
     }
 }
 
-pub unsafe fn is_unlabeled_break(s: *const Statement) -> bool {
-    let b = Node::as_::<BreakStatement, { BreakStatement::KIND as u8 }>(s as *const Node);
-    !b.is_null() && (*b).label.is_null()
+pub unsafe fn is_unlabeled_break(s: Ptr<Statement>) -> bool {
+    let b = s.as_::<BreakStatement, { BreakStatement::KIND as u8 }>();
+    !b.is_null() && b.label.is_null()
 }
 
 /// Removes a contiguous range of a list, tests, and restores on failure.
 /// Returns whether the removal was kept.
 pub unsafe fn try_remove_range<T: Copy>(
-    list: *mut vector<*mut T, allocator<*mut T>>,
+    list: Ptr<vector<Ptr<T>, allocator<Ptr<T>>>>,
     begin: usize,
     end: usize,
-    helper: *mut MinimizationHelper,
+    helper: Ptr<MinimizationHelper>,
 ) -> bool
 where
-    VectorConstructTransaction<*mut T, allocator<*mut T>, vector<*mut T, allocator<*mut T>>>: rt::Destroy,
-    __split_buffer<*mut T>: rt::Destroy,
-    SplitBufferConstructTransaction<*mut T, allocator<*mut T>, __split_buffer<*mut T>>: rt::Destroy,
-    vector<*mut T, allocator<*mut T>>: rt::Destroy,
+    VectorConstructTransaction<Ptr<T>, allocator<Ptr<T>>, vector<Ptr<T>, allocator<Ptr<T>>>>: rt::Destroy,
+    __split_buffer<Ptr<T>>: rt::Destroy,
+    SplitBufferConstructTransaction<Ptr<T>, allocator<Ptr<T>>, __split_buffer<Ptr<T>>>: rt::Destroy,
+    vector<Ptr<T>, allocator<Ptr<T>>>: rt::Destroy,
+    Ptr<Ptr<T>>: ConstructAtChunkSourceChunk<Ptr<T>, Ptr<T>, 0, 0, false>
+        + ConstructAtChunkSourceChunk<Ptr<T>, Ptr<Ptr<T>>, 0, 0, false>,
 {
     rt::scoped!(
-        vector<*mut T, allocator<*mut T>>,
-        removed = vector::<*mut T, allocator<*mut T>>::with_first_first(
-            vector::begin_mut(list).add(begin as isize),
-            vector::begin_mut(list).add(end as isize)
+        vector<Ptr<T>, allocator<Ptr<T>>>,
+        removed = vector::with_first_first_wrap_iter(
+            list.begin_mut().add(begin as isize),
+            list.begin_mut().add(end as isize)
         )
     );
-    vector::erase_wrap_iter(
-        list,
-        __wrap_iter::from_ptr(vector::begin_mut(list).add(begin as isize)),
-        __wrap_iter::from_ptr(vector::begin_mut(list).add(end as isize)),
+    list.erase_wrap_iter(
+        __wrap_iter::from_ptr(list.begin_mut().add(begin as isize)),
+        __wrap_iter::from_ptr(list.begin_mut().add(end as isize)),
     );
-    if MinimizationHelper::test(helper) {
+    if helper.test() {
         return true;
     }
-    vector::insert_copy_with_last(
-        list,
-        __wrap_iter::from_ptr(vector::begin_mut(list).add(begin as isize)),
-        vector::begin_mut(&raw mut removed),
-        vector::end_mut(&raw mut removed),
+    list.insert_copy_with_last(
+        __wrap_iter::from_ptr(list.begin_mut().add(begin as isize)),
+        removed.begin_mut(),
+        removed.end_mut(),
     );
     false
 }
@@ -391,28 +376,30 @@ where
 /// halving size, from the end of the list (later elements rarely have
 /// dependants). Never shrinks the list below `min_size`.
 pub unsafe fn trim_list<T: Copy>(
-    list: *mut vector<*mut T, allocator<*mut T>>,
+    list: Ptr<vector<Ptr<T>, allocator<Ptr<T>>>>,
     min_size: usize,
-    helper: *mut MinimizationHelper,
+    helper: Ptr<MinimizationHelper>,
 ) -> i32
 where
-    VectorConstructTransaction<*mut T, allocator<*mut T>, vector<*mut T, allocator<*mut T>>>: rt::Destroy,
-    __split_buffer<*mut T>: rt::Destroy,
-    SplitBufferConstructTransaction<*mut T, allocator<*mut T>, __split_buffer<*mut T>>: rt::Destroy,
-    vector<*mut T, allocator<*mut T>>: rt::Destroy,
+    VectorConstructTransaction<Ptr<T>, allocator<Ptr<T>>, vector<Ptr<T>, allocator<Ptr<T>>>>: rt::Destroy,
+    __split_buffer<Ptr<T>>: rt::Destroy,
+    SplitBufferConstructTransaction<Ptr<T>, allocator<Ptr<T>>, __split_buffer<Ptr<T>>>: rt::Destroy,
+    vector<Ptr<T>, allocator<Ptr<T>>>: rt::Destroy,
+    Ptr<Ptr<T>>: ConstructAtChunkSourceChunk<Ptr<T>, Ptr<T>, 0, 0, false>
+        + ConstructAtChunkSourceChunk<Ptr<T>, Ptr<Ptr<T>>, 0, 0, false>,
 {
     let mut accepted: i32 = 0;
-    if vector::size(list) <= min_size {
+    if list.size() <= min_size {
         return 0;
     }
-    let mut chunk = (vector::size(list) / 2).max(1);
-    while !MinimizationHelper::budget_exhausted(helper) {
-        let mut end = vector::size(list);
-        while end > 0 && vector::size(list) > min_size && !MinimizationHelper::budget_exhausted(helper) {
+    let mut chunk = (list.size() / 2).max(1);
+    while !helper.budget_exhausted() {
+        let mut end = list.size();
+        while end > 0 && list.size() > min_size && !helper.budget_exhausted() {
             let mut begin: usize = if end > chunk { end.wrapping_sub(chunk) } else { 0 };
             // Respect the minimum size.
-            if vector::size(list).wrapping_sub(end.wrapping_sub(begin)) < min_size {
-                begin = end.wrapping_sub(vector::size(list).wrapping_sub(min_size));
+            if list.size().wrapping_sub(end.wrapping_sub(begin)) < min_size {
+                begin = end.wrapping_sub(list.size().wrapping_sub(min_size));
             }
             if begin >= end {
                 break;
@@ -432,38 +419,33 @@ where
 
 /// Removes trailing elements one at a time until the oracle objects.
 pub unsafe fn trim_trailing(
-    list: *mut vector<*mut Expression, allocator<*mut Expression>>,
+    list: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
     min_size: usize,
-    helper: *mut MinimizationHelper,
+    helper: Ptr<MinimizationHelper>,
 ) -> i32 {
     let mut accepted: i32 = 0;
-    while vector::size(list) > min_size && !MinimizationHelper::budget_exhausted(helper) {
-        let last = *vector::back_mut(list);
-        vector::pop_back(list);
-        if MinimizationHelper::test(helper) {
+    while list.size() > min_size && !helper.budget_exhausted() {
+        let last = *list.back_mut();
+        list.pop_back();
+        if helper.test() {
             accepted = accepted.wrapping_add(1);
         } else {
-            vector::push_back_copy(list, last);
+            list.push_back_copy(last);
             break;
         }
     }
     accepted
 }
 
-pub unsafe fn remove_empty_statements(root: *mut Node) {
-    {
-        rt::object!(VectorStatementPtr, range = collect_statement_lists(root));
-        for list in rt::values(VectorStatementPtr::begin_mut(range).__i, VectorStatementPtr::end_mut(range).__i) {
-            vector::erase_wrap_iter(
-                list,
-                __wrap_iter::from_ptr(remove_if_statement(
-                    vector::begin_mut(list),
-                    vector::end_mut(list),
-                    |s: *mut Statement| (*s).base.is::<{ EmptyStatement::KIND as u8 }>(),
-                )),
-                __wrap_iter::from_ptr(vector::end_mut(list)),
-            );
-        }
+pub unsafe fn remove_empty_statements(root: Ptr<Node>) {
+    rt::object!(VectorStatementPtr, range = collect_statement_lists(root));
+    for list in rt::values(range.begin_mut().__i, range.end_mut().__i) {
+        list.erase_wrap_iter(
+            __wrap_iter::from_ptr(remove_if(list.begin_mut(), list.end_mut(), |s: Ptr<Statement>| {
+                s.is::<{ EmptyStatement::KIND as u8 }>()
+            })),
+            __wrap_iter::from_ptr(list.end_mut()),
+        );
     }
 }
 
@@ -481,49 +463,47 @@ pub struct Truncator {
     pub base: Reducer,
 }
 
+rt::derives!(Truncator, base: Reducer);
+
 impl Truncator {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TruncatorVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<TruncatorVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Reducer::destroy(this as *mut Reducer); }
-}
+    pub unsafe fn destroy(&self) { Reducer::destroy(self); }
 
-rt::forward!(Truncator as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl Truncator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Reducer::construct(
-            this as *mut Reducer,
-            &mut rt::scoped(string::with_value(c"truncate".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            self,
+            Ptr::to(&mut rt::scoped(string::with_value(c"truncate".p(), rt::zeroed!(allocator<i8>))).0),
             string_view::of(c"keep the shortest prefix of the top-level statements"),
         );
-        (*this).base.base.vptr = rt::table!(TRUNCATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(TRUNCATOR_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, helper: *mut MinimizationHelper) -> i32 {
-        let body = statement_list_of(Tree::root(MinimizationHelper::tree(helper)) as *mut Node);
-        if body.is_null() || vector::size(body) < 2 {
+    pub unsafe fn reduce(&self, helper: Ptr<MinimizationHelper>) -> i32 {
+        let body = statement_list_of(helper.tree().root().cast());
+        if body.is_null() || body.size() < 2 {
             return 0;
         }
-        rt::scoped!(vector<*mut Statement, allocator<*mut Statement>>, all = vector::new_copy(body));
+        rt::scoped!(vector<Ptr<Statement>, allocator<Ptr<Statement>>>, all = vector::new_copy(body));
         // Invariant: the prefix of length `good` passes (the whole program
         // does), prefixes shorter than `lo` were tested and failed.
         let mut lo: usize = 0;
-        let mut good = vector::size(&raw const all);
-        while lo < good && !MinimizationHelper::budget_exhausted(helper) {
+        let mut good = all.size();
+        while lo < good && !helper.budget_exhausted() {
             let mid = lo.wrapping_add(good.wrapping_sub(lo) / 2);
-            vector::assign_first(body, vector::begin(&raw const all), vector::begin(&raw const all).add(mid as isize));
-            if MinimizationHelper::test(helper) {
+            body.assign_first::<_, ()>(all.begin(), all.begin().add(mid as isize));
+            if helper.test() {
                 good = mid;
             } else {
                 lo = mid.wrapping_add(1);
             }
         }
-        vector::assign_first(body, vector::begin(&raw const all), vector::begin(&raw const all).add(good as isize));
-        if good < vector::size(&raw const all) { 1 } else { 0 }
+        body.assign_first::<_, ()>(all.begin(), all.begin().add(good as isize));
+        if good < all.size() { 1 } else { 0 }
     }
 }
 
@@ -540,17 +520,15 @@ pub static TRUNCATOR_VTABLE: rt::Const<(rt::VTable<TruncatorVtable>,)> = rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TruncatorVtable {
-        destroy: Truncator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Truncator::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        description: |p0| unsafe { Reducer::description(p0 as *const Reducer) },
-        reduce: Truncator::reduce,
+        description: |p0| unsafe { Ptr::new(p0 as *mut Reducer).description() },
+        reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
     },
 },));
-
-rt::forward!(Truncator as Construct: construct(this: *mut Self) = Self::construct);
 
 /// Removes the parts of the program that the rest does not use: the
 /// top-level statements form a graph in which two statements are connected
@@ -565,73 +543,67 @@ pub struct DataflowReducer {
     pub base: Reducer,
 }
 
+rt::derives!(DataflowReducer, base: Reducer);
+
 impl DataflowReducer {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DataflowReducerVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<DataflowReducerVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Reducer::destroy(this as *mut Reducer); }
-}
+    pub unsafe fn destroy(&self) { Reducer::destroy(self); }
 
-rt::forward!(DataflowReducer as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl DataflowReducer {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Reducer::construct(
-            this as *mut Reducer,
-            &mut rt::scoped(string::with_value(c"dataflow".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            self,
+            Ptr::to(&mut rt::scoped(string::with_value(c"dataflow".p(), rt::zeroed!(allocator<i8>))).0),
             string_view::of(c"remove top-level statements the rest of the program does not use"),
         );
-        (*this).base.base.vptr = rt::table!(DATAFLOW_REDUCER_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(DATAFLOW_REDUCER_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, helper: *mut MinimizationHelper) -> i32 {
-        let body = statement_list_of(Tree::root(MinimizationHelper::tree(helper)) as *mut Node);
-        if body.is_null() || vector::size(body) < 2 {
+    pub unsafe fn reduce(&self, helper: Ptr<MinimizationHelper>) -> i32 {
+        let body = statement_list_of(helper.tree().root().cast());
+        if body.is_null() || body.size() < 2 {
             return 0;
         }
-        let mut parts = rt::room!(VectorUsizeVector);
-        Self::parts(&raw mut parts, MinimizationHelper::tree(helper), body);
-        let _parts = rt::guard(&raw mut parts);
-        if VectorUsizeVector::size(&raw const parts) < 2 {
+        rt::object!(VectorUsizeVector, mut parts = Self::parts(helper.tree(), body));
+        if parts.size() < 2 {
             return 0;
         }
         // Later parts first: later statements rarely have dependants.
-        sort_with_comp::<_, _, *mut vector<usize, allocator<usize>>, _, _, UnwrapIterImplUsizeVector>(
-            VectorUsizeVector::begin_mut(&raw mut parts),
-            VectorUsizeVector::end_mut(&raw mut parts),
+        sort_with_comp::<_, _, Ptr<vector<usize, allocator<usize>>>, _, _, UnwrapIterImplUsizeVector>(
+            parts.begin_mut(),
+            parts.end_mut(),
             DataflowReducerReduceClosure { _empty: 0 },
         );
-        rt::scoped!(vector<*mut Statement, allocator<*mut Statement>>, all = vector::new_copy(body));
-        rt::object!(removed = VectorBool::construct_with_bool(vector::size(&raw const all), &false));
+        rt::scoped!(vector<Ptr<Statement>, allocator<Ptr<Statement>>>, all = vector::new_copy(body));
+        rt::object!(removed = VectorBool::construct_with_bool(all.size(), Ptr::to(&mut false)));
         let mut accepted: i32 = 0;
-        for part in
-            rt::each(VectorUsizeVector::begin_mut(&raw mut parts).__i, VectorUsizeVector::end_mut(&raw mut parts).__i)
-        {
-            if MinimizationHelper::budget_exhausted(helper) {
+        for part in rt::each(parts.begin_mut().__i, parts.end_mut().__i) {
+            if helper.budget_exhausted() {
                 break;
             }
-            for index in rt::values(vector::begin(part).__i, vector::end(part).__i) {
-                __bit_reference::assign(&mut VectorBool::index_mut(removed, index), true);
+            for index in rt::values(part.begin().__i, part.end().__i) {
+                Ptr::to(&mut removed.index_mut(index)).assign(true);
             }
-            Self::assign(&raw const all, removed, body);
-            if vector::empty(body) {
-                for index in rt::values(vector::begin(part).__i, vector::end(part).__i) {
-                    __bit_reference::assign(&mut VectorBool::index_mut(removed, index), false);
+            Self::assign(all.p(), removed, body);
+            if body.empty() {
+                for index in rt::values(part.begin().__i, part.end().__i) {
+                    Ptr::to(&mut removed.index_mut(index)).assign(false);
                 }
                 continue;
             }
-            if MinimizationHelper::test(helper) {
+            if helper.test() {
                 accepted = accepted.wrapping_add(1);
                 continue;
             }
-            for index in rt::values(vector::begin(part).__i, vector::end(part).__i) {
-                __bit_reference::assign(&mut VectorBool::index_mut(removed, index), false);
+            for index in rt::values(part.begin().__i, part.end().__i) {
+                Ptr::to(&mut removed.index_mut(index)).assign(false);
             }
         }
-        Self::assign(&raw const all, removed, body);
+        Self::assign(all.p(), removed, body);
         accepted
     }
 }
@@ -645,26 +617,26 @@ pub struct DataflowReducerReduceClosure {
 impl DataflowReducerReduceClosure {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
-        a: *const vector<usize, allocator<usize>>,
-        b: *const vector<usize, allocator<usize>>,
+        &self,
+        a: Ptr<vector<usize, allocator<usize>>>,
+        b: Ptr<vector<usize, allocator<usize>>>,
     ) -> bool {
-        *vector::back(a) > *vector::back(b)
+        *a.back() > *b.back()
     }
 }
 
 impl DataflowReducer {
     #[inline]
     pub unsafe fn assign(
-        all: *const vector<*mut Statement, allocator<*mut Statement>>,
-        removed: *const VectorBool,
-        body: *mut vector<*mut Statement, allocator<*mut Statement>>,
+        all: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
+        removed: Ptr<VectorBool>,
+        body: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
     ) {
-        vector::clear(body);
+        body.clear();
         let mut i: usize = 0;
-        while i < vector::size(all) {
-            if !VectorBool::index(removed, i) {
-                vector::push_back_copy(body, *vector::index(all, i));
+        while i < all.size() {
+            if !removed.index(i) {
+                body.push_back_copy(*all.index(i));
             }
             i += 1;
         }
@@ -674,96 +646,89 @@ impl DataflowReducer {
     /// each as a sorted list of statement indices.
     #[inline]
     pub unsafe fn parts(
-        ret: *mut VectorUsizeVector,
-        tree: *mut Tree,
-        body: *const vector<*mut Statement, allocator<*mut Statement>>,
+        ret: Ptr<VectorUsizeVector>,
+        tree: Ptr<Tree>,
+        body: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
     ) {
         // Which top-level statement each node belongs to.
         let none: usize = usize::MAX;
-        rt::scoped!(vector<usize, allocator<usize>>, owner = vector::with_n_and_value_2(Tree::id_limit(tree) as usize, &raw const none));
+        rt::scoped!(vector<usize, allocator<usize>>, owner = vector::with_n_and_value_2(tree.id_limit() as usize, none.p()));
         let mut i: usize = 0;
-        while i < vector::size(body) {
+        while i < body.size() {
             {
                 let mark = {
-                    let owner = &raw mut owner;
-                    let i = &raw const i;
-                    move |node: *mut Node| {
-                        if ((*node).id as usize) < vector::size(owner) {
-                            *vector::index_mut(owner, (*node).id as usize) = *i;
+                    let owner = owner.p();
+                    let i = i.p();
+                    move |node: Ptr<Node>| {
+                        if (node.id as usize) < owner.size() {
+                            *owner.index_mut(node.id as usize).m() = *i;
                         }
                     }
                 };
-                walk(*vector::index(body, i) as *mut Node, mark);
+                walk((*body.index(i)).cast(), mark);
             }
             i = i.wrapping_add(1);
         }
-        rt::scoped!(vector<usize, allocator<usize>>, parent = vector::<usize, allocator<usize>>::with_n(vector::size(body)));
+        rt::scoped!(vector<usize, allocator<usize>>, parent = vector::<usize, allocator<usize>>::with_n(body.size()));
         let mut i: usize = 0;
-        while i < vector::size(&raw const parent) {
-            *vector::index_mut(&raw mut parent, i) = i;
+        while i < parent.size() {
+            *parent.index_mut(i).m() = i;
             i += 1;
         }
         let find = {
-            let parent = &raw mut parent;
+            let parent = parent.p();
             move |mut x: usize| -> usize {
-                while *vector::index_mut(parent, x) != x {
-                    *vector::index_mut(parent, x) = *vector::index_mut(parent, *vector::index_mut(parent, x));
-                    x = *vector::index_mut(parent, x);
+                while *parent.index_mut(x) != x {
+                    *parent.index_mut(x).m() = *parent.index_mut(*parent.index_mut(x));
+                    x = *parent.index_mut(x);
                 }
                 x
             }
         };
         rt::scoped!(unique_ptr<ScopeAnalysis, default_delete<ScopeAnalysis>>, scopes = ScopeAnalysis::analyze(tree));
-        let owner = &raw mut owner;
-        let owner_of = move |node: *const Node| {
-            if !node.is_null() && ((*node).id as usize) < vector::size(owner) {
-                *vector::index_mut(owner, (*node).id as usize)
-            } else {
-                none
-            }
+        let owner = owner.p();
+        let owner_of = move |node: Ptr<Node>| {
+            if !node.is_null() && (node.id as usize) < owner.size() { *owner.index_mut(node.id as usize) } else { none }
         };
-        let range = ScopeAnalysis::bindings(scopes.arrow());
-        let mut begin = vector::begin(range);
-        let end = vector::end(range);
-        while !eq_wrap_iter_wrap_iter(begin, end) {
+        let range = scopes.bindings();
+        let begin = range.begin();
+        let end = range.end();
+        while !eq_wrap_iter(begin, end) {
             'next: {
-                let binding = *begin.deref() as *const Binding;
-                let declared: usize = owner_of(&raw const (*(*binding).identifier).base.base);
+                let binding = *begin.deref();
+                let declared: usize = owner_of(binding.identifier.base.base.p());
                 if declared == none {
                     break 'next;
                 }
-                let mut begin_2 = vector::begin(&raw const (*binding).references);
-                let end_2 = vector::end(&raw const (*binding).references);
-                while !eq_wrap_iter_wrap_iter(begin_2, end_2) {
-                    let reference = *begin_2.deref() as *const Identifier;
-                    let used: usize = owner_of(&raw const (*reference).base.base);
+                let begin_2 = binding.references.begin();
+                let end_2 = binding.references.end();
+                while !eq_wrap_iter(begin_2, end_2) {
+                    let reference = *begin_2.deref();
+                    let used: usize = owner_of(reference.base.base.p());
                     if used != none && used != declared {
-                        *vector::index_mut(&raw mut parent, find(used)) = find(declared);
+                        *parent.index_mut(find(used)).m() = find(declared);
                     }
-                    __wrap_iter::<*const *mut Identifier>::inc(&raw mut begin_2);
+                    begin_2.inc();
                 }
             }
-            __wrap_iter::<*const *mut Binding>::inc(&raw mut begin);
+            begin.inc();
         }
         rt::object!(by_root = MapUsizeVector::construct());
         let mut i: usize = 0;
-        while i < vector::size(body) {
-            vector::<usize, allocator<usize>>::push_back_copy_usize_2(
-                MapUsizeVector::index::<UniquePtrUsizeValueTypeUsize, (), ()>(by_root, &mut find(i)),
-                i,
-            );
+        while i < body.size() {
+            by_root.index_2(Ptr::to(&mut find(i))).push_back_copy_usize_2(i);
             i = i.wrapping_add(1);
         }
-        *ret = VectorUsizeVector::new();
+        *ret.m() = VectorUsizeVector::new();
         let _parts = rt::guard(ret);
-        VectorUsizeVector::reserve(ret, MapUsizeVector::size(by_root));
-        let mut begin_2 = MapUsizeVector::begin_mut(by_root);
-        let end_2 = MapUsizeVector::end_mut(by_root);
+        ret.reserve(by_root.size());
+        let begin_2 = by_root.begin_mut();
+        let end_2 = by_root.end_mut();
         while ne(begin_2, end_2) {
-            let parts = MapIteratorUsizeVector::deref(&raw const begin_2);
-            let part = &raw mut (*parts).second;
-            VectorUsizeVector::push_back_move(ret, part);
-            MapIteratorUsizeVector::inc(&raw mut begin_2);
+            let parts = begin_2.deref();
+            let part = parts.second.p();
+            ret.push_back(part);
+            begin_2.inc();
         }
         core::mem::forget(_parts);
     }
@@ -782,17 +747,15 @@ pub static DATAFLOW_REDUCER_VTABLE: rt::Const<(rt::VTable<DataflowReducerVtable>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DataflowReducerVtable {
-        destroy: DataflowReducer::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DataflowReducer::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        description: |p0| unsafe { Reducer::description(p0 as *const Reducer) },
-        reduce: DataflowReducer::reduce,
+        description: |p0| unsafe { Ptr::new(p0 as *mut Reducer).description() },
+        reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
     },
 },));
-
-rt::forward!(DataflowReducer as Construct: construct(this: *mut Self) = Self::construct);
 
 /// Removes statements: chunks first, then single statements, outermost
 /// lists first. The workhorse; most of the size reduction comes from here.
@@ -802,42 +765,35 @@ pub struct StatementRemover {
     pub base: Reducer,
 }
 
+rt::derives!(StatementRemover, base: Reducer);
+
 impl StatementRemover {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const StatementRemoverVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<StatementRemoverVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Reducer::destroy(this as *mut Reducer); }
-}
+    pub unsafe fn destroy(&self) { Reducer::destroy(self); }
 
-rt::forward!(StatementRemover as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl StatementRemover {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Reducer::construct(
-            this as *mut Reducer,
-            &mut rt::scoped(string::with_value(c"statements".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            self,
+            Ptr::to(&mut rt::scoped(string::with_value(c"statements".p(), rt::zeroed!(allocator<i8>))).0),
             string_view::of(c"remove statements (chunks, then one by one)"),
         );
-        (*this).base.base.vptr = rt::table!(STATEMENT_REMOVER_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(STATEMENT_REMOVER_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, helper: *mut MinimizationHelper) -> i32 {
+    pub unsafe fn reduce(&self, helper: Ptr<MinimizationHelper>) -> i32 {
         let mut accepted = Self::prune_unreferenced_declarations(helper);
         rt::scoped!(UnorderedSetStatementVector, done = UnorderedSetStatementVector::new());
-        while !MinimizationHelper::budget_exhausted(helper) {
-            let mut list: *mut vector<*mut Statement, allocator<*mut Statement>> = ptr::null_mut();
+        while !helper.budget_exhausted() {
+            let mut list: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>> = Ptr::null();
             {
-                rt::object!(
-                    VectorStatementPtr,
-                    range = collect_statement_lists(Tree::root(MinimizationHelper::tree(helper)) as *mut Node)
-                );
-                for candidate in
-                    rt::values(VectorStatementPtr::begin_mut(range).__i, VectorStatementPtr::end_mut(range).__i)
-                {
-                    if UnorderedSetStatementVector::count::<()>(&raw const done, &raw const candidate) == 0 {
+                rt::object!(VectorStatementPtr, range = collect_statement_lists(helper.tree().root().cast()));
+                for candidate in rt::values(range.begin_mut().__i, range.end_mut().__i) {
+                    if done.count(candidate.p()) == 0 {
                         list = candidate;
                         break;
                     }
@@ -846,7 +802,7 @@ impl StatementRemover {
             if list.is_null() {
                 break;
             }
-            UnorderedSetStatementVector::insert_copy(&raw mut done, &raw const list);
+            done.insert_copy(list.p());
             accepted = accepted.wrapping_add(trim_list(list, 0, helper));
         }
         accepted
@@ -855,75 +811,70 @@ impl StatementRemover {
     /// Removes top-level VariableDeclaration statements whose bindings have
     /// zero references in one probe before trim_list runs.
     #[inline]
-    pub unsafe fn prune_unreferenced_declarations(helper: *mut MinimizationHelper) -> i32 {
-        if MinimizationHelper::budget_exhausted(helper) {
+    pub unsafe fn prune_unreferenced_declarations(helper: Ptr<MinimizationHelper>) -> i32 {
+        if helper.budget_exhausted() {
             return 0;
         }
-        let body = statement_list_of(Tree::root(MinimizationHelper::tree(helper)) as *mut Node);
-        if body.is_null() || vector::size(body) < 2 {
+        let body = statement_list_of(helper.tree().root().cast());
+        if body.is_null() || body.size() < 2 {
             return 0;
         }
-        rt::scoped!(unique_ptr<ScopeAnalysis, default_delete<ScopeAnalysis>>, scopes = ScopeAnalysis::analyze(MinimizationHelper::tree(helper)));
+        rt::scoped!(unique_ptr<ScopeAnalysis, default_delete<ScopeAnalysis>>, scopes = ScopeAnalysis::analyze(helper.tree()));
         rt::scoped!(UnorderedSetIdentifier, unreferenced = UnorderedSetIdentifier::new());
-        let range = ScopeAnalysis::bindings(scopes.arrow());
-        let mut begin = vector::begin(range);
-        let end = vector::end(range);
-        while !eq_wrap_iter_wrap_iter(begin, end) {
-            let binding = *begin.deref() as *const Binding;
-            if vector::empty(&raw const (*binding).references) && !(*binding).identifier.is_null() {
-                UnorderedSetIdentifier::insert_copy(
-                    &raw mut unreferenced,
-                    &raw const (*binding).identifier as *const *const Identifier,
-                );
+        let range = scopes.bindings();
+        let begin = range.begin();
+        let end = range.end();
+        while !eq_wrap_iter(begin, end) {
+            let binding = *begin.deref();
+            if binding.references.empty() && !binding.identifier.is_null() {
+                unreferenced.insert_copy(binding.identifier.p());
             }
-            __wrap_iter::<*const *mut Binding>::inc(&raw mut begin);
+            begin.inc();
         }
-        if UnorderedSetIdentifier::empty(&raw const unreferenced) {
+        if unreferenced.empty() {
             return 0;
         }
         rt::scoped!(
-            vector<*mut Statement, allocator<*mut Statement>>,
-            kept = vector::<*mut Statement, allocator<*mut Statement>>::new()
+            vector<Ptr<Statement>, allocator<Ptr<Statement>>>,
+            kept = vector::<Ptr<Statement>, allocator<Ptr<Statement>>>::new()
         );
-        vector::reserve(&raw mut kept, vector::size(body));
+        kept.reserve(body.size());
         let mut removed_count: usize = 0;
-        for stmt in rt::values(vector::begin_mut(body).__i, vector::end_mut(body).__i) {
-            let decl = Node::as_mut::<VariableDeclaration, { VariableDeclaration::KIND as u8 }>(stmt as *mut Node)
-                as *const VariableDeclaration;
-            let mut all_unreferenced = !decl.is_null() && !vector::empty(&raw const (*decl).declarations);
+        for stmt in rt::values(body.begin_mut().__i, body.end_mut().__i) {
+            let decl = stmt.as_mut::<VariableDeclaration, { VariableDeclaration::KIND as u8 }>();
+            let mut all_unreferenced = !decl.is_null() && !decl.declarations.empty();
             if all_unreferenced {
-                let mut begin_2 = vector::begin(&raw const (*decl).declarations);
-                let end_2 = vector::end(&raw const (*decl).declarations);
-                while !eq_wrap_iter_wrap_iter(begin_2, end_2) {
-                    let d = *begin_2.deref() as *const VariableDeclarator;
-                    let id = if !(*d).target.is_null() {
-                        Node::as_mut::<Identifier, { Identifier::KIND as u8 }>((*d).target as *mut Node)
+                let begin_2 = decl.declarations.begin();
+                let end_2 = decl.declarations.end();
+                while !eq_wrap_iter(begin_2, end_2) {
+                    let d = *begin_2.deref();
+                    let id: Ptr<Identifier> = if !d.target.is_null() {
+                        d.target.as_mut::<Identifier, { Identifier::KIND as u8 }>()
                     } else {
-                        ptr::null_mut::<Identifier>()
-                    } as *const Identifier;
-                    if id.is_null() || UnorderedSetIdentifier::count::<()>(&raw const unreferenced, &raw const id) == 0
-                    {
+                        Ptr::null()
+                    };
+                    if id.is_null() || unreferenced.count(id.p()) == 0 {
                         all_unreferenced = false;
                         break;
                     }
-                    __wrap_iter::<*const *mut VariableDeclarator>::inc(&raw mut begin_2);
+                    begin_2.inc();
                 }
             }
             if all_unreferenced {
                 removed_count = removed_count.wrapping_add(1);
             } else {
-                vector::push_back_copy(&raw mut kept, stmt);
+                kept.push_back_copy(stmt);
             }
         }
-        if removed_count < 2 || vector::empty(&raw const kept) {
+        if removed_count < 2 || kept.empty() {
             return 0;
         }
-        rt::scoped!(vector<*mut Statement, allocator<*mut Statement>>, saved = vector::new_move(body));
-        vector::assign_move(body, &raw mut kept);
-        if MinimizationHelper::test(helper) {
+        rt::scoped!(vector<Ptr<Statement>, allocator<Ptr<Statement>>>, saved = vector::new_move(body));
+        body.assign_move(kept.p());
+        if helper.test() {
             return 1;
         }
-        vector::assign_move(body, &raw mut saved);
+        body.assign_move(saved.p());
         0
     }
 }
@@ -941,17 +892,15 @@ pub static STATEMENT_REMOVER_VTABLE: rt::Const<(rt::VTable<StatementRemoverVtabl
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StatementRemoverVtable {
-        destroy: StatementRemover::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StatementRemover::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        description: |p0| unsafe { Reducer::description(p0 as *const Reducer) },
-        reduce: StatementRemover::reduce,
+        description: |p0| unsafe { Ptr::new(p0 as *mut Reducer).description() },
+        reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
     },
 },));
-
-rt::forward!(StatementRemover as Construct: construct(this: *mut Self) = Self::construct);
 
 /// Replaces a compound statement by (parts of) its body: `if (c) { S }` by
 /// `S`, a loop by its body, `try { S } catch {}` by `S`, an IIFE by its
@@ -962,100 +911,79 @@ pub struct Unwrapper {
     pub base: Reducer,
 }
 
+rt::derives!(Unwrapper, base: Reducer);
+
 impl Unwrapper {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const UnwrapperVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<UnwrapperVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Reducer::destroy(this as *mut Reducer); }
-}
+    pub unsafe fn destroy(&self) { Reducer::destroy(self); }
 
-rt::forward!(Unwrapper as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl Unwrapper {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Reducer::construct(
-            this as *mut Reducer,
-            &mut rt::scoped(string::with_value(c"unwrap".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            self,
+            Ptr::to(&mut rt::scoped(string::with_value(c"unwrap".p(), rt::zeroed!(allocator<i8>))).0),
             string_view::of(c"replace blocks, ifs, loops, try, IIFEs by their bodies"),
         );
-        (*this).base.base.vptr = rt::table!(UNWRAPPER_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(UNWRAPPER_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, helper: *mut MinimizationHelper) -> i32 {
+    pub unsafe fn reduce(&self, helper: Ptr<MinimizationHelper>) -> i32 {
         let mut accepted: i32 = 0;
         rt::scoped!(UnorderedSetStatementEqualTo, failed = UnorderedSetStatementEqualTo::new());
         let mut progress = true;
-        while progress && !MinimizationHelper::budget_exhausted(helper) {
+        while progress && !helper.budget_exhausted() {
             progress = false;
             'restart: {
-                {
-                    rt::object!(
-                        VectorStatementPtr,
-                        range = collect_statement_lists(Tree::root(MinimizationHelper::tree(helper)) as *mut Node)
-                    );
-                    for list in
-                        rt::values(VectorStatementPtr::begin_mut(range).__i, VectorStatementPtr::end_mut(range).__i)
-                    {
-                        let mut i: usize = 0;
-                        while i < vector::size(list) && !MinimizationHelper::budget_exhausted(helper) {
-                            'next: {
-                                let statement = *vector::index_mut(list, i);
-                                if UnorderedSetStatementEqualTo::count::<()>(&raw const failed, &raw const statement)
-                                    != 0
-                                {
-                                    break 'next;
-                                }
-                                rt::scoped!(VectorStatement, alternatives = VectorStatement::new());
-                                Self::alternatives(MinimizationHelper::tree(helper), statement, &raw mut alternatives);
-                                if VectorStatement::empty(&raw const alternatives) {
-                                    break 'next;
-                                }
-                                let mut kept = false;
-                                for replacement in rt::each(
-                                    VectorStatement::begin_mut(&raw mut alternatives).__i,
-                                    VectorStatement::end_mut(&raw mut alternatives).__i,
-                                ) {
-                                    vector::erase_ptr(
-                                        list,
-                                        __wrap_iter::from_ptr(vector::begin_mut(list).add(i as isize)),
-                                    );
-                                    vector::insert_copy_with_last_2(
-                                        list,
-                                        __wrap_iter::from_ptr(vector::begin_mut(list).add(i as isize)),
-                                        vector::begin(replacement),
-                                        vector::end(replacement),
-                                    );
-                                    if MinimizationHelper::test(helper) {
-                                        kept = true;
-                                        break;
-                                    }
-                                    vector::erase_wrap_iter(
-                                        list,
-                                        __wrap_iter::from_ptr(vector::begin_mut(list).add(i as isize)),
-                                        __wrap_iter::from_ptr(
-                                            vector::begin_mut(list)
-                                                .add(i.wrapping_add(vector::size(replacement)) as isize),
-                                        ),
-                                    );
-                                    vector::insert_copy(
-                                        list,
-                                        __wrap_iter::from_ptr(vector::begin_mut(list).add(i as isize)),
-                                        &raw const statement,
-                                    );
-                                }
-                                if kept {
-                                    accepted = accepted.wrapping_add(1);
-                                    progress = true;
-                                    // The list and the nested lists changed: start over.
-                                    break 'restart;
-                                }
-                                UnorderedSetStatementEqualTo::insert_copy(&raw mut failed, &raw const statement);
+                rt::object!(VectorStatementPtr, range = collect_statement_lists(helper.tree().root().cast()));
+                for list in rt::values(range.begin_mut().__i, range.end_mut().__i) {
+                    let mut i: usize = 0;
+                    while i < list.size() && !helper.budget_exhausted() {
+                        'next: {
+                            let statement = *list.index_mut(i);
+                            if failed.count(statement.p()) != 0 {
+                                break 'next;
                             }
-                            i = i.wrapping_add(1);
+                            rt::scoped!(VectorStatement, alternatives = VectorStatement::new());
+                            Self::alternatives(helper.tree(), statement, alternatives.p());
+                            if alternatives.empty() {
+                                break 'next;
+                            }
+                            let mut kept = false;
+                            for replacement in rt::each(alternatives.begin_mut().__i, alternatives.end_mut().__i) {
+                                list.erase_ptr(__wrap_iter::from_ptr(list.begin_mut().add(i as isize)));
+                                list.insert_copy_with_last(
+                                    __wrap_iter::from_ptr(list.begin_mut().add(i as isize)),
+                                    replacement.begin(),
+                                    replacement.end(),
+                                );
+                                if helper.test() {
+                                    kept = true;
+                                    break;
+                                }
+                                list.erase_wrap_iter(
+                                    __wrap_iter::from_ptr(list.begin_mut().add(i as isize)),
+                                    __wrap_iter::from_ptr(
+                                        list.begin_mut().add(i.wrapping_add(replacement.size()) as isize),
+                                    ),
+                                );
+                                list.insert_copy(
+                                    __wrap_iter::from_ptr(list.begin_mut().add(i as isize)),
+                                    statement.p(),
+                                );
+                            }
+                            if kept {
+                                accepted = accepted.wrapping_add(1);
+                                progress = true;
+                                // The list and the nested lists changed: start over.
+                                break 'restart;
+                            }
+                            failed.insert_copy(statement.p());
                         }
+                        i = i.wrapping_add(1);
                     }
                 }
             }
@@ -1064,165 +992,138 @@ impl Unwrapper {
     }
 
     #[inline]
-    pub unsafe fn alternatives(tree: *mut Tree, statement: *mut Statement, out: *mut VectorStatement) {
-        match (*statement).base.kind {
+    pub unsafe fn alternatives(tree: Ptr<Tree>, statement: Ptr<Statement>, out: Ptr<VectorStatement>) {
+        match statement.kind {
             NodeKind::BlockStatement => {
-                VectorStatement::push_back_copy_vector(
-                    out,
-                    &raw const (*Node::cast_mut::<BlockStatement>(statement as *mut Node)).body,
-                );
+                out.push_back_copy_3((*statement).cast_mut::<BlockStatement>().body.p());
             }
             NodeKind::IfStatement => {
-                let n = Node::cast_mut::<IfStatement>(statement as *mut Node);
-                VectorStatement::emplace_back(out);
-                body_statements((*n).consequent, VectorStatement::back_mut(out));
-                if !(*n).alternate.is_null() {
-                    VectorStatement::emplace_back(out);
-                    body_statements((*n).alternate, VectorStatement::back_mut(out));
+                let n = (*statement).cast_mut::<IfStatement>();
+                out.emplace_back();
+                body_statements(n.consequent, out.back_mut());
+                if !n.alternate.is_null() {
+                    out.emplace_back();
+                    body_statements(n.alternate, out.back_mut());
                 }
             }
             NodeKind::WhileStatement => {
-                VectorStatement::emplace_back(out);
-                body_statements(
-                    (*Node::cast_mut::<WhileStatement>(statement as *mut Node)).body,
-                    VectorStatement::back_mut(out),
-                );
+                out.emplace_back();
+                body_statements((*statement).cast_mut::<WhileStatement>().body, out.back_mut());
             }
             NodeKind::DoWhileStatement => {
-                VectorStatement::emplace_back(out);
-                body_statements(
-                    (*Node::cast_mut::<DoWhileStatement>(statement as *mut Node)).body,
-                    VectorStatement::back_mut(out),
-                );
+                out.emplace_back();
+                body_statements((*statement).cast_mut::<DoWhileStatement>().body, out.back_mut());
             }
             NodeKind::ForStatement => {
-                let n = Node::cast_mut::<ForStatement>(statement as *mut Node);
-                VectorStatement::emplace_back(out);
-                if !(*n).init.is_null() {
-                    if (*(*n).init).is_statement() {
-                        vector::push_back(VectorStatement::back_mut(out), (*n).init as *mut Statement);
-                    } else if (*(*n).init).is_expression() {
-                        vector::push_back(
-                            VectorStatement::back_mut(out),
-                            expr_stmt(tree, (*n).init as *mut Expression) as *mut Statement,
-                        );
+                let n = (*statement).cast_mut::<ForStatement>();
+                out.emplace_back();
+                if !n.init.is_null() {
+                    if n.init.is_statement() {
+                        out.back_mut().push_back_move(n.init.cast());
+                    } else if n.init.is_expression() {
+                        out.back_mut().push_back_move(expr_stmt(tree, n.init.cast()).cast());
                     }
                 }
-                body_statements((*n).body, VectorStatement::back_mut(out));
+                body_statements(n.body, out.back_mut());
             }
             NodeKind::ForInStatement | NodeKind::ForOfStatement => {
-                let fi = Node::as_mut::<ForInStatement, { ForInStatement::KIND as u8 }>(statement as *mut Node);
-                let left: *mut Node;
-                let right: *mut Expression;
-                let body: *mut Statement;
+                let fi = statement.as_mut::<ForInStatement, { ForInStatement::KIND as u8 }>();
+                let left: Ptr<Node>;
+                let right: Ptr<Expression>;
+                let body: Ptr<Statement>;
                 if !fi.is_null() {
-                    left = (*fi).left;
-                    right = (*fi).right;
-                    body = (*fi).body;
+                    left = fi.left;
+                    right = fi.right;
+                    body = fi.body;
                 } else {
-                    let fo = Node::cast_mut::<ForOfStatement>(statement as *mut Node);
-                    left = (*fo).left;
-                    right = (*fo).right;
-                    body = (*fo).body;
+                    let fo = (*statement).cast_mut::<ForOfStatement>();
+                    left = fo.left;
+                    right = fo.right;
+                    body = fo.body;
                 }
-                VectorStatement::emplace_back(out);
+                out.emplace_back();
                 // Keep the data flow: bind the loop variable to the iterated value.
-                let decl = Node::as_mut::<VariableDeclaration, { VariableDeclaration::KIND as u8 }>(left);
+                let decl = left.as_mut::<VariableDeclaration, { VariableDeclaration::KIND as u8 }>();
                 if !decl.is_null() {
-                    if vector::size(&raw const (*decl).declarations) == 1
-                        && (**vector::index_mut(&raw mut (*decl).declarations, 0)).init.is_null()
-                    {
-                        let bound = Tree::make_2::<VariableDeclaration>(tree, -1, -1);
-                        (*bound).declaration_kind = if matches!((*decl).declaration_kind, VariableKind::Const) {
+                    if decl.declarations.size() == 1 && (*decl.declarations.index_mut(0)).init.is_null() {
+                        let bound = tree.make_variable_declaration(-1, -1);
+                        bound.m().declaration_kind = if matches!(decl.declaration_kind, VariableKind::Const) {
                             VariableKind::Let
                         } else {
-                            (*decl).declaration_kind
+                            decl.declaration_kind
                         };
-                        let declarator = Tree::make::<VariableDeclarator>(tree, -1, -1);
-                        (*declarator).target = (**vector::index_mut(&raw mut (*decl).declarations, 0)).target;
-                        (*declarator).init = right;
-                        vector::push_back_copy(&raw mut (*bound).declarations, declarator);
-                        vector::push_back(VectorStatement::back_mut(out), bound as *mut Statement);
+                        let declarator = tree.make_variable_declarator(-1, -1);
+                        declarator.m().target = (*decl.declarations.index_mut(0)).target;
+                        declarator.m().init = right;
+                        bound.declarations.push_back_copy(declarator);
+                        out.back_mut().push_back_move(bound.cast());
                     }
-                } else if (*left).is_expression() {
-                    vector::push_back(
-                        VectorStatement::back_mut(out),
-                        expr_stmt(
-                            tree,
-                            assign(tree, left as *mut Expression, right, AssignOp::Assign) as *mut Expression,
-                        ) as *mut Statement,
+                } else if left.is_expression() {
+                    out.back_mut().push_back_move(
+                        expr_stmt(tree, assign(tree, left.cast(), right, AssignOp::Assign).cast()).cast(),
                     );
                 }
-                body_statements(body, VectorStatement::back_mut(out));
+                body_statements(body, out.back_mut());
             }
             NodeKind::TryStatement => {
-                let n = Node::cast_mut::<TryStatement>(statement as *mut Node);
-                VectorStatement::emplace_back_statement(out, &raw mut (*(*n).block).body);
-                if !(*n).finalizer.is_null() {
-                    vector::insert_copy_with_last(
-                        VectorStatement::back_mut(out),
-                        __wrap_iter::from_ptr(vector::end_mut(VectorStatement::back_mut(out))),
-                        vector::begin_mut(&raw mut (*(*n).finalizer).body),
-                        vector::end_mut(&raw mut (*(*n).finalizer).body),
+                let n = (*statement).cast_mut::<TryStatement>();
+                out.emplace_back_with_arg::<Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>, _>(
+                    n.block.body.p(),
+                );
+                if !n.finalizer.is_null() {
+                    out.back_mut().insert_copy_with_last(
+                        __wrap_iter::from_ptr(out.back_mut().end_mut()),
+                        n.finalizer.body.begin_mut(),
+                        n.finalizer.body.end_mut(),
                     );
                 }
-                if !(*n).handler.is_null() && !vector::empty(&raw const (*(*(*n).handler).body).body) {
-                    VectorStatement::emplace_back_statement(out, &raw mut (*(*(*n).handler).body).body);
+                if !n.handler.is_null() && !n.handler.body.body.empty() {
+                    out.emplace_back_with_arg::<Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>, _>(
+                        n.handler.body.body.p(),
+                    );
                 }
             }
             NodeKind::LabeledStatement => {
-                VectorStatement::emplace_back(out);
-                body_statements(
-                    (*Node::cast_mut::<LabeledStatement>(statement as *mut Node)).body,
-                    VectorStatement::back_mut(out),
-                );
+                out.emplace_back();
+                body_statements((*statement).cast_mut::<LabeledStatement>().body, out.back_mut());
             }
             NodeKind::WithStatement => {
-                VectorStatement::emplace_back(out);
-                body_statements(
-                    (*Node::cast_mut::<WithStatement>(statement as *mut Node)).body,
-                    VectorStatement::back_mut(out),
-                );
+                out.emplace_back();
+                body_statements((*statement).cast_mut::<WithStatement>().body, out.back_mut());
             }
             NodeKind::SwitchStatement => {
-                let n = Node::cast_mut::<SwitchStatement>(statement as *mut Node);
-                VectorStatement::emplace_back(out);
-                for c in
-                    rt::values(vector::begin_mut(&raw mut (*n).cases).__i, vector::end_mut(&raw mut (*n).cases).__i)
-                {
-                    for s in rt::values(
-                        vector::begin_mut(&raw mut (*c).consequent).__i,
-                        vector::end_mut(&raw mut (*c).consequent).__i,
-                    ) {
+                let n = (*statement).cast_mut::<SwitchStatement>();
+                out.emplace_back();
+                for c in rt::values(n.cases.begin_mut().__i, n.cases.end_mut().__i) {
+                    for s in rt::values(c.consequent.begin_mut().__i, c.consequent.end_mut().__i) {
                         if !is_unlabeled_break(s) {
-                            vector::push_back_copy(VectorStatement::back_mut(out), s);
+                            out.back_mut().push_back_copy(s);
                         }
                     }
                 }
             }
             NodeKind::ExpressionStatement => {
                 // IIFE: (function () { S })() or (() => { S })().
-                let expression = (*Node::cast_mut::<ExpressionStatement>(statement as *mut Node)).expression;
-                let call = Node::as_mut::<CallExpression, { CallExpression::KIND as u8 }>(expression as *mut Node);
-                if call.is_null() || !vector::empty(&raw const (*call).arguments) {
+                let expression = (*statement).cast_mut::<ExpressionStatement>().expression;
+                let call = expression.as_mut::<CallExpression, { CallExpression::KIND as u8 }>();
+                if call.is_null() || !call.arguments.empty() {
                     return;
                 }
-                let mut fn_: *mut FunctionData = ptr::null_mut();
-                let f =
-                    Node::as_mut::<FunctionExpression, { FunctionExpression::KIND as u8 }>((*call).callee as *mut Node);
+                let mut fn_: Ptr<FunctionData> = Ptr::null();
+                let f = call.callee.as_mut::<FunctionExpression, { FunctionExpression::KIND as u8 }>();
                 if !f.is_null() {
-                    fn_ = if f.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(f) };
+                    fn_ = if f.is_null() { Ptr::null() } else { f.cast::<u8>().add(size_of::<Expression>()).cast() };
                 }
-                let a = Node::as_mut::<ArrowFunctionExpression, { ArrowFunctionExpression::KIND as u8 }>(
-                    (*call).callee as *mut Node,
-                );
+                let a = call.callee.as_mut::<ArrowFunctionExpression, { ArrowFunctionExpression::KIND as u8 }>();
                 if !a.is_null() {
-                    fn_ = if a.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(a) };
+                    fn_ = if a.is_null() { Ptr::null() } else { a.cast::<u8>().add(size_of::<Expression>()).cast() };
                 }
-                if fn_.is_null() || (*fn_).body.is_null() || !vector::empty(&raw const (*fn_).params) {
+                if fn_.is_null() || fn_.body.is_null() || !fn_.params.empty() {
                     return;
                 }
-                VectorStatement::emplace_back_statement(out, &raw mut (*(*fn_).body).body);
+                out.emplace_back_with_arg::<Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>, _>(
+                    fn_.body.body.p(),
+                );
             }
             _ => {}
         }
@@ -1242,17 +1143,15 @@ pub static UNWRAPPER_VTABLE: rt::Const<(rt::VTable<UnwrapperVtable>,)> = rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: UnwrapperVtable {
-        destroy: Unwrapper::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Unwrapper::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        description: |p0| unsafe { Reducer::description(p0 as *const Reducer) },
-        reduce: Unwrapper::reduce,
+        description: |p0| unsafe { Ptr::new(p0 as *mut Reducer).description() },
+        reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
     },
 },));
-
-rt::forward!(Unwrapper as Construct: construct(this: *mut Self) = Self::construct);
 
 /// Shortens lists that are not statement lists: call arguments, array
 /// elements, object properties, class members, declarators, parameters.
@@ -1262,115 +1161,102 @@ pub struct ListTrimmer {
     pub base: Reducer,
 }
 
+rt::derives!(ListTrimmer, base: Reducer);
+
 impl ListTrimmer {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ListTrimmerVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ListTrimmerVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Reducer::destroy(this as *mut Reducer); }
-}
+    pub unsafe fn destroy(&self) { Reducer::destroy(self); }
 
-rt::forward!(ListTrimmer as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl ListTrimmer {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Reducer::construct(
-            this as *mut Reducer,
-            &mut rt::scoped(string::with_value(c"lists".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            self,
+            Ptr::to(&mut rt::scoped(string::with_value(c"lists".p(), rt::zeroed!(allocator<i8>))).0),
             string_view::of(c"drop call arguments, array elements, properties, parameters"),
         );
-        (*this).base.base.vptr = rt::table!(LIST_TRIMMER_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(LIST_TRIMMER_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, helper: *mut MinimizationHelper) -> i32 {
+    pub unsafe fn reduce(&self, helper: Ptr<MinimizationHelper>) -> i32 {
         let mut accepted: i32 = 0;
         let visit = {
-            let accepted = &raw mut accepted;
-            move |node: *mut Node| {
-                if MinimizationHelper::budget_exhausted(helper) {
+            let accepted = accepted.p();
+            move |node: Ptr<Node>| {
+                if helper.budget_exhausted() {
                     return;
                 }
-                match (*node).kind {
+                match node.kind {
                     NodeKind::CallExpression => {
-                        let v = trim_list(&raw mut (*Node::cast_mut::<CallExpression>(node)).arguments, 0, helper);
-                        *accepted = (*accepted).wrapping_add(v);
+                        let v = trim_list((*node).cast_mut::<CallExpression>().arguments.p(), 0, helper);
+                        *accepted.m() = (*accepted).wrapping_add(v);
                     }
                     NodeKind::NewExpression => {
-                        let v = trim_list(&raw mut (*Node::cast_mut::<NewExpression>(node)).arguments, 0, helper);
-                        *accepted = (*accepted).wrapping_add(v);
+                        let v = trim_list((*node).cast_mut::<NewExpression>().arguments.p(), 0, helper);
+                        *accepted.m() = (*accepted).wrapping_add(v);
                     }
                     NodeKind::ArrayExpression => {
-                        let v = trim_list(&raw mut (*Node::cast_mut::<ArrayExpression>(node)).elements, 0, helper);
-                        *accepted = (*accepted).wrapping_add(v);
+                        let v = trim_list((*node).cast_mut::<ArrayExpression>().elements.p(), 0, helper);
+                        *accepted.m() = (*accepted).wrapping_add(v);
                     }
                     NodeKind::ObjectExpression => {
-                        let v = trim_list(&raw mut (*Node::cast_mut::<ObjectExpression>(node)).properties, 0, helper);
-                        *accepted = (*accepted).wrapping_add(v);
+                        let v = trim_list((*node).cast_mut::<ObjectExpression>().properties.p(), 0, helper);
+                        *accepted.m() = (*accepted).wrapping_add(v);
                     }
                     NodeKind::ClassBody => {
-                        let v = trim_list(&raw mut (*Node::cast_mut::<ClassBody>(node)).members, 0, helper);
-                        *accepted = (*accepted).wrapping_add(v);
+                        let v = trim_list((*node).cast_mut::<ClassBody>().members.p(), 0, helper);
+                        *accepted.m() = (*accepted).wrapping_add(v);
                     }
                     NodeKind::VariableDeclaration => {
-                        let v =
-                            trim_list(&raw mut (*Node::cast_mut::<VariableDeclaration>(node)).declarations, 1, helper);
-                        *accepted = (*accepted).wrapping_add(v);
+                        let v = trim_list((*node).cast_mut::<VariableDeclaration>().declarations.p(), 1, helper);
+                        *accepted.m() = (*accepted).wrapping_add(v);
                     }
                     NodeKind::SequenceExpression => {
-                        let v =
-                            trim_list(&raw mut (*Node::cast_mut::<SequenceExpression>(node)).expressions, 1, helper);
-                        *accepted = (*accepted).wrapping_add(v);
+                        let v = trim_list((*node).cast_mut::<SequenceExpression>().expressions.p(), 1, helper);
+                        *accepted.m() = (*accepted).wrapping_add(v);
                     }
                     NodeKind::SwitchStatement => {
-                        let v = trim_list(&raw mut (*Node::cast_mut::<SwitchStatement>(node)).cases, 0, helper);
-                        *accepted = (*accepted).wrapping_add(v);
+                        let v = trim_list((*node).cast_mut::<SwitchStatement>().cases.p(), 0, helper);
+                        *accepted.m() = (*accepted).wrapping_add(v);
                     }
                     NodeKind::FunctionDeclaration => {
                         let v = trim_trailing(
-                            &raw mut (*rt::base_after::<Statement, _, FunctionData>(Node::cast_mut::<
-                                FunctionDeclaration,
-                            >(
-                                node
-                            )))
-                            .params,
+                            rt::base_after!((*node).cast_mut::<FunctionDeclaration>(), Statement, FunctionData)
+                                .params
+                                .p(),
                             0,
                             helper,
                         );
-                        *accepted = (*accepted).wrapping_add(v);
+                        *accepted.m() = (*accepted).wrapping_add(v);
                     }
                     NodeKind::FunctionExpression => {
                         let v = trim_trailing(
-                            &raw mut (*rt::base_after::<Expression, _, FunctionData>(Node::cast_mut::<
-                                FunctionExpression,
-                            >(
-                                node
-                            )))
-                            .params,
+                            rt::base_after!((*node).cast_mut::<FunctionExpression>(), Expression, FunctionData)
+                                .params
+                                .p(),
                             0,
                             helper,
                         );
-                        *accepted = (*accepted).wrapping_add(v);
+                        *accepted.m() = (*accepted).wrapping_add(v);
                     }
                     NodeKind::ArrowFunctionExpression => {
                         let v = trim_trailing(
-                            &raw mut (*rt::base_after::<Expression, _, FunctionData>(Node::cast_mut::<
-                                ArrowFunctionExpression,
-                            >(
-                                node
-                            )))
-                            .params,
+                            rt::base_after!((*node).cast_mut::<ArrowFunctionExpression>(), Expression, FunctionData)
+                                .params
+                                .p(),
                             0,
                             helper,
                         );
-                        *accepted = (*accepted).wrapping_add(v);
+                        *accepted.m() = (*accepted).wrapping_add(v);
                     }
                     _ => {}
                 }
             }
         };
-        walk(Tree::root(MinimizationHelper::tree(helper)) as *mut Node, visit);
+        walk(helper.tree().root().cast(), visit);
         accepted
     }
 }
@@ -1388,23 +1274,20 @@ pub static LIST_TRIMMER_VTABLE: rt::Const<(rt::VTable<ListTrimmerVtable>,)> = rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ListTrimmerVtable {
-        destroy: ListTrimmer::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ListTrimmer::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        description: |p0| unsafe { Reducer::description(p0 as *const Reducer) },
-        reduce: ListTrimmer::reduce,
+        description: |p0| unsafe { Ptr::new(p0 as *mut Reducer).description() },
+        reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
     },
 },));
-
-rt::forward!(ListTrimmer as Construct: construct(this: *mut Self) = Self::construct);
 
 pub static EXPRESSIONS_MAX_CALL_ARGUMENTS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_expressions_max_call_arguments() {
-    Tunable::construct(
-        EXPRESSIONS_MAX_CALL_ARGUMENTS.p(),
+    EXPRESSIONS_MAX_CALL_ARGUMENTS.p().construct(
         string_view::of(c"minimizer.expressions.max_call_arguments"),
         2.0,
         0.0,
@@ -1424,85 +1307,81 @@ pub struct ExpressionSimplifier {
     pub base: Reducer,
 }
 
+rt::derives!(ExpressionSimplifier, base: Reducer);
+
 impl ExpressionSimplifier {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ExpressionSimplifierVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ExpressionSimplifierVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Reducer::destroy(this as *mut Reducer); }
+    pub unsafe fn destroy(&self) { Reducer::destroy(self); }
 }
-
-rt::forward!(ExpressionSimplifier as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 /// An expression slot in value position. `loop_test` marks the condition of
 /// a loop, which must only be replaced by something that terminates it.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExpressionSimplifierSlot {
-    pub field: *mut *mut Node,
+    pub field: Ptr<Ptr<Node>>,
     pub loop_test: bool,
 }
 
 impl ExpressionSimplifier {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Reducer::construct(
-            this as *mut Reducer,
-            &mut rt::scoped(string::with_value(c"expressions".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            self,
+            Ptr::to(&mut rt::scoped(string::with_value(c"expressions".p(), rt::zeroed!(allocator<i8>))).0),
             string_view::of(c"replace expressions by an operand or a constant"),
         );
-        (*this).base.base.vptr = rt::table!(EXPRESSION_SIMPLIFIER_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(EXPRESSION_SIMPLIFIER_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, helper: *mut MinimizationHelper) -> i32 {
+    pub unsafe fn reduce(&self, helper: Ptr<MinimizationHelper>) -> i32 {
         let mut accepted: i32 = 0;
         // (slot, alternative index) pairs that were already rejected.
         rt::scoped!(UnorderedSetUsize, failed = UnorderedSetUsize::new());
         let mut progress = true;
-        while progress && !MinimizationHelper::budget_exhausted(helper) {
+        while progress && !helper.budget_exhausted() {
             progress = false;
-            let mut slots = rt::room!(vector<ExpressionSimplifierSlot, allocator<ExpressionSimplifierSlot>>);
-            Self::collect_slots(&raw mut slots, Tree::root(MinimizationHelper::tree(helper)) as *mut Node);
-            let _slots = rt::guard(&raw mut slots);
-            for s in rt::each(vector::begin_mut(&raw mut slots).__i, vector::end_mut(&raw mut slots).__i) {
-                if MinimizationHelper::budget_exhausted(helper) {
+            rt::object!(vector<ExpressionSimplifierSlot, allocator<ExpressionSimplifierSlot>>, mut slots = Self::collect_slots(helper.tree().root().cast()));
+            for s in rt::each(slots.begin_mut().__i, slots.end_mut().__i) {
+                if helper.budget_exhausted() {
                     break;
                 }
-                let slot = (*s).field;
-                let current = *slot as *mut Expression;
+                let slot = s.field;
+                let current = (*slot).cast::<Expression>();
                 if Self::is_atomic(current) {
                     continue;
                 }
                 // A loop condition is only ever replaced by a falsy constant: any
                 // other replacement risks turning the loop into an infinite one.
-                let mut alternatives = rt::room!(vector<*mut Expression, allocator<*mut Expression>>);
-                if (*s).loop_test {
+                let mut alternatives = rt::room!(vector<Ptr<Expression>, allocator<Ptr<Expression>>>);
+                if s.loop_test {
                     alternatives =
-                        vector::from_initializer_list(initializer_list::of(&[
-                            num(MinimizationHelper::tree(helper), 0.0) as *mut Expression,
-                        ]));
+                        vector::from_initializer_list(initializer_list::of(&[num(helper.tree(), 0.0).cast()]));
                 } else {
-                    Self::alternatives(&raw mut alternatives, MinimizationHelper::tree(helper), current);
+                    Self::alternatives(alternatives.p(), helper.tree(), current);
                 }
-                let _alternatives = rt::guard(&raw mut alternatives);
+                let _alternatives = rt::guard(alternatives.p());
                 let mut alt: usize = 0;
-                'outer: while alt < vector::size(&raw const alternatives) {
+                'outer: while alt < alternatives.size() {
                     'next: {
                         // Slots are 8-byte aligned pointers; 4 bits hold the index of
                         // any alternative (at most max_call_arguments + 3 of them).
-                        let key = (slot as usize).wrapping_mul(16).wrapping_add(alt);
-                        if UnorderedSetUsize::count_2(&raw const failed, &raw const key) != 0 {
+                        let key = (slot.raw() as usize).wrapping_mul(16).wrapping_add(alt);
+                        if failed.count(key.p()) != 0 {
                             break 'next;
                         }
-                        *slot = *vector::index_mut(&raw mut alternatives, alt) as *mut Node;
-                        if MinimizationHelper::test(helper) {
+                        *slot.m() = (*alternatives.index_mut(alt)).cast();
+                        if helper.test() {
                             accepted = accepted.wrapping_add(1);
                             progress = true;
                             break 'outer;
                         }
-                        *slot = current as *mut Node;
-                        UnorderedSetUsize::insert_copy_2(&raw mut failed, &raw const key);
+                        *slot.m() = current.cast();
+                        failed.insert_copy(key.p());
                     }
                     alt += 1;
                 }
@@ -1516,8 +1395,8 @@ impl ExpressionSimplifier {
     }
 
     #[inline]
-    pub unsafe fn is_atomic(e: *const Expression) -> bool {
-        match (*e).base.kind {
+    pub unsafe fn is_atomic(e: Ptr<Expression>) -> bool {
+        match e.kind {
             NodeKind::Identifier
             | NodeKind::NullLiteral
             | NodeKind::BooleanLiteral
@@ -1535,212 +1414,162 @@ impl ExpressionSimplifier {
     }
 
     #[inline]
-    pub unsafe fn is_value_operand(e: *const Expression) -> bool {
+    pub unsafe fn is_value_operand(e: Ptr<Expression>) -> bool {
         !e.is_null()
-            && !(*e).base.is::<{ SpreadElement::KIND as u8 }>()
-            && !(*e).base.is::<{ Super::KIND as u8 }>()
-            && !(*e).base.is::<{ PrivateIdentifier::KIND as u8 }>()
-            && !Node::is_pattern(e as *const Node)
+            && !e.is::<{ SpreadElement::KIND as u8 }>()
+            && !e.is::<{ Super::KIND as u8 }>()
+            && !e.is::<{ PrivateIdentifier::KIND as u8 }>()
+            && !e.is_pattern()
     }
 
     /// Slots holding an expression in value position whose replacement by an
     /// arbitrary expression keeps the program syntactically valid.
     #[inline]
     pub unsafe fn collect_slots(
-        ret: *mut vector<ExpressionSimplifierSlot, allocator<ExpressionSimplifierSlot>>,
-        root: *mut Node,
+        ret: Ptr<vector<ExpressionSimplifierSlot, allocator<ExpressionSimplifierSlot>>>,
+        root: Ptr<Node>,
     ) {
-        *ret = vector::new();
+        *ret.m() = vector::new();
         let _slots = rt::guard(ret);
         let mut add = ExpressionSimplifierCollectSlotsClosure { slots: ret };
         let mut add_loop_test = ExpressionSimplifierCollectSlotsClosure_2 { slots: ret };
         let add_list = {
-            let add = &raw mut add;
-            move |list: *mut vector<*mut Expression, allocator<*mut Expression>>| {
-                for e in rt::each(vector::begin_mut(list).__i, vector::end_mut(list).__i) {
-                    ExpressionSimplifierCollectSlotsClosure::call(add, e);
+            let add = add.p();
+            move |list: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>| {
+                for e in rt::each(list.begin_mut().__i, list.end_mut().__i) {
+                    add.call(e);
                 }
             }
         };
-        let add = &raw mut add;
-        let add_loop_test = &raw mut add_loop_test;
-        let visit = move |node: *mut Node| {
-            match (*node).kind {
+        let add = add.p();
+        let add_loop_test = add_loop_test.p();
+        let visit = move |node: Ptr<Node>| {
+            match node.kind {
                 NodeKind::ExpressionStatement => {
-                    let n = Node::cast_mut::<ExpressionStatement>(node);
-                    if !(*n).is_directive {
-                        ExpressionSimplifierCollectSlotsClosure::call(add, &raw mut (*n).expression);
+                    let n = (*node).cast_mut::<ExpressionStatement>();
+                    if !n.is_directive {
+                        add.call(n.expression.p());
                     }
                 }
                 NodeKind::VariableDeclarator => {
-                    ExpressionSimplifierCollectSlotsClosure::call(
-                        add,
-                        &raw mut (*Node::cast_mut::<VariableDeclarator>(node)).init,
-                    );
+                    add.call((*node).cast_mut::<VariableDeclarator>().init.p());
                 }
                 NodeKind::ReturnStatement => {
-                    ExpressionSimplifierCollectSlotsClosure::call(
-                        add,
-                        &raw mut (*Node::cast_mut::<ReturnStatement>(node)).argument,
-                    );
+                    add.call((*node).cast_mut::<ReturnStatement>().argument.p());
                 }
                 NodeKind::ThrowStatement => {
-                    ExpressionSimplifierCollectSlotsClosure::call(
-                        add,
-                        &raw mut (*Node::cast_mut::<ThrowStatement>(node)).argument,
-                    );
+                    add.call((*node).cast_mut::<ThrowStatement>().argument.p());
                 }
                 NodeKind::IfStatement => {
-                    ExpressionSimplifierCollectSlotsClosure::call(
-                        add,
-                        &raw mut (*Node::cast_mut::<IfStatement>(node)).test,
-                    );
+                    add.call((*node).cast_mut::<IfStatement>().test.p());
                 }
                 NodeKind::WhileStatement => {
-                    ExpressionSimplifierCollectSlotsClosure_2::call(
-                        add_loop_test,
-                        &raw mut (*Node::cast_mut::<WhileStatement>(node)).test,
-                    );
+                    add_loop_test.call((*node).cast_mut::<WhileStatement>().test.p());
                 }
                 NodeKind::DoWhileStatement => {
-                    ExpressionSimplifierCollectSlotsClosure_2::call(
-                        add_loop_test,
-                        &raw mut (*Node::cast_mut::<DoWhileStatement>(node)).test,
-                    );
+                    add_loop_test.call((*node).cast_mut::<DoWhileStatement>().test.p());
                 }
                 NodeKind::ForStatement => {
                     // The update expression is deliberately left alone: `i++` -> `0`
                     // is an infinite loop whenever the test still depends on `i`.
-                    ExpressionSimplifierCollectSlotsClosure_2::call(
-                        add_loop_test,
-                        &raw mut (*Node::cast_mut::<ForStatement>(node)).test,
-                    );
+                    add_loop_test.call((*node).cast_mut::<ForStatement>().test.p());
                 }
                 NodeKind::ForInStatement => {
-                    ExpressionSimplifierCollectSlotsClosure::call(
-                        add,
-                        &raw mut (*Node::cast_mut::<ForInStatement>(node)).right,
-                    );
+                    add.call((*node).cast_mut::<ForInStatement>().right.p());
                 }
                 NodeKind::ForOfStatement => {
-                    ExpressionSimplifierCollectSlotsClosure::call(
-                        add,
-                        &raw mut (*Node::cast_mut::<ForOfStatement>(node)).right,
-                    );
+                    add.call((*node).cast_mut::<ForOfStatement>().right.p());
                 }
                 NodeKind::SwitchStatement => {
-                    ExpressionSimplifierCollectSlotsClosure::call(
-                        add,
-                        &raw mut (*Node::cast_mut::<SwitchStatement>(node)).discriminant,
-                    );
+                    add.call((*node).cast_mut::<SwitchStatement>().discriminant.p());
                 }
                 NodeKind::SwitchCase => {
-                    ExpressionSimplifierCollectSlotsClosure::call(
-                        add,
-                        &raw mut (*Node::cast_mut::<SwitchCase>(node)).test,
-                    );
+                    add.call((*node).cast_mut::<SwitchCase>().test.p());
                 }
                 NodeKind::CallExpression => {
-                    add_list(&raw mut (*Node::cast_mut::<CallExpression>(node)).arguments);
+                    add_list((*node).cast_mut::<CallExpression>().arguments.p());
                 }
                 NodeKind::NewExpression => {
-                    add_list(&raw mut (*Node::cast_mut::<NewExpression>(node)).arguments);
+                    add_list((*node).cast_mut::<NewExpression>().arguments.p());
                 }
                 NodeKind::NativeCallExpression => {
-                    add_list(&raw mut (*Node::cast_mut::<NativeCallExpression>(node)).arguments);
+                    add_list((*node).cast_mut::<NativeCallExpression>().arguments.p());
                 }
                 NodeKind::BinaryExpression => {
-                    let n = Node::cast_mut::<BinaryExpression>(node);
-                    ExpressionSimplifierCollectSlotsClosure::call(add, &raw mut (*n).left);
-                    ExpressionSimplifierCollectSlotsClosure::call(add, &raw mut (*n).right);
+                    let n = (*node).cast_mut::<BinaryExpression>();
+                    add.call(n.left.p());
+                    add.call(n.right.p());
                 }
                 NodeKind::LogicalExpression => {
-                    let n = Node::cast_mut::<LogicalExpression>(node);
-                    ExpressionSimplifierCollectSlotsClosure::call(add, &raw mut (*n).left);
-                    ExpressionSimplifierCollectSlotsClosure::call(add, &raw mut (*n).right);
+                    let n = (*node).cast_mut::<LogicalExpression>();
+                    add.call(n.left.p());
+                    add.call(n.right.p());
                 }
                 NodeKind::AssignmentExpression => {
-                    ExpressionSimplifierCollectSlotsClosure::call(
-                        add,
-                        &raw mut (*Node::cast_mut::<AssignmentExpression>(node)).right,
-                    );
+                    add.call((*node).cast_mut::<AssignmentExpression>().right.p());
                 }
                 NodeKind::UnaryExpression => {
-                    let n = Node::cast_mut::<UnaryExpression>(node);
-                    if !matches!((*n).op, UnaryOp::Delete) {
-                        ExpressionSimplifierCollectSlotsClosure::call(add, &raw mut (*n).argument);
+                    let n = (*node).cast_mut::<UnaryExpression>();
+                    if !matches!(n.op, UnaryOp::Delete) {
+                        add.call(n.argument.p());
                     }
                 }
                 NodeKind::MemberExpression => {
-                    let n = Node::cast_mut::<MemberExpression>(node);
-                    if (*n).computed {
-                        ExpressionSimplifierCollectSlotsClosure::call(add, &raw mut (*n).property);
+                    let n = (*node).cast_mut::<MemberExpression>();
+                    if n.computed {
+                        add.call(n.property.p());
                     }
                 }
                 NodeKind::ConditionalExpression => {
-                    let n = Node::cast_mut::<ConditionalExpression>(node);
-                    ExpressionSimplifierCollectSlotsClosure::call(add, &raw mut (*n).test);
-                    ExpressionSimplifierCollectSlotsClosure::call(add, &raw mut (*n).consequent);
-                    ExpressionSimplifierCollectSlotsClosure::call(add, &raw mut (*n).alternate);
+                    let n = (*node).cast_mut::<ConditionalExpression>();
+                    add.call(n.test.p());
+                    add.call(n.consequent.p());
+                    add.call(n.alternate.p());
                 }
                 NodeKind::ArrayExpression => {
-                    add_list(&raw mut (*Node::cast_mut::<ArrayExpression>(node)).elements);
+                    add_list((*node).cast_mut::<ArrayExpression>().elements.p());
                 }
                 NodeKind::ObjectExpression => {
-                    let range = &raw mut (*Node::cast_mut::<ObjectExpression>(node)).properties;
-                    for member in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
-                        let property = Node::as_mut::<Property, { Property::KIND as u8 }>(member);
+                    let range = (*node).cast_mut::<ObjectExpression>().properties.p();
+                    for member in rt::values(range.begin_mut().__i, range.end_mut().__i) {
+                        let property = member.as_mut::<Property, { Property::KIND as u8 }>();
                         if property.is_null()
-                            || !matches!((*property).property_kind, PropertyKind::Init)
-                            || (*property).shorthand
-                            || (*property).method
+                            || !matches!(property.property_kind, PropertyKind::Init)
+                            || property.shorthand
+                            || property.method
                         {
                             continue;
                         }
-                        ExpressionSimplifierCollectSlotsClosure::call(add, &raw mut (*property).value);
-                        if (*property).computed {
-                            ExpressionSimplifierCollectSlotsClosure::call(add, &raw mut (*property).key);
+                        add.call(property.value.p());
+                        if property.computed {
+                            add.call(property.key.p());
                         }
                     }
                 }
                 NodeKind::SpreadElement => {
-                    ExpressionSimplifierCollectSlotsClosure::call(
-                        add,
-                        &raw mut (*Node::cast_mut::<SpreadElement>(node)).argument,
-                    );
+                    add.call((*node).cast_mut::<SpreadElement>().argument.p());
                 }
                 NodeKind::AwaitExpression => {
-                    ExpressionSimplifierCollectSlotsClosure::call(
-                        add,
-                        &raw mut (*Node::cast_mut::<AwaitExpression>(node)).argument,
-                    );
+                    add.call((*node).cast_mut::<AwaitExpression>().argument.p());
                 }
                 NodeKind::YieldExpression => {
-                    ExpressionSimplifierCollectSlotsClosure::call(
-                        add,
-                        &raw mut (*Node::cast_mut::<YieldExpression>(node)).argument,
-                    );
+                    add.call((*node).cast_mut::<YieldExpression>().argument.p());
                 }
                 NodeKind::SequenceExpression => {
-                    add_list(&raw mut (*Node::cast_mut::<SequenceExpression>(node)).expressions);
+                    add_list((*node).cast_mut::<SequenceExpression>().expressions.p());
                 }
                 NodeKind::TemplateLiteral => {
-                    add_list(&raw mut (*Node::cast_mut::<TemplateLiteral>(node)).expressions);
+                    add_list((*node).cast_mut::<TemplateLiteral>().expressions.p());
                 }
                 NodeKind::ArrowFunctionExpression => {
-                    ExpressionSimplifierCollectSlotsClosure::call(
-                        add,
-                        &raw mut (*rt::base_after::<Expression, _, FunctionData>(Node::cast_mut::<
-                            ArrowFunctionExpression,
-                        >(node)))
-                        .expression_body,
+                    add.call(
+                        rt::base_after!((*node).cast_mut::<ArrowFunctionExpression>(), Expression, FunctionData)
+                            .expression_body
+                            .p(),
                     );
                 }
                 NodeKind::PropertyDefinition => {
-                    ExpressionSimplifierCollectSlotsClosure::call(
-                        add,
-                        &raw mut (*Node::cast_mut::<PropertyDefinition>(node)).value,
-                    );
+                    add.call((*node).cast_mut::<PropertyDefinition>().value.p());
                 }
                 _ => {}
             }
@@ -1753,17 +1582,14 @@ impl ExpressionSimplifier {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExpressionSimplifierCollectSlotsClosure {
-    pub slots: *mut vector<ExpressionSimplifierSlot, allocator<ExpressionSimplifierSlot>>,
+    pub slots: Ptr<vector<ExpressionSimplifierSlot, allocator<ExpressionSimplifierSlot>>>,
 }
 
 impl ExpressionSimplifierCollectSlotsClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, field: *mut *mut Expression) {
+    pub unsafe fn call(&self, field: Ptr<Ptr<Expression>>) {
         if ExpressionSimplifier::is_value_operand(*field) {
-            vector::push_back(
-                (*this).slots,
-                ExpressionSimplifierSlot { field: field as *mut *mut Node, loop_test: false },
-            );
+            self.slots.push_back_move(ExpressionSimplifierSlot { field: field.cast(), loop_test: false });
         }
     }
 }
@@ -1771,17 +1597,14 @@ impl ExpressionSimplifierCollectSlotsClosure {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExpressionSimplifierCollectSlotsClosure_2 {
-    pub slots: *mut vector<ExpressionSimplifierSlot, allocator<ExpressionSimplifierSlot>>,
+    pub slots: Ptr<vector<ExpressionSimplifierSlot, allocator<ExpressionSimplifierSlot>>>,
 }
 
 impl ExpressionSimplifierCollectSlotsClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self, field: *mut *mut Expression) {
+    pub unsafe fn call(&self, field: Ptr<Ptr<Expression>>) {
         if ExpressionSimplifier::is_value_operand(*field) {
-            vector::push_back(
-                (*this).slots,
-                ExpressionSimplifierSlot { field: field as *mut *mut Node, loop_test: true },
-            );
+            self.slots.push_back_move(ExpressionSimplifierSlot { field: field.cast(), loop_test: true });
         }
     }
 }
@@ -1789,86 +1612,86 @@ impl ExpressionSimplifierCollectSlotsClosure_2 {
 impl ExpressionSimplifier {
     #[inline]
     pub unsafe fn alternatives(
-        ret: *mut vector<*mut Expression, allocator<*mut Expression>>,
-        tree: *mut Tree,
-        e: *mut Expression,
+        ret: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
+        tree: Ptr<Tree>,
+        e: Ptr<Expression>,
     ) {
-        *ret = vector::new();
+        *ret.m() = vector::new();
         let _out = rt::guard(ret);
-        let operand = move |candidate: *mut Expression| {
+        let operand = move |candidate: Ptr<Expression>| {
             if Self::is_value_operand(candidate) {
-                vector::push_back_copy(ret, candidate);
+                ret.push_back_copy(candidate);
             }
         };
-        match (*e).base.kind {
+        match e.kind {
             NodeKind::BinaryExpression => {
-                let n = Node::cast_mut::<BinaryExpression>(e as *mut Node);
-                operand((*n).left);
-                operand((*n).right);
+                let n = (*e).cast_mut::<BinaryExpression>();
+                operand(n.left);
+                operand(n.right);
             }
             NodeKind::LogicalExpression => {
-                let n = Node::cast_mut::<LogicalExpression>(e as *mut Node);
-                operand((*n).left);
-                operand((*n).right);
+                let n = (*e).cast_mut::<LogicalExpression>();
+                operand(n.left);
+                operand(n.right);
             }
             NodeKind::ConditionalExpression => {
-                let n = Node::cast_mut::<ConditionalExpression>(e as *mut Node);
-                operand((*n).consequent);
-                operand((*n).alternate);
+                let n = (*e).cast_mut::<ConditionalExpression>();
+                operand(n.consequent);
+                operand(n.alternate);
             }
             NodeKind::CallExpression => {
-                let n = Node::cast_mut::<CallExpression>(e as *mut Node);
-                let max_args = Tunable::as_int(EXPRESSIONS_MAX_CALL_ARGUMENTS.p()) as usize;
+                let n = (*e).cast_mut::<CallExpression>();
+                let max_args = EXPRESSIONS_MAX_CALL_ARGUMENTS.p().as_int() as usize;
                 let mut i: usize = 0;
-                while i < vector::size(&raw const (*n).arguments) && i < max_args {
-                    operand(*vector::index_mut(&raw mut (*n).arguments, i));
+                while i < n.arguments.size() && i < max_args {
+                    operand(*n.arguments.index_mut(i));
                     i += 1;
                 }
-                operand((*n).callee);
+                operand(n.callee);
             }
             NodeKind::NewExpression => {
-                let n = Node::cast_mut::<NewExpression>(e as *mut Node);
-                let max_args = Tunable::as_int(EXPRESSIONS_MAX_CALL_ARGUMENTS.p()) as usize;
+                let n = (*e).cast_mut::<NewExpression>();
+                let max_args = EXPRESSIONS_MAX_CALL_ARGUMENTS.p().as_int() as usize;
                 let mut i: usize = 0;
-                while i < vector::size(&raw const (*n).arguments) && i < max_args {
-                    operand(*vector::index_mut(&raw mut (*n).arguments, i));
+                while i < n.arguments.size() && i < max_args {
+                    operand(*n.arguments.index_mut(i));
                     i += 1;
                 }
             }
             NodeKind::MemberExpression => {
-                operand((*Node::cast_mut::<MemberExpression>(e as *mut Node)).object);
+                operand((*e).cast_mut::<MemberExpression>().object);
             }
             NodeKind::UnaryExpression => {
-                operand((*Node::cast_mut::<UnaryExpression>(e as *mut Node)).argument);
+                operand((*e).cast_mut::<UnaryExpression>().argument);
             }
             NodeKind::AwaitExpression => {
-                operand((*Node::cast_mut::<AwaitExpression>(e as *mut Node)).argument);
+                operand((*e).cast_mut::<AwaitExpression>().argument);
             }
             NodeKind::YieldExpression => {
-                operand((*Node::cast_mut::<YieldExpression>(e as *mut Node)).argument);
+                operand((*e).cast_mut::<YieldExpression>().argument);
             }
             NodeKind::AssignmentExpression => {
-                operand((*Node::cast_mut::<AssignmentExpression>(e as *mut Node)).right);
+                operand((*e).cast_mut::<AssignmentExpression>().right);
             }
             NodeKind::SequenceExpression => {
-                let n = Node::cast_mut::<SequenceExpression>(e as *mut Node);
-                if !vector::empty(&raw const (*n).expressions) {
-                    operand(*vector::back_mut(&raw mut (*n).expressions));
+                let n = (*e).cast_mut::<SequenceExpression>();
+                if !n.expressions.empty() {
+                    operand(*n.expressions.back_mut());
                 }
             }
             NodeKind::ChainExpression => {
-                operand((*Node::cast_mut::<ChainExpression>(e as *mut Node)).expression);
+                operand((*e).cast_mut::<ChainExpression>().expression);
             }
             NodeKind::TaggedTemplateExpression => {
-                operand((*Node::cast_mut::<TaggedTemplateExpression>(e as *mut Node)).quasi as *mut Expression);
+                operand((*e).cast_mut::<TaggedTemplateExpression>().quasi.cast());
             }
             _ => {}
         }
-        if !(*e).base.is::<{ FunctionExpression::KIND as u8 }>()
-            && !(*e).base.is::<{ ArrowFunctionExpression::KIND as u8 }>()
-            && !(*e).base.is::<{ ClassExpression::KIND as u8 }>()
+        if !e.is::<{ FunctionExpression::KIND as u8 }>()
+            && !e.is::<{ ArrowFunctionExpression::KIND as u8 }>()
+            && !e.is::<{ ClassExpression::KIND as u8 }>()
         {
-            vector::push_back(ret, num(tree, 0.0) as *mut Expression);
+            ret.push_back_move(num(tree, 0.0).cast());
         }
         core::mem::forget(_out);
     }
@@ -1888,96 +1711,80 @@ pub static EXPRESSION_SIMPLIFIER_VTABLE: rt::Const<(rt::VTable<ExpressionSimplif
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ExpressionSimplifierVtable {
-            destroy: ExpressionSimplifier::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ExpressionSimplifier::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            description: |p0| unsafe { Reducer::description(p0 as *const Reducer) },
-            reduce: ExpressionSimplifier::reduce,
+            description: |p0| unsafe { Ptr::new(p0 as *mut Reducer).description() },
+            reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
         },
     },));
-
-rt::forward!(ExpressionSimplifier as Construct: construct(this: *mut Self) = Self::construct);
 
 impl Minimizer {
     // ---------------------------------------------------------------------------
     // Minimizer
 
-    pub unsafe fn construct(this: *mut Self, options: MinimizerOptions) {
-        (*this).options = options;
-        Self::create_default_reducers(&raw mut (*this).reducers);
+    pub unsafe fn construct(&self, options: MinimizerOptions) {
+        self.m().options = options;
+        Self::create_default_reducers(self.reducers.p());
     }
-}
 
-rt::forward!(Minimizer as ConstructWithOptions<MinimizerOptions>: construct(this: *mut Self, options: MinimizerOptions) = Self::construct);
+    pub unsafe fn destroy(&self) { self.reducers.destroy_2(); }
 
-impl Minimizer {
-    pub unsafe fn destroy(this: *mut Self) { VectorReducer::destroy_2(&raw mut (*this).reducers); }
-}
-
-rt::forward!(Minimizer as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl Minimizer {
     /// Every reducer (the components), in registration order.
-    pub unsafe fn create_default_reducers(ret: *mut VectorReducer) {
-        *ret = VectorReducer::new();
+    pub unsafe fn create_default_reducers(ret: Ptr<VectorReducer>) {
+        *ret.m() = VectorReducer::new();
         let _reducers = rt::guard(ret);
-        VectorReducer::push_back_move(
-            ret,
-            &mut rt::scoped(unique_ptr::<Reducer, default_delete<Reducer>>::from_unique_ptr(
-                &mut rt::scoped(make_unique_2::<StatementRemover>()).0,
-            ))
+        ret.push_back(Ptr::to(
+            &mut rt::scoped(unique_ptr::<Reducer, default_delete<Reducer>>::from_unique_ptr(Ptr::to(
+                &mut rt::scoped(make_unique_statement_remover()).0,
+            )))
             .0,
-        );
-        VectorReducer::push_back_move(
-            ret,
-            &mut rt::scoped(unique_ptr::<Reducer, default_delete<Reducer>>::from_unique_ptr(
-                &mut rt::scoped(make_unique_2::<Unwrapper>()).0,
-            ))
+        ));
+        ret.push_back(Ptr::to(
+            &mut rt::scoped(unique_ptr::<Reducer, default_delete<Reducer>>::from_unique_ptr(Ptr::to(
+                &mut rt::scoped(make_unique_unwrapper()).0,
+            )))
             .0,
-        );
-        VectorReducer::push_back_move(
-            ret,
-            &mut rt::scoped(unique_ptr::<Reducer, default_delete<Reducer>>::from_unique_ptr(
-                &mut rt::scoped(make_unique_2::<ListTrimmer>()).0,
-            ))
+        ));
+        ret.push_back(Ptr::to(
+            &mut rt::scoped(unique_ptr::<Reducer, default_delete<Reducer>>::from_unique_ptr(Ptr::to(
+                &mut rt::scoped(make_unique_list_trimmer()).0,
+            )))
             .0,
-        );
-        VectorReducer::push_back_move(
-            ret,
-            &mut rt::scoped(unique_ptr::<Reducer, default_delete<Reducer>>::from_unique_ptr(
-                &mut rt::scoped(make_unique_2::<ExpressionSimplifier>()).0,
-            ))
+        ));
+        ret.push_back(Ptr::to(
+            &mut rt::scoped(unique_ptr::<Reducer, default_delete<Reducer>>::from_unique_ptr(Ptr::to(
+                &mut rt::scoped(make_unique_expression_simplifier()).0,
+            )))
             .0,
-        );
+        ));
         // Not in the default order (see default_order): on crash reproducers they
         // reach the same result as `statements` with 5-12% more tests. Enable
         // them with stages.minimize.reducers or `minimize --reducer=`.
-        VectorReducer::push_back_move(
-            ret,
-            &mut rt::scoped(unique_ptr::<Reducer, default_delete<Reducer>>::from_unique_ptr(
-                &mut rt::scoped(make_unique_2::<Truncator>()).0,
-            ))
+        ret.push_back(Ptr::to(
+            &mut rt::scoped(unique_ptr::<Reducer, default_delete<Reducer>>::from_unique_ptr(Ptr::to(
+                &mut rt::scoped(make_unique_truncator()).0,
+            )))
             .0,
-        );
-        VectorReducer::push_back_move(
-            ret,
-            &mut rt::scoped(unique_ptr::<Reducer, default_delete<Reducer>>::from_unique_ptr(
-                &mut rt::scoped(make_unique_2::<DataflowReducer>()).0,
-            ))
+        ));
+        ret.push_back(Ptr::to(
+            &mut rt::scoped(unique_ptr::<Reducer, default_delete<Reducer>>::from_unique_ptr(Ptr::to(
+                &mut rt::scoped(make_unique_dataflow_reducer()).0,
+            )))
             .0,
-        );
+        ));
         core::mem::forget(_reducers);
     }
 
     /// The reducers minimize() runs when no order is configured, in order.
-    pub unsafe fn default_order() -> *const vector<string_view, allocator<string_view>> {
+    pub unsafe fn default_order() -> Ptr<vector<string_view, allocator<string_view>>> {
         // Never deleted: no destructor runs when the process exits.
         if DEFAULT_ORDER_ORDER_GUARD.begin() {
-            *DEFAULT_ORDER_ORDER.start() = rt::new_at(
+            *DEFAULT_ORDER_ORDER.start().m() = rt::new_at(
                 rt::operator_new(size_of::<vector<string_view, allocator<string_view>>>())
-                    as *mut vector<string_view, allocator<string_view>>,
+                    .cast::<vector<string_view, allocator<string_view>>>(),
                 vector::from_initializer_list(initializer_list::of(&[
                     string_view::of(c"statements"),
                     string_view::of(c"unwrap"),
@@ -1992,48 +1799,36 @@ impl Minimizer {
 }
 
 /// Never deleted: no destructor runs when the process exits.
-pub static DEFAULT_ORDER_ORDER: rt::Late<*const vector<string_view, allocator<string_view>>> = rt::Late::zeroed();
+pub static DEFAULT_ORDER_ORDER: rt::Late<Ptr<vector<string_view, allocator<string_view>>>> = rt::Late::zeroed();
 
 pub static DEFAULT_ORDER_ORDER_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl Minimizer {
-    pub unsafe fn find(this: *const Self, name: string_view) -> *mut Reducer {
-        for reducer in rt::each(
-            VectorReducer::begin(&raw const (*this).reducers).__i,
-            VectorReducer::end(&raw const (*this).reducers).__i,
-        ) {
-            if eq(name, string::to_basic_string_view(Component::name((*reducer).arrow() as *const Component))) {
-                return (*reducer).get();
+    pub unsafe fn find(&self, name: string_view) -> Ptr<Reducer> {
+        for reducer in rt::each(self.reducers.begin().__i, self.reducers.end().__i) {
+            if eq(name, reducer.name().to_basic_string_view()) {
+                return reducer.get();
             }
         }
-        ptr::null_mut()
+        Ptr::null()
     }
 
-    pub unsafe fn names(ret: *mut vector<string, allocator<string>>, this: *const Self) {
-        *ret = vector::new();
+    pub unsafe fn names(&self, ret: Ptr<vector<string, allocator<string>>>) {
+        *ret.m() = vector::new();
         let _names = rt::guard(ret);
-        vector::<string, allocator<string>>::reserve_string(ret, VectorReducer::size(&raw const (*this).reducers));
-        for reducer in rt::each(
-            VectorReducer::begin(&raw const (*this).reducers).__i,
-            VectorReducer::end(&raw const (*this).reducers).__i,
-        ) {
-            vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(
-                ret,
-                Component::name((*reducer).arrow() as *const Component),
-            );
+        ret.reserve(self.reducers.size());
+        for reducer in rt::each(self.reducers.begin().__i, self.reducers.end().__i) {
+            ret.push_back_copy_3(reducer.name());
         }
         core::mem::forget(_names);
     }
 
-    pub unsafe fn components(ret: *mut vector<*const Component, allocator<*const Component>>, this: *const Self) {
-        *ret = vector::new();
+    pub unsafe fn components(&self, ret: Ptr<vector<Ptr<Component>, allocator<Ptr<Component>>>>) {
+        *ret.m() = vector::new();
         let _components = rt::guard(ret);
-        vector::reserve(ret, VectorReducer::size(&raw const (*this).reducers));
-        for reducer in rt::each(
-            VectorReducer::begin(&raw const (*this).reducers).__i,
-            VectorReducer::end(&raw const (*this).reducers).__i,
-        ) {
-            vector::push_back(ret, (*reducer).get() as *const Component);
+        ret.reserve(self.reducers.size());
+        for reducer in rt::each(self.reducers.begin().__i, self.reducers.end().__i) {
+            ret.push_back_move(reducer.get().cast());
         }
         core::mem::forget(_components);
     }
@@ -2041,115 +1836,109 @@ impl Minimizer {
     /// Minimizes `tree` in place with all reducers. `checker` (optional)
     /// filters candidates the V8 parser rejects before they reach the oracle.
     pub unsafe fn minimize(
-        this: *const Self,
-        tree: *mut Tree,
-        oracle: *const function_3<*const string>,
-        checker: *mut SyntaxChecker,
+        &self,
+        tree: Ptr<Tree>,
+        oracle: Ptr<function_2<*const string>>,
+        checker: Ptr<SyntaxChecker>,
     ) -> MinimizationResult {
-        Self::minimize_with_options(this, tree, oracle, checker, &raw const (*this).options)
+        self.minimize_with_options(tree, oracle, checker, self.options.p())
     }
 
     pub unsafe fn minimize_with_options(
-        this: *const Self,
-        tree: *mut Tree,
-        oracle: *const function_3<*const string>,
-        checker: *mut SyntaxChecker,
-        options: *const MinimizerOptions,
+        &self,
+        tree: Ptr<Tree>,
+        oracle: Ptr<function_2<*const string>>,
+        checker: Ptr<SyntaxChecker>,
+        options: Ptr<MinimizerOptions>,
     ) -> MinimizationResult {
         rt::scoped!(
-            vector<*mut Reducer, allocator<*mut Reducer>>,
-            reducers = vector::<*mut Reducer, allocator<*mut Reducer>>::new()
+            vector<Ptr<Reducer>, allocator<Ptr<Reducer>>>,
+            reducers = vector::<Ptr<Reducer>, allocator<Ptr<Reducer>>>::new()
         );
         let range = Self::default_order();
-        for name in rt::values(vector::begin(range).__i, vector::end(range).__i) {
-            vector::push_back(&raw mut reducers, Self::find(this, name));
+        for name in rt::values(range.begin().__i, range.end().__i) {
+            reducers.push_back_move(self.find(name));
         }
-        Self::minimize_with_with_options(this, &raw const reducers, tree, oracle, checker, options)
+        self.minimize_with_with_options(reducers.p(), tree, oracle, checker, options)
     }
 
     /// Same with an explicit reducer sequence.
     pub unsafe fn minimize_with(
-        this: *const Self,
-        reducers: *const vector<*mut Reducer, allocator<*mut Reducer>>,
-        tree: *mut Tree,
-        oracle: *const function_3<*const string>,
-        checker: *mut SyntaxChecker,
+        &self,
+        reducers: Ptr<vector<Ptr<Reducer>, allocator<Ptr<Reducer>>>>,
+        tree: Ptr<Tree>,
+        oracle: Ptr<function_2<*const string>>,
+        checker: Ptr<SyntaxChecker>,
     ) -> MinimizationResult {
-        Self::minimize_with_with_options(this, reducers, tree, oracle, checker, &raw const (*this).options)
+        self.minimize_with_with_options(reducers, tree, oracle, checker, self.options.p())
     }
 
     pub unsafe fn minimize_with_with_options(
-        this: *const Self,
-        reducers: *const vector<*mut Reducer, allocator<*mut Reducer>>,
-        tree: *mut Tree,
-        oracle: *const function_3<*const string>,
-        checker: *mut SyntaxChecker,
-        options: *const MinimizerOptions,
+        &self,
+        reducers: Ptr<vector<Ptr<Reducer>, allocator<Ptr<Reducer>>>>,
+        tree: Ptr<Tree>,
+        oracle: Ptr<function_2<*const string>>,
+        checker: Ptr<SyntaxChecker>,
+        options: Ptr<MinimizerOptions>,
     ) -> MinimizationResult {
         let stopwatch = Stopwatch::new();
         rt::local!(helper = MinimizationHelper::construct(tree, oracle, checker, options));
-        (*MinimizationHelper::mutable_result(helper)).nodes_before = count_nodes(Tree::root(tree) as *const Node);
+        helper.mutable_result().m().nodes_before = count_nodes(tree.root().cast());
         let mut last_changer: i32 = -1;
         let mut round: i32 = 0;
-        while round < (*options).max_rounds {
+        while round < options.max_rounds {
             let mut accepted: i32 = 0;
             let mut fixed_point = false;
             let mut i: usize = 0;
-            while i < vector::size(reducers) {
+            while i < reducers.size() {
                 if last_changer == i as i32 {
                     fixed_point = true;
                     break;
                 }
-                if MinimizationHelper::budget_exhausted(helper) {
+                if helper.budget_exhausted() {
                     break;
                 }
-                let reducer = *vector::index(reducers, i);
-                MinimizationHelper::set_reducer(helper, reducer);
-                AtomicBaseTrue::<usize>::post_inc(
-                    &raw mut (*Component::stats_mut(reducer as *mut Component)).invocations.base,
-                    0,
-                );
-                let n = Reducer::reduce(reducer, helper);
-                AtomicBaseTrue::<usize>::add_assign(
-                    &raw mut (*Component::stats_mut(reducer as *mut Component)).produced.base,
-                    n as usize,
-                );
+                let reducer = *reducers.index(i);
+                helper.set_reducer(reducer);
+                reducer.stats_mut().invocations.post_inc(0);
+                let n = reducer.reduce(helper);
+                reducer.stats_mut().produced.add_assign(n as usize);
                 accepted = accepted.wrapping_add(n);
                 if n > 0 {
                     last_changer = i as i32;
                 }
                 i += 1;
             }
-            if fixed_point || accepted == 0 || MinimizationHelper::budget_exhausted(helper) {
+            if fixed_point || accepted == 0 || helper.budget_exhausted() {
                 break;
             }
             round += 1;
         }
         // Semantically neutral clean-up that needs no test.
-        remove_empty_statements(Tree::root(tree) as *mut Node);
-        let mut result = *MinimizationHelper::result(helper);
-        result.nodes_after = count_nodes(Tree::root(tree) as *const Node);
-        result.time_us = Stopwatch::elapsed_us(&raw const stopwatch);
-        result.budget_exhausted = MinimizationHelper::budget_exhausted(helper);
+        remove_empty_statements(tree.root().cast());
+        let mut result = *helper.result();
+        result.nodes_after = count_nodes(tree.root().cast());
+        result.time_us = stopwatch.elapsed_us();
+        result.budget_exhausted = helper.budget_exhausted();
         result
     }
 }
 
 impl MinimizerOptions {
     /// The test budget for a program that executes in exec_time_us.
-    pub unsafe fn tests_for(this: *const Self, exec_time_us: usize) -> i32 {
-        if (*this).target_time_ms == 0 || exec_time_us == 0 {
-            return (*this).max_tests;
+    pub unsafe fn tests_for(&self, exec_time_us: usize) -> i32 {
+        if self.target_time_ms == 0 || exec_time_us == 0 {
+            return self.max_tests;
         }
-        let affordable = (*this).target_time_ms.wrapping_mul(1000) / exec_time_us;
-        let tests: i32 = if affordable > (*this).max_tests as usize { (*this).max_tests } else { affordable as i32 };
-        tests.max((*this).min_tests.min((*this).max_tests))
+        let affordable = self.target_time_ms.wrapping_mul(1000) / exec_time_us;
+        let tests: i32 = if affordable > self.max_tests as usize { self.max_tests } else { affordable as i32 };
+        tests.max(self.min_tests.min(self.max_tests))
     }
 
     /// These options with max_tests replaced by tests_for(exec_time_us).
-    pub unsafe fn for_program(this: *const Self, exec_time_us: usize) -> Self {
-        let mut scaled = *this;
-        scaled.max_tests = Self::tests_for(this, exec_time_us);
+    pub unsafe fn for_program(&self, exec_time_us: usize) -> Self {
+        let mut scaled = *self;
+        scaled.max_tests = self.tests_for(exec_time_us);
         scaled
     }
 }

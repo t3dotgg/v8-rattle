@@ -8,94 +8,80 @@
 
 use super::*;
 
-pub unsafe extern "C" fn destructor_c_func_data(p0: *mut rt::c_void) { destructor_func_data(p0) }
+pub unsafe extern "C" fn destructor_c_func_data(p0: *mut rt::c_void) { destructor::<FuncData>(Ptr::new(p0)) }
 
-pub unsafe extern "C" fn destructor_c_managed_data(p0: *mut rt::c_void) { destructor_managed_data(p0) }
+pub unsafe extern "C" fn destructor_c_managed_data(p0: *mut rt::c_void) { destructor::<ManagedData>(Ptr::new(p0)) }
 
 impl CppGCManaged<FuncData> {
     pub unsafe fn create(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         mut estimated_size: usize,
         mut shared_ptr: shared_ptr<FuncData>,
         allocation_type: AllocationType,
-    ) -> Handle<CppGCManaged<FuncData>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+    ) -> Handle_2<CppGCManaged<FuncData>> {
+        let _shared_ptr = rt::guard(shared_ptr.p());
         let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<FuncData>>()) as *mut shared_ptr<FuncData>,
-            <shared_ptr<FuncData>>::new_move(&raw mut shared_ptr),
+            rt::operator_new(size_of::<shared_ptr<FuncData>>()).cast::<shared_ptr<FuncData>>(),
+            shared_ptr::new_move(shared_ptr.p()),
         );
-        let destructor = make_garbage_collected_fn(
-            CppHeap::get_allocation_handle(v8_isolate::Isolate::get_cpp_heap(isolate as *const v8_isolate::Isolate)),
+        let destructor = make_garbage_collected_shared_ptr(
+            isolate.cast::<v8_isolate::Isolate>().get_cpp_heap().get_allocation_handle(),
             VALUE_FUNC_DATA_STATIC.p(),
-            &raw mut estimated_size,
-            &raw mut shared_ptr_ptr,
+            estimated_size.p(),
+            shared_ptr_ptr.p(),
             Some(destructor_c_func_data),
-            &mut (isolate as *mut v8_isolate::Isolate),
-            &mut rt::scoped(Isolate::cpp_heap_isolate_alive_token(isolate)).0,
+            Ptr::to(&mut isolate.cast()),
+            Ptr::to(&mut rt::scoped(isolate.cpp_heap_isolate_alive_token()).0),
         );
-        let raw = Factory::new_cpp_gc_managed_base(Isolate::factory(isolate), allocation_type).deref();
-        HeapObject::write_lazily_initialized_cpp_heap_pointer_field(
-            raw.arrow() as *mut HeapObject,
+        let raw = isolate.factory().new_cpp_gc_managed_base(allocation_type).deref();
+        raw.write_lazily_initialized_cpp_heap_pointer_field(
             offset_of!(CppGCManagedBase, cpp_gc_wrapper),
             IsolateForPointerCompression::new(isolate),
-            destructor as usize,
+            destructor.raw() as usize,
             CPP_GC_MANAGED_TAG,
         );
         WriteBarrier::for_cpp_heap_pointer(
             TaggedUnion::from_tagged(raw),
-            HeapObject::raw_cpp_heap_pointer_field(
-                raw.arrow() as *const HeapObject,
-                offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
-            ),
-            destructor as *mut rt::c_void,
+            raw.raw_cpp_heap_pointer_field(offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32),
+            destructor.cast(),
         );
-        handle::<CppGCManaged<FuncData>, Tagged<CppGCManaged<FuncData>>>(
-            cast::<CppGCManaged<FuncData>, CppGCManagedBase, _, Tagged<CppGCManaged<FuncData>>>(raw),
-            isolate,
-        )
+        handle(cast::<CppGCManaged<FuncData>, CppGCManagedBase, _, Tagged<CppGCManaged<FuncData>>>(raw), isolate)
     }
 }
 
 impl CppGCManaged<ManagedData> {
     pub unsafe fn create(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         mut estimated_size: usize,
         mut shared_ptr: shared_ptr<ManagedData>,
         allocation_type: AllocationType,
-    ) -> Handle<CppGCManaged<ManagedData>> {
-        let _shared_ptr = rt::guard(&raw mut shared_ptr);
+    ) -> Handle_2<CppGCManaged<ManagedData>> {
+        let _shared_ptr = rt::guard(shared_ptr.p());
         let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<ManagedData>>()) as *mut shared_ptr<ManagedData>,
-            <shared_ptr<ManagedData>>::new_move(&raw mut shared_ptr),
+            rt::operator_new(size_of::<shared_ptr<ManagedData>>()).cast::<shared_ptr<ManagedData>>(),
+            shared_ptr::new_move(shared_ptr.p()),
         );
-        let destructor = make_garbage_collected_fn(
-            CppHeap::get_allocation_handle(v8_isolate::Isolate::get_cpp_heap(isolate as *const v8_isolate::Isolate)),
+        let destructor = make_garbage_collected_shared_ptr(
+            isolate.cast::<v8_isolate::Isolate>().get_cpp_heap().get_allocation_handle(),
             VALUE_MANAGED_DATA_STATIC.p(),
-            &raw mut estimated_size,
-            &raw mut shared_ptr_ptr,
+            estimated_size.p(),
+            shared_ptr_ptr.p(),
             Some(destructor_c_managed_data),
-            &mut (isolate as *mut v8_isolate::Isolate),
-            &mut rt::scoped(Isolate::cpp_heap_isolate_alive_token(isolate)).0,
+            Ptr::to(&mut isolate.cast()),
+            Ptr::to(&mut rt::scoped(isolate.cpp_heap_isolate_alive_token()).0),
         );
-        let raw = Factory::new_cpp_gc_managed_base(Isolate::factory(isolate), allocation_type).deref();
-        HeapObject::write_lazily_initialized_cpp_heap_pointer_field(
-            raw.arrow() as *mut HeapObject,
+        let raw = isolate.factory().new_cpp_gc_managed_base(allocation_type).deref();
+        raw.write_lazily_initialized_cpp_heap_pointer_field(
             offset_of!(CppGCManagedBase, cpp_gc_wrapper),
             IsolateForPointerCompression::new(isolate),
-            destructor as usize,
+            destructor.raw() as usize,
             CPP_GC_MANAGED_TAG,
         );
         WriteBarrier::for_cpp_heap_pointer(
             TaggedUnion::from_tagged(raw),
-            HeapObject::raw_cpp_heap_pointer_field(
-                raw.arrow() as *const HeapObject,
-                offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32,
-            ),
-            destructor as *mut rt::c_void,
+            raw.raw_cpp_heap_pointer_field(offset_of!(CppGCManagedBase, cpp_gc_wrapper) as i32),
+            destructor.cast(),
         );
-        handle::<CppGCManaged<ManagedData>, Tagged<CppGCManaged<ManagedData>>>(
-            cast::<CppGCManaged<ManagedData>, CppGCManagedBase, _, Tagged<CppGCManaged<ManagedData>>>(raw),
-            isolate,
-        )
+        handle(cast::<CppGCManaged<ManagedData>, CppGCManagedBase, _, Tagged<CppGCManaged<ManagedData>>>(raw), isolate)
     }
 }

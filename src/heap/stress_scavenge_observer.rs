@@ -5,31 +5,29 @@
 // From src/heap/stress-scavenge-observer.cc, src/heap/stress-scavenge-observer.h
 
 use std::ptr;
-use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
-use crate::src::execution::isolate::Isolate;
-use crate::src::execution::stack_guard::StackGuard;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::heap::allocation_observer::AllocationObserver;
-use crate::src::heap::base_space::BaseSpace;
 use crate::src::heap::heap::Heap;
-use crate::src::heap::new_spaces::NewSpace;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StressScavengeObserver {
     pub base: AllocationObserver,
-    pub heap: *mut Heap,
+    pub heap: Ptr<Heap>,
     pub limit_percentage: i32,
     pub has_requested_gc: bool,
     pub max_new_space_size_reached: f64,
 }
 
+rt::derives!(StressScavengeObserver, base: AllocationObserver);
+
 impl StressScavengeObserver {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const StressScavengeObserverVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<StressScavengeObserverVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AllocationObserver::destroy(this as *mut AllocationObserver); }
+    pub unsafe fn destroy(&self) { AllocationObserver::destroy(self); }
 }
 
 #[repr(C)]
@@ -46,104 +44,90 @@ pub static STRESS_SCAVENGE_OBSERVER_VTABLE: rt::Const<(rt::VTable<StressScavenge
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StressScavengeObserverVtable {
-            destroy: StressScavengeObserver::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StressScavengeObserver::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            step: StressScavengeObserver::step,
-            get_next_step_size: |p0| unsafe { AllocationObserver::get_next_step_size(p0 as *mut AllocationObserver) },
+            step: |p0, p1, p2, p3| unsafe { (*p0).step(p1, p2, p3) },
+            get_next_step_size: |p0| unsafe { Ptr::new(p0 as *mut AllocationObserver).get_next_step_size() },
         },
     },));
 
 impl StressScavengeObserver {
     /// TODO(majeski): meaningful step_size
-    pub unsafe fn construct(this: *mut Self, heap: *mut Heap) {
-        *(this as *mut AllocationObserver) = AllocationObserver::new(64);
-        (*this).base.vptr = rt::table!(STRESS_SCAVENGE_OBSERVER_VTABLE);
-        (*this).heap = heap;
-        (*this).has_requested_gc = false;
-        (*this).max_new_space_size_reached = 0.0;
-        (*this).limit_percentage = Self::next_limit(this, 0);
+    pub unsafe fn construct(&self, heap: Ptr<Heap>) {
+        *self.p().cast::<AllocationObserver>().m() = AllocationObserver::new(64);
+        self.m().vptr = Ptr::new(rt::table!(STRESS_SCAVENGE_OBSERVER_VTABLE));
+        self.m().heap = heap;
+        self.m().has_requested_gc = false;
+        self.m().max_new_space_size_reached = 0.0;
+        self.m().limit_percentage = self.next_limit(0);
         if V8_FLAGS.trace_stress_scavenge.to_value() && !V8_FLAGS.fuzzer_gc_analysis.to_value() {
-            Isolate::print_with_timestamp(
-                Heap::isolate((*this).heap),
-                c"[StressScavenge] %d%% is the new limit\n".as_ptr(),
-                rt::va!((*this).limit_percentage),
-            );
+            self.heap
+                .isolate()
+                .print_with_timestamp(c"[StressScavenge] %d%% is the new limit\n".p(), rt::va!(self.limit_percentage));
         }
     }
 
-    pub unsafe fn step(this: *mut Self, bytes_allocated: i32, soon_object: usize, size: usize) {
-        if (*this).has_requested_gc || NewSpace::capacity(Heap::new_space((*this).heap)) == 0 {
+    pub unsafe fn step(&self, bytes_allocated: i32, soon_object: usize, size: usize) {
+        if self.has_requested_gc || self.heap.new_space().capacity() == 0 {
             return;
         }
         let current_percent: f64 = rt::min(
-            BaseSpace::size(Heap::new_space((*this).heap) as *const BaseSpace) as f64 * 100.0
-                / NewSpace::total_capacity(Heap::new_space((*this).heap)) as f64,
+            self.heap.new_space().size() as f64 * 100.0 / self.heap.new_space().total_capacity() as f64,
             100.0f64,
         );
         if V8_FLAGS.trace_stress_scavenge.to_value() {
-            Isolate::print_with_timestamp(
-                Heap::isolate((*this).heap),
-                c"[Scavenge] %.2lf%% of the new space capacity reached\n".as_ptr(),
+            self.heap.isolate().print_with_timestamp(
+                c"[Scavenge] %.2lf%% of the new space capacity reached\n".p(),
                 rt::va!(current_percent),
             );
         }
         if V8_FLAGS.fuzzer_gc_analysis.to_value() {
-            (*this).max_new_space_size_reached = rt::max((*this).max_new_space_size_reached, current_percent);
+            self.m().max_new_space_size_reached = rt::max(self.max_new_space_size_reached, current_percent);
             return;
         }
-        if rt::f64_to_i32(current_percent) >= (*this).limit_percentage {
+        if rt::f64_to_i32(current_percent) >= self.limit_percentage {
             if V8_FLAGS.trace_stress_scavenge.to_value() {
-                Isolate::print_with_timestamp(
-                    Heap::isolate((*this).heap),
-                    c"[Scavenge] GC requested\n".as_ptr(),
-                    rt::va!(),
-                );
+                self.heap.isolate().print_with_timestamp(c"[Scavenge] GC requested\n".p(), rt::va!());
             }
-            (*this).has_requested_gc = true;
-            StackGuard::request_gc(Isolate::stack_guard(Heap::isolate((*this).heap)));
+            self.m().has_requested_gc = true;
+            self.heap.isolate().stack_guard().request_gc();
         }
     }
 
-    pub unsafe fn has_requested_gc(this: *const Self) -> bool { (*this).has_requested_gc }
+    pub unsafe fn has_requested_gc(&self) -> bool { self.has_requested_gc }
 
-    pub unsafe fn requested_gc_done(this: *mut Self) {
-        let new_space_size = BaseSpace::size(Heap::new_space((*this).heap) as *const BaseSpace);
+    pub unsafe fn requested_gc_done(&self) {
+        let new_space_size = self.heap.new_space().size();
         let current_percent: f64 = if new_space_size != 0 {
-            new_space_size as f64 * 100.0 / NewSpace::total_capacity(Heap::new_space((*this).heap)) as f64
+            new_space_size as f64 * 100.0 / self.heap.new_space().total_capacity() as f64
         } else {
             0.0
         };
-        (*this).limit_percentage = Self::next_limit(this, rt::f64_to_i32(current_percent));
+        self.m().limit_percentage = self.next_limit(rt::f64_to_i32(current_percent));
         if V8_FLAGS.trace_stress_scavenge.to_value() {
-            Isolate::print_with_timestamp(
-                Heap::isolate((*this).heap),
-                c"[Scavenge] %.2lf%% of the new space capacity reached\n".as_ptr(),
+            self.heap.isolate().print_with_timestamp(
+                c"[Scavenge] %.2lf%% of the new space capacity reached\n".p(),
                 rt::va!(current_percent),
             );
-            Isolate::print_with_timestamp(
-                Heap::isolate((*this).heap),
-                c"[Scavenge] %d%% is the new limit\n".as_ptr(),
-                rt::va!((*this).limit_percentage),
-            );
+            self.heap
+                .isolate()
+                .print_with_timestamp(c"[Scavenge] %d%% is the new limit\n".p(), rt::va!(self.limit_percentage));
         }
-        (*this).has_requested_gc = false;
+        self.m().has_requested_gc = false;
     }
 
     /// The maximum percent of the newspace capacity reached. This is tracked when
     /// specifying --fuzzer-gc-analysis.
-    pub unsafe fn max_new_space_size_reached(this: *const Self) -> f64 { (*this).max_new_space_size_reached }
+    pub unsafe fn max_new_space_size_reached(&self) -> f64 { self.max_new_space_size_reached }
 
-    pub unsafe fn next_limit(this: *mut Self, min: i32) -> i32 {
+    pub unsafe fn next_limit(&self, min: i32) -> i32 {
         let max = V8_FLAGS.stress_scavenge.to_value() as i32;
         if min >= max {
             return max;
         }
-        min.wrapping_add(RandomNumberGenerator::next_int_with_max(
-            Isolate::fuzzer_rng(Heap::isolate((*this).heap)),
-            max.wrapping_sub(min).wrapping_add(1),
-        ))
+        min.wrapping_add(self.heap.isolate().fuzzer_rng().next_int_with_max(max.wrapping_sub(min).wrapping_add(1)))
     }
 }

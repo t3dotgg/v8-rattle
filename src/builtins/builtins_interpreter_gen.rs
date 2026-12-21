@@ -7,41 +7,54 @@
 use crate::src::builtins::builtins::{Generate, InterpreterEntryTrampolineMode};
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::common::globals::{ConvertReceiverMode, InterpreterPushArgsMode};
+use rt::{Place as _, Ptr, Text as _};
 
 impl Generate {
     pub unsafe fn InterpreterEntryTrampoline(masm: *mut MacroAssembler) {
-        Self::InterpreterEntryTrampoline_2(masm, InterpreterEntryTrampolineMode::Default);
+        let masm = Ptr::new(masm);
+        Self::InterpreterEntryTrampoline_2(masm.raw(), InterpreterEntryTrampolineMode::Default);
     }
 
     pub unsafe fn InterpreterEntryTrampolineForProfiling(masm: *mut MacroAssembler) {
-        Self::InterpreterEntryTrampoline_2(masm, InterpreterEntryTrampolineMode::ForProfiling);
+        let masm = Ptr::new(masm);
+        Self::InterpreterEntryTrampoline_2(masm.raw(), InterpreterEntryTrampolineMode::ForProfiling);
     }
 
     pub unsafe fn InterpreterPushArgsThenCall(masm: *mut MacroAssembler) {
-        Self::InterpreterPushArgsThenCallImpl(masm, ConvertReceiverMode::Any, InterpreterPushArgsMode::Other);
+        let masm = Ptr::new(masm);
+        Self::InterpreterPushArgsThenCallImpl(masm.raw(), ConvertReceiverMode::Any, InterpreterPushArgsMode::Other);
     }
 
     pub unsafe fn InterpreterPushUndefinedAndArgsThenCall(masm: *mut MacroAssembler) {
+        let masm = Ptr::new(masm);
         Self::InterpreterPushArgsThenCallImpl(
-            masm,
+            masm.raw(),
             ConvertReceiverMode::NullOrUndefined,
             InterpreterPushArgsMode::Other,
         );
     }
 
     pub unsafe fn InterpreterPushArgsThenCallWithFinalSpread(masm: *mut MacroAssembler) {
-        Self::InterpreterPushArgsThenCallImpl(masm, ConvertReceiverMode::Any, InterpreterPushArgsMode::WithFinalSpread);
+        let masm = Ptr::new(masm);
+        Self::InterpreterPushArgsThenCallImpl(
+            masm.raw(),
+            ConvertReceiverMode::Any,
+            InterpreterPushArgsMode::WithFinalSpread,
+        );
     }
 
     pub unsafe fn InterpreterPushArgsThenConstruct(masm: *mut MacroAssembler) {
-        Self::InterpreterPushArgsThenConstructImpl(masm, InterpreterPushArgsMode::Other);
+        let masm = Ptr::new(masm);
+        Self::InterpreterPushArgsThenConstructImpl(masm.raw(), InterpreterPushArgsMode::Other);
     }
 
     pub unsafe fn InterpreterPushArgsThenConstructWithFinalSpread(masm: *mut MacroAssembler) {
-        Self::InterpreterPushArgsThenConstructImpl(masm, InterpreterPushArgsMode::WithFinalSpread);
+        let masm = Ptr::new(masm);
+        Self::InterpreterPushArgsThenConstructImpl(masm.raw(), InterpreterPushArgsMode::WithFinalSpread);
     }
 
     pub unsafe fn InterpreterPushArgsThenConstructArrayFunction(masm: *mut MacroAssembler) {
-        Self::InterpreterPushArgsThenConstructImpl(masm, InterpreterPushArgsMode::ArrayFunction);
+        let masm = Ptr::new(masm);
+        Self::InterpreterPushArgsThenConstructImpl(masm.raw(), InterpreterPushArgsMode::ArrayFunction);
     }
 }

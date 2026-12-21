@@ -6,9 +6,6 @@
 
 use std::ptr;
 use crate::imports::{construct_copy, construct_with_language, get_default, set_default};
-use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::Local;
-use crate::include::v8_value::Value;
 use crate::lib::memory::{
     UniquePtrApiIcuTestLocaleConfigurationChangeNotificationCaseMappingTest,
     UniquePtrApiIcuTestLocaleConfigurationChangeNotificationTest, allocator, make_unique,
@@ -23,9 +20,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -33,65 +31,52 @@ pub struct ApiIcuTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(ApiIcuTest, base: TestWithContext);
+
 impl ApiIcuTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(API_ICU_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(API_ICU_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 
     #[inline]
-    pub unsafe fn check_locale_specific_values(this: *mut Self, locale: *const i8, date: *const i8, number: *const i8) {
+    pub unsafe fn check_locale_specific_values(&self, locale: Ptr<i8>, date: Ptr<i8>, number: Ptr<i8>) {
         check!(
-            Value::strict_equals(
-                Local::arrow(&TestWithIsolate::new_string(this as *mut TestWithIsolate, locale)) as *const Value,
-                TestWithIsolate::run_js(
-                    this as *mut TestWithIsolate,
-                    c"Intl.NumberFormat().resolvedOptions().locale".as_ptr()
-                )
-            ),
+            TestWithIsolate::new_string(self, locale)
+                .strict_equals(TestWithIsolate::run_js(self, c"Intl.NumberFormat().resolvedOptions().locale".p())),
             c"NewString(locale)->StrictEquals( RunJS(\"Intl.NumberFormat().resolvedOptions().locale\"))"
         );
         check!(
-            Value::strict_equals(
-                Local::arrow(&TestWithIsolate::new_string(this as *mut TestWithIsolate, date)) as *const Value,
-                TestWithIsolate::run_js(
-                    this as *mut TestWithIsolate,
-                    c"new Date('02/14/2020 13:45').toLocaleString()".as_ptr()
-                )
-            ),
+            TestWithIsolate::new_string(self, date)
+                .strict_equals(TestWithIsolate::run_js(self, c"new Date('02/14/2020 13:45').toLocaleString()".p())),
             c"NewString(date)->StrictEquals( RunJS(\"new Date('02/14/2020 13:45').toLocaleString()\"))"
         );
         check!(
-            Value::strict_equals(
-                Local::arrow(&TestWithIsolate::new_string(this as *mut TestWithIsolate, number)) as *const Value,
-                TestWithIsolate::run_js(this as *mut TestWithIsolate, c"Number(10000.3).toLocaleString()".as_ptr())
-            ),
+            TestWithIsolate::new_string(self, number)
+                .strict_equals(TestWithIsolate::run_js(self, c"Number(10000.3).toLocaleString()".p())),
             c"NewString(number)->StrictEquals( RunJS(\"Number(10000.3).toLocaleString()\"))"
         );
     }
 
     #[inline]
-    pub unsafe fn set_icu_locale(this: *mut Self, locale_name: *const i8) {
+    pub unsafe fn set_icu_locale(&self, locale_name: Ptr<i8>) {
         let mut error_code = U_ZERO_ERROR;
-        rt::object!(Locale, locale = construct_with_language(locale_name, ptr::null(), ptr::null(), ptr::null()));
-        set_default(locale, &raw mut error_code);
+        rt::local!(locale, Locale);
+        construct_with_language(locale.raw(), locale_name.raw(), ptr::null(), ptr::null(), ptr::null());
+        let _locale = rt::guard(locale);
+        set_default(locale.raw(), error_code.p().raw());
         check_4!(u_success(error_code), c"U_SUCCESS(error_code)");
     }
 
     #[inline]
-    pub unsafe fn check_locale_case_mapping(this: *mut Self, locale_name: *const i8, expression: *const i8) {
-        Self::set_icu_locale(this, locale_name);
-        Isolate::locale_configuration_change_notification(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        check!(
-            Value::is_true(Local::arrow(&TestWithIsolate::run_js(this as *mut TestWithIsolate, expression))),
-            c"RunJS(expression)->IsTrue()"
-        );
+    pub unsafe fn check_locale_case_mapping(&self, locale_name: Ptr<i8>, expression: Ptr<i8>) {
+        self.set_icu_locale(locale_name);
+        TestWithIsolate::isolate(self).locale_configuration_change_notification();
+        check!(TestWithIsolate::run_js(self, expression).is_true(), c"RunJS(expression)->IsTrue()");
     }
 }
 
@@ -110,15 +95,18 @@ pub static API_ICU_TEST_VTABLE: rt::Const<(rt::VTable<ApiIcuTestVtable>,)> = rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ApiIcuTestVtable {
-        destroy: ApiIcuTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ApiIcuTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -128,57 +116,46 @@ pub struct ApiIcuTestLocaleConfigurationChangeNotificationTest {
     pub base: ApiIcuTest,
 }
 
+rt::derives!(ApiIcuTestLocaleConfigurationChangeNotificationTest, base: ApiIcuTest);
+
 impl ApiIcuTestLocaleConfigurationChangeNotificationTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(Locale, default_locale = construct_copy(get_default()));
-        ApiIcuTest::set_icu_locale(this as *mut ApiIcuTest, c"en_US".as_ptr());
-        Isolate::locale_configuration_change_notification(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        ApiIcuTest::check_locale_specific_values(
-            this as *mut ApiIcuTest,
-            c"en-US".as_ptr(),
-            c"2/14/2020, 1:45:00 PM".as_ptr(),
-            c"10,000.3".as_ptr(),
-        );
-        ApiIcuTest::set_icu_locale(this as *mut ApiIcuTest, c"ru_RU".as_ptr());
-        Isolate::locale_configuration_change_notification(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        ApiIcuTest::check_locale_specific_values(
-            this as *mut ApiIcuTest,
-            c"ru-RU".as_ptr(),
-            c"14.02.2020, 13:45:00".as_ptr(),
-            c"10 000,3".as_ptr(),
-        );
-        ApiIcuTest::set_icu_locale(this as *mut ApiIcuTest, c"zh_CN".as_ptr());
-        Isolate::locale_configuration_change_notification(TestWithIsolate::isolate(this as *const TestWithIsolate));
-        ApiIcuTest::check_locale_specific_values(
-            this as *mut ApiIcuTest,
-            c"zh-CN".as_ptr(),
-            c"2020/2/14 13:45:00".as_ptr(),
-            c"10,000.3".as_ptr(),
-        );
+    pub unsafe fn test_body(&self) {
+        rt::local!(default_locale, Locale);
+        construct_copy(default_locale.raw(), get_default());
+        let _default_locale = rt::guard(default_locale);
+        self.set_icu_locale(c"en_US".p());
+        TestWithIsolate::isolate(self).locale_configuration_change_notification();
+        self.check_locale_specific_values(c"en-US".p(), c"2/14/2020, 1:45:00 PM".p(), c"10,000.3".p());
+        self.set_icu_locale(c"ru_RU".p());
+        TestWithIsolate::isolate(self).locale_configuration_change_notification();
+        self.check_locale_specific_values(c"ru-RU".p(), c"14.02.2020, 13:45:00".p(), c"10 000,3".p());
+        self.set_icu_locale(c"zh_CN".p());
+        TestWithIsolate::isolate(self).locale_configuration_change_notification();
+        self.check_locale_specific_values(c"zh-CN".p(), c"2020/2/14 13:45:00".p(), c"10,000.3".p());
         let mut error_code = U_ZERO_ERROR;
-        set_default(default_locale, &raw mut error_code);
+        set_default(default_locale.raw(), error_code.p().raw());
         check_4!(u_success(error_code), c"U_SUCCESS(error_code)");
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ApiIcuTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LocaleConfigurationChangeNotification".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/api-icu-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 42)).0, get_type_id_api_icu_test(), SuiteApiResolver::<ApiIcuTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-icu-unittest.cc".as_ptr(), 42), SuiteApiResolver::<ApiIcuTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-icu-unittest.cc".as_ptr(), 42), UniquePtrApiIcuTestLocaleConfigurationChangeNotificationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrApiIcuTestLocaleConfigurationChangeNotificationTest>(TestFactoryImpl::<ApiIcuTestLocaleConfigurationChangeNotificationTest>::new_api_icu_test_locale_configuration_change_notification_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ApiIcuTest".p(), rt::zeroed!(allocator<i8>))).0), c"LocaleConfigurationChangeNotification".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/api/api-icu-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 42)).0), get_type_id_api_icu_test(), SuiteApiResolver::<ApiIcuTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-icu-unittest.cc".p(), 42), SuiteApiResolver::<ApiIcuTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-icu-unittest.cc".p(), 42), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrApiIcuTestLocaleConfigurationChangeNotificationTest>(TestFactoryImpl::<ApiIcuTestLocaleConfigurationChangeNotificationTest>::new_api_icu_test_locale_configuration_change_notification_test())).0).release().cast())
     };
 }
 
 impl ApiIcuTestLocaleConfigurationChangeNotificationTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ApiIcuTest::construct(this as *mut ApiIcuTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(API_ICU_TEST_LOCALE_CONFIGURATION_CHANGE_NOTIFICATION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ApiIcuTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(API_ICU_TEST_LOCALE_CONFIGURATION_CHANGE_NOTIFICATION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ApiIcuTest::destroy(this as *mut ApiIcuTest); }
+    pub unsafe fn destroy(&self) { ApiIcuTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -199,15 +176,18 @@ pub static API_ICU_TEST_LOCALE_CONFIGURATION_CHANGE_NOTIFICATION_TEST_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ApiIcuTestLocaleConfigurationChangeNotificationTestVtable {
-        destroy: ApiIcuTestLocaleConfigurationChangeNotificationTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ApiIcuTestLocaleConfigurationChangeNotificationTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ApiIcuTestLocaleConfigurationChangeNotificationTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -217,64 +197,53 @@ pub struct ApiIcuTestLocaleConfigurationChangeNotificationCaseMappingTest {
     pub base: ApiIcuTest,
 }
 
+rt::derives!(ApiIcuTestLocaleConfigurationChangeNotificationCaseMappingTest, base: ApiIcuTest);
+
 impl ApiIcuTestLocaleConfigurationChangeNotificationCaseMappingTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(Locale, default_locale = construct_copy(get_default()));
-        ApiIcuTest::check_locale_case_mapping(
-            this as *mut ApiIcuTest,
-            c"en_US".as_ptr(),
-            c"'i'.toLocaleUpperCase() === 'I' && 'I'.toLocaleLowerCase() === 'i'".as_ptr(),
+    pub unsafe fn test_body(&self) {
+        rt::local!(default_locale, Locale);
+        construct_copy(default_locale.raw(), get_default());
+        let _default_locale = rt::guard(default_locale);
+        self.check_locale_case_mapping(
+            c"en_US".p(),
+            c"'i'.toLocaleUpperCase() === 'I' && 'I'.toLocaleLowerCase() === 'i'".p(),
         );
-        ApiIcuTest::check_locale_case_mapping(
-            this as *mut ApiIcuTest,
-            c"tr_TR".as_ptr(),
-            c"'I'.toLocaleLowerCase() === '\\u0131' && 'i'.toLocaleUpperCase() === '\\u0130'".as_ptr(),
+        self.check_locale_case_mapping(
+            c"tr_TR".p(),
+            c"'I'.toLocaleLowerCase() === '\\u0131' && 'i'.toLocaleUpperCase() === '\\u0130'".p(),
         );
-        ApiIcuTest::check_locale_case_mapping(
-            this as *mut ApiIcuTest,
-            c"az_AZ".as_ptr(),
-            c"'i'.toLocaleUpperCase() === '\\u0130'".as_ptr(),
+        self.check_locale_case_mapping(c"az_AZ".p(), c"'i'.toLocaleUpperCase() === '\\u0130'".p());
+        self.check_locale_case_mapping(
+            c"el_GR".p(),
+            c"'\\u03ac\\u03cc\\u03cd\\u03ce'.toLocaleUpperCase() === '\\u0391\\u039f\\u03ab\\u03a9'".p(),
         );
-        ApiIcuTest::check_locale_case_mapping(
-            this as *mut ApiIcuTest,
-            c"el_GR".as_ptr(),
-            c"'\\u03ac\\u03cc\\u03cd\\u03ce'.toLocaleUpperCase() === '\\u0391\\u039f\\u03ab\\u03a9'".as_ptr(),
-        );
-        ApiIcuTest::check_locale_case_mapping(
-            this as *mut ApiIcuTest,
-            c"lt_LT".as_ptr(),
-            c"'i\\u0307'.toLocaleUpperCase() === 'I'".as_ptr(),
-        );
-        ApiIcuTest::check_locale_case_mapping(
-            this as *mut ApiIcuTest,
-            c"en_US".as_ptr(),
-            c"'i'.toLocaleUpperCase() === 'I'".as_ptr(),
-        );
+        self.check_locale_case_mapping(c"lt_LT".p(), c"'i\\u0307'.toLocaleUpperCase() === 'I'".p());
+        self.check_locale_case_mapping(c"en_US".p(), c"'i'.toLocaleUpperCase() === 'I'".p());
         let mut error_code = U_ZERO_ERROR;
-        set_default(default_locale, &raw mut error_code);
+        set_default(default_locale.raw(), error_code.p().raw());
         check_4!(u_success(error_code), c"U_SUCCESS(error_code)");
     }
 }
 
-pub static API_ICU_TEST_LOCALE_CONFIGURATION_CHANGE_NOTIFICATION_CASE_MAPPING_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static API_ICU_TEST_LOCALE_CONFIGURATION_CHANGE_NOTIFICATION_CASE_MAPPING_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_api_icu_test_locale_configuration_change_notification_case_mapping_test_test_info() {
-    *API_ICU_TEST_LOCALE_CONFIGURATION_CHANGE_NOTIFICATION_CASE_MAPPING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ApiIcuTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LocaleConfigurationChangeNotificationCaseMapping".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/api-icu-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 62)).0, get_type_id_api_icu_test(), SuiteApiResolver::<ApiIcuTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-icu-unittest.cc".as_ptr(), 62), SuiteApiResolver::<ApiIcuTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-icu-unittest.cc".as_ptr(), 62), UniquePtrApiIcuTestLocaleConfigurationChangeNotificationCaseMappingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrApiIcuTestLocaleConfigurationChangeNotificationCaseMappingTest>(TestFactoryImpl::<ApiIcuTestLocaleConfigurationChangeNotificationCaseMappingTest>::new_api_icu_test_locale_configuration_change_notification_case_mapping_test())).0) as *mut TestFactoryBase)
+    *API_ICU_TEST_LOCALE_CONFIGURATION_CHANGE_NOTIFICATION_CASE_MAPPING_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ApiIcuTest".p(), rt::zeroed!(allocator<i8>))).0), c"LocaleConfigurationChangeNotificationCaseMapping".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/api/api-icu-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 62)).0), get_type_id_api_icu_test(), SuiteApiResolver::<ApiIcuTest>::get_set_up_case_or_suite(c"../../test/unittests/api/api-icu-unittest.cc".p(), 62), SuiteApiResolver::<ApiIcuTest>::get_tear_down_case_or_suite(c"../../test/unittests/api/api-icu-unittest.cc".p(), 62), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrApiIcuTestLocaleConfigurationChangeNotificationCaseMappingTest>(TestFactoryImpl::<ApiIcuTestLocaleConfigurationChangeNotificationCaseMappingTest>::new_api_icu_test_locale_configuration_change_notification_case_mapping_test())).0).release().cast())
     };
 }
 
 impl ApiIcuTestLocaleConfigurationChangeNotificationCaseMappingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ApiIcuTest::construct(this as *mut ApiIcuTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(API_ICU_TEST_LOCALE_CONFIGURATION_CHANGE_NOTIFICATION_CASE_MAPPING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ApiIcuTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(API_ICU_TEST_LOCALE_CONFIGURATION_CHANGE_NOTIFICATION_CASE_MAPPING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ApiIcuTest::destroy(this as *mut ApiIcuTest); }
+    pub unsafe fn destroy(&self) { ApiIcuTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -296,14 +265,17 @@ pub static API_ICU_TEST_LOCALE_CONFIGURATION_CHANGE_NOTIFICATION_CASE_MAPPING_TE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ApiIcuTestLocaleConfigurationChangeNotificationCaseMappingTestVtable {
-        destroy: ApiIcuTestLocaleConfigurationChangeNotificationCaseMappingTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ApiIcuTestLocaleConfigurationChangeNotificationCaseMappingTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ApiIcuTestLocaleConfigurationChangeNotificationCaseMappingTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

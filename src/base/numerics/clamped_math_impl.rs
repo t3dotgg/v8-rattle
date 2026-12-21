@@ -10,6 +10,9 @@
 use crate::src::base::numerics::checked_math_impl::CheckedMulOp;
 use crate::src::base::numerics::safe_conversions_impl::{common_max_or_min_u32, is_value_negative, is_value_negative_i32};
 use crate::src::base::numerics::safe_math_clang_gcc_impl::ClampedMulFastOp;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -25,7 +28,7 @@ impl ClampedMulOp {
         }
         let mut result: u32 = 0;
         let saturated = common_max_or_min_u32(is_value_negative_i32(x) ^ is_value_negative(y));
-        if CheckedMulOp::do_(x, y, &raw mut result) {
+        if CheckedMulOp::do_(x, y, result.p()) {
             return result;
         }
         saturated

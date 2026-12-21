@@ -12,18 +12,18 @@ use super::*;
 pub struct EmptyStringBufferVtable {
     pub destroy: unsafe extern "C" fn(*mut EmptyStringBuffer),
     pub delete: unsafe extern "C" fn(*mut EmptyStringBuffer),
-    pub string: unsafe extern "C" fn(*const EmptyStringBuffer) -> StringView,
+    pub string: unsafe extern "C" fn(*const EmptyStringBuffer) -> rt::InMemory<[u64; 3]>,
 }
 
-unsafe extern "C" fn empty_string_buffer_vtable_destroy(p0: *mut EmptyStringBuffer) { EmptyStringBuffer::destroy(p0) }
+unsafe extern "C" fn empty_string_buffer_vtable_destroy(p0: *mut EmptyStringBuffer) { (*p0).destroy() }
 
 unsafe extern "C" fn empty_string_buffer_vtable_delete(p0: *mut EmptyStringBuffer) {
-    EmptyStringBuffer::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
-unsafe extern "C" fn empty_string_buffer_vtable_string(p0: *const EmptyStringBuffer) -> StringView {
-    EmptyStringBuffer::string(p0)
+unsafe extern "C" fn empty_string_buffer_vtable_string(p0: *const EmptyStringBuffer) -> rt::InMemory<[u64; 3]> {
+    rt::same_bytes((*p0).string())
 }
 
 pub static EMPTY_STRING_BUFFER_VTABLE: rt::Const<(rt::VTable<EmptyStringBufferVtable>,)> =
@@ -42,17 +42,19 @@ pub static EMPTY_STRING_BUFFER_VTABLE: rt::Const<(rt::VTable<EmptyStringBufferVt
 pub struct StringBuffer8Vtable {
     pub destroy: unsafe extern "C" fn(*mut StringBuffer8),
     pub delete: unsafe extern "C" fn(*mut StringBuffer8),
-    pub string: unsafe extern "C" fn(*const StringBuffer8) -> StringView,
+    pub string: unsafe extern "C" fn(*const StringBuffer8) -> rt::InMemory<[u64; 3]>,
 }
 
-unsafe extern "C" fn string_buffer8_vtable_destroy(p0: *mut StringBuffer8) { StringBuffer8::destroy(p0) }
+unsafe extern "C" fn string_buffer8_vtable_destroy(p0: *mut StringBuffer8) { (*p0).destroy() }
 
 unsafe extern "C" fn string_buffer8_vtable_delete(p0: *mut StringBuffer8) {
-    StringBuffer8::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
-unsafe extern "C" fn string_buffer8_vtable_string(p0: *const StringBuffer8) -> StringView { StringBuffer8::string(p0) }
+unsafe extern "C" fn string_buffer8_vtable_string(p0: *const StringBuffer8) -> rt::InMemory<[u64; 3]> {
+    rt::same_bytes((*p0).string())
+}
 
 pub static STRING_BUFFER8_VTABLE: rt::Const<(rt::VTable<StringBuffer8Vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
@@ -69,18 +71,18 @@ pub static STRING_BUFFER8_VTABLE: rt::Const<(rt::VTable<StringBuffer8Vtable>,)> 
 pub struct StringBuffer16Vtable {
     pub destroy: unsafe extern "C" fn(*mut StringBuffer16),
     pub delete: unsafe extern "C" fn(*mut StringBuffer16),
-    pub string: unsafe extern "C" fn(*const StringBuffer16) -> StringView,
+    pub string: unsafe extern "C" fn(*const StringBuffer16) -> rt::InMemory<[u64; 3]>,
 }
 
-unsafe extern "C" fn string_buffer16_vtable_destroy(p0: *mut StringBuffer16) { StringBuffer16::destroy(p0) }
+unsafe extern "C" fn string_buffer16_vtable_destroy(p0: *mut StringBuffer16) { (*p0).destroy() }
 
 unsafe extern "C" fn string_buffer16_vtable_delete(p0: *mut StringBuffer16) {
-    StringBuffer16::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
-unsafe extern "C" fn string_buffer16_vtable_string(p0: *const StringBuffer16) -> StringView {
-    StringBuffer16::string(p0)
+unsafe extern "C" fn string_buffer16_vtable_string(p0: *const StringBuffer16) -> rt::InMemory<[u64; 3]> {
+    rt::same_bytes((*p0).string())
 }
 
 pub static STRING_BUFFER16_VTABLE: rt::Const<(rt::VTable<StringBuffer16Vtable>,)> = rt::Const::new((rt::VTable {

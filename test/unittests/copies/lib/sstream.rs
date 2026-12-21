@@ -9,10 +9,11 @@
 //
 // From third_party/libc++/src/include/sstream
 
-use crate::lib::sstream::{stringbuf, stringstream};
+use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
+use rt::{Place as _, Ptr, Text as _};
 
 impl stringstream {
     #[inline]
-    pub unsafe fn str_move(ret: *mut string, this: *mut Self) { stringbuf::str_move(ret, &raw mut (*this).__sb); }
+    pub unsafe fn str_move(&self, ret: Ptr<string>) { self.__sb.str_move(ret); }
 }

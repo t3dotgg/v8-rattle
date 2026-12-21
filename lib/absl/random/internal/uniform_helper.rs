@@ -20,6 +20,7 @@ use crate::lib::absl::random::distributions::{IsUniformRangeValid, UniformLowerB
 use crate::lib::absl::random::uniform_int_distribution::{uniform_int_distribution, uniform_int_distribution_param_type};
 use crate::lib::math::isfinite_f64;
 use crate::lib::tuple::NewWithIntervalClosedClosedTag;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -217,6 +218,8 @@ pub struct UniformDistributionWrapper<NumType, T = uniform_int_distribution<NumT
     pub base: T,
     pub _of: PhantomData<NumType>,
 }
+
+rt::derives!([NumType: Copy, T: Copy] UniformDistributionWrapper<NumType, T>, base: T);
 
 impl<NumType: Copy, T: Copy> UniformDistributionWrapper<NumType, uniform_int_distribution<NumType, T>> {
     #[inline]

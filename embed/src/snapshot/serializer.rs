@@ -10,40 +10,33 @@ use super::*;
 use crate::include::v8_primitive::{ExternalOneByteStringResourceVtable, ExternalStringResourceVtable};
 
 impl SerializerObjectSerializer {
-    pub unsafe fn serialize_external_string_as_sequential_string(this: *mut Self) {
+    pub unsafe fn serialize_external_string_as_sequential_string(&self) {
         // Instead of serializing this as an external string, we serialize
         // an imaginary sequential string with the same content.
         let string =
-            DirectHandle::from_handle(cast::<ExternalString, HeapObject, _, Handle<ExternalString>>((*this).object));
-        let length = String::length(string.arrow().arrow().arrow() as *const String);
-        let one_byte = is_external_one_byte_string_heap_object((*this).object.deref_heap_object());
-        let content: *const u8 = if one_byte {
-            let ext_resource = ExternalOneByteString::resource(
+            <DirectHandle<ExternalString>>::from_handle(
+                cast::<ExternalString, HeapObject, _, Handle_2<ExternalString>>(self.object),
+            );
+        let length = string.length();
+        let one_byte = is_external_one_byte_string_heap_object(self.object.deref_heap_object());
+        let content: Ptr<u8> = if one_byte {
+            let ext_resource =
                 cast::<ExternalOneByteString, ExternalString, _, DirectHandle<ExternalOneByteString>>(string)
-                    .arrow()
-                    .arrow()
-                    .arrow(),
-            );
-            let _cmp = cmp_eq_impl_u32(
-                length,
-                ((**(ext_resource as *const *const ExternalOneByteStringResourceVtable)).length)(ext_resource),
-            );
+                    .resource();
+            let _cmp = length as usize
+                == ((*ext_resource.cast::<Ptr<ExternalOneByteStringResourceVtable>>()).length)(ext_resource.raw());
             rt::check!(_cmp, v8_fatal, c"length == ext_resource->length()");
-            ((**(ext_resource as *const *const ExternalOneByteStringResourceVtable)).data)(ext_resource) as *const u8
+            Ptr::new(((*ext_resource.cast::<Ptr<ExternalOneByteStringResourceVtable>>()).data)(ext_resource.raw())
+                as *mut u8)
         } else {
-            let ext_resource = ExternalTwoByteString::resource(
+            let ext_resource =
                 cast::<ExternalTwoByteString, ExternalString, _, DirectHandle<ExternalTwoByteString>>(string)
-                    .arrow()
-                    .arrow()
-                    .arrow(),
-            );
-            let _cmp = cmp_eq_impl_u32(
-                length,
-                ((**(ext_resource as *const *const ExternalStringResourceVtable)).length)(ext_resource),
-            );
+                    .resource();
+            let _cmp = length as usize
+                == ((*ext_resource.cast::<Ptr<ExternalStringResourceVtable>>()).length)(ext_resource.raw());
             rt::check!(_cmp, v8_fatal, c"length == ext_resource->length()");
-            ((**(ext_resource as *const *const ExternalStringResourceVtable)).data)(ext_resource) as *const u8
+            Ptr::new(((*ext_resource.cast::<Ptr<ExternalStringResourceVtable>>()).data)(ext_resource.raw()) as *mut u8)
         };
-        Self::serialize_string_as_sequential_string(this, one_byte, length, content);
+        self.serialize_string_as_sequential_string(one_byte, length, content);
     }
 }

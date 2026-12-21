@@ -4,6 +4,12 @@
 //
 // From src/numbers/integer-literal-inl.h, src/numbers/integer-literal.h
 
+use crate::lib::optional;
+use crate::lib::optional::{NULLOPT, __optional_move_assign_base, optional_2};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntegerLiteral {
@@ -30,6 +36,18 @@ impl IntegerLiteral {
     }
 
     #[inline]
+    pub unsafe fn try_to<T: Copy>(self) -> optional_2<T>
+    where
+        Self: IsRepresentableAs<T> + To<T>,
+        __optional_move_assign_base<T>: optional::New,
+    {
+        if !<Self as IsRepresentableAs<T>>::is_representable_as(&self) {
+            return optional_2::<T>::from_nullopt_t(NULLOPT);
+        }
+        optional_2::from_value(<Self as To<T>>::to(&self))
+    }
+
+    #[inline]
     pub unsafe fn is_negative(self) -> bool { self.negative }
 
     #[inline]
@@ -37,7 +55,7 @@ impl IntegerLiteral {
 
     #[inline]
     pub unsafe fn to_i32(self) -> i32 {
-        // DCHECK(is_representable_as<T>());
+        // DCHECK(IsRepresentableAs<T>());
         let mut v = self.absolute_value;
         if self.negative {
             v = (!v).wrapping_add(1);
@@ -47,7 +65,7 @@ impl IntegerLiteral {
 
     #[inline]
     pub unsafe fn to_usize(self) -> usize {
-        // DCHECK(is_representable_as<T>());
+        // DCHECK(IsRepresentableAs<T>());
         let mut v = self.absolute_value;
         if self.negative {
             v = (!v).wrapping_add(1);
@@ -84,6 +102,21 @@ impl IntegerLiteral {
 
 pub trait New<T>: Sized {
     unsafe fn new(value: T, perform_dcheck: bool) -> IntegerLiteral;
+}
+
+#[cfg(feature = "torque_base")]
+rt::forward!(IntegerLiteral as IsRepresentableAs<i32>: is_representable_as(self) -> bool = Self::is_representable_as_i32);
+#[cfg(feature = "torque_base")]
+rt::forward!(IntegerLiteral as IsRepresentableAs<usize>: is_representable_as(self) -> bool = Self::is_representable_as_usize);
+rt::forward!(IntegerLiteral as To<i32>: to(self) -> i32 = Self::to_i32);
+rt::forward!(IntegerLiteral as To<usize>: to(self) -> usize = Self::to_usize);
+
+pub trait IsRepresentableAs<T>: Sized {
+    unsafe fn is_representable_as(&self) -> bool;
+}
+
+pub trait To<T>: Sized {
+    unsafe fn to(&self) -> T;
 }
 
 #[cfg(feature = "torque_base")]

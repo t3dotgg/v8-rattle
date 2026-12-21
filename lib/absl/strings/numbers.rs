@@ -25,16 +25,17 @@
 use crate::lib::string_view::string_view;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::absl::strings::numbers::{safe_strtoi_base_i32, safe_strtoi_base_usize};
+use rt::{Place as _, Ptr, Text as _};
 
 pub const FAST_TO_BUFFER_SIZE: i32 = 32;
 
 #[cfg(feature = "unittests")]
-rt::forward!(string_view as SafeStrtoiBase<i32>: safe_strtoi_base(s: Self, out: *mut i32, base: i32) -> bool = safe_strtoi_base_i32);
+rt::forward!(string_view as SafeStrtoiBase<i32>: safe_strtoi_base(s: Self, out: Ptr<i32>, base: i32) -> bool = safe_strtoi_base_i32);
 #[cfg(feature = "unittests")]
-rt::forward!(string_view as SafeStrtoiBase<usize>: safe_strtoi_base(s: Self, out: *mut usize, base: i32) -> bool = safe_strtoi_base_usize);
+rt::forward!(string_view as SafeStrtoiBase<usize>: safe_strtoi_base(s: Self, out: Ptr<usize>, base: i32) -> bool = safe_strtoi_base_usize);
 
 pub trait SafeStrtoiBase<int_type>: Sized {
-    unsafe fn safe_strtoi_base(s: string_view, out: *mut int_type, base: i32) -> bool;
+    unsafe fn safe_strtoi_base(s: string_view, out: Ptr<int_type>, base: i32) -> bool;
 }
 
 /// simple_atoi()
@@ -45,7 +46,7 @@ pub trait SafeStrtoiBase<int_type>: Sized {
 /// integer type (optionally preceded by a `+` or `-`). If any errors are
 /// encountered, this function returns `false`, leaving `out` in an unspecified
 /// state.
-pub unsafe fn simple_atoi<int_type: Copy>(str_: string_view, out: *mut int_type) -> bool
+pub unsafe fn simple_atoi<int_type: Copy>(str_: string_view, out: Ptr<int_type>) -> bool
 where
     string_view: SafeStrtoiBase<int_type>,
 {

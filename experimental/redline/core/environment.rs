@@ -5,10 +5,9 @@
 // From experimental/redline/core/environment.cc, experimental/redline/core/environment.h
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::experimental::redline::base::json_parser::JsonValue;
 use crate::experimental::redline::core_::builder::{JsType, js_type};
-use crate::include::v8_maybe::{Dtor, NewWithZone, OpAssign};
+use crate::include::v8_maybe::NewWithZone;
 use crate::lib::deque::deque;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{allocator, default_delete, unique_ptr};
@@ -17,6 +16,7 @@ use crate::lib::string::{add_string, add_string_string, eq_str, string};
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::utility::pair;
 use crate::lib::vector::{VectorStringViewStringView, vector};
+use rt::{Place as _, Ptr, Text as _};
 
 /// What a parameter of a builtin needs beyond its coarse JsType. The CodeGen
 /// helper argument_for() uses a visible variable of the kind or makes a new
@@ -163,7 +163,7 @@ pub struct BuiltinFunction {
     pub args: [JsType; 3],
     /// All the parameters, if the model knows them (see ArgSpec). Empty if the
     /// model knows only the arity and the hints above.
-    pub params: span<ArgSpec, *const ArgSpec>,
+    pub params: span<ArgSpec>,
 }
 
 impl BuiltinFunction {
@@ -175,7 +175,7 @@ impl BuiltinFunction {
             max_args: 0,
             result: js_type::UNKNOWN,
             args: [js_type::UNKNOWN, js_type::UNKNOWN, js_type::UNKNOWN],
-            params: span::<ArgSpec, *const ArgSpec>::new(),
+            params: span::new(),
         }
     }
 }
@@ -194,50 +194,47 @@ pub struct BuiltinType {
 
 impl BuiltinType {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            type_: (*other).type_,
-            methods: vector::new_copy(&raw const (*other).methods),
-            properties: vector::new_copy(&raw const (*other).properties),
-            writable: vector::new_copy(&raw const (*other).writable),
+            type_: other.type_,
+            methods: vector::new_move(other.methods.p()),
+            properties: vector::new_move(other.properties.p()),
+            writable: vector::new_move(other.writable.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            type_: (*other).type_,
-            methods: vector::new_move(&raw mut (*other).methods),
-            properties: vector::new_move(&raw mut (*other).properties),
-            writable: vector::new_move(&raw mut (*other).writable),
+            type_: other.type_,
+            methods: vector::new_copy(other.methods.p()),
+            properties: vector::new_copy(other.properties.p()),
+            writable: vector::new_copy(other.writable.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        (*this).type_ = (*other).type_;
-        vector::assign_value(&raw mut (*this).methods, &raw const (*other).methods);
-        vector::assign_value(&raw mut (*this).properties, &raw const (*other).properties);
-        vector::assign_value(&raw mut (*this).writable, &raw const (*other).writable);
-        this
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().type_ = other.type_;
+        self.methods.assign_value(other.methods.p());
+        self.properties.assign_value(other.properties.p());
+        self.writable.assign_value(other.writable.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).writable);
-        vector::destroy(&raw mut (*this).properties);
-        vector::destroy(&raw mut (*this).methods);
+    pub unsafe fn destroy(&self) {
+        self.writable.destroy();
+        self.properties.destroy();
+        self.methods.destroy();
     }
 }
 
-rt::forward!(BuiltinType as NewWithZone<*const BuiltinType, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(BuiltinType as NewWithZone<*mut BuiltinType, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(BuiltinType as OpAssign<*const BuiltinType, (), (), ()>: op_assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
-rt::forward!(BuiltinType as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(BuiltinType as NewWithZone<Ptr<BuiltinType>, false, (), (), (), false>: new(other: Ptr<BuiltinType>) -> Self = Self::new_copy);
 
 impl rt::Destroy for BuiltinType {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BuiltinType) { BuiltinType::destroy(this) }
+    unsafe fn destroy(this: *mut BuiltinType) { BuiltinType::destroy(&*this) }
 }
 
 /// A global binding: constructor (Array, Map, ...), namespace (Math, JSON)
@@ -258,69 +255,66 @@ pub struct BuiltinGlobal {
     pub static_properties: vector<string_view, allocator<string_view>>,
     /// The parameters of `new Name(...)` (or of `Name(...)` for a function), if
     /// the model knows them. Empty if it knows only the arity.
-    pub params: span<ArgSpec, *const ArgSpec>,
+    pub params: span<ArgSpec>,
 }
 
 impl BuiltinGlobal {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            name: (*other).name,
-            type_: (*other).type_,
-            constructible: (*other).constructible,
-            instance_type: (*other).instance_type,
-            min_args: (*other).min_args,
-            max_args: (*other).max_args,
-            static_methods: vector::new_copy(&raw const (*other).static_methods),
-            static_properties: vector::new_copy(&raw const (*other).static_properties),
-            params: (*other).params,
+            name: other.name,
+            type_: other.type_,
+            constructible: other.constructible,
+            instance_type: other.instance_type,
+            min_args: other.min_args,
+            max_args: other.max_args,
+            static_methods: vector::new_move(other.static_methods.p()),
+            static_properties: vector::new_move(other.static_properties.p()),
+            params: other.params,
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            name: (*other).name,
-            type_: (*other).type_,
-            constructible: (*other).constructible,
-            instance_type: (*other).instance_type,
-            min_args: (*other).min_args,
-            max_args: (*other).max_args,
-            static_methods: vector::new_move(&raw mut (*other).static_methods),
-            static_properties: vector::new_move(&raw mut (*other).static_properties),
-            params: (*other).params,
+            name: other.name,
+            type_: other.type_,
+            constructible: other.constructible,
+            instance_type: other.instance_type,
+            min_args: other.min_args,
+            max_args: other.max_args,
+            static_methods: vector::new_copy(other.static_methods.p()),
+            static_properties: vector::new_copy(other.static_properties.p()),
+            params: other.params,
         }
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        (*this).name = (*other).name;
-        (*this).type_ = (*other).type_;
-        (*this).constructible = (*other).constructible;
-        (*this).instance_type = (*other).instance_type;
-        (*this).min_args = (*other).min_args;
-        (*this).max_args = (*other).max_args;
-        vector::assign_value(&raw mut (*this).static_methods, &raw const (*other).static_methods);
-        vector::assign_value(&raw mut (*this).static_properties, &raw const (*other).static_properties);
-        (*this).params = (*other).params;
-        this
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().name = other.name;
+        self.m().type_ = other.type_;
+        self.m().constructible = other.constructible;
+        self.m().instance_type = other.instance_type;
+        self.m().min_args = other.min_args;
+        self.m().max_args = other.max_args;
+        self.static_methods.assign_value(other.static_methods.p());
+        self.static_properties.assign_value(other.static_properties.p());
+        self.m().params = other.params;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).static_properties);
-        vector::destroy(&raw mut (*this).static_methods);
+    pub unsafe fn destroy(&self) {
+        self.static_properties.destroy();
+        self.static_methods.destroy();
     }
 }
 
-rt::forward!(BuiltinGlobal as NewWithZone<*const BuiltinGlobal, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(BuiltinGlobal as NewWithZone<*mut BuiltinGlobal, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(BuiltinGlobal as OpAssign<*const BuiltinGlobal, (), (), ()>: op_assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
-rt::forward!(BuiltinGlobal as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(BuiltinGlobal as NewWithZone<Ptr<BuiltinGlobal>, false, (), (), (), false>: new(other: Ptr<BuiltinGlobal>) -> Self = Self::new_copy);
 
 impl rt::Destroy for BuiltinGlobal {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BuiltinGlobal) { BuiltinGlobal::destroy(this) }
+    unsafe fn destroy(this: *mut BuiltinGlobal) { BuiltinGlobal::destroy(&*this) }
 }
 
 /// A named list of the strings that a builtin accepts for one parameter.
@@ -333,20 +327,19 @@ pub struct EnumList {
 
 impl EnumList {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { name: (*other).name, values: vector::new_move(&raw mut (*other).values) }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { name: other.name, values: vector::new_move(other.values.p()) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).values); }
+    pub unsafe fn destroy(&self) { self.values.destroy(); }
 }
 
-rt::forward!(EnumList as NewWithZone<*mut EnumList, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(EnumList as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(EnumList as NewWithZone<Ptr<EnumList>, false, (), (), (), false>: new(other: Ptr<EnumList>) -> Self = Self::new_move);
 
 impl rt::Destroy for EnumList {
     #[inline(always)]
-    unsafe fn destroy(this: *mut EnumList) { EnumList::destroy(this) }
+    unsafe fn destroy(this: *mut EnumList) { EnumList::destroy(&*this) }
 }
 
 /// One key of an options bag, with the kind of its value. A generated bag
@@ -371,20 +364,19 @@ pub struct OptionsBag {
 
 impl OptionsBag {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { name: (*other).name, keys: vector::new_move(&raw mut (*other).keys), min_keys: (*other).min_keys }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { name: other.name, keys: vector::new_move(other.keys.p()), min_keys: other.min_keys }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).keys); }
+    pub unsafe fn destroy(&self) { self.keys.destroy(); }
 }
 
-rt::forward!(OptionsBag as NewWithZone<*mut OptionsBag, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(OptionsBag as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(OptionsBag as NewWithZone<Ptr<OptionsBag>, false, (), (), (), false>: new(other: Ptr<OptionsBag>) -> Self = Self::new_move);
 
 impl rt::Destroy for OptionsBag {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionsBag) { OptionsBag::destroy(this) }
+    unsafe fn destroy(this: *mut OptionsBag) { OptionsBag::destroy(&*this) }
 }
 
 /// V8 runtime functions usable with --allow-natives-syntax --fuzzing.
@@ -442,27 +434,26 @@ impl DiscoveredApi {
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            path: (*other).path,
-            kind: (*other).kind,
-            arity: (*other).arity,
-            statics: vector::new_move(&raw mut (*other).statics),
-            methods: vector::new_move(&raw mut (*other).methods),
-            getters: vector::new_move(&raw mut (*other).getters),
+            path: other.path,
+            kind: other.kind,
+            arity: other.arity,
+            statics: vector::new_move(other.statics.p()),
+            methods: vector::new_move(other.methods.p()),
+            getters: vector::new_move(other.getters.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).getters);
-        vector::destroy(&raw mut (*this).methods);
-        vector::destroy(&raw mut (*this).statics);
+    pub unsafe fn destroy(&self) {
+        self.getters.destroy();
+        self.methods.destroy();
+        self.statics.destroy();
     }
 }
 
-rt::forward!(DiscoveredApi as NewWithZone<*mut DiscoveredApi, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(DiscoveredApi as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(DiscoveredApi as NewWithZone<Ptr<DiscoveredApi>, false, (), (), (), false>: new(other: Ptr<DiscoveredApi>) -> Self = Self::new_move);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -474,7 +465,7 @@ pub enum DiscoveredApiKind {
 
 impl rt::Destroy for DiscoveredApi {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DiscoveredApi) { DiscoveredApi::destroy(this) }
+    unsafe fn destroy(this: *mut DiscoveredApi) { DiscoveredApi::destroy(&*this) }
 }
 
 /// The static model of what d8 offers: a hand-written, typed core (what the
@@ -503,24 +494,22 @@ pub struct Environment {
 
 impl Environment {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).discovered_signatures);
-        vector::destroy_2(&raw mut (*this).options);
-        vector::destroy_2(&raw mut (*this).enums);
-        deque::destroy_2::<21, 21>(&raw mut (*this).owned_params);
-        deque::destroy_2::<21, 21>(&raw mut (*this).owned_strings);
-        vector::destroy_2(&raw mut (*this).discovered);
-        VectorStringViewStringView::destroy(&raw mut (*this).regexps);
-        vector::destroy(&raw mut (*this).strings);
-        vector::destroy(&raw mut (*this).numbers);
-        vector::destroy(&raw mut (*this).property_names);
-        vector::destroy(&raw mut (*this).natives);
-        vector::destroy_2(&raw mut (*this).types);
-        vector::destroy_2(&raw mut (*this).globals);
+    pub unsafe fn destroy(&self) {
+        self.discovered_signatures.destroy();
+        self.options.destroy_2();
+        self.enums.destroy_2();
+        self.owned_params.destroy_2::<21, 21>();
+        self.owned_strings.destroy_2::<21, 21>();
+        self.discovered.destroy_2();
+        self.regexps.destroy();
+        self.strings.destroy();
+        self.numbers.destroy();
+        self.property_names.destroy();
+        self.natives.destroy();
+        self.types.destroy_2();
+        self.globals.destroy_2();
     }
 }
-
-rt::forward!(Environment as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 /// A signature for a discovered path that the static model does not
 /// cover (d8.test, the base64 methods of Uint8Array, ...).
@@ -535,37 +524,27 @@ pub struct DiscoveredSignatureEntry {
 
 impl Environment {
     #[inline]
-    pub unsafe fn globals(this: *const Self) -> *const vector<BuiltinGlobal, allocator<BuiltinGlobal>> {
-        &raw const (*this).globals
-    }
+    pub unsafe fn globals(&self) -> Ptr<vector<BuiltinGlobal, allocator<BuiltinGlobal>>> { self.globals.p() }
 
     #[inline]
-    pub unsafe fn natives(this: *const Self) -> *const vector<NativeFunction, allocator<NativeFunction>> {
-        &raw const (*this).natives
-    }
+    pub unsafe fn natives(&self) -> Ptr<vector<NativeFunction, allocator<NativeFunction>>> { self.natives.p() }
 
     #[inline]
-    pub unsafe fn discovered(this: *const Self) -> *const vector<DiscoveredApi, allocator<DiscoveredApi>> {
-        &raw const (*this).discovered
-    }
+    pub unsafe fn discovered(&self) -> Ptr<vector<DiscoveredApi, allocator<DiscoveredApi>>> { self.discovered.p() }
 
     /// Common property names for synthesized objects/accesses.
     #[inline]
-    pub unsafe fn property_names(this: *const Self) -> *const vector<string_view, allocator<string_view>> {
-        &raw const (*this).property_names
-    }
+    pub unsafe fn property_names(&self) -> Ptr<vector<string_view, allocator<string_view>>> { self.property_names.p() }
 
     /// Interesting numbers, strings and regexps.
     #[inline]
-    pub unsafe fn numbers(this: *const Self) -> *const vector<f64, allocator<f64>> { &raw const (*this).numbers }
+    pub unsafe fn numbers(&self) -> Ptr<vector<f64, allocator<f64>>> { self.numbers.p() }
 
     #[inline]
-    pub unsafe fn strings(this: *const Self) -> *const vector<string_view, allocator<string_view>> {
-        &raw const (*this).strings
-    }
+    pub unsafe fn strings(&self) -> Ptr<vector<string_view, allocator<string_view>>> { self.strings.p() }
 
     #[inline]
-    pub unsafe fn regexps(this: *const Self) -> *const VectorStringViewStringView { &raw const (*this).regexps }
+    pub unsafe fn regexps(&self) -> Ptr<VectorStringViewStringView> { self.regexps.p() }
 }
 
 pub unsafe fn f(
@@ -583,7 +562,7 @@ pub unsafe fn f(
         max_args,
         result,
         args: [js_type::UNKNOWN, js_type::UNKNOWN, js_type::UNKNOWN],
-        params: span::<ArgSpec, *const ArgSpec>::new(),
+        params: span::new(),
     };
     f.args[0] = a0;
     f.args[1] = a1;
@@ -592,1284 +571,1420 @@ pub unsafe fn f(
 }
 
 impl Environment {
-    pub unsafe fn default() -> *const Self {
+    pub unsafe fn default() -> Ptr<Self> {
         if DEFAULT_INSTANCE_GUARD.begin() {
-            let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-            Self::construct(p);
-            *DEFAULT_INSTANCE.p() = p;
+            let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+            p.construct();
+            *DEFAULT_INSTANCE.p().m() = p;
             DEFAULT_INSTANCE_GUARD.end();
         }
         *DEFAULT_INSTANCE.p()
     }
 }
 
-pub static DEFAULT_INSTANCE: rt::Global<*const Environment> = rt::Global::zeroed();
+pub static DEFAULT_INSTANCE: rt::Global<Ptr<Environment>> = rt::Global::zeroed();
 
 pub static DEFAULT_INSTANCE_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl Environment {
     /// NOLINT(readability/fn_size)
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).globals = vector::new();
-        (*this).types = vector::new();
-        (*this).natives = vector::new();
-        (*this).property_names = vector::new();
-        (*this).numbers = vector::new();
-        (*this).strings = vector::new();
-        (*this).regexps = VectorStringViewStringView::new();
-        (*this).discovered = vector::new();
-        (*this).owned_strings = deque::new();
-        (*this).owned_params = deque::new();
-        (*this).enums = vector::new();
-        (*this).options = vector::new();
-        (*this).discovered_signatures = vector::new();
+    pub unsafe fn construct(&self) {
+        self.m().globals = vector::<BuiltinGlobal, allocator<BuiltinGlobal>>::new();
+        self.m().types = vector::<BuiltinType, allocator<BuiltinType>>::new();
+        self.m().natives = vector::<NativeFunction, allocator<NativeFunction>>::new();
+        self.m().property_names = vector::<string_view, allocator<string_view>>::new();
+        self.m().numbers = vector::<f64, allocator<f64>>::new();
+        self.m().strings = vector::<string_view, allocator<string_view>>::new();
+        self.m().regexps = VectorStringViewStringView::new();
+        self.m().discovered = vector::<DiscoveredApi, allocator<DiscoveredApi>>::new();
+        self.m().owned_strings = deque::<string>::new();
+        self.m().owned_params = deque::<vector<ArgSpec, allocator<ArgSpec>>>::new();
+        self.m().enums = vector::<EnumList, allocator<EnumList>>::new();
+        self.m().options = vector::<OptionsBag, allocator<OptionsBag>>::new();
+        self.m().discovered_signatures = vector::<DiscoveredSignatureEntry, allocator<DiscoveredSignatureEntry>>::new();
         // --- values by type -------------------------------------------------------
         // No resize() and grow(): they throw for the buffers that are not
         // resizable. The ResizableBuffer generator calls them on buffers
         // that are.
         {
-            let mut t = rt::room!([string_view; 4]);
-            let mut t_2 = rt::room!([string_view; 3]);
-            let mut t_4 = rt::room!([string_view; 13]);
-            let mut t_6 = rt::room!([string_view; 3]);
+            let mut t = rt::room!([BuiltinFunction; 35]);
+            let mut t_2 = rt::room!([string_view; 4]);
+            let mut t_3 = rt::room!([BuiltinFunction; 29]);
+            let mut t_4 = rt::room!([string_view; 3]);
+            let mut t_5 = rt::room!([BuiltinFunction; 5]);
+            let mut t_6 = rt::room!([BuiltinFunction; 2]);
+            let mut t_7 = rt::room!([BuiltinFunction; 5]);
+            let mut t_8 = rt::room!([string_view; 13]);
+            let mut t_9 = rt::room!([BuiltinFunction; 4]);
             let mut t_10 = rt::room!([string_view; 3]);
-            let mut t_12 = rt::room!([string_view; 5]);
-            let mut t_14 = rt::room!([string_view; 1]);
+            let mut t_11 = rt::room!([BuiltinFunction; 1]);
+            let mut t_12 = rt::room!([string_view; 3]);
+            let mut t_13 = rt::room!([BuiltinFunction; 3]);
+            let mut t_14 = rt::room!([string_view; 5]);
+            let mut t_15 = rt::room!([BuiltinFunction; 9]);
             let mut t_16 = rt::room!([string_view; 1]);
-            let mut t_18 = rt::room!([string_view; 6]);
-            let mut t_20 = rt::room!([string_view; 5]);
-            let mut t_23 = rt::room!([string_view; 3]);
-            let mut t_25 = rt::room!([string_view; 1]);
-            rt::temp!(t_28, [BuiltinType; 16]);
-            let a = t_28.p() as *mut BuiltinType;
-            let mut t_3: [BuiltinFunction; 35] = [
-                f(
-                    string_view::of(c"push"),
-                    0,
-                    3,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"pop"),
-                    0,
-                    0,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"shift"),
-                    0,
-                    0,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"unshift"),
-                    0,
-                    3,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(string_view::of(c"slice"), 0, 2, js_type::ARRAY, js_type::NUMBER, js_type::NUMBER, js_type::UNKNOWN),
-                f(string_view::of(c"splice"), 1, 3, js_type::ARRAY, js_type::NUMBER, js_type::NUMBER, js_type::UNKNOWN),
-                f(
-                    string_view::of(c"concat"),
-                    0,
-                    2,
-                    js_type::ARRAY,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(string_view::of(c"join"), 0, 1, js_type::STRING, js_type::STRING, js_type::UNKNOWN, js_type::UNKNOWN),
-                f(
-                    string_view::of(c"reverse"),
-                    0,
-                    0,
-                    js_type::ARRAY,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"sort"),
-                    0,
-                    1,
-                    js_type::ARRAY,
-                    js_type::FUNCTION,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"indexOf"),
-                    1,
-                    2,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"includes"),
-                    1,
-                    2,
-                    js_type::BOOLEAN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(string_view::of(c"map"), 1, 2, js_type::ARRAY, js_type::FUNCTION, js_type::OBJECT, js_type::UNKNOWN),
-                f(
-                    string_view::of(c"filter"),
-                    1,
-                    2,
-                    js_type::ARRAY,
-                    js_type::FUNCTION,
-                    js_type::OBJECT,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"forEach"),
-                    1,
-                    2,
-                    js_type::NULLISH,
-                    js_type::FUNCTION,
-                    js_type::OBJECT,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"reduce"),
-                    1,
-                    2,
-                    js_type::UNKNOWN,
-                    js_type::FUNCTION,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"some"),
-                    1,
-                    2,
-                    js_type::BOOLEAN,
-                    js_type::FUNCTION,
-                    js_type::OBJECT,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"every"),
-                    1,
-                    2,
-                    js_type::BOOLEAN,
-                    js_type::FUNCTION,
-                    js_type::OBJECT,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"find"),
-                    1,
-                    2,
-                    js_type::UNKNOWN,
-                    js_type::FUNCTION,
-                    js_type::OBJECT,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"findIndex"),
-                    1,
-                    2,
-                    js_type::NUMBER,
-                    js_type::FUNCTION,
-                    js_type::OBJECT,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"findLast"),
-                    1,
-                    2,
-                    js_type::UNKNOWN,
-                    js_type::FUNCTION,
-                    js_type::OBJECT,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"findLastIndex"),
-                    1,
-                    2,
-                    js_type::NUMBER,
-                    js_type::FUNCTION,
-                    js_type::OBJECT,
-                    js_type::UNKNOWN,
-                ),
-                f(string_view::of(c"fill"), 1, 3, js_type::ARRAY, js_type::UNKNOWN, js_type::NUMBER, js_type::NUMBER),
-                f(string_view::of(c"flat"), 0, 1, js_type::ARRAY, js_type::NUMBER, js_type::UNKNOWN, js_type::UNKNOWN),
-                f(
-                    string_view::of(c"flatMap"),
-                    1,
-                    2,
-                    js_type::ARRAY,
-                    js_type::FUNCTION,
-                    js_type::OBJECT,
-                    js_type::UNKNOWN,
-                ),
-                f(string_view::of(c"at"), 1, 1, js_type::UNKNOWN, js_type::NUMBER, js_type::UNKNOWN, js_type::UNKNOWN),
-                f(
-                    string_view::of(c"keys"),
-                    0,
-                    0,
-                    js_type::OBJECT,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"values"),
-                    0,
-                    0,
-                    js_type::OBJECT,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"entries"),
-                    0,
-                    0,
-                    js_type::OBJECT,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"copyWithin"),
-                    2,
-                    3,
-                    js_type::ARRAY,
-                    js_type::NUMBER,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"lastIndexOf"),
-                    1,
-                    1,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"toString"),
-                    0,
-                    0,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"toSorted"),
-                    0,
-                    1,
-                    js_type::ARRAY,
-                    js_type::FUNCTION,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"toReversed"),
-                    0,
-                    0,
-                    js_type::ARRAY,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(string_view::of(c"with"), 2, 2, js_type::ARRAY, js_type::NUMBER, js_type::UNKNOWN, js_type::UNKNOWN),
-            ];
-            *a = BuiltinType {
-                type_: js_type::ARRAY,
-                methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(&raw const t_3)),
-                properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+            let mut t_17 = rt::room!([BuiltinFunction; 8]);
+            let mut t_18 = rt::room!([string_view; 1]);
+            let mut t_19 = rt::room!([BuiltinFunction; 3]);
+            let mut t_20 = rt::room!([BuiltinFunction; 11]);
+            let mut t_21 = rt::room!([string_view; 6]);
+            let mut t_22 = rt::room!([BuiltinFunction; 2]);
+            let mut t_23 = rt::room!([string_view; 5]);
+            let mut t_24 = rt::room!([BuiltinFunction; 5]);
+            let mut t_25 = rt::room!([BuiltinFunction; 1]);
+            let mut t_26 = rt::room!([string_view; 3]);
+            let mut t_27 = rt::room!([BuiltinFunction; 1]);
+            let mut t_28 = rt::room!([string_view; 1]);
+            rt::temp!(t_29, [BuiltinType; 16]);
+            self.types.assign_initializer_list_initializer_list_2(initializer_list::<BuiltinType>::of(
+                ({
+                    let a = t_29.p().cast::<BuiltinType>();
                     t = [
-                        string_view::of(c"length"),
-                        string_view::of(c"0"),
-                        string_view::of(c"1"),
-                        string_view::of(c"constructor"),
+                        f(
+                            string_view::of(c"push"),
+                            0,
+                            3,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"pop"),
+                            0,
+                            0,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"shift"),
+                            0,
+                            0,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"unshift"),
+                            0,
+                            3,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"slice"),
+                            0,
+                            2,
+                            js_type::ARRAY,
+                            js_type::NUMBER,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"splice"),
+                            1,
+                            3,
+                            js_type::ARRAY,
+                            js_type::NUMBER,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"concat"),
+                            0,
+                            2,
+                            js_type::ARRAY,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"join"),
+                            0,
+                            1,
+                            js_type::STRING,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"reverse"),
+                            0,
+                            0,
+                            js_type::ARRAY,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"sort"),
+                            0,
+                            1,
+                            js_type::ARRAY,
+                            js_type::FUNCTION,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"indexOf"),
+                            1,
+                            2,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"includes"),
+                            1,
+                            2,
+                            js_type::BOOLEAN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"map"),
+                            1,
+                            2,
+                            js_type::ARRAY,
+                            js_type::FUNCTION,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"filter"),
+                            1,
+                            2,
+                            js_type::ARRAY,
+                            js_type::FUNCTION,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"forEach"),
+                            1,
+                            2,
+                            js_type::NULLISH,
+                            js_type::FUNCTION,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"reduce"),
+                            1,
+                            2,
+                            js_type::UNKNOWN,
+                            js_type::FUNCTION,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"some"),
+                            1,
+                            2,
+                            js_type::BOOLEAN,
+                            js_type::FUNCTION,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"every"),
+                            1,
+                            2,
+                            js_type::BOOLEAN,
+                            js_type::FUNCTION,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"find"),
+                            1,
+                            2,
+                            js_type::UNKNOWN,
+                            js_type::FUNCTION,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"findIndex"),
+                            1,
+                            2,
+                            js_type::NUMBER,
+                            js_type::FUNCTION,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"findLast"),
+                            1,
+                            2,
+                            js_type::UNKNOWN,
+                            js_type::FUNCTION,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"findLastIndex"),
+                            1,
+                            2,
+                            js_type::NUMBER,
+                            js_type::FUNCTION,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"fill"),
+                            1,
+                            3,
+                            js_type::ARRAY,
+                            js_type::UNKNOWN,
+                            js_type::NUMBER,
+                            js_type::NUMBER,
+                        ),
+                        f(
+                            string_view::of(c"flat"),
+                            0,
+                            1,
+                            js_type::ARRAY,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"flatMap"),
+                            1,
+                            2,
+                            js_type::ARRAY,
+                            js_type::FUNCTION,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"at"),
+                            1,
+                            1,
+                            js_type::UNKNOWN,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"keys"),
+                            0,
+                            0,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"values"),
+                            0,
+                            0,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"entries"),
+                            0,
+                            0,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"copyWithin"),
+                            2,
+                            3,
+                            js_type::ARRAY,
+                            js_type::NUMBER,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"lastIndexOf"),
+                            1,
+                            1,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"toString"),
+                            0,
+                            0,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"toSorted"),
+                            0,
+                            1,
+                            js_type::ARRAY,
+                            js_type::FUNCTION,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"toReversed"),
+                            0,
+                            0,
+                            js_type::ARRAY,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"with"),
+                            2,
+                            2,
+                            js_type::ARRAY,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
                     ];
-                    &raw const t
-                })),
-                writable: vector::new(),
-            };
-            let mut t_5: [BuiltinFunction; 29] = [
-                f(
-                    string_view::of(c"charAt"),
-                    1,
-                    1,
-                    js_type::STRING,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"charCodeAt"),
-                    1,
-                    1,
-                    js_type::NUMBER,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"codePointAt"),
-                    1,
-                    1,
-                    js_type::NUMBER,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"concat"),
-                    1,
-                    2,
-                    js_type::STRING,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"indexOf"),
-                    1,
-                    2,
-                    js_type::NUMBER,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"includes"),
-                    1,
-                    1,
-                    js_type::BOOLEAN,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"startsWith"),
-                    1,
-                    1,
-                    js_type::BOOLEAN,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"endsWith"),
-                    1,
-                    1,
-                    js_type::BOOLEAN,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(string_view::of(c"slice"), 1, 2, js_type::STRING, js_type::NUMBER, js_type::NUMBER, js_type::UNKNOWN),
-                f(
-                    string_view::of(c"substring"),
-                    1,
-                    2,
-                    js_type::STRING,
-                    js_type::NUMBER,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"substr"),
-                    1,
-                    2,
-                    js_type::STRING,
-                    js_type::NUMBER,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                ),
-                f(string_view::of(c"split"), 0, 2, js_type::ARRAY, js_type::STRING, js_type::NUMBER, js_type::UNKNOWN),
-                f(
-                    string_view::of(c"replace"),
-                    2,
-                    2,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"replaceAll"),
-                    2,
-                    2,
-                    js_type::STRING,
-                    js_type::STRING,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"repeat"),
-                    1,
-                    1,
-                    js_type::STRING,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"padStart"),
-                    1,
-                    2,
-                    js_type::STRING,
-                    js_type::NUMBER,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"padEnd"),
-                    1,
-                    2,
-                    js_type::STRING,
-                    js_type::NUMBER,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"trim"),
-                    0,
-                    0,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"toUpperCase"),
-                    0,
-                    0,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"toLowerCase"),
-                    0,
-                    0,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(string_view::of(c"at"), 1, 1, js_type::STRING, js_type::NUMBER, js_type::UNKNOWN, js_type::UNKNOWN),
-                f(
-                    string_view::of(c"match"),
-                    1,
-                    1,
-                    js_type::UNKNOWN,
-                    js_type::REGEXP,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"matchAll"),
-                    1,
-                    1,
-                    js_type::OBJECT,
-                    js_type::REGEXP,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"search"),
-                    1,
-                    1,
-                    js_type::NUMBER,
-                    js_type::REGEXP,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"localeCompare"),
-                    1,
-                    1,
-                    js_type::NUMBER,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"normalize"),
-                    0,
-                    1,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"valueOf"),
-                    0,
-                    0,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"toString"),
-                    0,
-                    0,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"isWellFormed"),
-                    0,
-                    0,
-                    js_type::BOOLEAN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-            ];
-            *a.add(1) = BuiltinType {
-                type_: js_type::STRING,
-                methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(&raw const t_5)),
-                properties: vector::from_initializer_list(initializer_list::<string_view>::of({
-                    t_2 = [string_view::of(c"length"), string_view::of(c"0"), string_view::of(c"constructor")];
-                    &raw const t_2
-                })),
-                writable: vector::new(),
-            };
-            let mut t_7: [BuiltinFunction; 5] = [
-                f(
-                    string_view::of(c"toString"),
-                    0,
-                    1,
-                    js_type::STRING,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"toFixed"),
-                    0,
-                    1,
-                    js_type::STRING,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"toPrecision"),
-                    0,
-                    1,
-                    js_type::STRING,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"toExponential"),
-                    0,
-                    1,
-                    js_type::STRING,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"valueOf"),
-                    0,
-                    0,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-            ];
-            *a.add(2) = BuiltinType {
-                type_: js_type::NUMBER,
-                methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(&raw const t_7)),
-                properties: vector::new(),
-                writable: vector::new(),
-            };
-            let mut t_8: [BuiltinFunction; 2] = [
-                f(
-                    string_view::of(c"toString"),
-                    0,
-                    1,
-                    js_type::STRING,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"valueOf"),
-                    0,
-                    0,
-                    js_type::BIGINT,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-            ];
-            *a.add(3) = BuiltinType {
-                type_: js_type::BIGINT,
-                methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(&raw const t_8)),
-                properties: vector::new(),
-                writable: vector::new(),
-            };
-            let mut t_9: [BuiltinFunction; 5] = [
-                f(
-                    string_view::of(c"hasOwnProperty"),
-                    1,
-                    1,
-                    js_type::BOOLEAN,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"toString"),
-                    0,
-                    0,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"valueOf"),
-                    0,
-                    0,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"isPrototypeOf"),
-                    1,
-                    1,
-                    js_type::BOOLEAN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"propertyIsEnumerable"),
-                    1,
-                    1,
-                    js_type::BOOLEAN,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-            ];
-            *a.add(4) = BuiltinType {
-                type_: js_type::OBJECT,
-                methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(&raw const t_9)),
-                properties: vector::from_initializer_list(initializer_list::<string_view>::of({
-                    t_4 = [
-                        string_view::of(c"a"),
-                        string_view::of(c"b"),
-                        string_view::of(c"c"),
-                        string_view::of(c"x"),
-                        string_view::of(c"y"),
-                        string_view::of(c"length"),
-                        string_view::of(c"constructor"),
-                        string_view::of(c"__proto__"),
-                        string_view::of(c"valueOf"),
+                    *a.m() = BuiltinType {
+                        type_: js_type::ARRAY,
+                        methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(t.p().raw())),
+                        properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_2 = [
+                                string_view::of(c"length"),
+                                string_view::of(c"0"),
+                                string_view::of(c"1"),
+                                string_view::of(c"constructor"),
+                            ];
+                            t_2.p().raw()
+                        })),
+                        writable: vector::new(),
+                    };
+                    t_3 = [
+                        f(
+                            string_view::of(c"charAt"),
+                            1,
+                            1,
+                            js_type::STRING,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"charCodeAt"),
+                            1,
+                            1,
+                            js_type::NUMBER,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"codePointAt"),
+                            1,
+                            1,
+                            js_type::NUMBER,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"concat"),
+                            1,
+                            2,
+                            js_type::STRING,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"indexOf"),
+                            1,
+                            2,
+                            js_type::NUMBER,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"includes"),
+                            1,
+                            1,
+                            js_type::BOOLEAN,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"startsWith"),
+                            1,
+                            1,
+                            js_type::BOOLEAN,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"endsWith"),
+                            1,
+                            1,
+                            js_type::BOOLEAN,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"slice"),
+                            1,
+                            2,
+                            js_type::STRING,
+                            js_type::NUMBER,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"substring"),
+                            1,
+                            2,
+                            js_type::STRING,
+                            js_type::NUMBER,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"substr"),
+                            1,
+                            2,
+                            js_type::STRING,
+                            js_type::NUMBER,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"split"),
+                            0,
+                            2,
+                            js_type::ARRAY,
+                            js_type::STRING,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"replace"),
+                            2,
+                            2,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"replaceAll"),
+                            2,
+                            2,
+                            js_type::STRING,
+                            js_type::STRING,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"repeat"),
+                            1,
+                            1,
+                            js_type::STRING,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"padStart"),
+                            1,
+                            2,
+                            js_type::STRING,
+                            js_type::NUMBER,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"padEnd"),
+                            1,
+                            2,
+                            js_type::STRING,
+                            js_type::NUMBER,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"trim"),
+                            0,
+                            0,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"toUpperCase"),
+                            0,
+                            0,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"toLowerCase"),
+                            0,
+                            0,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"at"),
+                            1,
+                            1,
+                            js_type::STRING,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"match"),
+                            1,
+                            1,
+                            js_type::UNKNOWN,
+                            js_type::REGEXP,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"matchAll"),
+                            1,
+                            1,
+                            js_type::OBJECT,
+                            js_type::REGEXP,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"search"),
+                            1,
+                            1,
+                            js_type::NUMBER,
+                            js_type::REGEXP,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"localeCompare"),
+                            1,
+                            1,
+                            js_type::NUMBER,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"normalize"),
+                            0,
+                            1,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"valueOf"),
+                            0,
+                            0,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"toString"),
+                            0,
+                            0,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"isWellFormed"),
+                            0,
+                            0,
+                            js_type::BOOLEAN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                    ];
+                    *a.add(1).m() = BuiltinType {
+                        type_: js_type::STRING,
+                        methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(t_3.p().raw())),
+                        properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_4 = [string_view::of(c"length"), string_view::of(c"0"), string_view::of(c"constructor")];
+                            t_4.p().raw()
+                        })),
+                        writable: vector::new(),
+                    };
+                    t_5 = [
+                        f(
+                            string_view::of(c"toString"),
+                            0,
+                            1,
+                            js_type::STRING,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"toFixed"),
+                            0,
+                            1,
+                            js_type::STRING,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"toPrecision"),
+                            0,
+                            1,
+                            js_type::STRING,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"toExponential"),
+                            0,
+                            1,
+                            js_type::STRING,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"valueOf"),
+                            0,
+                            0,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                    ];
+                    *a.add(2).m() = BuiltinType {
+                        type_: js_type::NUMBER,
+                        methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(t_5.p().raw())),
+                        properties: vector::new(),
+                        writable: vector::new(),
+                    };
+                    t_6 = [
+                        f(
+                            string_view::of(c"toString"),
+                            0,
+                            1,
+                            js_type::STRING,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"valueOf"),
+                            0,
+                            0,
+                            js_type::BIGINT,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                    ];
+                    *a.add(3).m() = BuiltinType {
+                        type_: js_type::BIGINT,
+                        methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(t_6.p().raw())),
+                        properties: vector::new(),
+                        writable: vector::new(),
+                    };
+                    t_7 = [
+                        f(
+                            string_view::of(c"hasOwnProperty"),
+                            1,
+                            1,
+                            js_type::BOOLEAN,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"toString"),
+                            0,
+                            0,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"valueOf"),
+                            0,
+                            0,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"isPrototypeOf"),
+                            1,
+                            1,
+                            js_type::BOOLEAN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"propertyIsEnumerable"),
+                            1,
+                            1,
+                            js_type::BOOLEAN,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                    ];
+                    *a.add(4).m() = BuiltinType {
+                        type_: js_type::OBJECT,
+                        methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(t_7.p().raw())),
+                        properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_8 = [
+                                string_view::of(c"a"),
+                                string_view::of(c"b"),
+                                string_view::of(c"c"),
+                                string_view::of(c"x"),
+                                string_view::of(c"y"),
+                                string_view::of(c"length"),
+                                string_view::of(c"constructor"),
+                                string_view::of(c"__proto__"),
+                                string_view::of(c"valueOf"),
+                                string_view::of(c"toString"),
+                                string_view::of(c"0"),
+                                string_view::of(c"1"),
+                                string_view::of(c"name"),
+                            ];
+                            t_8.p().raw()
+                        })),
+                        writable: vector::new(),
+                    };
+                    t_9 = [
+                        f(
+                            string_view::of(c"call"),
+                            0,
+                            3,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"apply"),
+                            0,
+                            2,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::ARRAY,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"bind"),
+                            0,
+                            2,
+                            js_type::FUNCTION,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"toString"),
+                            0,
+                            0,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                    ];
+                    *a.add(5).m() = BuiltinType {
+                        type_: js_type::FUNCTION,
+                        methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(t_9.p().raw())),
+                        properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_10 =
+                                [string_view::of(c"length"), string_view::of(c"name"), string_view::of(c"prototype")];
+                            t_10.p().raw()
+                        })),
+                        writable: vector::new(),
+                    };
+                    t_11 = [f(
                         string_view::of(c"toString"),
-                        string_view::of(c"0"),
-                        string_view::of(c"1"),
-                        string_view::of(c"name"),
+                        0,
+                        0,
+                        js_type::STRING,
+                        js_type::UNKNOWN,
+                        js_type::UNKNOWN,
+                        js_type::UNKNOWN,
+                    )];
+                    *a.add(6).m() = BuiltinType {
+                        type_: js_type::CLASS,
+                        methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(t_11.p().raw())),
+                        properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_12 =
+                                [string_view::of(c"prototype"), string_view::of(c"name"), string_view::of(c"length")];
+                            t_12.p().raw()
+                        })),
+                        writable: vector::new(),
+                    };
+                    t_13 = [
+                        f(
+                            string_view::of(c"test"),
+                            1,
+                            1,
+                            js_type::BOOLEAN,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"exec"),
+                            1,
+                            1,
+                            js_type::UNKNOWN,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"toString"),
+                            0,
+                            0,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
                     ];
-                    &raw const t_4
-                })),
-                writable: vector::new(),
-            };
-            let mut t_11: [BuiltinFunction; 4] = [
-                f(
-                    string_view::of(c"call"),
-                    0,
-                    3,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"apply"),
-                    0,
-                    2,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::ARRAY,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"bind"),
-                    0,
-                    2,
-                    js_type::FUNCTION,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"toString"),
-                    0,
-                    0,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-            ];
-            *a.add(5) = BuiltinType {
-                type_: js_type::FUNCTION,
-                methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(&raw const t_11)),
-                properties: vector::from_initializer_list(initializer_list::<string_view>::of({
-                    t_6 = [string_view::of(c"length"), string_view::of(c"name"), string_view::of(c"prototype")];
-                    &raw const t_6
-                })),
-                writable: vector::new(),
-            };
-            let mut t_13: [BuiltinFunction; 1] = [f(
-                string_view::of(c"toString"),
-                0,
-                0,
-                js_type::STRING,
-                js_type::UNKNOWN,
-                js_type::UNKNOWN,
-                js_type::UNKNOWN,
-            )];
-            *a.add(6) = BuiltinType {
-                type_: js_type::CLASS,
-                methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(&raw const t_13)),
-                properties: vector::from_initializer_list(initializer_list::<string_view>::of({
-                    t_10 = [string_view::of(c"prototype"), string_view::of(c"name"), string_view::of(c"length")];
-                    &raw const t_10
-                })),
-                writable: vector::new(),
-            };
-            let mut t_15: [BuiltinFunction; 3] = [
-                f(
-                    string_view::of(c"test"),
-                    1,
-                    1,
-                    js_type::BOOLEAN,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"exec"),
-                    1,
-                    1,
-                    js_type::UNKNOWN,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"toString"),
-                    0,
-                    0,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-            ];
-            *a.add(7) = BuiltinType {
-                type_: js_type::REGEXP,
-                methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(&raw const t_15)),
-                properties: vector::from_initializer_list(initializer_list::<string_view>::of({
-                    t_12 = [
-                        string_view::of(c"lastIndex"),
-                        string_view::of(c"source"),
-                        string_view::of(c"flags"),
-                        string_view::of(c"global"),
-                        string_view::of(c"sticky"),
+                    *a.add(7).m() = BuiltinType {
+                        type_: js_type::REGEXP,
+                        methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(t_13.p().raw())),
+                        properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_14 = [
+                                string_view::of(c"lastIndex"),
+                                string_view::of(c"source"),
+                                string_view::of(c"flags"),
+                                string_view::of(c"global"),
+                                string_view::of(c"sticky"),
+                            ];
+                            t_14.p().raw()
+                        })),
+                        writable: vector::new(),
+                    };
+                    t_15 = [
+                        f(
+                            string_view::of(c"get"),
+                            1,
+                            1,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"set"),
+                            2,
+                            2,
+                            js_type::MAP,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"has"),
+                            1,
+                            1,
+                            js_type::BOOLEAN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"delete"),
+                            1,
+                            1,
+                            js_type::BOOLEAN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"clear"),
+                            0,
+                            0,
+                            js_type::NULLISH,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"keys"),
+                            0,
+                            0,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"values"),
+                            0,
+                            0,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"entries"),
+                            0,
+                            0,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"forEach"),
+                            1,
+                            2,
+                            js_type::NULLISH,
+                            js_type::FUNCTION,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                        ),
                     ];
-                    &raw const t_12
-                })),
-                writable: vector::new(),
-            };
-            let mut t_17: [BuiltinFunction; 9] = [
-                f(
-                    string_view::of(c"get"),
-                    1,
-                    1,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(string_view::of(c"set"), 2, 2, js_type::MAP, js_type::UNKNOWN, js_type::UNKNOWN, js_type::UNKNOWN),
-                f(
-                    string_view::of(c"has"),
-                    1,
-                    1,
-                    js_type::BOOLEAN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"delete"),
-                    1,
-                    1,
-                    js_type::BOOLEAN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"clear"),
-                    0,
-                    0,
-                    js_type::NULLISH,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"keys"),
-                    0,
-                    0,
-                    js_type::OBJECT,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"values"),
-                    0,
-                    0,
-                    js_type::OBJECT,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"entries"),
-                    0,
-                    0,
-                    js_type::OBJECT,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"forEach"),
-                    1,
-                    2,
-                    js_type::NULLISH,
-                    js_type::FUNCTION,
-                    js_type::OBJECT,
-                    js_type::UNKNOWN,
-                ),
-            ];
-            *a.add(8) = BuiltinType {
-                type_: js_type::MAP,
-                methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(&raw const t_17)),
-                properties: vector::from_initializer_list(initializer_list::<string_view>::of({
-                    t_14 = [string_view::of(c"size")];
-                    &raw const t_14
-                })),
-                writable: vector::new(),
-            };
-            let mut t_19: [BuiltinFunction; 8] = [
-                f(string_view::of(c"add"), 1, 1, js_type::SET, js_type::UNKNOWN, js_type::UNKNOWN, js_type::UNKNOWN),
-                f(
-                    string_view::of(c"has"),
-                    1,
-                    1,
-                    js_type::BOOLEAN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"delete"),
-                    1,
-                    1,
-                    js_type::BOOLEAN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"clear"),
-                    0,
-                    0,
-                    js_type::NULLISH,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"values"),
-                    0,
-                    0,
-                    js_type::OBJECT,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"forEach"),
-                    1,
-                    2,
-                    js_type::NULLISH,
-                    js_type::FUNCTION,
-                    js_type::OBJECT,
-                    js_type::UNKNOWN,
-                ),
-                f(string_view::of(c"union"), 1, 1, js_type::SET, js_type::SET, js_type::UNKNOWN, js_type::UNKNOWN),
-                f(
-                    string_view::of(c"intersection"),
-                    1,
-                    1,
-                    js_type::SET,
-                    js_type::SET,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-            ];
-            *a.add(9) = BuiltinType {
-                type_: js_type::SET,
-                methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(&raw const t_19)),
-                properties: vector::from_initializer_list(initializer_list::<string_view>::of({
-                    t_16 = [string_view::of(c"size")];
-                    &raw const t_16
-                })),
-                writable: vector::new(),
-            };
-            let mut t_21: [BuiltinFunction; 3] = [
-                f(
-                    string_view::of(c"then"),
-                    1,
-                    2,
-                    js_type::PROMISE,
-                    js_type::FUNCTION,
-                    js_type::FUNCTION,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"catch"),
-                    1,
-                    1,
-                    js_type::PROMISE,
-                    js_type::FUNCTION,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"finally"),
-                    1,
-                    1,
-                    js_type::PROMISE,
-                    js_type::FUNCTION,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-            ];
-            *a.add(10) = BuiltinType {
-                type_: js_type::PROMISE,
-                methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(&raw const t_21)),
-                properties: vector::new(),
-                writable: vector::new(),
-            };
-            let mut t_22: [BuiltinFunction; 11] = [
-                f(
-                    string_view::of(c"fill"),
-                    1,
-                    3,
-                    js_type::TYPED_ARRAY,
-                    js_type::NUMBER,
-                    js_type::NUMBER,
-                    js_type::NUMBER,
-                ),
-                f(string_view::of(c"set"), 1, 2, js_type::NULLISH, js_type::ARRAY, js_type::NUMBER, js_type::UNKNOWN),
-                f(
-                    string_view::of(c"subarray"),
-                    0,
-                    2,
-                    js_type::TYPED_ARRAY,
-                    js_type::NUMBER,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"slice"),
-                    0,
-                    2,
-                    js_type::TYPED_ARRAY,
-                    js_type::NUMBER,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"map"),
-                    1,
-                    2,
-                    js_type::TYPED_ARRAY,
-                    js_type::FUNCTION,
-                    js_type::OBJECT,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"sort"),
-                    0,
-                    1,
-                    js_type::TYPED_ARRAY,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"indexOf"),
-                    1,
-                    1,
-                    js_type::NUMBER,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"join"),
-                    0,
-                    1,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"reverse"),
-                    0,
-                    0,
-                    js_type::TYPED_ARRAY,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(string_view::of(c"at"), 1, 1, js_type::NUMBER, js_type::NUMBER, js_type::UNKNOWN, js_type::UNKNOWN),
-                f(
-                    string_view::of(c"copyWithin"),
-                    2,
-                    3,
-                    js_type::TYPED_ARRAY,
-                    js_type::NUMBER,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                ),
-            ];
-            *a.add(11) = BuiltinType {
-                type_: js_type::TYPED_ARRAY,
-                methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(&raw const t_22)),
-                properties: vector::from_initializer_list(initializer_list::<string_view>::of({
-                    t_18 = [
-                        string_view::of(c"length"),
-                        string_view::of(c"byteLength"),
-                        string_view::of(c"byteOffset"),
-                        string_view::of(c"buffer"),
-                        string_view::of(c"0"),
-                        string_view::of(c"1"),
+                    *a.add(8).m() = BuiltinType {
+                        type_: js_type::MAP,
+                        methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(t_15.p().raw())),
+                        properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_16 = [string_view::of(c"size")];
+                            t_16.p().raw()
+                        })),
+                        writable: vector::new(),
+                    };
+                    t_17 = [
+                        f(
+                            string_view::of(c"add"),
+                            1,
+                            1,
+                            js_type::SET,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"has"),
+                            1,
+                            1,
+                            js_type::BOOLEAN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"delete"),
+                            1,
+                            1,
+                            js_type::BOOLEAN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"clear"),
+                            0,
+                            0,
+                            js_type::NULLISH,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"values"),
+                            0,
+                            0,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"forEach"),
+                            1,
+                            2,
+                            js_type::NULLISH,
+                            js_type::FUNCTION,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"union"),
+                            1,
+                            1,
+                            js_type::SET,
+                            js_type::SET,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"intersection"),
+                            1,
+                            1,
+                            js_type::SET,
+                            js_type::SET,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
                     ];
-                    &raw const t_18
-                })),
-                writable: vector::new(),
-            };
-            let mut t_24: [BuiltinFunction; 2] = [
-                f(
-                    string_view::of(c"slice"),
-                    0,
-                    2,
-                    js_type::ARRAY_BUFFER,
-                    js_type::NUMBER,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"transfer"),
-                    0,
-                    1,
-                    js_type::ARRAY_BUFFER,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-            ];
-            *a.add(12) = BuiltinType {
-                type_: js_type::ARRAY_BUFFER,
-                methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(&raw const t_24)),
-                properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                    *a.add(9).m() = BuiltinType {
+                        type_: js_type::SET,
+                        methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(t_17.p().raw())),
+                        properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_18 = [string_view::of(c"size")];
+                            t_18.p().raw()
+                        })),
+                        writable: vector::new(),
+                    };
+                    t_19 = [
+                        f(
+                            string_view::of(c"then"),
+                            1,
+                            2,
+                            js_type::PROMISE,
+                            js_type::FUNCTION,
+                            js_type::FUNCTION,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"catch"),
+                            1,
+                            1,
+                            js_type::PROMISE,
+                            js_type::FUNCTION,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"finally"),
+                            1,
+                            1,
+                            js_type::PROMISE,
+                            js_type::FUNCTION,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                    ];
+                    *a.add(10).m() = BuiltinType {
+                        type_: js_type::PROMISE,
+                        methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(t_19.p().raw())),
+                        properties: vector::new(),
+                        writable: vector::new(),
+                    };
                     t_20 = [
-                        string_view::of(c"byteLength"),
-                        string_view::of(c"maxByteLength"),
-                        string_view::of(c"resizable"),
-                        string_view::of(c"detached"),
-                        string_view::of(c"growable"),
+                        f(
+                            string_view::of(c"fill"),
+                            1,
+                            3,
+                            js_type::TYPED_ARRAY,
+                            js_type::NUMBER,
+                            js_type::NUMBER,
+                            js_type::NUMBER,
+                        ),
+                        f(
+                            string_view::of(c"set"),
+                            1,
+                            2,
+                            js_type::NULLISH,
+                            js_type::ARRAY,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"subarray"),
+                            0,
+                            2,
+                            js_type::TYPED_ARRAY,
+                            js_type::NUMBER,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"slice"),
+                            0,
+                            2,
+                            js_type::TYPED_ARRAY,
+                            js_type::NUMBER,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"map"),
+                            1,
+                            2,
+                            js_type::TYPED_ARRAY,
+                            js_type::FUNCTION,
+                            js_type::OBJECT,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"sort"),
+                            0,
+                            1,
+                            js_type::TYPED_ARRAY,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"indexOf"),
+                            1,
+                            1,
+                            js_type::NUMBER,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"join"),
+                            0,
+                            1,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"reverse"),
+                            0,
+                            0,
+                            js_type::TYPED_ARRAY,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"at"),
+                            1,
+                            1,
+                            js_type::NUMBER,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"copyWithin"),
+                            2,
+                            3,
+                            js_type::TYPED_ARRAY,
+                            js_type::NUMBER,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                        ),
                     ];
-                    &raw const t_20
-                })),
-                writable: vector::new(),
-            };
-            let mut t_26: [BuiltinFunction; 5] = [
-                f(
-                    string_view::of(c"getTime"),
-                    0,
-                    0,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"getFullYear"),
-                    0,
-                    0,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"toISOString"),
-                    0,
-                    0,
-                    js_type::STRING,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"setTime"),
-                    1,
-                    1,
-                    js_type::NUMBER,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-                f(
-                    string_view::of(c"valueOf"),
-                    0,
-                    0,
-                    js_type::NUMBER,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                    js_type::UNKNOWN,
-                ),
-            ];
-            *a.add(13) = BuiltinType {
-                type_: js_type::DATE,
-                methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(&raw const t_26)),
-                properties: vector::new(),
-                writable: vector::new(),
-            };
-            let mut t_27: [BuiltinFunction; 1] = [f(
-                string_view::of(c"toString"),
-                0,
-                0,
-                js_type::STRING,
-                js_type::UNKNOWN,
-                js_type::UNKNOWN,
-                js_type::UNKNOWN,
-            )];
-            *a.add(14) = BuiltinType {
-                type_: js_type::ERROR,
-                methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(&raw const t_27)),
-                properties: vector::from_initializer_list(initializer_list::<string_view>::of({
-                    t_23 = [string_view::of(c"message"), string_view::of(c"name"), string_view::of(c"stack")];
-                    &raw const t_23
-                })),
-                writable: vector::new(),
-            };
-            let t_29: [BuiltinFunction; 1] = [f(
-                string_view::of(c"toString"),
-                0,
-                0,
-                js_type::STRING,
-                js_type::UNKNOWN,
-                js_type::UNKNOWN,
-                js_type::UNKNOWN,
-            )];
-            *a.add(15) = BuiltinType {
-                type_: js_type::SYMBOL,
-                methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(&raw const t_29)),
-                properties: vector::from_initializer_list(initializer_list::<string_view>::of({
-                    t_25 = [string_view::of(c"description")];
-                    &raw const t_25
-                })),
-                writable: vector::new(),
-            };
-            vector::assign_initializer_list_initializer_list_2(
-                &raw mut (*this).types,
-                initializer_list::<BuiltinType>::of(t_28.live()),
-            );
+                    *a.add(11).m() = BuiltinType {
+                        type_: js_type::TYPED_ARRAY,
+                        methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(t_20.p().raw())),
+                        properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_21 = [
+                                string_view::of(c"length"),
+                                string_view::of(c"byteLength"),
+                                string_view::of(c"byteOffset"),
+                                string_view::of(c"buffer"),
+                                string_view::of(c"0"),
+                                string_view::of(c"1"),
+                            ];
+                            t_21.p().raw()
+                        })),
+                        writable: vector::new(),
+                    };
+                    t_22 = [
+                        f(
+                            string_view::of(c"slice"),
+                            0,
+                            2,
+                            js_type::ARRAY_BUFFER,
+                            js_type::NUMBER,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"transfer"),
+                            0,
+                            1,
+                            js_type::ARRAY_BUFFER,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                    ];
+                    *a.add(12).m() = BuiltinType {
+                        type_: js_type::ARRAY_BUFFER,
+                        methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(t_22.p().raw())),
+                        properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_23 = [
+                                string_view::of(c"byteLength"),
+                                string_view::of(c"maxByteLength"),
+                                string_view::of(c"resizable"),
+                                string_view::of(c"detached"),
+                                string_view::of(c"growable"),
+                            ];
+                            t_23.p().raw()
+                        })),
+                        writable: vector::new(),
+                    };
+                    t_24 = [
+                        f(
+                            string_view::of(c"getTime"),
+                            0,
+                            0,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"getFullYear"),
+                            0,
+                            0,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"toISOString"),
+                            0,
+                            0,
+                            js_type::STRING,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"setTime"),
+                            1,
+                            1,
+                            js_type::NUMBER,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                        f(
+                            string_view::of(c"valueOf"),
+                            0,
+                            0,
+                            js_type::NUMBER,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                            js_type::UNKNOWN,
+                        ),
+                    ];
+                    *a.add(13).m() = BuiltinType {
+                        type_: js_type::DATE,
+                        methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(t_24.p().raw())),
+                        properties: vector::new(),
+                        writable: vector::new(),
+                    };
+                    t_25 = [f(
+                        string_view::of(c"toString"),
+                        0,
+                        0,
+                        js_type::STRING,
+                        js_type::UNKNOWN,
+                        js_type::UNKNOWN,
+                        js_type::UNKNOWN,
+                    )];
+                    *a.add(14).m() = BuiltinType {
+                        type_: js_type::ERROR,
+                        methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(t_25.p().raw())),
+                        properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_26 = [string_view::of(c"message"), string_view::of(c"name"), string_view::of(c"stack")];
+                            t_26.p().raw()
+                        })),
+                        writable: vector::new(),
+                    };
+                    t_27 = [f(
+                        string_view::of(c"toString"),
+                        0,
+                        0,
+                        js_type::STRING,
+                        js_type::UNKNOWN,
+                        js_type::UNKNOWN,
+                        js_type::UNKNOWN,
+                    )];
+                    *a.add(15).m() = BuiltinType {
+                        type_: js_type::SYMBOL,
+                        methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of(t_27.p().raw())),
+                        properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_28 = [string_view::of(c"description")];
+                            t_28.p().raw()
+                        })),
+                        writable: vector::new(),
+                    };
+                    t_29.live()
+                })
+                .raw(),
+            ));
         }
         // A store to a getter of a prototype does nothing (or throws in strict
         // code). These properties are data properties that a store changes.
-        for type_ in
-            rt::each(vector::begin_mut(&raw mut (*this).types).__i, vector::end_mut(&raw mut (*this).types).__i)
-        {
-            match (*type_).type_ {
+        for type_ in rt::each(self.types.begin_mut().__i, self.types.end_mut().__i) {
+            match type_.type_ {
                 js_type::ARRAY => {
-                    vector::assign_initializer_list(
-                        &raw mut (*type_).writable,
-                        initializer_list::of(&[
-                            string_view::of(c"length"),
-                            string_view::of(c"0"),
-                            string_view::of(c"1"),
-                        ]),
-                    );
+                    type_.writable.assign_initializer_list(initializer_list::of(&[
+                        string_view::of(c"length"),
+                        string_view::of(c"0"),
+                        string_view::of(c"1"),
+                    ]));
                 }
                 js_type::REGEXP => {
-                    vector::assign_initializer_list(
-                        &raw mut (*type_).writable,
-                        initializer_list::of(&[string_view::of(c"lastIndex")]),
-                    );
+                    type_.writable.assign_initializer_list(initializer_list::of(&[string_view::of(c"lastIndex")]));
                 }
                 js_type::TYPED_ARRAY => {
-                    vector::assign_initializer_list(
-                        &raw mut (*type_).writable,
-                        initializer_list::of(&[string_view::of(c"0"), string_view::of(c"1")]),
-                    );
+                    type_
+                        .writable
+                        .assign_initializer_list(initializer_list::of(&[string_view::of(c"0"), string_view::of(c"1")]));
                 }
                 js_type::FUNCTION => {
-                    vector::assign_initializer_list(
-                        &raw mut (*type_).writable,
-                        initializer_list::of(&[string_view::of(c"prototype")]),
-                    );
+                    type_.writable.assign_initializer_list(initializer_list::of(&[string_view::of(c"prototype")]));
                 }
                 js_type::ERROR => {
-                    vector::assign_initializer_list(
-                        &raw mut (*type_).writable,
-                        initializer_list::of(&[string_view::of(c"message"), string_view::of(c"name")]),
-                    );
+                    type_.writable.assign_initializer_list(initializer_list::of(&[
+                        string_view::of(c"message"),
+                        string_view::of(c"name"),
+                    ]));
                 }
                 _ => {}
             }
@@ -1904,1767 +2019,1752 @@ impl Environment {
             let mut t_26 = rt::room!([BuiltinFunction; 1]);
             let mut t_27 = rt::room!([string_view; 1]);
             rt::temp!(t_28, [BuiltinGlobal; 50]);
-            let a = t_28.p() as *mut BuiltinGlobal;
-            *a = BuiltinGlobal {
-                name: string_view::of(c"Object"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::OBJECT,
-                min_args: 0,
-                max_args: 1,
-                static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
-                    t = [
-                        f(
-                            string_view::of(c"keys"),
-                            1,
-                            1,
-                            js_type::ARRAY,
-                            js_type::OBJECT,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"values"),
-                            1,
-                            1,
-                            js_type::ARRAY,
-                            js_type::OBJECT,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"entries"),
-                            1,
-                            1,
-                            js_type::ARRAY,
-                            js_type::OBJECT,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"assign"),
-                            1,
-                            3,
-                            js_type::OBJECT,
-                            js_type::OBJECT,
-                            js_type::OBJECT,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"freeze"),
-                            1,
-                            1,
-                            js_type::OBJECT,
-                            js_type::OBJECT,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"seal"),
-                            1,
-                            1,
-                            js_type::OBJECT,
-                            js_type::OBJECT,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"preventExtensions"),
-                            1,
-                            1,
-                            js_type::OBJECT,
-                            js_type::OBJECT,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"isFrozen"),
-                            1,
-                            1,
-                            js_type::BOOLEAN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"create"),
-                            1,
-                            2,
-                            js_type::OBJECT,
-                            js_type::OBJECT,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"getPrototypeOf"),
-                            1,
-                            1,
-                            js_type::OBJECT,
-                            js_type::OBJECT,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"setPrototypeOf"),
-                            2,
-                            2,
-                            js_type::OBJECT,
-                            js_type::OBJECT,
-                            js_type::OBJECT,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"defineProperty"),
-                            3,
-                            3,
-                            js_type::OBJECT,
-                            js_type::OBJECT,
-                            js_type::STRING,
-                            js_type::OBJECT,
-                        ),
-                        f(
-                            string_view::of(c"getOwnPropertyNames"),
-                            1,
-                            1,
-                            js_type::ARRAY,
-                            js_type::OBJECT,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"getOwnPropertyDescriptor"),
-                            2,
-                            2,
-                            js_type::OBJECT,
-                            js_type::OBJECT,
-                            js_type::STRING,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"fromEntries"),
-                            1,
-                            1,
-                            js_type::OBJECT,
-                            js_type::ARRAY,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"groupBy"),
-                            2,
-                            2,
-                            js_type::OBJECT,
-                            js_type::ARRAY,
-                            js_type::FUNCTION,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"is"),
-                            2,
-                            2,
-                            js_type::BOOLEAN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"hasOwn"),
-                            2,
-                            2,
-                            js_type::BOOLEAN,
-                            js_type::OBJECT,
-                            js_type::STRING,
-                            js_type::UNKNOWN,
-                        ),
-                    ];
-                    &raw const t
-                })),
-                static_properties: vector::from_initializer_list(initializer_list::<string_view>::of({
-                    t_2 = [string_view::of(c"prototype")];
-                    &raw const t_2
-                })),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(1) = BuiltinGlobal {
-                name: string_view::of(c"Array"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::ARRAY,
-                min_args: 0,
-                max_args: 3,
-                static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
-                    t_3 = [
-                        f(
-                            string_view::of(c"from"),
-                            1,
-                            2,
-                            js_type::ARRAY,
-                            js_type::UNKNOWN,
-                            js_type::FUNCTION,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"of"),
-                            0,
-                            3,
-                            js_type::ARRAY,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"isArray"),
-                            1,
-                            1,
-                            js_type::BOOLEAN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                    ];
-                    &raw const t_3
-                })),
-                static_properties: vector::from_initializer_list(initializer_list::<string_view>::of({
-                    t_4 = [string_view::of(c"prototype")];
-                    &raw const t_4
-                })),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(2) = BuiltinGlobal {
-                name: string_view::of(c"Function"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::FUNCTION,
-                min_args: 0,
-                max_args: 2,
-                static_methods: vector::new(),
-                static_properties: vector::from_initializer_list(initializer_list::<string_view>::of({
-                    t_5 = [string_view::of(c"prototype")];
-                    &raw const t_5
-                })),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(3) = BuiltinGlobal {
-                name: string_view::of(c"String"),
-                type_: js_type::CLASS,
-                constructible: false,
-                instance_type: js_type::STRING,
-                min_args: 0,
-                max_args: 1,
-                static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
-                    t_6 = [
-                        f(
-                            string_view::of(c"fromCharCode"),
-                            0,
-                            3,
-                            js_type::STRING,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                        ),
-                        f(
-                            string_view::of(c"fromCodePoint"),
-                            0,
-                            2,
-                            js_type::STRING,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"raw"),
-                            1,
-                            1,
-                            js_type::STRING,
-                            js_type::OBJECT,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                    ];
-                    &raw const t_6
-                })),
-                static_properties: vector::from_initializer_list(initializer_list::<string_view>::of({
-                    t_7 = [string_view::of(c"prototype")];
-                    &raw const t_7
-                })),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(4) = BuiltinGlobal {
-                name: string_view::of(c"Number"),
-                type_: js_type::CLASS,
-                constructible: false,
-                instance_type: js_type::NUMBER,
-                min_args: 0,
-                max_args: 1,
-                static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
-                    t_8 = [
-                        f(
-                            string_view::of(c"isInteger"),
-                            1,
-                            1,
-                            js_type::BOOLEAN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"isSafeInteger"),
-                            1,
-                            1,
-                            js_type::BOOLEAN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"isNaN"),
-                            1,
-                            1,
-                            js_type::BOOLEAN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"isFinite"),
-                            1,
-                            1,
-                            js_type::BOOLEAN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"parseFloat"),
-                            1,
-                            1,
-                            js_type::NUMBER,
-                            js_type::STRING,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"parseInt"),
-                            1,
-                            2,
-                            js_type::NUMBER,
-                            js_type::STRING,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                        ),
-                    ];
-                    &raw const t_8
-                })),
-                static_properties: vector::from_initializer_list(initializer_list::<string_view>::of({
-                    t_9 = [
-                        string_view::of(c"MAX_SAFE_INTEGER"),
-                        string_view::of(c"MIN_SAFE_INTEGER"),
-                        string_view::of(c"MAX_VALUE"),
-                        string_view::of(c"MIN_VALUE"),
-                        string_view::of(c"EPSILON"),
-                        string_view::of(c"NaN"),
-                        string_view::of(c"POSITIVE_INFINITY"),
-                        string_view::of(c"NEGATIVE_INFINITY"),
-                    ];
-                    &raw const t_9
-                })),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(5) = BuiltinGlobal {
-                name: string_view::of(c"Boolean"),
-                type_: js_type::CLASS,
-                constructible: false,
-                instance_type: js_type::BOOLEAN,
-                min_args: 0,
-                max_args: 1,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(6) = BuiltinGlobal {
-                name: string_view::of(c"Symbol"),
-                type_: js_type::FUNCTION,
-                constructible: false,
-                instance_type: js_type::SYMBOL,
-                min_args: 0,
-                max_args: 1,
-                static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
-                    t_10 = [f(
-                        string_view::of(c"for"),
-                        1,
-                        1,
-                        js_type::SYMBOL,
-                        js_type::STRING,
-                        js_type::UNKNOWN,
-                        js_type::UNKNOWN,
-                    )];
-                    &raw const t_10
-                })),
-                static_properties: vector::from_initializer_list(initializer_list::<string_view>::of({
-                    t_11 = [
-                        string_view::of(c"iterator"),
-                        string_view::of(c"asyncIterator"),
-                        string_view::of(c"hasInstance"),
-                        string_view::of(c"toPrimitive"),
-                        string_view::of(c"toStringTag"),
-                        string_view::of(c"species"),
-                        string_view::of(c"isConcatSpreadable"),
-                        string_view::of(c"match"),
-                        string_view::of(c"replace"),
-                        string_view::of(c"split"),
-                        string_view::of(c"unscopables"),
-                        string_view::of(c"dispose"),
-                    ];
-                    &raw const t_11
-                })),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(7) = BuiltinGlobal {
-                name: string_view::of(c"BigInt"),
-                type_: js_type::FUNCTION,
-                constructible: false,
-                instance_type: js_type::BIGINT,
-                min_args: 1,
-                max_args: 1,
-                static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
-                    t_12 = [
-                        f(
-                            string_view::of(c"asIntN"),
-                            2,
-                            2,
-                            js_type::BIGINT,
-                            js_type::NUMBER,
-                            js_type::BIGINT,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"asUintN"),
-                            2,
-                            2,
-                            js_type::BIGINT,
-                            js_type::NUMBER,
-                            js_type::BIGINT,
-                            js_type::UNKNOWN,
-                        ),
-                    ];
-                    &raw const t_12
-                })),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(8) = BuiltinGlobal {
-                name: string_view::of(c"Math"),
-                type_: js_type::OBJECT,
-                constructible: false,
-                instance_type: js_type::OBJECT,
-                min_args: 0,
-                max_args: 0,
-                static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
-                    t_13 = [
-                        f(
-                            string_view::of(c"abs"),
-                            1,
-                            1,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"floor"),
-                            1,
-                            1,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"ceil"),
-                            1,
-                            1,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"round"),
-                            1,
-                            1,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"trunc"),
-                            1,
-                            1,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"sign"),
-                            1,
-                            1,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"sqrt"),
-                            1,
-                            1,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"cbrt"),
-                            1,
-                            1,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"pow"),
-                            2,
-                            2,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"max"),
-                            0,
-                            3,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                        ),
-                        f(
-                            string_view::of(c"min"),
-                            0,
-                            3,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                        ),
-                        f(
-                            string_view::of(c"random"),
-                            0,
-                            0,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"sin"),
-                            1,
-                            1,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"cos"),
-                            1,
-                            1,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"atan2"),
-                            2,
-                            2,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"log"),
-                            1,
-                            1,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"exp"),
-                            1,
-                            1,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"imul"),
-                            2,
-                            2,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"clz32"),
-                            1,
-                            1,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"fround"),
-                            1,
-                            1,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"hypot"),
-                            0,
-                            3,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                        ),
-                        f(
-                            string_view::of(c"f16round"),
-                            1,
-                            1,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                    ];
-                    &raw const t_13
-                })),
-                static_properties: vector::from_initializer_list(initializer_list::<string_view>::of({
-                    t_14 = [
-                        string_view::of(c"PI"),
-                        string_view::of(c"E"),
-                        string_view::of(c"LN2"),
-                        string_view::of(c"SQRT2"),
-                    ];
-                    &raw const t_14
-                })),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(9) = BuiltinGlobal {
-                name: string_view::of(c"JSON"),
-                type_: js_type::OBJECT,
-                constructible: false,
-                instance_type: js_type::OBJECT,
-                min_args: 0,
-                max_args: 0,
-                static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
-                    t_15 = [
-                        f(
-                            string_view::of(c"stringify"),
-                            1,
-                            3,
-                            js_type::STRING,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"parse"),
-                            1,
-                            2,
-                            js_type::UNKNOWN,
-                            js_type::STRING,
-                            js_type::FUNCTION,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"rawJSON"),
-                            1,
-                            1,
-                            js_type::OBJECT,
-                            js_type::STRING,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                    ];
-                    &raw const t_15
-                })),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(10) = BuiltinGlobal {
-                name: string_view::of(c"Reflect"),
-                type_: js_type::OBJECT,
-                constructible: false,
-                instance_type: js_type::OBJECT,
-                min_args: 0,
-                max_args: 0,
-                static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
-                    t_16 = [
-                        f(
-                            string_view::of(c"get"),
-                            2,
-                            3,
-                            js_type::UNKNOWN,
-                            js_type::OBJECT,
-                            js_type::STRING,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"set"),
-                            3,
-                            3,
-                            js_type::BOOLEAN,
-                            js_type::OBJECT,
-                            js_type::STRING,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"has"),
-                            2,
-                            2,
-                            js_type::BOOLEAN,
-                            js_type::OBJECT,
-                            js_type::STRING,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"ownKeys"),
-                            1,
-                            1,
-                            js_type::ARRAY,
-                            js_type::OBJECT,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"apply"),
-                            3,
-                            3,
-                            js_type::UNKNOWN,
-                            js_type::FUNCTION,
-                            js_type::UNKNOWN,
-                            js_type::ARRAY,
-                        ),
-                        f(
-                            string_view::of(c"construct"),
-                            2,
-                            3,
-                            js_type::OBJECT,
-                            js_type::CLASS,
-                            js_type::ARRAY,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"defineProperty"),
-                            3,
-                            3,
-                            js_type::BOOLEAN,
-                            js_type::OBJECT,
-                            js_type::STRING,
-                            js_type::OBJECT,
-                        ),
-                        f(
-                            string_view::of(c"deleteProperty"),
-                            2,
-                            2,
-                            js_type::BOOLEAN,
-                            js_type::OBJECT,
-                            js_type::STRING,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"getPrototypeOf"),
-                            1,
-                            1,
-                            js_type::OBJECT,
-                            js_type::OBJECT,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"setPrototypeOf"),
-                            2,
-                            2,
-                            js_type::BOOLEAN,
-                            js_type::OBJECT,
-                            js_type::OBJECT,
-                            js_type::UNKNOWN,
-                        ),
-                    ];
-                    &raw const t_16
-                })),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(11) = BuiltinGlobal {
-                name: string_view::of(c"Map"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::MAP,
-                min_args: 0,
-                max_args: 1,
-                static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
-                    t_17 = [f(
-                        string_view::of(c"groupBy"),
-                        2,
-                        2,
-                        js_type::MAP,
-                        js_type::ARRAY,
-                        js_type::FUNCTION,
-                        js_type::UNKNOWN,
-                    )];
-                    &raw const t_17
-                })),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(12) = BuiltinGlobal {
-                name: string_view::of(c"Set"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::SET,
-                min_args: 0,
-                max_args: 1,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(13) = BuiltinGlobal {
-                name: string_view::of(c"WeakMap"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::WEAK_MAP,
-                min_args: 0,
-                max_args: 1,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(14) = BuiltinGlobal {
-                name: string_view::of(c"WeakSet"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::WEAK_SET,
-                min_args: 0,
-                max_args: 1,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(15) = BuiltinGlobal {
-                name: string_view::of(c"WeakRef"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::WEAK_REF,
-                min_args: 1,
-                max_args: 1,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(16) = BuiltinGlobal {
-                name: string_view::of(c"FinalizationRegistry"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::FINALIZATION_REGISTRY,
-                min_args: 1,
-                max_args: 1,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(17) = BuiltinGlobal {
-                name: string_view::of(c"Promise"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::PROMISE,
-                min_args: 1,
-                max_args: 1,
-                static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
-                    t_18 = [
-                        f(
-                            string_view::of(c"resolve"),
-                            0,
-                            1,
-                            js_type::PROMISE,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"reject"),
-                            0,
-                            1,
-                            js_type::PROMISE,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"all"),
-                            1,
-                            1,
-                            js_type::PROMISE,
-                            js_type::ARRAY,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"allSettled"),
-                            1,
-                            1,
-                            js_type::PROMISE,
-                            js_type::ARRAY,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"race"),
-                            1,
-                            1,
-                            js_type::PROMISE,
-                            js_type::ARRAY,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"any"),
-                            1,
-                            1,
-                            js_type::PROMISE,
-                            js_type::ARRAY,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"withResolvers"),
-                            0,
-                            0,
-                            js_type::OBJECT,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"try"),
-                            1,
-                            2,
-                            js_type::PROMISE,
-                            js_type::FUNCTION,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                    ];
-                    &raw const t_18
-                })),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(18) = BuiltinGlobal {
-                name: string_view::of(c"RegExp"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::REGEXP,
-                min_args: 1,
-                max_args: 2,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(19) = BuiltinGlobal {
-                name: string_view::of(c"Date"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::DATE,
-                min_args: 0,
-                max_args: 1,
-                static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
-                    t_19 = [f(
-                        string_view::of(c"now"),
-                        0,
-                        0,
-                        js_type::NUMBER,
-                        js_type::UNKNOWN,
-                        js_type::UNKNOWN,
-                        js_type::UNKNOWN,
-                    )];
-                    &raw const t_19
-                })),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(20) = BuiltinGlobal {
-                name: string_view::of(c"Error"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::ERROR,
-                min_args: 0,
-                max_args: 2,
-                static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
-                    t_20 = [f(
-                        string_view::of(c"captureStackTrace"),
-                        1,
-                        1,
-                        js_type::NULLISH,
-                        js_type::OBJECT,
-                        js_type::UNKNOWN,
-                        js_type::UNKNOWN,
-                    )];
-                    &raw const t_20
-                })),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(21) = BuiltinGlobal {
-                name: string_view::of(c"TypeError"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::ERROR,
-                min_args: 0,
-                max_args: 1,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(22) = BuiltinGlobal {
-                name: string_view::of(c"RangeError"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::ERROR,
-                min_args: 0,
-                max_args: 1,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(23) = BuiltinGlobal {
-                name: string_view::of(c"ArrayBuffer"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::ARRAY_BUFFER,
-                min_args: 1,
-                max_args: 2,
-                static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
-                    t_21 = [f(
-                        string_view::of(c"isView"),
-                        1,
-                        1,
-                        js_type::BOOLEAN,
-                        js_type::UNKNOWN,
-                        js_type::UNKNOWN,
-                        js_type::UNKNOWN,
-                    )];
-                    &raw const t_21
-                })),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(24) = BuiltinGlobal {
-                name: string_view::of(c"SharedArrayBuffer"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::SHARED_ARRAY_BUFFER,
-                min_args: 1,
-                max_args: 2,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(25) = BuiltinGlobal {
-                name: string_view::of(c"DataView"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::DATA_VIEW,
-                min_args: 1,
-                max_args: 3,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(26) = BuiltinGlobal {
-                name: string_view::of(c"Uint8Array"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::TYPED_ARRAY,
-                min_args: 0,
-                max_args: 3,
-                static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
-                    t_22 = [
-                        f(
-                            string_view::of(c"from"),
-                            1,
-                            1,
-                            js_type::TYPED_ARRAY,
-                            js_type::ARRAY,
-                            js_type::UNKNOWN,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"of"),
-                            0,
-                            3,
-                            js_type::TYPED_ARRAY,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                        ),
-                    ];
-                    &raw const t_22
-                })),
-                static_properties: vector::from_initializer_list(initializer_list::<string_view>::of({
-                    t_23 = [string_view::of(c"BYTES_PER_ELEMENT")];
-                    &raw const t_23
-                })),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(27) = BuiltinGlobal {
-                name: string_view::of(c"Int8Array"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::TYPED_ARRAY,
-                min_args: 0,
-                max_args: 3,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(28) = BuiltinGlobal {
-                name: string_view::of(c"Uint8ClampedArray"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::TYPED_ARRAY,
-                min_args: 0,
-                max_args: 3,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(29) = BuiltinGlobal {
-                name: string_view::of(c"Int16Array"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::TYPED_ARRAY,
-                min_args: 0,
-                max_args: 3,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(30) = BuiltinGlobal {
-                name: string_view::of(c"Uint16Array"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::TYPED_ARRAY,
-                min_args: 0,
-                max_args: 3,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(31) = BuiltinGlobal {
-                name: string_view::of(c"Int32Array"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::TYPED_ARRAY,
-                min_args: 0,
-                max_args: 3,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(32) = BuiltinGlobal {
-                name: string_view::of(c"Uint32Array"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::TYPED_ARRAY,
-                min_args: 0,
-                max_args: 3,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(33) = BuiltinGlobal {
-                name: string_view::of(c"Float32Array"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::TYPED_ARRAY,
-                min_args: 0,
-                max_args: 3,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(34) = BuiltinGlobal {
-                name: string_view::of(c"Float64Array"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::TYPED_ARRAY,
-                min_args: 0,
-                max_args: 3,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(35) = BuiltinGlobal {
-                name: string_view::of(c"BigInt64Array"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::TYPED_ARRAY,
-                min_args: 0,
-                max_args: 3,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(36) = BuiltinGlobal {
-                name: string_view::of(c"BigUint64Array"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::TYPED_ARRAY,
-                min_args: 0,
-                max_args: 3,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(37) = BuiltinGlobal {
-                name: string_view::of(c"Float16Array"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::TYPED_ARRAY,
-                min_args: 0,
-                max_args: 3,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(38) = BuiltinGlobal {
-                name: string_view::of(c"Proxy"),
-                type_: js_type::CLASS,
-                constructible: true,
-                instance_type: js_type::OBJECT,
-                min_args: 2,
-                max_args: 2,
-                static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
-                    t_24 = [f(
-                        string_view::of(c"revocable"),
-                        2,
-                        2,
-                        js_type::OBJECT,
-                        js_type::OBJECT,
-                        js_type::OBJECT,
-                        js_type::UNKNOWN,
-                    )];
-                    &raw const t_24
-                })),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(39) = BuiltinGlobal {
-                name: string_view::of(c"Atomics"),
-                type_: js_type::OBJECT,
-                constructible: false,
-                instance_type: js_type::OBJECT,
-                min_args: 0,
-                max_args: 0,
-                static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
-                    t_25 = [
-                        f(
-                            string_view::of(c"add"),
-                            3,
-                            3,
-                            js_type::NUMBER,
-                            js_type::TYPED_ARRAY,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                        ),
-                        f(
-                            string_view::of(c"load"),
-                            2,
-                            2,
-                            js_type::NUMBER,
-                            js_type::TYPED_ARRAY,
-                            js_type::NUMBER,
-                            js_type::UNKNOWN,
-                        ),
-                        f(
-                            string_view::of(c"store"),
-                            3,
-                            3,
-                            js_type::NUMBER,
-                            js_type::TYPED_ARRAY,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                        ),
-                        f(
-                            string_view::of(c"compareExchange"),
-                            4,
-                            4,
-                            js_type::NUMBER,
-                            js_type::TYPED_ARRAY,
-                            js_type::NUMBER,
-                            js_type::NUMBER,
-                        ),
-                    ];
-                    &raw const t_25
-                })),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(40) = BuiltinGlobal {
-                name: string_view::of(c"Iterator"),
-                type_: js_type::CLASS,
-                constructible: false,
-                instance_type: js_type::OBJECT,
-                min_args: 0,
-                max_args: 0,
-                static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
-                    t_26 = [f(
-                        string_view::of(c"from"),
-                        1,
-                        1,
-                        js_type::OBJECT,
-                        js_type::UNKNOWN,
-                        js_type::UNKNOWN,
-                        js_type::UNKNOWN,
-                    )];
-                    &raw const t_26
-                })),
-                static_properties: vector::from_initializer_list(initializer_list::<string_view>::of({
-                    t_27 = [string_view::of(c"prototype")];
-                    &raw const t_27
-                })),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(41) = BuiltinGlobal {
-                name: string_view::of(c"globalThis"),
-                type_: js_type::OBJECT,
-                constructible: false,
-                instance_type: js_type::OBJECT,
-                min_args: 0,
-                max_args: 0,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(42) = BuiltinGlobal {
-                name: string_view::of(c"parseInt"),
-                type_: js_type::FUNCTION,
-                constructible: false,
-                instance_type: js_type::NUMBER,
-                min_args: 1,
-                max_args: 2,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(43) = BuiltinGlobal {
-                name: string_view::of(c"parseFloat"),
-                type_: js_type::FUNCTION,
-                constructible: false,
-                instance_type: js_type::NUMBER,
-                min_args: 1,
-                max_args: 1,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(44) = BuiltinGlobal {
-                name: string_view::of(c"isNaN"),
-                type_: js_type::FUNCTION,
-                constructible: false,
-                instance_type: js_type::BOOLEAN,
-                min_args: 1,
-                max_args: 1,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(45) = BuiltinGlobal {
-                name: string_view::of(c"isFinite"),
-                type_: js_type::FUNCTION,
-                constructible: false,
-                instance_type: js_type::BOOLEAN,
-                min_args: 1,
-                max_args: 1,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(46) = BuiltinGlobal {
-                name: string_view::of(c"encodeURIComponent"),
-                type_: js_type::FUNCTION,
-                constructible: false,
-                instance_type: js_type::STRING,
-                min_args: 1,
-                max_args: 1,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(47) = BuiltinGlobal {
-                name: string_view::of(c"decodeURIComponent"),
-                type_: js_type::FUNCTION,
-                constructible: false,
-                instance_type: js_type::STRING,
-                min_args: 1,
-                max_args: 1,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(48) = BuiltinGlobal {
-                name: string_view::of(c"escape"),
-                type_: js_type::FUNCTION,
-                constructible: false,
-                instance_type: js_type::STRING,
-                min_args: 1,
-                max_args: 1,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            *a.add(49) = BuiltinGlobal {
-                name: string_view::of(c"gc"),
-                type_: js_type::FUNCTION,
-                constructible: false,
-                instance_type: js_type::NULLISH,
-                min_args: 0,
-                max_args: 1,
-                static_methods: vector::new(),
-                static_properties: vector::new(),
-                params: span::<ArgSpec, *const ArgSpec>::new(),
-            };
-            vector::assign_initializer_list_initializer_list_2(
-                &raw mut (*this).globals,
-                initializer_list::<BuiltinGlobal>::of(t_28.live()),
-            );
+            self.globals.assign_initializer_list_initializer_list_2(initializer_list::<BuiltinGlobal>::of(
+                ({
+                    let a = t_28.p().cast::<BuiltinGlobal>();
+                    *a.m() = BuiltinGlobal {
+                        name: string_view::of(c"Object"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::OBJECT,
+                        min_args: 0,
+                        max_args: 1,
+                        static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
+                            t = [
+                                f(
+                                    string_view::of(c"keys"),
+                                    1,
+                                    1,
+                                    js_type::ARRAY,
+                                    js_type::OBJECT,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"values"),
+                                    1,
+                                    1,
+                                    js_type::ARRAY,
+                                    js_type::OBJECT,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"entries"),
+                                    1,
+                                    1,
+                                    js_type::ARRAY,
+                                    js_type::OBJECT,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"assign"),
+                                    1,
+                                    3,
+                                    js_type::OBJECT,
+                                    js_type::OBJECT,
+                                    js_type::OBJECT,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"freeze"),
+                                    1,
+                                    1,
+                                    js_type::OBJECT,
+                                    js_type::OBJECT,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"seal"),
+                                    1,
+                                    1,
+                                    js_type::OBJECT,
+                                    js_type::OBJECT,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"preventExtensions"),
+                                    1,
+                                    1,
+                                    js_type::OBJECT,
+                                    js_type::OBJECT,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"isFrozen"),
+                                    1,
+                                    1,
+                                    js_type::BOOLEAN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"create"),
+                                    1,
+                                    2,
+                                    js_type::OBJECT,
+                                    js_type::OBJECT,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"getPrototypeOf"),
+                                    1,
+                                    1,
+                                    js_type::OBJECT,
+                                    js_type::OBJECT,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"setPrototypeOf"),
+                                    2,
+                                    2,
+                                    js_type::OBJECT,
+                                    js_type::OBJECT,
+                                    js_type::OBJECT,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"defineProperty"),
+                                    3,
+                                    3,
+                                    js_type::OBJECT,
+                                    js_type::OBJECT,
+                                    js_type::STRING,
+                                    js_type::OBJECT,
+                                ),
+                                f(
+                                    string_view::of(c"getOwnPropertyNames"),
+                                    1,
+                                    1,
+                                    js_type::ARRAY,
+                                    js_type::OBJECT,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"getOwnPropertyDescriptor"),
+                                    2,
+                                    2,
+                                    js_type::OBJECT,
+                                    js_type::OBJECT,
+                                    js_type::STRING,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"fromEntries"),
+                                    1,
+                                    1,
+                                    js_type::OBJECT,
+                                    js_type::ARRAY,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"groupBy"),
+                                    2,
+                                    2,
+                                    js_type::OBJECT,
+                                    js_type::ARRAY,
+                                    js_type::FUNCTION,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"is"),
+                                    2,
+                                    2,
+                                    js_type::BOOLEAN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"hasOwn"),
+                                    2,
+                                    2,
+                                    js_type::BOOLEAN,
+                                    js_type::OBJECT,
+                                    js_type::STRING,
+                                    js_type::UNKNOWN,
+                                ),
+                            ];
+                            t.p().raw()
+                        })),
+                        static_properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_2 = [string_view::of(c"prototype")];
+                            t_2.p().raw()
+                        })),
+                        params: span::new(),
+                    };
+                    *a.add(1).m() = BuiltinGlobal {
+                        name: string_view::of(c"Array"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::ARRAY,
+                        min_args: 0,
+                        max_args: 3,
+                        static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
+                            t_3 = [
+                                f(
+                                    string_view::of(c"from"),
+                                    1,
+                                    2,
+                                    js_type::ARRAY,
+                                    js_type::UNKNOWN,
+                                    js_type::FUNCTION,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"of"),
+                                    0,
+                                    3,
+                                    js_type::ARRAY,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"isArray"),
+                                    1,
+                                    1,
+                                    js_type::BOOLEAN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                            ];
+                            t_3.p().raw()
+                        })),
+                        static_properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_4 = [string_view::of(c"prototype")];
+                            t_4.p().raw()
+                        })),
+                        params: span::new(),
+                    };
+                    *a.add(2).m() = BuiltinGlobal {
+                        name: string_view::of(c"Function"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::FUNCTION,
+                        min_args: 0,
+                        max_args: 2,
+                        static_methods: vector::new(),
+                        static_properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_5 = [string_view::of(c"prototype")];
+                            t_5.p().raw()
+                        })),
+                        params: span::new(),
+                    };
+                    *a.add(3).m() = BuiltinGlobal {
+                        name: string_view::of(c"String"),
+                        type_: js_type::CLASS,
+                        constructible: false,
+                        instance_type: js_type::STRING,
+                        min_args: 0,
+                        max_args: 1,
+                        static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
+                            t_6 = [
+                                f(
+                                    string_view::of(c"fromCharCode"),
+                                    0,
+                                    3,
+                                    js_type::STRING,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                ),
+                                f(
+                                    string_view::of(c"fromCodePoint"),
+                                    0,
+                                    2,
+                                    js_type::STRING,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"raw"),
+                                    1,
+                                    1,
+                                    js_type::STRING,
+                                    js_type::OBJECT,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                            ];
+                            t_6.p().raw()
+                        })),
+                        static_properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_7 = [string_view::of(c"prototype")];
+                            t_7.p().raw()
+                        })),
+                        params: span::new(),
+                    };
+                    *a.add(4).m() = BuiltinGlobal {
+                        name: string_view::of(c"Number"),
+                        type_: js_type::CLASS,
+                        constructible: false,
+                        instance_type: js_type::NUMBER,
+                        min_args: 0,
+                        max_args: 1,
+                        static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
+                            t_8 = [
+                                f(
+                                    string_view::of(c"isInteger"),
+                                    1,
+                                    1,
+                                    js_type::BOOLEAN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"isSafeInteger"),
+                                    1,
+                                    1,
+                                    js_type::BOOLEAN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"isNaN"),
+                                    1,
+                                    1,
+                                    js_type::BOOLEAN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"isFinite"),
+                                    1,
+                                    1,
+                                    js_type::BOOLEAN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"parseFloat"),
+                                    1,
+                                    1,
+                                    js_type::NUMBER,
+                                    js_type::STRING,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"parseInt"),
+                                    1,
+                                    2,
+                                    js_type::NUMBER,
+                                    js_type::STRING,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                ),
+                            ];
+                            t_8.p().raw()
+                        })),
+                        static_properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_9 = [
+                                string_view::of(c"MAX_SAFE_INTEGER"),
+                                string_view::of(c"MIN_SAFE_INTEGER"),
+                                string_view::of(c"MAX_VALUE"),
+                                string_view::of(c"MIN_VALUE"),
+                                string_view::of(c"EPSILON"),
+                                string_view::of(c"NaN"),
+                                string_view::of(c"POSITIVE_INFINITY"),
+                                string_view::of(c"NEGATIVE_INFINITY"),
+                            ];
+                            t_9.p().raw()
+                        })),
+                        params: span::new(),
+                    };
+                    *a.add(5).m() = BuiltinGlobal {
+                        name: string_view::of(c"Boolean"),
+                        type_: js_type::CLASS,
+                        constructible: false,
+                        instance_type: js_type::BOOLEAN,
+                        min_args: 0,
+                        max_args: 1,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(6).m() = BuiltinGlobal {
+                        name: string_view::of(c"Symbol"),
+                        type_: js_type::FUNCTION,
+                        constructible: false,
+                        instance_type: js_type::SYMBOL,
+                        min_args: 0,
+                        max_args: 1,
+                        static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
+                            t_10 = [f(
+                                string_view::of(c"for"),
+                                1,
+                                1,
+                                js_type::SYMBOL,
+                                js_type::STRING,
+                                js_type::UNKNOWN,
+                                js_type::UNKNOWN,
+                            )];
+                            t_10.p().raw()
+                        })),
+                        static_properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_11 = [
+                                string_view::of(c"iterator"),
+                                string_view::of(c"asyncIterator"),
+                                string_view::of(c"hasInstance"),
+                                string_view::of(c"toPrimitive"),
+                                string_view::of(c"toStringTag"),
+                                string_view::of(c"species"),
+                                string_view::of(c"isConcatSpreadable"),
+                                string_view::of(c"match"),
+                                string_view::of(c"replace"),
+                                string_view::of(c"split"),
+                                string_view::of(c"unscopables"),
+                                string_view::of(c"dispose"),
+                            ];
+                            t_11.p().raw()
+                        })),
+                        params: span::new(),
+                    };
+                    *a.add(7).m() = BuiltinGlobal {
+                        name: string_view::of(c"BigInt"),
+                        type_: js_type::FUNCTION,
+                        constructible: false,
+                        instance_type: js_type::BIGINT,
+                        min_args: 1,
+                        max_args: 1,
+                        static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
+                            t_12 = [
+                                f(
+                                    string_view::of(c"asIntN"),
+                                    2,
+                                    2,
+                                    js_type::BIGINT,
+                                    js_type::NUMBER,
+                                    js_type::BIGINT,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"asUintN"),
+                                    2,
+                                    2,
+                                    js_type::BIGINT,
+                                    js_type::NUMBER,
+                                    js_type::BIGINT,
+                                    js_type::UNKNOWN,
+                                ),
+                            ];
+                            t_12.p().raw()
+                        })),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(8).m() = BuiltinGlobal {
+                        name: string_view::of(c"Math"),
+                        type_: js_type::OBJECT,
+                        constructible: false,
+                        instance_type: js_type::OBJECT,
+                        min_args: 0,
+                        max_args: 0,
+                        static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
+                            t_13 = [
+                                f(
+                                    string_view::of(c"abs"),
+                                    1,
+                                    1,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"floor"),
+                                    1,
+                                    1,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"ceil"),
+                                    1,
+                                    1,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"round"),
+                                    1,
+                                    1,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"trunc"),
+                                    1,
+                                    1,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"sign"),
+                                    1,
+                                    1,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"sqrt"),
+                                    1,
+                                    1,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"cbrt"),
+                                    1,
+                                    1,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"pow"),
+                                    2,
+                                    2,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"max"),
+                                    0,
+                                    3,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                ),
+                                f(
+                                    string_view::of(c"min"),
+                                    0,
+                                    3,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                ),
+                                f(
+                                    string_view::of(c"random"),
+                                    0,
+                                    0,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"sin"),
+                                    1,
+                                    1,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"cos"),
+                                    1,
+                                    1,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"atan2"),
+                                    2,
+                                    2,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"log"),
+                                    1,
+                                    1,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"exp"),
+                                    1,
+                                    1,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"imul"),
+                                    2,
+                                    2,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"clz32"),
+                                    1,
+                                    1,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"fround"),
+                                    1,
+                                    1,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"hypot"),
+                                    0,
+                                    3,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                ),
+                                f(
+                                    string_view::of(c"f16round"),
+                                    1,
+                                    1,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                            ];
+                            t_13.p().raw()
+                        })),
+                        static_properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_14 = [
+                                string_view::of(c"PI"),
+                                string_view::of(c"E"),
+                                string_view::of(c"LN2"),
+                                string_view::of(c"SQRT2"),
+                            ];
+                            t_14.p().raw()
+                        })),
+                        params: span::new(),
+                    };
+                    *a.add(9).m() = BuiltinGlobal {
+                        name: string_view::of(c"JSON"),
+                        type_: js_type::OBJECT,
+                        constructible: false,
+                        instance_type: js_type::OBJECT,
+                        min_args: 0,
+                        max_args: 0,
+                        static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
+                            t_15 = [
+                                f(
+                                    string_view::of(c"stringify"),
+                                    1,
+                                    3,
+                                    js_type::STRING,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"parse"),
+                                    1,
+                                    2,
+                                    js_type::UNKNOWN,
+                                    js_type::STRING,
+                                    js_type::FUNCTION,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"rawJSON"),
+                                    1,
+                                    1,
+                                    js_type::OBJECT,
+                                    js_type::STRING,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                            ];
+                            t_15.p().raw()
+                        })),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(10).m() = BuiltinGlobal {
+                        name: string_view::of(c"Reflect"),
+                        type_: js_type::OBJECT,
+                        constructible: false,
+                        instance_type: js_type::OBJECT,
+                        min_args: 0,
+                        max_args: 0,
+                        static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
+                            t_16 = [
+                                f(
+                                    string_view::of(c"get"),
+                                    2,
+                                    3,
+                                    js_type::UNKNOWN,
+                                    js_type::OBJECT,
+                                    js_type::STRING,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"set"),
+                                    3,
+                                    3,
+                                    js_type::BOOLEAN,
+                                    js_type::OBJECT,
+                                    js_type::STRING,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"has"),
+                                    2,
+                                    2,
+                                    js_type::BOOLEAN,
+                                    js_type::OBJECT,
+                                    js_type::STRING,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"ownKeys"),
+                                    1,
+                                    1,
+                                    js_type::ARRAY,
+                                    js_type::OBJECT,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"apply"),
+                                    3,
+                                    3,
+                                    js_type::UNKNOWN,
+                                    js_type::FUNCTION,
+                                    js_type::UNKNOWN,
+                                    js_type::ARRAY,
+                                ),
+                                f(
+                                    string_view::of(c"construct"),
+                                    2,
+                                    3,
+                                    js_type::OBJECT,
+                                    js_type::CLASS,
+                                    js_type::ARRAY,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"defineProperty"),
+                                    3,
+                                    3,
+                                    js_type::BOOLEAN,
+                                    js_type::OBJECT,
+                                    js_type::STRING,
+                                    js_type::OBJECT,
+                                ),
+                                f(
+                                    string_view::of(c"deleteProperty"),
+                                    2,
+                                    2,
+                                    js_type::BOOLEAN,
+                                    js_type::OBJECT,
+                                    js_type::STRING,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"getPrototypeOf"),
+                                    1,
+                                    1,
+                                    js_type::OBJECT,
+                                    js_type::OBJECT,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"setPrototypeOf"),
+                                    2,
+                                    2,
+                                    js_type::BOOLEAN,
+                                    js_type::OBJECT,
+                                    js_type::OBJECT,
+                                    js_type::UNKNOWN,
+                                ),
+                            ];
+                            t_16.p().raw()
+                        })),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(11).m() = BuiltinGlobal {
+                        name: string_view::of(c"Map"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::MAP,
+                        min_args: 0,
+                        max_args: 1,
+                        static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
+                            t_17 = [f(
+                                string_view::of(c"groupBy"),
+                                2,
+                                2,
+                                js_type::MAP,
+                                js_type::ARRAY,
+                                js_type::FUNCTION,
+                                js_type::UNKNOWN,
+                            )];
+                            t_17.p().raw()
+                        })),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(12).m() = BuiltinGlobal {
+                        name: string_view::of(c"Set"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::SET,
+                        min_args: 0,
+                        max_args: 1,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(13).m() = BuiltinGlobal {
+                        name: string_view::of(c"WeakMap"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::WEAK_MAP,
+                        min_args: 0,
+                        max_args: 1,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(14).m() = BuiltinGlobal {
+                        name: string_view::of(c"WeakSet"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::WEAK_SET,
+                        min_args: 0,
+                        max_args: 1,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(15).m() = BuiltinGlobal {
+                        name: string_view::of(c"WeakRef"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::WEAK_REF,
+                        min_args: 1,
+                        max_args: 1,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(16).m() = BuiltinGlobal {
+                        name: string_view::of(c"FinalizationRegistry"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::FINALIZATION_REGISTRY,
+                        min_args: 1,
+                        max_args: 1,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(17).m() = BuiltinGlobal {
+                        name: string_view::of(c"Promise"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::PROMISE,
+                        min_args: 1,
+                        max_args: 1,
+                        static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
+                            t_18 = [
+                                f(
+                                    string_view::of(c"resolve"),
+                                    0,
+                                    1,
+                                    js_type::PROMISE,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"reject"),
+                                    0,
+                                    1,
+                                    js_type::PROMISE,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"all"),
+                                    1,
+                                    1,
+                                    js_type::PROMISE,
+                                    js_type::ARRAY,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"allSettled"),
+                                    1,
+                                    1,
+                                    js_type::PROMISE,
+                                    js_type::ARRAY,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"race"),
+                                    1,
+                                    1,
+                                    js_type::PROMISE,
+                                    js_type::ARRAY,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"any"),
+                                    1,
+                                    1,
+                                    js_type::PROMISE,
+                                    js_type::ARRAY,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"withResolvers"),
+                                    0,
+                                    0,
+                                    js_type::OBJECT,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"try"),
+                                    1,
+                                    2,
+                                    js_type::PROMISE,
+                                    js_type::FUNCTION,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                            ];
+                            t_18.p().raw()
+                        })),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(18).m() = BuiltinGlobal {
+                        name: string_view::of(c"RegExp"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::REGEXP,
+                        min_args: 1,
+                        max_args: 2,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(19).m() = BuiltinGlobal {
+                        name: string_view::of(c"Date"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::DATE,
+                        min_args: 0,
+                        max_args: 1,
+                        static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
+                            t_19 = [f(
+                                string_view::of(c"now"),
+                                0,
+                                0,
+                                js_type::NUMBER,
+                                js_type::UNKNOWN,
+                                js_type::UNKNOWN,
+                                js_type::UNKNOWN,
+                            )];
+                            t_19.p().raw()
+                        })),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(20).m() = BuiltinGlobal {
+                        name: string_view::of(c"Error"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::ERROR,
+                        min_args: 0,
+                        max_args: 2,
+                        static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
+                            t_20 = [f(
+                                string_view::of(c"captureStackTrace"),
+                                1,
+                                1,
+                                js_type::NULLISH,
+                                js_type::OBJECT,
+                                js_type::UNKNOWN,
+                                js_type::UNKNOWN,
+                            )];
+                            t_20.p().raw()
+                        })),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(21).m() = BuiltinGlobal {
+                        name: string_view::of(c"TypeError"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::ERROR,
+                        min_args: 0,
+                        max_args: 1,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(22).m() = BuiltinGlobal {
+                        name: string_view::of(c"RangeError"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::ERROR,
+                        min_args: 0,
+                        max_args: 1,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(23).m() = BuiltinGlobal {
+                        name: string_view::of(c"ArrayBuffer"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::ARRAY_BUFFER,
+                        min_args: 1,
+                        max_args: 2,
+                        static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
+                            t_21 = [f(
+                                string_view::of(c"isView"),
+                                1,
+                                1,
+                                js_type::BOOLEAN,
+                                js_type::UNKNOWN,
+                                js_type::UNKNOWN,
+                                js_type::UNKNOWN,
+                            )];
+                            t_21.p().raw()
+                        })),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(24).m() = BuiltinGlobal {
+                        name: string_view::of(c"SharedArrayBuffer"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::SHARED_ARRAY_BUFFER,
+                        min_args: 1,
+                        max_args: 2,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(25).m() = BuiltinGlobal {
+                        name: string_view::of(c"DataView"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::DATA_VIEW,
+                        min_args: 1,
+                        max_args: 3,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(26).m() = BuiltinGlobal {
+                        name: string_view::of(c"Uint8Array"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::TYPED_ARRAY,
+                        min_args: 0,
+                        max_args: 3,
+                        static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
+                            t_22 = [
+                                f(
+                                    string_view::of(c"from"),
+                                    1,
+                                    1,
+                                    js_type::TYPED_ARRAY,
+                                    js_type::ARRAY,
+                                    js_type::UNKNOWN,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"of"),
+                                    0,
+                                    3,
+                                    js_type::TYPED_ARRAY,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                ),
+                            ];
+                            t_22.p().raw()
+                        })),
+                        static_properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_23 = [string_view::of(c"BYTES_PER_ELEMENT")];
+                            t_23.p().raw()
+                        })),
+                        params: span::new(),
+                    };
+                    *a.add(27).m() = BuiltinGlobal {
+                        name: string_view::of(c"Int8Array"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::TYPED_ARRAY,
+                        min_args: 0,
+                        max_args: 3,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(28).m() = BuiltinGlobal {
+                        name: string_view::of(c"Uint8ClampedArray"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::TYPED_ARRAY,
+                        min_args: 0,
+                        max_args: 3,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(29).m() = BuiltinGlobal {
+                        name: string_view::of(c"Int16Array"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::TYPED_ARRAY,
+                        min_args: 0,
+                        max_args: 3,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(30).m() = BuiltinGlobal {
+                        name: string_view::of(c"Uint16Array"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::TYPED_ARRAY,
+                        min_args: 0,
+                        max_args: 3,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(31).m() = BuiltinGlobal {
+                        name: string_view::of(c"Int32Array"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::TYPED_ARRAY,
+                        min_args: 0,
+                        max_args: 3,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(32).m() = BuiltinGlobal {
+                        name: string_view::of(c"Uint32Array"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::TYPED_ARRAY,
+                        min_args: 0,
+                        max_args: 3,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(33).m() = BuiltinGlobal {
+                        name: string_view::of(c"Float32Array"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::TYPED_ARRAY,
+                        min_args: 0,
+                        max_args: 3,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(34).m() = BuiltinGlobal {
+                        name: string_view::of(c"Float64Array"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::TYPED_ARRAY,
+                        min_args: 0,
+                        max_args: 3,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(35).m() = BuiltinGlobal {
+                        name: string_view::of(c"BigInt64Array"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::TYPED_ARRAY,
+                        min_args: 0,
+                        max_args: 3,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(36).m() = BuiltinGlobal {
+                        name: string_view::of(c"BigUint64Array"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::TYPED_ARRAY,
+                        min_args: 0,
+                        max_args: 3,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(37).m() = BuiltinGlobal {
+                        name: string_view::of(c"Float16Array"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::TYPED_ARRAY,
+                        min_args: 0,
+                        max_args: 3,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(38).m() = BuiltinGlobal {
+                        name: string_view::of(c"Proxy"),
+                        type_: js_type::CLASS,
+                        constructible: true,
+                        instance_type: js_type::OBJECT,
+                        min_args: 2,
+                        max_args: 2,
+                        static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
+                            t_24 = [f(
+                                string_view::of(c"revocable"),
+                                2,
+                                2,
+                                js_type::OBJECT,
+                                js_type::OBJECT,
+                                js_type::OBJECT,
+                                js_type::UNKNOWN,
+                            )];
+                            t_24.p().raw()
+                        })),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(39).m() = BuiltinGlobal {
+                        name: string_view::of(c"Atomics"),
+                        type_: js_type::OBJECT,
+                        constructible: false,
+                        instance_type: js_type::OBJECT,
+                        min_args: 0,
+                        max_args: 0,
+                        static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
+                            t_25 = [
+                                f(
+                                    string_view::of(c"add"),
+                                    3,
+                                    3,
+                                    js_type::NUMBER,
+                                    js_type::TYPED_ARRAY,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                ),
+                                f(
+                                    string_view::of(c"load"),
+                                    2,
+                                    2,
+                                    js_type::NUMBER,
+                                    js_type::TYPED_ARRAY,
+                                    js_type::NUMBER,
+                                    js_type::UNKNOWN,
+                                ),
+                                f(
+                                    string_view::of(c"store"),
+                                    3,
+                                    3,
+                                    js_type::NUMBER,
+                                    js_type::TYPED_ARRAY,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                ),
+                                f(
+                                    string_view::of(c"compareExchange"),
+                                    4,
+                                    4,
+                                    js_type::NUMBER,
+                                    js_type::TYPED_ARRAY,
+                                    js_type::NUMBER,
+                                    js_type::NUMBER,
+                                ),
+                            ];
+                            t_25.p().raw()
+                        })),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(40).m() = BuiltinGlobal {
+                        name: string_view::of(c"Iterator"),
+                        type_: js_type::CLASS,
+                        constructible: false,
+                        instance_type: js_type::OBJECT,
+                        min_args: 0,
+                        max_args: 0,
+                        static_methods: vector::from_initializer_list(initializer_list::<BuiltinFunction>::of({
+                            t_26 = [f(
+                                string_view::of(c"from"),
+                                1,
+                                1,
+                                js_type::OBJECT,
+                                js_type::UNKNOWN,
+                                js_type::UNKNOWN,
+                                js_type::UNKNOWN,
+                            )];
+                            t_26.p().raw()
+                        })),
+                        static_properties: vector::from_initializer_list(initializer_list::<string_view>::of({
+                            t_27 = [string_view::of(c"prototype")];
+                            t_27.p().raw()
+                        })),
+                        params: span::new(),
+                    };
+                    *a.add(41).m() = BuiltinGlobal {
+                        name: string_view::of(c"globalThis"),
+                        type_: js_type::OBJECT,
+                        constructible: false,
+                        instance_type: js_type::OBJECT,
+                        min_args: 0,
+                        max_args: 0,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(42).m() = BuiltinGlobal {
+                        name: string_view::of(c"parseInt"),
+                        type_: js_type::FUNCTION,
+                        constructible: false,
+                        instance_type: js_type::NUMBER,
+                        min_args: 1,
+                        max_args: 2,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(43).m() = BuiltinGlobal {
+                        name: string_view::of(c"parseFloat"),
+                        type_: js_type::FUNCTION,
+                        constructible: false,
+                        instance_type: js_type::NUMBER,
+                        min_args: 1,
+                        max_args: 1,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(44).m() = BuiltinGlobal {
+                        name: string_view::of(c"isNaN"),
+                        type_: js_type::FUNCTION,
+                        constructible: false,
+                        instance_type: js_type::BOOLEAN,
+                        min_args: 1,
+                        max_args: 1,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(45).m() = BuiltinGlobal {
+                        name: string_view::of(c"isFinite"),
+                        type_: js_type::FUNCTION,
+                        constructible: false,
+                        instance_type: js_type::BOOLEAN,
+                        min_args: 1,
+                        max_args: 1,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(46).m() = BuiltinGlobal {
+                        name: string_view::of(c"encodeURIComponent"),
+                        type_: js_type::FUNCTION,
+                        constructible: false,
+                        instance_type: js_type::STRING,
+                        min_args: 1,
+                        max_args: 1,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(47).m() = BuiltinGlobal {
+                        name: string_view::of(c"decodeURIComponent"),
+                        type_: js_type::FUNCTION,
+                        constructible: false,
+                        instance_type: js_type::STRING,
+                        min_args: 1,
+                        max_args: 1,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(48).m() = BuiltinGlobal {
+                        name: string_view::of(c"escape"),
+                        type_: js_type::FUNCTION,
+                        constructible: false,
+                        instance_type: js_type::STRING,
+                        min_args: 1,
+                        max_args: 1,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    *a.add(49).m() = BuiltinGlobal {
+                        name: string_view::of(c"gc"),
+                        type_: js_type::FUNCTION,
+                        constructible: false,
+                        instance_type: js_type::NULLISH,
+                        min_args: 0,
+                        max_args: 1,
+                        static_methods: vector::new(),
+                        static_properties: vector::new(),
+                        params: span::new(),
+                    };
+                    t_28.live()
+                })
+                .raw(),
+            ));
         }
         // --- natives (all safe with --fuzzing)
         // --------------------------------------
         // Special values and GC natives of Fuzzilli's V8 profile. The
         // NativeCall generator gives several of them a fixed argument shape
         // (generators/values_generators.cc).
-        vector::<NativeFunction, allocator<NativeFunction>>::assign_initializer_list_native_function(
-            &raw mut (*this).natives,
-            initializer_list::of(&[
-                NativeFunction {
-                    name: string_view::of(c"PrepareFunctionForOptimization"),
-                    args: 1,
-                    arg_type: js_type::FUNCTION,
-                },
-                NativeFunction {
-                    name: string_view::of(c"OptimizeFunctionOnNextCall"),
-                    args: 1,
-                    arg_type: js_type::FUNCTION,
-                },
-                NativeFunction {
-                    name: string_view::of(c"OptimizeMaglevOnNextCall"),
-                    args: 1,
-                    arg_type: js_type::FUNCTION,
-                },
-                NativeFunction { name: string_view::of(c"CompileBaseline"), args: 1, arg_type: js_type::FUNCTION },
-                NativeFunction { name: string_view::of(c"DeoptimizeFunction"), args: 1, arg_type: js_type::FUNCTION },
-                NativeFunction { name: string_view::of(c"DeoptimizeNow"), args: 0, arg_type: js_type::UNKNOWN },
-                NativeFunction {
-                    name: string_view::of(c"NeverOptimizeFunction"),
-                    args: 1,
-                    arg_type: js_type::FUNCTION,
-                },
-                NativeFunction { name: string_view::of(c"OptimizeOsr"), args: 0, arg_type: js_type::UNKNOWN },
-                NativeFunction { name: string_view::of(c"BaselineOsr"), args: 0, arg_type: js_type::UNKNOWN },
-                NativeFunction { name: string_view::of(c"SimulateNewspaceFull"), args: 0, arg_type: js_type::UNKNOWN },
-                NativeFunction {
-                    name: string_view::of(c"ArrayBufferDetach"),
-                    args: 1,
-                    arg_type: js_type::ARRAY_BUFFER,
-                },
-                NativeFunction { name: string_view::of(c"HaveSameMap"), args: 2, arg_type: js_type::OBJECT },
-                NativeFunction { name: string_view::of(c"HasFastProperties"), args: 1, arg_type: js_type::OBJECT },
-                NativeFunction { name: string_view::of(c"HasSmiElements"), args: 1, arg_type: js_type::ARRAY },
-                NativeFunction { name: string_view::of(c"HasDoubleElements"), args: 1, arg_type: js_type::ARRAY },
-                NativeFunction { name: string_view::of(c"HasHoleyElements"), args: 1, arg_type: js_type::ARRAY },
-                NativeFunction { name: string_view::of(c"HasDictionaryElements"), args: 1, arg_type: js_type::ARRAY },
-                NativeFunction { name: string_view::of(c"NormalizeElements"), args: 1, arg_type: js_type::ARRAY },
-                NativeFunction { name: string_view::of(c"ToFastProperties"), args: 1, arg_type: js_type::OBJECT },
-                NativeFunction { name: string_view::of(c"InternalizeString"), args: 1, arg_type: js_type::STRING },
-                NativeFunction { name: string_view::of(c"ConstructConsString"), args: 2, arg_type: js_type::STRING },
-                NativeFunction { name: string_view::of(c"ConstructSlicedString"), args: 2, arg_type: js_type::STRING },
-                NativeFunction { name: string_view::of(c"FlattenString"), args: 1, arg_type: js_type::STRING },
-                NativeFunction { name: string_view::of(c"IsBeingInterpreted"), args: 0, arg_type: js_type::UNKNOWN },
-                NativeFunction { name: string_view::of(c"SetAllocationTimeout"), args: 2, arg_type: js_type::NUMBER },
-                NativeFunction { name: string_view::of(c"WasmStruct"), args: 0, arg_type: js_type::UNKNOWN },
-                NativeFunction { name: string_view::of(c"WasmArray"), args: 0, arg_type: js_type::UNKNOWN },
-                NativeFunction { name: string_view::of(c"GetHoleNaN"), args: 0, arg_type: js_type::UNKNOWN },
-                NativeFunction { name: string_view::of(c"GetUndefinedNaN"), args: 0, arg_type: js_type::UNKNOWN },
-                NativeFunction {
-                    name: string_view::of(c"AllocateHeapNumberWithValue"),
-                    args: 1,
-                    arg_type: js_type::NUMBER,
-                },
-                NativeFunction { name: string_view::of(c"ConstructThinString"), args: 1, arg_type: js_type::STRING },
-                NativeFunction {
-                    name: string_view::of(c"ConstructInternalizedString"),
-                    args: 1,
-                    arg_type: js_type::STRING,
-                },
-                NativeFunction {
-                    name: string_view::of(c"MajorGCForCompilerTesting"),
-                    args: 0,
-                    arg_type: js_type::UNKNOWN,
-                },
-                NativeFunction {
-                    name: string_view::of(c"SetDispatchTableGCInterval"),
-                    args: 1,
-                    arg_type: js_type::NUMBER,
-                },
-                NativeFunction { name: string_view::of(c"VerifyType"), args: 1, arg_type: js_type::UNKNOWN },
-            ]),
-        );
-        vector::assign_initializer_list(
-            &raw mut (*this).property_names,
-            initializer_list::of(&[
-                string_view::of(c"a"),
-                string_view::of(c"b"),
-                string_view::of(c"c"),
-                string_view::of(c"d"),
-                string_view::of(c"x"),
-                string_view::of(c"y"),
-                string_view::of(c"z"),
-                string_view::of(c"foo"),
-                string_view::of(c"bar"),
-                string_view::of(c"baz"),
-                string_view::of(c"length"),
-                string_view::of(c"name"),
-                string_view::of(c"value"),
-                string_view::of(c"valueOf"),
-                string_view::of(c"toString"),
-                string_view::of(c"constructor"),
-                string_view::of(c"prototype"),
-                string_view::of(c"__proto__"),
-                string_view::of(c"get"),
-                string_view::of(c"set"),
-                string_view::of(c"then"),
-                string_view::of(c"next"),
-                string_view::of(c"done"),
-                string_view::of(c"0"),
-                string_view::of(c"1"),
-                string_view::of(c"2"),
-                string_view::of(c"100"),
-                string_view::of(c"4294967295"),
-                string_view::of(c"-1"),
-                string_view::of(c"1.5"),
-                string_view::of(c"key"),
-                string_view::of(c"size"),
-                string_view::of(c"callee"),
-                string_view::of(c"caller"),
-                string_view::of(c"arguments"),
-                string_view::of(c"Symbol.iterator"),
-                string_view::of(c"Symbol.toPrimitive"),
-                string_view::of(c"Symbol.hasInstance"),
-                string_view::of(c"Symbol.species"),
-            ]),
-        );
-        vector::assign_initializer_list(
-            &raw mut (*this).numbers,
-            initializer_list::<f64>::of(&[
-                0.0,
-                -0.0,
-                1.0,
-                -1.0,
-                2.0,
-                3.0,
-                4.0,
-                7.0,
-                8.0,
-                1e01,
-                16.0,
-                31.0,
-                32.0,
-                42.0,
-                63.0,
-                64.0,
-                1e02,
-                127.0,
-                128.0,
-                255.0,
-                256.0,
-                1e03,
-                1023.0,
-                1024.0,
-                4095.0,
-                4096.0,
-                65535.0,
-                65536.0,
-                1e5,
-                1e6,
-                16777215.0,
-                16777216.0,
-                /* the largest Smi with 31-bit Smis */ 1073741823.0,
-                /* one more: a heap number with 31-bit Smis */ 1073741824.0,
-                /* the smallest Smi with 31-bit Smis */ -1073741824.0,
-                /* one less */ -1073741825.0,
-                2147483647.0,
-                2147483648.0,
-                -2147483648.0,
-                -2147483649.0,
-                4294967295.0,
-                4294967296.0,
-                1e10,
-                9007199254740991.0,
-                9007199254740992.0,
-                -9007199254740991.0,
-                1e21,
-                1e300,
-                f64::MAX,
-                5e-324,
-                f64::MIN_POSITIVE,
-                0.1,
-                0.5,
-                1.5,
-                -1.5,
-                0.3,
-                1.0 / 3.0,
-                f64::NAN,
-                f64::INFINITY,
-                -f64::INFINITY,
-            ]),
-        );
-        vector::assign_initializer_list(
-            &raw mut (*this).strings,
-            initializer_list::of(&[
-                string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
-                string_view::of(c"a"),
-                string_view::of(c"ab"),
-                string_view::of(c"abc"),
-                string_view::of(c"foo"),
-                string_view::of(c"bar"),
-                string_view::of(c"0"),
-                string_view::of(c"1"),
-                string_view::of(c"-1"),
-                string_view::of(c"1.5"),
-                string_view::of(c"NaN"),
-                string_view::of(c"undefined"),
-                string_view::of(c"null"),
-                string_view::of(c"true"),
-                string_view::of(c"length"),
-                string_view::of(c"constructor"),
-                string_view::of(c"__proto__"),
-                string_view::of(c"valueOf"),
-                string_view::of(c"toString"),
-                string_view::of(c"prototype"),
-                string_view::of(c"hello world"),
-                string_view::of(c"éèà"),
-                string_view::of(c"€"),
-                string_view::of(c"😀"),
-                string_view::of(c"\\u0000"),
-                string_view::of(c" "),
-                string_view::of(c"\t\n"),
-                string_view::of(c"x"),
-                string_view::of(c"\x7f"),
-                string_view::of(c"\\n"),
-            ]),
-        );
-        VectorStringViewStringView::assign_initializer_list_string_view(
-            &raw mut (*this).regexps,
-            initializer_list::of(&[
-                pair::<string_view, string_view>::with_u1_i8_array_i8(
-                    rt::literal(b"a\0"),
-                    rt::EMPTY.as_ptr() as *const [i8; 1],
-                ),
-                pair::<string_view, string_view>::with_u1_i8_array_i8(rt::literal(b"(a|b)*\0"), rt::literal(b"g\0")),
-                pair::<string_view, string_view>::with_u1_i8_array_i8(rt::literal(b"\\d+\0"), rt::literal(b"u\0")),
-                pair::<string_view, string_view>::with_u1_i8_array_i8(rt::literal(b"^$\0"), rt::literal(b"m\0")),
-                pair::<string_view, string_view>::with_u1_i8_array_i8(rt::literal(b"[a-z]+\0"), rt::literal(b"gi\0")),
-                pair::<string_view, string_view>::with_u1_i8_array_i8(
-                    rt::literal(b"(?<x>a)\\k<x>\0"),
-                    rt::EMPTY.as_ptr() as *const [i8; 1],
-                ),
-                pair::<string_view, string_view>::with_u1_i8_array_i8(rt::literal(b".\0"), rt::literal(b"s\0")),
-                pair::<string_view, string_view>::with_u1_i8_array_i8(rt::literal(b"a*?\0"), rt::literal(b"y\0")),
-                pair::<string_view, string_view>::with_u1_i8_array_i8(rt::literal(b"\\p{L}\0"), rt::literal(b"v\0")),
-                pair::<string_view, string_view>::with_u1_i8_array_i8(rt::literal(b"(?:)\0"), rt::literal(b"d\0")),
-            ]),
-        );
-        Self::add_typed_model(this);
+        self.natives.assign_initializer_list_native_function(initializer_list::of(&[
+            NativeFunction {
+                name: string_view::of(c"PrepareFunctionForOptimization"),
+                args: 1,
+                arg_type: js_type::FUNCTION,
+            },
+            NativeFunction {
+                name: string_view::of(c"OptimizeFunctionOnNextCall"),
+                args: 1,
+                arg_type: js_type::FUNCTION,
+            },
+            NativeFunction { name: string_view::of(c"OptimizeMaglevOnNextCall"), args: 1, arg_type: js_type::FUNCTION },
+            NativeFunction { name: string_view::of(c"CompileBaseline"), args: 1, arg_type: js_type::FUNCTION },
+            NativeFunction { name: string_view::of(c"DeoptimizeFunction"), args: 1, arg_type: js_type::FUNCTION },
+            NativeFunction { name: string_view::of(c"DeoptimizeNow"), args: 0, arg_type: js_type::UNKNOWN },
+            NativeFunction { name: string_view::of(c"NeverOptimizeFunction"), args: 1, arg_type: js_type::FUNCTION },
+            NativeFunction { name: string_view::of(c"OptimizeOsr"), args: 0, arg_type: js_type::UNKNOWN },
+            NativeFunction { name: string_view::of(c"BaselineOsr"), args: 0, arg_type: js_type::UNKNOWN },
+            NativeFunction { name: string_view::of(c"SimulateNewspaceFull"), args: 0, arg_type: js_type::UNKNOWN },
+            NativeFunction { name: string_view::of(c"ArrayBufferDetach"), args: 1, arg_type: js_type::ARRAY_BUFFER },
+            NativeFunction { name: string_view::of(c"HaveSameMap"), args: 2, arg_type: js_type::OBJECT },
+            NativeFunction { name: string_view::of(c"HasFastProperties"), args: 1, arg_type: js_type::OBJECT },
+            NativeFunction { name: string_view::of(c"HasSmiElements"), args: 1, arg_type: js_type::ARRAY },
+            NativeFunction { name: string_view::of(c"HasDoubleElements"), args: 1, arg_type: js_type::ARRAY },
+            NativeFunction { name: string_view::of(c"HasHoleyElements"), args: 1, arg_type: js_type::ARRAY },
+            NativeFunction { name: string_view::of(c"HasDictionaryElements"), args: 1, arg_type: js_type::ARRAY },
+            NativeFunction { name: string_view::of(c"NormalizeElements"), args: 1, arg_type: js_type::ARRAY },
+            NativeFunction { name: string_view::of(c"ToFastProperties"), args: 1, arg_type: js_type::OBJECT },
+            NativeFunction { name: string_view::of(c"InternalizeString"), args: 1, arg_type: js_type::STRING },
+            NativeFunction { name: string_view::of(c"ConstructConsString"), args: 2, arg_type: js_type::STRING },
+            NativeFunction { name: string_view::of(c"ConstructSlicedString"), args: 2, arg_type: js_type::STRING },
+            NativeFunction { name: string_view::of(c"FlattenString"), args: 1, arg_type: js_type::STRING },
+            NativeFunction { name: string_view::of(c"IsBeingInterpreted"), args: 0, arg_type: js_type::UNKNOWN },
+            NativeFunction { name: string_view::of(c"SetAllocationTimeout"), args: 2, arg_type: js_type::NUMBER },
+            NativeFunction { name: string_view::of(c"WasmStruct"), args: 0, arg_type: js_type::UNKNOWN },
+            NativeFunction { name: string_view::of(c"WasmArray"), args: 0, arg_type: js_type::UNKNOWN },
+            NativeFunction { name: string_view::of(c"GetHoleNaN"), args: 0, arg_type: js_type::UNKNOWN },
+            NativeFunction { name: string_view::of(c"GetUndefinedNaN"), args: 0, arg_type: js_type::UNKNOWN },
+            NativeFunction {
+                name: string_view::of(c"AllocateHeapNumberWithValue"),
+                args: 1,
+                arg_type: js_type::NUMBER,
+            },
+            NativeFunction { name: string_view::of(c"ConstructThinString"), args: 1, arg_type: js_type::STRING },
+            NativeFunction {
+                name: string_view::of(c"ConstructInternalizedString"),
+                args: 1,
+                arg_type: js_type::STRING,
+            },
+            NativeFunction { name: string_view::of(c"MajorGCForCompilerTesting"), args: 0, arg_type: js_type::UNKNOWN },
+            NativeFunction { name: string_view::of(c"SetDispatchTableGCInterval"), args: 1, arg_type: js_type::NUMBER },
+            NativeFunction { name: string_view::of(c"VerifyType"), args: 1, arg_type: js_type::UNKNOWN },
+        ]));
+        self.property_names.assign_initializer_list(initializer_list::of(&[
+            string_view::of(c"a"),
+            string_view::of(c"b"),
+            string_view::of(c"c"),
+            string_view::of(c"d"),
+            string_view::of(c"x"),
+            string_view::of(c"y"),
+            string_view::of(c"z"),
+            string_view::of(c"foo"),
+            string_view::of(c"bar"),
+            string_view::of(c"baz"),
+            string_view::of(c"length"),
+            string_view::of(c"name"),
+            string_view::of(c"value"),
+            string_view::of(c"valueOf"),
+            string_view::of(c"toString"),
+            string_view::of(c"constructor"),
+            string_view::of(c"prototype"),
+            string_view::of(c"__proto__"),
+            string_view::of(c"get"),
+            string_view::of(c"set"),
+            string_view::of(c"then"),
+            string_view::of(c"next"),
+            string_view::of(c"done"),
+            string_view::of(c"0"),
+            string_view::of(c"1"),
+            string_view::of(c"2"),
+            string_view::of(c"100"),
+            string_view::of(c"4294967295"),
+            string_view::of(c"-1"),
+            string_view::of(c"1.5"),
+            string_view::of(c"key"),
+            string_view::of(c"size"),
+            string_view::of(c"callee"),
+            string_view::of(c"caller"),
+            string_view::of(c"arguments"),
+            string_view::of(c"Symbol.iterator"),
+            string_view::of(c"Symbol.toPrimitive"),
+            string_view::of(c"Symbol.hasInstance"),
+            string_view::of(c"Symbol.species"),
+        ]));
+        self.numbers.assign_initializer_list(initializer_list::<f64>::of(&[
+            0.0,
+            -0.0,
+            1.0,
+            -1.0,
+            2.0,
+            3.0,
+            4.0,
+            7.0,
+            8.0,
+            1e01,
+            16.0,
+            31.0,
+            32.0,
+            42.0,
+            63.0,
+            64.0,
+            1e02,
+            127.0,
+            128.0,
+            255.0,
+            256.0,
+            1e03,
+            1023.0,
+            1024.0,
+            4095.0,
+            4096.0,
+            65535.0,
+            65536.0,
+            1e5,
+            1e6,
+            16777215.0,
+            16777216.0,
+            /* the largest Smi with 31-bit Smis */ 1073741823.0,
+            /* one more: a heap number with 31-bit Smis */ 1073741824.0,
+            /* the smallest Smi with 31-bit Smis */ -1073741824.0,
+            /* one less */ -1073741825.0,
+            2147483647.0,
+            2147483648.0,
+            -2147483648.0,
+            -2147483649.0,
+            4294967295.0,
+            4294967296.0,
+            1e10,
+            9007199254740991.0,
+            9007199254740992.0,
+            -9007199254740991.0,
+            1e21,
+            1e300,
+            f64::MAX,
+            5e-324,
+            f64::MIN_POSITIVE,
+            0.1,
+            0.5,
+            1.5,
+            -1.5,
+            0.3,
+            1.0 / 3.0,
+            f64::NAN,
+            f64::INFINITY,
+            -f64::INFINITY,
+        ]));
+        self.strings.assign_initializer_list(initializer_list::of(&[
+            string_view { __data: Ptr::new(rt::EMPTY.as_ptr()), __size: 0, _of: PhantomData },
+            string_view::of(c"a"),
+            string_view::of(c"ab"),
+            string_view::of(c"abc"),
+            string_view::of(c"foo"),
+            string_view::of(c"bar"),
+            string_view::of(c"0"),
+            string_view::of(c"1"),
+            string_view::of(c"-1"),
+            string_view::of(c"1.5"),
+            string_view::of(c"NaN"),
+            string_view::of(c"undefined"),
+            string_view::of(c"null"),
+            string_view::of(c"true"),
+            string_view::of(c"length"),
+            string_view::of(c"constructor"),
+            string_view::of(c"__proto__"),
+            string_view::of(c"valueOf"),
+            string_view::of(c"toString"),
+            string_view::of(c"prototype"),
+            string_view::of(c"hello world"),
+            string_view::of(c"éèà"),
+            string_view::of(c"€"),
+            string_view::of(c"😀"),
+            string_view::of(c"\\u0000"),
+            string_view::of(c" "),
+            string_view::of(c"\t\n"),
+            string_view::of(c"x"),
+            string_view::of(c"\x7f"),
+            string_view::of(c"\\n"),
+        ]));
+        self.regexps.assign_initializer_list_string_view(initializer_list::of(&[
+            pair::<string_view, string_view>::with_u1_i8_i8::<2, 1>(
+                Ptr::new(rt::literal(b"a\0")),
+                Ptr::new(rt::EMPTY.as_ptr() as *mut [i8; 1]),
+            ),
+            pair::<string_view, string_view>::with_u1_i8_i8::<7, 2>(
+                Ptr::new(rt::literal(b"(a|b)*\0")),
+                Ptr::new(rt::literal(b"g\0")),
+            ),
+            pair::<string_view, string_view>::with_u1_i8_i8::<4, 2>(
+                Ptr::new(rt::literal(b"\\d+\0")),
+                Ptr::new(rt::literal(b"u\0")),
+            ),
+            pair::<string_view, string_view>::with_u1_i8_i8::<3, 2>(
+                Ptr::new(rt::literal(b"^$\0")),
+                Ptr::new(rt::literal(b"m\0")),
+            ),
+            pair::<string_view, string_view>::with_u1_i8_i8::<7, 3>(
+                Ptr::new(rt::literal(b"[a-z]+\0")),
+                Ptr::new(rt::literal(b"gi\0")),
+            ),
+            pair::<string_view, string_view>::with_u1_i8_i8::<13, 1>(
+                Ptr::new(rt::literal(b"(?<x>a)\\k<x>\0")),
+                Ptr::new(rt::EMPTY.as_ptr() as *mut [i8; 1]),
+            ),
+            pair::<string_view, string_view>::with_u1_i8_i8::<2, 2>(
+                Ptr::new(rt::literal(b".\0")),
+                Ptr::new(rt::literal(b"s\0")),
+            ),
+            pair::<string_view, string_view>::with_u1_i8_i8::<4, 2>(
+                Ptr::new(rt::literal(b"a*?\0")),
+                Ptr::new(rt::literal(b"y\0")),
+            ),
+            pair::<string_view, string_view>::with_u1_i8_i8::<6, 2>(
+                Ptr::new(rt::literal(b"\\p{L}\0")),
+                Ptr::new(rt::literal(b"v\0")),
+            ),
+            pair::<string_view, string_view>::with_u1_i8_i8::<5, 2>(
+                Ptr::new(rt::literal(b"(?:)\0")),
+                Ptr::new(rt::literal(b"d\0")),
+            ),
+        ]));
+        self.add_typed_model();
     }
 
-    pub unsafe fn for_type(this: *const Self, type_: JsType) -> *const BuiltinType {
-        for t in rt::each(vector::begin(&raw const (*this).types).__i, vector::end(&raw const (*this).types).__i) {
-            if (*t).type_ == type_ {
+    pub unsafe fn for_type(&self, type_: JsType) -> Ptr<BuiltinType> {
+        for t in rt::each(self.types.begin().__i, self.types.end().__i) {
+            if t.type_ == type_ {
                 return t;
             }
         }
-        ptr::null()
+        Ptr::null()
     }
 
-    pub unsafe fn global(this: *const Self, name: string_view) -> *const BuiltinGlobal {
-        for g in rt::each(vector::begin(&raw const (*this).globals).__i, vector::end(&raw const (*this).globals).__i) {
-            if eq((*g).name, name) {
+    pub unsafe fn global(&self, name: string_view) -> Ptr<BuiltinGlobal> {
+        for g in rt::each(self.globals.begin().__i, self.globals.end().__i) {
+            if eq(g.name, name) {
                 return g;
             }
         }
-        ptr::null()
+        Ptr::null()
     }
 
     /// Globals whose instance_type is `type` and that are constructible.
     pub unsafe fn constructors_of(
-        ret: *mut vector<*const BuiltinGlobal, allocator<*const BuiltinGlobal>>,
-        this: *const Self,
+        &self,
+        ret: Ptr<vector<Ptr<BuiltinGlobal>, allocator<Ptr<BuiltinGlobal>>>>,
         type_: JsType,
     ) {
-        *ret = vector::new();
+        *ret.m() = vector::new();
         let _result = rt::guard(ret);
-        for g in rt::each(vector::begin(&raw const (*this).globals).__i, vector::end(&raw const (*this).globals).__i) {
-            if (*g).constructible && (*g).instance_type == type_ {
-                vector::push_back(ret, g);
+        for g in rt::each(self.globals.begin().__i, self.globals.end().__i) {
+            if g.constructible && g.instance_type == type_ {
+                ret.push_back_move(g);
             }
         }
         core::mem::forget(_result);
     }
 
     /// Number of discovered members (statics + methods + getters), for logs.
-    pub unsafe fn discovered_member_count(this: *const Self) -> usize {
+    pub unsafe fn discovered_member_count(&self) -> usize {
         let mut n: usize = 0;
-        for api in
-            rt::each(vector::begin(&raw const (*this).discovered).__i, vector::end(&raw const (*this).discovered).__i)
-        {
-            n = n.wrapping_add(
-                vector::size(&raw const (*api).statics)
-                    .wrapping_add(vector::size(&raw const (*api).methods))
-                    .wrapping_add(vector::size(&raw const (*api).getters)),
-            );
+        for api in rt::each(self.discovered.begin().__i, self.discovered.end().__i) {
+            n = n.wrapping_add(api.statics.size().wrapping_add(api.methods.size()).wrapping_add(api.getters.size()));
         }
         n
     }
 
-    pub unsafe fn intern(this: *mut Self, mut text: string_view) -> string_view {
-        deque::<string>::emplace_back_string_view(&raw mut (*this).owned_strings, &raw mut text);
-        string::to_basic_string_view(deque::back_mut::<21>(&raw mut (*this).owned_strings))
+    pub unsafe fn intern(&self, mut text: string_view) -> string_view {
+        self.owned_strings.emplace_back_2::<Ptr<string_view>, _, 21>(text.p());
+        self.owned_strings.back_mut::<21>().to_basic_string_view()
     }
 
     /// JavaScript that enumerates the target's globals and prints them as one
@@ -3677,7 +3777,7 @@ impl Environment {
         // are left out on purpose. The deny list names globals and members
         // (`d8.terminateNow`). A call of d8.terminateNow() ends the script, and no
         // try/catch can stop it.
-        string_view::from_value(INTROSPECTION_SCRIPT_SCRIPT.p() as *const i8)
+        string_view::from_value(INTROSPECTION_SCRIPT_SCRIPT.p().cast())
     }
 }
 
@@ -3696,53 +3796,31 @@ impl Environment {
     /// The hand-written model extended with the target's answer to
     /// introspection_script() (the JSON it printed on fuzzout). Returns nullptr
     /// with *error set if the JSON is unusable.
-    pub unsafe fn with_discovered(json: *const string, error: *mut string) -> unique_ptr<Self, default_delete<Self>> {
-        let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(p);
+    pub unsafe fn with_discovered(json: Ptr<string>, error: Ptr<string>) -> unique_ptr<Self, default_delete<Self>> {
+        let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        p.construct();
         rt::scoped!(unique_ptr<Self, default_delete<Self>>, env = unique_ptr::<Self, default_delete<Self>>::with_ptr(p));
         let read_members = {
-            let env = &raw const env;
-            move |array: *const JsonValue, out: *mut vector<DiscoveredMember, allocator<DiscoveredMember>>| {
-                if !JsonValue::is_array(array) {
+            let env = env.p();
+            move |array: Ptr<JsonValue>, out: Ptr<vector<DiscoveredMember, allocator<DiscoveredMember>>>| {
+                if !array.is_array() {
                     return;
                 }
-                let range = JsonValue::as_array(array);
-                for item in rt::each(vector::begin(range).__i, vector::end(range).__i) {
-                    if JsonValue::is_string(item) {
-                        vector::push_back_move_3(
-                            out,
-                            &mut DiscoveredMember {
-                                name: Self::intern(
-                                    (*env).arrow(),
-                                    string::to_basic_string_view(JsonValue::as_string(item)),
-                                ),
-                                arity: -1,
-                                constructor: false,
-                            },
-                        );
-                    } else if JsonValue::is_array(item)
-                        && vector::size(JsonValue::as_array(item)) == 2
-                        && JsonValue::is_string(vector::index(JsonValue::as_array(item), 0))
-                    {
-                        let arity = vector::index(JsonValue::as_array(item), 1);
-                        vector::push_back_move_3(
-                            out,
-                            &mut DiscoveredMember {
-                                name: Self::intern(
-                                    (*env).arrow(),
-                                    string::to_basic_string_view(JsonValue::as_string(vector::index(
-                                        JsonValue::as_array(item),
-                                        0,
-                                    ))),
-                                ),
-                                arity: if JsonValue::is_number(arity) {
-                                    rt::f64_to_i32(JsonValue::as_number(arity))
-                                } else {
-                                    1
-                                },
-                                constructor: false,
-                            },
-                        );
+                let range = array.as_array();
+                for item in rt::each(range.begin().__i, range.end().__i) {
+                    if item.is_string() {
+                        out.push_back(Ptr::to(&mut DiscoveredMember {
+                            name: env.intern(item.as_string().to_basic_string_view()),
+                            arity: -1,
+                            constructor: false,
+                        }));
+                    } else if item.is_array() && item.as_array().size() == 2 && item.as_array().index(0).is_string() {
+                        let arity = item.as_array().index(1);
+                        out.push_back(Ptr::to(&mut DiscoveredMember {
+                            name: env.intern(item.as_array().index(0).as_string().to_basic_string_view()),
+                            arity: if arity.is_number() { rt::f64_to_i32(arity.as_number()) } else { 1 },
+                            constructor: false,
+                        }));
                     }
                 }
             }
@@ -3750,113 +3828,93 @@ impl Environment {
         rt::scoped!(JsonValue, root = JsonValue::new());
         // The target may have printed other things first; take the last line
         // that looks like a JSON array.
-        let start = string::rfind_str(json, c"\n[".as_ptr(), usize::MAX);
+        let start = json.rfind_str(c"\n[".p(), usize::MAX);
         let mut text = rt::room!(string);
         if start == usize::MAX {
             text = string::new_copy(json);
         } else {
-            string::substr(&raw mut text, json, start.wrapping_add(1), usize::MAX);
+            json.substr(text.p(), start.wrapping_add(1), usize::MAX);
         }
-        let _text = rt::guard(&raw mut text);
-        if !JsonValue::parse(string::to_basic_string_view(&raw const text), &raw mut root, error) {
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+        let _text = rt::guard(text.p());
+        if !JsonValue::parse(text.to_basic_string_view(), root.p(), error) {
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
-        if !JsonValue::is_array(&raw const root) {
-            string::assign_str_2(error, c"introspection output is not a JSON array".as_ptr());
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+        if !root.is_array() {
+            error.assign_str_2(c"introspection output is not a JSON array".p());
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
-        let range = JsonValue::as_array(&raw const root);
-        for item in rt::each(vector::begin(range).__i, vector::end(range).__i) {
-            if !JsonValue::is_object(item) {
+        let range = root.as_array();
+        for item in rt::each(range.begin().__i, range.end().__i) {
+            if !item.is_object() {
                 continue;
             }
             rt::scoped!(DiscoveredApi, api = DiscoveredApi::new());
             {
                 rt::temp!(t, string);
-                api.path = Self::intern(
-                    env.arrow(),
-                    string::to_basic_string_view({
-                        JsonValue::get_string(
+                api.path = env.intern(
+                    ({
+                        item.get_string(
                             t.p(),
-                            item,
                             string_view::of(c"p"),
-                            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
+                            string_view { __data: Ptr::new(rt::EMPTY.as_ptr()), __size: 0, _of: PhantomData },
                         );
                         t.live()
-                    }),
+                    })
+                    .to_basic_string_view(),
                 );
             }
             if api.path.empty() {
                 continue;
             }
-            rt::object!(string, kind = JsonValue::get_string(item, string_view::of(c"k"), string_view::of(c"N")));
-            api.kind = if eq_str(kind, c"C".as_ptr()) {
+            rt::object!(string, kind = item.get_string(string_view::of(c"k"), string_view::of(c"N")));
+            api.kind = if eq_str(kind, c"C".p()) {
                 DiscoveredApiKind::Constructor
-            } else if eq_str(kind, c"F".as_ptr()) {
+            } else if eq_str(kind, c"F".p()) {
                 DiscoveredApiKind::Function
             } else {
                 DiscoveredApiKind::Namespace
             };
-            api.arity = JsonValue::get_int(item, string_view::of(c"a"), 0) as i32;
+            api.arity = item.get_int(string_view::of(c"a"), 0) as i32;
             if api.arity < 0 || api.arity > 8 {
                 api.arity = 1;
             }
-            read_members(JsonValue::get(item, string_view::of(c"s")), &raw mut api.statics);
-            read_members(JsonValue::get(item, string_view::of(c"m")), &raw mut api.methods);
-            read_members(JsonValue::get(item, string_view::of(c"g")), &raw mut api.getters);
+            read_members(item.get(string_view::of(c"s")), api.statics.p());
+            read_members(item.get(string_view::of(c"m")), api.methods.p());
+            read_members(item.get(string_view::of(c"g")), api.getters.p());
             // Namespaces without anything callable are useless to the generators.
-            if matches!(api.kind, DiscoveredApiKind::Namespace)
-                && vector::empty(&raw const api.statics)
-                && vector::empty(&raw const api.getters)
-            {
+            if matches!(api.kind, DiscoveredApiKind::Namespace) && api.statics.empty() && api.getters.empty() {
                 continue;
             }
-            vector::<DiscoveredApi, allocator<DiscoveredApi>>::push_back_discovered_api(
-                &raw mut (*env.arrow()).discovered,
-                &raw mut api,
-            );
+            env.discovered.push_back_move_2(api.p());
         }
-        if vector::empty(&raw const (*env.arrow()).discovered) {
-            string::assign_str_2(error, c"introspection found no usable globals".as_ptr());
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+        if env.discovered.empty() {
+            error.assign_str_2(c"introspection found no usable globals".p());
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
         // A static that the target also reported as a constructor of its own
         // (Intl.Locale, Temporal.PlainDate) needs `new`.
-        let range_2 = &raw mut (*env.arrow()).discovered;
-        for api in rt::each(vector::begin_mut(range_2).__i, vector::end_mut(range_2).__i) {
-            for m in
-                rt::each(vector::begin_mut(&raw mut (*api).statics).__i, vector::end_mut(&raw mut (*api).statics).__i)
-            {
+        let range_2 = env.discovered.p();
+        for api in rt::each(range_2.begin_mut().__i, range_2.end_mut().__i) {
+            for m in rt::each(api.statics.begin_mut().__i, api.statics.end_mut().__i) {
                 let mut path = rt::room!(string);
                 {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, string);
-                    add_string(
-                        t_2.p(),
-                        {
-                            *t.p() = string::with_string_view((*api).path, rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        c".".as_ptr(),
-                    );
-                    add_string_string(&raw mut path, t_2.live(), {
-                        *t_3.p() = string::with_string_view((*m).name, rt::zeroed!(allocator<i8>));
-                        t_3.live()
-                    });
+                    rt::scoped!(string, t = string::with_string_view(api.path, rt::zeroed!(allocator<i8>)));
+                    rt::object!(string, t_2 = add_string(t.p(), c".".p()));
+                    rt::scoped!(string, t_3 = string::with_string_view(m.name, rt::zeroed!(allocator<i8>)));
+                    add_string_string(path.p(), t_2, t_3.p());
                 }
-                let _path = rt::guard(&raw mut path);
-                let range_3 = &raw mut (*env.arrow()).discovered;
-                for other in rt::each(vector::begin_mut(range_3).__i, vector::end_mut(range_3).__i) {
-                    if matches!((*other).kind, DiscoveredApiKind::Constructor)
-                        && eq((*other).path, string::to_basic_string_view(&raw const path))
+                let _path = rt::guard(path.p());
+                let range_3 = env.discovered.p();
+                for other in rt::each(range_3.begin_mut().__i, range_3.end_mut().__i) {
+                    if matches!(other.kind, DiscoveredApiKind::Constructor)
+                        && eq(other.path, path.to_basic_string_view())
                     {
-                        (*m).constructor = true;
+                        m.m().constructor = true;
                         break;
                     }
                 }
             }
         }
-        unique_ptr::new_move(&raw mut env)
+        unique_ptr::new_move(env.p())
     }
 }

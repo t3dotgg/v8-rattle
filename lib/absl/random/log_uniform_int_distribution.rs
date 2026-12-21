@@ -20,6 +20,7 @@ use crate::lib::absl::random::internal::traits::{bit_width_u16, bit_width_u32, b
 use crate::lib::absl::random::uniform_int_distribution::uniform_int_distribution;
 use crate::test_::common::copies::lib::math::pow;
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
+use rt::{Place as _, Ptr, Text as _};
 
 /// log_uniform_int_distribution:
 ///
@@ -95,7 +96,7 @@ impl log_uniform_int_distribution_param_type<i32, u32> {
         if this.base == 2 {
             // Determine where the first set bit is on range(), giving a log2(range)
             // value which can be used to construct bounds.
-            this.log_range = bit_width_u32(Self::range(&raw const this)).min(32);
+            this.log_range = bit_width_u32(this.range()).min(32);
         } else if this.base > 2 {
             // An out-of-contract base (<= 1) skips this branch entirely so that
             // no floating-point undefined behavior is reached.
@@ -110,7 +111,7 @@ impl log_uniform_int_distribution_param_type<i32, u32> {
             // Thus a result which should equal K may equal K +/- epsilon,
             // which can eliminate some values depending on where the bounds fall.
             let inv_log_base: f64 = 1.0 / log_with_f64(this.base as f64);
-            let log_range = log_with_f64(Self::range(&raw const this) as f64 + 0.5);
+            let log_range = log_with_f64(this.range() as f64 + 0.5);
             this.log_range = rt::f64_to_i32(rt::math::ceil(inv_log_base * log_range));
         }
         this
@@ -131,7 +132,7 @@ impl log_uniform_int_distribution_param_type<i64, usize> {
         if this.base == 2 {
             // Determine where the first set bit is on range(), giving a log2(range)
             // value which can be used to construct bounds.
-            this.log_range = bit_width_usize(Self::range(&raw const this)).min(64);
+            this.log_range = bit_width_usize(this.range()).min(64);
         } else if this.base > 2 {
             // An out-of-contract base (<= 1) skips this branch entirely so that
             // no floating-point undefined behavior is reached.
@@ -146,7 +147,7 @@ impl log_uniform_int_distribution_param_type<i64, usize> {
             // Thus a result which should equal K may equal K +/- epsilon,
             // which can eliminate some values depending on where the bounds fall.
             let inv_log_base: f64 = 1.0 / log_with_f64(this.base as f64);
-            let log_range = log_with_f64(Self::range(&raw const this) as f64 + 0.5);
+            let log_range = log_with_f64(this.range() as f64 + 0.5);
             this.log_range = rt::f64_to_i32(rt::math::ceil(inv_log_base * log_range));
         }
         this
@@ -167,7 +168,7 @@ impl log_uniform_int_distribution_param_type<isize, usize> {
         if this.base == 2 {
             // Determine where the first set bit is on range(), giving a log2(range)
             // value which can be used to construct bounds.
-            this.log_range = bit_width_usize(Self::range(&raw const this)).min(64);
+            this.log_range = bit_width_usize(this.range()).min(64);
         } else if this.base > 2 {
             // An out-of-contract base (<= 1) skips this branch entirely so that
             // no floating-point undefined behavior is reached.
@@ -182,7 +183,7 @@ impl log_uniform_int_distribution_param_type<isize, usize> {
             // Thus a result which should equal K may equal K +/- epsilon,
             // which can eliminate some values depending on where the bounds fall.
             let inv_log_base: f64 = 1.0 / log_with_f64(this.base as f64);
-            let log_range = log_with_f64(Self::range(&raw const this) as f64 + 0.5);
+            let log_range = log_with_f64(this.range() as f64 + 0.5);
             this.log_range = rt::f64_to_i32(rt::math::ceil(inv_log_base * log_range));
         }
         this
@@ -275,7 +276,7 @@ impl log_uniform_int_distribution_param_type<u32> {
         if this.base == 2 {
             // Determine where the first set bit is on range(), giving a log2(range)
             // value which can be used to construct bounds.
-            this.log_range = bit_width_u32(Self::range(&raw const this)).min(32);
+            this.log_range = bit_width_u32(this.range()).min(32);
         } else if this.base > 2 {
             // An out-of-contract base (<= 1) skips this branch entirely so that
             // no floating-point undefined behavior is reached.
@@ -290,7 +291,7 @@ impl log_uniform_int_distribution_param_type<u32> {
             // Thus a result which should equal K may equal K +/- epsilon,
             // which can eliminate some values depending on where the bounds fall.
             let inv_log_base: f64 = 1.0 / log_with_f64(this.base as f64);
-            let log_range = log_with_f64(Self::range(&raw const this) as f64 + 0.5);
+            let log_range = log_with_f64(this.range() as f64 + 0.5);
             this.log_range = rt::f64_to_i32(rt::math::ceil(inv_log_base * log_range));
         }
         this
@@ -311,7 +312,7 @@ impl log_uniform_int_distribution_param_type<u64, usize> {
         if this.base == 2 {
             // Determine where the first set bit is on range(), giving a log2(range)
             // value which can be used to construct bounds.
-            this.log_range = bit_width_usize(Self::range(&raw const this)).min(64);
+            this.log_range = bit_width_usize(this.range()).min(64);
         } else if this.base > 2 {
             // An out-of-contract base (<= 1) skips this branch entirely so that
             // no floating-point undefined behavior is reached.
@@ -326,7 +327,7 @@ impl log_uniform_int_distribution_param_type<u64, usize> {
             // Thus a result which should equal K may equal K +/- epsilon,
             // which can eliminate some values depending on where the bounds fall.
             let inv_log_base: f64 = 1.0 / log_with_f64(this.base as f64);
-            let log_range = log_with_f64(Self::range(&raw const this) as f64 + 0.5);
+            let log_range = log_with_f64(this.range() as f64 + 0.5);
             this.log_range = rt::f64_to_i32(rt::math::ceil(inv_log_base * log_range));
         }
         this
@@ -347,7 +348,7 @@ impl log_uniform_int_distribution_param_type<usize> {
         if this.base == 2 {
             // Determine where the first set bit is on range(), giving a log2(range)
             // value which can be used to construct bounds.
-            this.log_range = bit_width_usize(Self::range(&raw const this)).min(64);
+            this.log_range = bit_width_usize(this.range()).min(64);
         } else if this.base > 2 {
             // An out-of-contract base (<= 1) skips this branch entirely so that
             // no floating-point undefined behavior is reached.
@@ -362,7 +363,7 @@ impl log_uniform_int_distribution_param_type<usize> {
             // Thus a result which should equal K may equal K +/- epsilon,
             // which can eliminate some values depending on where the bounds fall.
             let inv_log_base: f64 = 1.0 / log_with_f64(this.base as f64);
-            let log_range = log_with_f64(Self::range(&raw const this) as f64 + 0.5);
+            let log_range = log_with_f64(this.range() as f64 + 0.5);
             this.log_range = rt::f64_to_i32(rt::math::ceil(inv_log_base * log_range));
         }
         this
@@ -410,25 +411,25 @@ impl<IntType: Copy, T: Copy> log_uniform_int_distribution_param_type<IntType, T>
     pub unsafe fn min_2(self) -> IntType { self.min }
 
     #[inline]
-    pub unsafe fn min(this: *const Self) -> IntType { (*this).min }
+    pub unsafe fn min(&self) -> IntType { self.min }
 
     #[inline]
     pub unsafe fn base_2(self) -> IntType { self.base }
 
     #[inline]
-    pub unsafe fn base(this: *const Self) -> IntType { (*this).base }
+    pub unsafe fn base(&self) -> IntType { self.base }
 
     #[inline]
     pub unsafe fn log_range_2(self) -> i32 { self.log_range }
 
     #[inline]
-    pub unsafe fn log_range(this: *const Self) -> i32 { (*this).log_range }
+    pub unsafe fn log_range(&self) -> i32 { self.log_range }
 
     #[inline]
     pub unsafe fn range_2(self) -> T { self.range }
 
     #[inline]
-    pub unsafe fn range(this: *const Self) -> T { (*this).range }
+    pub unsafe fn range(&self) -> T { self.range }
 }
 
 impl<IntType: Copy, T: Copy> log_uniform_int_distribution<IntType, T> {
@@ -442,517 +443,444 @@ impl<IntType: Copy, T: Copy> log_uniform_int_distribution<IntType, T> {
 
     /// generating functions
     #[inline]
-    pub unsafe fn call(this: *mut Self, g: *mut FuzzingMockStream) -> IntType
+    pub unsafe fn call(&self, g: Ptr<FuzzingMockStream>) -> IntType
     where
         Self: Call<IntType, T>,
     {
         // NOLINT(runtime/references)
-        <Self as Call<IntType, T>>::call(this, g, &raw const (*this).param)
+        <Self as Call<IntType, T>>::call(self, g, self.param.p())
     }
 }
 
 impl log_uniform_int_distribution<i8, u8> {
     #[inline]
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<i8, u8>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<i8, u8>>,
     ) -> i8 {
-        (*p).min_2().wrapping_add(Self::generate(this, g, p) as i8)
+        p.min_2().wrapping_add(self.generate(g, p) as i8)
     }
 
     /// Returns a log-uniform variate in the range [0, p.range()]. The caller
     /// should add min() to shift the result to the correct range.
     pub unsafe fn generate(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<i8, u8>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<i8, u8>>,
     ) -> u8 {
         // sample e over [0, log_range]. Map the results of e to this:
         // 0 => 0
         // 1 => [1, b-1]
         // 2 => [b, (b^2)-1]
         // n => [b^(n-1)..(b^n)-1]
-        let e =
-            uniform_int_distribution::call(&mut uniform_int_distribution::<i32, u32>::new(0, (*p).log_range_2()), g);
+        let e = Ptr::to(&mut uniform_int_distribution::<i32, u32>::new(0, p.log_range_2())).call(g);
         if e == 0 {
             return 0;
         }
         let d = e.wrapping_sub(1);
         let base_e: u8;
         let top_e: u8;
-        if (*p).base_2() == 2 {
+        if p.base_2() == 2 {
             base_e = 1i32.wrapping_shl(d as u32) as u8;
             top_e = if e >= 8 { u8::MAX as i32 } else { 1i32.wrapping_shl(e as u32).wrapping_sub(1) } as u8;
         } else {
-            let r = pow((*p).base_2() as f64, d);
-            let s = r * (*p).base_2() as f64 - 1.0;
+            let r = pow(p.base_2() as f64, d);
+            let s = r * p.base_2() as f64 - 1.0;
             base_e = if r > u8::MAX as f64 { u8::MAX } else { rt::f64_to_u8(r) };
             top_e = if s > u8::MAX as f64 { u8::MAX } else { rt::f64_to_u8(s) };
         }
-        let lo: u8 = if base_e >= (*p).range_2() { (*p).range_2() } else { base_e };
-        let hi: u8 = if top_e >= (*p).range_2() { (*p).range_2() } else { top_e };
+        let lo: u8 = if base_e >= p.range_2() { p.range_2() } else { base_e };
+        let hi: u8 = if top_e >= p.range_2() { p.range_2() } else { top_e };
         // choose uniformly over [lo, hi]
-        uniform_int_distribution::call(&mut uniform_int_distribution::<i8, u8>::new(lo as i8, hi as i8), g) as u8
+        Ptr::to(&mut uniform_int_distribution::<i8, u8>::new(lo as i8, hi as i8)).call(g) as u8
     }
 }
 
 impl log_uniform_int_distribution<i32, u32> {
     #[inline]
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<i32, u32>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<i32, u32>>,
     ) -> i32 {
-        log_uniform_int_distribution_param_type::min(p).wrapping_add(Self::generate(this, g, p) as i32)
+        p.min().wrapping_add(self.generate(g, p) as i32)
     }
 
     pub unsafe fn generate(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<i32, u32>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<i32, u32>>,
     ) -> u32 {
         // sample e over [0, log_range]. Map the results of e to this:
         // 0 => 0
         // 1 => [1, b-1]
         // 2 => [b, (b^2)-1]
         // n => [b^(n-1)..(b^n)-1]
-        let e = uniform_int_distribution::call(
-            &mut uniform_int_distribution::<i32, u32>::new(0, log_uniform_int_distribution_param_type::log_range(p)),
-            g,
-        );
+        let e = Ptr::to(&mut uniform_int_distribution::<i32, u32>::new(0, p.log_range())).call(g);
         if e == 0 {
             return 0;
         }
         let d = e.wrapping_sub(1);
         let base_e: u32;
         let top_e: u32;
-        if log_uniform_int_distribution_param_type::base(p) == 2 {
+        if p.base() == 2 {
             base_e = 1u32.wrapping_shl(d as u32);
             top_e = if e >= 32 { u32::MAX } else { 1u32.wrapping_shl(e as u32).wrapping_sub(1) };
         } else {
-            let r = pow(log_uniform_int_distribution_param_type::base(p) as f64, d);
-            let s = r * log_uniform_int_distribution_param_type::base(p) as f64 - 1.0;
+            let r = pow(p.base() as f64, d);
+            let s = r * p.base() as f64 - 1.0;
             base_e = if r > u32::MAX as f64 { u32::MAX } else { rt::f64_to_u32(r) };
             top_e = if s > u32::MAX as f64 { u32::MAX } else { rt::f64_to_u32(s) };
         }
-        let lo: u32 = if base_e >= log_uniform_int_distribution_param_type::range(p) {
-            log_uniform_int_distribution_param_type::range(p)
-        } else {
-            base_e
-        };
-        let hi: u32 = if top_e >= log_uniform_int_distribution_param_type::range(p) {
-            log_uniform_int_distribution_param_type::range(p)
-        } else {
-            top_e
-        };
+        let lo: u32 = if base_e >= p.range() { p.range() } else { base_e };
+        let hi: u32 = if top_e >= p.range() { p.range() } else { top_e };
         // choose uniformly over [lo, hi]
-        uniform_int_distribution::call(&mut uniform_int_distribution::<i32, u32>::new(lo as i32, hi as i32), g) as u32
+        Ptr::to(&mut uniform_int_distribution::<i32, u32>::new(lo as i32, hi as i32)).call(g) as u32
     }
 }
 
 impl log_uniform_int_distribution<i64, usize> {
     #[inline]
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<i64, usize>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<i64, usize>>,
     ) -> i64 {
-        log_uniform_int_distribution_param_type::min(p).wrapping_add(Self::generate(this, g, p) as i64)
+        p.min().wrapping_add(self.generate(g, p) as i64)
     }
 
     pub unsafe fn generate(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<i64, usize>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<i64, usize>>,
     ) -> usize {
         // sample e over [0, log_range]. Map the results of e to this:
         // 0 => 0
         // 1 => [1, b-1]
         // 2 => [b, (b^2)-1]
         // n => [b^(n-1)..(b^n)-1]
-        let e = uniform_int_distribution::call(
-            &mut uniform_int_distribution::<i32, u32>::new(0, log_uniform_int_distribution_param_type::log_range(p)),
-            g,
-        );
+        let e = Ptr::to(&mut uniform_int_distribution::<i32, u32>::new(0, p.log_range())).call(g);
         if e == 0 {
             return 0;
         }
         let d = e.wrapping_sub(1);
         let base_e: usize;
         let top_e: usize;
-        if log_uniform_int_distribution_param_type::base(p) == 2 {
+        if p.base() == 2 {
             base_e = 1usize.wrapping_shl(d as u32);
             top_e = if e >= 64 { usize::MAX } else { 1usize.wrapping_shl(e as u32).wrapping_sub(1) };
         } else {
-            let r = pow(log_uniform_int_distribution_param_type::base(p) as f64, d);
-            let s = r * log_uniform_int_distribution_param_type::base(p) as f64 - 1.0;
+            let r = pow(p.base() as f64, d);
+            let s = r * p.base() as f64 - 1.0;
             base_e = if r > usize::MAX as f64 { usize::MAX } else { rt::f64_to_usize(r) };
             top_e = if s > usize::MAX as f64 { usize::MAX } else { rt::f64_to_usize(s) };
         }
-        let lo: usize = if base_e >= log_uniform_int_distribution_param_type::range(p) {
-            log_uniform_int_distribution_param_type::range(p)
-        } else {
-            base_e
-        };
-        let hi: usize = if top_e >= log_uniform_int_distribution_param_type::range(p) {
-            log_uniform_int_distribution_param_type::range(p)
-        } else {
-            top_e
-        };
+        let lo: usize = if base_e >= p.range() { p.range() } else { base_e };
+        let hi: usize = if top_e >= p.range() { p.range() } else { top_e };
         // choose uniformly over [lo, hi]
-        uniform_int_distribution::call(&mut uniform_int_distribution::<i64, usize>::new(lo as i64, hi as i64), g)
-            as usize
+        Ptr::to(&mut uniform_int_distribution::<i64, usize>::new(lo as i64, hi as i64)).call(g) as usize
     }
 }
 
 impl log_uniform_int_distribution<isize, usize> {
     #[inline]
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<isize, usize>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<isize, usize>>,
     ) -> isize {
-        log_uniform_int_distribution_param_type::min(p).wrapping_add(Self::generate(this, g, p) as isize)
+        p.min().wrapping_add(self.generate(g, p) as isize)
     }
 
     pub unsafe fn generate(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<isize, usize>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<isize, usize>>,
     ) -> usize {
         // sample e over [0, log_range]. Map the results of e to this:
         // 0 => 0
         // 1 => [1, b-1]
         // 2 => [b, (b^2)-1]
         // n => [b^(n-1)..(b^n)-1]
-        let e = uniform_int_distribution::call(
-            &mut uniform_int_distribution::<i32, u32>::new(0, log_uniform_int_distribution_param_type::log_range(p)),
-            g,
-        );
+        let e = Ptr::to(&mut uniform_int_distribution::<i32, u32>::new(0, p.log_range())).call(g);
         if e == 0 {
             return 0;
         }
         let d = e.wrapping_sub(1);
         let base_e: usize;
         let top_e: usize;
-        if log_uniform_int_distribution_param_type::base(p) == 2 {
+        if p.base() == 2 {
             base_e = 1usize.wrapping_shl(d as u32);
             top_e = if e >= 64 { usize::MAX } else { 1usize.wrapping_shl(e as u32).wrapping_sub(1) };
         } else {
-            let r = pow(log_uniform_int_distribution_param_type::base(p) as f64, d);
-            let s = r * log_uniform_int_distribution_param_type::base(p) as f64 - 1.0;
+            let r = pow(p.base() as f64, d);
+            let s = r * p.base() as f64 - 1.0;
             base_e = if r > usize::MAX as f64 { usize::MAX } else { rt::f64_to_usize(r) };
             top_e = if s > usize::MAX as f64 { usize::MAX } else { rt::f64_to_usize(s) };
         }
-        let lo: usize = if base_e >= log_uniform_int_distribution_param_type::range(p) {
-            log_uniform_int_distribution_param_type::range(p)
-        } else {
-            base_e
-        };
-        let hi: usize = if top_e >= log_uniform_int_distribution_param_type::range(p) {
-            log_uniform_int_distribution_param_type::range(p)
-        } else {
-            top_e
-        };
+        let lo: usize = if base_e >= p.range() { p.range() } else { base_e };
+        let hi: usize = if top_e >= p.range() { p.range() } else { top_e };
         // choose uniformly over [lo, hi]
-        uniform_int_distribution::call(&mut uniform_int_distribution::<isize, usize>::new(lo as isize, hi as isize), g)
-            as usize
+        Ptr::to(&mut uniform_int_distribution::<isize, usize>::new(lo as isize, hi as isize)).call(g) as usize
     }
 }
 
 impl log_uniform_int_distribution<i16, u16> {
     #[inline]
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<i16, u16>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<i16, u16>>,
     ) -> i16 {
-        (*p).min_2().wrapping_add(Self::generate(this, g, p) as i16)
+        p.min_2().wrapping_add(self.generate(g, p) as i16)
     }
 
     pub unsafe fn generate(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<i16, u16>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<i16, u16>>,
     ) -> u16 {
         // sample e over [0, log_range]. Map the results of e to this:
         // 0 => 0
         // 1 => [1, b-1]
         // 2 => [b, (b^2)-1]
         // n => [b^(n-1)..(b^n)-1]
-        let e =
-            uniform_int_distribution::call(&mut uniform_int_distribution::<i32, u32>::new(0, (*p).log_range_2()), g);
+        let e = Ptr::to(&mut uniform_int_distribution::<i32, u32>::new(0, p.log_range_2())).call(g);
         if e == 0 {
             return 0;
         }
         let d = e.wrapping_sub(1);
         let base_e: u16;
         let top_e: u16;
-        if (*p).base_2() == 2 {
+        if p.base_2() == 2 {
             base_e = 1i32.wrapping_shl(d as u32) as u16;
             top_e = if e >= 16 { u16::MAX as i32 } else { 1i32.wrapping_shl(e as u32).wrapping_sub(1) } as u16;
         } else {
-            let r = pow((*p).base_2() as f64, d);
-            let s = r * (*p).base_2() as f64 - 1.0;
+            let r = pow(p.base_2() as f64, d);
+            let s = r * p.base_2() as f64 - 1.0;
             base_e = if r > u16::MAX as f64 { u16::MAX } else { rt::f64_to_u16(r) };
             top_e = if s > u16::MAX as f64 { u16::MAX } else { rt::f64_to_u16(s) };
         }
-        let lo: u16 = if base_e >= (*p).range_2() { (*p).range_2() } else { base_e };
-        let hi: u16 = if top_e >= (*p).range_2() { (*p).range_2() } else { top_e };
+        let lo: u16 = if base_e >= p.range_2() { p.range_2() } else { base_e };
+        let hi: u16 = if top_e >= p.range_2() { p.range_2() } else { top_e };
         // choose uniformly over [lo, hi]
-        uniform_int_distribution::call(&mut uniform_int_distribution::<i16, u16>::new(lo as i16, hi as i16), g) as u16
+        Ptr::to(&mut uniform_int_distribution::<i16, u16>::new(lo as i16, hi as i16)).call(g) as u16
     }
 }
 
 impl log_uniform_int_distribution<u8> {
     #[inline]
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<u8>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<u8>>,
     ) -> u8 {
-        (*p).min_2().wrapping_add(Self::generate(this, g, p))
+        p.min_2().wrapping_add(self.generate(g, p))
     }
 
     pub unsafe fn generate(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<u8>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<u8>>,
     ) -> u8 {
         // sample e over [0, log_range]. Map the results of e to this:
         // 0 => 0
         // 1 => [1, b-1]
         // 2 => [b, (b^2)-1]
         // n => [b^(n-1)..(b^n)-1]
-        let e =
-            uniform_int_distribution::call(&mut uniform_int_distribution::<i32, u32>::new(0, (*p).log_range_2()), g);
+        let e = Ptr::to(&mut uniform_int_distribution::<i32, u32>::new(0, p.log_range_2())).call(g);
         if e == 0 {
             return 0;
         }
         let d = e.wrapping_sub(1);
         let base_e: u8;
         let top_e: u8;
-        if (*p).base_2() == 2 {
+        if p.base_2() == 2 {
             base_e = 1i32.wrapping_shl(d as u32) as u8;
             top_e = if e >= 8 { u8::MAX as i32 } else { 1i32.wrapping_shl(e as u32).wrapping_sub(1) } as u8;
         } else {
-            let r = pow((*p).base_2() as f64, d);
-            let s = r * (*p).base_2() as f64 - 1.0;
+            let r = pow(p.base_2() as f64, d);
+            let s = r * p.base_2() as f64 - 1.0;
             base_e = if r > u8::MAX as f64 { u8::MAX } else { rt::f64_to_u8(r) };
             top_e = if s > u8::MAX as f64 { u8::MAX } else { rt::f64_to_u8(s) };
         }
-        let lo: u8 = if base_e >= (*p).range_2() { (*p).range_2() } else { base_e };
-        let hi: u8 = if top_e >= (*p).range_2() { (*p).range_2() } else { top_e };
+        let lo: u8 = if base_e >= p.range_2() { p.range_2() } else { base_e };
+        let hi: u8 = if top_e >= p.range_2() { p.range_2() } else { top_e };
         // choose uniformly over [lo, hi]
-        uniform_int_distribution::call(&mut <uniform_int_distribution<u8>>::new(lo, hi), g)
+        Ptr::to(&mut <uniform_int_distribution<u8>>::new(lo, hi)).call(g)
     }
 }
 
 impl log_uniform_int_distribution<u32> {
     #[inline]
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<u32>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<u32>>,
     ) -> u32 {
-        log_uniform_int_distribution_param_type::min(p).wrapping_add(Self::generate(this, g, p))
+        p.min().wrapping_add(self.generate(g, p))
     }
 
     pub unsafe fn generate(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<u32>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<u32>>,
     ) -> u32 {
         // sample e over [0, log_range]. Map the results of e to this:
         // 0 => 0
         // 1 => [1, b-1]
         // 2 => [b, (b^2)-1]
         // n => [b^(n-1)..(b^n)-1]
-        let e = uniform_int_distribution::call(
-            &mut uniform_int_distribution::<i32, u32>::new(0, log_uniform_int_distribution_param_type::log_range(p)),
-            g,
-        );
+        let e = Ptr::to(&mut uniform_int_distribution::<i32, u32>::new(0, p.log_range())).call(g);
         if e == 0 {
             return 0;
         }
         let d = e.wrapping_sub(1);
         let base_e: u32;
         let top_e: u32;
-        if log_uniform_int_distribution_param_type::base(p) == 2 {
+        if p.base() == 2 {
             base_e = 1u32.wrapping_shl(d as u32);
             top_e = if e >= 32 { u32::MAX } else { 1u32.wrapping_shl(e as u32).wrapping_sub(1) };
         } else {
-            let r = pow(log_uniform_int_distribution_param_type::base(p) as f64, d);
-            let s = r * log_uniform_int_distribution_param_type::base(p) as f64 - 1.0;
+            let r = pow(p.base() as f64, d);
+            let s = r * p.base() as f64 - 1.0;
             base_e = if r > u32::MAX as f64 { u32::MAX } else { rt::f64_to_u32(r) };
             top_e = if s > u32::MAX as f64 { u32::MAX } else { rt::f64_to_u32(s) };
         }
-        let lo: u32 = if base_e >= log_uniform_int_distribution_param_type::range(p) {
-            log_uniform_int_distribution_param_type::range(p)
-        } else {
-            base_e
-        };
-        let hi: u32 = if top_e >= log_uniform_int_distribution_param_type::range(p) {
-            log_uniform_int_distribution_param_type::range(p)
-        } else {
-            top_e
-        };
+        let lo: u32 = if base_e >= p.range() { p.range() } else { base_e };
+        let hi: u32 = if top_e >= p.range() { p.range() } else { top_e };
         // choose uniformly over [lo, hi]
-        uniform_int_distribution::call(&mut <uniform_int_distribution<u32>>::new(lo, hi), g)
+        Ptr::to(&mut <uniform_int_distribution<u32>>::new(lo, hi)).call(g)
     }
 }
 
 impl log_uniform_int_distribution<u64, usize> {
     #[inline]
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<u64, usize>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<u64, usize>>,
     ) -> u64 {
-        log_uniform_int_distribution_param_type::min(p).wrapping_add(Self::generate(this, g, p) as u64)
+        p.min().wrapping_add(self.generate(g, p) as u64)
     }
 
     pub unsafe fn generate(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<u64, usize>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<u64, usize>>,
     ) -> usize {
         // sample e over [0, log_range]. Map the results of e to this:
         // 0 => 0
         // 1 => [1, b-1]
         // 2 => [b, (b^2)-1]
         // n => [b^(n-1)..(b^n)-1]
-        let e = uniform_int_distribution::call(
-            &mut uniform_int_distribution::<i32, u32>::new(0, log_uniform_int_distribution_param_type::log_range(p)),
-            g,
-        );
+        let e = Ptr::to(&mut uniform_int_distribution::<i32, u32>::new(0, p.log_range())).call(g);
         if e == 0 {
             return 0;
         }
         let d = e.wrapping_sub(1);
         let base_e: usize;
         let top_e: usize;
-        if log_uniform_int_distribution_param_type::base(p) == 2 {
+        if p.base() == 2 {
             base_e = 1usize.wrapping_shl(d as u32);
             top_e = if e >= 64 { usize::MAX } else { 1usize.wrapping_shl(e as u32).wrapping_sub(1) };
         } else {
-            let r = pow(log_uniform_int_distribution_param_type::base(p) as f64, d);
-            let s = r * log_uniform_int_distribution_param_type::base(p) as f64 - 1.0;
+            let r = pow(p.base() as f64, d);
+            let s = r * p.base() as f64 - 1.0;
             base_e = if r > usize::MAX as f64 { usize::MAX } else { rt::f64_to_usize(r) };
             top_e = if s > usize::MAX as f64 { usize::MAX } else { rt::f64_to_usize(s) };
         }
-        let lo: usize = if base_e >= log_uniform_int_distribution_param_type::range(p) {
-            log_uniform_int_distribution_param_type::range(p)
-        } else {
-            base_e
-        };
-        let hi: usize = if top_e >= log_uniform_int_distribution_param_type::range(p) {
-            log_uniform_int_distribution_param_type::range(p)
-        } else {
-            top_e
-        };
+        let lo: usize = if base_e >= p.range() { p.range() } else { base_e };
+        let hi: usize = if top_e >= p.range() { p.range() } else { top_e };
         // choose uniformly over [lo, hi]
-        uniform_int_distribution::call(&mut uniform_int_distribution::<u64, usize>::new(lo as u64, hi as u64), g)
-            as usize
+        Ptr::to(&mut uniform_int_distribution::<u64, usize>::new(lo as u64, hi as u64)).call(g) as usize
     }
 }
 
 impl log_uniform_int_distribution<usize> {
     #[inline]
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<usize>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<usize>>,
     ) -> usize {
-        log_uniform_int_distribution_param_type::min(p).wrapping_add(Self::generate(this, g, p))
+        p.min().wrapping_add(self.generate(g, p))
     }
 
     pub unsafe fn generate(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<usize>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<usize>>,
     ) -> usize {
         // sample e over [0, log_range]. Map the results of e to this:
         // 0 => 0
         // 1 => [1, b-1]
         // 2 => [b, (b^2)-1]
         // n => [b^(n-1)..(b^n)-1]
-        let e = uniform_int_distribution::call(
-            &mut uniform_int_distribution::<i32, u32>::new(0, log_uniform_int_distribution_param_type::log_range(p)),
-            g,
-        );
+        let e = Ptr::to(&mut uniform_int_distribution::<i32, u32>::new(0, p.log_range())).call(g);
         if e == 0 {
             return 0;
         }
         let d = e.wrapping_sub(1);
         let base_e: usize;
         let top_e: usize;
-        if log_uniform_int_distribution_param_type::base(p) == 2 {
+        if p.base() == 2 {
             base_e = 1usize.wrapping_shl(d as u32);
             top_e = if e >= 64 { usize::MAX } else { 1usize.wrapping_shl(e as u32).wrapping_sub(1) };
         } else {
-            let r = pow(log_uniform_int_distribution_param_type::base(p) as f64, d);
-            let s = r * log_uniform_int_distribution_param_type::base(p) as f64 - 1.0;
+            let r = pow(p.base() as f64, d);
+            let s = r * p.base() as f64 - 1.0;
             base_e = if r > usize::MAX as f64 { usize::MAX } else { rt::f64_to_usize(r) };
             top_e = if s > usize::MAX as f64 { usize::MAX } else { rt::f64_to_usize(s) };
         }
-        let lo: usize = if base_e >= log_uniform_int_distribution_param_type::range(p) {
-            log_uniform_int_distribution_param_type::range(p)
-        } else {
-            base_e
-        };
-        let hi: usize = if top_e >= log_uniform_int_distribution_param_type::range(p) {
-            log_uniform_int_distribution_param_type::range(p)
-        } else {
-            top_e
-        };
+        let lo: usize = if base_e >= p.range() { p.range() } else { base_e };
+        let hi: usize = if top_e >= p.range() { p.range() } else { top_e };
         // choose uniformly over [lo, hi]
-        uniform_int_distribution::call(&mut <uniform_int_distribution<usize>>::new(lo, hi), g)
+        Ptr::to(&mut <uniform_int_distribution<usize>>::new(lo, hi)).call(g)
     }
 }
 
 impl log_uniform_int_distribution<u16> {
     #[inline]
     pub unsafe fn call_with_param_type(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<u16>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<u16>>,
     ) -> u16 {
-        (*p).min_2().wrapping_add(Self::generate(this, g, p))
+        p.min_2().wrapping_add(self.generate(g, p))
     }
 
     pub unsafe fn generate(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<u16>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<u16>>,
     ) -> u16 {
         // sample e over [0, log_range]. Map the results of e to this:
         // 0 => 0
         // 1 => [1, b-1]
         // 2 => [b, (b^2)-1]
         // n => [b^(n-1)..(b^n)-1]
-        let e =
-            uniform_int_distribution::call(&mut uniform_int_distribution::<i32, u32>::new(0, (*p).log_range_2()), g);
+        let e = Ptr::to(&mut uniform_int_distribution::<i32, u32>::new(0, p.log_range_2())).call(g);
         if e == 0 {
             return 0;
         }
         let d = e.wrapping_sub(1);
         let base_e: u16;
         let top_e: u16;
-        if (*p).base_2() == 2 {
+        if p.base_2() == 2 {
             base_e = 1i32.wrapping_shl(d as u32) as u16;
             top_e = if e >= 16 { u16::MAX as i32 } else { 1i32.wrapping_shl(e as u32).wrapping_sub(1) } as u16;
         } else {
-            let r = pow((*p).base_2() as f64, d);
-            let s = r * (*p).base_2() as f64 - 1.0;
+            let r = pow(p.base_2() as f64, d);
+            let s = r * p.base_2() as f64 - 1.0;
             base_e = if r > u16::MAX as f64 { u16::MAX } else { rt::f64_to_u16(r) };
             top_e = if s > u16::MAX as f64 { u16::MAX } else { rt::f64_to_u16(s) };
         }
-        let lo: u16 = if base_e >= (*p).range_2() { (*p).range_2() } else { base_e };
-        let hi: u16 = if top_e >= (*p).range_2() { (*p).range_2() } else { top_e };
+        let lo: u16 = if base_e >= p.range_2() { p.range_2() } else { base_e };
+        let hi: u16 = if top_e >= p.range_2() { p.range_2() } else { top_e };
         // choose uniformly over [lo, hi]
-        uniform_int_distribution::call(&mut <uniform_int_distribution<u16>>::new(lo, hi), g)
+        Ptr::to(&mut <uniform_int_distribution<u16>>::new(lo, hi)).call(g)
     }
 }
 
@@ -979,29 +907,25 @@ pub trait New<IntType>: Sized {
 
 pub trait Call<IntType, T>: Sized {
     unsafe fn call(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<IntType, T>,
+        &self,
+        g: Ptr<FuzzingMockStream>,
+        p: Ptr<log_uniform_int_distribution_param_type<IntType, T>>,
     ) -> IntType;
 }
 
 impl Call<i8, u8> for log_uniform_int_distribution<i8, u8> {
     #[inline(always)]
-    unsafe fn call(
-        this: *mut Self,
-        g: *mut FuzzingMockStream,
-        p: *const log_uniform_int_distribution_param_type<i8, u8>,
-    ) -> i8 {
-        log_uniform_int_distribution::<i8, u8>::call_with_param_type(this, g, p)
+    unsafe fn call(&self, g: Ptr<FuzzingMockStream>, p: Ptr<log_uniform_int_distribution_param_type<i8, u8>>) -> i8 {
+        log_uniform_int_distribution::<i8, u8>::call_with_param_type(self, g, p)
     }
 }
 
-rt::forward!(log_uniform_int_distribution<i32, u32> as Call<i32, u32>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const log_uniform_int_distribution_param_type<i32, u32>) -> i32 = Self::call_with_param_type);
-rt::forward!(log_uniform_int_distribution<i64, usize> as Call<i64, usize>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const log_uniform_int_distribution_param_type<i64, usize>) -> i64 = Self::call_with_param_type);
-rt::forward!(log_uniform_int_distribution<isize, usize> as Call<isize, usize>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const log_uniform_int_distribution_param_type<isize, usize>) -> isize = Self::call_with_param_type);
-rt::forward!(log_uniform_int_distribution<i16, u16> as Call<i16, u16>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const log_uniform_int_distribution_param_type<i16, u16>) -> i16 = Self::call_with_param_type);
-rt::forward!(log_uniform_int_distribution<u8> as Call<u8, u8>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const log_uniform_int_distribution_param_type<u8>) -> u8 = Self::call_with_param_type);
-rt::forward!(log_uniform_int_distribution<u32> as Call<u32, u32>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const log_uniform_int_distribution_param_type<u32>) -> u32 = Self::call_with_param_type);
-rt::forward!(log_uniform_int_distribution<u64, usize> as Call<u64, usize>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const log_uniform_int_distribution_param_type<u64, usize>) -> u64 = Self::call_with_param_type);
-rt::forward!(log_uniform_int_distribution<usize> as Call<usize, usize>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const log_uniform_int_distribution_param_type<usize>) -> usize = Self::call_with_param_type);
-rt::forward!(log_uniform_int_distribution<u16> as Call<u16, u16>: call(this: *mut Self, g: *mut FuzzingMockStream, p: *const log_uniform_int_distribution_param_type<u16>) -> u16 = Self::call_with_param_type);
+rt::forward!(log_uniform_int_distribution<i32, u32> as Call<i32, u32>: call(&self, g: Ptr<FuzzingMockStream>, p: Ptr<log_uniform_int_distribution_param_type<i32, u32>>) -> i32 = Self::call_with_param_type);
+rt::forward!(log_uniform_int_distribution<i64, usize> as Call<i64, usize>: call(&self, g: Ptr<FuzzingMockStream>, p: Ptr<log_uniform_int_distribution_param_type<i64, usize>>) -> i64 = Self::call_with_param_type);
+rt::forward!(log_uniform_int_distribution<isize, usize> as Call<isize, usize>: call(&self, g: Ptr<FuzzingMockStream>, p: Ptr<log_uniform_int_distribution_param_type<isize, usize>>) -> isize = Self::call_with_param_type);
+rt::forward!(log_uniform_int_distribution<i16, u16> as Call<i16, u16>: call(&self, g: Ptr<FuzzingMockStream>, p: Ptr<log_uniform_int_distribution_param_type<i16, u16>>) -> i16 = Self::call_with_param_type);
+rt::forward!(log_uniform_int_distribution<u8> as Call<u8, u8>: call(&self, g: Ptr<FuzzingMockStream>, p: Ptr<log_uniform_int_distribution_param_type<u8>>) -> u8 = Self::call_with_param_type);
+rt::forward!(log_uniform_int_distribution<u32> as Call<u32, u32>: call(&self, g: Ptr<FuzzingMockStream>, p: Ptr<log_uniform_int_distribution_param_type<u32>>) -> u32 = Self::call_with_param_type);
+rt::forward!(log_uniform_int_distribution<u64, usize> as Call<u64, usize>: call(&self, g: Ptr<FuzzingMockStream>, p: Ptr<log_uniform_int_distribution_param_type<u64, usize>>) -> u64 = Self::call_with_param_type);
+rt::forward!(log_uniform_int_distribution<usize> as Call<usize, usize>: call(&self, g: Ptr<FuzzingMockStream>, p: Ptr<log_uniform_int_distribution_param_type<usize>>) -> usize = Self::call_with_param_type);
+rt::forward!(log_uniform_int_distribution<u16> as Call<u16, u16>: call(&self, g: Ptr<FuzzingMockStream>, p: Ptr<log_uniform_int_distribution_param_type<u16>>) -> u16 = Self::call_with_param_type);

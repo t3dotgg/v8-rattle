@@ -14,11 +14,12 @@ use crate::imports::{
     invalid_argument_vtable, length_error_vtable, out_of_range_vtable,
 };
 use crate::lib::exception::exception;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __libcpp_refstring {
-    pub __imp: *const i8,
+    pub __imp: Ptr<i8>,
 }
 
 #[repr(C)]
@@ -27,6 +28,8 @@ pub struct logic_error {
     pub base: exception,
     pub __imp: __libcpp_refstring,
 }
+
+rt::derives!(logic_error, base: exception);
 
 impl rt::Destroy for logic_error {
     #[inline(always)]
@@ -39,11 +42,13 @@ pub struct invalid_argument {
     pub base: logic_error,
 }
 
+rt::derives!(invalid_argument, base: logic_error);
+
 impl invalid_argument {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __s: *const i8) {
-        construct_with_c_str(this as *mut logic_error, __s);
-        (*this).base.base.vptr = (invalid_argument_vtable.p() as *const usize).add(2) as *const rt::Table;
+    pub unsafe fn construct(&self, __s: Ptr<i8>) {
+        construct_with_c_str(self.p().raw() as *mut logic_error, __s.raw());
+        self.m().vptr = invalid_argument_vtable.p().cast::<usize>().add(2).cast();
     }
 }
 
@@ -58,11 +63,13 @@ pub struct length_error {
     pub base: logic_error,
 }
 
+rt::derives!(length_error, base: logic_error);
+
 impl length_error {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __s: *const i8) {
-        construct_with_c_str(this as *mut logic_error, __s);
-        (*this).base.base.vptr = (length_error_vtable.p() as *const usize).add(2) as *const rt::Table;
+    pub unsafe fn construct(&self, __s: Ptr<i8>) {
+        construct_with_c_str(self.p().raw() as *mut logic_error, __s.raw());
+        self.m().vptr = length_error_vtable.p().cast::<usize>().add(2).cast();
     }
 }
 
@@ -77,11 +84,13 @@ pub struct out_of_range {
     pub base: logic_error,
 }
 
+rt::derives!(out_of_range, base: logic_error);
+
 impl out_of_range {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __s: *const i8) {
-        construct_with_c_str(this as *mut logic_error, __s);
-        (*this).base.base.vptr = (out_of_range_vtable.p() as *const usize).add(2) as *const rt::Table;
+    pub unsafe fn construct(&self, __s: Ptr<i8>) {
+        construct_with_c_str(self.p().raw() as *mut logic_error, __s.raw());
+        self.m().vptr = out_of_range_vtable.p().cast::<usize>().add(2).cast();
     }
 }
 
@@ -91,9 +100,9 @@ impl rt::Destroy for out_of_range {
 }
 
 #[inline]
-pub unsafe fn __throw_invalid_argument(__msg: *const i8) {
+pub unsafe fn __throw_invalid_argument(__msg: Ptr<i8>) {
     let thrown = rt::exception::<invalid_argument>();
-    invalid_argument::construct(thrown, __msg);
+    thrown.construct(__msg);
     rt::throw(
         thrown,
         &[rt::Kind(c"St16invalid_argument", 0), rt::Kind(c"St11logic_error", 0), rt::Kind(c"St9exception", 0)],
@@ -102,9 +111,9 @@ pub unsafe fn __throw_invalid_argument(__msg: *const i8) {
 }
 
 #[inline]
-pub unsafe fn __throw_length_error(__msg: *const i8) {
+pub unsafe fn __throw_length_error(__msg: Ptr<i8>) {
     let thrown = rt::exception::<length_error>();
-    length_error::construct(thrown, __msg);
+    thrown.construct(__msg);
     rt::throw(
         thrown,
         &[rt::Kind(c"St12length_error", 0), rt::Kind(c"St11logic_error", 0), rt::Kind(c"St9exception", 0)],
@@ -113,14 +122,14 @@ pub unsafe fn __throw_length_error(__msg: *const i8) {
 }
 
 #[inline]
-pub unsafe fn __throw_length_error_2(__msg: *const i8) -> ! {
-    __libcpp_verbose_abort(c"length_error was thrown in -fno-exceptions mode with message \"%s\"".as_ptr(), __msg)
+pub unsafe fn __throw_length_error_2(__msg: Ptr<i8>) -> ! {
+    __libcpp_verbose_abort(c"length_error was thrown in -fno-exceptions mode with message \"%s\"".as_ptr(), __msg.raw())
 }
 
 #[inline]
-pub unsafe fn __throw_out_of_range(__msg: *const i8) {
+pub unsafe fn __throw_out_of_range(__msg: Ptr<i8>) {
     let thrown = rt::exception::<out_of_range>();
-    out_of_range::construct(thrown, __msg);
+    thrown.construct(__msg);
     rt::throw(
         thrown,
         &[rt::Kind(c"St12out_of_range", 0), rt::Kind(c"St11logic_error", 0), rt::Kind(c"St9exception", 0)],
@@ -129,11 +138,14 @@ pub unsafe fn __throw_out_of_range(__msg: *const i8) {
 }
 
 #[inline]
-pub unsafe fn __throw_out_of_range_2(__msg: *const i8) -> ! {
-    __libcpp_verbose_abort(c"out_of_range was thrown in -fno-exceptions mode with message \"%s\"".as_ptr(), __msg)
+pub unsafe fn __throw_out_of_range_2(__msg: Ptr<i8>) -> ! {
+    __libcpp_verbose_abort(c"out_of_range was thrown in -fno-exceptions mode with message \"%s\"".as_ptr(), __msg.raw())
 }
 
 #[inline]
-pub unsafe fn __throw_overflow_error(__msg: *const i8) -> ! {
-    __libcpp_verbose_abort(c"overflow_error was thrown in -fno-exceptions mode with message \"%s\"".as_ptr(), __msg)
+pub unsafe fn __throw_overflow_error(__msg: Ptr<i8>) -> ! {
+    __libcpp_verbose_abort(
+        c"overflow_error was thrown in -fno-exceptions mode with message \"%s\"".as_ptr(),
+        __msg.raw(),
+    )
 }

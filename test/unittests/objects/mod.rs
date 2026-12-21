@@ -44,7 +44,6 @@ pub mod module_request_unittest;
 pub mod modules_unittest;
 #[cfg(feature = "unittests")]
 pub mod object_unittest;
-#[cfg(feature = "unittests")]
 pub mod orderedhashtable_unittest;
 #[cfg(feature = "unittests")]
 pub mod property_details_unittest;
@@ -56,6 +55,7 @@ pub mod roots_unittest;
 pub mod smi_lexicographic_compare_unittest;
 #[cfg(feature = "unittests")]
 pub mod string_table_unittest;
+#[cfg(feature = "unittests")]
 pub mod swiss_hash_table_helpers_unittest;
 #[cfg(feature = "unittests")]
 pub mod swiss_name_dictionary_csa_unittest;

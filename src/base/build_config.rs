@@ -4,6 +4,10 @@
 //
 // From src/base/build_config.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub const RETURN_ADDRESS_STACK_SLOT_COUNT: i32 = 1;
 
 /// Arm64 supports up to 64k OS pages on Linux, however 4k pages are more common

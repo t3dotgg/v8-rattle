@@ -4,6 +4,8 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/partition_alloc_public_constants.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 /// PartitionAlloc's address space is split into pools. See `glossary.md`.
 pub type pool_handle = u32;
 pub const NULL_POOL_HANDLE: pool_handle = 0;

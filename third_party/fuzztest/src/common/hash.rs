@@ -16,32 +16,33 @@
 
 use crate::lib::absl::types::span::Span;
 use crate::lib::memory::allocator;
-use crate::lib::string::{CharTraitsI8, string};
+use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::third_party::fuzztest::src::common::sha1;
 use crate::third_party::fuzztest::src::common::defs::as_byte_span_string_view;
 use crate::third_party::fuzztest::src::common::sha1::SHA_DIGEST_LENGTH;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Hashes are always this many bytes.
 pub const HASH_LEN: usize = 40;
 
 /// Returns a printable hash of a byte array. Currently sha1 is used.
-pub unsafe fn hash(ret: *mut string, span: Span<u8>) {
+pub unsafe fn hash(ret: Ptr<string>, span: Span<u8>) {
     // Compute SHA1.
     rt::local!(sha1, [u8; SHA_DIGEST_LENGTH]);
-    sha1::sha1(span.data(), span.size(), sha1 as *mut u8);
+    sha1::sha1(span.data(), span.size(), sha1.cast());
     // Convert SHA1 to text.
     const { assert!(HASH_LEN == 2 * SHA_DIGEST_LENGTH) };
     rt::local!(sha1_hex_text, [i8; HASH_LEN]);
     for i in 0..SHA_DIGEST_LENGTH {
-        *(sha1_hex_text as *mut i8).add(i * 2) =
-            *(HASH_HEX.p() as *const i8).offset((*(sha1 as *mut u8).add(i) as i32 / 16) as isize);
-        *(sha1_hex_text as *mut i8).add(i * 2 + 1) =
-            *(HASH_HEX.p() as *const i8).offset((*(sha1 as *mut u8).add(i) as i32 % 16) as isize);
+        *sha1_hex_text.cast::<i8>().add(i * 2).m() =
+            *HASH_HEX.p().cast::<i8>().offset((*sha1.cast::<u8>().add(i) as i32 / 16) as isize);
+        *sha1_hex_text.cast::<i8>().add(i * 2 + 1).m() =
+            *HASH_HEX.p().cast::<i8>().offset((*sha1.cast::<u8>().add(i) as i32 % 16) as isize);
     }
-    *ret = string::with_first_i8::<_, CharTraitsI8>(
-        sha1_hex_text as *mut i8,
-        (sha1_hex_text as *mut i8).add(HASH_LEN),
+    *ret.m() = string::with_first_i8::<Ptr<i8>>(
+        sha1_hex_text.cast(),
+        sha1_hex_text.cast::<i8>().add(HASH_LEN),
         rt::zeroed!(allocator<i8>),
     );
 }
@@ -49,4 +50,4 @@ pub unsafe fn hash(ret: *mut string, span: Span<u8>) {
 pub static HASH_HEX: rt::Const<[i8; 16]> = rt::Const::new(rt::chars(b"0123456789abcdef"));
 
 /// Same as above, but for std::string_view.
-pub unsafe fn hash_string_view(ret: *mut string, str_: string_view) { hash(ret, as_byte_span_string_view(str_)); }
+pub unsafe fn hash_string_view(ret: Ptr<string>, str_: string_view) { hash(ret, as_byte_span_string_view(str_)); }

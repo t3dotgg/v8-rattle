@@ -6,150 +6,129 @@
 
 use std::marker::PhantomData;
 use std::ptr;
-use crate::include::v8_maybe::OpAssign;
 use crate::lib::functional::less;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::end;
 use crate::lib::memory::{
-    UniquePtrZoneVectorTestAssignTest, UniquePtrZoneVectorTestBasicTest, UniquePtrZoneVectorTestEraseTest,
-    UniquePtrZoneVectorTestInsertTest, allocator, make_unique, unique_ptr_2,
+    ConstructAtChunkSourceChunk, UniquePtrZoneVectorTestAssignTest, UniquePtrZoneVectorTestBasicTest,
+    UniquePtrZoneVectorTestEraseTest, UniquePtrZoneVectorTestInsertTest, allocator, make_unique, unique_ptr_2,
 };
 use crate::lib::optional::{
     OptionalMoveBaseCopyAssignable, OptionalMoveBaseMoveAssignable, OptionalMoveBaseNotAssignable,
-    OptionalMoveBaseTrivial, __optional_destruct_base, optional_2,
+    OptionalMoveBaseTrivial, __optional_destruct_base, optional,
 };
 use crate::lib::set::set;
 use crate::lib::string::string;
-use crate::lib::tree::{FindEqual, __tree, __tree_iterator, __tree_node, __tree_node_destructor, ne_tree_const_iterator};
-use crate::lib::utility::{TryKeyExtractionImpl, __priority_tag_1, pair};
-use crate::src::base::logging::{check, check_eq_3, cmp_eq_impl_i32, cmp_eq_impl_i32_usize, v8_fatal};
-use crate::src::heap::memory_pool::Ctor;
-use crate::src::zone::zone_containers::{Destroy, ZoneVector};
+use crate::lib::tree::{FindEqual, __tree, __tree_node, __tree_node_destructor, ne_tree_const_iterator};
+use crate::src::base::logging::{check, check_eq, check_eq_2, v8_fatal};
+use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_zone_vector_test;
 use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiveSet<T> {
-    pub set: set<*const T, less<*const T>, allocator<*const T>, __tree<*const T, less<*const T>, allocator<*const T>>>,
+    pub set: set<Ptr<T>, less<Ptr<T>>, allocator<Ptr<T>>, __tree<Ptr<T>, less<Ptr<T>>, allocator<Ptr<T>>>>,
     pub _of: PhantomData<T>,
 }
 
 impl<T: Copy> LiveSet<T> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { set::construct(&raw mut (*this).set); }
+    pub unsafe fn construct(&self) { self.set.construct(); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        set::<*const T, less<*const T>, allocator<*const T>, __tree<*const T, less<*const T>, allocator<*const T>>>::destroy(&raw mut (*this).set);
+    pub unsafe fn destroy(&self) { self.set.destroy(); }
+
+    #[inline]
+    pub unsafe fn add(&self, new_entry: Ptr<T>)
+    where
+        unique_ptr_2<__tree_node<Ptr<T>, Ptr<T>>, __tree_node_destructor<allocator<__tree_node<Ptr<T>, Ptr<T>>>>>:
+            rt::Destroy,
+        __tree<Ptr<T>, less<Ptr<T>>, allocator<Ptr<T>>>: FindEqual<Ptr<T>>,
+        Ptr<Ptr<T>>: ConstructAtChunkSourceChunk<Ptr<T>, Ptr<Ptr<T>>, 0, 0, false>,
+    {
+        check!(!self.contains(new_entry), c"!Contains(new_entry)");
+        self.set.insert_copy_2(new_entry.p());
     }
 
     #[inline]
-    pub unsafe fn add(this: *mut Self, new_entry: *const T)
+    pub unsafe fn remove(&self, old_entry: Ptr<T>)
     where
-        unique_ptr_2<
-            __tree_node<*const T, *const T>,
-            __tree_node_destructor<allocator<__tree_node<*const T, *const T>>>,
-        >: rt::Destroy,
-        __tree<*const T, less<*const T>, allocator<*const T>>: FindEqual<*const T, (), ()>,
-        __priority_tag_1: TryKeyExtractionImpl<
-                *const T,
-                *const *const T,
-                *const T,
-                __tree_node<*const T, *const T>,
-                *const T,
-                pair<__tree_iterator<*const T, *mut __tree_node<*const T, *const T>>, bool>,
-                *const *const T,
-            >,
+        __tree<Ptr<T>, less<Ptr<T>>, allocator<Ptr<T>>>: FindEqual<Ptr<T>>,
     {
-        check!(!Self::contains(this, new_entry), c"!Contains(new_entry)");
-        set::<*const T, less<*const T>, allocator<*const T>, __tree<*const T, less<*const T>, allocator<*const T>>>::insert_copy_3(&raw mut (*this).set, &raw const new_entry);
+        check!(self.contains(old_entry), c"Contains(old_entry)");
+        self.set.erase_value::<__tree_node<Ptr<T>, Ptr<T>>>(old_entry.p());
     }
 
     #[inline]
-    pub unsafe fn remove(this: *mut Self, old_entry: *const T)
+    pub unsafe fn check_contains_all(&self, vector: Ptr<ZoneVector<T>>)
     where
-        __tree<*const T, less<*const T>, allocator<*const T>>: FindEqual<*const T, (), ()>,
+        __tree<Ptr<T>, less<Ptr<T>>, allocator<Ptr<T>>>: FindEqual<Ptr<T>>,
     {
-        check!(Self::contains(this, old_entry), c"Contains(old_entry)");
-        set::erase_value::<__tree_node<*const T, *const T>, allocator<__tree_node<*const T, *const T>>>(
-            &raw mut (*this).set,
-            &raw const old_entry,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn check_contains_all(this: *mut Self, vector: *mut ZoneVector<T>)
-    where
-        __tree<*const T, less<*const T>, allocator<*const T>>: FindEqual<*const T, (), ()>,
-    {
-        check_eq_3!(ZoneVector::size(vector), set::size(&raw const (*this).set), c"vector.size() == set_.size()");
-        let mut m = ZoneVector::begin_mut(vector) as *const T;
-        while m != ZoneVector::end_mut(vector) as *const T {
-            check!(Self::contains(this, m), c"Contains(m)");
+        check_eq!(vector.size(), self.set.size(), c"vector.size() == set_.size()");
+        let mut m = vector.begin_mut();
+        while m != vector.end_mut() {
+            check!(self.contains(m), c"Contains(m)");
             m = m.add(1);
         }
     }
 
     #[inline]
-    pub unsafe fn check_empty(this: *mut Self) {
-        let _cmp = cmp_eq_impl_i32_usize(0, set::size(&raw const (*this).set));
-        rt::check!(_cmp, v8_fatal, c"0 == set_.size()");
+    pub unsafe fn check_empty(&self) {
+        check_eq_2!(0, self.set.size(), c"0 == set_.size()");
     }
 
     #[inline]
-    pub unsafe fn contains(this: *mut Self, entry: *const T) -> bool
+    pub unsafe fn contains(&self, entry: Ptr<T>) -> bool
     where
-        __tree<*const T, less<*const T>, allocator<*const T>>: FindEqual<*const T, (), ()>,
+        __tree<Ptr<T>, less<Ptr<T>>, allocator<Ptr<T>>>: FindEqual<Ptr<T>>,
     {
         // std::set::contains is a C++20 extension.
-        ne_tree_const_iterator(
-            set::find_mut::<__tree_node<*const T, *const T>, (), ()>(&raw mut (*this).set, &raw const entry),
-            set::end_mut(&raw mut (*this).set),
-        )
+        ne_tree_const_iterator(self.set.find_mut(entry.p()), self.set.end_mut())
     }
 }
 
 impl<T: Copy> rt::Destroy for LiveSet<T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LiveSet<T>) { LiveSet::destroy(this) }
+    unsafe fn destroy(this: *mut LiveSet<T>) { LiveSet::<T>::destroy(&*this) }
 }
 
-pub unsafe fn live_set_copy_assignable() -> *mut LiveSet<CopyAssignable> {
+pub unsafe fn live_set_copy_assignable() -> Ptr<LiveSet<CopyAssignable>> {
     if STATIC_LIVE_SET_COPY_ASSIGNABLE_GUARD.begin() {
-        LiveSet::<CopyAssignable>::construct(STATIC_LIVE_SET_COPY_ASSIGNABLE.p());
+        STATIC_LIVE_SET_COPY_ASSIGNABLE.p().construct();
         rt::at_exit!(STATIC_LIVE_SET_COPY_ASSIGNABLE.p());
         STATIC_LIVE_SET_COPY_ASSIGNABLE_GUARD.end();
     }
     STATIC_LIVE_SET_COPY_ASSIGNABLE.p()
 }
 
-pub unsafe fn live_set_move_assignable() -> *mut LiveSet<MoveAssignable> {
+pub unsafe fn live_set_move_assignable() -> Ptr<LiveSet<MoveAssignable>> {
     if STATIC_LIVE_SET_MOVE_ASSIGNABLE_GUARD.begin() {
-        LiveSet::<MoveAssignable>::construct(STATIC_LIVE_SET_MOVE_ASSIGNABLE.p());
+        STATIC_LIVE_SET_MOVE_ASSIGNABLE.p().construct();
         rt::at_exit!(STATIC_LIVE_SET_MOVE_ASSIGNABLE.p());
         STATIC_LIVE_SET_MOVE_ASSIGNABLE_GUARD.end();
     }
     STATIC_LIVE_SET_MOVE_ASSIGNABLE.p()
 }
 
-pub unsafe fn live_set_not_assignable() -> *mut LiveSet<NotAssignable> {
+pub unsafe fn live_set_not_assignable() -> Ptr<LiveSet<NotAssignable>> {
     if STATIC_LIVE_SET_NOT_ASSIGNABLE_GUARD.begin() {
-        LiveSet::<NotAssignable>::construct(STATIC_LIVE_SET_NOT_ASSIGNABLE.p());
+        STATIC_LIVE_SET_NOT_ASSIGNABLE.p().construct();
         rt::at_exit!(STATIC_LIVE_SET_NOT_ASSIGNABLE.p());
         STATIC_LIVE_SET_NOT_ASSIGNABLE_GUARD.end();
     }
     STATIC_LIVE_SET_NOT_ASSIGNABLE.p()
 }
 
-pub unsafe fn live_set_trivial() -> *mut LiveSetTrivial { STATIC_LIVE_SET_TRIVIAL.p() }
+pub unsafe fn live_set_trivial() -> Ptr<LiveSetTrivial> { STATIC_LIVE_SET_TRIVIAL.p() }
 
 pub static STATIC_LIVE_SET_MOVE_ASSIGNABLE: rt::Global<LiveSet<MoveAssignable>> = rt::Global::zeroed();
 
@@ -187,10 +166,10 @@ pub struct LiveSetTrivial {
 
 impl LiveSetTrivial {
     #[inline]
-    pub unsafe fn check_contains_all(this: *mut Self, p1: *mut ZoneVector<Trivial>) {}
+    pub unsafe fn check_contains_all(&self, p1: Ptr<ZoneVector<Trivial>>) {}
 
     #[inline]
-    pub unsafe fn check_empty(this: *mut Self) {}
+    pub unsafe fn check_empty(&self) {}
 }
 
 #[repr(C)]
@@ -201,31 +180,28 @@ pub struct CopyAssignable {
 
 impl CopyAssignable {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, id: i32) {
-        (*this).id = id;
-        LiveSet::add(live_set_copy_assignable(), this);
+    pub unsafe fn construct(&self, id: i32) {
+        self.m().id = id;
+        (*live_set_copy_assignable()).add(self.p());
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        (*this).id = (*other).id;
-        LiveSet::add(live_set_copy_assignable(), this);
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        self.m().id = other.id;
+        (*live_set_copy_assignable()).add(self.p());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LiveSet::remove(live_set_copy_assignable(), this); }
+    pub unsafe fn destroy(&self) { live_set_copy_assignable().remove(self.p()); }
 
     #[inline]
-    pub unsafe fn id(this: *const Self) -> i32 { (*this).id }
+    pub unsafe fn id(&self) -> i32 { self.id }
 }
 
 impl rt::Destroy for CopyAssignable {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CopyAssignable) { CopyAssignable::destroy(this) }
+    unsafe fn destroy(this: *mut CopyAssignable) { CopyAssignable::destroy(&*this) }
 }
-
-rt::forward!(CopyAssignable as Ctor<*const CopyAssignable, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
-rt::forward!(CopyAssignable as Destroy: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -235,45 +211,40 @@ pub struct MoveAssignable {
 
 impl MoveAssignable {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, id: i32) {
-        (*this).id = id;
-        LiveSet::add(live_set_move_assignable(), this);
+    pub unsafe fn construct(&self, id: i32) {
+        self.m().id = id;
+        (*live_set_move_assignable()).add(self.p());
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        (*this).id = (*other).id;
-        LiveSet::add(live_set_move_assignable(), this);
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        self.m().id = other.id;
+        (*live_set_move_assignable()).add(self.p());
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).id = (*other).id;
-        LiveSet::add(live_set_move_assignable(), this);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.m().id = other.id;
+        (*live_set_move_assignable()).add(self.p());
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).id = (*other).id;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().id = other.id;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LiveSet::remove(live_set_move_assignable(), this); }
+    pub unsafe fn destroy(&self) { live_set_move_assignable().remove(self.p()); }
 
     #[inline]
-    pub unsafe fn id(this: *const Self) -> i32 { (*this).id }
+    pub unsafe fn id(&self) -> i32 { self.id }
 }
 
 impl rt::Destroy for MoveAssignable {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MoveAssignable) { MoveAssignable::destroy(this) }
+    unsafe fn destroy(this: *mut MoveAssignable) { MoveAssignable::destroy(&*this) }
 }
-
-rt::forward!(MoveAssignable as Ctor<*const MoveAssignable, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
-rt::forward!(MoveAssignable as Ctor<*mut MoveAssignable, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(MoveAssignable as OpAssign<*mut MoveAssignable, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(MoveAssignable as Destroy: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -283,31 +254,28 @@ pub struct NotAssignable {
 
 impl NotAssignable {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, id: i32) {
-        (*this).id = id;
-        LiveSet::add(live_set_not_assignable(), this);
+    pub unsafe fn construct(&self, id: i32) {
+        self.m().id = id;
+        (*live_set_not_assignable()).add(self.p());
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        (*this).id = (*other).id;
-        LiveSet::add(live_set_not_assignable(), this);
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        self.m().id = other.id;
+        (*live_set_not_assignable()).add(self.p());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LiveSet::remove(live_set_not_assignable(), this); }
+    pub unsafe fn destroy(&self) { live_set_not_assignable().remove(self.p()); }
 
     #[inline]
-    pub unsafe fn id(this: *const Self) -> i32 { (*this).id }
+    pub unsafe fn id(&self) -> i32 { self.id }
 }
 
 impl rt::Destroy for NotAssignable {
     #[inline(always)]
-    unsafe fn destroy(this: *mut NotAssignable) { NotAssignable::destroy(this) }
+    unsafe fn destroy(this: *mut NotAssignable) { NotAssignable::destroy(&*this) }
 }
-
-rt::forward!(NotAssignable as Ctor<*const NotAssignable, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
-rt::forward!(NotAssignable as Destroy: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -315,27 +283,29 @@ pub struct ZoneVectorTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(ZoneVectorTest, base: TestWithZone);
+
 impl ZoneVectorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(ZONE_VECTOR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(ZONE_VECTOR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 
     #[inline]
     pub unsafe fn check_consistency_copy_assignable(
-        this: *mut Self,
-        vector: *mut ZoneVector<CopyAssignable>,
+        &self,
+        vector: Ptr<ZoneVector<CopyAssignable>>,
         ids: initializer_list<i32>,
     ) {
-        LiveSet::check_contains_all(live_set_copy_assignable(), vector);
-        check_eq_3!(ZoneVector::size(vector), ids.size(), c"vector.size() == ids.size()");
+        live_set_copy_assignable().check_contains_all(vector);
+        check_eq!(vector.size(), ids.size(), c"vector.size() == ids.size()");
         let mut it = ids.begin();
         for i in 0..ids.size() {
-            let _cmp = cmp_eq_impl_i32(*it, CopyAssignable::id(ZoneVector::index_mut(vector, i)));
+            let _cmp = *it == vector.index_mut(i).id();
             it = it.add(1);
             rt::check!(_cmp, v8_fatal, c"*it++ == vector[i].id()");
         }
@@ -343,15 +313,15 @@ impl ZoneVectorTest {
 
     #[inline]
     pub unsafe fn check_consistency_move_assignable(
-        this: *mut Self,
-        vector: *mut ZoneVector<MoveAssignable>,
+        &self,
+        vector: Ptr<ZoneVector<MoveAssignable>>,
         ids: initializer_list<i32>,
     ) {
-        LiveSet::check_contains_all(live_set_move_assignable(), vector);
-        check_eq_3!(ZoneVector::size(vector), ids.size(), c"vector.size() == ids.size()");
+        live_set_move_assignable().check_contains_all(vector);
+        check_eq!(vector.size(), ids.size(), c"vector.size() == ids.size()");
         let mut it = ids.begin();
         for i in 0..ids.size() {
-            let _cmp = cmp_eq_impl_i32(*it, MoveAssignable::id(ZoneVector::index_mut(vector, i)));
+            let _cmp = *it == vector.index_mut(i).id();
             it = it.add(1);
             rt::check!(_cmp, v8_fatal, c"*it++ == vector[i].id()");
         }
@@ -359,494 +329,431 @@ impl ZoneVectorTest {
 
     #[inline]
     pub unsafe fn check_consistency_not_assignable(
-        this: *mut Self,
-        vector: *mut ZoneVector<NotAssignable>,
+        &self,
+        vector: Ptr<ZoneVector<NotAssignable>>,
         ids: initializer_list<i32>,
     ) {
-        LiveSet::check_contains_all(live_set_not_assignable(), vector);
-        check_eq_3!(ZoneVector::size(vector), ids.size(), c"vector.size() == ids.size()");
+        live_set_not_assignable().check_contains_all(vector);
+        check_eq!(vector.size(), ids.size(), c"vector.size() == ids.size()");
         let mut it = ids.begin();
         for i in 0..ids.size() {
-            let _cmp = cmp_eq_impl_i32(*it, NotAssignable::id(ZoneVector::index_mut(vector, i)));
+            let _cmp = *it == vector.index_mut(i).id();
             it = it.add(1);
             rt::check!(_cmp, v8_fatal, c"*it++ == vector[i].id()");
         }
     }
 
     #[inline]
-    pub unsafe fn check_consistency_trivial(
-        this: *mut Self,
-        vector: *mut ZoneVector<Trivial>,
-        ids: initializer_list<i32>,
-    ) {
-        LiveSetTrivial::check_contains_all(live_set_trivial(), vector);
-        check_eq_3!(ZoneVector::size(vector), ids.size(), c"vector.size() == ids.size()");
+    pub unsafe fn check_consistency_trivial(&self, vector: Ptr<ZoneVector<Trivial>>, ids: initializer_list<i32>) {
+        live_set_trivial().check_contains_all(vector);
+        check_eq!(vector.size(), ids.size(), c"vector.size() == ids.size()");
         let mut it = ids.begin();
         for i in 0..ids.size() {
-            let _cmp = cmp_eq_impl_i32(*it, (*ZoneVector::index_mut(vector, i)).id());
+            let _cmp = *it == vector.index_mut(i).id();
             it = it.add(1);
             rt::check!(_cmp, v8_fatal, c"*it++ == vector[i].id()");
         }
     }
 
     #[inline]
-    pub unsafe fn basic_copy_assignable(this: *mut Self) {
+    pub unsafe fn basic_copy_assignable(&self) {
         {
             // Constructor with definition.
             rt::scoped!(
                 ZoneVector<CopyAssignable>,
                 v = {
-                    rt::temp!(t, CopyAssignable);
-                    CopyAssignable::construct(t.p(), 1);
-                    ZoneVector::<CopyAssignable>::with_size_and_def_2(
-                        1,
-                        t.live(),
-                        TestWithZone::zone(this as *mut TestWithZone),
-                    )
+                    rt::object!(t = CopyAssignable::construct(1));
+                    ZoneVector::<CopyAssignable>::with_size_and_def_copy_assignable(1, t, self.zone())
                 }
             );
-            Self::check_consistency_copy_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1]));
+            self.check_consistency_copy_assignable(v.p(), initializer_list::<i32>::of(&[1]));
         }
-        LiveSet::check_empty(live_set_copy_assignable());
+        live_set_copy_assignable().check_empty();
         {
             // Constructor with initializer list.
             rt::scoped!(
                 ZoneVector<CopyAssignable>,
                 v = {
                     rt::temp!(t, [CopyAssignable; 3]);
-                    let a = t.p() as *mut CopyAssignable;
-                    CopyAssignable::construct(a, 1);
-                    CopyAssignable::construct(a.add(1), 2);
-                    CopyAssignable::construct(a.add(2), 3);
-                    ZoneVector::with_list_2(
-                        initializer_list::<CopyAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<CopyAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    ZoneVector::<CopyAssignable>::with_list_copy_assignable(
+                        initializer_list::<CopyAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            Self::check_consistency_copy_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3]));
+            self.check_consistency_copy_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3]));
         }
-        LiveSet::check_empty(live_set_copy_assignable());
+        live_set_copy_assignable().check_empty();
         {
             rt::scoped!(
-                optional_2<ZoneVector<CopyAssignable>, OptionalMoveBaseCopyAssignable>,
-                v1 = optional_2::<ZoneVector<CopyAssignable>, OptionalMoveBaseCopyAssignable>::new()
+                optional<ZoneVector<CopyAssignable>, OptionalMoveBaseCopyAssignable>,
+                v1 = optional::<ZoneVector<CopyAssignable>, OptionalMoveBaseCopyAssignable>::new()
             );
             {
                 rt::temp!(t, [CopyAssignable; 3]);
-                let a = t.p() as *mut CopyAssignable;
-                CopyAssignable::construct(a, 1);
-                CopyAssignable::construct(a.add(1), 2);
-                CopyAssignable::construct(a.add(2), 3);
-                optional_2::<ZoneVector<CopyAssignable>, OptionalMoveBaseCopyAssignable>::emplace_with_il(
-                    &raw mut v1,
-                    initializer_list::<CopyAssignable>::of(t.live()),
-                    &mut TestWithZone::zone(this as *mut TestWithZone),
+                v1.emplace_with_il(
+                    initializer_list::<CopyAssignable>::of(
+                        ({
+                            let a = t.p().cast::<CopyAssignable>();
+                            a.construct(1);
+                            a.add(1).construct(2);
+                            a.add(2).construct(3);
+                            t.live()
+                        })
+                        .raw(),
+                    ),
+                    Ptr::to(&mut self.zone()),
                 );
             }
-            Self::check_consistency_copy_assignable(
-                this,
-                optional_2::<ZoneVector<CopyAssignable>, OptionalMoveBaseCopyAssignable>::value_mut(&raw mut v1),
-                initializer_list::<i32>::of(&[1, 2, 3]),
-            );
+            self.check_consistency_copy_assignable(v1.value_mut(), initializer_list::<i32>::of(&[1, 2, 3]));
             {
                 // Copy assignment with growth.
-                rt::object!(
-                    v2 = ZoneVector::<CopyAssignable>::construct_copy(optional_2::<
-                        ZoneVector<CopyAssignable>,
-                        OptionalMoveBaseCopyAssignable,
-                    >::value_mut(&raw mut v1))
-                );
-                __optional_destruct_base::reset(&raw mut v1.base.base.base.base.base.base);
-                Self::check_consistency_copy_assignable(this, v2, initializer_list::<i32>::of(&[1, 2, 3]));
+                rt::object!(v2 = ZoneVector::<CopyAssignable>::construct_copy(v1.value_mut()));
+                __optional_destruct_base::<ZoneVector<CopyAssignable>>::reset_2(&v1.base);
+                self.check_consistency_copy_assignable(v2, initializer_list::<i32>::of(&[1, 2, 3]));
             }
             {
                 rt::temp!(t, [CopyAssignable; 3]);
-                let a = t.p() as *mut CopyAssignable;
-                CopyAssignable::construct(a, 1);
-                CopyAssignable::construct(a.add(1), 2);
-                CopyAssignable::construct(a.add(2), 3);
-                optional_2::<ZoneVector<CopyAssignable>, OptionalMoveBaseCopyAssignable>::emplace_with_il(
-                    &raw mut v1,
-                    initializer_list::<CopyAssignable>::of(t.live()),
-                    &mut TestWithZone::zone(this as *mut TestWithZone),
+                v1.emplace_with_il(
+                    initializer_list::<CopyAssignable>::of(
+                        ({
+                            let a = t.p().cast::<CopyAssignable>();
+                            a.construct(1);
+                            a.add(1).construct(2);
+                            a.add(2).construct(3);
+                            t.live()
+                        })
+                        .raw(),
+                    ),
+                    Ptr::to(&mut self.zone()),
                 );
             }
-            Self::check_consistency_copy_assignable(
-                this,
-                optional_2::<ZoneVector<CopyAssignable>, OptionalMoveBaseCopyAssignable>::value_mut(&raw mut v1),
-                initializer_list::<i32>::of(&[1, 2, 3]),
-            );
+            self.check_consistency_copy_assignable(v1.value_mut(), initializer_list::<i32>::of(&[1, 2, 3]));
             // Copy assignment without growth.
             rt::scoped!(
                 ZoneVector<CopyAssignable>,
                 v3 = {
                     rt::temp!(t, [CopyAssignable; 3]);
-                    let a = t.p() as *mut CopyAssignable;
-                    CopyAssignable::construct(a, 4);
-                    CopyAssignable::construct(a.add(1), 5);
-                    CopyAssignable::construct(a.add(2), 6);
-                    ZoneVector::with_list_2(
-                        initializer_list::<CopyAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<CopyAssignable>();
+                    a.construct(4);
+                    a.add(1).construct(5);
+                    a.add(2).construct(6);
+                    ZoneVector::<CopyAssignable>::with_list_copy_assignable(
+                        initializer_list::<CopyAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::<CopyAssignable>::assign_other_copy_assignable(
-                &raw mut v3,
-                optional_2::<ZoneVector<CopyAssignable>, OptionalMoveBaseCopyAssignable>::value_mut(&raw mut v1),
-            );
-            __optional_destruct_base::reset(&raw mut v1.base.base.base.base.base.base);
-            Self::check_consistency_copy_assignable(this, &raw mut v3, initializer_list::<i32>::of(&[1, 2, 3]));
+            v3.assign_other_copy_assignable(v1.value_mut());
+            __optional_destruct_base::<ZoneVector<CopyAssignable>>::reset_2(&v1.base);
+            self.check_consistency_copy_assignable(v3.p(), initializer_list::<i32>::of(&[1, 2, 3]));
             // Move assignment.
             {
-                rt::object!(v4 = ZoneVector::<CopyAssignable>::construct_move_zone_vector_move(&raw mut v3));
-                Self::check_consistency_copy_assignable(this, v4, initializer_list::<i32>::of(&[1, 2, 3]));
+                rt::object!(v4 = ZoneVector::<CopyAssignable>::construct_move_copy_assignable(v3.p()));
+                self.check_consistency_copy_assignable(v4, initializer_list::<i32>::of(&[1, 2, 3]));
             }
-            Self::check_consistency_copy_assignable(this, &raw mut v3, initializer_list::new());
+            self.check_consistency_copy_assignable(v3.p(), initializer_list::new());
         }
-        LiveSet::check_empty(live_set_copy_assignable());
+        live_set_copy_assignable().check_empty();
     }
 
     #[inline]
-    pub unsafe fn basic_move_assignable(this: *mut Self) {
+    pub unsafe fn basic_move_assignable(&self) {
         {
             // Constructor with definition.
             rt::scoped!(
                 ZoneVector<MoveAssignable>,
                 v = {
-                    rt::temp!(t, MoveAssignable);
-                    MoveAssignable::construct(t.p(), 1);
-                    ZoneVector::<MoveAssignable>::with_size_and_def_2(
-                        1,
-                        t.live(),
-                        TestWithZone::zone(this as *mut TestWithZone),
-                    )
+                    rt::object!(t = MoveAssignable::construct(1));
+                    ZoneVector::<MoveAssignable>::with_size_and_def_move_assignable(1, t, self.zone())
                 }
             );
-            Self::check_consistency_move_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1]));
+            self.check_consistency_move_assignable(v.p(), initializer_list::<i32>::of(&[1]));
         }
-        LiveSet::check_empty(live_set_move_assignable());
+        live_set_move_assignable().check_empty();
         {
             // Constructor with initializer list.
             rt::scoped!(
                 ZoneVector<MoveAssignable>,
                 v = {
                     rt::temp!(t, [MoveAssignable; 3]);
-                    let a = t.p() as *mut MoveAssignable;
-                    MoveAssignable::construct(a, 1);
-                    MoveAssignable::construct(a.add(1), 2);
-                    MoveAssignable::construct(a.add(2), 3);
-                    ZoneVector::with_list_2(
-                        initializer_list::<MoveAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<MoveAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    ZoneVector::<MoveAssignable>::with_list_move_assignable(
+                        initializer_list::<MoveAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            Self::check_consistency_move_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3]));
+            self.check_consistency_move_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3]));
         }
-        LiveSet::check_empty(live_set_move_assignable());
+        live_set_move_assignable().check_empty();
         {
             rt::scoped!(
-                optional_2<ZoneVector<MoveAssignable>, OptionalMoveBaseMoveAssignable>,
-                v1 = optional_2::<ZoneVector<MoveAssignable>, OptionalMoveBaseMoveAssignable>::new()
+                optional<ZoneVector<MoveAssignable>, OptionalMoveBaseMoveAssignable>,
+                v1 = optional::<ZoneVector<MoveAssignable>, OptionalMoveBaseMoveAssignable>::new()
             );
             {
                 rt::temp!(t, [MoveAssignable; 3]);
-                let a = t.p() as *mut MoveAssignable;
-                MoveAssignable::construct(a, 1);
-                MoveAssignable::construct(a.add(1), 2);
-                MoveAssignable::construct(a.add(2), 3);
-                optional_2::<ZoneVector<MoveAssignable>, OptionalMoveBaseMoveAssignable>::emplace_with_il(
-                    &raw mut v1,
-                    initializer_list::<MoveAssignable>::of(t.live()),
-                    &mut TestWithZone::zone(this as *mut TestWithZone),
+                v1.emplace_with_il(
+                    initializer_list::<MoveAssignable>::of(
+                        ({
+                            let a = t.p().cast::<MoveAssignable>();
+                            a.construct(1);
+                            a.add(1).construct(2);
+                            a.add(2).construct(3);
+                            t.live()
+                        })
+                        .raw(),
+                    ),
+                    Ptr::to(&mut self.zone()),
                 );
             }
-            Self::check_consistency_move_assignable(
-                this,
-                optional_2::<ZoneVector<MoveAssignable>, OptionalMoveBaseMoveAssignable>::value_mut(&raw mut v1),
-                initializer_list::<i32>::of(&[1, 2, 3]),
-            );
+            self.check_consistency_move_assignable(v1.value_mut(), initializer_list::<i32>::of(&[1, 2, 3]));
             {
                 // Copy assignment with growth.
-                rt::object!(
-                    v2 = ZoneVector::<MoveAssignable>::construct_copy(optional_2::<
-                        ZoneVector<MoveAssignable>,
-                        OptionalMoveBaseMoveAssignable,
-                    >::value_mut(&raw mut v1))
-                );
-                __optional_destruct_base::reset(&raw mut v1.base.base.base.base.base.base);
-                Self::check_consistency_move_assignable(this, v2, initializer_list::<i32>::of(&[1, 2, 3]));
+                rt::object!(v2 = ZoneVector::<MoveAssignable>::construct_copy(v1.value_mut()));
+                __optional_destruct_base::<ZoneVector<MoveAssignable>>::reset_2(&v1.base);
+                self.check_consistency_move_assignable(v2, initializer_list::<i32>::of(&[1, 2, 3]));
             }
             {
                 rt::temp!(t, [MoveAssignable; 3]);
-                let a = t.p() as *mut MoveAssignable;
-                MoveAssignable::construct(a, 1);
-                MoveAssignable::construct(a.add(1), 2);
-                MoveAssignable::construct(a.add(2), 3);
-                optional_2::<ZoneVector<MoveAssignable>, OptionalMoveBaseMoveAssignable>::emplace_with_il(
-                    &raw mut v1,
-                    initializer_list::<MoveAssignable>::of(t.live()),
-                    &mut TestWithZone::zone(this as *mut TestWithZone),
+                v1.emplace_with_il(
+                    initializer_list::<MoveAssignable>::of(
+                        ({
+                            let a = t.p().cast::<MoveAssignable>();
+                            a.construct(1);
+                            a.add(1).construct(2);
+                            a.add(2).construct(3);
+                            t.live()
+                        })
+                        .raw(),
+                    ),
+                    Ptr::to(&mut self.zone()),
                 );
             }
-            Self::check_consistency_move_assignable(
-                this,
-                optional_2::<ZoneVector<MoveAssignable>, OptionalMoveBaseMoveAssignable>::value_mut(&raw mut v1),
-                initializer_list::<i32>::of(&[1, 2, 3]),
-            );
+            self.check_consistency_move_assignable(v1.value_mut(), initializer_list::<i32>::of(&[1, 2, 3]));
             // Copy assignment without growth.
             rt::scoped!(
                 ZoneVector<MoveAssignable>,
                 v3 = {
                     rt::temp!(t, [MoveAssignable; 3]);
-                    let a = t.p() as *mut MoveAssignable;
-                    MoveAssignable::construct(a, 4);
-                    MoveAssignable::construct(a.add(1), 5);
-                    MoveAssignable::construct(a.add(2), 6);
-                    ZoneVector::with_list_2(
-                        initializer_list::<MoveAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<MoveAssignable>();
+                    a.construct(4);
+                    a.add(1).construct(5);
+                    a.add(2).construct(6);
+                    ZoneVector::<MoveAssignable>::with_list_move_assignable(
+                        initializer_list::<MoveAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::assign_other_zone_vector(
-                &raw mut v3,
-                optional_2::<ZoneVector<MoveAssignable>, OptionalMoveBaseMoveAssignable>::value_mut(&raw mut v1),
-            );
-            __optional_destruct_base::reset(&raw mut v1.base.base.base.base.base.base);
-            Self::check_consistency_move_assignable(this, &raw mut v3, initializer_list::<i32>::of(&[1, 2, 3]));
+            v3.assign_other_move_assignable(v1.value_mut());
+            __optional_destruct_base::<ZoneVector<MoveAssignable>>::reset_2(&v1.base);
+            self.check_consistency_move_assignable(v3.p(), initializer_list::<i32>::of(&[1, 2, 3]));
             // Move assignment.
             {
-                rt::object!(v4 = ZoneVector::<MoveAssignable>::construct_move_zone_vector_move(&raw mut v3));
-                Self::check_consistency_move_assignable(this, v4, initializer_list::<i32>::of(&[1, 2, 3]));
+                rt::object!(v4 = ZoneVector::<MoveAssignable>::construct_move_move_assignable(v3.p()));
+                self.check_consistency_move_assignable(v4, initializer_list::<i32>::of(&[1, 2, 3]));
             }
-            Self::check_consistency_move_assignable(this, &raw mut v3, initializer_list::new());
+            self.check_consistency_move_assignable(v3.p(), initializer_list::new());
         }
-        LiveSet::check_empty(live_set_move_assignable());
+        live_set_move_assignable().check_empty();
     }
 
     #[inline]
-    pub unsafe fn basic_not_assignable(this: *mut Self) {
+    pub unsafe fn basic_not_assignable(&self) {
         {
             // Constructor with definition.
             rt::scoped!(
                 ZoneVector<NotAssignable>,
                 v = {
-                    rt::temp!(t, NotAssignable);
-                    NotAssignable::construct(t.p(), 1);
-                    ZoneVector::<NotAssignable>::with_size_and_def_2(
-                        1,
-                        t.live(),
-                        TestWithZone::zone(this as *mut TestWithZone),
-                    )
+                    rt::object!(t = NotAssignable::construct(1));
+                    ZoneVector::<NotAssignable>::with_size_and_def_not_assignable(1, t, self.zone())
                 }
             );
-            Self::check_consistency_not_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1]));
+            self.check_consistency_not_assignable(v.p(), initializer_list::<i32>::of(&[1]));
         }
-        LiveSet::check_empty(live_set_not_assignable());
+        live_set_not_assignable().check_empty();
         {
             // Constructor with initializer list.
             rt::scoped!(
                 ZoneVector<NotAssignable>,
                 v = {
                     rt::temp!(t, [NotAssignable; 3]);
-                    let a = t.p() as *mut NotAssignable;
-                    NotAssignable::construct(a, 1);
-                    NotAssignable::construct(a.add(1), 2);
-                    NotAssignable::construct(a.add(2), 3);
-                    ZoneVector::with_list_2(
-                        initializer_list::<NotAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<NotAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    ZoneVector::<NotAssignable>::with_list_not_assignable(
+                        initializer_list::<NotAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            Self::check_consistency_not_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3]));
+            self.check_consistency_not_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3]));
         }
-        LiveSet::check_empty(live_set_not_assignable());
+        live_set_not_assignable().check_empty();
         {
             rt::scoped!(
-                optional_2<ZoneVector<NotAssignable>, OptionalMoveBaseNotAssignable>,
-                v1 = optional_2::<ZoneVector<NotAssignable>, OptionalMoveBaseNotAssignable>::new()
+                optional<ZoneVector<NotAssignable>, OptionalMoveBaseNotAssignable>,
+                v1 = optional::<ZoneVector<NotAssignable>, OptionalMoveBaseNotAssignable>::new()
             );
             {
                 rt::temp!(t, [NotAssignable; 3]);
-                let a = t.p() as *mut NotAssignable;
-                NotAssignable::construct(a, 1);
-                NotAssignable::construct(a.add(1), 2);
-                NotAssignable::construct(a.add(2), 3);
-                optional_2::<ZoneVector<NotAssignable>, OptionalMoveBaseNotAssignable>::emplace_with_il(
-                    &raw mut v1,
-                    initializer_list::<NotAssignable>::of(t.live()),
-                    &mut TestWithZone::zone(this as *mut TestWithZone),
+                v1.emplace_with_il(
+                    initializer_list::<NotAssignable>::of(
+                        ({
+                            let a = t.p().cast::<NotAssignable>();
+                            a.construct(1);
+                            a.add(1).construct(2);
+                            a.add(2).construct(3);
+                            t.live()
+                        })
+                        .raw(),
+                    ),
+                    Ptr::to(&mut self.zone()),
                 );
             }
-            Self::check_consistency_not_assignable(
-                this,
-                optional_2::<ZoneVector<NotAssignable>, OptionalMoveBaseNotAssignable>::value_mut(&raw mut v1),
-                initializer_list::<i32>::of(&[1, 2, 3]),
-            );
+            self.check_consistency_not_assignable(v1.value_mut(), initializer_list::<i32>::of(&[1, 2, 3]));
             {
                 // Copy assignment with growth.
-                rt::object!(
-                    v2 = ZoneVector::<NotAssignable>::construct_copy(optional_2::<
-                        ZoneVector<NotAssignable>,
-                        OptionalMoveBaseNotAssignable,
-                    >::value_mut(&raw mut v1))
-                );
-                __optional_destruct_base::reset(&raw mut v1.base.base.base.base.base.base);
-                Self::check_consistency_not_assignable(this, v2, initializer_list::<i32>::of(&[1, 2, 3]));
+                rt::object!(v2 = ZoneVector::<NotAssignable>::construct_copy(v1.value_mut()));
+                __optional_destruct_base::<ZoneVector<NotAssignable>>::reset_2(&v1.base);
+                self.check_consistency_not_assignable(v2, initializer_list::<i32>::of(&[1, 2, 3]));
             }
             {
                 rt::temp!(t, [NotAssignable; 3]);
-                let a = t.p() as *mut NotAssignable;
-                NotAssignable::construct(a, 1);
-                NotAssignable::construct(a.add(1), 2);
-                NotAssignable::construct(a.add(2), 3);
-                optional_2::<ZoneVector<NotAssignable>, OptionalMoveBaseNotAssignable>::emplace_with_il(
-                    &raw mut v1,
-                    initializer_list::<NotAssignable>::of(t.live()),
-                    &mut TestWithZone::zone(this as *mut TestWithZone),
+                v1.emplace_with_il(
+                    initializer_list::<NotAssignable>::of(
+                        ({
+                            let a = t.p().cast::<NotAssignable>();
+                            a.construct(1);
+                            a.add(1).construct(2);
+                            a.add(2).construct(3);
+                            t.live()
+                        })
+                        .raw(),
+                    ),
+                    Ptr::to(&mut self.zone()),
                 );
             }
-            Self::check_consistency_not_assignable(
-                this,
-                optional_2::<ZoneVector<NotAssignable>, OptionalMoveBaseNotAssignable>::value_mut(&raw mut v1),
-                initializer_list::<i32>::of(&[1, 2, 3]),
-            );
+            self.check_consistency_not_assignable(v1.value_mut(), initializer_list::<i32>::of(&[1, 2, 3]));
             // Copy assignment without growth.
             rt::scoped!(
                 ZoneVector<NotAssignable>,
                 v3 = {
                     rt::temp!(t, [NotAssignable; 3]);
-                    let a = t.p() as *mut NotAssignable;
-                    NotAssignable::construct(a, 4);
-                    NotAssignable::construct(a.add(1), 5);
-                    NotAssignable::construct(a.add(2), 6);
-                    ZoneVector::with_list_2(
-                        initializer_list::<NotAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<NotAssignable>();
+                    a.construct(4);
+                    a.add(1).construct(5);
+                    a.add(2).construct(6);
+                    ZoneVector::<NotAssignable>::with_list_not_assignable(
+                        initializer_list::<NotAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::assign_other_zone_vector(
-                &raw mut v3,
-                optional_2::<ZoneVector<NotAssignable>, OptionalMoveBaseNotAssignable>::value_mut(&raw mut v1),
-            );
-            __optional_destruct_base::reset(&raw mut v1.base.base.base.base.base.base);
-            Self::check_consistency_not_assignable(this, &raw mut v3, initializer_list::<i32>::of(&[1, 2, 3]));
+            v3.assign_other_not_assignable(v1.value_mut());
+            __optional_destruct_base::<ZoneVector<NotAssignable>>::reset_2(&v1.base);
+            self.check_consistency_not_assignable(v3.p(), initializer_list::<i32>::of(&[1, 2, 3]));
             // Move assignment.
             {
-                rt::object!(v4 = ZoneVector::<NotAssignable>::construct_move_zone_vector_move(&raw mut v3));
-                Self::check_consistency_not_assignable(this, v4, initializer_list::<i32>::of(&[1, 2, 3]));
+                rt::object!(v4 = ZoneVector::<NotAssignable>::construct_move_not_assignable(v3.p()));
+                self.check_consistency_not_assignable(v4, initializer_list::<i32>::of(&[1, 2, 3]));
             }
-            Self::check_consistency_not_assignable(this, &raw mut v3, initializer_list::new());
+            self.check_consistency_not_assignable(v3.p(), initializer_list::new());
         }
-        LiveSet::check_empty(live_set_not_assignable());
+        live_set_not_assignable().check_empty();
     }
 
     #[inline]
-    pub unsafe fn basic_trivial(this: *mut Self) {
+    pub unsafe fn basic_trivial(&self) {
         // Constructor with definition.
-        let mut v = ZoneVector::with_size_and_def(1, Trivial::new(1), TestWithZone::zone(this as *mut TestWithZone));
-        Self::check_consistency_trivial(this, &raw mut v, initializer_list::<i32>::of(&[1]));
-        LiveSetTrivial::check_empty(live_set_trivial());
+        let mut v = ZoneVector::with_size_and_def(1, Trivial::new(1), self.zone());
+        self.check_consistency_trivial(v.p(), initializer_list::<i32>::of(&[1]));
+        live_set_trivial().check_empty();
         // Constructor with initializer list.
         let mut v = ZoneVector::with_list(
             initializer_list::of(&[Trivial::new(1), Trivial::new(2), Trivial::new(3)]),
-            TestWithZone::zone(this as *mut TestWithZone),
+            self.zone(),
         );
-        Self::check_consistency_trivial(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3]));
-        LiveSetTrivial::check_empty(live_set_trivial());
+        self.check_consistency_trivial(v.p(), initializer_list::<i32>::of(&[1, 2, 3]));
+        live_set_trivial().check_empty();
         {
             rt::scoped!(
-                optional_2<ZoneVector<Trivial>, OptionalMoveBaseTrivial>,
-                v1 = optional_2::<ZoneVector<Trivial>, OptionalMoveBaseTrivial>::new()
+                optional<ZoneVector<Trivial>, OptionalMoveBaseTrivial>,
+                v1 = optional::<ZoneVector<Trivial>, OptionalMoveBaseTrivial>::new()
             );
-            optional_2::<ZoneVector<Trivial>, OptionalMoveBaseTrivial>::emplace_with_il_trivial(
-                &raw mut v1,
+            v1.emplace_with_il(
                 initializer_list::of(&[Trivial::new(1), Trivial::new(2), Trivial::new(3)]),
-                &mut TestWithZone::zone(this as *mut TestWithZone),
+                Ptr::to(&mut self.zone()),
             );
-            Self::check_consistency_trivial(
-                this,
-                optional_2::<ZoneVector<Trivial>, OptionalMoveBaseTrivial>::value_mut(&raw mut v1),
-                initializer_list::<i32>::of(&[1, 2, 3]),
-            );
+            self.check_consistency_trivial(v1.value_mut(), initializer_list::<i32>::of(&[1, 2, 3]));
             {
                 // Copy assignment with growth.
-                rt::local!(
-                    v2 = ZoneVector::<Trivial>::construct_copy(optional_2::<
-                        ZoneVector<Trivial>,
-                        OptionalMoveBaseTrivial,
-                    >::value_mut(&raw mut v1))
-                );
-                __optional_destruct_base::reset_2(&raw mut v1.base.base.base.base.base.base);
-                Self::check_consistency_trivial(this, v2, initializer_list::<i32>::of(&[1, 2, 3]));
+                rt::local!(v2 = ZoneVector::<Trivial>::construct_copy(v1.value_mut()));
+                __optional_destruct_base::<ZoneVector<Trivial>>::reset(&v1.base);
+                self.check_consistency_trivial(v2, initializer_list::<i32>::of(&[1, 2, 3]));
             }
-            optional_2::<ZoneVector<Trivial>, OptionalMoveBaseTrivial>::emplace_with_il_trivial(
-                &raw mut v1,
+            v1.emplace_with_il(
                 initializer_list::of(&[Trivial::new(1), Trivial::new(2), Trivial::new(3)]),
-                &mut TestWithZone::zone(this as *mut TestWithZone),
+                Ptr::to(&mut self.zone()),
             );
-            Self::check_consistency_trivial(
-                this,
-                optional_2::<ZoneVector<Trivial>, OptionalMoveBaseTrivial>::value_mut(&raw mut v1),
-                initializer_list::<i32>::of(&[1, 2, 3]),
-            );
+            self.check_consistency_trivial(v1.value_mut(), initializer_list::<i32>::of(&[1, 2, 3]));
             // Copy assignment without growth.
             let mut v3 = ZoneVector::with_list(
                 initializer_list::of(&[Trivial::new(4), Trivial::new(5), Trivial::new(6)]),
-                TestWithZone::zone(this as *mut TestWithZone),
+                self.zone(),
             );
-            ZoneVector::assign_other(
-                &raw mut v3,
-                optional_2::<ZoneVector<Trivial>, OptionalMoveBaseTrivial>::value_mut(&raw mut v1),
-            );
-            __optional_destruct_base::reset_2(&raw mut v1.base.base.base.base.base.base);
-            Self::check_consistency_trivial(this, &raw mut v3, initializer_list::<i32>::of(&[1, 2, 3]));
+            v3.assign_other(v1.value_mut());
+            __optional_destruct_base::<ZoneVector<Trivial>>::reset(&v1.base);
+            self.check_consistency_trivial(v3.p(), initializer_list::<i32>::of(&[1, 2, 3]));
             // Move assignment.
             {
-                rt::local!(v4 = ZoneVector::<Trivial>::construct_move(&raw mut v3));
-                Self::check_consistency_trivial(this, v4, initializer_list::<i32>::of(&[1, 2, 3]));
+                rt::local!(v4 = ZoneVector::<Trivial>::construct_move(v3.p()));
+                self.check_consistency_trivial(v4, initializer_list::<i32>::of(&[1, 2, 3]));
             }
-            Self::check_consistency_trivial(this, &raw mut v3, initializer_list::new());
+            self.check_consistency_trivial(v3.p(), initializer_list::new());
         }
-        LiveSetTrivial::check_empty(live_set_trivial());
+        live_set_trivial().check_empty();
     }
 
     #[inline]
-    pub unsafe fn assign_copy_assignable(this: *mut Self) {
+    pub unsafe fn assign_copy_assignable(&self) {
         {
             // Assign with sufficient capacity.
             rt::scoped!(
                 ZoneVector<CopyAssignable>,
                 v = {
                     rt::temp!(t, [CopyAssignable; 3]);
-                    let a = t.p() as *mut CopyAssignable;
-                    CopyAssignable::construct(a, 1);
-                    CopyAssignable::construct(a.add(1), 2);
-                    CopyAssignable::construct(a.add(2), 3);
-                    ZoneVector::with_list_2(
-                        initializer_list::<CopyAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<CopyAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    ZoneVector::<CopyAssignable>::with_list_copy_assignable(
+                        initializer_list::<CopyAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
             {
-                rt::temp!(t, CopyAssignable);
-                CopyAssignable::construct(t.p(), 4);
-                ZoneVector::assign(&raw mut v, 2, t.live());
+                rt::object!(t = CopyAssignable::construct(4));
+                v.assign_copy_assignable(2, t);
             }
-            Self::check_consistency_copy_assignable(this, &raw mut v, initializer_list::<i32>::of(&[4, 4]));
+            self.check_consistency_copy_assignable(v.p(), initializer_list::<i32>::of(&[4, 4]));
             // This time, capacity > size.
             {
-                rt::temp!(t, CopyAssignable);
-                CopyAssignable::construct(t.p(), 5);
-                ZoneVector::assign(&raw mut v, 3, t.live());
+                rt::object!(t = CopyAssignable::construct(5));
+                v.assign_copy_assignable(3, t);
             }
-            Self::check_consistency_copy_assignable(this, &raw mut v, initializer_list::<i32>::of(&[5, 5, 5]));
+            self.check_consistency_copy_assignable(v.p(), initializer_list::<i32>::of(&[5, 5, 5]));
         }
         {
             // Assign with capacity growth.
@@ -854,54 +761,51 @@ impl ZoneVectorTest {
                 ZoneVector<CopyAssignable>,
                 v = {
                     rt::temp!(t, [CopyAssignable; 1]);
-                    CopyAssignable::construct(t.p() as *mut CopyAssignable, 1);
-                    ZoneVector::with_list_2(
-                        initializer_list::<CopyAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    t.p().cast::<CopyAssignable>().construct(1);
+                    ZoneVector::<CopyAssignable>::with_list_copy_assignable(
+                        initializer_list::<CopyAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
             {
-                rt::temp!(t, CopyAssignable);
-                CopyAssignable::construct(t.p(), 4);
-                ZoneVector::assign(&raw mut v, 2, t.live());
+                rt::object!(t = CopyAssignable::construct(4));
+                v.assign_copy_assignable(2, t);
             }
-            Self::check_consistency_copy_assignable(this, &raw mut v, initializer_list::<i32>::of(&[4, 4]));
+            self.check_consistency_copy_assignable(v.p(), initializer_list::<i32>::of(&[4, 4]));
         }
-        LiveSet::check_empty(live_set_copy_assignable());
+        live_set_copy_assignable().check_empty();
     }
 
     #[inline]
-    pub unsafe fn assign_move_assignable(this: *mut Self) {
+    pub unsafe fn assign_move_assignable(&self) {
         {
             // Assign with sufficient capacity.
             rt::scoped!(
                 ZoneVector<MoveAssignable>,
                 v = {
                     rt::temp!(t, [MoveAssignable; 3]);
-                    let a = t.p() as *mut MoveAssignable;
-                    MoveAssignable::construct(a, 1);
-                    MoveAssignable::construct(a.add(1), 2);
-                    MoveAssignable::construct(a.add(2), 3);
-                    ZoneVector::with_list_2(
-                        initializer_list::<MoveAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<MoveAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    ZoneVector::<MoveAssignable>::with_list_move_assignable(
+                        initializer_list::<MoveAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
             {
-                rt::temp!(t, MoveAssignable);
-                MoveAssignable::construct(t.p(), 4);
-                ZoneVector::assign(&raw mut v, 2, t.live());
+                rt::object!(t = MoveAssignable::construct(4));
+                v.assign_move_assignable(2, t);
             }
-            Self::check_consistency_move_assignable(this, &raw mut v, initializer_list::<i32>::of(&[4, 4]));
+            self.check_consistency_move_assignable(v.p(), initializer_list::<i32>::of(&[4, 4]));
             // This time, capacity > size.
             {
-                rt::temp!(t, MoveAssignable);
-                MoveAssignable::construct(t.p(), 5);
-                ZoneVector::assign(&raw mut v, 3, t.live());
+                rt::object!(t = MoveAssignable::construct(5));
+                v.assign_move_assignable(3, t);
             }
-            Self::check_consistency_move_assignable(this, &raw mut v, initializer_list::<i32>::of(&[5, 5, 5]));
+            self.check_consistency_move_assignable(v.p(), initializer_list::<i32>::of(&[5, 5, 5]));
         }
         {
             // Assign with capacity growth.
@@ -909,54 +813,51 @@ impl ZoneVectorTest {
                 ZoneVector<MoveAssignable>,
                 v = {
                     rt::temp!(t, [MoveAssignable; 1]);
-                    MoveAssignable::construct(t.p() as *mut MoveAssignable, 1);
-                    ZoneVector::with_list_2(
-                        initializer_list::<MoveAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    t.p().cast::<MoveAssignable>().construct(1);
+                    ZoneVector::<MoveAssignable>::with_list_move_assignable(
+                        initializer_list::<MoveAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
             {
-                rt::temp!(t, MoveAssignable);
-                MoveAssignable::construct(t.p(), 4);
-                ZoneVector::assign(&raw mut v, 2, t.live());
+                rt::object!(t = MoveAssignable::construct(4));
+                v.assign_move_assignable(2, t);
             }
-            Self::check_consistency_move_assignable(this, &raw mut v, initializer_list::<i32>::of(&[4, 4]));
+            self.check_consistency_move_assignable(v.p(), initializer_list::<i32>::of(&[4, 4]));
         }
-        LiveSet::check_empty(live_set_move_assignable());
+        live_set_move_assignable().check_empty();
     }
 
     #[inline]
-    pub unsafe fn assign_not_assignable(this: *mut Self) {
+    pub unsafe fn assign_not_assignable(&self) {
         {
             // Assign with sufficient capacity.
             rt::scoped!(
                 ZoneVector<NotAssignable>,
                 v = {
                     rt::temp!(t, [NotAssignable; 3]);
-                    let a = t.p() as *mut NotAssignable;
-                    NotAssignable::construct(a, 1);
-                    NotAssignable::construct(a.add(1), 2);
-                    NotAssignable::construct(a.add(2), 3);
-                    ZoneVector::with_list_2(
-                        initializer_list::<NotAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<NotAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    ZoneVector::<NotAssignable>::with_list_not_assignable(
+                        initializer_list::<NotAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
             {
-                rt::temp!(t, NotAssignable);
-                NotAssignable::construct(t.p(), 4);
-                ZoneVector::assign(&raw mut v, 2, t.live());
+                rt::object!(t = NotAssignable::construct(4));
+                v.assign_not_assignable(2, t);
             }
-            Self::check_consistency_not_assignable(this, &raw mut v, initializer_list::<i32>::of(&[4, 4]));
+            self.check_consistency_not_assignable(v.p(), initializer_list::<i32>::of(&[4, 4]));
             // This time, capacity > size.
             {
-                rt::temp!(t, NotAssignable);
-                NotAssignable::construct(t.p(), 5);
-                ZoneVector::assign(&raw mut v, 3, t.live());
+                rt::object!(t = NotAssignable::construct(5));
+                v.assign_not_assignable(3, t);
             }
-            Self::check_consistency_not_assignable(this, &raw mut v, initializer_list::<i32>::of(&[5, 5, 5]));
+            self.check_consistency_not_assignable(v.p(), initializer_list::<i32>::of(&[5, 5, 5]));
         }
         {
             // Assign with capacity growth.
@@ -964,92 +865,73 @@ impl ZoneVectorTest {
                 ZoneVector<NotAssignable>,
                 v = {
                     rt::temp!(t, [NotAssignable; 1]);
-                    NotAssignable::construct(t.p() as *mut NotAssignable, 1);
-                    ZoneVector::with_list_2(
-                        initializer_list::<NotAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    t.p().cast::<NotAssignable>().construct(1);
+                    ZoneVector::<NotAssignable>::with_list_not_assignable(
+                        initializer_list::<NotAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
             {
-                rt::temp!(t, NotAssignable);
-                NotAssignable::construct(t.p(), 4);
-                ZoneVector::assign(&raw mut v, 2, t.live());
+                rt::object!(t = NotAssignable::construct(4));
+                v.assign_not_assignable(2, t);
             }
-            Self::check_consistency_not_assignable(this, &raw mut v, initializer_list::<i32>::of(&[4, 4]));
+            self.check_consistency_not_assignable(v.p(), initializer_list::<i32>::of(&[4, 4]));
         }
-        LiveSet::check_empty(live_set_not_assignable());
+        live_set_not_assignable().check_empty();
     }
 
     #[inline]
-    pub unsafe fn assign_trivial(this: *mut Self) {
+    pub unsafe fn assign_trivial(&self) {
         // Assign with sufficient capacity.
         let mut v = ZoneVector::with_list(
             initializer_list::of(&[Trivial::new(1), Trivial::new(2), Trivial::new(3)]),
-            TestWithZone::zone(this as *mut TestWithZone),
+            self.zone(),
         );
-        ZoneVector::assign_usize(&raw mut v, 2, &Trivial::new(4));
-        Self::check_consistency_trivial(this, &raw mut v, initializer_list::<i32>::of(&[4, 4]));
+        v.assign(2, Ptr::to(&mut Trivial::new(4)));
+        self.check_consistency_trivial(v.p(), initializer_list::<i32>::of(&[4, 4]));
         // This time, capacity > size.
-        ZoneVector::assign_usize(&raw mut v, 3, &Trivial::new(5));
-        Self::check_consistency_trivial(this, &raw mut v, initializer_list::<i32>::of(&[5, 5, 5]));
+        v.assign(3, Ptr::to(&mut Trivial::new(5)));
+        self.check_consistency_trivial(v.p(), initializer_list::<i32>::of(&[5, 5, 5]));
         // Assign with capacity growth.
-        let mut v = ZoneVector::with_list(
-            initializer_list::of(&[Trivial::new(1)]),
-            TestWithZone::zone(this as *mut TestWithZone),
-        );
-        ZoneVector::assign_usize(&raw mut v, 2, &Trivial::new(4));
-        Self::check_consistency_trivial(this, &raw mut v, initializer_list::<i32>::of(&[4, 4]));
-        LiveSetTrivial::check_empty(live_set_trivial());
+        let mut v = ZoneVector::with_list(initializer_list::of(&[Trivial::new(1)]), self.zone());
+        v.assign(2, Ptr::to(&mut Trivial::new(4)));
+        self.check_consistency_trivial(v.p(), initializer_list::<i32>::of(&[4, 4]));
+        live_set_trivial().check_empty();
     }
 
     #[inline]
-    pub unsafe fn insert_copy_assignable(this: *mut Self) {
+    pub unsafe fn insert_copy_assignable(&self) {
         // Check that we can insert (by iterator) in the right positions.
         {
             rt::scoped!(
                 ZoneVector<CopyAssignable>,
                 v = {
                     rt::temp!(t, [CopyAssignable; 2]);
-                    let a = t.p() as *mut CopyAssignable;
-                    CopyAssignable::construct(a, 2);
-                    CopyAssignable::construct(a.add(1), 4);
-                    ZoneVector::with_list_2(
-                        initializer_list::<CopyAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<CopyAssignable>();
+                    a.construct(2);
+                    a.add(1).construct(4);
+                    ZoneVector::<CopyAssignable>::with_list_copy_assignable(
+                        initializer_list::<CopyAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
             {
                 let mut src1 = rt::room!([CopyAssignable; 1]);
-                CopyAssignable::construct(&raw mut src1 as *mut CopyAssignable, 1);
-                let _src1 = rt::guard(&raw mut src1);
+                src1.p().cast::<CopyAssignable>().construct(1);
+                let _src1 = rt::guard(src1.p());
                 let mut src3 = rt::room!([CopyAssignable; 1]);
-                CopyAssignable::construct(&raw mut src3 as *mut CopyAssignable, 3);
-                let _src3 = rt::guard(&raw mut src3);
+                src3.p().cast::<CopyAssignable>().construct(3);
+                let _src3 = rt::guard(src3.p());
                 let mut src5 = rt::room!([CopyAssignable; 1]);
-                CopyAssignable::construct(&raw mut src5 as *mut CopyAssignable, 5);
-                let _src5 = rt::guard(&raw mut src5);
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::at_mut(&raw mut v, 0),
-                    &raw mut src1 as *mut CopyAssignable,
-                    end(&raw mut src1),
-                );
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::at_mut(&raw mut v, 2),
-                    &raw mut src3 as *mut CopyAssignable,
-                    end(&raw mut src3),
-                );
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::end_mut(&raw mut v),
-                    &raw mut src5 as *mut CopyAssignable,
-                    end(&raw mut src5),
-                );
+                src5.p().cast::<CopyAssignable>().construct(5);
+                let _src5 = rt::guard(src5.p());
+                v.insert_copy_assignable(v.at_mut(0), src1.p().cast(), end(src1.p()));
+                v.insert_copy_assignable(v.at_mut(2), src3.p().cast(), end(src3.p()));
+                v.insert_copy_assignable(v.end_mut(), src5.p().cast(), end(src5.p()));
             }
-            Self::check_consistency_copy_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
+            self.check_consistency_copy_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
         }
         // Check that we can insert (by count) in the right positions.
         {
@@ -1057,69 +939,52 @@ impl ZoneVectorTest {
                 ZoneVector<CopyAssignable>,
                 v = {
                     rt::temp!(t, [CopyAssignable; 2]);
-                    let a = t.p() as *mut CopyAssignable;
-                    CopyAssignable::construct(a, 2);
-                    CopyAssignable::construct(a.add(1), 4);
-                    ZoneVector::with_list_2(
-                        initializer_list::<CopyAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<CopyAssignable>();
+                    a.construct(2);
+                    a.add(1).construct(4);
+                    ZoneVector::<CopyAssignable>::with_list_copy_assignable(
+                        initializer_list::<CopyAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
             {
-                rt::temp!(t, CopyAssignable);
-                ZoneVector::insert_ptr_2(&raw mut v, ZoneVector::at_mut(&raw mut v, 0), 1, {
-                    CopyAssignable::construct(t.p(), 1);
-                    t.live()
-                });
+                let a = v.at_mut(0);
+                rt::object!(t = CopyAssignable::construct(1));
+                v.insert_ptr_copy_assignable(a, 1, t);
             }
             {
-                rt::temp!(t, CopyAssignable);
-                ZoneVector::insert_ptr_2(&raw mut v, ZoneVector::at_mut(&raw mut v, 2), 1, {
-                    CopyAssignable::construct(t.p(), 3);
-                    t.live()
-                });
+                let a = v.at_mut(2);
+                rt::object!(t = CopyAssignable::construct(3));
+                v.insert_ptr_copy_assignable(a, 1, t);
             }
             {
-                rt::temp!(t, CopyAssignable);
-                ZoneVector::insert_ptr_2(&raw mut v, ZoneVector::end_mut(&raw mut v), 1, {
-                    CopyAssignable::construct(t.p(), 5);
-                    t.live()
-                });
+                let a = v.end_mut();
+                rt::object!(t = CopyAssignable::construct(5));
+                v.insert_ptr_copy_assignable(a, 1, t);
             }
-            Self::check_consistency_copy_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
+            self.check_consistency_copy_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
         }
         // Test the "insufficient capacity" case in PrepareForInsertion.
         {
-            rt::scoped!(
-                ZoneVector<CopyAssignable>,
-                v = ZoneVector::<CopyAssignable>::new(TestWithZone::zone(this as *mut TestWithZone))
-            );
-            let _cmp = cmp_eq_impl_i32_usize(0, ZoneVector::capacity(&raw const v));
-            rt::check!(_cmp, v8_fatal, c"0 == v.capacity()");
+            rt::scoped!(ZoneVector<CopyAssignable>, v = ZoneVector::<CopyAssignable>::new(self.zone()));
+            check_eq_2!(0, v.capacity(), c"0 == v.capacity()");
             {
-                rt::temp!(t, CopyAssignable);
-                ZoneVector::insert_ptr_2(&raw mut v, ZoneVector::begin_mut(&raw mut v), 1, {
-                    CopyAssignable::construct(t.p(), 5);
-                    t.live()
-                });
+                let a = v.begin_mut();
+                rt::object!(t = CopyAssignable::construct(5));
+                v.insert_ptr_copy_assignable(a, 1, t);
             }
-            Self::check_consistency_copy_assignable(this, &raw mut v, initializer_list::<i32>::of(&[5]));
+            self.check_consistency_copy_assignable(v.p(), initializer_list::<i32>::of(&[5]));
             {
                 let mut src = rt::room!([CopyAssignable; 4]);
-                CopyAssignable::construct(&raw mut src as *mut CopyAssignable, 1);
-                CopyAssignable::construct((&raw mut src as *mut CopyAssignable).add(1), 2);
-                CopyAssignable::construct((&raw mut src as *mut CopyAssignable).add(2), 3);
-                CopyAssignable::construct((&raw mut src as *mut CopyAssignable).add(3), 4);
-                let _src = rt::guard(&raw mut src);
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::begin_mut(&raw mut v),
-                    &raw mut src as *mut CopyAssignable,
-                    end(&raw mut src),
-                );
+                src.p().cast::<CopyAssignable>().construct(1);
+                src.p().cast::<CopyAssignable>().add(1).construct(2);
+                src.p().cast::<CopyAssignable>().add(2).construct(3);
+                src.p().cast::<CopyAssignable>().add(3).construct(4);
+                let _src = rt::guard(src.p());
+                v.insert_copy_assignable(v.begin_mut(), src.p().cast(), end(src.p()));
             }
-            Self::check_consistency_copy_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
+            self.check_consistency_copy_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
         }
         // Test "case 1" of sufficient capacity in PrepareForInsertion.
         {
@@ -1127,39 +992,32 @@ impl ZoneVectorTest {
                 ZoneVector<CopyAssignable>,
                 v = {
                     rt::temp!(t, [CopyAssignable; 5]);
-                    let a = t.p() as *mut CopyAssignable;
-                    CopyAssignable::construct(a, 1);
-                    CopyAssignable::construct(a.add(1), 2);
-                    CopyAssignable::construct(a.add(2), 3);
-                    CopyAssignable::construct(a.add(3), 4);
-                    CopyAssignable::construct(a.add(4), 5);
-                    ZoneVector::with_list_2(
-                        initializer_list::<CopyAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<CopyAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    a.add(3).construct(4);
+                    a.add(4).construct(5);
+                    ZoneVector::<CopyAssignable>::with_list_copy_assignable(
+                        initializer_list::<CopyAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::reserve_usize(&raw mut v, 10);
-            let _cmp = cmp_eq_impl_i32_usize(10, ZoneVector::capacity(&raw const v));
-            rt::check!(_cmp, v8_fatal, c"10 == v.capacity()");
-            Self::check_consistency_copy_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
+            v.reserve(10);
+            check_eq_2!(10, v.capacity(), c"10 == v.capacity()");
+            self.check_consistency_copy_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
             {
                 let mut src = rt::room!([CopyAssignable; 4]);
-                CopyAssignable::construct(&raw mut src as *mut CopyAssignable, 11);
-                CopyAssignable::construct((&raw mut src as *mut CopyAssignable).add(1), 12);
-                CopyAssignable::construct((&raw mut src as *mut CopyAssignable).add(2), 13);
-                CopyAssignable::construct((&raw mut src as *mut CopyAssignable).add(3), 14);
-                let _src = rt::guard(&raw mut src);
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::at_mut(&raw mut v, 3),
-                    &raw mut src as *mut CopyAssignable,
-                    end(&raw mut src),
-                );
+                src.p().cast::<CopyAssignable>().construct(11);
+                src.p().cast::<CopyAssignable>().add(1).construct(12);
+                src.p().cast::<CopyAssignable>().add(2).construct(13);
+                src.p().cast::<CopyAssignable>().add(3).construct(14);
+                let _src = rt::guard(src.p());
+                v.insert_copy_assignable(v.at_mut(3), src.p().cast(), end(src.p()));
             }
-            Self::check_consistency_copy_assignable(
-                this,
-                &raw mut v,
+            self.check_consistency_copy_assignable(
+                v.p(),
                 initializer_list::<i32>::of(&[1, 2, 3, 11, 12, 13, 14, 4, 5]),
             );
         }
@@ -1169,119 +1027,86 @@ impl ZoneVectorTest {
                 ZoneVector<CopyAssignable>,
                 v = {
                     rt::temp!(t, [CopyAssignable; 5]);
-                    let a = t.p() as *mut CopyAssignable;
-                    CopyAssignable::construct(a, 1);
-                    CopyAssignable::construct(a.add(1), 2);
-                    CopyAssignable::construct(a.add(2), 3);
-                    CopyAssignable::construct(a.add(3), 4);
-                    CopyAssignable::construct(a.add(4), 5);
-                    ZoneVector::with_list_2(
-                        initializer_list::<CopyAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<CopyAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    a.add(3).construct(4);
+                    a.add(4).construct(5);
+                    ZoneVector::<CopyAssignable>::with_list_copy_assignable(
+                        initializer_list::<CopyAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::reserve_usize(&raw mut v, 10);
+            v.reserve(10);
             {
                 let mut src = rt::room!([CopyAssignable; 2]);
-                CopyAssignable::construct(&raw mut src as *mut CopyAssignable, 11);
-                CopyAssignable::construct((&raw mut src as *mut CopyAssignable).add(1), 12);
-                let _src = rt::guard(&raw mut src);
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::at_mut(&raw mut v, 2),
-                    &raw mut src as *mut CopyAssignable,
-                    end(&raw mut src),
-                );
+                src.p().cast::<CopyAssignable>().construct(11);
+                src.p().cast::<CopyAssignable>().add(1).construct(12);
+                let _src = rt::guard(src.p());
+                v.insert_copy_assignable(v.at_mut(2), src.p().cast(), end(src.p()));
             }
-            Self::check_consistency_copy_assignable(
-                this,
-                &raw mut v,
-                initializer_list::<i32>::of(&[1, 2, 11, 12, 3, 4, 5]),
-            );
+            self.check_consistency_copy_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 11, 12, 3, 4, 5]));
         }
-        LiveSet::check_empty(live_set_copy_assignable());
+        live_set_copy_assignable().check_empty();
         // For good measure, test the edge case where we're inserting exactly
         // as many elements as we're moving.
-        {
-            rt::scoped!(
-                ZoneVector<CopyAssignable>,
-                v = {
-                    rt::temp!(t, [CopyAssignable; 4]);
-                    let a = t.p() as *mut CopyAssignable;
-                    CopyAssignable::construct(a, 1);
-                    CopyAssignable::construct(a.add(1), 2);
-                    CopyAssignable::construct(a.add(2), 3);
-                    CopyAssignable::construct(a.add(3), 4);
-                    ZoneVector::with_list_2(
-                        initializer_list::<CopyAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
-                    )
-                }
-            );
-            ZoneVector::reserve_usize(&raw mut v, 10);
-            {
-                let mut src = rt::room!([CopyAssignable; 2]);
-                CopyAssignable::construct(&raw mut src as *mut CopyAssignable, 11);
-                CopyAssignable::construct((&raw mut src as *mut CopyAssignable).add(1), 12);
-                let _src = rt::guard(&raw mut src);
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::at_mut(&raw mut v, 2),
-                    &raw mut src as *mut CopyAssignable,
-                    end(&raw mut src),
-                );
+        rt::scoped!(
+            ZoneVector<CopyAssignable>,
+            v = {
+                rt::temp!(t, [CopyAssignable; 4]);
+                let a = t.p().cast::<CopyAssignable>();
+                a.construct(1);
+                a.add(1).construct(2);
+                a.add(2).construct(3);
+                a.add(3).construct(4);
+                ZoneVector::<CopyAssignable>::with_list_copy_assignable(
+                    initializer_list::<CopyAssignable>::of(t.live().raw()),
+                    self.zone(),
+                )
             }
-        }
+        );
+        v.reserve(10);
+        let mut src = rt::room!([CopyAssignable; 2]);
+        src.p().cast::<CopyAssignable>().construct(11);
+        src.p().cast::<CopyAssignable>().add(1).construct(12);
+        let _src = rt::guard(src.p());
+        v.insert_copy_assignable(v.at_mut(2), src.p().cast(), end(src.p()));
     }
 
     #[inline]
-    pub unsafe fn insert_move_assignable(this: *mut Self) {
+    pub unsafe fn insert_move_assignable(&self) {
         // Check that we can insert (by iterator) in the right positions.
         {
             rt::scoped!(
                 ZoneVector<MoveAssignable>,
                 v = {
                     rt::temp!(t, [MoveAssignable; 2]);
-                    let a = t.p() as *mut MoveAssignable;
-                    MoveAssignable::construct(a, 2);
-                    MoveAssignable::construct(a.add(1), 4);
-                    ZoneVector::with_list_2(
-                        initializer_list::<MoveAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<MoveAssignable>();
+                    a.construct(2);
+                    a.add(1).construct(4);
+                    ZoneVector::<MoveAssignable>::with_list_move_assignable(
+                        initializer_list::<MoveAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
             {
                 let mut src1 = rt::room!([MoveAssignable; 1]);
-                MoveAssignable::construct(&raw mut src1 as *mut MoveAssignable, 1);
-                let _src1 = rt::guard(&raw mut src1);
+                src1.p().cast::<MoveAssignable>().construct(1);
+                let _src1 = rt::guard(src1.p());
                 let mut src3 = rt::room!([MoveAssignable; 1]);
-                MoveAssignable::construct(&raw mut src3 as *mut MoveAssignable, 3);
-                let _src3 = rt::guard(&raw mut src3);
+                src3.p().cast::<MoveAssignable>().construct(3);
+                let _src3 = rt::guard(src3.p());
                 let mut src5 = rt::room!([MoveAssignable; 1]);
-                MoveAssignable::construct(&raw mut src5 as *mut MoveAssignable, 5);
-                let _src5 = rt::guard(&raw mut src5);
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::at_mut(&raw mut v, 0),
-                    &raw mut src1 as *mut MoveAssignable,
-                    end(&raw mut src1),
-                );
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::at_mut(&raw mut v, 2),
-                    &raw mut src3 as *mut MoveAssignable,
-                    end(&raw mut src3),
-                );
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::end_mut(&raw mut v),
-                    &raw mut src5 as *mut MoveAssignable,
-                    end(&raw mut src5),
-                );
+                src5.p().cast::<MoveAssignable>().construct(5);
+                let _src5 = rt::guard(src5.p());
+                v.insert_move_assignable(v.at_mut(0), src1.p().cast(), end(src1.p()));
+                v.insert_move_assignable(v.at_mut(2), src3.p().cast(), end(src3.p()));
+                v.insert_move_assignable(v.end_mut(), src5.p().cast(), end(src5.p()));
             }
-            Self::check_consistency_move_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
+            self.check_consistency_move_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
         }
         // Check that we can insert (by count) in the right positions.
         {
@@ -1289,69 +1114,52 @@ impl ZoneVectorTest {
                 ZoneVector<MoveAssignable>,
                 v = {
                     rt::temp!(t, [MoveAssignable; 2]);
-                    let a = t.p() as *mut MoveAssignable;
-                    MoveAssignable::construct(a, 2);
-                    MoveAssignable::construct(a.add(1), 4);
-                    ZoneVector::with_list_2(
-                        initializer_list::<MoveAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<MoveAssignable>();
+                    a.construct(2);
+                    a.add(1).construct(4);
+                    ZoneVector::<MoveAssignable>::with_list_move_assignable(
+                        initializer_list::<MoveAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
             {
-                rt::temp!(t, MoveAssignable);
-                ZoneVector::insert_ptr_2(&raw mut v, ZoneVector::at_mut(&raw mut v, 0), 1, {
-                    MoveAssignable::construct(t.p(), 1);
-                    t.live()
-                });
+                let a = v.at_mut(0);
+                rt::object!(t = MoveAssignable::construct(1));
+                v.insert_ptr_move_assignable(a, 1, t);
             }
             {
-                rt::temp!(t, MoveAssignable);
-                ZoneVector::insert_ptr_2(&raw mut v, ZoneVector::at_mut(&raw mut v, 2), 1, {
-                    MoveAssignable::construct(t.p(), 3);
-                    t.live()
-                });
+                let a = v.at_mut(2);
+                rt::object!(t = MoveAssignable::construct(3));
+                v.insert_ptr_move_assignable(a, 1, t);
             }
             {
-                rt::temp!(t, MoveAssignable);
-                ZoneVector::insert_ptr_2(&raw mut v, ZoneVector::end_mut(&raw mut v), 1, {
-                    MoveAssignable::construct(t.p(), 5);
-                    t.live()
-                });
+                let a = v.end_mut();
+                rt::object!(t = MoveAssignable::construct(5));
+                v.insert_ptr_move_assignable(a, 1, t);
             }
-            Self::check_consistency_move_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
+            self.check_consistency_move_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
         }
         // Test the "insufficient capacity" case in PrepareForInsertion.
         {
-            rt::scoped!(
-                ZoneVector<MoveAssignable>,
-                v = ZoneVector::<MoveAssignable>::new(TestWithZone::zone(this as *mut TestWithZone))
-            );
-            let _cmp = cmp_eq_impl_i32_usize(0, ZoneVector::capacity(&raw const v));
-            rt::check!(_cmp, v8_fatal, c"0 == v.capacity()");
+            rt::scoped!(ZoneVector<MoveAssignable>, v = ZoneVector::<MoveAssignable>::new(self.zone()));
+            check_eq_2!(0, v.capacity(), c"0 == v.capacity()");
             {
-                rt::temp!(t, MoveAssignable);
-                ZoneVector::insert_ptr_2(&raw mut v, ZoneVector::begin_mut(&raw mut v), 1, {
-                    MoveAssignable::construct(t.p(), 5);
-                    t.live()
-                });
+                let a = v.begin_mut();
+                rt::object!(t = MoveAssignable::construct(5));
+                v.insert_ptr_move_assignable(a, 1, t);
             }
-            Self::check_consistency_move_assignable(this, &raw mut v, initializer_list::<i32>::of(&[5]));
+            self.check_consistency_move_assignable(v.p(), initializer_list::<i32>::of(&[5]));
             {
                 let mut src = rt::room!([MoveAssignable; 4]);
-                MoveAssignable::construct(&raw mut src as *mut MoveAssignable, 1);
-                MoveAssignable::construct((&raw mut src as *mut MoveAssignable).add(1), 2);
-                MoveAssignable::construct((&raw mut src as *mut MoveAssignable).add(2), 3);
-                MoveAssignable::construct((&raw mut src as *mut MoveAssignable).add(3), 4);
-                let _src = rt::guard(&raw mut src);
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::begin_mut(&raw mut v),
-                    &raw mut src as *mut MoveAssignable,
-                    end(&raw mut src),
-                );
+                src.p().cast::<MoveAssignable>().construct(1);
+                src.p().cast::<MoveAssignable>().add(1).construct(2);
+                src.p().cast::<MoveAssignable>().add(2).construct(3);
+                src.p().cast::<MoveAssignable>().add(3).construct(4);
+                let _src = rt::guard(src.p());
+                v.insert_move_assignable(v.begin_mut(), src.p().cast(), end(src.p()));
             }
-            Self::check_consistency_move_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
+            self.check_consistency_move_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
         }
         // Test "case 1" of sufficient capacity in PrepareForInsertion.
         {
@@ -1359,39 +1167,32 @@ impl ZoneVectorTest {
                 ZoneVector<MoveAssignable>,
                 v = {
                     rt::temp!(t, [MoveAssignable; 5]);
-                    let a = t.p() as *mut MoveAssignable;
-                    MoveAssignable::construct(a, 1);
-                    MoveAssignable::construct(a.add(1), 2);
-                    MoveAssignable::construct(a.add(2), 3);
-                    MoveAssignable::construct(a.add(3), 4);
-                    MoveAssignable::construct(a.add(4), 5);
-                    ZoneVector::with_list_2(
-                        initializer_list::<MoveAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<MoveAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    a.add(3).construct(4);
+                    a.add(4).construct(5);
+                    ZoneVector::<MoveAssignable>::with_list_move_assignable(
+                        initializer_list::<MoveAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::reserve_usize(&raw mut v, 10);
-            let _cmp = cmp_eq_impl_i32_usize(10, ZoneVector::capacity(&raw const v));
-            rt::check!(_cmp, v8_fatal, c"10 == v.capacity()");
-            Self::check_consistency_move_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
+            v.reserve(10);
+            check_eq_2!(10, v.capacity(), c"10 == v.capacity()");
+            self.check_consistency_move_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
             {
                 let mut src = rt::room!([MoveAssignable; 4]);
-                MoveAssignable::construct(&raw mut src as *mut MoveAssignable, 11);
-                MoveAssignable::construct((&raw mut src as *mut MoveAssignable).add(1), 12);
-                MoveAssignable::construct((&raw mut src as *mut MoveAssignable).add(2), 13);
-                MoveAssignable::construct((&raw mut src as *mut MoveAssignable).add(3), 14);
-                let _src = rt::guard(&raw mut src);
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::at_mut(&raw mut v, 3),
-                    &raw mut src as *mut MoveAssignable,
-                    end(&raw mut src),
-                );
+                src.p().cast::<MoveAssignable>().construct(11);
+                src.p().cast::<MoveAssignable>().add(1).construct(12);
+                src.p().cast::<MoveAssignable>().add(2).construct(13);
+                src.p().cast::<MoveAssignable>().add(3).construct(14);
+                let _src = rt::guard(src.p());
+                v.insert_move_assignable(v.at_mut(3), src.p().cast(), end(src.p()));
             }
-            Self::check_consistency_move_assignable(
-                this,
-                &raw mut v,
+            self.check_consistency_move_assignable(
+                v.p(),
                 initializer_list::<i32>::of(&[1, 2, 3, 11, 12, 13, 14, 4, 5]),
             );
         }
@@ -1401,119 +1202,86 @@ impl ZoneVectorTest {
                 ZoneVector<MoveAssignable>,
                 v = {
                     rt::temp!(t, [MoveAssignable; 5]);
-                    let a = t.p() as *mut MoveAssignable;
-                    MoveAssignable::construct(a, 1);
-                    MoveAssignable::construct(a.add(1), 2);
-                    MoveAssignable::construct(a.add(2), 3);
-                    MoveAssignable::construct(a.add(3), 4);
-                    MoveAssignable::construct(a.add(4), 5);
-                    ZoneVector::with_list_2(
-                        initializer_list::<MoveAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<MoveAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    a.add(3).construct(4);
+                    a.add(4).construct(5);
+                    ZoneVector::<MoveAssignable>::with_list_move_assignable(
+                        initializer_list::<MoveAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::reserve_usize(&raw mut v, 10);
+            v.reserve(10);
             {
                 let mut src = rt::room!([MoveAssignable; 2]);
-                MoveAssignable::construct(&raw mut src as *mut MoveAssignable, 11);
-                MoveAssignable::construct((&raw mut src as *mut MoveAssignable).add(1), 12);
-                let _src = rt::guard(&raw mut src);
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::at_mut(&raw mut v, 2),
-                    &raw mut src as *mut MoveAssignable,
-                    end(&raw mut src),
-                );
+                src.p().cast::<MoveAssignable>().construct(11);
+                src.p().cast::<MoveAssignable>().add(1).construct(12);
+                let _src = rt::guard(src.p());
+                v.insert_move_assignable(v.at_mut(2), src.p().cast(), end(src.p()));
             }
-            Self::check_consistency_move_assignable(
-                this,
-                &raw mut v,
-                initializer_list::<i32>::of(&[1, 2, 11, 12, 3, 4, 5]),
-            );
+            self.check_consistency_move_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 11, 12, 3, 4, 5]));
         }
-        LiveSet::check_empty(live_set_move_assignable());
+        live_set_move_assignable().check_empty();
         // For good measure, test the edge case where we're inserting exactly
         // as many elements as we're moving.
-        {
-            rt::scoped!(
-                ZoneVector<MoveAssignable>,
-                v = {
-                    rt::temp!(t, [MoveAssignable; 4]);
-                    let a = t.p() as *mut MoveAssignable;
-                    MoveAssignable::construct(a, 1);
-                    MoveAssignable::construct(a.add(1), 2);
-                    MoveAssignable::construct(a.add(2), 3);
-                    MoveAssignable::construct(a.add(3), 4);
-                    ZoneVector::with_list_2(
-                        initializer_list::<MoveAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
-                    )
-                }
-            );
-            ZoneVector::reserve_usize(&raw mut v, 10);
-            {
-                let mut src = rt::room!([MoveAssignable; 2]);
-                MoveAssignable::construct(&raw mut src as *mut MoveAssignable, 11);
-                MoveAssignable::construct((&raw mut src as *mut MoveAssignable).add(1), 12);
-                let _src = rt::guard(&raw mut src);
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::at_mut(&raw mut v, 2),
-                    &raw mut src as *mut MoveAssignable,
-                    end(&raw mut src),
-                );
+        rt::scoped!(
+            ZoneVector<MoveAssignable>,
+            v = {
+                rt::temp!(t, [MoveAssignable; 4]);
+                let a = t.p().cast::<MoveAssignable>();
+                a.construct(1);
+                a.add(1).construct(2);
+                a.add(2).construct(3);
+                a.add(3).construct(4);
+                ZoneVector::<MoveAssignable>::with_list_move_assignable(
+                    initializer_list::<MoveAssignable>::of(t.live().raw()),
+                    self.zone(),
+                )
             }
-        }
+        );
+        v.reserve(10);
+        let mut src = rt::room!([MoveAssignable; 2]);
+        src.p().cast::<MoveAssignable>().construct(11);
+        src.p().cast::<MoveAssignable>().add(1).construct(12);
+        let _src = rt::guard(src.p());
+        v.insert_move_assignable(v.at_mut(2), src.p().cast(), end(src.p()));
     }
 
     #[inline]
-    pub unsafe fn insert_not_assignable(this: *mut Self) {
+    pub unsafe fn insert_not_assignable(&self) {
         // Check that we can insert (by iterator) in the right positions.
         {
             rt::scoped!(
                 ZoneVector<NotAssignable>,
                 v = {
                     rt::temp!(t, [NotAssignable; 2]);
-                    let a = t.p() as *mut NotAssignable;
-                    NotAssignable::construct(a, 2);
-                    NotAssignable::construct(a.add(1), 4);
-                    ZoneVector::with_list_2(
-                        initializer_list::<NotAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<NotAssignable>();
+                    a.construct(2);
+                    a.add(1).construct(4);
+                    ZoneVector::<NotAssignable>::with_list_not_assignable(
+                        initializer_list::<NotAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
             {
                 let mut src1 = rt::room!([NotAssignable; 1]);
-                NotAssignable::construct(&raw mut src1 as *mut NotAssignable, 1);
-                let _src1 = rt::guard(&raw mut src1);
+                src1.p().cast::<NotAssignable>().construct(1);
+                let _src1 = rt::guard(src1.p());
                 let mut src3 = rt::room!([NotAssignable; 1]);
-                NotAssignable::construct(&raw mut src3 as *mut NotAssignable, 3);
-                let _src3 = rt::guard(&raw mut src3);
+                src3.p().cast::<NotAssignable>().construct(3);
+                let _src3 = rt::guard(src3.p());
                 let mut src5 = rt::room!([NotAssignable; 1]);
-                NotAssignable::construct(&raw mut src5 as *mut NotAssignable, 5);
-                let _src5 = rt::guard(&raw mut src5);
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::at_mut(&raw mut v, 0),
-                    &raw mut src1 as *mut NotAssignable,
-                    end(&raw mut src1),
-                );
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::at_mut(&raw mut v, 2),
-                    &raw mut src3 as *mut NotAssignable,
-                    end(&raw mut src3),
-                );
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::end_mut(&raw mut v),
-                    &raw mut src5 as *mut NotAssignable,
-                    end(&raw mut src5),
-                );
+                src5.p().cast::<NotAssignable>().construct(5);
+                let _src5 = rt::guard(src5.p());
+                v.insert_not_assignable(v.at_mut(0), src1.p().cast(), end(src1.p()));
+                v.insert_not_assignable(v.at_mut(2), src3.p().cast(), end(src3.p()));
+                v.insert_not_assignable(v.end_mut(), src5.p().cast(), end(src5.p()));
             }
-            Self::check_consistency_not_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
+            self.check_consistency_not_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
         }
         // Check that we can insert (by count) in the right positions.
         {
@@ -1521,69 +1289,52 @@ impl ZoneVectorTest {
                 ZoneVector<NotAssignable>,
                 v = {
                     rt::temp!(t, [NotAssignable; 2]);
-                    let a = t.p() as *mut NotAssignable;
-                    NotAssignable::construct(a, 2);
-                    NotAssignable::construct(a.add(1), 4);
-                    ZoneVector::with_list_2(
-                        initializer_list::<NotAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<NotAssignable>();
+                    a.construct(2);
+                    a.add(1).construct(4);
+                    ZoneVector::<NotAssignable>::with_list_not_assignable(
+                        initializer_list::<NotAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
             {
-                rt::temp!(t, NotAssignable);
-                ZoneVector::insert_ptr_2(&raw mut v, ZoneVector::at_mut(&raw mut v, 0), 1, {
-                    NotAssignable::construct(t.p(), 1);
-                    t.live()
-                });
+                let a = v.at_mut(0);
+                rt::object!(t = NotAssignable::construct(1));
+                v.insert_ptr_not_assignable(a, 1, t);
             }
             {
-                rt::temp!(t, NotAssignable);
-                ZoneVector::insert_ptr_2(&raw mut v, ZoneVector::at_mut(&raw mut v, 2), 1, {
-                    NotAssignable::construct(t.p(), 3);
-                    t.live()
-                });
+                let a = v.at_mut(2);
+                rt::object!(t = NotAssignable::construct(3));
+                v.insert_ptr_not_assignable(a, 1, t);
             }
             {
-                rt::temp!(t, NotAssignable);
-                ZoneVector::insert_ptr_2(&raw mut v, ZoneVector::end_mut(&raw mut v), 1, {
-                    NotAssignable::construct(t.p(), 5);
-                    t.live()
-                });
+                let a = v.end_mut();
+                rt::object!(t = NotAssignable::construct(5));
+                v.insert_ptr_not_assignable(a, 1, t);
             }
-            Self::check_consistency_not_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
+            self.check_consistency_not_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
         }
         // Test the "insufficient capacity" case in PrepareForInsertion.
         {
-            rt::scoped!(
-                ZoneVector<NotAssignable>,
-                v = ZoneVector::<NotAssignable>::new(TestWithZone::zone(this as *mut TestWithZone))
-            );
-            let _cmp = cmp_eq_impl_i32_usize(0, ZoneVector::capacity(&raw const v));
-            rt::check!(_cmp, v8_fatal, c"0 == v.capacity()");
+            rt::scoped!(ZoneVector<NotAssignable>, v = ZoneVector::<NotAssignable>::new(self.zone()));
+            check_eq_2!(0, v.capacity(), c"0 == v.capacity()");
             {
-                rt::temp!(t, NotAssignable);
-                ZoneVector::insert_ptr_2(&raw mut v, ZoneVector::begin_mut(&raw mut v), 1, {
-                    NotAssignable::construct(t.p(), 5);
-                    t.live()
-                });
+                let a = v.begin_mut();
+                rt::object!(t = NotAssignable::construct(5));
+                v.insert_ptr_not_assignable(a, 1, t);
             }
-            Self::check_consistency_not_assignable(this, &raw mut v, initializer_list::<i32>::of(&[5]));
+            self.check_consistency_not_assignable(v.p(), initializer_list::<i32>::of(&[5]));
             {
                 let mut src = rt::room!([NotAssignable; 4]);
-                NotAssignable::construct(&raw mut src as *mut NotAssignable, 1);
-                NotAssignable::construct((&raw mut src as *mut NotAssignable).add(1), 2);
-                NotAssignable::construct((&raw mut src as *mut NotAssignable).add(2), 3);
-                NotAssignable::construct((&raw mut src as *mut NotAssignable).add(3), 4);
-                let _src = rt::guard(&raw mut src);
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::begin_mut(&raw mut v),
-                    &raw mut src as *mut NotAssignable,
-                    end(&raw mut src),
-                );
+                src.p().cast::<NotAssignable>().construct(1);
+                src.p().cast::<NotAssignable>().add(1).construct(2);
+                src.p().cast::<NotAssignable>().add(2).construct(3);
+                src.p().cast::<NotAssignable>().add(3).construct(4);
+                let _src = rt::guard(src.p());
+                v.insert_not_assignable(v.begin_mut(), src.p().cast(), end(src.p()));
             }
-            Self::check_consistency_not_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
+            self.check_consistency_not_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
         }
         // Test "case 1" of sufficient capacity in PrepareForInsertion.
         {
@@ -1591,41 +1342,31 @@ impl ZoneVectorTest {
                 ZoneVector<NotAssignable>,
                 v = {
                     rt::temp!(t, [NotAssignable; 5]);
-                    let a = t.p() as *mut NotAssignable;
-                    NotAssignable::construct(a, 1);
-                    NotAssignable::construct(a.add(1), 2);
-                    NotAssignable::construct(a.add(2), 3);
-                    NotAssignable::construct(a.add(3), 4);
-                    NotAssignable::construct(a.add(4), 5);
-                    ZoneVector::with_list_2(
-                        initializer_list::<NotAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<NotAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    a.add(3).construct(4);
+                    a.add(4).construct(5);
+                    ZoneVector::<NotAssignable>::with_list_not_assignable(
+                        initializer_list::<NotAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::reserve_usize(&raw mut v, 10);
-            let _cmp = cmp_eq_impl_i32_usize(10, ZoneVector::capacity(&raw const v));
-            rt::check!(_cmp, v8_fatal, c"10 == v.capacity()");
-            Self::check_consistency_not_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
+            v.reserve(10);
+            check_eq_2!(10, v.capacity(), c"10 == v.capacity()");
+            self.check_consistency_not_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
             {
                 let mut src = rt::room!([NotAssignable; 4]);
-                NotAssignable::construct(&raw mut src as *mut NotAssignable, 11);
-                NotAssignable::construct((&raw mut src as *mut NotAssignable).add(1), 12);
-                NotAssignable::construct((&raw mut src as *mut NotAssignable).add(2), 13);
-                NotAssignable::construct((&raw mut src as *mut NotAssignable).add(3), 14);
-                let _src = rt::guard(&raw mut src);
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::at_mut(&raw mut v, 3),
-                    &raw mut src as *mut NotAssignable,
-                    end(&raw mut src),
-                );
+                src.p().cast::<NotAssignable>().construct(11);
+                src.p().cast::<NotAssignable>().add(1).construct(12);
+                src.p().cast::<NotAssignable>().add(2).construct(13);
+                src.p().cast::<NotAssignable>().add(3).construct(14);
+                let _src = rt::guard(src.p());
+                v.insert_not_assignable(v.at_mut(3), src.p().cast(), end(src.p()));
             }
-            Self::check_consistency_not_assignable(
-                this,
-                &raw mut v,
-                initializer_list::<i32>::of(&[1, 2, 3, 11, 12, 13, 14, 4, 5]),
-            );
+            self.check_consistency_not_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3, 11, 12, 13, 14, 4, 5]));
         }
         // Test "case 2" of sufficient capacity in PrepareForInsertion.
         {
@@ -1633,128 +1374,83 @@ impl ZoneVectorTest {
                 ZoneVector<NotAssignable>,
                 v = {
                     rt::temp!(t, [NotAssignable; 5]);
-                    let a = t.p() as *mut NotAssignable;
-                    NotAssignable::construct(a, 1);
-                    NotAssignable::construct(a.add(1), 2);
-                    NotAssignable::construct(a.add(2), 3);
-                    NotAssignable::construct(a.add(3), 4);
-                    NotAssignable::construct(a.add(4), 5);
-                    ZoneVector::with_list_2(
-                        initializer_list::<NotAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<NotAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    a.add(3).construct(4);
+                    a.add(4).construct(5);
+                    ZoneVector::<NotAssignable>::with_list_not_assignable(
+                        initializer_list::<NotAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::reserve_usize(&raw mut v, 10);
+            v.reserve(10);
             {
                 let mut src = rt::room!([NotAssignable; 2]);
-                NotAssignable::construct(&raw mut src as *mut NotAssignable, 11);
-                NotAssignable::construct((&raw mut src as *mut NotAssignable).add(1), 12);
-                let _src = rt::guard(&raw mut src);
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::at_mut(&raw mut v, 2),
-                    &raw mut src as *mut NotAssignable,
-                    end(&raw mut src),
-                );
+                src.p().cast::<NotAssignable>().construct(11);
+                src.p().cast::<NotAssignable>().add(1).construct(12);
+                let _src = rt::guard(src.p());
+                v.insert_not_assignable(v.at_mut(2), src.p().cast(), end(src.p()));
             }
-            Self::check_consistency_not_assignable(
-                this,
-                &raw mut v,
-                initializer_list::<i32>::of(&[1, 2, 11, 12, 3, 4, 5]),
-            );
+            self.check_consistency_not_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 11, 12, 3, 4, 5]));
         }
-        LiveSet::check_empty(live_set_not_assignable());
+        live_set_not_assignable().check_empty();
         // For good measure, test the edge case where we're inserting exactly
         // as many elements as we're moving.
-        {
-            rt::scoped!(
-                ZoneVector<NotAssignable>,
-                v = {
-                    rt::temp!(t, [NotAssignable; 4]);
-                    let a = t.p() as *mut NotAssignable;
-                    NotAssignable::construct(a, 1);
-                    NotAssignable::construct(a.add(1), 2);
-                    NotAssignable::construct(a.add(2), 3);
-                    NotAssignable::construct(a.add(3), 4);
-                    ZoneVector::with_list_2(
-                        initializer_list::<NotAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
-                    )
-                }
-            );
-            ZoneVector::reserve_usize(&raw mut v, 10);
-            {
-                let mut src = rt::room!([NotAssignable; 2]);
-                NotAssignable::construct(&raw mut src as *mut NotAssignable, 11);
-                NotAssignable::construct((&raw mut src as *mut NotAssignable).add(1), 12);
-                let _src = rt::guard(&raw mut src);
-                ZoneVector::insert(
-                    &raw mut v,
-                    ZoneVector::at_mut(&raw mut v, 2),
-                    &raw mut src as *mut NotAssignable,
-                    end(&raw mut src),
-                );
+        rt::scoped!(
+            ZoneVector<NotAssignable>,
+            v = {
+                rt::temp!(t, [NotAssignable; 4]);
+                let a = t.p().cast::<NotAssignable>();
+                a.construct(1);
+                a.add(1).construct(2);
+                a.add(2).construct(3);
+                a.add(3).construct(4);
+                ZoneVector::<NotAssignable>::with_list_not_assignable(
+                    initializer_list::<NotAssignable>::of(t.live().raw()),
+                    self.zone(),
+                )
             }
-        }
+        );
+        v.reserve(10);
+        let mut src = rt::room!([NotAssignable; 2]);
+        src.p().cast::<NotAssignable>().construct(11);
+        src.p().cast::<NotAssignable>().add(1).construct(12);
+        let _src = rt::guard(src.p());
+        v.insert_not_assignable(v.at_mut(2), src.p().cast(), end(src.p()));
     }
 
     #[inline]
-    pub unsafe fn insert_trivial(this: *mut Self) {
+    pub unsafe fn insert_trivial(&self) {
         // Check that we can insert (by iterator) in the right positions.
-        let mut v = ZoneVector::with_list(
-            initializer_list::of(&[Trivial::new(2), Trivial::new(4)]),
-            TestWithZone::zone(this as *mut TestWithZone),
-        );
+        let mut v = ZoneVector::with_list(initializer_list::of(&[Trivial::new(2), Trivial::new(4)]), self.zone());
         {
             let mut src1: [Trivial; 1] = [Trivial::new(1)];
             let mut src3: [Trivial; 1] = [Trivial::new(3)];
             let mut src5: [Trivial; 1] = [Trivial::new(5)];
-            ZoneVector::insert_ptr(
-                &raw mut v,
-                ZoneVector::at_mut(&raw mut v, 0),
-                &raw mut src1 as *mut Trivial,
-                end(&raw mut src1),
-            );
-            ZoneVector::insert_ptr(
-                &raw mut v,
-                ZoneVector::at_mut(&raw mut v, 2),
-                &raw mut src3 as *mut Trivial,
-                end(&raw mut src3),
-            );
-            ZoneVector::insert_ptr(
-                &raw mut v,
-                ZoneVector::end_mut(&raw mut v),
-                &raw mut src5 as *mut Trivial,
-                end(&raw mut src5),
-            );
+            v.insert(v.at_mut(0), src1.p().cast(), end(src1.p()));
+            v.insert(v.at_mut(2), src3.p().cast(), end(src3.p()));
+            v.insert(v.end_mut(), src5.p().cast(), end(src5.p()));
         }
-        Self::check_consistency_trivial(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
+        self.check_consistency_trivial(v.p(), initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
         // Check that we can insert (by count) in the right positions.
-        let mut v = ZoneVector::with_list(
-            initializer_list::of(&[Trivial::new(2), Trivial::new(4)]),
-            TestWithZone::zone(this as *mut TestWithZone),
-        );
-        ZoneVector::insert_ptr_ptr(&raw mut v, ZoneVector::at_mut(&raw mut v, 0), 1, &Trivial::new(1));
-        ZoneVector::insert_ptr_ptr(&raw mut v, ZoneVector::at_mut(&raw mut v, 2), 1, &Trivial::new(3));
-        ZoneVector::insert_ptr_ptr(&raw mut v, ZoneVector::end_mut(&raw mut v), 1, &Trivial::new(5));
-        Self::check_consistency_trivial(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
+        let mut v = ZoneVector::with_list(initializer_list::of(&[Trivial::new(2), Trivial::new(4)]), self.zone());
+        v.insert_ptr(v.at_mut(0), 1, Ptr::to(&mut Trivial::new(1)));
+        v.insert_ptr(v.at_mut(2), 1, Ptr::to(&mut Trivial::new(3)));
+        v.insert_ptr(v.end_mut(), 1, Ptr::to(&mut Trivial::new(5)));
+        self.check_consistency_trivial(v.p(), initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
         // Test the "insufficient capacity" case in PrepareForInsertion.
-        let mut v = ZoneVector::<Trivial>::new(TestWithZone::zone(this as *mut TestWithZone));
-        let _cmp = cmp_eq_impl_i32_usize(0, ZoneVector::capacity(&raw const v));
-        rt::check!(_cmp, v8_fatal, c"0 == v.capacity()");
-        ZoneVector::insert_ptr_ptr(&raw mut v, ZoneVector::begin_mut(&raw mut v), 1, &Trivial::new(5));
-        Self::check_consistency_trivial(this, &raw mut v, initializer_list::<i32>::of(&[5]));
+        let mut v = ZoneVector::<Trivial>::new(self.zone());
+        check_eq_2!(0, v.capacity(), c"0 == v.capacity()");
+        v.insert_ptr(v.begin_mut(), 1, Ptr::to(&mut Trivial::new(5)));
+        self.check_consistency_trivial(v.p(), initializer_list::<i32>::of(&[5]));
         {
             let mut src: [Trivial; 4] = [Trivial::new(1), Trivial::new(2), Trivial::new(3), Trivial::new(4)];
-            ZoneVector::insert_ptr(
-                &raw mut v,
-                ZoneVector::begin_mut(&raw mut v),
-                &raw mut src as *mut Trivial,
-                end(&raw mut src),
-            );
+            v.insert(v.begin_mut(), src.p().cast(), end(src.p()));
         }
-        Self::check_consistency_trivial(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
+        self.check_consistency_trivial(v.p(), initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
         // Test "case 1" of sufficient capacity in PrepareForInsertion.
         let mut v = ZoneVector::with_list(
             initializer_list::of(&[
@@ -1764,26 +1460,16 @@ impl ZoneVectorTest {
                 Trivial::new(4),
                 Trivial::new(5),
             ]),
-            TestWithZone::zone(this as *mut TestWithZone),
+            self.zone(),
         );
-        ZoneVector::reserve(&raw mut v, 10);
-        let _cmp = cmp_eq_impl_i32_usize(10, ZoneVector::capacity(&raw const v));
-        rt::check!(_cmp, v8_fatal, c"10 == v.capacity()");
-        Self::check_consistency_trivial(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
+        v.reserve(10);
+        check_eq_2!(10, v.capacity(), c"10 == v.capacity()");
+        self.check_consistency_trivial(v.p(), initializer_list::<i32>::of(&[1, 2, 3, 4, 5]));
         {
             let mut src: [Trivial; 4] = [Trivial::new(11), Trivial::new(12), Trivial::new(13), Trivial::new(14)];
-            ZoneVector::insert_ptr(
-                &raw mut v,
-                ZoneVector::at_mut(&raw mut v, 3),
-                &raw mut src as *mut Trivial,
-                end(&raw mut src),
-            );
+            v.insert(v.at_mut(3), src.p().cast(), end(src.p()));
         }
-        Self::check_consistency_trivial(
-            this,
-            &raw mut v,
-            initializer_list::<i32>::of(&[1, 2, 3, 11, 12, 13, 14, 4, 5]),
-        );
+        self.check_consistency_trivial(v.p(), initializer_list::<i32>::of(&[1, 2, 3, 11, 12, 13, 14, 4, 5]));
         // Test "case 2" of sufficient capacity in PrepareForInsertion.
         let mut v = ZoneVector::with_list(
             initializer_list::of(&[
@@ -1793,56 +1479,46 @@ impl ZoneVectorTest {
                 Trivial::new(4),
                 Trivial::new(5),
             ]),
-            TestWithZone::zone(this as *mut TestWithZone),
+            self.zone(),
         );
-        ZoneVector::reserve(&raw mut v, 10);
+        v.reserve(10);
         {
             let mut src: [Trivial; 2] = [Trivial::new(11), Trivial::new(12)];
-            ZoneVector::insert_ptr(
-                &raw mut v,
-                ZoneVector::at_mut(&raw mut v, 2),
-                &raw mut src as *mut Trivial,
-                end(&raw mut src),
-            );
+            v.insert(v.at_mut(2), src.p().cast(), end(src.p()));
         }
-        Self::check_consistency_trivial(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 11, 12, 3, 4, 5]));
-        LiveSetTrivial::check_empty(live_set_trivial());
+        self.check_consistency_trivial(v.p(), initializer_list::<i32>::of(&[1, 2, 11, 12, 3, 4, 5]));
+        live_set_trivial().check_empty();
         // For good measure, test the edge case where we're inserting exactly
         // as many elements as we're moving.
         let mut v = ZoneVector::with_list(
             initializer_list::of(&[Trivial::new(1), Trivial::new(2), Trivial::new(3), Trivial::new(4)]),
-            TestWithZone::zone(this as *mut TestWithZone),
+            self.zone(),
         );
-        ZoneVector::reserve(&raw mut v, 10);
+        v.reserve(10);
         let mut src: [Trivial; 2] = [Trivial::new(11), Trivial::new(12)];
-        ZoneVector::insert_ptr(
-            &raw mut v,
-            ZoneVector::at_mut(&raw mut v, 2),
-            &raw mut src as *mut Trivial,
-            end(&raw mut src),
-        );
+        v.insert(v.at_mut(2), src.p().cast(), end(src.p()));
     }
 
     #[inline]
-    pub unsafe fn erase_copy_assignable(this: *mut Self) {
+    pub unsafe fn erase_copy_assignable(&self) {
         // Erase one element.
         {
             rt::scoped!(
                 ZoneVector<CopyAssignable>,
                 v = {
                     rt::temp!(t, [CopyAssignable; 3]);
-                    let a = t.p() as *mut CopyAssignable;
-                    CopyAssignable::construct(a, 1);
-                    CopyAssignable::construct(a.add(1), 2);
-                    CopyAssignable::construct(a.add(2), 3);
-                    ZoneVector::with_list_2(
-                        initializer_list::<CopyAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<CopyAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    ZoneVector::<CopyAssignable>::with_list_copy_assignable(
+                        initializer_list::<CopyAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::erase(&raw mut v, ZoneVector::at_mut(&raw mut v, 1));
-            Self::check_consistency_copy_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 3]));
+            v.erase(v.at_mut(1));
+            self.check_consistency_copy_assignable(v.p(), initializer_list::<i32>::of(&[1, 3]));
         }
         // Erase a range.
         {
@@ -1850,23 +1526,19 @@ impl ZoneVectorTest {
                 ZoneVector<CopyAssignable>,
                 v = {
                     rt::temp!(t, [CopyAssignable; 4]);
-                    let a = t.p() as *mut CopyAssignable;
-                    CopyAssignable::construct(a, 1);
-                    CopyAssignable::construct(a.add(1), 2);
-                    CopyAssignable::construct(a.add(2), 3);
-                    CopyAssignable::construct(a.add(3), 4);
-                    ZoneVector::with_list_2(
-                        initializer_list::<CopyAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<CopyAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    a.add(3).construct(4);
+                    ZoneVector::<CopyAssignable>::with_list_copy_assignable(
+                        initializer_list::<CopyAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::erase_with_last(
-                &raw mut v,
-                ZoneVector::at_mut(&raw mut v, 1),
-                ZoneVector::at_mut(&raw mut v, 3),
-            );
-            Self::check_consistency_copy_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 4]));
+            v.erase_with_last(v.at_mut(1), v.at_mut(3));
+            self.check_consistency_copy_assignable(v.p(), initializer_list::<i32>::of(&[1, 4]));
         }
         // Erase first element.
         {
@@ -1874,18 +1546,18 @@ impl ZoneVectorTest {
                 ZoneVector<CopyAssignable>,
                 v = {
                     rt::temp!(t, [CopyAssignable; 3]);
-                    let a = t.p() as *mut CopyAssignable;
-                    CopyAssignable::construct(a, 1);
-                    CopyAssignable::construct(a.add(1), 2);
-                    CopyAssignable::construct(a.add(2), 3);
-                    ZoneVector::with_list_2(
-                        initializer_list::<CopyAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<CopyAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    ZoneVector::<CopyAssignable>::with_list_copy_assignable(
+                        initializer_list::<CopyAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::erase(&raw mut v, ZoneVector::begin_mut(&raw mut v));
-            Self::check_consistency_copy_assignable(this, &raw mut v, initializer_list::<i32>::of(&[2, 3]));
+            v.erase(v.begin_mut());
+            self.check_consistency_copy_assignable(v.p(), initializer_list::<i32>::of(&[2, 3]));
         }
         // Erase last element.
         {
@@ -1893,18 +1565,18 @@ impl ZoneVectorTest {
                 ZoneVector<CopyAssignable>,
                 v = {
                     rt::temp!(t, [CopyAssignable; 3]);
-                    let a = t.p() as *mut CopyAssignable;
-                    CopyAssignable::construct(a, 1);
-                    CopyAssignable::construct(a.add(1), 2);
-                    CopyAssignable::construct(a.add(2), 3);
-                    ZoneVector::with_list_2(
-                        initializer_list::<CopyAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<CopyAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    ZoneVector::<CopyAssignable>::with_list_copy_assignable(
+                        initializer_list::<CopyAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::erase(&raw mut v, ZoneVector::at_mut(&raw mut v, 2));
-            Self::check_consistency_copy_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2]));
+            v.erase(v.at_mut(2));
+            self.check_consistency_copy_assignable(v.p(), initializer_list::<i32>::of(&[1, 2]));
         }
         // Erase nothing (empty range).
         {
@@ -1912,54 +1584,46 @@ impl ZoneVectorTest {
                 ZoneVector<CopyAssignable>,
                 v = {
                     rt::temp!(t, [CopyAssignable; 3]);
-                    let a = t.p() as *mut CopyAssignable;
-                    CopyAssignable::construct(a, 1);
-                    CopyAssignable::construct(a.add(1), 2);
-                    CopyAssignable::construct(a.add(2), 3);
-                    ZoneVector::with_list_2(
-                        initializer_list::<CopyAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<CopyAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    ZoneVector::<CopyAssignable>::with_list_copy_assignable(
+                        initializer_list::<CopyAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::erase_with_last(
-                &raw mut v,
-                ZoneVector::begin_mut(&raw mut v),
-                ZoneVector::begin_mut(&raw mut v),
-            );
-            Self::check_consistency_copy_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3]));
-            ZoneVector::erase_with_last(
-                &raw mut v,
-                ZoneVector::at_mut(&raw mut v, 1),
-                ZoneVector::at_mut(&raw mut v, 1),
-            );
-            Self::check_consistency_copy_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3]));
-            ZoneVector::erase_with_last(&raw mut v, ZoneVector::end_mut(&raw mut v), ZoneVector::end_mut(&raw mut v));
-            Self::check_consistency_copy_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3]));
+            v.erase_with_last(v.begin_mut(), v.begin_mut());
+            self.check_consistency_copy_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3]));
+            v.erase_with_last(v.at_mut(1), v.at_mut(1));
+            self.check_consistency_copy_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3]));
+            v.erase_with_last(v.end_mut(), v.end_mut());
+            self.check_consistency_copy_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3]));
         }
-        LiveSet::check_empty(live_set_copy_assignable());
+        live_set_copy_assignable().check_empty();
     }
 
     #[inline]
-    pub unsafe fn erase_move_assignable(this: *mut Self) {
+    pub unsafe fn erase_move_assignable(&self) {
         // Erase one element.
         {
             rt::scoped!(
                 ZoneVector<MoveAssignable>,
                 v = {
                     rt::temp!(t, [MoveAssignable; 3]);
-                    let a = t.p() as *mut MoveAssignable;
-                    MoveAssignable::construct(a, 1);
-                    MoveAssignable::construct(a.add(1), 2);
-                    MoveAssignable::construct(a.add(2), 3);
-                    ZoneVector::with_list_2(
-                        initializer_list::<MoveAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<MoveAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    ZoneVector::<MoveAssignable>::with_list_move_assignable(
+                        initializer_list::<MoveAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::erase(&raw mut v, ZoneVector::at_mut(&raw mut v, 1));
-            Self::check_consistency_move_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 3]));
+            v.erase(v.at_mut(1));
+            self.check_consistency_move_assignable(v.p(), initializer_list::<i32>::of(&[1, 3]));
         }
         // Erase a range.
         {
@@ -1967,23 +1631,19 @@ impl ZoneVectorTest {
                 ZoneVector<MoveAssignable>,
                 v = {
                     rt::temp!(t, [MoveAssignable; 4]);
-                    let a = t.p() as *mut MoveAssignable;
-                    MoveAssignable::construct(a, 1);
-                    MoveAssignable::construct(a.add(1), 2);
-                    MoveAssignable::construct(a.add(2), 3);
-                    MoveAssignable::construct(a.add(3), 4);
-                    ZoneVector::with_list_2(
-                        initializer_list::<MoveAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<MoveAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    a.add(3).construct(4);
+                    ZoneVector::<MoveAssignable>::with_list_move_assignable(
+                        initializer_list::<MoveAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::erase_with_last(
-                &raw mut v,
-                ZoneVector::at_mut(&raw mut v, 1),
-                ZoneVector::at_mut(&raw mut v, 3),
-            );
-            Self::check_consistency_move_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 4]));
+            v.erase_with_last(v.at_mut(1), v.at_mut(3));
+            self.check_consistency_move_assignable(v.p(), initializer_list::<i32>::of(&[1, 4]));
         }
         // Erase first element.
         {
@@ -1991,18 +1651,18 @@ impl ZoneVectorTest {
                 ZoneVector<MoveAssignable>,
                 v = {
                     rt::temp!(t, [MoveAssignable; 3]);
-                    let a = t.p() as *mut MoveAssignable;
-                    MoveAssignable::construct(a, 1);
-                    MoveAssignable::construct(a.add(1), 2);
-                    MoveAssignable::construct(a.add(2), 3);
-                    ZoneVector::with_list_2(
-                        initializer_list::<MoveAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<MoveAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    ZoneVector::<MoveAssignable>::with_list_move_assignable(
+                        initializer_list::<MoveAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::erase(&raw mut v, ZoneVector::begin_mut(&raw mut v));
-            Self::check_consistency_move_assignable(this, &raw mut v, initializer_list::<i32>::of(&[2, 3]));
+            v.erase(v.begin_mut());
+            self.check_consistency_move_assignable(v.p(), initializer_list::<i32>::of(&[2, 3]));
         }
         // Erase last element.
         {
@@ -2010,18 +1670,18 @@ impl ZoneVectorTest {
                 ZoneVector<MoveAssignable>,
                 v = {
                     rt::temp!(t, [MoveAssignable; 3]);
-                    let a = t.p() as *mut MoveAssignable;
-                    MoveAssignable::construct(a, 1);
-                    MoveAssignable::construct(a.add(1), 2);
-                    MoveAssignable::construct(a.add(2), 3);
-                    ZoneVector::with_list_2(
-                        initializer_list::<MoveAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<MoveAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    ZoneVector::<MoveAssignable>::with_list_move_assignable(
+                        initializer_list::<MoveAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::erase(&raw mut v, ZoneVector::at_mut(&raw mut v, 2));
-            Self::check_consistency_move_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2]));
+            v.erase(v.at_mut(2));
+            self.check_consistency_move_assignable(v.p(), initializer_list::<i32>::of(&[1, 2]));
         }
         // Erase nothing (empty range).
         {
@@ -2029,54 +1689,46 @@ impl ZoneVectorTest {
                 ZoneVector<MoveAssignable>,
                 v = {
                     rt::temp!(t, [MoveAssignable; 3]);
-                    let a = t.p() as *mut MoveAssignable;
-                    MoveAssignable::construct(a, 1);
-                    MoveAssignable::construct(a.add(1), 2);
-                    MoveAssignable::construct(a.add(2), 3);
-                    ZoneVector::with_list_2(
-                        initializer_list::<MoveAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<MoveAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    ZoneVector::<MoveAssignable>::with_list_move_assignable(
+                        initializer_list::<MoveAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::erase_with_last(
-                &raw mut v,
-                ZoneVector::begin_mut(&raw mut v),
-                ZoneVector::begin_mut(&raw mut v),
-            );
-            Self::check_consistency_move_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3]));
-            ZoneVector::erase_with_last(
-                &raw mut v,
-                ZoneVector::at_mut(&raw mut v, 1),
-                ZoneVector::at_mut(&raw mut v, 1),
-            );
-            Self::check_consistency_move_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3]));
-            ZoneVector::erase_with_last(&raw mut v, ZoneVector::end_mut(&raw mut v), ZoneVector::end_mut(&raw mut v));
-            Self::check_consistency_move_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3]));
+            v.erase_with_last(v.begin_mut(), v.begin_mut());
+            self.check_consistency_move_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3]));
+            v.erase_with_last(v.at_mut(1), v.at_mut(1));
+            self.check_consistency_move_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3]));
+            v.erase_with_last(v.end_mut(), v.end_mut());
+            self.check_consistency_move_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3]));
         }
-        LiveSet::check_empty(live_set_move_assignable());
+        live_set_move_assignable().check_empty();
     }
 
     #[inline]
-    pub unsafe fn erase_not_assignable(this: *mut Self) {
+    pub unsafe fn erase_not_assignable(&self) {
         // Erase one element.
         {
             rt::scoped!(
                 ZoneVector<NotAssignable>,
                 v = {
                     rt::temp!(t, [NotAssignable; 3]);
-                    let a = t.p() as *mut NotAssignable;
-                    NotAssignable::construct(a, 1);
-                    NotAssignable::construct(a.add(1), 2);
-                    NotAssignable::construct(a.add(2), 3);
-                    ZoneVector::with_list_2(
-                        initializer_list::<NotAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<NotAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    ZoneVector::<NotAssignable>::with_list_not_assignable(
+                        initializer_list::<NotAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::erase(&raw mut v, ZoneVector::at_mut(&raw mut v, 1));
-            Self::check_consistency_not_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 3]));
+            v.erase(v.at_mut(1));
+            self.check_consistency_not_assignable(v.p(), initializer_list::<i32>::of(&[1, 3]));
         }
         // Erase a range.
         {
@@ -2084,23 +1736,19 @@ impl ZoneVectorTest {
                 ZoneVector<NotAssignable>,
                 v = {
                     rt::temp!(t, [NotAssignable; 4]);
-                    let a = t.p() as *mut NotAssignable;
-                    NotAssignable::construct(a, 1);
-                    NotAssignable::construct(a.add(1), 2);
-                    NotAssignable::construct(a.add(2), 3);
-                    NotAssignable::construct(a.add(3), 4);
-                    ZoneVector::with_list_2(
-                        initializer_list::<NotAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<NotAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    a.add(3).construct(4);
+                    ZoneVector::<NotAssignable>::with_list_not_assignable(
+                        initializer_list::<NotAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::erase_with_last(
-                &raw mut v,
-                ZoneVector::at_mut(&raw mut v, 1),
-                ZoneVector::at_mut(&raw mut v, 3),
-            );
-            Self::check_consistency_not_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 4]));
+            v.erase_with_last(v.at_mut(1), v.at_mut(3));
+            self.check_consistency_not_assignable(v.p(), initializer_list::<i32>::of(&[1, 4]));
         }
         // Erase first element.
         {
@@ -2108,18 +1756,18 @@ impl ZoneVectorTest {
                 ZoneVector<NotAssignable>,
                 v = {
                     rt::temp!(t, [NotAssignable; 3]);
-                    let a = t.p() as *mut NotAssignable;
-                    NotAssignable::construct(a, 1);
-                    NotAssignable::construct(a.add(1), 2);
-                    NotAssignable::construct(a.add(2), 3);
-                    ZoneVector::with_list_2(
-                        initializer_list::<NotAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<NotAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    ZoneVector::<NotAssignable>::with_list_not_assignable(
+                        initializer_list::<NotAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::erase(&raw mut v, ZoneVector::begin_mut(&raw mut v));
-            Self::check_consistency_not_assignable(this, &raw mut v, initializer_list::<i32>::of(&[2, 3]));
+            v.erase(v.begin_mut());
+            self.check_consistency_not_assignable(v.p(), initializer_list::<i32>::of(&[2, 3]));
         }
         // Erase last element.
         {
@@ -2127,18 +1775,18 @@ impl ZoneVectorTest {
                 ZoneVector<NotAssignable>,
                 v = {
                     rt::temp!(t, [NotAssignable; 3]);
-                    let a = t.p() as *mut NotAssignable;
-                    NotAssignable::construct(a, 1);
-                    NotAssignable::construct(a.add(1), 2);
-                    NotAssignable::construct(a.add(2), 3);
-                    ZoneVector::with_list_2(
-                        initializer_list::<NotAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<NotAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    ZoneVector::<NotAssignable>::with_list_not_assignable(
+                        initializer_list::<NotAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::erase(&raw mut v, ZoneVector::at_mut(&raw mut v, 2));
-            Self::check_consistency_not_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2]));
+            v.erase(v.at_mut(2));
+            self.check_consistency_not_assignable(v.p(), initializer_list::<i32>::of(&[1, 2]));
         }
         // Erase nothing (empty range).
         {
@@ -2146,76 +1794,68 @@ impl ZoneVectorTest {
                 ZoneVector<NotAssignable>,
                 v = {
                     rt::temp!(t, [NotAssignable; 3]);
-                    let a = t.p() as *mut NotAssignable;
-                    NotAssignable::construct(a, 1);
-                    NotAssignable::construct(a.add(1), 2);
-                    NotAssignable::construct(a.add(2), 3);
-                    ZoneVector::with_list_2(
-                        initializer_list::<NotAssignable>::of(t.live()),
-                        TestWithZone::zone(this as *mut TestWithZone),
+                    let a = t.p().cast::<NotAssignable>();
+                    a.construct(1);
+                    a.add(1).construct(2);
+                    a.add(2).construct(3);
+                    ZoneVector::<NotAssignable>::with_list_not_assignable(
+                        initializer_list::<NotAssignable>::of(t.live().raw()),
+                        self.zone(),
                     )
                 }
             );
-            ZoneVector::erase_with_last(
-                &raw mut v,
-                ZoneVector::begin_mut(&raw mut v),
-                ZoneVector::begin_mut(&raw mut v),
-            );
-            Self::check_consistency_not_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3]));
-            ZoneVector::erase_with_last(
-                &raw mut v,
-                ZoneVector::at_mut(&raw mut v, 1),
-                ZoneVector::at_mut(&raw mut v, 1),
-            );
-            Self::check_consistency_not_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3]));
-            ZoneVector::erase_with_last(&raw mut v, ZoneVector::end_mut(&raw mut v), ZoneVector::end_mut(&raw mut v));
-            Self::check_consistency_not_assignable(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3]));
+            v.erase_with_last(v.begin_mut(), v.begin_mut());
+            self.check_consistency_not_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3]));
+            v.erase_with_last(v.at_mut(1), v.at_mut(1));
+            self.check_consistency_not_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3]));
+            v.erase_with_last(v.end_mut(), v.end_mut());
+            self.check_consistency_not_assignable(v.p(), initializer_list::<i32>::of(&[1, 2, 3]));
         }
-        LiveSet::check_empty(live_set_not_assignable());
+        live_set_not_assignable().check_empty();
     }
 
     #[inline]
-    pub unsafe fn erase_trivial(this: *mut Self) {
+    pub unsafe fn erase_trivial(&self) {
         // Erase one element.
         let mut v = ZoneVector::with_list(
             initializer_list::of(&[Trivial::new(1), Trivial::new(2), Trivial::new(3)]),
-            TestWithZone::zone(this as *mut TestWithZone),
+            self.zone(),
         );
-        ZoneVector::erase(&raw mut v, ZoneVector::at_mut(&raw mut v, 1));
-        Self::check_consistency_trivial(this, &raw mut v, initializer_list::<i32>::of(&[1, 3]));
+        v.erase(v.at_mut(1));
+        self.check_consistency_trivial(v.p(), initializer_list::<i32>::of(&[1, 3]));
         // Erase a range.
         let mut v = ZoneVector::with_list(
             initializer_list::of(&[Trivial::new(1), Trivial::new(2), Trivial::new(3), Trivial::new(4)]),
-            TestWithZone::zone(this as *mut TestWithZone),
+            self.zone(),
         );
-        ZoneVector::erase_with_last(&raw mut v, ZoneVector::at_mut(&raw mut v, 1), ZoneVector::at_mut(&raw mut v, 3));
-        Self::check_consistency_trivial(this, &raw mut v, initializer_list::<i32>::of(&[1, 4]));
+        v.erase_with_last(v.at_mut(1), v.at_mut(3));
+        self.check_consistency_trivial(v.p(), initializer_list::<i32>::of(&[1, 4]));
         // Erase first element.
         let mut v = ZoneVector::with_list(
             initializer_list::of(&[Trivial::new(1), Trivial::new(2), Trivial::new(3)]),
-            TestWithZone::zone(this as *mut TestWithZone),
+            self.zone(),
         );
-        ZoneVector::erase(&raw mut v, ZoneVector::begin_mut(&raw mut v));
-        Self::check_consistency_trivial(this, &raw mut v, initializer_list::<i32>::of(&[2, 3]));
+        v.erase(v.begin_mut());
+        self.check_consistency_trivial(v.p(), initializer_list::<i32>::of(&[2, 3]));
         // Erase last element.
         let mut v = ZoneVector::with_list(
             initializer_list::of(&[Trivial::new(1), Trivial::new(2), Trivial::new(3)]),
-            TestWithZone::zone(this as *mut TestWithZone),
+            self.zone(),
         );
-        ZoneVector::erase(&raw mut v, ZoneVector::at_mut(&raw mut v, 2));
-        Self::check_consistency_trivial(this, &raw mut v, initializer_list::<i32>::of(&[1, 2]));
+        v.erase(v.at_mut(2));
+        self.check_consistency_trivial(v.p(), initializer_list::<i32>::of(&[1, 2]));
         // Erase nothing (empty range).
         let mut v = ZoneVector::with_list(
             initializer_list::of(&[Trivial::new(1), Trivial::new(2), Trivial::new(3)]),
-            TestWithZone::zone(this as *mut TestWithZone),
+            self.zone(),
         );
-        ZoneVector::erase_with_last(&raw mut v, ZoneVector::begin_mut(&raw mut v), ZoneVector::begin_mut(&raw mut v));
-        Self::check_consistency_trivial(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3]));
-        ZoneVector::erase_with_last(&raw mut v, ZoneVector::at_mut(&raw mut v, 1), ZoneVector::at_mut(&raw mut v, 1));
-        Self::check_consistency_trivial(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3]));
-        ZoneVector::erase_with_last(&raw mut v, ZoneVector::end_mut(&raw mut v), ZoneVector::end_mut(&raw mut v));
-        Self::check_consistency_trivial(this, &raw mut v, initializer_list::<i32>::of(&[1, 2, 3]));
-        LiveSetTrivial::check_empty(live_set_trivial());
+        v.erase_with_last(v.begin_mut(), v.begin_mut());
+        self.check_consistency_trivial(v.p(), initializer_list::<i32>::of(&[1, 2, 3]));
+        v.erase_with_last(v.at_mut(1), v.at_mut(1));
+        self.check_consistency_trivial(v.p(), initializer_list::<i32>::of(&[1, 2, 3]));
+        v.erase_with_last(v.end_mut(), v.end_mut());
+        self.check_consistency_trivial(v.p(), initializer_list::<i32>::of(&[1, 2, 3]));
+        live_set_trivial().check_empty();
     }
 }
 
@@ -2234,15 +1874,18 @@ pub static ZONE_VECTOR_TEST_VTABLE: rt::Const<(rt::VTable<ZoneVectorTestVtable>,
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ZoneVectorTestVtable {
-        destroy: ZoneVectorTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ZoneVectorTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2252,62 +1895,70 @@ pub struct ZoneVectorTestBasicTest {
     pub base: ZoneVectorTest,
 }
 
+rt::derives!(ZoneVectorTestBasicTest, base: ZoneVectorTest);
+
 impl ZoneVectorTestBasicTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        ZoneVectorTest::basic_trivial(this as *mut ZoneVectorTest);
-        ZoneVectorTest::basic_copy_assignable(this as *mut ZoneVectorTest);
-        ZoneVectorTest::basic_move_assignable(this as *mut ZoneVectorTest);
-        ZoneVectorTest::basic_not_assignable(this as *mut ZoneVectorTest);
+    pub unsafe fn test_body(&self) {
+        self.basic_trivial();
+        self.basic_copy_assignable();
+        self.basic_move_assignable();
+        self.basic_not_assignable();
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"ZoneVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Basic".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/zone/zone-vector-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"ZoneVectorTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Basic".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/zone/zone-vector-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    345,
                 ))
                 .0,
-                345,
-            ))
-            .0,
+            ),
             get_type_id_zone_vector_test(),
             SuiteApiResolver::<ZoneVectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/zone/zone-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/zone/zone-vector-unittest.cc".p(),
                 345,
             ),
             SuiteApiResolver::<ZoneVectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/zone/zone-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/zone/zone-vector-unittest.cc".p(),
                 345,
             ),
-            UniquePtrZoneVectorTestBasicTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrZoneVectorTestBasicTest>(TestFactoryImpl::<
                     ZoneVectorTestBasicTest,
                 >::new_zone_vector_test_basic_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl ZoneVectorTestBasicTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ZoneVectorTest::construct(this as *mut ZoneVectorTest);
-        *(this as *mut *const rt::Table) = rt::table!(ZONE_VECTOR_TEST_BASIC_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ZoneVectorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(ZONE_VECTOR_TEST_BASIC_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneVectorTest::destroy(this as *mut ZoneVectorTest); }
+    pub unsafe fn destroy(&self) { ZoneVectorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2326,15 +1977,18 @@ pub static ZONE_VECTOR_TEST_BASIC_TEST_VTABLE: rt::Const<(rt::VTable<ZoneVectorT
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ZoneVectorTestBasicTestVtable {
-            destroy: ZoneVectorTestBasicTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ZoneVectorTestBasicTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: ZoneVectorTestBasicTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -2344,62 +1998,70 @@ pub struct ZoneVectorTestAssignTest {
     pub base: ZoneVectorTest,
 }
 
+rt::derives!(ZoneVectorTestAssignTest, base: ZoneVectorTest);
+
 impl ZoneVectorTestAssignTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        ZoneVectorTest::assign_trivial(this as *mut ZoneVectorTest);
-        ZoneVectorTest::assign_copy_assignable(this as *mut ZoneVectorTest);
-        ZoneVectorTest::assign_move_assignable(this as *mut ZoneVectorTest);
-        ZoneVectorTest::assign_not_assignable(this as *mut ZoneVectorTest);
+    pub unsafe fn test_body(&self) {
+        self.assign_trivial();
+        self.assign_copy_assignable();
+        self.assign_move_assignable();
+        self.assign_not_assignable();
     }
 }
 
-pub static ZONE_VECTOR_TEST_ASSIGN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ZONE_VECTOR_TEST_ASSIGN_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_zone_vector_test_assign_test_test_info() {
-    *ZONE_VECTOR_TEST_ASSIGN_TEST_TEST_INFO.start() = {
+    *ZONE_VECTOR_TEST_ASSIGN_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"ZoneVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Assign".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/zone/zone-vector-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"ZoneVectorTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Assign".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/zone/zone-vector-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    352,
                 ))
                 .0,
-                352,
-            ))
-            .0,
+            ),
             get_type_id_zone_vector_test(),
             SuiteApiResolver::<ZoneVectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/zone/zone-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/zone/zone-vector-unittest.cc".p(),
                 352,
             ),
             SuiteApiResolver::<ZoneVectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/zone/zone-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/zone/zone-vector-unittest.cc".p(),
                 352,
             ),
-            UniquePtrZoneVectorTestAssignTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrZoneVectorTestAssignTest>(TestFactoryImpl::<
                     ZoneVectorTestAssignTest,
                 >::new_zone_vector_test_assign_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl ZoneVectorTestAssignTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ZoneVectorTest::construct(this as *mut ZoneVectorTest);
-        *(this as *mut *const rt::Table) = rt::table!(ZONE_VECTOR_TEST_ASSIGN_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ZoneVectorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(ZONE_VECTOR_TEST_ASSIGN_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneVectorTest::destroy(this as *mut ZoneVectorTest); }
+    pub unsafe fn destroy(&self) { ZoneVectorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2418,15 +2080,18 @@ pub static ZONE_VECTOR_TEST_ASSIGN_TEST_VTABLE: rt::Const<(rt::VTable<ZoneVector
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ZoneVectorTestAssignTestVtable {
-            destroy: ZoneVectorTestAssignTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ZoneVectorTestAssignTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: ZoneVectorTestAssignTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -2436,62 +2101,70 @@ pub struct ZoneVectorTestInsertTest {
     pub base: ZoneVectorTest,
 }
 
+rt::derives!(ZoneVectorTestInsertTest, base: ZoneVectorTest);
+
 impl ZoneVectorTestInsertTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        ZoneVectorTest::insert_trivial(this as *mut ZoneVectorTest);
-        ZoneVectorTest::insert_copy_assignable(this as *mut ZoneVectorTest);
-        ZoneVectorTest::insert_move_assignable(this as *mut ZoneVectorTest);
-        ZoneVectorTest::insert_not_assignable(this as *mut ZoneVectorTest);
+    pub unsafe fn test_body(&self) {
+        self.insert_trivial();
+        self.insert_copy_assignable();
+        self.insert_move_assignable();
+        self.insert_not_assignable();
     }
 }
 
-pub static ZONE_VECTOR_TEST_INSERT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ZONE_VECTOR_TEST_INSERT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_zone_vector_test_insert_test_test_info() {
-    *ZONE_VECTOR_TEST_INSERT_TEST_TEST_INFO.start() = {
+    *ZONE_VECTOR_TEST_INSERT_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"ZoneVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Insert".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/zone/zone-vector-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"ZoneVectorTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Insert".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/zone/zone-vector-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    359,
                 ))
                 .0,
-                359,
-            ))
-            .0,
+            ),
             get_type_id_zone_vector_test(),
             SuiteApiResolver::<ZoneVectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/zone/zone-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/zone/zone-vector-unittest.cc".p(),
                 359,
             ),
             SuiteApiResolver::<ZoneVectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/zone/zone-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/zone/zone-vector-unittest.cc".p(),
                 359,
             ),
-            UniquePtrZoneVectorTestInsertTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrZoneVectorTestInsertTest>(TestFactoryImpl::<
                     ZoneVectorTestInsertTest,
                 >::new_zone_vector_test_insert_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl ZoneVectorTestInsertTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ZoneVectorTest::construct(this as *mut ZoneVectorTest);
-        *(this as *mut *const rt::Table) = rt::table!(ZONE_VECTOR_TEST_INSERT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ZoneVectorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(ZONE_VECTOR_TEST_INSERT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneVectorTest::destroy(this as *mut ZoneVectorTest); }
+    pub unsafe fn destroy(&self) { ZoneVectorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2510,15 +2183,18 @@ pub static ZONE_VECTOR_TEST_INSERT_TEST_VTABLE: rt::Const<(rt::VTable<ZoneVector
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ZoneVectorTestInsertTestVtable {
-            destroy: ZoneVectorTestInsertTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ZoneVectorTestInsertTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: ZoneVectorTestInsertTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -2528,62 +2204,70 @@ pub struct ZoneVectorTestEraseTest {
     pub base: ZoneVectorTest,
 }
 
+rt::derives!(ZoneVectorTestEraseTest, base: ZoneVectorTest);
+
 impl ZoneVectorTestEraseTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        ZoneVectorTest::erase_trivial(this as *mut ZoneVectorTest);
-        ZoneVectorTest::erase_copy_assignable(this as *mut ZoneVectorTest);
-        ZoneVectorTest::erase_move_assignable(this as *mut ZoneVectorTest);
-        ZoneVectorTest::erase_not_assignable(this as *mut ZoneVectorTest);
+    pub unsafe fn test_body(&self) {
+        self.erase_trivial();
+        self.erase_copy_assignable();
+        self.erase_move_assignable();
+        self.erase_not_assignable();
     }
 }
 
-pub static ZONE_VECTOR_TEST_ERASE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ZONE_VECTOR_TEST_ERASE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_zone_vector_test_erase_test_test_info() {
-    *ZONE_VECTOR_TEST_ERASE_TEST_TEST_INFO.start() = {
+    *ZONE_VECTOR_TEST_ERASE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"ZoneVectorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Erase".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/zone/zone-vector-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"ZoneVectorTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Erase".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/zone/zone-vector-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    366,
                 ))
                 .0,
-                366,
-            ))
-            .0,
+            ),
             get_type_id_zone_vector_test(),
             SuiteApiResolver::<ZoneVectorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/zone/zone-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/zone/zone-vector-unittest.cc".p(),
                 366,
             ),
             SuiteApiResolver::<ZoneVectorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/zone/zone-vector-unittest.cc".as_ptr(),
+                c"../../test/unittests/zone/zone-vector-unittest.cc".p(),
                 366,
             ),
-            UniquePtrZoneVectorTestEraseTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrZoneVectorTestEraseTest>(TestFactoryImpl::<
                     ZoneVectorTestEraseTest,
                 >::new_zone_vector_test_erase_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl ZoneVectorTestEraseTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ZoneVectorTest::construct(this as *mut ZoneVectorTest);
-        *(this as *mut *const rt::Table) = rt::table!(ZONE_VECTOR_TEST_ERASE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ZoneVectorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(ZONE_VECTOR_TEST_ERASE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneVectorTest::destroy(this as *mut ZoneVectorTest); }
+    pub unsafe fn destroy(&self) { ZoneVectorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2602,14 +2286,17 @@ pub static ZONE_VECTOR_TEST_ERASE_TEST_VTABLE: rt::Const<(rt::VTable<ZoneVectorT
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ZoneVectorTestEraseTestVtable {
-            destroy: ZoneVectorTestEraseTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ZoneVectorTestEraseTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: ZoneVectorTestEraseTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

@@ -4,7 +4,6 @@
 //
 // From src/objects/js-array-inl.h, src/objects/js-array.h
 
-use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::{
     DOUBLE_SIZE_LOG2, IterationKind, MAX_REGULAR_HEAP_OBJECT_SIZE, MAX_UINT32, RelaxedLoadTag,
 };
@@ -14,15 +13,14 @@ use crate::src::heap::heap::Heap;
 use crate::src::objects::casting::cast;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::fixed_array_base::{FixedArrayBase, MAX_FIXED_ARRAY_CAPACITY};
-use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_function::JSFunctionWithPrototype;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
-use crate::src::objects::map::Map;
 use crate::src::objects::objects::{EnsureElementsMode, WriteBarrierMode};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::union::Number;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -30,12 +28,24 @@ pub struct JSArray {
     pub base: JSObject,
     pub length: TaggedMember<Number>,
 }
+
+rt::derives!(JSArray, base: JSObject);
 const _: () = assert!(JSArray::MAX_ARRAY_LENGTH == MAX_UINT32);
 const _: () = assert!(JSArray::MAX_ARRAY_INDEX == MAX_UINT32 - 1);
 const _: () = assert!(JSArray::MAX_FAST_ARRAY_LENGTH <= JSArray::MAX_ARRAY_LENGTH);
 const _: () = assert!(JSArray::MAX_FAST_ARRAY_LENGTH <= MAX_FIXED_ARRAY_CAPACITY);
 
 impl JSArray {
+    pub unsafe fn array_join_concat_to_sequential_string_plain(
+        p0: *mut Isolate,
+        p1: usize,
+        p2: usize,
+        p3: usize,
+        p4: usize,
+    ) -> usize {
+        Self::array_join_concat_to_sequential_string(Ptr::new(p0), p1, p2, p3, p4)
+    }
+
     /// Number of element slots to pre-allocate for an empty array.
     pub const PREALLOCATED_ARRAY_ELEMENTS: i32 = 4;
 
@@ -76,6 +86,8 @@ pub struct JSArrayIterator {
     pub kind: TaggedMember<Smi>,
 }
 
+rt::derives!(JSArrayIterator, base: JSObject);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TemplateLiteralObject {
@@ -84,6 +96,8 @@ pub struct TemplateLiteralObject {
     pub function_literal_id: TaggedMember<Smi>,
     pub slot_id: TaggedMember<Smi>,
 }
+
+rt::derives!(TemplateLiteralObject, base: JSArray);
 
 impl TemplateLiteralObject {
     pub const HEADER_SIZE: i32 = size_of::<Self>() as i32;
@@ -95,6 +109,8 @@ pub struct JSArrayConstructor {
     pub base: JSFunctionWithPrototype,
 }
 
+rt::derives!(JSArrayConstructor, base: JSFunctionWithPrototype);
+
 impl JSArray {
     // Include the non-inl header before the rest of the headers.
 
@@ -102,38 +118,34 @@ impl JSArray {
 
     /// [length]: The length property.
     #[inline]
-    pub unsafe fn length(this: *const Self) -> TaggedUnion<Number, TaggedObject> { (*this).length.load_3() }
+    pub unsafe fn length(&self) -> TaggedUnion<Number, TaggedObject> { self.length.load_3() }
 
     #[inline]
-    pub unsafe fn set_length_number(this: *mut Self, value: TaggedUnion<Number, TaggedObject>, mode: WriteBarrierMode) {
-        TaggedMember::relaxed_store(&raw mut (*this).length, &raw mut (*this).base.base.base, value, mode);
+    pub unsafe fn set_length_number(&self, value: TaggedUnion<Number, TaggedObject>, mode: WriteBarrierMode) {
+        self.length.relaxed_store(self.base.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn length_with_relaxed_load_tag(
-        this: *const Self,
-        p1: RelaxedLoadTag,
-    ) -> TaggedUnion<Number, TaggedObject> {
-        TaggedMember::relaxed_load(&raw const (*this).length)
+    pub unsafe fn length_with_relaxed_load_tag(&self, p1: RelaxedLoadTag) -> TaggedUnion<Number, TaggedObject> {
+        self.length.relaxed_load::<TaggedUnion<Number, TaggedObject>>()
     }
 
     /// Overload the length setter to skip write barrier when the length
     /// is set to a smi. This matches the set function on FixedArray.
     #[inline]
-    pub unsafe fn set_length(this: *mut Self, length: TaggedSmi) {
-        Self::set_length_number(this, TaggedUnion::from_tagged_smi(length), WriteBarrierMode::SKIP_WRITE_BARRIER);
+    pub unsafe fn set_length(&self, length: TaggedSmi) {
+        self.set_length_number(TaggedUnion::from_tagged_smi(length), WriteBarrierMode::SKIP_WRITE_BARRIER);
     }
 
     #[inline]
-    pub unsafe fn set_length_would_normalize_heap(heap: *mut Heap, new_length: u32) -> bool {
+    pub unsafe fn set_length_would_normalize_heap(heap: Ptr<Heap>, new_length: u32) -> bool {
         new_length > Self::MAX_FAST_ARRAY_LENGTH
     }
 
     /// Set the content of the array to the content of storage.
     #[inline]
-    pub unsafe fn set_content(isolate: *mut Isolate, array: DirectHandle<Self>, storage: DirectHandle<FixedArrayBase>) {
-        let storage_len =
-            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(storage.arrow().arrow().arrow()));
+    pub unsafe fn set_content(isolate: Ptr<Isolate>, array: DirectHandle<Self>, storage: DirectHandle<FixedArrayBase>) {
+        let storage_len = *Ptr::to(&mut storage.ulength()).value_move();
         JSObject::ensure_can_contain_elements_fixed_array_base(
             isolate,
             cast::<JSObject, Self, _, _>(array),
@@ -141,12 +153,8 @@ impl JSArray {
             storage_len,
             EnsureElementsMode::ALLOW_COPIED_DOUBLE_ELEMENTS,
         );
-        JSObject::set_elements(
-            array.arrow().arrow().arrow() as *mut JSObject,
-            storage.deref(),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
-        Self::set_length(array.arrow().arrow().arrow(), Smi::from_uint(storage_len));
+        array.set_elements(storage.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        array.set_length(Smi::from_uint(storage_len));
     }
 
     /// Checks whether the Array has the current realm's Array.prototype as its
@@ -154,41 +162,36 @@ impl JSArray {
     /// approximation, erring on the side of false, in particular with respect
     /// to Proxies and objects with a hidden prototype.
     #[inline]
-    pub unsafe fn has_array_prototype(this: *mut Self, isolate: *mut Isolate) -> bool {
-        Map::prototype(HeapObject::map(&raw const (*this).base.base.base).arrow())
-            .base
-            .base
-            .eq(Isolate::initial_array_prototype(isolate).deref().base.base)
+    pub unsafe fn has_array_prototype(&self, isolate: Ptr<Isolate>) -> bool {
+        self.map().prototype().base.base.eq(isolate.initial_array_prototype().deref().base.base)
     }
 }
 
 impl TemplateLiteralObject {
     #[inline]
-    pub unsafe fn set_raw(this: *mut Self, value: Tagged<JSArray>, mode: WriteBarrierMode) {
-        TaggedMember::store(&raw mut (*this).raw, &raw mut (*this).base.base.base.base, value, mode);
+    pub unsafe fn set_raw(&self, value: Tagged<JSArray>, mode: WriteBarrierMode) {
+        self.raw.store(self.base.base.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn function_literal_id(this: *const Self) -> i32 { (*this).function_literal_id.load_smi().value() }
+    pub unsafe fn function_literal_id(&self) -> i32 { self.function_literal_id.load_smi().value() }
 
     #[inline]
-    pub unsafe fn set_function_literal_id(this: *mut Self, value: i32) {
-        <TaggedMember<Smi>>::store_smi(
-            &raw mut (*this).function_literal_id,
-            &raw mut (*this).base.base.base.base,
+    pub unsafe fn set_function_literal_id(&self, value: i32) {
+        self.function_literal_id.store_smi(
+            self.base.base.base.base.p(),
             Smi::from_int(value),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
 
     #[inline]
-    pub unsafe fn slot_id(this: *const Self) -> i32 { (*this).slot_id.load_smi().value() }
+    pub unsafe fn slot_id(&self) -> i32 { self.slot_id.load_smi().value() }
 
     #[inline]
-    pub unsafe fn set_slot_id(this: *mut Self, value: i32) {
-        <TaggedMember<Smi>>::store_smi(
-            &raw mut (*this).slot_id,
-            &raw mut (*this).base.base.base.base,
+    pub unsafe fn set_slot_id(&self, value: i32) {
+        self.slot_id.store_smi(
+            self.base.base.base.base.p(),
             Smi::from_int(value),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
@@ -197,43 +200,33 @@ impl TemplateLiteralObject {
 
 impl JSArrayIterator {
     #[inline]
-    pub unsafe fn iterated_object(this: *const Self) -> Tagged<JSReceiver> { (*this).iterated_object.load() }
+    pub unsafe fn iterated_object(&self) -> Tagged<JSReceiver> { self.iterated_object.load() }
 
     #[inline]
-    pub unsafe fn set_iterated_object(this: *mut Self, value: Tagged<JSReceiver>, mode: WriteBarrierMode) {
-        TaggedMember::store(&raw mut (*this).iterated_object, &raw mut (*this).base.base.base, value, mode);
+    pub unsafe fn set_iterated_object(&self, value: Tagged<JSReceiver>, mode: WriteBarrierMode) {
+        self.iterated_object.store(self.base.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn next_index(this: *const Self) -> TaggedUnion<Number, TaggedObject> { (*this).next_index.load_3() }
+    pub unsafe fn next_index(&self) -> TaggedUnion<Number, TaggedObject> { self.next_index.load_3() }
 
     #[inline]
-    pub unsafe fn set_next_index(this: *mut Self, value: TaggedUnion<Number, TaggedObject>, mode: WriteBarrierMode) {
-        TaggedMember::store_heap_object_ptr_2(
-            &raw mut (*this).next_index,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+    pub unsafe fn set_next_index(&self, value: TaggedUnion<Number, TaggedObject>, mode: WriteBarrierMode) {
+        self.next_index.store_heap_object_ptr_2(self.base.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn raw_kind(this: *const Self) -> i32 { (*this).kind.load_smi().value() }
+    pub unsafe fn raw_kind(&self) -> i32 { self.kind.load_smi().value() }
 
     #[inline]
-    pub unsafe fn set_raw_kind(this: *mut Self, value: i32) {
-        <TaggedMember<Smi>>::store_smi(
-            &raw mut (*this).kind,
-            &raw mut (*this).base.base.base,
-            Smi::from_int(value),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
+    pub unsafe fn set_raw_kind(&self, value: i32) {
+        self.kind.store_smi(self.base.base.base.p(), Smi::from_int(value), WriteBarrierMode::UPDATE_WRITE_BARRIER);
     }
 
     /// [kind]: the [[ArrayIterationKind]] inobject property.
     #[inline]
-    pub unsafe fn kind(this: *const Self) -> IterationKind { IterationKind::from_raw(Self::raw_kind(this)) }
+    pub unsafe fn kind(&self) -> IterationKind { IterationKind::from_raw(self.raw_kind()) }
 
     #[inline]
-    pub unsafe fn set_kind(this: *mut Self, kind: IterationKind) { Self::set_raw_kind(this, kind as i32); }
+    pub unsafe fn set_kind(&self, kind: IterationKind) { self.set_raw_kind(kind as i32); }
 }

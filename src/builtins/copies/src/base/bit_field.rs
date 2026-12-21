@@ -10,6 +10,7 @@ use crate::src::base::bit_field::{
 };
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::property_details::RepresentationKind;
+use rt::{Place as _, Ptr, Text as _};
 
 impl BitField<u32, 0, 8, u32> {
     pub const MASK_U32: u32 = (1 << BIT_FIELD_SHIFT_0 << BIT_FIELD_SIZE_8) - (1 << BIT_FIELD_SHIFT_0);

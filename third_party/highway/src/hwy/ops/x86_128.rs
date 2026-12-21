@@ -23,6 +23,7 @@ use crate::third_party::highway::src::hwy::base::{
 use crate::third_party::highway::src::hwy::ops::generic_ops::{Add, Eq, GetLane, Sub};
 use crate::third_party::highway::src::hwy::ops::inside::ShiftRight;
 use crate::third_party::highway::src::hwy::ops::shared::Simd;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -67,15 +68,12 @@ pub struct BitCastFromInteger128<T> {
 
 impl<T: Copy> BitCastFromInteger128<T> {
     #[inline(always)]
-    pub unsafe fn call(this: *mut Self, v: rt::x86::__m128i) -> rt::x86::__m128i { v }
+    pub unsafe fn call(&self, v: rt::x86::__m128i) -> rt::x86::__m128i { v }
 }
 
 #[inline(always)]
 pub unsafe fn bit_cast_from_byte<T: Copy, const N: usize>(p1: Simd<T, N>, v: Vec128<u8, 16>) -> Vec128<T, N> {
-    Vec128::<T, N> {
-        raw: BitCastFromInteger128::<T>::call(&mut rt::zeroed::<BitCastFromInteger128<T>>(), v.raw),
-        _of: PhantomData,
-    }
+    Vec128::<T, N> { raw: Ptr::to(&mut rt::zeroed::<BitCastFromInteger128<T>>()).call(v.raw), _of: PhantomData }
 }
 
 #[inline(always)]
@@ -121,7 +119,7 @@ pub unsafe fn set_u32(p1: Simd<u32, 4>, t: u32) -> Vec128<u32, 4> {
 pub unsafe fn get_lane(v: Vec128<u16, 8>) -> u16 {
     let du = rt::room!(Simd<u16, 8>);
     let bits = (rt::x86::_mm_cvtsi128_si32(bit_cast(du, v).raw) & 0xFFFF) as u16;
-    bit_cast_scalar(&raw const bits)
+    bit_cast_scalar(bits.p())
 }
 
 rt::forward!(Vec128<u16, 8> as GetLane<u16>: get_lane(v: Self) -> u16 = get_lane);
@@ -242,13 +240,13 @@ pub unsafe fn shift_right_u32(v: Vec128<u32, 4>) -> Vec128<u32, 4> {
 rt::forward!(Vec128<u32, 4> as ShiftRight<16>: shift_right(v: Self) -> Self = shift_right_u32);
 
 #[inline(always)]
-pub unsafe fn load_u<T: Copy, const N: usize>(p1: Simd<T, N>, p: *const T) -> Vec128<T, N> {
-    Vec128::<T, N> { raw: rt::x86::_mm_loadu_si128(p as *const rt::x86::__m128i), _of: PhantomData }
+pub unsafe fn load_u<T: Copy, const N: usize>(p1: Simd<T, N>, p: Ptr<T>) -> Vec128<T, N> {
+    Vec128::<T, N> { raw: rt::x86::_mm_loadu_si128(p.raw() as *mut rt::x86::__m128i), _of: PhantomData }
 }
 
 #[inline(always)]
-pub unsafe fn store_u(v: Vec128<i8, 16>, p2: Simd<i8, 16>, p: *mut i8) {
-    rt::x86::_mm_storeu_si128(p as *mut rt::x86::__m128i, v.raw);
+pub unsafe fn store_u<T: Copy, const N: usize>(v: Vec128<T, N>, p2: Simd<T, N>, p: Ptr<T>) {
+    rt::x86::_mm_storeu_si128(p.raw() as *mut rt::x86::__m128i, v.raw);
 }
 
 // ================================================== SWIZZLE (1)
@@ -526,7 +524,7 @@ pub unsafe fn bits_from_mask_i8(d: Simd<i8, 16>, mask: Mask128<i8, 16>) -> usize
         _ => rt::vector::movemask(rt::bit_cast::<_, rt::Vector<i64, 2>>(mask.raw)),
     } as usize;
     // Only those of the lanes that a shorter vector has.
-    let lanes = Simd::<i8, 16>::max_lanes::<{ Simd::<i8, 16>::PRIVATE_LANES }>(d);
+    let lanes = Simd::<i8, 16>::max_lanes_raw::<{ Simd::<i8, 16>::PRIVATE_LANES }>(d);
     if lanes * size >= 16 { bits } else { bits & ((1 << lanes) - 1) }
 }
 
@@ -540,7 +538,7 @@ pub unsafe fn bits_from_mask_u8(d: Simd<u8, 16>, mask: Mask128<u8, 16>) -> usize
         _ => rt::vector::movemask(rt::bit_cast::<_, rt::Vector<i64, 2>>(mask.raw)),
     } as usize;
     // Only those of the lanes that a shorter vector has.
-    let lanes = Simd::<u8, 16>::max_lanes::<{ Simd::<u8, 16>::PRIVATE_LANES }>(d);
+    let lanes = Simd::<u8, 16>::max_lanes_raw::<{ Simd::<u8, 16>::PRIVATE_LANES }>(d);
     if lanes * size >= 16 { bits } else { bits & ((1 << lanes) - 1) }
 }
 
@@ -558,7 +556,7 @@ pub unsafe fn bits_from_mask_u16(d: Simd<u16, 8>, mask: Mask128<u16, 8>) -> usiz
         _ => rt::vector::movemask(rt::bit_cast::<_, rt::Vector<i64, 2>>(mask.raw)),
     } as usize;
     // Only those of the lanes that a shorter vector has.
-    let lanes = Simd::<u16, 8>::max_lanes::<{ Simd::<u16, 8>::PRIVATE_LANES }>(d);
+    let lanes = Simd::<u16, 8>::max_lanes_raw::<{ Simd::<u16, 8>::PRIVATE_LANES }>(d);
     if lanes * size >= 16 { bits } else { bits & ((1 << lanes) - 1) }
 }
 

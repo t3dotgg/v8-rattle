@@ -38,7 +38,7 @@ pub struct ConsoleDelegateVtable {
 }
 
 unsafe extern "C" fn console_delegate_vtable_trace(p0: *const ConsoleDelegate, p1: *mut Visitor) {
-    ConsoleDelegate::trace(p0, p1)
+    (*p0).trace(Ptr::new(p1))
 }
 
 pub static CONSOLE_DELEGATE_VTABLE: rt::Const<(rt::VTable<ConsoleDelegateVtable>,)> = rt::Const::new((rt::VTable {
@@ -46,32 +46,32 @@ pub static CONSOLE_DELEGATE_VTABLE: rt::Const<(rt::VTable<ConsoleDelegateVtable>
     type_info: ptr::null(),
     slots: ConsoleDelegateVtable {
         trace: console_delegate_vtable_trace,
-        debug: ConsoleDelegate::debug,
-        error: ConsoleDelegate::error,
-        info: ConsoleDelegate::info,
-        log: ConsoleDelegate::log,
-        warn: ConsoleDelegate::warn,
-        dir: ConsoleDelegate::dir,
-        dir_xml: ConsoleDelegate::dir_xml,
-        table: ConsoleDelegate::table,
-        trace_2: ConsoleDelegate::trace_console_call_arguments,
-        group: ConsoleDelegate::group,
-        group_collapsed: ConsoleDelegate::group_collapsed,
-        group_end: ConsoleDelegate::group_end,
-        clear: ConsoleDelegate::clear,
-        count: ConsoleDelegate::count,
-        count_reset: ConsoleDelegate::count_reset,
-        assert_: ConsoleDelegate::assert,
-        profile: ConsoleDelegate::profile,
-        profile_end: ConsoleDelegate::profile_end,
-        time: ConsoleDelegate::time,
-        time_log: ConsoleDelegate::time_log,
-        time_end: ConsoleDelegate::time_end,
-        time_stamp: ConsoleDelegate::time_stamp,
-        destroy: ConsoleDelegate::destroy,
+        debug: |p0, p1, p2| unsafe { (*p0).debug(Ptr::new(p1), Ptr::new(p2)) },
+        error: |p0, p1, p2| unsafe { (*p0).error(Ptr::new(p1), Ptr::new(p2)) },
+        info: |p0, p1, p2| unsafe { (*p0).info(Ptr::new(p1), Ptr::new(p2)) },
+        log: |p0, p1, p2| unsafe { (*p0).log(Ptr::new(p1), Ptr::new(p2)) },
+        warn: |p0, p1, p2| unsafe { (*p0).warn(Ptr::new(p1), Ptr::new(p2)) },
+        dir: |p0, p1, p2| unsafe { (*p0).dir(Ptr::new(p1), Ptr::new(p2)) },
+        dir_xml: |p0, p1, p2| unsafe { (*p0).dir_xml(Ptr::new(p1), Ptr::new(p2)) },
+        table: |p0, p1, p2| unsafe { (*p0).table(Ptr::new(p1), Ptr::new(p2)) },
+        trace_2: |p0, p1, p2| unsafe { (*p0).trace_console_call_arguments(Ptr::new(p1), Ptr::new(p2)) },
+        group: |p0, p1, p2| unsafe { (*p0).group(Ptr::new(p1), Ptr::new(p2)) },
+        group_collapsed: |p0, p1, p2| unsafe { (*p0).group_collapsed(Ptr::new(p1), Ptr::new(p2)) },
+        group_end: |p0, p1, p2| unsafe { (*p0).group_end(Ptr::new(p1), Ptr::new(p2)) },
+        clear: |p0, p1, p2| unsafe { (*p0).clear(Ptr::new(p1), Ptr::new(p2)) },
+        count: |p0, p1, p2| unsafe { (*p0).count(Ptr::new(p1), Ptr::new(p2)) },
+        count_reset: |p0, p1, p2| unsafe { (*p0).count_reset(Ptr::new(p1), Ptr::new(p2)) },
+        assert_: |p0, p1, p2| unsafe { (*p0).assert(Ptr::new(p1), Ptr::new(p2)) },
+        profile: |p0, p1, p2| unsafe { (*p0).profile(Ptr::new(p1), Ptr::new(p2)) },
+        profile_end: |p0, p1, p2| unsafe { (*p0).profile_end(Ptr::new(p1), Ptr::new(p2)) },
+        time: |p0, p1, p2| unsafe { (*p0).time(Ptr::new(p1), Ptr::new(p2)) },
+        time_log: |p0, p1, p2| unsafe { (*p0).time_log(Ptr::new(p1), Ptr::new(p2)) },
+        time_end: |p0, p1, p2| unsafe { (*p0).time_end(Ptr::new(p1), Ptr::new(p2)) },
+        time_stamp: |p0, p1, p2| unsafe { (*p0).time_stamp(Ptr::new(p1), Ptr::new(p2)) },
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ConsoleDelegate::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));

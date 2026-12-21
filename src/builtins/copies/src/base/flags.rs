@@ -7,6 +7,7 @@
 use std::marker::PhantomData;
 use crate::src::base::flags::Flags;
 use crate::src::codegen::code_stub_assembler::AllocationFlag;
+use rt::{Place as _, Ptr, Text as _};
 
 impl Flags<AllocationFlag, u8> {
     #[inline]

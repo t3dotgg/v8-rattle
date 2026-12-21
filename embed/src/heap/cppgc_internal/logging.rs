@@ -8,11 +8,11 @@
 use super::*;
 
 pub unsafe fn d_check_impl_for_cxx(i0: usize, i1: usize) -> usize {
-    d_check_impl(i0 as *const i8, rt::from_c_words::<SourceLocation, 1>([i1]));
+    d_check_impl(Ptr::new(i0 as *mut i8), rt::from_c_words::<SourceLocation, 1>([i1]));
     0
 }
 
 pub unsafe fn fatal_impl_for_cxx(i0: usize, i1: usize) -> usize {
-    fatal_impl(i0 as *const i8, rt::from_c_words::<SourceLocation, 1>([i1]));
+    fatal_impl(Ptr::new(i0 as *mut i8), rt::from_c_words::<SourceLocation, 1>([i1]));
     0
 }

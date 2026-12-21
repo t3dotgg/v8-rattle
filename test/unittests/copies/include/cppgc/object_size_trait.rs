@@ -6,6 +6,7 @@
 
 use crate::include::cppgc::object_size_trait::BaseObjectSizeTrait;
 use crate::test_::unittests::heap::cppgc::object_size_trait_unittest::{GCed, Mixin};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -15,8 +16,8 @@ pub struct ObjectSizeTraitGCed {
 
 impl ObjectSizeTraitGCed {
     #[inline]
-    pub unsafe fn get_size(object: *const GCed) -> usize {
-        BaseObjectSizeTrait::get_object_size_for_garbage_collected(object as *const rt::c_void)
+    pub unsafe fn get_size(object: Ptr<GCed>) -> usize {
+        BaseObjectSizeTrait::get_object_size_for_garbage_collected(object.cast())
     }
 }
 
@@ -28,7 +29,7 @@ pub struct ObjectSizeTraitMixin {
 
 impl ObjectSizeTraitMixin {
     #[inline]
-    pub unsafe fn get_size(object: *const Mixin) -> usize {
-        BaseObjectSizeTrait::get_object_size_for_garbage_collected_mixin(object as *const rt::c_void)
+    pub unsafe fn get_size(object: Ptr<Mixin>) -> usize {
+        BaseObjectSizeTrait::get_object_size_for_garbage_collected_mixin(object.cast())
     }
 }

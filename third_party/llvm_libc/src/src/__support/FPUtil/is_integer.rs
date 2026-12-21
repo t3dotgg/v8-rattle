@@ -16,6 +16,9 @@ use crate::third_party::llvm_libc::src::src::__support::CPP::bit::countr_zero;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
     FPBits, FPLayoutIEEE754Binary64, FPStorage, FPType,
 };
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // These helpers require finite inputs.
 
@@ -24,8 +27,8 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
 #[inline]
 pub unsafe fn is_odd_integer(x: f64) -> bool {
     let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
-    let x_u = xbits.base.uintval();
-    let x_e = xbits.base.get_biased_exponent() as u32;
+    let x_u = xbits.uintval();
+    let x_e = xbits.get_biased_exponent() as u32;
     let lsb = countr_zero(x_u | FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_MASK) as u32;
     let unit_exponent = (FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS
         + FPLayoutIEEE754Binary64::FRACTION_LEN) as u32;
@@ -40,8 +43,8 @@ pub unsafe fn is_integer(x: f64) -> bool {
     if xbits.base.base.is_zero() {
         return true;
     }
-    let x_u = xbits.base.uintval();
-    let x_e = xbits.base.get_biased_exponent() as u32;
+    let x_u = xbits.uintval();
+    let x_e = xbits.get_biased_exponent() as u32;
     let lsb = countr_zero(x_u | FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_MASK) as u32;
     let unit_exponent = (FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS
         + FPLayoutIEEE754Binary64::FRACTION_LEN) as u32;

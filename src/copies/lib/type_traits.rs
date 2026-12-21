@@ -17,80 +17,184 @@
 //
 // From third_party/libc++/src/include/__type_traits/integral_constant.h, third_party/libc++/src/include/__type_traits/invoke.h, third_party/libc++/src/include/__type_traits/make_unsigned.h
 
+use crate::include::cppgc::internal::pointer_policies::WeakPersistentPolicy;
+use crate::include::cppgc::persistent::BasicPersistent;
+use crate::include::v8_inspector::V8StackTraceId;
+use crate::include::v8_local_handle::MaybeLocal;
 use crate::include::v8_unwinder::MemoryRange;
+use crate::include::v8_value::Value;
 use crate::lib::algorithm::FindGenericClosure;
-use crate::lib::array::array;
-use crate::lib::memory::{default_delete, unique_ptr};
-use crate::lib::optional::optional;
-use crate::lib::span::span;
-use crate::lib::tuple::{TupleI16I32U8, TupleI16U8, TupleI32};
-use crate::lib::type_traits::{InvokeVoidReturnWrapperVoid, __invoke_void_return_wrapper, integral_constant};
-use crate::lib::utility::{PairU8SpanDomainDispatcher, PairU8SpanU8, pair};
+use crate::lib::functional::{LessVoid, less};
+use crate::lib::memory::{UniquePtrPersistentNode, default_delete, shared_ptr, unique_ptr};
+use crate::lib::optional::optional_3;
+use crate::lib::tuple::{TupleI16I32U16_2, TupleI16I32U8, TupleI16U32Label, TupleI16U8, TupleI32, tuple_3, tuple_4};
+use crate::lib::type_traits::integral_constant;
+use crate::lib::utility::pair;
 use crate::lib::variant::monostate;
+use crate::src::base::container_utils::{AllEqualClosureNodeUses, AllEqualClosureOpIndex, AllOfClosure};
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::label::Label;
+use crate::src::codegen::tnode::TNode;
 use crate::src::codegen::x64::register_x64::Register;
 use crate::src::common::globals::VariableMode;
-use crate::src::compiler::backend::instruction::RpoNumber;
-use crate::src::compiler::backend::register_allocator::{
-    LifetimePosition, LiveRange, LiveRangeOrdering, SpillRange, TopLevelLiveRange, UseInterval, UsePosition,
+use crate::src::compiler::backend::instruction::{Instruction, RpoNumber};
+use crate::src::compiler::backend::instruction_scheduler::{
+    InstructionSchedulerScheduleClosure, InstructionSchedulerScheduleClosure_2, InstructionSchedulerScheduleClosure_3,
 };
-use crate::src::compiler::bytecode_analysis::LoopInfo;
-use crate::src::compiler::heap_refs::{MapRef, NameRef};
+use crate::src::compiler::backend::register_allocator::{
+    ActiveLiveRange, BlockStart, InactiveLiveRange, LifetimePosition, LiveRangeOrdering, TopLevelLiveRange, UseInterval,
+};
+use crate::src::compiler::backend::simd_shuffle::AllInRangeOrTopBitSetClosure;
+use crate::src::compiler::escape_analysis::{EffectGraphReducerReduction, EscapeAnalysisClosure};
+use crate::src::compiler::graph_assembler::{
+    MaybeRabGsabClosure, TryComputeStaticElementShiftClosure, TryComputeStaticElementSizeClosure,
+};
+use crate::src::compiler::heap_refs::{JSFunctionRef, MapRef};
+use crate::src::compiler::js_call_reducer::{
+    IteratingArrayBuiltinReducerAssemblerReduceArrayPrototypeReduceClosure,
+    IteratingArrayBuiltinReducerAssemblerReduceArrayPrototypeReduceClosure_2,
+    IteratingArrayBuiltinReducerAssemblerReduceArrayPrototypeReduceClosure_3,
+    IteratingArrayBuiltinReducerAssemblerReduceArrayPrototypeReduceClosure_4, JSCallReducerAssemblerClosure,
+    JSCallReducerAssemblerFor1ZeroUntilClosure, JSCallReducerAssemblerFor1ZeroUntilClosure_2,
+    JSCallReducerAssemblerForZeroUntilClosure, JSCallReducerAssemblerForZeroUntilClosure_2,
+    ReduceArrayPrototypeIndexOfIncludesClosure, ReduceStringPrototypeSliceClosure,
+    ReduceStringPrototypeSubstringClosure,
+};
+use crate::src::compiler::js_native_context_specialization::{
+    JSNativeContextSpecializationBuildElementAccessForTypedArrayOrRabGsabTypedArrayClosure,
+    JSNativeContextSpecializationBuildElementAccessForTypedArrayOrRabGsabTypedArrayClosure_2,
+    JSNativeContextSpecializationBuildElementAccessForTypedArrayOrRabGsabTypedArrayClosure_3,
+    JSNativeContextSpecializationBuildElementAccessForTypedArrayOrRabGsabTypedArrayClosure_4,
+};
 use crate::src::compiler::js_operator::PrintEmbeddedHintParameterClosure;
+use crate::src::compiler::js_typed_lowering::{
+    JSTypedLoweringReduceJSLoadContextClosure, JSTypedLoweringReduceJSLoadContextClosure_2,
+};
+use crate::src::compiler::linkage::CallDescriptor;
+use crate::src::compiler::map_inference::{AnyOfInstanceTypesUnsafeClosure, MapInferenceAllOfInstanceTypesUnsafeClosure};
 use crate::src::compiler::node::Node;
+use crate::src::compiler::pipeline::{
+    NewBytecodeHandlerCompilationJobClosure, NewBytecodeHandlerCompilationJobTSAClosure,
+    NewCSLinkageCodeStubBuiltinCompilationJobClosure, NewJSLinkageCodeStubBuiltinCompilationJobClosure,
+};
+use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::compiler::turboshaft::operations::{Opcode, SwitchOpCase};
+use crate::src::compiler::turboshaft::wasm_revec_reducer::WasmRevecAnalyzerClosure;
+use crate::src::compiler::turboshaft::wasm_wrappers::{
+    WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure,
+    WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure_2,
+};
+use crate::src::copies::base::once::{CallOnceClosure, CallOnceClosureCodeRange};
+use crate::src::copies::lib::algorithm::{MaxElementCallClosure, UpperBoundCallClosure};
+use crate::src::copies::lib::functional::logical_not;
+use crate::src::copies::lib::tuple::TupleLabelU8;
+use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::HashtableFreeFunctionsAccessEraseIfClosure;
+use crate::src::debug::debug::{ClearAllDebuggerHintsClosure, RemoveAllCoverageInfosClosure};
+use crate::src::debug::debug_interface::{GetPrivateMembersClosure, GetPrivateMembersClosure_2};
+use crate::src::debug::debug_scopes::{
+    DeclaresLocalsClosure, GetVariableInfoClosure, ScopeIteratorScopeType, ScopeObjectClosure,
+};
 use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
-use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags_impl::Flag;
-use crate::src::heap::cppgc_internal::free_list::FreeListEntry;
-use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
-use crate::src::heap::cppgc_internal::heap_page::BasePage;
+use crate::src::execution::isolate::CompactMicrotaskQueuesClosure;
+use crate::src::execution::microtask_queue::MicrotaskQueue;
+use crate::src::handles::handles::{DirectHandle, Handle, Handle_2};
+use crate::src::handles::traced_handles::TryFindNodeClosure;
+use crate::src::heap::base::worklist::WorklistLocal;
+use crate::src::heap::cppgc_internal::free_list::{FreeListEntry, FreeListIsEmptyClosure};
+use crate::src::heap::cppgc_internal::object_allocator::OutOfLineAllocateImplClosure;
+use crate::src::heap::cppgc_internal::persistent_node::IterateClosure;
 use crate::src::heap::cppgc_internal::prefinalizer_handler::PreFinalizer;
 use crate::src::heap::cppgc_internal::stats_collector::StatsCollectorAllocationObserver;
-use crate::src::heap::cppgc_internal::sweeper::SweepingState;
-use crate::src::heap::gc_callbacks::{GCCallbacksCallbackData, GCCallbacksInSafepointCallbackData};
-use crate::src::heap::large_page::LargePage;
-use crate::src::heap::mark_compact::ClearFlushedJsFunctionsClosure;
-use crate::src::heap::marking_worklist::ContextWorklistPair;
-use crate::src::heap::memory_pool::{PooledPage, PooledVirtualMemory};
-use crate::src::heap::normal_page::NormalPage;
+use crate::src::heap::heap::{AllocateExternalBackingStoreClosure, Heap};
+use crate::src::heap::local_heap::SleepInSafepointClosure;
+use crate::src::heap::mark_compact::{ClearFlushedJsFunctionsClosure, ProcessJSWeakRefsClosure};
+use crate::src::heap::marking_worklist::{
+    ContextWorklistPair, LocalClosure, MarkingWorklistsIsEmptyClosure, MarkingWorklistsLocalPopContextClosure,
+    MarkingWorklistsLocalPopContextClosure_2, MarkingWorklistsPrintClosure, ShareWorkClosure,
+};
+use crate::src::heap::memory_pool::{PooledPage, ReleaseUpToClosure};
+use crate::src::heap::scavenger::ProcessWeakCellsClosure;
+use crate::src::inspector::v8_debugger::AsyncParentForClosure;
 use crate::src::maglev::maglev_ir;
 use crate::src::maglev::maglev_assembler::{MaglevAssembler, MapCompare, ValueIsCompressed, ZoneLabelRef};
 use crate::src::maglev::maglev_cse::HashNodeClosure;
-use crate::src::maglev::maglev_graph::MaglevLoopPeelInfo;
-use crate::src::maglev::maglev_ir::{
-    BuiltinStringPrototypeCharCodeOrCodePointAtMode, CheckMapsWithMigration, CheckMapsWithMigrationAndDeopt,
-    CheckValueEqualsInt32, CheckValueEqualsString, CheckedInternalizedString, Float64ToSilencedFloat64,
-    FunctionEntryStackCheck, HasInPrototypeChain, LoadContextSlot, MigrateMapIfNeeded, NewConsString, RegisterSnapshot,
-    StoreContextSlotWithWriteBarrier, ThrowReferenceErrorIfTdzHole, ToNumberOrNumeric, ValueNode,
+use crate::src::maglev::maglev_graph_builder::{
+    AllOfInstanceTypesUnsafeClosure, BuildCollectionIteratorStepClosure, BuildElementLoadOnJSArrayOrJSObjectClosure,
+    MaglevGraphBuilder, MaglevGraphBuilderClosure, MaglevGraphBuilderClosure_2,
+    MaglevGraphBuilderTryBuildNewConsStringClosure, MaglevGraphBuilderTryBuildNewConsStringClosure_2,
+    MaglevGraphBuilderTryReduceArrayForEachClosure, MaglevGraphBuilderTryReduceArrayForEachClosure_2,
+    MaglevGraphBuilderTryReduceArrayMapClosure, MaglevGraphBuilderTryReduceArrayMapClosure_2,
+    MaglevGraphBuilderTryReduceArrayMapClosure_3, MaglevGraphBuilderTryReduceArrayMapClosure_4,
+    MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure,
+    MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_2,
+    MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3, TryBuildElementAccessOnStringClosure,
+    TryBuildElementAccessOnTypedArrayClosure,
 };
+use crate::src::maglev::maglev_interpreter_frame_state::WritesContextSlotOffsetClosure;
+use crate::src::maglev::maglev_ir::{
+    BuiltinStringPrototypeCharCodeOrCodePointAtMode, CallWithSpreadArgsNoSpreadClosure, CheckInstanceType,
+    CheckMapsWithMigration, CheckMapsWithMigrationAndDeopt, CheckType, CheckValueEqualsString,
+    CheckedInternalizedString, ConstInput, ConstructWithSpreadArgsNoSpreadClosure, Float64ToSilencedFloat64,
+    FunctionEntryStackCheck, HasInPrototypeChain, Input, LoadContextSlot, MigrateMapIfNeeded, NodeBaseInputsClosure,
+    NodeBaseInputsClosure_2, RegisterSnapshot, RootConstant, StackArgsClosure, StoreContextSlotWithWriteBarrier,
+    ToNumberOrNumeric, ValueNode,
+};
+use crate::src::maglev::maglev_known_node_aspects::KnownNodeAspectsClearUnstableNodeAspectsForElementsTransitionClosure;
+use crate::src::maglev::maglev_loop_peeler::{ExitEdge, RewireLoopConnectionsClosure};
 use crate::src::maglev::maglev_post_hoc_optimizations_processors::TryCSEClosure;
+use crate::src::maglev::maglev_pre_regalloc_codegen_processors::UsedNode;
+use crate::src::maglev::maglev_reducer::{
+    BranchBuilder, BranchResult, MaglevReducerEagerDeoptFrameScope, MaglevReducerLazyDeoptFrameScope, ReduceResult,
+};
 use crate::src::maglev::maglev_regalloc::SpillSlotInfo;
 use crate::src::maglev::x64::maglev_ir_x64::ReduceInterruptBudgetType;
+use crate::src::objects::backing_store::{
+    BackingStoreTryAllocateAndPartiallyCommitMemoryClosure, BackingStoreTryAllocateAndPartiallyCommitMemoryClosure_2,
+};
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
-use crate::src::objects::objects::ObjectConversion;
-use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
-use crate::src::profiler::heap_snapshot_generator::HeapSnapshot;
-use crate::src::profiler::profile_generator::{CpuProfile, CpuProfileSampleInfo};
+use crate::src::objects::contexts::NativeContext;
+use crate::src::objects::debug_objects::DebugInfo;
+use crate::src::objects::elements_kind::ElementsKind;
+use crate::src::objects::instance_type::InstanceType;
+use crate::src::objects::js_plural_rules_internal::PopulateResolvedOptionsClosure;
+use crate::src::objects::map::Map;
+use crate::src::objects::map_updater::{
+    MapUpdaterCompleteInobjectSlackTrackingClosure, MapUpdaterCompleteInobjectSlackTrackingClosure_2,
+};
+use crate::src::objects::objects::{Object, ObjectConversion};
+use crate::src::objects::oddball::Boolean;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::String;
+use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
+use crate::src::objects::templates::NewInstanceClosure;
+use crate::src::objects::union::Number;
+use crate::src::profiler::heap_snapshot_generator::{CollectTemporaryNativeContextTagsClosure, HeapSnapshot};
 use crate::src::regexp::regexp_bytecodes::{
-    Bytecode, BytecodeOperandNamesOperandPushBacktrack, BytecodeOperandNamesOperandSkipUntilBitInTable,
-    BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable, BytecodeOperandNamesOperandSkipUntilOneOfMasked3,
-    BytecodeOperandsSkipUntilBitInTable, BytecodeOperandsSkipUntilGtOrNotBitInTable,
-    BytecodeOperandsSkipUntilOneOfMasked3, ForEachOperandClosure, ForEachOperandOfTypeClosure,
+    BytecodeOperandNamesOperandCheckBitInTable, BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd,
+    BytecodeOperandNamesOperandSkipUntilBitInTable, BytecodeOperandNamesOperandSkipUntilChar,
+    BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable, BytecodeOperandNamesOperandSkipUntilOneOfMasked,
+    BytecodeOperandNamesOperandSkipUntilOneOfMasked3, BytecodeOperandsCheckBitInTable,
+    BytecodeOperandsCheckNotCharacterAfterMinusAnd, BytecodeOperandsSkipUntilBitInTable, BytecodeOperandsSkipUntilChar,
+    BytecodeOperandsSkipUntilGtOrNotBitInTable, BytecodeOperandsSkipUntilOneOfMasked,
+    BytecodeOperandsSkipUntilOneOfMasked3,
 };
 use crate::src::regexp::regexp_code_generator::GetArgumentValuesAsTupleClosure;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 use crate::src::snapshot::embedded::embedded_data::BuiltinLookupEntry;
-use crate::src::snapshot::sort_builtins::Cluster;
+use crate::src::utils::sparse_bit_vector::EmptyClosure;
 use crate::src::wasm::canonical_types::{CanonicalEquality, CanonicalType};
-use crate::src::wasm::value_type::CanonicalValueType;
-use crate::src::wasm::wasm_debug::EntryValue;
-use crate::src::wasm::wasm_engine::WeakScriptHandle;
+use crate::src::wasm::compilation_environment::{CompilationEventCallback, ReleaseAfterFinalEvent};
+use crate::src::wasm::module_compiler::TriggerCallbacksClosure;
+use crate::src::wasm::wasm_code_manager::NativeModule;
+use crate::src::wasm::wasm_debug::{DebugSideTableEntry, EntryPositionLess};
+use crate::src::wasm::wasm_js::{
+    ImplSetMoreFunctionsCanBeSerializedCallbackClosure, WasmStreamingImplSetMoreFunctionsCanBeSerializedCallbackClosure,
+};
 use crate::src::wasm::wasm_module::WasmMemory;
-use crate::src::wasm::wasm_module_builder::WasmModuleBuilderWasmDataSegment;
+use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
-use crate::third_party::inspector_protocol::crdtp::protocol_core::DeserializerDescriptorField;
+use crate::third_party::abseil_cpp::absl::container::internal::hashtable_control_bytes::ctrl_t;
+use rt::{Place as _, Ptr, Text as _};
 
 impl integral_constant<Opcode> {
     pub const VALUE_ABORT_CSA_DCHECK: Opcode = Opcode::AbortCSADcheck;
@@ -345,6 +449,8 @@ impl integral_constant<Opcode> {
 
     pub const VALUE_SIMD256_LOAD_TRANSFORM: Opcode = Opcode::Simd256LoadTransform;
 
+    pub const VALUE_SIMD256_PERMQ: Opcode = Opcode::Simd256Permq;
+
     pub const VALUE_SIMD256_SHIFT: Opcode = Opcode::Simd256Shift;
 
     pub const VALUE_SIMD256_SHUFD: Opcode = Opcode::Simd256Shufd;
@@ -471,17 +577,59 @@ impl integral_constant<Opcode> {
 }
 
 #[inline]
+pub unsafe fn __invoke_all_of_closure(__args: Ptr<AllOfClosure>, __args_2: bool) -> bool { __args.call(__args_2) }
+
+#[inline]
+pub unsafe fn __invoke_all_equal_closure_op_index(__args: Ptr<AllEqualClosureOpIndex>, __args_2: OpIndex) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_all_equal_closure_node(__args: Ptr<AllEqualClosureNodeUses>, __args_2: Ptr<Node>) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_call_once_closure_2(__args: Ptr<CallOnceClosureCodeRange>) { __args.call(); }
+
+#[inline]
+pub unsafe fn __invoke_call_once_closure(__args: Ptr<CallOnceClosure>) { __args.call(); }
+
+#[inline]
+pub unsafe fn __invoke_schedule_closure(
+    __args: Ptr<InstructionSchedulerScheduleClosure_2>,
+    __args_2: Ptr<Instruction>,
+) {
+    __args.call(__args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_schedule_closure_2(
+    __args: Ptr<InstructionSchedulerScheduleClosure>,
+    __args_2: Ptr<Instruction>,
+) {
+    __args.call(__args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_schedule_closure_3(
+    __args: Ptr<InstructionSchedulerScheduleClosure_3>,
+    __args_2: Ptr<Instruction>,
+) {
+    __args.call(__args_2);
+}
+
+#[inline]
 pub unsafe fn __invoke_rpo_number(__args: impl Fn(RpoNumber) -> bool + Copy, __args_2: RpoNumber) -> bool {
     __args(__args_2)
 }
 
 #[inline]
-pub unsafe fn __invoke_use_position(
-    __args: impl Fn(*mut UsePosition, LifetimePosition) -> bool + Copy,
-    __args_2: *mut UsePosition,
-    __args_3: LifetimePosition,
+pub unsafe fn __invoke_inactive_live_range(
+    __args: impl Fn(InactiveLiveRange) -> bool + Copy,
+    __args_2: InactiveLiveRange,
 ) -> bool {
-    __args(__args_2, __args_3)
+    __args(__args_2)
 }
 
 #[inline]
@@ -494,28 +642,253 @@ pub unsafe fn __invoke_lifetime_position(
 }
 
 #[inline]
-pub unsafe fn __invoke_spill_range(
-    __args: impl Fn(*const SpillRange) -> bool + Copy,
-    __args_2: *mut SpillRange,
+pub unsafe fn __invoke_active_live_range(
+    __args: impl Fn(ActiveLiveRange) -> bool + Copy,
+    __args_2: ActiveLiveRange,
 ) -> bool {
     __args(__args_2)
 }
 
 #[inline]
-pub unsafe fn __invoke_live_range(
-    __args: impl Fn(*const LiveRange, LifetimePosition) -> bool + Copy,
-    __args_2: *mut LiveRange,
+pub unsafe fn __invoke_block_start(
+    __args: impl Fn(BlockStart, LifetimePosition) -> bool + Copy,
+    __args_2: BlockStart,
     __args_3: LifetimePosition,
 ) -> bool {
     __args(__args_2, __args_3)
 }
 
 #[inline]
+pub unsafe fn __invoke_all_in_range_or_top_bit_set_closure(
+    __args: Ptr<AllInRangeOrTopBitSetClosure>,
+    __args_2: u8,
+) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_escape_analysis_closure(
+    __args: Ptr<EscapeAnalysisClosure>,
+    __args_2: Ptr<Node>,
+    __args_3: Ptr<EffectGraphReducerReduction>,
+) {
+    __args.call(__args_2, __args_3);
+}
+
+#[inline]
+pub unsafe fn __invoke_maybe_rab_gsab_closure(__args: Ptr<MaybeRabGsabClosure>, __args_2: ElementsKind) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_try_compute_static_element_shift_closure(
+    __args: Ptr<TryComputeStaticElementShiftClosure>,
+    __args_2: ElementsKind,
+) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_try_compute_static_element_size_closure(
+    __args: Ptr<TryComputeStaticElementSizeClosure>,
+    __args_2: ElementsKind,
+) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_reduce_string_prototype_substring_closure(
+    __args: Ptr<ReduceStringPrototypeSubstringClosure>,
+) -> TNode<Smi> {
+    __args.call()
+}
+
+#[inline]
+pub unsafe fn __invoke_reduce_string_prototype_slice_closure(
+    __args: Ptr<ReduceStringPrototypeSliceClosure>,
+) -> TNode<Smi> {
+    __args.call()
+}
+
+#[inline]
+pub unsafe fn __invoke_reduce_array_prototype_reduce_closure(
+    __args: Ptr<IteratingArrayBuiltinReducerAssemblerReduceArrayPrototypeReduceClosure>,
+    __args_2: TNode<Number>,
+) -> TNode<Number> {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_reduce_array_prototype_reduce_closure_2(
+    __args: Ptr<IteratingArrayBuiltinReducerAssemblerReduceArrayPrototypeReduceClosure_2>,
+    __args_2: TNode<Number>,
+) -> TNode<Boolean> {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_reduce_array_prototype_reduce_closure_3(
+    __args: Ptr<IteratingArrayBuiltinReducerAssemblerReduceArrayPrototypeReduceClosure_3>,
+    __args_2: TNode<Number>,
+) -> TNode<Number> {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_reduce_array_prototype_reduce_closure_4(
+    __args: Ptr<IteratingArrayBuiltinReducerAssemblerReduceArrayPrototypeReduceClosure_4>,
+    __args_2: TNode<Number>,
+) -> TNode<Boolean> {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_reduce_array_prototype_index_of_includes_closure(
+    __args: Ptr<ReduceArrayPrototypeIndexOfIncludesClosure>,
+) -> TNode<Smi> {
+    __args.call()
+}
+
+#[inline]
+pub unsafe fn __invoke_for_zero_until_closure(
+    __args: Ptr<JSCallReducerAssemblerForZeroUntilClosure>,
+    __args_2: TNode<Number>,
+) -> TNode<Boolean> {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_for_zero_until_closure_2(
+    __args: Ptr<JSCallReducerAssemblerForZeroUntilClosure_2>,
+    __args_2: TNode<Number>,
+) -> TNode<Number> {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_for1_zero_until_closure(
+    __args: Ptr<JSCallReducerAssemblerFor1ZeroUntilClosure>,
+    __args_2: TNode<Number>,
+) -> TNode<Boolean> {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_for1_zero_until_closure_2(
+    __args: Ptr<JSCallReducerAssemblerFor1ZeroUntilClosure_2>,
+    __args_2: TNode<Number>,
+) -> TNode<Number> {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_js_call_reducer_assembler_closure(
+    __args: Ptr<JSCallReducerAssemblerClosure>,
+    __args_2: Ptr<Node>,
+) {
+    __args.call(__args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_build_element_access_for_typed_array_or_rab_gsab_typed_array_closure(
+    __args: Ptr<JSNativeContextSpecializationBuildElementAccessForTypedArrayOrRabGsabTypedArrayClosure>,
+    __args_2: Ptr<Node>,
+) {
+    __args.call(__args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_build_element_access_for_typed_array_or_rab_gsab_typed_array_closure_2(
+    __args: Ptr<JSNativeContextSpecializationBuildElementAccessForTypedArrayOrRabGsabTypedArrayClosure_2>,
+    __args_2: Ptr<Node>,
+) {
+    __args.call(__args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_build_element_access_for_typed_array_or_rab_gsab_typed_array_closure_3(
+    __args: Ptr<JSNativeContextSpecializationBuildElementAccessForTypedArrayOrRabGsabTypedArrayClosure_3>,
+    __args_2: Ptr<Node>,
+) {
+    __args.call(__args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_build_element_access_for_typed_array_or_rab_gsab_typed_array_closure_4(
+    __args: Ptr<JSNativeContextSpecializationBuildElementAccessForTypedArrayOrRabGsabTypedArrayClosure_4>,
+    __args_2: Ptr<Node>,
+) {
+    __args.call(__args_2);
+}
+
+#[inline]
 pub unsafe fn __invoke_print_embedded_hint_parameter_closure(
-    __args: *mut PrintEmbeddedHintParameterClosure,
+    __args: Ptr<PrintEmbeddedHintParameterClosure>,
     __args_2: monostate,
 ) {
-    PrintEmbeddedHintParameterClosure::call_monostate(__args, __args_2);
+    __args.call_monostate(__args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_reduce_js_load_context_closure(
+    __args: Ptr<JSTypedLoweringReduceJSLoadContextClosure>,
+) -> TNode<Number> {
+    __args.call()
+}
+
+#[inline]
+pub unsafe fn __invoke_reduce_js_load_context_closure_2(
+    __args: Ptr<JSTypedLoweringReduceJSLoadContextClosure_2>,
+) -> TNode<Number> {
+    __args.call()
+}
+
+#[inline]
+pub unsafe fn __invoke_all_of_instance_types_unsafe_closure(
+    __args: Ptr<MapInferenceAllOfInstanceTypesUnsafeClosure>,
+    __args_2: MapRef,
+) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_any_of_instance_types_unsafe_closure(
+    __args: Ptr<AnyOfInstanceTypesUnsafeClosure>,
+    __args_2: MapRef,
+) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_new_cs_linkage_code_stub_builtin_compilation_job_closure(
+    __args: Ptr<NewCSLinkageCodeStubBuiltinCompilationJobClosure>,
+    __args_2: Ptr<Zone>,
+) -> Ptr<CallDescriptor> {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_new_js_linkage_code_stub_builtin_compilation_job_closure(
+    __args: Ptr<NewJSLinkageCodeStubBuiltinCompilationJobClosure>,
+    __args_2: Ptr<Zone>,
+) -> Ptr<CallDescriptor> {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_new_bytecode_handler_compilation_job_closure(
+    __args: Ptr<NewBytecodeHandlerCompilationJobClosure>,
+    __args_2: Ptr<Zone>,
+) -> Ptr<CallDescriptor> {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_new_bytecode_handler_compilation_job_tsa_closure(
+    __args: Ptr<NewBytecodeHandlerCompilationJobTSAClosure>,
+    __args_2: Ptr<Zone>,
+) -> Ptr<CallDescriptor> {
+    __args.call(__args_2)
 }
 
 #[inline]
@@ -536,6 +909,72 @@ pub unsafe fn __invoke_switch_op_case_closure(
 }
 
 #[inline]
+pub unsafe fn __invoke_get_private_members_closure(
+    __args: Ptr<GetPrivateMembersClosure>,
+    __args_2: VariableMode,
+    __args_3: Handle_2<String>,
+    __args_4: Handle<Object>,
+) {
+    __args.call(__args_2, DirectHandle::from_handle(__args_3), DirectHandle::from_handle(__args_4));
+}
+
+#[inline]
+pub unsafe fn __invoke_get_private_members_closure_2(
+    __args: Ptr<GetPrivateMembersClosure_2>,
+    __args_2: VariableMode,
+    __args_3: Handle_2<String>,
+    __args_4: Handle<Object>,
+) {
+    __args.call(__args_2, DirectHandle::from_handle(__args_3), DirectHandle::from_handle(__args_4));
+}
+
+#[inline]
+pub unsafe fn __invoke_declares_locals_closure(
+    __args: Ptr<DeclaresLocalsClosure>,
+    __args_2: DirectHandle<String>,
+    __args_3: DirectHandle<Object, Handle<Object>>,
+    __args_4: ScopeIteratorScopeType,
+) -> bool {
+    __args.call(__args_2, __args_3, __args_4)
+}
+
+#[inline]
+pub unsafe fn __invoke_get_variable_info_closure(
+    __args: Ptr<GetVariableInfoClosure>,
+    __args_2: DirectHandle<String>,
+    __args_3: DirectHandle<Object, Handle<Object>>,
+    __args_4: ScopeIteratorScopeType,
+) -> bool {
+    __args.call(__args_2, __args_3, __args_4)
+}
+
+#[inline]
+pub unsafe fn __invoke_scope_object_closure(
+    __args: Ptr<ScopeObjectClosure>,
+    __args_2: DirectHandle<String>,
+    __args_3: DirectHandle<Object, Handle<Object>>,
+    __args_4: ScopeIteratorScopeType,
+) -> bool {
+    __args.call(__args_2, __args_3, __args_4)
+}
+
+#[inline]
+pub unsafe fn __invoke_remove_all_coverage_infos_closure(
+    __args: Ptr<RemoveAllCoverageInfosClosure>,
+    __args_2: Handle_2<DebugInfo>,
+) {
+    __args.call(DirectHandle::from_handle(__args_2));
+}
+
+#[inline]
+pub unsafe fn __invoke_clear_all_debugger_hints_closure(
+    __args: Ptr<ClearAllDebuggerHintsClosure>,
+    __args_2: Handle_2<DebugInfo>,
+) {
+    __args.call(DirectHandle::from_handle(__args_2));
+}
+
+#[inline]
 pub unsafe fn __invoke_memory_range(
     __args: impl Fn(MemoryRange, MemoryRange) -> bool + Copy,
     __args_2: MemoryRange,
@@ -545,17 +984,33 @@ pub unsafe fn __invoke_memory_range(
 }
 
 #[inline]
-pub unsafe fn __invoke_str(__args: impl Fn(*const i8, i32) -> bool + Copy, __args_2: *const i8, __args_3: i32) -> bool {
-    __args(__args_2, __args_3)
+pub unsafe fn __invoke_compact_microtask_queues_closure(
+    __args: Ptr<CompactMicrotaskQueuesClosure>,
+    __args_2: Ptr<BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>>,
+) -> bool {
+    __args.call(__args_2)
 }
 
 #[inline]
-pub unsafe fn __invoke_flag(
-    __args: impl Fn(*const Flag, *const rt::c_void) -> bool + Copy,
-    __args_2: *mut Flag,
-    __args_3: *const rt::c_void,
+pub unsafe fn __invoke_try_find_node_closure(
+    __args: Ptr<TryFindNodeClosure>,
+    __args_2: Ptr<rt::c_void>,
+    __args_3: pair<Ptr<rt::c_void>, Ptr<rt::c_void>>,
 ) -> bool {
-    __args(__args_2, __args_3)
+    __args.call(__args_2, __args_3)
+}
+
+#[inline]
+pub unsafe fn __invoke_is_empty_closure_free_list_entry(
+    __args: Ptr<FreeListIsEmptyClosure>,
+    __args_2: Ptr<FreeListEntry>,
+) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_iterate_closure(__args: Ptr<IterateClosure>, __args_2: UniquePtrPersistentNode) -> bool {
+    __args.call(__args_2)
 }
 
 #[inline]
@@ -564,117 +1019,195 @@ pub unsafe fn __invoke_pre_finalizer(__args: impl Fn(PreFinalizer) -> bool + Cop
 }
 
 #[inline]
-pub unsafe fn __invoke_heap_object_header(
-    __args: impl Fn(*const HeapObjectHeader) -> bool + Copy,
-    __args_2: *mut HeapObjectHeader,
-) -> bool {
-    __args(__args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke_sweeping_state(
-    __args: impl Fn(*const SweepingState) -> bool + Copy,
-    __args_2: *mut SweepingState,
-) -> bool {
-    __args(__args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke_base_page(__args: impl Fn(*const BasePage) -> bool + Copy, __args_2: *mut BasePage) -> bool {
-    __args(__args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke_callback_data(
-    __args: impl Fn(*mut GCCallbacksInSafepointCallbackData) -> bool + Copy,
-    __args_2: *mut GCCallbacksInSafepointCallbackData,
-) -> bool {
-    __args(__args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke_callback_data_2(
-    __args: impl Fn(*mut GCCallbacksCallbackData) -> bool + Copy,
-    __args_2: *mut GCCallbacksCallbackData,
-) -> bool {
-    __args(__args_2)
-}
+pub unsafe fn __invoke_sleep_in_safepoint_closure(__args: Ptr<SleepInSafepointClosure>) { __args.call(); }
 
 #[inline]
 pub unsafe fn __invoke_clear_flushed_js_functions_closure(
-    __args: *mut ClearFlushedJsFunctionsClosure,
+    __args: Ptr<ClearFlushedJsFunctionsClosure>,
     __args_2: TaggedHeapObject,
     __args_3: CompressedObjectSlot,
     __args_4: TaggedHeapObject,
 ) {
-    ClearFlushedJsFunctionsClosure::call(__args, __args_2, __args_3, TaggedObject::from_tagged_impl(__args_4.base));
+    __args.call(__args_2, __args_3, TaggedObject::from_tagged_impl(__args_4.base));
 }
 
 #[inline]
-pub unsafe fn __invoke_normal_page(__args: impl Fn(*mut NormalPage) -> bool + Copy, __args_2: *mut NormalPage) -> bool {
-    __args(__args_2)
+pub unsafe fn __invoke_process_js_weak_refs_closure(
+    __args: Ptr<ProcessJSWeakRefsClosure>,
+    __args_2: TaggedHeapObject,
+    __args_3: CompressedObjectSlot,
+    __args_4: TaggedHeapObject,
+) {
+    __args.call(__args_2, __args_3, __args_4);
 }
 
 #[inline]
-pub unsafe fn __invoke_pooled_virtual_memory(
-    __args: impl Fn(*mut PooledVirtualMemory) -> bool + Copy,
-    __args_2: *mut PooledVirtualMemory,
+pub unsafe fn __invoke_local_closure(__args: Ptr<LocalClosure>, __args_2: ContextWorklistPair) {
+    __args.call(__args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_share_work_closure(
+    __args: Ptr<ShareWorkClosure>,
+    __args_2: Ptr<WorklistLocal<TaggedHeapObject, 64>>,
+) {
+    __args.call(__args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_pop_context_closure(
+    __args: Ptr<MarkingWorklistsLocalPopContextClosure>,
+    __args_2: pair<usize, u32>,
 ) -> bool {
-    __args(__args_2)
+    __args.call(__args_2)
 }
 
 #[inline]
-pub unsafe fn __invoke_pooled_page(__args: impl Fn(*mut PooledPage) -> bool + Copy, __args_2: *mut PooledPage) -> bool {
-    __args(__args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke_large_page(__args: impl Fn(*mut LargePage) -> bool + Copy, __args_2: *mut LargePage) -> bool {
-    __args(__args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke_hash_node_closure_i32(
-    __args: *mut HashNodeClosure<CheckValueEqualsInt32>,
-    __args_2: *mut i32,
-    __args_3: *mut DeoptimizeReason,
-) -> usize {
-    HashNodeClosure::<CheckValueEqualsInt32>::call_deoptimize_reason_i32(__args, __args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_hash_node_closure_name_ref(
-    __args: *mut HashNodeClosure<ThrowReferenceErrorIfTdzHole>,
-    __args_2: *mut NameRef,
-) -> usize {
-    HashNodeClosure::<ThrowReferenceErrorIfTdzHole>::call_throw_reference_error_if_tdz_hole(__args, __args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke_maglev_loop_peel_info(
-    __args: impl Fn(*const MaglevLoopPeelInfo) -> bool + Copy,
-    __args_2: *mut MaglevLoopPeelInfo,
+pub unsafe fn __invoke_pop_context_closure_2(
+    __args: Ptr<MarkingWorklistsLocalPopContextClosure_2>,
+    __args_2: pair<usize, u32>,
 ) -> bool {
-    __args(__args_2)
+    __args.call(__args_2)
 }
 
 #[inline]
-pub unsafe fn __invoke_try_cse_closure(
-    __args: *mut TryCSEClosure<NewConsString, array<*mut ValueNode, 3>>,
-) -> *mut NewConsString {
-    TryCSEClosure::<NewConsString, array<*mut ValueNode, 3>>::call_new_cons_string(__args)
+pub unsafe fn __invoke_print_closure(__args: Ptr<MarkingWorklistsPrintClosure>, __args_2: Ptr<ContextWorklistPair>) {
+    __args.call(__args_2);
 }
 
 #[inline]
-pub unsafe fn __invoke_try_cse_closure_2(
-    __args: *mut TryCSEClosure<Float64ToSilencedFloat64>,
-) -> *mut Float64ToSilencedFloat64 {
-    <TryCSEClosure<Float64ToSilencedFloat64>>::call_float64_to_silenced_float64(__args)
+pub unsafe fn __invoke_is_empty_closure_context_worklist_pair(
+    __args: Ptr<MarkingWorklistsIsEmptyClosure>,
+    __args_2: ContextWorklistPair,
+) -> bool {
+    __args.call(__args_2)
 }
 
 #[inline]
-pub unsafe fn __invoke_value_node(__args: impl Fn(*mut ValueNode) -> bool + Copy, __args_2: *mut ValueNode) -> bool {
-    __args(__args_2)
+pub unsafe fn __invoke_release_up_to_closure(__args: Ptr<ReleaseUpToClosure>, __args_2: Ptr<PooledPage>) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_process_weak_cells_closure(
+    __args: Ptr<ProcessWeakCellsClosure>,
+    __args_2: TaggedHeapObject,
+    __args_3: CompressedObjectSlot,
+    __args_4: TaggedHeapObject,
+) {
+    __args.call(__args_2, __args_3, __args_4);
+}
+
+#[inline]
+pub unsafe fn __invoke_async_parent_for_closure(
+    __args: Ptr<AsyncParentForClosure>,
+    __args_2: Ptr<pair<i32, V8StackTraceId>>,
+) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_hash_node_closure(
+    __args: Ptr<HashNodeClosure<CheckInstanceType>>,
+    __args_2: Ptr<CheckType>,
+    __args_3: Ptr<InstanceType>,
+    __args_4: Ptr<InstanceType>,
+) -> usize {
+    __args.call_instance_type(__args_2, __args_3, __args_4)
+}
+
+#[inline]
+pub unsafe fn __invoke_all_of_instance_types_unsafe_closure_2(
+    __args: Ptr<AllOfInstanceTypesUnsafeClosure>,
+    __args_2: MapRef,
+) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_build_collection_iterator_step_closure(
+    __args: Ptr<BuildCollectionIteratorStepClosure>,
+    __args_2: pair<InstanceType, MapRef>,
+) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_writes_context_slot_offset_closure(
+    __args: Ptr<WritesContextSlotOffsetClosure>,
+    __args_2: Ptr<tuple_3<Ptr<ValueNode>>>,
+) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_stack_args_closure(__args: Ptr<StackArgsClosure>, __args_2: i32) -> Input {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_args_no_spread_closure(__args: Ptr<CallWithSpreadArgsNoSpreadClosure>, __args_2: i32) -> Input {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_args_no_spread_closure_2(
+    __args: Ptr<ConstructWithSpreadArgsNoSpreadClosure>,
+    __args_2: i32,
+) -> Input {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_inputs_closure(__args: Ptr<NodeBaseInputsClosure>, __args_2: i32) -> Input {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_inputs_closure_2(__args: Ptr<NodeBaseInputsClosure_2>, __args_2: i32) -> ConstInput {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_clear_unstable_node_aspects_for_elements_transition_closure(
+    __args: Ptr<KnownNodeAspectsClearUnstableNodeAspectsForElementsTransitionClosure>,
+    __args_2: MapRef,
+) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_rewire_loop_connections_closure(
+    __args: Ptr<RewireLoopConnectionsClosure>,
+    __args_2: Ptr<ExitEdge>,
+) -> i32 {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_try_cse_closure_check_type(
+    __args: Ptr<TryCSEClosure<CheckInstanceType>>,
+    __args_2: Ptr<CheckType>,
+    __args_3: Ptr<InstanceType>,
+    __args_4: Ptr<InstanceType>,
+) -> Ptr<CheckInstanceType> {
+    __args.call_instance_type(__args_2, __args_3, __args_4)
+}
+
+#[inline]
+pub unsafe fn __invoke_try_cse_closure_try_cse_closure(
+    __args: Ptr<TryCSEClosure<Float64ToSilencedFloat64>>,
+) -> Ptr<Float64ToSilencedFloat64> {
+    __args.call_recompute_known_node_aspects_processor()
+}
+
+#[inline]
+pub unsafe fn __invoke_spill_slot_info(
+    __args: impl Fn(SpillSlotInfo, u32) -> bool + Copy,
+    __args_2: SpillSlotInfo,
+    __args_3: u32,
+) -> bool {
+    __args(__args_2, __args_3)
 }
 
 #[inline]
@@ -684,6 +1217,35 @@ pub unsafe fn __invoke_u32_spill_slot_info(
     __args_3: SpillSlotInfo,
 ) -> bool {
     __args(__args_2, __args_3)
+}
+
+#[inline]
+pub unsafe fn __invoke_populate_resolved_options_closure(
+    __args: Ptr<PopulateResolvedOptionsClosure>,
+    __args_2: Ptr<i8>,
+) {
+    __args.call(__args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_complete_inobject_slack_tracking_closure(
+    __args: Ptr<MapUpdaterCompleteInobjectSlackTrackingClosure>,
+    __args_2: Tagged<Map>,
+) {
+    __args.call(__args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_complete_inobject_slack_tracking_closure_2(
+    __args: Ptr<MapUpdaterCompleteInobjectSlackTrackingClosure_2>,
+    __args_2: Tagged<Map>,
+) {
+    __args.call(__args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_new_instance_closure(__args: Ptr<NewInstanceClosure>, __args_2: MaybeLocal<Value>) -> bool {
+    __args.call(__args_2)
 }
 
 #[inline]
@@ -698,33 +1260,38 @@ pub unsafe fn __invoke_heap_snapshot(
 }
 
 #[inline]
-pub unsafe fn __invoke_cpu_profile(
-    __args: impl Fn(*const unique_ptr<CpuProfile, default_delete<CpuProfile>>) -> bool + Copy,
-    __args_2: *mut unique_ptr<CpuProfile, default_delete<CpuProfile>>,
-) -> bool {
-    __args(__args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke_sample_info(
-    __args: impl Fn(*const CpuProfileSampleInfo) -> bool + Copy,
-    __args_2: *mut CpuProfileSampleInfo,
-) -> bool {
-    __args(__args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke_for_each_operand_closure(
-    __args: *mut ForEachOperandClosure<ForEachOperandOfTypeClosure<{ Bytecode::PushBacktrack as u8 }>>,
-    __args_2: integral_constant<BytecodeOperandNamesOperandPushBacktrack>,
+pub unsafe fn __invoke_collect_temporary_native_context_tags_closure(
+    __args: Ptr<CollectTemporaryNativeContextTagsClosure>,
+    __args_2: Handle_2<NativeContext>,
 ) {
-    ForEachOperandClosure::<ForEachOperandOfTypeClosure<{ Bytecode::PushBacktrack as u8 }>>::call_with_ops_for_each_operand_of_type_closure(__args, __args_2);
+    __args.call(DirectHandle::from_handle(__args_2));
+}
+
+#[inline]
+pub unsafe fn __invoke_get_argument_values_as_tuple_closure(
+    ret: Ptr<TupleLabelU8>,
+    __args: Ptr<GetArgumentValuesAsTupleClosure<BytecodeOperandsCheckBitInTable>>,
+    __args_2: integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
+    __args_3: integral_constant<BytecodeOperandNamesOperandCheckBitInTable>,
+) {
+    __args.call_with_2_ops_bytecode_operands(ret, __args_2, __args_3);
+}
+
+#[inline]
+pub unsafe fn __invoke_get_argument_values_as_tuple_closure_bytecode_operand_names_operand(
+    __args: Ptr<GetArgumentValuesAsTupleClosure<BytecodeOperandsCheckNotCharacterAfterMinusAnd>>,
+    __args_2: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
+    __args_3: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
+    __args_4: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
+    __args_5: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
+) -> tuple_4<u16, u16, u16, Ptr<Label>> {
+    __args.call_with_4_ops(__args_2, __args_3, __args_4, __args_5)
 }
 
 #[inline]
 pub unsafe fn __invoke_get_argument_values_as_tuple_closure_get_argument_values_as_tuple_closure(
-    ret: *mut TupleI16I32U8,
-    __args: *mut GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilBitInTable>,
+    ret: Ptr<TupleI16I32U8>,
+    __args: Ptr<GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilBitInTable>>,
     __args_2: integral_constant<BytecodeOperandNamesOperandSkipUntilBitInTable>,
     __args_3: integral_constant<BytecodeOperandNamesOperandSkipUntilBitInTable>,
     __args_4: integral_constant<BytecodeOperandNamesOperandSkipUntilBitInTable>,
@@ -732,15 +1299,26 @@ pub unsafe fn __invoke_get_argument_values_as_tuple_closure_get_argument_values_
     __args_6: integral_constant<BytecodeOperandNamesOperandSkipUntilBitInTable>,
     __args_7: integral_constant<BytecodeOperandNamesOperandSkipUntilBitInTable>,
 ) {
-    GetArgumentValuesAsTupleClosure::<BytecodeOperandsSkipUntilBitInTable>::call_with_6_ops(
-        ret, __args, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7,
-    );
+    __args.call_with_6_ops(ret, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7);
 }
 
 #[inline]
-pub unsafe fn __invoke_get_argument_values_as_tuple_closure_bytecode_operand_names_operand_get_argument_values_as_tuple_closure(
-    ret: *mut TupleI16U8,
-    __args: *mut GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilGtOrNotBitInTable>,
+pub unsafe fn __invoke_get_argument_values_as_tuple_closure_get_argument_values_as_tuple_closure_2(
+    __args: Ptr<GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilChar>>,
+    __args_2: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>,
+    __args_3: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>,
+    __args_4: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>,
+    __args_5: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>,
+    __args_6: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>,
+    __args_7: integral_constant<BytecodeOperandNamesOperandSkipUntilChar>,
+) -> TupleI16I32U16_2 {
+    __args.call_with_6_ops(__args_2, __args_3, __args_4, __args_5, __args_6, __args_7)
+}
+
+#[inline]
+pub unsafe fn __invoke_get_argument_values_as_tuple_closure_bytecode_operand_names_operand_bytecode_operand_names_operand(
+    ret: Ptr<TupleI16U8>,
+    __args: Ptr<GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilGtOrNotBitInTable>>,
     __args_2: integral_constant<BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable>,
     __args_3: integral_constant<BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable>,
     __args_4: integral_constant<BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable>,
@@ -749,15 +1327,13 @@ pub unsafe fn __invoke_get_argument_values_as_tuple_closure_bytecode_operand_nam
     __args_7: integral_constant<BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable>,
     __args_8: integral_constant<BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable>,
 ) {
-    GetArgumentValuesAsTupleClosure::<BytecodeOperandsSkipUntilGtOrNotBitInTable>::call_with_7_ops_bytecode_operands(
-        ret, __args, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8,
-    );
+    __args.call_with_7_ops_bytecode_operands(ret, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8);
 }
 
 #[inline]
-pub unsafe fn __invoke_get_argument_values_as_tuple_closure_bytecode_operand_names_operand_bytecode_operand_names_operand(
-    ret: *mut TupleI32<i16, ZoneVector<u8>, *mut Label>,
-    __args: *mut GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilOneOfMasked3>,
+pub unsafe fn __invoke_get_argument_values_as_tuple_closure_bytecode_operand_names_operand_bytecode_operand_names_operand_2(
+    ret: Ptr<TupleI32<i16, ZoneVector<u8>, Ptr<Label>>>,
+    __args: Ptr<GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilOneOfMasked3>>,
     __args_2: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
     __args_3: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
     __args_4: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
@@ -779,11 +1355,32 @@ pub unsafe fn __invoke_get_argument_values_as_tuple_closure_bytecode_operand_nam
     __args_20: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
     __args_21: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
 ) {
-    GetArgumentValuesAsTupleClosure::<BytecodeOperandsSkipUntilOneOfMasked3>::call_with_20_ops(
-        ret, __args, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8, __args_9, __args_10,
-        __args_11, __args_12, __args_13, __args_14, __args_15, __args_16, __args_17, __args_18, __args_19, __args_20,
-        __args_21,
+    __args.call_with_20_ops(
+        ret, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8, __args_9, __args_10, __args_11,
+        __args_12, __args_13, __args_14, __args_15, __args_16, __args_17, __args_18, __args_19, __args_20, __args_21,
     );
+}
+
+#[inline]
+pub unsafe fn __invoke_get_argument_values_as_tuple_closure_bytecode_operand_names_operand_get_argument_values_as_tuple_closure(
+    __args: Ptr<GetArgumentValuesAsTupleClosure<BytecodeOperandsSkipUntilOneOfMasked>>,
+    __args_2: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
+    __args_3: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
+    __args_4: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
+    __args_5: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
+    __args_6: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
+    __args_7: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
+    __args_8: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
+    __args_9: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
+    __args_10: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
+    __args_11: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
+    __args_12: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
+    __args_13: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
+) -> TupleI16U32Label {
+    __args.call_with_12_ops(
+        __args_2, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8, __args_9, __args_10, __args_11,
+        __args_12, __args_13,
+    )
 }
 
 #[inline]
@@ -796,46 +1393,30 @@ pub unsafe fn __invoke_u32_builtin_lookup_entry(
 }
 
 #[inline]
-pub unsafe fn __invoke_cluster(__args: impl Fn(*const Cluster) -> bool + Copy, __args_2: *mut Cluster) -> bool {
-    __args(__args_2)
+pub unsafe fn __invoke_empty_closure(__args: Ptr<EmptyClosure>, __args_2: usize) -> bool { __args.call(__args_2) }
+
+#[inline]
+pub unsafe fn __invoke_trigger_callbacks_closure(
+    __args: Ptr<TriggerCallbacksClosure>,
+    __args_2: unique_ptr<CompilationEventCallback, default_delete<CompilationEventCallback>>,
+) -> ReleaseAfterFinalEvent {
+    __args.call(__args_2)
 }
 
 #[inline]
-pub unsafe fn __invoke_entry_value(
-    __args: impl Fn(*const EntryValue, i32) -> bool + Copy,
-    __args_2: *const EntryValue,
-    __args_3: i32,
-) -> bool {
-    __args(__args_2, __args_3)
+pub unsafe fn __invoke_set_more_functions_can_be_serialized_callback_closure(
+    __args: Ptr<ImplSetMoreFunctionsCanBeSerializedCallbackClosure>,
+    __args_2: shared_ptr<NativeModule>,
+) {
+    __args.call(__args_2);
 }
 
 #[inline]
-pub unsafe fn __invoke_isolate(__args: impl Fn(*mut Isolate) -> bool + Copy, __args_2: *mut Isolate) -> bool {
-    __args(__args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke_weak_script_handle(
-    __args: impl Fn(*const WeakScriptHandle) -> bool + Copy,
-    __args_2: *mut WeakScriptHandle,
-) -> bool {
-    __args(__args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke_wasm_data_segment(
-    __args: impl Fn(*const WasmModuleBuilderWasmDataSegment) -> bool + Copy,
-    __args_2: *const WasmModuleBuilderWasmDataSegment,
-) -> bool {
-    __args(__args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke_wasm_memory(
-    __args: impl Fn(*const WasmMemory) -> bool + Copy,
-    __args_2: *const WasmMemory,
-) -> bool {
-    __args(__args_2)
+pub unsafe fn __invoke_set_more_functions_can_be_serialized_callback_closure_2(
+    __args: Ptr<WasmStreamingImplSetMoreFunctionsCanBeSerializedCallbackClosure>,
+    __args_2: shared_ptr<NativeModule>,
+) {
+    __args.call(__args_2);
 }
 
 #[inline]
@@ -844,84 +1425,12 @@ pub unsafe fn __invoke_u32_usize(__args: impl Fn(u32, usize) -> bool + Copy, __a
 }
 
 #[inline]
-pub unsafe fn __invoke_u8(
-    __args: impl Fn(*const PairU8SpanU8, span<u8, *const u8>) -> bool + Copy,
-    __args_2: *const PairU8SpanU8,
-    __args_3: span<u8, *const u8>,
-) -> bool {
-    __args(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_u8_2(
-    __args: impl Fn(*const pair<span<u8, *const u8>, rt::MemberFn>, span<u8, *const u8>) -> bool + Copy,
-    __args_2: *const pair<span<u8, *const u8>, rt::MemberFn>,
-    __args_3: span<u8, *const u8>,
-) -> bool {
-    __args(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_u8_3(
-    __args: impl Fn(*const pair<span<u8, *const u8>, rt::MemberFn>, span<u8, *const u8>) -> bool + Copy,
-    __args_2: *const pair<span<u8, *const u8>, rt::MemberFn>,
-    __args_3: span<u8, *const u8>,
-) -> bool {
-    __args(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_u8_4(
-    __args: impl Fn(*const pair<span<u8, *const u8>, rt::MemberFn>, span<u8, *const u8>) -> bool + Copy,
-    __args_2: *const pair<span<u8, *const u8>, rt::MemberFn>,
-    __args_3: span<u8, *const u8>,
-) -> bool {
-    __args(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_u8_5(
-    __args: impl Fn(*const pair<span<u8, *const u8>, rt::MemberFn>, span<u8, *const u8>) -> bool + Copy,
-    __args_2: *const pair<span<u8, *const u8>, rt::MemberFn>,
-    __args_3: span<u8, *const u8>,
-) -> bool {
-    __args(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_u8_6(
-    __args: impl Fn(*const pair<span<u8, *const u8>, rt::MemberFn>, span<u8, *const u8>) -> bool + Copy,
-    __args_2: *const pair<span<u8, *const u8>, rt::MemberFn>,
-    __args_3: span<u8, *const u8>,
-) -> bool {
-    __args(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_u8_7(
-    __args: impl Fn(*const pair<span<u8, *const u8>, rt::MemberFn>, span<u8, *const u8>) -> bool + Copy,
-    __args_2: *const pair<span<u8, *const u8>, rt::MemberFn>,
-    __args_3: span<u8, *const u8>,
-) -> bool {
-    __args(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_u8_8(
-    __args: impl Fn(*const PairU8SpanDomainDispatcher, span<u8, *const u8>) -> bool + Copy,
-    __args_2: *const PairU8SpanDomainDispatcher,
-    __args_3: span<u8, *const u8>,
-) -> bool {
-    __args(__args_2, __args_3)
-}
-
-#[inline]
-pub unsafe fn __invoke_deserializer_descriptor_field(
-    __args: impl Fn(*const DeserializerDescriptorField, span<i8, *const i8>) -> bool + Copy,
-    __args_2: *const DeserializerDescriptorField,
-    __args_3: span<i8, *const i8>,
-) -> bool {
-    __args(__args_2, __args_3)
+pub unsafe fn __invoke_erase_if_closure(
+    __args: Ptr<HashtableFreeFunctionsAccessEraseIfClosure>,
+    __args_2: Ptr<ctrl_t>,
+    __args_3: Ptr<rt::c_void>,
+) {
+    __args.call(__args_2, __args_3);
 }
 
 #[inline]
@@ -936,95 +1445,317 @@ pub unsafe fn __invoke_context_worklist_pair(
 }
 
 #[inline]
-pub unsafe fn __invoke_free_list_entry(
-    __args: impl Fn(*mut FreeListEntry) -> bool + Copy,
-    __args_2: *mut FreeListEntry,
-) -> bool {
-    __args(__args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke_node(__args: impl Fn(*mut Node) -> bool + Copy, __args_2: *mut Node) -> bool { __args(__args_2) }
-
-#[inline]
 pub unsafe fn __invoke_find_generic_closure(
-    __args: *mut FindGenericClosure<*mut *mut StatsCollectorAllocationObserver, *mut rt::c_void>,
-    __args_2: *mut StatsCollectorAllocationObserver,
+    __args: Ptr<FindGenericClosure<Ptr<Ptr<StatsCollectorAllocationObserver>>, Ptr<rt::c_void>>>,
+    __args_2: Ptr<StatsCollectorAllocationObserver>,
 ) -> bool {
-    FindGenericClosure::<*mut *mut StatsCollectorAllocationObserver, *mut rt::c_void>::call_allocation_observer(
-        __args, __args_2,
-    )
+    __args.call_allocation_observer(__args_2)
 }
 
 #[inline]
-pub unsafe fn __invoke_fn_fn(__args: Option<unsafe fn(u8) -> bool>, __args_2: VariableMode) -> bool {
+pub unsafe fn __invoke_call_closure_isize(
+    __args: Ptr<MaxElementCallClosure>,
+    __args_2: isize,
+    __args_3: isize,
+) -> bool {
+    __args.call(__args_2, __args_3)
+}
+
+#[inline]
+pub unsafe fn __invoke_call_closure_i32(__args: Ptr<UpperBoundCallClosure>, __args_2: i32, __args_3: i32) -> bool {
+    __args.call(__args_2, __args_3)
+}
+
+#[inline]
+pub unsafe fn __invoke_fn_instance_type(
+    __args: Option<unsafe fn(InstanceType) -> bool>,
+    __args_2: InstanceType,
+) -> bool {
+    rt::known(__args)(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_fn_variable_mode(__args: Option<unsafe fn(u8) -> bool>, __args_2: VariableMode) -> bool {
     rt::known(__args)(__args_2 as u8)
 }
 
 #[inline]
-pub unsafe fn __invoke_member_canonical_type(
-    __args: *mut rt::MemberFn,
-    __args_2: *const CanonicalEquality,
-    __args_3: *const CanonicalType,
-    __args_4: *const CanonicalType,
+pub unsafe fn __invoke_member_canonical_equality(
+    __args: Ptr<rt::MemberFn>,
+    __args_2: Ptr<CanonicalEquality>,
+    __args_3: Ptr<CanonicalType>,
+    __args_4: Ptr<CanonicalType>,
 ) -> bool {
-    (*__args)
-        .get::<unsafe fn(*const CanonicalEquality, *const CanonicalType, *const CanonicalType) -> bool, _>(__args_2)(
-        (*__args).adjust(__args_2 as *mut CanonicalEquality),
-        __args_3,
-        __args_4,
+    (*__args).get::<unsafe fn(*mut CanonicalEquality, *const CanonicalType, *const CanonicalType) -> bool, _>(__args_2)(
+        (*__args).adjust(__args_2).raw(),
+        __args_3.raw(),
+        __args_4.raw(),
     )
 }
 
 #[inline]
-pub unsafe fn __invoke_member_canonical_value_type(
-    __args: *mut rt::MemberFn,
-    __args_2: *const CanonicalEquality,
-    __args_3: CanonicalValueType,
-    __args_4: CanonicalValueType,
+pub unsafe fn __invoke_build_wasm_stack_entry_wrapper_closure(
+    __args: Ptr<WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure>,
+    __args_2: usize,
+    __args_3: i32,
+) {
+    __args.call(__args_2, __args_3);
+}
+
+#[inline]
+pub unsafe fn __invoke_build_wasm_stack_entry_wrapper_closure_2(
+    __args: Ptr<WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure_2>,
+    __args_2: usize,
+    __args_3: i32,
+) {
+    __args.call(__args_2, __args_3);
+}
+
+#[inline]
+pub unsafe fn __invoke_out_of_line_allocate_impl_closure(__args: Ptr<OutOfLineAllocateImplClosure>) -> Ptr<rt::c_void> {
+    __args.call()
+}
+
+#[inline]
+pub unsafe fn __invoke_allocate_external_backing_store_closure(
+    __args: Ptr<AllocateExternalBackingStoreClosure>,
+) -> Ptr<rt::c_void> {
+    __args.call()
+}
+
+#[inline]
+pub unsafe fn __invoke_try_build_new_cons_string_closure(
+    __args: Ptr<MaglevGraphBuilderTryBuildNewConsStringClosure>,
+) -> Ptr<ValueNode> {
+    __args.call()
+}
+
+#[inline]
+pub unsafe fn __invoke_try_build_new_cons_string_closure_2(
+    __args: Ptr<MaglevGraphBuilderTryBuildNewConsStringClosure_2>,
+) -> Ptr<ValueNode> {
+    __args.call()
+}
+
+#[inline]
+pub unsafe fn __invoke_try_reduce_type_of_closure_branch_builder(
+    __args: Ptr<MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure>,
+    __args_2: Ptr<BranchBuilder<MaglevGraphBuilder>>,
+) -> BranchResult {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_try_reduce_type_of_closure_try_reduce_type_of_closure(
+    __args: Ptr<MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_2>,
+) -> Ptr<ValueNode> {
+    __args.call()
+}
+
+#[inline]
+pub unsafe fn __invoke_try_reduce_type_of_closure_try_reduce_type_of_closure_2(
+    __args: Ptr<MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3>,
+) -> Ptr<ValueNode> {
+    __args.call()
+}
+
+#[inline]
+pub unsafe fn __invoke_try_build_element_access_on_string_closure(
+    __args: Ptr<TryBuildElementAccessOnStringClosure>,
+) -> Ptr<RootConstant> {
+    __args.call()
+}
+
+#[inline]
+pub unsafe fn __invoke_try_build_element_access_on_typed_array_closure(
+    __args: Ptr<TryBuildElementAccessOnTypedArrayClosure>,
+) -> Ptr<RootConstant> {
+    __args.call()
+}
+
+#[inline]
+pub unsafe fn __invoke_build_element_load_on_js_array_or_js_object_closure(
+    __args: Ptr<BuildElementLoadOnJSArrayOrJSObjectClosure>,
+) -> Ptr<RootConstant> {
+    __args.call()
+}
+
+#[inline]
+pub unsafe fn __invoke_try_reduce_array_for_each_closure(
+    ret: Ptr<MaglevReducerLazyDeoptFrameScope<MaglevGraphBuilder>>,
+    __args: Ptr<MaglevGraphBuilderTryReduceArrayForEachClosure>,
+    __args_2: JSFunctionRef,
+    __args_3: Ptr<ValueNode>,
+    __args_4: Ptr<ValueNode>,
+    __args_5: Ptr<ValueNode>,
+    __args_6: Ptr<ValueNode>,
+    __args_7: Ptr<ValueNode>,
+    __args_8: Ptr<ValueNode>,
+) {
+    __args.call(ret, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8);
+}
+
+#[inline]
+pub unsafe fn __invoke_try_reduce_array_for_each_closure_2(
+    ret: Ptr<MaglevReducerEagerDeoptFrameScope<MaglevGraphBuilder>>,
+    __args: Ptr<MaglevGraphBuilderTryReduceArrayForEachClosure_2>,
+    __args_2: JSFunctionRef,
+    __args_3: Ptr<ValueNode>,
+    __args_4: Ptr<ValueNode>,
+    __args_5: Ptr<ValueNode>,
+    __args_6: Ptr<ValueNode>,
+    __args_7: Ptr<ValueNode>,
+    __args_8: Ptr<ValueNode>,
+) {
+    __args.call(ret, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8);
+}
+
+#[inline]
+pub unsafe fn __invoke_try_reduce_array_map_closure_value_node_move(
+    __args: Ptr<MaglevGraphBuilderTryReduceArrayMapClosure_3>,
+    __args_2: Ptr<ValueNode>,
+) -> ReduceResult {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_try_reduce_array_map_closure_try_reduce_array_map_closure(
+    __args: Ptr<MaglevGraphBuilderTryReduceArrayMapClosure_4>,
+    __args_2: Ptr<ValueNode>,
+    __args_3: Ptr<ValueNode>,
+) -> ReduceResult {
+    __args.call(__args_2, __args_3)
+}
+
+#[inline]
+pub unsafe fn __invoke_try_reduce_array_map_closure_value_node(
+    ret: Ptr<MaglevReducerLazyDeoptFrameScope<MaglevGraphBuilder>>,
+    __args: Ptr<MaglevGraphBuilderTryReduceArrayMapClosure>,
+    __args_2: JSFunctionRef,
+    __args_3: Ptr<ValueNode>,
+    __args_4: Ptr<ValueNode>,
+    __args_5: Ptr<ValueNode>,
+    __args_6: Ptr<ValueNode>,
+    __args_7: Ptr<ValueNode>,
+    __args_8: Ptr<ValueNode>,
+) {
+    __args.call(ret, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8);
+}
+
+#[inline]
+pub unsafe fn __invoke_try_reduce_array_map_closure_value_node_2(
+    ret: Ptr<MaglevReducerEagerDeoptFrameScope<MaglevGraphBuilder>>,
+    __args: Ptr<MaglevGraphBuilderTryReduceArrayMapClosure_2>,
+    __args_2: JSFunctionRef,
+    __args_3: Ptr<ValueNode>,
+    __args_4: Ptr<ValueNode>,
+    __args_5: Ptr<ValueNode>,
+    __args_6: Ptr<ValueNode>,
+    __args_7: Ptr<ValueNode>,
+    __args_8: Ptr<ValueNode>,
+) {
+    __args.call(ret, __args_2, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8);
+}
+
+#[inline]
+pub unsafe fn __invoke_try_allocate_and_partially_commit_memory_closure(
+    __args: Ptr<BackingStoreTryAllocateAndPartiallyCommitMemoryClosure>,
 ) -> bool {
-    (*__args).get::<unsafe fn(*const CanonicalEquality, u32, u32) -> bool, _>(__args_2)(
-        (*__args).adjust(__args_2 as *mut CanonicalEquality),
-        rt::same_bytes(__args_3),
-        rt::same_bytes(__args_4),
-    )
+    __args.call()
 }
 
 #[inline]
-pub unsafe fn __invoke_member_loop_info(__args: *mut rt::MemberFn, __args_2: *const LoopInfo) -> i32 {
-    (*__args).get::<unsafe fn(*const LoopInfo) -> i32, _>(__args_2)((*__args).adjust(__args_2 as *mut LoopInfo))
+pub unsafe fn __invoke_try_allocate_and_partially_commit_memory_closure_2(
+    __args: Ptr<BackingStoreTryAllocateAndPartiallyCommitMemoryClosure_2>,
+) -> bool {
+    __args.call()
 }
 
 #[inline]
-pub unsafe fn __invoke_member_loop_info_ref(__args: *mut rt::MemberFn, __args_2: *mut LoopInfo) -> i32 {
-    (*__args).get::<unsafe fn(*const LoopInfo) -> i32, _>(__args_2)((*__args).adjust(__args_2))
+pub unsafe fn __invoke_maglev_graph_builder_closure(__args: Ptr<MaglevGraphBuilderClosure>) -> ReduceResult {
+    __args.call()
 }
+
+#[inline]
+pub unsafe fn __invoke_maglev_graph_builder_closure_2(__args: Ptr<MaglevGraphBuilderClosure_2>) -> ReduceResult {
+    __args.call()
+}
+
+#[inline]
+pub unsafe fn __invoke_value_node(
+    __args: less<Ptr<ValueNode>>,
+    __args_2: Ptr<ValueNode>,
+    __args_3: Ptr<ValueNode>,
+) -> bool {
+    __args.call(__args_2, __args_3)
+}
+
+#[inline]
+pub unsafe fn __invoke_void(__args: LessVoid, __args_2: u32, __args_3: u32) -> bool {
+    __args.call_u32(__args_2, __args_3)
+}
+
+#[inline]
+pub unsafe fn __invoke_usize(__args: logical_not, __args_2: usize) -> bool { __args.call(__args_2) }
 
 #[inline]
 pub unsafe fn __invoke_live_range_ordering(
     __args: LiveRangeOrdering,
-    __args_2: *mut TopLevelLiveRange,
-    __args_3: *mut TopLevelLiveRange,
+    __args_2: Ptr<TopLevelLiveRange>,
+    __args_3: Ptr<TopLevelLiveRange>,
 ) -> bool {
-    __args.call(__args_2 as *const LiveRange, __args_3 as *const LiveRange)
+    __args.call(__args_2.cast(), __args_3.cast())
+}
+
+#[inline]
+pub unsafe fn __invoke_wasm_revec_analyzer_closure(
+    __args: Ptr<WasmRevecAnalyzerClosure>,
+    __args_2: Ptr<WasmMemory>,
+) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_member_used_node(__args: Ptr<isize>, __args_2: Ptr<UsedNode>) -> Ptr<Ptr<ValueNode>> {
+    __args_2.cast::<u8>().offset(*__args).cast()
+}
+
+#[inline]
+pub unsafe fn __invoke_entry_position_less(
+    __args: EntryPositionLess,
+    __args_2: Ptr<DebugSideTableEntry>,
+    __args_3: Ptr<DebugSideTableEntry>,
+) -> bool {
+    __args.call(__args_2, __args_3)
+}
+
+#[inline]
+pub unsafe fn __invoke_fn_bool(
+    __args: Option<unsafe fn(*mut Heap, usize, usize, bool)>,
+    __args_2: Ptr<Heap>,
+    __args_3: usize,
+    __args_4: usize,
+    __args_5: bool,
+) {
+    rt::known(__args)(__args_2.raw(), __args_3, __args_4, __args_5);
 }
 
 #[inline]
 pub unsafe fn __invoke_fn_object_conversion(
     __args: Option<unsafe fn(*mut MaglevAssembler, i32, u8, u8, *mut ToNumberOrNumeric, usize)>,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: ObjectConversion,
     __args_4: Register,
     __args_5: Register,
-    __args_6: *mut ToNumberOrNumeric,
+    __args_6: Ptr<ToNumberOrNumeric>,
     __args_7: ZoneLabelRef,
 ) {
     rt::known(__args)(
-        __args_2,
+        __args_2.raw(),
         __args_3 as i32,
         rt::same_bytes(__args_4),
         rt::same_bytes(__args_5),
-        __args_6,
+        __args_6.raw(),
         rt::same_bytes(__args_7),
     );
 }
@@ -1034,31 +1765,31 @@ pub unsafe fn __invoke_fn_fn_register(
     __args: Option<
         unsafe fn(*mut MaglevAssembler, u8, u8, u8, u8, *mut StoreContextSlotWithWriteBarrier, usize, usize),
     >,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: Register,
     __args_4: Register,
     __args_5: Register,
     __args_6: Register,
-    __args_7: *mut StoreContextSlotWithWriteBarrier,
+    __args_7: Ptr<StoreContextSlotWithWriteBarrier>,
     __args_8: ZoneLabelRef,
     __args_9: ZoneLabelRef,
 ) {
     rt::known(__args)(
-        __args_2,
+        __args_2.raw(),
         rt::same_bytes(__args_3),
         rt::same_bytes(__args_4),
         rt::same_bytes(__args_5),
         rt::same_bytes(__args_6),
-        __args_7,
+        __args_7.raw(),
         rt::same_bytes(__args_8),
         rt::same_bytes(__args_9),
     );
 }
 
 #[inline]
-pub unsafe fn __invoke_fn_register_register(
+pub unsafe fn __invoke_fn_register_maglev_assembler(
     __args: Option<unsafe fn(*mut MaglevAssembler, u8, u8, u8, RegisterSnapshot, usize)>,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: Register,
     __args_4: Register,
     __args_5: Register,
@@ -1066,7 +1797,7 @@ pub unsafe fn __invoke_fn_register_register(
     __args_7: ZoneLabelRef,
 ) {
     rt::known(__args)(
-        __args_2,
+        __args_2.raw(),
         rt::same_bytes(__args_3),
         rt::same_bytes(__args_4),
         rt::same_bytes(__args_5),
@@ -1076,31 +1807,37 @@ pub unsafe fn __invoke_fn_register_register(
 }
 
 #[inline]
-pub unsafe fn __invoke_fn_register_load_context_slot(
+pub unsafe fn __invoke_fn_register_register(
     __args: Option<unsafe fn(*mut MaglevAssembler, u8, u8, *mut LoadContextSlot, usize)>,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: Register,
     __args_4: Register,
-    __args_5: *mut LoadContextSlot,
+    __args_5: Ptr<LoadContextSlot>,
     __args_6: ZoneLabelRef,
 ) {
-    rt::known(__args)(__args_2, rt::same_bytes(__args_3), rt::same_bytes(__args_4), __args_5, rt::same_bytes(__args_6));
+    rt::known(__args)(
+        __args_2.raw(),
+        rt::same_bytes(__args_3),
+        rt::same_bytes(__args_4),
+        __args_5.raw(),
+        rt::same_bytes(__args_6),
+    );
 }
 
 #[inline]
 pub unsafe fn __invoke_fn_fn_register_snapshot(
     __args: Option<unsafe fn(*mut MaglevAssembler, u8, u8, RegisterSnapshot, usize, bool, usize, u16)>,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: Register,
     __args_4: Register,
     __args_5: RegisterSnapshot,
     __args_6: MapRef,
     __args_7: bool,
     __args_8: ZoneLabelRef,
-    __args_9: optional<Register>,
+    __args_9: optional_3<Register>,
 ) {
     rt::known(__args)(
-        __args_2,
+        __args_2.raw(),
         rt::same_bytes(__args_3),
         rt::same_bytes(__args_4),
         __args_5,
@@ -1112,19 +1849,19 @@ pub unsafe fn __invoke_fn_fn_register_snapshot(
 }
 
 #[inline]
-pub unsafe fn __invoke_fn_register(
+pub unsafe fn __invoke_fn_zone_label_ref(
     __args: Option<unsafe fn(*mut MaglevAssembler, u8, usize)>,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: Register,
     __args_4: ZoneLabelRef,
 ) {
-    rt::known(__args)(__args_2, rt::same_bytes(__args_3), rt::same_bytes(__args_4));
+    rt::known(__args)(__args_2.raw(), rt::same_bytes(__args_3), rt::same_bytes(__args_4));
 }
 
 #[inline]
 pub unsafe fn __invoke_fn_maglev_assembler_zone_label_ref(
     __args: Option<unsafe fn(*mut MaglevAssembler, u32, RegisterSnapshot, usize, u8, u8, u8)>,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: BuiltinStringPrototypeCharCodeOrCodePointAtMode,
     __args_4: RegisterSnapshot,
     __args_5: ZoneLabelRef,
@@ -1133,7 +1870,7 @@ pub unsafe fn __invoke_fn_maglev_assembler_zone_label_ref(
     __args_8: Register,
 ) {
     rt::known(__args)(
-        __args_2,
+        __args_2.raw(),
         __args_3 as u32,
         __args_4,
         rt::same_bytes(__args_5),
@@ -1146,31 +1883,31 @@ pub unsafe fn __invoke_fn_maglev_assembler_zone_label_ref(
 #[inline]
 pub unsafe fn __invoke_fn_deoptimize_reason(
     __args: Option<unsafe fn(*mut MaglevAssembler, *mut CheckValueEqualsString, usize, u8)>,
-    __args_2: *mut MaglevAssembler,
-    __args_3: *mut CheckValueEqualsString,
+    __args_2: Ptr<MaglevAssembler>,
+    __args_3: Ptr<CheckValueEqualsString>,
     __args_4: ZoneLabelRef,
     __args_5: DeoptimizeReason,
 ) {
-    rt::known(__args)(__args_2, __args_3, rt::same_bytes(__args_4), __args_5 as u8);
+    rt::known(__args)(__args_2.raw(), __args_3.raw(), rt::same_bytes(__args_4), __args_5 as u8);
 }
 
 #[inline]
 pub unsafe fn __invoke_fn_register_snapshot_zone_label_ref(
     __args: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, i32, usize)>,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: RegisterSnapshot,
     __args_4: Register,
     __args_5: Builtin,
     __args_6: i32,
     __args_7: ZoneLabelRef,
 ) {
-    rt::known(__args)(__args_2, __args_3, rt::same_bytes(__args_4), __args_5, __args_6, rt::same_bytes(__args_7));
+    rt::known(__args)(__args_2.raw(), __args_3, rt::same_bytes(__args_4), __args_5, __args_6, rt::same_bytes(__args_7));
 }
 
 #[inline]
 pub unsafe fn __invoke_fn_register_snapshot_zone_label_ref_2(
     __args: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, Builtin, u8, usize)>,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: RegisterSnapshot,
     __args_4: Register,
     __args_5: Builtin,
@@ -1178,7 +1915,7 @@ pub unsafe fn __invoke_fn_register_snapshot_zone_label_ref_2(
     __args_7: ZoneLabelRef,
 ) {
     rt::known(__args)(
-        __args_2,
+        __args_2.raw(),
         __args_3,
         rt::same_bytes(__args_4),
         __args_5,
@@ -1192,26 +1929,26 @@ pub unsafe fn __invoke_fn_zone_label_ref_2(
     __args: Option<
         unsafe fn(*mut MaglevAssembler, RegisterSnapshot, u8, u8, u8, u8, u8, *mut HasInPrototypeChain, usize, usize),
     >,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: RegisterSnapshot,
     __args_4: Register,
     __args_5: Register,
     __args_6: Register,
     __args_7: Register,
     __args_8: Register,
-    __args_9: *mut HasInPrototypeChain,
+    __args_9: Ptr<HasInPrototypeChain>,
     __args_10: ZoneLabelRef,
     __args_11: ZoneLabelRef,
 ) {
     rt::known(__args)(
-        __args_2,
+        __args_2.raw(),
         __args_3,
         rt::same_bytes(__args_4),
         rt::same_bytes(__args_5),
         rt::same_bytes(__args_6),
         rt::same_bytes(__args_7),
         rt::same_bytes(__args_8),
-        __args_9,
+        __args_9.raw(),
         rt::same_bytes(__args_10),
         rt::same_bytes(__args_11),
     );
@@ -1220,18 +1957,18 @@ pub unsafe fn __invoke_fn_zone_label_ref_2(
 #[inline]
 pub unsafe fn __invoke_fn_check_maps_with_migration_and_deopt(
     __args: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, MapCompare, *mut CheckMapsWithMigrationAndDeopt)>,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: RegisterSnapshot,
-    __args_4: *mut MapCompare,
-    __args_5: *mut CheckMapsWithMigrationAndDeopt,
+    __args_4: Ptr<MapCompare>,
+    __args_5: Ptr<CheckMapsWithMigrationAndDeopt>,
 ) {
-    rt::known(__args)(__args_2, __args_3, *__args_4, __args_5);
+    rt::known(__args)(__args_2.raw(), __args_3, *__args_4, __args_5.raw());
 }
 
 #[inline]
 pub unsafe fn __invoke_fn_register_snapshot_register(
     __args: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, u8, u8, u8)>,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: RegisterSnapshot,
     __args_4: ZoneLabelRef,
     __args_5: Register,
@@ -1239,7 +1976,7 @@ pub unsafe fn __invoke_fn_register_snapshot_register(
     __args_7: Register,
 ) {
     rt::known(__args)(
-        __args_2,
+        __args_2.raw(),
         __args_3,
         rt::same_bytes(__args_4),
         rt::same_bytes(__args_5),
@@ -1251,39 +1988,39 @@ pub unsafe fn __invoke_fn_register_snapshot_register(
 #[inline]
 pub unsafe fn __invoke_fn_register_snapshot_migrate_map_if_needed(
     __args: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, u8, u8, *mut MigrateMapIfNeeded)>,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: RegisterSnapshot,
     __args_4: ZoneLabelRef,
     __args_5: Register,
     __args_6: Register,
-    __args_7: *mut MigrateMapIfNeeded,
+    __args_7: Ptr<MigrateMapIfNeeded>,
 ) {
     rt::known(__args)(
-        __args_2,
+        __args_2.raw(),
         __args_3,
         rt::same_bytes(__args_4),
         rt::same_bytes(__args_5),
         rt::same_bytes(__args_6),
-        __args_7,
+        __args_7.raw(),
     );
 }
 
 #[inline]
 pub unsafe fn __invoke_fn_zone_label_ref_move(
     __args: Option<unsafe fn(*mut MaglevAssembler, RegisterSnapshot, usize, MapCompare, *mut CheckMapsWithMigration)>,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: RegisterSnapshot,
     __args_4: ZoneLabelRef,
-    __args_5: *mut MapCompare,
-    __args_6: *mut CheckMapsWithMigration,
+    __args_5: Ptr<MapCompare>,
+    __args_6: Ptr<CheckMapsWithMigration>,
 ) {
-    rt::known(__args)(__args_2, __args_3, rt::same_bytes(__args_4), *__args_5, __args_6);
+    rt::known(__args)(__args_2.raw(), __args_3, rt::same_bytes(__args_4), *__args_5, __args_6.raw());
 }
 
 #[inline]
 pub unsafe fn __invoke_fn_maglev_assembler_i32(
     __args: Option<unsafe fn(*mut MaglevAssembler, usize, u8, i32, u8, RegisterSnapshot, TrustedPointerTag)>,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: ZoneLabelRef,
     __args_4: Register,
     __args_5: i32,
@@ -1292,7 +2029,7 @@ pub unsafe fn __invoke_fn_maglev_assembler_i32(
     __args_8: TrustedPointerTag,
 ) {
     rt::known(__args)(
-        __args_2,
+        __args_2.raw(),
         rt::same_bytes(__args_3),
         rt::same_bytes(__args_4),
         __args_5,
@@ -1305,7 +2042,7 @@ pub unsafe fn __invoke_fn_maglev_assembler_i32(
 #[inline]
 pub unsafe fn __invoke_fn_maglev_assembler_i32_2(
     __args: Option<unsafe fn(*mut MaglevAssembler, usize, u8, i32, u8, RegisterSnapshot, u32)>,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: ZoneLabelRef,
     __args_4: Register,
     __args_5: i32,
@@ -1314,7 +2051,7 @@ pub unsafe fn __invoke_fn_maglev_assembler_i32_2(
     __args_8: ValueIsCompressed,
 ) {
     rt::known(__args)(
-        __args_2,
+        __args_2.raw(),
         rt::same_bytes(__args_3),
         rt::same_bytes(__args_4),
         __args_5,
@@ -1327,7 +2064,7 @@ pub unsafe fn __invoke_fn_maglev_assembler_i32_2(
 #[inline]
 pub unsafe fn __invoke_fn_maglev_assembler_register(
     __args: Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, u8, RegisterSnapshot, u32)>,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: ZoneLabelRef,
     __args_4: Register,
     __args_5: Register,
@@ -1336,7 +2073,7 @@ pub unsafe fn __invoke_fn_maglev_assembler_register(
     __args_8: ValueIsCompressed,
 ) {
     rt::known(__args)(
-        __args_2,
+        __args_2.raw(),
         rt::same_bytes(__args_3),
         rt::same_bytes(__args_4),
         rt::same_bytes(__args_5),
@@ -1347,82 +2084,72 @@ pub unsafe fn __invoke_fn_maglev_assembler_register(
 }
 
 #[inline]
+pub unsafe fn __invoke_fn_register_zone_label_ref(
+    __args: Option<unsafe fn(*mut MaglevAssembler, usize, u8, u8, RegisterSnapshot)>,
+    __args_2: Ptr<MaglevAssembler>,
+    __args_3: ZoneLabelRef,
+    __args_4: Register,
+    __args_5: Register,
+    __args_6: RegisterSnapshot,
+) {
+    rt::known(__args)(
+        __args_2.raw(),
+        rt::same_bytes(__args_3),
+        rt::same_bytes(__args_4),
+        rt::same_bytes(__args_5),
+        __args_6,
+    );
+}
+
+#[inline]
 pub unsafe fn __invoke_fn_checked_internalized_string(
     __args: Option<unsafe fn(*mut MaglevAssembler, usize, *mut CheckedInternalizedString, u8, u8)>,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: ZoneLabelRef,
-    __args_4: *mut CheckedInternalizedString,
+    __args_4: Ptr<CheckedInternalizedString>,
     __args_5: Register,
     __args_6: Register,
 ) {
-    rt::known(__args)(__args_2, rt::same_bytes(__args_3), __args_4, rt::same_bytes(__args_5), rt::same_bytes(__args_6));
+    rt::known(__args)(
+        __args_2.raw(),
+        rt::same_bytes(__args_3),
+        __args_4.raw(),
+        rt::same_bytes(__args_5),
+        rt::same_bytes(__args_6),
+    );
 }
 
 #[inline]
 pub unsafe fn __invoke_fn_function_entry_stack_check(
     __args: Option<unsafe fn(*mut MaglevAssembler, usize, *mut FunctionEntryStackCheck, Builtin, i32)>,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: ZoneLabelRef,
-    __args_4: *mut FunctionEntryStackCheck,
+    __args_4: Ptr<FunctionEntryStackCheck>,
     __args_5: Builtin,
     __args_6: i32,
 ) {
-    rt::known(__args)(__args_2, rt::same_bytes(__args_3), __args_4, __args_5, __args_6);
+    rt::known(__args)(__args_2.raw(), rt::same_bytes(__args_3), __args_4.raw(), __args_5, __args_6);
 }
 
 #[inline]
-pub unsafe fn __invoke_fn_zone_label_ref(
+pub unsafe fn __invoke_fn_node(
     __args: Option<unsafe fn(*mut MaglevAssembler, usize, *mut maglev_ir::Node)>,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: ZoneLabelRef,
-    __args_4: *mut maglev_ir::Node,
+    __args_4: Ptr<maglev_ir::Node>,
 ) {
-    rt::known(__args)(__args_2, rt::same_bytes(__args_3), __args_4);
+    rt::known(__args)(__args_2.raw(), rt::same_bytes(__args_3), __args_4.raw());
 }
 
 #[inline]
 pub unsafe fn __invoke_fn_reduce_interrupt_budget_type(
     __args: Option<unsafe fn(*mut MaglevAssembler, usize, *mut maglev_ir::Node, i32)>,
-    __args_2: *mut MaglevAssembler,
+    __args_2: Ptr<MaglevAssembler>,
     __args_3: ZoneLabelRef,
-    __args_4: *mut maglev_ir::Node,
+    __args_4: Ptr<maglev_ir::Node>,
     __args_5: ReduceInterruptBudgetType,
 ) {
-    rt::known(__args)(__args_2, rt::same_bytes(__args_3), __args_4, __args_5 as i32);
-}
-
-impl __invoke_void_return_wrapper<bool> {
-    #[inline]
-    pub unsafe fn __call_false(__args: Option<unsafe fn(u8) -> bool>, __args_2: VariableMode) -> bool {
-        __invoke_fn_fn(__args, __args_2)
-    }
-}
-
-impl InvokeVoidReturnWrapperVoid {
-    #[inline]
-    pub unsafe fn __call_heap_object(
-        __args: *mut ClearFlushedJsFunctionsClosure,
-        __args_2: TaggedHeapObject,
-        __args_3: CompressedObjectSlot,
-        __args_4: TaggedHeapObject,
-    ) {
-        __invoke_clear_flushed_js_functions_closure(__args, __args_2, __args_3, __args_4);
-    }
-}
-
-#[inline]
-pub unsafe fn __invoke_r_bool(__args: Option<unsafe fn(u8) -> bool>, __args_2: VariableMode) -> bool {
-    __invoke_void_return_wrapper::<bool>::__call_false(__args, __args_2)
-}
-
-#[inline]
-pub unsafe fn __invoke_r_void(
-    __args: *mut ClearFlushedJsFunctionsClosure,
-    __args_2: TaggedHeapObject,
-    __args_3: CompressedObjectSlot,
-    __args_4: TaggedHeapObject,
-) {
-    InvokeVoidReturnWrapperVoid::__call_heap_object(__args, __args_2, __args_3, __args_4);
+    rt::known(__args)(__args_2.raw(), rt::same_bytes(__args_3), __args_4.raw(), __args_5 as i32);
 }
 
 #[inline]

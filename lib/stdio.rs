@@ -20,6 +20,9 @@
 
 use crate::imports::fclose;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 pub unsafe fn fclose_plain(p0: *mut IOFILE) -> i32 { fclose(p0) }
 

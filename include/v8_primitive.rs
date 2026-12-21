@@ -8,14 +8,14 @@ use crate::include::v8_data::Data;
 use crate::include::v8_internal::{API_SYSTEM_POINTER_SIZE, Internals};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
+use crate::include::v8_value::Value;
 use crate::lib::string_view::string_view;
+use rt::{Place as _, Ptr, Text as _};
 use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_internal::{CppHeapPointerTagRange, NULL_ADDRESS, ValueHelper};
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_sandbox::{cpp_heap_pointer_tag, read_cpp_heap_pointer_field};
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::string;
 
 /// The superclass of primitive values.  See ECMA-262 4.3.2.
 #[repr(C)]
@@ -24,6 +24,8 @@ pub struct Primitive {
     pub _empty: u8,
 }
 
+rt::derives!(Primitive as Value);
+
 /// A primitive boolean value (ECMA-262, 4.3.14).  Either the true
 /// or false value.
 #[repr(C)]
@@ -31,6 +33,8 @@ pub struct Primitive {
 pub struct Boolean {
     pub _empty: u8,
 }
+
+rt::derives!(Boolean as Primitive);
 
 /// An array to hold Primitive values. This is used by the embedder to
 /// pass host defined options to the ScriptOptions during compilation.
@@ -49,6 +53,8 @@ pub struct PrimitiveArray {
 pub struct Name {
     pub _empty: u8,
 }
+
+rt::derives!(Name as Primitive);
 
 /// A flag describing different modes of string creation.
 ///
@@ -102,13 +108,13 @@ impl WriteFlags {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalStringResourceBase {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedMemoryUsageRecorder {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -121,24 +127,22 @@ pub struct SharedMemoryUsageRecorderVtable {
 impl ExternalStringResourceBase {
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) {
-        ((**(this as *const *const ExternalStringResourceBaseVtable)).delete)(this)
-    }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ExternalStringResourceBaseVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_is_cacheable(this: *const Self) -> bool {
-        ((**(this as *const *const ExternalStringResourceBaseVtable)).is_cacheable)(this)
+    pub unsafe fn dyn_is_cacheable(&self) -> bool {
+        ((*self.p().cast::<Ptr<ExternalStringResourceBaseVtable>>()).is_cacheable)(self.p().raw())
     }
 
     /// If a string is cacheable, the value returned by
     /// ExternalStringResource::data() may be cached, otherwise it is not
     /// expected to be stable beyond the current top-level task.
     #[inline]
-    pub unsafe fn is_cacheable(this: *const Self) -> bool { true }
+    pub unsafe fn is_cacheable(&self) -> bool { true }
 
     /// Internally V8 will call this Unaccount method when the external string
     /// resource should be unaccounted for. This method can be overridden in
@@ -147,12 +151,12 @@ impl ExternalStringResourceBase {
     /// Implementations must not allocate on the V8 heap, trigger garbage
     /// collection, or execute JavaScript.
     #[inline]
-    pub unsafe fn unaccount(this: *mut Self, isolate: *mut Isolate) {}
+    pub unsafe fn unaccount(&self, isolate: Ptr<Isolate>) {}
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_estimate_memory_usage(this: *const Self) -> usize {
-        ((**(this as *const *const ExternalStringResourceBaseVtable)).estimate_memory_usage)(this)
+    pub unsafe fn dyn_estimate_memory_usage(&self) -> usize {
+        ((*self.p().cast::<Ptr<ExternalStringResourceBaseVtable>>()).estimate_memory_usage)(self.p().raw())
     }
 
     /// Returns an estimate of the memory occupied by this external string, to be
@@ -163,14 +167,14 @@ impl ExternalStringResourceBase {
     /// a secondary allocation, it can report that memory by implementing
     /// estimate_shared_memory_usage.
     #[inline]
-    pub unsafe fn estimate_memory_usage(this: *const Self) -> usize { Self::DEFAULT_MEMORY_ESTIMATE }
+    pub unsafe fn estimate_memory_usage(&self) -> usize { Self::DEFAULT_MEMORY_ESTIMATE }
 
     pub const DEFAULT_MEMORY_ESTIMATE: usize = usize::MAX;
 }
 
 impl SharedMemoryUsageRecorder {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(SHARED_MEMORY_USAGE_RECORDER_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(SHARED_MEMORY_USAGE_RECORDER_VTABLE)) } }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -184,22 +188,25 @@ pub static SHARED_MEMORY_USAGE_RECORDER_VTABLE: rt::Const<(rt::VTable<SharedMemo
 impl ExternalStringResourceBase {
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_estimate_shared_memory_usage(this: *const Self, recorder: *mut SharedMemoryUsageRecorder) {
-        ((**(this as *const *const ExternalStringResourceBaseVtable)).estimate_shared_memory_usage)(this, recorder)
+    pub unsafe fn dyn_estimate_shared_memory_usage(&self, recorder: Ptr<SharedMemoryUsageRecorder>) {
+        ((*self.p().cast::<Ptr<ExternalStringResourceBaseVtable>>()).estimate_shared_memory_usage)(
+            self.p().raw(),
+            recorder.raw(),
+        )
     }
 
     /// Estimates memory that this string resource may share with other string
     /// resources, to be used by V8 when producing a heap snapshot.
     #[inline]
-    pub unsafe fn estimate_shared_memory_usage(this: *const Self, recorder: *mut SharedMemoryUsageRecorder) {}
+    pub unsafe fn estimate_shared_memory_usage(&self, recorder: Ptr<SharedMemoryUsageRecorder>) {}
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(EXTERNAL_STRING_RESOURCE_BASE_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(EXTERNAL_STRING_RESOURCE_BASE_VTABLE)) } }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_dispose(this: *mut Self) {
-        ((**(this as *const *const ExternalStringResourceBaseVtable)).dispose)(this)
+    pub unsafe fn dyn_dispose(&self) {
+        ((*self.p().cast::<Ptr<ExternalStringResourceBaseVtable>>()).dispose)(self.p().raw())
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -211,39 +218,37 @@ impl ExternalStringResourceBase {
     /// Implementations must not allocate on the V8 heap, trigger garbage
     /// collection, or execute JavaScript.
     #[inline]
-    pub unsafe fn dispose(this: *mut Self) {
-        if !this.is_null() {
-            Self::delete(this);
+    pub unsafe fn dispose(&self) {
+        if !self.p().is_null() {
+            self.delete();
         }
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_lock(this: *const Self) {
-        ((**(this as *const *const ExternalStringResourceBaseVtable)).lock)(this)
-    }
+    pub unsafe fn dyn_lock(&self) { ((*self.p().cast::<Ptr<ExternalStringResourceBaseVtable>>()).lock)(self.p().raw()) }
 
     /// For a non-cacheable string, the value returned by
     /// |ExternalStringResource::data()| has to be stable between |Lock()| and
-    /// |Unlock()|, that is the string must behave as is |is_cacheable()| returned
+    /// |unlock()|, that is the string must behave as is |is_cacheable()| returned
     /// true.
     ///
     /// These two functions must be thread-safe, and can be called from anywhere.
     /// They also must handle lock depth, in the sense that each can be called
     /// several times, from different threads, and unlocking should only happen
-    /// when the balance of Lock() and Unlock() calls is 0.
+    /// when the balance of Lock() and unlock() calls is 0.
     #[inline]
-    pub unsafe fn lock(this: *const Self) {}
+    pub unsafe fn lock(&self) {}
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_unlock(this: *const Self) {
-        ((**(this as *const *const ExternalStringResourceBaseVtable)).unlock)(this)
+    pub unsafe fn dyn_unlock(&self) {
+        ((*self.p().cast::<Ptr<ExternalStringResourceBaseVtable>>()).unlock)(self.p().raw())
     }
 
     /// Unlocks the string.
     #[inline]
-    pub unsafe fn unlock(this: *const Self) {}
+    pub unsafe fn unlock(&self) {}
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -269,46 +274,45 @@ pub struct ExternalStringResourceBaseVtable {
 #[derive(Clone, Copy)]
 pub struct ExternalStringResource {
     pub base: ExternalStringResourceBase,
-    pub cached_data: *const u16,
+    pub cached_data: Ptr<u16>,
 }
+
+rt::derives!(ExternalStringResource, base: ExternalStringResourceBase);
 
 impl ExternalStringResource {
     /// Override the destructor to manage the life cycle of the underlying
     /// buffer.
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ExternalStringResourceBase::destroy(this as *mut ExternalStringResourceBase);
-    }
+    pub unsafe fn destroy(&self) { ExternalStringResourceBase::destroy(self); }
 
     #[cfg(not(feature = "libv8.so"))]
     /// The string data from the underlying buffer. If the resource is cacheable
     /// then data() must return the same value for all invocations.
     #[inline(always)]
-    pub unsafe fn data(this: *const Self) -> *const u16 {
-        ((**(this as *const *const ExternalStringResourceVtable)).data)(this)
+    pub unsafe fn data(&self) -> Ptr<u16> {
+        Ptr::new(((*self.p().cast::<Ptr<ExternalStringResourceVtable>>()).data)(self.p().raw()))
     }
 
     #[cfg(not(feature = "libv8.so"))]
     /// The length of the string. That is, the number of two-byte characters.
     #[inline(always)]
-    pub unsafe fn length(this: *const Self) -> usize {
-        ((**(this as *const *const ExternalStringResourceVtable)).length)(this)
+    pub unsafe fn length(&self) -> usize {
+        ((*self.p().cast::<Ptr<ExternalStringResourceVtable>>()).length)(self.p().raw())
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     /// Returns the cached data from the underlying buffer. This method can be
     /// called only for cacheable resources (i.e. is_cacheable() == true) and only
-    /// after UpdateDataCache() was called.
+    /// after update_data_cache() was called.
     #[inline]
-    pub unsafe fn cached_data(this: *const Self) -> *const u16 {
-        Self::check_cached_data_invariants(this);
-        (*this).cached_data
+    pub unsafe fn cached_data(&self) -> Ptr<u16> {
+        self.check_cached_data_invariants();
+        self.cached_data
     }
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: ExternalStringResourceBase::new(), cached_data: ptr::null() };
-        this.base.vptr = rt::table!(EXTERNAL_STRING_RESOURCE_VTABLE);
+        let mut this = Self { base: ExternalStringResourceBase::new(), cached_data: Ptr::null() };
+        this.vptr = Ptr::new(rt::table!(EXTERNAL_STRING_RESOURCE_VTABLE));
         this
     }
 }
@@ -342,52 +346,51 @@ pub struct ExternalStringResourceVtable {
 #[derive(Clone, Copy)]
 pub struct ExternalOneByteStringResource {
     pub base: ExternalStringResourceBase,
-    pub cached_data: *const i8,
+    pub cached_data: Ptr<i8>,
 }
+
+rt::derives!(ExternalOneByteStringResource, base: ExternalStringResourceBase);
 
 impl ExternalOneByteStringResource {
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) {
-        ((**(this as *const *const ExternalOneByteStringResourceVtable)).delete)(this)
+    pub unsafe fn delete(&self) {
+        ((*self.p().cast::<Ptr<ExternalOneByteStringResourceVtable>>()).delete)(self.p().raw())
     }
 
     /// Override the destructor to manage the life cycle of the underlying
     /// buffer.
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ExternalStringResourceBase::destroy(this as *mut ExternalStringResourceBase);
-    }
+    pub unsafe fn destroy(&self) { ExternalStringResourceBase::destroy(self); }
 
     #[cfg(not(feature = "libv8.so"))]
     /// The string data from the underlying buffer. If the resource is cacheable
     /// then data() must return the same value for all invocations.
     #[inline(always)]
-    pub unsafe fn data(this: *const Self) -> *const i8 {
-        ((**(this as *const *const ExternalOneByteStringResourceVtable)).data)(this)
+    pub unsafe fn data(&self) -> Ptr<i8> {
+        Ptr::new(((*self.p().cast::<Ptr<ExternalOneByteStringResourceVtable>>()).data)(self.p().raw()))
     }
 
     #[cfg(not(feature = "libv8.so"))]
     /// The number of Latin-1 characters in the string.
     #[inline(always)]
-    pub unsafe fn length(this: *const Self) -> usize {
-        ((**(this as *const *const ExternalOneByteStringResourceVtable)).length)(this)
+    pub unsafe fn length(&self) -> usize {
+        ((*self.p().cast::<Ptr<ExternalOneByteStringResourceVtable>>()).length)(self.p().raw())
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     /// Returns the cached data from the underlying buffer. If the resource is
-    /// uncacheable or if UpdateDataCache() was not called before, it has
+    /// uncacheable or if update_data_cache() was not called before, it has
     /// undefined behaviour.
     #[inline]
-    pub unsafe fn cached_data(this: *const Self) -> *const i8 {
-        Self::check_cached_data_invariants(this);
-        (*this).cached_data
+    pub unsafe fn cached_data(&self) -> Ptr<i8> {
+        self.check_cached_data_invariants();
+        self.cached_data
     }
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: ExternalStringResourceBase::new(), cached_data: ptr::null() };
-        this.base.vptr = rt::table!(EXTERNAL_ONE_BYTE_STRING_RESOURCE_VTABLE);
+        let mut this = Self { base: ExternalStringResourceBase::new(), cached_data: Ptr::null() };
+        this.vptr = Ptr::new(rt::table!(EXTERNAL_ONE_BYTE_STRING_RESOURCE_VTABLE));
         this
     }
 }
@@ -420,27 +423,27 @@ pub struct ExternalOneByteStringResourceVtable {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Utf8Value {
-    pub str_: *mut i8,
+    pub str_: Ptr<i8>,
     pub length: usize,
 }
 
 impl Utf8Value {
     #[inline]
-    pub unsafe fn deref_mut(this: *mut Self) -> *mut i8 { (*this).str_ }
+    pub unsafe fn deref_mut(&self) -> Ptr<i8> { self.str_ }
 
     #[inline]
-    pub unsafe fn deref(this: *const Self) -> *const i8 { (*this).str_ }
+    pub unsafe fn deref(&self) -> Ptr<i8> { self.str_ }
 
     #[inline]
-    pub unsafe fn length(this: *const Self) -> usize { (*this).length }
+    pub unsafe fn length(&self) -> usize { self.length }
 
     #[inline]
-    pub unsafe fn as_view(this: *const Self) -> string_view { string_view::with_value((*this).str_, (*this).length) }
+    pub unsafe fn as_view(&self) -> string_view { string_view::with_value(self.str_, self.length) }
 }
 
 impl rt::Destroy for Utf8Value {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Utf8Value) { Utf8Value::destroy(this) }
+    unsafe fn destroy(this: *mut Utf8Value) { Utf8Value::destroy(&*this) }
 }
 
 /// Converts an object to a two-byte (UTF-16-encoded) string.
@@ -454,21 +457,21 @@ impl rt::Destroy for Utf8Value {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringValue {
-    pub str_: *mut u16,
+    pub str_: Ptr<u16>,
     pub length: u32,
 }
 
 impl StringValue {
     #[inline]
-    pub unsafe fn deref(this: *mut Self) -> *mut u16 { (*this).str_ }
+    pub unsafe fn deref(&self) -> Ptr<u16> { self.str_ }
 
     #[inline]
-    pub unsafe fn length(this: *const Self) -> u32 { (*this).length }
+    pub unsafe fn length(&self) -> u32 { self.length }
 }
 
 impl rt::Destroy for StringValue {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StringValue) { StringValue::destroy(this) }
+    unsafe fn destroy(this: *mut StringValue) { StringValue::destroy(&*this) }
 }
 
 /// Returns a view onto a string's contents.
@@ -483,7 +486,7 @@ impl rt::Destroy for StringValue {
 #[derive(Clone, Copy)]
 pub struct ValueView {
     pub flat_str: Local<String>,
-    pub data8: *const u8,
+    pub data8: Ptr<u8>,
     pub length: u32,
     pub is_one_byte: bool,
     pub pad_21: [u8; 3],
@@ -493,23 +496,23 @@ pub struct ValueView {
 
 impl ValueView {
     #[inline(always)]
-    pub unsafe fn data16_value(&self) -> *mut *const u16 { &raw const self.data8 as *mut *const u16 }
+    pub unsafe fn data16_value(&self) -> Ptr<Ptr<u16>> { Ptr::new(&raw const self.data8 as *mut Ptr<u16>) }
 }
 
 impl ValueView {
     #[inline]
-    pub unsafe fn data16(this: *const Self) -> *const u16 { *(*this).data16_value() }
+    pub unsafe fn data16(&self) -> Ptr<u16> { *self.data16_value() }
 
     #[inline]
-    pub unsafe fn length(this: *const Self) -> u32 { (*this).length }
+    pub unsafe fn length(&self) -> u32 { self.length }
 
     #[inline]
-    pub unsafe fn is_one_byte(this: *const Self) -> bool { (*this).is_one_byte }
+    pub unsafe fn is_one_byte(&self) -> bool { self.is_one_byte }
 }
 
 impl rt::Destroy for ValueView {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ValueView) { ValueView::destroy(this) }
+    unsafe fn destroy(this: *mut ValueView) { ValueView::destroy(&*this) }
 }
 
 impl String {
@@ -533,18 +536,18 @@ pub static EXTERNAL_STRING_RESOURCE_BASE_VTABLE: rt::Const<(rt::VTable<ExternalS
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ExternalStringResourceBaseVtable {
-            destroy: ExternalStringResourceBase::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ExternalStringResourceBase::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            is_cacheable: ExternalStringResourceBase::is_cacheable,
-            unaccount: ExternalStringResourceBase::unaccount,
-            estimate_memory_usage: ExternalStringResourceBase::estimate_memory_usage,
-            estimate_shared_memory_usage: ExternalStringResourceBase::estimate_shared_memory_usage,
-            dispose: ExternalStringResourceBase::dispose,
-            lock: ExternalStringResourceBase::lock,
-            unlock: ExternalStringResourceBase::unlock,
+            is_cacheable: |p0| unsafe { (*p0).is_cacheable() },
+            unaccount: |p0, p1| unsafe { (*p0).unaccount(Ptr::new(p1)) },
+            estimate_memory_usage: |p0| unsafe { (*p0).estimate_memory_usage() },
+            estimate_shared_memory_usage: |p0, p1| unsafe { (*p0).estimate_shared_memory_usage(Ptr::new(p1)) },
+            dispose: |p0| unsafe { (*p0).dispose() },
+            lock: |p0| unsafe { (*p0).lock() },
+            unlock: |p0| unsafe { (*p0).unlock() },
         },
     },));
 
@@ -554,26 +557,22 @@ pub static EXTERNAL_STRING_RESOURCE_VTABLE: rt::Const<(rt::VTable<ExternalString
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ExternalStringResourceVtable {
-            destroy: ExternalStringResource::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ExternalStringResource::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            is_cacheable: |p0| unsafe {
-                ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase)
-            },
-            unaccount: |p0, p1| unsafe {
-                ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1)
-            },
+            is_cacheable: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).is_cacheable() },
+            unaccount: |p0, p1| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).unaccount(Ptr::new(p1)) },
             estimate_memory_usage: |p0| unsafe {
-                ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
+                Ptr::new(p0 as *mut ExternalStringResourceBase).estimate_memory_usage()
             },
             estimate_shared_memory_usage: |p0, p1| unsafe {
-                ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
+                Ptr::new(p0 as *mut ExternalStringResourceBase).estimate_shared_memory_usage(Ptr::new(p1))
             },
-            dispose: |p0| unsafe { ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase) },
-            lock: |p0| unsafe { ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase) },
-            unlock: |p0| unsafe { ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase) },
+            dispose: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).dispose() },
+            lock: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).lock() },
+            unlock: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).unlock() },
             data: |p0| rt::pure_virtual(),
             length: |p0| rt::pure_virtual(),
         },
@@ -585,26 +584,22 @@ pub static EXTERNAL_ONE_BYTE_STRING_RESOURCE_VTABLE: rt::Const<(rt::VTable<Exter
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ExternalOneByteStringResourceVtable {
-            destroy: ExternalOneByteStringResource::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ExternalOneByteStringResource::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            is_cacheable: |p0| unsafe {
-                ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase)
-            },
-            unaccount: |p0, p1| unsafe {
-                ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1)
-            },
+            is_cacheable: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).is_cacheable() },
+            unaccount: |p0, p1| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).unaccount(Ptr::new(p1)) },
             estimate_memory_usage: |p0| unsafe {
-                ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
+                Ptr::new(p0 as *mut ExternalStringResourceBase).estimate_memory_usage()
             },
             estimate_shared_memory_usage: |p0, p1| unsafe {
-                ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
+                Ptr::new(p0 as *mut ExternalStringResourceBase).estimate_shared_memory_usage(Ptr::new(p1))
             },
-            dispose: |p0| unsafe { ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase) },
-            lock: |p0| unsafe { ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase) },
-            unlock: |p0| unsafe { ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase) },
+            dispose: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).dispose() },
+            lock: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).lock() },
+            unlock: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).unlock() },
             data: |p0| rt::pure_virtual(),
             length: |p0| rt::pure_virtual(),
         },
@@ -612,7 +607,7 @@ pub static EXTERNAL_ONE_BYTE_STRING_RESOURCE_VTABLE: rt::Const<(rt::VTable<Exter
 
 impl String {
     #[inline(always)]
-    pub unsafe fn cast(data: *mut Data) -> *mut Self { data as *mut Self }
+    pub unsafe fn cast(data: Ptr<Data>) -> Ptr<Self> { data.cast() }
 
     /// Allocates a new string from a UTF-8 literal. This is equivalent to calling
     /// String::NewFromUtf(isolate, "...").to_local_checked(), but without the check
@@ -623,24 +618,21 @@ impl String {
     /// returned by strlen.
     #[inline]
     pub unsafe fn new_from_utf8_literal_with_type<const N_2: i32, const N: usize>(
-        isolate: *mut Isolate,
-        literal: *const [i8; N],
+        isolate: Ptr<Isolate>,
+        literal: Ptr<[i8; N]>,
         type_: NewStringType,
     ) -> Local<Self> {
-        Self::new_from_utf8_literal_str(isolate, literal as *const i8, type_, N_2 - 1)
+        Self::new_from_utf8_literal_str(isolate, literal.cast(), type_, N_2 - 1)
     }
 }
 
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(ExternalStringResource as string::Data<u16>: data(this: *const Self) -> *const u16 = Self::data);
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(ExternalOneByteStringResource as string::Data<i8>: data(this: *const Self) -> *const i8 = Self::data);
+rt::derives!(String as Name);
 
 impl String {
     /// Zero-length string specialization (templated string size includes
     /// terminator).
     #[inline]
-    pub unsafe fn new_from_utf8_literal(isolate: *mut Isolate, literal: *const [i8; 1]) -> Local<Self> {
+    pub unsafe fn new_from_utf8_literal(isolate: Ptr<Isolate>, literal: Ptr<[i8; 1]>) -> Local<Self> {
         Self::empty(isolate)
     }
 }
@@ -653,9 +645,39 @@ pub struct Symbol {
 }
 
 impl Symbol {
+    pub unsafe fn get_async_iterator_plain(p0: *mut Isolate) -> Local<Self> { Self::get_async_iterator(Ptr::new(p0)) }
+
+    pub unsafe fn get_has_instance_plain(p0: *mut Isolate) -> Local<Self> { Self::get_has_instance(Ptr::new(p0)) }
+
+    pub unsafe fn get_is_concat_spreadable_plain(p0: *mut Isolate) -> Local<Self> {
+        Self::get_is_concat_spreadable(Ptr::new(p0))
+    }
+
+    pub unsafe fn get_iterator_plain(p0: *mut Isolate) -> Local<Self> { Self::get_iterator(Ptr::new(p0)) }
+
+    pub unsafe fn get_match_plain(p0: *mut Isolate) -> Local<Self> { Self::get_match(Ptr::new(p0)) }
+
+    pub unsafe fn get_replace_plain(p0: *mut Isolate) -> Local<Self> { Self::get_replace(Ptr::new(p0)) }
+
+    pub unsafe fn get_search_plain(p0: *mut Isolate) -> Local<Self> { Self::get_search(Ptr::new(p0)) }
+
+    pub unsafe fn get_split_plain(p0: *mut Isolate) -> Local<Self> { Self::get_split(Ptr::new(p0)) }
+
+    pub unsafe fn get_to_primitive_plain(p0: *mut Isolate) -> Local<Self> { Self::get_to_primitive(Ptr::new(p0)) }
+
+    pub unsafe fn get_to_string_tag_plain(p0: *mut Isolate) -> Local<Self> { Self::get_to_string_tag(Ptr::new(p0)) }
+
+    pub unsafe fn get_unscopables_plain(p0: *mut Isolate) -> Local<Self> { Self::get_unscopables(Ptr::new(p0)) }
+
+    pub unsafe fn get_dispose_plain(p0: *mut Isolate) -> Local<Self> { Self::get_dispose(Ptr::new(p0)) }
+
+    pub unsafe fn get_async_dispose_plain(p0: *mut Isolate) -> Local<Self> { Self::get_async_dispose(Ptr::new(p0)) }
+
     #[inline(always)]
-    pub unsafe fn cast(data: *mut Data) -> *mut Self { data as *mut Self }
+    pub unsafe fn cast(data: Ptr<Data>) -> Ptr<Self> { data.cast() }
 }
+
+rt::derives!(Symbol as Name);
 
 /// A JavaScript numeric value (either Number or BigInt).
 /// https://tc39.es/ecma262/#sec-numeric-types
@@ -664,6 +686,8 @@ impl Symbol {
 pub struct Numeric {
     pub _empty: u8,
 }
+
+rt::derives!(Numeric as Primitive);
 
 /// A JavaScript number value (ECMA-262, 4.3.20)
 #[repr(C)]
@@ -674,17 +698,19 @@ pub struct Number {
 
 impl Number {
     #[inline(always)]
-    pub unsafe fn make(isolate: *mut Isolate, value: i8) -> Local<Self> { Self::new_from_int32(isolate, value as i32) }
+    pub unsafe fn make(isolate: Ptr<Isolate>, value: i8) -> Local<Self> { Self::new_from_int32(isolate, value as i32) }
 
     #[inline(always)]
-    pub unsafe fn make_i32(isolate: *mut Isolate, value: i32) -> Local<Self> { Self::new_from_int32(isolate, value) }
+    pub unsafe fn make_i32(isolate: Ptr<Isolate>, value: i32) -> Local<Self> { Self::new_from_int32(isolate, value) }
 
     #[inline(always)]
-    pub unsafe fn make_u32(isolate: *mut Isolate, value: u32) -> Local<Self> { Self::new_from_uint32(isolate, value) }
+    pub unsafe fn make_u32(isolate: Ptr<Isolate>, value: u32) -> Local<Self> { Self::new_from_uint32(isolate, value) }
 
     #[inline(always)]
-    pub unsafe fn cast(data: *mut Data) -> *mut Self { data as *mut Self }
+    pub unsafe fn cast(data: Ptr<Data>) -> Ptr<Self> { data.cast() }
 }
+
+rt::derives!(Number as Numeric);
 
 /// A JavaScript value representing a signed integer.
 #[repr(C)]
@@ -692,6 +718,8 @@ impl Number {
 pub struct Integer {
     pub _empty: u8,
 }
+
+rt::derives!(Integer as Number);
 
 /// A JavaScript value representing a 32-bit signed integer.
 #[repr(C)]
@@ -702,8 +730,10 @@ pub struct Int32 {
 
 impl Int32 {
     #[inline(always)]
-    pub unsafe fn cast(data: *mut Data) -> *mut Self { data as *mut Self }
+    pub unsafe fn cast(data: Ptr<Data>) -> Ptr<Self> { data.cast() }
 }
+
+rt::derives!(Int32 as Integer);
 
 /// A JavaScript value representing a 32-bit unsigned integer.
 #[repr(C)]
@@ -712,6 +742,8 @@ pub struct Uint32 {
     pub _empty: u8,
 }
 
+rt::derives!(Uint32 as Integer);
+
 /// A JavaScript BigInt value (https://tc39.es/proposal-bigint)
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -719,10 +751,12 @@ pub struct BigInt {
     pub _empty: u8,
 }
 
+rt::derives!(BigInt as Numeric);
+
 impl String {
     /// A zero length string.
     #[inline(always)]
-    pub unsafe fn empty(isolate: *mut Isolate) -> Local<Self> {
+    pub unsafe fn empty(isolate: Ptr<Isolate>) -> Local<Self> {
         let slot = Internals::get_root_slot(isolate, Internals::EMPTY_STRING_ROOT_INDEX);
         Local::from_slot(slot)
     }
@@ -731,7 +765,7 @@ impl String {
     /// resource unless corruption results in sandbox violations.
     #[cfg(feature = "tests")]
     #[inline(always)]
-    pub unsafe fn read_external_string_resource(isolate: *mut Isolate, obj: usize) -> *mut ExternalStringResourceBase {
+    pub unsafe fn read_external_string_resource(isolate: Ptr<Isolate>, obj: usize) -> Ptr<ExternalStringResourceBase> {
         // The resource field references a cppgc wrapper object (through the
         // CppHeapPointerTable when pointer compression is enabled), which in turn
         // holds the resource. The wrapper is nullptr if the type check fails.
@@ -740,12 +774,15 @@ impl String {
             obj,
             Internals::STRING_RESOURCE_OFFSET,
             CppHeapPointerTagRange::new(cpp_heap_pointer_tag::EXTERNAL_STRING_RESOURCE_TAG),
-        ) as usize;
+        )
+        .raw() as usize;
         if wrapper == NULL_ADDRESS {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        *((wrapper + Internals::EXTERNAL_STRING_RESOURCE_WRAPPER_RESOURCE_OFFSET as usize)
-            as *const *mut ExternalStringResourceBase)
+        *Ptr::new(
+            (wrapper + Internals::EXTERNAL_STRING_RESOURCE_WRAPPER_RESOURCE_OFFSET as usize)
+                as *mut Ptr<ExternalStringResourceBase>,
+        )
     }
 
     /// Get the ExternalStringResource for an external string.  Returns
@@ -754,14 +791,14 @@ impl String {
     /// TODO(pthier): Change return type to const ExternalStringResource*.
     #[cfg(feature = "tests")]
     #[inline(always)]
-    pub unsafe fn get_external_string_resource(this: *const Self) -> *mut ExternalStringResource {
-        let obj = ValueHelper::value_as_address(this);
-        let result: *mut ExternalStringResource =
+    pub unsafe fn get_external_string_resource(&self) -> Ptr<ExternalStringResource> {
+        let obj = ValueHelper::value_as_address(self.p());
+        let result: Ptr<ExternalStringResource> =
             if Internals::is_external_two_byte_string(Internals::get_instance_type(obj)) {
                 let isolate = Internals::get_current_isolate();
-                Self::read_external_string_resource(isolate, obj) as *mut ExternalStringResource
+                Self::read_external_string_resource(isolate, obj).cast()
             } else {
-                Self::get_external_string_resource_slow(this)
+                self.get_external_string_resource_slow()
             };
         result
     }
@@ -770,14 +807,14 @@ impl String {
     /// Returns NULL if is_external_one_byte() doesn't return true.
     #[cfg(feature = "tests")]
     #[inline(always)]
-    pub unsafe fn get_external_one_byte_string_resource(this: *const Self) -> *const ExternalOneByteStringResource {
-        let obj = ValueHelper::value_as_address(this);
-        let result: *const ExternalOneByteStringResource =
+    pub unsafe fn get_external_one_byte_string_resource(&self) -> Ptr<ExternalOneByteStringResource> {
+        let obj = ValueHelper::value_as_address(self.p());
+        let result: Ptr<ExternalOneByteStringResource> =
             if Internals::is_external_one_byte_string(Internals::get_instance_type(obj)) {
                 let isolate = Internals::get_current_isolate();
-                Self::read_external_string_resource(isolate, obj) as *const ExternalOneByteStringResource
+                Self::read_external_string_resource(isolate, obj).cast()
             } else {
-                Self::get_external_one_byte_string_resource_slow(this)
+                self.get_external_one_byte_string_resource_slow()
             };
         result
     }
@@ -788,19 +825,19 @@ impl String {
     #[cfg(feature = "cctest")]
     #[inline(always)]
     pub unsafe fn get_external_string_resource_base_isolate(
-        this: *const Self,
-        isolate: *mut Isolate,
-        encoding_out: *mut StringEncoding,
-    ) -> *mut ExternalStringResourceBase {
-        let obj = ValueHelper::value_as_address(this);
+        &self,
+        isolate: Ptr<Isolate>,
+        encoding_out: Ptr<StringEncoding>,
+    ) -> Ptr<ExternalStringResourceBase> {
+        let obj = ValueHelper::value_as_address(self.p());
         let type_ = Internals::get_instance_type(obj) & Internals::STRING_REPRESENTATION_AND_ENCODING_MASK;
-        *encoding_out = StringEncoding::from_raw((type_ & Internals::STRING_ENCODING_MASK) as u32);
-        let resource: *mut ExternalStringResourceBase = if type_ == Internals::EXTERNAL_ONE_BYTE_REPRESENTATION_TAG
+        *encoding_out.m() = StringEncoding::from_raw((type_ & Internals::STRING_ENCODING_MASK) as u32);
+        let resource: Ptr<ExternalStringResourceBase> = if type_ == Internals::EXTERNAL_ONE_BYTE_REPRESENTATION_TAG
             || type_ == Internals::EXTERNAL_TWO_BYTE_REPRESENTATION_TAG
         {
             Self::read_external_string_resource(isolate, obj)
         } else {
-            Self::get_external_string_resource_base_slow(this, encoding_out)
+            self.get_external_string_resource_base_slow(encoding_out)
         };
         resource
     }
@@ -808,43 +845,43 @@ impl String {
     #[cfg(feature = "cctest")]
     #[inline(always)]
     pub unsafe fn get_external_string_resource_base(
-        this: *const Self,
-        encoding_out: *mut StringEncoding,
-    ) -> *mut ExternalStringResourceBase {
+        &self,
+        encoding_out: Ptr<StringEncoding>,
+    ) -> Ptr<ExternalStringResourceBase> {
         let isolate = Internals::get_current_isolate();
-        Self::get_external_string_resource_base_isolate(this, isolate, encoding_out)
+        self.get_external_string_resource_base_isolate(isolate, encoding_out)
     }
 }
 
 // --- Statics ---
 
 #[inline(always)]
-pub unsafe fn undefined(isolate: *mut Isolate) -> Local<Primitive> {
+pub unsafe fn undefined(isolate: Ptr<Isolate>) -> Local<Primitive> {
     let slot = Internals::get_root_slot(isolate, Internals::UNDEFINED_VALUE_ROOT_INDEX);
     Local::from_slot(slot)
 }
 
 #[inline(always)]
-pub unsafe fn null(isolate: *mut Isolate) -> Local<Primitive> {
+pub unsafe fn null(isolate: Ptr<Isolate>) -> Local<Primitive> {
     let slot = Internals::get_root_slot(isolate, Internals::NULL_VALUE_ROOT_INDEX);
     Local::from_slot(slot)
 }
 
 #[inline(always)]
-pub unsafe fn true_(isolate: *mut Isolate) -> Local<Boolean> {
+pub unsafe fn true_(isolate: Ptr<Isolate>) -> Local<Boolean> {
     let slot = Internals::get_root_slot(isolate, Internals::TRUE_VALUE_ROOT_INDEX);
     Local::from_slot(slot)
 }
 
 #[inline(always)]
-pub unsafe fn false_(isolate: *mut Isolate) -> Local<Boolean> {
+pub unsafe fn false_(isolate: Ptr<Isolate>) -> Local<Boolean> {
     let slot = Internals::get_root_slot(isolate, Internals::FALSE_VALUE_ROOT_INDEX);
     Local::from_slot(slot)
 }
 
 impl Boolean {
     #[inline(always)]
-    pub unsafe fn make(isolate: *mut Isolate, value: bool) -> Local<Self> {
+    pub unsafe fn make(isolate: Ptr<Isolate>, value: bool) -> Local<Self> {
         if value { true_(isolate) } else { false_(isolate) }
     }
 }

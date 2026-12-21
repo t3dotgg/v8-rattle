@@ -16,11 +16,12 @@
 
 use crate::lib::absl::base::log_severity::LogSeverity;
 use crate::lib::absl::strings::cord::Cord;
-use crate::lib::atomic::{AtomicBaseFn, AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL, __atomic_base};
+use crate::lib::atomic::{AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_ACQ_REL};
 use crate::lib::memory::allocator;
 use crate::lib::optional::OptionalStringBasicString;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
+use rt::{Place as _, Ptr, Text as _};
 
 // To workaround AtomicHook not being constant-initializable on some platforms,
 // prefer to annotate instances with `ABSL_INTERNAL_ATOMIC_HOOK_ATTRIBUTES`
@@ -59,30 +60,25 @@ impl AtomicHook<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *c
     /// as a memory_order_release operation, and read accesses are implemented as
     /// memory_order_acquire.
     #[inline]
-    pub unsafe fn store(
-        this: *mut Self,
-        fn_: Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>,
-    ) {
-        Self::do_store(this, fn_);
+    pub unsafe fn store(&self, fn_: Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>) {
+        self.do_store(fn_);
     }
 
     /// Returns the registered callback, or nullptr if none has been registered.
     /// Useful if client code needs to conditionalize behavior based on whether a
     /// callback was registered.
     ///
-    /// Note that atomic_hook.Load()() and atomic_hook() have different semantics:
+    /// Note that atomic_hook.load()() and atomic_hook() have different semantics:
     /// operator()() will perform a no-op if no callback was registered, while
-    /// Load()() will dereference a null function pointer.  Prefer operator()() to
-    /// Load()() unless you must conditionalize behavior on whether a hook was
+    /// load()() will dereference a null function pointer.  Prefer operator()() to
+    /// load()() unless you must conditionalize behavior on whether a hook was
     /// registered.
     #[inline]
-    pub unsafe fn load(
-        this: *const Self,
-    ) -> Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)> {
-        let ptr = Self::do_load(this);
+    pub unsafe fn load(&self) -> Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)> {
+        let ptr = self.do_load();
         if rt::fn_address(ptr)
             == rt::fn_address(
-                Self::dummy_function as unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord),
+                Self::dummy_function_plain as unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord),
             )
         {
             None
@@ -92,21 +88,25 @@ impl AtomicHook<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *c
     }
 
     #[inline]
-    pub unsafe fn dummy_function(ret: *mut OptionalStringBasicString, p1: string_view, p2: *const Cord) {
-        *ret = OptionalStringBasicString::new();
+    pub unsafe fn dummy_function(ret: Ptr<OptionalStringBasicString>, p1: string_view, p2: Ptr<Cord>) {
+        *ret.m() = OptionalStringBasicString::new();
     }
 
+    pub unsafe fn dummy_function_plain(p0: *mut OptionalStringBasicString, p1: string_view, p2: *const Cord) {
+        Self::dummy_function(Ptr::new(p0), p1, Ptr::new(p2))
+    }
+
+    #[cfg(not(feature = "libv8.so"))]
     /// Store the given value.  Returns false if a different value was already
     /// stored to this object.
     #[inline]
     pub unsafe fn do_store(
-        this: *mut Self,
+        &self,
         fn_: Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>,
     ) -> bool {
-        let mut expected = (*this).default_fn;
-        let store_succeeded = AtomicBaseFn::compare_exchange_strong_with_memory_order(
-            &raw mut (*this).hook.base,
-            &raw mut expected,
+        let mut expected = self.default_fn;
+        let store_succeeded = self.hook.compare_exchange_strong_with_memory_order(
+            expected.p(),
             fn_,
             MEMORY_ORDER_ACQ_REL,
             MEMORY_ORDER_ACQUIRE,
@@ -121,29 +121,23 @@ impl AtomicHook<Option<unsafe fn(LogSeverity, *const i8, i32, *const string)>> {
     /// default-constructed object of the appropriate type is returned instead.
     #[inline]
     pub unsafe fn call_str(
-        this: *const Self,
-        args: *mut LogSeverity,
-        args_2: *const *const i8,
-        args_3: *mut i32,
-        args_4: *mut *const i8,
+        &self,
+        args: Ptr<LogSeverity>,
+        args_2: Ptr<Ptr<i8>>,
+        args_3: Ptr<i32>,
+        args_4: Ptr<Ptr<i8>>,
     ) {
-        rt::known(Self::do_load(this))(
+        rt::known(self.do_load())(
             *args,
-            *args_2,
+            (*args_2).raw(),
             *args_3,
-            &rt::scoped(string::with_value(*args_4, rt::zeroed!(allocator<i8>))).0,
+            Ptr::to(&mut rt::scoped(string::with_value(*args_4, rt::zeroed!(allocator<i8>))).0).raw(),
         );
     }
 
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        args: *mut LogSeverity,
-        args_2: *const *const i8,
-        args_3: *mut i32,
-        args_4: *mut string,
-    ) {
-        rt::known(Self::do_load(this))(*args, *args_2, *args_3, args_4);
+    pub unsafe fn call(&self, args: Ptr<LogSeverity>, args_2: Ptr<Ptr<i8>>, args_3: Ptr<i32>, args_4: Ptr<string>) {
+        rt::known(self.do_load())(*args, (*args_2).raw(), *args_3, args_4.raw());
     }
 }
 
@@ -158,9 +152,7 @@ impl<T: Copy> AtomicHook<Option<T>> {
 
     /// Return the stored value, or dummy_function if no value has been stored.
     #[inline]
-    pub unsafe fn do_load(this: *const Self) -> Option<T> {
-        __atomic_base::load(&raw const (*this).hook.base, MEMORY_ORDER_ACQUIRE)
-    }
+    pub unsafe fn do_load(&self) -> Option<T> { self.hook.load(MEMORY_ORDER_ACQUIRE) }
 }
 
 #[cfg(feature = "libv8.so")]

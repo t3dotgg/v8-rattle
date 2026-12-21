@@ -5,7 +5,6 @@
 // From src/regexp/regexp-parser.cc, src/regexp/regexp-parser.h
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::imports::{
     apply_int_property_value, close_over, complement, construct_4, construct_from_unicode_set, construct_with_start,
     get_range_count, get_range_end, get_range_start, get_string, has_strings, is_empty, next, remove_all_strings, size,
@@ -13,8 +12,7 @@ use crate::imports::{
     u_get_property_value_name_78,
 };
 use crate::lib::map;
-use crate::lib::map::{MapPairZoneAllocator, MapTree, __map_iterator, ne};
-use crate::lib::optional::optional;
+use crate::lib::map::{MapTree, ne};
 use crate::lib::third_party::icu::source::common::unicode::uchar::{
     UCHAR_ALPHABETIC, UCHAR_ASCII_HEX_DIGIT, UCHAR_BASIC_EMOJI, UCHAR_BIDI_CONTROL, UCHAR_BIDI_MIRRORED, UCHAR_CASED,
     UCHAR_CASE_IGNORABLE, UCHAR_CHANGES_WHEN_CASEFOLDED, UCHAR_CHANGES_WHEN_CASEMAPPED, UCHAR_CHANGES_WHEN_LOWERCASED,
@@ -32,29 +30,24 @@ use crate::lib::third_party::icu::source::common::unicode::uchar::{
     UCHAR_XID_CONTINUE, UCHAR_XID_START, UProperty, UPropertyNameChoice, U_LONG_PROPERTY_NAME, U_SHORT_PROPERTY_NAME,
 };
 use crate::lib::third_party::icu::source::common::unicode::uniset::UnicodeSet;
-use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::uset::USET_SIMPLE_CASE_INSENSITIVE;
 use crate::lib::third_party::icu::source::common::unicode::usetiter::UnicodeSetIterator;
 use crate::lib::third_party::icu::source::common::unicode::utypes::{U_ZERO_ERROR, u_failure};
-use crate::lib::tree::TreeNodeI32ZoneList;
-use crate::lib::utility::CallWithLhsAndLhs;
 use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::base::logging::{check, unreachable};
-use crate::src::base::small_vector::SmallVectorZoneAllocator;
 use crate::src::base::strings::hex_value;
 use crate::src::base::vector::{Vector, vector_of_with_size};
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::copies::base::small_vector::{INLINE_SIZE_1, INLINE_SIZE_8};
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::stack_guard::StackGuard;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::handles::DirectHandle;
 use crate::src::objects::string::{FlatContent, String};
 use crate::src::regexp::regexp::CompileData;
 use crate::src::regexp::regexp_ast::{
-    Assertion, AssertionType, Atom, BackReference, Capture, CharacterRange, ClassRanges, ClassSetExpression, Empty,
-    Group, Interval, Lookaround, LookaroundType, OperationType, Quantifier, QuantifierType, StandardCharacterSet, Text,
-    Tree, standard_character_set,
+    Assertion, AssertionType, Atom, BackReference, Capture, CharacterClassStringLess, CharacterRange, ClassRanges,
+    ClassSetExpression, Empty, Group, Interval, Lookaround, LookaroundType, OperationType, Quantifier, QuantifierType,
+    StandardCharacterSet, Text, Tree, standard_character_set,
 };
 use crate::src::regexp::regexp_error::Error;
 use crate::src::regexp::regexp_flags::{
@@ -71,6 +64,7 @@ use crate::src::utils::utils::get_current_stack_position;
 use crate::src::zone::zone::{ConstructWithPreviousState, Zone};
 use crate::src::zone::zone_containers::{CharacterClassStrings, SmallZoneVector, ZoneMap, ZoneVector, eq, lt};
 use crate::src::zone::zone_list::ZoneList;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -112,171 +106,152 @@ pub enum ClassSetOperandType {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TextBuilderBuildAST {
-    pub zone: *mut Zone,
+    pub zone: Ptr<Zone>,
     pub flags: Flags<i32, i32, i32>,
-    pub characters: *mut ZoneList<u16>,
-    pub terms: *mut SmallZoneVector<*mut Tree, 8>,
-    pub text: SmallZoneVector<*mut Tree, 8>,
+    pub characters: Ptr<ZoneList<u16>>,
+    pub terms: Ptr<SmallZoneVector<Ptr<Tree>, 8>>,
+    pub text: SmallZoneVector<Ptr<Tree>, 8>,
 }
 
 impl TextBuilderBuildAST {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        zone: *mut Zone,
-        terms_storage: *mut SmallZoneVector<*mut Tree, 8>,
+        &self,
+        zone: Ptr<Zone>,
+        terms_storage: Ptr<SmallZoneVector<Ptr<Tree>, 8>>,
         flags: Flags<i32, i32, i32>,
     ) {
-        (*this).zone = zone;
-        (*this).flags = flags;
-        (*this).characters = ptr::null_mut();
-        (*this).terms = terms_storage;
-        SmallZoneVector::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).text, zone);
+        self.m().zone = zone;
+        self.m().flags = flags;
+        self.m().characters = Ptr::null();
+        self.m().terms = terms_storage;
+        self.text.construct::<{ INLINE_SIZE_8 }>(zone);
     }
 
     #[inline]
-    pub unsafe fn ignore_case(this: *const Self) -> bool { is_ignore_case((*this).flags) }
+    pub unsafe fn ignore_case(&self) -> bool { is_ignore_case(self.flags) }
 
     #[inline]
-    pub unsafe fn is_unicode_mode(this: *const Self) -> bool {
+    pub unsafe fn is_unicode_mode(&self) -> bool {
         // Either /v or /u enable UnicodeMode
         // https://tc39.es/ecma262/#sec-parsepattern
-        is_unicode((*this).flags) || is_unicode_sets((*this).flags)
+        is_unicode(self.flags) || is_unicode_sets(self.flags)
     }
 
     #[inline]
-    pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone }
+    pub unsafe fn zone(&self) -> Ptr<Zone> { self.zone }
 
-    pub unsafe fn flush_characters(this: *mut Self) {
-        if !(*this).characters.is_null() {
-            let mut atom =
-                Zone::make(Self::zone(this), Atom::new(ZoneList::to_const_vector((*this).characters))) as *mut Tree;
-            (*this).characters = ptr::null_mut();
-            SmallVectorZoneAllocator::emplace_back(&raw mut (*this).text.base, &raw mut atom);
+    pub unsafe fn flush_characters(&self) {
+        if !self.characters.is_null() {
+            let mut atom = self.zone().make(Atom::new(self.characters.to_const_vector())).cast::<Tree>();
+            self.m().characters = Ptr::null();
+            self.text.emplace_back(atom.p());
         }
     }
 
-    pub unsafe fn flush_text(this: *mut Self) {
-        Self::flush_characters(this);
-        let num_text = SmallVectorZoneAllocator::size(&raw const (*this).text.base);
+    pub unsafe fn flush_text(&self) {
+        self.flush_characters();
+        let num_text = self.text.size();
         if num_text == 0 {
             return;
         } else if num_text == 1 {
-            SmallVectorZoneAllocator::emplace_back(
-                (*this).terms as *mut SmallVectorZoneAllocator<*mut Tree, 8>,
-                SmallVectorZoneAllocator::back_mut(&raw mut (*this).text.base),
-            );
+            self.terms.emplace_back(self.text.back_mut());
         } else {
-            let mut text = Zone::make(Self::zone(this), Text::new(Self::zone(this)));
+            let mut text = self.zone().make(Text::new(self.zone()));
             for i in 0..num_text {
-                Tree::dyn_append_to_text(
-                    *SmallVectorZoneAllocator::index_mut(&raw mut (*this).text.base, i),
-                    text,
-                    Self::zone(this),
-                );
+                (*self.text.index_mut(i)).dyn_append_to_text(text, self.zone());
             }
-            SmallVectorZoneAllocator::<*mut Tree, 8>::emplace_back_2(
-                (*this).terms as *mut SmallVectorZoneAllocator<*mut Tree, 8>,
-                &raw mut text,
-            );
+            self.terms.emplace_back_2::<Text>(text.p());
         }
-        SmallVectorZoneAllocator::clear(&raw mut (*this).text.base);
+        self.text.clear();
     }
 
-    pub unsafe fn add_character(this: *mut Self, c: u16) {
-        if Self::needs_desugaring_for_ignore_case(this, c as u32) {
-            Self::add_class_ranges_for_desugaring(this, c as u32);
+    pub unsafe fn add_character(&self, c: u16) {
+        if self.needs_desugaring_for_ignore_case(c as u32) {
+            self.add_class_ranges_for_desugaring(c as u32);
             return;
         }
-        if (*this).characters.is_null() {
-            (*this).characters = Zone::make(Self::zone(this), ZoneList::<u16>::new(4, Self::zone(this)));
+        if self.characters.is_null() {
+            self.m().characters = self.zone().make(ZoneList::<u16>::new(4, self.zone()));
         }
-        ZoneList::add_2((*this).characters, c, Self::zone(this));
+        (*self.characters).add_2(c, self.zone());
     }
 
-    pub unsafe fn add_unicode_character(this: *mut Self, c: u32) {
+    pub unsafe fn add_unicode_character(&self, c: u32) {
         if c > Utf16::MAX_NON_SURROGATE_CHAR_CODE {
             // DCHECK(is_unicode_mode());
-            if Self::needs_desugaring_for_ignore_case(this, c) {
-                Self::add_class_ranges_for_desugaring(this, c);
+            if self.needs_desugaring_for_ignore_case(c) {
+                self.add_class_ranges_for_desugaring(c);
             } else {
-                let mut surrogate_pair = ZoneList::<u16>::new(2, Self::zone(this));
-                ZoneList::add_2(&raw mut surrogate_pair, Utf16::lead_surrogate(c), Self::zone(this));
-                ZoneList::add_2(&raw mut surrogate_pair, Utf16::trail_surrogate(c), Self::zone(this));
-                let atom =
-                    Zone::make(Self::zone(this), Atom::new(ZoneList::to_const_vector(&raw const surrogate_pair)));
-                Self::add_atom(this, atom as *mut Tree);
+                let surrogate_pair = ZoneList::<u16>::new(2, self.zone());
+                surrogate_pair.add_2(Utf16::lead_surrogate(c), self.zone());
+                surrogate_pair.add_2(Utf16::trail_surrogate(c), self.zone());
+                let atom = self.zone().make(Atom::new(surrogate_pair.to_const_vector()));
+                self.add_atom(atom.cast());
             }
-        } else if Self::is_unicode_mode(this)
-            && (Utf16::is_lead_surrogate(c as i32) || Utf16::is_trail_surrogate(c as i32))
+        } else if self.is_unicode_mode() && (Utf16::is_lead_surrogate(c as i32) || Utf16::is_trail_surrogate(c as i32))
         {
-            Self::add_class_ranges_for_desugaring(this, c);
+            self.add_class_ranges_for_desugaring(c);
         } else {
-            Self::add_character(this, c as u16);
+            self.add_character(c as u16);
         }
     }
 
-    pub unsafe fn add_class_ranges(this: *mut Self, cr: *mut ClassRanges) {
-        if Self::needs_desugaring_for_unicode(this, cr) {
+    pub unsafe fn add_class_ranges(&self, cr: Ptr<ClassRanges>) {
+        if self.needs_desugaring_for_unicode(cr) {
             // With /u or /v, character class needs to be desugared, so it
             // must be a standalone term instead of being part of a Text.
-            Self::add_term(this, cr as *mut Tree);
+            self.add_term(cr.cast());
         } else {
-            Self::add_atom(this, cr as *mut Tree);
+            self.add_atom(cr.cast());
         }
     }
 
-    pub unsafe fn add_class_ranges_for_desugaring(this: *mut Self, c: u32) {
-        Self::add_term(
-            this,
-            Zone::make_class_ranges(
-                Self::zone(this),
-                Self::zone(this),
-                CharacterRange::list(Self::zone(this), CharacterRange::singleton(c)),
-                Flags::<u32, u32, u32>::new(),
-            ) as *mut Tree,
+    pub unsafe fn add_class_ranges_for_desugaring(&self, c: u32) {
+        self.add_term(
+            self.zone()
+                .make_class_ranges(
+                    self.zone(),
+                    CharacterRange::list(self.zone(), CharacterRange::singleton(c)),
+                    Flags::<u32, u32, u32>::new(),
+                )
+                .cast(),
         );
     }
 
-    pub unsafe fn add_atom(this: *mut Self, mut atom: *mut Tree) {
+    pub unsafe fn add_atom(&self, mut atom: Ptr<Tree>) {
         // DCHECK(atom->is_text_element());
-        Self::flush_characters(this);
-        SmallVectorZoneAllocator::emplace_back(&raw mut (*this).text.base, &raw mut atom);
+        self.flush_characters();
+        self.text.emplace_back(atom.p());
     }
 
-    pub unsafe fn add_term(this: *mut Self, mut term: *mut Tree) {
+    pub unsafe fn add_term(&self, mut term: Ptr<Tree>) {
         // DCHECK(term->is_text_element());
-        Self::flush_text(this);
-        SmallVectorZoneAllocator::emplace_back(
-            (*this).terms as *mut SmallVectorZoneAllocator<*mut Tree, 8>,
-            &raw mut term,
-        );
+        self.flush_text();
+        self.terms.emplace_back(term.p());
     }
 
-    pub unsafe fn needs_desugaring_for_unicode(this: *mut Self, cc: *mut ClassRanges) -> bool {
-        if !Self::is_unicode_mode(this) {
+    pub unsafe fn needs_desugaring_for_unicode(&self, cc: Ptr<ClassRanges>) -> bool {
+        if !self.is_unicode_mode() {
             return false;
         }
         // TODO(yangguo): we could be smarter than this. Case-insensitivity does not
         // necessarily mean that we need to desugar. It's probably nicer to have a
         // separate pass to figure out unicode desugarings.
-        if Self::ignore_case(this) {
+        if self.ignore_case() {
             return true;
         }
-        let mut ranges = ClassRanges::ranges(cc, Self::zone(this));
+        let mut ranges = cc.ranges(self.zone());
         CharacterRange::canonicalize(ranges);
-        if ClassRanges::is_negated(cc) {
-            let negated_ranges = Zone::make(
-                Self::zone(this),
-                ZoneList::<CharacterRange>::new(ZoneList::length(ranges), Self::zone(this)),
-            );
-            CharacterRange::negate(ranges, negated_ranges, Self::zone(this));
+        if cc.is_negated() {
+            let negated_ranges = self.zone().make(ZoneList::<CharacterRange>::new(ranges.length(), self.zone()));
+            CharacterRange::negate(ranges, negated_ranges, self.zone());
             ranges = negated_ranges;
         }
-        let mut i = ZoneList::length(ranges).wrapping_sub(1);
+        let mut i = ranges.length().wrapping_sub(1);
         while i >= 0 {
-            let from = (*ZoneList::at(ranges, i)).from();
-            let to = (*ZoneList::at(ranges, i)).to();
+            let from = ranges.at(i).from();
+            let to = ranges.at(i).to();
             // Check for non-BMP characters.
             if to >= NON_BMP_START {
                 return true;
@@ -293,70 +268,58 @@ impl TextBuilderBuildAST {
     /// Desugar supplementary characters with case equivalents and BMP characters
     /// with supplementary equivalents. Other atoms are folded during code
     /// generation.
-    pub unsafe fn needs_desugaring_for_ignore_case(this: *mut Self, c: u32) -> bool {
-        if Self::is_unicode_mode(this) && Self::ignore_case(this) {
+    pub unsafe fn needs_desugaring_for_ignore_case(&self, c: u32) -> bool {
+        if self.is_unicode_mode() && self.ignore_case() {
             if c <= Utf16::MAX_NON_SURROGATE_CHAR_CODE {
                 return CaseFolding::has_supplementary_equivalents(c as u16);
             }
-            rt::object!(UnicodeSet, set = construct_with_start(c as i32, c as i32));
+            rt::local!(set, UnicodeSet);
+            construct_with_start(set.raw(), c as i32, c as i32);
+            let _set = rt::guard(set);
             CaseFolding::close_over(set, CaseFoldingMode::Unicode);
-            return size(set) > 1;
+            return size(set.raw()) > 1;
         }
         // In the case where ICU is not included, we act as if the unicode flag is
         // not set, and do not desugar.
         false
     }
 
-    pub unsafe fn pop_last_atom(this: *mut Self) -> *mut Tree {
-        let mut atom = ptr::null_mut::<Tree>();
-        if !(*this).characters.is_null() {
-            let mut char_vector = ZoneList::to_const_vector((*this).characters);
+    pub unsafe fn pop_last_atom(&self) -> Ptr<Tree> {
+        let mut atom = Ptr::<Tree>::null();
+        if !self.characters.is_null() {
+            let mut char_vector = self.characters.to_const_vector();
             let num_chars = char_vector.length();
             if num_chars > 1 {
                 let prefix = char_vector.sub_vector(0, (num_chars - 1) as usize);
-                SmallVectorZoneAllocator::<*mut Tree, 8>::emplace_back_2(
-                    &raw mut (*this).text.base,
-                    &mut Zone::make(Self::zone(this), Atom::new(prefix)),
-                );
+                self.text.emplace_back_2::<Atom>(Ptr::to(&mut self.zone().make(Atom::new(prefix))));
                 char_vector = char_vector.sub_vector((num_chars - 1) as usize, num_chars as usize);
             }
-            (*this).characters = ptr::null_mut();
-            atom = Zone::make(Self::zone(this), Atom::new(char_vector)) as *mut Tree;
+            self.m().characters = Ptr::null();
+            atom = self.zone().make(Atom::new(char_vector)).cast();
             return atom;
-        } else if !SmallVectorZoneAllocator::empty(&raw const (*this).text.base) {
-            atom = *SmallVectorZoneAllocator::back_mut(&raw mut (*this).text.base);
-            SmallVectorZoneAllocator::pop_back(&raw mut (*this).text.base, 1);
+        } else if !self.text.empty() {
+            atom = *self.text.back_mut();
+            self.text.pop_back(1);
             return atom;
         }
-        ptr::null_mut()
+        Ptr::null()
     }
 
-    pub unsafe fn to_regexp(this: *mut Self) -> *mut Tree {
-        Self::flush_text(this);
-        let number_of_terms =
-            SmallVectorZoneAllocator::size((*this).terms as *const SmallVectorZoneAllocator<*mut Tree, 8>);
+    pub unsafe fn to_regexp(&self) -> Ptr<Tree> {
+        self.flush_text();
+        let number_of_terms = self.terms.size();
         if number_of_terms == 0 {
-            return Zone::make(Self::zone(this), Empty::new()) as *mut Tree;
+            return self.zone().make(Empty::new()).cast();
         }
         if number_of_terms == 1 {
-            return *SmallVectorZoneAllocator::back_mut((*this).terms as *mut SmallVectorZoneAllocator<*mut Tree, 8>);
+            return *self.terms.back_mut();
         }
-        Zone::make_alternative(
-            Self::zone(this),
-            Zone::make(
-                Self::zone(this),
-                ZoneList::with_other_vector(
-                    vector_of_with_size::<_, Vector<*mut Tree>>(
-                        SmallVectorZoneAllocator::begin_mut(
-                            (*this).terms as *mut SmallVectorZoneAllocator<*mut Tree, 8>,
-                        ),
-                        SmallVectorZoneAllocator::size((*this).terms as *const SmallVectorZoneAllocator<*mut Tree, 8>),
-                    )
-                    .to_vector(),
-                    Self::zone(this),
-                ),
-            ),
-        ) as *mut Tree
+        self.zone()
+            .make_alternative(self.zone().make(ZoneList::with_other_vector(
+                vector_of_with_size(self.terms.begin_mut(), self.terms.size()).to_vector(),
+                self.zone(),
+            )))
+            .cast()
     }
 }
 
@@ -370,15 +333,15 @@ pub struct TextBuilderVerifySyntax {
 impl TextBuilderVerifySyntax {
     #[inline]
     pub unsafe fn new(
-        zone: *mut Zone,
-        terms_storage: *mut SmallZoneVector<*mut Tree, 8>,
+        zone: Ptr<Zone>,
+        terms_storage: Ptr<SmallZoneVector<Ptr<Tree>, 8>>,
         flags: Flags<i32, i32, i32>,
     ) -> Self {
         Self { _empty: 0 }
     }
 
     #[inline]
-    pub unsafe fn to_regexp(this: *mut Self) -> *mut Tree { ptr::null_mut() }
+    pub unsafe fn to_regexp(&self) -> Ptr<Tree> { Ptr::null() }
 }
 
 /// Result type for character class set operation.
@@ -392,7 +355,7 @@ impl TextBuilderVerifySyntax {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassSetResultBuildAST {
-    pub tree: *mut Tree,
+    pub tree: Ptr<Tree>,
     pub may_contain_strings: bool,
     pub success: bool,
 }
@@ -401,13 +364,13 @@ impl ClassSetResultBuildAST {
     /// Allow implicit construction to support report_error, CHECK_FAILED, etc.
     /// NOLINTNEXTLINE(runtime/explicit)
     #[inline]
-    pub unsafe fn new(t: *mut Tree, mcs: bool) -> Self { Self { tree: t, may_contain_strings: mcs, success: true } }
+    pub unsafe fn new(t: Ptr<Tree>, mcs: bool) -> Self { Self { tree: t, may_contain_strings: mcs, success: true } }
 
     #[inline]
-    pub unsafe fn failure() -> Self { Self::with_succ(ptr::null_mut(), false, false) }
+    pub unsafe fn failure() -> Self { Self::with_succ(Ptr::null(), false, false) }
 
     #[inline]
-    pub unsafe fn with_succ(t: *mut Tree, mcs: bool, succ: bool) -> Self {
+    pub unsafe fn with_succ(t: Ptr<Tree>, mcs: bool, succ: bool) -> Self {
         Self { tree: t, may_contain_strings: mcs, success: succ }
     }
 }
@@ -420,7 +383,7 @@ pub struct ClassSetResultVerifySyntax {
     pub success: bool,
 }
 
-pub static CLASS_SET_RESULT_TREE: rt::Const<*mut Tree> = rt::Const::new(ptr::null_mut());
+pub static CLASS_SET_RESULT_TREE: rt::Const<Ptr<Tree>> = rt::Const::new(Ptr::null());
 
 impl ClassSetResultVerifySyntax {
     #[inline]
@@ -429,7 +392,7 @@ impl ClassSetResultVerifySyntax {
     /// Allow implicit construction to support report_error, CHECK_FAILED, etc.
     /// NOLINTNEXTLINE(runtime/explicit)
     #[inline]
-    pub unsafe fn with_value(t: *mut Tree, mcs: bool) -> Self { Self { may_contain_strings: mcs, success: true } }
+    pub unsafe fn with_value(t: Ptr<Tree>, mcs: bool) -> Self { Self { may_contain_strings: mcs, success: true } }
 
     #[inline]
     pub unsafe fn failure() -> Self { Self::with_succ(false, false) }
@@ -442,197 +405,184 @@ impl ClassSetResultVerifySyntax {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuilderBuildAST {
-    pub zone: *mut Zone,
+    pub zone: Ptr<Zone>,
     pub pending_empty: bool,
     pub flags: Flags<i32, i32, i32>,
-    pub terms: SmallZoneVector<*mut Tree, 8>,
-    pub alternatives: SmallZoneVector<*mut Tree, 8>,
+    pub terms: SmallZoneVector<Ptr<Tree>, 8>,
+    pub alternatives: SmallZoneVector<Ptr<Tree>, 8>,
     pub text_builder: TextBuilderBuildAST,
 }
 
 impl BuilderBuildAST {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, zone: *mut Zone, flags: Flags<i32, i32, i32>) {
-        (*this).zone = zone;
-        (*this).pending_empty = false;
-        (*this).flags = flags;
-        SmallZoneVector::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).terms, zone);
-        SmallZoneVector::construct::<{ INLINE_SIZE_8 }>(&raw mut (*this).alternatives, zone);
-        TextBuilderBuildAST::construct(&raw mut (*this).text_builder, zone, &raw mut (*this).terms, flags);
+    pub unsafe fn construct(&self, zone: Ptr<Zone>, flags: Flags<i32, i32, i32>) {
+        self.m().zone = zone;
+        self.m().pending_empty = false;
+        self.m().flags = flags;
+        self.terms.construct::<{ INLINE_SIZE_8 }>(zone);
+        self.alternatives.construct::<{ INLINE_SIZE_8 }>(zone);
+        self.text_builder.construct(zone, self.terms.p(), flags);
     }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags<i32, i32, i32> { (*this).flags }
+    pub unsafe fn flags(&self) -> Flags<i32, i32, i32> { self.flags }
 
     #[inline]
-    pub unsafe fn multiline(this: *const Self) -> bool { is_multiline((*this).flags) }
+    pub unsafe fn multiline(&self) -> bool { is_multiline(self.flags) }
 
     #[inline]
-    pub unsafe fn dotall(this: *const Self) -> bool { is_dot_all((*this).flags) }
+    pub unsafe fn dotall(&self) -> bool { is_dot_all(self.flags) }
 
     #[inline]
-    pub unsafe fn is_unicode_mode(this: *const Self) -> bool {
+    pub unsafe fn is_unicode_mode(&self) -> bool {
         // Either /v or /u enable UnicodeMode
         // https://tc39.es/ecma262/#sec-parsepattern
-        is_unicode((*this).flags) || is_unicode_sets((*this).flags)
+        is_unicode(self.flags) || is_unicode_sets(self.flags)
     }
 
     #[inline]
-    pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone }
+    pub unsafe fn zone(&self) -> Ptr<Zone> { self.zone }
 
     #[inline]
-    pub unsafe fn text_builder(this: *mut Self) -> *mut TextBuilderBuildAST { &raw mut (*this).text_builder }
+    pub unsafe fn text_builder(&self) -> Ptr<TextBuilderBuildAST> { self.text_builder.p() }
 
-    pub unsafe fn flush_text(this: *mut Self) { TextBuilderBuildAST::flush_text(Self::text_builder(this)); }
+    pub unsafe fn flush_text(&self) { self.text_builder().flush_text(); }
 
-    pub unsafe fn add_character(this: *mut Self, c: u16) {
-        (*this).pending_empty = false;
-        TextBuilderBuildAST::add_character(Self::text_builder(this), c);
+    pub unsafe fn add_character(&self, c: u16) {
+        self.m().pending_empty = false;
+        self.text_builder().add_character(c);
     }
 
-    pub unsafe fn add_unicode_character(this: *mut Self, c: u32) {
-        (*this).pending_empty = false;
-        TextBuilderBuildAST::add_unicode_character(Self::text_builder(this), c);
+    pub unsafe fn add_unicode_character(&self, c: u32) {
+        self.m().pending_empty = false;
+        self.text_builder().add_unicode_character(c);
     }
 
     /// "Adds" an empty expression. Does nothing except consume a
     /// following quantifier
-    pub unsafe fn add_empty(this: *mut Self) { (*this).pending_empty = true; }
+    pub unsafe fn add_empty(&self) { self.m().pending_empty = true; }
 
-    pub unsafe fn add_class_ranges(this: *mut Self, cc: *mut ClassRanges) {
-        (*this).pending_empty = false;
-        TextBuilderBuildAST::add_class_ranges(Self::text_builder(this), cc);
+    pub unsafe fn add_class_ranges(&self, cc: Ptr<ClassRanges>) {
+        self.m().pending_empty = false;
+        self.text_builder().add_class_ranges(cc);
     }
 
-    pub unsafe fn add_atom(this: *mut Self, mut term: *mut Tree) {
-        if !term.is_null() && Tree::dyn_is_empty(term) {
-            Self::add_empty(this);
+    pub unsafe fn add_atom(&self, mut term: Ptr<Tree>) {
+        if !term.is_null() && term.dyn_is_empty() {
+            self.add_empty();
             return;
         }
-        (*this).pending_empty = false;
-        if Tree::dyn_is_text_element(term) {
-            TextBuilderBuildAST::add_atom(Self::text_builder(this), term);
+        self.m().pending_empty = false;
+        if term.dyn_is_text_element() {
+            self.text_builder().add_atom(term);
         } else {
-            Self::flush_text(this);
-            SmallVectorZoneAllocator::emplace_back(&raw mut (*this).terms.base, &raw mut term);
+            self.flush_text();
+            self.terms.emplace_back(term.p());
         }
     }
 
-    pub unsafe fn add_term(this: *mut Self, mut term: *mut Tree) {
-        (*this).pending_empty = false;
-        // DCHECK(!term->IsEmpty());
-        if Tree::dyn_is_text_element(term) {
-            TextBuilderBuildAST::add_term(Self::text_builder(this), term);
+    pub unsafe fn add_term(&self, mut term: Ptr<Tree>) {
+        self.m().pending_empty = false;
+        // DCHECK(!term->is_empty());
+        if term.dyn_is_text_element() {
+            self.text_builder().add_term(term);
         } else {
-            Self::flush_text(this);
-            SmallVectorZoneAllocator::emplace_back(&raw mut (*this).terms.base, &raw mut term);
+            self.flush_text();
+            self.terms.emplace_back(term.p());
         }
     }
 
-    pub unsafe fn add_assertion(this: *mut Self, mut assert_: *mut Tree) {
-        (*this).pending_empty = false;
-        Self::flush_text(this);
-        SmallVectorZoneAllocator::emplace_back(&raw mut (*this).terms.base, &raw mut assert_);
+    pub unsafe fn add_assertion(&self, mut assert_: Ptr<Tree>) {
+        self.m().pending_empty = false;
+        self.flush_text();
+        self.terms.emplace_back(assert_.p());
     }
 
     /// '|'
-    pub unsafe fn new_alternative(this: *mut Self) { Self::flush_terms(this); }
+    pub unsafe fn new_alternative(&self) { self.flush_terms(); }
 
-    pub unsafe fn flush_terms(this: *mut Self) {
-        Self::flush_text(this);
-        let num_terms = SmallVectorZoneAllocator::size(&raw const (*this).terms.base);
-        let mut alternative: *mut Tree = if num_terms == 0 {
-            Zone::make(Self::zone(this), Empty::new()) as *mut Tree
+    pub unsafe fn flush_terms(&self) {
+        self.flush_text();
+        let num_terms = self.terms.size();
+        let mut alternative: Ptr<Tree> = if num_terms == 0 {
+            self.zone().make(Empty::new()).cast()
         } else if num_terms == 1 {
-            *SmallVectorZoneAllocator::back_mut(&raw mut (*this).terms.base)
+            *self.terms.back_mut()
         } else {
-            Zone::make_alternative(
-                Self::zone(this),
-                Zone::make(
-                    Self::zone(this),
-                    ZoneList::with_other_vector(
-                        vector_of_with_size::<_, Vector<*mut Tree>>(
-                            SmallVectorZoneAllocator::begin_mut(&raw mut (*this).terms.base),
-                            SmallVectorZoneAllocator::size(&raw const (*this).terms.base),
-                        )
-                        .to_vector(),
-                        Self::zone(this),
-                    ),
-                ),
-            ) as *mut Tree
+            self.zone()
+                .make_alternative(self.zone().make(ZoneList::with_other_vector(
+                    vector_of_with_size(self.terms.begin_mut(), self.terms.size()).to_vector(),
+                    self.zone(),
+                )))
+                .cast()
         };
-        SmallVectorZoneAllocator::emplace_back(&raw mut (*this).alternatives.base, &raw mut alternative);
-        SmallVectorZoneAllocator::clear(&raw mut (*this).terms.base);
+        self.alternatives.emplace_back(alternative.p());
+        self.terms.clear();
     }
 
-    pub unsafe fn to_regexp(this: *mut Self) -> *mut Tree {
-        Self::flush_terms(this);
-        let num_alternatives = SmallVectorZoneAllocator::size(&raw const (*this).alternatives.base);
+    pub unsafe fn to_regexp(&self) -> Ptr<Tree> {
+        self.flush_terms();
+        let num_alternatives = self.alternatives.size();
         if num_alternatives == 0 {
-            return Zone::make(Self::zone(this), Empty::new()) as *mut Tree;
+            return self.zone().make(Empty::new()).cast();
         }
         if num_alternatives == 1 {
-            return *SmallVectorZoneAllocator::back_mut(&raw mut (*this).alternatives.base);
+            return *self.alternatives.back_mut();
         }
-        Zone::make_disjunction(
-            Self::zone(this),
-            Zone::make(
-                Self::zone(this),
-                ZoneList::with_other_vector(
-                    vector_of_with_size::<_, Vector<*mut Tree>>(
-                        SmallVectorZoneAllocator::begin_mut(&raw mut (*this).alternatives.base),
-                        SmallVectorZoneAllocator::size(&raw const (*this).alternatives.base),
-                    )
-                    .to_vector(),
-                    Self::zone(this),
-                ),
-            ),
-        ) as *mut Tree
+        self.zone()
+            .make_disjunction(self.zone().make(ZoneList::with_other_vector(
+                vector_of_with_size(self.alternatives.begin_mut(), self.alternatives.size()).to_vector(),
+                self.zone(),
+            )))
+            .cast()
     }
 
     pub unsafe fn add_quantifier_to_atom(
-        this: *mut Self,
+        &self,
         min: i32,
         max: i32,
         index: i32,
         quantifier_type: QuantifierType,
     ) -> bool {
-        if (*this).pending_empty {
-            (*this).pending_empty = false;
+        if self.pending_empty {
+            self.m().pending_empty = false;
             return true;
         }
-        let mut atom = TextBuilderBuildAST::pop_last_atom(Self::text_builder(this));
+        let mut atom = self.text_builder().pop_last_atom();
         if !atom.is_null() {
-            Self::flush_text(this);
-        } else if !SmallVectorZoneAllocator::empty(&raw const (*this).terms.base) {
-            atom = *SmallVectorZoneAllocator::back_mut(&raw mut (*this).terms.base);
-            SmallVectorZoneAllocator::pop_back(&raw mut (*this).terms.base, 1);
-            if Tree::dyn_is_lookaround(atom) {
+            self.flush_text();
+        } else if !self.terms.empty() {
+            atom = *self.terms.back_mut();
+            self.terms.pop_back(1);
+            if atom.dyn_is_lookaround() {
                 // With /u or /v, lookarounds are not quantifiable.
-                if Self::is_unicode_mode(this) {
+                if self.is_unicode_mode() {
                     return false;
                 }
                 // Lookbehinds are not quantifiable.
-                if matches!(Lookaround::type_(Tree::dyn_as_lookaround(atom)), LookaroundType::LOOKBEHIND) {
+                if matches!(atom.dyn_as_lookaround().type_(), LookaroundType::LOOKBEHIND) {
                     return false;
                 }
             }
-            if Tree::max_match(atom) == 0 {
+            if atom.max_match() == 0 {
                 // Guaranteed to only match an empty string.
                 if min == 0 {
                     return true;
                 }
-                SmallVectorZoneAllocator::emplace_back(&raw mut (*this).terms.base, &raw mut atom);
+                self.terms.emplace_back(atom.p());
                 return true;
             }
         } else {
             // Only call immediately after adding an atom or character!
             unreachable!();
         }
-        SmallVectorZoneAllocator::<*mut Tree, 8>::emplace_back_2(
-            &raw mut (*this).terms.base,
-            &mut Zone::make(Self::zone(this), Quantifier::new(min, max, quantifier_type, index, atom)),
-        );
+        self.terms.emplace_back_2::<Quantifier>(Ptr::to(&mut self.zone().make(Quantifier::new(
+            min,
+            max,
+            quantifier_type,
+            index,
+            atom,
+        ))));
         true
     }
 }
@@ -654,75 +604,69 @@ pub struct BuilderVerifySyntax {
 
 impl BuilderVerifySyntax {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone, flags: Flags<i32, i32, i32>) -> Self {
+    pub unsafe fn new(zone: Ptr<Zone>, flags: Flags<i32, i32, i32>) -> Self {
         Self { last_term_is_lookaround: false, last_lookaround_type: LookaroundType::LOOKAHEAD, flags }
     }
 
     #[inline]
-    pub unsafe fn add_character(this: *mut Self, character: u16) { (*this).last_term_is_lookaround = false; }
+    pub unsafe fn add_character(&self, character: u16) { self.m().last_term_is_lookaround = false; }
 
     #[inline]
-    pub unsafe fn add_unicode_character(this: *mut Self, character: u32) { (*this).last_term_is_lookaround = false; }
+    pub unsafe fn add_unicode_character(&self, character: u32) { self.m().last_term_is_lookaround = false; }
 
     #[inline]
-    pub unsafe fn add_empty(this: *mut Self) { (*this).last_term_is_lookaround = false; }
+    pub unsafe fn add_empty(&self) { self.m().last_term_is_lookaround = false; }
 
     #[inline]
-    pub unsafe fn add_class_ranges(this: *mut Self, cc: *mut ClassRanges) { (*this).last_term_is_lookaround = false; }
+    pub unsafe fn add_class_ranges(&self, cc: Ptr<ClassRanges>) { self.m().last_term_is_lookaround = false; }
 
     #[inline]
-    pub unsafe fn add_atom(this: *mut Self, term: *mut Tree) {
-        if !term.is_null() && Tree::dyn_is_empty(term) {
-            Self::add_empty(this);
+    pub unsafe fn add_atom(&self, term: Ptr<Tree>) {
+        if !term.is_null() && term.dyn_is_empty() {
+            self.add_empty();
             return;
         }
-        // Use add_lookaround in verify_syntax mode instead of AddAtom for
+        // Use add_lookaround in verify_syntax mode instead of add_atom for
         // lookarounds.
-        rt::dcheck!(!!term.is_null() || !Tree::dyn_is_lookaround(term));
-        (*this).last_term_is_lookaround = false;
+        rt::dcheck!(!!term.is_null() || !term.dyn_is_lookaround());
+        self.m().last_term_is_lookaround = false;
     }
 
     #[inline]
-    pub unsafe fn add_lookaround(this: *mut Self, type_: LookaroundType) {
-        (*this).last_term_is_lookaround = true;
-        (*this).last_lookaround_type = type_;
+    pub unsafe fn add_lookaround(&self, type_: LookaroundType) {
+        self.m().last_term_is_lookaround = true;
+        self.m().last_lookaround_type = type_;
     }
 
     #[inline]
-    pub unsafe fn add_term(this: *mut Self, term: *mut Tree) { (*this).last_term_is_lookaround = false; }
+    pub unsafe fn add_term(&self, term: Ptr<Tree>) { self.m().last_term_is_lookaround = false; }
 
     #[inline]
-    pub unsafe fn add_assertion(this: *mut Self, assert_: *mut Tree) { (*this).last_term_is_lookaround = false; }
+    pub unsafe fn add_assertion(&self, assert_: Ptr<Tree>) { self.m().last_term_is_lookaround = false; }
 
     #[inline]
-    pub unsafe fn new_alternative(this: *mut Self) { (*this).last_term_is_lookaround = false; }
+    pub unsafe fn new_alternative(&self) { self.m().last_term_is_lookaround = false; }
 
     /// Used during syntax verification (ParseMode::VerifySyntax) to enforce
     /// spec-compliant quantifier restrictions on lookaround assertions without AST
     /// node allocations. Lookbehinds are never quantifiable, and lookaheads are
     /// non-quantifiable in unicode mode (/u or /v).
     #[inline]
-    pub unsafe fn add_quantifier_to_atom(
-        this: *mut Self,
-        min: i32,
-        max: i32,
-        index: i32,
-        type_: QuantifierType,
-    ) -> bool {
-        if (*this).last_term_is_lookaround {
-            if (*this).is_unicode_mode() {
+    pub unsafe fn add_quantifier_to_atom(&self, min: i32, max: i32, index: i32, type_: QuantifierType) -> bool {
+        if self.last_term_is_lookaround {
+            if self.is_unicode_mode() {
                 return false;
             }
-            if matches!((*this).last_lookaround_type, LookaroundType::LOOKBEHIND) {
+            if matches!(self.last_lookaround_type, LookaroundType::LOOKBEHIND) {
                 return false;
             }
         }
-        (*this).last_term_is_lookaround = false;
+        self.m().last_term_is_lookaround = false;
         true
     }
 
     #[inline]
-    pub unsafe fn to_regexp(this: *mut Self) -> *mut Tree { ptr::null_mut() }
+    pub unsafe fn to_regexp(&self) -> Ptr<Tree> { Ptr::null() }
 
     #[inline]
     pub unsafe fn flags(self) -> Flags<i32, i32, i32> { self.flags }
@@ -733,9 +677,6 @@ impl BuilderVerifySyntax {
     #[inline]
     pub unsafe fn is_unicode_mode(self) -> bool { is_unicode(self.flags) || is_unicode_sets(self.flags) }
 }
-
-rt::forward!(BuilderVerifySyntax as AddEmpty: add_empty(this: *mut Self) = Self::add_empty);
-rt::forward!(BuilderVerifySyntax as AddAtom: add_atom(this: *mut Self, term: *mut Tree) = Self::add_atom);
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -752,7 +693,7 @@ pub enum SubexpressionType {
 #[derive(Clone, Copy)]
 pub struct ParserState<const MODE: i32, T = BuilderBuildAST> {
     /// Linked list implementation of stack of states.
-    pub previous_state: *mut ParserState<MODE, T>,
+    pub previous_state: Ptr<ParserState<MODE, T>>,
     /// Builder for the stored disjunction.
     pub builder: T,
     /// Stored disjunction type (capture, look-ahead or grouping), if any.
@@ -762,7 +703,7 @@ pub struct ParserState<const MODE: i32, T = BuilderBuildAST> {
     /// Stored disjunction's capture index (if any).
     pub disjunction_capture_index: i32,
     /// Stored capture name (if any).
-    pub capture_name: *const ZoneVector<u16>,
+    pub capture_name: Ptr<ZoneVector<u16>>,
     /// List of Intervals of (named) capture indices [from, to] that are not
     /// participating in the current state (i.e. they cannot match).
     /// Capture indices are not participating if they were created in a different
@@ -774,30 +715,26 @@ impl ParserState<{ ParseMode::BuildAST as i32 }> {
     /// Push a state on the stack.
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        previous_state: *mut Self,
+        &self,
+        previous_state: Ptr<Self>,
         group_type: SubexpressionType,
         lookaround_type: LookaroundType,
         disjunction_capture_index: i32,
-        capture_name: *const ZoneVector<u16>,
+        capture_name: Ptr<ZoneVector<u16>>,
         flags: Flags<i32, i32, i32>,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
     ) {
-        (*this).previous_state = previous_state;
-        BuilderBuildAST::construct(&raw mut (*this).builder, zone, flags);
-        (*this).group_type = group_type;
-        (*this).lookaround_type = lookaround_type;
-        (*this).disjunction_capture_index = disjunction_capture_index;
-        (*this).capture_name = capture_name;
-        SmallZoneVector::construct::<{ INLINE_SIZE_1 }>(
-            &raw mut (*this).non_participating_capture_group_intervals,
-            zone,
-        );
+        self.m().previous_state = previous_state;
+        self.builder.construct(zone, flags);
+        self.m().group_type = group_type;
+        self.m().lookaround_type = lookaround_type;
+        self.m().disjunction_capture_index = disjunction_capture_index;
+        self.m().capture_name = capture_name;
+        self.non_participating_capture_group_intervals.construct::<{ INLINE_SIZE_1 }>(zone);
         if !previous_state.is_null() {
-            SmallVectorZoneAllocator::<Interval, 1>::insert(
-                &raw mut (*this).non_participating_capture_group_intervals.base,
-                SmallVectorZoneAllocator::begin_mut(&raw mut (*this).non_participating_capture_group_intervals.base),
-                &raw const (*previous_state).non_participating_capture_group_intervals,
+            self.non_participating_capture_group_intervals.insert(
+                self.non_participating_capture_group_intervals.begin_mut(),
+                previous_state.non_participating_capture_group_intervals.p(),
             );
         }
     }
@@ -806,30 +743,26 @@ impl ParserState<{ ParseMode::BuildAST as i32 }> {
 impl ParserState<{ ParseMode::VerifySyntax as i32 }, BuilderVerifySyntax> {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        previous_state: *mut Self,
+        &self,
+        previous_state: Ptr<Self>,
         group_type: SubexpressionType,
         lookaround_type: LookaroundType,
         disjunction_capture_index: i32,
-        capture_name: *const ZoneVector<u16>,
+        capture_name: Ptr<ZoneVector<u16>>,
         flags: Flags<i32, i32, i32>,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
     ) {
-        (*this).previous_state = previous_state;
-        (*this).builder = BuilderVerifySyntax::new(zone, flags);
-        (*this).group_type = group_type;
-        (*this).lookaround_type = lookaround_type;
-        (*this).disjunction_capture_index = disjunction_capture_index;
-        (*this).capture_name = capture_name;
-        SmallZoneVector::construct::<{ INLINE_SIZE_1 }>(
-            &raw mut (*this).non_participating_capture_group_intervals,
-            zone,
-        );
+        self.m().previous_state = previous_state;
+        self.m().builder = BuilderVerifySyntax::new(zone, flags);
+        self.m().group_type = group_type;
+        self.m().lookaround_type = lookaround_type;
+        self.m().disjunction_capture_index = disjunction_capture_index;
+        self.m().capture_name = capture_name;
+        self.non_participating_capture_group_intervals.construct::<{ INLINE_SIZE_1 }>(zone);
         if !previous_state.is_null() {
-            SmallVectorZoneAllocator::<Interval, 1>::insert(
-                &raw mut (*this).non_participating_capture_group_intervals.base,
-                SmallVectorZoneAllocator::begin_mut(&raw mut (*this).non_participating_capture_group_intervals.base),
-                &raw const (*previous_state).non_participating_capture_group_intervals,
+            self.non_participating_capture_group_intervals.insert(
+                self.non_participating_capture_group_intervals.begin_mut(),
+                previous_state.non_participating_capture_group_intervals.p(),
             );
         }
     }
@@ -838,134 +771,124 @@ impl ParserState<{ ParseMode::VerifySyntax as i32 }, BuilderVerifySyntax> {
 impl<const MODE: i32, T: Copy> ParserState<MODE, T> {
     /// Parser state of containing expression, if any.
     #[inline]
-    pub unsafe fn previous_state(this: *const Self) -> *mut Self { (*this).previous_state }
+    pub unsafe fn previous_state(&self) -> Ptr<Self> { self.previous_state }
 
     #[inline]
-    pub unsafe fn is_subexpression(this: *mut Self) -> bool { !(*this).previous_state.is_null() }
+    pub unsafe fn is_subexpression(&self) -> bool { !self.previous_state.is_null() }
 
     /// Builder building this regexp's AST.
     #[inline]
-    pub unsafe fn builder(this: *mut Self) -> *mut T { &raw mut (*this).builder }
+    pub unsafe fn builder(&self) -> Ptr<T> { self.builder.p() }
 
     /// Type of regexp being parsed (parenthesized group or entire regexp).
     #[inline]
-    pub unsafe fn group_type(this: *const Self) -> SubexpressionType { (*this).group_type }
+    pub unsafe fn group_type(&self) -> SubexpressionType { self.group_type }
 
     /// Lookahead or Lookbehind.
     #[inline]
-    pub unsafe fn lookaround_type(this: *const Self) -> LookaroundType { (*this).lookaround_type }
+    pub unsafe fn lookaround_type(&self) -> LookaroundType { self.lookaround_type }
 
     /// Index in captures array of first capture in this sub-expression, if any.
     /// Also the capture index of this sub-expression itself, if group_type
     /// is CAPTURE.
     #[inline]
-    pub unsafe fn capture_index(this: *const Self) -> i32 { (*this).disjunction_capture_index }
+    pub unsafe fn capture_index(&self) -> i32 { self.disjunction_capture_index }
 
     /// The name of the current sub-expression, if group_type is CAPTURE. Only
     /// used for named captures.
     #[inline]
-    pub unsafe fn capture_name(this: *const Self) -> *const ZoneVector<u16> { (*this).capture_name }
+    pub unsafe fn capture_name(&self) -> Ptr<ZoneVector<u16>> { self.capture_name }
 
     #[inline]
-    pub unsafe fn non_participating_capture_group_intervals(this: *const Self) -> *const SmallZoneVector<Interval, 1> {
-        &raw const (*this).non_participating_capture_group_intervals
+    pub unsafe fn non_participating_capture_group_intervals(&self) -> Ptr<SmallZoneVector<Interval, 1>> {
+        self.non_participating_capture_group_intervals.p()
     }
 
     #[inline]
-    pub unsafe fn is_named_capture(this: *const Self) -> bool { !(*this).capture_name.is_null() }
+    pub unsafe fn is_named_capture(&self) -> bool { !self.capture_name.is_null() }
 
     /// Check whether the parser is inside a capture group with the given index.
     #[inline]
-    pub unsafe fn is_inside_capture_group(this: *const Self, index: i32) -> bool {
-        let mut s = this;
+    pub unsafe fn is_inside_capture_group(&self, index: i32) -> bool {
+        let mut s = self.p();
         while !s.is_null() {
             'next: {
-                if !matches!(Self::group_type(s), SubexpressionType::CAPTURE) {
+                if !matches!(s.group_type(), SubexpressionType::CAPTURE) {
                     break 'next;
                 }
                 // Return true if we found the matching capture index.
-                if index == Self::capture_index(s) {
+                if index == s.capture_index() {
                     return true;
                 }
                 // Abort if index is larger than what has been parsed up till this state.
-                if index > Self::capture_index(s) {
+                if index > s.capture_index() {
                     return false;
                 }
             }
-            s = Self::previous_state(s);
+            s = s.previous_state();
         }
         false
     }
 
     /// Check whether the parser is inside a capture group with the given name.
     #[inline]
-    pub unsafe fn is_inside_capture_group_u16(this: *const Self, name: *const ZoneVector<u16>) -> bool {
+    pub unsafe fn is_inside_capture_group_u16(&self, name: Ptr<ZoneVector<u16>>) -> bool {
         // DCHECK_NOT_NULL(name);
-        let mut s = this;
+        let mut s = self.p();
         while !s.is_null() {
             'next: {
-                if Self::capture_name(s).is_null() {
+                if s.capture_name().is_null() {
                     break 'next;
                 }
-                if eq(Self::capture_name(s), name) {
+                if eq(s.capture_name(), name) {
                     return true;
                 }
             }
-            s = Self::previous_state(s);
+            s = s.previous_state();
         }
         false
     }
 
     #[inline]
-    pub unsafe fn new_alternative(this: *mut Self, captures_started: i32) {
+    pub unsafe fn new_alternative(&self, captures_started: i32) {
         // Nothing to do if there were no new captures started before the
         // alternative.
-        if Self::capture_index(this) == captures_started {
+        if self.capture_index() == captures_started {
             return;
         }
         // +1 to create a closed interval (capture_index() is exclusive).
-        let from = Self::capture_index(this).wrapping_add(1);
+        let from = self.capture_index().wrapping_add(1);
         let to = captures_started;
         // DCHECK_LE(from, to);
         // Extend the last interval if we increase its range by exactly 1.
-        if !SmallVectorZoneAllocator::empty(
-            Self::non_participating_capture_group_intervals(this) as *const SmallVectorZoneAllocator<Interval, 1>
-        ) && (*SmallVectorZoneAllocator::back(
-            Self::non_participating_capture_group_intervals(this) as *const SmallVectorZoneAllocator<Interval, 1>
-        ))
-        .to()
-        .wrapping_add(1)
-            == to
+        if !self.non_participating_capture_group_intervals().empty()
+            && self.non_participating_capture_group_intervals().back().to().wrapping_add(1) == to
         {
-            let interval =
-                SmallVectorZoneAllocator::back_mut(&raw mut (*this).non_participating_capture_group_intervals.base);
+            let interval = self.non_participating_capture_group_intervals.back_mut();
             // DCHECK(!interval.is_empty());
             // DCHECK_GE(from, interval.from());
-            *interval = Interval::union_(interval, Interval::with_from(from, to));
+            *interval.m() = interval.union_(Interval::with_from(from, to));
         } else {
-            SmallVectorZoneAllocator::push_back(
-                &raw mut (*this).non_participating_capture_group_intervals.base,
-                Interval::with_from(from, to),
-            );
+            self.non_participating_capture_group_intervals.push_back(Interval::with_from(from, to));
         }
     }
 }
 
-rt::forward!(ParserState<{ ParseMode::BuildAST as i32 }> as ConstructWithPreviousState: construct(this: *mut Self, previous_state: *mut Self, group_type: SubexpressionType, lookaround_type: LookaroundType, disjunction_capture_index: i32, capture_name: *const ZoneVector<u16>, flags: Flags<i32, i32, i32>, zone: *mut Zone) = Self::construct);
-rt::forward!(ParserState<{ ParseMode::VerifySyntax as i32 }, BuilderVerifySyntax> as ConstructWithPreviousState: construct(this: *mut Self, previous_state: *mut Self, group_type: SubexpressionType, lookaround_type: LookaroundType, disjunction_capture_index: i32, capture_name: *const ZoneVector<u16>, flags: Flags<i32, i32, i32>, zone: *mut Zone) = Self::construct);
+rt::forward!(ParserState<{ ParseMode::BuildAST as i32 }> as ConstructWithPreviousState: construct(&self, previous_state: Ptr<ParserState<{ ParseMode::BuildAST as i32 }>>, group_type: SubexpressionType, lookaround_type: LookaroundType, disjunction_capture_index: i32, capture_name: Ptr<ZoneVector<u16>>, flags: Flags<i32, i32, i32>, zone: Ptr<Zone>) = Self::construct);
+rt::forward!(ParserState<{ ParseMode::VerifySyntax as i32 }, BuilderVerifySyntax> as ConstructWithPreviousState: construct(&self, previous_state: Ptr<ParserState<{ ParseMode::VerifySyntax as i32 }, BuilderVerifySyntax>>, group_type: SubexpressionType, lookaround_type: LookaroundType, disjunction_capture_index: i32, capture_name: Ptr<ZoneVector<u16>>, flags: Flags<i32, i32, i32>, zone: Ptr<Zone>) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParserImpl<CharT, const MODE: i32> {
     pub no_gc: DisallowGarbageCollection,
-    pub zone: *mut Zone,
+    pub zone: Ptr<Zone>,
     pub error: Error,
     pub error_pos: i32,
-    pub captures: *mut ZoneList<*mut Capture>,
+    pub captures: Ptr<ZoneList<Ptr<Capture>>>,
     /// Maps capture names to a list of capture indices with this name.
-    pub named_captures: *mut ZoneMap<*mut Capture, *mut ZoneList<i32>, CaptureNameLess<CharT, MODE>>,
-    pub named_back_references: *mut ZoneList<*mut BackReference>,
-    pub input: *const CharT,
+    pub named_captures: Ptr<ZoneMap<Ptr<Capture>, Ptr<ZoneList<i32>>, CaptureNameLess<CharT, MODE>>>,
+    pub named_back_references: Ptr<ZoneList<Ptr<BackReference>>>,
+    pub input: Ptr<CharT>,
     pub input_length: i32,
     pub current: u32,
     pub flags: Flags<i32, i32, i32>,
@@ -999,71 +922,67 @@ impl<CharT: Copy, const MODE: i32> CaptureNameLess<CharT, MODE> {
     #[inline]
     // DCHECK_NOT_NULL(lhs);
     // DCHECK_NOT_NULL(rhs);
-    pub unsafe fn call(self, lhs: *const Capture, rhs: *const Capture) -> bool {
-        lt(Capture::name(lhs), Capture::name(rhs))
-    }
+    pub unsafe fn call(self, lhs: Ptr<Capture>, rhs: Ptr<Capture>) -> bool { lt(lhs.name(), rhs.name()) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForceUnicodeScope<CharT, const MODE: i32> {
-    pub parser: *mut ParserImpl<CharT, MODE>,
+    pub parser: Ptr<ParserImpl<CharT, MODE>>,
 }
 
 impl<CharT: Copy, const MODE: i32> ForceUnicodeScope<CharT, MODE> {
     #[inline]
-    pub unsafe fn new(parser: *mut ParserImpl<CharT, MODE>) -> Self {
+    pub unsafe fn new(parser: Ptr<ParserImpl<CharT, MODE>>) -> Self {
         let this = Self { parser };
         // DCHECK(!parser->force_unicode);
-        (*this.parser).force_unicode = true;
+        this.parser.m().force_unicode = true;
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy(&self) {
         // DCHECK(parser->force_unicode);
-        (*(*this).parser).force_unicode = false;
+        self.parser.m().force_unicode = false;
     }
 }
 
 impl<CharT: Copy, const MODE: i32> rt::Destroy for ForceUnicodeScope<CharT, MODE> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ForceUnicodeScope<CharT, MODE>) { ForceUnicodeScope::destroy(this) }
+    unsafe fn destroy(this: *mut ForceUnicodeScope<CharT, MODE>) { ForceUnicodeScope::<CharT, MODE>::destroy(&*this) }
 }
 
 impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
     #[inline]
-    pub unsafe fn add_unicode_case_equivalents(this: *const Self) -> bool {
-        Self::is_unicode_mode(this) && Self::ignore_case(this)
-    }
+    pub unsafe fn add_unicode_case_equivalents(&self) -> bool { self.is_unicode_mode() && self.ignore_case() }
 
     /// Reports whether the pattern might be used as a literal search string.
     /// Only use if the result of the parse is a single atom node.
     #[inline]
-    pub unsafe fn simple(this: *const Self) -> bool { (*this).simple }
+    pub unsafe fn simple(&self) -> bool { self.simple }
 
     #[inline]
-    pub unsafe fn contains_anchor(this: *const Self) -> bool { (*this).contains_anchor }
+    pub unsafe fn contains_anchor(&self) -> bool { self.contains_anchor }
 
     /// Pattern ::
     ///   Disjunction
-    pub unsafe fn parse_pattern(this: *mut Self) -> *mut Tree
+    pub unsafe fn parse_pattern(&self) -> Ptr<Tree>
     where
         Self: ReadNext + ReadNext_2,
     {
-        let result = Self::parse_disjunction(this);
-        if (*this).failed {
-            return ptr::null_mut();
+        let result = self.parse_disjunction();
+        if self.failed {
+            return Ptr::null();
         }
-        Self::patch_named_back_references(this);
-        if (*this).failed {
-            return ptr::null_mut();
+        self.patch_named_back_references();
+        if self.failed {
+            return Ptr::null();
         }
         // DCHECK(!has_more());
         // If the result of parsing is a literal string atom, and it has the
         // same length as the input, then the atom is identical to the input.
-        if Tree::dyn_is_atom(result) && Atom::length(Tree::dyn_as_atom(result)) == Self::input_length(this) {
-            (*this).simple = true;
+        if result.dyn_is_atom() && result.dyn_as_atom().length() == self.input_length() {
+            self.m().simple = true;
         }
         result
     }
@@ -1078,7 +997,7 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
     ///   Assertion
     ///   Atom
     ///   Atom Quantifier
-    pub unsafe fn parse_disjunction(this: *mut Self) -> *mut Tree
+    pub unsafe fn parse_disjunction(&self) -> Ptr<Tree>
     where
         Self: ReadNext + ReadNext_2,
     {
@@ -1086,133 +1005,133 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
         rt::local!(
             ParserState<{ ParseMode::BuildAST as i32 }>,
             initial_state = <ParserState<{ ParseMode::BuildAST as i32 }>>::construct(
-                ptr::null_mut(),
+                Ptr::null(),
                 SubexpressionType::INITIAL,
                 LookaroundType::LOOKAHEAD,
                 0,
-                ptr::null(),
-                Self::flags(this),
-                Self::zone(this)
+                Ptr::null(),
+                self.flags(),
+                self.zone()
             )
         );
         let mut state = initial_state;
         // Cache the builder in a local variable for quick access.
-        let mut builder = ParserState::builder(initial_state);
+        let mut builder = initial_state.builder();
         'outer: loop {
-            let on = Self::current(this);
+            let on = self.current();
             match on {
                 END_MARKER => {
-                    if Self::failed(this) {
+                    if self.failed() {
                         // E.g. the initial Advance failed.
-                        return ptr::null_mut();
+                        return Ptr::null();
                     }
-                    if ParserState::is_subexpression(state) {
+                    if state.is_subexpression() {
                         // Inside a parenthesized group when hitting end of input.
-                        return Self::report_error(this, Error::UnterminatedGroup);
+                        return self.report_error(Error::UnterminatedGroup);
                     }
     // DCHECK_EQ(INITIAL, state->group_type());
                     // Parsing completed successfully.
-                    return BuilderBuildAST::to_regexp(builder);
+                    return builder.to_regexp();
                 }
                 41 /* ')' */ => {
-                    if !ParserState::is_subexpression(state) {
-                        return Self::report_error(this, Error::UnmatchedParen);
+                    if !state.is_subexpression() {
+                        return self.report_error(Error::UnmatchedParen);
                     }
     // DCHECK_NE(INITIAL, state->group_type());
-                    Self::advance(this);
+                    self.advance();
                     // End disjunction parsing and convert builder content to new single
                     // regexp atom.
-                    let mut body = BuilderBuildAST::to_regexp(builder);
-                    let end_capture_index = Self::captures_started(this);
-                    let capture_index = ParserState::capture_index(state);
-                    let group_type = ParserState::group_type(state);
+                    let mut body = builder.to_regexp();
+                    let end_capture_index = self.captures_started();
+                    let capture_index = state.capture_index();
+                    let group_type = state.group_type();
                     // Build result of subexpression.
                     if matches!(group_type, SubexpressionType::CAPTURE) {
-                        if ParserState::is_named_capture(state) {
-                            Self::create_named_capture_at_index(this, state, capture_index);
-                            if (*this).failed {
-                                return ptr::null_mut();
+                        if state.is_named_capture() {
+                            self.create_named_capture_at_index(state, capture_index);
+                            if self.failed {
+                                return Ptr::null();
                             }
                         }
-                        let capture = Self::get_capture(this, capture_index);
-                        Capture::set_body(capture, body);
-                        body = capture as *mut Tree;
+                        let capture = self.get_capture(capture_index);
+                        capture.set_body(body);
+                        body = capture.cast();
                     } else if matches!(group_type, SubexpressionType::__GROUPING) {
-                        body = Zone::make(Self::zone(this), Group::new(body, BuilderBuildAST::flags(builder))) as *mut Tree;
+                        body = self.zone().make(Group::new(body, builder.flags())).cast();
                     } else {
     // DCHECK(group_type == POSITIVE_LOOKAROUND || group_type == NEGATIVE_LOOKAROUND);
                         let is_positive = matches!(group_type, SubexpressionType::POSITIVE_LOOKAROUND);
-                        body = Zone::make(Self::zone(this), Lookaround::new(body, is_positive, end_capture_index.wrapping_sub(capture_index), capture_index, ParserState::lookaround_type(state), (*this).lookaround_count)) as *mut Tree;
-                        (*this).lookaround_count = (*this).lookaround_count.wrapping_add(1);
+                        body = self.zone().make(Lookaround::new(body, is_positive, end_capture_index.wrapping_sub(capture_index), capture_index, state.lookaround_type(), self.lookaround_count)).cast();
+                        self.m().lookaround_count = self.lookaround_count.wrapping_add(1);
                     }
                     // Restore previous state.
-                    state = ParserState::previous_state(state);
-                    builder = ParserState::builder(state);
-                    (*this).flags = BuilderBuildAST::flags(builder);
-                    BuilderBuildAST::add_atom(builder, body);
+                    state = state.previous_state();
+                    builder = state.builder();
+                    self.m().flags = builder.flags();
+                    builder.add_atom(body);
                     // For compatibility with JSC and ES3, we allow quantifiers after
                     // lookaheads, and break in all cases.
                 }
                 124 /* '|' */ => {
-                    Self::advance(this);
-                    ParserState::new_alternative(state, Self::captures_started(this));
-                    BuilderBuildAST::new_alternative(builder);
+                    self.advance();
+                    state.new_alternative(self.captures_started());
+                    builder.new_alternative();
                     continue;
                 }
-                42 /* '*' */ | 43 /* '+' */ | 63 /* '?' */ => return Self::report_error(this, Error::NothingToRepeat),
+                42 /* '*' */ | 43 /* '+' */ | 63 /* '?' */ => return self.report_error(Error::NothingToRepeat),
                 94 /* '^' */ => {
-                    Self::advance(this);
-                    let assertion = Zone::make(Self::zone(this), Assertion::new(if BuilderBuildAST::multiline(builder) { AssertionType::START_OF_LINE } else { AssertionType::START_OF_INPUT }));
-                    BuilderBuildAST::add_assertion(builder, assertion as *mut Tree);
-                    Self::set_contains_anchor(this);
+                    self.advance();
+                    let assertion = self.zone().make(Assertion::new(if builder.multiline() { AssertionType::START_OF_LINE } else { AssertionType::START_OF_INPUT }));
+                    builder.add_assertion(assertion.cast());
+                    self.set_contains_anchor();
                     continue;
                 }
                 36 /* '$' */ => {
-                    Self::advance(this);
-                    let mut assertion_type: AssertionType = if BuilderBuildAST::multiline(builder) { AssertionType::END_OF_LINE } else { AssertionType::END_OF_INPUT };
-                    let assertion = Zone::make(Self::zone(this), Assertion::new(assertion_type));
-                    BuilderBuildAST::add_assertion(builder, assertion as *mut Tree);
+                    self.advance();
+                    let mut assertion_type: AssertionType = if builder.multiline() { AssertionType::END_OF_LINE } else { AssertionType::END_OF_INPUT };
+                    let assertion = self.zone().make(Assertion::new(assertion_type));
+                    builder.add_assertion(assertion.cast());
                     continue;
                 }
                 46 /* '.' */ => {
-                    Self::advance(this);
-                    let ranges = Zone::make(Self::zone(this), ZoneList::<CharacterRange>::new(2, Self::zone(this)));
-                    if BuilderBuildAST::dotall(builder) {
+                    self.advance();
+                    let ranges = self.zone().make(ZoneList::<CharacterRange>::new(2, self.zone()));
+                    if builder.dotall() {
                         // Everything.
-                        CharacterRange::add_class_escape(standard_character_set::EVERYTHING, ranges, false, Self::zone(this));
+                        CharacterRange::add_class_escape(standard_character_set::EVERYTHING, ranges, false, self.zone());
                     } else {
                         // Everything except \x0A, \x0D, \u2028 and \u2029.
-                        CharacterRange::add_class_escape(standard_character_set::NOT_LINE_TERMINATOR, ranges, false, Self::zone(this));
+                        CharacterRange::add_class_escape(standard_character_set::NOT_LINE_TERMINATOR, ranges, false, self.zone());
                     }
-                    let cc = Zone::make_class_ranges(Self::zone(this), Self::zone(this), ranges, Flags::<u32, u32, u32>::new());
-                    BuilderBuildAST::add_class_ranges(builder, cc);
+                    let cc = self.zone().make_class_ranges(self.zone(), ranges, Flags::<u32, u32, u32>::new());
+                    builder.add_class_ranges(cc);
                 }
                 40 /* '(' */ => {
-                    state = Self::parse_open_parenthesis(this, state);
-                    if (*this).failed {
-                        return ptr::null_mut();
+                    state = self.parse_open_parenthesis(state);
+                    if self.failed {
+                        return Ptr::null();
                     }
-                    builder = ParserState::builder(state);
-                    (*this).flags = BuilderBuildAST::flags(builder);
+                    builder = state.builder();
+                    self.m().flags = builder.flags();
                     continue;
                 }
                 91 /* '[' */ => {
-                    let cc = Self::parse_character_class(this, builder);
-                    if (*this).failed {
-                        return ptr::null_mut();
+                    let cc = self.parse_character_class(builder);
+                    if self.failed {
+                        return Ptr::null();
                     }
-                    if Tree::dyn_is_class_ranges(cc.tree) {
-                        BuilderBuildAST::add_class_ranges(builder, Tree::dyn_as_class_ranges(cc.tree));
+                    if cc.tree.dyn_is_class_ranges() {
+                        builder.add_class_ranges(cc.tree.dyn_as_class_ranges());
                     } else {
     // DCHECK(cc.tree->is_class_set_expression());
-                        BuilderBuildAST::add_term(builder, cc.tree);
+                        builder.add_term(cc.tree);
                     }
                 }
                 // Atom ::
                 //   \ AtomEscape
                 92 /* '\\' */ => {
-                    let escaped_char = Self::next(this);
-                    if V8_FLAGS.js_regexp_buffer_boundaries.to_value() && Self::is_unicode_mode(this) {
+                    let escaped_char = self.next();
+                    if V8_FLAGS.js_regexp_buffer_boundaries.to_value() && self.is_unicode_mode() {
                         let mut is_buffer_boundary_assertion = true;
                         let mut assertion_type = AssertionType::START_OF_INPUT;
                         match escaped_char {
@@ -1222,7 +1141,7 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
                             //   [+UnicodeMode] \Z
                             65 /* 'A' */ => {
                                 assertion_type = AssertionType::START_OF_INPUT;
-                                Self::set_contains_anchor(this);
+                                self.set_contains_anchor();
                             }
                             122 /* 'z' */ => {
                                 assertion_type = AssertionType::END_OF_INPUT;
@@ -1235,14 +1154,14 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
                             }
                         }
                         if is_buffer_boundary_assertion {
-                            Self::advance_with_dist(this, 2);
-                            let assertion = Zone::make(Self::zone(this), Assertion::new(assertion_type));
-                            BuilderBuildAST::add_assertion(builder, assertion as *mut Tree);
+                            self.advance_with_dist(2);
+                            let assertion = self.zone().make(Assertion::new(assertion_type));
+                            builder.add_assertion(assertion.cast());
                             continue;
                         }
                     }
                     match escaped_char {
-                        END_MARKER => return Self::report_error(this, Error::EscapeAtEndOfPattern),
+                        END_MARKER => return self.report_error(Error::EscapeAtEndOfPattern),
                         // AtomEscape ::
                         //   [+UnicodeMode] DecimalEscape
                         //   [~UnicodeMode] DecimalEscape but only if the CapturingGroupNumber
@@ -1259,93 +1178,93 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
                         49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ | 56 /* '8' */ | 57 /* '9' */ | 48 /* '0' */ => 'switch: {
                             if matches!(escaped_char, 49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ | 56 /* '8' */ | 57 /* '9' */) {
                                 let mut index: i32 = 0;
-                                let is_backref = Self::parse_back_reference_index(this, &raw mut index);
-                                if (*this).failed {
-                                    return ptr::null_mut();
+                                let is_backref = self.parse_back_reference_index(index.p());
+                                if self.failed {
+                                    return Ptr::null();
                                 }
                                 if is_backref {
-                                    if ParserState::is_inside_capture_group(state, index) {
+                                    if state.is_inside_capture_group(index) {
                                         // The back reference is inside the capture group it refers to.
                                         // Nothing can possibly have been captured yet, so we use empty
                                         // instead. This ensures that, when checking a back reference,
                                         // the capture registers of the referenced capture are either
                                         // both set or both cleared.
-                                        BuilderBuildAST::add_empty(builder);
+                                        builder.add_empty();
                                     } else {
-                                        let capture = Self::get_capture(this, index);
-                                        let atom = Zone::make(Self::zone(this), BackReference::with_capture(capture, Self::zone(this))) as *mut Tree;
-                                        BuilderBuildAST::add_atom(builder, atom);
+                                        let capture = self.get_capture(index);
+                                        let atom = self.zone().make(BackReference::with_capture(capture, self.zone())).cast::<Tree>();
+                                        builder.add_atom(atom);
                                     }
                                     break 'switch;
                                 }
                                 // With /u and /v, no identity escapes except for syntax characters
                                 // are allowed. Otherwise, all identity escapes are allowed.
-                                if Self::is_unicode_mode(this) {
-                                    return Self::report_error(this, Error::InvalidEscape);
+                                if self.is_unicode_mode() {
+                                    return self.report_error(Error::InvalidEscape);
                                 }
-                                let first_digit = Self::next(this);
+                                let first_digit = self.next();
                                 if first_digit == b'8' as u32 || first_digit == b'9' as u32 {
-                                    BuilderBuildAST::add_character(builder, first_digit as u16);
-                                    Self::advance_with_dist(this, 2);
+                                    builder.add_character(first_digit as u16);
+                                    self.advance_with_dist(2);
                                     break 'switch;
                                 }
                             }
-                            Self::advance(this);
-                            if Self::is_unicode_mode(this) && Self::next(this) >= b'0' as u32 && Self::next(this) <= b'9' as u32 {
+                            self.advance();
+                            if self.is_unicode_mode() && self.next() >= b'0' as u32 && self.next() <= b'9' as u32 {
                                 // Decimal escape with leading 0 are not parsed as octal.
-                                return Self::report_error(this, Error::InvalidDecimalEscape);
+                                return self.report_error(Error::InvalidDecimalEscape);
                             }
-                            let octal = Self::parse_octal_literal(this);
-                            BuilderBuildAST::add_character(builder, octal as u16);
+                            let octal = self.parse_octal_literal();
+                            builder.add_character(octal as u16);
                         }
                         98 /* 'b' */ => {
-                            Self::advance_with_dist(this, 2);
-                            let assertion = Zone::make(Self::zone(this), Assertion::new(AssertionType::BOUNDARY));
-                            BuilderBuildAST::add_assertion(builder, assertion as *mut Tree);
+                            self.advance_with_dist(2);
+                            let assertion = self.zone().make(Assertion::new(AssertionType::BOUNDARY));
+                            builder.add_assertion(assertion.cast());
                             continue;
                         }
                         66 /* 'B' */ => {
-                            Self::advance_with_dist(this, 2);
-                            let assertion = Zone::make(Self::zone(this), Assertion::new(AssertionType::NON_BOUNDARY));
-                            BuilderBuildAST::add_assertion(builder, assertion as *mut Tree);
+                            self.advance_with_dist(2);
+                            let assertion = self.zone().make(Assertion::new(AssertionType::NON_BOUNDARY));
+                            builder.add_assertion(assertion.cast());
                             continue;
                         }
                         // AtomEscape ::
                         //   CharacterClassEscape
                         100 /* 'd' */ | 68 /* 'D' */ | 115 /* 's' */ | 83 /* 'S' */ | 119 /* 'w' */ | 87 /* 'W' */ => {
-                            let next = Self::next(this);
-                            let ranges = Zone::make(Self::zone(this), ZoneList::<CharacterRange>::new(2, Self::zone(this)));
-                            let parsed_character_class_escape = Self::try_parse_character_class_escape(this, next, InClassEscapeState::NotInClass, ranges, ptr::null_mut(), Self::zone(this), Self::add_unicode_case_equivalents(this));
-                            if (*this).failed {
-                                return ptr::null_mut();
+                            let next = self.next();
+                            let ranges = self.zone().make(ZoneList::<CharacterRange>::new(2, self.zone()));
+                            let parsed_character_class_escape = self.try_parse_character_class_escape(next, InClassEscapeState::NotInClass, ranges, Ptr::null(), self.zone(), self.add_unicode_case_equivalents());
+                            if self.failed {
+                                return Ptr::null();
                             }
                             if parsed_character_class_escape.success {
-                                let cc = Zone::make_class_ranges(Self::zone(this), Self::zone(this), ranges, Flags::<u32, u32, u32>::new());
-                                BuilderBuildAST::add_class_ranges(builder, cc);
+                                let cc = self.zone().make_class_ranges(self.zone(), ranges, Flags::<u32, u32, u32>::new());
+                                builder.add_class_ranges(cc);
                             } else {
-                                check!(!Self::is_unicode_mode(this), c"!IsUnicodeMode()");
-                                Self::advance_with_dist(this, 2);
-                                BuilderBuildAST::add_character(builder, next as u16);  // IdentityEscape.
+                                check!(!self.is_unicode_mode(), c"!IsUnicodeMode()");
+                                self.advance_with_dist(2);
+                                builder.add_character(next as u16);  // IdentityEscape.
                             }
                         }
                         112 /* 'p' */ | 80 /* 'P' */ => {
-                            let next = Self::next(this);
-                            let ranges = Zone::make(Self::zone(this), ZoneList::<CharacterRange>::new(2, Self::zone(this)));
-                            let mut strings: *mut CharacterClassStrings = ptr::null_mut();
-                            if Self::unicode_sets(this) {
-                                strings = Zone::make_zone::<CharacterClassStrings>(Self::zone(this), Self::zone(this));
+                            let next = self.next();
+                            let ranges = self.zone().make(ZoneList::<CharacterRange>::new(2, self.zone()));
+                            let mut strings: Ptr<CharacterClassStrings> = Ptr::null();
+                            if self.unicode_sets() {
+                                strings = self.zone().make_zone_map::<Vector<u32>, Ptr<Tree>, CharacterClassStringLess>(self.zone());
                             }
-                            let parsed_character_class_escape = Self::try_parse_character_class_escape(this, next, InClassEscapeState::NotInClass, ranges, strings, Self::zone(this), Self::add_unicode_case_equivalents(this));
-                            if (*this).failed {
-                                return ptr::null_mut();
+                            let parsed_character_class_escape = self.try_parse_character_class_escape(next, InClassEscapeState::NotInClass, ranges, strings, self.zone(), self.add_unicode_case_equivalents());
+                            if self.failed {
+                                return Ptr::null();
                             }
                             if parsed_character_class_escape.success {
-                                let term: *mut Tree = if Self::unicode_sets(this) { Zone::make_class_set_operand(Self::zone(this), ranges, strings) as *mut Tree } else { Zone::make_class_ranges(Self::zone(this), Self::zone(this), ranges, Flags::<u32, u32, u32>::new()) as *mut Tree };
-                                BuilderBuildAST::add_term(builder, term);
+                                let term: Ptr<Tree> = if self.unicode_sets() { self.zone().make_class_set_operand(ranges, strings).cast() } else { self.zone().make_class_ranges(self.zone(), ranges, Flags::<u32, u32, u32>::new()).cast() };
+                                builder.add_term(term);
                             } else {
-                                check!(!Self::is_unicode_mode(this), c"!IsUnicodeMode()");
-                                Self::advance_with_dist(this, 2);
-                                BuilderBuildAST::add_character(builder, next as u16);  // IdentityEscape.
+                                check!(!self.is_unicode_mode(), c"!IsUnicodeMode()");
+                                self.advance_with_dist(2);
+                                builder.add_character(next as u16);  // IdentityEscape.
                             }
                         }
                         // AtomEscape ::
@@ -1359,50 +1278,50 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
                                 // an identity escape for non-Unicode patterns without named
                                 // capture groups, and as the beginning of a named back-reference
                                 // in all other cases.
-                                let has_named_captures = Self::has_named_captures(this, InClassEscapeState::NotInClass);
-                                if (*this).failed {
-                                    return ptr::null_mut();
+                                let has_named_captures = self.has_named_captures(InClassEscapeState::NotInClass);
+                                if self.failed {
+                                    return Ptr::null();
                                 }
-                                if Self::is_unicode_mode(this) || has_named_captures {
-                                    Self::advance_with_dist(this, 2);
-                                    Self::parse_named_back_reference::<BuilderBuildAST>(this, builder, state);
-                                    if (*this).failed {
-                                        return ptr::null_mut();
+                                if self.is_unicode_mode() || has_named_captures {
+                                    self.advance_with_dist(2);
+                                    self.parse_named_back_reference(builder, state);
+                                    if self.failed {
+                                        return Ptr::null();
                                     }
                                     break 'switch;
                                 }
                             }
-                            let c = Self::parse_character_escape(this, InClassEscapeState::NotInClass);
-                            if (*this).failed {
-                                return ptr::null_mut();
+                            let c = self.parse_character_escape(InClassEscapeState::NotInClass);
+                            if self.failed {
+                                return Ptr::null();
                             }
-                            BuilderBuildAST::add_unicode_character(builder, c);
+                            builder.add_unicode_character(c);
                         }
                     }
                 }
                 _ => {
                     if on == 123 /* '{' */ {
                         let mut dummy: i32 = 0;
-                        let parsed = Self::parse_interval_quantifier(this, &raw mut dummy, &raw mut dummy);
-                        if (*this).failed {
-                            return ptr::null_mut();
+                        let parsed = self.parse_interval_quantifier(dummy.p(), dummy.p());
+                        if self.failed {
+                            return Ptr::null();
                         }
                         if parsed {
-                            return Self::report_error(this, Error::NothingToRepeat);
+                            return self.report_error(Error::NothingToRepeat);
                         }
                     }
                     if matches!(on, 123 /* '{' */ | 125 /* '}' */ | 93 /* ']' */) {
-                        if Self::is_unicode_mode(this) {
-                            return Self::report_error(this, Error::LoneQuantifierBrackets);
+                        if self.is_unicode_mode() {
+                            return self.report_error(Error::LoneQuantifierBrackets);
                         }
                     }
-                    BuilderBuildAST::add_unicode_character(builder, Self::current(this));
-                    Self::advance(this);
+                    builder.add_unicode_character(self.current());
+                    self.advance();
                 }
             }
             let mut min: i32 = 0;
             let mut max: i32 = 0;
-            match Self::current(this) {
+            match self.current() {
                 // QuantifierPrefix ::
                 //   *
                 //   +
@@ -1411,135 +1330,135 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
                 42 /* '*' */ => {
                     min = 0;
                     max = Tree::INFINITY;
-                    Self::advance(this);
+                    self.advance();
                 }
                 43 /* '+' */ => {
                     min = 1;
                     max = Tree::INFINITY;
-                    Self::advance(this);
+                    self.advance();
                 }
                 63 /* '?' */ => {
                     min = 0;
                     max = 1;
-                    Self::advance(this);
+                    self.advance();
                 }
                 123 /* '{' */ => 'switch: {
-                    if Self::parse_interval_quantifier(this, &raw mut min, &raw mut max) {
+                    if self.parse_interval_quantifier(min.p(), max.p()) {
                         if max < min {
-                            return Self::report_error(this, Error::RangeOutOfOrder);
+                            return self.report_error(Error::RangeOutOfOrder);
                         }
                         break 'switch;
-                    } else if Self::is_unicode_mode(this) {
+                    } else if self.is_unicode_mode() {
                         // Incomplete quantifiers are not allowed.
-                        return Self::report_error(this, Error::IncompleteQuantifier);
+                        return self.report_error(Error::IncompleteQuantifier);
                     }
                     continue 'outer;
                 }
                 _ => continue,
             }
             let mut quantifier_type = QuantifierType::GREEDY;
-            if Self::current(this) == b'?' as u32 {
+            if self.current() == b'?' as u32 {
                 quantifier_type = QuantifierType::NON_GREEDY;
-                Self::advance(this);
-            } else if FlagValues::REGEXP_POSSESSIVE_QUANTIFIER.to_value() && Self::current(this) == b'+' as u32 {
+                self.advance();
+            } else if FlagValues::REGEXP_POSSESSIVE_QUANTIFIER.to_value() && self.current() == b'+' as u32 {
                 // v8_flags.regexp_possessive_quantifier is a debug-only flag.
                 quantifier_type = QuantifierType::POSSESSIVE;
-                Self::advance(this);
+                self.advance();
             }
-            if !BuilderBuildAST::add_quantifier_to_atom(builder, min, max, (*this).quantifier_count, quantifier_type) {
-                return Self::report_error(this, Error::InvalidQuantifier);
+            if !builder.add_quantifier_to_atom(min, max, self.quantifier_count, quantifier_type) {
+                return self.report_error(Error::InvalidQuantifier);
             }
-            (*this).quantifier_count = (*this).quantifier_count.wrapping_add(1);
+            self.m().quantifier_count = self.quantifier_count.wrapping_add(1);
         }
     }
 
     pub unsafe fn parse_open_parenthesis(
-        this: *mut Self,
-        state: *mut ParserState<{ ParseMode::BuildAST as i32 }>,
-    ) -> *mut ParserState<{ ParseMode::BuildAST as i32 }>
+        &self,
+        state: Ptr<ParserState<{ ParseMode::BuildAST as i32 }>>,
+    ) -> Ptr<ParserState<{ ParseMode::BuildAST as i32 }>>
     where
         Self: ReadNext + ReadNext_2,
     {
-        let mut lookaround_type = ParserState::lookaround_type(state);
+        let mut lookaround_type = state.lookaround_type();
         let mut is_named_capture = false;
-        let mut capture_name: *const ZoneVector<u16> = ptr::null();
+        let mut capture_name: Ptr<ZoneVector<u16>> = Ptr::null();
         let mut subexpr_type = SubexpressionType::CAPTURE;
-        let mut flags = BuilderBuildAST::flags(ParserState::builder(state));
+        let flags = state.builder().flags();
         let mut parsing_modifiers = false;
         let mut modifiers_polarity = true;
-        let mut modifiers = Flags::<i32, i32, i32>::new();
-        Self::advance(this);
-        if Self::current(this) == b'?' as u32 {
+        let modifiers = Flags::<i32, i32, i32>::new();
+        self.advance();
+        if self.current() == b'?' as u32 {
             loop {
-                let next = Self::next(this);
+                let next = self.next();
                 match next {
                     45 /* '-' */ => {
-                        Self::advance(this);
+                        self.advance();
                         parsing_modifiers = true;
                         if modifiers_polarity == false {
-                            Self::report_error(this, Error::MultipleFlagDashes);
-                            return ptr::null_mut();
+                            self.report_error(Error::MultipleFlagDashes);
+                            return Ptr::null();
                         }
                         modifiers_polarity = false;
                     }
                     109 /* 'm' */ | 105 /* 'i' */ | 115 /* 's' */ => {
-                        Self::advance(this);
+                        self.advance();
                         parsing_modifiers = true;
-                        let flag = *optional::value_move(&mut try_flag_from_char(next as i8));
+                        let flag = *Ptr::to(&mut try_flag_from_char(next as i8)).value_move();
                         if bitand_4(modifiers, flag).to_mask_type() != 0 {
-                            Self::report_error(this, Error::RepeatedFlag);
-                            return ptr::null_mut();
+                            self.report_error(Error::RepeatedFlag);
+                            return Ptr::null();
                         }
-                        Flags::bitor_assign(&raw mut modifiers, flag);
-                        Flags::set(&raw mut flags, flag, modifiers_polarity);
+                        modifiers.bitor_assign(flag);
+                        flags.set(flag, modifiers_polarity);
                     }
                     58 /* ':' */ => {
-                        Self::advance_with_dist(this, 2);
+                        self.advance_with_dist(2);
                         parsing_modifiers = false;
                         subexpr_type = SubexpressionType::__GROUPING;
                     }
                     61 /* '=' */ => {
-                        Self::advance_with_dist(this, 2);
+                        self.advance_with_dist(2);
                         if parsing_modifiers {
-                            Self::report_error(this, Error::InvalidGroup);
-                            return ptr::null_mut();
+                            self.report_error(Error::InvalidGroup);
+                            return Ptr::null();
                         }
                         lookaround_type = LookaroundType::LOOKAHEAD;
                         subexpr_type = SubexpressionType::POSITIVE_LOOKAROUND;
                     }
                     33 /* '!' */ => {
-                        Self::advance_with_dist(this, 2);
+                        self.advance_with_dist(2);
                         if parsing_modifiers {
-                            Self::report_error(this, Error::InvalidGroup);
-                            return ptr::null_mut();
+                            self.report_error(Error::InvalidGroup);
+                            return Ptr::null();
                         }
                         lookaround_type = LookaroundType::LOOKAHEAD;
                         subexpr_type = SubexpressionType::NEGATIVE_LOOKAROUND;
                     }
                     60 /* '<' */ => 'switch: {
-                        Self::advance(this);
+                        self.advance();
                         if parsing_modifiers {
-                            Self::report_error(this, Error::InvalidGroup);
-                            return ptr::null_mut();
+                            self.report_error(Error::InvalidGroup);
+                            return Ptr::null();
                         }
-                        if Self::next(this) == b'=' as u32 {
-                            Self::advance_with_dist(this, 2);
+                        if self.next() == b'=' as u32 {
+                            self.advance_with_dist(2);
                             lookaround_type = LookaroundType::LOOKBEHIND;
                             subexpr_type = SubexpressionType::POSITIVE_LOOKAROUND;
                             break 'switch;
-                        } else if Self::next(this) == b'!' as u32 {
-                            Self::advance_with_dist(this, 2);
+                        } else if self.next() == b'!' as u32 {
+                            self.advance_with_dist(2);
                             lookaround_type = LookaroundType::LOOKBEHIND;
                             subexpr_type = SubexpressionType::NEGATIVE_LOOKAROUND;
                             break 'switch;
                         }
                         is_named_capture = true;
-                        (*this).has_named_captures = true;
-                        Self::advance(this);
+                        self.m().has_named_captures = true;
+                        self.advance();
                     }
                     _ => {
-                        Self::report_error(this, Error::InvalidGroup);
-                        return ptr::null_mut();
+                        self.report_error(Error::InvalidGroup);
+                        return Ptr::null();
                     }
                 }
                 if !parsing_modifiers {
@@ -1550,165 +1469,149 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
         if modifiers_polarity == false {
             // We encountered a dash.
             if modifiers.to_mask_type() == 0 {
-                Self::report_error(this, Error::InvalidFlagGroup);
-                return ptr::null_mut();
+                self.report_error(Error::InvalidFlagGroup);
+                return Ptr::null();
             }
         }
         if matches!(subexpr_type, SubexpressionType::CAPTURE) {
-            if (*this).captures_started >= RegExpMacroAssembler::MAX_CAPTURES {
-                Self::report_error(this, Error::TooManyCaptures);
-                return ptr::null_mut();
+            if self.captures_started >= RegExpMacroAssembler::MAX_CAPTURES {
+                self.report_error(Error::TooManyCaptures);
+                return Ptr::null();
             }
-            (*this).captures_started = (*this).captures_started.wrapping_add(1);
+            self.m().captures_started = self.captures_started.wrapping_add(1);
             if is_named_capture {
-                capture_name = Self::parse_capture_group_name(this);
-                if (*this).failed {
-                    return ptr::null_mut();
+                capture_name = self.parse_capture_group_name();
+                if self.failed {
+                    return Ptr::null();
                 }
             }
         }
         // Store current state and begin new disjunction parsing.
-        Zone::make_parser_state(
-            Self::zone(this),
+        self.zone().make_parser_state(
             state,
             subexpr_type,
             lookaround_type,
-            (*this).captures_started,
+            self.captures_started,
             capture_name,
             flags,
-            Self::zone(this),
+            self.zone(),
         )
+    }
+
+    pub unsafe fn parse_named_back_reference(
+        &self,
+        builder: Ptr<BuilderBuildAST>,
+        state: Ptr<ParserState<{ ParseMode::BuildAST as i32 }>>,
+    ) -> bool
+    where
+        Self: ReadNext + ReadNext_2,
+    {
+        // The parser is assumed to be on the '<' in \k<name>.
+        if self.current() != b'<' as u32 {
+            self.report_error(Error::InvalidNamedReference);
+            return false;
+        }
+        self.advance();
+        let name = self.parse_capture_group_name();
+        if name.is_null() {
+            return false;
+        }
+        if state.is_inside_capture_group_u16(name) {
+            builder.add_empty();
+        } else {
+            let atom = self.zone().make(BackReference::new(self.zone()));
+            atom.set_name(name);
+            builder.add_atom(atom.cast());
+            if self.named_back_references.is_null() {
+                self.m().named_back_references = self.zone().make(ZoneList::<Ptr<BackReference>>::new(1, self.zone()));
+            }
+            (*self.named_back_references).add_2(atom, self.zone());
+        }
+        true
     }
 
     /// After the initial parsing pass, patch corresponding Capture objects
     /// into all RegExpBackReferences. This is done after initial parsing in order
     /// to avoid complicating cases in which references comes before the capture.
-    pub unsafe fn patch_named_back_references(this: *mut Self) {
-        if (*this).named_back_references.is_null() {
+    pub unsafe fn patch_named_back_references(&self) {
+        if self.named_back_references.is_null() {
             return;
         }
-        if (*this).named_captures.is_null() {
-            Self::report_error(this, Error::InvalidNamedCaptureReference);
+        if self.named_captures.is_null() {
+            self.report_error(Error::InvalidNamedCaptureReference);
             return;
         }
         // Look up and patch the actual capture for each named back reference.
 
         let mut i: i32 = 0;
-        while i < ZoneList::length((*this).named_back_references) {
-            let ref_ = *ZoneList::at((*this).named_back_references, i);
+        while i < self.named_back_references.length() {
+            let ref_ = *self.named_back_references.at(i);
             // Capture used to search the named_captures by name, index of the
             // capture is never used.
-            let search_capture = Zone::make(Self::zone(this), Capture::new(INVALID_INDEX));
+            let search_capture = self.zone().make(Capture::new(INVALID_INDEX));
             // DCHECK_NULL(search_capture->name());
-            Capture::set_name(search_capture, BackReference::name(ref_));
-            let capture_it = MapPairZoneAllocator::<
-                *mut Capture,
-                *mut ZoneList<i32>,
-                CaptureNameLess<CharT, { ParseMode::BuildAST as i32 }>,
-                TreeNodeI32ZoneList,
-            >::find_mut(
-                (*this).named_captures
-                    as *mut MapPairZoneAllocator<
-                        *mut Capture,
-                        *mut ZoneList<i32>,
-                        CaptureNameLess<CharT, { ParseMode::BuildAST as i32 }>,
-                        TreeNodeI32ZoneList,
-                    >,
-                &raw const search_capture,
-            );
-            if map::eq(
-                capture_it,
-                MapPairZoneAllocator::end_mut(
-                    (*this).named_captures
-                        as *mut MapPairZoneAllocator<
-                            *mut Capture,
-                            *mut ZoneList<i32>,
-                            CaptureNameLess<CharT, { ParseMode::BuildAST as i32 }>,
-                            TreeNodeI32ZoneList,
-                        >,
-                ),
-            ) {
-                Self::report_error(this, Error::InvalidNamedCaptureReference);
+            search_capture.set_name(ref_.name());
+            let capture_it = self.named_captures.find_mut(search_capture.p());
+            if map::eq(capture_it, self.named_captures.end_mut()) {
+                self.report_error(Error::InvalidNamedCaptureReference);
                 return;
             }
-            let range = (*__map_iterator::arrow(&raw const capture_it)).second;
-            for index in rt::values(ZoneList::begin_mut(range), ZoneList::end_mut(range)) {
-                BackReference::add_capture(ref_, Self::get_capture(this, index), Self::zone(this));
+            let range = capture_it.second;
+            for index in rt::values(range.begin_mut(), range.end_mut()) {
+                ref_.add_capture(self.get_capture(index), self.zone());
             }
             i += 1;
         }
     }
 
-    pub unsafe fn get_named_captures(this: *mut Self) -> *mut ZoneVector<*mut Capture> {
-        if (*this).named_captures.is_null() {
-            return ptr::null_mut();
+    pub unsafe fn get_named_captures(&self) -> Ptr<ZoneVector<Ptr<Capture>>> {
+        if self.named_captures.is_null() {
+            return Ptr::null();
         }
         // DCHECK(!named_captures->empty());
-        let flattened_named_captures = Zone::make(Self::zone(this), ZoneVector::<*mut Capture>::new(Self::zone(this)));
-        let mut begin = MapPairZoneAllocator::begin_mut(
-            (*this).named_captures
-                as *mut MapPairZoneAllocator<
-                    *mut Capture,
-                    *mut ZoneList<i32>,
-                    CaptureNameLess<CharT, { ParseMode::BuildAST as i32 }>,
-                    TreeNodeI32ZoneList,
-                >,
-        );
-        let end = MapPairZoneAllocator::end_mut(
-            (*this).named_captures
-                as *mut MapPairZoneAllocator<
-                    *mut Capture,
-                    *mut ZoneList<i32>,
-                    CaptureNameLess<CharT, { ParseMode::BuildAST as i32 }>,
-                    TreeNodeI32ZoneList,
-                >,
-        );
+        let flattened_named_captures = self.zone().make(ZoneVector::<Ptr<Capture>>::new(self.zone()));
+        let begin = self.named_captures.begin_mut();
+        let end = self.named_captures.end_mut();
         while ne(begin, end) {
-            let capture = *__map_iterator::deref(&raw const begin);
-            for index in rt::values(ZoneList::begin_mut(capture.second), ZoneList::end_mut(capture.second)) {
-                ZoneVector::push_back(flattened_named_captures, &mut Self::get_capture(this, index));
+            let capture = *begin.deref();
+            for index in rt::values(capture.second.begin_mut(), capture.second.end_mut()) {
+                flattened_named_captures.push_back(Ptr::to(&mut self.get_capture(index)));
             }
-            __map_iterator::inc(&raw mut begin);
+            begin.inc();
         }
         flattened_named_captures
     }
 
     pub unsafe fn add_property_class_range(
-        this: *mut Self,
-        add_to_ranges: *mut ZoneList<CharacterRange>,
-        add_to_strings: *mut CharacterClassStrings,
+        &self,
+        add_to_ranges: Ptr<ZoneList<CharacterRange>>,
+        add_to_strings: Ptr<CharacterClassStrings>,
         negate: bool,
-        name_1: *const ZoneVector<i8>,
-        name_2: *const ZoneVector<i8>,
+        name_1: Ptr<ZoneVector<i8>>,
+        name_2: Ptr<ZoneVector<i8>>,
     ) -> ClassSetResultBuildAST {
-        if ZoneVector::empty(name_2) {
+        if name_2.empty() {
             // First attempt to interpret as general category property value name.
-            let name = ZoneVector::data(name_1);
+            let name = name_1.data();
             let result = lookup_property_value_name_build_ast(
                 UCHAR_GENERAL_CATEGORY_MASK,
                 name,
                 negate,
                 add_to_ranges,
                 add_to_strings,
-                Self::flags(this),
-                Self::zone(this),
+                self.flags(),
+                self.zone(),
             );
             if result.success {
                 return result;
             }
             // Interpret "Any", "ASCII", and "Assigned".
-            if lookup_special_property_value_name_build_ast(
-                name,
-                add_to_ranges,
-                negate,
-                Self::flags(this),
-                Self::zone(this),
-            ) {
-                return ClassSetResultBuildAST::new(ptr::null_mut(), false);
+            if lookup_special_property_value_name_build_ast(name, add_to_ranges, negate, self.flags(), self.zone()) {
+                return ClassSetResultBuildAST::new(Ptr::null(), false);
             }
             // Then attempt to interpret as binary property name with value name 'Y'.
-            let mut property = u_get_property_enum_78(name);
-            if !is_supported_binary_property(property, Self::unicode_sets(this)) {
+            let mut property = u_get_property_enum_78(name.raw());
+            if !is_supported_binary_property(property, self.unicode_sets()) {
                 return ClassSetResultBuildAST::failure();
             }
             if !is_exact_property_alias(name, property) {
@@ -1720,7 +1623,7 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
             if negate && is_binary_property_of_strings(property) {
                 return ClassSetResultBuildAST::failure();
             }
-            if Self::unicode_sets(this) {
+            if self.unicode_sets() {
                 // In /v mode we can't simple lookup the "false" binary property values,
                 // as the spec requires us to perform case folding before calculating the
                 // complement.
@@ -1728,30 +1631,30 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
                 // UnicodePropertyValueExpression :: LoneUnicodePropertyNameOrValue
                 lookup_property_value_name_build_ast(
                     property,
-                    c"Y".as_ptr(),
+                    c"Y".p(),
                     negate,
                     add_to_ranges,
                     add_to_strings,
-                    Self::flags(this),
-                    Self::zone(this),
+                    self.flags(),
+                    self.zone(),
                 )
             } else {
                 lookup_property_value_name_build_ast(
                     property,
-                    if negate { rt::literal(b"N\0") } else { rt::literal(b"Y\0") } as *const i8,
+                    (if negate { Ptr::new(rt::literal(b"N\0")) } else { Ptr::new(rt::literal(b"Y\0")) }).cast(),
                     false,
                     add_to_ranges,
                     add_to_strings,
-                    Self::flags(this),
-                    Self::zone(this),
+                    self.flags(),
+                    self.zone(),
                 )
             }
         } else {
             // Both property name and value name are specified. Attempt to interpret
             // the property name as enumerated property.
-            let property_name = ZoneVector::data(name_1);
-            let value_name = ZoneVector::data(name_2);
-            let mut property = u_get_property_enum_78(property_name);
+            let property_name = name_1.data();
+            let value_name = name_2.data();
+            let mut property = u_get_property_enum_78(property_name.raw());
             if !is_exact_property_alias(property_name, property) {
                 return ClassSetResultBuildAST::failure();
             }
@@ -1767,18 +1670,18 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
                 negate,
                 add_to_ranges,
                 add_to_strings,
-                Self::flags(this),
-                Self::zone(this),
+                self.flags(),
+                self.zone(),
             )
         }
     }
 
     /// https://tc39.es/ecma262/#prod-ClassRanges
     pub unsafe fn parse_class_ranges(
-        this: *mut Self,
-        ranges: *mut ZoneList<CharacterRange>,
+        &self,
+        ranges: Ptr<ZoneList<CharacterRange>>,
         add_unicode_case_equivalents: bool,
-    ) -> *mut Tree
+    ) -> Ptr<Tree>
     where
         Self: ReadNext + ReadNext_2,
     {
@@ -1786,138 +1689,124 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
         let mut char_2: u32 = 0;
         let mut is_class_1 = false;
         let mut is_class_2 = false;
-        while Self::has_more(this) && Self::current(this) != b']' as u32 {
-            Self::parse_class_escape(
-                this,
-                ranges,
-                Self::zone(this),
-                add_unicode_case_equivalents,
-                &raw mut char_1,
-                &raw mut is_class_1,
-            );
-            if (*this).failed {
-                return ptr::null_mut();
+        while self.has_more() && self.current() != b']' as u32 {
+            self.parse_class_escape(ranges, self.zone(), add_unicode_case_equivalents, char_1.p(), is_class_1.p());
+            if self.failed {
+                return Ptr::null();
             }
             // ClassAtom
-            if Self::current(this) == b'-' as u32 {
-                Self::advance(this);
-                if !Self::has_more(this) {
+            if self.current() == b'-' as u32 {
+                self.advance();
+                if !self.has_more() {
                     // If we reach the end we break out of the loop and let the
                     // following code report an error.
                     break;
-                } else if Self::current(this) == b']' as u32 {
+                } else if self.current() == b']' as u32 {
                     if !is_class_1 {
-                        ZoneList::add(ranges, &CharacterRange::singleton(char_1), Self::zone(this));
+                        (*ranges).add(Ptr::to(&mut CharacterRange::singleton(char_1)), self.zone());
                     }
-                    ZoneList::add(ranges, &CharacterRange::singleton(b'-' as u32), Self::zone(this));
+                    (*ranges).add(Ptr::to(&mut CharacterRange::singleton(b'-' as u32)), self.zone());
                     break;
                 }
-                Self::parse_class_escape(
-                    this,
-                    ranges,
-                    Self::zone(this),
-                    add_unicode_case_equivalents,
-                    &raw mut char_2,
-                    &raw mut is_class_2,
-                );
-                if (*this).failed {
-                    return ptr::null_mut();
+                self.parse_class_escape(ranges, self.zone(), add_unicode_case_equivalents, char_2.p(), is_class_2.p());
+                if self.failed {
+                    return Ptr::null();
                 }
                 if is_class_1 || is_class_2 {
                     // Either end is an escaped character class. Treat the '-' verbatim.
-                    if Self::is_unicode_mode(this) {
+                    if self.is_unicode_mode() {
                         // ES2015 21.2.2.15.1 step 1.
-                        return Self::report_error(this, Error::InvalidCharacterClass);
+                        return self.report_error(Error::InvalidCharacterClass);
                     }
                     if !is_class_1 {
-                        ZoneList::add(ranges, &CharacterRange::singleton(char_1), Self::zone(this));
+                        (*ranges).add(Ptr::to(&mut CharacterRange::singleton(char_1)), self.zone());
                     }
-                    ZoneList::add(ranges, &CharacterRange::singleton(b'-' as u32), Self::zone(this));
+                    (*ranges).add(Ptr::to(&mut CharacterRange::singleton(b'-' as u32)), self.zone());
                     if !is_class_2 {
-                        ZoneList::add(ranges, &CharacterRange::singleton(char_2), Self::zone(this));
+                        (*ranges).add(Ptr::to(&mut CharacterRange::singleton(char_2)), self.zone());
                     }
                     continue;
                 }
                 // ES2015 21.2.2.15.1 step 6.
                 if char_1 > char_2 {
-                    return Self::report_error(this, Error::OutOfOrderCharacterClass);
+                    return self.report_error(Error::OutOfOrderCharacterClass);
                 }
-                ZoneList::add(ranges, &CharacterRange::range(char_1, char_2), Self::zone(this));
+                (*ranges).add(Ptr::to(&mut CharacterRange::range(char_1, char_2)), self.zone());
             } else if !is_class_1 {
-                ZoneList::add(ranges, &CharacterRange::singleton(char_1), Self::zone(this));
+                (*ranges).add(Ptr::to(&mut CharacterRange::singleton(char_1)), self.zone());
             }
         }
-        ptr::null_mut()
+        Ptr::null()
     }
 
     /// Parse inside a class. Either add escaped class to the range, or return
     /// false and pass parsed single character through |char_out|.
     /// https://tc39.es/ecma262/#prod-ClassEscape
     pub unsafe fn parse_class_escape(
-        this: *mut Self,
-        ranges: *mut ZoneList<CharacterRange>,
-        zone: *mut Zone,
+        &self,
+        ranges: Ptr<ZoneList<CharacterRange>>,
+        zone: Ptr<Zone>,
         add_unicode_case_equivalents: bool,
-        char_out: *mut u32,
-        is_class_escape: *mut bool,
+        char_out: Ptr<u32>,
+        is_class_escape: Ptr<bool>,
     ) where
         Self: ReadNext + ReadNext_2,
     {
-        *is_class_escape = false;
-        if Self::current(this) != 92 {
+        *is_class_escape.m() = false;
+        if self.current() != 92 {
             // Not a ClassEscape.
-            *char_out = Self::current(this);
-            Self::advance(this);
+            *char_out.m() = self.current();
+            self.advance();
             return;
         }
-        let next = Self::next(this);
+        let next = self.next();
         match next {
             98 /* 'b' */ => {
-                *char_out = 8;
-                Self::advance_with_dist(this, 2);
+                *char_out.m() = 8;
+                self.advance_with_dist(2);
                 return;
             }
             45 /* '-' */ => {
-                if Self::is_unicode_mode(this) {
-                    *char_out = next;
-                    Self::advance_with_dist(this, 2);
+                if self.is_unicode_mode() {
+                    *char_out.m() = next;
+                    self.advance_with_dist(2);
                     return;
                 }
             }
             END_MARKER => {
-                Self::report_error(this, Error::EscapeAtEndOfPattern);
+                self.report_error(Error::EscapeAtEndOfPattern);
                 return;
             }
             _ => {}
         }
-        *is_class_escape = Self::try_parse_character_class_escape(
-            this,
-            next,
-            IN_CLASS_ESCAPE,
-            ranges,
-            ptr::null_mut(),
-            zone,
-            add_unicode_case_equivalents,
-        )
-        .success;
-        if Self::failed(this) {
+        *is_class_escape.m() = self
+            .try_parse_character_class_escape(
+                next,
+                IN_CLASS_ESCAPE,
+                ranges,
+                Ptr::null(),
+                zone,
+                add_unicode_case_equivalents,
+            )
+            .success;
+        if self.failed() {
             return;
         }
         if *is_class_escape {
             return;
         }
-        *char_out = Self::parse_character_escape(this, IN_CLASS_ESCAPE);
+        *char_out.m() = self.parse_character_escape(IN_CLASS_ESCAPE);
     }
 
     /// Returns ClassSetResult containing validity and string presence.
     /// https://tc39.es/ecma262/#prod-CharacterClassEscape
     pub unsafe fn try_parse_character_class_escape(
-        this: *mut Self,
+        &self,
         next: u32,
         in_class_escape_state: InClassEscapeState,
-        ranges: *mut ZoneList<CharacterRange>,
-        strings: *mut CharacterClassStrings,
-        zone: *mut Zone,
+        ranges: Ptr<ZoneList<CharacterRange>>,
+        strings: Ptr<CharacterClassStrings>,
+        zone: Ptr<Zone>,
         add_unicode_case_equivalents: bool,
     ) -> ClassSetResultBuildAST
     where
@@ -1928,24 +1817,24 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
         match next {
             100 /* 'd' */ | 68 /* 'D' */ | 115 /* 's' */ | 83 /* 'S' */ | 119 /* 'w' */ | 87 /* 'W' */ => {
                 CharacterRange::add_class_escape(next as StandardCharacterSet, ranges, add_unicode_case_equivalents, zone);
-                Self::advance_with_dist(this, 2);
-                ClassSetResultBuildAST::new(ptr::null_mut(), false)
+                self.advance_with_dist(2);
+                ClassSetResultBuildAST::new(Ptr::null(), false)
             }
             112 /* 'p' */ | 80 /* 'P' */ => {
-                if !Self::is_unicode_mode(this) {
+                if !self.is_unicode_mode() {
                     return ClassSetResultBuildAST::failure();
                 }
                 let negate = next == b'P' as u32;
-                Self::advance_with_dist(this, 2);
+                self.advance_with_dist(2);
                 let mut name_1 = ZoneVector::<i8>::new(zone);
                 let mut name_2 = ZoneVector::<i8>::new(zone);
-                if !Self::parse_property_class_name(this, &raw mut name_1, &raw mut name_2) {
-                    Self::report_error(this, if matches!(in_class_escape_state, InClassEscapeState::InClass) { Error::InvalidClassPropertyName } else { Error::InvalidPropertyName });
+                if !self.parse_property_class_name(name_1.p(), name_2.p()) {
+                    self.report_error(if matches!(in_class_escape_state, InClassEscapeState::InClass) { Error::InvalidClassPropertyName } else { Error::InvalidPropertyName });
                     return ClassSetResultBuildAST::failure();
                 }
-                let result = Self::add_property_class_range(this, ranges, strings, negate, &raw const name_1, &raw const name_2);
+                let result = self.add_property_class_range(ranges, strings, negate, name_1.p(), name_2.p());
                 if !result.success {
-                    Self::report_error(this, if matches!(in_class_escape_state, InClassEscapeState::InClass) { Error::InvalidClassPropertyName } else { Error::InvalidPropertyName });
+                    self.report_error(if matches!(in_class_escape_state, InClassEscapeState::InClass) { Error::InvalidClassPropertyName } else { Error::InvalidPropertyName });
                     return ClassSetResultBuildAST::failure();
                 }
                 result
@@ -1957,26 +1846,21 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
     /// Add |string| to |ranges| if length of |string| == 1, otherwise add |string|
     /// to |strings|. Returns true if a string (length != 1) was added.
     pub unsafe fn add_class_string(
-        this: *mut Self,
-        normalized_string: *mut ZoneList<u32>,
-        mut regexp_string: *mut Tree,
-        ranges: *mut ZoneList<CharacterRange>,
-        strings: *mut CharacterClassStrings,
+        &self,
+        normalized_string: Ptr<ZoneList<u32>>,
+        mut regexp_string: Ptr<Tree>,
+        ranges: Ptr<ZoneList<CharacterRange>>,
+        strings: Ptr<CharacterClassStrings>,
     ) -> bool {
-        let is_string = ZoneList::length(normalized_string) != 1;
+        let is_string = normalized_string.length() != 1;
         // DCHECK_NOT_NULL(ranges);
         // DCHECK_NOT_NULL(strings);
         if !is_string {
-            Self::add_maybe_simple_case_folded_range(
-                this,
-                ranges,
-                CharacterRange::singleton(*ZoneList::at(normalized_string, 0)),
-            );
+            self.add_maybe_simple_case_folded_range(ranges, CharacterRange::singleton(*normalized_string.at(0)));
         } else {
-            MapTree::emplace_2::<Vector<u32>, *mut *mut Tree, Vector<u32>, *mut Tree>(
-                strings as *mut MapTree,
-                &mut ZoneList::to_vector(normalized_string),
-                &raw mut regexp_string,
+            strings.emplace::<Vector<u32>, Vector<u32>, Tree, Ptr<Tree>>(
+                Ptr::to(&mut normalized_string.to_vector()),
+                regexp_string.p(),
             );
         }
         is_string
@@ -1984,9 +1868,9 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
 
     /// https://tc39.es/ecma262/#prod-ClassStringDisjunction
     pub unsafe fn parse_class_string_disjunction(
-        this: *mut Self,
-        ranges: *mut ZoneList<CharacterRange>,
-        strings: *mut CharacterClassStrings,
+        &self,
+        ranges: Ptr<ZoneList<CharacterRange>>,
+        strings: Ptr<CharacterClassStrings>,
     ) -> ClassSetResultBuildAST
     where
         Self: ReadNext + ReadNext_2,
@@ -1994,52 +1878,43 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
         // DCHECK(unicode_sets());
         // DCHECK_EQ(current(), '\\');
         // DCHECK_EQ(Next(), 'q');
-        Self::advance_with_dist(this, 2);
-        if Self::current(this) != b'{' as u32 {
+        self.advance_with_dist(2);
+        if self.current() != b'{' as u32 {
             // Identity escape of 'q' is not allowed in unicode mode.
-            return ClassSetResultBuildAST::new(Self::report_error(this, Error::InvalidEscape), false);
+            return ClassSetResultBuildAST::new(self.report_error(Error::InvalidEscape), false);
         }
-        Self::advance(this);
-        let mut string = Zone::make(Self::zone(this), ZoneList::<u32>::new(4, Self::zone(this)));
+        self.advance();
+        let mut string = self.zone().make(ZoneList::<u32>::new(4, self.zone()));
         rt::local!(
-            SmallZoneVector<*mut Tree, 8>,
-            string_storage = SmallZoneVector::<*mut Tree, 8>::construct::<{ INLINE_SIZE_8 }>(Self::zone(this))
+            SmallZoneVector<Ptr<Tree>, 8>,
+            string_storage = SmallZoneVector::<Ptr<Tree>, 8>::construct::<{ INLINE_SIZE_8 }>(self.zone())
         );
-        rt::local!(
-            string_builder = TextBuilderBuildAST::construct(Self::zone(this), string_storage, Self::flags(this))
-        );
+        rt::local!(string_builder = TextBuilderBuildAST::construct(self.zone(), string_storage, self.flags()));
         let mut contains_strings = false;
-        while Self::has_more(this) && Self::current(this) != b'}' as u32 {
-            if Self::current(this) == b'|' as u32 {
-                contains_strings |= Self::add_class_string(
-                    this,
-                    string,
-                    TextBuilderBuildAST::to_regexp(string_builder),
-                    ranges,
-                    strings,
-                );
-                string = Zone::make(Self::zone(this), ZoneList::<u32>::new(4, Self::zone(this)));
-                SmallVectorZoneAllocator::clear(string_storage as *mut SmallVectorZoneAllocator<*mut Tree, 8>);
-                Self::advance(this);
+        while self.has_more() && self.current() != b'}' as u32 {
+            if self.current() == b'|' as u32 {
+                contains_strings |= self.add_class_string(string, string_builder.to_regexp(), ranges, strings);
+                string = self.zone().make(ZoneList::<u32>::new(4, self.zone()));
+                string_storage.clear();
+                self.advance();
             } else {
-                let mut c = Self::parse_class_set_character(this);
-                if (*this).failed {
-                    return ClassSetResultBuildAST::new(ptr::null_mut(), false);
+                let mut c = self.parse_class_set_character();
+                if self.failed {
+                    return ClassSetResultBuildAST::new(Ptr::null(), false);
                 }
-                if Self::ignore_case(this) {
+                if self.ignore_case() {
                     c = u_fold_case_78(c as i32, 0) as u32;
                 }
-                ZoneList::add_2(string, c, Self::zone(this));
-                TextBuilderBuildAST::add_unicode_character(string_builder, c);
+                (*string).add_2(c, self.zone());
+                string_builder.add_unicode_character(c);
             }
         }
-        contains_strings |=
-            Self::add_class_string(this, string, TextBuilderBuildAST::to_regexp(string_builder), ranges, strings);
+        contains_strings |= self.add_class_string(string, string_builder.to_regexp(), ranges, strings);
         // We don't need to handle missing closing '}' here.
         // If the character class is correctly closed, parse_class_set_character will
         // report an error.
-        Self::advance(this);
-        ClassSetResultBuildAST::new(ptr::null_mut(), contains_strings)
+        self.advance();
+        ClassSetResultBuildAST::new(Ptr::null(), contains_strings)
     }
 
     /// https://tc39.es/ecma262/#prod-ClassSetOperand
@@ -2047,20 +1922,19 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
     ///  * NestedClass: ClassSetExpression
     ///  * For all other types: ClassSetOperand
     pub unsafe fn parse_class_set_operand(
-        this: *mut Self,
-        builder: *const BuilderBuildAST,
-        type_out: *mut ClassSetOperandType,
+        &self,
+        builder: Ptr<BuilderBuildAST>,
+        type_out: Ptr<ClassSetOperandType>,
     ) -> ClassSetResultBuildAST
     where
         Self: ReadNext_2 + ReadNext,
     {
-        let ranges = Zone::make(Self::zone(this), ZoneList::<CharacterRange>::new(1, Self::zone(this)));
-        let strings = Zone::make_zone::<CharacterClassStrings>(Self::zone(this), Self::zone(this));
+        let ranges = self.zone().make(ZoneList::<CharacterRange>::new(1, self.zone()));
+        let strings = self.zone().make_zone_map::<Vector<u32>, Ptr<Tree>, CharacterClassStringLess>(self.zone());
         let mut character: u32 = 0;
-        let mut operand =
-            Self::parse_class_set_operand_with_ranges(this, builder, type_out, ranges, strings, &raw mut character);
-        if (*this).failed {
-            return ClassSetResultBuildAST::new(ptr::null_mut(), false);
+        let mut operand = self.parse_class_set_operand_with_ranges(builder, type_out, ranges, strings, character.p());
+        if self.failed {
+            return ClassSetResultBuildAST::new(Ptr::null(), false);
         }
         // DCHECK_IMPLIES(*type_out != ClassSetOperandType::NestedClass, operand.tree == nullptr);
         // DCHECK_IMPLIES(*type_out == ClassSetOperandType::ClassSetCharacter, ranges->is_empty());
@@ -2075,9 +1949,9 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
         // both and \P{}, which could contain nothing (i.e. \P{Any}).
         if operand.tree.is_null() {
             if matches!(*type_out, ClassSetOperandType::ClassSetCharacter) {
-                Self::add_maybe_simple_case_folded_range(this, ranges, CharacterRange::singleton(character));
+                self.add_maybe_simple_case_folded_range(ranges, CharacterRange::singleton(character));
             }
-            operand.tree = Zone::make_class_set_operand(Self::zone(this), ranges, strings) as *mut Tree;
+            operand.tree = self.zone().make_class_set_operand(ranges, strings).cast();
         }
         operand
     }
@@ -2090,107 +1964,103 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
     /// ClassSetCharacter, |character| is set and nullptr returned. For all other
     /// types, |ranges|/|strings|/|character| is modified and nullptr is returned.
     pub unsafe fn parse_class_set_operand_with_ranges(
-        this: *mut Self,
-        builder: *const BuilderBuildAST,
-        type_out: *mut ClassSetOperandType,
-        ranges: *mut ZoneList<CharacterRange>,
-        strings: *mut CharacterClassStrings,
-        character: *mut u32,
+        &self,
+        builder: Ptr<BuilderBuildAST>,
+        type_out: Ptr<ClassSetOperandType>,
+        ranges: Ptr<ZoneList<CharacterRange>>,
+        strings: Ptr<CharacterClassStrings>,
+        character: Ptr<u32>,
     ) -> ClassSetResultBuildAST
     where
         Self: ReadNext_2 + ReadNext,
     {
         // DCHECK(unicode_sets());
-        let mut c = Self::current(this);
+        let mut c = self.current();
         if c == 92 {
-            let next = Self::next(this);
+            let next = self.next();
             if next == b'q' as u32 {
-                *type_out = ClassSetOperandType::ClassStringDisjunction;
-                return Self::parse_class_string_disjunction(this, ranges, strings);
+                *type_out.m() = ClassSetOperandType::ClassStringDisjunction;
+                return self.parse_class_string_disjunction(ranges, strings);
             }
-            let escape_result = Self::try_parse_character_class_escape(
-                this,
+            let escape_result = self.try_parse_character_class_escape(
                 next,
                 PARSE_CLASS_SET_OPERAND_IN_CLASS_ESCAPE,
                 ranges,
                 strings,
-                Self::zone(this),
-                Self::add_unicode_case_equivalents(this),
+                self.zone(),
+                self.add_unicode_case_equivalents(),
             );
-            if (*this).failed {
-                return ClassSetResultBuildAST::new(ptr::null_mut(), false);
+            if self.failed {
+                return ClassSetResultBuildAST::new(Ptr::null(), false);
             }
             if escape_result.success {
-                *type_out = ClassSetOperandType::CharacterClassEscape;
+                *type_out.m() = ClassSetOperandType::CharacterClassEscape;
                 return escape_result;
             }
         }
         if c == b'[' as u32 {
-            *type_out = ClassSetOperandType::NestedClass;
-            return Self::parse_character_class(this, builder);
+            *type_out.m() = ClassSetOperandType::NestedClass;
+            return self.parse_character_class(builder);
         }
-        *type_out = ClassSetOperandType::ClassSetCharacter;
-        c = Self::parse_class_set_character(this);
-        if (*this).failed {
-            return ClassSetResultBuildAST::new(ptr::null_mut(), false);
+        *type_out.m() = ClassSetOperandType::ClassSetCharacter;
+        c = self.parse_class_set_character();
+        if self.failed {
+            return ClassSetResultBuildAST::new(Ptr::null(), false);
         }
-        *character = c;
-        ClassSetResultBuildAST::new(ptr::null_mut(), false)
+        *character.m() = c;
+        ClassSetResultBuildAST::new(Ptr::null(), false)
     }
 
     pub unsafe fn add_maybe_simple_case_folded_range(
-        this: *mut Self,
-        ranges: *mut ZoneList<CharacterRange>,
+        &self,
+        ranges: Ptr<ZoneList<CharacterRange>>,
         new_range: CharacterRange,
     ) {
         // DCHECK(unicode_sets());
-        if Self::ignore_case(this) {
-            let new_ranges = Zone::make(Self::zone(this), ZoneList::<CharacterRange>::new(2, Self::zone(this)));
-            ZoneList::add(new_ranges, &raw const new_range, Self::zone(this));
-            CharacterRange::add_unicode_case_equivalents(new_ranges, Self::zone(this));
-            ZoneList::add_all(ranges, new_ranges, Self::zone(this));
+        if self.ignore_case() {
+            let new_ranges = self.zone().make(ZoneList::<CharacterRange>::new(2, self.zone()));
+            (*new_ranges).add(new_range.p(), self.zone());
+            CharacterRange::add_unicode_case_equivalents(new_ranges, self.zone());
+            ranges.add_all(new_ranges, self.zone());
         } else {
-            ZoneList::add(ranges, &raw const new_range, Self::zone(this));
+            (*ranges).add(new_range.p(), self.zone());
         }
         CharacterRange::canonicalize(ranges);
     }
 
     /// https://tc39.es/ecma262/#prod-ClassUnion
     pub unsafe fn parse_class_union(
-        this: *mut Self,
-        builder: *const BuilderBuildAST,
+        &self,
+        builder: Ptr<BuilderBuildAST>,
         is_negated: bool,
         first_operand: ClassSetResultBuildAST,
         first_operand_type: ClassSetOperandType,
-        mut ranges: *mut ZoneList<CharacterRange>,
-        mut strings: *mut CharacterClassStrings,
+        mut ranges: Ptr<ZoneList<CharacterRange>>,
+        mut strings: Ptr<CharacterClassStrings>,
         mut character: u32,
     ) -> ClassSetResultBuildAST
     where
         Self: ReadNext_2 + ReadNext,
     {
         // DCHECK(unicode_sets());
-        let operands = Zone::make(Self::zone(this), ZoneList::<*mut Tree>::new(2, Self::zone(this)));
+        let operands = self.zone().make(ZoneList::<Ptr<Tree>>::new(2, self.zone()));
         // Add the lhs to operands if necessary.
         // Either the lhs values were added to |ranges|/|strings| (in which case
         // first_operand.tree is nullptr), or the lhs was evaluated to a tree and
         // passed as |first_operand| (in which case |ranges| and |strings| are empty).
         let mut may_contain_strings = may_contain_strings_build_ast(first_operand_type, first_operand);
         if !first_operand.tree.is_null() {
-            ZoneList::add_2(operands, first_operand.tree, Self::zone(this));
+            (*operands).add_2(first_operand.tree, self.zone());
         }
         let mut last_type = first_operand_type;
-        while Self::has_more(this) && Self::current(this) != b']' as u32 {
-            if Self::current(this) == b'-' as u32 {
+        while self.has_more() && self.current() != b']' as u32 {
+            if self.current() == b'-' as u32 {
                 // Mix of ClassSetRange and ClassSubtraction is not allowed.
-                if Self::next(this) == b'-' as u32 {
-                    return ClassSetResultBuildAST::new(
-                        Self::report_error(this, Error::InvalidClassSetOperation),
-                        false,
-                    );
+                if self.next() == b'-' as u32 {
+                    return ClassSetResultBuildAST::new(self.report_error(Error::InvalidClassSetOperation), false);
                 }
-                Self::advance(this);
-                if !Self::has_more(this) {
+                self.advance();
+                if !self.has_more() {
                     // If we reach the end we break out of the loop and let the
                     // following code report an error.
                     break;
@@ -2202,110 +2072,80 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
                 // See
                 // https://tc39.es/ecma262/#prod-ClassSetRange
                 if !matches!(last_type, ClassSetOperandType::ClassSetCharacter) {
-                    return ClassSetResultBuildAST::new(Self::report_error(this, Error::InvalidCharacterClass), false);
+                    return ClassSetResultBuildAST::new(self.report_error(Error::InvalidCharacterClass), false);
                 }
                 let from = character;
-                Self::parse_class_set_operand_with_ranges(
-                    this,
-                    builder,
-                    &raw mut last_type,
-                    ranges,
-                    strings,
-                    &raw mut character,
-                );
-                if (*this).failed {
-                    return ClassSetResultBuildAST::new(ptr::null_mut(), false);
+                self.parse_class_set_operand_with_ranges(builder, last_type.p(), ranges, strings, character.p());
+                if self.failed {
+                    return ClassSetResultBuildAST::new(Ptr::null(), false);
                 }
                 if !matches!(last_type, ClassSetOperandType::ClassSetCharacter) {
-                    return ClassSetResultBuildAST::new(Self::report_error(this, Error::InvalidCharacterClass), false);
+                    return ClassSetResultBuildAST::new(self.report_error(Error::InvalidCharacterClass), false);
                 }
                 if from > character {
-                    return ClassSetResultBuildAST::new(
-                        Self::report_error(this, Error::OutOfOrderCharacterClass),
-                        false,
-                    );
+                    return ClassSetResultBuildAST::new(self.report_error(Error::OutOfOrderCharacterClass), false);
                 }
-                Self::add_maybe_simple_case_folded_range(this, ranges, CharacterRange::range(from, character));
+                self.add_maybe_simple_case_folded_range(ranges, CharacterRange::range(from, character));
                 last_type = ClassSetOperandType::ClassSetRange;
             } else {
                 // DCHECK_NE(current(), '-');
                 if matches!(last_type, ClassSetOperandType::ClassSetCharacter) {
-                    Self::add_maybe_simple_case_folded_range(this, ranges, CharacterRange::singleton(character));
+                    self.add_maybe_simple_case_folded_range(ranges, CharacterRange::singleton(character));
                 }
-                let operand = Self::parse_class_set_operand_with_ranges(
-                    this,
-                    builder,
-                    &raw mut last_type,
-                    ranges,
-                    strings,
-                    &raw mut character,
-                );
-                if (*this).failed {
-                    return ClassSetResultBuildAST::new(ptr::null_mut(), false);
+                let operand =
+                    self.parse_class_set_operand_with_ranges(builder, last_type.p(), ranges, strings, character.p());
+                if self.failed {
+                    return ClassSetResultBuildAST::new(Ptr::null(), false);
                 }
                 may_contain_strings |= may_contain_strings_build_ast(last_type, operand);
                 // Add the range we started building as operand and reset the current
                 // range.
                 if !operand.tree.is_null() {
-                    if !ZoneList::is_empty(ranges) || !MapTree::empty(strings as *const MapTree) {
-                        may_contain_strings |= !MapTree::empty(strings as *const MapTree);
-                        ZoneList::add_2(
-                            operands,
-                            Zone::make_class_set_operand(Self::zone(this), ranges, strings) as *mut Tree,
-                            Self::zone(this),
-                        );
-                        ranges = Zone::make(Self::zone(this), ZoneList::<CharacterRange>::new(2, Self::zone(this)));
-                        strings = Zone::make_zone::<CharacterClassStrings>(Self::zone(this), Self::zone(this));
+                    if !ranges.is_empty() || !strings.empty() {
+                        may_contain_strings |= !strings.empty();
+                        (*operands).add_2(self.zone().make_class_set_operand(ranges, strings).cast(), self.zone());
+                        ranges = self.zone().make(ZoneList::<CharacterRange>::new(2, self.zone()));
+                        strings =
+                            self.zone().make_zone_map::<Vector<u32>, Ptr<Tree>, CharacterClassStringLess>(self.zone());
                     }
-                    ZoneList::add_2(operands, operand.tree, Self::zone(this));
+                    (*operands).add_2(operand.tree, self.zone());
                 }
             }
         }
-        if !Self::has_more(this) {
-            return ClassSetResultBuildAST::new(Self::report_error(this, Error::UnterminatedCharacterClass), false);
+        if !self.has_more() {
+            return ClassSetResultBuildAST::new(self.report_error(Error::UnterminatedCharacterClass), false);
         }
         if matches!(last_type, ClassSetOperandType::ClassSetCharacter) {
-            Self::add_maybe_simple_case_folded_range(this, ranges, CharacterRange::singleton(character));
+            self.add_maybe_simple_case_folded_range(ranges, CharacterRange::singleton(character));
         }
         // Add the range we started building as operand.
-        if !ZoneList::is_empty(ranges) || !MapTree::empty(strings as *const MapTree) {
-            may_contain_strings |= !MapTree::empty(strings as *const MapTree);
-            ZoneList::add_2(
-                operands,
-                Zone::make_class_set_operand(Self::zone(this), ranges, strings) as *mut Tree,
-                Self::zone(this),
-            );
+        if !ranges.is_empty() || !strings.empty() {
+            may_contain_strings |= !strings.empty();
+            (*operands).add_2(self.zone().make_class_set_operand(ranges, strings).cast(), self.zone());
         }
         // DCHECK_EQ(current(), ']');
-        Self::advance(this);
+        self.advance();
         if is_negated && may_contain_strings {
-            return ClassSetResultBuildAST::new(
-                Self::report_error(this, Error::NegatedCharacterClassWithStrings),
-                false,
-            );
+            return ClassSetResultBuildAST::new(self.report_error(Error::NegatedCharacterClassWithStrings), false);
         }
-        let tree: *mut Tree = if ZoneList::is_empty(operands) {
+        let tree: Ptr<Tree> = if operands.is_empty() {
             // Return empty expression if no operands were added (e.g. [\P{Any}]
             // produces an empty range).
             // DCHECK(ranges->is_empty());
             // DCHECK(strings->empty());
-            ClassSetExpression::empty(Self::zone(this), is_negated) as *mut Tree
+            ClassSetExpression::empty(self.zone(), is_negated).cast()
         } else {
-            Zone::make_class_set_expression(
-                Self::zone(this),
-                OperationType::Union,
-                is_negated,
-                may_contain_strings,
-                operands,
-            ) as *mut Tree
+            self.zone()
+                .make_class_set_expression(OperationType::Union, is_negated, may_contain_strings, operands)
+                .cast()
         };
         ClassSetResultBuildAST::new(tree, may_contain_strings)
     }
 
     /// https://tc39.es/ecma262/#prod-ClassIntersection
     pub unsafe fn parse_class_intersection(
-        this: *mut Self,
-        builder: *const BuilderBuildAST,
+        &self,
+        builder: Ptr<BuilderBuildAST>,
         is_negated: bool,
         first_operand: ClassSetResultBuildAST,
         first_operand_type: ClassSetOperandType,
@@ -2316,52 +2156,46 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
         // DCHECK(unicode_sets());
         // DCHECK(current() == '&' && Next() == '&');
         let mut may_contain_strings = may_contain_strings_build_ast(first_operand_type, first_operand);
-        let operands = Zone::make(Self::zone(this), ZoneList::<*mut Tree>::new(2, Self::zone(this)));
+        let operands = self.zone().make(ZoneList::<Ptr<Tree>>::new(2, self.zone()));
         // DCHECK_NOT_NULL(first_operand.tree);
-        ZoneList::add_2(operands, first_operand.tree, Self::zone(this));
-        while Self::has_more(this) && Self::current(this) != b']' as u32 {
-            if Self::current(this) != b'&' as u32 || Self::next(this) != b'&' as u32 {
-                return ClassSetResultBuildAST::new(Self::report_error(this, Error::InvalidClassSetOperation), false);
+        (*operands).add_2(first_operand.tree, self.zone());
+        while self.has_more() && self.current() != b']' as u32 {
+            if self.current() != b'&' as u32 || self.next() != b'&' as u32 {
+                return ClassSetResultBuildAST::new(self.report_error(Error::InvalidClassSetOperation), false);
             }
-            Self::advance_with_dist(this, 2);
+            self.advance_with_dist(2);
             // [lookahead ≠ &]
-            if Self::current(this) == b'&' as u32 {
-                return ClassSetResultBuildAST::new(Self::report_error(this, Error::InvalidCharacterInClass), false);
+            if self.current() == b'&' as u32 {
+                return ClassSetResultBuildAST::new(self.report_error(Error::InvalidCharacterInClass), false);
             }
             let mut operand_type = ClassSetOperandType::ClassSetCharacter;
-            let operand = Self::parse_class_set_operand(this, builder, &raw mut operand_type);
-            if (*this).failed {
-                return ClassSetResultBuildAST::new(ptr::null_mut(), false);
+            let operand = self.parse_class_set_operand(builder, operand_type.p());
+            if self.failed {
+                return ClassSetResultBuildAST::new(Ptr::null(), false);
             }
             may_contain_strings &= may_contain_strings_build_ast(operand_type, operand);
             // DCHECK_NOT_NULL(operand.tree);
-            ZoneList::add_2(operands, operand.tree, Self::zone(this));
+            (*operands).add_2(operand.tree, self.zone());
         }
-        if !Self::has_more(this) {
-            return ClassSetResultBuildAST::new(Self::report_error(this, Error::UnterminatedCharacterClass), false);
+        if !self.has_more() {
+            return ClassSetResultBuildAST::new(self.report_error(Error::UnterminatedCharacterClass), false);
         }
         if is_negated && may_contain_strings {
-            return ClassSetResultBuildAST::new(
-                Self::report_error(this, Error::NegatedCharacterClassWithStrings),
-                false,
-            );
+            return ClassSetResultBuildAST::new(self.report_error(Error::NegatedCharacterClassWithStrings), false);
         }
         // DCHECK_EQ(current(), ']');
-        Self::advance(this);
-        let tree = Zone::make_class_set_expression(
-            Self::zone(this),
-            OperationType::Intersection,
-            is_negated,
-            may_contain_strings,
-            operands,
-        ) as *mut Tree;
+        self.advance();
+        let tree = self
+            .zone()
+            .make_class_set_expression(OperationType::Intersection, is_negated, may_contain_strings, operands)
+            .cast::<Tree>();
         ClassSetResultBuildAST::new(tree, may_contain_strings)
     }
 
     /// https://tc39.es/ecma262/#prod-ClassSubtraction
     pub unsafe fn parse_class_subtraction(
-        this: *mut Self,
-        builder: *const BuilderBuildAST,
+        &self,
+        builder: Ptr<BuilderBuildAST>,
         is_negated: bool,
         first_operand: ClassSetResultBuildAST,
         first_operand_type: ClassSetOperandType,
@@ -2373,308 +2207,295 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::BuildAST as i32 }> {
         // DCHECK(current() == '-' && Next() == '-');
         let may_contain_strings = may_contain_strings_build_ast(first_operand_type, first_operand);
         if is_negated && may_contain_strings {
-            return ClassSetResultBuildAST::new(
-                Self::report_error(this, Error::NegatedCharacterClassWithStrings),
-                false,
-            );
+            return ClassSetResultBuildAST::new(self.report_error(Error::NegatedCharacterClassWithStrings), false);
         }
-        let operands = Zone::make(Self::zone(this), ZoneList::<*mut Tree>::new(2, Self::zone(this)));
+        let operands = self.zone().make(ZoneList::<Ptr<Tree>>::new(2, self.zone()));
         // DCHECK_NOT_NULL(first_operand.tree);
-        ZoneList::add_2(operands, first_operand.tree, Self::zone(this));
-        while Self::has_more(this) && Self::current(this) != b']' as u32 {
-            if Self::current(this) != b'-' as u32 || Self::next(this) != b'-' as u32 {
-                return ClassSetResultBuildAST::new(Self::report_error(this, Error::InvalidClassSetOperation), false);
+        (*operands).add_2(first_operand.tree, self.zone());
+        while self.has_more() && self.current() != b']' as u32 {
+            if self.current() != b'-' as u32 || self.next() != b'-' as u32 {
+                return ClassSetResultBuildAST::new(self.report_error(Error::InvalidClassSetOperation), false);
             }
-            Self::advance_with_dist(this, 2);
+            self.advance_with_dist(2);
             let mut dummy = ClassSetOperandType::ClassSetCharacter; // unused
-            let operand = Self::parse_class_set_operand(this, builder, &raw mut dummy);
-            if (*this).failed {
-                return ClassSetResultBuildAST::new(ptr::null_mut(), false);
+            let operand = self.parse_class_set_operand(builder, dummy.p());
+            if self.failed {
+                return ClassSetResultBuildAST::new(Ptr::null(), false);
             }
             // DCHECK_NOT_NULL(operand.tree);
-            ZoneList::add_2(operands, operand.tree, Self::zone(this));
+            (*operands).add_2(operand.tree, self.zone());
         }
-        if !Self::has_more(this) {
-            return ClassSetResultBuildAST::new(Self::report_error(this, Error::UnterminatedCharacterClass), false);
+        if !self.has_more() {
+            return ClassSetResultBuildAST::new(self.report_error(Error::UnterminatedCharacterClass), false);
         }
         // DCHECK_EQ(current(), ']');
-        Self::advance(this);
-        let tree = Zone::make_class_set_expression(
-            Self::zone(this),
-            OperationType::Subtraction,
-            is_negated,
-            may_contain_strings,
-            operands,
-        ) as *mut Tree;
+        self.advance();
+        let tree = self
+            .zone()
+            .make_class_set_expression(OperationType::Subtraction, is_negated, may_contain_strings, operands)
+            .cast::<Tree>();
         ClassSetResultBuildAST::new(tree, may_contain_strings)
     }
 
     /// https://tc39.es/ecma262/#prod-CharacterClass
-    pub unsafe fn parse_character_class(this: *mut Self, builder: *const BuilderBuildAST) -> ClassSetResultBuildAST
+    pub unsafe fn parse_character_class(&self, builder: Ptr<BuilderBuildAST>) -> ClassSetResultBuildAST
     where
         Self: ReadNext + ReadNext_2,
     {
         // DCHECK_EQ(current(), '[');
-        Self::advance(this);
+        self.advance();
         let mut is_negated = false;
-        if Self::current(this) == b'^' as u32 {
+        if self.current() == b'^' as u32 {
             is_negated = true;
-            Self::advance(this);
+            self.advance();
         }
-        let ranges = Zone::make(Self::zone(this), ZoneList::<CharacterRange>::new(2, Self::zone(this)));
-        if Self::current(this) == b']' as u32 {
-            Self::advance(this);
-            let tree: *mut Tree = if Self::unicode_sets(this) {
-                ClassSetExpression::empty(Self::zone(this), is_negated) as *mut Tree
+        let ranges = self.zone().make(ZoneList::<CharacterRange>::new(2, self.zone()));
+        if self.current() == b']' as u32 {
+            self.advance();
+            let tree: Ptr<Tree> = if self.unicode_sets() {
+                ClassSetExpression::empty(self.zone(), is_negated).cast()
             } else {
                 let mut class_ranges_flags = Flags::<u32, u32, u32>::new();
                 if is_negated {
                     class_ranges_flags = Flags::from_flag(ClassRanges::NEGATED);
                 }
-                Zone::make_class_ranges(Self::zone(this), Self::zone(this), ranges, class_ranges_flags) as *mut Tree
+                self.zone().make_class_ranges(self.zone(), ranges, class_ranges_flags).cast()
             };
             return ClassSetResultBuildAST::new(tree, false);
         }
-        if !Self::unicode_sets(this) {
-            Self::parse_class_ranges(this, ranges, Self::add_unicode_case_equivalents(this));
-            if (*this).failed {
-                return ClassSetResultBuildAST::new(ptr::null_mut(), false);
+        if !self.unicode_sets() {
+            self.parse_class_ranges(ranges, self.add_unicode_case_equivalents());
+            if self.failed {
+                return ClassSetResultBuildAST::new(Ptr::null(), false);
             }
-            if !Self::has_more(this) {
-                return ClassSetResultBuildAST::new(Self::report_error(this, Error::UnterminatedCharacterClass), false);
+            if !self.has_more() {
+                return ClassSetResultBuildAST::new(self.report_error(Error::UnterminatedCharacterClass), false);
             }
             // DCHECK_EQ(current(), ']');
-            Self::advance(this);
+            self.advance();
             let mut character_class_flags = Flags::<u32, u32, u32>::new();
             if is_negated {
                 character_class_flags = Flags::from_flag(ClassRanges::NEGATED);
             }
-            if !Self::ignore_case(this) {
-                Flags::bitor_assign(&raw mut character_class_flags, ClassRanges::NO_CASE_FOLDING_NEEDED);
+            if !self.ignore_case() {
+                character_class_flags.bitor_assign(ClassRanges::NO_CASE_FOLDING_NEEDED);
             }
-            if !Self::is_unicode_mode(this) {
+            if !self.is_unicode_mode() {
                 // Outside of unicode mode, a character class always matches exactly
                 // one code unit. In unicode mode, even a one-byte pattern source can
                 // describe supplementary code points (e.g. \u{1F600}, \uD83D\uDE00,
                 // \p{...}, or /iu case closure), which match a surrogate pair.
-                Flags::bitor_assign(&raw mut character_class_flags, ClassRanges::IS_CERTAINLY_ONE_CODE_POINT);
+                character_class_flags.bitor_assign(ClassRanges::IS_CERTAINLY_ONE_CODE_POINT);
             }
-            let tree =
-                Zone::make_class_ranges(Self::zone(this), Self::zone(this), ranges, character_class_flags) as *mut Tree;
+            let tree = self.zone().make_class_ranges(self.zone(), ranges, character_class_flags).cast::<Tree>();
             ClassSetResultBuildAST::new(tree, false)
         } else {
             let mut operand_type = ClassSetOperandType::ClassSetCharacter;
-            let strings = Zone::make_zone::<CharacterClassStrings>(Self::zone(this), Self::zone(this));
+            let strings = self.zone().make_zone_map::<Vector<u32>, Ptr<Tree>, CharacterClassStringLess>(self.zone());
             let mut character: u32 = 0;
-            let mut operand = Self::parse_class_set_operand_with_ranges(
-                this,
-                builder,
-                &raw mut operand_type,
-                ranges,
-                strings,
-                &raw mut character,
-            );
-            if (*this).failed {
-                return ClassSetResultBuildAST::new(ptr::null_mut(), false);
+            let mut operand =
+                self.parse_class_set_operand_with_ranges(builder, operand_type.p(), ranges, strings, character.p());
+            if self.failed {
+                return ClassSetResultBuildAST::new(Ptr::null(), false);
             }
-            match Self::current(this) {
+            match self.current() {
                 45 /* '-' */ => {
-                    if Self::next(this) == b'-' as u32 {
+                    if self.next() == b'-' as u32 {
                         if operand.tree.is_null() {
                             if matches!(operand_type, ClassSetOperandType::ClassSetCharacter) {
-                                Self::add_maybe_simple_case_folded_range(this, ranges, CharacterRange::singleton(character));
+                                self.add_maybe_simple_case_folded_range(ranges, CharacterRange::singleton(character));
                             }
-                            operand.tree = Zone::make_class_set_operand(Self::zone(this), ranges, strings) as *mut Tree;
+                            operand.tree = self.zone().make_class_set_operand(ranges, strings).cast();
                         }
-                        return Self::parse_class_subtraction(this, builder, is_negated, operand, operand_type);
+                        return self.parse_class_subtraction(builder, is_negated, operand, operand_type);
                     }
                 }
                 38 /* '&' */ => {
-                    if Self::next(this) == b'&' as u32 {
+                    if self.next() == b'&' as u32 {
                         if operand.tree.is_null() {
                             if matches!(operand_type, ClassSetOperandType::ClassSetCharacter) {
-                                Self::add_maybe_simple_case_folded_range(this, ranges, CharacterRange::singleton(character));
+                                self.add_maybe_simple_case_folded_range(ranges, CharacterRange::singleton(character));
                             }
-                            operand.tree = Zone::make_class_set_operand(Self::zone(this), ranges, strings) as *mut Tree;
+                            operand.tree = self.zone().make_class_set_operand(ranges, strings).cast();
                         }
-                        return Self::parse_class_intersection(this, builder, is_negated, operand, operand_type);
+                        return self.parse_class_intersection(builder, is_negated, operand, operand_type);
                     }
                 }
                 _ => {}
             }
-            Self::parse_class_union(this, builder, is_negated, operand, operand_type, ranges, strings, character)
+            self.parse_class_union(builder, is_negated, operand, operand_type, ranges, strings, character)
         }
     }
 
-    pub unsafe fn parse(this: *mut Self, result: *mut CompileData) -> bool
+    pub unsafe fn parse(&self, result: Ptr<CompileData>) -> bool
     where
         Self: ReadNext + ReadNext_2,
     {
         // DCHECK_NOT_NULL(result);
-        let tree = Self::parse_pattern(this);
-        if Self::failed(this) {
+        let tree = self.parse_pattern();
+        if self.failed() {
             // DCHECK_NULL(tree);
             // DCHECK_NE(error, Error::kNone);
-            (*result).error = (*this).error;
-            (*result).error_pos = (*this).error_pos;
+            result.m().error = self.error;
+            result.m().error_pos = self.error_pos;
             return false;
         }
         // DCHECK_EQ(error, Error::kNone);
         // DCHECK_NOT_NULL(tree);
-        (*result).tree = tree;
-        let capture_count = Self::captures_started(this);
-        (*result).simple = Tree::dyn_is_atom(tree) && Self::simple(this) && capture_count == 0;
-        (*result).contains_anchor = Self::contains_anchor(this);
-        (*result).capture_count = capture_count;
-        (*result).named_captures = Self::get_named_captures(this);
+        result.m().tree = tree;
+        let capture_count = self.captures_started();
+        result.m().simple = tree.dyn_is_atom() && self.simple() && capture_count == 0;
+        result.m().contains_anchor = self.contains_anchor();
+        result.m().capture_count = capture_count;
+        result.m().named_captures = self.get_named_captures();
         true
     }
 }
 
 impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
     #[inline]
-    pub unsafe fn add_unicode_case_equivalents_2(this: *const Self) -> bool { false }
+    pub unsafe fn add_unicode_case_equivalents_2(&self) -> bool { false }
 
-    pub unsafe fn parse_pattern_2(this: *mut Self) -> *mut Tree
+    pub unsafe fn parse_pattern_2(&self) -> Ptr<Tree>
     where
         Self: ReadNext + ReadNext_2,
     {
-        let result = Self::parse_disjunction_2(this);
-        if (*this).failed {
-            return ptr::null_mut();
+        let result = self.parse_disjunction_2();
+        if self.failed {
+            return Ptr::null();
         }
-        Self::patch_named_back_references_2(this);
-        if (*this).failed {
-            return ptr::null_mut();
+        self.patch_named_back_references_2();
+        if self.failed {
+            return Ptr::null();
         }
         // DCHECK(!has_more());
         result
     }
 
-    pub unsafe fn parse_disjunction_2(this: *mut Self) -> *mut Tree
+    pub unsafe fn parse_disjunction_2(&self) -> Ptr<Tree>
     where
         Self: ReadNext + ReadNext_2,
     {
         // Used to store current state while parsing subexpressions.
         rt::local!(
             initial_state = ParserState::<{ ParseMode::VerifySyntax as i32 }, BuilderVerifySyntax>::construct(
-                ptr::null_mut(),
+                Ptr::null(),
                 SubexpressionType::INITIAL,
                 LookaroundType::LOOKAHEAD,
                 0,
-                ptr::null(),
-                Self::flags(this),
-                Self::zone(this)
+                Ptr::null(),
+                self.flags(),
+                self.zone()
             )
         );
         let mut state = initial_state;
         // Cache the builder in a local variable for quick access.
-        let mut builder = ParserState::builder(initial_state);
+        let mut builder = initial_state.builder();
         'outer: loop {
-            let on = Self::current(this);
+            let on = self.current();
             match on {
                 END_MARKER => {
-                    if Self::failed(this) {
+                    if self.failed() {
                         // E.g. the initial Advance failed.
-                        return ptr::null_mut();
+                        return Ptr::null();
                     }
-                    if ParserState::is_subexpression(state) {
+                    if state.is_subexpression() {
                         // Inside a parenthesized group when hitting end of input.
-                        return Self::report_error(this, Error::UnterminatedGroup);
+                        return self.report_error(Error::UnterminatedGroup);
                     }
     // DCHECK_EQ(INITIAL, state->group_type());
                     // Parsing completed successfully.
-                    return BuilderVerifySyntax::to_regexp(builder);
+                    return builder.to_regexp();
                 }
                 41 /* ')' */ => {
-                    if !ParserState::is_subexpression(state) {
-                        return Self::report_error(this, Error::UnmatchedParen);
+                    if !state.is_subexpression() {
+                        return self.report_error(Error::UnmatchedParen);
                     }
     // DCHECK_NE(INITIAL, state->group_type());
-                    Self::advance(this);
+                    self.advance();
                     // End disjunction parsing and convert builder content to new single
                     // regexp atom.
-                    let capture_index = ParserState::capture_index(state);
-                    let group_type = ParserState::group_type(state);
+                    let capture_index = state.capture_index();
+                    let group_type = state.group_type();
                     // Build result of subexpression.
                     if matches!(group_type, SubexpressionType::CAPTURE) {
-                        if ParserState::is_named_capture(state) {
-                            Self::create_named_capture_at_index(this, state, capture_index);
-                            if (*this).failed {
-                                return ptr::null_mut();
+                        if state.is_named_capture() {
+                            self.create_named_capture_at_index(state, capture_index);
+                            if self.failed {
+                                return Ptr::null();
                             }
                         }
                     } else if !matches!(group_type, SubexpressionType::__GROUPING) {
     // DCHECK(group_type == POSITIVE_LOOKAROUND || group_type == NEGATIVE_LOOKAROUND);
-                        (*this).lookaround_count = (*this).lookaround_count.wrapping_add(1);
+                        self.m().lookaround_count = self.lookaround_count.wrapping_add(1);
                     }
                     // Restore previous state.
-                    let prev_lookaround_type = ParserState::lookaround_type(state);
-                    state = ParserState::previous_state(state);
-                    builder = ParserState::builder(state);
-                    (*this).flags = (*builder).flags();
+                    let prev_lookaround_type = state.lookaround_type();
+                    state = state.previous_state();
+                    builder = state.builder();
+                    self.m().flags = builder.flags();
                     // Lookarounds need special treatment in verify_syntax node to enforce
                     // quantifier restrictions on lookaround assertions (without having an
                     // AST). See Builder<ParseMode::VerifySyntax>::add_quantifier_to_atom.
                     if matches!(group_type, SubexpressionType::POSITIVE_LOOKAROUND | SubexpressionType::NEGATIVE_LOOKAROUND) {
-                        BuilderVerifySyntax::add_lookaround(builder, prev_lookaround_type);
+                        builder.add_lookaround(prev_lookaround_type);
                     } else {
-                        BuilderVerifySyntax::add_atom(builder, ptr::null_mut());
+                        builder.add_atom(Ptr::null());
                     }
                     // For compatibility with JSC and ES3, we allow quantifiers after
                     // lookaheads, and break in all cases.
                 }
                 124 /* '|' */ => {
-                    Self::advance(this);
-                    ParserState::new_alternative(state, Self::captures_started(this));
-                    BuilderVerifySyntax::new_alternative(builder);
+                    self.advance();
+                    state.new_alternative(self.captures_started());
+                    builder.new_alternative();
                     continue;
                 }
-                42 /* '*' */ | 43 /* '+' */ | 63 /* '?' */ => return Self::report_error(this, Error::NothingToRepeat),
+                42 /* '*' */ | 43 /* '+' */ | 63 /* '?' */ => return self.report_error(Error::NothingToRepeat),
                 94 /* '^' */ => {
-                    Self::advance(this);
-                    let assertion: *mut Assertion = ptr::null_mut();
-                    BuilderVerifySyntax::add_assertion(builder, assertion as *mut Tree);
-                    Self::set_contains_anchor(this);
+                    self.advance();
+                    let assertion: Ptr<Assertion> = Ptr::null();
+                    builder.add_assertion(assertion.cast());
+                    self.set_contains_anchor();
                     continue;
                 }
                 36 /* '$' */ => {
-                    Self::advance(this);
-                    let assertion: *mut Assertion = ptr::null_mut();
-                    BuilderVerifySyntax::add_assertion(builder, assertion as *mut Tree);
+                    self.advance();
+                    let assertion: Ptr<Assertion> = Ptr::null();
+                    builder.add_assertion(assertion.cast());
                     continue;
                 }
                 46 /* '.' */ => {
-                    Self::advance(this);
-                    if (*builder).dotall() {
+                    self.advance();
+                    if builder.dotall() {
                         // Everything.
                     } else {
                         // Everything except \x0A, \x0D, \u2028 and \u2029.
                     }
-                    let cc: *mut ClassRanges = ptr::null_mut();
-                    BuilderVerifySyntax::add_class_ranges(builder, cc);
+                    let cc: Ptr<ClassRanges> = Ptr::null();
+                    builder.add_class_ranges(cc);
                 }
                 40 /* '(' */ => {
-                    state = Self::parse_open_parenthesis_2(this, state);
-                    if (*this).failed {
-                        return ptr::null_mut();
+                    state = self.parse_open_parenthesis_2(state);
+                    if self.failed {
+                        return Ptr::null();
                     }
-                    builder = ParserState::builder(state);
-                    (*this).flags = (*builder).flags();
+                    builder = state.builder();
+                    self.m().flags = builder.flags();
                     continue;
                 }
                 91 /* '[' */ => {
-                    Self::parse_character_class_2(this, builder);
-                    if (*this).failed {
-                        return ptr::null_mut();
+                    self.parse_character_class_2(builder);
+                    if self.failed {
+                        return Ptr::null();
                     }
-                    BuilderVerifySyntax::add_class_ranges(builder, ptr::null_mut());
+                    builder.add_class_ranges(Ptr::null());
                 }
                 // Atom ::
                 //   \ AtomEscape
                 92 /* '\\' */ => {
-                    let escaped_char = Self::next(this);
-                    if V8_FLAGS.js_regexp_buffer_boundaries.to_value() && Self::is_unicode_mode(this) {
+                    let escaped_char = self.next();
+                    if V8_FLAGS.js_regexp_buffer_boundaries.to_value() && self.is_unicode_mode() {
                         let mut is_buffer_boundary_assertion = true;
                         let mut assertion_type = AssertionType::START_OF_INPUT;
                         match escaped_char {
@@ -2684,7 +2505,7 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
                             //   [+UnicodeMode] \Z
                             65 /* 'A' */ => {
                                 assertion_type = AssertionType::START_OF_INPUT;
-                                Self::set_contains_anchor(this);
+                                self.set_contains_anchor();
                             }
                             122 /* 'z' */ => {
                                 assertion_type = AssertionType::END_OF_INPUT;
@@ -2697,14 +2518,14 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
                             }
                         }
                         if is_buffer_boundary_assertion {
-                            Self::advance_with_dist(this, 2);
-                            let assertion: *mut Assertion = ptr::null_mut();
-                            BuilderVerifySyntax::add_assertion(builder, assertion as *mut Tree);
+                            self.advance_with_dist(2);
+                            let assertion: Ptr<Assertion> = Ptr::null();
+                            builder.add_assertion(assertion.cast());
                             continue;
                         }
                     }
                     match escaped_char {
-                        END_MARKER => return Self::report_error(this, Error::EscapeAtEndOfPattern),
+                        END_MARKER => return self.report_error(Error::EscapeAtEndOfPattern),
                         // AtomEscape ::
                         //   [+UnicodeMode] DecimalEscape
                         //   [~UnicodeMode] DecimalEscape but only if the CapturingGroupNumber
@@ -2721,89 +2542,89 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
                         49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ | 56 /* '8' */ | 57 /* '9' */ | 48 /* '0' */ => 'switch: {
                             if matches!(escaped_char, 49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ | 56 /* '8' */ | 57 /* '9' */) {
                                 let mut index: i32 = 0;
-                                let is_backref = Self::parse_back_reference_index(this, &raw mut index);
-                                if (*this).failed {
-                                    return ptr::null_mut();
+                                let is_backref = self.parse_back_reference_index(index.p());
+                                if self.failed {
+                                    return Ptr::null();
                                 }
                                 if is_backref {
-                                    if ParserState::is_inside_capture_group(state, index) {
+                                    if state.is_inside_capture_group(index) {
                                         // The back reference is inside the capture group it refers to.
                                         // Nothing can possibly have been captured yet, so we use empty
                                         // instead. This ensures that, when checking a back reference,
                                         // the capture registers of the referenced capture are either
                                         // both set or both cleared.
-                                        BuilderVerifySyntax::add_empty(builder);
+                                        builder.add_empty();
                                     } else {
-                                        let atom: *mut Tree = ptr::null_mut();
-                                        BuilderVerifySyntax::add_atom(builder, atom);
+                                        let atom: Ptr<Tree> = Ptr::null();
+                                        builder.add_atom(atom);
                                     }
                                     break 'switch;
                                 }
                                 // With /u and /v, no identity escapes except for syntax characters
                                 // are allowed. Otherwise, all identity escapes are allowed.
-                                if Self::is_unicode_mode(this) {
-                                    return Self::report_error(this, Error::InvalidEscape);
+                                if self.is_unicode_mode() {
+                                    return self.report_error(Error::InvalidEscape);
                                 }
-                                let first_digit = Self::next(this);
+                                let first_digit = self.next();
                                 if first_digit == b'8' as u32 || first_digit == b'9' as u32 {
-                                    BuilderVerifySyntax::add_character(builder, first_digit as u16);
-                                    Self::advance_with_dist(this, 2);
+                                    builder.add_character(first_digit as u16);
+                                    self.advance_with_dist(2);
                                     break 'switch;
                                 }
                             }
-                            Self::advance(this);
-                            if Self::is_unicode_mode(this) && Self::next(this) >= b'0' as u32 && Self::next(this) <= b'9' as u32 {
+                            self.advance();
+                            if self.is_unicode_mode() && self.next() >= b'0' as u32 && self.next() <= b'9' as u32 {
                                 // Decimal escape with leading 0 are not parsed as octal.
-                                return Self::report_error(this, Error::InvalidDecimalEscape);
+                                return self.report_error(Error::InvalidDecimalEscape);
                             }
-                            let octal = Self::parse_octal_literal(this);
-                            BuilderVerifySyntax::add_character(builder, octal as u16);
+                            let octal = self.parse_octal_literal();
+                            builder.add_character(octal as u16);
                         }
                         98 /* 'b' */ => {
-                            Self::advance_with_dist(this, 2);
-                            let assertion: *mut Assertion = ptr::null_mut();
-                            BuilderVerifySyntax::add_assertion(builder, assertion as *mut Tree);
+                            self.advance_with_dist(2);
+                            let assertion: Ptr<Assertion> = Ptr::null();
+                            builder.add_assertion(assertion.cast());
                             continue;
                         }
                         66 /* 'B' */ => {
-                            Self::advance_with_dist(this, 2);
-                            let assertion: *mut Assertion = ptr::null_mut();
-                            BuilderVerifySyntax::add_assertion(builder, assertion as *mut Tree);
+                            self.advance_with_dist(2);
+                            let assertion: Ptr<Assertion> = Ptr::null();
+                            builder.add_assertion(assertion.cast());
                             continue;
                         }
                         // AtomEscape ::
                         //   CharacterClassEscape
                         100 /* 'd' */ | 68 /* 'D' */ | 115 /* 's' */ | 83 /* 'S' */ | 119 /* 'w' */ | 87 /* 'W' */ => {
-                            let next = Self::next(this);
-                            let ranges: *mut ZoneList<CharacterRange> = ptr::null_mut();
-                            let parsed_character_class_escape = Self::try_parse_character_class_escape_2(this, next, InClassEscapeState::NotInClass, ranges, ptr::null_mut(), Self::zone(this), Self::add_unicode_case_equivalents_2(this));
-                            if (*this).failed {
-                                return ptr::null_mut();
+                            let next = self.next();
+                            let ranges: Ptr<ZoneList<CharacterRange>> = Ptr::null();
+                            let parsed_character_class_escape = self.try_parse_character_class_escape_2(next, InClassEscapeState::NotInClass, ranges, Ptr::null(), self.zone(), self.add_unicode_case_equivalents_2());
+                            if self.failed {
+                                return Ptr::null();
                             }
                             if parsed_character_class_escape.success {
-                                let cc: *mut ClassRanges = ptr::null_mut();
-                                BuilderVerifySyntax::add_class_ranges(builder, cc);
+                                let cc: Ptr<ClassRanges> = Ptr::null();
+                                builder.add_class_ranges(cc);
                             } else {
-                                check!(!Self::is_unicode_mode(this), c"!IsUnicodeMode()");
-                                Self::advance_with_dist(this, 2);
-                                BuilderVerifySyntax::add_character(builder, next as u16);  // IdentityEscape.
+                                check!(!self.is_unicode_mode(), c"!IsUnicodeMode()");
+                                self.advance_with_dist(2);
+                                builder.add_character(next as u16);  // IdentityEscape.
                             }
                         }
                         112 /* 'p' */ | 80 /* 'P' */ => {
-                            let next = Self::next(this);
-                            let ranges: *mut ZoneList<CharacterRange> = ptr::null_mut();
-                            let strings: *mut CharacterClassStrings = ptr::null_mut();
-                            let parsed_character_class_escape = Self::try_parse_character_class_escape_2(this, next, InClassEscapeState::NotInClass, ranges, strings, Self::zone(this), Self::add_unicode_case_equivalents_2(this));
-                            if (*this).failed {
-                                return ptr::null_mut();
+                            let next = self.next();
+                            let ranges: Ptr<ZoneList<CharacterRange>> = Ptr::null();
+                            let strings: Ptr<CharacterClassStrings> = Ptr::null();
+                            let parsed_character_class_escape = self.try_parse_character_class_escape_2(next, InClassEscapeState::NotInClass, ranges, strings, self.zone(), self.add_unicode_case_equivalents_2());
+                            if self.failed {
+                                return Ptr::null();
                             }
                             if parsed_character_class_escape.success {
-                                let term: *mut Tree = ptr::null_mut();
-                                BuilderVerifySyntax::add_term(builder, term);
+                                let term: Ptr<Tree> = Ptr::null();
+                                builder.add_term(term);
                             } else {
-                                check!(!Self::is_unicode_mode(this), c"!IsUnicodeMode()");
-                                Self::advance_with_dist(this, 2);
-                                BuilderVerifySyntax::add_character(builder, next as u16);  // IdentityEscape.
+                                check!(!self.is_unicode_mode(), c"!IsUnicodeMode()");
+                                self.advance_with_dist(2);
+                                builder.add_character(next as u16);  // IdentityEscape.
                             }
                         }
                         // AtomEscape ::
@@ -2817,50 +2638,50 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
                                 // an identity escape for non-Unicode patterns without named
                                 // capture groups, and as the beginning of a named back-reference
                                 // in all other cases.
-                                let has_named_captures = Self::has_named_captures(this, InClassEscapeState::NotInClass);
-                                if (*this).failed {
-                                    return ptr::null_mut();
+                                let has_named_captures = self.has_named_captures(InClassEscapeState::NotInClass);
+                                if self.failed {
+                                    return Ptr::null();
                                 }
-                                if Self::is_unicode_mode(this) || has_named_captures {
-                                    Self::advance_with_dist(this, 2);
-                                    Self::parse_named_back_reference::<BuilderVerifySyntax>(this, builder, state);
-                                    if (*this).failed {
-                                        return ptr::null_mut();
+                                if self.is_unicode_mode() || has_named_captures {
+                                    self.advance_with_dist(2);
+                                    self.parse_named_back_reference_2(builder, state);
+                                    if self.failed {
+                                        return Ptr::null();
                                     }
                                     break 'switch;
                                 }
                             }
-                            let c = Self::parse_character_escape(this, InClassEscapeState::NotInClass);
-                            if (*this).failed {
-                                return ptr::null_mut();
+                            let c = self.parse_character_escape(InClassEscapeState::NotInClass);
+                            if self.failed {
+                                return Ptr::null();
                             }
-                            BuilderVerifySyntax::add_unicode_character(builder, c);
+                            builder.add_unicode_character(c);
                         }
                     }
                 }
                 _ => {
                     if on == 123 /* '{' */ {
                         let mut dummy: i32 = 0;
-                        let parsed = Self::parse_interval_quantifier(this, &raw mut dummy, &raw mut dummy);
-                        if (*this).failed {
-                            return ptr::null_mut();
+                        let parsed = self.parse_interval_quantifier(dummy.p(), dummy.p());
+                        if self.failed {
+                            return Ptr::null();
                         }
                         if parsed {
-                            return Self::report_error(this, Error::NothingToRepeat);
+                            return self.report_error(Error::NothingToRepeat);
                         }
                     }
                     if matches!(on, 123 /* '{' */ | 125 /* '}' */ | 93 /* ']' */) {
-                        if Self::is_unicode_mode(this) {
-                            return Self::report_error(this, Error::LoneQuantifierBrackets);
+                        if self.is_unicode_mode() {
+                            return self.report_error(Error::LoneQuantifierBrackets);
                         }
                     }
-                    BuilderVerifySyntax::add_unicode_character(builder, Self::current(this));
-                    Self::advance(this);
+                    builder.add_unicode_character(self.current());
+                    self.advance();
                 }
             }
             let mut min: i32 = 0;
             let mut max: i32 = 0;
-            match Self::current(this) {
+            match self.current() {
                 // QuantifierPrefix ::
                 //   *
                 //   +
@@ -2869,141 +2690,135 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
                 42 /* '*' */ => {
                     min = 0;
                     max = Tree::INFINITY;
-                    Self::advance(this);
+                    self.advance();
                 }
                 43 /* '+' */ => {
                     min = 1;
                     max = Tree::INFINITY;
-                    Self::advance(this);
+                    self.advance();
                 }
                 63 /* '?' */ => {
                     min = 0;
                     max = 1;
-                    Self::advance(this);
+                    self.advance();
                 }
                 123 /* '{' */ => 'switch: {
-                    if Self::parse_interval_quantifier(this, &raw mut min, &raw mut max) {
+                    if self.parse_interval_quantifier(min.p(), max.p()) {
                         if max < min {
-                            return Self::report_error(this, Error::RangeOutOfOrder);
+                            return self.report_error(Error::RangeOutOfOrder);
                         }
                         break 'switch;
-                    } else if Self::is_unicode_mode(this) {
+                    } else if self.is_unicode_mode() {
                         // Incomplete quantifiers are not allowed.
-                        return Self::report_error(this, Error::IncompleteQuantifier);
+                        return self.report_error(Error::IncompleteQuantifier);
                     }
                     continue 'outer;
                 }
                 _ => continue,
             }
             let mut quantifier_type = QuantifierType::GREEDY;
-            if Self::current(this) == b'?' as u32 {
+            if self.current() == b'?' as u32 {
                 quantifier_type = QuantifierType::NON_GREEDY;
-                Self::advance(this);
-            } else if FlagValues::REGEXP_POSSESSIVE_QUANTIFIER.to_value() && Self::current(this) == b'+' as u32 {
+                self.advance();
+            } else if FlagValues::REGEXP_POSSESSIVE_QUANTIFIER.to_value() && self.current() == b'+' as u32 {
                 // v8_flags.regexp_possessive_quantifier is a debug-only flag.
                 quantifier_type = QuantifierType::POSSESSIVE;
-                Self::advance(this);
+                self.advance();
             }
-            if !BuilderVerifySyntax::add_quantifier_to_atom(
-                builder,
-                min,
-                max,
-                (*this).quantifier_count,
-                quantifier_type,
-            ) {
-                return Self::report_error(this, Error::InvalidQuantifier);
+            if !builder.add_quantifier_to_atom(min, max, self.quantifier_count, quantifier_type) {
+                return self.report_error(Error::InvalidQuantifier);
             }
-            (*this).quantifier_count = (*this).quantifier_count.wrapping_add(1);
+            self.m().quantifier_count = self.quantifier_count.wrapping_add(1);
         }
     }
 
     pub unsafe fn parse_open_parenthesis_2(
-        this: *mut Self,
-        state: *mut ParserState<{ ParseMode::VerifySyntax as i32 }, BuilderVerifySyntax>,
-    ) -> *mut ParserState<{ ParseMode::VerifySyntax as i32 }, BuilderVerifySyntax>
+        &self,
+        state: Ptr<ParserState<{ ParseMode::VerifySyntax as i32 }, BuilderVerifySyntax>>,
+    ) -> Ptr<ParserState<{ ParseMode::VerifySyntax as i32 }, BuilderVerifySyntax>>
     where
         Self: ReadNext + ReadNext_2,
     {
-        let mut lookaround_type = ParserState::lookaround_type(state);
+        let mut lookaround_type = state.lookaround_type();
         let mut is_named_capture = false;
-        let mut capture_name: *const ZoneVector<u16> = ptr::null();
+        let mut capture_name: Ptr<ZoneVector<u16>> = Ptr::null();
         let mut subexpr_type = SubexpressionType::CAPTURE;
-        let mut flags = (*ParserState::builder(state)).flags();
+        let flags = state.builder().flags();
         let mut parsing_modifiers = false;
         let mut modifiers_polarity = true;
-        let mut modifiers = Flags::<i32, i32, i32>::new();
-        Self::advance(this);
-        if Self::current(this) == b'?' as u32 {
+        let modifiers = Flags::<i32, i32, i32>::new();
+        self.advance();
+        if self.current() == b'?' as u32 {
             loop {
-                let next = Self::next(this);
+                let next = self.next();
                 match next {
                     45 /* '-' */ => {
-                        Self::advance(this);
+                        self.advance();
                         parsing_modifiers = true;
                         if modifiers_polarity == false {
-                            Self::report_error(this, Error::MultipleFlagDashes);
-                            return ptr::null_mut();
+                            self.report_error(Error::MultipleFlagDashes);
+                            return Ptr::null();
                         }
                         modifiers_polarity = false;
                     }
                     109 /* 'm' */ | 105 /* 'i' */ | 115 /* 's' */ => {
-                        Self::advance(this);
+                        self.advance();
                         parsing_modifiers = true;
-                        let flag = *optional::value_move(&mut try_flag_from_char(next as i8));
+                        let flag = *Ptr::to(&mut try_flag_from_char(next as i8)).value_move();
                         if bitand_4(modifiers, flag).to_mask_type() != 0 {
-                            Self::report_error(this, Error::RepeatedFlag);
-                            return ptr::null_mut();
+                            self.report_error(Error::RepeatedFlag);
+                            return Ptr::null();
                         }
-                        Flags::bitor_assign(&raw mut modifiers, flag);
-                        Flags::set(&raw mut flags, flag, modifiers_polarity);
+                        modifiers.bitor_assign(flag);
+                        flags.set(flag, modifiers_polarity);
                     }
                     58 /* ':' */ => {
-                        Self::advance_with_dist(this, 2);
+                        self.advance_with_dist(2);
                         parsing_modifiers = false;
                         subexpr_type = SubexpressionType::__GROUPING;
                     }
                     61 /* '=' */ => {
-                        Self::advance_with_dist(this, 2);
+                        self.advance_with_dist(2);
                         if parsing_modifiers {
-                            Self::report_error(this, Error::InvalidGroup);
-                            return ptr::null_mut();
+                            self.report_error(Error::InvalidGroup);
+                            return Ptr::null();
                         }
                         lookaround_type = LookaroundType::LOOKAHEAD;
                         subexpr_type = SubexpressionType::POSITIVE_LOOKAROUND;
                     }
                     33 /* '!' */ => {
-                        Self::advance_with_dist(this, 2);
+                        self.advance_with_dist(2);
                         if parsing_modifiers {
-                            Self::report_error(this, Error::InvalidGroup);
-                            return ptr::null_mut();
+                            self.report_error(Error::InvalidGroup);
+                            return Ptr::null();
                         }
                         lookaround_type = LookaroundType::LOOKAHEAD;
                         subexpr_type = SubexpressionType::NEGATIVE_LOOKAROUND;
                     }
                     60 /* '<' */ => 'switch: {
-                        Self::advance(this);
+                        self.advance();
                         if parsing_modifiers {
-                            Self::report_error(this, Error::InvalidGroup);
-                            return ptr::null_mut();
+                            self.report_error(Error::InvalidGroup);
+                            return Ptr::null();
                         }
-                        if Self::next(this) == b'=' as u32 {
-                            Self::advance_with_dist(this, 2);
+                        if self.next() == b'=' as u32 {
+                            self.advance_with_dist(2);
                             lookaround_type = LookaroundType::LOOKBEHIND;
                             subexpr_type = SubexpressionType::POSITIVE_LOOKAROUND;
                             break 'switch;
-                        } else if Self::next(this) == b'!' as u32 {
-                            Self::advance_with_dist(this, 2);
+                        } else if self.next() == b'!' as u32 {
+                            self.advance_with_dist(2);
                             lookaround_type = LookaroundType::LOOKBEHIND;
                             subexpr_type = SubexpressionType::NEGATIVE_LOOKAROUND;
                             break 'switch;
                         }
                         is_named_capture = true;
-                        (*this).has_named_captures = true;
-                        Self::advance(this);
+                        self.m().has_named_captures = true;
+                        self.advance();
                     }
                     _ => {
-                        Self::report_error(this, Error::InvalidGroup);
-                        return ptr::null_mut();
+                        self.report_error(Error::InvalidGroup);
+                        return Ptr::null();
                     }
                 }
                 if !parsing_modifiers {
@@ -3014,82 +2829,88 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
         if modifiers_polarity == false {
             // We encountered a dash.
             if modifiers.to_mask_type() == 0 {
-                Self::report_error(this, Error::InvalidFlagGroup);
-                return ptr::null_mut();
+                self.report_error(Error::InvalidFlagGroup);
+                return Ptr::null();
             }
         }
         if matches!(subexpr_type, SubexpressionType::CAPTURE) {
-            if (*this).captures_started >= RegExpMacroAssembler::MAX_CAPTURES {
-                Self::report_error(this, Error::TooManyCaptures);
-                return ptr::null_mut();
+            if self.captures_started >= RegExpMacroAssembler::MAX_CAPTURES {
+                self.report_error(Error::TooManyCaptures);
+                return Ptr::null();
             }
-            (*this).captures_started = (*this).captures_started.wrapping_add(1);
+            self.m().captures_started = self.captures_started.wrapping_add(1);
             if is_named_capture {
-                capture_name = Self::parse_capture_group_name(this);
-                if (*this).failed {
-                    return ptr::null_mut();
+                capture_name = self.parse_capture_group_name();
+                if self.failed {
+                    return Ptr::null();
                 }
             }
         }
         // Store current state and begin new disjunction parsing.
-        Zone::make_parser_state(
-            Self::zone(this),
+        self.zone().make_parser_state(
             state,
             subexpr_type,
             lookaround_type,
-            (*this).captures_started,
+            self.captures_started,
             capture_name,
             flags,
-            Self::zone(this),
+            self.zone(),
         )
     }
 
-    pub unsafe fn patch_named_back_references_2(this: *mut Self) {
-        if (*this).named_back_references.is_null() {
+    pub unsafe fn parse_named_back_reference_2(
+        &self,
+        builder: Ptr<BuilderVerifySyntax>,
+        state: Ptr<ParserState<{ ParseMode::VerifySyntax as i32 }, BuilderVerifySyntax>>,
+    ) -> bool
+    where
+        Self: ReadNext + ReadNext_2,
+    {
+        // The parser is assumed to be on the '<' in \k<name>.
+        if self.current() != b'<' as u32 {
+            self.report_error(Error::InvalidNamedReference);
+            return false;
+        }
+        self.advance();
+        let name = self.parse_capture_group_name();
+        if name.is_null() {
+            return false;
+        }
+        if state.is_inside_capture_group_u16(name) {
+            builder.add_empty();
+        } else {
+            let atom = self.zone().make(BackReference::new(self.zone()));
+            atom.set_name(name);
+            builder.add_atom(atom.cast());
+            if self.named_back_references.is_null() {
+                self.m().named_back_references = self.zone().make(ZoneList::<Ptr<BackReference>>::new(1, self.zone()));
+            }
+            (*self.named_back_references).add_2(atom, self.zone());
+        }
+        true
+    }
+
+    pub unsafe fn patch_named_back_references_2(&self) {
+        if self.named_back_references.is_null() {
             return;
         }
-        if (*this).named_captures.is_null() {
-            Self::report_error(this, Error::InvalidNamedCaptureReference);
+        if self.named_captures.is_null() {
+            self.report_error(Error::InvalidNamedCaptureReference);
             return;
         }
         // Look up and patch the actual capture for each named back reference.
 
         let mut i: i32 = 0;
-        while i < ZoneList::length((*this).named_back_references) {
-            let ref_ = *ZoneList::at((*this).named_back_references, i);
+        while i < self.named_back_references.length() {
+            let ref_ = *self.named_back_references.at(i);
             // Capture used to search the named_captures by name, index of the
             // capture is never used.
-            let search_capture = Zone::make(Self::zone(this), Capture::new(INVALID_INDEX));
+            let search_capture = self.zone().make(Capture::new(INVALID_INDEX));
             // DCHECK_NULL(search_capture->name());
-            Capture::set_name(search_capture, BackReference::name(ref_));
-            let capture_it = MapPairZoneAllocator::<
-                *mut Capture,
-                *mut ZoneList<i32>,
-                CaptureNameLess<CharT, { ParseMode::VerifySyntax as i32 }>,
-                TreeNodeI32ZoneList,
-            >::find_mut(
-                (*this).named_captures
-                    as *mut MapPairZoneAllocator<
-                        *mut Capture,
-                        *mut ZoneList<i32>,
-                        CaptureNameLess<CharT, { ParseMode::VerifySyntax as i32 }>,
-                        TreeNodeI32ZoneList,
-                    >,
-                &raw const search_capture,
-            );
-            if map::eq(
-                capture_it,
-                MapPairZoneAllocator::end_mut(
-                    (*this).named_captures
-                        as *mut MapPairZoneAllocator<
-                            *mut Capture,
-                            *mut ZoneList<i32>,
-                            CaptureNameLess<CharT, { ParseMode::VerifySyntax as i32 }>,
-                            TreeNodeI32ZoneList,
-                        >,
-                ),
-            ) {
-                Self::report_error(this, Error::InvalidNamedCaptureReference);
+            search_capture.set_name(ref_.name());
+            let capture_it = self.named_captures.find_mut(search_capture.p());
+            if map::eq(capture_it, self.named_captures.end_mut()) {
+                self.report_error(Error::InvalidNamedCaptureReference);
                 return;
             }
             i += 1;
@@ -3097,41 +2918,36 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
     }
 
     pub unsafe fn add_property_class_range_2(
-        this: *mut Self,
-        add_to_ranges: *mut ZoneList<CharacterRange>,
-        add_to_strings: *mut CharacterClassStrings,
+        &self,
+        add_to_ranges: Ptr<ZoneList<CharacterRange>>,
+        add_to_strings: Ptr<CharacterClassStrings>,
         negate: bool,
-        name_1: *const ZoneVector<i8>,
-        name_2: *const ZoneVector<i8>,
+        name_1: Ptr<ZoneVector<i8>>,
+        name_2: Ptr<ZoneVector<i8>>,
     ) -> ClassSetResultVerifySyntax {
-        if ZoneVector::empty(name_2) {
+        if name_2.empty() {
             // First attempt to interpret as general category property value name.
-            let name = ZoneVector::data(name_1);
+            let name = name_1.data();
             let result = lookup_property_value_name_verify_syntax(
                 UCHAR_GENERAL_CATEGORY_MASK,
                 name,
                 negate,
                 add_to_ranges,
                 add_to_strings,
-                Self::flags(this),
-                Self::zone(this),
+                self.flags(),
+                self.zone(),
             );
             if result.success {
                 return result;
             }
             // Interpret "Any", "ASCII", and "Assigned".
-            if lookup_special_property_value_name_verify_syntax(
-                name,
-                add_to_ranges,
-                negate,
-                Self::flags(this),
-                Self::zone(this),
-            ) {
-                return ClassSetResultVerifySyntax::with_value(ptr::null_mut(), false);
+            if lookup_special_property_value_name_verify_syntax(name, add_to_ranges, negate, self.flags(), self.zone())
+            {
+                return ClassSetResultVerifySyntax::with_value(Ptr::null(), false);
             }
             // Then attempt to interpret as binary property name with value name 'Y'.
-            let mut property = u_get_property_enum_78(name);
-            if !is_supported_binary_property(property, Self::unicode_sets(this)) {
+            let mut property = u_get_property_enum_78(name.raw());
+            if !is_supported_binary_property(property, self.unicode_sets()) {
                 return ClassSetResultVerifySyntax::failure();
             }
             if !is_exact_property_alias(name, property) {
@@ -3143,7 +2959,7 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
             if negate && is_binary_property_of_strings(property) {
                 return ClassSetResultVerifySyntax::failure();
             }
-            if Self::unicode_sets(this) {
+            if self.unicode_sets() {
                 // In /v mode we can't simple lookup the "false" binary property values,
                 // as the spec requires us to perform case folding before calculating the
                 // complement.
@@ -3151,30 +2967,30 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
                 // UnicodePropertyValueExpression :: LoneUnicodePropertyNameOrValue
                 lookup_property_value_name_verify_syntax(
                     property,
-                    c"Y".as_ptr(),
+                    c"Y".p(),
                     negate,
                     add_to_ranges,
                     add_to_strings,
-                    Self::flags(this),
-                    Self::zone(this),
+                    self.flags(),
+                    self.zone(),
                 )
             } else {
                 lookup_property_value_name_verify_syntax(
                     property,
-                    if negate { rt::literal(b"N\0") } else { rt::literal(b"Y\0") } as *const i8,
+                    (if negate { Ptr::new(rt::literal(b"N\0")) } else { Ptr::new(rt::literal(b"Y\0")) }).cast(),
                     false,
                     add_to_ranges,
                     add_to_strings,
-                    Self::flags(this),
-                    Self::zone(this),
+                    self.flags(),
+                    self.zone(),
                 )
             }
         } else {
             // Both property name and value name are specified. Attempt to interpret
             // the property name as enumerated property.
-            let property_name = ZoneVector::data(name_1);
-            let value_name = ZoneVector::data(name_2);
-            let mut property = u_get_property_enum_78(property_name);
+            let property_name = name_1.data();
+            let value_name = name_2.data();
+            let mut property = u_get_property_enum_78(property_name.raw());
             if !is_exact_property_alias(property_name, property) {
                 return ClassSetResultVerifySyntax::failure();
             }
@@ -3190,17 +3006,17 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
                 negate,
                 add_to_ranges,
                 add_to_strings,
-                Self::flags(this),
-                Self::zone(this),
+                self.flags(),
+                self.zone(),
             )
         }
     }
 
     pub unsafe fn parse_class_ranges_2(
-        this: *mut Self,
-        ranges: *mut ZoneList<CharacterRange>,
+        &self,
+        ranges: Ptr<ZoneList<CharacterRange>>,
         add_unicode_case_equivalents: bool,
-    ) -> *mut Tree
+    ) -> Ptr<Tree>
     where
         Self: ReadNext + ReadNext_2,
     {
@@ -3208,119 +3024,111 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
         let mut char_2: u32 = 0;
         let mut is_class_1 = false;
         let mut is_class_2 = false;
-        while Self::has_more(this) && Self::current(this) != b']' as u32 {
-            Self::parse_class_escape_2(
-                this,
-                ranges,
-                Self::zone(this),
-                add_unicode_case_equivalents,
-                &raw mut char_1,
-                &raw mut is_class_1,
-            );
-            if (*this).failed {
-                return ptr::null_mut();
+        while self.has_more() && self.current() != b']' as u32 {
+            self.parse_class_escape_2(ranges, self.zone(), add_unicode_case_equivalents, char_1.p(), is_class_1.p());
+            if self.failed {
+                return Ptr::null();
             }
             // ClassAtom
-            if Self::current(this) == b'-' as u32 {
-                Self::advance(this);
-                if !Self::has_more(this) {
+            if self.current() == b'-' as u32 {
+                self.advance();
+                if !self.has_more() {
                     // If we reach the end we break out of the loop and let the
                     // following code report an error.
                     break;
-                } else if Self::current(this) == b']' as u32 {
+                } else if self.current() == b']' as u32 {
                     break;
                 }
-                Self::parse_class_escape_2(
-                    this,
+                self.parse_class_escape_2(
                     ranges,
-                    Self::zone(this),
+                    self.zone(),
                     add_unicode_case_equivalents,
-                    &raw mut char_2,
-                    &raw mut is_class_2,
+                    char_2.p(),
+                    is_class_2.p(),
                 );
-                if (*this).failed {
-                    return ptr::null_mut();
+                if self.failed {
+                    return Ptr::null();
                 }
                 if is_class_1 || is_class_2 {
                     // Either end is an escaped character class. Treat the '-' verbatim.
-                    if Self::is_unicode_mode(this) {
+                    if self.is_unicode_mode() {
                         // ES2015 21.2.2.15.1 step 1.
-                        return Self::report_error(this, Error::InvalidCharacterClass);
+                        return self.report_error(Error::InvalidCharacterClass);
                     }
                     continue;
                 }
                 // ES2015 21.2.2.15.1 step 6.
                 if char_1 > char_2 {
-                    return Self::report_error(this, Error::OutOfOrderCharacterClass);
+                    return self.report_error(Error::OutOfOrderCharacterClass);
                 }
             }
         }
-        ptr::null_mut()
+        Ptr::null()
     }
 
     pub unsafe fn parse_class_escape_2(
-        this: *mut Self,
-        ranges: *mut ZoneList<CharacterRange>,
-        zone: *mut Zone,
+        &self,
+        ranges: Ptr<ZoneList<CharacterRange>>,
+        zone: Ptr<Zone>,
         add_unicode_case_equivalents: bool,
-        char_out: *mut u32,
-        is_class_escape: *mut bool,
+        char_out: Ptr<u32>,
+        is_class_escape: Ptr<bool>,
     ) where
         Self: ReadNext + ReadNext_2,
     {
-        *is_class_escape = false;
-        if Self::current(this) != 92 {
+        *is_class_escape.m() = false;
+        if self.current() != 92 {
             // Not a ClassEscape.
-            *char_out = Self::current(this);
-            Self::advance(this);
+            *char_out.m() = self.current();
+            self.advance();
             return;
         }
-        let next = Self::next(this);
+        let next = self.next();
         match next {
             98 /* 'b' */ => {
-                *char_out = 8;
-                Self::advance_with_dist(this, 2);
+                *char_out.m() = 8;
+                self.advance_with_dist(2);
                 return;
             }
             45 /* '-' */ => {
-                if Self::is_unicode_mode(this) {
-                    *char_out = next;
-                    Self::advance_with_dist(this, 2);
+                if self.is_unicode_mode() {
+                    *char_out.m() = next;
+                    self.advance_with_dist(2);
                     return;
                 }
             }
             END_MARKER => {
-                Self::report_error(this, Error::EscapeAtEndOfPattern);
+                self.report_error(Error::EscapeAtEndOfPattern);
                 return;
             }
             _ => {}
         }
-        *is_class_escape = Self::try_parse_character_class_escape_2(
-            this,
-            next,
-            IN_CLASS_ESCAPE,
-            ranges,
-            ptr::null_mut(),
-            zone,
-            add_unicode_case_equivalents,
-        )
-        .success;
-        if Self::failed(this) {
+        *is_class_escape.m() = self
+            .try_parse_character_class_escape_2(
+                next,
+                IN_CLASS_ESCAPE,
+                ranges,
+                Ptr::null(),
+                zone,
+                add_unicode_case_equivalents,
+            )
+            .success;
+        if self.failed() {
             return;
         }
         if *is_class_escape {
             return;
         }
-        *char_out = Self::parse_character_escape(this, IN_CLASS_ESCAPE);
+        *char_out.m() = self.parse_character_escape(IN_CLASS_ESCAPE);
     }
 
     pub unsafe fn try_parse_character_class_escape_2(
-        this: *mut Self,
+        &self,
         next: u32,
         in_class_escape_state: InClassEscapeState,
-        ranges: *mut ZoneList<CharacterRange>,
-        strings: *mut CharacterClassStrings,
-        zone: *mut Zone,
+        ranges: Ptr<ZoneList<CharacterRange>>,
+        strings: Ptr<CharacterClassStrings>,
+        zone: Ptr<Zone>,
         add_unicode_case_equivalents: bool,
     ) -> ClassSetResultVerifySyntax
     where
@@ -3330,24 +3138,24 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
         // DCHECK_EQ(Next(), next);
         match next {
             100 /* 'd' */ | 68 /* 'D' */ | 115 /* 's' */ | 83 /* 'S' */ | 119 /* 'w' */ | 87 /* 'W' */ => {
-                Self::advance_with_dist(this, 2);
-                ClassSetResultVerifySyntax::with_value(ptr::null_mut(), false)
+                self.advance_with_dist(2);
+                ClassSetResultVerifySyntax::with_value(Ptr::null(), false)
             }
             112 /* 'p' */ | 80 /* 'P' */ => {
-                if !Self::is_unicode_mode(this) {
+                if !self.is_unicode_mode() {
                     return ClassSetResultVerifySyntax::failure();
                 }
                 let negate = next == b'P' as u32;
-                Self::advance_with_dist(this, 2);
+                self.advance_with_dist(2);
                 let mut name_1 = ZoneVector::<i8>::new(zone);
                 let mut name_2 = ZoneVector::<i8>::new(zone);
-                if !Self::parse_property_class_name(this, &raw mut name_1, &raw mut name_2) {
-                    Self::report_error(this, if matches!(in_class_escape_state, InClassEscapeState::InClass) { Error::InvalidClassPropertyName } else { Error::InvalidPropertyName });
+                if !self.parse_property_class_name(name_1.p(), name_2.p()) {
+                    self.report_error(if matches!(in_class_escape_state, InClassEscapeState::InClass) { Error::InvalidClassPropertyName } else { Error::InvalidPropertyName });
                     return ClassSetResultVerifySyntax::failure();
                 }
-                let result = Self::add_property_class_range_2(this, ranges, strings, negate, &raw const name_1, &raw const name_2);
+                let result = self.add_property_class_range_2(ranges, strings, negate, name_1.p(), name_2.p());
                 if !result.success {
-                    Self::report_error(this, if matches!(in_class_escape_state, InClassEscapeState::InClass) { Error::InvalidClassPropertyName } else { Error::InvalidPropertyName });
+                    self.report_error(if matches!(in_class_escape_state, InClassEscapeState::InClass) { Error::InvalidClassPropertyName } else { Error::InvalidPropertyName });
                     return ClassSetResultVerifySyntax::failure();
                 }
                 result
@@ -3357,20 +3165,20 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
     }
 
     pub unsafe fn add_class_string_2(
-        this: *mut Self,
-        normalized_string: *mut ZoneList<u32>,
-        regexp_string: *mut Tree,
-        ranges: *mut ZoneList<CharacterRange>,
-        strings: *mut CharacterClassStrings,
+        &self,
+        normalized_string: Ptr<ZoneList<u32>>,
+        regexp_string: Ptr<Tree>,
+        ranges: Ptr<ZoneList<CharacterRange>>,
+        strings: Ptr<CharacterClassStrings>,
     ) -> bool {
-        let is_string = ZoneList::length(normalized_string) != 1;
+        let is_string = normalized_string.length() != 1;
         is_string
     }
 
     pub unsafe fn parse_class_string_disjunction_2(
-        this: *mut Self,
-        ranges: *mut ZoneList<CharacterRange>,
-        strings: *mut CharacterClassStrings,
+        &self,
+        ranges: Ptr<ZoneList<CharacterRange>>,
+        strings: Ptr<CharacterClassStrings>,
     ) -> ClassSetResultVerifySyntax
     where
         Self: ReadNext + ReadNext_2,
@@ -3378,139 +3186,125 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
         // DCHECK(unicode_sets());
         // DCHECK_EQ(current(), '\\');
         // DCHECK_EQ(Next(), 'q');
-        Self::advance_with_dist(this, 2);
-        if Self::current(this) != b'{' as u32 {
+        self.advance_with_dist(2);
+        if self.current() != b'{' as u32 {
             // Identity escape of 'q' is not allowed in unicode mode.
-            return ClassSetResultVerifySyntax::with_value(Self::report_error(this, Error::InvalidEscape), false);
+            return ClassSetResultVerifySyntax::with_value(self.report_error(Error::InvalidEscape), false);
         }
-        Self::advance(this);
-        let mut string = Zone::make(Self::zone(this), ZoneList::<u32>::new(4, Self::zone(this)));
+        self.advance();
+        let mut string = self.zone().make(ZoneList::<u32>::new(4, self.zone()));
         rt::local!(
-            SmallZoneVector<*mut Tree, 8>,
-            string_storage = SmallZoneVector::<*mut Tree, 8>::construct::<{ INLINE_SIZE_8 }>(Self::zone(this))
+            SmallZoneVector<Ptr<Tree>, 8>,
+            string_storage = SmallZoneVector::<Ptr<Tree>, 8>::construct::<{ INLINE_SIZE_8 }>(self.zone())
         );
-        let mut string_builder = TextBuilderVerifySyntax::new(Self::zone(this), string_storage, Self::flags(this));
+        let string_builder = TextBuilderVerifySyntax::new(self.zone(), string_storage, self.flags());
         let mut contains_strings = false;
-        while Self::has_more(this) && Self::current(this) != b'}' as u32 {
-            if Self::current(this) == b'|' as u32 {
-                contains_strings |= Self::add_class_string_2(
-                    this,
-                    string,
-                    TextBuilderVerifySyntax::to_regexp(&raw mut string_builder),
-                    ranges,
-                    strings,
-                );
-                string = Zone::make(Self::zone(this), ZoneList::<u32>::new(4, Self::zone(this)));
-                SmallVectorZoneAllocator::clear(string_storage as *mut SmallVectorZoneAllocator<*mut Tree, 8>);
-                Self::advance(this);
+        while self.has_more() && self.current() != b'}' as u32 {
+            if self.current() == b'|' as u32 {
+                contains_strings |= self.add_class_string_2(string, string_builder.to_regexp(), ranges, strings);
+                string = self.zone().make(ZoneList::<u32>::new(4, self.zone()));
+                string_storage.clear();
+                self.advance();
             } else {
-                let mut c = Self::parse_class_set_character(this);
-                if (*this).failed {
-                    return ClassSetResultVerifySyntax::with_value(ptr::null_mut(), false);
+                let mut c = self.parse_class_set_character();
+                if self.failed {
+                    return ClassSetResultVerifySyntax::with_value(Ptr::null(), false);
                 }
-                if Self::ignore_case(this) {
+                if self.ignore_case() {
                     c = u_fold_case_78(c as i32, 0) as u32;
                 }
-                ZoneList::add_2(string, c, Self::zone(this));
+                (*string).add_2(c, self.zone());
             }
         }
-        contains_strings |= Self::add_class_string_2(
-            this,
-            string,
-            TextBuilderVerifySyntax::to_regexp(&raw mut string_builder),
-            ranges,
-            strings,
-        );
+        contains_strings |= self.add_class_string_2(string, string_builder.to_regexp(), ranges, strings);
         // We don't need to handle missing closing '}' here.
         // If the character class is correctly closed, parse_class_set_character will
         // report an error.
-        Self::advance(this);
-        ClassSetResultVerifySyntax::with_value(ptr::null_mut(), contains_strings)
+        self.advance();
+        ClassSetResultVerifySyntax::with_value(Ptr::null(), contains_strings)
     }
 
     pub unsafe fn parse_class_set_operand_2(
-        this: *mut Self,
-        builder: *const BuilderVerifySyntax,
-        type_out: *mut ClassSetOperandType,
+        &self,
+        builder: Ptr<BuilderVerifySyntax>,
+        type_out: Ptr<ClassSetOperandType>,
     ) -> ClassSetResultVerifySyntax
     where
         Self: ReadNext_2 + ReadNext,
     {
-        let ranges: *mut ZoneList<CharacterRange> = ptr::null_mut();
-        let strings: *mut CharacterClassStrings = ptr::null_mut();
+        let ranges: Ptr<ZoneList<CharacterRange>> = Ptr::null();
+        let strings: Ptr<CharacterClassStrings> = Ptr::null();
         let mut character: u32 = 0;
-        let operand =
-            Self::parse_class_set_operand_with_ranges_2(this, builder, type_out, ranges, strings, &raw mut character);
-        if (*this).failed {
-            return ClassSetResultVerifySyntax::with_value(ptr::null_mut(), false);
+        let operand = self.parse_class_set_operand_with_ranges_2(builder, type_out, ranges, strings, character.p());
+        if self.failed {
+            return ClassSetResultVerifySyntax::with_value(Ptr::null(), false);
         }
         operand
     }
 
     pub unsafe fn parse_class_set_operand_with_ranges_2(
-        this: *mut Self,
-        builder: *const BuilderVerifySyntax,
-        type_out: *mut ClassSetOperandType,
-        ranges: *mut ZoneList<CharacterRange>,
-        strings: *mut CharacterClassStrings,
-        character: *mut u32,
+        &self,
+        builder: Ptr<BuilderVerifySyntax>,
+        type_out: Ptr<ClassSetOperandType>,
+        ranges: Ptr<ZoneList<CharacterRange>>,
+        strings: Ptr<CharacterClassStrings>,
+        character: Ptr<u32>,
     ) -> ClassSetResultVerifySyntax
     where
         Self: ReadNext_2 + ReadNext,
     {
         // DCHECK(unicode_sets());
-        let mut c = Self::current(this);
+        let mut c = self.current();
         if c == 92 {
-            let next = Self::next(this);
+            let next = self.next();
             if next == b'q' as u32 {
-                *type_out = ClassSetOperandType::ClassStringDisjunction;
-                return Self::parse_class_string_disjunction_2(this, ranges, strings);
+                *type_out.m() = ClassSetOperandType::ClassStringDisjunction;
+                return self.parse_class_string_disjunction_2(ranges, strings);
             }
-            let escape_result = Self::try_parse_character_class_escape_2(
-                this,
+            let escape_result = self.try_parse_character_class_escape_2(
                 next,
                 PARSE_CLASS_SET_OPERAND_IN_CLASS_ESCAPE,
                 ranges,
                 strings,
-                Self::zone(this),
-                Self::add_unicode_case_equivalents_2(this),
+                self.zone(),
+                self.add_unicode_case_equivalents_2(),
             );
-            if (*this).failed {
-                return ClassSetResultVerifySyntax::with_value(ptr::null_mut(), false);
+            if self.failed {
+                return ClassSetResultVerifySyntax::with_value(Ptr::null(), false);
             }
             if escape_result.success {
-                *type_out = ClassSetOperandType::CharacterClassEscape;
+                *type_out.m() = ClassSetOperandType::CharacterClassEscape;
                 return escape_result;
             }
         }
         if c == b'[' as u32 {
-            *type_out = ClassSetOperandType::NestedClass;
-            return Self::parse_character_class_2(this, builder);
+            *type_out.m() = ClassSetOperandType::NestedClass;
+            return self.parse_character_class_2(builder);
         }
-        *type_out = ClassSetOperandType::ClassSetCharacter;
-        c = Self::parse_class_set_character(this);
-        if (*this).failed {
-            return ClassSetResultVerifySyntax::with_value(ptr::null_mut(), false);
+        *type_out.m() = ClassSetOperandType::ClassSetCharacter;
+        c = self.parse_class_set_character();
+        if self.failed {
+            return ClassSetResultVerifySyntax::with_value(Ptr::null(), false);
         }
-        *character = c;
-        ClassSetResultVerifySyntax::with_value(ptr::null_mut(), false)
+        *character.m() = c;
+        ClassSetResultVerifySyntax::with_value(Ptr::null(), false)
     }
 
     pub unsafe fn add_maybe_simple_case_folded_range_2(
-        this: *mut Self,
-        ranges: *mut ZoneList<CharacterRange>,
+        &self,
+        ranges: Ptr<ZoneList<CharacterRange>>,
         new_range: CharacterRange,
     ) {
     }
 
     pub unsafe fn parse_class_union_2(
-        this: *mut Self,
-        builder: *const BuilderVerifySyntax,
+        &self,
+        builder: Ptr<BuilderVerifySyntax>,
         is_negated: bool,
         first_operand: ClassSetResultVerifySyntax,
         first_operand_type: ClassSetOperandType,
-        ranges: *mut ZoneList<CharacterRange>,
-        strings: *mut CharacterClassStrings,
+        ranges: Ptr<ZoneList<CharacterRange>>,
+        strings: Ptr<CharacterClassStrings>,
         mut character: u32,
     ) -> ClassSetResultVerifySyntax
     where
@@ -3523,17 +3317,17 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
         // passed as |first_operand| (in which case |ranges| and |strings| are empty).
         let mut may_contain_strings = may_contain_strings_verify_syntax(first_operand_type, first_operand);
         let mut last_type = first_operand_type;
-        while Self::has_more(this) && Self::current(this) != b']' as u32 {
-            if Self::current(this) == b'-' as u32 {
+        while self.has_more() && self.current() != b']' as u32 {
+            if self.current() == b'-' as u32 {
                 // Mix of ClassSetRange and ClassSubtraction is not allowed.
-                if Self::next(this) == b'-' as u32 {
+                if self.next() == b'-' as u32 {
                     return ClassSetResultVerifySyntax::with_value(
-                        Self::report_error(this, Error::InvalidClassSetOperation),
+                        self.report_error(Error::InvalidClassSetOperation),
                         false,
                     );
                 }
-                Self::advance(this);
-                if !Self::has_more(this) {
+                self.advance();
+                if !self.has_more() {
                     // If we reach the end we break out of the loop and let the
                     // following code report an error.
                     break;
@@ -3546,81 +3340,65 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
                 // https://tc39.es/ecma262/#prod-ClassSetRange
                 if !matches!(last_type, ClassSetOperandType::ClassSetCharacter) {
                     return ClassSetResultVerifySyntax::with_value(
-                        Self::report_error(this, Error::InvalidCharacterClass),
+                        self.report_error(Error::InvalidCharacterClass),
                         false,
                     );
                 }
                 let from = character;
-                Self::parse_class_set_operand_with_ranges_2(
-                    this,
-                    builder,
-                    &raw mut last_type,
-                    ranges,
-                    strings,
-                    &raw mut character,
-                );
-                if (*this).failed {
-                    return ClassSetResultVerifySyntax::with_value(ptr::null_mut(), false);
+                self.parse_class_set_operand_with_ranges_2(builder, last_type.p(), ranges, strings, character.p());
+                if self.failed {
+                    return ClassSetResultVerifySyntax::with_value(Ptr::null(), false);
                 }
                 if !matches!(last_type, ClassSetOperandType::ClassSetCharacter) {
                     return ClassSetResultVerifySyntax::with_value(
-                        Self::report_error(this, Error::InvalidCharacterClass),
+                        self.report_error(Error::InvalidCharacterClass),
                         false,
                     );
                 }
                 if from > character {
                     return ClassSetResultVerifySyntax::with_value(
-                        Self::report_error(this, Error::OutOfOrderCharacterClass),
+                        self.report_error(Error::OutOfOrderCharacterClass),
                         false,
                     );
                 }
-                Self::add_maybe_simple_case_folded_range_2(this, ranges, CharacterRange::range(from, character));
+                self.add_maybe_simple_case_folded_range_2(ranges, CharacterRange::range(from, character));
                 last_type = ClassSetOperandType::ClassSetRange;
             } else {
                 // DCHECK_NE(current(), '-');
                 if matches!(last_type, ClassSetOperandType::ClassSetCharacter) {
-                    Self::add_maybe_simple_case_folded_range_2(this, ranges, CharacterRange::singleton(character));
+                    self.add_maybe_simple_case_folded_range_2(ranges, CharacterRange::singleton(character));
                 }
-                let operand = Self::parse_class_set_operand_with_ranges_2(
-                    this,
-                    builder,
-                    &raw mut last_type,
-                    ranges,
-                    strings,
-                    &raw mut character,
-                );
-                if (*this).failed {
-                    return ClassSetResultVerifySyntax::with_value(ptr::null_mut(), false);
+                let operand =
+                    self.parse_class_set_operand_with_ranges_2(builder, last_type.p(), ranges, strings, character.p());
+                if self.failed {
+                    return ClassSetResultVerifySyntax::with_value(Ptr::null(), false);
                 }
                 may_contain_strings |= may_contain_strings_verify_syntax(last_type, operand);
                 // Add the range we started building as operand and reset the current
                 // range.
             }
         }
-        if !Self::has_more(this) {
-            return ClassSetResultVerifySyntax::with_value(
-                Self::report_error(this, Error::UnterminatedCharacterClass),
-                false,
-            );
+        if !self.has_more() {
+            return ClassSetResultVerifySyntax::with_value(self.report_error(Error::UnterminatedCharacterClass), false);
         }
         if matches!(last_type, ClassSetOperandType::ClassSetCharacter) {
-            Self::add_maybe_simple_case_folded_range_2(this, ranges, CharacterRange::singleton(character));
+            self.add_maybe_simple_case_folded_range_2(ranges, CharacterRange::singleton(character));
         }
         // DCHECK_EQ(current(), ']');
-        Self::advance(this);
+        self.advance();
         if is_negated && may_contain_strings {
             return ClassSetResultVerifySyntax::with_value(
-                Self::report_error(this, Error::NegatedCharacterClassWithStrings),
+                self.report_error(Error::NegatedCharacterClassWithStrings),
                 false,
             );
         }
-        let tree: *mut Tree = ptr::null_mut();
+        let tree: Ptr<Tree> = Ptr::null();
         ClassSetResultVerifySyntax::with_value(tree, may_contain_strings)
     }
 
     pub unsafe fn parse_class_intersection_2(
-        this: *mut Self,
-        builder: *const BuilderVerifySyntax,
+        &self,
+        builder: Ptr<BuilderVerifySyntax>,
         is_negated: bool,
         first_operand: ClassSetResultVerifySyntax,
         first_operand_type: ClassSetOperandType,
@@ -3631,49 +3409,46 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
         // DCHECK(unicode_sets());
         // DCHECK(current() == '&' && Next() == '&');
         let mut may_contain_strings = may_contain_strings_verify_syntax(first_operand_type, first_operand);
-        while Self::has_more(this) && Self::current(this) != b']' as u32 {
-            if Self::current(this) != b'&' as u32 || Self::next(this) != b'&' as u32 {
+        while self.has_more() && self.current() != b']' as u32 {
+            if self.current() != b'&' as u32 || self.next() != b'&' as u32 {
                 return ClassSetResultVerifySyntax::with_value(
-                    Self::report_error(this, Error::InvalidClassSetOperation),
+                    self.report_error(Error::InvalidClassSetOperation),
                     false,
                 );
             }
-            Self::advance_with_dist(this, 2);
+            self.advance_with_dist(2);
             // [lookahead ≠ &]
-            if Self::current(this) == b'&' as u32 {
+            if self.current() == b'&' as u32 {
                 return ClassSetResultVerifySyntax::with_value(
-                    Self::report_error(this, Error::InvalidCharacterInClass),
+                    self.report_error(Error::InvalidCharacterInClass),
                     false,
                 );
             }
             let mut operand_type = ClassSetOperandType::ClassSetCharacter;
-            let operand = Self::parse_class_set_operand_2(this, builder, &raw mut operand_type);
-            if (*this).failed {
-                return ClassSetResultVerifySyntax::with_value(ptr::null_mut(), false);
+            let operand = self.parse_class_set_operand_2(builder, operand_type.p());
+            if self.failed {
+                return ClassSetResultVerifySyntax::with_value(Ptr::null(), false);
             }
             may_contain_strings &= may_contain_strings_verify_syntax(operand_type, operand);
         }
-        if !Self::has_more(this) {
-            return ClassSetResultVerifySyntax::with_value(
-                Self::report_error(this, Error::UnterminatedCharacterClass),
-                false,
-            );
+        if !self.has_more() {
+            return ClassSetResultVerifySyntax::with_value(self.report_error(Error::UnterminatedCharacterClass), false);
         }
         if is_negated && may_contain_strings {
             return ClassSetResultVerifySyntax::with_value(
-                Self::report_error(this, Error::NegatedCharacterClassWithStrings),
+                self.report_error(Error::NegatedCharacterClassWithStrings),
                 false,
             );
         }
         // DCHECK_EQ(current(), ']');
-        Self::advance(this);
-        let tree: *mut Tree = ptr::null_mut();
+        self.advance();
+        let tree: Ptr<Tree> = Ptr::null();
         ClassSetResultVerifySyntax::with_value(tree, may_contain_strings)
     }
 
     pub unsafe fn parse_class_subtraction_2(
-        this: *mut Self,
-        builder: *const BuilderVerifySyntax,
+        &self,
+        builder: Ptr<BuilderVerifySyntax>,
         is_negated: bool,
         first_operand: ClassSetResultVerifySyntax,
         first_operand_type: ClassSetOperandType,
@@ -3686,124 +3461,112 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
         let may_contain_strings = may_contain_strings_verify_syntax(first_operand_type, first_operand);
         if is_negated && may_contain_strings {
             return ClassSetResultVerifySyntax::with_value(
-                Self::report_error(this, Error::NegatedCharacterClassWithStrings),
+                self.report_error(Error::NegatedCharacterClassWithStrings),
                 false,
             );
         }
-        while Self::has_more(this) && Self::current(this) != b']' as u32 {
-            if Self::current(this) != b'-' as u32 || Self::next(this) != b'-' as u32 {
+        while self.has_more() && self.current() != b']' as u32 {
+            if self.current() != b'-' as u32 || self.next() != b'-' as u32 {
                 return ClassSetResultVerifySyntax::with_value(
-                    Self::report_error(this, Error::InvalidClassSetOperation),
+                    self.report_error(Error::InvalidClassSetOperation),
                     false,
                 );
             }
-            Self::advance_with_dist(this, 2);
+            self.advance_with_dist(2);
             let mut dummy = ClassSetOperandType::ClassSetCharacter; // unused
-            Self::parse_class_set_operand_2(this, builder, &raw mut dummy);
-            if (*this).failed {
-                return ClassSetResultVerifySyntax::with_value(ptr::null_mut(), false);
+            self.parse_class_set_operand_2(builder, dummy.p());
+            if self.failed {
+                return ClassSetResultVerifySyntax::with_value(Ptr::null(), false);
             }
         }
-        if !Self::has_more(this) {
-            return ClassSetResultVerifySyntax::with_value(
-                Self::report_error(this, Error::UnterminatedCharacterClass),
-                false,
-            );
+        if !self.has_more() {
+            return ClassSetResultVerifySyntax::with_value(self.report_error(Error::UnterminatedCharacterClass), false);
         }
         // DCHECK_EQ(current(), ']');
-        Self::advance(this);
-        let tree: *mut Tree = ptr::null_mut();
+        self.advance();
+        let tree: Ptr<Tree> = Ptr::null();
         ClassSetResultVerifySyntax::with_value(tree, may_contain_strings)
     }
 
-    pub unsafe fn parse_character_class_2(
-        this: *mut Self,
-        builder: *const BuilderVerifySyntax,
-    ) -> ClassSetResultVerifySyntax
+    pub unsafe fn parse_character_class_2(&self, builder: Ptr<BuilderVerifySyntax>) -> ClassSetResultVerifySyntax
     where
         Self: ReadNext + ReadNext_2,
     {
         // DCHECK_EQ(current(), '[');
-        Self::advance(this);
+        self.advance();
         let mut is_negated = false;
-        if Self::current(this) == b'^' as u32 {
+        if self.current() == b'^' as u32 {
             is_negated = true;
-            Self::advance(this);
+            self.advance();
         }
-        let ranges: *mut ZoneList<CharacterRange> = ptr::null_mut();
-        if Self::current(this) == b']' as u32 {
-            Self::advance(this);
-            let tree: *mut Tree = ptr::null_mut();
+        let ranges: Ptr<ZoneList<CharacterRange>> = Ptr::null();
+        if self.current() == b']' as u32 {
+            self.advance();
+            let tree: Ptr<Tree> = Ptr::null();
             return ClassSetResultVerifySyntax::with_value(tree, false);
         }
-        if !Self::unicode_sets(this) {
-            Self::parse_class_ranges_2(this, ranges, Self::add_unicode_case_equivalents_2(this));
-            if (*this).failed {
-                return ClassSetResultVerifySyntax::with_value(ptr::null_mut(), false);
+        if !self.unicode_sets() {
+            self.parse_class_ranges_2(ranges, self.add_unicode_case_equivalents_2());
+            if self.failed {
+                return ClassSetResultVerifySyntax::with_value(Ptr::null(), false);
             }
-            if !Self::has_more(this) {
+            if !self.has_more() {
                 return ClassSetResultVerifySyntax::with_value(
-                    Self::report_error(this, Error::UnterminatedCharacterClass),
+                    self.report_error(Error::UnterminatedCharacterClass),
                     false,
                 );
             }
             // DCHECK_EQ(current(), ']');
-            Self::advance(this);
-            let tree: *mut Tree = ptr::null_mut();
+            self.advance();
+            let tree: Ptr<Tree> = Ptr::null();
             ClassSetResultVerifySyntax::with_value(tree, false)
         } else {
             let mut operand_type = ClassSetOperandType::ClassSetCharacter;
-            let strings: *mut CharacterClassStrings = ptr::null_mut();
+            let strings: Ptr<CharacterClassStrings> = Ptr::null();
             let mut character: u32 = 0;
-            let operand = Self::parse_class_set_operand_with_ranges_2(
-                this,
-                builder,
-                &raw mut operand_type,
-                ranges,
-                strings,
-                &raw mut character,
-            );
-            if (*this).failed {
-                return ClassSetResultVerifySyntax::with_value(ptr::null_mut(), false);
+            let operand =
+                self.parse_class_set_operand_with_ranges_2(builder, operand_type.p(), ranges, strings, character.p());
+            if self.failed {
+                return ClassSetResultVerifySyntax::with_value(Ptr::null(), false);
             }
-            match Self::current(this) {
+            match self.current() {
                 45 /* '-' */ => {
-                    if Self::next(this) == b'-' as u32 {
+                    if self.next() == b'-' as u32 {
                         if (*CLASS_SET_RESULT_TREE.p()).is_null() {
                             if matches!(operand_type, ClassSetOperandType::ClassSetCharacter) {
-                                Self::add_maybe_simple_case_folded_range_2(this, ranges, CharacterRange::singleton(character));
+                                self.add_maybe_simple_case_folded_range_2(ranges, CharacterRange::singleton(character));
                             }
                         }
-                        return Self::parse_class_subtraction_2(this, builder, is_negated, operand, operand_type);
+                        return self.parse_class_subtraction_2(builder, is_negated, operand, operand_type);
                     }
                 }
                 38 /* '&' */ => {
-                    if Self::next(this) == b'&' as u32 {
+                    if self.next() == b'&' as u32 {
                         if (*CLASS_SET_RESULT_TREE.p()).is_null() {
                             if matches!(operand_type, ClassSetOperandType::ClassSetCharacter) {
-                                Self::add_maybe_simple_case_folded_range_2(this, ranges, CharacterRange::singleton(character));
+                                self.add_maybe_simple_case_folded_range_2(ranges, CharacterRange::singleton(character));
                             }
                         }
-                        return Self::parse_class_intersection_2(this, builder, is_negated, operand, operand_type);
+                        return self.parse_class_intersection_2(builder, is_negated, operand, operand_type);
                     }
                 }
                 _ => {}
             }
-            Self::parse_class_union_2(this, builder, is_negated, operand, operand_type, ranges, strings, character)
+            self.parse_class_union_2(builder, is_negated, operand, operand_type, ranges, strings, character)
         }
     }
 
-    pub unsafe fn parse_2(this: *mut Self, result: *mut CompileData) -> bool
+    pub unsafe fn parse_2(&self, result: Ptr<CompileData>) -> bool
     where
         Self: ReadNext + ReadNext_2,
     {
         // DCHECK_NOT_NULL(result);
-        Self::parse_pattern_2(this);
-        if Self::failed(this) {
+        self.parse_pattern_2();
+        if self.failed() {
             // DCHECK_NULL(tree);
             // DCHECK_NE(error, Error::kNone);
-            (*result).error = (*this).error;
-            (*result).error_pos = (*this).error_pos;
+            result.m().error = self.error;
+            result.m().error_pos = self.error_pos;
             return false;
         }
         // DCHECK_EQ(error, Error::kNone);
@@ -3813,151 +3576,150 @@ impl<CharT: Copy> ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }> {
 
 impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
     #[inline]
-    pub unsafe fn set_contains_anchor(this: *mut Self) { (*this).contains_anchor = true; }
+    pub unsafe fn set_contains_anchor(&self) { self.m().contains_anchor = true; }
 
     #[inline]
-    pub unsafe fn captures_started(this: *const Self) -> i32 { (*this).captures_started }
+    pub unsafe fn captures_started(&self) -> i32 { self.captures_started }
 
     #[inline]
-    pub unsafe fn position(this: *const Self) -> i32 {
-        let current_is_surrogate =
-            Self::current(this) != END_MARKER && Self::current(this) > Utf16::MAX_NON_SURROGATE_CHAR_CODE;
+    pub unsafe fn position(&self) -> i32 {
+        let current_is_surrogate = self.current() != END_MARKER && self.current() > Utf16::MAX_NON_SURROGATE_CHAR_CODE;
         let rewind_bytes: i32 = if current_is_surrogate { 2 } else { 1 };
-        (*this).next_pos.wrapping_sub(rewind_bytes)
+        self.next_pos.wrapping_sub(rewind_bytes)
     }
 
     #[inline]
-    pub unsafe fn failed(this: *const Self) -> bool { (*this).failed }
+    pub unsafe fn failed(&self) -> bool { self.failed }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags<i32, i32, i32> { (*this).flags }
+    pub unsafe fn flags(&self) -> Flags<i32, i32, i32> { self.flags }
 
     #[inline]
-    pub unsafe fn is_unicode_mode(this: *const Self) -> bool {
+    pub unsafe fn is_unicode_mode(&self) -> bool {
         // Either /v or /u enable UnicodeMode
         // https://tc39.es/ecma262/#sec-parsepattern
-        is_unicode(Self::flags(this)) || is_unicode_sets(Self::flags(this)) || (*this).force_unicode
+        is_unicode(self.flags()) || is_unicode_sets(self.flags()) || self.force_unicode
     }
 
     #[inline]
-    pub unsafe fn unicode_sets(this: *const Self) -> bool { is_unicode_sets(Self::flags(this)) }
+    pub unsafe fn unicode_sets(&self) -> bool { is_unicode_sets(self.flags()) }
 
     #[inline]
-    pub unsafe fn ignore_case(this: *const Self) -> bool { is_ignore_case(Self::flags(this)) }
+    pub unsafe fn ignore_case(&self) -> bool { is_ignore_case(self.flags()) }
 
     #[inline]
-    pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone }
+    pub unsafe fn zone(&self) -> Ptr<Zone> { self.zone }
 
     #[inline]
-    pub unsafe fn current(this: *const Self) -> u32 { (*this).current }
+    pub unsafe fn current(&self) -> u32 { self.current }
 
     #[inline]
-    pub unsafe fn has_more(this: *const Self) -> bool { (*this).has_more }
+    pub unsafe fn has_more(&self) -> bool { self.has_more }
 
     #[inline]
-    pub unsafe fn has_next(this: *const Self) -> bool { (*this).next_pos < Self::input_length(this) }
+    pub unsafe fn has_next(&self) -> bool { self.next_pos < self.input_length() }
 
     #[inline]
     // DCHECK(0 <= index && index < input_length());
-    pub unsafe fn input_at(this: *const Self, index: i32) -> CharT { *(*this).input.offset(index as isize) }
+    pub unsafe fn input_at(&self, index: i32) -> CharT { *self.input.offset(index as isize) }
 
     #[inline]
-    pub unsafe fn input_length(this: *const Self) -> i32 { (*this).input_length }
+    pub unsafe fn input_length(&self) -> i32 { self.input_length }
 
     pub unsafe fn construct(
-        this: *mut Self,
-        input: *const CharT,
+        &self,
+        input: Ptr<CharT>,
         input_length: i32,
         flags: Flags<i32, i32, i32>,
         stack_limit: usize,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
         no_gc: DisallowGarbageCollection,
     ) where
         Self: ReadNext,
     {
         _ = DisallowGarbageCollection::new();
-        (*this).zone = zone;
-        (*this).error = Error::None;
-        (*this).error_pos = 0;
-        (*this).captures = ptr::null_mut();
-        (*this).named_captures = ptr::null_mut();
-        (*this).named_back_references = ptr::null_mut();
-        (*this).input = input;
-        (*this).input_length = input_length;
-        (*this).current = END_MARKER;
-        (*this).flags = flags;
-        (*this).force_unicode = false;
-        (*this).next_pos = 0;
-        (*this).captures_started = 0;
-        (*this).capture_count = 0;
-        (*this).quantifier_count = 0;
-        (*this).lookaround_count = 0;
-        (*this).has_more = true;
-        (*this).simple = false;
-        (*this).contains_anchor = false;
-        (*this).is_scanned_for_captures = false;
-        (*this).has_named_captures = false;
-        (*this).failed = false;
-        (*this).stack_limit = stack_limit;
-        Self::advance(this);
+        self.m().zone = zone;
+        self.m().error = Error::None;
+        self.m().error_pos = 0;
+        self.m().captures = Ptr::null();
+        self.m().named_captures = Ptr::null();
+        self.m().named_back_references = Ptr::null();
+        self.m().input = input;
+        self.m().input_length = input_length;
+        self.m().current = END_MARKER;
+        self.m().flags = flags;
+        self.m().force_unicode = false;
+        self.m().next_pos = 0;
+        self.m().captures_started = 0;
+        self.m().capture_count = 0;
+        self.m().quantifier_count = 0;
+        self.m().lookaround_count = 0;
+        self.m().has_more = true;
+        self.m().simple = false;
+        self.m().contains_anchor = false;
+        self.m().is_scanned_for_captures = false;
+        self.m().has_named_captures = false;
+        self.m().failed = false;
+        self.m().stack_limit = stack_limit;
+        self.advance();
     }
 
-    pub unsafe fn next(this: *mut Self) -> u32
+    pub unsafe fn next(&self) -> u32
     where
         Self: ReadNext_2,
     {
-        if Self::has_next(this) { <Self as ReadNext_2>::read_next(this) } else { END_MARKER }
+        if self.has_next() { <Self as ReadNext_2>::read_next(self) } else { END_MARKER }
     }
 
-    pub unsafe fn advance(this: *mut Self)
+    pub unsafe fn advance(&self)
     where
         Self: ReadNext,
     {
-        if Self::has_next(this) {
-            if get_current_stack_position() < (*this).stack_limit {
-                Self::report_error(this, Error::StackOverflow);
+        if self.has_next() {
+            if get_current_stack_position() < self.stack_limit {
+                self.report_error(Error::StackOverflow);
             } else {
-                (*this).current = <Self as ReadNext>::read_next(this);
+                self.m().current = <Self as ReadNext>::read_next(self);
             }
         } else {
-            (*this).current = END_MARKER;
+            self.m().current = END_MARKER;
             // Advance so that position() points to 1-after-the-last-character. This is
             // important so that Reset() to this position works correctly.
-            (*this).next_pos = Self::input_length(this).wrapping_add(1);
-            (*this).has_more = false;
+            self.m().next_pos = self.input_length().wrapping_add(1);
+            self.m().has_more = false;
         }
     }
 
     /// Rewinds to before the previous Advance().
-    pub unsafe fn rewind_by_one_codepoint(this: *mut Self)
+    pub unsafe fn rewind_by_one_codepoint(&self)
     where
         Self: ReadNext,
     {
-        if !Self::has_more(this) {
+        if !self.has_more() {
             return;
         }
         // Rewinds by one code point, i.e.: two code units if `current` is outside
         // the basic multilingual plane (= composed of a lead and trail surrogate),
         // or one code unit otherwise.
-        let rewind_by: i32 = if Self::current(this) > Utf16::MAX_NON_SURROGATE_CHAR_CODE { -2 } else { -1 };
-        Self::advance_with_dist(this, rewind_by); // Undo the last Advance.
+        let rewind_by: i32 = if self.current() > Utf16::MAX_NON_SURROGATE_CHAR_CODE { -2 } else { -1 };
+        self.advance_with_dist(rewind_by); // Undo the last Advance.
     }
 
-    pub unsafe fn reset(this: *mut Self, pos: i32)
+    pub unsafe fn reset(&self, pos: i32)
     where
         Self: ReadNext,
     {
-        (*this).next_pos = pos;
-        (*this).has_more = pos < Self::input_length(this);
-        Self::advance(this);
+        self.m().next_pos = pos;
+        self.m().has_more = pos < self.input_length();
+        self.advance();
     }
 
-    pub unsafe fn advance_with_dist(this: *mut Self, dist: i32)
+    pub unsafe fn advance_with_dist(&self, dist: i32)
     where
         Self: ReadNext,
     {
-        (*this).next_pos = (*this).next_pos.wrapping_add(dist.wrapping_sub(1));
-        Self::advance(this);
+        self.m().next_pos = self.next_pos.wrapping_add(dist.wrapping_sub(1));
+        self.advance();
     }
 
     pub unsafe fn is_syntax_character_or_slash(c: u32) -> bool {
@@ -3984,48 +3746,48 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
         false
     }
 
-    pub unsafe fn is_class_set_reserved_double_punctuator(this: *mut Self, c: u32) -> bool
+    pub unsafe fn is_class_set_reserved_double_punctuator(&self, c: u32) -> bool
     where
         Self: ReadNext_2,
     {
         match c {
-            38 /* '&' */ => return Self::next(this) == b'&' as u32,
-            33 /* '!' */ => return Self::next(this) == b'!' as u32,
-            35 /* '#' */ => return Self::next(this) == b'#' as u32,
-            36 /* '$' */ => return Self::next(this) == b'$' as u32,
-            37 /* '%' */ => return Self::next(this) == b'%' as u32,
-            42 /* '*' */ => return Self::next(this) == b'*' as u32,
-            43 /* '+' */ => return Self::next(this) == b'+' as u32,
-            44 /* ',' */ => return Self::next(this) == b',' as u32,
-            46 /* '.' */ => return Self::next(this) == b'.' as u32,
-            58 /* ':' */ => return Self::next(this) == b':' as u32,
-            59 /* ';' */ => return Self::next(this) == b';' as u32,
-            60 /* '<' */ => return Self::next(this) == b'<' as u32,
-            61 /* '=' */ => return Self::next(this) == b'=' as u32,
-            62 /* '>' */ => return Self::next(this) == b'>' as u32,
-            63 /* '?' */ => return Self::next(this) == b'?' as u32,
-            64 /* '@' */ => return Self::next(this) == b'@' as u32,
-            94 /* '^' */ => return Self::next(this) == b'^' as u32,
-            96 /* '`' */ => return Self::next(this) == b'`' as u32,
-            126 /* '~' */ => return Self::next(this) == b'~' as u32,
+            38 /* '&' */ => return self.next() == b'&' as u32,
+            33 /* '!' */ => return self.next() == b'!' as u32,
+            35 /* '#' */ => return self.next() == b'#' as u32,
+            36 /* '$' */ => return self.next() == b'$' as u32,
+            37 /* '%' */ => return self.next() == b'%' as u32,
+            42 /* '*' */ => return self.next() == b'*' as u32,
+            43 /* '+' */ => return self.next() == b'+' as u32,
+            44 /* ',' */ => return self.next() == b',' as u32,
+            46 /* '.' */ => return self.next() == b'.' as u32,
+            58 /* ':' */ => return self.next() == b':' as u32,
+            59 /* ';' */ => return self.next() == b';' as u32,
+            60 /* '<' */ => return self.next() == b'<' as u32,
+            61 /* '=' */ => return self.next() == b'=' as u32,
+            62 /* '>' */ => return self.next() == b'>' as u32,
+            63 /* '?' */ => return self.next() == b'?' as u32,
+            64 /* '@' */ => return self.next() == b'@' as u32,
+            94 /* '^' */ => return self.next() == b'^' as u32,
+            96 /* '`' */ => return self.next() == b'`' as u32,
+            126 /* '~' */ => return self.next() == b'~' as u32,
             _ => {}
         }
         false
     }
 
-    pub unsafe fn report_error(this: *mut Self, error: Error) -> *mut Tree {
-        if (*this).failed {
+    pub unsafe fn report_error(&self, error: Error) -> Ptr<Tree> {
+        if self.failed {
             // Do not overwrite any existing error.
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        (*this).failed = true;
-        (*this).error = error;
-        (*this).error_pos = Self::position(this);
+        self.m().failed = true;
+        self.m().error = error;
+        self.m().error_pos = self.position();
         // Zip to the end to make sure no more input is read.
-        (*this).current = END_MARKER;
-        (*this).next_pos = Self::input_length(this);
-        (*this).has_more = false;
-        ptr::null_mut()
+        self.m().current = END_MARKER;
+        self.m().next_pos = self.input_length();
+        self.m().has_more = false;
+        Ptr::null()
     }
 
     /// In order to know whether an escape is a backreference or not we have to scan
@@ -4038,14 +3800,14 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
     /// Important: The scanner has to be in a consistent state when calling
     /// scan_for_captures, e.g. not in the middle of an escape sequence '\[' or while
     /// parsing a nested class.
-    pub unsafe fn scan_for_captures(this: *mut Self, in_class_escape_state: InClassEscapeState)
+    pub unsafe fn scan_for_captures(&self, in_class_escape_state: InClassEscapeState)
     where
         Self: ReadNext,
     {
         // DCHECK(!is_scanned_for_captures);
-        let saved_position = Self::position(this);
+        let saved_position = self.position();
         // Start with captures started previous to current position
-        let mut capture_count = Self::captures_started(this);
+        let mut capture_count = self.captures_started();
         // When we start inside a character class, skip everything inside the class.
         if matches!(in_class_escape_state, InClassEscapeState::InClass) {
             // \k is always invalid within a class in unicode mode, thus we should never
@@ -4053,14 +3815,14 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
             // DCHECK(!is_unicode_mode());
             let mut c: i32 = 0;
             while {
-                c = Self::current(this) as i32;
+                c = self.current() as i32;
                 c
             } as u32
                 != END_MARKER
             {
-                Self::advance(this);
+                self.advance();
                 if c == 92 {
-                    Self::advance(this);
+                    self.advance();
                 } else if c == b']' as i32 {
                     break;
                 }
@@ -4069,30 +3831,30 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
         // Add count of captures after this position.
         let mut n: i32 = 0;
         while {
-            n = Self::current(this) as i32;
+            n = self.current() as i32;
             n
         } as u32
             != END_MARKER
         {
-            Self::advance(this);
+            self.advance();
             match n {
                 92 /* '\\' */ => {
-                    Self::advance(this);
+                    self.advance();
                 }
                 91 /* '[' */ => {
                     let mut class_nest_level: i32 = 0;
                     let mut c: i32 = 0;
                     while {
-                        c = Self::current(this) as i32;
+                        c = self.current() as i32;
                         c
                     } as u32 != END_MARKER {
-                        Self::advance(this);
+                        self.advance();
                         if c == 92 {
-                            Self::advance(this);
+                            self.advance();
                         } else if c == b'[' as i32 {
                             // With /v, '[' inside a class is treated as a nested class.
                             // Without /v, '[' is a normal character.
-                            if Self::unicode_sets(this) {
+                            if self.unicode_sets() {
                                 class_nest_level = class_nest_level.wrapping_add(1);
                             }
                         } else if c == b']' as i32 {
@@ -4104,7 +3866,7 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
                     }
                 }
                 40 /* '(' */ => 'switch: {
-                    if Self::current(this) == b'?' as u32 {
+                    if self.current() == b'?' as u32 {
                         // At this point we could be in
                         // * a non-capturing group '(:',
                         // * a lookbehind assertion '(?<=' '(?<!'
@@ -4112,34 +3874,34 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
                         //
                         // Of these, only named captures are capturing groups.
 
-                        Self::advance(this);
-                        if Self::current(this) != b'<' as u32 {
+                        self.advance();
+                        if self.current() != b'<' as u32 {
                             break 'switch;
                         }
-                        Self::advance(this);
-                        if Self::current(this) == b'=' as u32 || Self::current(this) == b'!' as u32 {
+                        self.advance();
+                        if self.current() == b'=' as u32 || self.current() == b'!' as u32 {
                             break 'switch;
                         }
                         // Found a possible named capture. It could turn out to be a syntax
                         // error (e.g. an unterminated or invalid name), but that distinction
                         // does not matter for our purposes.
-                        (*this).has_named_captures = true;
+                        self.m().has_named_captures = true;
                     }
                     capture_count = capture_count.wrapping_add(1);
                 }
                 _ => {}
             }
         }
-        (*this).capture_count = capture_count;
-        (*this).is_scanned_for_captures = true;
-        Self::reset(this, saved_position);
+        self.m().capture_count = capture_count;
+        self.m().is_scanned_for_captures = true;
+        self.reset(saved_position);
     }
 
     /// Tries to parse the input as a back reference.  If successful it
     /// stores the result in the output parameter and returns true.  If
     /// it fails it will push back the characters read so the same characters
     /// can be reparsed.
-    pub unsafe fn parse_back_reference_index(this: *mut Self, index_out: *mut i32) -> bool
+    pub unsafe fn parse_back_reference_index(&self, index_out: Ptr<i32>) -> bool
     where
         Self: ReadNext_2 + ReadNext,
     {
@@ -4147,38 +3909,38 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
         // DCHECK('1' <= Next() && Next() <= '9');
         // Try to parse a decimal literal that is no greater than the total number
         // of left capturing parentheses in the input.
-        let start = Self::position(this);
-        let mut value = Self::next(this).wrapping_sub(b'0' as u32) as i32;
-        Self::advance_with_dist(this, 2);
+        let start = self.position();
+        let mut value = self.next().wrapping_sub(b'0' as u32) as i32;
+        self.advance_with_dist(2);
         loop {
-            let c = Self::current(this);
+            let c = self.current();
             if is_decimal_digit(c) {
                 value = 10i32.wrapping_mul(value).wrapping_add((c as i32).wrapping_sub(b'0' as i32));
                 if value > RegExpMacroAssembler::MAX_CAPTURES {
-                    Self::reset(this, start);
+                    self.reset(start);
                     return false;
                 }
-                Self::advance(this);
+                self.advance();
             } else {
                 break;
             }
         }
-        if value > Self::captures_started(this) {
-            if !(*this).is_scanned_for_captures {
-                Self::scan_for_captures(this, InClassEscapeState::NotInClass);
+        if value > self.captures_started() {
+            if !self.is_scanned_for_captures {
+                self.scan_for_captures(InClassEscapeState::NotInClass);
             }
-            if value > (*this).capture_count {
-                Self::reset(this, start);
+            if value > self.capture_count {
+                self.reset(start);
                 return false;
             }
         }
-        *index_out = value;
+        *index_out.m() = value;
         true
     }
 
     /// Parses the name of a capture group (?<name>pattern). The name must adhere
     /// to IdentifierName in the ECMAScript standard.
-    pub unsafe fn parse_capture_group_name(this: *mut Self) -> *const ZoneVector<u16>
+    pub unsafe fn parse_capture_group_name(&self) -> Ptr<ZoneVector<u16>>
     where
         Self: ReadNext + ReadNext_2,
     {
@@ -4190,8 +3952,8 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
         // to adhere to the common parser behavior of expecting `current` to point at
         // the first candidate character for a function (e.g. when entering ParseFoo,
         // `current` should point at the first character of Foo).
-        Self::rewind_by_one_codepoint(this);
-        let name = Zone::make(Self::zone(this), ZoneVector::<u16>::new(Self::zone(this)));
+        self.rewind_by_one_codepoint();
+        let name = self.zone().make(ZoneVector::<u16>::new(self.zone()));
         {
             // Advance behavior inside this function is tricky since
             // RegExpIdentifierName explicitly enables unicode (in spec terms, sets +U)
@@ -4199,29 +3961,29 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
             // non-unicode patterns. Therefore Advance within the capture group name
             // has to force-enable unicode, and outside the name revert to default
             // behavior.
-            let _force_unicode = rt::scoped(ForceUnicodeScope::new(this));
+            let _force_unicode = rt::scoped(ForceUnicodeScope::new(self.p()));
             let mut at_start = true;
             loop {
-                Self::advance(this);
-                let mut c = Self::current(this);
+                self.advance();
+                let mut c = self.current();
                 // Convert unicode escapes.
-                if c == 92 && Self::next(this) == b'u' as u32 {
-                    Self::advance_with_dist(this, 2);
-                    if !Self::parse_unicode_escape(this, &raw mut c) {
-                        Self::report_error(this, Error::InvalidUnicodeEscape);
-                        return ptr::null();
+                if c == 92 && self.next() == b'u' as u32 {
+                    self.advance_with_dist(2);
+                    if !self.parse_unicode_escape(c.p()) {
+                        self.report_error(Error::InvalidUnicodeEscape);
+                        return Ptr::null();
                     }
-                    Self::rewind_by_one_codepoint(this);
+                    self.rewind_by_one_codepoint();
                 }
                 // The backslash char is misclassified as both ID_Start and ID_Continue.
                 if c == 92 {
-                    Self::report_error(this, Error::InvalidCaptureGroupName);
-                    return ptr::null();
+                    self.report_error(Error::InvalidCaptureGroupName);
+                    return Ptr::null();
                 }
                 if at_start {
                     if !is_identifier_start(c) {
-                        Self::report_error(this, Error::InvalidCaptureGroupName);
-                        return ptr::null();
+                        self.report_error(Error::InvalidCaptureGroupName);
+                        return Ptr::null();
                     }
                     push_code_unit(name, c);
                     at_start = false;
@@ -4230,80 +3992,44 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
                 } else if is_identifier_part(c) {
                     push_code_unit(name, c);
                 } else {
-                    Self::report_error(this, Error::InvalidCaptureGroupName);
-                    return ptr::null();
+                    self.report_error(Error::InvalidCaptureGroupName);
+                    return Ptr::null();
                 }
             }
         }
         // This final advance goes back into the state of pointing at the next
         // relevant char, which the rest of the parser expects. See also the previous
         // comments in this function.
-        Self::advance(this);
+        self.advance();
         name
     }
 
     /// Creates a new named capture at the specified index. Must be called exactly
     /// once for each named capture. Fails if a capture with the same name is
     /// encountered.
-    pub unsafe fn create_named_capture_at_index<T: Copy>(
-        this: *mut Self,
-        state: *const ParserState<MODE, T>,
-        index: i32,
-    ) -> bool {
-        let name = ParserState::capture_name(state);
-        let non_participating_capture_group_intervals = ParserState::non_participating_capture_group_intervals(state);
+    pub unsafe fn create_named_capture_at_index<T: Copy>(&self, state: Ptr<ParserState<MODE, T>>, index: i32) -> bool {
+        let name = state.capture_name();
+        let non_participating_capture_group_intervals = state.non_participating_capture_group_intervals();
         // DCHECK(0 < index && index <= captures_started);
         // DCHECK_NOT_NULL(name);
-        let capture = Self::get_capture(this, index);
+        let capture = self.get_capture(index);
         // DCHECK_NULL(capture->name());
-        Capture::set_name(capture, name);
-        if (*this).named_captures.is_null() {
-            (*this).named_captures = Zone::make_zone::<
-                ZoneMap<*mut Capture, *mut ZoneList<i32>, CaptureNameLess<CharT, MODE>>,
-            >((*this).zone, Self::zone(this));
+        capture.set_name(name);
+        if self.named_captures.is_null() {
+            self.m().named_captures =
+                self.zone.make_zone_map::<Ptr<Capture>, Ptr<ZoneList<i32>>, CaptureNameLess<CharT, MODE>>(self.zone());
         } else {
             // Check for duplicates and bail if we find any.
-            let named_capture_it = MapPairZoneAllocator::<
-                *mut Capture,
-                *mut ZoneList<i32>,
-                CaptureNameLess<CharT, MODE>,
-                TreeNodeI32ZoneList,
-            >::find_mut(
-                (*this).named_captures
-                    as *mut MapPairZoneAllocator<
-                        *mut Capture,
-                        *mut ZoneList<i32>,
-                        CaptureNameLess<CharT, MODE>,
-                        TreeNodeI32ZoneList,
-                    >,
-                &raw const capture,
-            );
-            if ne(
-                named_capture_it,
-                MapPairZoneAllocator::end_mut(
-                    (*this).named_captures
-                        as *mut MapPairZoneAllocator<
-                            *mut Capture,
-                            *mut ZoneList<i32>,
-                            CaptureNameLess<CharT, MODE>,
-                            TreeNodeI32ZoneList,
-                        >,
-                ),
-            ) {
-                let named_capture_indices = (*__map_iterator::arrow(&raw const named_capture_it)).second;
+            let named_capture_it = self.named_captures.find_mut(capture.p());
+            if ne(named_capture_it, self.named_captures.end_mut()) {
+                let named_capture_indices = named_capture_it.second;
                 // DCHECK_NOT_NULL(named_capture_indices);
                 // DCHECK(!named_capture_indices->is_empty());
-                for named_index in
-                    rt::values(ZoneList::begin_mut(named_capture_indices), ZoneList::end_mut(named_capture_indices))
-                {
+                for named_index in rt::values(named_capture_indices.begin_mut(), named_capture_indices.end_mut()) {
                     let mut is_duplicate = true;
                     for interval in rt::values(
-                        SmallVectorZoneAllocator::begin(
-                            non_participating_capture_group_intervals as *const SmallVectorZoneAllocator<Interval, 1>,
-                        ),
-                        SmallVectorZoneAllocator::end(
-                            non_participating_capture_group_intervals as *const SmallVectorZoneAllocator<Interval, 1>,
-                        ),
+                        non_participating_capture_group_intervals.begin(),
+                        non_participating_capture_group_intervals.end(),
                     ) {
                         // DCHECK(!interval.is_empty());
                         // We can stop as soon as we are inside one non-participating
@@ -4320,7 +4046,7 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
                         }
                     }
                     if is_duplicate {
-                        Self::report_error(this, Error::DuplicateCaptureGroupName);
+                        self.report_error(Error::DuplicateCaptureGroupName);
                         return false;
                     }
                 }
@@ -4328,98 +4054,46 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
         }
         // Check for nested named captures. This is necessary to find duplicate
         // named captures within the same disjunct.
-        let parent_state = ParserState::previous_state(state);
-        if !parent_state.is_null() && ParserState::is_inside_capture_group_u16(parent_state, name) {
-            Self::report_error(this, Error::DuplicateCaptureGroupName);
+        let parent_state = state.previous_state();
+        if !parent_state.is_null() && parent_state.is_inside_capture_group_u16(name) {
+            self.report_error(Error::DuplicateCaptureGroupName);
             return false;
         }
-        let entry = MapPairZoneAllocator::<
-            *mut Capture,
-            *mut ZoneList<i32>,
-            CaptureNameLess<CharT, MODE>,
-            TreeNodeI32ZoneList,
-        >::try_emplace::<*mut ZoneList<i32>, (), ()>(
-            (*this).named_captures
-                as *mut MapPairZoneAllocator<
-                    *mut Capture,
-                    *mut ZoneList<i32>,
-                    CaptureNameLess<CharT, MODE>,
-                    TreeNodeI32ZoneList,
-                >,
-            &raw const capture,
-            &mut Zone::make(Self::zone(this), ZoneList::<i32>::new(1, Self::zone(this))),
+        let entry = self.named_captures.try_emplace::<Ptr<ZoneList<i32>>>(
+            capture.p(),
+            Ptr::to(&mut self.zone().make(ZoneList::<i32>::new(1, self.zone()))),
         );
-        ZoneList::add_2((*__map_iterator::arrow(&raw const entry.first)).second, index, Self::zone(this));
-        true
-    }
-
-    pub unsafe fn parse_named_back_reference<T: Copy>(
-        this: *mut Self,
-        builder: *mut T,
-        state: *mut ParserState<MODE, T>,
-    ) -> bool
-    where
-        Self: ReadNext + ReadNext_2,
-        T: AddEmpty + AddAtom,
-    {
-        // The parser is assumed to be on the '<' in \k<name>.
-        if Self::current(this) != b'<' as u32 {
-            Self::report_error(this, Error::InvalidNamedReference);
-            return false;
-        }
-        Self::advance(this);
-        let name = Self::parse_capture_group_name(this);
-        if name.is_null() {
-            return false;
-        }
-        if ParserState::is_inside_capture_group_u16(state, name) {
-            <T as AddEmpty>::add_empty(builder);
-        } else {
-            let atom = Zone::make(Self::zone(this), BackReference::new(Self::zone(this)));
-            BackReference::set_name(atom, name);
-            <T as AddAtom>::add_atom(builder, atom as *mut Tree);
-            if (*this).named_back_references.is_null() {
-                (*this).named_back_references =
-                    Zone::make(Self::zone(this), ZoneList::<*mut BackReference>::new(1, Self::zone(this)));
-            }
-            ZoneList::add_2((*this).named_back_references, atom, Self::zone(this));
-        }
+        (*entry.first.second).add_2(index, self.zone());
         true
     }
 
     /// Return the 1-indexed Capture object, allocate if necessary.
-    pub unsafe fn get_capture(this: *mut Self, index: i32) -> *mut Capture {
+    pub unsafe fn get_capture(&self, index: i32) -> Ptr<Capture> {
         // The index for the capture groups are one-based. Its index in the list is
         // zero-based.
-        let known_captures: i32 =
-            if (*this).is_scanned_for_captures { (*this).capture_count } else { (*this).captures_started };
+        let known_captures: i32 = if self.is_scanned_for_captures { self.capture_count } else { self.captures_started };
         sbxcheck!(index >= 1 && index <= known_captures, c"index >= 1 && index <= known_captures");
-        if (*this).captures.is_null() {
-            (*this).captures =
-                Zone::make(Self::zone(this), ZoneList::<*mut Capture>::new(known_captures, Self::zone(this)));
+        if self.captures.is_null() {
+            self.m().captures = self.zone().make(ZoneList::<Ptr<Capture>>::new(known_captures, self.zone()));
         }
-        while ZoneList::length((*this).captures) < known_captures {
-            ZoneList::add_2(
-                (*this).captures,
-                Zone::make(Self::zone(this), Capture::new(ZoneList::length((*this).captures).wrapping_add(1))),
-                Self::zone(this),
-            );
+        while self.captures.length() < known_captures {
+            (*self.captures).add_2(self.zone().make(Capture::new(self.captures.length().wrapping_add(1))), self.zone());
         }
-        *ZoneList::at((*this).captures, index - 1)
+        *self.captures.at(index - 1)
     }
 
     /// Returns true iff the pattern contains named captures. May call
     /// scan_for_captures to look ahead at the remaining pattern.
-    pub unsafe fn has_named_captures(this: *mut Self, in_class_escape_state: InClassEscapeState) -> bool
+    pub unsafe fn has_named_captures(&self, in_class_escape_state: InClassEscapeState) -> bool
     where
         Self: ReadNext,
     {
-        if (*this).has_named_captures || (*this).is_scanned_for_captures {
-            return (*this).has_named_captures;
+        if self.has_named_captures || self.is_scanned_for_captures {
+            return self.has_named_captures;
         }
-        Self::scan_for_captures(this, in_class_escape_state);
+        self.scan_for_captures(in_class_escape_state);
         // DCHECK(is_scanned_for_captures);
-        (*this).has_named_captures
+        self.has_named_captures
     }
 
     /// Parses a {...,...} quantifier and stores the range in the given
@@ -4431,25 +4105,25 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
     ///
     /// Returns true if parsing succeeds, and set the min_out and max_out
     /// values. Values are truncated to Tree::INFINITY if they overflow.
-    pub unsafe fn parse_interval_quantifier(this: *mut Self, min_out: *mut i32, max_out: *mut i32) -> bool
+    pub unsafe fn parse_interval_quantifier(&self, min_out: Ptr<i32>, max_out: Ptr<i32>) -> bool
     where
         Self: ReadNext,
     {
         // DCHECK_EQ(current(), '{');
-        let start = Self::position(this);
-        Self::advance(this);
+        let start = self.position();
+        self.advance();
         let mut min: i32 = 0;
-        if !is_decimal_digit(Self::current(this)) {
-            Self::reset(this, start);
+        if !is_decimal_digit(self.current()) {
+            self.reset(start);
             return false;
         }
-        while is_decimal_digit(Self::current(this)) {
-            let next = Self::current(this).wrapping_sub(b'0' as u32) as i32;
+        while is_decimal_digit(self.current()) {
+            let next = self.current().wrapping_sub(b'0' as u32) as i32;
             if min > Tree::INFINITY.wrapping_sub(next) / 10 {
                 // Overflow. Skip past remaining decimal digits and return -1.
                 loop {
-                    Self::advance(this);
-                    if !is_decimal_digit(Self::current(this)) {
+                    self.advance();
+                    if !is_decimal_digit(self.current()) {
                         break;
                     }
                 }
@@ -4457,24 +4131,24 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
                 break;
             }
             min = 10i32.wrapping_mul(min).wrapping_add(next);
-            Self::advance(this);
+            self.advance();
         }
         let mut max: i32 = 0;
-        if Self::current(this) == b'}' as u32 {
+        if self.current() == b'}' as u32 {
             max = min;
-            Self::advance(this);
-        } else if Self::current(this) == b',' as u32 {
-            Self::advance(this);
-            if Self::current(this) == b'}' as u32 {
+            self.advance();
+        } else if self.current() == b',' as u32 {
+            self.advance();
+            if self.current() == b'}' as u32 {
                 max = Tree::INFINITY;
-                Self::advance(this);
+                self.advance();
             } else {
-                while is_decimal_digit(Self::current(this)) {
-                    let next = Self::current(this).wrapping_sub(b'0' as u32) as i32;
+                while is_decimal_digit(self.current()) {
+                    let next = self.current().wrapping_sub(b'0' as u32) as i32;
                     if max > Tree::INFINITY.wrapping_sub(next) / 10 {
                         loop {
-                            Self::advance(this);
-                            if !is_decimal_digit(Self::current(this)) {
+                            self.advance();
+                            if !is_decimal_digit(self.current()) {
                                 break;
                             }
                         }
@@ -4482,24 +4156,24 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
                         break;
                     }
                     max = 10i32.wrapping_mul(max).wrapping_add(next);
-                    Self::advance(this);
+                    self.advance();
                 }
-                if Self::current(this) != b'}' as u32 {
-                    Self::reset(this, start);
+                if self.current() != b'}' as u32 {
+                    self.reset(start);
                     return false;
                 }
-                Self::advance(this);
+                self.advance();
             }
         } else {
-            Self::reset(this, start);
+            self.reset(start);
             return false;
         }
-        *min_out = min;
-        *max_out = max;
+        *min_out.m() = min;
+        *max_out.m() = max;
         true
     }
 
-    pub unsafe fn parse_octal_literal(this: *mut Self) -> u32
+    pub unsafe fn parse_octal_literal(&self) -> u32
     where
         Self: ReadNext,
     {
@@ -4507,14 +4181,14 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
         // For compatibility with some other browsers (not all), we parse
         // up to three octal digits with a value below 256.
         // ES#prod-annexB-LegacyOctalEscapeSequence
-        let mut value = Self::current(this).wrapping_sub(b'0' as u32);
-        Self::advance(this);
-        if b'0' as u32 <= Self::current(this) && Self::current(this) <= b'7' as u32 {
-            value = value.wrapping_mul(8).wrapping_add(Self::current(this)).wrapping_sub(b'0' as u32);
-            Self::advance(this);
-            if value < 32 && b'0' as u32 <= Self::current(this) && Self::current(this) <= b'7' as u32 {
-                value = value.wrapping_mul(8).wrapping_add(Self::current(this)).wrapping_sub(b'0' as u32);
-                Self::advance(this);
+        let mut value = self.current().wrapping_sub(b'0' as u32);
+        self.advance();
+        if b'0' as u32 <= self.current() && self.current() <= b'7' as u32 {
+            value = value.wrapping_mul(8).wrapping_add(self.current()).wrapping_sub(b'0' as u32);
+            self.advance();
+            if value < 32 && b'0' as u32 <= self.current() && self.current() <= b'7' as u32 {
+                value = value.wrapping_mul(8).wrapping_add(self.current()).wrapping_sub(b'0' as u32);
+                self.advance();
             }
         }
         value
@@ -4522,70 +4196,65 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
 
     /// Checks whether the following is a length-digit hexadecimal number,
     /// and sets the value if it is.
-    pub unsafe fn parse_hex_escape(this: *mut Self, length: i32, value: *mut u32) -> bool
+    pub unsafe fn parse_hex_escape(&self, length: i32, value: Ptr<u32>) -> bool
     where
         Self: ReadNext,
     {
-        let start = Self::position(this);
+        let start = self.position();
         let mut val: u32 = 0;
         for _ in 0..length {
-            let c = Self::current(this);
+            let c = self.current();
             let d = hex_value(c);
             if d < 0 {
-                Self::reset(this, start);
+                self.reset(start);
                 return false;
             }
             val = val.wrapping_mul(16).wrapping_add(d as u32);
-            Self::advance(this);
+            self.advance();
         }
-        *value = val;
+        *value.m() = val;
         true
     }
 
     /// This parses RegExpUnicodeEscapeSequence as described in ECMA262.
-    pub unsafe fn parse_unicode_escape(this: *mut Self, value: *mut u32) -> bool
+    pub unsafe fn parse_unicode_escape(&self, value: Ptr<u32>) -> bool
     where
         Self: ReadNext + ReadNext_2,
     {
         // Accept both \uxxxx and \u{xxxxxx} (if harmony unicode escapes are
         // allowed). In the latter case, the number of hex digits between { } is
         // arbitrary. \ and u have already been read.
-        if Self::current(this) == b'{' as u32 && Self::is_unicode_mode(this) {
-            let start = Self::position(this);
-            Self::advance(this);
-            if Self::parse_unlimited_length_hex_number(this, 0x10FFFF, value) {
-                if Self::current(this) == b'}' as u32 {
-                    Self::advance(this);
+        if self.current() == b'{' as u32 && self.is_unicode_mode() {
+            let start = self.position();
+            self.advance();
+            if self.parse_unlimited_length_hex_number(0x10FFFF, value) {
+                if self.current() == b'}' as u32 {
+                    self.advance();
                     return true;
                 }
             }
-            Self::reset(this, start);
+            self.reset(start);
             return false;
         }
         // \u but no {, or \u{...} escapes not allowed.
-        let result = Self::parse_hex_escape(this, 4, value);
-        if result && Self::is_unicode_mode(this) && Utf16::is_lead_surrogate(*value as i32) && Self::current(this) == 92
-        {
+        let result = self.parse_hex_escape(4, value);
+        if result && self.is_unicode_mode() && Utf16::is_lead_surrogate(*value as i32) && self.current() == 92 {
             // Attempt to read trail surrogate.
-            let start = Self::position(this);
-            if Self::next(this) == b'u' as u32 {
-                Self::advance_with_dist(this, 2);
+            let start = self.position();
+            if self.next() == b'u' as u32 {
+                self.advance_with_dist(2);
                 let mut trail: u32 = 0;
-                if Self::parse_hex_escape(this, 4, &raw mut trail) && Utf16::is_trail_surrogate(trail as i32) {
-                    *value = Utf16::combine_surrogate_pair(*value as u16 as u32, trail as u16 as u32) as u32;
+                if self.parse_hex_escape(4, trail.p()) && Utf16::is_trail_surrogate(trail as i32) {
+                    *value.m() = Utf16::combine_surrogate_pair(*value as u16 as u32, trail as u16 as u32) as u32;
                     return true;
                 }
             }
-            Self::reset(this, start);
+            self.reset(start);
         }
         result
     }
 
-    pub unsafe fn parse_property_class_name(
-        this: *mut Self,
-        name_1: *mut ZoneVector<i8>,
-        name_2: *mut ZoneVector<i8>,
-    ) -> bool
+    pub unsafe fn parse_property_class_name(&self, name_1: Ptr<ZoneVector<i8>>, name_2: Ptr<ZoneVector<i8>>) -> bool
     where
         Self: ReadNext,
     {
@@ -4599,49 +4268,49 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
         //   and 'value' is interpreted as one of the available property value names.
         // - Aliases in PropertyAlias.txt and PropertyValueAlias.txt can be used.
         // - Loose matching is not applied.
-        if Self::current(this) == b'{' as u32 {
+        if self.current() == b'{' as u32 {
             // Parse \p{[property_name=]PropertyNameValue}
-            Self::advance(this);
-            while Self::current(this) != b'}' as u32 && Self::current(this) != b'=' as u32 {
-                if !is_unicode_property_value_character(Self::current(this) as i8) {
+            self.advance();
+            while self.current() != b'}' as u32 && self.current() != b'=' as u32 {
+                if !is_unicode_property_value_character(self.current() as i8) {
                     return false;
                 }
-                if !Self::has_next(this) {
+                if !self.has_next() {
                     return false;
                 }
-                ZoneVector::push_back(name_1, &mut (Self::current(this) as i8));
-                Self::advance(this);
+                name_1.push_back(Ptr::to(&mut (self.current() as i8)));
+                self.advance();
             }
-            if Self::current(this) == b'=' as u32 {
-                Self::advance(this);
-                while Self::current(this) != b'}' as u32 {
-                    if !is_unicode_property_value_character(Self::current(this) as i8) {
+            if self.current() == b'=' as u32 {
+                self.advance();
+                while self.current() != b'}' as u32 {
+                    if !is_unicode_property_value_character(self.current() as i8) {
                         return false;
                     }
-                    if !Self::has_next(this) {
+                    if !self.has_next() {
                         return false;
                     }
-                    ZoneVector::push_back(name_2, &mut (Self::current(this) as i8));
-                    Self::advance(this);
+                    name_2.push_back(Ptr::to(&mut (self.current() as i8)));
+                    self.advance();
                 }
-                ZoneVector::push_back(name_2, &mut 0); // null-terminate string.
+                name_2.push_back(Ptr::to(&mut 0)); // null-terminate string.
             }
         } else {
             return false;
         }
-        Self::advance(this);
-        ZoneVector::push_back(name_1, &mut 0); // null-terminate string.
+        self.advance();
+        name_1.push_back(Ptr::to(&mut 0)); // null-terminate string.
         // DCHECK(name_1->size() - 1 == std::strlen(name_1->data()));
         // DCHECK(name_2->empty() || name_2->size() - 1 == std::strlen(name_2->data()));
         true
     }
 
-    pub unsafe fn parse_unlimited_length_hex_number(this: *mut Self, max_value: i32, value: *mut u32) -> bool
+    pub unsafe fn parse_unlimited_length_hex_number(&self, max_value: i32, value: Ptr<u32>) -> bool
     where
         Self: ReadNext,
     {
         let mut x: u32 = 0;
-        let mut d = hex_value(Self::current(this));
+        let mut d = hex_value(self.current());
         if d < 0 {
             return false;
         }
@@ -4650,61 +4319,61 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
             if x > max_value as u32 {
                 return false;
             }
-            Self::advance(this);
-            d = hex_value(Self::current(this));
+            self.advance();
+            d = hex_value(self.current());
         }
-        *value = x;
+        *value.m() = x;
         true
     }
 
     /// Parses and returns a single escaped character.
     /// https://tc39.es/ecma262/#prod-CharacterEscape
-    pub unsafe fn parse_character_escape(this: *mut Self, in_class_escape_state: InClassEscapeState) -> u32
+    pub unsafe fn parse_character_escape(&self, in_class_escape_state: InClassEscapeState) -> u32
     where
         Self: ReadNext + ReadNext_2,
     {
         // DCHECK_EQ('\\', current());
         // DCHECK(has_next());
-        Self::advance(this);
-        let c = Self::current(this);
+        self.advance();
+        let c = self.current();
         match c {
             // CharacterEscape ::
             //   ControlEscape :: one of
             //     f n r t v
             102 /* 'f' */ => {
-                Self::advance(this);
+                self.advance();
                 return 12;
             }
             110 /* 'n' */ => {
-                Self::advance(this);
+                self.advance();
                 return b'\n' as u32;
             }
             114 /* 'r' */ => {
-                Self::advance(this);
+                self.advance();
                 return 13;
             }
             116 /* 't' */ => {
-                Self::advance(this);
+                self.advance();
                 return 9;
             }
             118 /* 'v' */ => {
-                Self::advance(this);
+                self.advance();
                 return 11;
             }
             // CharacterEscape ::
             //   c ControlLetter
             99 /* 'c' */ => {
-                let control_letter = Self::next(this);
+                let control_letter = self.next();
                 let letter = control_letter & !(b'A' as u32 ^ b'a' as u32);
                 if letter >= b'A' as u32 && letter <= b'Z' as u32 {
-                    Self::advance_with_dist(this, 2);
+                    self.advance_with_dist(2);
                     // Control letters mapped to ASCII control characters in the range
                     // 0x00-0x1F.
                     return control_letter & 0x1F;
                 }
-                if Self::is_unicode_mode(this) {
+                if self.is_unicode_mode() {
                     // With /u and /v, invalid escapes are not treated as identity escapes.
-                    Self::report_error(this, Error::InvalidUnicodeEscape);
+                    self.report_error(Error::InvalidUnicodeEscape);
                     return 0;
                 }
                 if matches!(in_class_escape_state, InClassEscapeState::InClass) {
@@ -4712,7 +4381,7 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
                     // control characters, unless with /u or /v. See Annex B:
                     // ES#prod-annexB-ClassControlLetter
                     if (control_letter >= b'0' as u32 && control_letter <= b'9' as u32) || control_letter == b'_' as u32 {
-                        Self::advance_with_dist(this, 2);
+                        self.advance_with_dist(2);
                         return control_letter & 0x1F;
                     }
                 }
@@ -4726,8 +4395,8 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
             48 /* '0' */ | 49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ => {
                 if c == 48 /* '0' */ {
                     // \0 is interpreted as NUL if not followed by another digit.
-                    if Self::next(this) < b'0' as u32 || Self::next(this) > b'9' as u32 {
-                        Self::advance(this);
+                    if self.next() < b'0' as u32 || self.next() > b'9' as u32 {
+                        self.advance();
                         return 0;
                     }
                 }
@@ -4735,25 +4404,25 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
                 // a back reference (and therefore either \0 or not valid according
                 // to the specification) as a 1..3 digit octal character code.
                 // ES#prod-annexB-LegacyOctalEscapeSequence
-                if Self::is_unicode_mode(this) {
+                if self.is_unicode_mode() {
                     // With /u or /v, decimal escape is not interpreted as octal character
                     // code.
-                    Self::report_error(this, Error::InvalidDecimalEscape);
+                    self.report_error(Error::InvalidDecimalEscape);
                     return 0;
                 }
-                return Self::parse_octal_literal(this);
+                return self.parse_octal_literal();
             }
             // CharacterEscape ::
             //   HexEscapeSequence
             120 /* 'x' */ => {
-                Self::advance(this);
+                self.advance();
                 let mut value: u32 = 0;
-                if Self::parse_hex_escape(this, 2, &raw mut value) {
+                if self.parse_hex_escape(2, value.p()) {
                     return value;
                 }
-                if Self::is_unicode_mode(this) {
+                if self.is_unicode_mode() {
                     // With /u or /v, invalid escapes are not treated as identity escapes.
-                    Self::report_error(this, Error::InvalidEscape);
+                    self.report_error(Error::InvalidEscape);
                     return 0;
                 }
                 // If \x is not followed by a two-digit hexadecimal, treat it
@@ -4763,14 +4432,14 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
             // CharacterEscape ::
             //   RegExpUnicodeEscapeSequence [?UnicodeMode]
             117 /* 'u' */ => {
-                Self::advance(this);
+                self.advance();
                 let mut value: u32 = 0;
-                if Self::parse_unicode_escape(this, &raw mut value) {
+                if self.parse_unicode_escape(value.p()) {
                     return value;
                 }
-                if Self::is_unicode_mode(this) {
+                if self.is_unicode_mode() {
                     // With /u or /v, invalid escapes are not treated as identity escapes.
-                    Self::report_error(this, Error::InvalidUnicodeEscape);
+                    self.report_error(Error::InvalidUnicodeEscape);
                     return 0;
                 }
                 // If \u is not followed by a two-digit hexadecimal, treat it
@@ -4790,65 +4459,65 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
         //   * '\c' is not an IdentityEscape.
         //   * '\k' is not an IdentityEscape when named captures exist.
         //   * Otherwise, all identity escapes are allowed.
-        if Self::unicode_sets(this) && matches!(in_class_escape_state, InClassEscapeState::InClass) {
+        if self.unicode_sets() && matches!(in_class_escape_state, InClassEscapeState::InClass) {
             if Self::is_class_set_reserved_punctuator(c) {
-                Self::advance(this);
+                self.advance();
                 return c;
             }
         }
-        if Self::is_unicode_mode(this) {
+        if self.is_unicode_mode() {
             if !Self::is_syntax_character_or_slash(c) {
-                Self::report_error(this, Error::InvalidEscape);
+                self.report_error(Error::InvalidEscape);
                 return 0;
             }
-            Self::advance(this);
+            self.advance();
             return c;
         }
         // DCHECK(!is_unicode_mode());
         if c == b'c' as u32 {
-            Self::report_error(this, Error::InvalidEscape);
+            self.report_error(Error::InvalidEscape);
             return 0;
         }
-        Self::advance(this);
+        self.advance();
         // Note: It's important to Advance before the has_named_captures call s.t. we
         // don't start scanning in the middle of an escape.
-        if c == b'k' as u32 && Self::has_named_captures(this, in_class_escape_state) {
-            Self::report_error(this, Error::InvalidEscape);
+        if c == b'k' as u32 && self.has_named_captures(in_class_escape_state) {
+            self.report_error(Error::InvalidEscape);
             return 0;
         }
         c
     }
 
-    pub unsafe fn parse_class_set_character(this: *mut Self) -> u32
+    pub unsafe fn parse_class_set_character(&self) -> u32
     where
         Self: ReadNext_2 + ReadNext,
     {
         // DCHECK(unicode_sets());
-        let c = Self::current(this);
+        let c = self.current();
         if c == 92 {
-            let next = Self::next(this);
+            let next = self.next();
             match next {
                 98 /* 'b' */ => {
-                    Self::advance_with_dist(this, 2);
+                    self.advance_with_dist(2);
                     return 8;
                 }
                 END_MARKER => {
-                    Self::report_error(this, Error::EscapeAtEndOfPattern);
+                    self.report_error(Error::EscapeAtEndOfPattern);
                     return 0;
                 }
                 _ => {}
             }
-            return Self::parse_character_escape(this, PARSE_CLASS_SET_CHARACTER_IN_CLASS_ESCAPE);
+            return self.parse_character_escape(PARSE_CLASS_SET_CHARACTER_IN_CLASS_ESCAPE);
         }
         if Self::is_class_set_syntax_character(c) {
-            Self::report_error(this, Error::InvalidCharacterInClass);
+            self.report_error(Error::InvalidCharacterInClass);
             return 0;
         }
-        if Self::is_class_set_reserved_double_punctuator(this, c) {
-            Self::report_error(this, Error::InvalidClassSetOperation);
+        if self.is_class_set_reserved_double_punctuator(c) {
+            self.report_error(Error::InvalidClassSetOperation);
             return 0;
         }
-        Self::advance(this);
+        self.advance();
         c
     }
 }
@@ -4865,43 +4534,36 @@ pub const PARSE_CLASS_SET_OPERAND_IN_CLASS_ESCAPE: InClassEscapeState = InClassE
 
 pub const PARSE_CLASS_SET_CHARACTER_IN_CLASS_ESCAPE: InClassEscapeState = InClassEscapeState::InClass;
 
-impl<CharT: Copy, const MODE: i32> CallWithLhsAndLhs<Capture> for CaptureNameLess<CharT, MODE> {
-    #[inline(always)]
-    unsafe fn call(this: Self, lhs: *const Capture, rhs: *const Capture) -> bool {
-        CaptureNameLess::<CharT, MODE>::call(this, lhs, rhs)
-    }
-}
-
 impl<const MODE: i32> ParserImpl<u8, MODE> {
     #[inline]
-    pub unsafe fn read_next(this: *mut Self) -> u32 {
-        let mut position = (*this).next_pos;
-        let c0 = Self::input_at(this, position) as u16;
+    pub unsafe fn read_next(&self) -> u32 {
+        let mut position = self.next_pos;
+        let c0 = self.input_at(position) as u16;
         position = position.wrapping_add(1);
         // DCHECK(!unibrow::Utf16::is_lead_surrogate(c0));
         c0 as u32
     }
 
     #[inline]
-    pub unsafe fn read_next_update_position(this: *mut Self) -> u32 {
-        let mut position = (*this).next_pos;
-        let c0 = Self::input_at(this, position) as u16;
+    pub unsafe fn read_next_update_position(&self) -> u32 {
+        let mut position = self.next_pos;
+        let c0 = self.input_at(position) as u16;
         position = position.wrapping_add(1);
         // DCHECK(!unibrow::Utf16::is_lead_surrogate(c0));
-        (*this).next_pos = position;
+        self.m().next_pos = position;
         c0 as u32
     }
 }
 
 impl<const MODE: i32> ParserImpl<u16, MODE> {
     #[inline]
-    pub unsafe fn read_next(this: *mut Self) -> u32 {
-        let mut position = (*this).next_pos;
-        let c0 = Self::input_at(this, position);
+    pub unsafe fn read_next(&self) -> u32 {
+        let mut position = self.next_pos;
+        let c0 = self.input_at(position);
         position = position.wrapping_add(1);
         let mut res = c0 as u32;
-        if Self::is_unicode_mode(this) && position < Self::input_length(this) && Utf16::is_lead_surrogate(c0 as i32) {
-            let c1 = Self::input_at(this, position);
+        if self.is_unicode_mode() && position < self.input_length() && Utf16::is_lead_surrogate(c0 as i32) {
+            let c1 = self.input_at(position);
             if Utf16::is_trail_surrogate(c1 as i32) {
                 res = Utf16::combine_surrogate_pair(c0 as u32, c1 as u32) as u32;
                 position += 1;
@@ -4911,80 +4573,73 @@ impl<const MODE: i32> ParserImpl<u16, MODE> {
     }
 
     #[inline]
-    pub unsafe fn read_next_update_position(this: *mut Self) -> u32 {
-        let mut position = (*this).next_pos;
-        let c0 = Self::input_at(this, position);
+    pub unsafe fn read_next_update_position(&self) -> u32 {
+        let mut position = self.next_pos;
+        let c0 = self.input_at(position);
         position = position.wrapping_add(1);
         let mut res = c0 as u32;
-        if Self::is_unicode_mode(this) && position < Self::input_length(this) && Utf16::is_lead_surrogate(c0 as i32) {
-            let c1 = Self::input_at(this, position);
+        if self.is_unicode_mode() && position < self.input_length() && Utf16::is_lead_surrogate(c0 as i32) {
+            let c1 = self.input_at(position);
             if Utf16::is_trail_surrogate(c1 as i32) {
                 res = Utf16::combine_surrogate_pair(c0 as u32, c1 as u32) as u32;
                 position += 1;
             }
         }
-        (*this).next_pos = position;
+        self.m().next_pos = position;
         res
     }
 }
 
 impl<const MODE: i32> ReadNext_2 for ParserImpl<u8, MODE> {
     #[inline(always)]
-    unsafe fn read_next(this: *mut Self) -> u32 { ParserImpl::<u8, MODE>::read_next(this) }
+    unsafe fn read_next(&self) -> u32 { ParserImpl::<u8, MODE>::read_next(self) }
 }
 
 impl<const MODE: i32> ReadNext for ParserImpl<u8, MODE> {
     #[inline(always)]
-    unsafe fn read_next(this: *mut Self) -> u32 { ParserImpl::<u8, MODE>::read_next_update_position(this) }
+    unsafe fn read_next(&self) -> u32 { ParserImpl::<u8, MODE>::read_next_update_position(self) }
 }
 
 impl<const MODE: i32> ReadNext_2 for ParserImpl<u16, MODE> {
     #[inline(always)]
-    unsafe fn read_next(this: *mut Self) -> u32 { ParserImpl::<u16, MODE>::read_next(this) }
+    unsafe fn read_next(&self) -> u32 { ParserImpl::<u16, MODE>::read_next(self) }
 }
 
 impl<const MODE: i32> ReadNext for ParserImpl<u16, MODE> {
     #[inline(always)]
-    unsafe fn read_next(this: *mut Self) -> u32 { ParserImpl::<u16, MODE>::read_next_update_position(this) }
+    unsafe fn read_next(&self) -> u32 { ParserImpl::<u16, MODE>::read_next_update_position(self) }
 }
 
 pub trait ReadNext_2: Sized {
-    unsafe fn read_next(this: *mut Self) -> u32;
+    unsafe fn read_next(&self) -> u32;
 }
 
 pub trait ReadNext: Sized {
-    unsafe fn read_next(this: *mut Self) -> u32;
+    unsafe fn read_next(&self) -> u32;
 }
 
-pub unsafe fn push_code_unit(v: *mut ZoneVector<u16>, code_unit: u32) {
+pub unsafe fn push_code_unit(v: Ptr<ZoneVector<u16>>, code_unit: u32) {
     if code_unit <= Utf16::MAX_NON_SURROGATE_CHAR_CODE {
-        ZoneVector::push_back(v, &mut (code_unit as u16));
+        v.push_back(Ptr::to(&mut (code_unit as u16)));
     } else {
-        ZoneVector::push_back(v, &mut Utf16::lead_surrogate(code_unit));
-        ZoneVector::push_back(v, &mut Utf16::trail_surrogate(code_unit));
+        v.push_back(Ptr::to(&mut Utf16::lead_surrogate(code_unit)));
+        v.push_back(Ptr::to(&mut Utf16::trail_surrogate(code_unit)));
     }
 }
 
-pub trait AddEmpty: Sized {
-    unsafe fn add_empty(this: *mut Self);
-}
-
-pub trait AddAtom: Sized {
-    unsafe fn add_atom(this: *mut Self, term: *mut Tree);
-}
-
-pub unsafe fn is_exact_property_alias(property_name: *const i8, property: UProperty) -> bool {
-    let short_name = u_get_property_name_78(property, U_SHORT_PROPERTY_NAME);
-    if !short_name.is_null() && strcmp(property_name, short_name) == 0 {
+pub unsafe fn is_exact_property_alias(property_name: Ptr<i8>, property: UProperty) -> bool {
+    let short_name = Ptr::new(u_get_property_name_78(property, U_SHORT_PROPERTY_NAME));
+    if !short_name.is_null() && strcmp(property_name.raw(), short_name.raw()) == 0 {
         return true;
     }
     let mut i: i32 = 0;
     loop {
-        let long_name = u_get_property_name_78(property, U_LONG_PROPERTY_NAME.wrapping_add(i as UPropertyNameChoice));
+        let long_name =
+            Ptr::new(u_get_property_name_78(property, U_LONG_PROPERTY_NAME.wrapping_add(i as UPropertyNameChoice)));
         if long_name.is_null() {
             break;
         }
-        if strcmp(property_name, long_name) == 0 {
+        if strcmp(property_name.raw(), long_name.raw()) == 0 {
             return true;
         }
         i = i.wrapping_add(1);
@@ -4993,25 +4648,25 @@ pub unsafe fn is_exact_property_alias(property_name: *const i8, property: UPrope
 }
 
 pub unsafe fn is_exact_property_value_alias(
-    property_value_name: *const i8,
+    property_value_name: Ptr<i8>,
     property: UProperty,
     property_value: i32,
 ) -> bool {
-    let short_name = u_get_property_value_name_78(property, property_value, U_SHORT_PROPERTY_NAME);
-    if !short_name.is_null() && strcmp(property_value_name, short_name) == 0 {
+    let short_name = Ptr::new(u_get_property_value_name_78(property, property_value, U_SHORT_PROPERTY_NAME));
+    if !short_name.is_null() && strcmp(property_value_name.raw(), short_name.raw()) == 0 {
         return true;
     }
     let mut i: i32 = 0;
     loop {
-        let long_name = u_get_property_value_name_78(
+        let long_name = Ptr::new(u_get_property_value_name_78(
             property,
             property_value,
             U_LONG_PROPERTY_NAME.wrapping_add(i as UPropertyNameChoice),
-        );
+        ));
         if long_name.is_null() {
             break;
         }
-        if strcmp(property_value_name, long_name) == 0 {
+        if strcmp(property_value_name.raw(), long_name.raw()) == 0 {
             return true;
         }
         i = i.wrapping_add(1);
@@ -5020,27 +4675,29 @@ pub unsafe fn is_exact_property_value_alias(
 }
 
 pub unsafe fn extract_strings_from_unicode_set(
-    set: *const UnicodeSet,
-    strings: *mut CharacterClassStrings,
+    set: Ptr<UnicodeSet>,
+    strings: Ptr<CharacterClassStrings>,
     flags: Flags<i32, i32, i32>,
-    zone: *mut Zone,
+    zone: Ptr<Zone>,
 ) {
     // DCHECK(set.hasStrings());
     rt::dcheck!(is_unicode_sets(flags));
     rt::dcheck!(!strings.is_null());
     rt::local!(
-        SmallZoneVector<*mut Tree, 8>,
-        string_storage = SmallZoneVector::<*mut Tree, 8>::construct::<{ INLINE_SIZE_8 }>(zone)
+        SmallZoneVector<Ptr<Tree>, 8>,
+        string_storage = SmallZoneVector::<Ptr<Tree>, 8>::construct::<{ INLINE_SIZE_8 }>(zone)
     );
     rt::local!(string_builder = TextBuilderBuildAST::construct(zone, string_storage, flags));
     let needs_case_folding = is_ignore_case(flags);
-    rt::object!(UnicodeSetIterator, iter = construct_from_unicode_set(set));
-    UnicodeSetIterator::skip_to_strings(iter);
-    while next(iter) != 0 {
-        let s = get_string(iter);
-        let p = UnicodeString::get_buffer(s);
-        let length = UnicodeString::length(s);
-        let string = Zone::make(zone, ZoneList::<u32>::new(length, zone));
+    rt::local!(iter, UnicodeSetIterator);
+    construct_from_unicode_set(iter.raw(), set.raw());
+    let _iter = rt::guard(iter);
+    iter.skip_to_strings();
+    while next(iter.raw()) != 0 {
+        let s = Ptr::new(get_string(iter.raw()));
+        let p = s.get_buffer();
+        let length = s.length();
+        let string = zone.make(ZoneList::<u32>::new(length, zone));
         let mut i: i32 = 0;
         while i < length {
             let mut c: i32 = 0;
@@ -5060,44 +4717,46 @@ pub unsafe fn extract_strings_from_unicode_set(
                     c = (c << 10).wrapping_add(c2 as i32).wrapping_sub((0xd800 << 10) + 0xdc00 - 0x10000);
                 }
             }
-            TextBuilderBuildAST::add_unicode_character(string_builder, c as u32);
+            string_builder.add_unicode_character(c as u32);
             if needs_case_folding {
                 c = u_fold_case_78(c, 0);
             }
-            ZoneList::add_2(string, c as u32, zone);
+            (*string).add_2(c as u32, zone);
         }
-        MapTree::emplace_2::<Vector<u32>, *mut Tree, Vector<u32>, *mut Tree>(
-            strings as *mut MapTree,
-            &mut ZoneList::to_vector(string),
-            &mut TextBuilderBuildAST::to_regexp(string_builder),
+        MapTree::emplace::<Vector<u32>, Vector<u32>, Tree, Tree>(
+            &*strings,
+            Ptr::to(&mut string.to_vector()),
+            Ptr::to(&mut string_builder.to_regexp()),
         );
-        SmallVectorZoneAllocator::clear(string_storage as *mut SmallVectorZoneAllocator<*mut Tree, 8>);
+        string_storage.clear();
     }
 }
 
 /// Appends the ranges of |set| to |result_ranges|. In /vi mode, the set is
 /// closed over simple case folding first; this must precede the complement.
 pub unsafe fn add_unicode_set_ranges(
-    set: *mut UnicodeSet,
+    set: Ptr<UnicodeSet>,
     negate: bool,
     flags: Flags<i32, i32, i32>,
-    result_ranges: *mut ZoneList<CharacterRange>,
-    zone: *mut Zone,
+    result_ranges: Ptr<ZoneList<CharacterRange>>,
+    zone: Ptr<Zone>,
 ) {
     rt::dcheck!(!result_ranges.is_null());
     let needs_case_folding = is_unicode_sets(flags) && is_ignore_case(flags);
     if needs_case_folding {
-        close_over(set, USET_SIMPLE_CASE_INSENSITIVE as i32);
+        close_over(set.raw(), USET_SIMPLE_CASE_INSENSITIVE as i32);
     }
-    remove_all_strings(set);
+    remove_all_strings(set.raw());
     if negate {
-        complement(set);
+        complement(set.raw());
     }
     let mut i: i32 = 0;
-    while i < get_range_count(set) {
-        ZoneList::add(
-            result_ranges,
-            &CharacterRange::range(get_range_start(set, i) as u32, get_range_end(set, i) as u32),
+    while i < get_range_count(set.raw()) {
+        (*result_ranges).add(
+            Ptr::to(&mut CharacterRange::range(
+                get_range_start(set.raw(), i) as u32,
+                get_range_end(set.raw(), i) as u32,
+            )),
             zone,
         );
         i += 1;
@@ -5106,12 +4765,12 @@ pub unsafe fn add_unicode_set_ranges(
 
 pub unsafe fn lookup_property_value_name_build_ast(
     property: UProperty,
-    property_value_name: *const i8,
+    property_value_name: Ptr<i8>,
     negate: bool,
-    result_ranges: *mut ZoneList<CharacterRange>,
-    result_strings: *mut CharacterClassStrings,
+    result_ranges: Ptr<ZoneList<CharacterRange>>,
+    result_strings: Ptr<CharacterClassStrings>,
     flags: Flags<i32, i32, i32>,
-    zone: *mut Zone,
+    zone: Ptr<Zone>,
 ) -> ClassSetResultBuildAST {
     let mut property_for_lookup = property;
     if property_for_lookup == UCHAR_SCRIPT_EXTENSIONS {
@@ -5119,7 +4778,7 @@ pub unsafe fn lookup_property_value_name_build_ast(
         // name lookup as if the property is Script.
         property_for_lookup = UCHAR_SCRIPT;
     }
-    let property_value = u_get_property_value_enum_78(property_for_lookup, property_value_name);
+    let property_value = u_get_property_value_enum_78(property_for_lookup, property_value_name.raw());
     if property_value == UCHAR_INVALID_CODE {
         return ClassSetResultBuildAST::failure();
     }
@@ -5129,27 +4788,29 @@ pub unsafe fn lookup_property_value_name_build_ast(
         return ClassSetResultBuildAST::failure();
     }
     let mut ec = U_ZERO_ERROR;
-    rt::object!(UnicodeSet, set = construct_4());
-    apply_int_property_value(set, property, property_value, &raw mut ec);
-    if u_failure(ec) != 0 || is_empty(set) != 0 {
+    rt::local!(set, UnicodeSet);
+    construct_4(set.raw());
+    let _set = rt::guard(set);
+    apply_int_property_value(set.raw(), property, property_value, ec.p().raw());
+    if u_failure(ec) != 0 || is_empty(set.raw()) != 0 {
         return ClassSetResultBuildAST::failure();
     }
-    let contains_strings = has_strings(set) != 0;
+    let contains_strings = has_strings(set.raw()) != 0;
     if contains_strings {
         extract_strings_from_unicode_set(set, result_strings, flags, zone);
     }
     add_unicode_set_ranges(set, negate, flags, result_ranges, zone);
-    ClassSetResultBuildAST::new(ptr::null_mut(), contains_strings)
+    ClassSetResultBuildAST::new(Ptr::null(), contains_strings)
 }
 
 pub unsafe fn lookup_property_value_name_verify_syntax(
     property: UProperty,
-    property_value_name: *const i8,
+    property_value_name: Ptr<i8>,
     negate: bool,
-    result_ranges: *mut ZoneList<CharacterRange>,
-    result_strings: *mut CharacterClassStrings,
+    result_ranges: Ptr<ZoneList<CharacterRange>>,
+    result_strings: Ptr<CharacterClassStrings>,
     flags: Flags<i32, i32, i32>,
-    zone: *mut Zone,
+    zone: Ptr<Zone>,
 ) -> ClassSetResultVerifySyntax {
     let mut property_for_lookup = property;
     if property_for_lookup == UCHAR_SCRIPT_EXTENSIONS {
@@ -5157,7 +4818,7 @@ pub unsafe fn lookup_property_value_name_verify_syntax(
         // name lookup as if the property is Script.
         property_for_lookup = UCHAR_SCRIPT;
     }
-    let property_value = u_get_property_value_enum_78(property_for_lookup, property_value_name);
+    let property_value = u_get_property_value_enum_78(property_for_lookup, property_value_name.raw());
     if property_value == UCHAR_INVALID_CODE {
         return ClassSetResultVerifySyntax::failure();
     }
@@ -5167,46 +4828,48 @@ pub unsafe fn lookup_property_value_name_verify_syntax(
         return ClassSetResultVerifySyntax::failure();
     }
     let mut ec = U_ZERO_ERROR;
-    rt::object!(UnicodeSet, set = construct_4());
-    apply_int_property_value(set, property, property_value, &raw mut ec);
-    if u_failure(ec) != 0 || is_empty(set) != 0 {
+    rt::local!(set, UnicodeSet);
+    construct_4(set.raw());
+    let _set = rt::guard(set);
+    apply_int_property_value(set.raw(), property, property_value, ec.p().raw());
+    if u_failure(ec) != 0 || is_empty(set.raw()) != 0 {
         return ClassSetResultVerifySyntax::failure();
     }
-    let contains_strings = has_strings(set) != 0;
+    let contains_strings = has_strings(set.raw()) != 0;
     ClassSetResultVerifySyntax::new(contains_strings)
 }
 
 #[inline]
-pub unsafe fn name_equals<const N: usize>(name: *const i8, literal: *const [i8; N]) -> bool {
-    strncmp(name, literal as *const i8, N + 1) == 0
+pub unsafe fn name_equals<const N: usize>(name: Ptr<i8>, literal: Ptr<[i8; N]>) -> bool {
+    strncmp(name.raw(), literal.raw() as *const i8, N + 1) == 0
 }
 
 pub unsafe fn lookup_special_property_value_name_build_ast(
-    name: *const i8,
-    result: *mut ZoneList<CharacterRange>,
+    name: Ptr<i8>,
+    result: Ptr<ZoneList<CharacterRange>>,
     negate: bool,
     flags: Flags<i32, i32, i32>,
-    zone: *mut Zone,
+    zone: Ptr<Zone>,
 ) -> bool {
-    if name_equals(name, rt::literal(b"Any\0")) {
+    if name_equals::<4>(name, Ptr::new(rt::literal(b"Any\0"))) {
         if negate {
             // Leave the list of character ranges empty, since the negation of 'Any'
             // is the empty set.
         } else {
-            ZoneList::add(result, &CharacterRange::everything(), zone);
+            (*result).add(Ptr::to(&mut CharacterRange::everything()), zone);
         }
-    } else if name_equals(name, rt::literal(b"ASCII\0")) {
-        {
-            rt::object!(UnicodeSet, set = construct_with_start(0, 0x7F));
-            add_unicode_set_ranges(set, negate, flags, result, zone);
-        }
-    } else if name_equals(name, rt::literal(b"Assigned\0")) {
+    } else if name_equals::<6>(name, Ptr::new(rt::literal(b"ASCII\0"))) {
+        rt::local!(set, UnicodeSet);
+        construct_with_start(set.raw(), 0, 0x7F);
+        let _set = rt::guard(set);
+        add_unicode_set_ranges(set, negate, flags, result, zone);
+    } else if name_equals::<9>(name, Ptr::new(rt::literal(b"Assigned\0"))) {
         return lookup_property_value_name_build_ast(
             UCHAR_GENERAL_CATEGORY,
-            c"Unassigned".as_ptr(),
+            c"Unassigned".p(),
             !negate,
             result,
-            ptr::null_mut(),
+            Ptr::null(),
             flags,
             zone,
         )
@@ -5218,25 +4881,25 @@ pub unsafe fn lookup_special_property_value_name_build_ast(
 }
 
 pub unsafe fn lookup_special_property_value_name_verify_syntax(
-    name: *const i8,
-    result: *mut ZoneList<CharacterRange>,
+    name: Ptr<i8>,
+    result: Ptr<ZoneList<CharacterRange>>,
     negate: bool,
     flags: Flags<i32, i32, i32>,
-    zone: *mut Zone,
+    zone: Ptr<Zone>,
 ) -> bool {
-    if name_equals(name, rt::literal(b"Any\0")) {
+    if name_equals::<4>(name, Ptr::new(rt::literal(b"Any\0"))) {
         if negate {
             // Leave the list of character ranges empty, since the negation of 'Any'
             // is the empty set.
         }
-    } else if !name_equals(name, rt::literal(b"ASCII\0")) {
-        if name_equals(name, rt::literal(b"Assigned\0")) {
+    } else if !name_equals::<6>(name, Ptr::new(rt::literal(b"ASCII\0"))) {
+        if name_equals::<9>(name, Ptr::new(rt::literal(b"Assigned\0"))) {
             return lookup_property_value_name_verify_syntax(
                 UCHAR_GENERAL_CATEGORY,
-                c"Unassigned".as_ptr(),
+                c"Unassigned".p(),
                 !negate,
                 result,
-                ptr::null_mut(),
+                Ptr::null(),
                 flags,
                 zone,
             )
@@ -5371,62 +5034,54 @@ pub unsafe fn may_contain_strings_verify_syntax(
     }
 }
 
-rt::forward!(BuilderBuildAST as AddEmpty: add_empty(this: *mut Self) = Self::add_empty);
-rt::forward!(BuilderBuildAST as AddAtom: add_atom(this: *mut Self, term: *mut Tree) = Self::add_atom);
-
 impl Parser {
     pub unsafe fn parse_regexp_from_heap_string(
-        isolate: *mut Isolate,
-        zone: *mut Zone,
+        isolate: Ptr<Isolate>,
+        zone: Ptr<Zone>,
         input: DirectHandle<String>,
         flags: Flags<i32, i32, i32>,
-        result: *mut CompileData,
+        result: Ptr<CompileData>,
     ) -> bool {
         let no_gc = DisallowGarbageCollection::new();
-        let stack_limit = StackGuard::real_climit(Isolate::stack_guard(isolate));
-        let mut content = rt::room!(FlatContent);
-        String::get_flat_content(&raw mut content, input.arrow().arrow().arrow(), &raw const no_gc);
-        if FlatContent::is_one_byte(&raw const content) {
-            let v = FlatContent::to_one_byte_vector(&raw const content);
-            {
-                rt::local!(
-                    t = ParserImpl::<u8, { ParseMode::BuildAST as i32 }>::construct(
-                        v.begin(),
-                        v.length(),
-                        flags,
-                        stack_limit,
-                        zone,
-                        no_gc
-                    )
-                );
-                ParserImpl::parse(t, result)
-            }
+        let stack_limit = isolate.stack_guard().real_climit();
+        rt::local!(FlatContent, mut content = input.get_flat_content(no_gc.p()));
+        if content.is_one_byte() {
+            let v = content.to_one_byte_vector();
+            rt::local!(
+                t = ParserImpl::<u8, { ParseMode::BuildAST as i32 }>::construct(
+                    v.begin(),
+                    v.length(),
+                    flags,
+                    stack_limit,
+                    zone,
+                    no_gc
+                )
+            );
+            t.parse(result)
         } else {
-            let v = FlatContent::to_uc16_vector(&raw const content);
-            {
-                rt::local!(
-                    t = ParserImpl::<u16, { ParseMode::BuildAST as i32 }>::construct(
-                        v.begin(),
-                        v.length(),
-                        flags,
-                        stack_limit,
-                        zone,
-                        no_gc
-                    )
-                );
-                ParserImpl::parse(t, result)
-            }
+            let v = content.to_uc16_vector();
+            rt::local!(
+                t = ParserImpl::<u16, { ParseMode::BuildAST as i32 }>::construct(
+                    v.begin(),
+                    v.length(),
+                    flags,
+                    stack_limit,
+                    zone,
+                    no_gc
+                )
+            );
+            t.parse(result)
         }
     }
 
     pub unsafe fn verify_regexp_syntax<CharT: Copy>(
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
         stack_limit: usize,
-        input: *const CharT,
+        input: Ptr<CharT>,
         input_length: i32,
         flags: Flags<i32, i32, i32>,
-        result: *mut CompileData,
-        no_gc: *const DisallowGarbageCollection,
+        result: Ptr<CompileData>,
+        no_gc: Ptr<DisallowGarbageCollection>,
     ) -> bool
     where
         ParserImpl<CharT, { ParseMode::VerifySyntax as i32 }>: ReadNext + ReadNext_2,
@@ -5441,6 +5096,6 @@ impl Parser {
                 *no_gc
             )
         );
-        ParserImpl::<CharT, { ParseMode::VerifySyntax as i32 }>::parse_2(t, result)
+        t.parse_2(result)
     }
 }

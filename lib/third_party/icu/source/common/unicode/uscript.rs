@@ -17,6 +17,10 @@
 //
 // From third_party/icu/source/common/unicode/uscript.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub type UScriptCode = i32;
 // Note: UScriptCode constants and their ISO script code comments
 // are parsed by preparseucd.py.

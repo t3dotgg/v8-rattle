@@ -8,7 +8,7 @@
 use super::*;
 
 impl CpuTraceMarkExtension {
-    pub unsafe extern "C" fn mark_c(p0: *const FunctionCallbackInfo<Value>) { Self::mark(p0) }
+    pub unsafe extern "C" fn mark_c(p0: *const FunctionCallbackInfo<Value>) { Self::mark(Ptr::new(p0)) }
 }
 
 #[repr(C)]
@@ -16,24 +16,22 @@ impl CpuTraceMarkExtension {
 pub struct CpuTraceMarkExtensionVtable {
     pub destroy: unsafe extern "C" fn(*mut CpuTraceMarkExtension),
     pub delete: unsafe extern "C" fn(*mut CpuTraceMarkExtension),
-    pub get_native_function_template: unsafe extern "C" fn(*mut CpuTraceMarkExtension, *mut Isolate, usize) -> usize,
+    pub get_native_function_template: unsafe extern "C" fn(*mut CpuTraceMarkExtension, *mut Isolate, u64) -> u64,
 }
 
-unsafe extern "C" fn cpu_trace_mark_extension_vtable_destroy(p0: *mut CpuTraceMarkExtension) {
-    CpuTraceMarkExtension::destroy(p0)
-}
+unsafe extern "C" fn cpu_trace_mark_extension_vtable_destroy(p0: *mut CpuTraceMarkExtension) { (*p0).destroy() }
 
 unsafe extern "C" fn cpu_trace_mark_extension_vtable_delete(p0: *mut CpuTraceMarkExtension) {
-    CpuTraceMarkExtension::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn cpu_trace_mark_extension_vtable_get_native_function_template(
     p0: *mut CpuTraceMarkExtension,
     p1: *mut Isolate,
-    p2: usize,
-) -> usize {
-    rt::same_bytes(CpuTraceMarkExtension::get_native_function_template(p0, p1, rt::same_bytes(p2)))
+    p2: u64,
+) -> u64 {
+    rt::same_bytes((*p0).get_native_function_template(Ptr::new(p1), rt::same_bytes(p2)))
 }
 
 pub static CPU_TRACE_MARK_EXTENSION_VTABLE: rt::Const<(rt::VTable<CpuTraceMarkExtensionVtable>,)> =
@@ -49,8 +47,8 @@ pub static CPU_TRACE_MARK_EXTENSION_VTABLE: rt::Const<(rt::VTable<CpuTraceMarkEx
 
 impl CpuTraceMarkExtension {
     pub unsafe fn get_native_function_template(
-        this: *mut Self,
-        isolate: *mut Isolate,
+        &self,
+        isolate: Ptr<Isolate>,
         str_: Local<String>,
     ) -> Local<FunctionTemplate> {
         FunctionTemplate::make(
@@ -61,7 +59,7 @@ impl CpuTraceMarkExtension {
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            ptr::null(),
+            Ptr::null(),
             0,
             0,
             0,

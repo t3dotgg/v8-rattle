@@ -6,12 +6,13 @@
 
 use crate::imports::clock_gettime;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timespec::timespec;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Monotonic clock in microseconds.
 #[inline]
 pub unsafe fn monotonic_now_us() -> usize {
     let mut ts = rt::room!(timespec);
-    clock_gettime(1, &raw mut ts);
+    clock_gettime(1, ts.p().raw());
     (ts.tv_sec as usize).wrapping_mul(1000000).wrapping_add(ts.tv_nsec as usize / 1000)
 }
 
@@ -19,7 +20,7 @@ pub unsafe fn monotonic_now_us() -> usize {
 #[inline]
 pub unsafe fn wall_clock_now_ms() -> usize {
     let mut ts = rt::room!(timespec);
-    clock_gettime(0, &raw mut ts);
+    clock_gettime(0, ts.p().raw());
     (ts.tv_sec as usize).wrapping_mul(1000).wrapping_add(ts.tv_nsec as usize / 1000000)
 }
 
@@ -35,11 +36,11 @@ impl Stopwatch {
     pub unsafe fn new() -> Self { Self { start: monotonic_now_us() } }
 
     #[inline]
-    pub unsafe fn elapsed_us(this: *const Self) -> usize { monotonic_now_us().wrapping_sub((*this).start) }
+    pub unsafe fn elapsed_us(&self) -> usize { monotonic_now_us().wrapping_sub(self.start) }
 
     #[inline]
-    pub unsafe fn elapsed_seconds(this: *const Self) -> f64 { Self::elapsed_us(this) as f64 / 1e6 }
+    pub unsafe fn elapsed_seconds(&self) -> f64 { self.elapsed_us() as f64 / 1e6 }
 
     #[inline]
-    pub unsafe fn restart(this: *mut Self) { (*this).start = monotonic_now_us(); }
+    pub unsafe fn restart(&self) { self.m().start = monotonic_now_us(); }
 }

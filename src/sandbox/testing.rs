@@ -11,17 +11,17 @@ use crate::imports::{
 };
 use crate::include::v8_exception::Exception;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{Local, MaybeLocal};
+use crate::include::v8_local_handle::Local;
 use crate::include::v8_platform::PagePermissions;
 use crate::include::v8_primitive::{NewStringType, String};
-use crate::lib::atomic::{AtomicBool, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl};
+use crate::lib::atomic::{AtomicBaseFalse, AtomicBool, MEMORY_ORDER_SEQ_CST, __cxx_atomic_base_impl};
 use crate::lib::memory::allocator;
-use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::optional::{NULLOPT, optional_2};
+use crate::lib::ostream::{print_str, print_string};
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::unordered_map::{UnorderedMapI32String, UnorderedMapInstanceType, UnorderedMapStringUnorderedMap, eq};
+use crate::lib::unordered_map::{UnorderedMapInstanceType, UnorderedMapStringUnorderedMap, eq};
 use crate::lib::x86_64_linux_gnu::bits::confname::_SC_PAGESIZE;
 use crate::lib::x86_64_linux_gnu::bits::pthreadtypes::pthread_attr_t;
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
@@ -32,8 +32,7 @@ use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::logging::{check, v8_fatal};
 use crate::src::base::platform::memory_protection_key::MemoryProtectionKey;
 use crate::src::base::platform::platform::OS;
-use crate::src::base::platform::platform_linux::{MemoryRegion, SignalSafeMapsParser};
-use crate::src::copies::base::logging::{cmp_eq_impl_sandbox_testing_mode, cmp_ne_impl_sandbox_testing_mode};
+use crate::src::base::platform::platform_linux::SignalSafeMapsParser;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
@@ -66,6 +65,7 @@ use crate::src::wasm::wasm_objects::{
     WasmResumeData, WasmStackObject, WasmTableObject, WasmTagObject,
 };
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Infrastructure for testing the security properties of the sandbox.
 #[repr(C)]
@@ -113,31 +113,24 @@ impl SandboxTesting {
 
 pub static SANDBOX_TESTING_MODE: rt::Global<SandboxTestingMode> = rt::Global::new(SandboxTestingMode::Disabled);
 
-pub unsafe fn throw_type_error(isolate: *mut Isolate, message: string_view) {
-    Isolate::throw_exception(
-        isolate,
-        Exception::type_error(
-            MaybeLocal::to_local_checked(&mut String::new_from_utf8(
-                isolate,
-                message.data(),
-                NewStringType::Normal,
-                message.size() as i32,
-            )),
-            Local::new(),
-        ),
-    );
+pub unsafe fn throw_type_error(isolate: Ptr<Isolate>, message: string_view) {
+    isolate.throw_exception(Exception::type_error(
+        Ptr::to(&mut String::new_from_utf8(isolate, message.data(), NewStringType::Normal, message.size() as i32))
+            .to_local_checked(),
+        Local::new(),
+    ));
 }
 
-pub unsafe fn print_to_stderr(output: *const i8) {
+pub unsafe fn print_to_stderr(output: Ptr<i8>) {
     // NOTE: This code MUST be async-signal safe.
     // NO malloc or stdio is allowed here.
-    write(2, output as *const rt::c_void, rt::strlen(output));
+    write(2, output.raw() as *const rt::c_void, rt::strlen(output));
 }
 
-pub unsafe fn get_access_type(context: *mut rt::c_void) -> MemoryAccessType {
-    let ctx = context as *mut ucontext_t;
+pub unsafe fn get_access_type(context: Ptr<rt::c_void>) -> MemoryAccessType {
+    let ctx = context.cast::<ucontext_t>();
     // See the X86-64 architecture manual for the error code bits.
-    let err = (*ctx).uc_mcontext.gregs[REG_ERR as usize];
+    let err = ctx.uc_mcontext.gregs[REG_ERR as usize];
     if (err & (1i32 << 1) as i64) != 0 {
         return memory_access_type::WRITE;
     }
@@ -151,26 +144,22 @@ pub unsafe fn is_crash_in_safe_memory_region(faultaddr: usize, access_type: Memo
     // If we don't have the known-safe memory regions (or cannot access them,
     // which is very unlikely), we need to rely on data from /proc/self/maps,
     // which is much less accurate.
-    print_to_stderr(c"Cannot check if faulting address lies inside a know-safe memory region. Falling back to generic checks. Results will be inaccurate\n".as_ptr());
+    print_to_stderr(c"Cannot check if faulting address lies inside a know-safe memory region. Falling back to generic checks. Results will be inaccurate\n".p());
     // We never expect to fault on an instruction fetch.
     if access_type == memory_access_type::EXECUTE {
         return false;
     }
     rt::object!(parser = SignalSafeMapsParser::construct(-1, true));
-    if !SignalSafeMapsParser::is_valid(parser) {
-        print_to_stderr(
-            c"Could not access /proc/self/maps so cannot determine if access violation is safe.\n".as_ptr(),
-        );
+    if !parser.is_valid() {
+        print_to_stderr(c"Could not access /proc/self/maps so cannot determine if access violation is safe.\n".p());
         return false;
     }
     loop {
-        let mut entry = SignalSafeMapsParser::next(parser);
-        if !optional::to_bool_3(&raw const entry) {
+        let entry = parser.next();
+        if !entry.to_bool_3() {
             break;
         }
-        if faultaddr >= (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).start
-            && faultaddr < (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).end
-        {
+        if faultaddr >= entry.arrow_mut_memory_region().start && faultaddr < entry.arrow_mut_memory_region().end {
             // With in-sandbox corruption it is possible to cause (safe) access
             // violations inside the pointer table memory mappings. Unfortunately,
             // these can be both PROT_NONE and PROT_READ mappings (as some table have
@@ -178,32 +167,26 @@ pub unsafe fn is_crash_in_safe_memory_region(faultaddr: usize, access_type: Memo
             // should never see access violations on non-anonymous mappings, so we
             // can check for that here. Anonymous mappings will either not have a
             // name/path at all, or it will be something like [anon:foo-bar].
-            if (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).pathname[0] != 0
-                && (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).pathname[0] as u8 != b'['
+            if entry.arrow_mut_memory_region().pathname[0] != 0
+                && entry.arrow_mut_memory_region().pathname[0] as u8 != b'['
             {
                 return false;
             }
-            return matches!(
-                (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).permissions,
-                PagePermissions::NoAccess
-            ) || matches!(
-                (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).permissions,
-                PagePermissions::Read
-            );
+            return matches!(entry.arrow_mut_memory_region().permissions, PagePermissions::NoAccess)
+                || matches!(entry.arrow_mut_memory_region().permissions, PagePermissions::Read);
         }
     }
     print_to_stderr(
-        c"Could not find faulting address in /proc/self/maps so cannot determine if access violation is safe.\n"
-            .as_ptr(),
+        c"Could not find faulting address in /proc/self/maps so cannot determine if access violation is safe.\n".p(),
     );
     false
 }
 
-pub unsafe fn filter_crash(reason: *const i8) -> ! {
+pub unsafe fn filter_crash(reason: Ptr<i8>) -> ! {
     // NOTE: This code MUST be async-signal safe.
     // NO malloc or stdio is allowed here.
     print_to_stderr(reason);
-    print_to_stderr(c" Exiting process...\n".as_ptr());
+    print_to_stderr(c" Exiting process...\n".p());
     // In sandbox fuzzing mode, we want to exit with a non-zero status to
     // indicate to the fuzzer that the sample "failed" (ran into an unrecoverable
     // error) and should probably not be mutated further. Otherwise, we exit with
@@ -220,14 +203,14 @@ pub static SIGNALS_TO_HANDLE: rt::Const<[i32; 5]> = rt::Const::new([6, 5, 7, 4, 
 pub static G_IS_SANDBOX_VIOLATION: rt::Global<AtomicBool> = rt::Global::zeroed();
 
 pub unsafe fn report_sandbox_violation() {
-    if __atomic_base::exchange(
-        G_IS_SANDBOX_VIOLATION.p() as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
+    if AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::exchange(
+        &*G_IS_SANDBOX_VIOLATION.p(),
         true,
         MEMORY_ORDER_SEQ_CST,
     ) {
         return;
     }
-    print_to_stderr(c"\n## V8 sandbox violation detected!\n\n".as_ptr());
+    print_to_stderr(c"\n## V8 sandbox violation detected!\n\n".p());
 }
 
 pub unsafe fn uninstall_crash_filter() {
@@ -244,20 +227,22 @@ pub unsafe fn uninstall_crash_filter() {
     for signal in rt::values_in(SIGNALS_TO_HANDLE.p()) {
         rt::sigaction(
             signal,
-            (G_OLD_HANDLERS.p() as *mut sigaction).offset(signal as isize) as *const rt::c_void,
+            G_OLD_HANDLERS.p().cast::<sigaction>().offset(signal as isize).raw() as *mut rt::c_void,
             ptr::null_mut::<rt::c_void>(),
         );
     }
 }
 
-pub unsafe fn forward_to_old_handler(signal: i32, info: *mut siginfo_t, context: *mut rt::c_void) {
-    if ((*(G_OLD_HANDLERS.p() as *mut sigaction).offset(signal as isize)).sa_flags & 4) != 0 {
-        rt::known(
-            *(*(G_OLD_HANDLERS.p() as *mut sigaction).offset(signal as isize)).__sigaction_handler.sa_sigaction(),
-        )(signal, info, context);
+pub unsafe fn forward_to_old_handler(signal: i32, info: Ptr<siginfo_t>, context: Ptr<rt::c_void>) {
+    if (G_OLD_HANDLERS.p().cast::<sigaction>().offset(signal as isize).sa_flags & 4) != 0 {
+        rt::known(*G_OLD_HANDLERS.p().cast::<sigaction>().offset(signal as isize).__sigaction_handler.sa_sigaction())(
+            signal,
+            info.raw(),
+            context.raw(),
+        );
     } else {
         let handler: Option<unsafe fn(i32)> = rt::plain_callback(
-            (*(G_OLD_HANDLERS.p() as *mut sigaction).offset(signal as isize)).__sigaction_handler.sa_handler,
+            G_OLD_HANDLERS.p().cast::<sigaction>().offset(signal as isize).__sigaction_handler.sa_handler,
         );
         if handler.is_some() && rt::fn_address(handler) != 1 {
             rt::known(handler)(signal);
@@ -268,25 +253,29 @@ pub unsafe fn forward_to_old_handler(signal: i32, info: *mut siginfo_t, context:
     }
 }
 
+pub unsafe fn crash_filter_plain(p0: i32, p1: *mut siginfo_t, p2: *mut rt::c_void) {
+    crash_filter(p0, Ptr::new(p1), Ptr::new(p2))
+}
+
 /// Signal handler to check if a crash represents a sandbox violation or is a
 /// safe crash (e.g. because an access violation happened inside the sandbox).
-pub unsafe fn crash_filter(signal: i32, info: *mut siginfo_t, context: *mut rt::c_void) {
+pub unsafe fn crash_filter(signal: i32, info: Ptr<siginfo_t>, context: Ptr<rt::c_void>) {
     // NOTE: This code MUST be async-signal safe.
     // NO malloc or stdio is allowed here.
 
     MemoryProtectionKey::set_default_permissions_for_all_keys_in_signal_handler(false);
-    let faultaddr = (*(*info)._sifields._sigfault()).si_addr as usize;
+    let faultaddr = info._sifields._sigfault().si_addr.raw() as usize;
     // Conservatively assume we're dealing with a write access. We'll determine
     // the actual access type when we know the type of signal we caught.
     let mut access_type = memory_access_type::WRITE;
     match signal {
         6 => {
             // SIGABRT often indicates a failed CHECK or similar, which is harmless.
-            filter_crash(c"Caught harmless signal (SIGABRT).".as_ptr());
+            filter_crash(c"Caught harmless signal (SIGABRT).".p());
         }
         5 => {
             // Similarly, SIGTRAP may for example indicate UNREACHABLE code.
-            filter_crash(c"Caught harmless signal (SIGTRAP).".as_ptr());
+            filter_crash(c"Caught harmless signal (SIGTRAP).".p());
         }
         4 => {
             access_type = memory_access_type::EXECUTE;
@@ -304,18 +293,18 @@ pub unsafe fn crash_filter(signal: i32, info: *mut siginfo_t, context: *mut rt::
             // _should_ be readable. If we ever see segfaults here, we could change it
             // to a "safe" read by e.g. using pipes and the read/write syscalls.
 
-            let code = faultaddr as *mut u8;
+            let code = Ptr::new(faultaddr as *mut u8);
             // "ud1" is 0x0f 0xb9 [...].
             if *code.add(0) == 0x0f && *code.add(1) == 0xb9 {
-                filter_crash(c"Caught harmless signal (SIGILL caused by ud1).".as_ptr());
+                filter_crash(c"Caught harmless signal (SIGILL caused by ud1).".p());
             }
             // "ud1" with any prefix (e.g. 0x67) is [Prefix] 0x0f 0xb9 [...].
             if *code.add(1) == 0x0f && *code.add(2) == 0xb9 {
-                filter_crash(c"Caught harmless signal (SIGILL caused by ud1).".as_ptr());
+                filter_crash(c"Caught harmless signal (SIGILL caused by ud1).".p());
             }
             // "ud2" is 0x0f 0x0b.
             if *code.add(0) == 0x0f && *code.add(1) == 0x0b {
-                filter_crash(c"Caught harmless signal (SIGILL caused by ud2).".as_ptr());
+                filter_crash(c"Caught harmless signal (SIGILL caused by ud2).".p());
             }
         }
         7 | 11 => {
@@ -325,10 +314,10 @@ pub unsafe fn crash_filter(signal: i32, info: *mut siginfo_t, context: *mut rt::
             // However, the way they currently are is a bit more explicit and makes
             // it very clear what we consider to be "safe" crashes.
 
-            if Sandbox::contains(Sandbox::current(), faultaddr) {
-                filter_crash(c"Caught harmless memory access violation (inside sandbox).".as_ptr());
+            if Sandbox::current().contains(faultaddr) {
+                filter_crash(c"Caught harmless memory access violation (inside sandbox).".p());
             }
-            if (*info).si_code == SI_KERNEL && faultaddr == 0 {
+            if info.si_code == SI_KERNEL && faultaddr == 0 {
                 // This combination indicates a crash at a non-canonical address on some
                 // architectures on Linux (e.g., x64). Crashes at non-canonical
                 // addresses are for example caused by failed external pointer type
@@ -336,7 +325,7 @@ pub unsafe fn crash_filter(signal: i32, info: *mut siginfo_t, context: *mut rt::
                 // are not exploitable and so these are filtered out here. However,
                 // testcases need to be written with this in mind and must cause crashes
                 // at valid addresses.
-                filter_crash(c"Caught harmless memory access violation (non-canonical address).".as_ptr());
+                filter_crash(c"Caught harmless memory access violation (non-canonical address).".p());
             }
             if faultaddr >= 0x8000_0000_0000_0000 {
                 // On Linux, it appears that the kernel will still report valid (i.e.
@@ -344,20 +333,20 @@ pub unsafe fn crash_filter(signal: i32, info: *mut siginfo_t, context: *mut rt::
                 // to handle these separately. We've already filtered out non-canonical
                 // addresses above, so here we can just test if the most-significant bit
                 // of the address is set, and if so assume that it's a kernel address.
-                filter_crash(c"Caught harmless memory access violation (kernel space address).".as_ptr());
+                filter_crash(c"Caught harmless memory access violation (kernel space address).".p());
             }
             if faultaddr >> Sandbox::MAX_VIRTUAL_ADDRESS_BITS_FOR_CRASH_FILTER != 0 {
                 // On some architectures (e.g., ARM64) unaddressable dereferences
                 // trigger SEGV_MAPERR and the actual faultaddr (instead of SI_KERNEL
                 // with nullptr). Filter out similarly to the non-canonical case above.
-                filter_crash(c"Caught harmless memory access violation (unaddressable access).".as_ptr());
+                filter_crash(c"Caught harmless memory access violation (unaddressable access).".p());
             }
             if faultaddr < 0x1000 {
                 // Nullptr dereferences are harmless as nothing can be mapped there. We
                 // use the typical page size (which is also the default value of
                 // mmap_min_addr on Linux) to determine what counts as a nullptr
                 // dereference here.
-                filter_crash(c"Caught harmless memory access violation (nullptr dereference).".as_ptr());
+                filter_crash(c"Caught harmless memory access violation (nullptr dereference).".p());
             }
             if faultaddr < MIN_ZERO_SEGMENT_SIZE {
                 // Currently we also ignore access violations in the first 4GB of the
@@ -365,7 +354,7 @@ pub unsafe fn crash_filter(signal: i32, info: *mut siginfo_t, context: *mut rt::
                 // We need to add some "padding" to the 4GB since we might access a
                 // pointer that's < 4GB at an offset that makes the final address go
                 // slightly above 4GB.
-                filter_crash(c"Caught harmless memory access violation (first 4GB of virtual address space).".as_ptr());
+                filter_crash(c"Caught harmless memory access violation (first 4GB of virtual address space).".p());
             }
             if is_crash_in_safe_memory_region(faultaddr, access_type) {
                 // There are a number of other memory regions where crashes are safe
@@ -375,7 +364,7 @@ pub unsafe fn crash_filter(signal: i32, info: *mut siginfo_t, context: *mut rt::
                 // with the crash filter and if we get here, we crashed in one of them.
                 // TODO(42202821): consider printing more information here, for example
                 // the address range and the name of the safe mapping.
-                filter_crash(c"Caught harmless memory access violation (safe region).".as_ptr());
+                filter_crash(c"Caught harmless memory access violation (safe region).".p());
             }
             // Stack overflow detection.
             //
@@ -403,12 +392,15 @@ pub unsafe fn crash_filter(signal: i32, info: *mut siginfo_t, context: *mut rt::
             // "jumps over" the first page of the gap region), but is probably good
             // enough in practice.
             rt::local!(attr, pthread_attr_t);
-            let mut pthread_error = pthread_getattr_np(pthread_self(), attr);
+            let mut pthread_error = pthread_getattr_np(pthread_self(), attr.raw());
             if pthread_error == 0 {
                 let mut stack_base: usize = 0;
                 let mut stack_size: usize = 0;
-                pthread_error =
-                    pthread_attr_getstack(attr, &raw mut stack_base as *mut *mut rt::c_void, &raw mut stack_size);
+                pthread_error = pthread_attr_getstack(
+                    attr.raw(),
+                    stack_base.p().raw() as *mut Ptr<rt::c_void>,
+                    stack_size.p().raw(),
+                );
                 // The main thread's stack on Linux typically has a fairly large gap
                 // region (1MB by default), but other thread's stacks usually have
                 // smaller guard regions so here we're conservative and assume that the
@@ -417,20 +409,20 @@ pub unsafe fn crash_filter(signal: i32, info: *mut siginfo_t, context: *mut rt::
                 let stack_guard_region_start = stack_base.wrapping_sub(min_stack_guard_region_size);
                 let stack_guard_region_end = stack_base;
                 if pthread_error == 0 && stack_guard_region_start <= faultaddr && faultaddr < stack_guard_region_end {
-                    filter_crash(c"Caught harmless stack overflow.".as_ptr());
+                    filter_crash(c"Caught harmless stack overflow.".p());
                 }
             }
         }
         _ => {
             // This might happen if we add support for more signals, so report this
             // as a sandbox violation so it gets looked into.
-            print_to_stderr(c"Unhandled signal".as_ptr());
+            print_to_stderr(c"Unhandled signal".p());
         }
     }
     // If we get here, we've detected a sandbox violation.
     report_sandbox_violation();
     if access_type == memory_access_type::READ {
-        print_to_stderr(c"The sandbox violation was a *read* access which is technically not a sandbox violation. This requires manual investigation.\n".as_ptr());
+        print_to_stderr(c"The sandbox violation was a *read* access which is technically not a sandbox violation. This requires manual investigation.\n".p());
     }
     // Restore the original signal handlers now so we don't get invoked again.
     // For example, the next signal handler in the chain (e.g. the ASAN handler)
@@ -458,17 +450,17 @@ pub unsafe fn install_crash_filter() {
     // may therefore still cause the signal handler to crash.
     OS::ensure_alternative_signal_stack_is_available_for_current_thread();
     rt::local!(action, sigaction);
-    rt::memset_inline(action as *mut rt::c_void, 0i32, size_of::<sigaction>());
-    (*action).sa_flags = 4 | 0x08000000;
-    *(*action).__sigaction_handler.sa_sigaction() =
-        rt::c_callback(Some(crash_filter as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
-    sigemptyset(&raw mut (*action).sa_mask);
+    rt::memset_inline(action.cast::<rt::c_void>(), 0i32, size_of::<sigaction>());
+    action.m().sa_flags = 4 | 0x08000000;
+    *action.__sigaction_handler.sa_sigaction().m() =
+        rt::c_callback(Some(crash_filter_plain as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
+    sigemptyset(action.sa_mask.p().raw());
     let mut success = true;
     for signal in rt::values_in(SIGNALS_TO_HANDLE.p()) {
         success &= rt::sigaction(
             signal,
-            action as *const rt::c_void,
-            (G_OLD_HANDLERS.p() as *mut sigaction).offset(signal as isize) as *mut rt::c_void,
+            action.raw() as *mut rt::c_void,
+            G_OLD_HANDLERS.p().cast::<sigaction>().offset(signal as isize).raw() as *mut rt::c_void,
         ) == 0;
     }
     check!(success, c"success");
@@ -476,19 +468,19 @@ pub unsafe fn install_crash_filter() {
 
 impl SandboxTesting {
     pub unsafe fn enable(mode: SandboxTestingMode) {
-        let _cmp = cmp_eq_impl_sandbox_testing_mode(*SANDBOX_TESTING_MODE.p(), SandboxTestingMode::Disabled);
+        let _cmp = matches!(*SANDBOX_TESTING_MODE.p(), SandboxTestingMode::Disabled);
         rt::check!(_cmp, v8_fatal, c"mode_ == Mode::kDisabled");
-        let _cmp = cmp_ne_impl_sandbox_testing_mode(mode, SandboxTestingMode::Disabled);
+        let _cmp = !matches!(mode, SandboxTestingMode::Disabled);
         rt::check!(_cmp, v8_fatal, c"mode != Mode::kDisabled");
-        check!(Sandbox::is_initialized(Sandbox::current()), c"Sandbox::current()->is_initialized()");
-        *SANDBOX_TESTING_MODE.p() = mode;
-        rt::fprintf(*stderr.p(), c"Sandbox testing mode is enabled. Only sandbox violations will be reported, all other crashes will be ignored.\n".as_ptr(), rt::va!());
+        check!(Sandbox::current().is_initialized(), c"Sandbox::current()->is_initialized()");
+        *SANDBOX_TESTING_MODE.p().m() = mode;
+        rt::fprintf(*stderr.p(), c"Sandbox testing mode is enabled. Only sandbox violations will be reported, all other crashes will be ignored.\n".p(), rt::va!());
         rt::fprintf(
             *stderr.p(),
-            c"Sandbox bounds: [%p,%p)\n".as_ptr(),
+            c"Sandbox bounds: [%p,%p)\n".p(),
             rt::va!(
-                Sandbox::base(Sandbox::current()) as *mut rt::c_void,
-                Sandbox::end(Sandbox::current()) as *mut rt::c_void
+                Ptr::new(Sandbox::current().base() as *mut rt::c_void),
+                Ptr::new(Sandbox::current().end() as *mut rt::c_void)
             ),
         );
         install_crash_filter();
@@ -498,220 +490,243 @@ impl SandboxTesting {
         if matches!(*SANDBOX_TESTING_MODE.p(), SandboxTestingMode::Disabled) {
             return;
         }
-        *SANDBOX_TESTING_MODE.p() = SandboxTestingMode::Disabled;
+        *SANDBOX_TESTING_MODE.p().m() = SandboxTestingMode::Disabled;
         uninstall_crash_filter();
     }
 
-    pub unsafe fn get_instance_type_map() -> *mut UnorderedMapInstanceType {
+    pub unsafe fn get_instance_type_map() -> Ptr<UnorderedMapInstanceType> {
         // This mechanism is currently very crude and needs to be manually maintained
         // and extended (e.g. when adding a js test for the sandbox). In the future,
         // it would be nice to somehow automatically generate this map from the
         // object definitions and also support the class inheritance hierarchy.
         if G_KNOWN_INSTANCE_TYPES_GUARD.begin() {
-            LeakyObject::<UnorderedMapInstanceType>::construct_3(G_KNOWN_INSTANCE_TYPES.p());
+            G_KNOWN_INSTANCE_TYPES.p().construct();
             G_KNOWN_INSTANCE_TYPES_GUARD.end();
         }
-        let types = LeakyObject::<UnorderedMapInstanceType>::get(G_KNOWN_INSTANCE_TYPES.p());
-        let is_initialized = UnorderedMapInstanceType::size(types) != 0;
+        let types = G_KNOWN_INSTANCE_TYPES.p().get();
+        let is_initialized = types.size() != 0;
         if !is_initialized {
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"JS_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::JS_OBJECT_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"JS_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::JS_FUNCTION_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"JS_BOUND_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::JS_BOUND_FUNCTION_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"JS_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::JS_ARRAY_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"JS_ARRAY_BUFFER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::JS_ARRAY_BUFFER_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"HEAP_NUMBER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::HEAP_NUMBER_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"FOREIGN_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::FOREIGN_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"JS_REG_EXP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::JS_REG_EXP_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"JS_TYPED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::JS_TYPED_ARRAY_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"SEQ_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::SEQ_ONE_BYTE_STRING_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"SEQ_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::SEQ_TWO_BYTE_STRING_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(
-                    c"INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"JS_OBJECT_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
                 ))
-                .0,
-            ) = instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(
-                    c"UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+                .m() = instance_types::JS_OBJECT_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"JS_FUNCTION_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
                 ))
-                .0,
-            ) = instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(
-                    c"SLICED_ONE_BYTE_STRING_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+                .m() = instance_types::JS_FUNCTION_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"JS_BOUND_FUNCTION_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
                 ))
-                .0,
-            ) = instance_types::SLICED_ONE_BYTE_STRING_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"CONS_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>)))
+                .m() = instance_types::JS_BOUND_FUNCTION_TYPE;
+            *types
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"JS_ARRAY_TYPE".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = instance_types::JS_ARRAY_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"JS_ARRAY_BUFFER_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::JS_ARRAY_BUFFER_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"HEAP_NUMBER_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::HEAP_NUMBER_TYPE;
+            *types
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"FOREIGN_TYPE".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = instance_types::FOREIGN_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"JS_REG_EXP_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::JS_REG_EXP_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"JS_TYPED_ARRAY_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::JS_TYPED_ARRAY_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"SEQ_ONE_BYTE_STRING_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::SEQ_ONE_BYTE_STRING_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"SEQ_TWO_BYTE_STRING_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::SEQ_TWO_BYTE_STRING_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"INTERNALIZED_ONE_BYTE_STRING_TYPE".p(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
                     .0,
-            ) = instance_types::CONS_ONE_BYTE_STRING_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"THIN_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>)))
-                    .0,
-            ) = instance_types::THIN_ONE_BYTE_STRING_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"FREE_SPACE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::FREE_SPACE_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"SHARED_FUNCTION_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>)))
-                    .0,
-            ) = instance_types::SHARED_FUNCTION_INFO_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"SCRIPT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::SCRIPT_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"JS_PROMISE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::JS_PROMISE_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"PROMISE_REACTION".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::PROMISE_REACTION_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"JS_FUNCTION".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::JS_FUNCTION_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"SHARED_FUNCTION_INFO".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::SHARED_FUNCTION_INFO_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"FEEDBACK_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::FEEDBACK_CELL_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"FEEDBACK_VECTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::FEEDBACK_VECTOR_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::FIXED_ARRAY_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"FIXED_DOUBLE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::FIXED_DOUBLE_ARRAY_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(
-                    c"WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
                 ))
-                .0,
-            ) = instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE;
+                .m() = instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".p(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                ))
+                .m() = instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"SLICED_ONE_BYTE_STRING_TYPE".p(), rt::zeroed!(allocator<i8>)))
+                        .0,
+                ))
+                .m() = instance_types::SLICED_ONE_BYTE_STRING_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"CONS_ONE_BYTE_STRING_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::CONS_ONE_BYTE_STRING_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"THIN_ONE_BYTE_STRING_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::THIN_ONE_BYTE_STRING_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"FREE_SPACE_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::FREE_SPACE_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"SHARED_FUNCTION_INFO_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::SHARED_FUNCTION_INFO_TYPE;
+            *types
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"SCRIPT_TYPE".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = instance_types::SCRIPT_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"JS_PROMISE_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::JS_PROMISE_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"PROMISE_REACTION".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::PROMISE_REACTION_TYPE;
+            *types
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"JS_FUNCTION".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = instance_types::JS_FUNCTION_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"SHARED_FUNCTION_INFO".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::SHARED_FUNCTION_INFO_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"FEEDBACK_CELL_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::FEEDBACK_CELL_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"FEEDBACK_VECTOR_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::FEEDBACK_VECTOR_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"FIXED_ARRAY_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::FIXED_ARRAY_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"FIXED_DOUBLE_ARRAY_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::FIXED_DOUBLE_ARRAY_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE".p(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                ))
+                .m() = instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE;
             let mut context_type = instance_types::FIRST_CONTEXT_TYPE;
             while context_type as i32 <= instance_types::LAST_CONTEXT_TYPE as i32 {
-                let instance_type = context_type;
                 {
-                    rt::temp!(t, string);
-                    to_string(t.p(), instance_type);
-                    *UnorderedMapInstanceType::index_move(types, t.live()) = instance_type;
+                    let instance_type = context_type;
+                    rt::object!(string, t = to_string(instance_type));
+                    *types.index(t).m() = instance_type;
                 }
                 context_type += 1;
             }
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"SCOPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::SCOPE_INFO_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::MAP_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"CLASS_BOILERPLATE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::CLASS_BOILERPLATE_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(
-                    c"WASM_CONTINUATION_OBJECT_TYPE".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"SCOPE_INFO_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
                 ))
-                .0,
-            ) = instance_types::WASM_CONTINUATION_OBJECT_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"WASM_FUNC_REF_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::WASM_FUNC_REF_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"WASM_GLOBAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::WASM_GLOBAL_OBJECT_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"WASM_INSTANCE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>)))
+                .m() = instance_types::SCOPE_INFO_TYPE;
+            *types
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"MAP_TYPE".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = instance_types::MAP_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"CLASS_BOILERPLATE_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::CLASS_BOILERPLATE_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"WASM_CONTINUATION_OBJECT_TYPE".p(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
                     .0,
-            ) = instance_types::WASM_INSTANCE_OBJECT_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"WASM_MEMORY_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::WASM_MEMORY_OBJECT_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"WASM_MODULE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::WASM_MODULE_OBJECT_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"WASM_RESUME_DATA".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::WASM_RESUME_DATA_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"WASM_STACK_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::WASM_STACK_OBJECT_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"WASM_TABLE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::WASM_TABLE_OBJECT_TYPE;
-            *UnorderedMapInstanceType::index_move(
-                types,
-                &mut rt::scoped(string::with_value(c"WASM_TAG_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = instance_types::WASM_TAG_OBJECT_TYPE;
+                ))
+                .m() = instance_types::WASM_CONTINUATION_OBJECT_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"WASM_FUNC_REF_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::WASM_FUNC_REF_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"WASM_GLOBAL_OBJECT_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::WASM_GLOBAL_OBJECT_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"WASM_INSTANCE_OBJECT_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::WASM_INSTANCE_OBJECT_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"WASM_MEMORY_OBJECT_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::WASM_MEMORY_OBJECT_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"WASM_MODULE_OBJECT_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::WASM_MODULE_OBJECT_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"WASM_RESUME_DATA".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::WASM_RESUME_DATA_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"WASM_STACK_OBJECT_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::WASM_STACK_OBJECT_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"WASM_TABLE_OBJECT_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::WASM_TABLE_OBJECT_TYPE;
+            *types
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"WASM_TAG_OBJECT_TYPE".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = instance_types::WASM_TAG_OBJECT_TYPE;
         }
         types
     }
@@ -726,342 +741,397 @@ pub static G_KNOWN_INSTANCE_TYPES: rt::Global<LeakyObject<UnorderedMapInstanceTy
 pub static G_KNOWN_INSTANCE_TYPES_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl SandboxTesting {
-    pub unsafe fn get_field_offset_map() -> *mut UnorderedMapStringUnorderedMap {
+    pub unsafe fn get_field_offset_map() -> Ptr<UnorderedMapStringUnorderedMap> {
         // This mechanism is currently very crude and needs to be manually maintained
         // and extended (e.g. when adding a js test for the sandbox). In the future,
         // it would be nice to somehow automatically generate this map from the
         // object definitions and also support the class inheritance hierarchy.
         if G_KNOWN_FIELDS_GUARD.begin() {
-            LeakyObject::<UnorderedMapStringUnorderedMap>::construct_3(G_KNOWN_FIELDS.p());
+            G_KNOWN_FIELDS.p().construct();
             G_KNOWN_FIELDS_GUARD.end();
         }
-        let fields = LeakyObject::<UnorderedMapStringUnorderedMap>::get(G_KNOWN_FIELDS.p());
-        let is_initialized = UnorderedMapStringUnorderedMap::size(fields) != 0;
+        let fields = G_KNOWN_FIELDS.p().get();
+        let is_initialized = fields.size() != 0;
         if !is_initialized {
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::MAP_TYPE),
-                &mut rt::scoped(string::with_value(c"instance_type".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(Map, instance_type) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::HEAP_NUMBER_TYPE),
-                &mut rt::scoped(string::with_value(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(HeapNumber, value) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FIXED_DOUBLE_ARRAY_TYPE),
-                &mut rt::scoped(string::with_value(c"length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(FixedDoubleArray, base.base.length) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FIXED_DOUBLE_ARRAY_TYPE),
-                &mut rt::scoped(string::with_value(c"data".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = <PrimitiveArrayBase<FixedDoubleArray, f64>>::offset_of_element_at(0);
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_FUNCTION_TYPE),
-                &mut rt::scoped(string::with_value(c"dispatch_handle".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(JSFunction, dispatch_handle) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_FUNCTION_TYPE),
-                &mut rt::scoped(string::with_value(c"shared_function_info".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(JSFunction, shared_function_info) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_FUNCTION_TYPE),
-                &mut rt::scoped(string::with_value(c"feedback_cell".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(JSFunction, feedback_cell) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_FUNCTION_TYPE),
-                &mut rt::scoped(string::with_value(c"context".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(JSFunction, context) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_BOUND_FUNCTION_TYPE),
-                &mut rt::scoped(string::with_value(c"bound_arguments".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(JSBoundFunction, bound_arguments) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_ARRAY_TYPE),
-                &mut rt::scoped(string::with_value(c"elements".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(JSObject, elements) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_ARRAY_TYPE),
-                &mut rt::scoped(string::with_value(c"length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(JSArray, length) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_ARRAY_BUFFER_TYPE),
-                &mut rt::scoped(string::with_value(c"extension".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(JSArrayBuffer, extension) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FOREIGN_TYPE),
-                &mut rt::scoped(string::with_value(c"foreign_address".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(Foreign, foreign_address) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_REG_EXP_TYPE),
-                &mut rt::scoped(string::with_value(c"data".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(JSRegExp, data) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_TYPED_ARRAY_TYPE),
-                &mut rt::scoped(string::with_value(c"byte_length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(JSArrayBufferView, raw_byte_length) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_TYPED_ARRAY_TYPE),
-                &mut rt::scoped(string::with_value(c"byte_offset".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(JSArrayBufferView, raw_byte_offset) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_TYPED_ARRAY_TYPE),
-                &mut rt::scoped(string::with_value(c"external_pointer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(JSTypedArray, external_pointer) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_TYPED_ARRAY_TYPE),
-                &mut rt::scoped(string::with_value(c"base_pointer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(JSTypedArray, base_pointer) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::MAP_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"instance_type".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(Map, instance_type) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::HEAP_NUMBER_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"value".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(HeapNumber, value) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::FIXED_DOUBLE_ARRAY_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"length".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(FixedDoubleArray, base.base.length) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::FIXED_DOUBLE_ARRAY_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"data".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = <PrimitiveArrayBase<FixedDoubleArray, f64>>::offset_of_element_at(0);
+            *fields
+                .index(Ptr::to(&mut instance_types::JS_FUNCTION_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"dispatch_handle".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(JSFunction, dispatch_handle) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::JS_FUNCTION_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"shared_function_info".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(JSFunction, shared_function_info) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::JS_FUNCTION_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"feedback_cell".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(JSFunction, feedback_cell) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::JS_FUNCTION_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"context".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(JSFunction, context) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::JS_BOUND_FUNCTION_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"bound_arguments".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(JSBoundFunction, bound_arguments) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::JS_ARRAY_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"elements".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(JSObject, elements) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::JS_ARRAY_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"length".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(JSArray, length) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::JS_ARRAY_BUFFER_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"extension".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(JSArrayBuffer, extension) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::FOREIGN_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"foreign_address".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(Foreign, foreign_address) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::JS_REG_EXP_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"data".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(JSRegExp, data) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::JS_TYPED_ARRAY_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"byte_length".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(JSArrayBufferView, raw_byte_length) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::JS_TYPED_ARRAY_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"byte_offset".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(JSArrayBufferView, raw_byte_offset) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::JS_TYPED_ARRAY_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"external_pointer".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(JSTypedArray, external_pointer) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::JS_TYPED_ARRAY_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"base_pointer".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(JSTypedArray, base_pointer) as i32;
             {
                 let mut string_type = instance_types::FIRST_STRING_TYPE;
                 while string_type as i32 <= LAST_STRING_TYPE as i32 {
                     let instance_type = string_type;
-                    *UnorderedMapI32String::index(
-                        UnorderedMapStringUnorderedMap::index_copy_2(fields, &raw const instance_type),
-                        &mut rt::scoped(string::with_value(c"length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                    ) = offset_of!(crate::src::objects::string::String, length) as i32;
-                    *UnorderedMapI32String::index(
-                        UnorderedMapStringUnorderedMap::index_copy_2(fields, &raw const instance_type),
-                        &mut rt::scoped(string::with_value(c"hash".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                    ) = offset_of!(crate::src::objects::string::String, base.raw_hash_field) as i32;
+                    *fields
+                        .index_copy(instance_type.p())
+                        .index(Ptr::to(
+                            &mut rt::scoped(string::with_value(c"length".p(), rt::zeroed!(allocator<i8>))).0,
+                        ))
+                        .m() = offset_of!(crate::src::objects::string::String, length) as i32;
+                    *fields
+                        .index_copy(instance_type.p())
+                        .index(Ptr::to(&mut rt::scoped(string::with_value(c"hash".p(), rt::zeroed!(allocator<i8>))).0))
+                        .m() = offset_of!(crate::src::objects::string::String, base.raw_hash_field) as i32;
                     if is_external_string(instance_type) {
-                        *UnorderedMapI32String::index(
-                            UnorderedMapStringUnorderedMap::index_copy_2(fields, &raw const instance_type),
-                            &mut rt::scoped(string::with_value(c"resource".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                        ) = offset_of!(ExternalString, base.resource) as i32;
-                        *UnorderedMapI32String::index(
-                            UnorderedMapStringUnorderedMap::index_copy_2(fields, &raw const instance_type),
-                            &mut rt::scoped(string::with_value(c"resource_data".as_ptr(), rt::zeroed!(allocator<i8>)))
-                                .0,
-                        ) = offset_of!(ExternalString, resource_data) as i32;
+                        *fields
+                            .index_copy(instance_type.p())
+                            .index(Ptr::to(
+                                &mut rt::scoped(string::with_value(c"resource".p(), rt::zeroed!(allocator<i8>))).0,
+                            ))
+                            .m() = offset_of!(ExternalString, base.resource) as i32;
+                        *fields
+                            .index_copy(instance_type.p())
+                            .index(Ptr::to(
+                                &mut rt::scoped(string::with_value(c"resource_data".p(), rt::zeroed!(allocator<i8>))).0,
+                            ))
+                            .m() = offset_of!(ExternalString, resource_data) as i32;
                     }
                     string_type += 1;
                 }
             }
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SLICED_ONE_BYTE_STRING_TYPE),
-                &mut rt::scoped(string::with_value(c"parent".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(SlicedString, parent) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SLICED_ONE_BYTE_STRING_TYPE),
-                &mut rt::scoped(string::with_value(c"offset".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(SlicedString, offset) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::CONS_ONE_BYTE_STRING_TYPE),
-                &mut rt::scoped(string::with_value(c"first".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(ConsString, first) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::CONS_ONE_BYTE_STRING_TYPE),
-                &mut rt::scoped(string::with_value(c"second".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(ConsString, second) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::THIN_ONE_BYTE_STRING_TYPE),
-                &mut rt::scoped(string::with_value(c"actual".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(ThinString, actual) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SEQ_ONE_BYTE_STRING_TYPE),
-                &mut rt::scoped(string::with_value(c"chars".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = size_of::<SeqOneByteString>() as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE),
-                &mut rt::scoped(string::with_value(c"chars".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = size_of::<SeqOneByteString>() as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FREE_SPACE_TYPE),
-                &mut rt::scoped(string::with_value(c"size_in_tagged".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(FreeSpace, size_in_tagged) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FREE_SPACE_TYPE),
-                &mut rt::scoped(string::with_value(c"next".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(FreeSpace, next) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SHARED_FUNCTION_INFO_TYPE),
-                &mut rt::scoped(string::with_value(c"trusted_function_data".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(SharedFunctionInfo, trusted_function_data) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SHARED_FUNCTION_INFO_TYPE),
-                &mut rt::scoped(string::with_value(c"length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(SharedFunctionInfo, length) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SHARED_FUNCTION_INFO_TYPE),
-                &mut rt::scoped(string::with_value(c"formal_parameter_count".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(SharedFunctionInfo, formal_parameter_count) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SHARED_FUNCTION_INFO_TYPE),
-                &mut rt::scoped(string::with_value(c"function_data".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(SharedFunctionInfo, untrusted_function_data) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SHARED_FUNCTION_INFO_TYPE),
-                &mut rt::scoped(string::with_value(c"script".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(SharedFunctionInfo, script) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SHARED_FUNCTION_INFO_TYPE),
-                &mut rt::scoped(string::with_value(c"unique_id".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(SharedFunctionInfo, unique_id) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SCRIPT_TYPE),
-                &mut rt::scoped(string::with_value(c"source".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(Script, source) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SCRIPT_TYPE),
-                &mut rt::scoped(string::with_value(c"wasm_managed_native_module".as_ptr(), rt::zeroed!(allocator<i8>)))
-                    .0,
-            ) = offset_of!(Script, eval_from_position) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_PROMISE_TYPE),
-                &mut rt::scoped(string::with_value(c"reactions_or_result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(JSPromise, reactions_or_result) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::PROMISE_REACTION_TYPE),
-                &mut rt::scoped(string::with_value(c"fulfill_handler".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(PromiseReaction, fulfill_handler) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::PROMISE_REACTION_TYPE),
-                &mut rt::scoped(string::with_value(c"reject_handler".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(PromiseReaction, reject_handler) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FEEDBACK_CELL_TYPE),
-                &mut rt::scoped(string::with_value(c"value".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(FeedbackCell, value) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FEEDBACK_VECTOR_TYPE),
-                &mut rt::scoped(string::with_value(c"length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(FeedbackVector, length) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FEEDBACK_VECTOR_TYPE),
-                &mut rt::scoped(string::with_value(c"data".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = FeedbackVector::RAW_FEEDBACK_SLOTS_OFFSET;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FIXED_ARRAY_TYPE),
-                &mut rt::scoped(string::with_value(c"length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(FixedArray, base.base.length) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::FIXED_ARRAY_TYPE),
-                &mut rt::scoped(string::with_value(c"data".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = FixedArrayBase::HEADER_SIZE as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE),
-                &mut rt::scoped(string::with_value(c"length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WeakFixedArray, base.base.length) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::SLICED_ONE_BYTE_STRING_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"parent".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(SlicedString, parent) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::SLICED_ONE_BYTE_STRING_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"offset".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(SlicedString, offset) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::CONS_ONE_BYTE_STRING_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"first".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(ConsString, first) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::CONS_ONE_BYTE_STRING_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"second".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(ConsString, second) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::THIN_ONE_BYTE_STRING_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"actual".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(ThinString, actual) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::SEQ_ONE_BYTE_STRING_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"chars".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = size_of::<SeqOneByteString>() as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"chars".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = size_of::<SeqOneByteString>() as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::FREE_SPACE_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"size_in_tagged".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(FreeSpace, size_in_tagged) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::FREE_SPACE_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"next".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(FreeSpace, next) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::SHARED_FUNCTION_INFO_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"trusted_function_data".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(SharedFunctionInfo, trusted_function_data) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::SHARED_FUNCTION_INFO_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"length".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(SharedFunctionInfo, length) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::SHARED_FUNCTION_INFO_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"formal_parameter_count".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(SharedFunctionInfo, formal_parameter_count) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::SHARED_FUNCTION_INFO_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"function_data".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(SharedFunctionInfo, untrusted_function_data) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::SHARED_FUNCTION_INFO_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"script".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(SharedFunctionInfo, script) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::SHARED_FUNCTION_INFO_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"unique_id".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(SharedFunctionInfo, unique_id) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::SCRIPT_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"source".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(Script, source) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::SCRIPT_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"wasm_managed_native_module".p(), rt::zeroed!(allocator<i8>)))
+                        .0,
+                ))
+                .m() = offset_of!(Script, eval_from_position) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::JS_PROMISE_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"reactions_or_result".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(JSPromise, reactions_or_result) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::PROMISE_REACTION_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"fulfill_handler".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(PromiseReaction, fulfill_handler) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::PROMISE_REACTION_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"reject_handler".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(PromiseReaction, reject_handler) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::FEEDBACK_CELL_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"value".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(FeedbackCell, value) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::FEEDBACK_VECTOR_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"length".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(FeedbackVector, length) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::FEEDBACK_VECTOR_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"data".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = FeedbackVector::RAW_FEEDBACK_SLOTS_OFFSET;
+            *fields
+                .index(Ptr::to(&mut instance_types::FIXED_ARRAY_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"length".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(FixedArray, base.base.length) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::FIXED_ARRAY_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"data".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = FixedArrayBase::HEADER_SIZE as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"length".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(WeakFixedArray, base.base.length) as i32;
             let mut context_type = instance_types::FIRST_CONTEXT_TYPE;
             while context_type as i32 <= instance_types::LAST_CONTEXT_TYPE as i32 {
                 let instance_type = context_type;
-                *UnorderedMapI32String::index(
-                    UnorderedMapStringUnorderedMap::index_copy_2(fields, &raw const instance_type),
-                    &mut rt::scoped(string::with_value(c"scope_info".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ) = Context::SCOPE_INFO_OFFSET;
-                *UnorderedMapI32String::index(
-                    UnorderedMapStringUnorderedMap::index_copy_2(fields, &raw const instance_type),
-                    &mut rt::scoped(string::with_value(c"previous".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                ) = Context::PREVIOUS_OFFSET;
+                *fields
+                    .index_copy(instance_type.p())
+                    .index(Ptr::to(
+                        &mut rt::scoped(string::with_value(c"scope_info".p(), rt::zeroed!(allocator<i8>))).0,
+                    ))
+                    .m() = Context::SCOPE_INFO_OFFSET;
+                *fields
+                    .index_copy(instance_type.p())
+                    .index(Ptr::to(&mut rt::scoped(string::with_value(c"previous".p(), rt::zeroed!(allocator<i8>))).0))
+                    .m() = Context::PREVIOUS_OFFSET;
                 context_type += 1;
             }
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::NATIVE_CONTEXT_TYPE),
-                &mut rt::scoped(string::with_value(c"microtask_queue".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = NativeContext::MICROTASK_QUEUE_OFFSET as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SCOPE_INFO_TYPE),
-                &mut rt::scoped(string::with_value(c"flags".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(ScopeInfo, flags) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SCOPE_INFO_TYPE),
-                &mut rt::scoped(string::with_value(c"parameter_count".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(ScopeInfo, parameter_count) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::SCOPE_INFO_TYPE),
-                &mut rt::scoped(string::with_value(c"context_local_count".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(ScopeInfo, context_local_count) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::CLASS_BOILERPLATE_TYPE),
-                &mut rt::scoped(string::with_value(
-                    c"instance_properties_template".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            *fields
+                .index(Ptr::to(&mut instance_types::NATIVE_CONTEXT_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"microtask_queue".p(), rt::zeroed!(allocator<i8>))).0,
                 ))
-                .0,
-            ) = offset_of!(ClassBoilerplate, instance_properties_template) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::JS_SEGMENTS_TYPE),
-                &mut rt::scoped(string::with_value(c"icu_iterator_with_text".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(JSSegments, icu_iterator_with_text) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_CONTINUATION_OBJECT_TYPE),
-                &mut rt::scoped(string::with_value(c"stack_obj".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmContinuationObject, stack_obj) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_FUNC_REF_TYPE),
-                &mut rt::scoped(string::with_value(c"trusted_internal".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmFuncRef, trusted_internal) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_GLOBAL_OBJECT_TYPE),
-                &mut rt::scoped(string::with_value(c"buffer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmGlobalObject, buffer) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_GLOBAL_OBJECT_TYPE),
-                &mut rt::scoped(string::with_value(c"raw_type".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmGlobalObject, raw_type) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_INSTANCE_OBJECT_TYPE),
-                &mut rt::scoped(string::with_value(c"module_object".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmInstanceObject, module_object) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_INSTANCE_OBJECT_TYPE),
-                &mut rt::scoped(string::with_value(c"trusted_data".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmInstanceObject, trusted_data) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_MEMORY_OBJECT_TYPE),
-                &mut rt::scoped(string::with_value(c"array_buffer".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmMemoryObject, array_buffer) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_MEMORY_OBJECT_TYPE),
-                &mut rt::scoped(string::with_value(c"instances".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmMemoryObject, instances) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_MEMORY_OBJECT_TYPE),
-                &mut rt::scoped(string::with_value(c"managed_backing_store".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmMemoryObject, managed_backing_store) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_MODULE_OBJECT_TYPE),
-                &mut rt::scoped(string::with_value(c"managed_native_module".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmModuleObject, managed_native_module) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_MODULE_OBJECT_TYPE),
-                &mut rt::scoped(string::with_value(c"script".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmModuleObject, script) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_RESUME_DATA_TYPE),
-                &mut rt::scoped(string::with_value(c"trusted_suspender".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmResumeData, trusted_suspender) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_STACK_OBJECT_TYPE),
-                &mut rt::scoped(string::with_value(c"stack".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmStackObject, stack) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_TABLE_OBJECT_TYPE),
-                &mut rt::scoped(string::with_value(c"current_length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmTableObject, current_length) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_TABLE_OBJECT_TYPE),
-                &mut rt::scoped(string::with_value(c"entries".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmTableObject, entries) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_TABLE_OBJECT_TYPE),
-                &mut rt::scoped(string::with_value(c"maximum_length".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmTableObject, maximum_length) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_TABLE_OBJECT_TYPE),
-                &mut rt::scoped(string::with_value(c"raw_type".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmTableObject, raw_type) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_TABLE_OBJECT_TYPE),
-                &mut rt::scoped(string::with_value(c"trusted_data".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmTableObject, trusted_data) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_TABLE_OBJECT_TYPE),
-                &mut rt::scoped(string::with_value(c"trusted_dispatch_table".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmTableObject, trusted_dispatch_table) as i32;
-            *UnorderedMapI32String::index(
-                UnorderedMapStringUnorderedMap::index(fields, &mut instance_types::WASM_TAG_OBJECT_TYPE),
-                &mut rt::scoped(string::with_value(c"tag".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ) = offset_of!(WasmTagObject, tag) as i32;
+                .m() = NativeContext::MICROTASK_QUEUE_OFFSET as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::SCOPE_INFO_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"flags".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(ScopeInfo, flags) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::SCOPE_INFO_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"parameter_count".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(ScopeInfo, parameter_count) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::SCOPE_INFO_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"context_local_count".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(ScopeInfo, context_local_count) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::CLASS_BOILERPLATE_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"instance_properties_template".p(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                ))
+                .m() = offset_of!(ClassBoilerplate, instance_properties_template) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::JS_SEGMENTS_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"icu_iterator_with_text".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(JSSegments, icu_iterator_with_text) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_CONTINUATION_OBJECT_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"stack_obj".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(WasmContinuationObject, stack_obj) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_FUNC_REF_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"trusted_internal".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(WasmFuncRef, trusted_internal) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_GLOBAL_OBJECT_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"buffer".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(WasmGlobalObject, buffer) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_GLOBAL_OBJECT_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"raw_type".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(WasmGlobalObject, raw_type) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_INSTANCE_OBJECT_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"module_object".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(WasmInstanceObject, module_object) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_INSTANCE_OBJECT_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"trusted_data".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(WasmInstanceObject, trusted_data) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_MEMORY_OBJECT_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"array_buffer".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(WasmMemoryObject, array_buffer) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_MEMORY_OBJECT_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"instances".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(WasmMemoryObject, instances) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_MEMORY_OBJECT_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"managed_backing_store".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(WasmMemoryObject, managed_backing_store) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_MODULE_OBJECT_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"managed_native_module".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(WasmModuleObject, managed_native_module) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_MODULE_OBJECT_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"script".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(WasmModuleObject, script) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_RESUME_DATA_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"trusted_suspender".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(WasmResumeData, trusted_suspender) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_STACK_OBJECT_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"stack".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(WasmStackObject, stack) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_TABLE_OBJECT_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"current_length".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(WasmTableObject, current_length) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_TABLE_OBJECT_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"entries".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(WasmTableObject, entries) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_TABLE_OBJECT_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"maximum_length".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(WasmTableObject, maximum_length) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_TABLE_OBJECT_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"raw_type".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(WasmTableObject, raw_type) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_TABLE_OBJECT_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"trusted_data".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(WasmTableObject, trusted_data) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_TABLE_OBJECT_TYPE))
+                .index(Ptr::to(
+                    &mut rt::scoped(string::with_value(c"trusted_dispatch_table".p(), rt::zeroed!(allocator<i8>))).0,
+                ))
+                .m() = offset_of!(WasmTableObject, trusted_dispatch_table) as i32;
+            *fields
+                .index(Ptr::to(&mut instance_types::WASM_TAG_OBJECT_TYPE))
+                .index(Ptr::to(&mut rt::scoped(string::with_value(c"tag".p(), rt::zeroed!(allocator<i8>))).0))
+                .m() = offset_of!(WasmTagObject, tag) as i32;
         }
         fields
     }
@@ -1077,50 +1147,37 @@ pub static G_KNOWN_FIELDS_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl SandboxTesting {
     pub unsafe fn get_field_offset(
-        isolate_for_errors: *mut Isolate,
+        isolate_for_errors: Ptr<Isolate>,
         instance_type: InstanceType,
-        field_name: *const string,
-    ) -> optional<i32> {
+        field_name: Ptr<string>,
+    ) -> optional_2<i32> {
         let all_fields = Self::get_field_offset_map();
-        let fields_it = UnorderedMapStringUnorderedMap::find_mut_3(all_fields, &raw const instance_type);
-        if eq(fields_it, UnorderedMapStringUnorderedMap::end_mut(all_fields)) {
+        let fields_it = all_fields.find_mut_3(instance_type.p());
+        if eq(fields_it, all_fields.end_mut()) {
             rt::object!(error = ostringstream::construct());
             {
-                rt::temp!(t, string);
-                print_str(
-                    print_string(print_str(error as *mut ostream, c"Unknown object type \"".as_ptr()), {
-                        to_string(t.p(), instance_type);
-                        t.live()
-                    }),
-                    c"\". If needed, add it in SandboxTesting::GetFieldOffsetMap".as_ptr(),
-                );
+                let a = print_str(error.cast(), c"Unknown object type \"".p());
+                rt::object!(string, t = to_string(instance_type));
+                print_str(print_string(a, t), c"\". If needed, add it in SandboxTesting::GetFieldOffsetMap".p());
             }
-            throw_type_error(isolate_for_errors, ostringstream::view(error));
-            return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
+            throw_type_error(isolate_for_errors, error.view());
+            return optional_2::from_nullopt_t(NULLOPT);
         }
-        let obj_fields = &raw mut (*fields_it.arrow()).second;
-        let offset_it = UnorderedMapI32String::find_mut(obj_fields, field_name);
-        if eq(offset_it, UnorderedMapI32String::end_mut(obj_fields)) {
+        let obj_fields = fields_it.second.p();
+        let offset_it = obj_fields.find_mut(field_name);
+        if eq(offset_it, obj_fields.end_mut()) {
             rt::object!(error = ostringstream::construct());
             {
-                rt::temp!(t, string);
-                print_str(
-                    print_string(
-                        print_str(
-                            print_string(print_str(error as *mut ostream, c"Unknown field \"".as_ptr()), field_name),
-                            c"\" of instance type ".as_ptr(),
-                        ),
-                        {
-                            to_string(t.p(), instance_type);
-                            t.live()
-                        },
-                    ),
-                    c". If needed, add it in SandboxTesting::GetFieldOffsetMap".as_ptr(),
+                let a = print_str(
+                    print_string(print_str(error.cast(), c"Unknown field \"".p()), field_name),
+                    c"\" of instance type ".p(),
                 );
+                rt::object!(string, t = to_string(instance_type));
+                print_str(print_string(a, t), c". If needed, add it in SandboxTesting::GetFieldOffsetMap".p());
             }
-            throw_type_error(isolate_for_errors, ostringstream::view(error));
-            return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
+            throw_type_error(isolate_for_errors, error.view());
+            return optional_2::from_nullopt_t(NULLOPT);
         }
-        optional::from_value_ref((*offset_it.arrow()).second)
+        optional_2::from_value_2(offset_it.second)
     }
 }

@@ -6,6 +6,7 @@
 
 use std::marker::PhantomData;
 use crate::opaque::{EnableBrpTag, EnableMemoryTaggingTag, EnableTighterAlignedAllocBoundTag, EventuallyZeroFreedMemoryTag};
+use rt::{Place as _, Ptr, Text as _};
 
 /// A type-safe alternative for a typedef or a 'using' directive.
 ///
@@ -88,5 +89,5 @@ impl<TagType: Copy> StrongAlias<TagType> {
 
 impl EnableMemoryTagging {
     #[inline]
-    pub unsafe fn to_ref(this: *const Self) -> *const bool { &raw const (*this).value }
+    pub unsafe fn to_ref(&self) -> Ptr<bool> { self.value.p() }
 }

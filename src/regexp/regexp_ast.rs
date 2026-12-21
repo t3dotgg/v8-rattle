@@ -8,11 +8,10 @@ use std::ptr;
 use crate::include::v8_maybe::New;
 use crate::lib::map;
 use crate::lib::algorithm::{max, min};
-use crate::lib::map::{MapTree, __map_iterator};
-use crate::lib::optional::optional;
+use crate::lib::map::MapTree;
+use crate::lib::optional::optional_2;
 use crate::src::base::flags::{Flags, bitand_4};
-use crate::src::base::small_map::Call;
-use crate::src::base::vector::ConstVector;
+use crate::src::base::vector::Vector;
 use crate::src::common::globals::MAX_INT;
 use crate::src::execution::isolate::{Isolate, StackLimitCheck};
 use crate::src::regexp::regexp_compiler::Compiler;
@@ -20,100 +19,101 @@ use crate::src::regexp::regexp_nodes::Node;
 use crate::src::zone::zone::{Zone, ZoneObject};
 use crate::src::zone::zone_containers::{CharacterClassStrings, ZoneVector};
 use crate::src::zone::zone_list::ZoneList;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Visitor {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl Visitor {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(VISITOR_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(VISITOR_VTABLE)) } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline(always)]
-    pub unsafe fn visit_alternative(this: *mut Self, p1: *mut Alternative, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(this as *const *const VisitorVtable)).visit_alternative)(this, p1, data)
+    pub unsafe fn visit_alternative(&self, p1: Ptr<Alternative>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.p().cast::<Ptr<VisitorVtable>>()).visit_alternative)(self.p().raw(), p1.raw(), data.raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn visit_assertion(this: *mut Self, p1: *mut Assertion, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(this as *const *const VisitorVtable)).visit_assertion)(this, p1, data)
+    pub unsafe fn visit_assertion(&self, p1: Ptr<Assertion>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.p().cast::<Ptr<VisitorVtable>>()).visit_assertion)(self.p().raw(), p1.raw(), data.raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn visit_atom(this: *mut Self, p1: *mut Atom, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(this as *const *const VisitorVtable)).visit_atom)(this, p1, data)
+    pub unsafe fn visit_atom(&self, p1: Ptr<Atom>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.p().cast::<Ptr<VisitorVtable>>()).visit_atom)(self.p().raw(), p1.raw(), data.raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn visit_back_reference(
-        this: *mut Self,
-        p1: *mut BackReference,
-        data: *mut rt::c_void,
-    ) -> *mut rt::c_void {
-        ((**(this as *const *const VisitorVtable)).visit_back_reference)(this, p1, data)
+    pub unsafe fn visit_back_reference(&self, p1: Ptr<BackReference>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.p().cast::<Ptr<VisitorVtable>>()).visit_back_reference)(self.p().raw(), p1.raw(), data.raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn visit_capture(this: *mut Self, p1: *mut Capture, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(this as *const *const VisitorVtable)).visit_capture)(this, p1, data)
+    pub unsafe fn visit_capture(&self, p1: Ptr<Capture>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.p().cast::<Ptr<VisitorVtable>>()).visit_capture)(self.p().raw(), p1.raw(), data.raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn visit_class_ranges(this: *mut Self, p1: *mut ClassRanges, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(this as *const *const VisitorVtable)).visit_class_ranges)(this, p1, data)
+    pub unsafe fn visit_class_ranges(&self, p1: Ptr<ClassRanges>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.p().cast::<Ptr<VisitorVtable>>()).visit_class_ranges)(self.p().raw(), p1.raw(), data.raw()))
     }
 
     #[inline(always)]
     pub unsafe fn visit_class_set_expression(
-        this: *mut Self,
-        p1: *mut ClassSetExpression,
-        data: *mut rt::c_void,
-    ) -> *mut rt::c_void {
-        ((**(this as *const *const VisitorVtable)).visit_class_set_expression)(this, p1, data)
+        &self,
+        p1: Ptr<ClassSetExpression>,
+        data: Ptr<rt::c_void>,
+    ) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.p().cast::<Ptr<VisitorVtable>>()).visit_class_set_expression)(
+            self.p().raw(),
+            p1.raw(),
+            data.raw(),
+        ))
     }
 
     #[inline(always)]
-    pub unsafe fn visit_class_set_operand(
-        this: *mut Self,
-        p1: *mut ClassSetOperand,
-        data: *mut rt::c_void,
-    ) -> *mut rt::c_void {
-        ((**(this as *const *const VisitorVtable)).visit_class_set_operand)(this, p1, data)
+    pub unsafe fn visit_class_set_operand(&self, p1: Ptr<ClassSetOperand>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.p().cast::<Ptr<VisitorVtable>>()).visit_class_set_operand)(
+            self.p().raw(),
+            p1.raw(),
+            data.raw(),
+        ))
     }
 
     #[inline(always)]
-    pub unsafe fn visit_disjunction(this: *mut Self, p1: *mut Disjunction, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(this as *const *const VisitorVtable)).visit_disjunction)(this, p1, data)
+    pub unsafe fn visit_disjunction(&self, p1: Ptr<Disjunction>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.p().cast::<Ptr<VisitorVtable>>()).visit_disjunction)(self.p().raw(), p1.raw(), data.raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn visit_empty(this: *mut Self, p1: *mut Empty, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(this as *const *const VisitorVtable)).visit_empty)(this, p1, data)
+    pub unsafe fn visit_empty(&self, p1: Ptr<Empty>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.p().cast::<Ptr<VisitorVtable>>()).visit_empty)(self.p().raw(), p1.raw(), data.raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn visit_group(this: *mut Self, p1: *mut Group, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(this as *const *const VisitorVtable)).visit_group)(this, p1, data)
+    pub unsafe fn visit_group(&self, p1: Ptr<Group>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.p().cast::<Ptr<VisitorVtable>>()).visit_group)(self.p().raw(), p1.raw(), data.raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn visit_lookaround(this: *mut Self, p1: *mut Lookaround, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(this as *const *const VisitorVtable)).visit_lookaround)(this, p1, data)
+    pub unsafe fn visit_lookaround(&self, p1: Ptr<Lookaround>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.p().cast::<Ptr<VisitorVtable>>()).visit_lookaround)(self.p().raw(), p1.raw(), data.raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn visit_quantifier(this: *mut Self, p1: *mut Quantifier, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(this as *const *const VisitorVtable)).visit_quantifier)(this, p1, data)
+    pub unsafe fn visit_quantifier(&self, p1: Ptr<Quantifier>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.p().cast::<Ptr<VisitorVtable>>()).visit_quantifier)(self.p().raw(), p1.raw(), data.raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn visit_text(this: *mut Self, p1: *mut Text, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(this as *const *const VisitorVtable)).visit_text)(this, p1, data)
+    pub unsafe fn visit_text(&self, p1: Ptr<Text>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.p().cast::<Ptr<VisitorVtable>>()).visit_text)(self.p().raw(), p1.raw(), data.raw()))
     }
 }
 
@@ -143,10 +143,10 @@ pub static VISITOR_VTABLE: rt::Const<(rt::VTable<VisitorVtable>,)> = rt::Const::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: VisitorVtable {
-        destroy: Visitor::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Visitor::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         visit_disjunction: |p0, p1, p2| rt::pure_virtual(),
         visit_alternative: |p0, p1, p2| rt::pure_virtual(),
@@ -182,20 +182,20 @@ impl Interval {
     pub unsafe fn with_from(from: i32, to: i32) -> Self { Self { from, to } }
 
     #[inline]
-    pub unsafe fn union_(this: *mut Self, that: Self) -> Self {
-        if !(*this).is_valid() {
-            return *this;
+    pub unsafe fn union_(&self, that: Self) -> Self {
+        if !self.is_valid() {
+            return *self;
         }
         if !that.is_valid() {
             return that;
         }
         if that.from == Self::NONE {
-            return *this;
+            return *self;
         }
-        if (*this).from == Self::NONE {
+        if self.from == Self::NONE {
             return that;
         }
-        Self::with_from((*this).from.min(that.from), (*this).to.max(that.to))
+        Self::with_from(self.from.min(that.from), self.to.max(that.to))
     }
 
     #[inline]
@@ -282,9 +282,9 @@ impl CharacterRange {
     pub unsafe fn everything() -> Self { Self::with_from(0, Self::MAX_CODE_POINT as u32) }
 
     #[inline]
-    pub unsafe fn list(zone: *mut Zone, range: Self) -> *mut ZoneList<Self> {
-        let list = Zone::make(zone, ZoneList::<Self>::new(1, zone));
-        ZoneList::add(list, &raw const range, zone);
+    pub unsafe fn list(zone: Ptr<Zone>, range: Self) -> Ptr<ZoneList<Self>> {
+        let list = zone.make(ZoneList::<Self>::new(1, zone));
+        (*list).add(range.p(), zone);
         list
     }
 
@@ -325,158 +325,160 @@ impl StackLimiter {
     pub unsafe fn new(budget: i32) -> Self { Self { budget } }
 
     #[inline]
-    pub unsafe fn sub(ret: *mut Self, this: *mut Self, value: i32) {
-        *ret = Self::new((*this).budget.wrapping_sub(value));
-    }
+    pub unsafe fn sub(&self, ret: Ptr<Self>, value: i32) { *ret.m() = Self::new(self.budget.wrapping_sub(value)); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Tree {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl Tree {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(TREE_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(TREE_VTABLE)) } }
 
     pub const INFINITY: i32 = MAX_INT;
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline(always)]
-    pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        ((**(this as *const *const TreeVtable)).accept)(this, visitor, data)
+    pub unsafe fn accept(&self, visitor: Ptr<Visitor>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.p().cast::<Ptr<TreeVtable>>()).accept)(self.p().raw(), visitor.raw(), data.raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn to_node_impl(this: *mut Self, compiler: *mut Compiler, on_success: *mut Node) -> *mut Node {
-        ((**(this as *const *const TreeVtable)).to_node_impl)(this, compiler, on_success)
+    pub unsafe fn to_node_impl(&self, compiler: Ptr<Compiler>, on_success: Ptr<Node>) -> Ptr<Node> {
+        Ptr::new(((*self.p().cast::<Ptr<TreeVtable>>()).to_node_impl)(self.p().raw(), compiler.raw(), on_success.raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_is_text_element(this: *mut Self) -> bool {
-        ((**(this as *const *const TreeVtable)).is_text_element)(this)
-    }
-
-    #[inline]
-    pub unsafe fn is_text_element(this: *mut Self) -> bool { false }
-
-    #[inline(always)]
-    pub unsafe fn dyn_is_certainly_anchored_at_start(this: *mut Self, budget: i32) -> bool {
-        ((**(this as *const *const TreeVtable)).is_certainly_anchored_at_start)(this, budget)
+    pub unsafe fn dyn_is_text_element(&self) -> bool {
+        ((*self.p().cast::<Ptr<TreeVtable>>()).is_text_element)(self.p().raw())
     }
 
     #[inline]
-    pub unsafe fn is_certainly_anchored_at_start(this: *mut Self, budget: i32) -> bool { false }
+    pub unsafe fn is_text_element(&self) -> bool { false }
 
     #[inline(always)]
-    pub unsafe fn dyn_is_certainly_anchored_at_end(this: *mut Self, budget: i32) -> bool {
-        ((**(this as *const *const TreeVtable)).is_certainly_anchored_at_end)(this, budget)
+    pub unsafe fn dyn_is_certainly_anchored_at_start(&self, budget: i32) -> bool {
+        ((*self.p().cast::<Ptr<TreeVtable>>()).is_certainly_anchored_at_start)(self.p().raw(), budget)
     }
 
     #[inline]
-    pub unsafe fn is_certainly_anchored_at_end(this: *mut Self, budget: i32) -> bool { false }
+    pub unsafe fn is_certainly_anchored_at_start(&self, budget: i32) -> bool { false }
 
     #[inline(always)]
-    pub unsafe fn min_match(this: *mut Self) -> i32 { ((**(this as *const *const TreeVtable)).min_match)(this) }
+    pub unsafe fn dyn_is_certainly_anchored_at_end(&self, budget: i32) -> bool {
+        ((*self.p().cast::<Ptr<TreeVtable>>()).is_certainly_anchored_at_end)(self.p().raw(), budget)
+    }
+
+    #[inline]
+    pub unsafe fn is_certainly_anchored_at_end(&self, budget: i32) -> bool { false }
 
     #[inline(always)]
-    pub unsafe fn max_match(this: *mut Self) -> i32 { ((**(this as *const *const TreeVtable)).max_match)(this) }
+    pub unsafe fn min_match(&self) -> i32 { ((*self.p().cast::<Ptr<TreeVtable>>()).min_match)(self.p().raw()) }
 
     #[inline(always)]
-    pub unsafe fn dyn_capture_registers(this: *mut Self, limiter: *mut StackLimiter) -> Interval {
-        ((**(this as *const *const TreeVtable)).capture_registers)(this, limiter)
+    pub unsafe fn max_match(&self) -> i32 { ((*self.p().cast::<Ptr<TreeVtable>>()).max_match)(self.p().raw()) }
+
+    #[inline(always)]
+    pub unsafe fn dyn_capture_registers(&self, limiter: Ptr<StackLimiter>) -> Interval {
+        ((*self.p().cast::<Ptr<TreeVtable>>()).capture_registers)(self.p().raw(), limiter.raw())
     }
 
     /// Returns the interval of registers used for captures within this
     /// expression.
     #[inline]
-    pub unsafe fn capture_registers(this: *mut Self, limiter: *mut StackLimiter) -> Interval { Interval::empty() }
+    pub unsafe fn capture_registers(&self, limiter: Ptr<StackLimiter>) -> Interval { Interval::empty() }
 
     #[inline(always)]
-    pub unsafe fn dyn_append_to_text(this: *mut Self, text: *mut Text, zone: *mut Zone) {
-        ((**(this as *const *const TreeVtable)).append_to_text)(this, text, zone)
+    pub unsafe fn dyn_append_to_text(&self, text: Ptr<Text>, zone: Ptr<Zone>) {
+        ((*self.p().cast::<Ptr<TreeVtable>>()).append_to_text)(self.p().raw(), text.raw(), zone.raw())
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_as_alternative(this: *mut Self) -> *mut Alternative {
-        ((**(this as *const *const TreeVtable)).as_alternative)(this)
+    pub unsafe fn dyn_as_alternative(&self) -> Ptr<Alternative> {
+        Ptr::new(((*self.p().cast::<Ptr<TreeVtable>>()).as_alternative)(self.p().raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_as_assertion(this: *mut Self) -> *mut Assertion {
-        ((**(this as *const *const TreeVtable)).as_assertion)(this)
+    pub unsafe fn dyn_as_assertion(&self) -> Ptr<Assertion> {
+        Ptr::new(((*self.p().cast::<Ptr<TreeVtable>>()).as_assertion)(self.p().raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_as_atom(this: *mut Self) -> *mut Atom { ((**(this as *const *const TreeVtable)).as_atom)(this) }
-
-    #[inline(always)]
-    pub unsafe fn dyn_as_class_ranges(this: *mut Self) -> *mut ClassRanges {
-        ((**(this as *const *const TreeVtable)).as_class_ranges)(this)
+    pub unsafe fn dyn_as_atom(&self) -> Ptr<Atom> {
+        Ptr::new(((*self.p().cast::<Ptr<TreeVtable>>()).as_atom)(self.p().raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_as_class_set_expression(this: *mut Self) -> *mut ClassSetExpression {
-        ((**(this as *const *const TreeVtable)).as_class_set_expression)(this)
+    pub unsafe fn dyn_as_class_ranges(&self) -> Ptr<ClassRanges> {
+        Ptr::new(((*self.p().cast::<Ptr<TreeVtable>>()).as_class_ranges)(self.p().raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_as_class_set_operand(this: *mut Self) -> *mut ClassSetOperand {
-        ((**(this as *const *const TreeVtable)).as_class_set_operand)(this)
+    pub unsafe fn dyn_as_class_set_expression(&self) -> Ptr<ClassSetExpression> {
+        Ptr::new(((*self.p().cast::<Ptr<TreeVtable>>()).as_class_set_expression)(self.p().raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_as_group(this: *mut Self) -> *mut Group {
-        ((**(this as *const *const TreeVtable)).as_group)(this)
+    pub unsafe fn dyn_as_class_set_operand(&self) -> Ptr<ClassSetOperand> {
+        Ptr::new(((*self.p().cast::<Ptr<TreeVtable>>()).as_class_set_operand)(self.p().raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_as_lookaround(this: *mut Self) -> *mut Lookaround {
-        ((**(this as *const *const TreeVtable)).as_lookaround)(this)
+    pub unsafe fn dyn_as_group(&self) -> Ptr<Group> {
+        Ptr::new(((*self.p().cast::<Ptr<TreeVtable>>()).as_group)(self.p().raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_as_text(this: *mut Self) -> *mut Text { ((**(this as *const *const TreeVtable)).as_text)(this) }
-
-    #[inline(always)]
-    pub unsafe fn dyn_is_alternative(this: *mut Self) -> bool {
-        ((**(this as *const *const TreeVtable)).is_alternative)(this)
+    pub unsafe fn dyn_as_lookaround(&self) -> Ptr<Lookaround> {
+        Ptr::new(((*self.p().cast::<Ptr<TreeVtable>>()).as_lookaround)(self.p().raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_is_assertion(this: *mut Self) -> bool {
-        ((**(this as *const *const TreeVtable)).is_assertion)(this)
+    pub unsafe fn dyn_as_text(&self) -> Ptr<Text> {
+        Ptr::new(((*self.p().cast::<Ptr<TreeVtable>>()).as_text)(self.p().raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_is_atom(this: *mut Self) -> bool { ((**(this as *const *const TreeVtable)).is_atom)(this) }
-
-    #[inline(always)]
-    pub unsafe fn dyn_is_class_ranges(this: *mut Self) -> bool {
-        ((**(this as *const *const TreeVtable)).is_class_ranges)(this)
+    pub unsafe fn dyn_is_alternative(&self) -> bool {
+        ((*self.p().cast::<Ptr<TreeVtable>>()).is_alternative)(self.p().raw())
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_is_class_set_operand(this: *mut Self) -> bool {
-        ((**(this as *const *const TreeVtable)).is_class_set_operand)(this)
+    pub unsafe fn dyn_is_assertion(&self) -> bool {
+        ((*self.p().cast::<Ptr<TreeVtable>>()).is_assertion)(self.p().raw())
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_is_empty(this: *mut Self) -> bool { ((**(this as *const *const TreeVtable)).is_empty)(this) }
+    pub unsafe fn dyn_is_atom(&self) -> bool { ((*self.p().cast::<Ptr<TreeVtable>>()).is_atom)(self.p().raw()) }
 
     #[inline(always)]
-    pub unsafe fn dyn_is_group(this: *mut Self) -> bool { ((**(this as *const *const TreeVtable)).is_group)(this) }
-
-    #[inline(always)]
-    pub unsafe fn dyn_is_lookaround(this: *mut Self) -> bool {
-        ((**(this as *const *const TreeVtable)).is_lookaround)(this)
+    pub unsafe fn dyn_is_class_ranges(&self) -> bool {
+        ((*self.p().cast::<Ptr<TreeVtable>>()).is_class_ranges)(self.p().raw())
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_is_text(this: *mut Self) -> bool { ((**(this as *const *const TreeVtable)).is_text)(this) }
+    pub unsafe fn dyn_is_class_set_operand(&self) -> bool {
+        ((*self.p().cast::<Ptr<TreeVtable>>()).is_class_set_operand)(self.p().raw())
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_is_empty(&self) -> bool { ((*self.p().cast::<Ptr<TreeVtable>>()).is_empty)(self.p().raw()) }
+
+    #[inline(always)]
+    pub unsafe fn dyn_is_group(&self) -> bool { ((*self.p().cast::<Ptr<TreeVtable>>()).is_group)(self.p().raw()) }
+
+    #[inline(always)]
+    pub unsafe fn dyn_is_lookaround(&self) -> bool {
+        ((*self.p().cast::<Ptr<TreeVtable>>()).is_lookaround)(self.p().raw())
+    }
+
+    #[inline(always)]
+    pub unsafe fn dyn_is_text(&self) -> bool { ((*self.p().cast::<Ptr<TreeVtable>>()).is_text)(self.p().raw()) }
 }
 
 #[repr(C)]
@@ -527,72 +529,118 @@ pub static TREE_VTABLE: rt::Const<(rt::VTable<TreeVtable>,)> = rt::Const::new((r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TreeVtable {
-        destroy: Tree::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Tree::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<Tree>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<Tree>());
         },
         accept: |p0, p1, p2| rt::pure_virtual(),
         to_node_impl: |p0, p1, p2| rt::pure_virtual(),
-        is_text_element: Tree::is_text_element,
-        is_certainly_anchored_at_start: Tree::is_certainly_anchored_at_start,
-        is_certainly_anchored_at_end: Tree::is_certainly_anchored_at_end,
+        is_text_element: |p0| unsafe { (*p0).is_text_element() },
+        is_certainly_anchored_at_start: |p0, p1| unsafe { (*p0).is_certainly_anchored_at_start(p1) },
+        is_certainly_anchored_at_end: |p0, p1| unsafe { (*p0).is_certainly_anchored_at_end(p1) },
         min_match: |p0| rt::pure_virtual(),
         max_match: |p0| rt::pure_virtual(),
-        capture_registers: Tree::capture_registers,
-        append_to_text: Tree::append_to_text,
-        as_disjunction: Tree::as_disjunction,
-        is_disjunction: Tree::is_disjunction,
-        as_alternative: Tree::as_alternative,
-        is_alternative: Tree::is_alternative,
-        as_assertion: Tree::as_assertion,
-        is_assertion: Tree::is_assertion,
-        as_class_ranges: Tree::as_class_ranges,
-        is_class_ranges: Tree::is_class_ranges,
-        as_class_set_operand: Tree::as_class_set_operand,
-        is_class_set_operand: Tree::is_class_set_operand,
-        as_class_set_expression: Tree::as_class_set_expression,
-        is_class_set_expression: Tree::is_class_set_expression,
-        as_atom: Tree::as_atom,
-        is_atom: Tree::is_atom,
-        as_quantifier: Tree::as_quantifier,
-        is_quantifier: Tree::is_quantifier,
-        as_capture: Tree::as_capture,
-        is_capture: Tree::is_capture,
-        as_group: Tree::as_group,
-        is_group: Tree::is_group,
-        as_lookaround: Tree::as_lookaround,
-        is_lookaround: Tree::is_lookaround,
-        as_back_reference: Tree::as_back_reference,
-        is_back_reference: Tree::is_back_reference,
-        as_empty: Tree::as_empty,
-        is_empty: Tree::is_empty,
-        as_text: Tree::as_text,
-        is_text: Tree::is_text,
+        capture_registers: |p0, p1| unsafe { (*p0).capture_registers(Ptr::new(p1)) },
+        append_to_text: |p0, p1, p2| unsafe { (*p0).append_to_text(Ptr::new(p1), Ptr::new(p2)) },
+        as_disjunction: |p0| unsafe {
+            let p_ = (*p0).as_disjunction();
+            p_.raw()
+        },
+        is_disjunction: |p0| unsafe { (*p0).is_disjunction() },
+        as_alternative: |p0| unsafe {
+            let p_ = (*p0).as_alternative();
+            p_.raw()
+        },
+        is_alternative: |p0| unsafe { (*p0).is_alternative() },
+        as_assertion: |p0| unsafe {
+            let p_ = (*p0).as_assertion();
+            p_.raw()
+        },
+        is_assertion: |p0| unsafe { (*p0).is_assertion() },
+        as_class_ranges: |p0| unsafe {
+            let p_ = (*p0).as_class_ranges();
+            p_.raw()
+        },
+        is_class_ranges: |p0| unsafe { (*p0).is_class_ranges() },
+        as_class_set_operand: |p0| unsafe {
+            let p_ = (*p0).as_class_set_operand();
+            p_.raw()
+        },
+        is_class_set_operand: |p0| unsafe { (*p0).is_class_set_operand() },
+        as_class_set_expression: |p0| unsafe {
+            let p_ = (*p0).as_class_set_expression();
+            p_.raw()
+        },
+        is_class_set_expression: |p0| unsafe { (*p0).is_class_set_expression() },
+        as_atom: |p0| unsafe {
+            let p_ = (*p0).as_atom();
+            p_.raw()
+        },
+        is_atom: |p0| unsafe { (*p0).is_atom() },
+        as_quantifier: |p0| unsafe {
+            let p_ = (*p0).as_quantifier();
+            p_.raw()
+        },
+        is_quantifier: |p0| unsafe { (*p0).is_quantifier() },
+        as_capture: |p0| unsafe {
+            let p_ = (*p0).as_capture();
+            p_.raw()
+        },
+        is_capture: |p0| unsafe { (*p0).is_capture() },
+        as_group: |p0| unsafe {
+            let p_ = (*p0).as_group();
+            p_.raw()
+        },
+        is_group: |p0| unsafe { (*p0).is_group() },
+        as_lookaround: |p0| unsafe {
+            let p_ = (*p0).as_lookaround();
+            p_.raw()
+        },
+        is_lookaround: |p0| unsafe { (*p0).is_lookaround() },
+        as_back_reference: |p0| unsafe {
+            let p_ = (*p0).as_back_reference();
+            p_.raw()
+        },
+        is_back_reference: |p0| unsafe { (*p0).is_back_reference() },
+        as_empty: |p0| unsafe {
+            let p_ = (*p0).as_empty();
+            p_.raw()
+        },
+        is_empty: |p0| unsafe { (*p0).is_empty() },
+        as_text: |p0| unsafe {
+            let p_ = (*p0).as_text();
+            p_.raw()
+        },
+        is_text: |p0| unsafe { (*p0).is_text() },
     },
 },));
+
+rt::derives!(Tree as ZoneObject);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Disjunction {
     pub base: Tree,
-    pub alternatives: *mut ZoneList<*mut Tree>,
+    pub alternatives: Ptr<ZoneList<Ptr<Tree>>>,
     pub min_match: i32,
     pub max_match: i32,
 }
 
+rt::derives!(Disjunction, base: Tree);
+
 impl Disjunction {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Tree::destroy(this as *mut Tree); }
+    pub unsafe fn destroy(&self) { Tree::destroy(self); }
 
     #[inline]
-    pub unsafe fn min_match(this: *mut Self) -> i32 { (*this).min_match }
+    pub unsafe fn min_match(&self) -> i32 { self.min_match }
 
     #[inline]
-    pub unsafe fn max_match(this: *mut Self) -> i32 { (*this).max_match }
+    pub unsafe fn max_match(&self) -> i32 { self.max_match }
 
     #[inline]
-    pub unsafe fn alternatives(this: *const Self) -> *mut ZoneList<*mut Tree> { (*this).alternatives }
+    pub unsafe fn alternatives(&self) -> Ptr<ZoneList<Ptr<Tree>>> { self.alternatives }
 }
 
 #[repr(C)]
@@ -643,48 +691,93 @@ pub static DISJUNCTION_VTABLE: rt::Const<(rt::VTable<DisjunctionVtable>,)> = rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DisjunctionVtable {
-        destroy: Disjunction::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Disjunction::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<Disjunction>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<Disjunction>());
         },
-        accept: Disjunction::accept,
-        to_node_impl: Disjunction::to_node_impl,
-        is_text_element: |p0| unsafe { Tree::is_text_element(p0 as *mut Tree) },
-        is_certainly_anchored_at_start: Disjunction::is_certainly_anchored_at_start,
-        is_certainly_anchored_at_end: Disjunction::is_certainly_anchored_at_end,
-        min_match: Disjunction::min_match,
-        max_match: Disjunction::max_match,
-        capture_registers: Disjunction::capture_registers,
-        append_to_text: |p0, p1, p2| unsafe { Tree::append_to_text(p0 as *mut Tree, p1, p2) },
-        as_disjunction: Disjunction::as_disjunction,
-        is_disjunction: Disjunction::is_disjunction,
-        as_alternative: |p0| unsafe { Tree::as_alternative(p0 as *mut Tree) },
-        is_alternative: |p0| unsafe { Tree::is_alternative(p0 as *mut Tree) },
-        as_assertion: |p0| unsafe { Tree::as_assertion(p0 as *mut Tree) },
-        is_assertion: |p0| unsafe { Tree::is_assertion(p0 as *mut Tree) },
-        as_class_ranges: |p0| unsafe { Tree::as_class_ranges(p0 as *mut Tree) },
-        is_class_ranges: |p0| unsafe { Tree::is_class_ranges(p0 as *mut Tree) },
-        as_class_set_operand: |p0| unsafe { Tree::as_class_set_operand(p0 as *mut Tree) },
-        is_class_set_operand: |p0| unsafe { Tree::is_class_set_operand(p0 as *mut Tree) },
-        as_class_set_expression: |p0| unsafe { Tree::as_class_set_expression(p0 as *mut Tree) },
-        is_class_set_expression: |p0| unsafe { Tree::is_class_set_expression(p0 as *mut Tree) },
-        as_atom: |p0| unsafe { Tree::as_atom(p0 as *mut Tree) },
-        is_atom: |p0| unsafe { Tree::is_atom(p0 as *mut Tree) },
-        as_quantifier: |p0| unsafe { Tree::as_quantifier(p0 as *mut Tree) },
-        is_quantifier: |p0| unsafe { Tree::is_quantifier(p0 as *mut Tree) },
-        as_capture: |p0| unsafe { Tree::as_capture(p0 as *mut Tree) },
-        is_capture: |p0| unsafe { Tree::is_capture(p0 as *mut Tree) },
-        as_group: |p0| unsafe { Tree::as_group(p0 as *mut Tree) },
-        is_group: |p0| unsafe { Tree::is_group(p0 as *mut Tree) },
-        as_lookaround: |p0| unsafe { Tree::as_lookaround(p0 as *mut Tree) },
-        is_lookaround: |p0| unsafe { Tree::is_lookaround(p0 as *mut Tree) },
-        as_back_reference: |p0| unsafe { Tree::as_back_reference(p0 as *mut Tree) },
-        is_back_reference: |p0| unsafe { Tree::is_back_reference(p0 as *mut Tree) },
-        as_empty: |p0| unsafe { Tree::as_empty(p0 as *mut Tree) },
-        is_empty: |p0| unsafe { Tree::is_empty(p0 as *mut Tree) },
-        as_text: |p0| unsafe { Tree::as_text(p0 as *mut Tree) },
-        is_text: |p0| unsafe { Tree::is_text(p0 as *mut Tree) },
+        accept: |p0, p1, p2| unsafe { (*p0).accept(Ptr::new(p1), Ptr::new(p2)).raw() },
+        to_node_impl: |p0, p1, p2| unsafe {
+            let p_ = (*p0).to_node_impl(Ptr::new(p1), Ptr::new(p2));
+            p_.raw()
+        },
+        is_text_element: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text_element() },
+        is_certainly_anchored_at_start: |p0, p1| unsafe { (*p0).is_certainly_anchored_at_start(p1) },
+        is_certainly_anchored_at_end: |p0, p1| unsafe { (*p0).is_certainly_anchored_at_end(p1) },
+        min_match: |p0| unsafe { (*p0).min_match() },
+        max_match: |p0| unsafe { (*p0).max_match() },
+        capture_registers: |p0, p1| unsafe { (*p0).capture_registers(Ptr::new(p1)) },
+        append_to_text: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Tree).append_to_text(Ptr::new(p1), Ptr::new(p2)) },
+        as_disjunction: |p0| unsafe {
+            let p_ = (*p0).as_disjunction();
+            p_.raw()
+        },
+        is_disjunction: |p0| unsafe { (*p0).is_disjunction() },
+        as_alternative: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_alternative();
+            p_.raw()
+        },
+        is_alternative: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_alternative() },
+        as_assertion: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_assertion();
+            p_.raw()
+        },
+        is_assertion: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_assertion() },
+        as_class_ranges: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_ranges();
+            p_.raw()
+        },
+        is_class_ranges: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_ranges() },
+        as_class_set_operand: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_operand();
+            p_.raw()
+        },
+        is_class_set_operand: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_operand() },
+        as_class_set_expression: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_expression();
+            p_.raw()
+        },
+        is_class_set_expression: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_expression() },
+        as_atom: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_atom();
+            p_.raw()
+        },
+        is_atom: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_atom() },
+        as_quantifier: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_quantifier();
+            p_.raw()
+        },
+        is_quantifier: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_quantifier() },
+        as_capture: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_capture();
+            p_.raw()
+        },
+        is_capture: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_capture() },
+        as_group: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_group();
+            p_.raw()
+        },
+        is_group: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_group() },
+        as_lookaround: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_lookaround();
+            p_.raw()
+        },
+        is_lookaround: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_lookaround() },
+        as_back_reference: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_back_reference();
+            p_.raw()
+        },
+        is_back_reference: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_back_reference() },
+        as_empty: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_empty();
+            p_.raw()
+        },
+        is_empty: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_empty() },
+        as_text: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_text();
+            p_.raw()
+        },
+        is_text: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text() },
     },
 },));
 
@@ -692,23 +785,25 @@ pub static DISJUNCTION_VTABLE: rt::Const<(rt::VTable<DisjunctionVtable>,)> = rt:
 #[derive(Clone, Copy)]
 pub struct Alternative {
     pub base: Tree,
-    pub nodes: *mut ZoneList<*mut Tree>,
+    pub nodes: Ptr<ZoneList<Ptr<Tree>>>,
     pub min_match: i32,
     pub max_match: i32,
 }
 
+rt::derives!(Alternative, base: Tree);
+
 impl Alternative {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Tree::destroy(this as *mut Tree); }
+    pub unsafe fn destroy(&self) { Tree::destroy(self); }
 
     #[inline]
-    pub unsafe fn min_match(this: *mut Self) -> i32 { (*this).min_match }
+    pub unsafe fn min_match(&self) -> i32 { self.min_match }
 
     #[inline]
-    pub unsafe fn max_match(this: *mut Self) -> i32 { (*this).max_match }
+    pub unsafe fn max_match(&self) -> i32 { self.max_match }
 
     #[inline]
-    pub unsafe fn nodes(this: *const Self) -> *mut ZoneList<*mut Tree> { (*this).nodes }
+    pub unsafe fn nodes(&self) -> Ptr<ZoneList<Ptr<Tree>>> { self.nodes }
 }
 
 #[repr(C)]
@@ -759,48 +854,93 @@ pub static ALTERNATIVE_VTABLE: rt::Const<(rt::VTable<AlternativeVtable>,)> = rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AlternativeVtable {
-        destroy: Alternative::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Alternative::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<Alternative>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<Alternative>());
         },
-        accept: Alternative::accept,
-        to_node_impl: Alternative::to_node_impl,
-        is_text_element: |p0| unsafe { Tree::is_text_element(p0 as *mut Tree) },
-        is_certainly_anchored_at_start: Alternative::is_certainly_anchored_at_start,
-        is_certainly_anchored_at_end: Alternative::is_certainly_anchored_at_end,
-        min_match: Alternative::min_match,
-        max_match: Alternative::max_match,
-        capture_registers: Alternative::capture_registers,
-        append_to_text: |p0, p1, p2| unsafe { Tree::append_to_text(p0 as *mut Tree, p1, p2) },
-        as_disjunction: |p0| unsafe { Tree::as_disjunction(p0 as *mut Tree) },
-        is_disjunction: |p0| unsafe { Tree::is_disjunction(p0 as *mut Tree) },
-        as_alternative: Alternative::as_alternative,
-        is_alternative: Alternative::is_alternative,
-        as_assertion: |p0| unsafe { Tree::as_assertion(p0 as *mut Tree) },
-        is_assertion: |p0| unsafe { Tree::is_assertion(p0 as *mut Tree) },
-        as_class_ranges: |p0| unsafe { Tree::as_class_ranges(p0 as *mut Tree) },
-        is_class_ranges: |p0| unsafe { Tree::is_class_ranges(p0 as *mut Tree) },
-        as_class_set_operand: |p0| unsafe { Tree::as_class_set_operand(p0 as *mut Tree) },
-        is_class_set_operand: |p0| unsafe { Tree::is_class_set_operand(p0 as *mut Tree) },
-        as_class_set_expression: |p0| unsafe { Tree::as_class_set_expression(p0 as *mut Tree) },
-        is_class_set_expression: |p0| unsafe { Tree::is_class_set_expression(p0 as *mut Tree) },
-        as_atom: |p0| unsafe { Tree::as_atom(p0 as *mut Tree) },
-        is_atom: |p0| unsafe { Tree::is_atom(p0 as *mut Tree) },
-        as_quantifier: |p0| unsafe { Tree::as_quantifier(p0 as *mut Tree) },
-        is_quantifier: |p0| unsafe { Tree::is_quantifier(p0 as *mut Tree) },
-        as_capture: |p0| unsafe { Tree::as_capture(p0 as *mut Tree) },
-        is_capture: |p0| unsafe { Tree::is_capture(p0 as *mut Tree) },
-        as_group: |p0| unsafe { Tree::as_group(p0 as *mut Tree) },
-        is_group: |p0| unsafe { Tree::is_group(p0 as *mut Tree) },
-        as_lookaround: |p0| unsafe { Tree::as_lookaround(p0 as *mut Tree) },
-        is_lookaround: |p0| unsafe { Tree::is_lookaround(p0 as *mut Tree) },
-        as_back_reference: |p0| unsafe { Tree::as_back_reference(p0 as *mut Tree) },
-        is_back_reference: |p0| unsafe { Tree::is_back_reference(p0 as *mut Tree) },
-        as_empty: |p0| unsafe { Tree::as_empty(p0 as *mut Tree) },
-        is_empty: |p0| unsafe { Tree::is_empty(p0 as *mut Tree) },
-        as_text: |p0| unsafe { Tree::as_text(p0 as *mut Tree) },
-        is_text: |p0| unsafe { Tree::is_text(p0 as *mut Tree) },
+        accept: |p0, p1, p2| unsafe { (*p0).accept(Ptr::new(p1), Ptr::new(p2)).raw() },
+        to_node_impl: |p0, p1, p2| unsafe {
+            let p_ = (*p0).to_node_impl(Ptr::new(p1), Ptr::new(p2));
+            p_.raw()
+        },
+        is_text_element: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text_element() },
+        is_certainly_anchored_at_start: |p0, p1| unsafe { (*p0).is_certainly_anchored_at_start(p1) },
+        is_certainly_anchored_at_end: |p0, p1| unsafe { (*p0).is_certainly_anchored_at_end(p1) },
+        min_match: |p0| unsafe { (*p0).min_match() },
+        max_match: |p0| unsafe { (*p0).max_match() },
+        capture_registers: |p0, p1| unsafe { (*p0).capture_registers(Ptr::new(p1)) },
+        append_to_text: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Tree).append_to_text(Ptr::new(p1), Ptr::new(p2)) },
+        as_disjunction: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_disjunction();
+            p_.raw()
+        },
+        is_disjunction: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_disjunction() },
+        as_alternative: |p0| unsafe {
+            let p_ = (*p0).as_alternative();
+            p_.raw()
+        },
+        is_alternative: |p0| unsafe { (*p0).is_alternative() },
+        as_assertion: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_assertion();
+            p_.raw()
+        },
+        is_assertion: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_assertion() },
+        as_class_ranges: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_ranges();
+            p_.raw()
+        },
+        is_class_ranges: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_ranges() },
+        as_class_set_operand: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_operand();
+            p_.raw()
+        },
+        is_class_set_operand: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_operand() },
+        as_class_set_expression: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_expression();
+            p_.raw()
+        },
+        is_class_set_expression: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_expression() },
+        as_atom: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_atom();
+            p_.raw()
+        },
+        is_atom: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_atom() },
+        as_quantifier: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_quantifier();
+            p_.raw()
+        },
+        is_quantifier: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_quantifier() },
+        as_capture: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_capture();
+            p_.raw()
+        },
+        is_capture: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_capture() },
+        as_group: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_group();
+            p_.raw()
+        },
+        is_group: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_group() },
+        as_lookaround: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_lookaround();
+            p_.raw()
+        },
+        is_lookaround: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_lookaround() },
+        as_back_reference: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_back_reference();
+            p_.raw()
+        },
+        is_back_reference: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_back_reference() },
+        as_empty: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_empty();
+            p_.raw()
+        },
+        is_empty: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_empty() },
+        as_text: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_text();
+            p_.raw()
+        },
+        is_text: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text() },
     },
 },));
 
@@ -811,9 +951,11 @@ pub struct Assertion {
     pub assertion_type: AssertionType,
 }
 
+rt::derives!(Assertion, base: Tree);
+
 impl Assertion {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Tree::destroy(this as *mut Tree); }
+    pub unsafe fn destroy(&self) { Tree::destroy(self); }
 }
 
 #[repr(i32)]
@@ -836,18 +978,18 @@ impl Assertion {
     #[inline]
     pub unsafe fn new(type_: AssertionType) -> Self {
         let mut this = Self { base: Tree::new(), assertion_type: type_ };
-        this.base.vptr = rt::table!(ASSERTION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ASSERTION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn min_match(this: *mut Self) -> i32 { 0 }
+    pub unsafe fn min_match(&self) -> i32 { 0 }
 
     #[inline]
-    pub unsafe fn max_match(this: *mut Self) -> i32 { 0 }
+    pub unsafe fn max_match(&self) -> i32 { 0 }
 
     #[inline]
-    pub unsafe fn assertion_type(this: *const Self) -> AssertionType { (*this).assertion_type }
+    pub unsafe fn assertion_type(&self) -> AssertionType { self.assertion_type }
 }
 
 #[repr(C)]
@@ -898,81 +1040,124 @@ pub static ASSERTION_VTABLE: rt::Const<(rt::VTable<AssertionVtable>,)> = rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AssertionVtable {
-        destroy: Assertion::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Assertion::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<Assertion>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<Assertion>());
         },
-        accept: Assertion::accept,
-        to_node_impl: Assertion::to_node_impl,
-        is_text_element: |p0| unsafe { Tree::is_text_element(p0 as *mut Tree) },
-        is_certainly_anchored_at_start: Assertion::is_certainly_anchored_at_start,
-        is_certainly_anchored_at_end: Assertion::is_certainly_anchored_at_end,
-        min_match: Assertion::min_match,
-        max_match: Assertion::max_match,
-        capture_registers: |p0, p1| unsafe { Tree::capture_registers(p0 as *mut Tree, p1) },
-        append_to_text: |p0, p1, p2| unsafe { Tree::append_to_text(p0 as *mut Tree, p1, p2) },
-        as_disjunction: |p0| unsafe { Tree::as_disjunction(p0 as *mut Tree) },
-        is_disjunction: |p0| unsafe { Tree::is_disjunction(p0 as *mut Tree) },
-        as_alternative: |p0| unsafe { Tree::as_alternative(p0 as *mut Tree) },
-        is_alternative: |p0| unsafe { Tree::is_alternative(p0 as *mut Tree) },
-        as_assertion: Assertion::as_assertion,
-        is_assertion: Assertion::is_assertion,
-        as_class_ranges: |p0| unsafe { Tree::as_class_ranges(p0 as *mut Tree) },
-        is_class_ranges: |p0| unsafe { Tree::is_class_ranges(p0 as *mut Tree) },
-        as_class_set_operand: |p0| unsafe { Tree::as_class_set_operand(p0 as *mut Tree) },
-        is_class_set_operand: |p0| unsafe { Tree::is_class_set_operand(p0 as *mut Tree) },
-        as_class_set_expression: |p0| unsafe { Tree::as_class_set_expression(p0 as *mut Tree) },
-        is_class_set_expression: |p0| unsafe { Tree::is_class_set_expression(p0 as *mut Tree) },
-        as_atom: |p0| unsafe { Tree::as_atom(p0 as *mut Tree) },
-        is_atom: |p0| unsafe { Tree::is_atom(p0 as *mut Tree) },
-        as_quantifier: |p0| unsafe { Tree::as_quantifier(p0 as *mut Tree) },
-        is_quantifier: |p0| unsafe { Tree::is_quantifier(p0 as *mut Tree) },
-        as_capture: |p0| unsafe { Tree::as_capture(p0 as *mut Tree) },
-        is_capture: |p0| unsafe { Tree::is_capture(p0 as *mut Tree) },
-        as_group: |p0| unsafe { Tree::as_group(p0 as *mut Tree) },
-        is_group: |p0| unsafe { Tree::is_group(p0 as *mut Tree) },
-        as_lookaround: |p0| unsafe { Tree::as_lookaround(p0 as *mut Tree) },
-        is_lookaround: |p0| unsafe { Tree::is_lookaround(p0 as *mut Tree) },
-        as_back_reference: |p0| unsafe { Tree::as_back_reference(p0 as *mut Tree) },
-        is_back_reference: |p0| unsafe { Tree::is_back_reference(p0 as *mut Tree) },
-        as_empty: |p0| unsafe { Tree::as_empty(p0 as *mut Tree) },
-        is_empty: |p0| unsafe { Tree::is_empty(p0 as *mut Tree) },
-        as_text: |p0| unsafe { Tree::as_text(p0 as *mut Tree) },
-        is_text: |p0| unsafe { Tree::is_text(p0 as *mut Tree) },
+        accept: |p0, p1, p2| unsafe { (*p0).accept(Ptr::new(p1), Ptr::new(p2)).raw() },
+        to_node_impl: |p0, p1, p2| unsafe {
+            let p_ = (*p0).to_node_impl(Ptr::new(p1), Ptr::new(p2));
+            p_.raw()
+        },
+        is_text_element: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text_element() },
+        is_certainly_anchored_at_start: |p0, p1| unsafe { (*p0).is_certainly_anchored_at_start(p1) },
+        is_certainly_anchored_at_end: |p0, p1| unsafe { (*p0).is_certainly_anchored_at_end(p1) },
+        min_match: |p0| unsafe { (*p0).min_match() },
+        max_match: |p0| unsafe { (*p0).max_match() },
+        capture_registers: |p0, p1| unsafe { Ptr::new(p0 as *mut Tree).capture_registers(Ptr::new(p1)) },
+        append_to_text: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Tree).append_to_text(Ptr::new(p1), Ptr::new(p2)) },
+        as_disjunction: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_disjunction();
+            p_.raw()
+        },
+        is_disjunction: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_disjunction() },
+        as_alternative: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_alternative();
+            p_.raw()
+        },
+        is_alternative: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_alternative() },
+        as_assertion: |p0| unsafe {
+            let p_ = (*p0).as_assertion();
+            p_.raw()
+        },
+        is_assertion: |p0| unsafe { (*p0).is_assertion() },
+        as_class_ranges: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_ranges();
+            p_.raw()
+        },
+        is_class_ranges: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_ranges() },
+        as_class_set_operand: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_operand();
+            p_.raw()
+        },
+        is_class_set_operand: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_operand() },
+        as_class_set_expression: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_expression();
+            p_.raw()
+        },
+        is_class_set_expression: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_expression() },
+        as_atom: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_atom();
+            p_.raw()
+        },
+        is_atom: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_atom() },
+        as_quantifier: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_quantifier();
+            p_.raw()
+        },
+        is_quantifier: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_quantifier() },
+        as_capture: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_capture();
+            p_.raw()
+        },
+        is_capture: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_capture() },
+        as_group: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_group();
+            p_.raw()
+        },
+        is_group: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_group() },
+        as_lookaround: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_lookaround();
+            p_.raw()
+        },
+        is_lookaround: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_lookaround() },
+        as_back_reference: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_back_reference();
+            p_.raw()
+        },
+        is_back_reference: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_back_reference() },
+        as_empty: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_empty();
+            p_.raw()
+        },
+        is_empty: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_empty() },
+        as_text: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_text();
+            p_.raw()
+        },
+        is_text: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text() },
     },
 },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CharacterSet {
-    pub ranges: *mut ZoneList<CharacterRange>,
-    pub standard_set_type: optional<i8>,
+    pub ranges: Ptr<ZoneList<CharacterRange>>,
+    pub standard_set_type: optional_2<i8>,
 }
 
 impl CharacterSet {
     #[inline]
     pub unsafe fn new(standard_set_type: StandardCharacterSet) -> Self {
-        Self { ranges: ptr::null_mut(), standard_set_type: optional::from_value_ref(standard_set_type) }
+        Self { ranges: Ptr::null(), standard_set_type: optional_2::from_value_2(standard_set_type) }
     }
 
     #[inline]
-    pub unsafe fn from_character_range(ranges: *mut ZoneList<CharacterRange>) -> Self {
-        Self { ranges, standard_set_type: optional::<i8>::new_2() }
+    pub unsafe fn from_character_range(ranges: Ptr<ZoneList<CharacterRange>>) -> Self {
+        Self { ranges, standard_set_type: optional_2::new() }
     }
 
     #[inline]
-    pub unsafe fn standard_set_type(this: *const Self) -> StandardCharacterSet {
-        *optional::value(&raw const (*this).standard_set_type)
+    pub unsafe fn standard_set_type(&self) -> StandardCharacterSet { *self.standard_set_type.value() }
+
+    #[inline]
+    pub unsafe fn set_standard_set_type(&self, standard_set_type: StandardCharacterSet) {
+        self.m().standard_set_type = optional_2::from_value_2(standard_set_type);
     }
 
     #[inline]
-    pub unsafe fn set_standard_set_type(this: *mut Self, standard_set_type: StandardCharacterSet) {
-        (*this).standard_set_type = optional::from_value_ref(standard_set_type);
-    }
-
-    #[inline]
-    pub unsafe fn is_standard(self) -> bool { self.standard_set_type.base.base.base.base.base.has_value() }
+    pub unsafe fn is_standard(self) -> bool { self.standard_set_type.has_value() }
 }
 
 #[repr(C)]
@@ -983,9 +1168,11 @@ pub struct ClassRanges {
     pub class_ranges_flags: Flags<u32, u32, u32>,
 }
 
+rt::derives!(ClassRanges, base: Tree);
+
 impl ClassRanges {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Tree::destroy(this as *mut Tree); }
+    pub unsafe fn destroy(&self) { Tree::destroy(self); }
 }
 
 /// NEGATED: The character class is negated and should match everything but
@@ -1009,16 +1196,16 @@ impl ClassRanges {
             set: CharacterSet::new(standard_set_type),
             class_ranges_flags: Flags::<u32, u32, u32>::new(),
         };
-        this.base.vptr = rt::table!(CLASS_RANGES_VTABLE);
+        this.vptr = Ptr::new(rt::table!(CLASS_RANGES_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn is_text_element(this: *mut Self) -> bool { true }
+    pub unsafe fn is_text_element(&self) -> bool { true }
 
     #[inline]
-    pub unsafe fn min_match(this: *mut Self) -> i32 {
-        if Self::is_certainly_two_code_points(this) {
+    pub unsafe fn min_match(&self) -> i32 {
+        if self.is_certainly_two_code_points() {
             return 2;
         }
         1
@@ -1028,8 +1215,8 @@ impl ClassRanges {
     /// TODO(yangguo): we should split this class for usage in TextElement, and
     ///                make max_match() dependent on the character class content.
     #[inline]
-    pub unsafe fn max_match(this: *mut Self) -> i32 {
-        if Self::is_certainly_one_code_point(this) {
+    pub unsafe fn max_match(&self) -> i32 {
+        if self.is_certainly_one_code_point() {
             return 1;
         }
         2
@@ -1038,38 +1225,32 @@ impl ClassRanges {
     /// Returns a value representing the standard character set if is_standard()
     /// returns true.
     #[inline]
-    pub unsafe fn standard_type(this: *const Self) -> StandardCharacterSet {
-        CharacterSet::standard_set_type(&raw const (*this).set)
+    pub unsafe fn standard_type(&self) -> StandardCharacterSet { self.set.standard_set_type() }
+
+    #[inline]
+    pub unsafe fn ranges(&self, zone: Ptr<Zone>) -> Ptr<ZoneList<CharacterRange>> { self.set.ranges(zone) }
+
+    #[inline]
+    pub unsafe fn is_negated(&self) -> bool { bitand_4(self.class_ranges_flags, Self::NEGATED).to_mask_type() != 0 }
+
+    #[inline]
+    pub unsafe fn contains_split_surrogate(&self) -> bool {
+        bitand_4(self.class_ranges_flags, Self::CONTAINS_SPLIT_SURROGATE).to_mask_type() != 0
     }
 
     #[inline]
-    pub unsafe fn ranges(this: *mut Self, zone: *mut Zone) -> *mut ZoneList<CharacterRange> {
-        CharacterSet::ranges(&raw mut (*this).set, zone)
+    pub unsafe fn no_case_folding_needed(&self) -> bool {
+        bitand_4(self.class_ranges_flags, Self::NO_CASE_FOLDING_NEEDED).to_mask_type() != 0
     }
 
     #[inline]
-    pub unsafe fn is_negated(this: *const Self) -> bool {
-        bitand_4((*this).class_ranges_flags, Self::NEGATED).to_mask_type() != 0
+    pub unsafe fn is_certainly_one_code_point(&self) -> bool {
+        bitand_4(self.class_ranges_flags, Self::IS_CERTAINLY_ONE_CODE_POINT).to_mask_type() != 0
     }
 
     #[inline]
-    pub unsafe fn contains_split_surrogate(this: *const Self) -> bool {
-        bitand_4((*this).class_ranges_flags, Self::CONTAINS_SPLIT_SURROGATE).to_mask_type() != 0
-    }
-
-    #[inline]
-    pub unsafe fn no_case_folding_needed(this: *const Self) -> bool {
-        bitand_4((*this).class_ranges_flags, Self::NO_CASE_FOLDING_NEEDED).to_mask_type() != 0
-    }
-
-    #[inline]
-    pub unsafe fn is_certainly_one_code_point(this: *const Self) -> bool {
-        bitand_4((*this).class_ranges_flags, Self::IS_CERTAINLY_ONE_CODE_POINT).to_mask_type() != 0
-    }
-
-    #[inline]
-    pub unsafe fn is_certainly_two_code_points(this: *const Self) -> bool {
-        bitand_4((*this).class_ranges_flags, Self::IS_CERTAINLY_TWO_CODE_POINTS).to_mask_type() != 0
+    pub unsafe fn is_certainly_two_code_points(&self) -> bool {
+        bitand_4(self.class_ranges_flags, Self::IS_CERTAINLY_TWO_CODE_POINTS).to_mask_type() != 0
     }
 }
 
@@ -1121,48 +1302,95 @@ pub static CLASS_RANGES_VTABLE: rt::Const<(rt::VTable<ClassRangesVtable>,)> = rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ClassRangesVtable {
-        destroy: ClassRanges::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ClassRanges::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ClassRanges>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ClassRanges>());
         },
-        accept: ClassRanges::accept,
-        to_node_impl: ClassRanges::to_node_impl,
-        is_text_element: ClassRanges::is_text_element,
-        is_certainly_anchored_at_start: |p0, p1| unsafe { Tree::is_certainly_anchored_at_start(p0 as *mut Tree, p1) },
-        is_certainly_anchored_at_end: |p0, p1| unsafe { Tree::is_certainly_anchored_at_end(p0 as *mut Tree, p1) },
-        min_match: ClassRanges::min_match,
-        max_match: ClassRanges::max_match,
-        capture_registers: |p0, p1| unsafe { Tree::capture_registers(p0 as *mut Tree, p1) },
-        append_to_text: ClassRanges::append_to_text,
-        as_disjunction: |p0| unsafe { Tree::as_disjunction(p0 as *mut Tree) },
-        is_disjunction: |p0| unsafe { Tree::is_disjunction(p0 as *mut Tree) },
-        as_alternative: |p0| unsafe { Tree::as_alternative(p0 as *mut Tree) },
-        is_alternative: |p0| unsafe { Tree::is_alternative(p0 as *mut Tree) },
-        as_assertion: |p0| unsafe { Tree::as_assertion(p0 as *mut Tree) },
-        is_assertion: |p0| unsafe { Tree::is_assertion(p0 as *mut Tree) },
-        as_class_ranges: ClassRanges::as_class_ranges,
-        is_class_ranges: ClassRanges::is_class_ranges,
-        as_class_set_operand: |p0| unsafe { Tree::as_class_set_operand(p0 as *mut Tree) },
-        is_class_set_operand: |p0| unsafe { Tree::is_class_set_operand(p0 as *mut Tree) },
-        as_class_set_expression: |p0| unsafe { Tree::as_class_set_expression(p0 as *mut Tree) },
-        is_class_set_expression: |p0| unsafe { Tree::is_class_set_expression(p0 as *mut Tree) },
-        as_atom: |p0| unsafe { Tree::as_atom(p0 as *mut Tree) },
-        is_atom: |p0| unsafe { Tree::is_atom(p0 as *mut Tree) },
-        as_quantifier: |p0| unsafe { Tree::as_quantifier(p0 as *mut Tree) },
-        is_quantifier: |p0| unsafe { Tree::is_quantifier(p0 as *mut Tree) },
-        as_capture: |p0| unsafe { Tree::as_capture(p0 as *mut Tree) },
-        is_capture: |p0| unsafe { Tree::is_capture(p0 as *mut Tree) },
-        as_group: |p0| unsafe { Tree::as_group(p0 as *mut Tree) },
-        is_group: |p0| unsafe { Tree::is_group(p0 as *mut Tree) },
-        as_lookaround: |p0| unsafe { Tree::as_lookaround(p0 as *mut Tree) },
-        is_lookaround: |p0| unsafe { Tree::is_lookaround(p0 as *mut Tree) },
-        as_back_reference: |p0| unsafe { Tree::as_back_reference(p0 as *mut Tree) },
-        is_back_reference: |p0| unsafe { Tree::is_back_reference(p0 as *mut Tree) },
-        as_empty: |p0| unsafe { Tree::as_empty(p0 as *mut Tree) },
-        is_empty: |p0| unsafe { Tree::is_empty(p0 as *mut Tree) },
-        as_text: |p0| unsafe { Tree::as_text(p0 as *mut Tree) },
-        is_text: |p0| unsafe { Tree::is_text(p0 as *mut Tree) },
+        accept: |p0, p1, p2| unsafe { (*p0).accept(Ptr::new(p1), Ptr::new(p2)).raw() },
+        to_node_impl: |p0, p1, p2| unsafe {
+            let p_ = (*p0).to_node_impl(Ptr::new(p1), Ptr::new(p2));
+            p_.raw()
+        },
+        is_text_element: |p0| unsafe { (*p0).is_text_element() },
+        is_certainly_anchored_at_start: |p0, p1| unsafe {
+            Ptr::new(p0 as *mut Tree).is_certainly_anchored_at_start(p1)
+        },
+        is_certainly_anchored_at_end: |p0, p1| unsafe { Ptr::new(p0 as *mut Tree).is_certainly_anchored_at_end(p1) },
+        min_match: |p0| unsafe { (*p0).min_match() },
+        max_match: |p0| unsafe { (*p0).max_match() },
+        capture_registers: |p0, p1| unsafe { Ptr::new(p0 as *mut Tree).capture_registers(Ptr::new(p1)) },
+        append_to_text: |p0, p1, p2| unsafe { (*p0).append_to_text(Ptr::new(p1), Ptr::new(p2)) },
+        as_disjunction: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_disjunction();
+            p_.raw()
+        },
+        is_disjunction: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_disjunction() },
+        as_alternative: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_alternative();
+            p_.raw()
+        },
+        is_alternative: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_alternative() },
+        as_assertion: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_assertion();
+            p_.raw()
+        },
+        is_assertion: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_assertion() },
+        as_class_ranges: |p0| unsafe {
+            let p_ = (*p0).as_class_ranges();
+            p_.raw()
+        },
+        is_class_ranges: |p0| unsafe { (*p0).is_class_ranges() },
+        as_class_set_operand: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_operand();
+            p_.raw()
+        },
+        is_class_set_operand: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_operand() },
+        as_class_set_expression: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_expression();
+            p_.raw()
+        },
+        is_class_set_expression: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_expression() },
+        as_atom: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_atom();
+            p_.raw()
+        },
+        is_atom: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_atom() },
+        as_quantifier: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_quantifier();
+            p_.raw()
+        },
+        is_quantifier: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_quantifier() },
+        as_capture: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_capture();
+            p_.raw()
+        },
+        is_capture: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_capture() },
+        as_group: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_group();
+            p_.raw()
+        },
+        is_group: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_group() },
+        as_lookaround: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_lookaround();
+            p_.raw()
+        },
+        is_lookaround: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_lookaround() },
+        as_back_reference: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_back_reference();
+            p_.raw()
+        },
+        is_back_reference: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_back_reference() },
+        as_empty: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_empty();
+            p_.raw()
+        },
+        is_empty: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_empty() },
+        as_text: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_text();
+            p_.raw()
+        },
+        is_text: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text() },
     },
 },));
 
@@ -1174,7 +1402,7 @@ pub struct CharacterClassStringLess {
 
 impl CharacterClassStringLess {
     #[inline]
-    pub unsafe fn call(self, lhs: ConstVector<u32>, rhs: ConstVector<u32>) -> bool {
+    pub unsafe fn call(self, lhs: Vector<u32>, rhs: Vector<u32>) -> bool {
         // Longer strings first so we generate matches for the largest string
         // possible.
         if lhs.length() != rhs.length() {
@@ -1189,44 +1417,42 @@ impl CharacterClassStringLess {
     }
 }
 
-rt::forward!(CharacterClassStringLess as Call<ConstVector<u32>, ConstVector<u32>>: call(this: Self, lhs: ConstVector<u32>, rhs: ConstVector<u32>) -> bool = Self::call);
-
 /// TODO(pthier): If we are sure we don't want to use icu::UnicodeSets
 /// (performance evaluation pending), this class can be merged with ClassRanges.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassSetOperand {
     pub base: Tree,
-    pub ranges: *mut ZoneList<CharacterRange>,
-    pub strings: *mut CharacterClassStrings,
+    pub ranges: Ptr<ZoneList<CharacterRange>>,
+    pub strings: Ptr<CharacterClassStrings>,
     pub min_match: i32,
     pub max_match: i32,
 }
 
+rt::derives!(ClassSetOperand, base: Tree);
+
 impl ClassSetOperand {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Tree::destroy(this as *mut Tree); }
+    pub unsafe fn destroy(&self) { Tree::destroy(self); }
 
     #[inline]
-    pub unsafe fn is_text_element(this: *mut Self) -> bool { true }
+    pub unsafe fn is_text_element(&self) -> bool { true }
 
     #[inline]
-    pub unsafe fn min_match(this: *mut Self) -> i32 { (*this).min_match }
+    pub unsafe fn min_match(&self) -> i32 { self.min_match }
 
     #[inline]
-    pub unsafe fn max_match(this: *mut Self) -> i32 { (*this).max_match }
+    pub unsafe fn max_match(&self) -> i32 { self.max_match }
 
     #[inline]
-    pub unsafe fn has_strings(this: *const Self) -> bool {
-        !(*this).strings.is_null() && !MapTree::empty((*this).strings as *const MapTree)
-    }
+    pub unsafe fn has_strings(&self) -> bool { !self.strings.is_null() && !MapTree::empty(&*self.strings) }
 
     #[inline]
-    pub unsafe fn ranges(this: *mut Self) -> *mut ZoneList<CharacterRange> { (*this).ranges }
+    pub unsafe fn ranges(&self) -> Ptr<ZoneList<CharacterRange>> { self.ranges }
 
     #[inline]
     // DCHECK_NOT_NULL(strings);
-    pub unsafe fn strings(this: *mut Self) -> *mut CharacterClassStrings { (*this).strings }
+    pub unsafe fn strings(&self) -> Ptr<CharacterClassStrings> { self.strings }
 }
 
 #[repr(C)]
@@ -1277,48 +1503,95 @@ pub static CLASS_SET_OPERAND_VTABLE: rt::Const<(rt::VTable<ClassSetOperandVtable
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ClassSetOperandVtable {
-        destroy: ClassSetOperand::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ClassSetOperand::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ClassSetOperand>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ClassSetOperand>());
         },
-        accept: ClassSetOperand::accept,
-        to_node_impl: ClassSetOperand::to_node_impl,
-        is_text_element: ClassSetOperand::is_text_element,
-        is_certainly_anchored_at_start: |p0, p1| unsafe { Tree::is_certainly_anchored_at_start(p0 as *mut Tree, p1) },
-        is_certainly_anchored_at_end: |p0, p1| unsafe { Tree::is_certainly_anchored_at_end(p0 as *mut Tree, p1) },
-        min_match: ClassSetOperand::min_match,
-        max_match: ClassSetOperand::max_match,
-        capture_registers: |p0, p1| unsafe { Tree::capture_registers(p0 as *mut Tree, p1) },
-        append_to_text: |p0, p1, p2| unsafe { Tree::append_to_text(p0 as *mut Tree, p1, p2) },
-        as_disjunction: |p0| unsafe { Tree::as_disjunction(p0 as *mut Tree) },
-        is_disjunction: |p0| unsafe { Tree::is_disjunction(p0 as *mut Tree) },
-        as_alternative: |p0| unsafe { Tree::as_alternative(p0 as *mut Tree) },
-        is_alternative: |p0| unsafe { Tree::is_alternative(p0 as *mut Tree) },
-        as_assertion: |p0| unsafe { Tree::as_assertion(p0 as *mut Tree) },
-        is_assertion: |p0| unsafe { Tree::is_assertion(p0 as *mut Tree) },
-        as_class_ranges: |p0| unsafe { Tree::as_class_ranges(p0 as *mut Tree) },
-        is_class_ranges: |p0| unsafe { Tree::is_class_ranges(p0 as *mut Tree) },
-        as_class_set_operand: ClassSetOperand::as_class_set_operand,
-        is_class_set_operand: ClassSetOperand::is_class_set_operand,
-        as_class_set_expression: |p0| unsafe { Tree::as_class_set_expression(p0 as *mut Tree) },
-        is_class_set_expression: |p0| unsafe { Tree::is_class_set_expression(p0 as *mut Tree) },
-        as_atom: |p0| unsafe { Tree::as_atom(p0 as *mut Tree) },
-        is_atom: |p0| unsafe { Tree::is_atom(p0 as *mut Tree) },
-        as_quantifier: |p0| unsafe { Tree::as_quantifier(p0 as *mut Tree) },
-        is_quantifier: |p0| unsafe { Tree::is_quantifier(p0 as *mut Tree) },
-        as_capture: |p0| unsafe { Tree::as_capture(p0 as *mut Tree) },
-        is_capture: |p0| unsafe { Tree::is_capture(p0 as *mut Tree) },
-        as_group: |p0| unsafe { Tree::as_group(p0 as *mut Tree) },
-        is_group: |p0| unsafe { Tree::is_group(p0 as *mut Tree) },
-        as_lookaround: |p0| unsafe { Tree::as_lookaround(p0 as *mut Tree) },
-        is_lookaround: |p0| unsafe { Tree::is_lookaround(p0 as *mut Tree) },
-        as_back_reference: |p0| unsafe { Tree::as_back_reference(p0 as *mut Tree) },
-        is_back_reference: |p0| unsafe { Tree::is_back_reference(p0 as *mut Tree) },
-        as_empty: |p0| unsafe { Tree::as_empty(p0 as *mut Tree) },
-        is_empty: |p0| unsafe { Tree::is_empty(p0 as *mut Tree) },
-        as_text: |p0| unsafe { Tree::as_text(p0 as *mut Tree) },
-        is_text: |p0| unsafe { Tree::is_text(p0 as *mut Tree) },
+        accept: |p0, p1, p2| unsafe { (*p0).accept(Ptr::new(p1), Ptr::new(p2)).raw() },
+        to_node_impl: |p0, p1, p2| unsafe {
+            let p_ = (*p0).to_node_impl(Ptr::new(p1), Ptr::new(p2));
+            p_.raw()
+        },
+        is_text_element: |p0| unsafe { (*p0).is_text_element() },
+        is_certainly_anchored_at_start: |p0, p1| unsafe {
+            Ptr::new(p0 as *mut Tree).is_certainly_anchored_at_start(p1)
+        },
+        is_certainly_anchored_at_end: |p0, p1| unsafe { Ptr::new(p0 as *mut Tree).is_certainly_anchored_at_end(p1) },
+        min_match: |p0| unsafe { (*p0).min_match() },
+        max_match: |p0| unsafe { (*p0).max_match() },
+        capture_registers: |p0, p1| unsafe { Ptr::new(p0 as *mut Tree).capture_registers(Ptr::new(p1)) },
+        append_to_text: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Tree).append_to_text(Ptr::new(p1), Ptr::new(p2)) },
+        as_disjunction: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_disjunction();
+            p_.raw()
+        },
+        is_disjunction: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_disjunction() },
+        as_alternative: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_alternative();
+            p_.raw()
+        },
+        is_alternative: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_alternative() },
+        as_assertion: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_assertion();
+            p_.raw()
+        },
+        is_assertion: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_assertion() },
+        as_class_ranges: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_ranges();
+            p_.raw()
+        },
+        is_class_ranges: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_ranges() },
+        as_class_set_operand: |p0| unsafe {
+            let p_ = (*p0).as_class_set_operand();
+            p_.raw()
+        },
+        is_class_set_operand: |p0| unsafe { (*p0).is_class_set_operand() },
+        as_class_set_expression: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_expression();
+            p_.raw()
+        },
+        is_class_set_expression: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_expression() },
+        as_atom: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_atom();
+            p_.raw()
+        },
+        is_atom: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_atom() },
+        as_quantifier: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_quantifier();
+            p_.raw()
+        },
+        is_quantifier: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_quantifier() },
+        as_capture: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_capture();
+            p_.raw()
+        },
+        is_capture: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_capture() },
+        as_group: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_group();
+            p_.raw()
+        },
+        is_group: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_group() },
+        as_lookaround: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_lookaround();
+            p_.raw()
+        },
+        is_lookaround: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_lookaround() },
+        as_back_reference: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_back_reference();
+            p_.raw()
+        },
+        is_back_reference: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_back_reference() },
+        as_empty: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_empty();
+            p_.raw()
+        },
+        is_empty: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_empty() },
+        as_text: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_text();
+            p_.raw()
+        },
+        is_text: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text() },
     },
 },));
 
@@ -1329,13 +1602,15 @@ pub struct ClassSetExpression {
     pub operation: OperationType,
     pub is_negated: bool,
     pub may_contain_strings: bool,
-    pub operands: *mut ZoneList<*mut Tree>,
+    pub operands: Ptr<ZoneList<Ptr<Tree>>>,
     pub max_match: i32,
 }
 
+rt::derives!(ClassSetExpression, base: Tree);
+
 impl ClassSetExpression {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Tree::destroy(this as *mut Tree); }
+    pub unsafe fn destroy(&self) { Tree::destroy(self); }
 }
 
 #[repr(i32)]
@@ -1348,22 +1623,22 @@ pub enum OperationType {
 
 impl ClassSetExpression {
     #[inline]
-    pub unsafe fn is_text_element(this: *mut Self) -> bool { true }
+    pub unsafe fn is_text_element(&self) -> bool { true }
 
     #[inline]
-    pub unsafe fn min_match(this: *mut Self) -> i32 { 0 }
+    pub unsafe fn min_match(&self) -> i32 { 0 }
 
     #[inline]
-    pub unsafe fn max_match(this: *mut Self) -> i32 { (*this).max_match }
+    pub unsafe fn max_match(&self) -> i32 { self.max_match }
 
     #[inline]
-    pub unsafe fn operation(this: *const Self) -> OperationType { (*this).operation }
+    pub unsafe fn operation(&self) -> OperationType { self.operation }
 
     #[inline]
-    pub unsafe fn is_negated(this: *const Self) -> bool { (*this).is_negated }
+    pub unsafe fn is_negated(&self) -> bool { self.is_negated }
 
     #[inline]
-    pub unsafe fn operands(this: *mut Self) -> *mut ZoneList<*mut Tree> { (*this).operands }
+    pub unsafe fn operands(&self) -> Ptr<ZoneList<Ptr<Tree>>> { self.operands }
 }
 
 #[repr(C)]
@@ -1415,50 +1690,99 @@ pub static CLASS_SET_EXPRESSION_VTABLE: rt::Const<(rt::VTable<ClassSetExpression
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ClassSetExpressionVtable {
-            destroy: ClassSetExpression::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ClassSetExpression::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ClassSetExpression>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ClassSetExpression>());
             },
-            accept: ClassSetExpression::accept,
-            to_node_impl: ClassSetExpression::to_node_impl,
-            is_text_element: ClassSetExpression::is_text_element,
+            accept: |p0, p1, p2| unsafe { (*p0).accept(Ptr::new(p1), Ptr::new(p2)).raw() },
+            to_node_impl: |p0, p1, p2| unsafe {
+                let p_ = (*p0).to_node_impl(Ptr::new(p1), Ptr::new(p2));
+                p_.raw()
+            },
+            is_text_element: |p0| unsafe { (*p0).is_text_element() },
             is_certainly_anchored_at_start: |p0, p1| unsafe {
-                Tree::is_certainly_anchored_at_start(p0 as *mut Tree, p1)
+                Ptr::new(p0 as *mut Tree).is_certainly_anchored_at_start(p1)
             },
-            is_certainly_anchored_at_end: |p0, p1| unsafe { Tree::is_certainly_anchored_at_end(p0 as *mut Tree, p1) },
-            min_match: ClassSetExpression::min_match,
-            max_match: ClassSetExpression::max_match,
-            capture_registers: |p0, p1| unsafe { Tree::capture_registers(p0 as *mut Tree, p1) },
-            append_to_text: |p0, p1, p2| unsafe { Tree::append_to_text(p0 as *mut Tree, p1, p2) },
-            as_disjunction: |p0| unsafe { Tree::as_disjunction(p0 as *mut Tree) },
-            is_disjunction: |p0| unsafe { Tree::is_disjunction(p0 as *mut Tree) },
-            as_alternative: |p0| unsafe { Tree::as_alternative(p0 as *mut Tree) },
-            is_alternative: |p0| unsafe { Tree::is_alternative(p0 as *mut Tree) },
-            as_assertion: |p0| unsafe { Tree::as_assertion(p0 as *mut Tree) },
-            is_assertion: |p0| unsafe { Tree::is_assertion(p0 as *mut Tree) },
-            as_class_ranges: |p0| unsafe { Tree::as_class_ranges(p0 as *mut Tree) },
-            is_class_ranges: |p0| unsafe { Tree::is_class_ranges(p0 as *mut Tree) },
-            as_class_set_operand: |p0| unsafe { Tree::as_class_set_operand(p0 as *mut Tree) },
-            is_class_set_operand: |p0| unsafe { Tree::is_class_set_operand(p0 as *mut Tree) },
-            as_class_set_expression: ClassSetExpression::as_class_set_expression,
-            is_class_set_expression: ClassSetExpression::is_class_set_expression,
-            as_atom: |p0| unsafe { Tree::as_atom(p0 as *mut Tree) },
-            is_atom: |p0| unsafe { Tree::is_atom(p0 as *mut Tree) },
-            as_quantifier: |p0| unsafe { Tree::as_quantifier(p0 as *mut Tree) },
-            is_quantifier: |p0| unsafe { Tree::is_quantifier(p0 as *mut Tree) },
-            as_capture: |p0| unsafe { Tree::as_capture(p0 as *mut Tree) },
-            is_capture: |p0| unsafe { Tree::is_capture(p0 as *mut Tree) },
-            as_group: |p0| unsafe { Tree::as_group(p0 as *mut Tree) },
-            is_group: |p0| unsafe { Tree::is_group(p0 as *mut Tree) },
-            as_lookaround: |p0| unsafe { Tree::as_lookaround(p0 as *mut Tree) },
-            is_lookaround: |p0| unsafe { Tree::is_lookaround(p0 as *mut Tree) },
-            as_back_reference: |p0| unsafe { Tree::as_back_reference(p0 as *mut Tree) },
-            is_back_reference: |p0| unsafe { Tree::is_back_reference(p0 as *mut Tree) },
-            as_empty: |p0| unsafe { Tree::as_empty(p0 as *mut Tree) },
-            is_empty: |p0| unsafe { Tree::is_empty(p0 as *mut Tree) },
-            as_text: |p0| unsafe { Tree::as_text(p0 as *mut Tree) },
-            is_text: |p0| unsafe { Tree::is_text(p0 as *mut Tree) },
+            is_certainly_anchored_at_end: |p0, p1| unsafe {
+                Ptr::new(p0 as *mut Tree).is_certainly_anchored_at_end(p1)
+            },
+            min_match: |p0| unsafe { (*p0).min_match() },
+            max_match: |p0| unsafe { (*p0).max_match() },
+            capture_registers: |p0, p1| unsafe { Ptr::new(p0 as *mut Tree).capture_registers(Ptr::new(p1)) },
+            append_to_text: |p0, p1, p2| unsafe {
+                Ptr::new(p0 as *mut Tree).append_to_text(Ptr::new(p1), Ptr::new(p2))
+            },
+            as_disjunction: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Tree).as_disjunction();
+                p_.raw()
+            },
+            is_disjunction: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_disjunction() },
+            as_alternative: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Tree).as_alternative();
+                p_.raw()
+            },
+            is_alternative: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_alternative() },
+            as_assertion: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Tree).as_assertion();
+                p_.raw()
+            },
+            is_assertion: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_assertion() },
+            as_class_ranges: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Tree).as_class_ranges();
+                p_.raw()
+            },
+            is_class_ranges: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_ranges() },
+            as_class_set_operand: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Tree).as_class_set_operand();
+                p_.raw()
+            },
+            is_class_set_operand: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_operand() },
+            as_class_set_expression: |p0| unsafe {
+                let p_ = (*p0).as_class_set_expression();
+                p_.raw()
+            },
+            is_class_set_expression: |p0| unsafe { (*p0).is_class_set_expression() },
+            as_atom: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Tree).as_atom();
+                p_.raw()
+            },
+            is_atom: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_atom() },
+            as_quantifier: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Tree).as_quantifier();
+                p_.raw()
+            },
+            is_quantifier: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_quantifier() },
+            as_capture: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Tree).as_capture();
+                p_.raw()
+            },
+            is_capture: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_capture() },
+            as_group: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Tree).as_group();
+                p_.raw()
+            },
+            is_group: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_group() },
+            as_lookaround: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Tree).as_lookaround();
+                p_.raw()
+            },
+            is_lookaround: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_lookaround() },
+            as_back_reference: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Tree).as_back_reference();
+                p_.raw()
+            },
+            is_back_reference: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_back_reference() },
+            as_empty: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Tree).as_empty();
+                p_.raw()
+            },
+            is_empty: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_empty() },
+            as_text: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Tree).as_text();
+                p_.raw()
+            },
+            is_text: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text() },
         },
     },));
 
@@ -1466,34 +1790,36 @@ pub static CLASS_SET_EXPRESSION_VTABLE: rt::Const<(rt::VTable<ClassSetExpression
 #[derive(Clone, Copy)]
 pub struct Atom {
     pub base: Tree,
-    pub data: ConstVector<u16>,
+    pub data: Vector<u16>,
 }
+
+rt::derives!(Atom, base: Tree);
 
 impl Atom {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Tree::destroy(this as *mut Tree); }
+    pub unsafe fn destroy(&self) { Tree::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(data: ConstVector<u16>) -> Self {
+    pub unsafe fn new(data: Vector<u16>) -> Self {
         let mut this = Self { base: Tree::new(), data };
-        this.base.vptr = rt::table!(ATOM_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ATOM_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn is_text_element(this: *mut Self) -> bool { true }
+    pub unsafe fn is_text_element(&self) -> bool { true }
 
     #[inline]
-    pub unsafe fn min_match(this: *mut Self) -> i32 { (*this).data.length() }
+    pub unsafe fn min_match(&self) -> i32 { self.data.length() }
 
     #[inline]
-    pub unsafe fn max_match(this: *mut Self) -> i32 { (*this).data.length() }
+    pub unsafe fn max_match(&self) -> i32 { self.data.length() }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> ConstVector<u16> { (*this).data }
+    pub unsafe fn data(&self) -> Vector<u16> { self.data }
 
     #[inline]
-    pub unsafe fn length(this: *const Self) -> i32 { (*this).data.length() }
+    pub unsafe fn length(&self) -> i32 { self.data.length() }
 }
 
 #[repr(C)]
@@ -1544,48 +1870,95 @@ pub static ATOM_VTABLE: rt::Const<(rt::VTable<AtomVtable>,)> = rt::Const::new((r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AtomVtable {
-        destroy: Atom::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Atom::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<Atom>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<Atom>());
         },
-        accept: Atom::accept,
-        to_node_impl: Atom::to_node_impl,
-        is_text_element: Atom::is_text_element,
-        is_certainly_anchored_at_start: |p0, p1| unsafe { Tree::is_certainly_anchored_at_start(p0 as *mut Tree, p1) },
-        is_certainly_anchored_at_end: |p0, p1| unsafe { Tree::is_certainly_anchored_at_end(p0 as *mut Tree, p1) },
-        min_match: Atom::min_match,
-        max_match: Atom::max_match,
-        capture_registers: |p0, p1| unsafe { Tree::capture_registers(p0 as *mut Tree, p1) },
-        append_to_text: Atom::append_to_text,
-        as_disjunction: |p0| unsafe { Tree::as_disjunction(p0 as *mut Tree) },
-        is_disjunction: |p0| unsafe { Tree::is_disjunction(p0 as *mut Tree) },
-        as_alternative: |p0| unsafe { Tree::as_alternative(p0 as *mut Tree) },
-        is_alternative: |p0| unsafe { Tree::is_alternative(p0 as *mut Tree) },
-        as_assertion: |p0| unsafe { Tree::as_assertion(p0 as *mut Tree) },
-        is_assertion: |p0| unsafe { Tree::is_assertion(p0 as *mut Tree) },
-        as_class_ranges: |p0| unsafe { Tree::as_class_ranges(p0 as *mut Tree) },
-        is_class_ranges: |p0| unsafe { Tree::is_class_ranges(p0 as *mut Tree) },
-        as_class_set_operand: |p0| unsafe { Tree::as_class_set_operand(p0 as *mut Tree) },
-        is_class_set_operand: |p0| unsafe { Tree::is_class_set_operand(p0 as *mut Tree) },
-        as_class_set_expression: |p0| unsafe { Tree::as_class_set_expression(p0 as *mut Tree) },
-        is_class_set_expression: |p0| unsafe { Tree::is_class_set_expression(p0 as *mut Tree) },
-        as_atom: Atom::as_atom,
-        is_atom: Atom::is_atom,
-        as_quantifier: |p0| unsafe { Tree::as_quantifier(p0 as *mut Tree) },
-        is_quantifier: |p0| unsafe { Tree::is_quantifier(p0 as *mut Tree) },
-        as_capture: |p0| unsafe { Tree::as_capture(p0 as *mut Tree) },
-        is_capture: |p0| unsafe { Tree::is_capture(p0 as *mut Tree) },
-        as_group: |p0| unsafe { Tree::as_group(p0 as *mut Tree) },
-        is_group: |p0| unsafe { Tree::is_group(p0 as *mut Tree) },
-        as_lookaround: |p0| unsafe { Tree::as_lookaround(p0 as *mut Tree) },
-        is_lookaround: |p0| unsafe { Tree::is_lookaround(p0 as *mut Tree) },
-        as_back_reference: |p0| unsafe { Tree::as_back_reference(p0 as *mut Tree) },
-        is_back_reference: |p0| unsafe { Tree::is_back_reference(p0 as *mut Tree) },
-        as_empty: |p0| unsafe { Tree::as_empty(p0 as *mut Tree) },
-        is_empty: |p0| unsafe { Tree::is_empty(p0 as *mut Tree) },
-        as_text: |p0| unsafe { Tree::as_text(p0 as *mut Tree) },
-        is_text: |p0| unsafe { Tree::is_text(p0 as *mut Tree) },
+        accept: |p0, p1, p2| unsafe { (*p0).accept(Ptr::new(p1), Ptr::new(p2)).raw() },
+        to_node_impl: |p0, p1, p2| unsafe {
+            let p_ = (*p0).to_node_impl(Ptr::new(p1), Ptr::new(p2));
+            p_.raw()
+        },
+        is_text_element: |p0| unsafe { (*p0).is_text_element() },
+        is_certainly_anchored_at_start: |p0, p1| unsafe {
+            Ptr::new(p0 as *mut Tree).is_certainly_anchored_at_start(p1)
+        },
+        is_certainly_anchored_at_end: |p0, p1| unsafe { Ptr::new(p0 as *mut Tree).is_certainly_anchored_at_end(p1) },
+        min_match: |p0| unsafe { (*p0).min_match() },
+        max_match: |p0| unsafe { (*p0).max_match() },
+        capture_registers: |p0, p1| unsafe { Ptr::new(p0 as *mut Tree).capture_registers(Ptr::new(p1)) },
+        append_to_text: |p0, p1, p2| unsafe { (*p0).append_to_text(Ptr::new(p1), Ptr::new(p2)) },
+        as_disjunction: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_disjunction();
+            p_.raw()
+        },
+        is_disjunction: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_disjunction() },
+        as_alternative: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_alternative();
+            p_.raw()
+        },
+        is_alternative: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_alternative() },
+        as_assertion: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_assertion();
+            p_.raw()
+        },
+        is_assertion: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_assertion() },
+        as_class_ranges: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_ranges();
+            p_.raw()
+        },
+        is_class_ranges: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_ranges() },
+        as_class_set_operand: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_operand();
+            p_.raw()
+        },
+        is_class_set_operand: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_operand() },
+        as_class_set_expression: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_expression();
+            p_.raw()
+        },
+        is_class_set_expression: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_expression() },
+        as_atom: |p0| unsafe {
+            let p_ = (*p0).as_atom();
+            p_.raw()
+        },
+        is_atom: |p0| unsafe { (*p0).is_atom() },
+        as_quantifier: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_quantifier();
+            p_.raw()
+        },
+        is_quantifier: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_quantifier() },
+        as_capture: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_capture();
+            p_.raw()
+        },
+        is_capture: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_capture() },
+        as_group: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_group();
+            p_.raw()
+        },
+        is_group: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_group() },
+        as_lookaround: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_lookaround();
+            p_.raw()
+        },
+        is_lookaround: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_lookaround() },
+        as_back_reference: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_back_reference();
+            p_.raw()
+        },
+        is_back_reference: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_back_reference() },
+        as_empty: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_empty();
+            p_.raw()
+        },
+        is_empty: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_empty() },
+        as_text: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_text();
+            p_.raw()
+        },
+        is_text: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text() },
     },
 },));
 
@@ -1594,7 +1967,7 @@ pub static ATOM_VTABLE: rt::Const<(rt::VTable<AtomVtable>,)> = rt::Const::new((r
 pub struct TextElement {
     pub cp_offset: i32,
     pub text_type: TextType,
-    pub tree: *mut Tree,
+    pub tree: Ptr<Tree>,
 }
 
 #[repr(u32)]
@@ -1609,24 +1982,24 @@ impl TextElement {
     pub unsafe fn cp_offset(self) -> i32 { self.cp_offset }
 
     #[inline]
-    pub unsafe fn set_cp_offset(this: *mut Self, cp_offset: i32) { (*this).cp_offset = cp_offset; }
+    pub unsafe fn set_cp_offset(&self, cp_offset: i32) { self.m().cp_offset = cp_offset; }
 
     #[inline]
     pub unsafe fn text_type(self) -> TextType { self.text_type }
 
     #[inline]
-    pub unsafe fn tree(self) -> *mut Tree { self.tree }
+    pub unsafe fn tree(self) -> Ptr<Tree> { self.tree }
 
     #[inline]
     // DCHECK(text_type() == ATOM);
-    pub unsafe fn atom(self) -> *mut Atom { self.tree() as *mut Atom }
+    pub unsafe fn atom(self) -> Ptr<Atom> { self.tree().cast() }
 
     #[inline]
     // DCHECK(text_type() == CLASS_RANGES);
-    pub unsafe fn class_ranges(self) -> *mut ClassRanges { self.tree() as *mut ClassRanges }
+    pub unsafe fn class_ranges(self) -> Ptr<ClassRanges> { self.tree().cast() }
 
     #[inline]
-    pub unsafe fn new(text_type: TextType, tree: *mut Tree) -> Self { Self { cp_offset: -1, text_type, tree } }
+    pub unsafe fn new(text_type: TextType, tree: Ptr<Tree>) -> Self { Self { cp_offset: -1, text_type, tree } }
 }
 
 #[repr(C)]
@@ -1637,35 +2010,37 @@ pub struct Text {
     pub length: i32,
 }
 
+rt::derives!(Text, base: Tree);
+
 impl Text {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Tree::destroy(this as *mut Tree); }
+    pub unsafe fn destroy(&self) { Tree::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self {
+    pub unsafe fn new(zone: Ptr<Zone>) -> Self {
         let mut this = Self { base: Tree::new(), elements: ZoneList::new(2, zone), length: 0 };
-        this.base.vptr = rt::table!(TEXT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(TEXT_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn is_text_element(this: *mut Self) -> bool { true }
+    pub unsafe fn is_text_element(&self) -> bool { true }
 
     #[inline]
-    pub unsafe fn min_match(this: *mut Self) -> i32 { (*this).length }
+    pub unsafe fn min_match(&self) -> i32 { self.length }
 
     #[inline]
-    pub unsafe fn max_match(this: *mut Self) -> i32 { (*this).length }
+    pub unsafe fn max_match(&self) -> i32 { self.length }
 
     #[inline]
-    pub unsafe fn add_element(this: *mut Self, elm: TextElement, zone: *mut Zone) {
-        ZoneList::add(&raw mut (*this).elements, &raw const elm, zone);
-        let v = TextElement::length(&raw const elm);
-        (*this).length = (*this).length.wrapping_add(v);
+    pub unsafe fn add_element(&self, elm: TextElement, zone: Ptr<Zone>) {
+        self.elements.add(elm.p(), zone);
+        let v = elm.length();
+        self.m().length = self.length.wrapping_add(v);
     }
 
     #[inline]
-    pub unsafe fn elements(this: *mut Self) -> *mut ZoneList<TextElement> { &raw mut (*this).elements }
+    pub unsafe fn elements(&self) -> Ptr<ZoneList<TextElement>> { self.elements.p() }
 }
 
 #[repr(C)]
@@ -1716,48 +2091,95 @@ pub static TEXT_VTABLE: rt::Const<(rt::VTable<TextVtable>,)> = rt::Const::new((r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TextVtable {
-        destroy: Text::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Text::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<Text>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<Text>());
         },
-        accept: Text::accept,
-        to_node_impl: Text::to_node_impl,
-        is_text_element: Text::is_text_element,
-        is_certainly_anchored_at_start: |p0, p1| unsafe { Tree::is_certainly_anchored_at_start(p0 as *mut Tree, p1) },
-        is_certainly_anchored_at_end: |p0, p1| unsafe { Tree::is_certainly_anchored_at_end(p0 as *mut Tree, p1) },
-        min_match: Text::min_match,
-        max_match: Text::max_match,
-        capture_registers: |p0, p1| unsafe { Tree::capture_registers(p0 as *mut Tree, p1) },
-        append_to_text: Text::append_to_text,
-        as_disjunction: |p0| unsafe { Tree::as_disjunction(p0 as *mut Tree) },
-        is_disjunction: |p0| unsafe { Tree::is_disjunction(p0 as *mut Tree) },
-        as_alternative: |p0| unsafe { Tree::as_alternative(p0 as *mut Tree) },
-        is_alternative: |p0| unsafe { Tree::is_alternative(p0 as *mut Tree) },
-        as_assertion: |p0| unsafe { Tree::as_assertion(p0 as *mut Tree) },
-        is_assertion: |p0| unsafe { Tree::is_assertion(p0 as *mut Tree) },
-        as_class_ranges: |p0| unsafe { Tree::as_class_ranges(p0 as *mut Tree) },
-        is_class_ranges: |p0| unsafe { Tree::is_class_ranges(p0 as *mut Tree) },
-        as_class_set_operand: |p0| unsafe { Tree::as_class_set_operand(p0 as *mut Tree) },
-        is_class_set_operand: |p0| unsafe { Tree::is_class_set_operand(p0 as *mut Tree) },
-        as_class_set_expression: |p0| unsafe { Tree::as_class_set_expression(p0 as *mut Tree) },
-        is_class_set_expression: |p0| unsafe { Tree::is_class_set_expression(p0 as *mut Tree) },
-        as_atom: |p0| unsafe { Tree::as_atom(p0 as *mut Tree) },
-        is_atom: |p0| unsafe { Tree::is_atom(p0 as *mut Tree) },
-        as_quantifier: |p0| unsafe { Tree::as_quantifier(p0 as *mut Tree) },
-        is_quantifier: |p0| unsafe { Tree::is_quantifier(p0 as *mut Tree) },
-        as_capture: |p0| unsafe { Tree::as_capture(p0 as *mut Tree) },
-        is_capture: |p0| unsafe { Tree::is_capture(p0 as *mut Tree) },
-        as_group: |p0| unsafe { Tree::as_group(p0 as *mut Tree) },
-        is_group: |p0| unsafe { Tree::is_group(p0 as *mut Tree) },
-        as_lookaround: |p0| unsafe { Tree::as_lookaround(p0 as *mut Tree) },
-        is_lookaround: |p0| unsafe { Tree::is_lookaround(p0 as *mut Tree) },
-        as_back_reference: |p0| unsafe { Tree::as_back_reference(p0 as *mut Tree) },
-        is_back_reference: |p0| unsafe { Tree::is_back_reference(p0 as *mut Tree) },
-        as_empty: |p0| unsafe { Tree::as_empty(p0 as *mut Tree) },
-        is_empty: |p0| unsafe { Tree::is_empty(p0 as *mut Tree) },
-        as_text: Text::as_text,
-        is_text: Text::is_text,
+        accept: |p0, p1, p2| unsafe { (*p0).accept(Ptr::new(p1), Ptr::new(p2)).raw() },
+        to_node_impl: |p0, p1, p2| unsafe {
+            let p_ = (*p0).to_node_impl(Ptr::new(p1), Ptr::new(p2));
+            p_.raw()
+        },
+        is_text_element: |p0| unsafe { (*p0).is_text_element() },
+        is_certainly_anchored_at_start: |p0, p1| unsafe {
+            Ptr::new(p0 as *mut Tree).is_certainly_anchored_at_start(p1)
+        },
+        is_certainly_anchored_at_end: |p0, p1| unsafe { Ptr::new(p0 as *mut Tree).is_certainly_anchored_at_end(p1) },
+        min_match: |p0| unsafe { (*p0).min_match() },
+        max_match: |p0| unsafe { (*p0).max_match() },
+        capture_registers: |p0, p1| unsafe { Ptr::new(p0 as *mut Tree).capture_registers(Ptr::new(p1)) },
+        append_to_text: |p0, p1, p2| unsafe { (*p0).append_to_text(Ptr::new(p1), Ptr::new(p2)) },
+        as_disjunction: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_disjunction();
+            p_.raw()
+        },
+        is_disjunction: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_disjunction() },
+        as_alternative: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_alternative();
+            p_.raw()
+        },
+        is_alternative: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_alternative() },
+        as_assertion: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_assertion();
+            p_.raw()
+        },
+        is_assertion: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_assertion() },
+        as_class_ranges: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_ranges();
+            p_.raw()
+        },
+        is_class_ranges: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_ranges() },
+        as_class_set_operand: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_operand();
+            p_.raw()
+        },
+        is_class_set_operand: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_operand() },
+        as_class_set_expression: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_expression();
+            p_.raw()
+        },
+        is_class_set_expression: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_expression() },
+        as_atom: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_atom();
+            p_.raw()
+        },
+        is_atom: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_atom() },
+        as_quantifier: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_quantifier();
+            p_.raw()
+        },
+        is_quantifier: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_quantifier() },
+        as_capture: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_capture();
+            p_.raw()
+        },
+        is_capture: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_capture() },
+        as_group: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_group();
+            p_.raw()
+        },
+        is_group: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_group() },
+        as_lookaround: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_lookaround();
+            p_.raw()
+        },
+        is_lookaround: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_lookaround() },
+        as_back_reference: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_back_reference();
+            p_.raw()
+        },
+        is_back_reference: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_back_reference() },
+        as_empty: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_empty();
+            p_.raw()
+        },
+        is_empty: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_empty() },
+        as_text: |p0| unsafe {
+            let p_ = (*p0).as_text();
+            p_.raw()
+        },
+        is_text: |p0| unsafe { (*p0).is_text() },
     },
 },));
 
@@ -1765,7 +2187,7 @@ pub static TEXT_VTABLE: rt::Const<(rt::VTable<TextVtable>,)> = rt::Const::new((r
 #[derive(Clone, Copy)]
 pub struct Quantifier {
     pub base: Tree,
-    pub body: *mut Tree,
+    pub body: Ptr<Tree>,
     pub min: i32,
     pub max: i32,
     pub min_match: i32,
@@ -1774,9 +2196,11 @@ pub struct Quantifier {
     pub index: i32,
 }
 
+rt::derives!(Quantifier, base: Tree);
+
 impl Quantifier {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Tree::destroy(this as *mut Tree); }
+    pub unsafe fn destroy(&self) { Tree::destroy(self); }
 }
 
 #[repr(u32)]
@@ -1789,46 +2213,46 @@ pub enum QuantifierType {
 
 impl Quantifier {
     #[inline]
-    pub unsafe fn new(min: i32, max: i32, type_: QuantifierType, index: i32, body: *mut Tree) -> Self {
+    pub unsafe fn new(min: i32, max: i32, type_: QuantifierType, index: i32, body: Ptr<Tree>) -> Self {
         let mut this =
             Self { base: Tree::new(), body, min, max, min_match: 0, max_match: 0, quantifier_type: type_, index };
-        this.base.vptr = rt::table!(QUANTIFIER_VTABLE);
-        if min > 0 && Tree::min_match(body) > Tree::INFINITY / min {
+        this.vptr = Ptr::new(rt::table!(QUANTIFIER_VTABLE));
+        if min > 0 && body.min_match() > Tree::INFINITY / min {
             this.min_match = Tree::INFINITY;
         } else {
-            this.min_match = min.wrapping_mul(Tree::min_match(body));
+            this.min_match = min.wrapping_mul(body.min_match());
         }
-        if max > 0 && Tree::max_match(body) > Tree::INFINITY / max {
+        if max > 0 && body.max_match() > Tree::INFINITY / max {
             this.max_match = Tree::INFINITY;
         } else {
-            this.max_match = max.wrapping_mul(Tree::max_match(body));
+            this.max_match = max.wrapping_mul(body.max_match());
         }
         this
     }
 
     #[inline]
-    pub unsafe fn min_match(this: *mut Self) -> i32 { (*this).min_match }
+    pub unsafe fn min_match(&self) -> i32 { self.min_match }
 
     #[inline]
-    pub unsafe fn max_match(this: *mut Self) -> i32 { (*this).max_match }
+    pub unsafe fn max_match(&self) -> i32 { self.max_match }
 
     #[inline]
-    pub unsafe fn min(this: *const Self) -> i32 { (*this).min }
+    pub unsafe fn min(&self) -> i32 { self.min }
 
     #[inline]
-    pub unsafe fn max(this: *const Self) -> i32 { (*this).max }
+    pub unsafe fn max(&self) -> i32 { self.max }
 
     #[inline]
-    pub unsafe fn quantifier_type(this: *const Self) -> QuantifierType { (*this).quantifier_type }
+    pub unsafe fn quantifier_type(&self) -> QuantifierType { self.quantifier_type }
 
     #[inline]
-    pub unsafe fn index(this: *const Self) -> i32 { (*this).index }
+    pub unsafe fn index(&self) -> i32 { self.index }
 
     #[inline]
-    pub unsafe fn is_greedy(this: *const Self) -> bool { matches!((*this).quantifier_type, QuantifierType::GREEDY) }
+    pub unsafe fn is_greedy(&self) -> bool { matches!(self.quantifier_type, QuantifierType::GREEDY) }
 
     #[inline]
-    pub unsafe fn body(this: *const Self) -> *mut Tree { (*this).body }
+    pub unsafe fn body(&self) -> Ptr<Tree> { self.body }
 }
 
 #[repr(C)]
@@ -1879,48 +2303,95 @@ pub static QUANTIFIER_VTABLE: rt::Const<(rt::VTable<QuantifierVtable>,)> = rt::C
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: QuantifierVtable {
-        destroy: Quantifier::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Quantifier::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<Quantifier>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<Quantifier>());
         },
-        accept: Quantifier::accept,
-        to_node_impl: Quantifier::to_node_impl,
-        is_text_element: |p0| unsafe { Tree::is_text_element(p0 as *mut Tree) },
-        is_certainly_anchored_at_start: |p0, p1| unsafe { Tree::is_certainly_anchored_at_start(p0 as *mut Tree, p1) },
-        is_certainly_anchored_at_end: |p0, p1| unsafe { Tree::is_certainly_anchored_at_end(p0 as *mut Tree, p1) },
-        min_match: Quantifier::min_match,
-        max_match: Quantifier::max_match,
-        capture_registers: Quantifier::capture_registers,
-        append_to_text: |p0, p1, p2| unsafe { Tree::append_to_text(p0 as *mut Tree, p1, p2) },
-        as_disjunction: |p0| unsafe { Tree::as_disjunction(p0 as *mut Tree) },
-        is_disjunction: |p0| unsafe { Tree::is_disjunction(p0 as *mut Tree) },
-        as_alternative: |p0| unsafe { Tree::as_alternative(p0 as *mut Tree) },
-        is_alternative: |p0| unsafe { Tree::is_alternative(p0 as *mut Tree) },
-        as_assertion: |p0| unsafe { Tree::as_assertion(p0 as *mut Tree) },
-        is_assertion: |p0| unsafe { Tree::is_assertion(p0 as *mut Tree) },
-        as_class_ranges: |p0| unsafe { Tree::as_class_ranges(p0 as *mut Tree) },
-        is_class_ranges: |p0| unsafe { Tree::is_class_ranges(p0 as *mut Tree) },
-        as_class_set_operand: |p0| unsafe { Tree::as_class_set_operand(p0 as *mut Tree) },
-        is_class_set_operand: |p0| unsafe { Tree::is_class_set_operand(p0 as *mut Tree) },
-        as_class_set_expression: |p0| unsafe { Tree::as_class_set_expression(p0 as *mut Tree) },
-        is_class_set_expression: |p0| unsafe { Tree::is_class_set_expression(p0 as *mut Tree) },
-        as_atom: |p0| unsafe { Tree::as_atom(p0 as *mut Tree) },
-        is_atom: |p0| unsafe { Tree::is_atom(p0 as *mut Tree) },
-        as_quantifier: Quantifier::as_quantifier,
-        is_quantifier: Quantifier::is_quantifier,
-        as_capture: |p0| unsafe { Tree::as_capture(p0 as *mut Tree) },
-        is_capture: |p0| unsafe { Tree::is_capture(p0 as *mut Tree) },
-        as_group: |p0| unsafe { Tree::as_group(p0 as *mut Tree) },
-        is_group: |p0| unsafe { Tree::is_group(p0 as *mut Tree) },
-        as_lookaround: |p0| unsafe { Tree::as_lookaround(p0 as *mut Tree) },
-        is_lookaround: |p0| unsafe { Tree::is_lookaround(p0 as *mut Tree) },
-        as_back_reference: |p0| unsafe { Tree::as_back_reference(p0 as *mut Tree) },
-        is_back_reference: |p0| unsafe { Tree::is_back_reference(p0 as *mut Tree) },
-        as_empty: |p0| unsafe { Tree::as_empty(p0 as *mut Tree) },
-        is_empty: |p0| unsafe { Tree::is_empty(p0 as *mut Tree) },
-        as_text: |p0| unsafe { Tree::as_text(p0 as *mut Tree) },
-        is_text: |p0| unsafe { Tree::is_text(p0 as *mut Tree) },
+        accept: |p0, p1, p2| unsafe { (*p0).accept(Ptr::new(p1), Ptr::new(p2)).raw() },
+        to_node_impl: |p0, p1, p2| unsafe {
+            let p_ = (*p0).to_node_impl(Ptr::new(p1), Ptr::new(p2));
+            p_.raw()
+        },
+        is_text_element: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text_element() },
+        is_certainly_anchored_at_start: |p0, p1| unsafe {
+            Ptr::new(p0 as *mut Tree).is_certainly_anchored_at_start(p1)
+        },
+        is_certainly_anchored_at_end: |p0, p1| unsafe { Ptr::new(p0 as *mut Tree).is_certainly_anchored_at_end(p1) },
+        min_match: |p0| unsafe { (*p0).min_match() },
+        max_match: |p0| unsafe { (*p0).max_match() },
+        capture_registers: |p0, p1| unsafe { (*p0).capture_registers(Ptr::new(p1)) },
+        append_to_text: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Tree).append_to_text(Ptr::new(p1), Ptr::new(p2)) },
+        as_disjunction: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_disjunction();
+            p_.raw()
+        },
+        is_disjunction: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_disjunction() },
+        as_alternative: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_alternative();
+            p_.raw()
+        },
+        is_alternative: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_alternative() },
+        as_assertion: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_assertion();
+            p_.raw()
+        },
+        is_assertion: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_assertion() },
+        as_class_ranges: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_ranges();
+            p_.raw()
+        },
+        is_class_ranges: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_ranges() },
+        as_class_set_operand: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_operand();
+            p_.raw()
+        },
+        is_class_set_operand: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_operand() },
+        as_class_set_expression: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_expression();
+            p_.raw()
+        },
+        is_class_set_expression: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_expression() },
+        as_atom: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_atom();
+            p_.raw()
+        },
+        is_atom: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_atom() },
+        as_quantifier: |p0| unsafe {
+            let p_ = (*p0).as_quantifier();
+            p_.raw()
+        },
+        is_quantifier: |p0| unsafe { (*p0).is_quantifier() },
+        as_capture: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_capture();
+            p_.raw()
+        },
+        is_capture: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_capture() },
+        as_group: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_group();
+            p_.raw()
+        },
+        is_group: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_group() },
+        as_lookaround: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_lookaround();
+            p_.raw()
+        },
+        is_lookaround: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_lookaround() },
+        as_back_reference: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_back_reference();
+            p_.raw()
+        },
+        is_back_reference: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_back_reference() },
+        as_empty: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_empty();
+            p_.raw()
+        },
+        is_empty: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_empty() },
+        as_text: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_text();
+            p_.raw()
+        },
+        is_text: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text() },
     },
 },));
 
@@ -1928,64 +2399,66 @@ pub static QUANTIFIER_VTABLE: rt::Const<(rt::VTable<QuantifierVtable>,)> = rt::C
 #[derive(Clone, Copy)]
 pub struct Capture {
     pub base: Tree,
-    pub body: *mut Tree,
+    pub body: Ptr<Tree>,
     pub index: i32,
     pub min_match: i32,
     pub max_match: i32,
-    pub name: *const ZoneVector<u16>,
+    pub name: Ptr<ZoneVector<u16>>,
     /// Set during backreference lowering; queried after lowering is complete.
     pub is_backreferenced: bool,
 }
 
+rt::derives!(Capture, base: Tree);
+
 impl Capture {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Tree::destroy(this as *mut Tree); }
+    pub unsafe fn destroy(&self) { Tree::destroy(self); }
 
     #[inline]
     pub unsafe fn new(index: i32) -> Self {
         let mut this = Self {
             base: Tree::new(),
-            body: ptr::null_mut(),
+            body: Ptr::null(),
             index,
             min_match: 0,
             max_match: 0,
-            name: ptr::null(),
+            name: Ptr::null(),
             is_backreferenced: false,
         };
-        this.base.vptr = rt::table!(CAPTURE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(CAPTURE_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn min_match(this: *mut Self) -> i32 { (*this).min_match }
+    pub unsafe fn min_match(&self) -> i32 { self.min_match }
 
     #[inline]
-    pub unsafe fn max_match(this: *mut Self) -> i32 { (*this).max_match }
+    pub unsafe fn max_match(&self) -> i32 { self.max_match }
 
     #[inline]
-    pub unsafe fn body(this: *mut Self) -> *mut Tree { (*this).body }
+    pub unsafe fn body(&self) -> Ptr<Tree> { self.body }
 
     #[inline]
-    pub unsafe fn set_body(this: *mut Self, body: *mut Tree) {
-        (*this).body = body;
-        (*this).min_match = Tree::min_match(body);
-        (*this).max_match = Tree::max_match(body);
+    pub unsafe fn set_body(&self, body: Ptr<Tree>) {
+        self.m().body = body;
+        self.m().min_match = body.min_match();
+        self.m().max_match = body.max_match();
     }
 
     #[inline]
-    pub unsafe fn index(this: *const Self) -> i32 { (*this).index }
+    pub unsafe fn index(&self) -> i32 { self.index }
 
     #[inline]
-    pub unsafe fn is_backreferenced(this: *const Self) -> bool { (*this).is_backreferenced }
+    pub unsafe fn is_backreferenced(&self) -> bool { self.is_backreferenced }
 
     #[inline]
-    pub unsafe fn set_is_backreferenced(this: *mut Self) { (*this).is_backreferenced = true; }
+    pub unsafe fn set_is_backreferenced(&self) { self.m().is_backreferenced = true; }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const ZoneVector<u16> { (*this).name }
+    pub unsafe fn name(&self) -> Ptr<ZoneVector<u16>> { self.name }
 
     #[inline]
-    pub unsafe fn set_name(this: *mut Self, name: *const ZoneVector<u16>) { (*this).name = name; }
+    pub unsafe fn set_name(&self, name: Ptr<ZoneVector<u16>>) { self.m().name = name; }
 
     #[inline]
     pub unsafe fn start_register(index: i32) -> i32 { index.wrapping_mul(2) }
@@ -2042,48 +2515,93 @@ pub static CAPTURE_VTABLE: rt::Const<(rt::VTable<CaptureVtable>,)> = rt::Const::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CaptureVtable {
-        destroy: Capture::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Capture::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<Capture>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<Capture>());
         },
-        accept: Capture::accept,
-        to_node_impl: Capture::to_node_impl,
-        is_text_element: |p0| unsafe { Tree::is_text_element(p0 as *mut Tree) },
-        is_certainly_anchored_at_start: Capture::is_certainly_anchored_at_start,
-        is_certainly_anchored_at_end: Capture::is_certainly_anchored_at_end,
-        min_match: Capture::min_match,
-        max_match: Capture::max_match,
-        capture_registers: Capture::capture_registers,
-        append_to_text: |p0, p1, p2| unsafe { Tree::append_to_text(p0 as *mut Tree, p1, p2) },
-        as_disjunction: |p0| unsafe { Tree::as_disjunction(p0 as *mut Tree) },
-        is_disjunction: |p0| unsafe { Tree::is_disjunction(p0 as *mut Tree) },
-        as_alternative: |p0| unsafe { Tree::as_alternative(p0 as *mut Tree) },
-        is_alternative: |p0| unsafe { Tree::is_alternative(p0 as *mut Tree) },
-        as_assertion: |p0| unsafe { Tree::as_assertion(p0 as *mut Tree) },
-        is_assertion: |p0| unsafe { Tree::is_assertion(p0 as *mut Tree) },
-        as_class_ranges: |p0| unsafe { Tree::as_class_ranges(p0 as *mut Tree) },
-        is_class_ranges: |p0| unsafe { Tree::is_class_ranges(p0 as *mut Tree) },
-        as_class_set_operand: |p0| unsafe { Tree::as_class_set_operand(p0 as *mut Tree) },
-        is_class_set_operand: |p0| unsafe { Tree::is_class_set_operand(p0 as *mut Tree) },
-        as_class_set_expression: |p0| unsafe { Tree::as_class_set_expression(p0 as *mut Tree) },
-        is_class_set_expression: |p0| unsafe { Tree::is_class_set_expression(p0 as *mut Tree) },
-        as_atom: |p0| unsafe { Tree::as_atom(p0 as *mut Tree) },
-        is_atom: |p0| unsafe { Tree::is_atom(p0 as *mut Tree) },
-        as_quantifier: |p0| unsafe { Tree::as_quantifier(p0 as *mut Tree) },
-        is_quantifier: |p0| unsafe { Tree::is_quantifier(p0 as *mut Tree) },
-        as_capture: Capture::as_capture,
-        is_capture: Capture::is_capture,
-        as_group: |p0| unsafe { Tree::as_group(p0 as *mut Tree) },
-        is_group: |p0| unsafe { Tree::is_group(p0 as *mut Tree) },
-        as_lookaround: |p0| unsafe { Tree::as_lookaround(p0 as *mut Tree) },
-        is_lookaround: |p0| unsafe { Tree::is_lookaround(p0 as *mut Tree) },
-        as_back_reference: |p0| unsafe { Tree::as_back_reference(p0 as *mut Tree) },
-        is_back_reference: |p0| unsafe { Tree::is_back_reference(p0 as *mut Tree) },
-        as_empty: |p0| unsafe { Tree::as_empty(p0 as *mut Tree) },
-        is_empty: |p0| unsafe { Tree::is_empty(p0 as *mut Tree) },
-        as_text: |p0| unsafe { Tree::as_text(p0 as *mut Tree) },
-        is_text: |p0| unsafe { Tree::is_text(p0 as *mut Tree) },
+        accept: |p0, p1, p2| unsafe { (*p0).accept(Ptr::new(p1), Ptr::new(p2)).raw() },
+        to_node_impl: |p0, p1, p2| unsafe {
+            let p_ = (*p0).to_node_impl(Ptr::new(p1), Ptr::new(p2));
+            p_.raw()
+        },
+        is_text_element: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text_element() },
+        is_certainly_anchored_at_start: |p0, p1| unsafe { (*p0).is_certainly_anchored_at_start(p1) },
+        is_certainly_anchored_at_end: |p0, p1| unsafe { (*p0).is_certainly_anchored_at_end(p1) },
+        min_match: |p0| unsafe { (*p0).min_match() },
+        max_match: |p0| unsafe { (*p0).max_match() },
+        capture_registers: |p0, p1| unsafe { (*p0).capture_registers(Ptr::new(p1)) },
+        append_to_text: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Tree).append_to_text(Ptr::new(p1), Ptr::new(p2)) },
+        as_disjunction: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_disjunction();
+            p_.raw()
+        },
+        is_disjunction: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_disjunction() },
+        as_alternative: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_alternative();
+            p_.raw()
+        },
+        is_alternative: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_alternative() },
+        as_assertion: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_assertion();
+            p_.raw()
+        },
+        is_assertion: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_assertion() },
+        as_class_ranges: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_ranges();
+            p_.raw()
+        },
+        is_class_ranges: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_ranges() },
+        as_class_set_operand: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_operand();
+            p_.raw()
+        },
+        is_class_set_operand: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_operand() },
+        as_class_set_expression: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_expression();
+            p_.raw()
+        },
+        is_class_set_expression: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_expression() },
+        as_atom: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_atom();
+            p_.raw()
+        },
+        is_atom: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_atom() },
+        as_quantifier: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_quantifier();
+            p_.raw()
+        },
+        is_quantifier: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_quantifier() },
+        as_capture: |p0| unsafe {
+            let p_ = (*p0).as_capture();
+            p_.raw()
+        },
+        is_capture: |p0| unsafe { (*p0).is_capture() },
+        as_group: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_group();
+            p_.raw()
+        },
+        is_group: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_group() },
+        as_lookaround: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_lookaround();
+            p_.raw()
+        },
+        is_lookaround: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_lookaround() },
+        as_back_reference: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_back_reference();
+            p_.raw()
+        },
+        is_back_reference: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_back_reference() },
+        as_empty: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_empty();
+            p_.raw()
+        },
+        is_empty: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_empty() },
+        as_text: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_text();
+            p_.raw()
+        },
+        is_text: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text() },
     },
 },));
 
@@ -2091,51 +2609,53 @@ pub static CAPTURE_VTABLE: rt::Const<(rt::VTable<CaptureVtable>,)> = rt::Const::
 #[derive(Clone, Copy)]
 pub struct Group {
     pub base: Tree,
-    pub body: *mut Tree,
+    pub body: Ptr<Tree>,
     pub flags: Flags<i32, i32, i32>,
     pub min_match: i32,
     pub max_match: i32,
 }
 
+rt::derives!(Group, base: Tree);
+
 impl Group {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Tree::destroy(this as *mut Tree); }
+    pub unsafe fn destroy(&self) { Tree::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(body: *mut Tree, flags: Flags<i32, i32, i32>) -> Self {
+    pub unsafe fn new(body: Ptr<Tree>, flags: Flags<i32, i32, i32>) -> Self {
         let mut this =
-            Self { base: Tree::new(), body, flags, min_match: Tree::min_match(body), max_match: Tree::max_match(body) };
-        this.base.vptr = rt::table!(GROUP_VTABLE);
+            Self { base: Tree::new(), body, flags, min_match: body.min_match(), max_match: body.max_match() };
+        this.vptr = Ptr::new(rt::table!(GROUP_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn is_certainly_anchored_at_start(this: *mut Self, budget: i32) -> bool {
+    pub unsafe fn is_certainly_anchored_at_start(&self, budget: i32) -> bool {
         if budget < 0 {
             return false;
         }
-        Tree::dyn_is_certainly_anchored_at_start((*this).body, budget - 1)
+        self.body.dyn_is_certainly_anchored_at_start(budget - 1)
     }
 
     #[inline]
-    pub unsafe fn is_certainly_anchored_at_end(this: *mut Self, budget: i32) -> bool {
+    pub unsafe fn is_certainly_anchored_at_end(&self, budget: i32) -> bool {
         if budget < 0 {
             return false;
         }
-        Tree::dyn_is_certainly_anchored_at_end((*this).body, budget - 1)
+        self.body.dyn_is_certainly_anchored_at_end(budget - 1)
     }
 
     #[inline]
-    pub unsafe fn min_match(this: *mut Self) -> i32 { (*this).min_match }
+    pub unsafe fn min_match(&self) -> i32 { self.min_match }
 
     #[inline]
-    pub unsafe fn max_match(this: *mut Self) -> i32 { (*this).max_match }
+    pub unsafe fn max_match(&self) -> i32 { self.max_match }
 
     #[inline]
-    pub unsafe fn body(this: *const Self) -> *mut Tree { (*this).body }
+    pub unsafe fn body(&self) -> Ptr<Tree> { self.body }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags<i32, i32, i32> { (*this).flags }
+    pub unsafe fn flags(&self) -> Flags<i32, i32, i32> { self.flags }
 }
 
 #[repr(C)]
@@ -2186,48 +2706,93 @@ pub static GROUP_VTABLE: rt::Const<(rt::VTable<GroupVtable>,)> = rt::Const::new(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GroupVtable {
-        destroy: Group::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Group::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<Group>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<Group>());
         },
-        accept: Group::accept,
-        to_node_impl: Group::to_node_impl,
-        is_text_element: |p0| unsafe { Tree::is_text_element(p0 as *mut Tree) },
-        is_certainly_anchored_at_start: Group::is_certainly_anchored_at_start,
-        is_certainly_anchored_at_end: Group::is_certainly_anchored_at_end,
-        min_match: Group::min_match,
-        max_match: Group::max_match,
-        capture_registers: Group::capture_registers,
-        append_to_text: |p0, p1, p2| unsafe { Tree::append_to_text(p0 as *mut Tree, p1, p2) },
-        as_disjunction: |p0| unsafe { Tree::as_disjunction(p0 as *mut Tree) },
-        is_disjunction: |p0| unsafe { Tree::is_disjunction(p0 as *mut Tree) },
-        as_alternative: |p0| unsafe { Tree::as_alternative(p0 as *mut Tree) },
-        is_alternative: |p0| unsafe { Tree::is_alternative(p0 as *mut Tree) },
-        as_assertion: |p0| unsafe { Tree::as_assertion(p0 as *mut Tree) },
-        is_assertion: |p0| unsafe { Tree::is_assertion(p0 as *mut Tree) },
-        as_class_ranges: |p0| unsafe { Tree::as_class_ranges(p0 as *mut Tree) },
-        is_class_ranges: |p0| unsafe { Tree::is_class_ranges(p0 as *mut Tree) },
-        as_class_set_operand: |p0| unsafe { Tree::as_class_set_operand(p0 as *mut Tree) },
-        is_class_set_operand: |p0| unsafe { Tree::is_class_set_operand(p0 as *mut Tree) },
-        as_class_set_expression: |p0| unsafe { Tree::as_class_set_expression(p0 as *mut Tree) },
-        is_class_set_expression: |p0| unsafe { Tree::is_class_set_expression(p0 as *mut Tree) },
-        as_atom: |p0| unsafe { Tree::as_atom(p0 as *mut Tree) },
-        is_atom: |p0| unsafe { Tree::is_atom(p0 as *mut Tree) },
-        as_quantifier: |p0| unsafe { Tree::as_quantifier(p0 as *mut Tree) },
-        is_quantifier: |p0| unsafe { Tree::is_quantifier(p0 as *mut Tree) },
-        as_capture: |p0| unsafe { Tree::as_capture(p0 as *mut Tree) },
-        is_capture: |p0| unsafe { Tree::is_capture(p0 as *mut Tree) },
-        as_group: Group::as_group,
-        is_group: Group::is_group,
-        as_lookaround: |p0| unsafe { Tree::as_lookaround(p0 as *mut Tree) },
-        is_lookaround: |p0| unsafe { Tree::is_lookaround(p0 as *mut Tree) },
-        as_back_reference: |p0| unsafe { Tree::as_back_reference(p0 as *mut Tree) },
-        is_back_reference: |p0| unsafe { Tree::is_back_reference(p0 as *mut Tree) },
-        as_empty: |p0| unsafe { Tree::as_empty(p0 as *mut Tree) },
-        is_empty: |p0| unsafe { Tree::is_empty(p0 as *mut Tree) },
-        as_text: |p0| unsafe { Tree::as_text(p0 as *mut Tree) },
-        is_text: |p0| unsafe { Tree::is_text(p0 as *mut Tree) },
+        accept: |p0, p1, p2| unsafe { (*p0).accept(Ptr::new(p1), Ptr::new(p2)).raw() },
+        to_node_impl: |p0, p1, p2| unsafe {
+            let p_ = (*p0).to_node_impl(Ptr::new(p1), Ptr::new(p2));
+            p_.raw()
+        },
+        is_text_element: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text_element() },
+        is_certainly_anchored_at_start: |p0, p1| unsafe { (*p0).is_certainly_anchored_at_start(p1) },
+        is_certainly_anchored_at_end: |p0, p1| unsafe { (*p0).is_certainly_anchored_at_end(p1) },
+        min_match: |p0| unsafe { (*p0).min_match() },
+        max_match: |p0| unsafe { (*p0).max_match() },
+        capture_registers: |p0, p1| unsafe { (*p0).capture_registers(Ptr::new(p1)) },
+        append_to_text: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Tree).append_to_text(Ptr::new(p1), Ptr::new(p2)) },
+        as_disjunction: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_disjunction();
+            p_.raw()
+        },
+        is_disjunction: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_disjunction() },
+        as_alternative: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_alternative();
+            p_.raw()
+        },
+        is_alternative: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_alternative() },
+        as_assertion: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_assertion();
+            p_.raw()
+        },
+        is_assertion: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_assertion() },
+        as_class_ranges: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_ranges();
+            p_.raw()
+        },
+        is_class_ranges: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_ranges() },
+        as_class_set_operand: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_operand();
+            p_.raw()
+        },
+        is_class_set_operand: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_operand() },
+        as_class_set_expression: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_expression();
+            p_.raw()
+        },
+        is_class_set_expression: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_expression() },
+        as_atom: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_atom();
+            p_.raw()
+        },
+        is_atom: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_atom() },
+        as_quantifier: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_quantifier();
+            p_.raw()
+        },
+        is_quantifier: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_quantifier() },
+        as_capture: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_capture();
+            p_.raw()
+        },
+        is_capture: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_capture() },
+        as_group: |p0| unsafe {
+            let p_ = (*p0).as_group();
+            p_.raw()
+        },
+        is_group: |p0| unsafe { (*p0).is_group() },
+        as_lookaround: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_lookaround();
+            p_.raw()
+        },
+        is_lookaround: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_lookaround() },
+        as_back_reference: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_back_reference();
+            p_.raw()
+        },
+        is_back_reference: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_back_reference() },
+        as_empty: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_empty();
+            p_.raw()
+        },
+        is_empty: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_empty() },
+        as_text: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_text();
+            p_.raw()
+        },
+        is_text: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text() },
     },
 },));
 
@@ -2235,7 +2800,7 @@ pub static GROUP_VTABLE: rt::Const<(rt::VTable<GroupVtable>,)> = rt::Const::new(
 #[derive(Clone, Copy)]
 pub struct Lookaround {
     pub base: Tree,
-    pub body: *mut Tree,
+    pub body: Ptr<Tree>,
     pub is_positive: bool,
     pub capture_count: i32,
     pub capture_from: i32,
@@ -2243,9 +2808,11 @@ pub struct Lookaround {
     pub index: i32,
 }
 
+rt::derives!(Lookaround, base: Tree);
+
 impl Lookaround {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Tree::destroy(this as *mut Tree); }
+    pub unsafe fn destroy(&self) { Tree::destroy(self); }
 }
 
 #[repr(u32)]
@@ -2259,15 +2826,15 @@ pub enum LookaroundType {
 #[derive(Clone, Copy)]
 pub struct LookaroundBuilder {
     pub is_positive: bool,
-    pub on_match_success: *mut Node,
-    pub on_success: *mut Node,
+    pub on_match_success: Ptr<Node>,
+    pub on_success: Ptr<Node>,
     pub stack_pointer_register: i32,
     pub position_register: i32,
 }
 
 impl LookaroundBuilder {
     #[inline]
-    pub unsafe fn on_match_success(this: *const Self) -> *mut Node { (*this).on_match_success }
+    pub unsafe fn on_match_success(&self) -> Ptr<Node> { self.on_match_success }
 }
 
 impl LookaroundType {
@@ -2284,7 +2851,7 @@ impl LookaroundType {
 impl Lookaround {
     #[inline]
     pub unsafe fn new(
-        body: *mut Tree,
+        body: Ptr<Tree>,
         is_positive: bool,
         capture_count: i32,
         capture_from: i32,
@@ -2292,30 +2859,30 @@ impl Lookaround {
         index: i32,
     ) -> Self {
         let mut this = Self { base: Tree::new(), body, is_positive, capture_count, capture_from, type_, index };
-        this.base.vptr = rt::table!(LOOKAROUND_VTABLE);
+        this.vptr = Ptr::new(rt::table!(LOOKAROUND_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn min_match(this: *mut Self) -> i32 { 0 }
+    pub unsafe fn min_match(&self) -> i32 { 0 }
 
     #[inline]
-    pub unsafe fn max_match(this: *mut Self) -> i32 { 0 }
+    pub unsafe fn max_match(&self) -> i32 { 0 }
 
     #[inline]
-    pub unsafe fn body(this: *const Self) -> *mut Tree { (*this).body }
+    pub unsafe fn body(&self) -> Ptr<Tree> { self.body }
 
     #[inline]
-    pub unsafe fn is_positive(this: *const Self) -> bool { (*this).is_positive }
+    pub unsafe fn is_positive(&self) -> bool { self.is_positive }
 
     #[inline]
-    pub unsafe fn capture_count(this: *const Self) -> i32 { (*this).capture_count }
+    pub unsafe fn capture_count(&self) -> i32 { self.capture_count }
 
     #[inline]
-    pub unsafe fn type_(this: *const Self) -> LookaroundType { (*this).type_ }
+    pub unsafe fn type_(&self) -> LookaroundType { self.type_ }
 
     #[inline]
-    pub unsafe fn index(this: *const Self) -> i32 { (*this).index }
+    pub unsafe fn index(&self) -> i32 { self.index }
 }
 
 #[repr(C)]
@@ -2366,48 +2933,93 @@ pub static LOOKAROUND_VTABLE: rt::Const<(rt::VTable<LookaroundVtable>,)> = rt::C
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LookaroundVtable {
-        destroy: Lookaround::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Lookaround::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<Lookaround>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<Lookaround>());
         },
-        accept: Lookaround::accept,
-        to_node_impl: Lookaround::to_node_impl,
-        is_text_element: |p0| unsafe { Tree::is_text_element(p0 as *mut Tree) },
-        is_certainly_anchored_at_start: Lookaround::is_certainly_anchored_at_start,
-        is_certainly_anchored_at_end: |p0, p1| unsafe { Tree::is_certainly_anchored_at_end(p0 as *mut Tree, p1) },
-        min_match: Lookaround::min_match,
-        max_match: Lookaround::max_match,
-        capture_registers: Lookaround::capture_registers,
-        append_to_text: |p0, p1, p2| unsafe { Tree::append_to_text(p0 as *mut Tree, p1, p2) },
-        as_disjunction: |p0| unsafe { Tree::as_disjunction(p0 as *mut Tree) },
-        is_disjunction: |p0| unsafe { Tree::is_disjunction(p0 as *mut Tree) },
-        as_alternative: |p0| unsafe { Tree::as_alternative(p0 as *mut Tree) },
-        is_alternative: |p0| unsafe { Tree::is_alternative(p0 as *mut Tree) },
-        as_assertion: |p0| unsafe { Tree::as_assertion(p0 as *mut Tree) },
-        is_assertion: |p0| unsafe { Tree::is_assertion(p0 as *mut Tree) },
-        as_class_ranges: |p0| unsafe { Tree::as_class_ranges(p0 as *mut Tree) },
-        is_class_ranges: |p0| unsafe { Tree::is_class_ranges(p0 as *mut Tree) },
-        as_class_set_operand: |p0| unsafe { Tree::as_class_set_operand(p0 as *mut Tree) },
-        is_class_set_operand: |p0| unsafe { Tree::is_class_set_operand(p0 as *mut Tree) },
-        as_class_set_expression: |p0| unsafe { Tree::as_class_set_expression(p0 as *mut Tree) },
-        is_class_set_expression: |p0| unsafe { Tree::is_class_set_expression(p0 as *mut Tree) },
-        as_atom: |p0| unsafe { Tree::as_atom(p0 as *mut Tree) },
-        is_atom: |p0| unsafe { Tree::is_atom(p0 as *mut Tree) },
-        as_quantifier: |p0| unsafe { Tree::as_quantifier(p0 as *mut Tree) },
-        is_quantifier: |p0| unsafe { Tree::is_quantifier(p0 as *mut Tree) },
-        as_capture: |p0| unsafe { Tree::as_capture(p0 as *mut Tree) },
-        is_capture: |p0| unsafe { Tree::is_capture(p0 as *mut Tree) },
-        as_group: |p0| unsafe { Tree::as_group(p0 as *mut Tree) },
-        is_group: |p0| unsafe { Tree::is_group(p0 as *mut Tree) },
-        as_lookaround: Lookaround::as_lookaround,
-        is_lookaround: Lookaround::is_lookaround,
-        as_back_reference: |p0| unsafe { Tree::as_back_reference(p0 as *mut Tree) },
-        is_back_reference: |p0| unsafe { Tree::is_back_reference(p0 as *mut Tree) },
-        as_empty: |p0| unsafe { Tree::as_empty(p0 as *mut Tree) },
-        is_empty: |p0| unsafe { Tree::is_empty(p0 as *mut Tree) },
-        as_text: |p0| unsafe { Tree::as_text(p0 as *mut Tree) },
-        is_text: |p0| unsafe { Tree::is_text(p0 as *mut Tree) },
+        accept: |p0, p1, p2| unsafe { (*p0).accept(Ptr::new(p1), Ptr::new(p2)).raw() },
+        to_node_impl: |p0, p1, p2| unsafe {
+            let p_ = (*p0).to_node_impl(Ptr::new(p1), Ptr::new(p2));
+            p_.raw()
+        },
+        is_text_element: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text_element() },
+        is_certainly_anchored_at_start: |p0, p1| unsafe { (*p0).is_certainly_anchored_at_start(p1) },
+        is_certainly_anchored_at_end: |p0, p1| unsafe { Ptr::new(p0 as *mut Tree).is_certainly_anchored_at_end(p1) },
+        min_match: |p0| unsafe { (*p0).min_match() },
+        max_match: |p0| unsafe { (*p0).max_match() },
+        capture_registers: |p0, p1| unsafe { (*p0).capture_registers(Ptr::new(p1)) },
+        append_to_text: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Tree).append_to_text(Ptr::new(p1), Ptr::new(p2)) },
+        as_disjunction: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_disjunction();
+            p_.raw()
+        },
+        is_disjunction: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_disjunction() },
+        as_alternative: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_alternative();
+            p_.raw()
+        },
+        is_alternative: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_alternative() },
+        as_assertion: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_assertion();
+            p_.raw()
+        },
+        is_assertion: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_assertion() },
+        as_class_ranges: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_ranges();
+            p_.raw()
+        },
+        is_class_ranges: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_ranges() },
+        as_class_set_operand: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_operand();
+            p_.raw()
+        },
+        is_class_set_operand: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_operand() },
+        as_class_set_expression: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_expression();
+            p_.raw()
+        },
+        is_class_set_expression: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_expression() },
+        as_atom: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_atom();
+            p_.raw()
+        },
+        is_atom: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_atom() },
+        as_quantifier: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_quantifier();
+            p_.raw()
+        },
+        is_quantifier: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_quantifier() },
+        as_capture: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_capture();
+            p_.raw()
+        },
+        is_capture: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_capture() },
+        as_group: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_group();
+            p_.raw()
+        },
+        is_group: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_group() },
+        as_lookaround: |p0| unsafe {
+            let p_ = (*p0).as_lookaround();
+            p_.raw()
+        },
+        is_lookaround: |p0| unsafe { (*p0).is_lookaround() },
+        as_back_reference: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_back_reference();
+            p_.raw()
+        },
+        is_back_reference: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_back_reference() },
+        as_empty: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_empty();
+            p_.raw()
+        },
+        is_empty: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_empty() },
+        as_text: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_text();
+            p_.raw()
+        },
+        is_text: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text() },
     },
 },));
 
@@ -2415,50 +3027,50 @@ pub static LOOKAROUND_VTABLE: rt::Const<(rt::VTable<LookaroundVtable>,)> = rt::C
 #[derive(Clone, Copy)]
 pub struct BackReference {
     pub base: Tree,
-    pub captures: ZoneList<*mut Capture>,
-    pub name: *const ZoneVector<u16>,
+    pub captures: ZoneList<Ptr<Capture>>,
+    pub name: Ptr<ZoneVector<u16>>,
 }
+
+rt::derives!(BackReference, base: Tree);
 
 impl BackReference {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Tree::destroy(this as *mut Tree); }
+    pub unsafe fn destroy(&self) { Tree::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self {
-        let mut this = Self { base: Tree::new(), captures: ZoneList::new(1, zone), name: ptr::null() };
-        this.base.vptr = rt::table!(BACK_REFERENCE_VTABLE);
+    pub unsafe fn new(zone: Ptr<Zone>) -> Self {
+        let mut this = Self { base: Tree::new(), captures: ZoneList::new(1, zone), name: Ptr::null() };
+        this.vptr = Ptr::new(rt::table!(BACK_REFERENCE_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn with_capture(capture: *mut Capture, zone: *mut Zone) -> Self {
-        let mut this = Self { base: Tree::new(), captures: ZoneList::new(1, zone), name: ptr::null() };
-        this.base.vptr = rt::table!(BACK_REFERENCE_VTABLE);
-        ZoneList::add_2(&raw mut this.captures, capture, zone);
+    pub unsafe fn with_capture(capture: Ptr<Capture>, zone: Ptr<Zone>) -> Self {
+        let mut this = Self { base: Tree::new(), captures: ZoneList::new(1, zone), name: Ptr::null() };
+        this.vptr = Ptr::new(rt::table!(BACK_REFERENCE_VTABLE));
+        this.captures.add_2(capture, zone);
         this
     }
 
     #[inline]
-    pub unsafe fn min_match(this: *mut Self) -> i32 { 0 }
+    pub unsafe fn min_match(&self) -> i32 { 0 }
 
     /// The back reference may be recursive, e.g. /(\2)(\1)/. To avoid infinite
     /// recursion, we give up. Ignorance is bliss.
     #[inline]
-    pub unsafe fn max_match(this: *mut Self) -> i32 { Tree::INFINITY }
+    pub unsafe fn max_match(&self) -> i32 { Tree::INFINITY }
 
     #[inline]
-    pub unsafe fn captures(this: *const Self) -> *const ZoneList<*mut Capture> { &raw const (*this).captures }
+    pub unsafe fn captures(&self) -> Ptr<ZoneList<Ptr<Capture>>> { self.captures.p() }
 
     #[inline]
-    pub unsafe fn add_capture(this: *mut Self, capture: *mut Capture, zone: *mut Zone) {
-        ZoneList::add_2(&raw mut (*this).captures, capture, zone);
-    }
+    pub unsafe fn add_capture(&self, capture: Ptr<Capture>, zone: Ptr<Zone>) { self.captures.add_2(capture, zone); }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const ZoneVector<u16> { (*this).name }
+    pub unsafe fn name(&self) -> Ptr<ZoneVector<u16>> { self.name }
 
     #[inline]
-    pub unsafe fn set_name(this: *mut Self, name: *const ZoneVector<u16>) { (*this).name = name; }
+    pub unsafe fn set_name(&self, name: Ptr<ZoneVector<u16>>) { self.m().name = name; }
 }
 
 #[repr(C)]
@@ -2509,48 +3121,95 @@ pub static BACK_REFERENCE_VTABLE: rt::Const<(rt::VTable<BackReferenceVtable>,)> 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BackReferenceVtable {
-        destroy: BackReference::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BackReference::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<BackReference>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<BackReference>());
         },
-        accept: BackReference::accept,
-        to_node_impl: BackReference::to_node_impl,
-        is_text_element: |p0| unsafe { Tree::is_text_element(p0 as *mut Tree) },
-        is_certainly_anchored_at_start: |p0, p1| unsafe { Tree::is_certainly_anchored_at_start(p0 as *mut Tree, p1) },
-        is_certainly_anchored_at_end: |p0, p1| unsafe { Tree::is_certainly_anchored_at_end(p0 as *mut Tree, p1) },
-        min_match: BackReference::min_match,
-        max_match: BackReference::max_match,
-        capture_registers: |p0, p1| unsafe { Tree::capture_registers(p0 as *mut Tree, p1) },
-        append_to_text: |p0, p1, p2| unsafe { Tree::append_to_text(p0 as *mut Tree, p1, p2) },
-        as_disjunction: |p0| unsafe { Tree::as_disjunction(p0 as *mut Tree) },
-        is_disjunction: |p0| unsafe { Tree::is_disjunction(p0 as *mut Tree) },
-        as_alternative: |p0| unsafe { Tree::as_alternative(p0 as *mut Tree) },
-        is_alternative: |p0| unsafe { Tree::is_alternative(p0 as *mut Tree) },
-        as_assertion: |p0| unsafe { Tree::as_assertion(p0 as *mut Tree) },
-        is_assertion: |p0| unsafe { Tree::is_assertion(p0 as *mut Tree) },
-        as_class_ranges: |p0| unsafe { Tree::as_class_ranges(p0 as *mut Tree) },
-        is_class_ranges: |p0| unsafe { Tree::is_class_ranges(p0 as *mut Tree) },
-        as_class_set_operand: |p0| unsafe { Tree::as_class_set_operand(p0 as *mut Tree) },
-        is_class_set_operand: |p0| unsafe { Tree::is_class_set_operand(p0 as *mut Tree) },
-        as_class_set_expression: |p0| unsafe { Tree::as_class_set_expression(p0 as *mut Tree) },
-        is_class_set_expression: |p0| unsafe { Tree::is_class_set_expression(p0 as *mut Tree) },
-        as_atom: |p0| unsafe { Tree::as_atom(p0 as *mut Tree) },
-        is_atom: |p0| unsafe { Tree::is_atom(p0 as *mut Tree) },
-        as_quantifier: |p0| unsafe { Tree::as_quantifier(p0 as *mut Tree) },
-        is_quantifier: |p0| unsafe { Tree::is_quantifier(p0 as *mut Tree) },
-        as_capture: |p0| unsafe { Tree::as_capture(p0 as *mut Tree) },
-        is_capture: |p0| unsafe { Tree::is_capture(p0 as *mut Tree) },
-        as_group: |p0| unsafe { Tree::as_group(p0 as *mut Tree) },
-        is_group: |p0| unsafe { Tree::is_group(p0 as *mut Tree) },
-        as_lookaround: |p0| unsafe { Tree::as_lookaround(p0 as *mut Tree) },
-        is_lookaround: |p0| unsafe { Tree::is_lookaround(p0 as *mut Tree) },
-        as_back_reference: BackReference::as_back_reference,
-        is_back_reference: BackReference::is_back_reference,
-        as_empty: |p0| unsafe { Tree::as_empty(p0 as *mut Tree) },
-        is_empty: |p0| unsafe { Tree::is_empty(p0 as *mut Tree) },
-        as_text: |p0| unsafe { Tree::as_text(p0 as *mut Tree) },
-        is_text: |p0| unsafe { Tree::is_text(p0 as *mut Tree) },
+        accept: |p0, p1, p2| unsafe { (*p0).accept(Ptr::new(p1), Ptr::new(p2)).raw() },
+        to_node_impl: |p0, p1, p2| unsafe {
+            let p_ = (*p0).to_node_impl(Ptr::new(p1), Ptr::new(p2));
+            p_.raw()
+        },
+        is_text_element: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text_element() },
+        is_certainly_anchored_at_start: |p0, p1| unsafe {
+            Ptr::new(p0 as *mut Tree).is_certainly_anchored_at_start(p1)
+        },
+        is_certainly_anchored_at_end: |p0, p1| unsafe { Ptr::new(p0 as *mut Tree).is_certainly_anchored_at_end(p1) },
+        min_match: |p0| unsafe { (*p0).min_match() },
+        max_match: |p0| unsafe { (*p0).max_match() },
+        capture_registers: |p0, p1| unsafe { Ptr::new(p0 as *mut Tree).capture_registers(Ptr::new(p1)) },
+        append_to_text: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Tree).append_to_text(Ptr::new(p1), Ptr::new(p2)) },
+        as_disjunction: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_disjunction();
+            p_.raw()
+        },
+        is_disjunction: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_disjunction() },
+        as_alternative: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_alternative();
+            p_.raw()
+        },
+        is_alternative: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_alternative() },
+        as_assertion: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_assertion();
+            p_.raw()
+        },
+        is_assertion: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_assertion() },
+        as_class_ranges: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_ranges();
+            p_.raw()
+        },
+        is_class_ranges: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_ranges() },
+        as_class_set_operand: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_operand();
+            p_.raw()
+        },
+        is_class_set_operand: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_operand() },
+        as_class_set_expression: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_expression();
+            p_.raw()
+        },
+        is_class_set_expression: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_expression() },
+        as_atom: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_atom();
+            p_.raw()
+        },
+        is_atom: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_atom() },
+        as_quantifier: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_quantifier();
+            p_.raw()
+        },
+        is_quantifier: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_quantifier() },
+        as_capture: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_capture();
+            p_.raw()
+        },
+        is_capture: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_capture() },
+        as_group: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_group();
+            p_.raw()
+        },
+        is_group: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_group() },
+        as_lookaround: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_lookaround();
+            p_.raw()
+        },
+        is_lookaround: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_lookaround() },
+        as_back_reference: |p0| unsafe {
+            let p_ = (*p0).as_back_reference();
+            p_.raw()
+        },
+        is_back_reference: |p0| unsafe { (*p0).is_back_reference() },
+        as_empty: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_empty();
+            p_.raw()
+        },
+        is_empty: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_empty() },
+        as_text: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_text();
+            p_.raw()
+        },
+        is_text: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text() },
     },
 },));
 
@@ -2560,22 +3219,24 @@ pub struct Empty {
     pub base: Tree,
 }
 
+rt::derives!(Empty, base: Tree);
+
 impl Empty {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: Tree::new() };
-        this.base.vptr = rt::table!(EMPTY_VTABLE);
+        this.vptr = Ptr::new(rt::table!(EMPTY_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Tree::destroy(this as *mut Tree); }
+    pub unsafe fn destroy(&self) { Tree::destroy(self); }
 
     #[inline]
-    pub unsafe fn min_match(this: *mut Self) -> i32 { 0 }
+    pub unsafe fn min_match(&self) -> i32 { 0 }
 
     #[inline]
-    pub unsafe fn max_match(this: *mut Self) -> i32 { 0 }
+    pub unsafe fn max_match(&self) -> i32 { 0 }
 }
 
 #[repr(C)]
@@ -2626,280 +3287,327 @@ pub static EMPTY_VTABLE: rt::Const<(rt::VTable<EmptyVtable>,)> = rt::Const::new(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: EmptyVtable {
-        destroy: Empty::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Empty::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<Empty>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<Empty>());
         },
-        accept: Empty::accept,
-        to_node_impl: Empty::to_node_impl,
-        is_text_element: |p0| unsafe { Tree::is_text_element(p0 as *mut Tree) },
-        is_certainly_anchored_at_start: |p0, p1| unsafe { Tree::is_certainly_anchored_at_start(p0 as *mut Tree, p1) },
-        is_certainly_anchored_at_end: |p0, p1| unsafe { Tree::is_certainly_anchored_at_end(p0 as *mut Tree, p1) },
-        min_match: Empty::min_match,
-        max_match: Empty::max_match,
-        capture_registers: |p0, p1| unsafe { Tree::capture_registers(p0 as *mut Tree, p1) },
-        append_to_text: |p0, p1, p2| unsafe { Tree::append_to_text(p0 as *mut Tree, p1, p2) },
-        as_disjunction: |p0| unsafe { Tree::as_disjunction(p0 as *mut Tree) },
-        is_disjunction: |p0| unsafe { Tree::is_disjunction(p0 as *mut Tree) },
-        as_alternative: |p0| unsafe { Tree::as_alternative(p0 as *mut Tree) },
-        is_alternative: |p0| unsafe { Tree::is_alternative(p0 as *mut Tree) },
-        as_assertion: |p0| unsafe { Tree::as_assertion(p0 as *mut Tree) },
-        is_assertion: |p0| unsafe { Tree::is_assertion(p0 as *mut Tree) },
-        as_class_ranges: |p0| unsafe { Tree::as_class_ranges(p0 as *mut Tree) },
-        is_class_ranges: |p0| unsafe { Tree::is_class_ranges(p0 as *mut Tree) },
-        as_class_set_operand: |p0| unsafe { Tree::as_class_set_operand(p0 as *mut Tree) },
-        is_class_set_operand: |p0| unsafe { Tree::is_class_set_operand(p0 as *mut Tree) },
-        as_class_set_expression: |p0| unsafe { Tree::as_class_set_expression(p0 as *mut Tree) },
-        is_class_set_expression: |p0| unsafe { Tree::is_class_set_expression(p0 as *mut Tree) },
-        as_atom: |p0| unsafe { Tree::as_atom(p0 as *mut Tree) },
-        is_atom: |p0| unsafe { Tree::is_atom(p0 as *mut Tree) },
-        as_quantifier: |p0| unsafe { Tree::as_quantifier(p0 as *mut Tree) },
-        is_quantifier: |p0| unsafe { Tree::is_quantifier(p0 as *mut Tree) },
-        as_capture: |p0| unsafe { Tree::as_capture(p0 as *mut Tree) },
-        is_capture: |p0| unsafe { Tree::is_capture(p0 as *mut Tree) },
-        as_group: |p0| unsafe { Tree::as_group(p0 as *mut Tree) },
-        is_group: |p0| unsafe { Tree::is_group(p0 as *mut Tree) },
-        as_lookaround: |p0| unsafe { Tree::as_lookaround(p0 as *mut Tree) },
-        is_lookaround: |p0| unsafe { Tree::is_lookaround(p0 as *mut Tree) },
-        as_back_reference: |p0| unsafe { Tree::as_back_reference(p0 as *mut Tree) },
-        is_back_reference: |p0| unsafe { Tree::is_back_reference(p0 as *mut Tree) },
-        as_empty: Empty::as_empty,
-        is_empty: Empty::is_empty,
-        as_text: |p0| unsafe { Tree::as_text(p0 as *mut Tree) },
-        is_text: |p0| unsafe { Tree::is_text(p0 as *mut Tree) },
+        accept: |p0, p1, p2| unsafe { (*p0).accept(Ptr::new(p1), Ptr::new(p2)).raw() },
+        to_node_impl: |p0, p1, p2| unsafe {
+            let p_ = (*p0).to_node_impl(Ptr::new(p1), Ptr::new(p2));
+            p_.raw()
+        },
+        is_text_element: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text_element() },
+        is_certainly_anchored_at_start: |p0, p1| unsafe {
+            Ptr::new(p0 as *mut Tree).is_certainly_anchored_at_start(p1)
+        },
+        is_certainly_anchored_at_end: |p0, p1| unsafe { Ptr::new(p0 as *mut Tree).is_certainly_anchored_at_end(p1) },
+        min_match: |p0| unsafe { (*p0).min_match() },
+        max_match: |p0| unsafe { (*p0).max_match() },
+        capture_registers: |p0, p1| unsafe { Ptr::new(p0 as *mut Tree).capture_registers(Ptr::new(p1)) },
+        append_to_text: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Tree).append_to_text(Ptr::new(p1), Ptr::new(p2)) },
+        as_disjunction: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_disjunction();
+            p_.raw()
+        },
+        is_disjunction: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_disjunction() },
+        as_alternative: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_alternative();
+            p_.raw()
+        },
+        is_alternative: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_alternative() },
+        as_assertion: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_assertion();
+            p_.raw()
+        },
+        is_assertion: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_assertion() },
+        as_class_ranges: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_ranges();
+            p_.raw()
+        },
+        is_class_ranges: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_ranges() },
+        as_class_set_operand: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_operand();
+            p_.raw()
+        },
+        is_class_set_operand: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_operand() },
+        as_class_set_expression: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_class_set_expression();
+            p_.raw()
+        },
+        is_class_set_expression: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_class_set_expression() },
+        as_atom: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_atom();
+            p_.raw()
+        },
+        is_atom: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_atom() },
+        as_quantifier: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_quantifier();
+            p_.raw()
+        },
+        is_quantifier: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_quantifier() },
+        as_capture: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_capture();
+            p_.raw()
+        },
+        is_capture: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_capture() },
+        as_group: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_group();
+            p_.raw()
+        },
+        is_group: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_group() },
+        as_lookaround: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_lookaround();
+            p_.raw()
+        },
+        is_lookaround: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_lookaround() },
+        as_back_reference: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_back_reference();
+            p_.raw()
+        },
+        is_back_reference: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_back_reference() },
+        as_empty: |p0| unsafe {
+            let p_ = (*p0).as_empty();
+            p_.raw()
+        },
+        is_empty: |p0| unsafe { (*p0).is_empty() },
+        as_text: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Tree).as_text();
+            p_.raw()
+        },
+        is_text: |p0| unsafe { Ptr::new(p0 as *mut Tree).is_text() },
     },
 },));
 
 impl Alternative {
-    pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        Visitor::visit_alternative(visitor, this, data)
+    pub unsafe fn accept(&self, visitor: Ptr<Visitor>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        visitor.visit_alternative(self.p(), data)
     }
 }
 
 impl Assertion {
-    pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        Visitor::visit_assertion(visitor, this, data)
+    pub unsafe fn accept(&self, visitor: Ptr<Visitor>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        visitor.visit_assertion(self.p(), data)
     }
 }
 
 impl Atom {
-    pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        Visitor::visit_atom(visitor, this, data)
+    pub unsafe fn accept(&self, visitor: Ptr<Visitor>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        visitor.visit_atom(self.p(), data)
     }
 }
 
 impl BackReference {
-    pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        Visitor::visit_back_reference(visitor, this, data)
+    pub unsafe fn accept(&self, visitor: Ptr<Visitor>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        visitor.visit_back_reference(self.p(), data)
     }
 }
 
 impl Capture {
-    pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        Visitor::visit_capture(visitor, this, data)
+    pub unsafe fn accept(&self, visitor: Ptr<Visitor>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        visitor.visit_capture(self.p(), data)
     }
 }
 
 impl ClassRanges {
-    pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        Visitor::visit_class_ranges(visitor, this, data)
+    pub unsafe fn accept(&self, visitor: Ptr<Visitor>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        visitor.visit_class_ranges(self.p(), data)
     }
 }
 
 impl ClassSetExpression {
-    pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        Visitor::visit_class_set_expression(visitor, this, data)
+    pub unsafe fn accept(&self, visitor: Ptr<Visitor>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        visitor.visit_class_set_expression(self.p(), data)
     }
 }
 
 impl ClassSetOperand {
-    pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        Visitor::visit_class_set_operand(visitor, this, data)
+    pub unsafe fn accept(&self, visitor: Ptr<Visitor>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        visitor.visit_class_set_operand(self.p(), data)
     }
 }
 
 impl Disjunction {
-    pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        Visitor::visit_disjunction(visitor, this, data)
+    pub unsafe fn accept(&self, visitor: Ptr<Visitor>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        visitor.visit_disjunction(self.p(), data)
     }
 }
 
 impl Empty {
-    pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        Visitor::visit_empty(visitor, this, data)
+    pub unsafe fn accept(&self, visitor: Ptr<Visitor>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        visitor.visit_empty(self.p(), data)
     }
 }
 
 impl Group {
-    pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        Visitor::visit_group(visitor, this, data)
+    pub unsafe fn accept(&self, visitor: Ptr<Visitor>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        visitor.visit_group(self.p(), data)
     }
 }
 
 impl Lookaround {
-    pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        Visitor::visit_lookaround(visitor, this, data)
+    pub unsafe fn accept(&self, visitor: Ptr<Visitor>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        visitor.visit_lookaround(self.p(), data)
     }
 }
 
 impl Quantifier {
-    pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        Visitor::visit_quantifier(visitor, this, data)
+    pub unsafe fn accept(&self, visitor: Ptr<Visitor>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        visitor.visit_quantifier(self.p(), data)
     }
 }
 
 impl Text {
-    pub unsafe fn accept(this: *mut Self, visitor: *mut Visitor, data: *mut rt::c_void) -> *mut rt::c_void {
-        Visitor::visit_text(visitor, this, data)
+    pub unsafe fn accept(&self, visitor: Ptr<Visitor>, data: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+        visitor.visit_text(self.p(), data)
     }
 }
 
 impl Tree {
-    pub unsafe fn as_alternative(this: *mut Self) -> *mut Alternative { ptr::null_mut() }
+    pub unsafe fn as_alternative(&self) -> Ptr<Alternative> { Ptr::null() }
 
-    pub unsafe fn as_assertion(this: *mut Self) -> *mut Assertion { ptr::null_mut() }
+    pub unsafe fn as_assertion(&self) -> Ptr<Assertion> { Ptr::null() }
 
-    pub unsafe fn as_atom(this: *mut Self) -> *mut Atom { ptr::null_mut() }
+    pub unsafe fn as_atom(&self) -> Ptr<Atom> { Ptr::null() }
 
-    pub unsafe fn as_back_reference(this: *mut Self) -> *mut BackReference { ptr::null_mut() }
+    pub unsafe fn as_back_reference(&self) -> Ptr<BackReference> { Ptr::null() }
 
-    pub unsafe fn as_capture(this: *mut Self) -> *mut Capture { ptr::null_mut() }
+    pub unsafe fn as_capture(&self) -> Ptr<Capture> { Ptr::null() }
 
-    pub unsafe fn as_class_ranges(this: *mut Self) -> *mut ClassRanges { ptr::null_mut() }
+    pub unsafe fn as_class_ranges(&self) -> Ptr<ClassRanges> { Ptr::null() }
 
-    pub unsafe fn as_class_set_expression(this: *mut Self) -> *mut ClassSetExpression { ptr::null_mut() }
+    pub unsafe fn as_class_set_expression(&self) -> Ptr<ClassSetExpression> { Ptr::null() }
 
-    pub unsafe fn as_class_set_operand(this: *mut Self) -> *mut ClassSetOperand { ptr::null_mut() }
+    pub unsafe fn as_class_set_operand(&self) -> Ptr<ClassSetOperand> { Ptr::null() }
 
-    pub unsafe fn as_disjunction(this: *mut Self) -> *mut Disjunction { ptr::null_mut() }
+    pub unsafe fn as_disjunction(&self) -> Ptr<Disjunction> { Ptr::null() }
 
-    pub unsafe fn as_empty(this: *mut Self) -> *mut Empty { ptr::null_mut() }
+    pub unsafe fn as_empty(&self) -> Ptr<Empty> { Ptr::null() }
 
-    pub unsafe fn as_group(this: *mut Self) -> *mut Group { ptr::null_mut() }
+    pub unsafe fn as_group(&self) -> Ptr<Group> { Ptr::null() }
 
-    pub unsafe fn as_lookaround(this: *mut Self) -> *mut Lookaround { ptr::null_mut() }
+    pub unsafe fn as_lookaround(&self) -> Ptr<Lookaround> { Ptr::null() }
 
-    pub unsafe fn as_quantifier(this: *mut Self) -> *mut Quantifier { ptr::null_mut() }
+    pub unsafe fn as_quantifier(&self) -> Ptr<Quantifier> { Ptr::null() }
 
-    pub unsafe fn as_text(this: *mut Self) -> *mut Text { ptr::null_mut() }
+    pub unsafe fn as_text(&self) -> Ptr<Text> { Ptr::null() }
 
-    pub unsafe fn is_alternative(this: *mut Self) -> bool { false }
+    pub unsafe fn is_alternative(&self) -> bool { false }
 
-    pub unsafe fn is_assertion(this: *mut Self) -> bool { false }
+    pub unsafe fn is_assertion(&self) -> bool { false }
 
-    pub unsafe fn is_atom(this: *mut Self) -> bool { false }
+    pub unsafe fn is_atom(&self) -> bool { false }
 
-    pub unsafe fn is_back_reference(this: *mut Self) -> bool { false }
+    pub unsafe fn is_back_reference(&self) -> bool { false }
 
-    pub unsafe fn is_capture(this: *mut Self) -> bool { false }
+    pub unsafe fn is_capture(&self) -> bool { false }
 
-    pub unsafe fn is_class_ranges(this: *mut Self) -> bool { false }
+    pub unsafe fn is_class_ranges(&self) -> bool { false }
 
-    pub unsafe fn is_class_set_expression(this: *mut Self) -> bool { false }
+    pub unsafe fn is_class_set_expression(&self) -> bool { false }
 
-    pub unsafe fn is_class_set_operand(this: *mut Self) -> bool { false }
+    pub unsafe fn is_class_set_operand(&self) -> bool { false }
 
-    pub unsafe fn is_disjunction(this: *mut Self) -> bool { false }
+    pub unsafe fn is_disjunction(&self) -> bool { false }
 
-    pub unsafe fn is_empty(this: *mut Self) -> bool { false }
+    pub unsafe fn is_empty(&self) -> bool { false }
 
-    pub unsafe fn is_group(this: *mut Self) -> bool { false }
+    pub unsafe fn is_group(&self) -> bool { false }
 
-    pub unsafe fn is_lookaround(this: *mut Self) -> bool { false }
+    pub unsafe fn is_lookaround(&self) -> bool { false }
 
-    pub unsafe fn is_quantifier(this: *mut Self) -> bool { false }
+    pub unsafe fn is_quantifier(&self) -> bool { false }
 
-    pub unsafe fn is_text(this: *mut Self) -> bool { false }
+    pub unsafe fn is_text(&self) -> bool { false }
 }
 
 impl Alternative {
-    pub unsafe fn as_alternative(this: *mut Self) -> *mut Self { this }
+    pub unsafe fn as_alternative(&self) -> Ptr<Self> { self.p() }
 
-    pub unsafe fn is_alternative(this: *mut Self) -> bool { true }
+    pub unsafe fn is_alternative(&self) -> bool { true }
 }
 
 impl Assertion {
-    pub unsafe fn as_assertion(this: *mut Self) -> *mut Self { this }
+    pub unsafe fn as_assertion(&self) -> Ptr<Self> { self.p() }
 
-    pub unsafe fn is_assertion(this: *mut Self) -> bool { true }
+    pub unsafe fn is_assertion(&self) -> bool { true }
 }
 
 impl Atom {
-    pub unsafe fn as_atom(this: *mut Self) -> *mut Self { this }
+    pub unsafe fn as_atom(&self) -> Ptr<Self> { self.p() }
 
-    pub unsafe fn is_atom(this: *mut Self) -> bool { true }
+    pub unsafe fn is_atom(&self) -> bool { true }
 }
 
 impl BackReference {
-    pub unsafe fn as_back_reference(this: *mut Self) -> *mut Self { this }
+    pub unsafe fn as_back_reference(&self) -> Ptr<Self> { self.p() }
 
-    pub unsafe fn is_back_reference(this: *mut Self) -> bool { true }
+    pub unsafe fn is_back_reference(&self) -> bool { true }
 }
 
 impl Capture {
-    pub unsafe fn as_capture(this: *mut Self) -> *mut Self { this }
+    pub unsafe fn as_capture(&self) -> Ptr<Self> { self.p() }
 
-    pub unsafe fn is_capture(this: *mut Self) -> bool { true }
+    pub unsafe fn is_capture(&self) -> bool { true }
 }
 
 impl ClassRanges {
-    pub unsafe fn as_class_ranges(this: *mut Self) -> *mut Self { this }
+    pub unsafe fn as_class_ranges(&self) -> Ptr<Self> { self.p() }
 
-    pub unsafe fn is_class_ranges(this: *mut Self) -> bool { true }
+    pub unsafe fn is_class_ranges(&self) -> bool { true }
 }
 
 impl ClassSetExpression {
-    pub unsafe fn as_class_set_expression(this: *mut Self) -> *mut Self { this }
+    pub unsafe fn as_class_set_expression(&self) -> Ptr<Self> { self.p() }
 
-    pub unsafe fn is_class_set_expression(this: *mut Self) -> bool { true }
+    pub unsafe fn is_class_set_expression(&self) -> bool { true }
 }
 
 impl ClassSetOperand {
-    pub unsafe fn as_class_set_operand(this: *mut Self) -> *mut Self { this }
+    pub unsafe fn as_class_set_operand(&self) -> Ptr<Self> { self.p() }
 
-    pub unsafe fn is_class_set_operand(this: *mut Self) -> bool { true }
+    pub unsafe fn is_class_set_operand(&self) -> bool { true }
 }
 
 impl Disjunction {
-    pub unsafe fn as_disjunction(this: *mut Self) -> *mut Self { this }
+    pub unsafe fn as_disjunction(&self) -> Ptr<Self> { self.p() }
 
-    pub unsafe fn is_disjunction(this: *mut Self) -> bool { true }
+    pub unsafe fn is_disjunction(&self) -> bool { true }
 }
 
 impl Empty {
-    pub unsafe fn as_empty(this: *mut Self) -> *mut Self { this }
+    pub unsafe fn as_empty(&self) -> Ptr<Self> { self.p() }
 
-    pub unsafe fn is_empty(this: *mut Self) -> bool { true }
+    pub unsafe fn is_empty(&self) -> bool { true }
 }
 
 impl Group {
-    pub unsafe fn as_group(this: *mut Self) -> *mut Self { this }
+    pub unsafe fn as_group(&self) -> Ptr<Self> { self.p() }
 
-    pub unsafe fn is_group(this: *mut Self) -> bool { true }
+    pub unsafe fn is_group(&self) -> bool { true }
 }
 
 impl Lookaround {
-    pub unsafe fn as_lookaround(this: *mut Self) -> *mut Self { this }
+    pub unsafe fn as_lookaround(&self) -> Ptr<Self> { self.p() }
 
-    pub unsafe fn is_lookaround(this: *mut Self) -> bool { true }
+    pub unsafe fn is_lookaround(&self) -> bool { true }
 }
 
 impl Quantifier {
-    pub unsafe fn as_quantifier(this: *mut Self) -> *mut Self { this }
+    pub unsafe fn as_quantifier(&self) -> Ptr<Self> { self.p() }
 
-    pub unsafe fn is_quantifier(this: *mut Self) -> bool { true }
+    pub unsafe fn is_quantifier(&self) -> bool { true }
 }
 
 impl Text {
-    pub unsafe fn as_text(this: *mut Self) -> *mut Self { this }
+    pub unsafe fn as_text(&self) -> Ptr<Self> { self.p() }
 
-    pub unsafe fn is_text(this: *mut Self) -> bool { true }
+    pub unsafe fn is_text(&self) -> bool { true }
 }
 
 impl StackLimiter {
-    pub unsafe fn is_overflowed(this: *mut Self) -> bool {
-        if (*this).budget > 0 {
+    pub unsafe fn is_overflowed(&self) -> bool {
+        if self.budget > 0 {
             return false;
         }
         // This can be a little slow so we don't do it until the soft budget has been
@@ -2909,36 +3617,31 @@ impl StackLimiter {
 }
 
 impl Group {
-    pub unsafe fn capture_registers(this: *mut Self, limiter: *mut StackLimiter) -> Interval {
-        if StackLimiter::is_overflowed(limiter) {
+    pub unsafe fn capture_registers(&self, limiter: Ptr<StackLimiter>) -> Interval {
+        if limiter.is_overflowed() {
             return Interval::invalid();
         }
-        {
-            let mut t = rt::room!(StackLimiter);
-            Tree::dyn_capture_registers((*this).body, {
-                StackLimiter::sub(&raw mut t, limiter, 1);
-                &raw mut t
-            })
-        }
+        let mut t = rt::room!(StackLimiter);
+        self.body.dyn_capture_registers({
+            (*limiter).sub(t.p(), 1);
+            t.p()
+        })
     }
 }
 
-pub unsafe fn list_capture_registers(limiter: *mut StackLimiter, children: *mut ZoneList<*mut Tree>) -> Interval {
-    if StackLimiter::is_overflowed(limiter) {
+pub unsafe fn list_capture_registers(limiter: Ptr<StackLimiter>, children: Ptr<ZoneList<Ptr<Tree>>>) -> Interval {
+    if limiter.is_overflowed() {
         return Interval::invalid();
     }
     let mut result = Interval::empty();
     let mut i: i32 = 0;
-    while i < ZoneList::length(children) {
+    while i < children.length() {
         {
             let mut t = rt::room!(StackLimiter);
-            result = Interval::union_(
-                &raw mut result,
-                Tree::dyn_capture_registers(*ZoneList::at(children, i), {
-                    StackLimiter::sub(&raw mut t, limiter, 1);
-                    &raw mut t
-                }),
-            );
+            result = result.union_((*children.at(i)).dyn_capture_registers({
+                (*limiter).sub(t.p(), 1);
+                t.p()
+            }));
         }
         i += 1;
     }
@@ -2946,94 +3649,82 @@ pub unsafe fn list_capture_registers(limiter: *mut StackLimiter, children: *mut 
 }
 
 impl Alternative {
-    pub unsafe fn capture_registers(this: *mut Self, limiter: *mut StackLimiter) -> Interval {
-        let mut t = rt::room!(StackLimiter);
-        StackLimiter::sub(&raw mut t, limiter, 1);
-        list_capture_registers(&raw mut t, Self::nodes(this))
+    pub unsafe fn capture_registers(&self, limiter: Ptr<StackLimiter>) -> Interval {
+        rt::local!(StackLimiter, mut t = (*limiter).sub(1));
+        list_capture_registers(t.p(), self.nodes())
     }
 }
 
 impl Disjunction {
-    pub unsafe fn capture_registers(this: *mut Self, limiter: *mut StackLimiter) -> Interval {
-        let mut t = rt::room!(StackLimiter);
-        StackLimiter::sub(&raw mut t, limiter, 1);
-        list_capture_registers(&raw mut t, Self::alternatives(this))
+    pub unsafe fn capture_registers(&self, limiter: Ptr<StackLimiter>) -> Interval {
+        rt::local!(StackLimiter, mut t = (*limiter).sub(1));
+        list_capture_registers(t.p(), self.alternatives())
     }
 }
 
 impl Lookaround {
-    pub unsafe fn capture_registers(this: *mut Self, limiter: *mut StackLimiter) -> Interval {
-        if StackLimiter::is_overflowed(limiter) {
+    pub unsafe fn capture_registers(&self, limiter: Ptr<StackLimiter>) -> Interval {
+        if limiter.is_overflowed() {
             return Interval::invalid();
         }
-        {
-            let mut t = rt::room!(StackLimiter);
-            Tree::dyn_capture_registers(Self::body(this), {
-                StackLimiter::sub(&raw mut t, limiter, 1);
-                &raw mut t
-            })
-        }
+        let mut t = rt::room!(StackLimiter);
+        self.body().dyn_capture_registers({
+            (*limiter).sub(t.p(), 1);
+            t.p()
+        })
     }
 }
 
 impl Capture {
-    pub unsafe fn capture_registers(this: *mut Self, limiter: *mut StackLimiter) -> Interval {
-        if StackLimiter::is_overflowed(limiter) {
+    pub unsafe fn capture_registers(&self, limiter: Ptr<StackLimiter>) -> Interval {
+        if limiter.is_overflowed() {
             return Interval::invalid();
         }
-        let mut self_ =
-            Interval::with_from(Self::start_register(Self::index(this)), Self::end_register(Self::index(this)));
-        {
-            let mut t = rt::room!(StackLimiter);
-            Interval::union_(
-                &raw mut self_,
-                Tree::dyn_capture_registers(Self::body(this), {
-                    StackLimiter::sub(&raw mut t, limiter, 1);
-                    &raw mut t
-                }),
-            )
-        }
+        let self_ = Interval::with_from(Self::start_register(self.index()), Self::end_register(self.index()));
+        let mut t = rt::room!(StackLimiter);
+        self_.union_(self.body().dyn_capture_registers({
+            (*limiter).sub(t.p(), 1);
+            t.p()
+        }))
     }
 }
 
 impl Quantifier {
-    pub unsafe fn capture_registers(this: *mut Self, limiter: *mut StackLimiter) -> Interval {
-        if StackLimiter::is_overflowed(limiter) {
+    pub unsafe fn capture_registers(&self, limiter: Ptr<StackLimiter>) -> Interval {
+        if limiter.is_overflowed() {
             return Interval::invalid();
         }
-        {
-            let mut t = rt::room!(StackLimiter);
-            Tree::dyn_capture_registers(Self::body(this), {
-                StackLimiter::sub(&raw mut t, limiter, 1);
-                &raw mut t
-            })
-        }
+        let mut t = rt::room!(StackLimiter);
+        self.body().dyn_capture_registers({
+            (*limiter).sub(t.p(), 1);
+            t.p()
+        })
     }
 }
 
 impl Assertion {
-    pub unsafe fn is_certainly_anchored_at_start(this: *mut Self, budget: i32) -> bool {
-        matches!(Self::assertion_type(this), AssertionType::START_OF_INPUT)
+    pub unsafe fn is_certainly_anchored_at_start(&self, budget: i32) -> bool {
+        matches!(self.assertion_type(), AssertionType::START_OF_INPUT)
     }
 
-    pub unsafe fn is_certainly_anchored_at_end(this: *mut Self, budget: i32) -> bool {
-        matches!(Self::assertion_type(this), AssertionType::END_OF_INPUT)
+    pub unsafe fn is_certainly_anchored_at_end(&self, budget: i32) -> bool {
+        matches!(self.assertion_type(), AssertionType::END_OF_INPUT)
     }
 }
 
 impl Alternative {
-    pub unsafe fn is_certainly_anchored_at_start(this: *mut Self, budget: i32) -> bool {
+    pub unsafe fn is_certainly_anchored_at_start(&self, budget: i32) -> bool {
         if budget < 0 {
             return false;
         }
-        let nodes = Self::nodes(this);
+        let nodes = self.nodes();
         let mut i: i32 = 0;
-        while i < ZoneList::length(nodes) {
-            let node = *ZoneList::at(nodes, i);
-            if Tree::dyn_is_certainly_anchored_at_start(node, budget - 1) {
+        while i < nodes.length() {
+            let node = *nodes.at(i);
+            if node.dyn_is_certainly_anchored_at_start(budget - 1) {
                 return true;
             }
-            if Tree::max_match(node) > 0 {
+            if node.max_match() > 0 {
                 return false;
             }
             i += 1;
@@ -3041,18 +3732,18 @@ impl Alternative {
         false
     }
 
-    pub unsafe fn is_certainly_anchored_at_end(this: *mut Self, budget: i32) -> bool {
+    pub unsafe fn is_certainly_anchored_at_end(&self, budget: i32) -> bool {
         if budget < 0 {
             return false;
         }
-        let nodes = Self::nodes(this);
-        let mut i = ZoneList::length(nodes).wrapping_sub(1);
+        let nodes = self.nodes();
+        let mut i = nodes.length().wrapping_sub(1);
         while i >= 0 {
-            let node = *ZoneList::at(nodes, i);
-            if Tree::dyn_is_certainly_anchored_at_end(node, budget - 1) {
+            let node = *nodes.at(i);
+            if node.dyn_is_certainly_anchored_at_end(budget - 1) {
                 return true;
             }
-            if Tree::max_match(node) > 0 {
+            if node.max_match() > 0 {
                 return false;
             }
             i -= 1;
@@ -3062,14 +3753,14 @@ impl Alternative {
 }
 
 impl Disjunction {
-    pub unsafe fn is_certainly_anchored_at_start(this: *mut Self, budget: i32) -> bool {
+    pub unsafe fn is_certainly_anchored_at_start(&self, budget: i32) -> bool {
         if budget < 0 {
             return false;
         }
-        let alternatives = Self::alternatives(this);
+        let alternatives = self.alternatives();
         let mut i: i32 = 0;
-        while i < ZoneList::length(alternatives) {
-            if !Tree::dyn_is_certainly_anchored_at_start(*ZoneList::at(alternatives, i), budget - 1) {
+        while i < alternatives.length() {
+            if !(*alternatives.at(i)).dyn_is_certainly_anchored_at_start(budget - 1) {
                 return false;
             }
             i += 1;
@@ -3077,14 +3768,14 @@ impl Disjunction {
         true
     }
 
-    pub unsafe fn is_certainly_anchored_at_end(this: *mut Self, budget: i32) -> bool {
+    pub unsafe fn is_certainly_anchored_at_end(&self, budget: i32) -> bool {
         if budget < 0 {
             return false;
         }
-        let alternatives = Self::alternatives(this);
+        let alternatives = self.alternatives();
         let mut i: i32 = 0;
-        while i < ZoneList::length(alternatives) {
-            if !Tree::dyn_is_certainly_anchored_at_end(*ZoneList::at(alternatives, i), budget - 1) {
+        while i < alternatives.length() {
+            if !(*alternatives.at(i)).dyn_is_certainly_anchored_at_end(budget - 1) {
                 return false;
             }
             i += 1;
@@ -3094,46 +3785,46 @@ impl Disjunction {
 }
 
 impl Lookaround {
-    pub unsafe fn is_certainly_anchored_at_start(this: *mut Self, budget: i32) -> bool {
+    pub unsafe fn is_certainly_anchored_at_start(&self, budget: i32) -> bool {
         if budget < 0 {
             return false;
         }
-        Self::is_positive(this)
-            && matches!(Self::type_(this), LookaroundType::LOOKAHEAD)
-            && Tree::dyn_is_certainly_anchored_at_start(Self::body(this), budget - 1)
+        self.is_positive()
+            && matches!(self.type_(), LookaroundType::LOOKAHEAD)
+            && self.body().dyn_is_certainly_anchored_at_start(budget - 1)
     }
 }
 
 impl Capture {
-    pub unsafe fn is_certainly_anchored_at_start(this: *mut Self, budget: i32) -> bool {
+    pub unsafe fn is_certainly_anchored_at_start(&self, budget: i32) -> bool {
         if budget < 0 {
             return false;
         }
-        Tree::dyn_is_certainly_anchored_at_start(Self::body(this), budget - 1)
+        self.body().dyn_is_certainly_anchored_at_start(budget - 1)
     }
 
-    pub unsafe fn is_certainly_anchored_at_end(this: *mut Self, budget: i32) -> bool {
+    pub unsafe fn is_certainly_anchored_at_end(&self, budget: i32) -> bool {
         if budget < 0 {
             return false;
         }
-        Tree::dyn_is_certainly_anchored_at_end(Self::body(this), budget - 1)
+        self.body().dyn_is_certainly_anchored_at_end(budget - 1)
     }
 }
 
 impl Disjunction {
-    pub unsafe fn construct(this: *mut Self, alternatives: *mut ZoneList<*mut Tree>) {
-        *(this as *mut Tree) = Tree::new();
-        (*this).base.vptr = rt::table!(DISJUNCTION_VTABLE);
-        (*this).alternatives = alternatives;
+    pub unsafe fn construct(&self, alternatives: Ptr<ZoneList<Ptr<Tree>>>) {
+        *self.p().cast::<Tree>().m() = Tree::new();
+        self.m().vptr = Ptr::new(rt::table!(DISJUNCTION_VTABLE));
+        self.m().alternatives = alternatives;
         // DCHECK_LT(1, alternatives->length());
-        let first_alternative = *ZoneList::at(alternatives, 0);
-        (*this).min_match = Tree::min_match(first_alternative);
-        (*this).max_match = Tree::max_match(first_alternative);
+        let first_alternative = *alternatives.at(0);
+        self.m().min_match = first_alternative.min_match();
+        self.m().max_match = first_alternative.max_match();
         let mut i: i32 = 1;
-        while i < ZoneList::length(alternatives) {
-            let alternative = *ZoneList::at(alternatives, i);
-            (*this).min_match = *min(&raw const (*this).min_match, &Tree::min_match(alternative));
-            (*this).max_match = *max(&raw const (*this).max_match, &Tree::max_match(alternative));
+        while i < alternatives.length() {
+            let alternative = *alternatives.at(i);
+            self.m().min_match = *min(self.min_match.p(), Ptr::to(&mut alternative.min_match()));
+            self.m().max_match = *max(self.max_match.p(), Ptr::to(&mut alternative.max_match()));
             i += 1;
         }
     }
@@ -3144,50 +3835,46 @@ pub unsafe fn increase_by(previous: i32, increase: i32) -> i32 {
 }
 
 impl Alternative {
-    pub unsafe fn construct(this: *mut Self, nodes: *mut ZoneList<*mut Tree>) {
-        *(this as *mut Tree) = Tree::new();
-        (*this).base.vptr = rt::table!(ALTERNATIVE_VTABLE);
-        (*this).nodes = nodes;
+    pub unsafe fn construct(&self, nodes: Ptr<ZoneList<Ptr<Tree>>>) {
+        *self.p().cast::<Tree>().m() = Tree::new();
+        self.m().vptr = Ptr::new(rt::table!(ALTERNATIVE_VTABLE));
+        self.m().nodes = nodes;
         // DCHECK_LT(1, nodes->length());
-        (*this).min_match = 0;
-        (*this).max_match = 0;
+        self.m().min_match = 0;
+        self.m().max_match = 0;
         let mut i: i32 = 0;
-        while i < ZoneList::length(nodes) {
-            let node = *ZoneList::at(nodes, i);
-            let node_min_match = Tree::min_match(node);
-            (*this).min_match = increase_by((*this).min_match, node_min_match);
-            let node_max_match = Tree::max_match(node);
-            (*this).max_match = increase_by((*this).max_match, node_max_match);
+        while i < nodes.length() {
+            let node = *nodes.at(i);
+            let node_min_match = node.min_match();
+            self.m().min_match = increase_by(self.min_match, node_min_match);
+            let node_max_match = node.max_match();
+            self.m().max_match = increase_by(self.max_match, node_max_match);
             i += 1;
         }
     }
 }
 
 impl ClassSetOperand {
-    pub unsafe fn construct(
-        this: *mut Self,
-        ranges: *mut ZoneList<CharacterRange>,
-        strings: *mut CharacterClassStrings,
-    ) {
-        *(this as *mut Tree) = Tree::new();
-        (*this).base.vptr = rt::table!(CLASS_SET_OPERAND_VTABLE);
-        (*this).ranges = ranges;
-        (*this).strings = strings;
+    pub unsafe fn construct(&self, ranges: Ptr<ZoneList<CharacterRange>>, strings: Ptr<CharacterClassStrings>) {
+        *self.p().cast::<Tree>().m() = Tree::new();
+        self.m().vptr = Ptr::new(rt::table!(CLASS_SET_OPERAND_VTABLE));
+        self.m().ranges = ranges;
+        self.m().strings = strings;
         rt::dcheck!(!ranges.is_null());
-        (*this).min_match = 0;
-        (*this).max_match = 0;
-        if !ZoneList::is_empty(ranges) {
-            (*this).min_match = 1;
-            (*this).max_match = 2;
+        self.m().min_match = 0;
+        self.m().max_match = 0;
+        if !ranges.is_empty() {
+            self.m().min_match = 1;
+            self.m().max_match = 2;
         }
-        if Self::has_strings(this) {
-            let mut begin = MapTree::begin_mut(strings as *mut MapTree);
-            let end = MapTree::end_mut(strings as *mut MapTree);
+        if self.has_strings() {
+            let begin = MapTree::begin_mut(&*strings);
+            let end = MapTree::end_mut(&*strings);
             while map::ne(begin, end) {
-                let string = *__map_iterator::deref(&raw const begin);
-                (*this).min_match = *min(&raw const (*this).min_match, &Tree::min_match(string.second));
-                (*this).max_match = *max(&raw const (*this).max_match, &Tree::max_match(string.second));
-                __map_iterator::inc(&raw mut begin);
+                let string = *begin.deref();
+                self.m().min_match = *min(self.min_match.p(), Ptr::to(&mut string.second.min_match()));
+                self.m().max_match = *max(self.max_match.p(), Ptr::to(&mut string.second.max_match()));
+                begin.inc();
             }
         }
     }
@@ -3195,82 +3882,82 @@ impl ClassSetOperand {
 
 impl ClassSetExpression {
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         op: OperationType,
         is_negated: bool,
         may_contain_strings: bool,
-        operands: *mut ZoneList<*mut Tree>,
+        operands: Ptr<ZoneList<Ptr<Tree>>>,
     ) {
-        *(this as *mut Tree) = Tree::new();
-        (*this).base.vptr = rt::table!(CLASS_SET_EXPRESSION_VTABLE);
-        (*this).operation = op;
-        (*this).is_negated = is_negated;
-        (*this).may_contain_strings = may_contain_strings;
-        (*this).operands = operands;
+        *self.p().cast::<Tree>().m() = Tree::new();
+        self.m().vptr = Ptr::new(rt::table!(CLASS_SET_EXPRESSION_VTABLE));
+        self.m().operation = op;
+        self.m().is_negated = is_negated;
+        self.m().may_contain_strings = may_contain_strings;
+        self.m().operands = operands;
         rt::dcheck!(!operands.is_null());
         if is_negated {
-            rt::dcheck!(!(*this).may_contain_strings);
+            rt::dcheck!(!self.may_contain_strings);
             // We don't know anything about max matches for negated classes.
             // As there are no strings involved, assume that we can match a unicode
             // character (2 code points).
-            (*this).max_match = 2;
+            self.m().max_match = 2;
         } else {
-            (*this).max_match = 0;
-            for operand in rt::values(ZoneList::begin_mut(operands), ZoneList::end_mut(operands)) {
-                (*this).max_match = *max(&raw const (*this).max_match, &Tree::max_match(operand));
+            self.m().max_match = 0;
+            for operand in rt::values(operands.begin_mut(), operands.end_mut()) {
+                self.m().max_match = *max(self.max_match.p(), Ptr::to(&mut operand.max_match()));
             }
         }
     }
 
     /// Create an empty class set expression (matches everything if |is_negated|,
     /// nothing otherwise).
-    pub unsafe fn empty(zone: *mut Zone, is_negated: bool) -> *mut Self {
-        let ranges = Zone::make(zone, ZoneList::<CharacterRange>::new(0, zone));
-        let op = Zone::make_class_set_operand(zone, ranges, ptr::null_mut());
-        let operands = Zone::make(zone, ZoneList::<*mut Tree>::new(1, zone));
-        ZoneList::add_2(operands, op as *mut Tree, zone);
-        Zone::make_class_set_expression(zone, OperationType::Union, is_negated, false, operands)
+    pub unsafe fn empty(zone: Ptr<Zone>, is_negated: bool) -> Ptr<Self> {
+        let ranges = zone.make(ZoneList::<CharacterRange>::new(0, zone));
+        let op = zone.make_class_set_operand(ranges, Ptr::null());
+        let operands = zone.make(ZoneList::<Ptr<Tree>>::new(1, zone));
+        (*operands).add_2(op.cast(), zone);
+        zone.make_class_set_expression(OperationType::Union, is_negated, false, operands)
     }
 }
 
 impl Text {
-    pub unsafe fn starts_with_atom(this: *const Self) -> bool {
-        if ZoneList::length(&raw const (*this).elements) == 0 {
+    pub unsafe fn starts_with_atom(&self) -> bool {
+        if self.elements.length() == 0 {
             return false;
         }
-        matches!((*ZoneList::at(&raw const (*this).elements, 0)).text_type(), TextType::ATOM)
+        matches!(self.elements.at(0).text_type(), TextType::ATOM)
     }
 
-    pub unsafe fn first_atom(this: *const Self) -> *mut Atom { (*ZoneList::at(&raw const (*this).elements, 0)).atom() }
+    pub unsafe fn first_atom(&self) -> Ptr<Atom> { self.elements.at(0).atom() }
 }
 
 impl ClassRanges {
     pub unsafe fn construct(
-        this: *mut Self,
-        zone: *mut Zone,
-        ranges: *mut ZoneList<CharacterRange>,
+        &self,
+        zone: Ptr<Zone>,
+        ranges: Ptr<ZoneList<CharacterRange>>,
         class_ranges_flags: Flags<u32, u32, u32>,
     ) {
-        *(this as *mut Tree) = Tree::new();
-        (*this).base.vptr = rt::table!(CLASS_RANGES_VTABLE);
-        (*this).set = CharacterSet::from_character_range(ranges);
-        (*this).class_ranges_flags = class_ranges_flags;
+        *self.p().cast::<Tree>().m() = Tree::new();
+        self.m().vptr = Ptr::new(rt::table!(CLASS_RANGES_VTABLE));
+        self.m().set = CharacterSet::from_character_range(ranges);
+        self.m().class_ranges_flags = class_ranges_flags;
         // Convert the empty set of ranges to the negated everything() range.
-        if ZoneList::is_empty(ranges) {
-            ZoneList::add(ranges, &CharacterRange::everything(), zone);
-            Flags::bitxor_assign_2(&raw mut (*this).class_ranges_flags, Self::NEGATED);
+        if ranges.is_empty() {
+            (*ranges).add(Ptr::to(&mut CharacterRange::everything()), zone);
+            self.class_ranges_flags.bitxor_assign_2(Self::NEGATED);
         }
-        if !Self::is_negated(this) && !Self::is_certainly_two_code_points(this) && Self::no_case_folding_needed(this) {
+        if !self.is_negated() && !self.is_certainly_two_code_points() && self.no_case_folding_needed() {
             // Perhaps we can detect that it is always two code points.
             let mut found_basic_plane = false;
-            for i in 0..ZoneList::length(ranges) {
-                if (*ZoneList::at(ranges, i)).from() < 0x10000 {
+            for i in 0..ranges.length() {
+                if ranges.at(i).from() < 0x10000 {
                     found_basic_plane = true;
                     break;
                 }
             }
             if !found_basic_plane {
-                Flags::bitor_assign(&raw mut (*this).class_ranges_flags, Self::IS_CERTAINLY_TWO_CODE_POINTS);
+                self.class_ranges_flags.bitor_assign(Self::IS_CERTAINLY_TWO_CODE_POINTS);
             }
         }
     }

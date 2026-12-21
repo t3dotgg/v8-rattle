@@ -22,6 +22,10 @@
 //
 // From third_party/icu/source/common/unicode/uloc.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub type ULocDataLocaleType = u32;
 /// This is locale the data actually comes from
 /// @stable ICU 2.1

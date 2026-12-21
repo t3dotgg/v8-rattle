@@ -5,79 +5,46 @@
 //
 // From src/torque/declarable.cc, src/torque/declarable.h
 
-use crate::lib::memory::allocator;
-use crate::lib::optional::nullopt_t;
-use crate::lib::string::string;
-use crate::lib::vector::vector;
-#[cfg(feature = "torque_base")]
-use crate::lib::optional::{MaybeSpecializationKey, OptionalTypeConstraint, OptionalVisitResult};
-#[cfg(feature = "torque_base")]
-use crate::lib::unordered_map::UnorderedMapDeclarable;
-#[cfg(feature = "torque_base")]
-use crate::lib::vector::{LabelDeclarationVector, NameVector, TypeVector, VectorTypePtr};
-#[cfg(feature = "torque_base")]
-use crate::src::torque::ast::{
-    AstNode, Expression, GenericCallableDeclaration, GenericParameter, GenericTypeDeclaration, Identifier, Statement,
-    TorqueBuiltinDeclaration, TorqueMacroDeclaration, TypeDeclaration,
-};
-#[cfg(feature = "torque_base")]
-use crate::src::torque::copies::declarable::{GENERIC_DECLARABLE_2_TYPE_INFO, GENERIC_DECLARABLE_TYPE_INFO};
-#[cfg(feature = "torque_base")]
-use crate::src::torque::declarations::DynamicCast;
-#[cfg(feature = "torque_base")]
-use crate::src::torque::global_context::GlobalContext;
-#[cfg(feature = "torque_base")]
-use crate::src::torque::source_positions::{CurrentSourcePosition, SourcePosition};
-#[cfg(feature = "torque_base")]
-use crate::src::torque::type_inference::TypeArgumentInference;
-#[cfg(feature = "torque_base")]
-use crate::src::torque::type_visitor::TypeVisitor;
-#[cfg(feature = "torque_base")]
-use crate::src::torque::types::{
-    AggregateType, Signature, TopType, Type, TypeBase, VisitResult, print_parameter_types, print_type,
-    print_type_vector,
-};
-#[cfg(feature = "torque_base")]
-use crate::src::torque::utils::{
-    MessageBuilder, OpShlWithValue, TEST_NAMESPACE_NAME, error_with_arg, print_comma_separated_list_with_transform,
-    report_error_2, report_error_with_arg, to_string_type_type_type,
-};
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::functional::equal_to;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::hash_table::{__hash_const_iterator, __hash_node};
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::Delete;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::optional::{NULLOPT, OptionalStringBasicString, optional};
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::ostream::{ostream, print_str, print_string};
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::sstream::stringstream;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::string::{add_str_copy, add_string, add_string_string_copy, eq_str};
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::string_view::string_view;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::unordered_map::{__hash_map_const_iterator, eq_hash_const_iterator, unordered_map};
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::utility::pair;
-#[cfg(not(feature = "libv8.so"))]
-use crate::opaque::__hash_value_type;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::base::contextual::{ContextualVariable, ContextualVariableScope};
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::base::flags::{Flags, bitand_4};
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::base::hashing::hash;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::heap::memory_pool::Ctor;
-#[cfg(not(feature = "libv8.so"))]
-use rt::offset_of;
-#[cfg(not(feature = "libv8.so"))]
-use std::ptr;
-#[cfg(not(feature = "libv8.so"))]
 use std::marker::PhantomData;
+use crate::lib::functional::equal_to;
+use crate::lib::hash_table::{__hash_const_iterator, __hash_node, __hash_node_destructor};
+use crate::lib::memory::{allocator, unique_ptr_2};
+use crate::lib::optional::{
+    MaybeSpecializationKey, NULLOPT, OptionalStringBasicString, OptionalTypeConstraint, OptionalVisitResult, optional_2,
+};
+use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::sstream::stringstream;
+use crate::lib::string::{add_str_copy, add_string, add_string_string_copy, eq_str, string};
+use crate::lib::string_view::string_view;
+use crate::lib::unordered_map::{
+    UnorderedMapCallable, UnorderedMapDeclarable, UnorderedMapType, __hash_map_const_iterator, eq_hash_const_iterator,
+    unordered_map,
+};
+use crate::lib::utility::pair;
+use crate::lib::vector::{NameVector, TypeVector, VectorTypePtr, vector};
+use crate::opaque::__hash_value_type;
+use crate::src::base::contextual::{ContextualVariable, ContextualVariableScope};
+use crate::src::base::flags::{Flags, bitand_4};
+use crate::src::base::hashing::hash;
+use crate::src::maglev::maglev_kna_map::New;
+use crate::src::torque::ast::{
+    CallableDeclaration, Expression, GenericCallableDeclaration, GenericParameter, GenericTypeDeclaration, Identifier,
+    Statement, TorqueBuiltinDeclaration, TorqueMacroDeclaration, TypeDeclaration,
+};
+use crate::src::torque::declarations::DynamicCast;
+use crate::src::torque::global_context::GlobalContext;
+use crate::src::torque::source_positions::{CurrentSourcePosition, SourcePosition};
+use crate::src::torque::type_inference::TypeArgumentInference;
+use crate::src::torque::type_visitor::TypeVisitor;
+use crate::src::torque::types::{
+    AggregateType, Signature, TopType, Type, VisitResult, print_parameter_types, print_type, print_type_vector,
+};
+use crate::src::torque::utils::{
+    MessageBuilder, OpShl, TEST_NAMESPACE_NAME, error_with_arg, print_comma_separated_list_with_transform,
+    report_error_4, report_error_with_arg, to_string_type_type_type,
+};
+use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -94,46 +61,42 @@ pub struct QualifiedName {
 
 impl QualifiedName {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        string::destroy(&raw mut (*this).name);
-        vector::destroy_4(&raw mut (*this).namespace_qualification);
+    pub unsafe fn destroy(&self) {
+        self.name.destroy();
+        self.namespace_qualification.destroy_4();
     }
 
-    #[cfg(feature = "torque_base")]
     #[inline]
     pub unsafe fn with_namespace_qualification(
-        namespace_qualification: *mut vector<string, allocator<string>>,
-        name: *mut string,
+        namespace_qualification: Ptr<vector<string, allocator<string>>>,
+        name: Ptr<string>,
     ) -> Self {
         Self { namespace_qualification: vector::new_move(namespace_qualification), name: string::new_move(name) }
     }
 
-    #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn new(name: *mut string) -> Self {
+    pub unsafe fn new(name: Ptr<string>) -> Self {
         Self::with_namespace_qualification(
-            &mut rt::scoped(vector::<string, allocator<string>>::new()).0,
-            &mut rt::scoped(string::new_move(name)).0,
+            Ptr::to(&mut rt::scoped(vector::<string, allocator<string>>::new()).0),
+            Ptr::to(&mut rt::scoped(string::new_move(name)).0),
         )
     }
 
-    #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn has_namespace_qualification(this: *const Self) -> bool {
-        !vector::empty(&raw const (*this).namespace_qualification)
-    }
+    pub unsafe fn has_namespace_qualification(&self) -> bool { !self.namespace_qualification.empty() }
 
-    #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn drop_first_namespace_qualification(ret: *mut Self, this: *const Self) {
-        *ret = {
+    pub unsafe fn drop_first_namespace_qualification(&self, ret: Ptr<Self>) {
+        *ret.m() = {
             Self::with_namespace_qualification(
-                &mut rt::scoped(vector::<string, allocator<string>>::with_first_first_string_ptr(
-                    vector::begin(&raw const (*this).namespace_qualification).add(1),
-                    vector::end(&raw const (*this).namespace_qualification),
-                ))
-                .0,
-                &mut rt::scoped(string::new_copy(&raw const (*this).name)).0,
+                Ptr::to(
+                    &mut rt::scoped(vector::<string, allocator<string>>::with_first_first_string(
+                        self.namespace_qualification.begin().add(1),
+                        self.namespace_qualification.end(),
+                    ))
+                    .0,
+                ),
+                Ptr::to(&mut rt::scoped(string::new_copy(self.name.p())).0),
             )
         };
     }
@@ -141,22 +104,20 @@ impl QualifiedName {
 
 impl rt::Destroy for QualifiedName {
     #[inline(always)]
-    unsafe fn destroy(this: *mut QualifiedName) { QualifiedName::destroy(this) }
+    unsafe fn destroy(this: *mut QualifiedName) { QualifiedName::destroy(&*this) }
 }
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Declarable {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub kind: DeclarableKind,
-    pub parent_scope: *mut Scope,
+    pub parent_scope: Ptr<Scope>,
     pub position: SourcePosition,
     pub identifier_position: SourcePosition,
     pub is_user_defined: bool,
 }
 
-#[cfg(feature = "torque_base")]
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum DeclarableKind {
@@ -174,130 +135,113 @@ pub enum DeclarableKind {
     NamespaceConstant,
 }
 
-#[cfg(feature = "torque_base")]
 impl Declarable {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DeclarableVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<DeclarableVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline]
-    pub unsafe fn kind(this: *const Self) -> DeclarableKind { (*this).kind }
+    pub unsafe fn kind(&self) -> DeclarableKind { self.kind }
 
     #[inline]
-    pub unsafe fn is_namespace(this: *const Self) -> bool { matches!(Self::kind(this), DeclarableKind::Namespace) }
+    pub unsafe fn is_namespace(&self) -> bool { matches!(self.kind(), DeclarableKind::Namespace) }
 
     #[inline]
-    pub unsafe fn is_macro(this: *const Self) -> bool { Self::is_torque_macro(this) || Self::is_extern_macro(this) }
+    pub unsafe fn is_macro(&self) -> bool { self.is_torque_macro() || self.is_extern_macro() }
 
     #[inline]
-    pub unsafe fn is_torque_macro(this: *const Self) -> bool {
-        matches!(Self::kind(this), DeclarableKind::TorqueMacro) || Self::is_method(this)
+    pub unsafe fn is_torque_macro(&self) -> bool {
+        matches!(self.kind(), DeclarableKind::TorqueMacro) || self.is_method()
     }
 
     #[inline]
-    pub unsafe fn is_method(this: *const Self) -> bool { matches!(Self::kind(this), DeclarableKind::Method) }
+    pub unsafe fn is_method(&self) -> bool { matches!(self.kind(), DeclarableKind::Method) }
 
     #[inline]
-    pub unsafe fn is_extern_macro(this: *const Self) -> bool { matches!(Self::kind(this), DeclarableKind::ExternMacro) }
+    pub unsafe fn is_extern_macro(&self) -> bool { matches!(self.kind(), DeclarableKind::ExternMacro) }
 
     #[inline]
-    pub unsafe fn is_intrinsic(this: *const Self) -> bool { matches!(Self::kind(this), DeclarableKind::Intrinsic) }
+    pub unsafe fn is_intrinsic(&self) -> bool { matches!(self.kind(), DeclarableKind::Intrinsic) }
 
     #[inline]
-    pub unsafe fn is_builtin(this: *const Self) -> bool { matches!(Self::kind(this), DeclarableKind::Builtin) }
+    pub unsafe fn is_builtin(&self) -> bool { matches!(self.kind(), DeclarableKind::Builtin) }
 
     #[inline]
-    pub unsafe fn is_runtime_function(this: *const Self) -> bool {
-        matches!(Self::kind(this), DeclarableKind::RuntimeFunction)
-    }
+    pub unsafe fn is_runtime_function(&self) -> bool { matches!(self.kind(), DeclarableKind::RuntimeFunction) }
 
     #[inline]
-    pub unsafe fn is_generic_callable(this: *const Self) -> bool {
-        matches!(Self::kind(this), DeclarableKind::GenericCallable)
-    }
+    pub unsafe fn is_generic_callable(&self) -> bool { matches!(self.kind(), DeclarableKind::GenericCallable) }
 
     #[inline]
-    pub unsafe fn is_generic_type(this: *const Self) -> bool { matches!(Self::kind(this), DeclarableKind::GenericType) }
+    pub unsafe fn is_generic_type(&self) -> bool { matches!(self.kind(), DeclarableKind::GenericType) }
 
     #[inline]
-    pub unsafe fn is_type_alias(this: *const Self) -> bool { matches!(Self::kind(this), DeclarableKind::TypeAlias) }
+    pub unsafe fn is_type_alias(&self) -> bool { matches!(self.kind(), DeclarableKind::TypeAlias) }
 
     #[inline]
-    pub unsafe fn is_extern_constant(this: *const Self) -> bool {
-        matches!(Self::kind(this), DeclarableKind::ExternConstant)
-    }
+    pub unsafe fn is_extern_constant(&self) -> bool { matches!(self.kind(), DeclarableKind::ExternConstant) }
 
     #[inline]
-    pub unsafe fn is_namespace_constant(this: *const Self) -> bool {
-        matches!(Self::kind(this), DeclarableKind::NamespaceConstant)
-    }
+    pub unsafe fn is_namespace_constant(&self) -> bool { matches!(self.kind(), DeclarableKind::NamespaceConstant) }
 
     #[inline]
-    pub unsafe fn is_value(this: *const Self) -> bool {
-        Self::is_extern_constant(this) || Self::is_namespace_constant(this)
-    }
+    pub unsafe fn is_value(&self) -> bool { self.is_extern_constant() || self.is_namespace_constant() }
 
     #[inline]
-    pub unsafe fn is_scope(this: *const Self) -> bool { Self::is_namespace(this) || Self::is_callable(this) }
+    pub unsafe fn is_scope(&self) -> bool { self.is_namespace() || self.is_callable() }
 
     #[inline]
-    pub unsafe fn is_callable(this: *const Self) -> bool {
-        Self::is_macro(this)
-            || Self::is_builtin(this)
-            || Self::is_runtime_function(this)
-            || Self::is_intrinsic(this)
-            || Self::is_method(this)
+    pub unsafe fn is_callable(&self) -> bool {
+        self.is_macro() || self.is_builtin() || self.is_runtime_function() || self.is_intrinsic() || self.is_method()
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_type_name(this: *const Self) -> *const i8 {
-        ((**(this as *const *const DeclarableVtable)).type_name)(this)
+    pub unsafe fn dyn_type_name(&self) -> Ptr<i8> {
+        Ptr::new(((*self.p().cast::<Ptr<DeclarableVtable>>()).type_name)(self.p().raw()))
     }
 
     #[inline]
-    pub unsafe fn type_name(this: *const Self) -> *const i8 { c"<<unknown>>".as_ptr() }
+    pub unsafe fn type_name(&self) -> Ptr<i8> { c"<<unknown>>".p() }
 
     #[inline]
-    pub unsafe fn parent_scope(this: *const Self) -> *mut Scope { (*this).parent_scope }
+    pub unsafe fn parent_scope(&self) -> Ptr<Scope> { self.parent_scope }
 
     /// The SourcePosition of the whole declarable. For example, for a macro
     /// this will encompass not only the signature, but also the body.
     #[inline]
-    pub unsafe fn position(this: *const Self) -> SourcePosition { (*this).position }
+    pub unsafe fn position(&self) -> SourcePosition { self.position }
 
     #[inline]
-    pub unsafe fn set_position(this: *mut Self, position: *const SourcePosition) { (*this).position = *position; }
+    pub unsafe fn set_position(&self, position: Ptr<SourcePosition>) { self.m().position = *position; }
 
     /// The SourcePosition of the identifying name of the declarable. For example,
     /// for a macro this will be the SourcePosition of the name.
     /// Note that this SourcePosition might not make sense for all kinds of
     /// declarables, in that case, the default SourcePosition is returned.
     #[inline]
-    pub unsafe fn identifier_position(this: *const Self) -> SourcePosition {
-        if (*this).identifier_position.source.is_valid() { (*this).identifier_position } else { (*this).position }
+    pub unsafe fn identifier_position(&self) -> SourcePosition {
+        if self.identifier_position.source.is_valid() { self.identifier_position } else { self.position }
     }
 
     #[inline]
-    pub unsafe fn set_identifier_position(this: *mut Self, position: *const SourcePosition) {
-        (*this).identifier_position = *position;
+    pub unsafe fn set_identifier_position(&self, position: Ptr<SourcePosition>) {
+        self.m().identifier_position = *position;
     }
 
     #[inline]
-    pub unsafe fn is_user_defined(this: *const Self) -> bool { (*this).is_user_defined }
+    pub unsafe fn is_user_defined(&self) -> bool { self.is_user_defined }
 
     #[inline]
-    pub unsafe fn set_is_user_defined(this: *mut Self, is_user_defined: bool) {
-        (*this).is_user_defined = is_user_defined;
-    }
+    pub unsafe fn set_is_user_defined(&self, is_user_defined: bool) { self.m().is_user_defined = is_user_defined; }
 
     #[inline]
     pub unsafe fn new(kind: DeclarableKind) -> Self {
         Self {
-            vptr: rt::table!(DECLARABLE_VTABLE),
+            vptr: Ptr::new(rt::table!(DECLARABLE_VTABLE)),
             kind,
-            parent_scope: *ContextualVariable::<CurrentScope, *mut Scope>::get(),
+            parent_scope: *ContextualVariable::<CurrentScope, Ptr<Scope>>::get(),
             position: *ContextualVariable::<CurrentSourcePosition, SourcePosition>::get(),
             identifier_position: SourcePosition::invalid(),
             is_user_defined: true,
@@ -308,7 +252,6 @@ impl Declarable {
 pub static DECLARABLE_TYPE_INFO: rt::Const<rt::TypeInfo> =
     rt::Const::new(rt::TypeInfo::new(c"N2v88internal6torque10DeclarableE"));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeclarableVtable {
@@ -317,32 +260,26 @@ pub struct DeclarableVtable {
     pub type_name: unsafe fn(*const Declarable) -> *const i8,
 }
 
-#[cfg(feature = "torque_base")]
 impl rt::Destroy for Declarable {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Declarable) { Declarable::destroy(this) }
+    unsafe fn destroy(this: *mut Declarable) { Declarable::destroy(&*this) }
 }
 
-#[cfg(feature = "torque_base")]
 pub static DECLARABLE_VTABLE: rt::Const<(rt::VTable<DeclarableVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: DECLARABLE_TYPE_INFO.p(),
+    type_info: DECLARABLE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: DeclarableVtable {
-        destroy: Declarable::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Declarable::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        type_name: Declarable::type_name,
+        type_name: |p0| unsafe { (*p0).type_name().raw() as *const i8 },
     },
 },));
 
-#[cfg(feature = "torque_base")]
-rt::forward!(Declarable as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
 /// Information about what code caused a specialization to exist. This is used
 /// for error reporting.
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpecializationRequester {
@@ -351,54 +288,50 @@ pub struct SpecializationRequester {
     /// The Scope which contains the expression that caused this specialization.
     /// It may in turn also be within a specialization, which allows us to print
     /// the stack of requesters when an error occurs.
-    pub scope: *mut Scope,
+    pub scope: Ptr<Scope>,
     /// The name of the specialization.
     pub name: string,
 }
 
-#[cfg(feature = "torque_base")]
 impl SpecializationRequester {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { position: (*other).position, scope: (*other).scope, name: string::new_copy(&raw const (*other).name) }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { position: other.position, scope: other.scope, name: string::new_copy(other.name.p()) }
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        (*this).position = (*other).position;
-        (*this).scope = (*other).scope;
-        string::assign_str_str_2(&raw mut (*this).name, &raw const (*other).name);
-        this
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().position = other.position;
+        self.m().scope = other.scope;
+        self.name.assign_str_str_2(other.name.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).name); }
+    pub unsafe fn destroy(&self) { self.name.destroy(); }
 
     #[inline]
-    pub unsafe fn none(ret: *mut Self) {
-        Self::construct(
-            ret,
+    pub unsafe fn none(ret: Ptr<Self>) {
+        ret.construct(
             SourcePosition::invalid(),
-            ptr::null_mut(),
-            &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            Ptr::null(),
+            Ptr::to(&mut rt::scoped(string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>))).0),
         );
     }
 
     #[inline]
-    pub unsafe fn is_none(this: *const Self) -> bool {
-        SourcePosition::eq(&raw const (*this).position, &SourcePosition::invalid())
-            && (*this).scope.is_null()
-            && eq_str(&raw const (*this).name, rt::EMPTY.as_ptr())
+    pub unsafe fn is_none(&self) -> bool {
+        self.position.eq(Ptr::to(&mut SourcePosition::invalid()))
+            && self.scope.is_null()
+            && eq_str(self.name.p(), Ptr::new(rt::EMPTY.as_ptr()))
     }
 }
 
-#[cfg(feature = "torque_base")]
 impl rt::Destroy for SpecializationRequester {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SpecializationRequester) { SpecializationRequester::destroy(this) }
+    unsafe fn destroy(this: *mut SpecializationRequester) { SpecializationRequester::destroy(&*this) }
 }
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Scope {
@@ -410,67 +343,62 @@ pub struct Scope {
     pub requester: SpecializationRequester,
 }
 
-#[cfg(feature = "torque_base")]
+rt::derives!(Scope, base: Declarable);
+
 impl Scope {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(SCOPE_VTABLE);
-        SpecializationRequester::destroy(&raw mut (*this).requester);
-        UnorderedMapDeclarable::destroy_declarable(&raw mut (*this).declarations);
-        Declarable::destroy(this as *mut Declarable);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(SCOPE_VTABLE));
+        self.requester.destroy();
+        self.declarations.destroy_3();
+        Declarable::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
+    pub unsafe fn dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<Self> {
         if declarable.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !Declarable::is_scope(declarable) {
-            return ptr::null_mut();
+        if !declarable.is_scope() {
+            return Ptr::null();
         }
-        declarable as *mut Self
+        declarable.cast()
     }
 
     #[inline]
-    pub unsafe fn type_name(this: *const Self) -> *const i8 { c"scope".as_ptr() }
+    pub unsafe fn type_name(&self) -> Ptr<i8> { c"scope".p() }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, kind: DeclarableKind) {
-        *(this as *mut Declarable) = Declarable::new(kind);
+    pub unsafe fn construct(&self, kind: DeclarableKind) {
+        *self.p().cast::<Declarable>().m() = Declarable::new(kind);
 
-        (*this).base.vptr = rt::table!(SCOPE_VTABLE);
-        (*this).declarations = UnorderedMapDeclarable::new();
+        self.m().vptr = Ptr::new(rt::table!(SCOPE_VTABLE));
+        self.m().declarations = UnorderedMapDeclarable::new();
 
-        SpecializationRequester::none(&raw mut (*this).requester);
+        SpecializationRequester::none(self.requester.p());
     }
 
     #[inline]
     pub unsafe fn lookup_shallow(
-        ret: *mut vector<*mut Declarable, allocator<*mut Declarable>>,
-        this: *mut Self,
-        name: *const QualifiedName,
+        &self,
+        ret: Ptr<vector<Ptr<Declarable>, allocator<Ptr<Declarable>>>>,
+        name: Ptr<QualifiedName>,
     ) {
-        if !QualifiedName::has_namespace_qualification(name) {
-            *ret = vector::new_copy_2(UnorderedMapDeclarable::index_copy_declarable(
-                &raw mut (*this).declarations,
-                &raw const (*name).name,
-            ));
+        if !name.has_namespace_qualification() {
+            *ret.m() = vector::new_copy_2(self.declarations.index_copy_4(name.name.p()));
             return;
         }
-        let mut child: *mut Self = ptr::null_mut();
-        let range: *mut vector<*mut Declarable, allocator<*mut Declarable>> =
-            UnorderedMapDeclarable::index_copy_declarable(
-                &raw mut (*this).declarations,
-                vector::front(&raw const (*name).namespace_qualification),
-            );
-        for declarable in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
-            let scope: *mut Self = Self::dynamic_cast(declarable);
+        let mut child: Ptr<Self> = Ptr::null();
+        let range: Ptr<vector<Ptr<Declarable>, allocator<Ptr<Declarable>>>> =
+            self.declarations.index_copy_4(name.namespace_qualification.front());
+        for declarable in rt::values(range.begin_mut().__i, range.end_mut().__i) {
+            let scope: Ptr<Self> = Self::dynamic_cast(declarable);
             if !scope.is_null() {
                 if !child.is_null() {
                     {
-                        report_error_2::<*const string, _, *const string>(
-                            rt::literal(b"ambiguous reference to scope \0"),
-                            vector::front(&raw const (*name).namespace_qualification),
+                        report_error_4::<Ptr<string>, 30, string>(
+                            Ptr::new(rt::literal(b"ambiguous reference to scope \0")),
+                            name.namespace_qualification.front(),
                         );
                         return rt::nothing();
                     };
@@ -479,42 +407,38 @@ impl Scope {
             }
         }
         if child.is_null() {
-            *ret = vector::new();
+            *ret.m() = vector::new();
             return;
         }
         {
             rt::temp!(t, QualifiedName);
-            rt::ok!(Self::lookup_shallow(ret, child, {
-                QualifiedName::drop_first_namespace_qualification(t.p(), name);
+            rt::ok!(child.lookup_shallow(ret, {
+                name.drop_first_namespace_qualification(t.p());
                 t.live()
             }));
         }
     }
 
     #[inline]
-    pub unsafe fn add_declarable<T: Copy>(this: *mut Self, name: *const string, declarable: *mut T) -> *mut T {
-        vector::push_back_move_6(
-            UnorderedMapDeclarable::index_copy_declarable(&raw mut (*this).declarations, name),
-            declarable as *mut Declarable,
-        );
+    pub unsafe fn add_declarable<T: Copy>(&self, name: Ptr<string>, declarable: Ptr<T>) -> Ptr<T> {
+        self.declarations.index_copy_4(name).push_back_move_4(declarable.cast());
         declarable
     }
 
     #[inline]
-    pub unsafe fn get_specialization_requester(this: *const Self) -> *const SpecializationRequester {
-        &raw const (*this).requester
-    }
+    pub unsafe fn get_specialization_requester(&self) -> Ptr<SpecializationRequester> { self.requester.p() }
 
     #[inline]
-    pub unsafe fn set_specialization_requester(this: *mut Self, requester: *const SpecializationRequester) {
-        SpecializationRequester::assign(&raw mut (*this).requester, requester);
+    pub unsafe fn set_specialization_requester(&self, requester: Ptr<SpecializationRequester>) {
+        self.requester.assign(requester);
     }
 }
 
-pub static SCOPE_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque5ScopeE", DECLARABLE_TYPE_INFO.p()));
+pub static SCOPE_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(
+    c"N2v88internal6torque5ScopeE",
+    DECLARABLE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopeVtable {
@@ -523,27 +447,24 @@ pub struct ScopeVtable {
     pub type_name: unsafe fn(*const Scope) -> *const i8,
 }
 
-#[cfg(feature = "torque_base")]
 impl rt::Destroy for Scope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Scope) { Scope::destroy(this) }
+    unsafe fn destroy(this: *mut Scope) { Scope::destroy(&*this) }
 }
 
-#[cfg(feature = "torque_base")]
 pub static SCOPE_VTABLE: rt::Const<(rt::VTable<ScopeVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: SCOPE_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: SCOPE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: ScopeVtable {
-        destroy: Scope::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Scope::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        type_name: Scope::type_name,
+        type_name: |p0| unsafe { (*p0).type_name().raw() as *const i8 },
     },
 },));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Namespace {
@@ -551,56 +472,50 @@ pub struct Namespace {
     pub name: string,
 }
 
-#[cfg(feature = "torque_base")]
+rt::derives!(Namespace, base: Scope);
+
 impl Namespace {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const NamespaceVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<NamespaceVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(NAMESPACE_VTABLE);
-        string::destroy(&raw mut (*this).name);
-        Scope::destroy(this as *mut Scope);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(NAMESPACE_VTABLE));
+        self.name.destroy();
+        Scope::destroy(self);
     }
-}
 
-#[cfg(feature = "torque_base")]
-rt::forward!(Namespace as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-#[cfg(feature = "torque_base")]
-impl Namespace {
     #[inline]
-    pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
+    pub unsafe fn dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<Self> {
         if declarable.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !Declarable::is_namespace(declarable) {
-            return ptr::null_mut();
+        if !declarable.is_namespace() {
+            return Ptr::null();
         }
-        declarable as *mut Self
+        declarable.cast()
     }
 
     #[inline]
-    pub unsafe fn type_name(this: *const Self) -> *const i8 { c"namespace".as_ptr() }
+    pub unsafe fn type_name(&self) -> Ptr<i8> { c"namespace".p() }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, name: *const string) {
-        Scope::construct(this as *mut Scope, DeclarableKind::Namespace);
+    pub unsafe fn construct(&self, name: Ptr<string>) {
+        Scope::construct(self, DeclarableKind::Namespace);
 
-        (*this).base.base.vptr = rt::table!(NAMESPACE_VTABLE);
-        (*this).name = string::new_copy(name);
+        self.m().vptr = Ptr::new(rt::table!(NAMESPACE_VTABLE));
+        self.m().name = string::new_copy(name);
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const string { &raw const (*this).name }
+    pub unsafe fn name(&self) -> Ptr<string> { self.name.p() }
 }
 
 pub static NAMESPACE_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(
     c"N2v88internal6torque9NamespaceE",
-    SCOPE_TYPE_INFO.p() as *const rt::TypeInfo,
+    SCOPE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
 ));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NamespaceVtable {
@@ -609,112 +524,105 @@ pub struct NamespaceVtable {
     pub type_name: unsafe fn(*const Namespace) -> *const i8,
 }
 
-#[cfg(feature = "torque_base")]
 impl rt::Destroy for Namespace {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Namespace) { Namespace::destroy(this) }
+    unsafe fn destroy(this: *mut Namespace) { Namespace::destroy(&*this) }
 }
 
-#[cfg(feature = "torque_base")]
 pub static NAMESPACE_VTABLE: rt::Const<(rt::VTable<NamespaceVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: NAMESPACE_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: NAMESPACE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: NamespaceVtable {
-        destroy: Namespace::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Namespace::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        type_name: Namespace::type_name,
+        type_name: |p0| unsafe { (*p0).type_name().raw() as *const i8 },
     },
 },));
 
-#[cfg(feature = "torque_base")]
-rt::forward!(Namespace as DynamicCast: dynamic_cast(declarable: *mut Declarable) -> *mut Self = Self::dynamic_cast);
-#[cfg(feature = "torque_base")]
-rt::forward!(Namespace as Ctor<*const string, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, name: *const string) = Self::construct);
+rt::forward!(Namespace as DynamicCast: dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<Namespace> = Self::dynamic_cast);
 
-#[cfg(feature = "torque_base")]
 #[inline]
-pub unsafe fn current_namespace() -> *mut Namespace {
-    let mut scope = *ContextualVariable::<CurrentScope, *mut Scope>::get();
+pub unsafe fn current_namespace() -> Ptr<Namespace> {
+    let mut scope = *ContextualVariable::<CurrentScope, Ptr<Scope>>::get();
     loop {
-        let n: *mut Namespace = Namespace::dynamic_cast(scope as *mut Declarable);
+        let n: Ptr<Namespace> = Namespace::dynamic_cast(scope.cast());
         if !n.is_null() {
             return n;
         }
-        scope = Declarable::parent_scope(scope as *const Declarable);
+        scope = scope.parent_scope();
     }
 }
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Value {
     pub base: Declarable,
-    pub type_: *const Type,
-    pub name: *mut Identifier,
+    pub type_: Ptr<Type>,
+    pub name: Ptr<Identifier>,
     pub value: OptionalVisitResult,
 }
 
-#[cfg(feature = "torque_base")]
+rt::derives!(Value, base: Declarable);
+
 impl Value {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(VALUE_VTABLE);
-        OptionalVisitResult::destroy(&raw mut (*this).value);
-        Declarable::destroy(this as *mut Declarable);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(VALUE_VTABLE));
+        self.value.destroy();
+        Declarable::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
+    pub unsafe fn dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<Self> {
         if declarable.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !Declarable::is_value(declarable) {
-            return ptr::null_mut();
+        if !declarable.is_value() {
+            return Ptr::null();
         }
-        declarable as *mut Self
+        declarable.cast()
     }
 
     #[inline]
-    pub unsafe fn type_name(this: *const Self) -> *const i8 { c"value".as_ptr() }
+    pub unsafe fn type_name(&self) -> Ptr<i8> { c"value".p() }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const Identifier { (*this).name }
+    pub unsafe fn name(&self) -> Ptr<Identifier> { self.name }
 
     #[inline]
-    pub unsafe fn is_const(this: *const Self) -> bool { true }
+    pub unsafe fn is_const(&self) -> bool { true }
 
     #[inline]
-    pub unsafe fn value(ret: *mut VisitResult, this: *const Self) {
-        VisitResult::construct_copy(ret, OptionalVisitResult::deref_2(&raw const (*this).value));
-    }
+    pub unsafe fn value(&self, ret: Ptr<VisitResult>) { ret.construct_copy(self.value.deref_2()); }
 
     #[inline]
-    pub unsafe fn type_(this: *const Self) -> *const Type { (*this).type_ }
+    pub unsafe fn type_(&self) -> Ptr<Type> { self.type_ }
 
     #[inline]
-    pub unsafe fn set_value(this: *mut Self, value: *mut VisitResult) {
+    pub unsafe fn set_value(&self, value: Ptr<VisitResult>) {
         // DCHECK(!value);
-        OptionalVisitResult::assign_value_visit_result(&raw mut (*this).value, value);
+        self.value.assign_value(value);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, kind: DeclarableKind, type_: *const Type, name: *mut Identifier) {
-        *(this as *mut Declarable) = Declarable::new(kind);
+    pub unsafe fn construct(&self, kind: DeclarableKind, type_: Ptr<Type>, name: Ptr<Identifier>) {
+        *self.p().cast::<Declarable>().m() = Declarable::new(kind);
 
-        (*this).base.vptr = rt::table!(VALUE_VTABLE);
-        (*this).type_ = type_;
-        (*this).name = name;
-        (*this).value = OptionalVisitResult::new();
+        self.m().vptr = Ptr::new(rt::table!(VALUE_VTABLE));
+        self.m().type_ = type_;
+        self.m().name = name;
+        self.m().value = OptionalVisitResult::new();
     }
 }
 
-pub static VALUE_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque5ValueE", DECLARABLE_TYPE_INFO.p()));
+pub static VALUE_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(
+    c"N2v88internal6torque5ValueE",
+    DECLARABLE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueVtable {
@@ -724,102 +632,94 @@ pub struct ValueVtable {
     pub is_const: unsafe fn(*const Value) -> bool,
 }
 
-#[cfg(feature = "torque_base")]
 impl rt::Destroy for Value {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Value) { Value::destroy(this) }
+    unsafe fn destroy(this: *mut Value) { Value::destroy(&*this) }
 }
 
-#[cfg(feature = "torque_base")]
 pub static VALUE_VTABLE: rt::Const<(rt::VTable<ValueVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: VALUE_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: VALUE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: ValueVtable {
-        destroy: Value::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Value::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        type_name: Value::type_name,
-        is_const: Value::is_const,
+        type_name: |p0| unsafe { (*p0).type_name().raw() as *const i8 },
+        is_const: |p0| unsafe { (*p0).is_const() },
     },
 },));
 
-#[cfg(feature = "torque_base")]
-rt::forward!(Value as DynamicCast: dynamic_cast(declarable: *mut Declarable) -> *mut Self = Self::dynamic_cast);
+rt::forward!(Value as DynamicCast: dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<Value> = Self::dynamic_cast);
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NamespaceConstant {
     pub base: Value,
     pub external_name: string,
-    pub body: *mut Expression,
+    pub body: Ptr<Expression>,
 }
 
-#[cfg(feature = "torque_base")]
+rt::derives!(NamespaceConstant, base: Value);
+
 impl NamespaceConstant {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const NamespaceConstantVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<NamespaceConstantVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(NAMESPACE_CONSTANT_VTABLE);
-        string::destroy(&raw mut (*this).external_name);
-        Value::destroy(this as *mut Value);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(NAMESPACE_CONSTANT_VTABLE));
+        self.external_name.destroy();
+        Value::destroy(self);
     }
-}
 
-#[cfg(feature = "torque_base")]
-rt::forward!(NamespaceConstant as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-#[cfg(feature = "torque_base")]
-impl NamespaceConstant {
     #[inline]
-    pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
+    pub unsafe fn dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<Self> {
         if declarable.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !Declarable::is_namespace_constant(declarable) {
-            return ptr::null_mut();
+        if !declarable.is_namespace_constant() {
+            return Ptr::null();
         }
-        declarable as *mut Self
+        declarable.cast()
     }
 
     #[inline]
     // DCHECK(declarable->Is##x());
-    pub unsafe fn cast(declarable: *mut Declarable) -> *mut Self { declarable as *mut Self }
+    pub unsafe fn cast(declarable: Ptr<Declarable>) -> Ptr<Self> { declarable.cast() }
 
     #[inline]
-    pub unsafe fn type_name(this: *const Self) -> *const i8 { c"constant".as_ptr() }
+    pub unsafe fn type_name(&self) -> Ptr<i8> { c"constant".p() }
 
     #[inline]
-    pub unsafe fn external_name(this: *const Self) -> *const string { &raw const (*this).external_name }
+    pub unsafe fn external_name(&self) -> Ptr<string> { self.external_name.p() }
 
     #[inline]
-    pub unsafe fn body(this: *const Self) -> *mut Expression { (*this).body }
+    pub unsafe fn body(&self) -> Ptr<Expression> { self.body }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        constant_name: *mut Identifier,
-        external_name: *mut string,
-        type_: *const Type,
-        body: *mut Expression,
+        &self,
+        constant_name: Ptr<Identifier>,
+        external_name: Ptr<string>,
+        type_: Ptr<Type>,
+        body: Ptr<Expression>,
     ) {
-        Value::construct(this as *mut Value, DeclarableKind::NamespaceConstant, type_, constant_name);
+        Value::construct(self, DeclarableKind::NamespaceConstant, type_, constant_name);
 
-        (*this).base.base.vptr = rt::table!(NAMESPACE_CONSTANT_VTABLE);
-        (*this).external_name = string::new_move(external_name);
-        (*this).body = body;
+        self.m().vptr = Ptr::new(rt::table!(NAMESPACE_CONSTANT_VTABLE));
+        self.m().external_name = string::new_move(external_name);
+        self.m().body = body;
     }
 }
 
-pub static NAMESPACE_CONSTANT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque17NamespaceConstantE", VALUE_TYPE_INFO.p() as *const rt::TypeInfo),
-);
+pub static NAMESPACE_CONSTANT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(
+        c"N2v88internal6torque17NamespaceConstantE",
+        VALUE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+    ));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NamespaceConstantVtable {
@@ -829,59 +729,52 @@ pub struct NamespaceConstantVtable {
     pub is_const: unsafe fn(*const NamespaceConstant) -> bool,
 }
 
-#[cfg(feature = "torque_base")]
 pub static NAMESPACE_CONSTANT_VTABLE: rt::Const<(rt::VTable<NamespaceConstantVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: NAMESPACE_CONSTANT_TYPE_INFO.p() as *const rt::TypeInfo,
+        type_info: NAMESPACE_CONSTANT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: NamespaceConstantVtable {
-            destroy: NamespaceConstant::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                NamespaceConstant::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            type_name: NamespaceConstant::type_name,
-            is_const: |p0| unsafe { Value::is_const(p0 as *const Value) },
+            type_name: |p0| unsafe { (*p0).type_name().raw() as *const i8 },
+            is_const: |p0| unsafe { Ptr::new(p0 as *mut Value).is_const() },
         },
     },));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternConstant {
     pub base: Value,
 }
 
-#[cfg(feature = "torque_base")]
+rt::derives!(ExternConstant, base: Value);
+
 impl ExternConstant {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ExternConstantVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ExternConstantVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Value::destroy(this as *mut Value); }
-}
+    pub unsafe fn destroy(&self) { Value::destroy(self); }
 
-#[cfg(feature = "torque_base")]
-rt::forward!(ExternConstant as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-#[cfg(feature = "torque_base")]
-impl ExternConstant {
     #[inline]
     // DCHECK(declarable->Is##x());
-    pub unsafe fn cast(declarable: *mut Declarable) -> *mut Self { declarable as *mut Self }
+    pub unsafe fn cast(declarable: Ptr<Declarable>) -> Ptr<Self> { declarable.cast() }
 
     #[inline]
-    pub unsafe fn type_name(this: *const Self) -> *const i8 { c"constant".as_ptr() }
+    pub unsafe fn type_name(&self) -> Ptr<i8> { c"constant".p() }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, name: *mut Identifier, type_: *const Type, value: *mut string) {
-        Value::construct(this as *mut Value, DeclarableKind::ExternConstant, type_, name);
+    pub unsafe fn construct(&self, name: Ptr<Identifier>, type_: Ptr<Type>, value: Ptr<string>) {
+        Value::construct(self, DeclarableKind::ExternConstant, type_, name);
 
-        (*this).base.base.vptr = rt::table!(EXTERN_CONSTANT_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(EXTERN_CONSTANT_VTABLE));
         {
             rt::temp!(t, VisitResult);
-            Value::set_value(this as *mut Value, {
-                VisitResult::construct(t.p(), type_, value);
+            self.set_value({
+                t.p().construct(type_, value);
                 t.live()
             });
         }
@@ -889,10 +782,9 @@ impl ExternConstant {
 }
 
 pub static EXTERN_CONSTANT_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque14ExternConstantE", VALUE_TYPE_INFO.p() as *const rt::TypeInfo),
+    rt::TypeInfo::with_base(c"N2v88internal6torque14ExternConstantE", VALUE_TYPE_INFO.p().raw() as *const rt::TypeInfo),
 );
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternConstantVtable {
@@ -902,18 +794,17 @@ pub struct ExternConstantVtable {
     pub is_const: unsafe fn(*const ExternConstant) -> bool,
 }
 
-#[cfg(feature = "torque_base")]
 pub static EXTERN_CONSTANT_VTABLE: rt::Const<(rt::VTable<ExternConstantVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: EXTERN_CONSTANT_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: EXTERN_CONSTANT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: ExternConstantVtable {
-        destroy: ExternConstant::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ExternConstant::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        type_name: ExternConstant::type_name,
-        is_const: |p0| unsafe { Value::is_const(p0 as *const Value) },
+        type_name: |p0| unsafe { (*p0).type_name().raw() as *const i8 },
+        is_const: |p0| unsafe { Ptr::new(p0 as *mut Value).is_const() },
     },
 },));
 
@@ -935,7 +826,6 @@ impl OutputType {
     }
 }
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Callable {
@@ -944,150 +834,146 @@ pub struct Callable {
     pub readable_name: string,
     pub signature: Signature,
     pub returns: usize,
-    pub body: optional<*mut Statement>,
+    pub body: optional_2<Ptr<Statement>>,
 }
 
-#[cfg(feature = "torque_base")]
+rt::derives!(Callable, base: Scope);
+
 impl Callable {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(CALLABLE_VTABLE);
-        Signature::destroy(&raw mut (*this).signature);
-        string::destroy(&raw mut (*this).readable_name);
-        string::destroy(&raw mut (*this).external_name);
-        Scope::destroy(this as *mut Scope);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(CALLABLE_VTABLE));
+        self.signature.destroy();
+        self.readable_name.destroy();
+        self.external_name.destroy();
+        Scope::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
+    pub unsafe fn dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<Self> {
         if declarable.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !Declarable::is_callable(declarable) {
-            return ptr::null_mut();
+        if !declarable.is_callable() {
+            return Ptr::null();
         }
-        declarable as *mut Self
+        declarable.cast()
     }
 
     #[inline]
     // DCHECK(declarable->Is##x());
-    pub unsafe fn cast(declarable: *mut Declarable) -> *mut Self { declarable as *mut Self }
+    pub unsafe fn cast(declarable: Ptr<Declarable>) -> Ptr<Self> { declarable.cast() }
 
     #[inline]
-    pub unsafe fn type_name(this: *const Self) -> *const i8 { c"callable".as_ptr() }
+    pub unsafe fn type_name(&self) -> Ptr<i8> { c"callable".p() }
 
     #[inline]
-    pub unsafe fn external_name(this: *const Self) -> *const string { &raw const (*this).external_name }
+    pub unsafe fn external_name(&self) -> Ptr<string> { self.external_name.p() }
 
     #[inline]
-    pub unsafe fn readable_name(this: *const Self) -> *const string { &raw const (*this).readable_name }
+    pub unsafe fn readable_name(&self) -> Ptr<string> { self.readable_name.p() }
 
     #[inline]
-    pub unsafe fn signature(this: *const Self) -> *const Signature { &raw const (*this).signature }
+    pub unsafe fn signature(&self) -> Ptr<Signature> { self.signature.p() }
 
     #[inline]
-    pub unsafe fn is_transitioning(this: *const Self) -> bool { (*Self::signature(this)).transitioning }
+    pub unsafe fn is_transitioning(&self) -> bool { self.signature().transitioning }
 
     #[inline]
-    pub unsafe fn parameter_names(this: *const Self) -> *const NameVector {
-        &raw const (*this).signature.parameter_names
-    }
+    pub unsafe fn parameter_names(&self) -> Ptr<NameVector> { self.signature.parameter_names.p() }
 
     #[inline]
-    pub unsafe fn has_return_value(this: *const Self) -> bool { !Type::is_void_or_never((*this).signature.return_type) }
+    pub unsafe fn has_return_value(&self) -> bool { !self.signature.return_type.is_void_or_never() }
 
     #[inline]
-    pub unsafe fn increment_returns(this: *mut Self) { (*this).returns = (*this).returns.wrapping_add(1); }
+    pub unsafe fn increment_returns(&self) { self.m().returns = self.returns.wrapping_add(1); }
 
     #[inline]
-    pub unsafe fn has_returns(this: *const Self) -> bool { (*this).returns != 0 }
+    pub unsafe fn has_returns(&self) -> bool { self.returns != 0 }
 
     #[inline]
-    pub unsafe fn body(this: *const Self) -> optional<*mut Statement> { (*this).body }
+    pub unsafe fn body(&self) -> optional_2<Ptr<Statement>> { self.body }
 
     #[inline]
-    pub unsafe fn is_external(this: *const Self) -> bool { !(*this).body.base.base.base.base.base.has_value() }
+    pub unsafe fn is_external(&self) -> bool { !self.body.has_value() }
 
     #[inline(always)]
-    pub unsafe fn dyn_should_be_inlined(this: *const Self, output_type: OutputType) -> bool {
-        ((**(this as *const *const CallableVtable)).should_be_inlined)(this, output_type as i32)
+    pub unsafe fn dyn_should_be_inlined(&self, output_type: OutputType) -> bool {
+        ((*self.p().cast::<Ptr<CallableVtable>>()).should_be_inlined)(self.p().raw(), output_type as i32)
     }
 
     #[inline]
-    pub unsafe fn should_be_inlined(this: *const Self, output_type: OutputType) -> bool { false }
+    pub unsafe fn should_be_inlined(&self, output_type: OutputType) -> bool { false }
 
     #[inline]
-    pub unsafe fn should_generate_external_code(this: *const Self, output_type: OutputType) -> bool {
-        !Self::dyn_should_be_inlined(this, output_type)
+    pub unsafe fn should_generate_external_code(&self, output_type: OutputType) -> bool {
+        !self.dyn_should_be_inlined(output_type)
     }
 
     #[inline]
-    pub unsafe fn prefix_name_for_cc_output(ret: *mut string, name: *const string) {
+    pub unsafe fn prefix_name_for_cc_output(ret: Ptr<string>, name: Ptr<string>) {
         // If a Torque macro requires a C++ runtime function to be generated, then
         // the generated function begins with this prefix to avoid any naming
         // collisions with the generated CSA function for the same macro.
-        add_str_copy(ret, c"TqRuntime".as_ptr(), name);
+        add_str_copy(ret, c"TqRuntime".p(), name);
     }
 
     #[inline]
-    pub unsafe fn prefix_name_for_cc_debug_output(ret: *mut string, name: *const string) {
+    pub unsafe fn prefix_name_for_cc_debug_output(ret: Ptr<string>, name: Ptr<string>) {
         // If a Torque macro requires a C++ runtime function to be generated, then
         // the generated function begins with this prefix to avoid any naming
         // collisions with the generated CSA function for the same macro.
-        add_str_copy(ret, c"TqDebug".as_ptr(), name);
+        add_str_copy(ret, c"TqDebug".p(), name);
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_cc_name(ret: *mut string, this: *const Self) {
-        ((**(this as *const *const CallableVtable)).cc_name)(ret, this)
+    pub unsafe fn dyn_cc_name(&self, ret: Ptr<string>) {
+        ((*self.p().cast::<Ptr<CallableVtable>>()).cc_name)(ret.raw(), self.p().raw())
     }
 
     /// Name to use in runtime C++ code.
     #[inline]
-    pub unsafe fn cc_name(ret: *mut string, this: *const Self) {
-        Self::prefix_name_for_cc_output(ret, Self::external_name(this));
-    }
+    pub unsafe fn cc_name(&self, ret: Ptr<string>) { Self::prefix_name_for_cc_output(ret, self.external_name()); }
 
     #[inline(always)]
-    pub unsafe fn dyn_cc_debug_name(ret: *mut string, this: *const Self) {
-        ((**(this as *const *const CallableVtable)).cc_debug_name)(ret, this)
+    pub unsafe fn dyn_cc_debug_name(&self, ret: Ptr<string>) {
+        ((*self.p().cast::<Ptr<CallableVtable>>()).cc_debug_name)(ret.raw(), self.p().raw())
     }
 
     /// Name to use in debug C++ code.
     #[inline]
-    pub unsafe fn cc_debug_name(ret: *mut string, this: *const Self) {
-        Self::prefix_name_for_cc_debug_output(ret, Self::external_name(this));
+    pub unsafe fn cc_debug_name(&self, ret: Ptr<string>) {
+        Self::prefix_name_for_cc_debug_output(ret, self.external_name());
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         kind: DeclarableKind,
-        external_name: *mut string,
-        readable_name: *mut string,
-        signature: *mut Signature,
-        body: optional<*mut Statement>,
+        external_name: Ptr<string>,
+        readable_name: Ptr<string>,
+        signature: Ptr<Signature>,
+        body: optional_2<Ptr<Statement>>,
     ) {
-        Scope::construct(this as *mut Scope, kind);
+        Scope::construct(self, kind);
 
-        (*this).base.base.vptr = rt::table!(CALLABLE_VTABLE);
-        (*this).external_name = string::new_move(external_name);
+        self.m().vptr = Ptr::new(rt::table!(CALLABLE_VTABLE));
+        self.m().external_name = string::new_move(external_name);
 
-        (*this).readable_name = string::new_move(readable_name);
+        self.m().readable_name = string::new_move(readable_name);
 
-        Signature::construct_move(&raw mut (*this).signature, signature);
-        (*this).returns = 0;
-        (*this).body = body;
+        self.signature.construct_move(signature);
+        self.m().returns = 0;
+        self.m().body = body;
         // DCHECK(!body || *body);
     }
 }
 
 pub static CALLABLE_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(
     c"N2v88internal6torque8CallableE",
-    SCOPE_TYPE_INFO.p() as *const rt::TypeInfo,
+    SCOPE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
 ));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallableVtable {
@@ -1099,30 +985,27 @@ pub struct CallableVtable {
     pub cc_debug_name: unsafe fn(*mut string, *const Callable),
 }
 
-#[cfg(feature = "torque_base")]
 impl rt::Destroy for Callable {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Callable) { Callable::destroy(this) }
+    unsafe fn destroy(this: *mut Callable) { Callable::destroy(&*this) }
 }
 
-#[cfg(feature = "torque_base")]
 pub static CALLABLE_VTABLE: rt::Const<(rt::VTable<CallableVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: CALLABLE_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: CALLABLE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: CallableVtable {
-        destroy: Callable::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Callable::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        type_name: Callable::type_name,
-        should_be_inlined: |p0, p1| unsafe { Callable::should_be_inlined(p0, OutputType::from_raw(p1)) },
-        cc_name: Callable::cc_name,
-        cc_debug_name: Callable::cc_debug_name,
+        type_name: |p0| unsafe { (*p0).type_name().raw() as *const i8 },
+        should_be_inlined: |p0, p1| unsafe { (*p0).should_be_inlined(OutputType::from_raw(p1)) },
+        cc_name: |p0, p1| unsafe { (*p1).cc_name(Ptr::new(p0)) },
+        cc_debug_name: |p0, p1| unsafe { (*p1).cc_debug_name(Ptr::new(p0)) },
     },
 },));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Macro {
@@ -1131,97 +1014,97 @@ pub struct Macro {
     pub supports_tsa: bool,
 }
 
-#[cfg(feature = "torque_base")]
+rt::derives!(Macro, base: Callable);
+
 impl Macro {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Callable::destroy(this as *mut Callable); }
+    pub unsafe fn destroy(&self) { Callable::destroy(self); }
 
     #[inline]
-    pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
+    pub unsafe fn dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<Self> {
         if declarable.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !Declarable::is_macro(declarable) {
-            return ptr::null_mut();
+        if !declarable.is_macro() {
+            return Ptr::null();
         }
-        declarable as *mut Self
+        declarable.cast()
     }
 
     #[inline]
     // DCHECK(declarable->Is##x());
-    pub unsafe fn cast(declarable: *mut Declarable) -> *mut Self { declarable as *mut Self }
+    pub unsafe fn cast(declarable: Ptr<Declarable>) -> Ptr<Self> { declarable.cast() }
 
     #[inline]
-    pub unsafe fn type_name(this: *const Self) -> *const i8 { c"macro".as_ptr() }
+    pub unsafe fn type_name(&self) -> Ptr<i8> { c"macro".p() }
 
     #[inline]
-    pub unsafe fn should_be_inlined(this: *const Self, output_type: OutputType) -> bool {
-        let range = &raw const (*Callable::signature(this as *const Callable)).labels;
-        for label in rt::each(LabelDeclarationVector::begin(range).__i, LabelDeclarationVector::end(range).__i) {
-            for type_ in rt::values(
-                TypeVector::begin(&raw const (*label).types).__i,
-                TypeVector::end(&raw const (*label).types).__i,
-            ) {
-                if Type::struct_supertype(type_).to_bool() {
+    pub unsafe fn should_be_inlined(&self, output_type: OutputType) -> bool {
+        let range = self.signature().labels.p();
+        for label in rt::each(range.begin().__i, range.end().__i) {
+            for type_ in rt::values(label.types.begin().__i, label.types.end().__i) {
+                if type_.struct_supertype().to_bool() {
                     return true;
                 }
             }
         }
         // Intrinsics that are used internally in Torque and implemented as torque
         // code should be inlined and not generate C++ definitions.
-        if *string::index(Callable::readable_name(this as *const Callable), 0) as u8 == b'%' {
+        if *self.readable_name().index(0) as u8 == b'%' {
             return true;
         }
-        Callable::should_be_inlined(this as *const Callable, output_type)
+        Callable::should_be_inlined(self, output_type)
     }
 
     #[inline]
-    pub unsafe fn set_used(this: *mut Self) { (*this).used = true; }
+    pub unsafe fn set_used(&self) { self.m().used = true; }
 
     #[inline]
-    pub unsafe fn is_used(this: *const Self) -> bool { (*this).used }
+    pub unsafe fn is_used(&self) -> bool { self.used }
 
     #[inline]
-    pub unsafe fn set_supports_tsa(this: *mut Self, supports_tsa: bool) { (*this).supports_tsa = supports_tsa; }
+    pub unsafe fn set_supports_tsa(&self, supports_tsa: bool) { self.m().supports_tsa = supports_tsa; }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         kind: DeclarableKind,
-        external_name: *mut string,
-        readable_name: *mut string,
-        signature: *const Signature,
-        body: optional<*mut Statement>,
+        external_name: Ptr<string>,
+        readable_name: Ptr<string>,
+        signature: Ptr<Signature>,
+        body: optional_2<Ptr<Statement>>,
     ) {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, Signature);
             Callable::construct(
-                this as *mut Callable,
+                self,
                 kind,
                 {
-                    *t.p() = string::new_move(external_name);
+                    *t.p().m() = string::new_move(external_name);
                     t.live()
                 },
                 {
-                    *t_2.p() = string::new_move(readable_name);
+                    *t_2.p().m() = string::new_move(readable_name);
                     t_2.live()
                 },
                 {
-                    Signature::construct_copy(t_3.p(), signature);
+                    t_3.p().construct_copy(signature);
                     t_3.live()
                 },
                 body,
             );
         }
-        let _part = rt::part(this as *mut Callable);
-        *(this as *mut *const rt::Table) = rt::table!(MACRO_VTABLE);
-        (*this).used = false;
-        (*this).supports_tsa = false;
-        if (*signature).parameter_types.var_args {
+        let _part = rt::part(self.p().cast::<Callable>());
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(MACRO_VTABLE));
+        self.m().used = false;
+        self.m().supports_tsa = false;
+        if signature.parameter_types.var_args {
             {
-                report_error_with_arg::<*const [i8; 38], _>(rt::literal(b"Varargs are not supported for macros.\0"));
+                report_error_with_arg::<Ptr<[i8; 38]>, [i8; 38]>(Ptr::new(rt::literal(
+                    b"Varargs are not supported for macros.\0",
+                )));
                 return rt::nothing();
             };
         }
@@ -1230,10 +1113,9 @@ impl Macro {
 
 pub static MACRO_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(
     c"N2v88internal6torque5MacroE",
-    CALLABLE_TYPE_INFO.p() as *const rt::TypeInfo,
+    CALLABLE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
 ));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MacroVtable {
@@ -1245,33 +1127,29 @@ pub struct MacroVtable {
     pub cc_debug_name: unsafe fn(*mut string, *const Macro),
 }
 
-#[cfg(feature = "torque_base")]
 impl rt::Destroy for Macro {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Macro) { Macro::destroy(this) }
+    unsafe fn destroy(this: *mut Macro) { Macro::destroy(&*this) }
 }
 
-#[cfg(feature = "torque_base")]
 pub static MACRO_VTABLE: rt::Const<(rt::VTable<MacroVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: MACRO_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: MACRO_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: MacroVtable {
-        destroy: Macro::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Macro::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        type_name: Macro::type_name,
-        should_be_inlined: |p0, p1| unsafe { Macro::should_be_inlined(p0, OutputType::from_raw(p1)) },
-        cc_name: |p0, p1| unsafe { Callable::cc_name(p0, p1 as *const Callable) },
-        cc_debug_name: |p0, p1| unsafe { Callable::cc_debug_name(p0, p1 as *const Callable) },
+        type_name: |p0| unsafe { (*p0).type_name().raw() as *const i8 },
+        should_be_inlined: |p0, p1| unsafe { (*p0).should_be_inlined(OutputType::from_raw(p1)) },
+        cc_name: |p0, p1| unsafe { Ptr::new(p1 as *mut Callable).cc_name(Ptr::new(p0)) },
+        cc_debug_name: |p0, p1| unsafe { Ptr::new(p1 as *mut Callable).cc_debug_name(Ptr::new(p0)) },
     },
 },));
 
-#[cfg(feature = "torque_base")]
-rt::forward!(Macro as DynamicCast: dynamic_cast(declarable: *mut Declarable) -> *mut Self = Self::dynamic_cast);
+rt::forward!(Macro as DynamicCast: dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<Macro> = Self::dynamic_cast);
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternMacro {
@@ -1279,56 +1157,49 @@ pub struct ExternMacro {
     pub external_assembler_name: string,
 }
 
-#[cfg(feature = "torque_base")]
+rt::derives!(ExternMacro, base: Macro);
+
 impl ExternMacro {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ExternMacroVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ExternMacroVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(EXTERN_MACRO_VTABLE);
-        string::destroy(&raw mut (*this).external_assembler_name);
-        Macro::destroy(this as *mut Macro);
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(EXTERN_MACRO_VTABLE));
+        self.external_assembler_name.destroy();
+        Macro::destroy(self);
     }
-}
 
-#[cfg(feature = "torque_base")]
-rt::forward!(ExternMacro as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-#[cfg(feature = "torque_base")]
-impl ExternMacro {
     #[inline]
-    pub unsafe fn dynamic_cast_mut(declarable: *mut Declarable) -> *mut Self {
+    pub unsafe fn dynamic_cast_mut(declarable: Ptr<Declarable>) -> Ptr<Self> {
         if declarable.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !Declarable::is_extern_macro(declarable) {
-            return ptr::null_mut();
+        if !declarable.is_extern_macro() {
+            return Ptr::null();
         }
-        declarable as *mut Self
+        declarable.cast()
     }
 
     #[inline]
-    pub unsafe fn dynamic_cast(declarable: *const Declarable) -> *const Self {
+    pub unsafe fn dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<Self> {
         if declarable.is_null() {
-            return ptr::null();
+            return Ptr::null();
         }
-        if !Declarable::is_extern_macro(declarable) {
-            return ptr::null();
+        if !declarable.is_extern_macro() {
+            return Ptr::null();
         }
-        declarable as *const Self
+        declarable.cast()
     }
 
     #[inline]
-    pub unsafe fn type_name(this: *const Self) -> *const i8 { c"ExternMacro".as_ptr() }
+    pub unsafe fn type_name(&self) -> Ptr<i8> { c"ExternMacro".p() }
 
     #[inline]
-    pub unsafe fn external_assembler_name(this: *const Self) -> *const string {
-        &raw const (*this).external_assembler_name
-    }
+    pub unsafe fn external_assembler_name(&self) -> Ptr<string> { self.external_assembler_name.p() }
 
     #[inline]
-    pub unsafe fn cc_name(ret: *mut string, this: *const Self) {
+    pub unsafe fn cc_name(&self, ret: Ptr<string>) {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
@@ -1338,24 +1209,20 @@ impl ExternMacro {
                     add_string(
                         t_2.p(),
                         {
-                            add_str_copy(
-                                t.p(),
-                                c"TorqueRuntimeMacroShims::".as_ptr(),
-                                Self::external_assembler_name(this),
-                            );
+                            add_str_copy(t.p(), c"TorqueRuntimeMacroShims::".p(), self.external_assembler_name());
                             t.live()
                         },
-                        c"::".as_ptr(),
+                        c"::".p(),
                     );
                     t_2.live()
                 },
-                Callable::external_name(this as *const Callable),
+                self.external_name(),
             );
         }
     }
 
     #[inline]
-    pub unsafe fn cc_debug_name(ret: *mut string, this: *const Self) {
+    pub unsafe fn cc_debug_name(&self, ret: Ptr<string>) {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
@@ -1365,48 +1232,38 @@ impl ExternMacro {
                     add_string(
                         t_2.p(),
                         {
-                            add_str_copy(
-                                t.p(),
-                                c"TorqueDebugMacroShims::".as_ptr(),
-                                Self::external_assembler_name(this),
-                            );
+                            add_str_copy(t.p(), c"TorqueDebugMacroShims::".p(), self.external_assembler_name());
                             t.live()
                         },
-                        c"::".as_ptr(),
+                        c"::".p(),
                     );
                     t_2.live()
                 },
-                Callable::external_name(this as *const Callable),
+                self.external_name(),
             );
         }
     }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        name: *const string,
-        external_assembler_name: *mut string,
-        signature: *mut Signature,
-    ) {
+    pub unsafe fn construct(&self, name: Ptr<string>, external_assembler_name: Ptr<string>, signature: Ptr<Signature>) {
         rt::ok!(Macro::construct(
-            this as *mut Macro,
+            self,
             DeclarableKind::ExternMacro,
-            &mut rt::scoped(string::new_copy(name)).0,
-            &mut rt::scoped(string::new_copy(name)).0,
+            Ptr::to(&mut rt::scoped(string::new_copy(name)).0),
+            Ptr::to(&mut rt::scoped(string::new_copy(name)).0),
             signature,
-            optional::<*mut Statement>::from_nullopt_t_nullopt_t(NULLOPT)
+            optional_2::from_nullopt_t(NULLOPT)
         ));
 
-        *(this as *mut *const rt::Table) = rt::table!(EXTERN_MACRO_VTABLE);
-        (*this).external_assembler_name = string::new_move(external_assembler_name);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(EXTERN_MACRO_VTABLE));
+        self.m().external_assembler_name = string::new_move(external_assembler_name);
     }
 }
 
 pub static EXTERN_MACRO_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque11ExternMacroE", MACRO_TYPE_INFO.p() as *const rt::TypeInfo),
+    rt::TypeInfo::with_base(c"N2v88internal6torque11ExternMacroE", MACRO_TYPE_INFO.p().raw() as *const rt::TypeInfo),
 );
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternMacroVtable {
@@ -1418,24 +1275,22 @@ pub struct ExternMacroVtable {
     pub cc_debug_name: unsafe fn(*mut string, *const ExternMacro),
 }
 
-#[cfg(feature = "torque_base")]
 pub static EXTERN_MACRO_VTABLE: rt::Const<(rt::VTable<ExternMacroVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: EXTERN_MACRO_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: EXTERN_MACRO_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: ExternMacroVtable {
-        destroy: ExternMacro::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ExternMacro::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        type_name: ExternMacro::type_name,
-        should_be_inlined: |p0, p1| unsafe { Macro::should_be_inlined(p0 as *const Macro, OutputType::from_raw(p1)) },
-        cc_name: ExternMacro::cc_name,
-        cc_debug_name: ExternMacro::cc_debug_name,
+        type_name: |p0| unsafe { (*p0).type_name().raw() as *const i8 },
+        should_be_inlined: |p0, p1| unsafe { Ptr::new(p0 as *mut Macro).should_be_inlined(OutputType::from_raw(p1)) },
+        cc_name: |p0, p1| unsafe { (*p1).cc_name(Ptr::new(p0)) },
+        cc_debug_name: |p0, p1| unsafe { (*p1).cc_debug_name(Ptr::new(p0)) },
     },
 },));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueMacro {
@@ -1445,120 +1300,105 @@ pub struct TorqueMacro {
     pub exported_to_csa: bool,
 }
 
-#[cfg(feature = "torque_base")]
+rt::derives!(TorqueMacro, base: Callable);
+
 impl TorqueMacro {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TorqueMacroVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<TorqueMacroVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Macro::destroy(this as *mut Macro); }
-}
+    pub unsafe fn destroy(&self) { self.p().cast::<Macro>().destroy(); }
 
-#[cfg(feature = "torque_base")]
-rt::forward!(TorqueMacro as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-#[cfg(feature = "torque_base")]
-impl TorqueMacro {
     #[inline]
-    pub unsafe fn dynamic_cast_mut(declarable: *mut Declarable) -> *mut Self {
+    pub unsafe fn dynamic_cast_mut(declarable: Ptr<Declarable>) -> Ptr<Self> {
         if declarable.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !Declarable::is_torque_macro(declarable) {
-            return ptr::null_mut();
+        if !declarable.is_torque_macro() {
+            return Ptr::null();
         }
-        declarable as *mut Self
+        declarable.cast()
     }
 
     #[inline]
-    pub unsafe fn dynamic_cast(declarable: *const Declarable) -> *const Self {
+    pub unsafe fn dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<Self> {
         if declarable.is_null() {
-            return ptr::null();
+            return Ptr::null();
         }
-        if !Declarable::is_torque_macro(declarable) {
-            return ptr::null();
+        if !declarable.is_torque_macro() {
+            return Ptr::null();
         }
-        declarable as *const Self
+        declarable.cast()
     }
 
     #[inline]
     // DCHECK(declarable->Is##x());
-    pub unsafe fn cast(declarable: *mut Declarable) -> *mut Self { declarable as *mut Self }
+    pub unsafe fn cast(declarable: Ptr<Declarable>) -> Ptr<Self> { declarable.cast() }
 
     #[inline]
-    pub unsafe fn type_name(this: *const Self) -> *const i8 { c"TorqueMacro".as_ptr() }
+    pub unsafe fn type_name(&self) -> Ptr<i8> { c"TorqueMacro".p() }
 
     #[inline]
-    pub unsafe fn is_exported_to_csa(this: *const Self) -> bool { (*this).exported_to_csa }
+    pub unsafe fn is_exported_to_csa(&self) -> bool { self.exported_to_csa }
 
     #[inline]
-    pub unsafe fn cc_name(ret: *mut string, this: *const Self) {
+    pub unsafe fn cc_name(&self, ret: Ptr<string>) {
         // Exported functions must have unique and C++-friendly readable names, so
         // prefer those wherever possible.
         Callable::prefix_name_for_cc_output(
             ret,
-            if Self::is_exported_to_csa(this) {
-                Callable::readable_name(this as *const Callable)
-            } else {
-                Callable::external_name(this as *const Callable)
-            },
+            if self.is_exported_to_csa() { self.readable_name() } else { self.external_name() },
         );
     }
 
     #[inline]
-    pub unsafe fn cc_debug_name(ret: *mut string, this: *const Self) {
+    pub unsafe fn cc_debug_name(&self, ret: Ptr<string>) {
         // Exported functions must have unique and C++-friendly readable names, so
         // prefer those wherever possible.
         Callable::prefix_name_for_cc_debug_output(
             ret,
-            if Self::is_exported_to_csa(this) {
-                Callable::readable_name(this as *const Callable)
-            } else {
-                Callable::external_name(this as *const Callable)
-            },
+            if self.is_exported_to_csa() { self.readable_name() } else { self.external_name() },
         );
     }
 
     #[inline]
     pub unsafe fn construct_with_kind(
-        this: *mut Self,
+        &self,
         kind: DeclarableKind,
-        external_name: *mut string,
-        readable_name: *mut string,
-        signature: *const Signature,
-        body: optional<*mut Statement>,
+        external_name: Ptr<string>,
+        readable_name: Ptr<string>,
+        signature: Ptr<Signature>,
+        body: optional_2<Ptr<Statement>>,
         is_user_defined: bool,
         exported_to_csa: bool,
     ) {
-        rt::ok!(Macro::construct(
-            this as *mut Macro,
+        rt::ok!(self.p().cast::<Macro>().construct(
             kind,
-            &mut rt::scoped(string::new_move(external_name)).0,
-            &mut rt::scoped(string::new_move(readable_name)).0,
+            Ptr::to(&mut rt::scoped(string::new_move(external_name)).0),
+            Ptr::to(&mut rt::scoped(string::new_move(readable_name)).0),
             signature,
             body
         ));
 
-        *(this as *mut *const rt::Table) = rt::table!(TORQUE_MACRO_VTABLE);
-        (*this).exported_to_csa = exported_to_csa;
-        Declarable::set_is_user_defined(this as *mut Declarable, is_user_defined);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(TORQUE_MACRO_VTABLE));
+        self.m().exported_to_csa = exported_to_csa;
+        self.set_is_user_defined(is_user_defined);
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        external_name: *mut string,
-        readable_name: *mut string,
-        signature: *const Signature,
-        body: optional<*mut Statement>,
+        &self,
+        external_name: Ptr<string>,
+        readable_name: Ptr<string>,
+        signature: Ptr<Signature>,
+        body: optional_2<Ptr<Statement>>,
         is_user_defined: bool,
         exported_to_csa: bool,
     ) {
-        rt::ok!(Self::construct_with_kind(
-            this,
+        rt::ok!(self.construct_with_kind(
             DeclarableKind::TorqueMacro,
-            &mut rt::scoped(string::new_move(external_name)).0,
-            &mut rt::scoped(string::new_move(readable_name)).0,
+            Ptr::to(&mut rt::scoped(string::new_move(external_name)).0),
+            Ptr::to(&mut rt::scoped(string::new_move(readable_name)).0),
             signature,
             body,
             is_user_defined,
@@ -1568,10 +1408,9 @@ impl TorqueMacro {
 }
 
 pub static TORQUE_MACRO_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque11TorqueMacroE", MACRO_TYPE_INFO.p() as *const rt::TypeInfo),
+    rt::TypeInfo::with_base(c"N2v88internal6torque11TorqueMacroE", MACRO_TYPE_INFO.p().raw() as *const rt::TypeInfo),
 );
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueMacroVtable {
@@ -1583,111 +1422,99 @@ pub struct TorqueMacroVtable {
     pub cc_debug_name: unsafe fn(*mut string, *const TorqueMacro),
 }
 
-#[cfg(feature = "torque_base")]
 impl rt::Destroy for TorqueMacro {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TorqueMacro) { TorqueMacro::destroy(this) }
+    unsafe fn destroy(this: *mut TorqueMacro) { TorqueMacro::destroy(&*this) }
 }
 
-#[cfg(feature = "torque_base")]
 pub static TORQUE_MACRO_VTABLE: rt::Const<(rt::VTable<TorqueMacroVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: TORQUE_MACRO_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: TORQUE_MACRO_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: TorqueMacroVtable {
-        destroy: TorqueMacro::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TorqueMacro::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        type_name: TorqueMacro::type_name,
-        should_be_inlined: |p0, p1| unsafe { Macro::should_be_inlined(p0 as *const Macro, OutputType::from_raw(p1)) },
-        cc_name: TorqueMacro::cc_name,
-        cc_debug_name: TorqueMacro::cc_debug_name,
+        type_name: |p0| unsafe { (*p0).type_name().raw() as *const i8 },
+        should_be_inlined: |p0, p1| unsafe { Ptr::new(p0 as *mut Macro).should_be_inlined(OutputType::from_raw(p1)) },
+        cc_name: |p0, p1| unsafe { (*p1).cc_name(Ptr::new(p0)) },
+        cc_debug_name: |p0, p1| unsafe { (*p1).cc_debug_name(Ptr::new(p0)) },
     },
 },));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Method {
     pub base: TorqueMacro,
-    pub aggregate_type: *mut AggregateType,
+    pub aggregate_type: Ptr<AggregateType>,
 }
 
-#[cfg(feature = "torque_base")]
+rt::derives!(Method, base: TorqueMacro);
+
 impl Method {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const MethodVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<MethodVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TorqueMacro::destroy(this as *mut TorqueMacro); }
-}
+    pub unsafe fn destroy(&self) { TorqueMacro::destroy(self); }
 
-#[cfg(feature = "torque_base")]
-rt::forward!(Method as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-#[cfg(feature = "torque_base")]
-impl Method {
     #[inline]
-    pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
+    pub unsafe fn dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<Self> {
         if declarable.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !Declarable::is_method(declarable) {
-            return ptr::null_mut();
+        if !declarable.is_method() {
+            return Ptr::null();
         }
-        declarable as *mut Self
+        declarable.cast()
     }
 
     #[inline]
     // DCHECK(declarable->Is##x());
-    pub unsafe fn cast(declarable: *mut Declarable) -> *mut Self { declarable as *mut Self }
+    pub unsafe fn cast(declarable: Ptr<Declarable>) -> Ptr<Self> { declarable.cast() }
 
     #[inline]
-    pub unsafe fn type_name(this: *const Self) -> *const i8 { c"Method".as_ptr() }
+    pub unsafe fn type_name(&self) -> Ptr<i8> { c"Method".p() }
 
     #[inline]
-    pub unsafe fn should_be_inlined(this: *const Self, output_type: OutputType) -> bool {
-        Macro::should_be_inlined(this as *const Macro, output_type)
-            || TypeBase::is_struct_type(*TypeVector::index(
-                &raw const (*Callable::signature(this as *const Callable)).parameter_types.types,
-                (*Callable::signature(this as *const Callable)).implicit_count,
-            ) as *const TypeBase)
+    pub unsafe fn should_be_inlined(&self, output_type: OutputType) -> bool {
+        self.p().cast::<Macro>().should_be_inlined(output_type)
+            || (*self.signature().parameter_types.types.index(self.signature().implicit_count)).is_struct_type()
     }
 
     #[inline]
-    pub unsafe fn aggregate_type(this: *const Self) -> *mut AggregateType { (*this).aggregate_type }
+    pub unsafe fn aggregate_type(&self) -> Ptr<AggregateType> { self.aggregate_type }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        aggregate_type: *mut AggregateType,
-        external_name: *mut string,
-        readable_name: *mut string,
-        signature: *const Signature,
-        body: *mut Statement,
+        &self,
+        aggregate_type: Ptr<AggregateType>,
+        external_name: Ptr<string>,
+        readable_name: Ptr<string>,
+        signature: Ptr<Signature>,
+        body: Ptr<Statement>,
     ) {
         rt::ok!(TorqueMacro::construct_with_kind(
-            this as *mut TorqueMacro,
+            self,
             DeclarableKind::Method,
-            &mut rt::scoped(string::new_move(external_name)).0,
-            &mut rt::scoped(string::new_move(readable_name)).0,
+            Ptr::to(&mut rt::scoped(string::new_move(external_name)).0),
+            Ptr::to(&mut rt::scoped(string::new_move(readable_name)).0),
             signature,
-            optional::from_value_ref(body),
+            optional_2::from_value_2(body),
             true,
             false
         ));
-        *(this as *mut *const rt::Table) = rt::table!(METHOD_VTABLE);
-        (*this).aggregate_type = aggregate_type;
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(METHOD_VTABLE));
+        self.m().aggregate_type = aggregate_type;
     }
 }
 
 pub static METHOD_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(
     c"N2v88internal6torque6MethodE",
-    TORQUE_MACRO_TYPE_INFO.p() as *const rt::TypeInfo,
+    TORQUE_MACRO_TYPE_INFO.p().raw() as *const rt::TypeInfo,
 ));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MethodVtable {
@@ -1699,24 +1526,22 @@ pub struct MethodVtable {
     pub cc_debug_name: unsafe fn(*mut string, *const Method),
 }
 
-#[cfg(feature = "torque_base")]
 pub static METHOD_VTABLE: rt::Const<(rt::VTable<MethodVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: METHOD_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: METHOD_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: MethodVtable {
-        destroy: Method::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Method::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        type_name: Method::type_name,
-        should_be_inlined: |p0, p1| unsafe { Method::should_be_inlined(p0, OutputType::from_raw(p1)) },
-        cc_name: |p0, p1| unsafe { TorqueMacro::cc_name(p0, p1 as *const TorqueMacro) },
-        cc_debug_name: |p0, p1| unsafe { TorqueMacro::cc_debug_name(p0, p1 as *const TorqueMacro) },
+        type_name: |p0| unsafe { (*p0).type_name().raw() as *const i8 },
+        should_be_inlined: |p0, p1| unsafe { (*p0).should_be_inlined(OutputType::from_raw(p1)) },
+        cc_name: |p0, p1| unsafe { Ptr::new(p1 as *mut TorqueMacro).cc_name(Ptr::new(p0)) },
+        cc_debug_name: |p0, p1| unsafe { Ptr::new(p1 as *mut TorqueMacro).cc_debug_name(Ptr::new(p0)) },
     },
 },));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Builtin {
@@ -1726,23 +1551,20 @@ pub struct Builtin {
     pub use_counter_name: OptionalStringBasicString,
 }
 
-#[cfg(feature = "torque_base")]
+rt::derives!(Builtin, base: Callable);
+
 impl Builtin {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const BuiltinVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<BuiltinVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(BUILTIN_VTABLE);
-        OptionalStringBasicString::destroy(&raw mut (*this).use_counter_name);
-        Callable::destroy(this as *mut Callable);
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BUILTIN_VTABLE));
+        self.use_counter_name.destroy();
+        Callable::destroy(self);
     }
 }
 
-#[cfg(feature = "torque_base")]
-rt::forward!(Builtin as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-#[cfg(feature = "torque_base")]
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum BuiltinKind {
@@ -1759,104 +1581,96 @@ pub enum BuiltinFlag {
     SupportsTSA = 1 << 1,
 }
 
-#[cfg(feature = "torque_base")]
 impl Builtin {
     #[inline]
-    pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
+    pub unsafe fn dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<Self> {
         if declarable.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !Declarable::is_builtin(declarable) {
-            return ptr::null_mut();
+        if !declarable.is_builtin() {
+            return Ptr::null();
         }
-        declarable as *mut Self
+        declarable.cast()
     }
 
     #[inline]
     // DCHECK(declarable->Is##x());
-    pub unsafe fn cast(declarable: *mut Declarable) -> *mut Self { declarable as *mut Self }
+    pub unsafe fn cast(declarable: Ptr<Declarable>) -> Ptr<Self> { declarable.cast() }
 
     #[inline]
-    pub unsafe fn type_name(this: *const Self) -> *const i8 { c"builtin".as_ptr() }
+    pub unsafe fn type_name(&self) -> Ptr<i8> { c"builtin".p() }
 
     #[inline]
-    pub unsafe fn kind(this: *const Self) -> BuiltinKind { (*this).kind }
+    pub unsafe fn kind(&self) -> BuiltinKind { self.kind }
 
     #[inline]
-    pub unsafe fn use_counter_name(ret: *mut OptionalStringBasicString, this: *const Self) {
-        OptionalStringBasicString::construct_copy(ret, &raw const (*this).use_counter_name);
+    pub unsafe fn use_counter_name(&self, ret: Ptr<OptionalStringBasicString>) {
+        ret.construct_copy(self.use_counter_name.p());
     }
 
     #[inline]
-    pub unsafe fn is_stub(this: *const Self) -> bool { matches!((*this).kind, BuiltinKind::Stub) }
+    pub unsafe fn is_stub(&self) -> bool { matches!(self.kind, BuiltinKind::Stub) }
 
     #[inline]
-    pub unsafe fn is_var_args_java_script(this: *const Self) -> bool {
-        matches!((*this).kind, BuiltinKind::VarArgsJavaScript)
-    }
+    pub unsafe fn is_var_args_java_script(&self) -> bool { matches!(self.kind, BuiltinKind::VarArgsJavaScript) }
 
     #[inline]
-    pub unsafe fn is_fixed_args_java_script(this: *const Self) -> bool {
-        matches!((*this).kind, BuiltinKind::FixedArgsJavaScript)
-    }
+    pub unsafe fn is_fixed_args_java_script(&self) -> bool { matches!(self.kind, BuiltinKind::FixedArgsJavaScript) }
 
     #[inline]
-    pub unsafe fn is_java_script(this: *const Self) -> bool {
-        Self::is_var_args_java_script(this) || Self::is_fixed_args_java_script(this)
-    }
+    pub unsafe fn is_java_script(&self) -> bool { self.is_var_args_java_script() || self.is_fixed_args_java_script() }
 
     #[inline]
-    pub unsafe fn has_custom_interface_descriptor(this: *const Self) -> bool {
-        bitand_4((*this).flags, BuiltinFlag::CustomInterfaceDescriptor).to_mask_type() != 0
+    pub unsafe fn has_custom_interface_descriptor(&self) -> bool {
+        bitand_4(self.flags, BuiltinFlag::CustomInterfaceDescriptor).to_mask_type() != 0
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        external_name: *mut string,
-        readable_name: *mut string,
+        &self,
+        external_name: Ptr<string>,
+        readable_name: Ptr<string>,
         kind: BuiltinKind,
         flags: Flags<BuiltinFlag, i32>,
-        signature: *const Signature,
-        use_counter_name: *mut OptionalStringBasicString,
-        body: optional<*mut Statement>,
+        signature: Ptr<Signature>,
+        use_counter_name: Ptr<OptionalStringBasicString>,
+        body: optional_2<Ptr<Statement>>,
     ) {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, Signature);
             Callable::construct(
-                this as *mut Callable,
+                self,
                 DeclarableKind::Builtin,
                 {
-                    *t.p() = string::new_move(external_name);
+                    *t.p().m() = string::new_move(external_name);
                     t.live()
                 },
                 {
-                    *t_2.p() = string::new_move(readable_name);
+                    *t_2.p().m() = string::new_move(readable_name);
                     t_2.live()
                 },
                 {
-                    Signature::construct_copy(t_3.p(), signature);
+                    t_3.p().construct_copy(signature);
                     t_3.live()
                 },
                 body,
             );
         }
 
-        *(this as *mut *const rt::Table) = rt::table!(BUILTIN_VTABLE);
-        (*this).kind = kind;
-        (*this).flags = flags;
-        OptionalStringBasicString::construct_copy(&raw mut (*this).use_counter_name, use_counter_name);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BUILTIN_VTABLE));
+        self.m().kind = kind;
+        self.m().flags = flags;
+        self.use_counter_name.construct_copy(use_counter_name);
     }
 }
 
 pub static BUILTIN_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(
     c"N2v88internal6torque7BuiltinE",
-    CALLABLE_TYPE_INFO.p() as *const rt::TypeInfo,
+    CALLABLE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
 ));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltinVtable {
@@ -1868,96 +1682,89 @@ pub struct BuiltinVtable {
     pub cc_debug_name: unsafe fn(*mut string, *const Builtin),
 }
 
-#[cfg(feature = "torque_base")]
 pub static BUILTIN_VTABLE: rt::Const<(rt::VTable<BuiltinVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: BUILTIN_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: BUILTIN_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: BuiltinVtable {
-        destroy: Builtin::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Builtin::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        type_name: Builtin::type_name,
+        type_name: |p0| unsafe { (*p0).type_name().raw() as *const i8 },
         should_be_inlined: |p0, p1| unsafe {
-            Callable::should_be_inlined(p0 as *const Callable, OutputType::from_raw(p1))
+            Ptr::new(p0 as *mut Callable).should_be_inlined(OutputType::from_raw(p1))
         },
-        cc_name: |p0, p1| unsafe { Callable::cc_name(p0, p1 as *const Callable) },
-        cc_debug_name: |p0, p1| unsafe { Callable::cc_debug_name(p0, p1 as *const Callable) },
+        cc_name: |p0, p1| unsafe { Ptr::new(p1 as *mut Callable).cc_name(Ptr::new(p0)) },
+        cc_debug_name: |p0, p1| unsafe { Ptr::new(p1 as *mut Callable).cc_debug_name(Ptr::new(p0)) },
     },
 },));
 
-#[cfg(feature = "torque_base")]
-rt::forward!(Builtin as DynamicCast: dynamic_cast(declarable: *mut Declarable) -> *mut Self = Self::dynamic_cast);
+rt::forward!(Builtin as DynamicCast: dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<Builtin> = Self::dynamic_cast);
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RuntimeFunction {
     pub base: Callable,
 }
 
-#[cfg(feature = "torque_base")]
+rt::derives!(RuntimeFunction, base: Callable);
+
 impl RuntimeFunction {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const RuntimeFunctionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<RuntimeFunctionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Callable::destroy(this as *mut Callable); }
-}
+    pub unsafe fn destroy(&self) { Callable::destroy(self); }
 
-#[cfg(feature = "torque_base")]
-rt::forward!(RuntimeFunction as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-#[cfg(feature = "torque_base")]
-impl RuntimeFunction {
     #[inline]
-    pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
+    pub unsafe fn dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<Self> {
         if declarable.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !Declarable::is_runtime_function(declarable) {
-            return ptr::null_mut();
+        if !declarable.is_runtime_function() {
+            return Ptr::null();
         }
-        declarable as *mut Self
+        declarable.cast()
     }
 
     #[inline]
-    pub unsafe fn type_name(this: *const Self) -> *const i8 { c"runtime".as_ptr() }
+    pub unsafe fn type_name(&self) -> Ptr<i8> { c"runtime".p() }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, name: *const string, signature: *const Signature) {
+    pub unsafe fn construct(&self, name: Ptr<string>, signature: Ptr<Signature>) {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, Signature);
             Callable::construct(
-                this as *mut Callable,
+                self,
                 DeclarableKind::RuntimeFunction,
                 {
-                    *t.p() = string::new_copy(name);
+                    *t.p().m() = string::new_copy(name);
                     t.live()
                 },
                 {
-                    *t_2.p() = string::new_copy(name);
+                    *t_2.p().m() = string::new_copy(name);
                     t_2.live()
                 },
                 {
-                    Signature::construct_copy(t_3.p(), signature);
+                    t_3.p().construct_copy(signature);
                     t_3.live()
                 },
-                optional::<*mut Statement>::from_nullopt_t_nullopt_t(NULLOPT),
+                optional_2::from_nullopt_t(NULLOPT),
             );
         }
-        *(this as *mut *const rt::Table) = rt::table!(RUNTIME_FUNCTION_VTABLE);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(RUNTIME_FUNCTION_VTABLE));
     }
 }
 
-pub static RUNTIME_FUNCTION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
-    rt::TypeInfo::with_base(c"N2v88internal6torque15RuntimeFunctionE", CALLABLE_TYPE_INFO.p() as *const rt::TypeInfo),
-);
+pub static RUNTIME_FUNCTION_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(
+        c"N2v88internal6torque15RuntimeFunctionE",
+        CALLABLE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+    ));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RuntimeFunctionVtable {
@@ -1969,94 +1776,86 @@ pub struct RuntimeFunctionVtable {
     pub cc_debug_name: unsafe fn(*mut string, *const RuntimeFunction),
 }
 
-#[cfg(feature = "torque_base")]
 pub static RUNTIME_FUNCTION_VTABLE: rt::Const<(rt::VTable<RuntimeFunctionVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: RUNTIME_FUNCTION_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: RUNTIME_FUNCTION_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: RuntimeFunctionVtable {
-        destroy: RuntimeFunction::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RuntimeFunction::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        type_name: RuntimeFunction::type_name,
+        type_name: |p0| unsafe { (*p0).type_name().raw() as *const i8 },
         should_be_inlined: |p0, p1| unsafe {
-            Callable::should_be_inlined(p0 as *const Callable, OutputType::from_raw(p1))
+            Ptr::new(p0 as *mut Callable).should_be_inlined(OutputType::from_raw(p1))
         },
-        cc_name: |p0, p1| unsafe { Callable::cc_name(p0, p1 as *const Callable) },
-        cc_debug_name: |p0, p1| unsafe { Callable::cc_debug_name(p0, p1 as *const Callable) },
+        cc_name: |p0, p1| unsafe { Ptr::new(p1 as *mut Callable).cc_name(Ptr::new(p0)) },
+        cc_debug_name: |p0, p1| unsafe { Ptr::new(p1 as *mut Callable).cc_debug_name(Ptr::new(p0)) },
     },
 },));
 
-#[cfg(feature = "torque_base")]
-rt::forward!(RuntimeFunction as DynamicCast: dynamic_cast(declarable: *mut Declarable) -> *mut Self = Self::dynamic_cast);
+rt::forward!(RuntimeFunction as DynamicCast: dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<RuntimeFunction> = Self::dynamic_cast);
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Intrinsic {
     pub base: Callable,
 }
 
-#[cfg(feature = "torque_base")]
+rt::derives!(Intrinsic, base: Callable);
+
 impl Intrinsic {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const IntrinsicVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<IntrinsicVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Callable::destroy(this as *mut Callable); }
-}
+    pub unsafe fn destroy(&self) { Callable::destroy(self); }
 
-#[cfg(feature = "torque_base")]
-rt::forward!(Intrinsic as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-#[cfg(feature = "torque_base")]
-impl Intrinsic {
     #[inline]
-    pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
+    pub unsafe fn dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<Self> {
         if declarable.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !Declarable::is_intrinsic(declarable) {
-            return ptr::null_mut();
+        if !declarable.is_intrinsic() {
+            return Ptr::null();
         }
-        declarable as *mut Self
+        declarable.cast()
     }
 
     #[inline]
-    pub unsafe fn type_name(this: *const Self) -> *const i8 { c"intrinsic".as_ptr() }
+    pub unsafe fn type_name(&self) -> Ptr<i8> { c"intrinsic".p() }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, name: *mut string, signature: *const Signature) {
+    pub unsafe fn construct(&self, name: Ptr<string>, signature: Ptr<Signature>) {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
             rt::temp!(t_3, Signature);
             Callable::construct(
-                this as *mut Callable,
+                self,
                 DeclarableKind::Intrinsic,
                 {
-                    *t.p() = string::new_copy(name);
+                    *t.p().m() = string::new_copy(name);
                     t.live()
                 },
                 {
-                    *t_2.p() = string::new_copy(name);
+                    *t_2.p().m() = string::new_copy(name);
                     t_2.live()
                 },
                 {
-                    Signature::construct_copy(t_3.p(), signature);
+                    t_3.p().construct_copy(signature);
                     t_3.live()
                 },
-                optional::<*mut Statement>::from_nullopt_t_nullopt_t(NULLOPT),
+                optional_2::from_nullopt_t(NULLOPT),
             );
         }
-        let _part = rt::part(this as *mut Callable);
-        *(this as *mut *const rt::Table) = rt::table!(INTRINSIC_VTABLE);
-        if (*signature).parameter_types.var_args {
+        let _part = rt::part(self.p().cast::<Callable>());
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(INTRINSIC_VTABLE));
+        if signature.parameter_types.var_args {
             {
-                report_error_with_arg::<*const [i8; 42], _>(rt::literal(
+                report_error_with_arg::<Ptr<[i8; 42]>, [i8; 42]>(Ptr::new(rt::literal(
                     b"Varargs are not supported for intrinsics.\0",
-                ));
+                )));
                 return rt::nothing();
             };
         }
@@ -2065,10 +1864,9 @@ impl Intrinsic {
 
 pub static INTRINSIC_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(rt::TypeInfo::with_base(
     c"N2v88internal6torque9IntrinsicE",
-    CALLABLE_TYPE_INFO.p() as *const rt::TypeInfo,
+    CALLABLE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
 ));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntrinsicVtable {
@@ -2080,49 +1878,45 @@ pub struct IntrinsicVtable {
     pub cc_debug_name: unsafe fn(*mut string, *const Intrinsic),
 }
 
-#[cfg(feature = "torque_base")]
 pub static INTRINSIC_VTABLE: rt::Const<(rt::VTable<IntrinsicVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: INTRINSIC_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: INTRINSIC_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: IntrinsicVtable {
-        destroy: Intrinsic::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Intrinsic::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        type_name: Intrinsic::type_name,
+        type_name: |p0| unsafe { (*p0).type_name().raw() as *const i8 },
         should_be_inlined: |p0, p1| unsafe {
-            Callable::should_be_inlined(p0 as *const Callable, OutputType::from_raw(p1))
+            Ptr::new(p0 as *mut Callable).should_be_inlined(OutputType::from_raw(p1))
         },
-        cc_name: |p0, p1| unsafe { Callable::cc_name(p0, p1 as *const Callable) },
-        cc_debug_name: |p0, p1| unsafe { Callable::cc_debug_name(p0, p1 as *const Callable) },
+        cc_name: |p0, p1| unsafe { Ptr::new(p1 as *mut Callable).cc_name(Ptr::new(p0)) },
+        cc_debug_name: |p0, p1| unsafe { Ptr::new(p1 as *mut Callable).cc_debug_name(Ptr::new(p0)) },
     },
 },));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeConstraint {
-    pub upper_bound: optional<*const Type>,
+    pub upper_bound: optional_2<Ptr<Type>>,
 }
 
-#[cfg(feature = "torque_base")]
 impl TypeConstraint {
     #[inline]
-    pub unsafe fn new() -> Self { Self { upper_bound: optional::<*const Type>::new_2() } }
+    pub unsafe fn new() -> Self { Self { upper_bound: optional_2::new() } }
 
     #[inline]
     pub unsafe fn unconstrained() -> Self { Self::new() }
 
     #[inline]
-    pub unsafe fn subtype_constraint(upper_bound: *const Type) -> Self {
+    pub unsafe fn subtype_constraint(upper_bound: Ptr<Type>) -> Self {
         let mut result: Self = Self::new();
-        result.upper_bound = optional::from_value_ref(upper_bound);
+        result.upper_bound = optional_2::from_value_2(upper_bound);
         result
     }
 }
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GenericDeclarable<SpecializationType, DeclarationType> {
@@ -2134,92 +1928,167 @@ pub struct GenericDeclarable<SpecializationType, DeclarationType> {
     pub _of: PhantomData<SpecializationType>,
 }
 
-#[cfg(feature = "torque_base")]
-impl<SpecializationType: Copy, T: Copy> GenericDeclarable<SpecializationType, *mut T> {
+rt::derives!([SpecializationType: Copy, DeclarationType: Copy] GenericDeclarable<SpecializationType, DeclarationType>, base: Declarable);
+
+impl GenericDeclarable<Ptr<Type>, Ptr<GenericTypeDeclaration>> {
     #[inline]
-    pub unsafe fn add_specialization(
-        this: *mut Self,
-        type_arguments: *const TypeVector,
-        specialization: SpecializationType,
-    ) where
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(GENERIC_DECLARABLE_TYPE_VTABLE));
+        self.constraints.destroy_3();
+        self.specializations.destroy_3();
+        self.name.destroy();
+        Declarable::destroy(self);
+    }
+
+    #[inline]
+    pub unsafe fn declaration(&self) -> Ptr<TypeDeclaration> { self.generic_declaration.declaration }
+
+    #[inline]
+    pub unsafe fn generic_parameters(&self) -> Ptr<crate::lib::vector::GenericParameters> {
+        self.generic_declaration.generic_parameters.p()
+    }
+
+    #[inline]
+    pub unsafe fn construct(
+        &self,
+        kind: DeclarableKind,
+        name: Ptr<string>,
+        generic_declaration: Ptr<GenericTypeDeclaration>,
+    ) {
+        *self.p().cast::<Declarable>().m() = Declarable::new(kind);
+
+        self.m().vptr = Ptr::new(rt::table!(GENERIC_DECLARABLE_TYPE_VTABLE));
+        self.m().name = string::new_copy(name);
+
+        self.m().generic_declaration = generic_declaration;
+        self.m().specializations = UnorderedMapType::new();
+
+        self.m().constraints = OptionalTypeConstraint::new();
+        // DCHECK(!generic_declaration->generic_parameters.empty());
+    }
+}
+
+impl GenericDeclarable<Ptr<Callable>, Ptr<GenericCallableDeclaration>> {
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(GENERIC_DECLARABLE_CALLABLE_VTABLE));
+        self.constraints.destroy_3();
+        self.specializations.destroy_3();
+        self.name.destroy();
+        Declarable::destroy(self);
+    }
+
+    #[inline]
+    pub unsafe fn name(&self) -> Ptr<string> { self.name.p() }
+
+    #[inline]
+    pub unsafe fn declaration(&self) -> Ptr<CallableDeclaration> { self.generic_declaration.declaration }
+
+    #[inline]
+    pub unsafe fn generic_parameters(&self) -> Ptr<crate::lib::vector::GenericParameters> {
+        self.generic_declaration.generic_parameters.p()
+    }
+
+    #[inline]
+    pub unsafe fn construct(
+        &self,
+        kind: DeclarableKind,
+        name: Ptr<string>,
+        generic_declaration: Ptr<GenericCallableDeclaration>,
+    ) {
+        *self.p().cast::<Declarable>().m() = Declarable::new(kind);
+
+        self.m().vptr = Ptr::new(rt::table!(GENERIC_DECLARABLE_CALLABLE_VTABLE));
+        self.m().name = string::new_copy(name);
+
+        self.m().generic_declaration = generic_declaration;
+        self.m().specializations = UnorderedMapCallable::new();
+
+        self.m().constraints = OptionalTypeConstraint::new();
+        // DCHECK(!generic_declaration->generic_parameters.empty());
+    }
+}
+
+impl<T: Copy, U: Copy> GenericDeclarable<Ptr<T>, Ptr<U>> {
+    #[inline]
+    pub unsafe fn add_specialization(&self, type_arguments: Ptr<TypeVector>, specialization: Ptr<T>)
+    where
+        unique_ptr_2<
+            __hash_node<__hash_value_type<TypeVector, Ptr<T>>, pair<TypeVector, Ptr<T>>>,
+            __hash_node_destructor<
+                allocator<__hash_node<__hash_value_type<TypeVector, Ptr<T>>, pair<TypeVector, Ptr<T>>>>,
+            >,
+        >: rt::Destroy,
         Self: GenericParameters,
-        unordered_map<TypeVector, SpecializationType, hash<TypeVector>, equal_to<TypeVector>>:
-            Index<SpecializationType>,
+        pair<TypeVector, Ptr<T>>: New<TypeVector, Ptr<TypeVector>>,
     {
         // DCHECK_EQ(0, specializations.count(type_arguments));
         {
             rt::local!(violation, OptionalStringBasicString);
-            rt::ok!(find_constraint_violation(violation, type_arguments, rt::ok!(Self::constraints(this))));
+            rt::ok!(find_constraint_violation(violation, type_arguments, rt::ok!(self.constraints())));
             let _violation = rt::guard(violation);
-            if OptionalStringBasicString::to_bool(violation) {
+            if violation.to_bool() {
                 {
                     rt::temp!(t, MessageBuilder);
                     {
-                        MessageBuilder::throw({
-                            error_with_arg::<*mut string, *mut string>(
-                                t.p(),
-                                OptionalStringBasicString::deref_mut(violation),
-                            );
+                        ({
+                            error_with_arg::<Ptr<string>, string>(t.p(), (*violation).deref_mut());
                             t.live()
-                        });
+                        })
+                        .throw();
                         return rt::nothing();
                     }
                 }
             }
         }
-        *<unordered_map<TypeVector, SpecializationType, hash<TypeVector>, equal_to<TypeVector>> as Index<
-            SpecializationType,
-        >>::index(&raw mut (*this).specializations, type_arguments) = specialization;
+        *self.specializations.index_copy_4(type_arguments).m() = specialization;
     }
 
     #[inline]
-    pub unsafe fn get_specialization(
-        this: *const Self,
-        type_arguments: *const TypeVector,
-    ) -> optional<SpecializationType>
-    where
-        optional<SpecializationType>: New,
-    {
+    pub unsafe fn get_specialization(&self, type_arguments: Ptr<TypeVector>) -> optional_2<Ptr<T>> {
         let it: __hash_map_const_iterator<
-            __hash_const_iterator<
-                *mut __hash_node<
-                    __hash_value_type<TypeVector, SpecializationType>,
-                    pair<TypeVector, SpecializationType>,
-                >,
-            >,
-        > = unordered_map::<TypeVector, SpecializationType, hash<TypeVector>, equal_to<TypeVector>>::find_4(
-            &raw const (*this).specializations,
-            type_arguments,
-        );
-        if !eq_hash_const_iterator(it, unordered_map::end(&raw const (*this).specializations)) {
-            return optional::from_value_2((*it.arrow()).second);
+            __hash_const_iterator<Ptr<__hash_node<__hash_value_type<TypeVector, Ptr<T>>, pair<TypeVector, Ptr<T>>>>>,
+        > = self.specializations.find_4(type_arguments);
+        if !eq_hash_const_iterator(it, self.specializations.end()) {
+            return optional_2::from_value_2(it.arrow().second);
         }
-        <optional<SpecializationType> as New>::new(NULLOPT)
+        optional_2::from_nullopt_t(NULLOPT)
     }
 
     #[inline]
-    pub unsafe fn constraints(this: *mut Self) -> *const vector<TypeConstraint, allocator<TypeConstraint>>
+    pub unsafe fn constraints(&self) -> Ptr<vector<TypeConstraint, allocator<TypeConstraint>>>
     where
         Self: GenericParameters,
     {
-        if !OptionalTypeConstraint::to_bool(&raw const (*this).constraints) {
+        if !self.constraints.to_bool() {
             {
                 rt::temp!(t, vector<TypeConstraint, allocator<TypeConstraint>>);
-                OptionalTypeConstraint::assign_value_type_constraint(&raw mut (*this).constraints, {
+                self.constraints.assign_value({
                     rt::ok!(compute_constraints(
                         t.p(),
-                        Declarable::parent_scope(this as *const Declarable),
-                        <Self as GenericParameters>::generic_parameters(this)
+                        self.parent_scope(),
+                        <Self as GenericParameters>::generic_parameters(self)
                     ));
                     t.live()
                 });
             }
         }
-        OptionalTypeConstraint::deref_mut(&raw mut (*this).constraints)
+        self.constraints.deref_mut()
     }
 }
 
-#[cfg(feature = "torque_base")]
+pub static GENERIC_DECLARABLE_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(
+        c"N2v88internal6torque17GenericDeclarableIPKNS1_4TypeEPNS1_22GenericTypeDeclarationEEE",
+        DECLARABLE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+    ));
+
+pub static GENERIC_DECLARABLE_2_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
+    rt::Const::new(rt::TypeInfo::with_base(
+        c"N2v88internal6torque17GenericDeclarableIPNS1_8CallableEPNS1_26GenericCallableDeclarationEEE",
+        DECLARABLE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+    ));
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GenericDeclarableVtable<SpecializationType, DeclarationType> {
@@ -2229,92 +2098,110 @@ pub struct GenericDeclarableVtable<SpecializationType, DeclarationType> {
     pub _of: PhantomData<SpecializationType>,
 }
 
-#[cfg(feature = "torque_base")]
-pub trait Index<_Tp>: Sized {
-    unsafe fn index(this: *mut Self, __k: *const TypeVector) -> *mut _Tp;
-}
-
-pub trait New: Sized {
-    unsafe fn new(p1: nullopt_t) -> Self;
-}
-
-#[cfg(feature = "torque_base")]
-rt::forward!(GenericDeclarable<*const Type, *mut GenericTypeDeclaration> as GenericParameters: generic_parameters(this: *const Self) -> *const crate::lib::vector::GenericParameters = Self::generic_parameters);
-#[cfg(feature = "torque_base")]
-rt::forward!(GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration> as GenericParameters: generic_parameters(this: *const Self) -> *const crate::lib::vector::GenericParameters = Self::generic_parameters);
-
-#[cfg(feature = "torque_base")]
-pub trait GenericParameters: Sized {
-    unsafe fn generic_parameters(this: *const Self) -> *const crate::lib::vector::GenericParameters;
-}
-
-#[cfg(feature = "torque_base")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GenericCallable {
-    pub base: GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
-}
-
-#[cfg(feature = "torque_base")]
-impl GenericCallable {
+impl rt::Destroy for GenericDeclarable<Ptr<Type>, Ptr<GenericTypeDeclaration>> {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const GenericCallableVtable)).delete)(this) }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::destroy(
-            this as *mut GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
-        );
+    unsafe fn destroy(this: *mut GenericDeclarable<Ptr<Type>, Ptr<GenericTypeDeclaration>>) {
+        GenericDeclarable::<Ptr<Type>, Ptr<GenericTypeDeclaration>>::destroy(&*this)
     }
 }
 
-#[cfg(feature = "torque_base")]
-rt::forward!(GenericCallable as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
+pub static GENERIC_DECLARABLE_TYPE_VTABLE: rt::Const<(
+    rt::VTable<GenericDeclarableVtable<Ptr<Type>, Ptr<GenericTypeDeclaration>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: GENERIC_DECLARABLE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+    slots: GenericDeclarableVtable::<Ptr<Type>, Ptr<GenericTypeDeclaration>> {
+        destroy: |p0| unsafe { (*p0).destroy() },
+        delete: |p0| unsafe {
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+        },
+        type_name: |p0| unsafe { Ptr::new(p0 as *mut Declarable).type_name().raw() as *const i8 },
+        _of: PhantomData,
+    },
+},));
 
-#[cfg(feature = "torque_base")]
+impl rt::Destroy for GenericDeclarable<Ptr<Callable>, Ptr<GenericCallableDeclaration>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut GenericDeclarable<Ptr<Callable>, Ptr<GenericCallableDeclaration>>) {
+        GenericDeclarable::<Ptr<Callable>, Ptr<GenericCallableDeclaration>>::destroy(&*this)
+    }
+}
+
+pub static GENERIC_DECLARABLE_CALLABLE_VTABLE: rt::Const<(
+    rt::VTable<GenericDeclarableVtable<Ptr<Callable>, Ptr<GenericCallableDeclaration>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: GENERIC_DECLARABLE_2_TYPE_INFO.p().raw() as *const rt::TypeInfo,
+    slots: GenericDeclarableVtable::<Ptr<Callable>, Ptr<GenericCallableDeclaration>> {
+        destroy: |p0| unsafe { (*p0).destroy() },
+        delete: |p0| unsafe {
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+        },
+        type_name: |p0| unsafe { Ptr::new(p0 as *mut Declarable).type_name().raw() as *const i8 },
+        _of: PhantomData,
+    },
+},));
+
+rt::forward!(GenericDeclarable<Ptr<Type>, Ptr<GenericTypeDeclaration>> as GenericParameters: generic_parameters(&self) -> Ptr<crate::lib::vector::GenericParameters> = Self::generic_parameters);
+rt::forward!(GenericDeclarable<Ptr<Callable>, Ptr<GenericCallableDeclaration>> as GenericParameters: generic_parameters(&self) -> Ptr<crate::lib::vector::GenericParameters> = Self::generic_parameters);
+
+pub trait GenericParameters: Sized {
+    unsafe fn generic_parameters(&self) -> Ptr<crate::lib::vector::GenericParameters>;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GenericCallable {
+    pub base: GenericDeclarable<Ptr<Callable>, Ptr<GenericCallableDeclaration>>,
+}
+
+rt::derives!(GenericCallable, base: GenericDeclarable<Ptr<Callable>, Ptr<GenericCallableDeclaration>>);
+
 impl GenericCallable {
+    #[inline(always)]
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<GenericCallableVtable>>()).delete)(self.p().raw()) }
+
     #[inline]
-    pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
+    pub unsafe fn destroy(&self) { GenericDeclarable::<Ptr<Callable>, Ptr<GenericCallableDeclaration>>::destroy(self); }
+
+    #[inline]
+    pub unsafe fn dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<Self> {
         if declarable.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !Declarable::is_generic_callable(declarable) {
-            return ptr::null_mut();
+        if !declarable.is_generic_callable() {
+            return Ptr::null();
         }
-        declarable as *mut Self
+        declarable.cast()
     }
 
     #[inline]
     // DCHECK(declarable->Is##x());
-    pub unsafe fn cast(declarable: *mut Declarable) -> *mut Self { declarable as *mut Self }
+    pub unsafe fn cast(declarable: Ptr<Declarable>) -> Ptr<Self> { declarable.cast() }
 
     #[inline]
-    pub unsafe fn type_name(this: *const Self) -> *const i8 { c"generic_callable".as_ptr() }
+    pub unsafe fn type_name(&self) -> Ptr<i8> { c"generic_callable".p() }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        name: *const string,
-        generic_declaration: *mut GenericCallableDeclaration,
-    ) {
-        GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::construct(
-            this as *mut GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
+    pub unsafe fn construct(&self, name: Ptr<string>, generic_declaration: Ptr<GenericCallableDeclaration>) {
+        GenericDeclarable::<Ptr<Callable>, Ptr<GenericCallableDeclaration>>::construct(
+            self,
             DeclarableKind::GenericCallable,
             name,
             generic_declaration,
         );
-        (*this).base.base.vptr = rt::table!(GENERIC_CALLABLE_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(GENERIC_CALLABLE_VTABLE));
     }
 }
 
-#[cfg(feature = "torque_base")]
 pub static GENERIC_CALLABLE_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque15GenericCallableE",
-        GENERIC_DECLARABLE_2_TYPE_INFO.p() as *const rt::TypeInfo,
+        GENERIC_DECLARABLE_2_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GenericCallableVtable {
@@ -2323,82 +2210,68 @@ pub struct GenericCallableVtable {
     pub type_name: unsafe fn(*const GenericCallable) -> *const i8,
 }
 
-#[cfg(feature = "torque_base")]
 pub static GENERIC_CALLABLE_VTABLE: rt::Const<(rt::VTable<GenericCallableVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: GENERIC_CALLABLE_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: GENERIC_CALLABLE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: GenericCallableVtable {
-        destroy: GenericCallable::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GenericCallable::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        type_name: GenericCallable::type_name,
+        type_name: |p0| unsafe { (*p0).type_name().raw() as *const i8 },
     },
 },));
 
-#[cfg(feature = "torque_base")]
-rt::forward!(GenericCallable as DynamicCast: dynamic_cast(declarable: *mut Declarable) -> *mut Self = Self::dynamic_cast);
+rt::forward!(GenericCallable as DynamicCast: dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<GenericCallable> = Self::dynamic_cast);
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GenericType {
-    pub base: GenericDeclarable<*const Type, *mut GenericTypeDeclaration>,
+    pub base: GenericDeclarable<Ptr<Type>, Ptr<GenericTypeDeclaration>>,
 }
 
-#[cfg(feature = "torque_base")]
+rt::derives!(GenericType, base: GenericDeclarable<Ptr<Type>, Ptr<GenericTypeDeclaration>>);
+
 impl GenericType {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const GenericTypeVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<GenericTypeVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        GenericDeclarable::<*const Type, *mut GenericTypeDeclaration>::destroy(
-            this as *mut GenericDeclarable<*const Type, *mut GenericTypeDeclaration>,
-        );
-    }
-}
+    pub unsafe fn destroy(&self) { GenericDeclarable::<Ptr<Type>, Ptr<GenericTypeDeclaration>>::destroy(self); }
 
-#[cfg(feature = "torque_base")]
-rt::forward!(GenericType as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-#[cfg(feature = "torque_base")]
-impl GenericType {
     #[inline]
-    pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
+    pub unsafe fn dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<Self> {
         if declarable.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !Declarable::is_generic_type(declarable) {
-            return ptr::null_mut();
+        if !declarable.is_generic_type() {
+            return Ptr::null();
         }
-        declarable as *mut Self
+        declarable.cast()
     }
 
     #[inline]
-    pub unsafe fn type_name(this: *const Self) -> *const i8 { c"generic_type".as_ptr() }
+    pub unsafe fn type_name(&self) -> Ptr<i8> { c"generic_type".p() }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, name: *const string, generic_declaration: *mut GenericTypeDeclaration) {
-        GenericDeclarable::<*const Type, *mut GenericTypeDeclaration>::construct(
-            this as *mut GenericDeclarable<*const Type, *mut GenericTypeDeclaration>,
+    pub unsafe fn construct(&self, name: Ptr<string>, generic_declaration: Ptr<GenericTypeDeclaration>) {
+        GenericDeclarable::<Ptr<Type>, Ptr<GenericTypeDeclaration>>::construct(
+            self,
             DeclarableKind::GenericType,
             name,
             generic_declaration,
         );
-        (*this).base.base.vptr = rt::table!(GENERIC_TYPE_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(GENERIC_TYPE_VTABLE));
     }
 }
 
-#[cfg(feature = "torque_base")]
 pub static GENERIC_TYPE_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
     rt::Const::new(rt::TypeInfo::with_base(
         c"N2v88internal6torque11GenericTypeE",
-        GENERIC_DECLARABLE_TYPE_INFO.p() as *const rt::TypeInfo,
+        GENERIC_DECLARABLE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     ));
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GenericTypeVtable {
@@ -2407,125 +2280,110 @@ pub struct GenericTypeVtable {
     pub type_name: unsafe fn(*const GenericType) -> *const i8,
 }
 
-#[cfg(feature = "torque_base")]
 pub static GENERIC_TYPE_VTABLE: rt::Const<(rt::VTable<GenericTypeVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: GENERIC_TYPE_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: GENERIC_TYPE_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: GenericTypeVtable {
-        destroy: GenericType::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GenericType::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        type_name: GenericType::type_name,
+        type_name: |p0| unsafe { (*p0).type_name().raw() as *const i8 },
     },
 },));
 
-#[cfg(feature = "torque_base")]
-rt::forward!(GenericType as DynamicCast: dynamic_cast(declarable: *mut Declarable) -> *mut Self = Self::dynamic_cast);
+rt::forward!(GenericType as DynamicCast: dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<GenericType> = Self::dynamic_cast);
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeAlias {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub kind: DeclarableKind,
-    pub parent_scope: *mut Scope,
+    pub parent_scope: Ptr<Scope>,
     pub position: SourcePosition,
     pub identifier_position: SourcePosition,
     pub is_user_defined: bool,
     pub being_resolved: bool,
-    pub delayed: optional<*mut TypeDeclaration>,
-    pub type_: optional<*const Type>,
+    pub delayed: optional_2<Ptr<TypeDeclaration>>,
+    pub type_: optional_2<Ptr<Type>>,
     pub redeclaration: bool,
     pub declaration_position: SourcePosition,
 }
 
-#[cfg(feature = "torque_base")]
 impl TypeAlias {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TypeAliasVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<TypeAliasVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Declarable::destroy(this as *mut Declarable); }
-}
+    pub unsafe fn destroy(&self) { Declarable::destroy(self); }
 
-#[cfg(feature = "torque_base")]
-rt::forward!(TypeAlias as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-#[cfg(feature = "torque_base")]
-impl TypeAlias {
     #[inline]
-    pub unsafe fn dynamic_cast(declarable: *mut Declarable) -> *mut Self {
+    pub unsafe fn dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<Self> {
         if declarable.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !Declarable::is_type_alias(declarable) {
-            return ptr::null_mut();
+        if !declarable.is_type_alias() {
+            return Ptr::null();
         }
-        declarable as *mut Self
+        declarable.cast()
     }
 
     #[inline]
     // DCHECK(declarable->Is##x());
-    pub unsafe fn cast(declarable: *mut Declarable) -> *mut Self { declarable as *mut Self }
+    pub unsafe fn cast(declarable: Ptr<Declarable>) -> Ptr<Self> { declarable.cast() }
 
     #[inline]
-    pub unsafe fn type_name(this: *const Self) -> *const i8 { c"type_alias".as_ptr() }
+    pub unsafe fn type_name(&self) -> Ptr<i8> { c"type_alias".p() }
 
     #[inline]
-    pub unsafe fn type_(this: *const Self) -> *const Type {
-        if (*(this as *mut Self)).type_.to_bool() {
-            return *optional::deref_mut(&raw mut (*(this as *mut Self)).type_);
+    pub unsafe fn type_(&self) -> Ptr<Type> {
+        if self.type_.to_bool() {
+            return *self.type_.deref_mut();
         }
-        rt::ok!(Self::resolve(this))
+        rt::ok!(self.resolve())
     }
 
     #[inline]
-    pub unsafe fn is_redeclaration(this: *const Self) -> bool { (*this).redeclaration }
+    pub unsafe fn is_redeclaration(&self) -> bool { self.redeclaration }
 
     #[inline]
-    pub unsafe fn get_declaration_position(this: *const Self) -> SourcePosition { (*this).declaration_position }
+    pub unsafe fn get_declaration_position(&self) -> SourcePosition { self.declaration_position }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        type_: *const Type,
-        redeclaration: bool,
-        declaration_position: SourcePosition,
-    ) {
-        *(this as *mut Declarable) = Declarable::new(DeclarableKind::TypeAlias);
+    pub unsafe fn construct(&self, type_: Ptr<Type>, redeclaration: bool, declaration_position: SourcePosition) {
+        *self.p().cast::<Declarable>().m() = Declarable::new(DeclarableKind::TypeAlias);
 
-        (*this).vptr = rt::table!(TYPE_ALIAS_VTABLE);
-        (*this).being_resolved = false;
-        (*this).delayed = optional::<*mut TypeDeclaration>::new_2();
-        (*this).type_ = optional::from_value_ref(type_);
-        (*this).redeclaration = redeclaration;
-        (*this).declaration_position = declaration_position;
+        self.m().vptr = Ptr::new(rt::table!(TYPE_ALIAS_VTABLE));
+        self.m().being_resolved = false;
+        self.m().delayed = optional_2::<Ptr<TypeDeclaration>>::new();
+        self.m().type_ = optional_2::from_value_2(type_);
+        self.m().redeclaration = redeclaration;
+        self.m().declaration_position = declaration_position;
     }
 
     #[inline]
     pub unsafe fn construct_type_declaration(
-        this: *mut Self,
-        type_: *mut TypeDeclaration,
+        &self,
+        type_: Ptr<TypeDeclaration>,
         redeclaration: bool,
         declaration_position: SourcePosition,
     ) {
-        *(this as *mut Declarable) = Declarable::new(DeclarableKind::TypeAlias);
+        *self.p().cast::<Declarable>().m() = Declarable::new(DeclarableKind::TypeAlias);
 
-        (*this).vptr = rt::table!(TYPE_ALIAS_VTABLE);
-        (*this).being_resolved = false;
-        (*this).delayed = optional::from_value_ref(type_);
-        (*this).type_ = optional::<*const Type>::new_2();
-        (*this).redeclaration = redeclaration;
-        (*this).declaration_position = declaration_position;
+        self.m().vptr = Ptr::new(rt::table!(TYPE_ALIAS_VTABLE));
+        self.m().being_resolved = false;
+        self.m().delayed = optional_2::from_value_2(type_);
+        self.m().type_ = optional_2::<Ptr<Type>>::new();
+        self.m().redeclaration = redeclaration;
+        self.m().declaration_position = declaration_position;
     }
 }
 
-pub static TYPE_ALIAS_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
-    rt::Const::new(rt::TypeInfo::with_base(c"N2v88internal6torque9TypeAliasE", DECLARABLE_TYPE_INFO.p()));
+pub static TYPE_ALIAS_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> = rt::Const::new(
+    rt::TypeInfo::with_base(c"N2v88internal6torque9TypeAliasE", DECLARABLE_TYPE_INFO.p().raw() as *const rt::TypeInfo),
+);
 
-#[cfg(feature = "torque_base")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeAliasVtable {
@@ -2534,147 +2392,110 @@ pub struct TypeAliasVtable {
     pub type_name: unsafe fn(*const TypeAlias) -> *const i8,
 }
 
-#[cfg(feature = "torque_base")]
 pub static TYPE_ALIAS_VTABLE: rt::Const<(rt::VTable<TypeAliasVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: TYPE_ALIAS_TYPE_INFO.p() as *const rt::TypeInfo,
+    type_info: TYPE_ALIAS_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: TypeAliasVtable {
-        destroy: TypeAlias::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TypeAlias::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        type_name: TypeAlias::type_name,
+        type_name: |p0| unsafe { (*p0).type_name().raw() as *const i8 },
     },
 },));
 
-#[cfg(feature = "torque_base")]
-rt::forward!(TypeAlias as DynamicCast: dynamic_cast(declarable: *mut Declarable) -> *mut Self = Self::dynamic_cast);
+rt::derives!(TypeAlias as Declarable);
 
-#[cfg(not(feature = "libv8.so"))]
+rt::forward!(TypeAlias as DynamicCast: dynamic_cast(declarable: Ptr<Declarable>) -> Ptr<TypeAlias> = Self::dynamic_cast);
+
 impl QualifiedName {
-    #[cfg(feature = "torque_base")]
-    pub unsafe fn parse(ret: *mut Self, mut qualified_name: string_view) {
+    pub unsafe fn parse(ret: Ptr<Self>, mut qualified_name: string_view) {
         rt::scoped!(vector<string, allocator<string>>, qualifications = vector::<string, allocator<string>>::new());
         loop {
-            let namespace_delimiter_index: usize = qualified_name.find_str(c"::".as_ptr(), 0);
+            let namespace_delimiter_index: usize = qualified_name.find_str(c"::".p(), 0);
             if namespace_delimiter_index == usize::MAX {
                 break;
             }
-            vector::<string, allocator<string>>::emplace_back_string_view_basic_string_view(
-                &raw mut qualifications,
-                &mut qualified_name.substr(0, namespace_delimiter_index),
-            );
+            qualifications
+                .emplace_back_string_allocator(Ptr::to(&mut qualified_name.substr(0, namespace_delimiter_index)));
             qualified_name = qualified_name.substr(namespace_delimiter_index.wrapping_add(2), usize::MAX);
         }
-        *ret = {
+        *ret.m() = {
             Self::with_namespace_qualification(
-                &mut rt::scoped(vector::new_move(&raw mut qualifications)).0,
-                &mut rt::scoped(string::with_string_view(qualified_name, rt::zeroed!(allocator<i8>))).0,
+                Ptr::to(&mut rt::scoped(vector::new_move(qualifications.p())).0),
+                Ptr::to(&mut rt::scoped(string::with_string_view(qualified_name, rt::zeroed!(allocator<i8>))).0),
             )
         };
     }
 }
 
-#[cfg(feature = "torque_base")]
-pub unsafe fn print_qualified_name(os: *mut ostream, name: *const QualifiedName) -> *mut ostream {
-    for qualifier in rt::each(
-        vector::begin(&raw const (*name).namespace_qualification).__i,
-        vector::end(&raw const (*name).namespace_qualification).__i,
-    ) {
-        print_str(print_string(os, qualifier), c"::".as_ptr());
+pub unsafe fn print_qualified_name(os: Ptr<ostream>, name: Ptr<QualifiedName>) -> Ptr<ostream> {
+    for qualifier in rt::each(name.namespace_qualification.begin().__i, name.namespace_qualification.end().__i) {
+        print_str(print_string(os, qualifier), c"::".p());
     }
-    print_string(os, &raw const (*name).name)
+    print_string(os, name.name.p())
 }
 
-#[cfg(feature = "torque_base")]
-pub unsafe fn print_callable(os: *mut ostream, m: *const Callable) -> *mut ostream {
-    print_str(print_string(print_str(os, c"callable ".as_ptr()), Callable::readable_name(m)), c"(".as_ptr());
-    if (*Callable::signature(m)).implicit_count != 0 {
-        print_str(os, c"implicit ".as_ptr());
+pub unsafe fn print_callable(os: Ptr<ostream>, m: Ptr<Callable>) -> Ptr<ostream> {
+    print_str(print_string(print_str(os, c"callable ".p()), m.readable_name()), c"(".p());
+    if m.signature().implicit_count != 0 {
+        print_str(os, c"implicit ".p());
         rt::scoped!(
             TypeVector,
             implicit_parameter_types = TypeVector::with_first_first_type(
-                TypeVector::begin(&raw const (*Callable::signature(m)).parameter_types.types),
-                TypeVector::begin(&raw const (*Callable::signature(m)).parameter_types.types)
-                    .add((*Callable::signature(m)).implicit_count as isize)
+                m.signature().parameter_types.types.begin(),
+                m.signature().parameter_types.types.begin().add(m.signature().implicit_count as isize)
             )
         );
-        print_str(rt::ok!(print_type_vector(os, &raw const implicit_parameter_types)), c")(".as_ptr());
+        print_str(rt::ok!(print_type_vector(os, implicit_parameter_types.p())), c")(".p());
         rt::scoped!(
             TypeVector,
             explicit_parameter_types = TypeVector::with_first_first_type(
-                TypeVector::begin(&raw const (*Callable::signature(m)).parameter_types.types)
-                    .add((*Callable::signature(m)).implicit_count as isize),
-                TypeVector::end(&raw const (*Callable::signature(m)).parameter_types.types)
+                m.signature().parameter_types.types.begin().add(m.signature().implicit_count as isize),
+                m.signature().parameter_types.types.end()
             )
         );
-        rt::ok!(print_type_vector(os, &raw const explicit_parameter_types));
+        rt::ok!(print_type_vector(os, explicit_parameter_types.p()));
     } else {
-        rt::ok!(print_parameter_types(os, &raw const (*Callable::signature(m)).parameter_types));
+        rt::ok!(print_parameter_types(os, m.signature().parameter_types.p()));
     }
-    rt::ok!(print_type(print_str(os, c"): ".as_ptr()), (*Callable::signature(m)).return_type));
+    rt::ok!(print_type(print_str(os, c"): ".p()), m.signature().return_type));
     os
 }
 
-#[cfg(feature = "torque_base")]
-rt::forward!(*mut ostream as OpShlWithValue<Callable>: op_shl(os: Self, m: *const Callable) -> Self = print_callable);
+rt::forward!(Ptr<ostream> as OpShl<Callable>: op_shl(os: Self, m: Ptr<Callable>) -> Self = print_callable);
 
-#[cfg(feature = "torque_base")]
-pub unsafe fn print_builtin(os: *mut ostream, b: *const Builtin) -> *mut ostream {
+pub unsafe fn print_builtin(os: Ptr<ostream>, b: Ptr<Builtin>) -> Ptr<ostream> {
     print_parameter_types(
         print_string(
-            print_str(
-                print_type(
-                    print_str(os, c"builtin ".as_ptr()),
-                    (*Callable::signature(b as *const Callable)).return_type,
-                ),
-                c" ".as_ptr(),
-            ),
-            Callable::readable_name(b as *const Callable),
+            print_str(print_type(print_str(os, c"builtin ".p()), b.signature().return_type), c" ".p()),
+            b.readable_name(),
         ),
-        &raw const (*Callable::signature(b as *const Callable)).parameter_types,
+        b.signature().parameter_types.p(),
     );
     os
 }
 
-#[cfg(feature = "torque_base")]
-pub unsafe fn print_runtime_function(os: *mut ostream, b: *const RuntimeFunction) -> *mut ostream {
+pub unsafe fn print_runtime_function(os: Ptr<ostream>, b: Ptr<RuntimeFunction>) -> Ptr<ostream> {
     print_parameter_types(
         print_string(
-            print_str(
-                print_type(
-                    print_str(os, c"runtime function ".as_ptr()),
-                    (*Callable::signature(b as *const Callable)).return_type,
-                ),
-                c" ".as_ptr(),
-            ),
-            Callable::readable_name(b as *const Callable),
+            print_str(print_type(print_str(os, c"runtime function ".p()), b.signature().return_type), c" ".p()),
+            b.readable_name(),
         ),
-        &raw const (*Callable::signature(b as *const Callable)).parameter_types,
+        b.signature().parameter_types.p(),
     );
     os
 }
 
-#[cfg(feature = "torque_base")]
-pub unsafe fn print_generic_callable(os: *mut ostream, g: *const GenericCallable) -> *mut ostream {
-    print_str(
-        print_string(
-            print_str(os, c"generic ".as_ptr()),
-            GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::name(
-                g as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
-            ),
-        ),
-        c"<".as_ptr(),
-    );
+pub unsafe fn print_generic_callable(os: Ptr<ostream>, g: Ptr<GenericCallable>) -> Ptr<ostream> {
+    print_str(print_string(print_str(os, c"generic ".p()), g.name()), c"<".p());
     print_comma_separated_list_with_transform(
         os,
-        GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::generic_parameters(
-            g as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
-        ),
-        &mut PrintGenericCallableClosure { _empty: 0 },
+        g.generic_parameters(),
+        Ptr::to(&mut PrintGenericCallableClosure { _empty: 0 }),
     );
-    print_str(os, c">".as_ptr());
+    print_str(os, c">".p());
     os
 }
 
@@ -2684,97 +2505,88 @@ pub struct PrintGenericCallableClosure {
     pub _empty: u8,
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl PrintGenericCallableClosure {
-    #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self, identifier: *const GenericParameter) {
-        *ret = string::new_copy(&raw const (*(*identifier).name).value);
+    pub unsafe fn call(&self, ret: Ptr<string>, identifier: Ptr<GenericParameter>) {
+        *ret.m() = string::new_copy(identifier.name.value.p());
     }
 }
 
-#[cfg(feature = "torque_base")]
 impl SpecializationRequester {
-    pub unsafe fn construct(this: *mut Self, position: SourcePosition, mut s: *mut Scope, name: *mut string) {
-        (*this).position = position;
-        (*this).name = string::new_move(name);
+    pub unsafe fn construct(&self, position: SourcePosition, mut s: Ptr<Scope>, name: Ptr<string>) {
+        self.m().position = position;
+        self.m().name = string::new_move(name);
 
         // Skip scopes that are not related to template specializations, they might be
         // stack-allocated and not live for long enough.
-        while !s.is_null() && Self::is_none(Scope::get_specialization_requester(s)) {
-            s = Declarable::parent_scope(s as *const Declarable);
+        while !s.is_null() && s.get_specialization_requester().is_none() {
+            s = s.parent_scope();
         }
-        (*this).scope = s;
+        self.m().scope = s;
     }
 }
 
-#[cfg(feature = "torque_base")]
 impl Scope {
     pub unsafe fn lookup(
-        ret: *mut vector<*mut Declarable, allocator<*mut Declarable>>,
-        this: *mut Self,
-        name: *const QualifiedName,
+        &self,
+        ret: Ptr<vector<Ptr<Declarable>, allocator<Ptr<Declarable>>>>,
+        name: Ptr<QualifiedName>,
     ) {
-        if !vector::empty(&raw const (*name).namespace_qualification)
-            && string::empty(vector::index(&raw const (*name).namespace_qualification, 0))
-        {
+        if !name.namespace_qualification.empty() && name.namespace_qualification.index(0).empty() {
             {
                 rt::temp!(t, QualifiedName);
-                rt::ok!(Self::lookup(ret, GlobalContext::get_default_namespace() as *mut Self, {
-                    QualifiedName::drop_first_namespace_qualification(t.p(), name);
+                rt::ok!(GlobalContext::get_default_namespace().lookup(ret, {
+                    name.drop_first_namespace_qualification(t.p());
                     t.live()
                 }));
             }
             return;
         }
-        *ret = vector::new();
+        *ret.m() = vector::new();
         let _result = rt::guard(ret);
-        if !Declarable::parent_scope(this as *const Declarable).is_null() {
+        if !self.parent_scope().is_null() {
             {
-                rt::temp!(t, vector<*mut Declarable, allocator<*mut Declarable>>);
-                vector::assign_move_move_2(ret, {
-                    rt::ok!(Self::lookup(t.p(), Declarable::parent_scope(this as *const Declarable), name));
+                rt::temp!(t, vector<Ptr<Declarable>, allocator<Ptr<Declarable>>>);
+                ret.assign_move_move_2({
+                    rt::ok!(self.parent_scope().lookup(t.p(), name));
                     t.live()
                 });
             }
         }
         {
-            let mut range = rt::room!(vector<*mut Declarable, allocator<*mut Declarable>>);
-            rt::ok!(Self::lookup_shallow(&raw mut range, this, name));
-            let _range = rt::guard(&raw mut range);
-            for declarable in rt::values(vector::begin_mut(&raw mut range).__i, vector::end_mut(&raw mut range).__i) {
-                vector::push_back_copy_4(ret, declarable);
+            let mut range = rt::room!(vector<Ptr<Declarable>, allocator<Ptr<Declarable>>>);
+            rt::ok!(self.lookup_shallow(range.p(), name));
+            let _range = rt::guard(range.p());
+            for declarable in rt::values(range.begin_mut().__i, range.end_mut().__i) {
+                ret.push_back_copy_4(declarable);
             }
         }
         core::mem::forget(_result);
     }
 }
 
-#[cfg(feature = "torque_base")]
 impl TypeConstraint {
-    pub unsafe fn is_violated(ret: *mut OptionalStringBasicString, this: *const Self, type_: *const Type) {
-        if (*this).upper_bound.to_bool()
-            && !Type::dyn_is_subtype_of(type_, *optional::deref(&raw const (*this).upper_bound))
-        {
-            if TypeBase::is_top_type(type_ as *const TypeBase) {
-                *ret = {
+    pub unsafe fn is_violated(&self, ret: Ptr<OptionalStringBasicString>, type_: Ptr<Type>) {
+        if self.upper_bound.to_bool() && !type_.dyn_is_subtype_of(*self.upper_bound.deref()) {
+            if type_.is_top_type() {
+                *ret.m() = {
                     rt::temp!(t, string);
-                    OptionalStringBasicString::from_value_string({
-                        TopType::reason(t.p(), TopType::cast(type_ as *const TypeBase));
+                    OptionalStringBasicString::from_value_3({
+                        TopType::cast(type_.cast()).reason(t.p());
                         t.live()
                     })
                 };
                 return;
             } else {
-                *ret = {
+                *ret.m() = {
                     rt::temp!(t, string);
                     OptionalStringBasicString::from_value({
-                        rt::ok!(to_string_type_type_type(
+                        rt::ok!(to_string_type_type_type::<10, 21>(
                             t.p(),
-                            rt::literal(b"expected \0"),
+                            Ptr::new(rt::literal(b"expected \0")),
                             type_,
-                            rt::literal(b" to be a subtype of \0"),
-                            *optional::deref(&raw const (*this).upper_bound)
+                            Ptr::new(rt::literal(b" to be a subtype of \0")),
+                            *self.upper_bound.deref()
                         ));
                         t.live()
                     })
@@ -2782,43 +2594,34 @@ impl TypeConstraint {
                 return;
             }
         }
-        *ret = OptionalStringBasicString::from_nullopt_t(NULLOPT);
+        *ret.m() = OptionalStringBasicString::from_nullopt_t(NULLOPT);
     }
 }
 
-#[cfg(feature = "torque_base")]
 pub unsafe fn find_constraint_violation(
-    ret: *mut OptionalStringBasicString,
-    types: *const TypeVector,
-    constraints: *const vector<TypeConstraint, allocator<TypeConstraint>>,
+    ret: Ptr<OptionalStringBasicString>,
+    types: Ptr<TypeVector>,
+    constraints: Ptr<vector<TypeConstraint, allocator<TypeConstraint>>>,
 ) {
     // DCHECK_EQ(constraints.size(), types.size());
     let mut i: usize = 0;
-    while i < TypeVector::size(types) {
+    while i < types.size() {
         {
             rt::local!(violation, OptionalStringBasicString);
-            rt::ok!(TypeConstraint::is_violated(
-                violation,
-                vector::index(constraints, i),
-                *TypeVector::index(types, i)
-            ));
+            rt::ok!(constraints.index(i).is_violated(violation, *types.index(i)));
             let _violation = rt::guard(violation);
-            if OptionalStringBasicString::to_bool(violation) {
-                *ret = {
+            if violation.to_bool() {
+                *ret.m() = {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
                     OptionalStringBasicString::from_value({
                         add_string(
                             t_2.p(),
                             {
-                                add_str_copy(
-                                    t.p(),
-                                    c"Could not instantiate generic, ".as_ptr(),
-                                    OptionalStringBasicString::deref_mut(violation),
-                                );
+                                add_str_copy(t.p(), c"Could not instantiate generic, ".p(), (*violation).deref_mut());
                                 t.live()
                             },
-                            c".".as_ptr(),
+                            c".".p(),
                         );
                         t_2.live()
                     })
@@ -2828,68 +2631,45 @@ pub unsafe fn find_constraint_violation(
         }
         i += 1;
     }
-    *ret = OptionalStringBasicString::from_nullopt_t(NULLOPT);
+    *ret.m() = OptionalStringBasicString::from_nullopt_t(NULLOPT);
 }
 
-#[cfg(feature = "torque_base")]
 pub unsafe fn compute_constraints(
-    ret: *mut vector<TypeConstraint, allocator<TypeConstraint>>,
-    scope: *mut Scope,
-    parameters: *const crate::lib::vector::GenericParameters,
+    ret: Ptr<vector<TypeConstraint, allocator<TypeConstraint>>>,
+    scope: Ptr<Scope>,
+    parameters: Ptr<crate::lib::vector::GenericParameters>,
 ) {
-    rt::local!(scope_scope, ContextualVariableScope<CurrentScope, *mut Scope>);
-    ContextualVariableScope::construct_5(scope_scope, scope);
+    rt::local!(scope_scope, ContextualVariableScope<CurrentScope, Ptr<Scope>>);
+    scope_scope.construct_3(scope);
     let _scope_scope = rt::guard(scope_scope);
-    *ret = vector::new();
+    *ret.m() = vector::new();
     let _result = rt::guard(ret);
-    for parameter in rt::each(
-        crate::lib::vector::GenericParameters::begin(parameters).__i,
-        crate::lib::vector::GenericParameters::end(parameters).__i,
-    ) {
-        if (*parameter).constraint.to_bool() {
-            vector::<TypeConstraint, allocator<TypeConstraint>>::push_back_move_6(
-                ret,
-                TypeConstraint::subtype_constraint(rt::ok!(TypeVisitor::compute_type(*optional::deref(
-                    &raw const (*parameter).constraint
-                )))),
-            );
+    for parameter in rt::each(parameters.begin().__i, parameters.end().__i) {
+        if parameter.constraint.to_bool() {
+            ret.push_back_move_4(TypeConstraint::subtype_constraint(rt::ok!(TypeVisitor::compute_type(
+                *parameter.constraint.deref()
+            ))));
         } else {
-            vector::<TypeConstraint, allocator<TypeConstraint>>::push_back_move_6(ret, TypeConstraint::unconstrained());
+            ret.push_back_move_4(TypeConstraint::unconstrained());
         }
     }
     core::mem::forget(_result);
 }
 
-#[cfg(feature = "torque_base")]
 impl GenericCallable {
     pub unsafe fn infer_specialization_types(
-        ret: *mut TypeArgumentInference,
-        this: *mut Self,
-        explicit_specialization_types: *const TypeVector,
-        arguments: *const VectorTypePtr,
+        &self,
+        ret: Ptr<TypeArgumentInference>,
+        explicit_specialization_types: Ptr<TypeVector>,
+        arguments: Ptr<VectorTypePtr>,
     ) {
-        let parameters = &raw const (*GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::declaration(
-            this as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
-        ))
-        .parameters
-        .types;
-        rt::local!(generic_scope, ContextualVariableScope<CurrentScope, *mut Scope>);
-        ContextualVariableScope::<CurrentScope, *mut Scope>::construct_5(
-            generic_scope,
-            Declarable::parent_scope(this as *const Declarable),
-        );
+        let parameters = self.declaration().parameters.types.p();
+        rt::local!(generic_scope, ContextualVariableScope<CurrentScope, Ptr<Scope>>);
+        generic_scope.construct_3(self.parent_scope());
         let _generic_scope = rt::guard(generic_scope);
-        rt::ok!(TypeArgumentInference::construct(
-            ret,
-            GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::generic_parameters(
-                this as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>
-            ),
-            explicit_specialization_types,
-            parameters,
-            arguments
-        ));
+        rt::ok!(ret.construct(self.generic_parameters(), explicit_specialization_types, parameters, arguments));
         let _inference = rt::guard(ret);
-        if !TypeArgumentInference::has_failed(ret) {
+        if !ret.has_failed() {
             {
                 rt::local!(violation, OptionalStringBasicString);
                 {
@@ -2897,108 +2677,84 @@ impl GenericCallable {
                     rt::ok!(find_constraint_violation(
                         violation,
                         {
-                            TypeArgumentInference::get_result(t.p(), ret);
+                            ret.get_result(t.p());
                             t.live()
                         },
-                        rt::ok!(GenericDeclarable::constraints(
-                            this as *mut GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>
-                        ))
+                        rt::ok!(self.constraints())
                     ));
                 }
                 let _violation = rt::guard(violation);
-                if OptionalStringBasicString::to_bool(violation) {
-                    TypeArgumentInference::fail(
-                        ret,
-                        &mut rt::scoped(string::new_copy(OptionalStringBasicString::deref_mut(violation))).0,
-                    );
+                if violation.to_bool() {
+                    ret.fail(Ptr::to(&mut rt::scoped(string::new_copy((*violation).deref_mut())).0));
                 }
             }
         }
         core::mem::forget(_inference);
     }
 
-    pub unsafe fn callable_body(this: *mut Self) -> optional<*mut Statement> {
-        let macro_decl: *mut TorqueMacroDeclaration = TorqueMacroDeclaration::dynamic_cast(GenericDeclarable::<
-            *mut Callable,
-            *mut GenericCallableDeclaration,
-        >::declaration(
-            this as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
-        ) as *mut AstNode);
+    pub unsafe fn callable_body(&self) -> optional_2<Ptr<Statement>> {
+        let macro_decl: Ptr<TorqueMacroDeclaration> = TorqueMacroDeclaration::dynamic_cast(self.declaration().cast());
         if !macro_decl.is_null() {
-            (*macro_decl).body
+            macro_decl.body
         } else {
-            let builtin_decl: *mut TorqueBuiltinDeclaration = TorqueBuiltinDeclaration::dynamic_cast(
-                GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::declaration(
-                    this as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
-                ) as *mut AstNode,
-            );
+            let builtin_decl: Ptr<TorqueBuiltinDeclaration> =
+                TorqueBuiltinDeclaration::dynamic_cast(self.declaration().cast());
             if !builtin_decl.is_null() {
-                (*builtin_decl).body
+                builtin_decl.body
             } else {
-                optional::<*mut Statement>::from_nullopt_t_nullopt_t(NULLOPT)
+                optional_2::<Ptr<Statement>>::from_nullopt_t(NULLOPT)
             }
         }
     }
 }
 
-#[cfg(feature = "torque_base")]
 impl Namespace {
-    pub unsafe fn is_default_namespace(this: *const Self) -> bool {
-        this == GlobalContext::get_default_namespace() as *const Self
-    }
+    pub unsafe fn is_default_namespace(&self) -> bool { self.p() == GlobalContext::get_default_namespace() }
 
-    pub unsafe fn is_test_namespace(this: *const Self) -> bool { eq_str(Self::name(this), *TEST_NAMESPACE_NAME.p()) }
+    pub unsafe fn is_test_namespace(&self) -> bool { eq_str(self.name(), *TEST_NAMESPACE_NAME.p()) }
 }
 
-#[cfg(feature = "torque_base")]
 impl TypeAlias {
-    pub unsafe fn resolve(this: *const Self) -> *const Type {
-        if !(*(this as *mut Self)).type_.to_bool() {
-            rt::local!(scope_activator, ContextualVariableScope<CurrentScope, *mut Scope>);
-            ContextualVariableScope::<CurrentScope, *mut Scope>::construct_5(
-                scope_activator,
-                Declarable::parent_scope(this as *const Declarable),
-            );
+    pub unsafe fn resolve(&self) -> Ptr<Type> {
+        if !self.type_.to_bool() {
+            rt::local!(scope_activator, ContextualVariableScope<CurrentScope, Ptr<Scope>>);
+            scope_activator.construct_3(self.parent_scope());
             let _scope_activator = rt::guard(scope_activator);
             rt::local!(position_activator, ContextualVariableScope<CurrentSourcePosition, SourcePosition>);
-            ContextualVariableScope::<CurrentSourcePosition, SourcePosition>::construct(
-                position_activator,
-                &mut Declarable::position(this as *const Declarable),
-            );
+            position_activator.construct(Ptr::to(&mut self.position()));
             let _position_activator = rt::guard(position_activator);
-            let decl = *optional::deref_mut(&raw mut (*(this as *mut Self)).delayed);
-            if (*(this as *mut Self)).being_resolved {
+            let decl = *self.delayed.deref_mut();
+            if self.being_resolved {
                 rt::local!(s, stringstream);
-                stringstream::construct(s);
+                s.construct();
                 let _s = rt::guard(s);
                 print_str(
                     print_string(
                         print_str(
-                            (s as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                            c"Cannot create type ".as_ptr(),
+                            s.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                            c"Cannot create type ".p(),
                         ),
-                        &raw const (*(*decl).name).value,
+                        decl.name.value.p(),
                     ),
-                    c" due to circular dependencies.".as_ptr(),
+                    c" due to circular dependencies.".p(),
                 );
                 {
                     rt::temp!(t, string);
                     {
-                        report_error_with_arg::<string, *mut string>({
-                            stringstream::str(t.p(), s);
+                        report_error_with_arg::<string, string>({
+                            s.str(t.p());
                             t.live()
                         });
                         return rt::nothing();
                     }
                 }
             }
-            (*(this as *mut Self)).type_ =
-                optional::<*const Type>::from_value(rt::ok!(TypeVisitor::compute_type_type_declaration(
-                    decl,
-                    &mut rt::scoped(MaybeSpecializationKey::from_nullopt_t(NULLOPT)).0,
-                    ptr::null_mut()
-                )));
+            self.m().type_ = optional_2::<Ptr<Type>>::from_value(rt::ok!(TypeVisitor::compute_type_type_declaration(
+                decl,
+                Ptr::to(&mut rt::scoped(MaybeSpecializationKey::from_nullopt_t(NULLOPT)).0),
+                Ptr::null()
+            )));
         }
-        *optional::deref_mut(&raw mut (*(this as *mut Self)).type_)
+        *self.type_.deref_mut()
     }
 }

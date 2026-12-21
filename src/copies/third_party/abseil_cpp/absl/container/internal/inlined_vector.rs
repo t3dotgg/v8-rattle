@@ -19,6 +19,7 @@ use crate::lib::memory::allocator;
 use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::{
     IteratorValueAdapter, MallocAdapter, StorageFormatArgImpl, construct_elements,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 impl StorageFormatArgImpl {
     /// `OPTIMAL_INLINED_SIZE` is an automatically adjusted inlined capacity of the
@@ -27,29 +28,29 @@ impl StorageFormatArgImpl {
     pub const OPTIMAL_INLINED_SIZE: usize = 4;
 
     pub unsafe fn initialize(
-        this: *mut Self,
-        mut values: IteratorValueAdapter<allocator<FormatArgImpl>, *const FormatArgImpl>,
+        &self,
+        mut values: IteratorValueAdapter<allocator<FormatArgImpl>, Ptr<FormatArgImpl>>,
         new_size: usize,
     ) {
         // Only callable from constructors!
-        let construct_data: *mut FormatArgImpl;
-        if new_size > Self::get_inlined_capacity::<{ Self::OPTIMAL_INLINED_SIZE }>(this) {
+        let construct_data: Ptr<FormatArgImpl>;
+        if new_size > self.get_inlined_capacity::<{ Self::OPTIMAL_INLINED_SIZE }>() {
             // Because this is only called from the `InlinedVector` constructors, it's
-            // safe to take on the allocation with size `0`. If `construct_elements(...)`
+            // safe to take on the allocation with size `0`. If `ConstructElements(...)`
             // throws, deallocation will be automatically handled by `~Storage()`.
             let requested_capacity =
-                Self::compute_capacity(Self::get_inlined_capacity::<{ Self::OPTIMAL_INLINED_SIZE }>(this), new_size);
-            let allocation = MallocAdapter::allocate(Self::get_allocator_mut(this), requested_capacity);
+                Self::compute_capacity(self.get_inlined_capacity::<{ Self::OPTIMAL_INLINED_SIZE }>(), new_size);
+            let allocation = MallocAdapter::allocate(self.get_allocator_mut(), requested_capacity);
             construct_data = allocation.data;
-            Self::set_allocation(this, allocation);
-            Self::set_is_allocated(this);
+            self.set_allocation(allocation);
+            self.set_is_allocated();
         } else {
-            construct_data = Self::get_inlined_data_mut(this);
+            construct_data = self.get_inlined_data_mut();
         }
-        construct_elements(Self::get_allocator_mut(this), construct_data, &raw mut values, new_size);
+        construct_elements(self.get_allocator_mut(), construct_data, values.p(), new_size);
         // Since the initial size was guaranteed to be `0` and the allocated bit is
         // already correct for either case, *adding* `new_size` gives us the correct
         // result faster than setting it directly.
-        Self::add_size(this, new_size);
+        self.add_size(new_size);
     }
 }

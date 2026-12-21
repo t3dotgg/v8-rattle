@@ -4,13 +4,12 @@
 //
 // From src/parsing/parsing.cc
 
-use std::ptr;
 use crate::include::v8_unwinder::StateTag;
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::base::strong_alias::ReportStatisticsMode;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::vm_state::VMState;
-use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged};
+use crate::src::handles::handles::{DirectHandle, Handle_2, direct_handle_tagged};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, NULL_MAYBE_HANDLE};
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::HeapObject;
@@ -25,48 +24,47 @@ use crate::src::parsing::parse_info::ParseInfo;
 use crate::src::parsing::parser::Parser;
 use crate::src::parsing::scanner::Utf16CharacterStream;
 use crate::src::parsing::scanner_character_streams::ScannerStream;
+use rt::{Place as _, Ptr, Text as _};
 
 pub unsafe fn maybe_report_statistics(
-    info: *mut ParseInfo,
+    info: Ptr<ParseInfo>,
     script: DirectHandle<Script>,
-    isolate: *mut Isolate,
-    parser: *mut Parser,
+    isolate: Ptr<Isolate>,
+    parser: Ptr<Parser>,
     mode: ReportStatisticsMode,
 ) {
-    if *ReportStatisticsMode::to_ref(&raw const mode) {
-        Parser::update_statistics(parser, isolate, script);
+    if *mode.to_ref() {
+        parser.update_statistics(isolate, script);
     }
 }
 
 pub unsafe fn parse_program_scope_info(
-    info: *mut ParseInfo,
+    info: Ptr<ParseInfo>,
     script: DirectHandle<Script>,
     maybe_outer_scope_info: MaybeDirectHandle<ScopeInfo>,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     mode: ReportStatisticsMode,
 ) -> bool {
-    rt::dcheck!((*ParseInfo::flags(info)).is_toplevel());
-    rt::dcheck!(ParseInfo::literal(info).is_null());
+    rt::dcheck!(info.flags().is_toplevel());
+    rt::dcheck!(info.literal().is_null());
     let _state = rt::scoped(VMState::<{ StateTag::PARSER as u16 }>::new(isolate));
     // Create a character stream for the parser.
-    let source = Handle::with_object(
-        cast::<String, Union<String, Undefined>, _, Tagged<String>>(Script::source(script.arrow().arrow().arrow())),
-        isolate,
-    );
+    let source =
+        Handle_2::with_object(cast::<String, Union<String, Undefined>, _, Tagged<String>>(script.source()), isolate);
     rt::scoped!(unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>>, stream = unique_ptr::<Utf16CharacterStream, default_delete<Utf16CharacterStream>>::with_ptr(ScannerStream::for_(isolate, source)));
-    ParseInfo::set_character_stream(info, unique_ptr::new_move(&raw mut stream));
-    rt::object!(parser = Parser::construct(Isolate::main_thread_local_isolate(isolate), info));
+    info.set_character_stream(unique_ptr::new_move(stream.p()));
+    rt::object!(parser = Parser::construct(isolate.main_thread_local_isolate(), info));
     // Ok to use Isolate here; this function is only called in the main thread.
-    rt::dcheck!((*parser).base.parsing_on_main_thread);
-    Parser::parse_program(parser, isolate, script, info, maybe_outer_scope_info);
+    rt::dcheck!(parser.parsing_on_main_thread);
+    parser.parse_program(isolate, script, info, maybe_outer_scope_info);
     maybe_report_statistics(info, script, isolate, parser, mode);
-    !ParseInfo::literal(info).is_null()
+    !info.literal().is_null()
 }
 
 pub unsafe fn parse_program(
-    info: *mut ParseInfo,
+    info: Ptr<ParseInfo>,
     script: DirectHandle<Script>,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     mode: ReportStatisticsMode,
 ) -> bool {
     parse_program_scope_info(
@@ -79,72 +77,64 @@ pub unsafe fn parse_program(
 }
 
 pub unsafe fn parse_function(
-    info: *mut ParseInfo,
+    info: Ptr<ParseInfo>,
     shared_info: DirectHandle<SharedFunctionInfo>,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     mode: ReportStatisticsMode,
 ) -> bool {
-    rt::dcheck!(!(*ParseInfo::flags(info)).is_toplevel());
+    rt::dcheck!(!info.flags().is_toplevel());
     // DCHECK(!shared_info.is_null());
-    rt::dcheck!(ParseInfo::literal(info).is_null());
+    rt::dcheck!(info.literal().is_null());
     let _state = rt::scoped(VMState::<{ StateTag::PARSER as u16 }>::new(isolate));
     // Create a character stream for the parser.
-    let script = DirectHandle::with_object(
-        cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(shared_info.arrow().arrow().arrow())),
+    let script = <DirectHandle<Script>>::with_object(
+        cast::<Script, HeapObject, _, Tagged<Script>>(shared_info.script()),
         isolate,
     );
-    let source = Handle::with_object(
-        cast::<String, Union<String, Undefined>, _, Tagged<String>>(Script::source(script.arrow().arrow().arrow())),
-        isolate,
-    );
-    let start_pos = SharedFunctionInfo::start_position(shared_info.arrow().arrow().arrow()) as u32;
-    let end_pos = SharedFunctionInfo::end_position(shared_info.arrow().arrow().arrow()) as u32;
-    if end_pos > String::length(source.arrow().arrow()) {
-        Isolate::push_stack_trace_and_die(
-            isolate,
-            c"shared function end position beyond source length".as_ptr(),
-            HeapObject::ptr(script.arrow().arrow().arrow() as *const HeapObject) as *mut rt::c_void,
-            HeapObject::ptr(source.arrow().arrow() as *const HeapObject) as *mut rt::c_void,
-            ptr::null_mut(),
-            ptr::null_mut(),
-            ptr::null_mut(),
-            ptr::null_mut(),
+    let source =
+        Handle_2::with_object(cast::<String, Union<String, Undefined>, _, Tagged<String>>(script.source()), isolate);
+    let start_pos = shared_info.start_position() as u32;
+    let end_pos = shared_info.end_position() as u32;
+    if end_pos > source.length() {
+        isolate.push_stack_trace_and_die(
+            c"shared function end position beyond source length".p(),
+            Ptr::new(script.ptr() as *mut rt::c_void),
+            Ptr::new(source.ptr() as *mut rt::c_void),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::null(),
         );
     }
     rt::scoped!(unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>>, stream = unique_ptr::<Utf16CharacterStream, default_delete<Utf16CharacterStream>>::with_ptr(ScannerStream::for_with_start_pos(isolate, source, start_pos as i32, end_pos as i32)));
-    ParseInfo::set_character_stream(info, unique_ptr::new_move(&raw mut stream));
-    rt::object!(parser = Parser::construct(Isolate::main_thread_local_isolate(isolate), info));
+    info.set_character_stream(unique_ptr::new_move(stream.p()));
+    rt::object!(parser = Parser::construct(isolate.main_thread_local_isolate(), info));
     // Ok to use Isolate here; this function is only called in the main thread.
-    rt::dcheck!((*parser).base.parsing_on_main_thread);
-    Parser::parse_function(parser, isolate, info, shared_info);
+    rt::dcheck!(parser.parsing_on_main_thread);
+    parser.parse_function(isolate, info, shared_info);
     maybe_report_statistics(info, script, isolate, parser, mode);
-    !ParseInfo::literal(info).is_null()
+    !info.literal().is_null()
 }
 
 pub unsafe fn parse_any(
-    info: *mut ParseInfo,
+    info: Ptr<ParseInfo>,
     shared_info: DirectHandle<SharedFunctionInfo>,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     mode: ReportStatisticsMode,
 ) -> bool {
     // DCHECK(!shared_info.is_null());
-    if (*ParseInfo::flags(info)).is_toplevel() {
+    if info.flags().is_toplevel() {
         let mut maybe_outer_scope_info = MaybeDirectHandle::<ScopeInfo>::new();
-        if SharedFunctionInfo::has_outer_scope_info(shared_info.arrow().arrow().arrow()) {
+        if shared_info.has_outer_scope_info() {
             maybe_outer_scope_info =
-                MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<ScopeInfo, Tagged<ScopeInfo>>(
-                    SharedFunctionInfo::get_outer_scope_info(shared_info.arrow().arrow().arrow()),
+                MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<ScopeInfo, _, Handle_2<ScopeInfo>>(
+                    shared_info.get_outer_scope_info(),
                     isolate,
                 ));
         }
         return parse_program_scope_info(
             info,
-            direct_handle_tagged::<Script, Tagged<Script>>(
-                cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
-                    shared_info.arrow().arrow().arrow(),
-                )),
-                isolate,
-            ),
+            direct_handle_tagged(cast::<Script, HeapObject, _, Tagged<Script>>(shared_info.script()), isolate),
             maybe_outer_scope_info,
             isolate,
             mode,

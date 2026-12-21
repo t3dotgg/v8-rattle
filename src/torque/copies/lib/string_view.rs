@@ -12,22 +12,23 @@
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::string::{CharTraitsI8, __str_find_with_n_i8, __str_rfind_with_n_i8};
 use crate::lib::string_view::string_view;
+use rt::{Place as _, Ptr, Text as _};
 
 impl string_view {
     #[inline]
-    pub unsafe fn find_str(self, __s: *const i8, __pos: usize) -> usize {
-        rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string_view:535: libc++ Hardening assertion __s != nullptr failed: string_view::find(): received nullptr\n".as_ptr()));
+    pub unsafe fn find_str(self, __s: Ptr<i8>, __pos: usize) -> usize {
+        rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string_view:535: libc++ Hardening assertion __s != nullptr failed: string_view::find(): received nullptr\n".as_ptr() as *mut i8));
         __str_find_with_n_i8(self.data(), self.size(), __s, __pos, CharTraitsI8::length(__s))
     }
 
     #[inline]
-    pub unsafe fn rfind_str(self, __s: *const i8, __pos: usize) -> usize {
-        rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string_view:560: libc++ Hardening assertion __s != nullptr failed: string_view::rfind(): received nullptr\n".as_ptr()));
+    pub unsafe fn rfind_str(self, __s: Ptr<i8>, __pos: usize) -> usize {
+        rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string_view:560: libc++ Hardening assertion __s != nullptr failed: string_view::rfind(): received nullptr\n".as_ptr() as *mut i8));
         __str_rfind_with_n_i8(self.data(), self.size(), __s, __pos, CharTraitsI8::length(__s))
     }
 
     #[inline]
-    pub unsafe fn starts_with_str(self, __s: *const i8) -> bool { self.starts_with(Self::from_value_i8(__s)) }
+    pub unsafe fn starts_with_str(self, __s: Ptr<i8>) -> bool { self.starts_with(Self::from_value_i8(__s)) }
 }
 
 // [string.view.comparison]

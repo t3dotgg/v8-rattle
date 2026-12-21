@@ -12,6 +12,7 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 TemporalError};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatString16View,
 DiplomatStringView, Err, Ok, ResultParsedDate};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -28,10 +29,12 @@ pub struct TemporalRsParsedDateFromUtf8Result {
 
 impl TemporalRsParsedDateFromUtf8Result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::ParsedDate { &raw const self.bytes as *mut *mut opaque::ParsedDate }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::ParsedDate>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::ParsedDate>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -43,10 +46,12 @@ pub struct TemporalRsParsedDateFromUtf16Result {
 
 impl TemporalRsParsedDateFromUtf16Result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::ParsedDate { &raw const self.bytes as *mut *mut opaque::ParsedDate }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::ParsedDate>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::ParsedDate>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -58,10 +63,12 @@ pub struct TemporalRsParsedDateYearMonthFromUtf8Result {
 
 impl TemporalRsParsedDateYearMonthFromUtf8Result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::ParsedDate { &raw const self.bytes as *mut *mut opaque::ParsedDate }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::ParsedDate>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::ParsedDate>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -73,10 +80,12 @@ pub struct TemporalRsParsedDateYearMonthFromUtf16Result {
 
 impl TemporalRsParsedDateYearMonthFromUtf16Result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::ParsedDate { &raw const self.bytes as *mut *mut opaque::ParsedDate }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::ParsedDate>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::ParsedDate>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -88,10 +97,12 @@ pub struct TemporalRsParsedDateMonthDayFromUtf8Result {
 
 impl TemporalRsParsedDateMonthDayFromUtf8Result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::ParsedDate { &raw const self.bytes as *mut *mut opaque::ParsedDate }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::ParsedDate>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::ParsedDate>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -103,147 +114,181 @@ pub struct TemporalRsParsedDateMonthDayFromUtf16Result {
 
 impl TemporalRsParsedDateMonthDayFromUtf16Result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::ParsedDate { &raw const self.bytes as *mut *mut opaque::ParsedDate }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::ParsedDate>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::ParsedDate>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 impl ParsedDate {
     #[inline]
-    pub unsafe fn from_utf8(ret: *mut ResultParsedDate, s: string_view) {
-        let mut result = temporal_rs_parsed_date_from_utf8(DiplomatStringView { data: s.data(), len: s.size() });
-        *ret = {
+    pub unsafe fn from_utf8(ret: Ptr<ResultParsedDate>, s: string_view) {
+        let result: TemporalRsParsedDateFromUtf8Result =
+            rt::same_bytes(temporal_rs_parsed_date_from_utf8(rt::same_bytes(DiplomatStringView {
+                data: s.data(),
+                len: s.size(),
+            })));
+        *ret.m() = {
             if result.is_ok {
-                ResultParsedDate::new(
-                    &mut rt::scoped(Ok::new(
+                ResultParsedDate::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultParsedDate::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultParsedDate::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn from_utf16(ret: *mut ResultParsedDate, s: u16string_view) {
-        let mut result = temporal_rs_parsed_date_from_utf16(DiplomatString16View { data: s.data(), len: s.size() });
-        *ret = {
+    pub unsafe fn from_utf16(ret: Ptr<ResultParsedDate>, s: u16string_view) {
+        let result: TemporalRsParsedDateFromUtf16Result =
+            rt::same_bytes(temporal_rs_parsed_date_from_utf16(rt::same_bytes(DiplomatString16View {
+                data: s.data(),
+                len: s.size(),
+            })));
+        *ret.m() = {
             if result.is_ok {
-                ResultParsedDate::new(
-                    &mut rt::scoped(Ok::new(
+                ResultParsedDate::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultParsedDate::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultParsedDate::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn year_month_from_utf8(ret: *mut ResultParsedDate, s: string_view) {
-        let mut result =
-            temporal_rs_parsed_date_year_month_from_utf8(DiplomatStringView { data: s.data(), len: s.size() });
-        *ret = {
+    pub unsafe fn year_month_from_utf8(ret: Ptr<ResultParsedDate>, s: string_view) {
+        let result: TemporalRsParsedDateYearMonthFromUtf8Result =
+            rt::same_bytes(temporal_rs_parsed_date_year_month_from_utf8(rt::same_bytes(DiplomatStringView {
+                data: s.data(),
+                len: s.size(),
+            })));
+        *ret.m() = {
             if result.is_ok {
-                ResultParsedDate::new(
-                    &mut rt::scoped(Ok::new(
+                ResultParsedDate::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultParsedDate::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultParsedDate::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn year_month_from_utf16(ret: *mut ResultParsedDate, s: u16string_view) {
-        let mut result =
-            temporal_rs_parsed_date_year_month_from_utf16(DiplomatString16View { data: s.data(), len: s.size() });
-        *ret = {
+    pub unsafe fn year_month_from_utf16(ret: Ptr<ResultParsedDate>, s: u16string_view) {
+        let result: TemporalRsParsedDateYearMonthFromUtf16Result =
+            rt::same_bytes(temporal_rs_parsed_date_year_month_from_utf16(rt::same_bytes(DiplomatString16View {
+                data: s.data(),
+                len: s.size(),
+            })));
+        *ret.m() = {
             if result.is_ok {
-                ResultParsedDate::new(
-                    &mut rt::scoped(Ok::new(
+                ResultParsedDate::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultParsedDate::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultParsedDate::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn month_day_from_utf8(ret: *mut ResultParsedDate, s: string_view) {
-        let mut result =
-            temporal_rs_parsed_date_month_day_from_utf8(DiplomatStringView { data: s.data(), len: s.size() });
-        *ret = {
+    pub unsafe fn month_day_from_utf8(ret: Ptr<ResultParsedDate>, s: string_view) {
+        let result: TemporalRsParsedDateMonthDayFromUtf8Result =
+            rt::same_bytes(temporal_rs_parsed_date_month_day_from_utf8(rt::same_bytes(DiplomatStringView {
+                data: s.data(),
+                len: s.size(),
+            })));
+        *ret.m() = {
             if result.is_ok {
-                ResultParsedDate::new(
-                    &mut rt::scoped(Ok::new(
+                ResultParsedDate::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultParsedDate::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultParsedDate::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn month_day_from_utf16(ret: *mut ResultParsedDate, s: u16string_view) {
-        let mut result =
-            temporal_rs_parsed_date_month_day_from_utf16(DiplomatString16View { data: s.data(), len: s.size() });
-        *ret = {
+    pub unsafe fn month_day_from_utf16(ret: Ptr<ResultParsedDate>, s: u16string_view) {
+        let result: TemporalRsParsedDateMonthDayFromUtf16Result =
+            rt::same_bytes(temporal_rs_parsed_date_month_day_from_utf16(rt::same_bytes(DiplomatString16View {
+                data: s.data(),
+                len: s.size(),
+            })));
+        *ret.m() = {
             if result.is_ok {
-                ResultParsedDate::new(
-                    &mut rt::scoped(Ok::new(
+                ResultParsedDate::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultParsedDate::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultParsedDate::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn as_ffi(this: *const Self) -> *const opaque::ParsedDate { this as *const opaque::ParsedDate }
+    pub unsafe fn as_ffi(&self) -> Ptr<opaque::ParsedDate> { self.p().cast() }
 
     #[inline]
-    pub unsafe fn from_ffi(ptr: *mut opaque::ParsedDate) -> *mut Self { ptr as *mut Self }
+    pub unsafe fn from_ffi(ptr: Ptr<opaque::ParsedDate>) -> Ptr<Self> { ptr.cast() }
 
     #[inline]
-    pub unsafe fn operator_delete(ptr: *mut rt::c_void) {
-        temporal_rs_parsed_date_destroy(ptr as *mut opaque::ParsedDate);
+    pub unsafe fn operator_delete(ptr: Ptr<rt::c_void>) {
+        temporal_rs_parsed_date_destroy(ptr.raw() as *mut opaque::ParsedDate);
     }
 }
 
-rt::forward!(ParsedDate as OperatorDelete: operator_delete(ptr: *mut rt::c_void) = Self::operator_delete);
+rt::forward!(ParsedDate as OperatorDelete: operator_delete(ptr: Ptr<rt::c_void>) = Self::operator_delete);

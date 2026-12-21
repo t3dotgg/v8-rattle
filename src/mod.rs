@@ -3,10 +3,12 @@ pub mod api;
 #[cfg(feature = "v8")]
 pub mod ast;
 pub mod base;
+#[cfg(feature = "v8")]
 pub mod baseline;
 #[cfg(feature = "v8")]
 pub mod bigint;
 pub mod builtins;
+#[cfg(feature = "v8")]
 pub mod codegen;
 pub mod common;
 pub mod compiler;

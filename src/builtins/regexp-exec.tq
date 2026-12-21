@@ -31,14 +31,31 @@ extern macro RegExpBuiltinsAssembler::IsFastRegExpNoPrototype(
 transitioning javascript builtin RegExpPrototypeExec(
     js-implicit context: NativeContext, receiver: JSAny)(
     string: JSAny): JSAny {
-  // Ensure {receiver} is a JSRegExp.
-  const receiver = Cast<JSRegExp>(receiver) otherwise ThrowTypeError(
-      MessageTemplate::kIncompatibleMethodReceiver, 'RegExp.prototype.exec',
-      receiver);
-  const string = ToString_Inline(string);
-
-  return IsFastRegExpNoPrototype(receiver) ?
-      RegExpPrototypeExecBodyFast(receiver, string) :
-      RegExpPrototypeExecSlow(receiver, string);
+  try {
+    // The map of a fast regexp also says that {receiver} is a JSRegExp.
+    const regexp = Cast<HeapObject>(receiver) otherwise Slow;
+    if (!IsFastRegExpNoPrototype(regexp)) goto Slow;
+    let subject: String;
+    typeswitch (string) {
+      case (string: String): {
+        subject = string;
+      }
+      case (JSAny): deferred {
+        subject = ToString_Inline(string);
+        // The conversion may have changed the regexp.
+        if (!IsFastRegExpNoPrototype(regexp)) {
+          return RegExpPrototypeExecSlow(
+              UnsafeCast<JSRegExp>(regexp), subject);
+        }
+      }
+    }
+    return RegExpPrototypeExecBodyFast(UnsafeCast<JSRegExp>(regexp), subject);
+  } label Slow deferred {
+    // Ensure {receiver} is a JSRegExp.
+    const receiver = Cast<JSRegExp>(receiver) otherwise ThrowTypeError(
+        MessageTemplate::kIncompatibleMethodReceiver, 'RegExp.prototype.exec',
+        receiver);
+    return RegExpPrototypeExecSlow(receiver, ToString_Inline(string));
+  }
 }
 }

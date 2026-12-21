@@ -11,16 +11,14 @@ use crate::include::v8_internal::{
     BOUNDED_SIZE_SHIFT, HEAP_OBJECT_TAG, WEAK_HEAP_OBJECT_TAG, smi_values_are31_bits, smi_values_are32_bits,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::iterator::{ne, ne_iterator, reverse_iterator};
+use crate::lib::iterator::ne_iterator;
 use crate::lib::ranges::{eq_iterator, transform_view, transform_view_iterator};
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_573_VALUE, source_location};
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_603_VALUE, source_location};
 use crate::lib::string_view::string_view;
-use crate::lib::type_traits::CallWithSeed;
 use crate::src::base::bit_field::BitField;
-use crate::src::base::iterator::{iterator_range, make_iterator_range, reversed_ref, reversed_ref_2};
-use crate::src::base::logging::{check, check_le_3, unreachable};
+use crate::src::base::iterator::{iterator_range, make_iterator_range, reversed};
+use crate::src::base::logging::{check, check_le, unreachable};
 use crate::src::builtins::builtins::Builtin;
-use crate::src::codegen::assembler::AssemblerBase;
 use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::label::{Label, LabelDistance};
@@ -30,9 +28,6 @@ use crate::src::codegen::macro_assembler_base::MacroAssemblerBase;
 use crate::src::codegen::register_base::RegisterBase;
 use crate::src::codegen::reglist_base::RegListBase;
 use crate::src::codegen::reloc_info::RelocInfoMode;
-use crate::src::codegen::shared_ia32_x64::macro_assembler_shared_ia32_x64::{
-    SharedMacroAssembler, SharedMacroAssemblerBase,
-};
 use crate::src::codegen::x64::assembler_x64::{
     Assembler, Condition, EmitMov, Immediate, Operand, RoundingMode, ScaleFactor, negate_condition,
 };
@@ -49,14 +44,14 @@ use crate::src::common::globals::{
 };
 use crate::src::common::operation::Operation;
 use crate::src::compiler::backend::instruction::{AllocatedOperand, InstructionOperand};
-use crate::src::compiler::heap_refs::{HeapObjectRef, NativeContextRef};
+use crate::src::copies::lib::iterator::ne_register;
 use crate::src::deoptimizer::deoptimize_reason::DeoptimizeReason;
 use crate::src::execution::frame_constants::StandardFrameConstants;
 use crate::src::execution::frames::{StackFrame, StackFrameType};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data_fields::IsolateFieldId;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
-use crate::src::handles::handles::Handle;
+use crate::src::handles::handles::{Handle, Handle_2};
 use crate::src::maglev::maglev_assembler;
 use crate::src::maglev::maglev_assembler::{
     CharCodeMaskMode, MaglevAssembler, MapCompare, RepeatIterator, SaveRegisterStateForCall, StackSlot,
@@ -65,13 +60,13 @@ use crate::src::maglev::maglev_assembler::{
     space_allocation_top_address,
 };
 use crate::src::maglev::maglev_basic_block::BasicBlock;
-use crate::src::maglev::maglev_code_gen_state::{MaglevCodeGenState, to_register};
-use crate::src::maglev::maglev_code_generator::{Move, MoveStackSlot};
+use crate::src::maglev::maglev_code_gen_state::to_register;
+use crate::src::maglev::maglev_code_generator::{Move, MoveRegister};
 use crate::src::maglev::maglev_graph::Graph;
 use crate::src::maglev::maglev_ir::{
     ArgsFromToClosure, BuiltinStringPrototypeCharCodeOrCodePointAtMode, CallKnownBuiltin, CallKnownJSFunction,
-    CallSelf, CheckTypedArrayValid, ConstInput, FIXED_INPUT_COUNT_4, HeapConstant, Input, NodeBase, Opcode,
-    RegisterSnapshot, RootConstant, SmiConstant, StackArgsClosure, ValueNode,
+    CallSelf, CheckTypedArrayValid, ConstInput, HeapConstant, Input, Opcode, RegisterSnapshot, RootConstant,
+    SmiConstant, StackArgsClosure, ValueNode,
 };
 use crate::src::objects::contexts::{ContextCell, ContextCellState};
 use crate::src::objects::feedback_cell::FeedbackCell;
@@ -91,13 +86,17 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{ConsString, SeqOneByteString, SeqTwoByteString, SlicedString, String, ThinString};
 use crate::src::objects::tagged::{TaggedSmi, TaggedTaggedIndex};
 use crate::src::objects::templates::FunctionTemplateInfo;
-use crate::src::roots::roots::{RootIndex, RootsTable};
+use crate::src::roots::roots::RootIndex;
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 use crate::src::utils::boxed_float::Float64;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
-use crate::{src::codegen::cpu_features::CpuFeature, src::codegen::cpu_features::CpuFeatures};
+use crate::{
+    src::codegen::assembler::AssemblerBase, src::codegen::cpu_features::CpuFeature,
+    src::codegen::cpu_features::CpuFeatures,
+};
 
 #[inline]
 pub unsafe fn condition_for_float64(operation: Operation) -> Condition {
@@ -128,8 +127,8 @@ pub unsafe fn scale_factor_from_int(n: i32) -> ScaleFactor {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TemporaryRegisterScope {
-    pub masm: *mut MaglevAssembler,
-    pub prev_scope: *mut TemporaryRegisterScope,
+    pub masm: Ptr<MaglevAssembler>,
+    pub prev_scope: Ptr<TemporaryRegisterScope>,
     pub available: RegListBase<Register>,
     pub available_double: RegListBase<XMMRegister>,
     pub has_scratch_register: bool,
@@ -138,9 +137,7 @@ pub struct TemporaryRegisterScope {
 
 impl TemporaryRegisterScope {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TemporaryRegisterScopeBase::destroy(this as *mut TemporaryRegisterScopeBase);
-    }
+    pub unsafe fn destroy(&self) { TemporaryRegisterScopeBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -151,105 +148,95 @@ pub struct TemporaryRegisterScopeSavedData {
     pub has_double_scratch_register: bool,
 }
 
+rt::derives!(TemporaryRegisterScopeSavedData, base: TemporaryRegisterScopeBaseSavedData);
+
 impl TemporaryRegisterScope {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, masm: *mut MaglevAssembler) {
-        TemporaryRegisterScopeBase::construct(this as *mut TemporaryRegisterScopeBase, masm);
-        (*this).has_scratch_register =
-            if !(*this).prev_scope.is_null() { (*(*this).prev_scope).has_scratch_register } else { true };
-        (*this).has_double_scratch_register =
-            if !(*this).prev_scope.is_null() { (*(*this).prev_scope).has_double_scratch_register } else { true };
+    pub unsafe fn construct(&self, masm: Ptr<MaglevAssembler>) {
+        TemporaryRegisterScopeBase::construct(self, masm);
+        self.m().has_scratch_register =
+            if !self.prev_scope.is_null() { self.prev_scope.has_scratch_register } else { true };
+        self.m().has_double_scratch_register =
+            if !self.prev_scope.is_null() { self.prev_scope.has_double_scratch_register } else { true };
     }
 
     #[inline]
     pub unsafe fn construct_with_saved_data(
-        this: *mut Self,
-        masm: *mut MaglevAssembler,
-        saved_data: *const TemporaryRegisterScopeSavedData,
+        &self,
+        masm: Ptr<MaglevAssembler>,
+        saved_data: Ptr<TemporaryRegisterScopeSavedData>,
     ) {
-        TemporaryRegisterScopeBase::construct_with_saved_data(
-            this as *mut TemporaryRegisterScopeBase,
-            masm,
-            (*saved_data).base,
-        );
-        (*this).has_scratch_register = (*saved_data).has_scratch_register;
-        (*this).has_double_scratch_register = (*saved_data).has_double_scratch_register;
+        TemporaryRegisterScopeBase::construct_with_saved_data(self, masm, saved_data.base);
+        self.m().has_scratch_register = saved_data.has_scratch_register;
+        self.m().has_double_scratch_register = saved_data.has_double_scratch_register;
     }
 
     #[inline]
-    pub unsafe fn acquire_scratch(this: *mut Self) -> Register {
-        check!((*this).has_scratch_register, c"has_scratch_register_");
-        (*this).has_scratch_register = false;
+    pub unsafe fn acquire_scratch(&self) -> Register {
+        check!(self.has_scratch_register, c"has_scratch_register_");
+        self.m().has_scratch_register = false;
         SCRATCH_REGISTER
     }
 
     #[inline]
-    pub unsafe fn acquire_scratch_double(this: *mut Self) -> XMMRegister {
-        check!((*this).has_double_scratch_register, c"has_double_scratch_register_");
-        (*this).has_double_scratch_register = false;
+    pub unsafe fn acquire_scratch_double(&self) -> XMMRegister {
+        check!(self.has_double_scratch_register, c"has_double_scratch_register_");
+        self.m().has_double_scratch_register = false;
         SCRATCH_DOUBLE_REG
     }
 
     #[inline]
-    pub unsafe fn include_scratch(this: *mut Self, reg: Register) {
+    pub unsafe fn include_scratch(&self, reg: Register) {
         // DCHECK_EQ(reg, SCRATCH_REGISTER);
-        (*this).has_scratch_register = true;
+        self.m().has_scratch_register = true;
     }
 
     #[inline]
-    pub unsafe fn copy_for_defer(this: *mut Self) -> TemporaryRegisterScopeSavedData {
+    pub unsafe fn copy_for_defer(&self) -> TemporaryRegisterScopeSavedData {
         TemporaryRegisterScopeSavedData {
-            base: TemporaryRegisterScopeBase::copy_for_defer_base(this as *mut TemporaryRegisterScopeBase),
-            has_scratch_register: (*this).has_scratch_register,
-            has_double_scratch_register: (*this).has_double_scratch_register,
+            base: self.copy_for_defer_base(),
+            has_scratch_register: self.has_scratch_register,
+            has_double_scratch_register: self.has_double_scratch_register,
         }
     }
 
     #[inline]
-    pub unsafe fn reset_to_default_impl(this: *mut Self) {
-        (*this).has_scratch_register = true;
-        (*this).has_double_scratch_register = true;
+    pub unsafe fn reset_to_default_impl(&self) {
+        self.m().has_scratch_register = true;
+        self.m().has_double_scratch_register = true;
     }
 }
 
 impl rt::Destroy for TemporaryRegisterScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TemporaryRegisterScope) { TemporaryRegisterScope::destroy(this) }
+    unsafe fn destroy(this: *mut TemporaryRegisterScope) { TemporaryRegisterScope::destroy(&*this) }
 }
+
+rt::derives!(TemporaryRegisterScope as TemporaryRegisterScopeBase);
 
 impl MapCompare {
     #[inline]
-    pub unsafe fn new(masm: *mut MaglevAssembler, object: Register, map_count: usize) -> Self {
+    pub unsafe fn new(masm: Ptr<MaglevAssembler>, object: Register, map_count: usize) -> Self {
         let mut this = Self { masm, object, map_count, map: RegisterBase::no_reg() };
         if this.map_count != 1 {
-            this.map = TemporaryRegisterScopeBase::acquire(
-                MaglevAssembler::scratch_register_scope(this.masm) as *mut TemporaryRegisterScopeBase
-            );
-            MacroAssembler::load_map(this.masm as *mut MacroAssembler, this.map, this.object);
+            this.map = this.masm.scratch_register_scope().acquire();
+            this.masm.load_map(this.map, this.object);
         }
         this
     }
 
     #[inline]
-    pub unsafe fn generate(
-        this: *mut Self,
-        map: Handle<Map>,
-        cond: Condition,
-        if_true: *mut Label,
-        distance: LabelDistance,
-    ) {
-        if (*this).map_count == 1 {
-            MacroAssembler::cmp_operand_object(
-                (*this).masm as *mut MacroAssembler,
-                field_operand((*this).object, offset_of!(HeapObject, map) as i32),
+    pub unsafe fn generate(&self, map: Handle_2<Map>, cond: Condition, if_true: Ptr<Label>, distance: LabelDistance) {
+        if self.map_count == 1 {
+            self.masm.cmp_operand_object(
+                field_operand(self.object, offset_of!(HeapObject, map) as i32),
                 Handle::from_handle(map),
             );
-            MaglevAssembler::jump_if((*this).masm, cond, if_true, distance);
+            self.masm.jump_if(cond, if_true, distance);
         } else {
-            MaglevAssembler::compare_tagged_and_jump_if_heap_object(
-                (*this).masm,
-                (*this).map,
-                Handle::from_handle(map),
+            self.masm.compare_tagged_and_jump_if_heap_object(
+                self.map,
+                Handle_2::from_handle(map),
                 cond,
                 if_true,
                 distance,
@@ -258,15 +245,15 @@ impl MapCompare {
     }
 
     #[inline]
-    pub unsafe fn get_map(this: *mut Self) -> Register {
-        if (*this).map_count == 1 {
+    pub unsafe fn get_map(&self) -> Register {
+        if self.map_count == 1 {
             // DCHECK_EQ(map, Register::no_reg());
             // Load the map; the object is in register_for_map_compare. This
             // avoids loading the map in the fast path of CheckMapsWithMigration.
-            MacroAssembler::load_map((*this).masm as *mut MacroAssembler, SCRATCH_REGISTER, (*this).object);
+            self.masm.load_map(SCRATCH_REGISTER, self.object);
             SCRATCH_REGISTER
         } else {
-            (*this).map
+            self.map
         }
     }
 
@@ -276,80 +263,84 @@ impl MapCompare {
 }
 
 #[inline]
-pub unsafe fn push_input(masm: *mut MaglevAssembler, input: ConstInput) {
-    if (*input.operand()).is_constant() {
-        ValueNode::load_to_register(input.node(), masm, SCRATCH_REGISTER);
-        MaglevAssembler::push(masm, SCRATCH_REGISTER);
+pub unsafe fn push_input(masm: Ptr<MaglevAssembler>, input: ConstInput) {
+    if input.operand().is_constant() {
+        input.node().load_to_register(masm, SCRATCH_REGISTER);
+        masm.push::<_, PushAllHelper<Register>>(SCRATCH_REGISTER);
     } else {
         // TODO(leszeks): Consider special casing the value. (Toon: could possibly
         // be done through Input directly?)
         let operand = AllocatedOperand::cast_instruction_operand(input.operand());
-        if InstructionOperand::is_register(&raw const operand.base.base) {
-            MaglevAssembler::push(masm, operand.base.get_register());
+        if operand.is_register() {
+            masm.push::<_, PushAllHelper<Register>>(operand.get_register());
         } else {
-            rt::dcheck!(InstructionOperand::is_stack_slot(&raw const operand.base.base));
-            MaglevAssembler::push(masm, MaglevAssembler::get_stack_slot(masm, operand));
+            rt::dcheck!(InstructionOperand::is_stack_slot(&operand));
+            masm.push::<_, PushAllHelper<Operand>>(masm.get_stack_slot(operand));
         }
     }
 }
 
 #[inline]
-pub unsafe fn push_iterator<T: Copy, const N: usize>(masm: *mut MaglevAssembler, mut range: transform_view<T>)
+pub unsafe fn push_iterator<T: Copy>(masm: Ptr<MaglevAssembler>, range: transform_view<T>)
 where
-    T: CallWithSeed<i32, Input, N, 0>,
+    transform_view_iterator<T>: Deref,
 {
-    let mut begin = transform_view::begin(&raw mut range);
-    let end = transform_view::end(&raw mut range);
+    let begin = range.begin();
+    let end = range.end();
     while !eq_iterator(begin, end) {
-        let value = begin.deref::<Input, N>();
-        MaglevAssembler::push_3::<_, PushAllHelperInput, _>(masm, value);
-        transform_view_iterator::inc(&raw mut begin);
+        let value = <transform_view_iterator<T> as Deref>::deref(&begin);
+        masm.push::<_, PushAllHelperInput>(value);
+        begin.inc();
     }
 }
 
+pub trait Deref: Sized {
+    unsafe fn deref(&self) -> Input;
+}
+
 #[inline]
-pub unsafe fn push_iterator_reverse<T: Copy, const N: usize>(
-    masm: *mut MaglevAssembler,
+pub unsafe fn push_iterator_reverse<T: Copy>(
+    masm: Ptr<MaglevAssembler>,
     mut range: iterator_range<transform_view_iterator<T>>,
 ) where
-    T: CallWithSeed<i32, Input, N, 0>,
+    transform_view_iterator<T>: Deref,
 {
-    let range_2 = reversed_ref_2(&raw mut range);
-    let mut begin = iterator_range::begin_2(&raw const range_2);
-    let end = iterator_range::end_2(&raw const range_2);
+    let range_2 = reversed(range.p());
+    let begin = range_2.begin();
+    let end = range_2.end();
     while ne_iterator(begin, end) {
-        let item = begin.deref_2::<Input, N>();
-        MaglevAssembler::push_3::<_, PushAllHelperInput, _>(masm, item);
-        reverse_iterator::inc(&raw mut begin);
+        let item = begin.deref();
+        masm.push::<_, PushAllHelperInput>(item);
+        begin.inc();
     }
 }
 
 #[inline]
 pub unsafe fn push_iterator_reverse_maglev_assembler<T: Copy>(
-    masm: *mut MaglevAssembler,
+    masm: Ptr<MaglevAssembler>,
     mut range: iterator_range<transform_view_iterator<ArgsFromToClosure<4, T>>>,
     args: iterator_range<RepeatIterator>,
 ) {
     PushAllHelper::<iterator_range<RepeatIterator>>::push_reverse(masm, args);
-    let range_2 = reversed_ref_2(&raw mut range);
-    let mut begin = iterator_range::begin_2(&raw const range_2);
-    let end = iterator_range::end_2(&raw const range_2);
+    let range_2 = reversed(range.p());
+    let begin = range_2.begin();
+    let end = range_2.end();
     while ne_iterator(begin, end) {
-        let item = begin.deref_2::<Input, { FIXED_INPUT_COUNT_4 }>();
-        MaglevAssembler::push_3::<_, PushAllHelperInput, _>(masm, item);
-        reverse_iterator::inc(&raw mut begin);
+        let item = begin.deref();
+        masm.push::<_, PushAllHelperInput>(item);
+        begin.inc();
     }
 }
 
 #[inline]
-pub unsafe fn push_iterator_reverse_register(masm: *mut MaglevAssembler, range: iterator_range<RepeatIterator>) {
-    let range_2 = reversed_ref(range);
-    let mut begin = range_2.begin();
-    let end = range_2.end();
-    while ne(begin, end) {
-        let item = begin.deref_2::<Register, 0>();
-        MaglevAssembler::push(masm, item);
-        reverse_iterator::inc(&raw mut begin);
+pub unsafe fn push_iterator_reverse_register(masm: Ptr<MaglevAssembler>, range: iterator_range<RepeatIterator>) {
+    let range_2 = reversed(range);
+    let begin = range_2.begin_2();
+    let end = range_2.end_2();
+    while ne_register(begin, end) {
+        let item = begin.deref();
+        masm.push::<_, PushAllHelper<Register>>(item);
+        begin.inc();
     }
 }
 
@@ -375,13 +366,13 @@ pub struct PushAllHelperInput {
 
 impl PushAllHelperInput {
     #[inline]
-    pub unsafe fn push(masm: *mut MaglevAssembler, arg: Input) { push_input(masm, ConstInput::new(arg)); }
+    pub unsafe fn push(masm: Ptr<MaglevAssembler>, arg: Input) { push_input(masm, ConstInput::new(arg)); }
 }
 
 impl<T: Copy> PushAllHelperInputRegister<transform_view<ArgsFromToClosure<4, T>>> {
     #[inline]
     pub unsafe fn push_reverse(
-        masm: *mut MaglevAssembler,
+        masm: Ptr<MaglevAssembler>,
         arg: Input,
         args: transform_view<ArgsFromToClosure<4, T>>,
         args_2: iterator_range<RepeatIterator>,
@@ -395,24 +386,23 @@ impl<T: Copy> PushAllHelperInputRegister<transform_view<ArgsFromToClosure<4, T>>
 
 impl<const N: usize, T: Copy> PushAllHelperInputI32<transform_view<ArgsFromToClosure<N, T>>> {
     #[inline]
-    pub unsafe fn push_reverse<const M: usize>(
-        masm: *mut MaglevAssembler,
-        arg: Input,
-        args: transform_view<ArgsFromToClosure<N, T>>,
-    ) {
-        PushAllHelper::<transform_view<ArgsFromToClosure<N, T>>>::push_reverse::<M>(masm, args);
+    pub unsafe fn push_reverse(masm: Ptr<MaglevAssembler>, arg: Input, args: transform_view<ArgsFromToClosure<N, T>>)
+    where
+        transform_view_iterator<ArgsFromToClosure<N, T>>: Deref,
+    {
+        PushAllHelper::<transform_view<ArgsFromToClosure<N, T>>>::push_reverse(masm, args);
         push_input(masm, ConstInput::new(arg));
     }
 }
 
-rt::forward!(PushAllHelperInput as PushWithMasm<Input, 0>: push(masm: *mut MaglevAssembler, arg: Input) = Self::push);
+rt::forward!(PushAllHelperInput as PushWithMasm<Input>: push(masm: Ptr<MaglevAssembler>, arg: Input) = Self::push);
 
 impl<T: Copy> PushReverseInput<Input, transform_view<ArgsFromToClosure<4, T>>, iterator_range<RepeatIterator>>
     for PushAllHelperInputRegister<transform_view<ArgsFromToClosure<4, T>>>
 {
     #[inline(always)]
     unsafe fn push_reverse(
-        masm: *mut MaglevAssembler,
+        masm: Ptr<MaglevAssembler>,
         arg: Input,
         args: transform_view<ArgsFromToClosure<4, T>>,
         args_2: iterator_range<RepeatIterator>,
@@ -457,284 +447,272 @@ pub struct PushAllHelper3<Args0, Args1, Args2> {
     pub _of: PhantomData<(Args0, Args1, Args2)>,
 }
 
-pub type PushAllHelperSmi = PushAllHelper3<TaggedSmi, Handle<FeedbackVector>, transform_view<StackArgsClosure>>;
+pub type PushAllHelperSmi = PushAllHelper3<TaggedSmi, Handle_2<FeedbackVector>, transform_view<StackArgsClosure>>;
 
 pub type PushAllHelperTaggedIndex =
-    PushAllHelper3<TaggedTaggedIndex, Handle<FeedbackVector>, transform_view<StackArgsClosure>>;
+    PushAllHelper3<TaggedTaggedIndex, Handle_2<FeedbackVector>, transform_view<StackArgsClosure>>;
 
 impl<T: Copy> PushAllHelper<transform_view<T>> {
     #[inline]
-    pub unsafe fn push<const N: usize>(masm: *mut MaglevAssembler, arg: transform_view<T>)
+    pub unsafe fn push_i32(masm: Ptr<MaglevAssembler>, arg: transform_view<T>)
     where
-        T: CallWithSeed<i32, Input, N, 0>,
+        transform_view_iterator<T>: Deref,
     {
-        push_iterator::<_, N>(masm, arg);
+        push_iterator(masm, arg);
     }
 
     #[inline]
-    pub unsafe fn push_reverse<const N: usize>(masm: *mut MaglevAssembler, mut arg: transform_view<T>)
+    pub unsafe fn push_reverse(masm: Ptr<MaglevAssembler>, arg: transform_view<T>)
     where
-        T: CallWithSeed<i32, Input, N, 0>,
+        transform_view_iterator<T>: Deref,
     {
-        push_iterator_reverse::<_, N>(
-            masm,
-            make_iterator_range(transform_view::begin(&raw mut arg), transform_view::end(&raw mut arg)),
-        );
+        push_iterator_reverse(masm, make_iterator_range(arg.begin(), arg.end()));
     }
 }
 
-impl<T: Copy> PushAllHelper<Handle<T>> {
+impl<T: Copy> PushAllHelper<Handle_2<T>> {
     #[inline]
-    pub unsafe fn push(masm: *mut MaglevAssembler, arg: Handle<T>) {
-        MacroAssembler::push_heap_object(masm as *mut MacroAssembler, Handle::from_handle(arg));
+    pub unsafe fn push_handle(masm: Ptr<MaglevAssembler>, arg: Handle_2<T>) {
+        MacroAssembler::push_heap_object(&*masm, Handle_2::from_handle(arg));
     }
 }
 
 impl PushAllHelperFunctionTemplateInfo {
     #[inline]
     pub unsafe fn push(
-        masm: *mut MaglevAssembler,
-        arg: Handle<FunctionTemplateInfo>,
+        masm: Ptr<MaglevAssembler>,
+        arg: Handle_2<FunctionTemplateInfo>,
         args: Register,
         args_2: Register,
         args_3: Register,
     ) {
-        MacroAssembler::push_heap_object(masm as *mut MacroAssembler, Handle::from_handle(arg));
+        MacroAssembler::push_heap_object(&*masm, Handle_2::from_handle(arg));
         PushAllHelper3::<Register, Register, Register>::push(masm, args, args_2, args_3);
     }
 }
 
-impl PushAllHelper2<Handle<SharedFunctionInfo>, Handle<FeedbackCell>> {
+impl PushAllHelper2<Handle_2<SharedFunctionInfo>, Handle_2<FeedbackCell>> {
     #[inline]
-    pub unsafe fn push(masm: *mut MaglevAssembler, arg: Handle<SharedFunctionInfo>, args: Handle<FeedbackCell>) {
-        MacroAssembler::push_heap_object(masm as *mut MacroAssembler, Handle::from_handle(arg));
-        PushAllHelper::<Handle<FeedbackCell>>::push(masm, args);
+    pub unsafe fn push(masm: Ptr<MaglevAssembler>, arg: Handle_2<SharedFunctionInfo>, args: Handle_2<FeedbackCell>) {
+        MacroAssembler::push_heap_object(&*masm, Handle_2::from_handle(arg));
+        PushAllHelper::push_handle(masm, args);
     }
 }
 
 impl<Args0: Copy> PushAllHelper<Args0> {
     #[inline]
-    pub unsafe fn push_2(masm: *mut MaglevAssembler, arg: Args0)
+    pub unsafe fn push(masm: Ptr<MaglevAssembler>, arg: Args0)
     where
         MacroAssembler: Push<Args0>,
     {
-        <MacroAssembler as Push<Args0>>::push(masm as *mut MacroAssembler, arg);
+        <MacroAssembler as Push<Args0>>::push(&*masm, arg);
     }
 }
 
-impl PushAllHelper2<Register, Handle<Map>> {
+impl<Args1: Copy> PushAllHelper2<Register, Args1> {
     #[inline]
-    pub unsafe fn push(masm: *mut MaglevAssembler, arg: Register, args: Handle<Map>) {
-        MacroAssembler::push_register(masm as *mut MacroAssembler, arg);
-        PushAllHelper::<Handle<Map>>::push(masm, args);
+    pub unsafe fn push(masm: Ptr<MaglevAssembler>, arg: Register, args: Args1)
+    where
+        PushAllHelper<Args1>: PushWithMasm<Args1>,
+    {
+        MacroAssembler::push_register(&*masm, arg);
+        <PushAllHelper<Args1> as PushWithMasm<Args1>>::push(masm, args);
     }
 }
 
 impl PushAllHelper3<Register, Register, Register> {
     #[inline]
-    pub unsafe fn push(masm: *mut MaglevAssembler, arg: Register, args: Register, args_2: Register) {
-        MacroAssembler::push_register(masm as *mut MacroAssembler, arg);
+    pub unsafe fn push(masm: Ptr<MaglevAssembler>, arg: Register, args: Register, args_2: Register) {
+        MacroAssembler::push_register(&*masm, arg);
         PushAllHelper2::<Register, Register>::push(masm, args, args_2);
-    }
-}
-
-impl PushAllHelper2<Register, Register> {
-    #[inline]
-    pub unsafe fn push(masm: *mut MaglevAssembler, arg: Register, args: Register) {
-        MacroAssembler::push_register(masm as *mut MacroAssembler, arg);
-        PushAllHelper::push_2(masm, args);
     }
 }
 
 impl<T: Copy> PushAllHelper2<transform_view<ArgsFromToClosure<4, T>>, iterator_range<RepeatIterator>> {
     #[inline]
     pub unsafe fn push_reverse(
-        masm: *mut MaglevAssembler,
-        mut arg: transform_view<ArgsFromToClosure<4, T>>,
+        masm: Ptr<MaglevAssembler>,
+        arg: transform_view<ArgsFromToClosure<4, T>>,
         args: iterator_range<RepeatIterator>,
     ) {
-        push_iterator_reverse_maglev_assembler(
-            masm,
-            make_iterator_range(transform_view::begin(&raw mut arg), transform_view::end(&raw mut arg)),
-            args,
-        );
+        push_iterator_reverse_maglev_assembler(masm, make_iterator_range(arg.begin(), arg.end()), args);
     }
 }
 
 impl PushAllHelper<iterator_range<RepeatIterator>> {
     #[inline]
-    pub unsafe fn push_reverse(masm: *mut MaglevAssembler, arg: iterator_range<RepeatIterator>) {
+    pub unsafe fn push_reverse(masm: Ptr<MaglevAssembler>, arg: iterator_range<RepeatIterator>) {
         push_iterator_reverse_register(masm, arg);
     }
 }
 
-impl PushAllHelper2<Handle<FeedbackVector>, transform_view<StackArgsClosure>> {
+impl PushAllHelper2<Handle_2<FeedbackVector>, transform_view<StackArgsClosure>> {
     #[inline]
     pub unsafe fn push_reverse(
-        masm: *mut MaglevAssembler,
-        arg: Handle<FeedbackVector>,
+        masm: Ptr<MaglevAssembler>,
+        arg: Handle_2<FeedbackVector>,
         args: transform_view<StackArgsClosure>,
     ) {
-        PushAllHelper::<transform_view<StackArgsClosure>>::push_reverse::<0>(masm, args);
-        MaglevAssembler::push_3::<_, PushAllHelper<Handle<FeedbackVector>>, _>(masm, arg);
+        PushAllHelper::<transform_view<StackArgsClosure>>::push_reverse(masm, args);
+        masm.push::<_, PushAllHelper<Handle_2<FeedbackVector>>>(arg);
     }
 }
 
-impl PushAllHelper<Handle<FeedbackVector>> {
+impl PushAllHelper<Handle_2<FeedbackVector>> {
     #[inline]
-    pub unsafe fn push_reverse(masm: *mut MaglevAssembler, arg: Handle<FeedbackVector>) {
-        MaglevAssembler::push_3::<_, PushAllHelper<Handle<FeedbackVector>>, _>(masm, arg);
+    pub unsafe fn push_reverse(masm: Ptr<MaglevAssembler>, arg: Handle_2<FeedbackVector>) {
+        masm.push::<_, PushAllHelper<Handle_2<FeedbackVector>>>(arg);
     }
 }
 
-impl<Args0: Copy> PushAllHelper3<Args0, Handle<FeedbackVector>, transform_view<StackArgsClosure>> {
+impl<Args0: Copy> PushAllHelper3<Args0, Handle_2<FeedbackVector>, transform_view<StackArgsClosure>> {
     #[inline]
     pub unsafe fn push_reverse(
-        masm: *mut MaglevAssembler,
+        masm: Ptr<MaglevAssembler>,
         arg: Args0,
-        args: Handle<FeedbackVector>,
+        args: Handle_2<FeedbackVector>,
         args_2: transform_view<StackArgsClosure>,
     ) where
-        MacroAssembler: Push<Args0>,
+        PushAllHelper<Args0>: PushWithMasm<Args0>,
     {
-        PushAllHelper2::<Handle<FeedbackVector>, transform_view<StackArgsClosure>>::push_reverse(masm, args, args_2);
-        MaglevAssembler::push(masm, arg);
+        PushAllHelper2::<Handle_2<FeedbackVector>, transform_view<StackArgsClosure>>::push_reverse(masm, args, args_2);
+        masm.push::<_, PushAllHelper<Args0>>(arg);
     }
 }
 
 pub trait Push<T>: Sized {
-    unsafe fn push(this: *mut MacroAssembler, index: T);
+    unsafe fn push(&self, index: T);
 }
 
-impl<T: Copy, const N: usize> PushWithMasm<transform_view<T>, N> for PushAllHelper<transform_view<T>>
+pub trait PushWithMasm<Args0>: Sized {
+    unsafe fn push(masm: Ptr<MaglevAssembler>, arg: Args0);
+}
+
+impl<T: Copy> PushWithMasm<transform_view<T>> for PushAllHelper<transform_view<T>>
 where
-    T: CallWithSeed<i32, Input, N, 0>,
+    transform_view_iterator<T>: Deref,
 {
     #[inline(always)]
-    unsafe fn push(masm: *mut MaglevAssembler, arg: transform_view<T>) {
-        PushAllHelper::<transform_view<T>>::push::<N>(masm, arg)
+    unsafe fn push(masm: Ptr<MaglevAssembler>, arg: transform_view<T>) {
+        PushAllHelper::<transform_view<T>>::push_i32(masm, arg)
     }
 }
 
-impl<T: Copy> PushWithMasm<Handle<T>, 0> for PushAllHelper<Handle<T>> {
+impl<T: Copy> PushWithMasm<Handle_2<T>> for PushAllHelper<Handle_2<T>> {
     #[inline(always)]
-    unsafe fn push(masm: *mut MaglevAssembler, arg: Handle<T>) { PushAllHelper::<Handle<T>>::push(masm, arg) }
-}
-
-rt::forward!(PushAllHelper2<Handle<SharedFunctionInfo>, Handle<FeedbackCell>> as PushWithMasmSharedFunctionInfo<Handle<SharedFunctionInfo>, Handle<FeedbackCell>>: push(masm: *mut MaglevAssembler, arg: Handle<SharedFunctionInfo>, args: Handle<FeedbackCell>) = Self::push);
-rt::forward!(PushAllHelper2<Register, Handle<Map>> as PushWithMasmSharedFunctionInfo<Register, Handle<Map>>: push(masm: *mut MaglevAssembler, arg: Register, args: Handle<Map>) = Self::push);
-rt::forward!(PushAllHelper2<Register, Register> as PushWithMasmSharedFunctionInfo<Register, Register>: push(masm: *mut MaglevAssembler, arg: Register, args: Register) = Self::push);
-
-impl<T: Copy, const N: usize> PushReverse<transform_view<T>, N> for PushAllHelper<transform_view<T>>
-where
-    T: CallWithSeed<i32, Input, N, 0>,
-{
-    #[inline(always)]
-    unsafe fn push_reverse(masm: *mut MaglevAssembler, arg: transform_view<T>) {
-        PushAllHelper::<transform_view<T>>::push_reverse::<N>(masm, arg)
+    unsafe fn push(masm: Ptr<MaglevAssembler>, arg: Handle_2<T>) {
+        PushAllHelper::<Handle_2<T>>::push_handle(masm, arg)
     }
 }
 
-rt::forward!(PushAllHelper<Handle<FeedbackVector>> as PushReverse<Handle<FeedbackVector>, 0>: push_reverse(masm: *mut MaglevAssembler, arg: Handle<FeedbackVector>) = Self::push_reverse);
+rt::forward!(PushAllHelper2<Handle_2<SharedFunctionInfo>, Handle_2<FeedbackCell>> as PushWithMasmRegister<Handle_2<SharedFunctionInfo>, Handle_2<FeedbackCell>>: push(masm: Ptr<MaglevAssembler>, arg: Handle_2<SharedFunctionInfo>, args: Handle_2<FeedbackCell>) = Self::push);
+rt::forward!(PushAllHelper<Operand> as PushWithMasm<Operand>: push(masm: Ptr<MaglevAssembler>, arg: Operand) = Self::push);
+rt::forward!(PushAllHelper<Register> as PushWithMasm<Register>: push(masm: Ptr<MaglevAssembler>, arg: Register) = Self::push);
+rt::forward!(PushAllHelper<TaggedSmi> as PushWithMasm<TaggedSmi>: push(masm: Ptr<MaglevAssembler>, arg: TaggedSmi) = Self::push);
+rt::forward!(PushAllHelper<TaggedTaggedIndex> as PushWithMasm<TaggedTaggedIndex>: push(masm: Ptr<MaglevAssembler>, arg: TaggedTaggedIndex) = Self::push);
 
-impl<Args0: Copy> PushReverseInput<Args0, Handle<FeedbackVector>, transform_view<StackArgsClosure>>
-    for PushAllHelper3<Args0, Handle<FeedbackVector>, transform_view<StackArgsClosure>>
+impl<Args1: Copy> PushWithMasmRegister<Register, Args1> for PushAllHelper2<Register, Args1>
 where
-    MacroAssembler: Push<Args0>,
+    PushAllHelper<Args1>: PushWithMasm<Args1>,
+{
+    #[inline(always)]
+    unsafe fn push(masm: Ptr<MaglevAssembler>, arg: Register, args: Args1) {
+        PushAllHelper2::<Register, Args1>::push(masm, arg, args)
+    }
+}
+
+impl<T: Copy> PushReverse<transform_view<T>> for PushAllHelper<transform_view<T>>
+where
+    transform_view_iterator<T>: Deref,
+{
+    #[inline(always)]
+    unsafe fn push_reverse(masm: Ptr<MaglevAssembler>, arg: transform_view<T>) {
+        PushAllHelper::<transform_view<T>>::push_reverse(masm, arg)
+    }
+}
+
+rt::forward!(PushAllHelper<Handle_2<FeedbackVector>> as PushReverse<Handle_2<FeedbackVector>>: push_reverse(masm: Ptr<MaglevAssembler>, arg: Handle_2<FeedbackVector>) = Self::push_reverse);
+
+impl<Args0: Copy> PushReverseInput<Args0, Handle_2<FeedbackVector>, transform_view<StackArgsClosure>>
+    for PushAllHelper3<Args0, Handle_2<FeedbackVector>, transform_view<StackArgsClosure>>
+where
+    PushAllHelper<Args0>: PushWithMasm<Args0>,
 {
     #[inline(always)]
     unsafe fn push_reverse(
-        masm: *mut MaglevAssembler,
+        masm: Ptr<MaglevAssembler>,
         arg: Args0,
-        args: Handle<FeedbackVector>,
+        args: Handle_2<FeedbackVector>,
         args_2: transform_view<StackArgsClosure>,
     ) {
-        PushAllHelper3::<Args0, Handle<FeedbackVector>, transform_view<StackArgsClosure>>::push_reverse(
+        PushAllHelper3::<Args0, Handle_2<FeedbackVector>, transform_view<StackArgsClosure>>::push_reverse(
             masm, arg, args, args_2,
         )
     }
 }
 
-pub trait PushWithMasm<Args0, const N: usize>: Sized {
-    unsafe fn push(masm: *mut MaglevAssembler, arg: Args0);
-}
-
-pub trait PushWithMasmSharedFunctionInfo<Args0, Args1>: Sized {
-    unsafe fn push(masm: *mut MaglevAssembler, arg: Args0, args: Args1);
+pub trait PushWithMasmRegister<Args0, Args1>: Sized {
+    unsafe fn push(masm: Ptr<MaglevAssembler>, arg: Args0, args: Args1);
 }
 
 impl MaglevAssembler {
     #[inline]
-    pub unsafe fn push_3<T0: Copy, T: Copy, const N: usize>(this: *mut Self, vals: T0)
+    pub unsafe fn push<T0: Copy, T: Copy>(&self, vals: T0)
     where
-        T: PushWithMasm<T0, N>,
+        T: PushWithMasm<T0>,
     {
-        <T as PushWithMasm<T0, N>>::push(this, vals);
+        <T as PushWithMasm<T0>>::push(self.p(), vals);
     }
 
     #[inline]
-    pub unsafe fn push_2<T0: Copy, T1: Copy>(this: *mut Self, vals: T0, vals_2: T1)
+    pub unsafe fn push_2<T0: Copy, T1: Copy>(&self, vals: T0, vals_2: T1)
     where
-        PushAllHelper2<T0, T1>: PushWithMasmSharedFunctionInfo<T0, T1>,
+        PushAllHelper2<T0, T1>: PushWithMasmRegister<T0, T1>,
     {
-        <PushAllHelper2<T0, T1> as PushWithMasmSharedFunctionInfo<T0, T1>>::push(this, vals, vals_2);
+        <PushAllHelper2<T0, T1> as PushWithMasmRegister<T0, T1>>::push(self.p(), vals, vals_2);
     }
 
     #[inline]
-    pub unsafe fn push<T0: Copy>(this: *mut Self, vals: T0)
+    pub unsafe fn push_reverse<T0: Copy>(&self, vals: T0)
     where
-        MacroAssembler: Push<T0>,
+        PushAllHelper<T0>: PushReverse<T0>,
     {
-        PushAllHelper::<T0>::push_2(this, vals);
+        <PushAllHelper<T0> as PushReverse<T0>>::push_reverse(self.p(), vals);
     }
 
     #[inline]
-    pub unsafe fn push_reverse<T0: Copy, const N: usize>(this: *mut Self, vals: T0)
+    pub unsafe fn push_reverse_2<T0: Copy, T1: Copy, T2: Copy, T: Copy>(&self, vals: T0, vals_2: T1, vals_3: T2)
     where
-        PushAllHelper<T0>: PushReverse<T0, N>,
-    {
-        <PushAllHelper<T0> as PushReverse<T0, N>>::push_reverse(this, vals);
-    }
-
-    #[inline]
-    pub unsafe fn push_reverse_2<T0: Copy, T1: Copy, T2: Copy, T: Copy>(
-        this: *mut Self,
-        vals: T0,
-        vals_2: T1,
-        vals_3: T2,
-    ) where
         T: PushReverseInput<T0, T1, T2>,
     {
-        <T as PushReverseInput<T0, T1, T2>>::push_reverse(this, vals, vals_2, vals_3);
+        <T as PushReverseInput<T0, T1, T2>>::push_reverse(self.p(), vals, vals_2, vals_3);
     }
 
     #[inline]
-    pub unsafe fn push_reverse_i32<const N: usize, T: Copy, const M: usize>(
-        this: *mut Self,
+    pub unsafe fn push_reverse_i32<const N: usize, T: Copy>(
+        &self,
         vals: Input,
         vals_2: transform_view<ArgsFromToClosure<N, T>>,
-    ) {
-        PushAllHelperInputI32::push_reverse::<M>(this, vals, vals_2);
+    ) where
+        transform_view_iterator<ArgsFromToClosure<N, T>>: Deref,
+    {
+        PushAllHelperInputI32::<transform_view<ArgsFromToClosure<N, T>>>::push_reverse(self.p(), vals, vals_2);
     }
 
     #[inline]
-    pub unsafe fn move_repr<Dest: Copy, Source: Copy>(
-        this: *mut Self,
-        repr: MachineRepresentation,
-        dst: Dest,
-        src: Source,
-    ) where
-        Assembler: EmitMov<Dest, Source> + Movq<Dest, Source>,
+    pub unsafe fn move_repr<Dest: Copy, Source: Copy>(&self, repr: MachineRepresentation, dst: Dest, src: Source)
+    where
+        Assembler: EmitMov<Dest, Source>,
     {
         match repr {
             MachineRepresentation::Word32 => {
-                Assembler::movl::<Dest, Source>(this as *mut Assembler, dst, src);
+                self.movl::<Dest, Source>(dst, src);
             }
             MachineRepresentation::Tagged
             | MachineRepresentation::TaggedPointer
             | MachineRepresentation::TaggedSigned
             | MachineRepresentation::Word64 => {
-                <Assembler as Movq<Dest, Source>>::movq(this as *mut Assembler, dst, src);
+                Assembler::movq::<Dest, Source>(self, dst, src);
             }
             _ => {
                 unreachable!();
@@ -744,148 +722,132 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn push_register(
-        this: *mut Self,
-        vals: Handle<FunctionTemplateInfo>,
+        &self,
+        vals: Handle_2<FunctionTemplateInfo>,
         vals_2: Register,
         vals_3: Register,
         vals_4: Register,
     ) {
-        PushAllHelperFunctionTemplateInfo::push(this, vals, vals_2, vals_3, vals_4);
+        PushAllHelperFunctionTemplateInfo::push(self.p(), vals, vals_2, vals_3, vals_4);
     }
 }
 
 pub trait PushReverseInput<Args0, Args1, Args2>: Sized {
-    unsafe fn push_reverse(masm: *mut MaglevAssembler, arg: Args0, args: Args1, args_2: Args2);
+    unsafe fn push_reverse(masm: Ptr<MaglevAssembler>, arg: Args0, args: Args1, args_2: Args2);
 }
 
-pub trait PushReverse<Args0, const N: usize>: Sized {
-    unsafe fn push_reverse(masm: *mut MaglevAssembler, arg: Args0);
+pub trait PushReverse<Args0>: Sized {
+    unsafe fn push_reverse(masm: Ptr<MaglevAssembler>, arg: Args0);
 }
 
 impl MaglevAssembler {
     #[inline]
-    pub unsafe fn bind_jump_target(this: *mut Self, label: *mut Label) {
-        MacroAssembler::bind_jump_target(this as *mut MacroAssembler, label);
-    }
+    pub unsafe fn bind_jump_target(&self, label: Ptr<Label>) { MacroAssembler::bind_jump_target(self, label); }
 
     #[inline]
-    pub unsafe fn bind_block(this: *mut Self, block: *mut BasicBlock) {
-        Assembler::bind(this as *mut Assembler, BasicBlock::label(block));
-    }
+    pub unsafe fn bind_block(&self, block: Ptr<BasicBlock>) { self.bind(block.label()); }
 
     /// Returns the condition code satisfied if tagging is successful. Only use
     /// this when smi_values_are31_bits(); otherwise use SmiTag(dst, src).
     #[inline]
-    pub unsafe fn try_smi_tag_int32(this: *mut Self, dst: Register, src: Register) -> Condition {
+    pub unsafe fn try_smi_tag_int32(&self, dst: Register, src: Register) -> Condition {
         check!(!smi_values_are32_bits(), c"!SmiValuesAre32Bits()");
-        Self::move_2_registers(this, dst, src);
-        Assembler::addl(this as *mut Assembler, dst, dst);
+        self.move_2_registers(dst, src);
+        self.addl::<Register, Register>(dst, dst);
         Condition::NO_OVERFLOW
     }
 
     /// Try to smi-tag {obj}. Result is thrown away. Only use this when
     /// smi_values_are31_bits().
     #[inline]
-    pub unsafe fn check_int32_is_smi(this: *mut Self, obj: Register, fail: *mut Label, mut scratch: Register) {
+    pub unsafe fn check_int32_is_smi(&self, obj: Register, fail: Ptr<Label>, mut scratch: Register) {
         check!(!smi_values_are32_bits(), c"!SmiValuesAre32Bits()");
-        if scratch.base.eq(RegisterBase::<Register>::no_reg().base) {
+        if scratch.eq(RegisterBase::<Register>::no_reg().base) {
             scratch = SCRATCH_REGISTER;
         }
-        Assembler::movl(this as *mut Assembler, scratch, obj);
-        Assembler::addl(this as *mut Assembler, scratch, scratch);
-        Self::jump_if(this, Condition::OVERFLOW, fail, LabelDistance::Far);
+        self.movl::<Register, Register>(scratch, obj);
+        self.addl::<Register, Register>(scratch, scratch);
+        self.jump_if(Condition::OVERFLOW, fail, LabelDistance::Far);
     }
 
     /// Add/Subtract a constant (not smi tagged) to a smi. Jump to {fail} if the
     /// result doesn't fit.
     #[inline]
     pub unsafe fn smi_add_constant_register(
-        this: *mut Self,
+        &self,
         dst: Register,
         src: Register,
         value: i32,
-        fail: *mut Label,
+        fail: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        Self::move_2_registers(this, dst, src);
+        self.move_2_registers(dst, src);
         if value != 0 {
             if smi_values_are31_bits() {
-                Assembler::addl(this as *mut Assembler, dst, Immediate::from_smi(Smi::from_int(value)));
+                self.addl::<Register, Immediate>(dst, Immediate::from_smi(Smi::from_int(value)));
             } else {
                 // DCHECK(!are_aliased(dst, SCRATCH_REGISTER));
-                Self::move_register_smi(this, SCRATCH_REGISTER, Smi::from_int(value));
-                Assembler::addq_register_register(this as *mut Assembler, dst, SCRATCH_REGISTER);
+                self.move_register_smi(SCRATCH_REGISTER, Smi::from_int(value));
+                self.addq::<Register, Register>(dst, SCRATCH_REGISTER);
             }
-            Self::jump_if(this, Condition::OVERFLOW, fail, distance);
+            self.jump_if(Condition::OVERFLOW, fail, distance);
         }
     }
 
     #[inline]
     pub unsafe fn smi_sub_constant_register(
-        this: *mut Self,
+        &self,
         dst: Register,
         src: Register,
         value: i32,
-        fail: *mut Label,
+        fail: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        Self::move_2_registers(this, dst, src);
+        self.move_2_registers(dst, src);
         if value != 0 {
             if smi_values_are31_bits() {
-                Assembler::subl(this as *mut Assembler, dst, Immediate::from_smi(Smi::from_int(value)));
+                self.subl::<Register, Immediate>(dst, Immediate::from_smi(Smi::from_int(value)));
             } else {
                 // DCHECK(!are_aliased(dst, SCRATCH_REGISTER));
-                Self::move_register_smi(this, SCRATCH_REGISTER, Smi::from_int(value));
-                Assembler::subq_ps_register_register(this as *mut Assembler, dst, SCRATCH_REGISTER);
+                self.move_register_smi(SCRATCH_REGISTER, Smi::from_int(value));
+                self.subq_ps::<Register, Register>(dst, SCRATCH_REGISTER);
             }
-            Self::jump_if(this, Condition::OVERFLOW, fail, distance);
+            self.jump_if(Condition::OVERFLOW, fail, distance);
         }
     }
 
     #[inline]
-    pub unsafe fn move_heap_number(this: *mut Self, dst: Register, value: f64) {
-        Assembler::movq_heap_number(this as *mut Assembler, dst, value);
-    }
+    pub unsafe fn move_heap_number(&self, dst: Register, value: f64) { self.movq_heap_number(dst, value); }
 
     #[inline]
-    pub unsafe fn is_root_constant(this: *mut Self, input: Input, root_index: RootIndex) -> Condition {
-        if InstructionOperand::is_register(input.operand()) {
-            MacroAssembler::compare_root_register(
-                this as *mut MacroAssembler,
-                to_register(input.operand()),
-                root_index,
-                ComparisonMode::Default,
-            );
+    pub unsafe fn is_root_constant(&self, input: Input, root_index: RootIndex) -> Condition {
+        if input.operand().is_register() {
+            self.compare_root_register(to_register(input.operand()), root_index, ComparisonMode::Default);
         } else {
-            rt::dcheck!(InstructionOperand::is_stack_slot(input.operand()));
-            MacroAssembler::compare_root(
-                this as *mut MacroAssembler,
-                Self::to_mem_operand(this, input.operand()),
-                root_index,
-            );
+            rt::dcheck!(input.operand().is_stack_slot());
+            self.compare_root(self.to_mem_operand(input.operand()), root_index);
         }
         Condition::Equal
     }
 
     #[inline]
-    pub unsafe fn get_frame_pointer(this: *mut Self) -> Register { RBP }
+    pub unsafe fn get_frame_pointer(&self) -> Register { RBP }
 
     #[inline]
-    pub unsafe fn get_stack_slot(this: *mut Self, operand: AllocatedOperand) -> Operand {
-        rt::local!(v = Operand::construct(RBP, Self::get_frame_pointer_offset_for_stack_slot(this, operand)));
+    pub unsafe fn get_stack_slot(&self, operand: AllocatedOperand) -> Operand {
+        rt::local!(v = Operand::construct(RBP, self.get_frame_pointer_offset_for_stack_slot(operand)));
         *v
     }
 
     #[inline]
-    pub unsafe fn to_mem_operand(this: *mut Self, operand: *const InstructionOperand) -> Operand {
-        Self::get_stack_slot(this, AllocatedOperand::cast_instruction_operand(operand))
+    pub unsafe fn to_mem_operand(&self, operand: Ptr<InstructionOperand>) -> Operand {
+        self.get_stack_slot(AllocatedOperand::cast_instruction_operand(operand))
     }
 
     #[inline]
-    pub unsafe fn build_typed_array_data_pointer(this: *mut Self, data_pointer: Register, object: Register) {
+    pub unsafe fn build_typed_array_data_pointer(&self, data_pointer: Register, object: Register) {
         // DCHECK_NE(data_pointer, object);
-        Self::load_external_pointer_field(
-            this,
+        self.load_external_pointer_field(
             data_pointer,
             field_operand(object, offset_of!(JSTypedArray, external_pointer) as i32),
         );
@@ -893,17 +855,13 @@ impl MaglevAssembler {
             return;
         }
         let base = SCRATCH_REGISTER;
-        Assembler::movl(
-            this as *mut Assembler,
-            base,
-            field_operand(object, offset_of!(JSTypedArray, base_pointer) as i32),
-        );
-        Assembler::addq_register_register(this as *mut Assembler, data_pointer, base);
+        self.movl::<Register, Operand>(base, field_operand(object, offset_of!(JSTypedArray, base_pointer) as i32));
+        self.addq::<Register, Register>(data_pointer, base);
     }
 
     #[inline]
     pub unsafe fn typed_array_element_operand(
-        this: *mut Self,
+        &self,
         data_pointer: Register,
         index: Register,
         element_size: i32,
@@ -914,87 +872,80 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn store_data_view_element(
-        this: *mut Self,
+        &self,
         value: Register,
         data_pointer: Register,
         index: Register,
         element_size: i32,
     ) {
         rt::local!(element_address = Operand::construct_with_index(data_pointer, index, ScaleFactor::Times1, 0));
-        Self::store_field(this, *element_address, value, element_size);
+        self.store_field(*element_address, value, element_size);
     }
 
     #[inline]
     pub unsafe fn load_data_view_element(
-        this: *mut Self,
+        &self,
         result: Register,
         data_pointer: Register,
         index: Register,
         element_size: i32,
     ) {
         rt::local!(element_address = Operand::construct_with_index(data_pointer, index, ScaleFactor::Times1, 0));
-        Self::load_signed_field(this, result, *element_address, element_size);
+        self.load_signed_field(result, *element_address, element_size);
     }
 
     #[inline]
     pub unsafe fn load_unsigned_data_view_element(
-        this: *mut Self,
+        &self,
         result: Register,
         data_pointer: Register,
         index: Register,
         element_size: i32,
     ) {
         rt::local!(element_address = Operand::construct_with_index(data_pointer, index, ScaleFactor::Times1, 0));
-        Self::load_unsigned_field(this, result, *element_address, element_size);
+        self.load_unsigned_field(result, *element_address, element_size);
     }
 
     #[inline]
     pub unsafe fn load_tagged_field_by_index(
-        this: *mut Self,
+        &self,
         result: Register,
         object: Register,
         index: Register,
         scale: i32,
         offset: i32,
     ) {
-        Self::load_tagged_field(
-            this,
-            result,
-            field_operand_register(object, index, scale_factor_from_int(scale), offset),
-        );
+        self.load_tagged_field(result, field_operand_register(object, index, scale_factor_from_int(scale), offset));
     }
 
     #[inline]
-    pub unsafe fn load_bounded_size_from_object(this: *mut Self, result: Register, object: Register, offset: i32) {
-        Assembler::movq_operand(this as *mut Assembler, result, field_operand(object, offset));
-        Assembler::shrq_register(this as *mut Assembler, result, Immediate::new(BOUNDED_SIZE_SHIFT as i32));
+    pub unsafe fn load_bounded_size_from_object(&self, result: Register, object: Register, offset: i32) {
+        Assembler::movq::<Register, Operand>(self, result, field_operand(object, offset));
+        self.shrq_register(result, Immediate::new(BOUNDED_SIZE_SHIFT as i32));
     }
 
     #[inline]
-    pub unsafe fn load_external_pointer_field(this: *mut Self, result: Register, operand: Operand) {
-        MacroAssembler::load_sandboxed_pointer_field(this as *mut MacroAssembler, result, operand);
+    pub unsafe fn load_external_pointer_field(&self, result: Register, operand: Operand) {
+        self.load_sandboxed_pointer_field(result, operand);
     }
 
     #[inline]
-    pub unsafe fn load_fixed_array_element(this: *mut Self, result: Register, array: Register, index: Register) {
+    pub unsafe fn load_fixed_array_element(&self, result: Register, array: Register, index: Register) {
         if FlagValues::DEBUG_CODE.to_value() {
-            Self::assert_object_type_in_range(
-                this,
+            self.assert_object_type_in_range(
                 array,
                 instance_types::FIRST_FIXED_ARRAY_TYPE,
                 instance_types::LAST_FIXED_ARRAY_TYPE,
                 AbortReason::UnexpectedValue,
             );
-            Self::compare_int32_and_assert_i32(
-                this,
+            self.compare_int32_and_assert_i32(
                 index,
                 0,
                 Condition::UNSIGNED_GREATER_THAN_EQUAL,
                 AbortReason::UnexpectedNegativeValue,
             );
         }
-        Self::load_tagged_field_by_index(
-            this,
+        self.load_tagged_field_by_index(
             result,
             array,
             index,
@@ -1004,36 +955,25 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn load_tagged_field_without_decompressing(
-        this: *mut Self,
-        result: Register,
-        object: Register,
-        offset: i32,
-    ) {
-        MacroAssembler::load_tagged_field_without_decompressing(
-            this as *mut MacroAssembler,
-            result,
-            field_mem_operand(object, offset),
-        );
+    pub unsafe fn load_tagged_field_without_decompressing(&self, result: Register, object: Register, offset: i32) {
+        MacroAssembler::load_tagged_field_without_decompressing(self, result, field_mem_operand(object, offset));
     }
 
     #[inline]
     pub unsafe fn load_fixed_array_element_without_decompressing(
-        this: *mut Self,
+        &self,
         result: Register,
         array: Register,
         index: Register,
     ) {
         if FlagValues::DEBUG_CODE.to_value() {
-            Self::assert_object_type_in_range(
-                this,
+            self.assert_object_type_in_range(
                 array,
                 instance_types::FIRST_FIXED_ARRAY_TYPE,
                 instance_types::LAST_FIXED_ARRAY_TYPE,
                 AbortReason::UnexpectedValue,
             );
-            Self::compare_int32_and_assert_i32(
-                this,
+            self.compare_int32_and_assert_i32(
                 index,
                 0,
                 Condition::UNSIGNED_GREATER_THAN_EQUAL,
@@ -1041,7 +981,7 @@ impl MaglevAssembler {
             );
         }
         MacroAssembler::load_tagged_field_without_decompressing(
-            this as *mut MacroAssembler,
+            self,
             result,
             field_operand_register(
                 array,
@@ -1053,91 +993,67 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn load_fixed_double_array_element(
-        this: *mut Self,
-        result: XMMRegister,
-        array: Register,
-        index: Register,
-    ) {
+    pub unsafe fn load_fixed_double_array_element(&self, result: XMMRegister, array: Register, index: Register) {
         if FlagValues::DEBUG_CODE.to_value() {
-            Self::assert_object_type(
-                this,
-                array,
-                instance_types::FIXED_DOUBLE_ARRAY_TYPE,
-                AbortReason::UnexpectedValue,
-            );
-            Self::compare_int32_and_assert_i32(
-                this,
+            self.assert_object_type(array, instance_types::FIXED_DOUBLE_ARRAY_TYPE, AbortReason::UnexpectedValue);
+            self.compare_int32_and_assert_i32(
                 index,
                 0,
                 Condition::UNSIGNED_GREATER_THAN_EQUAL,
                 AbortReason::UnexpectedNegativeValue,
             );
         }
-        SharedMacroAssemblerBase::movsd(
-            this as *mut SharedMacroAssemblerBase,
+        self.movsd::<XMMRegister, Operand>(
             result,
             field_operand_register(array, index, ScaleFactor::Times8, FixedDoubleArray::offset_of_data_start()),
         );
     }
 
     #[inline]
-    pub unsafe fn store_fixed_double_array_element(
-        this: *mut Self,
-        array: Register,
-        index: Register,
-        value: XMMRegister,
-    ) {
-        SharedMacroAssemblerBase::movsd(
-            this as *mut SharedMacroAssemblerBase,
+    pub unsafe fn store_fixed_double_array_element(&self, array: Register, index: Register, value: XMMRegister) {
+        self.movsd::<Operand, XMMRegister>(
             field_operand_register(array, index, ScaleFactor::Times8, FixedDoubleArray::offset_of_data_start()),
             value,
         );
     }
 
     #[inline]
-    pub unsafe fn load_signed_field(this: *mut Self, result: Register, operand: Operand, size: i32) {
+    pub unsafe fn load_signed_field(&self, result: Register, operand: Operand, size: i32) {
         if size == 1 {
-            Assembler::movsxbl_operand(this as *mut Assembler, result, operand);
+            self.movsxbl_operand(result, operand);
         } else if size == 2 {
-            Assembler::movsxwl_operand(this as *mut Assembler, result, operand);
+            self.movsxwl_operand(result, operand);
         } else {
             rt::dcheck!(size == 4);
-            Assembler::movl(this as *mut Assembler, result, operand);
+            self.movl::<Register, Operand>(result, operand);
         }
     }
 
     #[inline]
-    pub unsafe fn load_unsigned_field(this: *mut Self, result: Register, operand: Operand, size: i32) {
+    pub unsafe fn load_unsigned_field(&self, result: Register, operand: Operand, size: i32) {
         if size == 1 {
-            Assembler::movzxbl_operand(this as *mut Assembler, result, operand);
+            self.movzxbl::<Operand>(result, operand);
         } else if size == 2 {
-            Assembler::movzxwl(this as *mut Assembler, result, operand);
+            self.movzxwl(result, operand);
         } else {
             rt::dcheck!(size == 4);
-            Assembler::movl(this as *mut Assembler, result, operand);
+            self.movl::<Register, Operand>(result, operand);
         }
     }
 
     #[inline]
-    pub unsafe fn set_slot_address_for_tagged_field(
-        this: *mut Self,
-        slot_reg: Register,
-        object: Register,
-        offset: i32,
-    ) {
-        Assembler::leaq(this as *mut Assembler, slot_reg, field_operand(object, offset));
+    pub unsafe fn set_slot_address_for_tagged_field(&self, slot_reg: Register, object: Register, offset: i32) {
+        self.leaq(slot_reg, field_operand(object, offset));
     }
 
     #[inline]
     pub unsafe fn set_slot_address_for_fixed_array_element(
-        this: *mut Self,
+        &self,
         slot_reg: Register,
         object: Register,
         index: Register,
     ) {
-        Assembler::leaq(
-            this as *mut Assembler,
+        self.leaq(
             slot_reg,
             field_operand_register(
                 object,
@@ -1149,46 +1065,36 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn store_tagged_field_no_write_barrier(this: *mut Self, object: Register, offset: i32, value: Register) {
-        MacroAssembler::store_tagged_field_register(this as *mut MacroAssembler, field_operand(object, offset), value);
+    pub unsafe fn store_tagged_field_no_write_barrier(&self, object: Register, offset: i32, value: Register) {
+        self.store_tagged_field_register(field_operand(object, offset), value);
     }
 
     #[inline]
     pub unsafe fn store_tagged_field_no_write_barrier_value_node(
-        this: *mut Self,
+        &self,
         object: Register,
         offset: i32,
-        constant: *mut ValueNode,
+        constant: Ptr<ValueNode>,
     ) {
         rt::dcheck!(Self::can_store_tagged_constant(constant));
-        match NodeBase::opcode(&raw const (*constant).base.base) {
+        match constant.opcode() {
             Opcode::SmiConstant => {
-                MacroAssembler::store_tagged_field(
-                    this as *mut MacroAssembler,
+                self.store_tagged_field(
                     field_operand(object, offset),
-                    Immediate::from_smi(SmiConstant::value(NodeBase::cast_mut::<SmiConstant>(
-                        &raw mut (*constant).base.base,
-                    ))),
+                    Immediate::from_smi((*constant).cast_mut::<SmiConstant>().value()),
                 );
             }
             Opcode::RootConstant => {
-                MacroAssembler::store_tagged_field(
-                    this as *mut MacroAssembler,
+                self.store_tagged_field(
                     field_operand(object, offset),
-                    Immediate::new(MacroAssemblerBase::read_only_root_ptr(
-                        this as *mut MacroAssemblerBase,
-                        RootConstant::index(NodeBase::cast_mut::<RootConstant>(&raw mut (*constant).base.base)),
-                    ) as i32),
+                    Immediate::new(self.read_only_root_ptr((*constant).cast_mut::<RootConstant>().index()) as i32),
                 );
             }
             Opcode::HeapConstant => {
-                Self::store_tagged_field_no_write_barrier_heap_object(
-                    this,
+                self.store_tagged_field_no_write_barrier_heap_object(
                     object,
                     offset,
-                    HeapObjectRef::object(&HeapConstant::object(NodeBase::cast_mut::<HeapConstant>(
-                        &raw mut (*constant).base.base,
-                    ))),
+                    (*constant).cast_mut::<HeapConstant>().object().object(),
                 );
             }
             _ => {
@@ -1199,25 +1105,19 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn store_tagged_field_no_write_barrier_heap_object(
-        this: *mut Self,
+        &self,
         object: Register,
         offset: i32,
-        constant: Handle<HeapObject>,
+        constant: Handle_2<HeapObject>,
     ) {
         rt::dcheck!(Self::SUPPORTS_STORE_TAGGED_CONSTANT);
         let mut root_index = RootIndex::UndefinedValue;
-        if RootsTable::is_root_handle(
-            Isolate::roots_table(MacroAssemblerBase::isolate(this as *const MacroAssemblerBase)),
-            constant,
-            &raw mut root_index,
-        ) && MacroAssemblerBase::can_be_immediate(root_index)
+        if self.isolate().roots_table().is_root_handle(constant, root_index.p())
+            && MacroAssemblerBase::can_be_immediate(root_index)
         {
-            MacroAssembler::store_tagged_field(
-                this as *mut MacroAssembler,
+            self.store_tagged_field(
                 field_operand(object, offset),
-                Immediate::new(
-                    MacroAssemblerBase::read_only_root_ptr(this as *mut MacroAssemblerBase, root_index) as i32
-                ),
+                Immediate::new(self.read_only_root_ptr(root_index) as i32),
             );
             return;
         }
@@ -1225,25 +1125,18 @@ impl MaglevAssembler {
         // {MacroAssembler::Move(Register, Handle<HeapObject>, RelocInfo::Mode)} does
         // for the register form. Maglev code is never isolate-independent, so no
         // root-relative load is needed.
-        rt::dcheck!(!(*AssemblerBase::options(this as *const AssemblerBase)).isolate_independent_code);
-        let index = AssemblerBase::add_embedded_object(this as *mut AssemblerBase, constant);
+        rt::dcheck!(!AssemblerBase::options(self).isolate_independent_code);
+        let index = self.add_embedded_object(constant);
         // DCHECK(is_uint32(index));
-        MacroAssembler::store_tagged_field(
-            this as *mut MacroAssembler,
+        self.store_tagged_field(
             field_operand(object, offset),
             Immediate::with_rmode(index as i32, RelocInfoMode::COMPRESSED_EMBEDDED_OBJECT),
         );
     }
 
     #[inline]
-    pub unsafe fn store_fixed_array_element_no_write_barrier(
-        this: *mut Self,
-        array: Register,
-        index: Register,
-        value: Register,
-    ) {
-        MacroAssembler::store_tagged_field_register(
-            this as *mut MacroAssembler,
+    pub unsafe fn store_fixed_array_element_no_write_barrier(&self, array: Register, index: Register, value: Register) {
+        self.store_tagged_field_register(
             field_operand_register(
                 array,
                 index,
@@ -1255,93 +1148,88 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn store_tagged_signed_field(this: *mut Self, object: Register, offset: i32, value: Register) {
-        MacroAssembler::store_tagged_field_register(this as *mut MacroAssembler, field_operand(object, offset), value);
+    pub unsafe fn store_tagged_signed_field(&self, object: Register, offset: i32, value: Register) {
+        self.store_tagged_field_register(field_operand(object, offset), value);
     }
 
     #[inline]
-    pub unsafe fn store_tagged_signed_field_smi(this: *mut Self, object: Register, offset: i32, value: TaggedSmi) {
-        MacroAssembler::store_tagged_signed_field(this as *mut MacroAssembler, field_operand(object, offset), value);
+    pub unsafe fn store_tagged_signed_field_smi(&self, object: Register, offset: i32, value: TaggedSmi) {
+        MacroAssembler::store_tagged_signed_field(self, field_operand(object, offset), value);
     }
 
     #[inline]
-    pub unsafe fn store_int32_field(this: *mut Self, object: Register, offset: i32, value: i32) {
-        Assembler::movl(this as *mut Assembler, field_operand(object, offset), Immediate::new(value));
+    pub unsafe fn store_int32_field(&self, object: Register, offset: i32, value: i32) {
+        self.movl::<Operand, Immediate>(field_operand(object, offset), Immediate::new(value));
     }
 
     #[inline]
-    pub unsafe fn store_field(this: *mut Self, operand: Operand, value: Register, size: i32) {
+    pub unsafe fn store_field(&self, operand: Operand, value: Register, size: i32) {
         rt::dcheck!(size == 1 || size == 2 || size == 4);
         if size == 1 {
-            Assembler::movb_operand(this as *mut Assembler, operand, value);
+            self.movb_operand(operand, value);
         } else if size == 2 {
-            Assembler::movw_operand(this as *mut Assembler, operand, value);
+            self.movw_operand(operand, value);
         } else {
             rt::dcheck!(size == 4);
-            Assembler::movl(this as *mut Assembler, operand, value);
+            self.movl::<Operand, Register>(operand, value);
         }
     }
 
     #[inline]
-    pub unsafe fn store_trusted_pointer_field_no_write_barrier(
-        this: *mut Self,
-        object: Register,
-        offset: i32,
-        value: Register,
-    ) {
-        MacroAssembler::store_trusted_pointer_field(this as *mut MacroAssembler, field_operand(object, offset), value);
+    pub unsafe fn store_trusted_pointer_field_no_write_barrier(&self, object: Register, offset: i32, value: Register) {
+        self.store_trusted_pointer_field(field_operand(object, offset), value);
     }
 
     #[inline]
-    pub unsafe fn reverse_byte_order(this: *mut Self, value: Register, size: i32) {
+    pub unsafe fn reverse_byte_order(&self, value: Register, size: i32) {
         if size == 2 {
-            Assembler::bswapl(this as *mut Assembler, value);
-            Assembler::sarl_register(this as *mut Assembler, value, Immediate::new(16));
+            self.bswapl(value);
+            self.sarl_register(value, Immediate::new(16));
         } else if size == 4 {
-            Assembler::bswapl(this as *mut Assembler, value);
+            self.bswapl(value);
             // DCHECK_EQ(size, 1);
         }
     }
 
     #[inline]
-    pub unsafe fn reverse_byte_order_unsigned(this: *mut Self, value: Register, size: i32) {
+    pub unsafe fn reverse_byte_order_unsigned(&self, value: Register, size: i32) {
         if size == 2 {
-            Assembler::bswapl(this as *mut Assembler, value);
-            Assembler::shrl_register(this as *mut Assembler, value, Immediate::new(16));
+            self.bswapl(value);
+            self.shrl_register(value, Immediate::new(16));
         } else if size == 4 {
-            Assembler::bswapl(this as *mut Assembler, value);
+            self.bswapl(value);
             // DCHECK_EQ(size, 1);
         }
     }
 
     #[inline]
-    pub unsafe fn stack_slot_operand(this: *mut Self, stack_slot: StackSlot) -> Operand {
+    pub unsafe fn stack_slot_operand(&self, stack_slot: StackSlot) -> Operand {
         rt::local!(v = Operand::construct(RBP, stack_slot.index));
         *v
     }
 
     #[inline]
-    pub unsafe fn increment_int32(this: *mut Self, reg: Register) { Assembler::incl(this as *mut Assembler, reg); }
+    pub unsafe fn increment_int32(&self, reg: Register) { self.incl::<Register>(reg); }
 
     #[inline]
-    pub unsafe fn decrement_int32(this: *mut Self, reg: Register) { Assembler::decl(this as *mut Assembler, reg); }
+    pub unsafe fn decrement_int32(&self, reg: Register) { self.decl::<Register>(reg); }
 
     #[inline]
-    pub unsafe fn add_int32(this: *mut Self, reg: Register, amount: i32) {
-        Assembler::addl(this as *mut Assembler, reg, Immediate::new(amount));
+    pub unsafe fn add_int32(&self, reg: Register, amount: i32) {
+        self.addl::<Register, Immediate>(reg, Immediate::new(amount));
     }
 
     #[inline]
-    pub unsafe fn add_int32_register(this: *mut Self, reg: Register, other: Register) {
-        Assembler::addl(this as *mut Assembler, reg, other);
+    pub unsafe fn add_int32_register(&self, reg: Register, other: Register) {
+        self.addl::<Register, Register>(reg, other);
     }
 
     #[inline]
-    pub unsafe fn add_int32_register_with_amount(this: *mut Self, dst: Register, src: Register, amount: i32) {
-        if dst.base.eq(src.base) {
-            Self::add_int32(this, dst, amount);
+    pub unsafe fn add_int32_register_with_amount(&self, dst: Register, src: Register, amount: i32) {
+        if dst.eq(src.base) {
+            self.add_int32(dst, amount);
         } else {
-            Assembler::leal(this as *mut Assembler, dst, {
+            self.leal(dst, {
                 rt::local!(v = Operand::construct(src, amount));
                 *v
             });
@@ -1349,252 +1237,218 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn and_int32(this: *mut Self, reg: Register, mask: i32) {
-        Assembler::andl_register_immediate(this as *mut Assembler, reg, Immediate::new(mask));
+    pub unsafe fn and_int32(&self, reg: Register, mask: i32) {
+        self.andl_register::<Immediate>(reg, Immediate::new(mask));
     }
 
     #[inline]
-    pub unsafe fn and_int32_register(this: *mut Self, dst: Register, src: Register, mask: i32) {
-        if dst.base.ne(src.base) {
-            Self::move_2_registers(this, dst, src);
+    pub unsafe fn and_int32_register(&self, dst: Register, src: Register, mask: i32) {
+        if dst.ne(src.base) {
+            self.move_2_registers(dst, src);
         }
-        Self::and_int32(this, dst, mask);
+        self.and_int32(dst, mask);
     }
 
     #[inline]
-    pub unsafe fn or_int32(this: *mut Self, reg: Register, mask: i32) {
-        Assembler::orl_register(this as *mut Assembler, reg, Immediate::new(mask));
+    pub unsafe fn or_int32(&self, reg: Register, mask: i32) {
+        self.orl_register::<Immediate>(reg, Immediate::new(mask));
     }
 
     #[inline]
-    pub unsafe fn or_int32_register(this: *mut Self, reg: Register, other: Register) {
-        Assembler::orl_register(this as *mut Assembler, reg, other);
+    pub unsafe fn or_int32_register(&self, reg: Register, other: Register) {
+        self.orl_register::<Register>(reg, other);
     }
 
     #[inline]
-    pub unsafe fn shift_left(this: *mut Self, reg: Register, amount: i32) {
-        Assembler::shll_register(this as *mut Assembler, reg, Immediate::new(amount));
-    }
+    pub unsafe fn shift_left(&self, reg: Register, amount: i32) { self.shll_register(reg, Immediate::new(amount)); }
 
     #[inline]
-    pub unsafe fn load_address(this: *mut Self, dst: Register, location: Operand) {
-        Assembler::leaq(this as *mut Assembler, dst, location);
-    }
+    pub unsafe fn load_address(&self, dst: Register, location: Operand) { self.leaq(dst, location); }
 
     #[inline]
-    pub unsafe fn make_weak(this: *mut Self, dst: Register, src: Register) {
-        if dst.base.ne(src.base) {
-            Self::move_2_registers(this, dst, src);
+    pub unsafe fn make_weak(&self, dst: Register, src: Register) {
+        if dst.ne(src.base) {
+            self.move_2_registers(dst, src);
         }
-        Assembler::orq_register_immediate(this as *mut Assembler, dst, Immediate::new(WEAK_HEAP_OBJECT_TAG));
+        self.orq_register::<Immediate>(dst, Immediate::new(WEAK_HEAP_OBJECT_TAG));
     }
 
     #[inline]
-    pub unsafe fn emit_enter_exit_frame(
-        this: *mut Self,
-        extra_slots: i32,
-        frame_type: StackFrameType,
-        scratch: Register,
-    ) {
-        MacroAssembler::enter_exit_frame(this as *mut MacroAssembler, extra_slots, frame_type);
+    pub unsafe fn emit_enter_exit_frame(&self, extra_slots: i32, frame_type: StackFrameType, scratch: Register) {
+        self.enter_exit_frame(extra_slots, frame_type);
     }
 
     #[inline]
-    pub unsafe fn move_(this: *mut Self, dst: StackSlot, src: Register) {
-        Assembler::movq_register(this as *mut Assembler, Self::stack_slot_operand(this, dst), src);
+    pub unsafe fn move_(&self, dst: StackSlot, src: Register) {
+        Assembler::movq::<Operand, Register>(self, self.stack_slot_operand(dst), src);
     }
 }
 
-rt::forward!(MaglevAssembler as MoveStackSlot<Register>: move_(this: *mut Self, dst: StackSlot, src: Register) = Self::move_);
+rt::forward!(MaglevAssembler as Move<Register>: move_(&self, dst: StackSlot, src: Register) = Self::move_);
 
 impl MaglevAssembler {
     #[inline]
-    pub unsafe fn move_xmm_register(this: *mut Self, dst: StackSlot, src: XMMRegister) {
-        SharedMacroAssemblerBase::movsd(
-            this as *mut SharedMacroAssemblerBase,
-            Self::stack_slot_operand(this, dst),
-            src,
-        );
+    pub unsafe fn move_xmm_register(&self, dst: StackSlot, src: XMMRegister) {
+        self.movsd::<Operand, XMMRegister>(self.stack_slot_operand(dst), src);
     }
 }
 
-rt::forward!(MaglevAssembler as MoveStackSlot<XMMRegister>: move_(this: *mut Self, dst: StackSlot, src: XMMRegister) = Self::move_xmm_register);
+rt::forward!(MaglevAssembler as Move<XMMRegister>: move_(&self, dst: StackSlot, src: XMMRegister) = Self::move_xmm_register);
 
 impl MaglevAssembler {
     #[inline]
-    pub unsafe fn move_register(this: *mut Self, dst: Register, src: StackSlot) {
-        Assembler::movq_operand(this as *mut Assembler, dst, Self::stack_slot_operand(this, src));
+    pub unsafe fn move_register(&self, dst: Register, src: StackSlot) {
+        Assembler::movq::<Register, Operand>(self, dst, self.stack_slot_operand(src));
     }
 }
 
-rt::forward!(MaglevAssembler as Move<Register>: move_(this: *mut Self, dst: Register, src: StackSlot) = Self::move_register);
+rt::forward!(MaglevAssembler as MoveRegister<Register>: move_(&self, dst: Register, src: StackSlot) = Self::move_register);
 
 impl MaglevAssembler {
     #[inline]
-    pub unsafe fn move_xmm_register_xmm_register(this: *mut Self, dst: XMMRegister, src: StackSlot) {
-        SharedMacroAssemblerBase::movsd(
-            this as *mut SharedMacroAssemblerBase,
-            dst,
-            Self::stack_slot_operand(this, src),
-        );
+    pub unsafe fn move_xmm_register_xmm_register(&self, dst: XMMRegister, src: StackSlot) {
+        self.movsd::<XMMRegister, Operand>(dst, self.stack_slot_operand(src));
     }
 }
 
-rt::forward!(MaglevAssembler as Move<XMMRegister>: move_(this: *mut Self, dst: XMMRegister, src: StackSlot) = Self::move_xmm_register_xmm_register);
+rt::forward!(MaglevAssembler as MoveRegister<XMMRegister>: move_(&self, dst: XMMRegister, src: StackSlot) = Self::move_xmm_register_xmm_register);
 
 impl MaglevAssembler {
     #[inline]
-    pub unsafe fn move_operand(this: *mut Self, dst: Operand, src: Register) {
-        Assembler::movq_register(this as *mut Assembler, dst, src);
+    pub unsafe fn move_operand(&self, dst: Operand, src: Register) {
+        Assembler::movq::<Operand, Register>(self, dst, src);
     }
 
     #[inline]
-    pub unsafe fn move_register_tagged_index(this: *mut Self, dst: Register, i: TaggedTaggedIndex) {
-        MacroAssembler::move_tagged_index(this as *mut MacroAssembler, dst, i);
+    pub unsafe fn move_register_tagged_index(&self, dst: Register, i: TaggedTaggedIndex) {
+        MacroAssembler::move_tagged_index(self, dst, i);
     }
 }
 
-rt::forward!(MaglevAssembler as maglev_assembler::Move<Register, TaggedTaggedIndex>: move_(this: *mut Self, dst: Register, i: TaggedTaggedIndex) = Self::move_register_tagged_index);
+rt::forward!(MaglevAssembler as maglev_assembler::Move<Register, TaggedTaggedIndex>: move_(&self, dst: Register, i: TaggedTaggedIndex) = Self::move_register_tagged_index);
 
 impl MaglevAssembler {
     #[inline]
-    pub unsafe fn move_2_xmm_registers(this: *mut Self, dst: XMMRegister, src: XMMRegister) {
-        MacroAssembler::move_2_xmm_registers(this as *mut MacroAssembler, dst, src);
+    pub unsafe fn move_2_xmm_registers(&self, dst: XMMRegister, src: XMMRegister) {
+        MacroAssembler::move_2_xmm_registers(self, dst, src);
     }
 }
 
-rt::forward!(MaglevAssembler as maglev_assembler::Move<XMMRegister, XMMRegister>: move_(this: *mut Self, dst: XMMRegister, src: XMMRegister) = Self::move_2_xmm_registers);
+rt::forward!(MaglevAssembler as maglev_assembler::Move<XMMRegister, XMMRegister>: move_(&self, dst: XMMRegister, src: XMMRegister) = Self::move_2_xmm_registers);
 
 impl MaglevAssembler {
     #[inline]
-    pub unsafe fn move_register_smi(this: *mut Self, dst: Register, src: TaggedSmi) {
-        MacroAssembler::move_smi(this as *mut MacroAssembler, dst, src);
+    pub unsafe fn move_register_smi(&self, dst: Register, src: TaggedSmi) { MacroAssembler::move_smi(self, dst, src); }
+}
+
+rt::forward!(MaglevAssembler as maglev_assembler::Move<Register, TaggedSmi>: move_(&self, dst: Register, src: TaggedSmi) = Self::move_register_smi);
+
+impl MaglevAssembler {
+    #[inline]
+    pub unsafe fn move_register_external_reference(&self, dst: Register, src: ExternalReference) {
+        MacroAssembler::move_external_reference(self, dst, src);
     }
 }
 
-rt::forward!(MaglevAssembler as maglev_assembler::Move<Register, TaggedSmi>: move_(this: *mut Self, dst: Register, src: TaggedSmi) = Self::move_register_smi);
+rt::forward!(MaglevAssembler as maglev_assembler::Move<Register, ExternalReference>: move_(&self, dst: Register, src: ExternalReference) = Self::move_register_external_reference);
 
 impl MaglevAssembler {
     #[inline]
-    pub unsafe fn move_register_external_reference(this: *mut Self, dst: Register, src: ExternalReference) {
-        MacroAssembler::move_external_reference(this as *mut MacroAssembler, dst, src);
+    pub unsafe fn move_register_operand(&self, dst: Register, src: Operand) {
+        MacroAssembler::move_operand_register(self, dst, src);
+    }
+
+    #[inline]
+    pub unsafe fn move_2_registers(&self, dst: Register, src: Register) {
+        MacroAssembler::move_register(self, dst, src);
     }
 }
 
-rt::forward!(MaglevAssembler as maglev_assembler::Move<Register, ExternalReference>: move_(this: *mut Self, dst: Register, src: ExternalReference) = Self::move_register_external_reference);
+rt::forward!(MaglevAssembler as maglev_assembler::Move<Register, Register>: move_(&self, dst: Register, src: Register) = Self::move_2_registers);
 
 impl MaglevAssembler {
     #[inline]
-    pub unsafe fn move_register_operand(this: *mut Self, dst: Register, src: Operand) {
-        MacroAssembler::move_operand_register(this as *mut MacroAssembler, dst, src);
-    }
-
-    #[inline]
-    pub unsafe fn move_2_registers(this: *mut Self, dst: Register, src: Register) {
-        MacroAssembler::move_register(this as *mut MacroAssembler, dst, src);
-    }
-}
-
-rt::forward!(MaglevAssembler as maglev_assembler::Move<Register, Register>: move_(this: *mut Self, dst: Register, src: Register) = Self::move_2_registers);
-
-impl MaglevAssembler {
-    #[inline]
-    pub unsafe fn move_register_i32(this: *mut Self, dst: Register, i: i32) {
+    pub unsafe fn move_register_i32(&self, dst: Register, i: i32) {
         // Move as a uint32 to avoid sign extension.
-        MacroAssembler::move_(this as *mut MacroAssembler, dst, i as u32 as isize);
+        MacroAssembler::move_(self, dst, i as u32 as isize);
     }
 }
 
-rt::forward!(MaglevAssembler as maglev_assembler::Move<Register, i32>: move_(this: *mut Self, dst: Register, i: i32) = Self::move_register_i32);
+rt::forward!(MaglevAssembler as maglev_assembler::Move<Register, i32>: move_(&self, dst: Register, i: i32) = Self::move_register_i32);
 
 impl MaglevAssembler {
     #[inline]
-    pub unsafe fn move_register_u32(this: *mut Self, dst: Register, i: u32) {
+    pub unsafe fn move_register_u32(&self, dst: Register, i: u32) {
         // Move as a uint32 to avoid sign extension.
-        MacroAssembler::move_(this as *mut MacroAssembler, dst, i as isize);
+        MacroAssembler::move_(self, dst, i as isize);
     }
 }
 
-rt::forward!(MaglevAssembler as maglev_assembler::Move<Register, u32>: move_(this: *mut Self, dst: Register, i: u32) = Self::move_register_u32);
+rt::forward!(MaglevAssembler as maglev_assembler::Move<Register, u32>: move_(&self, dst: Register, i: u32) = Self::move_register_u32);
 
 impl MaglevAssembler {
     #[inline]
-    pub unsafe fn move_register_trusted_pointer_tag(this: *mut Self, dst: Register, i: TrustedPointerTag) {
-        MacroAssembler::move_(this as *mut MacroAssembler, dst, i as isize);
+    pub unsafe fn move_register_trusted_pointer_tag(&self, dst: Register, i: TrustedPointerTag) {
+        MacroAssembler::move_(self, dst, i as isize);
     }
 
     #[inline]
-    pub unsafe fn move_xmm_register_xmm_register_f64(this: *mut Self, dst: XMMRegister, n: f64) {
-        MacroAssembler::move_xmm_register_f64(this as *mut MacroAssembler, dst, n);
+    pub unsafe fn move_xmm_register_xmm_register_f64(&self, dst: XMMRegister, n: f64) {
+        MacroAssembler::move_xmm_register_f64(self, dst, n);
     }
 
     #[inline]
-    pub unsafe fn move_xmm_register_xmm_register_float64(this: *mut Self, dst: XMMRegister, n: Float64) {
-        MacroAssembler::move_xmm_register_usize(this as *mut MacroAssembler, dst, n.get_bits());
+    pub unsafe fn move_xmm_register_xmm_register_float64(&self, dst: XMMRegister, n: Float64) {
+        MacroAssembler::move_xmm_register_usize(self, dst, n.get_bits());
     }
 
     #[inline]
-    pub unsafe fn move_register_heap_object(this: *mut Self, dst: Register, obj: Handle<HeapObject>) {
-        if Self::try_load_root(this, dst, obj) {
+    pub unsafe fn move_register_heap_object(&self, dst: Register, obj: Handle_2<HeapObject>) {
+        if self.try_load_root(dst, obj) {
             return;
         }
-        MacroAssembler::move_heap_object(this as *mut MacroAssembler, dst, obj, RelocInfoMode::FULL_EMBEDDED_OBJECT);
+        MacroAssembler::move_heap_object(self, dst, obj, RelocInfoMode::FULL_EMBEDDED_OBJECT);
     }
 }
 
-rt::forward!(MaglevAssembler as maglev_assembler::Move<Register, Handle<HeapObject>>: move_(this: *mut Self, dst: Register, obj: Handle<HeapObject>) = Self::move_register_heap_object);
+rt::forward!(MaglevAssembler as maglev_assembler::Move<Register, Handle_2<HeapObject>>: move_(&self, dst: Register, obj: Handle_2<HeapObject>) = Self::move_register_heap_object);
 
 impl MaglevAssembler {
     #[inline]
-    pub unsafe fn move_tagged(this: *mut Self, dst: Register, obj: Handle<HeapObject>) {
-        MacroAssembler::move_heap_object(
-            this as *mut MacroAssembler,
-            dst,
-            obj,
-            RelocInfoMode::COMPRESSED_EMBEDDED_OBJECT,
-        );
+    pub unsafe fn move_tagged(&self, dst: Register, obj: Handle_2<HeapObject>) {
+        MacroAssembler::move_heap_object(self, dst, obj, RelocInfoMode::COMPRESSED_EMBEDDED_OBJECT);
     }
 
     #[inline]
-    pub unsafe fn move_register_isize(this: *mut Self, dst: Register, p: isize) {
-        MacroAssembler::move_(this as *mut MacroAssembler, dst, p);
+    pub unsafe fn move_register_isize(&self, dst: Register, p: isize) { MacroAssembler::move_(self, dst, p); }
+
+    #[inline]
+    pub unsafe fn load_int32(&self, dst: Register, src: Operand) { self.movl::<Register, Operand>(dst, src); }
+
+    #[inline]
+    pub unsafe fn store_int32(&self, dst: Operand, src: Register) { self.movl::<Operand, Register>(dst, src); }
+
+    #[inline]
+    pub unsafe fn load_float32(&self, dst: XMMRegister, src: Operand) {
+        self.movss::<XMMRegister, Operand>(dst, src);
+        self.cvtss2sd(dst, dst);
     }
 
     #[inline]
-    pub unsafe fn load_int32(this: *mut Self, dst: Register, src: Operand) {
-        Assembler::movl(this as *mut Assembler, dst, src);
+    pub unsafe fn store_float32(&self, dst: Operand, src: XMMRegister) {
+        self.cvtsd2ss(SCRATCH_DOUBLE_REG, src);
+        self.movss::<Operand, XMMRegister>(dst, SCRATCH_DOUBLE_REG);
     }
 
     #[inline]
-    pub unsafe fn store_int32(this: *mut Self, dst: Operand, src: Register) {
-        Assembler::movl(this as *mut Assembler, dst, src);
-    }
+    pub unsafe fn load_float64(&self, dst: XMMRegister, src: Operand) { self.movsd::<XMMRegister, Operand>(dst, src); }
 
     #[inline]
-    pub unsafe fn load_float32(this: *mut Self, dst: XMMRegister, src: Operand) {
-        SharedMacroAssemblerBase::movss(this as *mut SharedMacroAssemblerBase, dst, src);
-        MacroAssembler::cvtss2sd(this as *mut MacroAssembler, dst, dst);
-    }
+    pub unsafe fn store_float64(&self, dst: Operand, src: XMMRegister) { self.movsd::<Operand, XMMRegister>(dst, src); }
 
     #[inline]
-    pub unsafe fn store_float32(this: *mut Self, dst: Operand, src: XMMRegister) {
-        MacroAssembler::cvtsd2ss(this as *mut MacroAssembler, SCRATCH_DOUBLE_REG, src);
-        SharedMacroAssemblerBase::movss(this as *mut SharedMacroAssemblerBase, dst, SCRATCH_DOUBLE_REG);
-    }
-
-    #[inline]
-    pub unsafe fn load_float64(this: *mut Self, dst: XMMRegister, src: Operand) {
-        SharedMacroAssemblerBase::movsd(this as *mut SharedMacroAssemblerBase, dst, src);
-    }
-
-    #[inline]
-    pub unsafe fn store_float64(this: *mut Self, dst: Operand, src: XMMRegister) {
-        SharedMacroAssemblerBase::movsd(this as *mut SharedMacroAssemblerBase, dst, src);
-    }
-
-    #[inline]
-    pub unsafe fn load_unaligned_float32(this: *mut Self, dst: XMMRegister, base: Register, index: Register) {
-        Self::load_float32(this, dst, {
+    pub unsafe fn load_unaligned_float32(&self, dst: XMMRegister, base: Register, index: Register) {
+        self.load_float32(dst, {
             rt::local!(v = Operand::construct_with_index(base, index, ScaleFactor::Times1, 0));
             *v
         });
@@ -1602,24 +1456,23 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn load_unaligned_float32_and_reverse_byte_order(
-        this: *mut Self,
+        &self,
         dst: XMMRegister,
         base: Register,
         index: Register,
     ) {
-        Assembler::movl::<_, Operand>(this as *mut Assembler, SCRATCH_REGISTER, {
+        self.movl::<Register, Operand>(SCRATCH_REGISTER, {
             rt::local!(v = Operand::construct_with_index(base, index, ScaleFactor::Times1, 0));
             *v
         });
-        Assembler::bswapl(this as *mut Assembler, SCRATCH_REGISTER);
-        SharedMacroAssemblerBase::movd(this as *mut SharedMacroAssemblerBase, dst, SCRATCH_REGISTER);
-        MacroAssembler::cvtss2sd(this as *mut MacroAssembler, dst, dst);
+        self.bswapl(SCRATCH_REGISTER);
+        self.movd::<XMMRegister, Register>(dst, SCRATCH_REGISTER);
+        self.cvtss2sd(dst, dst);
     }
 
     #[inline]
-    pub unsafe fn store_unaligned_float32(this: *mut Self, base: Register, index: Register, src: XMMRegister) {
-        Self::store_float32(
-            this,
+    pub unsafe fn store_unaligned_float32(&self, base: Register, index: Register, src: XMMRegister) {
+        self.store_float32(
             {
                 rt::local!(v = Operand::construct_with_index(base, index, ScaleFactor::Times1, 0));
                 *v
@@ -1630,16 +1483,15 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn reverse_byte_order_and_store_unaligned_float32(
-        this: *mut Self,
+        &self,
         base: Register,
         index: Register,
         src: XMMRegister,
     ) {
-        MacroAssembler::cvtsd2ss(this as *mut MacroAssembler, SCRATCH_DOUBLE_REG, src);
-        SharedMacroAssemblerBase::movd(this as *mut SharedMacroAssemblerBase, SCRATCH_REGISTER, SCRATCH_DOUBLE_REG);
-        Assembler::bswapl(this as *mut Assembler, SCRATCH_REGISTER);
-        Assembler::movl::<Operand, _>(
-            this as *mut Assembler,
+        self.cvtsd2ss(SCRATCH_DOUBLE_REG, src);
+        self.movd::<Register, XMMRegister>(SCRATCH_REGISTER, SCRATCH_DOUBLE_REG);
+        self.bswapl(SCRATCH_REGISTER);
+        self.movl::<Operand, Register>(
             {
                 rt::local!(v = Operand::construct_with_index(base, index, ScaleFactor::Times1, 0));
                 *v
@@ -1649,8 +1501,8 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn load_unaligned_float64(this: *mut Self, dst: XMMRegister, base: Register, index: Register) {
-        Self::load_float64(this, dst, {
+    pub unsafe fn load_unaligned_float64(&self, dst: XMMRegister, base: Register, index: Register) {
+        self.load_float64(dst, {
             rt::local!(v = Operand::construct_with_index(base, index, ScaleFactor::Times1, 0));
             *v
         });
@@ -1658,23 +1510,22 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn load_unaligned_float64_and_reverse_byte_order(
-        this: *mut Self,
+        &self,
         dst: XMMRegister,
         base: Register,
         index: Register,
     ) {
-        Assembler::movq_operand(this as *mut Assembler, SCRATCH_REGISTER, {
+        Assembler::movq::<Register, Operand>(self, SCRATCH_REGISTER, {
             rt::local!(v = Operand::construct_with_index(base, index, ScaleFactor::Times1, 0));
             *v
         });
-        Assembler::bswapq(this as *mut Assembler, SCRATCH_REGISTER);
-        MacroAssembler::movq(this as *mut MacroAssembler, dst, SCRATCH_REGISTER);
+        self.bswapq(SCRATCH_REGISTER);
+        self.movq(dst, SCRATCH_REGISTER);
     }
 
     #[inline]
-    pub unsafe fn store_unaligned_float64(this: *mut Self, base: Register, index: Register, src: XMMRegister) {
-        Self::store_float64(
-            this,
+    pub unsafe fn store_unaligned_float64(&self, base: Register, index: Register, src: XMMRegister) {
+        self.store_float64(
             {
                 rt::local!(v = Operand::construct_with_index(base, index, ScaleFactor::Times1, 0));
                 *v
@@ -1685,15 +1536,15 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn reverse_byte_order_and_store_unaligned_float64(
-        this: *mut Self,
+        &self,
         base: Register,
         index: Register,
         src: XMMRegister,
     ) {
-        MacroAssembler::movq_register(this as *mut MacroAssembler, SCRATCH_REGISTER, src);
-        Assembler::bswapq(this as *mut Assembler, SCRATCH_REGISTER);
-        Assembler::movq_register(
-            this as *mut Assembler,
+        self.movq_register(SCRATCH_REGISTER, src);
+        self.bswapq(SCRATCH_REGISTER);
+        Assembler::movq::<Operand, Register>(
+            self,
             {
                 rt::local!(v = Operand::construct_with_index(base, index, ScaleFactor::Times1, 0));
                 *v
@@ -1703,79 +1554,68 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn sign_extend32_to64_bits(this: *mut Self, dst: Register, src: Register) {
-        Assembler::movsxlq(this as *mut Assembler, dst, src);
-    }
+    pub unsafe fn sign_extend32_to64_bits(&self, dst: Register, src: Register) { self.movsxlq(dst, src); }
 
     #[inline]
-    pub unsafe fn negate_int32(this: *mut Self, val: Register) { Assembler::negl(this as *mut Assembler, val); }
+    pub unsafe fn negate_int32(&self, val: Register) { self.negl(val); }
 
     #[inline]
     pub unsafe fn to_uint8_clamped(
-        this: *mut Self,
+        &self,
         result: Register,
         value: XMMRegister,
-        min: *mut Label,
-        max: *mut Label,
-        done: *mut Label,
+        min: Ptr<Label>,
+        max: Ptr<Label>,
+        done: Ptr<Label>,
     ) {
         rt::dcheck!(CpuFeatures::is_supported(CpuFeature::SSE4_1));
-        Self::move_xmm_register_xmm_register_f64(this, SCRATCH_DOUBLE_REG, 0.0);
-        SharedMacroAssemblerBase::ucomisd(this as *mut SharedMacroAssemblerBase, SCRATCH_DOUBLE_REG, value);
+        self.move_xmm_register_xmm_register_f64(SCRATCH_DOUBLE_REG, 0.0);
+        self.ucomisd::<XMMRegister>(SCRATCH_DOUBLE_REG, value);
         // Set to 0 if NaN.
-        Assembler::j(this as *mut Assembler, Condition::ParityEven, min, LabelDistance::Far);
-        Assembler::j(this as *mut Assembler, Condition::AboveEqual, min, LabelDistance::Far);
-        Self::move_xmm_register_xmm_register_f64(this, SCRATCH_DOUBLE_REG, 255.0);
-        SharedMacroAssemblerBase::ucomisd(this as *mut SharedMacroAssemblerBase, value, SCRATCH_DOUBLE_REG);
-        Assembler::j(this as *mut Assembler, Condition::AboveEqual, max, LabelDistance::Far);
+        self.j(Condition::ParityEven, min, LabelDistance::Far);
+        self.j(Condition::AboveEqual, min, LabelDistance::Far);
+        self.move_xmm_register_xmm_register_f64(SCRATCH_DOUBLE_REG, 255.0);
+        self.ucomisd::<XMMRegister>(value, SCRATCH_DOUBLE_REG);
+        self.j(Condition::AboveEqual, max, LabelDistance::Far);
         // if value in [0, 255], then round up to the nearest.
-        SharedMacroAssemblerBase::roundsd(
-            this as *mut SharedMacroAssemblerBase,
-            SCRATCH_DOUBLE_REG,
-            value,
-            RoundingMode::RoundToNearest,
-        );
-        Self::truncate_double_to_int32(this, result, SCRATCH_DOUBLE_REG);
-        Assembler::jmp(this as *mut Assembler, done, LabelDistance::Far);
+        self.roundsd::<XMMRegister>(SCRATCH_DOUBLE_REG, value, RoundingMode::RoundToNearest);
+        self.truncate_double_to_int32(result, SCRATCH_DOUBLE_REG);
+        self.jmp(done, LabelDistance::Far);
     }
 
     #[inline]
     pub unsafe fn deopt_if_buffer_not_valid(
-        this: *mut Self,
+        &self,
         array: Register,
         scratch: Register,
         mode: TypedArrayAccessMode,
-        node: *mut CheckTypedArrayValid,
+        node: Ptr<CheckTypedArrayValid>,
     ) {
         // A detached buffer leads to megamorphic feedback, so we won't have a deopt
         // loop if we deopt here.
-        Self::load_tagged_field(this, scratch, field_operand(array, offset_of!(JSArrayBufferView, buffer) as i32));
-        Self::load_tagged_field(this, scratch, field_operand(scratch, offset_of!(JSArrayBuffer, bit_field) as i32));
-        Assembler::testl(this as *mut Assembler, scratch, Immediate::new(JSArrayBuffer::not_valid_mask(mode) as i32));
-        Self::emit_eager_deopt_if(this, Condition::NOT_ZERO, DeoptimizeReason::ArrayBufferWasDetached, node);
+        self.load_tagged_field(scratch, field_operand(array, offset_of!(JSArrayBufferView, buffer) as i32));
+        self.load_tagged_field(scratch, field_operand(scratch, offset_of!(JSArrayBuffer, bit_field) as i32));
+        self.testl::<Register, Immediate>(scratch, Immediate::new(JSArrayBuffer::not_valid_mask(mode) as i32));
+        self.emit_eager_deopt_if(Condition::NOT_ZERO, DeoptimizeReason::ArrayBufferWasDetached, node);
     }
 
     #[inline]
-    pub unsafe fn load_byte(this: *mut Self, dst: Register, src: Operand) {
-        Assembler::movzxbl_operand(this as *mut Assembler, dst, src);
-    }
+    pub unsafe fn load_byte(&self, dst: Register, src: Operand) { self.movzxbl::<Operand>(dst, src); }
 
     #[inline]
-    pub unsafe fn is_callable_and_not_undetectable(this: *mut Self, map: Register, scratch: Register) -> Condition {
-        Assembler::movb(this as *mut Assembler, scratch, field_operand(map, offset_of!(Map, bit_field) as i32));
-        Assembler::andl_register_immediate(
-            this as *mut Assembler,
+    pub unsafe fn is_callable_and_not_undetectable(&self, map: Register, scratch: Register) -> Condition {
+        self.movb(scratch, field_operand(map, offset_of!(Map, bit_field) as i32));
+        self.andl_register::<Immediate>(
             scratch,
             Immediate::new(BitField::<bool, 1, 1, u8>::MASK_BOOL as i32 | BitField::<bool, 0, 1, u8>::MASK_BOOL as i32),
         );
-        Assembler::cmpl(this as *mut Assembler, scratch, Immediate::new(BitField::<bool, 0, 1, u8>::MASK_BOOL as i32));
+        self.cmpl::<Register, Immediate>(scratch, Immediate::new(BitField::<bool, 0, 1, u8>::MASK_BOOL as i32));
         Condition::EQUAL
     }
 
     #[inline]
-    pub unsafe fn is_not_callable_nor_undetactable(this: *mut Self, map: Register, scratch: Register) -> Condition {
-        Assembler::testb_operand(
-            this as *mut Assembler,
+    pub unsafe fn is_not_callable_nor_undetactable(&self, map: Register, scratch: Register) -> Condition {
+        self.testb_operand(
             field_operand(map, offset_of!(Map, bit_field) as i32),
             Immediate::new(BitField::<bool, 1, 1, u8>::MASK_BOOL as i32 | BitField::<bool, 0, 1, u8>::MASK_BOOL as i32),
         );
@@ -1783,59 +1623,54 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn load_instance_type(this: *mut Self, instance_type: Register, heap_object: Register) {
-        MacroAssembler::load_map(this as *mut MacroAssembler, instance_type, heap_object);
-        Assembler::movzxwl(
-            this as *mut Assembler,
-            instance_type,
-            field_operand(instance_type, offset_of!(Map, instance_type) as i32),
-        );
+    pub unsafe fn load_instance_type(&self, instance_type: Register, heap_object: Register) {
+        self.load_map(instance_type, heap_object);
+        self.movzxwl(instance_type, field_operand(instance_type, offset_of!(Map, instance_type) as i32));
     }
 
     #[inline]
     pub unsafe fn jump_if_object_type(
-        this: *mut Self,
+        &self,
         heap_object: Register,
         type_: InstanceType,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        MacroAssembler::is_object_type(this as *mut MacroAssembler, heap_object, type_, SCRATCH_REGISTER);
-        Self::jump_if(this, Condition::EQUAL, target, distance);
+        self.is_object_type(heap_object, type_, SCRATCH_REGISTER);
+        self.jump_if(Condition::EQUAL, target, distance);
     }
 
     #[inline]
     pub unsafe fn jump_if_not_object_type(
-        this: *mut Self,
+        &self,
         heap_object: Register,
         type_: InstanceType,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        MacroAssembler::is_object_type(this as *mut MacroAssembler, heap_object, type_, SCRATCH_REGISTER);
-        Self::jump_if(this, Condition::NOT_EQUAL, target, distance);
+        self.is_object_type(heap_object, type_, SCRATCH_REGISTER);
+        self.jump_if(Condition::NOT_EQUAL, target, distance);
     }
 
     #[inline]
-    pub unsafe fn assert_object_type(this: *mut Self, heap_object: Register, type_: InstanceType, reason: AbortReason) {
-        MacroAssembler::is_object_type(this as *mut MacroAssembler, heap_object, type_, SCRATCH_REGISTER);
+    pub unsafe fn assert_object_type(&self, heap_object: Register, type_: InstanceType, reason: AbortReason) {
+        self.is_object_type(heap_object, type_, SCRATCH_REGISTER);
     }
 
     #[inline]
     pub unsafe fn branch_on_object_type(
-        this: *mut Self,
+        &self,
         heap_object: Register,
         type_: InstanceType,
-        if_true: *mut Label,
+        if_true: Ptr<Label>,
         true_distance: LabelDistance,
         fallthrough_when_true: bool,
-        if_false: *mut Label,
+        if_false: Ptr<Label>,
         false_distance: LabelDistance,
         fallthrough_when_false: bool,
     ) {
-        MacroAssembler::is_object_type(this as *mut MacroAssembler, heap_object, type_, SCRATCH_REGISTER);
-        Self::branch_label(
-            this,
+        self.is_object_type(heap_object, type_, SCRATCH_REGISTER);
+        self.branch_label(
             Condition::EQUAL,
             if_true,
             true_distance,
@@ -1848,62 +1683,43 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn jump_if_object_type_not_in_range(
-        this: *mut Self,
+        &self,
         heap_object: Register,
         lower_limit: InstanceType,
         higher_limit: InstanceType,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        MacroAssembler::is_object_type_in_range(
-            this as *mut MacroAssembler,
-            heap_object,
-            lower_limit,
-            higher_limit,
-            SCRATCH_REGISTER,
-        );
-        Self::jump_if(this, Condition::UNSIGNED_GREATER_THAN, target, distance);
+        self.is_object_type_in_range(heap_object, lower_limit, higher_limit, SCRATCH_REGISTER);
+        self.jump_if(Condition::UNSIGNED_GREATER_THAN, target, distance);
     }
 
     #[inline]
     pub unsafe fn assert_object_type_in_range(
-        this: *mut Self,
+        &self,
         heap_object: Register,
         lower_limit: InstanceType,
         higher_limit: InstanceType,
         reason: AbortReason,
     ) {
-        MacroAssembler::is_object_type_in_range(
-            this as *mut MacroAssembler,
-            heap_object,
-            lower_limit,
-            higher_limit,
-            SCRATCH_REGISTER,
-        );
+        self.is_object_type_in_range(heap_object, lower_limit, higher_limit, SCRATCH_REGISTER);
     }
 
     #[inline]
     pub unsafe fn branch_on_object_type_in_range(
-        this: *mut Self,
+        &self,
         heap_object: Register,
         lower_limit: InstanceType,
         higher_limit: InstanceType,
-        if_true: *mut Label,
+        if_true: Ptr<Label>,
         true_distance: LabelDistance,
         fallthrough_when_true: bool,
-        if_false: *mut Label,
+        if_false: Ptr<Label>,
         false_distance: LabelDistance,
         fallthrough_when_false: bool,
     ) {
-        MacroAssembler::is_object_type_in_range(
-            this as *mut MacroAssembler,
-            heap_object,
-            lower_limit,
-            higher_limit,
-            SCRATCH_REGISTER,
-        );
-        Self::branch_label(
-            this,
+        self.is_object_type_in_range(heap_object, lower_limit, higher_limit, SCRATCH_REGISTER);
+        self.branch_label(
             Condition::UNSIGNED_LESS_THAN_EQUAL,
             if_true,
             true_distance,
@@ -1916,13 +1732,13 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn jump_if_js_any_is_not_primitive(
-        this: *mut Self,
+        &self,
         heap_object: Register,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
         MacroAssembler::jump_if_js_any_is_not_primitive(
-            this as *mut MacroAssembler,
+            self,
             heap_object,
             SCRATCH_REGISTER,
             target,
@@ -1933,23 +1749,23 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn jump_if_object_not_in_range(
-        this: *mut Self,
+        &self,
         heap_object: Register,
         lower_limit: u32,
         higher_limit: u32,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
         // Only allowed for comparisons against RORoots.
         rt::dcheck!(lower_limit <= crate::static_roots::LastAllocatedRoot);
         rt::dcheck!(higher_limit <= crate::static_roots::LastAllocatedRoot);
-        MacroAssembler::compare_range(this as *mut MacroAssembler, heap_object, lower_limit, higher_limit);
-        Self::jump_if(this, Condition::UNSIGNED_GREATER_THAN, target, distance);
+        self.compare_range(heap_object, lower_limit, higher_limit);
+        self.jump_if(Condition::UNSIGNED_GREATER_THAN, target, distance);
     }
 
     #[inline]
     pub unsafe fn assert_object_in_range(
-        this: *mut Self,
+        &self,
         heap_object: Register,
         lower_limit: u32,
         higher_limit: u32,
@@ -1958,283 +1774,235 @@ impl MaglevAssembler {
         // Only allowed for comparisons against RORoots.
         rt::dcheck!(lower_limit <= crate::static_roots::LastAllocatedRoot);
         rt::dcheck!(higher_limit <= crate::static_roots::LastAllocatedRoot);
-        MacroAssembler::compare_range(this as *mut MacroAssembler, heap_object, lower_limit, higher_limit);
+        self.compare_range(heap_object, lower_limit, higher_limit);
     }
 
     #[inline]
-    pub unsafe fn compare_map_with_root(this: *mut Self, object: Register, index: RootIndex, scratch: Register) {
+    pub unsafe fn compare_map_with_root(&self, object: Register, index: RootIndex, scratch: Register) {
         if MacroAssemblerBase::can_be_immediate(index) {
-            Assembler::cmp_tagged(
-                this as *mut Assembler,
+            Assembler::cmp_tagged::<Operand, Immediate>(
+                self,
                 field_operand(object, offset_of!(HeapObject, map) as i32),
-                Immediate::new(MacroAssemblerBase::read_only_root_ptr(this as *mut MacroAssemblerBase, index) as i32),
+                Immediate::new(self.read_only_root_ptr(index) as i32),
             );
             return;
         }
-        MacroAssembler::load_map(this as *mut MacroAssembler, scratch, object);
-        MacroAssembler::compare_root_register(this as *mut MacroAssembler, scratch, index, ComparisonMode::Default);
+        self.load_map(scratch, object);
+        self.compare_root_register(scratch, index, ComparisonMode::Default);
     }
 
     #[inline]
-    pub unsafe fn compare_instance_type(this: *mut Self, map: Register, instance_type: InstanceType) {
-        MacroAssembler::cmp_instance_type(this as *mut MacroAssembler, map, instance_type);
+    pub unsafe fn compare_instance_type(&self, map: Register, instance_type: InstanceType) {
+        self.cmp_instance_type(map, instance_type);
     }
 
     #[inline]
     pub unsafe fn compare_instance_type_range(
-        this: *mut Self,
+        &self,
         map: Register,
         instance_type_out: Register,
         lower_limit: InstanceType,
         higher_limit: InstanceType,
     ) -> Condition {
-        MacroAssembler::cmp_instance_type_range(
-            this as *mut MacroAssembler,
-            map,
-            instance_type_out,
-            lower_limit,
-            higher_limit,
-        );
+        self.cmp_instance_type_range(map, instance_type_out, lower_limit, higher_limit);
         Condition::UNSIGNED_LESS_THAN_EQUAL
     }
 
     #[inline]
     pub unsafe fn compare_float64_and_jump_if(
-        this: *mut Self,
+        &self,
         src1: XMMRegister,
         src2: XMMRegister,
         cond: Condition,
-        target: *mut Label,
-        nan_failed: *mut Label,
+        target: Ptr<Label>,
+        nan_failed: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        SharedMacroAssemblerBase::ucomisd(this as *mut SharedMacroAssemblerBase, src1, src2);
+        self.ucomisd::<XMMRegister>(src1, src2);
         // Ucomisd sets these flags accordingly:
         //   UNORDERED(one of the operands is a NaN): ZF,PF,CF := 111;
         //   GREATER_THAN: ZF,PF,CF := 000;
         //   LESS_THAN: ZF,PF,CF := 001;
         //   EQUAL: ZF,PF,CF := 100;
         // Since ZF can be set by NaN or EQUAL, we check for NaN first.
-        Self::jump_if(this, condition_for_nan(), nan_failed, LabelDistance::Far);
-        Self::jump_if(this, cond, target, distance);
+        self.jump_if(condition_for_nan(), nan_failed, LabelDistance::Far);
+        self.jump_if(cond, target, distance);
     }
 
     #[inline]
     pub unsafe fn compare_float64_and_branch(
-        this: *mut Self,
+        &self,
         src1: XMMRegister,
         src2: XMMRegister,
         cond: Condition,
-        if_true: *mut BasicBlock,
-        if_false: *mut BasicBlock,
-        next_block: *mut BasicBlock,
-        nan_failed: *mut BasicBlock,
+        if_true: Ptr<BasicBlock>,
+        if_false: Ptr<BasicBlock>,
+        next_block: Ptr<BasicBlock>,
+        nan_failed: Ptr<BasicBlock>,
     ) {
-        SharedMacroAssemblerBase::ucomisd(this as *mut SharedMacroAssemblerBase, src1, src2);
-        Self::jump_if(this, condition_for_nan(), BasicBlock::label(nan_failed), LabelDistance::Far);
-        Self::branch(this, cond, if_true, if_false, next_block);
+        self.ucomisd::<XMMRegister>(src1, src2);
+        self.jump_if(condition_for_nan(), nan_failed.label(), LabelDistance::Far);
+        self.branch(cond, if_true, if_false, next_block);
     }
 
     #[inline]
-    pub unsafe fn prepare_call_c_function(this: *mut Self, num_reg_arguments: i32, num_double_registers: i32) {
-        MacroAssembler::prepare_call_c_function(
-            this as *mut MacroAssembler,
-            num_reg_arguments.wrapping_add(num_double_registers),
-        );
+    pub unsafe fn prepare_call_c_function(&self, num_reg_arguments: i32, num_double_registers: i32) {
+        MacroAssembler::prepare_call_c_function(self, num_reg_arguments.wrapping_add(num_double_registers));
     }
 
     #[inline]
-    pub unsafe fn call_self(this: *mut Self) {
+    pub unsafe fn call_self(&self) {
         // DCHECK(allow_call());
-        rt::dcheck!((*MaglevCodeGenState::entry_label(Self::code_gen_state(this))).is_bound());
-        MacroAssembler::call_label(
-            this as *mut MacroAssembler,
-            MaglevCodeGenState::entry_label(Self::code_gen_state(this)),
-        );
+        rt::dcheck!(self.code_gen_state().entry_label().is_bound());
+        self.call_label(self.code_gen_state().entry_label());
     }
 
     #[inline]
-    pub unsafe fn jump(this: *mut Self, target: *mut Label, distance: LabelDistance) {
+    pub unsafe fn jump(&self, target: Ptr<Label>, distance: LabelDistance) {
         // Any eager deopts should go through jump_if to enable us to support the
         // `--deopt-every-n-times` stress mode. See emit_eager_deopt_stress.
-        rt::dcheck!(!Self::is_deopt_label(this, target));
-        Assembler::jmp(this as *mut Assembler, target, distance);
+        rt::dcheck!(!self.is_deopt_label(target));
+        self.jmp(target, distance);
     }
 
     #[inline]
-    pub unsafe fn jump_to_deopt(this: *mut Self, target: *mut Label) {
-        rt::dcheck!(Self::is_deopt_label(this, target));
-        Assembler::jmp(this as *mut Assembler, target, LabelDistance::Far);
+    pub unsafe fn jump_to_deopt(&self, target: Ptr<Label>) {
+        rt::dcheck!(self.is_deopt_label(target));
+        self.jmp(target, LabelDistance::Far);
     }
 
     #[inline]
-    pub unsafe fn emit_eager_deopt_stress(this: *mut Self, target: *mut Label) {
+    pub unsafe fn emit_eager_deopt_stress(&self, target: Ptr<Label>) {
         if V8_FLAGS.deopt_every_n_times.to_value() <= 0 {
             return;
         }
         let counter = ExternalReference::create(IsolateFieldId::StressDeoptCount);
         let mut fallthrough = Label::new();
         // pushfq / popfq to avoid modifying flags.
-        Assembler::pushfq(this as *mut Assembler);
-        Assembler::decl(
-            this as *mut Assembler,
-            MacroAssembler::external_reference_as_operand_external_reference(
-                this as *mut MacroAssembler,
-                counter,
-                SCRATCH_REGISTER,
-            ),
-        );
-        Self::jump_if(this, Condition::NOT_ZERO, &raw mut fallthrough, LabelDistance::Near);
-        AssemblerBase::record_comment(
-            this as *mut AssemblerBase,
+        self.pushfq();
+        self.decl::<Operand>(self.external_reference_as_operand_external_reference(counter, SCRATCH_REGISTER));
+        self.jump_if(Condition::NOT_ZERO, fallthrough.p(), LabelDistance::Near);
+        self.record_comment(
             string_view::of(c"--deopt-every-n-times hit, jump to eager deopt"),
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_573_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_603_VALUE.p() }),
         );
         // mov and jmp do not modify flags.
-        Assembler::popfq(this as *mut Assembler);
-        Assembler::movl(
-            this as *mut Assembler,
-            MacroAssembler::external_reference_as_operand_external_reference(
-                this as *mut MacroAssembler,
-                counter,
-                SCRATCH_REGISTER,
-            ),
+        self.popfq();
+        self.movl::<Operand, Immediate>(
+            self.external_reference_as_operand_external_reference(counter, SCRATCH_REGISTER),
             Immediate::new(V8_FLAGS.deopt_every_n_times.value()),
         );
-        Self::jump_to_deopt(this, target);
-        Assembler::bind(this as *mut Assembler, &raw mut fallthrough);
-        Assembler::popfq(this as *mut Assembler);
+        self.jump_to_deopt(target);
+        self.bind(fallthrough.p());
+        self.popfq();
     }
 
     #[inline]
-    pub unsafe fn jump_if(this: *mut Self, cond: Condition, target: *mut Label, distance: LabelDistance) {
+    pub unsafe fn jump_if(&self, cond: Condition, target: Ptr<Label>, distance: LabelDistance) {
         // The least common denominator of all eager deopts is that they eventually
         // (should) bottom out in `jump_if`. We use the opportunity here to trigger
         // extra eager deoptimizations with the `--deopt-every-n-times` stress mode.
         // Since `is_deopt_label` is slow we duplicate the test for the flag here.
         if V8_FLAGS.deopt_every_n_times.to_value() > 0 {
-            if Self::is_deopt_label(this, target) {
-                Self::emit_eager_deopt_stress(this, target);
+            if self.is_deopt_label(target) {
+                self.emit_eager_deopt_stress(target);
             }
         }
-        rt::dcheck!(!Self::is_deopt_label(this, target) || matches!(distance, LabelDistance::Far));
-        Assembler::j(this as *mut Assembler, cond, target, distance);
+        rt::dcheck!(!self.is_deopt_label(target) || matches!(distance, LabelDistance::Far));
+        self.j(cond, target, distance);
     }
 
     #[inline]
-    pub unsafe fn jump_if_root(
-        this: *mut Self,
-        with: Register,
-        index: RootIndex,
-        if_equal: *mut Label,
-        distance: LabelDistance,
-    ) {
-        MacroAssembler::jump_if_root(this as *mut MacroAssembler, with, index, if_equal, distance);
+    pub unsafe fn jump_if_root(&self, with: Register, index: RootIndex, if_equal: Ptr<Label>, distance: LabelDistance) {
+        MacroAssembler::jump_if_root(self, with, index, if_equal, distance);
     }
 
     #[inline]
     pub unsafe fn jump_if_not_root(
-        this: *mut Self,
+        &self,
         with: Register,
         index: RootIndex,
-        if_not_equal: *mut Label,
+        if_not_equal: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        MacroAssembler::jump_if_not_root(this as *mut MacroAssembler, with, index, if_not_equal, distance);
+        MacroAssembler::jump_if_not_root(self, with, index, if_not_equal, distance);
     }
 
     #[inline]
-    pub unsafe fn jump_if_smi(this: *mut Self, src: Register, on_smi: *mut Label, distance: LabelDistance) {
-        MacroAssembler::jump_if_smi(this as *mut MacroAssembler, src, on_smi, distance);
+    pub unsafe fn jump_if_smi(&self, src: Register, on_smi: Ptr<Label>, distance: LabelDistance) {
+        MacroAssembler::jump_if_smi(self, src, on_smi, distance);
     }
 
     #[inline]
-    pub unsafe fn jump_if_not_smi(this: *mut Self, src: Register, on_not_smi: *mut Label, distance: LabelDistance) {
-        MacroAssembler::jump_if_not_smi(this as *mut MacroAssembler, src, on_not_smi, distance);
+    pub unsafe fn jump_if_not_smi(&self, src: Register, on_not_smi: Ptr<Label>, distance: LabelDistance) {
+        MacroAssembler::jump_if_not_smi(self, src, on_not_smi, distance);
     }
 
     #[inline]
     pub unsafe fn jump_if_byte(
-        this: *mut Self,
+        &self,
         cc: Condition,
         value: Register,
         byte: i32,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        MacroAssembler::cmpb(this as *mut MacroAssembler, value, byte);
-        Assembler::j(this as *mut Assembler, cc, target, distance);
+        self.cmpb(value, byte);
+        self.j(cc, target, distance);
     }
 
     #[inline]
-    pub unsafe fn float64_silence_nan(this: *mut Self, value: XMMRegister) {
-        MacroAssembler::canonicalize_nan(this as *mut MacroAssembler, value);
-    }
+    pub unsafe fn float64_silence_nan(&self, value: XMMRegister) { self.canonicalize_nan(value); }
 
     #[inline]
-    pub unsafe fn float64_extract_high_word32(this: *mut Self, dst: Register, src: XMMRegister) {
-        SharedMacroAssembler::pextrd(this as *mut SharedMacroAssembler, dst, src, 1);
-    }
+    pub unsafe fn float64_extract_high_word32(&self, dst: Register, src: XMMRegister) { self.pextrd(dst, src, 1); }
 
     #[inline]
-    pub unsafe fn jump_if_undefined_nan(
-        this: *mut Self,
-        mut value: XMMRegister,
-        mut scratch: Register,
-        target: *mut Label,
-    ) {
+    pub unsafe fn jump_if_undefined_nan(&self, mut value: XMMRegister, mut scratch: Register, target: Ptr<Label>) {
         // TODO(leszeks): Right now this only accepts Zone-allocated target labels.
         // This works because all callsites are jumping to either a deopt, deferred
         // code, or a basic block. If we ever need to jump to an on-stack label, we
         // have to add support for it here change the caller to pass a ZoneLabelRef.
         // DCHECK(compilation_info()->zone()->Contains(target));
         let mut is_undefined = ZoneLabelRef::unsafe_from_label_pointer(target);
-        let mut is_not_undefined = ZoneLabelRef::from_maglev_assembler(this);
-        SharedMacroAssemblerBase::ucomisd(this as *mut SharedMacroAssemblerBase, value, value);
-        Self::jump_if(
-            this,
+        let mut is_not_undefined = ZoneLabelRef::from_maglev_assembler(self.p());
+        self.ucomisd::<XMMRegister>(value, value);
+        self.jump_if(
             condition_for_nan(),
-            Self::make_deferred_code::<u8, u8, usize, usize, _, _, _, _, Register, ZoneLabelRef, ZoneLabelRef>(
-                this,
+            self.make_deferred_code::<u8, u8, usize, usize, _, _, _, _, Register, ZoneLabelRef, ZoneLabelRef>(
                 Some(|masm: *mut Self, value: u8, scratch: u8, is_undefined: usize, is_not_undefined: usize| {
+                    let masm = Ptr::new(masm);
                     let mut value: XMMRegister = rt::same_bytes(value);
                     let mut scratch: Register = rt::same_bytes(scratch);
                     let mut is_undefined: ZoneLabelRef = rt::same_bytes(is_undefined);
                     let mut is_not_undefined: ZoneLabelRef = rt::same_bytes(is_not_undefined);
-                    SharedMacroAssembler::pextrd(masm as *mut SharedMacroAssembler, scratch, value, 1);
-                    Self::compare_int32_and_jump_if_i32(
-                        masm,
+                    masm.pextrd(scratch, value, 1);
+                    masm.compare_int32_and_jump_if_i32(
                         scratch,
                         UNDEFINED_NAN_UPPER32 as i32,
                         Condition::EQUAL,
-                        ZoneLabelRef::deref(&raw mut is_undefined),
+                        is_undefined.deref(),
                         LabelDistance::Far,
                     );
-                    Self::jump(masm, ZoneLabelRef::deref(&raw mut is_not_undefined), LabelDistance::Far);
+                    masm.jump(is_not_undefined.deref(), LabelDistance::Far);
                 }),
-                &raw mut value,
-                &raw mut scratch,
-                &raw mut is_undefined,
-                &raw mut is_not_undefined,
+                value.p(),
+                scratch.p(),
+                is_undefined.p(),
+                is_not_undefined.p(),
             ),
             LabelDistance::Far,
         );
-        Assembler::bind(this as *mut Assembler, ZoneLabelRef::deref(&raw mut is_not_undefined));
+        self.bind(is_not_undefined.deref());
     }
 
     #[inline]
-    pub unsafe fn jump_if_undefined_nan_operand(
-        this: *mut Self,
-        operand: Operand,
-        target: *mut Label,
-        distance: LabelDistance,
-    ) {
-        Assembler::movl::<_, Operand>(this as *mut Assembler, SCRATCH_REGISTER, {
+    pub unsafe fn jump_if_undefined_nan_operand(&self, operand: Operand, target: Ptr<Label>, distance: LabelDistance) {
+        self.movl::<Register, Operand>(SCRATCH_REGISTER, {
             rt::local!(v = Operand::construct_with_operand(operand, DOUBLE_SIZE / 2));
             *v
         });
-        Self::compare_int32_and_jump_if_i32(
-            this,
+        self.compare_int32_and_jump_if_i32(
             SCRATCH_REGISTER,
             UNDEFINED_NAN_UPPER32 as i32,
             Condition::EQUAL,
@@ -2245,16 +2013,15 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn jump_if_not_undefined_nan(
-        this: *mut Self,
+        &self,
         value: XMMRegister,
         scratch: Register,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        Self::jump_if_not_nan(this, value, target, distance);
-        SharedMacroAssembler::pextrd(this as *mut SharedMacroAssembler, scratch, value, 1);
-        Self::compare_int32_and_jump_if_i32(
-            this,
+        self.jump_if_not_nan(value, target, distance);
+        self.pextrd(scratch, value, 1);
+        self.compare_int32_and_jump_if_i32(
             scratch,
             UNDEFINED_NAN_UPPER32 as i32,
             Condition::NOT_EQUAL,
@@ -2264,59 +2031,51 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn jump_if_hole_nan(this: *mut Self, mut value: XMMRegister, mut scratch: Register, target: *mut Label) {
+    pub unsafe fn jump_if_hole_nan(&self, mut value: XMMRegister, mut scratch: Register, target: Ptr<Label>) {
         // TODO(leszeks): Right now this only accepts Zone-allocated target labels.
         // This works because all callsites are jumping to either a deopt, deferred
         // code, or a basic block. If we ever need to jump to an on-stack label, we
         // have to add support for it here change the caller to pass a ZoneLabelRef.
         // DCHECK(compilation_info()->zone()->Contains(target));
         let mut is_hole = ZoneLabelRef::unsafe_from_label_pointer(target);
-        let mut is_not_hole = ZoneLabelRef::from_maglev_assembler(this);
-        SharedMacroAssemblerBase::ucomisd(this as *mut SharedMacroAssemblerBase, value, value);
-        Self::jump_if(
-            this,
+        let mut is_not_hole = ZoneLabelRef::from_maglev_assembler(self.p());
+        self.ucomisd::<XMMRegister>(value, value);
+        self.jump_if(
             condition_for_nan(),
-            Self::make_deferred_code::<u8, u8, usize, usize, _, _, _, _, Register, ZoneLabelRef, ZoneLabelRef>(
-                this,
+            self.make_deferred_code::<u8, u8, usize, usize, _, _, _, _, Register, ZoneLabelRef, ZoneLabelRef>(
                 Some(|masm: *mut Self, value: u8, scratch: u8, is_hole: usize, is_not_hole: usize| {
+                    let masm = Ptr::new(masm);
                     let mut value: XMMRegister = rt::same_bytes(value);
                     let mut scratch: Register = rt::same_bytes(scratch);
                     let mut is_hole: ZoneLabelRef = rt::same_bytes(is_hole);
                     let mut is_not_hole: ZoneLabelRef = rt::same_bytes(is_not_hole);
-                    SharedMacroAssembler::pextrd(masm as *mut SharedMacroAssembler, scratch, value, 1);
-                    Self::compare_int32_and_jump_if_i32(
-                        masm,
+                    masm.pextrd(scratch, value, 1);
+                    masm.compare_int32_and_jump_if_i32(
                         scratch,
                         HOLE_NAN_UPPER32 as i32,
                         Condition::EQUAL,
-                        ZoneLabelRef::deref(&raw mut is_hole),
+                        is_hole.deref(),
                         LabelDistance::Far,
                     );
-                    Self::jump(masm, ZoneLabelRef::deref(&raw mut is_not_hole), LabelDistance::Far);
+                    masm.jump(is_not_hole.deref(), LabelDistance::Far);
                 }),
-                &raw mut value,
-                &raw mut scratch,
-                &raw mut is_hole,
-                &raw mut is_not_hole,
+                value.p(),
+                scratch.p(),
+                is_hole.p(),
+                is_not_hole.p(),
             ),
             LabelDistance::Far,
         );
-        Assembler::bind(this as *mut Assembler, ZoneLabelRef::deref(&raw mut is_not_hole));
+        self.bind(is_not_hole.deref());
     }
 
     #[inline]
-    pub unsafe fn jump_if_hole_nan_operand(
-        this: *mut Self,
-        operand: Operand,
-        target: *mut Label,
-        distance: LabelDistance,
-    ) {
-        Assembler::movl::<_, Operand>(this as *mut Assembler, SCRATCH_REGISTER, {
+    pub unsafe fn jump_if_hole_nan_operand(&self, operand: Operand, target: Ptr<Label>, distance: LabelDistance) {
+        self.movl::<Register, Operand>(SCRATCH_REGISTER, {
             rt::local!(v = Operand::construct_with_operand(operand, DOUBLE_SIZE / 2));
             *v
         });
-        Self::compare_int32_and_jump_if_i32(
-            this,
+        self.compare_int32_and_jump_if_i32(
             SCRATCH_REGISTER,
             HOLE_NAN_UPPER32 as i32,
             Condition::EQUAL,
@@ -2327,115 +2086,103 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn jump_if_not_hole_nan(
-        this: *mut Self,
+        &self,
         value: XMMRegister,
         scratch: Register,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        Self::jump_if_not_nan(this, value, target, distance);
-        SharedMacroAssembler::pextrd(this as *mut SharedMacroAssembler, scratch, value, 1);
-        Self::compare_int32_and_jump_if_i32(
-            this,
-            scratch,
-            HOLE_NAN_UPPER32 as i32,
-            Condition::NOT_EQUAL,
-            target,
-            distance,
-        );
+        self.jump_if_not_nan(value, target, distance);
+        self.pextrd(scratch, value, 1);
+        self.compare_int32_and_jump_if_i32(scratch, HOLE_NAN_UPPER32 as i32, Condition::NOT_EQUAL, target, distance);
     }
 
     #[inline]
-    pub unsafe fn jump_if_not_nan(this: *mut Self, value: XMMRegister, target: *mut Label, distance: LabelDistance) {
-        SharedMacroAssemblerBase::ucomisd(this as *mut SharedMacroAssemblerBase, value, value);
-        Self::jump_if(this, negate_condition(condition_for_nan()), target, distance);
+    pub unsafe fn jump_if_not_nan(&self, value: XMMRegister, target: Ptr<Label>, distance: LabelDistance) {
+        self.ucomisd::<XMMRegister>(value, value);
+        self.jump_if(negate_condition(condition_for_nan()), target, distance);
     }
 
     #[inline]
-    pub unsafe fn load_bits_from_word32(this: *mut Self, dst: Register, src: Register, width: i32, shift: i32) {
-        if dst.base.ne(src.base) {
-            Self::move_2_registers(this, dst, src);
+    pub unsafe fn load_bits_from_word32(&self, dst: Register, src: Register, width: i32, shift: i32) {
+        if dst.ne(src.base) {
+            self.move_2_registers(dst, src);
         }
         if shift != 0 {
-            Assembler::shrl_register(this as *mut Assembler, dst, Immediate::new(shift));
+            self.shrl_register(dst, Immediate::new(shift));
         }
         if shift.wrapping_add(width) < 32 {
-            Assembler::andl_register_immediate(
-                this as *mut Assembler,
-                dst,
-                Immediate::new(1i32.wrapping_shl(width as u32).wrapping_sub(1)),
-            );
+            self.andl_register::<Immediate>(dst, Immediate::new(1i32.wrapping_shl(width as u32).wrapping_sub(1)));
         }
     }
 
     #[inline]
     pub unsafe fn compare_int32_and_jump_if(
-        this: *mut Self,
+        &self,
         r1: Register,
         r2: Register,
         cond: Condition,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        Assembler::cmpl(this as *mut Assembler, r1, r2);
-        Self::jump_if(this, cond, target, distance);
+        self.cmpl::<Register, Register>(r1, r2);
+        self.jump_if(cond, target, distance);
     }
 
     #[inline]
     pub unsafe fn compare_int_ptr_and_jump_if(
-        this: *mut Self,
+        &self,
         r1: Register,
         r2: Register,
         cond: Condition,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        Assembler::cmpq(this as *mut Assembler, r1, r2);
-        Self::jump_if(this, cond, target, distance);
+        Assembler::cmpq::<Register, Register>(self, r1, r2);
+        self.jump_if(cond, target, distance);
     }
 
     #[inline]
     pub unsafe fn compare_int32_and_jump_if_i32(
-        this: *mut Self,
+        &self,
         r1: Register,
         value: i32,
         cond: Condition,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        MacroAssembler::cmp(this as *mut MacroAssembler, r1, value);
-        Self::jump_if(this, cond, target, distance);
+        self.cmp(r1, value);
+        self.jump_if(cond, target, distance);
     }
 
     #[inline]
     pub unsafe fn compare_int_ptr_and_jump_if_i32(
-        this: *mut Self,
+        &self,
         r1: Register,
         value: i32,
         cond: Condition,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        MacroAssembler::cmpq(this as *mut MacroAssembler, r1, value);
-        Self::jump_if(this, cond, target, distance);
+        self.cmpq(r1, value);
+        self.jump_if(cond, target, distance);
     }
 
     #[inline]
     pub unsafe fn compare_int32_and_branch_label(
-        this: *mut Self,
+        &self,
         r1: Register,
         value: i32,
         cond: Condition,
-        if_true: *mut Label,
+        if_true: Ptr<Label>,
         true_distance: LabelDistance,
         fallthrough_when_true: bool,
-        if_false: *mut Label,
+        if_false: Ptr<Label>,
         false_distance: LabelDistance,
         fallthrough_when_false: bool,
     ) {
-        MacroAssembler::cmp(this as *mut MacroAssembler, r1, value);
-        Self::branch_label(
-            this,
+        self.cmp(r1, value);
+        self.branch_label(
             cond,
             if_true,
             true_distance,
@@ -2448,20 +2195,19 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn compare_int32_and_branch_register_label(
-        this: *mut Self,
+        &self,
         r1: Register,
         r2: Register,
         cond: Condition,
-        if_true: *mut Label,
+        if_true: Ptr<Label>,
         true_distance: LabelDistance,
         fallthrough_when_true: bool,
-        if_false: *mut Label,
+        if_false: Ptr<Label>,
         false_distance: LabelDistance,
         fallthrough_when_false: bool,
     ) {
-        Assembler::cmpl(this as *mut Assembler, r1, r2);
-        Self::branch_label(
-            this,
+        self.cmpl::<Register, Register>(r1, r2);
+        self.branch_label(
             cond,
             if_true,
             true_distance,
@@ -2474,20 +2220,19 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn compare_int_ptr_and_branch_label(
-        this: *mut Self,
+        &self,
         r1: Register,
         value: i32,
         cond: Condition,
-        if_true: *mut Label,
+        if_true: Ptr<Label>,
         true_distance: LabelDistance,
         fallthrough_when_true: bool,
-        if_false: *mut Label,
+        if_false: Ptr<Label>,
         false_distance: LabelDistance,
         fallthrough_when_false: bool,
     ) {
-        MacroAssembler::cmpq(this as *mut MacroAssembler, r1, value);
-        Self::branch_label(
-            this,
+        self.cmpq(r1, value);
+        self.branch_label(
             cond,
             if_true,
             true_distance,
@@ -2499,259 +2244,226 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn compare_int32_and_assert(
-        this: *mut Self,
-        r1: Register,
-        r2: Register,
-        cond: Condition,
-        reason: AbortReason,
-    ) {
-        Assembler::cmpl(this as *mut Assembler, r1, r2);
+    pub unsafe fn compare_int32_and_assert(&self, r1: Register, r2: Register, cond: Condition, reason: AbortReason) {
+        self.cmpl::<Register, Register>(r1, r2);
     }
 
     #[inline]
-    pub unsafe fn compare_int32_and_assert_i32(
-        this: *mut Self,
-        r1: Register,
-        value: i32,
-        cond: Condition,
-        reason: AbortReason,
-    ) {
-        MacroAssembler::cmp(this as *mut MacroAssembler, r1, value);
+    pub unsafe fn compare_int32_and_assert_i32(&self, r1: Register, value: i32, cond: Condition, reason: AbortReason) {
+        self.cmp(r1, value);
     }
 
     #[inline]
     pub unsafe fn compare_smi_and_jump_if(
-        this: *mut Self,
+        &self,
         r1: Register,
         value: TaggedSmi,
         cond: Condition,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        MacroAssembler::cmp_smi(this as *mut MacroAssembler, r1, value);
-        Self::jump_if(this, cond, target, distance);
+        self.cmp_smi(r1, value);
+        self.jump_if(cond, target, distance);
     }
 
     #[inline]
-    pub unsafe fn compare_smi_and_assert(
-        this: *mut Self,
-        r1: Register,
-        value: TaggedSmi,
-        cond: Condition,
-        reason: AbortReason,
-    ) {
+    pub unsafe fn compare_smi_and_assert(&self, r1: Register, value: TaggedSmi, cond: Condition, reason: AbortReason) {
         if !FlagValues::DEBUG_CODE.to_value() {
             return;
         }
-        MacroAssembler::cmp_smi(this as *mut MacroAssembler, r1, value);
+        self.cmp_smi(r1, value);
     }
 
     #[inline]
     pub unsafe fn compare_byte_and_jump_if(
-        this: *mut Self,
+        &self,
         left: Operand,
         right: i8,
         cond: Condition,
         scratch: Register,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        Assembler::cmpb_operand_operand_immediate(this as *mut Assembler, left, Immediate::new(right as i32));
-        Self::jump_if(this, cond, target, distance);
+        Assembler::cmpb_operand_operand_immediate(self, left, Immediate::new(right as i32));
+        self.jump_if(cond, target, distance);
     }
 
     #[inline]
     pub unsafe fn compare_tagged_and_jump_if(
-        this: *mut Self,
+        &self,
         r1: Register,
         value: TaggedSmi,
         cond: Condition,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        MacroAssembler::cmp_smi(this as *mut MacroAssembler, r1, value);
-        Self::jump_if(this, cond, target, distance);
+        self.cmp_smi(r1, value);
+        self.jump_if(cond, target, distance);
     }
 
     #[inline]
     pub unsafe fn compare_tagged_and_jump_if_heap_object(
-        this: *mut Self,
+        &self,
         r1: Register,
-        obj: Handle<HeapObject>,
+        obj: Handle_2<HeapObject>,
         cond: Condition,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        MacroAssembler::cmp_object(this as *mut MacroAssembler, r1, Handle::from_handle(obj));
-        Self::jump_if(this, cond, target, distance);
+        self.cmp_object(r1, Handle::from_handle(obj));
+        self.jump_if(cond, target, distance);
     }
 
     #[inline]
     pub unsafe fn compare_tagged_and_jump_if_register(
-        this: *mut Self,
+        &self,
         src1: Register,
         src2: Register,
         cond: Condition,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        Assembler::cmp_tagged(this as *mut Assembler, src1, src2);
-        Self::jump_if(this, cond, target, distance);
+        Assembler::cmp_tagged::<Register, Register>(self, src1, src2);
+        self.jump_if(cond, target, distance);
     }
 
     #[inline]
     pub unsafe fn compare_double_and_jump_if_zero_or_nan(
-        this: *mut Self,
+        &self,
         operand: Operand,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
         // Sets scratch register to 0.0.
-        SharedMacroAssemblerBase::xorpd(this as *mut SharedMacroAssemblerBase, SCRATCH_DOUBLE_REG, SCRATCH_DOUBLE_REG);
+        self.xorpd(SCRATCH_DOUBLE_REG, SCRATCH_DOUBLE_REG);
         // Sets ZF if equal to 0.0, -0.0 or NaN.
-        SharedMacroAssemblerBase::ucomisd(this as *mut SharedMacroAssemblerBase, SCRATCH_DOUBLE_REG, operand);
-        Self::jump_if(this, Condition::ZERO_, target, distance);
+        self.ucomisd::<Operand>(SCRATCH_DOUBLE_REG, operand);
+        self.jump_if(Condition::ZERO_, target, distance);
     }
 
     #[inline]
     pub unsafe fn test_int32_and_jump_if_any_set(
-        this: *mut Self,
+        &self,
         r1: Register,
         mask: i32,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        Assembler::testl(this as *mut Assembler, r1, Immediate::new(mask));
-        Self::jump_if(this, Condition::NOT_ZERO_, target, distance);
+        self.testl::<Register, Immediate>(r1, Immediate::new(mask));
+        self.jump_if(Condition::NOT_ZERO_, target, distance);
     }
 
     #[inline]
     pub unsafe fn test_int32_and_jump_if_any_set_operand(
-        this: *mut Self,
+        &self,
         operand: Operand,
         mask: i32,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        Assembler::testl(this as *mut Assembler, operand, Immediate::new(mask));
-        Self::jump_if(this, Condition::NOT_ZERO_, target, distance);
+        self.testl::<Operand, Immediate>(operand, Immediate::new(mask));
+        self.jump_if(Condition::NOT_ZERO_, target, distance);
     }
 
     #[inline]
     pub unsafe fn test_uint8_and_jump_if_any_set(
-        this: *mut Self,
+        &self,
         operand: Operand,
         mask: u8,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        Assembler::testb_operand(this as *mut Assembler, operand, Immediate::new(mask as i32));
-        Self::jump_if(this, Condition::NOT_ZERO_, target, distance);
+        self.testb_operand(operand, Immediate::new(mask as i32));
+        self.jump_if(Condition::NOT_ZERO_, target, distance);
     }
 
     #[inline]
     pub unsafe fn test_int32_and_jump_if_all_clear(
-        this: *mut Self,
+        &self,
         r1: Register,
         mask: i32,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        Assembler::testl(this as *mut Assembler, r1, Immediate::new(mask));
-        Self::jump_if(this, Condition::ZERO_, target, distance);
+        self.testl::<Register, Immediate>(r1, Immediate::new(mask));
+        self.jump_if(Condition::ZERO_, target, distance);
     }
 
     #[inline]
     pub unsafe fn test_int32_and_jump_if_all_clear_operand(
-        this: *mut Self,
+        &self,
         operand: Operand,
         mask: i32,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        Assembler::testl(this as *mut Assembler, operand, Immediate::new(mask));
-        Self::jump_if(this, Condition::ZERO_, target, distance);
+        self.testl::<Operand, Immediate>(operand, Immediate::new(mask));
+        self.jump_if(Condition::ZERO_, target, distance);
     }
 
     #[inline]
     pub unsafe fn test_uint8_and_jump_if_all_clear(
-        this: *mut Self,
+        &self,
         operand: Operand,
         mask: u8,
-        target: *mut Label,
+        target: Ptr<Label>,
         distance: LabelDistance,
     ) {
-        Assembler::testb_operand(this as *mut Assembler, operand, Immediate::new(mask as i32));
-        Self::jump_if(this, Condition::ZERO_, target, distance);
+        self.testb_operand(operand, Immediate::new(mask as i32));
+        self.jump_if(Condition::ZERO_, target, distance);
     }
 
     #[inline]
-    pub unsafe fn load_context_cell_state(this: *mut Self, state: Register, cell: Register) {
-        Assembler::movl(this as *mut Assembler, state, field_mem_operand(cell, offset_of!(ContextCell, state) as i32));
+    pub unsafe fn load_context_cell_state(&self, state: Register, cell: Register) {
+        self.movl::<Register, Operand>(state, field_mem_operand(cell, offset_of!(ContextCell, state) as i32));
     }
 
     #[inline]
-    pub unsafe fn load_context_cell_int32_value(this: *mut Self, value: Register, cell: Register) {
-        Self::assert_context_cell_state(this, cell, ContextCellState::Int32, Condition::EQUAL);
-        Assembler::movl(
-            this as *mut Assembler,
-            value,
-            field_mem_operand(cell, offset_of!(ContextCell, double_value) as i32),
-        );
+    pub unsafe fn load_context_cell_int32_value(&self, value: Register, cell: Register) {
+        self.assert_context_cell_state(cell, ContextCellState::Int32, Condition::EQUAL);
+        self.movl::<Register, Operand>(value, field_mem_operand(cell, offset_of!(ContextCell, double_value) as i32));
     }
 
     #[inline]
-    pub unsafe fn load_context_cell_float64_value(this: *mut Self, value: XMMRegister, cell: Register) {
-        Self::assert_context_cell_state(this, cell, ContextCellState::Float64, Condition::EQUAL);
-        SharedMacroAssemblerBase::movsd(
-            this as *mut SharedMacroAssemblerBase,
-            value,
-            field_operand(cell, offset_of!(ContextCell, double_value) as i32),
-        );
+    pub unsafe fn load_context_cell_float64_value(&self, value: XMMRegister, cell: Register) {
+        self.assert_context_cell_state(cell, ContextCellState::Float64, Condition::EQUAL);
+        self.movsd::<XMMRegister, Operand>(value, field_operand(cell, offset_of!(ContextCell, double_value) as i32));
     }
 
     #[inline]
-    pub unsafe fn load_heap_number_value(this: *mut Self, result: XMMRegister, heap_number: Register) {
-        SharedMacroAssemblerBase::movsd(
-            this as *mut SharedMacroAssemblerBase,
-            result,
-            field_operand(heap_number, offset_of!(HeapNumber, value) as i32),
-        );
+    pub unsafe fn load_heap_number_value(&self, result: XMMRegister, heap_number: Register) {
+        self.movsd::<XMMRegister, Operand>(result, field_operand(heap_number, offset_of!(HeapNumber, value) as i32));
     }
 
     #[inline]
-    pub unsafe fn int32_to_double(this: *mut Self, result: XMMRegister, src: Register) {
-        MacroAssembler::cvtlsi2sd(this as *mut MacroAssembler, result, src);
-    }
+    pub unsafe fn int32_to_double(&self, result: XMMRegister, src: Register) { self.cvtlsi2sd(result, src); }
 
     #[inline]
-    pub unsafe fn uint32_to_double(this: *mut Self, result: XMMRegister, src: Register) {
+    pub unsafe fn uint32_to_double(&self, result: XMMRegister, src: Register) {
         // TODO(leszeks): Cvtlui2sd does a manual movl to clear the top bits of the
         // input register. We could eliminate this movl by ensuring that word32
         // registers are always written with 32-bit ops and not 64-bit ones.
-        MacroAssembler::cvtlui2sd(this as *mut MacroAssembler, result, src);
+        self.cvtlui2sd(result, src);
     }
 
     #[inline]
-    pub unsafe fn int_ptr_to_double(this: *mut Self, result: XMMRegister, src: Register) {
-        MacroAssembler::cvtqsi2sd(this as *mut MacroAssembler, result, src);
-    }
+    pub unsafe fn int_ptr_to_double(&self, result: XMMRegister, src: Register) { self.cvtqsi2sd(result, src); }
 
     /// TODO(victorgomes): Import baseline Pop(T...) methods.
     #[inline]
-    pub unsafe fn pop(this: *mut Self, dst: Register) { MacroAssembler::pop(this as *mut MacroAssembler, dst); }
+    pub unsafe fn pop(&self, dst: Register) { MacroAssembler::pop(self, dst); }
 
     #[inline]
-    pub unsafe fn assert_stack_size_correct(this: *mut Self) {
+    pub unsafe fn assert_stack_size_correct(&self) {
         if FlagValues::SLOW_DEBUG_CODE.to_value() {
-            Assembler::movq(this as *mut Assembler, SCRATCH_REGISTER, RBP);
-            Assembler::subq_ps_register_register(this as *mut Assembler, SCRATCH_REGISTER, RSP);
-            Assembler::cmpq_register_immediate(
-                this as *mut Assembler,
+            Assembler::movq::<Register, Register>(self, SCRATCH_REGISTER, RBP);
+            self.subq_ps::<Register, Register>(SCRATCH_REGISTER, RSP);
+            Assembler::cmpq::<Register, Immediate>(
+                self,
                 SCRATCH_REGISTER,
                 Immediate::new(
-                    MaglevCodeGenState::stack_slots(Self::code_gen_state(this))
+                    self.code_gen_state()
+                        .stack_slots()
                         .wrapping_mul(SYSTEM_POINTER_SIZE)
                         .wrapping_add(StandardFrameConstants::FIXED_FRAME_SIZE_FROM_FP),
                 ),
@@ -2760,68 +2472,62 @@ impl MaglevAssembler {
     }
 
     #[inline]
-    pub unsafe fn function_entry_stack_check(this: *mut Self, stack_check_offset: i32) -> Condition {
+    pub unsafe fn function_entry_stack_check(&self, stack_check_offset: i32) -> Condition {
         let mut stack_cmp_reg = RSP;
         if stack_check_offset > STACK_LIMIT_SLACK_FOR_DEOPTIMIZATION_IN_BYTES {
             stack_cmp_reg = SCRATCH_REGISTER;
-            Assembler::leaq(this as *mut Assembler, stack_cmp_reg, {
+            self.leaq(stack_cmp_reg, {
                 rt::local!(v = Operand::construct(RSP, -stack_check_offset));
                 *v
             });
         }
-        Assembler::cmpq_register_operand(
-            this as *mut Assembler,
+        Assembler::cmpq::<Register, Operand>(
+            self,
             stack_cmp_reg,
-            MacroAssembler::stack_limit_as_operand(this as *mut MacroAssembler, StackLimitKind::InterruptStackLimit),
+            self.stack_limit_as_operand(StackLimitKind::InterruptStackLimit),
         );
         Condition::UNSIGNED_GREATER_THAN_EQUAL
     }
-}
 
-pub trait Movq<Ps0, Ps1>: Sized {
-    unsafe fn movq(this: *mut Assembler, ps: Ps0, ps_2: Ps1);
-}
-
-impl MaglevAssembler {
     #[inline]
-    pub unsafe fn move_repr_operand(this: *mut Self, repr: MachineRepresentation, dst: Operand, src: Operand) {
-        Self::move_repr(this, repr, SCRATCH_REGISTER, src);
-        Self::move_repr(this, repr, dst, SCRATCH_REGISTER);
+    pub unsafe fn move_repr_operand(&self, repr: MachineRepresentation, dst: Operand, src: Operand) {
+        self.move_repr(repr, SCRATCH_REGISTER, src);
+        self.move_repr(repr, dst, SCRATCH_REGISTER);
     }
 
     #[inline]
-    pub unsafe fn maybe_emit_place_holder_for_deopt(this: *mut Self) {
+    pub unsafe fn maybe_emit_place_holder_for_deopt(&self) {
         if FlagValues::CET_COMPATIBLE.to_value() {
-            Assembler::nop_with_n(this as *mut Assembler, Assembler::INTRA_SEGMENT_JMP_INSTR_SIZE);
+            self.nop_with_n(Assembler::INTRA_SEGMENT_JMP_INSTR_SIZE);
         }
     }
 }
 
 pub unsafe fn load_new_allocation_top(
-    masm: *mut MaglevAssembler,
+    masm: Ptr<MaglevAssembler>,
     new_top: Register,
     object: Register,
     size_in_bytes: i32,
 ) {
-    Assembler::leaq(masm as *mut Assembler, new_top, {
+    masm.leaq(new_top, {
         rt::local!(v = Operand::construct(object, size_in_bytes));
         *v
     });
 }
 
 pub unsafe fn load_new_allocation_top_register(
-    masm: *mut MaglevAssembler,
+    masm: Ptr<MaglevAssembler>,
     new_top: Register,
     object: Register,
     size_in_bytes: Register,
 ) {
-    MaglevAssembler::move_2_registers(masm, new_top, object);
-    Assembler::addq_register_register(masm as *mut Assembler, new_top, size_in_bytes);
+    masm.move_2_registers(new_top, object);
+    masm.addq::<Register, Register>(new_top, size_in_bytes);
 }
 
 pub unsafe fn allocate_raw_i32(
-    masm: *mut MaglevAssembler,
-    isolate: *mut Isolate,
+    masm: Ptr<MaglevAssembler>,
+    isolate: Ptr<Isolate>,
     mut register_snapshot: RegisterSnapshot,
     mut object: Register,
     mut size_in_bytes: i32,
@@ -2839,55 +2545,20 @@ pub unsafe fn allocate_raw_i32(
     let mut done = ZoneLabelRef::from_maglev_assembler(masm);
     let new_top = SCRATCH_REGISTER;
     // Check if there is enough space.
-    MaglevAssembler::move_register_operand(
-        masm,
-        object,
-        MacroAssembler::external_reference_as_operand(masm as *mut MacroAssembler, top),
-    );
+    masm.move_register_operand(object, masm.external_reference_as_operand(top));
     load_new_allocation_top(masm, new_top, object, size_in_bytes);
-    Assembler::cmpq_register_operand(
-        masm as *mut Assembler,
-        new_top,
-        MacroAssembler::external_reference_as_operand(masm as *mut MacroAssembler, limit),
-    );
+    Assembler::cmpq::<Register, Operand>(&*masm, new_top, masm.external_reference_as_operand(limit));
     // Otherwise call runtime.
-    MaglevAssembler::jump_to_deferred_if_ref::<
-        *mut RegisterSnapshot,
-        Builtin,
-        RegisterSnapshot,
-        u8,
-        Builtin,
-        i32,
-        usize,
-        _,
-        _,
-        _,
-        _,
-        _,
-        i32,
-    >(
-        masm,
-        Condition::UNSIGNED_GREATER_THAN_EQUAL,
-        Some(allocate_slow_plain_i32),
-        &raw mut register_snapshot,
-        &raw mut object,
-        &mut allocate_builtin(alloc_type),
-        &raw mut size_in_bytes,
-        &raw mut done,
-    );
+    masm.jump_to_deferred_if_ref::<Ptr<RegisterSnapshot>, Builtin, RegisterSnapshot, u8, Builtin, i32, usize, _, _, _, _, _, i32>(Condition::UNSIGNED_GREATER_THAN_EQUAL, Some(allocate_slow_plain_i32), register_snapshot.p(), object.p(), Ptr::to(&mut allocate_builtin(alloc_type)), size_in_bytes.p(), done.p());
     // Store new top and tag object.
-    Assembler::movq_register(
-        masm as *mut Assembler,
-        MacroAssembler::external_reference_as_operand(masm as *mut MacroAssembler, top),
-        new_top,
-    );
-    Assembler::addq_immediate_register(masm as *mut Assembler, object, Immediate::new(HEAP_OBJECT_TAG));
-    Assembler::bind(masm as *mut Assembler, ZoneLabelRef::deref(&raw mut done));
+    Assembler::movq::<Operand, Register>(&*masm, masm.external_reference_as_operand(top), new_top);
+    masm.addq::<Register, Immediate>(object, Immediate::new(HEAP_OBJECT_TAG));
+    masm.bind(done.deref());
 }
 
 pub unsafe fn allocate_raw_register(
-    masm: *mut MaglevAssembler,
-    isolate: *mut Isolate,
+    masm: Ptr<MaglevAssembler>,
+    isolate: Ptr<Isolate>,
     mut register_snapshot: RegisterSnapshot,
     mut object: Register,
     mut size_in_bytes: Register,
@@ -2905,106 +2576,51 @@ pub unsafe fn allocate_raw_register(
     let mut done = ZoneLabelRef::from_maglev_assembler(masm);
     let new_top = SCRATCH_REGISTER;
     // Check if there is enough space.
-    MaglevAssembler::move_register_operand(
-        masm,
-        object,
-        MacroAssembler::external_reference_as_operand(masm as *mut MacroAssembler, top),
-    );
+    masm.move_register_operand(object, masm.external_reference_as_operand(top));
     load_new_allocation_top_register(masm, new_top, object, size_in_bytes);
-    Assembler::cmpq_register_operand(
-        masm as *mut Assembler,
-        new_top,
-        MacroAssembler::external_reference_as_operand(masm as *mut MacroAssembler, limit),
-    );
+    Assembler::cmpq::<Register, Operand>(&*masm, new_top, masm.external_reference_as_operand(limit));
     // Otherwise call runtime.
-    MaglevAssembler::jump_to_deferred_if_ref::<
-        *mut RegisterSnapshot,
-        Builtin,
-        RegisterSnapshot,
-        u8,
-        Builtin,
-        u8,
-        usize,
-        _,
-        _,
-        _,
-        _,
-        _,
-        Register,
-    >(
-        masm,
-        Condition::UNSIGNED_GREATER_THAN_EQUAL,
-        Some(allocate_slow_plain_register),
-        &raw mut register_snapshot,
-        &raw mut object,
-        &mut allocate_builtin(alloc_type),
-        &raw mut size_in_bytes,
-        &raw mut done,
-    );
+    masm.jump_to_deferred_if_ref::<Ptr<RegisterSnapshot>, Builtin, RegisterSnapshot, u8, Builtin, u8, usize, _, _, _, _, _, Register>(Condition::UNSIGNED_GREATER_THAN_EQUAL, Some(allocate_slow_plain_register), register_snapshot.p(), object.p(), Ptr::to(&mut allocate_builtin(alloc_type)), size_in_bytes.p(), done.p());
     // Store new top and tag object.
-    Assembler::movq_register(
-        masm as *mut Assembler,
-        MacroAssembler::external_reference_as_operand(masm as *mut MacroAssembler, top),
-        new_top,
-    );
-    Assembler::addq_immediate_register(masm as *mut Assembler, object, Immediate::new(HEAP_OBJECT_TAG));
-    Assembler::bind(masm as *mut Assembler, ZoneLabelRef::deref(&raw mut done));
+    Assembler::movq::<Operand, Register>(&*masm, masm.external_reference_as_operand(top), new_top);
+    masm.addq::<Register, Immediate>(object, Immediate::new(HEAP_OBJECT_TAG));
+    masm.bind(done.deref());
 }
 
 impl MaglevAssembler {
     pub unsafe fn allocate(
-        this: *mut Self,
+        &self,
         register_snapshot: RegisterSnapshot,
         object: Register,
         size_in_bytes: i32,
         alloc_type: AllocationType,
         alignment: AllocationAlignment,
     ) {
-        allocate_raw_i32(
-            this,
-            (*(this as *mut MacroAssemblerBase)).isolate,
-            register_snapshot,
-            object,
-            size_in_bytes,
-            alloc_type,
-            alignment,
-        );
+        allocate_raw_i32(self.p(), self.isolate, register_snapshot, object, size_in_bytes, alloc_type, alignment);
     }
 
     pub unsafe fn allocate_register(
-        this: *mut Self,
+        &self,
         register_snapshot: RegisterSnapshot,
         object: Register,
         size_in_bytes: Register,
         alloc_type: AllocationType,
         alignment: AllocationAlignment,
     ) {
-        allocate_raw_register(
-            this,
-            (*(this as *mut MacroAssemblerBase)).isolate,
-            register_snapshot,
-            object,
-            size_in_bytes,
-            alloc_type,
-            alignment,
-        );
+        allocate_raw_register(self.p(), self.isolate, register_snapshot, object, size_in_bytes, alloc_type, alignment);
     }
 
     pub unsafe fn load_single_character_string_register(
-        this: *mut Self,
+        &self,
         result: Register,
         char_code: Register,
         scratch: Register,
     ) {
         if FlagValues::DEBUG_CODE.to_value() {
-            Assembler::cmpq_register_immediate(
-                this as *mut Assembler,
-                char_code,
-                Immediate::new(String::MAX_ONE_BYTE_CHAR_CODE),
-            );
+            Assembler::cmpq::<Register, Immediate>(self, char_code, Immediate::new(String::MAX_ONE_BYTE_CHAR_CODE));
         }
         // DCHECK_NE(char_code, scratch);
-        Assembler::movq_operand(this as *mut Assembler, result, {
+        Assembler::movq::<Register, Operand>(self, result, {
             rt::local!(
                 v = Operand::construct_with_index(
                     ROOT_REGISTER,
@@ -3019,187 +2635,149 @@ impl MaglevAssembler {
 
     /// Warning: Input {char_code} will be scratched.
     pub unsafe fn string_from_char_code(
-        this: *mut Self,
+        &self,
         mut register_snapshot: RegisterSnapshot,
-        char_code_fits_one_byte: *mut Label,
+        char_code_fits_one_byte: Ptr<Label>,
         mut result: Register,
         mut char_code: Register,
         mut scratch: Register,
         mask_mode: CharCodeMaskMode,
     ) {
         // DCHECK_NE(char_code, scratch);
-        let mut done = ZoneLabelRef::from_maglev_assembler(this);
+        let mut done = ZoneLabelRef::from_maglev_assembler(self.p());
         if matches!(mask_mode, CharCodeMaskMode::MustApplyMask) {
-            Assembler::andl_register_immediate(this as *mut Assembler, char_code, Immediate::new(0xFFFF));
+            self.andl_register::<Immediate>(char_code, Immediate::new(0xFFFF));
         }
-        Assembler::cmpl(this as *mut Assembler, char_code, Immediate::new(String::MAX_ONE_BYTE_CHAR_CODE));
-        Self::jump_to_deferred_if_ref::<
-            *mut RegisterSnapshot,
-            *mut Register,
-            RegisterSnapshot,
-            usize,
-            u8,
-            u8,
-            u8,
-            _,
-            _,
-            _,
-            _,
-            _,
-            Register,
-        >(
-            this,
-            Condition::Above,
-            Some(
-                |masm: *mut Self,
-                 mut register_snapshot: RegisterSnapshot,
-                 done: usize,
-                 result: u8,
-                 char_code: u8,
-                 scratch: u8| {
-                    let mut done: ZoneLabelRef = rt::same_bytes(done);
-                    let mut result: Register = rt::same_bytes(result);
-                    let mut char_code: Register = rt::same_bytes(char_code);
-                    let mut scratch: Register = rt::same_bytes(scratch);
-                    // Be sure to save {char_code}. If it aliases with {result}, use
-                    // the scratch register.
-                    // TODO(victorgomes): This is probably not needed any more, because
-                    // we now ensure that results registers don't alias with inputs/temps.
-                    // Confirm, and drop this check.
-                    if char_code.base.eq(result.base) {
-                        // This is guaranteed to be true since we've already checked
-                        // char_code != scratch.
-                        // DCHECK_NE(scratch, result);
-                        Self::move_2_registers(masm, scratch, char_code);
-                        char_code = scratch;
-                    }
-                    rt::dcheck!(!register_snapshot.live_tagged_registers.has(char_code));
-                    RegListBase::<Register>::set(&raw mut register_snapshot.live_registers, char_code);
-                    Self::allocate_two_byte_string(masm, register_snapshot, result, 1);
-                    Assembler::movw_operand(
-                        masm as *mut Assembler,
-                        field_operand(result, SeqTwoByteString::offset_of_data_start()),
-                        char_code,
-                    );
-                    Assembler::jmp(masm as *mut Assembler, ZoneLabelRef::deref(&raw mut done), LabelDistance::Far);
-                },
-            ),
-            &raw mut register_snapshot,
-            &raw mut done,
-            &raw mut result,
-            &raw mut char_code,
-            &raw mut scratch,
-        );
+        self.cmpl::<Register, Immediate>(char_code, Immediate::new(String::MAX_ONE_BYTE_CHAR_CODE));
+        self.jump_to_deferred_if_ref::<Ptr<RegisterSnapshot>, Ptr<Register>, RegisterSnapshot, usize, u8, u8, u8, _, _, _, _, _, Register>(Condition::Above, Some(|masm: *mut Self, register_snapshot: RegisterSnapshot, done: usize, result: u8, char_code: u8, scratch: u8| {
+            let masm = Ptr::new(masm);
+            let mut done: ZoneLabelRef = rt::same_bytes(done);
+            let mut result: Register = rt::same_bytes(result);
+            let mut char_code: Register = rt::same_bytes(char_code);
+            let mut scratch: Register = rt::same_bytes(scratch);
+            // Be sure to save {char_code}. If it aliases with {result}, use
+            // the scratch register.
+            // TODO(victorgomes): This is probably not needed any more, because
+            // we now ensure that results registers don't alias with inputs/temps.
+            // Confirm, and drop this check.
+            if char_code.eq(result.base) {
+                // This is guaranteed to be true since we've already checked
+                // char_code != scratch.
+    // DCHECK_NE(scratch, result);
+                masm.move_2_registers(scratch, char_code);
+                char_code = scratch;
+            }
+    rt::dcheck!(!register_snapshot.live_tagged_registers.has(char_code));
+            register_snapshot.live_registers.set(char_code);
+            masm.allocate_two_byte_string(register_snapshot, result, 1);
+            masm.movw_operand(field_operand(result, SeqTwoByteString::offset_of_data_start()), char_code);
+            masm.jmp(done.deref(), LabelDistance::Far);
+        }), register_snapshot.p(), done.p(), result.p(), char_code.p(), scratch.p());
         if !char_code_fits_one_byte.is_null() {
-            Assembler::bind(this as *mut Assembler, char_code_fits_one_byte);
+            self.bind(char_code_fits_one_byte);
         }
-        Self::load_single_character_string_register(this, result, char_code, scratch);
-        Assembler::bind(this as *mut Assembler, ZoneLabelRef::deref(&raw mut done));
+        self.load_single_character_string_register(result, char_code, scratch);
+        self.bind(done.deref());
     }
 
     /// Warning: Input registers {string} and {index} will be scratched.
     /// {result} is allowed to alias with one the other 3 input registers.
     /// {result} is an int32.
     pub unsafe fn string_char_code_or_code_point_at(
-        this: *mut Self,
+        &self,
         mut mode: BuiltinStringPrototypeCharCodeOrCodePointAtMode,
-        register_snapshot: *mut RegisterSnapshot,
+        register_snapshot: Ptr<RegisterSnapshot>,
         mut result: Register,
         mut string: Register,
         mut index: Register,
         scratch1: Register,
         scratch2: Register,
-        result_fits_one_byte: *mut Label,
+        result_fits_one_byte: Ptr<Label>,
     ) {
-        let mut done = ZoneLabelRef::from_maglev_assembler(this);
+        let mut done = ZoneLabelRef::from_maglev_assembler(self.p());
         let mut seq_string = Label::new();
         let mut cons_string = Label::new();
         let mut sliced_string = Label::new();
-        let deferred_runtime_call = Self::make_deferred_code_ref_2::<u32, RegisterSnapshot, usize, u8, u8, _, _, _, _, _>(
-            this,
-            Some(
-                |masm: *mut Self,
-                 mode: u32,
-                 register_snapshot: RegisterSnapshot,
-                 done: usize,
-                 result: u8,
-                 string: u8,
-                 index: u8| {
-                    let mut mode = BuiltinStringPrototypeCharCodeOrCodePointAtMode::from_raw(mode);
-                    let mut done: ZoneLabelRef = rt::same_bytes(done);
-                    let mut result: Register = rt::same_bytes(result);
-                    let mut string: Register = rt::same_bytes(string);
-                    let mut index: Register = rt::same_bytes(index);
-                    rt::dcheck!(!register_snapshot.live_registers.has(result));
-                    rt::dcheck!(!register_snapshot.live_registers.has(string));
-                    rt::dcheck!(!register_snapshot.live_registers.has(index));
-                    {
-                        rt::scoped!(
-                            SaveRegisterStateForCall,
-                            save_register_state = SaveRegisterStateForCall::new(masm, register_snapshot)
-                        );
-                        Self::push(masm, string);
-                        MacroAssembler::smi_tag(masm as *mut MacroAssembler, index);
-                        Self::push(masm, index);
-                        Self::move_register_heap_object(
-                            masm,
-                            CONTEXT_REGISTER,
-                            Handle::from_handle(NativeContextRef::object(&Self::native_context(masm))),
-                        );
-                        // This call does not throw nor can deopt.
-                        if matches!(mode, BuiltinStringPrototypeCharCodeOrCodePointAtMode::CodePointAt) {
-                            Self::call_runtime(masm, FunctionId::StringCodePointAt);
-                        } else {
-                            rt::dcheck!(matches!(mode, BuiltinStringPrototypeCharCodeOrCodePointAtMode::CharCodeAt));
-                            Self::call_runtime(masm, FunctionId::StringCharCodeAt);
+        let deferred_runtime_call = self
+            .make_deferred_code_ref_2::<u32, RegisterSnapshot, usize, u8, u8, _, _, _, _, _>(
+                Some(
+                    |masm: *mut Self,
+                     mode: u32,
+                     register_snapshot: RegisterSnapshot,
+                     done: usize,
+                     result: u8,
+                     string: u8,
+                     index: u8| {
+                        let masm = Ptr::new(masm);
+                        let mut mode = BuiltinStringPrototypeCharCodeOrCodePointAtMode::from_raw(mode);
+                        let mut done: ZoneLabelRef = rt::same_bytes(done);
+                        let mut result: Register = rt::same_bytes(result);
+                        let mut string: Register = rt::same_bytes(string);
+                        let mut index: Register = rt::same_bytes(index);
+                        rt::dcheck!(!register_snapshot.live_registers.has(result));
+                        rt::dcheck!(!register_snapshot.live_registers.has(string));
+                        rt::dcheck!(!register_snapshot.live_registers.has(index));
+                        {
+                            rt::scoped!(
+                                SaveRegisterStateForCall,
+                                save_register_state = SaveRegisterStateForCall::new(masm, register_snapshot)
+                            );
+                            masm.push::<_, PushAllHelper<Register>>(string);
+                            masm.smi_tag(index);
+                            masm.push::<_, PushAllHelper<Register>>(index);
+                            masm.move_register_heap_object(
+                                CONTEXT_REGISTER,
+                                Handle_2::from_handle(masm.native_context().object()),
+                            );
+                            // This call does not throw nor can deopt.
+                            if matches!(mode, BuiltinStringPrototypeCharCodeOrCodePointAtMode::CodePointAt) {
+                                masm.call_runtime(FunctionId::StringCodePointAt);
+                            } else {
+                                rt::dcheck!(matches!(
+                                    mode,
+                                    BuiltinStringPrototypeCharCodeOrCodePointAtMode::CharCodeAt
+                                ));
+                                masm.call_runtime(FunctionId::StringCharCodeAt);
+                            }
+                            save_register_state.define_safepoint();
+                            masm.smi_untag(RETURN_REGISTER0);
+                            masm.move_2_registers(result, RETURN_REGISTER0);
                         }
-                        SaveRegisterStateForCall::define_safepoint(&raw mut save_register_state);
-                        MacroAssembler::smi_untag(masm as *mut MacroAssembler, RETURN_REGISTER0);
-                        Self::move_2_registers(masm, result, RETURN_REGISTER0);
-                    }
-                    Assembler::jmp(masm as *mut Assembler, ZoneLabelRef::deref(&raw mut done), LabelDistance::Far);
-                },
-            ),
-            &raw mut mode,
-            register_snapshot,
-            &raw mut done,
-            &raw mut result,
-            &raw mut string,
-            &raw mut index,
-        );
+                        masm.jmp(done.deref(), LabelDistance::Far);
+                    },
+                ),
+                mode.p(),
+                register_snapshot,
+                done.p(),
+                result.p(),
+                string.p(),
+                index.p(),
+            );
         // We might need to try more than one time for ConsString, SlicedString and
         // ThinString.
         let mut loop_ = Label::new();
-        Assembler::bind(this as *mut Assembler, &raw mut loop_);
+        self.bind(loop_.p());
         if FlagValues::DEBUG_CODE.to_value() {
             // Check if {string} is a string.
-            MacroAssembler::load_map(this as *mut MacroAssembler, scratch1, string);
-            MacroAssembler::cmp_instance_type_range(
-                this as *mut MacroAssembler,
-                scratch1,
-                scratch1,
-                instance_types::FIRST_STRING_TYPE,
-                LAST_STRING_TYPE,
-            );
-            MacroAssembler::check(this as *mut MacroAssembler, Condition::BelowEqual, AbortReason::UnexpectedValue);
-            Assembler::movl(this as *mut Assembler, scratch1, field_operand(string, offset_of!(String, length) as i32));
-            Assembler::cmpl(this as *mut Assembler, index, scratch1);
-            MacroAssembler::check(this as *mut MacroAssembler, Condition::Below, AbortReason::UnexpectedValue);
+            self.load_map(scratch1, string);
+            self.cmp_instance_type_range(scratch1, scratch1, instance_types::FIRST_STRING_TYPE, LAST_STRING_TYPE);
+            self.check(Condition::BelowEqual, AbortReason::UnexpectedValue);
+            self.movl::<Register, Operand>(scratch1, field_operand(string, offset_of!(String, length) as i32));
+            self.cmpl::<Register, Register>(index, scratch1);
+            self.check(Condition::Below, AbortReason::UnexpectedValue);
         }
         let map = scratch1;
-        Self::load_map_for_compare(this, map, string);
+        self.load_map_for_compare(map, string);
         // Check the string map ranges in dense increasing order, to avoid needing
         // to subtract away the lower bound.
-        Self::compare_int32_and_jump_if_i32(
-            this,
+        self.compare_int32_and_jump_if_i32(
             map,
             UniqueMapRangeOfStringType::SEQ_STRING.second as i32,
             Condition::UNSIGNED_LESS_THAN_EQUAL,
-            &raw mut seq_string,
+            seq_string.p(),
             LabelDistance::Near,
         );
-        Self::compare_int32_and_jump_if_i32(
-            this,
+        self.compare_int32_and_jump_if_i32(
             map,
             UniqueMapRangeOfStringType::EXTERNAL_STRING.second as i32,
             Condition::UNSIGNED_LESS_THAN_EQUAL,
@@ -3208,108 +2786,87 @@ impl MaglevAssembler {
         );
         // TODO(victorgomes): Add fast path for external strings.
 
-        Self::compare_int32_and_jump_if_i32(
-            this,
+        self.compare_int32_and_jump_if_i32(
             map,
             UniqueMapRangeOfStringType::CONS_STRING.second as i32,
             Condition::UNSIGNED_LESS_THAN_EQUAL,
-            &raw mut cons_string,
+            cons_string.p(),
             LabelDistance::Near,
         );
-        Self::compare_int32_and_jump_if_i32(
-            this,
+        self.compare_int32_and_jump_if_i32(
             map,
             UniqueMapRangeOfStringType::SLICED_STRING.second as i32,
             Condition::UNSIGNED_LESS_THAN_EQUAL,
-            &raw mut sliced_string,
+            sliced_string.p(),
             LabelDistance::Near,
         );
         // No need to check for thin strings, they're the last string map.
         // Fallthrough to thin string.
         // Is a thin string.
-        Self::load_tagged_field_register(this, string, string, offset_of!(ThinString, actual) as i32);
-        Assembler::jmp(this as *mut Assembler, &raw mut loop_, LabelDistance::Near);
-        Assembler::bind(this as *mut Assembler, &raw mut sliced_string);
+        self.load_tagged_field_register(string, string, offset_of!(ThinString, actual) as i32);
+        self.jmp(loop_.p(), LabelDistance::Near);
+        self.bind(sliced_string.p());
         let offset = scratch1;
-        Self::load_and_untag_tagged_signed_field(this, offset, string, offset_of!(SlicedString, offset) as i32);
-        Self::load_tagged_field_register(this, string, string, offset_of!(SlicedString, parent) as i32);
-        Assembler::addl(this as *mut Assembler, index, offset);
-        Assembler::jmp(this as *mut Assembler, &raw mut loop_, LabelDistance::Near);
-        Assembler::bind(this as *mut Assembler, &raw mut cons_string);
-        MacroAssembler::compare_root(
-            this as *mut MacroAssembler,
-            field_operand(string, offset_of!(ConsString, second) as i32),
-            RootIndex::KemptyString,
-        );
-        Assembler::j(this as *mut Assembler, Condition::NotEqual, deferred_runtime_call, LabelDistance::Far);
-        Self::load_tagged_field_register(this, string, string, offset_of!(ConsString, first) as i32);
-        Assembler::jmp(this as *mut Assembler, &raw mut loop_, LabelDistance::Near); // Try again with first string.
-        Assembler::bind(this as *mut Assembler, &raw mut seq_string);
+        self.load_and_untag_tagged_signed_field(offset, string, offset_of!(SlicedString, offset) as i32);
+        self.load_tagged_field_register(string, string, offset_of!(SlicedString, parent) as i32);
+        self.addl::<Register, Register>(index, offset);
+        self.jmp(loop_.p(), LabelDistance::Near);
+        self.bind(cons_string.p());
+        self.compare_root(field_operand(string, offset_of!(ConsString, second) as i32), RootIndex::KemptyString);
+        self.j(Condition::NotEqual, deferred_runtime_call, LabelDistance::Far);
+        self.load_tagged_field_register(string, string, offset_of!(ConsString, first) as i32);
+        self.jmp(loop_.p(), LabelDistance::Near); // Try again with first string.
+        self.bind(seq_string.p());
         let mut two_byte_string = Label::new();
         if TWO_BYTE_STRING_MAP_BIT == 0 {
-            Self::test_int32_and_jump_if_all_clear(
-                this,
+            self.test_int32_and_jump_if_all_clear(
                 map,
                 STRING_MAP_ENCODING_MASK as i32,
-                &raw mut two_byte_string,
+                two_byte_string.p(),
                 LabelDistance::Near,
             );
         } else {
-            Self::test_int32_and_jump_if_any_set(
-                this,
+            self.test_int32_and_jump_if_any_set(
                 map,
                 STRING_MAP_ENCODING_MASK as i32,
-                &raw mut two_byte_string,
+                two_byte_string.p(),
                 LabelDistance::Near,
             );
         }
         // The result of one-byte string will be the same for both modes
         // (CharCodeAt/CodePointAt), since it cannot be the first half of a
         // surrogate pair.
-        Self::seq_one_byte_string_char_code_at(this, result, string, index);
-        Assembler::jmp(this as *mut Assembler, result_fits_one_byte, LabelDistance::Far);
-        Assembler::bind(this as *mut Assembler, &raw mut two_byte_string);
+        self.seq_one_byte_string_char_code_at(result, string, index);
+        self.jmp(result_fits_one_byte, LabelDistance::Far);
+        self.bind(two_byte_string.p());
         if matches!(mode, BuiltinStringPrototypeCharCodeOrCodePointAtMode::CharCodeAt) {
-            Assembler::movzxwl(
-                this as *mut Assembler,
+            self.movzxwl(
                 result,
                 field_operand_register(string, index, ScaleFactor::Times2, SeqTwoByteString::offset_of_data_start()),
             );
         } else {
             rt::dcheck!(matches!(mode, BuiltinStringPrototypeCharCodeOrCodePointAtMode::CodePointAt));
             let mut string_backup = string;
-            if result.base.eq(string.base) {
+            if result.eq(string.base) {
                 string_backup = scratch2;
-                Assembler::movq(this as *mut Assembler, string_backup, string);
+                Assembler::movq::<Register, Register>(self, string_backup, string);
             }
-            Assembler::movzxwl(
-                this as *mut Assembler,
+            self.movzxwl(
                 result,
                 field_operand_register(string, index, ScaleFactor::Times2, SeqTwoByteString::offset_of_data_start()),
             );
             let first_code_point = scratch1;
-            Assembler::movl(this as *mut Assembler, first_code_point, result);
-            Assembler::andl_register_immediate(this as *mut Assembler, first_code_point, Immediate::new(0xfc00));
-            Assembler::cmpl(this as *mut Assembler, first_code_point, Immediate::new(0xd800));
-            Assembler::j(
-                this as *mut Assembler,
-                Condition::NotEqual,
-                ZoneLabelRef::deref(&raw mut done),
-                LabelDistance::Far,
-            );
+            self.movl::<Register, Register>(first_code_point, result);
+            self.andl_register::<Immediate>(first_code_point, Immediate::new(0xfc00));
+            self.cmpl::<Register, Immediate>(first_code_point, Immediate::new(0xd800));
+            self.j(Condition::NotEqual, done.deref(), LabelDistance::Far);
             let length = scratch1;
-            Self::string_length(this, length, string_backup);
-            Assembler::incl(this as *mut Assembler, index);
-            Assembler::cmpl(this as *mut Assembler, index, length);
-            Assembler::j(
-                this as *mut Assembler,
-                Condition::GreaterEqual,
-                ZoneLabelRef::deref(&raw mut done),
-                LabelDistance::Far,
-            );
+            self.string_length(length, string_backup);
+            self.incl::<Register>(index);
+            self.cmpl::<Register, Register>(index, length);
+            self.j(Condition::GreaterEqual, done.deref(), LabelDistance::Far);
             let second_code_point = scratch1;
-            Assembler::movzxwl(
-                this as *mut Assembler,
+            self.movzxwl(
                 second_code_point,
                 field_operand_register(
                     string_backup,
@@ -3318,95 +2875,65 @@ impl MaglevAssembler {
                     SeqTwoByteString::offset_of_data_start(),
                 ),
             );
-            Assembler::movl(this as *mut Assembler, scratch2, second_code_point);
-            Assembler::andl_register_immediate(this as *mut Assembler, scratch2, Immediate::new(0xfc00));
-            Assembler::cmpl(this as *mut Assembler, scratch2, Immediate::new(0xdc00));
-            Assembler::j(
-                this as *mut Assembler,
-                Condition::NotEqual,
-                ZoneLabelRef::deref(&raw mut done),
-                LabelDistance::Far,
-            );
+            self.movl::<Register, Register>(scratch2, second_code_point);
+            self.andl_register::<Immediate>(scratch2, Immediate::new(0xfc00));
+            self.cmpl::<Register, Immediate>(scratch2, Immediate::new(0xdc00));
+            self.j(Condition::NotEqual, done.deref(), LabelDistance::Far);
             let surrogate_offset: i32 = 0x10000 - (0xd800 << 10) - 0xdc00;
-            Assembler::addl(this as *mut Assembler, second_code_point, Immediate::new(surrogate_offset));
-            Assembler::shll_register(this as *mut Assembler, result, Immediate::new(10));
-            Assembler::addl(this as *mut Assembler, result, second_code_point);
+            self.addl::<Register, Immediate>(second_code_point, Immediate::new(surrogate_offset));
+            self.shll_register(result, Immediate::new(10));
+            self.addl::<Register, Register>(result, second_code_point);
         }
         // Fallthrough.
-        Assembler::bind(this as *mut Assembler, ZoneLabelRef::deref(&raw mut done));
+        self.bind(done.deref());
         if FlagValues::DEBUG_CODE.to_value() {
             // We make sure that the user of this macro is not relying in string and
             // index to not be clobbered.
-            if result.base.ne(string.base) {
-                Assembler::movl(this as *mut Assembler, string, Immediate::new(-559038737));
+            if result.ne(string.base) {
+                self.movl::<Register, Immediate>(string, Immediate::new(-559038737));
             }
-            if result.base.ne(index.base) {
-                Assembler::movl(this as *mut Assembler, index, Immediate::new(-559038737));
+            if result.ne(index.base) {
+                self.movl::<Register, Immediate>(index, Immediate::new(-559038737));
             }
         }
     }
 
-    pub unsafe fn seq_one_byte_string_char_code_at(
-        this: *mut Self,
-        result: Register,
-        string: Register,
-        index: Register,
-    ) {
+    pub unsafe fn seq_one_byte_string_char_code_at(&self, result: Register, string: Register, index: Register) {
         if FlagValues::DEBUG_CODE.to_value() {
-            rt::object!(scope = TemporaryRegisterScope::construct(this));
-            let scratch = TemporaryRegisterScope::acquire_scratch(scope);
+            rt::object!(scope = TemporaryRegisterScope::construct(self.p()));
+            let scratch = scope.acquire_scratch();
             // Check if {string} is a string.
-            MacroAssembler::load_map(this as *mut MacroAssembler, scratch, string);
-            Self::compare_instance_type_range(
-                this,
-                scratch,
-                scratch,
-                instance_types::FIRST_STRING_TYPE,
-                LAST_STRING_TYPE,
-            );
-            MacroAssembler::check(
-                this as *mut MacroAssembler,
-                Condition::UNSIGNED_LESS_THAN_EQUAL,
-                AbortReason::UnexpectedValue,
-            );
+            self.load_map(scratch, string);
+            self.compare_instance_type_range(scratch, scratch, instance_types::FIRST_STRING_TYPE, LAST_STRING_TYPE);
+            self.check(Condition::UNSIGNED_LESS_THAN_EQUAL, AbortReason::UnexpectedValue);
             // Check if {string} is a sequential one-byte string.
-            Self::and_int32(this, scratch, STRING_REPRESENTATION_AND_ENCODING_MASK as i32);
-            Self::compare_int32_and_assert_i32(
-                this,
+            self.and_int32(scratch, STRING_REPRESENTATION_AND_ENCODING_MASK as i32);
+            self.compare_int32_and_assert_i32(
                 scratch,
                 SEQ_ONE_BYTE_STRING_TAG as i32,
                 Condition::EQUAL,
                 AbortReason::UnexpectedValue,
             );
-            Self::load_int32(this, scratch, field_mem_operand(string, offset_of!(String, length) as i32));
-            Self::compare_int32_and_assert(
-                this,
-                index,
-                scratch,
-                Condition::UNSIGNED_LESS_THAN,
-                AbortReason::UnexpectedValue,
-            );
+            self.load_int32(scratch, field_mem_operand(string, offset_of!(String, length) as i32));
+            self.compare_int32_and_assert(index, scratch, Condition::UNSIGNED_LESS_THAN, AbortReason::UnexpectedValue);
         }
-        Assembler::movzxbl_operand(
-            this as *mut Assembler,
+        self.movzxbl::<Operand>(
             result,
             field_operand_register(string, index, ScaleFactor::Times1, SeqOneByteString::offset_of_data_start()),
         );
     }
 
-    pub unsafe fn count_leading_zeros_int32(this: *mut Self, dst: Register, src: Register) {
-        MacroAssembler::lzcntl(this as *mut MacroAssembler, dst, src);
-    }
+    pub unsafe fn count_leading_zeros_int32(&self, dst: Register, src: Register) { self.lzcntl(dst, src); }
 
-    pub unsafe fn truncate_double_to_int32(this: *mut Self, mut dst: Register, mut src: XMMRegister) {
-        let mut done = ZoneLabelRef::from_maglev_assembler(this);
-        MacroAssembler::cvttsd2siq(this as *mut MacroAssembler, dst, src);
+    pub unsafe fn truncate_double_to_int32(&self, mut dst: Register, mut src: XMMRegister) {
+        let mut done = ZoneLabelRef::from_maglev_assembler(self.p());
+        self.cvttsd2siq(dst, src);
         // Check whether the Cvt overflowed.
-        Assembler::cmpq_register_immediate(this as *mut Assembler, dst, Immediate::new(1));
-        Self::jump_to_deferred_if::<u8, u8, usize, _, _, _, ZoneLabelRef>(
-            this,
+        Assembler::cmpq::<Register, Immediate>(self, dst, Immediate::new(1));
+        self.jump_to_deferred_if::<u8, u8, usize, _, _, _, ZoneLabelRef>(
             Condition::Overflow,
             Some(|masm: *mut Self, src: u8, dst: u8, done: usize| {
+                let masm = Ptr::new(masm);
                 let mut src: XMMRegister = rt::same_bytes(src);
                 let mut dst: Register = rt::same_bytes(dst);
                 let mut done: ZoneLabelRef = rt::same_bytes(done);
@@ -3415,121 +2942,112 @@ impl MaglevAssembler {
                 // that rsp stays 16-byte aligned at the call (the extra 8 bytes sit
                 // above the double; DoubleToI still finds its argument at [rsp]).
                 let scratch_size = DOUBLE_SIZE;
-                MacroAssembler::allocate_stack_space_i32(masm as *mut MacroAssembler, scratch_size);
-                SharedMacroAssemblerBase::movsd::<Operand, _>(
-                    masm as *mut SharedMacroAssemblerBase,
+                masm.allocate_stack_space_i32(scratch_size);
+                masm.movsd::<Operand, XMMRegister>(
                     {
                         rt::local!(v = Operand::construct(RSP, 0));
                         *v
                     },
                     src,
                 );
-                Self::call_builtin(masm, builtin::DoubleToI);
+                masm.call_builtin(builtin::DoubleToI);
                 // DoubleToI sets the result on the stack, pop the result off the stack.
                 // Avoid using `pop` to not mix implicit and explicit rsp updates.
-                Assembler::movl::<_, Operand>(masm as *mut Assembler, dst, {
+                masm.movl::<Register, Operand>(dst, {
                     rt::local!(v = Operand::construct(RSP, 0));
                     *v
                 });
-                Assembler::addq_immediate_register(masm as *mut Assembler, RSP, Immediate::new(scratch_size));
-                Assembler::jmp(masm as *mut Assembler, ZoneLabelRef::deref(&raw mut done), LabelDistance::Far);
+                masm.addq::<Register, Immediate>(RSP, Immediate::new(scratch_size));
+                masm.jmp(done.deref(), LabelDistance::Far);
             }),
-            &raw mut src,
-            &raw mut dst,
-            &raw mut done,
+            src.p(),
+            dst.p(),
+            done.p(),
         );
-        Assembler::bind(this as *mut Assembler, ZoneLabelRef::deref(&raw mut done));
+        self.bind(done.deref());
         // Zero extend the converted value to complete the truncation.
-        Assembler::movl(this as *mut Assembler, dst, dst);
+        self.movl::<Register, Register>(dst, dst);
     }
 
-    pub unsafe fn try_truncate_double_to_int32(this: *mut Self, dst: Register, src: XMMRegister, fail: *mut Label) {
+    pub unsafe fn try_truncate_double_to_int32(&self, dst: Register, src: XMMRegister, fail: Ptr<Label>) {
         // DCHECK_NE(src, SCRATCH_DOUBLE_REG);
         // Truncating conversion of the input float64 value to an int32.
-        SharedMacroAssemblerBase::cvttpd2dq(this as *mut SharedMacroAssemblerBase, SCRATCH_DOUBLE_REG, src);
+        self.cvttpd2dq(SCRATCH_DOUBLE_REG, src);
         // Convert that int32 value back to float64.
-        SharedMacroAssemblerBase::cvtdq2pd(
-            this as *mut SharedMacroAssemblerBase,
-            SCRATCH_DOUBLE_REG,
-            SCRATCH_DOUBLE_REG,
-        );
+        self.cvtdq2pd(SCRATCH_DOUBLE_REG, SCRATCH_DOUBLE_REG);
         // Check that the result of the float64->int32->float64 is equal to the input
         // (i.e. that the conversion didn't truncate).
-        SharedMacroAssemblerBase::ucomisd(this as *mut SharedMacroAssemblerBase, SCRATCH_DOUBLE_REG, src);
-        Self::jump_if(this, Condition::ParityEven, fail, LabelDistance::Far);
-        Self::jump_if(this, Condition::NotEqual, fail, LabelDistance::Far);
+        self.ucomisd::<XMMRegister>(SCRATCH_DOUBLE_REG, src);
+        self.jump_if(Condition::ParityEven, fail, LabelDistance::Far);
+        self.jump_if(Condition::NotEqual, fail, LabelDistance::Far);
         // Move to general purpose register.
-        MacroAssembler::cvttsd2si(this as *mut MacroAssembler, dst, src);
+        self.cvttsd2si(dst, src);
         // Check if {input} is -0.
         let mut check_done = Label::new();
-        MacroAssembler::cmp(this as *mut MacroAssembler, dst, 0);
-        Assembler::j(this as *mut Assembler, Condition::NOT_ZERO, &raw mut check_done, LabelDistance::Far);
+        self.cmp(dst, 0);
+        self.j(Condition::NOT_ZERO, check_done.p(), LabelDistance::Far);
         // In case of 0, we need to check the high bits for the IEEE -0 pattern.
         let high_word32_of_input = SCRATCH_REGISTER;
-        SharedMacroAssembler::pextrd(this as *mut SharedMacroAssembler, high_word32_of_input, src, 1);
-        MacroAssembler::cmp(this as *mut MacroAssembler, high_word32_of_input, 0);
-        Self::jump_if(this, Condition::Negative, fail, LabelDistance::Far);
-        Assembler::bind(this as *mut Assembler, &raw mut check_done);
+        self.pextrd(high_word32_of_input, src, 1);
+        self.cmp(high_word32_of_input, 0);
+        self.jump_if(Condition::Negative, fail, LabelDistance::Far);
+        self.bind(check_done.p());
     }
 
-    pub unsafe fn try_truncate_double_to_uint32(this: *mut Self, dst: Register, src: XMMRegister, fail: *mut Label) {
+    pub unsafe fn try_truncate_double_to_uint32(&self, dst: Register, src: XMMRegister, fail: Ptr<Label>) {
         let converted_back = SCRATCH_DOUBLE_REG;
         // Convert the input float64 value to int64.
-        MacroAssembler::cvttsd2siq(this as *mut MacroAssembler, dst, src);
+        self.cvttsd2siq(dst, src);
         // Truncate and zero extend to uint32.
-        Assembler::movl(this as *mut Assembler, dst, dst);
+        self.movl::<Register, Register>(dst, dst);
         // Convert that value back to float64.
-        MacroAssembler::cvtqsi2sd(this as *mut MacroAssembler, converted_back, dst);
+        self.cvtqsi2sd(converted_back, dst);
         // Check that the result of the float64->uint32->float64 is equal to the input
         // (i.e. that the conversion didn't truncate.
-        SharedMacroAssemblerBase::ucomisd(this as *mut SharedMacroAssemblerBase, src, converted_back);
-        Self::jump_if(this, Condition::ParityEven, fail, LabelDistance::Far);
-        Self::jump_if(this, Condition::NotEqual, fail, LabelDistance::Far);
+        self.ucomisd::<XMMRegister>(src, converted_back);
+        self.jump_if(Condition::ParityEven, fail, LabelDistance::Far);
+        self.jump_if(Condition::NotEqual, fail, LabelDistance::Far);
         // Check if {input} is -0.
         let mut check_done = Label::new();
-        MacroAssembler::cmp(this as *mut MacroAssembler, dst, 0);
-        Assembler::j(this as *mut Assembler, Condition::NOT_ZERO, &raw mut check_done, LabelDistance::Far);
+        self.cmp(dst, 0);
+        self.j(Condition::NOT_ZERO, check_done.p(), LabelDistance::Far);
         // In case of 0, we need to check the high bits for the IEEE -0 pattern.
         let high_word32_of_input = SCRATCH_REGISTER;
-        SharedMacroAssembler::pextrd(this as *mut SharedMacroAssembler, high_word32_of_input, src, 1);
-        MacroAssembler::cmp(this as *mut MacroAssembler, high_word32_of_input, 0);
-        Self::jump_if(this, Condition::Negative, fail, LabelDistance::Far);
-        Assembler::bind(this as *mut Assembler, &raw mut check_done);
+        self.pextrd(high_word32_of_input, src, 1);
+        self.cmp(high_word32_of_input, 0);
+        self.jump_if(Condition::Negative, fail, LabelDistance::Far);
+        self.bind(check_done.p());
     }
 
     pub unsafe fn try_change_float64_to_index(
-        this: *mut Self,
+        &self,
         result: Register,
         value: XMMRegister,
-        success: *mut Label,
-        fail: *mut Label,
+        success: Ptr<Label>,
+        fail: Ptr<Label>,
     ) {
         // Truncating conversion of the input float64 value to an int32.
-        SharedMacroAssemblerBase::cvttpd2dq(this as *mut SharedMacroAssemblerBase, SCRATCH_DOUBLE_REG, value);
+        self.cvttpd2dq(SCRATCH_DOUBLE_REG, value);
         // Convert that int32 value back to float64.
-        SharedMacroAssemblerBase::cvtdq2pd(
-            this as *mut SharedMacroAssemblerBase,
-            SCRATCH_DOUBLE_REG,
-            SCRATCH_DOUBLE_REG,
-        );
+        self.cvtdq2pd(SCRATCH_DOUBLE_REG, SCRATCH_DOUBLE_REG);
         // Check that the result of the float64->int32->float64 is equal to
         // the input (i.e. that the conversion didn't truncate).
-        SharedMacroAssemblerBase::ucomisd(this as *mut SharedMacroAssemblerBase, value, SCRATCH_DOUBLE_REG);
-        Self::jump_if(this, Condition::ParityEven, fail, LabelDistance::Far);
-        Self::jump_if(this, Condition::NOT_EQUAL, fail, LabelDistance::Far);
+        self.ucomisd::<XMMRegister>(value, SCRATCH_DOUBLE_REG);
+        self.jump_if(Condition::ParityEven, fail, LabelDistance::Far);
+        self.jump_if(Condition::NOT_EQUAL, fail, LabelDistance::Far);
         // Move to general purpose register.
-        MacroAssembler::cvttsd2si(this as *mut MacroAssembler, result, value);
-        Self::jump(this, success, LabelDistance::Far);
+        self.cvttsd2si(result, value);
+        self.jump(success, LabelDistance::Far);
     }
 
-    pub unsafe fn osr_prologue(this: *mut Self, graph: *mut Graph) {
-        rt::dcheck!(Graph::is_osr(graph));
-        check!(!Graph::has_recursive_calls(graph), c"!graph->has_recursive_calls()");
-        let source_frame_size = Graph::min_maglev_stackslots_for_unoptimized_frame_size(graph);
-        Assembler::movq(this as *mut Assembler, SCRATCH_REGISTER, RBP);
-        Assembler::subq_ps_register_register(this as *mut Assembler, SCRATCH_REGISTER, RSP);
-        Assembler::cmpq_register_immediate(
-            this as *mut Assembler,
+    pub unsafe fn osr_prologue(&self, graph: Ptr<Graph>) {
+        rt::dcheck!(graph.is_osr());
+        check!(!graph.has_recursive_calls(), c"!graph->has_recursive_calls()");
+        let source_frame_size = graph.min_maglev_stackslots_for_unoptimized_frame_size();
+        Assembler::movq::<Register, Register>(self, SCRATCH_REGISTER, RBP);
+        self.subq_ps::<Register, Register>(SCRATCH_REGISTER, RSP);
+        Assembler::cmpq::<Register, Immediate>(
+            self,
             SCRATCH_REGISTER,
             Immediate::new(
                 (source_frame_size as i32)
@@ -3537,24 +3055,23 @@ impl MaglevAssembler {
                     .wrapping_add(StandardFrameConstants::FIXED_FRAME_SIZE_FROM_FP),
             ),
         );
-        MacroAssembler::sbx_check(this as *mut MacroAssembler, Condition::Equal, AbortReason::OsrUnexpectedStackSize);
-        let target_frame_size = Graph::tagged_stack_slots(graph).wrapping_add(Graph::untagged_stack_slots(graph));
-        check_le_3!(source_frame_size, target_frame_size, c"source_frame_size <= target_frame_size");
+        self.sbx_check(Condition::Equal, AbortReason::OsrUnexpectedStackSize);
+        let target_frame_size = graph.tagged_stack_slots().wrapping_add(graph.untagged_stack_slots());
+        check_le!(source_frame_size, target_frame_size, c"source_frame_size <= target_frame_size");
         if source_frame_size < target_frame_size {
-            Self::move_register_i32(this, SCRATCH_REGISTER, 0);
-            let additional_tagged: u32 = if source_frame_size < Graph::tagged_stack_slots(graph) {
-                Graph::tagged_stack_slots(graph).wrapping_sub(source_frame_size)
+            self.move_register_i32(SCRATCH_REGISTER, 0);
+            let additional_tagged: u32 = if source_frame_size < graph.tagged_stack_slots() {
+                graph.tagged_stack_slots().wrapping_sub(source_frame_size)
             } else {
                 0
             };
             for _ in 0..additional_tagged as usize {
-                Assembler::pushq(this as *mut Assembler, SCRATCH_REGISTER);
+                self.pushq(SCRATCH_REGISTER);
             }
             let size_so_far = source_frame_size.wrapping_add(additional_tagged);
-            check_le_3!(size_so_far, target_frame_size, c"size_so_far <= target_frame_size");
+            check_le!(size_so_far, target_frame_size, c"size_so_far <= target_frame_size");
             if size_so_far < target_frame_size {
-                Assembler::subq_ps_immediate(
-                    this as *mut Assembler,
+                self.subq_ps::<Register, Immediate>(
                     RSP,
                     Immediate::new(
                         target_frame_size.wrapping_sub(size_so_far).wrapping_mul(SYSTEM_POINTER_SIZE as u32) as i32,
@@ -3564,81 +3081,80 @@ impl MaglevAssembler {
         }
     }
 
-    pub unsafe fn prologue(this: *mut Self, graph: *mut Graph) {
-        rt::dcheck!(!Graph::is_osr(graph));
-        MacroAssembler::code_entry(this as *mut MacroAssembler);
+    pub unsafe fn prologue(&self, graph: Ptr<Graph>) {
+        rt::dcheck!(!graph.is_osr());
+        self.code_entry();
         if FlagValues::DEBUG_CODE.to_value() {
-            MacroAssembler::assert_not_deoptimized(this as *mut MacroAssembler, RBX);
+            self.assert_not_deoptimized(RBX);
         }
-        if Graph::has_recursive_calls(graph) {
-            Self::bind_jump_target(this, MaglevCodeGenState::entry_label(Self::code_gen_state(this)));
+        if graph.has_recursive_calls() {
+            self.bind_jump_target(self.code_gen_state().entry_label());
         }
-        MacroAssembler::enter_frame(this as *mut MacroAssembler, StackFrame::MAGLEV);
+        self.enter_frame(StackFrame::MAGLEV);
         // Save arguments in frame.
         // TODO(leszeks): Consider eliding this frame if we don't make any calls
         // that could clobber these registers.
-        Self::push(this, CONTEXT_REGISTER);
-        Self::push(this, JS_FUNCTION_REGISTER); // Callee's JS function.
-        Self::push(this, JAVA_SCRIPT_CALL_ARG_COUNT_REGISTER); // Actual argument count.
+        self.push::<_, PushAllHelper<Register>>(CONTEXT_REGISTER);
+        self.push::<_, PushAllHelper<Register>>(JS_FUNCTION_REGISTER); // Callee's JS function.
+        self.push::<_, PushAllHelper<Register>>(JAVA_SCRIPT_CALL_ARG_COUNT_REGISTER); // Actual argument count.
         // Initialize stack slots.
-        if Graph::tagged_stack_slots(graph) > 0 {
+        if graph.tagged_stack_slots() > 0 {
             // TODO(leszeks): Consider filling with xmm + movdqa instead.
-            Self::move_register_i32(this, RAX, 0);
+            self.move_register_i32(RAX, 0);
             // Magic value. Experimentally, an unroll size of 8 doesn't seem any
             // worse than fully unrolled pushes.
             let loop_unroll_size: i32 = 8;
-            let tagged_slots = Graph::tagged_stack_slots(graph) as i32;
+            let tagged_slots = graph.tagged_stack_slots() as i32;
             if tagged_slots < 2 * loop_unroll_size {
                 // If the frame is small enough, just unroll the frame fill
                 // completely.
                 for _ in 0..tagged_slots {
-                    Assembler::pushq(this as *mut Assembler, RAX);
+                    self.pushq(RAX);
                 }
             } else {
                 // Extract the first few slots to round to the unroll size.
                 let first_slots = tagged_slots % loop_unroll_size;
                 for _ in 0..first_slots {
-                    Assembler::pushq(this as *mut Assembler, RAX);
+                    self.pushq(RAX);
                 }
-                Self::move_register_i32(this, RBX, tagged_slots / loop_unroll_size);
+                self.move_register_i32(RBX, tagged_slots / loop_unroll_size);
                 // We enter the loop unconditionally, so make sure we need to loop at
                 // least once.
                 rt::dcheck!(tagged_slots / loop_unroll_size > 0);
                 let mut loop_ = Label::new();
-                Assembler::bind(this as *mut Assembler, &raw mut loop_);
+                self.bind(loop_.p());
                 for _ in 0..loop_unroll_size {
-                    Assembler::pushq(this as *mut Assembler, RAX);
+                    self.pushq(RAX);
                 }
-                Assembler::decl(this as *mut Assembler, RBX);
-                Assembler::j(this as *mut Assembler, Condition::Greater, &raw mut loop_, LabelDistance::Far);
+                self.decl::<Register>(RBX);
+                self.j(Condition::Greater, loop_.p(), LabelDistance::Far);
             }
         }
-        if Graph::untagged_stack_slots(graph) > 0 {
+        if graph.untagged_stack_slots() > 0 {
             // Extend rsp by the size of the remaining untagged part of the frame,
             // no need to initialise these.
-            Assembler::subq_ps_immediate(
-                this as *mut Assembler,
+            self.subq_ps::<Register, Immediate>(
                 RSP,
-                Immediate::new((Graph::untagged_stack_slots(graph) as i32).wrapping_mul(SYSTEM_POINTER_SIZE)),
+                Immediate::new((graph.untagged_stack_slots() as i32).wrapping_mul(SYSTEM_POINTER_SIZE)),
             );
         }
     }
 
     pub unsafe fn maybe_emit_deopt_builtins_call(
-        this: *mut Self,
+        &self,
         eager_deopt_count: usize,
-        eager_deopt_entry: *mut Label,
+        eager_deopt_entry: Ptr<Label>,
         lazy_deopt_count: usize,
-        lazy_deopt_entry: *mut Label,
+        lazy_deopt_entry: Ptr<Label>,
     ) {
     }
 
-    pub unsafe fn move_external_reference(this: *mut Self, dst: ExternalReference, imm: i32) {
-        rt::object!(temps = TemporaryRegisterScope::construct(this));
-        let scratch = TemporaryRegisterScope::acquire_scratch(temps);
-        Assembler::movq_immediate_operand(
-            this as *mut Assembler,
-            MacroAssembler::external_reference_as_operand_external_reference(this as *mut MacroAssembler, dst, scratch),
+    pub unsafe fn move_external_reference(&self, dst: ExternalReference, imm: i32) {
+        rt::object!(temps = TemporaryRegisterScope::construct(self.p()));
+        let scratch = temps.acquire_scratch();
+        Assembler::movq::<Operand, Immediate>(
+            self,
+            self.external_reference_as_operand_external_reference(dst, scratch),
             Immediate::new(imm),
         );
     }

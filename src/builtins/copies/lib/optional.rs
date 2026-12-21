@@ -12,19 +12,26 @@ use std::marker::PhantomData;
 use crate::gen_::torque_generated::csa_types::TorqueStructArguments;
 use crate::lib::optional::{
     OptionalDestructBaseTrue, OptionalMoveBaseTrue, __optional_copy_assign_base, __optional_copy_base,
-    __optional_move_assign_base, __optional_storage_base, nullopt_t, optional,
+    __optional_move_assign_base, __optional_storage_base, nullopt_t, optional_2, optional_3,
 };
 use crate::lib::utility::{IN_PLACE, in_place_t};
+use crate::src::builtins::copies::lib::memory::__construct_at_code_stub_arguments;
 use crate::src::builtins::torque_runtime::Function;
 use crate::src::codegen::code_stub_assembler::CodeStubArguments;
 use crate::src::codegen::tnode::TNode;
+use crate::src::objects::smi::Smi;
 use crate::src::objects::union::JSAny;
-use crate::src::roots::roots::RootIndex;
+use rt::{Place as _, Ptr, Text as _};
+
+// [optional.nullops] Comparison with nullopt
 
 #[inline]
-pub unsafe fn ne(__x: *const optional<TNode<JSAny>>, __v: *const TNode<JSAny>) -> bool {
-    if (*__x).base.base.base.base.base.has_value() {
-        return (*optional::deref(__x)).to_node_ptr() != (*__v).to_node_ptr();
+pub unsafe fn eq(__x: optional_3<TNode<Smi>>, p2: nullopt_t) -> bool { !__x.to_bool() }
+
+#[inline]
+pub unsafe fn ne(__x: Ptr<optional_3<TNode<JSAny>>>, __v: Ptr<TNode<JSAny>>) -> bool {
+    if __x.base.base.base.base.base.has_value() {
+        return (*__x).deref().to_node_ptr() != __v.to_node_ptr();
     }
     true
 }
@@ -40,6 +47,14 @@ impl __optional_storage_base<isize, OptionalDestructBaseTrue<isize>> {
     #[inline]
     pub unsafe fn with_in_place_t_and__usize(p1: in_place_t, p2: usize) -> Self {
         Self { base: OptionalDestructBaseTrue::<isize>::with_in_place_t_usize(p1, p2), _of: PhantomData }
+    }
+}
+
+impl __optional_storage_base<CodeStubArguments, OptionalDestructBaseTrue<CodeStubArguments>> {
+    #[inline]
+    pub unsafe fn __construct_function(&self, __args: Ptr<Function>, __args_2: Ptr<TorqueStructArguments>) {
+        __construct_at_code_stub_arguments(self.__val.p(), __args, __args_2);
+        self.m().__engaged = true;
     }
 }
 
@@ -73,31 +88,22 @@ impl __optional_move_assign_base<isize> {
     }
 }
 
-impl optional<RootIndex> {
-    #[inline]
-    pub unsafe fn from_nullopt_t_root_index(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<RootIndex>::new_root_index() }
-    }
-}
-
-impl optional<isize> {
+impl optional_2<isize> {
     #[inline]
     pub unsafe fn from_value_usize(__v: usize) -> Self {
         Self { base: __optional_move_assign_base::<isize>::with_in_place_t_and__usize(IN_PLACE, __v) }
     }
 }
 
-impl optional<CodeStubArguments> {
+impl optional_3<CodeStubArguments> {
     #[inline]
-    pub unsafe fn emplace_function(
-        this: *mut Self,
-        __args: *mut *mut Function,
-        __args_2: *mut TorqueStructArguments,
-    ) -> *mut CodeStubArguments {
-        OptionalDestructBaseTrue::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<CodeStubArguments, OptionalDestructBaseTrue<CodeStubArguments>>::__construct_with_2_args::<*mut *mut Function, *mut TorqueStructArguments, *mut Function, *mut TorqueStructArguments>(&raw mut (*this).base.base.base.base.base, *__args, __args_2);
-        __optional_storage_base::<CodeStubArguments, OptionalDestructBaseTrue<CodeStubArguments>>::__get_mut(
-            &raw mut (*this).base.base.base.base.base,
-        )
+    pub unsafe fn emplace_torque_struct_arguments(
+        &self,
+        __args: Ptr<Ptr<Function>>,
+        __args_2: Ptr<TorqueStructArguments>,
+    ) -> Ptr<CodeStubArguments> {
+        self.base.reset();
+        self.base.__construct_function(*__args, __args_2);
+        self.base.__get_mut()
     }
 }

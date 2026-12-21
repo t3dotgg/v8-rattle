@@ -1,6 +1,5 @@
 // From third_party/fast_float/src/include/fast_float/parse_number.h
 
-use std::ptr;
 use crate::lib::system_error::errc_;
 use crate::third_party::fast_float::src::include::fast_float::ascii_number;
 use crate::third_party::fast_float::src::include::fast_float::ascii_number::{
@@ -15,18 +14,19 @@ use crate::third_party::fast_float::src::include::fast_float::float_common::{
     fastfloat_strncasecmp_i8, fastfloat_strncasecmp_u16, from_chars_result, from_chars_result_t, parse_options_t,
     str_const_inf, str_const_inf_u16, str_const_nan, str_const_nan_u16, to_float,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 /// Special case +inf, -inf, nan, infinity, -infinity.
 /// The case comparisons could be made much faster given that we know that the
 /// strings a null-free and fixed.
 #[inline]
 pub unsafe fn parse_infnan_u16(
-    mut first: *const u16,
-    last: *const u16,
-    value: *mut f64,
+    mut first: Ptr<u16>,
+    last: Ptr<u16>,
+    value: Ptr<f64>,
     fmt: chars_format,
 ) -> from_chars_result_t<u16> {
-    let mut answer = from_chars_result_t::<u16> { ptr: ptr::null(), ec: 0 };
+    let mut answer = from_chars_result_t::<u16> { ptr: Ptr::null(), ec: 0 };
     answer.ptr = first;
     answer.ec = 0; // be optimistic
     // assume first < last, so dereference without checks;
@@ -39,7 +39,7 @@ pub unsafe fn parse_infnan_u16(
         if fastfloat_strncasecmp_u16(first, str_const_nan_u16(), 3) {
             first = first.add(3);
             answer.ptr = first;
-            *value = if minus_sign { -f64::NAN } else { f64::NAN };
+            *value.m() = if minus_sign { -f64::NAN } else { f64::NAN };
             // Check for possible nan(n-char-seq-opt), C++17 20.19.3.7,
             // C11 7.20.1.3.3. At least MSVC produces nan(ind) and nan(snan).
             if first != last && *first == b'(' as u16 {
@@ -68,7 +68,7 @@ pub unsafe fn parse_infnan_u16(
             } else {
                 answer.ptr = first.add(3);
             }
-            *value = if minus_sign { -f64::INFINITY } else { f64::INFINITY };
+            *value.m() = if minus_sign { -f64::INFINITY } else { f64::INFINITY };
             return answer;
         }
     }
@@ -78,12 +78,12 @@ pub unsafe fn parse_infnan_u16(
 
 #[inline]
 pub unsafe fn parse_infnan_i8(
-    mut first: *const i8,
-    last: *const i8,
-    value: *mut f64,
+    mut first: Ptr<i8>,
+    last: Ptr<i8>,
+    value: Ptr<f64>,
     fmt: chars_format,
 ) -> from_chars_result {
-    let mut answer = from_chars_result { ptr: ptr::null(), ec: 0 };
+    let mut answer = from_chars_result { ptr: Ptr::null(), ec: 0 };
     answer.ptr = first;
     answer.ec = 0; // be optimistic
     // assume first < last, so dereference without checks;
@@ -96,7 +96,7 @@ pub unsafe fn parse_infnan_i8(
         if fastfloat_strncasecmp_i8(first, str_const_nan(), 3) {
             first = first.add(3);
             answer.ptr = first;
-            *value = if minus_sign { -f64::NAN } else { f64::NAN };
+            *value.m() = if minus_sign { -f64::NAN } else { f64::NAN };
             // Check for possible nan(n-char-seq-opt), C++17 20.19.3.7,
             // C11 7.20.1.3.3. At least MSVC produces nan(ind) and nan(snan).
             if first != last && *first as u8 == b'(' {
@@ -124,7 +124,7 @@ pub unsafe fn parse_infnan_i8(
             } else {
                 answer.ptr = first.add(3);
             }
-            *value = if minus_sign { -f64::INFINITY } else { f64::INFINITY };
+            *value.m() = if minus_sign { -f64::INFINITY } else { f64::INFINITY };
             return answer;
         }
     }
@@ -132,8 +132,8 @@ pub unsafe fn parse_infnan_i8(
     answer
 }
 
-rt::forward!(*const u16 as ParseInfnan<u16>: parse_infnan(first: Self, last: Self, value: *mut f64, fmt: chars_format) -> from_chars_result_t<u16> = parse_infnan_u16);
-rt::forward!(*const i8 as ParseInfnan<i8>: parse_infnan(first: Self, last: Self, value: *mut f64, fmt: chars_format) -> from_chars_result = parse_infnan_i8);
+rt::forward!(Ptr<u16> as ParseInfnan<u16>: parse_infnan(first: Self, last: Self, value: Ptr<f64>, fmt: chars_format) -> from_chars_result_t<u16> = parse_infnan_u16);
+rt::forward!(Ptr<i8> as ParseInfnan<i8>: parse_infnan(first: Self, last: Self, value: Ptr<f64>, fmt: chars_format) -> from_chars_result = parse_infnan_i8);
 
 /// Returns true if the floating-pointing rounding mode is to 'nearest'.
 /// It is the default on most system. This function is meant to be inexpensive.
@@ -199,7 +199,7 @@ pub unsafe fn rounds_to_nearest() -> bool {
 pub static ROUNDS_TO_NEAREST_FMIN: rt::Global<f32> = rt::Global::new(f32::MIN_POSITIVE);
 
 #[inline(always)]
-pub unsafe fn clinger_fast_path_impl(mantissa: usize, exponent: isize, is_negative: bool, value: *mut f64) -> bool {
+pub unsafe fn clinger_fast_path_impl(mantissa: usize, exponent: isize, is_negative: bool, value: Ptr<f64>) -> bool {
     // The implementation of the Clinger's fast path is convoluted because
     // we want round-to-nearest in all cases, irrespective of the rounding mode
     // selected on the thread.
@@ -225,11 +225,11 @@ pub unsafe fn clinger_fast_path_impl(mantissa: usize, exponent: isize, is_negati
         if !cpp20_and_in_constexpr() && rounds_to_nearest() {
             // We have that fegetround() == FE_TONEAREST.
             // Next is Clinger's fast path.
-            *value = mantissa as f64;
+            *value.m() = mantissa as f64;
             if exponent < 0 {
-                *value = *value / binary_format::exact_power_of_ten(-exponent);
+                *value.m() = *value / binary_format::exact_power_of_ten(-exponent);
             } else {
-                *value = *value * binary_format::exact_power_of_ten(exponent);
+                *value.m() = *value * binary_format::exact_power_of_ten(exponent);
                 // Only std::float16_t can overflow here (e.g., "656e2"); let the
                 // slow path report result_out_of_range.
                 if binary_format::fast_path_can_overflow() && *value > f64::MAX {
@@ -237,7 +237,7 @@ pub unsafe fn clinger_fast_path_impl(mantissa: usize, exponent: isize, is_negati
                 }
             }
             if is_negative {
-                *value = -*value;
+                *value.m() = -*value;
             }
             return true;
         } else {
@@ -247,12 +247,12 @@ pub unsafe fn clinger_fast_path_impl(mantissa: usize, exponent: isize, is_negati
             if exponent >= 0 && mantissa <= binary_format::max_mantissa_fast_path_with_power(exponent) {
                 // Clang may map 0 to -0.0 when fegetround() == FE_DOWNWARD
                 if mantissa == 0 {
-                    *value = if is_negative { -0.0 } else { 0.0 };
+                    *value.m() = if is_negative { -0.0 } else { 0.0 };
                     return true;
                 }
-                *value = mantissa as f64 * binary_format::exact_power_of_ten(exponent);
+                *value.m() = mantissa as f64 * binary_format::exact_power_of_ten(exponent);
                 if is_negative {
-                    *value = -*value;
+                    *value.m() = -*value;
                 }
                 return true;
             }
@@ -266,23 +266,23 @@ pub unsafe fn clinger_fast_path_impl(mantissa: usize, exponent: isize, is_negati
 /// parsing options or other parsing custom function implemented by user.
 #[inline(always)]
 pub unsafe fn from_chars_advanced<UC: Copy>(
-    pns: *mut parsed_number_string_t<UC>,
-    value: *mut f64,
+    pns: Ptr<parsed_number_string_t<UC>>,
+    value: Ptr<f64>,
 ) -> from_chars_result_t<UC>
 where
-    *mut *const UC: SkipZeros<UC> + ParseOneDigit,
-    *const UC: ParseEightDigitsUnrolled + IsTruncated,
+    Ptr<Ptr<UC>>: SkipZeros<UC> + ParseOneDigit,
+    Ptr<UC>: ParseEightDigitsUnrolled + IsTruncated,
 {
     let mut answer = rt::room::<from_chars_result_t<UC>>();
     answer.ec = 0; // be optimistic
-    answer.ptr = (*pns).lastmatch;
-    if !(*pns).too_many_digits && clinger_fast_path_impl((*pns).mantissa, (*pns).exponent, (*pns).negative, value) {
+    answer.ptr = pns.lastmatch;
+    if !pns.too_many_digits && clinger_fast_path_impl(pns.mantissa, pns.exponent, pns.negative, value) {
         return answer;
     }
-    let mut am = compute_float((*pns).exponent, (*pns).mantissa);
-    if (*pns).too_many_digits && am.power2 >= 0 {
-        if am.ne(compute_float((*pns).exponent, (*pns).mantissa.wrapping_add(1))) {
-            am = compute_error((*pns).exponent, (*pns).mantissa);
+    let mut am = compute_float(pns.exponent, pns.mantissa);
+    if pns.too_many_digits && am.power2 >= 0 {
+        if am.ne(compute_float(pns.exponent, pns.mantissa.wrapping_add(1))) {
+            am = compute_error(pns.exponent, pns.mantissa);
         }
     }
     // If we called compute_float<binary_format<T>>(pns.exponent, pns.mantissa)
@@ -291,9 +291,9 @@ where
     if am.power2 < 0 {
         am = digit_comp(pns, am);
     }
-    to_float((*pns).negative, am, value);
+    to_float(pns.negative, am, value);
     // Test for over/underflow.
-    if ((*pns).mantissa != 0 && am.mantissa == 0 && am.power2 == 0) || am.power2 == binary_format::infinite_power() {
+    if (pns.mantissa != 0 && am.mantissa == 0 && am.power2 == 0) || am.power2 == binary_format::infinite_power() {
         answer.ec = errc_::RESULT_OUT_OF_RANGE;
     }
     answer
@@ -326,22 +326,22 @@ pub trait ParseNumberStringImpl_2<UC>: Sized {
 /// one helper call.
 #[inline]
 pub unsafe fn parse_number_slow_path<UC: Copy>(
-    first: *const UC,
-    last: *const UC,
-    value: *mut f64,
+    first: Ptr<UC>,
+    last: Ptr<UC>,
+    value: Ptr<f64>,
     options: parse_options_t<UC>,
     bjf: bool,
 ) -> from_chars_result_t<UC>
 where
-    *const UC: ParseNumberStringImpl_2<UC> + ParseNumberStringImpl<UC> + ParseEightDigitsUnrolled + IsTruncated,
-    *mut *const UC: SkipZeros<UC> + ParseOneDigit,
+    Ptr<UC>: ParseNumberStringImpl_2<UC> + ParseNumberStringImpl<UC> + ParseEightDigitsUnrolled + IsTruncated,
+    Ptr<Ptr<UC>>: SkipZeros<UC> + ParseOneDigit,
 {
     let mut pns: parsed_number_string_t<UC> = if bjf {
-        <*const UC as ParseNumberStringImpl_2<UC>>::parse_number_string_impl(first, last, options, true)
+        <Ptr<UC> as ParseNumberStringImpl_2<UC>>::parse_number_string_impl(first, last, options, true)
     } else {
-        <*const UC as ParseNumberStringImpl<UC>>::parse_number_string_impl(first, last, options, true)
+        <Ptr<UC> as ParseNumberStringImpl<UC>>::parse_number_string_impl(first, last, options, true)
     };
-    from_chars_advanced(&raw mut pns, value)
+    from_chars_advanced(pns.p(), value)
 }
 
 pub trait IsSpace: Sized {
@@ -349,7 +349,7 @@ pub trait IsSpace: Sized {
 }
 
 pub trait ParseInfnan<UC>: Sized {
-    unsafe fn parse_infnan(first: Self, last: Self, value: *mut f64, fmt: chars_format) -> from_chars_result_t<UC>;
+    unsafe fn parse_infnan(first: Self, last: Self, value: Ptr<f64>, fmt: chars_format) -> from_chars_result_t<UC>;
 }
 
 /// Cold: the whole chars_format::javascript conversion. Kept out of line and out
@@ -358,15 +358,15 @@ pub trait ParseInfnan<UC>: Sized {
 /// stack. Mirrors the main path, only with the javascript parser.
 #[inline(never)]
 pub unsafe fn from_chars_float_javascript<UC: Copy>(
-    mut first: *const UC,
-    last: *const UC,
-    value: *mut f64,
+    mut first: Ptr<UC>,
+    last: Ptr<UC>,
+    value: Ptr<f64>,
     options: parse_options_t<UC>,
 ) -> from_chars_result_t<UC>
 where
     UC: IsSpace,
-    *const UC: ascii_number::ParseNumberStringImpl<UC> + ParseInfnan<UC> + ParseEightDigitsUnrolled + IsTruncated,
-    *mut *const UC: SkipZeros<UC> + ParseOneDigit,
+    Ptr<UC>: ascii_number::ParseNumberStringImpl<UC> + ParseInfnan<UC> + ParseEightDigitsUnrolled + IsTruncated,
+    Ptr<Ptr<UC>>: SkipZeros<UC> + ParseOneDigit,
 {
     let fmt = options.format;
     if bitand(fmt, chars_format_::SKIP_WHITE_SPACE) != 0 {
@@ -385,27 +385,27 @@ where
         if bitand(fmt, chars_format_::NO_INFNAN) != 0 {
             return answer;
         }
-        return <*const UC as ParseInfnan<UC>>::parse_infnan(first, last, value, fmt);
+        return <Ptr<UC> as ParseInfnan<UC>>::parse_infnan(first, last, value, fmt);
     }
-    from_chars_advanced(&raw mut pns, value)
+    from_chars_advanced(pns.p(), value)
 }
 
 #[inline(always)]
 pub unsafe fn from_chars_float_advanced<UC: Copy>(
-    mut first: *const UC,
-    last: *const UC,
-    value: *mut f64,
+    mut first: Ptr<UC>,
+    last: Ptr<UC>,
+    value: Ptr<f64>,
     options: parse_options_t<UC>,
 ) -> from_chars_result_t<UC>
 where
     UC: IsSpace,
-    *const UC: ascii_number::ParseNumberStringImpl<UC>
+    Ptr<UC>: ascii_number::ParseNumberStringImpl<UC>
         + ParseInfnan<UC>
         + ParseEightDigitsUnrolled
         + IsTruncated
         + ParseNumberStringImpl_2<UC>
         + ParseNumberStringImpl<UC>,
-    *mut *const UC: SkipZeros<UC> + ParseOneDigit,
+    Ptr<Ptr<UC>>: SkipZeros<UC> + ParseOneDigit,
 {
     let fmt = options.format;
     // Leave for the javascript conversion before anything else is live, so this
@@ -433,9 +433,9 @@ where
     // parsed_number_string_t off the hot path. store_spans is a runtime argument,
     // so this reuses the single parse_number_string_impl instantiation.
     let pns: parsed_number_string_t<UC> = if bjf {
-        <*const UC as ParseNumberStringImpl_2<UC>>::parse_number_string_impl(first, last, options, false)
+        <Ptr<UC> as ParseNumberStringImpl_2<UC>>::parse_number_string_impl(first, last, options, false)
     } else {
-        <*const UC as ParseNumberStringImpl<UC>>::parse_number_string_impl(first, last, options, false)
+        <Ptr<UC> as ParseNumberStringImpl<UC>>::parse_number_string_impl(first, last, options, false)
     };
     if !pns.valid {
         if bitand(fmt, chars_format_::NO_INFNAN) != 0 {
@@ -443,7 +443,7 @@ where
             answer.ptr = first;
             return answer;
         } else {
-            return <*const UC as ParseInfnan<UC>>::parse_infnan(first, last, value, fmt);
+            return <Ptr<UC> as ParseInfnan<UC>>::parse_infnan(first, last, value, fmt);
         }
     }
     // Slow path A (rare): > 19 significant digits. The no-span parse left the
@@ -490,20 +490,20 @@ pub struct from_chars_advanced_caller {
 impl from_chars_advanced_caller {
     #[inline(always)]
     pub unsafe fn call<UC: Copy>(
-        first: *const UC,
-        last: *const UC,
-        value: *mut f64,
+        first: Ptr<UC>,
+        last: Ptr<UC>,
+        value: Ptr<f64>,
         options: parse_options_t<UC>,
     ) -> from_chars_result_t<UC>
     where
         UC: IsSpace,
-        *const UC: ascii_number::ParseNumberStringImpl<UC>
+        Ptr<UC>: ascii_number::ParseNumberStringImpl<UC>
             + ParseInfnan<UC>
             + ParseEightDigitsUnrolled
             + IsTruncated
             + ParseNumberStringImpl_2<UC>
             + ParseNumberStringImpl<UC>,
-        *mut *const UC: SkipZeros<UC> + ParseOneDigit,
+        Ptr<Ptr<UC>>: SkipZeros<UC> + ParseOneDigit,
     {
         from_chars_float_advanced(first, last, value, options)
     }
@@ -513,20 +513,20 @@ impl from_chars_advanced_caller {
 /// Both for floating-point types and integer types.
 #[inline(always)]
 pub unsafe fn from_chars_advanced_const<UC: Copy>(
-    first: *const UC,
-    last: *const UC,
-    value: *mut f64,
+    first: Ptr<UC>,
+    last: Ptr<UC>,
+    value: Ptr<f64>,
     options: parse_options_t<UC>,
 ) -> from_chars_result_t<UC>
 where
     UC: IsSpace,
-    *const UC: ascii_number::ParseNumberStringImpl<UC>
+    Ptr<UC>: ascii_number::ParseNumberStringImpl<UC>
         + ParseInfnan<UC>
         + ParseEightDigitsUnrolled
         + IsTruncated
         + ParseNumberStringImpl_2<UC>
         + ParseNumberStringImpl<UC>,
-    *mut *const UC: SkipZeros<UC> + ParseOneDigit,
+    Ptr<Ptr<UC>>: SkipZeros<UC> + ParseOneDigit,
 {
     from_chars_advanced_caller::call(first, last, value, options)
 }

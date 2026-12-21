@@ -52,16 +52,17 @@ use crate::lib::utility::in_place_t;
 use crate::src::heap::local_heap::ExecuteWhileParkedClosure;
 use crate::test_::common::copies::lib::absl::functional::internal::function_ref::invoke_object_plain;
 use crate::test_::inspector::task_runner::GetNextClosure;
+use rt::{Place as _, Ptr, Text as _};
 
 impl FunctionRef<unsafe fn(usize)> {
     /// Internal constructor to supersede the copying constructor
     #[inline]
     pub unsafe fn new_in_place_t_execute_while_parked_closure(
         p1: in_place_t,
-        f: *mut ExecuteWhileParkedClosure<GetNextClosure>,
+        f: Ptr<ExecuteWhileParkedClosure<GetNextClosure>>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 }

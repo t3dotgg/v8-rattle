@@ -4,11 +4,14 @@
 //
 // From src/trap-handler/handler-outside-posix.cc
 
-use std::ptr;
 use crate::imports::sigemptyset;
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
-use crate::src::trap_handler::handler_inside_posix::{OOB_SIGNAL, handle_signal};
+use crate::src::trap_handler::handler_inside_posix::{OOB_SIGNAL, handle_signal_plain};
+use rt::{Place as _, Text as _};
+use std::ptr;
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // PLEASE READ BEFORE CHANGING THIS FILE!
 //
@@ -36,12 +39,12 @@ pub static G_IS_DEFAULT_SIGNAL_HANDLER_REGISTERED: rt::Global<bool> = rt::Global
 
 pub unsafe fn register_default_trap_handler() -> bool {
     if !!*G_IS_DEFAULT_SIGNAL_HANDLER_REGISTERED.p() {
-        RegisterDefaultTrapHandlerClosure::call(&RegisterDefaultTrapHandlerClosure { _empty: 0 });
+        RegisterDefaultTrapHandlerClosure { _empty: 0 }.call();
         rt::unreachable();
     }
     rt::local!(action, sigaction);
-    *(*action).__sigaction_handler.sa_sigaction() =
-        rt::c_callback(Some(handle_signal as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
+    *action.__sigaction_handler.sa_sigaction().m() =
+        rt::c_callback(Some(handle_signal_plain as unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)));
     // Use SA_ONSTACK so that iff an alternate signal stack was registered via
     // sigaltstack, that one is used for handling the signal instead of the
     // default stack. This can be useful if for example the stack pointer is
@@ -49,15 +52,15 @@ pub unsafe fn register_default_trap_handler() -> bool {
     // handler to crash if it runs on the default stack. We assume that other
     // parts, e.g. Asan or the v8 sandbox testing infrastructure, will register
     // the alternate stack if necessary.
-    (*action).sa_flags = 4 | 0x08000000;
-    sigemptyset(&raw mut (*action).sa_mask);
+    action.m().sa_flags = 4 | 0x08000000;
+    sigemptyset(action.sa_mask.p().raw());
     // {sigaction} installs a new custom segfault handler. On success, it returns
     // 0. If we get a nonzero value, we report an error to the caller by returning
     // false.
-    if rt::sigaction(OOB_SIGNAL, action as *const rt::c_void, G_OLD_HANDLER.p() as *mut rt::c_void) != 0 {
+    if rt::sigaction(OOB_SIGNAL, action.raw() as *mut rt::c_void, G_OLD_HANDLER.p().raw() as *mut rt::c_void) != 0 {
         return false;
     }
-    *G_IS_DEFAULT_SIGNAL_HANDLER_REGISTERED.p() = true;
+    *G_IS_DEFAULT_SIGNAL_HANDLER_REGISTERED.p().m() = true;
     true
 }
 
@@ -69,7 +72,7 @@ pub struct RegisterDefaultTrapHandlerClosure {
 
 impl RegisterDefaultTrapHandlerClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) {
+    pub unsafe fn call(&self) {
         rt::debug_break();
         rt::trap();
     }
@@ -77,8 +80,8 @@ impl RegisterDefaultTrapHandlerClosure {
 
 pub unsafe fn remove_trap_handler() {
     if *G_IS_DEFAULT_SIGNAL_HANDLER_REGISTERED.p() {
-        if rt::sigaction(OOB_SIGNAL, G_OLD_HANDLER.p() as *const rt::c_void, ptr::null_mut::<rt::c_void>()) == 0 {
-            *G_IS_DEFAULT_SIGNAL_HANDLER_REGISTERED.p() = false;
+        if rt::sigaction(OOB_SIGNAL, G_OLD_HANDLER.p().raw() as *mut rt::c_void, ptr::null_mut::<rt::c_void>()) == 0 {
+            *G_IS_DEFAULT_SIGNAL_HANDLER_REGISTERED.p().m() = false;
         }
     }
 }

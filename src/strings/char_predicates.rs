@@ -8,6 +8,9 @@ use crate::imports::{u_char_type_78, u_has_binary_property_78};
 use crate::lib::third_party::icu::source::common::unicode::uchar::{UCHAR_ID_CONTINUE, UCHAR_ID_START, U_SPACE_SEPARATOR};
 use crate::src::base::bounds::{is_in_range_3, is_in_range_i32_i8, is_in_range_u32_i32, is_in_range_u32_i8};
 use crate::src::strings::unicode::is_line_terminator;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[inline]
 pub unsafe fn is_white_space_or_line_terminator_slow(c: u32) -> bool { is_white_space_slow(c) || is_line_terminator(c) }
@@ -28,6 +31,9 @@ pub unsafe fn is_carriage_return(c: u32) -> bool { c == 0x000D }
 
 #[inline]
 pub unsafe fn is_line_feed(c: u32) -> bool { c == 0x000A }
+
+#[inline]
+pub unsafe fn is_ascii_identifier(c: u32) -> bool { is_alpha_numeric(c) || c == b'$' as u32 || c == b'_' as u32 }
 
 #[inline]
 pub unsafe fn is_alpha_numeric(c: u32) -> bool {
@@ -123,9 +129,9 @@ pub unsafe fn is_identifier_start(c: u32) -> bool {
     }
     rt::dcheck!(
         is_identifier_start_slow(c)
-            == ((*(ONE_BYTE_CHAR_FLAGS.p() as *const u8).offset(c as isize) as i32 & IS_IDENTIFIER_START as i32) != 0)
+            == ((*ONE_BYTE_CHAR_FLAGS.p().cast::<u8>().offset(c as isize) as i32 & IS_IDENTIFIER_START as i32) != 0)
     );
-    (*(ONE_BYTE_CHAR_FLAGS.p() as *const u8).offset(c as isize) as i32 & IS_IDENTIFIER_START as i32) != 0
+    (*ONE_BYTE_CHAR_FLAGS.p().cast::<u8>().offset(c as isize) as i32 & IS_IDENTIFIER_START as i32) != 0
 }
 
 /// https://tc39.es/ecma262/#sec-names-and-keywords
@@ -140,9 +146,9 @@ pub unsafe fn is_identifier_part(c: u32) -> bool {
     }
     rt::dcheck!(
         is_identifier_part_slow(c)
-            == ((*(ONE_BYTE_CHAR_FLAGS.p() as *const u8).offset(c as isize) as i32 & IS_IDENTIFIER_PART as i32) != 0)
+            == ((*ONE_BYTE_CHAR_FLAGS.p().cast::<u8>().offset(c as isize) as i32 & IS_IDENTIFIER_PART as i32) != 0)
     );
-    (*(ONE_BYTE_CHAR_FLAGS.p() as *const u8).offset(c as isize) as i32 & IS_IDENTIFIER_PART as i32) != 0
+    (*ONE_BYTE_CHAR_FLAGS.p().cast::<u8>().offset(c as isize) as i32 & IS_IDENTIFIER_PART as i32) != 0
 }
 
 /// ES6 draft section 11.2
@@ -155,9 +161,9 @@ pub unsafe fn is_white_space(c: u32) -> bool {
     }
     rt::dcheck!(
         is_white_space_slow(c)
-            == ((*(ONE_BYTE_CHAR_FLAGS.p() as *const u8).offset(c as isize) as i32 & IS_WHITE_SPACE as i32) != 0)
+            == ((*ONE_BYTE_CHAR_FLAGS.p().cast::<u8>().offset(c as isize) as i32 & IS_WHITE_SPACE as i32) != 0)
     );
-    (*(ONE_BYTE_CHAR_FLAGS.p() as *const u8).offset(c as isize) as i32 & IS_WHITE_SPACE as i32) != 0
+    (*ONE_BYTE_CHAR_FLAGS.p().cast::<u8>().offset(c as isize) as i32 & IS_WHITE_SPACE as i32) != 0
 }
 
 /// WhiteSpace and LineTerminator according to ES6 draft section 11.2 and 11.3
@@ -170,11 +176,11 @@ pub unsafe fn is_white_space_or_line_terminator(c: u32) -> bool {
     }
     rt::dcheck!(
         is_white_space_or_line_terminator_slow(c)
-            == ((*(ONE_BYTE_CHAR_FLAGS.p() as *const u8).offset(c as isize) as i32
+            == ((*ONE_BYTE_CHAR_FLAGS.p().cast::<u8>().offset(c as isize) as i32
                 & IS_WHITE_SPACE_OR_LINE_TERMINATOR as i32)
                 != 0)
     );
-    (*(ONE_BYTE_CHAR_FLAGS.p() as *const u8).offset(c as isize) as i32 & IS_WHITE_SPACE_OR_LINE_TERMINATOR as i32) != 0
+    (*ONE_BYTE_CHAR_FLAGS.p().cast::<u8>().offset(c as isize) as i32 & IS_WHITE_SPACE_OR_LINE_TERMINATOR as i32) != 0
 }
 
 #[inline]
@@ -191,7 +197,7 @@ pub unsafe fn is_line_terminator_sequence_u8(c: u8, next: u8) -> bool {
 
 #[inline]
 pub unsafe fn is_line_terminator_sequence_u16(c: u16, next: u16) -> bool {
-    if (*(ONE_BYTE_CHAR_FLAGS.p() as *const u8).offset(c as u8 as isize) as i32 & MAYBE_LINE_END as i32) != 0 {
+    if (*ONE_BYTE_CHAR_FLAGS.p().cast::<u8>().offset(c as u8 as isize) as i32 & MAYBE_LINE_END as i32) != 0 {
         if c == b'\n' as u16 {
             return true;
         }

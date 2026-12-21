@@ -8,6 +8,7 @@ use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::string::string;
 use crate::src::inspector::string_16::String16;
 use crate::third_party::inspector_protocol::crdtp::dispatch::DispatchResponse;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -31,12 +32,14 @@ pub struct RemoteObjectId {
     pub base: RemoteObjectIdBase,
 }
 
+rt::derives!(RemoteObjectId, base: RemoteObjectIdBase);
+
 impl RemoteObjectId {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { RemoteObjectIdBase::construct(this as *mut RemoteObjectIdBase); }
+    pub unsafe fn construct(&self) { RemoteObjectIdBase::construct(self); }
 
     #[inline]
-    pub unsafe fn id(self) -> i32 { self.base.m_id }
+    pub unsafe fn id(self) -> i32 { self.m_id }
 }
 
 #[repr(C)]
@@ -45,136 +48,123 @@ pub struct RemoteCallFrameId {
     pub base: RemoteObjectIdBase,
 }
 
+rt::derives!(RemoteCallFrameId, base: RemoteObjectIdBase);
+
 impl RemoteCallFrameId {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { RemoteObjectIdBase::construct(this as *mut RemoteObjectIdBase); }
+    pub unsafe fn construct(&self) { RemoteObjectIdBase::construct(self); }
 
     #[inline]
-    pub unsafe fn frame_ordinal(self) -> i32 { self.base.m_id }
+    pub unsafe fn frame_ordinal(self) -> i32 { self.m_id }
 }
 
-pub unsafe fn serialize_id(ret: *mut String16, isolate_id: usize, injected_script_id: i32, id: i32) {
-    {
-        rt::temp!(t, String16);
-        rt::temp!(t_2, String16);
-        rt::temp!(t_3, String16);
-        String16::from_integer64(t.p(), isolate_id as isize);
-        String16::concat_str(
-            ret,
-            t.live(),
-            c".".as_ptr(),
-            {
-                String16::from_integer(t_2.p(), injected_script_id);
-                t_2.live()
-            },
-            c".".as_ptr(),
-            {
-                String16::from_integer(t_3.p(), id);
-                t_3.live()
-            },
-        );
-    }
+pub unsafe fn serialize_id(ret: Ptr<String16>, isolate_id: usize, injected_script_id: i32, id: i32) {
+    rt::object!(t = String16::from_integer64(isolate_id as isize));
+    rt::object!(t_2 = String16::from_integer(injected_script_id));
+    rt::object!(t_3 = String16::from_integer(id));
+    String16::concat_str(ret, t, c".".p(), t_2, c".".p(), t_3);
 }
 
 impl RemoteObjectIdBase {
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).m_isolate_id = 0;
-        (*this).m_injected_script_id = 0;
-        (*this).m_id = 0;
+    pub unsafe fn construct(&self) {
+        self.m().m_isolate_id = 0;
+        self.m().m_injected_script_id = 0;
+        self.m().m_id = 0;
     }
 
-    pub unsafe fn parse_id(this: *mut Self, object_id: *const String16) -> bool {
+    pub unsafe fn parse_id(&self, object_id: Ptr<String16>) -> bool {
         let dot = b'.' as u16;
-        let mut first_dot_pos = String16::find_u16(object_id, dot, 0);
+        let mut first_dot_pos = object_id.find_u16(dot, 0);
         if first_dot_pos == String16::NOT_FOUND {
             return false;
         }
         let mut ok = false;
         let isolate_id: isize = {
-            rt::temp!(t, String16);
-            String16::substring(t.p(), object_id, 0, first_dot_pos);
-            String16::to_integer64(t.live(), &raw mut ok)
+            rt::object!(String16, t = object_id.substring(0, first_dot_pos));
+            t.to_integer64(ok.p())
         };
         if !ok {
             return false;
         }
         first_dot_pos += 1;
-        let mut second_dot_pos = String16::find_u16(object_id, dot, first_dot_pos);
+        let mut second_dot_pos = object_id.find_u16(dot, first_dot_pos);
         if second_dot_pos == String16::NOT_FOUND {
             return false;
         }
         let injected_script_id: i32 = {
-            rt::temp!(t, String16);
-            String16::substring(t.p(), object_id, first_dot_pos, second_dot_pos.wrapping_sub(first_dot_pos));
-            String16::to_integer(t.live(), &raw mut ok)
+            rt::object!(String16, t = object_id.substring(first_dot_pos, second_dot_pos.wrapping_sub(first_dot_pos)));
+            t.to_integer(ok.p())
         };
         if !ok {
             return false;
         }
         second_dot_pos += 1;
         let id: i32 = {
-            rt::temp!(t, String16);
-            String16::substring(t.p(), object_id, second_dot_pos, (2147483647u32 * 2 + 1) as usize);
-            String16::to_integer(t.live(), &raw mut ok)
+            rt::object!(String16, t = object_id.substring(second_dot_pos, (2147483647u32 * 2 + 1) as usize));
+            t.to_integer(ok.p())
         };
         if !ok {
             return false;
         }
-        (*this).m_isolate_id = isolate_id as usize;
-        (*this).m_injected_script_id = injected_script_id;
-        (*this).m_id = id;
+        self.m().m_isolate_id = isolate_id as usize;
+        self.m().m_injected_script_id = injected_script_id;
+        self.m().m_id = id;
         true
     }
 }
 
 impl RemoteObjectId {
     pub unsafe fn parse(
-        ret: *mut DispatchResponse,
-        object_id: *const String16,
-        result: *mut unique_ptr<Self, default_delete<Self>>,
+        ret: Ptr<DispatchResponse>,
+        object_id: Ptr<String16>,
+        result: Ptr<unique_ptr<Self, default_delete<Self>>>,
     ) {
-        let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-        *p = rt::zeroed!(Self);
-        Self::construct(p);
+        let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        *p.m() = rt::zeroed!(Self);
+        p.construct();
         rt::scoped!(unique_ptr<Self, default_delete<Self>>, remote_object_id = unique_ptr::<Self, default_delete<Self>>::with_ptr(p));
-        if !RemoteObjectIdBase::parse_id(remote_object_id.arrow() as *mut RemoteObjectIdBase, object_id) {
+        if !remote_object_id.parse_id(object_id) {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_value(c"Invalid remote object id".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(c"Invalid remote object id".p(), rt::zeroed!(allocator<i8>))).0,
+                ),
             );
             return;
         }
-        unique_ptr::assign_move_unique_ptr_2(result, &raw mut remote_object_id);
+        result.assign_move_unique_ptr_move(remote_object_id.p());
         DispatchResponse::success(ret);
     }
 
-    pub unsafe fn serialize(ret: *mut String16, isolate_id: usize, injected_script_id: i32, id: i32) {
+    pub unsafe fn serialize(ret: Ptr<String16>, isolate_id: usize, injected_script_id: i32, id: i32) {
         serialize_id(ret, isolate_id, injected_script_id, id);
     }
 }
 
 impl RemoteCallFrameId {
     pub unsafe fn parse(
-        ret: *mut DispatchResponse,
-        object_id: *const String16,
-        result: *mut unique_ptr<Self, default_delete<Self>>,
+        ret: Ptr<DispatchResponse>,
+        object_id: Ptr<String16>,
+        result: Ptr<unique_ptr<Self, default_delete<Self>>>,
     ) {
-        let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-        *p = rt::zeroed!(Self);
-        Self::construct(p);
+        let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        *p.m() = rt::zeroed!(Self);
+        p.construct();
         rt::scoped!(unique_ptr<Self, default_delete<Self>>, remote_call_frame_id = unique_ptr::<Self, default_delete<Self>>::with_ptr(p));
-        if !RemoteObjectIdBase::parse_id(remote_call_frame_id.arrow() as *mut RemoteObjectIdBase, object_id) {
+        if !remote_call_frame_id.parse_id(object_id) {
             DispatchResponse::server_error(
                 ret,
-                &mut rt::scoped(string::with_value(c"Invalid call frame id".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(c"Invalid call frame id".p(), rt::zeroed!(allocator<i8>))).0,
+                ),
             );
             return;
         }
-        unique_ptr::assign_move_unique_ptr_2(result, &raw mut remote_call_frame_id);
+        result.assign_move_unique_ptr_move(remote_call_frame_id.p());
         DispatchResponse::success(ret);
     }
 
-    pub unsafe fn serialize(ret: *mut String16, isolate_id: usize, injected_script_id: i32, frame_ordinal: i32) {
+    pub unsafe fn serialize(ret: Ptr<String16>, isolate_id: usize, injected_script_id: i32, frame_ordinal: i32) {
         serialize_id(ret, isolate_id, injected_script_id, frame_ordinal);
     }
 }

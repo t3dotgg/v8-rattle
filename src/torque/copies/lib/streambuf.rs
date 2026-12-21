@@ -10,11 +10,12 @@
 // From third_party/libc++/src/include/streambuf
 
 use crate::lib::streambuf::{StreambufVtable, streambuf};
+use rt::{Place as _, Ptr, Text as _};
 
 impl streambuf {
     #[inline]
-    pub unsafe fn sgetn(this: *mut Self, __s: *mut i8, __n: isize) -> isize {
-        ((**(this as *const *const StreambufVtable)).xsgetn)(this, __s, __n)
+    pub unsafe fn sgetn(&self, __s: Ptr<i8>, __n: isize) -> isize {
+        ((*self.p().cast::<Ptr<StreambufVtable>>()).xsgetn)(self.p().raw(), __s.raw(), __n)
     }
 }
 

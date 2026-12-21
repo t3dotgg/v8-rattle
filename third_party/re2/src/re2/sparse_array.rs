@@ -7,6 +7,7 @@
 use crate::lib::algorithm::copy_n;
 use crate::third_party::re2::src::re2::nfa::NFAThread;
 use crate::third_party::re2::src::re2::pod_array::PODArray;
+use rt::{Place as _, Ptr, Text as _};
 
 // DESCRIPTION
 //
@@ -101,27 +102,27 @@ pub struct SparseArray<Value> {
     pub dense: PODArray<IndexValue<Value>>,
 }
 
-impl SparseArray<*mut NFAThread> {
+impl SparseArray<Ptr<NFAThread>> {
     pub unsafe fn new() -> Self { Self { size: 0, sparse: PODArray::new(), dense: PODArray::new() } }
 
     /// Change the maximum size of the array.
     /// Invalidates all iterators.
-    pub unsafe fn resize(this: *mut Self, new_max_size: i32) {
-        if new_max_size > Self::max_size(this) {
-            let old_max_size = Self::max_size(this);
+    pub unsafe fn resize(&self, new_max_size: i32) {
+        if new_max_size > self.max_size() {
+            let old_max_size = self.max_size();
             // Construct these first for exception safety.
             rt::scoped!(PODArray<i32>, a = PODArray::<i32>::with_len(new_max_size));
             rt::scoped!(
-                PODArray<IndexValue<*mut NFAThread>>,
-                b = PODArray::<IndexValue<*mut NFAThread>>::with_len(new_max_size)
+                PODArray<IndexValue<Ptr<NFAThread>>>,
+                b = PODArray::<IndexValue<Ptr<NFAThread>>>::with_len(new_max_size)
             );
-            copy_n((*this).sparse.data(), old_max_size, a.data());
-            copy_n((*this).dense.data(), old_max_size, b.data());
-            PODArray::assign_move(&raw mut (*this).sparse, &raw mut a);
-            PODArray::assign_move(&raw mut (*this).dense, &raw mut b);
+            copy_n(self.sparse.data(), old_max_size, a.data());
+            copy_n(self.dense.data(), old_max_size, b.data());
+            self.sparse.assign_move(a.p());
+            self.dense.assign_move(b.p());
         }
-        if (*this).size > new_max_size {
-            (*this).size = new_max_size;
+        if self.size > new_max_size {
+            self.m().size = new_max_size;
         }
     }
 }
@@ -129,75 +130,63 @@ impl SparseArray<*mut NFAThread> {
 impl<Value: Copy> SparseArray<Value> {
     /// Return the number of entries in the array.
     #[inline]
-    pub unsafe fn size(this: *const Self) -> i32 { (*this).size }
+    pub unsafe fn size(&self) -> i32 { self.size }
 
     /// Iterate over the array.
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> *mut IndexValue<Value> { (*this).dense.data() }
+    pub unsafe fn begin(&self) -> Ptr<IndexValue<Value>> { self.dense.data() }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> *mut IndexValue<Value> { (*this).dense.data().offset((*this).size as isize) }
+    pub unsafe fn end(&self) -> Ptr<IndexValue<Value>> { self.dense.data().offset(self.size as isize) }
 
     /// Return the maximum size of the array.
     /// Indices can be in the range [0, max_size).
     #[inline]
-    pub unsafe fn max_size(this: *const Self) -> i32 {
-        if !(*this).dense.data().is_null() { PODArray::size(&raw const (*this).dense) } else { 0 }
-    }
+    pub unsafe fn max_size(&self) -> i32 { if !self.dense.data().is_null() { self.dense.size() } else { 0 } }
 
     /// Clear the array.
     #[inline]
-    pub unsafe fn clear(this: *mut Self) { (*this).size = 0; }
+    pub unsafe fn clear(&self) { self.m().size = 0; }
 
     /// Set the value at new index i to v.
     /// Fast but unsafe: only use if has_index(i) is false.
     #[inline]
-    pub unsafe fn set_new(this: *mut Self, i: i32, v: *const Value) -> *mut IndexValue<Value> {
-        Self::set_internal(this, false, i, v)
-    }
+    pub unsafe fn set_new(&self, i: i32, v: Ptr<Value>) -> Ptr<IndexValue<Value>> { self.set_internal(false, i, v) }
 
     /// Get the value at index i.
     /// Fast but unsafe: only use if has_index(i) is true.
     #[inline]
-    pub unsafe fn get_existing(this: *mut Self, i: i32) -> *mut Value {
-        &raw mut (*(*this).dense.index(*(*this).sparse.index(i))).value
-    }
+    pub unsafe fn get_existing(&self, i: i32) -> Ptr<Value> { self.dense.index(*self.sparse.index(i)).value.p() }
 
     #[inline]
-    pub unsafe fn set_internal(
-        this: *mut Self,
-        allow_existing: bool,
-        i: i32,
-        v: *const Value,
-    ) -> *mut IndexValue<Value> {
-        if i as u32 >= Self::max_size(this) as u32 {
+    pub unsafe fn set_internal(&self, allow_existing: bool, i: i32, v: Ptr<Value>) -> Ptr<IndexValue<Value>> {
+        if i as u32 >= self.max_size() as u32 {
             // Semantically, end() would be better here, but we already know
             // the user did something stupid, so begin() insulates them from
             // dereferencing an invalid pointer.
-            return Self::begin(this);
+            return self.begin();
         }
         if !allow_existing {
-            Self::create_index(this, i);
-        } else if !Self::has_index(this, i) {
-            Self::create_index(this, i);
+            self.create_index(i);
+        } else if !self.has_index(i) {
+            self.create_index(i);
         }
-        Self::set_existing_internal(this, i, *v)
+        self.set_existing_internal(i, *v)
     }
 
     #[inline]
-    pub unsafe fn set_existing_internal(this: *mut Self, i: i32, v: Value) -> *mut IndexValue<Value> {
-        (*(*this).dense.index(*(*this).sparse.index(i))).value = v;
-        (*this).dense.data().offset(*(*this).sparse.index(i) as isize)
+    pub unsafe fn set_existing_internal(&self, i: i32, v: Value) -> Ptr<IndexValue<Value>> {
+        self.dense.index(*self.sparse.index(i)).m().value = v;
+        self.dense.data().offset(*self.sparse.index(i) as isize)
     }
 
     /// Check whether index i is in the array.
-    pub unsafe fn has_index(this: *const Self, i: i32) -> bool {
-        if i as u32 >= Self::max_size(this) as u32 {
+    pub unsafe fn has_index(&self, i: i32) -> bool {
+        if i as u32 >= self.max_size() as u32 {
             return false;
         }
         // Unsigned comparison avoids checking sparse[i] < 0.
-        (*(*this).sparse.index(i) as u32) < (*this).size as u32
-            && (*(*this).dense.index(*(*this).sparse.index(i))).index == i
+        (*self.sparse.index(i) as u32) < self.size as u32 && self.dense.index(*self.sparse.index(i)).index == i
     }
 
     /// Add the index i to the array.
@@ -205,40 +194,36 @@ impl<Value: Copy> SparseArray<Value> {
     /// Since it doesn't set the value associated with i,
     /// this function is private, only intended as a helper
     /// for other methods.
-    pub unsafe fn create_index(this: *mut Self, i: i32) {
-        *(*this).sparse.index(i) = (*this).size;
-        (*(*this).dense.index((*this).size)).index = i;
-        (*this).size = (*this).size.wrapping_add(1);
+    pub unsafe fn create_index(&self, i: i32) {
+        *self.sparse.index(i).m() = self.size;
+        self.dense.index(self.size).m().index = i;
+        self.m().size = self.size.wrapping_add(1);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        PODArray::destroy(&raw mut (*this).dense);
-        PODArray::destroy(&raw mut (*this).sparse);
+    pub unsafe fn destroy(&self) {
+        self.dense.destroy();
+        self.sparse.destroy();
     }
 }
 
 impl SparseArray<i32> {
     /// Set the value at index i to v.
     #[inline]
-    pub unsafe fn set(this: *mut Self, i: i32, v: *const i32) -> *mut IndexValue<i32> {
-        Self::set_internal(this, true, i, v)
-    }
+    pub unsafe fn set(&self, i: i32, v: Ptr<i32>) -> Ptr<IndexValue<i32>> { self.set_internal(true, i, v) }
 
     /// Set the value at index i to v.
     /// Fast but unsafe: only use if has_index(i) is true.
     #[inline]
-    pub unsafe fn set_existing(this: *mut Self, i: i32, v: i32) -> *mut IndexValue<i32> {
-        Self::set_existing_internal(this, i, v)
-    }
+    pub unsafe fn set_existing(&self, i: i32, v: i32) -> Ptr<IndexValue<i32>> { self.set_existing_internal(i, v) }
 
-    pub unsafe fn new_copy(src: *const Self) -> Self {
+    pub unsafe fn new_copy(src: Ptr<Self>) -> Self {
         let this = Self {
-            size: (*src).size,
-            sparse: PODArray::with_len(Self::max_size(src)),
-            dense: PODArray::with_len(Self::max_size(src)),
+            size: src.size,
+            sparse: PODArray::with_len(src.max_size()),
+            dense: PODArray::with_len(src.max_size()),
         };
-        copy_n((*src).sparse.data(), Self::max_size(src), this.sparse.data());
-        copy_n((*src).dense.data(), Self::max_size(src), this.dense.data());
+        copy_n(src.sparse.data(), src.max_size(), this.sparse.data());
+        copy_n(src.dense.data(), src.max_size(), this.dense.data());
         this
     }
 
@@ -257,7 +242,7 @@ impl SparseArray<i32> {
 
 impl rt::Destroy for SparseArray<i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SparseArray<i32>) { SparseArray::destroy(this) }
+    unsafe fn destroy(this: *mut SparseArray<i32>) { SparseArray::<i32>::destroy(&*this) }
 }
 
 /// IndexValue pairs: exposed in SparseArray::iterator.
@@ -273,10 +258,10 @@ impl<Value: Copy> IndexValue<Value> {
     pub unsafe fn index(self) -> i32 { self.index }
 
     #[inline]
-    pub unsafe fn value_mut(this: *mut Self) -> *mut Value { &raw mut (*this).value }
+    pub unsafe fn value_mut(&self) -> Ptr<Value> { self.value.p() }
 }
 
 impl IndexValue<i32> {
     #[inline]
-    pub unsafe fn value(this: *const Self) -> *const i32 { &raw const (*this).value }
+    pub unsafe fn value(&self) -> Ptr<i32> { self.value.p() }
 }

@@ -5,31 +5,28 @@
 // From src/base/platform/time.h
 
 use crate::src::base::platform::time::{ThreadTicks, Time, TimeBase, TimeDelta, TimeTicks};
+use rt::{Place as _, Ptr, Text as _};
 
 impl TimeBase<TimeTicks> {
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: TimeTicks) -> *mut TimeTicks {
-        (*this).us = other.base.us;
-        this as *mut TimeTicks
+    pub unsafe fn assign(&self, other: TimeTicks) -> Ptr<TimeTicks> {
+        self.m().us = other.us;
+        self.p().cast()
     }
 
     #[inline]
-    pub unsafe fn sub_assign(this: *mut Self, delta: TimeDelta) -> *mut TimeTicks {
-        Self::assign(this, (*this).sub_time_delta(delta))
-    }
+    pub unsafe fn sub_assign(&self, delta: TimeDelta) -> Ptr<TimeTicks> { self.assign((*self).sub_time_delta(delta)) }
 }
 
 impl TimeBase<ThreadTicks> {
     /// Compute the difference between two times.
     #[inline]
     pub unsafe fn sub(self, other: ThreadTicks) -> TimeDelta {
-        TimeDelta::from_microseconds(self.us.wrapping_sub(other.base.us))
+        TimeDelta::from_microseconds(self.us.wrapping_sub(other.us))
     }
 }
 
 impl TimeBase<Time> {
     #[inline]
-    pub unsafe fn sub(self, other: Time) -> TimeDelta {
-        TimeDelta::from_microseconds(self.us.wrapping_sub(other.base.us))
-    }
+    pub unsafe fn sub(self, other: Time) -> TimeDelta { TimeDelta::from_microseconds(self.us.wrapping_sub(other.us)) }
 }

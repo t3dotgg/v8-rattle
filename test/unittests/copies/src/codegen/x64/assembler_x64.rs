@@ -38,42 +38,30 @@ use crate::src::codegen::cpu_features::CpuFeature;
 use crate::src::codegen::x64::assembler_x64::{Assembler, Operand, SIMDPrefix, VexW};
 use crate::src::codegen::x64::register_x64::{Register, YMMRegister};
 use crate::src::common::globals::INT32_SIZE;
+use rt::{Place as _, Ptr, Text as _};
 
 impl Assembler {
     #[inline]
-    pub unsafe fn orl_operand(this: *mut Self, ps: Operand, ps_2: Register) {
-        Self::emit_or_operand_operand(this, ps, ps_2, INT32_SIZE);
+    pub unsafe fn orl_operand(&self, ps: Operand, ps_2: Register) {
+        self.emit_or_operand_operand(ps, ps_2, INT32_SIZE);
     }
 
     #[inline]
-    pub unsafe fn xchgl_register(this: *mut Self, ps: Register, ps_2: Register) {
-        Self::emit_xchg(this, ps, ps_2, INT32_SIZE);
+    pub unsafe fn xchgl_register(&self, ps: Register, ps_2: Register) { self.emit_xchg(ps, ps_2, INT32_SIZE); }
+
+    #[inline]
+    pub unsafe fn xorl_operand(&self, ps: Operand, ps_2: Register) {
+        self.emit_xor_operand_operand_register(ps, ps_2, INT32_SIZE);
     }
 
     #[inline]
-    pub unsafe fn xorl_operand(this: *mut Self, ps: Operand, ps_2: Register) {
-        Self::emit_xor_operand_operand_register(this, ps, ps_2, INT32_SIZE);
+    pub unsafe fn vsd_operand(&self, op: u8, dst: YMMRegister, src1: YMMRegister, src2: Operand) {
+        self.vinstr_ymm_register(op, dst, src1, src2, SIMDPrefix::F2, Self::_0_F, VexW::WIG, CpuFeature::AVX);
     }
 
     #[inline]
-    pub unsafe fn vsd_operand(this: *mut Self, op: u8, dst: YMMRegister, src1: YMMRegister, src2: Operand) {
-        Self::vinstr_ymm_register_ymm_register(
-            this,
-            op,
-            dst,
-            src1,
-            src2,
-            SIMDPrefix::F2,
-            Self::_0_F,
-            VexW::WIG,
-            CpuFeature::AVX,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn vsd_ymm_register(this: *mut Self, op: u8, dst: YMMRegister, src1: YMMRegister, src2: YMMRegister) {
-        Self::vinstr_ymm_register_ymm_register_ymm_register(
-            this,
+    pub unsafe fn vsd_ymm_register(&self, op: u8, dst: YMMRegister, src1: YMMRegister, src2: YMMRegister) {
+        self.vinstr_ymm_register_ymm_register(
             op,
             dst,
             src1,

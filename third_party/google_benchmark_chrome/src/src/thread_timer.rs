@@ -2,6 +2,7 @@
 
 use crate::third_party::google_benchmark_chrome::src::src::log::get_null_log_instance;
 use crate::third_party::google_benchmark_chrome::src::src::timers::{chrono_clock_now, process_cpu_usage, thread_cpu_usage};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -47,54 +48,54 @@ impl ThreadTimer {
 
     /// Called by each thread
     #[inline]
-    pub unsafe fn start_timer(this: *mut Self) {
-        (*this).running = true;
-        (*this).start_real_time = chrono_clock_now();
-        (*this).start_cpu_time = Self::read_cpu_timer_of_choice(this);
+    pub unsafe fn start_timer(&self) {
+        self.m().running = true;
+        self.m().start_real_time = chrono_clock_now();
+        self.m().start_cpu_time = self.read_cpu_timer_of_choice();
     }
 
     /// Called by each thread
     #[inline]
-    pub unsafe fn stop_timer(this: *mut Self) {
+    pub unsafe fn stop_timer(&self) {
         get_null_log_instance();
-        (*this).running = false;
-        (*this).real_time_used += chrono_clock_now() - (*this).start_real_time;
+        self.m().running = false;
+        self.m().real_time_used += chrono_clock_now() - self.start_real_time;
         // Floating point error can result in the subtraction producing a negative
         // time. Guard against that.
-        (*this).cpu_time_used += rt::max(Self::read_cpu_timer_of_choice(this) - (*this).start_cpu_time, 0.0f64);
+        self.m().cpu_time_used += rt::max(self.read_cpu_timer_of_choice() - self.start_cpu_time, 0.0f64);
     }
 
     /// Called by each thread
     #[inline]
-    pub unsafe fn set_iteration_time(this: *mut Self, seconds: f64) { (*this).manual_time_used += seconds; }
+    pub unsafe fn set_iteration_time(&self, seconds: f64) { self.m().manual_time_used += seconds; }
 
     #[inline]
-    pub unsafe fn running(this: *const Self) -> bool { (*this).running }
+    pub unsafe fn running(&self) -> bool { self.running }
 
     /// REQUIRES: timer is not running
     #[inline]
-    pub unsafe fn real_time_used(this: *const Self) -> f64 {
+    pub unsafe fn real_time_used(&self) -> f64 {
         get_null_log_instance();
-        (*this).real_time_used
+        self.real_time_used
     }
 
     /// REQUIRES: timer is not running
     #[inline]
-    pub unsafe fn cpu_time_used(this: *const Self) -> f64 {
+    pub unsafe fn cpu_time_used(&self) -> f64 {
         get_null_log_instance();
-        (*this).cpu_time_used
+        self.cpu_time_used
     }
 
     /// REQUIRES: timer is not running
     #[inline]
-    pub unsafe fn manual_time_used(this: *const Self) -> f64 {
+    pub unsafe fn manual_time_used(&self) -> f64 {
         get_null_log_instance();
-        (*this).manual_time_used
+        self.manual_time_used
     }
 
     #[inline]
-    pub unsafe fn read_cpu_timer_of_choice(this: *const Self) -> f64 {
-        if (*this).measure_process_cpu_time {
+    pub unsafe fn read_cpu_timer_of_choice(&self) -> f64 {
+        if self.measure_process_cpu_time {
             return process_cpu_usage();
         }
         thread_cpu_usage()

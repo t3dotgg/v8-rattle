@@ -6,6 +6,9 @@
 
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::execution::embedder_state::EmbedderState;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// A StateTag represents a possible state of the embedder.
 pub type EmbedderStateTag = u8;
@@ -26,5 +29,5 @@ pub struct EmbedderStateScope {
 
 impl rt::Destroy for EmbedderStateScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut EmbedderStateScope) { EmbedderStateScope::destroy(this) }
+    unsafe fn destroy(this: *mut EmbedderStateScope) { EmbedderStateScope::destroy(&*this) }
 }

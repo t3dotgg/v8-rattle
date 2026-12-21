@@ -15,24 +15,18 @@
 // From third_party/google_benchmark_chrome/src/src/json_reporter.cc
 
 use crate::lib::iomanip::{print___iom_t5, setprecision_2};
-use crate::lib::ios::scientific;
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
-use crate::lib::map::{
-    MapConstIteratorCounter, MapIteratorStringConst, MapStringBasicStringString, UserCounters, ne,
-    ne_tree_const_iterator,
-};
+use crate::lib::ios::scientific_plain;
+use crate::lib::iterator::eq_wrap_iter;
+use crate::lib::map::{ne, ne_tree_const_iterator};
 use crate::lib::math::{isinf_f64, isnan_f64};
 use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_i8, print_str, print_string};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
-use crate::lib::utility::pair;
 use crate::lib::vector::vector;
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::Counter;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::managers::MemoryManager;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::{
-    BenchmarkName, BenchmarkReporter, BenchmarkReporterContext, BenchmarkReporterRun, JSONReporter, RunType,
-    get_time_unit_string,
+    BenchmarkReporterContext, BenchmarkReporterRun, JSONReporter, RunType, get_time_unit_string,
 };
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{Skipped, StatisticUnit};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::sysinfo::{CPUInfoScaling, SystemInfoASLR};
@@ -44,106 +38,64 @@ use crate::third_party::google_benchmark_chrome::src::src::string_util::str_form
 use crate::third_party::google_benchmark_chrome::src::src::timers::local_date_time_string;
 use crate::third_party::libc__::src::src::string::to_string_isize;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn str_escape(ret: *mut string, s: *const string) {
-    *ret = string::new();
+pub unsafe fn str_escape(ret: Ptr<string>, s: Ptr<string>) {
+    *ret.m() = string::new();
     let _tmp = rt::guard(ret);
-    string::reserve(ret, string::size(s));
-    for c in rt::values(string::begin(s).__i, string::end(s).__i) {
+    ret.reserve(s.size());
+    for c in rt::values(s.begin().__i, s.end().__i) {
         match c as u8 {
             8 => {
-                string::add_assign_2(ret, c"\\b".as_ptr());
+                ret.add_assign_2(c"\\b".p());
             }
             12 => {
-                string::add_assign_2(ret, c"\\f".as_ptr());
+                ret.add_assign_2(c"\\f".p());
             }
             b'\n' => {
-                string::add_assign_2(ret, c"\\n".as_ptr());
+                ret.add_assign_2(c"\\n".p());
             }
             b'\r' => {
-                string::add_assign_2(ret, c"\\r".as_ptr());
+                ret.add_assign_2(c"\\r".p());
             }
             b'\t' => {
-                string::add_assign_2(ret, c"\\t".as_ptr());
+                ret.add_assign_2(c"\\t".p());
             }
             b'\\' => {
-                string::add_assign_2(ret, c"\\\\".as_ptr());
+                ret.add_assign_2(c"\\\\".p());
             }
             b'"' => {
-                string::add_assign_2(ret, c"\\\"".as_ptr());
+                ret.add_assign_2(c"\\\"".p());
             }
             _ => {
-                string::add_assign_i8(ret, c);
+                ret.add_assign_i8(c);
             }
         }
     }
     core::mem::forget(_tmp);
 }
 
-pub unsafe fn format_kv(ret: *mut string, key: *const string, value: *const string) {
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        str_format(
-            ret,
-            c"\"%s\": \"%s\"".as_ptr(),
-            rt::va!(
-                string::c_str_i8({
-                    str_escape(t.p(), key);
-                    t.live()
-                }),
-                string::c_str_i8({
-                    str_escape(t_2.p(), value);
-                    t_2.live()
-                })
-            ),
-        );
-    }
+pub unsafe fn format_kv(ret: Ptr<string>, key: Ptr<string>, value: Ptr<string>) {
+    rt::object!(string, t = str_escape(key));
+    let a = t.c_str();
+    rt::object!(string, t_2 = str_escape(value));
+    str_format(ret, c"\"%s\": \"%s\"".p(), rt::va!(a, t_2.c_str()));
 }
 
-pub unsafe fn format_kv_str(ret: *mut string, key: *const string, value: *const i8) {
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, string);
-        str_format(
-            ret,
-            c"\"%s\": \"%s\"".as_ptr(),
-            rt::va!(
-                string::c_str_i8({
-                    str_escape(t.p(), key);
-                    t.live()
-                }),
-                string::c_str_i8({
-                    str_escape(t_2.p(), {
-                        *t_3.p() = string::with_value(value, rt::zeroed!(allocator<i8>));
-                        t_3.live()
-                    });
-                    t_2.live()
-                })
-            ),
-        );
-    }
+pub unsafe fn format_kv_str(ret: Ptr<string>, key: Ptr<string>, value: Ptr<i8>) {
+    rt::object!(string, t = str_escape(key));
+    let a = t.c_str();
+    rt::scoped!(string, t_3 = string::with_value(value, rt::zeroed!(allocator<i8>)));
+    rt::object!(string, t_2 = str_escape(t_3.p()));
+    str_format(ret, c"\"%s\": \"%s\"".p(), rt::va!(a, t_2.c_str()));
 }
 
-pub unsafe fn format_kv_bool(ret: *mut string, key: *const string, value: bool) {
-    {
-        rt::temp!(t, string);
-        str_format(
-            ret,
-            c"\"%s\": %s".as_ptr(),
-            rt::va!(
-                string::c_str_i8({
-                    str_escape(t.p(), key);
-                    t.live()
-                }),
-                if value { c"true".as_ptr() } else { c"false".as_ptr() }
-            ),
-        );
-    }
+pub unsafe fn format_kv_bool(ret: Ptr<string>, key: Ptr<string>, value: bool) {
+    rt::object!(string, t = str_escape(key));
+    str_format(ret, c"\"%s\": %s".p(), rt::va!(t.c_str(), if value { c"true".p() } else { c"false".p() }));
 }
 
-pub unsafe fn format_kv_isize(ret: *mut string, key: *const string, value: isize) {
+pub unsafe fn format_kv_isize(ret: Ptr<string>, key: Ptr<string>, value: isize) {
     rt::object!(ss = stringstream::construct());
     // We really want to just dump the integer as-is,
     // without the system locale interfering.
@@ -152,398 +104,210 @@ pub unsafe fn format_kv_isize(ret: *mut string, key: *const string, value: isize
         rt::temp!(t_2, string);
         print_string(
             print_str(
-                print_string(
-                    print_i8((ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, b'"' as i8),
-                    {
-                        str_escape(t.p(), key);
-                        t.live()
-                    },
-                ),
-                c"\": ".as_ptr(),
+                print_string(print_i8(ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), b'"' as i8), {
+                    str_escape(t.p(), key);
+                    t.live()
+                }),
+                c"\": ".p(),
             ),
             {
-                to_string_isize(t_2.p(), value);
+                to_string_isize(t_2.p().raw(), value);
                 t_2.live()
             },
         );
     }
-    stringstream::str(ret, ss);
+    ss.str(ret);
 }
 
-pub unsafe fn format_kv_i32(ret: *mut string, key: *const string, value: i32) {
+pub unsafe fn format_kv_i32(ret: Ptr<string>, key: Ptr<string>, value: i32) {
     format_kv_isize(ret, key, value as isize);
 }
 
-pub unsafe fn format_kv_f64(ret: *mut string, key: *const string, value: f64) {
+pub unsafe fn format_kv_f64(ret: Ptr<string>, key: Ptr<string>, value: f64) {
     rt::object!(ss = stringstream::construct());
     {
         rt::temp!(t, string);
         print_str(
-            print_string(
-                print_i8((ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, b'"' as i8),
-                {
-                    str_escape(t.p(), key);
-                    t.live()
-                },
-            ),
-            c"\": ".as_ptr(),
+            print_string(print_i8(ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), b'"' as i8), {
+                str_escape(t.p(), key);
+                t.live()
+            }),
+            c"\": ".p(),
         );
     }
     if isnan_f64(value) {
         print_str(
             print_str(
-                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                if value < 0.0 { c"-".as_ptr() } else { rt::EMPTY.as_ptr() },
+                ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                if value < 0.0 { c"-".p() } else { Ptr::new(rt::EMPTY.as_ptr()) },
             ),
-            c"NaN".as_ptr(),
+            c"NaN".p(),
         );
     } else if isinf_f64(value) {
         print_str(
             print_str(
-                (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                if value < 0.0 { c"-".as_ptr() } else { rt::EMPTY.as_ptr() },
+                ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                if value < 0.0 { c"-".p() } else { Ptr::new(rt::EMPTY.as_ptr()) },
             ),
-            c"Infinity".as_ptr(),
+            c"Infinity".p(),
         );
     } else {
         let max_digits10: i32 = 17;
         let max_fractional_digits10 = max_digits10.wrapping_sub(1);
-        ostream::shl_f64(
-            print___iom_t5(
-                ostream::shl_2(
-                    (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                    Some(scientific),
-                ),
-                setprecision_2(max_fractional_digits10),
-            ),
-            value,
-        );
+        print___iom_t5(
+            ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_2(Some(scientific_plain)),
+            setprecision_2(max_fractional_digits10),
+        )
+        .shl_f64(value);
     }
-    stringstream::str(ret, ss);
+    ss.str(ret);
 }
 
 pub unsafe fn round_double(v: f64) -> isize { rt::math::lround(v) as isize }
 
 impl JSONReporter {
-    pub unsafe fn report_context(this: *mut Self, context: *const BenchmarkReporterContext) -> bool {
-        let out = BenchmarkReporter::get_output_stream(this as *const BenchmarkReporter);
-        print_str(out, c"{\n".as_ptr());
+    pub unsafe fn report_context(&self, context: Ptr<BenchmarkReporterContext>) -> bool {
+        let out = self.get_output_stream();
+        print_str(out, c"{\n".p());
         rt::scoped!(string, inner_indent = string::with_n(2, b' ' as i8, rt::zeroed!(allocator<i8>)));
         // Open context block and print context information.
-        print_str(print_string(out, &raw const inner_indent), c"\"context\": {\n".as_ptr());
+        print_str(print_string(out, inner_indent.p()), c"\"context\": {\n".p());
         rt::scoped!(string, indent = string::with_n(4, b' ' as i8, rt::zeroed!(allocator<i8>)));
         rt::object!(string, walltime_value = local_date_time_string());
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            print_str(
-                print_string(print_string(out, &raw const indent), {
-                    format_kv(
-                        t_2.p(),
-                        {
-                            *t.p() = string::with_value(c"date".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        walltime_value,
-                    );
-                    t_2.live()
-                }),
-                c",\n".as_ptr(),
-            );
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"date".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv(t.p(), walltime_value));
+            print_str(print_string(a, t_2), c",\n".p());
         }
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            print_str(
-                print_string(print_string(out, &raw const indent), {
-                    format_kv(
-                        t_2.p(),
-                        {
-                            *t.p() = string::with_value(c"host_name".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        &raw const (*(*context).sys_info).name,
-                    );
-                    t_2.live()
-                }),
-                c",\n".as_ptr(),
-            );
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"host_name".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv(t.p(), context.sys_info.name.p()));
+            print_str(print_string(a, t_2), c",\n".p());
         }
         if !(*EXECUTABLE_NAME.p()).is_null() {
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_str(
-                    print_string(print_string(out, &raw const indent), {
-                        format_kv_str(
-                            t_2.p(),
-                            {
-                                *t.p() = string::with_value(c"executable".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            *EXECUTABLE_NAME.p(),
-                        );
-                        t_2.live()
-                    }),
-                    c",\n".as_ptr(),
-                );
-            }
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"executable".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv_str(t.p(), *EXECUTABLE_NAME.p()));
+            print_str(print_string(a, t_2), c",\n".p());
         }
-        let info = (*context).cpu_info;
+        let info = context.cpu_info;
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            print_str(
-                print_string(print_string(out, &raw const indent), {
-                    format_kv_isize(
-                        t_2.p(),
-                        {
-                            *t.p() = string::with_value(c"num_cpus".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        (*info).num_cpus as isize,
-                    );
-                    t_2.live()
-                }),
-                c",\n".as_ptr(),
-            );
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"num_cpus".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv_isize(t.p(), info.num_cpus as isize));
+            print_str(print_string(a, t_2), c",\n".p());
         }
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            print_str(
-                print_string(print_string(out, &raw const indent), {
-                    format_kv_isize(
-                        t_2.p(),
-                        {
-                            *t.p() = string::with_value(c"mhz_per_cpu".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        round_double((*info).cycles_per_second / 1000000.0),
-                    );
-                    t_2.live()
-                }),
-                c",\n".as_ptr(),
-            );
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"mhz_per_cpu".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv_isize(t.p(), round_double(info.cycles_per_second / 1000000.0)));
+            print_str(print_string(a, t_2), c",\n".p());
         }
-        if !matches!((*info).scaling, CPUInfoScaling::UNKNOWN) {
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_str(
-                    print_string(print_string(out, &raw const indent), {
-                        format_kv_bool(
-                            t_2.p(),
-                            {
-                                *t.p() =
-                                    string::with_value(c"cpu_scaling_enabled".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            matches!((*info).scaling, CPUInfoScaling::ENABLED),
-                        );
-                        t_2.live()
-                    }),
-                    c",\n".as_ptr(),
-                );
-            }
+        if !matches!(info.scaling, CPUInfoScaling::UNKNOWN) {
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"cpu_scaling_enabled".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv_bool(t.p(), matches!(info.scaling, CPUInfoScaling::ENABLED)));
+            print_str(print_string(a, t_2), c",\n".p());
         }
-        let sysinfo = (*context).sys_info;
-        if !matches!((*sysinfo).aslr_status, SystemInfoASLR::UNKNOWN) {
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_str(
-                    print_string(print_string(out, &raw const indent), {
-                        format_kv_bool(
-                            t_2.p(),
-                            {
-                                *t.p() = string::with_value(c"aslr_enabled".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            matches!((*sysinfo).aslr_status, SystemInfoASLR::ENABLED),
-                        );
-                        t_2.live()
-                    }),
-                    c",\n".as_ptr(),
-                );
-            }
+        let sysinfo = context.sys_info;
+        if !matches!(sysinfo.aslr_status, SystemInfoASLR::UNKNOWN) {
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"aslr_enabled".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv_bool(t.p(), matches!(sysinfo.aslr_status, SystemInfoASLR::ENABLED)));
+            print_str(print_string(a, t_2), c",\n".p());
         }
-        print_str(print_string(out, &raw const indent), c"\"caches\": [\n".as_ptr());
-        string::assign_move(
-            &raw mut indent,
-            &mut rt::scoped(string::with_n(6, b' ' as i8, rt::zeroed!(allocator<i8>))).0,
-        );
+        print_str(print_string(out, indent.p()), c"\"caches\": [\n".p());
+        indent.assign_move(Ptr::to(&mut rt::scoped(string::with_n(6, b' ' as i8, rt::zeroed!(allocator<i8>))).0));
         rt::scoped!(string, cache_indent = string::with_n(8, b' ' as i8, rt::zeroed!(allocator<i8>)));
         let mut i: usize = 0;
-        while i < vector::size(&raw const (*info).caches) {
-            let ci = vector::index(&raw const (*info).caches, i);
-            print_str(print_string(out, &raw const indent), c"{\n".as_ptr());
+        while i < info.caches.size() {
+            let ci = info.caches.index(i);
+            print_str(print_string(out, indent.p()), c"{\n".p());
             {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_str(
-                    print_string(print_string(out, &raw const cache_indent), {
-                        format_kv(
-                            t_2.p(),
-                            {
-                                *t.p() = string::with_value(c"type".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            &raw const (*ci).type_,
-                        );
-                        t_2.live()
-                    }),
-                    c",\n".as_ptr(),
-                );
+                let a = print_string(out, cache_indent.p());
+                rt::scoped!(string, t = string::with_value(c"type".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(string, t_2 = format_kv(t.p(), ci.type_.p()));
+                print_str(print_string(a, t_2), c",\n".p());
             }
             {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_str(
-                    print_string(print_string(out, &raw const cache_indent), {
-                        format_kv_isize(
-                            t_2.p(),
-                            {
-                                *t.p() = string::with_value(c"level".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            (*ci).level_ as isize,
-                        );
-                        t_2.live()
-                    }),
-                    c",\n".as_ptr(),
-                );
+                let a = print_string(out, cache_indent.p());
+                rt::scoped!(string, t = string::with_value(c"level".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(string, t_2 = format_kv_isize(t.p(), ci.level_ as isize));
+                print_str(print_string(a, t_2), c",\n".p());
             }
             {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_str(
-                    print_string(print_string(out, &raw const cache_indent), {
-                        format_kv_isize(
-                            t_2.p(),
-                            {
-                                *t.p() = string::with_value(c"size".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            (*ci).size as isize,
-                        );
-                        t_2.live()
-                    }),
-                    c",\n".as_ptr(),
-                );
+                let a = print_string(out, cache_indent.p());
+                rt::scoped!(string, t = string::with_value(c"size".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(string, t_2 = format_kv_isize(t.p(), ci.size as isize));
+                print_str(print_string(a, t_2), c",\n".p());
             }
             {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_str(
-                    print_string(print_string(out, &raw const cache_indent), {
-                        format_kv_isize(
-                            t_2.p(),
-                            {
-                                *t.p() = string::with_value(c"num_sharing".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            (*ci).num_sharing as isize,
-                        );
-                        t_2.live()
-                    }),
-                    c"\n".as_ptr(),
-                );
+                let a = print_string(out, cache_indent.p());
+                rt::scoped!(string, t = string::with_value(c"num_sharing".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(string, t_2 = format_kv_isize(t.p(), ci.num_sharing as isize));
+                print_str(print_string(a, t_2), c"\n".p());
             }
-            print_str(print_string(out, &raw const indent), c"}".as_ptr());
-            if i != vector::size(&raw const (*info).caches).wrapping_sub(1) {
-                print_str(out, c",".as_ptr());
+            print_str(print_string(out, indent.p()), c"}".p());
+            if i != info.caches.size().wrapping_sub(1) {
+                print_str(out, c",".p());
             }
-            print_str(out, c"\n".as_ptr());
+            print_str(out, c"\n".p());
             i += 1;
         }
-        string::assign_move(
-            &raw mut indent,
-            &mut rt::scoped(string::with_n(4, b' ' as i8, rt::zeroed!(allocator<i8>))).0,
-        );
-        print_str(print_string(out, &raw const indent), c"],\n".as_ptr());
-        print_str(print_string(out, &raw const indent), c"\"load_avg\": [".as_ptr());
-        let mut it = vector::begin(&raw const (*info).load_avg);
-        while !eq_wrap_iter_wrap_iter(it, vector::end(&raw const (*info).load_avg)) {
-            ostream::shl_f64(out, *__wrap_iter::post_inc(&raw mut it, 0).deref());
-            if !eq_wrap_iter_wrap_iter(it, vector::end(&raw const (*info).load_avg)) {
-                print_str(out, c",".as_ptr());
+        indent.assign_move(Ptr::to(&mut rt::scoped(string::with_n(4, b' ' as i8, rt::zeroed!(allocator<i8>))).0));
+        print_str(print_string(out, indent.p()), c"],\n".p());
+        print_str(print_string(out, indent.p()), c"\"load_avg\": [".p());
+        let it = info.load_avg.begin();
+        while !eq_wrap_iter(it, info.load_avg.end()) {
+            out.shl_f64(*it.post_inc(0).deref());
+            if !eq_wrap_iter(it, info.load_avg.end()) {
+                print_str(out, c",".p());
             }
         }
-        print_str(out, c"],\n".as_ptr());
+        print_str(out, c"],\n".p());
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            print_string(print_string(out, &raw const indent), {
-                format_kv(
-                    t_3.p(),
-                    {
-                        *t.p() = string::with_value(c"library_version".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                    {
-                        get_benchmark_version(t_2.p());
-                        t_2.live()
-                    },
-                );
-                t_3.live()
-            });
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"library_version".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = get_benchmark_version());
+            rt::object!(string, t_3 = format_kv(t.p(), t_2));
+            print_string(a, t_3);
         }
-        print_str(out, c",\n".as_ptr());
+        print_str(out, c",\n".p());
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            print_string(print_string(out, &raw const indent), {
-                format_kv_str(
-                    t_2.p(),
-                    {
-                        *t.p() = string::with_value(c"library_build_type".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                    BUILD_TYPE.p() as *const i8,
-                );
-                t_2.live()
-            });
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"library_build_type".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv_str(t.p(), BUILD_TYPE.p().cast()));
+            print_string(a, t_2);
         }
-        print_str(out, c",\n".as_ptr());
+        print_str(out, c",\n".p());
         // NOTE: our json schema is not strictly tied to the library version!
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            print_string(print_string(out, &raw const indent), {
-                format_kv_i32(
-                    t_2.p(),
-                    {
-                        *t.p() = string::with_value(c"json_schema_version".as_ptr(), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                    1,
-                );
-                t_2.live()
-            });
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"json_schema_version".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv_i32(t.p(), 1));
+            print_string(a, t_2);
         }
         let global_context = *get_global_context();
         if !global_context.is_null() {
-            let mut begin = MapStringBasicStringString::begin_mut_3(global_context);
-            let end = MapStringBasicStringString::end_mut_2(global_context);
+            let begin = global_context.begin_mut_3();
+            let end = global_context.end_mut_2();
             while ne(begin, end) {
-                let kv = MapIteratorStringConst::deref(&raw const begin) as *const pair<string, string>;
-                print_str(out, c",\n".as_ptr());
                 {
-                    rt::temp!(t, string);
-                    print_string(print_string(out, &raw const indent), {
-                        format_kv(t.p(), &raw const (*kv).first, &raw const (*kv).second);
-                        t.live()
-                    });
+                    let kv = begin.deref();
+                    print_str(out, c",\n".p());
+                    let a = print_string(out, indent.p());
+                    rt::object!(string, t = format_kv(kv.first.p(), kv.second.p()));
+                    print_string(a, t);
                 }
-                MapIteratorStringConst::inc(&raw mut begin);
+                begin.inc();
             }
         }
-        print_str(out, c"\n".as_ptr());
+        print_str(out, c"\n".p());
         // Close context block and open the list of benchmarks.
-        print_str(print_string(out, &raw const inner_indent), c"},\n".as_ptr());
-        print_str(print_string(out, &raw const inner_indent), c"\"benchmarks\": [\n".as_ptr());
+        print_str(print_string(out, inner_indent.p()), c"},\n".p());
+        print_str(print_string(out, inner_indent.p()), c"\"benchmarks\": [\n".p());
         true
     }
 }
@@ -551,640 +315,280 @@ impl JSONReporter {
 pub static BUILD_TYPE: rt::Const<[i8; 8]> = rt::Const::new(rt::chars(b"release"));
 
 impl JSONReporter {
-    pub unsafe fn report_runs(
-        this: *mut Self,
-        reports: *const vector<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>,
-    ) {
-        if vector::empty(reports) {
+    pub unsafe fn report_runs(&self, reports: Ptr<vector<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>>) {
+        if reports.empty() {
             return;
         }
         rt::scoped!(string, indent = string::with_n(4, b' ' as i8, rt::zeroed!(allocator<i8>)));
-        let out = BenchmarkReporter::get_output_stream(this as *const BenchmarkReporter);
-        if !(*this).first_report {
-            print_str(out, c",\n".as_ptr());
+        let out = self.get_output_stream();
+        if !self.first_report {
+            print_str(out, c",\n".p());
         }
-        (*this).first_report = false;
-        let mut it = vector::begin(reports);
-        while !eq_wrap_iter_wrap_iter(it, vector::end(reports)) {
-            print_str(print_string(out, &raw const indent), c"{\n".as_ptr());
-            Self::print_run_data(this, it.deref());
-            print_i8(print_string(out, &raw const indent), b'}' as i8);
-            let mut it_cp = it;
-            let p = __wrap_iter::<*const BenchmarkReporterRun>::inc(&raw mut it_cp)
-                as *const __wrap_iter<*const BenchmarkReporterRun>;
-            let a = vector::end(reports);
-            if !eq_wrap_iter_wrap_iter(*p, a) {
-                print_str(out, c",\n".as_ptr());
+        self.m().first_report = false;
+        let it = reports.begin();
+        while !eq_wrap_iter(it, reports.end()) {
+            print_str(print_string(out, indent.p()), c"{\n".p());
+            self.print_run_data(it.deref());
+            print_i8(print_string(out, indent.p()), b'}' as i8);
+            let it_cp = it;
+            let p = it_cp.inc();
+            let a = reports.end();
+            if !eq_wrap_iter(*p, a) {
+                print_str(out, c",\n".p());
             }
-            __wrap_iter::<*const BenchmarkReporterRun>::inc(&raw mut it);
+            it.inc();
         }
     }
 
-    pub unsafe fn finalize(this: *mut Self) {
+    pub unsafe fn finalize(&self) {
         // Close the list of benchmarks and the top level object.
-        print_str(BenchmarkReporter::get_output_stream(this as *const BenchmarkReporter), c"\n  ]\n}\n".as_ptr());
+        print_str(self.get_output_stream(), c"\n  ]\n}\n".p());
     }
 
-    pub unsafe fn print_run_data(this: *mut Self, run: *const BenchmarkReporterRun) {
+    pub unsafe fn print_run_data(&self, run: Ptr<BenchmarkReporterRun>) {
         rt::scoped!(string, indent = string::with_n(6, b' ' as i8, rt::zeroed!(allocator<i8>)));
-        let out = BenchmarkReporter::get_output_stream(this as *const BenchmarkReporter);
+        let out = self.get_output_stream();
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            print_str(
-                print_string(print_string(out, &raw const indent), {
-                    format_kv(
-                        t_3.p(),
-                        {
-                            *t.p() = string::with_value(c"name".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        {
-                            BenchmarkReporterRun::benchmark_name(t_2.p(), run);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                }),
-                c",\n".as_ptr(),
-            );
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"name".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = run.benchmark_name());
+            rt::object!(string, t_3 = format_kv(t.p(), t_2));
+            print_str(print_string(a, t_3), c",\n".p());
         }
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            print_str(
-                print_string(print_string(out, &raw const indent), {
-                    format_kv_isize(
-                        t_2.p(),
-                        {
-                            *t.p() = string::with_value(c"family_index".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        (*run).family_index,
-                    );
-                    t_2.live()
-                }),
-                c",\n".as_ptr(),
-            );
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"family_index".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv_isize(t.p(), run.family_index));
+            print_str(print_string(a, t_2), c",\n".p());
         }
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            print_str(
-                print_string(print_string(out, &raw const indent), {
-                    format_kv_isize(
-                        t_2.p(),
-                        {
-                            *t.p() =
-                                string::with_value(c"per_family_instance_index".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        (*run).per_family_instance_index,
-                    );
-                    t_2.live()
-                }),
-                c",\n".as_ptr(),
-            );
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"per_family_instance_index".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv_isize(t.p(), run.per_family_instance_index));
+            print_str(print_string(a, t_2), c",\n".p());
         }
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            print_str(
-                print_string(print_string(out, &raw const indent), {
-                    format_kv(
-                        t_3.p(),
-                        {
-                            *t.p() = string::with_value(c"run_name".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        {
-                            BenchmarkName::str(t_2.p(), &raw const (*run).run_name);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                }),
-                c",\n".as_ptr(),
-            );
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"run_name".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = run.run_name.str());
+            rt::object!(string, t_3 = format_kv(t.p(), t_2));
+            print_str(print_string(a, t_3), c",\n".p());
         }
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            print_str(
-                print_string(print_string(out, &raw const indent), {
-                    format_kv_str(
-                        t_2.p(),
-                        {
-                            *t.p() = string::with_value(c"run_type".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        match (*run).run_type {
-                            RunType::RT_Iteration => c"iteration".as_ptr(),
-                            RunType::RT_Aggregate => c"aggregate".as_ptr(),
-                        },
-                    );
-                    t_2.live()
-                }),
-                c",\n".as_ptr(),
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"run_type".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(
+                string,
+                t_2 = format_kv_str(
+                    t.p(),
+                    match run.run_type {
+                        RunType::RT_Iteration => c"iteration".p(),
+                        RunType::RT_Aggregate => c"aggregate".p(),
+                    }
+                )
             );
+            print_str(print_string(a, t_2), c",\n".p());
         }
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            print_str(
-                print_string(print_string(out, &raw const indent), {
-                    format_kv_isize(
-                        t_2.p(),
-                        {
-                            *t.p() = string::with_value(c"repetitions".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        (*run).repetitions,
-                    );
-                    t_2.live()
-                }),
-                c",\n".as_ptr(),
-            );
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"repetitions".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv_isize(t.p(), run.repetitions));
+            print_str(print_string(a, t_2), c",\n".p());
         }
-        if !matches!((*run).run_type, RunType::RT_Aggregate) {
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_str(
-                    print_string(print_string(out, &raw const indent), {
-                        format_kv_isize(
-                            t_2.p(),
-                            {
-                                *t.p() = string::with_value(c"repetition_index".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            (*run).repetition_index,
-                        );
-                        t_2.live()
-                    }),
-                    c",\n".as_ptr(),
-                );
-            }
+        if !matches!(run.run_type, RunType::RT_Aggregate) {
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"repetition_index".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv_isize(t.p(), run.repetition_index));
+            print_str(print_string(a, t_2), c",\n".p());
         }
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            print_str(
-                print_string(print_string(out, &raw const indent), {
-                    format_kv_isize(
-                        t_2.p(),
-                        {
-                            *t.p() = string::with_value(c"threads".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        (*run).threads,
-                    );
-                    t_2.live()
-                }),
-                c",\n".as_ptr(),
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"threads".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv_isize(t.p(), run.threads));
+            print_str(print_string(a, t_2), c",\n".p());
+        }
+        if matches!(run.run_type, RunType::RT_Aggregate) {
+            {
+                let a = print_string(out, indent.p());
+                rt::scoped!(string, t = string::with_value(c"aggregate_name".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(string, t_2 = format_kv(t.p(), run.aggregate_name.p()));
+                print_str(print_string(a, t_2), c",\n".p());
+            }
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"aggregate_unit".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(
+                string,
+                t_2 = format_kv_str(
+                    t.p(),
+                    match run.aggregate_unit {
+                        StatisticUnit::Time => c"time".p(),
+                        StatisticUnit::Percentage => c"percentage".p(),
+                    }
+                )
             );
+            print_str(print_string(a, t_2), c",\n".p());
         }
-        if matches!((*run).run_type, RunType::RT_Aggregate) {
+        if matches!(run.skipped, Skipped::SkippedWithError) {
             {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_str(
-                    print_string(print_string(out, &raw const indent), {
-                        format_kv(
-                            t_2.p(),
-                            {
-                                *t.p() = string::with_value(c"aggregate_name".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            &raw const (*run).aggregate_name,
-                        );
-                        t_2.live()
-                    }),
-                    c",\n".as_ptr(),
-                );
+                let a = print_string(out, indent.p());
+                rt::scoped!(string, t = string::with_value(c"error_occurred".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(string, t_2 = format_kv_bool(t.p(), true));
+                print_str(print_string(a, t_2), c",\n".p());
             }
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"error_message".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv(t.p(), run.skip_message.p()));
+            print_str(print_string(a, t_2), c",\n".p());
+        } else if matches!(run.skipped, Skipped::SkippedWithMessage) {
             {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_str(
-                    print_string(print_string(out, &raw const indent), {
-                        format_kv_str(
-                            t_2.p(),
-                            {
-                                *t.p() = string::with_value(c"aggregate_unit".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            match (*run).aggregate_unit {
-                                StatisticUnit::Time => c"time".as_ptr(),
-                                StatisticUnit::Percentage => c"percentage".as_ptr(),
-                            },
-                        );
-                        t_2.live()
-                    }),
-                    c",\n".as_ptr(),
-                );
+                let a = print_string(out, indent.p());
+                rt::scoped!(string, t = string::with_value(c"skipped".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(string, t_2 = format_kv_bool(t.p(), true));
+                print_str(print_string(a, t_2), c",\n".p());
             }
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"skip_message".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv(t.p(), run.skip_message.p()));
+            print_str(print_string(a, t_2), c",\n".p());
         }
-        if matches!((*run).skipped, Skipped::SkippedWithError) {
+        if !run.report_big_o && !run.report_rms {
             {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_str(
-                    print_string(print_string(out, &raw const indent), {
-                        format_kv_bool(
-                            t_2.p(),
-                            {
-                                *t.p() = string::with_value(c"error_occurred".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            true,
-                        );
-                        t_2.live()
-                    }),
-                    c",\n".as_ptr(),
-                );
+                let a = print_string(out, indent.p());
+                rt::scoped!(string, t = string::with_value(c"iterations".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(string, t_2 = format_kv_isize(t.p(), run.iterations));
+                print_str(print_string(a, t_2), c",\n".p());
             }
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_str(
-                    print_string(print_string(out, &raw const indent), {
-                        format_kv(
-                            t_2.p(),
-                            {
-                                *t.p() = string::with_value(c"error_message".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            &raw const (*run).skip_message,
-                        );
-                        t_2.live()
-                    }),
-                    c",\n".as_ptr(),
-                );
-            }
-        } else if matches!((*run).skipped, Skipped::SkippedWithMessage) {
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_str(
-                    print_string(print_string(out, &raw const indent), {
-                        format_kv_bool(
-                            t_2.p(),
-                            {
-                                *t.p() = string::with_value(c"skipped".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            true,
-                        );
-                        t_2.live()
-                    }),
-                    c",\n".as_ptr(),
-                );
-            }
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_str(
-                    print_string(print_string(out, &raw const indent), {
-                        format_kv(
-                            t_2.p(),
-                            {
-                                *t.p() = string::with_value(c"skip_message".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            &raw const (*run).skip_message,
-                        );
-                        t_2.live()
-                    }),
-                    c",\n".as_ptr(),
-                );
-            }
-        }
-        if !(*run).report_big_o && !(*run).report_rms {
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_str(
-                    print_string(print_string(out, &raw const indent), {
-                        format_kv_isize(
-                            t_2.p(),
-                            {
-                                *t.p() = string::with_value(c"iterations".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            (*run).iterations,
-                        );
-                        t_2.live()
-                    }),
-                    c",\n".as_ptr(),
-                );
-            }
-            if !matches!((*run).run_type, RunType::RT_Aggregate) || matches!((*run).aggregate_unit, StatisticUnit::Time)
-            {
+            if !matches!(run.run_type, RunType::RT_Aggregate) || matches!(run.aggregate_unit, StatisticUnit::Time) {
                 {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    print_str(
-                        print_string(print_string(out, &raw const indent), {
-                            format_kv_f64(
-                                t_2.p(),
-                                {
-                                    *t.p() = string::with_value(c"real_time".as_ptr(), rt::zeroed!(allocator<i8>));
-                                    t.live()
-                                },
-                                BenchmarkReporterRun::get_adjusted_real_time(run),
-                            );
-                            t_2.live()
-                        }),
-                        c",\n".as_ptr(),
-                    );
+                    let a = print_string(out, indent.p());
+                    rt::scoped!(string, t = string::with_value(c"real_time".p(), rt::zeroed!(allocator<i8>)));
+                    rt::object!(string, t_2 = format_kv_f64(t.p(), run.get_adjusted_real_time()));
+                    print_str(print_string(a, t_2), c",\n".p());
                 }
-                {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    print_string(print_string(out, &raw const indent), {
-                        format_kv_f64(
-                            t_2.p(),
-                            {
-                                *t.p() = string::with_value(c"cpu_time".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            BenchmarkReporterRun::get_adjusted_cpu_time(run),
-                        );
-                        t_2.live()
-                    });
-                }
+                let a = print_string(out, indent.p());
+                rt::scoped!(string, t = string::with_value(c"cpu_time".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(string, t_2 = format_kv_f64(t.p(), run.get_adjusted_cpu_time()));
+                print_string(a, t_2);
             } else {
                 {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    print_str(
-                        print_string(print_string(out, &raw const indent), {
-                            format_kv_f64(
-                                t_2.p(),
-                                {
-                                    *t.p() = string::with_value(c"real_time".as_ptr(), rt::zeroed!(allocator<i8>));
-                                    t.live()
-                                },
-                                (*run).real_accumulated_time,
-                            );
-                            t_2.live()
-                        }),
-                        c",\n".as_ptr(),
-                    );
+                    let a = print_string(out, indent.p());
+                    rt::scoped!(string, t = string::with_value(c"real_time".p(), rt::zeroed!(allocator<i8>)));
+                    rt::object!(string, t_2 = format_kv_f64(t.p(), run.real_accumulated_time));
+                    print_str(print_string(a, t_2), c",\n".p());
                 }
-                {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    print_string(print_string(out, &raw const indent), {
-                        format_kv_f64(
-                            t_2.p(),
-                            {
-                                *t.p() = string::with_value(c"cpu_time".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            (*run).cpu_accumulated_time,
-                        );
-                        t_2.live()
-                    });
-                }
+                let a = print_string(out, indent.p());
+                rt::scoped!(string, t = string::with_value(c"cpu_time".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(string, t_2 = format_kv_f64(t.p(), run.cpu_accumulated_time));
+                print_string(a, t_2);
+            }
+            let a = print_string(print_str(out, c",\n".p()), indent.p());
+            rt::scoped!(string, t = string::with_value(c"time_unit".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv_str(t.p(), get_time_unit_string(run.time_unit)));
+            print_string(a, t_2);
+        } else if run.report_big_o {
+            {
+                let a = print_string(out, indent.p());
+                rt::scoped!(string, t = string::with_value(c"cpu_coefficient".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(string, t_2 = format_kv_f64(t.p(), run.get_adjusted_cpu_time()));
+                print_str(print_string(a, t_2), c",\n".p());
             }
             {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_string(print_string(print_str(out, c",\n".as_ptr()), &raw const indent), {
-                    format_kv_str(
-                        t_2.p(),
-                        {
-                            *t.p() = string::with_value(c"time_unit".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        get_time_unit_string((*run).time_unit),
-                    );
-                    t_2.live()
-                });
-            }
-        } else if (*run).report_big_o {
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_str(
-                    print_string(print_string(out, &raw const indent), {
-                        format_kv_f64(
-                            t_2.p(),
-                            {
-                                *t.p() = string::with_value(c"cpu_coefficient".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            BenchmarkReporterRun::get_adjusted_cpu_time(run),
-                        );
-                        t_2.live()
-                    }),
-                    c",\n".as_ptr(),
-                );
+                let a = print_string(out, indent.p());
+                rt::scoped!(string, t = string::with_value(c"real_coefficient".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(string, t_2 = format_kv_f64(t.p(), run.get_adjusted_real_time()));
+                print_str(print_string(a, t_2), c",\n".p());
             }
             {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_str(
-                    print_string(print_string(out, &raw const indent), {
-                        format_kv_f64(
-                            t_2.p(),
-                            {
-                                *t.p() = string::with_value(c"real_coefficient".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            BenchmarkReporterRun::get_adjusted_real_time(run),
-                        );
-                        t_2.live()
-                    }),
-                    c",\n".as_ptr(),
-                );
+                let a = print_string(out, indent.p());
+                rt::scoped!(string, t = string::with_value(c"big_o".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(string, t_2 = get_big_o_string(run.complexity));
+                rt::object!(string, t_3 = format_kv(t.p(), t_2));
+                print_str(print_string(a, t_3), c",\n".p());
             }
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_3, string);
-                print_str(
-                    print_string(print_string(out, &raw const indent), {
-                        format_kv(
-                            t_3.p(),
-                            {
-                                *t.p() = string::with_value(c"big_o".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            {
-                                get_big_o_string(t_2.p(), (*run).complexity);
-                                t_2.live()
-                            },
-                        );
-                        t_3.live()
-                    }),
-                    c",\n".as_ptr(),
-                );
-            }
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_string(print_string(out, &raw const indent), {
-                    format_kv_str(
-                        t_2.p(),
-                        {
-                            *t.p() = string::with_value(c"time_unit".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        get_time_unit_string((*run).time_unit),
-                    );
-                    t_2.live()
-                });
-            }
-        } else if (*run).report_rms {
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_string(print_string(out, &raw const indent), {
-                    format_kv_f64(
-                        t_2.p(),
-                        {
-                            *t.p() = string::with_value(c"rms".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        BenchmarkReporterRun::get_adjusted_cpu_time(run),
-                    );
-                    t_2.live()
-                });
-            }
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"time_unit".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv_str(t.p(), get_time_unit_string(run.time_unit)));
+            print_string(a, t_2);
+        } else if run.report_rms {
+            let a = print_string(out, indent.p());
+            rt::scoped!(string, t = string::with_value(c"rms".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv_f64(t.p(), run.get_adjusted_cpu_time()));
+            print_string(a, t_2);
         }
-        let mut begin = UserCounters::begin(&raw const (*run).counters);
-        let end = UserCounters::end(&raw const (*run).counters);
+        let begin = run.counters.begin();
+        let end = run.counters.end();
         while ne_tree_const_iterator(begin, end) {
-            let c = MapConstIteratorCounter::deref(&raw const begin);
             {
-                rt::temp!(t, string);
-                print_string(print_string(print_str(out, c",\n".as_ptr()), &raw const indent), {
-                    format_kv_f64(t.p(), &raw const (*c).first, *Counter::to_f64(&raw const (*c).second));
-                    t.live()
-                });
+                let c = begin.deref();
+                let a = print_string(print_str(out, c",\n".p()), indent.p());
+                rt::object!(string, t = format_kv_f64(c.first.p(), *c.second.to_f64()));
+                print_string(a, t);
             }
-            MapConstIteratorCounter::inc(&raw mut begin);
+            begin.inc();
         }
-        if (*run).memory_result.memory_iterations > 0 {
-            let memory_result = &raw const (*run).memory_result;
+        if run.memory_result.memory_iterations > 0 {
+            let memory_result = run.memory_result.p();
             {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_string(print_string(print_str(out, c",\n".as_ptr()), &raw const indent), {
-                    format_kv_f64(
-                        t_2.p(),
-                        {
-                            *t.p() = string::with_value(c"allocs_per_iter".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        (*run).allocs_per_iter,
-                    );
-                    t_2.live()
-                });
+                let a = print_string(print_str(out, c",\n".p()), indent.p());
+                rt::scoped!(string, t = string::with_value(c"allocs_per_iter".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(string, t_2 = format_kv_f64(t.p(), run.allocs_per_iter));
+                print_string(a, t_2);
             }
             {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_string(print_string(print_str(out, c",\n".as_ptr()), &raw const indent), {
-                    format_kv_isize(
-                        t_2.p(),
-                        {
-                            *t.p() = string::with_value(c"max_bytes_used".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        (*memory_result).max_bytes_used,
-                    );
-                    t_2.live()
-                });
+                let a = print_string(print_str(out, c",\n".p()), indent.p());
+                rt::scoped!(string, t = string::with_value(c"max_bytes_used".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(string, t_2 = format_kv_isize(t.p(), memory_result.max_bytes_used));
+                print_string(a, t_2);
             }
-            let indent = &raw mut indent;
-            let report_if_present = move |label: *const string, val: isize| {
+            let indent = indent.p();
+            let report_if_present = move |label: Ptr<string>, val: isize| {
                 if val != MemoryManager::TOMBSTONE_VALUE {
-                    {
-                        rt::temp!(t, string);
-                        print_string(print_string(print_str(out, c",\n".as_ptr()), indent), {
-                            format_kv_isize(t.p(), label, val);
-                            t.live()
-                        });
-                    }
+                    let a = print_string(print_str(out, c",\n".p()), indent);
+                    rt::object!(string, t = format_kv_isize(label, val));
+                    print_string(a, t);
                 }
             };
             report_if_present(
-                &rt::scoped(string::with_value(c"total_allocated_bytes".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                (*memory_result).total_allocated_bytes,
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(c"total_allocated_bytes".p(), rt::zeroed!(allocator<i8>))).0,
+                ),
+                memory_result.total_allocated_bytes,
             );
             report_if_present(
-                &rt::scoped(string::with_value(c"net_heap_growth".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                (*memory_result).net_heap_growth,
+                Ptr::to(&mut rt::scoped(string::with_value(c"net_heap_growth".p(), rt::zeroed!(allocator<i8>))).0),
+                memory_result.net_heap_growth,
             );
         }
-        if !string::empty(&raw const (*run).report_label) {
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                print_string(print_string(print_str(out, c",\n".as_ptr()), &raw const indent), {
-                    format_kv(
-                        t_2.p(),
-                        {
-                            *t.p() = string::with_value(c"label".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        &raw const (*run).report_label,
-                    );
-                    t_2.live()
-                });
-            }
+        if !run.report_label.empty() {
+            let a = print_string(print_str(out, c",\n".p()), indent.p());
+            rt::scoped!(string, t = string::with_value(c"label".p(), rt::zeroed!(allocator<i8>)));
+            rt::object!(string, t_2 = format_kv(t.p(), run.report_label.p()));
+            print_string(a, t_2);
         }
         print_i8(out, b'\n' as i8);
     }
 
-    pub unsafe fn list(this: *mut Self, benchmarks: *const vector<BenchmarkInstance, allocator<BenchmarkInstance>>) {
-        let out = BenchmarkReporter::get_output_stream(this as *const BenchmarkReporter);
+    pub unsafe fn list(&self, benchmarks: Ptr<vector<BenchmarkInstance, allocator<BenchmarkInstance>>>) {
+        let out = self.get_output_stream();
         rt::scoped!(string, inner_indent = string::with_n(2, b' ' as i8, rt::zeroed!(allocator<i8>)));
         rt::scoped!(string, indent = string::with_n(4, b' ' as i8, rt::zeroed!(allocator<i8>)));
         rt::scoped!(string, entry_indent = string::with_n(6, b' ' as i8, rt::zeroed!(allocator<i8>)));
         // Mirror the structure of the regular output so that consumers can read
         // the names from the same "benchmarks" array in both modes.
-        print_str(
-            print_string(print_str(out, c"{\n".as_ptr()), &raw const inner_indent),
-            c"\"benchmarks\": [".as_ptr(),
-        );
+        print_str(print_string(print_str(out, c"{\n".p()), inner_indent.p()), c"\"benchmarks\": [".p());
         let mut first = true;
-        for benchmark in rt::each(vector::begin(benchmarks).__i, vector::end(benchmarks).__i) {
-            print_str(
-                print_string(print_str(out, if first { c"\n".as_ptr() } else { c",\n".as_ptr() }), &raw const indent),
-                c"{\n".as_ptr(),
-            );
+        for benchmark in rt::each(benchmarks.begin().__i, benchmarks.end().__i) {
+            print_str(print_string(print_str(out, if first { c"\n".p() } else { c",\n".p() }), indent.p()), c"{\n".p());
             {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_3, string);
-                print_str(
-                    print_string(print_string(out, &raw const entry_indent), {
-                        format_kv(
-                            t_3.p(),
-                            {
-                                *t.p() = string::with_value(c"name".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            {
-                                BenchmarkName::str(t_2.p(), BenchmarkInstance::name(benchmark));
-                                t_2.live()
-                            },
-                        );
-                        t_3.live()
-                    }),
-                    c"\n".as_ptr(),
-                );
+                let a = print_string(out, entry_indent.p());
+                rt::scoped!(string, t = string::with_value(c"name".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(string, t_2 = benchmark.name().str());
+                rt::object!(string, t_3 = format_kv(t.p(), t_2));
+                print_str(print_string(a, t_3), c"\n".p());
             }
-            print_str(print_string(out, &raw const indent), c"}".as_ptr());
+            print_str(print_string(out, indent.p()), c"}".p());
             first = false;
         }
-        print_str(print_string(print_str(out, c"\n".as_ptr()), &raw const inner_indent), c"]\n}\n".as_ptr());
+        print_str(print_string(print_str(out, c"\n".p()), inner_indent.p()), c"]\n}\n".p());
     }
 }

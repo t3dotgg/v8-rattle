@@ -4,29 +4,22 @@
 //
 // From src/regexp/regexp-bytecode-peephole.cc, src/regexp/regexp-bytecode-peephole.h
 
-use std::ptr;
-use crate::include::v8_maybe::Dtor;
 use crate::lib::list;
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
-use crate::lib::list::{ListU32, __list_iterator};
-use crate::lib::map::{MapConstIteratorI32I32, MapI32I32ZoneAllocator, MapIteratorI32I32, ne, ne_tree_const_iterator};
-use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, unique_ptr};
+use crate::lib::iterator::eq_wrap_iter;
+use crate::lib::map::{ne, ne_tree_const_iterator};
+use crate::lib::memory::{DefaultDeleteArray, UniquePtrArray, allocator, default_delete, unique_ptr};
 use crate::lib::optional::{NULLOPT, OptionalMoveBaseU8ZoneVector, optional, optional_2};
 use crate::lib::unordered_map::{UnorderedMapBytecodeSequenceNode, eq, eq_hash_const_iterator};
 use crate::lib::vector::vector;
-use crate::src::base::lazy_instance::{Construct, LeakyObject};
+use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::{AllocationType, SYSTEM_POINTER_SIZE};
 use crate::src::copies::lib::memory::make_unique_bytecode_sequence_node;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
 use crate::src::handles::handles::DirectHandle;
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase, TrustedByteArray};
+use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::js_regexp::RegExpData;
-use crate::src::objects::string::String;
 use crate::src::regexp::regexp_ast::StandardCharacterSet;
 use crate::src::regexp::regexp_bytecode_generator::BytecodeWriter;
 use crate::src::regexp::regexp_bytecodes::{Bytecode, BytecodeOperandType, Bytecodes, regexp_bytecode_disassemble};
@@ -35,6 +28,7 @@ use crate::src::utils::memcopy::mem_copy;
 use crate::src::utils::utils::printf;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneLinkedList, ZoneMapLess, ZoneVector};
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::common::globals::INT32_SIZE};
 
@@ -161,6 +155,8 @@ pub struct BytecodeArgumentMapping {
     pub op_info: OpInfo,
 }
 
+rt::derives!(BytecodeArgumentMapping, base: BytecodeArgument);
+
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum BytecodeArgumentMappingType {
@@ -199,6 +195,8 @@ pub struct BytecodeArgumentCheck {
     pub check_length: i32,
 }
 
+rt::derives!(BytecodeArgumentCheck, base: BytecodeArgument);
+
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum BytecodeArgumentCheckCheckType {
@@ -232,11 +230,11 @@ impl BytecodeArgumentCheck {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeSequenceNode {
-    pub bytecode: optional<Bytecode>,
-    pub bytecode_replacement: optional<Bytecode>,
+    pub bytecode: optional_2<Bytecode>,
+    pub bytecode_replacement: optional_2<Bytecode>,
     pub index_in_sequence: i32,
     pub start_offset: i32,
-    pub parent: *mut BytecodeSequenceNode,
+    pub parent: Ptr<BytecodeSequenceNode>,
     pub children: UnorderedMapBytecodeSequenceNode,
     pub argument_mapping: vector<BytecodeArgumentMapping, allocator<BytecodeArgumentMapping>>,
     pub argument_check: vector<BytecodeArgumentCheck, allocator<BytecodeArgumentCheck>>,
@@ -250,15 +248,13 @@ pub struct BytecodeSequenceNode {
 
 impl BytecodeSequenceNode {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).argument_ignored);
-        vector::destroy(&raw mut (*this).argument_check);
-        vector::destroy(&raw mut (*this).argument_mapping);
-        UnorderedMapBytecodeSequenceNode::destroy_4(&raw mut (*this).children);
+    pub unsafe fn destroy(&self) {
+        self.argument_ignored.destroy();
+        self.argument_check.destroy();
+        self.argument_mapping.destroy();
+        self.children.destroy();
     }
 }
-
-rt::forward!(BytecodeSequenceNode as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -268,14 +264,14 @@ pub struct BytecodePeepholeSequences {
 
 impl BytecodePeepholeSequences {
     #[inline]
-    pub unsafe fn sequences(this: *const Self) -> *const BytecodeSequenceNode { &raw const (*this).sequences }
+    pub unsafe fn sequences(&self) -> Ptr<BytecodeSequenceNode> { self.sequences.p() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodePeephole {
-    pub dst_writer: *mut BytecodeWriter,
-    pub src_writer: *const BytecodeWriter,
+    pub dst_writer: Ptr<BytecodeWriter>,
+    pub src_writer: Ptr<BytecodeWriter>,
     /// TODO(jgruber): We should also replace all of these raw offsets with
     /// OpInfo. That should allow us to not expose the "raw" Emit publicly in the
     /// Writer.
@@ -289,7 +285,7 @@ pub struct BytecodePeephole {
     /// Value: Delta to map jump destinations from old bytecode to new bytecode in
     /// bytes.
     pub jump_destination_fixups: ZoneMapLess<i32, i32>,
-    pub zone: *mut Zone,
+    pub zone: Ptr<Zone>,
     /// Points at the first pc in src_writer that has not yet been emitted. Used
     /// for batch copying unchanged regions of the incoming bytecodes.
     pub next_src_pc_to_emit: i32,
@@ -297,24 +293,24 @@ pub struct BytecodePeephole {
 
 impl BytecodePeephole {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ZoneMapLess::destroy(&raw mut (*this).jump_destination_fixups);
-        ZoneMapLess::destroy(&raw mut (*this).jump_usage_counts);
+    pub unsafe fn destroy(&self) {
+        self.jump_destination_fixups.destroy();
+        self.jump_usage_counts.destroy();
     }
 }
 
 impl rt::Destroy for BytecodePeephole {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BytecodePeephole) { BytecodePeephole::destroy(this) }
+    unsafe fn destroy(this: *mut BytecodePeephole) { BytecodePeephole::destroy(&*this) }
 }
 
 // DCHECK(is_aligned(reinterpret_cast<Address>(buffer + pos), alignof(T)));
-pub unsafe fn get_value<T: Copy>(buffer: *const u8, pos: i32) -> T { *(buffer.offset(pos as isize) as *const T) }
+pub unsafe fn get_value<T: Copy>(buffer: Ptr<u8>, pos: i32) -> T { *buffer.offset(pos as isize).cast::<T>() }
 
 // DCHECK(is_aligned(reinterpret_cast<Address>(buffer + pos), alignof(T)));
-pub unsafe fn get_value_u8(buffer: *const u8, pos: i32) -> u8 { *buffer.offset(pos as isize) }
+pub unsafe fn get_value_u8(buffer: Ptr<u8>, pos: i32) -> u8 { *buffer.offset(pos as isize) }
 
-pub unsafe fn get_argument_value(bytecode: *const u8, offset: i32, length: i32) -> i32 {
+pub unsafe fn get_argument_value(bytecode: Ptr<u8>, offset: i32, length: i32) -> i32 {
     match length {
         1 => get_value_u8(bytecode, offset) as i32,
         2 => get_value::<i16>(bytecode, offset) as i32,
@@ -324,42 +320,35 @@ pub unsafe fn get_argument_value(bytecode: *const u8, offset: i32, length: i32) 
 }
 
 impl BytecodeSequenceNode {
-    pub unsafe fn construct(this: *mut Self, bytecode: optional<Bytecode>) {
-        (*this).bytecode = bytecode;
-        (*this).bytecode_replacement = optional::<Bytecode>::from_nullopt_t_bytecode(NULLOPT);
-        (*this).index_in_sequence = 0;
-        (*this).start_offset = 0;
-        (*this).parent = ptr::null_mut();
-        (*this).children = UnorderedMapBytecodeSequenceNode::new();
-        (*this).argument_mapping = vector::new();
-        (*this).argument_check = vector::new();
-        (*this).argument_ignored = vector::new();
-        (*this).sealed = false;
+    pub unsafe fn construct(&self, bytecode: optional_2<Bytecode>) {
+        self.m().bytecode = bytecode;
+        self.m().bytecode_replacement = optional_2::<Bytecode>::from_nullopt_t(NULLOPT);
+        self.m().index_in_sequence = 0;
+        self.m().start_offset = 0;
+        self.m().parent = Ptr::null();
+        self.m().children = UnorderedMapBytecodeSequenceNode::new();
+        self.m().argument_mapping = vector::<BytecodeArgumentMapping, allocator<BytecodeArgumentMapping>>::new();
+        self.m().argument_check = vector::<BytecodeArgumentCheck, allocator<BytecodeArgumentCheck>>::new();
+        self.m().argument_ignored = vector::<BytecodeArgument, allocator<BytecodeArgument>>::new();
+        self.m().sealed = false;
     }
 
     /// Adds a new node as child of the current node if it isn't a child already.
-    pub unsafe fn followed_by(this: *mut Self, bytecode: Bytecode) -> *mut Self {
-        (*this).sealed = true;
-        if eq(
-            UnorderedMapBytecodeSequenceNode::find_mut_2(&raw mut (*this).children, &raw const bytecode),
-            UnorderedMapBytecodeSequenceNode::end_mut(&raw mut (*this).children),
-        ) {
-            rt::scoped!(unique_ptr<Self, default_delete<Self>>, new_node = make_unique_bytecode_sequence_node(optional::from_value_ref(bytecode)));
+    pub unsafe fn followed_by(&self, bytecode: Bytecode) -> Ptr<Self> {
+        self.m().sealed = true;
+        if eq(self.children.find_mut_2(bytecode.p()), self.children.end_mut()) {
+            rt::scoped!(unique_ptr<Self, default_delete<Self>>, new_node = make_unique_bytecode_sequence_node(optional_2::from_value_2(bytecode)));
             // If node is not the first in the sequence, set offsets and parent.
-            if (*this).bytecode.base.base.base.base.base.has_value() {
-                (*new_node.arrow()).start_offset = (*this)
-                    .start_offset
-                    .wrapping_add(Bytecodes::size(*optional::value_mut(&raw mut (*this).bytecode)) as i32);
-                (*new_node.arrow()).index_in_sequence = (*this).index_in_sequence.wrapping_add(1);
-                (*new_node.arrow()).parent = this;
+            if self.bytecode.has_value() {
+                new_node.m().start_offset =
+                    self.start_offset.wrapping_add(Bytecodes::size(*self.bytecode.value_mut()) as i32);
+                new_node.m().index_in_sequence = self.index_in_sequence.wrapping_add(1);
+                new_node.m().parent = self.p();
             }
-            unique_ptr::assign_move_unique_ptr(
-                UnorderedMapBytecodeSequenceNode::index_copy_3(&raw mut (*this).children, &raw const bytecode),
-                &raw mut new_node,
-            );
+            let new_node_2 = new_node.p();
+            self.children.index_copy_3(bytecode.p()).assign_move::<(), (), ()>(new_node_2);
         }
-        let node =
-            (*UnorderedMapBytecodeSequenceNode::index_copy_3(&raw mut (*this).children, &raw const bytecode)).get();
+        let node = self.children.index_copy_3(bytecode.p()).get();
         // If this fails, the node was previously created as part of another
         // sequence. We can reuse it, but only if there are no condition for both the
         // previous and the current use.
@@ -375,10 +364,10 @@ impl BytecodeSequenceNode {
 
     /// Marks the end of a sequence and sets optimized bytecode to replace all
     /// bytecodes of the sequence with.
-    pub unsafe fn replace_with(this: *mut Self, bytecode: Bytecode) -> *mut Self {
+    pub unsafe fn replace_with(&self, bytecode: Bytecode) -> Ptr<Self> {
         // DCHECK(!bytecode_replacement.has_value());
-        (*this).bytecode_replacement = optional::from_value_ref(bytecode);
-        this
+        self.m().bytecode_replacement = optional_2::from_value_2(bytecode);
+        self.p()
     }
 
     /// Maps arguments of bytecodes in the sequence to the optimized bytecode.
@@ -392,23 +381,24 @@ impl BytecodeSequenceNode {
     /// index 0).
     /// from_op_info: Operand info of the argument in the referred bytecode.
     pub unsafe fn map_argument(
-        this: *mut Self,
+        &self,
         to_op_info: OpInfo,
         from_bytecode_sequence_index: i32,
         from_op_info: OpInfo,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         let src_offset = from_op_info.offset as i32;
         let src_size = from_op_info.size();
-        rt::dcheck!(from_bytecode_sequence_index <= (*this).index_in_sequence);
+        rt::dcheck!(from_bytecode_sequence_index <= self.index_in_sequence);
         // DCHECK(BytecodeArgumentMappingCreatedInOrder(to_op_info));
-        let ref_node = Self::get_node_by_index_in_sequence(this, from_bytecode_sequence_index);
+        let ref_node = self.get_node_by_index_in_sequence(from_bytecode_sequence_index);
         // DCHECK_LT(src_offset, Bytecodes::Size(ref_node.bytecode.value()));
-        let offset_from_start_of_sequence = (*ref_node).start_offset.wrapping_add(src_offset);
-        vector::push_back(
-            &raw mut (*this).argument_mapping,
-            BytecodeArgumentMapping::with_offset(offset_from_start_of_sequence, src_size, to_op_info),
-        );
-        this
+        let offset_from_start_of_sequence = ref_node.start_offset.wrapping_add(src_offset);
+        self.argument_mapping.push_back_move(BytecodeArgumentMapping::with_offset(
+            offset_from_start_of_sequence,
+            src_size,
+            to_op_info,
+        ));
+        self.p()
     }
 
     /// Emits the offset after the whole sequence.
@@ -417,13 +407,11 @@ impl BytecodeSequenceNode {
     /// after the sequence if they were jump targets from bytecodes outside the
     /// sequence. The emitted offset is after these potentially preserved
     /// bytecodes.
-    pub unsafe fn emit_offset_after_sequence(this: *mut Self, op_info: OpInfo) -> *mut Self {
+    pub unsafe fn emit_offset_after_sequence(&self, op_info: OpInfo) -> Ptr<Self> {
         // DCHECK(BytecodeArgumentMappingCreatedInOrder(op_info));
-        vector::push_back(
-            &raw mut (*this).argument_mapping,
-            BytecodeArgumentMapping::new(BytecodeArgumentMappingType::OffsetAfterSequence, op_info),
-        );
-        this
+        self.argument_mapping
+            .push_back_move(BytecodeArgumentMapping::new(BytecodeArgumentMappingType::OffsetAfterSequence, op_info));
+        self.p()
     }
 
     /// Adds a check to the sequence node making it only a valid sequence when the
@@ -434,18 +422,19 @@ impl BytecodeSequenceNode {
     /// sequence that needs to match the value given by argument_offset. (e.g.
     /// check_byte_offset 0 matches the address of the first bytecode in the
     /// sequence).
-    pub unsafe fn if_argument_equals_offset(this: *mut Self, op_info: OpInfo, check_byte_offset: i32) -> *mut Self {
-        rt::dcheck!(!(*this).sealed);
+    pub unsafe fn if_argument_equals_offset(&self, op_info: OpInfo, check_byte_offset: i32) -> Ptr<Self> {
+        rt::dcheck!(!self.sealed);
         let size = op_info.size();
         let offset = op_info.offset as i32;
         // DCHECK_LT(offset, Bytecodes::Size(bytecode.value()));
         rt::dcheck!(size == 1 || size == 2 || size == 4);
-        let offset_from_start_of_sequence = (*this).start_offset.wrapping_add(offset);
-        vector::push_back_move_3(
-            &raw mut (*this).argument_check,
-            &mut BytecodeArgumentCheck::new(offset_from_start_of_sequence, size, check_byte_offset),
-        );
-        this
+        let offset_from_start_of_sequence = self.start_offset.wrapping_add(offset);
+        self.argument_check.push_back(Ptr::to(&mut BytecodeArgumentCheck::new(
+            offset_from_start_of_sequence,
+            size,
+            check_byte_offset,
+        )));
+        self.p()
     }
 
     /// Adds a check to the sequence node making it only a valid sequence when the
@@ -454,31 +443,28 @@ impl BytecodeSequenceNode {
     /// This is similar to if_argument_equals_offset, except that this method matches
     /// the values of both arguments.
     pub unsafe fn if_argument_equals_value_at_offset(
-        this: *mut Self,
+        &self,
         this_op_info: OpInfo,
         other_bytecode_index_in_sequence: i32,
         other_op_info: OpInfo,
-    ) -> *mut Self {
-        rt::dcheck!(!(*this).sealed);
+    ) -> Ptr<Self> {
+        rt::dcheck!(!self.sealed);
         let size_1 = this_op_info.size();
         let size_2 = other_op_info.size();
         // DCHECK_LT(this_op_info.offset, Bytecodes::Size(bytecode.value()));
-        rt::dcheck!(other_bytecode_index_in_sequence <= (*this).index_in_sequence);
+        rt::dcheck!(other_bytecode_index_in_sequence <= self.index_in_sequence);
         rt::dcheck!(size_1 == size_2);
-        let ref_node = Self::get_node_by_index_in_sequence(this, other_bytecode_index_in_sequence);
+        let ref_node = self.get_node_by_index_in_sequence(other_bytecode_index_in_sequence);
         // DCHECK_LT(other_op_info.offset, Bytecodes::Size(ref_node.bytecode.value()));
-        let offset_from_start_of_sequence = (*this).start_offset.wrapping_add(this_op_info.offset as i32);
-        let other_offset_from_start_of_sequence = (*ref_node).start_offset.wrapping_add(other_op_info.offset as i32);
-        vector::push_back_move_3(
-            &raw mut (*this).argument_check,
-            &mut BytecodeArgumentCheck::with_check_length(
-                offset_from_start_of_sequence,
-                size_1,
-                other_offset_from_start_of_sequence,
-                size_2,
-            ),
-        );
-        this
+        let offset_from_start_of_sequence = self.start_offset.wrapping_add(this_op_info.offset as i32);
+        let other_offset_from_start_of_sequence = ref_node.start_offset.wrapping_add(other_op_info.offset as i32);
+        self.argument_check.push_back(Ptr::to(&mut BytecodeArgumentCheck::with_check_length(
+            offset_from_start_of_sequence,
+            size_1,
+            other_offset_from_start_of_sequence,
+            size_2,
+        )));
+        self.p()
     }
 
     /// Marks an argument as unused.
@@ -487,150 +473,116 @@ impl BytecodeSequenceNode {
     /// within the sequence (e.g. the bytecode passed to create_sequence() has
     /// index 0).
     /// op_info: Operand info of the argument to ignore.
-    pub unsafe fn ignore_argument(this: *mut Self, bytecode_index_in_sequence: i32, op_info: OpInfo) -> *mut Self {
+    pub unsafe fn ignore_argument(&self, bytecode_index_in_sequence: i32, op_info: OpInfo) -> Ptr<Self> {
         let size = op_info.size();
         let offset = op_info.offset as i32;
-        rt::dcheck!(Self::is_sequence(this));
-        rt::dcheck!(bytecode_index_in_sequence <= (*this).index_in_sequence);
-        let ref_node = Self::get_node_by_index_in_sequence(this, bytecode_index_in_sequence);
+        rt::dcheck!(self.is_sequence());
+        rt::dcheck!(bytecode_index_in_sequence <= self.index_in_sequence);
+        let ref_node = self.get_node_by_index_in_sequence(bytecode_index_in_sequence);
         // DCHECK_LT(offset, Bytecodes::Size(ref_node.bytecode.value()));
-        let offset_from_start_of_sequence = (*ref_node).start_offset.wrapping_add(offset);
-        vector::push_back(
-            &raw mut (*this).argument_ignored,
-            BytecodeArgument::new(offset_from_start_of_sequence, size),
-        );
-        this
+        let offset_from_start_of_sequence = ref_node.start_offset.wrapping_add(offset);
+        self.argument_ignored.push_back_move(BytecodeArgument::new(offset_from_start_of_sequence, size));
+        self.p()
     }
 
     /// Checks if the current node is valid for the sequence. I.e. all conditions
     /// set by if_argument_equals_offset and IfArgumentEquals are fulfilled by this
     /// node for the actual bytecode sequence.
-    pub unsafe fn check_arguments(this: *const Self, bytecode: *const u8, pc: i32) -> bool {
+    pub unsafe fn check_arguments(&self, bytecode: Ptr<u8>, pc: i32) -> bool {
         let mut is_valid = true;
-        let mut check_iter = vector::begin(&raw const (*this).argument_check);
-        while !eq_wrap_iter_wrap_iter(check_iter, vector::end(&raw const (*this).argument_check)) && is_valid {
-            let value = get_argument_value(
-                bytecode,
-                pc.wrapping_add((*check_iter.arrow()).base.offset()),
-                (*check_iter.arrow()).base.length(),
-            );
-            if matches!((*check_iter.arrow()).type_, BytecodeArgumentCheckCheckType::CheckAddress) {
-                is_valid &= value == pc.wrapping_add((*check_iter.arrow()).check_offset);
-            } else if matches!((*check_iter.arrow()).type_, BytecodeArgumentCheckCheckType::CheckValue) {
-                let other_value = get_argument_value(
-                    bytecode,
-                    pc.wrapping_add((*check_iter.arrow()).check_offset),
-                    (*check_iter.arrow()).check_length,
-                );
+        let check_iter = self.argument_check.begin();
+        while !eq_wrap_iter(check_iter, self.argument_check.end()) && is_valid {
+            let value = get_argument_value(bytecode, pc.wrapping_add(check_iter.offset()), check_iter.length());
+            if matches!(check_iter.type_, BytecodeArgumentCheckCheckType::CheckAddress) {
+                is_valid &= value == pc.wrapping_add(check_iter.check_offset);
+            } else if matches!(check_iter.type_, BytecodeArgumentCheckCheckType::CheckValue) {
+                let other_value =
+                    get_argument_value(bytecode, pc.wrapping_add(check_iter.check_offset), check_iter.check_length);
                 is_valid &= value == other_value;
             } else {
                 unreachable!();
             }
-            __wrap_iter::post_inc(&raw mut check_iter, 0);
+            check_iter.post_inc(0);
         }
         is_valid
     }
 
     /// Returns whether this node marks the end of a valid sequence (i.e. can be
     /// replaced with an optimized bytecode).
-    pub unsafe fn is_sequence(this: *const Self) -> bool {
-        (*this).bytecode_replacement.base.base.base.base.base.has_value()
-    }
+    pub unsafe fn is_sequence(&self) -> bool { self.bytecode_replacement.has_value() }
 
     /// Returns the length of the sequence in bytes.
-    pub unsafe fn sequence_length(this: *const Self) -> i32 {
-        (*this).start_offset.wrapping_add(Bytecodes::size(*optional::value(&raw const (*this).bytecode)) as i32)
+    pub unsafe fn sequence_length(&self) -> i32 {
+        self.start_offset.wrapping_add(Bytecodes::size(*self.bytecode.value()) as i32)
     }
 
     /// Returns the optimized bytecode for the node.
-    pub unsafe fn optimized_bytecode(this: *const Self) -> Bytecode {
-        *optional::value(&raw const (*this).bytecode_replacement)
-    }
+    pub unsafe fn optimized_bytecode(&self) -> Bytecode { *self.bytecode_replacement.value() }
 
     /// Returns the child of the current node matching the given bytecode or
     /// nullptr if no such child is found.
-    pub unsafe fn find(this: *const Self, bytecode: Bytecode) -> *mut Self {
-        let found = UnorderedMapBytecodeSequenceNode::find(&raw const (*this).children, &raw const bytecode);
-        if eq_hash_const_iterator(found, UnorderedMapBytecodeSequenceNode::end(&raw const (*this).children)) {
-            return ptr::null_mut();
+    pub unsafe fn find(&self, bytecode: Bytecode) -> Ptr<Self> {
+        let found = self.children.find(bytecode.p());
+        if eq_hash_const_iterator(found, self.children.end()) {
+            return Ptr::null();
         }
-        (*found.arrow()).second.get()
+        found.second.get()
     }
 
     /// Returns number of arguments mapped to the current node.
     /// Invoking this method is only allowed on nodes that mark the end of a valid
     /// sequence (i.e. if is_sequence())
     // DCHECK(is_sequence());
-    pub unsafe fn argument_size(this: *const Self) -> usize { vector::size(&raw const (*this).argument_mapping) }
+    pub unsafe fn argument_size(&self) -> usize { self.argument_mapping.size() }
 
     /// Returns the argument-mapping of the argument at index.
     /// Invoking this method is only allowed on nodes that mark the end of a valid
     /// sequence (i.e. if is_sequence())
     // DCHECK(is_sequence());
     // DCHECK_LT(index, argument_mapping.size());
-    pub unsafe fn argument_mapping(this: *const Self, index: usize) -> BytecodeArgumentMapping {
-        *vector::at(&raw const (*this).argument_mapping, index)
-    }
+    pub unsafe fn argument_mapping(&self, index: usize) -> BytecodeArgumentMapping { *self.argument_mapping.at(index) }
 
     /// Returns a node in the sequence specified by its index within the sequence.
-    pub unsafe fn get_node_by_index_in_sequence(this: *mut Self, index_in_sequence: i32) -> *mut Self {
-        rt::dcheck!(index_in_sequence <= (*this).index_in_sequence);
-        if index_in_sequence < (*this).index_in_sequence {
-            Self::get_node_by_index_in_sequence((*this).parent, index_in_sequence)
+    pub unsafe fn get_node_by_index_in_sequence(&self, index_in_sequence: i32) -> Ptr<Self> {
+        rt::dcheck!(index_in_sequence <= self.index_in_sequence);
+        if index_in_sequence < self.index_in_sequence {
+            self.parent.get_node_by_index_in_sequence(index_in_sequence)
         } else {
-            this
+            self.p()
         }
     }
 }
 
 impl BytecodePeepholeSequences {
-    pub unsafe fn construct(this: *mut Self) {
-        BytecodeSequenceNode::construct(
-            &raw mut (*this).sequences,
-            optional::<Bytecode>::from_nullopt_t_bytecode(NULLOPT),
-        );
-        Self::define_standard_sequences(this);
+    pub unsafe fn construct(&self) {
+        self.sequences.construct(optional_2::from_nullopt_t(NULLOPT));
+        self.define_standard_sequences();
     }
-}
 
-rt::forward!(BytecodePeepholeSequences as Construct: construct(this: *mut Self) = Self::construct);
-
-impl BytecodePeepholeSequences {
-    pub unsafe fn create_sequence(this: *mut Self, bytecode: Bytecode) -> *mut BytecodeSequenceNode {
-        BytecodeSequenceNode::followed_by(&raw mut (*this).sequences, bytecode)
+    pub unsafe fn create_sequence(&self, bytecode: Bytecode) -> Ptr<BytecodeSequenceNode> {
+        self.sequences.followed_by(bytecode)
     }
 }
 
 impl BytecodePeephole {
-    pub unsafe fn construct(
-        this: *mut Self,
-        zone: *mut Zone,
-        src_writer: *const BytecodeWriter,
-        dst_writer: *mut BytecodeWriter,
-    ) {
-        (*this).dst_writer = dst_writer;
-        (*this).src_writer = src_writer;
-        ZoneMapLess::construct(&raw mut (*this).jump_usage_counts, zone);
-        ZoneMapLess::construct(&raw mut (*this).jump_destination_fixups, zone);
-        (*this).zone = zone;
-        (*this).next_src_pc_to_emit = 0;
-        ZoneVector::reserve(
-            BytecodeWriter::buffer_mut((*this).dst_writer),
-            BytecodeWriter::length((*this).src_writer) as usize,
-        );
+    pub unsafe fn construct(&self, zone: Ptr<Zone>, src_writer: Ptr<BytecodeWriter>, dst_writer: Ptr<BytecodeWriter>) {
+        self.m().dst_writer = dst_writer;
+        self.m().src_writer = src_writer;
+        self.jump_usage_counts.construct(zone);
+        self.jump_destination_fixups.construct(zone);
+        self.m().zone = zone;
+        self.m().next_src_pc_to_emit = 0;
+        self.dst_writer.buffer_mut().reserve(self.src_writer.length() as usize);
         // Prepare jump usage counts.
-        let range = BytecodeWriter::jump_edges((*this).src_writer);
-        let mut begin = MapI32I32ZoneAllocator::begin(range as *const MapI32I32ZoneAllocator);
-        let end = MapI32I32ZoneAllocator::end(range as *const MapI32I32ZoneAllocator);
+        let range = self.src_writer.jump_edges();
+        let begin = range.begin();
+        let end = range.end();
         while ne_tree_const_iterator(begin, end) {
-            let jump_edge = *MapConstIteratorI32I32::deref(&raw const begin);
+            let jump_edge = *begin.deref();
             let jump_destination = jump_edge.second;
-            let p = MapI32I32ZoneAllocator::index_copy(
-                &raw mut (*this).jump_usage_counts.base,
-                &raw const jump_destination,
-            );
-            *p = (*p).wrapping_add(1);
-            MapConstIteratorI32I32::inc(&raw mut begin);
+            let p = self.jump_usage_counts.index_copy(jump_destination.p());
+            *p.m() = (*p).wrapping_add(1);
+            begin.inc();
         }
         // Sentinel fixups at beginning of bytecode (position -1) so we don't have to
         // check for end of iterator inside the fixup loop.
@@ -638,249 +590,117 @@ impl BytecodePeephole {
         // sources/destinations (in the old bytecode) to find them in the new
         // bytecode. All jump targets are fixed after the new bytecode is fully
         // emitted in the internal buffer.
-        MapI32I32ZoneAllocator::emplace::<i32, i32, *mut i32, *mut i32, (), ()>(
-            &raw mut (*this).jump_destination_fixups.base,
-            &mut -1,
-            &mut 0,
-        );
+        self.jump_destination_fixups.emplace_i32_i32(Ptr::to(&mut -1), Ptr::to(&mut 0));
         // Sentinel fixups at end of (old) bytecode so we don't have to check for
         // end of iterator inside the fixup loop.
-        rt::dcheck!(BytecodeWriter::length((*this).src_writer) <= i32::MAX as u32);
-        MapI32I32ZoneAllocator::emplace::<i32, i32, *mut i32, *mut i32, (), ()>(
-            &raw mut (*this).jump_destination_fixups.base,
-            &mut (BytecodeWriter::length((*this).src_writer) as i32),
-            &mut 0,
-        );
+        rt::dcheck!(self.src_writer.length() <= i32::MAX as u32);
+        self.jump_destination_fixups.emplace_i32_i32(Ptr::to(&mut (self.src_writer.length() as i32)), Ptr::to(&mut 0));
     }
 }
 
 impl BytecodePeepholeSequences {
-    pub unsafe fn define_standard_sequences(this: *mut Self) {
+    pub unsafe fn define_standard_sequences(&self) {
         // Commonly used sequences can be found by creating regexp bytecode traces
         // (--trace-regexp-bytecodes) and using v8/tools/regexp-sequences.py.
 
-        BytecodeSequenceNode::ignore_argument(
-            BytecodeSequenceNode::map_argument(
-                BytecodeSequenceNode::map_argument(
-                    BytecodeSequenceNode::map_argument(
-                        BytecodeSequenceNode::map_argument(
-                            BytecodeSequenceNode::map_argument(
-                                BytecodeSequenceNode::map_argument(
-                                    BytecodeSequenceNode::replace_with(
-                                        BytecodeSequenceNode::if_argument_equals_offset(
-                                            BytecodeSequenceNode::followed_by(
-                                                BytecodeSequenceNode::followed_by(
-                                                    Self::create_sequence(this, Bytecode::LoadCurrentCharacter),
-                                                    Bytecode::CheckBitInTable,
-                                                ),
-                                                Bytecode::AdvanceCpAndGoto,
-                                            ),
-                                            i!(),
-                                            0,
-                                        ),
-                                        DEFINE_STANDARD_SEQUENCES_TARGET,
-                                    ),
-                                    OpInfo::get::<{ GET_OFFSET }, { GET_TYPE_2 as u8 }>(),
-                                    0,
-                                    i_2!(),
-                                ),
-                                t!(),
-                                2,
-                                i_2!(),
-                            ),
-                            OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_TABLE as u8 }>(),
-                            1,
-                            OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_TABLE as u8 }>(),
-                        ),
-                        OpInfo::get::<{ GET_OFFSET_3 }, { GET_TYPE_4 as u8 }>(),
-                        0,
-                        OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_4 as u8 }>(),
-                    ),
-                    OpInfo::get::<{ GET_OFFSET_8 }, { GET_TYPE_5 as u8 }>(),
-                    1,
-                    i!(),
-                ),
-                OpInfo::get::<{ GET_OFFSET_10 }, { GET_TYPE_5 as u8 }>(),
+        self.create_sequence(Bytecode::LoadCurrentCharacter)
+            .followed_by(Bytecode::CheckBitInTable)
+            .followed_by(Bytecode::AdvanceCpAndGoto)
+            .if_argument_equals_offset(i!(), 0)
+            .replace_with(DEFINE_STANDARD_SEQUENCES_TARGET)
+            .map_argument(OpInfo::get::<{ GET_OFFSET }, { GET_TYPE_2 as u8 }>(), 0, i_2!())
+            .map_argument(t!(), 2, i_2!())
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_TABLE as u8 }>(),
+                1,
+                OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_TABLE as u8 }>(),
+            )
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_3 }, { GET_TYPE_4 as u8 }>(),
                 0,
-                i_3!(),
-            ),
-            2,
-            i!(),
-        );
-        BytecodeSequenceNode::ignore_argument(
-            BytecodeSequenceNode::map_argument(
-                BytecodeSequenceNode::map_argument(
-                    BytecodeSequenceNode::map_argument(
-                        BytecodeSequenceNode::map_argument(
-                            BytecodeSequenceNode::map_argument(
-                                BytecodeSequenceNode::map_argument(
-                                    BytecodeSequenceNode::map_argument(
-                                        BytecodeSequenceNode::replace_with(
-                                            BytecodeSequenceNode::if_argument_equals_offset(
-                                                BytecodeSequenceNode::followed_by(
-                                                    BytecodeSequenceNode::followed_by(
-                                                        Self::create_sequence(this, Bytecode::LoadCurrentCharacter),
-                                                        Bytecode::CheckCharacterAfterAnd,
-                                                    ),
-                                                    Bytecode::AdvanceCpAndGoto,
-                                                ),
-                                                i!(),
-                                                0,
-                                            ),
-                                            BYTECODE_PEEPHOLE_SEQUENCES_DEFINE_STANDARD_SEQUENCES_TARGET,
-                                        ),
-                                        OpInfo::get::<{ GET_OFFSET }, { GET_TYPE_2 as u8 }>(),
-                                        0,
-                                        i_2!(),
-                                    ),
-                                    t!(),
-                                    2,
-                                    i_2!(),
-                                ),
-                                OpInfo::get::<{ GET_OFFSET_7 }, { GET_TYPE as u8 }>(),
-                                1,
-                                OpInfo::get::<{ GET_OFFSET }, { GET_TYPE as u8 }>(),
-                            ),
-                            OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_3 as u8 }>(),
-                            1,
-                            OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_3 as u8 }>(),
-                        ),
-                        OpInfo::get::<{ GET_OFFSET_6 }, { GET_TYPE_4 as u8 }>(),
-                        0,
-                        OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_4 as u8 }>(),
-                    ),
-                    OpInfo::get::<{ GET_OFFSET_9 }, { GET_TYPE_5 as u8 }>(),
-                    1,
-                    i_3!(),
-                ),
-                OpInfo::get::<{ GET_OFFSET_4 }, { GET_TYPE_5 as u8 }>(),
+                OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_4 as u8 }>(),
+            )
+            .map_argument(OpInfo::get::<{ GET_OFFSET_8 }, { GET_TYPE_5 as u8 }>(), 1, i!())
+            .map_argument(OpInfo::get::<{ GET_OFFSET_10 }, { GET_TYPE_5 as u8 }>(), 0, i_3!())
+            .ignore_argument(2, i!());
+        self.create_sequence(Bytecode::LoadCurrentCharacter)
+            .followed_by(Bytecode::CheckCharacterAfterAnd)
+            .followed_by(Bytecode::AdvanceCpAndGoto)
+            .if_argument_equals_offset(i!(), 0)
+            .replace_with(BYTECODE_PEEPHOLE_SEQUENCES_DEFINE_STANDARD_SEQUENCES_TARGET)
+            .map_argument(OpInfo::get::<{ GET_OFFSET }, { GET_TYPE_2 as u8 }>(), 0, i_2!())
+            .map_argument(t!(), 2, i_2!())
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_7 }, { GET_TYPE as u8 }>(),
+                1,
+                OpInfo::get::<{ GET_OFFSET }, { GET_TYPE as u8 }>(),
+            )
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_3 as u8 }>(),
+                1,
+                OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_3 as u8 }>(),
+            )
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_6 }, { GET_TYPE_4 as u8 }>(),
                 0,
-                i_3!(),
-            ),
-            2,
-            i!(),
-        );
+                OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_4 as u8 }>(),
+            )
+            .map_argument(OpInfo::get::<{ GET_OFFSET_9 }, { GET_TYPE_5 as u8 }>(), 1, i_3!())
+            .map_argument(OpInfo::get::<{ GET_OFFSET_4 }, { GET_TYPE_5 as u8 }>(), 0, i_3!())
+            .ignore_argument(2, i!());
         // TODO(pthier): It might make sense for short sequences like this one to only
         // optimize them if the resulting optimization is not longer than the current
         // one. This could be the case if there are jumps inside the sequence and we
         // have to replicate parts of the sequence. A method to mark such sequences
         // might be useful.
-        BytecodeSequenceNode::ignore_argument(
-            BytecodeSequenceNode::map_argument(
-                BytecodeSequenceNode::map_argument(
-                    BytecodeSequenceNode::map_argument(
-                        BytecodeSequenceNode::map_argument(
-                            BytecodeSequenceNode::map_argument(
-                                BytecodeSequenceNode::map_argument(
-                                    BytecodeSequenceNode::replace_with(
-                                        BytecodeSequenceNode::if_argument_equals_offset(
-                                            BytecodeSequenceNode::followed_by(
-                                                BytecodeSequenceNode::followed_by(
-                                                    Self::create_sequence(this, Bytecode::LoadCurrentCharacter),
-                                                    Bytecode::CheckCharacter,
-                                                ),
-                                                Bytecode::AdvanceCpAndGoto,
-                                            ),
-                                            i!(),
-                                            0,
-                                        ),
-                                        BYTECODE_PEEPHOLE_SEQUENCES_DEFINE_STANDARD_SEQUENCES_TARGET_2,
-                                    ),
-                                    OpInfo::get::<{ GET_OFFSET }, { GET_TYPE_2 as u8 }>(),
-                                    0,
-                                    i_2!(),
-                                ),
-                                t!(),
-                                2,
-                                i_2!(),
-                            ),
-                            OpInfo::get::<{ GET_OFFSET_7 }, { GET_TYPE as u8 }>(),
-                            1,
-                            OpInfo::get::<{ GET_OFFSET }, { GET_TYPE as u8 }>(),
-                        ),
-                        OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_4 as u8 }>(),
-                        0,
-                        OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_4 as u8 }>(),
-                    ),
-                    OpInfo::get::<{ GET_OFFSET_6 }, { GET_TYPE_5 as u8 }>(),
-                    1,
-                    i!(),
-                ),
-                OpInfo::get::<{ GET_OFFSET_9 }, { GET_TYPE_5 as u8 }>(),
+        self.create_sequence(Bytecode::LoadCurrentCharacter)
+            .followed_by(Bytecode::CheckCharacter)
+            .followed_by(Bytecode::AdvanceCpAndGoto)
+            .if_argument_equals_offset(i!(), 0)
+            .replace_with(BYTECODE_PEEPHOLE_SEQUENCES_DEFINE_STANDARD_SEQUENCES_TARGET_2)
+            .map_argument(OpInfo::get::<{ GET_OFFSET }, { GET_TYPE_2 as u8 }>(), 0, i_2!())
+            .map_argument(t!(), 2, i_2!())
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_7 }, { GET_TYPE as u8 }>(),
+                1,
+                OpInfo::get::<{ GET_OFFSET }, { GET_TYPE as u8 }>(),
+            )
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_4 as u8 }>(),
                 0,
-                i_3!(),
-            ),
-            2,
-            i!(),
-        );
-        BytecodeSequenceNode::ignore_argument(
-            BytecodeSequenceNode::ignore_argument(
-                BytecodeSequenceNode::map_argument(
-                    BytecodeSequenceNode::map_argument(
-                        BytecodeSequenceNode::map_argument(
-                            BytecodeSequenceNode::map_argument(
-                                BytecodeSequenceNode::map_argument(
-                                    BytecodeSequenceNode::map_argument(
-                                        BytecodeSequenceNode::map_argument(
-                                            BytecodeSequenceNode::replace_with(
-                                                BytecodeSequenceNode::if_argument_equals_offset(
-                                                    BytecodeSequenceNode::followed_by(
-                                                        BytecodeSequenceNode::if_argument_equals_value_at_offset(
-                                                            BytecodeSequenceNode::followed_by(
-                                                                BytecodeSequenceNode::followed_by(
-                                                                    Self::create_sequence(
-                                                                        this,
-                                                                        Bytecode::LoadCurrentCharacter,
-                                                                    ),
-                                                                    Bytecode::CheckCharacter,
-                                                                ),
-                                                                Bytecode::CheckCharacter,
-                                                            ),
-                                                            i!(),
-                                                            1,
-                                                            i!(),
-                                                        ),
-                                                        Bytecode::AdvanceCpAndGoto,
-                                                    ),
-                                                    i!(),
-                                                    0,
-                                                ),
-                                                BYTECODE_PEEPHOLE_SEQUENCES_DEFINE_STANDARD_SEQUENCES_TARGET_3,
-                                            ),
-                                            OpInfo::get::<{ GET_OFFSET }, { GET_TYPE_2 as u8 }>(),
-                                            0,
-                                            i_2!(),
-                                        ),
-                                        t!(),
-                                        3,
-                                        i_2!(),
-                                    ),
-                                    OpInfo::get::<{ GET_OFFSET_7 }, { GET_TYPE as u8 }>(),
-                                    1,
-                                    OpInfo::get::<{ GET_OFFSET }, { GET_TYPE as u8 }>(),
-                                ),
-                                OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE as u8 }>(),
-                                2,
-                                OpInfo::get::<{ GET_OFFSET }, { GET_TYPE as u8 }>(),
-                            ),
-                            OpInfo::get::<{ GET_OFFSET_6 }, { GET_TYPE_4 as u8 }>(),
-                            0,
-                            OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_4 as u8 }>(),
-                        ),
-                        OpInfo::get::<{ GET_OFFSET_9 }, { GET_TYPE_5 as u8 }>(),
-                        1,
-                        i!(),
-                    ),
-                    OpInfo::get::<{ GET_OFFSET_4 }, { GET_TYPE_5 as u8 }>(),
-                    0,
-                    i_3!(),
-                ),
+                OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_4 as u8 }>(),
+            )
+            .map_argument(OpInfo::get::<{ GET_OFFSET_6 }, { GET_TYPE_5 as u8 }>(), 1, i!())
+            .map_argument(OpInfo::get::<{ GET_OFFSET_9 }, { GET_TYPE_5 as u8 }>(), 0, i_3!())
+            .ignore_argument(2, i!());
+        self.create_sequence(Bytecode::LoadCurrentCharacter)
+            .followed_by(Bytecode::CheckCharacter)
+            .followed_by(Bytecode::CheckCharacter)
+            .if_argument_equals_value_at_offset(i!(), 1, i!())
+            .followed_by(Bytecode::AdvanceCpAndGoto)
+            .if_argument_equals_offset(i!(), 0)
+            .replace_with(BYTECODE_PEEPHOLE_SEQUENCES_DEFINE_STANDARD_SEQUENCES_TARGET_3)
+            .map_argument(OpInfo::get::<{ GET_OFFSET }, { GET_TYPE_2 as u8 }>(), 0, i_2!())
+            .map_argument(t!(), 3, i_2!())
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_7 }, { GET_TYPE as u8 }>(),
+                1,
+                OpInfo::get::<{ GET_OFFSET }, { GET_TYPE as u8 }>(),
+            )
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE as u8 }>(),
                 2,
-                i!(),
-            ),
-            3,
-            i!(),
-        );
+                OpInfo::get::<{ GET_OFFSET }, { GET_TYPE as u8 }>(),
+            )
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_6 }, { GET_TYPE_4 as u8 }>(),
+                0,
+                OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_4 as u8 }>(),
+            )
+            .map_argument(OpInfo::get::<{ GET_OFFSET_9 }, { GET_TYPE_5 as u8 }>(), 1, i!())
+            .map_argument(OpInfo::get::<{ GET_OFFSET_4 }, { GET_TYPE_5 as u8 }>(), 0, i_3!())
+            .ignore_argument(2, i!())
+            .ignore_argument(3, i!());
         // Sequence is only valid if the jump target of CheckCharacterGT is the
         // first bytecode AFTER the whole sequence.
         // Sequence is only valid if the jump target of CheckBitInTable is
@@ -888,11 +708,92 @@ impl BytecodePeepholeSequences {
         // Sequence is only valid if the jump target of GoTo is the same as the
         // jump target of CheckCharacterGT (i.e. both jump to the first
         // bytecode AFTER the whole sequence.
-        BytecodeSequenceNode::ignore_argument(BytecodeSequenceNode::ignore_argument(BytecodeSequenceNode::ignore_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::replace_with(BytecodeSequenceNode::if_argument_equals_offset(BytecodeSequenceNode::followed_by(BytecodeSequenceNode::if_argument_equals_value_at_offset(BytecodeSequenceNode::followed_by(BytecodeSequenceNode::if_argument_equals_offset(BytecodeSequenceNode::followed_by(BytecodeSequenceNode::if_argument_equals_offset(BytecodeSequenceNode::followed_by(Self::create_sequence(this, Bytecode::LoadCurrentCharacter), Bytecode::CheckCharacterGT), i!(), 60), Bytecode::CheckBitInTable), i!(), 52), Bytecode::GoTo), i!(), 1, i!()), Bytecode::AdvanceCpAndGoto), i!(), 0), BYTECODE_PEEPHOLE_SEQUENCES_DEFINE_STANDARD_SEQUENCES_TARGET_4), OpInfo::get::<{ GET_OFFSET }, { GET_TYPE_2 as u8 }>(), 0, i_2!()), t!(), 4, i_2!()), OpInfo::get::<{ GET_OFFSET_7 }, { GET_TYPE as u8 }>(), 1, OpInfo::get::<{ GET_OFFSET }, { GET_TYPE as u8 }>()), OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_TABLE as u8 }>(), 2, OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_TABLE as u8 }>()), OpInfo::get::<{ GET_OFFSET_3 }, { GET_TYPE_4 as u8 }>(), 0, OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_4 as u8 }>()), OpInfo::get::<{ GET_OFFSET_8 }, { GET_TYPE_5 as u8 }>(), 1, i!()), OpInfo::get::<{ GET_OFFSET_10 }, { GET_TYPE_5 as u8 }>(), 0, i_3!()), 2, i!()), 3, i!()), 4, i!());
+        self.create_sequence(Bytecode::LoadCurrentCharacter)
+            .followed_by(Bytecode::CheckCharacterGT)
+            .if_argument_equals_offset(i!(), 60)
+            .followed_by(Bytecode::CheckBitInTable)
+            .if_argument_equals_offset(i!(), 52)
+            .followed_by(Bytecode::GoTo)
+            .if_argument_equals_value_at_offset(i!(), 1, i!())
+            .followed_by(Bytecode::AdvanceCpAndGoto)
+            .if_argument_equals_offset(i!(), 0)
+            .replace_with(BYTECODE_PEEPHOLE_SEQUENCES_DEFINE_STANDARD_SEQUENCES_TARGET_4)
+            .map_argument(OpInfo::get::<{ GET_OFFSET }, { GET_TYPE_2 as u8 }>(), 0, i_2!())
+            .map_argument(t!(), 4, i_2!())
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_7 }, { GET_TYPE as u8 }>(),
+                1,
+                OpInfo::get::<{ GET_OFFSET }, { GET_TYPE as u8 }>(),
+            )
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_TABLE as u8 }>(),
+                2,
+                OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_TABLE as u8 }>(),
+            )
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_3 }, { GET_TYPE_4 as u8 }>(),
+                0,
+                OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_4 as u8 }>(),
+            )
+            .map_argument(OpInfo::get::<{ GET_OFFSET_8 }, { GET_TYPE_5 as u8 }>(), 1, i!())
+            .map_argument(OpInfo::get::<{ GET_OFFSET_10 }, { GET_TYPE_5 as u8 }>(), 0, i_3!())
+            .ignore_argument(2, i!())
+            .ignore_argument(3, i!())
+            .ignore_argument(4, i!());
         // Jump target is the offset of the next AndCheck4Chars (right after
         // AdvanceCpAndGoto).
         // Jump target is AdvanceCpAndGoto.
-        BytecodeSequenceNode::ignore_argument(BytecodeSequenceNode::ignore_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::emit_offset_after_sequence(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::replace_with(BytecodeSequenceNode::if_argument_equals_offset(BytecodeSequenceNode::followed_by(BytecodeSequenceNode::followed_by(BytecodeSequenceNode::if_argument_equals_offset(BytecodeSequenceNode::followed_by(BytecodeSequenceNode::if_argument_equals_offset(BytecodeSequenceNode::followed_by(Self::create_sequence(this, Bytecode::Load4CurrentChars), Bytecode::AndCheck4Chars), i_4!(), 0x24), Bytecode::AdvanceCpAndGoto), i!(), 0), Bytecode::AndCheck4Chars), Bytecode::AndCheckNot4Chars), i_4!(), 0x1c), BYTECODE_PEEPHOLE_SEQUENCES_DEFINE_STANDARD_SEQUENCES_TARGET_5), OpInfo::get::<{ GET_OFFSET }, { GET_TYPE_2 as u8 }>(), 0, i_2!()), t!(), 2, i_2!()), OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_3 as u8 }>(), 1, OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_3 as u8 }>()), OpInfo::get::<{ GET_OFFSET_6 }, { GET_TYPE_3 as u8 }>(), 1, OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_3 as u8 }>()), OpInfo::get::<{ GET_OFFSET_9 }, { GET_TYPE_4 as u8 }>(), 0, OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_4 as u8 }>()), OpInfo::get::<{ GET_OFFSET_4 }, { GET_TYPE_3 as u8 }>(), 3, OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_3 as u8 }>()), OpInfo::get::<{ GET_OFFSET_3 }, { GET_TYPE_3 as u8 }>(), 3, OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_3 as u8 }>()), OpInfo::get::<{ GET_OFFSET_8 }, { GET_TYPE_3 as u8 }>(), 4, OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_3 as u8 }>()), OpInfo::get::<{ GET_OFFSET_10 }, { GET_TYPE_3 as u8 }>(), 4, OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_3 as u8 }>()), OpInfo::get::<{ GET_OFFSET_11 }, { GET_TYPE_5 as u8 }>(), 3, i_4!()), OpInfo::get::<{ GET_OFFSET_12 }, { GET_TYPE_5 as u8 }>()), OpInfo::get::<{ GET_OFFSET_13 }, { GET_TYPE_5 as u8 }>(), 0, i_3!()), 2, i!()), 1, i_4!());
+        self.create_sequence(Bytecode::Load4CurrentChars)
+            .followed_by(Bytecode::AndCheck4Chars)
+            .if_argument_equals_offset(i_4!(), 0x24)
+            .followed_by(Bytecode::AdvanceCpAndGoto)
+            .if_argument_equals_offset(i!(), 0)
+            .followed_by(Bytecode::AndCheck4Chars)
+            .followed_by(Bytecode::AndCheckNot4Chars)
+            .if_argument_equals_offset(i_4!(), 0x1c)
+            .replace_with(BYTECODE_PEEPHOLE_SEQUENCES_DEFINE_STANDARD_SEQUENCES_TARGET_5)
+            .map_argument(OpInfo::get::<{ GET_OFFSET }, { GET_TYPE_2 as u8 }>(), 0, i_2!())
+            .map_argument(t!(), 2, i_2!())
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_3 as u8 }>(),
+                1,
+                OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_3 as u8 }>(),
+            )
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_6 }, { GET_TYPE_3 as u8 }>(),
+                1,
+                OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_3 as u8 }>(),
+            )
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_9 }, { GET_TYPE_4 as u8 }>(),
+                0,
+                OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_4 as u8 }>(),
+            )
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_4 }, { GET_TYPE_3 as u8 }>(),
+                3,
+                OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_3 as u8 }>(),
+            )
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_3 }, { GET_TYPE_3 as u8 }>(),
+                3,
+                OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_3 as u8 }>(),
+            )
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_8 }, { GET_TYPE_3 as u8 }>(),
+                4,
+                OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_3 as u8 }>(),
+            )
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_10 }, { GET_TYPE_3 as u8 }>(),
+                4,
+                OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_3 as u8 }>(),
+            )
+            .map_argument(OpInfo::get::<{ GET_OFFSET_11 }, { GET_TYPE_5 as u8 }>(), 3, i_4!())
+            .emit_offset_after_sequence(OpInfo::get::<{ GET_OFFSET_12 }, { GET_TYPE_5 as u8 }>())
+            .map_argument(OpInfo::get::<{ GET_OFFSET_13 }, { GET_TYPE_5 as u8 }>(), 0, i_3!())
+            .ignore_argument(2, i!())
+            .ignore_argument(1, i_4!());
         // The original bytecode sequence for SkipUntilOneOfMasked3 is:
         //
         // sequence offset name
@@ -904,50 +805,105 @@ impl BytecodePeepholeSequences {
         // bc5  54  AndCheck4Chars
         // bc6  64  AndCheck4Chars
         // bc7  74  AndCheckNot4Chars
-        let s0 = BytecodeSequenceNode::if_argument_equals_offset(
-            BytecodeSequenceNode::if_argument_equals_offset(
-                Self::create_sequence(this, Bytecode::SkipUntilBitInTable),
+        let s0 = self
+            .create_sequence(Bytecode::SkipUntilBitInTable)
+            .if_argument_equals_offset(
                 OpInfo::get::<{ GET_OFFSET_8 }, { GET_TYPE_5 as u8 }>(),
                 OFFSET_OF_BC1_LOAD4_CURRENT_CHARS,
-            ),
-            OpInfo::get::<{ GET_OFFSET_10 }, { GET_TYPE_5 as u8 }>(),
-            OFFSET_OF_BC1_LOAD4_CURRENT_CHARS,
-        );
-        rt::dcheck!(BytecodeSequenceNode::sequence_length(s0) == OFFSET_OF_BC1_LOAD4_CURRENT_CHARS);
-        let s1 = BytecodeSequenceNode::if_argument_equals_offset(
-            BytecodeSequenceNode::followed_by(
-                BytecodeSequenceNode::followed_by(s0, Bytecode::Load4CurrentChars),
-                Bytecode::AndCheck4Chars,
-            ),
-            i_4!(),
-            OFFSET_OF_BC4_LOAD4_CURRENT_CHARS,
-        );
-        rt::dcheck!(BytecodeSequenceNode::sequence_length(s1) == OFFSET_OF_BC3_ADVANCE_CP_AND_GOTO);
-        let s2 = BytecodeSequenceNode::if_argument_equals_offset(
-            BytecodeSequenceNode::followed_by(s1, Bytecode::AdvanceCpAndGoto),
-            i!(),
-            OFFSET_OF_BC0_SKIP_UNTIL_BIT_IN_TABLE,
-        );
-        rt::dcheck!(BytecodeSequenceNode::sequence_length(s2) == OFFSET_OF_BC4_LOAD4_CURRENT_CHARS);
-        let s3 = BytecodeSequenceNode::if_argument_equals_offset(
-            BytecodeSequenceNode::followed_by(
-                BytecodeSequenceNode::followed_by(
-                    BytecodeSequenceNode::followed_by(
-                        BytecodeSequenceNode::if_argument_equals_offset(
-                            BytecodeSequenceNode::followed_by(s2, Bytecode::Load4CurrentChars),
-                            i_3!(),
-                            OFFSET_OF_BC3_ADVANCE_CP_AND_GOTO,
-                        ),
-                        Bytecode::AndCheck4Chars,
-                    ),
-                    Bytecode::AndCheck4Chars,
-                ),
-                Bytecode::AndCheckNot4Chars,
-            ),
-            i_4!(),
-            OFFSET_OF_BC3_ADVANCE_CP_AND_GOTO,
-        );
-        BytecodeSequenceNode::emit_offset_after_sequence(BytecodeSequenceNode::ignore_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::ignore_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::ignore_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::ignore_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::ignore_argument(BytecodeSequenceNode::ignore_argument(BytecodeSequenceNode::ignore_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::map_argument(BytecodeSequenceNode::replace_with(s3, BYTECODE_PEEPHOLE_SEQUENCES_DEFINE_STANDARD_SEQUENCES_TARGET_6), OpInfo::get::<{ GET_OFFSET }, { GET_TYPE_2 as u8 }>(), 0, i_2!()), t!(), 0, OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_2 as u8 }>()), OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_TABLE as u8 }>(), 0, OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_TABLE as u8 }>()), 0, OpInfo::get::<{ GET_OFFSET_8 }, { GET_TYPE_5 as u8 }>()), 0, OpInfo::get::<{ GET_OFFSET_10 }, { GET_TYPE_5 as u8 }>()), 0, OpInfo::get::<{ GET_OFFSET_3 }, { GET_TYPE_4 as u8 }>()), OpInfo::get::<{ GET_OFFSET_3 }, { GET_TYPE_4 as u8 }>(), 1, OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_4 as u8 }>()), OpInfo::get::<{ GET_OFFSET_8 }, { GET_TYPE_5 as u8 }>(), 1, i_3!()), OpInfo::get::<{ GET_OFFSET_10 }, { GET_TYPE_2 as u8 }>(), 1, i_2!()), OpInfo::get::<{ GET_OFFSET_11 }, { GET_TYPE_3 as u8 }>(), 2, OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_3 as u8 }>()), OpInfo::get::<{ GET_OFFSET_12 }, { GET_TYPE_3 as u8 }>(), 2, OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_3 as u8 }>()), 2, i_4!()), OpInfo::get::<{ GET_OFFSET_13 }, { GET_TYPE_2 as u8 }>(), 3, i_2!()), 3, i!()), OpInfo::get::<{ GET_OFFSET_BC4_BOUNDS_CHECK_OFFSET }, { GET_TYPE_4 as u8 }>(), 4, OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_4 as u8 }>()), OpInfo::get::<{ GET_OFFSET_BC4_CP_OFFSET }, { GET_TYPE_2 as u8 }>(), 4, i_2!()), 4, i_3!()), OpInfo::get::<{ GET_OFFSET_BC5_CHARACTERS }, { GET_TYPE_3 as u8 }>(), 5, OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_3 as u8 }>()), OpInfo::get::<{ GET_OFFSET_BC5_MASK }, { GET_TYPE_3 as u8 }>(), 5, OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_3 as u8 }>()), OpInfo::get::<{ GET_OFFSET_BC5_ON_EQUAL }, { GET_TYPE_5 as u8 }>(), 5, i_4!()), OpInfo::get::<{ GET_OFFSET_BC6_CHARACTERS }, { GET_TYPE_3 as u8 }>(), 6, OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_3 as u8 }>()), OpInfo::get::<{ GET_OFFSET_BC6_MASK }, { GET_TYPE_3 as u8 }>(), 6, OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_3 as u8 }>()), OpInfo::get::<{ GET_OFFSET_BC6_ON_EQUAL }, { GET_TYPE_5 as u8 }>(), 6, i_4!()), OpInfo::get::<{ GET_OFFSET_BC7_CHARACTERS }, { GET_TYPE_3 as u8 }>(), 7, OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_3 as u8 }>()), OpInfo::get::<{ GET_OFFSET_BC7_MASK }, { GET_TYPE_3 as u8 }>(), 7, OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_3 as u8 }>()), 7, i_4!()), OpInfo::get::<{ GET_OFFSET_FALLTHROUGH_JUMP_TARGET }, { GET_TYPE_5 as u8 }>());
+            )
+            .if_argument_equals_offset(
+                OpInfo::get::<{ GET_OFFSET_10 }, { GET_TYPE_5 as u8 }>(),
+                OFFSET_OF_BC1_LOAD4_CURRENT_CHARS,
+            );
+        rt::dcheck!(s0.sequence_length() == OFFSET_OF_BC1_LOAD4_CURRENT_CHARS);
+        let s1 = s0
+            .followed_by(Bytecode::Load4CurrentChars)
+            .followed_by(Bytecode::AndCheck4Chars)
+            .if_argument_equals_offset(i_4!(), OFFSET_OF_BC4_LOAD4_CURRENT_CHARS);
+        rt::dcheck!(s1.sequence_length() == OFFSET_OF_BC3_ADVANCE_CP_AND_GOTO);
+        let s2 = s1
+            .followed_by(Bytecode::AdvanceCpAndGoto)
+            .if_argument_equals_offset(i!(), OFFSET_OF_BC0_SKIP_UNTIL_BIT_IN_TABLE);
+        rt::dcheck!(s2.sequence_length() == OFFSET_OF_BC4_LOAD4_CURRENT_CHARS);
+        let s3 = s2
+            .followed_by(Bytecode::Load4CurrentChars)
+            .if_argument_equals_offset(i_3!(), OFFSET_OF_BC3_ADVANCE_CP_AND_GOTO)
+            .followed_by(Bytecode::AndCheck4Chars)
+            .followed_by(Bytecode::AndCheck4Chars)
+            .followed_by(Bytecode::AndCheckNot4Chars)
+            .if_argument_equals_offset(i_4!(), OFFSET_OF_BC3_ADVANCE_CP_AND_GOTO);
+        s3.replace_with(BYTECODE_PEEPHOLE_SEQUENCES_DEFINE_STANDARD_SEQUENCES_TARGET_6)
+            .map_argument(OpInfo::get::<{ GET_OFFSET }, { GET_TYPE_2 as u8 }>(), 0, i_2!())
+            .map_argument(t!(), 0, OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_2 as u8 }>())
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_TABLE as u8 }>(),
+                0,
+                OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_TABLE as u8 }>(),
+            )
+            .ignore_argument(0, OpInfo::get::<{ GET_OFFSET_8 }, { GET_TYPE_5 as u8 }>())
+            .ignore_argument(0, OpInfo::get::<{ GET_OFFSET_10 }, { GET_TYPE_5 as u8 }>())
+            .ignore_argument(0, OpInfo::get::<{ GET_OFFSET_3 }, { GET_TYPE_4 as u8 }>())
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_3 }, { GET_TYPE_4 as u8 }>(),
+                1,
+                OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_4 as u8 }>(),
+            )
+            .map_argument(OpInfo::get::<{ GET_OFFSET_8 }, { GET_TYPE_5 as u8 }>(), 1, i_3!())
+            .map_argument(OpInfo::get::<{ GET_OFFSET_10 }, { GET_TYPE_2 as u8 }>(), 1, i_2!())
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_11 }, { GET_TYPE_3 as u8 }>(),
+                2,
+                OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_3 as u8 }>(),
+            )
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_12 }, { GET_TYPE_3 as u8 }>(),
+                2,
+                OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_3 as u8 }>(),
+            )
+            .ignore_argument(2, i_4!())
+            .map_argument(OpInfo::get::<{ GET_OFFSET_13 }, { GET_TYPE_2 as u8 }>(), 3, i_2!())
+            .ignore_argument(3, i!())
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_BC4_BOUNDS_CHECK_OFFSET }, { GET_TYPE_4 as u8 }>(),
+                4,
+                OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_4 as u8 }>(),
+            )
+            .map_argument(OpInfo::get::<{ GET_OFFSET_BC4_CP_OFFSET }, { GET_TYPE_2 as u8 }>(), 4, i_2!())
+            .ignore_argument(4, i_3!())
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_BC5_CHARACTERS }, { GET_TYPE_3 as u8 }>(),
+                5,
+                OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_3 as u8 }>(),
+            )
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_BC5_MASK }, { GET_TYPE_3 as u8 }>(),
+                5,
+                OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_3 as u8 }>(),
+            )
+            .map_argument(OpInfo::get::<{ GET_OFFSET_BC5_ON_EQUAL }, { GET_TYPE_5 as u8 }>(), 5, i_4!())
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_BC6_CHARACTERS }, { GET_TYPE_3 as u8 }>(),
+                6,
+                OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_3 as u8 }>(),
+            )
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_BC6_MASK }, { GET_TYPE_3 as u8 }>(),
+                6,
+                OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_3 as u8 }>(),
+            )
+            .map_argument(OpInfo::get::<{ GET_OFFSET_BC6_ON_EQUAL }, { GET_TYPE_5 as u8 }>(), 6, i_4!())
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_BC7_CHARACTERS }, { GET_TYPE_3 as u8 }>(),
+                7,
+                OpInfo::get::<{ GET_OFFSET_5 }, { GET_TYPE_3 as u8 }>(),
+            )
+            .map_argument(
+                OpInfo::get::<{ GET_OFFSET_BC7_MASK }, { GET_TYPE_3 as u8 }>(),
+                7,
+                OpInfo::get::<{ GET_OFFSET_2 }, { GET_TYPE_3 as u8 }>(),
+            )
+            .ignore_argument(7, i_4!())
+            .emit_offset_after_sequence(OpInfo::get::<{ GET_OFFSET_FALLTHROUGH_JUMP_TARGET }, { GET_TYPE_5 as u8 }>());
     }
 }
 
@@ -1029,18 +985,18 @@ impl BytecodePeephole {
     /// optimized bytecode. Returns true when optimizations were performed, false
     /// otherwise.
     pub unsafe fn optimize_bytecode(
-        zone: *mut Zone,
-        src_writer: *const BytecodeWriter,
-        dst_writer: *mut BytecodeWriter,
+        zone: Ptr<Zone>,
+        src_writer: Ptr<BytecodeWriter>,
+        dst_writer: Ptr<BytecodeWriter>,
     ) -> bool {
         rt::object!(p = Self::construct(zone, src_writer, dst_writer));
-        let bytecode = ZoneVector::data(BytecodeWriter::buffer(src_writer));
+        let bytecode = src_writer.buffer().data();
         // TODO(375937549): Convert length to uint32_t.
-        let length = BytecodeWriter::length(src_writer) as i32;
+        let length = src_writer.length() as i32;
         let mut old_pc: i32 = 0;
         let mut did_optimize = false;
         while old_pc < length {
-            let replaced_len = Self::try_optimize_sequence(p, bytecode, length, old_pc);
+            let replaced_len = p.try_optimize_sequence(bytecode, length, old_pc);
             if replaced_len > 0 {
                 old_pc = old_pc.wrapping_add(replaced_len);
                 did_optimize = true;
@@ -1053,26 +1009,25 @@ impl BytecodePeephole {
             // If we optimized anything, we must flush the remaining unoptimized bytes.
             // If we didn't optimize anything, we leave the dst_writer empty and the
             // caller will continue using src_writer (effectively a no-op pass).
-            if old_pc > (*p).next_src_pc_to_emit {
-                BytecodeWriter::emit_raw_bytecode_stream_bytecode_writer(
-                    dst_writer,
+            if old_pc > p.next_src_pc_to_emit {
+                dst_writer.emit_raw_bytecode_stream_bytecode_writer(
                     src_writer,
-                    (*p).next_src_pc_to_emit,
-                    old_pc.wrapping_sub((*p).next_src_pc_to_emit),
+                    p.next_src_pc_to_emit,
+                    old_pc.wrapping_sub(p.next_src_pc_to_emit),
                 );
             }
-            Self::fix_jumps(p);
+            p.fix_jumps();
         }
         did_optimize
     }
 }
 
-pub unsafe fn get_standard_sequences() -> *mut BytecodePeepholeSequences {
+pub unsafe fn get_standard_sequences() -> Ptr<BytecodePeepholeSequences> {
     if GET_STANDARD_SEQUENCES_OBJECT_GUARD.begin() {
-        LeakyObject::<BytecodePeepholeSequences>::construct_2(GET_STANDARD_SEQUENCES_OBJECT.p());
+        GET_STANDARD_SEQUENCES_OBJECT.p().construct_bytecode_peephole_sequences();
         GET_STANDARD_SEQUENCES_OBJECT_GUARD.end();
     }
-    LeakyObject::<BytecodePeepholeSequences>::get(GET_STANDARD_SEQUENCES_OBJECT.p())
+    GET_STANDARD_SEQUENCES_OBJECT.p().get()
 }
 
 pub static GET_STANDARD_SEQUENCES_OBJECT: rt::Global<LeakyObject<BytecodePeepholeSequences>> = rt::Global::zeroed();
@@ -1082,34 +1037,28 @@ pub static GET_STANDARD_SEQUENCES_OBJECT_GUARD: rt::StaticGuard = rt::StaticGuar
 impl BytecodePeephole {
     /// Checks for optimization candidates at pc and emits optimized bytecode to
     /// the internal buffer. Returns the length of replaced bytecodes in bytes.
-    pub unsafe fn try_optimize_sequence(
-        this: *mut Self,
-        bytecode: *const u8,
-        bytecode_length: i32,
-        start_pc: i32,
-    ) -> i32 {
-        let mut seq_node = BytecodePeepholeSequences::sequences(get_standard_sequences());
-        let mut valid_seq_end: *const BytecodeSequenceNode = ptr::null();
+    pub unsafe fn try_optimize_sequence(&self, bytecode: Ptr<u8>, bytecode_length: i32, start_pc: i32) -> i32 {
+        let mut seq_node = get_standard_sequences().sequences();
+        let mut valid_seq_end: Ptr<BytecodeSequenceNode> = Ptr::null();
         let mut current_pc = start_pc;
         // Check for the longest valid sequence matching any of the pre-defined
         // sequences in the Trie data structure.
         while current_pc < bytecode_length {
-            seq_node =
-                BytecodeSequenceNode::find(seq_node, Bytecodes::from_byte(*bytecode.offset(current_pc as isize)));
+            seq_node = seq_node.find(Bytecodes::from_byte(*bytecode.offset(current_pc as isize)));
             if seq_node.is_null() {
                 break;
             }
-            if !BytecodeSequenceNode::check_arguments(seq_node, bytecode, start_pc) {
+            if !seq_node.check_arguments(bytecode, start_pc) {
                 break;
             }
-            if BytecodeSequenceNode::is_sequence(seq_node) {
+            if seq_node.is_sequence() {
                 valid_seq_end = seq_node;
             }
             current_pc = current_pc.wrapping_add(Bytecodes::size_u8(*bytecode.offset(current_pc as isize)) as i32);
         }
         if !valid_seq_end.is_null() {
-            Self::emit_optimization(this, start_pc, bytecode, valid_seq_end);
-            return BytecodeSequenceNode::sequence_length(valid_seq_end);
+            self.emit_optimization(start_pc, bytecode, valid_seq_end);
+            return valid_seq_end.sequence_length();
         }
         0
     }
@@ -1117,94 +1066,74 @@ impl BytecodePeephole {
     /// Emits optimized bytecode to the internal buffer. start_pc points to the
     /// start of the sequence in bytecode and last_node is the last
     /// BytecodeSequenceNode of the matching sequence found.
-    pub unsafe fn emit_optimization(
-        this: *mut Self,
-        start_pc: i32,
-        bytecode: *const u8,
-        last_node: *const BytecodeSequenceNode,
-    ) {
+    pub unsafe fn emit_optimization(&self, start_pc: i32, bytecode: Ptr<u8>, last_node: Ptr<BytecodeSequenceNode>) {
         // Flush any sequence of bytecodes which we haven't emitted yet.
-        if start_pc > (*this).next_src_pc_to_emit {
-            BytecodeWriter::emit_raw_bytecode_stream_bytecode_writer(
-                (*this).dst_writer,
-                (*this).src_writer,
-                (*this).next_src_pc_to_emit,
-                start_pc.wrapping_sub((*this).next_src_pc_to_emit),
+        if start_pc > self.next_src_pc_to_emit {
+            self.dst_writer.emit_raw_bytecode_stream_bytecode_writer(
+                self.src_writer,
+                self.next_src_pc_to_emit,
+                start_pc.wrapping_sub(self.next_src_pc_to_emit),
             );
         }
-        let sequence_length = BytecodeSequenceNode::sequence_length(last_node);
-        (*this).next_src_pc_to_emit = start_pc.wrapping_add(sequence_length);
+        let sequence_length = last_node.sequence_length();
+        self.m().next_src_pc_to_emit = start_pc.wrapping_add(sequence_length);
         // Update usage counts for all jumps originating in the sequence we are about
         // to replace. Counts for the target locations are decremented here. Emitting
         // JumpTarget below will again increment for newly emitted destinations.
-        let mut edge_it = MapI32I32ZoneAllocator::lower_bound(
-            BytecodeWriter::jump_edges((*this).src_writer) as *const MapI32I32ZoneAllocator,
-            &raw const start_pc,
-        );
-        while ne_tree_const_iterator(
-            edge_it,
-            MapI32I32ZoneAllocator::end(BytecodeWriter::jump_edges((*this).src_writer) as *const MapI32I32ZoneAllocator),
-        ) && (*MapConstIteratorI32I32::arrow(&raw const edge_it)).first < start_pc.wrapping_add(sequence_length)
+        let edge_it = self.src_writer.jump_edges().lower_bound(start_pc.p());
+        while ne_tree_const_iterator(edge_it, self.src_writer.jump_edges().end())
+            && edge_it.arrow().first < start_pc.wrapping_add(sequence_length)
         {
-            let target = (*MapConstIteratorI32I32::arrow(&raw const edge_it)).second;
-            let count_it = MapI32I32ZoneAllocator::find_mut(&raw mut (*this).jump_usage_counts.base, &raw const target);
+            let target = edge_it.arrow().second;
+            let count_it = self.jump_usage_counts.find_mut(target.p());
             // DCHECK_NE(count_it, jump_usage_counts.end());
-            let p = &raw mut (*MapIteratorI32I32::arrow(&raw const count_it)).second;
-            *p = (*p).wrapping_sub(1);
-            MapConstIteratorI32I32::post_inc(&raw mut edge_it, 0);
+            let p = count_it.arrow().second.p();
+            *p.m() = (*p).wrapping_sub(1);
+            edge_it.post_inc(0);
         }
-        let optimized_start_pc = Self::pc(this);
+        let optimized_start_pc = self.pc();
         // List of offsets in the optimized sequence that need to be patched to the
         // offset value right after the optimized sequence.
-        rt::object!(after_sequence_offsets = ZoneLinkedList::<u32>::construct(Self::zone(this)));
-        let bc = BytecodeSequenceNode::optimized_bytecode(last_node);
-        BytecodeWriter::emit_bytecode((*this).dst_writer, bc);
+        rt::object!(after_sequence_offsets = ZoneLinkedList::<u32>::construct(self.zone()));
+        let bc = last_node.optimized_bytecode();
+        self.dst_writer.emit_bytecode(bc);
         let mut arg_idx: usize = 0;
-        while arg_idx < BytecodeSequenceNode::argument_size(last_node) {
-            let arg_map = BytecodeSequenceNode::argument_mapping(last_node, arg_idx);
+        while arg_idx < last_node.argument_size() {
+            let arg_map = last_node.argument_mapping(arg_idx);
             if matches!(arg_map.type_(), BytecodeArgumentMappingType::Default) {
                 if matches!(arg_map.new_operand_type(), BytecodeOperandType::JumpTarget) {
-                    let target = get_argument_value(
-                        bytecode,
-                        start_pc.wrapping_add(arg_map.base.offset()),
-                        arg_map.base.length(),
-                    );
-                    let p =
-                        MapI32I32ZoneAllocator::index_copy(&raw mut (*this).jump_usage_counts.base, &raw const target);
-                    *p = (*p).wrapping_add(1);
+                    let target =
+                        get_argument_value(bytecode, start_pc.wrapping_add(arg_map.offset()), arg_map.length());
+                    let p = self.jump_usage_counts.index_copy(target.p());
+                    *p.m() = (*p).wrapping_add(1);
                 }
-                Self::emit_argument(this, start_pc, bytecode, arg_map);
+                self.emit_argument(start_pc, bytecode, arg_map);
             } else {
                 rt::dcheck!(matches!(arg_map.type_(), BytecodeArgumentMappingType::OffsetAfterSequence));
-                ListU32::push_back_u32(
-                    after_sequence_offsets as *mut ListU32,
-                    &mut (optimized_start_pc.wrapping_add(arg_map.new_offset()) as u32),
-                );
+                after_sequence_offsets
+                    .push_back_u32(Ptr::to(&mut (optimized_start_pc.wrapping_add(arg_map.new_offset()) as u32)));
                 // Reserve space to overwrite later with the pc after this sequence.
-                BytecodeWriter::emit_with_value::<u32>((*this).dst_writer, 0, arg_map.new_offset());
+                self.dst_writer.emit_with_value::<u32>(0, arg_map.new_offset());
             }
             arg_idx += 1;
         }
         // Final alignment.
-        BytecodeWriter::finalize((*this).dst_writer, bc);
-        rt::dcheck!(Self::pc(this) == optimized_start_pc.wrapping_add(Bytecodes::size(bc) as i32));
+        self.dst_writer.finalize(bc);
+        rt::dcheck!(self.pc() == optimized_start_pc.wrapping_add(Bytecodes::size(bc) as i32));
         let mut fixup_length = (Bytecodes::size(bc) as i32).wrapping_sub(sequence_length);
         // Check if there are any jumps inside the old sequence.
         // If so we have to keep the bytecodes that are jumped to around.
-        let mut jump_destination_candidate =
-            MapI32I32ZoneAllocator::upper_bound_mut(&raw mut (*this).jump_usage_counts.base, &raw const start_pc);
-        let mut jump_candidate_destination = (*MapIteratorI32I32::arrow(&raw const jump_destination_candidate)).first;
-        let mut jump_candidate_count = (*MapIteratorI32I32::arrow(&raw const jump_destination_candidate)).second;
+        let jump_destination_candidate = self.jump_usage_counts.upper_bound_mut(start_pc.p());
+        let mut jump_candidate_destination = jump_destination_candidate.arrow().first;
+        let mut jump_candidate_count = jump_destination_candidate.arrow().second;
         // Jump destinations only jumped to from inside the sequence will be ignored.
-        while ne(jump_destination_candidate, MapI32I32ZoneAllocator::end_mut(&raw mut (*this).jump_usage_counts.base))
-            && jump_candidate_count == 0
-        {
-            MapIteratorI32I32::inc(&raw mut jump_destination_candidate);
-            jump_candidate_destination = (*MapIteratorI32I32::arrow(&raw const jump_destination_candidate)).first;
-            jump_candidate_count = (*MapIteratorI32I32::arrow(&raw const jump_destination_candidate)).second;
+        while ne(jump_destination_candidate, self.jump_usage_counts.end_mut()) && jump_candidate_count == 0 {
+            jump_destination_candidate.inc();
+            jump_candidate_destination = jump_destination_candidate.arrow().first;
+            jump_candidate_count = jump_destination_candidate.arrow().second;
         }
         let mut preserve_from = start_pc.wrapping_add(sequence_length);
-        if ne(jump_destination_candidate, MapI32I32ZoneAllocator::end_mut(&raw mut (*this).jump_usage_counts.base))
+        if ne(jump_destination_candidate, self.jump_usage_counts.end_mut())
             && jump_candidate_destination < start_pc.wrapping_add(sequence_length)
         {
             preserve_from = jump_candidate_destination;
@@ -1213,23 +1142,15 @@ impl BytecodePeephole {
             // want to preserve. If so we have to preserve all bytecodes starting at
             // this jump destination.
             // jump source
-            let mut jump_iter = MapI32I32ZoneAllocator::lower_bound(
-                BytecodeWriter::jump_edges((*this).src_writer) as *const MapI32I32ZoneAllocator,
-                &raw const preserve_from,
-            );
-            while ne_tree_const_iterator(
-                jump_iter,
-                MapI32I32ZoneAllocator::end(
-                    BytecodeWriter::jump_edges((*this).src_writer) as *const MapI32I32ZoneAllocator
-                ),
-            ) && (*MapConstIteratorI32I32::arrow(&raw const jump_iter)).first
-                < start_pc.wrapping_add(sequence_length)
+            let jump_iter = self.src_writer.jump_edges().lower_bound(preserve_from.p());
+            while ne_tree_const_iterator(jump_iter, self.src_writer.jump_edges().end())
+                && jump_iter.arrow().first < start_pc.wrapping_add(sequence_length)
             {
-                let jump_destination = (*MapConstIteratorI32I32::arrow(&raw const jump_iter)).second;
+                let jump_destination = jump_iter.arrow().second;
                 if jump_destination > start_pc && jump_destination < preserve_from {
                     preserve_from = jump_destination;
                 }
-                MapConstIteratorI32I32::inc(&raw mut jump_iter);
+                jump_iter.inc();
             }
             // We preserve everything to the end of the sequence. This is conservative
             // since it would be enough to preserve all bytecodes up to an unconditional
@@ -1239,238 +1160,198 @@ impl BytecodePeephole {
             // All jump targets after the start of the optimized sequence need to be
             // fixed relative to the length of the optimized sequence including
             // bytecodes we preserved.
-            Self::add_jump_destination_fixup(this, fixup_length, start_pc.wrapping_add(1));
+            self.add_jump_destination_fixup(fixup_length, start_pc.wrapping_add(1));
             // Jumps to the sequence we preserved need absolute fixup as they could
             // occur before or after the sequence.
-            Self::set_jump_destination_fixup(this, Self::pc(this).wrapping_sub(preserve_from), preserve_from);
-            BytecodeWriter::emit_raw_bytecode_stream_bytecode_writer(
-                (*this).dst_writer,
-                (*this).src_writer,
-                preserve_from,
-                preserve_length,
-            );
+            self.set_jump_destination_fixup(self.pc().wrapping_sub(preserve_from), preserve_from);
+            self.dst_writer.emit_raw_bytecode_stream_bytecode_writer(self.src_writer, preserve_from, preserve_length);
         } else {
-            Self::add_jump_destination_fixup(this, fixup_length, start_pc.wrapping_add(1));
+            self.add_jump_destination_fixup(fixup_length, start_pc.wrapping_add(1));
         }
-        let mut begin = ListU32::begin(after_sequence_offsets as *mut ListU32);
-        let end = ListU32::end(after_sequence_offsets as *mut ListU32);
+        let begin = after_sequence_offsets.begin();
+        let end = after_sequence_offsets.end();
         while list::ne(begin, end) {
             let mut offset = *begin.deref();
             // DCHECK_EQ(dst_writer->buffer()[offset], 0);
-            BytecodeWriter::overwrite_value((*this).dst_writer, Self::pc(this) as u32, offset as i32);
+            self.dst_writer.overwrite_value(self.pc() as u32, offset as i32);
             // Register the offset in jump_edges so that subsequent peephole passes
             // adjust it when bytecodes shift.
-            MapI32I32ZoneAllocator::emplace_2::<*mut u32, i32, u32, i32>(
-                BytecodeWriter::jump_edges_mut((*this).dst_writer) as *mut MapI32I32ZoneAllocator,
-                &raw mut offset,
-                &mut start_pc.wrapping_add(sequence_length),
-            );
-            __list_iterator::inc(&raw mut begin);
+            self.dst_writer
+                .jump_edges_mut()
+                .emplace_u32(offset.p(), Ptr::to(&mut start_pc.wrapping_add(sequence_length)));
+            begin.inc();
         }
     }
 
     /// Adds a relative jump destination fixup at pos.
     /// Jump destination fixups are used to find offsets in the new bytecode that
     /// can be jumped to.
-    pub unsafe fn add_jump_destination_fixup(this: *mut Self, fixup: i32, pos: i32) {
-        let mut previous_fixup =
-            MapI32I32ZoneAllocator::lower_bound_mut(&raw mut (*this).jump_destination_fixups.base, &raw const pos);
+    pub unsafe fn add_jump_destination_fixup(&self, fixup: i32, pos: i32) {
+        let previous_fixup = self.jump_destination_fixups.lower_bound_mut(pos.p());
         // DCHECK(previous_fixup != jump_destination_fixups.end());
         // DCHECK(previous_fixup != jump_destination_fixups.begin());
-        let previous_fixup_value = (*MapIteratorI32I32::arrow(MapIteratorI32I32::dec(&raw mut previous_fixup))).second;
-        *MapI32I32ZoneAllocator::index_copy(&raw mut (*this).jump_destination_fixups.base, &raw const pos) =
-            previous_fixup_value.wrapping_add(fixup);
+        let previous_fixup_value = previous_fixup.dec().arrow().second;
+        *self.jump_destination_fixups.index_copy(pos.p()).m() = previous_fixup_value.wrapping_add(fixup);
     }
 
     /// Sets an absolute jump destination fixup at pos.
-    pub unsafe fn set_jump_destination_fixup(this: *mut Self, mut fixup: i32, mut pos: i32) {
-        let mut previous_fixup =
-            MapI32I32ZoneAllocator::lower_bound_mut(&raw mut (*this).jump_destination_fixups.base, &raw const pos);
+    pub unsafe fn set_jump_destination_fixup(&self, mut fixup: i32, mut pos: i32) {
+        let previous_fixup = self.jump_destination_fixups.lower_bound_mut(pos.p());
         // DCHECK(previous_fixup != jump_destination_fixups.end());
         // DCHECK(previous_fixup != jump_destination_fixups.begin());
-        let mut previous_fixup_value =
-            (*MapIteratorI32I32::arrow(MapIteratorI32I32::dec(&raw mut previous_fixup))).second;
-        MapI32I32ZoneAllocator::emplace::<*mut i32, *mut i32, *mut i32, *mut i32, (), ()>(
-            &raw mut (*this).jump_destination_fixups.base,
-            &raw mut pos,
-            &raw mut fixup,
-        );
-        MapI32I32ZoneAllocator::emplace::<i32, *mut i32, *mut i32, *mut i32, (), ()>(
-            &raw mut (*this).jump_destination_fixups.base,
-            &mut pos.wrapping_add(1),
-            &raw mut previous_fixup_value,
-        );
+        let mut previous_fixup_value = previous_fixup.dec().arrow().second;
+        self.jump_destination_fixups.emplace(pos.p(), fixup.p());
+        self.jump_destination_fixups.emplace_i32_i32_ref(Ptr::to(&mut pos.wrapping_add(1)), previous_fixup_value.p());
     }
 
     /// Updates all jump targets in the new bytecode.
-    pub unsafe fn fix_jumps(this: *mut Self) {
-        let range = BytecodeWriter::jump_edges_mut((*this).dst_writer);
-        let mut begin = MapI32I32ZoneAllocator::begin_mut(range as *mut MapI32I32ZoneAllocator);
-        let end = MapI32I32ZoneAllocator::end_mut(range as *mut MapI32I32ZoneAllocator);
+    pub unsafe fn fix_jumps(&self) {
+        let range = self.dst_writer.jump_edges_mut();
+        let begin = range.begin_mut();
+        let end = range.end_mut();
         while ne(begin, end) {
-            let jump_edge = *MapIteratorI32I32::deref(&raw const begin);
+            let jump_edge = *begin.deref();
             let jump_source = jump_edge.first;
             let jump_destination = jump_edge.second;
             let fixed_jump_destination = jump_destination.wrapping_add(
-                (*MapIteratorI32I32::arrow(MapIteratorI32I32::dec(&mut MapI32I32ZoneAllocator::upper_bound_mut(
-                    &raw mut (*this).jump_destination_fixups.base,
-                    &raw const jump_destination,
-                ))))
-                .second,
+                Ptr::to(&mut self.jump_destination_fixups.upper_bound_mut(jump_destination.p())).dec().arrow().second,
             );
-            rt::dcheck!(fixed_jump_destination < Self::pc(this));
+            rt::dcheck!(fixed_jump_destination < self.pc());
             // TODO(pthier): This check could be better if we track the bytecodes
             // actually used and check if we jump to one of them.
             // DCHECK(Bytecodes::is_valid_jump_target(dst_writer->buffer()[fixed_jump_destination]));
             if jump_destination != fixed_jump_destination {
-                BytecodeWriter::patch_jump((*this).dst_writer, fixed_jump_destination, jump_source);
+                self.dst_writer.patch_jump(fixed_jump_destination, jump_source);
             }
-            MapIteratorI32I32::inc(&raw mut begin);
+            begin.inc();
         }
     }
 
-    pub unsafe fn emit_argument(this: *mut Self, start_pc: i32, bytecode: *const u8, arg: BytecodeArgumentMapping) {
+    pub unsafe fn emit_argument(&self, start_pc: i32, bytecode: Ptr<u8>, arg: BytecodeArgumentMapping) {
         let type_ = arg.new_operand_type();
         match type_ {
             BytecodeOperandType::Int16 => {
                 rt::dcheck!(arg.base.length() <= INT32_SIZE);
-                let value =
-                    get_argument_value(bytecode, start_pc.wrapping_add(arg.base.offset()), arg.base.length()) as i16;
-                BytecodeWriter::emit_operand((*this).dst_writer, value, arg.new_offset());
+                let value = get_argument_value(bytecode, start_pc.wrapping_add(arg.offset()), arg.length()) as i16;
+                self.dst_writer.emit_operand::<{ BytecodeOperandType::Int16 as u8 }, _, i16>(value, arg.new_offset());
             }
             BytecodeOperandType::Int32 => {
                 rt::dcheck!(arg.base.length() <= INT32_SIZE);
-                let value = get_argument_value(bytecode, start_pc.wrapping_add(arg.base.offset()), arg.base.length());
-                BytecodeWriter::emit_operand((*this).dst_writer, value, arg.new_offset());
+                let value = get_argument_value(bytecode, start_pc.wrapping_add(arg.offset()), arg.length());
+                self.dst_writer.emit_operand::<{ BytecodeOperandType::Int32 as u8 }, _, i32>(value, arg.new_offset());
             }
             BytecodeOperandType::Uint32 => {
                 rt::dcheck!(arg.base.length() <= INT32_SIZE);
-                let value =
-                    get_argument_value(bytecode, start_pc.wrapping_add(arg.base.offset()), arg.base.length()) as u32;
-                BytecodeWriter::emit_operand((*this).dst_writer, value, arg.new_offset());
+                let value = get_argument_value(bytecode, start_pc.wrapping_add(arg.offset()), arg.length()) as u32;
+                self.dst_writer.emit_operand::<{ BytecodeOperandType::Uint32 as u8 }, _, u32>(value, arg.new_offset());
             }
             BytecodeOperandType::Char => {
                 rt::dcheck!(arg.base.length() <= INT32_SIZE);
-                let value =
-                    get_argument_value(bytecode, start_pc.wrapping_add(arg.base.offset()), arg.base.length()) as u16;
-                BytecodeWriter::emit_operand((*this).dst_writer, value, arg.new_offset());
+                let value = get_argument_value(bytecode, start_pc.wrapping_add(arg.offset()), arg.length()) as u16;
+                self.dst_writer.emit_operand::<{ BytecodeOperandType::Char as u8 }, _, u16>(value, arg.new_offset());
             }
             BytecodeOperandType::JumpTarget => {
                 rt::dcheck!(arg.base.length() <= INT32_SIZE);
-                let value =
-                    get_argument_value(bytecode, start_pc.wrapping_add(arg.base.offset()), arg.base.length()) as u32;
-                BytecodeWriter::emit_operand_jump_target((*this).dst_writer, value, arg.new_offset());
+                let value = get_argument_value(bytecode, start_pc.wrapping_add(arg.offset()), arg.length()) as u32;
+                self.dst_writer.emit_operand_jump_target(value, arg.new_offset());
             }
             BytecodeOperandType::Offset => {
                 rt::dcheck!(arg.base.length() <= INT32_SIZE);
-                let value =
-                    get_argument_value(bytecode, start_pc.wrapping_add(arg.base.offset()), arg.base.length()) as i16;
-                BytecodeWriter::emit_operand((*this).dst_writer, value, arg.new_offset());
+                let value = get_argument_value(bytecode, start_pc.wrapping_add(arg.offset()), arg.length()) as i16;
+                self.dst_writer.emit_operand::<{ BytecodeOperandType::Offset as u8 }, _, i16>(value, arg.new_offset());
             }
             BytecodeOperandType::BoundsCheckOffset => {
                 rt::dcheck!(arg.base.length() <= INT32_SIZE);
-                let value = get_argument_value(bytecode, start_pc.wrapping_add(arg.base.offset()), arg.base.length());
-                BytecodeWriter::emit_operand((*this).dst_writer, value, arg.new_offset());
+                let value = get_argument_value(bytecode, start_pc.wrapping_add(arg.offset()), arg.length());
+                self.dst_writer
+                    .emit_operand::<{ BytecodeOperandType::BoundsCheckOffset as u8 }, _, i32>(value, arg.new_offset());
             }
             BytecodeOperandType::Register => {
                 rt::dcheck!(arg.base.length() <= INT32_SIZE);
-                let value =
-                    get_argument_value(bytecode, start_pc.wrapping_add(arg.base.offset()), arg.base.length()) as u16;
-                BytecodeWriter::emit_operand((*this).dst_writer, value, arg.new_offset());
+                let value = get_argument_value(bytecode, start_pc.wrapping_add(arg.offset()), arg.length()) as u16;
+                self.dst_writer
+                    .emit_operand::<{ BytecodeOperandType::Register as u8 }, _, u16>(value, arg.new_offset());
             }
             BytecodeOperandType::StackCheckFlag => {
                 rt::dcheck!(arg.base.length() <= INT32_SIZE);
                 let value = StackCheckFlag::from_raw(get_argument_value(
                     bytecode,
-                    start_pc.wrapping_add(arg.base.offset()),
-                    arg.base.length(),
+                    start_pc.wrapping_add(arg.offset()),
+                    arg.length(),
                 ) as u8);
-                BytecodeWriter::emit_operand_stack_check_flag((*this).dst_writer, value, arg.new_offset());
+                self.dst_writer.emit_operand_stack_check_flag(value, arg.new_offset());
             }
             BytecodeOperandType::StandardCharacterSet => {
                 rt::dcheck!(arg.base.length() <= INT32_SIZE);
-                let value = get_argument_value(bytecode, start_pc.wrapping_add(arg.base.offset()), arg.base.length())
+                let value = get_argument_value(bytecode, start_pc.wrapping_add(arg.offset()), arg.length())
                     as StandardCharacterSet;
-                BytecodeWriter::emit_operand((*this).dst_writer, value, arg.new_offset());
+                self.dst_writer.emit_operand::<{ BytecodeOperandType::StandardCharacterSet as u8 }, _, i8>(
+                    value,
+                    arg.new_offset(),
+                );
             }
             BytecodeOperandType::BitTable => {
                 rt::dcheck!(arg.base.length() == 16);
-                BytecodeWriter::emit_operand_str(
-                    (*this).dst_writer,
-                    bytecode.offset(start_pc as isize).offset(arg.base.offset() as isize),
+                self.dst_writer.emit_operand_str(
+                    bytecode.offset(start_pc as isize).offset(arg.offset() as isize),
                     arg.new_offset(),
                 );
             }
         }
     }
 
-    pub unsafe fn pc(this: *const Self) -> i32 { BytecodeWriter::pc((*this).dst_writer) }
+    pub unsafe fn pc(&self) -> i32 { self.dst_writer.pc() }
 
-    pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone }
+    pub unsafe fn zone(&self) -> Ptr<Zone> { self.zone }
 }
 
 impl BytecodePeepholeOptimization {
     /// Performs peephole optimization on the bytecode in the given src_writer and
     /// returns the optimized bytecode.
     pub unsafe fn optimize_bytecode(
-        isolate: *mut Isolate,
-        mut zone: *mut Zone,
+        isolate: Ptr<Isolate>,
+        mut zone: Ptr<Zone>,
         re_data: DirectHandle<RegExpData>,
-        src_writer: *mut BytecodeWriter,
+        src_writer: Ptr<BytecodeWriter>,
     ) -> DirectHandle<TrustedByteArray> {
         rt::object!(dst_writer = BytecodeWriter::construct(zone));
         // Preserve the original bytecode for tracing if needed.
         rt::scoped!(
-            optional_2<ZoneVector<u8>, OptionalMoveBaseU8ZoneVector>,
-            original_bytecode = optional_2::<ZoneVector<u8>, OptionalMoveBaseU8ZoneVector>::new()
+            optional<ZoneVector<u8>, OptionalMoveBaseU8ZoneVector>,
+            original_bytecode = optional::<ZoneVector<u8>, OptionalMoveBaseU8ZoneVector>::new()
         );
         if FlagValues::TRACE_REGEXP_PEEPHOLE_OPTIMIZATION.to_value() {
-            let src_buffer = BytecodeWriter::buffer_mut(src_writer) as *const ZoneVector<u8>;
-            let begin = ZoneVector::begin(src_buffer);
-            optional_2::<ZoneVector<u8>, OptionalMoveBaseU8ZoneVector>::emplace_str(
-                &raw mut original_bytecode,
-                &raw const begin,
-                &mut begin.offset(BytecodeWriter::length(src_writer) as isize),
-                &raw mut zone,
+            let src_buffer = src_writer.buffer_mut();
+            let begin = src_buffer.begin();
+            original_bytecode.emplace_with_3_args::<Ptr<u8>, Ptr<Ptr<Zone>>, u8, Ptr<u8>, Ptr<Zone>, Ptr<u8>>(
+                begin.p(),
+                Ptr::to(&mut begin.offset(src_writer.length() as isize)),
+                zone.p(),
             );
         }
         let did_optimize = BytecodePeephole::optimize_bytecode(zone, src_writer, dst_writer);
         // The result is in dst_writer iff a peephole rule fired; otherwise the
         // unchanged input bytecode is still in src_writer.
-        let result: *mut BytecodeWriter = if did_optimize { dst_writer } else { src_writer };
-        let optimized_bytecode = ZoneVector::data_mut(BytecodeWriter::buffer_mut(result)) as *const u8;
-        let optimized_length = BytecodeWriter::length(result);
-        let array = DirectHandle::from_handle(FactoryBase::<Factory>::new_trusted_byte_array(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            optimized_length,
-            AllocationType::Trusted,
-        ));
-        mem_copy(
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
-                array.arrow().arrow().arrow() as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>
-            ) as *mut rt::c_void,
-            optimized_bytecode as *const rt::c_void,
-            optimized_length as usize,
+        let result: Ptr<BytecodeWriter> = if did_optimize { dst_writer } else { src_writer };
+        let optimized_bytecode = result.buffer_mut().data_mut();
+        let optimized_length = result.length();
+        let array = <DirectHandle<TrustedByteArray>>::from_handle(
+            isolate.factory().new_trusted_byte_array(optimized_length, AllocationType::Trusted),
         );
+        mem_copy(array.begin().cast(), optimized_bytecode.cast(), optimized_length as usize);
         if did_optimize && FlagValues::TRACE_REGEXP_PEEPHOLE_OPTIMIZATION.to_value() {
-            rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, pattern_cstring = String::to_c_string(RegExpData::escaped_source(re_data.arrow().arrow().arrow()).arrow(), ptr::null_mut()));
-            printf(c"Original Bytecode:\n".as_ptr(), rt::va!());
+            rt::scoped!(
+                UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>,
+                pattern_cstring = re_data.escaped_source().to_c_string(Ptr::null())
+            );
+            printf(c"Original Bytecode:\n".p(), rt::va!());
             regexp_bytecode_disassemble(
-                ZoneVector::data_mut(optional_2::<ZoneVector<u8>, OptionalMoveBaseU8ZoneVector>::arrow_mut_2(
-                    &raw mut original_bytecode,
-                )),
-                ZoneVector::size(optional_2::<ZoneVector<u8>, OptionalMoveBaseU8ZoneVector>::arrow_mut_2(
-                    &raw mut original_bytecode,
-                )) as u32,
+                original_bytecode.arrow_mut_2().data_mut(),
+                original_bytecode.arrow_mut_2().size() as u32,
                 pattern_cstring.get(),
             );
-            printf(c"Optimized Bytecode:\n".as_ptr(), rt::va!());
-            regexp_bytecode_disassemble(
-                PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(array.arrow().arrow().arrow()
-                    as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>),
-                optimized_length,
-                pattern_cstring.get(),
-            );
+            printf(c"Optimized Bytecode:\n".p(), rt::va!());
+            regexp_bytecode_disassemble(array.begin(), optimized_length, pattern_cstring.get());
         }
         array
     }

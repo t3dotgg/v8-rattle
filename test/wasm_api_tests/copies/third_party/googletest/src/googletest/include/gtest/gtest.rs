@@ -33,14 +33,15 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::cmp_
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::src::gtest_assertion_result::assertion_success;
 use crate::third_party::wasm_api::wasm::{ExternKind, Mutability, ValKind};
+use rt::{Place as _, Ptr, Text as _};
 
 /// The helper function for {ASSERT|EXPECT}_EQ.
 pub unsafe fn cmp_helper_eq_extern_kind(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ExternKind,
-    rhs: *const ExternKind,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<ExternKind>,
+    rhs: Ptr<ExternKind>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -50,11 +51,11 @@ pub unsafe fn cmp_helper_eq_extern_kind(
 }
 
 pub unsafe fn cmp_helper_eq_mutability(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Mutability,
-    rhs: *const Mutability,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Mutability>,
+    rhs: Ptr<Mutability>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -64,11 +65,11 @@ pub unsafe fn cmp_helper_eq_mutability(
 }
 
 pub unsafe fn cmp_helper_eq_val_kind(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ValKind,
-    rhs: *const ValKind,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<ValKind>,
+    rhs: Ptr<ValKind>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);

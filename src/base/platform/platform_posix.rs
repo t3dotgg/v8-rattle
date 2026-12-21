@@ -17,7 +17,7 @@ use crate::imports::{
 };
 use crate::include::v8_platform::SharedMemoryHandle;
 use crate::lib::math::isnan_f64;
-use crate::lib::optional::{NULLOPT, PlatformSharedMemoryHandle, optional};
+use crate::lib::optional::{NULLOPT, PlatformSharedMemoryHandle, optional_3};
 use crate::lib::x86_64_linux_gnu::bits::confname::_SC_PAGESIZE;
 use crate::lib::x86_64_linux_gnu::bits::pthreadtypes::pthread_attr_t;
 use crate::lib::x86_64_linux_gnu::bits::resource::{PRIO_PROCESS, RUSAGE_SELF};
@@ -32,18 +32,17 @@ use crate::lib::x86_64_linux_gnu::bits::types::struct_tm::tm;
 use crate::lib::x86_64_linux_gnu::sys::stat::fstat;
 use crate::src::base::abort_mode::{AbortMode, G_ABORT_MODE};
 use crate::src::base::lazy_instance::{LazyMutex, LeakyObject};
-use crate::src::base::logging::{
-    check, check_eq, check_ge_4, cmp_eq_impl_i32_usize, cmp_eq_impl_void, cmp_ne_impl_void, unreachable, v8_fatal,
-};
-use crate::src::base::macros::{Use, aligned_address, round_up_usize, use_2};
+use crate::src::base::logging::{check, check_eq, check_eq_2, check_ge_2, unreachable, v8_fatal};
+use crate::src::base::macros::{Use, aligned_address, round_up_usize, use_};
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::platform::{
     AddressSpaceReservation, FileMode, MemoryMappedFile, MemoryPermission, OS, PreventNonDefaultParameters, Stack,
-    StackSlot, THREAD_VTABLE, Thread, ThreadOptions, ThreadPriority,
+    StackSlot, THREAD_VTABLE, Thread, ThreadOptions, ThreadPriority, default_current_frame_address,
 };
 use crate::src::base::platform::time::{Time, TimeDelta};
 use crate::src::base::timezone_cache::{TimezoneCache, TimezoneCacheTimeZoneDetection};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -51,19 +50,21 @@ pub struct PosixTimezoneCache {
     pub base: TimezoneCache,
 }
 
+rt::derives!(PosixTimezoneCache, base: TimezoneCache);
+
 impl PosixTimezoneCache {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: TimezoneCache::new() };
-        this.base.vptr = rt::table!(POSIX_TIMEZONE_CACHE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(POSIX_TIMEZONE_CACHE_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn clear(this: *mut Self, p1: TimezoneCacheTimeZoneDetection) {}
+    pub unsafe fn clear(&self, p1: TimezoneCacheTimeZoneDetection) {}
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TimezoneCache::destroy(this as *mut TimezoneCache); }
+    pub unsafe fn destroy(&self) { TimezoneCache::destroy(self); }
 
     pub const MS_PER_SECOND: i32 = 1000;
 }
@@ -85,27 +86,27 @@ pub static POSIX_TIMEZONE_CACHE_VTABLE: rt::Const<(rt::VTable<PosixTimezoneCache
         type_info: ptr::null(),
         slots: PosixTimezoneCacheVtable {
             local_timezone: |p0, p1| rt::pure_virtual(),
-            daylight_savings_offset: PosixTimezoneCache::daylight_savings_offset,
+            daylight_savings_offset: |p0, p1| unsafe { (*p0).daylight_savings_offset(p1) },
             local_time_offset: |p0, p1, p2| rt::pure_virtual(),
-            clear: |p0, p1| unsafe { PosixTimezoneCache::clear(p0, TimezoneCacheTimeZoneDetection::from_raw(p1)) },
-            destroy: PosixTimezoneCache::destroy,
+            clear: |p0, p1| unsafe { (*p0).clear(TimezoneCacheTimeZoneDetection::from_raw(p1)) },
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                PosixTimezoneCache::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
 pub const NO_THREAD: usize = 0;
 
-pub static G_GC_FAKE_MMAP: rt::Global<*const i8> = rt::Global::new(ptr::null());
+pub static G_GC_FAKE_MMAP: rt::Global<Ptr<i8>> = rt::Global::new(Ptr::null());
 
-pub unsafe fn get_platform_random_number_generator() -> *mut RandomNumberGenerator {
+pub unsafe fn get_platform_random_number_generator() -> Ptr<RandomNumberGenerator> {
     if GET_PLATFORM_RANDOM_NUMBER_GENERATOR_OBJECT_GUARD.begin() {
-        LeakyObject::<RandomNumberGenerator>::construct_2(GET_PLATFORM_RANDOM_NUMBER_GENERATOR_OBJECT.p());
+        GET_PLATFORM_RANDOM_NUMBER_GENERATOR_OBJECT.p().construct_random_number_generator();
         GET_PLATFORM_RANDOM_NUMBER_GENERATOR_OBJECT_GUARD.end();
     }
-    LeakyObject::<RandomNumberGenerator>::get(GET_PLATFORM_RANDOM_NUMBER_GENERATOR_OBJECT.p())
+    GET_PLATFORM_RANDOM_NUMBER_GENERATOR_OBJECT.p().get()
 }
 
 pub static GET_PLATFORM_RANDOM_NUMBER_GENERATOR_OBJECT: rt::Global<LeakyObject<RandomNumberGenerator>> =
@@ -131,7 +132,7 @@ pub unsafe fn get_flags_for_memory_permission(
     fixed: bool,
 ) -> i32 {
     let mut flags: i32 = 0;
-    if !handle.base.base.base.base.base.has_value() {
+    if !handle.base.has_value() {
         flags |= 0x20;
     }
     if fixed {
@@ -145,23 +146,19 @@ pub unsafe fn get_flags_for_memory_permission(
 }
 
 pub unsafe fn allocate(
-    hint: *mut rt::c_void,
+    hint: Ptr<rt::c_void>,
     size: usize,
     access: MemoryPermission,
     page_type: PageType,
-    mut handle: PlatformSharedMemoryHandle,
+    handle: PlatformSharedMemoryHandle,
     fixed: bool,
-) -> *mut rt::c_void {
+) -> Ptr<rt::c_void> {
     let prot = get_protection_from_memory_permission(access);
     let flags = get_flags_for_memory_permission(access, page_type, handle, fixed);
-    let fd: i32 = if handle.base.base.base.base.base.has_value() {
-        (*PlatformSharedMemoryHandle::arrow_mut_2(&raw mut handle)).get_platform_handle()
-    } else {
-        -1
-    };
-    let result = mmap(hint, size, prot, flags, fd, MMAP_FD_OFFSET as isize);
-    if result == usize::MAX as *mut rt::c_void {
-        return ptr::null_mut();
+    let fd: i32 = if handle.base.has_value() { handle.arrow_mut().get_platform_handle() } else { -1 };
+    let result = Ptr::new(mmap(hint.raw(), size, prot, flags, fd, MMAP_FD_OFFSET as isize));
+    if result == Ptr::new(usize::MAX as *mut rt::c_void) {
+        return Ptr::null();
     }
     result
 }
@@ -178,12 +175,12 @@ pub unsafe fn get_protection_from_memory_permission(access: MemoryPermission) ->
     }
 }
 
-pub unsafe fn posix_initialize_common(gc_fake_mmap: *const i8) { *G_GC_FAKE_MMAP.p() = gc_fake_mmap; }
+pub unsafe fn posix_initialize_common(gc_fake_mmap: Ptr<i8>) { *G_GC_FAKE_MMAP.p().m() = gc_fake_mmap; }
 
 impl OS {
     /// Initialize the OS class.
     /// - gc_fake_mmap: Name of the file for fake gc mmap used in ll_prof.
-    pub unsafe fn initialize(gc_fake_mmap: *const i8) { posix_initialize_common(gc_fake_mmap); }
+    pub unsafe fn initialize(gc_fake_mmap: Ptr<i8>) { posix_initialize_common(gc_fake_mmap); }
 
     /// Check whether CET shadow stack is enabled.
     pub unsafe fn is_hardware_enforced_shadow_stacks_enabled() -> bool { false }
@@ -196,12 +193,12 @@ impl OS {
 
         let mut ss = rt::room!(stack_t);
         let mut old_ss = rt::room!(stack_t);
-        rt::memset_inline(&raw mut ss as *mut rt::c_void, 0i32, size_of::<stack_t>());
-        rt::memset_inline(&raw mut old_ss as *mut rt::c_void, 0i32, size_of::<stack_t>());
-        if sigaltstack(ptr::null(), &raw mut old_ss) == -1 {
+        rt::memset_inline(ss.p().cast::<rt::c_void>(), 0i32, size_of::<stack_t>());
+        rt::memset_inline(old_ss.p().cast::<rt::c_void>(), 0i32, size_of::<stack_t>());
+        if sigaltstack(ptr::null(), old_ss.p().raw()) == -1 {
             v8_fatal(
-                c"sigaltstack failed with error %d: %s".as_ptr(),
-                rt::va!(*__errno_location(), strerror(*__errno_location())),
+                c"sigaltstack failed with error %d: %s".p(),
+                rt::va!(*__errno_location(), Ptr::new(strerror(*__errno_location()))),
             );
         }
         // If an alternative stack is already registered, there's nothing left to do.
@@ -211,21 +208,21 @@ impl OS {
         // The default alternative stack size of SIGSTKSZ can be too small (e.g.
         // 8192). For example the profiler signal handler requires a larger stack.
         let stack_size = (1024i32 * 1024) as usize;
-        check_ge_4!(stack_size, 8192, c"kStackSize >= 8192");
+        check_ge_2!(stack_size, 8192, c"kStackSize >= 8192");
         // Allocate the alternative stack with guard regions on both sides to
         // ensure that we catch stack overflows (and similar issues) on that stack.
         let page_size = Self::allocate_page_size();
         let allocation_size = stack_size.wrapping_add(2usize.wrapping_mul(page_size));
         let ptr = Self::allocate(
-            ptr::null_mut(),
+            Ptr::null(),
             allocation_size,
             page_size,
             MemoryPermission::NoAccess,
             PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT),
         );
-        let _cmp = cmp_ne_impl_void(ptr, ptr::null_mut());
+        let _cmp = !ptr.is_null();
         rt::check!(_cmp, v8_fatal, c"ptr != nullptr");
-        let stack_ptr = (ptr as *mut i8).add(page_size) as *mut rt::c_void;
+        let stack_ptr = ptr.cast::<i8>().add(page_size).cast::<rt::c_void>();
         check!(
             Self::set_permissions(stack_ptr, stack_size, MemoryPermission::ReadWrite),
             c"SetPermissions(stack_ptr, kStackSize, MemoryPermission::kReadWrite)"
@@ -233,10 +230,10 @@ impl OS {
         ss.ss_sp = stack_ptr;
         ss.ss_size = stack_size;
         ss.ss_flags = 0;
-        if sigaltstack(&raw const ss, ptr::null_mut()) == -1 {
+        if sigaltstack(ss.p().raw(), ptr::null_mut()) == -1 {
             v8_fatal(
-                c"sigaltstack failed with error %d: %s".as_ptr(),
-                rt::va!(*__errno_location(), strerror(*__errno_location())),
+                c"sigaltstack failed with error %d: %s".p(),
+                rt::va!(*__errno_location(), Ptr::new(strerror(*__errno_location()))),
             );
         }
     }
@@ -254,7 +251,7 @@ impl OS {
 
     pub unsafe fn allocate_page_size() -> usize {
         if PAGE_SIZE_GUARD.begin() {
-            *PAGE_SIZE.p() = sysconf(_SC_PAGESIZE as i32) as usize;
+            *PAGE_SIZE.p().m() = sysconf(_SC_PAGESIZE as i32) as usize;
             PAGE_SIZE_GUARD.end();
         }
         *PAGE_SIZE.p()
@@ -273,37 +270,33 @@ impl OS {
 
     pub unsafe fn set_random_mmap_seed(seed: isize) {
         if seed != 0 {
-            let _guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(RNG_MUTEX.p())));
-            RandomNumberGenerator::set_seed(get_platform_random_number_generator(), seed);
+            let _guard = rt::scoped(MutexGuard::new(RNG_MUTEX.p().pointer::<8>()));
+            get_platform_random_number_generator().set_seed(seed);
         }
     }
 
-    pub unsafe fn get_random_mmap_addr() -> *mut rt::c_void {
+    pub unsafe fn get_random_mmap_addr() -> Ptr<rt::c_void> {
         let mut raw_addr: usize = 0;
         {
-            let _guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(RNG_MUTEX.p())));
-            RandomNumberGenerator::next_bytes(
-                get_platform_random_number_generator(),
-                &raw mut raw_addr as *mut rt::c_void,
-                size_of::<usize>(),
-            );
+            let _guard = rt::scoped(MutexGuard::new(RNG_MUTEX.p().pointer::<8>()));
+            get_platform_random_number_generator().next_bytes(raw_addr.p().cast(), size_of::<usize>());
         }
         // Currently available CPUs have 48 bits of virtual addressing.  Truncate
         // the hint address to 46 bits to give the kernel a fighting chance of
         // fulfilling our placement request.
         raw_addr &= 0x3FFFFFFFF000;
-        raw_addr as *mut rt::c_void
+        Ptr::new(raw_addr as *mut rt::c_void)
     }
 
     // TODO(bbudge) Move Cygwin and Fuchsia stuff into platform-specific files.
 
     pub unsafe fn allocate(
-        mut hint: *mut rt::c_void,
+        mut hint: Ptr<rt::c_void>,
         size: usize,
         alignment: usize,
         access: MemoryPermission,
         handle: PlatformSharedMemoryHandle,
-    ) -> *mut rt::c_void {
+    ) -> Ptr<rt::c_void> {
         let page_size = Self::allocate_page_size();
         rt::dcheck!(0 == rt::rem(size, page_size));
         rt::dcheck!(0 == rt::rem(alignment, page_size));
@@ -314,41 +307,41 @@ impl OS {
         let page_type = PageType::Private;
         let result = allocate(hint, request_size, access, page_type, handle, false);
         if result.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
         // Unmap memory allocated before the aligned base address.
-        let base = result as *mut u8;
-        let aligned_base = round_up_usize(base as usize, alignment as isize) as *mut u8;
+        let base = result.cast::<u8>();
+        let aligned_base = Ptr::new(round_up_usize(base.raw() as usize, alignment as isize) as *mut u8);
         if aligned_base != base {
             rt::dcheck!(base < aligned_base);
             let prefix_size = rt::ptr_diff(aligned_base, base) as usize;
-            Self::free(base as *mut rt::c_void, prefix_size);
+            Self::free(base.cast(), prefix_size);
             request_size = request_size.wrapping_sub(prefix_size);
         }
         // Unmap memory allocated after the potentially unaligned end.
         if size != request_size {
             rt::dcheck!(size < request_size);
             let suffix_size = request_size.wrapping_sub(size);
-            Self::free(aligned_base.add(size) as *mut rt::c_void, suffix_size);
+            Self::free(aligned_base.add(size).cast(), suffix_size);
             request_size = request_size.wrapping_sub(suffix_size);
         }
         rt::dcheck!(size == request_size);
-        if aligned_base != base && handle.base.base.base.base.base.has_value() {
+        if aligned_base != base && handle.base.has_value() {
             // We have to remap because the base of mapping must correspond to the base
             // of the underlying file.
             // fixed
-            let new_base = allocate(aligned_base as *mut rt::c_void, size, access, page_type, handle, true) as *mut u8;
+            let new_base = allocate(aligned_base.cast(), size, access, page_type, handle, true).cast::<u8>();
             if new_base != aligned_base {
-                return ptr::null_mut();
+                return Ptr::null();
             }
         }
-        aligned_base as *mut rt::c_void
+        aligned_base.cast()
     }
 
-    pub unsafe fn allocate_shared(size: usize, access: MemoryPermission) -> *mut rt::c_void {
+    pub unsafe fn allocate_shared(size: usize, access: MemoryPermission) -> Ptr<rt::c_void> {
         rt::dcheck!(0 == rt::rem(size, Self::allocate_page_size()));
         allocate(
-            ptr::null_mut(),
+            Ptr::null(),
             size,
             access,
             PageType::Shared,
@@ -357,47 +350,47 @@ impl OS {
         )
     }
 
-    pub unsafe fn free(address: *mut rt::c_void, size: usize) {
-        rt::dcheck!(0 == rt::rem(address as usize, Self::allocate_page_size()));
+    pub unsafe fn free(address: Ptr<rt::c_void>, size: usize) {
+        rt::dcheck!(0 == rt::rem(address.raw() as usize, Self::allocate_page_size()));
         rt::dcheck!(0 == rt::rem(size, Self::allocate_page_size()));
-        check_eq!(0, munmap(address, size), c"0 == munmap(address, size)");
+        check_eq!(0, munmap(address.raw(), size), c"0 == munmap(address, size)");
     }
 
     // Darwin specific implementation in platform-darwin.cc.
 
     pub unsafe fn allocate_shared_void(
-        hint: *mut rt::c_void,
+        hint: Ptr<rt::c_void>,
         size: usize,
         access: MemoryPermission,
         handle: SharedMemoryHandle,
         offset: usize,
-    ) -> *mut rt::c_void {
+    ) -> Ptr<rt::c_void> {
         rt::dcheck!(0 == rt::rem(size, Self::allocate_page_size()));
         let prot = get_protection_from_memory_permission(access);
         let fd = handle.get_platform_handle();
-        let result = mmap(hint, size, prot, 1, fd, offset as isize);
-        if result == usize::MAX as *mut rt::c_void {
-            return ptr::null_mut();
+        let result = Ptr::new(mmap(hint.raw(), size, prot, 1, fd, offset as isize));
+        if result == Ptr::new(usize::MAX as *mut rt::c_void) {
+            return Ptr::null();
         }
         result
     }
 
-    pub unsafe fn free_shared(address: *mut rt::c_void, size: usize) {
+    pub unsafe fn free_shared(address: Ptr<rt::c_void>, size: usize) {
         rt::dcheck!(0 == rt::rem(size, Self::allocate_page_size()));
-        check_eq!(0, munmap(address, size), c"0 == munmap(address, size)");
+        check_eq!(0, munmap(address.raw(), size), c"0 == munmap(address, size)");
     }
 
-    pub unsafe fn release(address: *mut rt::c_void, size: usize) {
-        rt::dcheck!(0 == rt::rem(address as usize, Self::commit_page_size()));
+    pub unsafe fn release(address: Ptr<rt::c_void>, size: usize) {
+        rt::dcheck!(0 == rt::rem(address.raw() as usize, Self::commit_page_size()));
         rt::dcheck!(0 == rt::rem(size, Self::commit_page_size()));
-        check_eq!(0, munmap(address, size), c"0 == munmap(address, size)");
+        check_eq!(0, munmap(address.raw(), size), c"0 == munmap(address, size)");
     }
 
-    pub unsafe fn set_permissions(address: *mut rt::c_void, size: usize, access: MemoryPermission) -> bool {
-        rt::dcheck!(0 == rt::rem(address as usize, Self::commit_page_size()));
+    pub unsafe fn set_permissions(address: Ptr<rt::c_void>, size: usize, access: MemoryPermission) -> bool {
+        rt::dcheck!(0 == rt::rem(address.raw() as usize, Self::commit_page_size()));
         rt::dcheck!(0 == rt::rem(size, Self::commit_page_size()));
         let prot = get_protection_from_memory_permission(access);
-        let ret_ = mprotect(address, size, prot);
+        let ret_ = mprotect(address.raw(), size, prot);
         // Setting permissions can fail if the limit of VMAs is exceeded.
         // Any failure that's not OOM likely indicates a bug in the caller (e.g.
         // using an invalid mapping) so attempt to catch that here to facilitate
@@ -407,20 +400,22 @@ impl OS {
         }
         if ret_ == 0 && matches!(access, MemoryPermission::NoAccess) {
             // This is advisory; ignore errors and continue execution.
-            use_2!(Use::new(&mut Self::discard_system_pages(address, size)));
+            use_!(Use::new(Ptr::to(&mut Self::discard_system_pages(address, size))));
         }
         ret_ == 0
     }
 
     /// Make part of the process's data memory read-only.
-    pub unsafe fn set_data_read_only(address: *mut rt::c_void, size: usize) {
-        let _cmp = cmp_eq_impl_i32_usize(0, rt::rem(address as usize, Self::commit_page_size()));
-        rt::check!(_cmp, v8_fatal, c"0 == reinterpret_cast<uintptr_t>(address) % CommitPageSize()");
-        let _cmp = cmp_eq_impl_i32_usize(0, rt::rem(size, Self::commit_page_size()));
-        rt::check!(_cmp, v8_fatal, c"0 == size % CommitPageSize()");
-        if mprotect(address, size, 1) != 0 {
+    pub unsafe fn set_data_read_only(address: Ptr<rt::c_void>, size: usize) {
+        check_eq_2!(
+            0,
+            rt::rem(address.raw() as usize, Self::commit_page_size()),
+            c"0 == reinterpret_cast<uintptr_t>(address) % CommitPageSize()"
+        );
+        check_eq_2!(0, rt::rem(size, Self::commit_page_size()), c"0 == size % CommitPageSize()");
+        if mprotect(address.raw(), size, 1) != 0 {
             v8_fatal(
-                c"Failed to protect data memory at %p +%zu; error %d\n".as_ptr(),
+                c"Failed to protect data memory at %p +%zu; error %d\n".p(),
                 rt::va!(address, size, *__errno_location()),
             );
         }
@@ -430,20 +425,31 @@ impl OS {
     ///
     /// For example on Linux, if the kernel supports this, the name will
     /// afterwards show up in /proc/$pid/maps.
-    pub unsafe fn set_memory_region_name(address: *const rt::c_void, size: usize, name: *const i8) -> bool {
-        prctl(0x53564d41, 0, address, size, name) == 0
+    pub unsafe fn set_memory_region_name(address: Ptr<rt::c_void>, size: usize, name: Ptr<i8>) -> bool {
+        prctl(0x53564d41, 0, address.raw(), size, name.raw()) == 0
     }
 
     // DCHECK_EQ(0, reinterpret_cast<uintptr_t>(address) % commit_page_size());
     // DCHECK_EQ(0, size % commit_page_size());
-    pub unsafe fn recommit_pages(address: *mut rt::c_void, size: usize, access: MemoryPermission) -> bool { true }
+    pub unsafe fn recommit_pages(address: Ptr<rt::c_void>, size: usize, access: MemoryPermission) -> bool { true }
 
-    pub unsafe fn discard_system_pages(address: *mut rt::c_void, size: usize) -> bool {
+    // A hint that every page of this range is going to be written to. Where one
+    // call can make them all present, that saves a page fault for each.
+
+    pub unsafe fn prepare_for_writing(address: Ptr<rt::c_void>, size: usize) {
+        let mask = Self::commit_page_size().wrapping_sub(1);
+        let start = address.raw() as usize & !mask;
+        let end = (address.raw() as usize).wrapping_add(size);
+        // Linux before 5.14 doesn't know this, and then the pages come one by one.
+        madvise(Ptr::new(start as *mut rt::c_void).raw(), end.wrapping_sub(start).wrapping_add(mask) & !mask, 23);
+    }
+
+    pub unsafe fn discard_system_pages(address: Ptr<rt::c_void>, size: usize) -> bool {
         // Roughly based on PartitionAlloc's DiscardSystemPagesInternal
         // (base/allocator/partition_allocator/page_allocator_internals_posix.h)
-        rt::dcheck!(0 == rt::rem(address as usize, Self::commit_page_size()));
+        rt::dcheck!(0 == rt::rem(address.raw() as usize, Self::commit_page_size()));
         rt::dcheck!(0 == rt::rem(size, Self::commit_page_size()));
-        let ret_ = madvise(address, size, 4);
+        let ret_ = madvise(address.raw(), size, 4);
         // madvise with MADV_DONTNEED only fails on illegal parameters. That's a bug
         // in the caller.
         check_eq!(0, ret_, c"0 == ret");
@@ -451,8 +457,8 @@ impl OS {
     }
 
     /// See AIX version for details.
-    pub unsafe fn decommit_pages(address: *mut rt::c_void, size: usize) -> bool {
-        rt::dcheck!(0 == rt::rem(address as usize, Self::commit_page_size()));
+    pub unsafe fn decommit_pages(address: Ptr<rt::c_void>, size: usize) -> bool {
+        rt::dcheck!(0 == rt::rem(address.raw() as usize, Self::commit_page_size()));
         rt::dcheck!(0 == rt::rem(size, Self::commit_page_size()));
         // From https://pubs.opengroup.org/onlinepubs/9699919799/functions/mmap.html:
         // "If a MAP_FIXED request is successful, then any previous mappings [...] for
@@ -460,28 +466,27 @@ impl OS {
         // shall be removed, as if by an appropriate call to munmap(), before the new
         // mapping is established." As a consequence, the memory will be
         // zero-initialized on next access.
-        let ret_ = mmap(address, size, 0, 0x10 | 0x20 | 2, -1, 0);
-        if ret_ == usize::MAX as *mut rt::c_void {
+        let ret_ = Ptr::new(mmap(address.raw(), size, 0, 0x10 | 0x20 | 2, -1, 0));
+        if ret_ == Ptr::new(usize::MAX as *mut rt::c_void) {
             // Decommitting pages can fail if the limit of VMAs is exceeded.
             check_eq!(12, *__errno_location(), c"12 == (*__errno_location ())");
             return false;
         }
-        let _cmp = cmp_eq_impl_void(ret_, address);
-        rt::check!(_cmp, v8_fatal, c"ret == address");
+        check_eq!(ret_, address, c"ret == address");
         true
     }
 
-    pub unsafe fn seal_pages(address: *mut rt::c_void, size: usize) -> bool { false }
+    pub unsafe fn seal_pages(address: Ptr<rt::c_void>, size: usize) -> bool { false }
 
     pub unsafe fn can_reserve_address_space() -> bool { true }
 
     pub unsafe fn create_address_space_reservation(
-        hint: *mut rt::c_void,
+        hint: Ptr<rt::c_void>,
         size: usize,
         alignment: usize,
         max_permission: MemoryPermission,
         handle: PlatformSharedMemoryHandle,
-    ) -> optional<AddressSpaceReservation> {
+    ) -> optional_3<AddressSpaceReservation> {
         // On POSIX, address space reservations are backed by private memory mappings.
         let mut permission = MemoryPermission::NoAccess;
         if matches!(max_permission, MemoryPermission::ReadWriteExecute) {
@@ -494,9 +499,9 @@ impl OS {
             reservation = Self::allocate(hint, size, alignment, permission, handle);
         }
         if reservation.is_null() {
-            return optional::new();
+            return optional_3::new();
         }
-        optional::from_value(AddressSpaceReservation::new(reservation, size))
+        optional_3::from_value(AddressSpaceReservation::new(reservation, size))
     }
 
     pub unsafe fn free_address_space_reservation(reservation: AddressSpaceReservation) {
@@ -510,16 +515,16 @@ impl OS {
     pub unsafe fn create_shared_memory_handle_for_testing(size: usize) -> PlatformSharedMemoryHandle {
         // Use memfd_create if available, otherwise mkstemp.
         let memfd_create: Option<unsafe fn(*const i8, u32) -> i32> =
-            rt::fn_from_address(dlsym(ptr::null_mut(), c"memfd_create".as_ptr()) as usize);
+            rt::fn_from_address(Ptr::new(dlsym(ptr::null_mut(), c"memfd_create".as_ptr())).raw() as usize);
         let mut fd: i32 = -1;
         if memfd_create.is_some() {
             fd = rt::known(memfd_create)(c"V8MemFDForTesting".as_ptr(), 0);
         }
         if fd == -1 {
             let mut filename: [i8; 36] = const { rt::chars(b"/tmp/v8_tmp_file_for_testing_XXXXXX") };
-            fd = mkstemp(&raw mut filename as *mut i8);
+            fd = mkstemp(filename.p().raw() as *mut i8);
             if fd != -1 {
-                check_eq!(0, unlink(&raw mut filename as *const i8), c"0 == unlink(filename)");
+                check_eq!(0, unlink(filename.p().raw() as *const i8), c"0 == unlink(filename)");
             }
         }
         if fd == -1 {
@@ -536,10 +541,10 @@ impl OS {
 
     pub unsafe fn has_lazy_commits() -> bool { true }
 
-    pub unsafe fn get_gc_fake_m_map_file() -> *const i8 { *G_GC_FAKE_MMAP.p() }
+    pub unsafe fn get_gc_fake_m_map_file() -> Ptr<i8> { *G_GC_FAKE_MMAP.p() }
 
     /// Sleep for a specified time interval.
-    pub unsafe fn sleep(interval: TimeDelta) { usleep(TimeDelta::in_microseconds(&raw const interval) as u32); }
+    pub unsafe fn sleep(interval: TimeDelta) { usleep(interval.in_microseconds() as u32); }
 
     /// Abort the current process.
     pub unsafe fn abort() -> ! {
@@ -551,7 +556,7 @@ impl OS {
                 _exit_2(-1);
             }
             AbortMode::ImmediateCrash => {
-                AbortClosure::call(&AbortClosure { _empty: 0 });
+                AbortClosure { _empty: 0 }.call();
                 rt::unreachable();
             }
             AbortMode::ExitIfNoSecurityImpact | AbortMode::Default => {}
@@ -569,7 +574,7 @@ pub struct AbortClosure {
 
 impl AbortClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) {
+    pub unsafe fn call(&self) {
         rt::debug_break();
         rt::trap();
     }
@@ -584,24 +589,26 @@ impl OS {
 #[derive(Clone, Copy)]
 pub struct PosixMemoryMappedFile {
     pub base: MemoryMappedFile,
-    pub file: *mut IOFILE,
-    pub memory: *mut rt::c_void,
+    pub file: Ptr<IOFILE>,
+    pub memory: Ptr<rt::c_void>,
     pub size: usize,
 }
 
+rt::derives!(PosixMemoryMappedFile, base: MemoryMappedFile);
+
 impl PosixMemoryMappedFile {
     #[inline]
-    pub unsafe fn new(file: *mut IOFILE, memory: *mut rt::c_void, size: usize) -> Self {
+    pub unsafe fn new(file: Ptr<IOFILE>, memory: Ptr<rt::c_void>, size: usize) -> Self {
         let mut this = Self { base: MemoryMappedFile::new(), file, memory, size };
-        this.base.vptr = rt::table!(POSIX_MEMORY_MAPPED_FILE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(POSIX_MEMORY_MAPPED_FILE_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn memory(this: *const Self) -> *mut rt::c_void { (*this).memory }
+    pub unsafe fn memory(&self) -> Ptr<rt::c_void> { self.memory }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).size }
+    pub unsafe fn size(&self) -> usize { self.size }
 }
 
 #[repr(C)]
@@ -618,33 +625,34 @@ pub static POSIX_MEMORY_MAPPED_FILE_VTABLE: rt::Const<(rt::VTable<PosixMemoryMap
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: PosixMemoryMappedFileVtable {
-            destroy: PosixMemoryMappedFile::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                PosixMemoryMappedFile::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            memory: PosixMemoryMappedFile::memory,
-            size: PosixMemoryMappedFile::size,
+            memory: |p0| unsafe { (*p0).memory().raw() },
+            size: |p0| unsafe { (*p0).size() },
         },
     },));
 
 impl MemoryMappedFile {
-    pub unsafe fn open(name: *const i8, mode: FileMode) -> *mut Self {
-        let fopen_mode: *const i8 = if matches!(mode, FileMode::ReadOnly) { c"r".as_ptr() } else { c"r+".as_ptr() };
+    pub unsafe fn open(name: Ptr<i8>, mode: FileMode) -> Ptr<Self> {
+        let fopen_mode: Ptr<i8> = if matches!(mode, FileMode::ReadOnly) { c"r".p() } else { c"r+".p() };
         rt::local!(statbuf, stat);
         // Make sure path exists and is not a directory.
-        if crate::lib::x86_64_linux_gnu::sys::stat::stat(name, statbuf) == 0
-            && !(((*statbuf).st_mode & 0o170000) == 0o040000)
+        if crate::lib::x86_64_linux_gnu::sys::stat::stat(name.raw(), statbuf.raw()) == 0
+            && !((statbuf.st_mode & 0o170000) == 0o040000)
         {
-            let file = fopen(name, fopen_mode);
+            let file = Ptr::new(fopen(name.raw(), fopen_mode.raw()));
             if !file.is_null() {
-                if fseek(file, 0, 2) == 0 {
-                    let size = ftell(file); // NOLINT(runtime/int)
+                if fseek(file.raw(), 0, 2) == 0 {
+                    let size = ftell(file.raw()); // NOLINT(runtime/int)
                     if size == 0 {
                         return rt::new_at(
-                            rt::operator_new(size_of::<PosixMemoryMappedFile>()) as *mut PosixMemoryMappedFile,
-                            PosixMemoryMappedFile::new(file, ptr::null_mut(), 0),
-                        ) as *mut Self;
+                            rt::operator_new(size_of::<PosixMemoryMappedFile>()).cast::<PosixMemoryMappedFile>(),
+                            PosixMemoryMappedFile::new(file, Ptr::null(), 0),
+                        )
+                        .cast();
                     }
                     if size > 0 {
                         let mut prot: i32 = 1;
@@ -653,53 +661,63 @@ impl MemoryMappedFile {
                             prot |= 2;
                             flags = 1;
                         }
-                        let memory = mmap(OS::get_random_mmap_addr(), size as usize, prot, flags, fileno(file), 0);
-                        if memory != usize::MAX as *mut rt::c_void {
+                        let memory = Ptr::new(mmap(
+                            OS::get_random_mmap_addr().raw(),
+                            size as usize,
+                            prot,
+                            flags,
+                            fileno(file.raw()),
+                            0,
+                        ));
+                        if memory != Ptr::new(usize::MAX as *mut rt::c_void) {
                             return rt::new_at(
-                                rt::operator_new(size_of::<PosixMemoryMappedFile>()) as *mut PosixMemoryMappedFile,
+                                rt::operator_new(size_of::<PosixMemoryMappedFile>()).cast::<PosixMemoryMappedFile>(),
                                 PosixMemoryMappedFile::new(file, memory, size as usize),
-                            ) as *mut Self;
+                            )
+                            .cast();
                         }
                     }
                 }
-                fclose(file);
+                fclose(file.raw());
             }
         }
-        ptr::null_mut()
+        Ptr::null()
     }
 
-    pub unsafe fn create(name: *const i8, size: usize, initial: *mut rt::c_void) -> *mut Self {
-        let file = fopen(name, c"w+".as_ptr());
+    pub unsafe fn create(name: Ptr<i8>, size: usize, initial: Ptr<rt::c_void>) -> Ptr<Self> {
+        let file = Ptr::new(fopen(name.raw(), c"w+".as_ptr()));
         if !file.is_null() {
             if size == 0 {
                 return rt::new_at(
-                    rt::operator_new(size_of::<PosixMemoryMappedFile>()) as *mut PosixMemoryMappedFile,
-                    PosixMemoryMappedFile::new(file, ptr::null_mut(), 0),
-                ) as *mut Self;
+                    rt::operator_new(size_of::<PosixMemoryMappedFile>()).cast::<PosixMemoryMappedFile>(),
+                    PosixMemoryMappedFile::new(file, Ptr::null(), 0),
+                )
+                .cast();
             }
-            let result = fwrite(initial, 1, size, file);
-            if result == size && ferror(file) == 0 {
-                let memory = mmap(OS::get_random_mmap_addr(), result, 1 | 2, 1, fileno(file), 0);
-                if memory != usize::MAX as *mut rt::c_void {
+            let result = fwrite(initial.raw(), 1, size, file.raw());
+            if result == size && ferror(file.raw()) == 0 {
+                let memory = Ptr::new(mmap(OS::get_random_mmap_addr().raw(), result, 1 | 2, 1, fileno(file.raw()), 0));
+                if memory != Ptr::new(usize::MAX as *mut rt::c_void) {
                     return rt::new_at(
-                        rt::operator_new(size_of::<PosixMemoryMappedFile>()) as *mut PosixMemoryMappedFile,
+                        rt::operator_new(size_of::<PosixMemoryMappedFile>()).cast::<PosixMemoryMappedFile>(),
                         PosixMemoryMappedFile::new(file, memory, result),
-                    ) as *mut Self;
+                    )
+                    .cast();
                 }
             }
-            fclose(file);
+            fclose(file.raw());
         }
-        ptr::null_mut()
+        Ptr::null()
     }
 }
 
 impl PosixMemoryMappedFile {
-    pub unsafe fn destroy(this: *mut Self) {
-        if !(*this).memory.is_null() {
-            OS::free((*this).memory, round_up_usize((*this).size, OS::allocate_page_size() as isize));
+    pub unsafe fn destroy(&self) {
+        if !self.memory.is_null() {
+            OS::free(self.memory, round_up_usize(self.size, OS::allocate_page_size() as isize));
         }
-        fclose((*this).file);
-        MemoryMappedFile::destroy(this as *mut MemoryMappedFile);
+        fclose(self.file.raw());
+        MemoryMappedFile::destroy(self);
     }
 }
 
@@ -711,8 +729,8 @@ impl OS {
     pub unsafe fn exit_process(exit_code: i32) -> ! {
         // Use _exit instead of exit to avoid races between isolate
         // threads and static destructors.
-        fflush(*stdout.p());
-        fflush(*stderr.p());
+        fflush((*stdout.p()).raw());
+        fflush((*stderr.p()).raw());
         _exit_2(exit_code)
     }
 
@@ -723,43 +741,43 @@ impl OS {
     /// can be used for profiling. The implementation should
     /// strive for high-precision timer resolution, preferable
     /// micro-second resolution.
-    pub unsafe fn get_user_time(secs: *mut u32, usecs: *mut u32) -> i32 {
+    pub unsafe fn get_user_time(secs: Ptr<u32>, usecs: Ptr<u32>) -> i32 {
         rt::local!(usage, rusage);
-        if getrusage(RUSAGE_SELF, usage) < 0 {
+        if getrusage(RUSAGE_SELF, usage.raw()) < 0 {
             return -1;
         }
-        *secs = (*usage).ru_utime.tv_sec as u32;
-        *usecs = (*usage).ru_utime.tv_usec as u32;
+        *secs.m() = usage.ru_utime.tv_sec as u32;
+        *usecs.m() = usage.ru_utime.tv_usec as u32;
         0
     }
 
     /// Obtain the peak memory usage in kilobytes
     pub unsafe fn get_peak_memory_usage_kb() -> i32 {
         rt::local!(usage, rusage);
-        if getrusage(RUSAGE_SELF, usage) < 0 {
+        if getrusage(RUSAGE_SELF, usage.raw()) < 0 {
             return -1;
         }
         // Most other cases (at least Linux, IOS, return kilobytes)
-        (*usage).ru_maxrss as i32
+        usage.ru_maxrss as i32
     }
 
     /// Returns current time as the number of milliseconds since
     /// 00:00:00 UTC, January 1, 1970.
-    pub unsafe fn time_current_millis() -> f64 { Time::to_js_time(&Time::now()) }
+    pub unsafe fn time_current_millis() -> f64 { Time::now().to_js_time() }
 }
 
 impl PosixTimezoneCache {
-    pub unsafe fn daylight_savings_offset(this: *mut Self, time: f64) -> f64 {
+    pub unsafe fn daylight_savings_offset(&self, time: f64) -> f64 {
         if isnan_f64(time) {
             return f64::NAN;
         }
-        let tv: isize = rt::f64_to_isize(rt::math::floor(time / Self::MS_PER_SECOND as f64));
+        let mut tv: isize = rt::f64_to_isize(rt::math::floor(time / Self::MS_PER_SECOND as f64));
         let mut tm = rt::room!(tm);
-        let t = localtime_r(&raw const tv, &raw mut tm);
+        let t = Ptr::new(localtime_r(tv.p().raw(), tm.p().raw()));
         if t.is_null() {
             return f64::NAN;
         }
-        (if (*t).tm_isdst > 0 { 3600 * Self::MS_PER_SECOND } else { 0i32 }) as f64
+        (if t.tm_isdst > 0 { 3600 * Self::MS_PER_SECOND } else { 0i32 }) as f64
     }
 }
 
@@ -770,90 +788,92 @@ impl OS {
     // ----------------------------------------------------------------------------
     // POSIX stdio support.
 
-    pub unsafe fn f_open(path: *const i8, mode: *const i8) -> *mut IOFILE {
-        let file = fopen(path, mode);
+    pub unsafe fn f_open(path: Ptr<i8>, mode: Ptr<i8>) -> Ptr<IOFILE> {
+        let file = Ptr::new(fopen(path.raw(), mode.raw()));
         if file.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
         rt::local!(file_stat, stat);
-        if fstat(fileno(file), file_stat) != 0 {
-            fclose(file);
-            return ptr::null_mut();
+        if fstat(fileno(file.raw()), file_stat.raw()) != 0 {
+            fclose(file.raw());
+            return Ptr::null();
         }
-        let is_regular_file = ((*file_stat).st_mode & 0o100000) != 0;
+        let is_regular_file = (file_stat.st_mode & 0o100000) != 0;
         if is_regular_file {
             return file;
         }
-        fclose(file);
-        ptr::null_mut()
+        fclose(file.raw());
+        Ptr::null()
     }
 
-    pub unsafe fn remove(path: *const i8) -> bool { remove(path) == 0 }
+    pub unsafe fn remove(path: Ptr<i8>) -> bool { remove(path.raw()) == 0 }
 
     pub unsafe fn directory_separator() -> i8 { b'/' as i8 }
 
     pub unsafe fn is_directory_separator(ch: i8) -> bool { ch == Self::directory_separator() }
 
     /// Opens a temporary file, the file is auto removed on close.
-    pub unsafe fn open_temporary_file() -> *mut IOFILE { tmpfile() }
+    pub unsafe fn open_temporary_file() -> Ptr<IOFILE> { Ptr::new(tmpfile()) }
 }
 
-pub static LOG_FILE_OPEN_MODE: rt::Const<*const i8> = rt::Const::new(c"w+".as_ptr());
+pub static LOG_FILE_OPEN_MODE: rt::Const<Ptr<i8>> = rt::Const::new(Ptr::new(c"w+".as_ptr()));
 
 impl OS {
     #[cfg(not(feature = "libv8.so"))]
     /// Print output to console. This is mostly used for debugging output.
     /// On platforms that has standard terminal output, the output
     /// should go to stdout.
-    pub unsafe fn print(format: *const i8, va_: rt::Varargs) {
+    pub unsafe fn print(format: Ptr<i8>, va_: rt::Varargs) {
         let mut args = rt::room!([__va_list_tag; 1]);
-        rt::va_start(&raw mut args as *mut rt::VaList, va_);
-        Self::v_print(format, &raw mut args as *mut __va_list_tag);
+        rt::va_start(args.p().cast::<rt::VaList>(), va_);
+        Self::v_print(format, args.p().cast());
     }
 
-    pub unsafe fn v_print(format: *const i8, args: *mut __va_list_tag) { vprintf(format, args); }
+    pub unsafe fn v_print(format: Ptr<i8>, args: Ptr<__va_list_tag>) { vprintf(format.raw(), args.raw()); }
 
     #[cfg(not(feature = "libv8.so"))]
     /// Print output to a file. This is mostly used for debugging output.
-    pub unsafe fn f_print(out: *mut IOFILE, format: *const i8, va_: rt::Varargs) {
+    pub unsafe fn f_print(out: Ptr<IOFILE>, format: Ptr<i8>, va_: rt::Varargs) {
         let mut args = rt::room!([__va_list_tag; 1]);
-        rt::va_start(&raw mut args as *mut rt::VaList, va_);
-        Self::vf_print(out, format, &raw mut args as *mut __va_list_tag);
+        rt::va_start(args.p().cast::<rt::VaList>(), va_);
+        Self::vf_print(out, format, args.p().cast());
     }
 
-    pub unsafe fn vf_print(out: *mut IOFILE, format: *const i8, args: *mut __va_list_tag) {
-        vfprintf(out, format, args);
+    pub unsafe fn vf_print(out: Ptr<IOFILE>, format: Ptr<i8>, args: Ptr<__va_list_tag>) {
+        vfprintf(out.raw(), format.raw(), args.raw());
     }
 
     #[cfg(not(feature = "libv8.so"))]
     /// Print error output to console. This is mostly used for error message
     /// output. On platforms that has standard terminal output, the output
     /// should go to stderr.
-    pub unsafe fn print_error(format: *const i8, va_: rt::Varargs) {
+    pub unsafe fn print_error(format: Ptr<i8>, va_: rt::Varargs) {
         let mut args = rt::room!([__va_list_tag; 1]);
-        rt::va_start(&raw mut args as *mut rt::VaList, va_);
-        Self::v_print_error(format, &raw mut args as *mut __va_list_tag);
-        fflush(*stderr.p());
+        rt::va_start(args.p().cast::<rt::VaList>(), va_);
+        Self::v_print_error(format, args.p().cast());
+        fflush((*stderr.p()).raw());
     }
 
-    pub unsafe fn v_print_error(format: *const i8, args: *mut __va_list_tag) { vfprintf(*stderr.p(), format, args); }
+    pub unsafe fn v_print_error(format: Ptr<i8>, args: Ptr<__va_list_tag>) {
+        vfprintf((*stderr.p()).raw(), format.raw(), args.raw());
+    }
 
     #[cfg(not(feature = "libv8.so"))]
     /// Safe formatting print. Ensures that str is always null-terminated.
     /// Returns the number of chars written, or -1 if output was truncated.
-    pub unsafe fn snprintf(str_: *mut i8, length: usize, format: *const i8, va_: rt::Varargs) -> i32 {
+    pub unsafe fn snprintf(str_: Ptr<i8>, length: usize, format: Ptr<i8>, va_: rt::Varargs) -> i32 {
         let mut args = rt::room!([__va_list_tag; 1]);
-        rt::va_start(&raw mut args as *mut rt::VaList, va_);
-        let result = Self::vsnprintf(str_, length, format, &raw mut args as *mut __va_list_tag);
+        rt::va_start(args.p().cast::<rt::VaList>(), va_);
+        let result = Self::vsnprintf(str_, length, format, args.p().cast());
         result
     }
 
-    pub unsafe fn vsnprintf(str_: *mut i8, length: usize, format: *const i8, args: *mut __va_list_tag) -> i32 {
-        let n = vsnprintf(str_, length, format, args);
+    pub unsafe fn vsnprintf(str_: Ptr<i8>, length: usize, format: Ptr<i8>, args: Ptr<__va_list_tag>) -> i32 {
+        let n = vsnprintf(str_.raw(), length, format.raw(), args.raw());
         if n < 0 || n as usize >= length {
             // If the length is zero, the assignment fails.
             if length > 0 {
-                *str_.add(length - 1) = 0;
+                *str_.add(length - 1).m() = 0;
             }
             -1
         } else {
@@ -864,7 +884,7 @@ impl OS {
     // ----------------------------------------------------------------------------
     // POSIX string support.
 
-    pub unsafe fn str_n_cpy(dest: *mut i8, length: usize, src: *const i8, n: usize) { strncpy(dest, src, n); }
+    pub unsafe fn str_n_cpy(dest: Ptr<i8>, length: usize, src: Ptr<i8>, n: usize) { strncpy(dest.raw(), src.raw(), n); }
 }
 
 impl AddressSpaceReservation {
@@ -875,12 +895,12 @@ impl AddressSpaceReservation {
     // DCHECK_EQ(0, size % OS::allocate_page_size());
     // DCHECK_EQ(0, reinterpret_cast<uintptr_t>(address) % OS::allocate_page_size());
     pub unsafe fn create_sub_reservation(
-        this: *mut Self,
-        address: *mut rt::c_void,
+        &self,
+        address: Ptr<rt::c_void>,
         size: usize,
         max_permission: MemoryPermission,
-    ) -> optional<Self> {
-        optional::from_value(Self::new(address, size))
+    ) -> optional_3<Self> {
+        optional_3::from_value(Self::new(address, size))
     }
 
     pub unsafe fn free_sub_reservation(reservation: Self) -> bool {
@@ -889,7 +909,7 @@ impl AddressSpaceReservation {
         true
     }
 
-    pub unsafe fn allocate(this: *mut Self, address: *mut rt::c_void, size: usize, access: MemoryPermission) -> bool {
+    pub unsafe fn allocate(&self, address: Ptr<rt::c_void>, size: usize, access: MemoryPermission) -> bool {
         // The region is already mmap'ed, so it just has to be made accessible now.
         // DCHECK(Contains(address, size));
         if matches!(access, MemoryPermission::NoAccess) {
@@ -902,17 +922,15 @@ impl AddressSpaceReservation {
     }
 
     // DCHECK(Contains(address, size));
-    pub unsafe fn free(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
-        OS::decommit_pages(address, size)
-    }
+    pub unsafe fn free(&self, address: Ptr<rt::c_void>, size: usize) -> bool { OS::decommit_pages(address, size) }
 
     // z/OS specific implementation in platform-zos.cc.
 
     // Darwin specific implementation in platform-darwin.cc.
 
     pub unsafe fn allocate_shared(
-        this: *mut Self,
-        address: *mut rt::c_void,
+        &self,
+        address: Ptr<rt::c_void>,
         size: usize,
         access: MemoryPermission,
         handle: SharedMemoryHandle,
@@ -921,41 +939,32 @@ impl AddressSpaceReservation {
         // DCHECK(Contains(address, size));
         let prot = get_protection_from_memory_permission(access);
         let fd = handle.get_platform_handle();
-        mmap(address, size, prot, 1 | 0x10, fd, offset as isize) != usize::MAX as *mut rt::c_void
+        Ptr::new(mmap(address.raw(), size, prot, 1 | 0x10, fd, offset as isize))
+            != Ptr::new(usize::MAX as *mut rt::c_void)
     }
 
-    pub unsafe fn free_shared(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
+    pub unsafe fn free_shared(&self, address: Ptr<rt::c_void>, size: usize) -> bool {
         // DCHECK(Contains(address, size));
-        mmap(address, size, 0, 0x10 | 0x20 | 2, -1, 0) == address
+        Ptr::new(mmap(address.raw(), size, 0, 0x10 | 0x20 | 2, -1, 0)) == address
     }
 
     // DCHECK(Contains(address, size));
-    pub unsafe fn set_permissions(
-        this: *mut Self,
-        address: *mut rt::c_void,
-        size: usize,
-        access: MemoryPermission,
-    ) -> bool {
+    pub unsafe fn set_permissions(&self, address: Ptr<rt::c_void>, size: usize, access: MemoryPermission) -> bool {
         OS::set_permissions(address, size, access)
     }
 
     // DCHECK(Contains(address, size));
-    pub unsafe fn recommit_pages(
-        this: *mut Self,
-        address: *mut rt::c_void,
-        size: usize,
-        access: MemoryPermission,
-    ) -> bool {
+    pub unsafe fn recommit_pages(&self, address: Ptr<rt::c_void>, size: usize, access: MemoryPermission) -> bool {
         OS::recommit_pages(address, size, access)
     }
 
     // DCHECK(Contains(address, size));
-    pub unsafe fn discard_system_pages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
+    pub unsafe fn discard_system_pages(&self, address: Ptr<rt::c_void>, size: usize) -> bool {
         OS::discard_system_pages(address, size)
     }
 
     // DCHECK(Contains(address, size));
-    pub unsafe fn decommit_pages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
+    pub unsafe fn decommit_pages(&self, address: Ptr<rt::c_void>, size: usize) -> bool {
         OS::decommit_pages(address, size)
     }
 }
@@ -974,60 +983,60 @@ pub struct ThreadPlatformData {
 
 impl ThreadPlatformData {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Mutex::destroy(&raw mut (*this).thread_creation_mutex); }
+    pub unsafe fn destroy(&self) { self.thread_creation_mutex.destroy(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).thread = NO_THREAD;
-        Mutex::construct(&raw mut (*this).thread_creation_mutex);
+    pub unsafe fn construct(&self) {
+        self.m().thread = NO_THREAD;
+        self.thread_creation_mutex.construct();
     }
 }
 
 impl Thread {
     /// Create new thread.
-    pub unsafe fn construct(this: *mut Self, options: *const ThreadOptions) {
-        (*this).vptr = rt::table!(THREAD_VTABLE);
-        let p = rt::operator_new(size_of::<ThreadPlatformData>()) as *mut ThreadPlatformData;
-        ThreadPlatformData::construct(p);
-        (*this).data = p;
-        (*this).stack_size = (*options).stack_size();
-        (*this).priority = (*options).priority();
-        (*this).start_semaphore = ptr::null_mut();
+    pub unsafe fn construct(&self, options: Ptr<ThreadOptions>) {
+        self.m().vptr = Ptr::new(rt::table!(THREAD_VTABLE));
+        let p = rt::operator_new(size_of::<ThreadPlatformData>()).cast::<ThreadPlatformData>();
+        p.construct();
+        self.m().data = p;
+        self.m().stack_size = options.stack_size();
+        self.m().priority = options.priority();
+        self.m().start_semaphore = Ptr::null();
         let min_stack_size: i32 = 16384;
-        if (*this).stack_size > 0 {
-            (*this).stack_size = (*this).stack_size.max(min_stack_size);
+        if self.stack_size > 0 {
+            self.m().stack_size = self.stack_size.max(min_stack_size);
         }
-        Self::set_name(this, (*options).name());
+        self.set_name(options.name());
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = rt::table!(THREAD_VTABLE);
-        if !(*this).data.is_null() {
-            ThreadPlatformData::destroy((*this).data);
-            rt::operator_delete((*this).data as *mut rt::c_void);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(THREAD_VTABLE));
+        if !self.data.is_null() {
+            self.data.destroy();
+            rt::operator_delete(self.data.cast::<rt::c_void>());
         }
     }
 }
 
-pub unsafe fn set_thread_name(name: *const i8) {
+pub unsafe fn set_thread_name(name: Ptr<i8>) {
     // NOLINT
-    prctl_2(15, name as usize, 0, 0, 0);
+    prctl_2(15, name.raw() as usize, 0, 0, 0);
 }
 
-pub unsafe fn thread_entry(arg: *mut rt::c_void) -> *mut rt::c_void {
+pub unsafe fn thread_entry(arg: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
     Stack::set_current_thread_stack_start(Stack::get_current_frame_address(
         rt::zeroed!(PreventNonDefaultParameters),
-        rt::frame_address(),
+        default_current_frame_address!(),
     ));
-    let thread = arg as *mut Thread;
+    let thread = arg.cast::<Thread>();
     // We take the lock here to make sure that pthread_create finished first since
     // we don't know which thread will run first (the original thread or the new
     // one).
     {
-        let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*Thread::data(thread)).thread_creation_mutex));
+        let _lock_guard = rt::scoped(MutexGuard::new(thread.data().thread_creation_mutex.p()));
     }
-    set_thread_name(Thread::name(thread));
-    match Thread::priority(thread) {
+    set_thread_name(thread.name());
+    match thread.priority() {
         ThreadPriority::BestEffort => {
             setpriority(PRIO_PROCESS as i32, 0, 10);
         }
@@ -1039,52 +1048,58 @@ pub unsafe fn thread_entry(arg: *mut rt::c_void) -> *mut rt::c_void {
         }
         ThreadPriority::Default => {}
     }
-    rt::dcheck!((*Thread::data(thread)).thread != NO_THREAD);
-    Thread::notify_started_and_dispatch(thread);
-    ptr::null_mut()
+    rt::dcheck!(thread.data().thread != NO_THREAD);
+    thread.notify_started_and_dispatch();
+    Ptr::null()
 }
 
+pub unsafe fn thread_entry_plain(p0: *mut rt::c_void) -> *mut rt::c_void { thread_entry(Ptr::new(p0)).raw() }
+
 impl Thread {
-    pub unsafe fn set_name(this: *mut Self, name: *const i8) {
-        strncpy(&raw mut (*this).name as *mut i8, name, size_of::<[i8; Self::MAX_THREAD_NAME_LENGTH as usize]>() - 1);
-        (*this).name[size_of::<[i8; Self::MAX_THREAD_NAME_LENGTH as usize]>() - 1] = 0;
+    pub unsafe fn set_name(&self, name: Ptr<i8>) {
+        strncpy(
+            self.name.p().raw() as *mut i8,
+            name.raw(),
+            size_of::<[i8; Self::MAX_THREAD_NAME_LENGTH as usize]>() - 1,
+        );
+        self.m().name[size_of::<[i8; Self::MAX_THREAD_NAME_LENGTH as usize]>() - 1] = 0;
     }
 
     /// Start new thread by calling the Run() method on the new thread.
-    pub unsafe fn start(this: *mut Self) -> bool {
+    pub unsafe fn start(&self) -> bool {
         rt::local!(attr, pthread_attr_t);
-        rt::memset_inline(attr as *mut rt::c_void, 0i32, size_of::<pthread_attr_t>());
-        let mut result = pthread_attr_init(attr);
+        rt::memset_inline(attr.cast::<rt::c_void>(), 0i32, size_of::<pthread_attr_t>());
+        let mut result = pthread_attr_init(attr.raw());
         if result != 0 {
             return false;
         }
-        let stack_size = (*this).stack_size as usize;
+        let stack_size = self.stack_size as usize;
         if stack_size > 0 {
-            result = pthread_attr_setstacksize(attr, stack_size);
+            result = pthread_attr_setstacksize(attr.raw(), stack_size);
             if result != 0 {
-                pthread_attr_destroy(attr);
+                pthread_attr_destroy(attr.raw());
                 return false;
             }
         }
         {
-            let _lock_guard = rt::scoped(MutexGuard::new(&raw mut (*(*this).data).thread_creation_mutex));
+            let _lock_guard = rt::scoped(MutexGuard::new(self.data.thread_creation_mutex.p()));
             result = rt::pthread_create(
-                &raw mut (*(*this).data).thread,
-                attr as *const rt::c_void,
-                Some(thread_entry as unsafe fn(*mut rt::c_void) -> *mut rt::c_void),
-                this as *mut rt::c_void,
+                self.data.thread.p().raw(),
+                attr.raw() as *mut rt::c_void,
+                Some(thread_entry_plain as unsafe fn(*mut rt::c_void) -> *mut rt::c_void),
+                self.p().raw() as *mut rt::c_void,
             );
-            if result != 0 || (*(*this).data).thread == NO_THREAD {
-                pthread_attr_destroy(attr);
+            if result != 0 || self.data.thread == NO_THREAD {
+                pthread_attr_destroy(attr.raw());
                 return false;
             }
         }
-        result = pthread_attr_destroy(attr);
+        result = pthread_attr_destroy(attr.raw());
         result == 0
     }
 
     /// Wait until thread terminates.
-    pub unsafe fn join(this: *mut Self) { pthread_join((*(*this).data).thread, ptr::null_mut()); }
+    pub unsafe fn join(&self) { pthread_join(self.data.thread, ptr::null_mut()); }
 }
 
 pub unsafe fn pthread_key_to_local_key(pthread_key: u32) -> i32 { pthread_key as i32 }
@@ -1095,7 +1110,7 @@ impl Thread {
     /// Thread-local storage.
     pub unsafe fn create_thread_local_key() -> i32 {
         let mut key: u32 = 0;
-        pthread_key_create(&raw mut key, None);
+        pthread_key_create(key.p().raw(), None);
         // DCHECK_EQ(0, result);
         let local_key = pthread_key_to_local_key(key);
         local_key
@@ -1107,14 +1122,14 @@ impl Thread {
         // DCHECK_EQ(0, result);
     }
 
-    pub unsafe fn get_thread_local(key: i32) -> *mut rt::c_void {
+    pub unsafe fn get_thread_local(key: i32) -> Ptr<rt::c_void> {
         let pthread_key = local_key_to_pthread_key(key);
-        pthread_getspecific(pthread_key)
+        Ptr::new(pthread_getspecific(pthread_key))
     }
 
-    pub unsafe fn set_thread_local(key: i32, value: *mut rt::c_void) {
+    pub unsafe fn set_thread_local(key: i32, value: Ptr<rt::c_void>) {
         let pthread_key = local_key_to_pthread_key(key);
-        pthread_setspecific(pthread_key, value);
+        pthread_setspecific(pthread_key, value.raw());
         // DCHECK_EQ(0, result);
     }
 }
@@ -1122,8 +1137,22 @@ impl Thread {
 impl Stack {
     /// Return the current thread stack start pointer.
     pub unsafe fn obtain_current_thread_stack_start() -> StackSlot {
+        // For the main thread, pthread_getattr_np reads /proc/self/maps, where the
+        // kernel prints a line for each of the process's mappings, and we return
+        // __libc_stack_end in the end anyway. The thread whose id is the process's is
+        // the main thread, except in a child that another thread has forked: that one
+        // goes on with the stack of its parent, which is far from __libc_stack_end.
+        let maximum_distance: usize = 128 << 20;
+        let main_stack_start = (*__libc_stack_end.p()).raw() as usize;
+        let frame = Ptr::new(rt::frame_address()).raw() as usize;
+        if OS::get_current_thread_id() == getpid()
+            && frame <= main_stack_start
+            && main_stack_start.wrapping_sub(frame) < maximum_distance
+        {
+            return StackSlot::new(*__libc_stack_end.p());
+        }
         rt::local!(attr, pthread_attr_t);
-        let mut error = pthread_getattr_np(pthread_self(), attr);
+        let mut error = pthread_getattr_np(pthread_self(), attr.raw());
         if error != 0 {
             // DCHECK(MainThreadIsCurrentThread());
             // pthread_getattr_np can fail for the main thread.
@@ -1131,12 +1160,12 @@ impl Stack {
             // it generally provides a tighter limit for CSS.
             return StackSlot::new(*__libc_stack_end.p());
         }
-        let mut base = ptr::null_mut::<rt::c_void>();
+        let mut base = Ptr::<rt::c_void>::null();
         let mut size: usize = 0;
-        error = pthread_attr_getstack(attr, &raw mut base, &raw mut size);
+        error = pthread_attr_getstack(attr.raw(), base.p().raw(), size.p().raw());
         check!(error == 0, c"!error");
-        pthread_attr_destroy(attr);
-        let stack_start = (base as *mut u8).add(size) as *mut rt::c_void;
+        pthread_attr_destroy(attr.raw());
+        let stack_start = base.cast::<u8>().add(size).cast::<rt::c_void>();
         // __libc_stack_end is process global and thus is only valid for
         // the main thread. Check whether this is the main thread by checking
         // __libc_stack_end is within the thread's stack.
@@ -1150,16 +1179,16 @@ impl Stack {
     /// Lowest address that the stack can grow to.
     pub unsafe fn obtain_current_thread_stack_reserved_limit() -> StackSlot {
         rt::local!(attr, pthread_attr_t);
-        let mut error = pthread_getattr_np(pthread_self(), attr);
+        let mut error = pthread_getattr_np(pthread_self(), attr.raw());
         if error != 0 {
             // DCHECK(MainThreadIsCurrentThread());
-            return StackSlot::new(ptr::null_mut());
+            return StackSlot::new(Ptr::null());
         }
-        let mut base = ptr::null_mut::<rt::c_void>();
+        let mut base = Ptr::<rt::c_void>::null();
         let mut size: usize = 0;
-        error = pthread_attr_getstack(attr, &raw mut base, &raw mut size);
+        error = pthread_attr_getstack(attr.raw(), base.p().raw(), size.p().raw());
         check!(error == 0, c"!error");
-        pthread_attr_destroy(attr);
+        pthread_attr_destroy(attr.raw());
         StackSlot::new(base)
     }
 
@@ -1172,7 +1201,7 @@ impl Stack {
     /// frames if it were inlined into a function with a huge stack frame it would
     /// return an address significantly above the actual current stack position.
     #[inline(never)]
-    pub unsafe fn get_current_stack_position() -> StackSlot { StackSlot::new(rt::frame_address()) }
+    pub unsafe fn get_current_stack_position() -> StackSlot { StackSlot::new(Ptr::new(rt::frame_address())) }
 }
 
 #[cfg(feature = "libv8.so")]

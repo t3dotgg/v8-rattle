@@ -8,7 +8,7 @@
 use std::marker::PhantomData;
 use crate::include::v8_internal::{GB, NULL_ADDRESS};
 use crate::lib::memory::assume_aligned;
-use crate::src::base::logging::check_eq_3;
+use crate::src::base::logging::check_eq;
 use crate::src::base::memory::{memory, read_unaligned_value, write_unaligned_value};
 use crate::src::common::globals::{PtrComprCageBase, TAGGED_SIZE};
 use crate::src::copies::base::macros::{round_down_4096, round_down_4294967296};
@@ -17,6 +17,7 @@ use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::objects::compressed_slots::CompressObject;
 use crate::src::objects::off_heap_hash_table::New;
 use crate::src::objects::tagged::TaggedHeapObject;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{
     include::v8_internal::PTR_COMPR_CAGE_RESERVATION_SIZE, include::v8_internal::SMI_TAG,
@@ -117,7 +118,7 @@ pub unsafe fn write_maybe_unaligned_value<V: Copy>(p: usize, value: V) {
     if unaligned_double_field || v8_pointer_compression_unaligned {
         write_unaligned_value(p, value);
     } else {
-        *memory::<V>(p) = value;
+        *memory::<V>(p).m() = value;
     }
 }
 
@@ -129,7 +130,7 @@ pub struct PtrComprCageAccessScope {
 
 impl PtrComprCageAccessScope {
     #[inline(always)]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { _empty: 0 } }
+    pub unsafe fn new(isolate: Ptr<Isolate>) -> Self { Self { _empty: 0 } }
 }
 
 impl PtrComprCageBase {
@@ -138,20 +139,20 @@ impl PtrComprCageBase {
     /// NOLINTNEXTLINE
     /// Always return the global/thread local cage base for isolate
     #[inline]
-    pub unsafe fn from_isolate(isolate: *const Isolate) -> Self { Self { address: V8HeapCompressionScheme::base() } }
+    pub unsafe fn from_isolate(isolate: Ptr<Isolate>) -> Self { Self { address: V8HeapCompressionScheme::base() } }
 }
 
-rt::forward!(PtrComprCageBase as New<Isolate>: new(isolate: *const Isolate) -> Self = Self::from_isolate);
+rt::forward!(PtrComprCageBase as New<Isolate>: new(isolate: Ptr<Isolate>) -> Self = Self::from_isolate);
 
 impl PtrComprCageBase {
     /// NOLINTNEXTLINE
     #[inline]
-    pub unsafe fn from_local_isolate(isolate: *const LocalIsolate) -> Self {
+    pub unsafe fn from_local_isolate(isolate: Ptr<LocalIsolate>) -> Self {
         Self { address: V8HeapCompressionScheme::base() }
     }
 }
 
-rt::forward!(PtrComprCageBase as New<LocalIsolate>: new(isolate: *const LocalIsolate) -> Self = Self::from_local_isolate);
+rt::forward!(PtrComprCageBase as New<LocalIsolate>: new(isolate: Ptr<LocalIsolate>) -> Self = Self::from_local_isolate);
 
 impl<Cage: Copy> V8HeapCompressionSchemeImpl<Cage> {
     #[inline(always)]
@@ -163,8 +164,8 @@ impl<Cage: Copy> V8HeapCompressionSchemeImpl<Cage> {
     where
         Cage: Base,
     {
-        check_eq_3!(base, Self::get_ptr_compr_cage_base_address(base), c"base == GetPtrComprCageBaseAddress(base)");
-        *<Cage as Base>::value().p() = base;
+        check_eq!(base, Self::get_ptr_compr_cage_base_address(base), c"base == GetPtrComprCageBaseAddress(base)");
+        *<Cage as Base>::value().p().m() = base;
     }
 
     #[inline(always)]
@@ -176,7 +177,7 @@ impl<Cage: Copy> V8HeapCompressionSchemeImpl<Cage> {
         // V8_ASSUME_ALIGNED is often not preserved across ptr-to-int casts (i.e. when
         // casting to an Address). To increase our chances we additionally encode the
         // same information in this V8_ASSUME.
-        assume_aligned(base as *mut rt::c_void) as usize
+        assume_aligned(Ptr::new(base as *mut rt::c_void)).raw() as usize
     }
 
     /// Compresses full-pointer representation of a tagged value to on-heap
@@ -267,8 +268,8 @@ impl ExternalCodeCompressionScheme {
     /// Process-wide cage base value used for decompression.
     #[inline(always)]
     pub unsafe fn init_base(base: usize) {
-        check_eq_3!(base, Self::prepare_cage_base_address(base), c"base == PrepareCageBaseAddress(base)");
-        *EXTERNAL_CODE_COMPRESSION_SCHEME_BASE.p() = base;
+        check_eq!(base, Self::prepare_cage_base_address(base), c"base == PrepareCageBaseAddress(base)");
+        *EXTERNAL_CODE_COMPRESSION_SCHEME_BASE.p().m() = base;
     }
 
     #[inline(always)]
@@ -277,7 +278,7 @@ impl ExternalCodeCompressionScheme {
         // V8_ASSUME_ALIGNED is often not preserved across ptr-to-int casts (i.e. when
         // casting to an Address). To increase our chances we additionally encode the
         // same information in this V8_ASSUME.
-        assume_aligned(base as *mut rt::c_void) as usize
+        assume_aligned(Ptr::new(base as *mut rt::c_void)).raw() as usize
     }
 
     /// Compresses full-pointer representation of a tagged value to on-heap
@@ -379,7 +380,7 @@ impl MainCage {
     /// where cross-component access to thread local variables is not allowed.
     pub unsafe fn base_non_inlined() -> usize { *MAIN_CAGE_BASE.p() }
 
-    pub unsafe fn set_base_non_inlined(base: usize) { *MAIN_CAGE_BASE.p() = base; }
+    pub unsafe fn set_base_non_inlined(base: usize) { *MAIN_CAGE_BASE.p().m() = base; }
 }
 
 pub static TRUSTED_CAGE_BASE: rt::Global<usize> = rt::Global::new(NULL_ADDRESS);
@@ -390,7 +391,7 @@ impl TrustedCage {
     /// Just to unify code with other cages in the multi-cage mode.
     pub unsafe fn base_non_inlined() -> usize { *TRUSTED_CAGE_BASE.p() }
 
-    pub unsafe fn set_base_non_inlined(base: usize) { *TRUSTED_CAGE_BASE.p() = base; }
+    pub unsafe fn set_base_non_inlined(base: usize) { *TRUSTED_CAGE_BASE.p().m() = base; }
 }
 
 pub static EXTERNAL_CODE_COMPRESSION_SCHEME_BASE: rt::Global<usize> = rt::Global::new(NULL_ADDRESS);
@@ -400,5 +401,5 @@ impl ExternalCodeCompressionScheme {
     /// where cross-component access to thread local variables is not allowed.
     pub unsafe fn base_non_inlined() -> usize { *EXTERNAL_CODE_COMPRESSION_SCHEME_BASE.p() }
 
-    pub unsafe fn set_base_non_inlined(base: usize) { *EXTERNAL_CODE_COMPRESSION_SCHEME_BASE.p() = base; }
+    pub unsafe fn set_base_non_inlined(base: usize) { *EXTERNAL_CODE_COMPRESSION_SCHEME_BASE.p().m() = base; }
 }

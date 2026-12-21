@@ -9,13 +9,16 @@ use core::sync::atomic::Ordering::Relaxed;
 use crate::include::v8_internal::HEAP_OBJECT_TAG;
 use crate::src::base::logging::dcheck;
 use crate::src::base::strong_alias::SharedFlag;
-use crate::src::base::vector::ConstVector;
+use crate::src::base::vector::Vector;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::string::SeqOneByteString;
 use crate::src::objects::tagged::TaggedObject;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // ArrayIndexOfIncludes only handles cases that can be efficiently
 // vectorized:
@@ -56,7 +59,7 @@ pub unsafe fn array_index_of_includes_double(
     let element = if search_element & 1 == 0 {
         (search_element as i32 >> 1) as f64
     } else {
-        HeapNumber::value((search_element - HEAP_OBJECT_TAG as usize) as *const HeapNumber)
+        HeapNumber::value_raw((search_element - HEAP_OBJECT_TAG as usize) as *const HeapNumber)
     };
     dcheck!(!element.is_nan(), c"!std::isnan(search_num)");
     let array = (array_start - HEAP_OBJECT_TAG as usize) as *const FixedDoubleArray;
@@ -101,13 +104,13 @@ pub unsafe fn uint8_array_to_hex(
 
 /// Writes the bytes that the text names, up to the first pair with a character that is no digit. False if there is one.
 pub unsafe fn array_buffer_from_hex_u8(
-    input_vector: *const ConstVector<u8>,
+    input_vector: *const Vector<u8>,
     is_shared: SharedFlag,
     buffer: *mut u8,
     output_length: usize,
 ) -> bool {
-    dcheck!(output_length <= ConstVector::<u8>::size(*input_vector) / 2, c"output_length <= input_length / 2");
-    let input = ConstVector::<u8>::begin(*input_vector);
+    dcheck!(output_length <= Vector::<u8>::size_raw(*input_vector) / 2, c"output_length <= input_length / 2");
+    let input = Vector::<u8>::begin_raw(*input_vector);
     let mut i = 0;
     if !is_shared.value && output_length >= 16 {
         while output_length.wrapping_sub(i) >= 16 && read_hex(input.add(i).add(i), buffer.add(i)) {
@@ -135,13 +138,13 @@ pub unsafe fn array_buffer_from_hex_u8(
 }
 
 pub unsafe fn array_buffer_from_hex_u16(
-    input_vector: *const ConstVector<u16>,
+    input_vector: *const Vector<u16>,
     is_shared: SharedFlag,
     buffer: *mut u8,
     output_length: usize,
 ) -> bool {
-    dcheck!(output_length <= ConstVector::<u16>::size(*input_vector) / 2, c"output_length <= input_length / 2");
-    let input = ConstVector::<u16>::begin(*input_vector);
+    dcheck!(output_length <= Vector::<u16>::size_raw(*input_vector) / 2, c"output_length <= input_length / 2");
+    let input = Vector::<u16>::begin_raw(*input_vector);
     let mut i = 0;
     if !is_shared.value && output_length >= 16 {
         while output_length.wrapping_sub(i) >= 16 && read_hex(input.add(i).add(i), buffer.add(i)) {

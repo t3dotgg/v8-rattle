@@ -8,8 +8,7 @@ use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::heap_handle::HeapHandle;
 use crate::include::cppgc::heap_state::HeapState;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
-use crate::src::heap::cppgc_internal::marker::MarkerBase;
-use crate::src::heap::cppgc_internal::sweeper::Sweeper;
+use rt::{Place as _, Ptr, Text as _};
 
 impl HeapState {
     /// Returns whether the garbage collector is marking. This API is experimental
@@ -18,9 +17,9 @@ impl HeapState {
     /// \param heap_handle The corresponding heap.
     /// \returns true if the garbage collector is currently marking, and false
     ///  otherwise.
-    pub unsafe fn is_marking(heap_handle: *const HeapHandle) -> bool {
-        let marker = HeapBase::marker(HeapBase::from(heap_handle)) as *const MarkerBase;
-        !marker.is_null() && MarkerBase::is_marking(marker)
+    pub unsafe fn is_marking(heap_handle: Ptr<HeapHandle>) -> bool {
+        let marker = HeapBase::from(heap_handle).marker();
+        !marker.is_null() && marker.is_marking()
     }
 
     /// Returns whether the garbage collector is sweeping. This API is experimental
@@ -29,8 +28,8 @@ impl HeapState {
     /// \param heap_handle The corresponding heap.
     /// \returns true if the garbage collector is currently sweeping, and false
     ///  otherwise.
-    pub unsafe fn is_sweeping(heap_handle: *const HeapHandle) -> bool {
-        Sweeper::is_sweeping_in_progress(HeapBase::sweeper(HeapBase::from(heap_handle)))
+    pub unsafe fn is_sweeping(heap_handle: Ptr<HeapHandle>) -> bool {
+        HeapBase::from(heap_handle).sweeper().is_sweeping_in_progress()
     }
 
     /// Returns whether the garbage collector is currently sweeping on the thread
@@ -41,8 +40,8 @@ impl HeapState {
     /// \param heap_handle The corresponding heap.
     /// \returns true if the garbage collector is currently sweeping on this
     ///  thread, and false otherwise.
-    pub unsafe fn is_sweeping_on_owning_thread(heap_handle: *const HeapHandle) -> bool {
-        Sweeper::is_sweeping_on_mutator_thread(HeapBase::sweeper(HeapBase::from(heap_handle)))
+    pub unsafe fn is_sweeping_on_owning_thread(heap_handle: Ptr<HeapHandle>) -> bool {
+        HeapBase::from(heap_handle).sweeper().is_sweeping_on_mutator_thread()
     }
 
     /// Returns whether the garbage collector is in the atomic pause, i.e., the
@@ -52,8 +51,8 @@ impl HeapState {
     /// \param heap_handle The corresponding heap.
     /// \returns true if the garbage collector is currently in the atomic pause,
     ///  and false otherwise.
-    pub unsafe fn is_in_atomic_pause(heap_handle: *const HeapHandle) -> bool {
-        HeapBase::in_atomic_pause(HeapBase::from(heap_handle))
+    pub unsafe fn is_in_atomic_pause(heap_handle: Ptr<HeapHandle>) -> bool {
+        HeapBase::from(heap_handle).in_atomic_pause()
     }
 
     /// Returns whether the last garbage collection was finalized conservatively
@@ -63,11 +62,8 @@ impl HeapState {
     /// \param heap_handle The corresponding heap.
     /// \returns true if the last garbage collection was finalized conservatively,
     /// and false otherwise.
-    pub unsafe fn previous_gc_was_conservative(heap_handle: *const HeapHandle) -> bool {
-        matches!(
-            HeapBase::stack_state_of_prev_gc(HeapBase::from(heap_handle)),
-            EmbedderStackState::MayContainHeapPointers
-        )
+    pub unsafe fn previous_gc_was_conservative(heap_handle: Ptr<HeapHandle>) -> bool {
+        matches!(HeapBase::from(heap_handle).stack_state_of_prev_gc(), EmbedderStackState::MayContainHeapPointers)
     }
 }
 

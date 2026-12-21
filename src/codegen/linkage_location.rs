@@ -8,6 +8,7 @@ use crate::src::base::bit_field::{BIT_FIELD_MASK_1, BIT_FIELD_SHIFT_1, BitField}
 use crate::src::codegen::machine_type::{MachineType, element_size_in_pointers, is_subtype};
 use crate::src::common::globals::SYSTEM_POINTER_SIZE;
 use crate::src::execution::frame_constants::{CommonFrameConstants, StandardFrameConstants};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Describes the location for a parameter or a return value to a call.
 #[repr(C)]
@@ -19,10 +20,10 @@ pub struct LinkageLocation {
 
 impl LinkageLocation {
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        (*this).bit_field = (*other).bit_field;
-        (*this).machine_type = (*other).machine_type;
-        this
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().bit_field = other.bit_field;
+        self.m().machine_type = other.machine_type;
+        self.p()
     }
 }
 
@@ -40,14 +41,14 @@ impl LinkageLocation {
     }
 
     #[inline]
-    pub unsafe fn is_same_location(a: *const Self, b: *const Self) -> bool {
+    pub unsafe fn is_same_location(a: Ptr<Self>, b: Ptr<Self>) -> bool {
         // Different MachineTypes may end up at the same physical location. With the
         // sub-type check we make sure that types like {any_tagged} and
         // {tagged_pointer} which would end up with the same physical location are
         // considered equal here.
-        (*a).bit_field == (*b).bit_field
-            && (is_subtype((*a).machine_type.representation(), (*b).machine_type.representation())
-                || is_subtype((*b).machine_type.representation(), (*a).machine_type.representation()))
+        a.bit_field == b.bit_field
+            && (is_subtype(a.machine_type.representation(), b.machine_type.representation())
+                || is_subtype(b.machine_type.representation(), a.machine_type.representation()))
     }
 
     #[inline]

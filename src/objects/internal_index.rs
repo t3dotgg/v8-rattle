@@ -4,7 +4,7 @@
 //
 // From src/objects/internal-index.h
 
-use crate::src::base::flags::Eq;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Simple wrapper around an entry (which is notably different from "index" for
 /// dictionary backing stores). Most code should treat this as an opaque
@@ -30,10 +30,10 @@ impl InternalIndexRange {
     pub unsafe fn with_max(min: usize, max: usize) -> Self { Self { min, max } }
 
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> InternalIndex { InternalIndex::new((*this).min) }
+    pub unsafe fn begin(&self) -> InternalIndex { InternalIndex::new(self.min) }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> InternalIndex { InternalIndex::new((*this).max) }
+    pub unsafe fn end(&self) -> InternalIndex { InternalIndex::new(self.max) }
 }
 
 impl InternalIndex {
@@ -73,15 +73,15 @@ impl InternalIndex {
 
     /// Iteration support.
     #[inline]
-    pub unsafe fn deref(this: *mut Self) -> Self { *this }
+    pub unsafe fn deref(&self) -> Self { *self }
 
     #[inline]
     pub unsafe fn ne(self, other: Self) -> bool { self.entry != other.entry }
 
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
-        (*this).entry = (*this).entry.wrapping_add(1);
-        this
+    pub unsafe fn inc(&self) -> Ptr<Self> {
+        self.m().entry = self.entry.wrapping_add(1);
+        self.p()
     }
 
     #[inline]
@@ -89,5 +89,3 @@ impl InternalIndex {
 
     pub const NOT_FOUND: usize = usize::MAX;
 }
-
-rt::forward!(InternalIndex as Eq<InternalIndex>: eq(this: Self, other: Self) -> bool = Self::eq);

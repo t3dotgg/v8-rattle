@@ -5,6 +5,9 @@
 // From third_party/partition_alloc/src/partition_alloc/partition_address_space.h
 
 use crate::imports::zero_segment_size_;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // The feature is not applicable to 32-bit address space.
 

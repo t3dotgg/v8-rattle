@@ -33,6 +33,10 @@
 //
 // From third_party/icu/source/common/unicode/utypes.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub type UErrorCode = i32;
 // The ordering of U_ERROR_INFO_START Vs U_USING_FALLBACK_WARNING looks weird
 // and is that way because VC++ debugger displays first encountered constant,

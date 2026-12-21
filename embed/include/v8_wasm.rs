@@ -10,20 +10,20 @@ use super::*;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleCachingInterfaceVtable {
-    pub get_wire_bytes: unsafe extern "C" fn(*const ModuleCachingInterface) -> span<u8, *const u8>,
+    pub get_wire_bytes: unsafe extern "C" fn(*const ModuleCachingInterface) -> rt::Words<u64, u64>,
     pub set_cached_compiled_module_bytes:
-        unsafe extern "C" fn(*mut ModuleCachingInterface, span<u8, *const u8>) -> bool,
+        unsafe extern "C" fn(*mut ModuleCachingInterface, rt::Words<u64, u64>) -> bool,
 }
 
 unsafe extern "C" fn module_caching_interface_vtable_get_wire_bytes(
     p0: *const ModuleCachingInterface,
-) -> span<u8, *const u8> {
+) -> rt::Words<u64, u64> {
     rt::pure_virtual()
 }
 
 unsafe extern "C" fn module_caching_interface_vtable_set_cached_compiled_module_bytes(
     p0: *mut ModuleCachingInterface,
-    p1: span<u8, *const u8>,
+    p1: rt::Words<u64, u64>,
 ) -> bool {
     rt::pure_virtual()
 }

@@ -18,6 +18,7 @@
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/setjmp.h
 
 use crate::lib::x86_64_linux_gnu::bits::types::sigset_t::__sigset_t;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Calling environment, plus possibly a saved signal mask.
 #[repr(C)]

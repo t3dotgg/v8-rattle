@@ -6,6 +6,7 @@
 
 use crate::src::base::macros::bit_cast;
 use crate::src::inspector::string_16::String16;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Generated from the polynomial 0xedb88320 using the following script:
 /// for i in range(0, 256):
@@ -46,13 +47,13 @@ pub static CRC_TABLE: rt::Global<[u32; 256]> = rt::Global::new([
     0xc30c8ea1, 0x5a05df1b, 0x2d02ef8d,
 ]);
 
-pub unsafe fn compute_crc32(text: *const String16) -> i32 {
-    let bytes = String16::characters16(text) as *const u8;
-    let byte_length: usize = size_of::<u16>().wrapping_mul(String16::length(text));
+pub unsafe fn compute_crc32(text: Ptr<String16>) -> i32 {
+    let bytes = text.characters16().cast::<u8>();
+    let byte_length: usize = size_of::<u16>().wrapping_mul(text.length());
     let mut checksum: u32 = 0;
     for i in 0..byte_length {
         let index = (checksum ^ *bytes.add(i) as u32) & 0xff;
-        checksum = (checksum >> 8) ^ *(CRC_TABLE.p() as *mut u32).offset(index as isize);
+        checksum = (checksum >> 8) ^ *CRC_TABLE.p().cast::<u32>().offset(index as isize);
     }
-    bit_cast(&raw const checksum)
+    bit_cast(checksum.p())
 }

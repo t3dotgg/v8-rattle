@@ -5,14 +5,14 @@
 // From src/compiler/use-info.h
 
 use crate::lib::ostream::{ostream, print_str};
-use crate::src::base::flags::Eq;
-use crate::src::base::hashing::{HashValueWithCreateArrayParameters, HashValueWithId, hash_combine_with_4_args};
+use crate::src::base::hashing::{HashValueWithId, HashValueWithValue, hash_combine_with_2_args_2, hash_combine_with_4_args};
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType, print_machine_representation};
 use crate::src::compiler::feedback_source;
 use crate::src::compiler::feedback_source::{FeedbackSource, print_feedback_source};
 use crate::src::compiler::globals::CheckForMinusZeroMode;
 use crate::src::compiler::operator::OpShl;
-use crate::src::copies::base::hashing::hash_combine_identify_zeros;
+use crate::src::compiler::turboshaft::operations::EqWithLhs;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{include::v8_internal::is64};
 
@@ -130,10 +130,10 @@ impl Truncation {
     pub unsafe fn ne(self, other: Self) -> bool { !self.eq(other) }
 
     #[inline]
-    pub unsafe fn is_less_general_than(this: *const Self, other: Self) -> bool {
-        Self::less_general((*this).kind(), other.kind())
-            && Self::less_general_identify_zeros((*this).identify_zeros(), other.identify_zeros())
-            && (*this).check_safe_integer() <= other.check_safe_integer()
+    pub unsafe fn is_less_general_than(&self, other: Self) -> bool {
+        Self::less_general(self.kind(), other.kind())
+            && Self::less_general_identify_zeros(self.identify_zeros(), other.identify_zeros())
+            && self.check_safe_integer() <= other.check_safe_integer()
     }
 
     #[inline]
@@ -151,18 +151,16 @@ impl Truncation {
     pub unsafe fn kind(self) -> TruncationKind { self.kind }
 }
 
-rt::forward!(Truncation as Eq<Truncation>: eq(this: Self, other: Self) -> bool = Self::eq);
-
 #[inline]
 pub unsafe fn hash_value(truncation: Truncation) -> usize {
-    hash_combine_identify_zeros(truncation.kind(), truncation.identify_zeros())
+    hash_combine_with_2_args_2(truncation.kind(), truncation.identify_zeros())
 }
 
 rt::forward!(Truncation as HashValueWithId: hash_value(truncation: Self) -> usize = hash_value);
 
 #[inline]
-pub unsafe fn print_truncation(os: *mut ostream, truncation: *const Truncation) -> *mut ostream {
-    print_str(os, Truncation::description(truncation))
+pub unsafe fn print_truncation(os: Ptr<ostream>, truncation: Ptr<Truncation>) -> Ptr<ostream> {
+    print_str(os, truncation.description())
 }
 
 #[repr(u8)]
@@ -184,21 +182,21 @@ pub enum TypeCheckKind {
 }
 
 #[inline]
-pub unsafe fn print_type_check_kind(os: *mut ostream, type_check: TypeCheckKind) -> *mut ostream {
+pub unsafe fn print_type_check_kind(os: Ptr<ostream>, type_check: TypeCheckKind) -> Ptr<ostream> {
     match type_check {
-        TypeCheckKind::None => print_str(os, c"None".as_ptr()),
-        TypeCheckKind::SignedSmall => print_str(os, c"SignedSmall".as_ptr()),
-        TypeCheckKind::Signed32 => print_str(os, c"Signed32".as_ptr()),
-        TypeCheckKind::Signed64 => print_str(os, c"Signed64".as_ptr()),
-        TypeCheckKind::Unsigned64 => print_str(os, c"Unsigned64".as_ptr()),
-        TypeCheckKind::AdditiveSafeInteger => print_str(os, c"AdditiveSafeInteger".as_ptr()),
-        TypeCheckKind::Number => print_str(os, c"Number".as_ptr()),
-        TypeCheckKind::NumberOrBoolean => print_str(os, c"NumberOrBoolean".as_ptr()),
-        TypeCheckKind::NumberOrOddball => print_str(os, c"NumberOrOddball".as_ptr()),
-        TypeCheckKind::HeapObject => print_str(os, c"HeapObject".as_ptr()),
-        TypeCheckKind::BigInt => print_str(os, c"BigInt".as_ptr()),
-        TypeCheckKind::BigInt64 => print_str(os, c"BigInt64".as_ptr()),
-        TypeCheckKind::ArrayIndex => print_str(os, c"ArrayIndex".as_ptr()),
+        TypeCheckKind::None => print_str(os, c"None".p()),
+        TypeCheckKind::SignedSmall => print_str(os, c"SignedSmall".p()),
+        TypeCheckKind::Signed32 => print_str(os, c"Signed32".p()),
+        TypeCheckKind::Signed64 => print_str(os, c"Signed64".p()),
+        TypeCheckKind::Unsigned64 => print_str(os, c"Unsigned64".p()),
+        TypeCheckKind::AdditiveSafeInteger => print_str(os, c"AdditiveSafeInteger".p()),
+        TypeCheckKind::Number => print_str(os, c"Number".p()),
+        TypeCheckKind::NumberOrBoolean => print_str(os, c"NumberOrBoolean".p()),
+        TypeCheckKind::NumberOrOddball => print_str(os, c"NumberOrOddball".p()),
+        TypeCheckKind::HeapObject => print_str(os, c"HeapObject".p()),
+        TypeCheckKind::BigInt => print_str(os, c"BigInt".p()),
+        TypeCheckKind::BigInt64 => print_str(os, c"BigInt64".p()),
+        TypeCheckKind::ArrayIndex => print_str(os, c"ArrayIndex".p()),
     }
 }
 
@@ -548,17 +546,17 @@ impl UseInfo {
     }
 
     #[inline]
-    pub unsafe fn representation(this: *const Self) -> MachineRepresentation { (*this).representation }
+    pub unsafe fn representation(&self) -> MachineRepresentation { self.representation }
 
     #[inline]
-    pub unsafe fn truncation(this: *const Self) -> Truncation { (*this).truncation }
+    pub unsafe fn truncation(&self) -> Truncation { self.truncation }
 
     #[inline]
-    pub unsafe fn type_check(this: *const Self) -> TypeCheckKind { (*this).type_check }
+    pub unsafe fn type_check(&self) -> TypeCheckKind { self.type_check }
 
     #[inline]
-    pub unsafe fn minus_zero_check(this: *const Self) -> CheckForMinusZeroMode {
-        if Self::truncation(this).identifies_zero_and_minus_zero() {
+    pub unsafe fn minus_zero_check(&self) -> CheckForMinusZeroMode {
+        if self.truncation().identifies_zero_and_minus_zero() {
             CheckForMinusZeroMode::DontCheckForMinusZero
         } else {
             CheckForMinusZeroMode::CheckForMinusZero
@@ -566,54 +564,49 @@ impl UseInfo {
     }
 
     #[inline]
-    pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback }
+    pub unsafe fn feedback(&self) -> Ptr<FeedbackSource> { self.feedback.p() }
 }
 
 #[inline]
-pub unsafe fn eq(lhs: *const UseInfo, rhs: *const UseInfo) -> bool {
-    UseInfo::representation(lhs) == UseInfo::representation(rhs)
-        && UseInfo::truncation(lhs).eq(UseInfo::truncation(rhs))
-        && UseInfo::type_check(lhs) == UseInfo::type_check(rhs)
-        && feedback_source::eq(*UseInfo::feedback(lhs), *UseInfo::feedback(rhs))
+pub unsafe fn eq(lhs: Ptr<UseInfo>, rhs: Ptr<UseInfo>) -> bool {
+    lhs.representation() == rhs.representation()
+        && lhs.truncation().eq(rhs.truncation())
+        && lhs.type_check() == rhs.type_check()
+        && feedback_source::eq(*lhs.feedback(), *rhs.feedback())
 }
 
+rt::forward!(Ptr<UseInfo> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq);
+
 #[inline]
-pub unsafe fn hash_value_use_info(use_info: *const UseInfo) -> usize {
-    hash_combine_with_4_args::<
-        MachineRepresentation,
-        Truncation,
-        TypeCheckKind,
-        FeedbackSource,
-        Truncation,
-        TypeCheckKind,
-    >(
-        UseInfo::representation(use_info),
-        UseInfo::truncation(use_info),
-        UseInfo::type_check(use_info),
-        UseInfo::feedback(use_info),
+pub unsafe fn hash_value_use_info(use_info: Ptr<UseInfo>) -> usize {
+    hash_combine_with_4_args(
+        use_info.representation(),
+        use_info.truncation(),
+        use_info.type_check(),
+        use_info.feedback(),
     )
 }
 
-rt::forward!(*const UseInfo as HashValueWithCreateArrayParameters: hash_value(use_info: Self) -> usize = hash_value_use_info);
+rt::forward!(Ptr<UseInfo> as HashValueWithValue: hash_value(use_info: Self) -> usize = hash_value_use_info);
 
 #[inline]
-pub unsafe fn print_use_info(os: *mut ostream, use_info: *const UseInfo) -> *mut ostream {
+pub unsafe fn print_use_info(os: Ptr<ostream>, use_info: Ptr<UseInfo>) -> Ptr<ostream> {
     print_feedback_source(
         print_str(
             print_type_check_kind(
                 print_str(
                     print_truncation(
-                        print_str(print_machine_representation(os, UseInfo::representation(use_info)), c", ".as_ptr()),
-                        &UseInfo::truncation(use_info),
+                        print_str(print_machine_representation(os, use_info.representation()), c", ".p()),
+                        Ptr::to(&mut use_info.truncation()),
                     ),
-                    c", ".as_ptr(),
+                    c", ".p(),
                 ),
-                UseInfo::type_check(use_info),
+                use_info.type_check(),
             ),
-            c", ".as_ptr(),
+            c", ".p(),
         ),
-        UseInfo::feedback(use_info),
+        use_info.feedback(),
     )
 }
 
-rt::forward!(*mut ostream as OpShl<*const UseInfo>: op_shl(os: Self, use_info: *const UseInfo) -> Self = print_use_info);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<UseInfo>>: op_shl(os: Self, use_info: Ptr<UseInfo>) -> Self = print_use_info);

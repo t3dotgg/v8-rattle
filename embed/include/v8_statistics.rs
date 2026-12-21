@@ -49,28 +49,26 @@ pub enum MeasureMemoryExecution {
 pub struct MeasureMemoryDelegateVtable {
     pub destroy: unsafe extern "C" fn(*mut MeasureMemoryDelegate),
     pub delete: unsafe extern "C" fn(*mut MeasureMemoryDelegate),
-    pub should_measure: unsafe extern "C" fn(*mut MeasureMemoryDelegate, usize) -> bool,
-    pub measurement_complete: unsafe extern "C" fn(*mut MeasureMemoryDelegate, MeasureMemoryDelegateResult),
+    pub should_measure: unsafe extern "C" fn(*mut MeasureMemoryDelegate, u64) -> bool,
+    pub measurement_complete: unsafe extern "C" fn(*mut MeasureMemoryDelegate, rt::InMemory<[u64; 5]>),
 }
 
-unsafe extern "C" fn measure_memory_delegate_vtable_destroy(p0: *mut MeasureMemoryDelegate) {
-    MeasureMemoryDelegate::destroy(p0)
-}
+unsafe extern "C" fn measure_memory_delegate_vtable_destroy(p0: *mut MeasureMemoryDelegate) { (*p0).destroy() }
 
 unsafe extern "C" fn measure_memory_delegate_vtable_delete(p0: *mut MeasureMemoryDelegate) {
-    MeasureMemoryDelegate::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
-unsafe extern "C" fn measure_memory_delegate_vtable_should_measure(p0: *mut MeasureMemoryDelegate, p1: usize) -> bool {
+unsafe extern "C" fn measure_memory_delegate_vtable_should_measure(p0: *mut MeasureMemoryDelegate, p1: u64) -> bool {
     rt::pure_virtual()
 }
 
 unsafe extern "C" fn measure_memory_delegate_vtable_measurement_complete(
     p0: *mut MeasureMemoryDelegate,
-    p1: MeasureMemoryDelegateResult,
+    p1: rt::InMemory<[u64; 5]>,
 ) {
-    MeasureMemoryDelegate::measurement_complete(p0, p1)
+    (*p0).measurement_complete(rt::same_bytes(p1))
 }
 
 pub static MEASURE_MEMORY_DELEGATE_VTABLE: rt::Const<(rt::VTable<MeasureMemoryDelegateVtable>,)> =

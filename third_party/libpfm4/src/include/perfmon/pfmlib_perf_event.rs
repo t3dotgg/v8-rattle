@@ -22,12 +22,13 @@
 // From third_party/libpfm4/src/include/perfmon/pfmlib_perf_event.h
 
 use crate::lib::linux::perf_event::perf_event_attr;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct pfm_perf_encode_arg_t {
-    pub attr: *mut perf_event_attr,
-    pub fstr: *mut *mut i8,
+    pub attr: Ptr<perf_event_attr>,
+    pub fstr: Ptr<Ptr<i8>>,
     pub size: usize,
     pub idx: i32,
     pub cpu: i32,

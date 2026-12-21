@@ -6,24 +6,21 @@
 
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::thread_id::ThreadId;
-use crate::src::builtins::builtins::Builtins;
 use crate::src::common::globals::{AllocationHint, AllocationType};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
-use crate::src::heap::heap::Heap;
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, Handle_2};
 use crate::src::objects::casting::{CastTraitsImpl, is, trusted_cast};
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
-use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
+use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray};
 use crate::src::objects::fixed_primitive_array::ByteArray;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::objects::{CastTraitsCode, Object};
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::allocation::FreeStoreAllocationPolicy;
-use crate::src::utils::identity_map::{IdentityMap, IdentityMapBase, IdentityMapIterator, IteratableScope};
+use crate::src::utils::identity_map::{IdentityMap, IdentityMapBase, IteratableScope};
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::objects::object_predicates::is_heap_object, src::roots::roots::RootIndex, src::roots::roots::RootsTable};
 
@@ -34,7 +31,7 @@ use crate::{src::objects::object_predicates::is_heap_object, src::roots::roots::
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BuiltinsConstantsTableBuilder {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub map: IdentityMap<u32, FreeStoreAllocationPolicy>,
     /// Protects accesses to map, which is concurrently accessed when generating
     /// builtins off-main-thread.
@@ -43,18 +40,18 @@ pub struct BuiltinsConstantsTableBuilder {
 
 impl BuiltinsConstantsTableBuilder {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Mutex::destroy(&raw mut (*this).mutex);
-        IdentityMap::<u32, FreeStoreAllocationPolicy>::destroy(&raw mut (*this).map);
+    pub unsafe fn destroy(&self) {
+        self.mutex.destroy();
+        self.map.destroy();
     }
 
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).map = IdentityMap::<u32, FreeStoreAllocationPolicy>::new(
-            Isolate::heap_mut(isolate),
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.m().map = IdentityMap::<u32, FreeStoreAllocationPolicy>::new(
+            isolate.heap_mut(),
             rt::zeroed!(FreeStoreAllocationPolicy),
         );
-        Mutex::construct(&raw mut (*this).mutex);
+        self.mutex.construct();
         // Ensure this is only called once per Isolate.
         // DCHECK_EQ(ReadOnlyRoots(isolate).empty_fixed_array(), isolate->heap()->builtins_constants_table());
         // And that the initial value of the builtins constants table can be treated
@@ -65,31 +62,30 @@ impl BuiltinsConstantsTableBuilder {
 
     /// Returns the index within the builtins constants table for the given
     /// object, possibly adding the object to the table. Objects are deduplicated.
-    pub unsafe fn add_object(this: *mut Self, object: Handle<Object>) -> u32 {
+    pub unsafe fn add_object(&self, object: Handle<Object>) -> u32 {
         // This method is called concurrently from both the main thread and
         // compilation threads. Constant indices need to be reproducible during
         // builtin generation, so the main thread pre-adds all the constants. A lock
         // is still needed since the map data structure is still being concurrently
         // accessed.
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        if ThreadId::current().ne(Isolate::thread_id((*this).isolate)) {
-            let find_result = IdentityMap::find(&raw const (*this).map, DirectHandle::from_handle(object));
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        if ThreadId::current().ne(self.isolate.thread_id()) {
+            let find_result = self.map.find(DirectHandle::from_handle(object));
             rt::dcheck!(!find_result.is_null());
             *find_result
         } else {
-            let find_result = IdentityMap::find_or_insert(&raw mut (*this).map, DirectHandle::from_handle(object));
+            let find_result = self.map.find_or_insert(DirectHandle::from_handle(object));
             if !find_result.already_exists {
                 rt::dcheck!(is_heap_object(object.deref_object()));
-                *find_result.entry =
-                    IdentityMapBase::size(&raw mut (*this).map as *const IdentityMapBase).wrapping_sub(1) as u32;
+                *find_result.entry.m() = self.map.p().cast::<IdentityMapBase>().size().wrapping_sub(1) as u32;
             }
             *find_result.entry
         }
     }
 
-    pub unsafe fn has_object(this: *const Self, object: Handle<Object>) -> bool {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex));
-        let find_result = IdentityMap::find(&raw const (*this).map, DirectHandle::from_handle(object));
+    pub unsafe fn has_object(&self, object: Handle<Object>) -> bool {
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        let find_result = self.map.find(DirectHandle::from_handle(object));
         !find_result.is_null()
     }
 
@@ -97,88 +93,68 @@ impl BuiltinsConstantsTableBuilder {
     /// with a temporary dummy object. Once the final InstructionStream object
     /// exists, such entries in the constants map must be patched up.
     pub unsafe fn patch_self_reference(
-        this: *mut Self,
-        self_reference: DirectHandle<Object>,
-        code_object: Handle<InstructionStream>,
+        &self,
+        self_reference: DirectHandle<Object, Handle<Object>>,
+        code_object: Handle_2<InstructionStream>,
     ) {
         // DCHECK_EQ(*self_reference, ReadOnlyRoots(isolate).self_reference_marker());
         let mut key: u32 = 0;
-        if IdentityMap::<u32, FreeStoreAllocationPolicy>::delete(&raw mut (*this).map, self_reference, &raw mut key) {
+        if self.map.delete(self_reference, key.p()) {
             // DCHECK(IsInstructionStream(*code_object));
-            IdentityMap::<u32, FreeStoreAllocationPolicy>::insert(
-                &raw mut (*this).map,
-                DirectHandle::<Object>::from_handle_instruction_stream(code_object),
-                key,
-            );
+            self.map.insert(DirectHandle::<Object, Handle<Object>>::from_handle_instruction_stream(code_object), key);
         }
     }
 
     /// References to the array that stores basic block usage counters start out as
     /// references to a unique oddball. Once the actual array has been allocated,
     /// such entries in the constants map must be patched up.
-    pub unsafe fn patch_basic_block_counters_reference(this: *mut Self, counters: Handle<ByteArray>) {
+    pub unsafe fn patch_basic_block_counters_reference(&self, counters: Handle_2<ByteArray>) {
         let mut key: u32 = 0;
-        if IdentityMap::delete_tagged(
-            &raw mut (*this).map,
+        if self.map.delete_tagged(
             TaggedObject::from_tagged_impl(
-                ReadOnlyRoots::from_isolate((*this).isolate).basic_block_counters_marker().base.base.base,
+                ReadOnlyRoots::from_isolate(self.isolate).basic_block_counters_marker().base.base.base,
             ),
-            &raw mut key,
+            key.p(),
         ) {
-            IdentityMap::<u32, FreeStoreAllocationPolicy>::insert(
-                &raw mut (*this).map,
-                DirectHandle::from_handle_byte_array(counters),
-                key,
-            );
+            self.map.insert(DirectHandle::from_handle_byte_array(counters), key);
         }
     }
 
     /// Should be called after all affected code (e.g. builtins and bytecode
     /// handlers) has been generated.
-    pub unsafe fn finalize(this: *mut Self) {
-        let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
+    pub unsafe fn finalize(&self) {
+        let _handle_scope = rt::scoped(HandleScope::new(self.isolate));
         // DCHECK_EQ(ReadOnlyRoots(isolate).empty_fixed_array(), isolate->heap()->builtins_constants_table());
-        rt::dcheck!(Isolate::is_generating_embedded_builtins((*this).isolate));
+        rt::dcheck!(self.isolate.is_generating_embedded_builtins());
         // An empty map means there's nothing to do.
-        if IdentityMapBase::empty(&raw mut (*this).map as *const IdentityMapBase) {
+        if self.map.p().cast::<IdentityMapBase>().empty() {
             return;
         }
-        let table = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
-            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-            IdentityMapBase::size(&raw mut (*this).map as *const IdentityMapBase) as u32,
+        let table = <DirectHandle<FixedArray>>::from_handle(self.isolate.factory().new_fixed_array(
+            self.map.p().cast::<IdentityMapBase>().size() as u32,
             AllocationType::Old,
             AllocationHint::new(),
         ));
-        let builtins = Isolate::builtins((*this).isolate);
-        rt::scoped!(IteratableScope<u32, FreeStoreAllocationPolicy>, it_scope = <IteratableScope<u32, FreeStoreAllocationPolicy>>::new(&raw mut (*this).map));
-        let mut it = IteratableScope::begin(&raw mut it_scope);
-        while it.ne(IteratableScope::end(&raw mut it_scope)) {
+        let builtins = self.isolate.builtins();
+        rt::scoped!(IteratableScope<u32, FreeStoreAllocationPolicy>, it_scope = <IteratableScope<u32, FreeStoreAllocationPolicy>>::new(self.map.p()));
+        let it = it_scope.begin();
+        while it.ne(it_scope.end()) {
             let index = *it.entry();
-            let mut value = it.key();
-            if is::<Object, _, CastTraitsImpl<Code>, CastTraitsCode, (), false, (), CastTraitsCode, (), _, _, _, _, _>(
-                value,
-            ) {
+            let value = it.key();
+            if is::<Object, _, CastTraitsImpl<Code>, CastTraitsCode, (), _, CastTraitsCode, (), _, _, _, _>(value) {
                 let code = trusted_cast::<Code, Object, _, Tagged<Code>>(value);
-                if matches!(Code::kind(code.arrow()), CodeKind::BUILTIN) {
+                if matches!(code.kind(), CodeKind::BUILTIN) {
                     // Replace placeholder code objects with the real builtin.
                     // See also: SetupIsolateDelegate::populate_with_placeholders.
                     // TODO(jgruber): Deduplicate placeholders and their corresponding
                     // builtin.
-                    TaggedObject::assign(
-                        &raw mut value,
-                        Builtins::code(builtins, Code::builtin_id(code.arrow())).base.base,
-                    );
+                    value.assign(builtins.code(code.builtin_id()).base.base);
                 }
             }
             rt::dcheck!(is_heap_object(value));
-            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                table.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                index,
-                value,
-                DEFAULT_MODE,
-            );
-            IdentityMapIterator::inc(&raw mut it);
+            table.set_value(index, value, DEFAULT_MODE);
+            it.inc();
         }
-        Heap::set_builtins_constants_table_2(Isolate::heap_mut((*this).isolate), table.deref());
+        self.isolate.heap_mut().set_builtins_constants_table_2(table.deref());
     }
 }

@@ -4,8 +4,8 @@
 //
 // From third_party/re2/src/re2/sparse_set.h
 
-use crate::include::v8_maybe::Dtor;
 use crate::third_party::re2::src::re2::pod_array::PODArray;
+use rt::{Place as _, Ptr, Text as _};
 
 // DESCRIPTION
 //
@@ -62,83 +62,79 @@ pub struct SparseSet {
 impl SparseSet {
     /// Indicate whether the set is empty.
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> i32 { ((*this).size == 0) as i32 }
+    pub unsafe fn empty(&self) -> i32 { (self.size == 0) as i32 }
 
     /// Iterate over the set.
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> *mut i32 { (*this).dense.data() }
+    pub unsafe fn begin(&self) -> Ptr<i32> { self.dense.data() }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> *mut i32 { (*this).dense.data().offset((*this).size as isize) }
+    pub unsafe fn end(&self) -> Ptr<i32> { self.dense.data().offset(self.size as isize) }
 
     /// Return the maximum size of the set.
     /// Indices can be in the range [0, max_size).
     #[inline]
-    pub unsafe fn max_size(this: *const Self) -> i32 {
-        if !(*this).dense.data().is_null() { PODArray::size(&raw const (*this).dense) } else { 0 }
-    }
+    pub unsafe fn max_size(&self) -> i32 { if !self.dense.data().is_null() { self.dense.size() } else { 0 } }
 
     /// Clear the set.
     #[inline]
-    pub unsafe fn clear(this: *mut Self) { (*this).size = 0; }
+    pub unsafe fn clear(&self) { self.m().size = 0; }
 
     /// Insert index i into the set.
     #[inline]
-    pub unsafe fn insert(this: *mut Self, i: i32) -> *mut i32 { Self::insert_internal(this, true, i) }
+    pub unsafe fn insert(&self, i: i32) -> Ptr<i32> { self.insert_internal(true, i) }
 
     /// Insert index i into the set.
     /// Fast but unsafe: only use if contains(i) is false.
     #[inline]
-    pub unsafe fn insert_new(this: *mut Self, i: i32) -> *mut i32 { Self::insert_internal(this, false, i) }
+    pub unsafe fn insert_new(&self, i: i32) -> Ptr<i32> { self.insert_internal(false, i) }
 
     #[inline]
-    pub unsafe fn insert_internal(this: *mut Self, allow_existing: bool, i: i32) -> *mut i32 {
-        if i as u32 >= Self::max_size(this) as u32 {
+    pub unsafe fn insert_internal(&self, allow_existing: bool, i: i32) -> Ptr<i32> {
+        if i as u32 >= self.max_size() as u32 {
             // Semantically, end() would be better here, but we already know
             // the user did something stupid, so begin() insulates them from
             // dereferencing an invalid pointer.
-            return Self::begin(this);
+            return self.begin();
         }
         if !allow_existing {
-            Self::create_index(this, i);
-        } else if !Self::contains(this, i) {
-            Self::create_index(this, i);
+            self.create_index(i);
+        } else if !self.contains(i) {
+            self.create_index(i);
         }
-        (*this).dense.data().offset(*(*this).sparse.index(i) as isize)
+        self.dense.data().offset(*self.sparse.index(i) as isize)
     }
 
     /// Check whether index i is in the set.
-    pub unsafe fn contains(this: *const Self, i: i32) -> bool {
-        if i as u32 >= Self::max_size(this) as u32 {
+    pub unsafe fn contains(&self, i: i32) -> bool {
+        if i as u32 >= self.max_size() as u32 {
             return false;
         }
         // Unsigned comparison avoids checking sparse[i] < 0.
-        (*(*this).sparse.index(i) as u32) < (*this).size as u32 && *(*this).dense.index(*(*this).sparse.index(i)) == i
+        (*self.sparse.index(i) as u32) < self.size as u32 && *self.dense.index(*self.sparse.index(i)) == i
     }
 
     /// Add the index i to the set.
     /// Only use if contains(i) is known to be false.
     /// This function is private, only intended as a helper
     /// for other methods.
-    pub unsafe fn create_index(this: *mut Self, i: i32) {
-        *(*this).sparse.index(i) = (*this).size;
-        *(*this).dense.index((*this).size) = i;
-        (*this).size = (*this).size.wrapping_add(1);
+    pub unsafe fn create_index(&self, i: i32) {
+        *self.sparse.index(i).m() = self.size;
+        *self.dense.index(self.size).m() = i;
+        self.m().size = self.size.wrapping_add(1);
     }
 
     pub unsafe fn new(max_size: i32) -> Self {
         Self { size: 0, sparse: PODArray::with_len(max_size), dense: PODArray::with_len(max_size) }
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        PODArray::destroy(&raw mut (*this).dense);
-        PODArray::destroy(&raw mut (*this).sparse);
+    pub unsafe fn destroy(&self) {
+        self.dense.destroy();
+        self.sparse.destroy();
     }
 }
 
 impl rt::Destroy for SparseSet {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SparseSet) { SparseSet::destroy(this) }
+    unsafe fn destroy(this: *mut SparseSet) { SparseSet::destroy(&*this) }
 }
-
-rt::forward!(SparseSet as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);

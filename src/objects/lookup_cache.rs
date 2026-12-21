@@ -4,10 +4,13 @@
 //
 // From src/objects/lookup-cache-inl.h, src/objects/lookup-cache.cc, src/objects/lookup-cache.h
 
+use crate::include::v8_internal::NULL_ADDRESS;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::tagged::Tagged;
-use rt::offset_of;
+use rt::{Place as _, Text as _, offset_of};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Cache for mapping (map, property name) into descriptor index.
 /// The cache contains both positive and negative results.
@@ -16,43 +19,34 @@ use rt::offset_of;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DescriptorLookupCache {
-    pub keys: [DescriptorLookupCacheKey; DescriptorLookupCache::LENGTH as usize],
-    pub results: [i32; DescriptorLookupCache::LENGTH as usize],
+    pub entries: [DescriptorLookupCacheEntry; DescriptorLookupCache::LENGTH as usize],
 }
+const _: () = assert!(
+    DescriptorLookupCache::LENGTH > 0 && (DescriptorLookupCache::LENGTH & (DescriptorLookupCache::LENGTH - 1)) == 0
+);
 
+/// CodeStubAssembler::cached_descriptor_lookup reads and writes the entries,
+/// too.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct DescriptorLookupCacheKey {
-    pub source: Tagged<Map>,
-    pub name: Tagged<Name>,
+pub struct DescriptorLookupCacheEntry {
+    /// The GC doesn't visit these fields, it clears the cache instead.
+    pub source: u32,
+    pub name: u32,
+    pub result: i32,
 }
 
 impl DescriptorLookupCache {
     pub const ABSENT: i32 = -2;
 
+    pub const LENGTH: i32 = 4096;
+
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        rt::construct_array(
-            &raw mut (*this).keys as *mut DescriptorLookupCacheKey,
-            rt::len(&raw const (*this).keys),
-            |e_1| *e_1 = DescriptorLookupCacheKey::new(),
-        );
-        for i in 0..Self::LENGTH {
-            (*(&raw mut (*this).keys as *mut DescriptorLookupCacheKey).offset(i as isize)).source = Tagged::new();
-            (*(&raw mut (*this).keys as *mut DescriptorLookupCacheKey).offset(i as isize)).name = Tagged::new();
-            *(&raw mut (*this).results as *mut i32).offset(i as isize) = Self::ABSENT;
-        }
-    }
+    pub unsafe fn entries_address(&self) -> usize { self.entries[0].p().raw() as usize }
 
-    pub const LENGTH: i32 = 64;
-}
-
-impl DescriptorLookupCacheKey {
     #[inline]
-    pub unsafe fn new() -> Self { Self { source: Tagged::new(), name: Tagged::new() } }
-}
+    pub unsafe fn construct(&self) { self.clear(); }
 
-impl DescriptorLookupCache {
     /// Every unique name knows its hash, so nothing has to be called here. The caller, a loop without calls, needs that.
     #[inline(always)]
     pub unsafe fn hash(source: Tagged<Map>, name: Tagged<Name>) -> i32 {
@@ -65,30 +59,34 @@ impl DescriptorLookupCache {
     /// Lookup descriptor index for (map, name).
     /// If absent, ABSENT is returned.
     #[inline]
-    pub unsafe fn lookup(this: *mut Self, source: Tagged<Map>, name: Tagged<Name>) -> i32 {
-        let index = Self::hash(source, name);
-        let key = (&raw mut (*this).keys as *mut DescriptorLookupCacheKey).offset(index as isize);
-        // Pointers in the table might be stale, so use safe_equals.
-        if (*key).source.base.base.safe_equals(source.base.base) && (*key).name.base.base.safe_equals(name.base.base) {
-            return *(&raw mut (*this).results as *mut i32).offset(index as isize);
+    pub unsafe fn lookup(&self, source: Tagged<Map>, name: Tagged<Name>) -> i32 {
+        let entry = self.entries.p().cast::<DescriptorLookupCacheEntry>().offset(Self::hash(source, name) as isize);
+        if entry.source == source.base.base.ptr() as u32 && entry.name == name.base.base.ptr() as u32 {
+            return entry.result;
         }
         Self::ABSENT
     }
 
+    pub unsafe fn lookup_raw(p0: *mut Self, p1: Tagged<Map>, p2: Tagged<Name>) -> i32 { (*p0).lookup(p1, p2) }
+
     /// Update an element in the cache.
     #[inline]
-    pub unsafe fn update(this: *mut Self, source: Tagged<Map>, name: Tagged<Name>, result: i32) {
+    pub unsafe fn update(&self, source: Tagged<Map>, name: Tagged<Name>, result: i32) {
         rt::dcheck!(result != Self::ABSENT);
-        let index = Self::hash(source, name);
-        let key = (&raw mut (*this).keys as *mut DescriptorLookupCacheKey).offset(index as isize);
-        (*key).source = source;
-        (*key).name = name;
-        *(&raw mut (*this).results as *mut i32).offset(index as isize) = result;
+        *self.entries.p().cast::<DescriptorLookupCacheEntry>().offset(Self::hash(source, name) as isize).m() =
+            DescriptorLookupCacheEntry {
+                source: source.base.base.ptr() as u32,
+                name: name.base.base.ptr() as u32,
+                result,
+            };
     }
 
-    pub unsafe fn clear(this: *mut Self) {
-        for index in 0..Self::LENGTH {
-            (*(&raw mut (*this).keys as *mut DescriptorLookupCacheKey).offset(index as isize)).source = Tagged::new();
+    pub unsafe fn update_raw(p0: *mut Self, p1: Tagged<Map>, p2: Tagged<Name>, p3: i32) { (*p0).update(p1, p2, p3) }
+
+    pub unsafe fn clear(&self) {
+        // No map has the address zero.
+        for entry in rt::each_in(self.entries.p()) {
+            entry.m().source = NULL_ADDRESS as u32;
         }
     }
 }

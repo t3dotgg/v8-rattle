@@ -21,6 +21,7 @@ use crate::test_::unittests::copies::src::base::numerics::safe_conversions_impl:
     COMMON_MAX_I16_I32, COMMON_MAX_I16_ISIZE, COMMON_MAX_I16_U8, COMMON_MAX_U8, COMMON_MIN_I16_I32,
     COMMON_MIN_I16_ISIZE, COMMON_MIN_U8, as_unsigned, common_max_or_min_i8, common_max_or_min_u16,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 impl IsValueInRangeFastOp_3<i16, i32> {
     #[inline]

@@ -11,6 +11,7 @@
 
 #[cfg(feature = "testing")]
 use crate::imports::{generic_category, system_category};
+use rt::{Place as _, Ptr, Text as _};
 
 // Some error codes are not present on all platforms, so we provide equivalents
 // for them:
@@ -118,29 +119,29 @@ pub mod errc_ {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct error_category {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct error_code {
     pub __val: i32,
-    pub __cat: *const error_category,
+    pub __cat: Ptr<error_category>,
 }
 
 impl error_code {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn new() -> Self { Self { __val: 0, __cat: system_category() } }
+    pub unsafe fn new() -> Self { Self { __val: 0, __cat: Ptr::new(system_category()) } }
 
     #[inline]
-    pub unsafe fn with_val(__val: i32, __cat: *const error_category) -> Self { Self { __val, __cat } }
+    pub unsafe fn with_val(__val: i32, __cat: Ptr<error_category>) -> Self { Self { __val, __cat } }
 
     #[cfg(feature = "testing")]
     #[inline]
-    pub unsafe fn clear(this: *mut Self) {
-        (*this).__val = 0;
-        (*this).__cat = system_category();
+    pub unsafe fn clear(&self) {
+        self.m().__val = 0;
+        self.m().__cat = Ptr::new(system_category());
     }
 
     #[inline]
@@ -149,4 +150,4 @@ impl error_code {
 
 #[cfg(feature = "testing")]
 #[inline]
-pub unsafe fn make_error_code(__e: errc) -> error_code { error_code::with_val(__e, generic_category()) }
+pub unsafe fn make_error_code(__e: errc) -> error_code { error_code::with_val(__e, Ptr::new(generic_category())) }

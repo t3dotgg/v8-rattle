@@ -7,13 +7,14 @@
 
 use crate::imports::dispose_34;
 use crate::lib::json::value::Value;
+use rt::{Place as _, Ptr, Text as _};
 
 /// \brief A simple abstract factory.
 /// Factory
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StreamWriterFactory {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 /// \brief Build a StreamWriter implementation.
@@ -65,6 +66,8 @@ pub struct StreamWriterBuilder {
     /// \sa setDefaults()
     pub settings: Value,
 }
+
+rt::derives!(StreamWriterBuilder, base: StreamWriterFactory);
 
 impl rt::Destroy for StreamWriterBuilder {
     #[inline(always)]

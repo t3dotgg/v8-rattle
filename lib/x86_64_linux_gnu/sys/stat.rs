@@ -18,15 +18,19 @@
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/sys/stat.h
 
 use crate::imports::{__fxstat, __xstat};
+use rt::{Place as _, Ptr, Text as _};
 
 // Inlined versions of the real stat and mknod functions.
 
 #[inline]
 pub unsafe fn stat(__path: *const i8, __statbuf: *mut crate::lib::x86_64_linux_gnu::bits::stat::stat) -> i32 {
-    __xstat(1, __path, __statbuf)
+    let __path = Ptr::new(__path);
+    let __statbuf = Ptr::new(__statbuf);
+    __xstat(1, __path.raw(), __statbuf.raw())
 }
 
 #[inline]
 pub unsafe fn fstat(__fd: i32, __statbuf: *mut crate::lib::x86_64_linux_gnu::bits::stat::stat) -> i32 {
-    __fxstat(1, __fd, __statbuf)
+    let __statbuf = Ptr::new(__statbuf);
+    __fxstat(1, __fd, __statbuf.raw())
 }

@@ -15,39 +15,33 @@ use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_internal::KB;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, LocalVector, MaybeLocal};
-use crate::include::v8_maybe::{Dtor, NewWithZone, OpAssign};
+use crate::include::v8_maybe::NewWithZone;
 use crate::include::v8_message::{Message, ScriptOrigin};
 use crate::include::v8_object::{NONE, Object, SideEffectType};
-use crate::include::v8_persistent_handle::{Global, PersistentBase};
-use crate::include::v8_primitive::{
-    Boolean, Int32, Integer, Name, NewStringType, Number, String, Utf8Value, null, undefined,
-};
+use crate::include::v8_persistent_handle::Global;
+use crate::include::v8_primitive::{Boolean, Integer, Name, NewStringType, Number, String, Utf8Value, null, undefined};
 use crate::include::v8_promise::{Promise, PromiseResolver};
 use crate::include::v8_script::{Module, ModuleStatus, NoCacheReason, Script, ScriptCompiler, ScriptCompilerSource};
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Template};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate};
 use crate::include::v8_value::Value;
-use crate::lib::memory;
+use crate::lib::absl::strings::internal::str_format::arg::AbslStringify;
 use crate::lib::absl::strings::str_format::FormatSink;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::list::{ListElementOfImplCorpusType, list};
-use crate::lib::map::{
-    LazySynthThreeWayComparatorExportSnapshot, LazySynthThreeWayComparatorModuleString, MapExportSnapshot,
-    MapIteratorExportSnapshot, MapModuleStringBasicString, __map_const_iterator, __map_iterator, eq, ne,
-    ne_tree_const_iterator,
-};
-use crate::lib::memory::{Delete, allocator, unique_ptr_2};
-use crate::lib::optional::optional;
+use crate::lib::map::{MapExportSnapshot, MapModuleStringBasicString, eq, ne, ne_tree_const_iterator};
+use crate::lib::memory::allocator;
+use crate::lib::optional::optional_2;
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::span::span;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::{
     add_str, add_str_copy, add_string, add_string_copy, add_string_string, add_string_string_copy, eq_str, string,
 };
-use crate::lib::tree::{TreeNodeExportSnapshot, TreeNodeModule, __tree_node_destructor};
-use crate::lib::tuple::{TupleAggregateOfImpl, TupleElementOfImplArbitraryImpl, TupleU8ListU8};
+use crate::lib::tree::{TreeNodeExportSnapshot, TreeNodeModule};
+use crate::lib::tuple::{TupleAggregateOfImpl, TupleU8ListU8};
 use crate::lib::utility::pair;
 use crate::lib::vector::{VectorStringLocal, vector};
 use crate::src::api::api::Utils;
@@ -56,30 +50,28 @@ use crate::src::base::macros::{Use, use_, use_2};
 use crate::src::base::platform::platform::Stack;
 use crate::src::execution::isolate;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
-use crate::src::flags::flags::{FlagValue, V8_FLAGS};
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::flags::save_flags::SaveFlags;
 use crate::src::objects::module;
 use crate::src::objects::casting::cast;
 use crate::src::objects::cell::Cell;
-use crate::src::objects::hash_table::HashTableBase;
 use crate::src::objects::heap_object::is_js_module_namespace;
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::is_undefined;
 use crate::src::objects::tagged::Tagged;
 use crate::src::objects::union::Union;
 use crate::test_::unittests::copies::lib::tuple::{
-    TupleElementOfImplCorpusTypeU8, TupleModuleGraphSpec, TupleU8ArbitraryImpl, TupleU8ElementOfImplCorpusType,
-    TupleU8Tuple,
+    TupleElementOfImplCorpusTypeU8, TupleModuleGraphSpec, TupleU8ElementOfImplCorpusType, TupleU8Tuple,
 };
-use crate::test_::unittests::copies::src::base::logging::cmp_ne_impl_module_status;
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::AggregateOfImplU8InRangeImplSourceModuleSpec;
 use crate::test_::unittests::test_utils::{CountersMode, WithDefaultPlatformMixin, WithIsolateMixin, WithIsolateScopeMixin};
 use crate::third_party::fuzztest::src::fuzztest::domain_core::{
-    arbitrary, element_of, in_range, struct_of_3, struct_of_module_graph_spec, struct_of_source_module_spec,
-    struct_of_stmt_spec, struct_of_then_export_spec, vector_of, vector_of_2,
+    arbitrary, element_of, in_range, struct_of_driver_action_spec, struct_of_edge_spec, struct_of_module_graph_spec,
+    struct_of_source_module_spec, struct_of_stmt_spec, struct_of_then_export_spec, vector_of,
+    vector_of_synthetic_module_kind,
 };
 use crate::third_party::fuzztest::src::fuzztest::googletest_fixture_adapter::{
-    Construct, Destroy, GoogleTestFixtureAdapter, GoogleTestFixtureAdapterVtable,
+    GoogleTestFixtureAdapter, GoogleTestFixtureAdapterVtable,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
     AggregateOfImplDriverActionKind, AggregateOfImplDriverActionSpec, AggregateOfImplOpKind, AggregateOfImplU8,
@@ -92,9 +84,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of
     SequenceContainerOfImplEdgeSpec, SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplStmtSpec,
     SequenceContainerOfImplSyntheticModuleKind,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
-    ElementOfImpl, ElementOfImplCorpusType,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::{PerFuzzTestFixture, PerFuzzTestFixtureVtable};
 use crate::third_party::fuzztest::src::fuzztest::internal::registration::{
@@ -105,35 +95,68 @@ use crate::third_party::fuzztest::src::fuzztest::internal::registry::Registratio
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, TestSetupShouldBeSpelledSetUp};
 use crate::third_party::libc__::src::src::string::to_string_usize;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Provide operator<< and AbslStringify for domain structs that implement
 /// Print(std::ostream&), matching test/unittests/wasm/*-fuzztest.cc.
-pub unsafe fn print_driver_action_spec(os: *mut ostream, t: *const DriverActionSpec) -> *mut ostream {
-    DriverActionSpec::print(t, os);
+pub unsafe fn print_driver_action_spec(os: Ptr<ostream>, t: Ptr<DriverActionSpec>) -> Ptr<ostream> {
+    t.print(os);
     os
 }
 
-pub unsafe fn print_source_module_spec(os: *mut ostream, t: *const SourceModuleSpec) -> *mut ostream {
-    SourceModuleSpec::print(t, os);
+pub unsafe fn print_source_module_spec(os: Ptr<ostream>, t: Ptr<SourceModuleSpec>) -> Ptr<ostream> {
+    t.print(os);
     os
 }
 
-pub unsafe fn absl_stringify<T: Copy>(sink: *mut FormatSink, t: *const T)
-where
-    T: Print,
-{
+pub unsafe fn absl_stringify_driver_action_spec(sink: Ptr<FormatSink>, t: Ptr<DriverActionSpec>) {
     rt::object!(os = ostringstream::construct());
-    <T as Print>::print(t, os as *mut ostream);
-    {
-        rt::temp!(t_2, string);
-        ostringstream::str(t_2.p(), os);
-        FormatSink::append(sink, string::to_basic_string_view(t_2.live()));
-    }
+    t.print(os.cast());
+    rt::object!(string, t_2 = os.str());
+    sink.append(t_2.to_basic_string_view());
 }
 
-pub trait Print: Sized {
-    unsafe fn print(this: *const Self, os: *mut ostream);
+pub unsafe fn absl_stringify_edge_spec(sink: Ptr<FormatSink>, t: Ptr<EdgeSpec>) {
+    rt::object!(os = ostringstream::construct());
+    t.print(os.cast());
+    rt::object!(string, t_2 = os.str());
+    sink.append(t_2.to_basic_string_view());
 }
+
+pub unsafe fn absl_stringify_module_graph_spec(sink: Ptr<FormatSink>, t: Ptr<ModuleGraphSpec>) {
+    rt::object!(os = ostringstream::construct());
+    t.print(os.cast());
+    rt::object!(string, t_2 = os.str());
+    sink.append(t_2.to_basic_string_view());
+}
+
+pub unsafe fn absl_stringify_source_module_spec(sink: Ptr<FormatSink>, t: Ptr<SourceModuleSpec>) {
+    rt::object!(os = ostringstream::construct());
+    t.print(os.cast());
+    rt::object!(string, t_2 = os.str());
+    sink.append(t_2.to_basic_string_view());
+}
+
+pub unsafe fn absl_stringify_stmt_spec(sink: Ptr<FormatSink>, t: Ptr<StmtSpec>) {
+    rt::object!(os = ostringstream::construct());
+    t.print(os.cast());
+    rt::object!(string, t_2 = os.str());
+    sink.append(t_2.to_basic_string_view());
+}
+
+pub unsafe fn absl_stringify_then_export_spec(sink: Ptr<FormatSink>, t: Ptr<ThenExportSpec>) {
+    rt::object!(os = ostringstream::construct());
+    t.print(os.cast());
+    rt::object!(string, t_2 = os.str());
+    sink.append(t_2.to_basic_string_view());
+}
+
+rt::forward!(Ptr<FormatSink> as AbslStringify<DriverActionSpec>: absl_stringify(sink: Self, t: Ptr<DriverActionSpec>) = absl_stringify_driver_action_spec);
+rt::forward!(Ptr<FormatSink> as AbslStringify<EdgeSpec>: absl_stringify(sink: Self, t: Ptr<EdgeSpec>) = absl_stringify_edge_spec);
+rt::forward!(Ptr<FormatSink> as AbslStringify<ModuleGraphSpec>: absl_stringify(sink: Self, t: Ptr<ModuleGraphSpec>) = absl_stringify_module_graph_spec);
+rt::forward!(Ptr<FormatSink> as AbslStringify<SourceModuleSpec>: absl_stringify(sink: Self, t: Ptr<SourceModuleSpec>) = absl_stringify_source_module_spec);
+rt::forward!(Ptr<FormatSink> as AbslStringify<StmtSpec>: absl_stringify(sink: Self, t: Ptr<StmtSpec>) = absl_stringify_stmt_spec);
+rt::forward!(Ptr<FormatSink> as AbslStringify<ThenExportSpec>: absl_stringify(sink: Self, t: Ptr<ThenExportSpec>) = absl_stringify_then_export_spec);
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -167,24 +190,24 @@ impl EdgeKind {
     }
 }
 
-pub unsafe fn edge_kind_name(kind: EdgeKind) -> *const i8 {
+pub unsafe fn edge_kind_name(kind: EdgeKind) -> Ptr<i8> {
     match kind {
-        EdgeKind::StaticNamed => c"import{val}".as_ptr(),
-        EdgeKind::StaticLet => c"import{l_val}".as_ptr(),
-        EdgeKind::StaticDefault => c"import def".as_ptr(),
-        EdgeKind::StaticNamespace => c"import*as ns".as_ptr(),
-        EdgeKind::StaticDefaultAndNamespace => c"import def,*as ns".as_ptr(),
-        EdgeKind::StaticDefaultAndNamed => c"import def,{val}".as_ptr(),
-        EdgeKind::StaticEmpty => c"import{}".as_ptr(),
-        EdgeKind::StaticQuoted => c"import{'quoted name'}".as_ptr(),
-        EdgeKind::StaticBare => c"import".as_ptr(),
-        EdgeKind::DeferNamespace => c"import defer*as ns".as_ptr(),
-        EdgeKind::SourceStatic => c"import source".as_ptr(),
-        EdgeKind::ExportStar => c"export*".as_ptr(),
-        EdgeKind::ExportNamed => c"export{val}".as_ptr(),
-        EdgeKind::ExportNamespace => c"export*as ns".as_ptr(),
-        EdgeKind::ExportMissing => c"export{missing}".as_ptr(),
-        EdgeKind::ExportCircular => c"export{circular_x}".as_ptr(),
+        EdgeKind::StaticNamed => c"import{val}".p(),
+        EdgeKind::StaticLet => c"import{l_val}".p(),
+        EdgeKind::StaticDefault => c"import def".p(),
+        EdgeKind::StaticNamespace => c"import*as ns".p(),
+        EdgeKind::StaticDefaultAndNamespace => c"import def,*as ns".p(),
+        EdgeKind::StaticDefaultAndNamed => c"import def,{val}".p(),
+        EdgeKind::StaticEmpty => c"import{}".p(),
+        EdgeKind::StaticQuoted => c"import{'quoted name'}".p(),
+        EdgeKind::StaticBare => c"import".p(),
+        EdgeKind::DeferNamespace => c"import defer*as ns".p(),
+        EdgeKind::SourceStatic => c"import source".p(),
+        EdgeKind::ExportStar => c"export*".p(),
+        EdgeKind::ExportNamed => c"export{val}".p(),
+        EdgeKind::ExportNamespace => c"export*as ns".p(),
+        EdgeKind::ExportMissing => c"export{missing}".p(),
+        EdgeKind::ExportCircular => c"export{circular_x}".p(),
     }
 }
 
@@ -197,12 +220,10 @@ pub struct EdgeSpec {
 
 impl EdgeSpec {
     #[inline]
-    pub unsafe fn print(this: *const Self, os: *mut ostream) {
-        ostream::shl_i32(print_str(print_str(os, edge_kind_name((*this).kind)), c"->".as_ptr()), (*this).target as i32);
+    pub unsafe fn print(&self, os: Ptr<ostream>) {
+        print_str(print_str(os, edge_kind_name(self.kind)), c"->".p()).shl_i32(self.target as i32);
     }
 }
-
-rt::forward!(EdgeSpec as Print: print(this: *const Self, os: *mut ostream) = Self::print);
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -270,22 +291,22 @@ impl WrapperKind {
     }
 }
 
-pub unsafe fn wrapper_kind_name(kind: WrapperKind) -> *const i8 {
+pub unsafe fn wrapper_kind_name(kind: WrapperKind) -> Ptr<i8> {
     match kind {
-        WrapperKind::None => c"bare".as_ptr(),
-        WrapperKind::TryCatch => c"try_catch".as_ptr(),
-        WrapperKind::TryFinally => c"try_finally".as_ptr(),
-        WrapperKind::TryCatchFinally => c"try_catch_finally".as_ptr(),
-        WrapperKind::Using => c"using".as_ptr(),
-        WrapperKind::AwaitUsing => c"await_using".as_ptr(),
-        WrapperKind::Microtask => c"microtask".as_ptr(),
-        WrapperKind::ForAwait => c"for_await".as_ptr(),
-        WrapperKind::OptimizedFn => c"opt_fn".as_ptr(),
-        WrapperKind::StaticBlock => c"static_block".as_ptr(),
-        WrapperKind::Eval => c"eval".as_ptr(),
-        WrapperKind::PrepareStackTrace => c"prepare_stack_trace".as_ptr(),
-        WrapperKind::ObjectProtoThen => c"object_proto_then".as_ptr(),
-        WrapperKind::PromiseThenPatch => c"promise_then_patch".as_ptr(),
+        WrapperKind::None => c"bare".p(),
+        WrapperKind::TryCatch => c"try_catch".p(),
+        WrapperKind::TryFinally => c"try_finally".p(),
+        WrapperKind::TryCatchFinally => c"try_catch_finally".p(),
+        WrapperKind::Using => c"using".p(),
+        WrapperKind::AwaitUsing => c"await_using".p(),
+        WrapperKind::Microtask => c"microtask".p(),
+        WrapperKind::ForAwait => c"for_await".p(),
+        WrapperKind::OptimizedFn => c"opt_fn".p(),
+        WrapperKind::StaticBlock => c"static_block".p(),
+        WrapperKind::Eval => c"eval".p(),
+        WrapperKind::PrepareStackTrace => c"prepare_stack_trace".p(),
+        WrapperKind::ObjectProtoThen => c"object_proto_then".p(),
+        WrapperKind::PromiseThenPatch => c"promise_then_patch".p(),
     }
 }
 
@@ -330,31 +351,31 @@ impl OpKind {
     }
 }
 
-pub unsafe fn op_kind_name(kind: OpKind) -> *const i8 {
+pub unsafe fn op_kind_name(kind: OpKind) -> Ptr<i8> {
     match kind {
-        OpKind::Nop => c"nop".as_ptr(),
-        OpKind::AwaitZero => c"await_0".as_ptr(),
-        OpKind::AwaitPromiseResolve => c"await_resolve".as_ptr(),
-        OpKind::AwaitPromiseReject => c"await_reject".as_ptr(),
-        OpKind::AwaitPending => c"await_pending".as_ptr(),
-        OpKind::AwaitResumable => c"await_resumable".as_ptr(),
-        OpKind::AwaitThenable => c"await_thenable".as_ptr(),
-        OpKind::AwaitDynamicImport => c"await_import".as_ptr(),
-        OpKind::AwaitDynamicImportDefer => c"await_import_defer".as_ptr(),
-        OpKind::ThrowError => c"throw".as_ptr(),
-        OpKind::ThrowDefaultFlag => c"throw_default_flag".as_ptr(),
-        OpKind::Terminate => c"terminate".as_ptr(),
-        OpKind::StackOverflow => c"stack_overflow".as_ptr(),
-        OpKind::DynamicImport => c"import()".as_ptr(),
-        OpKind::DynamicImportDefer => c"import.defer()".as_ptr(),
-        OpKind::DynamicImportSource => c"import.source()".as_ptr(),
-        OpKind::BadDynamicImport => c"bad_import()".as_ptr(),
-        OpKind::NsGetVal => c"ns.val".as_ptr(),
-        OpKind::NsReflectAndKeys => c"ns_keys".as_ptr(),
-        OpKind::NsMutateAndIntegrity => c"ns_mutate".as_ptr(),
-        OpKind::NsSpreadAndProxy => c"ns_proxy".as_ptr(),
-        OpKind::ImportMeta => c"import.meta".as_ptr(),
-        OpKind::TriggerGC => c"gc()".as_ptr(),
+        OpKind::Nop => c"nop".p(),
+        OpKind::AwaitZero => c"await_0".p(),
+        OpKind::AwaitPromiseResolve => c"await_resolve".p(),
+        OpKind::AwaitPromiseReject => c"await_reject".p(),
+        OpKind::AwaitPending => c"await_pending".p(),
+        OpKind::AwaitResumable => c"await_resumable".p(),
+        OpKind::AwaitThenable => c"await_thenable".p(),
+        OpKind::AwaitDynamicImport => c"await_import".p(),
+        OpKind::AwaitDynamicImportDefer => c"await_import_defer".p(),
+        OpKind::ThrowError => c"throw".p(),
+        OpKind::ThrowDefaultFlag => c"throw_default_flag".p(),
+        OpKind::Terminate => c"terminate".p(),
+        OpKind::StackOverflow => c"stack_overflow".p(),
+        OpKind::DynamicImport => c"import()".p(),
+        OpKind::DynamicImportDefer => c"import.defer()".p(),
+        OpKind::DynamicImportSource => c"import.source()".p(),
+        OpKind::BadDynamicImport => c"bad_import()".p(),
+        OpKind::NsGetVal => c"ns.val".p(),
+        OpKind::NsReflectAndKeys => c"ns_keys".p(),
+        OpKind::NsMutateAndIntegrity => c"ns_mutate".p(),
+        OpKind::NsSpreadAndProxy => c"ns_proxy".p(),
+        OpKind::ImportMeta => c"import.meta".p(),
+        OpKind::TriggerGC => c"gc()".p(),
     }
 }
 
@@ -369,30 +390,26 @@ pub struct StmtSpec {
 
 impl StmtSpec {
     #[inline]
-    pub unsafe fn print(this: *const Self, os: *mut ostream) {
+    pub unsafe fn print(&self, os: Ptr<ostream>) {
         print_str(
-            ostream::shl_i32(
+            print_str(
                 print_str(
                     print_str(
                         print_str(
-                            print_str(
-                                print_str(print_str(os, wrapper_kind_name((*this).wrapper)), c"(".as_ptr()),
-                                op_kind_name((*this).primary_op),
-                            ),
-                            c", ".as_ptr(),
+                            print_str(print_str(os, wrapper_kind_name(self.wrapper)), c"(".p()),
+                            op_kind_name(self.primary_op),
                         ),
-                        op_kind_name((*this).secondary_op),
+                        c", ".p(),
                     ),
-                    c", tgt=".as_ptr(),
+                    op_kind_name(self.secondary_op),
                 ),
-                (*this).target as i32,
-            ),
-            c")".as_ptr(),
+                c", tgt=".p(),
+            )
+            .shl_i32(self.target as i32),
+            c")".p(),
         );
     }
 }
-
-rt::forward!(StmtSpec as Print: print(this: *const Self, os: *mut ostream) = Self::print);
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -424,31 +441,24 @@ pub struct ThenExportSpec {
 
 impl ThenExportSpec {
     #[inline]
-    pub unsafe fn print(this: *const Self, os: *mut ostream) {
-        if matches!((*this).settle, ThenSettleKind::None) {
-            print_str(os, c"no_then".as_ptr());
+    pub unsafe fn print(&self, os: Ptr<ostream>) {
+        if matches!(self.settle, ThenSettleKind::None) {
+            print_str(os, c"no_then".p());
             return;
         }
         print_str(
-            ostream::shl_i32(
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(
-                            ostream::shl_i32(print_str(os, c"then(settle=".as_ptr()), (*this).settle as i32),
-                            c", op=".as_ptr(),
-                        ),
-                        op_kind_name((*this).side_effect),
-                    ),
-                    c", tgt=".as_ptr(),
+                    print_str(print_str(os, c"then(settle=".p()).shl_i32(self.settle as i32), c", op=".p()),
+                    op_kind_name(self.side_effect),
                 ),
-                (*this).target as i32,
-            ),
-            c")".as_ptr(),
+                c", tgt=".p(),
+            )
+            .shl_i32(self.target as i32),
+            c")".p(),
         );
     }
 }
-
-rt::forward!(ThenExportSpec as Print: print(this: *const Self, os: *mut ostream) = Self::print);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -462,79 +472,70 @@ pub struct SourceModuleSpec {
 
 impl SourceModuleSpec {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            edges: vector::new_move(&raw mut (*other).edges),
-            default_export: (*other).default_export,
-            extra_export_flags: (*other).extra_export_flags,
-            then_export: (*other).then_export,
-            statements: vector::new_move(&raw mut (*other).statements),
+            edges: vector::new_move(other.edges.p()),
+            default_export: other.default_export,
+            extra_export_flags: other.extra_export_flags,
+            then_export: other.then_export,
+            statements: vector::new_move(other.statements.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        vector::assign_move(&raw mut (*this).edges, &raw mut (*other).edges);
-        (*this).default_export = (*other).default_export;
-        (*this).extra_export_flags = (*other).extra_export_flags;
-        (*this).then_export = (*other).then_export;
-        vector::assign_move(&raw mut (*this).statements, &raw mut (*other).statements);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.edges.assign_move(other.edges.p());
+        self.m().default_export = other.default_export;
+        self.m().extra_export_flags = other.extra_export_flags;
+        self.m().then_export = other.then_export;
+        self.statements.assign_move(other.statements.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).statements);
-        vector::destroy(&raw mut (*this).edges);
+    pub unsafe fn destroy(&self) {
+        self.statements.destroy();
+        self.edges.destroy();
     }
 }
 
-rt::forward!(SourceModuleSpec as NewWithZone<*mut SourceModuleSpec, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(SourceModuleSpec as OpAssign<*mut SourceModuleSpec, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(SourceModuleSpec as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(SourceModuleSpec as NewWithZone<Ptr<SourceModuleSpec>, false, (), (), (), false>: new(other: Ptr<SourceModuleSpec>) -> Self = Self::new_move);
 
 impl SourceModuleSpec {
     #[inline]
-    pub unsafe fn print(this: *const Self, os: *mut ostream) {
-        print_str(os, c"Mod{edges=[".as_ptr());
+    pub unsafe fn print(&self, os: Ptr<ostream>) {
+        print_str(os, c"Mod{edges=[".p());
         let mut i: usize = 0;
-        while i < vector::size(&raw const (*this).edges) {
+        while i < self.edges.size() {
             if i > 0 {
-                print_str(os, c", ".as_ptr());
+                print_str(os, c", ".p());
             }
-            EdgeSpec::print(vector::index(&raw const (*this).edges, i), os);
+            self.edges.index(i).print(os);
             i += 1;
         }
         print_str(
-            ostream::shl_i32(
-                print_str(
-                    ostream::shl_i32(print_str(os, c"], def=".as_ptr()), (*this).default_export as i32),
-                    c", extra=".as_ptr(),
-                ),
-                (*this).extra_export_flags as i32,
-            ),
-            c", ".as_ptr(),
+            print_str(print_str(os, c"], def=".p()).shl_i32(self.default_export as i32), c", extra=".p())
+                .shl_i32(self.extra_export_flags as i32),
+            c", ".p(),
         );
-        ThenExportSpec::print(&raw const (*this).then_export, os);
-        print_str(os, c", stmts=[".as_ptr());
+        self.then_export.print(os);
+        print_str(os, c", stmts=[".p());
         let mut i: usize = 0;
-        while i < vector::size(&raw const (*this).statements) {
+        while i < self.statements.size() {
             if i > 0 {
-                print_str(os, c", ".as_ptr());
+                print_str(os, c", ".p());
             }
-            StmtSpec::print(vector::index(&raw const (*this).statements, i), os);
+            self.statements.index(i).print(os);
             i += 1;
         }
-        print_str(os, c"]}".as_ptr());
+        print_str(os, c"]}".p());
     }
 }
 
 impl rt::Destroy for SourceModuleSpec {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SourceModuleSpec) { SourceModuleSpec::destroy(this) }
+    unsafe fn destroy(this: *mut SourceModuleSpec) { SourceModuleSpec::destroy(&*this) }
 }
-
-rt::forward!(SourceModuleSpec as Print: print(this: *const Self, os: *mut ostream) = Self::print);
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -585,23 +586,21 @@ impl DriverActionKind {
     }
 }
 
-pub unsafe fn driver_action_kind_name(kind: DriverActionKind) -> *const i8 {
+pub unsafe fn driver_action_kind_name(kind: DriverActionKind) -> Ptr<i8> {
     match kind {
-        DriverActionKind::Instantiate => c"Instantiate".as_ptr(),
-        DriverActionKind::Evaluate => c"Evaluate".as_ptr(),
-        DriverActionKind::EvaluateForImportDefer => c"EvaluateForImportDefer".as_ptr(),
-        DriverActionKind::EvaluateWithMicrotaskTerminate => c"EvaluateWithMicrotaskTerminate".as_ptr(),
-        DriverActionKind::GetNamespaceAndAccess => c"GetNamespaceAndAccess".as_ptr(),
-        DriverActionKind::GetDeferNamespaceAndAccess => c"GetDeferNamespaceAndAccess".as_ptr(),
-        DriverActionKind::GetDeferNamespaceAndAccessWithTerminate => {
-            c"GetDeferNamespaceAndAccessWithTerminate".as_ptr()
-        }
-        DriverActionKind::DynamicImportJS => c"DynamicImportJS".as_ptr(),
-        DriverActionKind::DynamicImportDeferJS => c"DynamicImportDeferJS".as_ptr(),
-        DriverActionKind::DynamicImportSourceJS => c"DynamicImportSourceJS".as_ptr(),
-        DriverActionKind::ResumeTla => c"ResumeTla".as_ptr(),
-        DriverActionKind::DrainMicrotasks => c"DrainMicrotasks".as_ptr(),
-        DriverActionKind::CheckStalledTlaAndGC => c"CheckStalledTlaAndGC".as_ptr(),
+        DriverActionKind::Instantiate => c"Instantiate".p(),
+        DriverActionKind::Evaluate => c"Evaluate".p(),
+        DriverActionKind::EvaluateForImportDefer => c"EvaluateForImportDefer".p(),
+        DriverActionKind::EvaluateWithMicrotaskTerminate => c"EvaluateWithMicrotaskTerminate".p(),
+        DriverActionKind::GetNamespaceAndAccess => c"GetNamespaceAndAccess".p(),
+        DriverActionKind::GetDeferNamespaceAndAccess => c"GetDeferNamespaceAndAccess".p(),
+        DriverActionKind::GetDeferNamespaceAndAccessWithTerminate => c"GetDeferNamespaceAndAccessWithTerminate".p(),
+        DriverActionKind::DynamicImportJS => c"DynamicImportJS".p(),
+        DriverActionKind::DynamicImportDeferJS => c"DynamicImportDeferJS".p(),
+        DriverActionKind::DynamicImportSourceJS => c"DynamicImportSourceJS".p(),
+        DriverActionKind::ResumeTla => c"ResumeTla".p(),
+        DriverActionKind::DrainMicrotasks => c"DrainMicrotasks".p(),
+        DriverActionKind::CheckStalledTlaAndGC => c"CheckStalledTlaAndGC".p(),
     }
 }
 
@@ -614,18 +613,13 @@ pub struct DriverActionSpec {
 
 impl DriverActionSpec {
     #[inline]
-    pub unsafe fn print(this: *const Self, os: *mut ostream) {
+    pub unsafe fn print(&self, os: Ptr<ostream>) {
         print_str(
-            ostream::shl_i32(
-                print_str(print_str(os, driver_action_kind_name((*this).kind)), c"(".as_ptr()),
-                (*this).target as i32,
-            ),
-            c")".as_ptr(),
+            print_str(print_str(os, driver_action_kind_name(self.kind)), c"(".p()).shl_i32(self.target as i32),
+            c")".p(),
         );
     }
 }
-
-rt::forward!(DriverActionSpec as Print: print(this: *const Self, os: *mut ostream) = Self::print);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -637,70 +631,65 @@ pub struct ModuleGraphSpec {
 
 impl ModuleGraphSpec {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            source_modules: vector::new_move(&raw mut (*other).source_modules),
-            synthetic_modules: vector::new_move(&raw mut (*other).synthetic_modules),
-            actions: vector::new_move(&raw mut (*other).actions),
+            source_modules: vector::new_move(other.source_modules.p()),
+            synthetic_modules: vector::new_move(other.synthetic_modules.p()),
+            actions: vector::new_move(other.actions.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).actions);
-        vector::destroy(&raw mut (*this).synthetic_modules);
-        vector::destroy_2(&raw mut (*this).source_modules);
+    pub unsafe fn destroy(&self) {
+        self.actions.destroy();
+        self.synthetic_modules.destroy();
+        self.source_modules.destroy_2();
     }
 }
 
-rt::forward!(ModuleGraphSpec as NewWithZone<*mut ModuleGraphSpec, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(ModuleGraphSpec as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(ModuleGraphSpec as NewWithZone<Ptr<ModuleGraphSpec>, false, (), (), (), false>: new(other: Ptr<ModuleGraphSpec>) -> Self = Self::new_move);
 
 impl ModuleGraphSpec {
     #[inline]
-    pub unsafe fn print(this: *const Self, os: *mut ostream) {
-        print_str(os, c"ModuleGraphSpec{\n".as_ptr());
+    pub unsafe fn print(&self, os: Ptr<ostream>) {
+        print_str(os, c"ModuleGraphSpec{\n".p());
         let mut i: usize = 0;
-        while i < vector::size(&raw const (*this).source_modules) {
+        while i < self.source_modules.size() {
             print_str(
                 print_source_module_spec(
-                    print_str(ostream::shl_usize(print_str(os, c"  ./m".as_ptr()), i), c".mjs: ".as_ptr()),
-                    vector::index(&raw const (*this).source_modules, i),
+                    print_str(print_str(os, c"  ./m".p()).shl_usize(i), c".mjs: ".p()),
+                    self.source_modules.index(i),
                 ),
-                c"\n".as_ptr(),
+                c"\n".p(),
             );
             i += 1;
         }
         let mut i: usize = 0;
-        while i < vector::size(&raw const (*this).synthetic_modules) {
+        while i < self.synthetic_modules.size() {
             print_str(
-                ostream::shl_i32(
-                    print_str(ostream::shl_usize(print_str(os, c"  ./s".as_ptr()), i), c".syn: kind=".as_ptr()),
-                    *vector::index(&raw const (*this).synthetic_modules, i) as i32,
-                ),
-                c"\n".as_ptr(),
+                print_str(print_str(os, c"  ./s".p()).shl_usize(i), c".syn: kind=".p())
+                    .shl_i32(*self.synthetic_modules.index(i) as i32),
+                c"\n".p(),
             );
             i += 1;
         }
-        print_str(os, c"  actions: [".as_ptr());
+        print_str(os, c"  actions: [".p());
         let mut i: usize = 0;
-        while i < vector::size(&raw const (*this).actions) {
+        while i < self.actions.size() {
             if i > 0 {
-                print_str(os, c", ".as_ptr());
+                print_str(os, c", ".p());
             }
-            print_driver_action_spec(os, vector::index(&raw const (*this).actions, i));
+            print_driver_action_spec(os, self.actions.index(i));
             i += 1;
         }
-        print_str(os, c"]\n}".as_ptr());
+        print_str(os, c"]\n}".p());
     }
 }
 
 impl rt::Destroy for ModuleGraphSpec {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ModuleGraphSpec) { ModuleGraphSpec::destroy(this) }
+    unsafe fn destroy(this: *mut ModuleGraphSpec) { ModuleGraphSpec::destroy(&*this) }
 }
-
-rt::forward!(ModuleGraphSpec as Print: print(this: *const Self, os: *mut ostream) = Self::print);
 
 /// Enable required harmony flags before TestWithIsolate initializes the Isolate
 /// so Genesis registers the corresponding intrinsics on the context.
@@ -711,23 +700,25 @@ pub struct WithModuleFeatureFlagsMixin {
     pub save_flags: SaveFlags,
 }
 
+rt::derives!(WithModuleFeatureFlagsMixin, base: Test);
+
 impl WithModuleFeatureFlagsMixin {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(WITH_MODULE_FEATURE_FLAGS_MIXIN_VTABLE);
-        SaveFlags::destroy(&raw mut (*this).save_flags);
-        Test::destroy(this as *mut Test);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(WITH_MODULE_FEATURE_FLAGS_MIXIN_VTABLE));
+        self.save_flags.destroy();
+        Test::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(WITH_MODULE_FEATURE_FLAGS_MIXIN_VTABLE);
-        SaveFlags::construct(&raw mut (*this).save_flags);
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).js_defer_import_eval, true);
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).js_source_phase_imports, true);
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).expose_gc, true);
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(WITH_MODULE_FEATURE_FLAGS_MIXIN_VTABLE));
+        self.save_flags.construct();
+        V8_FLAGS.js_defer_import_eval.set(true);
+        V8_FLAGS.js_source_phase_imports.set(true);
+        V8_FLAGS.expose_gc.set(true);
+        V8_FLAGS.allow_natives_syntax.set(true);
     }
 }
 
@@ -747,15 +738,18 @@ pub static WITH_MODULE_FEATURE_FLAGS_MIXIN_VTABLE: rt::Const<(rt::VTable<WithMod
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WithModuleFeatureFlagsMixinVtable {
-            destroy: WithModuleFeatureFlagsMixin::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WithModuleFeatureFlagsMixin::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -772,6 +766,8 @@ pub struct ModuleGraphTest {
     pub export_snapshots: MapExportSnapshot,
 }
 
+rt::derives!(ModuleGraphTest, base: WithIsolateScopeMixin<WithIsolateMixin<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>, { CountersMode::NoCounters as u32 }>>);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExportSnapshot {
@@ -787,180 +783,111 @@ impl ExportSnapshot {
 
 impl ModuleGraphTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         WithIsolateScopeMixin::<
             WithIsolateMixin<
                 WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
                 { CountersMode::NoCounters as u32 },
             >,
-        >::construct_test_with_module_feature_flags_mixin(
-            this as *mut WithIsolateScopeMixin<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(MODULE_GRAPH_TEST_VTABLE);
-        (*this).allow_terminate = false;
-        (*this).dynamic_import_count = 0;
-        (*this).module_names = vector::new();
-        MapModuleStringBasicString::construct(&raw mut (*this).module_map);
-        MapExportSnapshot::construct(&raw mut (*this).export_snapshots);
+        >::construct_test_with_module_feature_flags_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(MODULE_GRAPH_TEST_VTABLE));
+        self.m().allow_terminate = false;
+        self.m().dynamic_import_count = 0;
+        self.m().module_names = vector::<string, allocator<string>>::new();
+        self.module_map.construct();
+        self.export_snapshots.construct();
         // Centipede has a default stack limit of 128kB. Lower V8's stack limit so
         // stack overflows are caught by V8's stack guard before Centipede crashes.
-        Isolate::set_stack_limit(
-            WithIsolateScopeMixin::isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >,
-            ),
-            Stack::get_stack_start().to_usize().wrapping_sub((100 * KB) as usize),
-        );
-        Isolate::set_host_import_module_dynamically_callback(
-            WithIsolateScopeMixin::isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >,
-            ),
-            Some(Self::host_import_module_dynamically_callback_plain),
-        );
-        Isolate::set_host_import_module_with_phase_dynamically_callback(
-            WithIsolateScopeMixin::isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >,
-            ),
-            Some(Self::host_import_module_with_phase_dynamically_callback_plain),
-        );
-        Isolate::set_host_initialize_import_meta_object_callback(
-            WithIsolateScopeMixin::isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >,
-            ),
-            Some(Self::host_initialize_import_meta_object_callback_plain),
-        );
+        self.isolate().set_stack_limit(Stack::get_stack_start().to_usize().wrapping_sub((100 * KB) as usize));
+        self.isolate()
+            .set_host_import_module_dynamically_callback(Some(Self::host_import_module_dynamically_callback_plain));
+        self.isolate().set_host_import_module_with_phase_dynamically_callback(Some(
+            Self::host_import_module_with_phase_dynamically_callback_plain,
+        ));
+        self.isolate().set_host_initialize_import_meta_object_callback(Some(
+            Self::host_initialize_import_meta_object_callback_plain,
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(MODULE_GRAPH_TEST_VTABLE);
-        MapModuleStringBasicString::clear(&raw mut (*this).module_map);
-        if *ACTIVE_INSTANCE.p() == this {
-            *ACTIVE_INSTANCE.p() = ptr::null_mut();
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(MODULE_GRAPH_TEST_VTABLE));
+        self.module_map.clear();
+        if *ACTIVE_INSTANCE.p() == self.p() {
+            *ACTIVE_INSTANCE.p().m() = Ptr::null();
         }
-        MapExportSnapshot::destroy_3(&raw mut (*this).export_snapshots);
-        MapModuleStringBasicString::destroy_5(&raw mut (*this).module_map);
-        vector::destroy_2(&raw mut (*this).module_names);
+        self.export_snapshots.destroy();
+        self.module_map.destroy();
+        self.module_names.destroy_2();
         WithIsolateScopeMixin::<
             WithIsolateMixin<
                 WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
                 { CountersMode::NoCounters as u32 },
             >,
-        >::destroy_test_with_module_feature_flags_mixin(
-            this as *mut WithIsolateScopeMixin<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >,
-        );
+        >::destroy_test_with_module_feature_flags_mixin(self);
+    }
+
+    pub unsafe fn fuzz_module_graph_plain(p0: *mut Self, p1: *const ModuleGraphSpec) {
+        (*p0).fuzz_module_graph(Ptr::new(p1))
     }
 
     pub const MAX_DYNAMIC_IMPORTS_PER_ITERATION: i32 = 16;
 
     #[inline]
-    pub unsafe fn target_name(ret: *mut string, this: *const Self, idx: u8) {
-        if vector::<string, allocator<string>>::empty_string(&raw const (*this).module_names) {
-            *ret = string::with_value(c"./m0.mjs".as_ptr(), rt::zeroed!(allocator<i8>));
+    pub unsafe fn target_name(&self, ret: Ptr<string>, idx: u8) {
+        if self.module_names.empty() {
+            *ret.m() = string::with_value(c"./m0.mjs".p(), rt::zeroed!(allocator<i8>));
             return;
         }
-        *ret = string::new_copy(vector::<string, allocator<string>>::index_string(
-            &raw const (*this).module_names,
-            rt::rem(idx as usize, vector::<string, allocator<string>>::size_string(&raw const (*this).module_names)),
-        ));
+        *ret.m() = string::new_copy(self.module_names.index(rt::rem(idx as usize, self.module_names.size())));
     }
 
     #[inline]
-    pub unsafe fn source_target_name(ret: *mut string, this: *const Self, idx: u8, num_source: usize) {
+    pub unsafe fn source_target_name(&self, ret: Ptr<string>, idx: u8, num_source: usize) {
         if num_source == 0 {
-            *ret = string::with_value(c"./m0.mjs".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret.m() = string::with_value(c"./m0.mjs".p(), rt::zeroed!(allocator<i8>));
             return;
         }
-        {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            add_str(t_2.p(), c"./m".as_ptr(), {
-                to_string_usize(t.p(), idx as usize % num_source);
-                t.live()
-            });
-            add_string(ret, t_2.live(), c".mjs".as_ptr());
-        }
+        rt::temp!(t, string);
+        to_string_usize(t.p().raw(), idx as usize % num_source);
+        rt::object!(string, t_2 = add_str(c"./m".p(), t.live()));
+        add_string(ret, t_2, c".mjs".p());
     }
 
     #[inline]
     pub unsafe fn has_unsupported_import_attributes(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         import_attributes: Local<FixedArray>,
     ) -> bool {
-        if import_attributes.base.base.is_empty() || FixedArray::length(Local::arrow(&raw const import_attributes)) == 0
-        {
+        if import_attributes.base.is_empty() || import_attributes.length() == 0 {
             return false;
         }
-        rt::object!(
-            key = Utf8Value::construct(
-                isolate,
-                FixedArray::get(Local::arrow(&raw const import_attributes), 0).as_value()
-            )
-        );
-        rt::object!(
-            val = Utf8Value::construct(
-                isolate,
-                FixedArray::get(Local::arrow(&raw const import_attributes), 1).as_value()
-            )
-        );
-        {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            (!Utf8Value::deref_mut(key).is_null()
-                && !eq_str(
-                    {
-                        *t.p() = string::with_value(Utf8Value::deref_mut(key), rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                    c"type".as_ptr(),
-                ))
-                || (!Utf8Value::deref_mut(val).is_null()
-                    && !eq_str(
-                        {
-                            *t_2.p() = string::with_value(Utf8Value::deref_mut(val), rt::zeroed!(allocator<i8>));
-                            t_2.live()
-                        },
-                        c"json".as_ptr(),
-                    ))
-        }
+        rt::object!(key = Utf8Value::construct(isolate, import_attributes.get(0).as_value()));
+        rt::object!(val = Utf8Value::construct(isolate, import_attributes.get(1).as_value()));
+        rt::temp!(t, string);
+        (!(*key).deref_mut().is_null()
+            && !eq_str(
+                {
+                    *t.p().m() = string::with_value((*key).deref_mut(), rt::zeroed!(allocator<i8>));
+                    t.live()
+                },
+                c"type".p(),
+            ))
+            || (!(*val).deref_mut().is_null() && {
+                rt::scoped!(string, t_2 = string::with_value((*val).deref_mut(), rt::zeroed!(allocator<i8>)));
+                !eq_str(t_2.p(), c"json".p())
+            })
     }
 
     #[inline]
-    pub unsafe fn terminate_callback(info: *const FunctionCallbackInfo<Value>) {
-        if !(*ACTIVE_INSTANCE.p()).is_null() && (**ACTIVE_INSTANCE.p()).allow_terminate {
-            isolate::Isolate::terminate_execution(
-                FunctionCallbackInfo::<Value>::get_isolate(info) as *mut isolate::Isolate
-            );
+    pub unsafe fn terminate_callback(info: Ptr<FunctionCallbackInfo<Value>>) {
+        if !(*ACTIVE_INSTANCE.p()).is_null() && (*ACTIVE_INSTANCE.p()).allow_terminate {
+            info.get_isolate().cast::<isolate::Isolate>().terminate_execution();
         }
+    }
+
+    pub unsafe fn terminate_callback_plain(p0: *const FunctionCallbackInfo<Value>) {
+        Self::terminate_callback(Ptr::new(p0))
     }
 
     pub unsafe fn host_initialize_import_meta_object_callback_plain(p0: usize, p1: usize, p2: usize) {
@@ -1017,22 +944,22 @@ pub static MODULE_GRAPH_TEST_VTABLE: rt::Const<(rt::VTable<ModuleGraphTestVtable
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ModuleGraphTestVtable {
-        destroy: ModuleGraphTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ModuleGraphTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
-rt::forward!(ModuleGraphTest as Construct: construct(this: *mut Self) = Self::construct);
-rt::forward!(ModuleGraphTest as Destroy: destroy(this: *mut Self) = Self::destroy);
-
-pub static ACTIVE_INSTANCE: rt::Global<*mut ModuleGraphTest> = rt::Global::new(ptr::null_mut());
+pub static ACTIVE_INSTANCE: rt::Global<Ptr<ModuleGraphTest>> = rt::Global::new(Ptr::null());
 
 impl ModuleGraphTest {
     pub unsafe fn resolve_module_callback(
@@ -1043,34 +970,31 @@ impl ModuleGraphTest {
     ) -> MaybeLocal<Module> {
         let isolate = Isolate::get_current();
         if (*ACTIVE_INSTANCE.p()).is_null() {
-            Isolate::throw_error::<19, _>(isolate, rt::literal(b"No active instance\0"));
+            isolate.throw_error::<19, 19>(Ptr::new(rt::literal(b"No active instance\0")));
             return MaybeLocal::new();
         }
         if Self::has_unsupported_import_attributes(isolate, import_attributes) {
-            Isolate::throw_error::<29, _>(isolate, rt::literal(b"Unsupported import attribute\0"));
+            isolate.throw_error::<29, 29>(Ptr::new(rt::literal(b"Unsupported import attribute\0")));
             return MaybeLocal::new();
         }
-        rt::object!(spec_utf8 = Utf8Value::construct(isolate, Local::<Value>::from_local(specifier)));
+        rt::object!(spec_utf8 = Utf8Value::construct(isolate, Local::from_local(specifier)));
         rt::scoped!(
             string,
             key = string::with_value(
-                if !Utf8Value::deref_mut(spec_utf8).is_null() {
-                    Utf8Value::deref_mut(spec_utf8)
+                if !(*spec_utf8).deref_mut().is_null() {
+                    (*spec_utf8).deref_mut()
                 } else {
-                    rt::EMPTY.as_ptr()
+                    Ptr::new(rt::EMPTY.as_ptr())
                 },
                 rt::zeroed!(allocator<i8>)
             )
         );
-        let it = MapModuleStringBasicString::find_mut(&raw mut (**ACTIVE_INSTANCE.p()).module_map, &raw const key);
-        if eq(it, MapModuleStringBasicString::end_mut(&raw mut (**ACTIVE_INSTANCE.p()).module_map)) {
-            Isolate::throw_error::<17, _>(isolate, rt::literal(b"Module not found\0"));
+        let it = (*ACTIVE_INSTANCE.p()).module_map.find_mut(key.p());
+        if eq(it, (*ACTIVE_INSTANCE.p()).module_map.end_mut()) {
+            isolate.throw_error::<17, 17>(Ptr::new(rt::literal(b"Module not found\0")));
             return MaybeLocal::new();
         }
-        MaybeLocal::from_local(PersistentBase::get(
-            &raw mut (*__map_iterator::arrow(&raw const it)).second as *const PersistentBase<Module>,
-            isolate,
-        ))
+        MaybeLocal::from_local(it.second.get(isolate))
     }
 
     pub unsafe fn resolve_module_callback_plain(p0: usize, p1: usize, p2: usize, p3: usize) -> MaybeLocal<Module> {
@@ -1085,38 +1009,32 @@ impl ModuleGraphTest {
     ) -> MaybeLocal<Object> {
         let isolate = Isolate::get_current();
         if (*ACTIVE_INSTANCE.p()).is_null() || Self::has_unsupported_import_attributes(isolate, import_attributes) {
-            Isolate::throw_error::<29, _>(isolate, rt::literal(b"Unsupported import attribute\0"));
+            isolate.throw_error::<29, 29>(Ptr::new(rt::literal(b"Unsupported import attribute\0")));
             return MaybeLocal::new();
         }
-        rt::object!(spec_utf8 = Utf8Value::construct(isolate, Local::<Value>::from_local(specifier)));
+        rt::object!(spec_utf8 = Utf8Value::construct(isolate, Local::from_local(specifier)));
         rt::scoped!(
             string,
             key = string::with_value(
-                if !Utf8Value::deref_mut(spec_utf8).is_null() {
-                    Utf8Value::deref_mut(spec_utf8)
+                if !(*spec_utf8).deref_mut().is_null() {
+                    (*spec_utf8).deref_mut()
                 } else {
-                    rt::EMPTY.as_ptr()
+                    Ptr::new(rt::EMPTY.as_ptr())
                 },
                 rt::zeroed!(allocator<i8>)
             )
         );
-        if string::find_str(&raw const key, c".syn".as_ptr(), 0) != usize::MAX
-            || eq(
-                MapModuleStringBasicString::find_mut(&raw mut (**ACTIVE_INSTANCE.p()).module_map, &raw const key),
-                MapModuleStringBasicString::end_mut(&raw mut (**ACTIVE_INSTANCE.p()).module_map),
-            )
+        if key.find_str(c".syn".p(), 0) != usize::MAX
+            || eq((*ACTIVE_INSTANCE.p()).module_map.find_mut(key.p()), (*ACTIVE_INSTANCE.p()).module_map.end_mut())
         {
-            Isolate::throw_exception(
-                isolate,
-                Exception::syntax_error(
-                    String::new_from_utf8_literal_with_type::<27, _>(
-                        isolate,
-                        rt::literal(b"Source phase not supported\0"),
-                        NewStringType::Normal,
-                    ),
-                    Local::new(),
+            isolate.throw_exception(Exception::syntax_error(
+                String::new_from_utf8_literal_with_type::<27, 27>(
+                    isolate,
+                    Ptr::new(rt::literal(b"Source phase not supported\0")),
+                    NewStringType::Normal,
                 ),
-            );
+                Local::new(),
+            ));
             return MaybeLocal::new();
         }
         MaybeLocal::from_local(Object::make(isolate))
@@ -1142,223 +1060,181 @@ impl ModuleGraphTest {
         meta: Local<Object>,
     ) {
         let isolate = Isolate::get_current();
-        let url_key =
-            String::new_from_utf8_literal_with_type::<4, _>(isolate, rt::literal(b"url\0"), NewStringType::Normal);
-        use_2!(Use::new(&mut Object::create_data_property(
-            Local::arrow(&raw const meta),
+        let url_key = String::new_from_utf8_literal_with_type::<4, 4>(
+            isolate,
+            Ptr::new(rt::literal(b"url\0")),
+            NewStringType::Normal,
+        );
+        use_!(Use::new(Ptr::to(&mut meta.create_data_property(
             context,
             Local::<Name>::from_local(url_key),
-            Module::get_resource_name(Local::arrow(&raw const module))
-        )));
+            module.get_resource_name()
+        ))));
     }
 
-    pub unsafe fn module_resolution_success_callback(info: *const FunctionCallbackInfo<Value>) {
-        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+    pub unsafe fn module_resolution_success_callback(info: Ptr<FunctionCallbackInfo<Value>>) {
+        let isolate = info.get_isolate();
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let context = Isolate::get_current_context(isolate);
-        let data = FunctionCallbackInfo::<Value>::data_v2(info).as_value().as_array();
+        let context = isolate.get_current_context();
+        let data = info.data_v2().as_value().as_array_();
         let mut resolver_val = Local::<Value>::new();
         let mut ns_val = Local::<Value>::new();
-        if !MaybeLocal::to_local(
-            &Object::get_u32(Local::arrow(&raw const data) as *mut Object, context, 0),
-            &raw mut resolver_val,
-        ) || !MaybeLocal::to_local(
-            &Object::get_u32(Local::arrow(&raw const data) as *mut Object, context, 1),
-            &raw mut ns_val,
-        ) {
+        if !data.get_u32(context, 0).to_local(resolver_val.p()) || !data.get_u32(context, 1).to_local(ns_val.p()) {
             return;
         }
-        use_2!(Use::new(&mut PromiseResolver::resolve(
-            Local::arrow(&resolver_val.as_promise_resolver()),
-            context,
-            ns_val
-        )));
+        use_!(Use::new(Ptr::to(&mut resolver_val.as_promise_resolver().resolve(context, ns_val))));
     }
 
-    pub unsafe fn module_resolution_failure_callback(info: *const FunctionCallbackInfo<Value>) {
-        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+    pub unsafe fn module_resolution_success_callback_plain(p0: *const FunctionCallbackInfo<Value>) {
+        Self::module_resolution_success_callback(Ptr::new(p0))
+    }
+
+    pub unsafe fn module_resolution_failure_callback(info: Ptr<FunctionCallbackInfo<Value>>) {
+        let isolate = info.get_isolate();
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let context = Isolate::get_current_context(isolate);
-        let data = FunctionCallbackInfo::<Value>::data_v2(info).as_value().as_array();
+        let context = isolate.get_current_context();
+        let data = info.data_v2().as_value().as_array_();
         let mut resolver_val = Local::<Value>::new();
-        if !MaybeLocal::to_local(
-            &Object::get_u32(Local::arrow(&raw const data) as *mut Object, context, 0),
-            &raw mut resolver_val,
-        ) {
+        if !data.get_u32(context, 0).to_local(resolver_val.p()) {
             return;
         }
-        let reason: Local<Value> = if FunctionCallbackInfo::<Value>::length(info) > 0 {
-            FunctionCallbackInfo::<Value>::index(info, 0)
-        } else {
-            undefined(isolate).as_value()
-        };
-        use_2!(Use::new(&mut PromiseResolver::reject(
-            Local::arrow(&resolver_val.as_promise_resolver()),
-            context,
-            reason
-        )));
+        let reason: Local<Value> = if info.length() > 0 { info.index(0) } else { undefined(isolate).as_value() };
+        use_!(Use::new(Ptr::to(&mut resolver_val.as_promise_resolver().reject(context, reason))));
     }
 
-    pub unsafe fn do_dynamic_import_microtask(info: *const FunctionCallbackInfo<Value>) {
-        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-        if (*ACTIVE_INSTANCE.p()).is_null() || Isolate::is_execution_terminating(isolate) {
+    pub unsafe fn module_resolution_failure_callback_plain(p0: *const FunctionCallbackInfo<Value>) {
+        Self::module_resolution_failure_callback(Ptr::new(p0))
+    }
+
+    pub unsafe fn do_dynamic_import_microtask(info: Ptr<FunctionCallbackInfo<Value>>) {
+        let isolate = info.get_isolate();
+        if (*ACTIVE_INSTANCE.p()).is_null() || isolate.is_execution_terminating() {
             return;
         }
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        let context = Isolate::get_current_context(isolate);
-        let data = FunctionCallbackInfo::<Value>::data_v2(info).as_value().as_array();
+        let context = isolate.get_current_context();
+        let data = info.data_v2().as_value().as_array_();
         let mut spec_val = Local::<Value>::new();
         let mut phase_val = Local::<Value>::new();
         let mut invalid_attrs_val = Local::<Value>::new();
         let mut resolver_val = Local::<Value>::new();
-        if !MaybeLocal::to_local(
-            &Object::get_u32(Local::arrow(&raw const data) as *mut Object, context, 0),
-            &raw mut spec_val,
-        ) || !MaybeLocal::to_local(
-            &Object::get_u32(Local::arrow(&raw const data) as *mut Object, context, 1),
-            &raw mut phase_val,
-        ) || !MaybeLocal::to_local(
-            &Object::get_u32(Local::arrow(&raw const data) as *mut Object, context, 2),
-            &raw mut invalid_attrs_val,
-        ) || !MaybeLocal::to_local(
-            &Object::get_u32(Local::arrow(&raw const data) as *mut Object, context, 3),
-            &raw mut resolver_val,
-        ) {
+        if !data.get_u32(context, 0).to_local(spec_val.p())
+            || !data.get_u32(context, 1).to_local(phase_val.p())
+            || !data.get_u32(context, 2).to_local(invalid_attrs_val.p())
+            || !data.get_u32(context, 3).to_local(resolver_val.p())
+        {
             return;
         }
         let mut resolver = resolver_val.as_promise_resolver();
-        let phase = ModuleImportPhase::from_raw(Int32::value(Local::arrow(&phase_val.as_int32())));
-        let invalid_attrs = Value::boolean_value(Local::arrow(&raw const invalid_attrs_val), isolate);
+        let phase = ModuleImportPhase::from_raw(phase_val.as_int32().value());
+        let invalid_attrs = invalid_attrs_val.boolean_value(isolate);
         if invalid_attrs {
-            use_!(Use::new(&mut PromiseResolver::reject(
-                Local::arrow(&raw const resolver),
+            use_2!(Use::new(Ptr::to(&mut resolver.reject(
                 context,
                 Exception::error(
-                    String::new_from_utf8_literal_with_type::<29, _>(
+                    String::new_from_utf8_literal_with_type::<29, 29>(
                         isolate,
-                        rt::literal(b"Unsupported import attribute\0"),
+                        Ptr::new(rt::literal(b"Unsupported import attribute\0")),
                         NewStringType::Normal
                     ),
                     Local::new()
                 )
-            )));
+            ))));
             return;
         }
-        let i_isolate = isolate as *mut isolate::Isolate;
+        let i_isolate = isolate.cast::<isolate::Isolate>();
         rt::object!(try_catch = TryCatch::construct(isolate));
         let reject_from_try_catch = {
-            let resolver = &raw mut resolver;
+            let resolver = resolver.p();
             move || {
-                if Isolate::is_execution_terminating(isolate) {
-                    isolate::Isolate::terminate_execution(i_isolate);
-                } else if TryCatch::has_caught(try_catch) {
-                    let exception = TryCatch::exception(try_catch);
-                    TryCatch::reset(try_catch);
-                    use_2!(Use::new(&mut PromiseResolver::reject(Local::arrow(resolver), context, exception)));
+                if isolate.is_execution_terminating() {
+                    i_isolate.terminate_execution();
+                } else if try_catch.has_caught() {
+                    let exception = try_catch.exception();
+                    try_catch.reset();
+                    use_!(Use::new(Ptr::to(&mut resolver.reject(context, exception))));
                 }
             }
         };
         if matches!(phase, ModuleImportPhase::Source) {
             let mut source_obj = Local::<Object>::new();
-            if !MaybeLocal::to_local(
-                &Self::resolve_module_source_callback(context, spec_val.as_string(), Local::new(), Local::new()),
-                &raw mut source_obj,
-            ) {
+            if !Self::resolve_module_source_callback(context, spec_val.as_string(), Local::new(), Local::new())
+                .to_local(source_obj.p())
+            {
                 reject_from_try_catch();
                 return;
             }
-            use_!(Use::new(&mut PromiseResolver::resolve(
-                Local::arrow(&raw const resolver),
-                context,
-                Local::<Value>::from_local_object(source_obj)
-            )));
+            use_2!(Use::new(Ptr::to(&mut resolver.resolve(context, Local::<Value>::from_local_object(source_obj)))));
             return;
         }
         let mut root_module = Local::<Module>::new();
-        if !MaybeLocal::to_local(
-            &Self::resolve_module_callback(context, spec_val.as_string(), Local::new(), Local::new()),
-            &raw mut root_module,
-        ) {
+        if !Self::resolve_module_callback(context, spec_val.as_string(), Local::new(), Local::new())
+            .to_local(root_module.p())
+        {
             reject_from_try_catch();
             return;
         }
-        if !Module::instantiate_module_2(
-            Local::arrow(&raw const root_module),
-            context,
-            Some(Self::resolve_module_callback_plain),
-            Some(Self::resolve_module_source_callback_plain),
-        )
-        .from_maybe(&false)
+        if !root_module
+            .instantiate_module_2(
+                context,
+                Some(Self::resolve_module_callback_plain),
+                Some(Self::resolve_module_source_callback_plain),
+            )
+            .from_maybe(Ptr::to(&mut false))
         {
             reject_from_try_catch();
             return;
         }
         let mut maybe_result_promise = MaybeLocal::<Promise>::new();
         if matches!(phase, ModuleImportPhase::Evaluation) {
-            maybe_result_promise = Module::evaluate(Local::arrow(&raw const root_module), context);
-        } else if !Isolate::is_execution_terminating(isolate) {
-            maybe_result_promise = Module::evaluate_for_import_defer(Local::arrow(&raw const root_module), context);
+            maybe_result_promise = root_module.evaluate(context);
+        } else if !isolate.is_execution_terminating() {
+            maybe_result_promise = root_module.evaluate_for_import_defer(context);
         }
         let mut result_promise = Local::<Promise>::new();
-        if !MaybeLocal::to_local(&raw const maybe_result_promise, &raw mut result_promise) {
+        if !maybe_result_promise.to_local(result_promise.p()) {
             reject_from_try_catch();
             return;
         }
-        let module_ns = Module::get_module_namespace(Local::arrow(&raw const root_module), phase);
+        let module_ns = root_module.get_module_namespace(phase);
         let resolution_data = Array::make(isolate, 2);
-        if Object::set_prototype(
-            Local::arrow(&raw const resolution_data) as *mut Object,
-            context,
-            Local::from_local_primitive(null(isolate)),
-        )
-        .is_nothing()
-            || Object::set_u32(
-                Local::arrow(&raw const resolution_data) as *mut Object,
-                context,
-                0,
-                Local::from_local_promise_resolver(resolver),
-            )
-            .is_nothing()
-            || Object::set_u32(Local::arrow(&raw const resolution_data) as *mut Object, context, 1, module_ns)
-                .is_nothing()
+        if resolution_data.set_prototype(context, Local::from_local_primitive(null(isolate))).is_nothing()
+            || resolution_data.set_u32(context, 0, Local::from_local_promise_resolver(resolver)).is_nothing()
+            || resolution_data.set_u32(context, 1, module_ns).is_nothing()
         {
-            if Isolate::is_execution_terminating(isolate) {
-                isolate::Isolate::terminate_execution(i_isolate);
+            if isolate.is_execution_terminating() {
+                i_isolate.terminate_execution();
             }
             return;
         }
         let mut callback_success = Local::<Function>::new();
         let mut callback_failure = Local::<Function>::new();
-        if !MaybeLocal::to_local(
-            &Function::make(
-                context,
-                Some(Self::module_resolution_success_callback),
-                Local::from_local_array(resolution_data),
-                0,
-                ConstructorBehavior::Allow,
-                SideEffectType::HasSideEffect,
-            ),
-            &raw mut callback_success,
-        ) || !MaybeLocal::to_local(
-            &Function::make(
-                context,
-                Some(Self::module_resolution_failure_callback),
-                Local::from_local_array(resolution_data),
-                0,
-                ConstructorBehavior::Allow,
-                SideEffectType::HasSideEffect,
-            ),
-            &raw mut callback_failure,
-        ) || Promise::then_with_on_rejected(
-            Local::arrow(&raw const result_promise),
+        if !Function::make(
             context,
-            callback_success,
-            callback_failure,
+            Some(Self::module_resolution_success_callback_plain),
+            Local::from_local_array(resolution_data),
+            0,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
         )
-        .is_empty()
+        .to_local(callback_success.p())
+            || !Function::make(
+                context,
+                Some(Self::module_resolution_failure_callback_plain),
+                Local::from_local_array(resolution_data),
+                0,
+                ConstructorBehavior::Allow,
+                SideEffectType::HasSideEffect,
+            )
+            .to_local(callback_failure.p())
+            || result_promise.then_with_on_rejected(context, callback_success, callback_failure).is_empty()
         {
             reject_from_try_catch();
         }
+    }
+
+    pub unsafe fn do_dynamic_import_microtask_plain(p0: *const FunctionCallbackInfo<Value>) {
+        Self::do_dynamic_import_microtask(Ptr::new(p0))
     }
 
     pub unsafe fn host_import_module_dynamically_callback(
@@ -1387,87 +1263,57 @@ impl ModuleGraphTest {
         import_attributes: Local<FixedArray>,
     ) -> MaybeLocal<Promise> {
         let isolate = Isolate::get_current();
-        if Isolate::is_execution_terminating(isolate) {
+        if isolate.is_execution_terminating() {
             return MaybeLocal::new();
         }
         let mut resolver = Local::<PromiseResolver>::new();
-        if !MaybeLocal::to_local(&PromiseResolver::make(context), &raw mut resolver) {
+        if !PromiseResolver::make(context).to_local(resolver.p()) {
             return MaybeLocal::new();
         }
         if (*ACTIVE_INSTANCE.p()).is_null() || {
-            let p = &raw mut (**ACTIVE_INSTANCE.p()).dynamic_import_count;
-            *p = (*p).wrapping_add(1);
+            let p = (*ACTIVE_INSTANCE.p()).dynamic_import_count.p();
+            *p.m() = (*p).wrapping_add(1);
             *p
         } > Self::MAX_DYNAMIC_IMPORTS_PER_ITERATION
         {
-            use_!(Use::new(&mut PromiseResolver::reject(
-                Local::arrow(&raw const resolver),
+            use_2!(Use::new(Ptr::to(&mut resolver.reject(
                 context,
                 Exception::error(
-                    String::new_from_utf8_literal_with_type::<29, _>(
+                    String::new_from_utf8_literal_with_type::<29, 29>(
                         isolate,
-                        rt::literal(b"Dynamic import limit reached\0"),
+                        Ptr::new(rt::literal(b"Dynamic import limit reached\0")),
                         NewStringType::Normal
                     ),
                     Local::new()
                 )
-            )));
-            return MaybeLocal::from_local(PromiseResolver::get_promise(Local::arrow(&raw const resolver)));
+            ))));
+            return MaybeLocal::from_local(resolver.get_promise());
         }
         let invalid_attrs = Self::has_unsupported_import_attributes(isolate, import_attributes);
         let data = Array::make(isolate, 4);
-        if Object::set_prototype(
-            Local::arrow(&raw const data) as *mut Object,
-            context,
-            Local::from_local_primitive(null(isolate)),
-        )
-        .is_nothing()
-            || Object::set_u32(Local::arrow(&raw const data) as *mut Object, context, 0, Local::from_local(specifier))
-                .is_nothing()
-            || Object::set_u32(
-                Local::arrow(&raw const data) as *mut Object,
-                context,
-                1,
-                Local::from_local_integer(Integer::make(isolate, phase as i32)),
-            )
-            .is_nothing()
-            || Object::set_u32(
-                Local::arrow(&raw const data) as *mut Object,
-                context,
-                2,
-                Local::from_local_boolean(Boolean::make(isolate, invalid_attrs)),
-            )
-            .is_nothing()
-            || Object::set_u32(
-                Local::arrow(&raw const data) as *mut Object,
-                context,
-                3,
-                Local::from_local_promise_resolver(resolver),
-            )
-            .is_nothing()
+        if data.set_prototype(context, Local::from_local_primitive(null(isolate))).is_nothing()
+            || data.set_u32(context, 0, Local::from_local(specifier)).is_nothing()
+            || data.set_u32(context, 1, Local::from_local_integer(Integer::make(isolate, phase as i32))).is_nothing()
+            || data.set_u32(context, 2, Local::from_local_boolean(Boolean::make(isolate, invalid_attrs))).is_nothing()
+            || data.set_u32(context, 3, Local::from_local_promise_resolver(resolver)).is_nothing()
         {
             return MaybeLocal::new();
         }
         let mut microtask_fn = Local::<Function>::new();
-        if !MaybeLocal::to_local(
-            &Function::make(
-                context,
-                Some(Self::do_dynamic_import_microtask),
-                Local::from_local_array(data),
-                0,
-                ConstructorBehavior::Allow,
-                SideEffectType::HasSideEffect,
-            ),
-            &raw mut microtask_fn,
-        ) {
+        if !Function::make(
+            context,
+            Some(Self::do_dynamic_import_microtask_plain),
+            Local::from_local_array(data),
+            0,
+            ConstructorBehavior::Allow,
+            SideEffectType::HasSideEffect,
+        )
+        .to_local(microtask_fn.p())
+        {
             return MaybeLocal::new();
         }
-        MicrotaskQueue::enqueue_microtask_isolate(
-            Context::get_microtask_queue(Local::arrow(&raw const context)) as *mut MicrotaskQueue,
-            isolate,
-            microtask_fn,
-        );
-        MaybeLocal::from_local(PromiseResolver::get_promise(Local::arrow(&raw const resolver)))
+        context.get_microtask_queue().cast::<MicrotaskQueue>().enqueue_microtask_isolate(isolate, microtask_fn);
+        MaybeLocal::from_local(resolver.get_promise())
     }
 
     pub unsafe fn synthetic_module_evaluation_steps(
@@ -1475,90 +1321,77 @@ impl ModuleGraphTest {
         module: Local<Module>,
     ) -> MaybeLocal<Promise> {
         let isolate = Isolate::get_current();
-        let i_isolate = isolate as *mut isolate::Isolate;
+        let i_isolate = isolate.cast::<isolate::Isolate>();
         let mut kind = SyntheticModuleKind::Fulfill;
-        let host_options = Module::get_synthetic_module_host_defined_options(Local::arrow(&raw const module));
-        if !host_options.base.base.is_empty()
-            && Data::is_value(Local::arrow(&raw const host_options))
-            && Value::is_int32(Local::arrow(&host_options.as_value()))
-        {
-            kind = SyntheticModuleKind::from_raw(Int32::value(Local::arrow(&host_options.as_int32())) as u8);
+        let host_options = module.get_synthetic_module_host_defined_options();
+        if !host_options.base.is_empty() && host_options.is_value() && host_options.as_value().is_int32() {
+            kind = SyntheticModuleKind::from_raw(host_options.as_int32().value() as u8);
         }
-        let default_name =
-            String::new_from_utf8_literal_with_type::<8, _>(isolate, rt::literal(b"default\0"), NewStringType::Normal);
-        let val_name =
-            String::new_from_utf8_literal_with_type::<4, _>(isolate, rt::literal(b"val\0"), NewStringType::Normal);
-        use_!(Use::new(&mut Module::set_synthetic_module_export(
-            Local::arrow(&raw const module),
+        let default_name = String::new_from_utf8_literal_with_type::<8, 8>(
+            isolate,
+            Ptr::new(rt::literal(b"default\0")),
+            NewStringType::Normal,
+        );
+        let val_name = String::new_from_utf8_literal_with_type::<4, 4>(
+            isolate,
+            Ptr::new(rt::literal(b"val\0")),
+            NewStringType::Normal,
+        );
+        use_2!(Use::new(Ptr::to(&mut module.set_synthetic_module_export(
             isolate,
             default_name,
             Local::<Value>::from_local_number(Number::make_i32(isolate, 42))
-        )));
-        use_!(Use::new(&mut Module::set_synthetic_module_export(
-            Local::arrow(&raw const module),
+        ))));
+        use_2!(Use::new(Ptr::to(&mut module.set_synthetic_module_export(
             isolate,
             val_name,
             Local::<Value>::from_local_number(Number::make_i32(isolate, 42))
-        )));
+        ))));
         let resolve_undefined = move || -> MaybeLocal<Promise> {
             let mut resolver = Local::<PromiseResolver>::new();
-            if !MaybeLocal::to_local(&PromiseResolver::make(context), &raw mut resolver) {
+            if !PromiseResolver::make(context).to_local(resolver.p()) {
                 return MaybeLocal::new();
             }
-            use_!(Use::new(&mut PromiseResolver::resolve(
-                Local::arrow(&raw const resolver),
-                context,
-                Local::<Value>::from_local_primitive(undefined(isolate))
+            use_2!(Use::new(Ptr::to(
+                &mut resolver.resolve(context, Local::<Value>::from_local_primitive(undefined(isolate)))
             )));
-            MaybeLocal::from_local(PromiseResolver::get_promise(Local::arrow(&raw const resolver)))
+            MaybeLocal::from_local(resolver.get_promise())
         };
         match kind {
             SyntheticModuleKind::Fulfill => resolve_undefined(),
             SyntheticModuleKind::Throw => {
-                Isolate::throw_exception(
-                    isolate,
-                    Exception::error(
-                        String::new_from_utf8_literal_with_type::<16, _>(
-                            isolate,
-                            rt::literal(b"synthetic throw\0"),
-                            NewStringType::Normal,
-                        ),
-                        Local::new(),
+                isolate.throw_exception(Exception::error(
+                    String::new_from_utf8_literal_with_type::<16, 16>(
+                        isolate,
+                        Ptr::new(rt::literal(b"synthetic throw\0")),
+                        NewStringType::Normal,
                     ),
-                );
+                    Local::new(),
+                ));
                 MaybeLocal::<Promise>::new()
             }
             SyntheticModuleKind::Terminate => {
-                if !(*ACTIVE_INSTANCE.p()).is_null() && (**ACTIVE_INSTANCE.p()).allow_terminate {
-                    isolate::Isolate::terminate_execution(i_isolate);
+                if !(*ACTIVE_INSTANCE.p()).is_null() && (*ACTIVE_INSTANCE.p()).allow_terminate {
+                    i_isolate.terminate_execution();
                     return MaybeLocal::new();
                 }
                 resolve_undefined()
             }
             SyntheticModuleKind::ReentrantDeferAccess => {
                 if !(*ACTIVE_INSTANCE.p()).is_null() {
-                    let it = MapModuleStringBasicString::find_mut_less(
-                        &raw mut (**ACTIVE_INSTANCE.p()).module_map,
-                        rt::literal(b"./m0.mjs\0"),
-                    );
-                    if ne(it, MapModuleStringBasicString::end_mut(&raw mut (**ACTIVE_INSTANCE.p()).module_map)) {
-                        let m0 = PersistentBase::get(
-                            &raw mut (*__map_iterator::arrow(&raw const it)).second as *const PersistentBase<Module>,
-                            isolate,
-                        );
-                        if Module::get_status(Local::arrow(&raw const m0)) as i32 >= ModuleStatus::Instantiated as i32
-                            && !matches!(Module::get_status(Local::arrow(&raw const m0)), ModuleStatus::Evaluating)
+                    let it = (*ACTIVE_INSTANCE.p())
+                        .module_map
+                        .find_mut_less::<[i8; 9]>(Ptr::new(rt::literal(b"./m0.mjs\0")));
+                    if ne(it, (*ACTIVE_INSTANCE.p()).module_map.end_mut()) {
+                        let m0 = it.second.get(isolate);
+                        if m0.get_status() as i32 >= ModuleStatus::Instantiated as i32
+                            && !matches!(m0.get_status(), ModuleStatus::Evaluating)
                         {
-                            let ns =
-                                Module::get_module_namespace(Local::arrow(&raw const m0), ModuleImportPhase::Defer);
+                            let ns = m0.get_module_namespace(ModuleImportPhase::Defer);
                             rt::object!(tc = TryCatch::construct(isolate));
-                            use_!(Use::new(&mut Object::get(
-                                Local::arrow(&ns.as_()),
-                                context,
-                                Local::<Value>::from_local(val_name)
-                            )));
-                            if Isolate::is_execution_terminating(isolate) {
-                                isolate::Isolate::terminate_execution(i_isolate);
+                            use_2!(Use::new(Ptr::to(&mut ns.as_().get(context, Local::<Value>::from_local(val_name)))));
+                            if isolate.is_execution_terminating() {
+                                i_isolate.terminate_execution();
                                 return MaybeLocal::new();
                             }
                         }
@@ -1574,1346 +1407,888 @@ impl ModuleGraphTest {
     }
 
     pub unsafe fn emit_op(
-        ret: *mut string,
-        this: *const Self,
+        &self,
+        ret: Ptr<string>,
         op: OpKind,
         mod_idx: usize,
         stmt_id: usize,
         target: u8,
-        ns_vars: *const vector<string, allocator<string>>,
+        ns_vars: Ptr<vector<string, allocator<string>>>,
         allow_await: bool,
     ) {
-        let mut tgt = rt::room!(string);
-        Self::target_name(&raw mut tgt, this, target);
-        let _tgt = rt::guard(&raw mut tgt);
+        rt::object!(string, mut tgt = self.target_name(target));
         rt::scoped!(
             string,
-            ns = if vector::<string, allocator<string>>::empty_string(ns_vars) {
-                string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))
+            ns = if ns_vars.empty() {
+                string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>))
             } else {
-                string::new_copy(vector::<string, allocator<string>>::index_string(
-                    ns_vars,
-                    rt::rem(target as usize, vector::<string, allocator<string>>::size_string(ns_vars)),
-                ))
+                string::new_copy(ns_vars.index(rt::rem(target as usize, ns_vars.size())))
             }
         );
         // Helper to emit an expression with `await` when in an async/top-level
         // context, or as a detached promise reaction in a synchronous context.
-        let maybe_await = move |ret: *mut string, promise_expr: *const string| {
+        let maybe_await = move |ret: Ptr<string>, promise_expr: Ptr<string>| {
             if allow_await {
                 {
-                    rt::temp!(t, string);
-                    add_str_copy(t.p(), c"await ".as_ptr(), promise_expr);
-                    add_string(ret, t.live(), c";".as_ptr());
+                    rt::object!(string, t = add_str_copy(c"await ".p(), promise_expr));
+                    add_string(ret, t, c";".p());
                 }
                 return;
             }
-            add_string_copy(ret, promise_expr, c".then(() => {}, e => {});".as_ptr());
+            add_string_copy(ret, promise_expr, c".then(() => {}, e => {});".p());
         };
         match op {
             OpKind::Nop => {
-                *ret = string::with_value(c";".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c";".p(), rt::zeroed!(allocator<i8>));
             }
             OpKind::AwaitZero => {
-                *ret = string::with_value(
-                    if allow_await { c"await 0;".as_ptr() } else { c"Promise.resolve(0);".as_ptr() },
+                *ret.m() = string::with_value(
+                    if allow_await { c"await 0;".p() } else { c"Promise.resolve(0);".p() },
                     rt::zeroed!(allocator<i8>),
                 );
             }
             OpKind::AwaitPromiseResolve => {
                 maybe_await(
                     ret,
-                    &rt::scoped(string::with_value(c"Promise.resolve(1)".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(c"Promise.resolve(1)".p(), rt::zeroed!(allocator<i8>))).0,
+                    ),
                 );
             }
             OpKind::AwaitPromiseReject => {
                 maybe_await(
                     ret,
-                    &rt::scoped(string::with_value(
-                        c"Promise.reject(new Error('reject'))".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    ))
-                    .0,
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"Promise.reject(new Error('reject'))".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
                 );
             }
             OpKind::AwaitPending => {
                 maybe_await(
                     ret,
-                    &rt::scoped(string::with_value(c"new Promise(() => {})".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(c"new Promise(() => {})".p(), rt::zeroed!(allocator<i8>))).0,
+                    ),
                 );
             }
             OpKind::AwaitResumable => {
                 maybe_await(
                     ret,
-                    &rt::scoped(string::with_value(
-                        c"new Promise(r => { (globalThis.__resumables ??= []).push(r); })".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    ))
-                    .0,
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"new Promise(r => { (globalThis.__resumables ??= []).push(r); })".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
                 );
             }
             OpKind::AwaitThenable => {
                 maybe_await(
                     ret,
-                    &rt::scoped(string::with_value(
-                        c"({ then(r) { terminate(); r(1); } })".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    ))
-                    .0,
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"({ then(r) { terminate(); r(1); } })".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
                 );
             }
             OpKind::AwaitDynamicImport => {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                add_string(
-                    t_2.p(),
-                    {
-                        add_str_copy(t.p(), c"import('".as_ptr(), &raw const tgt);
-                        t.live()
-                    },
-                    c"')".as_ptr(),
-                );
-                maybe_await(ret, t_2.live());
+                rt::object!(string, t = add_str_copy(c"import('".p(), tgt.p()));
+                rt::object!(string, t_2 = add_string(t, c"')".p()));
+                maybe_await(ret, t_2);
             }
             OpKind::AwaitDynamicImportDefer => {
                 if allow_await {
                     {
-                        rt::temp!(t, string);
-                        add_str_copy(t.p(), c"{ const d = await import.defer('".as_ptr(), &raw const tgt);
-                        add_string(ret, t.live(), c"'); d.then; d.val; }".as_ptr());
+                        rt::object!(string, t = add_str_copy(c"{ const d = await import.defer('".p(), tgt.p()));
+                        add_string(ret, t, c"'); d.then; d.val; }".p());
                     }
                     return;
                 }
                 {
-                    rt::temp!(t, string);
-                    add_str_copy(t.p(), c"import.defer('".as_ptr(), &raw const tgt);
-                    add_string(ret, t.live(), c"').then(d => { try { d.val; } catch (e) {} }, e => {});".as_ptr());
+                    rt::object!(string, t = add_str_copy(c"import.defer('".p(), tgt.p()));
+                    add_string(ret, t, c"').then(d => { try { d.val; } catch (e) {} }, e => {});".p());
                 }
             }
             OpKind::ThrowError => {
                 rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                add_str(t_2.p(), c"throw new Error('boom_m".as_ptr(), {
-                    to_string_usize(t.p(), mod_idx);
-                    t.live()
-                });
-                add_string(ret, t_2.live(), c"');".as_ptr());
+                to_string_usize(t.p().raw(), mod_idx);
+                rt::object!(string, t_2 = add_str(c"throw new Error('boom_m".p(), t.live()));
+                add_string(ret, t_2, c"');".p());
             }
             OpKind::ThrowDefaultFlag => {
                 add_string(
                     ret,
-                    &mut rt::scoped(string::with_value(
-                        c"globalThis.__throwDef = 1; ".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    ))
-                    .0,
-                    if allow_await { c"await 0;".as_ptr() } else { rt::EMPTY.as_ptr() },
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"globalThis.__throwDef = 1; ".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    if allow_await { c"await 0;".p() } else { Ptr::new(rt::EMPTY.as_ptr()) },
                 );
             }
             OpKind::Terminate => {
-                *ret = string::with_value(c"terminate();".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"terminate();".p(), rt::zeroed!(allocator<i8>));
             }
             OpKind::StackOverflow => {
-                *ret = string::with_value(
-                    c"(function overflow(a) { return overflow(a + 1); })(0);".as_ptr(),
+                *ret.m() = string::with_value(
+                    c"(function overflow(a) { return overflow(a + 1); })(0);".p(),
                     rt::zeroed!(allocator<i8>),
                 );
             }
             OpKind::DynamicImport => {
-                rt::temp!(t, string);
-                add_str_copy(t.p(), c"import('".as_ptr(), &raw const tgt);
-                add_string(ret, t.live(), c"').then(x => x.val, e => {});".as_ptr());
+                rt::object!(string, t = add_str_copy(c"import('".p(), tgt.p()));
+                add_string(ret, t, c"').then(x => x.val, e => {});".p());
             }
             OpKind::DynamicImportDefer => {
-                rt::temp!(t, string);
-                add_str_copy(t.p(), c"import.defer('".as_ptr(), &raw const tgt);
-                add_string(ret, t.live(), c"').then(x => { try { x.val; } catch (e) {} }, e => {});".as_ptr());
+                rt::object!(string, t = add_str_copy(c"import.defer('".p(), tgt.p()));
+                add_string(ret, t, c"').then(x => { try { x.val; } catch (e) {} }, e => {});".p());
             }
             OpKind::DynamicImportSource => {
-                rt::temp!(t, string);
-                add_str_copy(t.p(), c"import.source('".as_ptr(), &raw const tgt);
-                add_string(ret, t.live(), c"').then(() => {}, e => {});".as_ptr());
+                rt::object!(string, t = add_str_copy(c"import.source('".p(), tgt.p()));
+                add_string(ret, t, c"').then(() => {}, e => {});".p());
             }
             OpKind::BadDynamicImport => {
-                rt::temp!(t, string);
-                add_str_copy(
-                    t.p(),
-                    c"import({ toString() { throw new Error('spec'); } }).then(() => {}, e => {}); import('".as_ptr(),
-                    &raw const tgt,
+                rt::object!(
+                    string,
+                    t = add_str_copy(
+                        c"import({ toString() { throw new Error('spec'); } }).then(() => {}, e => {}); import('".p(),
+                        tgt.p()
+                    )
                 );
-                add_string(ret, t.live(), c"', { with: { unsupported: 'x' } }).then(() => {}, e => {}); import('./does_not_exist.mjs').then(() => {}, e => {});".as_ptr());
+                add_string(ret, t, c"', { with: { unsupported: 'x' } }).then(() => {}, e => {}); import('./does_not_exist.mjs').then(() => {}, e => {});".p());
             }
             OpKind::NsGetVal => {
-                if string::empty(&raw const ns) {
-                    *ret = string::with_value(c";".as_ptr(), rt::zeroed!(allocator<i8>));
+                if ns.empty() {
+                    *ret.m() = string::with_value(c";".p(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_5, string);
-                    rt::temp!(t_6, string);
-                    add_string_string_copy(
-                        t_6.p(),
-                        {
-                            add_string(
-                                t_5.p(),
-                                {
-                                    add_string_string(
-                                        t_4.p(),
-                                        {
-                                            add_string(
-                                                t_2.p(),
-                                                {
-                                                    add_str_copy(t.p(), c"if (typeof globalThis.__accessNs === 'function') globalThis.__accessNs(".as_ptr(), &raw const ns);
-                                                    t.live()
-                                                },
-                                                c", 'mod".as_ptr(),
-                                            );
-                                            t_2.live()
-                                        },
-                                        {
-                                            to_string_usize(t_3.p(), mod_idx);
-                                            t_3.live()
-                                        },
-                                    );
-                                    t_4.live()
-                                },
-                                c"_".as_ptr(),
-                            );
-                            t_5.live()
-                        },
-                        &raw const ns,
+                    rt::object!(
+                        string,
+                        t = add_str_copy(
+                            c"if (typeof globalThis.__accessNs === 'function') globalThis.__accessNs(".p(),
+                            ns.p()
+                        )
                     );
-                    add_string(ret, t_6.live(), c"');".as_ptr());
+                    rt::object!(string, t_2 = add_string(t, c", 'mod".p()));
+                    rt::temp!(t_3, string);
+                    rt::object!(
+                        string,
+                        t_4 = add_string_string(t_2, {
+                            to_string_usize(t_3.p().raw(), mod_idx);
+                            t_3.live()
+                        })
+                    );
+                    rt::object!(string, t_5 = add_string(t_4, c"_".p()));
+                    rt::object!(string, t_6 = add_string_string_copy(t_5, ns.p()));
+                    add_string(ret, t_6, c"');".p());
                 }
             }
             OpKind::NsReflectAndKeys => {
-                if string::empty(&raw const ns) {
-                    *ret = string::with_value(c";".as_ptr(), rt::zeroed!(allocator<i8>));
+                if ns.empty() {
+                    *ret.m() = string::with_value(c";".p(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_5, string);
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_7, string);
-                    rt::temp!(t_8, string);
-                    rt::temp!(t_9, string);
-                    rt::temp!(t_10, string);
-                    rt::temp!(t_11, string);
-                    rt::temp!(t_12, string);
-                    rt::temp!(t_13, string);
-                    rt::temp!(t_14, string);
-                    rt::temp!(t_15, string);
-                    add_string_string_copy(
-                        t_15.p(),
-                        {
-                            add_string(
-                                t_14.p(),
-                                {
-                                    add_string_string_copy(
-                                        t_13.p(),
-                                        {
-                                            add_string(
-                                                t_12.p(),
-                                                {
-                                                    add_string_string_copy(
-                                                        t_11.p(),
-                                                        {
-                                                            add_string(
-                                                                t_10.p(),
-                                                                {
-                                                                    add_string_string_copy(
-                                                                        t_9.p(),
-                                                                        {
-                                                                            add_string(t_8.p(), {
-                                                    add_string_string_copy(t_7.p(), {
-                                                        add_string(t_6.p(), {
-                                                            add_string_string_copy(t_5.p(), {
-                                                                add_string(t_4.p(), {
-                                                                    add_string_string_copy(t_3.p(), {
-                                                                        add_string(t_2.p(), {
-                                                                            add_str_copy(t.p(), c"Object.keys(".as_ptr(), &raw const ns);
-                                                                            t.live()
-                                                                        }, c"); for (const k of Reflect.ownKeys(".as_ptr());
-                                                                        t_2.live()
-                                                                    }, &raw const ns);
-                                                                    t_3.live()
-                                                                }, c")) { try { ".as_ptr());
-                                                                t_4.live()
-                                                            }, &raw const ns);
-                                                            t_5.live()
-                                                        }, c"[k]; } catch (e) {} try { Object.getOwnPropertyDescriptor(".as_ptr());
-                                                        t_6.live()
-                                                    }, &raw const ns);
-                                                    t_7.live()
-                                                }, c", k); } catch (e) {} } Reflect.getOwnPropertyDescriptor(".as_ptr());
-                                                                            t_8.live()
-                                                                        },
-                                                                        &raw const ns,
-                                                                    );
-                                                                    t_9.live()
-                                                                },
-                                                                c", 'val'); Reflect.getOwnPropertyDescriptor(".as_ptr(),
-                                                            );
-                                                            t_10.live()
-                                                        },
-                                                        &raw const ns,
-                                                    );
-                                                    t_11.live()
-                                                },
-                                                c", 'then'); Reflect.getOwnPropertyDescriptor(".as_ptr(),
-                                            );
-                                            t_12.live()
-                                        },
-                                        &raw const ns,
-                                    );
-                                    t_13.live()
-                                },
-                                c", Symbol.toStringTag); for (const k in ".as_ptr(),
-                            );
-                            t_14.live()
-                        },
-                        &raw const ns,
+                    rt::object!(string, t = add_str_copy(c"Object.keys(".p(), ns.p()));
+                    rt::object!(string, t_2 = add_string(t, c"); for (const k of Reflect.ownKeys(".p()));
+                    rt::object!(string, t_3 = add_string_string_copy(t_2, ns.p()));
+                    rt::object!(string, t_4 = add_string(t_3, c")) { try { ".p()));
+                    rt::object!(string, t_5 = add_string_string_copy(t_4, ns.p()));
+                    rt::object!(
+                        string,
+                        t_6 = add_string(t_5, c"[k]; } catch (e) {} try { Object.getOwnPropertyDescriptor(".p())
                     );
-                    add_string(ret, t_15.live(), c") break;".as_ptr());
+                    rt::object!(string, t_7 = add_string_string_copy(t_6, ns.p()));
+                    rt::object!(
+                        string,
+                        t_8 = add_string(t_7, c", k); } catch (e) {} } Reflect.getOwnPropertyDescriptor(".p())
+                    );
+                    rt::object!(string, t_9 = add_string_string_copy(t_8, ns.p()));
+                    rt::object!(string, t_10 = add_string(t_9, c", 'val'); Reflect.getOwnPropertyDescriptor(".p()));
+                    rt::object!(string, t_11 = add_string_string_copy(t_10, ns.p()));
+                    rt::object!(string, t_12 = add_string(t_11, c", 'then'); Reflect.getOwnPropertyDescriptor(".p()));
+                    rt::object!(string, t_13 = add_string_string_copy(t_12, ns.p()));
+                    rt::object!(string, t_14 = add_string(t_13, c", Symbol.toStringTag); for (const k in ".p()));
+                    rt::object!(string, t_15 = add_string_string_copy(t_14, ns.p()));
+                    add_string(ret, t_15, c") break;".p());
                 }
             }
             OpKind::NsMutateAndIntegrity => {
-                if string::empty(&raw const ns) {
-                    *ret = string::with_value(c";".as_ptr(), rt::zeroed!(allocator<i8>));
+                if ns.empty() {
+                    *ret.m() = string::with_value(c";".p(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_5, string);
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_7, string);
-                    rt::temp!(t_8, string);
-                    rt::temp!(t_9, string);
-                    rt::temp!(t_10, string);
-                    rt::temp!(t_11, string);
-                    rt::temp!(t_12, string);
-                    rt::temp!(t_13, string);
-                    rt::temp!(t_14, string);
-                    rt::temp!(t_15, string);
-                    rt::temp!(t_16, string);
-                    rt::temp!(t_17, string);
-                    rt::temp!(t_18, string);
-                    rt::temp!(t_19, string);
-                    add_string_string_copy(
-                        t_19.p(),
-                        {
-                            add_string(
-                                t_18.p(),
-                                {
-                                    add_string_string_copy(
-                                        t_17.p(),
-                                        {
-                                            add_string(
-                                                t_16.p(),
-                                                {
-                                                    add_string_string_copy(
-                                                        t_15.p(),
-                                                        {
-                                                            add_string(
-                                                                t_14.p(),
-                                                                {
-                                                                    add_string_string_copy(
-                                                                        t_13.p(),
-                                                                        {
-                                                                            add_string(t_12.p(), {
-                                                    add_string_string_copy(t_11.p(), {
-                                                        add_string(t_10.p(), {
-                                                            add_string_string_copy(t_9.p(), {
-                                                                add_string(t_8.p(), {
-                                                                    add_string_string_copy(t_7.p(), {
-                                                                        add_string(t_6.p(), {
-                                                                            add_string_string_copy(t_5.p(), {
-                                                                                add_string(t_4.p(), {
-                                                                                    add_string_string_copy(t_3.p(), {
-                                                                                        add_string(t_2.p(), {
-                                                                                            add_str_copy(t.p(), c"try { Object.defineProperty(".as_ptr(), &raw const ns);
-                                                                                            t.live()
-                                                                                        }, c", 'val', { value: ".as_ptr());
-                                                                                        t_2.live()
-                                                                                    }, &raw const ns);
-                                                                                    t_3.live()
-                                                                                }, c".val }); } catch (e) {} try { Object.defineProperty(".as_ptr());
-                                                                                t_4.live()
-                                                                            }, &raw const ns);
-                                                                            t_5.live()
-                                                                        }, c", 'val', { value: -1 }); } catch (e) {} try { delete ".as_ptr());
-                                                                        t_6.live()
-                                                                    }, &raw const ns);
-                                                                    t_7.live()
-                                                                }, c".val; delete ".as_ptr());
-                                                                t_8.live()
-                                                            }, &raw const ns);
-                                                            t_9.live()
-                                                        }, c".nope; Reflect.set(".as_ptr());
-                                                        t_10.live()
-                                                    }, &raw const ns);
-                                                    t_11.live()
-                                                }, c", 'val', 1); } catch (e) {} try { Object.preventExtensions(".as_ptr());
-                                                                            t_12.live()
-                                                                        },
-                                                                        &raw const ns,
-                                                                    );
-                                                                    t_13.live()
-                                                                },
-                                                                c"); Object.isFrozen(".as_ptr(),
-                                                            );
-                                                            t_14.live()
-                                                        },
-                                                        &raw const ns,
-                                                    );
-                                                    t_15.live()
-                                                },
-                                                c"); Object.isSealed(".as_ptr(),
-                                            );
-                                            t_16.live()
-                                        },
-                                        &raw const ns,
-                                    );
-                                    t_17.live()
-                                },
-                                c"); Object.setPrototypeOf(".as_ptr(),
-                            );
-                            t_18.live()
-                        },
-                        &raw const ns,
+                    rt::object!(string, t = add_str_copy(c"try { Object.defineProperty(".p(), ns.p()));
+                    rt::object!(string, t_2 = add_string(t, c", 'val', { value: ".p()));
+                    rt::object!(string, t_3 = add_string_string_copy(t_2, ns.p()));
+                    rt::object!(
+                        string,
+                        t_4 = add_string(t_3, c".val }); } catch (e) {} try { Object.defineProperty(".p())
                     );
-                    add_string(ret, t_19.live(), c", null); } catch (e) {}".as_ptr());
+                    rt::object!(string, t_5 = add_string_string_copy(t_4, ns.p()));
+                    rt::object!(
+                        string,
+                        t_6 = add_string(t_5, c", 'val', { value: -1 }); } catch (e) {} try { delete ".p())
+                    );
+                    rt::object!(string, t_7 = add_string_string_copy(t_6, ns.p()));
+                    rt::object!(string, t_8 = add_string(t_7, c".val; delete ".p()));
+                    rt::object!(string, t_9 = add_string_string_copy(t_8, ns.p()));
+                    rt::object!(string, t_10 = add_string(t_9, c".nope; Reflect.set(".p()));
+                    rt::object!(string, t_11 = add_string_string_copy(t_10, ns.p()));
+                    rt::object!(
+                        string,
+                        t_12 = add_string(t_11, c", 'val', 1); } catch (e) {} try { Object.preventExtensions(".p())
+                    );
+                    rt::object!(string, t_13 = add_string_string_copy(t_12, ns.p()));
+                    rt::object!(string, t_14 = add_string(t_13, c"); Object.isFrozen(".p()));
+                    rt::object!(string, t_15 = add_string_string_copy(t_14, ns.p()));
+                    rt::object!(string, t_16 = add_string(t_15, c"); Object.isSealed(".p()));
+                    rt::object!(string, t_17 = add_string_string_copy(t_16, ns.p()));
+                    rt::object!(string, t_18 = add_string(t_17, c"); Object.setPrototypeOf(".p()));
+                    rt::object!(string, t_19 = add_string_string_copy(t_18, ns.p()));
+                    add_string(ret, t_19, c", null); } catch (e) {}".p());
                 }
             }
             OpKind::NsSpreadAndProxy => {
-                if string::empty(&raw const ns) {
-                    *ret = string::with_value(c";".as_ptr(), rt::zeroed!(allocator<i8>));
+                if ns.empty() {
+                    *ret.m() = string::with_value(c";".p(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_5, string);
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_7, string);
-                    rt::temp!(t_8, string);
-                    rt::temp!(t_9, string);
-                    rt::temp!(t_10, string);
-                    rt::temp!(t_11, string);
-                    add_string_string_copy(
-                        t_11.p(),
-                        {
-                            add_string(
-                                t_10.p(),
-                                {
-                                    add_string_string_copy(
-                                        t_9.p(),
-                                        {
-                                            add_string(
-                                                t_8.p(),
-                                                {
-                                                    add_string_string_copy(
-                                                        t_7.p(),
-                                                        {
-                                                            add_string(t_6.p(), {
-                                            add_string_string_copy(t_5.p(), {
-                                                add_string(t_4.p(), {
-                                                    add_string_string_copy(t_3.p(), {
-                                                        add_string(t_2.p(), {
-                                                            add_str_copy(t.p(), c"try { JSON.stringify(".as_ptr(), &raw const ns);
-                                                            t.live()
-                                                        }, c"); ({ ...".as_ptr());
-                                                        t_2.live()
-                                                    }, &raw const ns);
-                                                    t_3.live()
-                                                }, c" }); new Proxy(".as_ptr());
-                                                t_4.live()
-                                            }, &raw const ns);
-                                            t_5.live()
-                                        }, c", { get: (t, k) => Reflect.get(t, k) }).val; 'then' in ".as_ptr());
-                                                            t_6.live()
-                                                        },
-                                                        &raw const ns,
-                                                    );
-                                                    t_7.live()
-                                                },
-                                                c"; 'val' in ".as_ptr(),
-                                            );
-                                            t_8.live()
-                                        },
-                                        &raw const ns,
-                                    );
-                                    t_9.live()
-                                },
-                                c"; ".as_ptr(),
-                            );
-                            t_10.live()
-                        },
-                        &raw const ns,
+                    rt::object!(string, t = add_str_copy(c"try { JSON.stringify(".p(), ns.p()));
+                    rt::object!(string, t_2 = add_string(t, c"); ({ ...".p()));
+                    rt::object!(string, t_3 = add_string_string_copy(t_2, ns.p()));
+                    rt::object!(string, t_4 = add_string(t_3, c" }); new Proxy(".p()));
+                    rt::object!(string, t_5 = add_string_string_copy(t_4, ns.p()));
+                    rt::object!(
+                        string,
+                        t_6 = add_string(t_5, c", { get: (t, k) => Reflect.get(t, k) }).val; 'then' in ".p())
                     );
-                    add_string(ret, t_11.live(), c"[Symbol.toStringTag]; } catch (e) {}".as_ptr());
+                    rt::object!(string, t_7 = add_string_string_copy(t_6, ns.p()));
+                    rt::object!(string, t_8 = add_string(t_7, c"; 'val' in ".p()));
+                    rt::object!(string, t_9 = add_string_string_copy(t_8, ns.p()));
+                    rt::object!(string, t_10 = add_string(t_9, c"; ".p()));
+                    rt::object!(string, t_11 = add_string_string_copy(t_10, ns.p()));
+                    add_string(ret, t_11, c"[Symbol.toStringTag]; } catch (e) {}".p());
                 }
             }
             OpKind::ImportMeta => {
-                *ret = string::with_value(
-                    c"import.meta.url; Object.keys(import.meta); import.meta.x = 1;".as_ptr(),
+                *ret.m() = string::with_value(
+                    c"import.meta.url; Object.keys(import.meta); import.meta.x = 1;".p(),
                     rt::zeroed!(allocator<i8>),
                 );
             }
             OpKind::TriggerGC => {
-                *ret = string::with_value(c"if (typeof gc === 'function') gc();".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"if (typeof gc === 'function') gc();".p(), rt::zeroed!(allocator<i8>));
             }
         }
     }
 
     pub unsafe fn emit_stmt(
-        ret: *mut string,
-        this: *const Self,
-        stmt: *const StmtSpec,
+        &self,
+        ret: Ptr<string>,
+        stmt: Ptr<StmtSpec>,
         mod_idx: usize,
         stmt_id: usize,
-        ns_vars: *const vector<string, allocator<string>>,
+        ns_vars: Ptr<vector<string, allocator<string>>>,
     ) {
         rt::object!(out = ostringstream::construct());
-        match (*stmt).wrapper {
+        match stmt.wrapper {
             WrapperKind::None => {
-                {
-                    rt::temp!(t, string);
-                    Self::emit_op(
-                        t.p(),
-                        this,
-                        (*stmt).primary_op,
+                rt::object!(
+                    string,
+                    t = self.emit_op(
+                        stmt.primary_op,
                         mod_idx,
                         stmt_id,
-                        (*stmt).target,
+                        stmt.target,
                         ns_vars,
-                        /* allow_await= */ true,
-                    );
-                    print_str(print_string(out as *mut ostream, t.live()), c"\n".as_ptr());
-                }
+                        /* allow_await= */ true
+                    )
+                );
+                print_str(print_string(out.cast(), t), c"\n".p());
             }
             WrapperKind::TryCatch => {
-                {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    print_str(
-                        print_string(
-                            print_str(
-                                print_string(print_str(out as *mut ostream, c"try { ".as_ptr()), {
-                                    Self::emit_op(
-                                        t.p(),
-                                        this,
-                                        (*stmt).primary_op,
-                                        mod_idx,
-                                        stmt_id,
-                                        (*stmt).target,
-                                        ns_vars,
-                                        /* allow_await= */ true,
-                                    );
-                                    t.live()
-                                }),
-                                c" } catch (e) { ".as_ptr(),
-                            ),
-                            {
-                                Self::emit_op(
-                                    t_2.p(),
-                                    this,
-                                    (*stmt).secondary_op,
-                                    mod_idx,
-                                    stmt_id,
-                                    (*stmt).target,
-                                    ns_vars,
-                                    /* allow_await= */ true,
-                                );
-                                t_2.live()
-                            },
-                        ),
-                        c" }\n".as_ptr(),
-                    );
-                }
+                let a = print_str(out.cast(), c"try { ".p());
+                rt::object!(
+                    string,
+                    t = self.emit_op(
+                        stmt.primary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ true
+                    )
+                );
+                let a_2 = print_str(print_string(a, t), c" } catch (e) { ".p());
+                rt::object!(
+                    string,
+                    t_2 = self.emit_op(
+                        stmt.secondary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ true
+                    )
+                );
+                print_str(print_string(a_2, t_2), c" }\n".p());
             }
             WrapperKind::TryFinally => {
-                {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    print_str(
-                        print_string(
-                            print_str(
-                                print_string(print_str(out as *mut ostream, c"try { ".as_ptr()), {
-                                    Self::emit_op(
-                                        t.p(),
-                                        this,
-                                        (*stmt).primary_op,
-                                        mod_idx,
-                                        stmt_id,
-                                        (*stmt).target,
-                                        ns_vars,
-                                        /* allow_await= */ true,
-                                    );
-                                    t.live()
-                                }),
-                                c" } finally { ".as_ptr(),
-                            ),
-                            {
-                                Self::emit_op(
-                                    t_2.p(),
-                                    this,
-                                    (*stmt).secondary_op,
-                                    mod_idx,
-                                    stmt_id,
-                                    (*stmt).target,
-                                    ns_vars,
-                                    /* allow_await= */ true,
-                                );
-                                t_2.live()
-                            },
-                        ),
-                        c" }\n".as_ptr(),
-                    );
-                }
+                let a = print_str(out.cast(), c"try { ".p());
+                rt::object!(
+                    string,
+                    t = self.emit_op(
+                        stmt.primary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ true
+                    )
+                );
+                let a_2 = print_str(print_string(a, t), c" } finally { ".p());
+                rt::object!(
+                    string,
+                    t_2 = self.emit_op(
+                        stmt.secondary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ true
+                    )
+                );
+                print_str(print_string(a_2, t_2), c" }\n".p());
             }
             WrapperKind::TryCatchFinally => {
-                {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    print_str(
-                        print_string(
-                            print_str(
-                                print_string(print_str(out as *mut ostream, c"try { ".as_ptr()), {
-                                    Self::emit_op(
-                                        t.p(),
-                                        this,
-                                        (*stmt).primary_op,
-                                        mod_idx,
-                                        stmt_id,
-                                        (*stmt).target,
-                                        ns_vars,
-                                        /* allow_await= */ true,
-                                    );
-                                    t.live()
-                                }),
-                                c" } catch (e) {} finally { ".as_ptr(),
-                            ),
-                            {
-                                Self::emit_op(
-                                    t_2.p(),
-                                    this,
-                                    (*stmt).secondary_op,
-                                    mod_idx,
-                                    stmt_id,
-                                    (*stmt).target,
-                                    ns_vars,
-                                    /* allow_await= */ true,
-                                );
-                                t_2.live()
-                            },
-                        ),
-                        c" }\n".as_ptr(),
-                    );
-                }
+                let a = print_str(out.cast(), c"try { ".p());
+                rt::object!(
+                    string,
+                    t = self.emit_op(
+                        stmt.primary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ true
+                    )
+                );
+                let a_2 = print_str(print_string(a, t), c" } catch (e) {} finally { ".p());
+                rt::object!(
+                    string,
+                    t_2 = self.emit_op(
+                        stmt.secondary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ true
+                    )
+                );
+                print_str(print_string(a_2, t_2), c" }\n".p());
             }
             WrapperKind::Using => {
-                {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    print_str(
-                        print_string(
-                            print_str(
-                                print_string(
-                                    print_str(
-                                        ostream::shl_usize(
-                                            print_str(out as *mut ostream, c"{ using u_".as_ptr()),
-                                            stmt_id,
-                                        ),
-                                        c" = { [Symbol.dispose]() { ".as_ptr(),
-                                    ),
-                                    {
-                                        Self::emit_op(
-                                            t.p(),
-                                            this,
-                                            (*stmt).secondary_op,
-                                            mod_idx,
-                                            stmt_id,
-                                            (*stmt).target,
-                                            ns_vars,
-                                            /* allow_await= */ false,
-                                        );
-                                        t.live()
-                                    },
-                                ),
-                                c" } }; ".as_ptr(),
-                            ),
-                            {
-                                Self::emit_op(
-                                    t_2.p(),
-                                    this,
-                                    (*stmt).primary_op,
-                                    mod_idx,
-                                    stmt_id,
-                                    (*stmt).target,
-                                    ns_vars,
-                                    /* allow_await= */ true,
-                                );
-                                t_2.live()
-                            },
-                        ),
-                        c" }\n".as_ptr(),
-                    );
-                }
+                let a = print_str(
+                    print_str(out.cast(), c"{ using u_".p()).shl_usize(stmt_id),
+                    c" = { [Symbol.dispose]() { ".p(),
+                );
+                rt::object!(
+                    string,
+                    t = self.emit_op(
+                        stmt.secondary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ false
+                    )
+                );
+                let a_2 = print_str(print_string(a, t), c" } }; ".p());
+                rt::object!(
+                    string,
+                    t_2 = self.emit_op(
+                        stmt.primary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ true
+                    )
+                );
+                print_str(print_string(a_2, t_2), c" }\n".p());
             }
             WrapperKind::AwaitUsing => {
-                {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    print_str(
-                        print_string(
-                            print_str(
-                                print_string(
-                                    print_str(
-                                        ostream::shl_usize(
-                                            print_str(out as *mut ostream, c"{ await using u_".as_ptr()),
-                                            stmt_id,
-                                        ),
-                                        c" = { async [Symbol.asyncDispose]() { ".as_ptr(),
-                                    ),
-                                    {
-                                        Self::emit_op(
-                                            t.p(),
-                                            this,
-                                            (*stmt).secondary_op,
-                                            mod_idx,
-                                            stmt_id,
-                                            (*stmt).target,
-                                            ns_vars,
-                                            /* allow_await= */ true,
-                                        );
-                                        t.live()
-                                    },
-                                ),
-                                c" } }; ".as_ptr(),
-                            ),
-                            {
-                                Self::emit_op(
-                                    t_2.p(),
-                                    this,
-                                    (*stmt).primary_op,
-                                    mod_idx,
-                                    stmt_id,
-                                    (*stmt).target,
-                                    ns_vars,
-                                    /* allow_await= */ true,
-                                );
-                                t_2.live()
-                            },
-                        ),
-                        c" }\n".as_ptr(),
-                    );
-                }
+                let a = print_str(
+                    print_str(out.cast(), c"{ await using u_".p()).shl_usize(stmt_id),
+                    c" = { async [Symbol.asyncDispose]() { ".p(),
+                );
+                rt::object!(
+                    string,
+                    t = self.emit_op(
+                        stmt.secondary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ true
+                    )
+                );
+                let a_2 = print_str(print_string(a, t), c" } }; ".p());
+                rt::object!(
+                    string,
+                    t_2 = self.emit_op(
+                        stmt.primary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ true
+                    )
+                );
+                print_str(print_string(a_2, t_2), c" }\n".p());
             }
             WrapperKind::Microtask => {
-                {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    print_str(
-                        print_string(
-                            print_str(
-                                print_string(
-                                    print_str(out as *mut ostream, c"Promise.resolve().then(async () => { ".as_ptr()),
-                                    {
-                                        Self::emit_op(
-                                            t.p(),
-                                            this,
-                                            (*stmt).primary_op,
-                                            mod_idx,
-                                            stmt_id,
-                                            (*stmt).target,
-                                            ns_vars,
-                                            /* allow_await= */ true,
-                                        );
-                                        t.live()
-                                    },
-                                ),
-                                c" }); ".as_ptr(),
-                            ),
-                            {
-                                Self::emit_op(
-                                    t_2.p(),
-                                    this,
-                                    (*stmt).secondary_op,
-                                    mod_idx,
-                                    stmt_id,
-                                    (*stmt).target,
-                                    ns_vars,
-                                    /* allow_await= */ true,
-                                );
-                                t_2.live()
-                            },
-                        ),
-                        c"\n".as_ptr(),
-                    );
-                }
+                let a = print_str(out.cast(), c"Promise.resolve().then(async () => { ".p());
+                rt::object!(
+                    string,
+                    t = self.emit_op(
+                        stmt.primary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ true
+                    )
+                );
+                let a_2 = print_str(print_string(a, t), c" }); ".p());
+                rt::object!(
+                    string,
+                    t_2 = self.emit_op(
+                        stmt.secondary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ true
+                    )
+                );
+                print_str(print_string(a_2, t_2), c"\n".p());
             }
             WrapperKind::ForAwait => {
-                {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    print_str(
-                        print_string(
-                            print_str(
-                                print_string(
-                                    print_str(
-                                        out as *mut ostream,
-                                        c"for await (const x of (async function* () { yield 1; ".as_ptr(),
-                                    ),
-                                    {
-                                        Self::emit_op(
-                                            t.p(),
-                                            this,
-                                            (*stmt).primary_op,
-                                            mod_idx,
-                                            stmt_id,
-                                            (*stmt).target,
-                                            ns_vars,
-                                            /* allow_await= */ true,
-                                        );
-                                        t.live()
-                                    },
-                                ),
-                                c" })()) { ".as_ptr(),
-                            ),
-                            {
-                                Self::emit_op(
-                                    t_2.p(),
-                                    this,
-                                    (*stmt).secondary_op,
-                                    mod_idx,
-                                    stmt_id,
-                                    (*stmt).target,
-                                    ns_vars,
-                                    /* allow_await= */ true,
-                                );
-                                t_2.live()
-                            },
-                        ),
-                        c" }\n".as_ptr(),
-                    );
-                }
+                let a = print_str(out.cast(), c"for await (const x of (async function* () { yield 1; ".p());
+                rt::object!(
+                    string,
+                    t = self.emit_op(
+                        stmt.primary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ true
+                    )
+                );
+                let a_2 = print_str(print_string(a, t), c" })()) { ".p());
+                rt::object!(
+                    string,
+                    t_2 = self.emit_op(
+                        stmt.secondary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ true
+                    )
+                );
+                print_str(print_string(a_2, t_2), c" }\n".p());
             }
             WrapperKind::OptimizedFn => {
                 let mut fn_ = rt::room!(string);
                 {
                     rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, string);
+                    to_string_usize(t.p().raw(), mod_idx);
+                    rt::object!(string, t_2 = add_str(c"opt_m".p(), t.live()));
+                    rt::object!(string, t_3 = add_string(t_2, c"_".p()));
                     rt::temp!(t_4, string);
-                    add_string(
-                        t_3.p(),
-                        {
-                            add_str(t_2.p(), c"opt_m".as_ptr(), {
-                                to_string_usize(t.p(), mod_idx);
-                                t.live()
-                            });
-                            t_2.live()
-                        },
-                        c"_".as_ptr(),
-                    );
-                    add_string_string(&raw mut fn_, t_3.live(), {
-                        to_string_usize(t_4.p(), stmt_id);
+                    add_string_string(fn_.p(), t_3, {
+                        to_string_usize(t_4.p().raw(), stmt_id);
                         t_4.live()
                     });
                 }
-                let _fn = rt::guard(&raw mut fn_);
-                {
-                    rt::temp!(t, string);
-                    print_str(print_string(print_str(print_string(print_str(print_string(print_str(print_string(print_str(print_string(print_str(print_string(print_str(print_string(print_str(out as *mut ostream, c"function ".as_ptr()), &raw const fn_), c"() { try { ".as_ptr()), {
-                        Self::emit_op(t.p(), this, (*stmt).primary_op, mod_idx, stmt_id, (*stmt).target, ns_vars, /* allow_await= */ false);
-                        t.live()
-                    }), c" } catch (e) { return e; } } %PrepareFunctionForOptimization(".as_ptr()), &raw const fn_), c"); ".as_ptr()), &raw const fn_), c"(); ".as_ptr()), &raw const fn_), c"(); %OptimizeFunctionOnNextCall(".as_ptr()), &raw const fn_), c"); ".as_ptr()), &raw const fn_), c"();\n".as_ptr());
-                }
+                let _fn = rt::guard(fn_.p());
+                let a = print_str(print_string(print_str(out.cast(), c"function ".p()), fn_.p()), c"() { try { ".p());
+                rt::object!(
+                    string,
+                    t = self.emit_op(
+                        stmt.primary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ false
+                    )
+                );
+                print_str(print_string(print_str(print_string(print_str(print_string(print_str(print_string(print_str(print_string(print_str(print_string(a, t), c" } catch (e) { return e; } } %PrepareFunctionForOptimization(".p()), fn_.p()), c"); ".p()), fn_.p()), c"(); ".p()), fn_.p()), c"(); %OptimizeFunctionOnNextCall(".p()), fn_.p()), c"); ".p()), fn_.p()), c"();\n".p());
             }
             WrapperKind::StaticBlock => {
-                {
-                    rt::temp!(t, string);
-                    print_str(
-                        print_string(
-                            print_str(
-                                ostream::shl_usize(print_str(out as *mut ostream, c"class C_".as_ptr()), stmt_id),
-                                c" { static { ".as_ptr(),
-                            ),
-                            {
-                                Self::emit_op(
-                                    t.p(),
-                                    this,
-                                    (*stmt).primary_op,
-                                    mod_idx,
-                                    stmt_id,
-                                    (*stmt).target,
-                                    ns_vars,
-                                    /* allow_await= */ false,
-                                );
-                                t.live()
-                            },
-                        ),
-                        c" } }\n".as_ptr(),
-                    );
-                }
+                let a = print_str(print_str(out.cast(), c"class C_".p()).shl_usize(stmt_id), c" { static { ".p());
+                rt::object!(
+                    string,
+                    t = self.emit_op(
+                        stmt.primary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ false
+                    )
+                );
+                print_str(print_string(a, t), c" } }\n".p());
             }
             WrapperKind::Eval => {
-                let mut tgt = rt::room!(string);
-                Self::target_name(&raw mut tgt, this, (*stmt).target);
-                let _tgt = rt::guard(&raw mut tgt);
-                {
-                    rt::temp!(t, string);
-                    print_str(
-                        print_string(
-                            print_str(
-                                print_string(
-                                    print_str(out as *mut ostream, c"(0, eval)(\"import('".as_ptr()),
-                                    &raw const tgt,
-                                ),
-                                c"').then(m => m.val, e => {})\"); try { eval(\"import.meta\"); } catch (e) {} "
-                                    .as_ptr(),
-                            ),
-                            {
-                                Self::emit_op(
-                                    t.p(),
-                                    this,
-                                    (*stmt).primary_op,
-                                    mod_idx,
-                                    stmt_id,
-                                    (*stmt).target,
-                                    ns_vars,
-                                    /* allow_await= */ true,
-                                );
-                                t.live()
-                            },
-                        ),
-                        c"\n".as_ptr(),
-                    );
-                }
+                rt::object!(string, mut tgt = self.target_name(stmt.target));
+                let a = print_str(
+                    print_string(print_str(out.cast(), c"(0, eval)(\"import('".p()), tgt.p()),
+                    c"').then(m => m.val, e => {})\"); try { eval(\"import.meta\"); } catch (e) {} ".p(),
+                );
+                rt::object!(
+                    string,
+                    t = self.emit_op(
+                        stmt.primary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ true
+                    )
+                );
+                print_str(print_string(a, t), c"\n".p());
             }
             WrapperKind::PrepareStackTrace => {
-                {
-                    rt::temp!(t, string);
-                    print_str(print_string(print_str(out as *mut ostream, c"{ Error.prepareStackTrace = (e, s) => { if (!globalThis.__pst) { globalThis.__pst = 1; try { ".as_ptr()), {
-                        Self::emit_op(t.p(), this, (*stmt).primary_op, mod_idx, stmt_id, (*stmt).target, ns_vars, /* allow_await= */ false);
-                        t.live()
-                    }), c" } catch (e) {} finally { globalThis.__pst = 0; } } return s.length; }; try { new Error('x').stack; } finally { delete Error.prepareStackTrace; } }\n".as_ptr());
-                }
+                let a = print_str(
+                    out.cast(),
+                    c"{ Error.prepareStackTrace = (e, s) => { if (!globalThis.__pst) { globalThis.__pst = 1; try { "
+                        .p(),
+                );
+                rt::object!(
+                    string,
+                    t = self.emit_op(
+                        stmt.primary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ false
+                    )
+                );
+                print_str(print_string(a, t), c" } catch (e) {} finally { globalThis.__pst = 0; } } return s.length; }; try { new Error('x').stack; } finally { delete Error.prepareStackTrace; } }\n".p());
             }
             WrapperKind::ObjectProtoThen => {
-                {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    print_str(print_string(print_str(print_string(print_str(out as *mut ostream, c"try { Object.defineProperty(Object.prototype, 'then', { configurable: true, get() { delete Object.prototype.then; try { ".as_ptr()), {
-                        Self::emit_op(t.p(), this, (*stmt).primary_op, mod_idx, stmt_id, (*stmt).target, ns_vars, /* allow_await= */ false);
-                        t.live()
-                    }), c" } catch (e) {} return undefined; } }); await {}; ".as_ptr()), {
-                        Self::emit_op(t_2.p(), this, (*stmt).secondary_op, mod_idx, stmt_id, (*stmt).target, ns_vars, /* allow_await= */ true);
-                        t_2.live()
-                    }), c" } finally { delete Object.prototype.then; }\n".as_ptr());
-                }
+                let a = print_str(out.cast(), c"try { Object.defineProperty(Object.prototype, 'then', { configurable: true, get() { delete Object.prototype.then; try { ".p());
+                rt::object!(
+                    string,
+                    t = self.emit_op(
+                        stmt.primary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ false
+                    )
+                );
+                let a_2 = print_str(print_string(a, t), c" } catch (e) {} return undefined; } }); await {}; ".p());
+                rt::object!(
+                    string,
+                    t_2 = self.emit_op(
+                        stmt.secondary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ true
+                    )
+                );
+                print_str(print_string(a_2, t_2), c" } finally { delete Object.prototype.then; }\n".p());
             }
             WrapperKind::PromiseThenPatch => {
-                {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    print_str(print_string(print_str(print_string(print_str(out as *mut ostream, c"{ const __origThen = Promise.prototype.then; try { Promise.prototype.then = function(a, b) { Promise.prototype.then = __origThen; try { ".as_ptr()), {
-                        Self::emit_op(t.p(), this, (*stmt).primary_op, mod_idx, stmt_id, (*stmt).target, ns_vars, /* allow_await= */ false);
-                        t.live()
-                    }), c" } catch (e) {} return __origThen.call(this, a, b); }; ".as_ptr()), {
-                        Self::emit_op(t_2.p(), this, (*stmt).secondary_op, mod_idx, stmt_id, (*stmt).target, ns_vars, /* allow_await= */ true);
-                        t_2.live()
-                    }), c" } finally { Promise.prototype.then = __origThen; } }\n".as_ptr());
-                }
+                let a = print_str(out.cast(), c"{ const __origThen = Promise.prototype.then; try { Promise.prototype.then = function(a, b) { Promise.prototype.then = __origThen; try { ".p());
+                rt::object!(
+                    string,
+                    t = self.emit_op(
+                        stmt.primary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ false
+                    )
+                );
+                let a_2 = print_str(print_string(a, t), c" } catch (e) {} return __origThen.call(this, a, b); }; ".p());
+                rt::object!(
+                    string,
+                    t_2 = self.emit_op(
+                        stmt.secondary_op,
+                        mod_idx,
+                        stmt_id,
+                        stmt.target,
+                        ns_vars,
+                        /* allow_await= */ true
+                    )
+                );
+                print_str(print_string(a_2, t_2), c" } finally { Promise.prototype.then = __origThen; } }\n".p());
             }
         }
-        ostringstream::str(ret, out);
+        out.str(ret);
     }
 
     pub unsafe fn build_module_source(
-        ret: *mut string,
-        this: *const Self,
+        &self,
+        ret: Ptr<string>,
         mod_idx: usize,
-        m: *const SourceModuleSpec,
+        m: Ptr<SourceModuleSpec>,
         num_source: usize,
     ) {
         rt::object!(head = ostringstream::construct());
         rt::object!(body = ostringstream::construct());
         rt::scoped!(vector<string, allocator<string>>, ns_vars = vector::<string, allocator<string>>::new());
         print_str(
-            ostream::shl_usize(
-                print_str(
-                    ostream::shl_usize(print_str(head as *mut ostream, c"export const m".as_ptr()), mod_idx),
-                    c"_val = ".as_ptr(),
-                ),
-                mod_idx.wrapping_add(1),
-            ),
-            c";\n".as_ptr(),
+            print_str(print_str(head.cast(), c"export const m".p()).shl_usize(mod_idx), c"_val = ".p())
+                .shl_usize(mod_idx.wrapping_add(1)),
+            c";\n".p(),
         );
-        if ((*m).extra_export_flags as i32 & ExtraExportFlags::OmitBaseValExports as i32) != 0 {
-            print_str(
-                ostream::shl_usize(print_str(head as *mut ostream, c"const val = ".as_ptr()), mod_idx.wrapping_add(1)),
-                c";\n".as_ptr(),
-            );
-            print_str(
-                ostream::shl_usize(print_str(head as *mut ostream, c"let l_val = ".as_ptr()), mod_idx.wrapping_add(10)),
-                c";\n".as_ptr(),
-            );
-            print_str(head as *mut ostream, c"function fn() { return l_val; }\n".as_ptr());
-            {
-                rt::temp!(t, string);
-                print_str(
-                    print_string(print_str(head as *mut ostream, c"export * from '".as_ptr()), {
-                        Self::source_target_name(t.p(), this, mod_idx.wrapping_add(1) as u8, num_source);
-                        t.live()
-                    }),
-                    c"';\n".as_ptr(),
-                );
-            }
+        if (m.extra_export_flags as i32 & ExtraExportFlags::OmitBaseValExports as i32) != 0 {
+            print_str(print_str(head.cast(), c"const val = ".p()).shl_usize(mod_idx.wrapping_add(1)), c";\n".p());
+            print_str(print_str(head.cast(), c"let l_val = ".p()).shl_usize(mod_idx.wrapping_add(10)), c";\n".p());
+            print_str(head.cast(), c"function fn() { return l_val; }\n".p());
+            let a = print_str(head.cast(), c"export * from '".p());
+            rt::object!(string, t = self.source_target_name(mod_idx.wrapping_add(1) as u8, num_source));
+            print_str(print_string(a, t), c"';\n".p());
         } else {
             print_str(
-                ostream::shl_usize(
-                    print_str(head as *mut ostream, c"export const val = ".as_ptr()),
-                    mod_idx.wrapping_add(1),
-                ),
-                c";\n".as_ptr(),
+                print_str(head.cast(), c"export const val = ".p()).shl_usize(mod_idx.wrapping_add(1)),
+                c";\n".p(),
             );
             print_str(
-                ostream::shl_usize(
-                    print_str(head as *mut ostream, c"export let l_val = ".as_ptr()),
-                    mod_idx.wrapping_add(10),
-                ),
-                c";\n".as_ptr(),
+                print_str(head.cast(), c"export let l_val = ".p()).shl_usize(mod_idx.wrapping_add(10)),
+                c";\n".p(),
             );
-            print_str(head as *mut ostream, c"export function fn() { return l_val; }\n".as_ptr());
-            print_str(head as *mut ostream, c"export { val as \"quoted name\", l_val as \"another one\" };\n".as_ptr());
+            print_str(head.cast(), c"export function fn() { return l_val; }\n".p());
+            print_str(head.cast(), c"export { val as \"quoted name\", l_val as \"another one\" };\n".p());
         }
         // Edges (must be generated first so ns_vars is populated for
         // then/statements).
         let mut eid: usize = 0;
         let mut has_circular_export = false;
-        for edge in rt::each(vector::begin(&raw const (*m).edges).__i, vector::end(&raw const (*m).edges).__i) {
+        for edge in rt::each(m.edges.begin().__i, m.edges.end().__i) {
             eid = eid.wrapping_add(1);
-            let mut dst = rt::room!(string);
-            Self::target_name(&raw mut dst, this, (*edge).target);
-            let _dst = rt::guard(&raw mut dst);
-            let is_synthetic = string::find_str(&raw const dst, c".syn".as_ptr(), 0) != usize::MAX;
-            match (*edge).kind {
+            rt::object!(string, mut dst = self.target_name(edge.target));
+            let is_synthetic = dst.find_str(c".syn".p(), 0) != usize::MAX;
+            match edge.kind {
                 EdgeKind::StaticNamed => {
                     print_str(
                         print_string(
                             print_str(
-                                ostream::shl_usize(
-                                    print_str(head as *mut ostream, c"import { val as val_".as_ptr()),
-                                    eid,
-                                ),
-                                c" } from '".as_ptr(),
+                                print_str(head.cast(), c"import { val as val_".p()).shl_usize(eid),
+                                c" } from '".p(),
                             ),
-                            &raw const dst,
+                            dst.p(),
                         ),
-                        c"';\n".as_ptr(),
+                        c"';\n".p(),
                     );
-                    print_str(
-                        ostream::shl_usize(print_str(body as *mut ostream, c"try { val_".as_ptr()), eid),
-                        c"; } catch (e) {}\n".as_ptr(),
-                    );
+                    print_str(print_str(body.cast(), c"try { val_".p()).shl_usize(eid), c"; } catch (e) {}\n".p());
                 }
                 EdgeKind::StaticLet => {
                     if is_synthetic {
                         print_str(
                             print_string(
                                 print_str(
-                                    ostream::shl_usize(
-                                        print_str(head as *mut ostream, c"import { val as lv_".as_ptr()),
-                                        eid,
-                                    ),
-                                    c" } from '".as_ptr(),
+                                    print_str(head.cast(), c"import { val as lv_".p()).shl_usize(eid),
+                                    c" } from '".p(),
                                 ),
-                                &raw const dst,
+                                dst.p(),
                             ),
-                            c"';\n".as_ptr(),
+                            c"';\n".p(),
                         );
                     } else {
                         print_str(
                             print_string(
                                 print_str(
-                                    ostream::shl_usize(
-                                        print_str(head as *mut ostream, c"import { l_val as lv_".as_ptr()),
-                                        eid,
-                                    ),
-                                    c" } from '".as_ptr(),
+                                    print_str(head.cast(), c"import { l_val as lv_".p()).shl_usize(eid),
+                                    c" } from '".p(),
                                 ),
-                                &raw const dst,
+                                dst.p(),
                             ),
-                            c"';\n".as_ptr(),
+                            c"';\n".p(),
                         );
                     }
-                    print_str(
-                        ostream::shl_usize(print_str(body as *mut ostream, c"try { lv_".as_ptr()), eid),
-                        c"; } catch (e) {}\n".as_ptr(),
-                    );
+                    print_str(print_str(body.cast(), c"try { lv_".p()).shl_usize(eid), c"; } catch (e) {}\n".p());
                 }
                 EdgeKind::StaticDefault => {
                     print_str(
                         print_string(
-                            print_str(
-                                ostream::shl_usize(print_str(head as *mut ostream, c"import def_".as_ptr()), eid),
-                                c" from '".as_ptr(),
-                            ),
-                            &raw const dst,
+                            print_str(print_str(head.cast(), c"import def_".p()).shl_usize(eid), c" from '".p()),
+                            dst.p(),
                         ),
-                        c"';\n".as_ptr(),
+                        c"';\n".p(),
                     );
                     print_str(
-                        ostream::shl_usize(
+                        print_str(
                             print_str(
-                                ostream::shl_usize(
-                                    print_str(
-                                        ostream::shl_usize(
-                                            print_str(body as *mut ostream, c"try { typeof def_".as_ptr()),
-                                            eid,
-                                        ),
-                                        c" === 'function' ? def_".as_ptr(),
-                                    ),
-                                    eid,
-                                ),
-                                c"() : def_".as_ptr(),
-                            ),
-                            eid,
-                        ),
-                        c"; } catch (e) {}\n".as_ptr(),
+                                print_str(body.cast(), c"try { typeof def_".p()).shl_usize(eid),
+                                c" === 'function' ? def_".p(),
+                            )
+                            .shl_usize(eid),
+                            c"() : def_".p(),
+                        )
+                        .shl_usize(eid),
+                        c"; } catch (e) {}\n".p(),
                     );
                 }
                 EdgeKind::StaticNamespace => {
                     print_str(
                         print_string(
-                            print_str(
-                                ostream::shl_usize(print_str(head as *mut ostream, c"import * as ns_".as_ptr()), eid),
-                                c" from '".as_ptr(),
-                            ),
-                            &raw const dst,
+                            print_str(print_str(head.cast(), c"import * as ns_".p()).shl_usize(eid), c" from '".p()),
+                            dst.p(),
                         ),
-                        c"';\n".as_ptr(),
+                        c"';\n".p(),
                     );
-                    {
-                        rt::temp!(t, string);
-                        rt::temp!(t_2, string);
-                        add_str(t_2.p(), c"ns_".as_ptr(), {
-                            to_string_usize(t.p(), eid);
-                            t.live()
-                        });
-                        vector::<string, allocator<string>>::push_back_string_basic_string(
-                            &raw mut ns_vars,
-                            t_2.live(),
-                        );
-                    }
+                    rt::temp!(t, string);
+                    to_string_usize(t.p().raw(), eid);
+                    rt::object!(string, t_2 = add_str(c"ns_".p(), t.live()));
+                    ns_vars.push_back(t_2);
                 }
                 EdgeKind::StaticDefaultAndNamespace => {
                     print_str(
                         print_string(
                             print_str(
-                                ostream::shl_usize(
-                                    print_str(
-                                        ostream::shl_usize(
-                                            print_str(head as *mut ostream, c"import def_".as_ptr()),
-                                            eid,
-                                        ),
-                                        c", * as ns_".as_ptr(),
-                                    ),
-                                    eid,
-                                ),
-                                c" from '".as_ptr(),
+                                print_str(print_str(head.cast(), c"import def_".p()).shl_usize(eid), c", * as ns_".p())
+                                    .shl_usize(eid),
+                                c" from '".p(),
                             ),
-                            &raw const dst,
+                            dst.p(),
                         ),
-                        c"';\n".as_ptr(),
+                        c"';\n".p(),
                     );
                     {
                         rt::temp!(t, string);
-                        rt::temp!(t_2, string);
-                        add_str(t_2.p(), c"ns_".as_ptr(), {
-                            to_string_usize(t.p(), eid);
-                            t.live()
-                        });
-                        vector::<string, allocator<string>>::push_back_string_basic_string(
-                            &raw mut ns_vars,
-                            t_2.live(),
-                        );
+                        to_string_usize(t.p().raw(), eid);
+                        rt::object!(string, t_2 = add_str(c"ns_".p(), t.live()));
+                        ns_vars.push_back(t_2);
                     }
-                    print_str(
-                        ostream::shl_usize(print_str(body as *mut ostream, c"try { def_".as_ptr()), eid),
-                        c"; } catch (e) {}\n".as_ptr(),
-                    );
+                    print_str(print_str(body.cast(), c"try { def_".p()).shl_usize(eid), c"; } catch (e) {}\n".p());
                 }
                 EdgeKind::StaticDefaultAndNamed => {
                     if is_synthetic {
                         print_str(
                             print_string(
                                 print_str(
-                                    ostream::shl_usize(
-                                        print_str(
-                                            ostream::shl_usize(
-                                                print_str(head as *mut ostream, c"import def_".as_ptr()),
-                                                eid,
-                                            ),
-                                            c", { val as val_".as_ptr(),
-                                        ),
-                                        eid,
-                                    ),
-                                    c" } from '".as_ptr(),
+                                    print_str(
+                                        print_str(head.cast(), c"import def_".p()).shl_usize(eid),
+                                        c", { val as val_".p(),
+                                    )
+                                    .shl_usize(eid),
+                                    c" } from '".p(),
                                 ),
-                                &raw const dst,
+                                dst.p(),
                             ),
-                            c"';\n".as_ptr(),
+                            c"';\n".p(),
                         );
-                        print_str(
-                            ostream::shl_usize(print_str(body as *mut ostream, c"try { val_".as_ptr()), eid),
-                            c"; } catch (e) {}\n".as_ptr(),
-                        );
+                        print_str(print_str(body.cast(), c"try { val_".p()).shl_usize(eid), c"; } catch (e) {}\n".p());
                     } else {
                         print_str(
                             print_string(
                                 print_str(
-                                    ostream::shl_usize(
+                                    print_str(
                                         print_str(
-                                            ostream::shl_usize(
-                                                print_str(
-                                                    ostream::shl_usize(
-                                                        print_str(head as *mut ostream, c"import def_".as_ptr()),
-                                                        eid,
-                                                    ),
-                                                    c", { val as val_".as_ptr(),
-                                                ),
-                                                eid,
-                                            ),
-                                            c", fn as fn_".as_ptr(),
-                                        ),
-                                        eid,
-                                    ),
-                                    c" } from '".as_ptr(),
+                                            print_str(head.cast(), c"import def_".p()).shl_usize(eid),
+                                            c", { val as val_".p(),
+                                        )
+                                        .shl_usize(eid),
+                                        c", fn as fn_".p(),
+                                    )
+                                    .shl_usize(eid),
+                                    c" } from '".p(),
                                 ),
-                                &raw const dst,
+                                dst.p(),
                             ),
-                            c"';\n".as_ptr(),
+                            c"';\n".p(),
                         );
                         print_str(
-                            ostream::shl_usize(
-                                print_str(
-                                    ostream::shl_usize(print_str(body as *mut ostream, c"try { fn_".as_ptr()), eid),
-                                    c"(); val_".as_ptr(),
-                                ),
-                                eid,
-                            ),
-                            c"; } catch (e) {}\n".as_ptr(),
+                            print_str(print_str(body.cast(), c"try { fn_".p()).shl_usize(eid), c"(); val_".p())
+                                .shl_usize(eid),
+                            c"; } catch (e) {}\n".p(),
                         );
                     }
                 }
                 EdgeKind::StaticEmpty => {
-                    print_str(
-                        print_string(print_str(head as *mut ostream, c"import {} from '".as_ptr()), &raw const dst),
-                        c"';\n".as_ptr(),
-                    );
+                    print_str(print_string(print_str(head.cast(), c"import {} from '".p()), dst.p()), c"';\n".p());
                 }
                 EdgeKind::StaticQuoted => {
                     if is_synthetic {
                         print_str(
                             print_string(
                                 print_str(
-                                    ostream::shl_usize(
-                                        print_str(head as *mut ostream, c"import { val as q_".as_ptr()),
-                                        eid,
-                                    ),
-                                    c" } from '".as_ptr(),
+                                    print_str(head.cast(), c"import { val as q_".p()).shl_usize(eid),
+                                    c" } from '".p(),
                                 ),
-                                &raw const dst,
+                                dst.p(),
                             ),
-                            c"';\n".as_ptr(),
+                            c"';\n".p(),
                         );
-                        print_str(
-                            ostream::shl_usize(print_str(body as *mut ostream, c"try { q_".as_ptr()), eid),
-                            c"; } catch (e) {}\n".as_ptr(),
-                        );
+                        print_str(print_str(body.cast(), c"try { q_".p()).shl_usize(eid), c"; } catch (e) {}\n".p());
                     } else {
                         print_str(
                             print_string(
                                 print_str(
-                                    ostream::shl_usize(
-                                        print_str(
-                                            ostream::shl_usize(
-                                                print_str(
-                                                    head as *mut ostream,
-                                                    c"import { \"quoted name\" as q_".as_ptr(),
-                                                ),
-                                                eid,
-                                            ),
-                                            c", \"another one\" as q2_".as_ptr(),
-                                        ),
-                                        eid,
-                                    ),
-                                    c" } from '".as_ptr(),
+                                    print_str(
+                                        print_str(head.cast(), c"import { \"quoted name\" as q_".p()).shl_usize(eid),
+                                        c", \"another one\" as q2_".p(),
+                                    )
+                                    .shl_usize(eid),
+                                    c" } from '".p(),
                                 ),
-                                &raw const dst,
+                                dst.p(),
                             ),
-                            c"';\n".as_ptr(),
+                            c"';\n".p(),
                         );
                         print_str(
-                            ostream::shl_usize(
-                                print_str(
-                                    ostream::shl_usize(print_str(body as *mut ostream, c"try { q_".as_ptr()), eid),
-                                    c"; q2_".as_ptr(),
-                                ),
-                                eid,
-                            ),
-                            c"; } catch (e) {}\n".as_ptr(),
+                            print_str(print_str(body.cast(), c"try { q_".p()).shl_usize(eid), c"; q2_".p())
+                                .shl_usize(eid),
+                            c"; } catch (e) {}\n".p(),
                         );
                     }
                 }
                 EdgeKind::StaticBare => {
-                    print_str(
-                        print_string(print_str(head as *mut ostream, c"import '".as_ptr()), &raw const dst),
-                        c"';\n".as_ptr(),
-                    );
+                    print_str(print_string(print_str(head.cast(), c"import '".p()), dst.p()), c"';\n".p());
                 }
                 EdgeKind::DeferNamespace => {
                     print_str(
                         print_string(
                             print_str(
-                                ostream::shl_usize(
-                                    print_str(head as *mut ostream, c"import defer * as defNs_".as_ptr()),
-                                    eid,
-                                ),
-                                c" from '".as_ptr(),
+                                print_str(head.cast(), c"import defer * as defNs_".p()).shl_usize(eid),
+                                c" from '".p(),
                             ),
-                            &raw const dst,
+                            dst.p(),
                         ),
-                        c"';\n".as_ptr(),
+                        c"';\n".p(),
                     );
-                    {
-                        rt::temp!(t, string);
-                        rt::temp!(t_2, string);
-                        add_str(t_2.p(), c"defNs_".as_ptr(), {
-                            to_string_usize(t.p(), eid);
-                            t.live()
-                        });
-                        vector::<string, allocator<string>>::push_back_string_basic_string(
-                            &raw mut ns_vars,
-                            t_2.live(),
-                        );
-                    }
+                    rt::temp!(t, string);
+                    to_string_usize(t.p().raw(), eid);
+                    rt::object!(string, t_2 = add_str(c"defNs_".p(), t.live()));
+                    ns_vars.push_back(t_2);
                 }
                 EdgeKind::SourceStatic => {
                     {
@@ -2921,594 +2296,348 @@ impl ModuleGraphTest {
                         print_str(
                             print_string(
                                 print_str(
-                                    ostream::shl_usize(
-                                        print_str(head as *mut ostream, c"import source src_".as_ptr()),
-                                        eid,
-                                    ),
-                                    c" from '".as_ptr(),
+                                    print_str(head.cast(), c"import source src_".p()).shl_usize(eid),
+                                    c" from '".p(),
                                 ),
                                 {
-                                    if ((*edge).target & 7) == 7 {
-                                        *t.p() = string::new_copy(&raw const dst);
+                                    if (edge.target & 7) == 7 {
+                                        *t.p().m() = string::new_copy(dst.p());
                                     } else {
-                                        Self::source_target_name(t.p(), this, (*edge).target, num_source);
+                                        self.source_target_name(t.p(), edge.target, num_source);
                                     }
                                     t.live()
                                 },
                             ),
-                            c"';\n".as_ptr(),
+                            c"';\n".p(),
                         );
                     }
-                    print_str(
-                        ostream::shl_usize(print_str(body as *mut ostream, c"try { src_".as_ptr()), eid),
-                        c"; } catch (e) {}\n".as_ptr(),
-                    );
+                    print_str(print_str(body.cast(), c"try { src_".p()).shl_usize(eid), c"; } catch (e) {}\n".p());
                 }
                 EdgeKind::ExportStar => {
-                    print_str(
-                        print_string(print_str(head as *mut ostream, c"export * from '".as_ptr()), &raw const dst),
-                        c"';\n".as_ptr(),
-                    );
+                    print_str(print_string(print_str(head.cast(), c"export * from '".p()), dst.p()), c"';\n".p());
                 }
                 EdgeKind::ExportNamed => {
                     print_str(
                         print_string(
                             print_str(
-                                ostream::shl_usize(
-                                    print_str(head as *mut ostream, c"export { val as re_val_".as_ptr()),
-                                    eid,
-                                ),
-                                c" } from '".as_ptr(),
+                                print_str(head.cast(), c"export { val as re_val_".p()).shl_usize(eid),
+                                c" } from '".p(),
                             ),
-                            &raw const dst,
+                            dst.p(),
                         ),
-                        c"';\n".as_ptr(),
+                        c"';\n".p(),
                     );
                 }
                 EdgeKind::ExportNamespace => {
                     print_str(
                         print_string(
-                            print_str(
-                                ostream::shl_usize(
-                                    print_str(head as *mut ostream, c"export * as re_ns_".as_ptr()),
-                                    eid,
-                                ),
-                                c" from '".as_ptr(),
-                            ),
-                            &raw const dst,
+                            print_str(print_str(head.cast(), c"export * as re_ns_".p()).shl_usize(eid), c" from '".p()),
+                            dst.p(),
                         ),
-                        c"';\n".as_ptr(),
+                        c"';\n".p(),
                     );
                 }
                 EdgeKind::ExportMissing => {
-                    if ((*edge).target & 3) == 0 {
+                    if (edge.target & 3) == 0 {
                         print_str(
                             print_string(
                                 print_str(
-                                    ostream::shl_usize(
-                                        print_str(head as *mut ostream, c"export { missing_symbol_".as_ptr()),
-                                        eid,
-                                    ),
-                                    c" } from '".as_ptr(),
+                                    print_str(head.cast(), c"export { missing_symbol_".p()).shl_usize(eid),
+                                    c" } from '".p(),
                                 ),
-                                &raw const dst,
+                                dst.p(),
                             ),
-                            c"';\n".as_ptr(),
+                            c"';\n".p(),
                         );
                     } else {
                         print_str(
                             print_string(
                                 print_str(
-                                    ostream::shl_usize(
-                                        print_str(head as *mut ostream, c"export { default as re_def_".as_ptr()),
-                                        eid,
-                                    ),
-                                    c" } from '".as_ptr(),
+                                    print_str(head.cast(), c"export { default as re_def_".p()).shl_usize(eid),
+                                    c" } from '".p(),
                                 ),
-                                &raw const dst,
+                                dst.p(),
                             ),
-                            c"';\n".as_ptr(),
+                            c"';\n".p(),
                         );
                     }
                 }
                 EdgeKind::ExportCircular => {
                     if !has_circular_export {
                         has_circular_export = true;
-                        {
-                            rt::temp!(t, string);
-                            print_str(
-                                print_string(
-                                    print_str(head as *mut ostream, c"export { circular_x } from '".as_ptr()),
-                                    {
-                                        Self::source_target_name(t.p(), this, (*edge).target, num_source);
-                                        t.live()
-                                    },
-                                ),
-                                c"';\n".as_ptr(),
-                            );
-                        }
+                        let a = print_str(head.cast(), c"export { circular_x } from '".p());
+                        rt::object!(string, t = self.source_target_name(edge.target, num_source));
+                        print_str(print_string(a, t), c"';\n".p());
                     } else {
                         print_str(
                             print_string(
                                 print_str(
-                                    ostream::shl_usize(
-                                        print_str(head as *mut ostream, c"export { val as re_val_".as_ptr()),
-                                        eid,
-                                    ),
-                                    c" } from '".as_ptr(),
+                                    print_str(head.cast(), c"export { val as re_val_".p()).shl_usize(eid),
+                                    c" } from '".p(),
                                 ),
-                                &raw const dst,
+                                dst.p(),
                             ),
-                            c"';\n".as_ptr(),
+                            c"';\n".p(),
                         );
                     }
                 }
             }
         }
-        if !has_circular_export && ((*m).extra_export_flags as i32 & ExtraExportFlags::OmitBaseValExports as i32) == 0 {
+        if !has_circular_export && (m.extra_export_flags as i32 & ExtraExportFlags::OmitBaseValExports as i32) == 0 {
             print_str(
-                ostream::shl_usize(
-                    print_str(head as *mut ostream, c"export const circular_x = ".as_ptr()),
-                    mod_idx.wrapping_add(1),
-                ),
-                c";\n".as_ptr(),
+                print_str(head.cast(), c"export const circular_x = ".p()).shl_usize(mod_idx.wrapping_add(1)),
+                c";\n".p(),
             );
         }
         // Composable thenable namespace export.
-        if !matches!((*m).then_export.settle, ThenSettleKind::None) {
+        if !matches!(m.then_export.settle, ThenSettleKind::None) {
             {
-                rt::temp!(t, string);
+                let a = print_str(
+                    print_str(head.cast(), c"export function then(resolve, reject) { ".p()),
+                    c"if ((globalThis.__thenDepth = (globalThis.__thenDepth || 0) + 1) <= 4) { try { ".p(),
+                );
+                rt::object!(
+                    string,
+                    t = self.emit_op(
+                        m.then_export.side_effect,
+                        mod_idx,
+                        0,
+                        m.then_export.target,
+                        ns_vars.p(),
+                        /* allow_await= */ false
+                    )
+                );
                 print_str(
-                    print_string(
-                        print_str(
-                            print_str(head as *mut ostream, c"export function then(resolve, reject) { ".as_ptr()),
-                            c"if ((globalThis.__thenDepth = (globalThis.__thenDepth || 0) + 1) <= 4) { try { ".as_ptr(),
-                        ),
-                        {
-                            Self::emit_op(
-                                t.p(),
-                                this,
-                                (*m).then_export.side_effect,
-                                mod_idx,
-                                0,
-                                (*m).then_export.target,
-                                &raw const ns_vars,
-                                /* allow_await= */ false,
-                            );
-                            t.live()
-                        },
-                    ),
-                    c" } finally { --globalThis.__thenDepth; } } else { --globalThis.__thenDepth; } ".as_ptr(),
+                    print_string(a, t),
+                    c" } finally { --globalThis.__thenDepth; } } else { --globalThis.__thenDepth; } ".p(),
                 );
             }
-            match (*m).then_export.settle {
+            match m.then_export.settle {
                 ThenSettleKind::None => {
                     unreachable!();
                 }
                 ThenSettleKind::Resolve => {
-                    print_str(head as *mut ostream, c"if (typeof resolve === 'function') resolve(42); }\n".as_ptr());
+                    print_str(head.cast(), c"if (typeof resolve === 'function') resolve(42); }\n".p());
                 }
                 ThenSettleKind::Reject => {
                     print_str(
-                        head as *mut ostream,
-                        c"if (typeof reject === 'function') reject(new Error('then rejects')); }\n".as_ptr(),
+                        head.cast(),
+                        c"if (typeof reject === 'function') reject(new Error('then rejects')); }\n".p(),
                     );
                 }
                 ThenSettleKind::AsyncResolve => {
                     print_str(
-                        head as *mut ostream,
-                        c"Promise.resolve().then(() => { if (typeof resolve === 'function') resolve(42); }); }\n"
-                            .as_ptr(),
+                        head.cast(),
+                        c"Promise.resolve().then(() => { if (typeof resolve === 'function') resolve(42); }); }\n".p(),
                     );
                 }
             }
         }
         // Default export.
-        match (*m).default_export {
+        match m.default_export {
             DefaultExportKind::Function => {
                 print_str(
-                    ostream::shl_usize(
-                        print_str(
-                            head as *mut ostream,
-                            c"export default function defFn() { return 'default_m".as_ptr(),
-                        ),
-                        mod_idx,
-                    ),
-                    c"'; }\n".as_ptr(),
+                    print_str(head.cast(), c"export default function defFn() { return 'default_m".p())
+                        .shl_usize(mod_idx),
+                    c"'; }\n".p(),
                 );
             }
             DefaultExportKind::Class => {
-                print_str(head as *mut ostream, c"export default class { static v = 1; }\n".as_ptr());
+                print_str(head.cast(), c"export default class { static v = 1; }\n".p());
             }
             DefaultExportKind::AsyncFunction => {
-                print_str(head as *mut ostream, c"export default async function () { await 0; return 1; }\n".as_ptr());
+                print_str(head.cast(), c"export default async function () { await 0; return 1; }\n".p());
             }
             DefaultExportKind::Generator => {
-                print_str(head as *mut ostream, c"export default function* () { yield 1; }\n".as_ptr());
+                print_str(head.cast(), c"export default function* () { yield 1; }\n".p());
             }
             DefaultExportKind::IIFE => {
-                print_str(head as *mut ostream, c"export default (() => ({ defVal: 99 }))();\n".as_ptr());
+                print_str(head.cast(), c"export default (() => ({ defVal: 99 }))();\n".p());
             }
             DefaultExportKind::ConditionalThrowIIFE => {
-                print_str(head as *mut ostream, c"export default (() => { if (globalThis.__throwDef) throw new Error('default throws'); return 1; })();\n".as_ptr());
+                print_str(head.cast(), c"export default (() => { if (globalThis.__throwDef) throw new Error('default throws'); return 1; })();\n".p());
             }
             DefaultExportKind::AliasFn => {
-                print_str(head as *mut ostream, c"export { fn as default };\n".as_ptr());
+                print_str(head.cast(), c"export { fn as default };\n".p());
             }
             DefaultExportKind::ObjectLiteral => {
-                print_str(head as *mut ostream, c"export default { defVal: 99 };\n".as_ptr());
+                print_str(head.cast(), c"export default { defVal: 99 };\n".p());
             }
         }
         // Extra export declarations.
-        if ((*m).extra_export_flags as i32 & ExtraExportFlags::ExtraQuotedNames as i32) != 0 {
-            print_str(head as *mut ostream, c"export { fn as \"extra quoted\" };\n".as_ptr());
+        if (m.extra_export_flags as i32 & ExtraExportFlags::ExtraQuotedNames as i32) != 0 {
+            print_str(head.cast(), c"export { fn as \"extra quoted\" };\n".p());
         }
-        if ((*m).extra_export_flags as i32 & ExtraExportFlags::ExtraHoistedAndClass as i32) != 0 {
+        if (m.extra_export_flags as i32 & ExtraExportFlags::ExtraHoistedAndClass as i32) != 0 {
+            print_str(head.cast(), c"export var hoisted = 1;\nexport class Klass { static s = 1; }\n".p());
+        }
+        if (m.extra_export_flags as i32 & ExtraExportFlags::ExtraAsyncAndGenerator as i32) != 0 {
             print_str(
-                head as *mut ostream,
-                c"export var hoisted = 1;\nexport class Klass { static s = 1; }\n".as_ptr(),
+                print_str(head.cast(), c"export async function afn() { await 0; }\n".p()),
+                c"export function* gen() { yield 1; }\n".p(),
             );
         }
-        if ((*m).extra_export_flags as i32 & ExtraExportFlags::ExtraAsyncAndGenerator as i32) != 0 {
+        if (m.extra_export_flags as i32 & ExtraExportFlags::ExtraLateLetAndDestructuring as i32) != 0 {
             print_str(
-                print_str(head as *mut ostream, c"export async function afn() { await 0; }\n".as_ptr()),
-                c"export function* gen() { yield 1; }\n".as_ptr(),
-            );
-        }
-        if ((*m).extra_export_flags as i32 & ExtraExportFlags::ExtraLateLetAndDestructuring as i32) != 0 {
-            print_str(
-                print_str(head as *mut ostream, c"export let late; late = 1;\n".as_ptr()),
-                c"export const { d1, d2 = 2 } = { d1: 1 };\n".as_ptr(),
+                print_str(head.cast(), c"export let late; late = 1;\n".p()),
+                c"export const { d1, d2 = 2 } = { d1: 1 };\n".p(),
             );
         }
         // Composable statements.
         let mut i: usize = 0;
-        while i < vector::size(&raw const (*m).statements) {
+        while i < m.statements.size() {
             {
-                rt::temp!(t, string);
-                Self::emit_stmt(
-                    t.p(),
-                    this,
-                    vector::index(&raw const (*m).statements, i),
-                    mod_idx,
-                    i + 1,
-                    &raw const ns_vars,
-                );
-                print_string(body as *mut ostream, t.live());
+                rt::object!(string, t = self.emit_stmt(m.statements.index(i), mod_idx, i + 1, ns_vars.p()));
+                print_string(body.cast(), t);
             }
             i += 1;
         }
-        {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            ostringstream::str(t.p(), head);
-            add_string_string(ret, t.live(), {
-                ostringstream::str(t_2.p(), body);
-                t_2.live()
-            });
-        }
+        rt::object!(string, t = head.str());
+        rt::object!(string, t_2 = body.str());
+        add_string_string(ret, t, t_2);
     }
 
     pub unsafe fn ensure_instantiated_and_bind_namespace(
-        this: *mut Self,
+        &self,
         context: Local<Context>,
         target_mod: Local<Module>,
         phase: ModuleImportPhase,
-        global_name: *const i8,
+        global_name: Ptr<i8>,
     ) -> bool {
-        rt::object!(
-            try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >
-            ))
-        );
-        if (Module::get_status(Local::arrow(&raw const target_mod)) as i32) < ModuleStatus::Instantiated as i32 {
-            use_2!(Use::new(&mut Module::instantiate_module_2(
-                Local::arrow(&raw const target_mod),
+        rt::object!(try_catch = TryCatch::construct(self.isolate()));
+        if (target_mod.get_status() as i32) < ModuleStatus::Instantiated as i32 {
+            use_!(Use::new(Ptr::to(&mut target_mod.instantiate_module_2(
                 context,
                 Some(Self::resolve_module_callback_plain),
                 Some(Self::resolve_module_source_callback_plain)
-            )));
+            ))));
         }
-        if (Module::get_status(Local::arrow(&raw const target_mod)) as i32) < ModuleStatus::Instantiated as i32
-            || Isolate::is_execution_terminating(WithIsolateScopeMixin::isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >,
-            ))
+        if (target_mod.get_status() as i32) < ModuleStatus::Instantiated as i32
+            || self.isolate().is_execution_terminating()
         {
             return false;
         }
-        let ns = Module::get_module_namespace(Local::arrow(&raw const target_mod), phase);
-        let key = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
-            WithIsolateScopeMixin::isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >,
-            ),
-            global_name,
-            NewStringType::Normal,
-            -1,
-        ));
-        Object::set(
-            Local::arrow(&Context::global(Local::arrow(&raw const context))),
-            context,
-            Local::from_local(key),
-            ns,
-        )
-        .from_maybe(&false)
-            && !Isolate::is_execution_terminating(WithIsolateScopeMixin::isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >,
-            ))
+        let ns = target_mod.get_module_namespace(phase);
+        let key = Ptr::to(&mut String::new_from_utf8(self.isolate(), global_name, NewStringType::Normal, -1))
+            .to_local_checked();
+        context.global().set(context, Local::from_local(key), ns).from_maybe(Ptr::to(&mut false))
+            && !self.isolate().is_execution_terminating()
     }
 
-    pub unsafe fn verify_all_modules(this: *const Self) {
+    pub unsafe fn verify_all_modules(&self) {
         let mut any_new_ns = false;
-        let mut begin = MapModuleStringBasicString::begin(&raw const (*this).module_map);
-        let end = MapModuleStringBasicString::end(&raw const (*this).module_map);
+        let begin = self.module_map.begin();
+        let end = self.module_map.end();
         while ne_tree_const_iterator(begin, end) {
             'next: {
-                let pair = __map_const_iterator::deref(&raw const begin);
-                let mod_ = PersistentBase::get(
-                    &raw const (*pair).second as *const PersistentBase<Module>,
-                    WithIsolateScopeMixin::isolate(
-                        this as *const WithIsolateScopeMixin<
-                            WithIsolateMixin<
-                                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                { CountersMode::NoCounters as u32 },
-                            >,
-                        >,
-                    ),
-                );
-                let i_mod = Utils::open_direct_handle_module(Local::deref(&raw const mod_));
-                if (module::Module::status(i_mod.arrow().arrow().arrow()) as i32) < module::ModuleStatus::Linked as i32
-                {
+                let pair = begin.deref();
+                let mod_ = pair.second.get(self.isolate());
+                let i_mod = Utils::open_direct_handle_module(mod_.deref());
+                if (i_mod.status() as i32) < module::ModuleStatus::Linked as i32 {
                     break 'next;
                 }
-                let has_eval_ns = !is_undefined(module::Module::module_namespace(i_mod.arrow().arrow().arrow()).base)
-                    && is_js_module_namespace(Cell::value(
-                        cast::<Cell, Union<Cell, Undefined>, _, Tagged<Cell>>(module::Module::module_namespace(
-                            i_mod.arrow().arrow().arrow(),
-                        ))
-                        .arrow(),
-                    ));
-                let has_defer_ns =
-                    !is_undefined(module::Module::deferred_module_namespace(i_mod.arrow().arrow().arrow()).base)
-                        && is_js_module_namespace(Cell::value(
-                            cast::<Cell, Union<Cell, Undefined>, _, Tagged<Cell>>(
-                                module::Module::deferred_module_namespace(i_mod.arrow().arrow().arrow()),
-                            )
-                            .arrow(),
-                        ));
-                let it = MapExportSnapshot::find_mut(
-                    &raw mut (*(this as *mut Self)).export_snapshots,
-                    &raw const (*pair).first,
-                );
-                if eq(it, MapExportSnapshot::end_mut(&raw mut (*(this as *mut Self)).export_snapshots)) {
+                let has_eval_ns = !is_undefined(i_mod.module_namespace().base)
+                    && is_js_module_namespace(
+                        cast::<Cell, Union<Cell, Undefined>, _, Tagged<Cell>>(i_mod.module_namespace()).value(),
+                    );
+                let has_defer_ns = !is_undefined(i_mod.deferred_module_namespace().base)
+                    && is_js_module_namespace(
+                        cast::<Cell, Union<Cell, Undefined>, _, Tagged<Cell>>(i_mod.deferred_module_namespace())
+                            .value(),
+                    );
+                let it = self.export_snapshots.find_mut(pair.first.p());
+                if eq(it, self.export_snapshots.end_mut()) {
                     if has_eval_ns || has_defer_ns {
                         any_new_ns = true;
                     }
-                } else if (has_eval_ns && !(*MapIteratorExportSnapshot::arrow(&raw const it)).second.has_eval_ns)
-                    || (has_defer_ns && !(*MapIteratorExportSnapshot::arrow(&raw const it)).second.has_defer_ns)
+                } else if (has_eval_ns && !it.arrow().second.has_eval_ns)
+                    || (has_defer_ns && !it.arrow().second.has_defer_ns)
                 {
                     any_new_ns = true;
                 }
             }
-            __map_const_iterator::inc(&raw mut begin);
+            begin.inc();
         }
-        let mut begin_2 = MapModuleStringBasicString::begin(&raw const (*this).module_map);
-        let end_2 = MapModuleStringBasicString::end(&raw const (*this).module_map);
+        let begin_2 = self.module_map.begin();
+        let end_2 = self.module_map.end();
         while ne_tree_const_iterator(begin_2, end_2) {
-            let pair = __map_const_iterator::deref(&raw const begin_2);
-            let mod_ = PersistentBase::get(
-                &raw const (*pair).second as *const PersistentBase<Module>,
-                WithIsolateScopeMixin::isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<
-                            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    >,
-                ),
-            );
-            let status = Module::get_status(Local::arrow(&raw const mod_));
-            let _cmp = cmp_ne_impl_module_status(status, ModuleStatus::Instantiating);
+            let pair = begin_2.deref();
+            let mod_ = pair.second.get(self.isolate());
+            let status = mod_.get_status();
+            let _cmp = !matches!(status, ModuleStatus::Instantiating);
             rt::check!(_cmp, v8_fatal, c"status != v8::Module::kInstantiating");
             if matches!(status, ModuleStatus::Errored) {
-                check!(
-                    !Module::get_exception(Local::arrow(&raw const mod_)).base.base.is_empty(),
-                    c"!mod->GetException().IsEmpty()"
-                );
+                check!(!mod_.get_exception().base.is_empty(), c"!mod->GetException().IsEmpty()");
             }
-            let i_mod = Utils::open_direct_handle_module(Local::deref(&raw const mod_));
-            if module::Module::status(i_mod.arrow().arrow().arrow()) as i32 >= module::ModuleStatus::Linked as i32 {
-                let nof = HashTableBase::number_of_elements(
-                    module::Module::exports(i_mod.arrow().arrow().arrow()).arrow() as *const HashTableBase,
-                ) as i32;
-                let has_eval_ns = !is_undefined(module::Module::module_namespace(i_mod.arrow().arrow().arrow()).base)
-                    && is_js_module_namespace(Cell::value(
-                        cast::<Cell, Union<Cell, Undefined>, _, Tagged<Cell>>(module::Module::module_namespace(
-                            i_mod.arrow().arrow().arrow(),
-                        ))
-                        .arrow(),
-                    ));
-                let has_defer_ns =
-                    !is_undefined(module::Module::deferred_module_namespace(i_mod.arrow().arrow().arrow()).base)
-                        && is_js_module_namespace(Cell::value(
-                            cast::<Cell, Union<Cell, Undefined>, _, Tagged<Cell>>(
-                                module::Module::deferred_module_namespace(i_mod.arrow().arrow().arrow()),
-                            )
-                            .arrow(),
-                        ));
-                let pair { first: it, second: inserted } = MapExportSnapshot::emplace::<
-                    *const string,
-                    ExportSnapshot,
-                    _,
-                    *mut ExportSnapshot,
-                    TreeNodeExportSnapshot,
-                    (),
-                    (),
-                    unique_ptr_2<TreeNodeExportSnapshot, __tree_node_destructor<allocator<TreeNodeExportSnapshot>>>,
-                    LazySynthThreeWayComparatorExportSnapshot,
-                >(
-                    &raw mut (*(this as *mut Self)).export_snapshots,
-                    &raw const (*pair).first,
-                    &mut ExportSnapshot { num_elements: nof, has_eval_ns, has_defer_ns },
-                );
+            let i_mod = Utils::open_direct_handle_module(mod_.deref());
+            if i_mod.status() as i32 >= module::ModuleStatus::Linked as i32 {
+                let nof = i_mod.exports().number_of_elements() as i32;
+                let has_eval_ns = !is_undefined(i_mod.module_namespace().base)
+                    && is_js_module_namespace(
+                        cast::<Cell, Union<Cell, Undefined>, _, Tagged<Cell>>(i_mod.module_namespace()).value(),
+                    );
+                let has_defer_ns = !is_undefined(i_mod.deferred_module_namespace().base)
+                    && is_js_module_namespace(
+                        cast::<Cell, Union<Cell, Undefined>, _, Tagged<Cell>>(i_mod.deferred_module_namespace())
+                            .value(),
+                    );
+                let pair { first: it, second: inserted } = self.export_snapshots.emplace::<Ptr<string>, ExportSnapshot, _, TreeNodeExportSnapshot, allocator<TreeNodeExportSnapshot>>(pair.first.p(), Ptr::to(&mut ExportSnapshot { num_elements: nof, has_eval_ns, has_defer_ns }));
                 if !inserted {
-                    if (*MapIteratorExportSnapshot::arrow(&raw const it)).second.finalized() || !any_new_ns {
-                        check_eq!(
-                            nof,
-                            (*MapIteratorExportSnapshot::arrow(&raw const it)).second.num_elements,
-                            c"nof == it->second.num_elements"
-                        );
+                    if it.arrow().second.finalized() || !any_new_ns {
+                        check_eq!(nof, it.arrow().second.num_elements, c"nof == it->second.num_elements");
                     }
-                    (*MapIteratorExportSnapshot::arrow(&raw const it)).second.num_elements = nof;
-                    (*MapIteratorExportSnapshot::arrow(&raw const it)).second.has_eval_ns =
-                        (*MapIteratorExportSnapshot::arrow(&raw const it)).second.has_eval_ns || has_eval_ns;
-                    (*MapIteratorExportSnapshot::arrow(&raw const it)).second.has_defer_ns =
-                        (*MapIteratorExportSnapshot::arrow(&raw const it)).second.has_defer_ns || has_defer_ns;
+                    it.arrow().m().second.num_elements = nof;
+                    it.arrow().m().second.has_eval_ns = it.arrow().second.has_eval_ns || has_eval_ns;
+                    it.arrow().m().second.has_defer_ns = it.arrow().second.has_defer_ns || has_defer_ns;
                 }
             }
-            __map_const_iterator::inc(&raw mut begin_2);
+            begin_2.inc();
         }
     }
 
-    pub unsafe fn run_script_ignoring_exceptions(this: *mut Self, context: Local<Context>, source: *const string) {
-        if Isolate::is_execution_terminating(WithIsolateScopeMixin::isolate(
-            this as *const WithIsolateScopeMixin<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >,
-        )) {
+    pub unsafe fn run_script_ignoring_exceptions(&self, context: Local<Context>, source: Ptr<string>) {
+        if self.isolate().is_execution_terminating() {
             return;
         }
-        rt::object!(
-            try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >
-            ))
-        );
+        rt::object!(try_catch = TryCatch::construct(self.isolate()));
         let mut src_str = Local::<String>::new();
-        if !MaybeLocal::to_local(
-            &String::new_from_utf8(
-                WithIsolateScopeMixin::isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<
-                            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    >,
-                ),
-                string::c_str_i8(source),
-                NewStringType::Normal,
-                -1,
-            ),
-            &raw mut src_str,
-        ) {
+        if !String::new_from_utf8(self.isolate(), source.c_str(), NewStringType::Normal, -1).to_local(src_str.p()) {
             return;
         }
-        if Isolate::is_execution_terminating(WithIsolateScopeMixin::isolate(
-            this as *const WithIsolateScopeMixin<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >,
-        )) {
+        if self.isolate().is_execution_terminating() {
             return;
         }
         let mut script = Local::<Script>::new();
-        if !MaybeLocal::to_local(&Script::compile(context, src_str, ptr::null_mut()), &raw mut script) {
+        if !Script::compile(context, src_str, Ptr::null()).to_local(script.p()) {
             return;
         }
-        if Isolate::is_execution_terminating(WithIsolateScopeMixin::isolate(
-            this as *const WithIsolateScopeMixin<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >,
-        )) {
+        if self.isolate().is_execution_terminating() {
             return;
         }
-        use_2!(Use::new(&mut Script::run(Local::arrow(&raw const script), context)));
+        use_!(Use::new(Ptr::to(&mut script.run(context))));
     }
 
-    pub unsafe fn fuzz_module_graph(this: *mut Self, spec_: *const ModuleGraphSpec) {
-        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::isolate(
-            this as *const WithIsolateScopeMixin<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >,
-        )));
-        *ACTIVE_INSTANCE.p() = this;
-        (*this).allow_terminate = true;
-        (*this).dynamic_import_count = 0;
-        vector::clear_2(&raw mut (*this).module_names);
-        MapModuleStringBasicString::clear(&raw mut (*this).module_map);
-        MapExportSnapshot::clear_3(&raw mut (*this).export_snapshots);
-        let global_template = ObjectTemplate::make(
-            WithIsolateScopeMixin::isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >,
-            ),
-            Local::new(),
-        );
-        Template::set_isolate(
-            Local::arrow(&raw const global_template) as *mut Template,
-            WithIsolateScopeMixin::isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >,
-            ),
-            c"terminate".as_ptr(),
+    pub unsafe fn fuzz_module_graph(&self, spec_: Ptr<ModuleGraphSpec>) {
+        let _handle_scope = rt::scoped(HandleScope::new(self.isolate()));
+        *ACTIVE_INSTANCE.p().m() = self.p();
+        self.m().allow_terminate = true;
+        self.m().dynamic_import_count = 0;
+        self.module_names.clear_2();
+        self.module_map.clear();
+        self.export_snapshots.clear();
+        let global_template = ObjectTemplate::make(self.isolate(), Local::new());
+        global_template.set_isolate(
+            self.isolate(),
+            c"terminate".p(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
-                WithIsolateScopeMixin::isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<
-                            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    >,
-                ),
-                Some(Self::terminate_callback),
+                self.isolate(),
+                Some(Self::terminate_callback_plain),
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
@@ -3516,223 +2645,98 @@ impl ModuleGraphTest {
             NONE,
         );
         let context = Context::make(
-            WithIsolateScopeMixin::isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >,
-            ),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::from_local(global_template),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        Self::run_script_ignoring_exceptions(this, context, &rt::scoped(string::with_value(c"globalThis.__nsReaders = {};globalThis.__accessNs = function(ns, id) {  const fn = (globalThis.__nsReaders[id] ??= new Function('ns',    'for (let i = 0; i < 4; i++) {' +    '  try { ns.val; } catch (e) {}' +    '  try { ns.l_val; } catch (e) {}' +    '  try { ns.fn; } catch (e) {}' +    '  try { ns.default; } catch (e) {}' +    '  try { ns.then; } catch (e) {}' +    '  try { ns[\"quoted name\"]; } catch (e) {}' +    '  try { ns[\"another one\"]; } catch (e) {}' +    '  try { ns.hoisted; } catch (e) {}' +    '  try { ns.Klass; } catch (e) {}' +    '  try { ns.afn; } catch (e) {}' +    '  try { ns.gen; } catch (e) {}' +    '  try { ns.late; } catch (e) {}' +    '  try { ns.d1; } catch (e) {}' +    '  try { ns.d2; } catch (e) {}' +    '}'));  fn(ns);  for (let i = 0; i < 4; i++) {    try { ns.val; } catch (e) {}    try { ns.l_val; } catch (e) {}    try { ns.default; } catch (e) {}    try { ns.then; } catch (e) {}    try { ns['quoted name']; } catch (e) {}    try { ns.hoisted; } catch (e) {}  }};".as_ptr(), rt::zeroed!(allocator<i8>))).0);
-        let num_source = vector::size(&raw const (*spec_).source_modules);
-        let num_synth = vector::size(&raw const (*spec_).synthetic_modules);
+        self.run_script_ignoring_exceptions(context, Ptr::to(&mut rt::scoped(string::with_value(c"globalThis.__nsReaders = {};globalThis.__accessNs = function(ns, id) {  const fn = (globalThis.__nsReaders[id] ??= new Function('ns',    'for (let i = 0; i < 4; i++) {' +    '  try { ns.val; } catch (e) {}' +    '  try { ns.l_val; } catch (e) {}' +    '  try { ns.fn; } catch (e) {}' +    '  try { ns.default; } catch (e) {}' +    '  try { ns.then; } catch (e) {}' +    '  try { ns[\"quoted name\"]; } catch (e) {}' +    '  try { ns[\"another one\"]; } catch (e) {}' +    '  try { ns.hoisted; } catch (e) {}' +    '  try { ns.Klass; } catch (e) {}' +    '  try { ns.afn; } catch (e) {}' +    '  try { ns.gen; } catch (e) {}' +    '  try { ns.late; } catch (e) {}' +    '  try { ns.d1; } catch (e) {}' +    '  try { ns.d2; } catch (e) {}' +    '}'));  fn(ns);  for (let i = 0; i < 4; i++) {    try { ns.val; } catch (e) {}    try { ns.l_val; } catch (e) {}    try { ns.default; } catch (e) {}    try { ns.then; } catch (e) {}    try { ns['quoted name']; } catch (e) {}    try { ns.hoisted; } catch (e) {}  }};".p(), rt::zeroed!(allocator<i8>))).0));
+        let num_source = spec_.source_modules.size();
+        let num_synth = spec_.synthetic_modules.size();
         if num_source == 0 {
             return;
         }
         for i in 0..num_source {
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_3, string);
-                add_string(
-                    t_3.p(),
-                    {
-                        add_str(t_2.p(), c"./m".as_ptr(), {
-                            to_string_usize(t.p(), i);
-                            t.live()
-                        });
-                        t_2.live()
-                    },
-                    c".mjs".as_ptr(),
-                );
-                vector::<string, allocator<string>>::push_back_string_basic_string(
-                    &raw mut (*this).module_names,
-                    t_3.live(),
-                );
-            }
+            rt::temp!(t, string);
+            to_string_usize(t.p().raw(), i);
+            rt::object!(string, t_2 = add_str(c"./m".p(), t.live()));
+            rt::object!(string, t_3 = add_string(t_2, c".mjs".p()));
+            self.module_names.push_back(t_3);
         }
         for j in 0..num_synth {
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_3, string);
-                add_string(
-                    t_3.p(),
-                    {
-                        add_str(t_2.p(), c"./s".as_ptr(), {
-                            to_string_usize(t.p(), j);
-                            t.live()
-                        });
-                        t_2.live()
-                    },
-                    c".syn".as_ptr(),
-                );
-                vector::<string, allocator<string>>::push_back_string_basic_string(
-                    &raw mut (*this).module_names,
-                    t_3.live(),
-                );
-            }
+            rt::temp!(t, string);
+            to_string_usize(t.p().raw(), j);
+            rt::object!(string, t_2 = add_str(c"./s".p(), t.live()));
+            rt::object!(string, t_3 = add_string(t_2, c".syn".p()));
+            self.module_names.push_back(t_3);
         }
         // 1. Compile all source text modules.
         for i in 0..num_source {
             let mut name = rt::room!(string);
             {
                 rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                add_str(t_2.p(), c"./m".as_ptr(), {
-                    to_string_usize(t.p(), i);
-                    t.live()
-                });
-                add_string(&raw mut name, t_2.live(), c".mjs".as_ptr());
+                to_string_usize(t.p().raw(), i);
+                rt::object!(string, t_2 = add_str(c"./m".p(), t.live()));
+                add_string(name.p(), t_2, c".mjs".p());
             }
-            let _name = rt::guard(&raw mut name);
-            rt::object!(
-                string,
-                source_code = Self::build_module_source(
-                    this,
-                    i,
-                    vector::index(&raw const (*spec_).source_modules, i),
-                    num_source
-                )
-            );
-            rt::object!(
-                try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<
-                            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    >
-                ))
-            );
-            let url_str = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
-                WithIsolateScopeMixin::isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<
-                            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    >,
-                ),
-                string::c_str_i8(&raw const name),
-                NewStringType::Normal,
-                -1,
-            ));
+            let _name = rt::guard(name.p());
+            rt::object!(string, source_code = self.build_module_source(i, spec_.source_modules.index(i), num_source));
+            rt::object!(try_catch = TryCatch::construct(self.isolate()));
+            let url_str = Ptr::to(&mut String::new_from_utf8(self.isolate(), name.c_str(), NewStringType::Normal, -1))
+                .to_local_checked();
             let mut src_str = Local::<String>::new();
-            if !MaybeLocal::to_local(
-                &String::new_from_utf8(
-                    WithIsolateScopeMixin::isolate(
-                        this as *const WithIsolateScopeMixin<
-                            WithIsolateMixin<
-                                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                { CountersMode::NoCounters as u32 },
-                            >,
-                        >,
-                    ),
-                    string::c_str_i8(source_code),
-                    NewStringType::Normal,
-                    -1,
-                ),
-                &raw mut src_str,
-            ) {
+            if !String::new_from_utf8(self.isolate(), source_code.c_str(), NewStringType::Normal, -1)
+                .to_local(src_str.p())
+            {
                 continue;
             }
             rt::local!(
                 origin = ScriptOrigin::construct(
-                    Local::<Value>::from_local(url_str),
+                    Local::from_local(url_str),
                     0,
                     0,
                     false,
                     -1,
-                    Local::<Value>::new(),
+                    Local::new(),
                     false,
                     false,
                     true,
-                    Local::<Data>::new()
+                    Local::new()
                 )
             );
             rt::scoped!(
                 ScriptCompilerSource,
-                source = ScriptCompilerSource::with_origin(src_str, origin, ptr::null_mut(), ptr::null_mut())
+                source = ScriptCompilerSource::with_origin(src_str, origin, Ptr::null(), Ptr::null())
             );
             let mut mod_ = Local::<Module>::new();
-            if MaybeLocal::to_local(
-                &ScriptCompiler::compile_module(
-                    WithIsolateScopeMixin::isolate(
-                        this as *const WithIsolateScopeMixin<
-                            WithIsolateMixin<
-                                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                { CountersMode::NoCounters as u32 },
-                            >,
-                        >,
-                    ),
-                    &raw mut source,
-                    ScriptCompiler::NO_COMPILE_OPTIONS,
-                    NoCacheReason::NoCacheNoReason,
-                ),
-                &raw mut mod_,
-            ) {
-                MapModuleStringBasicString::emplace::<
-                    *mut string,
-                    Global<Module>,
-                    _,
-                    *mut Global<Module>,
-                    TreeNodeModule,
-                    (),
-                    (),
-                    unique_ptr_2<TreeNodeModule, __tree_node_destructor<allocator<TreeNodeModule>>>,
-                    LazySynthThreeWayComparatorModuleString,
-                >(
-                    &raw mut (*this).module_map,
-                    &raw mut name,
-                    &mut rt::scoped(Global::with_isolate(
-                        WithIsolateScopeMixin::isolate(
-                            this as *const WithIsolateScopeMixin<
-                                WithIsolateMixin<
-                                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                    { CountersMode::NoCounters as u32 },
-                                >,
-                            >,
-                        ),
-                        mod_,
-                    ))
-                    .0,
+            if ScriptCompiler::compile_module(
+                self.isolate(),
+                source.p(),
+                ScriptCompiler::NO_COMPILE_OPTIONS,
+                NoCacheReason::NoCacheNoReason,
+            )
+            .to_local(mod_.p())
+            {
+                self.module_map.emplace::<Ptr<string>, Global<Module>, _, TreeNodeModule, allocator<TreeNodeModule>>(
+                    name.p(),
+                    Ptr::to(&mut rt::scoped(Global::with_isolate(self.isolate(), mod_)).0),
                 );
             }
         }
         // 2. Create synthetic modules.
-        let default_export_name = String::new_from_utf8_literal_with_type::<8, _>(
-            WithIsolateScopeMixin::isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >,
-            ),
-            rt::literal(b"default\0"),
+        let default_export_name = String::new_from_utf8_literal_with_type::<8, 8>(
+            self.isolate(),
+            Ptr::new(rt::literal(b"default\0")),
             NewStringType::Normal,
         );
-        let val_export_name = String::new_from_utf8_literal_with_type::<4, _>(
-            WithIsolateScopeMixin::isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >,
-            ),
-            rt::literal(b"val\0"),
+        let val_export_name = String::new_from_utf8_literal_with_type::<4, 4>(
+            self.isolate(),
+            Ptr::new(rt::literal(b"val\0")),
             NewStringType::Normal,
         );
         rt::scoped!(
@@ -3744,452 +2748,199 @@ impl ModuleGraphTest {
             let mut name = rt::room!(string);
             {
                 rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                add_str(t_2.p(), c"./s".as_ptr(), {
-                    to_string_usize(t.p(), j);
-                    t.live()
-                });
-                add_string(&raw mut name, t_2.live(), c".syn".as_ptr());
+                to_string_usize(t.p().raw(), j);
+                rt::object!(string, t_2 = add_str(c"./s".p(), t.live()));
+                add_string(name.p(), t_2, c".syn".p());
             }
-            let _name = rt::guard(&raw mut name);
-            let name_str = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
-                WithIsolateScopeMixin::isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<
-                            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    >,
-                ),
-                string::c_str_i8(&raw const name),
-                NewStringType::Normal,
-                -1,
-            ));
+            let _name = rt::guard(name.p());
+            let name_str = Ptr::to(&mut String::new_from_utf8(self.isolate(), name.c_str(), NewStringType::Normal, -1))
+                .to_local_checked();
             let host_options = Local::<Data>::from_local_integer(Integer::make(
-                WithIsolateScopeMixin::isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<
-                            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    >,
-                ),
-                *vector::index(&raw const (*spec_).synthetic_modules, j) as i32,
+                self.isolate(),
+                *spec_.synthetic_modules.index(j) as i32,
             ));
             let synth = Module::create_synthetic_module(
-                WithIsolateScopeMixin::isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<
-                            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    >,
-                ),
+                self.isolate(),
                 name_str,
-                &span::from_value_vector(&raw mut synth_exports),
+                Ptr::to(&mut span::from_value_vector_ref(synth_exports.p())),
                 Some(Self::synthetic_module_evaluation_steps_plain),
                 host_options,
             );
-            MapModuleStringBasicString::emplace::<
-                *mut string,
-                Global<Module>,
-                _,
-                *mut Global<Module>,
-                TreeNodeModule,
-                (),
-                (),
-                unique_ptr_2<TreeNodeModule, __tree_node_destructor<allocator<TreeNodeModule>>>,
-                LazySynthThreeWayComparatorModuleString,
-            >(
-                &raw mut (*this).module_map,
-                &raw mut name,
-                &mut rt::scoped(Global::with_isolate(
-                    WithIsolateScopeMixin::isolate(
-                        this as *const WithIsolateScopeMixin<
-                            WithIsolateMixin<
-                                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                { CountersMode::NoCounters as u32 },
-                            >,
-                        >,
-                    ),
-                    synth,
-                ))
-                .0,
+            self.module_map.emplace::<Ptr<string>, Global<Module>, _, TreeNodeModule, allocator<TreeNodeModule>>(
+                name.p(),
+                Ptr::to(&mut rt::scoped(Global::with_isolate(self.isolate(), synth)).0),
             );
         }
-        if MapModuleStringBasicString::empty(&raw const (*this).module_map) {
+        if self.module_map.empty() {
             return;
         }
         // 3. Execute multi-step driver actions.
-        for action in
-            rt::each(vector::begin(&raw const (*spec_).actions).__i, vector::end(&raw const (*spec_).actions).__i)
-        {
-            let mut target_name = rt::room!(string);
-            Self::target_name(&raw mut target_name, this, (*action).target);
-            let _target_name = rt::guard(&raw mut target_name);
-            let it = MapModuleStringBasicString::find_mut(&raw mut (*this).module_map, &raw const target_name);
-            if eq(it, MapModuleStringBasicString::end_mut(&raw mut (*this).module_map)) {
+        for action in rt::each(spec_.actions.begin().__i, spec_.actions.end().__i) {
+            rt::object!(string, mut target_name = self.target_name(action.target));
+            let it = self.module_map.find_mut(target_name.p());
+            if eq(it, self.module_map.end_mut()) {
                 continue;
             }
-            let target_mod = PersistentBase::get(
-                &raw mut (*__map_iterator::arrow(&raw const it)).second as *const PersistentBase<Module>,
-                WithIsolateScopeMixin::isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<
-                            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    >,
-                ),
-            );
-            match (*action).kind {
+            let target_mod = it.second.get(self.isolate());
+            match action.kind {
                 DriverActionKind::Instantiate => {
-                    rt::object!(
-                        try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
-                            this as *const WithIsolateScopeMixin<
-                                WithIsolateMixin<
-                                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                    { CountersMode::NoCounters as u32 },
-                                >,
-                            >
-                        ))
-                    );
-                    use_!(Use::new(&mut Module::instantiate_module_2(
-                        Local::arrow(&raw const target_mod),
+                    rt::object!(try_catch = TryCatch::construct(self.isolate()));
+                    use_!(Use::new(Ptr::to(&mut target_mod.instantiate_module_2(
                         context,
                         Some(Self::resolve_module_callback_plain),
                         Some(Self::resolve_module_source_callback_plain)
-                    )));
+                    ))));
                 }
                 DriverActionKind::Evaluate => {
-                    rt::object!(
-                        try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
-                            this as *const WithIsolateScopeMixin<
-                                WithIsolateMixin<
-                                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                    { CountersMode::NoCounters as u32 },
-                                >,
-                            >
-                        ))
-                    );
-                    if Module::instantiate_module_2(
-                        Local::arrow(&raw const target_mod),
-                        context,
-                        Some(Self::resolve_module_callback_plain),
-                        Some(Self::resolve_module_source_callback_plain),
-                    )
-                    .from_maybe(&false)
-                        && !Isolate::is_execution_terminating(WithIsolateScopeMixin::isolate(
-                            this as *const WithIsolateScopeMixin<
-                                WithIsolateMixin<
-                                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                    { CountersMode::NoCounters as u32 },
-                                >,
-                            >,
-                        ))
+                    rt::object!(try_catch = TryCatch::construct(self.isolate()));
+                    if target_mod
+                        .instantiate_module_2(
+                            context,
+                            Some(Self::resolve_module_callback_plain),
+                            Some(Self::resolve_module_source_callback_plain),
+                        )
+                        .from_maybe(Ptr::to(&mut false))
+                        && !self.isolate().is_execution_terminating()
                     {
-                        use_2!(Use::new(&mut Module::evaluate(Local::arrow(&raw const target_mod), context)));
+                        use_!(Use::new(Ptr::to(&mut target_mod.evaluate(context))));
                     }
                 }
                 DriverActionKind::EvaluateForImportDefer => {
-                    rt::object!(
-                        try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
-                            this as *const WithIsolateScopeMixin<
-                                WithIsolateMixin<
-                                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                    { CountersMode::NoCounters as u32 },
-                                >,
-                            >
-                        ))
-                    );
-                    if Module::instantiate_module_2(
-                        Local::arrow(&raw const target_mod),
-                        context,
-                        Some(Self::resolve_module_callback_plain),
-                        Some(Self::resolve_module_source_callback_plain),
-                    )
-                    .from_maybe(&false)
-                        && !Isolate::is_execution_terminating(WithIsolateScopeMixin::isolate(
-                            this as *const WithIsolateScopeMixin<
-                                WithIsolateMixin<
-                                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                    { CountersMode::NoCounters as u32 },
-                                >,
-                            >,
-                        ))
+                    rt::object!(try_catch = TryCatch::construct(self.isolate()));
+                    if target_mod
+                        .instantiate_module_2(
+                            context,
+                            Some(Self::resolve_module_callback_plain),
+                            Some(Self::resolve_module_source_callback_plain),
+                        )
+                        .from_maybe(Ptr::to(&mut false))
+                        && !self.isolate().is_execution_terminating()
                     {
-                        use_2!(Use::new(&mut Module::evaluate_for_import_defer(
-                            Local::arrow(&raw const target_mod),
-                            context
-                        )));
+                        use_!(Use::new(Ptr::to(&mut target_mod.evaluate_for_import_defer(context))));
                     }
                 }
                 DriverActionKind::EvaluateWithMicrotaskTerminate => {
-                    rt::object!(
-                        try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
-                            this as *const WithIsolateScopeMixin<
-                                WithIsolateMixin<
-                                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                    { CountersMode::NoCounters as u32 },
-                                >,
-                            >
-                        ))
-                    );
-                    if Module::instantiate_module_2(
-                        Local::arrow(&raw const target_mod),
-                        context,
-                        Some(Self::resolve_module_callback_plain),
-                        Some(Self::resolve_module_source_callback_plain),
-                    )
-                    .from_maybe(&false)
-                        && !Isolate::is_execution_terminating(WithIsolateScopeMixin::isolate(
-                            this as *const WithIsolateScopeMixin<
-                                WithIsolateMixin<
-                                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                    { CountersMode::NoCounters as u32 },
-                                >,
-                            >,
-                        ))
-                    {
-                        Self::run_script_ignoring_exceptions(
-                            this,
+                    rt::object!(try_catch = TryCatch::construct(self.isolate()));
+                    if target_mod
+                        .instantiate_module_2(
                             context,
-                            &rt::scoped(string::with_value(
-                                c"Promise.resolve().then(() => { terminate(); });".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            ))
-                            .0,
+                            Some(Self::resolve_module_callback_plain),
+                            Some(Self::resolve_module_source_callback_plain),
+                        )
+                        .from_maybe(Ptr::to(&mut false))
+                        && !self.isolate().is_execution_terminating()
+                    {
+                        self.run_script_ignoring_exceptions(
+                            context,
+                            Ptr::to(
+                                &mut rt::scoped(string::with_value(
+                                    c"Promise.resolve().then(() => { terminate(); });".p(),
+                                    rt::zeroed!(allocator<i8>),
+                                ))
+                                .0,
+                            ),
                         );
-                        if !Isolate::is_execution_terminating(WithIsolateScopeMixin::isolate(
-                            this as *const WithIsolateScopeMixin<
-                                WithIsolateMixin<
-                                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                    { CountersMode::NoCounters as u32 },
-                                >,
-                            >,
-                        )) {
-                            use_2!(Use::new(&mut Module::evaluate(Local::arrow(&raw const target_mod), context)));
+                        if !self.isolate().is_execution_terminating() {
+                            use_!(Use::new(Ptr::to(&mut target_mod.evaluate(context))));
                         }
                     }
                 }
                 DriverActionKind::GetNamespaceAndAccess => {
-                    if Self::ensure_instantiated_and_bind_namespace(
-                        this,
+                    if self.ensure_instantiated_and_bind_namespace(
                         context,
                         target_mod,
                         ModuleImportPhase::Evaluation,
-                        c"__ns".as_ptr(),
+                        c"__ns".p(),
                     ) {
-                        {
-                            rt::temp!(t, string);
-                            rt::temp!(t_2, string);
-                            add_string(t_2.p(), {
-                                add_str_copy(t.p(), c"try { globalThis.__accessNs(__ns, '".as_ptr(), &raw const target_name);
-                                t.live()
-                            }, c"'); } catch (e) {} try { for (const k of Reflect.ownKeys(__ns)) { try { __ns[k]; } catch (e) {} try { Object.getOwnPropertyDescriptor(__ns, k); } catch (e) {} } } catch (e) {} try { Object.keys(__ns); } catch (e) {}".as_ptr());
-                            Self::run_script_ignoring_exceptions(this, context, t_2.live());
-                        }
+                        rt::object!(
+                            string,
+                            t = add_str_copy(c"try { globalThis.__accessNs(__ns, '".p(), target_name.p())
+                        );
+                        rt::object!(string, t_2 = add_string(t, c"'); } catch (e) {} try { for (const k of Reflect.ownKeys(__ns)) { try { __ns[k]; } catch (e) {} try { Object.getOwnPropertyDescriptor(__ns, k); } catch (e) {} } } catch (e) {} try { Object.keys(__ns); } catch (e) {}".p()));
+                        self.run_script_ignoring_exceptions(context, t_2);
                     }
                 }
                 DriverActionKind::GetDeferNamespaceAndAccess => {
-                    if Self::ensure_instantiated_and_bind_namespace(
-                        this,
+                    if self.ensure_instantiated_and_bind_namespace(
                         context,
                         target_mod,
                         ModuleImportPhase::Defer,
-                        c"__def_ns".as_ptr(),
+                        c"__def_ns".p(),
                     ) {
-                        {
-                            rt::temp!(t, string);
-                            rt::temp!(t_2, string);
-                            add_string(t_2.p(), {
-                                add_str_copy(t.p(), c"try { __def_ns.then; } catch (e) {} try { __def_ns[Symbol.toStringTag]; } catch (e) {} try { globalThis.__accessNs(__def_ns, 'defer_".as_ptr(), &raw const target_name);
-                                t.live()
-                            }, c"'); } catch (e) {} try { for (const k of Reflect.ownKeys(__def_ns)) { try { __def_ns[k]; } catch (e) {} try { Object.getOwnPropertyDescriptor(__def_ns, k); } catch (e) {} } } catch (e) {} try { Object.keys(__def_ns); } catch (e) {}".as_ptr());
-                            Self::run_script_ignoring_exceptions(this, context, t_2.live());
-                        }
+                        rt::object!(string, t = add_str_copy(c"try { __def_ns.then; } catch (e) {} try { __def_ns[Symbol.toStringTag]; } catch (e) {} try { globalThis.__accessNs(__def_ns, 'defer_".p(), target_name.p()));
+                        rt::object!(string, t_2 = add_string(t, c"'); } catch (e) {} try { for (const k of Reflect.ownKeys(__def_ns)) { try { __def_ns[k]; } catch (e) {} try { Object.getOwnPropertyDescriptor(__def_ns, k); } catch (e) {} } } catch (e) {} try { Object.keys(__def_ns); } catch (e) {}".p()));
+                        self.run_script_ignoring_exceptions(context, t_2);
                     }
                 }
                 DriverActionKind::GetDeferNamespaceAndAccessWithTerminate => {
-                    if Self::ensure_instantiated_and_bind_namespace(
-                        this,
+                    if self.ensure_instantiated_and_bind_namespace(
                         context,
                         target_mod,
                         ModuleImportPhase::Defer,
-                        c"__def_ns".as_ptr(),
+                        c"__def_ns".p(),
                     ) {
-                        Self::run_script_ignoring_exceptions(
-                            this,
-                            context,
-                            &rt::scoped(string::with_value(
-                                c"Promise.resolve().then(() => { terminate(); }); try { __def_ns.val; } catch (e) {}"
-                                    .as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            ))
-                            .0,
-                        );
+                        self.run_script_ignoring_exceptions(context, Ptr::to(&mut rt::scoped(string::with_value(c"Promise.resolve().then(() => { terminate(); }); try { __def_ns.val; } catch (e) {}".p(), rt::zeroed!(allocator<i8>))).0));
                     }
                 }
                 DriverActionKind::DynamicImportJS => {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    add_string(
-                        t_2.p(),
-                        {
-                            add_str_copy(t.p(), c"import('".as_ptr(), &raw const target_name);
-                            t.live()
-                        },
-                        c"').then(m => m.val, e => {});".as_ptr(),
-                    );
-                    Self::run_script_ignoring_exceptions(this, context, t_2.live());
+                    rt::object!(string, t = add_str_copy(c"import('".p(), target_name.p()));
+                    rt::object!(string, t_2 = add_string(t, c"').then(m => m.val, e => {});".p()));
+                    self.run_script_ignoring_exceptions(context, t_2);
                 }
                 DriverActionKind::DynamicImportDeferJS => {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    add_string(
-                        t_2.p(),
-                        {
-                            add_str_copy(t.p(), c"try { import.defer('".as_ptr(), &raw const target_name);
-                            t.live()
-                        },
-                        c"').then(d => { try { d.val; } catch (e) {} }, e => {}); } catch (e) {}".as_ptr(),
+                    rt::object!(string, t = add_str_copy(c"try { import.defer('".p(), target_name.p()));
+                    rt::object!(
+                        string,
+                        t_2 = add_string(
+                            t,
+                            c"').then(d => { try { d.val; } catch (e) {} }, e => {}); } catch (e) {}".p()
+                        )
                     );
-                    Self::run_script_ignoring_exceptions(this, context, t_2.live());
+                    self.run_script_ignoring_exceptions(context, t_2);
                 }
                 DriverActionKind::DynamicImportSourceJS => {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    add_string(
-                        t_2.p(),
-                        {
-                            add_str_copy(t.p(), c"try { import.source('".as_ptr(), &raw const target_name);
-                            t.live()
-                        },
-                        c"').then(() => {}, e => {}); } catch (e) {}".as_ptr(),
-                    );
-                    Self::run_script_ignoring_exceptions(this, context, t_2.live());
+                    rt::object!(string, t = add_str_copy(c"try { import.source('".p(), target_name.p()));
+                    rt::object!(string, t_2 = add_string(t, c"').then(() => {}, e => {}); } catch (e) {}".p()));
+                    self.run_script_ignoring_exceptions(context, t_2);
                 }
                 DriverActionKind::ResumeTla => {
-                    Self::run_script_ignoring_exceptions(this, context, &rt::scoped(string::with_value(c"if (Array.isArray(globalThis.__resumables)) { for (const r of globalThis.__resumables.splice(0)) { try { r(); } catch (e) {} } }".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+                    self.run_script_ignoring_exceptions(context, Ptr::to(&mut rt::scoped(string::with_value(c"if (Array.isArray(globalThis.__resumables)) { for (const r of globalThis.__resumables.splice(0)) { try { r(); } catch (e) {} } }".p(), rt::zeroed!(allocator<i8>))).0));
                 }
                 DriverActionKind::DrainMicrotasks => {
-                    rt::object!(
-                        try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
-                            this as *const WithIsolateScopeMixin<
-                                WithIsolateMixin<
-                                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                    { CountersMode::NoCounters as u32 },
-                                >,
-                            >
-                        ))
-                    );
-                    Isolate::perform_microtask_checkpoint(WithIsolateScopeMixin::isolate(
-                        this as *const WithIsolateScopeMixin<
-                            WithIsolateMixin<
-                                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                { CountersMode::NoCounters as u32 },
-                            >,
-                        >,
-                    ));
+                    rt::object!(try_catch = TryCatch::construct(self.isolate()));
+                    self.isolate().perform_microtask_checkpoint();
                 }
                 DriverActionKind::CheckStalledTlaAndGC => {
-                    if Module::is_source_text_module(Local::arrow(&raw const target_mod))
-                        && Module::get_status(Local::arrow(&raw const target_mod)) as i32
-                            >= ModuleStatus::Instantiated as i32
+                    if target_mod.is_source_text_module()
+                        && target_mod.get_status() as i32 >= ModuleStatus::Instantiated as i32
                     {
-                        {
-                            rt::temp!(t, pair<LocalVector<Module>, LocalVector<Message>>);
-                            Module::get_stalled_top_level_await_messages(
-                                t.p(),
-                                Local::arrow(&raw const target_mod),
-                                WithIsolateScopeMixin::isolate(
-                                    this as *const WithIsolateScopeMixin<
-                                        WithIsolateMixin<
-                                            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                            { CountersMode::NoCounters as u32 },
-                                        >,
-                                    >,
-                                ),
-                            );
-                            [Use::new::<pair<LocalVector<Module>, LocalVector<Message>>>(t.live())];
-                        }
+                        rt::temp!(t, pair<LocalVector<Module>, LocalVector<Message>>);
+                        target_mod.get_stalled_top_level_await_messages(t.p(), self.isolate());
+                        [Use::new::<pair<LocalVector<Module>, LocalVector<Message>>>(t.live())];
                     }
-                    WithIsolateScopeMixin::invoke_minor_gc(
-                        this as *mut WithIsolateScopeMixin<
-                            WithIsolateMixin<
-                                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                { CountersMode::NoCounters as u32 },
-                            >,
-                        >,
-                        ptr::null_mut(),
-                    );
-                    WithIsolateScopeMixin::invoke_major_gc(
-                        this as *mut WithIsolateScopeMixin<
-                            WithIsolateMixin<
-                                WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                                { CountersMode::NoCounters as u32 },
-                            >,
-                        >,
-                        ptr::null_mut(),
-                    );
+                    self.invoke_minor_gc(Ptr::null());
+                    self.invoke_major_gc(Ptr::null());
                 }
             }
-            Isolate::cancel_terminate_execution(WithIsolateScopeMixin::isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >,
-            ));
-            Self::verify_all_modules(this);
+            self.isolate().cancel_terminate_execution();
+            self.verify_all_modules();
         }
         // Final cleanup: disable termination and drain any remaining microtasks.
-        (*this).allow_terminate = false;
-        Isolate::cancel_terminate_execution(WithIsolateScopeMixin::isolate(
-            this as *const WithIsolateScopeMixin<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >,
-        ));
+        self.m().allow_terminate = false;
+        self.isolate().cancel_terminate_execution();
         {
-            rt::object!(
-                try_catch = TryCatch::construct(WithIsolateScopeMixin::isolate(
-                    this as *const WithIsolateScopeMixin<
-                        WithIsolateMixin<
-                            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
-                    >
-                ))
-            );
-            Isolate::perform_microtask_checkpoint(WithIsolateScopeMixin::isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<
-                        WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                        { CountersMode::NoCounters as u32 },
-                    >,
-                >,
-            ));
+            rt::object!(try_catch = TryCatch::construct(self.isolate()));
+            self.isolate().perform_microtask_checkpoint();
         }
-        Isolate::cancel_terminate_execution(WithIsolateScopeMixin::isolate(
-            this as *const WithIsolateScopeMixin<
-                WithIsolateMixin<
-                    WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin>,
-                    { CountersMode::NoCounters as u32 },
-                >,
-            >,
-        ));
-        Self::verify_all_modules(this);
-        MapModuleStringBasicString::clear(&raw mut (*this).module_map);
+        self.isolate().cancel_terminate_execution();
+        self.verify_all_modules();
+        self.module_map.clear();
     }
 }
 
 // FuzzTest domain construction.
 
-pub unsafe fn any_edge_kind(ret: *mut ElementOfImpl<EdgeKind>) {
+pub unsafe fn any_edge_kind(ret: Ptr<ElementOfImpl<EdgeKind>>) {
     element_of(
         ret,
         initializer_list::of(&[
@@ -4213,25 +2964,13 @@ pub unsafe fn any_edge_kind(ret: *mut ElementOfImpl<EdgeKind>) {
     );
 }
 
-pub unsafe fn any_edge_spec(ret: *mut AggregateOfImplU8) {
-    {
-        rt::temp!(t, ArbitraryImpl<u8>);
-        rt::temp!(t_2, ElementOfImpl<EdgeKind>);
-        arbitrary::<u8>(t.p());
-        struct_of_3::<
-            EdgeSpec,
-            ArbitraryImpl<u8>,
-            ElementOfImpl<EdgeKind>,
-            TupleU8ElementOfImplCorpusType,
-            TupleU8ArbitraryImpl,
-        >(ret, t.live(), {
-            any_edge_kind(t_2.p());
-            t_2.live()
-        });
-    }
+pub unsafe fn any_edge_spec(ret: Ptr<AggregateOfImplU8>) {
+    rt::object!(ArbitraryImpl<u8>, t = arbitrary::<u8>());
+    rt::object!(ElementOfImpl<EdgeKind>, t_2 = any_edge_kind());
+    struct_of_edge_spec(ret, t, t_2);
 }
 
-pub unsafe fn any_default_export_kind(ret: *mut ElementOfImpl<DefaultExportKind>) {
+pub unsafe fn any_default_export_kind(ret: Ptr<ElementOfImpl<DefaultExportKind>>) {
     element_of(
         ret,
         initializer_list::of(&[
@@ -4247,7 +2986,7 @@ pub unsafe fn any_default_export_kind(ret: *mut ElementOfImpl<DefaultExportKind>
     );
 }
 
-pub unsafe fn any_extra_export_flags(ret: *mut InRangeImpl<u8>) {
+pub unsafe fn any_extra_export_flags(ret: Ptr<InRangeImpl<u8>>) {
     in_range(
         ret,
         0,
@@ -4259,7 +2998,7 @@ pub unsafe fn any_extra_export_flags(ret: *mut InRangeImpl<u8>) {
     );
 }
 
-pub unsafe fn any_wrapper_kind(ret: *mut ElementOfImpl<WrapperKind>) {
+pub unsafe fn any_wrapper_kind(ret: Ptr<ElementOfImpl<WrapperKind>>) {
     element_of(
         ret,
         initializer_list::of(&[
@@ -4281,7 +3020,7 @@ pub unsafe fn any_wrapper_kind(ret: *mut ElementOfImpl<WrapperKind>) {
     );
 }
 
-pub unsafe fn any_op_kind(ret: *mut ElementOfImpl<OpKind>) {
+pub unsafe fn any_op_kind(ret: Ptr<ElementOfImpl<OpKind>>) {
     element_of(
         ret,
         initializer_list::of(&[
@@ -4312,143 +3051,62 @@ pub unsafe fn any_op_kind(ret: *mut ElementOfImpl<OpKind>) {
     );
 }
 
-pub unsafe fn any_stmt_spec(ret: *mut AggregateOfImplOpKind) {
-    {
-        rt::temp!(t, ElementOfImpl<WrapperKind>);
-        rt::temp!(t_2, ElementOfImpl<OpKind>);
-        rt::temp!(t_3, ElementOfImpl<OpKind>);
-        rt::temp!(t_4, ArbitraryImpl<u8>);
-        any_wrapper_kind(t.p());
-        struct_of_stmt_spec(
-            ret,
-            t.live(),
-            {
-                any_op_kind(t_2.p());
-                t_2.live()
-            },
-            {
-                any_op_kind(t_3.p());
-                t_3.live()
-            },
-            {
-                arbitrary::<u8>(t_4.p());
-                t_4.live()
-            },
-        );
-    }
+pub unsafe fn any_stmt_spec(ret: Ptr<AggregateOfImplOpKind>) {
+    rt::object!(ElementOfImpl<WrapperKind>, t = any_wrapper_kind());
+    rt::object!(ElementOfImpl<OpKind>, t_2 = any_op_kind());
+    rt::object!(ElementOfImpl<OpKind>, t_3 = any_op_kind());
+    rt::object!(ArbitraryImpl<u8>, t_4 = arbitrary::<u8>());
+    struct_of_stmt_spec(ret, t, t_2, t_3, t_4);
 }
 
-pub unsafe fn any_then_export_spec(ret: *mut AggregateOfImplU8ArbitraryImpl) {
-    {
-        let mut t = rt::room!([ThenSettleKind; 4]);
-        rt::temp!(t_4, ElementOfImpl<ThenSettleKind>);
-        rt::temp!(t_2, ElementOfImpl<OpKind>);
-        rt::temp!(t_3, ArbitraryImpl<u8>);
-        element_of(
-            t_4.p(),
-            initializer_list::<ThenSettleKind>::of({
-                t = [
-                    ThenSettleKind::None,
-                    ThenSettleKind::Resolve,
-                    ThenSettleKind::Reject,
-                    ThenSettleKind::AsyncResolve,
-                ];
-                &raw const t
-            }),
-        );
-        struct_of_then_export_spec(
-            ret,
-            t_4.live(),
-            {
-                any_op_kind(t_2.p());
-                t_2.live()
-            },
-            {
-                arbitrary::<u8>(t_3.p());
-                t_3.live()
-            },
-        );
-    }
+pub unsafe fn any_then_export_spec(ret: Ptr<AggregateOfImplU8ArbitraryImpl>) {
+    let mut t: [ThenSettleKind; 4] =
+        [ThenSettleKind::None, ThenSettleKind::Resolve, ThenSettleKind::Reject, ThenSettleKind::AsyncResolve];
+    rt::object!(
+        ElementOfImpl<ThenSettleKind>,
+        t_4 = element_of::<ThenSettleKind>(initializer_list::<ThenSettleKind>::of(t.p().raw()))
+    );
+    rt::object!(ElementOfImpl<OpKind>, t_2 = any_op_kind());
+    rt::object!(ArbitraryImpl<u8>, t_3 = arbitrary::<u8>());
+    struct_of_then_export_spec(ret, t_4, t_2, t_3);
 }
 
-pub unsafe fn any_source_module_spec(ret: *mut AggregateOfImplU8InRangeImplSourceModuleSpec) {
-    {
-        rt::temp!(t, AggregateOfImplU8);
-        rt::temp!(t_2, SequenceContainerOfImplEdgeSpec);
-        rt::temp!(t_3, SequenceContainerOfImplEdgeSpec);
-        rt::temp!(t_4, ElementOfImpl<DefaultExportKind>);
-        rt::temp!(t_5, InRangeImpl<u8>);
-        rt::temp!(t_6, AggregateOfImplU8ArbitraryImpl);
-        rt::temp!(t_9, AggregateOfImplOpKind);
-        rt::temp!(t_8, SequenceContainerOfImplStmtSpec);
-        rt::temp!(t_7, SequenceContainerOfImplStmtSpec);
-        SequenceContainerOfImplEdgeSpec::construct_copy(
-            t_3.p(),
-            ContainerOfImplBaseEdgeSpec::with_max_size(
-                ContainerOfImplBaseEdgeSpec::with_min_size(
-                    {
-                        vector_of::<
-                            AggregateOfImplU8,
-                            EdgeSpec,
-                            list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
-                            bool,
-                            optional<bool>,
-                        >(t_2.p(), {
-                            any_edge_spec(t.p());
-                            t.live()
-                        });
-                        t_2.live()
-                    } as *mut ContainerOfImplBaseEdgeSpec,
-                    0,
-                ) as *mut ContainerOfImplBaseEdgeSpec,
-                4,
-            ),
-        );
-        struct_of_source_module_spec(
-            ret,
-            t_3.live(),
-            {
-                any_default_export_kind(t_4.p());
-                t_4.live()
-            },
-            {
-                any_extra_export_flags(t_5.p());
-                t_5.live()
-            },
-            {
-                any_then_export_spec(t_6.p());
-                t_6.live()
-            },
-            {
-                SequenceContainerOfImplStmtSpec::construct_copy(
-                    t_7.p(),
-                    ContainerOfImplBaseOpKind::with_max_size(
-                        ContainerOfImplBaseOpKind::with_min_size(
-                            {
-                                vector_of::<
-                                    AggregateOfImplOpKind,
-                                    StmtSpec,
-                                    ListElementOfImplCorpusType,
-                                    bool,
-                                    optional<bool>,
-                                >(t_8.p(), {
-                                    any_stmt_spec(t_9.p());
-                                    t_9.live()
-                                });
-                                t_8.live()
-                            } as *mut ContainerOfImplBaseOpKind,
-                            1,
-                        ) as *mut ContainerOfImplBaseOpKind,
-                        4,
-                    ),
-                );
-                t_7.live()
-            },
-        );
-    }
+pub unsafe fn any_source_module_spec(ret: Ptr<AggregateOfImplU8InRangeImplSourceModuleSpec>) {
+    rt::object!(AggregateOfImplU8, t = any_edge_spec());
+    rt::object!(
+        SequenceContainerOfImplEdgeSpec,
+        t_2 = vector_of::<
+            AggregateOfImplU8,
+            EdgeSpec,
+            list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
+            bool,
+            optional_2<bool>,
+        >(t)
+    );
+    rt::object!(
+        t_3 = SequenceContainerOfImplEdgeSpec::construct_copy(ContainerOfImplBaseEdgeSpec::with_max_size(
+            &*ContainerOfImplBaseEdgeSpec::with_min_size(&*t_2, 0),
+            4
+        ))
+    );
+    rt::object!(ElementOfImpl<DefaultExportKind>, t_4 = any_default_export_kind());
+    rt::object!(InRangeImpl<u8>, t_5 = any_extra_export_flags());
+    rt::object!(AggregateOfImplU8ArbitraryImpl, t_6 = any_then_export_spec());
+    rt::object!(AggregateOfImplOpKind, t_9 = any_stmt_spec());
+    rt::object!(
+        SequenceContainerOfImplStmtSpec,
+        t_8 = vector_of::<AggregateOfImplOpKind, StmtSpec, ListElementOfImplCorpusType, bool, optional_2<bool>>(t_9)
+    );
+    rt::object!(
+        t_7 = SequenceContainerOfImplStmtSpec::construct_copy(ContainerOfImplBaseOpKind::with_max_size(
+            &*ContainerOfImplBaseOpKind::with_min_size(&*t_8, 1),
+            4
+        ))
+    );
+    struct_of_source_module_spec(ret, t_3, t_4, t_5, t_6, t_7);
 }
 
-pub unsafe fn any_synthetic_module_kind(ret: *mut ElementOfImpl<SyntheticModuleKind>) {
+pub unsafe fn any_synthetic_module_kind(ret: Ptr<ElementOfImpl<SyntheticModuleKind>>) {
     element_of(
         ret,
         initializer_list::of(&[
@@ -4460,133 +3118,78 @@ pub unsafe fn any_synthetic_module_kind(ret: *mut ElementOfImpl<SyntheticModuleK
     );
 }
 
-pub unsafe fn any_driver_action_spec(ret: *mut AggregateOfImplDriverActionKind) {
-    {
-        let mut t = rt::room!([DriverActionKind; 13]);
-        rt::temp!(t_3, ElementOfImpl<DriverActionKind>);
-        rt::temp!(t_2, ArbitraryImpl<u8>);
-        element_of(
-            t_3.p(),
-            initializer_list::<DriverActionKind>::of({
-                t = [
-                    DriverActionKind::Instantiate,
-                    DriverActionKind::Evaluate,
-                    DriverActionKind::EvaluateForImportDefer,
-                    DriverActionKind::EvaluateWithMicrotaskTerminate,
-                    DriverActionKind::GetNamespaceAndAccess,
-                    DriverActionKind::GetDeferNamespaceAndAccess,
-                    DriverActionKind::GetDeferNamespaceAndAccessWithTerminate,
-                    DriverActionKind::DynamicImportJS,
-                    DriverActionKind::DynamicImportDeferJS,
-                    DriverActionKind::DynamicImportSourceJS,
-                    DriverActionKind::ResumeTla,
-                    DriverActionKind::DrainMicrotasks,
-                    DriverActionKind::CheckStalledTlaAndGC,
-                ];
-                &raw const t
-            }),
-        );
-        struct_of_3::<
-            DriverActionSpec,
-            ElementOfImpl<DriverActionKind>,
-            ArbitraryImpl<u8>,
-            TupleElementOfImplCorpusTypeU8,
-            TupleElementOfImplArbitraryImpl<ElementOfImpl<DriverActionKind>, ArbitraryImpl<u8>>,
-        >(ret, t_3.live(), {
-            arbitrary::<u8>(t_2.p());
-            t_2.live()
-        });
-    }
+pub unsafe fn any_driver_action_spec(ret: Ptr<AggregateOfImplDriverActionKind>) {
+    let mut t: [DriverActionKind; 13] = [
+        DriverActionKind::Instantiate,
+        DriverActionKind::Evaluate,
+        DriverActionKind::EvaluateForImportDefer,
+        DriverActionKind::EvaluateWithMicrotaskTerminate,
+        DriverActionKind::GetNamespaceAndAccess,
+        DriverActionKind::GetDeferNamespaceAndAccess,
+        DriverActionKind::GetDeferNamespaceAndAccessWithTerminate,
+        DriverActionKind::DynamicImportJS,
+        DriverActionKind::DynamicImportDeferJS,
+        DriverActionKind::DynamicImportSourceJS,
+        DriverActionKind::ResumeTla,
+        DriverActionKind::DrainMicrotasks,
+        DriverActionKind::CheckStalledTlaAndGC,
+    ];
+    rt::object!(
+        ElementOfImpl<DriverActionKind>,
+        t_3 = element_of::<DriverActionKind>(initializer_list::<DriverActionKind>::of(t.p().raw()))
+    );
+    rt::object!(ArbitraryImpl<u8>, t_2 = arbitrary::<u8>());
+    struct_of_driver_action_spec(ret, t_3, t_2);
 }
 
-pub unsafe fn any_module_graph_spec(ret: *mut AggregateOfImplDriverActionSpec) {
-    {
-        rt::temp!(t, AggregateOfImplU8InRangeImplSourceModuleSpec);
-        rt::temp!(t_2, SequenceContainerOfImplSourceModuleSpec);
-        rt::temp!(t_3, SequenceContainerOfImplSourceModuleSpec);
-        rt::temp!(t_6, ElementOfImpl<SyntheticModuleKind>);
-        rt::temp!(t_5, SequenceContainerOfImplSyntheticModuleKind);
-        rt::temp!(t_4, SequenceContainerOfImplSyntheticModuleKind);
-        rt::temp!(t_9, AggregateOfImplDriverActionKind);
-        rt::temp!(t_8, SequenceContainerOfImplDriverActionSpec);
-        rt::temp!(t_7, SequenceContainerOfImplDriverActionSpec);
-        SequenceContainerOfImplSourceModuleSpec::construct_copy(
-            t_3.p(),
-            ContainerOfImplBaseU8InRangeImpl::with_max_size(
-                ContainerOfImplBaseU8InRangeImpl::with_min_size(
-                    {
-                        vector_of::<
-                            AggregateOfImplU8InRangeImplSourceModuleSpec,
-                            SourceModuleSpec,
-                            list<TupleU8ListU8, allocator<TupleU8ListU8>>,
-                            bool,
-                            optional<bool>,
-                        >(t_2.p(), {
-                            any_source_module_spec(t.p());
-                            t.live()
-                        });
-                        t_2.live()
-                    } as *mut ContainerOfImplBaseU8InRangeImpl,
-                    2,
-                ) as *mut ContainerOfImplBaseU8InRangeImpl,
-                8,
-            ),
-        );
-        struct_of_module_graph_spec(
-            ret,
-            t_3.live(),
-            {
-                SequenceContainerOfImplSyntheticModuleKind::construct_copy_synthetic_module_kind(
-                    t_4.p(),
-                    ContainerOfImplBaseSyntheticModuleKind::with_max_size(
-                        ContainerOfImplBaseSyntheticModuleKind::with_min_size(
-                            {
-                                vector_of_2::<
-                                    ElementOfImpl<SyntheticModuleKind>,
-                                    SyntheticModuleKind,
-                                    list<ElementOfImplCorpusType, allocator<usize>>,
-                                    bool,
-                                    optional<bool>,
-                                >(t_5.p(), {
-                                    any_synthetic_module_kind(t_6.p());
-                                    t_6.live()
-                                });
-                                t_5.live()
-                            } as *mut ContainerOfImplBaseSyntheticModuleKind,
-                            0,
-                        ) as *mut ContainerOfImplBaseSyntheticModuleKind,
-                        2,
-                    ),
-                );
-                t_4.live()
-            },
-            {
-                SequenceContainerOfImplDriverActionSpec::construct_copy(
-                    t_7.p(),
-                    ContainerOfImplBaseDriverActionSpec::with_max_size(
-                        ContainerOfImplBaseDriverActionSpec::with_min_size(
-                            {
-                                vector_of::<
-                                    AggregateOfImplDriverActionKind,
-                                    DriverActionSpec,
-                                    list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
-                                    bool,
-                                    optional<bool>,
-                                >(t_8.p(), {
-                                    any_driver_action_spec(t_9.p());
-                                    t_9.live()
-                                });
-                                t_8.live()
-                            } as *mut ContainerOfImplBaseDriverActionSpec,
-                            1,
-                        ) as *mut ContainerOfImplBaseDriverActionSpec,
-                        6,
-                    ),
-                );
-                t_7.live()
-            },
-        );
-    }
+pub unsafe fn any_module_graph_spec(ret: Ptr<AggregateOfImplDriverActionSpec>) {
+    rt::object!(AggregateOfImplU8InRangeImplSourceModuleSpec, t = any_source_module_spec());
+    rt::object!(
+        SequenceContainerOfImplSourceModuleSpec,
+        t_2 = vector_of::<
+            AggregateOfImplU8InRangeImplSourceModuleSpec,
+            SourceModuleSpec,
+            list<TupleU8ListU8, allocator<TupleU8ListU8>>,
+            bool,
+            optional_2<bool>,
+        >(t)
+    );
+    rt::object!(
+        t_3 = SequenceContainerOfImplSourceModuleSpec::construct_copy(ContainerOfImplBaseU8InRangeImpl::with_max_size(
+            &*ContainerOfImplBaseU8InRangeImpl::with_min_size(&*t_2, 2),
+            8
+        ))
+    );
+    rt::object!(ElementOfImpl<SyntheticModuleKind>, t_6 = any_synthetic_module_kind());
+    rt::object!(SequenceContainerOfImplSyntheticModuleKind, t_5 = vector_of_synthetic_module_kind(t_6));
+    rt::object!(
+        t_4 = SequenceContainerOfImplSyntheticModuleKind::construct_copy(
+            ContainerOfImplBaseSyntheticModuleKind::with_max_size(
+                &*ContainerOfImplBaseSyntheticModuleKind::with_min_size(&*t_5, 0),
+                2
+            )
+        )
+    );
+    rt::object!(AggregateOfImplDriverActionKind, t_9 = any_driver_action_spec());
+    rt::object!(
+        SequenceContainerOfImplDriverActionSpec,
+        t_8 = vector_of::<
+            AggregateOfImplDriverActionKind,
+            DriverActionSpec,
+            list<TupleElementOfImplCorpusTypeU8, allocator<TupleElementOfImplCorpusTypeU8>>,
+            bool,
+            optional_2<bool>,
+        >(t_9)
+    );
+    rt::object!(
+        t_7 = SequenceContainerOfImplDriverActionSpec::construct_copy(
+            ContainerOfImplBaseDriverActionSpec::with_max_size(
+                &*ContainerOfImplBaseDriverActionSpec::with_min_size(&*t_8, 1),
+                6
+            )
+        )
+    );
+    struct_of_module_graph_spec(ret, t_3, t_4, t_7);
 }
 
 #[repr(C)]
@@ -4596,46 +3199,37 @@ pub struct ModuleGraphFuzzTest {
     pub base_instantiation_type: PerFuzzTestFixture,
 }
 
+rt::derives!(ModuleGraphFuzzTest, base_fixture: ModuleGraphTest);
+
 impl ModuleGraphFuzzTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        *((this as *mut u8).add(offset_of!(Self, base_instantiation_type)) as *mut PerFuzzTestFixture) =
+    pub unsafe fn construct(&self) {
+        *self.p().cast::<u8>().add(offset_of!(Self, base_instantiation_type)).cast::<PerFuzzTestFixture>().m() =
             PerFuzzTestFixture::new();
-        Self::construct_base(this, MODULE_GRAPH_FUZZ_TEST_VTT.p() as *const *const rt::Table);
+        self.construct_base(MODULE_GRAPH_FUZZ_TEST_VTT.p().cast());
     }
 
     #[inline]
-    pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table) {
-        GoogleTestFixtureAdapter::<ModuleGraphTest>::construct_base(
-            this as *mut GoogleTestFixtureAdapter<ModuleGraphTest>,
-            vtt.add(1),
-        );
-        *(this as *mut *const rt::Table) = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
+    pub unsafe fn construct_base(&self, vtt: Ptr<Ptr<rt::Table>>) {
+        self.p().cast::<GoogleTestFixtureAdapter<ModuleGraphTest>>().construct_base(vtt.add(1));
+        *self.p().cast::<Ptr<rt::Table>>().m() = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(3);
     }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ModuleGraphFuzzTestVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ModuleGraphFuzzTestVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::destroy_base(this, MODULE_GRAPH_FUZZ_TEST_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::destroy(
-            (this as *mut u8).add(offset_of!(Self, base_instantiation_type)) as *mut PerFuzzTestFixture
-        );
+    pub unsafe fn destroy(&self) {
+        self.destroy_base(MODULE_GRAPH_FUZZ_TEST_VTT.p().cast());
+        self.p().cast::<u8>().add(offset_of!(Self, base_instantiation_type)).cast::<PerFuzzTestFixture>().destroy();
     }
 
     #[inline]
-    pub unsafe fn destroy_base(this: *mut Self, vtt: *const *const rt::Table) {
-        GoogleTestFixtureAdapter::<ModuleGraphTest>::destroy_base(
-            this as *mut GoogleTestFixtureAdapter<ModuleGraphTest>,
-            vtt.add(1),
-        );
+    pub unsafe fn destroy_base(&self, vtt: Ptr<Ptr<rt::Table>>) {
+        self.p().cast::<GoogleTestFixtureAdapter<ModuleGraphTest>>().destroy_base(vtt.add(1));
     }
 }
-
-rt::forward!(ModuleGraphFuzzTest as memory::Construct: construct(this: *mut Self) = Self::construct);
-rt::forward!(ModuleGraphFuzzTest as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4657,27 +3251,18 @@ pub static MODULE_GRAPH_FUZZ_TEST_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ModuleGraphFuzzTestVtable {
-            destroy: ModuleGraphFuzzTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ModuleGraphFuzzTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe {
-                GoogleTestFixtureAdapter::<ModuleGraphTest>::set_up(
-                    p0 as *mut GoogleTestFixtureAdapter<ModuleGraphTest>,
-                )
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut GoogleTestFixtureAdapter<ModuleGraphTest>).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut GoogleTestFixtureAdapter<ModuleGraphTest>).tear_down() },
+            test_body: |p0| unsafe { Ptr::new(p0 as *mut GoogleTestFixtureAdapter<ModuleGraphTest>).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
             },
-            tear_down: |p0| unsafe {
-                GoogleTestFixtureAdapter::<ModuleGraphTest>::tear_down(
-                    p0 as *mut GoogleTestFixtureAdapter<ModuleGraphTest>,
-                )
-            },
-            test_body: |p0| unsafe {
-                GoogleTestFixtureAdapter::<ModuleGraphTest>::test_body(
-                    p0 as *mut GoogleTestFixtureAdapter<ModuleGraphTest>,
-                )
-            },
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
         },
     },
     rt::VTableOf {
@@ -4690,29 +3275,27 @@ pub static MODULE_GRAPH_FUZZ_TEST_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
-                ModuleGraphFuzzTest::destroy(
-                    (p0 as *mut u8).sub(offset_of!(ModuleGraphFuzzTest, base_instantiation_type))
-                        as *mut ModuleGraphFuzzTest,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(ModuleGraphFuzzTest, base_instantiation_type))
+                    .cast::<ModuleGraphFuzzTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                ModuleGraphFuzzTest::destroy(
-                    (p0 as *mut u8).sub(offset_of!(ModuleGraphFuzzTest, base_instantiation_type))
-                        as *mut ModuleGraphFuzzTest,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(ModuleGraphFuzzTest, base_instantiation_type))
+                    .cast::<ModuleGraphFuzzTest>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(ModuleGraphFuzzTest, base_instantiation_type)) as *mut rt::c_void
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(ModuleGraphFuzzTest, base_instantiation_type))
+                        .cast::<rt::c_void>(),
                 );
             },
             set_up: |p0| unsafe {
-                GoogleTestFixtureAdapter::<ModuleGraphTest>::set_up(
-                    (p0 as *mut u8).sub(2360) as *mut GoogleTestFixtureAdapter<ModuleGraphTest>
-                )
+                Ptr::new(p0 as *mut u8).sub(2424).cast::<GoogleTestFixtureAdapter<ModuleGraphTest>>().set_up()
             },
             tear_down: |p0| unsafe {
-                GoogleTestFixtureAdapter::<ModuleGraphTest>::tear_down(
-                    (p0 as *mut u8).sub(2360) as *mut GoogleTestFixtureAdapter<ModuleGraphTest>
-                )
+                Ptr::new(p0 as *mut u8).sub(2424).cast::<GoogleTestFixtureAdapter<ModuleGraphTest>>().tear_down()
             },
         },
     },
@@ -4723,62 +3306,66 @@ static MODULE_GRAPH_FUZZ_TEST_VTT_TABLES: rt::Const<(
     rt::VTableOf<PerFuzzTestFixtureVtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
-        offsets: [2360],
+        offsets: [2424],
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GoogleTestFixtureAdapterVtable::<ModuleGraphTest> {
-            destroy: GoogleTestFixtureAdapter::<ModuleGraphTest>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapter::<ModuleGraphTest>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: GoogleTestFixtureAdapter::<ModuleGraphTest>::set_up,
-            tear_down: GoogleTestFixtureAdapter::<ModuleGraphTest>::tear_down,
-            test_body: GoogleTestFixtureAdapter::<ModuleGraphTest>::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { (*p0).set_up() },
+            tear_down: |p0| unsafe { (*p0).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTableOf {
-        offsets: [-2360, -2360, -2360],
-        offset_to_top: -2360,
+        offsets: [-2424, -2424, -2424],
+        offset_to_top: -2424,
         type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
-                GoogleTestFixtureAdapter::<ModuleGraphTest>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<ModuleGraphTest>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<ModuleGraphTest>>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapter::<ModuleGraphTest>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<ModuleGraphTest>,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<ModuleGraphTest>>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
-                        as *mut rt::c_void,
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
+                        .cast::<rt::c_void>(),
                 );
             },
             set_up: |p0| unsafe {
-                GoogleTestFixtureAdapter::<ModuleGraphTest>::set_up(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<ModuleGraphTest>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<ModuleGraphTest>>()
+                    .set_up()
             },
             tear_down: |p0| unsafe {
-                GoogleTestFixtureAdapter::<ModuleGraphTest>::tear_down(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<ModuleGraphTest>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<ModuleGraphTest>>()
+                    .tear_down()
             },
         },
     },
 ));
-pub static MODULE_GRAPH_FUZZ_TEST_VTT: rt::Const<[*const rt::Table; 4]> = rt::Const::new([
-    rt::table!(MODULE_GRAPH_FUZZ_TEST_VTABLE),
-    rt::table!(MODULE_GRAPH_FUZZ_TEST_VTT_TABLES),
-    rt::table!(MODULE_GRAPH_FUZZ_TEST_VTT_TABLES, 1),
-    rt::table!(MODULE_GRAPH_FUZZ_TEST_VTABLE, 1),
+pub static MODULE_GRAPH_FUZZ_TEST_VTT: rt::Const<[Ptr<rt::Table>; 4]> = rt::Const::new([
+    Ptr::new(rt::table!(MODULE_GRAPH_FUZZ_TEST_VTABLE)),
+    Ptr::new(rt::table!(MODULE_GRAPH_FUZZ_TEST_VTT_TABLES)),
+    Ptr::new(rt::table!(MODULE_GRAPH_FUZZ_TEST_VTT_TABLES, 1)),
+    Ptr::new(rt::table!(MODULE_GRAPH_FUZZ_TEST_VTABLE, 1)),
 ]);
 
 pub static FUZZTEST_REG_MODULE_GRAPH_FUZZ_TEST_FUZZ_MODULE_GRAPH: rt::Global<RegistrationToken> = rt::Global::zeroed();
@@ -4791,49 +3378,17 @@ pub unsafe fn start_fuzztest_reg_module_graph_fuzz_test_fuzz_module_graph() {
         rt::temp!(t_2, RegistrationDefaultRegistrationBase<ModuleGraphFuzzTest, rt::MemberFn, DefaultRegistrationBase1<ModuleGraphSpec>>);
         rt::temp!(t_3, AggregateOfImplDriverActionSpec);
         rt::temp!(t_6, Registration<ModuleGraphFuzzTest, rt::MemberFn, RegistrationWithDomainsBase<TupleModuleGraphSpec>>);
-        *RegistrationToken::assign_module_graph_spec(&mut RegistrationToken { _empty: 0 }, {
-            RegistrationDefaultRegistrationBase::<
-                ModuleGraphFuzzTest,
-                rt::MemberFn,
-                DefaultRegistrationBase1<ModuleGraphSpec>,
-            >::with_domains_move::<
-                AggregateOfImplDriverActionSpec,
-                TupleModuleGraphSpec,
-                TupleU8Tuple,
-                TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>,
-            >(
-                t_6.p(),
-                {
-                    get_registration_with_fixture::<ModuleGraphFuzzTest, DefaultRegistrationBase1<ModuleGraphSpec>>(
-                        t_2.p(),
-                        {
-                            *t.p() = string::with_value(c"ModuleGraphFuzzTest".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t.live()
-                        },
-                        {
-                            *t_4.p() = string::with_value(c"FuzzModuleGraph".as_ptr(), rt::zeroed!(allocator<i8>));
-                            t_4.live()
-                        },
-                        {
-                            *t_5.p() = string::with_value(
-                                c"../../experimental/fuzztests/modules-fuzztest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_5.live()
-                        },
-                        1844,
-                        rt::MemberFn::new(
-                            ModuleGraphTest::fuzz_module_graph
-                                as unsafe fn(*mut ModuleGraphTest, *const ModuleGraphSpec),
-                        ),
-                    );
-                    t_2.live()
-                },
-                {
-                    any_module_graph_spec(t_3.p());
-                    t_3.live()
-                },
-            );
+        *Ptr::to(&mut RegistrationToken { _empty: 0 }).assign_module_graph_spec({
+            *t.p().m() = string::with_value(c"ModuleGraphFuzzTest".p(), rt::zeroed!(allocator<i8>));
+            let a = t.live();
+            *t_4.p().m() = string::with_value(c"FuzzModuleGraph".p(), rt::zeroed!(allocator<i8>));
+            let a_2 = t_4.live();
+            *t_5.p().m() = string::with_value(c"../../experimental/fuzztests/modules-fuzztest.cc".p(), rt::zeroed!(allocator<i8>));
+            get_registration_with_fixture::<ModuleGraphFuzzTest, DefaultRegistrationBase1<ModuleGraphSpec>>(t_2.p(), a, a_2, t_5.live(), 1844, rt::MemberFn::new(ModuleGraphTest::fuzz_module_graph_plain as unsafe fn(*mut ModuleGraphTest, *const ModuleGraphSpec)));
+            t_2.live().with_domains_move::<AggregateOfImplDriverActionSpec, TupleModuleGraphSpec, TupleU8Tuple, TupleAggregateOfImpl<AggregateOfImplDriverActionSpec>>(t_6.p(), {
+                any_module_graph_spec(t_3.p());
+                t_3.live()
+            });
             t_6.live()
         })
     };

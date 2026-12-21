@@ -15,7 +15,10 @@
 //
 // From third_party/highway/src/hwy/ops/shared-inl.h
 
+use rt::{Place as _, Text as _};
 use std::marker::PhantomData;
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Highway operations are implemented as overloaded functions selected using a
 /// zero-sized tag type D := Simd<T, N, kPow2>. T denotes the lane type.
@@ -124,4 +127,6 @@ impl Simd<u8, 16> {
 impl<Lane: Copy, const N: usize> Simd<Lane, N> {
     #[inline]
     pub unsafe fn max_lanes<const M: usize>(self) -> usize { M }
+
+    pub unsafe fn max_lanes_raw<const M: usize>(p0: Self) -> usize { p0.max_lanes::<M>() }
 }

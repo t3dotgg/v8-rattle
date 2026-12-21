@@ -12,10 +12,10 @@ use crate::include::v8_platform::{
     ScopedBlockingCall, ScopedBoostablePriority, Task, TaskPriority, TaskRunner, ThreadIsolatedAllocator,
     TracingController,
 };
-use crate::include::v8_primitive::ExternalOneByteStringResource;
 use crate::include::v8_source_location::SourceLocation;
+use crate::lib::atomic::AtomicJobState;
 use crate::lib::memory::{
-    Delete, UniquePtrLazyCompileDispatcherTestAbortJobAlreadyStartedTest,
+    UniquePtrLazyCompileDispatcherTestAbortJobAlreadyStartedTest,
     UniquePtrLazyCompileDispatcherTestAbortJobNotStartedTest, UniquePtrLazyCompileDispatcherTestCompileAndFinalizeTest,
     UniquePtrLazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest,
     UniquePtrLazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest,
@@ -30,48 +30,40 @@ use crate::lib::memory::{
 };
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::lib::vector::vector;
-use crate::src::base::atomic_utils::{AtomicValue, AtomicValueCastHelper};
+use crate::src::base::atomic_utils::AtomicValueCastHelper;
 use crate::src::base::logging::{check_not_null, check_null, unimplemented, unreachable, v8_fatal};
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
-use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::TimeConstants;
 use crate::src::common::globals::js_parameter_count;
 use crate::src::compiler_dispatcher::lazy_compile_dispatcher::{JobState, LazyCompileDispatcher};
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::{FlagList, FlagValue, V8_FLAGS};
+use crate::src::flags::flags::{FlagList, V8_FLAGS};
 use crate::src::flags::save_flags::SaveFlags;
-use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::handles::handles::{DirectHandle, Handle_2};
 use crate::src::init::v8::V8;
-use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::test_::unittests::copies::lib::memory::make_unique_0_deferred_job_handle;
+use crate::test_::unittests::copies::lib::memory::make_unique_deferred_job_handle;
 use crate::test_::unittests::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_493_VALUE, SOURCE_LOCATION_IMPL_588_VALUE,
+    SOURCE_LOCATION_IMPL_107_VALUE, SOURCE_LOCATION_IMPL_321_VALUE,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    cmp_helper_ne_bool, cmp_helper_ne_job_state,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_bool;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_lazy_compile_dispatcher_test;
 use crate::test_::unittests::test_helpers::{
     ScriptResource, create_shared_function_info, source_character_stream_for_shared,
 };
 use crate::test_::unittests::test_utils::{TestWithIsolate, TestWithNativeContext};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_eq, assert_eq_2, assert_false,
+    assert_false_2, assert_ne_4, assert_true, assert_true_2, expect_false,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -83,10 +75,10 @@ impl LazyCompileDispatcherTestFlags {
     #[inline]
     pub unsafe fn set_flags_for_test() {
         check_null!(*SAVE_FLAGS.p(), c"(save_flags_) == nullptr");
-        let p = rt::operator_new(size_of::<SaveFlags>()) as *mut SaveFlags;
-        SaveFlags::construct(p);
-        *SAVE_FLAGS.p() = p;
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).lazy_compile_dispatcher, true);
+        let p = rt::operator_new(size_of::<SaveFlags>()).cast::<SaveFlags>();
+        p.construct();
+        *SAVE_FLAGS.p().m() = p;
+        V8_FLAGS.lazy_compile_dispatcher.set(true);
         FlagList::enforce_flag_implications();
     }
 
@@ -95,14 +87,14 @@ impl LazyCompileDispatcherTestFlags {
         check_not_null!(*SAVE_FLAGS.p(), c"(save_flags_) != nullptr");
         let p = *SAVE_FLAGS.p();
         if !p.is_null() {
-            SaveFlags::destroy(p);
-            rt::operator_delete(p as *mut rt::c_void);
+            p.destroy();
+            rt::operator_delete(p.cast::<rt::c_void>());
         }
-        *SAVE_FLAGS.p() = ptr::null_mut();
+        *SAVE_FLAGS.p().m() = Ptr::null();
     }
 }
 
-pub static SAVE_FLAGS: rt::Global<*mut SaveFlags> = rt::Global::new(ptr::null_mut());
+pub static SAVE_FLAGS: rt::Global<Ptr<SaveFlags>> = rt::Global::new(Ptr::null());
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -110,17 +102,17 @@ pub struct LazyCompileDispatcherTest {
     pub base: TestWithNativeContext,
 }
 
+rt::derives!(LazyCompileDispatcherTest, base: TestWithNativeContext);
+
 impl LazyCompileDispatcherTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
-        *(this as *mut *const rt::Table) = rt::table!(LAZY_COMPILE_DISPATCHER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContext::construct_test_with_context(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(LAZY_COMPILE_DISPATCHER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContext::destroy(self); }
 
     #[inline]
     pub unsafe fn set_up_test_suite() { LazyCompileDispatcherTestFlags::set_flags_for_test(); }
@@ -130,16 +122,15 @@ impl LazyCompileDispatcherTest {
 
     #[inline]
     pub unsafe fn enqueue_unoptimized_compile_job(
-        dispatcher: *mut LazyCompileDispatcher,
-        isolate: *mut Isolate,
-        shared: Handle<SharedFunctionInfo>,
+        dispatcher: Ptr<LazyCompileDispatcher>,
+        isolate: Ptr<Isolate>,
+        shared: Handle_2<SharedFunctionInfo>,
     ) {
-        if LazyCompileDispatcher::is_enqueued(dispatcher, DirectHandle::from_handle(shared)) {
+        if dispatcher.is_enqueued(DirectHandle::from_handle(shared)) {
             return;
         }
-        LazyCompileDispatcher::enqueue(
-            dispatcher,
-            Isolate::main_thread_local_isolate(isolate),
+        dispatcher.enqueue(
+            isolate.main_thread_local_isolate(),
             shared,
             source_character_stream_for_shared(isolate, DirectHandle::from_handle(shared)),
         );
@@ -162,15 +153,18 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_VTABLE: rt::Const<(rt::VTable<LazyCompil
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: LazyCompileDispatcherTestVtable {
-            destroy: LazyCompileDispatcherTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                LazyCompileDispatcherTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -182,7 +176,7 @@ pub struct DeferredPostJob {
     /// Non-owning pointer to the handle returned by post_job. The handle holds
     /// a pointer to this instance, and registers/deregisters itself on
     /// constuction/destruction.
-    pub deferred_handle: *mut DeferredJobHandle,
+    pub deferred_handle: Ptr<DeferredJobHandle>,
     pub real_handle: unique_ptr<JobHandle, default_delete<JobHandle>>,
     pub was_cancelled: bool,
     pub do_post: bool,
@@ -194,8 +188,8 @@ impl DeferredPostJob {
         Self {
             job_task: unique_ptr::new(),
             priority: TaskPriority::BestEffort,
-            deferred_handle: ptr::null_mut(),
-            real_handle: unique_ptr::from_mutrtcvoid(ptr::null_mut()),
+            deferred_handle: Ptr::null(),
+            real_handle: unique_ptr::from_ptrrtcvoid(Ptr::null()),
             was_cancelled: false,
             do_post: false,
         }
@@ -206,70 +200,70 @@ impl DeferredPostJob {
 #[derive(Clone, Copy)]
 pub struct DeferredJobHandle {
     pub base: JobHandle,
-    pub owner: *mut DeferredPostJob,
+    pub owner: Ptr<DeferredPostJob>,
 }
+
+rt::derives!(DeferredJobHandle, base: JobHandle);
 
 impl DeferredJobHandle {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, owner: *mut DeferredPostJob) {
-        *(this as *mut JobHandle) = JobHandle::new();
-        (*this).base.vptr = rt::table!(DEFERRED_JOB_HANDLE_VTABLE);
-        (*this).owner = owner;
-        (*owner).deferred_handle = this;
+    pub unsafe fn construct(&self, owner: Ptr<DeferredPostJob>) {
+        *self.p().cast::<JobHandle>().m() = JobHandle::new();
+        self.m().vptr = Ptr::new(rt::table!(DEFERRED_JOB_HANDLE_VTABLE));
+        self.m().owner = owner;
+        owner.m().deferred_handle = self.p();
     }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DeferredJobHandleVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<DeferredJobHandleVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        if !(*this).owner.is_null() {
-            (*(*this).owner).deferred_handle = ptr::null_mut();
+    pub unsafe fn destroy(&self) {
+        if !self.owner.is_null() {
+            self.owner.m().deferred_handle = Ptr::null();
         }
-        JobHandle::destroy(this as *mut JobHandle);
+        JobHandle::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn notify_concurrency_increase(this: *mut Self) {
+    pub unsafe fn notify_concurrency_increase(&self) {
         // DCHECK(!was_cancelled());
-        if !Self::real_handle(this).is_null() {
-            JobHandle::notify_concurrency_increase(Self::real_handle(this));
+        if !self.real_handle().is_null() {
+            self.real_handle().notify_concurrency_increase();
         }
-        DeferredPostJob::notify_concurrency_increase((*this).owner);
+        self.owner.notify_concurrency_increase();
     }
 
     #[inline]
-    pub unsafe fn cancel(this: *mut Self) {
-        Self::set_cancelled(this);
-        if !Self::real_handle(this).is_null() {
-            JobHandle::cancel(Self::real_handle(this));
+    pub unsafe fn cancel(&self) {
+        self.set_cancelled();
+        if !self.real_handle().is_null() {
+            self.real_handle().cancel();
         }
     }
 
     #[inline]
-    pub unsafe fn join(this: *mut Self) { unreachable!() }
+    pub unsafe fn join(&self) { unreachable!() }
 
     #[inline]
-    pub unsafe fn cancel_and_detach(this: *mut Self) { unreachable!() }
+    pub unsafe fn cancel_and_detach(&self) { unreachable!() }
 
     #[inline]
-    pub unsafe fn is_active(this: *mut Self) -> bool {
-        !Self::real_handle(this).is_null() && JobHandle::is_active(Self::real_handle(this))
-    }
+    pub unsafe fn is_active(&self) -> bool { !self.real_handle().is_null() && self.real_handle().is_active() }
 
     #[inline]
-    pub unsafe fn is_valid(this: *mut Self) -> bool { DeferredPostJob::handle_is_valid((*this).owner) }
+    pub unsafe fn is_valid(&self) -> bool { self.owner.handle_is_valid() }
 
     #[inline]
-    pub unsafe fn clear_owner(this: *mut Self) { (*this).owner = ptr::null_mut(); }
+    pub unsafe fn clear_owner(&self) { self.m().owner = Ptr::null(); }
 
     #[inline]
-    pub unsafe fn real_handle(this: *mut Self) -> *mut JobHandle { (*(*this).owner).real_handle.get() }
+    pub unsafe fn real_handle(&self) -> Ptr<JobHandle> { self.owner.real_handle.get() }
 
     #[inline]
-    pub unsafe fn set_cancelled(this: *mut Self) {
+    pub unsafe fn set_cancelled(&self) {
         // DCHECK(!was_cancelled());
-        (*(*this).owner).was_cancelled = true;
+        self.owner.m().was_cancelled = true;
     }
 }
 
@@ -293,102 +287,96 @@ pub static DEFERRED_JOB_HANDLE_VTABLE: rt::Const<(rt::VTable<DeferredJobHandleVt
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DeferredJobHandleVtable {
-            destroy: DeferredJobHandle::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DeferredJobHandle::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            notify_concurrency_increase: DeferredJobHandle::notify_concurrency_increase,
-            join: DeferredJobHandle::join,
-            cancel: DeferredJobHandle::cancel,
-            cancel_and_detach: DeferredJobHandle::cancel_and_detach,
-            is_active: DeferredJobHandle::is_active,
-            is_valid: DeferredJobHandle::is_valid,
-            update_priority_enabled: |p0| unsafe { JobHandle::update_priority_enabled(p0 as *const JobHandle) },
+            notify_concurrency_increase: |p0| unsafe { (*p0).notify_concurrency_increase() },
+            join: |p0| unsafe { (*p0).join() },
+            cancel: |p0| unsafe { (*p0).cancel() },
+            cancel_and_detach: |p0| unsafe { (*p0).cancel_and_detach() },
+            is_active: |p0| unsafe { (*p0).is_active() },
+            is_valid: |p0| unsafe { (*p0).is_valid() },
+            update_priority_enabled: |p0| unsafe { Ptr::new(p0 as *mut JobHandle).update_priority_enabled() },
             update_priority: |p0, p1| unsafe {
-                JobHandle::update_priority(p0 as *mut JobHandle, TaskPriority::from_raw(p1))
+                Ptr::new(p0 as *mut JobHandle).update_priority(TaskPriority::from_raw(p1))
             },
         },
     },));
 
 impl DeferredPostJob {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        if !(*this).deferred_handle.is_null() {
-            DeferredJobHandle::clear_owner((*this).deferred_handle);
+    pub unsafe fn destroy(&self) {
+        if !self.deferred_handle.is_null() {
+            self.deferred_handle.clear_owner();
         }
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).real_handle);
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).job_task);
+        self.real_handle.destroy::<(), (), (), ()>();
+        self.job_task.destroy::<(), (), (), ()>();
     }
 
     #[inline]
     pub unsafe fn create_job(
-        this: *mut Self,
+        &self,
         priority: TaskPriority,
         mut job_task: unique_ptr<JobTask, default_delete<JobTask>>,
     ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
-        let _job_task = rt::guard(&raw mut job_task);
+        let _job_task = rt::guard(job_task.p());
         // DCHECK_NULL(job_task);
-        unique_ptr::assign_move::<(), (), ()>(&raw mut (*this).job_task, &raw mut job_task);
-        (*this).priority = priority;
-        unique_ptr::<JobHandle, default_delete<JobHandle>>::from_unique_ptr(
-            &mut rt::scoped(make_unique_0_deferred_job_handle(this)).0,
-        )
+        self.job_task.assign_move::<(), (), ()>(job_task.p());
+        self.m().priority = priority;
+        unique_ptr::<JobHandle, default_delete<JobHandle>>::from_unique_ptr(Ptr::to(
+            &mut rt::scoped(make_unique_deferred_job_handle(self.p())).0,
+        ))
     }
 
     #[inline]
-    pub unsafe fn notify_concurrency_increase(this: *mut Self) { (*this).do_post = true; }
+    pub unsafe fn notify_concurrency_increase(&self) { self.m().do_post = true; }
 
     #[inline]
-    pub unsafe fn is_pending(this: *mut Self) -> bool { !eq_unique_ptr((*this).job_task, ptr::null_mut()) }
+    pub unsafe fn is_pending(&self) -> bool { !eq_unique_ptr(self.job_task, Ptr::null()) }
 
     #[inline]
-    pub unsafe fn do_real_post_job(this: *mut Self, platform: *mut Platform) {
-        if (*this).do_post {
-            unique_ptr::assign_move::<(), (), ()>(
-                &raw mut (*this).real_handle,
-                &mut rt::scoped(Platform::post_job(
-                    platform,
-                    (*this).priority,
-                    unique_ptr::new_move(&raw mut (*this).job_task),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_493_VALUE.p() }),
+    pub unsafe fn do_real_post_job(&self, platform: Ptr<Platform>) {
+        if self.do_post {
+            self.real_handle.assign_move::<(), (), ()>(Ptr::to(
+                &mut rt::scoped(platform.post_job(
+                    self.priority,
+                    unique_ptr::new_move(self.job_task.p()),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_321_VALUE.p() }),
                 ))
                 .0,
-            );
+            ));
         } else {
-            unique_ptr::assign_move::<(), (), ()>(
-                &raw mut (*this).real_handle,
-                &mut rt::scoped(Platform::create_job(
-                    platform,
-                    (*this).priority,
-                    unique_ptr::new_move(&raw mut (*this).job_task),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_588_VALUE.p() }),
+            self.real_handle.assign_move::<(), (), ()>(Ptr::to(
+                &mut rt::scoped(platform.create_job(
+                    self.priority,
+                    unique_ptr::new_move(self.job_task.p()),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_107_VALUE.p() }),
                 ))
                 .0,
-            );
+            ));
         }
-        if (*this).was_cancelled {
-            JobHandle::cancel((*this).real_handle.arrow());
+        if self.was_cancelled {
+            self.real_handle.cancel();
         }
     }
 
     #[inline]
-    pub unsafe fn block_until_complete(this: *mut Self) {
+    pub unsafe fn block_until_complete(&self) {
         // Join the handle pointed to by the deferred handle. This invalidates that
         // handle, but LazyCompileDispatcher still wants to be able to cancel the
         // job it posted, so clear the deferred handle to go back to relying on
         // was_cancelled for validity.
-        JobHandle::join((*this).real_handle.arrow());
-        unique_ptr::assign_mutrtcvoid(&raw mut (*this).real_handle, ptr::null_mut());
+        self.real_handle.join();
+        self.real_handle.assign_ptrrtcvoid(Ptr::null());
     }
 
     #[inline]
-    pub unsafe fn handle_is_valid(this: *mut Self) -> bool {
-        !(*this).was_cancelled && (*this).real_handle.to_bool() && JobHandle::is_valid((*this).real_handle.arrow())
+    pub unsafe fn handle_is_valid(&self) -> bool {
+        !self.was_cancelled && self.real_handle.to_bool() && self.real_handle.is_valid()
     }
 }
-
-rt::forward!(DeferredJobHandle as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -402,111 +390,78 @@ pub struct MockPlatform {
     pub idle_task: unique_ptr<IdleTask, default_delete<IdleTask>>,
     /// Protects idle_task.
     pub idle_task_mutex: Mutex,
-    pub tracing_controller: *mut TracingController,
+    pub tracing_controller: Ptr<TracingController>,
 }
+
+rt::derives!(MockPlatform, base: Platform);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MockForegroundTaskRunner {
     pub base: TaskRunner,
-    pub platform: *mut MockPlatform,
+    pub platform: Ptr<MockPlatform>,
 }
+
+rt::derives!(MockForegroundTaskRunner, base: TaskRunner);
 
 impl MockForegroundTaskRunner {
     #[inline]
-    pub unsafe fn new(platform: *mut MockPlatform) -> Self {
+    pub unsafe fn new(platform: Ptr<MockPlatform>) -> Self {
         let mut this = Self { base: TaskRunner::new(), platform };
-        this.base.vptr = rt::table!(MOCK_FOREGROUND_TASK_RUNNER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(MOCK_FOREGROUND_TASK_RUNNER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn post_task_impl(
-        this: *mut Self,
-        mut p1: unique_ptr<Task, default_delete<Task>>,
-        p2: *const SourceLocation,
-    ) {
-        let _unnamed = rt::guard(&raw mut p1);
+    pub unsafe fn post_task_impl(&self, mut p1: unique_ptr<Task, default_delete<Task>>, p2: Ptr<SourceLocation>) {
+        let _unnamed = rt::guard(p1.p());
         unreachable!()
     }
 
     #[inline]
     pub unsafe fn post_non_nestable_task_impl(
-        this: *mut Self,
+        &self,
         mut p1: unique_ptr<Task, default_delete<Task>>,
-        p2: *const SourceLocation,
+        p2: Ptr<SourceLocation>,
     ) {
-        let _unnamed = rt::guard(&raw mut p1);
+        let _unnamed = rt::guard(p1.p());
         unreachable!()
     }
 
     #[inline]
     pub unsafe fn post_delayed_task_impl(
-        this: *mut Self,
+        &self,
         mut p1: unique_ptr<Task, default_delete<Task>>,
         p2: f64,
-        p3: *const SourceLocation,
+        p3: Ptr<SourceLocation>,
     ) {
-        let _unnamed = rt::guard(&raw mut p1);
+        let _unnamed = rt::guard(p1.p());
         unreachable!()
     }
 
     #[inline]
     pub unsafe fn post_idle_task_impl(
-        this: *mut Self,
+        &self,
         mut task: unique_ptr<IdleTask, default_delete<IdleTask>>,
-        p2: *const SourceLocation,
+        p2: Ptr<SourceLocation>,
     ) {
-        let _task = rt::guard(&raw mut task);
-        rt::dcheck!(Self::idle_tasks_enabled(this));
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*(*this).platform).idle_task_mutex));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(eq_unique_ptr(
-                        (*(*this).platform).idle_task,
-                        ptr::null_mut()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        309,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform_->idle_task_ == nullptr".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        unique_ptr::assign_move::<(), (), ()>(&raw mut (*(*this).platform).idle_task, &raw mut task);
+        let _task = rt::guard(task.p());
+        rt::dcheck!(self.idle_tasks_enabled());
+        let _lock = rt::scoped(MutexGuard::new(self.platform.idle_task_mutex.p()));
+        assert_true!(
+            eq_unique_ptr(self.platform.idle_task, Ptr::null()),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform_->idle_task_ == nullptr",
+            309
+        );
+        self.platform.idle_task.assign_move::<(), (), ()>(task.p());
     }
 
     #[inline]
-    pub unsafe fn idle_tasks_enabled(this: *mut Self) -> bool { true }
+    pub unsafe fn idle_tasks_enabled(&self) -> bool { true }
 
     #[inline]
-    pub unsafe fn non_nestable_tasks_enabled(this: *const Self) -> bool { false }
+    pub unsafe fn non_nestable_tasks_enabled(&self) -> bool { false }
 }
 
 #[repr(C)]
@@ -527,219 +482,157 @@ pub struct MockForegroundTaskRunnerVtable {
 
 impl MockPlatform {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut Platform) = Platform::new();
-        (*this).base.vptr = rt::table!(MOCK_PLATFORM_VTABLE);
-        (*this).time = 0.0;
-        (*this).time_step = 0.0;
-        (*this).deferred_post_job = DeferredPostJob::new();
-        (*this).idle_task = unique_ptr::from_mutrtcvoid(ptr::null_mut());
-        Mutex::construct(&raw mut (*this).idle_task_mutex);
-        (*this).tracing_controller = Platform::get_tracing_controller(V8::get_current_platform());
+    pub unsafe fn construct(&self) {
+        *self.p().cast::<Platform>().m() = Platform::new();
+        self.m().vptr = Ptr::new(rt::table!(MOCK_PLATFORM_VTABLE));
+        self.m().time = 0.0;
+        self.m().time_step = 0.0;
+        self.m().deferred_post_job = DeferredPostJob::new();
+        self.m().idle_task = unique_ptr::<IdleTask, default_delete<IdleTask>>::from_ptrrtcvoid(Ptr::null());
+        self.idle_task_mutex.construct();
+        self.m().tracing_controller = V8::get_current_platform().get_tracing_controller();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(MOCK_PLATFORM_VTABLE);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(MOCK_PLATFORM_VTABLE));
         {
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(DeferredPostJob::handle_is_valid(
-                            &raw mut (*this).deferred_post_job
-                        )),
-                        expected_result: false
-                    }
+            expect_false!(
+                self.deferred_post_job.handle_is_valid(),
+                c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+                c"deferred_post_job_.HandleIsValid()",
+                199
+            );
+            let _lock = rt::scoped(MutexGuard::new(self.idle_task_mutex.p()));
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<unique_ptr<IdleTask, default_delete<IdleTask>>, Ptr<rt::c_void>, ()>(c"idle_task_".p(), c"nullptr".p(), self.idle_task.p(), Ptr::to(&mut Ptr::null())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(),
+                        201,
+                        gtest_ar.failure_message()
+                    )
                 );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(
-                                c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
-                            ),
-                            199,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"deferred_post_job_.HandleIsValid()".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).idle_task_mutex));
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, *mut rt::c_void>(
-                    &raw mut gtest_ar,
-                    c"idle_task_".as_ptr(),
-                    c"nullptr".as_ptr(),
-                    &raw const (*this).idle_task,
-                    &ptr::null_mut::<rt::c_void>(),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                            201,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
-        Mutex::destroy(&raw mut (*this).idle_task_mutex);
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).idle_task);
-        DeferredPostJob::destroy(&raw mut (*this).deferred_post_job);
-        Platform::destroy(this as *mut Platform);
+        self.idle_task_mutex.destroy();
+        self.idle_task.destroy::<(), (), (), ()>();
+        self.deferred_post_job.destroy();
+        Platform::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn get_page_allocator(this: *mut Self) -> *mut PageAllocator { unimplemented!() }
+    pub unsafe fn get_page_allocator(&self) -> Ptr<PageAllocator> { unimplemented!() }
 
     #[inline]
-    pub unsafe fn number_of_worker_threads(this: *mut Self) -> i32 { 1 }
+    pub unsafe fn number_of_worker_threads(&self) -> i32 { 1 }
 
     #[inline]
     pub unsafe fn get_foreground_task_runner(
-        this: *mut Self,
-        isolate: *mut v8_isolate::Isolate,
+        &self,
+        isolate: Ptr<v8_isolate::Isolate>,
         priority: TaskPriority,
     ) -> shared_ptr<TaskRunner> {
-        <shared_ptr<TaskRunner>>::from_shared_ptr(
-            &mut rt::scoped(make_shared_with_arg::<MockForegroundTaskRunner, _, _>(this)).0,
-        )
+        shared_ptr::from_shared_ptr(Ptr::to(
+            &mut rt::scoped(make_shared_with_arg::<MockForegroundTaskRunner, _, _>(self.p())).0,
+        ))
     }
 
     #[inline]
     pub unsafe fn post_task_on_worker_thread_impl(
-        this: *mut Self,
+        &self,
         priority: TaskPriority,
         mut task: unique_ptr<Task, default_delete<Task>>,
-        location: *const SourceLocation,
+        location: Ptr<SourceLocation>,
     ) {
-        let _task = rt::guard(&raw mut task);
+        let _task = rt::guard(task.p());
         unreachable!()
     }
 
     #[inline]
     pub unsafe fn post_delayed_task_on_worker_thread_impl(
-        this: *mut Self,
+        &self,
         priority: TaskPriority,
         mut task: unique_ptr<Task, default_delete<Task>>,
         delay_in_seconds: f64,
-        location: *const SourceLocation,
+        location: Ptr<SourceLocation>,
     ) {
-        let _task = rt::guard(&raw mut task);
+        let _task = rt::guard(task.p());
         unreachable!()
     }
 
     #[inline]
-    pub unsafe fn idle_tasks_enabled(this: *mut Self, isolate: *mut v8_isolate::Isolate) -> bool { true }
+    pub unsafe fn idle_tasks_enabled(&self, isolate: Ptr<v8_isolate::Isolate>) -> bool { true }
 
     #[inline]
     pub unsafe fn create_job_impl(
-        this: *mut Self,
+        &self,
         priority: TaskPriority,
         mut job_task: unique_ptr<JobTask, default_delete<JobTask>>,
-        location: *const SourceLocation,
+        location: Ptr<SourceLocation>,
     ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
-        let _job_task = rt::guard(&raw mut job_task);
-        DeferredPostJob::create_job(
-            &raw mut (*this).deferred_post_job,
-            priority,
-            unique_ptr::new_move(&raw mut job_task),
-        )
+        let _job_task = rt::guard(job_task.p());
+        self.deferred_post_job.create_job(priority, unique_ptr::new_move(job_task.p()))
     }
 
     #[inline]
-    pub unsafe fn monotonically_increasing_time(this: *mut Self) -> f64 {
-        (*this).time += (*this).time_step;
-        (*this).time
+    pub unsafe fn monotonically_increasing_time(&self) -> f64 {
+        self.m().time += self.time_step;
+        self.time
     }
 
     #[inline]
-    pub unsafe fn current_clock_time_millis(this: *mut Self) -> f64 {
-        (*this).time * TimeConstants::MILLISECONDS_PER_SECOND as f64
-    }
+    pub unsafe fn current_clock_time_millis(&self) -> f64 { self.time * TimeConstants::MILLISECONDS_PER_SECOND as f64 }
 
     #[inline]
-    pub unsafe fn get_tracing_controller(this: *mut Self) -> *mut TracingController { (*this).tracing_controller }
+    pub unsafe fn get_tracing_controller(&self) -> Ptr<TracingController> { self.tracing_controller }
 
     #[inline]
-    pub unsafe fn run_idle_task(this: *mut Self, deadline_in_seconds: f64, time_step: f64) {
-        (*this).time_step = time_step;
+    pub unsafe fn run_idle_task(&self, deadline_in_seconds: f64, time_step: f64) {
+        self.m().time_step = time_step;
         rt::scoped!(unique_ptr<IdleTask, default_delete<IdleTask>>, task = unique_ptr::<IdleTask, default_delete<IdleTask>>::new());
         {
-            let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).idle_task_mutex));
-            unique_ptr::swap(&raw mut task, &raw mut (*this).idle_task);
+            let _lock = rt::scoped(MutexGuard::new(self.idle_task_mutex.p()));
+            task.swap(self.idle_task.p());
         }
-        IdleTask::run(task.arrow(), deadline_in_seconds);
+        task.run(deadline_in_seconds);
     }
 
     #[inline]
-    pub unsafe fn idle_task_pending(this: *mut Self) -> bool {
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).idle_task_mutex));
-        !eq_unique_ptr((*this).idle_task, ptr::null_mut())
+    pub unsafe fn idle_task_pending(&self) -> bool {
+        let _lock = rt::scoped(MutexGuard::new(self.idle_task_mutex.p()));
+        !eq_unique_ptr(self.idle_task, Ptr::null())
     }
 
     #[inline]
-    pub unsafe fn job_task_pending(this: *mut Self) -> bool {
-        DeferredPostJob::is_pending(&raw mut (*this).deferred_post_job)
+    pub unsafe fn job_task_pending(&self) -> bool { self.deferred_post_job.is_pending() }
+
+    #[inline]
+    pub unsafe fn run_job_tasks_and_block(&self, platform: Ptr<Platform>) {
+        self.deferred_post_job.do_real_post_job(platform);
+        self.deferred_post_job.block_until_complete();
     }
 
     #[inline]
-    pub unsafe fn run_job_tasks_and_block(this: *mut Self, platform: *mut Platform) {
-        DeferredPostJob::do_real_post_job(&raw mut (*this).deferred_post_job, platform);
-        DeferredPostJob::block_until_complete(&raw mut (*this).deferred_post_job);
-    }
+    pub unsafe fn run_job_tasks(&self, platform: Ptr<Platform>) { self.deferred_post_job.do_real_post_job(platform); }
 
     #[inline]
-    pub unsafe fn run_job_tasks(this: *mut Self, platform: *mut Platform) {
-        DeferredPostJob::do_real_post_job(&raw mut (*this).deferred_post_job, platform);
-    }
+    pub unsafe fn block_until_complete(&self) { self.deferred_post_job.block_until_complete(); }
 
     #[inline]
-    pub unsafe fn block_until_complete(this: *mut Self) {
-        DeferredPostJob::block_until_complete(&raw mut (*this).deferred_post_job);
-    }
-
-    #[inline]
-    pub unsafe fn clear_idle_task(this: *mut Self) {
-        let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).idle_task_mutex));
-        rt::check!(!eq_unique_ptr((*this).idle_task, ptr::null_mut()), v8_fatal, c"(idle_task_) != nullptr");
-        unique_ptr::<IdleTask, default_delete<IdleTask>>::reset_ptr::<(), (), ()>(
-            &raw mut (*this).idle_task,
-            ptr::null_mut(),
-        );
+    pub unsafe fn clear_idle_task(&self) {
+        let _lock = rt::scoped(MutexGuard::new(self.idle_task_mutex.p()));
+        rt::check!(!eq_unique_ptr(self.idle_task, Ptr::null()), v8_fatal, c"(idle_task_) != nullptr");
+        self.idle_task.reset::<(), (), (), ()>(Ptr::null());
     }
 }
 
 impl MockForegroundTaskRunner {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TaskRunner::destroy(this as *mut TaskRunner); }
+    pub unsafe fn destroy(&self) { TaskRunner::destroy(self); }
 }
 
 pub static MOCK_FOREGROUND_TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<MockForegroundTaskRunnerVtable>,)> =
@@ -747,31 +640,31 @@ pub static MOCK_FOREGROUND_TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<MockForegro
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: MockForegroundTaskRunnerVtable {
-            idle_tasks_enabled: MockForegroundTaskRunner::idle_tasks_enabled,
-            non_nestable_tasks_enabled: MockForegroundTaskRunner::non_nestable_tasks_enabled,
+            idle_tasks_enabled: |p0| unsafe { (*p0).idle_tasks_enabled() },
+            non_nestable_tasks_enabled: |p0| unsafe { (*p0).non_nestable_tasks_enabled() },
             non_nestable_delayed_tasks_enabled: |p0| unsafe {
-                TaskRunner::non_nestable_delayed_tasks_enabled(p0 as *const TaskRunner)
+                Ptr::new(p0 as *mut TaskRunner).non_nestable_delayed_tasks_enabled()
             },
-            destroy: MockForegroundTaskRunner::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                MockForegroundTaskRunner::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            post_task_impl: |p0, p1, p2| unsafe {
-                MockForegroundTaskRunner::post_task_impl(p0, rt::same_bytes(p1), p2)
-            },
+            post_task_impl: |p0, p1, p2| unsafe { (*p0).post_task_impl(rt::same_bytes(p1), Ptr::new(p2)) },
             post_non_nestable_task_impl: |p0, p1, p2| unsafe {
-                MockForegroundTaskRunner::post_non_nestable_task_impl(p0, rt::same_bytes(p1), p2)
+                (*p0).post_non_nestable_task_impl(rt::same_bytes(p1), Ptr::new(p2))
             },
             post_delayed_task_impl: |p0, p1, p2, p3| unsafe {
-                MockForegroundTaskRunner::post_delayed_task_impl(p0, rt::same_bytes(p1), p2, p3)
+                (*p0).post_delayed_task_impl(rt::same_bytes(p1), p2, Ptr::new(p3))
             },
             post_non_nestable_delayed_task_impl: |p0, p1, p2, p3| unsafe {
-                TaskRunner::post_non_nestable_delayed_task_impl(p0 as *mut TaskRunner, rt::same_bytes(p1), p2, p3)
+                Ptr::new(p0 as *mut TaskRunner).post_non_nestable_delayed_task_impl(
+                    rt::same_bytes(p1),
+                    p2,
+                    Ptr::new(p3),
+                )
             },
-            post_idle_task_impl: |p0, p1, p2| unsafe {
-                MockForegroundTaskRunner::post_idle_task_impl(p0, rt::same_bytes(p1), p2)
-            },
+            post_idle_task_impl: |p0, p1, p2| unsafe { (*p0).post_idle_task_impl(rt::same_bytes(p1), Ptr::new(p2)) },
         },
     },));
 
@@ -812,62 +705,75 @@ pub struct MockPlatformVtable {
 
 impl rt::Destroy for MockPlatform {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MockPlatform) { MockPlatform::destroy(this) }
+    unsafe fn destroy(this: *mut MockPlatform) { MockPlatform::destroy(&*this) }
 }
 
 pub static MOCK_PLATFORM_VTABLE: rt::Const<(rt::VTable<MockPlatformVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MockPlatformVtable {
-        destroy: MockPlatform::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MockPlatform::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        get_page_allocator: MockPlatform::get_page_allocator,
-        get_thread_isolated_allocator: |p0| unsafe { Platform::get_thread_isolated_allocator(p0 as *mut Platform) },
-        get_zero_segment_size: |p0| unsafe { Platform::get_zero_segment_size(p0 as *mut Platform) },
-        on_critical_memory_pressure: |p0| unsafe { Platform::on_critical_memory_pressure(p0 as *mut Platform) },
-        number_of_worker_threads: MockPlatform::number_of_worker_threads,
+        get_page_allocator: |p0| unsafe {
+            let p_ = (*p0).get_page_allocator();
+            p_.raw()
+        },
+        get_thread_isolated_allocator: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Platform).get_thread_isolated_allocator();
+            p_.raw()
+        },
+        get_zero_segment_size: |p0| unsafe { Ptr::new(p0 as *mut Platform).get_zero_segment_size() },
+        on_critical_memory_pressure: |p0| unsafe { Ptr::new(p0 as *mut Platform).on_critical_memory_pressure() },
+        number_of_worker_threads: |p0| unsafe { (*p0).number_of_worker_threads() },
         get_foreground_task_runner: |p0, p1, p2| unsafe {
-            MockPlatform::get_foreground_task_runner(p0, p1, TaskPriority::from_raw(p2))
+            (*p0).get_foreground_task_runner(Ptr::new(p1), TaskPriority::from_raw(p2))
         },
-        idle_tasks_enabled: MockPlatform::idle_tasks_enabled,
-        create_boostable_priority_scope: |p0| unsafe { Platform::create_boostable_priority_scope(p0 as *mut Platform) },
+        idle_tasks_enabled: |p0, p1| unsafe { (*p0).idle_tasks_enabled(Ptr::new(p1)) },
+        create_boostable_priority_scope: |p0| unsafe {
+            Ptr::new(p0 as *mut Platform).create_boostable_priority_scope()
+        },
         create_blocking_scope: |p0, p1| unsafe {
-            Platform::create_blocking_scope(p0 as *mut Platform, BlockingType::from_raw(p1))
+            Ptr::new(p0 as *mut Platform).create_blocking_scope(BlockingType::from_raw(p1))
         },
-        monotonically_increasing_time: MockPlatform::monotonically_increasing_time,
-        current_clock_time_milliseconds: |p0| unsafe { Platform::current_clock_time_milliseconds(p0 as *mut Platform) },
-        current_clock_time_millis: MockPlatform::current_clock_time_millis,
+        monotonically_increasing_time: |p0| unsafe { (*p0).monotonically_increasing_time() },
+        current_clock_time_milliseconds: |p0| unsafe {
+            Ptr::new(p0 as *mut Platform).current_clock_time_milliseconds()
+        },
+        current_clock_time_millis: |p0| unsafe { (*p0).current_clock_time_millis() },
         current_clock_time_milliseconds_high_resolution: |p0| unsafe {
-            Platform::current_clock_time_milliseconds_high_resolution(p0 as *mut Platform)
+            Ptr::new(p0 as *mut Platform).current_clock_time_milliseconds_high_resolution()
         },
-        get_stack_trace_printer: |p0| unsafe { Platform::get_stack_trace_printer(p0 as *mut Platform) },
-        get_tracing_controller: MockPlatform::get_tracing_controller,
-        dump_without_crashing: |p0| unsafe { Platform::dump_without_crashing(p0 as *mut Platform) },
+        get_stack_trace_printer: |p0| unsafe { Ptr::new(p0 as *mut Platform).get_stack_trace_printer() },
+        get_tracing_controller: |p0| unsafe {
+            let p_ = (*p0).get_tracing_controller();
+            p_.raw()
+        },
+        dump_without_crashing: |p0| unsafe { Ptr::new(p0 as *mut Platform).dump_without_crashing() },
         get_high_allocation_throughput_observer: |p0| unsafe {
-            Platform::get_high_allocation_throughput_observer(p0 as *mut Platform)
+            let p_ = Ptr::new(p0 as *mut Platform).get_high_allocation_throughput_observer();
+            p_.raw()
         },
         create_job_impl: |p0, p1, p2, p3| unsafe {
-            MockPlatform::create_job_impl(p0, TaskPriority::from_raw(p1), rt::same_bytes(p2), p3)
+            (*p0).create_job_impl(TaskPriority::from_raw(p1), rt::same_bytes(p2), Ptr::new(p3))
         },
         post_task_on_worker_thread_impl: |p0, p1, p2, p3| unsafe {
-            MockPlatform::post_task_on_worker_thread_impl(p0, TaskPriority::from_raw(p1), rt::same_bytes(p2), p3)
+            (*p0).post_task_on_worker_thread_impl(TaskPriority::from_raw(p1), rt::same_bytes(p2), Ptr::new(p3))
         },
         post_delayed_task_on_worker_thread_impl: |p0, p1, p2, p3, p4| unsafe {
-            MockPlatform::post_delayed_task_on_worker_thread_impl(
-                p0,
+            (*p0).post_delayed_task_on_worker_thread_impl(
                 TaskPriority::from_raw(p1),
                 rt::same_bytes(p2),
                 p3,
-                p4,
+                Ptr::new(p4),
             )
         },
     },
 },));
 
-rt::forward!(MockForegroundTaskRunner as NewWithZone<*mut MockPlatform, (), false, (), (), false>: new(platform: *mut MockPlatform) -> Self = Self::new);
+rt::forward!(MockForegroundTaskRunner as NewWithZone<Ptr<MockPlatform>, false, (), (), (), false>: new(platform: Ptr<MockPlatform>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -875,39 +781,40 @@ pub struct LazyCompileDispatcherTestConstructTest {
     pub base: LazyCompileDispatcherTest,
 }
 
+rt::derives!(LazyCompileDispatcherTestConstructTest, base: LazyCompileDispatcherTest);
+
 impl LazyCompileDispatcherTestConstructTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(platform = MockPlatform::construct());
         rt::object!(
             dispatcher = LazyCompileDispatcher::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                platform as *mut Platform,
+                TestWithIsolate::i_isolate(self),
+                platform.cast(),
                 V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        LazyCompileDispatcher::abort_all(dispatcher);
+        dispatcher.abort_all();
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Construct".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 338)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 338), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 338), UniquePtrLazyCompileDispatcherTestConstructTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestConstructTest>(TestFactoryImpl::<LazyCompileDispatcherTestConstructTest>::new_lazy_compile_dispatcher_test_construct_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".p(), rt::zeroed!(allocator<i8>))).0), c"Construct".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 338)).0), get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 338), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 338), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestConstructTest>(TestFactoryImpl::<LazyCompileDispatcherTestConstructTest>::new_lazy_compile_dispatcher_test_construct_test())).0).release().cast())
     };
 }
 
 impl LazyCompileDispatcherTestConstructTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LazyCompileDispatcherTest::construct(this as *mut LazyCompileDispatcherTest);
-        *(this as *mut *const rt::Table) = rt::table!(LAZY_COMPILE_DISPATCHER_TEST_CONSTRUCT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LazyCompileDispatcherTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LAZY_COMPILE_DISPATCHER_TEST_CONSTRUCT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        LazyCompileDispatcherTest::destroy(this as *mut LazyCompileDispatcherTest);
-    }
+    pub unsafe fn destroy(&self) { LazyCompileDispatcherTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -927,15 +834,18 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_CONSTRUCT_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LazyCompileDispatcherTestConstructTestVtable {
-        destroy: LazyCompileDispatcherTestConstructTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LazyCompileDispatcherTestConstructTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LazyCompileDispatcherTestConstructTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -945,273 +855,82 @@ pub struct LazyCompileDispatcherTestIsEnqueuedTest {
     pub base: LazyCompileDispatcherTest,
 }
 
+rt::derives!(LazyCompileDispatcherTestIsEnqueuedTest, base: LazyCompileDispatcherTest);
+
 impl LazyCompileDispatcherTestIsEnqueuedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(platform = MockPlatform::construct());
         rt::object!(
             dispatcher = LazyCompileDispatcher::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                platform as *mut Platform,
+                TestWithIsolate::i_isolate(self),
+                platform.cast(),
                 V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared =
-            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        350,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        351,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        let shared = create_shared_function_info(TestWithIsolate::i_isolate(self), Ptr::null());
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            350
+        );
+        assert_false!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared)",
+            351
+        );
         LazyCompileDispatcherTest::enqueue_unoptimized_compile_job(
             dispatcher,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             shared,
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        355,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        LazyCompileDispatcher::abort_all(dispatcher);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        358,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        360,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        361,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.JobTaskPending()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        assert_true!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared)",
+            355
+        );
+        dispatcher.abort_all();
+        assert_false!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared)",
+            358
+        );
+        assert_false!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            360
+        );
+        assert_true_2!(
+            platform.job_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.JobTaskPending()",
+            361
+        );
     }
 }
 
-pub static LAZY_COMPILE_DISPATCHER_TEST_IS_ENQUEUED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LAZY_COMPILE_DISPATCHER_TEST_IS_ENQUEUED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_lazy_compile_dispatcher_test_is_enqueued_test_test_info() {
-    *LAZY_COMPILE_DISPATCHER_TEST_IS_ENQUEUED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsEnqueued".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 344)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 344), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 344), UniquePtrLazyCompileDispatcherTestIsEnqueuedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestIsEnqueuedTest>(TestFactoryImpl::<LazyCompileDispatcherTestIsEnqueuedTest>::new_lazy_compile_dispatcher_test_is_enqueued_test())).0) as *mut TestFactoryBase)
+    *LAZY_COMPILE_DISPATCHER_TEST_IS_ENQUEUED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".p(), rt::zeroed!(allocator<i8>))).0), c"IsEnqueued".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 344)).0), get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 344), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 344), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestIsEnqueuedTest>(TestFactoryImpl::<LazyCompileDispatcherTestIsEnqueuedTest>::new_lazy_compile_dispatcher_test_is_enqueued_test())).0).release().cast())
     };
 }
 
 impl LazyCompileDispatcherTestIsEnqueuedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LazyCompileDispatcherTest::construct(this as *mut LazyCompileDispatcherTest);
-        *(this as *mut *const rt::Table) = rt::table!(LAZY_COMPILE_DISPATCHER_TEST_IS_ENQUEUED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LazyCompileDispatcherTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LAZY_COMPILE_DISPATCHER_TEST_IS_ENQUEUED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        LazyCompileDispatcherTest::destroy(this as *mut LazyCompileDispatcherTest);
-    }
+    pub unsafe fn destroy(&self) { LazyCompileDispatcherTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1231,15 +950,18 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_IS_ENQUEUED_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LazyCompileDispatcherTestIsEnqueuedTestVtable {
-        destroy: LazyCompileDispatcherTestIsEnqueuedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LazyCompileDispatcherTestIsEnqueuedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LazyCompileDispatcherTestIsEnqueuedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1249,237 +971,77 @@ pub struct LazyCompileDispatcherTestFinishNowTest {
     pub base: LazyCompileDispatcherTest,
 }
 
+rt::derives!(LazyCompileDispatcherTestFinishNowTest, base: LazyCompileDispatcherTest);
+
 impl LazyCompileDispatcherTestFinishNowTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(platform = MockPlatform::construct());
         rt::object!(
             dispatcher = LazyCompileDispatcher::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                platform as *mut Platform,
+                TestWithIsolate::i_isolate(self),
+                platform.cast(),
                 V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared =
-            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        370,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        let shared = create_shared_function_info(TestWithIsolate::i_isolate(self), Ptr::null());
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            370
+        );
         LazyCompileDispatcherTest::enqueue_unoptimized_compile_job(
             dispatcher,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             shared,
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::finish_now(
-                        dispatcher,
-                        DirectHandle::from_handle(shared)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        374,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.FinishNow(shared)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        assert_true!(
+            dispatcher.finish_now(DirectHandle::from_handle(shared)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.FinishNow(shared)",
+            374
+        );
         // Finishing removes the SFI from the queue.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        376,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        377,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        379,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        LazyCompileDispatcher::abort_all(dispatcher);
+        assert_false!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared)",
+            376
+        );
+        assert_true!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            377
+        );
+        assert_false!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            379
+        );
+        dispatcher.abort_all();
     }
 }
 
-pub static LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_lazy_compile_dispatcher_test_finish_now_test_test_info() {
-    *LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FinishNow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 364)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 364), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 364), UniquePtrLazyCompileDispatcherTestFinishNowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestFinishNowTest>(TestFactoryImpl::<LazyCompileDispatcherTestFinishNowTest>::new_lazy_compile_dispatcher_test_finish_now_test())).0) as *mut TestFactoryBase)
+    *LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".p(), rt::zeroed!(allocator<i8>))).0), c"FinishNow".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 364)).0), get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 364), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 364), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestFinishNowTest>(TestFactoryImpl::<LazyCompileDispatcherTestFinishNowTest>::new_lazy_compile_dispatcher_test_finish_now_test())).0).release().cast())
     };
 }
 
 impl LazyCompileDispatcherTestFinishNowTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LazyCompileDispatcherTest::construct(this as *mut LazyCompileDispatcherTest);
-        *(this as *mut *const rt::Table) = rt::table!(LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LazyCompileDispatcherTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        LazyCompileDispatcherTest::destroy(this as *mut LazyCompileDispatcherTest);
-    }
+    pub unsafe fn destroy(&self) { LazyCompileDispatcherTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1499,15 +1061,18 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LazyCompileDispatcherTestFinishNowTestVtable {
-        destroy: LazyCompileDispatcherTestFinishNowTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LazyCompileDispatcherTestFinishNowTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LazyCompileDispatcherTestFinishNowTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1517,385 +1082,106 @@ pub struct LazyCompileDispatcherTestCompileAndFinalizeTest {
     pub base: LazyCompileDispatcherTest,
 }
 
+rt::derives!(LazyCompileDispatcherTestCompileAndFinalizeTest, base: LazyCompileDispatcherTest);
+
 impl LazyCompileDispatcherTestCompileAndFinalizeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(platform = MockPlatform::construct());
         rt::object!(
             dispatcher = LazyCompileDispatcher::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                platform as *mut Platform,
+                TestWithIsolate::i_isolate(self),
+                platform.cast(),
                 V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared =
-            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        389,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        390,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        let shared = create_shared_function_info(TestWithIsolate::i_isolate(self), Ptr::null());
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            389
+        );
+        assert_false!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            390
+        );
         LazyCompileDispatcherTest::enqueue_unoptimized_compile_job(
             dispatcher,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             shared,
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        393,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.JobTaskPending()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        assert_true!(
+            platform.job_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.JobTaskPending()",
+            393
+        );
         // Run compile steps.
-        MockPlatform::run_job_tasks_and_block(platform, V8::get_current_platform());
+        platform.run_job_tasks_and_block(V8::get_current_platform());
         // Since we haven't yet finalized the job, it should be enqueued for
         // finalization and waiting for an idle task.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        400,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        401,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        MockPlatform::run_idle_task(platform, 1000.0, 0.0);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        404,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        405,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        406,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.JobTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        407,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        LazyCompileDispatcher::abort_all(dispatcher);
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            400
+        );
+        assert_true!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            401
+        );
+        platform.run_idle_task(1000.0, 0.0);
+        assert_false!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared)",
+            404
+        );
+        assert_true!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            405
+        );
+        assert_false!(
+            platform.job_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.JobTaskPending()",
+            406
+        );
+        assert_false!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            407
+        );
+        dispatcher.abort_all();
     }
 }
 
-pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_AND_FINALIZE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_AND_FINALIZE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_lazy_compile_dispatcher_test_compile_and_finalize_test_test_info() {
-    *LAZY_COMPILE_DISPATCHER_TEST_COMPILE_AND_FINALIZE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileAndFinalize".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 383)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 383), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 383), UniquePtrLazyCompileDispatcherTestCompileAndFinalizeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestCompileAndFinalizeTest>(TestFactoryImpl::<LazyCompileDispatcherTestCompileAndFinalizeTest>::new_lazy_compile_dispatcher_test_compile_and_finalize_test())).0) as *mut TestFactoryBase)
+    *LAZY_COMPILE_DISPATCHER_TEST_COMPILE_AND_FINALIZE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".p(), rt::zeroed!(allocator<i8>))).0), c"CompileAndFinalize".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 383)).0), get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 383), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 383), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestCompileAndFinalizeTest>(TestFactoryImpl::<LazyCompileDispatcherTestCompileAndFinalizeTest>::new_lazy_compile_dispatcher_test_compile_and_finalize_test())).0).release().cast())
     };
 }
 
 impl LazyCompileDispatcherTestCompileAndFinalizeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LazyCompileDispatcherTest::construct(this as *mut LazyCompileDispatcherTest);
-        *(this as *mut *const rt::Table) = rt::table!(LAZY_COMPILE_DISPATCHER_TEST_COMPILE_AND_FINALIZE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LazyCompileDispatcherTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LAZY_COMPILE_DISPATCHER_TEST_COMPILE_AND_FINALIZE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        LazyCompileDispatcherTest::destroy(this as *mut LazyCompileDispatcherTest);
-    }
+    pub unsafe fn destroy(&self) { LazyCompileDispatcherTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1915,15 +1201,18 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_AND_FINALIZE_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LazyCompileDispatcherTestCompileAndFinalizeTestVtable {
-        destroy: LazyCompileDispatcherTestCompileAndFinalizeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LazyCompileDispatcherTestCompileAndFinalizeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LazyCompileDispatcherTestCompileAndFinalizeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1933,632 +1222,196 @@ pub struct LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
     pub base: LazyCompileDispatcherTest,
 }
 
+rt::derives!(LazyCompileDispatcherTestIdleTaskNoIdleTimeTest, base: LazyCompileDispatcherTest);
+
 impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(platform = MockPlatform::construct());
         rt::object!(
             dispatcher = LazyCompileDispatcher::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                platform as *mut Platform,
+                TestWithIsolate::i_isolate(self),
+                platform.cast(),
                 V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared =
-            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        417,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        418,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        let shared = create_shared_function_info(TestWithIsolate::i_isolate(self), Ptr::null());
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            417
+        );
+        assert_false!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            418
+        );
         LazyCompileDispatcherTest::enqueue_unoptimized_compile_job(
             dispatcher,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             shared,
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.pending_background_jobs_.size()".as_ptr(),
-                c"1u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).pending_background_jobs),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        423,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.finalizable_jobs_.size()".as_ptr(),
-                c"0u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).finalizable_jobs),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        424,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
+        assert_eq!(
+            Ptr::to(&mut dispatcher.pending_background_jobs.size()),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"dispatcher.pending_background_jobs_.size()",
+            c"1u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            423
+        );
+        assert_eq!(
+            Ptr::to(&mut dispatcher.finalizable_jobs.size()),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"dispatcher.finalizable_jobs_.size()",
+            c"0u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            424
+        );
         // Run compile steps.
-        MockPlatform::run_job_tasks_and_block(platform, V8::get_current_platform());
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.pending_background_jobs_.size()".as_ptr(),
-                c"0u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).pending_background_jobs),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        431,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.finalizable_jobs_.size()".as_ptr(),
-                c"1u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).finalizable_jobs),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        432,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"dispatcher.GetJobFor(shared, base::MutexGuard(&dispatcher.mutex_))->state".as_ptr(),
-                c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
-                &raw const (*LazyCompileDispatcher::get_job_for(
-                    dispatcher,
+        platform.run_job_tasks_and_block(V8::get_current_platform());
+        assert_eq!(
+            Ptr::to(&mut dispatcher.pending_background_jobs.size()),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"dispatcher.pending_background_jobs_.size()",
+            c"0u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            431
+        );
+        assert_eq!(
+            Ptr::to(&mut dispatcher.finalizable_jobs.size()),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"dispatcher.finalizable_jobs_.size()",
+            c"1u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            432
+        );
+        assert_eq!(
+            dispatcher
+                .get_job_for(
                     DirectHandle::from_handle(shared),
-                    &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
-                ))
-                .state,
-                &JobState::ReadyToFinalize,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        435,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        436,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+                    Ptr::to(&mut rt::scoped(MutexGuard::new(dispatcher.mutex.p())).0)
+                )
+                .state
+                .p(),
+            Ptr::to(&mut JobState::ReadyToFinalize),
+            AtomicJobState,
+            JobState,
+            c"dispatcher.GetJobFor(shared, base::MutexGuard(&dispatcher.mutex_))->state",
+            c"LazyCompileDispatcher::Job::State::kReadyToFinalize",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            435
+        );
+        assert_true!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            436
+        );
         // Grant no idle time and have time advance beyond it in one step.
-        MockPlatform::run_idle_task(platform, 0.0, 1.0);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        441,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        442,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        443,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        platform.run_idle_task(0.0, 1.0);
+        assert_true!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared)",
+            441
+        );
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            442
+        );
+        assert_true!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            443
+        );
         // Job should be ready to finalize.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.pending_background_jobs_.size()".as_ptr(),
-                c"0u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).pending_background_jobs),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        446,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"dispatcher.GetJobFor(shared, base::MutexGuard(&dispatcher.mutex_))->state".as_ptr(),
-                c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
-                &raw const (*LazyCompileDispatcher::get_job_for(
-                    dispatcher,
+        assert_eq!(
+            Ptr::to(&mut dispatcher.pending_background_jobs.size()),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"dispatcher.pending_background_jobs_.size()",
+            c"0u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            446
+        );
+        assert_eq!(
+            dispatcher
+                .get_job_for(
                     DirectHandle::from_handle(shared),
-                    &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
-                ))
-                .state,
-                &JobState::ReadyToFinalize,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        450,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
+                    Ptr::to(&mut rt::scoped(MutexGuard::new(dispatcher.mutex.p())).0)
+                )
+                .state
+                .p(),
+            Ptr::to(&mut JobState::ReadyToFinalize),
+            AtomicJobState,
+            JobState,
+            c"dispatcher.GetJobFor(shared, base::MutexGuard(&dispatcher.mutex_))->state",
+            c"LazyCompileDispatcher::Job::State::kReadyToFinalize",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            450
+        );
         // Now grant a lot of idle time and freeze time.
-        MockPlatform::run_idle_task(platform, 1000.0, 0.0);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        455,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        456,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        457,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        458,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.JobTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        LazyCompileDispatcher::abort_all(dispatcher);
+        platform.run_idle_task(1000.0, 0.0);
+        assert_false!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared)",
+            455
+        );
+        assert_true!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            456
+        );
+        assert_false!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            457
+        );
+        assert_false!(
+            platform.job_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.JobTaskPending()",
+            458
+        );
+        dispatcher.abort_all();
     }
 }
 
-pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_NO_IDLE_TIME_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_NO_IDLE_TIME_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_lazy_compile_dispatcher_test_idle_task_no_idle_time_test_test_info() {
-    *LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_NO_IDLE_TIME_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IdleTaskNoIdleTime".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 411)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 411), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 411), UniquePtrLazyCompileDispatcherTestIdleTaskNoIdleTimeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestIdleTaskNoIdleTimeTest>(TestFactoryImpl::<LazyCompileDispatcherTestIdleTaskNoIdleTimeTest>::new_lazy_compile_dispatcher_test_idle_task_no_idle_time_test())).0) as *mut TestFactoryBase)
+    *LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_NO_IDLE_TIME_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".p(), rt::zeroed!(allocator<i8>))).0), c"IdleTaskNoIdleTime".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 411)).0), get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 411), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 411), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestIdleTaskNoIdleTimeTest>(TestFactoryImpl::<LazyCompileDispatcherTestIdleTaskNoIdleTimeTest>::new_lazy_compile_dispatcher_test_idle_task_no_idle_time_test())).0).release().cast())
     };
 }
 
 impl LazyCompileDispatcherTestIdleTaskNoIdleTimeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LazyCompileDispatcherTest::construct(this as *mut LazyCompileDispatcherTest);
-        *(this as *mut *const rt::Table) = rt::table!(LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_NO_IDLE_TIME_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LazyCompileDispatcherTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_NO_IDLE_TIME_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        LazyCompileDispatcherTest::destroy(this as *mut LazyCompileDispatcherTest);
-    }
+    pub unsafe fn destroy(&self) { LazyCompileDispatcherTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2578,15 +1431,18 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_NO_IDLE_TIME_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LazyCompileDispatcherTestIdleTaskNoIdleTimeTestVtable {
-        destroy: LazyCompileDispatcherTestIdleTaskNoIdleTimeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LazyCompileDispatcherTestIdleTaskNoIdleTimeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LazyCompileDispatcherTestIdleTaskNoIdleTimeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2596,795 +1452,283 @@ pub struct LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
     pub base: LazyCompileDispatcherTest,
 }
 
+rt::derives!(LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest, base: LazyCompileDispatcherTest);
+
 impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(platform = MockPlatform::construct());
         rt::object!(
             dispatcher = LazyCompileDispatcher::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                platform as *mut Platform,
+                TestWithIsolate::i_isolate(self),
+                platform.cast(),
                 V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared_1 =
-            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared_1.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        468,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared_1->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        let shared_2 =
-            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared_2.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        471,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared_2->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        let shared_1 = create_shared_function_info(TestWithIsolate::i_isolate(self), Ptr::null());
+        assert_false!(
+            shared_1.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared_1->is_compiled()",
+            468
+        );
+        let shared_2 = create_shared_function_info(TestWithIsolate::i_isolate(self), Ptr::null());
+        assert_false!(
+            shared_2.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared_2->is_compiled()",
+            471
+        );
         LazyCompileDispatcherTest::enqueue_unoptimized_compile_job(
             dispatcher,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             shared_1,
         );
         LazyCompileDispatcherTest::enqueue_unoptimized_compile_job(
             dispatcher,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             shared_2,
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.pending_background_jobs_.size()".as_ptr(),
-                c"2u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).pending_background_jobs),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        477,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.finalizable_jobs_.size()".as_ptr(),
-                c"0u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).finalizable_jobs),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        478,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
+        assert_eq!(
+            Ptr::to(&mut dispatcher.pending_background_jobs.size()),
+            Ptr::to(&mut 2),
+            usize,
+            u32,
+            c"dispatcher.pending_background_jobs_.size()",
+            c"2u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            477
+        );
+        assert_eq!(
+            Ptr::to(&mut dispatcher.finalizable_jobs.size()),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"dispatcher.finalizable_jobs_.size()",
+            c"0u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            478
+        );
         // Run compile steps.
-        MockPlatform::run_job_tasks_and_block(platform, V8::get_current_platform());
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.pending_background_jobs_.size()".as_ptr(),
-                c"0u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).pending_background_jobs),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        485,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.finalizable_jobs_.size()".as_ptr(),
-                c"2u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).finalizable_jobs),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        486,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"dispatcher.GetJobFor(shared_1, base::MutexGuard(&dispatcher.mutex_)) ->state".as_ptr(),
-                c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
-                &raw const (*LazyCompileDispatcher::get_job_for(
-                    dispatcher,
+        platform.run_job_tasks_and_block(V8::get_current_platform());
+        assert_eq!(
+            Ptr::to(&mut dispatcher.pending_background_jobs.size()),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"dispatcher.pending_background_jobs_.size()",
+            c"0u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            485
+        );
+        assert_eq!(
+            Ptr::to(&mut dispatcher.finalizable_jobs.size()),
+            Ptr::to(&mut 2),
+            usize,
+            u32,
+            c"dispatcher.finalizable_jobs_.size()",
+            c"2u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            486
+        );
+        assert_eq!(
+            dispatcher
+                .get_job_for(
                     DirectHandle::from_handle(shared_1),
-                    &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
-                ))
-                .state,
-                &JobState::ReadyToFinalize,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        490,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"dispatcher.GetJobFor(shared_2, base::MutexGuard(&dispatcher.mutex_)) ->state".as_ptr(),
-                c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
-                &raw const (*LazyCompileDispatcher::get_job_for(
-                    dispatcher,
+                    Ptr::to(&mut rt::scoped(MutexGuard::new(dispatcher.mutex.p())).0)
+                )
+                .state
+                .p(),
+            Ptr::to(&mut JobState::ReadyToFinalize),
+            AtomicJobState,
+            JobState,
+            c"dispatcher.GetJobFor(shared_1, base::MutexGuard(&dispatcher.mutex_)) ->state",
+            c"LazyCompileDispatcher::Job::State::kReadyToFinalize",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            490
+        );
+        assert_eq!(
+            dispatcher
+                .get_job_for(
                     DirectHandle::from_handle(shared_2),
-                    &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
-                ))
-                .state,
-                &JobState::ReadyToFinalize,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        494,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        495,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+                    Ptr::to(&mut rt::scoped(MutexGuard::new(dispatcher.mutex.p())).0)
+                )
+                .state
+                .p(),
+            Ptr::to(&mut JobState::ReadyToFinalize),
+            AtomicJobState,
+            JobState,
+            c"dispatcher.GetJobFor(shared_2, base::MutexGuard(&dispatcher.mutex_)) ->state",
+            c"LazyCompileDispatcher::Job::State::kReadyToFinalize",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            494
+        );
+        assert_true!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            495
+        );
         // Grant a small anount of idle time and have time advance beyond it in one
         // step.
-        MockPlatform::run_idle_task(platform, 2.0, 1.0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.pending_background_jobs_.size()".as_ptr(),
-                c"0u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).pending_background_jobs),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        503,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.finalizable_jobs_.size()".as_ptr(),
-                c"1u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).finalizable_jobs),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        504,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        if LazyCompileDispatcher::is_enqueued(dispatcher, DirectHandle::from_handle(shared_1)) {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"dispatcher.GetJobFor(shared_1, base::MutexGuard(&dispatcher.mutex_)) ->state".as_ptr(),
-                    c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
-                    &raw const (*LazyCompileDispatcher::get_job_for(
-                        dispatcher,
+        platform.run_idle_task(2.0, 1.0);
+        assert_eq!(
+            Ptr::to(&mut dispatcher.pending_background_jobs.size()),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"dispatcher.pending_background_jobs_.size()",
+            c"0u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            503
+        );
+        assert_eq!(
+            Ptr::to(&mut dispatcher.finalizable_jobs.size()),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"dispatcher.finalizable_jobs_.size()",
+            c"1u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            504
+        );
+        if dispatcher.is_enqueued(DirectHandle::from_handle(shared_1)) {
+            assert_eq_2!(
+                dispatcher
+                    .get_job_for(
                         DirectHandle::from_handle(shared_1),
-                        &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
-                    ))
-                    .state,
-                    &JobState::ReadyToFinalize,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::FatalFailure,
-                            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                            509,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                    return;
-                }
-            }
+                        Ptr::to(&mut rt::scoped(MutexGuard::new(dispatcher.mutex.p())).0)
+                    )
+                    .state
+                    .p(),
+                Ptr::to(&mut JobState::ReadyToFinalize),
+                AtomicJobState,
+                JobState,
+                c"dispatcher.GetJobFor(shared_1, base::MutexGuard(&dispatcher.mutex_)) ->state",
+                c"LazyCompileDispatcher::Job::State::kReadyToFinalize",
+                c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+                509
+            );
         } else {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"dispatcher.GetJobFor(shared_2, base::MutexGuard(&dispatcher.mutex_)) ->state".as_ptr(),
-                    c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
-                    &raw const (*LazyCompileDispatcher::get_job_for(
-                        dispatcher,
+            assert_eq_2!(
+                dispatcher
+                    .get_job_for(
                         DirectHandle::from_handle(shared_2),
-                        &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
-                    ))
-                    .state,
-                    &JobState::ReadyToFinalize,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                        Ptr::to(&mut rt::scoped(MutexGuard::new(dispatcher.mutex.p())).0)
+                    )
+                    .state
+                    .p(),
+                Ptr::to(&mut JobState::ReadyToFinalize),
+                AtomicJobState,
+                JobState,
+                c"dispatcher.GetJobFor(shared_2, base::MutexGuard(&dispatcher.mutex_)) ->state",
+                c"LazyCompileDispatcher::Job::State::kReadyToFinalize",
+                c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+                514
+            );
+        }
+        {
+            rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ne_bool(c"dispatcher.IsEnqueued(shared_1)".p(), c"dispatcher.IsEnqueued(shared_2)".p(), Ptr::to(&mut dispatcher.is_enqueued(DirectHandle::from_handle(shared_1))), Ptr::to(&mut dispatcher.is_enqueued(DirectHandle::from_handle(shared_2)))));
+            if !gtest_ar.to_bool() {
+                {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::FatalFailure,
-                            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                            514,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                    return;
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_bool(
-                &raw mut gtest_ar,
-                c"dispatcher.IsEnqueued(shared_1)".as_ptr(),
-                c"dispatcher.IsEnqueued(shared_2)".as_ptr(),
-                &LazyCompileDispatcher::is_enqueued(dispatcher, DirectHandle::from_handle(shared_1)),
-                &LazyCompileDispatcher::is_enqueued(dispatcher, DirectHandle::from_handle(shared_2)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        516,
-                        AssertionResult::failure_message(&raw const gtest_ar),
+                            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(),
+                            516,
+                            gtest_ar.failure_message()
+                        )
                     );
-                    AssertHelper::assign(t_2.live(), a);
+                    t_2.assign(t);
                 }
                 return;
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_bool(
-                &raw mut gtest_ar,
-                c"shared_1->is_compiled()".as_ptr(),
-                c"shared_2->is_compiled()".as_ptr(),
-                &SharedFunctionInfo::is_compiled(shared_1.arrow().arrow()),
-                &SharedFunctionInfo::is_compiled(shared_2.arrow().arrow()),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
+            rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ne_bool(c"shared_1->is_compiled()".p(), c"shared_2->is_compiled()".p(), Ptr::to(&mut shared_1.is_compiled()), Ptr::to(&mut shared_2.is_compiled())));
+            if !gtest_ar.to_bool() {
                 {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        517,
-                        AssertionResult::failure_message(&raw const gtest_ar),
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
+                            TestPartResultType::FatalFailure,
+                            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(),
+                            517,
+                            gtest_ar.failure_message()
+                        )
                     );
-                    AssertHelper::assign(t_2.live(), a);
+                    t_2.assign(t);
                 }
                 return;
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        518,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        assert_true!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            518
+        );
         // Now grant a lot of idle time and freeze time.
-        MockPlatform::run_idle_task(platform, 1000.0, 0.0);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared_1)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        523,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared_1)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared_2)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        524,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared_2)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared_1.arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        525,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared_1->is_compiled()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared_2.arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        526,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared_2->is_compiled()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        527,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        528,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.JobTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        LazyCompileDispatcher::abort_all(dispatcher);
+        platform.run_idle_task(1000.0, 0.0);
+        assert_false!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared_1)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared_1)",
+            523
+        );
+        assert_false!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared_2)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared_2)",
+            524
+        );
+        assert_true!(
+            shared_1.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared_1->is_compiled()",
+            525
+        );
+        assert_true!(
+            shared_2.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared_2->is_compiled()",
+            526
+        );
+        assert_false!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            527
+        );
+        assert_false!(
+            platform.job_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.JobTaskPending()",
+            528
+        );
+        dispatcher.abort_all();
     }
 }
 
-pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_SMALL_IDLE_TIME_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_SMALL_IDLE_TIME_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_lazy_compile_dispatcher_test_idle_task_small_idle_time_test_test_info() {
-    *LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_SMALL_IDLE_TIME_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IdleTaskSmallIdleTime".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 462)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 462), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 462), UniquePtrLazyCompileDispatcherTestIdleTaskSmallIdleTimeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestIdleTaskSmallIdleTimeTest>(TestFactoryImpl::<LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest>::new_lazy_compile_dispatcher_test_idle_task_small_idle_time_test())).0) as *mut TestFactoryBase)
+    *LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_SMALL_IDLE_TIME_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".p(), rt::zeroed!(allocator<i8>))).0), c"IdleTaskSmallIdleTime".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 462)).0), get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 462), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 462), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestIdleTaskSmallIdleTimeTest>(TestFactoryImpl::<LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest>::new_lazy_compile_dispatcher_test_idle_task_small_idle_time_test())).0).release().cast())
     };
 }
 
 impl LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LazyCompileDispatcherTest::construct(this as *mut LazyCompileDispatcherTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_SMALL_IDLE_TIME_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LazyCompileDispatcherTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_SMALL_IDLE_TIME_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        LazyCompileDispatcherTest::destroy(this as *mut LazyCompileDispatcherTest);
-    }
+    pub unsafe fn destroy(&self) { LazyCompileDispatcherTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3404,15 +1748,18 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_SMALL_IDLE_TIME_TEST_VTABLE: r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LazyCompileDispatcherTestIdleTaskSmallIdleTimeTestVtable {
-        destroy: LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LazyCompileDispatcherTestIdleTaskSmallIdleTimeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3422,216 +1769,80 @@ pub struct LazyCompileDispatcherTestIdleTaskExceptionTest {
     pub base: LazyCompileDispatcherTest,
 }
 
+rt::derives!(LazyCompileDispatcherTestIdleTaskExceptionTest, base: LazyCompileDispatcherTest);
+
 impl LazyCompileDispatcherTestIdleTaskExceptionTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(platform = MockPlatform::construct());
         rt::object!(
-            dispatcher = LazyCompileDispatcher::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                platform as *mut Platform,
-                50
-            )
+            dispatcher = LazyCompileDispatcher::construct(TestWithIsolate::i_isolate(self), platform.cast(), 50)
         );
-        rt::scoped!(string, raw_script = string::with_value(c"(x) { var a = ".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, raw_script = string::with_value(c"(x) { var a = ".p(), rt::zeroed!(allocator<i8>)));
         for _ in 0..1000i32 {
             // Alternate + and - to avoid n-ary operation nodes.
-            string::add_assign_2(&raw mut raw_script, c"'x' + 'x' - ".as_ptr());
+            raw_script.add_assign_2(c"'x' + 'x' - ".p());
         }
-        string::add_assign_2(&raw mut raw_script, c" 'x'; };".as_ptr());
+        raw_script.add_assign_2(c" 'x'; };".p());
         let script = rt::new_at(
-            rt::operator_new(size_of::<ScriptResource>()) as *mut ScriptResource,
-            ScriptResource::new(
-                string::c_str_i8(&raw const raw_script),
-                rt::strlen(string::c_str_i8(&raw const raw_script)),
-                js_parameter_count(1) as u16,
-            ),
+            rt::operator_new(size_of::<ScriptResource>()).cast::<ScriptResource>(),
+            ScriptResource::new(raw_script.c_str(), rt::strlen(raw_script.c_str()), js_parameter_count(1) as u16),
         );
-        let shared = create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), script);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        546,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        let shared = create_shared_function_info(TestWithIsolate::i_isolate(self), script);
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            546
+        );
         LazyCompileDispatcherTest::enqueue_unoptimized_compile_job(
             dispatcher,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             shared,
         );
         // Run compile steps and finalize.
-        MockPlatform::run_job_tasks_and_block(platform, V8::get_current_platform());
-        MockPlatform::run_idle_task(platform, 1000.0, 0.0);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        554,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        555,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Isolate::has_exception(TestWithIsolate::i_isolate(
-                        this as *const TestWithIsolate
-                    ))),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        556,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"i_isolate()->has_exception()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        LazyCompileDispatcher::abort_all(dispatcher);
+        platform.run_job_tasks_and_block(V8::get_current_platform());
+        platform.run_idle_task(1000.0, 0.0);
+        assert_false!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared)",
+            554
+        );
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            555
+        );
+        assert_false!(
+            TestWithIsolate::i_isolate(self).has_exception(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"i_isolate()->has_exception()",
+            556
+        );
+        dispatcher.abort_all();
     }
 }
 
-pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_EXCEPTION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_EXCEPTION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_lazy_compile_dispatcher_test_idle_task_exception_test_test_info() {
-    *LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_EXCEPTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IdleTaskException".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 532)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 532), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 532), UniquePtrLazyCompileDispatcherTestIdleTaskExceptionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestIdleTaskExceptionTest>(TestFactoryImpl::<LazyCompileDispatcherTestIdleTaskExceptionTest>::new_lazy_compile_dispatcher_test_idle_task_exception_test())).0) as *mut TestFactoryBase)
+    *LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_EXCEPTION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".p(), rt::zeroed!(allocator<i8>))).0), c"IdleTaskException".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 532)).0), get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 532), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 532), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestIdleTaskExceptionTest>(TestFactoryImpl::<LazyCompileDispatcherTestIdleTaskExceptionTest>::new_lazy_compile_dispatcher_test_idle_task_exception_test())).0).release().cast())
     };
 }
 
 impl LazyCompileDispatcherTestIdleTaskExceptionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LazyCompileDispatcherTest::construct(this as *mut LazyCompileDispatcherTest);
-        *(this as *mut *const rt::Table) = rt::table!(LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_EXCEPTION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LazyCompileDispatcherTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_EXCEPTION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        LazyCompileDispatcherTest::destroy(this as *mut LazyCompileDispatcherTest);
-    }
+    pub unsafe fn destroy(&self) { LazyCompileDispatcherTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3651,15 +1862,18 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_EXCEPTION_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LazyCompileDispatcherTestIdleTaskExceptionTestVtable {
-        destroy: LazyCompileDispatcherTestIdleTaskExceptionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LazyCompileDispatcherTestIdleTaskExceptionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LazyCompileDispatcherTestIdleTaskExceptionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3669,446 +1883,133 @@ pub struct LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
     pub base: LazyCompileDispatcherTest,
 }
 
+rt::derives!(LazyCompileDispatcherTestFinishNowWithWorkerTaskTest, base: LazyCompileDispatcherTest);
+
 impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(platform = MockPlatform::construct());
         rt::object!(
             dispatcher = LazyCompileDispatcher::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                platform as *mut Platform,
+                TestWithIsolate::i_isolate(self),
+                platform.cast(),
                 V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared =
-            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        566,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        let shared = create_shared_function_info(TestWithIsolate::i_isolate(self), Ptr::null());
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            566
+        );
         LazyCompileDispatcherTest::enqueue_unoptimized_compile_job(
             dispatcher,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             shared,
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        570,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        571,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.pending_background_jobs_.size()".as_ptr(),
-                c"1u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).pending_background_jobs),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        573,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.finalizable_jobs_.size()".as_ptr(),
-                c"0u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).finalizable_jobs),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        574,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_job_state(
-                &raw mut gtest_ar,
-                c"dispatcher.GetJobFor(shared, base::MutexGuard(&dispatcher.mutex_))->state".as_ptr(),
-                c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
-                &raw const (*LazyCompileDispatcher::get_job_for(
-                    dispatcher,
+        assert_true!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared)",
+            570
+        );
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            571
+        );
+        assert_eq!(
+            Ptr::to(&mut dispatcher.pending_background_jobs.size()),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"dispatcher.pending_background_jobs_.size()",
+            c"1u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            573
+        );
+        assert_eq!(
+            Ptr::to(&mut dispatcher.finalizable_jobs.size()),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"dispatcher.finalizable_jobs_.size()",
+            c"0u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            574
+        );
+        assert_ne_4!(
+            dispatcher
+                .get_job_for(
                     DirectHandle::from_handle(shared),
-                    &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
-                ))
-                .state,
-                &JobState::ReadyToFinalize,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        577,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        578,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.JobTaskPending()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+                    Ptr::to(&mut rt::scoped(MutexGuard::new(dispatcher.mutex.p())).0)
+                )
+                .state
+                .p(),
+            Ptr::to(&mut JobState::ReadyToFinalize),
+            c"dispatcher.GetJobFor(shared, base::MutexGuard(&dispatcher.mutex_))->state",
+            577
+        );
+        assert_true!(
+            platform.job_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.JobTaskPending()",
+            578
+        );
         // This does not block, but races with the finish_now() call below.
-        MockPlatform::run_job_tasks(platform, V8::get_current_platform());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::finish_now(
-                        dispatcher,
-                        DirectHandle::from_handle(shared)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        583,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.FinishNow(shared)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        platform.run_job_tasks(V8::get_current_platform());
+        assert_true!(
+            dispatcher.finish_now(DirectHandle::from_handle(shared)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.FinishNow(shared)",
+            583
+        );
         // Finishing removes the SFI from the queue.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        585,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
+        assert_false!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared)",
+            585
+        );
+        assert_true!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            587
+        );
+        if platform.idle_task_pending() {
+            platform.clear_idle_task();
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        587,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        if MockPlatform::idle_task_pending(platform) {
-            MockPlatform::clear_idle_task(platform);
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        589,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.JobTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        LazyCompileDispatcher::abort_all(dispatcher);
+        assert_false!(
+            platform.job_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.JobTaskPending()",
+            589
+        );
+        dispatcher.abort_all();
     }
 }
 
-pub static LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_WITH_WORKER_TASK_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_WITH_WORKER_TASK_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_lazy_compile_dispatcher_test_finish_now_with_worker_task_test_test_info() {
-    *LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_WITH_WORKER_TASK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FinishNowWithWorkerTask".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 560)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 560), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 560), UniquePtrLazyCompileDispatcherTestFinishNowWithWorkerTaskTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestFinishNowWithWorkerTaskTest>(TestFactoryImpl::<LazyCompileDispatcherTestFinishNowWithWorkerTaskTest>::new_lazy_compile_dispatcher_test_finish_now_with_worker_task_test())).0) as *mut TestFactoryBase)
+    *LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_WITH_WORKER_TASK_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".p(), rt::zeroed!(allocator<i8>))).0), c"FinishNowWithWorkerTask".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 560)).0), get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 560), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 560), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestFinishNowWithWorkerTaskTest>(TestFactoryImpl::<LazyCompileDispatcherTestFinishNowWithWorkerTaskTest>::new_lazy_compile_dispatcher_test_finish_now_with_worker_task_test())).0).release().cast())
     };
 }
 
 impl LazyCompileDispatcherTestFinishNowWithWorkerTaskTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LazyCompileDispatcherTest::construct(this as *mut LazyCompileDispatcherTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_WITH_WORKER_TASK_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LazyCompileDispatcherTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_WITH_WORKER_TASK_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        LazyCompileDispatcherTest::destroy(this as *mut LazyCompileDispatcherTest);
-    }
+    pub unsafe fn destroy(&self) { LazyCompileDispatcherTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -4129,15 +2030,18 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_WITH_WORKER_TASK_TEST_VTABLE:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LazyCompileDispatcherTestFinishNowWithWorkerTaskTestVtable {
-        destroy: LazyCompileDispatcherTestFinishNowWithWorkerTaskTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LazyCompileDispatcherTestFinishNowWithWorkerTaskTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LazyCompileDispatcherTestFinishNowWithWorkerTaskTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -4147,437 +2051,116 @@ pub struct LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
     pub base: LazyCompileDispatcherTest,
 }
 
+rt::derives!(LazyCompileDispatcherTestIdleTaskMultipleJobsTest, base: LazyCompileDispatcherTest);
+
 impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(platform = MockPlatform::construct());
         rt::object!(
             dispatcher = LazyCompileDispatcher::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                platform as *mut Platform,
+                TestWithIsolate::i_isolate(self),
+                platform.cast(),
                 V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared_1 =
-            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared_1.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        599,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared_1->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        let shared_2 =
-            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared_2.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        602,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared_2->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        let shared_1 = create_shared_function_info(TestWithIsolate::i_isolate(self), Ptr::null());
+        assert_false!(
+            shared_1.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared_1->is_compiled()",
+            599
+        );
+        let shared_2 = create_shared_function_info(TestWithIsolate::i_isolate(self), Ptr::null());
+        assert_false!(
+            shared_2.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared_2->is_compiled()",
+            602
+        );
         LazyCompileDispatcherTest::enqueue_unoptimized_compile_job(
             dispatcher,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             shared_1,
         );
         LazyCompileDispatcherTest::enqueue_unoptimized_compile_job(
             dispatcher,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             shared_2,
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared_1)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        607,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared_1)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared_2)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        608,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared_2)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        assert_true!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared_1)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared_1)",
+            607
+        );
+        assert_true!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared_2)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared_2)",
+            608
+        );
         // Run compile steps and finalize.
-        MockPlatform::run_job_tasks_and_block(platform, V8::get_current_platform());
-        MockPlatform::run_idle_task(platform, 1000.0, 0.0);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared_1)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        614,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared_1)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared_2)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        615,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared_2)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared_1.arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        616,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared_1->is_compiled()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared_2.arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        617,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared_2->is_compiled()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        618,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        619,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.JobTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        LazyCompileDispatcher::abort_all(dispatcher);
+        platform.run_job_tasks_and_block(V8::get_current_platform());
+        platform.run_idle_task(1000.0, 0.0);
+        assert_false!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared_1)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared_1)",
+            614
+        );
+        assert_false!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared_2)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared_2)",
+            615
+        );
+        assert_true!(
+            shared_1.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared_1->is_compiled()",
+            616
+        );
+        assert_true!(
+            shared_2.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared_2->is_compiled()",
+            617
+        );
+        assert_false!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            618
+        );
+        assert_false!(
+            platform.job_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.JobTaskPending()",
+            619
+        );
+        dispatcher.abort_all();
     }
 }
 
-pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_MULTIPLE_JOBS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_MULTIPLE_JOBS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_lazy_compile_dispatcher_test_idle_task_multiple_jobs_test_test_info() {
-    *LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_MULTIPLE_JOBS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IdleTaskMultipleJobs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 593)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 593), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 593), UniquePtrLazyCompileDispatcherTestIdleTaskMultipleJobsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestIdleTaskMultipleJobsTest>(TestFactoryImpl::<LazyCompileDispatcherTestIdleTaskMultipleJobsTest>::new_lazy_compile_dispatcher_test_idle_task_multiple_jobs_test())).0) as *mut TestFactoryBase)
+    *LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_MULTIPLE_JOBS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".p(), rt::zeroed!(allocator<i8>))).0), c"IdleTaskMultipleJobs".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 593)).0), get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 593), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 593), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestIdleTaskMultipleJobsTest>(TestFactoryImpl::<LazyCompileDispatcherTestIdleTaskMultipleJobsTest>::new_lazy_compile_dispatcher_test_idle_task_multiple_jobs_test())).0).release().cast())
     };
 }
 
 impl LazyCompileDispatcherTestIdleTaskMultipleJobsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LazyCompileDispatcherTest::construct(this as *mut LazyCompileDispatcherTest);
-        *(this as *mut *const rt::Table) = rt::table!(LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_MULTIPLE_JOBS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LazyCompileDispatcherTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_MULTIPLE_JOBS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        LazyCompileDispatcherTest::destroy(this as *mut LazyCompileDispatcherTest);
-    }
+    pub unsafe fn destroy(&self) { LazyCompileDispatcherTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -4597,15 +2180,18 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_IDLE_TASK_MULTIPLE_JOBS_TEST_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LazyCompileDispatcherTestIdleTaskMultipleJobsTestVtable {
-        destroy: LazyCompileDispatcherTestIdleTaskMultipleJobsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LazyCompileDispatcherTestIdleTaskMultipleJobsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LazyCompileDispatcherTestIdleTaskMultipleJobsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -4615,289 +2201,90 @@ pub struct LazyCompileDispatcherTestFinishNowExceptionTest {
     pub base: LazyCompileDispatcherTest,
 }
 
+rt::derives!(LazyCompileDispatcherTestFinishNowExceptionTest, base: LazyCompileDispatcherTest);
+
 impl LazyCompileDispatcherTestFinishNowExceptionTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(platform = MockPlatform::construct());
         rt::object!(
-            dispatcher = LazyCompileDispatcher::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                platform as *mut Platform,
-                50
-            )
+            dispatcher = LazyCompileDispatcher::construct(TestWithIsolate::i_isolate(self), platform.cast(), 50)
         );
-        rt::scoped!(string, raw_script = string::with_value(c"(x) { var a = ".as_ptr(), rt::zeroed!(allocator<i8>)));
+        rt::scoped!(string, raw_script = string::with_value(c"(x) { var a = ".p(), rt::zeroed!(allocator<i8>)));
         for _ in 0..1000i32 {
             // Alternate + and - to avoid n-ary operation nodes.
-            string::add_assign_2(&raw mut raw_script, c"'x' + 'x' - ".as_ptr());
+            raw_script.add_assign_2(c"'x' + 'x' - ".p());
         }
-        string::add_assign_2(&raw mut raw_script, c" 'x'; };".as_ptr());
+        raw_script.add_assign_2(c" 'x'; };".p());
         let script = rt::new_at(
-            rt::operator_new(size_of::<ScriptResource>()) as *mut ScriptResource,
-            ScriptResource::new(
-                string::c_str_i8(&raw const raw_script),
-                rt::strlen(string::c_str_i8(&raw const raw_script)),
-                js_parameter_count(1) as u16,
-            ),
+            rt::operator_new(size_of::<ScriptResource>()).cast::<ScriptResource>(),
+            ScriptResource::new(raw_script.c_str(), rt::strlen(raw_script.c_str()), js_parameter_count(1) as u16),
         );
-        let shared = create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), script);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        637,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        let shared = create_shared_function_info(TestWithIsolate::i_isolate(self), script);
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            637
+        );
         LazyCompileDispatcherTest::enqueue_unoptimized_compile_job(
             dispatcher,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             shared,
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::finish_now(
-                        dispatcher,
-                        DirectHandle::from_handle(shared)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        641,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.FinishNow(shared)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        643,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        644,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Isolate::has_exception(TestWithIsolate::i_isolate(
-                        this as *const TestWithIsolate
-                    ))),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        645,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"i_isolate()->has_exception()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        Isolate::clear_exception(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        648,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        LazyCompileDispatcher::abort_all(dispatcher);
+        assert_false!(
+            dispatcher.finish_now(DirectHandle::from_handle(shared)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.FinishNow(shared)",
+            641
+        );
+        assert_false!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared)",
+            643
+        );
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            644
+        );
+        assert_true!(
+            TestWithIsolate::i_isolate(self).has_exception(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"i_isolate()->has_exception()",
+            645
+        );
+        TestWithIsolate::i_isolate(self).clear_exception();
+        assert_false!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            648
+        );
+        dispatcher.abort_all();
     }
 }
 
-pub static LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_EXCEPTION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_EXCEPTION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_lazy_compile_dispatcher_test_finish_now_exception_test_test_info() {
-    *LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_EXCEPTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FinishNowException".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 623)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 623), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 623), UniquePtrLazyCompileDispatcherTestFinishNowExceptionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestFinishNowExceptionTest>(TestFactoryImpl::<LazyCompileDispatcherTestFinishNowExceptionTest>::new_lazy_compile_dispatcher_test_finish_now_exception_test())).0) as *mut TestFactoryBase)
+    *LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_EXCEPTION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".p(), rt::zeroed!(allocator<i8>))).0), c"FinishNowException".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 623)).0), get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 623), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 623), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestFinishNowExceptionTest>(TestFactoryImpl::<LazyCompileDispatcherTestFinishNowExceptionTest>::new_lazy_compile_dispatcher_test_finish_now_exception_test())).0).release().cast())
     };
 }
 
 impl LazyCompileDispatcherTestFinishNowExceptionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LazyCompileDispatcherTest::construct(this as *mut LazyCompileDispatcherTest);
-        *(this as *mut *const rt::Table) = rt::table!(LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_EXCEPTION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LazyCompileDispatcherTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_EXCEPTION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        LazyCompileDispatcherTest::destroy(this as *mut LazyCompileDispatcherTest);
-    }
+    pub unsafe fn destroy(&self) { LazyCompileDispatcherTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -4917,15 +2304,18 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_FINISH_NOW_EXCEPTION_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LazyCompileDispatcherTestFinishNowExceptionTestVtable {
-        destroy: LazyCompileDispatcherTestFinishNowExceptionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LazyCompileDispatcherTestFinishNowExceptionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LazyCompileDispatcherTestFinishNowExceptionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -4935,324 +2325,111 @@ pub struct LazyCompileDispatcherTestAbortJobNotStartedTest {
     pub base: LazyCompileDispatcherTest,
 }
 
+rt::derives!(LazyCompileDispatcherTestAbortJobNotStartedTest, base: LazyCompileDispatcherTest);
+
 impl LazyCompileDispatcherTestAbortJobNotStartedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(platform = MockPlatform::construct());
         rt::object!(
             dispatcher = LazyCompileDispatcher::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                platform as *mut Platform,
+                TestWithIsolate::i_isolate(self),
+                platform.cast(),
                 V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared =
-            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        658,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        let shared = create_shared_function_info(TestWithIsolate::i_isolate(self), Ptr::null());
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            658
+        );
         LazyCompileDispatcherTest::enqueue_unoptimized_compile_job(
             dispatcher,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             shared,
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        662,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.pending_background_jobs_.size()".as_ptr(),
-                c"1u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).pending_background_jobs),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        664,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.finalizable_jobs_.size()".as_ptr(),
-                c"0u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).finalizable_jobs),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        665,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_job_state(
-                &raw mut gtest_ar,
-                c"dispatcher.GetJobFor(shared, base::MutexGuard(&dispatcher.mutex_))->state".as_ptr(),
-                c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
-                &raw const (*LazyCompileDispatcher::get_job_for(
-                    dispatcher,
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            662
+        );
+        assert_eq!(
+            Ptr::to(&mut dispatcher.pending_background_jobs.size()),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"dispatcher.pending_background_jobs_.size()",
+            c"1u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            664
+        );
+        assert_eq!(
+            Ptr::to(&mut dispatcher.finalizable_jobs.size()),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"dispatcher.finalizable_jobs_.size()",
+            c"0u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            665
+        );
+        assert_ne_4!(
+            dispatcher
+                .get_job_for(
                     DirectHandle::from_handle(shared),
-                    &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
-                ))
-                .state,
-                &JobState::ReadyToFinalize,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        668,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        669,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.JobTaskPending()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        LazyCompileDispatcher::abort_job(dispatcher, DirectHandle::from_handle(shared));
+                    Ptr::to(&mut rt::scoped(MutexGuard::new(dispatcher.mutex.p())).0)
+                )
+                .state
+                .p(),
+            Ptr::to(&mut JobState::ReadyToFinalize),
+            c"dispatcher.GetJobFor(shared, base::MutexGuard(&dispatcher.mutex_))->state",
+            668
+        );
+        assert_true!(
+            platform.job_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.JobTaskPending()",
+            669
+        );
+        dispatcher.abort_job(DirectHandle::from_handle(shared));
         // Aborting removes the job from the queue.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        674,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        675,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        LazyCompileDispatcher::abort_all(dispatcher);
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            674
+        );
+        assert_false!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            675
+        );
+        dispatcher.abort_all();
     }
 }
 
-pub static LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_NOT_STARTED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_NOT_STARTED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_lazy_compile_dispatcher_test_abort_job_not_started_test_test_info() {
-    *LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_NOT_STARTED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AbortJobNotStarted".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 652)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 652), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 652), UniquePtrLazyCompileDispatcherTestAbortJobNotStartedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestAbortJobNotStartedTest>(TestFactoryImpl::<LazyCompileDispatcherTestAbortJobNotStartedTest>::new_lazy_compile_dispatcher_test_abort_job_not_started_test())).0) as *mut TestFactoryBase)
+    *LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_NOT_STARTED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".p(), rt::zeroed!(allocator<i8>))).0), c"AbortJobNotStarted".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 652)).0), get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 652), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 652), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestAbortJobNotStartedTest>(TestFactoryImpl::<LazyCompileDispatcherTestAbortJobNotStartedTest>::new_lazy_compile_dispatcher_test_abort_job_not_started_test())).0).release().cast())
     };
 }
 
 impl LazyCompileDispatcherTestAbortJobNotStartedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LazyCompileDispatcherTest::construct(this as *mut LazyCompileDispatcherTest);
-        *(this as *mut *const rt::Table) = rt::table!(LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_NOT_STARTED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LazyCompileDispatcherTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_NOT_STARTED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        LazyCompileDispatcherTest::destroy(this as *mut LazyCompileDispatcherTest);
-    }
+    pub unsafe fn destroy(&self) { LazyCompileDispatcherTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -5272,15 +2449,18 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_NOT_STARTED_TEST_VTABLE: rt::C
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LazyCompileDispatcherTestAbortJobNotStartedTestVtable {
-        destroy: LazyCompileDispatcherTestAbortJobNotStartedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LazyCompileDispatcherTestAbortJobNotStartedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LazyCompileDispatcherTestAbortJobNotStartedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -5290,578 +2470,189 @@ pub struct LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
     pub base: LazyCompileDispatcherTest,
 }
 
+rt::derives!(LazyCompileDispatcherTestAbortJobAlreadyStartedTest, base: LazyCompileDispatcherTest);
+
 impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(platform = MockPlatform::construct());
         rt::object!(
             dispatcher = LazyCompileDispatcher::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                platform as *mut Platform,
+                TestWithIsolate::i_isolate(self),
+                platform.cast(),
                 V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared =
-            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        685,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        let shared = create_shared_function_info(TestWithIsolate::i_isolate(self), Ptr::null());
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            685
+        );
         LazyCompileDispatcherTest::enqueue_unoptimized_compile_job(
             dispatcher,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             shared,
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        689,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.pending_background_jobs_.size()".as_ptr(),
-                c"1u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).pending_background_jobs),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        691,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.finalizable_jobs_.size()".as_ptr(),
-                c"0u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).finalizable_jobs),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        692,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_job_state(
-                &raw mut gtest_ar,
-                c"dispatcher.GetJobFor(shared, base::MutexGuard(&dispatcher.mutex_))->state".as_ptr(),
-                c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
-                &raw const (*LazyCompileDispatcher::get_job_for(
-                    dispatcher,
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            689
+        );
+        assert_eq!(
+            Ptr::to(&mut dispatcher.pending_background_jobs.size()),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"dispatcher.pending_background_jobs_.size()",
+            c"1u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            691
+        );
+        assert_eq!(
+            Ptr::to(&mut dispatcher.finalizable_jobs.size()),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"dispatcher.finalizable_jobs_.size()",
+            c"0u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            692
+        );
+        assert_ne_4!(
+            dispatcher
+                .get_job_for(
                     DirectHandle::from_handle(shared),
-                    &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
-                ))
-                .state,
-                &JobState::ReadyToFinalize,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        695,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        696,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.JobTaskPending()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+                    Ptr::to(&mut rt::scoped(MutexGuard::new(dispatcher.mutex.p())).0)
+                )
+                .state
+                .p(),
+            Ptr::to(&mut JobState::ReadyToFinalize),
+            c"dispatcher.GetJobFor(shared, base::MutexGuard(&dispatcher.mutex_))->state",
+            695
+        );
+        assert_true!(
+            platform.job_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.JobTaskPending()",
+            696
+        );
         // Have dispatcher block on the background thread when running the job.
         {
-            let _lock = rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex));
-            AtomicValue::set_value::<AtomicValueCastHelper<bool>>(&raw mut (*dispatcher).block_for_testing, true);
+            let _lock = rt::scoped(MutexGuard::new(dispatcher.mutex.p()));
+            dispatcher.block_for_testing.set_value::<AtomicValueCastHelper<bool>>(true);
         }
         // Start background thread and wait until it is about to run the job.
-        MockPlatform::run_job_tasks(platform, V8::get_current_platform());
-        while AtomicValue::value_2(&raw const (*dispatcher).block_for_testing) {}
+        platform.run_job_tasks(V8::get_current_platform());
+        while dispatcher.block_for_testing.value_2() {}
         // Now abort while dispatcher is in the middle of running the job.
-        LazyCompileDispatcher::abort_job(dispatcher, DirectHandle::from_handle(shared));
+        dispatcher.abort_job(DirectHandle::from_handle(shared));
         // Unblock background thread, and wait for job to complete.
         {
-            let _lock = rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex));
-            Semaphore::signal(&raw mut (*dispatcher).semaphore_for_testing);
+            let _lock = rt::scoped(MutexGuard::new(dispatcher.mutex.p()));
+            dispatcher.semaphore_for_testing.signal();
         }
-        MockPlatform::block_until_complete(platform);
+        platform.block_until_complete();
         // Job should have finished running and then been aborted.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        720,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.pending_background_jobs_.size()".as_ptr(),
-                c"0u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).pending_background_jobs),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        722,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.finalizable_jobs_.size()".as_ptr(),
-                c"1u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).finalizable_jobs),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        723,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"dispatcher.GetJobFor(shared, base::MutexGuard(&dispatcher.mutex_))->state".as_ptr(),
-                c"LazyCompileDispatcher::Job::State::kAborted".as_ptr(),
-                &raw const (*LazyCompileDispatcher::get_job_for(
-                    dispatcher,
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            720
+        );
+        assert_eq!(
+            Ptr::to(&mut dispatcher.pending_background_jobs.size()),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"dispatcher.pending_background_jobs_.size()",
+            c"0u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            722
+        );
+        assert_eq!(
+            Ptr::to(&mut dispatcher.finalizable_jobs.size()),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"dispatcher.finalizable_jobs_.size()",
+            c"1u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            723
+        );
+        assert_eq!(
+            dispatcher
+                .get_job_for(
                     DirectHandle::from_handle(shared),
-                    &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
-                ))
-                .state,
-                &JobState::Aborted,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        726,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        727,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.JobTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        728,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+                    Ptr::to(&mut rt::scoped(MutexGuard::new(dispatcher.mutex.p())).0)
+                )
+                .state
+                .p(),
+            Ptr::to(&mut JobState::Aborted),
+            AtomicJobState,
+            JobState,
+            c"dispatcher.GetJobFor(shared, base::MutexGuard(&dispatcher.mutex_))->state",
+            c"LazyCompileDispatcher::Job::State::kAborted",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            726
+        );
+        assert_false!(
+            platform.job_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.JobTaskPending()",
+            727
+        );
+        assert_true!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            728
+        );
         // Runt the pending idle task
-        MockPlatform::run_idle_task(platform, 1000.0, 0.0);
+        platform.run_idle_task(1000.0, 0.0);
         // Aborting removes the SFI from the queue.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        734,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        735,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        736,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.JobTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        LazyCompileDispatcher::abort_all(dispatcher);
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            734
+        );
+        assert_false!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            735
+        );
+        assert_false!(
+            platform.job_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.JobTaskPending()",
+            736
+        );
+        dispatcher.abort_all();
     }
 }
 
-pub static LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_ALREADY_STARTED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_ALREADY_STARTED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_lazy_compile_dispatcher_test_abort_job_already_started_test_test_info() {
-    *LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_ALREADY_STARTED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AbortJobAlreadyStarted".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 679)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 679), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 679), UniquePtrLazyCompileDispatcherTestAbortJobAlreadyStartedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestAbortJobAlreadyStartedTest>(TestFactoryImpl::<LazyCompileDispatcherTestAbortJobAlreadyStartedTest>::new_lazy_compile_dispatcher_test_abort_job_already_started_test())).0) as *mut TestFactoryBase)
+    *LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_ALREADY_STARTED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".p(), rt::zeroed!(allocator<i8>))).0), c"AbortJobAlreadyStarted".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 679)).0), get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 679), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 679), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestAbortJobAlreadyStartedTest>(TestFactoryImpl::<LazyCompileDispatcherTestAbortJobAlreadyStartedTest>::new_lazy_compile_dispatcher_test_abort_job_already_started_test())).0).release().cast())
     };
 }
 
 impl LazyCompileDispatcherTestAbortJobAlreadyStartedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LazyCompileDispatcherTest::construct(this as *mut LazyCompileDispatcherTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_ALREADY_STARTED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LazyCompileDispatcherTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_ALREADY_STARTED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        LazyCompileDispatcherTest::destroy(this as *mut LazyCompileDispatcherTest);
-    }
+    pub unsafe fn destroy(&self) { LazyCompileDispatcherTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -5882,15 +2673,18 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_ABORT_JOB_ALREADY_STARTED_TEST_VTABLE: r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LazyCompileDispatcherTestAbortJobAlreadyStartedTestVtable {
-        destroy: LazyCompileDispatcherTestAbortJobAlreadyStartedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LazyCompileDispatcherTestAbortJobAlreadyStartedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LazyCompileDispatcherTestAbortJobAlreadyStartedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -5900,155 +2694,54 @@ pub struct LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest {
     pub base: LazyCompileDispatcherTest,
 }
 
+rt::derives!(LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest, base: LazyCompileDispatcherTest);
+
 impl LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Use the real dispatcher so that compile_lazy checks the same one for
         // enqueued functions.
-        let dispatcher = Isolate::lazy_compile_dispatcher(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let dispatcher = TestWithIsolate::i_isolate(self).lazy_compile_dispatcher();
         let script = rt::new_at(
-            rt::operator_new(size_of::<ScriptResource>()) as *mut ScriptResource,
-            ScriptResource::new(RAW_SCRIPT.p() as *const i8, 37, js_parameter_count(0) as u16),
+            rt::operator_new(size_of::<ScriptResource>()).cast::<ScriptResource>(),
+            ScriptResource::new(RAW_SCRIPT.p().cast(), 37, js_parameter_count(0) as u16),
         );
-        let f = TestWithNativeContext::run_js_external_one_byte_string_resource(
-            this as *mut TestWithNativeContext,
-            script as *mut ExternalOneByteStringResource,
+        let f = self.run_js_external_one_byte_string_resource(script.cast());
+        let shared = Handle_2::with_object(f.shared(), TestWithIsolate::i_isolate(self));
+        assert_false!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            750
         );
-        let shared = Handle::with_object(
-            JSFunction::shared(f.arrow().arrow().arrow()),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        750,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
         LazyCompileDispatcherTest::enqueue_unoptimized_compile_job(
             dispatcher,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             shared,
         );
         // Now force the function to run and ensure compile_lazy finished and dequeues
         // it from the dispatcher.
-        TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"lazy();".as_ptr());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared.arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        757,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared->is_compiled()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        758,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher->IsEnqueued(shared)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        self.run_js(c"lazy();".p());
+        assert_true!(
+            shared.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared->is_compiled()",
+            757
+        );
+        assert_false_2!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher->IsEnqueued(shared)",
+            758
+        );
     }
 }
 
-pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY_FINISHES_DISPATCHER_JOB_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY_FINISHES_DISPATCHER_JOB_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_lazy_compile_dispatcher_test_compile_lazy_finishes_dispatcher_job_test_test_info() {
-    *LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY_FINISHES_DISPATCHER_JOB_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileLazyFinishesDispatcherJob".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 740)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 740), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 740), UniquePtrLazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest>(TestFactoryImpl::<LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest>::new_lazy_compile_dispatcher_test_compile_lazy_finishes_dispatcher_job_test())).0) as *mut TestFactoryBase)
+    *LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY_FINISHES_DISPATCHER_JOB_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".p(), rt::zeroed!(allocator<i8>))).0), c"CompileLazyFinishesDispatcherJob".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 740)).0), get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 740), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 740), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest>(TestFactoryImpl::<LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest>::new_lazy_compile_dispatcher_test_compile_lazy_finishes_dispatcher_job_test())).0).release().cast())
     };
 }
 
@@ -6056,16 +2749,14 @@ pub static RAW_SCRIPT: rt::Const<[i8; 38]> = rt::Const::new(rt::chars(b"function
 
 impl LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LazyCompileDispatcherTest::construct(this as *mut LazyCompileDispatcherTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY_FINISHES_DISPATCHER_JOB_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LazyCompileDispatcherTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY_FINISHES_DISPATCHER_JOB_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        LazyCompileDispatcherTest::destroy(this as *mut LazyCompileDispatcherTest);
-    }
+    pub unsafe fn destroy(&self) { LazyCompileDispatcherTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -6087,15 +2778,18 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY_FINISHES_DISPATCHER_JOB_TES
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTestVtable {
-        destroy: LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LazyCompileDispatcherTestCompileLazyFinishesDispatcherJobTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -6105,363 +2799,93 @@ pub struct LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
     pub base: LazyCompileDispatcherTest,
 }
 
+rt::derives!(LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest, base: LazyCompileDispatcherTest);
+
 impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Use the real dispatcher so that compile_lazy checks the same one for
         // enqueued functions.
-        let dispatcher = Isolate::lazy_compile_dispatcher(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let dispatcher = TestWithIsolate::i_isolate(self).lazy_compile_dispatcher();
         let source_2 = rt::new_at(
-            rt::operator_new(size_of::<ScriptResource>()) as *mut ScriptResource,
-            ScriptResource::new(RAW_SOURCE_2.p() as *const i8, 39, js_parameter_count(0) as u16),
+            rt::operator_new(size_of::<ScriptResource>()).cast::<ScriptResource>(),
+            ScriptResource::new(RAW_SOURCE_2.p().cast(), 39, js_parameter_count(0) as u16),
         );
-        let lazy2 = TestWithNativeContext::run_js_external_one_byte_string_resource(
-            this as *mut TestWithNativeContext,
-            source_2 as *mut ExternalOneByteStringResource,
+        let lazy2 = self.run_js_external_one_byte_string_resource(source_2.cast());
+        let shared_2 = Handle_2::with_object(lazy2.shared(), TestWithIsolate::i_isolate(self));
+        assert_false!(
+            shared_2.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared_2->is_compiled()",
+            771
         );
-        let shared_2 = Handle::with_object(
-            JSFunction::shared(lazy2.arrow().arrow().arrow()),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared_2.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        771,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared_2->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
         let source_1 = rt::new_at(
-            rt::operator_new(size_of::<ScriptResource>()) as *mut ScriptResource,
-            ScriptResource::new(RAW_SOURCE_1.p() as *const i8, 44, js_parameter_count(0) as u16),
+            rt::operator_new(size_of::<ScriptResource>()).cast::<ScriptResource>(),
+            ScriptResource::new(RAW_SOURCE_1.p().cast(), 44, js_parameter_count(0) as u16),
         );
-        let lazy1 = TestWithNativeContext::run_js_external_one_byte_string_resource(
-            this as *mut TestWithNativeContext,
-            source_1 as *mut ExternalOneByteStringResource,
+        let lazy1 = self.run_js_external_one_byte_string_resource(source_1.cast());
+        let shared_1 = Handle_2::with_object(lazy1.shared(), TestWithIsolate::i_isolate(self));
+        assert_false!(
+            shared_1.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared_1->is_compiled()",
+            778
         );
-        let shared_1 = Handle::with_object(
-            JSFunction::shared(lazy1.arrow().arrow().arrow()),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared_1.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        778,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared_1->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
         LazyCompileDispatcherTest::enqueue_unoptimized_compile_job(
             dispatcher,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             shared_1,
         );
         LazyCompileDispatcherTest::enqueue_unoptimized_compile_job(
             dispatcher,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             shared_2,
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared_1)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        783,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher->IsEnqueued(shared_1)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared_2)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        784,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher->IsEnqueued(shared_2)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"lazy1();".as_ptr());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared_1.arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        787,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared_1->is_compiled()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared_2.arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        788,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared_2->is_compiled()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared_1)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        789,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher->IsEnqueued(shared_1)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared_2)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        790,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher->IsEnqueued(shared_2)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        assert_true!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared_1)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher->IsEnqueued(shared_1)",
+            783
+        );
+        assert_true!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared_2)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher->IsEnqueued(shared_2)",
+            784
+        );
+        self.run_js(c"lazy1();".p());
+        assert_true!(
+            shared_1.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared_1->is_compiled()",
+            787
+        );
+        assert_true!(
+            shared_2.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared_2->is_compiled()",
+            788
+        );
+        assert_false!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared_1)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher->IsEnqueued(shared_1)",
+            789
+        );
+        assert_false_2!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared_2)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher->IsEnqueued(shared_2)",
+            790
+        );
     }
 }
 
-pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY2_FINISHES_DISPATCHER_JOB_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY2_FINISHES_DISPATCHER_JOB_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_lazy_compile_dispatcher_test_compile_lazy2_finishes_dispatcher_job_test_test_info() {
-    *LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY2_FINISHES_DISPATCHER_JOB_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileLazy2FinishesDispatcherJob".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 761)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 761), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 761), UniquePtrLazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest>(TestFactoryImpl::<LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest>::new_lazy_compile_dispatcher_test_compile_lazy2_finishes_dispatcher_job_test())).0) as *mut TestFactoryBase)
+    *LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY2_FINISHES_DISPATCHER_JOB_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".p(), rt::zeroed!(allocator<i8>))).0), c"CompileLazy2FinishesDispatcherJob".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 761)).0), get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 761), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 761), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest>(TestFactoryImpl::<LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest>::new_lazy_compile_dispatcher_test_compile_lazy2_finishes_dispatcher_job_test())).0).release().cast())
     };
 }
 
@@ -6472,16 +2896,14 @@ pub static RAW_SOURCE_1: rt::Const<[i8; 45]> =
 
 impl LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LazyCompileDispatcherTest::construct(this as *mut LazyCompileDispatcherTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY2_FINISHES_DISPATCHER_JOB_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LazyCompileDispatcherTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY2_FINISHES_DISPATCHER_JOB_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        LazyCompileDispatcherTest::destroy(this as *mut LazyCompileDispatcherTest);
-    }
+    pub unsafe fn destroy(&self) { LazyCompileDispatcherTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -6503,15 +2925,18 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_LAZY2_FINISHES_DISPATCHER_JOB_TE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTestVtable {
-        destroy: LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LazyCompileDispatcherTestCompileLazy2FinishesDispatcherJobTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -6521,866 +2946,242 @@ pub struct LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
     pub base: LazyCompileDispatcherTest,
 }
 
+rt::derives!(LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest, base: LazyCompileDispatcherTest);
+
 impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(platform = MockPlatform::construct());
         rt::object!(
             dispatcher = LazyCompileDispatcher::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                platform as *mut Platform,
+                TestWithIsolate::i_isolate(self),
+                platform.cast(),
                 V8_FLAGS.stack_size.to_value() as usize
             )
         );
-        let shared_1 =
-            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared_1.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        799,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared_1->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        let shared_2 =
-            create_shared_function_info(TestWithIsolate::i_isolate(this as *const TestWithIsolate), ptr::null_mut());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared_2.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        803,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared_2->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        let shared_1 = create_shared_function_info(TestWithIsolate::i_isolate(self), Ptr::null());
+        assert_false!(
+            shared_1.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared_1->is_compiled()",
+            799
+        );
+        let shared_2 = create_shared_function_info(TestWithIsolate::i_isolate(self), Ptr::null());
+        assert_false!(
+            shared_2.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared_2->is_compiled()",
+            803
+        );
         LazyCompileDispatcherTest::enqueue_unoptimized_compile_job(
             dispatcher,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             shared_1,
         );
         LazyCompileDispatcherTest::enqueue_unoptimized_compile_job(
             dispatcher,
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithIsolate::i_isolate(self),
             shared_2,
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.pending_background_jobs_.size()".as_ptr(),
-                c"2u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).pending_background_jobs),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        810,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.finalizable_jobs_.size()".as_ptr(),
-                c"0u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).finalizable_jobs),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        811,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_job_state(
-                &raw mut gtest_ar,
-                c"dispatcher.GetJobFor(shared_1, base::MutexGuard(&dispatcher.mutex_)) ->state".as_ptr(),
-                c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
-                &raw const (*LazyCompileDispatcher::get_job_for(
-                    dispatcher,
+        assert_eq!(
+            Ptr::to(&mut dispatcher.pending_background_jobs.size()),
+            Ptr::to(&mut 2),
+            usize,
+            u32,
+            c"dispatcher.pending_background_jobs_.size()",
+            c"2u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            810
+        );
+        assert_eq!(
+            Ptr::to(&mut dispatcher.finalizable_jobs.size()),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"dispatcher.finalizable_jobs_.size()",
+            c"0u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            811
+        );
+        assert_ne_4!(
+            dispatcher
+                .get_job_for(
                     DirectHandle::from_handle(shared_1),
-                    &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
-                ))
-                .state,
-                &JobState::ReadyToFinalize,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        815,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_job_state(
-                &raw mut gtest_ar,
-                c"dispatcher.GetJobFor(shared_2, base::MutexGuard(&dispatcher.mutex_)) ->state".as_ptr(),
-                c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
-                &raw const (*LazyCompileDispatcher::get_job_for(
-                    dispatcher,
+                    Ptr::to(&mut rt::scoped(MutexGuard::new(dispatcher.mutex.p())).0)
+                )
+                .state
+                .p(),
+            Ptr::to(&mut JobState::ReadyToFinalize),
+            c"dispatcher.GetJobFor(shared_1, base::MutexGuard(&dispatcher.mutex_)) ->state",
+            815
+        );
+        assert_ne_4!(
+            dispatcher
+                .get_job_for(
                     DirectHandle::from_handle(shared_2),
-                    &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
-                ))
-                .state,
-                &JobState::ReadyToFinalize,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        819,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared_1)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        821,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared_1)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared_2)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        822,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared_2)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared_1.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        823,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared_1->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared_2.arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        824,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared_2->is_compiled()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        825,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        826,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.JobTaskPending()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        MockPlatform::run_job_tasks_and_block(platform, V8::get_current_platform());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        830,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::job_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        831,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.JobTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.pending_background_jobs_.size()".as_ptr(),
-                c"0u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).pending_background_jobs),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        833,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"dispatcher.finalizable_jobs_.size()".as_ptr(),
-                c"2u".as_ptr(),
-                &vector::size(&raw const (*dispatcher).finalizable_jobs),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        834,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"dispatcher.GetJobFor(shared_1, base::MutexGuard(&dispatcher.mutex_)) ->state".as_ptr(),
-                c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
-                &raw const (*LazyCompileDispatcher::get_job_for(
-                    dispatcher,
+                    Ptr::to(&mut rt::scoped(MutexGuard::new(dispatcher.mutex.p())).0)
+                )
+                .state
+                .p(),
+            Ptr::to(&mut JobState::ReadyToFinalize),
+            c"dispatcher.GetJobFor(shared_2, base::MutexGuard(&dispatcher.mutex_)) ->state",
+            819
+        );
+        assert_true!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared_1)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared_1)",
+            821
+        );
+        assert_true!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared_2)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared_2)",
+            822
+        );
+        assert_false!(
+            shared_1.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared_1->is_compiled()",
+            823
+        );
+        assert_false!(
+            shared_2.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared_2->is_compiled()",
+            824
+        );
+        assert_false!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            825
+        );
+        assert_true!(
+            platform.job_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.JobTaskPending()",
+            826
+        );
+        platform.run_job_tasks_and_block(V8::get_current_platform());
+        assert_true!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            830
+        );
+        assert_false!(
+            platform.job_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.JobTaskPending()",
+            831
+        );
+        assert_eq!(
+            Ptr::to(&mut dispatcher.pending_background_jobs.size()),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"dispatcher.pending_background_jobs_.size()",
+            c"0u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            833
+        );
+        assert_eq!(
+            Ptr::to(&mut dispatcher.finalizable_jobs.size()),
+            Ptr::to(&mut 2),
+            usize,
+            u32,
+            c"dispatcher.finalizable_jobs_.size()",
+            c"2u",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            834
+        );
+        assert_eq!(
+            dispatcher
+                .get_job_for(
                     DirectHandle::from_handle(shared_1),
-                    &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
-                ))
-                .state,
-                &JobState::ReadyToFinalize,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        838,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"dispatcher.GetJobFor(shared_2, base::MutexGuard(&dispatcher.mutex_)) ->state".as_ptr(),
-                c"LazyCompileDispatcher::Job::State::kReadyToFinalize".as_ptr(),
-                &raw const (*LazyCompileDispatcher::get_job_for(
-                    dispatcher,
+                    Ptr::to(&mut rt::scoped(MutexGuard::new(dispatcher.mutex.p())).0)
+                )
+                .state
+                .p(),
+            Ptr::to(&mut JobState::ReadyToFinalize),
+            AtomicJobState,
+            JobState,
+            c"dispatcher.GetJobFor(shared_1, base::MutexGuard(&dispatcher.mutex_)) ->state",
+            c"LazyCompileDispatcher::Job::State::kReadyToFinalize",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            838
+        );
+        assert_eq!(
+            dispatcher
+                .get_job_for(
                     DirectHandle::from_handle(shared_2),
-                    &rt::scoped(MutexGuard::new(&raw mut (*dispatcher).mutex)).0,
-                ))
-                .state,
-                &JobState::ReadyToFinalize,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(),
-                        842,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
+                    Ptr::to(&mut rt::scoped(MutexGuard::new(dispatcher.mutex.p())).0)
+                )
+                .state
+                .p(),
+            Ptr::to(&mut JobState::ReadyToFinalize),
+            AtomicJobState,
+            JobState,
+            c"dispatcher.GetJobFor(shared_2, base::MutexGuard(&dispatcher.mutex_)) ->state",
+            c"LazyCompileDispatcher::Job::State::kReadyToFinalize",
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            842
+        );
         // Now grant a lot of idle time and freeze time.
-        MockPlatform::run_idle_task(platform, 1000.0, 0.0);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared_1)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        847,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared_1)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LazyCompileDispatcher::is_enqueued(
-                        dispatcher,
-                        DirectHandle::from_handle(shared_2)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        848,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"dispatcher.IsEnqueued(shared_2)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared_1.arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        849,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared_1->is_compiled()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SharedFunctionInfo::is_compiled(
-                        shared_2.arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        850,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"shared_2->is_compiled()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(MockPlatform::idle_task_pending(platform)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc"),
-                        851,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"platform.IdleTaskPending()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        LazyCompileDispatcher::abort_all(dispatcher);
+        platform.run_idle_task(1000.0, 0.0);
+        assert_false!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared_1)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared_1)",
+            847
+        );
+        assert_false!(
+            dispatcher.is_enqueued(DirectHandle::from_handle(shared_2)),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"dispatcher.IsEnqueued(shared_2)",
+            848
+        );
+        assert_true!(
+            shared_1.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared_1->is_compiled()",
+            849
+        );
+        assert_true!(
+            shared_2.is_compiled(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"shared_2->is_compiled()",
+            850
+        );
+        assert_false!(
+            platform.idle_task_pending(),
+            c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc",
+            c"platform.IdleTaskPending()",
+            851
+        );
+        dispatcher.abort_all();
     }
 }
 
-pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_MULTIPLE_ON_BACKGROUND_THREAD_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_MULTIPLE_ON_BACKGROUND_THREAD_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_lazy_compile_dispatcher_test_compile_multiple_on_background_thread_test_test_info() {
-    *LAZY_COMPILE_DISPATCHER_TEST_COMPILE_MULTIPLE_ON_BACKGROUND_THREAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CompileMultipleOnBackgroundThread".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 793)).0, get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 793), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".as_ptr(), 793), UniquePtrLazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest>(TestFactoryImpl::<LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest>::new_lazy_compile_dispatcher_test_compile_multiple_on_background_thread_test())).0) as *mut TestFactoryBase)
+    *LAZY_COMPILE_DISPATCHER_TEST_COMPILE_MULTIPLE_ON_BACKGROUND_THREAD_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LazyCompileDispatcherTest".p(), rt::zeroed!(allocator<i8>))).0), c"CompileMultipleOnBackgroundThread".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 793)).0), get_type_id_lazy_compile_dispatcher_test(), SuiteApiResolver::<LazyCompileDispatcherTest>::get_set_up_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 793), SuiteApiResolver::<LazyCompileDispatcherTest>::get_tear_down_case_or_suite_lazy_compile_dispatcher_test(c"../../test/unittests/compiler-dispatcher/compiler-dispatcher-unittest.cc".p(), 793), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest>(TestFactoryImpl::<LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest>::new_lazy_compile_dispatcher_test_compile_multiple_on_background_thread_test())).0).release().cast())
     };
 }
 
 impl LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LazyCompileDispatcherTest::construct(this as *mut LazyCompileDispatcherTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(LAZY_COMPILE_DISPATCHER_TEST_COMPILE_MULTIPLE_ON_BACKGROUND_THREAD_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LazyCompileDispatcherTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LAZY_COMPILE_DISPATCHER_TEST_COMPILE_MULTIPLE_ON_BACKGROUND_THREAD_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        LazyCompileDispatcherTest::destroy(this as *mut LazyCompileDispatcherTest);
-    }
+    pub unsafe fn destroy(&self) { LazyCompileDispatcherTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -7402,14 +3203,17 @@ pub static LAZY_COMPILE_DISPATCHER_TEST_COMPILE_MULTIPLE_ON_BACKGROUND_THREAD_TE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTestVtable {
-        destroy: LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LazyCompileDispatcherTestCompileMultipleOnBackgroundThreadTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

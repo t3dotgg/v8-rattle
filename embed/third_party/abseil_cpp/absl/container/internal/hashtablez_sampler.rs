@@ -60,19 +60,12 @@ pub static G_HASHTABLEZ_CONFIG_LISTENER: rt::Global<AtomicPtr<Option<unsafe exte
     rt::Global::zeroed();
 
 pub unsafe fn trigger_hashtablez_config_listener() {
-    let listener = __atomic_base::<Option<unsafe extern "C" fn()>, CxxAtomicBaseImplFn>::load_fn(
-        G_HASHTABLEZ_CONFIG_LISTENER.p() as *const __atomic_base<Option<unsafe extern "C" fn()>, CxxAtomicBaseImplFn>,
-        MEMORY_ORDER_ACQUIRE,
-    );
+    let listener = G_HASHTABLEZ_CONFIG_LISTENER.p().load_fn(MEMORY_ORDER_ACQUIRE);
     if listener.is_some() {
         rt::known(listener)();
     }
 }
 
 pub unsafe fn set_hashtablez_config_listener(l: Option<unsafe extern "C" fn()>) {
-    __atomic_base::<Option<unsafe extern "C" fn()>, CxxAtomicBaseImplFn>::store_fn(
-        G_HASHTABLEZ_CONFIG_LISTENER.p() as *mut __atomic_base<Option<unsafe extern "C" fn()>, CxxAtomicBaseImplFn>,
-        l,
-        MEMORY_ORDER_RELEASE,
-    );
+    G_HASHTABLEZ_CONFIG_LISTENER.p().store_fn(l, MEMORY_ORDER_RELEASE);
 }

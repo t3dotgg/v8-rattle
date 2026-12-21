@@ -4,11 +4,9 @@
 //
 // From src/maglev/maglev-graph-processor.h
 
-use crate::lib::iterator::{ne_2, reverse_iterator};
+use crate::lib::iterator::ne;
 use crate::src::base::iterator::reversed;
 use crate::src::base::logging::unreachable;
-use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBaseIterator};
-use crate::src::heap::local_heap::LocalHeap;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_graph::Graph;
 use crate::src::maglev::maglev_graph_processor::{
@@ -70,7 +68,7 @@ use crate::src::maglev::maglev_ir::{
     LoadSignedIntConstantTypedArrayElement, LoadSignedIntTypedArrayElement, LoadTaggedField,
     LoadTaggedFieldByFieldIndex, LoadTypedArrayLength, LoadUint32DataViewElement,
     LoadUnsignedIntConstantTypedArrayElement, LoadUnsignedIntTypedArrayElement, LogicalNot, MajorGCForCompilerTesting,
-    MapPrototypeGet, MapPrototypeGetInt32Key, MaybeGrowFastElements, MigrateMapIfNeeded, NewConsString, Node, NodeBase,
+    MapPrototypeGet, MapPrototypeGetInt32Key, MaybeGrowFastElements, MigrateMapIfNeeded, NewConsString, NodeBase,
     NumberToString, ObjectIsArray, Opcode, Phi, ProcessWasmArgument, ReduceInterruptBudgetForLoop,
     ReduceInterruptBudgetForReturn, RegisterInput, RestLength, Retain, Return, ReturnedValue, RootConstant,
     SetContinuationPreservedEmbedderData, SetKeyedGeneric, SetNamedGeneric, SetPendingMessage, SetPrototypeHas,
@@ -97,6 +95,7 @@ use crate::src::maglev::maglev_ir::{
     UpdateJSArrayLength, VirtualObject, WeakMapPrototypeGet,
 };
 use crate::test_::unittests::maglev::maglev_graph_processor_unittest::{FirstBackwardProcessor, SecondBackwardProcessor};
+use rt::{Place as _, Ptr, Text as _};
 
 impl GraphBackwardProcessor<NodeMultiProcessor<FirstBackwardProcessor, SecondBackwardProcessor>> {
     #[inline]
@@ -105,24 +104,20 @@ impl GraphBackwardProcessor<NodeMultiProcessor<FirstBackwardProcessor, SecondBac
     }
 
     #[inline]
-    pub unsafe fn process_graph(this: *mut Self, graph: *mut Graph) {
+    pub unsafe fn process_graph(&self, graph: Ptr<Graph>) {
         let local_heap = get_local_heap_for_safepoint_polling(graph);
-        NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::pre_process_graph(
-            &raw mut (*this).node_processor,
-            graph,
-        );
-        let range = reversed::<_, *mut *mut BasicBlock, _>(Graph::blocks(graph));
-        let mut begin = range.begin();
-        let end = range.end();
-        while ne_2(begin, end) {
+        self.node_processor.pre_process_graph_first_backward_processor(graph);
+        let range = reversed(graph.blocks());
+        let begin = range.begin_2();
+        let end = range.end_2();
+        while ne(begin, end) {
             'next: {
                 let block = *begin.deref();
-                if BasicBlock::is_dead(block) {
+                if block.is_dead() {
                     break 'next;
                 }
-                LocalHeap::safepoint(local_heap);
-                let preprocess_result =
-                    NodeMultiProcessor::pre_process_basic_block(&raw mut (*this).node_processor, block);
+                local_heap.safepoint();
+                let preprocess_result = self.node_processor.pre_process_basic_block(block);
                 match preprocess_result {
                     BlockProcessResult::Continue => {}
                     BlockProcessResult::Skip => break 'next,
@@ -130,7 +125,7 @@ impl GraphBackwardProcessor<NodeMultiProcessor<FirstBackwardProcessor, SecondBac
                         unreachable!();
                     }
                 }
-                let control_result = Self::process_node_base(this, BasicBlock::control_node(block) as *mut NodeBase);
+                let control_result = self.process_node_base(block.control_node().cast());
                 match control_result {
                     ProcessResult::Continue => {}
                     ProcessResult::Abort => return,
@@ -138,17 +133,17 @@ impl GraphBackwardProcessor<NodeMultiProcessor<FirstBackwardProcessor, SecondBac
                         unreachable!();
                     }
                 }
-                let range_2 = reversed::<_, *mut *mut Node, _>(BasicBlock::nodes(block));
-                let mut begin_2 = range_2.begin();
-                let end_2 = range_2.end();
-                while ne_2(begin_2, end_2) {
+                let range_2 = reversed(block.nodes());
+                let begin_2 = range_2.begin_2();
+                let end_2 = range_2.end_2();
+                while ne(begin_2, end_2) {
                     'next2: {
                         let node = *begin_2.deref();
                         if node.is_null() {
                             break 'next2;
                         }
-                        LocalHeap::safepoint(local_heap);
-                        let result = Self::process_node_base(this, node as *mut NodeBase);
+                        local_heap.safepoint();
+                        let result = self.process_node_base(node.cast());
                         match result {
                             ProcessResult::Continue => {}
                             ProcessResult::Abort => return,
@@ -157,26 +152,23 @@ impl GraphBackwardProcessor<NodeMultiProcessor<FirstBackwardProcessor, SecondBac
                             }
                         }
                     }
-                    reverse_iterator::<*mut *mut Node>::inc_2(&raw mut begin_2);
+                    begin_2.inc();
                 }
-                if BasicBlock::has_phi(block) {
-                    let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase::begin_mut(phis);
+                if block.has_phi() {
+                    let phis = block.phis();
+                    let mut it = phis.begin_mut();
                     while !{
-                        let a = ThreadedListBase::end_mut(phis);
+                        let a = phis.end_mut();
                         it.eq(a)
                     } {
-                        let phi = *ThreadedListBaseIterator::deref(&raw mut it);
-                        let result = NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                            &raw mut (*this).node_processor,
-                            phi,
-                        );
+                        let phi = *it.deref();
+                        let result = self.node_processor.process(phi);
                         match result {
                             ProcessResult::Continue => {
-                                ThreadedListBaseIterator::inc(&raw mut it);
+                                it.inc();
                             }
                             ProcessResult::Remove => {
-                                it = ThreadedListBase::remove_at(phis, it);
+                                it = phis.remove_at(it);
                             }
                             ProcessResult::Abort => return,
                             ProcessResult::TruncateBlock | ProcessResult::Revisit => {
@@ -185,2071 +177,730 @@ impl GraphBackwardProcessor<NodeMultiProcessor<FirstBackwardProcessor, SecondBac
                         }
                     }
                 }
-                NodeMultiProcessor::post_process_basic_block(&raw mut (*this).node_processor, block);
+                self.node_processor.post_process_basic_block(block);
             }
-            reverse_iterator::<*mut *mut BasicBlock>::inc_2(&raw mut begin);
+            begin.inc();
         }
         let process_constants = GraphBackwardProcessorProcessGraphClosure::<
             NodeMultiProcessor<FirstBackwardProcessor, SecondBackwardProcessor>,
         > {
-            this_: this,
+            this_: self.p(),
         };
         // LINT.IfChange(maglev_backward_constant_nodes)
-        GraphBackwardProcessorProcessGraphClosure::call::<_, _, (), 0>(
-            &raw const process_constants,
-            Graph::heap_constants(graph),
-        );
-        GraphBackwardProcessorProcessGraphClosure::call::<_, _, (), 0>(
-            &raw const process_constants,
-            Graph::root(graph),
-        );
-        GraphBackwardProcessorProcessGraphClosure::call::<_, _, (), 0>(&raw const process_constants, Graph::smi(graph));
-        GraphBackwardProcessorProcessGraphClosure::call::<_, _, (), 0>(
-            &raw const process_constants,
-            Graph::tagged_index(graph),
-        );
-        GraphBackwardProcessorProcessGraphClosure::call::<_, _, (), 0>(
-            &raw const process_constants,
-            Graph::int32(graph),
-        );
-        GraphBackwardProcessorProcessGraphClosure::call::<_, _, (), 0>(
-            &raw const process_constants,
-            Graph::uint32(graph),
-        );
-        GraphBackwardProcessorProcessGraphClosure::call::<_, _, (), 0>(
-            &raw const process_constants,
-            Graph::intptr(graph),
-        );
-        GraphBackwardProcessorProcessGraphClosure::call::<_, _, (), 0>(
-            &raw const process_constants,
-            Graph::float64(graph),
-        );
-        GraphBackwardProcessorProcessGraphClosure::call::<_, _, (), 0>(
-            &raw const process_constants,
-            Graph::holey_float64(graph),
-        );
-        GraphBackwardProcessorProcessGraphClosure::call::<_, _, (), 0>(
-            &raw const process_constants,
-            Graph::heap_number(graph),
-        );
-        GraphBackwardProcessorProcessGraphClosure::call::<_, _, (), 0>(
-            &raw const process_constants,
-            Graph::trusted_constants(graph),
-        );
+        process_constants.call(graph.heap_constants());
+        process_constants.call(graph.root());
+        process_constants.call(graph.smi());
+        process_constants.call(graph.tagged_index());
+        process_constants.call(graph.int32());
+        process_constants.call(graph.uint32());
+        process_constants.call(graph.intptr());
+        process_constants.call(graph.float64());
+        process_constants.call(graph.holey_float64());
+        process_constants.call(graph.heap_number());
+        process_constants.call(graph.trusted_constants());
         // LINT.ThenChange(/src/maglev/maglev-graph-processor.h:maglev_constant_nodes)
 
-        NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::post_process_graph_first_backward_processor(&raw mut (*this).node_processor, graph);
+        self.node_processor.post_process_graph_first_backward_processor(graph);
     }
 
     #[inline]
-    pub unsafe fn process_node_base(this: *mut Self, node: *mut NodeBase) -> ProcessResult {
-        match NodeBase::opcode(node) {
-            Opcode::AssertInt32 => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<AssertInt32>(node),
-            ),
-            Opcode::AssertRangeInt32 => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<AssertRangeInt32>(node),
-            ),
-            Opcode::AssertRangeFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<AssertRangeFloat64>(node),
-                )
-            }
-            Opcode::CheckDynamicValue => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckDynamicValue>(node),
-                )
-            }
-            Opcode::CheckInt32IsSmi => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CheckInt32IsSmi>(node),
-            ),
-            Opcode::CheckUint32IsSmi => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CheckUint32IsSmi>(node),
-            ),
-            Opcode::CheckIntPtrIsSmi => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CheckIntPtrIsSmi>(node),
-            ),
-            Opcode::CheckFloat64IsSmi => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckFloat64IsSmi>(node),
-                )
-            }
-            Opcode::CheckHoleyFloat64IsSmi => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckHoleyFloat64IsSmi>(node),
-                )
-            }
-            Opcode::CheckHeapObject => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CheckHeapObject>(node),
-            ),
-            Opcode::CheckInt32Condition => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckInt32Condition>(node),
-                )
-            }
+    pub unsafe fn process_node_base(&self, node: Ptr<NodeBase>) -> ProcessResult {
+        match node.opcode() {
+            Opcode::AssertInt32 => self.node_processor.process((*node).cast_mut::<AssertInt32>()),
+            Opcode::AssertRangeInt32 => self.node_processor.process((*node).cast_mut::<AssertRangeInt32>()),
+            Opcode::AssertRangeFloat64 => self.node_processor.process((*node).cast_mut::<AssertRangeFloat64>()),
+            Opcode::CheckDynamicValue => self.node_processor.process((*node).cast_mut::<CheckDynamicValue>()),
+            Opcode::CheckInt32IsSmi => self.node_processor.process((*node).cast_mut::<CheckInt32IsSmi>()),
+            Opcode::CheckUint32IsSmi => self.node_processor.process((*node).cast_mut::<CheckUint32IsSmi>()),
+            Opcode::CheckIntPtrIsSmi => self.node_processor.process((*node).cast_mut::<CheckIntPtrIsSmi>()),
+            Opcode::CheckFloat64IsSmi => self.node_processor.process((*node).cast_mut::<CheckFloat64IsSmi>()),
+            Opcode::CheckHoleyFloat64IsSmi => self.node_processor.process((*node).cast_mut::<CheckHoleyFloat64IsSmi>()),
+            Opcode::CheckHeapObject => self.node_processor.process((*node).cast_mut::<CheckHeapObject>()),
+            Opcode::CheckInt32Condition => self.node_processor.process((*node).cast_mut::<CheckInt32Condition>()),
             Opcode::CheckCacheIndicesNotCleared => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckCacheIndicesNotCleared>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CheckCacheIndicesNotCleared>())
             }
-            Opcode::CheckJSDataViewBounds => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckJSDataViewBounds>(node),
-                )
-            }
-            Opcode::CheckTypedArrayBounds => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckTypedArrayBounds>(node),
-                )
-            }
-            Opcode::CheckTypedArrayValid => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckTypedArrayValid>(node),
-                )
-            }
-            Opcode::CheckMaps => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CheckMaps>(node),
-            ),
-            Opcode::CheckHomomorphicMap => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckHomomorphicMap>(node),
-                )
-            }
+            Opcode::CheckJSDataViewBounds => self.node_processor.process((*node).cast_mut::<CheckJSDataViewBounds>()),
+            Opcode::CheckTypedArrayBounds => self.node_processor.process((*node).cast_mut::<CheckTypedArrayBounds>()),
+            Opcode::CheckTypedArrayValid => self.node_processor.process((*node).cast_mut::<CheckTypedArrayValid>()),
+            Opcode::CheckMaps => self.node_processor.process((*node).cast_mut::<CheckMaps>()),
+            Opcode::CheckHomomorphicMap => self.node_processor.process((*node).cast_mut::<CheckHomomorphicMap>()),
             Opcode::CheckMapsWithMigrationAndDeopt => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckMapsWithMigrationAndDeopt>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CheckMapsWithMigrationAndDeopt>())
             }
-            Opcode::CheckMapsWithMigration => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckMapsWithMigration>(node),
-                )
-            }
+            Opcode::CheckMapsWithMigration => self.node_processor.process((*node).cast_mut::<CheckMapsWithMigration>()),
             Opcode::CheckMapsWithAlreadyLoadedMap => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckMapsWithAlreadyLoadedMap>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CheckMapsWithAlreadyLoadedMap>())
             }
             Opcode::CheckDetectableCallable => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckDetectableCallable>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CheckDetectableCallable>())
             }
             Opcode::CheckJSReceiverOrNullOrUndefined => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckJSReceiverOrNullOrUndefined>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CheckJSReceiverOrNullOrUndefined>())
             }
-            Opcode::CheckNotHole => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CheckNotHole>(node),
-            ),
-            Opcode::CheckNotUndefined => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckNotUndefined>(node),
-                )
-            }
+            Opcode::CheckNotHole => self.node_processor.process((*node).cast_mut::<CheckNotHole>()),
+            Opcode::CheckNotUndefined => self.node_processor.process((*node).cast_mut::<CheckNotUndefined>()),
             Opcode::CheckHoleyFloat64NotHoleOrUndefined => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckHoleyFloat64NotHoleOrUndefined>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CheckHoleyFloat64NotHoleOrUndefined>())
             }
-            Opcode::CheckNumber => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CheckNumber>(node),
-            ),
-            Opcode::CheckSmi => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CheckSmi>(node),
-            ),
-            Opcode::CheckString => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CheckString>(node),
-            ),
+            Opcode::CheckNumber => self.node_processor.process((*node).cast_mut::<CheckNumber>()),
+            Opcode::CheckSmi => self.node_processor.process((*node).cast_mut::<CheckSmi>()),
+            Opcode::CheckString => self.node_processor.process((*node).cast_mut::<CheckString>()),
             Opcode::CheckStringOrStringWrapper => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckStringOrStringWrapper>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CheckStringOrStringWrapper>())
             }
-            Opcode::CheckStringOrOddball => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckStringOrOddball>(node),
-                )
-            }
-            Opcode::CheckSymbol => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CheckSymbol>(node),
-            ),
-            Opcode::CheckValue => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CheckValue>(node),
-            ),
-            Opcode::CheckValueEqualsInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckValueEqualsInt32>(node),
-                )
-            }
-            Opcode::CheckFloat64SameValue => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckFloat64SameValue>(node),
-                )
-            }
-            Opcode::CheckValueEqualsString => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckValueEqualsString>(node),
-                )
-            }
-            Opcode::CheckInstanceType => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckInstanceType>(node),
-                )
-            }
-            Opcode::Dead => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Dead>(node),
-            ),
-            Opcode::DebugBreak => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<DebugBreak>(node),
-            ),
-            Opcode::Retain => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Retain>(node),
-            ),
+            Opcode::CheckStringOrOddball => self.node_processor.process((*node).cast_mut::<CheckStringOrOddball>()),
+            Opcode::CheckSymbol => self.node_processor.process((*node).cast_mut::<CheckSymbol>()),
+            Opcode::CheckValue => self.node_processor.process((*node).cast_mut::<CheckValue>()),
+            Opcode::CheckValueEqualsInt32 => self.node_processor.process((*node).cast_mut::<CheckValueEqualsInt32>()),
+            Opcode::CheckFloat64SameValue => self.node_processor.process((*node).cast_mut::<CheckFloat64SameValue>()),
+            Opcode::CheckValueEqualsString => self.node_processor.process((*node).cast_mut::<CheckValueEqualsString>()),
+            Opcode::CheckInstanceType => self.node_processor.process((*node).cast_mut::<CheckInstanceType>()),
+            Opcode::Dead => self.node_processor.process((*node).cast_mut::<Dead>()),
+            Opcode::DebugBreak => self.node_processor.process((*node).cast_mut::<DebugBreak>()),
+            Opcode::Retain => self.node_processor.process((*node).cast_mut::<Retain>()),
             Opcode::MajorGCForCompilerTesting => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<MajorGCForCompilerTesting>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<MajorGCForCompilerTesting>())
             }
             Opcode::FunctionEntryStackCheck => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<FunctionEntryStackCheck>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<FunctionEntryStackCheck>())
             }
-            Opcode::GeneratorStore => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<GeneratorStore>(node),
-            ),
-            Opcode::StoreMap => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<StoreMap>(node),
-            ),
+            Opcode::GeneratorStore => self.node_processor.process((*node).cast_mut::<GeneratorStore>()),
+            Opcode::StoreMap => self.node_processor.process((*node).cast_mut::<StoreMap>()),
             Opcode::StoreFixedArrayElementWithWriteBarrier => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StoreFixedArrayElementWithWriteBarrier>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<StoreFixedArrayElementWithWriteBarrier>())
             }
             Opcode::StoreFixedArrayElementNoWriteBarrier => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StoreFixedArrayElementNoWriteBarrier>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<StoreFixedArrayElementNoWriteBarrier>())
             }
             Opcode::StoreFixedDoubleArrayElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StoreFixedDoubleArrayElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<StoreFixedDoubleArrayElement>())
             }
             Opcode::StoreFixedDoubleArrayHole => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StoreFixedDoubleArrayHole>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<StoreFixedDoubleArrayHole>())
             }
             Opcode::StoreFixedHoleyDoubleArrayElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StoreFixedHoleyDoubleArrayElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<StoreFixedHoleyDoubleArrayElement>())
             }
-            Opcode::StoreInt32 => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<StoreInt32>(node),
-            ),
-            Opcode::StoreFloat64 => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<StoreFloat64>(node),
-            ),
+            Opcode::StoreInt32 => self.node_processor.process((*node).cast_mut::<StoreInt32>()),
+            Opcode::StoreFloat64 => self.node_processor.process((*node).cast_mut::<StoreFloat64>()),
             Opcode::StoreIntTypedArrayElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StoreIntTypedArrayElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<StoreIntTypedArrayElement>())
             }
             Opcode::StoreDoubleTypedArrayElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StoreDoubleTypedArrayElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<StoreDoubleTypedArrayElement>())
             }
             Opcode::StoreIntConstantTypedArrayElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StoreIntConstantTypedArrayElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<StoreIntConstantTypedArrayElement>())
             }
             Opcode::StoreDoubleConstantTypedArrayElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StoreDoubleConstantTypedArrayElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<StoreDoubleConstantTypedArrayElement>())
             }
             Opcode::StoreInt32DataViewElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StoreInt32DataViewElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<StoreInt32DataViewElement>())
             }
             Opcode::StoreDoubleDataViewElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StoreDoubleDataViewElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<StoreDoubleDataViewElement>())
             }
             Opcode::StoreTaggedFieldNoWriteBarrier => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StoreTaggedFieldNoWriteBarrier>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<StoreTaggedFieldNoWriteBarrier>())
             }
             Opcode::StoreTaggedFieldWithWriteBarrier => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StoreTaggedFieldWithWriteBarrier>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<StoreTaggedFieldWithWriteBarrier>())
             }
-            Opcode::StoreSmiContextCell => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StoreSmiContextCell>(node),
-                )
-            }
-            Opcode::StoreInt32ContextCell => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StoreInt32ContextCell>(node),
-                )
-            }
+            Opcode::StoreSmiContextCell => self.node_processor.process((*node).cast_mut::<StoreSmiContextCell>()),
+            Opcode::StoreInt32ContextCell => self.node_processor.process((*node).cast_mut::<StoreInt32ContextCell>()),
             Opcode::StoreFloat64ContextCell => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StoreFloat64ContextCell>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<StoreFloat64ContextCell>())
             }
             Opcode::StoreContextSlotWithWriteBarrier => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StoreContextSlotWithWriteBarrier>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<StoreContextSlotWithWriteBarrier>())
             }
             Opcode::StoreTrustedPointerFieldWithWriteBarrier => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StoreTrustedPointerFieldWithWriteBarrier>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<StoreTrustedPointerFieldWithWriteBarrier>())
             }
             Opcode::HandleNoHeapWritesInterrupt => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<HandleNoHeapWritesInterrupt>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<HandleNoHeapWritesInterrupt>())
             }
             Opcode::ReduceInterruptBudgetForLoop => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ReduceInterruptBudgetForLoop>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<ReduceInterruptBudgetForLoop>())
             }
             Opcode::ReduceInterruptBudgetForReturn => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ReduceInterruptBudgetForReturn>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<ReduceInterruptBudgetForReturn>())
             }
             Opcode::ThrowReferenceErrorIfTdzHole => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ThrowReferenceErrorIfTdzHole>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<ThrowReferenceErrorIfTdzHole>())
             }
             Opcode::ThrowSuperNotCalledIfTdzHole => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ThrowSuperNotCalledIfTdzHole>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<ThrowSuperNotCalledIfTdzHole>())
             }
             Opcode::ThrowSuperAlreadyCalledIfNotTdzHole => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ThrowSuperAlreadyCalledIfNotTdzHole>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<ThrowSuperAlreadyCalledIfNotTdzHole>())
             }
-            Opcode::ThrowIfNotCallable => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ThrowIfNotCallable>(node),
-                )
-            }
+            Opcode::ThrowIfNotCallable => self.node_processor.process((*node).cast_mut::<ThrowIfNotCallable>()),
             Opcode::ThrowIfNotSuperConstructor => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ThrowIfNotSuperConstructor>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<ThrowIfNotSuperConstructor>())
             }
             Opcode::TransitionElementsKindOrCheckMap => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<TransitionElementsKindOrCheckMap>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<TransitionElementsKindOrCheckMap>())
             }
             Opcode::SetContinuationPreservedEmbedderData => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<SetContinuationPreservedEmbedderData>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<SetContinuationPreservedEmbedderData>())
             }
-            Opcode::FulfillPromise => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<FulfillPromise>(node),
-            ),
-            Opcode::CheckMaglevType => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CheckMaglevType>(node),
-            ),
-            Opcode::Trap => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Trap>(node),
-            ),
-            Opcode::ConstantGapMove => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<ConstantGapMove>(node),
-            ),
-            Opcode::GapMove => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<GapMove>(node),
-            ),
+            Opcode::FulfillPromise => self.node_processor.process((*node).cast_mut::<FulfillPromise>()),
+            Opcode::CheckMaglevType => self.node_processor.process((*node).cast_mut::<CheckMaglevType>()),
+            Opcode::Trap => self.node_processor.process((*node).cast_mut::<Trap>()),
+            Opcode::ConstantGapMove => self.node_processor.process((*node).cast_mut::<ConstantGapMove>()),
+            Opcode::GapMove => self.node_processor.process((*node).cast_mut::<GapMove>()),
             Opcode::TransitionAndStoreArrayElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<TransitionAndStoreArrayElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<TransitionAndStoreArrayElement>())
             }
-            Opcode::TurbofanStaticAssert => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<TurbofanStaticAssert>(node),
-                )
-            }
-            Opcode::AssertPeeled => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<AssertPeeled>(node),
-            ),
+            Opcode::TurbofanStaticAssert => self.node_processor.process((*node).cast_mut::<TurbofanStaticAssert>()),
+            Opcode::AssertPeeled => self.node_processor.process((*node).cast_mut::<AssertPeeled>()),
             Opcode::AssertEscapeAnalysisElided => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<AssertEscapeAnalysisElided>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<AssertEscapeAnalysisElided>())
             }
-            Opcode::AssumeMap => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<AssumeMap>(node),
-            ),
-            Opcode::AssumeType => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<AssumeType>(node),
-            ),
-            Opcode::Identity => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Identity>(node),
-            ),
-            Opcode::DeadValue => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<DeadValue>(node),
-            ),
-            Opcode::AllocationBlock => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<AllocationBlock>(node),
-            ),
-            Opcode::ArgumentsElements => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ArgumentsElements>(node),
-                )
-            }
-            Opcode::ArgumentsLength => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<ArgumentsLength>(node),
-            ),
-            Opcode::RestLength => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<RestLength>(node),
-            ),
-            Opcode::Call => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Call>(node),
-            ),
-            Opcode::CallBuiltin => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CallBuiltin>(node),
-            ),
-            Opcode::CallForwardVarargs => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CallForwardVarargs>(node),
-                )
-            }
-            Opcode::CallRuntime => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CallRuntime>(node),
-            ),
-            Opcode::CallWithArrayLike => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CallWithArrayLike>(node),
-                )
-            }
-            Opcode::CallWithSpread => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CallWithSpread>(node),
-            ),
-            Opcode::CallKnownApiFunction => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CallKnownApiFunction>(node),
-                )
-            }
-            Opcode::CallKnownBuiltin => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CallKnownBuiltin>(node),
-            ),
-            Opcode::CallKnownJSFunction => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CallKnownJSFunction>(node),
-                )
-            }
-            Opcode::CallSelf => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CallSelf>(node),
-            ),
-            Opcode::Construct => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Construct>(node),
-            ),
+            Opcode::AssumeMap => self.node_processor.process((*node).cast_mut::<AssumeMap>()),
+            Opcode::AssumeType => self.node_processor.process((*node).cast_mut::<AssumeType>()),
+            Opcode::Identity => self.node_processor.process((*node).cast_mut::<Identity>()),
+            Opcode::DeadValue => self.node_processor.process((*node).cast_mut::<DeadValue>()),
+            Opcode::AllocationBlock => self.node_processor.process((*node).cast_mut::<AllocationBlock>()),
+            Opcode::ArgumentsElements => self.node_processor.process((*node).cast_mut::<ArgumentsElements>()),
+            Opcode::ArgumentsLength => self.node_processor.process((*node).cast_mut::<ArgumentsLength>()),
+            Opcode::RestLength => self.node_processor.process((*node).cast_mut::<RestLength>()),
+            Opcode::Call => self.node_processor.process((*node).cast_mut::<Call>()),
+            Opcode::CallBuiltin => self.node_processor.process((*node).cast_mut::<CallBuiltin>()),
+            Opcode::CallForwardVarargs => self.node_processor.process((*node).cast_mut::<CallForwardVarargs>()),
+            Opcode::CallRuntime => self.node_processor.process((*node).cast_mut::<CallRuntime>()),
+            Opcode::CallWithArrayLike => self.node_processor.process((*node).cast_mut::<CallWithArrayLike>()),
+            Opcode::CallWithSpread => self.node_processor.process((*node).cast_mut::<CallWithSpread>()),
+            Opcode::CallKnownApiFunction => self.node_processor.process((*node).cast_mut::<CallKnownApiFunction>()),
+            Opcode::CallKnownBuiltin => self.node_processor.process((*node).cast_mut::<CallKnownBuiltin>()),
+            Opcode::CallKnownJSFunction => self.node_processor.process((*node).cast_mut::<CallKnownJSFunction>()),
+            Opcode::CallSelf => self.node_processor.process((*node).cast_mut::<CallSelf>()),
+            Opcode::Construct => self.node_processor.process((*node).cast_mut::<Construct>()),
             Opcode::ConstructForwardVarargs => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ConstructForwardVarargs>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<ConstructForwardVarargs>())
             }
-            Opcode::CheckConstructResult => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckConstructResult>(node),
-                )
-            }
+            Opcode::CheckConstructResult => self.node_processor.process((*node).cast_mut::<CheckConstructResult>()),
             Opcode::CheckDerivedConstructResult => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckDerivedConstructResult>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CheckDerivedConstructResult>())
             }
-            Opcode::ConstructWithSpread => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ConstructWithSpread>(node),
-                )
-            }
-            Opcode::ConvertReceiver => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<ConvertReceiver>(node),
-            ),
-            Opcode::ConvertHoleToUndefined => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ConvertHoleToUndefined>(node),
-                )
-            }
-            Opcode::CreateArrayLiteral => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CreateArrayLiteral>(node),
-                )
-            }
+            Opcode::ConstructWithSpread => self.node_processor.process((*node).cast_mut::<ConstructWithSpread>()),
+            Opcode::ConvertReceiver => self.node_processor.process((*node).cast_mut::<ConvertReceiver>()),
+            Opcode::ConvertHoleToUndefined => self.node_processor.process((*node).cast_mut::<ConvertHoleToUndefined>()),
+            Opcode::CreateArrayLiteral => self.node_processor.process((*node).cast_mut::<CreateArrayLiteral>()),
             Opcode::CreateShallowArrayLiteral => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CreateShallowArrayLiteral>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CreateShallowArrayLiteral>())
             }
-            Opcode::CreateObjectLiteral => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CreateObjectLiteral>(node),
-                )
-            }
+            Opcode::CreateObjectLiteral => self.node_processor.process((*node).cast_mut::<CreateObjectLiteral>()),
             Opcode::CreateShallowObjectLiteral => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CreateShallowObjectLiteral>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CreateShallowObjectLiteral>())
             }
-            Opcode::CreateFunctionContext => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CreateFunctionContext>(node),
-                )
-            }
-            Opcode::CreateClosure => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CreateClosure>(node),
-            ),
-            Opcode::FastCreateClosure => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<FastCreateClosure>(node),
-                )
-            }
-            Opcode::CreateRegExpLiteral => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CreateRegExpLiteral>(node),
-                )
-            }
-            Opcode::DeleteProperty => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<DeleteProperty>(node),
-            ),
+            Opcode::CreateFunctionContext => self.node_processor.process((*node).cast_mut::<CreateFunctionContext>()),
+            Opcode::CreateClosure => self.node_processor.process((*node).cast_mut::<CreateClosure>()),
+            Opcode::FastCreateClosure => self.node_processor.process((*node).cast_mut::<FastCreateClosure>()),
+            Opcode::CreateRegExpLiteral => self.node_processor.process((*node).cast_mut::<CreateRegExpLiteral>()),
+            Opcode::DeleteProperty => self.node_processor.process((*node).cast_mut::<DeleteProperty>()),
             Opcode::EnsureWritableFastElements => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<EnsureWritableFastElements>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<EnsureWritableFastElements>())
             }
             Opcode::ExtendPropertiesBackingStore => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ExtendPropertiesBackingStore>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<ExtendPropertiesBackingStore>())
             }
-            Opcode::InlinedAllocation => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<InlinedAllocation>(node),
-                )
-            }
-            Opcode::ForInPrepare => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<ForInPrepare>(node),
-            ),
-            Opcode::ForInNext => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<ForInNext>(node),
-            ),
+            Opcode::InlinedAllocation => self.node_processor.process((*node).cast_mut::<InlinedAllocation>()),
+            Opcode::ForInPrepare => self.node_processor.process((*node).cast_mut::<ForInPrepare>()),
+            Opcode::ForInNext => self.node_processor.process((*node).cast_mut::<ForInNext>()),
             Opcode::GeneratorRestoreRegister => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<GeneratorRestoreRegister>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<GeneratorRestoreRegister>())
             }
-            Opcode::GetIterator => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<GetIterator>(node),
-            ),
-            Opcode::GetSecondReturnedValue => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<GetSecondReturnedValue>(node),
-                )
-            }
-            Opcode::GetTemplateObject => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<GetTemplateObject>(node),
-                )
-            }
-            Opcode::HasInPrototypeChain => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<HasInPrototypeChain>(node),
-                )
-            }
-            Opcode::InitialValue => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<InitialValue>(node),
-            ),
-            Opcode::LoadTaggedField => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<LoadTaggedField>(node),
-            ),
-            Opcode::LoadContextSlotNoCells => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadContextSlotNoCells>(node),
-                )
-            }
-            Opcode::LoadContextSlot => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<LoadContextSlot>(node),
-            ),
-            Opcode::LoadFloat64 => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<LoadFloat64>(node),
-            ),
-            Opcode::LoadInt32 => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<LoadInt32>(node),
-            ),
+            Opcode::GetIterator => self.node_processor.process((*node).cast_mut::<GetIterator>()),
+            Opcode::GetSecondReturnedValue => self.node_processor.process((*node).cast_mut::<GetSecondReturnedValue>()),
+            Opcode::GetTemplateObject => self.node_processor.process((*node).cast_mut::<GetTemplateObject>()),
+            Opcode::HasInPrototypeChain => self.node_processor.process((*node).cast_mut::<HasInPrototypeChain>()),
+            Opcode::InitialValue => self.node_processor.process((*node).cast_mut::<InitialValue>()),
+            Opcode::LoadTaggedField => self.node_processor.process((*node).cast_mut::<LoadTaggedField>()),
+            Opcode::LoadContextSlotNoCells => self.node_processor.process((*node).cast_mut::<LoadContextSlotNoCells>()),
+            Opcode::LoadContextSlot => self.node_processor.process((*node).cast_mut::<LoadContextSlot>()),
+            Opcode::LoadFloat64 => self.node_processor.process((*node).cast_mut::<LoadFloat64>()),
+            Opcode::LoadInt32 => self.node_processor.process((*node).cast_mut::<LoadInt32>()),
             Opcode::LoadTaggedFieldByFieldIndex => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadTaggedFieldByFieldIndex>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<LoadTaggedFieldByFieldIndex>())
             }
-            Opcode::LoadFixedArrayElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadFixedArrayElement>(node),
-                )
-            }
+            Opcode::LoadFixedArrayElement => self.node_processor.process((*node).cast_mut::<LoadFixedArrayElement>()),
             Opcode::LoadFixedDoubleArrayElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadFixedDoubleArrayElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<LoadFixedDoubleArrayElement>())
             }
             Opcode::LoadHoleyFixedDoubleArrayElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadHoleyFixedDoubleArrayElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<LoadHoleyFixedDoubleArrayElement>())
             }
             Opcode::LoadInt32DataViewElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadInt32DataViewElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<LoadInt32DataViewElement>())
             }
             Opcode::LoadUint32DataViewElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadUint32DataViewElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<LoadUint32DataViewElement>())
             }
             Opcode::LoadDoubleDataViewElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadDoubleDataViewElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<LoadDoubleDataViewElement>())
             }
-            Opcode::LoadTypedArrayLength => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadTypedArrayLength>(node),
-                )
-            }
-            Opcode::LoadDataViewByteLength => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadDataViewByteLength>(node),
-                )
-            }
+            Opcode::LoadTypedArrayLength => self.node_processor.process((*node).cast_mut::<LoadTypedArrayLength>()),
+            Opcode::LoadDataViewByteLength => self.node_processor.process((*node).cast_mut::<LoadDataViewByteLength>()),
             Opcode::LoadDataViewDataPointer => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadDataViewDataPointer>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<LoadDataViewDataPointer>())
             }
             Opcode::LoadSignedIntTypedArrayElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadSignedIntTypedArrayElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<LoadSignedIntTypedArrayElement>())
             }
             Opcode::LoadUnsignedIntTypedArrayElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadUnsignedIntTypedArrayElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<LoadUnsignedIntTypedArrayElement>())
             }
             Opcode::LoadDoubleTypedArrayElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadDoubleTypedArrayElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<LoadDoubleTypedArrayElement>())
             }
             Opcode::LoadSignedIntConstantTypedArrayElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadSignedIntConstantTypedArrayElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<LoadSignedIntConstantTypedArrayElement>())
             }
             Opcode::LoadUnsignedIntConstantTypedArrayElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadUnsignedIntConstantTypedArrayElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<LoadUnsignedIntConstantTypedArrayElement>())
             }
             Opcode::LoadDoubleConstantTypedArrayElement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadDoubleConstantTypedArrayElement>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<LoadDoubleConstantTypedArrayElement>())
             }
-            Opcode::LoadEnumCacheLength => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadEnumCacheLength>(node),
-                )
-            }
-            Opcode::LoadGlobal => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<LoadGlobal>(node),
-            ),
-            Opcode::LoadNamedGeneric => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<LoadNamedGeneric>(node),
-            ),
+            Opcode::LoadEnumCacheLength => self.node_processor.process((*node).cast_mut::<LoadEnumCacheLength>()),
+            Opcode::LoadGlobal => self.node_processor.process((*node).cast_mut::<LoadGlobal>()),
+            Opcode::LoadNamedGeneric => self.node_processor.process((*node).cast_mut::<LoadNamedGeneric>()),
             Opcode::LoadNamedFromSuperGeneric => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadNamedFromSuperGeneric>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<LoadNamedFromSuperGeneric>())
             }
-            Opcode::LoadDictionaryField => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<LoadDictionaryField>(node),
-                )
-            }
-            Opcode::MaybeGrowFastElements => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<MaybeGrowFastElements>(node),
-                )
-            }
-            Opcode::MigrateMapIfNeeded => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<MigrateMapIfNeeded>(node),
-                )
-            }
-            Opcode::SetNamedGeneric => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<SetNamedGeneric>(node),
-            ),
-            Opcode::DefineNamedOwnGeneric => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<DefineNamedOwnGeneric>(node),
-                )
-            }
+            Opcode::LoadDictionaryField => self.node_processor.process((*node).cast_mut::<LoadDictionaryField>()),
+            Opcode::MaybeGrowFastElements => self.node_processor.process((*node).cast_mut::<MaybeGrowFastElements>()),
+            Opcode::MigrateMapIfNeeded => self.node_processor.process((*node).cast_mut::<MigrateMapIfNeeded>()),
+            Opcode::SetNamedGeneric => self.node_processor.process((*node).cast_mut::<SetNamedGeneric>()),
+            Opcode::DefineNamedOwnGeneric => self.node_processor.process((*node).cast_mut::<DefineNamedOwnGeneric>()),
             Opcode::StoreInArrayLiteralGeneric => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StoreInArrayLiteralGeneric>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<StoreInArrayLiteralGeneric>())
             }
-            Opcode::StoreGlobal => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<StoreGlobal>(node),
-            ),
-            Opcode::GetKeyedGeneric => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<GetKeyedGeneric>(node),
-            ),
-            Opcode::SetKeyedGeneric => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<SetKeyedGeneric>(node),
-            ),
-            Opcode::DefineKeyedOwnGeneric => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<DefineKeyedOwnGeneric>(node),
-                )
-            }
-            Opcode::Phi => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Phi>(node),
-            ),
-            Opcode::RegisterInput => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<RegisterInput>(node),
-            ),
+            Opcode::StoreGlobal => self.node_processor.process((*node).cast_mut::<StoreGlobal>()),
+            Opcode::GetKeyedGeneric => self.node_processor.process((*node).cast_mut::<GetKeyedGeneric>()),
+            Opcode::SetKeyedGeneric => self.node_processor.process((*node).cast_mut::<SetKeyedGeneric>()),
+            Opcode::DefineKeyedOwnGeneric => self.node_processor.process((*node).cast_mut::<DefineKeyedOwnGeneric>()),
+            Opcode::Phi => self.node_processor.process((*node).cast_mut::<Phi>()),
+            Opcode::RegisterInput => self.node_processor.process((*node).cast_mut::<RegisterInput>()),
             Opcode::CheckedInternalizedString => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedInternalizedString>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CheckedInternalizedString>())
             }
             Opcode::TruncateCheckedNumberAsSafeIntToInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<TruncateCheckedNumberAsSafeIntToInt32>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<TruncateCheckedNumberAsSafeIntToInt32>())
             }
             Opcode::TruncateUnsafeNumberAsSafeIntToInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<TruncateUnsafeNumberAsSafeIntToInt32>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<TruncateUnsafeNumberAsSafeIntToInt32>())
             }
             Opcode::TruncateFloat64AsSafeIntToInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<TruncateFloat64AsSafeIntToInt32>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<TruncateFloat64AsSafeIntToInt32>())
             }
             Opcode::TruncateHoleyFloat64AsSafeIntToInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<TruncateHoleyFloat64AsSafeIntToInt32>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<TruncateHoleyFloat64AsSafeIntToInt32>())
             }
             Opcode::TruncateCheckedNumberOrOddballToInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<TruncateCheckedNumberOrOddballToInt32>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<TruncateCheckedNumberOrOddballToInt32>())
             }
             Opcode::TruncateUnsafeNumberOrOddballToInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<TruncateUnsafeNumberOrOddballToInt32>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<TruncateUnsafeNumberOrOddballToInt32>())
             }
-            Opcode::TruncateFloat64ToInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<TruncateFloat64ToInt32>(node),
-                )
-            }
+            Opcode::TruncateFloat64ToInt32 => self.node_processor.process((*node).cast_mut::<TruncateFloat64ToInt32>()),
             Opcode::TruncateHoleyFloat64ToInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<TruncateHoleyFloat64ToInt32>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<TruncateHoleyFloat64ToInt32>())
             }
-            Opcode::TruncateUint32ToInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<TruncateUint32ToInt32>(node),
-                )
-            }
-            Opcode::Int32ToUint8Clamped => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Int32ToUint8Clamped>(node),
-                )
-            }
-            Opcode::Uint32ToUint8Clamped => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Uint32ToUint8Clamped>(node),
-                )
-            }
-            Opcode::Float64ToUint8Clamped => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Float64ToUint8Clamped>(node),
-                )
-            }
+            Opcode::TruncateUint32ToInt32 => self.node_processor.process((*node).cast_mut::<TruncateUint32ToInt32>()),
+            Opcode::Int32ToUint8Clamped => self.node_processor.process((*node).cast_mut::<Int32ToUint8Clamped>()),
+            Opcode::Uint32ToUint8Clamped => self.node_processor.process((*node).cast_mut::<Uint32ToUint8Clamped>()),
+            Opcode::Float64ToUint8Clamped => self.node_processor.process((*node).cast_mut::<Float64ToUint8Clamped>()),
             Opcode::CheckedNumberOrOddballToUint8Clamped => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedNumberOrOddballToUint8Clamped>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CheckedNumberOrOddballToUint8Clamped>())
             }
-            Opcode::Int32CountLeadingZeros => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Int32CountLeadingZeros>(node),
-                )
-            }
+            Opcode::Int32CountLeadingZeros => self.node_processor.process((*node).cast_mut::<Int32CountLeadingZeros>()),
             Opcode::TaggedCountLeadingZeros => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<TaggedCountLeadingZeros>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<TaggedCountLeadingZeros>())
             }
             Opcode::Float64CountLeadingZeros => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Float64CountLeadingZeros>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<Float64CountLeadingZeros>())
             }
-            Opcode::IntPtrToBoolean => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<IntPtrToBoolean>(node),
-            ),
+            Opcode::IntPtrToBoolean => self.node_processor.process((*node).cast_mut::<IntPtrToBoolean>()),
             Opcode::CheckedNumberOrOddballToFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedNumberOrOddballToFloat64>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CheckedNumberOrOddballToFloat64>())
             }
             Opcode::CheckedNumberOrOddballToHoleyFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedNumberOrOddballToHoleyFloat64>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CheckedNumberOrOddballToHoleyFloat64>())
             }
             Opcode::UnsafeNumberOrOddballToFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<UnsafeNumberOrOddballToFloat64>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<UnsafeNumberOrOddballToFloat64>())
             }
             Opcode::UnsafeNumberOrOddballToHoleyFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<UnsafeNumberOrOddballToHoleyFloat64>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<UnsafeNumberOrOddballToHoleyFloat64>())
             }
             Opcode::UnsafeHoleyFloat64ToFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<UnsafeHoleyFloat64ToFloat64>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<UnsafeHoleyFloat64ToFloat64>())
             }
             Opcode::UnsafeFloat64ToHoleyFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<UnsafeFloat64ToHoleyFloat64>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<UnsafeFloat64ToHoleyFloat64>())
             }
             Opcode::Float64ToSilencedFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Float64ToSilencedFloat64>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<Float64ToSilencedFloat64>())
             }
             Opcode::HoleyFloat64IsUndefinedOrHole => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<HoleyFloat64IsUndefinedOrHole>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<HoleyFloat64IsUndefinedOrHole>())
             }
-            Opcode::LogicalNot => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<LogicalNot>(node),
-            ),
-            Opcode::SetPendingMessage => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<SetPendingMessage>(node),
-                )
-            }
-            Opcode::StringAt => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<StringAt>(node),
-            ),
-            Opcode::StringEqual => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<StringEqual>(node),
-            ),
-            Opcode::StringLength => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<StringLength>(node),
-            ),
-            Opcode::StringConcat => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<StringConcat>(node),
-            ),
-            Opcode::StringIndexOf => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<StringIndexOf>(node),
-            ),
+            Opcode::LogicalNot => self.node_processor.process((*node).cast_mut::<LogicalNot>()),
+            Opcode::SetPendingMessage => self.node_processor.process((*node).cast_mut::<SetPendingMessage>()),
+            Opcode::StringAt => self.node_processor.process((*node).cast_mut::<StringAt>()),
+            Opcode::StringEqual => self.node_processor.process((*node).cast_mut::<StringEqual>()),
+            Opcode::StringLength => self.node_processor.process((*node).cast_mut::<StringLength>()),
+            Opcode::StringConcat => self.node_processor.process((*node).cast_mut::<StringConcat>()),
+            Opcode::StringIndexOf => self.node_processor.process((*node).cast_mut::<StringIndexOf>()),
             Opcode::StringLocaleCompareIntl => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<StringLocaleCompareIntl>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<StringLocaleCompareIntl>())
             }
-            Opcode::ConsStringMap => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<ConsStringMap>(node),
-            ),
-            Opcode::UnwrapStringWrapper => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<UnwrapStringWrapper>(node),
-                )
-            }
-            Opcode::ToBoolean => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<ToBoolean>(node),
-            ),
-            Opcode::ToBooleanLogicalNot => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ToBooleanLogicalNot>(node),
-                )
-            }
-            Opcode::AllocateElementsArray => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<AllocateElementsArray>(node),
-                )
-            }
-            Opcode::TaggedEqual => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<TaggedEqual>(node),
-            ),
-            Opcode::TaggedNotEqual => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<TaggedNotEqual>(node),
-            ),
-            Opcode::TestInstanceOf => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<TestInstanceOf>(node),
-            ),
-            Opcode::TestUndetectable => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<TestUndetectable>(node),
-            ),
-            Opcode::TestTypeOf => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<TestTypeOf>(node),
-            ),
-            Opcode::ToName => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<ToName>(node),
-            ),
-            Opcode::ToNumberOrNumeric => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ToNumberOrNumeric>(node),
-                )
-            }
-            Opcode::ToObject => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<ToObject>(node),
-            ),
-            Opcode::ToString => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<ToString>(node),
-            ),
-            Opcode::TransitionElementsKind => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<TransitionElementsKind>(node),
-                )
-            }
-            Opcode::Int32ToString => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Int32ToString>(node),
-            ),
-            Opcode::Float64ToString => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Float64ToString>(node),
-            ),
-            Opcode::SmiToString => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<SmiToString>(node),
-            ),
-            Opcode::NumberToString => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<NumberToString>(node),
-            ),
-            Opcode::UpdateJSArrayLength => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<UpdateJSArrayLength>(node),
-                )
-            }
-            Opcode::VirtualObject => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<VirtualObject>(node),
-            ),
+            Opcode::ConsStringMap => self.node_processor.process((*node).cast_mut::<ConsStringMap>()),
+            Opcode::UnwrapStringWrapper => self.node_processor.process((*node).cast_mut::<UnwrapStringWrapper>()),
+            Opcode::ToBoolean => self.node_processor.process((*node).cast_mut::<ToBoolean>()),
+            Opcode::ToBooleanLogicalNot => self.node_processor.process((*node).cast_mut::<ToBooleanLogicalNot>()),
+            Opcode::AllocateElementsArray => self.node_processor.process((*node).cast_mut::<AllocateElementsArray>()),
+            Opcode::TaggedEqual => self.node_processor.process((*node).cast_mut::<TaggedEqual>()),
+            Opcode::TaggedNotEqual => self.node_processor.process((*node).cast_mut::<TaggedNotEqual>()),
+            Opcode::TestInstanceOf => self.node_processor.process((*node).cast_mut::<TestInstanceOf>()),
+            Opcode::TestUndetectable => self.node_processor.process((*node).cast_mut::<TestUndetectable>()),
+            Opcode::TestTypeOf => self.node_processor.process((*node).cast_mut::<TestTypeOf>()),
+            Opcode::ToName => self.node_processor.process((*node).cast_mut::<ToName>()),
+            Opcode::ToNumberOrNumeric => self.node_processor.process((*node).cast_mut::<ToNumberOrNumeric>()),
+            Opcode::ToObject => self.node_processor.process((*node).cast_mut::<ToObject>()),
+            Opcode::ToString => self.node_processor.process((*node).cast_mut::<ToString>()),
+            Opcode::TransitionElementsKind => self.node_processor.process((*node).cast_mut::<TransitionElementsKind>()),
+            Opcode::Int32ToString => self.node_processor.process((*node).cast_mut::<Int32ToString>()),
+            Opcode::Float64ToString => self.node_processor.process((*node).cast_mut::<Float64ToString>()),
+            Opcode::SmiToString => self.node_processor.process((*node).cast_mut::<SmiToString>()),
+            Opcode::NumberToString => self.node_processor.process((*node).cast_mut::<NumberToString>()),
+            Opcode::UpdateJSArrayLength => self.node_processor.process((*node).cast_mut::<UpdateJSArrayLength>()),
+            Opcode::VirtualObject => self.node_processor.process((*node).cast_mut::<VirtualObject>()),
             Opcode::GetContinuationPreservedEmbedderData => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<GetContinuationPreservedEmbedderData>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<GetContinuationPreservedEmbedderData>())
             }
-            Opcode::ReturnedValue => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<ReturnedValue>(node),
-            ),
-            Opcode::StringSlice => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<StringSlice>(node),
-            ),
-            Opcode::StringSubstring => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<StringSubstring>(node),
-            ),
-            Opcode::HeapConstant => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<HeapConstant>(node),
-            ),
-            Opcode::Float64Constant => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Float64Constant>(node),
-            ),
-            Opcode::HoleyFloat64Constant => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<HoleyFloat64Constant>(node),
-                )
-            }
-            Opcode::Int32Constant => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Int32Constant>(node),
-            ),
-            Opcode::Uint32Constant => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Uint32Constant>(node),
-            ),
-            Opcode::IntPtrConstant => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<IntPtrConstant>(node),
-            ),
-            Opcode::RootConstant => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<RootConstant>(node),
-            ),
-            Opcode::SmiConstant => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<SmiConstant>(node),
-            ),
-            Opcode::TaggedIndexConstant => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<TaggedIndexConstant>(node),
-                )
-            }
-            Opcode::TrustedConstant => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<TrustedConstant>(node),
-            ),
-            Opcode::ChangeInt32ToFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ChangeInt32ToFloat64>(node),
-                )
-            }
+            Opcode::ReturnedValue => self.node_processor.process((*node).cast_mut::<ReturnedValue>()),
+            Opcode::StringSlice => self.node_processor.process((*node).cast_mut::<StringSlice>()),
+            Opcode::StringSubstring => self.node_processor.process((*node).cast_mut::<StringSubstring>()),
+            Opcode::HeapConstant => self.node_processor.process((*node).cast_mut::<HeapConstant>()),
+            Opcode::Float64Constant => self.node_processor.process((*node).cast_mut::<Float64Constant>()),
+            Opcode::HoleyFloat64Constant => self.node_processor.process((*node).cast_mut::<HoleyFloat64Constant>()),
+            Opcode::Int32Constant => self.node_processor.process((*node).cast_mut::<Int32Constant>()),
+            Opcode::Uint32Constant => self.node_processor.process((*node).cast_mut::<Uint32Constant>()),
+            Opcode::IntPtrConstant => self.node_processor.process((*node).cast_mut::<IntPtrConstant>()),
+            Opcode::RootConstant => self.node_processor.process((*node).cast_mut::<RootConstant>()),
+            Opcode::SmiConstant => self.node_processor.process((*node).cast_mut::<SmiConstant>()),
+            Opcode::TaggedIndexConstant => self.node_processor.process((*node).cast_mut::<TaggedIndexConstant>()),
+            Opcode::TrustedConstant => self.node_processor.process((*node).cast_mut::<TrustedConstant>()),
+            Opcode::ChangeInt32ToFloat64 => self.node_processor.process((*node).cast_mut::<ChangeInt32ToFloat64>()),
             Opcode::ChangeInt32ToHoleyFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ChangeInt32ToHoleyFloat64>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<ChangeInt32ToHoleyFloat64>())
             }
-            Opcode::ChangeIntPtrToFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ChangeIntPtrToFloat64>(node),
-                )
-            }
-            Opcode::ChangeUint32ToFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ChangeUint32ToFloat64>(node),
-                )
-            }
+            Opcode::ChangeIntPtrToFloat64 => self.node_processor.process((*node).cast_mut::<ChangeIntPtrToFloat64>()),
+            Opcode::ChangeUint32ToFloat64 => self.node_processor.process((*node).cast_mut::<ChangeUint32ToFloat64>()),
             Opcode::ChangeUint32ToHoleyFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ChangeUint32ToHoleyFloat64>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<ChangeUint32ToHoleyFloat64>())
             }
             Opcode::ChangeFloat64ToHoleyFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ChangeFloat64ToHoleyFloat64>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<ChangeFloat64ToHoleyFloat64>())
             }
-            Opcode::CheckedFloat64ToInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedFloat64ToInt32>(node),
-                )
-            }
-            Opcode::CheckedFloat64ToUint32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedFloat64ToUint32>(node),
-                )
-            }
+            Opcode::CheckedFloat64ToInt32 => self.node_processor.process((*node).cast_mut::<CheckedFloat64ToInt32>()),
+            Opcode::CheckedFloat64ToUint32 => self.node_processor.process((*node).cast_mut::<CheckedFloat64ToUint32>()),
             Opcode::CheckedFloat64ToSmiSizedInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedFloat64ToSmiSizedInt32>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CheckedFloat64ToSmiSizedInt32>())
             }
             Opcode::CheckedHoleyFloat64ToSmiSizedInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedHoleyFloat64ToSmiSizedInt32>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CheckedHoleyFloat64ToSmiSizedInt32>())
             }
             Opcode::CheckedHoleyFloat64ToInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedHoleyFloat64ToInt32>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CheckedHoleyFloat64ToInt32>())
             }
             Opcode::CheckedHoleyFloat64ToUint32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedHoleyFloat64ToUint32>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CheckedHoleyFloat64ToUint32>())
             }
             Opcode::CheckedHoleyFloat64ToFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedHoleyFloat64ToFloat64>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CheckedHoleyFloat64ToFloat64>())
             }
-            Opcode::CheckedInt32ToUint32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedInt32ToUint32>(node),
-                )
-            }
-            Opcode::CheckedIntPtrToInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedIntPtrToInt32>(node),
-                )
-            }
-            Opcode::CheckedIntPtrToUint32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedIntPtrToUint32>(node),
-                )
-            }
-            Opcode::CheckedObjectToIndex => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedObjectToIndex>(node),
-                )
-            }
-            Opcode::CheckedNumberToInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedNumberToInt32>(node),
-                )
-            }
-            Opcode::CheckedNumberToFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedNumberToFloat64>(node),
-                )
-            }
-            Opcode::CheckedSmiSizedInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedSmiSizedInt32>(node),
-                )
-            }
-            Opcode::CheckedSmiTagFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedSmiTagFloat64>(node),
-                )
-            }
+            Opcode::CheckedInt32ToUint32 => self.node_processor.process((*node).cast_mut::<CheckedInt32ToUint32>()),
+            Opcode::CheckedIntPtrToInt32 => self.node_processor.process((*node).cast_mut::<CheckedIntPtrToInt32>()),
+            Opcode::CheckedIntPtrToUint32 => self.node_processor.process((*node).cast_mut::<CheckedIntPtrToUint32>()),
+            Opcode::CheckedObjectToIndex => self.node_processor.process((*node).cast_mut::<CheckedObjectToIndex>()),
+            Opcode::CheckedNumberToInt32 => self.node_processor.process((*node).cast_mut::<CheckedNumberToInt32>()),
+            Opcode::CheckedNumberToFloat64 => self.node_processor.process((*node).cast_mut::<CheckedNumberToFloat64>()),
+            Opcode::CheckedSmiSizedInt32 => self.node_processor.process((*node).cast_mut::<CheckedSmiSizedInt32>()),
+            Opcode::CheckedSmiTagFloat64 => self.node_processor.process((*node).cast_mut::<CheckedSmiTagFloat64>()),
             Opcode::CheckedSmiTagHoleyFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedSmiTagHoleyFloat64>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CheckedSmiTagHoleyFloat64>())
             }
-            Opcode::CheckedSmiTagInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedSmiTagInt32>(node),
-                )
-            }
-            Opcode::CheckedSmiTagIntPtr => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedSmiTagIntPtr>(node),
-                )
-            }
-            Opcode::CheckedSmiTagUint32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedSmiTagUint32>(node),
-                )
-            }
-            Opcode::CheckedSmiUntag => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CheckedSmiUntag>(node),
-            ),
-            Opcode::CheckedUint32ToInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedUint32ToInt32>(node),
-                )
-            }
-            Opcode::Float64ToTagged => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Float64ToTagged>(node),
-            ),
-            Opcode::HoleyFloat64ToTagged => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<HoleyFloat64ToTagged>(node),
-                )
-            }
-            Opcode::Int32ToNumber => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Int32ToNumber>(node),
-            ),
-            Opcode::IntPtrToNumber => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<IntPtrToNumber>(node),
-            ),
-            Opcode::Uint32ToNumber => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Uint32ToNumber>(node),
-            ),
-            Opcode::UnsafeFloat64ToInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<UnsafeFloat64ToInt32>(node),
-                )
-            }
+            Opcode::CheckedSmiTagInt32 => self.node_processor.process((*node).cast_mut::<CheckedSmiTagInt32>()),
+            Opcode::CheckedSmiTagIntPtr => self.node_processor.process((*node).cast_mut::<CheckedSmiTagIntPtr>()),
+            Opcode::CheckedSmiTagUint32 => self.node_processor.process((*node).cast_mut::<CheckedSmiTagUint32>()),
+            Opcode::CheckedSmiUntag => self.node_processor.process((*node).cast_mut::<CheckedSmiUntag>()),
+            Opcode::CheckedUint32ToInt32 => self.node_processor.process((*node).cast_mut::<CheckedUint32ToInt32>()),
+            Opcode::Float64ToTagged => self.node_processor.process((*node).cast_mut::<Float64ToTagged>()),
+            Opcode::HoleyFloat64ToTagged => self.node_processor.process((*node).cast_mut::<HoleyFloat64ToTagged>()),
+            Opcode::Int32ToNumber => self.node_processor.process((*node).cast_mut::<Int32ToNumber>()),
+            Opcode::IntPtrToNumber => self.node_processor.process((*node).cast_mut::<IntPtrToNumber>()),
+            Opcode::Uint32ToNumber => self.node_processor.process((*node).cast_mut::<Uint32ToNumber>()),
+            Opcode::UnsafeFloat64ToInt32 => self.node_processor.process((*node).cast_mut::<UnsafeFloat64ToInt32>()),
             Opcode::UnsafeHoleyFloat64ToInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<UnsafeHoleyFloat64ToInt32>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<UnsafeHoleyFloat64ToInt32>())
             }
-            Opcode::UnsafeInt32ToUint32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<UnsafeInt32ToUint32>(node),
-                )
-            }
-            Opcode::UnsafeNumberToFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<UnsafeNumberToFloat64>(node),
-                )
-            }
-            Opcode::UnsafeSmiTagInt32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<UnsafeSmiTagInt32>(node),
-                )
-            }
-            Opcode::UnsafeSmiTagFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<UnsafeSmiTagFloat64>(node),
-                )
-            }
+            Opcode::UnsafeInt32ToUint32 => self.node_processor.process((*node).cast_mut::<UnsafeInt32ToUint32>()),
+            Opcode::UnsafeNumberToFloat64 => self.node_processor.process((*node).cast_mut::<UnsafeNumberToFloat64>()),
+            Opcode::UnsafeSmiTagInt32 => self.node_processor.process((*node).cast_mut::<UnsafeSmiTagInt32>()),
+            Opcode::UnsafeSmiTagFloat64 => self.node_processor.process((*node).cast_mut::<UnsafeSmiTagFloat64>()),
             Opcode::UnsafeSmiTagHoleyFloat64 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<UnsafeSmiTagHoleyFloat64>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<UnsafeSmiTagHoleyFloat64>())
             }
-            Opcode::UnsafeSmiTagIntPtr => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<UnsafeSmiTagIntPtr>(node),
-                )
-            }
-            Opcode::UnsafeSmiTagUint32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<UnsafeSmiTagUint32>(node),
-                )
-            }
-            Opcode::UnsafeSmiUntag => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<UnsafeSmiUntag>(node),
-            ),
-            Opcode::Int32BitwiseAnd => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Int32BitwiseAnd>(node),
-            ),
-            Opcode::Int32BitwiseOr => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Int32BitwiseOr>(node),
-            ),
-            Opcode::Int32BitwiseXor => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Int32BitwiseXor>(node),
-            ),
-            Opcode::Int32ShiftLeft => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Int32ShiftLeft>(node),
-            ),
-            Opcode::Int32ShiftRight => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Int32ShiftRight>(node),
-            ),
-            Opcode::Int32ShiftRightLogical => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Int32ShiftRightLogical>(node),
-                )
-            }
-            Opcode::Int32AbsWithOverflow => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Int32AbsWithOverflow>(node),
-                )
-            }
-            Opcode::Int32Add => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Int32Add>(node),
-            ),
-            Opcode::Int32Subtract => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Int32Subtract>(node),
-            ),
-            Opcode::Int32Multiply => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Int32Multiply>(node),
-            ),
+            Opcode::UnsafeSmiTagIntPtr => self.node_processor.process((*node).cast_mut::<UnsafeSmiTagIntPtr>()),
+            Opcode::UnsafeSmiTagUint32 => self.node_processor.process((*node).cast_mut::<UnsafeSmiTagUint32>()),
+            Opcode::UnsafeSmiUntag => self.node_processor.process((*node).cast_mut::<UnsafeSmiUntag>()),
+            Opcode::Int32BitwiseAnd => self.node_processor.process((*node).cast_mut::<Int32BitwiseAnd>()),
+            Opcode::Int32BitwiseOr => self.node_processor.process((*node).cast_mut::<Int32BitwiseOr>()),
+            Opcode::Int32BitwiseXor => self.node_processor.process((*node).cast_mut::<Int32BitwiseXor>()),
+            Opcode::Int32ShiftLeft => self.node_processor.process((*node).cast_mut::<Int32ShiftLeft>()),
+            Opcode::Int32ShiftRight => self.node_processor.process((*node).cast_mut::<Int32ShiftRight>()),
+            Opcode::Int32ShiftRightLogical => self.node_processor.process((*node).cast_mut::<Int32ShiftRightLogical>()),
+            Opcode::Int32AbsWithOverflow => self.node_processor.process((*node).cast_mut::<Int32AbsWithOverflow>()),
+            Opcode::Int32Add => self.node_processor.process((*node).cast_mut::<Int32Add>()),
+            Opcode::Int32Subtract => self.node_processor.process((*node).cast_mut::<Int32Subtract>()),
+            Opcode::Int32Multiply => self.node_processor.process((*node).cast_mut::<Int32Multiply>()),
             Opcode::Int32MultiplyOverflownBits => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Int32MultiplyOverflownBits>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<Int32MultiplyOverflownBits>())
             }
-            Opcode::Int32Divide => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Int32Divide>(node),
-            ),
-            Opcode::Int32Increment => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Int32Increment>(node),
-            ),
-            Opcode::Int32Decrement => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Int32Decrement>(node),
-            ),
-            Opcode::Int32AddWithOverflow => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Int32AddWithOverflow>(node),
-                )
-            }
+            Opcode::Int32Divide => self.node_processor.process((*node).cast_mut::<Int32Divide>()),
+            Opcode::Int32Increment => self.node_processor.process((*node).cast_mut::<Int32Increment>()),
+            Opcode::Int32Decrement => self.node_processor.process((*node).cast_mut::<Int32Decrement>()),
+            Opcode::Int32AddWithOverflow => self.node_processor.process((*node).cast_mut::<Int32AddWithOverflow>()),
             Opcode::Int32SubtractWithOverflow => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Int32SubtractWithOverflow>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<Int32SubtractWithOverflow>())
             }
             Opcode::Int32MultiplyWithOverflow => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Int32MultiplyWithOverflow>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<Int32MultiplyWithOverflow>())
             }
             Opcode::Int32DivideWithOverflow => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Int32DivideWithOverflow>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<Int32DivideWithOverflow>())
             }
             Opcode::Int32ModulusWithOverflow => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Int32ModulusWithOverflow>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<Int32ModulusWithOverflow>())
             }
-            Opcode::Int32BitwiseNot => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Int32BitwiseNot>(node),
-            ),
+            Opcode::Int32BitwiseNot => self.node_processor.process((*node).cast_mut::<Int32BitwiseNot>()),
             Opcode::Int32NegateWithOverflow => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Int32NegateWithOverflow>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<Int32NegateWithOverflow>())
             }
             Opcode::Int32IncrementWithOverflow => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Int32IncrementWithOverflow>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<Int32IncrementWithOverflow>())
             }
             Opcode::Int32DecrementWithOverflow => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Int32DecrementWithOverflow>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<Int32DecrementWithOverflow>())
             }
-            Opcode::Int32Compare => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Int32Compare>(node),
-            ),
-            Opcode::Int32ToBoolean => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Int32ToBoolean>(node),
-            ),
-            Opcode::Float64Abs => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Float64Abs>(node),
-            ),
-            Opcode::Float64Add => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Float64Add>(node),
-            ),
+            Opcode::Int32Compare => self.node_processor.process((*node).cast_mut::<Int32Compare>()),
+            Opcode::Int32ToBoolean => self.node_processor.process((*node).cast_mut::<Int32ToBoolean>()),
+            Opcode::Float64Abs => self.node_processor.process((*node).cast_mut::<Float64Abs>()),
+            Opcode::Float64Add => self.node_processor.process((*node).cast_mut::<Float64Add>()),
             Opcode::Float64SpeculateSafeAdd => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Float64SpeculateSafeAdd>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<Float64SpeculateSafeAdd>())
             }
-            Opcode::Float64Subtract => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Float64Subtract>(node),
-            ),
-            Opcode::Float64Multiply => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Float64Multiply>(node),
-            ),
-            Opcode::Float64Divide => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Float64Divide>(node),
-            ),
-            Opcode::Float64Exponentiate => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Float64Exponentiate>(node),
-                )
-            }
-            Opcode::Float64Modulus => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Float64Modulus>(node),
-            ),
-            Opcode::Float64Negate => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Float64Negate>(node),
-            ),
-            Opcode::Float64Max => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Float64Max>(node),
-            ),
-            Opcode::Float64Min => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Float64Min>(node),
-            ),
-            Opcode::Float64RoundToFloat32 => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Float64RoundToFloat32>(node),
-                )
-            }
-            Opcode::Float64Round => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Float64Round>(node),
-            ),
-            Opcode::Float64Compare => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Float64Compare>(node),
-            ),
-            Opcode::Float64SameValue => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Float64SameValue>(node),
-            ),
-            Opcode::Float64ToBoolean => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Float64ToBoolean>(node),
-            ),
-            Opcode::Float64Ieee754Unary => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Float64Ieee754Unary>(node),
-                )
-            }
-            Opcode::Float64Ieee754Binary => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<Float64Ieee754Binary>(node),
-                )
-            }
-            Opcode::Float64Sqrt => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Float64Sqrt>(node),
-            ),
-            Opcode::CheckedSmiIncrement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedSmiIncrement>(node),
-                )
-            }
-            Opcode::CheckedSmiDecrement => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CheckedSmiDecrement>(node),
-                )
-            }
-            Opcode::GenericAdd => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<GenericAdd>(node),
-            ),
-            Opcode::GenericSubtract => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<GenericSubtract>(node),
-            ),
-            Opcode::GenericMultiply => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<GenericMultiply>(node),
-            ),
-            Opcode::GenericDivide => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<GenericDivide>(node),
-            ),
-            Opcode::GenericModulus => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<GenericModulus>(node),
-            ),
-            Opcode::GenericExponentiate => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<GenericExponentiate>(node),
-                )
-            }
-            Opcode::GenericBitwiseAnd => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<GenericBitwiseAnd>(node),
-                )
-            }
-            Opcode::GenericBitwiseOr => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<GenericBitwiseOr>(node),
-            ),
-            Opcode::GenericBitwiseXor => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<GenericBitwiseXor>(node),
-                )
-            }
-            Opcode::GenericShiftLeft => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<GenericShiftLeft>(node),
-            ),
-            Opcode::GenericShiftRight => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<GenericShiftRight>(node),
-                )
-            }
+            Opcode::Float64Subtract => self.node_processor.process((*node).cast_mut::<Float64Subtract>()),
+            Opcode::Float64Multiply => self.node_processor.process((*node).cast_mut::<Float64Multiply>()),
+            Opcode::Float64Divide => self.node_processor.process((*node).cast_mut::<Float64Divide>()),
+            Opcode::Float64Exponentiate => self.node_processor.process((*node).cast_mut::<Float64Exponentiate>()),
+            Opcode::Float64Modulus => self.node_processor.process((*node).cast_mut::<Float64Modulus>()),
+            Opcode::Float64Negate => self.node_processor.process((*node).cast_mut::<Float64Negate>()),
+            Opcode::Float64Max => self.node_processor.process((*node).cast_mut::<Float64Max>()),
+            Opcode::Float64Min => self.node_processor.process((*node).cast_mut::<Float64Min>()),
+            Opcode::Float64RoundToFloat32 => self.node_processor.process((*node).cast_mut::<Float64RoundToFloat32>()),
+            Opcode::Float64Round => self.node_processor.process((*node).cast_mut::<Float64Round>()),
+            Opcode::Float64Compare => self.node_processor.process((*node).cast_mut::<Float64Compare>()),
+            Opcode::Float64SameValue => self.node_processor.process((*node).cast_mut::<Float64SameValue>()),
+            Opcode::Float64ToBoolean => self.node_processor.process((*node).cast_mut::<Float64ToBoolean>()),
+            Opcode::Float64Ieee754Unary => self.node_processor.process((*node).cast_mut::<Float64Ieee754Unary>()),
+            Opcode::Float64Ieee754Binary => self.node_processor.process((*node).cast_mut::<Float64Ieee754Binary>()),
+            Opcode::Float64Sqrt => self.node_processor.process((*node).cast_mut::<Float64Sqrt>()),
+            Opcode::CheckedSmiIncrement => self.node_processor.process((*node).cast_mut::<CheckedSmiIncrement>()),
+            Opcode::CheckedSmiDecrement => self.node_processor.process((*node).cast_mut::<CheckedSmiDecrement>()),
+            Opcode::GenericAdd => self.node_processor.process((*node).cast_mut::<GenericAdd>()),
+            Opcode::GenericSubtract => self.node_processor.process((*node).cast_mut::<GenericSubtract>()),
+            Opcode::GenericMultiply => self.node_processor.process((*node).cast_mut::<GenericMultiply>()),
+            Opcode::GenericDivide => self.node_processor.process((*node).cast_mut::<GenericDivide>()),
+            Opcode::GenericModulus => self.node_processor.process((*node).cast_mut::<GenericModulus>()),
+            Opcode::GenericExponentiate => self.node_processor.process((*node).cast_mut::<GenericExponentiate>()),
+            Opcode::GenericBitwiseAnd => self.node_processor.process((*node).cast_mut::<GenericBitwiseAnd>()),
+            Opcode::GenericBitwiseOr => self.node_processor.process((*node).cast_mut::<GenericBitwiseOr>()),
+            Opcode::GenericBitwiseXor => self.node_processor.process((*node).cast_mut::<GenericBitwiseXor>()),
+            Opcode::GenericShiftLeft => self.node_processor.process((*node).cast_mut::<GenericShiftLeft>()),
+            Opcode::GenericShiftRight => self.node_processor.process((*node).cast_mut::<GenericShiftRight>()),
             Opcode::GenericShiftRightLogical => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<GenericShiftRightLogical>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<GenericShiftRightLogical>())
             }
-            Opcode::GenericBitwiseNot => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<GenericBitwiseNot>(node),
-                )
-            }
-            Opcode::GenericNegate => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<GenericNegate>(node),
-            ),
-            Opcode::GenericIncrement => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<GenericIncrement>(node),
-            ),
-            Opcode::GenericDecrement => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<GenericDecrement>(node),
-            ),
-            Opcode::GenericEqual => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<GenericEqual>(node),
-            ),
-            Opcode::GenericStrictEqual => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<GenericStrictEqual>(node),
-                )
-            }
-            Opcode::GenericLessThan => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<GenericLessThan>(node),
-            ),
-            Opcode::GenericLessThanOrEqual => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<GenericLessThanOrEqual>(node),
-                )
-            }
-            Opcode::GenericGreaterThan => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<GenericGreaterThan>(node),
-                )
-            }
+            Opcode::GenericBitwiseNot => self.node_processor.process((*node).cast_mut::<GenericBitwiseNot>()),
+            Opcode::GenericNegate => self.node_processor.process((*node).cast_mut::<GenericNegate>()),
+            Opcode::GenericIncrement => self.node_processor.process((*node).cast_mut::<GenericIncrement>()),
+            Opcode::GenericDecrement => self.node_processor.process((*node).cast_mut::<GenericDecrement>()),
+            Opcode::GenericEqual => self.node_processor.process((*node).cast_mut::<GenericEqual>()),
+            Opcode::GenericStrictEqual => self.node_processor.process((*node).cast_mut::<GenericStrictEqual>()),
+            Opcode::GenericLessThan => self.node_processor.process((*node).cast_mut::<GenericLessThan>()),
+            Opcode::GenericLessThanOrEqual => self.node_processor.process((*node).cast_mut::<GenericLessThanOrEqual>()),
+            Opcode::GenericGreaterThan => self.node_processor.process((*node).cast_mut::<GenericGreaterThan>()),
             Opcode::GenericGreaterThanOrEqual => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<GenericGreaterThanOrEqual>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<GenericGreaterThanOrEqual>())
             }
-            Opcode::BigIntBinaryOperation => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BigIntBinaryOperation>(node),
-                )
-            }
-            Opcode::BigIntCompare => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<BigIntCompare>(node),
-            ),
-            Opcode::BigIntNegate => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<BigIntNegate>(node),
-            ),
+            Opcode::BigIntBinaryOperation => self.node_processor.process((*node).cast_mut::<BigIntBinaryOperation>()),
+            Opcode::BigIntCompare => self.node_processor.process((*node).cast_mut::<BigIntCompare>()),
+            Opcode::BigIntNegate => self.node_processor.process((*node).cast_mut::<BigIntNegate>()),
             Opcode::BuiltinStringFromCharCode => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BuiltinStringFromCharCode>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<BuiltinStringFromCharCode>())
             }
             Opcode::BuiltinStringPrototypeCharCodeOrCodePointAt => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BuiltinStringPrototypeCharCodeOrCodePointAt>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<BuiltinStringPrototypeCharCodeOrCodePointAt>())
             }
             Opcode::CreateFastArrayElements => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<CreateFastArrayElements>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<CreateFastArrayElements>())
             }
-            Opcode::NewConsString => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<NewConsString>(node),
-            ),
-            Opcode::MapPrototypeGet => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<MapPrototypeGet>(node),
-            ),
+            Opcode::NewConsString => self.node_processor.process((*node).cast_mut::<NewConsString>()),
+            Opcode::MapPrototypeGet => self.node_processor.process((*node).cast_mut::<MapPrototypeGet>()),
             Opcode::MapPrototypeGetInt32Key => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<MapPrototypeGetInt32Key>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<MapPrototypeGetInt32Key>())
             }
-            Opcode::SetPrototypeHas => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<SetPrototypeHas>(node),
-            ),
-            Opcode::WeakMapPrototypeGet => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<WeakMapPrototypeGet>(node),
-                )
-            }
-            Opcode::ObjectIsArray => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<ObjectIsArray>(node),
-            ),
-            Opcode::ProcessWasmArgument => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<ProcessWasmArgument>(node),
-                )
-            }
-            Opcode::Abort => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Abort>(node),
-            ),
-            Opcode::Return => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Return>(node),
-            ),
-            Opcode::Deopt => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Deopt>(node),
-            ),
-            Opcode::Throw => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Throw>(node),
-            ),
-            Opcode::Switch => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Switch>(node),
-            ),
-            Opcode::BranchIfSmi => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<BranchIfSmi>(node),
-            ),
-            Opcode::BranchIfRootConstant => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BranchIfRootConstant>(node),
-                )
-            }
-            Opcode::BranchIfToBooleanTrue => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BranchIfToBooleanTrue>(node),
-                )
-            }
+            Opcode::SetPrototypeHas => self.node_processor.process((*node).cast_mut::<SetPrototypeHas>()),
+            Opcode::WeakMapPrototypeGet => self.node_processor.process((*node).cast_mut::<WeakMapPrototypeGet>()),
+            Opcode::ObjectIsArray => self.node_processor.process((*node).cast_mut::<ObjectIsArray>()),
+            Opcode::ProcessWasmArgument => self.node_processor.process((*node).cast_mut::<ProcessWasmArgument>()),
+            Opcode::Abort => self.node_processor.process((*node).cast_mut::<Abort>()),
+            Opcode::Return => self.node_processor.process((*node).cast_mut::<Return>()),
+            Opcode::Deopt => self.node_processor.process((*node).cast_mut::<Deopt>()),
+            Opcode::Throw => self.node_processor.process((*node).cast_mut::<Throw>()),
+            Opcode::Switch => self.node_processor.process((*node).cast_mut::<Switch>()),
+            Opcode::BranchIfSmi => self.node_processor.process((*node).cast_mut::<BranchIfSmi>()),
+            Opcode::BranchIfRootConstant => self.node_processor.process((*node).cast_mut::<BranchIfRootConstant>()),
+            Opcode::BranchIfToBooleanTrue => self.node_processor.process((*node).cast_mut::<BranchIfToBooleanTrue>()),
             Opcode::BranchIfInt32ToBooleanTrue => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BranchIfInt32ToBooleanTrue>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<BranchIfInt32ToBooleanTrue>())
             }
             Opcode::BranchIfInt32BitwiseAndNonZero => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BranchIfInt32BitwiseAndNonZero>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<BranchIfInt32BitwiseAndNonZero>())
             }
             Opcode::BranchIfIntPtrToBooleanTrue => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BranchIfIntPtrToBooleanTrue>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<BranchIfIntPtrToBooleanTrue>())
             }
             Opcode::BranchIfFloat64ToBooleanTrue => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BranchIfFloat64ToBooleanTrue>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<BranchIfFloat64ToBooleanTrue>())
             }
             Opcode::BranchIfHoleyFloat64ToBooleanTrue => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BranchIfHoleyFloat64ToBooleanTrue>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<BranchIfHoleyFloat64ToBooleanTrue>())
             }
-            Opcode::BranchIfFloat64IsHole => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BranchIfFloat64IsHole>(node),
-                )
-            }
+            Opcode::BranchIfFloat64IsHole => self.node_processor.process((*node).cast_mut::<BranchIfFloat64IsHole>()),
             Opcode::BranchIfFloat64IsUndefinedOrHole => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BranchIfFloat64IsUndefinedOrHole>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<BranchIfFloat64IsUndefinedOrHole>())
             }
-            Opcode::BranchIfReferenceEqual => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BranchIfReferenceEqual>(node),
-                )
-            }
-            Opcode::BranchIfInt32Compare => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BranchIfInt32Compare>(node),
-                )
-            }
-            Opcode::BranchIfUint32Compare => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BranchIfUint32Compare>(node),
-                )
-            }
-            Opcode::BranchIfFloat64Compare => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BranchIfFloat64Compare>(node),
-                )
-            }
+            Opcode::BranchIfReferenceEqual => self.node_processor.process((*node).cast_mut::<BranchIfReferenceEqual>()),
+            Opcode::BranchIfInt32Compare => self.node_processor.process((*node).cast_mut::<BranchIfInt32Compare>()),
+            Opcode::BranchIfUint32Compare => self.node_processor.process((*node).cast_mut::<BranchIfUint32Compare>()),
+            Opcode::BranchIfFloat64Compare => self.node_processor.process((*node).cast_mut::<BranchIfFloat64Compare>()),
             Opcode::BranchIfUndefinedOrNull => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BranchIfUndefinedOrNull>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<BranchIfUndefinedOrNull>())
             }
-            Opcode::BranchIfUndetectable => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BranchIfUndetectable>(node),
-                )
-            }
-            Opcode::BranchIfJSReceiver => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BranchIfJSReceiver>(node),
-                )
-            }
+            Opcode::BranchIfUndetectable => self.node_processor.process((*node).cast_mut::<BranchIfUndetectable>()),
+            Opcode::BranchIfJSReceiver => self.node_processor.process((*node).cast_mut::<BranchIfJSReceiver>()),
             Opcode::BranchIfTypedArrayBounds => {
-                NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                    &raw mut (*this).node_processor,
-                    NodeBase::cast_mut::<BranchIfTypedArrayBounds>(node),
-                )
+                self.node_processor.process((*node).cast_mut::<BranchIfTypedArrayBounds>())
             }
-            Opcode::Jump => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<Jump>(node),
-            ),
-            Opcode::CheckpointedJump => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<CheckpointedJump>(node),
-            ),
-            Opcode::JumpLoop => NodeMultiProcessor::<FirstBackwardProcessor, SecondBackwardProcessor>::process(
-                &raw mut (*this).node_processor,
-                NodeBase::cast_mut::<JumpLoop>(node),
-            ),
+            Opcode::Jump => self.node_processor.process((*node).cast_mut::<Jump>()),
+            Opcode::CheckpointedJump => self.node_processor.process((*node).cast_mut::<CheckpointedJump>()),
+            Opcode::JumpLoop => self.node_processor.process((*node).cast_mut::<JumpLoop>()),
         }
     }
 }
 
 impl NodeMultiProcessor0 {
     #[inline(always)]
-    pub unsafe fn process_node_base(this: *mut Self, node: *mut NodeBase) -> ProcessResult { ProcessResult::Continue }
+    pub unsafe fn process_node_base(&self, node: Ptr<NodeBase>) -> ProcessResult { ProcessResult::Continue }
 }
 
 impl NodeMultiProcessor<FirstBackwardProcessor, SecondBackwardProcessor> {
     #[inline]
-    pub unsafe fn pre_process_graph(this: *mut Self, graph: *mut Graph) {
-        FirstBackwardProcessor::pre_process_graph(&raw mut (*this).processor, graph);
-        NodeMultiProcessor1::pre_process_graph(this as *mut NodeMultiProcessor1<SecondBackwardProcessor>, graph);
+    pub unsafe fn pre_process_graph_first_backward_processor(&self, graph: Ptr<Graph>) {
+        self.processor.pre_process_graph(graph);
+        NodeMultiProcessor1::<SecondBackwardProcessor>::pre_process_graph(self, graph);
     }
 
     #[inline]
-    pub unsafe fn post_process_graph_first_backward_processor(this: *mut Self, graph: *mut Graph) {
+    pub unsafe fn post_process_graph_first_backward_processor(&self, graph: Ptr<Graph>) {
         // Post process in reverse order because that kind of makes sense.
-        NodeMultiProcessor1::post_process_graph(this as *mut NodeMultiProcessor1<SecondBackwardProcessor>, graph);
-        FirstBackwardProcessor::post_process_graph(&raw mut (*this).processor, graph);
+        NodeMultiProcessor1::<SecondBackwardProcessor>::post_process_graph(self, graph);
+        self.processor.post_process_graph(graph);
+    }
+
+    #[inline]
+    pub unsafe fn post_process_basic_block(&self, block: Ptr<BasicBlock>) -> BlockProcessResult {
+        let post_action = NodeMultiProcessor1::<SecondBackwardProcessor>::post_process_basic_block(self, block);
+        match post_action {
+            BlockProcessResult::Continue => self.processor.post_process_basic_block(block),
+            BlockProcessResult::RevisitLoop => {
+                // TODO(dmercadier): How to combine this with multiple processors
+                // depends on the needs of the actual processors. Implement once needed.
+                unreachable!()
+            }
+            BlockProcessResult::Skip => {
+                // The block has already been processed, there is nothing to skip.
+                unreachable!()
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn pre_process_basic_block(&self, block: Ptr<BasicBlock>) -> BlockProcessResult {
+        let res = self.processor.pre_process_basic_block(block);
+        match res {
+            BlockProcessResult::Continue => {
+                NodeMultiProcessor1::<SecondBackwardProcessor>::pre_process_basic_block(self, block)
+            }
+            BlockProcessResult::Skip => res,
+            BlockProcessResult::RevisitLoop => unreachable!(),
+        }
+    }
+}
+
+impl NodeMultiProcessor1<SecondBackwardProcessor> {
+    #[inline]
+    pub unsafe fn pre_process_graph(&self, graph: Ptr<Graph>) { self.processor.pre_process_graph(graph); }
+
+    #[inline]
+    pub unsafe fn post_process_graph(&self, graph: Ptr<Graph>) {
+        // Post process in reverse order because that kind of makes sense.
+        self.processor.post_process_graph(graph);
+    }
+
+    #[inline]
+    pub unsafe fn post_process_basic_block(&self, block: Ptr<BasicBlock>) -> BlockProcessResult {
+        let post_action = NodeMultiProcessor0::post_process_basic_block(self, block);
+        match post_action {
+            BlockProcessResult::Continue => self.processor.post_process_basic_block(block),
+            BlockProcessResult::RevisitLoop => {
+                // TODO(dmercadier): How to combine this with multiple processors
+                // depends on the needs of the actual processors. Implement once needed.
+                unreachable!()
+            }
+            BlockProcessResult::Skip => {
+                // The block has already been processed, there is nothing to skip.
+                unreachable!()
+            }
+        }
+    }
+
+    #[inline]
+    pub unsafe fn pre_process_basic_block(&self, block: Ptr<BasicBlock>) -> BlockProcessResult {
+        let res = self.processor.pre_process_basic_block(block);
+        match res {
+            BlockProcessResult::Continue => NodeMultiProcessor0::pre_process_basic_block(self, block),
+            BlockProcessResult::Skip => res,
+            BlockProcessResult::RevisitLoop => unreachable!(),
+        }
     }
 }

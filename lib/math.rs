@@ -23,6 +23,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::Isfinit
 use crate::imports::{expf, log1pf, logf, nexttowardf};
 #[cfg(feature = "v8")]
 use crate::imports::nextafterf;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
 pub unsafe fn fabs(__x: f32) -> f32 { rt::math::fabsf(__x) }
@@ -60,7 +61,7 @@ pub unsafe fn log1p(__x: f32) -> f32 { log1pf(__x) }
 // modf
 
 #[inline]
-pub unsafe fn modf(__x: f32, __y: *mut f32) -> f32 { rt::math::modff(__x, __y) }
+pub unsafe fn modf(__x: f32, __y: Ptr<f32>) -> f32 { rt::math::modff(__x, __y.raw()) }
 
 // sqrt
 

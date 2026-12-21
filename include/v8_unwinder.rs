@@ -4,10 +4,10 @@
 //
 // From include/v8-unwinder.h
 
-use std::ptr;
 use crate::include::v8_embedder_state_scope::EmbedderStateTag;
 use crate::include::v8_unwinder_state::CalleeSavedRegisters;
 use crate::lib::memory::{default_delete, unique_ptr};
+use rt::{Place as _, Ptr, Text as _};
 
 /// A RegisterState represents the current state of registers used
 /// by the sampling profiler API.
@@ -15,20 +15,20 @@ use crate::lib::memory::{default_delete, unique_ptr};
 #[derive(Clone, Copy)]
 pub struct RegisterState {
     /// Instruction pointer.
-    pub pc: *mut rt::c_void,
+    pub pc: Ptr<rt::c_void>,
     /// Stack pointer.
-    pub sp: *mut rt::c_void,
+    pub sp: Ptr<rt::c_void>,
     /// Frame pointer.
-    pub fp: *mut rt::c_void,
+    pub fp: Ptr<rt::c_void>,
     /// Link register (or nullptr on platforms without a link register).
-    pub lr: *mut rt::c_void,
+    pub lr: Ptr<rt::c_void>,
     /// Callee saved registers (or null if no callee saved registers were stored)
     pub callee_saved: unique_ptr<CalleeSavedRegisters, default_delete<CalleeSavedRegisters>>,
 }
 
 impl rt::Destroy for RegisterState {
     #[inline(always)]
-    unsafe fn destroy(this: *mut RegisterState) { RegisterState::destroy(this) }
+    unsafe fn destroy(this: *mut RegisterState) { RegisterState::destroy(&*this) }
 }
 
 /// A StateTag represents a possible state of the VM.
@@ -78,11 +78,11 @@ pub struct SampleInfo {
     pub frames_count: usize,
     /// External callback address if VM is
     /// executing an external callback.
-    pub external_callback_entry: *mut rt::c_void,
+    pub external_callback_entry: Ptr<rt::c_void>,
     /// Incumbent native context address.
-    pub context: *mut rt::c_void,
+    pub context: Ptr<rt::c_void>,
     /// Native context address for embedder state
-    pub embedder_context: *mut rt::c_void,
+    pub embedder_context: Ptr<rt::c_void>,
     /// Current VM state.
     pub vm_state: StateTag,
     /// Current Embedder state
@@ -92,13 +92,13 @@ pub struct SampleInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryRange {
-    pub start: *const rt::c_void,
+    pub start: Ptr<rt::c_void>,
     pub length_in_bytes: usize,
 }
 
 impl MemoryRange {
     #[inline]
-    pub unsafe fn new() -> Self { Self { start: ptr::null(), length_in_bytes: 0 } }
+    pub unsafe fn new() -> Self { Self { start: Ptr::null(), length_in_bytes: 0 } }
 }
 
 #[repr(C)]

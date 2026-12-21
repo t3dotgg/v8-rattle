@@ -4,71 +4,68 @@
 //
 // From src/baseline/baseline.cc
 
-use crate::lib::optional::optional;
 use crate::src::baseline::baseline_assembler::BaselineAssembler;
 use crate::src::baseline::baseline_compiler::BaselineCompiler;
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
-use crate::src::debug::debug::Debug;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
-use crate::src::handles::handles::Handle;
+use crate::src::handles::handles::Handle_2;
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::objects::code::Code;
-use crate::src::objects::debug_objects::DebugInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::tagged::Tagged;
 use crate::src::objects::tagged_impl::print;
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn can_compile_with_baseline(isolate: *mut Isolate, shared: Tagged<SharedFunctionInfo>) -> bool {
+pub unsafe fn can_compile_with_baseline(isolate: Ptr<Isolate>, shared: Tagged<SharedFunctionInfo>) -> bool {
     // Check that baseline compiler is enabled.
     if !V8_FLAGS.sparkplug.to_value() {
         return false;
     }
     // Check that short builtin calls are enabled if needed.
-    if V8_FLAGS.sparkplug_needs_short_builtins.to_value() && !Isolate::is_short_builtin_calls_enabled(isolate) {
+    if V8_FLAGS.sparkplug_needs_short_builtins.to_value() && !isolate.is_short_builtin_calls_enabled() {
         return false;
     }
     // Check if we actually have bytecode.
-    if !SharedFunctionInfo::has_bytecode_array(shared.arrow()) {
+    if !shared.has_bytecode_array() {
         return false;
     }
     // Do not optimize when debugger needs to hook into every call.
-    if Debug::needs_check_on_function_call(Isolate::debug(isolate)) {
+    if isolate.debug().needs_check_on_function_call() {
         return false;
     }
-    let mut debug_info = SharedFunctionInfo::try_get_debug_info(shared.arrow(), isolate);
+    let debug_info = shared.try_get_debug_info(isolate);
     if debug_info.to_bool() {
         // Functions with breakpoints have to stay interpreted.
-        if DebugInfo::has_break_info((*optional::value_mut(&raw mut debug_info)).arrow()) {
+        if debug_info.value_mut().has_break_info() {
             return false;
         }
         // Functions with instrumented bytecode can't be baseline compiled since the
         // baseline code's bytecode array pointer is immutable.
-        if DebugInfo::has_instrumented_bytecode_array((*optional::value_mut(&raw mut debug_info)).arrow()) {
+        if debug_info.value_mut().has_instrumented_bytecode_array() {
             return false;
         }
     }
     // Do not baseline compile if function doesn't pass sparkplug_filter.
-    if !SharedFunctionInfo::passes_filter(shared.arrow(), V8_FLAGS.sparkplug_filter.to_value()) {
+    if !shared.passes_filter(V8_FLAGS.sparkplug_filter.to_value()) {
         return false;
     }
     true
 }
 
 pub unsafe fn generate_baseline_code(
-    isolate: *mut Isolate,
-    shared: Handle<SharedFunctionInfo>,
+    isolate: Ptr<Isolate>,
+    shared: Handle_2<SharedFunctionInfo>,
 ) -> MaybeDirectHandle<Code> {
-    let bytecode =
-        Handle::with_object(SharedFunctionInfo::get_bytecode_array_isolate(shared.arrow().arrow(), isolate), isolate);
-    let local_isolate = Isolate::main_thread_local_isolate(isolate);
+    let bytecode = Handle_2::with_object(shared.get_bytecode_array_isolate(isolate), isolate);
+    let local_isolate = isolate.main_thread_local_isolate();
     rt::object!(compiler = BaselineCompiler::construct(local_isolate, shared, bytecode));
-    BaselineCompiler::generate_code(compiler);
-    let code = MaybeDirectHandle::from_maybe_handle(BaselineCompiler::build(compiler));
+    compiler.generate_code();
+    let code = MaybeDirectHandle::from_maybe_handle(compiler.build());
     if FlagValues::PRINT_CODE.to_value() && !code.is_null() {
         print(code.to_handle_checked().deref().base.base);
     }
     code
 }
 
-pub unsafe fn emit_return_baseline(masm: *mut MacroAssembler) { BaselineAssembler::emit_return(masm); }
+pub unsafe fn emit_return_baseline(masm: Ptr<MacroAssembler>) { BaselineAssembler::emit_return(masm); }

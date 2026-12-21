@@ -10,16 +10,16 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::source_location::source_location;
 use crate::src::builtins::builtins::Generate;
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1118_VALUE, SOURCE_LOCATION_IMPL_1152_VALUE, SOURCE_LOCATION_IMPL_128_VALUE,
-    SOURCE_LOCATION_IMPL_1301_VALUE, SOURCE_LOCATION_IMPL_1357_VALUE, SOURCE_LOCATION_IMPL_1375_VALUE,
-    SOURCE_LOCATION_IMPL_1388_VALUE, SOURCE_LOCATION_IMPL_1400_VALUE, SOURCE_LOCATION_IMPL_1448_VALUE,
-    SOURCE_LOCATION_IMPL_1696_VALUE, SOURCE_LOCATION_IMPL_1730_VALUE, SOURCE_LOCATION_IMPL_1765_VALUE,
-    SOURCE_LOCATION_IMPL_1809_VALUE, SOURCE_LOCATION_IMPL_1853_VALUE, SOURCE_LOCATION_IMPL_1854_VALUE,
-    SOURCE_LOCATION_IMPL_1873_VALUE, SOURCE_LOCATION_IMPL_2011_VALUE, SOURCE_LOCATION_IMPL_259_VALUE,
-    SOURCE_LOCATION_IMPL_362_VALUE, SOURCE_LOCATION_IMPL_372_VALUE, SOURCE_LOCATION_IMPL_417_VALUE,
-    SOURCE_LOCATION_IMPL_533_VALUE, SOURCE_LOCATION_IMPL_567_VALUE, SOURCE_LOCATION_IMPL_570_VALUE,
-    SOURCE_LOCATION_IMPL_699_VALUE, SOURCE_LOCATION_IMPL_77_VALUE, SOURCE_LOCATION_IMPL_810_VALUE,
-    SOURCE_LOCATION_IMPL_822_VALUE, SOURCE_LOCATION_IMPL_838_VALUE,
+    SOURCE_LOCATION_IMPL_1277_VALUE, SOURCE_LOCATION_IMPL_1280_VALUE, SOURCE_LOCATION_IMPL_1298_VALUE,
+    SOURCE_LOCATION_IMPL_1325_VALUE, SOURCE_LOCATION_IMPL_1421_VALUE, SOURCE_LOCATION_IMPL_1461_VALUE,
+    SOURCE_LOCATION_IMPL_1698_VALUE, SOURCE_LOCATION_IMPL_1999_VALUE, SOURCE_LOCATION_IMPL_2083_VALUE,
+    SOURCE_LOCATION_IMPL_316_VALUE, SOURCE_LOCATION_IMPL_369_VALUE, SOURCE_LOCATION_IMPL_37_VALUE,
+    SOURCE_LOCATION_IMPL_388_VALUE, SOURCE_LOCATION_IMPL_401_VALUE, SOURCE_LOCATION_IMPL_420_VALUE,
+    SOURCE_LOCATION_IMPL_42_VALUE, SOURCE_LOCATION_IMPL_512_VALUE, SOURCE_LOCATION_IMPL_587_VALUE,
+    SOURCE_LOCATION_IMPL_589_VALUE, SOURCE_LOCATION_IMPL_61_VALUE, SOURCE_LOCATION_IMPL_62_VALUE,
+    SOURCE_LOCATION_IMPL_672_VALUE, SOURCE_LOCATION_IMPL_697_VALUE, SOURCE_LOCATION_IMPL_719_VALUE,
+    SOURCE_LOCATION_IMPL_736_VALUE, SOURCE_LOCATION_IMPL_813_VALUE, SOURCE_LOCATION_IMPL_852_VALUE,
+    SOURCE_LOCATION_IMPL_942_VALUE, SOURCE_LOCATION_IMPL_975_VALUE,
 };
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::interface_descriptors::JSTrampolineDescriptorParameterIndices;
@@ -32,8 +32,10 @@ use crate::src::objects::contexts::Context;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::objects::Object;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
+use crate::src::objects::smi::Smi;
 use crate::src::runtime::runtime::FunctionId;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Provides helpers which assume parameters according to the JavaScript calling
 /// conventions (`JSTrampolineDescriptor`).
@@ -43,75 +45,55 @@ pub struct JSTrampolineAssembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(JSTrampolineAssembler, base: CodeStubAssembler);
+
 impl JSTrampolineAssembler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { CodeStubAssembler::construct(self, state); }
 
-    pub unsafe fn tail_call_js_function(
-        this: *mut Self,
-        function: TNode<JSFunction>,
-        expected_parameter_count: TNode<Uint16T>,
-    ) {
-        let argc = CodeAssembler::unchecked_parameter::<Int32T>(
-            &raw mut (*this).base.base_code_assembler,
-            JSTrampolineDescriptorParameterIndices::ActualArgumentsCount as i32,
-        );
-        let context = CodeAssembler::parameter::<Context>(
-            &raw mut (*this).base.base_code_assembler,
+    pub unsafe fn tail_call_js_function(&self, function: TNode<JSFunction>, expected_parameter_count: TNode<Uint16T>) {
+        let argc =
+            self.unchecked_parameter::<Int32T>(JSTrampolineDescriptorParameterIndices::ActualArgumentsCount as i32);
+        let context = self.parameter::<Context>(
             JSTrampolineDescriptorParameterIndices::CONTEXT as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1853_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_37_VALUE.p() }),
         );
-        let new_target = CodeAssembler::parameter::<Object>(
-            &raw mut (*this).base.base_code_assembler,
+        let new_target = self.parameter::<Object>(
             JSTrampolineDescriptorParameterIndices::NewTarget as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_567_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_852_VALUE.p() }),
         );
-        let dispatch_handle = CodeAssembler::unchecked_parameter::<JSDispatchHandleT>(
-            &raw mut (*this).base.base_code_assembler,
-            JSTrampolineDescriptorParameterIndices::DispatchHandle as i32,
-        );
+        let dispatch_handle = self
+            .unchecked_parameter::<JSDispatchHandleT>(JSTrampolineDescriptorParameterIndices::DispatchHandle as i32);
         // tail_call_js_code will load the code from the dispatch table.
-        CodeStubAssembler::tail_call_js_code(
-            this as *mut CodeStubAssembler,
-            context,
-            function,
-            new_target,
-            argc,
-            dispatch_handle,
-            expected_parameter_count,
-        );
+        self.tail_call_js_code(context, function, new_target, argc, dispatch_handle, expected_parameter_count);
     }
 
-    pub unsafe fn load_incoming_parameter_count(this: *mut Self) -> TNode<Uint16T> {
+    pub unsafe fn load_incoming_parameter_count(&self) -> TNode<Uint16T> {
         // TODO(crbug.com/465487205): Until incoming JSDispatchHandles are kept alive
         // via the stack, the parameter count must be loaded at the very start of the
         // builtin before any runtime call or stack check can trigger a GC and sweep
         // an unrooted dispatch table entry.
-        rt::dcheck!(CodeAssembler::is_at_start(&raw const (*this).base.base_code_assembler));
-        let dispatch_handle = CodeAssembler::unchecked_parameter::<JSDispatchHandleT>(
-            &raw mut (*this).base.base_code_assembler,
-            JSTrampolineDescriptorParameterIndices::DispatchHandle as i32,
-        );
-        CodeStubAssembler::load_parameter_count_from_js_dispatch_table(this as *mut CodeStubAssembler, dispatch_handle)
+        rt::dcheck!(CodeAssembler::is_at_start(self));
+        let dispatch_handle = self
+            .unchecked_parameter::<JSDispatchHandleT>(JSTrampolineDescriptorParameterIndices::DispatchHandle as i32);
+        self.load_parameter_count_from_js_dispatch_table(dispatch_handle)
     }
 }
 
 impl Generate {
     pub unsafe fn CompileLazy(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = CompileLazyAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CompileLazy".as_ptr(),
-            c"../../src/builtins/js-trampoline-assembler.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"CompileLazy".p(),
+            c"../../src/builtins/js-trampoline-assembler.cc".p(),
             57,
         );
-        CodeStubAssembler::emit_builtin_prolog(&raw mut (*assembler).base.base, builtin::CompileLazy);
-        CompileLazyAssembler::generate_compile_lazy_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::CompileLazy);
+        assembler.generate_compile_lazy_impl();
     }
 }
 
@@ -121,488 +103,341 @@ pub struct CompileLazyAssembler {
     pub base: JSTrampolineAssembler,
 }
 
+rt::derives!(CompileLazyAssembler, base: JSTrampolineAssembler);
+
 impl CompileLazyAssembler {
-    pub unsafe fn generate_compile_lazy_impl(this: *mut Self) {
-        let expected_parameter_count =
-            JSTrampolineAssembler::load_incoming_parameter_count(this as *mut JSTrampolineAssembler);
-        let function = Self::parameter::<JSFunction>(
-            this,
+    pub unsafe fn generate_compile_lazy_impl(&self) {
+        let expected_parameter_count = self.load_incoming_parameter_count();
+        let function = self.parameter::<JSFunction>(
             JSTrampolineDescriptorParameterIndices::Target,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1388_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_316_VALUE.p() }),
         );
-        let context = Self::parameter::<Context>(
-            this,
+        let context = self.parameter::<Context>(
             JSTrampolineDescriptorParameterIndices::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_822_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_42_VALUE.p() }),
         );
         // First lookup code, maybe we don't need to compile!
         rt::object!(
-            compile_function = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::Deferred
-            )
+            compile_function =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::Deferred)
         );
         // Check the code object for the SFI. If SFI's code entry points to
         // compile_lazy, then we need to lazy compile regardless of the function or
         // tiering state.
         let shared = cast!(
-            &raw mut (*this).base.base.base_code_assembler,
-            CodeStubAssembler::load_object_field(
-                &raw mut (*this).base.base,
+            self,
+            self.load_object_field(
                 TNode::from_t_node_js_function(function),
                 offset_of!(JSFunction, shared_function_info) as i32
             ),
+            Object,
             SharedFunctionInfo
         );
         rt::object!(
             TypedCodeAssemblerVariable<Uint16T>,
             sfi_data_type = TypedCodeAssemblerVariable::<Uint16T>::construct::<{ PHI_MACHINE_REPRESENTATION_OF as u8 }>(
-                &raw mut (*this).base.base.base_code_assembler
+                self.base_code_assembler.p()
             )
         );
-        CodeStubAssembler::get_shared_function_info_code(
-            &raw mut (*this).base.base,
-            shared,
-            sfi_data_type,
-            compile_function,
-        );
-        let feedback_cell_value = CodeStubAssembler::load_feedback_cell_value(&raw mut (*this).base.base, function);
+        self.get_shared_function_info_code(shared, sfi_data_type, compile_function);
+        let feedback_cell_value = self.load_feedback_cell_value(function);
         // If feedback cell isn't initialized, compile function
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_undefined(
-                &raw mut (*this).base.base,
+        self.goto_if(
+            TNode::from_t_node(self.is_undefined(
                 TNode::from_t_node_heap_object(feedback_cell_value),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_128_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_719_VALUE.p() }),
             )),
             compile_function,
             GotoHint::None,
         );
         rt::object!(
-            maybe_use_sfi_code = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            maybe_use_sfi_code =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         // If there is no feedback, don't check for optimized code.
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::has_instance_type(
-                &raw mut (*this).base.base,
-                feedback_cell_value,
-                instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE,
-            )),
+        self.goto_if(
+            TNode::from_t_node(
+                self.has_instance_type(feedback_cell_value, instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE),
+            ),
             maybe_use_sfi_code,
             GotoHint::None,
         );
         // If it isn't undefined or fixed array it must be a feedback vector.
-        CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, maybe_use_sfi_code);
+        self.goto(maybe_use_sfi_code);
         // At this point we have a candidate InstructionStream object. It's *not* a
         // cached optimized InstructionStream object (we'd have tail-called it above).
         // A usual case would be the InterpreterEntryTrampoline to start executing
         // existing bytecode.
-        CodeStubAssembler::bind(&raw mut (*this).base.base, maybe_use_sfi_code);
+        self.bind(maybe_use_sfi_code);
         // In the leaptiering case, we now simply install the code of the SFI on the
         // function's dispatch table entry and call it. Installing the code is
         // necessary as the dispatch table entry may still contain the compile_lazy
         // builtin at this point (we can only update dispatch table code from C++).
-        CodeAssembler::call_runtime_with_arg_2::<Object, _>(
-            &raw mut (*this).base.base.base_code_assembler,
+        self.call_runtime_with_arg_2::<Object, JSFunction>(
             FunctionId::InstallSFICode,
             TNode::from_t_node_context(context),
             function,
         );
-        JSTrampolineAssembler::tail_call_js_function(
-            this as *mut JSTrampolineAssembler,
-            function,
-            expected_parameter_count,
-        );
-        CodeStubAssembler::bind(&raw mut (*this).base.base, compile_function);
-        CodeAssembler::call_runtime_with_arg_2::<Object, _>(
-            &raw mut (*this).base.base.base_code_assembler,
+        self.tail_call_js_function(function, expected_parameter_count);
+        self.bind(compile_function);
+        self.call_runtime_with_arg_2::<Object, JSFunction>(
             FunctionId::CompileLazy,
             TNode::from_t_node_context(context),
             function,
         );
-        JSTrampolineAssembler::tail_call_js_function(
-            this as *mut JSTrampolineAssembler,
-            function,
-            expected_parameter_count,
-        );
+        self.tail_call_js_function(function, expected_parameter_count);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JSTrampolineAssembler::destroy(this as *mut JSTrampolineAssembler); }
+    pub unsafe fn destroy(&self) { JSTrampolineAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        JSTrampolineAssembler::construct(this as *mut JSTrampolineAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { JSTrampolineAssembler::construct(self, state); }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: JSTrampolineDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<T> {
-        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(self, index as i32, loc)
     }
 }
 
 impl rt::Destroy for CompileLazyAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CompileLazyAssembler) { CompileLazyAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CompileLazyAssembler) { CompileLazyAssembler::destroy(&*this) }
 }
 
 impl JSTrampolineAssembler {
-    pub unsafe fn tiering_builtin_impl(this: *mut Self, impl_: impl Fn(TNode<Context>, TNode<JSFunction>) + Copy) {
-        let expected_parameter_count = Self::load_incoming_parameter_count(this);
-        let function = CodeAssembler::parameter::<JSFunction>(
-            &raw mut (*this).base.base_code_assembler,
+    pub unsafe fn tiering_builtin_impl(&self, impl_: impl Fn(TNode<Context>, TNode<JSFunction>) + Copy) {
+        let expected_parameter_count = self.load_incoming_parameter_count();
+        let function = self.parameter::<JSFunction>(
             JSTrampolineDescriptorParameterIndices::Target as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1448_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1277_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter::<Context>(
-            &raw mut (*this).base.base_code_assembler,
+        let context = self.parameter::<Context>(
             JSTrampolineDescriptorParameterIndices::CONTEXT as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1696_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_62_VALUE.p() }),
         );
-        let argc = CodeAssembler::unchecked_parameter::<Int32T>(
-            &raw mut (*this).base.base_code_assembler,
-            JSTrampolineDescriptorParameterIndices::ActualArgumentsCount as i32,
-        );
-        let new_target = CodeAssembler::parameter::<Object>(
-            &raw mut (*this).base.base_code_assembler,
+        let argc =
+            self.unchecked_parameter::<Int32T>(JSTrampolineDescriptorParameterIndices::ActualArgumentsCount as i32);
+        let new_target = self.parameter::<Object>(
             JSTrampolineDescriptorParameterIndices::NewTarget as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2011_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1280_VALUE.p() }),
         );
-        let dispatch_handle = CodeAssembler::unchecked_parameter::<JSDispatchHandleT>(
-            &raw mut (*this).base.base_code_assembler,
-            JSTrampolineDescriptorParameterIndices::DispatchHandle as i32,
-        );
+        let dispatch_handle = self
+            .unchecked_parameter::<JSDispatchHandleT>(JSTrampolineDescriptorParameterIndices::DispatchHandle as i32);
         // Apply the actual tiering. This function must uninstall the tiering builtin.
         impl_(context, function);
         // The dispatch handle of the function shouldn't change.
         // tail_call_js_code will load the code from the dispatch table to guarantee
         // that the signature of the code matches with the number of arguments
         // passed when calling into this trampoline.
-        CodeStubAssembler::tail_call_js_code(
-            this as *mut CodeStubAssembler,
-            context,
-            function,
-            new_target,
-            argc,
-            dispatch_handle,
-            expected_parameter_count,
-        );
+        self.tail_call_js_code(context, function, new_target, argc, dispatch_handle, expected_parameter_count);
     }
 
-    pub unsafe fn tiering_builtin_impl_2(this: *mut Self, impl_: impl Fn(TNode<Context>, TNode<JSFunction>) + Copy) {
-        let expected_parameter_count = Self::load_incoming_parameter_count(this);
-        let function = CodeAssembler::parameter::<JSFunction>(
-            &raw mut (*this).base.base_code_assembler,
+    pub unsafe fn tiering_builtin_impl_2(&self, impl_: impl Fn(TNode<Context>, TNode<JSFunction>) + Copy) {
+        let expected_parameter_count = self.load_incoming_parameter_count();
+        let function = self.parameter::<JSFunction>(
             JSTrampolineDescriptorParameterIndices::Target as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1118_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_672_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter::<Context>(
-            &raw mut (*this).base.base_code_assembler,
+        let context = self.parameter::<Context>(
             JSTrampolineDescriptorParameterIndices::CONTEXT as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_570_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1999_VALUE.p() }),
         );
-        let argc = CodeAssembler::unchecked_parameter::<Int32T>(
-            &raw mut (*this).base.base_code_assembler,
-            JSTrampolineDescriptorParameterIndices::ActualArgumentsCount as i32,
-        );
-        let new_target = CodeAssembler::parameter::<Object>(
-            &raw mut (*this).base.base_code_assembler,
+        let argc =
+            self.unchecked_parameter::<Int32T>(JSTrampolineDescriptorParameterIndices::ActualArgumentsCount as i32);
+        let new_target = self.parameter::<Object>(
             JSTrampolineDescriptorParameterIndices::NewTarget as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_838_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2083_VALUE.p() }),
         );
-        let dispatch_handle = CodeAssembler::unchecked_parameter::<JSDispatchHandleT>(
-            &raw mut (*this).base.base_code_assembler,
-            JSTrampolineDescriptorParameterIndices::DispatchHandle as i32,
-        );
+        let dispatch_handle = self
+            .unchecked_parameter::<JSDispatchHandleT>(JSTrampolineDescriptorParameterIndices::DispatchHandle as i32);
         // Apply the actual tiering. This function must uninstall the tiering builtin.
         impl_(context, function);
         // The dispatch handle of the function shouldn't change.
         // tail_call_js_code will load the code from the dispatch table to guarantee
         // that the signature of the code matches with the number of arguments
         // passed when calling into this trampoline.
-        CodeStubAssembler::tail_call_js_code(
-            this as *mut CodeStubAssembler,
-            context,
-            function,
-            new_target,
-            argc,
-            dispatch_handle,
-            expected_parameter_count,
-        );
+        self.tail_call_js_code(context, function, new_target, argc, dispatch_handle, expected_parameter_count);
     }
 
-    pub unsafe fn tiering_builtin_impl_3(this: *mut Self, impl_: impl Fn(TNode<Context>, TNode<JSFunction>) + Copy) {
-        let expected_parameter_count = Self::load_incoming_parameter_count(this);
-        let function = CodeAssembler::parameter::<JSFunction>(
-            &raw mut (*this).base.base_code_assembler,
+    pub unsafe fn tiering_builtin_impl_3(&self, impl_: impl Fn(TNode<Context>, TNode<JSFunction>) + Copy) {
+        let expected_parameter_count = self.load_incoming_parameter_count();
+        let function = self.parameter::<JSFunction>(
             JSTrampolineDescriptorParameterIndices::Target as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1730_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_587_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter::<Context>(
-            &raw mut (*this).base.base_code_assembler,
+        let context = self.parameter::<Context>(
             JSTrampolineDescriptorParameterIndices::CONTEXT as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1854_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_589_VALUE.p() }),
         );
-        let argc = CodeAssembler::unchecked_parameter::<Int32T>(
-            &raw mut (*this).base.base_code_assembler,
-            JSTrampolineDescriptorParameterIndices::ActualArgumentsCount as i32,
-        );
-        let new_target = CodeAssembler::parameter::<Object>(
-            &raw mut (*this).base.base_code_assembler,
+        let argc =
+            self.unchecked_parameter::<Int32T>(JSTrampolineDescriptorParameterIndices::ActualArgumentsCount as i32);
+        let new_target = self.parameter::<Object>(
             JSTrampolineDescriptorParameterIndices::NewTarget as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1400_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_388_VALUE.p() }),
         );
-        let dispatch_handle = CodeAssembler::unchecked_parameter::<JSDispatchHandleT>(
-            &raw mut (*this).base.base_code_assembler,
-            JSTrampolineDescriptorParameterIndices::DispatchHandle as i32,
-        );
+        let dispatch_handle = self
+            .unchecked_parameter::<JSDispatchHandleT>(JSTrampolineDescriptorParameterIndices::DispatchHandle as i32);
         // Apply the actual tiering. This function must uninstall the tiering builtin.
         impl_(context, function);
         // The dispatch handle of the function shouldn't change.
         // tail_call_js_code will load the code from the dispatch table to guarantee
         // that the signature of the code matches with the number of arguments
         // passed when calling into this trampoline.
-        CodeStubAssembler::tail_call_js_code(
-            this as *mut CodeStubAssembler,
-            context,
-            function,
-            new_target,
-            argc,
-            dispatch_handle,
-            expected_parameter_count,
-        );
+        self.tail_call_js_code(context, function, new_target, argc, dispatch_handle, expected_parameter_count);
     }
 
-    pub unsafe fn tiering_builtin_impl_4(this: *mut Self, impl_: impl Fn(TNode<Context>, TNode<JSFunction>) + Copy) {
-        let expected_parameter_count = Self::load_incoming_parameter_count(this);
-        let function = CodeAssembler::parameter::<JSFunction>(
-            &raw mut (*this).base.base_code_assembler,
+    pub unsafe fn tiering_builtin_impl_4(&self, impl_: impl Fn(TNode<Context>, TNode<JSFunction>) + Copy) {
+        let expected_parameter_count = self.load_incoming_parameter_count();
+        let function = self.parameter::<JSFunction>(
             JSTrampolineDescriptorParameterIndices::Target as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_77_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_697_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter::<Context>(
-            &raw mut (*this).base.base_code_assembler,
+        let context = self.parameter::<Context>(
             JSTrampolineDescriptorParameterIndices::CONTEXT as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1152_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_61_VALUE.p() }),
         );
-        let argc = CodeAssembler::unchecked_parameter::<Int32T>(
-            &raw mut (*this).base.base_code_assembler,
-            JSTrampolineDescriptorParameterIndices::ActualArgumentsCount as i32,
-        );
-        let new_target = CodeAssembler::parameter::<Object>(
-            &raw mut (*this).base.base_code_assembler,
+        let argc =
+            self.unchecked_parameter::<Int32T>(JSTrampolineDescriptorParameterIndices::ActualArgumentsCount as i32);
+        let new_target = self.parameter::<Object>(
             JSTrampolineDescriptorParameterIndices::NewTarget as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_533_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1461_VALUE.p() }),
         );
-        let dispatch_handle = CodeAssembler::unchecked_parameter::<JSDispatchHandleT>(
-            &raw mut (*this).base.base_code_assembler,
-            JSTrampolineDescriptorParameterIndices::DispatchHandle as i32,
-        );
+        let dispatch_handle = self
+            .unchecked_parameter::<JSDispatchHandleT>(JSTrampolineDescriptorParameterIndices::DispatchHandle as i32);
         // Apply the actual tiering. This function must uninstall the tiering builtin.
         impl_(context, function);
         // The dispatch handle of the function shouldn't change.
         // tail_call_js_code will load the code from the dispatch table to guarantee
         // that the signature of the code matches with the number of arguments
         // passed when calling into this trampoline.
-        CodeStubAssembler::tail_call_js_code(
-            this as *mut CodeStubAssembler,
-            context,
-            function,
-            new_target,
-            argc,
-            dispatch_handle,
-            expected_parameter_count,
-        );
+        self.tail_call_js_code(context, function, new_target, argc, dispatch_handle, expected_parameter_count);
     }
 
-    pub unsafe fn tiering_builtin_impl_5(this: *mut Self, impl_: impl Fn(TNode<Context>, TNode<JSFunction>) + Copy) {
-        let expected_parameter_count = Self::load_incoming_parameter_count(this);
-        let function = CodeAssembler::parameter::<JSFunction>(
-            &raw mut (*this).base.base_code_assembler,
+    pub unsafe fn tiering_builtin_impl_5(&self, impl_: impl Fn(TNode<Context>, TNode<JSFunction>) + Copy) {
+        let expected_parameter_count = self.load_incoming_parameter_count();
+        let function = self.parameter::<JSFunction>(
             JSTrampolineDescriptorParameterIndices::Target as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_699_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1698_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter::<Context>(
-            &raw mut (*this).base.base_code_assembler,
+        let context = self.parameter::<Context>(
             JSTrampolineDescriptorParameterIndices::CONTEXT as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1873_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_369_VALUE.p() }),
         );
-        let argc = CodeAssembler::unchecked_parameter::<Int32T>(
-            &raw mut (*this).base.base_code_assembler,
-            JSTrampolineDescriptorParameterIndices::ActualArgumentsCount as i32,
-        );
-        let new_target = CodeAssembler::parameter::<Object>(
-            &raw mut (*this).base.base_code_assembler,
+        let argc =
+            self.unchecked_parameter::<Int32T>(JSTrampolineDescriptorParameterIndices::ActualArgumentsCount as i32);
+        let new_target = self.parameter::<Object>(
             JSTrampolineDescriptorParameterIndices::NewTarget as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_372_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1325_VALUE.p() }),
         );
-        let dispatch_handle = CodeAssembler::unchecked_parameter::<JSDispatchHandleT>(
-            &raw mut (*this).base.base_code_assembler,
-            JSTrampolineDescriptorParameterIndices::DispatchHandle as i32,
-        );
+        let dispatch_handle = self
+            .unchecked_parameter::<JSDispatchHandleT>(JSTrampolineDescriptorParameterIndices::DispatchHandle as i32);
         // Apply the actual tiering. This function must uninstall the tiering builtin.
         impl_(context, function);
         // The dispatch handle of the function shouldn't change.
         // tail_call_js_code will load the code from the dispatch table to guarantee
         // that the signature of the code matches with the number of arguments
         // passed when calling into this trampoline.
-        CodeStubAssembler::tail_call_js_code(
-            this as *mut CodeStubAssembler,
-            context,
-            function,
-            new_target,
-            argc,
-            dispatch_handle,
-            expected_parameter_count,
-        );
+        self.tail_call_js_code(context, function, new_target, argc, dispatch_handle, expected_parameter_count);
     }
 
-    pub unsafe fn tiering_builtin_impl_6(this: *mut Self, impl_: impl Fn(TNode<Context>, TNode<JSFunction>) + Copy) {
-        let expected_parameter_count = Self::load_incoming_parameter_count(this);
-        let function = CodeAssembler::parameter::<JSFunction>(
-            &raw mut (*this).base.base_code_assembler,
+    pub unsafe fn tiering_builtin_impl_6(&self, impl_: impl Fn(TNode<Context>, TNode<JSFunction>) + Copy) {
+        let expected_parameter_count = self.load_incoming_parameter_count();
+        let function = self.parameter::<JSFunction>(
             JSTrampolineDescriptorParameterIndices::Target as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1809_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_401_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter::<Context>(
-            &raw mut (*this).base.base_code_assembler,
+        let context = self.parameter::<Context>(
             JSTrampolineDescriptorParameterIndices::CONTEXT as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1357_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_512_VALUE.p() }),
         );
-        let argc = CodeAssembler::unchecked_parameter::<Int32T>(
-            &raw mut (*this).base.base_code_assembler,
-            JSTrampolineDescriptorParameterIndices::ActualArgumentsCount as i32,
-        );
-        let new_target = CodeAssembler::parameter::<Object>(
-            &raw mut (*this).base.base_code_assembler,
+        let argc =
+            self.unchecked_parameter::<Int32T>(JSTrampolineDescriptorParameterIndices::ActualArgumentsCount as i32);
+        let new_target = self.parameter::<Object>(
             JSTrampolineDescriptorParameterIndices::NewTarget as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1375_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_736_VALUE.p() }),
         );
-        let dispatch_handle = CodeAssembler::unchecked_parameter::<JSDispatchHandleT>(
-            &raw mut (*this).base.base_code_assembler,
-            JSTrampolineDescriptorParameterIndices::DispatchHandle as i32,
-        );
+        let dispatch_handle = self
+            .unchecked_parameter::<JSDispatchHandleT>(JSTrampolineDescriptorParameterIndices::DispatchHandle as i32);
         // Apply the actual tiering. This function must uninstall the tiering builtin.
         impl_(context, function);
         // The dispatch handle of the function shouldn't change.
         // tail_call_js_code will load the code from the dispatch table to guarantee
         // that the signature of the code matches with the number of arguments
         // passed when calling into this trampoline.
-        CodeStubAssembler::tail_call_js_code(
-            this as *mut CodeStubAssembler,
-            context,
-            function,
-            new_target,
-            argc,
-            dispatch_handle,
-            expected_parameter_count,
-        );
+        self.tail_call_js_code(context, function, new_target, argc, dispatch_handle, expected_parameter_count);
     }
 
-    pub unsafe fn tiering_builtin_impl_7(this: *mut Self, impl_: impl Fn(TNode<Context>, TNode<JSFunction>) + Copy) {
-        let expected_parameter_count = Self::load_incoming_parameter_count(this);
-        let function = CodeAssembler::parameter::<JSFunction>(
-            &raw mut (*this).base.base_code_assembler,
+    pub unsafe fn tiering_builtin_impl_7(&self, impl_: impl Fn(TNode<Context>, TNode<JSFunction>) + Copy) {
+        let expected_parameter_count = self.load_incoming_parameter_count();
+        let function = self.parameter::<JSFunction>(
             JSTrampolineDescriptorParameterIndices::Target as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_259_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1298_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter::<Context>(
-            &raw mut (*this).base.base_code_assembler,
+        let context = self.parameter::<Context>(
             JSTrampolineDescriptorParameterIndices::CONTEXT as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_810_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_813_VALUE.p() }),
         );
-        let argc = CodeAssembler::unchecked_parameter::<Int32T>(
-            &raw mut (*this).base.base_code_assembler,
-            JSTrampolineDescriptorParameterIndices::ActualArgumentsCount as i32,
-        );
-        let new_target = CodeAssembler::parameter::<Object>(
-            &raw mut (*this).base.base_code_assembler,
+        let argc =
+            self.unchecked_parameter::<Int32T>(JSTrampolineDescriptorParameterIndices::ActualArgumentsCount as i32);
+        let new_target = self.parameter::<Object>(
             JSTrampolineDescriptorParameterIndices::NewTarget as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_362_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1421_VALUE.p() }),
         );
-        let dispatch_handle = CodeAssembler::unchecked_parameter::<JSDispatchHandleT>(
-            &raw mut (*this).base.base_code_assembler,
-            JSTrampolineDescriptorParameterIndices::DispatchHandle as i32,
-        );
+        let dispatch_handle = self
+            .unchecked_parameter::<JSDispatchHandleT>(JSTrampolineDescriptorParameterIndices::DispatchHandle as i32);
         // Apply the actual tiering. This function must uninstall the tiering builtin.
         impl_(context, function);
         // The dispatch handle of the function shouldn't change.
         // tail_call_js_code will load the code from the dispatch table to guarantee
         // that the signature of the code matches with the number of arguments
         // passed when calling into this trampoline.
-        CodeStubAssembler::tail_call_js_code(
-            this as *mut CodeStubAssembler,
-            context,
-            function,
-            new_target,
-            argc,
-            dispatch_handle,
-            expected_parameter_count,
-        );
+        self.tail_call_js_code(context, function, new_target, argc, dispatch_handle, expected_parameter_count);
     }
 
-    pub unsafe fn tiering_builtin_impl_8(this: *mut Self, impl_: impl Fn(TNode<Context>, TNode<JSFunction>) + Copy) {
-        let expected_parameter_count = Self::load_incoming_parameter_count(this);
-        let function = CodeAssembler::parameter::<JSFunction>(
-            &raw mut (*this).base.base_code_assembler,
+    pub unsafe fn tiering_builtin_impl_8(&self, impl_: impl Fn(TNode<Context>, TNode<JSFunction>) + Copy) {
+        let expected_parameter_count = self.load_incoming_parameter_count();
+        let function = self.parameter::<JSFunction>(
             JSTrampolineDescriptorParameterIndices::Target as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_417_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_975_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter::<Context>(
-            &raw mut (*this).base.base_code_assembler,
+        let context = self.parameter::<Context>(
             JSTrampolineDescriptorParameterIndices::CONTEXT as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1301_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_942_VALUE.p() }),
         );
-        let argc = CodeAssembler::unchecked_parameter::<Int32T>(
-            &raw mut (*this).base.base_code_assembler,
-            JSTrampolineDescriptorParameterIndices::ActualArgumentsCount as i32,
-        );
-        let new_target = CodeAssembler::parameter::<Object>(
-            &raw mut (*this).base.base_code_assembler,
+        let argc =
+            self.unchecked_parameter::<Int32T>(JSTrampolineDescriptorParameterIndices::ActualArgumentsCount as i32);
+        let new_target = self.parameter::<Object>(
             JSTrampolineDescriptorParameterIndices::NewTarget as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1765_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_420_VALUE.p() }),
         );
-        let dispatch_handle = CodeAssembler::unchecked_parameter::<JSDispatchHandleT>(
-            &raw mut (*this).base.base_code_assembler,
-            JSTrampolineDescriptorParameterIndices::DispatchHandle as i32,
-        );
+        let dispatch_handle = self
+            .unchecked_parameter::<JSDispatchHandleT>(JSTrampolineDescriptorParameterIndices::DispatchHandle as i32);
         // Apply the actual tiering. This function must uninstall the tiering builtin.
         impl_(context, function);
         // The dispatch handle of the function shouldn't change.
         // tail_call_js_code will load the code from the dispatch table to guarantee
         // that the signature of the code matches with the number of arguments
         // passed when calling into this trampoline.
-        CodeStubAssembler::tail_call_js_code(
-            this as *mut CodeStubAssembler,
-            context,
-            function,
-            new_target,
-            argc,
-            dispatch_handle,
-            expected_parameter_count,
-        );
+        self.tail_call_js_code(context, function, new_target, argc, dispatch_handle, expected_parameter_count);
     }
 }
 
 impl Generate {
     pub unsafe fn FunctionLogNextExecution(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = FunctionLogNextExecutionAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"FunctionLogNextExecution".as_ptr(),
-            c"../../src/builtins/js-trampoline-assembler.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"FunctionLogNextExecution".p(),
+            c"../../src/builtins/js-trampoline-assembler.cc".p(),
             144,
         );
-        CodeStubAssembler::emit_builtin_prolog(&raw mut (*assembler).base.base, builtin::FunctionLogNextExecution);
-        FunctionLogNextExecutionAssembler::generate_function_log_next_execution_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::FunctionLogNextExecution);
+        assembler.generate_function_log_next_execution_impl();
     }
 }
 
@@ -612,46 +447,44 @@ pub struct FunctionLogNextExecutionAssembler {
     pub base: JSTrampolineAssembler,
 }
 
+rt::derives!(FunctionLogNextExecutionAssembler, base: JSTrampolineAssembler);
+
 impl FunctionLogNextExecutionAssembler {
-    pub unsafe fn generate_function_log_next_execution_impl(this: *mut Self) {
-        JSTrampolineAssembler::tiering_builtin_impl(
-            this as *mut JSTrampolineAssembler,
-            move |context: TNode<Context>, function: TNode<JSFunction>| {
-                CodeAssembler::call_runtime_with_arg_2::<Object, _>(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    FunctionId::FunctionLogNextExecution,
-                    TNode::from_t_node_context(context),
-                    function,
-                );
-            },
-        );
+    pub unsafe fn generate_function_log_next_execution_impl(&self) {
+        self.tiering_builtin_impl(move |context: TNode<Context>, function: TNode<JSFunction>| {
+            self.call_runtime_with_arg_2::<Object, JSFunction>(
+                FunctionId::FunctionLogNextExecution,
+                TNode::from_t_node_context(context),
+                function,
+            );
+        });
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JSTrampolineAssembler::destroy(this as *mut JSTrampolineAssembler); }
+    pub unsafe fn destroy(&self) { JSTrampolineAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        JSTrampolineAssembler::construct(this as *mut JSTrampolineAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { JSTrampolineAssembler::construct(self, state); }
 }
 
 impl rt::Destroy for FunctionLogNextExecutionAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FunctionLogNextExecutionAssembler) { FunctionLogNextExecutionAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut FunctionLogNextExecutionAssembler) {
+        FunctionLogNextExecutionAssembler::destroy(&*this)
+    }
 }
 
 impl Generate {
     pub unsafe fn StartMaglevOptimizeJob(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = StartMaglevOptimizeJobAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"StartMaglevOptimizeJob".as_ptr(),
-            c"../../src/builtins/js-trampoline-assembler.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"StartMaglevOptimizeJob".p(),
+            c"../../src/builtins/js-trampoline-assembler.cc".p(),
             150,
         );
-        CodeStubAssembler::emit_builtin_prolog(&raw mut (*assembler).base.base, builtin::StartMaglevOptimizeJob);
-        StartMaglevOptimizeJobAssembler::generate_start_maglev_optimize_job_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::StartMaglevOptimizeJob);
+        assembler.generate_start_maglev_optimize_job_impl();
     }
 }
 
@@ -661,46 +494,42 @@ pub struct StartMaglevOptimizeJobAssembler {
     pub base: JSTrampolineAssembler,
 }
 
+rt::derives!(StartMaglevOptimizeJobAssembler, base: JSTrampolineAssembler);
+
 impl StartMaglevOptimizeJobAssembler {
-    pub unsafe fn generate_start_maglev_optimize_job_impl(this: *mut Self) {
-        JSTrampolineAssembler::tiering_builtin_impl_2(
-            this as *mut JSTrampolineAssembler,
-            move |context: TNode<Context>, function: TNode<JSFunction>| {
-                CodeAssembler::call_runtime_with_arg_2::<Object, _>(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    FunctionId::StartMaglevOptimizeJob,
-                    TNode::from_t_node_context(context),
-                    function,
-                );
-            },
-        );
+    pub unsafe fn generate_start_maglev_optimize_job_impl(&self) {
+        self.tiering_builtin_impl_2(move |context: TNode<Context>, function: TNode<JSFunction>| {
+            self.call_runtime_with_arg_2::<Object, JSFunction>(
+                FunctionId::StartMaglevOptimizeJob,
+                TNode::from_t_node_context(context),
+                function,
+            );
+        });
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JSTrampolineAssembler::destroy(this as *mut JSTrampolineAssembler); }
+    pub unsafe fn destroy(&self) { JSTrampolineAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        JSTrampolineAssembler::construct(this as *mut JSTrampolineAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { JSTrampolineAssembler::construct(self, state); }
 }
 
 impl rt::Destroy for StartMaglevOptimizeJobAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StartMaglevOptimizeJobAssembler) { StartMaglevOptimizeJobAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut StartMaglevOptimizeJobAssembler) { StartMaglevOptimizeJobAssembler::destroy(&*this) }
 }
 
 impl Generate {
     pub unsafe fn StartTurbofanOptimizeJob(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = StartTurbofanOptimizeJobAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"StartTurbofanOptimizeJob".as_ptr(),
-            c"../../src/builtins/js-trampoline-assembler.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"StartTurbofanOptimizeJob".p(),
+            c"../../src/builtins/js-trampoline-assembler.cc".p(),
             156,
         );
-        CodeStubAssembler::emit_builtin_prolog(&raw mut (*assembler).base.base, builtin::StartTurbofanOptimizeJob);
-        StartTurbofanOptimizeJobAssembler::generate_start_turbofan_optimize_job_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::StartTurbofanOptimizeJob);
+        assembler.generate_start_turbofan_optimize_job_impl();
     }
 }
 
@@ -710,46 +539,44 @@ pub struct StartTurbofanOptimizeJobAssembler {
     pub base: JSTrampolineAssembler,
 }
 
+rt::derives!(StartTurbofanOptimizeJobAssembler, base: JSTrampolineAssembler);
+
 impl StartTurbofanOptimizeJobAssembler {
-    pub unsafe fn generate_start_turbofan_optimize_job_impl(this: *mut Self) {
-        JSTrampolineAssembler::tiering_builtin_impl_3(
-            this as *mut JSTrampolineAssembler,
-            move |context: TNode<Context>, function: TNode<JSFunction>| {
-                CodeAssembler::call_runtime_with_arg_2::<Object, _>(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    FunctionId::StartTurbofanOptimizeJob,
-                    TNode::from_t_node_context(context),
-                    function,
-                );
-            },
-        );
+    pub unsafe fn generate_start_turbofan_optimize_job_impl(&self) {
+        self.tiering_builtin_impl_3(move |context: TNode<Context>, function: TNode<JSFunction>| {
+            self.call_runtime_with_arg_2::<Object, JSFunction>(
+                FunctionId::StartTurbofanOptimizeJob,
+                TNode::from_t_node_context(context),
+                function,
+            );
+        });
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JSTrampolineAssembler::destroy(this as *mut JSTrampolineAssembler); }
+    pub unsafe fn destroy(&self) { JSTrampolineAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        JSTrampolineAssembler::construct(this as *mut JSTrampolineAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { JSTrampolineAssembler::construct(self, state); }
 }
 
 impl rt::Destroy for StartTurbofanOptimizeJobAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StartTurbofanOptimizeJobAssembler) { StartTurbofanOptimizeJobAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut StartTurbofanOptimizeJobAssembler) {
+        StartTurbofanOptimizeJobAssembler::destroy(&*this)
+    }
 }
 
 impl Generate {
     pub unsafe fn OptimizeMaglevEager(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = OptimizeMaglevEagerAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"OptimizeMaglevEager".as_ptr(),
-            c"../../src/builtins/js-trampoline-assembler.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"OptimizeMaglevEager".p(),
+            c"../../src/builtins/js-trampoline-assembler.cc".p(),
             162,
         );
-        CodeStubAssembler::emit_builtin_prolog(&raw mut (*assembler).base.base, builtin::OptimizeMaglevEager);
-        OptimizeMaglevEagerAssembler::generate_optimize_maglev_eager_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::OptimizeMaglevEager);
+        assembler.generate_optimize_maglev_eager_impl();
     }
 }
 
@@ -759,46 +586,42 @@ pub struct OptimizeMaglevEagerAssembler {
     pub base: JSTrampolineAssembler,
 }
 
+rt::derives!(OptimizeMaglevEagerAssembler, base: JSTrampolineAssembler);
+
 impl OptimizeMaglevEagerAssembler {
-    pub unsafe fn generate_optimize_maglev_eager_impl(this: *mut Self) {
-        JSTrampolineAssembler::tiering_builtin_impl_4(
-            this as *mut JSTrampolineAssembler,
-            move |context: TNode<Context>, function: TNode<JSFunction>| {
-                CodeAssembler::call_runtime_with_arg_2::<Object, _>(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    FunctionId::OptimizeMaglevEager,
-                    TNode::from_t_node_context(context),
-                    function,
-                );
-            },
-        );
+    pub unsafe fn generate_optimize_maglev_eager_impl(&self) {
+        self.tiering_builtin_impl_4(move |context: TNode<Context>, function: TNode<JSFunction>| {
+            self.call_runtime_with_arg_2::<Object, JSFunction>(
+                FunctionId::OptimizeMaglevEager,
+                TNode::from_t_node_context(context),
+                function,
+            );
+        });
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JSTrampolineAssembler::destroy(this as *mut JSTrampolineAssembler); }
+    pub unsafe fn destroy(&self) { JSTrampolineAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        JSTrampolineAssembler::construct(this as *mut JSTrampolineAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { JSTrampolineAssembler::construct(self, state); }
 }
 
 impl rt::Destroy for OptimizeMaglevEagerAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptimizeMaglevEagerAssembler) { OptimizeMaglevEagerAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut OptimizeMaglevEagerAssembler) { OptimizeMaglevEagerAssembler::destroy(&*this) }
 }
 
 impl Generate {
     pub unsafe fn OptimizeTurbofanEager(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = OptimizeTurbofanEagerAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"OptimizeTurbofanEager".as_ptr(),
-            c"../../src/builtins/js-trampoline-assembler.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"OptimizeTurbofanEager".p(),
+            c"../../src/builtins/js-trampoline-assembler.cc".p(),
             168,
         );
-        CodeStubAssembler::emit_builtin_prolog(&raw mut (*assembler).base.base, builtin::OptimizeTurbofanEager);
-        OptimizeTurbofanEagerAssembler::generate_optimize_turbofan_eager_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::OptimizeTurbofanEager);
+        assembler.generate_optimize_turbofan_eager_impl();
     }
 }
 
@@ -808,46 +631,42 @@ pub struct OptimizeTurbofanEagerAssembler {
     pub base: JSTrampolineAssembler,
 }
 
+rt::derives!(OptimizeTurbofanEagerAssembler, base: JSTrampolineAssembler);
+
 impl OptimizeTurbofanEagerAssembler {
-    pub unsafe fn generate_optimize_turbofan_eager_impl(this: *mut Self) {
-        JSTrampolineAssembler::tiering_builtin_impl_5(
-            this as *mut JSTrampolineAssembler,
-            move |context: TNode<Context>, function: TNode<JSFunction>| {
-                CodeAssembler::call_runtime_with_arg_2::<Object, _>(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    FunctionId::OptimizeTurbofanEager,
-                    TNode::from_t_node_context(context),
-                    function,
-                );
-            },
-        );
+    pub unsafe fn generate_optimize_turbofan_eager_impl(&self) {
+        self.tiering_builtin_impl_5(move |context: TNode<Context>, function: TNode<JSFunction>| {
+            self.call_runtime_with_arg_2::<Object, JSFunction>(
+                FunctionId::OptimizeTurbofanEager,
+                TNode::from_t_node_context(context),
+                function,
+            );
+        });
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JSTrampolineAssembler::destroy(this as *mut JSTrampolineAssembler); }
+    pub unsafe fn destroy(&self) { JSTrampolineAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        JSTrampolineAssembler::construct(this as *mut JSTrampolineAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { JSTrampolineAssembler::construct(self, state); }
 }
 
 impl rt::Destroy for OptimizeTurbofanEagerAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptimizeTurbofanEagerAssembler) { OptimizeTurbofanEagerAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut OptimizeTurbofanEagerAssembler) { OptimizeTurbofanEagerAssembler::destroy(&*this) }
 }
 
 impl Generate {
     pub unsafe fn MarkLazyDeoptimized(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = MarkLazyDeoptimizedAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"MarkLazyDeoptimized".as_ptr(),
-            c"../../src/builtins/js-trampoline-assembler.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"MarkLazyDeoptimized".p(),
+            c"../../src/builtins/js-trampoline-assembler.cc".p(),
             174,
         );
-        CodeStubAssembler::emit_builtin_prolog(&raw mut (*assembler).base.base, builtin::MarkLazyDeoptimized);
-        MarkLazyDeoptimizedAssembler::generate_mark_lazy_deoptimized_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::MarkLazyDeoptimized);
+        assembler.generate_mark_lazy_deoptimized_impl();
     }
 }
 
@@ -857,48 +676,43 @@ pub struct MarkLazyDeoptimizedAssembler {
     pub base: JSTrampolineAssembler,
 }
 
+rt::derives!(MarkLazyDeoptimizedAssembler, base: JSTrampolineAssembler);
+
 impl MarkLazyDeoptimizedAssembler {
-    pub unsafe fn generate_mark_lazy_deoptimized_impl(this: *mut Self) {
-        JSTrampolineAssembler::tiering_builtin_impl_6(
-            this as *mut JSTrampolineAssembler,
-            move |context: TNode<Context>, function: TNode<JSFunction>| {
-                CodeAssembler::call_runtime_with_2_args_2::<Object, _, _>(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    FunctionId::MarkLazyDeoptimizedOrFlushed,
-                    TNode::from_t_node_context(context),
-                    function,
-                    /* reoptimize */
-                    CodeAssembler::smi_constant_i32(&raw mut (*this).base.base.base_code_assembler, false as i32),
-                );
-            },
-        );
+    pub unsafe fn generate_mark_lazy_deoptimized_impl(&self) {
+        self.tiering_builtin_impl_6(move |context: TNode<Context>, function: TNode<JSFunction>| {
+            self.call_runtime_with_2_args_2::<Object, JSFunction, Smi>(
+                FunctionId::MarkLazyDeoptimizedOrFlushed,
+                TNode::from_t_node_context(context),
+                function,
+                /* reoptimize */ self.smi_constant_i32(false as i32),
+            );
+        });
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JSTrampolineAssembler::destroy(this as *mut JSTrampolineAssembler); }
+    pub unsafe fn destroy(&self) { JSTrampolineAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        JSTrampolineAssembler::construct(this as *mut JSTrampolineAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { JSTrampolineAssembler::construct(self, state); }
 }
 
 impl rt::Destroy for MarkLazyDeoptimizedAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MarkLazyDeoptimizedAssembler) { MarkLazyDeoptimizedAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut MarkLazyDeoptimizedAssembler) { MarkLazyDeoptimizedAssembler::destroy(&*this) }
 }
 
 impl Generate {
     pub unsafe fn MarkReoptimizeLazyDeoptimized(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = MarkReoptimizeLazyDeoptimizedAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"MarkReoptimizeLazyDeoptimized".as_ptr(),
-            c"../../src/builtins/js-trampoline-assembler.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"MarkReoptimizeLazyDeoptimized".p(),
+            c"../../src/builtins/js-trampoline-assembler.cc".p(),
             181,
         );
-        CodeStubAssembler::emit_builtin_prolog(&raw mut (*assembler).base.base, builtin::MarkReoptimizeLazyDeoptimized);
-        MarkReoptimizeLazyDeoptimizedAssembler::generate_mark_reoptimize_lazy_deoptimized_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::MarkReoptimizeLazyDeoptimized);
+        assembler.generate_mark_reoptimize_lazy_deoptimized_impl();
     }
 }
 
@@ -908,50 +722,45 @@ pub struct MarkReoptimizeLazyDeoptimizedAssembler {
     pub base: JSTrampolineAssembler,
 }
 
+rt::derives!(MarkReoptimizeLazyDeoptimizedAssembler, base: JSTrampolineAssembler);
+
 impl MarkReoptimizeLazyDeoptimizedAssembler {
-    pub unsafe fn generate_mark_reoptimize_lazy_deoptimized_impl(this: *mut Self) {
-        JSTrampolineAssembler::tiering_builtin_impl_7(
-            this as *mut JSTrampolineAssembler,
-            move |context: TNode<Context>, function: TNode<JSFunction>| {
-                CodeAssembler::call_runtime_with_2_args_2::<Object, _, _>(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    FunctionId::MarkLazyDeoptimizedOrFlushed,
-                    TNode::from_t_node_context(context),
-                    function,
-                    /* reoptimize */
-                    CodeAssembler::smi_constant_i32(&raw mut (*this).base.base.base_code_assembler, true as i32),
-                );
-            },
-        );
+    pub unsafe fn generate_mark_reoptimize_lazy_deoptimized_impl(&self) {
+        self.tiering_builtin_impl_7(move |context: TNode<Context>, function: TNode<JSFunction>| {
+            self.call_runtime_with_2_args_2::<Object, JSFunction, Smi>(
+                FunctionId::MarkLazyDeoptimizedOrFlushed,
+                TNode::from_t_node_context(context),
+                function,
+                /* reoptimize */ self.smi_constant_i32(true as i32),
+            );
+        });
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JSTrampolineAssembler::destroy(this as *mut JSTrampolineAssembler); }
+    pub unsafe fn destroy(&self) { JSTrampolineAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        JSTrampolineAssembler::construct(this as *mut JSTrampolineAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { JSTrampolineAssembler::construct(self, state); }
 }
 
 impl rt::Destroy for MarkReoptimizeLazyDeoptimizedAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut MarkReoptimizeLazyDeoptimizedAssembler) {
-        MarkReoptimizeLazyDeoptimizedAssembler::destroy(this)
+        MarkReoptimizeLazyDeoptimizedAssembler::destroy(&*this)
     }
 }
 
 impl Generate {
     pub unsafe fn MarkFlushed(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = MarkFlushedAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"MarkFlushed".as_ptr(),
-            c"../../src/builtins/js-trampoline-assembler.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"MarkFlushed".p(),
+            c"../../src/builtins/js-trampoline-assembler.cc".p(),
             188,
         );
-        CodeStubAssembler::emit_builtin_prolog(&raw mut (*assembler).base.base, builtin::MarkFlushed);
-        MarkFlushedAssembler::generate_mark_flushed_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::MarkFlushed);
+        assembler.generate_mark_flushed_impl();
     }
 }
 
@@ -961,33 +770,28 @@ pub struct MarkFlushedAssembler {
     pub base: JSTrampolineAssembler,
 }
 
+rt::derives!(MarkFlushedAssembler, base: JSTrampolineAssembler);
+
 impl MarkFlushedAssembler {
-    pub unsafe fn generate_mark_flushed_impl(this: *mut Self) {
-        JSTrampolineAssembler::tiering_builtin_impl_8(
-            this as *mut JSTrampolineAssembler,
-            move |context: TNode<Context>, function: TNode<JSFunction>| {
-                CodeAssembler::call_runtime_with_2_args_2::<Object, _, _>(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    FunctionId::MarkLazyDeoptimizedOrFlushed,
-                    TNode::from_t_node_context(context),
-                    function,
-                    /* reoptimize */
-                    CodeAssembler::smi_constant_i32(&raw mut (*this).base.base.base_code_assembler, false as i32),
-                );
-            },
-        );
+    pub unsafe fn generate_mark_flushed_impl(&self) {
+        self.tiering_builtin_impl_8(move |context: TNode<Context>, function: TNode<JSFunction>| {
+            self.call_runtime_with_2_args_2::<Object, JSFunction, Smi>(
+                FunctionId::MarkLazyDeoptimizedOrFlushed,
+                TNode::from_t_node_context(context),
+                function,
+                /* reoptimize */ self.smi_constant_i32(false as i32),
+            );
+        });
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JSTrampolineAssembler::destroy(this as *mut JSTrampolineAssembler); }
+    pub unsafe fn destroy(&self) { JSTrampolineAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        JSTrampolineAssembler::construct(this as *mut JSTrampolineAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { JSTrampolineAssembler::construct(self, state); }
 }
 
 impl rt::Destroy for MarkFlushedAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MarkFlushedAssembler) { MarkFlushedAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut MarkFlushedAssembler) { MarkFlushedAssembler::destroy(&*this) }
 }

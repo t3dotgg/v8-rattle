@@ -12,11 +12,13 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::{
     HeapObject, is_bigint_heap_object, is_heap_number_heap_object, is_js_object_heap_object, is_wasm_object_heap_object,
 };
-use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject, TaggedSmi};
 use crate::src::objects::tagged_impl::TaggedImpl;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[inline(always)]
 pub unsafe fn is_object(obj: TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>) -> bool { obj.is_object() }
@@ -27,19 +29,19 @@ pub unsafe fn is_smi(obj: TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u
 /// TODO(leszeks): These exist both as free functions and members of Tagged. They
 /// probably want to be cleaned up at some point.
 #[inline(always)]
-pub unsafe fn is_smi_object(obj: TaggedObject) -> bool { obj.base.is_smi() }
+pub unsafe fn is_smi_object(obj: TaggedObject) -> bool { obj.is_smi() }
 
 #[inline(always)]
 pub unsafe fn is_smi_smi(obj: TaggedSmi) -> bool { true }
 
 #[inline(always)]
-pub unsafe fn is_heap_object(obj: TaggedObject) -> bool { obj.base.is_heap_object_strong() }
+pub unsafe fn is_heap_object(obj: TaggedObject) -> bool { obj.is_heap_object_strong() }
 
 #[inline(always)]
 pub unsafe fn is_heap_object_heap_object(obj: TaggedHeapObject) -> bool { obj.is_heap_object() }
 
 #[inline(always)]
-pub unsafe fn is_zero(obj: TaggedObject) -> bool { obj.base.eq(Smi::zero().base) }
+pub unsafe fn is_zero(obj: TaggedObject) -> bool { obj.eq(Smi::zero().base) }
 
 /// Same, but only permits JS objects.
 #[inline(always)]
@@ -95,7 +97,7 @@ pub unsafe fn is_shared(obj: TaggedObject) -> bool {
         return true;
     }
     // Check if this object is already shared.
-    let instance_type = Map::instance_type(HeapObject::map(object.arrow()).arrow());
+    let instance_type = object.map().instance_type();
     match instance_type {
         // DCHECK(HeapLayout::in_any_shared_space(object));
         instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE

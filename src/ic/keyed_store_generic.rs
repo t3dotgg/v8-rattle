@@ -4,37 +4,33 @@
 //
 // From src/ic/keyed-store-generic.cc, src/ic/keyed-store-generic.h
 
-use std::ptr;
-use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
-use crate::include::v8_maybe::{Maybe, just_copy};
+use crate::include::v8_maybe::{Maybe, just_copy, nothing};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::functional::{__policy_storage, function};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::optional::{NULLOPT, optional_3};
 use crate::lib::source_location::source_location;
-use crate::lib::type_traits::CallWithArgs;
 use crate::src::base::bit_field::BitField;
-use crate::src::builtins::copies::include::v8_maybe::nothing;
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1048_VALUE, SOURCE_LOCATION_IMPL_1067_VALUE, SOURCE_LOCATION_IMPL_1098_VALUE,
-    SOURCE_LOCATION_IMPL_1129_VALUE, SOURCE_LOCATION_IMPL_1241_VALUE, SOURCE_LOCATION_IMPL_1315_VALUE,
-    SOURCE_LOCATION_IMPL_1405_VALUE, SOURCE_LOCATION_IMPL_1446_VALUE, SOURCE_LOCATION_IMPL_151_VALUE,
-    SOURCE_LOCATION_IMPL_1560_VALUE, SOURCE_LOCATION_IMPL_161_VALUE, SOURCE_LOCATION_IMPL_1799_VALUE,
-    SOURCE_LOCATION_IMPL_1828_VALUE, SOURCE_LOCATION_IMPL_1902_VALUE, SOURCE_LOCATION_IMPL_190_VALUE,
-    SOURCE_LOCATION_IMPL_1946_VALUE, SOURCE_LOCATION_IMPL_1998_VALUE, SOURCE_LOCATION_IMPL_2008_VALUE,
-    SOURCE_LOCATION_IMPL_304_VALUE, SOURCE_LOCATION_IMPL_34_VALUE, SOURCE_LOCATION_IMPL_388_VALUE,
-    SOURCE_LOCATION_IMPL_427_VALUE, SOURCE_LOCATION_IMPL_451_VALUE, SOURCE_LOCATION_IMPL_480_VALUE,
-    SOURCE_LOCATION_IMPL_484_VALUE, SOURCE_LOCATION_IMPL_499_VALUE, SOURCE_LOCATION_IMPL_508_VALUE,
-    SOURCE_LOCATION_IMPL_631_VALUE, SOURCE_LOCATION_IMPL_671_VALUE, SOURCE_LOCATION_IMPL_710_VALUE,
-    SOURCE_LOCATION_IMPL_728_VALUE, SOURCE_LOCATION_IMPL_786_VALUE, SOURCE_LOCATION_IMPL_796_VALUE,
-    SOURCE_LOCATION_IMPL_902_VALUE, SOURCE_LOCATION_IMPL_910_VALUE, SOURCE_LOCATION_IMPL_938_VALUE,
-    SOURCE_LOCATION_IMPL_940_VALUE, SOURCE_LOCATION_IMPL_941_VALUE, SOURCE_LOCATION_IMPL_960_VALUE,
+    SOURCE_LOCATION_IMPL_1091_VALUE, SOURCE_LOCATION_IMPL_1136_VALUE, SOURCE_LOCATION_IMPL_1138_VALUE,
+    SOURCE_LOCATION_IMPL_1146_VALUE, SOURCE_LOCATION_IMPL_1197_VALUE, SOURCE_LOCATION_IMPL_1264_VALUE,
+    SOURCE_LOCATION_IMPL_1265_VALUE, SOURCE_LOCATION_IMPL_1304_VALUE, SOURCE_LOCATION_IMPL_1354_VALUE,
+    SOURCE_LOCATION_IMPL_1358_VALUE, SOURCE_LOCATION_IMPL_1374_VALUE, SOURCE_LOCATION_IMPL_1398_VALUE,
+    SOURCE_LOCATION_IMPL_1415_VALUE, SOURCE_LOCATION_IMPL_1525_VALUE, SOURCE_LOCATION_IMPL_1635_VALUE,
+    SOURCE_LOCATION_IMPL_1715_VALUE, SOURCE_LOCATION_IMPL_1784_VALUE, SOURCE_LOCATION_IMPL_1839_VALUE,
+    SOURCE_LOCATION_IMPL_1851_VALUE, SOURCE_LOCATION_IMPL_2091_VALUE, SOURCE_LOCATION_IMPL_329_VALUE,
+    SOURCE_LOCATION_IMPL_366_VALUE, SOURCE_LOCATION_IMPL_393_VALUE, SOURCE_LOCATION_IMPL_451_VALUE,
+    SOURCE_LOCATION_IMPL_459_VALUE, SOURCE_LOCATION_IMPL_470_VALUE, SOURCE_LOCATION_IMPL_509_VALUE,
+    SOURCE_LOCATION_IMPL_511_VALUE, SOURCE_LOCATION_IMPL_564_VALUE, SOURCE_LOCATION_IMPL_611_VALUE,
+    SOURCE_LOCATION_IMPL_653_VALUE, SOURCE_LOCATION_IMPL_742_VALUE, SOURCE_LOCATION_IMPL_74_VALUE,
+    SOURCE_LOCATION_IMPL_793_VALUE, SOURCE_LOCATION_IMPL_826_VALUE, SOURCE_LOCATION_IMPL_849_VALUE,
+    SOURCE_LOCATION_IMPL_91_VALUE, SOURCE_LOCATION_IMPL_940_VALUE, SOURCE_LOCATION_IMPL_982_VALUE,
 };
 use crate::src::builtins::copies::src::codegen::tnode::{
     PHI_MACHINE_REPRESENTATION_OF_HEAP_OBJECT, PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T,
     PHI_MACHINE_REPRESENTATION_OF_MAP, PHI_MACHINE_REPRESENTATION_OF_MAYBE_OBJECT, PHI_MACHINE_REPRESENTATION_OF_NAME,
 };
-use crate::src::codegen::code_stub_assembler::{CodeStubAssembler, LookupMode};
+use crate::src::codegen::code_stub_assembler::LookupMode;
 use crate::src::codegen::interface_descriptors::{
     StoreNoFeedbackDescriptorParameterIndices, StoreWithVectorDescriptorParameterIndices,
 };
@@ -49,8 +45,8 @@ use crate::src::common::globals::{
 };
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState, CodeAssemblerVariable,
-    MessageWithSourceLocation, TypedCodeAssemblerVariable, cast, cast_3,
+    CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState, MessageWithSourceLocation,
+    TypedCodeAssemblerVariable, cast,
 };
 use crate::src::flags::flags::FlagValues;
 use crate::src::ic::accessor_assembler::{
@@ -84,6 +80,9 @@ use crate::src::objects::union::{JSAny, JSAnyNotSmi, MaybeObject};
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::utils::utils::FeedbackSlot;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
+#[cfg(feature = "dchecks")]
+use crate::{src::codegen::code_stub_assembler::CodeStubAssembler};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -150,9 +149,11 @@ pub struct KeyedStoreGenericAssembler {
     pub mode: StoreMode,
 }
 
+rt::derives!(KeyedStoreGenericAssembler, base: AccessorAssembler);
+
 impl KeyedStoreGenericAssembler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AccessorAssembler::destroy(this as *mut AccessorAssembler); }
+    pub unsafe fn destroy(&self) { AccessorAssembler::destroy(self); }
 }
 
 #[repr(u32)]
@@ -172,125 +173,120 @@ pub enum KeyedStoreGenericAssemblerUseStubCache {
 
 impl KeyedStoreGenericAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState, mode: StoreMode) {
-        AccessorAssembler::construct(this as *mut AccessorAssembler, state);
-        (*this).mode = mode;
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>, mode: StoreMode) {
+        AccessorAssembler::construct(self, state);
+        self.m().mode = mode;
     }
 
     #[inline]
     pub unsafe fn emit_generic_property_store(
-        this: *mut Self,
+        &self,
         receiver: TNode<JSReceiver>,
         receiver_map: TNode<Map>,
         instance_type: TNode<Uint16T>,
-        p: *const StoreICParameters,
-        slow: *mut CodeAssemblerLabel,
+        p: Ptr<StoreICParameters>,
+        slow: Ptr<CodeAssemblerLabel>,
     ) {
-        rt::scoped!(ExitPoint, direct_exit = ExitPoint::new(&raw mut (*this).base.base));
-        Self::emit_generic_property_store_exit_point(
-            this,
+        rt::scoped!(ExitPoint, direct_exit = ExitPoint::new(self.base.base.p()));
+        self.emit_generic_property_store_exit_point(
             receiver,
             receiver_map,
             instance_type,
             p,
-            &raw mut direct_exit,
+            direct_exit.p(),
             slow,
-            nothing(),
+            nothing::<LanguageMode>(),
             KeyedStoreGenericAssemblerUseStubCache::DontUseStubCache,
         );
     }
 
     #[inline]
-    pub unsafe fn is_set(this: *const Self) -> bool { matches!((*this).mode, StoreMode::Set) }
+    pub unsafe fn is_set(&self) -> bool { matches!(self.mode, StoreMode::Set) }
 
     #[inline]
-    pub unsafe fn is_define_keyed_own_in_literal(this: *const Self) -> bool {
-        matches!((*this).mode, StoreMode::DefineKeyedOwnInLiteral)
+    pub unsafe fn is_define_keyed_own_in_literal(&self) -> bool {
+        matches!(self.mode, StoreMode::DefineKeyedOwnInLiteral)
     }
 
     #[inline]
-    pub unsafe fn is_define_named_own(this: *const Self) -> bool { matches!((*this).mode, StoreMode::DefineNamedOwn) }
+    pub unsafe fn is_define_named_own(&self) -> bool { matches!(self.mode, StoreMode::DefineNamedOwn) }
 
     #[inline]
-    pub unsafe fn is_define_keyed_own(this: *const Self) -> bool { matches!((*this).mode, StoreMode::DefineKeyedOwn) }
+    pub unsafe fn is_define_keyed_own(&self) -> bool { matches!(self.mode, StoreMode::DefineKeyedOwn) }
 
     #[inline]
-    pub unsafe fn is_any_define_own(this: *const Self) -> bool {
-        Self::is_define_named_own(this) || Self::is_define_keyed_own(this)
-    }
+    pub unsafe fn is_any_define_own(&self) -> bool { self.is_define_named_own() || self.is_define_keyed_own() }
 
     #[inline]
-    pub unsafe fn should_check_prototype(this: *const Self) -> bool { Self::is_set(this) }
+    pub unsafe fn should_check_prototype(&self) -> bool { self.is_set() }
 
     #[inline]
-    pub unsafe fn should_reconfigure_existing(this: *const Self) -> bool { Self::is_define_keyed_own_in_literal(this) }
+    pub unsafe fn should_reconfigure_existing(&self) -> bool { self.is_define_keyed_own_in_literal() }
 
     #[inline]
-    pub unsafe fn should_call_setter(this: *const Self) -> bool { Self::is_set(this) }
+    pub unsafe fn should_call_setter(&self) -> bool { self.is_set() }
 
     #[inline]
-    pub unsafe fn should_check_prototype_validity(this: *const Self) -> bool {
+    pub unsafe fn should_check_prototype_validity(&self) -> bool {
         // We don't do this for "in-literal" stores, because it is impossible for
         // the target object to be a "prototype".
         // We don't need the prototype validity check for "own" stores, because
         // we don't care about the prototype chain.
         // Thus, we need the prototype check only for ordinary stores.
         rt::dcheck!(
-            !!Self::is_set(this)
-                || (Self::is_define_keyed_own_in_literal(this)
-                    || Self::is_define_named_own(this)
-                    || Self::is_define_keyed_own(this))
+            !!self.is_set()
+                || (self.is_define_keyed_own_in_literal() || self.is_define_named_own() || self.is_define_keyed_own())
         );
-        Self::is_set(this)
+        self.is_set()
     }
 }
 
 impl rt::Destroy for KeyedStoreGenericAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut KeyedStoreGenericAssembler) { KeyedStoreGenericAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut KeyedStoreGenericAssembler) { KeyedStoreGenericAssembler::destroy(&*this) }
 }
 
 impl KeyedStoreMegamorphicGenerator {
-    pub unsafe fn generate(state: *mut CodeAssemblerState) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>) {
         rt::object!(assembler = KeyedStoreGenericAssembler::construct(state, StoreMode::Set));
-        KeyedStoreGenericAssembler::keyed_store_megamorphic(assembler);
+        assembler.keyed_store_megamorphic();
     }
 }
 
 impl KeyedStoreGenericGenerator {
-    pub unsafe fn generate(state: *mut CodeAssemblerState) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>) {
         rt::object!(assembler = KeyedStoreGenericAssembler::construct(state, StoreMode::Set));
-        KeyedStoreGenericAssembler::keyed_store_generic(assembler);
+        assembler.keyed_store_generic();
     }
 }
 
 impl DefineKeyedOwnGenericGenerator {
-    pub unsafe fn generate(state: *mut CodeAssemblerState) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>) {
         rt::object!(assembler = KeyedStoreGenericAssembler::construct(state, StoreMode::DefineKeyedOwn));
-        KeyedStoreGenericAssembler::keyed_store_generic(assembler);
+        assembler.keyed_store_generic();
     }
 }
 
 impl StoreICNoFeedbackGenerator {
-    pub unsafe fn generate(state: *mut CodeAssemblerState) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>) {
         rt::object!(assembler = KeyedStoreGenericAssembler::construct(state, StoreMode::Set));
-        KeyedStoreGenericAssembler::store_ic_no_feedback(assembler);
+        assembler.store_ic_no_feedback();
     }
 }
 
 impl DefineNamedOwnICNoFeedbackGenerator {
-    pub unsafe fn generate(state: *mut CodeAssemblerState) {
+    pub unsafe fn generate(state: Ptr<CodeAssemblerState>) {
         // TODO(v8:12548): it's a hack to reuse KeyedStoreGenericAssembler for
         // define_named_own_ic, we should separate it out.
         rt::object!(assembler = KeyedStoreGenericAssembler::construct(state, StoreMode::DefineNamedOwn));
-        KeyedStoreGenericAssembler::store_ic_no_feedback(assembler);
+        assembler.store_ic_no_feedback();
     }
 }
 
 impl KeyedStoreGenericGenerator {
     /// Building block for fast path of Object.assign implementation.
     pub unsafe fn set_property_js_receiver(
-        state: *mut CodeAssemblerState,
+        state: Ptr<CodeAssemblerState>,
         context: TNode<Context>,
         receiver: TNode<JSReceiver>,
         is_simple_receiver: TNode<BoolT>,
@@ -299,21 +295,13 @@ impl KeyedStoreGenericGenerator {
         language_mode: LanguageMode,
     ) {
         rt::object!(assembler = KeyedStoreGenericAssembler::construct(state, StoreMode::Set));
-        KeyedStoreGenericAssembler::store_property_js_receiver(
-            assembler,
-            context,
-            receiver,
-            is_simple_receiver,
-            name,
-            value,
-            language_mode,
-        );
+        assembler.store_property_js_receiver(context, receiver, is_simple_receiver, name, value, language_mode);
     }
 
     /// Same as above but more generic. I.e. the receiver can by anything and the
     /// key does not have to be unique. Essentially the same as keyed_store_generic.
     pub unsafe fn set_property(
-        state: *mut CodeAssemblerState,
+        state: Ptr<CodeAssemblerState>,
         context: TNode<Context>,
         receiver: TNode<JSAny>,
         key: TNode<Object>,
@@ -321,207 +309,162 @@ impl KeyedStoreGenericGenerator {
         language_mode: LanguageMode,
     ) {
         rt::object!(assembler = KeyedStoreGenericAssembler::construct(state, StoreMode::Set));
-        KeyedStoreGenericAssembler::store_property(assembler, context, receiver, key, value, language_mode);
+        assembler.store_property(context, receiver, key, value, language_mode);
     }
 
     pub unsafe fn create_data_property(
-        state: *mut CodeAssemblerState,
+        state: Ptr<CodeAssemblerState>,
         context: TNode<Context>,
         receiver: TNode<JSObject>,
         key: TNode<Object>,
         value: TNode<Object>,
     ) {
         rt::object!(assembler = KeyedStoreGenericAssembler::construct(state, StoreMode::DefineKeyedOwnInLiteral));
-        KeyedStoreGenericAssembler::store_property(
-            assembler,
-            context,
-            TNode::from_t_node_js_object(receiver),
-            key,
-            value,
-            LanguageMode::Strict,
-        );
+        assembler.store_property(context, TNode::from_t_node_js_object(receiver), key, value, LanguageMode::Strict);
     }
 }
 
 impl KeyedStoreGenericAssembler {
     pub unsafe fn branch_if_prototypes_may_have_read_only_elements(
-        this: *mut Self,
+        &self,
         receiver_map: TNode<Map>,
-        maybe_read_only_elements: *mut CodeAssemblerLabel,
-        only_fast_writable_elements: *mut CodeAssemblerLabel,
+        maybe_read_only_elements: Ptr<CodeAssemblerLabel>,
+        only_fast_writable_elements: Ptr<CodeAssemblerLabel>,
     ) {
         rt::object!(
             TypedCodeAssemblerVariable<Map>,
             var_map = TypedCodeAssemblerVariable::<Map>::construct::<{ PHI_MACHINE_REPRESENTATION_OF_MAP as u8 }>(
-                &raw mut (*this).base.base.base_code_assembler
+                self.base_code_assembler.p()
             )
         );
-        TypedCodeAssemblerVariable::assign(var_map, receiver_map);
+        var_map.assign(receiver_map);
         rt::object!(
             loop_body = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base.base_code_assembler,
-                var_map as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                var_map.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_body);
-        CodeStubAssembler::bind(&raw mut (*this).base.base, loop_body);
-        let map = TypedCodeAssemblerVariable::value(var_map);
-        let prototype = TNode::<HeapObject>::from_t_node_js_prototype(CodeStubAssembler::load_map_prototype(
-            &raw mut (*this).base.base,
-            map,
-        ));
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_null(
-                &raw mut (*this).base.base,
+        self.goto(loop_body);
+        self.bind(loop_body);
+        let map = var_map.value();
+        let prototype = TNode::<HeapObject>::from_t_node_js_prototype(self.load_map_prototype(map));
+        self.goto_if(
+            TNode::from_t_node(self.is_null(
                 TNode::from_t_node_heap_object(prototype),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_960_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_742_VALUE.p() }),
             )),
             only_fast_writable_elements,
             GotoHint::None,
         );
-        let prototype_map = CodeStubAssembler::load_map(&raw mut (*this).base.base, prototype);
-        TypedCodeAssemblerVariable::assign(var_map, prototype_map);
-        let instance_type = CodeStubAssembler::load_map_instance_type(&raw mut (*this).base.base, prototype_map);
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_custom_elements_receiver_instance_type(
-                &raw mut (*this).base.base,
-                TNode::from_t_node_uint16_t(instance_type),
-            )),
+        let prototype_map = self.load_map(prototype);
+        var_map.assign(prototype_map);
+        let instance_type = self.load_map_instance_type(prototype_map);
+        self.goto_if(
+            TNode::from_t_node(
+                self.is_custom_elements_receiver_instance_type(TNode::from_t_node_uint16_t(instance_type)),
+            ),
             maybe_read_only_elements,
             GotoHint::None,
         );
-        let elements_kind = CodeStubAssembler::load_map_elements_kind(&raw mut (*this).base.base, prototype_map);
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_fast_or_non_extensible_or_sealed_elements_kind(
-                &raw mut (*this).base.base,
-                elements_kind,
-            )),
+        let elements_kind = self.load_map_elements_kind(prototype_map);
+        self.goto_if(
+            TNode::from_t_node(self.is_fast_or_non_extensible_or_sealed_elements_kind(elements_kind)),
             loop_body,
             GotoHint::None,
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                &raw mut (*this).base.base.base_code_assembler,
+        self.goto_if(
+            TNode::from_t_node(self.word32_equal_word32_t(
                 TNode::from_t_node_int32_t(elements_kind),
-                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    ElementsKind::NO_ELEMENTS as i32,
-                )),
+                TNode::from_t_node_int32_t(self.int32_constant(ElementsKind::NO_ELEMENTS as i32)),
             )),
             loop_body,
             GotoHint::None,
         );
-        CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, maybe_read_only_elements);
+        self.goto(maybe_read_only_elements);
     }
 
     pub unsafe fn try_rewrite_elements(
-        this: *mut Self,
+        &self,
         receiver: TNode<JSObject>,
         receiver_map: TNode<Map>,
         elements: TNode<FixedArrayBase>,
         native_context: TNode<NativeContext>,
         from_kind: ElementsKind,
         to_kind: ElementsKind,
-        bailout: *mut CodeAssemblerLabel,
+        bailout: Ptr<CodeAssemblerLabel>,
     ) {
-        rt::dcheck!(CodeStubAssembler::is_fast_packed_elements_kind(&raw mut (*this).base.base, from_kind));
+        rt::dcheck!(CodeStubAssembler::is_fast_packed_elements_kind(self, from_kind));
         let holey_from_kind = get_holey_elements_kind(from_kind);
         let holey_to_kind = get_holey_elements_kind(to_kind);
         if AllocationSite::should_track_with_to(from_kind, to_kind) {
-            CodeStubAssembler::trap_allocation_site_in_cache(&raw mut (*this).base.base, receiver, bailout);
+            self.trap_allocation_site_in_cache(receiver, bailout);
         }
         rt::object!(
-            perform_transition = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            perform_transition =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            check_holey_map = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            check_holey_map =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
             TypedCodeAssemblerVariable<Map>,
             var_target_map = TypedCodeAssemblerVariable::<Map>::construct::<{ PHI_MACHINE_REPRESENTATION_OF_MAP as u8 }>(
-                &raw mut (*this).base.base.base_code_assembler
+                self.base_code_assembler.p()
             )
         );
         // Check if the receiver has the default |from_kind| map.
-        let packed_map = CodeStubAssembler::load_js_array_elements_map_elements_kind(
-            &raw mut (*this).base.base,
-            from_kind,
-            native_context,
-        );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_not_equal(
-                &raw mut (*this).base.base,
+        let packed_map = self.load_js_array_elements_map_elements_kind(from_kind, native_context);
+        self.goto_if(
+            TNode::from_t_node(self.tagged_not_equal(
                 TNode::from_t_node_map(receiver_map),
                 TNode::from_t_node_map(packed_map),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_671_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1146_VALUE.p() }),
             )),
             check_holey_map,
             GotoHint::None,
         );
-        TypedCodeAssemblerVariable::assign(
-            var_target_map,
-            cast!(
-                &raw mut (*this).base.base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                    TNode::from_t_node_native_context(native_context),
-                    Context::array_map_index(to_kind)
-                ),
-                Map
+        var_target_map.assign(cast!(
+            self,
+            self.base_torque_generated_exported_macros_assembler.LoadContextElementNoCell_3(
+                TNode::from_t_node_native_context(native_context),
+                Context::array_map_index(to_kind)
             ),
-        );
-        CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, perform_transition);
+            Object,
+            Map
+        ));
+        self.goto(perform_transition);
         // Check if the receiver has the default |holey_from_kind| map.
-        CodeStubAssembler::bind(&raw mut (*this).base.base, check_holey_map);
-        let holey_map = TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-            &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
+        self.bind(check_holey_map);
+        let holey_map = self.base_torque_generated_exported_macros_assembler.LoadContextElementNoCell_3(
             TNode::from_t_node_native_context(native_context),
             Context::array_map_index(holey_from_kind),
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_not_equal(
-                &raw mut (*this).base.base,
+        self.goto_if(
+            TNode::from_t_node(self.tagged_not_equal(
                 TNode::from_t_node_map(receiver_map),
                 TNode::from_t_node_object(holey_map),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1902_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_826_VALUE.p() }),
             )),
             bailout,
             GotoHint::None,
         );
-        TypedCodeAssemblerVariable::assign(
-            var_target_map,
-            cast!(
-                &raw mut (*this).base.base.base_code_assembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                    &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                    TNode::from_t_node_native_context(native_context),
-                    Context::array_map_index(holey_to_kind)
-                ),
-                Map
+        var_target_map.assign(cast!(
+            self,
+            self.base_torque_generated_exported_macros_assembler.LoadContextElementNoCell_3(
+                TNode::from_t_node_native_context(native_context),
+                Context::array_map_index(holey_to_kind)
             ),
-        );
-        CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, perform_transition);
+            Object,
+            Map
+        ));
+        self.goto(perform_transition);
         // Found a supported transition target map, perform the transition!
-        CodeStubAssembler::bind(&raw mut (*this).base.base, perform_transition);
-        if CodeStubAssembler::is_double_elements_kind(&raw mut (*this).base.base, from_kind)
-            != CodeStubAssembler::is_double_elements_kind(&raw mut (*this).base.base, to_kind)
-        {
-            let capacity = CodeStubAssembler::load_fixed_array_base_length(&raw mut (*this).base.base, elements);
-            CodeStubAssembler::grow_elements_capacity(
-                &raw mut (*this).base.base,
+        self.bind(perform_transition);
+        if self.is_double_elements_kind(from_kind) != self.is_double_elements_kind(to_kind) {
+            let capacity = self.load_fixed_array_base_length(elements);
+            self.grow_elements_capacity(
                 TNode::from_t_node_js_object(receiver),
                 elements,
                 from_kind,
@@ -531,88 +474,70 @@ impl KeyedStoreGenericAssembler {
                 bailout,
             );
         }
-        CodeStubAssembler::store_map(
-            &raw mut (*this).base.base,
-            TNode::from_t_node_js_object(receiver),
-            TypedCodeAssemblerVariable::value(var_target_map),
-        );
+        self.store_map(TNode::from_t_node_js_object(receiver), var_target_map.value());
     }
 
     pub unsafe fn try_change_to_holey_map_helper(
-        this: *mut Self,
+        &self,
         receiver: TNode<JSObject>,
         receiver_map: TNode<Map>,
         native_context: TNode<NativeContext>,
         packed_kind: ElementsKind,
         holey_kind: ElementsKind,
-        done: *mut CodeAssemblerLabel,
-        map_mismatch: *mut CodeAssemblerLabel,
-        bailout: *mut CodeAssemblerLabel,
+        done: Ptr<CodeAssemblerLabel>,
+        map_mismatch: Ptr<CodeAssemblerLabel>,
+        bailout: Ptr<CodeAssemblerLabel>,
     ) {
-        let packed_map = CodeStubAssembler::load_js_array_elements_map_elements_kind(
-            &raw mut (*this).base.base,
-            packed_kind,
-            native_context,
-        );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_not_equal(
-                &raw mut (*this).base.base,
+        let packed_map = self.load_js_array_elements_map_elements_kind(packed_kind, native_context);
+        self.goto_if(
+            TNode::from_t_node(self.tagged_not_equal(
                 TNode::from_t_node_map(receiver_map),
                 TNode::from_t_node_map(packed_map),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1560_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_849_VALUE.p() }),
             )),
             map_mismatch,
             GotoHint::None,
         );
         if AllocationSite::should_track_with_to(packed_kind, holey_kind) {
-            CodeStubAssembler::trap_allocation_site_in_cache(&raw mut (*this).base.base, receiver, bailout);
+            self.trap_allocation_site_in_cache(receiver, bailout);
         }
         let holey_map = cast!(
-            &raw mut (*this).base.base.base_code_assembler,
-            TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell_3(
-                &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
+            self,
+            self.base_torque_generated_exported_macros_assembler.LoadContextElementNoCell_3(
                 TNode::from_t_node_native_context(native_context),
                 Context::array_map_index(holey_kind)
             ),
+            Object,
             Map
         );
-        CodeStubAssembler::store_map(&raw mut (*this).base.base, TNode::from_t_node_js_object(receiver), holey_map);
-        CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, done);
+        self.store_map(TNode::from_t_node_js_object(receiver), holey_map);
+        self.goto(done);
     }
 
     pub unsafe fn try_change_to_holey_map(
-        this: *mut Self,
+        &self,
         receiver: TNode<JSObject>,
         receiver_map: TNode<Map>,
         current_elements_kind: TNode<Word32T>,
         context: TNode<Context>,
         packed_kind: ElementsKind,
-        bailout: *mut CodeAssemblerLabel,
+        bailout: Ptr<CodeAssemblerLabel>,
     ) {
         let holey_kind = get_holey_elements_kind(packed_kind);
         rt::object!(
-            already_holey = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            already_holey =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                &raw mut (*this).base.base.base_code_assembler,
+        self.goto_if(
+            TNode::from_t_node(self.word32_equal_word32_t(
                 current_elements_kind,
-                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    holey_kind as i32,
-                )),
+                TNode::from_t_node_int32_t(self.int32_constant(holey_kind as i32)),
             )),
             already_holey,
             GotoHint::None,
         );
-        let native_context = CodeStubAssembler::load_native_context(&raw mut (*this).base.base, context);
-        Self::try_change_to_holey_map_helper(
-            this,
+        let native_context = self.load_native_context(context);
+        self.try_change_to_holey_map_helper(
             receiver,
             receiver_map,
             native_context,
@@ -622,62 +547,47 @@ impl KeyedStoreGenericAssembler {
             bailout,
             bailout,
         );
-        CodeStubAssembler::bind(&raw mut (*this).base.base, already_holey);
+        self.bind(already_holey);
     }
 
     pub unsafe fn try_change_to_holey_map_multi(
-        this: *mut Self,
+        &self,
         receiver: TNode<JSObject>,
         receiver_map: TNode<Map>,
         current_elements_kind: TNode<Word32T>,
         context: TNode<Context>,
         packed_kind: ElementsKind,
         packed_kind_2: ElementsKind,
-        bailout: *mut CodeAssemblerLabel,
+        bailout: Ptr<CodeAssemblerLabel>,
     ) {
         let holey_kind = get_holey_elements_kind(packed_kind);
         let holey_kind_2 = get_holey_elements_kind(packed_kind_2);
         rt::object!(
-            already_holey = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            already_holey =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            check_other_kind = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            check_other_kind =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                &raw mut (*this).base.base.base_code_assembler,
+        self.goto_if(
+            TNode::from_t_node(self.word32_equal_word32_t(
                 current_elements_kind,
-                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    holey_kind as i32,
-                )),
+                TNode::from_t_node_int32_t(self.int32_constant(holey_kind as i32)),
             )),
             already_holey,
             GotoHint::None,
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                &raw mut (*this).base.base.base_code_assembler,
+        self.goto_if(
+            TNode::from_t_node(self.word32_equal_word32_t(
                 current_elements_kind,
-                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    holey_kind_2 as i32,
-                )),
+                TNode::from_t_node_int32_t(self.int32_constant(holey_kind_2 as i32)),
             )),
             already_holey,
             GotoHint::None,
         );
-        let native_context = CodeStubAssembler::load_native_context(&raw mut (*this).base.base, context);
-        Self::try_change_to_holey_map_helper(
-            this,
+        let native_context = self.load_native_context(context);
+        self.try_change_to_holey_map_helper(
             receiver,
             receiver_map,
             native_context,
@@ -687,9 +597,8 @@ impl KeyedStoreGenericAssembler {
             check_other_kind,
             bailout,
         );
-        CodeStubAssembler::bind(&raw mut (*this).base.base, check_other_kind);
-        Self::try_change_to_holey_map_helper(
-            this,
+        self.bind(check_other_kind);
+        self.try_change_to_holey_map_helper(
             receiver,
             receiver_map,
             native_context,
@@ -699,43 +608,31 @@ impl KeyedStoreGenericAssembler {
             bailout,
             bailout,
         );
-        CodeStubAssembler::bind(&raw mut (*this).base.base, already_holey);
+        self.bind(already_holey);
     }
 
     pub unsafe fn maybe_update_length_and_return(
-        this: *mut Self,
+        &self,
         receiver: TNode<JSObject>,
         index: TNode<IntPtrT>,
         value: TNode<Object>,
         update_length: UpdateLength,
     ) {
         if !matches!(update_length, UpdateLength::DontChangeLength) {
-            let new_length = CodeStubAssembler::smi_tag(
-                &raw mut (*this).base.base,
-                CodeAssembler::signed_word_t(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_add(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        index,
-                        CodeAssembler::int_ptr_constant(&raw mut (*this).base.base.base_code_assembler, 1),
-                    )),
-                ),
+            let new_length = self.smi_tag(
+                self.signed_word_t(TNode::from_t_node_int_ptr_t(self.int_ptr_add(index, self.int_ptr_constant(1)))),
             );
-            CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-                _,
-                { MachineRepresentationOf::<Smi>::VALUE as u8 },
-            >(
-                &raw mut (*this).base.base,
+            self.store_object_field_no_write_barrier_i32::<Smi, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
                 TNode::from_t_node_js_object(receiver),
                 offset_of!(JSArray, length) as i32,
                 new_length,
             );
         }
-        CodeAssembler::return_(&raw mut (*this).base.base.base_code_assembler, value);
+        self.return_(value);
     }
 
     pub unsafe fn store_element_with_capacity(
-        this: *mut Self,
+        &self,
         receiver: TNode<JSObject>,
         receiver_map: TNode<Map>,
         elements: TNode<FixedArrayBase>,
@@ -743,27 +640,19 @@ impl KeyedStoreGenericAssembler {
         index: TNode<IntPtrT>,
         value: TNode<Object>,
         context: TNode<Context>,
-        slow: *mut CodeAssemblerLabel,
+        slow: Ptr<CodeAssemblerLabel>,
         update_length: UpdateLength,
     ) {
         if !matches!(update_length, UpdateLength::DontChangeLength) {
             // Check if the length property is writable. The fast check is only
             // supported for fast properties.
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::is_dictionary_map(&raw mut (*this).base.base, receiver_map)),
-                slow,
-                GotoHint::None,
-            );
+            self.goto_if(TNode::from_t_node(self.is_dictionary_map(receiver_map)), slow, GotoHint::None);
             // The length property is non-configurable, so it's guaranteed to always
             // be the first property.
-            let descriptors = CodeStubAssembler::load_map_descriptors(&raw mut (*this).base.base, receiver_map);
-            let details =
-                CodeStubAssembler::load_details_by_descriptor_entry_i32(&raw mut (*this).base.base, descriptors, 0);
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::is_set_word32_with_mask(
-                    &raw mut (*this).base.base,
+            let descriptors = self.load_map_descriptors(receiver_map);
+            let details = self.load_details_by_descriptor_entry_i32(descriptors, 0);
+            self.goto_if(
+                TNode::from_t_node(self.is_set_word32_with_mask(
                     TNode::from_t_node_uint32_t(details),
                     PropertyDetails::ATTRIBUTES_READ_ONLY_MASK as u32,
                 )),
@@ -779,194 +668,152 @@ impl KeyedStoreGenericAssembler {
         };
         let header_size: i32 = 7;
         rt::object!(
-            check_double_elements = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            check_double_elements =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            check_cow_elements = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            check_cow_elements =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
-        let elements_map =
-            CodeStubAssembler::load_map(&raw mut (*this).base.base, TNode::from_t_node_fixed_array_base(elements));
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_not_fixed_array_map(
-                &raw mut (*this).base.base,
+        let elements_map = self.load_map(TNode::from_t_node_fixed_array_base(elements));
+        self.goto_if(
+            TNode::from_t_node(self.is_not_fixed_array_map(
                 TNode::from_t_node_map(elements_map),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_940_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1635_VALUE.p() }),
             )),
             check_double_elements,
             GotoHint::None,
         );
         // FixedArray backing store -> Smi or object elements.
-        let offset = CodeStubAssembler::element_offset_from_index(
-            &raw mut (*this).base.base,
-            index,
-            ElementsKind::PACKED_ELEMENTS,
-            header_size,
-        );
-        if !Self::is_define_keyed_own_in_literal(this) {
-            // Check if we're about to overwrite the hole. We can safely do that
-            // only if there can be no setters on the prototype chain.
-            // If we know that we're storing beyond the previous array length, we
-            // can skip the hole check (and always assume the hole).
-            {
+        {
+            let offset = self.element_offset_from_index::<IntPtrT>(index, ElementsKind::PACKED_ELEMENTS, header_size);
+            if !self.is_define_keyed_own_in_literal() {
+                // Check if we're about to overwrite the hole. We can safely do that
+                // only if there can be no setters on the prototype chain.
+                // If we know that we're storing beyond the previous array length, we
+                // can skip the hole check (and always assume the hole).
                 rt::object!(
                     hole_check_passed = CodeAssemblerLabel::construct(
-                        &raw mut (*this).base.base.base_code_assembler,
+                        self.base_code_assembler.p(),
                         CodeAssemblerLabelType::NonDeferred
                     )
                 );
                 if matches!(update_length, UpdateLength::DontChangeLength) {
-                    let element = cast_3!(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        CodeAssembler::load_machine_type_with_offset(
-                            &raw mut (*this).base.base.base_code_assembler,
+                    let element = cast!(
+                        self,
+                        self.load_machine_type_with_offset(
                             MachineType::AnyTagged(),
                             elements.to_node_ptr(),
                             offset.to_node_ptr()
                         ),
                         Object
                     );
-                    CodeAssembler::goto_if(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        TNode::from_t_node(CodeStubAssembler::is_not_the_hole(
-                            &raw mut (*this).base.base,
+                    self.goto_if(
+                        TNode::from_t_node(self.is_not_the_hole(
                             element,
-                            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_710_VALUE.p() }),
+                            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1715_VALUE.p() }),
                         )),
                         hole_check_passed,
                         GotoHint::None,
                     );
                 }
-                Self::branch_if_prototypes_may_have_read_only_elements(this, receiver_map, slow, hole_check_passed);
-                CodeStubAssembler::bind(&raw mut (*this).base.base, hole_check_passed);
+                self.branch_if_prototypes_may_have_read_only_elements(receiver_map, slow, hole_check_passed);
+                self.bind(hole_check_passed);
             }
-        }
-        // Check if the value we're storing matches the elements_kind. Smis
-        // can always be stored.
-        {
-            rt::object!(
-                non_smi_value = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
-            );
-            CodeAssembler::goto_if_not(
-                &raw mut (*this).base.base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                    &raw mut (*this).base.base,
-                    TNode::from_t_node_object(value),
-                )),
-                non_smi_value,
-                GotoHint::None,
-            );
-            // If we're about to introduce holes, ensure holey elements.
-            if matches!(update_length, UpdateLength::BumpLengthWithGap) {
-                Self::try_change_to_holey_map_multi(
-                    this,
-                    receiver,
-                    receiver_map,
-                    elements_kind,
-                    context,
-                    ElementsKind::PACKED_SMI_ELEMENTS,
-                    ElementsKind::PACKED_ELEMENTS,
-                    slow,
+            // Check if the value we're storing matches the elements_kind. Smis
+            // can always be stored.
+            {
+                rt::object!(
+                    non_smi_value = CodeAssemblerLabel::construct(
+                        self.base_code_assembler.p(),
+                        CodeAssemblerLabelType::NonDeferred
+                    )
                 );
+                self.goto_if_not(
+                    TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(value))),
+                    non_smi_value,
+                    GotoHint::None,
+                );
+                // If we're about to introduce holes, ensure holey elements.
+                if matches!(update_length, UpdateLength::BumpLengthWithGap) {
+                    self.try_change_to_holey_map_multi(
+                        receiver,
+                        receiver_map,
+                        elements_kind,
+                        context,
+                        ElementsKind::PACKED_SMI_ELEMENTS,
+                        ElementsKind::PACKED_ELEMENTS,
+                        slow,
+                    );
+                }
+                self.store_no_write_barrier_with_value(
+                    MachineRepresentation::TaggedSigned,
+                    elements.to_node_ptr(),
+                    offset.to_node_ptr(),
+                    value.to_node_ptr(),
+                );
+                self.maybe_update_length_and_return(receiver, index, value, update_length);
+                self.bind(non_smi_value);
             }
-            CodeAssembler::store_no_write_barrier_with_value(
-                &raw mut (*this).base.base.base_code_assembler,
-                MachineRepresentation::TaggedSigned,
-                elements.to_node_ptr(),
-                offset.to_node_ptr(),
-                value.to_node_ptr(),
-            );
-            Self::maybe_update_length_and_return(this, receiver, index, value, update_length);
-            CodeStubAssembler::bind(&raw mut (*this).base.base, non_smi_value);
-        }
-        // Check if we already have object elements; just do the store if so.
-        {
-            rt::object!(
-                must_transition = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
-            );
-            const { assert!(ElementsKind::PACKED_SMI_ELEMENTS as i32 == 0) };
-            const { assert!(ElementsKind::HOLEY_SMI_ELEMENTS as i32 == 1) };
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::int32_less_than_or_equal(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    elements_kind,
-                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        ElementsKind::HOLEY_SMI_ELEMENTS as i32,
+            // Check if we already have object elements; just do the store if so.
+            {
+                rt::object!(
+                    must_transition = CodeAssemblerLabel::construct(
+                        self.base_code_assembler.p(),
+                        CodeAssemblerLabelType::NonDeferred
+                    )
+                );
+                const { assert!(ElementsKind::PACKED_SMI_ELEMENTS as i32 == 0) };
+                const { assert!(ElementsKind::HOLEY_SMI_ELEMENTS as i32 == 1) };
+                self.goto_if(
+                    TNode::from_t_node(self.int32_less_than_or_equal(
+                        elements_kind,
+                        TNode::from_t_node_int32_t(self.int32_constant(ElementsKind::HOLEY_SMI_ELEMENTS as i32)),
                     )),
-                )),
-                must_transition,
-                GotoHint::None,
-            );
-            if matches!(update_length, UpdateLength::BumpLengthWithGap) {
-                Self::try_change_to_holey_map(
-                    this,
-                    receiver,
-                    receiver_map,
-                    elements_kind,
-                    context,
-                    ElementsKind::PACKED_ELEMENTS,
-                    slow,
+                    must_transition,
+                    GotoHint::None,
                 );
+                if matches!(update_length, UpdateLength::BumpLengthWithGap) {
+                    self.try_change_to_holey_map(
+                        receiver,
+                        receiver_map,
+                        elements_kind,
+                        context,
+                        ElementsKind::PACKED_ELEMENTS,
+                        slow,
+                    );
+                }
+                self.store_with_value(elements.to_node_ptr(), offset.to_node_ptr(), value.to_node_ptr());
+                self.maybe_update_length_and_return(receiver, index, value, update_length);
+                self.bind(must_transition);
             }
-            CodeAssembler::store_with_value(
-                &raw mut (*this).base.base.base_code_assembler,
-                elements.to_node_ptr(),
-                offset.to_node_ptr(),
-                value.to_node_ptr(),
-            );
-            Self::maybe_update_length_and_return(this, receiver, index, value, update_length);
-            CodeStubAssembler::bind(&raw mut (*this).base.base, must_transition);
-        }
-        // Transition to the required ElementsKind.
-        {
+            // Transition to the required ElementsKind.
             rt::object!(
-                transition_to_double = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                transition_to_double =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
             rt::object!(
-                transition_to_object = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                transition_to_object =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
-            let native_context = CodeStubAssembler::load_native_context(&raw mut (*this).base.base, context);
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base.base_code_assembler,
-                TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
-                    &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                    cast!(&raw mut (*this).base.base.base_code_assembler, value, HeapObject),
-                )),
+            let native_context = self.load_native_context(context);
+            self.goto_if(
+                TNode::from_t_node(
+                    self.base_torque_generated_exported_macros_assembler
+                        .IsHeapNumber(cast!(self, value, Object, HeapObject)),
+                ),
                 transition_to_double,
                 GotoHint::None,
             );
-            CodeAssembler::goto_if_not(
-                &raw mut (*this).base.base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::is_undefined(
-                    &raw mut (*this).base.base,
+            self.goto_if_not(
+                TNode::from_t_node(self.is_undefined(
                     value,
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1048_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_366_VALUE.p() }),
                 )),
                 transition_to_object,
                 GotoHint::None,
             );
-            Self::try_rewrite_elements(
-                this,
+            self.try_rewrite_elements(
                 receiver,
                 receiver_map,
                 elements,
@@ -976,58 +823,34 @@ impl KeyedStoreGenericAssembler {
                 slow,
             );
             // Reload migrated elements.
-            let double_elements = CodeStubAssembler::load_elements(&raw mut (*this).base.base, receiver);
-            let double_offset = CodeStubAssembler::element_offset_from_index(
-                &raw mut (*this).base.base,
-                index,
-                ElementsKind::PACKED_DOUBLE_ELEMENTS,
-                header_size,
-            );
+            let double_elements = self.load_elements(receiver);
+            let double_offset =
+                self.element_offset_from_index::<IntPtrT>(index, ElementsKind::PACKED_DOUBLE_ELEMENTS, header_size);
             // Make sure we do not store signalling NaNs into double arrays.
-            if CodeAssembler::is64(&raw const (*this).base.base.base_code_assembler) {
-                CodeAssembler::store_no_write_barrier_with_value(
-                    &raw mut (*this).base.base.base_code_assembler,
+            if self.is64() {
+                self.store_no_write_barrier_with_value(
                     MachineRepresentation::Word64,
                     double_elements.to_node_ptr(),
                     double_offset.to_node_ptr(),
-                    CodeAssembler::uint64_constant(&raw mut (*this).base.base.base_code_assembler, UNDEFINED_NAN_INT64)
-                        .to_node_ptr(),
+                    self.uint64_constant(UNDEFINED_NAN_INT64).to_node_ptr(),
                 );
             } else {
                 const { assert!(UNDEFINED_NAN_LOWER32 == UNDEFINED_NAN_UPPER32) };
-                CodeAssembler::store_no_write_barrier_with_value(
-                    &raw mut (*this).base.base.base_code_assembler,
+                self.store_no_write_barrier_with_value(
                     MachineRepresentation::Word32,
                     double_elements.to_node_ptr(),
                     double_offset.to_node_ptr(),
-                    CodeAssembler::uint32_constant(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        UNDEFINED_NAN_LOWER32,
-                    )
-                    .to_node_ptr(),
+                    self.uint32_constant(UNDEFINED_NAN_LOWER32).to_node_ptr(),
                 );
-                CodeAssembler::store_no_write_barrier_with_value(
-                    &raw mut (*this).base.base.base_code_assembler,
+                self.store_no_write_barrier_with_value(
                     MachineRepresentation::Word32,
                     double_elements.to_node_ptr(),
-                    CodeAssembler::int_ptr_add(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        double_offset,
-                        CodeAssembler::int_ptr_constant(
-                            &raw mut (*this).base.base.base_code_assembler,
-                            INT32_SIZE as isize,
-                        ),
-                    )
-                    .to_node_ptr(),
-                    CodeAssembler::uint32_constant(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        UNDEFINED_NAN_LOWER32,
-                    )
-                    .to_node_ptr(),
+                    self.int_ptr_add(double_offset, self.int_ptr_constant(INT32_SIZE as isize)).to_node_ptr(),
+                    self.uint32_constant(UNDEFINED_NAN_LOWER32).to_node_ptr(),
                 );
             }
-            Self::maybe_update_length_and_return(this, receiver, index, value, update_length);
-            CodeStubAssembler::bind(&raw mut (*this).base.base, transition_to_double);
+            self.maybe_update_length_and_return(receiver, index, value, update_length);
+            self.bind(transition_to_double);
             // If we're adding holes at the end, always transition to a holey
             // elements kind, otherwise try to remain packed.
             let target_kind: ElementsKind = if matches!(update_length, UpdateLength::BumpLengthWithGap) {
@@ -1035,8 +858,7 @@ impl KeyedStoreGenericAssembler {
             } else {
                 ElementsKind::PACKED_DOUBLE_ELEMENTS
             };
-            Self::try_rewrite_elements(
-                this,
+            self.try_rewrite_elements(
                 receiver,
                 receiver_map,
                 elements,
@@ -1046,30 +868,20 @@ impl KeyedStoreGenericAssembler {
                 slow,
             );
             // Reload migrated elements.
-            let double_elements = CodeStubAssembler::load_elements(&raw mut (*this).base.base, receiver);
-            let double_offset = CodeStubAssembler::element_offset_from_index(
-                &raw mut (*this).base.base,
-                index,
-                ElementsKind::PACKED_DOUBLE_ELEMENTS,
-                header_size,
-            );
+            let double_elements = self.load_elements(receiver);
+            let double_offset =
+                self.element_offset_from_index::<IntPtrT>(index, ElementsKind::PACKED_DOUBLE_ELEMENTS, header_size);
             // Make sure we do not store signalling NaNs into double arrays.
-            let mut double_value = CodeAssembler::float64_silence_nan(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeStubAssembler::load_heap_number_value(
-                    &raw mut (*this).base.base,
-                    cast!(&raw mut (*this).base.base.base_code_assembler, value, HeapObject),
-                ),
-            );
-            CodeAssembler::store_no_write_barrier_with_value(
-                &raw mut (*this).base.base.base_code_assembler,
+            let mut double_value =
+                self.float64_silence_nan(self.load_heap_number_value(cast!(self, value, Object, HeapObject)));
+            self.store_no_write_barrier_with_value(
                 MachineRepresentation::Float64,
                 double_elements.to_node_ptr(),
                 double_offset.to_node_ptr(),
                 double_value.to_node_ptr(),
             );
-            Self::maybe_update_length_and_return(this, receiver, index, value, update_length);
-            CodeStubAssembler::bind(&raw mut (*this).base.base, transition_to_object);
+            self.maybe_update_length_and_return(receiver, index, value, update_length);
+            self.bind(transition_to_object);
             // If we're adding holes at the end, always transition to a holey
             // elements kind, otherwise try to remain packed.
             let target_kind: ElementsKind = if matches!(update_length, UpdateLength::BumpLengthWithGap) {
@@ -1077,8 +889,7 @@ impl KeyedStoreGenericAssembler {
             } else {
                 ElementsKind::PACKED_ELEMENTS
             };
-            Self::try_rewrite_elements(
-                this,
+            self.try_rewrite_elements(
                 receiver,
                 receiver_map,
                 elements,
@@ -1088,94 +899,67 @@ impl KeyedStoreGenericAssembler {
                 slow,
             );
             // The elements backing store didn't change, no reload necessary.
-            CodeAssembler::store_with_value(
-                &raw mut (*this).base.base.base_code_assembler,
-                elements.to_node_ptr(),
-                offset.to_node_ptr(),
-                value.to_node_ptr(),
-            );
-            Self::maybe_update_length_and_return(this, receiver, index, value, update_length);
+            self.store_with_value(elements.to_node_ptr(), offset.to_node_ptr(), value.to_node_ptr());
+            self.maybe_update_length_and_return(receiver, index, value, update_length);
         }
-        CodeStubAssembler::bind(&raw mut (*this).base.base, check_double_elements);
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_not_fixed_double_array_map(
-                &raw mut (*this).base.base,
+        self.bind(check_double_elements);
+        self.goto_if(
+            TNode::from_t_node(self.is_not_fixed_double_array_map(
                 TNode::from_t_node_map(elements_map),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_480_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1398_VALUE.p() }),
             )),
             check_cow_elements,
             GotoHint::None,
         );
         // FixedDoubleArray backing store -> double elements.
-        let offset = CodeStubAssembler::element_offset_from_index(
-            &raw mut (*this).base.base,
-            index,
-            ElementsKind::PACKED_DOUBLE_ELEMENTS,
-            header_size,
-        );
-        if !Self::is_define_keyed_own_in_literal(this) {
+        let offset =
+            self.element_offset_from_index::<IntPtrT>(index, ElementsKind::PACKED_DOUBLE_ELEMENTS, header_size);
+        if !self.is_define_keyed_own_in_literal() {
             // Check if we're about to overwrite the hole. We can safely do that
             // only if there can be no setters on the prototype chain.
-            {
+            rt::object!(
+                hole_check_passed =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
+            );
+            // If we know that we're storing beyond the previous array length, we
+            // can skip the hole check (and always assume the hole).
+            if matches!(update_length, UpdateLength::DontChangeLength) {
                 rt::object!(
-                    hole_check_passed = CodeAssemblerLabel::construct(
-                        &raw mut (*this).base.base.base_code_assembler,
+                    found_hole = CodeAssemblerLabel::construct(
+                        self.base_code_assembler.p(),
                         CodeAssemblerLabelType::NonDeferred
                     )
                 );
-                // If we know that we're storing beyond the previous array length, we
-                // can skip the hole check (and always assume the hole).
-                if matches!(update_length, UpdateLength::DontChangeLength) {
-                    rt::object!(
-                        found_hole = CodeAssemblerLabel::construct(
-                            &raw mut (*this).base.base.base_code_assembler,
-                            CodeAssemblerLabelType::NonDeferred
-                        )
-                    );
-                    CodeStubAssembler::load_double_with_undefined_and_hole_check(
-                        &raw mut (*this).base.base,
-                        TNode::from_t_node_fixed_array_base(elements),
-                        offset,
-                        hole_check_passed,
-                        found_hole,
-                        MachineType::None_(),
-                    );
-                    CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, hole_check_passed);
-                    CodeStubAssembler::bind(&raw mut (*this).base.base, found_hole);
-                }
-                Self::branch_if_prototypes_may_have_read_only_elements(this, receiver_map, slow, hole_check_passed);
-                CodeStubAssembler::bind(&raw mut (*this).base.base, hole_check_passed);
+                self.load_double_with_undefined_and_hole_check(
+                    TNode::from_t_node_fixed_array_base(elements),
+                    offset,
+                    hole_check_passed,
+                    found_hole,
+                    MachineType::None_(),
+                );
+                self.goto(hole_check_passed);
+                self.bind(found_hole);
             }
+            self.branch_if_prototypes_may_have_read_only_elements(receiver_map, slow, hole_check_passed);
+            self.bind(hole_check_passed);
         }
         // Try to store the value as a double.
         {
             rt::object!(
-                non_number_value = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                non_number_value =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
             rt::object!(
-                undefined_value = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                undefined_value =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
             // V8_ENABLE_UNDEFINED_DOUBLE
-            let mut double_value = CodeStubAssembler::try_tagged_to_float64(
-                &raw mut (*this).base.base,
-                value,
-                undefined_value,
-                non_number_value,
-            );
+            let mut double_value = self.try_tagged_to_float64(value, undefined_value, non_number_value);
             // Make sure we do not store signalling NaNs into double arrays.
-            double_value =
-                CodeAssembler::float64_silence_nan(&raw mut (*this).base.base.base_code_assembler, double_value);
+            double_value = self.float64_silence_nan(double_value);
             // If we're about to introduce holes, ensure holey elements.
             if matches!(update_length, UpdateLength::BumpLengthWithGap) {
-                Self::try_change_to_holey_map(
-                    this,
+                self.try_change_to_holey_map(
                     receiver,
                     receiver_map,
                     elements_kind,
@@ -1184,20 +968,18 @@ impl KeyedStoreGenericAssembler {
                     slow,
                 );
             }
-            CodeAssembler::store_no_write_barrier_with_value(
-                &raw mut (*this).base.base.base_code_assembler,
+            self.store_no_write_barrier_with_value(
                 MachineRepresentation::Float64,
                 elements.to_node_ptr(),
                 offset.to_node_ptr(),
                 double_value.to_node_ptr(),
             );
-            Self::maybe_update_length_and_return(this, receiver, index, value, update_length);
+            self.maybe_update_length_and_return(receiver, index, value, update_length);
             // Convert undefined to double value.
 
-            CodeStubAssembler::bind(&raw mut (*this).base.base, undefined_value);
+            self.bind(undefined_value);
             // If we're about to introduce undefined, ensure holey elements.
-            Self::try_change_to_holey_map(
-                this,
+            self.try_change_to_holey_map(
                 receiver,
                 receiver_map,
                 elements_kind,
@@ -1205,60 +987,39 @@ impl KeyedStoreGenericAssembler {
                 ElementsKind::PACKED_DOUBLE_ELEMENTS,
                 slow,
             );
-            if CodeAssembler::is64(&raw const (*this).base.base.base_code_assembler) {
-                CodeAssembler::store_no_write_barrier_with_value(
-                    &raw mut (*this).base.base.base_code_assembler,
+            if self.is64() {
+                self.store_no_write_barrier_with_value(
                     MachineRepresentation::Word64,
                     elements.to_node_ptr(),
                     offset.to_node_ptr(),
-                    CodeAssembler::uint64_constant(&raw mut (*this).base.base.base_code_assembler, UNDEFINED_NAN_INT64)
-                        .to_node_ptr(),
+                    self.uint64_constant(UNDEFINED_NAN_INT64).to_node_ptr(),
                 );
             } else {
                 const { assert!(UNDEFINED_NAN_LOWER32 == UNDEFINED_NAN_UPPER32) };
-                CodeAssembler::store_no_write_barrier_with_value(
-                    &raw mut (*this).base.base.base_code_assembler,
+                self.store_no_write_barrier_with_value(
                     MachineRepresentation::Word32,
                     elements.to_node_ptr(),
                     offset.to_node_ptr(),
-                    CodeAssembler::uint32_constant(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        UNDEFINED_NAN_LOWER32,
-                    )
-                    .to_node_ptr(),
+                    self.uint32_constant(UNDEFINED_NAN_LOWER32).to_node_ptr(),
                 );
-                CodeAssembler::store_no_write_barrier_with_value(
-                    &raw mut (*this).base.base.base_code_assembler,
+                self.store_no_write_barrier_with_value(
                     MachineRepresentation::Word32,
                     elements.to_node_ptr(),
-                    CodeAssembler::int_ptr_add(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        offset,
-                        CodeAssembler::int_ptr_constant(
-                            &raw mut (*this).base.base.base_code_assembler,
-                            INT32_SIZE as isize,
-                        ),
-                    )
-                    .to_node_ptr(),
-                    CodeAssembler::uint32_constant(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        UNDEFINED_NAN_LOWER32,
-                    )
-                    .to_node_ptr(),
+                    self.int_ptr_add(offset, self.int_ptr_constant(INT32_SIZE as isize)).to_node_ptr(),
+                    self.uint32_constant(UNDEFINED_NAN_LOWER32).to_node_ptr(),
                 );
             }
-            Self::maybe_update_length_and_return(this, receiver, index, value, update_length);
-            CodeStubAssembler::bind(&raw mut (*this).base.base, non_number_value);
+            self.maybe_update_length_and_return(receiver, index, value, update_length);
+            self.bind(non_number_value);
         }
         // Transition to object elements.
-        let native_context = CodeStubAssembler::load_native_context(&raw mut (*this).base.base, context);
+        let native_context = self.load_native_context(context);
         let target_kind: ElementsKind = if matches!(update_length, UpdateLength::BumpLengthWithGap) {
             ElementsKind::HOLEY_ELEMENTS
         } else {
             ElementsKind::PACKED_ELEMENTS
         };
-        Self::try_rewrite_elements(
-            this,
+        self.try_rewrite_elements(
             receiver,
             receiver_map,
             elements,
@@ -1268,166 +1029,109 @@ impl KeyedStoreGenericAssembler {
             slow,
         );
         // Reload migrated elements.
-        let fast_elements = CodeStubAssembler::load_elements(&raw mut (*this).base.base, receiver);
-        let fast_offset = CodeStubAssembler::element_offset_from_index(
-            &raw mut (*this).base.base,
-            index,
-            ElementsKind::PACKED_ELEMENTS,
-            header_size,
-        );
-        CodeAssembler::store_with_value(
-            &raw mut (*this).base.base.base_code_assembler,
-            fast_elements.to_node_ptr(),
-            fast_offset.to_node_ptr(),
-            value.to_node_ptr(),
-        );
-        Self::maybe_update_length_and_return(this, receiver, index, value, update_length);
-        CodeStubAssembler::bind(&raw mut (*this).base.base, check_cow_elements);
+        let fast_elements = self.load_elements(receiver);
+        let fast_offset = self.element_offset_from_index::<IntPtrT>(index, ElementsKind::PACKED_ELEMENTS, header_size);
+        self.store_with_value(fast_elements.to_node_ptr(), fast_offset.to_node_ptr(), value.to_node_ptr());
+        self.maybe_update_length_and_return(receiver, index, value, update_length);
+        self.bind(check_cow_elements);
         // TODO(jkummerow): Use grow_elements_capacity instead of bailing out.
-        CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, slow);
+        self.goto(slow);
     }
 
     pub unsafe fn emit_generic_element_store(
-        this: *mut Self,
+        &self,
         receiver: TNode<JSObject>,
         receiver_map: TNode<Map>,
         instance_type: TNode<Uint16T>,
         index: TNode<IntPtrT>,
         value: TNode<Object>,
         context: TNode<Context>,
-        slow: *mut CodeAssemblerLabel,
+        slow: Ptr<CodeAssemblerLabel>,
     ) {
         rt::object!(
-            if_fast = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            if_fast = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            if_in_bounds = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            if_in_bounds =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            if_increment_length_by_one = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            if_increment_length_by_one =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            if_bump_length_with_gap = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            if_bump_length_with_gap =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            if_grow = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            if_grow = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            if_nonfast = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            if_nonfast =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            if_typed_array = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            if_typed_array =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            if_dictionary = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            if_dictionary =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
-        let elements = CodeStubAssembler::load_elements(&raw mut (*this).base.base, receiver);
-        let elements_kind = CodeStubAssembler::load_map_elements_kind(&raw mut (*this).base.base, receiver_map);
-        CodeAssembler::branch_integral_t(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_fast_elements_kind_int32_t(
-                &raw mut (*this).base.base,
-                elements_kind,
-            )),
+        let elements = self.load_elements(receiver);
+        let elements_kind = self.load_map_elements_kind(receiver_map);
+        self.branch_integral_t(
+            TNode::from_t_node(self.is_fast_elements_kind_int32_t(elements_kind)),
             if_fast,
             if_nonfast,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(&raw mut (*this).base.base, if_fast);
+        self.bind(if_fast);
         rt::object!(
-            if_array = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            if_array = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_js_array_instance_type(
-                &raw mut (*this).base.base,
-                TNode::from_t_node_uint16_t(instance_type),
-            )),
+        self.goto_if(
+            TNode::from_t_node(self.is_js_array_instance_type(TNode::from_t_node_uint16_t(instance_type))),
             if_array,
             GotoHint::None,
         );
-        let capacity = CodeStubAssembler::load_fixed_array_base_length(&raw mut (*this).base.base, elements);
-        CodeAssembler::branch_integral_t(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
-                &raw mut (*this).base.base.base_code_assembler,
-                TNode::from_t_node_int_ptr_t(index),
-                TNode::from_t_node_int_ptr_t(capacity),
-            )),
+        let capacity = self.load_fixed_array_base_length(elements);
+        self.branch_integral_t(
+            TNode::from_t_node(
+                self.uint_ptr_less_than(TNode::from_t_node_int_ptr_t(index), TNode::from_t_node_int_ptr_t(capacity)),
+            ),
             if_in_bounds,
             if_grow,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(&raw mut (*this).base.base, if_array);
-        let length = CodeStubAssembler::positive_smi_untag(
-            &raw mut (*this).base.base,
-            CodeStubAssembler::load_fast_js_array_length(
-                &raw mut (*this).base.base,
-                cast!(&raw mut (*this).base.base.base_code_assembler, receiver, JSArray),
+        self.bind(if_array);
+        let length = self.positive_smi_untag(self.load_fast_js_array_length(cast!(self, receiver, JSObject, JSArray)));
+        self.goto_if(
+            TNode::from_t_node(
+                self.uint_ptr_less_than(TNode::from_t_node_int_ptr_t(index), TNode::from_t_node_int_ptr_t(length)),
             ),
-        );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
-                &raw mut (*this).base.base.base_code_assembler,
-                TNode::from_t_node_int_ptr_t(index),
-                TNode::from_t_node_int_ptr_t(length),
-            )),
             if_in_bounds,
             GotoHint::None,
         );
-        let capacity = CodeStubAssembler::load_fixed_array_base_length(&raw mut (*this).base.base, elements);
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::uint_ptr_greater_than_or_equal(
-                &raw mut (*this).base.base.base_code_assembler,
+        let capacity = self.load_fixed_array_base_length(elements);
+        self.goto_if(
+            TNode::from_t_node(self.uint_ptr_greater_than_or_equal(
                 TNode::from_t_node_int_ptr_t(index),
                 TNode::from_t_node_int_ptr_t(capacity),
             )),
             if_grow,
             GotoHint::None,
         );
-        CodeAssembler::branch_integral_t(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::word_equal(
-                &raw mut (*this).base.base.base_code_assembler,
-                TNode::from_t_node_int_ptr_t(index),
-                TNode::from_t_node_int_ptr_t(length),
-            )),
+        self.branch_integral_t(
+            TNode::from_t_node(
+                self.word_equal(TNode::from_t_node_int_ptr_t(index), TNode::from_t_node_int_ptr_t(length)),
+            ),
             if_increment_length_by_one,
             if_bump_length_with_gap,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(&raw mut (*this).base.base, if_in_bounds);
-        Self::store_element_with_capacity(
-            this,
+        self.bind(if_in_bounds);
+        self.store_element_with_capacity(
             receiver,
             receiver_map,
             elements,
@@ -1438,9 +1142,8 @@ impl KeyedStoreGenericAssembler {
             slow,
             UpdateLength::DontChangeLength,
         );
-        CodeStubAssembler::bind(&raw mut (*this).base.base, if_increment_length_by_one);
-        Self::store_element_with_capacity(
-            this,
+        self.bind(if_increment_length_by_one);
+        self.store_element_with_capacity(
             receiver,
             receiver_map,
             elements,
@@ -1451,9 +1154,8 @@ impl KeyedStoreGenericAssembler {
             slow,
             UpdateLength::IncrementLengthByOne,
         );
-        CodeStubAssembler::bind(&raw mut (*this).base.base, if_bump_length_with_gap);
-        Self::store_element_with_capacity(
-            this,
+        self.bind(if_bump_length_with_gap);
+        self.store_element_with_capacity(
             receiver,
             receiver_map,
             elements,
@@ -1468,171 +1170,133 @@ impl KeyedStoreGenericAssembler {
         // an ElementsKind transition might be necessary.
         // The index can also be negative or larger than MAX_ELEMENT_INDEX at this
         // point! Jump to the runtime in that case to convert it to a named property.
-        CodeStubAssembler::bind(&raw mut (*this).base.base, if_grow);
-        CodeAssembler::comment_message_with_source_location(
-            &raw mut (*this).base.base.base_code_assembler,
-            MessageWithSourceLocation::new(
-                c"Grow backing store".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_304_VALUE.p() }),
-            ),
-        );
+        self.bind(if_grow);
+        self.comment_message_with_source_location(MessageWithSourceLocation::new(
+            c"Grow backing store".p(),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1784_VALUE.p() }),
+        ));
         // TODO(jkummerow): Support inline backing store growth.
-        CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, slow);
+        self.goto(slow);
         // Any ElementsKind > LAST_FAST_ELEMENTS_KIND jumps here for further
         // dispatch.
-        CodeStubAssembler::bind(&raw mut (*this).base.base, if_nonfast);
+        self.bind(if_nonfast);
         const {
             assert!(
                 ElementsKind::LAST_ELEMENTS_KIND as i32
                     == ElementsKind::LAST_RAB_GSAB_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
             )
         };
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::int32_greater_than_or_equal(
-                &raw mut (*this).base.base.base_code_assembler,
+        self.goto_if(
+            TNode::from_t_node(self.int32_greater_than_or_equal(
                 TNode::from_t_node_int32_t(elements_kind),
-                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    ElementsKind::FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32,
-                )),
+                TNode::from_t_node_int32_t(
+                    self.int32_constant(ElementsKind::FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32),
+                ),
             )),
             if_typed_array,
             GotoHint::None,
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                &raw mut (*this).base.base.base_code_assembler,
+        self.goto_if(
+            TNode::from_t_node(self.word32_equal_word32_t(
                 TNode::from_t_node_int32_t(elements_kind),
-                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    ElementsKind::DICTIONARY_ELEMENTS as i32,
-                )),
+                TNode::from_t_node_int32_t(self.int32_constant(ElementsKind::DICTIONARY_ELEMENTS as i32)),
             )),
             if_dictionary,
             GotoHint::None,
         );
-        CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, slow);
-        CodeStubAssembler::bind(&raw mut (*this).base.base, if_dictionary);
-        CodeAssembler::comment_message_with_source_location(
-            &raw mut (*this).base.base.base_code_assembler,
-            MessageWithSourceLocation::new(
-                c"Dictionary".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1828_VALUE.p() }),
-            ),
-        );
+        self.goto(slow);
+        self.bind(if_dictionary);
+        self.comment_message_with_source_location(MessageWithSourceLocation::new(
+            c"Dictionary".p(),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1358_VALUE.p() }),
+        ));
         // TODO(jkummerow): Support storing to dictionary elements.
-        CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, slow);
-        CodeStubAssembler::bind(&raw mut (*this).base.base, if_typed_array);
-        CodeAssembler::comment_message_with_source_location(
-            &raw mut (*this).base.base.base_code_assembler,
-            MessageWithSourceLocation::new(
-                c"Typed array".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_902_VALUE.p() }),
-            ),
-        );
+        self.goto(slow);
+        self.bind(if_typed_array);
+        self.comment_message_with_source_location(MessageWithSourceLocation::new(
+            c"Typed array".p(),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_611_VALUE.p() }),
+        ));
         // TODO(jkummerow): Support typed arrays. Note: RAB / GSAB backed typed
         // arrays end up here too.
-        CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, slow);
+        self.goto(slow);
     }
 
     pub unsafe fn lookup_property_on_prototype_chain(
-        this: *mut Self,
+        &self,
         receiver_map: TNode<Map>,
         name: TNode<Name>,
-        accessor: *mut CodeAssemblerLabel,
-        var_accessor_pair: *mut TypedCodeAssemblerVariable<Object>,
-        var_accessor_holder: *mut TypedCodeAssemblerVariable<HeapObject>,
-        readonly: *mut CodeAssemblerLabel,
-        bailout: *mut CodeAssemblerLabel,
+        accessor: Ptr<CodeAssemblerLabel>,
+        var_accessor_pair: Ptr<TypedCodeAssemblerVariable<Object>>,
+        var_accessor_holder: Ptr<TypedCodeAssemblerVariable<HeapObject>>,
+        readonly: Ptr<CodeAssemblerLabel>,
+        bailout: Ptr<CodeAssemblerLabel>,
     ) {
         rt::object!(
-            ok_to_write = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            ok_to_write =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
             TypedCodeAssemblerVariable<HeapObject>,
             var_holder = TypedCodeAssemblerVariable::<HeapObject>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_HEAP_OBJECT as u8 },
-            >(&raw mut (*this).base.base.base_code_assembler)
+            >(self.base_code_assembler.p())
         );
         rt::object!(
             TypedCodeAssemblerVariable<Map>,
             var_holder_map = TypedCodeAssemblerVariable::<Map>::construct::<{ PHI_MACHINE_REPRESENTATION_OF_MAP as u8 }>(
-                &raw mut (*this).base.base.base_code_assembler
+                self.base_code_assembler.p()
             )
         );
-        TypedCodeAssemblerVariable::assign(
-            var_holder,
-            TNode::<HeapObject>::from_t_node_js_prototype(CodeStubAssembler::load_map_prototype(
-                &raw mut (*this).base.base,
-                receiver_map,
-            )),
-        );
-        TypedCodeAssemblerVariable::assign(
-            var_holder_map,
-            CodeStubAssembler::load_map(
-                &raw mut (*this).base.base,
-                TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(var_holder),
-            ),
-        );
+        var_holder.assign(TNode::<HeapObject>::from_t_node_js_prototype(self.load_map_prototype(receiver_map)));
+        var_holder_map.assign(self.load_map(var_holder.value()));
         rt::object!(
             loop_ = CodeAssemblerLabel::construct_with_vars(
-                &raw mut (*this).base.base.base_code_assembler,
-                initializer_list::of(&[
-                    var_holder as *mut CodeAssemblerVariable,
-                    var_holder_map as *mut CodeAssemblerVariable
-                ]),
+                self.base_code_assembler.p(),
+                initializer_list::of(&[var_holder.cast(), var_holder_map.cast()]),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_);
-        CodeStubAssembler::bind(&raw mut (*this).base.base, loop_);
+        self.goto(loop_);
+        self.bind(loop_);
         {
-            let holder = TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(var_holder);
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::is_null(
-                    &raw mut (*this).base.base,
+            let holder = var_holder.value();
+            self.goto_if(
+                TNode::from_t_node(self.is_null(
                     TNode::from_t_node_heap_object(holder),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1067_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1265_VALUE.p() }),
                 )),
                 ok_to_write,
                 GotoHint::None,
             );
-            let holder_map = TypedCodeAssemblerVariable::value(var_holder_map);
-            let instance_type = CodeStubAssembler::load_map_instance_type(&raw mut (*this).base.base, holder_map);
+            let holder_map = var_holder_map.value();
+            let instance_type = self.load_map_instance_type(holder_map);
             rt::object!(
-                next_proto = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                next_proto =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
             {
                 rt::object!(
                     found = CodeAssemblerLabel::construct(
-                        &raw mut (*this).base.base.base_code_assembler,
+                        self.base_code_assembler.p(),
                         CodeAssemblerLabelType::NonDeferred
                     )
                 );
                 rt::object!(
                     found_fast = CodeAssemblerLabel::construct(
-                        &raw mut (*this).base.base.base_code_assembler,
+                        self.base_code_assembler.p(),
                         CodeAssemblerLabelType::NonDeferred
                     )
                 );
                 rt::object!(
                     found_dict = CodeAssemblerLabel::construct(
-                        &raw mut (*this).base.base.base_code_assembler,
+                        self.base_code_assembler.p(),
                         CodeAssemblerLabelType::NonDeferred
                     )
                 );
                 rt::object!(
                     found_global = CodeAssemblerLabel::construct(
-                        &raw mut (*this).base.base.base_code_assembler,
+                        self.base_code_assembler.p(),
                         CodeAssemblerLabelType::NonDeferred
                     )
                 );
@@ -1640,16 +1304,15 @@ impl KeyedStoreGenericAssembler {
                     TypedCodeAssemblerVariable<HeapObject>,
                     var_meta_storage = TypedCodeAssemblerVariable::<HeapObject>::construct::<
                         { PHI_MACHINE_REPRESENTATION_OF_HEAP_OBJECT as u8 },
-                    >(&raw mut (*this).base.base.base_code_assembler)
+                    >(self.base_code_assembler.p())
                 );
                 rt::object!(
                     TypedCodeAssemblerVariable<IntPtrT>,
                     var_entry = TypedCodeAssemblerVariable::<IntPtrT>::construct::<
                         { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-                    >(&raw mut (*this).base.base.base_code_assembler)
+                    >(self.base_code_assembler.p())
                 );
-                CodeStubAssembler::try_lookup_property(
-                    &raw mut (*this).base.base,
+                self.try_lookup_property(
                     holder,
                     holder_map,
                     TNode::from_t_node_uint16_t(instance_type),
@@ -1662,26 +1325,15 @@ impl KeyedStoreGenericAssembler {
                     next_proto,
                     bailout,
                 );
-                CodeStubAssembler::bind(&raw mut (*this).base.base, found_fast);
-                let descriptors = cast!(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(var_meta_storage),
-                    DescriptorArray
-                );
-                let name_index = TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_entry);
-                let details =
-                    CodeStubAssembler::load_details_by_key_index(&raw mut (*this).base.base, descriptors, name_index);
-                AccessorAssembler::jump_if_data_property(
-                    this as *mut AccessorAssembler,
-                    details,
-                    ok_to_write,
-                    readonly,
-                );
+                self.bind(found_fast);
+                let descriptors = cast!(self, var_meta_storage.value(), HeapObject, DescriptorArray);
+                let name_index = var_entry.value();
+                let details = self.load_details_by_key_index(descriptors, name_index);
+                self.jump_if_data_property(details, ok_to_write, readonly);
                 // Accessor case.
                 // TODO(jkummerow): Implement a trimmed-down
                 // LoadAccessorFromFastObject.
-                CodeStubAssembler::load_property_from_fast_object_t_node(
-                    &raw mut (*this).base.base,
+                self.load_property_from_fast_object_t_node(
                     holder,
                     holder_map,
                     descriptors,
@@ -1689,163 +1341,103 @@ impl KeyedStoreGenericAssembler {
                     details,
                     var_accessor_pair,
                 );
-                TypedCodeAssemblerVariable::assign(var_accessor_holder, holder);
-                CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, accessor);
-                CodeStubAssembler::bind(&raw mut (*this).base.base, found_dict);
-                let dictionary = cast!(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(var_meta_storage),
-                    NameDictionary
-                );
-                let entry = TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_entry);
-                let details = CodeStubAssembler::load_details_by_key_index_container::<
-                    _,
-                    { NameDictionary::ENTRY_DETAILS_INDEX },
-                >(&raw mut (*this).base.base, dictionary, entry);
-                AccessorAssembler::jump_if_data_property(
-                    this as *mut AccessorAssembler,
-                    details,
-                    ok_to_write,
-                    readonly,
-                );
+                var_accessor_holder.assign(holder);
+                self.goto(accessor);
+                self.bind(found_dict);
+                let dictionary = cast!(self, var_meta_storage.value(), HeapObject, NameDictionary);
+                let entry = var_entry.value();
+                let details = self
+                    .load_details_by_key_index_container::<NameDictionary, { NameDictionary::ENTRY_DETAILS_INDEX }>(
+                        dictionary, entry,
+                    );
+                self.jump_if_data_property(details, ok_to_write, readonly);
                 if !accessor.is_null() {
                     // Accessor case.
-                    TypedCodeAssemblerVariable::assign(
-                        var_accessor_pair,
-                        CodeStubAssembler::load_value_by_key_index_container::<_, { NameDictionary::ENTRY_VALUE_INDEX }>(
-                            &raw mut (*this).base.base,
-                            dictionary,
-                            entry,
-                        ),
-                    );
-                    TypedCodeAssemblerVariable::assign(var_accessor_holder, holder);
-                    CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, accessor);
+                    var_accessor_pair.assign(self.load_value_by_key_index_container::<NameDictionary, { NameDictionary::ENTRY_VALUE_INDEX }>(dictionary, entry));
+                    var_accessor_holder.assign(holder);
+                    self.goto(accessor);
                 } else {
-                    CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, ok_to_write);
+                    self.goto(ok_to_write);
                 }
-                CodeStubAssembler::bind(&raw mut (*this).base.base, found_global);
-                let dictionary = cast!(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(var_meta_storage),
-                    GlobalDictionary
-                );
-                let entry = TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_entry);
-                let property_cell = cast!(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    CodeStubAssembler::load_value_by_key_index_container::<
-                        _,
-                        { BaseNameDictionary::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_VALUE_INDEX },
-                    >(&raw mut (*this).base.base, dictionary, entry),
-                    PropertyCell
-                );
-                let value = CodeStubAssembler::load_object_field(
-                    &raw mut (*this).base.base,
+                self.bind(found_global);
+                let dictionary = cast!(self, var_meta_storage.value(), HeapObject, GlobalDictionary);
+                let entry = var_entry.value();
+                let property_cell = cast!(self, self.load_value_by_key_index_container::<GlobalDictionary, { BaseNameDictionary::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_VALUE_INDEX }>(dictionary, entry), Object, PropertyCell);
+                let value = self.load_object_field(
                     TNode::from_t_node_property_cell(property_cell),
                     offset_of!(PropertyCell, value) as i32,
                 );
-                CodeAssembler::goto_if(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    TNode::from_t_node(CodeStubAssembler::tagged_equal(
-                        &raw mut (*this).base.base,
+                self.goto_if(
+                    TNode::from_t_node(self.tagged_equal(
                         TNode::from_t_node_object(value),
-                        TNode::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
-                            &raw mut (*this).base.base,
-                        )),
-                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_388_VALUE.p() }),
+                        TNode::from_t_node_the_hole_read_only(self.the_hole_constant()),
+                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1264_VALUE.p() }),
                     )),
                     next_proto,
                     GotoHint::None,
                 );
-                let details = CodeAssembler::unsigned(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    TNode::from_t_node_int32_t(CodeStubAssembler::load_and_untag_to_word32_object_field(
-                        &raw mut (*this).base.base,
-                        TNode::from_t_node_property_cell(property_cell),
-                        offset_of!(PropertyCell, property_details_raw) as i32,
-                    )),
-                );
-                AccessorAssembler::jump_if_data_property(
-                    this as *mut AccessorAssembler,
-                    details,
-                    ok_to_write,
-                    readonly,
-                );
+                let details = self.unsigned(TNode::from_t_node_int32_t(self.load_and_untag_to_word32_object_field(
+                    TNode::from_t_node_property_cell(property_cell),
+                    offset_of!(PropertyCell, property_details_raw) as i32,
+                )));
+                self.jump_if_data_property(details, ok_to_write, readonly);
                 if !accessor.is_null() {
                     // Accessor case.
-                    TypedCodeAssemblerVariable::assign(var_accessor_pair, value);
-                    TypedCodeAssemblerVariable::assign(var_accessor_holder, holder);
-                    CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, accessor);
+                    var_accessor_pair.assign(value);
+                    var_accessor_holder.assign(holder);
+                    self.goto(accessor);
                 } else {
-                    CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, ok_to_write);
+                    self.goto(ok_to_write);
                 }
             }
-            CodeStubAssembler::bind(&raw mut (*this).base.base, next_proto);
+            self.bind(next_proto);
             // Bailout if it can be an integer indexed exotic case.
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::is_js_typed_array_instance_type(
-                    &raw mut (*this).base.base,
-                    TNode::from_t_node_uint16_t(instance_type),
-                )),
+            self.goto_if(
+                TNode::from_t_node(self.is_js_typed_array_instance_type(TNode::from_t_node_uint16_t(instance_type))),
                 bailout,
                 GotoHint::None,
             );
-            let proto = TNode::<HeapObject>::from_t_node_js_prototype(CodeStubAssembler::load_map_prototype(
-                &raw mut (*this).base.base,
-                holder_map,
-            ));
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::is_null(
-                    &raw mut (*this).base.base,
+            let proto = TNode::<HeapObject>::from_t_node_js_prototype(self.load_map_prototype(holder_map));
+            self.goto_if(
+                TNode::from_t_node(self.is_null(
                     TNode::from_t_node_heap_object(proto),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_151_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_74_VALUE.p() }),
                 )),
                 ok_to_write,
                 GotoHint::None,
             );
-            TypedCodeAssemblerVariable::assign(var_holder, proto);
-            TypedCodeAssemblerVariable::assign(
-                var_holder_map,
-                CodeStubAssembler::load_map(&raw mut (*this).base.base, proto),
-            );
-            CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, loop_);
+            var_holder.assign(proto);
+            var_holder_map.assign(self.load_map(proto));
+            self.goto(loop_);
         }
-        CodeStubAssembler::bind(&raw mut (*this).base.base, ok_to_write);
+        self.bind(ok_to_write);
     }
 
     pub unsafe fn find_candidate_store_ic_transition_map_handler(
-        this: *mut Self,
+        &self,
         map: TNode<Map>,
         name: TNode<Name>,
-        slow: *mut CodeAssemblerLabel,
+        slow: Ptr<CodeAssemblerLabel>,
     ) -> TNode<Map> {
         rt::object!(
             TypedCodeAssemblerVariable<Map>,
             var_transition_map = TypedCodeAssemblerVariable::<Map>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_MAP as u8 },
-            >(&raw mut (*this).base.base.base_code_assembler)
+            >(self.base_code_assembler.p())
         );
         rt::object!(
-            simple_transition = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            simple_transition =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            transition_array = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            transition_array =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            found_handler_candidate = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            found_handler_candidate =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
-        let maybe_handler = CodeStubAssembler::load_maybe_weak_object_field(
-            &raw mut (*this).base.base,
+        let maybe_handler = self.load_maybe_weak_object_field(
             TNode::from_t_node_map(map),
             offset_of!(Map, transitions_or_prototype_info) as i32,
         );
@@ -1857,10 +1449,9 @@ impl KeyedStoreGenericAssembler {
             TypedCodeAssemblerVariable<Object>,
             var_transition_map_or_array = TypedCodeAssemblerVariable::<Object>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 },
-            >(&raw mut (*this).base.base.base_code_assembler)
+            >(self.base_code_assembler.p())
         );
-        CodeStubAssembler::dispatch_maybe_object(
-            &raw mut (*this).base.base,
+        self.dispatch_maybe_object(
             maybe_handler,
             slow,
             slow,
@@ -1868,32 +1459,16 @@ impl KeyedStoreGenericAssembler {
             transition_array,
             var_transition_map_or_array,
         );
-        CodeStubAssembler::bind(&raw mut (*this).base.base, simple_transition);
-        TypedCodeAssemblerVariable::assign(
-            var_transition_map,
-            cast!(
-                &raw mut (*this).base.base.base_code_assembler,
-                TypedCodeAssemblerVariable::<Object>::value_object(var_transition_map_or_array),
-                Map
-            ),
-        );
-        CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, found_handler_candidate);
-        CodeStubAssembler::bind(&raw mut (*this).base.base, transition_array);
+        self.bind(simple_transition);
+        var_transition_map.assign(cast!(self, var_transition_map_or_array.value(), Object, Map));
+        self.goto(found_handler_candidate);
+        self.bind(transition_array);
         {
-            let maybe_handler_map = CodeStubAssembler::load_map(
-                &raw mut (*this).base.base,
-                cast!(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    TypedCodeAssemblerVariable::<Object>::value_object(var_transition_map_or_array),
-                    HeapObject
-                ),
-            );
-            CodeAssembler::goto_if_not(
-                &raw mut (*this).base.base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::is_transition_array_map(
-                    &raw mut (*this).base.base,
+            let maybe_handler_map = self.load_map(cast!(self, var_transition_map_or_array.value(), Object, HeapObject));
+            self.goto_if_not(
+                TNode::from_t_node(self.is_transition_array_map(
                     TNode::from_t_node_map(maybe_handler_map),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_34_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_793_VALUE.p() }),
                 )),
                 slow,
                 GotoHint::None,
@@ -1902,28 +1477,15 @@ impl KeyedStoreGenericAssembler {
                 TypedCodeAssemblerVariable<IntPtrT>,
                 var_name_index = TypedCodeAssemblerVariable::<IntPtrT>::construct::<
                     { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-                >(&raw mut (*this).base.base.base_code_assembler)
+                >(self.base_code_assembler.p())
             );
             rt::object!(
-                if_found_candidate = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                if_found_candidate =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
-            let transitions = cast!(
-                &raw mut (*this).base.base.base_code_assembler,
-                TypedCodeAssemblerVariable::<Object>::value_object(var_transition_map_or_array),
-                TransitionArray
-            );
-            CodeStubAssembler::transition_lookup(
-                &raw mut (*this).base.base,
-                name,
-                transitions,
-                if_found_candidate,
-                var_name_index,
-                slow,
-            );
-            CodeStubAssembler::bind(&raw mut (*this).base.base, if_found_candidate);
+            let transitions = cast!(self, var_transition_map_or_array.value(), Object, TransitionArray);
+            self.transition_lookup(name, transitions, if_found_candidate, var_name_index, slow);
+            self.bind(if_found_candidate);
             // Given that
             // 1) transitions with the same name are ordered in the transition
             //    array by PropertyKind and then by PropertyAttributes values,
@@ -1939,39 +1501,23 @@ impl KeyedStoreGenericAssembler {
             const { assert!(NONE as i32 == 0) };
             let key_to_target_offset =
                 (TransitionArray::ENTRY_TARGET_INDEX - TransitionArray::ENTRY_KEY_INDEX) * TAGGED_SIZE;
-            TypedCodeAssemblerVariable::assign(
-                var_transition_map,
-                cast!(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    CodeStubAssembler::get_heap_object_assume_weak(
-                        &raw mut (*this).base.base,
-                        CodeStubAssembler::load_array_element_i32::<_, _, MaybeObject, MachineTypeOfUnion<MaybeObject>>(
-                            &raw mut (*this).base.base,
-                            transitions,
-                            WeakFixedArray::offset_of_data_start_weak_fixed_array(),
-                            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_name_index),
-                            key_to_target_offset
-                        )
-                    ),
-                    Map
-                ),
-            );
-            CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, found_handler_candidate);
+            var_transition_map.assign(cast!(self, self.get_heap_object_assume_weak(self.load_array_element_i32::<TransitionArray, IntPtrT, MaybeObject, MachineTypeOfUnion<MaybeObject>>(transitions, WeakFixedArray::offset_of_data_start_weak_fixed_array(), var_name_index.value(), key_to_target_offset)), HeapObject, Map));
+            self.goto(found_handler_candidate);
         }
-        CodeStubAssembler::bind(&raw mut (*this).base.base, found_handler_candidate);
-        TypedCodeAssemblerVariable::value(var_transition_map)
+        self.bind(found_handler_candidate);
+        var_transition_map.value()
     }
 
     /// If language mode is not provided it is deduced from the feedback slot's
     /// kind.
     pub unsafe fn emit_generic_property_store_exit_point(
-        this: *mut Self,
+        &self,
         receiver: TNode<JSReceiver>,
         receiver_map: TNode<Map>,
         instance_type: TNode<Uint16T>,
-        p: *const StoreICParameters,
-        exit_point: *mut ExitPoint,
-        slow: *mut CodeAssemblerLabel,
+        p: Ptr<StoreICParameters>,
+        exit_point: Ptr<ExitPoint>,
+        slow: Ptr<CodeAssemblerLabel>,
         maybe_language_mode: Maybe<LanguageMode>,
         use_stub_cache: KeyedStoreGenericAssemblerUseStubCache,
     ) {
@@ -1981,199 +1527,158 @@ impl KeyedStoreGenericAssembler {
             TypedCodeAssemblerVariable<Object>,
             var_accessor_pair = TypedCodeAssemblerVariable::<Object>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 },
-            >(&raw mut (*this).base.base.base_code_assembler)
+            >(self.base_code_assembler.p())
         );
         rt::object!(
             TypedCodeAssemblerVariable<HeapObject>,
             var_accessor_holder = TypedCodeAssemblerVariable::<HeapObject>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_HEAP_OBJECT as u8 },
-            >(&raw mut (*this).base.base.base_code_assembler)
+            >(self.base_code_assembler.p())
         );
         rt::object!(
-            fast_properties = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            fast_properties =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            dictionary_properties = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            dictionary_properties =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            accessor = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            accessor = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            readonly = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            readonly = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            try_stub_cache = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            try_stub_cache =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
-        let bitfield3 = CodeStubAssembler::load_map_bit_field3(&raw mut (*this).base.base, receiver_map);
-        let name = cast!(&raw mut (*this).base.base.base_code_assembler, StoreICParameters::name(p), Name);
-        CodeAssembler::branch_integral_t(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_set_word32::<{ <BitField<bool, 21, 1>>::MASK_BOOL }>(
-                &raw mut (*this).base.base,
-                TNode::from_t_node_uint32_t(bitfield3),
-            )),
+        let bitfield3 = self.load_map_bit_field3(receiver_map);
+        let name = cast!(self, p.name(), Object, Name);
+        self.branch_integral_t(
+            TNode::from_t_node(
+                self.is_set_word32::<{ <BitField<bool, 21, 1>>::MASK_BOOL }>(TNode::from_t_node_uint32_t(bitfield3)),
+            ),
             dictionary_properties,
             fast_properties,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(&raw mut (*this).base.base, fast_properties);
+        self.bind(fast_properties);
         {
-            CodeAssembler::comment_message_with_source_location(
-                &raw mut (*this).base.base.base_code_assembler,
-                MessageWithSourceLocation::new(
-                    c"fast property store".as_ptr(),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1946_VALUE.p() }),
-                ),
-            );
-            let descriptors = CodeStubAssembler::load_map_descriptors(&raw mut (*this).base.base, receiver_map);
+            self.comment_message_with_source_location(MessageWithSourceLocation::new(
+                c"fast property store".p(),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_982_VALUE.p() }),
+            ));
+            let descriptors = self.load_map_descriptors(receiver_map);
             rt::object!(
-                descriptor_found = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                descriptor_found =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
             rt::object!(
-                lookup_transition = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                lookup_transition =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
             rt::object!(
                 TypedCodeAssemblerVariable<IntPtrT>,
                 var_name_index = TypedCodeAssemblerVariable::<IntPtrT>::construct::<
                     { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-                >(&raw mut (*this).base.base.base_code_assembler)
+                >(self.base_code_assembler.p())
             );
-            CodeStubAssembler::descriptor_lookup(
-                &raw mut (*this).base.base,
+            self.cached_descriptor_lookup(
                 name,
+                receiver_map,
                 descriptors,
                 bitfield3,
-                if Self::is_any_define_own(this) { slow } else { descriptor_found },
+                if self.is_define_keyed_own() { slow } else { descriptor_found },
                 var_name_index,
                 lookup_transition,
+                Ptr::null(),
             );
-            // When dealing with class fields defined with define_keyed_own_ic or
-            // define_named_own_ic, use the slow path to check the existing property.
-            if !Self::is_any_define_own(this) {
-                CodeStubAssembler::bind(&raw mut (*this).base.base, descriptor_found);
-                {
-                    let name_index = TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_name_index);
-                    let details = CodeStubAssembler::load_details_by_key_index(
-                        &raw mut (*this).base.base,
-                        descriptors,
-                        name_index,
-                    );
-                    rt::object!(
-                        data_property = CodeAssemblerLabel::construct(
-                            &raw mut (*this).base.base.base_code_assembler,
-                            CodeAssemblerLabelType::NonDeferred
-                        )
-                    );
-                    AccessorAssembler::jump_if_data_property(
-                        this as *mut AccessorAssembler,
+            // When dealing with class fields defined with define_keyed_own_ic, use the
+            // slow path to check the existing property.
+            if !self.is_define_keyed_own() {
+                self.bind(descriptor_found);
+                let name_index = var_name_index.value();
+                let details = self.load_details_by_key_index(descriptors, name_index);
+                rt::object!(
+                    data_property = CodeAssemblerLabel::construct(
+                        self.base_code_assembler.p(),
+                        CodeAssemblerLabelType::NonDeferred
+                    )
+                );
+                if self.is_define_named_own() {
+                    self.jump_if_plain_data_property(details, data_property);
+                } else {
+                    self.jump_if_data_property(
                         details,
                         data_property,
-                        if Self::should_reconfigure_existing(this) { ptr::null_mut() } else { readonly },
+                        if self.should_reconfigure_existing() { Ptr::null() } else { readonly },
                     );
-                    if Self::should_call_setter(this) {
-                        // Accessor case.
-                        // TODO(jkummerow): Implement a trimmed-down
-                        // LoadAccessorFromFastObject.
-                        CodeStubAssembler::load_property_from_fast_object_t_node(
-                            &raw mut (*this).base.base,
-                            TNode::from_t_node_js_receiver(receiver),
-                            receiver_map,
-                            descriptors,
-                            name_index,
-                            details,
-                            var_accessor_pair,
-                        );
-                        TypedCodeAssemblerVariable::assign(
-                            var_accessor_holder,
-                            TNode::<HeapObject>::from_t_node_js_receiver(receiver),
-                        );
-                        CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, accessor);
-                    } else {
-                        // Handle accessor to data property reconfiguration in runtime.
-                        CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, slow);
-                    }
-                    CodeStubAssembler::bind(&raw mut (*this).base.base, data_property);
-                    CodeStubAssembler::check_for_associated_protector(&raw mut (*this).base.base, name, slow);
-                    AccessorAssembler::overwrite_existing_fast_data_property(
-                        this as *mut AccessorAssembler,
+                }
+                if self.should_call_setter() {
+                    // Accessor case.
+                    // TODO(jkummerow): Implement a trimmed-down
+                    // LoadAccessorFromFastObject.
+                    self.load_property_from_fast_object_t_node(
                         TNode::from_t_node_js_receiver(receiver),
                         receiver_map,
                         descriptors,
                         name_index,
                         details,
-                        StoreICParameters::value(p),
-                        slow,
-                        false,
+                        var_accessor_pair,
                     );
-                    ExitPoint::return_(exit_point, StoreICParameters::value(p));
+                    var_accessor_holder.assign(TNode::<HeapObject>::from_t_node_js_receiver(receiver));
+                    self.goto(accessor);
+                } else {
+                    // Handle accessor to data property reconfiguration in runtime.
+                    self.goto(slow);
                 }
+                self.bind(data_property);
+                self.check_for_associated_protector(name, slow);
+                self.overwrite_existing_fast_data_property(
+                    TNode::from_t_node_js_receiver(receiver),
+                    receiver_map,
+                    descriptors,
+                    name_index,
+                    details,
+                    p.value(),
+                    slow,
+                    false,
+                );
+                exit_point.return_(p.value());
             }
-            CodeStubAssembler::bind(&raw mut (*this).base.base, lookup_transition);
-            CodeAssembler::comment_message_with_source_location(
-                &raw mut (*this).base.base.base_code_assembler,
-                MessageWithSourceLocation::new(
-                    c"lookup transition".as_ptr(),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1446_VALUE.p() }),
-                ),
-            );
-            CodeStubAssembler::check_for_associated_protector(&raw mut (*this).base.base, name, slow);
+            self.bind(lookup_transition);
+            self.comment_message_with_source_location(MessageWithSourceLocation::new(
+                c"lookup transition".p(),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1197_VALUE.p() }),
+            ));
+            self.check_for_associated_protector(name, slow);
             rt::dcheck!(
-                !matches!(use_stub_cache, KeyedStoreGenericAssemblerUseStubCache::UseStubCache) || Self::is_set(this)
+                !matches!(use_stub_cache, KeyedStoreGenericAssemblerUseStubCache::UseStubCache) || self.is_set()
             );
-            let if_not_found: *mut CodeAssemblerLabel =
+            let if_not_found: Ptr<CodeAssemblerLabel> =
                 if matches!(use_stub_cache, KeyedStoreGenericAssemblerUseStubCache::UseStubCache) {
                     try_stub_cache
                 } else {
                     slow
                 };
-            let transition_map =
-                Self::find_candidate_store_ic_transition_map_handler(this, receiver_map, name, if_not_found);
+            let transition_map = self.find_candidate_store_ic_transition_map_handler(receiver_map, name, if_not_found);
             // Validate the transition handler candidate and apply the transition.
             let mut flags = StoreTransitionMapFlags::ValidateTransitionHandler;
-            if Self::should_check_prototype_validity(this) {
+            if self.should_check_prototype_validity() {
                 flags = StoreTransitionMapFlags::from_raw(
                     (flags as i32 | StoreTransitionMapFlags::CheckPrototypeValidity as i32) as u32,
                 );
             }
-            AccessorAssembler::handle_store_ic_transition_map_handler_case(
-                this as *mut AccessorAssembler,
-                p,
-                transition_map,
-                slow,
-                flags,
-            );
-            ExitPoint::return_(exit_point, StoreICParameters::value(p));
+            self.handle_store_ic_transition_map_handler_case(p, transition_map, slow, flags);
+            exit_point.return_(p.value());
         }
-        CodeStubAssembler::bind(&raw mut (*this).base.base, dictionary_properties);
+        self.bind(dictionary_properties);
         {
-            CodeAssembler::comment_message_with_source_location(
-                &raw mut (*this).base.base.base_code_assembler,
-                MessageWithSourceLocation::new(
-                    c"dictionary property store".as_ptr(),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1241_VALUE.p() }),
-                ),
-            );
+            self.comment_message_with_source_location(MessageWithSourceLocation::new(
+                c"dictionary property store".p(),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_470_VALUE.p() }),
+            ));
             // We checked for LAST_CUSTOM_ELEMENTS_RECEIVER before, which rules out
             // seeing global objects here (which would need special handling).
 
@@ -2181,405 +1686,276 @@ impl KeyedStoreGenericAssembler {
                 TypedCodeAssemblerVariable<IntPtrT>,
                 var_name_index = TypedCodeAssemblerVariable::<IntPtrT>::construct::<
                     { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-                >(&raw mut (*this).base.base.base_code_assembler)
+                >(self.base_code_assembler.p())
             );
             rt::object!(
                 dictionary_found = CodeAssemblerLabel::construct_with_merged_variable(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    var_name_index as *mut CodeAssemblerVariable,
+                    self.base_code_assembler.p(),
+                    var_name_index.cast(),
                     CodeAssemblerLabelType::NonDeferred
                 )
             );
             rt::object!(
                 not_found = CodeAssemblerLabel::construct_with_merged_variable(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    var_name_index as *mut CodeAssemblerVariable,
+                    self.base_code_assembler.p(),
+                    var_name_index.cast(),
                     CodeAssemblerLabelType::NonDeferred
                 )
             );
-            let properties = cast!(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeStubAssembler::load_slow_properties(&raw mut (*this).base.base, receiver),
-                NameDictionary
-            );
-            // When dealing with class fields defined with define_keyed_own_ic or
-            // define_named_own_ic, use the slow path to check the existing property.
-            CodeStubAssembler::name_dictionary_lookup::<
-                _,
-                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
-                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
-                { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK },
-            >(
-                &raw mut (*this).base.base,
-                properties,
-                name,
-                if Self::is_any_define_own(this) { slow } else { dictionary_found },
-                var_name_index,
-                not_found,
-                LookupMode::FindExistingOrInsertionIndex,
-            );
-            if !Self::is_any_define_own(this) {
-                CodeStubAssembler::bind(&raw mut (*this).base.base, dictionary_found);
-                {
-                    rt::object!(
-                        check_const = CodeAssemblerLabel::construct(
-                            &raw mut (*this).base.base.base_code_assembler,
-                            CodeAssemblerLabelType::NonDeferred
-                        )
-                    );
-                    rt::object!(
-                        overwrite = CodeAssemblerLabel::construct(
-                            &raw mut (*this).base.base.base_code_assembler,
-                            CodeAssemblerLabelType::NonDeferred
-                        )
-                    );
-                    rt::object!(
-                        done = CodeAssemblerLabel::construct(
-                            &raw mut (*this).base.base.base_code_assembler,
-                            CodeAssemblerLabelType::NonDeferred
-                        )
-                    );
-                    let details = CodeStubAssembler::load_details_by_key_index_container::<
-                        _,
-                        { NameDictionary::ENTRY_DETAILS_INDEX },
-                    >(
-                        &raw mut (*this).base.base,
+            let properties = cast!(self, self.load_slow_properties(receiver), HeapObject, NameDictionary);
+            // When dealing with class fields defined with define_keyed_own_ic, use the
+            // slow path to check the existing property.
+            self.name_dictionary_lookup::<NameDictionary, { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE }, { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX }, { NameDictionaryShape::MATCH_NEEDS_HOLE_CHECK }>(properties, name, if self.is_define_keyed_own() { slow } else { dictionary_found }, var_name_index, not_found, LookupMode::FindExistingOrInsertionIndex);
+            if !self.is_define_keyed_own() {
+                self.bind(dictionary_found);
+                rt::object!(
+                    check_const = CodeAssemblerLabel::construct(
+                        self.base_code_assembler.p(),
+                        CodeAssemblerLabelType::NonDeferred
+                    )
+                );
+                rt::object!(
+                    overwrite = CodeAssemblerLabel::construct(
+                        self.base_code_assembler.p(),
+                        CodeAssemblerLabelType::NonDeferred
+                    )
+                );
+                rt::object!(
+                    done = CodeAssemblerLabel::construct(
+                        self.base_code_assembler.p(),
+                        CodeAssemblerLabelType::NonDeferred
+                    )
+                );
+                let details = self
+                    .load_details_by_key_index_container::<NameDictionary, { NameDictionary::ENTRY_DETAILS_INDEX }>(
                         properties,
-                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_name_index),
+                        var_name_index.value(),
                     );
-                    AccessorAssembler::jump_if_data_property(
-                        this as *mut AccessorAssembler,
+                if self.is_define_named_own() {
+                    self.jump_if_plain_data_property(details, check_const);
+                } else {
+                    self.jump_if_data_property(
                         details,
                         check_const,
-                        if Self::should_reconfigure_existing(this) { ptr::null_mut() } else { readonly },
+                        if self.should_reconfigure_existing() { Ptr::null() } else { readonly },
                     );
-                    if Self::should_call_setter(this) {
-                        // Accessor case.
-                        TypedCodeAssemblerVariable::assign(
-                            var_accessor_pair,
-                            CodeStubAssembler::load_value_by_key_index_container::<
-                                _,
-                                { NameDictionary::ENTRY_VALUE_INDEX },
-                            >(
-                                &raw mut (*this).base.base,
-                                properties,
-                                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_name_index),
-                            ),
-                        );
-                        TypedCodeAssemblerVariable::assign(
-                            var_accessor_holder,
-                            TNode::<HeapObject>::from_t_node_js_receiver(receiver),
-                        );
-                        CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, accessor);
-                    } else {
-                        // We must reconfigure an accessor property to a data property
-                        // here, let the runtime take care of that.
-                        CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, slow);
-                    }
-                    CodeStubAssembler::bind(&raw mut (*this).base.base, check_const);
-                    CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, overwrite);
-                    CodeStubAssembler::bind(&raw mut (*this).base.base, overwrite);
-                    CodeStubAssembler::check_for_associated_protector(&raw mut (*this).base.base, name, slow);
-                    CodeStubAssembler::store_value_by_key_index(
-                        &raw mut (*this).base.base,
-                        properties,
-                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_name_index),
-                        StoreICParameters::value(p),
-                        WriteBarrierMode::UPDATE_WRITE_BARRIER,
-                    );
-                    CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, done);
-                    CodeStubAssembler::bind(&raw mut (*this).base.base, done);
-                    ExitPoint::return_(exit_point, StoreICParameters::value(p));
                 }
+                if self.should_call_setter() {
+                    // Accessor case.
+                    var_accessor_pair.assign(self.load_value_by_key_index_container::<NameDictionary, { NameDictionary::ENTRY_VALUE_INDEX }>(properties, var_name_index.value()));
+                    var_accessor_holder.assign(TNode::<HeapObject>::from_t_node_js_receiver(receiver));
+                    self.goto(accessor);
+                } else {
+                    // We must reconfigure an accessor property to a data property
+                    // here, let the runtime take care of that.
+                    self.goto(slow);
+                }
+                self.bind(check_const);
+                self.goto(overwrite);
+                self.bind(overwrite);
+                self.check_for_associated_protector(name, slow);
+                self.store_value_by_key_index(
+                    properties,
+                    var_name_index.value(),
+                    p.value(),
+                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
+                );
+                self.goto(done);
+                self.bind(done);
+                exit_point.return_(p.value());
             }
-            CodeStubAssembler::bind(&raw mut (*this).base.base, not_found);
-            {
-                // TODO(jkummerow): Also add support to correctly handle integer exotic
-                // cases for typed arrays and remove this check here.
-                CodeAssembler::goto_if(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    TNode::from_t_node(CodeStubAssembler::is_js_typed_array_map(
-                        &raw mut (*this).base.base,
-                        receiver_map,
+            self.bind(not_found);
+            // TODO(jkummerow): Also add support to correctly handle integer exotic
+            // cases for typed arrays and remove this check here.
+            self.goto_if(TNode::from_t_node(self.is_js_typed_array_map(receiver_map)), slow, GotoHint::None);
+            self.check_for_associated_protector(name, slow);
+            rt::object!(
+                extensible =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
+            );
+            rt::object!(
+                is_private_symbol =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
+            );
+            self.goto_if(
+                TNode::from_t_node(
+                    self.base_torque_generated_exported_macros_assembler.IsPrivateSymbol(TNode::from_t_node_name(name)),
+                ),
+                is_private_symbol,
+                GotoHint::None,
+            );
+            self.branch_integral_t(
+                TNode::from_t_node(
+                    self.is_set_word32::<{ <BitField<bool, 27, 1>>::MASK_BOOL }>(TNode::from_t_node_uint32_t(
+                        bitfield3,
                     )),
-                    slow,
-                    GotoHint::None,
-                );
-                CodeStubAssembler::check_for_associated_protector(&raw mut (*this).base.base, name, slow);
-                rt::object!(
-                    extensible = CodeAssemblerLabel::construct(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        CodeAssemblerLabelType::NonDeferred
-                    )
-                );
-                rt::object!(
-                    is_private_symbol = CodeAssemblerLabel::construct(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        CodeAssemblerLabelType::NonDeferred
-                    )
-                );
-                CodeAssembler::goto_if(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsPrivateSymbol(
-                        &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                        TNode::from_t_node_name(name),
-                    )),
-                    is_private_symbol,
-                    GotoHint::None,
-                );
-                CodeAssembler::branch_integral_t(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    TNode::from_t_node(CodeStubAssembler::is_set_word32::<{ <BitField<bool, 27, 1>>::MASK_BOOL }>(
-                        &raw mut (*this).base.base,
-                        TNode::from_t_node_uint32_t(bitfield3),
-                    )),
-                    extensible,
-                    slow,
-                    BranchHint::None,
-                );
-                CodeStubAssembler::bind(&raw mut (*this).base.base, is_private_symbol);
-                // For private names, we miss to the runtime which will throw.
-                // For private symbols, we extend and store an own property.
-                CodeAssembler::branch_integral_t(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    TNode::from_t_node(CodeStubAssembler::is_any_private_name(
-                        &raw mut (*this).base.base,
-                        cast!(&raw mut (*this).base.base.base_code_assembler, name, Symbol),
-                    )),
-                    slow,
-                    extensible,
-                    BranchHint::None,
-                );
-                CodeStubAssembler::bind(&raw mut (*this).base.base, extensible);
-                if Self::should_check_prototype(this) {
-                    rt::dcheck!(Self::should_call_setter(this));
-                    Self::lookup_property_on_prototype_chain(
-                        this,
-                        receiver_map,
-                        name,
-                        accessor,
-                        var_accessor_pair,
-                        var_accessor_holder,
-                        if Self::should_reconfigure_existing(this) { ptr::null_mut() } else { readonly },
-                        slow,
-                    );
-                }
-                rt::object!(
-                    add_dictionary_property_slow = CodeAssemblerLabel::construct(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        CodeAssemblerLabelType::NonDeferred
-                    )
-                );
-                AccessorAssembler::invalidate_validity_cell_if_prototype(
-                    this as *mut AccessorAssembler,
+                ),
+                extensible,
+                slow,
+                BranchHint::None,
+            );
+            self.bind(is_private_symbol);
+            // For private names, we miss to the runtime which will throw.
+            // For private symbols, we extend and store an own property.
+            self.branch_integral_t(
+                TNode::from_t_node(self.is_any_private_name(cast!(self, name, Name, Symbol))),
+                slow,
+                extensible,
+                BranchHint::None,
+            );
+            self.bind(extensible);
+            if self.should_check_prototype() {
+                rt::dcheck!(self.should_call_setter());
+                self.lookup_property_on_prototype_chain(
                     receiver_map,
-                    optional::from_value_ref(bitfield3),
-                );
-                AccessorAssembler::update_may_have_interesting_property(
-                    this as *mut AccessorAssembler,
-                    properties,
                     name,
-                );
-                CodeStubAssembler::add_to_dictionary(
-                    &raw mut (*this).base.base,
-                    properties,
-                    name,
-                    StoreICParameters::value(p),
-                    add_dictionary_property_slow,
-                    optional::from_value(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_name_index)),
-                );
-                ExitPoint::return_(exit_point, StoreICParameters::value(p));
-                CodeStubAssembler::bind(&raw mut (*this).base.base, add_dictionary_property_slow);
-                ExitPoint::return_call_runtime_t_node_function_id(
-                    exit_point,
-                    FunctionId::AddDictionaryProperty,
-                    StoreICParameters::context(p),
-                    StoreICParameters::receiver(p),
-                    name,
-                    StoreICParameters::value(p),
-                );
-            }
-        }
-        if Self::should_call_setter(this) {
-            CodeStubAssembler::bind(&raw mut (*this).base.base, accessor);
-            {
-                rt::object!(
-                    not_callable = CodeAssemblerLabel::construct(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        CodeAssemblerLabelType::NonDeferred
-                    )
-                );
-                let accessor_pair = cast!(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    TypedCodeAssemblerVariable::<Object>::value_object(var_accessor_pair),
-                    HeapObject
-                );
-                CodeAssembler::goto_if(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsAccessorInfo(
-                        &raw mut (*this).base.base.base_torque_generated_exported_macros_assembler,
-                        accessor_pair,
-                    )),
+                    accessor,
+                    var_accessor_pair,
+                    var_accessor_holder,
+                    if self.should_reconfigure_existing() { Ptr::null() } else { readonly },
                     slow,
-                    GotoHint::None,
                 );
-                let setter = cast!(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    CodeStubAssembler::load_accessor_pair_setter(
-                        &raw mut (*this).base.base,
-                        cast!(&raw mut (*this).base.base.base_code_assembler, accessor_pair, AccessorPair)
-                    ),
-                    HeapObject
-                );
-                let setter_map = CodeStubAssembler::load_map(&raw mut (*this).base.base, setter);
-                // FunctionTemplateInfo setters are not supported yet.
-                CodeAssembler::goto_if(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    TNode::from_t_node(CodeStubAssembler::is_function_template_info_map(
-                        &raw mut (*this).base.base,
-                        TNode::from_t_node_map(setter_map),
-                        SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1129_VALUE.p() }),
-                    )),
-                    slow,
-                    GotoHint::None,
-                );
-                CodeAssembler::goto_if_not(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    TNode::from_t_node(CodeStubAssembler::is_callable_map(&raw mut (*this).base.base, setter_map)),
-                    not_callable,
-                    GotoHint::None,
-                );
-                CodeStubAssembler::call(
-                    &raw mut (*this).base.base,
-                    StoreICParameters::context(p),
-                    setter,
-                    receiver,
-                    StoreICParameters::value(p),
-                );
-                ExitPoint::return_(exit_point, StoreICParameters::value(p));
-                CodeStubAssembler::bind(&raw mut (*this).base.base, not_callable);
-                let mut language_mode = LanguageMode::Sloppy;
-                if Maybe::to(&raw const maybe_language_mode, &raw mut language_mode) {
-                    if matches!(language_mode, LanguageMode::Strict) {
-                        ExitPoint::return_call_runtime_t_node_function_id(
-                            exit_point,
-                            FunctionId::ThrowTypeError,
-                            StoreICParameters::context(p),
-                            CodeAssembler::smi_constant_message_template(
-                                &raw mut (*this).base.base.base_code_assembler,
-                                MessageTemplate::NoSetterInCallback,
-                            ),
-                            name,
-                            TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(var_accessor_holder),
-                        );
-                    } else {
-                        ExitPoint::return_(exit_point, StoreICParameters::value(p));
-                    }
-                } else {
-                    CodeAssembler::call_runtime_with_3_args_2(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        FunctionId::ThrowTypeErrorIfStrict,
-                        TNode::from_t_node_context(StoreICParameters::context(p)),
-                        CodeAssembler::smi_constant_message_template(
-                            &raw mut (*this).base.base.base_code_assembler,
-                            MessageTemplate::NoSetterInCallback,
-                        ),
-                        name,
-                        TypedCodeAssemblerVariable::<HeapObject>::value_heap_object(var_accessor_holder),
-                    );
-                    ExitPoint::return_(exit_point, StoreICParameters::value(p));
-                }
             }
+            rt::object!(
+                add_dictionary_property_slow =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
+            );
+            self.invalidate_validity_cell_if_prototype(receiver_map, optional_3::from_value_2(bitfield3));
+            self.add_to_dictionary(
+                properties,
+                name,
+                p.value(),
+                add_dictionary_property_slow,
+                optional_3::from_value(var_name_index.value()),
+            );
+            exit_point.return_(p.value());
+            self.bind(add_dictionary_property_slow);
+            exit_point.return_call_runtime_t_node(
+                FunctionId::AddDictionaryProperty,
+                p.context(),
+                p.receiver(),
+                name,
+                p.value(),
+            );
         }
-        if !Self::should_reconfigure_existing(this) && !Self::is_any_define_own(this) {
-            CodeStubAssembler::bind(&raw mut (*this).base.base, readonly);
-            let mut language_mode = LanguageMode::Sloppy;
-            if Maybe::to(&raw const maybe_language_mode, &raw mut language_mode) {
-                if matches!(language_mode, LanguageMode::Strict) {
-                    let type_ = CodeStubAssembler::typeof_(
-                        &raw mut (*this).base.base,
-                        TNode::from_t_node_js_any(StoreICParameters::receiver(p)),
-                        optional::new(),
-                        optional::new(),
-                    );
-                    CodeStubAssembler::throw_type_error_object(
-                        &raw mut (*this).base.base,
-                        StoreICParameters::context(p),
-                        MessageTemplate::StrictReadOnlyProperty,
-                        optional::from_value_3::<_, Name>(name),
-                        optional::from_value_3::<_, String>(type_),
-                        optional::from_value_3::<_, JSAny>(StoreICParameters::receiver(p)),
-                    );
-                } else {
-                    ExitPoint::return_(exit_point, StoreICParameters::value(p));
-                }
-            } else {
-                CodeAssembler::call_runtime_with_4_args_2::<Object, _, _, _, _>(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    FunctionId::ThrowTypeErrorIfStrict,
-                    TNode::from_t_node_context(StoreICParameters::context(p)),
-                    CodeAssembler::smi_constant_message_template(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        MessageTemplate::StrictReadOnlyProperty,
-                    ),
-                    name,
-                    CodeStubAssembler::typeof_(
-                        &raw mut (*this).base.base,
-                        TNode::from_t_node_js_any(StoreICParameters::receiver(p)),
-                        optional::new(),
-                        optional::new(),
-                    ),
-                    StoreICParameters::receiver(p),
-                );
-                ExitPoint::return_(exit_point, StoreICParameters::value(p));
-            }
-        }
-        if matches!(use_stub_cache, KeyedStoreGenericAssemblerUseStubCache::UseStubCache) {
-            rt::dcheck!(Self::is_set(this));
-            CodeStubAssembler::bind(&raw mut (*this).base.base, try_stub_cache);
-            // Do megamorphic cache lookup only for Api objects where it definitely
-            // pays off.
-            CodeAssembler::goto_if_not(
-                &raw mut (*this).base.base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::is_js_api_object_instance_type(
-                    &raw mut (*this).base.base,
-                    TNode::from_t_node_uint16_t(instance_type),
+        if self.should_call_setter() {
+            self.bind(accessor);
+            rt::object!(
+                not_callable =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
+            );
+            let accessor_pair = cast!(self, var_accessor_pair.value(), Object, HeapObject);
+            self.goto_if(
+                TNode::from_t_node(self.base_torque_generated_exported_macros_assembler.IsAccessorInfo(accessor_pair)),
+                slow,
+                GotoHint::None,
+            );
+            let setter = cast!(
+                self,
+                self.load_accessor_pair_setter(cast!(self, accessor_pair, HeapObject, AccessorPair)),
+                Object,
+                HeapObject
+            );
+            let setter_map = self.load_map(setter);
+            // FunctionTemplateInfo setters are not supported yet.
+            self.goto_if(
+                TNode::from_t_node(self.is_function_template_info_map(
+                    TNode::from_t_node_map(setter_map),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1525_VALUE.p() }),
                 )),
                 slow,
                 GotoHint::None,
             );
-            CodeAssembler::comment_message_with_source_location(
-                &raw mut (*this).base.base.base_code_assembler,
-                MessageWithSourceLocation::new(
-                    c"stub cache probe".as_ptr(),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_508_VALUE.p() }),
-                ),
+            self.goto_if_not(TNode::from_t_node(self.is_callable_map(setter_map)), not_callable, GotoHint::None);
+            self.call::<HeapObject>(p.context(), setter, receiver, p.value());
+            exit_point.return_(p.value());
+            self.bind(not_callable);
+            let mut language_mode = LanguageMode::Sloppy;
+            if maybe_language_mode.to(language_mode.p()) {
+                if matches!(language_mode, LanguageMode::Strict) {
+                    exit_point.return_call_runtime_t_node(
+                        FunctionId::ThrowTypeError,
+                        p.context(),
+                        self.smi_constant_message_template(MessageTemplate::NoSetterInCallback),
+                        name,
+                        var_accessor_holder.value(),
+                    );
+                } else {
+                    exit_point.return_(p.value());
+                }
+            } else {
+                self.call_runtime_with_3_args_2::<Smi, Name, HeapObject>(
+                    FunctionId::ThrowTypeErrorIfStrict,
+                    TNode::from_t_node_context(p.context()),
+                    self.smi_constant_message_template(MessageTemplate::NoSetterInCallback),
+                    name,
+                    var_accessor_holder.value(),
+                );
+                exit_point.return_(p.value());
+            }
+        }
+        if !self.should_reconfigure_existing() && !self.is_any_define_own() {
+            self.bind(readonly);
+            let mut language_mode = LanguageMode::Sloppy;
+            if maybe_language_mode.to(language_mode.p()) {
+                if matches!(language_mode, LanguageMode::Strict) {
+                    let type_ =
+                        self.typeof_(TNode::from_t_node_js_any(p.receiver()), optional_3::new(), optional_3::new());
+                    self.throw_type_error_object(
+                        p.context(),
+                        MessageTemplate::StrictReadOnlyProperty,
+                        optional_3::from_value_3::<_, Name>(name),
+                        optional_3::from_value_3::<_, String>(type_),
+                        optional_3::from_value_3::<_, JSAny>(p.receiver()),
+                    );
+                } else {
+                    exit_point.return_(p.value());
+                }
+            } else {
+                self.call_runtime_with_4_args_2::<Object, Smi, Name, String, JSAny>(
+                    FunctionId::ThrowTypeErrorIfStrict,
+                    TNode::from_t_node_context(p.context()),
+                    self.smi_constant_message_template(MessageTemplate::StrictReadOnlyProperty),
+                    name,
+                    self.typeof_(TNode::from_t_node_js_any(p.receiver()), optional_3::new(), optional_3::new()),
+                    p.receiver(),
+                );
+                exit_point.return_(p.value());
+            }
+        }
+        if matches!(use_stub_cache, KeyedStoreGenericAssemblerUseStubCache::UseStubCache) {
+            rt::dcheck!(self.is_set());
+            self.bind(try_stub_cache);
+            // Do megamorphic cache lookup only for Api objects where it definitely
+            // pays off.
+            self.goto_if_not(
+                TNode::from_t_node(self.is_js_api_object_instance_type(TNode::from_t_node_uint16_t(instance_type))),
+                slow,
+                GotoHint::None,
             );
+            self.comment_message_with_source_location(MessageWithSourceLocation::new(
+                c"stub cache probe".p(),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_91_VALUE.p() }),
+            ));
             rt::object!(
                 TypedCodeAssemblerVariable<MaybeObject>,
                 var_handler = TypedCodeAssemblerVariable::<MaybeObject>::construct::<
                     { PHI_MACHINE_REPRESENTATION_OF_MAYBE_OBJECT as u8 },
-                >(&raw mut (*this).base.base.base_code_assembler)
+                >(self.base_code_assembler.p())
             );
             rt::object!(
                 found_handler = CodeAssemblerLabel::construct_with_merged_variable(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    var_handler as *mut CodeAssemblerVariable,
+                    self.base_code_assembler.p(),
+                    var_handler.cast(),
                     CodeAssemblerLabelType::NonDeferred
                 )
             );
             rt::object!(
-                stub_cache_miss = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                stub_cache_miss =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
-            AccessorAssembler::try_probe_stub_cache(
-                this as *mut AccessorAssembler,
-                StoreICParameters::stub_cache(
-                    p,
-                    CodeAssembler::isolate(&raw const (*this).base.base.base_code_assembler),
-                ),
+            self.try_probe_stub_cache(
+                p.stub_cache(self.isolate()),
                 TNode::from_t_node_js_receiver(receiver),
                 receiver_map,
                 name,
@@ -2587,38 +1963,30 @@ impl KeyedStoreGenericAssembler {
                 var_handler,
                 stub_cache_miss,
             );
-            CodeStubAssembler::bind(&raw mut (*this).base.base, found_handler);
-            CodeAssembler::comment_message_with_source_location(
-                &raw mut (*this).base.base.base_code_assembler,
-                MessageWithSourceLocation::new(
-                    c"KeyedStoreGeneric found handler".as_ptr(),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_499_VALUE.p() }),
-                ),
-            );
-            AccessorAssembler::handle_store_ic_handler_case(
-                this as *mut AccessorAssembler,
+            self.bind(found_handler);
+            self.comment_message_with_source_location(MessageWithSourceLocation::new(
+                c"KeyedStoreGeneric found handler".p(),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1374_VALUE.p() }),
+            ));
+            self.handle_store_ic_handler_case(
                 p,
-                TypedCodeAssemblerVariable::value(var_handler),
+                var_handler.value(),
                 stub_cache_miss,
                 ICMode::NonGlobalIC,
                 ElementSupport::OnlyProperties,
             );
-            CodeStubAssembler::bind(&raw mut (*this).base.base, stub_cache_miss);
-            CodeAssembler::comment_message_with_source_location(
-                &raw mut (*this).base.base.base_code_assembler,
-                MessageWithSourceLocation::new(
-                    c"KeyedStoreGeneric_miss".as_ptr(),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_484_VALUE.p() }),
-                ),
-            );
-            CodeAssembler::tail_call_runtime_heap_object_js_any(
-                &raw mut (*this).base.base.base_code_assembler,
+            self.bind(stub_cache_miss);
+            self.comment_message_with_source_location(MessageWithSourceLocation::new(
+                c"KeyedStoreGeneric_miss".p(),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_940_VALUE.p() }),
+            ));
+            self.tail_call_runtime_heap_object_js_any(
                 FunctionId::KeyedStoreIC_Miss,
-                TNode::from_t_node_context(StoreICParameters::context(p)),
-                StoreICParameters::value(p),
-                StoreICParameters::slot(p),
-                StoreICParameters::vector(p),
-                StoreICParameters::receiver(p),
+                TNode::from_t_node_context(p.context()),
+                p.value(),
+                p.slot(),
+                p.vector(),
+                p.receiver(),
                 name,
             );
         }
@@ -2628,7 +1996,7 @@ impl KeyedStoreGenericAssembler {
     /// and store_property.
     /// Helper that is used by the public keyed_store_generic and by store_property.
     pub unsafe fn keyed_store_generic_with_context(
-        this: *mut Self,
+        &self,
         context: TNode<Context>,
         receiver_maybe_smi: TNode<JSAny>,
         key: TNode<Object>,
@@ -2638,168 +2006,145 @@ impl KeyedStoreGenericAssembler {
         slot: TNode<TaggedIndex>,
         maybe_vector: TNode<HeapObject>,
     ) {
-        rt::dcheck!(
-            !matches!(use_stub_cache, KeyedStoreGenericAssemblerUseStubCache::UseStubCache) || Self::is_set(this)
-        );
+        rt::dcheck!(!matches!(use_stub_cache, KeyedStoreGenericAssemblerUseStubCache::UseStubCache) || self.is_set());
         rt::object!(
             TypedCodeAssemblerVariable<IntPtrT>,
             var_index = TypedCodeAssemblerVariable::<IntPtrT>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-            >(&raw mut (*this).base.base.base_code_assembler)
+            >(self.base_code_assembler.p())
         );
         rt::object!(
             TypedCodeAssemblerVariable<Name>,
             var_unique = TypedCodeAssemblerVariable::<Name>::construct::<{ PHI_MACHINE_REPRESENTATION_OF_NAME as u8 }>(
-                &raw mut (*this).base.base.base_code_assembler
+                self.base_code_assembler.p()
             )
         );
         rt::object!(
             if_index = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base.base_code_assembler,
-                var_index as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                var_index.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
-            if_unique_name = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            if_unique_name =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            not_internalized = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            not_internalized =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            slow = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            slow = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                &raw mut (*this).base.base,
-                TNode::from_t_node_js_any(receiver_maybe_smi),
-            )),
+        self.goto_if(
+            TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_js_any(receiver_maybe_smi))),
             slow,
             GotoHint::None,
         );
-        let receiver = cast!(&raw mut (*this).base.base.base_code_assembler, receiver_maybe_smi, JSAnyNotSmi);
-        let receiver_map =
-            CodeStubAssembler::load_map(&raw mut (*this).base.base, TNode::from_t_node_js_any_not_smi(receiver));
-        let instance_type = CodeStubAssembler::load_map_instance_type(&raw mut (*this).base.base, receiver_map);
+        let receiver = cast!(self, receiver_maybe_smi, JSAny, JSAnyNotSmi);
+        let receiver_map = self.load_map(TNode::from_t_node_js_any_not_smi(receiver));
+        let instance_type = self.load_map_instance_type(receiver_map);
         // Receivers requiring non-standard element accesses (interceptors, access
         // checks, strings and string wrappers, proxies) are handled in the runtime.
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_custom_elements_receiver_instance_type(
-                &raw mut (*this).base.base,
-                TNode::from_t_node_uint16_t(instance_type),
-            )),
+        self.goto_if(
+            TNode::from_t_node(
+                self.is_custom_elements_receiver_instance_type(TNode::from_t_node_uint16_t(instance_type)),
+            ),
             slow,
             GotoHint::None,
         );
-        CodeStubAssembler::try_to_name(
-            &raw mut (*this).base.base,
-            key,
-            if_index,
-            var_index,
-            if_unique_name,
-            var_unique,
-            slow,
-            not_internalized,
-        );
-        CodeStubAssembler::bind(&raw mut (*this).base.base, if_index);
-        CodeAssembler::comment_message_with_source_location(
-            &raw mut (*this).base.base.base_code_assembler,
-            MessageWithSourceLocation::new(
-                c"integer index".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_796_VALUE.p() }),
-            ),
-        );
-        Self::emit_generic_element_store(
-            this,
-            cast!(&raw mut (*this).base.base.base_code_assembler, receiver, JSObject),
+        self.try_to_name(key, if_index, var_index, if_unique_name, var_unique, slow, not_internalized);
+        self.bind(if_index);
+        self.comment_message_with_source_location(MessageWithSourceLocation::new(
+            c"integer index".p(),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1354_VALUE.p() }),
+        ));
+        self.emit_generic_element_store(
+            cast!(self, receiver, JSAnyNotSmi, JSObject),
             receiver_map,
             instance_type,
-            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_index),
+            var_index.value(),
             value,
             context,
             slow,
         );
-        CodeStubAssembler::bind(&raw mut (*this).base.base, if_unique_name);
+        self.bind(if_unique_name);
         {
-            CodeAssembler::comment_message_with_source_location(
-                &raw mut (*this).base.base.base_code_assembler,
-                MessageWithSourceLocation::new(
-                    c"key is unique name".as_ptr(),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_728_VALUE.p() }),
-                ),
-            );
-            let p = AccessorAssembler::make_store_ic_parameters_js_any_not_smi(
-                this as *mut AccessorAssembler,
+            self.comment_message_with_source_location(MessageWithSourceLocation::new(
+                c"key is unique name".p(),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_564_VALUE.p() }),
+            ));
+            let mut p = self.make_store_ic_parameters_js_any_not_smi(
                 context,
                 receiver,
                 receiver_map,
-                TNode::from_t_node_name(TypedCodeAssemblerVariable::value(var_unique)),
+                TNode::from_t_node_name(var_unique.value()),
                 value,
-                optional::from_nullopt_t(NULLOPT),
+                optional_3::from_nullopt_t(NULLOPT),
                 slot,
                 maybe_vector,
                 StoreICMode::Default,
             );
-            rt::scoped!(ExitPoint, direct_exit = ExitPoint::new(&raw mut (*this).base.base));
-            Self::emit_generic_property_store_exit_point(
-                this,
-                cast!(&raw mut (*this).base.base.base_code_assembler, receiver, JSReceiver),
+            rt::scoped!(ExitPoint, direct_exit = ExitPoint::new(self.base.base.p()));
+            self.emit_generic_property_store_exit_point(
+                cast!(self, receiver, JSAnyNotSmi, JSReceiver),
                 receiver_map,
                 instance_type,
-                &raw const p,
-                &raw mut direct_exit,
+                p.p(),
+                direct_exit.p(),
                 slow,
                 language_mode,
                 use_stub_cache,
             );
         }
-        CodeStubAssembler::bind(&raw mut (*this).base.base, not_internalized);
+        self.bind(not_internalized);
         if FlagValues::INTERNALIZE_ON_THE_FLY.to_value() {
-            CodeStubAssembler::try_internalize_string(
-                &raw mut (*this).base.base,
-                cast!(&raw mut (*this).base.base.base_code_assembler, key, String),
+            rt::object!(
+                if_unknown =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::Deferred)
+            );
+            self.try_internalize_string(
+                cast!(self, key, Object, String),
                 if_index,
                 var_index,
                 if_unique_name,
                 var_unique,
-                slow,
+                if_unknown,
                 slow,
             );
-        } else {
-            CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, slow);
-        }
-        CodeStubAssembler::bind(&raw mut (*this).base.base, slow);
-        if Self::is_set(this) || Self::is_define_named_own(this) {
-            // The define_named_own_ic hacky reuse should never reach here.
-            CodeAssembler::comment_message_with_source_location(
-                &raw mut (*this).base.base.base_code_assembler,
-                MessageWithSourceLocation::new(
-                    c"KeyedStoreGeneric_slow".as_ptr(),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1799_VALUE.p() }),
+            // The store will put the name into the string table in any case.
+            self.bind(if_unknown);
+            var_unique.assign(cast!(
+                self,
+                self.call_runtime_with_arg::<Object>(
+                    FunctionId::InternalizeString,
+                    TNode::from_t_node_context(context),
+                    key
                 ),
-            );
-            CodeAssembler::tail_call_runtime_object_function_id_t_node(
-                &raw mut (*this).base.base.base_code_assembler,
+                Object,
+                Name
+            ));
+            self.goto(if_unique_name);
+        } else {
+            self.goto(slow);
+        }
+        self.bind(slow);
+        if self.is_set() || self.is_define_named_own() {
+            // The define_named_own_ic hacky reuse should never reach here.
+            self.comment_message_with_source_location(MessageWithSourceLocation::new(
+                c"KeyedStoreGeneric_slow".p(),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_393_VALUE.p() }),
+            ));
+            self.tail_call_runtime_object_function_id_t_node::<JSAnyNotSmi>(
                 FunctionId::SetKeyedProperty,
                 TNode::from_t_node_context(context),
                 receiver,
                 key,
                 value,
             );
-        } else if Self::is_define_keyed_own(this) {
-            CodeAssembler::tail_call_runtime_object_function_id_t_node(
-                &raw mut (*this).base.base.base_code_assembler,
+        } else if self.is_define_keyed_own() {
+            self.tail_call_runtime_object_function_id_t_node::<JSAnyNotSmi>(
                 FunctionId::DefineObjectOwnProperty,
                 TNode::from_t_node_context(context),
                 receiver,
@@ -2807,102 +2152,84 @@ impl KeyedStoreGenericAssembler {
                 value,
             );
         } else {
-            rt::dcheck!(Self::is_define_keyed_own_in_literal(this));
-            let flags = CodeAssembler::smi_constant_define_keyed_own_property_in_literal_flag(
-                &raw mut (*this).base.base.base_code_assembler,
-                DefineKeyedOwnPropertyInLiteralFlag::NoFlags,
-            );
-            let invalid_slot = CodeAssembler::tagged_index_constant(
-                &raw mut (*this).base.base.base_code_assembler,
-                FeedbackSlot::invalid().to_int() as isize,
-            );
-            CodeAssembler::tail_call_runtime_object_t_node(
-                &raw mut (*this).base.base.base_code_assembler,
+            rt::dcheck!(self.is_define_keyed_own_in_literal());
+            let flags = self
+                .smi_constant_define_keyed_own_property_in_literal_flag(DefineKeyedOwnPropertyInLiteralFlag::NoFlags);
+            let invalid_slot = self.tagged_index_constant(FeedbackSlot::invalid().to_int() as isize);
+            self.tail_call_runtime_object_smi(
                 FunctionId::DefineKeyedOwnPropertyInLiteral,
                 TNode::from_t_node_context(context),
                 receiver,
                 key,
                 value,
                 flags,
-                CodeStubAssembler::undefined_constant(&raw mut (*this).base.base),
+                self.undefined_constant(),
                 invalid_slot,
             );
         }
     }
 
-    pub unsafe fn keyed_store_generic(this: *mut Self) {
-        let receiver = CodeAssembler::parameter::<JSAny>(
-            &raw mut (*this).base.base.base_code_assembler,
+    pub unsafe fn keyed_store_generic(&self) {
+        let receiver = self.parameter::<JSAny>(
             StoreNoFeedbackDescriptorParameterIndices::Receiver as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_427_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1091_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter::<Object>(
-            &raw mut (*this).base.base.base_code_assembler,
+        let name = self.parameter::<Object>(
             StoreNoFeedbackDescriptorParameterIndices::Name as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1998_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1851_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter::<Object>(
-            &raw mut (*this).base.base.base_code_assembler,
+        let value = self.parameter::<Object>(
             StoreNoFeedbackDescriptorParameterIndices::Value as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_161_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1136_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter::<Context>(
-            &raw mut (*this).base.base.base_code_assembler,
+        let context = self.parameter::<Context>(
             StoreNoFeedbackDescriptorParameterIndices::CONTEXT as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1098_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1138_VALUE.p() }),
         );
-        Self::keyed_store_generic_with_context(
-            this,
+        self.keyed_store_generic_with_context(
             context,
             receiver,
             name,
             value,
-            nothing(),
+            nothing::<LanguageMode>(),
             KeyedStoreGenericAssemblerUseStubCache::DontUseStubCache,
             TNode::new(),
             TNode::new(),
         );
     }
 
-    pub unsafe fn keyed_store_megamorphic(this: *mut Self) {
-        rt::dcheck!(Self::is_set(this)); // Only [[Set]] handlers are stored in the stub cache.
-        let receiver = CodeAssembler::parameter::<JSAny>(
-            &raw mut (*this).base.base.base_code_assembler,
+    pub unsafe fn keyed_store_megamorphic(&self) {
+        rt::dcheck!(self.is_set()); // Only [[Set]] handlers are stored in the stub cache.
+        let receiver = self.parameter::<JSAny>(
             StoreWithVectorDescriptorParameterIndices::Receiver as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_938_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1839_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter::<Object>(
-            &raw mut (*this).base.base.base_code_assembler,
+        let name = self.parameter::<Object>(
             StoreWithVectorDescriptorParameterIndices::Name as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_910_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_509_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter::<Object>(
-            &raw mut (*this).base.base.base_code_assembler,
+        let value = self.parameter::<Object>(
             StoreWithVectorDescriptorParameterIndices::Value as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_786_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_329_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter::<Context>(
-            &raw mut (*this).base.base.base_code_assembler,
+        let context = self.parameter::<Context>(
             StoreWithVectorDescriptorParameterIndices::CONTEXT as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1315_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_459_VALUE.p() }),
         );
-        let slot = CodeAssembler::parameter::<TaggedIndex>(
-            &raw mut (*this).base.base.base_code_assembler,
+        let slot = self.parameter::<TaggedIndex>(
             StoreWithVectorDescriptorParameterIndices::Slot as i32,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1304_VALUE.p() }),
+        );
+        let maybe_vector = self.parameter::<HeapObject>(
+            StoreWithVectorDescriptorParameterIndices::Vector as i32,
             SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_451_VALUE.p() }),
         );
-        let maybe_vector = CodeAssembler::parameter::<HeapObject>(
-            &raw mut (*this).base.base.base_code_assembler,
-            StoreWithVectorDescriptorParameterIndices::Vector as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2008_VALUE.p() }),
-        );
-        Self::keyed_store_generic_with_context(
-            this,
+        self.keyed_store_generic_with_context(
             context,
             receiver,
             name,
             value,
-            nothing(),
+            nothing::<LanguageMode>(),
             KeyedStoreGenericAssemblerUseStubCache::UseStubCache,
             slot,
             maybe_vector,
@@ -2914,15 +2241,14 @@ impl KeyedStoreGenericAssembler {
     /// use feedback slot and uses a hardcoded LanguageMode instead of trying
     /// to deduce it from the feedback slot's kind.
     pub unsafe fn store_property(
-        this: *mut Self,
+        &self,
         context: TNode<Context>,
         receiver: TNode<JSAny>,
         key: TNode<Object>,
         value: TNode<Object>,
         language_mode: LanguageMode,
     ) {
-        Self::keyed_store_generic_with_context(
-            this,
+        self.keyed_store_generic_with_context(
             context,
             receiver,
             key,
@@ -2934,100 +2260,76 @@ impl KeyedStoreGenericAssembler {
         );
     }
 
-    pub unsafe fn store_ic_no_feedback(this: *mut Self) {
-        let receiver_maybe_smi = CodeAssembler::parameter::<JSAny>(
-            &raw mut (*this).base.base.base_code_assembler,
+    pub unsafe fn store_ic_no_feedback(&self) {
+        let receiver_maybe_smi = self.parameter::<JSAny>(
             StoreNoFeedbackDescriptorParameterIndices::Receiver as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_941_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_653_VALUE.p() }),
         );
-        let name = CodeAssembler::parameter::<Object>(
-            &raw mut (*this).base.base.base_code_assembler,
+        let name = self.parameter::<Object>(
             StoreNoFeedbackDescriptorParameterIndices::Name as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_190_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_511_VALUE.p() }),
         );
-        let value = CodeAssembler::parameter::<Object>(
-            &raw mut (*this).base.base.base_code_assembler,
+        let value = self.parameter::<Object>(
             StoreNoFeedbackDescriptorParameterIndices::Value as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1405_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2091_VALUE.p() }),
         );
-        let context = CodeAssembler::parameter::<Context>(
-            &raw mut (*this).base.base.base_code_assembler,
+        let context = self.parameter::<Context>(
             StoreNoFeedbackDescriptorParameterIndices::CONTEXT as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_631_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1415_VALUE.p() }),
         );
         rt::object!(
-            miss = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::Deferred
-            )
+            miss = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::Deferred)
         );
         rt::object!(
-            store_property = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            store_property =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                &raw mut (*this).base.base,
-                TNode::from_t_node_js_any(receiver_maybe_smi),
-            )),
+        self.goto_if(
+            TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_js_any(receiver_maybe_smi))),
             miss,
             GotoHint::None,
         );
-        let receiver = cast!(&raw mut (*this).base.base.base_code_assembler, receiver_maybe_smi, JSAnyNotSmi);
-        let receiver_map =
-            CodeStubAssembler::load_map(&raw mut (*this).base.base, TNode::from_t_node_js_any_not_smi(receiver));
-        let instance_type = CodeStubAssembler::load_map_instance_type(&raw mut (*this).base.base, receiver_map);
+        let receiver = cast!(self, receiver_maybe_smi, JSAny, JSAnyNotSmi);
+        let receiver_map = self.load_map(TNode::from_t_node_js_any_not_smi(receiver));
+        let instance_type = self.load_map_instance_type(receiver_map);
         // Receivers requiring non-standard element accesses (interceptors, access
         // checks, strings and string wrappers, proxies) are handled in the runtime.
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_special_receiver_instance_type(
-                &raw mut (*this).base.base,
-                TNode::from_t_node_uint16_t(instance_type),
-            )),
+        self.goto_if(
+            TNode::from_t_node(self.is_special_receiver_instance_type(TNode::from_t_node_uint16_t(instance_type))),
             miss,
             GotoHint::None,
         );
         // Using KeyedStoreGenericAssembler for named stores is a hack (see
         // DefineNamedOwnICNoFeedbackGenerator::Generate). For the "no feedback"
         // case, using DefineNamedOwn is fine below.
-        let p = AccessorAssembler::make_store_ic_parameters_js_any_not_smi(
-            this as *mut AccessorAssembler,
+        let mut p = self.make_store_ic_parameters_js_any_not_smi(
             context,
             receiver,
             receiver_map,
             name,
             value,
-            optional::from_nullopt_t(NULLOPT),
+            optional_3::from_nullopt_t(NULLOPT),
             TNode::new(),
-            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(&raw mut (*this).base.base)),
-            if Self::is_define_named_own(this) { StoreICMode::DefineNamedOwn } else { StoreICMode::Default },
+            TNode::from_t_node_undefined_read_only(self.undefined_constant()),
+            if self.is_define_named_own() { StoreICMode::DefineNamedOwn } else { StoreICMode::Default },
         );
-        Self::emit_generic_property_store(
-            this,
-            cast!(&raw mut (*this).base.base.base_code_assembler, receiver, JSReceiver),
+        self.emit_generic_property_store(
+            cast!(self, receiver, JSAnyNotSmi, JSReceiver),
             receiver_map,
             instance_type,
-            &raw const p,
+            p.p(),
             miss,
         );
-        CodeStubAssembler::bind(&raw mut (*this).base.base, miss);
+        self.bind(miss);
         let runtime: FunctionId =
-            if Self::is_define_named_own(this) { FunctionId::DefineNamedOwnIC_Miss } else { FunctionId::StoreIC_Miss };
-        let slot = CodeAssembler::tagged_index_constant(
-            &raw mut (*this).base.base.base_code_assembler,
-            FeedbackSlot::invalid().to_int() as isize,
-        );
-        CodeAssembler::tail_call_runtime_t_node_function_id(
-            &raw mut (*this).base.base.base_code_assembler,
+            if self.is_define_named_own() { FunctionId::DefineNamedOwnIC_Miss } else { FunctionId::StoreIC_Miss };
+        let slot = self.tagged_index_constant(FeedbackSlot::invalid().to_int() as isize);
+        self.tail_call_runtime_undefined(
             runtime,
             TNode::from_t_node_context(context),
             value,
             slot,
-            CodeStubAssembler::undefined_constant(&raw mut (*this).base.base),
+            self.undefined_constant(),
             receiver_maybe_smi,
             name,
         );
@@ -3037,7 +2339,7 @@ impl KeyedStoreGenericAssembler {
     /// the |unique_name| is supposed to be unique otherwise this code will
     /// always go to runtime.
     pub unsafe fn store_property_js_receiver(
-        this: *mut Self,
+        &self,
         context: TNode<Context>,
         receiver: TNode<JSReceiver>,
         is_simple_receiver: TNode<BoolT>,
@@ -3045,85 +2347,67 @@ impl KeyedStoreGenericAssembler {
         value: TNode<Object>,
         language_mode: LanguageMode,
     ) {
-        let receiver_map =
-            CodeStubAssembler::load_map(&raw mut (*this).base.base, TNode::from_t_node_js_receiver(receiver));
-        let p = AccessorAssembler::make_store_ic_parameters_js_any_not_smi(
-            this as *mut AccessorAssembler,
+        let receiver_map = self.load_map(TNode::from_t_node_js_receiver(receiver));
+        let mut p = self.make_store_ic_parameters_js_any_not_smi(
             context,
             TNode::from_t_node_js_receiver(receiver),
             receiver_map,
             TNode::from_t_node_name(unique_name),
             value,
-            optional::from_nullopt_t(NULLOPT),
+            optional_3::from_nullopt_t(NULLOPT),
             TNode::new(),
-            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(&raw mut (*this).base.base)),
+            TNode::from_t_node_undefined_read_only(self.undefined_constant()),
             StoreICMode::Default,
         );
         rt::object!(
-            done = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            done = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            slow = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::Deferred
-            )
+            slow = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::Deferred)
         );
         rt::scoped!(
             ExitPoint,
-            exit_point = {
-                rt::temp!(t, function<*const __policy_storage, *mut TNode<Object>>);
-                function::<*const __policy_storage, *mut TNode<Object>>::construct(
-                    t.p(),
-                    StorePropertyClosure { this_: this, done },
-                );
-                ExitPoint::with_indirect_return_handler(&raw mut (*this).base.base, t.live())
-            }
+            exit_point = ExitPoint::with_indirect_return_handler(
+                self.base.base.p(),
+                Ptr::to(
+                    &mut rt::scoped::<function<*const __policy_storage, *mut TNode<Object>>>(rt::function!(
+                        move |result: *mut TNode<Object>| {
+                            self.goto(done);
+                        }
+                    ))
+                    .0
+                )
+            )
         );
-        CodeAssembler::goto_if_not(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(is_simple_receiver),
-            slow,
-            GotoHint::None,
-        );
-        let instance_type = CodeStubAssembler::load_map_instance_type(&raw mut (*this).base.base, receiver_map);
-        Self::emit_generic_property_store_exit_point(
-            this,
+        self.goto_if_not(TNode::from_t_node(is_simple_receiver), slow, GotoHint::None);
+        let instance_type = self.load_map_instance_type(receiver_map);
+        self.emit_generic_property_store_exit_point(
             receiver,
             receiver_map,
             instance_type,
-            &raw const p,
-            &raw mut exit_point,
+            p.p(),
+            exit_point.p(),
             slow,
             just_copy(language_mode),
             KeyedStoreGenericAssemblerUseStubCache::DontUseStubCache,
         );
-        CodeStubAssembler::bind(&raw mut (*this).base.base, slow);
-        if Self::is_define_keyed_own_in_literal(this) {
-            let flags = CodeAssembler::smi_constant_define_keyed_own_property_in_literal_flag(
-                &raw mut (*this).base.base.base_code_assembler,
-                DefineKeyedOwnPropertyInLiteralFlag::NoFlags,
-            );
-            let slot = CodeAssembler::tagged_index_constant(
-                &raw mut (*this).base.base.base_code_assembler,
-                FeedbackSlot::invalid().to_int() as isize,
-            );
-            CodeAssembler::call_runtime_smi_name(
-                &raw mut (*this).base.base.base_code_assembler,
+        self.bind(slow);
+        if self.is_define_keyed_own_in_literal() {
+            let flags = self
+                .smi_constant_define_keyed_own_property_in_literal_flag(DefineKeyedOwnPropertyInLiteralFlag::NoFlags);
+            let slot = self.tagged_index_constant(FeedbackSlot::invalid().to_int() as isize);
+            self.call_runtime_name(
                 FunctionId::DefineKeyedOwnPropertyInLiteral,
                 TNode::from_t_node_context(context),
                 receiver,
                 unique_name,
                 value,
                 flags,
-                StoreICParameters::vector(&raw const p),
+                p.vector(),
                 slot,
             );
         } else {
-            CodeAssembler::call_runtime_function_id_t_node(
-                &raw mut (*this).base.base.base_code_assembler,
+            self.call_runtime_t_node_function_id::<JSReceiver, Name>(
                 FunctionId::SetKeyedProperty,
                 TNode::from_t_node_context(context),
                 receiver,
@@ -3131,23 +2415,7 @@ impl KeyedStoreGenericAssembler {
                 value,
             );
         }
-        CodeAssembler::goto(&raw mut (*this).base.base.base_code_assembler, done);
-        CodeStubAssembler::bind(&raw mut (*this).base.base, done);
+        self.goto(done);
+        self.bind(done);
     }
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct StorePropertyClosure {
-    pub this_: *mut KeyedStoreGenericAssembler,
-    pub done: *mut CodeAssemblerLabel,
-}
-
-impl StorePropertyClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, result: TNode<Object>) {
-        CodeAssembler::goto(&raw mut (*(*this).this_).base.base.base_code_assembler, (*this).done);
-    }
-}
-
-rt::forward!(StorePropertyClosure as CallWithArgs<TNode<Object>, ()>: call(this: *const Self, result: TNode<Object>) = Self::call);

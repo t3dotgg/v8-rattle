@@ -4,7 +4,9 @@
 //
 // From include/v8-date.h
 
+use crate::include::v8_object::Object;
 use crate::include::v8_value::Value;
+use rt::{Place as _, Ptr, Text as _};
 
 /// An instance of the built-in Date constructor (ECMA-262, 15.9).
 #[repr(C)]
@@ -15,5 +17,7 @@ pub struct Date {
 
 impl Date {
     #[inline(always)]
-    pub unsafe fn cast(value: *mut Value) -> *mut Self { value as *mut Self }
+    pub unsafe fn cast(value: Ptr<Value>) -> Ptr<Self> { value.cast() }
 }
+
+rt::derives!(Date as Object);

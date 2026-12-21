@@ -5,27 +5,20 @@
 // From test/unittests/api/v8-string-unittest.cc
 
 use std::ptr;
-use crate::include::v8_local_handle::{HandleScope, Local};
+use crate::include::v8_local_handle::HandleScope;
 use crate::include::v8_primitive::{NewStringType, String};
 use crate::lib::memory::{UniquePtrStringApiTestIsInStringTableTest, allocator, make_unique};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
 use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false, expect_true, expect_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -33,431 +26,143 @@ pub struct StringApiTestIsInStringTableTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(StringApiTestIsInStringTableTest, base: TestWithContext);
+
 impl StringApiTestIsInStringTableTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let foo = String::new_from_utf8_literal_with_type::<4, _>(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            rt::literal(b"foo\0"),
+    pub unsafe fn test_body(&self) {
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(self)));
+        let foo = String::new_from_utf8_literal_with_type::<4, 4>(
+            TestWithIsolate::isolate(self),
+            Ptr::new(rt::literal(b"foo\0")),
             NewStringType::Normal,
         );
-        let foo2 = String::new_from_utf8_literal_with_type::<4, _>(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            rt::literal(b"foo\0"),
+        let foo2 = String::new_from_utf8_literal_with_type::<4, 4>(
+            TestWithIsolate::isolate(self),
+            Ptr::new(rt::literal(b"foo\0")),
             NewStringType::Normal,
         );
-        let bar = String::new_from_utf8_literal_with_type::<4, _>(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            rt::literal(b"bar\0"),
+        let bar = String::new_from_utf8_literal_with_type::<4, 4>(
+            TestWithIsolate::isolate(self),
+            Ptr::new(rt::literal(b"bar\0")),
             NewStringType::Normal,
         );
         // Initially, neither is in the table if they were created with Normal
         // (default).
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_in_string_table(
-                        Local::arrow(&raw const foo),
-                        TestWithIsolate::isolate(this as *const TestWithIsolate)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/api/v8-string-unittest.cc"),
-                        22,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"foo->IsInStringTable(isolate())".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_in_string_table(
-                        Local::arrow(&raw const foo2),
-                        TestWithIsolate::isolate(this as *const TestWithIsolate)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/api/v8-string-unittest.cc"),
-                        23,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"foo2->IsInStringTable(isolate())".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_in_string_table(
-                        Local::arrow(&raw const bar),
-                        TestWithIsolate::isolate(this as *const TestWithIsolate)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/api/v8-string-unittest.cc"),
-                        24,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"bar->IsInStringTable(isolate())".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        // Internalize 'foo'.
-        let foo_internalized = String::internalize_string(
-            Local::arrow(&raw const foo),
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        expect_false!(
+            foo.is_in_string_table(TestWithIsolate::isolate(self)),
+            c"../../test/unittests/api/v8-string-unittest.cc",
+            c"foo->IsInStringTable(isolate())",
+            22
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_in_string_table(
-                        Local::arrow(&raw const foo_internalized),
-                        TestWithIsolate::isolate(this as *const TestWithIsolate)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/api/v8-string-unittest.cc"),
-                        28,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"foo_internalized->IsInStringTable(isolate())".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            foo2.is_in_string_table(TestWithIsolate::isolate(self)),
+            c"../../test/unittests/api/v8-string-unittest.cc",
+            c"foo2->IsInStringTable(isolate())",
+            23
+        );
+        expect_false!(
+            bar.is_in_string_table(TestWithIsolate::isolate(self)),
+            c"../../test/unittests/api/v8-string-unittest.cc",
+            c"bar->IsInStringTable(isolate())",
+            24
+        );
+        // Internalize 'foo'.
+        let foo_internalized = foo.internalize_string(TestWithIsolate::isolate(self));
+        expect_true!(
+            foo_internalized.is_in_string_table(TestWithIsolate::isolate(self)),
+            c"../../test/unittests/api/v8-string-unittest.cc",
+            c"foo_internalized->IsInStringTable(isolate())",
+            28
+        );
         // Also the original string and the alternative string should now be found in
         // the table.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_in_string_table(
-                        Local::arrow(&raw const foo),
-                        TestWithIsolate::isolate(this as *const TestWithIsolate)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/api/v8-string-unittest.cc"),
-                        32,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"foo->IsInStringTable(isolate())".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_in_string_table(
-                        Local::arrow(&raw const foo2),
-                        TestWithIsolate::isolate(this as *const TestWithIsolate)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/api/v8-string-unittest.cc"),
-                        33,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"foo2->IsInStringTable(isolate())".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_in_string_table(
-                        Local::arrow(&raw const bar),
-                        TestWithIsolate::isolate(this as *const TestWithIsolate)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/api/v8-string-unittest.cc"),
-                        35,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"bar->IsInStringTable(isolate())".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        // Internalize 'bar'.
-        let bar_internalized = String::internalize_string(
-            Local::arrow(&raw const bar),
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
+        expect_true!(
+            foo.is_in_string_table(TestWithIsolate::isolate(self)),
+            c"../../test/unittests/api/v8-string-unittest.cc",
+            c"foo->IsInStringTable(isolate())",
+            32
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_in_string_table(
-                        Local::arrow(&raw const bar_internalized),
-                        TestWithIsolate::isolate(this as *const TestWithIsolate)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/api/v8-string-unittest.cc"),
-                        39,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"bar_internalized->IsInStringTable(isolate())".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_in_string_table(
-                        Local::arrow(&raw const bar),
-                        TestWithIsolate::isolate(this as *const TestWithIsolate)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/api/v8-string-unittest.cc"),
-                        40,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"bar->IsInStringTable(isolate())".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            foo2.is_in_string_table(TestWithIsolate::isolate(self)),
+            c"../../test/unittests/api/v8-string-unittest.cc",
+            c"foo2->IsInStringTable(isolate())",
+            33
+        );
+        expect_false!(
+            bar.is_in_string_table(TestWithIsolate::isolate(self)),
+            c"../../test/unittests/api/v8-string-unittest.cc",
+            c"bar->IsInStringTable(isolate())",
+            35
+        );
+        // Internalize 'bar'.
+        let bar_internalized = bar.internalize_string(TestWithIsolate::isolate(self));
+        expect_true!(
+            bar_internalized.is_in_string_table(TestWithIsolate::isolate(self)),
+            c"../../test/unittests/api/v8-string-unittest.cc",
+            c"bar_internalized->IsInStringTable(isolate())",
+            39
+        );
+        expect_true_2!(
+            bar.is_in_string_table(TestWithIsolate::isolate(self)),
+            c"../../test/unittests/api/v8-string-unittest.cc",
+            c"bar->IsInStringTable(isolate())",
+            40
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"StringApiTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IsInStringTable".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/api/v8-string-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"StringApiTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"IsInStringTable".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/api/v8-string-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    14,
                 ))
                 .0,
-                14,
-            ))
-            .0,
+            ),
             get_type_id_test_with_context(),
             SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/api/v8-string-unittest.cc".as_ptr(),
+                c"../../test/unittests/api/v8-string-unittest.cc".p(),
                 14,
             ),
             SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/api/v8-string-unittest.cc".as_ptr(),
+                c"../../test/unittests/api/v8-string-unittest.cc".p(),
                 14,
             ),
-            UniquePtrStringApiTestIsInStringTableTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrStringApiTestIsInStringTableTest>(
                     TestFactoryImpl::<StringApiTestIsInStringTableTest>::new_string_api_test_is_in_string_table_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl StringApiTestIsInStringTableTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(STRING_API_TEST_IS_IN_STRING_TABLE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(STRING_API_TEST_IS_IN_STRING_TABLE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -477,14 +182,17 @@ pub static STRING_API_TEST_IS_IN_STRING_TABLE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StringApiTestIsInStringTableTestVtable {
-        destroy: StringApiTestIsInStringTableTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StringApiTestIsInStringTableTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StringApiTestIsInStringTableTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

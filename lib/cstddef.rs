@@ -8,4 +8,6 @@
 //
 // From third_party/libc++/src/include/__cstddef/byte.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 pub type byte = u8;

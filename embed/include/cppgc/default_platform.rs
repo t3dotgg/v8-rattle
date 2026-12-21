@@ -10,34 +10,34 @@ use crate::include::v8_platform::PlatformVtable;
 
 impl DefaultPlatform {
     #[inline]
-    pub unsafe fn get_page_allocator(this: *mut Self) -> *mut PageAllocator {
-        let object = (*this).v8_platform.arrow();
-        ((**(object as *const *const PlatformVtable)).get_page_allocator)(object)
+    pub unsafe fn get_page_allocator(&self) -> Ptr<PageAllocator> {
+        let object = self.v8_platform.arrow();
+        Ptr::new(((*object.cast::<Ptr<PlatformVtable>>()).get_page_allocator)(object.raw()))
     }
 
     #[inline]
-    pub unsafe fn monotonically_increasing_time(this: *mut Self) -> f64 {
-        let object = (*this).v8_platform.arrow();
-        ((**(object as *const *const PlatformVtable)).monotonically_increasing_time)(object)
+    pub unsafe fn monotonically_increasing_time(&self) -> f64 {
+        let object = self.v8_platform.arrow();
+        ((*object.cast::<Ptr<PlatformVtable>>()).monotonically_increasing_time)(object.raw())
     }
 
     #[inline]
-    pub unsafe fn get_foreground_task_runner(this: *mut Self, priority: TaskPriority) -> shared_ptr<TaskRunner> {
+    pub unsafe fn get_foreground_task_runner(&self, priority: TaskPriority) -> shared_ptr<TaskRunner> {
         // V8's default platform creates a new task runner when passed the
         // `v8::Isolate` pointer the first time. For non-default platforms this will
         // require getting the appropriate task runner.
-        let object = (*this).v8_platform.arrow();
-        ((**(object as *const *const PlatformVtable)).get_foreground_task_runner)(
-            object,
-            *NO_ISOLATE.p(),
+        let object = self.v8_platform.arrow();
+        rt::same_bytes(((*object.cast::<Ptr<PlatformVtable>>()).get_foreground_task_runner)(
+            object.raw(),
+            (*NO_ISOLATE.p()).raw(),
             priority as u8,
-        )
+        ))
     }
 
     #[inline]
-    pub unsafe fn get_tracing_controller(this: *mut Self) -> *mut TracingController {
-        let object = (*this).v8_platform.arrow();
-        ((**(object as *const *const PlatformVtable)).get_tracing_controller)(object)
+    pub unsafe fn get_tracing_controller(&self) -> Ptr<TracingController> {
+        let object = self.v8_platform.arrow();
+        Ptr::new(((*object.cast::<Ptr<PlatformVtable>>()).get_tracing_controller)(object.raw()))
     }
 }
 
@@ -48,48 +48,50 @@ pub struct DefaultPlatformVtable {
     pub delete: unsafe extern "C" fn(*mut DefaultPlatform),
     pub get_page_allocator: unsafe extern "C" fn(*mut DefaultPlatform) -> *mut PageAllocator,
     pub monotonically_increasing_time: unsafe extern "C" fn(*mut DefaultPlatform) -> f64,
-    pub get_foreground_task_runner: unsafe extern "C" fn(*mut DefaultPlatform) -> shared_ptr<TaskRunner>,
-    pub get_foreground_task_runner_2: unsafe extern "C" fn(*mut DefaultPlatform, u8) -> shared_ptr<TaskRunner>,
-    pub post_job: unsafe extern "C" fn(*mut DefaultPlatform, u8, usize) -> usize,
+    pub get_foreground_task_runner: unsafe extern "C" fn(*mut DefaultPlatform) -> rt::Words<u64, u64>,
+    pub get_foreground_task_runner_2: unsafe extern "C" fn(*mut DefaultPlatform, u8) -> rt::Words<u64, u64>,
+    pub post_job: unsafe extern "C" fn(*mut DefaultPlatform, u8, u64) -> u64,
     pub get_tracing_controller: unsafe extern "C" fn(*mut DefaultPlatform) -> *mut TracingController,
 }
 
-unsafe extern "C" fn default_platform_vtable_destroy(p0: *mut DefaultPlatform) { DefaultPlatform::destroy(p0) }
+unsafe extern "C" fn default_platform_vtable_destroy(p0: *mut DefaultPlatform) { (*p0).destroy() }
 
 unsafe extern "C" fn default_platform_vtable_delete(p0: *mut DefaultPlatform) {
-    DefaultPlatform::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn default_platform_vtable_get_page_allocator(p0: *mut DefaultPlatform) -> *mut PageAllocator {
-    DefaultPlatform::get_page_allocator(p0)
+    let p_ = (*p0).get_page_allocator();
+    p_.raw()
 }
 
 unsafe extern "C" fn default_platform_vtable_monotonically_increasing_time(p0: *mut DefaultPlatform) -> f64 {
-    DefaultPlatform::monotonically_increasing_time(p0)
+    (*p0).monotonically_increasing_time()
 }
 
 unsafe extern "C" fn default_platform_vtable_get_foreground_task_runner(
     p0: *mut DefaultPlatform,
-) -> shared_ptr<TaskRunner> {
-    Platform::get_foreground_task_runner(p0 as *mut Platform)
+) -> rt::Words<u64, u64> {
+    rt::same_bytes(Ptr::new(p0 as *mut Platform).get_foreground_task_runner())
 }
 
 unsafe extern "C" fn default_platform_vtable_get_foreground_task_runner_2(
     p0: *mut DefaultPlatform,
     p1: u8,
-) -> shared_ptr<TaskRunner> {
-    DefaultPlatform::get_foreground_task_runner(p0, TaskPriority::from_raw(p1))
+) -> rt::Words<u64, u64> {
+    rt::same_bytes((*p0).get_foreground_task_runner(TaskPriority::from_raw(p1)))
 }
 
-unsafe extern "C" fn default_platform_vtable_post_job(p0: *mut DefaultPlatform, p1: u8, p2: usize) -> usize {
-    rt::same_bytes(DefaultPlatform::post_job(p0, TaskPriority::from_raw(p1), rt::same_bytes(p2)))
+unsafe extern "C" fn default_platform_vtable_post_job(p0: *mut DefaultPlatform, p1: u8, p2: u64) -> u64 {
+    rt::same_bytes((*p0).post_job(TaskPriority::from_raw(p1), rt::same_bytes(p2)))
 }
 
 unsafe extern "C" fn default_platform_vtable_get_tracing_controller(
     p0: *mut DefaultPlatform,
 ) -> *mut TracingController {
-    DefaultPlatform::get_tracing_controller(p0)
+    let p_ = (*p0).get_tracing_controller();
+    p_.raw()
 }
 
 pub static DEFAULT_PLATFORM_VTABLE: rt::Const<(rt::VTable<DefaultPlatformVtable>,)> = rt::Const::new((rt::VTable {

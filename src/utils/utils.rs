@@ -8,7 +8,8 @@
 
 use crate::builtin::__va_list_tag;
 use crate::imports::{feof, ferror, fflush, fseek, ftell, fwrite, rewind, stdin, stdout};
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::algorithm::mismatch;
+use crate::lib::iterator::eq_wrap_iter;
 use crate::lib::math::{isnan, isnan_f64};
 use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_str};
@@ -17,7 +18,7 @@ use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::{fgets, fread};
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
-use crate::src::base::flags::Eq;
+use crate::src::ast::ast_value_factory::OneByteStringStream;
 use crate::src::base::hashing::{HashValueWithId, hash, hash32, hash64};
 use crate::src::base::macros::round_up_usize;
 use crate::src::base::memory::read_unaligned_value_str;
@@ -25,26 +26,17 @@ use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::TimeConstants;
 use crate::src::base::platform::wrappers::fclose;
 use crate::src::common::globals::{CHAR_SIZE, IeeeDoubleLittleEndianArchType, MAX_SAFE_INTEGER_UINT64, SMI_HASH_MASK};
-use crate::src::compiler::node::Node;
-use crate::src::compiler::operator::Operator;
 use crate::src::copies::base::bits::count_leading_zeros_usize;
-use crate::src::copies::lib::algorithm::mismatch;
 use crate::src::copies::lib::math::{signbit, signbit_f64};
 use crate::src::init::v8::V8;
 use crate::src::objects::string::{CompareCharsEqual, StringCharacterStream};
 use crate::src::strings::char_predicates::is_decimal_digit;
 use crate::src::utils::allocation::{delete_array, new_array};
-use std::ptr;
-use std::marker::PhantomData;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::src::utils::utils::{
-    add_long_i16, add_long_i32, add_long_u16, add_long_u32, multiply_long_i16, multiply_long_i32, multiply_long_u16,
-    multiply_long_u32,
-};
+use crate::test_::unittests::copies::src::utils::utils::{add_long_i16, add_long_i32, add_long_u16, add_long_u32};
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::wasm::run_wasm_simd_unittest::{AddLong, MultiplyLong};
-#[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_platform::Platform;
+use crate::test_::unittests::wasm::run_wasm_simd_unittest::AddLong;
+use rt::{Place as _, Ptr, Text as _};
 
 // ----------------------------------------------------------------------------
 // General helper functions
@@ -145,14 +137,6 @@ pub unsafe fn saturate_add(a: u16, b: u16) -> u16 {
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(i16 as MultiplyLong<i32>: multiply_long(a: Self, b: Self) -> i32 = multiply_long_i32);
-#[cfg(feature = "unittests")]
-rt::forward!(i8 as MultiplyLong<i16>: multiply_long(a: Self, b: Self) -> i16 = multiply_long_i16);
-#[cfg(feature = "unittests")]
-rt::forward!(u16 as MultiplyLong<u32>: multiply_long(a: Self, b: Self) -> u32 = multiply_long_u32);
-#[cfg(feature = "unittests")]
-rt::forward!(u8 as MultiplyLong<u16>: multiply_long(a: Self, b: Self) -> u16 = multiply_long_u16);
-#[cfg(feature = "unittests")]
 rt::forward!(i16 as AddLong<i32>: add_long(a: Self, b: Self) -> i32 = add_long_i32);
 #[cfg(feature = "unittests")]
 rt::forward!(i8 as AddLong<i16>: add_long(a: Self, b: Self) -> i16 = add_long_i16);
@@ -181,7 +165,7 @@ pub unsafe fn compute_seeded_hash(key: u32, seed: usize) -> u32 { smi_hash64(key
 
 /// TODO(jgruber): Rename to reveal Smi-masking (e.g. SmiHashPointer).
 #[inline]
-pub unsafe fn compute_pointer_hash(ptr: *mut rt::c_void) -> u32 { smi_hash32(ptr as usize as u32) }
+pub unsafe fn compute_pointer_hash(ptr: Ptr<rt::c_void>) -> u32 { smi_hash32(ptr.raw() as usize as u32) }
 
 /// TODO(jgruber): Rename to reveal Smi-masking (e.g. SmiHashAddress).
 #[inline]
@@ -190,61 +174,52 @@ pub unsafe fn compute_address_hash(address: usize) -> u32 { smi_hash32((address 
 /// A pointer that can only be set once and doesn't allow NULL values.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SetOncePointer<T, U = *const T> {
-    pub pointer: U,
-    pub _of: PhantomData<T>,
+pub struct SetOncePointer<T> {
+    pub pointer: Ptr<T>,
 }
 
-impl SetOncePointer<Operator> {
+impl<T: Copy> SetOncePointer<T> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { pointer: ptr::null(), _of: PhantomData } }
+    pub unsafe fn new() -> Self { Self { pointer: Ptr::null() } }
 
     #[inline]
     pub unsafe fn is_set(self) -> bool { !self.pointer.is_null() }
-}
 
-impl SetOncePointer<Node, *mut Node> {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { pointer: ptr::null_mut(), _of: PhantomData } }
-
-    #[inline]
-    pub unsafe fn is_set(self) -> bool { !self.pointer.is_null() }
-}
-
-impl<T: Copy, U: Copy> SetOncePointer<T, U> {
     #[inline]
     // DCHECK_NOT_NULL(pointer);
-    pub unsafe fn get(self) -> U { self.pointer }
+    pub unsafe fn get(self) -> Ptr<T> { self.pointer }
 
     #[inline]
-    pub unsafe fn set(this: *mut Self, value: U) {
+    pub unsafe fn set(&self, value: Ptr<T>) {
         // DCHECK(pointer == nullptr && value != nullptr);
-        (*this).pointer = value;
+        self.m().pointer = value;
     }
 }
 
 #[inline(always)]
-pub unsafe fn simd_mem_equal_with_order(lhs: *const u8, rhs: *const u8, count: usize, order: usize) -> bool {
+pub unsafe fn simd_mem_equal_with_order(lhs: Ptr<u8>, rhs: Ptr<u8>, count: usize, order: usize) -> bool {
     // DCHECK_GE(order, 5);
     if order == 5 {
         // count: [17, 32]
         // Utilize more simd registers for better pipelining.
-        let lhs128_start: rt::x86::__m128i = rt::x86::_mm_lddqu_si128(lhs as *const rt::x86::__m128i);
-        let lhs128_end: rt::x86::__m128i =
-            rt::x86::_mm_lddqu_si128(lhs.add(count).offset((size_of::<rt::x86::__m128i>() as isize).wrapping_neg())
-                as *const rt::x86::__m128i);
-        let rhs128_start: rt::x86::__m128i = rt::x86::_mm_lddqu_si128(rhs as *const rt::x86::__m128i);
-        let rhs128_end: rt::x86::__m128i =
-            rt::x86::_mm_lddqu_si128(rhs.add(count).offset((size_of::<rt::x86::__m128i>() as isize).wrapping_neg())
-                as *const rt::x86::__m128i);
+        let lhs128_start: rt::x86::__m128i = rt::x86::_mm_lddqu_si128(lhs.raw() as *mut rt::x86::__m128i);
+        let lhs128_end: rt::x86::__m128i = rt::x86::_mm_lddqu_si128(
+            lhs.add(count).offset((size_of::<rt::x86::__m128i>() as isize).wrapping_neg()).raw()
+                as *mut rt::x86::__m128i,
+        );
+        let rhs128_start: rt::x86::__m128i = rt::x86::_mm_lddqu_si128(rhs.raw() as *mut rt::x86::__m128i);
+        let rhs128_end: rt::x86::__m128i = rt::x86::_mm_lddqu_si128(
+            rhs.add(count).offset((size_of::<rt::x86::__m128i>() as isize).wrapping_neg()).raw()
+                as *mut rt::x86::__m128i,
+        );
         let res_start: rt::x86::__m128i = rt::x86::_mm_cmpeq_epi8(lhs128_start, rhs128_start);
         let res_end: rt::x86::__m128i = rt::x86::_mm_cmpeq_epi8(lhs128_end, rhs128_end);
         let res = ((rt::x86::_mm_movemask_epi8(res_start) << 16) | rt::x86::_mm_movemask_epi8(res_end)) as u32;
         return res == SIMD_MATCHED32_MASK;
     }
     // count: [33, ...]
-    let lhs128_unrolled: rt::x86::__m128i = rt::x86::_mm_lddqu_si128(lhs as *const rt::x86::__m128i);
-    let rhs128_unrolled: rt::x86::__m128i = rt::x86::_mm_lddqu_si128(rhs as *const rt::x86::__m128i);
+    let lhs128_unrolled: rt::x86::__m128i = rt::x86::_mm_lddqu_si128(lhs.raw() as *mut rt::x86::__m128i);
+    let rhs128_unrolled: rt::x86::__m128i = rt::x86::_mm_lddqu_si128(rhs.raw() as *mut rt::x86::__m128i);
     let res_unrolled: rt::x86::__m128i = rt::x86::_mm_cmpeq_epi8(lhs128_unrolled, rhs128_unrolled);
     let res_unrolled_mask = rt::x86::_mm_movemask_epi8(res_unrolled) as u16;
     if res_unrolled_mask != SIMD_MATCHED16_MASK {
@@ -253,8 +228,8 @@ pub unsafe fn simd_mem_equal_with_order(lhs: *const u8, rhs: *const u8, count: u
     let mut i = count % size_of::<rt::x86::__m128i>();
     while i < count {
         {
-            let lhs128: rt::x86::__m128i = rt::x86::_mm_lddqu_si128(lhs.add(i) as *const rt::x86::__m128i);
-            let rhs128: rt::x86::__m128i = rt::x86::_mm_lddqu_si128(rhs.add(i) as *const rt::x86::__m128i);
+            let lhs128: rt::x86::__m128i = rt::x86::_mm_lddqu_si128(lhs.add(i).raw() as *mut rt::x86::__m128i);
+            let rhs128: rt::x86::__m128i = rt::x86::_mm_lddqu_si128(rhs.add(i).raw() as *mut rt::x86::__m128i);
             let res: rt::x86::__m128i = rt::x86::_mm_cmpeq_epi8(lhs128, rhs128);
             let res_mask = rt::x86::_mm_movemask_epi8(res) as u16;
             if res_mask != SIMD_MATCHED16_MASK {
@@ -271,28 +246,28 @@ pub const SIMD_MATCHED16_MASK: u16 = 65535;
 pub const SIMD_MATCHED32_MASK: u32 = u32::MAX;
 
 #[inline(always)]
-pub unsafe fn overlapping_compare_u32(lhs: *const u8, rhs: *const u8, count: usize) -> bool {
-    *(lhs as *const u32) == *(rhs as *const u32)
-        && *(lhs.add(count).offset((size_of::<u32>() as isize).wrapping_neg()) as *const u32)
-            == *(rhs.add(count).offset((size_of::<u32>() as isize).wrapping_neg()) as *const u32)
+pub unsafe fn overlapping_compare_u32(lhs: Ptr<u8>, rhs: Ptr<u8>, count: usize) -> bool {
+    *lhs.cast::<u32>() == *rhs.cast::<u32>()
+        && *lhs.add(count).offset((size_of::<u32>() as isize).wrapping_neg()).cast::<u32>()
+            == *rhs.add(count).offset((size_of::<u32>() as isize).wrapping_neg()).cast::<u32>()
 }
 
 #[inline(always)]
-pub unsafe fn overlapping_compare_usize(lhs: *const u8, rhs: *const u8, count: usize) -> bool {
-    *(lhs as *const usize) == *(rhs as *const usize)
-        && *(lhs.add(count).offset((size_of::<usize>() as isize).wrapping_neg()) as *const usize)
-            == *(rhs.add(count).offset((size_of::<usize>() as isize).wrapping_neg()) as *const usize)
+pub unsafe fn overlapping_compare_usize(lhs: Ptr<u8>, rhs: Ptr<u8>, count: usize) -> bool {
+    *lhs.cast::<usize>() == *rhs.cast::<usize>()
+        && *lhs.add(count).offset((size_of::<usize>() as isize).wrapping_neg()).cast::<usize>()
+            == *rhs.add(count).offset((size_of::<usize>() as isize).wrapping_neg()).cast::<usize>()
 }
 
 #[inline(always)]
-pub unsafe fn overlapping_compare_u16(lhs: *const u8, rhs: *const u8, count: usize) -> bool {
-    *(lhs as *const u16) == *(rhs as *const u16)
-        && *(lhs.add(count).offset((size_of::<u16>() as isize).wrapping_neg()) as *const u16)
-            == *(rhs.add(count).offset((size_of::<u16>() as isize).wrapping_neg()) as *const u16)
+pub unsafe fn overlapping_compare_u16(lhs: Ptr<u8>, rhs: Ptr<u8>, count: usize) -> bool {
+    *lhs.cast::<u16>() == *rhs.cast::<u16>()
+        && *lhs.add(count).offset((size_of::<u16>() as isize).wrapping_neg()).cast::<u16>()
+            == *rhs.add(count).offset((size_of::<u16>() as isize).wrapping_neg()).cast::<u16>()
 }
 
 #[inline(always)]
-pub unsafe fn simd_mem_equal(lhs: *const u8, rhs: *const u8, count: usize) -> bool {
+pub unsafe fn simd_mem_equal(lhs: Ptr<u8>, rhs: Ptr<u8>, count: usize) -> bool {
     if count == 0 {
         return true;
     }
@@ -302,7 +277,7 @@ pub unsafe fn simd_mem_equal(lhs: *const u8, rhs: *const u8, count: usize) -> bo
     let order: usize = (size_of::<usize>() * 8).wrapping_sub(count_leading_zeros_usize(count - 1) as usize);
     match order {
         // count: [2, 2]
-        1 => *(lhs as *const u16) == *(rhs as *const u16),
+        1 => *lhs.cast::<u16>() == *rhs.cast::<u16>(),
         // count: [3, 4]
         2 => overlapping_compare_u16(lhs, rhs, count),
         // count: [5, 8]
@@ -314,36 +289,32 @@ pub unsafe fn simd_mem_equal(lhs: *const u8, rhs: *const u8, count: usize) -> bo
 }
 
 #[inline(always)]
-pub unsafe fn widen_two_bytes_to_u32(p: *const u8) -> u32 {
+pub unsafe fn widen_two_bytes_to_u32(p: Ptr<u8>) -> u32 {
     let x = read_unaligned_value_str::<u16>(p) as u32;
     (x | (x << 8)) & 0x00FF00FF
 }
 
 #[inline(always)]
-pub unsafe fn widen_four_bytes_to_u64(p: *const u8) -> usize {
+pub unsafe fn widen_four_bytes_to_u64(p: Ptr<u8>) -> usize {
     let mut x = read_unaligned_value_str::<u32>(p) as usize;
     x = (x | (x << 16)) & 0x0000FFFF0000FFFF;
     (x | (x << 8)) & 0x00FF00FF00FF00FF
 }
 
 #[inline(always)]
-pub unsafe fn compare_one_and_two_byte_chars_fallback(
-    one_byte: *const u8,
-    two_byte: *const u16,
-    length: usize,
-) -> bool {
+pub unsafe fn compare_one_and_two_byte_chars_fallback(one_byte: Ptr<u8>, two_byte: Ptr<u16>, length: usize) -> bool {
     rt::dcheck!(length < 8);
     if length >= SWAR_CHUNK_SIZE {
-        return widen_four_bytes_to_u64(one_byte) == read_unaligned_value_str::<usize>(two_byte as *const u8)
+        return widen_four_bytes_to_u64(one_byte) == read_unaligned_value_str::<usize>(two_byte.cast())
             && widen_four_bytes_to_u64(one_byte.add(length).offset((SWAR_CHUNK_SIZE as isize).wrapping_neg()))
                 == read_unaligned_value_str::<usize>(
-                    two_byte.add(length).offset((SWAR_CHUNK_SIZE as isize).wrapping_neg()) as *const u8,
+                    two_byte.add(length).offset((SWAR_CHUNK_SIZE as isize).wrapping_neg()).cast(),
                 );
     }
     if length >= 2 {
-        return widen_two_bytes_to_u32(one_byte) == read_unaligned_value_str::<u32>(two_byte as *const u8)
+        return widen_two_bytes_to_u32(one_byte) == read_unaligned_value_str::<u32>(two_byte.cast())
             && widen_two_bytes_to_u32(one_byte.add(length).sub(2))
-                == read_unaligned_value_str::<u32>(two_byte.add(length).sub(2) as *const u8);
+                == read_unaligned_value_str::<u32>(two_byte.add(length).sub(2).cast());
     }
     length == 0 || *one_byte as i32 == *two_byte as i32
 }
@@ -354,16 +325,16 @@ pub const SWAR_CHUNK_SIZE: usize = 4;
 // alignment sanitization explicitly.
 
 #[inline(always)]
-pub unsafe fn compare_one_and_two_byte_chunk(ob: *const u8, tb: *const u16) -> bool {
-    let ob8: rt::x86::__m128i = rt::x86::_mm_loadu_si64(ob as *const rt::c_void);
+pub unsafe fn compare_one_and_two_byte_chunk(ob: Ptr<u8>, tb: Ptr<u16>) -> bool {
+    let ob8: rt::x86::__m128i = rt::x86::_mm_loadu_si64(ob.raw() as *mut rt::c_void);
     let ob16: rt::x86::__m128i = rt::x86::_mm_unpacklo_epi8(ob8, rt::x86::_mm_setzero_si128());
-    let tb16: rt::x86::__m128i = rt::x86::_mm_lddqu_si128(tb as *const rt::x86::__m128i);
+    let tb16: rt::x86::__m128i = rt::x86::_mm_lddqu_si128(tb.raw() as *mut rt::x86::__m128i);
     let eq: rt::x86::__m128i = rt::x86::_mm_cmpeq_epi16(ob16, tb16);
     rt::x86::_mm_movemask_epi8(eq) == 0xFFFF
 }
 
 #[inline(always)]
-pub unsafe fn compare_one_and_two_byte_chars(one_byte: *const u8, two_byte: *const u16, length: usize) -> bool {
+pub unsafe fn compare_one_and_two_byte_chars(one_byte: Ptr<u8>, two_byte: Ptr<u16>, length: usize) -> bool {
     if length < CHUNK_SIZE {
         return compare_one_and_two_byte_chars_fallback(one_byte, two_byte, length);
     }
@@ -387,97 +358,97 @@ pub const CHUNK_SIZE: usize = 8;
 
 /// Compare 8bit/16bit chars to 8bit/16bit chars.
 #[inline]
-pub unsafe fn compare_chars_equal_unsigned_u8_u8(lhs: *const u8, rhs: *const u8, chars: usize) -> bool {
+pub unsafe fn compare_chars_equal_unsigned_u8_u8(lhs: Ptr<u8>, rhs: Ptr<u8>, chars: usize) -> bool {
     simd_mem_equal(lhs, rhs, chars)
 }
 
 #[inline]
-pub unsafe fn compare_chars_equal_unsigned_u8_u16(lhs: *const u8, rhs: *const u16, chars: usize) -> bool {
+pub unsafe fn compare_chars_equal_unsigned_u8_u16(lhs: Ptr<u8>, rhs: Ptr<u16>, chars: usize) -> bool {
     compare_one_and_two_byte_chars(lhs, rhs, chars)
 }
 
 #[inline]
-pub unsafe fn compare_chars_equal_unsigned_u16_u8(lhs: *const u16, rhs: *const u8, chars: usize) -> bool {
+pub unsafe fn compare_chars_equal_unsigned_u16_u8(lhs: Ptr<u16>, rhs: Ptr<u8>, chars: usize) -> bool {
     compare_one_and_two_byte_chars(rhs, lhs, chars)
 }
 
 #[inline]
-pub unsafe fn compare_chars_equal_unsigned_u16_u16(lhs: *const u16, rhs: *const u16, chars: usize) -> bool {
+pub unsafe fn compare_chars_equal_unsigned_u16_u16(lhs: Ptr<u16>, rhs: Ptr<u16>, chars: usize) -> bool {
     // memcmp compares byte-by-byte, but for equality it doesn't matter whether
     // two-byte char comparison is little- or big-endian.
-    rt::memcmp(lhs as *const rt::c_void, rhs as *const rt::c_void, chars.wrapping_mul(size_of::<u16>())) == 0
+    rt::memcmp(lhs.cast::<rt::c_void>(), rhs.cast::<rt::c_void>(), chars.wrapping_mul(size_of::<u16>())) == 0
 }
 
-rt::forward!(*const u8 as CompareCharsEqualUnsigned<u8>: compare_chars_equal_unsigned(lhs: Self, rhs: Self, chars: usize) -> bool = compare_chars_equal_unsigned_u8_u8);
-rt::forward!(*const u8 as CompareCharsEqualUnsigned<u16>: compare_chars_equal_unsigned(lhs: Self, rhs: *const u16, chars: usize) -> bool = compare_chars_equal_unsigned_u8_u16);
-rt::forward!(*const u16 as CompareCharsEqualUnsigned<u8>: compare_chars_equal_unsigned(lhs: Self, rhs: *const u8, chars: usize) -> bool = compare_chars_equal_unsigned_u16_u8);
-rt::forward!(*const u16 as CompareCharsEqualUnsigned<u16>: compare_chars_equal_unsigned(lhs: Self, rhs: Self, chars: usize) -> bool = compare_chars_equal_unsigned_u16_u16);
+rt::forward!(Ptr<u8> as CompareCharsEqualUnsigned<u8>: compare_chars_equal_unsigned(lhs: Self, rhs: Self, chars: usize) -> bool = compare_chars_equal_unsigned_u8_u8);
+rt::forward!(Ptr<u8> as CompareCharsEqualUnsigned<u16>: compare_chars_equal_unsigned(lhs: Self, rhs: Ptr<u16>, chars: usize) -> bool = compare_chars_equal_unsigned_u8_u16);
+rt::forward!(Ptr<u16> as CompareCharsEqualUnsigned<u8>: compare_chars_equal_unsigned(lhs: Self, rhs: Ptr<u8>, chars: usize) -> bool = compare_chars_equal_unsigned_u16_u8);
+rt::forward!(Ptr<u16> as CompareCharsEqualUnsigned<u16>: compare_chars_equal_unsigned(lhs: Self, rhs: Self, chars: usize) -> bool = compare_chars_equal_unsigned_u16_u16);
 
 pub trait CompareCharsEqualUnsigned<rchar>: Sized {
-    unsafe fn compare_chars_equal_unsigned(lhs: Self, rhs: *const rchar, chars: usize) -> bool;
+    unsafe fn compare_chars_equal_unsigned(lhs: Self, rhs: Ptr<rchar>, chars: usize) -> bool;
 }
 
 #[inline]
-pub unsafe fn compare_chars_equal_i8_2<rchar: Copy>(lhs: *const i8, rhs: *const rchar, chars: usize) -> bool
+pub unsafe fn compare_chars_equal_i8_2<rchar: Copy>(lhs: Ptr<i8>, rhs: Ptr<rchar>, chars: usize) -> bool
 where
-    *const u8: CompareCharsEqualUnsigned<rchar>,
+    Ptr<u8>: CompareCharsEqualUnsigned<rchar>,
 {
-    <*const u8 as CompareCharsEqualUnsigned<rchar>>::compare_chars_equal_unsigned(lhs as *const u8, rhs, chars)
+    <Ptr<u8> as CompareCharsEqualUnsigned<rchar>>::compare_chars_equal_unsigned(lhs.cast(), rhs, chars)
 }
 
 #[inline]
-pub unsafe fn compare_chars_equal_i8<lchar: Copy>(lhs: *const lchar, rhs: *const i8, chars: usize) -> bool
+pub unsafe fn compare_chars_equal_i8<lchar: Copy>(lhs: Ptr<lchar>, rhs: Ptr<i8>, chars: usize) -> bool
 where
-    *const lchar: CompareCharsEqualUnsigned<u8>,
+    Ptr<lchar>: CompareCharsEqualUnsigned<u8>,
 {
-    <*const lchar as CompareCharsEqualUnsigned<u8>>::compare_chars_equal_unsigned(lhs, rhs as *const u8, chars)
+    <Ptr<lchar> as CompareCharsEqualUnsigned<u8>>::compare_chars_equal_unsigned(lhs, rhs.cast(), chars)
 }
 
 #[inline]
-pub unsafe fn compare_chars_equal<lchar: Copy, rchar: Copy>(lhs: *const lchar, rhs: *const rchar, chars: usize) -> bool
+pub unsafe fn compare_chars_equal<lchar: Copy, rchar: Copy>(lhs: Ptr<lchar>, rhs: Ptr<rchar>, chars: usize) -> bool
 where
-    *const lchar: CompareCharsEqualUnsigned<rchar>,
+    Ptr<lchar>: CompareCharsEqualUnsigned<rchar>,
 {
-    <*const lchar as CompareCharsEqualUnsigned<rchar>>::compare_chars_equal_unsigned(lhs, rhs, chars)
+    <Ptr<lchar> as CompareCharsEqualUnsigned<rchar>>::compare_chars_equal_unsigned(lhs, rhs, chars)
 }
 
-impl<lchar: Copy> CompareCharsEqual<i8> for *const lchar
+impl<lchar: Copy> CompareCharsEqual<i8> for Ptr<lchar>
 where
     Self: CompareCharsEqualUnsigned<u8>,
 {
     #[inline(always)]
-    unsafe fn compare_chars_equal(lhs: Self, rhs: *const i8, chars: usize) -> bool {
+    unsafe fn compare_chars_equal(lhs: Self, rhs: Ptr<i8>, chars: usize) -> bool {
         compare_chars_equal_i8::<lchar>(lhs, rhs, chars)
     }
 }
 
-impl<T: Copy> CompareCharsEqual<u8> for *const T
+impl<T: Copy> CompareCharsEqual<u8> for Ptr<T>
 where
     Self: CompareCharsEqualUnsigned<u8>,
 {
     #[inline(always)]
-    unsafe fn compare_chars_equal(lhs: Self, rhs: *const u8, chars: usize) -> bool {
+    unsafe fn compare_chars_equal(lhs: Self, rhs: Ptr<u8>, chars: usize) -> bool {
         compare_chars_equal::<T, u8>(lhs, rhs, chars)
     }
 }
 
-impl<T: Copy> CompareCharsEqual<u16> for *const T
+impl<T: Copy> CompareCharsEqual<u16> for Ptr<T>
 where
     Self: CompareCharsEqualUnsigned<u16>,
 {
     #[inline(always)]
-    unsafe fn compare_chars_equal(lhs: Self, rhs: *const u16, chars: usize) -> bool {
+    unsafe fn compare_chars_equal(lhs: Self, rhs: Ptr<u16>, chars: usize) -> bool {
         compare_chars_equal::<T, u16>(lhs, rhs, chars)
     }
 }
 
 /// Compare 8bit/16bit chars to 8bit/16bit chars.
 #[inline]
-pub unsafe fn compare_chars_unsigned_u8_u8(mut lhs: *const u8, mut rhs: *const u8, chars: usize) -> i32 {
+pub unsafe fn compare_chars_unsigned_u8_u8(mut lhs: Ptr<u8>, mut rhs: Ptr<u8>, chars: usize) -> i32 {
     if size_of::<u8>() == size_of::<i8>() && size_of::<u8>() == size_of::<i8>() {
         // memcmp compares byte-by-byte, yielding wrong results for two-byte
         // strings on little-endian systems.
-        return rt::memcmp(lhs as *const rt::c_void, rhs as *const rt::c_void, chars);
+        return rt::memcmp(lhs.cast::<rt::c_void>(), rhs.cast::<rt::c_void>(), chars);
     }
     let limit = lhs.add(chars);
     while lhs < limit {
@@ -492,11 +463,11 @@ pub unsafe fn compare_chars_unsigned_u8_u8(mut lhs: *const u8, mut rhs: *const u
 }
 
 #[inline]
-pub unsafe fn compare_chars_unsigned_u8_u16(mut lhs: *const u8, mut rhs: *const u16, chars: usize) -> i32 {
+pub unsafe fn compare_chars_unsigned_u8_u16(mut lhs: Ptr<u8>, mut rhs: Ptr<u16>, chars: usize) -> i32 {
     if size_of::<u8>() == size_of::<i8>() && size_of::<u16>() == size_of::<i8>() {
         // memcmp compares byte-by-byte, yielding wrong results for two-byte
         // strings on little-endian systems.
-        return rt::memcmp(lhs as *const rt::c_void, rhs as *const rt::c_void, chars);
+        return rt::memcmp(lhs.cast::<rt::c_void>(), rhs.cast::<rt::c_void>(), chars);
     }
     let limit = lhs.add(chars);
     while lhs < limit {
@@ -511,11 +482,11 @@ pub unsafe fn compare_chars_unsigned_u8_u16(mut lhs: *const u8, mut rhs: *const 
 }
 
 #[inline]
-pub unsafe fn compare_chars_unsigned_u16_u8(mut lhs: *const u16, mut rhs: *const u8, chars: usize) -> i32 {
+pub unsafe fn compare_chars_unsigned_u16_u8(mut lhs: Ptr<u16>, mut rhs: Ptr<u8>, chars: usize) -> i32 {
     if size_of::<u16>() == size_of::<i8>() && size_of::<u8>() == size_of::<i8>() {
         // memcmp compares byte-by-byte, yielding wrong results for two-byte
         // strings on little-endian systems.
-        return rt::memcmp(lhs as *const rt::c_void, rhs as *const rt::c_void, chars);
+        return rt::memcmp(lhs.cast::<rt::c_void>(), rhs.cast::<rt::c_void>(), chars);
     }
     let limit = lhs.add(chars);
     while lhs < limit {
@@ -530,11 +501,11 @@ pub unsafe fn compare_chars_unsigned_u16_u8(mut lhs: *const u16, mut rhs: *const
 }
 
 #[inline]
-pub unsafe fn compare_chars_unsigned_u16_u16(mut lhs: *const u16, mut rhs: *const u16, chars: usize) -> i32 {
+pub unsafe fn compare_chars_unsigned_u16_u16(mut lhs: Ptr<u16>, mut rhs: Ptr<u16>, chars: usize) -> i32 {
     if size_of::<u16>() == size_of::<i8>() && size_of::<u16>() == size_of::<i8>() {
         // memcmp compares byte-by-byte, yielding wrong results for two-byte
         // strings on little-endian systems.
-        return rt::memcmp(lhs as *const rt::c_void, rhs as *const rt::c_void, chars);
+        return rt::memcmp(lhs.cast::<rt::c_void>(), rhs.cast::<rt::c_void>(), chars);
     }
     let limit = lhs.add(chars);
     while lhs < limit {
@@ -548,21 +519,21 @@ pub unsafe fn compare_chars_unsigned_u16_u16(mut lhs: *const u16, mut rhs: *cons
     0
 }
 
-rt::forward!(*const u8 as CompareCharsUnsigned<u8>: compare_chars_unsigned(lhs: Self, rhs: Self, chars: usize) -> i32 = compare_chars_unsigned_u8_u8);
-rt::forward!(*const u8 as CompareCharsUnsigned<u16>: compare_chars_unsigned(lhs: Self, rhs: *const u16, chars: usize) -> i32 = compare_chars_unsigned_u8_u16);
-rt::forward!(*const u16 as CompareCharsUnsigned<u8>: compare_chars_unsigned(lhs: Self, rhs: *const u8, chars: usize) -> i32 = compare_chars_unsigned_u16_u8);
-rt::forward!(*const u16 as CompareCharsUnsigned<u16>: compare_chars_unsigned(lhs: Self, rhs: Self, chars: usize) -> i32 = compare_chars_unsigned_u16_u16);
+rt::forward!(Ptr<u8> as CompareCharsUnsigned<u8>: compare_chars_unsigned(lhs: Self, rhs: Self, chars: usize) -> i32 = compare_chars_unsigned_u8_u8);
+rt::forward!(Ptr<u8> as CompareCharsUnsigned<u16>: compare_chars_unsigned(lhs: Self, rhs: Ptr<u16>, chars: usize) -> i32 = compare_chars_unsigned_u8_u16);
+rt::forward!(Ptr<u16> as CompareCharsUnsigned<u8>: compare_chars_unsigned(lhs: Self, rhs: Ptr<u8>, chars: usize) -> i32 = compare_chars_unsigned_u16_u8);
+rt::forward!(Ptr<u16> as CompareCharsUnsigned<u16>: compare_chars_unsigned(lhs: Self, rhs: Self, chars: usize) -> i32 = compare_chars_unsigned_u16_u16);
 
 pub trait CompareCharsUnsigned<rchar>: Sized {
-    unsafe fn compare_chars_unsigned(lhs: Self, rhs: *const rchar, chars: usize) -> i32;
+    unsafe fn compare_chars_unsigned(lhs: Self, rhs: Ptr<rchar>, chars: usize) -> i32;
 }
 
 #[inline]
-pub unsafe fn compare_chars<lchar: Copy, rchar: Copy>(lhs: *const lchar, rhs: *const rchar, chars: usize) -> i32
+pub unsafe fn compare_chars<lchar: Copy, rchar: Copy>(lhs: Ptr<lchar>, rhs: Ptr<rchar>, chars: usize) -> i32
 where
-    *const lchar: CompareCharsUnsigned<rchar>,
+    Ptr<lchar>: CompareCharsUnsigned<rchar>,
 {
-    <*const lchar as CompareCharsUnsigned<rchar>>::compare_chars_unsigned(lhs, rhs, chars)
+    <Ptr<lchar> as CompareCharsUnsigned<rchar>>::compare_chars_unsigned(lhs, rhs, chars)
 }
 
 /// Check number width.
@@ -643,7 +614,6 @@ impl FeedbackSlot {
     pub const INVALID_SLOT: i32 = -1;
 }
 
-rt::forward!(FeedbackSlot as Eq<FeedbackSlot>: eq(this: Self, that: Self) -> bool = Self::eq);
 rt::forward!(FeedbackSlot as HashValueWithId: hash_value(slot: Self) -> usize = hash_value);
 
 #[repr(C)]
@@ -696,7 +666,7 @@ rt::forward!(BytecodeOffset as HashValueWithId: hash_value(id: Self) -> usize = 
 /// TODO(jgruber): Better support for other architectures.
 #[inline(always)]
 pub unsafe fn zap_code(addr: usize, size_in_bytes: usize) {
-    rt::memset(addr as *mut rt::c_void, ZAP_BYTE, size_in_bytes);
+    rt::memset(Ptr::new(addr as *mut rt::c_void), ZAP_BYTE, size_in_bytes);
 }
 
 pub const ZAP_BYTE: i32 = 0xCC;
@@ -706,7 +676,7 @@ pub unsafe fn round_up_to_page_size(
     byte_length: usize,
     page_size: usize,
     max_allowed_byte_length: usize,
-    pages: *mut usize,
+    pages: Ptr<usize>,
 ) -> bool {
     // This check is needed, since the arithmetic in round_up only works when
     // byte_length is not too close to the size_t limit.
@@ -717,7 +687,7 @@ pub unsafe fn round_up_to_page_size(
     if bytes_wanted > max_allowed_byte_length {
         return false;
     }
-    *pages = rt::div(bytes_wanted, page_size);
+    *pages.m() = rt::div(bytes_wanted, page_size);
     true
 }
 
@@ -727,30 +697,29 @@ pub unsafe fn round_up_to_page_size(
 #[derive(Clone, Copy)]
 pub struct TimedScope {
     pub start: f64,
-    pub result: *mut f64,
+    pub result: Ptr<f64>,
 }
 
 impl TimedScope {
     #[inline]
-    pub unsafe fn new(result: *mut f64) -> Self { Self { start: Self::timestamp_ms(), result } }
+    pub unsafe fn new(result: Ptr<f64>) -> Self { Self { start: Self::timestamp_ms(), result } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { *(*this).result = Self::timestamp_ms() - (*this).start; }
+    pub unsafe fn destroy(&self) { *self.result.m() = Self::timestamp_ms() - self.start; }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn timestamp_ms() -> f64 {
-        Platform::monotonically_increasing_time(V8::get_current_platform())
-            * TimeConstants::MILLISECONDS_PER_SECOND as f64
+        V8::get_current_platform().monotonically_increasing_time() * TimeConstants::MILLISECONDS_PER_SECOND as f64
     }
 }
 
 impl rt::Destroy for TimedScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TimedScope) { TimedScope::destroy(this) }
+    unsafe fn destroy(this: *mut TimedScope) { TimedScope::destroy(&*this) }
 }
 
-pub unsafe fn try_add_array_index_char_u8(index: *mut u32, c: u8) -> bool {
+pub unsafe fn try_add_array_index_char_u8(index: Ptr<u32>, c: u8) -> bool {
     // DCHECK(is_decimal_digit(c));
     let d = c as i32 - b'0' as i32;
     // The maximum index is 4294967294; for the computation below to not
@@ -760,11 +729,11 @@ pub unsafe fn try_add_array_index_char_u8(index: *mut u32, c: u8) -> bool {
     if *index > 429496729u32.wrapping_sub(((d + 3) >> 3) as u32) {
         return false;
     }
-    *index = (*index).wrapping_mul(10).wrapping_add(d as u32);
+    *index.m() = (*index).wrapping_mul(10).wrapping_add(d as u32);
     true
 }
 
-pub unsafe fn try_add_array_index_char_u32(index: *mut u32, c: u32) -> bool {
+pub unsafe fn try_add_array_index_char_u32(index: Ptr<u32>, c: u32) -> bool {
     // DCHECK(is_decimal_digit(c));
     let d = c.wrapping_sub(b'0' as u32) as i32;
     // The maximum index is 4294967294; for the computation below to not
@@ -774,11 +743,11 @@ pub unsafe fn try_add_array_index_char_u32(index: *mut u32, c: u32) -> bool {
     if *index > 429496729u32.wrapping_sub((d.wrapping_add(3) >> 3) as u32) {
         return false;
     }
-    *index = (*index).wrapping_mul(10).wrapping_add(d as u32);
+    *index.m() = (*index).wrapping_mul(10).wrapping_add(d as u32);
     true
 }
 
-pub unsafe fn try_add_array_index_char_u16(index: *mut u32, c: u16) -> bool {
+pub unsafe fn try_add_array_index_char_u16(index: Ptr<u32>, c: u16) -> bool {
     // DCHECK(is_decimal_digit(c));
     let d = c as i32 - b'0' as i32;
     // The maximum index is 4294967294; for the computation below to not
@@ -788,36 +757,25 @@ pub unsafe fn try_add_array_index_char_u16(index: *mut u32, c: u16) -> bool {
     if *index > 429496729u32.wrapping_sub(((d + 3) >> 3) as u32) {
         return false;
     }
-    *index = (*index).wrapping_mul(10).wrapping_add(d as u32);
+    *index.m() = (*index).wrapping_mul(10).wrapping_add(d as u32);
     true
 }
 
-pub unsafe fn try_add_integer_index_char(index: *mut usize, c: u32) -> bool {
+pub unsafe fn try_add_integer_index_char(index: Ptr<usize>, c: u32) -> bool {
     // DCHECK(is_decimal_digit(c));
     let d = c.wrapping_sub(b'0' as u32) as i32;
-    *index = (*index).wrapping_mul(10).wrapping_add(d as usize);
+    *index.m() = (*index).wrapping_mul(10).wrapping_add(d as usize);
     *index <= MAX_SAFE_INTEGER_UINT64
 }
 
-pub trait HasMore: Sized {
-    unsafe fn has_more(this: *mut Self) -> bool;
-}
-
-pub trait GetNext: Sized {
-    unsafe fn get_next(this: *mut Self) -> u16;
-}
-
 /// {index_t} is meant to be {uint32_t} or {size_t}.
-pub unsafe fn string_to_index<Stream: Copy>(stream: *mut Stream, index: *mut u32) -> bool
-where
-    Stream: GetNext + HasMore,
-{
-    let ch = <Stream as GetNext>::get_next(stream);
+pub unsafe fn string_to_index_one_byte_string_stream(stream: Ptr<OneByteStringStream>, index: Ptr<u32>) -> bool {
+    let ch = stream.get_next();
     // If the string begins with a '0' character, it must only consist
     // of it to be a legal array index.
     if ch == b'0' as u16 {
-        *index = 0;
-        return !<Stream as HasMore>::has_more(stream);
+        *index.m() = 0;
+        return !stream.has_more();
     }
     // Convert string to uint32 array index; character by character.
     if !is_decimal_digit(ch as u32) {
@@ -825,36 +783,76 @@ where
     }
     let d = ch as i32 - b'0' as i32;
     let mut result = d as u32;
-    while <Stream as HasMore>::has_more(stream) {
+    while stream.has_more() {
         // Clang on Mac doesn't think that size_t and uint*_t should be
         // implicitly convertible.
-        let c = <Stream as GetNext>::get_next(stream) as u32;
+        let c = stream.get_next() as u32;
         if !is_decimal_digit(c) {
             return false;
         }
         if size_of::<u32>() == 8 {
             // DCHECK_EQ(kToIntegerIndex, mode);
-            if !try_add_integer_index_char(&raw mut result as *mut usize, c) {
+            if !try_add_integer_index_char(result.p().cast(), c) {
                 return false;
             }
         } else {
             // Either mode is fine here.
-            if !try_add_array_index_char_u32(&raw mut result, c) {
+            if !try_add_array_index_char_u32(result.p(), c) {
                 return false;
             }
         }
     }
-    *index = result;
+    *index.m() = result;
     true
 }
 
-pub unsafe fn string_to_index_string_character_stream(stream: *mut StringCharacterStream, index: *mut usize) -> bool {
-    let ch = StringCharacterStream::get_next(stream);
+pub unsafe fn string_to_index_string_character_stream_u32(stream: Ptr<StringCharacterStream>, index: Ptr<u32>) -> bool {
+    let ch = stream.get_next();
     // If the string begins with a '0' character, it must only consist
     // of it to be a legal array index.
     if ch == b'0' as u16 {
-        *index = 0;
-        return !StringCharacterStream::has_more(stream);
+        *index.m() = 0;
+        return !stream.has_more();
+    }
+    // Convert string to uint32 array index; character by character.
+    if !is_decimal_digit(ch as u32) {
+        return false;
+    }
+    let d = ch as i32 - b'0' as i32;
+    let mut result = d as u32;
+    while stream.has_more() {
+        // Clang on Mac doesn't think that size_t and uint*_t should be
+        // implicitly convertible.
+        let c = stream.get_next() as u32;
+        if !is_decimal_digit(c) {
+            return false;
+        }
+        if size_of::<u32>() == 8 {
+            // DCHECK_EQ(kToIntegerIndex, mode);
+            if !try_add_integer_index_char(result.p().cast(), c) {
+                return false;
+            }
+        } else {
+            // Either mode is fine here.
+            if !try_add_array_index_char_u32(result.p(), c) {
+                return false;
+            }
+        }
+    }
+    *index.m() = result;
+    true
+}
+
+pub unsafe fn string_to_index_string_character_stream_usize(
+    stream: Ptr<StringCharacterStream>,
+    index: Ptr<usize>,
+) -> bool {
+    let ch = stream.get_next();
+    // If the string begins with a '0' character, it must only consist
+    // of it to be a legal array index.
+    if ch == b'0' as u16 {
+        *index.m() = 0;
+        return !stream.has_more();
     }
     // Convert string to uint32 array index; character by character.
     if !is_decimal_digit(ch as u32) {
@@ -862,94 +860,92 @@ pub unsafe fn string_to_index_string_character_stream(stream: *mut StringCharact
     }
     let d = ch as i32 - b'0' as i32;
     let mut result = d as usize;
-    while StringCharacterStream::has_more(stream) {
+    while stream.has_more() {
         // Clang on Mac doesn't think that size_t and uint*_t should be
         // implicitly convertible.
-        let c = StringCharacterStream::get_next(stream) as u32;
+        let c = stream.get_next() as u32;
         if !is_decimal_digit(c) {
             return false;
         }
         if size_of::<usize>() == 8 {
             // DCHECK_EQ(kToIntegerIndex, mode);
-            if !try_add_integer_index_char(&raw mut result, c) {
+            if !try_add_integer_index_char(result.p(), c) {
                 return false;
             }
         } else {
             // Either mode is fine here.
-            if !try_add_array_index_char_u32(&raw mut result as *mut u32, c) {
+            if !try_add_array_index_char_u32(result.p().cast(), c) {
                 return false;
             }
         }
     }
-    *index = result;
+    *index.m() = result;
     true
 }
 
-pub unsafe fn print_feedback_slot(os: *mut ostream, slot: FeedbackSlot) -> *mut ostream {
-    ostream::shl_i32(print_str(os, c"#".as_ptr()), slot.id)
+pub unsafe fn print_feedback_slot(os: Ptr<ostream>, slot: FeedbackSlot) -> Ptr<ostream> {
+    print_str(os, c"#".p()).shl_i32(slot.id)
 }
 
-pub unsafe fn print_bytecode_offset(os: *mut ostream, id: BytecodeOffset) -> *mut ostream {
-    ostream::shl_i32(os, id.id)
+pub unsafe fn print_bytecode_offset(os: Ptr<ostream>, id: BytecodeOffset) -> Ptr<ostream> { os.shl_i32(id.id) }
+
+#[cfg(not(feature = "libv8.so"))]
+pub unsafe fn printf(format: Ptr<i8>, va_: rt::Varargs) {
+    let mut arguments = rt::room!([__va_list_tag; 1]);
+    rt::va_start(arguments.p().cast::<rt::VaList>(), va_);
+    OS::v_print(format, arguments.p().cast());
 }
 
 #[cfg(not(feature = "libv8.so"))]
-pub unsafe fn printf(format: *const i8, va_: rt::Varargs) {
+pub unsafe fn printf_io_file(out: Ptr<IOFILE>, format: Ptr<i8>, va_: rt::Varargs) {
     let mut arguments = rt::room!([__va_list_tag; 1]);
-    rt::va_start(&raw mut arguments as *mut rt::VaList, va_);
-    OS::v_print(format, &raw mut arguments as *mut __va_list_tag);
-}
-
-#[cfg(not(feature = "libv8.so"))]
-pub unsafe fn printf_io_file(out: *mut IOFILE, format: *const i8, va_: rt::Varargs) {
-    let mut arguments = rt::room!([__va_list_tag; 1]);
-    rt::va_start(&raw mut arguments as *mut rt::VaList, va_);
-    OS::vf_print(out, format, &raw mut arguments as *mut __va_list_tag);
+    rt::va_start(arguments.p().cast::<rt::VaList>(), va_);
+    OS::vf_print(out, format, arguments.p().cast());
 }
 
 #[cfg(not(feature = "libv8.so"))]
 /// Prepends the current process ID to the output.
-pub unsafe fn print_pid(format: *const i8, va_: rt::Varargs) {
-    OS::print(c"[%d] ".as_ptr(), rt::va!(OS::get_current_process_id()));
+pub unsafe fn print_pid(format: Ptr<i8>, va_: rt::Varargs) {
+    OS::print(c"[%d] ".p(), rt::va!(OS::get_current_process_id()));
     let mut arguments = rt::room!([__va_list_tag; 1]);
-    rt::va_start(&raw mut arguments as *mut rt::VaList, va_);
-    OS::v_print(format, &raw mut arguments as *mut __va_list_tag);
+    rt::va_start(arguments.p().cast::<rt::VaList>(), va_);
+    OS::v_print(format, arguments.p().cast());
 }
 
 #[cfg(not(feature = "libv8.so"))]
 /// Prepends the current process ID and given isolate pointer to the output.
-pub unsafe fn print_isolate(isolate: *mut rt::c_void, format: *const i8, va_: rt::Varargs) {
-    OS::print(c"[%d:%p] ".as_ptr(), rt::va!(OS::get_current_process_id(), isolate));
+pub unsafe fn print_isolate(isolate: Ptr<rt::c_void>, format: Ptr<i8>, va_: rt::Varargs) {
+    OS::print(c"[%d:%p] ".p(), rt::va!(OS::get_current_process_id(), isolate));
     let mut arguments = rt::room!([__va_list_tag; 1]);
-    rt::va_start(&raw mut arguments as *mut rt::VaList, va_);
-    OS::v_print(format, &raw mut arguments as *mut __va_list_tag);
+    rt::va_start(arguments.p().cast::<rt::VaList>(), va_);
+    OS::v_print(format, arguments.p().cast());
 }
 
 /// Read a line of characters after printing the prompt to stdout. The resulting
 /// char* needs to be disposed off with delete_array by the caller.
-pub unsafe fn read_line(prompt: *const i8) -> *mut i8 {
-    let mut result: *mut i8 = ptr::null_mut();
+pub unsafe fn read_line(prompt: Ptr<i8>) -> Ptr<i8> {
+    let mut result: Ptr<i8> = Ptr::null();
     rt::local!(line_buf, [i8; 256]);
     let mut offset: usize = 0;
     let mut keep_going = true;
-    rt::fprintf(*stdout.p(), c"%s".as_ptr(), rt::va!(prompt));
-    fflush(*stdout.p());
+    rt::fprintf(*stdout.p(), c"%s".p(), rt::va!(prompt));
+    fflush((*stdout.p()).raw());
     while keep_going {
-        if fgets(line_buf as *mut i8, rt::len(line_buf) as i32, *stdin.p()).is_null() {
+        if Ptr::new(fgets(line_buf.raw() as *mut i8, rt::len(line_buf) as i32, (*stdin.p()).raw())).is_null() {
             // fgets got an error. Just give up.
             if !result.is_null() {
                 delete_array(result);
             }
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        let mut len: usize = rt::strlen(line_buf as *const i8);
-        if len > 1 && *(line_buf as *mut i8).add(len - 2) == 92 && *(line_buf as *mut i8).add(len - 1) as u8 == b'\n' {
+        let mut len: usize = rt::strlen(line_buf.cast::<i8>());
+        if len > 1 && *line_buf.cast::<i8>().add(len - 2) == 92 && *line_buf.cast::<i8>().add(len - 1) as u8 == b'\n' {
             // When we read a line that ends with a "\" we remove the escape and
             // append the remainder.
-            *(line_buf as *mut i8).add(len - 2) = b'\n' as i8;
-            *(line_buf as *mut i8).add(len - 1) = 0;
+            *line_buf.cast::<i8>().add(len - 2).m() = b'\n' as i8;
+            *line_buf.cast::<i8>().add(len - 1).m() = 0;
             len -= 1;
-        } else if len > 0 && *(line_buf as *mut i8).add(len - 1) as u8 == b'\n' {
+        } else if len > 0 && *line_buf.cast::<i8>().add(len - 1) as u8 == b'\n' {
             // Since we read a new line we are done reading the line. This
             // will exit the loop after copying this buffer into the result.
             keep_going = false;
@@ -963,65 +959,62 @@ pub unsafe fn read_line(prompt: *const i8) -> *mut i8 {
             let new_result = new_array::<i8>(new_len);
             // Copy the existing input into the new array and set the new
             // array as the result.
-            rt::memcpy(new_result as *mut rt::c_void, result as *const rt::c_void, offset * CHAR_SIZE as usize);
+            rt::memcpy(new_result.cast::<rt::c_void>(), result.cast::<rt::c_void>(), offset * CHAR_SIZE as usize);
             delete_array(result);
             result = new_result;
         }
         // Copy the newly read line into the result.
-        rt::memcpy(result.add(offset) as *mut rt::c_void, line_buf as *const rt::c_void, len * CHAR_SIZE as usize);
+        rt::memcpy(result.add(offset).cast::<rt::c_void>(), line_buf.cast::<rt::c_void>(), len * CHAR_SIZE as usize);
         offset = offset.wrapping_add(len);
     }
     rt::dcheck!(!result.is_null());
-    *result.add(offset) = 0;
+    *result.add(offset).m() = 0;
     result
 }
 
 pub unsafe fn read_chars_from_file_io_file(
-    ret: *mut vector<i8, allocator<i8>>,
-    file: *mut IOFILE,
-    exists: *mut bool,
+    ret: Ptr<vector<i8, allocator<i8>>>,
+    file: Ptr<IOFILE>,
+    exists: Ptr<bool>,
     verbose: bool,
-    filename: *const i8,
+    filename: Ptr<i8>,
 ) {
-    if file.is_null() || fseek(file, 0, 2) != 0 {
+    if file.is_null() || fseek(file.raw(), 0, 2) != 0 {
         if verbose {
-            OS::print_error(c"Cannot read from file %s.\n".as_ptr(), rt::va!(filename));
+            OS::print_error(c"Cannot read from file %s.\n".p(), rt::va!(filename));
         }
-        *exists = false;
-        *ret = vector::new();
+        *exists.m() = false;
+        *ret.m() = vector::new();
         return;
     }
     // Get the size of the file and rewind it.
-    let size = ftell(file);
-    rewind(file);
+    let size = ftell(file.raw());
+    rewind(file.raw());
     rt::scoped!(vector<i8, allocator<i8>>, result = vector::<i8, allocator<i8>>::with_n(size as usize));
     let mut i: isize = 0;
-    while i < size && feof(file) == 0 {
-        let read = fread(
-            vector::data_mut(&raw mut result).offset(i) as *mut rt::c_void,
-            1,
-            size.wrapping_sub(i) as usize,
-            file,
-        ) as isize;
-        if read != size.wrapping_sub(i) && ferror(file) != 0 {
+    while i < size && feof(file.raw()) == 0 {
+        let read =
+            fread(result.data_mut().offset(i).raw() as *mut rt::c_void, 1, size.wrapping_sub(i) as usize, file.raw())
+                as isize;
+        if read != size.wrapping_sub(i) && ferror(file.raw()) != 0 {
             fclose(file);
-            *exists = false;
-            *ret = vector::new();
+            *exists.m() = false;
+            *ret.m() = vector::new();
             return;
         }
         i = i.wrapping_add(read);
     }
-    *exists = true;
-    *ret = vector::new_move(&raw mut result);
+    *exists.m() = true;
+    *ret.m() = vector::new_move(result.p());
 }
 
 pub unsafe fn read_chars_from_file(
-    ret: *mut vector<i8, allocator<i8>>,
-    filename: *const i8,
-    exists: *mut bool,
+    ret: Ptr<vector<i8, allocator<i8>>>,
+    filename: Ptr<i8>,
+    exists: Ptr<bool>,
     verbose: bool,
 ) {
-    let file = OS::f_open(filename, c"rb".as_ptr());
+    let file = OS::f_open(filename, c"rb".p());
     read_chars_from_file_io_file(ret, file, exists, verbose, filename);
     let _result = rt::guard(ret);
     if !file.is_null() {
@@ -1030,18 +1023,18 @@ pub unsafe fn read_chars_from_file(
     core::mem::forget(_result);
 }
 
-pub unsafe fn vector_to_string(ret: *mut string, chars: *const vector<i8, allocator<i8>>) {
-    if vector::empty(chars) {
-        *ret = string::new();
+pub unsafe fn vector_to_string(ret: Ptr<string>, chars: Ptr<vector<i8, allocator<i8>>>) {
+    if chars.empty() {
+        *ret.m() = string::new();
         return;
     }
-    *ret = string::with_first::<_, ()>(vector::begin(chars), vector::end(chars), rt::zeroed!(allocator<i8>));
+    *ret.m() = string::with_first(chars.begin(), chars.end(), rt::zeroed!(allocator<i8>));
 }
 
-pub unsafe fn write_chars_to_file(mut str_: *const i8, size: i32, f: *mut IOFILE) -> i32 {
+pub unsafe fn write_chars_to_file(mut str_: Ptr<i8>, size: i32, f: Ptr<IOFILE>) -> i32 {
     let mut total: i32 = 0;
     while total < size {
-        let write = fwrite(str_ as *const rt::c_void, 1, size.wrapping_sub(total) as usize, f) as i32;
+        let write = fwrite(str_.raw() as *const rt::c_void, 1, size.wrapping_sub(total) as usize, f.raw()) as i32;
         if write == 0 {
             return total;
         }
@@ -1051,23 +1044,23 @@ pub unsafe fn write_chars_to_file(mut str_: *const i8, size: i32, f: *mut IOFILE
     total
 }
 
-pub unsafe fn read_file(ret: *mut string, filename: *const i8, exists: *mut bool, verbose: bool) {
+pub unsafe fn read_file(ret: Ptr<string>, filename: Ptr<i8>, exists: Ptr<bool>, verbose: bool) {
     rt::object!(vector<i8, allocator<i8>>, result = read_chars_from_file(filename, exists, verbose));
     vector_to_string(ret, result);
 }
 
-pub unsafe fn read_file_io_file(ret: *mut string, file: *mut IOFILE, exists: *mut bool, verbose: bool) {
-    rt::object!(vector<i8, allocator<i8>>, result = read_chars_from_file_io_file(file, exists, verbose, rt::EMPTY.as_ptr()));
+pub unsafe fn read_file_io_file(ret: Ptr<string>, file: Ptr<IOFILE>, exists: Ptr<bool>, verbose: bool) {
+    rt::object!(vector<i8, allocator<i8>>, result = read_chars_from_file_io_file(file, exists, verbose, Ptr::new(rt::EMPTY.as_ptr())));
     vector_to_string(ret, result);
 }
 
 /// Write size chars from str to the file given by filename.
 /// The file is overwritten. Returns the number of chars written.
-pub unsafe fn write_chars(filename: *const i8, str_: *const i8, size: i32, verbose: bool) -> i32 {
-    let f = OS::f_open(filename, c"wb".as_ptr());
+pub unsafe fn write_chars(filename: Ptr<i8>, str_: Ptr<i8>, size: i32, verbose: bool) -> i32 {
+    let f = OS::f_open(filename, c"wb".p());
     if f.is_null() {
         if verbose {
-            OS::print_error(c"Cannot open file %s for writing.\n".as_ptr(), rt::va!(filename));
+            OS::print_error(c"Cannot open file %s for writing.\n".p(), rt::va!(filename));
         }
         return 0;
     }
@@ -1078,8 +1071,8 @@ pub unsafe fn write_chars(filename: *const i8, str_: *const i8, size: i32, verbo
 
 /// Write size bytes to the file given by filename.
 /// The file is overwritten. Returns the number of bytes written.
-pub unsafe fn write_bytes(filename: *const i8, bytes: *const u8, size: i32, verbose: bool) -> i32 {
-    let str_ = bytes as *const i8;
+pub unsafe fn write_bytes(filename: Ptr<i8>, bytes: Ptr<u8>, size: i32, verbose: bool) -> i32 {
+    let str_ = bytes.cast::<i8>();
     write_chars(filename, str_, size, verbose)
 }
 
@@ -1124,13 +1117,13 @@ pub unsafe fn passes_filter(name: string_view, filter: string_view) -> bool {
     if filter.empty() {
         return name.empty();
     }
-    let mut filter_it = filter.begin();
+    let filter_it = filter.begin();
     let mut positive_filter = true;
     if *filter_it.deref() as u8 == b'-' {
-        __wrap_iter::<*const i8>::inc(&raw mut filter_it);
+        filter_it.inc();
         positive_filter = false;
     }
-    if eq_wrap_iter_wrap_iter(filter_it, filter.end()) {
+    if eq_wrap_iter(filter_it, filter.end()) {
         return !name.empty();
     }
     if *filter_it.deref() as u8 == b'*' {
@@ -1151,8 +1144,8 @@ pub unsafe fn passes_filter(name: string_view, filter: string_view) -> bool {
         return !positive_filter;
     }
     let res = mismatch(filter_it, filter.end(), name.begin(), name.end());
-    if eq_wrap_iter_wrap_iter(res.first, filter.end()) {
-        if eq_wrap_iter_wrap_iter(res.second, name.end()) {
+    if eq_wrap_iter(res.first, filter.end()) {
+        if eq_wrap_iter(res.second, name.end()) {
             // The strings match, so {name} passes if we have a {positive_filter}.
             return positive_filter;
         }

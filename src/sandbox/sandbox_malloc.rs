@@ -8,9 +8,7 @@ use crate::src::base::numerics::checked_math::check_mul;
 use crate::src::base::numerics::safe_conversions_impl::IntegerRepresentation;
 use crate::src::init::isolate_group::IsolateGroup;
 use crate::src::init::v8::{NO_OOM_DETAILS, V8};
-use std::ptr;
-#[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_platform::Allocator;
+use rt::{Place as _, Ptr, Text as _};
 
 // General-purpose memory allocator for in-sandbox memory.
 //
@@ -25,7 +23,7 @@ use crate::include::v8_platform::Allocator;
 // for example generally unsafe to store any pointers in the returned memory.
 
 #[cfg(not(feature = "libv8.so"))]
-pub unsafe fn sandbox_alloc_array(num_elements: usize) -> *mut u8 {
+pub unsafe fn sandbox_alloc_array(num_elements: usize) -> Ptr<u8> {
     // It is generally unsafe to allocate non-trivial objects inside the sandbox,
     // in particular anything containing pointers. The static_assert is a
     // best-effort attempt to catch such cases, but it doesn't work for all
@@ -34,20 +32,20 @@ pub unsafe fn sandbox_alloc_array(num_elements: usize) -> *mut u8 {
     let size = check_mul(num_elements, size_of::<u8>())
         .value_or_die::<{ IntegerRepresentation::Unsigned as i32 }>()
         .to_value();
-    let allocator = IsolateGroup::get_in_sandbox_allocator(IsolateGroup::current());
-    let raw_memory = Allocator::allocate_uninitialized(allocator, size);
+    let allocator = IsolateGroup::current().get_in_sandbox_allocator();
+    let raw_memory = allocator.allocate_uninitialized(size);
     if raw_memory.is_null() {
-        V8::fatal_process_out_of_memory(ptr::null_mut(), c"SandboxAllocArray".as_ptr(), NO_OOM_DETAILS.p());
+        V8::fatal_process_out_of_memory(Ptr::null(), c"SandboxAllocArray".p(), NO_OOM_DETAILS.p());
     }
     rt::memset(raw_memory, 0i32, size);
-    raw_memory as *mut u8
+    raw_memory.cast()
 }
 
 #[cfg(not(feature = "libv8.so"))]
 #[inline]
-pub unsafe fn sandbox_free(ptr: *mut rt::c_void) {
-    let allocator = IsolateGroup::get_in_sandbox_allocator(IsolateGroup::current());
-    Allocator::free(allocator, ptr);
+pub unsafe fn sandbox_free(ptr: Ptr<rt::c_void>) {
+    let allocator = IsolateGroup::current().get_in_sandbox_allocator();
+    allocator.free(ptr);
 }
 
 /// Deleter struct for use with std::unique_ptr:
@@ -62,7 +60,7 @@ pub struct SandboxFreeDeleter {
 
 impl SandboxFreeDeleter {
     #[inline]
-    pub unsafe fn call(self, p: *mut rt::c_void) { sandbox_free(p); }
+    pub unsafe fn call(self, p: Ptr<rt::c_void>) { sandbox_free(p); }
 }
 
 #[cfg(feature = "libv8.so")]

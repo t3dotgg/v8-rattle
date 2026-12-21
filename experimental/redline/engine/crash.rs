@@ -10,12 +10,12 @@ use crate::experimental::redline::base::log::string_printf;
 use crate::experimental::redline::exec::execution::Execution;
 use crate::imports::__cxa_demangle;
 use crate::lib::ctype::isspace;
-use crate::lib::map::{MapIteratorUsizeString, MapUsizeString, ne};
+use crate::lib::map::{MapUsizeString, ne};
 use crate::lib::memory::allocator;
 use crate::lib::string::{add_str, add_str_copy, add_string, add_string_string, string};
 use crate::lib::string_view::string_view;
-use crate::lib::utility::pair;
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A stable summary of a crash, derived from what the target printed. Two
 /// crashes with the same signature are the same bug for the purpose of
@@ -49,32 +49,32 @@ impl CrashSignature {
     pub unsafe fn new() -> Self { Self { text: string::new(), hash: 0 } }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        string::assign_str_str_2(&raw mut (*this).text, &raw const (*other).text);
-        (*this).hash = (*other).hash;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.text.assign_move(other.text.p());
+        self.m().hash = other.hash;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        string::assign_move(&raw mut (*this).text, &raw mut (*other).text);
-        (*this).hash = (*other).hash;
-        this
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.text.assign_str_str_2(other.text.p());
+        self.m().hash = other.hash;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).text); }
+    pub unsafe fn destroy(&self) { self.text.destroy(); }
 
     #[inline]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool { (*this).hash == (*other).hash }
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool { self.hash == other.hash }
 
     #[inline]
-    pub unsafe fn ne(this: *const Self, other: *const Self) -> bool { (*this).hash != (*other).hash }
+    pub unsafe fn ne(&self, other: Ptr<Self>) -> bool { self.hash != other.hash }
 }
 
 impl rt::Destroy for CrashSignature {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CrashSignature) { CrashSignature::destroy(this) }
+    unsafe fn destroy(this: *mut CrashSignature) { CrashSignature::destroy(&*this) }
 }
 
 /// A function counts as part of a recursion when it appears at least this
@@ -100,18 +100,18 @@ pub unsafe fn fnv1a(text: string_view) -> usize {
     hash
 }
 
-pub unsafe fn trim(mut s: string_view) -> string_view {
+pub unsafe fn trim(s: string_view) -> string_view {
     while !s.empty() && isspace(*s.front() as u8 as i32) != 0 {
-        string_view::remove_prefix(&raw mut s, 1);
+        s.remove_prefix(1);
     }
     while !s.empty() && isspace(*s.back() as u8 as i32) != 0 {
-        string_view::remove_suffix(&raw mut s, 1);
+        s.remove_suffix(1);
     }
     s
 }
 
-pub unsafe fn lines(ret: *mut vector<string_view, allocator<string_view>>, text: string_view) {
-    *ret = vector::new();
+pub unsafe fn lines(ret: Ptr<vector<string_view, allocator<string_view>>>, text: string_view) {
+    *ret.m() = vector::new();
     let _lines = rt::guard(ret);
     let mut start: usize = 0;
     while start < text.size() {
@@ -119,85 +119,85 @@ pub unsafe fn lines(ret: *mut vector<string_view, allocator<string_view>>, text:
         if nl == usize::MAX {
             nl = text.size();
         }
-        vector::push_back(ret, trim(text.substr_i8(start, nl.wrapping_sub(start))));
+        ret.push_back_move(trim(text.substr_i8(start, nl.wrapping_sub(start))));
         start = nl.wrapping_add(1);
     }
     core::mem::forget(_lines);
 }
 
-pub unsafe fn basename(ret: *mut string, path: string_view) {
+pub unsafe fn basename(ret: Ptr<string>, path: string_view) {
     let slash = path.find_last_of(b'/' as i8, usize::MAX);
-    *ret = string::with_string_view(
+    *ret.m() = string::with_string_view(
         if slash == usize::MAX { path } else { path.substr_i8(slash.wrapping_add(1), usize::MAX) },
         rt::zeroed!(allocator<i8>),
     );
 }
 
-pub unsafe fn truncated(ret: *mut string, text: string_view, limit: usize) {
+pub unsafe fn truncated(ret: Ptr<string>, text: string_view, limit: usize) {
     if text.size() <= limit {
-        *ret = string::with_string_view(text, rt::zeroed!(allocator<i8>));
+        *ret.m() = string::with_string_view(text, rt::zeroed!(allocator<i8>));
         return;
     }
     add_string(
         ret,
-        &mut rt::scoped(string::with_string_view(text.substr_i8(0, limit), rt::zeroed!(allocator<i8>))).0,
-        c"...".as_ptr(),
+        Ptr::to(&mut rt::scoped(string::with_string_view(text.substr_i8(0, limit), rt::zeroed!(allocator<i8>))).0),
+        c"...".p(),
     );
 }
 
 /// Frames of the crash machinery itself, libc and the sanitizer runtime are
 /// not part of the signature.
-pub unsafe fn is_noise_frame(function: *const string, module: string_view) -> bool {
-    if string::empty(function) {
+pub unsafe fn is_noise_frame(function: Ptr<string>, module: string_view) -> bool {
+    if function.empty() {
         return true;
     }
-    if module.find_str_2(c"libc.so".as_ptr(), 0) != usize::MAX
-        || module.find_str_2(c"libpthread".as_ptr(), 0) != usize::MAX
-        || module.find_str_2(c"ld-linux".as_ptr(), 0) != usize::MAX
+    if module.find_str_2(c"libc.so".p(), 0) != usize::MAX
+        || module.find_str_2(c"libpthread".p(), 0) != usize::MAX
+        || module.find_str_2(c"ld-linux".p(), 0) != usize::MAX
     {
         return true;
     }
     for prefix in rt::values_in(IS_NOISE_FRAME_PREFIXES.p()) {
-        if string::compare_usize_value(function, 0, rt::strlen(prefix), prefix) == 0 {
+        if function.compare_usize_value(0, rt::strlen(prefix), prefix) == 0 {
             return true;
         }
     }
     // The DCHECK/CHECK failure helpers between v8_fatal and the real frame.
-    if string::starts_with_str(function, c"v8::base::CheckFailed".as_ptr())
-        || string::starts_with_str(function, c"v8::base::internal::PrintCheckOperand".as_ptr())
-        || string::starts_with_str(function, c"v8::base::internal::MakeCheckOpString".as_ptr())
+    if function.starts_with_str(c"v8::base::CheckFailed".p())
+        || function.starts_with_str(c"v8::base::internal::PrintCheckOperand".p())
+        || function.starts_with_str(c"v8::base::internal::MakeCheckOpString".p())
     {
         return true;
     }
     false
 }
 
-pub static IS_NOISE_FRAME_PREFIXES: rt::Const<[*const i8; 18]> = rt::Const::new([
-    c"v8::base::debug::".as_ptr(),
-    c"v8::base::OS::Abort".as_ptr(),
-    c"v8::base::OS::DebugBreak".as_ptr(),
-    c"V8_Fatal".as_ptr(),
-    c"v8::base::FatalOOM".as_ptr(),
-    c"v8::base::(anonymous namespace)::".as_ptr(),
-    c"v8::V8::FatalProcessOutOfMemory".as_ptr(),
-    c"abort".as_ptr(),
-    c"raise".as_ptr(),
-    c"gsignal".as_ptr(),
-    c"__GI_".as_ptr(),
-    c"__libc_".as_ptr(),
-    c"__restore_rt".as_ptr(),
-    c"__asan".as_ptr(),
-    c"__interceptor".as_ptr(),
-    c"__sanitizer".as_ptr(),
-    c"_start".as_ptr(),
-    c"__libc_start".as_ptr(),
+pub static IS_NOISE_FRAME_PREFIXES: rt::Const<[Ptr<i8>; 18]> = rt::Const::new([
+    Ptr::new(c"v8::base::debug::".as_ptr()),
+    Ptr::new(c"v8::base::OS::Abort".as_ptr()),
+    Ptr::new(c"v8::base::OS::DebugBreak".as_ptr()),
+    Ptr::new(c"V8_Fatal".as_ptr()),
+    Ptr::new(c"v8::base::FatalOOM".as_ptr()),
+    Ptr::new(c"v8::base::(anonymous namespace)::".as_ptr()),
+    Ptr::new(c"v8::V8::FatalProcessOutOfMemory".as_ptr()),
+    Ptr::new(c"abort".as_ptr()),
+    Ptr::new(c"raise".as_ptr()),
+    Ptr::new(c"gsignal".as_ptr()),
+    Ptr::new(c"__GI_".as_ptr()),
+    Ptr::new(c"__libc_".as_ptr()),
+    Ptr::new(c"__restore_rt".as_ptr()),
+    Ptr::new(c"__asan".as_ptr()),
+    Ptr::new(c"__interceptor".as_ptr()),
+    Ptr::new(c"__sanitizer".as_ptr()),
+    Ptr::new(c"_start".as_ptr()),
+    Ptr::new(c"__libc_start".as_ptr()),
 ]);
 
 /// Parses one line of a glibc/V8 backtrace:
 /// "<module>(<symbol>+0x<off>)[0x<addr>]" or "<module>(<symbol>+0x<off>)
 /// [0x<addr>]". Returns false if the line is not a frame. `symbol` may be empty
 /// (no symbol for that address).
-pub unsafe fn parse_backtrace_frame(line: string_view, module: *mut string, symbol: *mut string) -> bool {
+pub unsafe fn parse_backtrace_frame(line: string_view, module: Ptr<string>, symbol: Ptr<string>) -> bool {
     let open = line.find_i8(b'(' as i8, 0);
     if open == usize::MAX {
         return false;
@@ -211,28 +211,26 @@ pub unsafe fn parse_backtrace_frame(line: string_view, module: *mut string, symb
         return false;
     }
     let inner = line.substr_i8(open.wrapping_add(1), close.wrapping_sub(open).wrapping_sub(1));
-    let plus = inner.rfind_str_2(c"+0x".as_ptr(), usize::MAX);
+    let plus = inner.rfind_str_2(c"+0x".p(), usize::MAX);
     if plus == usize::MAX {
         return false;
     }
-    string::assign_move(
-        module,
+    module.assign_move(Ptr::to(
         &mut rt::scoped(string::with_string_view(line.substr_i8(0, open), rt::zeroed!(allocator<i8>))).0,
-    );
-    string::assign_move(
-        symbol,
+    ));
+    symbol.assign_move(Ptr::to(
         &mut rt::scoped(string::with_string_view(inner.substr_i8(0, plus), rt::zeroed!(allocator<i8>))).0,
-    );
+    ));
     true
 }
 
 /// Parses a sanitizer frame: "#3 0x7f... in v8::internal::Foo(...)
 /// file.cc:12:3".
-pub unsafe fn parse_sanitizer_frame(line: string_view, symbol: *mut string) -> bool {
+pub unsafe fn parse_sanitizer_frame(line: string_view, symbol: Ptr<string>) -> bool {
     if line.empty() || *line.index(0) as u8 != b'#' {
         return false;
     }
-    let in_ = line.find_str_2(c" in ".as_ptr(), 0);
+    let in_ = line.find_str_2(c" in ".p(), 0);
     if in_ == usize::MAX {
         return false;
     }
@@ -253,40 +251,39 @@ pub unsafe fn parse_sanitizer_frame(line: string_view, symbol: *mut string) -> b
         }
         end += 1;
     }
-    string::assign_move(
-        symbol,
+    symbol.assign_move(Ptr::to(
         &mut rt::scoped(string::with_string_view(rest.substr_i8(0, end), rt::zeroed!(allocator<i8>))).0,
-    );
-    !string::empty(symbol)
+    ));
+    !symbol.empty()
 }
 
 /// Demangles an Itanium C++ symbol and strips the parameter list, so that
 /// "_ZN2v88internal6Parser17GetBigIntAsSymbolEv" becomes
 /// "v8::internal::Parser::get_bigint_as_symbol". Non-mangled input is returned
 /// unchanged (minus a parameter list, if it has one).
-pub unsafe fn short_function_name(ret: *mut string, symbol: *const string) {
-    *ret = string::new_copy(symbol);
+pub unsafe fn short_function_name(ret: Ptr<string>, symbol: Ptr<string>) {
+    *ret.m() = string::new_copy(symbol);
     let _name = rt::guard(ret);
-    if string::starts_with_str(ret, c"_Z".as_ptr()) {
+    if ret.starts_with_str(c"_Z".p()) {
         let mut status: i32 = 0;
-        let demangled = __cxa_demangle(string::c_str_i8(ret), ptr::null_mut(), ptr::null_mut(), &raw mut status);
+        let demangled = Ptr::new(__cxa_demangle(ret.c_str().raw(), ptr::null_mut(), ptr::null_mut(), status.p().raw()));
         if status == 0 && !demangled.is_null() {
-            string::assign_str_2(ret, demangled);
+            ret.assign_str_2(demangled);
         }
-        rt::free(demangled as *mut rt::c_void);
+        rt::free(demangled.cast::<rt::c_void>());
     }
     // Strip the parameter list (and anything after it), but keep "operator()".
-    let mut paren = string::find_2(ret, b'(' as i8, 0);
+    let mut paren = ret.find_2(b'(' as i8, 0);
     if paren != usize::MAX {
-        if string::compare_usize_value(ret, paren, 10, c"(anonymous".as_ptr()) == 0 {
-            let next = string::find_2(ret, b'(' as i8, paren.wrapping_add(1));
+        if ret.compare_usize_value(paren, 10, c"(anonymous".p()) == 0 {
+            let next = ret.find_2(b'(' as i8, paren.wrapping_add(1));
             paren = next;
-        } else if paren >= 8 && string::compare_usize_value(ret, paren - 8, 8, c"operator".as_ptr()) == 0 {
-            let next = string::find_2(ret, b'(' as i8, paren.wrapping_add(2));
+        } else if paren >= 8 && ret.compare_usize_value(paren - 8, 8, c"operator".p()) == 0 {
+            let next = ret.find_2(b'(' as i8, paren.wrapping_add(2));
             paren = next;
         }
         if paren != usize::MAX {
-            string::erase_usize(ret, paren, usize::MAX);
+            ret.erase_usize(paren, usize::MAX);
         }
     }
     // Drop a leading return type ("void v8::internal::Foo<int>" ->
@@ -294,45 +291,48 @@ pub unsafe fn short_function_name(ret: *mut string, symbol: *const string) {
     // separates the two, except for "operator new"/"operator delete".
     let mut depth: i32 = 0;
     let mut last_space: usize = usize::MAX;
-    for i in 0..string::size(ret) {
-        if *string::index_mut(ret, i) as u8 == b'<' {
+    for i in 0..ret.size() {
+        if *ret.index_mut(i) as u8 == b'<' {
             depth = depth.wrapping_add(1);
         }
-        if *string::index_mut(ret, i) as u8 == b'>' {
+        if *ret.index_mut(i) as u8 == b'>' {
             depth = depth.wrapping_sub(1);
         }
-        if *string::index_mut(ret, i) as u8 == b' ' && depth == 0 {
+        if *ret.index_mut(i) as u8 == b' ' && depth == 0 {
             last_space = i;
         }
     }
-    if last_space != usize::MAX && string::find_str(ret, c"operator ".as_ptr(), 0) == usize::MAX {
-        string::erase_usize(ret, 0, last_space.wrapping_add(1));
+    if last_space != usize::MAX && ret.find_str(c"operator ".p(), 0) == usize::MAX {
+        ret.erase_usize(0, last_space.wrapping_add(1));
     }
     core::mem::forget(_name);
 }
 
 /// The frames of a V8 "==== C stack trace ====" block (or a sanitizer stack)
 /// that name a function, innermost first, already shortened.
-pub unsafe fn crash_frames(ret: *mut vector<string, allocator<string>>, stderr_text: *const string) {
-    *ret = vector::new();
+pub unsafe fn crash_frames(ret: Ptr<vector<string, allocator<string>>>, stderr_text: Ptr<string>) {
+    *ret.m() = vector::new();
     let _frames = rt::guard(ret);
     rt::scoped!(string, module = string::new());
     rt::scoped!(string, symbol = string::new());
     {
-        rt::object!(vector<string_view, allocator<string_view>>, range = lines(string::to_basic_string_view(stderr_text)));
-        for line in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
-            if parse_backtrace_frame(line, &raw mut module, &raw mut symbol) {
-                rt::object!(string, function = short_function_name(&raw const symbol));
-                if is_noise_frame(function, string::to_basic_string_view(&raw const module)) {
+        rt::object!(vector<string_view, allocator<string_view>>, range = lines(stderr_text.to_basic_string_view()));
+        for line in rt::values(range.begin_mut().__i, range.end_mut().__i) {
+            if parse_backtrace_frame(line, module.p(), symbol.p()) {
+                rt::object!(string, function = short_function_name(symbol.p()));
+                if is_noise_frame(function, module.to_basic_string_view()) {
                     continue;
                 }
-                vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(ret, function);
-            } else if parse_sanitizer_frame(line, &raw mut symbol) {
-                rt::object!(string, function = short_function_name(&raw const symbol));
-                if is_noise_frame(function, string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData }) {
+                ret.push_back_copy_3(function);
+            } else if parse_sanitizer_frame(line, symbol.p()) {
+                rt::object!(string, function = short_function_name(symbol.p()));
+                if is_noise_frame(
+                    function,
+                    string_view { __data: Ptr::new(rt::EMPTY.as_ptr()), __size: 0, _of: PhantomData },
+                ) {
                     continue;
                 }
-                vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(ret, function);
+                ret.push_back_copy_3(function);
             }
         }
     }
@@ -344,83 +344,72 @@ pub unsafe fn crash_frames(ret: *mut vector<string, allocator<string>>, stderr_t
 /// on where the stack ran out), at most MAX_RECURSION_CYCLE_FUNCTIONS of them.
 /// Empty unless they make up at least half of the frames.
 pub unsafe fn recursion_cycle(
-    ret: *mut vector<string, allocator<string>>,
-    frames: *const vector<string, allocator<string>>,
+    ret: Ptr<vector<string, allocator<string>>>,
+    frames: Ptr<vector<string, allocator<string>>>,
 ) {
     rt::object!(counts = MapUsizeString::construct());
-    for frame in rt::each(vector::begin(frames).__i, vector::end(frames).__i) {
-        let p = MapUsizeString::index_copy_string_2(counts, frame);
-        *p = (*p).wrapping_add(1);
+    for frame in rt::each(frames.begin().__i, frames.end().__i) {
+        let p = counts.index_copy(frame);
+        *p.m() = (*p).wrapping_add(1);
     }
     rt::scoped!(vector<string, allocator<string>>, cycle = vector::<string, allocator<string>>::new());
     let mut covered: usize = 0;
     // sorted by name
-    let mut begin = MapUsizeString::begin_mut(counts);
-    let end = MapUsizeString::end_mut(counts);
+    let begin = counts.begin_mut();
+    let end = counts.end_mut();
     while ne(begin, end) {
-        let parts = MapIteratorUsizeString::deref(&raw const begin) as *const pair<string, usize>;
-        let function = &raw const (*parts).first;
-        let count = &raw const (*parts).second;
+        let parts = begin.deref();
+        let function = parts.first.p();
+        let count = parts.second.p();
         if *count >= MIN_RECURSION_REPEATS {
-            vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(&raw mut cycle, function);
+            cycle.push_back_copy_3(function);
             covered = covered.wrapping_add(*count);
         }
-        MapIteratorUsizeString::inc(&raw mut begin);
+        begin.inc();
     }
     // The recursion has to dominate the (length-limited) trace; a function
     // that merely shows up a few times in a long trace is no recursion.
-    if vector::<string, allocator<string>>::empty_string(&raw const cycle)
-        || covered.wrapping_mul(2) < vector::<string, allocator<string>>::size_string(frames)
-    {
-        *ret = vector::new();
+    if cycle.empty() || covered.wrapping_mul(2) < frames.size() {
+        *ret.m() = vector::new();
         return;
     }
-    if vector::<string, allocator<string>>::size_string(&raw const cycle) > MAX_RECURSION_CYCLE_FUNCTIONS {
-        vector::<string, allocator<string>>::resize_string_2(&raw mut cycle, MAX_RECURSION_CYCLE_FUNCTIONS);
+    if cycle.size() > MAX_RECURSION_CYCLE_FUNCTIONS {
+        cycle.resize_usize(MAX_RECURSION_CYCLE_FUNCTIONS);
     }
-    *ret = vector::new_move(&raw mut cycle);
+    *ret.m() = vector::new_move(cycle.p());
 }
 
 impl CrashSignature {
-    pub unsafe fn from_execution(ret: *mut Self, execution: *const Execution) {
-        Self::from_output(ret, (*execution).signal, (*execution).exit_code, &raw const (*execution).stderr_output);
+    pub unsafe fn from_execution(ret: Ptr<Self>, execution: Ptr<Execution>) {
+        Self::from_output(ret, execution.signal, execution.exit_code, execution.stderr_output.p());
     }
 
     /// Also exposed for tests: builds the signature from the raw stderr text.
-    pub unsafe fn from_output(ret: *mut Self, signal: i32, exit_code: i32, stderr_text: *const string) {
-        *ret = Self::new();
+    pub unsafe fn from_output(ret: Ptr<Self>, signal: i32, exit_code: i32, stderr_text: Ptr<string>) {
+        *ret.m() = Self::new();
         let _signature = rt::guard(ret);
-        rt::object!(vector<string_view, allocator<string_view>>, lines = self::lines(string::to_basic_string_view(stderr_text)));
+        rt::object!(vector<string_view, allocator<string_view>>, lines = self::lines(stderr_text.to_basic_string_view()));
         rt::scoped!(string, text = string::new());
         // 1. V8 fatal errors and out-of-memory.
         let mut i: usize = 0;
-        while i < vector::size(lines) && string::empty(&raw const text) {
-            let line = *vector::index_mut(lines, i);
+        while i < lines.size() && text.empty() {
+            let line = *lines.index_mut(i);
             let oom_at = line.find(*FROM_OUTPUT_OOM.p(), 0);
             if oom_at != usize::MAX {
-                {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    add_str(t_2.p(), c"oom ".as_ptr(), {
-                        truncated(t.p(), trim(line.substr_i8(oom_at.wrapping_add(29), usize::MAX)), 60);
-                        t.live()
-                    });
-                    string::assign_move(&raw mut text, t_2.live());
-                }
+                rt::object!(string, t = truncated(trim(line.substr_i8(oom_at.wrapping_add(29), usize::MAX)), 60));
+                rt::object!(string, t_2 = add_str(c"oom ".p(), t));
+                text.assign_move(t_2);
             } else {
                 let js_oom_at = line.find(*JS_OOM.p(), 0);
                 if js_oom_at != usize::MAX {
-                    {
-                        rt::temp!(t, string);
-                        rt::temp!(t_2, string);
-                        add_str(t_2.p(), c"oom ".as_ptr(), {
-                            truncated(t.p(), trim(line.substr_i8(js_oom_at.wrapping_add(32), usize::MAX)), 60);
-                            t.live()
-                        });
-                        string::assign_move(&raw mut text, t_2.live());
-                    }
+                    rt::object!(
+                        string,
+                        t = truncated(trim(line.substr_i8(js_oom_at.wrapping_add(32), usize::MAX)), 60)
+                    );
+                    rt::object!(string, t_2 = add_str(c"oom ".p(), t));
+                    text.assign_move(t_2);
                 } else if line.find(*JS_INVALID_SIZE.p(), 0) != usize::MAX {
-                    string::assign_str_2(&raw mut text, c"oom invalid size".as_ptr());
+                    text.assign_str_2(c"oom invalid size".p());
                 } else {
                     let csa_at = line.find(*CSA_DCHECK.p(), 0);
                     if csa_at != usize::MAX {
@@ -432,105 +421,65 @@ impl CrashSignature {
                         let close = rest.rfind_i8(b']' as i8, usize::MAX);
                         rt::scoped!(string, location = string::new());
                         if open != usize::MAX && close != usize::MAX && close > open {
-                            {
-                                rt::temp!(t, string);
-                                basename(t.p(), rest.substr_i8(open + 1, close.wrapping_sub(open).wrapping_sub(1)));
-                                string::assign_move(&raw mut location, t.live());
-                            }
-                        }
-                        let first = rest.find_str_2(c" [".as_ptr(), 0);
-                        {
-                            rt::temp!(t, string);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, string);
-                            rt::temp!(t_4, string);
-                            add_string_string(
-                                t_4.p(),
-                                {
-                                    add_string(
-                                        t_2.p(),
-                                        {
-                                            add_str_copy(t.p(), c"csa ".as_ptr(), &raw const location);
-                                            t.live()
-                                        },
-                                        c" ".as_ptr(),
-                                    );
-                                    t_2.live()
-                                },
-                                {
-                                    truncated(t_3.p(), trim(rest.substr_i8(0, first)), 80);
-                                    t_3.live()
-                                },
+                            rt::object!(
+                                string,
+                                t = basename(rest.substr_i8(open + 1, close.wrapping_sub(open).wrapping_sub(1)))
                             );
-                            string::assign_move(&raw mut text, t_4.live());
+                            location.assign_move(t);
                         }
+                        let first = rest.find_str_2(c" [".p(), 0);
+                        rt::object!(string, t = add_str_copy(c"csa ".p(), location.p()));
+                        rt::object!(string, t_2 = add_string(t, c" ".p()));
+                        rt::object!(string, t_3 = truncated(trim(rest.substr_i8(0, first)), 80));
+                        rt::object!(string, t_4 = add_string_string(t_2, t_3));
+                        text.assign_move(t_4);
                     } else {
                         let fatal_at = line.find(*FROM_OUTPUT_FATAL.p(), 0);
                         if fatal_at != usize::MAX {
                             let rest = line.substr_i8(fatal_at.wrapping_add(15), usize::MAX);
-                            let comma = rest.find_str_2(c", line ".as_ptr(), 0);
+                            let comma = rest.find_str_2(c", line ".p(), 0);
                             rt::scoped!(string, location = string::new());
                             if comma != usize::MAX {
-                                {
-                                    rt::temp!(t, string);
-                                    rt::temp!(t_2, string);
-                                    rt::temp!(t_3, string);
-                                    rt::temp!(t_4, string);
-                                    add_string_string(
-                                        t_4.p(),
-                                        {
-                                            add_string(
-                                                t_2.p(),
-                                                {
-                                                    basename(t.p(), rest.substr_i8(0, comma));
-                                                    t.live()
-                                                },
-                                                c":".as_ptr(),
-                                            );
-                                            t_2.live()
-                                        },
-                                        {
-                                            *t_3.p() = string::with_string_view(
-                                                trim(rest.substr_i8(comma.wrapping_add(7), usize::MAX)),
-                                                rt::zeroed!(allocator<i8>),
-                                            );
-                                            t_3.live()
-                                        },
-                                    );
-                                    string::assign_move(&raw mut location, t_4.live());
-                                }
-                            } else {
-                                string::assign_move(
-                                    &raw mut location,
-                                    &mut rt::scoped(string::with_string_view(trim(rest), rt::zeroed!(allocator<i8>))).0,
+                                rt::object!(string, t = basename(rest.substr_i8(0, comma)));
+                                rt::object!(string, t_2 = add_string(t, c":".p()));
+                                rt::scoped!(
+                                    string,
+                                    t_3 = string::with_string_view(
+                                        trim(rest.substr_i8(comma.wrapping_add(7), usize::MAX)),
+                                        rt::zeroed!(allocator<i8>)
+                                    )
                                 );
+                                rt::object!(string, t_4 = add_string_string(t_2, t_3.p()));
+                                location.assign_move(t_4);
+                            } else {
+                                location.assign_move(Ptr::to(
+                                    &mut rt::scoped(string::with_string_view(trim(rest), rt::zeroed!(allocator<i8>))).0,
+                                ));
                             }
                             {
-                                rt::temp!(t, string);
-                                add_str_copy(t.p(), c"fatal ".as_ptr(), &raw const location);
-                                string::assign_move(&raw mut text, t.live());
+                                rt::object!(string, t = add_str_copy(c"fatal ".p(), location.p()));
+                                text.assign_move(t);
                             }
                             // The check that failed usually follows within a few lines.
                             let mut j = i + 1;
-                            while j < vector::size(lines) && j < i.wrapping_add(6) {
-                                let next = *vector::index_mut(lines, j);
+                            while j < lines.size() && j < i.wrapping_add(6) {
+                                let next = *lines.index_mut(j);
                                 let at = next.find(*FROM_OUTPUT_CHECK.p(), 0);
                                 if at != usize::MAX {
                                     {
-                                        rt::temp!(t, string);
-                                        rt::temp!(t_2, string);
-                                        add_str(t_2.p(), c" ".as_ptr(), {
-                                            truncated(t.p(), trim(next.substr_i8(at.wrapping_add(13), usize::MAX)), 80);
-                                            t.live()
-                                        });
-                                        string::add_assign(&raw mut text, t_2.live());
+                                        rt::object!(
+                                            string,
+                                            t = truncated(trim(next.substr_i8(at.wrapping_add(13), usize::MAX)), 80)
+                                        );
+                                        rt::object!(string, t_2 = add_str(c" ".p(), t));
+                                        text.add_assign(t_2);
                                     }
                                     break;
                                 }
-                                if next.find_str_2(c"Sandbox violation".as_ptr(), 0) != usize::MAX
-                                    || next.find_str_2(c"sandbox violation".as_ptr(), 0) != usize::MAX
+                                if next.find_str_2(c"Sandbox violation".p(), 0) != usize::MAX
+                                    || next.find_str_2(c"sandbox violation".p(), 0) != usize::MAX
                                 {
-                                    string::add_assign_2(&raw mut text, c" sandbox violation".as_ptr());
+                                    text.add_assign_2(c" sandbox violation".p());
                                     break;
                                 }
                                 j += 1;
@@ -542,19 +491,19 @@ impl CrashSignature {
             i += 1;
         }
         // 2. Sanitizer reports.
-        if string::empty(&raw const text) {
-            for line in rt::values(vector::begin_mut(lines).__i, vector::end_mut(lines).__i) {
-                let pos = line.find_str_2(c"ERROR: ".as_ptr(), 0);
+        if text.empty() {
+            for line in rt::values(lines.begin_mut().__i, lines.end_mut().__i) {
+                let pos = line.find_str_2(c"ERROR: ".p(), 0);
                 if pos == usize::MAX {
                     continue;
                 }
                 let rest = line.substr_i8(pos.wrapping_add(7), usize::MAX);
-                let colon = rest.find_str_2(c": ".as_ptr(), 0);
+                let colon = rest.find_str_2(c": ".p(), 0);
                 if colon == usize::MAX {
                     continue;
                 }
                 let tool = rest.substr_i8(0, colon);
-                if tool.find_str_2(c"Sanitizer".as_ptr(), 0) == usize::MAX {
+                if tool.find_str_2(c"Sanitizer".p(), 0) == usize::MAX {
                     continue;
                 }
                 let mut kind = rest.substr_i8(colon.wrapping_add(2), usize::MAX);
@@ -563,33 +512,22 @@ impl CrashSignature {
                     kind = kind.substr_i8(0, space);
                 }
                 {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    add_str(t_2.p(), c"asan ".as_ptr(), {
-                        *t.p() = string::with_string_view(kind, rt::zeroed!(allocator<i8>));
-                        t.live()
-                    });
-                    string::assign_move(&raw mut text, t_2.live());
+                    rt::scoped!(string, t = string::with_string_view(kind, rt::zeroed!(allocator<i8>)));
+                    rt::object!(string, t_2 = add_str(c"asan ".p(), t.p()));
+                    text.assign_move(t_2);
                 }
                 rt::object!(vector<string, allocator<string>>, frames = crash_frames(stderr_text));
-                if !vector::<string, allocator<string>>::empty_string(frames) {
-                    {
-                        rt::temp!(t, string);
-                        add_str_copy(
-                            t.p(),
-                            c" ".as_ptr(),
-                            vector::<string, allocator<string>>::index_mut_string(frames, 0),
-                        );
-                        string::add_assign(&raw mut text, t.live());
-                    }
+                if !frames.empty() {
+                    rt::object!(string, t = add_str_copy(c" ".p(), frames.index_mut(0)));
+                    text.add_assign(t);
                 }
                 break;
             }
         }
         // 3. Signals with a stack trace.
-        if string::empty(&raw const text) {
-            rt::object!(string, head = string_printf(c"sig%d".as_ptr(), rt::va!(signal)));
-            for line in rt::values(vector::begin_mut(lines).__i, vector::end_mut(lines).__i) {
+        if text.empty() {
+            rt::object!(string, head = string_printf(c"sig%d".p(), rt::va!(signal)));
+            for line in rt::values(lines.begin_mut().__i, lines.end_mut().__i) {
                 let pos = line.find(*FROM_OUTPUT_SIGNAL.p(), 0);
                 if pos == usize::MAX {
                     continue;
@@ -604,63 +542,47 @@ impl CrashSignature {
                     if end != usize::MAX {
                         code = code.substr_i8(0, end);
                     }
-                    {
-                        rt::temp!(t, string);
-                        rt::temp!(t_2, string);
-                        add_str(t_2.p(), c" ".as_ptr(), {
-                            *t.p() = string::with_string_view(code, rt::zeroed!(allocator<i8>));
-                            t.live()
-                        });
-                        string::add_assign(head, t_2.live());
-                    }
+                    rt::scoped!(string, t = string::with_string_view(code, rt::zeroed!(allocator<i8>)));
+                    rt::object!(string, t_2 = add_str(c" ".p(), t.p()));
+                    head.add_assign(t_2);
                 }
                 break;
             }
             rt::object!(vector<string, allocator<string>>, frames = crash_frames(stderr_text));
-            string::assign_str_str_2(&raw mut text, head);
+            text.assign_str_str_2(head);
             rt::object!(vector<string, allocator<string>>, cycle = recursion_cycle(frames));
-            if !vector::<string, allocator<string>>::empty_string(cycle) {
-                string::add_assign_2(&raw mut text, c" stack-overflow".as_ptr());
+            if !cycle.empty() {
+                text.add_assign_2(c" stack-overflow".p());
                 let mut i: usize = 0;
-                while i < vector::<string, allocator<string>>::size_string(cycle) {
+                while i < cycle.size() {
                     {
-                        rt::temp!(t, string);
-                        add_str_copy(
-                            t.p(),
-                            if i == 0 { c" ".as_ptr() } else { c" | ".as_ptr() },
-                            vector::<string, allocator<string>>::index_mut_string(cycle, i),
+                        rt::object!(
+                            string,
+                            t = add_str_copy(if i == 0 { c" ".p() } else { c" | ".p() }, cycle.index_mut(i))
                         );
-                        string::add_assign(&raw mut text, t.live());
+                        text.add_assign(t);
                     }
                     i += 1;
                 }
             }
             let mut i: usize = 0;
-            while vector::<string, allocator<string>>::empty_string(cycle)
-                && i < vector::<string, allocator<string>>::size_string(frames)
-                && i < 3
-            {
+            while cycle.empty() && i < frames.size() && i < 3 {
                 {
-                    rt::temp!(t, string);
-                    add_str_copy(
-                        t.p(),
-                        if i == 0 { c" ".as_ptr() } else { c" < ".as_ptr() },
-                        vector::<string, allocator<string>>::index_mut_string(frames, i),
+                    rt::object!(
+                        string,
+                        t = add_str_copy(if i == 0 { c" ".p() } else { c" < ".p() }, frames.index_mut(i))
                     );
-                    string::add_assign(&raw mut text, t.live());
+                    text.add_assign(t);
                 }
                 i += 1;
             }
-            if signal == 0 && vector::<string, allocator<string>>::empty_string(frames) {
-                {
-                    rt::temp!(t, string);
-                    string_printf(t.p(), c"exit%d".as_ptr(), rt::va!(exit_code));
-                    string::assign_move(&raw mut text, t.live());
-                }
+            if signal == 0 && frames.empty() {
+                rt::object!(string, t = string_printf(c"exit%d".p(), rt::va!(exit_code)));
+                text.assign_move(t);
             }
         }
-        string::assign_str_str_2(&raw mut (*ret).text, &raw const text);
-        (*ret).hash = fnv1a(string::to_basic_string_view(&raw const text));
+        ret.text.assign_str_str_2(text.p());
+        ret.m().hash = fnv1a(text.to_basic_string_view());
         core::mem::forget(_signature);
     }
 }
@@ -687,41 +609,38 @@ pub static FROM_OUTPUT_SIGNAL: rt::Const<string_view> = rt::Const::new(string_vi
 /// comment. Returns false if a script or the header contains
 /// BUNDLE_MARKER_PREFIX, or if a header line is not a comment.
 pub unsafe fn make_reprl_bundle(
-    header: *const string,
-    scripts: *const vector<string, allocator<string>>,
-    bundle: *mut string,
+    header: Ptr<string>,
+    scripts: Ptr<vector<string, allocator<string>>>,
+    bundle: Ptr<string>,
 ) -> bool {
-    if string::find_str(header, BUNDLE_MARKER_PREFIX.p() as *const i8, 0) != usize::MAX {
+    if header.find_str(BUNDLE_MARKER_PREFIX.p().cast(), 0) != usize::MAX {
         return false;
     }
     // d8 accepts only white space and comments before the first marker.
     let mut start: usize = 0;
-    while start < string::size(header) {
-        let mut end = string::find_2(header, b'\n' as i8, start);
+    while start < header.size() {
+        let mut end = header.find_2(b'\n' as i8, start);
         if end == usize::MAX {
-            end = string::size(header);
+            end = header.size();
         }
-        if end > start && string::compare_usize_value(header, start, 2, c"//".as_ptr()) != 0 {
+        if end > start && header.compare_usize_value(start, 2, c"//".p()) != 0 {
             return false;
         }
         start = end.wrapping_add(1);
     }
-    for script in rt::each(vector::begin(scripts).__i, vector::end(scripts).__i) {
-        if string::find_str(script, BUNDLE_MARKER_PREFIX.p() as *const i8, 0) != usize::MAX {
+    for script in rt::each(scripts.begin().__i, scripts.end().__i) {
+        if script.find_str(BUNDLE_MARKER_PREFIX.p().cast(), 0) != usize::MAX {
             return false;
         }
     }
-    string::assign_string(bundle, header);
-    if !string::empty(bundle) && *string::back_mut(bundle) as u8 != b'\n' {
-        string::push_back(bundle, b'\n' as i8);
+    bundle.assign_string(header);
+    if !bundle.empty() && *bundle.back_mut() as u8 != b'\n' {
+        bundle.push_back(b'\n' as i8);
     }
-    for script in rt::each(vector::begin(scripts).__i, vector::end(scripts).__i) {
-        string::append(
-            string::append_i8(string::append_i8(bundle, BUNDLE_SCRIPT_MARKER.p() as *const i8), c"\n".as_ptr()),
-            script,
-        );
-        if string::empty(script) || *string::back(script) as u8 != b'\n' {
-            string::push_back(bundle, b'\n' as i8);
+    for script in rt::each(scripts.begin().__i, scripts.end().__i) {
+        bundle.append_i8(BUNDLE_SCRIPT_MARKER.p().cast()).append_i8(c"\n".p()).append(script);
+        if script.empty() || *script.back() as u8 != b'\n' {
+            bundle.push_back(b'\n' as i8);
         }
     }
     true

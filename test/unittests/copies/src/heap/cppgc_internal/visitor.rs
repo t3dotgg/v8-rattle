@@ -6,16 +6,12 @@
 
 use crate::include::cppgc::visitor::Visitor;
 use crate::src::heap::cppgc_internal::visitor::VisitorBase;
-use crate::test_::unittests::heap::cppgc::visitor_unittest::{GCedMixin, GCedWithComposite};
+use crate::test_::unittests::heap::cppgc::visitor_unittest::GCedMixin;
+use rt::{Place as _, Ptr, Text as _};
 
 impl VisitorBase {
     #[inline]
-    pub unsafe fn trace_raw_for_testing_g_ced_mixin(visitor: *mut Visitor, t: *const GCedMixin) {
-        Visitor::trace_impl_2(visitor, t);
-    }
-
-    #[inline]
-    pub unsafe fn trace_raw_for_testing_g_ced_with_composite(visitor: *mut Visitor, t: *const GCedWithComposite) {
-        Visitor::trace_impl_g_ced_with_composite(visitor, t);
+    pub unsafe fn trace_raw_for_testing_g_ced_mixin(visitor: Ptr<Visitor>, t: Ptr<GCedMixin>) {
+        visitor.trace_impl_2(t);
     }
 }

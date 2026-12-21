@@ -14,9 +14,8 @@ use crate::lib::memory::{
     UniquePtrInstructionTestPrepareInsertAfterTest, allocator, make_unique,
 };
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
-use crate::src::base::logging::{check, check_2, check_eq, check_ge, cmp_eq_impl_i32_usize, cmp_eq_impl_ptr_8, v8_fatal};
+use crate::src::base::logging::{check, check_2, check_eq, check_eq_2, check_ge, check_ne};
 use crate::src::base::macros::arraysize;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::codegen::register_configuration::RegisterConfiguration;
@@ -34,29 +33,21 @@ use crate::src::compiler::node::Node;
 use crate::src::compiler::schedule::{BasicBlock, Schedule};
 use crate::src::compiler::scheduler::Scheduler;
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::copies::base::logging::cmp_eq_impl_u32;
 use crate::src::execution::isolate::Isolate;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{BasicBlockVector, Instructions, ZoneVector};
-use crate::test_::unittests::copies::src::base::logging::cmp_ne_impl_u32;
+use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     get_type_id_instruction_test, get_type_id_test_with_isolate_and_zone,
 };
 use crate::test_::unittests::test_utils::{TestWithIsolate, TestWithIsolateAndZone, TestWithZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false, expect_false_2, expect_true, expect_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 pub const WORD: MachineRepresentation = MachineRepresentation::Word32;
 
@@ -71,21 +62,17 @@ pub unsafe fn interfere(
     rep2: MachineRepresentation,
     index2: i32,
 ) -> bool {
-    InstructionOperand::interferes_with(
-        &AllocatedOperand::new(kind, rep1, index1).base.base,
-        &AllocatedOperand::new(kind, rep2, index2).base.base,
-    )
+    AllocatedOperand::new(kind, rep1, index1)
+        .interferes_with(Ptr::to(&mut AllocatedOperand::new(kind, rep2, index2).base.base))
 }
 
 pub unsafe fn contains(
-    moves: *const ZoneVector<*mut MoveOperands>,
-    to: *const InstructionOperand,
-    from: *const InstructionOperand,
+    moves: Ptr<ZoneVector<Ptr<MoveOperands>>>,
+    to: Ptr<InstructionOperand>,
+    from: Ptr<InstructionOperand>,
 ) -> bool {
-    for move_ in rt::values(ZoneVector::begin(moves), ZoneVector::end(moves)) {
-        if InstructionOperand::equals(MoveOperands::destination_mut(move_), to)
-            && InstructionOperand::equals(MoveOperands::source_mut(move_), from)
-        {
+    for move_ in rt::values(moves.begin(), moves.end()) {
+        if move_.destination_mut().equals(to) && move_.source_mut().equals(from) {
             return true;
         }
     }
@@ -96,116 +83,100 @@ pub unsafe fn contains(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionTester {
-    pub isolate: *mut Isolate,
-    pub zone: *mut Zone,
+    pub isolate: Ptr<Isolate>,
+    pub zone: Ptr<Zone>,
     pub graph: TFGraph,
     pub schedule: Schedule,
     pub common: CommonOperatorBuilder,
     pub machine: MachineOperatorBuilder,
-    pub code: *mut InstructionSequence,
+    pub code: Ptr<InstructionSequence>,
 }
 
 impl InstructionTester {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        (*this).isolate = isolate;
-        (*this).zone = zone;
-        TFGraph::construct(&raw mut (*this).graph, zone);
-        Schedule::construct(&raw mut (*this).schedule, zone, 0);
-        CommonOperatorBuilder::construct(&raw mut (*this).common, zone);
-        MachineOperatorBuilder::construct(
-            &raw mut (*this).machine,
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, zone: Ptr<Zone>) {
+        self.m().isolate = isolate;
+        self.m().zone = zone;
+        self.graph.construct(zone);
+        self.schedule.construct(zone, 0);
+        self.common.construct(zone);
+        self.machine.construct(
             zone,
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::NO_FLAGS,
             AlignmentRequirements::full_unaligned_access_support(),
         );
-        (*this).code = ptr::null_mut();
+        self.m().code = Ptr::null();
     }
 
     #[inline]
-    pub unsafe fn main_isolate(this: *mut Self) -> *mut Isolate { (*this).isolate }
+    pub unsafe fn main_isolate(&self) -> Ptr<Isolate> { self.isolate }
 
     #[inline]
-    pub unsafe fn main_zone(this: *mut Self) -> *mut Zone { (*this).zone }
+    pub unsafe fn main_zone(&self) -> Ptr<Zone> { self.zone }
 
     #[inline]
-    pub unsafe fn zone(this: *mut Self) -> *mut Zone { Self::main_zone(this) }
+    pub unsafe fn zone(&self) -> Ptr<Zone> { self.main_zone() }
 
     #[inline]
-    pub unsafe fn alloc_code(this: *mut Self) {
-        if BasicBlockVector::size(Schedule::rpo_order_mut(&raw mut (*this).schedule)) == 0 {
+    pub unsafe fn alloc_code(&self) {
+        if self.schedule.rpo_order_mut().size() == 0 {
             // Compute the RPO order.
-            Scheduler::compute_special_rpo(Self::main_zone(this), &raw mut (*this).schedule);
-            let _cmp = cmp_ne_impl_u32(0, BasicBlockVector::size(Schedule::rpo_order_mut(&raw mut (*this).schedule)));
-            rt::check!(_cmp, v8_fatal, c"0u != schedule.rpo_order()->size()");
+            Scheduler::compute_special_rpo(self.main_zone(), self.schedule.p());
+            check_ne!(0, self.schedule.rpo_order_mut().size(), c"0u != schedule.rpo_order()->size()");
         }
-        let instruction_blocks =
-            InstructionSequence::instruction_blocks_for(Self::main_zone(this), &raw const (*this).schedule);
-        (*this).code = Zone::make_instruction_sequence(
-            Self::main_zone(this),
-            Self::main_isolate(this),
-            Self::main_zone(this),
-            instruction_blocks,
-        );
+        let instruction_blocks = InstructionSequence::instruction_blocks_for(self.main_zone(), self.schedule.p());
+        self.m().code =
+            self.main_zone().make_instruction_sequence(self.main_isolate(), self.main_zone(), instruction_blocks);
     }
 
     #[inline]
-    pub unsafe fn int32_constant(this: *mut Self, val: i32) -> *mut Node {
-        let node = TFGraph::new_node_2(
-            &raw mut (*this).graph,
-            CommonOperatorBuilder::int32_constant(&raw mut (*this).common, val),
-        );
-        Schedule::add_node(&raw mut (*this).schedule, Schedule::start(&raw mut (*this).schedule), node);
+    pub unsafe fn int32_constant(&self, val: i32) -> Ptr<Node> {
+        let node = self.graph.new_node_2(self.common.int32_constant(val));
+        self.schedule.add_node(self.schedule.start(), node);
         node
     }
 
     #[inline]
-    pub unsafe fn new_instr(this: *mut Self) -> i32 {
+    pub unsafe fn new_instr(&self) -> i32 {
         let opcode: u32 = 110;
-        let instr = Instruction::make(Self::zone(this), opcode);
-        InstructionSequence::add_instruction((*this).code, instr)
+        let instr = Instruction::make(self.zone(), opcode);
+        self.code.add_instruction(instr)
     }
 
     #[inline]
-    pub unsafe fn new_nop(this: *mut Self) -> i32 {
-        let instr = Instruction::make(Self::zone(this), ArchOpcode::ArchNop as u32);
-        InstructionSequence::add_instruction((*this).code, instr)
+    pub unsafe fn new_nop(&self) -> i32 {
+        let instr = Instruction::make(self.zone(), ArchOpcode::ArchNop as u32);
+        self.code.add_instruction(instr)
     }
 
     #[inline]
-    pub unsafe fn unallocated(this: *mut Self, vreg: i32) -> UnallocatedOperand {
+    pub unsafe fn unallocated(&self, vreg: i32) -> UnallocatedOperand {
         UnallocatedOperand::with_policy(ExtendedPolicy::REGISTER_OR_SLOT, vreg)
     }
 
     #[inline]
-    pub unsafe fn rpo_for(this: *mut Self, block: *mut BasicBlock) -> RpoNumber {
-        RpoNumber::from_int(BasicBlock::rpo_number(block))
+    pub unsafe fn rpo_for(&self, block: Ptr<BasicBlock>) -> RpoNumber { RpoNumber::from_int(block.rpo_number()) }
+
+    #[inline]
+    pub unsafe fn block_at(&self, block: Ptr<BasicBlock>) -> Ptr<InstructionBlock> {
+        self.code.instruction_block_at_mut(self.rpo_for(block))
     }
 
     #[inline]
-    pub unsafe fn block_at(this: *mut Self, block: *mut BasicBlock) -> *mut InstructionBlock {
-        InstructionSequence::instruction_block_at_mut((*this).code, Self::rpo_for(this, block))
+    pub unsafe fn get_basic_block(&self, instruction_index: i32) -> Ptr<BasicBlock> {
+        let block = self.code.get_instruction_block(instruction_index);
+        *self.schedule.rpo_order_mut().at_mut(block.rpo_number().to_size())
     }
 
     #[inline]
-    pub unsafe fn get_basic_block(this: *mut Self, instruction_index: i32) -> *mut BasicBlock {
-        let block =
-            InstructionSequence::get_instruction_block((*this).code, instruction_index) as *const InstructionBlock;
-        *BasicBlockVector::at_mut(
-            Schedule::rpo_order_mut(&raw mut (*this).schedule),
-            InstructionBlock::rpo_number(block).to_size(),
-        )
+    pub unsafe fn first_instruction_index(&self, block: Ptr<BasicBlock>) -> i32 {
+        self.block_at(block).first_instruction_index()
     }
 
     #[inline]
-    pub unsafe fn first_instruction_index(this: *mut Self, block: *mut BasicBlock) -> i32 {
-        InstructionBlock::first_instruction_index(Self::block_at(this, block))
-    }
-
-    #[inline]
-    pub unsafe fn last_instruction_index(this: *mut Self, block: *mut BasicBlock) -> i32 {
-        InstructionBlock::last_instruction_index(Self::block_at(this, block))
+    pub unsafe fn last_instruction_index(&self, block: Ptr<BasicBlock>) -> i32 {
+        self.block_at(block).last_instruction_index()
     }
 }
 
@@ -215,28 +186,27 @@ pub struct InstructionTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(InstructionTest, base: TestWithZone);
+
 impl InstructionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(INSTRUCTION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(INSTRUCTION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 
     #[inline]
     pub unsafe fn create_parallel_move(
-        this: *mut Self,
-        operand_pairs: *const vector<InstructionOperand, allocator<InstructionOperand>>,
-    ) -> *mut ParallelMove {
-        let parallel_move = Zone::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            ParallelMove::new(TestWithZone::zone(this as *mut TestWithZone)),
-        );
+        &self,
+        operand_pairs: Ptr<vector<InstructionOperand, allocator<InstructionOperand>>>,
+    ) -> Ptr<ParallelMove> {
+        let parallel_move = self.zone().make(ParallelMove::new(self.zone()));
         let mut i: usize = 0;
-        while i < vector::size(operand_pairs) {
-            ParallelMove::add_move(parallel_move, vector::index(operand_pairs, i + 1), vector::index(operand_pairs, i));
+        while i < operand_pairs.size() {
+            parallel_move.add_move(operand_pairs.index(i + 1), operand_pairs.index(i));
             i = i.wrapping_add(2);
         }
         parallel_move
@@ -258,15 +228,18 @@ pub static INSTRUCTION_TEST_VTABLE: rt::Const<(rt::VTable<InstructionTestVtable>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InstructionTestVtable {
-        destroy: InstructionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InstructionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -276,814 +249,145 @@ pub struct InstructionTestOperandInterferenceTest {
     pub base: InstructionTest,
 }
 
+rt::derives!(InstructionTestOperandInterferenceTest, base: InstructionTest);
+
 impl InstructionTestOperandInterferenceTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // All general registers and slots interfere only with themselves.
         for i in 0..RegisterConfiguration::MAX_GENERAL_REGISTERS {
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(interfere(
-                            LocationKind::REGISTER,
-                            WORD,
-                            i,
-                            WORD,
-                            i
-                        )),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                            168,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"Interfere(LocationOperand::REGISTER, kWord, i, kWord, i)".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(interfere(
-                            LocationKind::STACK_SLOT,
-                            WORD,
-                            i,
-                            WORD,
-                            i
-                        )),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                            169,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"Interfere(LocationOperand::STACK_SLOT, kWord, i, kWord, i)".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            expect_true!(
+                interfere(LocationKind::REGISTER, WORD, i, WORD, i),
+                c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                c"Interfere(LocationOperand::REGISTER, kWord, i, kWord, i)",
+                168
+            );
+            expect_true!(
+                interfere(LocationKind::STACK_SLOT, WORD, i, WORD, i),
+                c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                c"Interfere(LocationOperand::STACK_SLOT, kWord, i, kWord, i)",
+                169
+            );
             for j in i + 1..RegisterConfiguration::MAX_GENERAL_REGISTERS {
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(interfere(
-                                LocationKind::REGISTER,
-                                WORD,
-                                i,
-                                WORD,
-                                j
-                            )),
-                            expected_result: false
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                                171,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_2.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"Interfere(LocationOperand::REGISTER, kWord, i, kWord, j)".as_ptr(),
-                                        c"true".as_ptr(),
-                                        c"false".as_ptr(),
-                                    );
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(interfere(
-                                LocationKind::STACK_SLOT,
-                                WORD,
-                                i,
-                                WORD,
-                                j
-                            )),
-                            expected_result: false
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                                172,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_2.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"Interfere(LocationOperand::STACK_SLOT, kWord, i, kWord, j)".as_ptr(),
-                                        c"true".as_ptr(),
-                                        c"false".as_ptr(),
-                                    );
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
+                expect_false!(
+                    interfere(LocationKind::REGISTER, WORD, i, WORD, j),
+                    c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                    c"Interfere(LocationOperand::REGISTER, kWord, i, kWord, j)",
+                    171
+                );
+                expect_false_2!(
+                    interfere(LocationKind::STACK_SLOT, WORD, i, WORD, j),
+                    c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                    c"Interfere(LocationOperand::STACK_SLOT, kWord, i, kWord, j)",
+                    172
+                );
             }
         }
         // 128 bit slots can interfere with other slots at a different index, but
         // never with registers or non-location operands.
         let wide_slot = AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Simd128, 1);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(InstructionOperand::interferes_with(
-                        &raw const wide_slot.base.base,
-                        &ConstantOperand::new(0).base
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                        180,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"wide_slot.InterferesWith(ConstantOperand(0))".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(InstructionOperand::interferes_with(
-                        &ConstantOperand::new(0).base,
-                        &raw const wide_slot.base.base
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                        181,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"ConstantOperand(0).InterferesWith(wide_slot)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(InstructionOperand::interferes_with(
-                        &raw const wide_slot.base.base,
-                        &ImmediateOperand::new(ImmediateType::INLINE_INT32, 0).base
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                        183,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"wide_slot.InterferesWith( ImmediateOperand(ImmediateOperand::INLINE_INT32, 0))"
-                                    .as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(InstructionOperand::interferes_with(
-                        &raw const wide_slot.base.base,
-                        &AllocatedOperand::new(LocationKind::REGISTER, WORD, 1).base.base
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                        185,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"wide_slot.InterferesWith( AllocatedOperand(LocationOperand::REGISTER, kWord, 1))"
-                                    .as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            wide_slot.interferes_with(Ptr::to(&mut ConstantOperand::new(0).base)),
+            c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+            c"wide_slot.InterferesWith(ConstantOperand(0))",
+            180
+        );
+        expect_false!(
+            ConstantOperand::new(0).interferes_with(wide_slot.base.base.p()),
+            c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+            c"ConstantOperand(0).InterferesWith(wide_slot)",
+            181
+        );
+        expect_false!(
+            wide_slot.interferes_with(Ptr::to(&mut ImmediateOperand::new(ImmediateType::INLINE_INT32, 0).base)),
+            c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+            c"wide_slot.InterferesWith( ImmediateOperand(ImmediateOperand::INLINE_INT32, 0))",
+            183
+        );
+        expect_false!(
+            wide_slot.interferes_with(Ptr::to(&mut AllocatedOperand::new(LocationKind::REGISTER, WORD, 1).base.base)),
+            c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+            c"wide_slot.InterferesWith( AllocatedOperand(LocationOperand::REGISTER, kWord, 1))",
+            185
+        );
         for i in 0..10i32 {
             for j in 0..128 / BITS_PER_BYTE / SYSTEM_POINTER_SIZE {
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(interfere(
-                                LocationKind::STACK_SLOT,
-                                MachineRepresentation::Simd128,
-                                i,
-                                WORD,
-                                i - j
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                                189,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"Interfere(LocationOperand::STACK_SLOT, MachineRepresentation::kSimd128, i, kWord, i - j)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(interfere(
-                                LocationKind::STACK_SLOT,
-                                MachineRepresentation::Simd128,
-                                i,
-                                FLOAT,
-                                i - j
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                                191,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"Interfere(LocationOperand::STACK_SLOT, MachineRepresentation::kSimd128, i, kFloat, i - j)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(interfere(
-                                LocationKind::STACK_SLOT,
-                                MachineRepresentation::Simd128,
-                                i,
-                                DOUBLE,
-                                i - j
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                                194,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"Interfere(LocationOperand::STACK_SLOT, MachineRepresentation::kSimd128, i, kDouble, i - j)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(interfere(
-                                LocationKind::STACK_SLOT,
-                                MachineRepresentation::Simd128,
-                                i,
-                                MachineRepresentation::Simd128,
-                                i - j
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                                197,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"Interfere(LocationOperand::STACK_SLOT, MachineRepresentation::kSimd128, i, MachineRepresentation::kSimd128, i - j)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
+                expect_true!(
+                    interfere(LocationKind::STACK_SLOT, MachineRepresentation::Simd128, i, WORD, i - j),
+                    c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                    c"Interfere(LocationOperand::STACK_SLOT, MachineRepresentation::kSimd128, i, kWord, i - j)",
+                    189
+                );
+                expect_true!(
+                    interfere(LocationKind::STACK_SLOT, MachineRepresentation::Simd128, i, FLOAT, i - j),
+                    c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                    c"Interfere(LocationOperand::STACK_SLOT, MachineRepresentation::kSimd128, i, kFloat, i - j)",
+                    191
+                );
+                expect_true!(
+                    interfere(LocationKind::STACK_SLOT, MachineRepresentation::Simd128, i, DOUBLE, i - j),
+                    c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                    c"Interfere(LocationOperand::STACK_SLOT, MachineRepresentation::kSimd128, i, kDouble, i - j)",
+                    194
+                );
+                expect_true_2!(interfere(LocationKind::STACK_SLOT, MachineRepresentation::Simd128, i, MachineRepresentation::Simd128, i - j), c"../../test/unittests/compiler/backend/instruction-unittest.cc", c"Interfere(LocationOperand::STACK_SLOT, MachineRepresentation::kSimd128, i, MachineRepresentation::kSimd128, i - j)", 197);
             }
         }
         // All FP registers interfere with themselves.
         for i in 0..RegisterConfiguration::MAX_FP_REGISTERS {
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(interfere(
-                            LocationKind::REGISTER,
-                            FLOAT,
-                            i,
-                            FLOAT,
-                            i
-                        )),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                            203,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"Interfere(LocationOperand::REGISTER, kFloat, i, kFloat, i)".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(interfere(
-                            LocationKind::STACK_SLOT,
-                            FLOAT,
-                            i,
-                            FLOAT,
-                            i
-                        )),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                            204,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"Interfere(LocationOperand::STACK_SLOT, kFloat, i, kFloat, i)".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(interfere(
-                            LocationKind::REGISTER,
-                            DOUBLE,
-                            i,
-                            DOUBLE,
-                            i
-                        )),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                            205,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"Interfere(LocationOperand::REGISTER, kDouble, i, kDouble, i)".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(interfere(
-                            LocationKind::STACK_SLOT,
-                            DOUBLE,
-                            i,
-                            DOUBLE,
-                            i
-                        )),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                            206,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"Interfere(LocationOperand::STACK_SLOT, kDouble, i, kDouble, i)".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            expect_true!(
+                interfere(LocationKind::REGISTER, FLOAT, i, FLOAT, i),
+                c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                c"Interfere(LocationOperand::REGISTER, kFloat, i, kFloat, i)",
+                203
+            );
+            expect_true!(
+                interfere(LocationKind::STACK_SLOT, FLOAT, i, FLOAT, i),
+                c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                c"Interfere(LocationOperand::STACK_SLOT, kFloat, i, kFloat, i)",
+                204
+            );
+            expect_true!(
+                interfere(LocationKind::REGISTER, DOUBLE, i, DOUBLE, i),
+                c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                c"Interfere(LocationOperand::REGISTER, kDouble, i, kDouble, i)",
+                205
+            );
+            expect_true_2!(
+                interfere(LocationKind::STACK_SLOT, DOUBLE, i, DOUBLE, i),
+                c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                c"Interfere(LocationOperand::STACK_SLOT, kDouble, i, kDouble, i)",
+                206
+            );
         }
         if !matches!(FP_ALIASING, AliasingKind::Combine) {
             // Simple FP aliasing: interfering registers of different reps have the same
             // index.
             for i in 0..RegisterConfiguration::MAX_FP_REGISTERS {
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(interfere(
-                                LocationKind::REGISTER,
-                                FLOAT,
-                                i,
-                                DOUBLE,
-                                i
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                                213,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_2.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"Interfere(LocationOperand::REGISTER, kFloat, i, kDouble, i)".as_ptr(),
-                                        c"false".as_ptr(),
-                                        c"true".as_ptr(),
-                                    );
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(interfere(
-                                LocationKind::REGISTER,
-                                DOUBLE,
-                                i,
-                                FLOAT,
-                                i
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                                214,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_2.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"Interfere(LocationOperand::REGISTER, kDouble, i, kFloat, i)".as_ptr(),
-                                        c"false".as_ptr(),
-                                        c"true".as_ptr(),
-                                    );
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
+                expect_true!(
+                    interfere(LocationKind::REGISTER, FLOAT, i, DOUBLE, i),
+                    c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                    c"Interfere(LocationOperand::REGISTER, kFloat, i, kDouble, i)",
+                    213
+                );
+                expect_true!(
+                    interfere(LocationKind::REGISTER, DOUBLE, i, FLOAT, i),
+                    c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                    c"Interfere(LocationOperand::REGISTER, kDouble, i, kFloat, i)",
+                    214
+                );
                 for j in i + 1..RegisterConfiguration::MAX_FP_REGISTERS {
-                    {
-                        rt::scoped!(
-                            AssertionResultExpectation,
-                            gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool_2(interfere(
-                                    LocationKind::REGISTER,
-                                    WORD,
-                                    i,
-                                    WORD,
-                                    j
-                                )),
-                                expected_result: false
-                            }
-                        );
-                        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, string);
-                                rt::temp!(t_3, AssertHelper);
-                                Message::construct(t.p());
-                                let a = t.live() as *const Message;
-                                AssertHelper::construct_string_view(
-                                    t_3.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                                    216,
-                                    string::to_basic_string_view({
-                                        get_bool_assertion_failure_message(
-                                            t_2.p(),
-                                            &raw const gtest_are_.assertion_result,
-                                            c"Interfere(LocationOperand::REGISTER, kWord, i, kWord, j)".as_ptr(),
-                                            c"true".as_ptr(),
-                                            c"false".as_ptr(),
-                                        );
-                                        t_2.live()
-                                    }),
-                                );
-                                AssertHelper::assign(t_3.live(), a);
-                            }
-                        }
-                    }
-                    {
-                        rt::scoped!(
-                            AssertionResultExpectation,
-                            gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool_2(interfere(
-                                    LocationKind::STACK_SLOT,
-                                    WORD,
-                                    i,
-                                    WORD,
-                                    j
-                                )),
-                                expected_result: false
-                            }
-                        );
-                        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, string);
-                                rt::temp!(t_3, AssertHelper);
-                                Message::construct(t.p());
-                                let a = t.live() as *const Message;
-                                AssertHelper::construct_string_view(
-                                    t_3.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                                    218,
-                                    string::to_basic_string_view({
-                                        get_bool_assertion_failure_message(
-                                            t_2.p(),
-                                            &raw const gtest_are_.assertion_result,
-                                            c"Interfere(LocationOperand::STACK_SLOT, kWord, i, kWord, j)".as_ptr(),
-                                            c"true".as_ptr(),
-                                            c"false".as_ptr(),
-                                        );
-                                        t_2.live()
-                                    }),
-                                );
-                                AssertHelper::assign(t_3.live(), a);
-                            }
-                        }
-                    }
+                    expect_false!(
+                        interfere(LocationKind::REGISTER, WORD, i, WORD, j),
+                        c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                        c"Interfere(LocationOperand::REGISTER, kWord, i, kWord, j)",
+                        216
+                    );
+                    expect_false_2!(
+                        interfere(LocationKind::STACK_SLOT, WORD, i, WORD, j),
+                        c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                        c"Interfere(LocationOperand::STACK_SLOT, kWord, i, kWord, j)",
+                        218
+                    );
                 }
             }
         } else {
@@ -1091,360 +395,79 @@ impl InstructionTestOperandInterferenceTest {
             // Test sub-register indices which may not exist on the platform. This is
             // necessary since the GapResolver may split large moves into smaller ones.
             for i in 0..RegisterConfiguration::MAX_FP_REGISTERS {
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(interfere(
-                                LocationKind::REGISTER,
-                                FLOAT,
-                                i * 2,
-                                DOUBLE,
-                                i
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                                227,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_2.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"Interfere(LocationOperand::REGISTER, kFloat, i * 2, kDouble, i)".as_ptr(),
-                                        c"false".as_ptr(),
-                                        c"true".as_ptr(),
-                                    );
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(interfere(
-                                LocationKind::REGISTER,
-                                FLOAT,
-                                i * 2 + 1,
-                                DOUBLE,
-                                i
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                                229,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_2.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"Interfere(LocationOperand::REGISTER, kFloat, i * 2 + 1, kDouble, i)".as_ptr(),
-                                        c"false".as_ptr(),
-                                        c"true".as_ptr(),
-                                    );
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(interfere(
-                                LocationKind::REGISTER,
-                                DOUBLE,
-                                i,
-                                FLOAT,
-                                i * 2
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                                231,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_2.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"Interfere(LocationOperand::REGISTER, kDouble, i, kFloat, i * 2)".as_ptr(),
-                                        c"false".as_ptr(),
-                                        c"true".as_ptr(),
-                                    );
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(interfere(
-                                LocationKind::REGISTER,
-                                DOUBLE,
-                                i,
-                                FLOAT,
-                                i * 2 + 1
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                                233,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_2.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"Interfere(LocationOperand::REGISTER, kDouble, i, kFloat, i * 2 + 1)".as_ptr(),
-                                        c"false".as_ptr(),
-                                        c"true".as_ptr(),
-                                    );
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
+                expect_true!(
+                    interfere(LocationKind::REGISTER, FLOAT, i * 2, DOUBLE, i),
+                    c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                    c"Interfere(LocationOperand::REGISTER, kFloat, i * 2, kDouble, i)",
+                    227
+                );
+                expect_true!(
+                    interfere(LocationKind::REGISTER, FLOAT, i * 2 + 1, DOUBLE, i),
+                    c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                    c"Interfere(LocationOperand::REGISTER, kFloat, i * 2 + 1, kDouble, i)",
+                    229
+                );
+                expect_true!(
+                    interfere(LocationKind::REGISTER, DOUBLE, i, FLOAT, i * 2),
+                    c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                    c"Interfere(LocationOperand::REGISTER, kDouble, i, kFloat, i * 2)",
+                    231
+                );
+                expect_true!(
+                    interfere(LocationKind::REGISTER, DOUBLE, i, FLOAT, i * 2 + 1),
+                    c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                    c"Interfere(LocationOperand::REGISTER, kDouble, i, kFloat, i * 2 + 1)",
+                    233
+                );
                 for j in i + 1..RegisterConfiguration::MAX_FP_REGISTERS {
-                    {
-                        rt::scoped!(
-                            AssertionResultExpectation,
-                            gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool_2(interfere(
-                                    LocationKind::REGISTER,
-                                    FLOAT,
-                                    i * 2,
-                                    DOUBLE,
-                                    j
-                                )),
-                                expected_result: false
-                            }
-                        );
-                        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, string);
-                                rt::temp!(t_3, AssertHelper);
-                                Message::construct(t.p());
-                                let a = t.live() as *const Message;
-                                AssertHelper::construct_string_view(
-                                    t_3.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                                    237,
-                                    string::to_basic_string_view({
-                                        get_bool_assertion_failure_message(
-                                            t_2.p(),
-                                            &raw const gtest_are_.assertion_result,
-                                            c"Interfere(LocationOperand::REGISTER, kFloat, i * 2, kDouble, j)".as_ptr(),
-                                            c"true".as_ptr(),
-                                            c"false".as_ptr(),
-                                        );
-                                        t_2.live()
-                                    }),
-                                );
-                                AssertHelper::assign(t_3.live(), a);
-                            }
-                        }
-                    }
-                    {
-                        rt::scoped!(
-                            AssertionResultExpectation,
-                            gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool_2(interfere(
-                                    LocationKind::REGISTER,
-                                    FLOAT,
-                                    i * 2 + 1,
-                                    DOUBLE,
-                                    j
-                                )),
-                                expected_result: false
-                            }
-                        );
-                        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, string);
-                                rt::temp!(t_3, AssertHelper);
-                                Message::construct(t.p());
-                                let a = t.live() as *const Message;
-                                AssertHelper::construct_string_view(
-                                    t_3.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                                    239,
-                                    string::to_basic_string_view({
-                                        get_bool_assertion_failure_message(
-                                            t_2.p(),
-                                            &raw const gtest_are_.assertion_result,
-                                            c"Interfere(LocationOperand::REGISTER, kFloat, i * 2 + 1, kDouble, j)"
-                                                .as_ptr(),
-                                            c"true".as_ptr(),
-                                            c"false".as_ptr(),
-                                        );
-                                        t_2.live()
-                                    }),
-                                );
-                                AssertHelper::assign(t_3.live(), a);
-                            }
-                        }
-                    }
-                    {
-                        rt::scoped!(
-                            AssertionResultExpectation,
-                            gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool_2(interfere(
-                                    LocationKind::REGISTER,
-                                    DOUBLE,
-                                    i,
-                                    FLOAT,
-                                    j * 2
-                                )),
-                                expected_result: false
-                            }
-                        );
-                        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, string);
-                                rt::temp!(t_3, AssertHelper);
-                                Message::construct(t.p());
-                                let a = t.live() as *const Message;
-                                AssertHelper::construct_string_view(
-                                    t_3.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                                    241,
-                                    string::to_basic_string_view({
-                                        get_bool_assertion_failure_message(
-                                            t_2.p(),
-                                            &raw const gtest_are_.assertion_result,
-                                            c"Interfere(LocationOperand::REGISTER, kDouble, i, kFloat, j * 2)".as_ptr(),
-                                            c"true".as_ptr(),
-                                            c"false".as_ptr(),
-                                        );
-                                        t_2.live()
-                                    }),
-                                );
-                                AssertHelper::assign(t_3.live(), a);
-                            }
-                        }
-                    }
-                    {
-                        rt::scoped!(
-                            AssertionResultExpectation,
-                            gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool_2(interfere(
-                                    LocationKind::REGISTER,
-                                    DOUBLE,
-                                    i,
-                                    FLOAT,
-                                    j * 2 + 1
-                                )),
-                                expected_result: false
-                            }
-                        );
-                        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, string);
-                                rt::temp!(t_3, AssertHelper);
-                                Message::construct(t.p());
-                                let a = t.live() as *const Message;
-                                AssertHelper::construct_string_view(
-                                    t_3.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    string_view::of(c"../../test/unittests/compiler/backend/instruction-unittest.cc"),
-                                    243,
-                                    string::to_basic_string_view({
-                                        get_bool_assertion_failure_message(
-                                            t_2.p(),
-                                            &raw const gtest_are_.assertion_result,
-                                            c"Interfere(LocationOperand::REGISTER, kDouble, i, kFloat, j * 2 + 1)"
-                                                .as_ptr(),
-                                            c"true".as_ptr(),
-                                            c"false".as_ptr(),
-                                        );
-                                        t_2.live()
-                                    }),
-                                );
-                                AssertHelper::assign(t_3.live(), a);
-                            }
-                        }
-                    }
+                    expect_false!(
+                        interfere(LocationKind::REGISTER, FLOAT, i * 2, DOUBLE, j),
+                        c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                        c"Interfere(LocationOperand::REGISTER, kFloat, i * 2, kDouble, j)",
+                        237
+                    );
+                    expect_false!(
+                        interfere(LocationKind::REGISTER, FLOAT, i * 2 + 1, DOUBLE, j),
+                        c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                        c"Interfere(LocationOperand::REGISTER, kFloat, i * 2 + 1, kDouble, j)",
+                        239
+                    );
+                    expect_false!(
+                        interfere(LocationKind::REGISTER, DOUBLE, i, FLOAT, j * 2),
+                        c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                        c"Interfere(LocationOperand::REGISTER, kDouble, i, kFloat, j * 2)",
+                        241
+                    );
+                    expect_false_2!(
+                        interfere(LocationKind::REGISTER, DOUBLE, i, FLOAT, j * 2 + 1),
+                        c"../../test/unittests/compiler/backend/instruction-unittest.cc",
+                        c"Interfere(LocationOperand::REGISTER, kDouble, i, kFloat, j * 2 + 1)",
+                        243
+                    );
                 }
             }
         }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InstructionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OperandInterference".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 165)).0, get_type_id_instruction_test(), SuiteApiResolver::<InstructionTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), 165), SuiteApiResolver::<InstructionTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), 165), UniquePtrInstructionTestOperandInterferenceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInstructionTestOperandInterferenceTest>(TestFactoryImpl::<InstructionTestOperandInterferenceTest>::new_instruction_test_operand_interference_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InstructionTest".p(), rt::zeroed!(allocator<i8>))).0), c"OperandInterference".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 165)).0), get_type_id_instruction_test(), SuiteApiResolver::<InstructionTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), 165), SuiteApiResolver::<InstructionTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), 165), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInstructionTestOperandInterferenceTest>(TestFactoryImpl::<InstructionTestOperandInterferenceTest>::new_instruction_test_operand_interference_test())).0).release().cast())
     };
 }
 
 impl InstructionTestOperandInterferenceTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InstructionTest::construct(this as *mut InstructionTest);
-        *(this as *mut *const rt::Table) = rt::table!(INSTRUCTION_TEST_OPERAND_INTERFERENCE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InstructionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INSTRUCTION_TEST_OPERAND_INTERFERENCE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InstructionTest::destroy(this as *mut InstructionTest); }
+    pub unsafe fn destroy(&self) { InstructionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1464,15 +487,18 @@ pub static INSTRUCTION_TEST_OPERAND_INTERFERENCE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InstructionTestOperandInterferenceTestVtable {
-        destroy: InstructionTestOperandInterferenceTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InstructionTestOperandInterferenceTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InstructionTestOperandInterferenceTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1482,8 +508,10 @@ pub struct InstructionTestPrepareInsertAfterTest {
     pub base: InstructionTest,
 }
 
+rt::derives!(InstructionTestPrepareInsertAfterTest, base: InstructionTest);
+
 impl InstructionTestPrepareInsertAfterTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let r0 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Word32, 0).base.base;
         let r1 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Word32, 1).base.base;
         let r2 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Word32, 2).base.base;
@@ -1493,134 +521,106 @@ impl InstructionTestPrepareInsertAfterTest {
         {
             // Moves inserted after should pick up assignments to their sources.
             // Moves inserted after should cause interfering moves to be eliminated.
-            let mut to_eliminate = ZoneVector::<*mut MoveOperands>::new(TestWithZone::zone(this as *mut TestWithZone));
+            let mut to_eliminate = ZoneVector::<Ptr<MoveOperands>>::new(self.zone());
             rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[r1, /* r1 <- r0 */ r0, r2, /* r2 <- r0 */ r0, d1, /* d1 <- d0 */ d0, d2, /* d2 <- d0 */ d0])));
-            let pm = InstructionTest::create_parallel_move(this as *mut InstructionTest, &raw const moves);
+            let pm = self.create_parallel_move(moves.p());
             let mut m1 = MoveOperands::new(r1, r2); // r2 <- r1
-            ParallelMove::prepare_insert_after(pm, &raw mut m1, &raw mut to_eliminate);
-            check!(
-                InstructionOperand::equals(MoveOperands::source_mut(&raw mut m1), &raw const r0),
-                c"m1.source().Equals(r0)"
-            );
-            check!(contains(&raw const to_eliminate, &raw const r2, &raw const r0), c"Contains(&to_eliminate, r2, r0)");
+            pm.prepare_insert_after(m1.p(), to_eliminate.p());
+            check!(m1.source_mut().equals(r0.p()), c"m1.source().Equals(r0)");
+            check!(contains(to_eliminate.p(), r2.p(), r0.p()), c"Contains(&to_eliminate, r2, r0)");
             let mut m2 = MoveOperands::new(d1, d2); // d2 <- d1
-            ParallelMove::prepare_insert_after(pm, &raw mut m2, &raw mut to_eliminate);
-            check!(
-                InstructionOperand::equals(MoveOperands::source_mut(&raw mut m2), &raw const d0),
-                c"m2.source().Equals(d0)"
-            );
-            check!(contains(&raw const to_eliminate, &raw const d2, &raw const d0), c"Contains(&to_eliminate, d2, d0)");
+            pm.prepare_insert_after(m2.p(), to_eliminate.p());
+            check!(m2.source_mut().equals(d0.p()), c"m2.source().Equals(d0)");
+            check!(contains(to_eliminate.p(), d2.p(), d0.p()), c"Contains(&to_eliminate, d2, d0)");
         }
         if matches!(FP_ALIASING, AliasingKind::Combine) {
             // Moves inserted after should cause all interfering moves to be eliminated.
             let s0 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Float32, 0);
             let s1 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Float32, 1);
             let s2 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Float32, 2);
-            {
-                let mut to_eliminate =
-                    ZoneVector::<*mut MoveOperands>::new(TestWithZone::zone(this as *mut TestWithZone));
-                rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[s0.base.base, /* s0 <- s2 */ s2.base.base, s1.base.base, /* s1 <- s2 */ s2.base.base])));
-                let pm = InstructionTest::create_parallel_move(this as *mut InstructionTest, &raw const moves);
-                let mut m1 = MoveOperands::new(d1, d0); // d0 <- d1
-                ParallelMove::prepare_insert_after(pm, &raw mut m1, &raw mut to_eliminate);
-                check!(
-                    contains(&raw const to_eliminate, &raw const s0.base.base, &raw const s2.base.base),
-                    c"Contains(&to_eliminate, s0, s2)"
-                );
-                check!(
-                    contains(&raw const to_eliminate, &raw const s1.base.base, &raw const s2.base.base),
-                    c"Contains(&to_eliminate, s1, s2)"
-                );
-            }
+            let mut to_eliminate = ZoneVector::<Ptr<MoveOperands>>::new(self.zone());
+            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[s0.base.base, /* s0 <- s2 */ s2.base.base, s1.base.base, /* s1 <- s2 */ s2.base.base])));
+            let pm = self.create_parallel_move(moves.p());
+            let mut m1 = MoveOperands::new(d1, d0); // d0 <- d1
+            pm.prepare_insert_after(m1.p(), to_eliminate.p());
+            check!(contains(to_eliminate.p(), s0.base.base.p(), s2.base.base.p()), c"Contains(&to_eliminate, s0, s2)");
+            check!(contains(to_eliminate.p(), s1.base.base.p(), s2.base.base.p()), c"Contains(&to_eliminate, s1, s2)");
         }
-        {
-            // Multi-slot stack destinations (such as Simd128) must eliminate all
-            // narrower interfering stack moves, even when source replacement is also
-            // found in the same ParallelMove.
-            let simd128_slots: i32 = 2;
-            check_ge!(simd128_slots, 1, c"kSimd128Slots >= 1");
-            let q0 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Simd128, 0).base.base;
-            let q1 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Simd128, 1).base.base;
-            let s128_top =
-                AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Simd128, simd128_slots - 1)
+        // Multi-slot stack destinations (such as Simd128) must eliminate all
+        // narrower interfering stack moves, even when source replacement is also
+        // found in the same ParallelMove.
+        let simd128_slots: i32 = 2;
+        check_ge!(simd128_slots, 1, c"kSimd128Slots >= 1");
+        let q0 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Simd128, 0).base.base;
+        let q1 = AllocatedOperand::new(LocationKind::REGISTER, MachineRepresentation::Simd128, 1).base.base;
+        let s128_top =
+            AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Simd128, simd128_slots - 1)
+                .base
+                .base;
+        let mut to_eliminate = ZoneVector::<Ptr<MoveOperands>>::new(self.zone());
+        rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[q1, q0]))); // q1 <- q0
+        for i in 0..simd128_slots {
+            let narrow_slot =
+                AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Word32, i).base.base;
+            moves.push_back_copy(narrow_slot);
+            moves.push_back_copy(r0);
+        }
+        let pm = self.create_parallel_move(moves.p());
+        let mut m_wide = MoveOperands::new(q1, s128_top); // [stack:top|s128] <- q1
+        pm.prepare_insert_after(m_wide.p(), to_eliminate.p());
+        check!(m_wide.source_mut().equals(q0.p()), c"m_wide.source().Equals(q0)");
+        for i in 0..simd128_slots {
+            let narrow_slot =
+                AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Word32, i).base.base;
+            check!(contains(to_eliminate.p(), narrow_slot.p(), r0.p()), c"Contains(&to_eliminate, narrow_slot, r0)");
+        }
+        // A redundant multi-slot stack move must not eliminate earlier narrower
+        // moves.
+        let mut redundant_eliminated = ZoneVector::<Ptr<MoveOperands>>::new(self.zone());
+        let mut m_redundant = MoveOperands::new(s128_top, s128_top);
+        pm.prepare_insert_after(m_redundant.p(), redundant_eliminated.p());
+        check!(redundant_eliminated.empty(), c"redundant_eliminated.empty()");
+        if simd128_slots > 1 {
+            // A shifted multi-slot stack move whose source matches an earlier move's
+            // destination AND whose destination partially overlaps that same earlier
+            // move's destination must both forward the source and eliminate the
+            // overwritten move.
+            let s128_shifted =
+                AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Simd128, simd128_slots)
                     .base
                     .base;
-            let mut to_eliminate = ZoneVector::<*mut MoveOperands>::new(TestWithZone::zone(this as *mut TestWithZone));
-            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, moves = vector::from_initializer_list(initializer_list::of(&[q1, q0]))); // q1 <- q0
-            for i in 0..simd128_slots {
-                let narrow_slot =
-                    AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Word32, i).base.base;
-                vector::push_back_copy(&raw mut moves, narrow_slot);
-                vector::push_back_copy(&raw mut moves, r0);
-            }
-            let pm = InstructionTest::create_parallel_move(this as *mut InstructionTest, &raw const moves);
-            let mut m_wide = MoveOperands::new(q1, s128_top); // [stack:top|s128] <- q1
-            ParallelMove::prepare_insert_after(pm, &raw mut m_wide, &raw mut to_eliminate);
+            let mut shifted_eliminated = ZoneVector::<Ptr<MoveOperands>>::new(self.zone());
+            rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, prev_moves = vector::from_initializer_list(initializer_list::of(&[s128_top, q0])));
+            let pm_shifted = self.create_parallel_move(prev_moves.p());
+            let mut m_shifted = MoveOperands::new(s128_top, s128_shifted);
+            pm_shifted.prepare_insert_after(m_shifted.p(), shifted_eliminated.p());
+            check!(m_shifted.source_mut().equals(q0.p()), c"m_shifted.source().Equals(q0)");
             check!(
-                InstructionOperand::equals(MoveOperands::source_mut(&raw mut m_wide), &raw const q0),
-                c"m_wide.source().Equals(q0)"
+                contains(shifted_eliminated.p(), s128_top.p(), q0.p()),
+                c"Contains(&shifted_eliminated, s128_top, q0)"
             );
-            for i in 0..simd128_slots {
-                let narrow_slot =
-                    AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Word32, i).base.base;
-                check!(
-                    contains(&raw const to_eliminate, &raw const narrow_slot, &raw const r0),
-                    c"Contains(&to_eliminate, narrow_slot, r0)"
-                );
-            }
-            // A redundant multi-slot stack move must not eliminate earlier narrower
-            // moves.
-            let mut redundant_eliminated =
-                ZoneVector::<*mut MoveOperands>::new(TestWithZone::zone(this as *mut TestWithZone));
-            let mut m_redundant = MoveOperands::new(s128_top, s128_top);
-            ParallelMove::prepare_insert_after(pm, &raw mut m_redundant, &raw mut redundant_eliminated);
-            check!(ZoneVector::empty(&raw const redundant_eliminated), c"redundant_eliminated.empty()");
-            if simd128_slots > 1 {
-                // A shifted multi-slot stack move whose source matches an earlier move's
-                // destination AND whose destination partially overlaps that same earlier
-                // move's destination must both forward the source and eliminate the
-                // overwritten move.
-                let s128_shifted =
-                    AllocatedOperand::new(LocationKind::STACK_SLOT, MachineRepresentation::Simd128, simd128_slots)
-                        .base
-                        .base;
-                let mut shifted_eliminated =
-                    ZoneVector::<*mut MoveOperands>::new(TestWithZone::zone(this as *mut TestWithZone));
-                rt::scoped!(vector<InstructionOperand, allocator<InstructionOperand>>, prev_moves = vector::from_initializer_list(initializer_list::of(&[s128_top, q0])));
-                let pm_shifted =
-                    InstructionTest::create_parallel_move(this as *mut InstructionTest, &raw const prev_moves);
-                let mut m_shifted = MoveOperands::new(s128_top, s128_shifted);
-                ParallelMove::prepare_insert_after(pm_shifted, &raw mut m_shifted, &raw mut shifted_eliminated);
-                check!(
-                    InstructionOperand::equals(MoveOperands::source_mut(&raw mut m_shifted), &raw const q0),
-                    c"m_shifted.source().Equals(q0)"
-                );
-                check!(
-                    contains(&raw const shifted_eliminated, &raw const s128_top, &raw const q0),
-                    c"Contains(&shifted_eliminated, s128_top, q0)"
-                );
-            }
         }
     }
 }
 
-pub static INSTRUCTION_TEST_PREPARE_INSERT_AFTER_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INSTRUCTION_TEST_PREPARE_INSERT_AFTER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_instruction_test_prepare_insert_after_test_test_info() {
-    *INSTRUCTION_TEST_PREPARE_INSERT_AFTER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InstructionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PrepareInsertAfter".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 249)).0, get_type_id_instruction_test(), SuiteApiResolver::<InstructionTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), 249), SuiteApiResolver::<InstructionTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), 249), UniquePtrInstructionTestPrepareInsertAfterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInstructionTestPrepareInsertAfterTest>(TestFactoryImpl::<InstructionTestPrepareInsertAfterTest>::new_instruction_test_prepare_insert_after_test())).0) as *mut TestFactoryBase)
+    *INSTRUCTION_TEST_PREPARE_INSERT_AFTER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InstructionTest".p(), rt::zeroed!(allocator<i8>))).0), c"PrepareInsertAfter".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 249)).0), get_type_id_instruction_test(), SuiteApiResolver::<InstructionTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), 249), SuiteApiResolver::<InstructionTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), 249), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInstructionTestPrepareInsertAfterTest>(TestFactoryImpl::<InstructionTestPrepareInsertAfterTest>::new_instruction_test_prepare_insert_after_test())).0).release().cast())
     };
 }
 
 impl InstructionTestPrepareInsertAfterTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InstructionTest::construct(this as *mut InstructionTest);
-        *(this as *mut *const rt::Table) = rt::table!(INSTRUCTION_TEST_PREPARE_INSERT_AFTER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InstructionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INSTRUCTION_TEST_PREPARE_INSERT_AFTER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InstructionTest::destroy(this as *mut InstructionTest); }
+    pub unsafe fn destroy(&self) { InstructionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1640,15 +640,18 @@ pub static INSTRUCTION_TEST_PREPARE_INSERT_AFTER_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InstructionTestPrepareInsertAfterTestVtable {
-        destroy: InstructionTestPrepareInsertAfterTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InstructionTestPrepareInsertAfterTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InstructionTestPrepareInsertAfterTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1658,58 +661,56 @@ pub struct InstructionCodegenTestInstructionBasicTest {
     pub base: TestWithIsolateAndZone,
 }
 
+rt::derives!(InstructionCodegenTestInstructionBasicTest, base: TestWithIsolateAndZone);
+
 impl InstructionCodegenTestInstructionBasicTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            r = InstructionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-            )
-        );
+    pub unsafe fn test_body(&self) {
+        rt::local!(r = InstructionTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
         for i in 0..10i32 {
-            InstructionTester::int32_constant(r, i); // Add some nodes to the graph.
+            r.int32_constant(i); // Add some nodes to the graph.
         }
-        let mut last = Schedule::start(&raw mut (*r).schedule);
+        let mut last = r.schedule.start();
         for _ in 0..5i32 {
-            let block = Schedule::new_basic_block(&raw mut (*r).schedule);
-            Schedule::add_goto(&raw mut (*r).schedule, last, block);
+            let block = r.schedule.new_basic_block();
+            r.schedule.add_goto(last, block);
             last = block;
         }
-        InstructionTester::alloc_code(r);
-        let blocks = Schedule::rpo_order_mut(&raw mut (*r).schedule);
+        r.alloc_code();
+        let blocks = r.schedule.rpo_order_mut();
         check_eq!(
-            BasicBlockVector::size(blocks) as i32,
-            InstructionSequence::instruction_block_count((*r).code),
+            blocks.size() as i32,
+            r.code.instruction_block_count(),
             c"static_cast<int>(blocks->size()) == R.code->InstructionBlockCount()"
         );
-        for block in rt::values(BasicBlockVector::begin_mut(blocks), BasicBlockVector::end_mut(blocks)) {
+        for block in rt::values(blocks.begin_mut(), blocks.end_mut()) {
             check_eq!(
-                BasicBlock::rpo_number(block),
-                InstructionBlock::rpo_number(InstructionTester::block_at(r, block)).to_int(),
+                block.rpo_number(),
+                r.block_at(block).rpo_number().to_int(),
                 c"block->rpo_number() == R.BlockAt(block)->rpo_number().ToInt()"
             );
-            check!(BasicBlock::loop_end(block).is_null(), c"!block->loop_end()");
+            check!(block.loop_end().is_null(), c"!block->loop_end()");
         }
     }
 }
 
-pub static INSTRUCTION_CODEGEN_TEST_INSTRUCTION_BASIC_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INSTRUCTION_CODEGEN_TEST_INSTRUCTION_BASIC_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_instruction_codegen_test_instruction_basic_test_test_info() {
-    *INSTRUCTION_CODEGEN_TEST_INSTRUCTION_BASIC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InstructionCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InstructionBasic".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 371)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), 371), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), 371), UniquePtrInstructionCodegenTestInstructionBasicTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInstructionCodegenTestInstructionBasicTest>(TestFactoryImpl::<InstructionCodegenTestInstructionBasicTest>::new_instruction_codegen_test_instruction_basic_test())).0) as *mut TestFactoryBase)
+    *INSTRUCTION_CODEGEN_TEST_INSTRUCTION_BASIC_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InstructionCodegenTest".p(), rt::zeroed!(allocator<i8>))).0), c"InstructionBasic".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 371)).0), get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), 371), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), 371), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInstructionCodegenTestInstructionBasicTest>(TestFactoryImpl::<InstructionCodegenTestInstructionBasicTest>::new_instruction_codegen_test_instruction_basic_test())).0).release().cast())
     };
 }
 
 impl InstructionCodegenTestInstructionBasicTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(INSTRUCTION_CODEGEN_TEST_INSTRUCTION_BASIC_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolateAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INSTRUCTION_CODEGEN_TEST_INSTRUCTION_BASIC_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn destroy(&self) { TestWithIsolateAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -1729,15 +730,18 @@ pub static INSTRUCTION_CODEGEN_TEST_INSTRUCTION_BASIC_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InstructionCodegenTestInstructionBasicTestVtable {
-        destroy: InstructionCodegenTestInstructionBasicTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InstructionCodegenTestInstructionBasicTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InstructionCodegenTestInstructionBasicTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1747,119 +751,108 @@ pub struct InstructionCodegenTestInstructionGetBasicBlockTest {
     pub base: TestWithIsolateAndZone,
 }
 
+rt::derives!(InstructionCodegenTestInstructionGetBasicBlockTest, base: TestWithIsolateAndZone);
+
 impl InstructionCodegenTestInstructionGetBasicBlockTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            r = InstructionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-            )
-        );
-        let b0 = Schedule::start(&raw mut (*r).schedule);
-        let b1 = Schedule::new_basic_block(&raw mut (*r).schedule);
-        let b2 = Schedule::new_basic_block(&raw mut (*r).schedule);
-        let b3 = Schedule::end(&raw mut (*r).schedule);
-        Schedule::add_goto(&raw mut (*r).schedule, b0, b1);
-        Schedule::add_goto(&raw mut (*r).schedule, b1, b2);
-        Schedule::add_goto(&raw mut (*r).schedule, b2, b3);
-        InstructionTester::alloc_code(r);
-        InstructionSequence::start_block((*r).code, InstructionTester::rpo_for(r, b0));
-        let i0 = InstructionTester::new_instr(r);
-        let i1 = InstructionTester::new_instr(r);
-        InstructionSequence::end_block((*r).code, InstructionTester::rpo_for(r, b0));
-        InstructionSequence::start_block((*r).code, InstructionTester::rpo_for(r, b1));
-        let i2 = InstructionTester::new_instr(r);
-        let i3 = InstructionTester::new_instr(r);
-        let i4 = InstructionTester::new_instr(r);
-        let i5 = InstructionTester::new_instr(r);
-        InstructionSequence::end_block((*r).code, InstructionTester::rpo_for(r, b1));
-        InstructionSequence::start_block((*r).code, InstructionTester::rpo_for(r, b2));
-        let i6 = InstructionTester::new_instr(r);
-        let i7 = InstructionTester::new_instr(r);
-        let i8_ = InstructionTester::new_instr(r);
-        InstructionSequence::end_block((*r).code, InstructionTester::rpo_for(r, b2));
-        InstructionSequence::start_block((*r).code, InstructionTester::rpo_for(r, b3));
-        InstructionTester::new_nop(r);
-        InstructionSequence::end_block((*r).code, InstructionTester::rpo_for(r, b3));
-        let _cmp = cmp_eq_impl_ptr_8(b0, InstructionTester::get_basic_block(r, i0));
-        rt::check!(_cmp, v8_fatal, c"b0 == R.GetBasicBlock(i0)");
-        let _cmp = cmp_eq_impl_ptr_8(b0, InstructionTester::get_basic_block(r, i1));
-        rt::check!(_cmp, v8_fatal, c"b0 == R.GetBasicBlock(i1)");
-        let _cmp = cmp_eq_impl_ptr_8(b1, InstructionTester::get_basic_block(r, i2));
-        rt::check!(_cmp, v8_fatal, c"b1 == R.GetBasicBlock(i2)");
-        let _cmp = cmp_eq_impl_ptr_8(b1, InstructionTester::get_basic_block(r, i3));
-        rt::check!(_cmp, v8_fatal, c"b1 == R.GetBasicBlock(i3)");
-        let _cmp = cmp_eq_impl_ptr_8(b1, InstructionTester::get_basic_block(r, i4));
-        rt::check!(_cmp, v8_fatal, c"b1 == R.GetBasicBlock(i4)");
-        let _cmp = cmp_eq_impl_ptr_8(b1, InstructionTester::get_basic_block(r, i5));
-        rt::check!(_cmp, v8_fatal, c"b1 == R.GetBasicBlock(i5)");
-        let _cmp = cmp_eq_impl_ptr_8(b2, InstructionTester::get_basic_block(r, i6));
-        rt::check!(_cmp, v8_fatal, c"b2 == R.GetBasicBlock(i6)");
-        let _cmp = cmp_eq_impl_ptr_8(b2, InstructionTester::get_basic_block(r, i7));
-        rt::check!(_cmp, v8_fatal, c"b2 == R.GetBasicBlock(i7)");
-        let _cmp = cmp_eq_impl_ptr_8(b2, InstructionTester::get_basic_block(r, i8_));
-        rt::check!(_cmp, v8_fatal, c"b2 == R.GetBasicBlock(i8)");
-        let _cmp = cmp_eq_impl_ptr_8(
+    pub unsafe fn test_body(&self) {
+        rt::local!(r = InstructionTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
+        let b0 = r.schedule.start();
+        let b1 = r.schedule.new_basic_block();
+        let b2 = r.schedule.new_basic_block();
+        let b3 = r.schedule.end();
+        r.schedule.add_goto(b0, b1);
+        r.schedule.add_goto(b1, b2);
+        r.schedule.add_goto(b2, b3);
+        r.alloc_code();
+        r.code.start_block(r.rpo_for(b0));
+        let i0 = r.new_instr();
+        let i1 = r.new_instr();
+        r.code.end_block(r.rpo_for(b0));
+        r.code.start_block(r.rpo_for(b1));
+        let i2 = r.new_instr();
+        let i3 = r.new_instr();
+        let i4 = r.new_instr();
+        let i5 = r.new_instr();
+        r.code.end_block(r.rpo_for(b1));
+        r.code.start_block(r.rpo_for(b2));
+        let i6 = r.new_instr();
+        let i7 = r.new_instr();
+        let i8_ = r.new_instr();
+        r.code.end_block(r.rpo_for(b2));
+        r.code.start_block(r.rpo_for(b3));
+        r.new_nop();
+        r.code.end_block(r.rpo_for(b3));
+        check_eq!(b0, r.get_basic_block(i0), c"b0 == R.GetBasicBlock(i0)");
+        check_eq!(b0, r.get_basic_block(i1), c"b0 == R.GetBasicBlock(i1)");
+        check_eq!(b1, r.get_basic_block(i2), c"b1 == R.GetBasicBlock(i2)");
+        check_eq!(b1, r.get_basic_block(i3), c"b1 == R.GetBasicBlock(i3)");
+        check_eq!(b1, r.get_basic_block(i4), c"b1 == R.GetBasicBlock(i4)");
+        check_eq!(b1, r.get_basic_block(i5), c"b1 == R.GetBasicBlock(i5)");
+        check_eq!(b2, r.get_basic_block(i6), c"b2 == R.GetBasicBlock(i6)");
+        check_eq!(b2, r.get_basic_block(i7), c"b2 == R.GetBasicBlock(i7)");
+        check_eq!(b2, r.get_basic_block(i8_), c"b2 == R.GetBasicBlock(i8)");
+        check_eq!(
             b0,
-            InstructionTester::get_basic_block(r, InstructionTester::first_instruction_index(r, b0)),
+            r.get_basic_block(r.first_instruction_index(b0)),
+            c"b0 == R.GetBasicBlock(R.first_instruction_index(b0))"
         );
-        rt::check!(_cmp, v8_fatal, c"b0 == R.GetBasicBlock(R.first_instruction_index(b0))");
-        let _cmp = cmp_eq_impl_ptr_8(
+        check_eq!(
             b0,
-            InstructionTester::get_basic_block(r, InstructionTester::last_instruction_index(r, b0)),
+            r.get_basic_block(r.last_instruction_index(b0)),
+            c"b0 == R.GetBasicBlock(R.last_instruction_index(b0))"
         );
-        rt::check!(_cmp, v8_fatal, c"b0 == R.GetBasicBlock(R.last_instruction_index(b0))");
-        let _cmp = cmp_eq_impl_ptr_8(
+        check_eq!(
             b1,
-            InstructionTester::get_basic_block(r, InstructionTester::first_instruction_index(r, b1)),
+            r.get_basic_block(r.first_instruction_index(b1)),
+            c"b1 == R.GetBasicBlock(R.first_instruction_index(b1))"
         );
-        rt::check!(_cmp, v8_fatal, c"b1 == R.GetBasicBlock(R.first_instruction_index(b1))");
-        let _cmp = cmp_eq_impl_ptr_8(
+        check_eq!(
             b1,
-            InstructionTester::get_basic_block(r, InstructionTester::last_instruction_index(r, b1)),
+            r.get_basic_block(r.last_instruction_index(b1)),
+            c"b1 == R.GetBasicBlock(R.last_instruction_index(b1))"
         );
-        rt::check!(_cmp, v8_fatal, c"b1 == R.GetBasicBlock(R.last_instruction_index(b1))");
-        let _cmp = cmp_eq_impl_ptr_8(
+        check_eq!(
             b2,
-            InstructionTester::get_basic_block(r, InstructionTester::first_instruction_index(r, b2)),
+            r.get_basic_block(r.first_instruction_index(b2)),
+            c"b2 == R.GetBasicBlock(R.first_instruction_index(b2))"
         );
-        rt::check!(_cmp, v8_fatal, c"b2 == R.GetBasicBlock(R.first_instruction_index(b2))");
-        let _cmp = cmp_eq_impl_ptr_8(
+        check_eq!(
             b2,
-            InstructionTester::get_basic_block(r, InstructionTester::last_instruction_index(r, b2)),
+            r.get_basic_block(r.last_instruction_index(b2)),
+            c"b2 == R.GetBasicBlock(R.last_instruction_index(b2))"
         );
-        rt::check!(_cmp, v8_fatal, c"b2 == R.GetBasicBlock(R.last_instruction_index(b2))");
-        let _cmp = cmp_eq_impl_ptr_8(
+        check_eq!(
             b3,
-            InstructionTester::get_basic_block(r, InstructionTester::first_instruction_index(r, b3)),
+            r.get_basic_block(r.first_instruction_index(b3)),
+            c"b3 == R.GetBasicBlock(R.first_instruction_index(b3))"
         );
-        rt::check!(_cmp, v8_fatal, c"b3 == R.GetBasicBlock(R.first_instruction_index(b3))");
-        let _cmp = cmp_eq_impl_ptr_8(
+        check_eq!(
             b3,
-            InstructionTester::get_basic_block(r, InstructionTester::last_instruction_index(r, b3)),
+            r.get_basic_block(r.last_instruction_index(b3)),
+            c"b3 == R.GetBasicBlock(R.last_instruction_index(b3))"
         );
-        rt::check!(_cmp, v8_fatal, c"b3 == R.GetBasicBlock(R.last_instruction_index(b3))");
     }
 }
 
-pub static INSTRUCTION_CODEGEN_TEST_INSTRUCTION_GET_BASIC_BLOCK_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static INSTRUCTION_CODEGEN_TEST_INSTRUCTION_GET_BASIC_BLOCK_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_instruction_codegen_test_instruction_get_basic_block_test_test_info() {
-    *INSTRUCTION_CODEGEN_TEST_INSTRUCTION_GET_BASIC_BLOCK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InstructionCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InstructionGetBasicBlock".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 396)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), 396), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), 396), UniquePtrInstructionCodegenTestInstructionGetBasicBlockTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInstructionCodegenTestInstructionGetBasicBlockTest>(TestFactoryImpl::<InstructionCodegenTestInstructionGetBasicBlockTest>::new_instruction_codegen_test_instruction_get_basic_block_test())).0) as *mut TestFactoryBase)
+    *INSTRUCTION_CODEGEN_TEST_INSTRUCTION_GET_BASIC_BLOCK_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InstructionCodegenTest".p(), rt::zeroed!(allocator<i8>))).0), c"InstructionGetBasicBlock".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 396)).0), get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), 396), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), 396), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInstructionCodegenTestInstructionGetBasicBlockTest>(TestFactoryImpl::<InstructionCodegenTestInstructionGetBasicBlockTest>::new_instruction_codegen_test_instruction_get_basic_block_test())).0).release().cast())
     };
 }
 
 impl InstructionCodegenTestInstructionGetBasicBlockTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(INSTRUCTION_CODEGEN_TEST_INSTRUCTION_GET_BASIC_BLOCK_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolateAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INSTRUCTION_CODEGEN_TEST_INSTRUCTION_GET_BASIC_BLOCK_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn destroy(&self) { TestWithIsolateAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -1879,15 +872,18 @@ pub static INSTRUCTION_CODEGEN_TEST_INSTRUCTION_GET_BASIC_BLOCK_TEST_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InstructionCodegenTestInstructionGetBasicBlockTestVtable {
-        destroy: InstructionCodegenTestInstructionGetBasicBlockTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InstructionCodegenTestInstructionGetBasicBlockTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InstructionCodegenTestInstructionGetBasicBlockTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1897,45 +893,42 @@ pub struct InstructionCodegenTestInstructionIsGapAtTest {
     pub base: TestWithIsolateAndZone,
 }
 
+rt::derives!(InstructionCodegenTestInstructionIsGapAtTest, base: TestWithIsolateAndZone);
+
 impl InstructionCodegenTestInstructionIsGapAtTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            r = InstructionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-            )
-        );
-        let b0 = Schedule::start(&raw mut (*r).schedule);
-        Schedule::add_return(&raw mut (*r).schedule, b0, InstructionTester::int32_constant(r, 1));
-        InstructionTester::alloc_code(r);
-        let i0 = Instruction::make(InstructionTester::zone(r), 100);
-        let g = Instruction::make(InstructionTester::zone(r), 103);
-        InstructionSequence::start_block((*r).code, InstructionTester::rpo_for(r, b0));
-        InstructionSequence::add_instruction((*r).code, i0);
-        InstructionSequence::add_instruction((*r).code, g);
-        InstructionSequence::end_block((*r).code, InstructionTester::rpo_for(r, b0));
-        let _cmp = cmp_eq_impl_i32_usize(2, Instructions::size(InstructionSequence::instructions((*r).code)));
-        rt::check!(_cmp, v8_fatal, c"2 == R.code->instructions().size()");
+    pub unsafe fn test_body(&self) {
+        rt::local!(r = InstructionTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
+        let b0 = r.schedule.start();
+        r.schedule.add_return(b0, r.int32_constant(1));
+        r.alloc_code();
+        let i0 = Instruction::make(r.zone(), 100);
+        let g = Instruction::make(r.zone(), 103);
+        r.code.start_block(r.rpo_for(b0));
+        r.code.add_instruction(i0);
+        r.code.add_instruction(g);
+        r.code.end_block(r.rpo_for(b0));
+        check_eq_2!(2, r.code.instructions().size(), c"2 == R.code->instructions().size()");
     }
 }
 
-pub static INSTRUCTION_CODEGEN_TEST_INSTRUCTION_IS_GAP_AT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INSTRUCTION_CODEGEN_TEST_INSTRUCTION_IS_GAP_AT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_instruction_codegen_test_instruction_is_gap_at_test_test_info() {
-    *INSTRUCTION_CODEGEN_TEST_INSTRUCTION_IS_GAP_AT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InstructionCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InstructionIsGapAt".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 454)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), 454), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), 454), UniquePtrInstructionCodegenTestInstructionIsGapAtTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInstructionCodegenTestInstructionIsGapAtTest>(TestFactoryImpl::<InstructionCodegenTestInstructionIsGapAtTest>::new_instruction_codegen_test_instruction_is_gap_at_test())).0) as *mut TestFactoryBase)
+    *INSTRUCTION_CODEGEN_TEST_INSTRUCTION_IS_GAP_AT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InstructionCodegenTest".p(), rt::zeroed!(allocator<i8>))).0), c"InstructionIsGapAt".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 454)).0), get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), 454), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), 454), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInstructionCodegenTestInstructionIsGapAtTest>(TestFactoryImpl::<InstructionCodegenTestInstructionIsGapAtTest>::new_instruction_codegen_test_instruction_is_gap_at_test())).0).release().cast())
     };
 }
 
 impl InstructionCodegenTestInstructionIsGapAtTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(INSTRUCTION_CODEGEN_TEST_INSTRUCTION_IS_GAP_AT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolateAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INSTRUCTION_CODEGEN_TEST_INSTRUCTION_IS_GAP_AT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn destroy(&self) { TestWithIsolateAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -1955,15 +948,18 @@ pub static INSTRUCTION_CODEGEN_TEST_INSTRUCTION_IS_GAP_AT_TEST_VTABLE: rt::Const
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InstructionCodegenTestInstructionIsGapAtTestVtable {
-        destroy: InstructionCodegenTestInstructionIsGapAtTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InstructionCodegenTestInstructionIsGapAtTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InstructionCodegenTestInstructionIsGapAtTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1973,53 +969,50 @@ pub struct InstructionCodegenTestInstructionIsGapAt2Test {
     pub base: TestWithIsolateAndZone,
 }
 
+rt::derives!(InstructionCodegenTestInstructionIsGapAt2Test, base: TestWithIsolateAndZone);
+
 impl InstructionCodegenTestInstructionIsGapAt2Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            r = InstructionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-            )
-        );
-        let b0 = Schedule::start(&raw mut (*r).schedule);
-        let b1 = Schedule::end(&raw mut (*r).schedule);
-        Schedule::add_goto(&raw mut (*r).schedule, b0, b1);
-        Schedule::add_return(&raw mut (*r).schedule, b1, InstructionTester::int32_constant(r, 1));
-        InstructionTester::alloc_code(r);
-        let i0 = Instruction::make(InstructionTester::zone(r), 100);
-        let g = Instruction::make(InstructionTester::zone(r), 103);
-        InstructionSequence::start_block((*r).code, InstructionTester::rpo_for(r, b0));
-        InstructionSequence::add_instruction((*r).code, i0);
-        InstructionSequence::add_instruction((*r).code, g);
-        InstructionSequence::end_block((*r).code, InstructionTester::rpo_for(r, b0));
-        let i1 = Instruction::make(InstructionTester::zone(r), 102);
-        let g1 = Instruction::make(InstructionTester::zone(r), 104);
-        InstructionSequence::start_block((*r).code, InstructionTester::rpo_for(r, b1));
-        InstructionSequence::add_instruction((*r).code, i1);
-        InstructionSequence::add_instruction((*r).code, g1);
-        InstructionSequence::end_block((*r).code, InstructionTester::rpo_for(r, b1));
-        let _cmp = cmp_eq_impl_i32_usize(4, Instructions::size(InstructionSequence::instructions((*r).code)));
-        rt::check!(_cmp, v8_fatal, c"4 == R.code->instructions().size()");
+    pub unsafe fn test_body(&self) {
+        rt::local!(r = InstructionTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
+        let b0 = r.schedule.start();
+        let b1 = r.schedule.end();
+        r.schedule.add_goto(b0, b1);
+        r.schedule.add_return(b1, r.int32_constant(1));
+        r.alloc_code();
+        let i0 = Instruction::make(r.zone(), 100);
+        let g = Instruction::make(r.zone(), 103);
+        r.code.start_block(r.rpo_for(b0));
+        r.code.add_instruction(i0);
+        r.code.add_instruction(g);
+        r.code.end_block(r.rpo_for(b0));
+        let i1 = Instruction::make(r.zone(), 102);
+        let g1 = Instruction::make(r.zone(), 104);
+        r.code.start_block(r.rpo_for(b1));
+        r.code.add_instruction(i1);
+        r.code.add_instruction(g1);
+        r.code.end_block(r.rpo_for(b1));
+        check_eq_2!(4, r.code.instructions().size(), c"4 == R.code->instructions().size()");
     }
 }
 
-pub static INSTRUCTION_CODEGEN_TEST_INSTRUCTION_IS_GAP_AT2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INSTRUCTION_CODEGEN_TEST_INSTRUCTION_IS_GAP_AT2_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_instruction_codegen_test_instruction_is_gap_at2_test_test_info() {
-    *INSTRUCTION_CODEGEN_TEST_INSTRUCTION_IS_GAP_AT2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InstructionCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InstructionIsGapAt2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 471)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), 471), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), 471), UniquePtrInstructionCodegenTestInstructionIsGapAt2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrInstructionCodegenTestInstructionIsGapAt2Test>(TestFactoryImpl::<InstructionCodegenTestInstructionIsGapAt2Test>::new_instruction_codegen_test_instruction_is_gap_at2_test())).0) as *mut TestFactoryBase)
+    *INSTRUCTION_CODEGEN_TEST_INSTRUCTION_IS_GAP_AT2_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InstructionCodegenTest".p(), rt::zeroed!(allocator<i8>))).0), c"InstructionIsGapAt2".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 471)).0), get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), 471), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), 471), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInstructionCodegenTestInstructionIsGapAt2Test>(TestFactoryImpl::<InstructionCodegenTestInstructionIsGapAt2Test>::new_instruction_codegen_test_instruction_is_gap_at2_test())).0).release().cast())
     };
 }
 
 impl InstructionCodegenTestInstructionIsGapAt2Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(INSTRUCTION_CODEGEN_TEST_INSTRUCTION_IS_GAP_AT2_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolateAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INSTRUCTION_CODEGEN_TEST_INSTRUCTION_IS_GAP_AT2_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn destroy(&self) { TestWithIsolateAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -2039,15 +1032,18 @@ pub static INSTRUCTION_CODEGEN_TEST_INSTRUCTION_IS_GAP_AT2_TEST_VTABLE: rt::Cons
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InstructionCodegenTestInstructionIsGapAt2TestVtable {
-        destroy: InstructionCodegenTestInstructionIsGapAt2Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InstructionCodegenTestInstructionIsGapAt2Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InstructionCodegenTestInstructionIsGapAt2Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2057,72 +1053,58 @@ pub struct InstructionCodegenTestInstructionAddGapMoveTest {
     pub base: TestWithIsolateAndZone,
 }
 
+rt::derives!(InstructionCodegenTestInstructionAddGapMoveTest, base: TestWithIsolateAndZone);
+
 impl InstructionCodegenTestInstructionAddGapMoveTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            r = InstructionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-            )
-        );
-        let b0 = Schedule::start(&raw mut (*r).schedule);
-        Schedule::add_return(&raw mut (*r).schedule, b0, InstructionTester::int32_constant(r, 1));
-        InstructionTester::alloc_code(r);
-        let i0 = Instruction::make(InstructionTester::zone(r), 100);
-        let g = Instruction::make(InstructionTester::zone(r), 103);
-        InstructionSequence::start_block((*r).code, InstructionTester::rpo_for(r, b0));
-        InstructionSequence::add_instruction((*r).code, i0);
-        InstructionSequence::add_instruction((*r).code, g);
-        InstructionSequence::end_block((*r).code, InstructionTester::rpo_for(r, b0));
-        let _cmp = cmp_eq_impl_i32_usize(2, Instructions::size(InstructionSequence::instructions((*r).code)));
-        rt::check!(_cmp, v8_fatal, c"2 == R.code->instructions().size()");
+    pub unsafe fn test_body(&self) {
+        rt::local!(r = InstructionTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
+        let b0 = r.schedule.start();
+        r.schedule.add_return(b0, r.int32_constant(1));
+        r.alloc_code();
+        let i0 = Instruction::make(r.zone(), 100);
+        let g = Instruction::make(r.zone(), 103);
+        r.code.start_block(r.rpo_for(b0));
+        r.code.add_instruction(i0);
+        r.code.add_instruction(g);
+        r.code.end_block(r.rpo_for(b0));
+        check_eq_2!(2, r.code.instructions().size(), c"2 == R.code->instructions().size()");
         let mut index: i32 = 0;
-        let range = InstructionSequence::instructions((*r).code);
-        for instr in rt::values(Instructions::begin(range), Instructions::end(range)) {
-            let op1 = InstructionTester::unallocated(r, index);
+        let range = r.code.instructions();
+        for instr in rt::values(range.begin(), range.end()) {
+            let op1 = r.unallocated(index);
             index = index.wrapping_add(1);
-            let op2 = InstructionTester::unallocated(r, index);
+            let op2 = r.unallocated(index);
             index = index.wrapping_add(1);
-            ParallelMove::add_move(
-                Instruction::get_or_create_parallel_move(instr, GapPosition::START, InstructionTester::zone(r)),
-                &raw const op1.base,
-                &raw const op2.base,
-            );
-            let move_ = Instruction::get_parallel_move_mut(instr, GapPosition::START);
+            instr.get_or_create_parallel_move(GapPosition::START, r.zone()).add_move(op1.base.p(), op2.base.p());
+            let move_ = instr.get_parallel_move_mut(GapPosition::START);
             check_2!(move_, c"move");
-            let _cmp = cmp_eq_impl_u32(1, ZoneVector::size(move_ as *const ZoneVector<*mut MoveOperands>));
-            rt::check!(_cmp, v8_fatal, c"1u == move->size()");
-            let cur = *ZoneVector::at_mut(move_ as *mut ZoneVector<*mut MoveOperands>, 0);
-            check!(
-                InstructionOperand::equals(&raw const op1.base, MoveOperands::source_mut(cur)),
-                c"op1.Equals(cur->source())"
-            );
-            check!(
-                InstructionOperand::equals(&raw const op2.base, MoveOperands::destination_mut(cur)),
-                c"op2.Equals(cur->destination())"
-            );
+            check_eq!(1, move_.size(), c"1u == move->size()");
+            let cur = *move_.at_mut(0);
+            check!(op1.equals(cur.source_mut()), c"op1.Equals(cur->source())");
+            check!(op2.equals(cur.destination_mut()), c"op2.Equals(cur->destination())");
         }
     }
 }
 
-pub static INSTRUCTION_CODEGEN_TEST_INSTRUCTION_ADD_GAP_MOVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static INSTRUCTION_CODEGEN_TEST_INSTRUCTION_ADD_GAP_MOVE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_instruction_codegen_test_instruction_add_gap_move_test_test_info() {
-    *INSTRUCTION_CODEGEN_TEST_INSTRUCTION_ADD_GAP_MOVE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InstructionCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InstructionAddGapMove".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 497)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), 497), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), 497), UniquePtrInstructionCodegenTestInstructionAddGapMoveTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInstructionCodegenTestInstructionAddGapMoveTest>(TestFactoryImpl::<InstructionCodegenTestInstructionAddGapMoveTest>::new_instruction_codegen_test_instruction_add_gap_move_test())).0) as *mut TestFactoryBase)
+    *INSTRUCTION_CODEGEN_TEST_INSTRUCTION_ADD_GAP_MOVE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InstructionCodegenTest".p(), rt::zeroed!(allocator<i8>))).0), c"InstructionAddGapMove".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 497)).0), get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), 497), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), 497), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInstructionCodegenTestInstructionAddGapMoveTest>(TestFactoryImpl::<InstructionCodegenTestInstructionAddGapMoveTest>::new_instruction_codegen_test_instruction_add_gap_move_test())).0).release().cast())
     };
 }
 
 impl InstructionCodegenTestInstructionAddGapMoveTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(INSTRUCTION_CODEGEN_TEST_INSTRUCTION_ADD_GAP_MOVE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolateAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INSTRUCTION_CODEGEN_TEST_INSTRUCTION_ADD_GAP_MOVE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn destroy(&self) { TestWithIsolateAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -2142,15 +1124,18 @@ pub static INSTRUCTION_CODEGEN_TEST_INSTRUCTION_ADD_GAP_MOVE_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InstructionCodegenTestInstructionAddGapMoveTestVtable {
-        destroy: InstructionCodegenTestInstructionAddGapMoveTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InstructionCodegenTestInstructionAddGapMoveTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InstructionCodegenTestInstructionAddGapMoveTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2160,12 +1145,14 @@ pub struct InstructionTestInstructionOperandsTest {
     pub base: InstructionTest,
 }
 
+rt::derives!(InstructionTestInstructionOperandsTest, base: InstructionTest);
+
 impl InstructionTestInstructionOperandsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut i = Instruction::make(TestWithZone::zone(this as *mut TestWithZone), 101);
-        check_eq!(0, Instruction::output_count(i) as i32, c"0 == static_cast<int>(i->OutputCount())");
-        check_eq!(0, Instruction::input_count(i) as i32, c"0 == static_cast<int>(i->InputCount())");
-        check_eq!(0, Instruction::temp_count(i) as i32, c"0 == static_cast<int>(i->TempCount())");
+    pub unsafe fn test_body(&self) {
+        let mut i = Instruction::make(self.zone(), 101);
+        check_eq!(0, i.output_count() as i32, c"0 == static_cast<int>(i->OutputCount())");
+        check_eq!(0, i.input_count() as i32, c"0 == static_cast<int>(i->InputCount())");
+        check_eq!(0, i.temp_count() as i32, c"0 == static_cast<int>(i->TempCount())");
         let vreg: i32 = 15;
         let mut outputs: [InstructionOperand; 4] = [
             UnallocatedOperand::with_policy(ExtendedPolicy::MUST_HAVE_REGISTER, vreg).base,
@@ -2192,42 +1179,33 @@ impl InstructionTestInstructionOperandsTest {
                 let mut k: usize = 0;
                 while k < arraysize!(temps) {
                     let m = Instruction::make_with_output_count(
-                        TestWithZone::zone(this as *mut TestWithZone),
+                        self.zone(),
                         101,
                         i,
-                        &raw mut outputs as *mut InstructionOperand,
+                        outputs.p().cast(),
                         j,
-                        &raw mut inputs as *mut InstructionOperand,
+                        inputs.p().cast(),
                         k,
-                        &raw mut temps as *mut InstructionOperand,
+                        temps.p().cast(),
                     );
-                    check!(i == Instruction::output_count(m), c"i == m->OutputCount()");
-                    check!(j == Instruction::input_count(m), c"j == m->InputCount()");
-                    check!(k == Instruction::temp_count(m), c"k == m->TempCount()");
+                    check!(i == m.output_count(), c"i == m->OutputCount()");
+                    check!(j == m.input_count(), c"j == m->InputCount()");
+                    check!(k == m.temp_count(), c"k == m->TempCount()");
                     for z in 0..i {
                         check!(
-                            InstructionOperand::equals(
-                                (&raw mut outputs as *mut InstructionOperand).add(z),
-                                Instruction::output_at_mut(m, z)
-                            ),
+                            outputs.p().cast::<InstructionOperand>().add(z).equals(m.output_at_mut(z)),
                             c"outputs[z].Equals(*m->OutputAt(z))"
                         );
                     }
                     for z in 0..j {
                         check!(
-                            InstructionOperand::equals(
-                                (&raw mut inputs as *mut InstructionOperand).add(z),
-                                Instruction::input_at_mut(m, z)
-                            ),
+                            inputs.p().cast::<InstructionOperand>().add(z).equals(m.input_at_mut(z)),
                             c"inputs[z].Equals(*m->InputAt(z))"
                         );
                     }
                     for z in 0..k {
                         check!(
-                            InstructionOperand::equals(
-                                (&raw mut temps as *mut InstructionOperand).add(z),
-                                Instruction::temp_at_mut(m, z)
-                            ),
+                            temps.p().cast::<InstructionOperand>().add(z).equals(m.temp_at_mut(z)),
                             c"temps[z].Equals(*m->TempAt(z))"
                         );
                     }
@@ -2240,23 +1218,24 @@ impl InstructionTestInstructionOperandsTest {
     }
 }
 
-pub static INSTRUCTION_TEST_INSTRUCTION_OPERANDS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INSTRUCTION_TEST_INSTRUCTION_OPERANDS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_instruction_test_instruction_operands_test_test_info() {
-    *INSTRUCTION_TEST_INSTRUCTION_OPERANDS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InstructionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InstructionOperands".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 528)).0, get_type_id_instruction_test(), SuiteApiResolver::<InstructionTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), 528), SuiteApiResolver::<InstructionTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".as_ptr(), 528), UniquePtrInstructionTestInstructionOperandsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInstructionTestInstructionOperandsTest>(TestFactoryImpl::<InstructionTestInstructionOperandsTest>::new_instruction_test_instruction_operands_test())).0) as *mut TestFactoryBase)
+    *INSTRUCTION_TEST_INSTRUCTION_OPERANDS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InstructionTest".p(), rt::zeroed!(allocator<i8>))).0), c"InstructionOperands".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 528)).0), get_type_id_instruction_test(), SuiteApiResolver::<InstructionTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), 528), SuiteApiResolver::<InstructionTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/backend/instruction-unittest.cc".p(), 528), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInstructionTestInstructionOperandsTest>(TestFactoryImpl::<InstructionTestInstructionOperandsTest>::new_instruction_test_instruction_operands_test())).0).release().cast())
     };
 }
 
 impl InstructionTestInstructionOperandsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InstructionTest::construct(this as *mut InstructionTest);
-        *(this as *mut *const rt::Table) = rt::table!(INSTRUCTION_TEST_INSTRUCTION_OPERANDS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InstructionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INSTRUCTION_TEST_INSTRUCTION_OPERANDS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InstructionTest::destroy(this as *mut InstructionTest); }
+    pub unsafe fn destroy(&self) { InstructionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2276,14 +1255,17 @@ pub static INSTRUCTION_TEST_INSTRUCTION_OPERANDS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InstructionTestInstructionOperandsTestVtable {
-        destroy: InstructionTestInstructionOperandsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InstructionTestInstructionOperandsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InstructionTestInstructionOperandsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

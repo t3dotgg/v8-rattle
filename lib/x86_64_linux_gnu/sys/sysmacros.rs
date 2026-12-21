@@ -18,6 +18,10 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/sys/sysmacros.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 #[inline]
 pub unsafe fn gnu_dev_makedev(__major: u32, __minor: u32) -> usize {
     let mut dev = ((__major & 0x00000fff) as usize) << 8;

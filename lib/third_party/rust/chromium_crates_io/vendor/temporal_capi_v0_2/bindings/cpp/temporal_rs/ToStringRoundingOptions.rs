@@ -1,6 +1,6 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/ToStringRoundingOptions.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/ToStringRoundingOptions.hpp
 
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_3;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Precision::{
     CapiPrecision, Precision,
 };
@@ -9,6 +9,9 @@ RoundingModeOption};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Unit::{
     Unit, UnitOption,
 };
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -22,25 +25,25 @@ pub struct CapiToStringRoundingOptions {
 #[derive(Clone, Copy)]
 pub struct ToStringRoundingOptions {
     pub precision: Precision,
-    pub smallest_unit: optional<Unit>,
-    pub rounding_mode: optional<RoundingMode>,
+    pub smallest_unit: optional_3<Unit>,
+    pub rounding_mode: optional_3<RoundingMode>,
 }
 
 impl ToStringRoundingOptions {
     #[inline]
-    pub unsafe fn as_ffi(this: *const Self) -> CapiToStringRoundingOptions {
+    pub unsafe fn as_ffi(&self) -> CapiToStringRoundingOptions {
         // .precision =
         // .smallest_unit =
         // .rounding_mode =
         CapiToStringRoundingOptions {
-            precision: Precision::as_ffi(&raw const (*this).precision),
-            smallest_unit: if (*this).smallest_unit.base.base.base.base.base.has_value() {
-                UnitOption { ok: (*optional::value(&raw const (*this).smallest_unit)).as_ffi(), is_ok: true }
+            precision: self.precision.as_ffi(),
+            smallest_unit: if self.smallest_unit.base.has_value() {
+                UnitOption { ok: self.smallest_unit.value().as_ffi(), is_ok: true }
             } else {
                 UnitOption { ok: 0, is_ok: false }
             },
-            rounding_mode: if (*this).rounding_mode.base.base.base.base.base.has_value() {
-                RoundingModeOption { ok: (*optional::value(&raw const (*this).rounding_mode)).as_ffi(), is_ok: true }
+            rounding_mode: if self.rounding_mode.base.has_value() {
+                RoundingModeOption { ok: self.rounding_mode.value().as_ffi(), is_ok: true }
             } else {
                 RoundingModeOption { ok: 0, is_ok: false }
             },

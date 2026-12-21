@@ -4,7 +4,6 @@
 //
 // From src/wasm/wasm-init-expr.h
 
-use std::ptr;
 use crate::lib::array::array;
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::logging::unreachable;
@@ -12,6 +11,7 @@ use crate::src::common::globals::SIMD128_SIZE;
 use crate::src::wasm::value_type::{HeapType, ModuleTypeIndex, ValueKind, ValueType};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Representation of an constant expression. Unlike {ConstantExpression}, this
 /// does not use {WireBytesRef}, i.e., it does not depend on a wasm module's
@@ -21,7 +21,7 @@ use crate::src::zone::zone_containers::ZoneVector;
 pub struct WasmInitExpr {
     pub immediate: WasmInitExprImmediate,
     pub kind: WasmInitExprOperator,
-    pub operands: *const ZoneVector<WasmInitExpr>,
+    pub operands: Ptr<ZoneVector<WasmInitExpr>>,
 }
 
 #[repr(u32)]
@@ -62,190 +62,190 @@ pub struct WasmInitExprImmediate {
 
 impl WasmInitExprImmediate {
     #[inline(always)]
-    pub unsafe fn i32_const(&self) -> *mut i32 { &raw const self.s128_const as *mut i32 }
+    pub unsafe fn i32_const(&self) -> Ptr<i32> { Ptr::new(&raw const self.s128_const as *mut i32) }
 
     #[inline(always)]
-    pub unsafe fn i64_const(&self) -> *mut isize { &raw const self.s128_const as *mut isize }
+    pub unsafe fn i64_const(&self) -> Ptr<isize> { Ptr::new(&raw const self.s128_const as *mut isize) }
 
     #[inline(always)]
-    pub unsafe fn f32_const(&self) -> *mut f32 { &raw const self.s128_const as *mut f32 }
+    pub unsafe fn f32_const(&self) -> Ptr<f32> { Ptr::new(&raw const self.s128_const as *mut f32) }
 
     #[inline(always)]
-    pub unsafe fn f64_const(&self) -> *mut f64 { &raw const self.s128_const as *mut f64 }
+    pub unsafe fn f64_const(&self) -> Ptr<f64> { Ptr::new(&raw const self.s128_const as *mut f64) }
 
     #[inline(always)]
-    pub unsafe fn index(&self) -> *mut u32 { &raw const self.s128_const as *mut u32 }
+    pub unsafe fn index(&self) -> Ptr<u32> { Ptr::new(&raw const self.s128_const as *mut u32) }
 
     /// Read with {heap_type()}.
     #[inline(always)]
-    pub unsafe fn heap_type(&self) -> *mut u32 { &raw const self.s128_const as *mut u32 }
+    pub unsafe fn heap_type(&self) -> Ptr<u32> { Ptr::new(&raw const self.s128_const as *mut u32) }
 }
 
 impl WasmInitExpr {
     #[inline]
     pub unsafe fn new(v: i32) -> Self {
-        let mut this = Self {
+        let this = Self {
             immediate: rt::room!(WasmInitExprImmediate),
             kind: WasmInitExprOperator::I32Const,
-            operands: ptr::null(),
+            operands: Ptr::null(),
         };
-        *this.immediate.i32_const() = v;
+        *this.immediate.i32_const().m() = v;
         this
     }
 
     #[inline]
     pub unsafe fn from_isize(v: isize) -> Self {
-        let mut this = Self {
+        let this = Self {
             immediate: rt::room!(WasmInitExprImmediate),
             kind: WasmInitExprOperator::I64Const,
-            operands: ptr::null(),
+            operands: Ptr::null(),
         };
-        *this.immediate.i64_const() = v;
+        *this.immediate.i64_const().m() = v;
         this
     }
 
     #[inline]
     pub unsafe fn from_f32(v: f32) -> Self {
-        let mut this = Self {
+        let this = Self {
             immediate: rt::room!(WasmInitExprImmediate),
             kind: WasmInitExprOperator::F32Const,
-            operands: ptr::null(),
+            operands: Ptr::null(),
         };
-        *this.immediate.f32_const() = v;
+        *this.immediate.f32_const().m() = v;
         this
     }
 
     #[inline]
     pub unsafe fn from_f64(v: f64) -> Self {
-        let mut this = Self {
+        let this = Self {
             immediate: rt::room!(WasmInitExprImmediate),
             kind: WasmInitExprOperator::F64Const,
-            operands: ptr::null(),
+            operands: Ptr::null(),
         };
-        *this.immediate.f64_const() = v;
+        *this.immediate.f64_const().m() = v;
         this
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, v: *mut u8) {
-        (*this).kind = WasmInitExprOperator::S128Const;
-        (*this).operands = ptr::null();
+    pub unsafe fn construct(&self, v: Ptr<u8>) {
+        self.m().kind = WasmInitExprOperator::S128Const;
+        self.m().operands = Ptr::null();
         rt::memcpy_inline(
-            array::<u8, 16>::data_mut_u8(&raw mut (*this).immediate.s128_const) as *mut rt::c_void,
-            v as *const rt::c_void,
+            self.immediate.s128_const.data_mut().cast::<rt::c_void>(),
+            v.cast::<rt::c_void>(),
             SIMD128_SIZE as usize,
         );
     }
 
     #[inline]
-    pub unsafe fn heap_type(this: *const Self) -> HeapType { HeapType::from_bits(*(*this).immediate.heap_type()) }
+    pub unsafe fn heap_type(&self) -> HeapType { HeapType::from_bits(*self.immediate.heap_type()) }
 
     #[inline]
     // DCHECK(op == I32Add || op == I32Sub || op == I32Mul || op == I64Add || op == I64Sub || op == I64Mul);
-    pub unsafe fn binop(zone: *mut Zone, op: WasmInitExprOperator, lhs: Self, rhs: Self) -> Self {
+    pub unsafe fn binop(zone: Ptr<Zone>, op: WasmInitExprOperator, lhs: Self, rhs: Self) -> Self {
         Self::with_zone(zone, op, initializer_list::of(&[lhs, rhs]))
     }
 
     #[inline]
     pub unsafe fn global_get(index: u32) -> Self {
-        let mut expr = Self::from_wasm_init_expr_operator(WasmInitExprOperator::GlobalGet);
-        *expr.immediate.index() = index;
+        let expr = Self::from_wasm_init_expr_operator(WasmInitExprOperator::GlobalGet);
+        *expr.immediate.index().m() = index;
         expr
     }
 
     #[inline]
     pub unsafe fn ref_func_const(index: u32) -> Self {
-        let mut expr = Self::from_wasm_init_expr_operator(WasmInitExprOperator::RefFuncConst);
-        *expr.immediate.index() = index;
+        let expr = Self::from_wasm_init_expr_operator(WasmInitExprOperator::RefFuncConst);
+        *expr.immediate.index().m() = index;
         expr
     }
 
     #[inline]
     pub unsafe fn ref_null_const(heap_type: HeapType) -> Self {
-        let mut expr = Self::from_wasm_init_expr_operator(WasmInitExprOperator::RefNullConst);
-        *expr.immediate.heap_type() = heap_type.base.raw_bit_field();
+        let expr = Self::from_wasm_init_expr_operator(WasmInitExprOperator::RefNullConst);
+        *expr.immediate.heap_type().m() = heap_type.raw_bit_field();
         expr
     }
 
     #[inline]
-    pub unsafe fn struct_new(index: ModuleTypeIndex, elements: *mut ZoneVector<Self>) -> Self {
-        let mut expr = Self::with_kind(WasmInitExprOperator::StructNew, elements);
-        *expr.immediate.index() = index.base.index;
+    pub unsafe fn struct_new(index: ModuleTypeIndex, elements: Ptr<ZoneVector<Self>>) -> Self {
+        let expr = Self::with_kind(WasmInitExprOperator::StructNew, elements);
+        *expr.immediate.index().m() = index.index;
         expr
     }
 
     #[inline]
-    pub unsafe fn struct_new_desc(index: ModuleTypeIndex, elements: *mut ZoneVector<Self>) -> Self {
-        let mut expr = Self::with_kind(WasmInitExprOperator::StructNewDesc, elements);
-        *expr.immediate.index() = index.base.index;
+    pub unsafe fn struct_new_desc(index: ModuleTypeIndex, elements: Ptr<ZoneVector<Self>>) -> Self {
+        let expr = Self::with_kind(WasmInitExprOperator::StructNewDesc, elements);
+        *expr.immediate.index().m() = index.index;
         expr
     }
 
     #[inline]
     pub unsafe fn struct_new_default(index: ModuleTypeIndex) -> Self {
-        let mut expr = Self::from_wasm_init_expr_operator(WasmInitExprOperator::StructNewDefault);
-        *expr.immediate.index() = index.base.index;
+        let expr = Self::from_wasm_init_expr_operator(WasmInitExprOperator::StructNewDefault);
+        *expr.immediate.index().m() = index.index;
         expr
     }
 
     #[inline]
-    pub unsafe fn struct_new_default_desc(zone: *mut Zone, index: ModuleTypeIndex, descriptor: Self) -> Self {
-        let mut expr =
+    pub unsafe fn struct_new_default_desc(zone: Ptr<Zone>, index: ModuleTypeIndex, descriptor: Self) -> Self {
+        let expr =
             Self::with_zone(zone, WasmInitExprOperator::StructNewDefaultDesc, initializer_list::of(&[descriptor]));
-        *expr.immediate.index() = index.base.index;
+        *expr.immediate.index().m() = index.index;
         expr
     }
 
     #[inline]
-    pub unsafe fn array_new(zone: *mut Zone, index: ModuleTypeIndex, initial: Self, length: Self) -> Self {
-        let mut expr = Self::with_zone(zone, WasmInitExprOperator::ArrayNew, initializer_list::of(&[initial, length]));
-        *expr.immediate.index() = index.base.index;
+    pub unsafe fn array_new(zone: Ptr<Zone>, index: ModuleTypeIndex, initial: Self, length: Self) -> Self {
+        let expr = Self::with_zone(zone, WasmInitExprOperator::ArrayNew, initializer_list::of(&[initial, length]));
+        *expr.immediate.index().m() = index.index;
         expr
     }
 
     #[inline]
-    pub unsafe fn array_new_default(zone: *mut Zone, index: ModuleTypeIndex, length: Self) -> Self {
-        let mut expr = Self::with_zone(zone, WasmInitExprOperator::ArrayNewDefault, initializer_list::of(&[length]));
-        *expr.immediate.index() = index.base.index;
+    pub unsafe fn array_new_default(zone: Ptr<Zone>, index: ModuleTypeIndex, length: Self) -> Self {
+        let expr = Self::with_zone(zone, WasmInitExprOperator::ArrayNewDefault, initializer_list::of(&[length]));
+        *expr.immediate.index().m() = index.index;
         expr
     }
 
     #[inline]
-    pub unsafe fn array_new_fixed(index: ModuleTypeIndex, elements: *mut ZoneVector<Self>) -> Self {
-        let mut expr = Self::with_kind(WasmInitExprOperator::ArrayNewFixed, elements);
-        *expr.immediate.index() = index.base.index;
+    pub unsafe fn array_new_fixed(index: ModuleTypeIndex, elements: Ptr<ZoneVector<Self>>) -> Self {
+        let expr = Self::with_kind(WasmInitExprOperator::ArrayNewFixed, elements);
+        *expr.immediate.index().m() = index.index;
         expr
     }
 
     #[inline]
-    pub unsafe fn ref_i31(zone: *mut Zone, value: Self) -> Self {
+    pub unsafe fn ref_i31(zone: Ptr<Zone>, value: Self) -> Self {
         let expr = Self::with_zone(zone, WasmInitExprOperator::RefI31, initializer_list::of(&[value]));
         expr
     }
 
     #[inline]
-    pub unsafe fn any_convert_extern(zone: *mut Zone, arg: Self) -> Self {
+    pub unsafe fn any_convert_extern(zone: Ptr<Zone>, arg: Self) -> Self {
         Self::with_zone(zone, WasmInitExprOperator::AnyConvertExtern, initializer_list::of(&[arg]))
     }
 
     #[inline]
-    pub unsafe fn extern_convert_any(zone: *mut Zone, arg: Self) -> Self {
+    pub unsafe fn extern_convert_any(zone: Ptr<Zone>, arg: Self) -> Self {
         Self::with_zone(zone, WasmInitExprOperator::ExternConvertAny, initializer_list::of(&[arg]))
     }
 
     #[inline]
-    pub unsafe fn immediate(this: *const Self) -> WasmInitExprImmediate { (*this).immediate }
+    pub unsafe fn immediate(&self) -> WasmInitExprImmediate { self.immediate }
 
     #[inline]
-    pub unsafe fn kind(this: *const Self) -> WasmInitExprOperator { (*this).kind }
+    pub unsafe fn kind(&self) -> WasmInitExprOperator { self.kind }
 
     #[inline]
-    pub unsafe fn operands(this: *const Self) -> *const ZoneVector<Self> { (*this).operands }
+    pub unsafe fn operands(&self) -> Ptr<ZoneVector<Self>> { self.operands }
 
     #[inline]
     pub unsafe fn default_value(type_: ValueType) -> Self {
         // No initializer, emit a default value.
-        match type_.base.kind() {
+        match type_.kind() {
             ValueKind::I8 | ValueKind::I16 | ValueKind::I32 => Self::new(0),
             ValueKind::I64 => Self::from_isize(0),
             ValueKind::F16 | ValueKind::F32 => Self::from_f32(0.0),
@@ -253,31 +253,29 @@ impl WasmInitExpr {
             ValueKind::RefNull => Self::ref_null_const(type_.heap_type()),
             ValueKind::S128 => {
                 let mut value: [u8; SIMD128_SIZE as usize] = [0; SIMD128_SIZE as usize];
-                {
-                    rt::local!(v = Self::construct(&raw mut value as *mut u8));
-                    *v
-                }
+                rt::local!(v = Self::construct(value.p().cast()));
+                *v
             }
             ValueKind::Void | ValueKind::Top | ValueKind::Bottom | ValueKind::Ref => unreachable!(),
         }
     }
 
     #[inline]
-    pub unsafe fn with_kind(kind: WasmInitExprOperator, operands: *const ZoneVector<Self>) -> Self {
+    pub unsafe fn with_kind(kind: WasmInitExprOperator, operands: Ptr<ZoneVector<Self>>) -> Self {
         Self { immediate: rt::room!(WasmInitExprImmediate), kind, operands }
     }
 
     #[inline]
     pub unsafe fn from_wasm_init_expr_operator(kind: WasmInitExprOperator) -> Self {
-        Self { immediate: rt::room!(WasmInitExprImmediate), kind, operands: ptr::null() }
+        Self { immediate: rt::room!(WasmInitExprImmediate), kind, operands: Ptr::null() }
     }
 
     #[inline]
-    pub unsafe fn with_zone(zone: *mut Zone, kind: WasmInitExprOperator, operands: initializer_list<Self>) -> Self {
+    pub unsafe fn with_zone(zone: Ptr<Zone>, kind: WasmInitExprOperator, operands: initializer_list<Self>) -> Self {
         Self {
             immediate: rt::room!(WasmInitExprImmediate),
             kind,
-            operands: Zone::make(zone, ZoneVector::with_list(operands, zone)),
+            operands: zone.make(ZoneVector::with_list(operands, zone)),
         }
     }
 }

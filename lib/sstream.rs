@@ -9,7 +9,6 @@
 //
 // From third_party/libc++/src/include/sstream
 
-use std::ptr;
 use crate::copies::lib::istream::iostream;
 use crate::imports::{basic_ostringstream_vtt, basic_stringbuf_vtable, basic_stringstream_vtt};
 use crate::lib::ios::{ios, ios_base};
@@ -19,6 +18,7 @@ use crate::lib::streambuf::streambuf;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 // Class template basic_stringbuf [stringbuf]
 
@@ -27,94 +27,91 @@ use rt::offset_of;
 pub struct stringbuf {
     pub base: streambuf,
     pub __str: string,
-    pub __hm: *mut i8,
+    pub __hm: Ptr<i8>,
     pub __mode: u32,
 }
 
+rt::derives!(stringbuf, base: streambuf);
+
 impl stringbuf {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = (basic_stringbuf_vtable.p() as *const usize).add(2) as *const rt::Table;
-        string::destroy(&raw mut (*this).__str);
-        streambuf::destroy(this as *mut streambuf);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = basic_stringbuf_vtable.p().cast::<usize>().add(2).cast();
+        self.__str.destroy();
+        streambuf::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __wch: u32) {
-        streambuf::construct(this as *mut streambuf);
+    pub unsafe fn construct(&self, __wch: u32) {
+        streambuf::construct(self);
 
-        (*this).base.vptr = (basic_stringbuf_vtable.p() as *const usize).add(2) as *const rt::Table;
-        (*this).__str = string::new();
+        self.m().vptr = basic_stringbuf_vtable.p().cast::<usize>().add(2).cast();
+        self.m().__str = string::new();
 
-        (*this).__hm = ptr::null_mut();
-        (*this).__mode = __wch;
+        self.m().__hm = Ptr::null();
+        self.m().__mode = __wch;
         // it is implementation-defined whether we initialize eback() & friends to nullptr, and libc++ doesn't
-        Self::__init_buf_ptrs(this);
+        self.__init_buf_ptrs();
     }
 
     #[inline]
-    pub unsafe fn construct_with_value_copy(this: *mut Self, __s: *const string, __wch: u32) {
-        streambuf::construct(this as *mut streambuf);
+    pub unsafe fn construct_with_value_copy(&self, __s: Ptr<string>, __wch: u32) {
+        streambuf::construct(self);
 
-        (*this).base.vptr = (basic_stringbuf_vtable.p() as *const usize).add(2) as *const rt::Table;
-        (*this).__str = string::with_i8(string::get_allocator(__s));
+        self.m().vptr = basic_stringbuf_vtable.p().cast::<usize>().add(2).cast();
+        self.m().__str = string::with_i8(__s.get_allocator());
 
-        (*this).__hm = ptr::null_mut();
-        (*this).__mode = __wch;
-        Self::str_with_string_copy(this, __s);
+        self.m().__hm = Ptr::null();
+        self.m().__mode = __wch;
+        self.str_with_string_copy(__s);
     }
 
     #[inline]
-    pub unsafe fn str(ret: *mut string, this: *const Self) {
-        Self::str_with_sa(ret, this, &string::get_allocator(&raw const (*this).__str));
+    pub unsafe fn str(&self, ret: Ptr<string>) { self.str_with_sa(ret, Ptr::to(&mut self.__str.get_allocator())); }
+
+    #[inline]
+    pub unsafe fn str_with_sa(&self, ret: Ptr<string>, __sa: Ptr<allocator<i8>>) {
+        *ret.m() = string::with_string_view(self.view(), *__sa);
     }
 
     #[inline]
-    pub unsafe fn str_with_sa(ret: *mut string, this: *const Self, __sa: *const allocator<i8>) {
-        *ret = string::with_string_view(Self::view(this), *__sa);
+    pub unsafe fn str_with_string_copy(&self, __s: Ptr<string>) {
+        self.__str.assign_str_str_2(__s);
+        self.__init_buf_ptrs();
     }
 
-    #[inline]
-    pub unsafe fn str_with_string_copy(this: *mut Self, __s: *const string) {
-        string::assign_str_str_2(&raw mut (*this).__str, __s);
-        Self::__init_buf_ptrs(this);
-    }
-
-    pub unsafe fn __init_buf_ptrs(this: *mut Self) {
-        (*this).__hm = ptr::null_mut();
-        let data: *mut i8 = string::data_mut_i8(&raw mut (*this).__str);
-        let mut sz: usize = string::size(&raw const (*this).__str);
-        if ((*this).__mode & ios_base::IN) != 0 {
-            (*this).__hm = data.add(sz);
-            streambuf::setg(this as *mut streambuf, data, data, (*this).__hm);
+    pub unsafe fn __init_buf_ptrs(&self) {
+        self.m().__hm = Ptr::null();
+        let data: Ptr<i8> = self.__str.data_mut();
+        let mut sz: usize = self.__str.size();
+        if (self.__mode & ios_base::IN) != 0 {
+            self.m().__hm = data.add(sz);
+            self.setg(data, data, self.__hm);
         }
-        if ((*this).__mode & ios_base::OUT) != 0 {
-            (*this).__hm = data.add(sz);
-            string::resize(&raw mut (*this).__str, string::capacity::<{ string::MIN_CAP }>(&raw const (*this).__str));
-            streambuf::setp(this as *mut streambuf, data, data.add(string::size(&raw const (*this).__str)));
-            if ((*this).__mode & (ios_base::APP | ios_base::ATE)) != 0 {
+        if (self.__mode & ios_base::OUT) != 0 {
+            self.m().__hm = data.add(sz);
+            self.__str.resize(self.__str.capacity::<{ string::MIN_CAP }>());
+            self.setp(data, data.add(self.__str.size()));
+            if (self.__mode & (ios_base::APP | ios_base::ATE)) != 0 {
                 while sz > 2147483647 {
-                    streambuf::pbump(this as *mut streambuf, i32::MAX);
+                    self.pbump(i32::MAX);
                     sz -= 2147483647;
                 }
                 if sz > 0 {
-                    streambuf::pbump(this as *mut streambuf, sz as i32);
+                    self.pbump(sz as i32);
                 }
             }
         }
     }
 
-    pub unsafe fn view(this: *const Self) -> string_view {
-        if ((*this).__mode & ios_base::OUT) != 0 {
-            if (*(this as *mut Self)).__hm < streambuf::pptr(this as *const streambuf) {
-                (*(this as *mut Self)).__hm = streambuf::pptr(this as *const streambuf);
+    pub unsafe fn view(&self) -> string_view {
+        if (self.__mode & ios_base::OUT) != 0 {
+            if self.__hm < self.pptr() {
+                self.m().__hm = self.pptr();
             }
-            return string_view::with_begin(streambuf::pbase(this as *const streambuf), (*(this as *mut Self)).__hm);
-        } else if ((*this).__mode & ios_base::IN) != 0 {
-            return string_view::with_begin(
-                streambuf::eback(this as *const streambuf),
-                streambuf::egptr(this as *const streambuf),
-            );
+            return string_view::with_begin(self.pbase(), self.__hm);
+        } else if (self.__mode & ios_base::IN) != 0 {
+            return string_view::with_begin(self.eback(), self.egptr());
         }
         string_view::new()
     }
@@ -122,7 +119,7 @@ impl stringbuf {
 
 impl rt::Destroy for stringbuf {
     #[inline(always)]
-    unsafe fn destroy(this: *mut stringbuf) { stringbuf::destroy(this) }
+    unsafe fn destroy(this: *mut stringbuf) { stringbuf::destroy(&*this) }
 }
 
 // Class template basic_ostringstream [ostringstream]
@@ -130,47 +127,49 @@ impl rt::Destroy for stringbuf {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ostringstream {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub __sb: stringbuf,
     pub base: ios,
 }
 
+rt::derives!(ostringstream, base: ios);
+
 impl ostringstream {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::destroy_base(this, basic_ostringstream_vtt.p() as *const *const rt::Table);
-        ios::destroy((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
+    pub unsafe fn destroy(&self) {
+        self.destroy_base(basic_ostringstream_vtt.p().cast());
+        self.p().cast::<u8>().add(offset_of!(Self, base)).cast::<ios>().destroy();
     }
 
     #[inline]
-    pub unsafe fn destroy_base(this: *mut Self, vtt: *const *const rt::Table) {
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        stringbuf::destroy(&raw mut (*this).__sb);
-        ostream::destroy_base(this as *mut ostream, vtt.add(1));
+    pub unsafe fn destroy_base(&self, vtt: Ptr<Ptr<rt::Table>>) {
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(3);
+        self.__sb.destroy();
+        self.p().cast::<ostream>().destroy_base(vtt.add(1));
     }
 
     /// [ostringstream.cons] Constructors:
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
+    pub unsafe fn construct(&self) {
+        self.p().cast::<u8>().add(offset_of!(Self, base)).cast::<ios>().construct();
 
-        Self::construct_base(this, basic_ostringstream_vtt.p() as *const *const rt::Table);
+        self.construct_base(basic_ostringstream_vtt.p().cast());
     }
 
     #[inline]
-    pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table) {
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        ostream::construct_base_with_sb(this as *mut ostream, vtt.add(1), &raw mut (*this).__sb as *mut streambuf);
+    pub unsafe fn construct_base(&self, vtt: Ptr<Ptr<rt::Table>>) {
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(3);
+        self.p().cast::<ostream>().construct_base_with_sb(vtt.add(1), self.__sb.p().cast());
 
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        stringbuf::construct(&raw mut (*this).__sb, ios_base::OUT);
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(3);
+        self.__sb.construct(ios_base::OUT);
     }
 
     #[inline]
-    pub unsafe fn str(ret: *mut string, this: *const Self) { stringbuf::str(ret, &raw const (*this).__sb); }
+    pub unsafe fn str(&self, ret: Ptr<string>) { self.__sb.str(ret); }
 }
 
 #[repr(C)]
@@ -182,7 +181,7 @@ pub struct OstringstreamVtable {
 
 impl rt::Destroy for ostringstream {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ostringstream) { ostringstream::destroy(this) }
+    unsafe fn destroy(this: *mut ostringstream) { ostringstream::destroy(&*this) }
 }
 
 // Class template basic_stringstream [stringstream]
@@ -190,80 +189,77 @@ impl rt::Destroy for ostringstream {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct stringstream {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub __gc: isize,
-    pub vptr_16: *const rt::Table,
+    pub vptr_16: Ptr<rt::Table>,
     pub __sb: stringbuf,
     pub base: ios,
 }
 
+rt::derives!(stringstream, base: ios);
+
 impl stringstream {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::destroy_base(this, basic_stringstream_vtt.p() as *const *const rt::Table);
-        ios::destroy((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
+    pub unsafe fn destroy(&self) {
+        self.destroy_base(basic_stringstream_vtt.p().cast());
+        self.p().cast::<u8>().add(offset_of!(Self, base)).cast::<ios>().destroy();
     }
 
     #[inline]
-    pub unsafe fn destroy_base(this: *mut Self, vtt: *const *const rt::Table) {
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(8);
-        (*this).vptr_16 = *vtt.add(9);
-        stringbuf::destroy(&raw mut (*this).__sb);
-        iostream::destroy_base(this as *mut iostream, vtt.add(1));
+    pub unsafe fn destroy_base(&self, vtt: Ptr<Ptr<rt::Table>>) {
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(8);
+        self.m().vptr_16 = *vtt.add(9);
+        self.__sb.destroy();
+        self.p().cast::<iostream>().destroy_base(vtt.add(1));
     }
 
     /// [stringstream.cons] constructors
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
+    pub unsafe fn construct(&self) {
+        self.p().cast::<u8>().add(offset_of!(Self, base)).cast::<ios>().construct();
 
-        Self::construct_base(this, basic_stringstream_vtt.p() as *const *const rt::Table);
+        self.construct_base(basic_stringstream_vtt.p().cast());
     }
 
     #[inline]
-    pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table) {
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(8);
-        (*this).vptr_16 = *vtt.add(9);
-        iostream::construct_base(this as *mut iostream, vtt.add(1), &raw mut (*this).__sb as *mut streambuf);
+    pub unsafe fn construct_base(&self, vtt: Ptr<Ptr<rt::Table>>) {
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(8);
+        self.m().vptr_16 = *vtt.add(9);
+        self.p().cast::<iostream>().construct_base(vtt.add(1), self.__sb.p().cast());
 
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(8);
-        (*this).vptr_16 = *vtt.add(9);
-        stringbuf::construct(&raw mut (*this).__sb, ios_base::IN | ios_base::OUT);
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(8);
+        self.m().vptr_16 = *vtt.add(9);
+        self.__sb.construct(ios_base::IN | ios_base::OUT);
     }
 
     #[inline]
-    pub unsafe fn construct_with_string_copy(this: *mut Self, __s: *const string, __wch: u32) {
-        ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
+    pub unsafe fn construct_with_string_copy(&self, __s: Ptr<string>, __wch: u32) {
+        self.p().cast::<u8>().add(offset_of!(Self, base)).cast::<ios>().construct();
 
-        Self::construct_base_with_string_copy(this, basic_stringstream_vtt.p() as *const *const rt::Table, __s, __wch);
+        self.construct_base_with_string_copy(basic_stringstream_vtt.p().cast(), __s, __wch);
     }
 
     #[inline]
-    pub unsafe fn construct_base_with_string_copy(
-        this: *mut Self,
-        vtt: *const *const rt::Table,
-        __s: *const string,
-        __wch: u32,
-    ) {
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(8);
-        (*this).vptr_16 = *vtt.add(9);
-        iostream::construct_base(this as *mut iostream, vtt.add(1), &raw mut (*this).__sb as *mut streambuf);
+    pub unsafe fn construct_base_with_string_copy(&self, vtt: Ptr<Ptr<rt::Table>>, __s: Ptr<string>, __wch: u32) {
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(8);
+        self.m().vptr_16 = *vtt.add(9);
+        self.p().cast::<iostream>().construct_base(vtt.add(1), self.__sb.p().cast());
 
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(8);
-        (*this).vptr_16 = *vtt.add(9);
-        stringbuf::construct_with_value_copy(&raw mut (*this).__sb, __s, __wch);
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(8);
+        self.m().vptr_16 = *vtt.add(9);
+        self.__sb.construct_with_value_copy(__s, __wch);
     }
 
     #[inline]
-    pub unsafe fn str(ret: *mut string, this: *const Self) { stringbuf::str(ret, &raw const (*this).__sb); }
+    pub unsafe fn str(&self, ret: Ptr<string>) { self.__sb.str(ret); }
 }
 
 impl rt::Destroy for stringstream {
     #[inline(always)]
-    unsafe fn destroy(this: *mut stringstream) { stringstream::destroy(this) }
+    unsafe fn destroy(this: *mut stringstream) { stringstream::destroy(&*this) }
 }

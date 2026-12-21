@@ -4,19 +4,16 @@
 //
 // From src/ast/source-range-ast-visitor.cc, src/ast/source-range-ast-visitor.h
 
-use std::ptr;
-use crate::lib::functional::__hash_impl;
 use crate::lib::hash_table::ne_hash_const_iterator;
 use crate::lib::unordered_set::UnorderedSetI32EqualTo;
 use crate::src::ast::ast::{
-    AstNode, Block, CaseClause, Expression, FunctionLiteral, ReturnStatement, Statement, SwitchStatement,
-    TryCatchStatement, TryFinallyStatement,
+    AstNode, Block, Expression, FunctionLiteral, Statement, SwitchStatement, TryCatchStatement, TryFinallyStatement,
 };
 use crate::src::ast::ast_source_ranges::{AstNodeSourceRanges, SourceRangeKind, SourceRangeMap};
 use crate::src::ast::ast_traversal_visitor::AstTraversalVisitor;
 use crate::src::base::logging::check;
-use crate::src::zone::zone::ZoneObject;
 use crate::src::zone::zone_list::ZoneList;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Post-processes generated source ranges while the AST structure still exists.
 ///
@@ -32,162 +29,144 @@ use crate::src::zone::zone_list::ZoneList;
 #[derive(Clone, Copy)]
 pub struct SourceRangeAstVisitor {
     pub base: AstTraversalVisitor<SourceRangeAstVisitor>,
-    pub source_range_map: *mut SourceRangeMap,
+    pub source_range_map: Ptr<SourceRangeMap>,
     pub continuation_positions: UnorderedSetI32EqualTo,
 }
 
+rt::derives!(SourceRangeAstVisitor, base: AstTraversalVisitor<SourceRangeAstVisitor>);
+
 impl SourceRangeAstVisitor {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        UnorderedSetI32EqualTo::destroy(&raw mut (*this).continuation_positions);
-        AstTraversalVisitor::destroy(this as *mut AstTraversalVisitor<Self>);
+    pub unsafe fn destroy(&self) {
+        self.continuation_positions.destroy();
+        AstTraversalVisitor::<Self>::destroy(self);
     }
 }
 
 impl rt::Destroy for SourceRangeAstVisitor {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SourceRangeAstVisitor) { SourceRangeAstVisitor::destroy(this) }
+    unsafe fn destroy(this: *mut SourceRangeAstVisitor) { SourceRangeAstVisitor::destroy(&*this) }
 }
 
 impl SourceRangeAstVisitor {
-    pub unsafe fn construct(
-        this: *mut Self,
-        stack_limit: usize,
-        root: *mut Expression,
-        source_range_map: *mut SourceRangeMap,
-    ) {
-        *(this as *mut AstTraversalVisitor<Self>) = AstTraversalVisitor::new(stack_limit, root as *mut AstNode);
-        (*this).source_range_map = source_range_map;
-        (*this).continuation_positions = UnorderedSetI32EqualTo::new();
+    pub unsafe fn construct(&self, stack_limit: usize, root: Ptr<Expression>, source_range_map: Ptr<SourceRangeMap>) {
+        *self.p().cast::<AstTraversalVisitor<Self>>().m() = AstTraversalVisitor::new(stack_limit, root.cast());
+        self.m().source_range_map = source_range_map;
+        self.m().continuation_positions = UnorderedSetI32EqualTo::new();
     }
 
-    pub unsafe fn visit_block(this: *mut Self, stmt: *mut Block) {
-        AstTraversalVisitor::<Self>::visit_block(this as *mut AstTraversalVisitor<Self>, stmt);
-        let stmts = Block::statements(stmt);
-        let enclosing_source_ranges = SourceRangeMap::find((*this).source_range_map, stmt as *mut ZoneObject);
+    pub unsafe fn visit_block(&self, stmt: Ptr<Block>) {
+        AstTraversalVisitor::<Self>::visit_block(self, stmt);
+        let stmts = stmt.statements();
+        let enclosing_source_ranges = self.source_range_map.find(stmt.cast());
         if !enclosing_source_ranges.is_null() {
             check!(
-                AstNodeSourceRanges::has_range(enclosing_source_ranges, SourceRangeKind::Continuation),
+                enclosing_source_ranges.has_range(SourceRangeKind::Continuation),
                 c"enclosingSourceRanges->HasRange(SourceRangeKind::kContinuation)"
             );
-            Self::maybe_remove_last_continuation_range(this, stmts);
+            self.maybe_remove_last_continuation_range(stmts);
         }
     }
 
-    pub unsafe fn visit_switch_statement(this: *mut Self, stmt: *mut SwitchStatement) {
-        AstTraversalVisitor::<Self>::visit_switch_statement(this as *mut AstTraversalVisitor<Self>, stmt);
-        let clauses = SwitchStatement::cases(stmt);
-        for clause in rt::values(ZoneList::begin_mut(clauses), ZoneList::end_mut(clauses)) {
-            Self::maybe_remove_last_continuation_range(this, CaseClause::statements(clause));
+    pub unsafe fn visit_switch_statement(&self, stmt: Ptr<SwitchStatement>) {
+        AstTraversalVisitor::<Self>::visit_switch_statement(self, stmt);
+        let clauses = stmt.cases();
+        for clause in rt::values(clauses.begin_mut(), clauses.end_mut()) {
+            self.maybe_remove_last_continuation_range(clause.statements());
         }
     }
 
-    pub unsafe fn visit_function_literal(this: *mut Self, expr: *mut FunctionLiteral) {
-        AstTraversalVisitor::<Self>::visit_function_literal(this as *mut AstTraversalVisitor<Self>, expr);
-        let stmts = FunctionLiteral::body(expr);
-        Self::maybe_remove_last_continuation_range(this, stmts);
+    pub unsafe fn visit_function_literal(&self, expr: Ptr<FunctionLiteral>) {
+        AstTraversalVisitor::<Self>::visit_function_literal(self, expr);
+        let stmts = expr.body();
+        self.maybe_remove_last_continuation_range(stmts);
     }
 
-    pub unsafe fn visit_try_catch_statement(this: *mut Self, stmt: *mut TryCatchStatement) {
-        AstTraversalVisitor::<Self>::visit_try_catch_statement(this as *mut AstTraversalVisitor<Self>, stmt);
-        Self::maybe_remove_continuation_range(this, &raw mut (*(*stmt).base.try_block()).base.base);
-        Self::maybe_remove_continuation_range_of_async_return(this, stmt);
+    pub unsafe fn visit_try_catch_statement(&self, stmt: Ptr<TryCatchStatement>) {
+        AstTraversalVisitor::<Self>::visit_try_catch_statement(self, stmt);
+        self.maybe_remove_continuation_range(stmt.try_block().base.base.p());
+        self.maybe_remove_continuation_range_of_async_return(stmt);
     }
 
-    pub unsafe fn visit_try_finally_statement(this: *mut Self, stmt: *mut TryFinallyStatement) {
-        AstTraversalVisitor::<Self>::visit_try_finally_statement(this as *mut AstTraversalVisitor<Self>, stmt);
-        Self::maybe_remove_continuation_range(this, &raw mut (*(*stmt).base.try_block()).base.base);
+    pub unsafe fn visit_try_finally_statement(&self, stmt: Ptr<TryFinallyStatement>) {
+        AstTraversalVisitor::<Self>::visit_try_finally_statement(self, stmt);
+        self.maybe_remove_continuation_range(stmt.try_block().base.base.p());
     }
 
-    pub unsafe fn visit_node(this: *mut Self, node: *mut AstNode) -> bool {
-        let range = SourceRangeMap::find((*this).source_range_map, node as *mut ZoneObject);
+    pub unsafe fn visit_node(&self, node: Ptr<AstNode>) -> bool {
+        let range = self.source_range_map.find(node.cast());
         if range.is_null() {
             return true;
         }
-        if !AstNodeSourceRanges::has_range(range, SourceRangeKind::Continuation) {
+        if !range.has_range(SourceRangeKind::Continuation) {
             return true;
         }
         // Called in pre-order. In case of conflicting continuation ranges, only the
         // outermost range may survive.
 
-        let mut continuation = AstNodeSourceRanges::get_range(range, SourceRangeKind::Continuation);
+        let mut continuation = range.get_range(SourceRangeKind::Continuation);
         if ne_hash_const_iterator(
-            UnorderedSetI32EqualTo::find_mut_2::<__hash_impl<i32>>(
-                &raw mut (*this).continuation_positions,
-                &raw const continuation.start,
-            ),
-            UnorderedSetI32EqualTo::end_mut(&raw mut (*this).continuation_positions),
+            self.continuation_positions.find_mut(continuation.start.p()),
+            self.continuation_positions.end_mut(),
         ) {
-            AstNodeSourceRanges::dyn_remove_continuation_range(range);
+            range.dyn_remove_continuation_range();
         } else {
-            UnorderedSetI32EqualTo::emplace::<*mut i32, __hash_impl<i32>>(
-                &raw mut (*this).continuation_positions,
-                &raw mut continuation.start,
-            );
+            self.continuation_positions.emplace::<Ptr<i32>>(continuation.start.p());
         }
         true
     }
 
-    pub unsafe fn maybe_remove_continuation_range(this: *mut Self, last_statement: *mut Statement) {
-        let last_range: *mut AstNodeSourceRanges = if (*last_statement).base.is_expression_statement()
-            && (*(*AstNode::as_expression_statement(last_statement as *mut AstNode)).expression()).base.is_throw()
+    pub unsafe fn maybe_remove_continuation_range(&self, last_statement: Ptr<Statement>) {
+        let last_range: Ptr<AstNodeSourceRanges> = if last_statement.is_expression_statement()
+            && last_statement.as_expression_statement().expression().is_throw()
         {
             // For ThrowStatement, source range is tied to Throw expression not
             // ExpressionStatement.
-            SourceRangeMap::find(
-                (*this).source_range_map,
-                (*AstNode::as_expression_statement(last_statement as *mut AstNode)).expression() as *mut ZoneObject,
-            )
+            self.source_range_map.find(last_statement.as_expression_statement().expression().cast())
         } else {
-            SourceRangeMap::find((*this).source_range_map, last_statement as *mut ZoneObject)
+            self.source_range_map.find(last_statement.cast())
         };
         if last_range.is_null() {
             return;
         }
-        if AstNodeSourceRanges::has_range(last_range, SourceRangeKind::Continuation) {
-            AstNodeSourceRanges::dyn_remove_continuation_range(last_range);
+        if last_range.has_range(SourceRangeKind::Continuation) {
+            last_range.dyn_remove_continuation_range();
         }
     }
 
-    pub unsafe fn maybe_remove_last_continuation_range(this: *mut Self, statements: *mut ZoneList<*mut Statement>) {
-        if ZoneList::is_empty(statements) {
+    pub unsafe fn maybe_remove_last_continuation_range(&self, statements: Ptr<ZoneList<Ptr<Statement>>>) {
+        if statements.is_empty() {
             return;
         }
-        Self::maybe_remove_continuation_range(this, *ZoneList::last(statements));
+        self.maybe_remove_continuation_range(*statements.last());
     }
 }
 
-pub unsafe fn find_last_non_synthetic_statement(statements: *mut ZoneList<*mut Statement>) -> *mut Statement {
-    let mut i = ZoneList::length(statements).wrapping_sub(1);
+pub unsafe fn find_last_non_synthetic_statement(statements: Ptr<ZoneList<Ptr<Statement>>>) -> Ptr<Statement> {
+    let mut i = statements.length().wrapping_sub(1);
     while i >= 0 {
         'next: {
-            let stmt = *ZoneList::at(statements, i);
-            if (*stmt).base.is_return_statement()
-                && ReturnStatement::is_synthetic_async_return(AstNode::as_return_statement(stmt as *mut AstNode))
-            {
+            let stmt = *statements.at(i);
+            if stmt.is_return_statement() && stmt.as_return_statement().is_synthetic_async_return() {
                 break 'next;
             }
             return stmt;
         }
         i -= 1;
     }
-    ptr::null_mut()
+    Ptr::null()
 }
 
 impl SourceRangeAstVisitor {
-    pub unsafe fn maybe_remove_continuation_range_of_async_return(
-        this: *mut Self,
-        try_catch_stmt: *mut TryCatchStatement,
-    ) {
+    pub unsafe fn maybe_remove_continuation_range_of_async_return(&self, try_catch_stmt: Ptr<TryCatchStatement>) {
         // Detect try-catch inserted by NewTryCatchStatementForAsyncAwait in the
         // parser (issued for async functions, including async generators), and
         // remove the continuation range of the last statement, such that the
         // range of the enclosing function body is used.
-        if TryCatchStatement::is_try_catch_for_async(try_catch_stmt) {
-            let last_non_synthetic =
-                find_last_non_synthetic_statement(Block::statements((*try_catch_stmt).base.try_block()));
+        if try_catch_stmt.is_try_catch_for_async() {
+            let last_non_synthetic = find_last_non_synthetic_statement(try_catch_stmt.try_block().statements());
             if !last_non_synthetic.is_null() {
-                Self::maybe_remove_continuation_range(this, last_non_synthetic);
+                self.maybe_remove_continuation_range(last_non_synthetic);
             }
         }
     }

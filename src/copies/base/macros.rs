@@ -4,6 +4,10 @@
 //
 // From src/base/macros.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// Return the largest multiple of m which is <= x.
 #[inline]
 pub unsafe fn round_down_with_isize_i32(x: i32, m: isize) -> i32 {

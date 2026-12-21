@@ -22,6 +22,7 @@ extern class RegExpData extends ExposedTrustedObject {
   escaped_source: String;
   flags: Smi;
   wrapper: RegExpDataWrapper;
+  capture_count: Smi;
   quick_check_mask: uint32;
   quick_check_value: uint32;
   // One bit per latin-1 character; see RegExpData::kQuickCheckBitsetWords.
@@ -33,6 +34,8 @@ extern class RegExpData extends ExposedTrustedObject {
 @cppObjectLayoutDefinition
 extern class AtomRegExpData extends RegExpData {
   pattern: String;
+  ticks_until_tier_up: Smi;
+  irregexp_data: ProtectedPointer<IrRegExpData>;
 }
 
 @cppScope('IrRegExpData::Bits')
@@ -51,7 +54,6 @@ extern class IrRegExpData extends RegExpData {
   latin1_code: TrustedPointer<Code>;
   uc16_code: TrustedPointer<Code>;
   max_register_count: Smi;
-  capture_count: Smi;
   ticks_until_tier_up: Smi;
   backtrack_limit: Smi;
   bit_field: SmiTagged<IrRegExpDataBits>;
@@ -109,10 +111,6 @@ extern shape JSRegExpResult extends JSArray {
   index: JSAny;
   input: JSAny;
   groups: JSAny;
-
-  // The below fields are for internal use only.
-  regexp_input: String;
-  regexp_last_index: Smi;
 }
 
 extern shape JSRegExpResultWithIndices extends JSRegExpResult {

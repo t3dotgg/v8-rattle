@@ -4,12 +4,10 @@
 //
 // From src/objects/string-comparator.cc, src/objects/string-comparator.h
 
-use std::ptr;
-use crate::src::objects::string::{
-    ConsStringIterator, SharedStringAccessGuardIfNeeded, String, VisitOneByteString, VisitTwoByteString,
-};
+use crate::src::objects::string::{ConsStringIterator, SharedStringAccessGuardIfNeeded, String};
 use crate::src::objects::tagged::Tagged;
 use crate::src::utils::utils::compare_chars_equal;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -24,156 +22,149 @@ pub struct StringComparatorState {
     pub iter: ConsStringIterator,
     pub is_one_byte: bool,
     pub length: i32,
-    pub buffer8: *const u8,
+    pub buffer8: Ptr<u8>,
 }
 
 impl StringComparatorState {
     #[inline(always)]
-    pub unsafe fn buffer16(&self) -> *mut *const u16 { &raw const self.buffer8 as *mut *const u16 }
+    pub unsafe fn buffer16(&self) -> Ptr<Ptr<u16>> { Ptr::new(&raw const self.buffer8 as *mut Ptr<u16>) }
 }
 
 impl StringComparatorState {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ConsStringIterator::construct(&raw mut (*this).iter);
-        (*this).is_one_byte = true;
-        (*this).length = 0;
-        (*this).buffer8 = ptr::null();
+    pub unsafe fn construct(&self) {
+        self.iter.construct();
+        self.m().is_one_byte = true;
+        self.m().length = 0;
+        self.m().buffer8 = Ptr::null();
     }
 
     #[inline]
-    pub unsafe fn visit_one_byte_string(this: *mut Self, chars: *const u8, length: i32) {
-        (*this).is_one_byte = true;
-        (*this).buffer8 = chars;
-        (*this).length = length;
+    pub unsafe fn visit_one_byte_string(&self, chars: Ptr<u8>, length: i32) {
+        self.m().is_one_byte = true;
+        self.m().buffer8 = chars;
+        self.m().length = length;
     }
 
     #[inline]
-    pub unsafe fn visit_two_byte_string(this: *mut Self, chars: *const u16, length: i32) {
-        (*this).is_one_byte = false;
-        *(*this).buffer16() = chars;
-        (*this).length = length;
+    pub unsafe fn visit_two_byte_string(&self, chars: Ptr<u16>, length: i32) {
+        self.m().is_one_byte = false;
+        *self.buffer16().m() = chars;
+        self.m().length = length;
     }
 }
 
 impl StringComparator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        StringComparatorState::construct(&raw mut (*this).state_1);
-        StringComparatorState::construct(&raw mut (*this).state_2);
+    pub unsafe fn construct(&self) {
+        self.state_1.construct();
+        self.state_2.construct();
     }
 
     #[inline]
     pub unsafe fn equals_u8_u8(
-        state_1: *mut StringComparatorState,
-        state_2: *mut StringComparatorState,
+        state_1: Ptr<StringComparatorState>,
+        state_2: Ptr<StringComparatorState>,
         to_check: i32,
     ) -> bool {
-        let a = (*state_1).buffer8;
-        let b = (*state_2).buffer8;
+        let a = state_1.buffer8;
+        let b = state_2.buffer8;
         compare_chars_equal(a, b, to_check as usize)
     }
 
     #[inline]
     pub unsafe fn equals_u8_u16(
-        state_1: *mut StringComparatorState,
-        state_2: *mut StringComparatorState,
+        state_1: Ptr<StringComparatorState>,
+        state_2: Ptr<StringComparatorState>,
         to_check: i32,
     ) -> bool {
-        let a = (*state_1).buffer8;
-        let b = (*state_2).buffer8 as *const u16;
+        let a = state_1.buffer8;
+        let b = state_2.buffer8.cast::<u16>();
         compare_chars_equal(a, b, to_check as usize)
     }
 
     #[inline]
     pub unsafe fn equals_u16_u8(
-        state_1: *mut StringComparatorState,
-        state_2: *mut StringComparatorState,
+        state_1: Ptr<StringComparatorState>,
+        state_2: Ptr<StringComparatorState>,
         to_check: i32,
     ) -> bool {
-        let a = (*state_1).buffer8 as *const u16;
-        let b = (*state_2).buffer8;
+        let a = state_1.buffer8.cast::<u16>();
+        let b = state_2.buffer8;
         compare_chars_equal(a, b, to_check as usize)
     }
 
     #[inline]
     pub unsafe fn equals_u16_u16(
-        state_1: *mut StringComparatorState,
-        state_2: *mut StringComparatorState,
+        state_1: Ptr<StringComparatorState>,
+        state_2: Ptr<StringComparatorState>,
         to_check: i32,
     ) -> bool {
-        let a = (*state_1).buffer8 as *const u16;
-        let b = (*state_2).buffer8 as *const u16;
+        let a = state_1.buffer8.cast::<u16>();
+        let b = state_2.buffer8.cast::<u16>();
         compare_chars_equal(a, b, to_check as usize)
     }
 }
 
-rt::forward!(StringComparatorState as VisitOneByteString: visit_one_byte_string(this: *mut Self, chars: *const u8, length: i32) = Self::visit_one_byte_string);
-rt::forward!(StringComparatorState as VisitTwoByteString: visit_two_byte_string(this: *mut Self, chars: *const u16, length: i32) = Self::visit_two_byte_string);
-
 impl StringComparatorState {
-    pub unsafe fn init(
-        this: *mut Self,
-        mut string: Tagged<String>,
-        access_guard: *const SharedStringAccessGuardIfNeeded,
-    ) {
-        let cons_string = String::visit_flat_visitor(this, string, 0, access_guard);
-        ConsStringIterator::reset(&raw mut (*this).iter, cons_string, 0);
+    pub unsafe fn init(&self, mut string: Tagged<String>, access_guard: Ptr<SharedStringAccessGuardIfNeeded>) {
+        let cons_string = String::visit_flat_visitor(self.p(), string, 0, access_guard);
+        self.iter.reset(cons_string, 0);
         if !cons_string.base.is_null() {
             let mut offset: u32 = 0;
-            string = ConsStringIterator::next(&raw mut (*this).iter, &raw mut offset);
+            string = self.iter.next(offset.p());
             // We are resetting the iterator with zero offset, so we should never have
             // a per-segment offset.
             rt::dcheck!(offset == 0);
-            String::visit_flat_visitor(this, string, 0, access_guard);
+            String::visit_flat_visitor(self.p(), string, 0, access_guard);
         }
     }
 
-    pub unsafe fn advance(this: *mut Self, consumed: i32, access_guard: *const SharedStringAccessGuardIfNeeded) {
-        rt::dcheck!(consumed <= (*this).length);
+    pub unsafe fn advance(&self, consumed: i32, access_guard: Ptr<SharedStringAccessGuardIfNeeded>) {
+        rt::dcheck!(consumed <= self.length);
         // Still in buffer.
-        if (*this).length != consumed {
-            if (*this).is_one_byte {
-                (*this).buffer8 = (*this).buffer8.offset(consumed as isize);
+        if self.length != consumed {
+            if self.is_one_byte {
+                self.m().buffer8 = self.buffer8.offset(consumed as isize);
             } else {
-                let p = (*this).buffer16();
-                *p = (*p).offset(consumed as isize);
+                let p = self.buffer16();
+                *p.m() = (*p).offset(consumed as isize);
             }
-            (*this).length = (*this).length.wrapping_sub(consumed);
+            self.m().length = self.length.wrapping_sub(consumed);
             return;
         }
         // Advance state.
         let mut offset: u32 = 0;
-        let next = ConsStringIterator::next(&raw mut (*this).iter, &raw mut offset);
+        let next = self.iter.next(offset.p());
         rt::dcheck!(0 == offset);
         rt::dcheck!(!next.base.is_null());
-        String::visit_flat_visitor(this, next, 0, access_guard);
+        String::visit_flat_visitor(self.p(), next, 0, access_guard);
     }
 }
 
 impl StringComparator {
     pub unsafe fn equals_string(
-        this: *mut Self,
+        &self,
         string_1: Tagged<String>,
         string_2: Tagged<String>,
-        access_guard: *const SharedStringAccessGuardIfNeeded,
+        access_guard: Ptr<SharedStringAccessGuardIfNeeded>,
     ) -> bool {
-        let mut length = String::length(string_1.arrow()) as i32;
-        StringComparatorState::init(&raw mut (*this).state_1, string_1, access_guard);
-        StringComparatorState::init(&raw mut (*this).state_2, string_2, access_guard);
+        let mut length = string_1.length() as i32;
+        self.state_1.init(string_1, access_guard);
+        self.state_2.init(string_2, access_guard);
         loop {
-            let to_check = (*this).state_1.length.min((*this).state_2.length);
+            let to_check = self.state_1.length.min(self.state_2.length);
             rt::dcheck!(to_check > 0 && to_check <= length);
-            let is_equal: bool = if (*this).state_1.is_one_byte {
-                if (*this).state_2.is_one_byte {
-                    Self::equals_u8_u8(&raw mut (*this).state_1, &raw mut (*this).state_2, to_check)
+            let is_equal: bool = if self.state_1.is_one_byte {
+                if self.state_2.is_one_byte {
+                    Self::equals_u8_u8(self.state_1.p(), self.state_2.p(), to_check)
                 } else {
-                    Self::equals_u8_u16(&raw mut (*this).state_1, &raw mut (*this).state_2, to_check)
+                    Self::equals_u8_u16(self.state_1.p(), self.state_2.p(), to_check)
                 }
-            } else if (*this).state_2.is_one_byte {
-                Self::equals_u16_u8(&raw mut (*this).state_1, &raw mut (*this).state_2, to_check)
+            } else if self.state_2.is_one_byte {
+                Self::equals_u16_u8(self.state_1.p(), self.state_2.p(), to_check)
             } else {
-                Self::equals_u16_u16(&raw mut (*this).state_1, &raw mut (*this).state_2, to_check)
+                Self::equals_u16_u16(self.state_1.p(), self.state_2.p(), to_check)
             };
             // Looping done.
             if !is_equal {
@@ -184,8 +175,8 @@ impl StringComparator {
             if length == 0 {
                 return true;
             }
-            StringComparatorState::advance(&raw mut (*this).state_1, to_check, access_guard);
-            StringComparatorState::advance(&raw mut (*this).state_2, to_check, access_guard);
+            self.state_1.advance(to_check, access_guard);
+            self.state_2.advance(to_check, access_guard);
         }
     }
 }

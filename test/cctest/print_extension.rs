@@ -36,8 +36,7 @@ use crate::include::v8_object::SideEffectType;
 use crate::include::v8_primitive::{String, Utf8Value};
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate};
 use crate::include::v8_value::Value;
-use crate::lib::memory::Delete;
-use crate::src::base::lazy_instance::Construct;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -45,29 +44,22 @@ pub struct PrintExtension {
     pub base: Extension,
 }
 
+rt::derives!(PrintExtension, base: Extension);
+
 impl PrintExtension {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const PrintExtensionVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<PrintExtensionVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Extension::destroy(this as *mut Extension); }
-}
+    pub unsafe fn destroy(&self) { Extension::destroy(self); }
 
-rt::forward!(PrintExtension as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl PrintExtension {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Extension::construct(
-            this as *mut Extension,
-            c"v8/print".as_ptr(),
-            c"native function print();".as_ptr(),
-            0,
-            ptr::null_mut(),
-            -1,
-        );
-        (*this).base.vptr = rt::table!(PRINT_EXTENSION_VTABLE);
+    pub unsafe fn construct(&self) {
+        Extension::construct(self, c"v8/print".p(), c"native function print();".p(), 0, Ptr::null(), -1);
+        self.m().vptr = Ptr::new(rt::table!(PRINT_EXTENSION_VTABLE));
     }
+
+    pub unsafe fn print_plain(p0: *const FunctionCallbackInfo<Value>) { Self::print(Ptr::new(p0)) }
 }
 
 #[repr(C)]
@@ -82,61 +74,54 @@ pub static PRINT_EXTENSION_VTABLE: rt::Const<(rt::VTable<PrintExtensionVtable>,)
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PrintExtensionVtable {
-        destroy: PrintExtension::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PrintExtension::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         get_native_function_template: |p0, p1, p2| unsafe {
-            PrintExtension::get_native_function_template(p0, p1, rt::same_bytes(p2))
+            (*p0).get_native_function_template(Ptr::new(p1), rt::same_bytes(p2))
         },
     },
 },));
 
-rt::forward!(PrintExtension as Construct: construct(this: *mut Self) = Self::construct);
-
 impl PrintExtension {
     pub unsafe fn get_native_function_template(
-        this: *mut Self,
-        isolate: *mut Isolate,
+        &self,
+        isolate: Ptr<Isolate>,
         str_: Local<String>,
     ) -> Local<FunctionTemplate> {
         FunctionTemplate::make(
             isolate,
-            Some(Self::print),
+            Some(Self::print_plain),
             Local::new(),
             Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            ptr::null(),
+            Ptr::null(),
             0,
             0,
             0,
         )
     }
 
-    pub unsafe fn print(info: *const FunctionCallbackInfo<Value>) {
+    pub unsafe fn print(info: Ptr<FunctionCallbackInfo<Value>>) {
         let mut i: i32 = 0;
-        while i < FunctionCallbackInfo::<Value>::length(info) {
+        while i < info.length() {
             {
                 if i != 0 {
-                    rt::printf(c" ".as_ptr(), rt::va!());
+                    rt::printf(c" ".p(), rt::va!());
                 }
-                let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo::<Value>::get_isolate(info)));
-                rt::object!(
-                    str_ = Utf8Value::construct(
-                        FunctionCallbackInfo::<Value>::get_isolate(info),
-                        FunctionCallbackInfo::<Value>::index(info, i)
-                    )
-                );
-                if Utf8Value::deref_mut(str_).is_null() {
+                let _scope = rt::scoped(HandleScope::new(info.get_isolate()));
+                rt::object!(str_ = Utf8Value::construct(info.get_isolate(), info.index(i)));
+                if (*str_).deref_mut().is_null() {
                     return;
                 }
-                rt::printf(c"%s".as_ptr(), rt::va!(Utf8Value::deref_mut(str_)));
+                rt::printf(c"%s".p(), rt::va!((*str_).deref_mut()));
             }
             i += 1;
         }
-        rt::printf(c"\n".as_ptr(), rt::va!());
+        rt::printf(c"\n".p(), rt::va!());
     }
 }

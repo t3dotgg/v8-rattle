@@ -3,11 +3,11 @@
 //
 // From third_party/icu/source/common/unicode/localematcher.h
 
-use std::ptr;
 use crate::imports::{dispose_6, dispose_7, dispose_8};
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, U_ZERO_ERROR};
 use crate::opaque::{LSR, LikelySubtags, LocaleDistance, UHashtable, UVector};
+use rt::{Place as _, Ptr, Text as _};
 
 // © 2019 and later: Unicode, Inc. and others.
 // License & terms of use: http://www.unicode.org/copyright.html
@@ -139,26 +139,26 @@ pub const ULOCMATCH_DIRECTION_ONLY_TWO_WAY: ULocMatchDirection = 1;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocaleMatcher {
-    pub likely_subtags: *const LikelySubtags,
-    pub locale_distance: *const LocaleDistance,
+    pub likely_subtags: Ptr<LikelySubtags>,
+    pub locale_distance: Ptr<LocaleDistance>,
     pub threshold_distance: i32,
     pub demotion_per_desired_locale: i32,
     pub favor_subtag: ULocMatchFavorSubtag,
     pub direction: ULocMatchDirection,
     /// These are in input order.
-    pub supported_locales: *mut *const Locale,
-    pub lsrs: *mut LSR,
+    pub supported_locales: Ptr<Ptr<Locale>>,
+    pub lsrs: Ptr<LSR>,
     pub supported_locales_length: i32,
     /// These are in preference order: 1. Default locale 2. paradigm locales 3. others.
     /// Map<LSR, Integer>
-    pub supported_lsr_to_index: *mut UHashtable,
+    pub supported_lsr_to_index: Ptr<UHashtable>,
     /// Array versions of the supportedLsrToIndex keys and values.
     /// The distance lookup loops over the supportedLSRs and returns the index of the best match.
-    pub supported_lsrs: *mut *const LSR,
-    pub supported_indexes: *mut i32,
+    pub supported_lsrs: Ptr<Ptr<LSR>>,
+    pub supported_indexes: Ptr<i32>,
     pub supported_lsrs_length: i32,
-    pub owned_default_locale: *mut Locale,
-    pub default_locale: *const Locale,
+    pub owned_default_locale: Ptr<Locale>,
+    pub default_locale: Ptr<Locale>,
 }
 
 /// Data for the best-matching pair of a desired and a supported locale.
@@ -168,8 +168,8 @@ pub struct LocaleMatcher {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocaleMatcherResult {
-    pub desired_locale: *const Locale,
-    pub supported_locale: *const Locale,
+    pub desired_locale: Ptr<Locale>,
+    pub supported_locale: Ptr<Locale>,
     pub desired_index: i32,
     pub supported_index: i32,
     pub desired_is_owned: i8,
@@ -185,7 +185,7 @@ impl LocaleMatcherResult {
     /// @return the index of the best-matching supported locale, or -1.
     /// @stable ICU 65
     #[inline]
-    pub unsafe fn get_supported_index(this: *const Self) -> i32 { (*this).supported_index }
+    pub unsafe fn get_supported_index(&self) -> i32 { self.supported_index }
 }
 
 impl rt::Destroy for LocaleMatcherResult {
@@ -201,15 +201,15 @@ impl rt::Destroy for LocaleMatcherResult {
 #[derive(Clone, Copy)]
 pub struct LocaleMatcherBuilder {
     pub error_code: UErrorCode,
-    pub supported_locales: *mut UVector,
+    pub supported_locales: Ptr<UVector>,
     pub threshold_distance: i32,
     pub demotion: ULocMatchDemotion,
-    pub default_locale: *mut Locale,
+    pub default_locale: Ptr<Locale>,
     pub with_default: bool,
     pub favor: ULocMatchFavorSubtag,
     pub direction: ULocMatchDirection,
-    pub max_distance_desired: *mut Locale,
-    pub max_distance_supported: *mut Locale,
+    pub max_distance_desired: Ptr<Locale>,
+    pub max_distance_supported: Ptr<Locale>,
 }
 
 impl LocaleMatcherBuilder {
@@ -221,15 +221,15 @@ impl LocaleMatcherBuilder {
     pub unsafe fn new() -> Self {
         Self {
             error_code: U_ZERO_ERROR,
-            supported_locales: ptr::null_mut(),
+            supported_locales: Ptr::null(),
             threshold_distance: -1,
             demotion: ULOCMATCH_DEMOTION_REGION,
-            default_locale: ptr::null_mut(),
+            default_locale: Ptr::null(),
             with_default: true,
             favor: ULOCMATCH_FAVOR_LANGUAGE,
             direction: ULOCMATCH_DIRECTION_WITH_ONE_WAY,
-            max_distance_desired: ptr::null_mut(),
-            max_distance_supported: ptr::null_mut(),
+            max_distance_desired: Ptr::null(),
+            max_distance_supported: Ptr::null(),
         }
     }
 }

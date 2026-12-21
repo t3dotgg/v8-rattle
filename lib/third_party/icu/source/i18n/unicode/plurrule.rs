@@ -20,6 +20,7 @@
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 use crate::opaque::{RuleChain, StandardPluralRanges};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Defines rules for mapping non-negative numeric values onto a small set of
 /// keywords. Rules are constructed from a text description, consisting
@@ -164,12 +165,14 @@ use crate::opaque::{RuleChain, StandardPluralRanges};
 #[derive(Clone, Copy)]
 pub struct PluralRules {
     pub base: UObject,
-    pub m_rules: *mut RuleChain,
-    pub m_standard_plural_ranges: *mut StandardPluralRanges,
+    pub m_rules: Ptr<RuleChain>,
+    pub m_standard_plural_ranges: Ptr<StandardPluralRanges>,
     /// An internal status variable used to indicate that the object is in an 'invalid' state.
     /// Used by copy constructor, the assignment operator and the clone method.
     pub m_internal_status: UErrorCode,
 }
+
+rt::derives!(PluralRules, base: UObject);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

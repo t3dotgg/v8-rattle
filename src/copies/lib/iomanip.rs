@@ -12,28 +12,29 @@
 use crate::lib::iomanip::__quoted_output_proxy;
 use crate::lib::ostream::{__put_character_sequence_2, ostream};
 use crate::lib::string::{CharTraitsI8, string};
+use rt::{Place as _, Ptr, Text as _};
 
 pub unsafe fn __quoted_output(
-    __os: *mut ostream,
-    mut __first: *const i8,
-    __last: *const i8,
+    __os: Ptr<ostream>,
+    mut __first: Ptr<i8>,
+    __last: Ptr<i8>,
     __delim: i8,
     __escape: i8,
-) -> *mut ostream {
+) -> Ptr<ostream> {
     rt::scoped!(string, str_ = string::new());
-    string::push_back(&raw mut str_, __delim);
+    str_.push_back(__delim);
     while __first != __last {
         if CharTraitsI8::eq_2(*__first, __escape) || CharTraitsI8::eq_2(*__first, __delim) {
-            string::push_back(&raw mut str_, __escape);
+            str_.push_back(__escape);
         }
-        string::push_back(&raw mut str_, *__first);
+        str_.push_back(*__first);
         __first = __first.add(1);
     }
-    string::push_back(&raw mut str_, __delim);
-    __put_character_sequence_2(__os, string::data_mut_i8(&raw mut str_), string::size(&raw const str_))
+    str_.push_back(__delim);
+    __put_character_sequence_2(__os, str_.data_mut(), str_.size())
 }
 
-pub unsafe fn quoted(__s: *const i8, __delim: i8, __escape: i8) -> __quoted_output_proxy<()> {
+pub unsafe fn quoted(__s: Ptr<i8>, __delim: i8, __escape: i8) -> __quoted_output_proxy<()> {
     let mut end = __s;
     while *end != 0 {
         end = end.add(1);

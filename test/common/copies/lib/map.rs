@@ -9,65 +9,30 @@
 //
 // From third_party/libc++/src/include/map
 
-use crate::lib::map;
-use crate::lib::map::{
-    LazySynthThreeWayComparatorMapValueComparePair, LazySynthThreeWayComparatorMockObjectStatePtr, MapContextVector,
-    MapDevToolsSession, MapIteratorContextVector, MapMockObjectState, MapValueCompareU16Void,
-};
+use crate::include::v8_persistent_handle::Global;
+use crate::include::v8_script::Module;
+use crate::lib::map::{MapMockObjectState, MapModuleU16};
 use crate::lib::memory::allocator;
-use crate::lib::tree::{
-    TreeContext, TreeDevToolsSession, TreeMockObjectState, TreeNodeDevToolsSession, __tree_const_iterator,
-};
-use crate::lib::utility::{LazySynthThreeWayComparatorU16, PairU16Const, __eager_compare_result};
+use crate::lib::tuple::{forward_as_tuple_2, forward_as_tuple_with_arg};
+use crate::lib::utility::PIECEWISE_CONSTRUCT_STATIC;
 use crate::lib::vector::vector;
-
-impl
-    LazySynthThreeWayComparatorMapValueComparePair<MapValueCompareU16Void, PairU16Const, LazySynthThreeWayComparatorU16>
-{
-    #[inline]
-    pub unsafe fn call_u16(
-        this: *const Self,
-        __lhs: *const PairU16Const,
-        __rhs: *const PairU16Const,
-    ) -> __eager_compare_result {
-        LazySynthThreeWayComparatorU16::call_2(&raw const (*__lhs).first, &raw const (*__rhs).first)
-    }
-}
-
-impl map::LazySynthThreeWayComparatorU16 {
-    #[inline]
-    pub unsafe fn call_u16(
-        this: *const Self,
-        __lhs: *const vector<u16, allocator<u16>>,
-        __rhs: *const PairU16Const,
-    ) -> __eager_compare_result {
-        LazySynthThreeWayComparatorU16::call_2(__lhs, &raw const (*__rhs).first)
-    }
-}
-
-impl MapContextVector {
-    #[inline]
-    pub unsafe fn erase_tree_iterator_i32(this: *mut Self, __p: MapIteratorContextVector) -> MapIteratorContextVector {
-        MapIteratorContextVector::from___value_type(TreeContext::erase_i32(
-            &raw mut (*this).__tree,
-            __tree_const_iterator::from___tree_iterator(__p.__i),
-        ))
-    }
-}
-
-impl MapDevToolsSession {
-    #[inline]
-    pub unsafe fn clear_i32(this: *mut Self) {
-        TreeDevToolsSession::clear_2::<TreeNodeDevToolsSession>(&raw mut (*this).__tree);
-    }
-}
+use rt::{Place as _, Ptr, Text as _};
 
 impl MapMockObjectState {
     #[inline]
-    pub unsafe fn count_void(this: *const Self, __k: *const *const rt::c_void) -> usize {
-        TreeMockObjectState::__count_unique_ptr::<*const rt::c_void, LazySynthThreeWayComparatorMockObjectStatePtr>(
-            &raw const (*this).__tree,
-            __k,
-        )
+    pub unsafe fn count_void(&self, __k: Ptr<Ptr<rt::c_void>>) -> usize { self.__tree.__count_unique_void(__k) }
+}
+
+impl MapModuleU16 {
+    pub unsafe fn index_copy_u16(&self, __k: Ptr<vector<u16, allocator<u16>>>) -> Ptr<Global<Module>> {
+        self.__tree
+            .__emplace_unique_u16(
+                PIECEWISE_CONSTRUCT_STATIC.p(),
+                Ptr::to(&mut forward_as_tuple_with_arg(__k)),
+                Ptr::to(&mut forward_as_tuple_2()),
+            )
+            .first
+            .second
+            .p()
     }
 }

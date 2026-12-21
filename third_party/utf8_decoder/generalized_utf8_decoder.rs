@@ -1,6 +1,7 @@
 // From third_party/utf8-decoder/generalized-utf8-decoder.h
 
 use crate::src::strings::unicode_decoder::Decode;
+use rt::{Place as _, Ptr, Text as _};
 
 // See http://bjoern.hoehrmann.de/utf-8/decoder/dfa/ and the sibling file
 // utf8-decoder.h for details.
@@ -26,7 +27,7 @@ impl GeneralizedUtf8DfaDecoder {
     pub const FOUR_BYTE_MID_HIGH: GeneralizedUtf8DfaDecoderState = 77;
 
     #[inline]
-    pub unsafe fn decode(byte: u8, state: *mut GeneralizedUtf8DfaDecoderState, buffer: *mut u32) {
+    pub unsafe fn decode(byte: u8, state: Ptr<GeneralizedUtf8DfaDecoderState>, buffer: Ptr<u32>) {
         // This first table maps bytes to character to a transition.
         //
         // The transition value takes a state to a new state, but it also determines
@@ -70,9 +71,9 @@ impl GeneralizedUtf8DfaDecoder {
         //  |   |   |   |   |   |   |   |   C0, C1, F5-FF
         //  |   |   |   |   |   |   |   |   |  E0
         //  |   |   |   |   |   |   |   |   |  |   F0
-        let type_ = *(DECODE_TRANSITIONS.p() as *const u8).offset(byte as isize);
-        *state = *(DECODE_STATES.p() as *const u8).offset((*state as i32 + type_ as i32) as isize);
-        *buffer = (*buffer << 6) | (byte as i32 & 0x7Fi32.wrapping_shr((type_ as i32 >> 1) as u32)) as u32;
+        let type_ = *DECODE_TRANSITIONS.p().cast::<u8>().offset(byte as isize);
+        *state.m() = *DECODE_STATES.p().cast::<u8>().offset((*state as i32 + type_ as i32) as isize);
+        *buffer.m() = (*buffer << 6) | (byte as i32 & 0x7Fi32.wrapping_shr((type_ as i32 >> 1) as u32)) as u32;
     }
 }
 
@@ -135,4 +136,4 @@ pub static DECODE_STATES: rt::Const<[u8; 88]> = rt::Const::new([
     0, 0, 0, 0, 0, 0, 0, 0, 33, 33, 0, 0, 0, 0, 0, 0, 0,
 ]);
 
-rt::forward!(GeneralizedUtf8DfaDecoder as Decode: decode(byte: u8, state: *mut GeneralizedUtf8DfaDecoderState, buffer: *mut u32) = Self::decode);
+rt::forward!(GeneralizedUtf8DfaDecoder as Decode: decode(byte: u8, state: Ptr<GeneralizedUtf8DfaDecoderState>, buffer: Ptr<u32>) = Self::decode);

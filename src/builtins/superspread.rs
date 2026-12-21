@@ -4,6 +4,10 @@
 //
 // From src/builtins/superspread.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SuperSpreadArgs {

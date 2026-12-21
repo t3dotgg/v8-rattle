@@ -4,7 +4,10 @@
 //
 // From src/heap/parallel-work-item.h
 
-use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
+use crate::lib::atomic::{AtomicBaseFalse, MEMORY_ORDER_RELAXED, __cxx_atomic_base_impl};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -17,14 +20,14 @@ impl ParallelWorkItem {
     pub unsafe fn new() -> Self { Self { acquire: false } }
 
     #[inline]
-    pub unsafe fn try_acquire(this: *mut Self) -> bool {
+    pub unsafe fn try_acquire(&self) -> bool {
         // memory_order_relaxed is sufficient as the work item's state itself hasn't
         // been modified since the beginning of its associated job. This is only
         // atomically acquiring the right to work on it.
-        __atomic_base::exchange(
-            &raw mut (*this).acquire as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
-            true,
-            MEMORY_ORDER_RELAXED,
-        ) == false
+        self.acquire
+            .p()
+            .cast::<AtomicBaseFalse<bool, __cxx_atomic_base_impl<bool>>>()
+            .exchange(true, MEMORY_ORDER_RELAXED)
+            == false
     }
 }

@@ -8,13 +8,14 @@ use crate::src::handles::handles::Handle;
 use crate::src::handles::persistent_handles::PersistentHandles;
 use crate::src::objects::string::InternalizedString;
 use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedReadOnly};
+use rt::{Place as _, Ptr, Text as _};
 
 impl PersistentHandles {
     #[inline]
     pub unsafe fn new_handle_internalized_string(
-        this: *mut Self,
+        &self,
         obj: TaggedReadOnly<ReadOnly<InternalizedString>, Tagged<InternalizedString>>,
     ) -> Handle<ReadOnly<InternalizedString>> {
-        Handle::with_location(Self::get_handle(this, obj.base.base.base.ptr()))
+        Handle::with_location(self.get_handle(obj.base.base.base.ptr()))
     }
 }

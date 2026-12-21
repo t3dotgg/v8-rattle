@@ -11,74 +11,63 @@
 
 use std::marker::PhantomData;
 use crate::include::v8_callbacks::CrashKeyId;
-use crate::lib::array::array;
 use crate::lib::functional::less;
 use crate::lib::json::value::Value;
 use crate::lib::map::{
-    CompilationPriorities, LazySynthThreeWayComparatorMachineRepresentation, LazySynthThreeWayComparatorValue,
-    MapBoolUsize, MapCanonicalTypeIndex, MapConstIteratorI32MachineRepresentation,
-    MapConstIteratorSourceTextModuleDescriptorEntry_2, MapConstIteratorValue, MapGcHistogram, MapI32I32Allocator,
-    MapI32MachineRepresentation, MapI32UseCounterFeature, MapI32VectorUniquePtr, MapInterpreterStateKey,
-    MapIteratorI32I32, MapIteratorMachineRepresentation, MapIteratorStringBasicStringCrashKeyId, MapIteratorValue,
-    MapMachineRepresentation, MapStringBasicStringI32, MapUsizeMoveOnlyType, MapValueCompareI8CharTraitsValueString,
-    MapValueCompareSourceTextModuleDescriptorEntryAstRawStringComparer_2, MapValueString,
+    MapBoolUsize, MapCanonicalTypeIndex, MapConstIteratorSourceTextModuleDescriptorEntry, MapConstIteratorValue,
+    MapGcHistogram, MapI32I32Allocator, MapI32MachineRepresentation, MapI32MoveOnlyType, MapI32Pair,
+    MapI32UseCounterFeature, MapI32VectorUniquePtr, MapIteratorI32I32, MapIteratorStringBasicStringCrashKeyId,
+    MapIteratorValue, MapMachineRepresentation, MapUsizeMoveOnlyType, MapValueCompareI8CharTraitsValueString,
+    MapValueCompareSourceTextModuleDescriptorEntryAstRawStringComparer, MapValueString,
     MultimapSourceTextModuleDescriptorEntry, MultimapString, ShuffleMap, __map_iterator,
 };
-use crate::lib::memory::{allocator, unique_ptr_2};
+use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::tree::{
-    TreeCompilationPriority, TreeI32I32Allocator_2, TreeI8Array, TreeIteratorI8, TreeIteratorUsizeMoveOnlyType,
-    TreeMachineRepresentation, TreeNodeBoolUsizeValueType, TreeNodeCompilationPriority, TreeNodeI32I32ValueType,
-    TreeNodeI32MachineRepresentation, TreeNodeI32UseCounterFeature, TreeNodeI8Array, TreeNodeMachineRepresentation,
-    TreeNodeStringBasicStringCrashKeyId, TreeNodeStringBasicStringI32, TreeNodeUsizeMoveOnlyType,
-    TreeSourceTextModuleDescriptorEntryAstRawStringComparer_2, TreeStringBasicStringCrashKeyId,
-    TreeStringBasicStringI32, TreeUsizeMoveOnlyType, TreeValueCZString, TreeValueString, __tree_iterator,
-    __tree_node_destructor,
+    TreeIteratorI32MoveOnlyType, TreeIteratorUsizeMoveOnlyType, TreeNodeBoolUsizeValueType, TreeNodeI32I32ValueType,
+    TreeNodeMachineRepresentation, TreeNodeStringBasicStringCrashKeyId, TreeValueCZString,
 };
-use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_2, forward_as_tuple_with_arg, tuple_1, tuple_1_2};
-use crate::lib::utility::{PIECEWISE_CONSTRUCT, PIECEWISE_CONSTRUCT_STATIC, pair};
+use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_with_arg};
+use crate::lib::utility::{PIECEWISE_CONSTRUCT, pair};
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::ast::modules::{AstRawStringComparer, SourceTextModuleDescriptorEntry};
-use crate::src::compiler::backend::instruction::InstructionOperand;
-use crate::src::wasm::wasm_module::CompilationPriority;
 use crate::test_::unittests::base::smallmap_unittest::MoveOnlyType;
-use crate::test_::unittests::copies::lib::algorithm::equal_interpreter_state_key;
-use crate::test_::unittests::wasm::run_wasm_simd_unittest::ShuffleKey;
+use rt::{Place as _, Ptr, Text as _};
 
 impl MapValueCompareI8CharTraitsValueString {
     #[inline]
-    pub unsafe fn call_string(self, __x: *const pair<string, Value>, __y: *const pair<string, Value>) -> bool {
-        less::<string> { _empty: 0, _of: PhantomData }.call_string_2(&raw const (*__x).first, &raw const (*__y).first)
+    pub unsafe fn call_string(self, __x: Ptr<pair<string, Value>>, __y: Ptr<pair<string, Value>>) -> bool {
+        less::<string> { _empty: 0, _of: PhantomData }.call_string(__x.first.p(), __y.first.p())
     }
 
     #[inline]
-    pub unsafe fn call_value_string(self, __x: *const pair<string, Value>, __y: *const string) -> bool {
-        less::<string> { _empty: 0, _of: PhantomData }.call_string_2(&raw const (*__x).first, __y)
+    pub unsafe fn call_value_string(self, __x: Ptr<pair<string, Value>>, __y: Ptr<string>) -> bool {
+        less::<string> { _empty: 0, _of: PhantomData }.call_string(__x.first.p(), __y)
     }
 
     #[inline]
-    pub unsafe fn call_value_value(self, __x: *const string, __y: *const pair<string, Value>) -> bool {
-        less::<string> { _empty: 0, _of: PhantomData }.call_string_2(__x, &raw const (*__y).first)
+    pub unsafe fn call_value_value(self, __x: Ptr<string>, __y: Ptr<pair<string, Value>>) -> bool {
+        less::<string> { _empty: 0, _of: PhantomData }.call_string(__x, __y.first.p())
     }
 }
 
-impl MapValueCompareSourceTextModuleDescriptorEntryAstRawStringComparer_2 {
+impl MapValueCompareSourceTextModuleDescriptorEntryAstRawStringComparer {
     #[inline]
     pub unsafe fn call_value(
-        this: *const Self,
-        __x: pair<*const AstRawString, *mut SourceTextModuleDescriptorEntry>,
-        __y: *const AstRawString,
+        &self,
+        __x: pair<Ptr<AstRawString>, Ptr<SourceTextModuleDescriptorEntry>>,
+        __y: Ptr<AstRawString>,
     ) -> bool {
-        AstRawStringComparer::call(this as *const AstRawStringComparer, __x.first, __y)
+        self.p().cast::<AstRawStringComparer>().call(__x.first, __y)
     }
 
     #[inline]
     pub unsafe fn call_value_value(
-        this: *const Self,
-        __x: *const AstRawString,
-        __y: pair<*const AstRawString, *mut SourceTextModuleDescriptorEntry>,
+        &self,
+        __x: Ptr<AstRawString>,
+        __y: pair<Ptr<AstRawString>, Ptr<SourceTextModuleDescriptorEntry>>,
     ) -> bool {
-        AstRawStringComparer::call(this as *const AstRawStringComparer, __x, __y.first)
+        self.p().cast::<AstRawStringComparer>().call(__x, __y.first)
     }
 }
 
@@ -88,291 +77,167 @@ pub struct MapValueCZString {
     pub __tree: TreeValueCZString,
 }
 
-impl MapValueString {
-    #[inline]
-    pub unsafe fn destroy_value(this: *mut Self) { TreeValueString::destroy_value(&raw mut (*this).__tree); }
-
-    #[inline]
-    pub unsafe fn insert_string_2(
-        this: *mut Self,
-        __pos: MapConstIteratorValue,
-        __p: *mut pair<string, Value>,
-    ) -> MapIteratorValue {
-        MapIteratorValue::from___value_type(
-            TreeValueString::__emplace_hint_unique::<
-                pair<string, Value>,
-                _,
-                string,
-                (),
-                (),
-                LazySynthThreeWayComparatorValue,
-            >(&raw mut (*this).__tree, __pos.__i, __p)
-            .first,
-        )
-    }
-}
-
-impl MapI32MachineRepresentation {
-    #[inline]
-    pub unsafe fn cbegin_machine_representation(this: *const Self) -> MapConstIteratorI32MachineRepresentation {
-        Self::begin_3(this)
-    }
-}
-
 impl MapUsizeMoveOnlyType {
     #[inline]
-    pub unsafe fn emplace_usize(
-        this: *mut Self,
-        __args: *mut pair<usize, MoveOnlyType<usize>>,
+    pub unsafe fn emplace_usize_pair(
+        &self,
+        __args: Ptr<pair<usize, MoveOnlyType<usize>>>,
     ) -> pair<__map_iterator<TreeIteratorUsizeMoveOnlyType>, bool> {
         pair::<__map_iterator<TreeIteratorUsizeMoveOnlyType>, bool>::from_pair(
-            TreeUsizeMoveOnlyType::__emplace_unique_4::<
-                pair<usize, MoveOnlyType<usize>>,
-                _,
-                TreeNodeUsizeMoveOnlyType,
-                usize,
-                (),
-                (),
-                unique_ptr_2<TreeNodeUsizeMoveOnlyType, __tree_node_destructor<allocator<TreeNodeUsizeMoveOnlyType>>>,
-                (),
-            >(&raw mut (*this).__tree, __args),
+            self.__tree.__emplace_unique::<pair<usize, MoveOnlyType<usize>>, usize>(__args),
         )
     }
 }
 
-impl ShuffleMap {
+impl MapValueString {
     #[inline]
-    pub unsafe fn insert_first(
-        this: *mut Self,
-        __first: *const pair<ShuffleKey, array<i8, 16>>,
-        __last: *const pair<ShuffleKey, array<i8, 16>>,
-    ) {
-        TreeI8Array::__insert_range_unique_shuffle_key(&raw mut (*this).__tree, __first, __last);
+    pub unsafe fn insert_string(
+        &self,
+        __pos: MapConstIteratorValue,
+        __p: Ptr<pair<string, Value>>,
+    ) -> MapIteratorValue {
+        MapIteratorValue::from___value_type(
+            self.__tree.__emplace_hint_unique_tree_const_iterator::<pair<string, Value>, string>(__pos.__i, __p).first,
+        )
     }
+}
 
-    pub unsafe fn index_i8(this: *mut Self, __k: *mut ShuffleKey) -> *const array<i8, 16> {
-        &raw const (*TreeIteratorI8::arrow(
-            &TreeI8Array::__emplace_unique_tuple_tuple_2::<tuple_1_2<*mut ShuffleKey>, TreeNodeI8Array>(
-                &raw mut (*this).__tree,
-                PIECEWISE_CONSTRUCT,
-                &mut forward_as_tuple_2::<ShuffleKey, _, tuple_1_2<*mut ShuffleKey>>(__k),
-                forward_as_tuple(),
-            )
-            .first,
-        ))
-        .second
+impl MapI32MoveOnlyType {
+    #[inline]
+    pub unsafe fn insert_i32(
+        &self,
+        __v: Ptr<pair<i32, MoveOnlyType<i32>>>,
+    ) -> pair<__map_iterator<TreeIteratorI32MoveOnlyType>, bool> {
+        pair::<__map_iterator<TreeIteratorI32MoveOnlyType>, bool>::from_pair(
+            self.__tree.__emplace_unique_i32_value_type(__v),
+        )
     }
 }
 
 impl MapI32I32Allocator {
     #[inline]
-    pub unsafe fn try_emplace_copy_i32(
-        this: *mut Self,
-        __k: *const i32,
-        __args: *mut i32,
-    ) -> pair<MapIteratorI32I32, bool> {
-        pair::<MapIteratorI32I32, bool>::from_pair(TreeI32I32Allocator_2::__emplace_unique_tuple_tuple(
-            &raw mut (*this).__tree,
+    pub unsafe fn try_emplace_copy_i32(&self, __k: Ptr<i32>, __args: Ptr<i32>) -> pair<MapIteratorI32I32, bool> {
+        pair::<MapIteratorI32I32, bool>::from_pair(self.__tree.__emplace_unique_tuple_tuple(
             PIECEWISE_CONSTRUCT,
-            &mut forward_as_tuple_with_arg::<_, tuple_1<*const i32>>(__k),
-            &mut forward_as_tuple_with_arg::<_, tuple_1_2<*mut i32>>(__args),
+            Ptr::to(&mut forward_as_tuple_with_arg(__k)),
+            Ptr::to(&mut forward_as_tuple_with_arg(__args)),
         ))
     }
 
     #[inline]
-    pub unsafe fn try_emplace(this: *mut Self, __k: *mut i32, __args: *const i32) -> pair<MapIteratorI32I32, bool> {
-        pair::<MapIteratorI32I32, bool>::from_pair(TreeI32I32Allocator_2::__emplace_unique_tuple_tuple(
-            &raw mut (*this).__tree,
+    pub unsafe fn try_emplace(&self, __k: Ptr<i32>, __args: Ptr<i32>) -> pair<MapIteratorI32I32, bool> {
+        pair::<MapIteratorI32I32, bool>::from_pair(self.__tree.__emplace_unique_tuple_tuple(
             PIECEWISE_CONSTRUCT,
-            &mut forward_as_tuple_2::<i32, _, tuple_1_2<*mut i32>>(__k),
-            &mut forward_as_tuple_with_arg::<_, tuple_1<*const i32>>(__args),
+            Ptr::to(&mut forward_as_tuple(__k)),
+            Ptr::to(&mut forward_as_tuple_with_arg(__args)),
         ))
     }
 
     #[inline]
-    pub unsafe fn find_mut_i32(this: *mut Self, __k: *const i32) -> MapIteratorI32I32 {
-        MapIteratorI32I32::from___value_type(TreeI32I32Allocator_2::find_mut::<_, TreeNodeI32I32ValueType, (), ()>(
-            &raw mut (*this).__tree,
-            __k,
-        ))
+    pub unsafe fn find_mut_i32(&self, __k: Ptr<i32>) -> MapIteratorI32I32 {
+        MapIteratorI32I32::from___value_type(self.__tree.find_mut::<_, TreeNodeI32I32ValueType>(__k))
     }
 
     #[inline]
-    pub unsafe fn count_i32(this: *const Self, __k: *const i32) -> usize {
-        TreeI32I32Allocator_2::__count_unique_i32(&raw const (*this).__tree, __k)
-    }
-}
-
-impl MapMachineRepresentation {
-    #[inline]
-    pub unsafe fn find_mut_instruction_operand(
-        this: *mut Self,
-        __k: *const InstructionOperand,
-    ) -> MapIteratorMachineRepresentation {
-        MapIteratorMachineRepresentation::from___value_type(TreeMachineRepresentation::find_mut::<
-            _,
-            TreeNodeMachineRepresentation,
-            LazySynthThreeWayComparatorMachineRepresentation,
-            (),
-        >(&raw mut (*this).__tree, __k))
-    }
+    pub unsafe fn count_i32(&self, __k: Ptr<i32>) -> usize { self.__tree.__count_unique_i32(__k) }
 }
 
 impl rt::Destroy for MapI32I32Allocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapI32I32Allocator) {
-        MapI32I32Allocator::destroy::<TreeNodeI32I32ValueType, ()>(this)
-    }
+    unsafe fn destroy(this: *mut MapI32I32Allocator) { MapI32I32Allocator::destroy_5(&*this) }
+}
+
+impl rt::Destroy for MapI32Pair {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MapI32Pair) { MapI32Pair::destroy_4(&*this) }
 }
 
 impl rt::Destroy for MapValueString {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapValueString) { MapValueString::destroy_value(this) }
+    unsafe fn destroy(this: *mut MapValueString) { MapValueString::destroy(&*this) }
 }
 
 impl rt::Destroy for MapI32VectorUniquePtr {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapI32VectorUniquePtr) { MapI32VectorUniquePtr::destroy_9(this) }
+    unsafe fn destroy(this: *mut MapI32VectorUniquePtr) { MapI32VectorUniquePtr::destroy(&*this) }
 }
 
 impl rt::Destroy for MapGcHistogram {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapGcHistogram) { MapGcHistogram::destroy_9(this) }
+    unsafe fn destroy(this: *mut MapGcHistogram) { MapGcHistogram::destroy(&*this) }
 }
 
 impl rt::Destroy for MapCanonicalTypeIndex {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapCanonicalTypeIndex) { MapCanonicalTypeIndex::destroy_3(this) }
+    unsafe fn destroy(this: *mut MapCanonicalTypeIndex) { MapCanonicalTypeIndex::destroy(&*this) }
 }
 
 impl rt::Destroy for MapBoolUsize {
     #[inline(always)]
     unsafe fn destroy(this: *mut MapBoolUsize) {
-        MapBoolUsize::destroy_2::<allocator<TreeNodeBoolUsizeValueType>>(this)
+        MapBoolUsize::destroy_3::<allocator<TreeNodeBoolUsizeValueType>>(&*this)
     }
 }
 
 impl rt::Destroy for MapI32UseCounterFeature {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapI32UseCounterFeature) {
-        MapI32UseCounterFeature::destroy::<TreeNodeI32UseCounterFeature, ()>(this)
-    }
+    unsafe fn destroy(this: *mut MapI32UseCounterFeature) { MapI32UseCounterFeature::destroy_4(&*this) }
 }
 
 impl rt::Destroy for MapI32MachineRepresentation {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapI32MachineRepresentation) {
-        MapI32MachineRepresentation::destroy::<TreeNodeI32MachineRepresentation, ()>(this)
-    }
+    unsafe fn destroy(this: *mut MapI32MachineRepresentation) { MapI32MachineRepresentation::destroy_4(&*this) }
 }
 
 impl rt::Destroy for MapMachineRepresentation {
     #[inline(always)]
     unsafe fn destroy(this: *mut MapMachineRepresentation) {
-        MapMachineRepresentation::destroy_2::<allocator<TreeNodeMachineRepresentation>>(this)
+        MapMachineRepresentation::destroy_3::<allocator<TreeNodeMachineRepresentation>>(&*this)
     }
 }
 
 impl rt::Destroy for ShuffleMap {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ShuffleMap) { ShuffleMap::destroy::<TreeNodeI8Array, ()>(this) }
-}
-
-impl MapStringBasicStringI32 {
-    pub unsafe fn index_copy_i32(this: *mut Self, __k: *const i32) -> *mut string {
-        &raw mut (*__tree_iterator::arrow(
-            &TreeStringBasicStringI32::__emplace_unique_tuple::<
-                _,
-                _,
-                (),
-                (),
-                unique_ptr_2<
-                    TreeNodeStringBasicStringI32,
-                    __tree_node_destructor<allocator<TreeNodeStringBasicStringI32>>,
-                >,
-                *const i32,
-                (),
-            >(
-                &raw mut (*this).__tree,
-                PIECEWISE_CONSTRUCT_STATIC.p(),
-                &mut forward_as_tuple_with_arg::<_, tuple_1<*const i32>>(__k),
-                &mut forward_as_tuple(),
-            )
-            .first,
-        ))
-        .second
-    }
-}
-
-impl CompilationPriorities {
-    pub unsafe fn index_compilation_priority(this: *mut Self, __k: *mut u32) -> *mut CompilationPriority {
-        &raw mut (*__tree_iterator::arrow(&TreeCompilationPriority::__emplace_unique_tuple_tuple_2::<tuple_1_2<*mut u32>, TreeNodeCompilationPriority>(&raw mut (*this).__tree, PIECEWISE_CONSTRUCT, &mut forward_as_tuple_2::<u32, _, tuple_1_2<*mut u32>>(__k), forward_as_tuple()).first)).second
-    }
-}
-
-#[inline]
-pub unsafe fn eq(__x: *const MapInterpreterStateKey, __y: *const MapInterpreterStateKey) -> bool {
-    MapInterpreterStateKey::size(__x) == MapInterpreterStateKey::size(__y)
-        && equal_interpreter_state_key(
-            MapInterpreterStateKey::begin_2(__x),
-            MapInterpreterStateKey::end_3(__x),
-            MapInterpreterStateKey::begin_2(__y),
-        )
+    unsafe fn destroy(this: *mut ShuffleMap) { ShuffleMap::destroy_4(&*this) }
 }
 
 impl MultimapString {
     #[inline]
     pub unsafe fn insert_crash_key_id(
-        this: *mut Self,
-        __v: *mut pair<CrashKeyId, string>,
+        &self,
+        __v: Ptr<pair<CrashKeyId, string>>,
     ) -> MapIteratorStringBasicStringCrashKeyId {
-        MapIteratorStringBasicStringCrashKeyId::from___value_type(TreeStringBasicStringCrashKeyId::__emplace_multi::<
-            pair<CrashKeyId, string>,
-            _,
-        >(&raw mut (*this).__tree, __v))
+        MapIteratorStringBasicStringCrashKeyId::from___value_type(
+            self.__tree.__emplace_multi::<pair<CrashKeyId, string>, _>(__v),
+        )
     }
 
     #[inline]
-    pub unsafe fn clear(this: *mut Self) {
-        TreeStringBasicStringCrashKeyId::clear_2::<TreeNodeStringBasicStringCrashKeyId>(&raw mut (*this).__tree);
-    }
+    pub unsafe fn clear(&self) { self.__tree.clear::<TreeNodeStringBasicStringCrashKeyId>(); }
 }
 
 impl MultimapSourceTextModuleDescriptorEntry {
     #[inline]
     pub unsafe fn find_ast_raw_string(
-        this: *const Self,
-        __k: *const *const AstRawString,
-    ) -> MapConstIteratorSourceTextModuleDescriptorEntry_2 {
-        MapConstIteratorSourceTextModuleDescriptorEntry_2::from___value_type(
-            TreeSourceTextModuleDescriptorEntryAstRawStringComparer_2::find::<_, (), ()>(
-                &raw const (*this).__tree,
-                __k,
-            ),
-        )
+        &self,
+        __k: Ptr<Ptr<AstRawString>>,
+    ) -> MapConstIteratorSourceTextModuleDescriptorEntry {
+        MapConstIteratorSourceTextModuleDescriptorEntry::from___value_type(self.__tree.find(__k))
     }
 
     #[inline]
-    pub unsafe fn count(this: *const Self, __k: *const *const AstRawString) -> usize {
-        TreeSourceTextModuleDescriptorEntryAstRawStringComparer_2::__count_multi(&raw const (*this).__tree, __k)
-    }
+    pub unsafe fn count(&self, __k: Ptr<Ptr<AstRawString>>) -> usize { self.__tree.__count_multi(__k) }
 
     #[inline]
     pub unsafe fn equal_range_ast_raw_string(
-        this: *const Self,
-        __k: *const *const AstRawString,
-    ) -> pair<MapConstIteratorSourceTextModuleDescriptorEntry_2, MapConstIteratorSourceTextModuleDescriptorEntry_2>
-    {
-        pair::from_pair_4(
-            TreeSourceTextModuleDescriptorEntryAstRawStringComparer_2::__equal_range_multi_ast_raw_string(
-                &raw const (*this).__tree,
-                __k,
-            ),
-        )
+        &self,
+        __k: Ptr<Ptr<AstRawString>>,
+    ) -> pair<MapConstIteratorSourceTextModuleDescriptorEntry, MapConstIteratorSourceTextModuleDescriptorEntry> {
+        pair::from_pair_4(self.__tree.__equal_range_multi(__k))
     }
 }
 
 impl rt::Destroy for MultimapString {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MultimapString) { MultimapString::destroy(this) }
+    unsafe fn destroy(this: *mut MultimapString) { MultimapString::destroy(&*this) }
 }

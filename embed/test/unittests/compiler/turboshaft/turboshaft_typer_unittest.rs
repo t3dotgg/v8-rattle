@@ -6,7 +6,7 @@
 // What libv8.so has in another form than test/unittests/compiler/turboshaft/turboshaft_typer_unittest.rs, or alone.
 
 use super::*;
-use crate::src::base::growing_circular_queue::Allocate;
+use crate::lib::memory::Allocate;
 
 impl<T: Copy> Slices<T> {
     #[inline]

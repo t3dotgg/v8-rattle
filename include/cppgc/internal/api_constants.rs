@@ -4,6 +4,10 @@
 //
 // From include/cppgc/internal/api-constants.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 // Embedders should not rely on this code!
 
 // Internal constants to avoid exposing internal types on the API surface.

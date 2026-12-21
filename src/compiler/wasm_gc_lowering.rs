@@ -12,16 +12,16 @@ use crate::src::base::flags::Flags;
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::bit_cast;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
-use crate::src::codegen::tnode::SloppyTNode;
+use crate::src::codegen::tnode::{BoolT, SloppyTNode, TNode};
 use crate::src::common::globals::{BranchHint, TAGGED_SIZE};
 use crate::src::compiler::operator;
 use crate::src::compiler::access_builder::AccessBuilder;
 use crate::src::compiler::common_operator::trap_id;
 use crate::src::compiler::compiler_source_position_table::SourcePositionTable;
-use crate::src::compiler::graph_assembler::{GraphAssembler, GraphAssemblerLabel, GraphAssemblerLabel0};
+use crate::src::compiler::graph_assembler::{GraphAssemblerLabel, GraphAssemblerLabel0};
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
 use crate::src::compiler::machine_graph::MachineGraph;
-use crate::src::compiler::machine_operator::{MachineOperatorBuilder, StoreRepresentation};
+use crate::src::compiler::machine_operator::StoreRepresentation;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
@@ -45,7 +45,7 @@ use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::roots::roots::RootIndex;
 use crate::src::trap_handler::trap_handler::is_trap_handler_enabled;
-use crate::src::wasm::struct_types::{ArrayType, StructType, StructTypeBase};
+use crate::src::wasm::struct_types::ArrayType;
 use crate::src::wasm::value_type::{
     ValueType, WASM_ANY_REF, WASM_EXN_REF, WASM_EXTERN_REF, WASM_NULL_REF, WASM_REF_I31, generic_kind, is_null_kind,
 };
@@ -58,11 +58,9 @@ use crate::src::wasm::wasm_objects::{
 };
 use crate::src::wasm::wasm_subtyping::is_subtype_of_value_type;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
-use crate::{
-    src::common::globals::NO_SOURCE_POSITION, src::wasm::value_type::RefTypeKind,
-    src::wasm::wasm_module::TypeDefinition,
-};
+use crate::{src::common::globals::NO_SOURCE_POSITION, src::wasm::value_type::RefTypeKind};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -70,21 +68,23 @@ pub struct WasmGCLowering {
     pub base: AdvancedReducer,
     pub null_check_strategy: NullCheckStrategy,
     pub gasm: WasmGraphAssembler,
-    pub module: *const WasmModule,
-    pub dead: *mut Node,
-    pub mcgraph: *const MachineGraph,
-    pub source_position_table: *mut SourcePositionTable,
+    pub module: Ptr<WasmModule>,
+    pub dead: Ptr<Node>,
+    pub mcgraph: Ptr<MachineGraph>,
+    pub source_position_table: Ptr<SourcePositionTable>,
 }
+
+rt::derives!(WasmGCLowering, base: AdvancedReducer);
 
 impl WasmGCLowering {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WasmGraphAssembler::destroy(&raw mut (*this).gasm);
-        AdvancedReducer::destroy(this as *mut AdvancedReducer);
+    pub unsafe fn destroy(&self) {
+        self.gasm.destroy();
+        AdvancedReducer::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"WasmGCLowering".as_ptr() }
+    pub unsafe fn reducer_name(&self) -> Ptr<i8> { c"WasmGCLowering".p() }
 }
 
 #[repr(C)]
@@ -99,21 +99,21 @@ pub struct WasmGCLoweringVtable {
 
 impl rt::Destroy for WasmGCLowering {
     #[inline(always)]
-    unsafe fn destroy(this: *mut WasmGCLowering) { WasmGCLowering::destroy(this) }
+    unsafe fn destroy(this: *mut WasmGCLowering) { WasmGCLowering::destroy(&*this) }
 }
 
 pub static WASM_GC_LOWERING_VTABLE: rt::Const<(rt::VTable<WasmGCLoweringVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmGCLoweringVtable {
-        destroy: WasmGCLowering::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmGCLowering::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        reducer_name: WasmGCLowering::reducer_name,
-        finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
-        reduce: WasmGCLowering::reduce,
+        reducer_name: |p0| unsafe { (*p0).reducer_name().raw() as *const i8 },
+        finalize: |p0| unsafe { Ptr::new(p0 as *mut Reducer).finalize() },
+        reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
     },
 },));
 
@@ -122,731 +122,499 @@ pub unsafe fn tagged_offset(access: FieldAccess) -> i32 { access.offset.wrapping
 
 impl WasmGCLowering {
     pub unsafe fn construct(
-        this: *mut Self,
-        editor: *mut AdvancedReducerEditor,
-        mcgraph: *mut MachineGraph,
-        module: *const WasmModule,
+        &self,
+        editor: Ptr<AdvancedReducerEditor>,
+        mcgraph: Ptr<MachineGraph>,
+        module: Ptr<WasmModule>,
         disable_trap_handler: bool,
-        source_position_table: *mut SourcePositionTable,
+        source_position_table: Ptr<SourcePositionTable>,
     ) {
-        *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = rt::table!(WASM_GC_LOWERING_VTABLE);
-        (*this).null_check_strategy = if is_trap_handler_enabled() && !disable_trap_handler {
+        *self.p().cast::<AdvancedReducer>().m() = AdvancedReducer::new(editor);
+        self.m().vptr = Ptr::new(rt::table!(WASM_GC_LOWERING_VTABLE));
+        self.m().null_check_strategy = if is_trap_handler_enabled() && !disable_trap_handler {
             NullCheckStrategy::TrapHandler
         } else {
             NullCheckStrategy::Explicit
         };
-        WasmGraphAssembler::construct(&raw mut (*this).gasm, mcgraph, MachineGraph::zone(mcgraph));
-        (*this).module = module;
-        (*this).dead = MachineGraph::dead(mcgraph);
-        (*this).mcgraph = mcgraph;
-        (*this).source_position_table = source_position_table;
+        self.gasm.construct(mcgraph, mcgraph.zone());
+        self.m().module = module;
+        self.m().dead = mcgraph.dead();
+        self.m().mcgraph = mcgraph;
+        self.m().source_position_table = source_position_table;
     }
 
-    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        match Node::opcode(node) {
-            IrOpcodeValue::WasmTypeCheck => Self::reduce_wasm_type_check(this, node),
-            IrOpcodeValue::WasmTypeCheckAbstract => Self::reduce_wasm_type_check_abstract(this, node),
-            IrOpcodeValue::WasmTypeCast => Self::reduce_wasm_type_cast(this, node),
-            IrOpcodeValue::WasmTypeCastAbstract => Self::reduce_wasm_type_cast_abstract(this, node),
-            IrOpcodeValue::AssertNotNull => Self::reduce_assert_not_null(this, node),
-            IrOpcodeValue::Null => Self::reduce_null(this, node),
-            IrOpcodeValue::IsNull => Self::reduce_is_null(this, node),
-            IrOpcodeValue::IsNotNull => Self::reduce_is_not_null(this, node),
-            IrOpcodeValue::RttCanon => Self::reduce_rtt_canon(this, node),
-            IrOpcodeValue::WasmAnyConvertExtern => Self::reduce_wasm_any_convert_extern(this, node),
-            IrOpcodeValue::WasmExternConvertAny => Self::reduce_wasm_extern_convert_any(this, node),
-            IrOpcodeValue::WasmStructGet => Self::reduce_wasm_struct_get(this, node),
-            IrOpcodeValue::WasmStructSet => Self::reduce_wasm_struct_set(this, node),
-            IrOpcodeValue::WasmArrayGet => Self::reduce_wasm_array_get(this, node),
-            IrOpcodeValue::WasmArraySet => Self::reduce_wasm_array_set(this, node),
-            IrOpcodeValue::WasmArrayLength => Self::reduce_wasm_array_length(this, node),
-            IrOpcodeValue::WasmArrayInitializeLength => Self::reduce_wasm_array_initialize_length(this, node),
-            IrOpcodeValue::StringAsWtf16 => Self::reduce_string_as_wtf16(this, node),
-            IrOpcodeValue::StringPrepareForGetCodeunit => Self::reduce_string_prepare_for_get_codeunit(this, node),
+    pub unsafe fn reduce(&self, node: Ptr<Node>) -> Reduction {
+        match node.opcode() {
+            IrOpcodeValue::WasmTypeCheck => self.reduce_wasm_type_check(node),
+            IrOpcodeValue::WasmTypeCheckAbstract => self.reduce_wasm_type_check_abstract(node),
+            IrOpcodeValue::WasmTypeCast => self.reduce_wasm_type_cast(node),
+            IrOpcodeValue::WasmTypeCastAbstract => self.reduce_wasm_type_cast_abstract(node),
+            IrOpcodeValue::AssertNotNull => self.reduce_assert_not_null(node),
+            IrOpcodeValue::Null => self.reduce_null(node),
+            IrOpcodeValue::IsNull => self.reduce_is_null(node),
+            IrOpcodeValue::IsNotNull => self.reduce_is_not_null(node),
+            IrOpcodeValue::RttCanon => self.reduce_rtt_canon(node),
+            IrOpcodeValue::WasmAnyConvertExtern => self.reduce_wasm_any_convert_extern(node),
+            IrOpcodeValue::WasmExternConvertAny => self.reduce_wasm_extern_convert_any(node),
+            IrOpcodeValue::WasmStructGet => self.reduce_wasm_struct_get(node),
+            IrOpcodeValue::WasmStructSet => self.reduce_wasm_struct_set(node),
+            IrOpcodeValue::WasmArrayGet => self.reduce_wasm_array_get(node),
+            IrOpcodeValue::WasmArraySet => self.reduce_wasm_array_set(node),
+            IrOpcodeValue::WasmArrayLength => self.reduce_wasm_array_length(node),
+            IrOpcodeValue::WasmArrayInitializeLength => self.reduce_wasm_array_initialize_length(node),
+            IrOpcodeValue::StringAsWtf16 => self.reduce_string_as_wtf16(node),
+            IrOpcodeValue::StringPrepareForGetCodeunit => self.reduce_string_prepare_for_get_codeunit(node),
             _ => Reducer::no_change(),
         }
     }
 
-    pub unsafe fn null(this: *mut Self, type_: ValueType) -> *mut Node {
-        let index: RootIndex = if type_.base.use_wasm_null() { RootIndex::WasmNull } else { RootIndex::NullValue };
-        WasmGraphAssembler::load_immutable(
-            &raw mut (*this).gasm,
+    pub unsafe fn null(&self, type_: ValueType) -> Ptr<Node> {
+        let index: RootIndex = if type_.use_wasm_null() { RootIndex::WasmNull } else { RootIndex::NullValue };
+        self.gasm.load_immutable(
             MachineType::Pointer(),
-            GraphAssembler::load_root_register(&raw mut (*this).gasm.base),
+            self.gasm.load_root_register(),
             IsolateData::root_slot_offset(index),
         )
     }
 
-    pub unsafe fn is_null(this: *mut Self, object: *mut Node, type_: ValueType) -> *mut Node {
-        let null_value = GraphAssembler::uint_ptr_constant(
-            &raw mut (*this).gasm.base,
-            if type_.base.use_wasm_null() { crate::static_roots::WasmNull } else { crate::static_roots::NullValue }
-                as usize,
-        )
-        .to_node_ptr();
-        GraphAssembler::tagged_equal(&raw mut (*this).gasm.base, object, null_value)
+    pub unsafe fn is_null(&self, object: Ptr<Node>, type_: ValueType) -> Ptr<Node> {
+        let null_value = self
+            .gasm
+            .uint_ptr_constant(if type_.use_wasm_null() {
+                crate::static_roots::WasmNull
+            } else {
+                crate::static_roots::NullValue
+            } as usize)
+            .to_node_ptr();
+        self.gasm.tagged_equal(object, null_value)
     }
 
     /// TODO(manoskouk): Use the Callbacks infrastructure from wasm-compiler.h to
     /// unify all check/cast implementations.
     /// TODO(manoskouk): Find a way to optimize branches on typechecks.
-    pub unsafe fn reduce_wasm_type_check(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::WasmTypeCheck));
-        let object = Node::input_at(node, 0);
-        let rtt = Node::input_at(node, 1);
+    pub unsafe fn reduce_wasm_type_check(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::WasmTypeCheck));
+        let object = node.input_at(0);
+        let rtt = node.input_at(1);
         let effect_input = NodeProperties::get_effect_input(node, 0);
         let control_input = NodeProperties::get_control_input(node, 0);
         let config = *op_parameter::<WasmTypeCheckConfig, OpEqualTo<WasmTypeCheckConfig>, OpHash<WasmTypeCheckConfig>>(
-            Node::op(node),
+            node.op(),
         );
-        let rtt_depth = get_subtyping_depth((*this).module, config.to.ref_index());
-        let object_can_be_i31 = config.from.base.can_be_i31();
-        GraphAssembler::initialize_effect_control(&raw mut (*this).gasm.base, effect_input, control_input);
-        let mut end_label = rt::room!(GraphAssemblerLabel<1>);
-        GraphAssembler::make_label_with_rep(
-            &raw mut end_label,
-            &raw mut (*this).gasm.base,
-            MachineRepresentation::Word32,
-        );
-        let is_cast_from_any = config.from.base.is_reference_to(generic_kind::ANY);
-        if config.from.base.is_nullable() {
-            let result: i32 = if config.to.base.is_nullable() { 1 } else { 0 };
-            GraphAssembler::goto_if_with_hint(
-                &raw mut (*this).gasm.base,
-                Self::is_null(this, object, WASM_ANY_REF.base.to_value_type()),
-                &raw mut end_label,
+        let rtt_depth = get_subtyping_depth(self.module, config.to.ref_index());
+        let object_can_be_i31 = config.from.can_be_i31();
+        self.gasm.initialize_effect_control(effect_input, control_input);
+        rt::local!(GraphAssemblerLabel<1>, mut end_label = self.gasm.make_label_with_rep(MachineRepresentation::Word32));
+        let is_cast_from_any = config.from.is_reference_to(generic_kind::ANY);
+        if config.from.is_nullable() {
+            let result: i32 = if config.to.is_nullable() { 1 } else { 0 };
+            self.gasm.goto_if_with_hint::<Ptr<Node>>(
+                self.is_null(object, WASM_ANY_REF.to_value_type()),
+                end_label.p(),
                 BranchHint::False,
-                GraphAssembler::int32_constant(&raw mut (*this).gasm.base, result),
+                self.gasm.int32_constant(result),
             );
         }
         if object_can_be_i31 {
-            GraphAssembler::goto_if(
-                &raw mut (*this).gasm.base,
-                WasmGraphAssembler::is_smi(&raw mut (*this).gasm, object),
-                &raw mut end_label,
-                GraphAssembler::int32_constant(&raw mut (*this).gasm.base, 0),
-            );
+            self.gasm.goto_if::<Ptr<Node>>(self.gasm.is_smi(object), end_label.p(), self.gasm.int32_constant(0));
         }
-        let map = WasmGraphAssembler::load_map(&raw mut (*this).gasm, object);
+        let map = self.gasm.load_map(object);
         rt::dcheck!(
-            !(*WasmModule::type_((*this).module, config.to.ref_index())).is_final
+            !self.module.type_(config.to.ref_index()).is_final
                 || !matches!(config.exactness, SubtypeCheckExactness::MayBeSubtype)
         );
         if matches!(config.exactness, SubtypeCheckExactness::ExactMatchOnly) {
-            GraphAssembler::goto(
-                &raw mut (*this).gasm.base,
-                &raw mut end_label,
-                GraphAssembler::tagged_equal(&raw mut (*this).gasm.base, map, rtt),
-            );
+            self.gasm.goto::<Ptr<Node>>(end_label.p(), self.gasm.tagged_equal(map, rtt));
         } else if matches!(config.exactness, SubtypeCheckExactness::ExactMatchLastSupertype) {
             rt::dcheck!(matches!(config.to.base.ref_type_kind(), RefTypeKind::Struct));
-            rt::dcheck!(TypeDefinition::has_descriptor(WasmModule::type_((*this).module, config.to.ref_index())));
+            rt::dcheck!(self.module.type_(config.to.ref_index()).has_descriptor());
             // Check if map instance type identifies a wasm object.
             if is_cast_from_any {
-                let is_wasm_obj = WasmGraphAssembler::is_data_ref_map(&raw mut (*this).gasm, map);
-                GraphAssembler::goto_if_not_with_hint(
-                    &raw mut (*this).gasm.base,
+                let is_wasm_obj = self.gasm.is_data_ref_map(map);
+                self.gasm.goto_if_not_with_hint::<Ptr<Node>>(
                     is_wasm_obj,
-                    &raw mut end_label,
+                    end_label.p(),
                     BranchHint::True,
-                    GraphAssembler::int32_constant(&raw mut (*this).gasm.base, 0),
+                    self.gasm.int32_constant(0),
                 );
             }
-            let maybe_match = WasmGraphAssembler::load_immutable_from_object(
-                &raw mut (*this).gasm,
+            let maybe_match = self.gasm.load_immutable_from_object(
                 MachineType::TaggedPointer(),
                 map,
                 (offset_of!(Map, dependent_code) as i32).wrapping_sub(HEAP_OBJECT_TAG),
             );
-            GraphAssembler::goto(
-                &raw mut (*this).gasm.base,
-                &raw mut end_label,
-                GraphAssembler::tagged_equal(&raw mut (*this).gasm.base, maybe_match, rtt),
-            );
+            self.gasm.goto::<Ptr<Node>>(end_label.p(), self.gasm.tagged_equal(maybe_match, rtt));
         } else {
             rt::dcheck!(matches!(config.exactness, SubtypeCheckExactness::MayBeSubtype));
             // First, check if types happen to be equal. This has been shown to give
             // large speedups.
-            GraphAssembler::goto_if_with_hint(
-                &raw mut (*this).gasm.base,
-                GraphAssembler::tagged_equal(&raw mut (*this).gasm.base, map, rtt),
-                &raw mut end_label,
+            self.gasm.goto_if_with_hint::<Ptr<Node>>(
+                self.gasm.tagged_equal(map, rtt),
+                end_label.p(),
                 BranchHint::True,
-                GraphAssembler::int32_constant(&raw mut (*this).gasm.base, 1),
+                self.gasm.int32_constant(1),
             );
             // Check if map instance type identifies a wasm object.
             if is_cast_from_any {
-                let is_wasm_obj = WasmGraphAssembler::is_data_ref_map(&raw mut (*this).gasm, map);
-                GraphAssembler::goto_if_not_with_hint(
-                    &raw mut (*this).gasm.base,
+                let is_wasm_obj = self.gasm.is_data_ref_map(map);
+                self.gasm.goto_if_not_with_hint::<Ptr<Node>>(
                     is_wasm_obj,
-                    &raw mut end_label,
+                    end_label.p(),
                     BranchHint::True,
-                    GraphAssembler::int32_constant(&raw mut (*this).gasm.base, 0),
+                    self.gasm.int32_constant(0),
                 );
             }
-            let type_info = WasmGraphAssembler::load_wasm_type_info(&raw mut (*this).gasm, map);
+            let type_info = self.gasm.load_wasm_type_info(map);
             rt::dcheck!(rtt_depth >= 0);
             // If the depth of the rtt is known to be less that the minimum supertype
             // array length, we can access the supertype without bounds-checking the
             // supertype array.
             if rtt_depth as u32 >= MINIMUM_SUPERTYPE_ARRAY_SIZE {
-                let supertypes_length = WasmGraphAssembler::build_change_smi_to_int_ptr(
-                    &raw mut (*this).gasm,
-                    WasmGraphAssembler::load_immutable_from_object(
-                        &raw mut (*this).gasm,
-                        MachineType::TaggedSigned(),
-                        type_info,
-                        (offset_of!(WasmTypeInfo, supertypes_length) as i32).wrapping_sub(HEAP_OBJECT_TAG),
-                    ),
-                );
-                GraphAssembler::goto_if_not_with_hint(
-                    &raw mut (*this).gasm.base,
-                    GraphAssembler::uint_less_than(
-                        &raw mut (*this).gasm.base,
-                        GraphAssembler::int_ptr_constant(&raw mut (*this).gasm.base, rtt_depth as isize),
-                        supertypes_length,
-                    ),
-                    &raw mut end_label,
+                let supertypes_length = self.gasm.build_change_smi_to_int_ptr(self.gasm.load_immutable_from_object(
+                    MachineType::TaggedSigned(),
+                    type_info,
+                    (offset_of!(WasmTypeInfo, supertypes_length) as i32).wrapping_sub(HEAP_OBJECT_TAG),
+                ));
+                self.gasm.goto_if_not_with_hint::<Ptr<Node>>(
+                    self.gasm.uint_less_than(self.gasm.int_ptr_constant(rtt_depth as isize), supertypes_length),
+                    end_label.p(),
                     BranchHint::True,
-                    GraphAssembler::int32_constant(&raw mut (*this).gasm.base, 0),
+                    self.gasm.int32_constant(0),
                 );
             }
-            let maybe_match = WasmGraphAssembler::load_immutable_from_object(
-                &raw mut (*this).gasm,
+            let maybe_match = self.gasm.load_immutable_from_object(
                 MachineType::TaggedPointer(),
                 type_info,
                 WasmTypeInfo::SUPERTYPES_OFFSET
                     .wrapping_add(TAGGED_SIZE.wrapping_mul(rtt_depth))
                     .wrapping_sub(HEAP_OBJECT_TAG),
             );
-            GraphAssembler::goto(
-                &raw mut (*this).gasm.base,
-                &raw mut end_label,
-                GraphAssembler::tagged_equal(&raw mut (*this).gasm.base, maybe_match, rtt),
-            );
+            self.gasm.goto::<Ptr<Node>>(end_label.p(), self.gasm.tagged_equal(maybe_match, rtt));
         }
-        GraphAssembler::bind(&raw mut (*this).gasm.base, &raw mut end_label);
-        AdvancedReducer::replace_with_value(
-            this as *mut AdvancedReducer,
+        self.gasm.bind::<1>(end_label.p());
+        self.replace_with_value(
             node,
-            GraphAssemblerLabel::phi_at(&raw mut end_label, 0),
-            GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-            GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr(),
+            end_label.phi_at(0),
+            self.gasm.effect().to_node_ptr(),
+            self.gasm.control().to_node_ptr(),
         );
-        Node::kill(node);
+        node.kill();
         // Meaningless argument.
-        AdvancedReducer::replace(GraphAssemblerLabel::phi_at(&raw mut end_label, 0))
+        AdvancedReducer::replace(end_label.phi_at(0))
     }
 
-    pub unsafe fn reduce_wasm_type_check_abstract(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::WasmTypeCheckAbstract));
-        let object = Node::input_at(node, 0);
+    pub unsafe fn reduce_wasm_type_check_abstract(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::WasmTypeCheckAbstract));
+        let object = node.input_at(0);
         let effect_input = NodeProperties::get_effect_input(node, 0);
         let control_input = NodeProperties::get_control_input(node, 0);
         let config = *op_parameter::<WasmTypeCheckConfig, OpEqualTo<WasmTypeCheckConfig>, OpHash<WasmTypeCheckConfig>>(
-            Node::op(node),
+            node.op(),
         );
-        let object_can_be_i31 = config.from.base.can_be_i31() || config.from.base.is_reference_to(generic_kind::EXTERN);
-        GraphAssembler::initialize_effect_control(&raw mut (*this).gasm.base, effect_input, control_input);
-        let mut result: *mut Node = ptr::null_mut();
-        let mut end_label = rt::room!(GraphAssemblerLabel<1>);
-        GraphAssembler::make_label_with_rep(
-            &raw mut end_label,
-            &raw mut (*this).gasm.base,
-            MachineRepresentation::Word32,
-        );
+        let object_can_be_i31 = config.from.can_be_i31() || config.from.is_reference_to(generic_kind::EXTERN);
+        self.gasm.initialize_effect_control(effect_input, control_input);
+        let mut result: Ptr<Node> = Ptr::null();
+        rt::local!(GraphAssemblerLabel<1>, mut end_label = self.gasm.make_label_with_rep(MachineRepresentation::Word32));
         rt::dcheck!(config.to.base.is_abstract_ref());
-        let to_kind = config.to.base.generic_kind();
+        let to_kind = config.to.generic_kind();
         'once: {
             // The none-types only perform a null check. They need no control flow.
             if is_null_kind(to_kind) {
-                result = Self::is_null(this, object, config.from);
+                result = self.is_null(object, config.from);
                 break 'once;
             }
             // Null checks performed by any other type check need control flow. We can
             // skip the null check if success is determined by a Smi check.
-            if config.from.base.is_nullable() && !WASM_REF_I31.base.eq(config.to) {
-                let result_2: i32 = if config.to.base.is_nullable() { 1 } else { 0 };
-                GraphAssembler::goto_if_with_hint(
-                    &raw mut (*this).gasm.base,
-                    Self::is_null(this, object, WASM_ANY_REF.base.to_value_type()),
-                    &raw mut end_label,
+            if config.from.is_nullable() && !WASM_REF_I31.eq(config.to) {
+                let result_2: i32 = if config.to.is_nullable() { 1 } else { 0 };
+                self.gasm.goto_if_with_hint::<Ptr<Node>>(
+                    self.is_null(object, WASM_ANY_REF.to_value_type()),
+                    end_label.p(),
                     BranchHint::False,
-                    GraphAssembler::int32_constant(&raw mut (*this).gasm.base, result_2),
+                    self.gasm.int32_constant(result_2),
                 );
             }
             // i31 is special in that the Smi check is the last thing to do.
             if to_kind == generic_kind::I31 {
                 // If earlier optimization passes reached the limit of possible graph
                 // transformations, we could DCHECK(object_can_be_i31) here.
-                result = if object_can_be_i31 {
-                    WasmGraphAssembler::is_smi(&raw mut (*this).gasm, object)
-                } else {
-                    GraphAssembler::int32_constant(&raw mut (*this).gasm.base, 0)
-                };
+                result = if object_can_be_i31 { self.gasm.is_smi(object) } else { self.gasm.int32_constant(0) };
                 break 'once;
             }
             if to_kind == generic_kind::EQ {
                 if object_can_be_i31 {
-                    GraphAssembler::goto_if_with_hint(
-                        &raw mut (*this).gasm.base,
-                        WasmGraphAssembler::is_smi(&raw mut (*this).gasm, object),
-                        &raw mut end_label,
+                    self.gasm.goto_if_with_hint::<Ptr<Node>>(
+                        self.gasm.is_smi(object),
+                        end_label.p(),
                         BranchHint::False,
-                        GraphAssembler::int32_constant(&raw mut (*this).gasm.base, 1),
+                        self.gasm.int32_constant(1),
                     );
                 }
-                result = WasmGraphAssembler::is_data_ref_map(
-                    &raw mut (*this).gasm,
-                    WasmGraphAssembler::load_map(&raw mut (*this).gasm, object),
-                );
+                result = self.gasm.is_data_ref_map(self.gasm.load_map(object));
                 break 'once;
             }
             // array, struct, string: i31 fails.
             if object_can_be_i31 {
-                GraphAssembler::goto_if_with_hint(
-                    &raw mut (*this).gasm.base,
-                    WasmGraphAssembler::is_smi(&raw mut (*this).gasm, object),
-                    &raw mut end_label,
+                self.gasm.goto_if_with_hint::<Ptr<Node>>(
+                    self.gasm.is_smi(object),
+                    end_label.p(),
                     BranchHint::False,
-                    GraphAssembler::int32_constant(&raw mut (*this).gasm.base, 0),
+                    self.gasm.int32_constant(0),
                 );
             }
             if to_kind == generic_kind::ARRAY {
-                result = WasmGraphAssembler::has_instance_type(
-                    &raw mut (*this).gasm,
-                    object,
-                    instance_types::WASM_ARRAY_TYPE,
-                );
+                result = self.gasm.has_instance_type(object, instance_types::WASM_ARRAY_TYPE);
                 break 'once;
             }
             if to_kind == generic_kind::STRUCT {
-                result = GraphAssembler::word32_or(
-                    &raw mut (*this).gasm.base,
-                    SloppyTNode::new(WasmGraphAssembler::has_instance_type(
-                        &raw mut (*this).gasm,
-                        object,
-                        instance_types::WASM_STRUCT_TYPE,
-                    )),
-                    SloppyTNode::new(WasmGraphAssembler::has_instance_type(
-                        &raw mut (*this).gasm,
-                        object,
-                        instance_types::WASM_CUSTOM_MAP_TYPE,
-                    )),
-                )
-                .to_node_ptr();
+                result = self
+                    .gasm
+                    .word32_or(
+                        SloppyTNode::new(self.gasm.has_instance_type(object, instance_types::WASM_STRUCT_TYPE)),
+                        SloppyTNode::new(self.gasm.has_instance_type(object, instance_types::WASM_CUSTOM_MAP_TYPE)),
+                    )
+                    .to_node_ptr();
                 break 'once;
             }
             if to_kind == generic_kind::STRING || to_kind == generic_kind::EXTERN_STRING {
-                let instance_type = WasmGraphAssembler::load_instance_type(
-                    &raw mut (*this).gasm,
-                    WasmGraphAssembler::load_map(&raw mut (*this).gasm, object),
-                );
-                result = GraphAssembler::uint32_less_than(
-                    &raw mut (*this).gasm.base,
-                    SloppyTNode::new(instance_type),
-                    SloppyTNode::from_t_node(GraphAssembler::uint32_constant(
-                        &raw mut (*this).gasm.base,
-                        instance_types::FIRST_NONSTRING_TYPE as u32,
-                    )),
-                )
-                .to_node_ptr();
+                let instance_type = self.gasm.load_instance_type(self.gasm.load_map(object));
+                result = self
+                    .gasm
+                    .uint32_less_than(
+                        SloppyTNode::new(instance_type),
+                        SloppyTNode::from_t_node(
+                            self.gasm.uint32_constant(instance_types::FIRST_NONSTRING_TYPE as u32),
+                        ),
+                    )
+                    .to_node_ptr();
                 break 'once;
             }
             unreachable!();
         }
         rt::dcheck!(!result.is_null());
-        if GraphAssemblerLabel::is_used(&raw const end_label) {
-            GraphAssembler::goto(&raw mut (*this).gasm.base, &raw mut end_label, result);
-            GraphAssembler::bind(&raw mut (*this).gasm.base, &raw mut end_label);
-            result = GraphAssemblerLabel::phi_at(&raw mut end_label, 0);
+        if end_label.is_used() {
+            self.gasm.goto::<Ptr<Node>>(end_label.p(), result);
+            self.gasm.bind::<1>(end_label.p());
+            result = end_label.phi_at(0);
         }
-        AdvancedReducer::replace_with_value(
-            this as *mut AdvancedReducer,
-            node,
-            result,
-            GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-            GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr(),
-        );
-        Node::kill(node);
+        self.replace_with_value(node, result, self.gasm.effect().to_node_ptr(), self.gasm.control().to_node_ptr());
+        node.kill();
         // Meaningless argument.
         AdvancedReducer::replace(result)
     }
 
-    pub unsafe fn reduce_wasm_type_cast(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::WasmTypeCast));
-        let object = Node::input_at(node, 0);
-        let rtt = Node::input_at(node, 1);
+    pub unsafe fn reduce_wasm_type_cast(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::WasmTypeCast));
+        let object = node.input_at(0);
+        let rtt = node.input_at(1);
         let effect_input = NodeProperties::get_effect_input(node, 0);
         let control_input = NodeProperties::get_control_input(node, 0);
         let config = *op_parameter::<WasmTypeCheckConfig, OpEqualTo<WasmTypeCheckConfig>, OpHash<WasmTypeCheckConfig>>(
-            Node::op(node),
+            node.op(),
         );
-        let rtt_depth = get_subtyping_depth((*this).module, config.to.ref_index());
-        let object_can_be_i31 = config.from.base.can_be_i31();
-        GraphAssembler::initialize_effect_control(&raw mut (*this).gasm.base, effect_input, control_input);
-        rt::local!(GraphAssemblerLabel0, end_label = GraphAssembler::make_label(&raw mut (*this).gasm.base));
-        let is_cast_from_any = config.from.base.is_reference_to(generic_kind::ANY);
-        if config.from.base.is_nullable() {
-            let is_null = Self::is_null(this, object, WASM_ANY_REF.base.to_value_type());
-            if config.to.base.is_nullable() {
-                GraphAssembler::goto_if_with_hint_branch_hint(
-                    &raw mut (*this).gasm.base,
-                    is_null,
-                    end_label,
-                    BranchHint::False,
-                );
+        let rtt_depth = get_subtyping_depth(self.module, config.to.ref_index());
+        let object_can_be_i31 = config.from.can_be_i31();
+        self.gasm.initialize_effect_control(effect_input, control_input);
+        rt::local!(GraphAssemblerLabel0, end_label = self.gasm.make_label());
+        let is_cast_from_any = config.from.is_reference_to(generic_kind::ANY);
+        if config.from.is_nullable() {
+            let is_null = self.is_null(object, WASM_ANY_REF.to_value_type());
+            if config.to.is_nullable() {
+                self.gasm.goto_if_with_hint_2(is_null, end_label, BranchHint::False);
             } else if !V8_FLAGS.wasm_skip_null_checks.to_value() {
-                WasmGraphAssembler::trap_if(&raw mut (*this).gasm, is_null, trap_id::TRAP_ILLEGAL_CAST);
-                Self::update_source_position(
-                    this,
-                    GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                    node,
-                );
+                self.gasm.trap_if(is_null, trap_id::TRAP_ILLEGAL_CAST);
+                self.update_source_position(self.gasm.effect().to_node_ptr(), node);
             }
         }
         if object_can_be_i31 {
-            WasmGraphAssembler::trap_if(
-                &raw mut (*this).gasm,
-                WasmGraphAssembler::is_smi(&raw mut (*this).gasm, object),
-                trap_id::TRAP_ILLEGAL_CAST,
-            );
-            Self::update_source_position(
-                this,
-                GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                node,
-            );
+            self.gasm.trap_if(self.gasm.is_smi(object), trap_id::TRAP_ILLEGAL_CAST);
+            self.update_source_position(self.gasm.effect().to_node_ptr(), node);
         }
-        let map = WasmGraphAssembler::load_map(&raw mut (*this).gasm, object);
+        let map = self.gasm.load_map(object);
         rt::dcheck!(
-            !(*WasmModule::type_((*this).module, config.to.ref_index())).is_final
+            !self.module.type_(config.to.ref_index()).is_final
                 || !matches!(config.exactness, SubtypeCheckExactness::MayBeSubtype)
         );
         if matches!(config.exactness, SubtypeCheckExactness::ExactMatchOnly) {
-            WasmGraphAssembler::trap_unless(
-                &raw mut (*this).gasm,
-                GraphAssembler::tagged_equal(&raw mut (*this).gasm.base, map, rtt),
-                trap_id::TRAP_ILLEGAL_CAST,
-            );
-            Self::update_source_position(
-                this,
-                GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                node,
-            );
-            GraphAssembler::goto_graph_assembler_label(&raw mut (*this).gasm.base, end_label);
+            self.gasm.trap_unless(self.gasm.tagged_equal(map, rtt), trap_id::TRAP_ILLEGAL_CAST);
+            self.update_source_position(self.gasm.effect().to_node_ptr(), node);
+            self.gasm.goto_graph_assembler_label(end_label);
         } else if matches!(config.exactness, SubtypeCheckExactness::ExactMatchLastSupertype) {
             rt::dcheck!(matches!(config.to.base.ref_type_kind(), RefTypeKind::Struct));
-            rt::dcheck!(TypeDefinition::has_descriptor(WasmModule::type_((*this).module, config.to.ref_index())));
+            rt::dcheck!(self.module.type_(config.to.ref_index()).has_descriptor());
             // Check if map instance type identifies a wasm object.
             if is_cast_from_any {
-                let is_wasm_obj = WasmGraphAssembler::is_data_ref_map(&raw mut (*this).gasm, map);
-                WasmGraphAssembler::trap_unless(&raw mut (*this).gasm, is_wasm_obj, trap_id::TRAP_ILLEGAL_CAST);
-                Self::update_source_position(
-                    this,
-                    GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                    node,
-                );
+                let is_wasm_obj = self.gasm.is_data_ref_map(map);
+                self.gasm.trap_unless(is_wasm_obj, trap_id::TRAP_ILLEGAL_CAST);
+                self.update_source_position(self.gasm.effect().to_node_ptr(), node);
             }
-            let maybe_match = WasmGraphAssembler::load_immutable_from_object(
-                &raw mut (*this).gasm,
+            let maybe_match = self.gasm.load_immutable_from_object(
                 MachineType::TaggedPointer(),
                 map,
                 (offset_of!(Map, dependent_code) as i32).wrapping_sub(HEAP_OBJECT_TAG),
             );
-            WasmGraphAssembler::trap_unless(
-                &raw mut (*this).gasm,
-                GraphAssembler::tagged_equal(&raw mut (*this).gasm.base, maybe_match, rtt),
-                trap_id::TRAP_ILLEGAL_CAST,
-            );
-            Self::update_source_position(
-                this,
-                GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                node,
-            );
-            GraphAssembler::goto_graph_assembler_label(&raw mut (*this).gasm.base, end_label);
+            self.gasm.trap_unless(self.gasm.tagged_equal(maybe_match, rtt), trap_id::TRAP_ILLEGAL_CAST);
+            self.update_source_position(self.gasm.effect().to_node_ptr(), node);
+            self.gasm.goto_graph_assembler_label(end_label);
         } else {
             rt::dcheck!(matches!(config.exactness, SubtypeCheckExactness::MayBeSubtype));
             // First, check if types happen to be equal. This has been shown to give
             // large speedups.
-            GraphAssembler::goto_if_with_hint_branch_hint(
-                &raw mut (*this).gasm.base,
-                GraphAssembler::tagged_equal(&raw mut (*this).gasm.base, map, rtt),
-                end_label,
-                BranchHint::True,
-            );
+            self.gasm.goto_if_with_hint_2(self.gasm.tagged_equal(map, rtt), end_label, BranchHint::True);
             // Check if map instance type identifies a wasm object.
             if is_cast_from_any {
-                let is_wasm_obj = WasmGraphAssembler::is_data_ref_map(&raw mut (*this).gasm, map);
-                WasmGraphAssembler::trap_unless(&raw mut (*this).gasm, is_wasm_obj, trap_id::TRAP_ILLEGAL_CAST);
-                Self::update_source_position(
-                    this,
-                    GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                    node,
-                );
+                let is_wasm_obj = self.gasm.is_data_ref_map(map);
+                self.gasm.trap_unless(is_wasm_obj, trap_id::TRAP_ILLEGAL_CAST);
+                self.update_source_position(self.gasm.effect().to_node_ptr(), node);
             }
-            let type_info = WasmGraphAssembler::load_wasm_type_info(&raw mut (*this).gasm, map);
+            let type_info = self.gasm.load_wasm_type_info(map);
             rt::dcheck!(rtt_depth >= 0);
             // If the depth of the rtt is known to be less that the minimum supertype
             // array length, we can access the supertype without bounds-checking the
             // supertype array.
             if rtt_depth as u32 >= MINIMUM_SUPERTYPE_ARRAY_SIZE {
-                let supertypes_length = WasmGraphAssembler::build_change_smi_to_int_ptr(
-                    &raw mut (*this).gasm,
-                    WasmGraphAssembler::load_immutable_from_object(
-                        &raw mut (*this).gasm,
-                        MachineType::TaggedSigned(),
-                        type_info,
-                        (offset_of!(WasmTypeInfo, supertypes_length) as i32).wrapping_sub(HEAP_OBJECT_TAG),
-                    ),
-                );
-                WasmGraphAssembler::trap_unless(
-                    &raw mut (*this).gasm,
-                    GraphAssembler::uint_less_than(
-                        &raw mut (*this).gasm.base,
-                        GraphAssembler::int_ptr_constant(&raw mut (*this).gasm.base, rtt_depth as isize),
-                        supertypes_length,
-                    ),
+                let supertypes_length = self.gasm.build_change_smi_to_int_ptr(self.gasm.load_immutable_from_object(
+                    MachineType::TaggedSigned(),
+                    type_info,
+                    (offset_of!(WasmTypeInfo, supertypes_length) as i32).wrapping_sub(HEAP_OBJECT_TAG),
+                ));
+                self.gasm.trap_unless(
+                    self.gasm.uint_less_than(self.gasm.int_ptr_constant(rtt_depth as isize), supertypes_length),
                     trap_id::TRAP_ILLEGAL_CAST,
                 );
-                Self::update_source_position(
-                    this,
-                    GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                    node,
-                );
+                self.update_source_position(self.gasm.effect().to_node_ptr(), node);
             }
-            let maybe_match = WasmGraphAssembler::load_immutable_from_object(
-                &raw mut (*this).gasm,
+            let maybe_match = self.gasm.load_immutable_from_object(
                 MachineType::TaggedPointer(),
                 type_info,
                 WasmTypeInfo::SUPERTYPES_OFFSET
                     .wrapping_add(TAGGED_SIZE.wrapping_mul(rtt_depth))
                     .wrapping_sub(HEAP_OBJECT_TAG),
             );
-            WasmGraphAssembler::trap_unless(
-                &raw mut (*this).gasm,
-                GraphAssembler::tagged_equal(&raw mut (*this).gasm.base, maybe_match, rtt),
-                trap_id::TRAP_ILLEGAL_CAST,
-            );
-            Self::update_source_position(
-                this,
-                GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                node,
-            );
-            GraphAssembler::goto_graph_assembler_label(&raw mut (*this).gasm.base, end_label);
+            self.gasm.trap_unless(self.gasm.tagged_equal(maybe_match, rtt), trap_id::TRAP_ILLEGAL_CAST);
+            self.update_source_position(self.gasm.effect().to_node_ptr(), node);
+            self.gasm.goto_graph_assembler_label(end_label);
         }
-        GraphAssembler::bind(&raw mut (*this).gasm.base, end_label);
-        AdvancedReducer::replace_with_value(
-            this as *mut AdvancedReducer,
-            node,
-            object,
-            GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-            GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr(),
-        );
-        Node::kill(node);
+        self.gasm.bind_0(end_label);
+        self.replace_with_value(node, object, self.gasm.effect().to_node_ptr(), self.gasm.control().to_node_ptr());
+        node.kill();
         AdvancedReducer::replace(object)
     }
 
-    pub unsafe fn reduce_wasm_type_cast_abstract(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::WasmTypeCastAbstract));
-        let object = Node::input_at(node, 0);
+    pub unsafe fn reduce_wasm_type_cast_abstract(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::WasmTypeCastAbstract));
+        let object = node.input_at(0);
         let effect_input = NodeProperties::get_effect_input(node, 0);
         let control_input = NodeProperties::get_control_input(node, 0);
         let config = *op_parameter::<WasmTypeCheckConfig, OpEqualTo<WasmTypeCheckConfig>, OpHash<WasmTypeCheckConfig>>(
-            Node::op(node),
+            node.op(),
         );
-        let object_can_be_i31 = config.from.base.can_be_i31() || config.from.base.is_reference_to(generic_kind::EXTERN);
-        GraphAssembler::initialize_effect_control(&raw mut (*this).gasm.base, effect_input, control_input);
-        rt::local!(GraphAssemblerLabel0, end_label = GraphAssembler::make_label(&raw mut (*this).gasm.base));
+        let object_can_be_i31 = config.from.can_be_i31() || config.from.is_reference_to(generic_kind::EXTERN);
+        self.gasm.initialize_effect_control(effect_input, control_input);
+        rt::local!(GraphAssemblerLabel0, end_label = self.gasm.make_label());
         rt::dcheck!(config.to.base.is_abstract_ref());
-        let to_kind = config.to.base.generic_kind();
+        let to_kind = config.to.generic_kind();
         'once: {
             // The none-types only perform a null check.
             if is_null_kind(to_kind) {
-                WasmGraphAssembler::trap_unless(
-                    &raw mut (*this).gasm,
-                    Self::is_null(this, object, config.from),
-                    trap_id::TRAP_ILLEGAL_CAST,
-                );
-                Self::update_source_position(
-                    this,
-                    GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                    node,
-                );
+                self.gasm.trap_unless(self.is_null(object, config.from), trap_id::TRAP_ILLEGAL_CAST);
+                self.update_source_position(self.gasm.effect().to_node_ptr(), node);
                 break 'once;
             }
             // Null checks performed by any other type cast can only be skipped if
             // a Smi check is the only operation we'll need (i.e. the target type
             // is non-nullable (ref i31).
-            if config.from.base.is_nullable() && !WASM_REF_I31.base.eq(config.to) {
-                let is_null = Self::is_null(this, object, config.from);
-                if config.to.base.is_nullable() {
-                    GraphAssembler::goto_if_with_hint_branch_hint(
-                        &raw mut (*this).gasm.base,
-                        is_null,
-                        end_label,
-                        BranchHint::False,
-                    );
+            if config.from.is_nullable() && !WASM_REF_I31.eq(config.to) {
+                let is_null = self.is_null(object, config.from);
+                if config.to.is_nullable() {
+                    self.gasm.goto_if_with_hint_2(is_null, end_label, BranchHint::False);
                 } else if !V8_FLAGS.wasm_skip_null_checks.to_value() {
-                    WasmGraphAssembler::trap_if(&raw mut (*this).gasm, is_null, trap_id::TRAP_ILLEGAL_CAST);
-                    Self::update_source_position(
-                        this,
-                        GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                        node,
-                    );
+                    self.gasm.trap_if(is_null, trap_id::TRAP_ILLEGAL_CAST);
+                    self.update_source_position(self.gasm.effect().to_node_ptr(), node);
                 }
             }
             if to_kind == generic_kind::I31 {
                 // If earlier optimization passes reached the limit of possible graph
                 // transformations, we could DCHECK(object_can_be_i31) here.
-                let success: *mut Node = if object_can_be_i31 {
-                    WasmGraphAssembler::is_smi(&raw mut (*this).gasm, object)
-                } else {
-                    GraphAssembler::int32_constant(&raw mut (*this).gasm.base, 0)
-                };
-                WasmGraphAssembler::trap_unless(&raw mut (*this).gasm, success, trap_id::TRAP_ILLEGAL_CAST);
-                Self::update_source_position(
-                    this,
-                    GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                    node,
-                );
+                let success: Ptr<Node> =
+                    if object_can_be_i31 { self.gasm.is_smi(object) } else { self.gasm.int32_constant(0) };
+                self.gasm.trap_unless(success, trap_id::TRAP_ILLEGAL_CAST);
+                self.update_source_position(self.gasm.effect().to_node_ptr(), node);
                 break 'once;
             }
             if to_kind == generic_kind::EQ {
                 if object_can_be_i31 {
-                    GraphAssembler::goto_if_with_hint_branch_hint(
-                        &raw mut (*this).gasm.base,
-                        WasmGraphAssembler::is_smi(&raw mut (*this).gasm, object),
-                        end_label,
-                        BranchHint::False,
-                    );
+                    self.gasm.goto_if_with_hint_2(self.gasm.is_smi(object), end_label, BranchHint::False);
                 }
-                WasmGraphAssembler::trap_unless(
-                    &raw mut (*this).gasm,
-                    WasmGraphAssembler::is_data_ref_map(
-                        &raw mut (*this).gasm,
-                        WasmGraphAssembler::load_map(&raw mut (*this).gasm, object),
-                    ),
-                    trap_id::TRAP_ILLEGAL_CAST,
-                );
-                Self::update_source_position(
-                    this,
-                    GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                    node,
-                );
+                self.gasm
+                    .trap_unless(self.gasm.is_data_ref_map(self.gasm.load_map(object)), trap_id::TRAP_ILLEGAL_CAST);
+                self.update_source_position(self.gasm.effect().to_node_ptr(), node);
                 break 'once;
             }
             // array, struct, string: i31 fails.
             if object_can_be_i31 {
-                WasmGraphAssembler::trap_if(
-                    &raw mut (*this).gasm,
-                    WasmGraphAssembler::is_smi(&raw mut (*this).gasm, object),
-                    trap_id::TRAP_ILLEGAL_CAST,
-                );
-                Self::update_source_position(
-                    this,
-                    GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                    node,
-                );
+                self.gasm.trap_if(self.gasm.is_smi(object), trap_id::TRAP_ILLEGAL_CAST);
+                self.update_source_position(self.gasm.effect().to_node_ptr(), node);
             }
             if to_kind == generic_kind::ARRAY {
-                WasmGraphAssembler::trap_unless(
-                    &raw mut (*this).gasm,
-                    WasmGraphAssembler::has_instance_type(
-                        &raw mut (*this).gasm,
-                        object,
-                        instance_types::WASM_ARRAY_TYPE,
-                    ),
+                self.gasm.trap_unless(
+                    self.gasm.has_instance_type(object, instance_types::WASM_ARRAY_TYPE),
                     trap_id::TRAP_ILLEGAL_CAST,
                 );
-                Self::update_source_position(
-                    this,
-                    GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                    node,
-                );
+                self.update_source_position(self.gasm.effect().to_node_ptr(), node);
                 break 'once;
             }
             if to_kind == generic_kind::STRUCT {
-                GraphAssembler::goto_if_with_hint_branch_hint(
-                    &raw mut (*this).gasm.base,
-                    WasmGraphAssembler::has_instance_type(
-                        &raw mut (*this).gasm,
-                        object,
-                        instance_types::WASM_STRUCT_TYPE,
-                    ),
+                self.gasm.goto_if_with_hint_2(
+                    self.gasm.has_instance_type(object, instance_types::WASM_STRUCT_TYPE),
                     end_label,
                     BranchHint::True,
                 );
-                WasmGraphAssembler::trap_unless(
-                    &raw mut (*this).gasm,
-                    WasmGraphAssembler::has_instance_type(
-                        &raw mut (*this).gasm,
-                        object,
-                        instance_types::WASM_CUSTOM_MAP_TYPE,
-                    ),
+                self.gasm.trap_unless(
+                    self.gasm.has_instance_type(object, instance_types::WASM_CUSTOM_MAP_TYPE),
                     trap_id::TRAP_ILLEGAL_CAST,
                 );
-                Self::update_source_position(
-                    this,
-                    GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                    node,
-                );
+                self.update_source_position(self.gasm.effect().to_node_ptr(), node);
                 break 'once;
             }
             if to_kind == generic_kind::STRING || to_kind == generic_kind::EXTERN_STRING {
-                let instance_type = WasmGraphAssembler::load_instance_type(
-                    &raw mut (*this).gasm,
-                    WasmGraphAssembler::load_map(&raw mut (*this).gasm, object),
-                );
-                WasmGraphAssembler::trap_unless(
-                    &raw mut (*this).gasm,
-                    GraphAssembler::uint32_less_than(
-                        &raw mut (*this).gasm.base,
-                        SloppyTNode::new(instance_type),
-                        SloppyTNode::from_t_node(GraphAssembler::uint32_constant(
-                            &raw mut (*this).gasm.base,
-                            instance_types::FIRST_NONSTRING_TYPE as u32,
-                        )),
-                    )
-                    .to_node_ptr(),
+                let instance_type = self.gasm.load_instance_type(self.gasm.load_map(object));
+                self.gasm.trap_unless(
+                    self.gasm
+                        .uint32_less_than(
+                            SloppyTNode::new(instance_type),
+                            SloppyTNode::from_t_node(
+                                self.gasm.uint32_constant(instance_types::FIRST_NONSTRING_TYPE as u32),
+                            ),
+                        )
+                        .to_node_ptr(),
                     trap_id::TRAP_ILLEGAL_CAST,
                 );
-                Self::update_source_position(
-                    this,
-                    GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                    node,
-                );
+                self.update_source_position(self.gasm.effect().to_node_ptr(), node);
                 break 'once;
             }
             unreachable!();
         }
-        if GraphAssemblerLabel0::is_used(end_label) {
-            GraphAssembler::goto_graph_assembler_label(&raw mut (*this).gasm.base, end_label);
-            GraphAssembler::bind(&raw mut (*this).gasm.base, end_label);
+        if end_label.is_used() {
+            self.gasm.goto_graph_assembler_label(end_label);
+            self.gasm.bind_0(end_label);
         }
-        AdvancedReducer::replace_with_value(
-            this as *mut AdvancedReducer,
-            node,
-            object,
-            GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-            GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr(),
-        );
-        Node::kill(node);
+        self.replace_with_value(node, object, self.gasm.effect().to_node_ptr(), self.gasm.control().to_node_ptr());
+        node.kill();
         AdvancedReducer::replace(object)
     }
 
-    pub unsafe fn reduce_assert_not_null(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::AssertNotNull));
+    pub unsafe fn reduce_assert_not_null(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::AssertNotNull));
         let effect = NodeProperties::get_effect_input(node, 0);
         let control = NodeProperties::get_control_input(node, 0);
         let object = NodeProperties::get_value_input(node, 0);
-        GraphAssembler::initialize_effect_control(&raw mut (*this).gasm.base, effect, control);
+        self.gasm.initialize_effect_control(effect, control);
         let op_parameter = *operator::op_parameter::<
             AssertNotNullParameters,
             OpEqualTo<AssertNotNullParameters>,
             OpHash<AssertNotNullParameters>,
-        >(Node::op(node));
+        >(node.op());
         // When able, implement a non-null assertion by loading from the object just
         // after the map word. This will trap for null and be handled by the trap
         // handler.
@@ -856,415 +624,295 @@ impl WasmGCLowering {
                 // before loading from the object, so we might as well just check directly
                 // for null.
                 // Exnrefs can hold any JS value, so do not use the trapping null check.
-                if matches!((*this).null_check_strategy, NullCheckStrategy::Explicit)
-                    || op_parameter.type_.base.can_be_i31()
+                if matches!(self.null_check_strategy, NullCheckStrategy::Explicit)
+                    || op_parameter.type_.can_be_i31()
                     || is_subtype_of_value_type(
-                        WASM_EXN_REF.as_non_null().base.to_value_type(),
+                        WASM_EXN_REF.as_non_null().to_value_type(),
                         op_parameter.type_,
-                        (*this).module,
+                        self.module,
                     )
-                    || !op_parameter.type_.base.use_wasm_null()
+                    || !op_parameter.type_.use_wasm_null()
                 {
-                    WasmGraphAssembler::trap_if(
-                        &raw mut (*this).gasm,
-                        Self::is_null(this, object, op_parameter.type_),
-                        op_parameter.trap_id,
-                    );
-                    Self::update_source_position(
-                        this,
-                        GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                        node,
-                    );
+                    self.gasm.trap_if(self.is_null(object, op_parameter.type_), op_parameter.trap_id);
+                    self.update_source_position(self.gasm.effect().to_node_ptr(), node);
                 } else {
                     const { assert!(WasmStruct::HEADER_SIZE > TAGGED_SIZE) };
                     const { assert!(WasmCustomMap::HEADER_SIZE > TAGGED_SIZE) };
-                    let trap_null = GraphAssembler::load_trap_on_null(
-                        &raw mut (*this).gasm.base,
+                    let trap_null = self.gasm.load_trap_on_null(
                         MachineType::Int32(),
                         object,
-                        GraphAssembler::int_ptr_constant(
-                            &raw mut (*this).gasm.base,
-                            (TAGGED_SIZE - HEAP_OBJECT_TAG) as isize,
-                        ),
+                        self.gasm.int_ptr_constant((TAGGED_SIZE - HEAP_OBJECT_TAG) as isize),
                     );
-                    Self::update_source_position(this, trap_null, node);
+                    self.update_source_position(trap_null, node);
                 }
             }
         } else {
-            WasmGraphAssembler::trap_if(
-                &raw mut (*this).gasm,
-                Self::is_null(this, object, op_parameter.type_),
-                op_parameter.trap_id,
-            );
-            Self::update_source_position(
-                this,
-                GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                node,
-            );
+            self.gasm.trap_if(self.is_null(object, op_parameter.type_), op_parameter.trap_id);
+            self.update_source_position(self.gasm.effect().to_node_ptr(), node);
         }
-        AdvancedReducer::replace_with_value(
-            this as *mut AdvancedReducer,
-            node,
-            object,
-            GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-            GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr(),
-        );
-        Node::kill(node);
+        self.replace_with_value(node, object, self.gasm.effect().to_node_ptr(), self.gasm.control().to_node_ptr());
+        node.kill();
         AdvancedReducer::replace(object)
     }
 
-    pub unsafe fn reduce_null(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::Null));
-        let type_ = *op_parameter::<ValueType, OpEqualTo<ValueType>, OpHash<ValueType>>(Node::op(node));
-        AdvancedReducer::replace(Self::null(this, type_))
+    pub unsafe fn reduce_null(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::Null));
+        let type_ = *op_parameter::<ValueType, OpEqualTo<ValueType>, OpHash<ValueType>>(node.op());
+        AdvancedReducer::replace(self.null(type_))
     }
 
-    pub unsafe fn reduce_is_null(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::IsNull));
+    pub unsafe fn reduce_is_null(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::IsNull));
         let object = NodeProperties::get_value_input(node, 0);
-        let type_ = *op_parameter::<ValueType, OpEqualTo<ValueType>, OpHash<ValueType>>(Node::op(node));
-        AdvancedReducer::replace(Self::is_null(this, object, type_))
+        let type_ = *op_parameter::<ValueType, OpEqualTo<ValueType>, OpHash<ValueType>>(node.op());
+        AdvancedReducer::replace(self.is_null(object, type_))
     }
 
-    pub unsafe fn reduce_is_not_null(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::IsNotNull));
+    pub unsafe fn reduce_is_not_null(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::IsNotNull));
         let object = NodeProperties::get_value_input(node, 0);
-        let type_ = *op_parameter::<ValueType, OpEqualTo<ValueType>, OpHash<ValueType>>(Node::op(node));
+        let type_ = *op_parameter::<ValueType, OpEqualTo<ValueType>, OpHash<ValueType>>(node.op());
         AdvancedReducer::replace(
-            GraphAssembler::word32_equal(
-                &raw mut (*this).gasm.base,
-                SloppyTNode::new(Self::is_null(this, object, type_)),
-                SloppyTNode::new(GraphAssembler::int32_constant(&raw mut (*this).gasm.base, 0)),
-            )
-            .to_node_ptr(),
+            self.gasm
+                .word32_equal(
+                    SloppyTNode::new(self.is_null(object, type_)),
+                    SloppyTNode::new(self.gasm.int32_constant(0)),
+                )
+                .to_node_ptr(),
         )
     }
 
-    pub unsafe fn reduce_rtt_canon(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::RttCanon));
-        let type_index = *op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(Node::op(node));
-        let instance_node = Node::input_at(node, 0);
-        let maps_list = WasmGraphAssembler::load_immutable(
-            &raw mut (*this).gasm,
+    pub unsafe fn reduce_rtt_canon(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::RttCanon));
+        let type_index = *op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(node.op());
+        let instance_node = node.input_at(0);
+        let maps_list = self.gasm.load_immutable(
             MachineType::TaggedPointer(),
             instance_node,
             WasmTrustedInstanceData::MANAGED_OBJECT_MAPS_OFFSET as i32 - HEAP_OBJECT_TAG,
         );
-        AdvancedReducer::replace(WasmGraphAssembler::load_immutable(
-            &raw mut (*this).gasm,
+        AdvancedReducer::replace(self.gasm.load_immutable(
             MachineType::TaggedPointer(),
             maps_list,
             <TaggedArrayBase<FixedArray, Object>>::offset_of_element_at(type_index).wrapping_sub(HEAP_OBJECT_TAG),
         ))
     }
 
-    pub unsafe fn reduce_wasm_any_convert_extern(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::WasmAnyConvertExtern));
+    pub unsafe fn reduce_wasm_any_convert_extern(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::WasmAnyConvertExtern));
         let input = NodeProperties::get_value_input(node, 0);
         let effect = NodeProperties::get_effect_input(node, 0);
         let control = NodeProperties::get_control_input(node, 0);
-        GraphAssembler::initialize_effect_control(&raw mut (*this).gasm.base, effect, control);
-        let mut end_label = rt::room!(GraphAssemblerLabel<1>);
-        GraphAssembler::make_label_with_rep(
-            &raw mut end_label,
-            &raw mut (*this).gasm.base,
-            MachineRepresentation::Tagged,
-        );
-        rt::local!(GraphAssemblerLabel0, null_label = GraphAssembler::make_label(&raw mut (*this).gasm.base));
-        rt::local!(GraphAssemblerLabel0, smi_label = GraphAssembler::make_label(&raw mut (*this).gasm.base));
-        rt::local!(GraphAssemblerLabel0, int_to_smi_label = GraphAssembler::make_label(&raw mut (*this).gasm.base));
-        rt::local!(GraphAssemblerLabel0, heap_number_label = GraphAssembler::make_label(&raw mut (*this).gasm.base));
-        rt::local!(
-            GraphAssemblerLabel0,
-            custom_map_wrapper_label = GraphAssembler::make_label(&raw mut (*this).gasm.base)
-        );
-        GraphAssembler::goto_if_2(
-            &raw mut (*this).gasm.base,
-            Self::is_null(this, input, WASM_EXTERN_REF.base.to_value_type()),
-            null_label,
-        );
-        GraphAssembler::goto_if_2(
-            &raw mut (*this).gasm.base,
-            WasmGraphAssembler::is_smi(&raw mut (*this).gasm, input),
-            smi_label,
-        );
-        let is_heap_number =
-            WasmGraphAssembler::has_instance_type(&raw mut (*this).gasm, input, instance_types::HEAP_NUMBER_TYPE);
-        GraphAssembler::goto_if_2(&raw mut (*this).gasm.base, is_heap_number, heap_number_label);
-        GraphAssembler::goto_if_2(
-            &raw mut (*this).gasm.base,
-            WasmGraphAssembler::has_instance_type(
-                &raw mut (*this).gasm,
-                input,
-                instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE,
-            ),
+        self.gasm.initialize_effect_control(effect, control);
+        rt::local!(GraphAssemblerLabel<1>, mut end_label = self.gasm.make_label_with_rep(MachineRepresentation::Tagged));
+        rt::local!(GraphAssemblerLabel0, null_label = self.gasm.make_label());
+        rt::local!(GraphAssemblerLabel0, smi_label = self.gasm.make_label());
+        rt::local!(GraphAssemblerLabel0, int_to_smi_label = self.gasm.make_label());
+        rt::local!(GraphAssemblerLabel0, heap_number_label = self.gasm.make_label());
+        rt::local!(GraphAssemblerLabel0, custom_map_wrapper_label = self.gasm.make_label());
+        self.gasm.goto_if_2(self.is_null(input, WASM_EXTERN_REF.to_value_type()), null_label);
+        self.gasm.goto_if_2(self.gasm.is_smi(input), smi_label);
+        let is_heap_number = self.gasm.has_instance_type(input, instance_types::HEAP_NUMBER_TYPE);
+        self.gasm.goto_if_2(is_heap_number, heap_number_label);
+        self.gasm.goto_if_2(
+            self.gasm.has_instance_type(input, instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE),
             custom_map_wrapper_label,
         );
         // For anything else, just pass through the value.
-        GraphAssembler::goto(&raw mut (*this).gasm.base, &raw mut end_label, input);
-        GraphAssembler::bind(&raw mut (*this).gasm.base, null_label);
-        GraphAssembler::goto(
-            &raw mut (*this).gasm.base,
-            &raw mut end_label,
-            Self::null(this, WASM_NULL_REF.base.to_value_type()),
-        );
+        self.gasm.goto::<Ptr<Node>>(end_label.p(), input);
+        self.gasm.bind_0(null_label);
+        self.gasm.goto::<Ptr<Node>>(end_label.p(), self.null(WASM_NULL_REF.to_value_type()));
         // Canonicalize SMI.
-        GraphAssembler::bind(&raw mut (*this).gasm.base, smi_label);
-        GraphAssembler::goto(&raw mut (*this).gasm.base, &raw mut end_label, input);
+        self.gasm.bind_0(smi_label);
+        self.gasm.goto::<Ptr<Node>>(end_label.p(), input);
         // Convert HeapNumber to SMI if possible.
-        GraphAssembler::bind(&raw mut (*this).gasm.base, heap_number_label);
-        let float_value = WasmGraphAssembler::load_from_object(
-            &raw mut (*this).gasm,
+        self.gasm.bind_0(heap_number_label);
+        let float_value = self.gasm.load_from_object(
             MachineType::Float64(),
             input,
             AccessBuilder::for_heap_number_value().offset.wrapping_sub(HEAP_OBJECT_TAG),
         );
         // Check range of float value.
-        GraphAssembler::goto_if(
-            &raw mut (*this).gasm.base,
-            GraphAssembler::float64_less_than(
-                &raw mut (*this).gasm.base,
-                float_value,
-                GraphAssembler::float64_constant(&raw mut (*this).gasm.base, INT31_MIN_VALUE as f64),
-            ),
-            &raw mut end_label,
+        self.gasm.goto_if::<Ptr<Node>>(
+            self.gasm.float64_less_than(float_value, self.gasm.float64_constant(INT31_MIN_VALUE as f64)),
+            end_label.p(),
             input,
         );
-        GraphAssembler::goto_if(
-            &raw mut (*this).gasm.base,
-            GraphAssembler::float64_less_than(
-                &raw mut (*this).gasm.base,
-                GraphAssembler::float64_constant(&raw mut (*this).gasm.base, INT31_MAX_VALUE as f64),
-                float_value,
-            ),
-            &raw mut end_label,
+        self.gasm.goto_if::<Ptr<Node>>(
+            self.gasm.float64_less_than(self.gasm.float64_constant(INT31_MAX_VALUE as f64), float_value),
+            end_label.p(),
             input,
         );
         // Check if value is -0.
-        let is_minus_zero: *mut Node = if MachineOperatorBuilder::is64(MachineGraph::machine((*this).mcgraph)) {
-            let minus_zero = GraphAssembler::int64_constant(&raw mut (*this).gasm.base, bit_cast::<isize, f64>(&-0.0));
-            let float_bits = GraphAssembler::bitcast_float64_to_int64(&raw mut (*this).gasm.base, float_value);
-            GraphAssembler::word64_equal(&raw mut (*this).gasm.base, float_bits, minus_zero)
+        let is_minus_zero: Ptr<Node> = if self.mcgraph.machine().is64() {
+            let minus_zero = self.gasm.int64_constant(bit_cast::<isize, f64>(Ptr::to(&mut -0.0)));
+            let float_bits = self.gasm.bitcast_float64_to_int64(float_value);
+            self.gasm.word64_equal(float_bits, minus_zero)
         } else {
             let minus_zero_lo_bits: i32 = 0;
             let minus_zero_hi_bits: i32 = 1 << 31;
-            let mut done = rt::room!(GraphAssemblerLabel<1>);
-            GraphAssembler::make_label_with_rep(&raw mut done, &raw mut (*this).gasm.base, MachineRepresentation::Bit);
-            let value_lo = GraphAssembler::float64_extract_low_word32(&raw mut (*this).gasm.base, float_value);
-            GraphAssembler::goto_if_not(
-                &raw mut (*this).gasm.base,
-                GraphAssembler::word32_equal(
-                    &raw mut (*this).gasm.base,
-                    SloppyTNode::new(value_lo),
-                    SloppyTNode::new(GraphAssembler::int32_constant(&raw mut (*this).gasm.base, minus_zero_lo_bits)),
-                )
-                .to_node_ptr(),
-                &raw mut done,
-                GraphAssembler::int32_constant(&raw mut (*this).gasm.base, 0),
+            rt::local!(GraphAssemblerLabel<1>, mut done = self.gasm.make_label_with_rep(MachineRepresentation::Bit));
+            let value_lo = self.gasm.float64_extract_low_word32(float_value);
+            self.gasm.goto_if_not::<Ptr<Node>>(
+                self.gasm
+                    .word32_equal(
+                        SloppyTNode::new(value_lo),
+                        SloppyTNode::new(self.gasm.int32_constant(minus_zero_lo_bits)),
+                    )
+                    .to_node_ptr(),
+                done.p(),
+                self.gasm.int32_constant(0),
             );
-            let value_hi = GraphAssembler::float64_extract_high_word32(&raw mut (*this).gasm.base, float_value);
-            GraphAssembler::goto(
-                &raw mut (*this).gasm.base,
-                &raw mut done,
-                GraphAssembler::word32_equal(
-                    &raw mut (*this).gasm.base,
+            let value_hi = self.gasm.float64_extract_high_word32(float_value);
+            self.gasm.goto::<TNode<BoolT>>(
+                done.p(),
+                self.gasm.word32_equal(
                     SloppyTNode::new(value_hi),
-                    SloppyTNode::new(GraphAssembler::int32_constant(&raw mut (*this).gasm.base, minus_zero_hi_bits)),
+                    SloppyTNode::new(self.gasm.int32_constant(minus_zero_hi_bits)),
                 ),
             );
-            GraphAssembler::bind(&raw mut (*this).gasm.base, &raw mut done);
-            GraphAssemblerLabel::phi_at(&raw mut done, 0)
+            self.gasm.bind::<1>(done.p());
+            done.phi_at(0)
         };
-        GraphAssembler::goto_if(&raw mut (*this).gasm.base, is_minus_zero, &raw mut end_label, input);
+        self.gasm.goto_if::<Ptr<Node>>(is_minus_zero, end_label.p(), input);
         // Check if value is integral.
-        let int_value = GraphAssembler::change_float64_to_int32(&raw mut (*this).gasm.base, float_value);
-        GraphAssembler::goto_if_2(
-            &raw mut (*this).gasm.base,
-            GraphAssembler::float64_equal(
-                &raw mut (*this).gasm.base,
-                float_value,
-                GraphAssembler::change_int32_to_float64(&raw mut (*this).gasm.base, int_value),
-            ),
+        let int_value = self.gasm.change_float64_to_int32(float_value);
+        self.gasm.goto_if_2(
+            self.gasm.float64_equal(float_value, self.gasm.change_int32_to_float64(int_value)),
             int_to_smi_label,
         );
-        GraphAssembler::goto(&raw mut (*this).gasm.base, &raw mut end_label, input);
-        GraphAssembler::bind(&raw mut (*this).gasm.base, int_to_smi_label);
-        GraphAssembler::goto(
-            &raw mut (*this).gasm.base,
-            &raw mut end_label,
-            WasmGraphAssembler::build_change_int32_to_smi(&raw mut (*this).gasm, int_value),
-        );
-        GraphAssembler::bind(&raw mut (*this).gasm.base, custom_map_wrapper_label);
-        GraphAssembler::goto(
-            &raw mut (*this).gasm.base,
-            &raw mut end_label,
-            WasmGraphAssembler::load_from_object(
-                &raw mut (*this).gasm,
+        self.gasm.goto::<Ptr<Node>>(end_label.p(), input);
+        self.gasm.bind_0(int_to_smi_label);
+        self.gasm.goto::<Ptr<Node>>(end_label.p(), self.gasm.build_change_int32_to_smi(int_value));
+        self.gasm.bind_0(custom_map_wrapper_label);
+        self.gasm.goto::<Ptr<Node>>(
+            end_label.p(),
+            self.gasm.load_from_object(
                 MachineType::TaggedPointer(),
                 input,
                 (offset_of!(WasmCustomMapWrapper, wrapped) as i32).wrapping_sub(HEAP_OBJECT_TAG),
             ),
         );
-        GraphAssembler::bind(&raw mut (*this).gasm.base, &raw mut end_label);
-        AdvancedReducer::replace_with_value(
-            this as *mut AdvancedReducer,
+        self.gasm.bind::<1>(end_label.p());
+        self.replace_with_value(
             node,
-            GraphAssemblerLabel::phi_at(&raw mut end_label, 0),
-            GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-            GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr(),
+            end_label.phi_at(0),
+            self.gasm.effect().to_node_ptr(),
+            self.gasm.control().to_node_ptr(),
         );
-        Node::kill(node);
-        AdvancedReducer::replace(GraphAssemblerLabel::phi_at(&raw mut end_label, 0))
+        node.kill();
+        AdvancedReducer::replace(end_label.phi_at(0))
     }
 
-    pub unsafe fn reduce_wasm_extern_convert_any(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::WasmExternConvertAny));
-        let object = Node::input_at(node, 0);
-        GraphAssembler::initialize_effect_control(
-            &raw mut (*this).gasm.base,
+    pub unsafe fn reduce_wasm_extern_convert_any(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::WasmExternConvertAny));
+        let object = node.input_at(0);
+        self.gasm.initialize_effect_control(
             NodeProperties::get_effect_input(node, 0),
             NodeProperties::get_control_input(node, 0),
         );
-        let mut done = rt::room!(GraphAssemblerLabel<1>);
-        GraphAssembler::make_label_with_rep(&raw mut done, &raw mut (*this).gasm.base, MachineRepresentation::Tagged);
-        GraphAssembler::goto_if(
-            &raw mut (*this).gasm.base,
-            Self::is_null(this, object, WASM_ANY_REF.base.to_value_type()),
-            &raw mut done,
-            Self::null(this, WASM_EXTERN_REF.base.to_value_type()),
+        rt::local!(GraphAssemblerLabel<1>, mut done = self.gasm.make_label_with_rep(MachineRepresentation::Tagged));
+        self.gasm.goto_if::<Ptr<Node>>(
+            self.is_null(object, WASM_ANY_REF.to_value_type()),
+            done.p(),
+            self.null(WASM_EXTERN_REF.to_value_type()),
         );
-        GraphAssembler::goto_if(
-            &raw mut (*this).gasm.base,
-            WasmGraphAssembler::is_smi(&raw mut (*this).gasm, object),
-            &raw mut done,
-            object,
-        );
-        GraphAssembler::goto_if_not(
-            &raw mut (*this).gasm.base,
-            WasmGraphAssembler::has_instance_type(&raw mut (*this).gasm, object, instance_types::WASM_CUSTOM_MAP_TYPE),
-            &raw mut done,
+        self.gasm.goto_if::<Ptr<Node>>(self.gasm.is_smi(object), done.p(), object);
+        self.gasm.goto_if_not::<Ptr<Node>>(
+            self.gasm.has_instance_type(object, instance_types::WASM_CUSTOM_MAP_TYPE),
+            done.p(),
             object,
         );
         // {object} is a WasmCustomMap.
-        let maybe_wrapper = WasmGraphAssembler::load_from_object(
-            &raw mut (*this).gasm,
+        let maybe_wrapper = self.gasm.load_from_object(
             MachineType::TaggedPointer(),
             object,
             (offset_of!(WasmCustomMap, js_wrapper) as i32).wrapping_sub(HEAP_OBJECT_TAG),
         );
-        GraphAssembler::goto_if_not(
-            &raw mut (*this).gasm.base,
-            Self::is_null(this, maybe_wrapper, WASM_EXTERN_REF.base.to_value_type()),
-            &raw mut done,
+        self.gasm.goto_if_not::<Ptr<Node>>(
+            self.is_null(maybe_wrapper, WASM_EXTERN_REF.to_value_type()),
+            done.p(),
             maybe_wrapper,
         );
-        GraphAssembler::goto(
-            &raw mut (*this).gasm.base,
-            &raw mut done,
-            WasmGraphAssembler::call_builtin(
-                &raw mut (*this).gasm,
+        self.gasm.goto::<Ptr<Node>>(
+            done.p(),
+            self.gasm.call_builtin(
                 builtin::WasmExternConvertAny,
                 <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Eliminatable),
                 object,
             ),
         );
-        GraphAssembler::bind(&raw mut (*this).gasm.base, &raw mut done);
-        AdvancedReducer::replace_with_value(
-            this as *mut AdvancedReducer,
+        self.gasm.bind::<1>(done.p());
+        self.replace_with_value(
             node,
-            GraphAssemblerLabel::phi_at(&raw mut done, 0),
-            GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-            GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr(),
+            done.phi_at(0),
+            self.gasm.effect().to_node_ptr(),
+            self.gasm.control().to_node_ptr(),
         );
-        Node::kill(node);
-        AdvancedReducer::replace(GraphAssemblerLabel::phi_at(&raw mut done, 0))
+        node.kill();
+        AdvancedReducer::replace(done.phi_at(0))
     }
 
-    pub unsafe fn reduce_wasm_struct_get(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::WasmStructGet));
-        let info = *op_parameter::<WasmFieldInfo, OpEqualTo<WasmFieldInfo>, OpHash<WasmFieldInfo>>(Node::op(node));
+    pub unsafe fn reduce_wasm_struct_get(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::WasmStructGet));
+        let info = *op_parameter::<WasmFieldInfo, OpEqualTo<WasmFieldInfo>, OpHash<WasmFieldInfo>>(node.op());
         let object = NodeProperties::get_value_input(node, 0);
-        GraphAssembler::initialize_effect_control(
-            &raw mut (*this).gasm.base,
+        self.gasm.initialize_effect_control(
             NodeProperties::get_effect_input(node, 0),
             NodeProperties::get_control_input(node, 0),
         );
         let type_ = MachineType::TypeForRepresentation(
-            StructType::field(info.type_, info.field_index as u32).base.machine_representation(),
+            info.type_.field(info.field_index as u32).machine_representation(),
             info.is_signed,
         );
-        let offset = WasmGraphAssembler::field_offset(&raw mut (*this).gasm, info.type_, info.field_index as u32);
+        let offset = self.gasm.field_offset(info.type_, info.field_index as u32);
         let explicit_null_check = matches!(info.null_check, CheckForNull::WithNullCheck)
-            && (matches!((*this).null_check_strategy, NullCheckStrategy::Explicit)
+            && (matches!(self.null_check_strategy, NullCheckStrategy::Explicit)
                 || info.field_index > MAX_STRUCT_FIELD_INDEX_FOR_IMPLICIT_NULL_CHECK);
         let implicit_null_check = matches!(info.null_check, CheckForNull::WithNullCheck) && !explicit_null_check;
         if explicit_null_check {
-            WasmGraphAssembler::trap_if(
-                &raw mut (*this).gasm,
-                Self::is_null(this, object, WASM_ANY_REF.base.to_value_type()),
-                trap_id::TRAP_NULL_DEREFERENCE,
-            );
-            Self::update_source_position(
-                this,
-                GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                node,
-            );
+            self.gasm.trap_if(self.is_null(object, WASM_ANY_REF.to_value_type()), trap_id::TRAP_NULL_DEREFERENCE);
+            self.update_source_position(self.gasm.effect().to_node_ptr(), node);
         }
-        let load: *mut Node = if implicit_null_check {
-            GraphAssembler::load_trap_on_null(&raw mut (*this).gasm.base, type_, object, offset)
-        } else if StructTypeBase::mutability(info.type_ as *const StructTypeBase, info.field_index as u32) {
-            WasmGraphAssembler::load_from_object_node(&raw mut (*this).gasm, type_, object, offset)
+        let load: Ptr<Node> = if implicit_null_check {
+            self.gasm.load_trap_on_null(type_, object, offset)
+        } else if info.type_.mutability(info.field_index as u32) {
+            self.gasm.load_from_object_node(type_, object, offset)
         } else {
-            WasmGraphAssembler::load_immutable_from_object_node(&raw mut (*this).gasm, type_, object, offset)
+            self.gasm.load_immutable_from_object_node(type_, object, offset)
         };
         if implicit_null_check {
-            Self::update_source_position(this, load, node);
+            self.update_source_position(load, node);
         }
-        AdvancedReducer::replace_with_value(
-            this as *mut AdvancedReducer,
-            node,
-            load,
-            GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-            GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr(),
-        );
-        Node::kill(node);
+        self.replace_with_value(node, load, self.gasm.effect().to_node_ptr(), self.gasm.control().to_node_ptr());
+        node.kill();
         AdvancedReducer::replace(load)
     }
 
-    pub unsafe fn reduce_wasm_struct_set(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::WasmStructSet));
-        let info = *op_parameter::<WasmFieldInfo, OpEqualTo<WasmFieldInfo>, OpHash<WasmFieldInfo>>(Node::op(node));
-        GraphAssembler::initialize_effect_control(
-            &raw mut (*this).gasm.base,
+    pub unsafe fn reduce_wasm_struct_set(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::WasmStructSet));
+        let info = *op_parameter::<WasmFieldInfo, OpEqualTo<WasmFieldInfo>, OpHash<WasmFieldInfo>>(node.op());
+        self.gasm.initialize_effect_control(
             NodeProperties::get_effect_input(node, 0),
             NodeProperties::get_control_input(node, 0),
         );
         let object = NodeProperties::get_value_input(node, 0);
         let value = NodeProperties::get_value_input(node, 1);
         let explicit_null_check = matches!(info.null_check, CheckForNull::WithNullCheck)
-            && (matches!((*this).null_check_strategy, NullCheckStrategy::Explicit)
+            && (matches!(self.null_check_strategy, NullCheckStrategy::Explicit)
                 || info.field_index > MAX_STRUCT_FIELD_INDEX_FOR_IMPLICIT_NULL_CHECK);
         let implicit_null_check = matches!(info.null_check, CheckForNull::WithNullCheck) && !explicit_null_check;
         if explicit_null_check {
-            WasmGraphAssembler::trap_if(
-                &raw mut (*this).gasm,
-                Self::is_null(this, object, WASM_ANY_REF.base.to_value_type()),
-                trap_id::TRAP_NULL_DEREFERENCE,
-            );
-            Self::update_source_position(
-                this,
-                GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                node,
-            );
+            self.gasm.trap_if(self.is_null(object, WASM_ANY_REF.to_value_type()), trap_id::TRAP_NULL_DEREFERENCE);
+            self.update_source_position(self.gasm.effect().to_node_ptr(), node);
         }
-        let field_type = StructType::field(info.type_, info.field_index as u32);
-        let offset = WasmGraphAssembler::field_offset(&raw mut (*this).gasm, info.type_, info.field_index as u32);
-        let store: *mut Node = if implicit_null_check {
-            GraphAssembler::store_trap_on_null(
-                &raw mut (*this).gasm.base,
+        let field_type = info.type_.field(info.field_index as u32);
+        let offset = self.gasm.field_offset(info.type_, info.field_index as u32);
+        let store: Ptr<Node> = if implicit_null_check {
+            self.gasm.store_trap_on_null(
                 StoreRepresentation::new(
-                    field_type.base.machine_representation(),
-                    if field_type.base.is_ref() {
+                    field_type.machine_representation(),
+                    if field_type.is_ref() {
                         WriteBarrierKind::FullWriteBarrier
                     } else {
                         WriteBarrierKind::NoWriteBarrier
@@ -1274,17 +922,10 @@ impl WasmGCLowering {
                 offset,
                 value,
             )
-        } else if StructTypeBase::mutability(info.type_ as *const StructTypeBase, info.field_index as u32) {
-            WasmGraphAssembler::store_to_object_node(
-                &raw mut (*this).gasm,
-                object_access_for_gc_stores(field_type),
-                object,
-                offset,
-                value,
-            )
+        } else if info.type_.mutability(info.field_index as u32) {
+            self.gasm.store_to_object_node(object_access_for_gc_stores(field_type), object, offset, value)
         } else {
-            WasmGraphAssembler::initialize_immutable_in_object_node(
-                &raw mut (*this).gasm,
+            self.gasm.initialize_immutable_in_object_node(
                 object_access_for_gc_stores(field_type),
                 object,
                 offset,
@@ -1292,139 +933,99 @@ impl WasmGCLowering {
             )
         };
         if implicit_null_check {
-            Self::update_source_position(this, store, node);
+            self.update_source_position(store, node);
         }
-        AdvancedReducer::replace_with_value(
-            this as *mut AdvancedReducer,
-            node,
-            store,
-            GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-            GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr(),
-        );
-        Node::kill(node);
+        self.replace_with_value(node, store, self.gasm.effect().to_node_ptr(), self.gasm.control().to_node_ptr());
+        node.kill();
         AdvancedReducer::replace(store)
     }
 
-    pub unsafe fn reduce_wasm_array_get(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::WasmArrayGet));
-        let info =
-            *op_parameter::<WasmElementInfo, OpEqualTo<WasmElementInfo>, OpHash<WasmElementInfo>>(Node::op(node));
+    pub unsafe fn reduce_wasm_array_get(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::WasmArrayGet));
+        let info = *op_parameter::<WasmElementInfo, OpEqualTo<WasmElementInfo>, OpHash<WasmElementInfo>>(node.op());
         let object = NodeProperties::get_value_input(node, 0);
         let index = NodeProperties::get_value_input(node, 1);
-        GraphAssembler::initialize_effect_control(
-            &raw mut (*this).gasm.base,
+        self.gasm.initialize_effect_control(
             NodeProperties::get_effect_input(node, 0),
             NodeProperties::get_control_input(node, 0),
         );
-        let offset = WasmGraphAssembler::wasm_array_element_offset(&raw mut (*this).gasm, index, info.type_);
-        let type_ = MachineType::TypeForRepresentation(
-            (*info.type_).element_type().base.machine_representation(),
-            info.is_signed,
-        );
-        let value: *mut Node = if (*info.type_).base.mutability() {
-            WasmGraphAssembler::load_from_object_node(&raw mut (*this).gasm, type_, object, offset)
+        let offset = self.gasm.wasm_array_element_offset(index, info.type_);
+        let type_ =
+            MachineType::TypeForRepresentation(info.type_.element_type().machine_representation(), info.is_signed);
+        let value: Ptr<Node> = if info.type_.mutability() {
+            self.gasm.load_from_object_node(type_, object, offset)
         } else {
-            WasmGraphAssembler::load_immutable_from_object_node(&raw mut (*this).gasm, type_, object, offset)
+            self.gasm.load_immutable_from_object_node(type_, object, offset)
         };
         AdvancedReducer::replace(value)
     }
 
-    pub unsafe fn reduce_wasm_array_set(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::WasmArraySet));
-        let type_ =
-            *op_parameter::<*const ArrayType, OpEqualTo<*const ArrayType>, OpHash<*const ArrayType>>(Node::op(node));
+    pub unsafe fn reduce_wasm_array_set(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::WasmArraySet));
+        let type_ = *op_parameter::<Ptr<ArrayType>, OpEqualTo<Ptr<ArrayType>>, OpHash<Ptr<ArrayType>>>(node.op());
         let object = NodeProperties::get_value_input(node, 0);
         let index = NodeProperties::get_value_input(node, 1);
         let value = NodeProperties::get_value_input(node, 2);
-        GraphAssembler::initialize_effect_control(
-            &raw mut (*this).gasm.base,
+        self.gasm.initialize_effect_control(
             NodeProperties::get_effect_input(node, 0),
             NodeProperties::get_control_input(node, 0),
         );
-        let offset = WasmGraphAssembler::wasm_array_element_offset(&raw mut (*this).gasm, index, type_);
-        let access = object_access_for_gc_stores((*type_).element_type());
-        let store: *mut Node = if (*type_).base.mutability() {
-            WasmGraphAssembler::store_to_object_node(&raw mut (*this).gasm, access, object, offset, value)
+        let offset = self.gasm.wasm_array_element_offset(index, type_);
+        let access = object_access_for_gc_stores(type_.element_type());
+        let store: Ptr<Node> = if type_.mutability() {
+            self.gasm.store_to_object_node(access, object, offset, value)
         } else {
-            WasmGraphAssembler::initialize_immutable_in_object_node(
-                &raw mut (*this).gasm,
-                access,
-                object,
-                offset,
-                value,
-            )
+            self.gasm.initialize_immutable_in_object_node(access, object, offset, value)
         };
         AdvancedReducer::replace(store)
     }
 
-    pub unsafe fn reduce_wasm_array_length(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::WasmArrayLength));
+    pub unsafe fn reduce_wasm_array_length(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::WasmArrayLength));
         let object = NodeProperties::get_value_input(node, 0);
-        GraphAssembler::initialize_effect_control(
-            &raw mut (*this).gasm.base,
+        self.gasm.initialize_effect_control(
             NodeProperties::get_effect_input(node, 0),
             NodeProperties::get_control_input(node, 0),
         );
-        let null_check = *op_parameter::<bool, OpEqualTo<bool>, OpHash<bool>>(Node::op(node));
-        if matches!((*this).null_check_strategy, NullCheckStrategy::Explicit)
+        let null_check = *op_parameter::<bool, OpEqualTo<bool>, OpHash<bool>>(node.op());
+        if matches!(self.null_check_strategy, NullCheckStrategy::Explicit)
             && null_check as i32 == CheckForNull::WithNullCheck as i32
         {
-            WasmGraphAssembler::trap_if(
-                &raw mut (*this).gasm,
-                Self::is_null(this, object, WASM_ANY_REF.base.to_value_type()),
-                trap_id::TRAP_NULL_DEREFERENCE,
-            );
-            Self::update_source_position(
-                this,
-                GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                node,
-            );
+            self.gasm.trap_if(self.is_null(object, WASM_ANY_REF.to_value_type()), trap_id::TRAP_NULL_DEREFERENCE);
+            self.update_source_position(self.gasm.effect().to_node_ptr(), node);
         }
-        let use_null_trap = matches!((*this).null_check_strategy, NullCheckStrategy::TrapHandler)
+        let use_null_trap = matches!(self.null_check_strategy, NullCheckStrategy::TrapHandler)
             && null_check as i32 == CheckForNull::WithNullCheck as i32;
-        let length: *mut Node = if use_null_trap {
-            GraphAssembler::load_trap_on_null(
-                &raw mut (*this).gasm.base,
+        let length: Ptr<Node> = if use_null_trap {
+            self.gasm.load_trap_on_null(
                 MachineType::Uint32(),
                 object,
-                GraphAssembler::int_ptr_constant(
-                    &raw mut (*this).gasm.base,
-                    (offset_of!(WasmArray, length) - HEAP_OBJECT_TAG as usize) as isize,
-                ),
+                self.gasm.int_ptr_constant((offset_of!(WasmArray, length) - HEAP_OBJECT_TAG as usize) as isize),
             )
         } else {
-            WasmGraphAssembler::load_immutable_from_object(
-                &raw mut (*this).gasm,
+            self.gasm.load_immutable_from_object(
                 MachineType::Uint32(),
                 object,
                 (offset_of!(WasmArray, length) as i32).wrapping_sub(HEAP_OBJECT_TAG),
             )
         };
         if use_null_trap {
-            Self::update_source_position(this, length, node);
+            self.update_source_position(length, node);
         }
-        AdvancedReducer::replace_with_value(
-            this as *mut AdvancedReducer,
-            node,
-            length,
-            GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-            GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr(),
-        );
-        Node::kill(node);
+        self.replace_with_value(node, length, self.gasm.effect().to_node_ptr(), self.gasm.control().to_node_ptr());
+        node.kill();
         AdvancedReducer::replace(length)
     }
 
-    pub unsafe fn reduce_wasm_array_initialize_length(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::WasmArrayInitializeLength));
+    pub unsafe fn reduce_wasm_array_initialize_length(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::WasmArrayInitializeLength));
         let object = NodeProperties::get_value_input(node, 0);
         let length = NodeProperties::get_value_input(node, 1);
-        GraphAssembler::initialize_effect_control(
-            &raw mut (*this).gasm.base,
+        self.gasm.initialize_effect_control(
             NodeProperties::get_effect_input(node, 0),
             NodeProperties::get_control_input(node, 0),
         );
-        let set_length = WasmGraphAssembler::initialize_immutable_in_object(
-            &raw mut (*this).gasm,
+        let set_length = self.gasm.initialize_immutable_in_object(
             ObjectAccess::new(MachineType::Uint32(), WriteBarrierKind::NoWriteBarrier),
             object,
             (offset_of!(WasmArray, length) as i32).wrapping_sub(HEAP_OBJECT_TAG),
@@ -1433,94 +1034,59 @@ impl WasmGCLowering {
         AdvancedReducer::replace(set_length)
     }
 
-    pub unsafe fn reduce_string_as_wtf16(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::StringAsWtf16));
+    pub unsafe fn reduce_string_as_wtf16(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::StringAsWtf16));
         let effect = NodeProperties::get_effect_input(node, 0);
         let control = NodeProperties::get_control_input(node, 0);
         let str_ = NodeProperties::get_value_input(node, 0);
-        GraphAssembler::initialize_effect_control(&raw mut (*this).gasm.base, effect, control);
-        let mut done = rt::room!(GraphAssemblerLabel<1>);
-        GraphAssembler::make_label_with_rep(
-            &raw mut done,
-            &raw mut (*this).gasm.base,
-            MachineRepresentation::TaggedPointer,
-        );
-        let instance_type = WasmGraphAssembler::load_instance_type(
-            &raw mut (*this).gasm,
-            WasmGraphAssembler::load_map(&raw mut (*this).gasm, str_),
-        );
-        let string_representation = GraphAssembler::word32_and(
-            &raw mut (*this).gasm.base,
-            SloppyTNode::new(instance_type),
-            SloppyTNode::new(GraphAssembler::int32_constant(
-                &raw mut (*this).gasm.base,
-                STRING_REPRESENTATION_MASK as i32,
-            )),
-        )
-        .to_node_ptr();
-        GraphAssembler::goto_if(
-            &raw mut (*this).gasm.base,
-            GraphAssembler::word32_equal(
-                &raw mut (*this).gasm.base,
-                SloppyTNode::new(string_representation),
-                SloppyTNode::new(GraphAssembler::int32_constant(&raw mut (*this).gasm.base, kSeqStringTag as i32)),
+        self.gasm.initialize_effect_control(effect, control);
+        rt::local!(GraphAssemblerLabel<1>, mut done = self.gasm.make_label_with_rep(MachineRepresentation::TaggedPointer));
+        let instance_type = self.gasm.load_instance_type(self.gasm.load_map(str_));
+        let string_representation = self
+            .gasm
+            .word32_and(
+                SloppyTNode::new(instance_type),
+                SloppyTNode::new(self.gasm.int32_constant(STRING_REPRESENTATION_MASK as i32)),
             )
-            .to_node_ptr(),
-            &raw mut done,
+            .to_node_ptr();
+        self.gasm.goto_if::<Ptr<Node>>(
+            self.gasm
+                .word32_equal(
+                    SloppyTNode::new(string_representation),
+                    SloppyTNode::new(self.gasm.int32_constant(kSeqStringTag as i32)),
+                )
+                .to_node_ptr(),
+            done.p(),
             str_,
         );
-        GraphAssembler::goto(
-            &raw mut (*this).gasm.base,
-            &raw mut done,
-            WasmGraphAssembler::call_builtin(
-                &raw mut (*this).gasm,
+        self.gasm.goto::<Ptr<Node>>(
+            done.p(),
+            self.gasm.call_builtin(
                 builtin::WasmStringAsWtf16,
                 <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Eliminatable),
                 str_,
             ),
         );
-        GraphAssembler::bind(&raw mut (*this).gasm.base, &raw mut done);
-        AdvancedReducer::replace_with_value(
-            this as *mut AdvancedReducer,
+        self.gasm.bind::<1>(done.p());
+        self.replace_with_value(
             node,
-            GraphAssemblerLabel::phi_at(&raw mut done, 0),
-            GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-            GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr(),
+            done.phi_at(0),
+            self.gasm.effect().to_node_ptr(),
+            self.gasm.control().to_node_ptr(),
         );
-        Node::kill(node);
-        AdvancedReducer::replace(GraphAssemblerLabel::phi_at(&raw mut done, 0))
+        node.kill();
+        AdvancedReducer::replace(done.phi_at(0))
     }
 
-    pub unsafe fn reduce_string_prepare_for_get_codeunit(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::StringPrepareForGetCodeunit));
+    pub unsafe fn reduce_string_prepare_for_get_codeunit(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::StringPrepareForGetCodeunit));
         let effect = NodeProperties::get_effect_input(node, 0);
         let control = NodeProperties::get_control_input(node, 0);
         let original_string = NodeProperties::get_value_input(node, 0);
-        GraphAssembler::initialize_effect_control(&raw mut (*this).gasm.base, effect, control);
-        let mut dispatch = rt::room!(GraphAssemblerLabel<3>); // Offset.
-        GraphAssembler::make_loop_label_with_3_reps(
-            &raw mut dispatch,
-            &raw mut (*this).gasm.base,
-            /* String. */ MachineRepresentation::TaggedPointer,
-            /* Instance type. */ MachineRepresentation::Word32,
-            MachineRepresentation::Word32,
-        );
-        let mut next = rt::room!(GraphAssemblerLabel<3>); // Offset.
-        GraphAssembler::make_label_with_3_reps(
-            &raw mut next,
-            &raw mut (*this).gasm.base,
-            /* String. */ MachineRepresentation::TaggedPointer,
-            /* Instance type. */ MachineRepresentation::Word32,
-            MachineRepresentation::Word32,
-        );
-        let mut direct_string = rt::room!(GraphAssemblerLabel<3>); // Offset.
-        GraphAssembler::make_label_with_3_reps(
-            &raw mut direct_string,
-            &raw mut (*this).gasm.base,
-            /* String. */ MachineRepresentation::TaggedPointer,
-            /* Instance type. */ MachineRepresentation::Word32,
-            MachineRepresentation::Word32,
-        );
+        self.gasm.initialize_effect_control(effect, control);
+        rt::local!(GraphAssemblerLabel<3>, mut dispatch = self.gasm.make_loop_label_with_3_reps(/* String. */ MachineRepresentation::TaggedPointer, /* Instance type. */ MachineRepresentation::Word32, MachineRepresentation::Word32)); // Offset.
+        rt::local!(GraphAssemblerLabel<3>, mut next = self.gasm.make_label_with_3_reps(/* String. */ MachineRepresentation::TaggedPointer, /* Instance type. */ MachineRepresentation::Word32, MachineRepresentation::Word32)); // Offset.
+        rt::local!(GraphAssemblerLabel<3>, mut direct_string = self.gasm.make_label_with_3_reps(/* String. */ MachineRepresentation::TaggedPointer, /* Instance type. */ MachineRepresentation::Word32, MachineRepresentation::Word32)); // Offset.
         // These values will be used to replace the original node's projections.
         // The first, "string", is either a SeqString or Tagged<Smi>(0) (in case of
         // external string). Notably this makes it GC-safe: if that string moves, this
@@ -1531,191 +1097,131 @@ impl WasmGCLowering {
         // is 0 for one-byte strings, 1 for two-byte strings,
         // CHAR_WIDTH_BAILOUT_SENTINEL for uncached external strings (for which
         // "string"/"offset" are invalid and unusable).
-        let mut done = rt::room!(GraphAssemblerLabel<3>); // Character width.
-        GraphAssembler::make_label_with_3_reps(
-            &raw mut done,
-            &raw mut (*this).gasm.base,
-            /* String. */ MachineRepresentation::Tagged,
-            /* Offset. */ MachineType::PointerRepresentation(),
-            MachineRepresentation::Word32,
-        );
-        let original_type = WasmGraphAssembler::load_instance_type(
-            &raw mut (*this).gasm,
-            WasmGraphAssembler::load_map(&raw mut (*this).gasm, original_string),
-        );
-        GraphAssembler::goto_node(
-            &raw mut (*this).gasm.base,
-            &raw mut dispatch,
-            original_string,
-            original_type,
-            GraphAssembler::int32_constant(&raw mut (*this).gasm.base, 0),
-        );
-        GraphAssembler::bind(&raw mut (*this).gasm.base, &raw mut dispatch);
+        rt::local!(GraphAssemblerLabel<3>, mut done = self.gasm.make_label_with_3_reps(/* String. */ MachineRepresentation::Tagged, /* Offset. */ MachineType::PointerRepresentation(), MachineRepresentation::Word32)); // Character width.
+        let original_type = self.gasm.load_instance_type(self.gasm.load_map(original_string));
+        self.gasm.goto_node(dispatch.p(), original_string, original_type, self.gasm.int32_constant(0));
+        self.gasm.bind::<3>(dispatch.p());
         {
-            rt::local!(GraphAssemblerLabel0, thin_string = GraphAssembler::make_label(&raw mut (*this).gasm.base));
-            rt::local!(GraphAssemblerLabel0, cons_string = GraphAssembler::make_label(&raw mut (*this).gasm.base));
-            let string = GraphAssemblerLabel::phi_at(&raw mut dispatch, 0);
-            let instance_type = GraphAssemblerLabel::phi_at(&raw mut dispatch, 1);
-            let offset = GraphAssemblerLabel::phi_at(&raw mut dispatch, 2);
-            GraphAssembler::goto_if_node(
-                &raw mut (*this).gasm.base,
-                GraphAssembler::word32_equal(
-                    &raw mut (*this).gasm.base,
-                    SloppyTNode::from_t_node(GraphAssembler::word32_and(
-                        &raw mut (*this).gasm.base,
-                        SloppyTNode::new(instance_type),
-                        SloppyTNode::new(GraphAssembler::int32_constant(
-                            &raw mut (*this).gasm.base,
-                            IS_INDIRECT_STRING_MASK as i32,
+            rt::local!(GraphAssemblerLabel0, thin_string = self.gasm.make_label());
+            rt::local!(GraphAssemblerLabel0, cons_string = self.gasm.make_label());
+            let string = dispatch.phi_at(0);
+            let instance_type = dispatch.phi_at(1);
+            let offset = dispatch.phi_at(2);
+            self.gasm.goto_if_node(
+                self.gasm
+                    .word32_equal(
+                        SloppyTNode::from_t_node(self.gasm.word32_and(
+                            SloppyTNode::new(instance_type),
+                            SloppyTNode::new(self.gasm.int32_constant(IS_INDIRECT_STRING_MASK as i32)),
                         )),
-                    )),
-                    SloppyTNode::new(GraphAssembler::int32_constant(&raw mut (*this).gasm.base, IS_DIRECT_STRING_TAG)),
-                )
-                .to_node_ptr(),
-                &raw mut direct_string,
+                        SloppyTNode::new(self.gasm.int32_constant(IS_DIRECT_STRING_TAG)),
+                    )
+                    .to_node_ptr(),
+                direct_string.p(),
                 string,
                 instance_type,
                 offset,
             );
             // Handle indirect strings.
-            let string_representation = GraphAssembler::word32_and(
-                &raw mut (*this).gasm.base,
-                SloppyTNode::new(instance_type),
-                SloppyTNode::new(GraphAssembler::int32_constant(
-                    &raw mut (*this).gasm.base,
-                    STRING_REPRESENTATION_MASK as i32,
-                )),
-            )
-            .to_node_ptr();
-            GraphAssembler::goto_if_2(
-                &raw mut (*this).gasm.base,
-                GraphAssembler::word32_equal(
-                    &raw mut (*this).gasm.base,
-                    SloppyTNode::new(string_representation),
-                    SloppyTNode::new(GraphAssembler::int32_constant(&raw mut (*this).gasm.base, kThinStringTag as i32)),
+            let string_representation = self
+                .gasm
+                .word32_and(
+                    SloppyTNode::new(instance_type),
+                    SloppyTNode::new(self.gasm.int32_constant(STRING_REPRESENTATION_MASK as i32)),
                 )
-                .to_node_ptr(),
+                .to_node_ptr();
+            self.gasm.goto_if_2(
+                self.gasm
+                    .word32_equal(
+                        SloppyTNode::new(string_representation),
+                        SloppyTNode::new(self.gasm.int32_constant(kThinStringTag as i32)),
+                    )
+                    .to_node_ptr(),
                 thin_string,
             );
-            GraphAssembler::goto_if_2(
-                &raw mut (*this).gasm.base,
-                GraphAssembler::word32_equal(
-                    &raw mut (*this).gasm.base,
-                    SloppyTNode::new(string_representation),
-                    SloppyTNode::new(GraphAssembler::int32_constant(&raw mut (*this).gasm.base, kConsStringTag as i32)),
-                )
-                .to_node_ptr(),
+            self.gasm.goto_if_2(
+                self.gasm
+                    .word32_equal(
+                        SloppyTNode::new(string_representation),
+                        SloppyTNode::new(self.gasm.int32_constant(kConsStringTag as i32)),
+                    )
+                    .to_node_ptr(),
                 cons_string,
             );
             // Sliced string.
-            let new_offset = GraphAssembler::int32_add(
-                &raw mut (*this).gasm.base,
+            let new_offset = self.gasm.int32_add(
                 offset,
-                WasmGraphAssembler::build_change_smi_to_int32(
-                    &raw mut (*this).gasm,
-                    WasmGraphAssembler::load_immutable_from_object(
-                        &raw mut (*this).gasm,
-                        MachineType::TaggedSigned(),
-                        string,
-                        tagged_offset(AccessBuilder::for_sliced_string_offset()),
-                    ),
-                ),
+                self.gasm.build_change_smi_to_int32(self.gasm.load_immutable_from_object(
+                    MachineType::TaggedSigned(),
+                    string,
+                    tagged_offset(AccessBuilder::for_sliced_string_offset()),
+                )),
             );
-            let parent = WasmGraphAssembler::load_immutable_from_object(
-                &raw mut (*this).gasm,
+            let parent = self.gasm.load_immutable_from_object(
                 MachineType::TaggedPointer(),
                 string,
                 tagged_offset(AccessBuilder::for_sliced_string_parent()),
             );
-            let parent_type = WasmGraphAssembler::load_instance_type(
-                &raw mut (*this).gasm,
-                WasmGraphAssembler::load_map(&raw mut (*this).gasm, parent),
-            );
-            GraphAssembler::goto_node(&raw mut (*this).gasm.base, &raw mut next, parent, parent_type, new_offset);
+            let parent_type = self.gasm.load_instance_type(self.gasm.load_map(parent));
+            self.gasm.goto_node(next.p(), parent, parent_type, new_offset);
             // Thin string.
-            GraphAssembler::bind(&raw mut (*this).gasm.base, thin_string);
-            let actual = WasmGraphAssembler::load_immutable_from_object(
-                &raw mut (*this).gasm,
+            self.gasm.bind_0(thin_string);
+            let actual = self.gasm.load_immutable_from_object(
                 MachineType::TaggedPointer(),
                 string,
                 tagged_offset(AccessBuilder::for_thin_string_actual()),
             );
-            let actual_type = WasmGraphAssembler::load_instance_type(
-                &raw mut (*this).gasm,
-                WasmGraphAssembler::load_map(&raw mut (*this).gasm, actual),
-            );
+            let actual_type = self.gasm.load_instance_type(self.gasm.load_map(actual));
             // ThinStrings always reference (internalized) direct strings.
-            GraphAssembler::goto_node(&raw mut (*this).gasm.base, &raw mut direct_string, actual, actual_type, offset);
+            self.gasm.goto_node(direct_string.p(), actual, actual_type, offset);
             // Flat cons string. (Non-flat cons strings are ruled out by
             // string.as_wtf16.)
-            GraphAssembler::bind(&raw mut (*this).gasm.base, cons_string);
-            let first = WasmGraphAssembler::load_immutable_from_object(
-                &raw mut (*this).gasm,
+            self.gasm.bind_0(cons_string);
+            let first = self.gasm.load_immutable_from_object(
                 MachineType::TaggedPointer(),
                 string,
                 tagged_offset(AccessBuilder::for_cons_string_first()),
             );
-            let first_type = WasmGraphAssembler::load_instance_type(
-                &raw mut (*this).gasm,
-                WasmGraphAssembler::load_map(&raw mut (*this).gasm, first),
-            );
-            GraphAssembler::goto_node(&raw mut (*this).gasm.base, &raw mut next, first, first_type, offset);
-            GraphAssembler::bind(&raw mut (*this).gasm.base, &raw mut next);
-            GraphAssembler::goto_node(
-                &raw mut (*this).gasm.base,
-                &raw mut dispatch,
-                GraphAssemblerLabel::phi_at(&raw mut next, 0),
-                GraphAssemblerLabel::phi_at(&raw mut next, 1),
-                GraphAssemblerLabel::phi_at(&raw mut next, 2),
-            );
+            let first_type = self.gasm.load_instance_type(self.gasm.load_map(first));
+            self.gasm.goto_node(next.p(), first, first_type, offset);
+            self.gasm.bind::<3>(next.p());
+            self.gasm.goto_node(dispatch.p(), next.phi_at(0), next.phi_at(1), next.phi_at(2));
         }
-        GraphAssembler::bind(&raw mut (*this).gasm.base, &raw mut direct_string);
+        self.gasm.bind::<3>(direct_string.p());
         {
-            let string = GraphAssemblerLabel::phi_at(&raw mut direct_string, 0);
-            let instance_type = GraphAssemblerLabel::phi_at(&raw mut direct_string, 1);
-            let offset = GraphAssemblerLabel::phi_at(&raw mut direct_string, 2);
-            let is_onebyte = GraphAssembler::word32_and(
-                &raw mut (*this).gasm.base,
-                SloppyTNode::new(instance_type),
-                SloppyTNode::new(GraphAssembler::int32_constant(
-                    &raw mut (*this).gasm.base,
-                    STRING_ENCODING_MASK as i32,
-                )),
-            )
-            .to_node_ptr();
+            let string = direct_string.phi_at(0);
+            let instance_type = direct_string.phi_at(1);
+            let offset = direct_string.phi_at(2);
+            let is_onebyte = self
+                .gasm
+                .word32_and(
+                    SloppyTNode::new(instance_type),
+                    SloppyTNode::new(self.gasm.int32_constant(STRING_ENCODING_MASK as i32)),
+                )
+                .to_node_ptr();
             // Char width shift is 1 - (is_onebyte).
             const { assert!(STRING_ENCODING_MASK == 1 << 3) };
-            let charwidth_shift = GraphAssembler::int32_sub(
-                &raw mut (*this).gasm.base,
-                GraphAssembler::int32_constant(&raw mut (*this).gasm.base, 1),
-                GraphAssembler::word32_shr(
-                    &raw mut (*this).gasm.base,
-                    SloppyTNode::new(is_onebyte),
-                    SloppyTNode::new(GraphAssembler::int32_constant(&raw mut (*this).gasm.base, 3)),
-                )
-                .to_node_ptr(),
+            let charwidth_shift = self.gasm.int32_sub(
+                self.gasm.int32_constant(1),
+                self.gasm
+                    .word32_shr(SloppyTNode::new(is_onebyte), SloppyTNode::new(self.gasm.int32_constant(3)))
+                    .to_node_ptr(),
             );
-            rt::local!(GraphAssemblerLabel0, external = GraphAssembler::make_label(&raw mut (*this).gasm.base));
-            let string_representation = GraphAssembler::word32_and(
-                &raw mut (*this).gasm.base,
-                SloppyTNode::new(instance_type),
-                SloppyTNode::new(GraphAssembler::int32_constant(
-                    &raw mut (*this).gasm.base,
-                    STRING_REPRESENTATION_MASK as i32,
-                )),
-            )
-            .to_node_ptr();
-            GraphAssembler::goto_if_2(
-                &raw mut (*this).gasm.base,
-                GraphAssembler::word32_equal(
-                    &raw mut (*this).gasm.base,
-                    SloppyTNode::new(string_representation),
-                    SloppyTNode::new(GraphAssembler::int32_constant(
-                        &raw mut (*this).gasm.base,
-                        kExternalStringTag as i32,
-                    )),
+            rt::local!(GraphAssemblerLabel0, external = self.gasm.make_label());
+            let string_representation = self
+                .gasm
+                .word32_and(
+                    SloppyTNode::new(instance_type),
+                    SloppyTNode::new(self.gasm.int32_constant(STRING_REPRESENTATION_MASK as i32)),
                 )
-                .to_node_ptr(),
+                .to_node_ptr();
+            self.gasm.goto_if_2(
+                self.gasm
+                    .word32_equal(
+                        SloppyTNode::new(string_representation),
+                        SloppyTNode::new(self.gasm.int32_constant(kExternalStringTag as i32)),
+                    )
+                    .to_node_ptr(),
                 external,
             );
             // Sequential string.
@@ -1724,106 +1230,77 @@ impl WasmGCLowering {
                     == AccessBuilder::for_seq_two_byte_string_character().header_size
             );
             let chars_start_offset = AccessBuilder::for_seq_one_byte_string_character().header_size;
-            let mut final_offset = GraphAssembler::int32_add(
-                &raw mut (*this).gasm.base,
-                GraphAssembler::int32_constant(
-                    &raw mut (*this).gasm.base,
-                    chars_start_offset.wrapping_sub(HEAP_OBJECT_TAG),
-                ),
-                GraphAssembler::word32_shl(&raw mut (*this).gasm.base, offset, charwidth_shift),
+            let mut final_offset = self.gasm.int32_add(
+                self.gasm.int32_constant(chars_start_offset.wrapping_sub(HEAP_OBJECT_TAG)),
+                self.gasm.word32_shl(offset, charwidth_shift),
             );
-            GraphAssembler::goto_node(
-                &raw mut (*this).gasm.base,
-                &raw mut done,
+            self.gasm.goto_node(
+                done.p(),
                 string,
-                WasmGraphAssembler::build_change_int32_to_int_ptr(&raw mut (*this).gasm, final_offset),
+                self.gasm.build_change_int32_to_int_ptr(final_offset),
                 charwidth_shift,
             );
             // External string.
-            GraphAssembler::bind(&raw mut (*this).gasm.base, external);
-            GraphAssembler::goto_if_node(
-                &raw mut (*this).gasm.base,
-                GraphAssembler::word32_and(
-                    &raw mut (*this).gasm.base,
-                    SloppyTNode::new(instance_type),
-                    SloppyTNode::new(GraphAssembler::int32_constant(
-                        &raw mut (*this).gasm.base,
-                        UNCACHED_EXTERNAL_STRING_MASK as i32,
-                    )),
-                )
-                .to_node_ptr(),
-                &raw mut done,
+            self.gasm.bind_0(external);
+            self.gasm.goto_if_node(
+                self.gasm
+                    .word32_and(
+                        SloppyTNode::new(instance_type),
+                        SloppyTNode::new(self.gasm.int32_constant(UNCACHED_EXTERNAL_STRING_MASK as i32)),
+                    )
+                    .to_node_ptr(),
+                done.p(),
                 string,
-                GraphAssembler::int_ptr_constant(&raw mut (*this).gasm.base, 0),
-                GraphAssembler::int32_constant(&raw mut (*this).gasm.base, CHAR_WIDTH_BAILOUT_SENTINEL),
+                self.gasm.int_ptr_constant(0),
+                self.gasm.int32_constant(CHAR_WIDTH_BAILOUT_SENTINEL),
             );
-            let resource = WasmGraphAssembler::build_load_external_pointer_from_object(
-                &raw mut (*this).gasm,
+            let resource = self.gasm.build_load_external_pointer_from_object(
                 string,
                 AccessBuilder::for_external_string_resource_data().offset,
                 CppHeapPointerTagRange::new(EXTERNAL_STRING_RESOURCE_DATA_TAG),
-                GraphAssembler::load_root_register(&raw mut (*this).gasm.base),
+                self.gasm.load_root_register(),
             );
-            let shifted_offset = GraphAssembler::word32_shl(&raw mut (*this).gasm.base, offset, charwidth_shift);
-            final_offset = GraphAssembler::int_ptr_add(
-                &raw mut (*this).gasm.base,
-                resource,
-                WasmGraphAssembler::build_change_int32_to_int_ptr(&raw mut (*this).gasm, shifted_offset),
-            );
-            GraphAssembler::goto_node(
-                &raw mut (*this).gasm.base,
-                &raw mut done,
-                WasmGraphAssembler::smi_constant(&raw mut (*this).gasm, 0),
-                final_offset,
-                charwidth_shift,
-            );
+            let shifted_offset = self.gasm.word32_shl(offset, charwidth_shift);
+            final_offset = self.gasm.int_ptr_add(resource, self.gasm.build_change_int32_to_int_ptr(shifted_offset));
+            self.gasm.goto_node(done.p(), self.gasm.smi_constant(0), final_offset, charwidth_shift);
         }
-        GraphAssembler::bind(&raw mut (*this).gasm.base, &raw mut done);
-        let base = GraphAssemblerLabel::phi_at(&raw mut done, 0);
-        let mut final_offset = GraphAssemblerLabel::phi_at(&raw mut done, 1);
-        let charwidth_shift = GraphAssemblerLabel::phi_at(&raw mut done, 2);
+        self.gasm.bind::<3>(done.p());
+        let base = done.phi_at(0);
+        let mut final_offset = done.phi_at(1);
+        let charwidth_shift = done.phi_at(2);
         let base_proj = NodeProperties::find_projection(node, 0);
         let offset_proj = NodeProperties::find_projection(node, 1);
         let charwidth_proj = NodeProperties::find_projection(node, 2);
         if !base_proj.is_null() {
-            AdvancedReducer::replace_with_value(
-                this as *mut AdvancedReducer,
+            self.replace_with_value(
                 base_proj,
                 base,
-                GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr(),
+                self.gasm.effect().to_node_ptr(),
+                self.gasm.control().to_node_ptr(),
             );
-            Node::kill(base_proj);
+            base_proj.kill();
         }
         if !offset_proj.is_null() {
-            AdvancedReducer::replace_with_value(
-                this as *mut AdvancedReducer,
+            self.replace_with_value(
                 offset_proj,
                 final_offset,
-                GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr(),
+                self.gasm.effect().to_node_ptr(),
+                self.gasm.control().to_node_ptr(),
             );
-            Node::kill(offset_proj);
+            offset_proj.kill();
         }
         if !charwidth_proj.is_null() {
-            AdvancedReducer::replace_with_value(
-                this as *mut AdvancedReducer,
+            self.replace_with_value(
                 charwidth_proj,
                 charwidth_shift,
-                GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-                GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr(),
+                self.gasm.effect().to_node_ptr(),
+                self.gasm.control().to_node_ptr(),
             );
-            Node::kill(charwidth_proj);
+            charwidth_proj.kill();
         }
         // Wire up the dangling end of the new effect chain.
-        AdvancedReducer::replace_with_value(
-            this as *mut AdvancedReducer,
-            node,
-            node,
-            GraphAssembler::effect(&raw const (*this).gasm.base).base.to_node_ptr(),
-            GraphAssembler::control(&raw const (*this).gasm.base).base.to_node_ptr(),
-        );
-        Node::kill(node);
+        self.replace_with_value(node, node, self.gasm.effect().to_node_ptr(), self.gasm.control().to_node_ptr());
+        node.kill();
         AdvancedReducer::replace(base)
     }
 }
@@ -1831,11 +1308,11 @@ impl WasmGCLowering {
 pub const IS_DIRECT_STRING_TAG: i32 = 0;
 
 impl WasmGCLowering {
-    pub unsafe fn update_source_position(this: *mut Self, new_node: *mut Node, old_node: *mut Node) {
-        if !(*this).source_position_table.is_null() {
-            let position = SourcePositionTable::get_source_position((*this).source_position_table, old_node);
+    pub unsafe fn update_source_position(&self, new_node: Ptr<Node>, old_node: Ptr<Node>) {
+        if !self.source_position_table.is_null() {
+            let position = self.source_position_table.get_source_position(old_node);
             rt::dcheck!(position.script_offset() != NO_SOURCE_POSITION);
-            SourcePositionTable::set_source_position((*this).source_position_table, new_node, position);
+            self.source_position_table.set_source_position(new_node, position);
         }
     }
 }

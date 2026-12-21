@@ -6,9 +6,10 @@
 
 use crate::lib::compare::strong_ordering;
 use crate::src::base::platform::platform::StackSlot;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
-pub unsafe fn cmp(slot: StackSlot, other: *mut rt::c_void) -> strong_ordering {
+pub unsafe fn cmp(slot: StackSlot, other: Ptr<rt::c_void>) -> strong_ordering {
     let r = StackSlot::new(other).value;
     if slot.value < r {
         strong_ordering::LESS

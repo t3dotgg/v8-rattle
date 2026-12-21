@@ -14,7 +14,7 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
     exact_add_fast2_sum, exact_mult, quick_mult_number_pair,
 };
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_add_128, quick_mul};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_add, quick_mul};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::sqrt::sqrt;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::x86_64::nearest_integer::nearest_integer;
@@ -24,28 +24,26 @@ use crate::third_party::llvm_libc::src::src::__support::math::asin_utils::{
 };
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
 pub unsafe fn acos(x: f64) -> f64 {
     let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
-    let x_exp = xbits.base.get_biased_exponent() as i32;
+    let x_exp = xbits.get_biased_exponent() as i32;
     // |x| < 0.5.
     if x_exp < FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS - 1 {
         // |x| < 2^-55.
         if x_exp < FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS - 55 {
             // Force the evaluation and prevent constant propagation so that it
             // is rounded correctly for FE_UPWARD rounding mode.
-            return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&xbits.base.abs())
-                + 6.842277657836021e-49
-                + PI_OVER_TWO.hi;
+            return xbits.abs().get_val() + 6.842277657836021e-49 + PI_OVER_TWO.hi;
         }
         let mut idx: u32 = 0;
         let x_sq = exact_mult(x, x);
-        let mut err = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&xbits.base.abs())
-            * 4.440892098500626e-16;
+        let mut err = xbits.abs().get_val() * 4.440892098500626e-16;
         // Polynomial approximation:
         //   p ~ asin(x)/x
-        let p = asin_eval_f64(&raw const x_sq, &raw mut idx, &raw mut err);
+        let p = asin_eval_f64(x_sq.p(), idx.p(), err.p());
         // asin(x) ~ x * p
         let r0 = exact_mult(x, p.hi);
         // acos(x) = pi/2 - asin(x)
@@ -72,24 +70,24 @@ pub unsafe fn acos(x: f64) -> f64 {
         rt::local!(DyadicFloat<128, 2>, x_f128 = DyadicFloat::<128, 2>::construct_from_value::<f64, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>(x));
         // u = x^2 - idx/64
         rt::local!(DyadicFloat<128, 2>, u_hi = DyadicFloat::<128, 2>::construct_from_value::<f64, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>(multiply_add(idx as f64, -0.015625, x_sq.hi)));
-        let u = quick_add_128(*u_hi, {
+        let u = quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(*u_hi, {
             rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_value::<f64, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>(x_sq.lo));
             *v
         });
-        let p_f128 = asin_eval(&raw const u, idx);
+        let p_f128 = asin_eval(u.p(), idx);
         // Flip the sign of x_f128 to perform subtraction.
-        (*x_f128).sign = (*x_f128).sign.negate();
-        let r = quick_add_128(
+        x_f128.m().sign = x_f128.sign.negate();
+        let r = quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(
             *PI_OVER_TWO_F128.p(),
-            quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(x_f128, &raw const p_f128),
+            quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(x_f128, p_f128.p()),
         );
-        return DyadicFloat::to_value(&raw const r);
+        return r.to_value();
     }
     // |x| >= 0.5
 
-    let x_abs = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&xbits.base.abs());
+    let x_abs = xbits.abs().get_val();
     // Maintaining the sign:
-    let x_sign = *(ACOS_SIGN.p() as *const f64).offset(xbits.base.is_neg() as isize);
+    let x_sign = *ACOS_SIGN.p().cast::<f64>().offset(xbits.is_neg() as isize);
     // |x| >= 1
     if x_exp >= FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS {
         // x = +-1, asin(x) = +- pi/2
@@ -104,9 +102,7 @@ pub unsafe fn acos(x: f64) -> f64 {
         }
         // Set domain error for non-NaN input.
         if !xbits.base.base.is_nan() {}
-        return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
-            &FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0),
-        );
+        return FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0).get_val();
     }
     // When |x| >= 0.5, we perform range reduction as follow:
     //
@@ -157,13 +153,13 @@ pub unsafe fn acos(x: f64) -> f64 {
     //   p ~ asin(sqrt(u))/sqrt(u)
     let mut idx: u32 = 0;
     let mut err = vh * 4.440892098500626e-16;
-    let p = asin_eval_f64(&NumberPair { lo: 0.0, hi: u }, &raw mut idx, &raw mut err);
+    let p = asin_eval_f64(Ptr::to(&mut NumberPair { lo: 0.0, hi: u }), idx.p(), err.p());
     // Perform computations in double-double arithmetic:
     //   asin(x) = pi/2 - (v_hi + v_lo) * (ASIN_COEFFS[idx][0] + p)
     let r0 = quick_mult_number_pair(NumberPair { lo: vl, hi: vh }, p);
     let r_hi: f64;
     let r_lo: f64;
-    if xbits.base.is_pos() {
+    if xbits.is_pos() {
         r_hi = r0.hi;
         r_lo = r0.lo;
     } else {
@@ -206,12 +202,12 @@ pub unsafe fn acos(x: f64) -> f64 {
     let t = h * -0.25 / u;
     let vll = multiply_add(vl, t, vl_lo);
     // m_v = -(v_hi + v_lo + v_ll).
-    let mut m_v = quick_add_128(
+    let mut m_v = quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(
         {
             rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_value::<f64, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>(vh));
             *v
         },
-        quick_add_128(
+        quick_add::<128, 2, 128, { BigInt::<128, 2>::WORD_COUNT }>(
             {
                 rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_value::<f64, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>(vl));
                 *v
@@ -228,11 +224,11 @@ pub unsafe fn acos(x: f64) -> f64 {
     //           = pi - (v_hi + v_lo + vll) * P(u)    , when -1 < x <= -0.5.
     rt::local!(DyadicFloat<128, 2>, y_f128 = DyadicFloat::<128, 2>::construct_from_value::<f64, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>(multiply_add(idx as f64, -0.015625, u)));
     let p_f128 = asin_eval(y_f128, idx);
-    let mut r_f128 = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const m_v, &raw const p_f128);
-    if xbits.base.is_neg() {
-        r_f128 = quick_add_128(*PI_F128.p(), r_f128);
+    let mut r_f128 = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(m_v.p(), p_f128.p());
+    if xbits.is_neg() {
+        r_f128 = quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(*PI_F128.p(), r_f128);
     }
-    DyadicFloat::to_value(&raw const r_f128)
+    r_f128.to_value()
 }
 
 /// Maintaining the sign:

@@ -7,8 +7,8 @@
 use crate::src::base::vector::vector_of;
 use crate::src::execution::arguments::RuntimeArguments;
 use crate::src::execution::execution::Execution;
-use crate::src::execution::isolate::{Isolate, return_result_or_failure_2};
-use crate::src::handles::handles::{DirectHandle, DirectHandleVector, HandleScope};
+use crate::src::execution::isolate::{Isolate, return_result_or_failure_5};
+use crate::src::handles::handles::{DirectHandle, DirectHandleVector, Handle, HandleScope, Handle_2};
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::{is_js_function_heap_object, is_script};
 use crate::src::objects::js_function::JSFunction;
@@ -19,45 +19,38 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::roots::roots::ReadOnlyRoots;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::objects::heap_object::is_context_heap_object};
 
 /// TODO(5530): Remove once uses in debug.js are gone.
 pub unsafe fn runtime_function_get_script_source(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
     // TODO(5530): Remove once uses in debug.js are gone.
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_function_get_script_source_impl(args, isolate).base.ptr()
+    runtime_function_get_script_source_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_function_get_script_source_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_function_get_script_source_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let function = DirectHandle::from_handle(args.at::<JSReceiver>(0));
+    let function = <DirectHandle<JSReceiver>>::from_handle(args.at::<JSReceiver, Handle_2<JSReceiver>>(0));
     if is_js_function_heap_object(function.deref().base) {
-        let script = DirectHandle::<Object>::with_object_object(
+        let script = DirectHandle::<Object, Handle<Object>>::with_object_object(
             TaggedObject::from_tagged_impl(
-                SharedFunctionInfo::script(
-                    JSFunction::shared(
-                        cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(function).arrow().arrow().arrow(),
-                    )
-                    .arrow(),
-                )
-                .base,
+                cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(function).shared().script().base,
             ),
             isolate,
         );
         if is_script(script.deref_object()) {
             return TaggedObject::from_tagged_impl(
-                Script::source(cast::<Script, Object, _, DirectHandle<Script>>(script).arrow().arrow().arrow())
-                    .base
-                    .base,
+                cast::<Script, Object, _, DirectHandle<Script>>(script).source().base.base,
             );
         }
     }
@@ -66,39 +59,30 @@ pub unsafe fn runtime_function_get_script_source_impl(args: RuntimeArguments, is
 
 pub unsafe fn runtime_function_get_script_id(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_function_get_script_id_impl(args, isolate).base.ptr()
+    runtime_function_get_script_id_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_function_get_script_id_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_function_get_script_id_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let function = DirectHandle::from_handle(args.at::<JSReceiver>(0));
+    let function = <DirectHandle<JSReceiver>>::from_handle(args.at::<JSReceiver, Handle_2<JSReceiver>>(0));
     if is_js_function_heap_object(function.deref().base) {
-        let script = DirectHandle::<Object>::with_object_object(
+        let script = DirectHandle::<Object, Handle<Object>>::with_object_object(
             TaggedObject::from_tagged_impl(
-                SharedFunctionInfo::script(
-                    JSFunction::shared(
-                        cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(function).arrow().arrow().arrow(),
-                    )
-                    .arrow(),
-                )
-                .base,
+                cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(function).shared().script().base,
             ),
             isolate,
         );
         if is_script(script.deref_object()) {
             return TaggedObject::from_tagged_impl(
-                Smi::from_int(Script::id(
-                    cast::<Script, Object, _, DirectHandle<Script>>(script).arrow().arrow().arrow(),
-                ))
-                .base,
+                Smi::from_int(cast::<Script, Object, _, DirectHandle<Script>>(script).id()).base,
             );
         }
     }
@@ -107,25 +91,23 @@ pub unsafe fn runtime_function_get_script_id_impl(args: RuntimeArguments, isolat
 
 pub unsafe fn runtime_function_get_source_code(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_function_get_source_code_impl(args, isolate).base.ptr()
+    runtime_function_get_source_code_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_function_get_source_code_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_function_get_source_code_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let function = DirectHandle::from_handle(args.at::<JSReceiver>(0));
+    let function = <DirectHandle<JSReceiver>>::from_handle(args.at::<JSReceiver, Handle_2<JSReceiver>>(0));
     if is_js_function_heap_object(function.deref().base) {
-        let shared = DirectHandle::with_object(
-            JSFunction::shared(
-                cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(function).arrow().arrow().arrow(),
-            ),
+        let shared = <DirectHandle<SharedFunctionInfo>>::with_object(
+            cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(function).shared(),
             isolate,
         );
         return SharedFunctionInfo::get_source_code(isolate, shared).deref_object();
@@ -135,74 +117,67 @@ pub unsafe fn runtime_function_get_source_code_impl(args: RuntimeArguments, isol
 
 pub unsafe fn runtime_function_get_script_source_position(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_function_get_script_source_position_impl(args, isolate).base.ptr()
+    runtime_function_get_script_source_position_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_function_get_script_source_position_impl(
     args: RuntimeArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     // DCHECK_EQ(1, args.length());
     let fun = cast::<JSFunction, Object, _, Tagged<JSFunction>>(args.index(0));
-    let pos = SharedFunctionInfo::start_position(JSFunction::shared(fun.arrow()).arrow());
+    let pos = fun.shared().start_position();
     TaggedObject::from_tagged_impl(Smi::from_int(pos).base)
 }
 
 pub unsafe fn runtime_function_is_api_function(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_function_is_api_function_impl(args, isolate).base.ptr()
+    runtime_function_is_api_function_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_function_is_api_function_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_function_is_api_function_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     // DCHECK_EQ(1, args.length());
     let f = cast::<JSFunction, Object, _, Tagged<JSFunction>>(args.index(0));
     TaggedObject::from_tagged_impl(
-        ReadOnlyRoots::from_isolate(isolate)
-            .boolean_value(SharedFunctionInfo::is_api_function(JSFunction::shared(f.arrow()).arrow()))
-            .base
-            .base
-            .base,
+        ReadOnlyRoots::from_isolate(isolate).boolean_value(f.shared().is_api_function()).base.base.base,
     )
 }
 
-pub unsafe fn runtime_call(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_call(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_call_impl(args, isolate).base.ptr()
+    runtime_call_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_call_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_call_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_LE(2, args.length());
     let argc = args.length().wrapping_sub(2);
-    let target = DirectHandle::from_handle(args.at::<Object>(0));
-    let receiver = DirectHandle::from_handle(args.at::<Object>(1));
-    rt::scoped!(
-        DirectHandleVector<Object>,
-        arguments = DirectHandleVector::<Object>::new_isolate(isolate, argc as usize)
-    );
+    let target = DirectHandle::<Object, Handle<Object>>::from_handle(args.at::<Object, Handle<Object>>(0));
+    let receiver = DirectHandle::<Object, Handle<Object>>::from_handle(args.at::<Object, Handle<Object>>(1));
+    rt::scoped!(DirectHandleVector<Object, Handle<Object>>, arguments = DirectHandleVector::<Object, Handle<Object>>::new_isolate(isolate, argc as usize));
     for i in 0..argc {
-        *DirectHandleVector::index_mut(&raw mut arguments, i as usize) =
-            DirectHandle::from_handle(args.at::<Object>(2i32.wrapping_add(i)));
+        *arguments.index_mut(i as usize).m() =
+            DirectHandle::from_handle(args.at::<Object, Handle<Object>>(2i32.wrapping_add(i)));
     }
-    return_result_or_failure_2!(
+    return_result_or_failure_5!(
         isolate,
-        Execution::call(isolate, target, receiver, vector_of(&raw mut arguments).to_vector())
+        Execution::call(isolate, target, receiver, vector_of(arguments.p()).to_vector())
     );
 }

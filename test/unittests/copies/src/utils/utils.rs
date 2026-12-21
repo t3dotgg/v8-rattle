@@ -6,6 +6,7 @@
 
 use crate::src::base::numerics::safe_conversions::{SATURATE_FAST_OP_IS_SUPPORTED_2, SaturateFastOp, saturated_cast};
 use crate::src::base::numerics::safe_conversions_impl::DstRangeRelationToSrcRangeImpl;
+use rt::{Place as _, Ptr, Text as _};
 
 pub unsafe fn saturate_add_i32(a: i32, b: i32) -> i32 {
     if a > 0 && b > 0 {

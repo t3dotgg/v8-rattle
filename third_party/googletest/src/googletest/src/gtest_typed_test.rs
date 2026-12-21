@@ -31,43 +31,39 @@
 
 use crate::imports::{fflush, stderr};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_ptr};
-use crate::lib::memory::{UniquePtrStringTreeNode, allocator};
+use crate::lib::memory::allocator;
 use crate::lib::set::SetStringString;
 use crate::lib::string::string;
-use crate::lib::tree::__tree_node;
 use crate::lib::vector::vector;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, RegisteredTest, TypedTestSuitePState, get_prefix_until_comma, skip_comma,
+    CodeLocation, TypedTestSuitePState, get_prefix_until_comma, skip_comma,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{
     abort, is_space, strip_trailing_spaces,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::register_type_parameterized_test_suite;
 use crate::third_party::googletest::src::googletest::src::gtest_port::format_file_location;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Skips to the first non-space char in str. Returns an empty string if str
 /// contains only whitespace characters.
-pub unsafe fn skip_spaces(mut str_: *const i8) -> *const i8 {
+pub unsafe fn skip_spaces(mut str_: Ptr<i8>) -> Ptr<i8> {
     while is_space(*str_) {
         str_ = str_.add(1);
     }
     str_
 }
 
-pub unsafe fn split_into_test_names(ret: *mut vector<string, allocator<string>>, mut src: *const i8) {
-    *ret = vector::new();
+pub unsafe fn split_into_test_names(ret: Ptr<vector<string, allocator<string>>>, mut src: Ptr<i8>) {
+    *ret.m() = vector::new();
     let _name_vec = rt::guard(ret);
     src = skip_spaces(src);
     while !src.is_null() {
         {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            strip_trailing_spaces(t_2.p(), {
-                get_prefix_until_comma(t.p(), src);
-                t.live()
-            });
-            vector::<string, allocator<string>>::push_back_string_basic_string(ret, t_2.live());
+            rt::object!(string, t = get_prefix_until_comma(src));
+            rt::object!(string, t_2 = strip_trailing_spaces(t));
+            ret.push_back(t_2);
         }
         src = skip_comma(src);
     }
@@ -79,82 +75,68 @@ impl TypedTestSuitePState {
     /// registered_tests; returns registered_tests if successful, or
     /// aborts the program otherwise.
     pub unsafe fn verify_registered_test_names(
-        this: *mut Self,
-        test_suite_name: *const i8,
-        file: *const i8,
+        &self,
+        test_suite_name: Ptr<i8>,
+        file: Ptr<i8>,
         line: i32,
-        registered_tests: *const i8,
-    ) -> *const i8 {
+        registered_tests: Ptr<i8>,
+    ) -> Ptr<i8> {
         register_type_parameterized_test_suite(
             test_suite_name,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(file, rt::zeroed!(allocator<i8>))).0,
-                line,
-            ))
-            .0,
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(&mut rt::scoped(string::with_value(file, rt::zeroed!(allocator<i8>))).0),
+                    line,
+                ))
+                .0,
+            ),
         );
-        (*this).registered = true;
+        self.m().registered = true;
         rt::object!(vector<string, allocator<string>>, name_vec = split_into_test_names(registered_tests));
         rt::object!(errors = Message::construct());
         rt::object!(tests = SetStringString::construct());
-        let mut name_it = __wrap_iter::from_ptr(vector::begin_mut(name_vec));
-        while !eq_wrap_iter_ptr(name_it, vector::end_mut(name_vec)) {
+        let name_it = __wrap_iter::from_ptr(name_vec.begin_mut());
+        while !eq_wrap_iter_ptr(name_it, name_vec.end_mut()) {
             'next: {
                 let name = name_it.deref();
-                if SetStringString::count_string(tests, name) != 0 {
-                    Message::shl_i8_array(
-                        Message::shl_string(Message::shl_i8_array(errors, rt::literal(b"Test \0")), name),
-                        rt::literal(b" is listed more than once.\n\0"),
-                    );
+                if tests.count_string(name) != 0 {
+                    errors
+                        .shl_i8_array::<6>(Ptr::new(rt::literal(b"Test \0")))
+                        .shl_string(name)
+                        .shl_i8_array::<28>(Ptr::new(rt::literal(b" is listed more than once.\n\0")));
                     break 'next;
                 }
-                if (*this).test_exists(name) {
-                    SetStringString::insert_copy::<__tree_node<string, string>, (), (), UniquePtrStringTreeNode>(
-                        tests, name,
-                    );
+                if self.test_exists(name) {
+                    tests.insert_copy_3(name);
                 } else {
-                    Message::shl_i8_array(
-                        Message::shl_string(Message::shl_i8_array(errors, rt::literal(b"No test named \0")), name),
-                        rt::literal(b" can be found in this test suite.\n\0"),
-                    );
+                    errors
+                        .shl_i8_array::<15>(Ptr::new(rt::literal(b"No test named \0")))
+                        .shl_string(name)
+                        .shl_i8_array::<35>(Ptr::new(rt::literal(b" can be found in this test suite.\n\0")));
                 }
             }
-            __wrap_iter::<*const string>::inc(&raw mut name_it);
+            name_it.inc();
         }
-        let mut it = (*this).registered_tests as *const RegisteredTest;
+        let mut it = self.registered_tests;
         while !it.is_null() {
-            if SetStringString::count_string(
-                tests,
-                &rt::scoped(string::with_value((*it).name, rt::zeroed!(allocator<i8>))).0,
-            ) == 0
+            if tests.count_string(Ptr::to(&mut rt::scoped(string::with_value(it.name, rt::zeroed!(allocator<i8>))).0))
+                == 0
             {
-                Message::shl_i8_array(
-                    Message::shl_i8_const(
-                        Message::shl_i8_array(errors, rt::literal(b"You forgot to list test \0")),
-                        (*it).name,
-                    ),
-                    rt::literal(b".\n\0"),
-                );
+                errors
+                    .shl_i8_array::<25>(Ptr::new(rt::literal(b"You forgot to list test \0")))
+                    .shl_4(it.name)
+                    .shl_i8_array::<3>(Ptr::new(rt::literal(b".\n\0")));
             }
-            it = (*it).next;
+            it = it.next;
         }
-        rt::object!(string, errors_str = Message::get_string(errors));
-        if !string::empty(errors_str) {
+        rt::object!(string, errors_str = errors.get_string());
+        if !errors_str.empty() {
             {
-                rt::temp!(t, string);
-                rt::fprintf(
-                    *stderr.p(),
-                    c"%s %s".as_ptr(),
-                    rt::va!(
-                        string::c_str_i8({
-                            format_file_location(t.p(), file, line);
-                            t.live()
-                        }),
-                        string::c_str_i8(errors_str)
-                    ),
-                );
+                let a = *stderr.p();
+                rt::object!(string, t = format_file_location(file, line));
+                rt::fprintf(a, c"%s %s".p(), rt::va!(t.c_str(), errors_str.c_str()));
             }
-            fflush(*stderr.p());
+            fflush((*stderr.p()).raw());
             abort();
         }
         registered_tests

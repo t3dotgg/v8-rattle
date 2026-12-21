@@ -7,13 +7,13 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__iterator/size.h
+// From third_party/libc++/src/include/__iterator/access.h
 
-use crate::lib::memory::allocator;
-use crate::lib::string::string;
-use crate::lib::vector::vector;
+use crate::lib::map::{MapConstIteratorSymbolInfo, MapSymbolInfo};
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
-pub unsafe fn size(__c: *const vector<string, allocator<string>>) -> usize {
-    vector::<string, allocator<string>>::size_string(__c)
+pub unsafe fn end(__c: Ptr<MapSymbolInfo>) -> MapConstIteratorSymbolInfo {
+    // --------
+    __c.end()
 }

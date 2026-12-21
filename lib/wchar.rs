@@ -18,24 +18,25 @@
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/wchar.h
 
 use crate::imports::{wcstod, wcstof, wcstol, wcstoll, wcstoul, wcstoull};
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn wcstod_plain(p0: *const i32, p1: *mut *mut i32) -> f64 { wcstod(p0, p1) }
+pub unsafe fn wcstod_plain(p0: *const i32, p1: *mut Ptr<i32>) -> f64 { wcstod(p0, p1) }
 
-pub unsafe fn wcstof_plain(p0: *const i32, p1: *mut *mut i32) -> f32 { wcstof(p0, p1) }
+pub unsafe fn wcstof_plain(p0: *const i32, p1: *mut Ptr<i32>) -> f32 { wcstof(p0, p1) }
 
-pub unsafe fn wcstold_plain(p0: *const i32, p1: *mut *mut i32) -> rt::f80 {
+pub unsafe fn wcstold_plain(p0: *const i32, p1: *mut Ptr<i32>) -> rt::f80 {
     rt::gap::<rt::f80>(
         "value at the border to a library: wcstold, build/linux/debian_bullseye_amd64-sysroot/usr/include/wchar.h:384",
     )
 }
 
-pub unsafe fn wcstol_plain(p0: *const i32, p1: *mut *mut i32, p2: i32) -> isize { wcstol(p0, p1, p2) }
+pub unsafe fn wcstol_plain(p0: *const i32, p1: *mut Ptr<i32>, p2: i32) -> isize { wcstol(p0, p1, p2) }
 
-pub unsafe fn wcstoul_plain(p0: *const i32, p1: *mut *mut i32, p2: i32) -> usize { wcstoul(p0, p1, p2) }
+pub unsafe fn wcstoul_plain(p0: *const i32, p1: *mut Ptr<i32>, p2: i32) -> usize { wcstoul(p0, p1, p2) }
 
-pub unsafe fn wcstoll_plain(p0: *const i32, p1: *mut *mut i32, p2: i32) -> i64 { wcstoll(p0, p1, p2) }
+pub unsafe fn wcstoll_plain(p0: *const i32, p1: *mut Ptr<i32>, p2: i32) -> i64 { wcstoll(p0, p1, p2) }
 
-pub unsafe fn wcstoull_plain(p0: *const i32, p1: *mut *mut i32, p2: i32) -> u64 { wcstoull(p0, p1, p2) }
+pub unsafe fn wcstoull_plain(p0: *const i32, p1: *mut Ptr<i32>, p2: i32) -> u64 { wcstoull(p0, p1, p2) }
 
 pub unsafe fn swprintf_plain(p0: *mut i32, p1: usize, p2: *const i32, p3: rt::Varargs) -> i32 {
     rt::gap::<i32>(

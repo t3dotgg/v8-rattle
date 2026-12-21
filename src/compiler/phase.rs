@@ -7,6 +7,7 @@
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::compiler::backend::code_generator::{TurbolizerCodeOffsetsInfo, TurbolizerInstructionStartInfo};
 use crate::src::zone::zone_containers::{IntVector, ZoneVector};
+use rt::{Place as _, Ptr, Text as _};
 
 pub static CODEGEN_ZONE_NAME: rt::Const<[i8; 13]> = rt::Const::new(rt::chars(b"codegen-zone"));
 
@@ -22,92 +23,77 @@ pub static REGISTER_ALLOCATOR_VERIFIER_ZONE_NAME: rt::Const<[i8; 33]> =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionStartsAsJSON {
-    pub instr_starts: *const ZoneVector<TurbolizerInstructionStartInfo>,
+    pub instr_starts: Ptr<ZoneVector<TurbolizerInstructionStartInfo>>,
 }
 
 #[inline]
-pub unsafe fn print_instruction_starts_as_json(out: *mut ostream, s: InstructionStartsAsJSON) -> *mut ostream {
-    print_str(out, c", \"instructionOffsetToPCOffset\": {".as_ptr());
+pub unsafe fn print_instruction_starts_as_json(out: Ptr<ostream>, s: InstructionStartsAsJSON) -> Ptr<ostream> {
+    print_str(out, c", \"instructionOffsetToPCOffset\": {".p());
     let mut needs_comma = false;
     let mut i: usize = 0;
-    while i < ZoneVector::size(s.instr_starts) {
+    while i < s.instr_starts.size() {
         if needs_comma {
-            print_str(out, c", ".as_ptr());
+            print_str(out, c", ".p());
         }
-        let info = ZoneVector::index(s.instr_starts, i);
-        print_str(ostream::shl_usize(print_str(out, c"\"".as_ptr()), i), c"\": {".as_ptr());
-        ostream::shl_i32(print_str(out, c"\"gap\": ".as_ptr()), (*info).gap_pc_offset);
-        ostream::shl_i32(print_str(out, c", \"arch\": ".as_ptr()), (*info).arch_instr_pc_offset);
-        ostream::shl_i32(print_str(out, c", \"condition\": ".as_ptr()), (*info).condition_pc_offset);
-        print_str(out, c"}".as_ptr());
+        let info = s.instr_starts.index(i);
+        print_str(print_str(out, c"\"".p()).shl_usize(i), c"\": {".p());
+        print_str(out, c"\"gap\": ".p()).shl_i32(info.gap_pc_offset);
+        print_str(out, c", \"arch\": ".p()).shl_i32(info.arch_instr_pc_offset);
+        print_str(out, c", \"condition\": ".p()).shl_i32(info.condition_pc_offset);
+        print_str(out, c"}".p());
         needs_comma = true;
         i += 1;
     }
-    print_str(out, c"}".as_ptr());
+    print_str(out, c"}".p());
     out
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurbolizerCodeOffsetsInfoAsJSON {
-    pub offsets_info: *const TurbolizerCodeOffsetsInfo,
+    pub offsets_info: Ptr<TurbolizerCodeOffsetsInfo>,
 }
 
 #[inline]
 pub unsafe fn print_turbolizer_code_offsets_info_as_json(
-    out: *mut ostream,
+    out: Ptr<ostream>,
     s: TurbolizerCodeOffsetsInfoAsJSON,
-) -> *mut ostream {
-    print_str(out, c", \"codeOffsetsInfo\": {".as_ptr());
+) -> Ptr<ostream> {
+    print_str(out, c", \"codeOffsetsInfo\": {".p());
     print_str(
-        ostream::shl_i32(
-            print_str(out, c"\"codeStartRegisterCheck\": ".as_ptr()),
-            (*s.offsets_info).code_start_register_check,
-        ),
-        c", ".as_ptr(),
+        print_str(out, c"\"codeStartRegisterCheck\": ".p()).shl_i32(s.offsets_info.code_start_register_check),
+        c", ".p(),
     );
-    print_str(
-        ostream::shl_i32(print_str(out, c"\"deoptCheck\": ".as_ptr()), (*s.offsets_info).deopt_check),
-        c", ".as_ptr(),
-    );
-    print_str(
-        ostream::shl_i32(print_str(out, c"\"blocksStart\": ".as_ptr()), (*s.offsets_info).blocks_start),
-        c", ".as_ptr(),
-    );
-    print_str(
-        ostream::shl_i32(print_str(out, c"\"outOfLineCode\": ".as_ptr()), (*s.offsets_info).out_of_line_code),
-        c", ".as_ptr(),
-    );
-    print_str(
-        ostream::shl_i32(print_str(out, c"\"deoptimizationExits\": ".as_ptr()), (*s.offsets_info).deoptimization_exits),
-        c", ".as_ptr(),
-    );
-    print_str(ostream::shl_i32(print_str(out, c"\"pools\": ".as_ptr()), (*s.offsets_info).pools), c", ".as_ptr());
-    ostream::shl_i32(print_str(out, c"\"jumpTables\": ".as_ptr()), (*s.offsets_info).jump_tables);
-    print_str(out, c"}".as_ptr());
+    print_str(print_str(out, c"\"deoptCheck\": ".p()).shl_i32(s.offsets_info.deopt_check), c", ".p());
+    print_str(print_str(out, c"\"blocksStart\": ".p()).shl_i32(s.offsets_info.blocks_start), c", ".p());
+    print_str(print_str(out, c"\"outOfLineCode\": ".p()).shl_i32(s.offsets_info.out_of_line_code), c", ".p());
+    print_str(print_str(out, c"\"deoptimizationExits\": ".p()).shl_i32(s.offsets_info.deoptimization_exits), c", ".p());
+    print_str(print_str(out, c"\"pools\": ".p()).shl_i32(s.offsets_info.pools), c", ".p());
+    print_str(out, c"\"jumpTables\": ".p()).shl_i32(s.offsets_info.jump_tables);
+    print_str(out, c"}".p());
     out
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BlockStartsAsJSON {
-    pub block_starts: *const IntVector,
+    pub block_starts: Ptr<IntVector>,
 }
 
 #[inline]
-pub unsafe fn print_block_starts_as_json(out: *mut ostream, s: BlockStartsAsJSON) -> *mut ostream {
-    print_str(out, c", \"blockIdToOffset\": {".as_ptr());
+pub unsafe fn print_block_starts_as_json(out: Ptr<ostream>, s: BlockStartsAsJSON) -> Ptr<ostream> {
+    print_str(out, c", \"blockIdToOffset\": {".p());
     let mut needs_comma = false;
     let mut i: usize = 0;
-    while i < IntVector::size(s.block_starts) {
+    while i < s.block_starts.size() {
         if needs_comma {
-            print_str(out, c", ".as_ptr());
+            print_str(out, c", ".p());
         }
-        let offset = *IntVector::index(s.block_starts, i);
-        ostream::shl_i32(print_str(ostream::shl_usize(print_str(out, c"\"".as_ptr()), i), c"\":".as_ptr()), offset);
+        let offset = *s.block_starts.index(i);
+        print_str(print_str(out, c"\"".p()).shl_usize(i), c"\":".p()).shl_i32(offset);
         needs_comma = true;
         i += 1;
     }
-    print_str(out, c"},".as_ptr());
+    print_str(out, c"},".p());
     out
 }

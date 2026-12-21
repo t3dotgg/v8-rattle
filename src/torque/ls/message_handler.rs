@@ -4,14 +4,14 @@
 //
 // From src/torque/ls/message-handler.cc, src/torque/ls/message-handler.h
 
-use crate::copies::lib::istream::{getline, istream};
+use crate::copies::lib::istream::getline;
 use crate::imports::{cin, cout};
 use crate::lib::functional::{__policy_storage, function};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::map::{JsonObject, MapIteratorPublishDiagnosticsNotification, MapPublishDiagnosticsNotification, ne};
+use crate::lib::map::{MapIteratorPublishDiagnosticsNotification, MapPublishDiagnosticsNotification, ne};
 use crate::lib::memory::allocator;
-use crate::lib::optional::{OptionalSourceFileMap, optional};
-use crate::lib::ostream::{flush, ostream, print_str, print_string};
+use crate::lib::optional::optional_3;
+use crate::lib::ostream::{flush_plain, print_str, print_string};
 use crate::lib::stdlib::atoi;
 use crate::lib::string::{eq_str, string};
 use crate::lib::utility::pair;
@@ -21,12 +21,10 @@ use crate::src::base::contextual::{
     ContextualVariableTorqueFileList,
 };
 use crate::src::base::logging::{check, v8_fatal};
-use crate::src::base::macros::{Use, use_};
+use crate::src::base::macros::{Use, use_2};
 use crate::src::base::platform::platform::OS;
-use crate::src::torque::ast::GenericCallableDeclaration;
 use crate::src::torque::copies::src::base::contextual::CONTEXTUAL_VARIABLE_TOP_DIAGNOSTICS_FILES;
-use crate::src::torque::copies::src::base::logging::cmp_eq_impl_json_value_enum;
-use crate::src::torque::declarable::{Builtin, Callable, Declarable, GenericCallable, GenericDeclarable, Macro, TypeAlias};
+use crate::src::torque::declarable::{Builtin, Declarable, GenericCallable, Macro, TypeAlias};
 use crate::src::torque::ls::globals::Logger;
 use crate::src::torque::ls::json::{JsonValue, serialize_to_string};
 use crate::src::torque::ls::json_parser::{JsonParserResult, parse_json};
@@ -34,16 +32,17 @@ use crate::src::torque::ls::message::{
     BaseJsonAccessor, CLASS, Diagnostic, DiagnosticSeverity, DidChangeWatchedFilesNotification,
     DidChangeWatchedFilesRegistrationOptions, DocumentSymbolParams, DocumentSymbolRequest, DocumentSymbolResponse,
     FUNCTION, FileListParams, FileSystemWatcher, GotoDefinitionRequest, GotoDefinitionResponse, InitializeRequest,
-    InitializeResponse, InitializeResult, JsonPosition, Location, Message, NestedJsonAccessor,
-    PublishDiagnosticsNotification, PublishDiagnosticsParams, Range, Registration, RegistrationParams,
-    RegistrationRequest, Request, STRUCT, ServerCapabilities, SymbolInformation, SymbolKind, TextDocumentIdentifier,
-    TextDocumentPositionParams, TextDocumentSyncOptions, TorqueFileListNotification,
+    InitializeResponse, InitializeResult, JsonPosition, Location, Message, PublishDiagnosticsNotification,
+    PublishDiagnosticsParams, Range, Registration, RegistrationParams, RegistrationRequest, Request, STRUCT,
+    ServerCapabilities, SymbolInformation, SymbolKind, TextDocumentIdentifier, TextDocumentPositionParams,
+    TextDocumentSyncOptions, TorqueFileListNotification,
 };
 use crate::src::torque::server_data::LanguageServerData;
 use crate::src::torque::source_positions::{LineAndColumn, SourceFileMap, SourceId, SourcePosition};
 use crate::src::torque::torque_compiler::{TorqueCompilerOptions, TorqueCompilerResult, compile_torque_vector};
-use crate::src::torque::types::{Type, TypeBase};
+use crate::src::torque::types::Type;
 use crate::src::torque::utils::{TorqueMessage, TorqueMessageKind};
+use rt::{Place as _, Ptr, Text as _};
 
 /// A list of source Ids for which the LS provided diagnostic information
 /// after the last compile. The LS is responsible for syncing diagnostic
@@ -59,7 +58,7 @@ impl ContextualVariableDiagnosticsFiles {
     /// Same as `Top()`, but non-inline and exported to DLLs/libraries.
     /// If there is a linking error for `exported_top()`, then the contextual
     /// variable probably needs to be exported using EXPORT_CONTEXTUAL_VARIABLE.
-    pub unsafe fn exported_top() -> *mut *mut ContextualVariableScopeDiagnosticsFiles {
+    pub unsafe fn exported_top() -> Ptr<Ptr<ContextualVariableScopeDiagnosticsFiles>> {
         CONTEXTUAL_VARIABLE_TOP_DIAGNOSTICS_FILES.p()
     }
 }
@@ -68,91 +67,90 @@ pub static CONTENT_LENGTH: rt::Const<[i8; 17]> = rt::Const::new(rt::chars(b"Cont
 
 pub const CONTENT_LENGTH_SIZE: usize = rt::len(CONTENT_LENGTH.p()) - 1;
 
-pub static PROTOCOL_LINE_ENDING: rt::Const<*const i8> = rt::Const::new(c"\r\n\r\n".as_ptr());
+pub static PROTOCOL_LINE_ENDING: rt::Const<Ptr<i8>> = rt::Const::new(Ptr::new(c"\r\n\r\n".as_ptr()));
 
-pub unsafe fn read_message(ret: *mut JsonValue) {
+pub unsafe fn read_message(ret: Ptr<JsonValue>) {
     rt::scoped!(string, line = string::new());
-    getline(cin.p(), &raw mut line);
-    if string::rfind_str(&raw const line, CONTENT_LENGTH.p() as *const i8, usize::MAX) != 0 {
+    getline(cin.p(), line.p());
+    if line.rfind_str(CONTENT_LENGTH.p().cast(), usize::MAX) != 0 {
         // Invalid message, we just crash.
-        Logger::log(rt::literal(b"[fatal] Did not find Content-Length ...\n\0"));
+        Logger::log::<41>(Ptr::new(rt::literal(b"[fatal] Did not find Content-Length ...\n\0")));
         OS::abort();
     }
     let content_length: i32 = {
         rt::temp!(t, string);
-        atoi(string::c_str_i8({
-            string::substr(t.p(), &raw const line, CONTENT_LENGTH_SIZE, usize::MAX);
-            t.live()
-        }))
-    };
-    getline(cin.p(), &raw mut line);
-    rt::scoped!(string, content = string::with_n(content_length as usize, b' ' as i8, rt::zeroed!(allocator<i8>)));
-    istream::read(cin.p(), string::index_mut(&raw mut content, 0), content_length as isize);
-    Logger::log_string_ref(rt::literal(b"[incoming] \0"), &raw mut content, rt::literal(b"\n\n\0"));
-    *ret = {
-        rt::temp!(t, JsonParserResult);
-        JsonValue::new_move(
-            &raw mut (*{
-                parse_json(t.p(), &raw const content);
+        atoi(
+            ({
+                line.substr(t.p(), CONTENT_LENGTH_SIZE, usize::MAX);
                 t.live()
             })
-            .value,
+            .c_str()
+            .raw(),
+        )
+    };
+    getline(cin.p(), line.p());
+    rt::scoped!(string, content = string::with_n(content_length as usize, b' ' as i8, rt::zeroed!(allocator<i8>)));
+    cin.p().read(content.index_mut(0), content_length as isize);
+    Logger::log_2::<12, 3>(Ptr::new(rt::literal(b"[incoming] \0")), content.p(), Ptr::new(rt::literal(b"\n\n\0")));
+    *ret.m() = {
+        rt::temp!(t, JsonParserResult);
+        JsonValue::new_move(
+            ({
+                parse_json(t.p(), content.p());
+                t.live()
+            })
+            .value
+            .p(),
         )
     };
 }
 
-pub unsafe fn write_message(message: *mut JsonValue) {
+pub unsafe fn write_message(message: Ptr<JsonValue>) {
     rt::local!(content, string);
     serialize_to_string(content, message);
     let _content = rt::guard(content);
-    Logger::log_string_ref(rt::literal(b"[outgoing] \0"), content, rt::literal(b"\n\n\0"));
-    print_str(
-        ostream::shl_usize(print_str(cout.p(), CONTENT_LENGTH.p() as *const i8), string::size(content)),
-        *PROTOCOL_LINE_ENDING.p(),
-    );
-    ostream::shl(print_string(cout.p(), content), Some(flush));
+    Logger::log_2::<12, 3>(Ptr::new(rt::literal(b"[outgoing] \0")), content, Ptr::new(rt::literal(b"\n\n\0")));
+    print_str(print_str(cout.p(), CONTENT_LENGTH.p().cast()).shl_usize(content.size()), *PROTOCOL_LINE_ENDING.p());
+    print_string(cout.p(), content).shl(Some(flush_plain));
 }
 
-pub unsafe fn reset_compilation_error_diagnostics(writer: *mut function<*const __policy_storage, *mut JsonValue>) {
-    let range: *mut vector<SourceId, allocator<SourceId>> = ContextualVariableDiagnosticsFiles::get();
-    for source in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+pub unsafe fn reset_compilation_error_diagnostics(writer: Ptr<function<*const __policy_storage, *mut JsonValue>>) {
+    let range: Ptr<vector<SourceId, allocator<SourceId>>> = ContextualVariableDiagnosticsFiles::get();
+    for source in rt::each(range.begin_mut().__i, range.end_mut().__i) {
         rt::local!(notification, PublishDiagnosticsNotification);
-        PublishDiagnosticsNotification::construct(notification);
+        notification.construct();
         let _notification = rt::guard(notification);
-        PublishDiagnosticsNotification::set_method_2(
-            notification,
-            &rt::scoped(string::with_value(c"textDocument/publishDiagnostics".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        );
+        notification.set_method_2(Ptr::to(
+            &mut rt::scoped(string::with_value(c"textDocument/publishDiagnostics".p(), rt::zeroed!(allocator<i8>))).0,
+        ));
         rt::local!(error_file, string);
         SourceFileMap::absolute_path(error_file, *source);
         let _error_file = rt::guard(error_file);
         {
             let mut t = rt::room!(PublishDiagnosticsParams);
-            PublishDiagnosticsParams::set_uri(
-                {
-                    PublishDiagnosticsNotification::params_publish_diagnostics_params(&raw mut t, notification);
-                    &raw mut t
-                },
-                error_file,
-            );
+            ({
+                notification.params(t.p());
+                t.p()
+            })
+            .set_uri(error_file);
         }
         // Trigger empty array creation.
         {
             let mut t = rt::room!(PublishDiagnosticsParams);
-            [Use::new::<usize>(&mut PublishDiagnosticsParams::diagnostics_size({
-                PublishDiagnosticsNotification::params_publish_diagnostics_params(&raw mut t, notification);
-                &raw mut t
-            }))];
+            [Use::new::<usize>(Ptr::to(
+                &mut ({
+                    notification.params(t.p());
+                    t.p()
+                })
+                .diagnostics_size(),
+            ))];
         }
-        function::<*const __policy_storage, *mut JsonValue>::call_2(
-            writer,
-            &mut rt::scoped(JsonValue::new_move(Message::get_json_value(notification as *mut Message))).0,
-        );
+        writer.call::<Ptr<JsonValue>>(Ptr::to(
+            &mut rt::scoped(JsonValue::new_move(Message::get_json_value(&*notification))).0,
+        ));
     }
-    vector::<SourceId, allocator<SourceId>>::assign_initializer_list_initializer_list(
-        ContextualVariableDiagnosticsFiles::get(),
-        initializer_list::<SourceId>::new(),
-    );
+    ContextualVariableDiagnosticsFiles::get()
+        .assign_initializer_list_initializer_list(initializer_list::<SourceId>::new());
 }
 
 /// Each notification must contain all diagnostics for a specific file,
@@ -169,109 +167,93 @@ pub struct DiagnosticCollector {
 
 impl DiagnosticCollector {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MapPublishDiagnosticsNotification::construct(&raw mut (*this).notifications);
-        (*this).suppress_lint_messages = false;
+    pub unsafe fn construct(&self) {
+        self.notifications.construct();
+        self.m().suppress_lint_messages = false;
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        MapPublishDiagnosticsNotification::destroy_7(&raw mut (*this).notifications);
-    }
+    pub unsafe fn destroy(&self) { self.notifications.destroy_2(); }
 
     #[inline]
-    pub unsafe fn add_torque_message(this: *mut Self, message: *const TorqueMessage) {
-        if !Self::should_add_message_of_kind(this, (*message).kind) {
+    pub unsafe fn add_torque_message(&self, message: Ptr<TorqueMessage>) {
+        if !self.should_add_message_of_kind(message.kind) {
             return;
         }
-        let id: SourceId = if optional::to_bool_2(&raw const (*message).position) {
-            (*optional::arrow(&raw const (*message).position)).source
-        } else {
-            SourceId::invalid()
-        };
-        let notification: *mut PublishDiagnosticsNotification = Self::get_or_create_notification_for_source(this, id);
+        let id: SourceId =
+            if message.position.to_bool_2() { message.position.arrow().source } else { SourceId::invalid() };
+        let notification: Ptr<PublishDiagnosticsNotification> = self.get_or_create_notification_for_source(id);
         let mut diagnostic = rt::room!(Diagnostic);
         {
             let mut t = rt::room!(PublishDiagnosticsParams);
-            PublishDiagnosticsParams::add_diagnostics(&raw mut diagnostic, {
-                PublishDiagnosticsNotification::params_publish_diagnostics_params(&raw mut t, notification);
-                &raw mut t
-            });
+            ({
+                notification.params(t.p());
+                t.p()
+            })
+            .add_diagnostics(diagnostic.p());
         }
-        Diagnostic::set_severity(&raw mut diagnostic, Self::serverity_for(this, (*message).kind) as i32);
-        Diagnostic::set_message(&raw mut diagnostic, &raw const (*message).message);
-        Diagnostic::set_source(
-            &raw mut diagnostic,
-            &rt::scoped(string::with_value(c"Torque Compiler".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        );
-        if optional::to_bool_2(&raw const (*message).position) {
+        diagnostic.set_severity(self.serverity_for(message.kind) as i32);
+        diagnostic.set_message(message.message.p());
+        diagnostic.set_source(Ptr::to(
+            &mut rt::scoped(string::with_value(c"Torque Compiler".p(), rt::zeroed!(allocator<i8>))).0,
+        ));
+        if message.position.to_bool_2() {
             {
                 let mut t = rt::room!(Range);
-                Self::populate_range_from_source_position(
-                    this,
+                self.populate_range_from_source_position(
                     {
-                        Diagnostic::range(&raw mut t, &raw mut diagnostic);
-                        &raw mut t
+                        diagnostic.range(t.p());
+                        t.p()
                     },
-                    optional::deref_2(&raw const (*message).position),
+                    message.position.deref_2(),
                 );
             }
         }
     }
 
     #[inline]
-    pub unsafe fn notifications(this: *mut Self) -> *mut MapPublishDiagnosticsNotification {
-        &raw mut (*this).notifications
-    }
+    pub unsafe fn notifications(&self) -> Ptr<MapPublishDiagnosticsNotification> { self.notifications.p() }
 
     #[inline]
-    pub unsafe fn get_or_create_notification_for_source(
-        this: *mut Self,
-        id: SourceId,
-    ) -> *mut PublishDiagnosticsNotification {
-        let iter: MapIteratorPublishDiagnosticsNotification =
-            MapPublishDiagnosticsNotification::find_mut(&raw mut (*this).notifications, &raw const id);
-        if ne(iter, MapPublishDiagnosticsNotification::end_mut(&raw mut (*this).notifications)) {
-            return &raw mut (*MapIteratorPublishDiagnosticsNotification::arrow(&raw const iter)).second;
+    pub unsafe fn get_or_create_notification_for_source(&self, id: SourceId) -> Ptr<PublishDiagnosticsNotification> {
+        let iter: MapIteratorPublishDiagnosticsNotification = self.notifications.find_mut(id.p());
+        if ne(iter, self.notifications.end_mut()) {
+            return iter.arrow().second.p();
         }
-        let notification: *mut PublishDiagnosticsNotification =
-            MapPublishDiagnosticsNotification::index_copy_source_id(&raw mut (*this).notifications, &raw const id);
-        PublishDiagnosticsNotification::set_method_2(
-            notification,
-            &rt::scoped(string::with_value(c"textDocument/publishDiagnostics".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        );
+        let notification: Ptr<PublishDiagnosticsNotification> = self.notifications.index_copy_4(id.p());
+        notification.set_method_2(Ptr::to(
+            &mut rt::scoped(string::with_value(c"textDocument/publishDiagnostics".p(), rt::zeroed!(allocator<i8>))).0,
+        ));
         let mut file = rt::room!(string);
         if id.is_valid() {
-            SourceFileMap::absolute_path(&raw mut file, id);
+            SourceFileMap::absolute_path(file.p(), id);
         } else {
-            file = string::with_value(c"<unknown>".as_ptr(), rt::zeroed!(allocator<i8>));
+            file = string::with_value(c"<unknown>".p(), rt::zeroed!(allocator<i8>));
         }
-        let _file = rt::guard(&raw mut file);
+        let _file = rt::guard(file.p());
         {
             let mut t = rt::room!(PublishDiagnosticsParams);
-            PublishDiagnosticsParams::set_uri(
-                {
-                    PublishDiagnosticsNotification::params_publish_diagnostics_params(&raw mut t, notification);
-                    &raw mut t
-                },
-                &raw const file,
-            );
+            ({
+                notification.params(t.p());
+                t.p()
+            })
+            .set_uri(file.p());
         }
         notification
     }
 
     #[inline]
-    pub unsafe fn should_add_message_of_kind(this: *mut Self, kind: TorqueMessageKind) -> bool {
+    pub unsafe fn should_add_message_of_kind(&self, kind: TorqueMessageKind) -> bool {
         // An error can easily cause a lot of false positive lint messages, due to
         // unused variables, macros, etc. Thus we suppress subsequent lint messages
         // when there are errors.
         match kind {
             TorqueMessageKind::Error => {
-                (*this).suppress_lint_messages = true;
+                self.m().suppress_lint_messages = true;
                 true
             }
             TorqueMessageKind::Lint => {
-                if (*this).suppress_lint_messages {
+                if self.suppress_lint_messages {
                     return false;
                 }
                 true
@@ -280,55 +262,43 @@ impl DiagnosticCollector {
     }
 
     #[inline]
-    pub unsafe fn populate_range_from_source_position(
-        this: *mut Self,
-        range: *mut Range,
-        position: *const SourcePosition,
-    ) {
+    pub unsafe fn populate_range_from_source_position(&self, range: Ptr<Range>, position: Ptr<SourcePosition>) {
         {
             let mut t = rt::room!(JsonPosition);
-            JsonPosition::set_line(
-                {
-                    Range::start(&raw mut t, range);
-                    &raw mut t
-                },
-                (*position).start.line,
-            );
+            ({
+                range.start(t.p());
+                t.p()
+            })
+            .set_line(position.start.line);
         }
         {
             let mut t = rt::room!(JsonPosition);
-            JsonPosition::set_character(
-                {
-                    Range::start(&raw mut t, range);
-                    &raw mut t
-                },
-                (*position).start.column,
-            );
+            ({
+                range.start(t.p());
+                t.p()
+            })
+            .set_character(position.start.column);
         }
         {
             let mut t = rt::room!(JsonPosition);
-            JsonPosition::set_line(
-                {
-                    Range::end(&raw mut t, range);
-                    &raw mut t
-                },
-                (*position).end.line,
-            );
+            ({
+                range.end(t.p());
+                t.p()
+            })
+            .set_line(position.end.line);
         }
         {
             let mut t = rt::room!(JsonPosition);
-            JsonPosition::set_character(
-                {
-                    Range::end(&raw mut t, range);
-                    &raw mut t
-                },
-                (*position).end.column,
-            );
+            ({
+                range.end(t.p());
+                t.p()
+            })
+            .set_character(position.end.column);
         }
     }
 
     #[inline]
-    pub unsafe fn serverity_for(this: *mut Self, kind: TorqueMessageKind) -> DiagnosticSeverity {
+    pub unsafe fn serverity_for(&self, kind: TorqueMessageKind) -> DiagnosticSeverity {
         match kind {
             TorqueMessageKind::Error => Diagnostic::ERROR,
             TorqueMessageKind::Lint => Diagnostic::WARNING,
@@ -338,144 +308,134 @@ impl DiagnosticCollector {
 
 impl rt::Destroy for DiagnosticCollector {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DiagnosticCollector) { DiagnosticCollector::destroy(this) }
+    unsafe fn destroy(this: *mut DiagnosticCollector) { DiagnosticCollector::destroy(&*this) }
 }
 
 pub unsafe fn send_compilation_diagnostics(
-    result: *const TorqueCompilerResult,
-    writer: *mut function<*const __policy_storage, *mut JsonValue>,
+    result: Ptr<TorqueCompilerResult>,
+    writer: Ptr<function<*const __policy_storage, *mut JsonValue>>,
 ) {
     rt::local!(collector, DiagnosticCollector);
-    DiagnosticCollector::construct(collector);
+    collector.construct();
     let _collector = rt::guard(collector);
     // TODO(szuend): Split up messages by SourceId and sort them by line number.
-    for message in
-        rt::each(vector::begin(&raw const (*result).messages).__i, vector::end(&raw const (*result).messages).__i)
-    {
-        DiagnosticCollector::add_torque_message(collector, message);
+    for message in rt::each(result.messages.begin().__i, result.messages.end().__i) {
+        collector.add_torque_message(message);
     }
-    let range: *mut MapPublishDiagnosticsNotification = DiagnosticCollector::notifications(collector);
-    let mut begin: MapIteratorPublishDiagnosticsNotification = MapPublishDiagnosticsNotification::begin_mut(range);
-    let end: MapIteratorPublishDiagnosticsNotification = MapPublishDiagnosticsNotification::end_mut(range);
+    let range: Ptr<MapPublishDiagnosticsNotification> = collector.notifications();
+    let begin: MapIteratorPublishDiagnosticsNotification = range.begin_mut();
+    let end: MapIteratorPublishDiagnosticsNotification = range.end_mut();
     while ne(begin, end) {
-        let pair: *mut pair<SourceId, PublishDiagnosticsNotification> =
-            MapIteratorPublishDiagnosticsNotification::deref(&raw const begin);
-        let notification = &raw mut (*pair).second;
-        function::<*const __policy_storage, *mut JsonValue>::call_2(
-            writer,
-            &mut rt::scoped(JsonValue::new_move(Message::get_json_value(notification as *mut Message))).0,
-        );
+        let pair: Ptr<pair<SourceId, PublishDiagnosticsNotification>> = begin.deref();
+        let notification = pair.second.p();
+        writer.call::<Ptr<JsonValue>>(Ptr::to(
+            &mut rt::scoped(JsonValue::new_move(Message::get_json_value(&*notification))).0,
+        ));
         // Record all source files for which notifications are sent, so they
         // can be reset before the next compiler run.
-        let source = &raw const (*pair).first;
-        if (*source).is_valid() {
-            vector::push_back_copy_4(ContextualVariableDiagnosticsFiles::get(), *source);
+        let source = pair.first.p();
+        if source.is_valid() {
+            ContextualVariableDiagnosticsFiles::get().push_back_copy_4(*source);
         }
-        MapIteratorPublishDiagnosticsNotification::inc(&raw mut begin);
+        begin.inc();
     }
 }
 
 pub unsafe fn compilation_finished(
-    result: *mut TorqueCompilerResult,
-    writer: *mut function<*const __policy_storage, *mut JsonValue>,
+    result: Ptr<TorqueCompilerResult>,
+    writer: Ptr<function<*const __policy_storage, *mut JsonValue>>,
 ) {
-    LanguageServerData::assign_move(
-        ContextualVariable::<LanguageServerData, LanguageServerData>::get(),
-        &raw mut (*result).language_server_data,
-    );
-    SourceFileMap::assign(
-        ContextualVariable::<SourceFileMap, SourceFileMap>::get(),
-        OptionalSourceFileMap::deref_mut(&raw mut (*result).source_file_map),
-    );
-    send_compilation_diagnostics(result, &mut rt::scoped(function::new_copy(writer)).0);
+    ContextualVariable::<LanguageServerData, LanguageServerData>::get().assign_move(result.language_server_data.p());
+    ContextualVariable::<SourceFileMap, SourceFileMap>::get().assign(result.source_file_map.deref_mut());
+    send_compilation_diagnostics(result, Ptr::to(&mut rt::scoped(function::new_copy(writer)).0));
 }
 
-pub unsafe fn recompile_torque(writer: *mut function<*const __policy_storage, *mut JsonValue>) {
-    Logger::log(rt::literal(b"[info] Start compilation run ...\n\0"));
+pub unsafe fn recompile_torque(writer: Ptr<function<*const __policy_storage, *mut JsonValue>>) {
+    Logger::log::<34>(Ptr::new(rt::literal(b"[info] Start compilation run ...\n\0")));
     rt::local!(options, TorqueCompilerOptions);
-    TorqueCompilerOptions::construct(options);
+    options.construct();
     let _options = rt::guard(options);
-    string::assign_str_2(&raw mut (*options).output_directory, rt::EMPTY.as_ptr());
-    (*options).collect_language_server_data = true;
-    (*options).force_assert_statements = true;
+    options.output_directory.assign_str_2(Ptr::new(rt::EMPTY.as_ptr()));
+    options.m().collect_language_server_data = true;
+    options.m().force_assert_statements = true;
     rt::local!(result, TorqueCompilerResult);
     {
         rt::temp!(t, TorqueCompilerOptions);
         compile_torque_vector(result, ContextualVariableTorqueFileList::get(), {
-            TorqueCompilerOptions::construct_copy(t.p(), options);
+            t.p().construct_copy(options);
             t.live()
         });
     }
     let _result = rt::guard(result);
-    Logger::log(rt::literal(b"[info] Finished compilation run ...\n\0"));
+    Logger::log::<37>(Ptr::new(rt::literal(b"[info] Finished compilation run ...\n\0")));
     {
         rt::temp!(t, TorqueCompilerResult);
         rt::temp!(t_2, function<*const __policy_storage, *mut JsonValue>);
         compilation_finished(
             {
-                TorqueCompilerResult::construct_move(t.p(), result);
+                t.p().construct_move(result);
                 t.live()
             },
             {
-                *t_2.p() = function::new_copy(writer);
+                *t_2.p().m() = function::new_copy(writer);
                 t_2.live()
             },
         );
     }
 }
 
-pub unsafe fn recompile_torque_with_diagnostics(writer: *mut function<*const __policy_storage, *mut JsonValue>) {
-    reset_compilation_error_diagnostics(&mut rt::scoped(function::new_copy(writer)).0);
-    recompile_torque(&mut rt::scoped(function::new_copy(writer)).0);
+pub unsafe fn recompile_torque_with_diagnostics(writer: Ptr<function<*const __policy_storage, *mut JsonValue>>) {
+    reset_compilation_error_diagnostics(Ptr::to(&mut rt::scoped(function::new_copy(writer)).0));
+    recompile_torque(Ptr::to(&mut rt::scoped(function::new_copy(writer)).0));
 }
 
 pub unsafe fn handle_initialize_request(
-    request: *mut InitializeRequest,
-    writer: *mut function<*const __policy_storage, *mut JsonValue>,
+    request: Ptr<InitializeRequest>,
+    writer: Ptr<function<*const __policy_storage, *mut JsonValue>>,
 ) {
     rt::local!(response, InitializeResponse);
-    InitializeResponse::construct(response);
+    response.construct();
     let _response = rt::guard(response);
-    InitializeResponse::set_id(response, InitializeRequest::id(request));
+    response.set_id(request.id());
     {
         let mut t = rt::room!(InitializeResult);
         let mut t_2 = rt::room!(ServerCapabilities);
         let mut t_3 = rt::room!(TextDocumentSyncOptions);
-        ServerCapabilities::text_document_sync(&raw mut t_3, {
-            InitializeResult::capabilities(&raw mut t_2, {
-                InitializeResponse::result(&raw mut t, response);
-                &raw mut t
-            });
-            &raw mut t_2
-        });
+        ({
+            ({
+                response.result(t.p());
+                t.p()
+            })
+            .capabilities(t_2.p());
+            t_2.p()
+        })
+        .text_document_sync(t_3.p());
     }
     {
         let mut t = rt::room!(InitializeResult);
         let mut t_2 = rt::room!(ServerCapabilities);
-        ServerCapabilities::set_definition_provider(
-            {
-                InitializeResult::capabilities(&raw mut t_2, {
-                    InitializeResponse::result(&raw mut t, response);
-                    &raw mut t
-                });
-                &raw mut t_2
-            },
-            true,
-        );
+        ({
+            ({
+                response.result(t.p());
+                t.p()
+            })
+            .capabilities(t_2.p());
+            t_2.p()
+        })
+        .set_definition_provider(true);
     }
     {
         let mut t = rt::room!(InitializeResult);
         let mut t_2 = rt::room!(ServerCapabilities);
-        ServerCapabilities::set_document_symbol_provider(
-            {
-                InitializeResult::capabilities(&raw mut t_2, {
-                    InitializeResponse::result(&raw mut t, response);
-                    &raw mut t
-                });
-                &raw mut t_2
-            },
-            true,
-        );
+        ({
+            ({
+                response.result(t.p());
+                t.p()
+            })
+            .capabilities(t_2.p());
+            t_2.p()
+        })
+        .set_document_symbol_provider(true);
     }
     // TODO(szuend): Register for document synchronisation here,
     //               so we work with the content that the client
@@ -484,125 +444,112 @@ pub unsafe fn handle_initialize_request(
     //               "workspace/didChangeWatchedFiles" capability.
     // TODO(szuend): Check if client supports "LocationLink". This will
     //               influence the result of "goto definition".
-    function::<*const __policy_storage, *mut JsonValue>::call_2(
-        writer,
-        &mut rt::scoped(JsonValue::new_move(Message::get_json_value(response as *mut Message))).0,
-    );
+    writer.call::<Ptr<JsonValue>>(Ptr::to(&mut rt::scoped(JsonValue::new_move(Message::get_json_value(&*response))).0));
 }
 
-pub unsafe fn handle_initialized_notification(writer: *mut function<*const __policy_storage, *mut JsonValue>) {
+pub unsafe fn handle_initialized_notification(writer: Ptr<function<*const __policy_storage, *mut JsonValue>>) {
     rt::local!(request, RegistrationRequest);
-    RegistrationRequest::construct(request);
+    request.construct();
     let _request = rt::guard(request);
     // TODO(szuend): The language server needs a "global" request id counter.
-    RegistrationRequest::set_id_2(request, 2000);
-    RegistrationRequest::set_method_2(
-        request,
-        &rt::scoped(string::with_value(c"client/registerCapability".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-    );
+    request.set_id_2(2000);
+    request.set_method_2(Ptr::to(
+        &mut rt::scoped(string::with_value(c"client/registerCapability".p(), rt::zeroed!(allocator<i8>))).0,
+    ));
     let mut reg = rt::room!(Registration);
     {
         let mut t = rt::room!(RegistrationParams);
-        RegistrationParams::add_registrations(&raw mut reg, {
-            RegistrationRequest::params(&raw mut t, request);
-            &raw mut t
-        });
+        ({
+            request.params(t.p());
+            t.p()
+        })
+        .add_registrations(reg.p());
     }
     let mut options = rt::room!(DidChangeWatchedFilesRegistrationOptions);
-    Registration::register_options(&raw mut options, &raw mut reg);
+    reg.register_options(options.p());
     let mut watcher = rt::room!(FileSystemWatcher);
-    DidChangeWatchedFilesRegistrationOptions::add_watchers(&raw mut watcher, &raw mut options);
-    FileSystemWatcher::set_glob_pattern(
-        &raw mut watcher,
-        &rt::scoped(string::with_value(c"**/*.tq".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-    );
-    FileSystemWatcher::set_kind(&raw mut watcher, FileSystemWatcher::ALL as i32);
-    Registration::set_id(
-        &raw mut reg,
-        &rt::scoped(string::with_value(c"did-change-id".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-    );
-    Registration::set_method(
-        &raw mut reg,
-        &rt::scoped(string::with_value(c"workspace/didChangeWatchedFiles".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-    );
-    function::<*const __policy_storage, *mut JsonValue>::call_2(
-        writer,
-        &mut rt::scoped(JsonValue::new_move(Message::get_json_value(request as *mut Message))).0,
-    );
+    options.add_watchers(watcher.p());
+    watcher
+        .set_glob_pattern(Ptr::to(&mut rt::scoped(string::with_value(c"**/*.tq".p(), rt::zeroed!(allocator<i8>))).0));
+    watcher.set_kind(FileSystemWatcher::ALL as i32);
+    reg.set_id(Ptr::to(&mut rt::scoped(string::with_value(c"did-change-id".p(), rt::zeroed!(allocator<i8>))).0));
+    reg.set_method(Ptr::to(
+        &mut rt::scoped(string::with_value(c"workspace/didChangeWatchedFiles".p(), rt::zeroed!(allocator<i8>))).0,
+    ));
+    writer.call::<Ptr<JsonValue>>(Ptr::to(&mut rt::scoped(JsonValue::new_move(Message::get_json_value(&*request))).0));
 }
 
 pub unsafe fn handle_torque_file_list_notification(
-    notification: *mut TorqueFileListNotification,
-    writer: *mut function<*const __policy_storage, *mut JsonValue>,
+    notification: Ptr<TorqueFileListNotification>,
+    writer: Ptr<function<*const __policy_storage, *mut JsonValue>>,
 ) {
     let _cmp: bool = {
         let mut t = rt::room!(FileListParams);
-        cmp_eq_impl_json_value_enum(
-            (*JsonObject::index_json_value(
-                NestedJsonAccessor::object_mut({
-                    TorqueFileListNotification::params(&raw mut t, notification);
-                    &raw mut t
-                } as *mut NestedJsonAccessor),
-                &mut rt::scoped(string::with_value(c"files".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            ))
-            .tag,
-            JsonValue::ARRAY,
-        )
+        ({
+            notification.params(t.p());
+            t.p()
+        })
+        .object_mut()
+        .index_json_value(Ptr::to(&mut rt::scoped(string::with_value(c"files".p(), rt::zeroed!(allocator<i8>))).0))
+        .tag == JsonValue::ARRAY
     };
     rt::check!(_cmp, v8_fatal, c"notification.params().object()[\"files\"].tag == JsonValue::ARRAY");
-    let files: *mut vector<string, allocator<string>> = ContextualVariableTorqueFileList::get();
-    Logger::log(rt::literal(b"[info] Initial file list:\n\0"));
-    let range: *mut JsonArray = {
+    let files: Ptr<vector<string, allocator<string>>> = ContextualVariableTorqueFileList::get();
+    Logger::log::<27>(Ptr::new(rt::literal(b"[info] Initial file list:\n\0")));
+    let range: Ptr<JsonArray> = {
         let mut t = rt::room!(FileListParams);
-        JsonValue::to_array_mut(JsonObject::index_json_value(
-            NestedJsonAccessor::object_mut({
-                TorqueFileListNotification::params(&raw mut t, notification);
-                &raw mut t
-            } as *mut NestedJsonAccessor),
-            &mut rt::scoped(string::with_value(c"files".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        ))
+        ({
+            notification.params(t.p());
+            t.p()
+        })
+        .object_mut()
+        .index_json_value(Ptr::to(&mut rt::scoped(string::with_value(c"files".p(), rt::zeroed!(allocator<i8>))).0))
+        .to_array_mut()
     };
-    for file_json in rt::each(JsonArray::begin_mut(range).__i, JsonArray::end_mut(range).__i) {
-        check!(JsonValue::is_string(file_json), c"file_json.IsString()");
+    for file_json in rt::each(range.begin_mut().__i, range.end_mut().__i) {
+        check!(file_json.is_string(), c"file_json.IsString()");
         // We only consider file URIs (there shouldn't be anything else).
         // Internally we store the URI instead of the path, eliminating the need
         // to encode it again.
-        vector::<string, allocator<string>>::push_back_copy_string_basic_string(files, JsonValue::to_string(file_json));
-        Logger::log_string(rt::literal(b"    \0"), JsonValue::to_string(file_json), rt::literal(b"\n\0"));
+        files.push_back_copy_5(file_json.to_string());
+        Logger::log_2::<5, 2>(Ptr::new(rt::literal(b"    \0")), file_json.to_string(), Ptr::new(rt::literal(b"\n\0")));
     }
-    recompile_torque_with_diagnostics(&mut rt::scoped(function::new_copy(writer)).0);
+    recompile_torque_with_diagnostics(Ptr::to(&mut rt::scoped(function::new_copy(writer)).0));
 }
 
 pub unsafe fn handle_goto_definition_request(
-    request: *mut GotoDefinitionRequest,
-    writer: *mut function<*const __policy_storage, *mut JsonValue>,
+    request: Ptr<GotoDefinitionRequest>,
+    writer: Ptr<function<*const __policy_storage, *mut JsonValue>>,
 ) {
     rt::local!(response, GotoDefinitionResponse);
-    GotoDefinitionResponse::construct(response);
+    response.construct();
     let _response = rt::guard(response);
-    GotoDefinitionResponse::set_id(response, GotoDefinitionRequest::id(request));
+    response.set_id(request.id());
     let id: SourceId = {
         let mut t = rt::room!(TextDocumentPositionParams);
         let mut t_2 = rt::room!(TextDocumentIdentifier);
-        SourceFileMap::get_source_id(TextDocumentIdentifier::uri({
-            TextDocumentPositionParams::text_document(&raw mut t_2, {
-                GotoDefinitionRequest::params(&raw mut t, request);
-                &raw mut t
-            });
-            &raw mut t_2
-        }))
+        SourceFileMap::get_source_id(
+            ({
+                ({
+                    request.params(t.p());
+                    t.p()
+                })
+                .text_document(t_2.p());
+                t_2.p()
+            })
+            .uri(),
+        )
     };
     // Unknown source files cause an empty response which corresponds with
     // the definition not beeing found.
     if !id.is_valid() {
         BaseJsonAccessor::set_null(
-            response as *mut BaseJsonAccessor,
-            &rt::scoped(string::with_value(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &*response,
+            Ptr::to(&mut rt::scoped(string::with_value(c"result".p(), rt::zeroed!(allocator<i8>))).0),
         );
-        function::<*const __policy_storage, *mut JsonValue>::call_2(
-            writer,
-            &mut rt::scoped(JsonValue::new_move(Message::get_json_value(response as *mut Message))).0,
-        );
+        writer.call::<Ptr<JsonValue>>(Ptr::to(
+            &mut rt::scoped(JsonValue::new_move(Message::get_json_value(&*response))).0,
+        ));
         return;
     }
     let pos: LineAndColumn = {
@@ -611,230 +558,229 @@ pub unsafe fn handle_goto_definition_request(
         let mut t_3 = rt::room!(TextDocumentPositionParams);
         let mut t_4 = rt::room!(JsonPosition);
         LineAndColumn::with_unknown_offset(
-            JsonPosition::line({
-                TextDocumentPositionParams::position(&raw mut t_2, {
-                    GotoDefinitionRequest::params(&raw mut t, request);
-                    &raw mut t
-                });
-                &raw mut t_2
-            }),
-            JsonPosition::character({
-                TextDocumentPositionParams::position(&raw mut t_4, {
-                    GotoDefinitionRequest::params(&raw mut t_3, request);
-                    &raw mut t_3
-                });
-                &raw mut t_4
-            }),
+            ({
+                ({
+                    request.params(t.p());
+                    t.p()
+                })
+                .position(t_2.p());
+                t_2.p()
+            })
+            .line(),
+            ({
+                ({
+                    request.params(t_3.p());
+                    t_3.p()
+                })
+                .position(t_4.p());
+                t_4.p()
+            })
+            .character(),
         )
     };
-    let mut maybe_definition: optional<SourcePosition> = LanguageServerData::find_definition(id, pos);
-    if optional::to_bool_2(&raw const maybe_definition) {
-        let definition = *optional::deref_mut_2(&raw mut maybe_definition);
+    let maybe_definition: optional_3<SourcePosition> = LanguageServerData::find_definition(id, pos);
+    if maybe_definition.to_bool_2() {
+        let definition = *maybe_definition.deref_mut();
         {
             let mut t = rt::room!(Location);
-            Location::set_to(
-                {
-                    GotoDefinitionResponse::result(&raw mut t, response);
-                    &raw mut t
-                },
-                definition,
-            );
+            ({
+                response.result(t.p());
+                t.p()
+            })
+            .set_to(definition);
         }
     } else {
         BaseJsonAccessor::set_null(
-            response as *mut BaseJsonAccessor,
-            &rt::scoped(string::with_value(c"result".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            &*response,
+            Ptr::to(&mut rt::scoped(string::with_value(c"result".p(), rt::zeroed!(allocator<i8>))).0),
         );
     }
-    function::<*const __policy_storage, *mut JsonValue>::call_2(
-        writer,
-        &mut rt::scoped(JsonValue::new_move(Message::get_json_value(response as *mut Message))).0,
-    );
+    writer.call::<Ptr<JsonValue>>(Ptr::to(&mut rt::scoped(JsonValue::new_move(Message::get_json_value(&*response))).0));
 }
 
 pub unsafe fn handle_change_watched_files_notification(
-    notification: *mut DidChangeWatchedFilesNotification,
-    writer: *mut function<*const __policy_storage, *mut JsonValue>,
+    notification: Ptr<DidChangeWatchedFilesNotification>,
+    writer: Ptr<function<*const __policy_storage, *mut JsonValue>>,
 ) {
     // TODO(szuend): Implement updates to the TorqueFile list when create/delete
     //               notifications are received. Currently we simply re-compile.
-    recompile_torque_with_diagnostics(&mut rt::scoped(function::new_copy(writer)).0);
+    recompile_torque_with_diagnostics(Ptr::to(&mut rt::scoped(function::new_copy(writer)).0));
 }
 
 pub unsafe fn handle_document_symbol_request(
-    request: *mut DocumentSymbolRequest,
-    writer: *mut function<*const __policy_storage, *mut JsonValue>,
+    request: Ptr<DocumentSymbolRequest>,
+    writer: Ptr<function<*const __policy_storage, *mut JsonValue>>,
 ) {
     rt::local!(response, DocumentSymbolResponse);
-    DocumentSymbolResponse::construct(response);
+    response.construct();
     let _response = rt::guard(response);
-    DocumentSymbolResponse::set_id(response, DocumentSymbolRequest::id(request));
+    response.set_id(request.id());
     let id: SourceId = {
         let mut t = rt::room!(DocumentSymbolParams);
         let mut t_2 = rt::room!(TextDocumentIdentifier);
-        SourceFileMap::get_source_id(TextDocumentIdentifier::uri({
-            DocumentSymbolParams::text_document(&raw mut t_2, {
-                DocumentSymbolRequest::params(&raw mut t, request);
-                &raw mut t
-            });
-            &raw mut t_2
-        }))
+        SourceFileMap::get_source_id(
+            ({
+                ({
+                    request.params(t.p());
+                    t.p()
+                })
+                .text_document(t_2.p());
+                t_2.p()
+            })
+            .uri(),
+        )
     };
-    let range: *const vector<*mut Declarable, allocator<*mut Declarable>> =
-        LanguageServerData::symbols_for_source_id(id);
-    for symbol in rt::each(vector::begin(range).__i, vector::end(range).__i) {
-        rt::dcheck!(Declarable::is_user_defined(*symbol));
-        if Declarable::is_macro(*symbol) {
-            let macro_: *mut Macro = Macro::cast(*symbol);
+    let range: Ptr<vector<Ptr<Declarable>, allocator<Ptr<Declarable>>>> = LanguageServerData::symbols_for_source_id(id);
+    for symbol in rt::each(range.begin().__i, range.end().__i) {
+        rt::dcheck!((*symbol).is_user_defined());
+        if (*symbol).is_macro() {
+            let macro_: Ptr<Macro> = Macro::cast(*symbol);
             let mut info = rt::room!(SymbolInformation);
-            DocumentSymbolResponse::add_result(&raw mut info, response);
-            SymbolInformation::set_name(&raw mut info, Callable::readable_name(macro_ as *const Callable));
-            SymbolInformation::set_kind(&raw mut info, FUNCTION as i32);
+            response.add_result(info.p());
+            info.set_name(macro_.readable_name());
+            info.set_kind(FUNCTION as i32);
             {
                 let mut t = rt::room!(Location);
-                Location::set_to(
-                    {
-                        SymbolInformation::location(&raw mut t, &raw mut info);
-                        &raw mut t
-                    },
-                    Declarable::position(macro_ as *const Declarable),
-                );
+                ({
+                    info.location(t.p());
+                    t.p()
+                })
+                .set_to(macro_.position());
             }
-        } else if Declarable::is_builtin(*symbol) {
-            let builtin: *mut Builtin = Builtin::cast(*symbol);
+        } else if (*symbol).is_builtin() {
+            let builtin: Ptr<Builtin> = Builtin::cast(*symbol);
             let mut info = rt::room!(SymbolInformation);
-            DocumentSymbolResponse::add_result(&raw mut info, response);
-            SymbolInformation::set_name(&raw mut info, Callable::readable_name(builtin as *const Callable));
-            SymbolInformation::set_kind(&raw mut info, FUNCTION as i32);
+            response.add_result(info.p());
+            info.set_name(builtin.readable_name());
+            info.set_kind(FUNCTION as i32);
             {
                 let mut t = rt::room!(Location);
-                Location::set_to(
-                    {
-                        SymbolInformation::location(&raw mut t, &raw mut info);
-                        &raw mut t
-                    },
-                    Declarable::position(builtin as *const Declarable),
-                );
+                ({
+                    info.location(t.p());
+                    t.p()
+                })
+                .set_to(builtin.position());
             }
-        } else if Declarable::is_generic_callable(*symbol) {
-            let generic: *mut GenericCallable = GenericCallable::cast(*symbol);
+        } else if (*symbol).is_generic_callable() {
+            let generic: Ptr<GenericCallable> = GenericCallable::cast(*symbol);
             let mut info = rt::room!(SymbolInformation);
-            DocumentSymbolResponse::add_result(&raw mut info, response);
-            SymbolInformation::set_name(
-                &raw mut info,
-                GenericDeclarable::<*mut Callable, *mut GenericCallableDeclaration>::name(
-                    generic as *const GenericDeclarable<*mut Callable, *mut GenericCallableDeclaration>,
-                ),
-            );
-            SymbolInformation::set_kind(&raw mut info, FUNCTION as i32);
+            response.add_result(info.p());
+            info.set_name(generic.name());
+            info.set_kind(FUNCTION as i32);
             {
                 let mut t = rt::room!(Location);
-                Location::set_to(
-                    {
-                        SymbolInformation::location(&raw mut t, &raw mut info);
-                        &raw mut t
-                    },
-                    Declarable::position(generic as *const Declarable),
-                );
+                ({
+                    info.location(t.p());
+                    t.p()
+                })
+                .set_to(generic.position());
             }
-        } else if Declarable::is_type_alias(*symbol) {
-            let type_: *const Type = TypeAlias::type_(TypeAlias::cast(*symbol));
-            let kind: SymbolKind = if TypeBase::is_class_type(type_ as *const TypeBase) { CLASS } else { STRUCT };
+        } else if (*symbol).is_type_alias() {
+            let type_: Ptr<Type> = TypeAlias::cast(*symbol).type_();
+            let kind: SymbolKind = if type_.is_class_type() { CLASS } else { STRUCT };
             let mut sym = rt::room!(SymbolInformation);
-            DocumentSymbolResponse::add_result(&raw mut sym, response);
+            response.add_result(sym.p());
             {
                 rt::temp!(t, string);
-                SymbolInformation::set_name(&raw mut sym, {
-                    Type::to_string(t.p(), type_);
+                sym.set_name({
+                    type_.to_string(t.p());
                     t.live()
                 });
             }
-            SymbolInformation::set_kind(&raw mut sym, kind as i32);
+            sym.set_kind(kind as i32);
             {
                 let mut t = rt::room!(Location);
-                Location::set_to(
-                    {
-                        SymbolInformation::location(&raw mut t, &raw mut sym);
-                        &raw mut t
-                    },
-                    Declarable::position(*symbol),
-                );
+                ({
+                    sym.location(t.p());
+                    t.p()
+                })
+                .set_to((*symbol).position());
             }
         }
     }
     // Trigger empty array creation in case no symbols were found.
-    use_!(Use::new::<usize>(&mut DocumentSymbolResponse::result_size(response)));
-    function::<*const __policy_storage, *mut JsonValue>::call_2(
-        writer,
-        &mut rt::scoped(JsonValue::new_move(Message::get_json_value(response as *mut Message))).0,
-    );
+    use_2!(Use::new::<usize>(Ptr::to(&mut response.result_size())));
+    writer.call::<Ptr<JsonValue>>(Ptr::to(&mut rt::scoped(JsonValue::new_move(response.get_json_value())).0));
 }
 
 pub unsafe fn handle_message(
-    raw_message: *mut JsonValue,
-    writer: *mut function<*const __policy_storage, *mut JsonValue>,
+    raw_message: Ptr<JsonValue>,
+    writer: Ptr<function<*const __policy_storage, *mut JsonValue>>,
 ) {
-    rt::scoped!(Request<bool>, request = Request::<bool>::new(&mut rt::scoped(JsonValue::new_move(raw_message)).0));
+    rt::scoped!(
+        Request<bool>,
+        request = Request::<bool>::new(Ptr::to(&mut rt::scoped(JsonValue::new_move(raw_message)).0))
+    );
     // We ignore responses for now. They are matched to requests
     // by id and don't have a method set.
     // TODO(szuend): Implement proper response handling for requests
     //               that originate from the server.
-    if !Request::<bool>::has_method(&raw const request) {
+    if !request.has_method() {
         Logger::log_i32(
-            rt::literal(b"[info] Unhandled response with id \0"),
-            &mut Request::id(&raw const request),
-            rt::literal(b"\n\n\0"),
+            Ptr::new(rt::literal(b"[info] Unhandled response with id \0")),
+            Ptr::to(&mut request.id()),
+            Ptr::new(rt::literal(b"\n\n\0")),
         );
         return;
     }
-    rt::scoped!(string, method = string::new_copy(Request::<bool>::method_bool(&raw const request)));
-    if eq_str(&raw const method, c"initialize".as_ptr()) {
+    rt::scoped!(string, method = string::new_copy(request.method_bool()));
+    if eq_str(method.p(), c"initialize".p()) {
         handle_initialize_request(
-            &mut rt::scoped(InitializeRequest::new(
-                &mut rt::scoped(JsonValue::new_move(Message::get_json_value(&raw mut request.base))).0,
-            ))
-            .0,
-            &mut rt::scoped(function::new_copy(writer)).0,
+            Ptr::to(
+                &mut rt::scoped(InitializeRequest::new(Ptr::to(
+                    &mut rt::scoped(JsonValue::new_move(request.get_json_value())).0,
+                )))
+                .0,
+            ),
+            Ptr::to(&mut rt::scoped(function::new_copy(writer)).0),
         );
-    } else if eq_str(&raw const method, c"initialized".as_ptr()) {
-        handle_initialized_notification(&mut rt::scoped(function::new_copy(writer)).0);
-    } else if eq_str(&raw const method, c"torque/fileList".as_ptr()) {
+    } else if eq_str(method.p(), c"initialized".p()) {
+        handle_initialized_notification(Ptr::to(&mut rt::scoped(function::new_copy(writer)).0));
+    } else if eq_str(method.p(), c"torque/fileList".p()) {
         handle_torque_file_list_notification(
-            &mut rt::scoped(TorqueFileListNotification::new(
-                &mut rt::scoped(JsonValue::new_move(Message::get_json_value(&raw mut request.base))).0,
-            ))
-            .0,
-            &mut rt::scoped(function::new_copy(writer)).0,
+            Ptr::to(
+                &mut rt::scoped(TorqueFileListNotification::new(Ptr::to(
+                    &mut rt::scoped(JsonValue::new_move(request.get_json_value())).0,
+                )))
+                .0,
+            ),
+            Ptr::to(&mut rt::scoped(function::new_copy(writer)).0),
         );
-    } else if eq_str(&raw const method, c"textDocument/definition".as_ptr()) {
+    } else if eq_str(method.p(), c"textDocument/definition".p()) {
         handle_goto_definition_request(
-            &mut rt::scoped(GotoDefinitionRequest::new(
-                &mut rt::scoped(JsonValue::new_move(Message::get_json_value(&raw mut request.base))).0,
-            ))
-            .0,
-            &mut rt::scoped(function::new_copy(writer)).0,
+            Ptr::to(
+                &mut rt::scoped(GotoDefinitionRequest::new(Ptr::to(
+                    &mut rt::scoped(JsonValue::new_move(request.get_json_value())).0,
+                )))
+                .0,
+            ),
+            Ptr::to(&mut rt::scoped(function::new_copy(writer)).0),
         );
-    } else if eq_str(&raw const method, c"workspace/didChangeWatchedFiles".as_ptr()) {
+    } else if eq_str(method.p(), c"workspace/didChangeWatchedFiles".p()) {
         handle_change_watched_files_notification(
-            &mut rt::scoped(DidChangeWatchedFilesNotification::new(
-                &mut rt::scoped(JsonValue::new_move(Message::get_json_value(&raw mut request.base))).0,
-            ))
-            .0,
-            &mut rt::scoped(function::new_copy(writer)).0,
+            Ptr::to(
+                &mut rt::scoped(DidChangeWatchedFilesNotification::new(Ptr::to(
+                    &mut rt::scoped(JsonValue::new_move(request.get_json_value())).0,
+                )))
+                .0,
+            ),
+            Ptr::to(&mut rt::scoped(function::new_copy(writer)).0),
         );
-    } else if eq_str(&raw const method, c"textDocument/documentSymbol".as_ptr()) {
+    } else if eq_str(method.p(), c"textDocument/documentSymbol".p()) {
         handle_document_symbol_request(
-            &mut rt::scoped(DocumentSymbolRequest::new(
-                &mut rt::scoped(JsonValue::new_move(Message::get_json_value(&raw mut request.base))).0,
-            ))
-            .0,
-            &mut rt::scoped(function::new_copy(writer)).0,
+            Ptr::to(
+                &mut rt::scoped(DocumentSymbolRequest::new(Ptr::to(
+                    &mut rt::scoped(JsonValue::new_move(request.get_json_value())).0,
+                )))
+                .0,
+            ),
+            Ptr::to(&mut rt::scoped(function::new_copy(writer)).0),
         );
     } else {
-        Logger::log_string(
-            rt::literal(b"[error] Message of type \0"),
-            &raw const method,
-            rt::literal(b" is not handled!\n\n\0"),
+        Logger::log_2::<25, 19>(
+            Ptr::new(rt::literal(b"[error] Message of type \0")),
+            method.p(),
+            Ptr::new(rt::literal(b" is not handled!\n\n\0")),
         );
     }
 }

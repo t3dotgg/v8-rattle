@@ -4,39 +4,32 @@
 //
 // From src/compiler/turboshaft/turbolev-frontend-pipeline.cc, src/compiler/turboshaft/turbolev-frontend-pipeline.h
 
-use std::ptr;
 use crate::copies::lib::istream::{getline_with_dlm, istream};
 use crate::imports::strcmp;
 use crate::lib::algorithm::transform_i8;
 use crate::lib::ctype::tolower;
 use crate::lib::iomanip::{print___iom_t5, setprecision_2};
-use crate::lib::ios::{defaultfloat, fixed, ios, ios_base};
+use crate::lib::ios::{defaultfloat_plain, fixed_plain, ios, ios_base};
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{allocator, default_delete, unique_ptr};
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::optional::{NULLOPT, optional_2};
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{add_str, add_string_copy, string};
 use crate::lib::string_view::string_view;
 use crate::src::base::logging::v8_fatal;
 use crate::src::base::synchronization_point_support::synchronization_point;
-use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
-use crate::src::compiler::heap_refs::{BytecodeArrayRef, FeedbackVectorRef, SharedFunctionInfoRef};
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
-use crate::src::compiler::linkage::{CallDescriptor, Linkage};
+use crate::src::compiler::linkage::Linkage;
 use crate::src::compiler::node_origin_table::NodeOriginTablePhaseScope;
 use crate::src::compiler::pipeline_statistics::PhaseScope;
 use crate::src::compiler::turboshaft::phase::PipelineData;
-use crate::src::copies::base::logging::cmp_eq_impl_usize_2;
 use crate::src::copies::lib::algorithm::remove_if_i8;
-use crate::src::copies::lib::ostream::endl;
+use crate::src::copies::lib::ostream::endl_plain;
 use crate::src::diagnostics::code_tracer::StreamScope;
-use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::heap::local_heap::LocalHeap;
 use crate::src::maglev::maglev_phase;
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
-use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
 use crate::src::maglev::maglev_graph::{Graph, InliningTreeDebugInfo};
 use crate::src::maglev::maglev_graph_builder::MaglevGraphBuilder;
 use crate::src::maglev::maglev_graph_labeller::MaglevGraphLabeller;
@@ -54,50 +47,40 @@ use crate::src::maglev::maglev_phase::{MaglevPhase, phase_name};
 use crate::src::maglev::maglev_phi_representation_selector::MaglevPhiRepresentationSelector;
 use crate::src::maglev::maglev_post_hoc_optimizations_processors::{
     AnyUseMarkingProcessor, BoundsCheckEliminationProcessor, CommonSubexpressionEliminationProcessor,
-    DeadNodeSweepingProcessor, ReachableExceptionHandlerTracker, RecomputePhiUseHintsProcessor,
+    DeadNodeSweepingProcessor, ReachableExceptionHandlerTracker, RecomputePhiUseHintsProcessor, SmiSizeCheckEliminator,
 };
 use crate::src::maglev::maglev_range_analysis::NodeRanges;
 use crate::src::maglev::maglev_range_verification::MaglevRangeVerificationProcessor;
 use crate::src::maglev::maglev_truncation::{PropagateTruncationProcessor, TruncationProcessor};
+use crate::src::maglev::turbolev_branch_threading::BranchThreader;
 use crate::src::maglev::turbolev_escape_analysis::EscapeAnalysis;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::objects::{Brief, print_brief};
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::tagged_impl::print_with_os;
-use crate::src::zone::zone_containers::ZoneVector;
 use crate::third_party::libc__::src::src::string::to_string;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurbolevFrontendPipeline {
-    pub data: *mut PipelineData,
+    pub data: Ptr<PipelineData>,
     pub compilation_info: unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>,
-    pub graph: *mut Graph,
+    pub graph: Ptr<Graph>,
 }
 
 impl TurbolevFrontendPipeline {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>::destroy_2::<()>(
-            &raw mut (*this).compilation_info,
-        );
-    }
+    pub unsafe fn destroy(&self) { self.compilation_info.destroy::<(), (), (), ()>(); }
 
     #[inline]
-    pub unsafe fn graph_labeller(this: *const Self) -> *mut MaglevGraphLabeller {
-        MaglevCompilationInfo::graph_labeller((*this).compilation_info.arrow())
-    }
+    pub unsafe fn graph_labeller(&self) -> Ptr<MaglevGraphLabeller> { self.compilation_info.graph_labeller() }
 
     #[inline]
-    pub unsafe fn should_print_maglev_graph(this: *mut Self, mut phase: optional<MaglevPhase>) -> bool {
-        if !OptimizedCompilationInfo::trace_turbo_graph(PipelineData::info((*this).data))
-            && !V8_FLAGS.print_turbolev_frontend.to_value()
-        {
+    pub unsafe fn should_print_maglev_graph(&self, phase: optional_2<MaglevPhase>) -> bool {
+        if !self.data.info().trace_turbo_graph() && !V8_FLAGS.print_turbolev_frontend.to_value() {
             return false;
         }
-        if phase.base.base.base.base.base.has_value()
-            && !Self::turbolev_phase_matches_filter(this, *optional::value_mut(&raw mut phase))
-        {
+        if phase.has_value() && !self.turbolev_phase_matches_filter(*phase.value_mut()) {
             return false;
         }
         true
@@ -106,7 +89,7 @@ impl TurbolevFrontendPipeline {
 
 impl rt::Destroy for TurbolevFrontendPipeline {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TurbolevFrontendPipeline) { TurbolevFrontendPipeline::destroy(this) }
+    unsafe fn destroy(this: *mut TurbolevFrontendPipeline) { TurbolevFrontendPipeline::destroy(&*this) }
 }
 
 #[repr(i32)]
@@ -121,52 +104,49 @@ pub unsafe fn phase_result_from_bool(success: bool) -> PhaseResult {
     if success { PhaseResult::Continue } else { PhaseResult::Abort }
 }
 
-pub unsafe fn normalize_phase_name(ret: *mut string, str_: *mut string) {
-    string::erase_with_last(
-        str_,
-        __wrap_iter::from_ptr(remove_if_i8(string::begin_mut(str_), string::end_mut(str_), |c: i8| {
+pub unsafe fn normalize_phase_name(ret: Ptr<string>, str_: Ptr<string>) {
+    str_.erase_with_last(
+        __wrap_iter::from_ptr(remove_if_i8(str_.begin_mut(), str_.end_mut(), |c: i8| {
             c as u8 == b'-' || c as u8 == b' '
         })),
-        __wrap_iter::from_ptr(string::end_mut(str_)),
+        __wrap_iter::from_ptr(str_.end_mut()),
     );
-    transform_i8(string::begin_mut(str_), string::end_mut(str_), string::begin_mut(str_), |c: u8| tolower(c as i32));
-    *ret = string::new_move(str_);
+    transform_i8(str_.begin_mut(), str_.end_mut(), str_.begin_mut(), |c: u8| tolower(c as i32));
+    *ret.m() = string::new_move(str_);
 }
 
 impl TurbolevFrontendPipeline {
-    pub unsafe fn turbolev_phase_matches_filter(this: *mut Self, phase: MaglevPhase) -> bool {
+    pub unsafe fn turbolev_phase_matches_filter(&self, phase: MaglevPhase) -> bool {
         if V8_FLAGS.turbolev_phase_filter.value().is_null() {
             return true;
         }
-        if strcmp(V8_FLAGS.turbolev_phase_filter.value(), c"*".as_ptr()) == 0 {
+        if strcmp(V8_FLAGS.turbolev_phase_filter.value().raw(), c"*".as_ptr()) == 0 {
             return true;
         }
         rt::object!(
             string,
-            phase_name = normalize_phase_name(
+            phase_name = normalize_phase_name(Ptr::to(
                 &mut rt::scoped(string::with_value(maglev_phase::phase_name(phase), rt::zeroed!(allocator<i8>))).0
-            )
+            ))
         );
         rt::object!(
             ss = stringstream::construct_with_string(
-                &mut rt::scoped(string::with_value(V8_FLAGS.turbolev_phase_filter.value(), rt::zeroed!(allocator<i8>)))
-                    .0,
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        V8_FLAGS.turbolev_phase_filter.value(),
+                        rt::zeroed!(allocator<i8>)
+                    ))
+                    .0
+                ),
                 ios_base::OUT | ios_base::IN
             )
         );
         rt::scoped!(string, token = string::new());
-        while ios::to_bool(rt::virtual_base_const::<istream, ios>(
-            getline_with_dlm(ss as *mut istream, &raw mut token, b',' as i8),
-            -3,
-        )) {
+        while rt::virtual_base::<istream, ios>(getline_with_dlm(ss.cast(), token.p(), b',' as i8), -3).to_bool() {
             if {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                normalize_phase_name(t_2.p(), {
-                    *t.p() = string::new_copy(&raw const token);
-                    t.live()
-                });
-                string::find(phase_name, t_2.live(), 0) != usize::MAX
+                rt::scoped!(string, t = string::new_copy(token.p()));
+                rt::object!(string, t_2 = normalize_phase_name(t.p()));
+                phase_name.find(t_2, 0) != usize::MAX
             } {
                 return true;
             }
@@ -174,100 +154,92 @@ impl TurbolevFrontendPipeline {
         false
     }
 
-    pub unsafe fn construct(this: *mut Self, data: *mut PipelineData, linkage: *mut Linkage) {
-        (*this).data = data;
-        (*this).compilation_info = {
+    pub unsafe fn construct(&self, data: Ptr<PipelineData>, linkage: Ptr<Linkage>) {
+        self.m().data = data;
+        self.m().compilation_info = {
             MaglevCompilationInfo::new_for_turbolev(
-                PipelineData::isolate(data),
-                PipelineData::broker(data),
-                OptimizedCompilationInfo::closure(PipelineData::info(data)),
-                OptimizedCompilationInfo::shared_info(PipelineData::info(data)),
-                OptimizedCompilationInfo::bytecode_array(PipelineData::info(data)),
-                OptimizedCompilationInfo::osr_offset(PipelineData::info(data)),
-                OptimizedCompilationInfo::function_context_specializing(PipelineData::info(data)),
-                &mut rt::scoped(string::new_copy(OptimizedCompilationInfo::debug_name(PipelineData::info(data)))).0,
+                data.isolate(),
+                data.broker(),
+                data.info().closure(),
+                data.info().shared_info(),
+                data.info().bytecode_array(),
+                data.info().osr_offset(),
+                data.info().function_context_specializing(),
+                Ptr::to(&mut rt::scoped(string::new_copy(data.info().debug_name())).0),
             )
         };
         // We need to be certain that the parameter count reported by our output
         // Code object matches what the code we compile expects. Otherwise, this
         // may lead to effectively signature mismatches during function calls. This
         // CHECK is a defense-in-depth measure to ensure this doesn't happen.
-        let _cmp = cmp_eq_impl_usize_2(
-            MaglevCompilationUnit::parameter_count(MaglevCompilationInfo::toplevel_compilation_unit(
-                (*this).compilation_info.arrow(),
-            )),
-            CallDescriptor::parameter_slot_count(Linkage::get_incoming_descriptor(linkage)),
-        );
+        let _cmp = self.compilation_info.toplevel_compilation_unit().parameter_count() as usize
+            == linkage.get_incoming_descriptor().parameter_slot_count();
         rt::check!(_cmp, v8_fatal, c"compilation_info_->toplevel_compilation_unit()->parameter_count() == linkage->GetIncomingDescriptor()->ParameterSlotCount()");
         // We always create a MaglevGraphLabeller in order to record source positions.
         // TODO(victorgomes): Investigate support for Turbolev without
         // MaglevGraphLabeller
-        MaglevCompilationInfo::set_graph_labeller(
-            (*this).compilation_info.arrow(),
-            rt::new_at(
-                rt::operator_new(size_of::<MaglevGraphLabeller>()) as *mut MaglevGraphLabeller,
-                MaglevGraphLabeller::new(),
-            ),
-        );
-        MaglevCompilationInfo::set_optimization_id(
-            (*this).compilation_info.arrow(),
-            OptimizedCompilationInfo::optimization_id(PipelineData::info(data)),
-        );
+        self.compilation_info.set_graph_labeller(rt::new_at(
+            rt::operator_new(size_of::<MaglevGraphLabeller>()).cast::<MaglevGraphLabeller>(),
+            MaglevGraphLabeller::new(),
+        ));
+        self.compilation_info.set_optimization_id(data.info().optimization_id());
     }
 
-    pub unsafe fn print_maglev_graph(this: *mut Self, phase: MaglevPhase) {
-        let code_tracer = PipelineData::get_code_tracer((*this).data);
+    pub unsafe fn print_maglev_graph(&self, phase: MaglevPhase) {
+        let code_tracer = self.data.get_code_tracer();
         rt::object!(tracing_scope = StreamScope::construct(code_tracer));
-        ostream::shl(
-            print_str(
-                print_str(print_str(StreamScope::stream(tracing_scope), c"\n----- ".as_ptr()), phase_name(phase)),
-                c" -----".as_ptr(),
-            ),
-            Some(endl),
-        );
-        print_graph(StreamScope::stream(tracing_scope), (*this).graph, phase);
+        print_str(print_str(print_str(tracing_scope.stream(), c"\n----- ".p()), phase_name(phase)), c" -----".p())
+            .shl(Some(endl_plain));
+        print_graph(tracing_scope.stream(), self.graph, phase);
     }
 }
 
 macro_rules! c_reset {
     () => {
-        if crate::src::flags::flags::V8_FLAGS.log_colour.to_value() { c"\x1b[0m".as_ptr() } else { rt::EMPTY.as_ptr() }
+        if crate::src::flags::flags::V8_FLAGS.log_colour.to_value() {
+            c"\x1b[0m".p()
+        } else {
+            Ptr::new(rt::EMPTY.as_ptr())
+        }
     };
 }
 pub(crate) use c_reset;
 
 macro_rules! c_gray {
     () => {
-        if crate::src::flags::flags::V8_FLAGS.log_colour.to_value() { c"\x1b[90m".as_ptr() } else { rt::EMPTY.as_ptr() }
+        if crate::src::flags::flags::V8_FLAGS.log_colour.to_value() {
+            c"\x1b[90m".p()
+        } else {
+            Ptr::new(rt::EMPTY.as_ptr())
+        }
     };
 }
 pub(crate) use c_gray;
 
 pub unsafe fn print_inlining_tree_js_heap_broker(
-    os: *mut ostream,
-    broker: *mut JSHeapBroker,
-    node: *mut InliningTreeDebugInfo,
-    prefix: *const string,
+    os: Ptr<ostream>,
+    broker: Ptr<JSHeapBroker>,
+    node: Ptr<InliningTreeDebugInfo>,
+    prefix: Ptr<string>,
     is_last: bool,
 ) {
-    rt::dcheck!(!(*node).details.is_null());
-    let details = (*node).details;
-    rt::dcheck!(!(*details).is_eager_inline || (*details).is_small_function);
-    let max_budget = (*if (*details).is_small_function {
-        &raw mut (*V8_FLAGS.p()).max_inlined_bytecode_size_small_total
+    rt::dcheck!(!node.details.is_null());
+    let details = node.details;
+    rt::dcheck!(!details.is_eager_inline || details.is_small_function);
+    let max_budget = (if details.is_small_function {
+        V8_FLAGS.p().max_inlined_bytecode_size_small_total.p()
     } else {
-        &raw mut (*V8_FLAGS.p()).max_inlined_bytecode_size_cumulative
+        V8_FLAGS.p().max_inlined_bytecode_size_cumulative.p()
     })
     .to_value();
-    let freq = (*details).call_frequency as f64;
-    let length =
-        BytecodeArrayRef::length(&SharedFunctionInfoRef::get_bytecode_array(&raw const (*node).shared, broker));
-    rt::scoped!(string, loop_details = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)));
-    if (*details).peeled_iteration_count > 0 {
-        if V8_FLAGS.maglev_optimistic_peeled_loops.to_value() && (*(*node).details).peeled_iteration_count == 1 {
-            string::assign_str_2(&raw mut loop_details, c" (speel)".as_ptr());
+    let freq = details.call_frequency as f64;
+    let length = node.shared.get_bytecode_array(broker).length();
+    rt::scoped!(string, loop_details = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>)));
+    if details.peeled_iteration_count > 0 {
+        if V8_FLAGS.maglev_optimistic_peeled_loops.to_value() && node.details.peeled_iteration_count == 1 {
+            loop_details.assign_str_2(c" (speel)".p());
         } else {
-            string::assign_str_2(&raw mut loop_details, c" (peel)".as_ptr());
+            loop_details.assign_str_2(c" (peel)".p());
         }
     }
     {
@@ -282,182 +254,149 @@ pub unsafe fn print_inlining_tree_js_heap_broker(
                                 print_str(
                                     print_str(
                                         print_str(
-                                            ostream::shl_i32(
+                                            print_str(
                                                 print_str(
-                                                    ostream::shl_i32(
+                                                    print_str(
                                                         print_str(
                                                             print_str(
-                                                                ostream::shl_i32(
+                                                                print_str(
                                                                     print_str(
-                                                                        print_str(
-                                                                            print_str(
-                                                                                print_str(
-                                                                                    print_string(
-                                                                                        print_str(os, c_gray!()),
-                                                                                        prefix,
-                                                                                    ),
-                                                                                    if is_last {
-                                                                                        c"└".as_ptr() as *const [i8; 4]
-                                                                                    } else {
-                                                                                        c"├".as_ptr() as *const [i8; 4]
-                                                                                    }
-                                                                                        as *const i8,
-                                                                                ),
-                                                                                if ZoneVector::empty(
-                                                                                    &raw const (*node).children,
-                                                                                ) {
-                                                                                    c"──".as_ptr() as *const [i8; 7]
-                                                                                } else {
-                                                                                    c"┬─".as_ptr() as *const [i8; 7]
-                                                                                }
-                                                                                    as *const i8,
-                                                                            ),
-                                                                            c_reset!(),
-                                                                        ),
-                                                                        c" ".as_ptr(),
+                                                                        print_string(print_str(os, c_gray!()), prefix),
+                                                                        (if is_last {
+                                                                            c"└".p().cast::<[i8; 4]>()
+                                                                        } else {
+                                                                            c"├".p().cast::<[i8; 4]>()
+                                                                        })
+                                                                        .cast(),
                                                                     ),
-                                                                    (*node).order,
+                                                                    (if node.children.empty() {
+                                                                        c"──".p().cast::<[i8; 7]>()
+                                                                    } else {
+                                                                        c"┬─".p().cast::<[i8; 7]>()
+                                                                    })
+                                                                    .cast(),
                                                                 ),
-                                                                c_gray!(),
+                                                                c_reset!(),
                                                             ),
-                                                            c" (".as_ptr(),
-                                                        ),
-                                                        (*node).budget,
+                                                            c" ".p(),
+                                                        )
+                                                        .shl_i32(node.order),
+                                                        c_gray!(),
                                                     ),
-                                                    c"/".as_ptr(),
-                                                ),
-                                                max_budget,
-                                            ),
-                                            c")".as_ptr(),
+                                                    c" (".p(),
+                                                )
+                                                .shl_i32(node.budget),
+                                                c"/".p(),
+                                            )
+                                            .shl_i32(max_budget),
+                                            c")".p(),
                                         ),
                                         c_reset!(),
                                     ),
-                                    c" ".as_ptr(),
+                                    c" ".p(),
                                 ),
-                                if (*details).is_eager_inline { c"⚡ ".as_ptr() } else { c"   ".as_ptr() },
+                                if details.is_eager_inline { c"⚡ ".p() } else { c"   ".p() },
                             ),
-                            &Brief::new(SharedFunctionInfoRef::object(&raw const (*node).shared).deref().base.base),
+                            Ptr::to(&mut Brief::new(node.shared.object().deref().base.base)),
                         ),
-                        if V8_FLAGS.log_colour.to_value() { c"\x1b[91m".as_ptr() } else { rt::EMPTY.as_ptr() },
+                        if V8_FLAGS.log_colour.to_value() { c"\x1b[91m".p() } else { Ptr::new(rt::EMPTY.as_ptr()) },
                     ),
                     {
-                        if (*details).loop_depth > 0 {
-                            add_str(t_2.p(), c" ↺".as_ptr(), {
-                                to_string(t.p(), (*details).loop_depth);
-                                t.live()
-                            });
+                        if details.loop_depth > 0 {
+                            to_string(t.p().raw(), details.loop_depth);
+                            add_str(t_2.p(), c" ↺".p(), t.live());
                         } else {
-                            *t_2.p() = string::with_value(c"  ".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t_2.p().m() = string::with_value(c"  ".p(), rt::zeroed!(allocator<i8>));
                         }
                         t_2.live()
                     },
                 ),
-                &raw const loop_details,
+                loop_details.p(),
             ),
             c_reset!(),
         );
     }
-    print_str(print_str(os, c_gray!()), c" (f:".as_ptr());
+    print_str(print_str(os, c_gray!()), c" (f:".p());
     if freq >= 1000.0 {
-        print_str(
-            ostream::shl_f64(print___iom_t5(ostream::shl_2(os, Some(fixed)), setprecision_2(1)), freq / 1000.0),
-            c"k".as_ptr(),
-        );
+        print_str(print___iom_t5(os.shl_2(Some(fixed_plain)), setprecision_2(1)).shl_f64(freq / 1000.0), c"k".p());
     } else {
-        ostream::shl_f64(ostream::shl_2(os, Some(defaultfloat)), freq);
+        os.shl_2(Some(defaultfloat_plain)).shl_f64(freq);
     }
-    print_str(print_str(ostream::shl_i32(print_str(os, c", l:".as_ptr()), length), c")\n".as_ptr()), c_reset!());
-    let mut new_prefix = rt::room!(string);
-    add_string_copy(&raw mut new_prefix, prefix, if is_last { c" ".as_ptr() } else { c"│".as_ptr() });
-    let _new_prefix = rt::guard(&raw mut new_prefix);
+    print_str(print_str(print_str(os, c", l:".p()).shl_i32(length), c")\n".p()), c_reset!());
+    rt::object!(string, mut new_prefix = add_string_copy(prefix, if is_last { c" ".p() } else { c"│".p() }));
     let mut i: usize = 0;
-    while i < ZoneVector::size(&raw const (*node).children) {
+    while i < node.children.size() {
         print_inlining_tree_js_heap_broker(
             os,
             broker,
-            *ZoneVector::index_mut(&raw mut (*node).children, i),
-            &raw const new_prefix,
-            i == ZoneVector::size(&raw const (*node).children).wrapping_sub(1),
+            *node.children.index_mut(i),
+            new_prefix.p(),
+            i == node.children.size().wrapping_sub(1),
         );
         i += 1;
     }
 }
 
-pub unsafe fn print_inlining_tree(os: *mut ostream, graph: *mut Graph) {
-    let root = Graph::inlining_tree_debug_info(graph);
+pub unsafe fn print_inlining_tree(os: Ptr<ostream>, graph: Ptr<Graph>) {
+    let root = graph.inlining_tree_debug_info();
     if root.is_null() {
         return;
     }
     print_brief(
-        print_str(os, c"🧩 Functions inlined into ".as_ptr()),
-        &Brief::new(SharedFunctionInfoRef::object(&raw const (*root).shared).deref().base.base),
+        print_str(os, c"🧩 Functions inlined into ".p()),
+        Ptr::to(&mut Brief::new(root.shared.object().deref().base.base)),
     );
-    if Graph::is_osr(graph) {
+    if graph.is_osr() {
         print_str(
             print_str(
-                print_str(os, if V8_FLAGS.log_colour.to_value() { c"\x1b[91m".as_ptr() } else { rt::EMPTY.as_ptr() }),
-                c" (OSR)".as_ptr(),
+                print_str(
+                    os,
+                    if V8_FLAGS.log_colour.to_value() { c"\x1b[91m".p() } else { Ptr::new(rt::EMPTY.as_ptr()) },
+                ),
+                c" (OSR)".p(),
             ),
             c_reset!(),
         );
     }
-    print_str(os, c"\n".as_ptr());
-    rt::dcheck!((*root).details.is_null());
+    print_str(os, c"\n".p());
+    rt::dcheck!(root.details.is_null());
     let mut i: usize = 0;
-    while i < ZoneVector::size(&raw const (*root).children) {
+    while i < root.children.size() {
         print_inlining_tree_js_heap_broker(
             os,
-            Graph::broker(graph),
-            *ZoneVector::index_mut(&raw mut (*root).children, i),
-            &rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            i == ZoneVector::size(&raw const (*root).children).wrapping_sub(1),
+            graph.broker(),
+            *root.children.index_mut(i),
+            Ptr::to(&mut rt::scoped(string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>))).0),
+            i == root.children.size().wrapping_sub(1),
         );
         i += 1;
     }
 }
 
 impl TurbolevFrontendPipeline {
-    pub unsafe fn print_inlining_tree_debug_info(this: *mut Self) {
-        if !SharedFunctionInfo::passes_filter(
-            OptimizedCompilationInfo::shared_info(PipelineData::info((*this).data)).arrow().arrow(),
-            V8_FLAGS.trace_turbo_filter.to_value(),
-        ) {
+    pub unsafe fn print_inlining_tree_debug_info(&self) {
+        if !self.data.info().shared_info().passes_filter(V8_FLAGS.trace_turbo_filter.to_value()) {
             return;
         }
-        let code_tracer = PipelineData::get_code_tracer((*this).data);
+        let code_tracer = self.data.get_code_tracer();
         rt::object!(tracing_scope = StreamScope::construct(code_tracer));
-        print_inlining_tree(StreamScope::stream(tracing_scope), (*this).graph);
+        print_inlining_tree(tracing_scope.stream(), self.graph);
     }
 
-    pub unsafe fn print_bytecode(this: *mut Self) {
+    pub unsafe fn print_bytecode(&self) {
         // DCHECK(data.info()->trace_turbo_graph() || v8_flags.print_turbolev_frontend);
-        let top_level_unit = MaglevCompilationInfo::toplevel_compilation_unit((*this).compilation_info.arrow());
-        let code_tracer = PipelineData::get_code_tracer((*this).data);
+        let top_level_unit = self.compilation_info.toplevel_compilation_unit();
+        let code_tracer = self.data.get_code_tracer();
         rt::object!(tracing_scope = StreamScope::construct(code_tracer));
-        ostream::shl(
-            print_str(
-                StreamScope::stream(tracing_scope),
-                c"\n----- Bytecode before MaglevGraphBuilding -----\n".as_ptr(),
-            ),
-            Some(endl),
-        );
-        ostream::shl(
-            print_brief(
-                print_str(StreamScope::stream(tracing_scope), c"Function: ".as_ptr()),
-                &Brief::new(
-                    MaglevCompilationInfo::toplevel_function((*this).compilation_info.arrow()).deref().base.base,
-                ),
-            ),
-            Some(endl),
-        );
-        BytecodeArray::disassemble_bytecode_array(
-            BytecodeArrayRef::object(&MaglevCompilationUnit::bytecode(top_level_unit)),
-            StreamScope::stream(tracing_scope),
-        );
-        print_with_os(
-            FeedbackVectorRef::object(&MaglevCompilationUnit::feedback(top_level_unit)).deref().base.base,
-            StreamScope::stream(tracing_scope),
-        );
+        print_str(tracing_scope.stream(), c"\n----- Bytecode before MaglevGraphBuilding -----\n".p())
+            .shl(Some(endl_plain));
+        print_brief(
+            print_str(tracing_scope.stream(), c"Function: ".p()),
+            Ptr::to(&mut Brief::new(self.compilation_info.toplevel_function().deref().base.base)),
+        )
+        .shl(Some(endl_plain));
+        BytecodeArray::disassemble_bytecode_array(top_level_unit.bytecode().object(), tracing_scope.stream());
+        print_with_os(top_level_unit.feedback().object().deref().base.base, tracing_scope.stream());
     }
 }
 
@@ -471,33 +410,29 @@ impl MaglevGraphBuilderPhase {
     pub const PHASE: MaglevPhase = MaglevPhase::MaglevGraphBuilding;
 
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurbolevMaglevGraphBuilding".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurbolevMaglevGraphBuilding".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurbolevMaglevGraphBuilding") }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self, graph: *mut Graph) -> PhaseResult {
+    pub unsafe fn run(&self, graph: Ptr<Graph>) -> PhaseResult {
         // TODO(victorgomes): These could be initialized inside the graph builder
         // constructor.
-        let broker = Graph::broker(graph);
-        let local_isolate = JSHeapBroker::local_isolate_or_isolate(broker);
-        let compilation_info = Graph::compilation_info(graph);
+        let broker = graph.broker();
+        let local_isolate = broker.local_isolate_or_isolate();
+        let compilation_info = graph.compilation_info();
         rt::object!(
             graph_builder = MaglevGraphBuilder::construct(
                 local_isolate,
-                MaglevCompilationInfo::toplevel_compilation_unit(compilation_info),
+                compilation_info.toplevel_compilation_unit(),
                 graph,
-                ptr::null_mut()
+                Ptr::null()
             )
         );
-        phase_result_from_bool(MaglevGraphBuilder::build(graph_builder))
+        phase_result_from_bool(graph_builder.build())
     }
 }
-
-rt::forward!(MaglevGraphBuilderPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(MaglevGraphBuilderPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
-rt::forward!(MaglevGraphBuilderPhase as Run: run(this: *mut Self, graph: *mut Graph) -> PhaseResult = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -509,21 +444,17 @@ impl InlinerPhase {
     pub const PHASE: MaglevPhase = MaglevPhase::Inlining;
 
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurbolevInlining".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurbolevInlining".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurbolevInlining") }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self, graph: *mut Graph) -> PhaseResult {
-        rt::scoped!(MaglevInliner, inliner = MaglevInliner::new(graph));
-        phase_result_from_bool(MaglevInliner::run(&raw mut inliner))
+    pub unsafe fn run(&self, graph: Ptr<Graph>) -> PhaseResult {
+        let inliner = MaglevInliner::new(graph);
+        phase_result_from_bool(inliner.run())
     }
 }
-
-rt::forward!(InlinerPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(InlinerPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
-rt::forward!(InlinerPhase as Run: run(this: *mut Self, graph: *mut Graph) -> PhaseResult = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -535,22 +466,18 @@ impl LoopPeelerPhase {
     pub const PHASE: MaglevPhase = MaglevPhase::LoopPeeling;
 
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurbolevLoopPeeling".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurbolevLoopPeeling".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurbolevLoopPeeling") }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self, graph: *mut Graph, peeled: *mut bool) -> PhaseResult {
+    pub unsafe fn run(&self, graph: Ptr<Graph>, peeled: Ptr<bool>) -> PhaseResult {
         rt::object!(peeler = MaglevLoopPeeler::construct(graph));
-        *peeled = MaglevLoopPeeler::run(peeler);
+        *peeled.m() = peeler.run();
         PhaseResult::Continue
     }
 }
-
-rt::forward!(LoopPeelerPhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(LoopPeelerPhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
-rt::forward!(LoopPeelerPhase as RunWithRanges<bool>: run(this: *mut Self, graph: *mut Graph, peeled: *mut bool) -> PhaseResult = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -562,28 +489,21 @@ impl TruncationPhase {
     pub const PHASE: MaglevPhase = MaglevPhase::Truncation;
 
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurbolevTruncation".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurbolevTruncation".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurbolevTruncation") }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self, graph: *mut Graph) -> PhaseResult {
+    pub unsafe fn run(&self, graph: Ptr<Graph>) -> PhaseResult {
         rt::object!(propagate = GraphBackwardProcessor::<PropagateTruncationProcessor>::construct(graph));
-        GraphBackwardProcessor::<PropagateTruncationProcessor>::process_graph(propagate, graph);
+        propagate.process_graph(graph);
         // TODO(victorgomes): Support identities to flow to next passes?
-        rt::object!(
-            GraphProcessor<TruncationProcessor>,
-            truncate = GraphProcessor::<TruncationProcessor>::construct::<Graph>(graph)
-        );
-        GraphProcessor::<TruncationProcessor>::process_graph_truncation_processor(truncate, graph);
+        rt::object!(truncate = GraphProcessor::<TruncationProcessor>::construct(graph));
+        truncate.process_graph(graph);
         PhaseResult::Continue
     }
 }
-
-rt::forward!(TruncationPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(TruncationPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
-rt::forward!(TruncationPhase as Run: run(this: *mut Self, graph: *mut Graph) -> PhaseResult = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -595,29 +515,29 @@ impl PhiUntaggingPhase {
     pub const PHASE: MaglevPhase = MaglevPhase::PhiUntagging;
 
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurbolevPhiUntagging".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurbolevPhiUntagging".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurbolevPhiUntagging") }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self, graph: *mut Graph) -> PhaseResult {
+    pub unsafe fn run(&self, graph: Ptr<Graph>) -> PhaseResult {
         rt::object!(tracker = ReachableExceptionHandlerTracker::construct(graph));
         rt::object!(representation_selector = MaglevPhiRepresentationSelector::construct(graph));
-        let mut processor = GraphProcessor::<
-            NodeMultiProcessor<*mut ReachableExceptionHandlerTracker, *mut MaglevPhiRepresentationSelector>,
+        let processor = GraphProcessor::<
+            NodeMultiProcessor<Ptr<ReachableExceptionHandlerTracker>, Ptr<MaglevPhiRepresentationSelector>>,
         >::new_maglev_phi_representation_selector(tracker, representation_selector);
-        GraphProcessor::<NodeMultiProcessor<*mut ReachableExceptionHandlerTracker, *mut MaglevPhiRepresentationSelector>>::process_graph_reachable_exception_handler_tracker(&raw mut processor, graph);
-        if Graph::may_have_unreachable_blocks(graph) {
-            Graph::remove_unreachable_blocks(graph);
+        processor.process_graph(graph);
+        if graph.may_have_unreachable_blocks() {
+            graph.remove_unreachable_blocks();
+        }
+        {
+            rt::object!(t = SmiSizeCheckEliminator::construct(graph));
+            t.run();
         }
         PhaseResult::Continue
     }
 }
-
-rt::forward!(PhiUntaggingPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(PhiUntaggingPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
-rt::forward!(PhiUntaggingPhase as Run: run(this: *mut Self, graph: *mut Graph) -> PhaseResult = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -629,24 +549,49 @@ impl EscapeAnalysisPhase {
     pub const PHASE: MaglevPhase = MaglevPhase::EscapeAnalysis;
 
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurbolevEscapeAnalysis".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurbolevEscapeAnalysis".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurbolevEscapeAnalysis") }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self, graph: *mut Graph) -> PhaseResult {
-        let compilation_info = Graph::compilation_info(graph);
+    pub unsafe fn run(&self, graph: Ptr<Graph>) -> PhaseResult {
+        let compilation_info = graph.compilation_info();
         // TODO(dmercadier): use a proper temporary zone.
-        let temp_zone = Graph::zone(graph);
+        let temp_zone = graph.zone();
         EscapeAnalysis::run(graph, compilation_info, temp_zone);
+        // Comparing an elided object with another one folds a branch.
+        if graph.may_have_unreachable_blocks() {
+            graph.remove_unreachable_blocks();
+        }
         PhaseResult::Continue
     }
 }
 
-rt::forward!(EscapeAnalysisPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(EscapeAnalysisPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
-rt::forward!(EscapeAnalysisPhase as Run: run(this: *mut Self, graph: *mut Graph) -> PhaseResult = Self::run);
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BranchThreadingPhase {
+    pub _empty: u8,
+}
+
+impl BranchThreadingPhase {
+    pub const PHASE: MaglevPhase = MaglevPhase::BranchThreading;
+
+    #[inline]
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurbolevBranchThreading".p() }
+
+    #[inline]
+    pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurbolevBranchThreading") }
+
+    #[inline]
+    pub unsafe fn run(&self, graph: Ptr<Graph>) -> PhaseResult {
+        {
+            rt::object!(t = BranchThreader::construct(graph));
+            t.run();
+        }
+        PhaseResult::Continue
+    }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -658,22 +603,20 @@ impl RangeAnalysisPhase {
     pub const PHASE: MaglevPhase = MaglevPhase::RangeAnalysis;
 
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurbolevRangeAnalysis".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurbolevRangeAnalysis".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurbolevRangeAnalysis") }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self, graph: *mut Graph, ranges: *mut NodeRanges) -> PhaseResult {
-        NodeRanges::process_graph(ranges);
+    pub unsafe fn run(&self, graph: Ptr<Graph>, ranges: Ptr<NodeRanges>) -> PhaseResult {
+        ranges.process_graph();
         if V8_FLAGS.trace_maglev_range_analysis.to_value() {
-            NodeRanges::print(ranges);
+            ranges.print();
         }
         if V8_FLAGS.maglev_range_verification.to_value() {
-            rt::object!(verifier = GraphProcessor::<MaglevRangeVerificationProcessor>::construct_graph(graph, ranges));
-            GraphProcessor::<MaglevRangeVerificationProcessor>::process_graph_maglev_range_verification_processor(
-                verifier, graph,
-            );
+            rt::object!(verifier = GraphProcessor::<MaglevRangeVerificationProcessor>::construct(graph, ranges));
+            verifier.process_graph(graph);
         }
         PhaseResult::Continue
     }
@@ -689,35 +632,31 @@ impl PostOptimizerPhase {
     pub const PHASE: MaglevPhase = MaglevPhase::PostOptimizer;
 
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurbolevPostOptimizer".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurbolevPostOptimizer".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurbolevPostOptimizer") }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self, graph: *mut Graph, ranges: *mut NodeRanges) -> PhaseResult {
+    pub unsafe fn run(&self, graph: Ptr<Graph>, ranges: Ptr<NodeRanges>) -> PhaseResult {
         rt::object!(exception_handler_tracker = ReachableExceptionHandlerTracker::construct(graph));
         rt::object!(kna_processor = RecomputeKnownNodeAspectsProcessor::construct(graph, exception_handler_tracker));
         rt::object!(optimizer = MaglevGraphOptimizer::construct(graph, kna_processor, ranges));
         let mut cse = CommonSubexpressionEliminationProcessor::new(kna_processor);
-        let mut optimization_pass = GraphProcessorMaglevGraphOptimizer::new_recompute_known_node_aspects_processor(
+        let optimization_pass = GraphProcessorMaglevGraphOptimizer::new_recompute_known_node_aspects_processor(
             optimizer,
-            &raw mut cse,
+            cse.p(),
             exception_handler_tracker,
             kna_processor,
         );
-        GraphProcessorMaglevGraphOptimizer::process_graph_maglev_graph_optimizer(&raw mut optimization_pass, graph);
+        optimization_pass.process_graph(graph);
         // Remove unreachable blocks if we have any.
-        if Graph::may_have_unreachable_blocks(graph) {
-            Graph::remove_unreachable_blocks(graph);
+        if graph.may_have_unreachable_blocks() {
+            graph.remove_unreachable_blocks();
         }
         PhaseResult::Continue
     }
 }
-
-rt::forward!(PostOptimizerPhase as PhaseName_2: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(PostOptimizerPhase as SynchronizationPointName_2: synchronization_point_name() -> string_view = Self::synchronization_point_name);
-rt::forward!(PostOptimizerPhase as RunWithRanges<NodeRanges>: run(this: *mut Self, graph: *mut Graph, ranges: *mut NodeRanges) -> PhaseResult = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -729,49 +668,31 @@ impl PrePhiUntaggingPhase {
     pub const PHASE: MaglevPhase = MaglevPhase::PrePhiUntagging;
 
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurbolevPrePhiUntagging".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurbolevPrePhiUntagging".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurbolevPrePhiUntagging") }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self, graph: *mut Graph) -> PhaseResult {
+    pub unsafe fn run(&self, graph: Ptr<Graph>) -> PhaseResult {
         rt::object!(exception_handler_tracker = ReachableExceptionHandlerTracker::construct(graph));
         rt::object!(kna_processor = RecomputeKnownNodeAspectsProcessor::construct(graph, exception_handler_tracker));
-        rt::object!(optimizer = MaglevGraphOptimizer::construct(graph, kna_processor, /* ranges= */ ptr::null_mut()));
+        rt::object!(optimizer = MaglevGraphOptimizer::construct(graph, kna_processor, /* ranges= */ Ptr::null()));
         rt::local!(optimization_pass, GraphProcessor<NodeMultiProcessorMaglevGraphOptimizer>);
         {
-            rt::temp!(t, RecomputePhiUseHintsProcessor);
-            rt::temp!(t_2, BoundsCheckEliminationProcessor);
-            RecomputePhiUseHintsProcessor::construct(t.p(), Graph::zone(graph));
-            GraphProcessor::<NodeMultiProcessorMaglevGraphOptimizer>::construct_maglev_graph_optimizer(
-                optimization_pass,
-                optimizer,
-                exception_handler_tracker,
-                kna_processor,
-                t.live(),
-                {
-                    BoundsCheckEliminationProcessor::construct(t_2.p(), graph);
-                    t_2.live()
-                },
-            );
+            rt::object!(t = RecomputePhiUseHintsProcessor::construct(graph.zone()));
+            rt::object!(t_2 = BoundsCheckEliminationProcessor::construct(graph));
+            optimization_pass.construct(optimizer, exception_handler_tracker, kna_processor, t, t_2);
         }
         let _optimization_pass = rt::guard(optimization_pass);
-        GraphProcessor::<NodeMultiProcessorMaglevGraphOptimizer>::process_graph_maglev_graph_optimizer(
-            optimization_pass,
-            graph,
-        );
+        optimization_pass.process_graph(graph);
         // Remove unreachable blocks if we have any.
-        if Graph::may_have_unreachable_blocks(graph) {
-            Graph::remove_unreachable_blocks(graph);
+        if graph.may_have_unreachable_blocks() {
+            graph.remove_unreachable_blocks();
         }
         PhaseResult::Continue
     }
 }
-
-rt::forward!(PrePhiUntaggingPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(PrePhiUntaggingPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
-rt::forward!(PrePhiUntaggingPhase as Run: run(this: *mut Self, graph: *mut Graph) -> PhaseResult = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -783,36 +704,29 @@ impl PostHocPhase {
     pub const PHASE: MaglevPhase = MaglevPhase::AnyUseMarking;
 
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurbolevAnyUseMarking".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurbolevAnyUseMarking".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurbolevAnyUseMarking") }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self, graph: *mut Graph) -> PhaseResult {
-        if !V8_FLAGS.turbolev_escape_analysis.to_value() {
-            // Unwrap deopt frames before escape analysis.
-            Graph::unwrap_deopt_frames(graph);
-        }
+    pub unsafe fn run(&self, graph: Ptr<Graph>) -> PhaseResult {
+        graph.unwrap_deopt_frames();
+        graph.unwrap_virtual_objects();
         // Escape analysis.
         rt::local!(
             processor,
             GraphProcessor<NodeMultiProcessor<ReturnedValueRepresentationSelector, AnyUseMarkingProcessor>>
         );
         {
-            rt::temp!(t, AnyUseMarkingProcessor);
-            AnyUseMarkingProcessor::construct(t.p(), !V8_FLAGS.turbolev_escape_analysis.to_value());
-            GraphProcessor::<NodeMultiProcessor<ReturnedValueRepresentationSelector, AnyUseMarkingProcessor>>::construct_from_any_use_marking_processor(processor, t.live());
+            rt::object!(t = AnyUseMarkingProcessor::construct(!V8_FLAGS.turbolev_escape_analysis.to_value()));
+            processor.construct(t);
         }
         let _processor = rt::guard(processor);
-        GraphProcessor::<NodeMultiProcessor<ReturnedValueRepresentationSelector, AnyUseMarkingProcessor>>::process_graph_returned_value_representation_selector(processor, graph);
+        processor.process_graph(graph);
         PhaseResult::Continue
     }
 }
-
-rt::forward!(PostHocPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(PostHocPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
-rt::forward!(PostHocPhase as Run: run(this: *mut Self, graph: *mut Graph) -> PhaseResult = Self::run);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -824,266 +738,386 @@ impl DeadNodeSweepingPhase {
     pub const PHASE: MaglevPhase = MaglevPhase::DeadNodeSweeping;
 
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurbolevDeadNodeSweeping".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurbolevDeadNodeSweeping".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurbolevDeadNodeSweeping") }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self, graph: *mut Graph) -> PhaseResult {
+    pub unsafe fn run(&self, graph: Ptr<Graph>) -> PhaseResult {
         // Dead nodes elimination (which, amongst other things, cleans up the left
         // overs of escape analysis).
-        let mut processor = GraphProcessor::<DeadNodeSweepingProcessor>::new_2();
-        GraphProcessor::<DeadNodeSweepingProcessor>::process_graph_dead_node_sweeping_processor(
-            &raw mut processor,
-            graph,
-        );
+        let processor = GraphProcessor::<DeadNodeSweepingProcessor>::new_2();
+        processor.process_graph(graph);
         PhaseResult::Continue
     }
 }
 
-rt::forward!(DeadNodeSweepingPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(DeadNodeSweepingPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
-rt::forward!(DeadNodeSweepingPhase as Run: run(this: *mut Self, graph: *mut Graph) -> PhaseResult = Self::run);
-
-pub trait PhaseName: Sized {
-    unsafe fn phase_name() -> *const i8;
-}
-
-pub trait SynchronizationPointName: Sized {
-    unsafe fn synchronization_point_name() -> string_view;
-}
-
-pub trait Run: Sized {
-    unsafe fn run(this: *mut Self, graph: *mut Graph) -> PhaseResult;
-}
-
-pub trait PhaseName_2: Sized {
-    unsafe fn phase_name() -> *const i8;
-}
-
-pub trait SynchronizationPointName_2: Sized {
-    unsafe fn synchronization_point_name() -> string_view;
-}
-
-pub trait RunWithRanges<T>: Sized {
-    unsafe fn run(this: *mut Self, graph: *mut Graph, ranges: *mut T) -> PhaseResult;
-}
-
 impl TurbolevFrontendPipeline {
-    pub unsafe fn run_as<Phase: Copy, const N: u32>(this: *mut Self) -> PhaseResult
-    where
-        Phase: PhaseName + SynchronizationPointName + Run,
-    {
-        let _phase_scope = rt::scoped(PhaseScope::new(
-            PipelineData::pipeline_statistics((*this).data),
-            <Phase as PhaseName>::phase_name(),
-        ));
+    pub unsafe fn run_as_branch_threading_phase(&self) -> PhaseResult {
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), BranchThreadingPhase::phase_name()));
         rt::object!(
-            origin_scope = NodeOriginTablePhaseScope::construct(
-                PipelineData::node_origins((*this).data),
-                <Phase as PhaseName>::phase_name()
-            )
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), BranchThreadingPhase::phase_name())
         );
-        let mut phase = rt::room::<Phase>();
-        synchronization_point!(<Phase as SynchronizationPointName>::synchronization_point_name());
+        let phase = rt::room!(BranchThreadingPhase);
+        synchronization_point!(BranchThreadingPhase::synchronization_point_name());
         // Covers phases that don't go through maglev::GraphProcessor.
-        LocalHeap::safepoint(LocalIsolate::heap_mut(JSHeapBroker::local_isolate_or_isolate(Graph::broker(
-            (*this).graph,
-        ))));
-        let result = <Phase as Run>::run(&raw mut phase, (*this).graph);
+        self.graph.broker().local_isolate_or_isolate().heap_mut().safepoint();
+        let result = phase.run(self.graph);
         if matches!(result, PhaseResult::Continue) {
-            if Self::should_print_maglev_graph(this, optional::from_value_2(MaglevPhase::from_raw(N))) {
-                Self::print_maglev_graph(this, MaglevPhase::from_raw(N));
+            if self.should_print_maglev_graph(optional_2::from_value_2(BranchThreadingPhase::PHASE)) {
+                self.print_maglev_graph(BranchThreadingPhase::PHASE);
             }
-            if MaglevCompilationInfo::trace_json_enabled((*this).compilation_info.arrow()) {
-                print_maglev_graph_as_json((*this).compilation_info.get(), (*this).graph, MaglevPhase::from_raw(N));
+            if self.compilation_info.trace_json_enabled() {
+                print_maglev_graph_as_json(self.compilation_info.get(), self.graph, BranchThreadingPhase::PHASE);
             }
         }
         result
     }
 
-    pub unsafe fn run_as_ptr<Phase: Copy, T: Copy, const N: u32>(this: *mut Self, args: *mut *mut T) -> PhaseResult
-    where
-        Phase: PhaseName_2 + SynchronizationPointName_2 + RunWithRanges<T>,
-    {
-        let _phase_scope = rt::scoped(PhaseScope::new(
-            PipelineData::pipeline_statistics((*this).data),
-            <Phase as PhaseName_2>::phase_name(),
-        ));
+    pub unsafe fn run_as_dead_node_sweeping_phase(&self) -> PhaseResult {
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), DeadNodeSweepingPhase::phase_name()));
         rt::object!(
-            origin_scope = NodeOriginTablePhaseScope::construct(
-                PipelineData::node_origins((*this).data),
-                <Phase as PhaseName_2>::phase_name()
-            )
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), DeadNodeSweepingPhase::phase_name())
         );
-        let mut phase = rt::room::<Phase>();
-        synchronization_point!(<Phase as SynchronizationPointName_2>::synchronization_point_name());
+        let phase = rt::room!(DeadNodeSweepingPhase);
+        synchronization_point!(DeadNodeSweepingPhase::synchronization_point_name());
         // Covers phases that don't go through maglev::GraphProcessor.
-        LocalHeap::safepoint(LocalIsolate::heap_mut(JSHeapBroker::local_isolate_or_isolate(Graph::broker(
-            (*this).graph,
-        ))));
-        let result = <Phase as RunWithRanges<T>>::run(&raw mut phase, (*this).graph, *args);
+        self.graph.broker().local_isolate_or_isolate().heap_mut().safepoint();
+        let result = phase.run(self.graph);
         if matches!(result, PhaseResult::Continue) {
-            if Self::should_print_maglev_graph(this, optional::from_value_2(MaglevPhase::from_raw(N))) {
-                Self::print_maglev_graph(this, MaglevPhase::from_raw(N));
+            if self.should_print_maglev_graph(optional_2::from_value_2(DeadNodeSweepingPhase::PHASE)) {
+                self.print_maglev_graph(DeadNodeSweepingPhase::PHASE);
             }
-            if MaglevCompilationInfo::trace_json_enabled((*this).compilation_info.arrow()) {
-                print_maglev_graph_as_json((*this).compilation_info.get(), (*this).graph, MaglevPhase::from_raw(N));
+            if self.compilation_info.trace_json_enabled() {
+                print_maglev_graph_as_json(self.compilation_info.get(), self.graph, DeadNodeSweepingPhase::PHASE);
             }
         }
         result
     }
 
-    pub unsafe fn run_as_mutrtcvoid(this: *mut Self, args: *mut *mut rt::c_void) -> PhaseResult {
-        let _phase_scope = rt::scoped(PhaseScope::new(
-            PipelineData::pipeline_statistics((*this).data),
-            PostOptimizerPhase::phase_name(),
-        ));
+    pub unsafe fn run_as_escape_analysis_phase(&self) -> PhaseResult {
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), EscapeAnalysisPhase::phase_name()));
         rt::object!(
-            origin_scope = NodeOriginTablePhaseScope::construct(
-                PipelineData::node_origins((*this).data),
-                PostOptimizerPhase::phase_name()
-            )
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), EscapeAnalysisPhase::phase_name())
         );
-        let mut phase = rt::room!(PostOptimizerPhase);
+        let phase = rt::room!(EscapeAnalysisPhase);
+        synchronization_point!(EscapeAnalysisPhase::synchronization_point_name());
+        // Covers phases that don't go through maglev::GraphProcessor.
+        self.graph.broker().local_isolate_or_isolate().heap_mut().safepoint();
+        let result = phase.run(self.graph);
+        if matches!(result, PhaseResult::Continue) {
+            if self.should_print_maglev_graph(optional_2::from_value_2(EscapeAnalysisPhase::PHASE)) {
+                self.print_maglev_graph(EscapeAnalysisPhase::PHASE);
+            }
+            if self.compilation_info.trace_json_enabled() {
+                print_maglev_graph_as_json(self.compilation_info.get(), self.graph, EscapeAnalysisPhase::PHASE);
+            }
+        }
+        result
+    }
+
+    pub unsafe fn run_as_inliner_phase(&self) -> PhaseResult {
+        let _phase_scope = rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), InlinerPhase::phase_name()));
+        rt::object!(
+            origin_scope = NodeOriginTablePhaseScope::construct(self.data.node_origins(), InlinerPhase::phase_name())
+        );
+        let phase = rt::room!(InlinerPhase);
+        synchronization_point!(InlinerPhase::synchronization_point_name());
+        // Covers phases that don't go through maglev::GraphProcessor.
+        self.graph.broker().local_isolate_or_isolate().heap_mut().safepoint();
+        let result = phase.run(self.graph);
+        if matches!(result, PhaseResult::Continue) {
+            if self.should_print_maglev_graph(optional_2::from_value_2(InlinerPhase::PHASE)) {
+                self.print_maglev_graph(InlinerPhase::PHASE);
+            }
+            if self.compilation_info.trace_json_enabled() {
+                print_maglev_graph_as_json(self.compilation_info.get(), self.graph, InlinerPhase::PHASE);
+            }
+        }
+        result
+    }
+
+    pub unsafe fn run_as_loop_peeler_phase(&self, args: Ptr<Ptr<bool>>) -> PhaseResult {
+        let _phase_scope = rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), LoopPeelerPhase::phase_name()));
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), LoopPeelerPhase::phase_name())
+        );
+        let phase = rt::room!(LoopPeelerPhase);
+        synchronization_point!(LoopPeelerPhase::synchronization_point_name());
+        // Covers phases that don't go through maglev::GraphProcessor.
+        self.graph.broker().local_isolate_or_isolate().heap_mut().safepoint();
+        let result = phase.run(self.graph, *args);
+        if matches!(result, PhaseResult::Continue) {
+            if self.should_print_maglev_graph(optional_2::from_value_2(LoopPeelerPhase::PHASE)) {
+                self.print_maglev_graph(LoopPeelerPhase::PHASE);
+            }
+            if self.compilation_info.trace_json_enabled() {
+                print_maglev_graph_as_json(self.compilation_info.get(), self.graph, LoopPeelerPhase::PHASE);
+            }
+        }
+        result
+    }
+
+    pub unsafe fn run_as_maglev_graph_builder_phase(&self) -> PhaseResult {
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), MaglevGraphBuilderPhase::phase_name()));
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), MaglevGraphBuilderPhase::phase_name())
+        );
+        let phase = rt::room!(MaglevGraphBuilderPhase);
+        synchronization_point!(MaglevGraphBuilderPhase::synchronization_point_name());
+        // Covers phases that don't go through maglev::GraphProcessor.
+        self.graph.broker().local_isolate_or_isolate().heap_mut().safepoint();
+        let result = phase.run(self.graph);
+        if matches!(result, PhaseResult::Continue) {
+            if self.should_print_maglev_graph(optional_2::from_value_2(MaglevGraphBuilderPhase::PHASE)) {
+                self.print_maglev_graph(MaglevGraphBuilderPhase::PHASE);
+            }
+            if self.compilation_info.trace_json_enabled() {
+                print_maglev_graph_as_json(self.compilation_info.get(), self.graph, MaglevGraphBuilderPhase::PHASE);
+            }
+        }
+        result
+    }
+
+    pub unsafe fn run_as_phi_untagging_phase(&self) -> PhaseResult {
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), PhiUntaggingPhase::phase_name()));
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), PhiUntaggingPhase::phase_name())
+        );
+        let phase = rt::room!(PhiUntaggingPhase);
+        synchronization_point!(PhiUntaggingPhase::synchronization_point_name());
+        // Covers phases that don't go through maglev::GraphProcessor.
+        self.graph.broker().local_isolate_or_isolate().heap_mut().safepoint();
+        let result = phase.run(self.graph);
+        if matches!(result, PhaseResult::Continue) {
+            if self.should_print_maglev_graph(optional_2::from_value_2(PhiUntaggingPhase::PHASE)) {
+                self.print_maglev_graph(PhiUntaggingPhase::PHASE);
+            }
+            if self.compilation_info.trace_json_enabled() {
+                print_maglev_graph_as_json(self.compilation_info.get(), self.graph, PhiUntaggingPhase::PHASE);
+            }
+        }
+        result
+    }
+
+    pub unsafe fn run_as_post_hoc_phase(&self) -> PhaseResult {
+        let _phase_scope = rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), PostHocPhase::phase_name()));
+        rt::object!(
+            origin_scope = NodeOriginTablePhaseScope::construct(self.data.node_origins(), PostHocPhase::phase_name())
+        );
+        let phase = rt::room!(PostHocPhase);
+        synchronization_point!(PostHocPhase::synchronization_point_name());
+        // Covers phases that don't go through maglev::GraphProcessor.
+        self.graph.broker().local_isolate_or_isolate().heap_mut().safepoint();
+        let result = phase.run(self.graph);
+        if matches!(result, PhaseResult::Continue) {
+            if self.should_print_maglev_graph(optional_2::from_value_2(PostHocPhase::PHASE)) {
+                self.print_maglev_graph(PostHocPhase::PHASE);
+            }
+            if self.compilation_info.trace_json_enabled() {
+                print_maglev_graph_as_json(self.compilation_info.get(), self.graph, PostHocPhase::PHASE);
+            }
+        }
+        result
+    }
+
+    pub unsafe fn run_as_post_optimizer_phase_ptrrtcvoid(&self, args: Ptr<Ptr<rt::c_void>>) -> PhaseResult {
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), PostOptimizerPhase::phase_name()));
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), PostOptimizerPhase::phase_name())
+        );
+        let phase = rt::room!(PostOptimizerPhase);
         synchronization_point!(PostOptimizerPhase::synchronization_point_name());
         // Covers phases that don't go through maglev::GraphProcessor.
-        LocalHeap::safepoint(LocalIsolate::heap_mut(JSHeapBroker::local_isolate_or_isolate(Graph::broker(
-            (*this).graph,
-        ))));
-        let result = PostOptimizerPhase::run(&raw mut phase, (*this).graph, ptr::null_mut());
+        self.graph.broker().local_isolate_or_isolate().heap_mut().safepoint();
+        let result = phase.run(self.graph, Ptr::null());
         if matches!(result, PhaseResult::Continue) {
-            if Self::should_print_maglev_graph(this, optional::from_value_2(PostOptimizerPhase::PHASE)) {
-                Self::print_maglev_graph(this, PostOptimizerPhase::PHASE);
+            if self.should_print_maglev_graph(optional_2::from_value_2(PostOptimizerPhase::PHASE)) {
+                self.print_maglev_graph(PostOptimizerPhase::PHASE);
             }
-            if MaglevCompilationInfo::trace_json_enabled((*this).compilation_info.arrow()) {
-                print_maglev_graph_as_json((*this).compilation_info.get(), (*this).graph, PostOptimizerPhase::PHASE);
+            if self.compilation_info.trace_json_enabled() {
+                print_maglev_graph_as_json(self.compilation_info.get(), self.graph, PostOptimizerPhase::PHASE);
             }
         }
         result
     }
 
-    pub unsafe fn run_as_node_ranges(this: *mut Self, args: *mut NodeRanges) -> PhaseResult {
-        let _phase_scope = rt::scoped(PhaseScope::new(
-            PipelineData::pipeline_statistics((*this).data),
-            RangeAnalysisPhase::phase_name(),
-        ));
+    pub unsafe fn run_as_post_optimizer_phase_node_ranges(&self, args: Ptr<Ptr<NodeRanges>>) -> PhaseResult {
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), PostOptimizerPhase::phase_name()));
         rt::object!(
-            origin_scope = NodeOriginTablePhaseScope::construct(
-                PipelineData::node_origins((*this).data),
-                RangeAnalysisPhase::phase_name()
-            )
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), PostOptimizerPhase::phase_name())
         );
-        let mut phase = rt::room!(RangeAnalysisPhase);
+        let phase = rt::room!(PostOptimizerPhase);
+        synchronization_point!(PostOptimizerPhase::synchronization_point_name());
+        // Covers phases that don't go through maglev::GraphProcessor.
+        self.graph.broker().local_isolate_or_isolate().heap_mut().safepoint();
+        let result = phase.run(self.graph, *args);
+        if matches!(result, PhaseResult::Continue) {
+            if self.should_print_maglev_graph(optional_2::from_value_2(PostOptimizerPhase::PHASE)) {
+                self.print_maglev_graph(PostOptimizerPhase::PHASE);
+            }
+            if self.compilation_info.trace_json_enabled() {
+                print_maglev_graph_as_json(self.compilation_info.get(), self.graph, PostOptimizerPhase::PHASE);
+            }
+        }
+        result
+    }
+
+    pub unsafe fn run_as_pre_phi_untagging_phase(&self) -> PhaseResult {
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), PrePhiUntaggingPhase::phase_name()));
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), PrePhiUntaggingPhase::phase_name())
+        );
+        let phase = rt::room!(PrePhiUntaggingPhase);
+        synchronization_point!(PrePhiUntaggingPhase::synchronization_point_name());
+        // Covers phases that don't go through maglev::GraphProcessor.
+        self.graph.broker().local_isolate_or_isolate().heap_mut().safepoint();
+        let result = phase.run(self.graph);
+        if matches!(result, PhaseResult::Continue) {
+            if self.should_print_maglev_graph(optional_2::from_value_2(PrePhiUntaggingPhase::PHASE)) {
+                self.print_maglev_graph(PrePhiUntaggingPhase::PHASE);
+            }
+            if self.compilation_info.trace_json_enabled() {
+                print_maglev_graph_as_json(self.compilation_info.get(), self.graph, PrePhiUntaggingPhase::PHASE);
+            }
+        }
+        result
+    }
+
+    pub unsafe fn run_as_range_analysis_phase(&self, args: Ptr<NodeRanges>) -> PhaseResult {
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), RangeAnalysisPhase::phase_name()));
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), RangeAnalysisPhase::phase_name())
+        );
+        let phase = rt::room!(RangeAnalysisPhase);
         synchronization_point!(RangeAnalysisPhase::synchronization_point_name());
         // Covers phases that don't go through maglev::GraphProcessor.
-        LocalHeap::safepoint(LocalIsolate::heap_mut(JSHeapBroker::local_isolate_or_isolate(Graph::broker(
-            (*this).graph,
-        ))));
-        let result = RangeAnalysisPhase::run(&raw mut phase, (*this).graph, args);
+        self.graph.broker().local_isolate_or_isolate().heap_mut().safepoint();
+        let result = phase.run(self.graph, args);
         if matches!(result, PhaseResult::Continue) {
-            if Self::should_print_maglev_graph(this, optional::from_value_2(RangeAnalysisPhase::PHASE)) {
-                Self::print_maglev_graph(this, RangeAnalysisPhase::PHASE);
+            if self.should_print_maglev_graph(optional_2::from_value_2(RangeAnalysisPhase::PHASE)) {
+                self.print_maglev_graph(RangeAnalysisPhase::PHASE);
             }
-            if MaglevCompilationInfo::trace_json_enabled((*this).compilation_info.arrow()) {
-                print_maglev_graph_as_json((*this).compilation_info.get(), (*this).graph, RangeAnalysisPhase::PHASE);
+            if self.compilation_info.trace_json_enabled() {
+                print_maglev_graph_as_json(self.compilation_info.get(), self.graph, RangeAnalysisPhase::PHASE);
             }
         }
         result
     }
 
-    pub unsafe fn run(this: *mut Self) -> optional<*mut Graph> {
-        if Self::should_print_maglev_graph(this, optional::<MaglevPhase>::from_nullopt_t_maglev_phase(NULLOPT)) {
-            Self::print_bytecode(this);
+    pub unsafe fn run_as_truncation_phase(&self) -> PhaseResult {
+        let _phase_scope = rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), TruncationPhase::phase_name()));
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), TruncationPhase::phase_name())
+        );
+        let phase = rt::room!(TruncationPhase);
+        synchronization_point!(TruncationPhase::synchronization_point_name());
+        // Covers phases that don't go through maglev::GraphProcessor.
+        self.graph.broker().local_isolate_or_isolate().heap_mut().safepoint();
+        let result = phase.run(self.graph);
+        if matches!(result, PhaseResult::Continue) {
+            if self.should_print_maglev_graph(optional_2::from_value_2(TruncationPhase::PHASE)) {
+                self.print_maglev_graph(TruncationPhase::PHASE);
+            }
+            if self.compilation_info.trace_json_enabled() {
+                print_maglev_graph_as_json(self.compilation_info.get(), self.graph, TruncationPhase::PHASE);
+            }
         }
-        (*this).graph = Graph::make((*this).compilation_info.get());
-        if matches!(
-            Self::run_as::<MaglevGraphBuilderPhase, { MaglevGraphBuilderPhase::PHASE as u32 }>(this),
-            PhaseResult::Abort
-        ) {
-            return optional::<*mut Graph>::new_2();
+        result
+    }
+
+    pub unsafe fn run(&self) -> optional_2<Ptr<Graph>> {
+        if self.should_print_maglev_graph(optional_2::from_nullopt_t(NULLOPT)) {
+            self.print_bytecode();
+        }
+        self.m().graph = Graph::make(self.compilation_info.get());
+        if matches!(self.run_as_maglev_graph_builder_phase(), PhaseResult::Abort) {
+            return optional_2::new();
         }
         if V8_FLAGS.turbolev_non_eager_inlining.to_value() {
-            if matches!(Self::run_as::<InlinerPhase, { InlinerPhase::PHASE as u32 }>(this), PhaseResult::Abort) {
-                return optional::<*mut Graph>::new_2();
+            if matches!(self.run_as_inliner_phase(), PhaseResult::Abort) {
+                return optional_2::new();
             }
         }
         if V8_FLAGS.turbolev_non_eager_loop_peeling.to_value() {
             let mut peeled = false;
-            if matches!(
-                Self::run_as_ptr::<LoopPeelerPhase, _, { LoopPeelerPhase::PHASE as u32 }>(this, &mut &raw mut peeled),
-                PhaseResult::Abort
-            ) {
-                return optional::<*mut Graph>::new_2();
+            if matches!(self.run_as_loop_peeler_phase(Ptr::to(&mut peeled.p())), PhaseResult::Abort) {
+                return optional_2::new();
             }
-            if peeled {
-                if matches!(Self::run_as_mutrtcvoid(this, &mut ptr::null_mut::<rt::c_void>()), PhaseResult::Abort) {
-                    return optional::<*mut Graph>::new_2();
+            // Escape analysis below finds more in an optimized graph.
+            if peeled || V8_FLAGS.turbolev_escape_analysis.to_value() {
+                if matches!(self.run_as_post_optimizer_phase_ptrrtcvoid(Ptr::to(&mut Ptr::null())), PhaseResult::Abort)
+                {
+                    return optional_2::new();
                 }
             }
         }
-        if V8_FLAGS.maglev_truncation.to_value() && Graph::may_have_truncation((*this).graph) {
-            if matches!(Self::run_as::<TruncationPhase, { TruncationPhase::PHASE as u32 }>(this), PhaseResult::Abort) {
-                return optional::<*mut Graph>::new_2();
+        if V8_FLAGS.turbolev_escape_analysis.to_value() {
+            // This runs before Phi untagging, so that Phi untagging can untag the Phis
+            // created by Escape Analysis. PrePhiUntaggingPhase optimizes the result.
+            if matches!(self.run_as_escape_analysis_phase(), PhaseResult::Abort) {
+                return optional_2::new();
+            }
+        }
+        if V8_FLAGS.turbolev_branch_threading.to_value() {
+            // Behind escape analysis, which removes the allocations of iterator
+            // results, and before representations get chosen.
+            if matches!(self.run_as_branch_threading_phase(), PhaseResult::Abort) {
+                return optional_2::new();
+            }
+        }
+        if V8_FLAGS.maglev_truncation.to_value() && self.graph.may_have_truncation() {
+            if matches!(self.run_as_truncation_phase(), PhaseResult::Abort) {
+                return optional_2::new();
             }
         }
         if V8_FLAGS.turbolev_untagged_phis.to_value() {
-            if matches!(
-                Self::run_as::<PrePhiUntaggingPhase, { PrePhiUntaggingPhase::PHASE as u32 }>(this),
-                PhaseResult::Abort
-            ) {
-                return optional::<*mut Graph>::new_2();
+            if matches!(self.run_as_pre_phi_untagging_phase(), PhaseResult::Abort) {
+                return optional_2::new();
             }
-            if matches!(
-                Self::run_as::<PhiUntaggingPhase, { PhiUntaggingPhase::PHASE as u32 }>(this),
-                PhaseResult::Abort
-            ) {
-                return optional::<*mut Graph>::new_2();
+            if matches!(self.run_as_phi_untagging_phase(), PhaseResult::Abort) {
+                return optional_2::new();
             }
         }
         if V8_FLAGS.maglev_range_analysis.to_value() {
-            let mut ranges = NodeRanges::new((*this).graph);
-            if matches!(Self::run_as_node_ranges(this, &raw mut ranges), PhaseResult::Abort) {
-                return optional::<*mut Graph>::new_2();
+            rt::object!(ranges = NodeRanges::construct(self.graph));
+            if matches!(self.run_as_range_analysis_phase(ranges), PhaseResult::Abort) {
+                return optional_2::new();
             }
-            if matches!(
-                Self::run_as_ptr::<PostOptimizerPhase, _, { PostOptimizerPhase::PHASE as u32 }>(
-                    this,
-                    &mut &raw mut ranges
-                ),
-                PhaseResult::Abort
-            ) {
-                return optional::<*mut Graph>::new_2();
+            if matches!(self.run_as_post_optimizer_phase_node_ranges(Ptr::to(&mut { ranges })), PhaseResult::Abort) {
+                return optional_2::new();
             }
         }
-        if V8_FLAGS.turbolev_escape_analysis.to_value() {
-            // TODO(dmercadier): it would make sense to run this before Phi untagging so
-            // that Phi untagging can untag the Phis created by Escape Analysis.
-            if matches!(
-                Self::run_as::<EscapeAnalysisPhase, { EscapeAnalysisPhase::PHASE as u32 }>(this),
-                PhaseResult::Abort
-            ) {
-                return optional::<*mut Graph>::new_2();
-            }
-            // TODO(dmercadier): can we run this PostOptimizerPhase as part of the
-            // Elider phase of escape analysis?
-            if matches!(Self::run_as_mutrtcvoid(this, &mut ptr::null_mut::<rt::c_void>()), PhaseResult::Abort) {
-                return optional::<*mut Graph>::new_2();
-            }
+        if matches!(self.run_as_post_hoc_phase(), PhaseResult::Abort) {
+            return optional_2::new();
         }
-        if matches!(Self::run_as::<PostHocPhase, { PostHocPhase::PHASE as u32 }>(this), PhaseResult::Abort) {
-            return optional::<*mut Graph>::new_2();
-        }
-        if matches!(
-            Self::run_as::<DeadNodeSweepingPhase, { DeadNodeSweepingPhase::PHASE as u32 }>(this),
-            PhaseResult::Abort
-        ) {
-            return optional::<*mut Graph>::new_2();
+        if matches!(self.run_as_dead_node_sweeping_phase(), PhaseResult::Abort) {
+            return optional_2::new();
         }
         if V8_FLAGS.print_turbolev_inline_functions.to_value() {
-            Self::print_inlining_tree_debug_info(this);
+            self.print_inlining_tree_debug_info();
         }
-        optional::from_value_ref((*this).graph)
+        optional_2::from_value_2(self.graph)
     }
 }

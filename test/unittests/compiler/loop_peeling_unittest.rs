@@ -15,82 +15,74 @@ use crate::lib::memory::{
 };
 use crate::lib::ostream::shl_3;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::common::globals::BranchHint;
-use crate::src::compiler::common_operator::{BranchSemantics, CommonOperatorBuilder};
+use crate::src::compiler::common_operator::BranchSemantics;
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::loop_analysis::{LoopFinder, LoopTree, LoopTreeLoop};
 use crate::src::compiler::loop_peeling::{LoopPeeler, PeeledIteration};
 use crate::src::compiler::machine_operator::{AlignmentRequirements, MachineOperatorBuilder};
 use crate::src::compiler::node::Node;
-use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_graph_visualizer::AsRPO;
-use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
 use crate::test_::unittests::compiler::node_test_utils::{
     is_branch, is_if_false, is_if_true, is_int32_add, is_int32_constant, is_loop, is_loop_with_control2_matcher,
     is_merge, is_phi, is_phi_with_merge_matcher, is_return,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    AllOfMatcherImpl, all_of,
+    AllOfMatcherImpl, all_of, make_predicate_formatter_from_matcher,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_loop_peeling_test;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
+use crate::test_::unittests::test_utils::TestWithNativeContext;
 use crate::testing::gmock_support::{Capture, capture_eq};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MatcherCastImplMatcher, PredicateFormatterFromMatcher, VariadicMatcherAllOfMatcherImpl,
-    make_predicate_formatter_from_matcher,
+    PredicateFormatterFromMatcher, VariadicMatcherAllOfMatcherImpl, expect_that_4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_mutrtcvoid,
-    cmp_helper_ne_ptr_ptr,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq_3, expect_eq_5, expect_false_2, expect_ne,
+    expect_ne_2, expect_true,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct While {
-    pub loop_: *mut Node,
-    pub branch: *mut Node,
-    pub if_true: *mut Node,
-    pub if_false: *mut Node,
-    pub exit: *mut Node,
+    pub loop_: Ptr<Node>,
+    pub branch: Ptr<Node>,
+    pub if_true: Ptr<Node>,
+    pub if_false: Ptr<Node>,
+    pub exit: Ptr<Node>,
 }
 
 /// A helper for building branches.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Branch {
-    pub branch: *mut Node,
-    pub if_true: *mut Node,
-    pub if_false: *mut Node,
+    pub branch: Ptr<Node>,
+    pub if_true: Ptr<Node>,
+    pub if_false: Ptr<Node>,
 }
 
 /// A helper for building counters attached to loops.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Counter {
-    pub base: *mut Node,
-    pub inc: *mut Node,
-    pub phi: *mut Node,
-    pub add: *mut Node,
-    pub exit_marker: *mut Node,
+    pub base: Ptr<Node>,
+    pub inc: Ptr<Node>,
+    pub phi: Ptr<Node>,
+    pub add: Ptr<Node>,
+    pub exit_marker: Ptr<Node>,
 }
 
 #[repr(C)]
@@ -100,14 +92,15 @@ pub struct LoopPeelingTest {
     pub machine: MachineOperatorBuilder,
 }
 
+rt::derives!(LoopPeelingTest, base: GraphTest);
+
 impl LoopPeelingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphTest::construct(this as *mut GraphTest, 1);
-        *(this as *mut *const rt::Table) = rt::table!(LOOP_PEELING_TEST_VTABLE);
-        MachineOperatorBuilder::construct(
-            &raw mut (*this).machine,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+    pub unsafe fn construct(&self) {
+        GraphTest::construct(self, 1);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(LOOP_PEELING_TEST_VTABLE));
+        self.machine.construct(
+            self.zone(),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::NO_FLAGS,
             AlignmentRequirements::full_unaligned_access_support(),
@@ -115,322 +108,152 @@ impl LoopPeelingTest {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphTest::destroy(this as *mut GraphTest); }
+    pub unsafe fn destroy(&self) { GraphTest::destroy(self); }
 
     #[inline]
-    pub unsafe fn machine(this: *mut Self) -> *mut MachineOperatorBuilder { &raw mut (*this).machine }
+    pub unsafe fn machine(&self) -> Ptr<MachineOperatorBuilder> { self.machine.p() }
 
     #[inline]
-    pub unsafe fn get_loop_tree(this: *mut Self) -> *mut LoopTree {
+    pub unsafe fn get_loop_tree(&self) -> Ptr<LoopTree> {
         if V8_FLAGS.trace_turbo_graph.to_value() {
-            {
-                rt::temp!(t, StdoutStream);
-                StdoutStream::construct(t.p());
-                shl_3::<StdoutStream, *const AsRPO>(t.live(), &AsRPO::new(GraphTest::graph(this as *mut GraphTest)));
-            }
+            rt::object!(t = StdoutStream::construct());
+            shl_3::<_, Ptr<AsRPO>>(t, Ptr::to(&mut AsRPO::new(self.graph())));
         }
-        rt::object!(
-            zone = Zone::construct(
-                Isolate::allocator(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
-                c"GetLoopTree".as_ptr()
-            )
-        );
-        LoopFinder::build_loop_tree(
-            GraphTest::graph(this as *mut GraphTest),
-            GraphTest::tick_counter(this as *mut GraphTest),
-            zone,
-        )
+        rt::object!(zone = Zone::construct(TestWithNativeContext::isolate(self).allocator(), c"GetLoopTree".p()));
+        LoopFinder::build_loop_tree(self.graph(), self.tick_counter(), zone)
     }
 
     #[inline]
-    pub unsafe fn peel_one(this: *mut Self) -> *mut PeeledIteration {
-        let loop_tree = Self::get_loop_tree(this);
-        let loop_ = *ZoneVector::index(LoopTree::outer_loops(loop_tree), 0);
-        let mut peeler = LoopPeeler::new(
-            GraphTest::graph(this as *mut GraphTest),
-            GraphTest::common(this as *mut GraphTest),
+    pub unsafe fn peel_one(&self) -> Ptr<PeeledIteration> {
+        let loop_tree = self.get_loop_tree();
+        let loop_ = *loop_tree.outer_loops().index(0);
+        let peeler = LoopPeeler::new(
+            self.graph(),
+            self.common(),
             loop_tree,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            GraphTest::source_positions(this as *mut GraphTest),
-            GraphTest::node_origins(this as *mut GraphTest),
+            self.zone(),
+            self.source_positions(),
+            self.node_origins(),
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LoopPeeler::can_peel(&raw mut peeler, loop_)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/loop-peeling-unittest.cc"),
-                        75,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"peeler.CanPeel(loop)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        Self::peel(this, peeler, loop_)
+        expect_true!(
+            peeler.can_peel(loop_),
+            c"../../test/unittests/compiler/loop-peeling-unittest.cc",
+            c"peeler.CanPeel(loop)",
+            75
+        );
+        self.peel(peeler, loop_)
     }
 
     #[inline]
-    pub unsafe fn peel(this: *mut Self, mut peeler: LoopPeeler, loop_: *mut LoopTreeLoop) -> *mut PeeledIteration {
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LoopPeeler::can_peel(&raw mut peeler, loop_)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/loop-peeling-unittest.cc"),
-                        80,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"peeler.CanPeel(loop)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let peeled = LoopPeeler::peel(&raw mut peeler, loop_);
+    pub unsafe fn peel(&self, peeler: LoopPeeler, loop_: Ptr<LoopTreeLoop>) -> Ptr<PeeledIteration> {
+        expect_true!(
+            peeler.can_peel(loop_),
+            c"../../test/unittests/compiler/loop-peeling-unittest.cc",
+            c"peeler.CanPeel(loop)",
+            80
+        );
+        let peeled = peeler.peel(loop_);
         if V8_FLAGS.trace_turbo_graph.to_value() {
-            {
-                rt::temp!(t, StdoutStream);
-                StdoutStream::construct(t.p());
-                shl_3::<StdoutStream, *const AsRPO>(t.live(), &AsRPO::new(GraphTest::graph(this as *mut GraphTest)));
-            }
+            rt::object!(t = StdoutStream::construct());
+            shl_3::<_, Ptr<AsRPO>>(t, Ptr::to(&mut AsRPO::new(self.graph())));
         }
         peeled
     }
 
     #[inline]
-    pub unsafe fn insert_return(this: *mut Self, val: *mut Node, effect: *mut Node, control: *mut Node) -> *mut Node {
-        let zero = TFGraph::new_node_2(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::int32_constant(GraphTest::common(this as *mut GraphTest), 0),
-        );
-        let r = TFGraph::new_node_with_4_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::return_(GraphTest::common(this as *mut GraphTest), 1),
-            zero,
-            val,
-            effect,
-            control,
-        );
-        TFGraph::set_end(GraphTest::graph(this as *mut GraphTest), r);
+    pub unsafe fn insert_return(&self, val: Ptr<Node>, effect: Ptr<Node>, control: Ptr<Node>) -> Ptr<Node> {
+        let zero = self.graph().new_node_2(self.common().int32_constant(0));
+        let r = self.graph().new_node_with_4_nodes(self.common().return_(1), zero, val, effect, control);
+        self.graph().set_end(r);
         r
     }
 
     #[inline]
-    pub unsafe fn expect_peeled(this: *mut Self, node: *mut Node, iter: *mut PeeledIteration) -> *mut Node {
-        let p = PeeledIteration::map(iter, node);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_ptr(&raw mut gtest_ar, c"node".as_ptr(), c"p".as_ptr(), &raw const node, &raw const p);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        97,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn expect_peeled(&self, node: Ptr<Node>, iter: Ptr<PeeledIteration>) -> Ptr<Node> {
+        let p = iter.map(node);
+        expect_ne!(node.p(), p.p(), Node, c"node", c"p", c"../../test/unittests/compiler/loop-peeling-unittest.cc", 97);
         p
     }
 
     #[inline]
-    pub unsafe fn expect_not_peeled(this: *mut Self, node: *mut Node, iter: *mut PeeledIteration) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"node".as_ptr(),
-                c"iter->map(node)".as_ptr(),
-                &raw const node,
-                &PeeledIteration::map(iter, node),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        102,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn expect_not_peeled(&self, node: Ptr<Node>, iter: Ptr<PeeledIteration>) {
+        expect_eq_5!(
+            node.p(),
+            Ptr::to(&mut iter.map(node)),
+            c"node",
+            c"iter->map(node)",
+            c"../../test/unittests/compiler/loop-peeling-unittest.cc",
+            102
+        );
     }
 
     #[inline]
-    pub unsafe fn new_while(this: *mut Self, cond: *mut Node, mut control: *mut Node) -> While {
+    pub unsafe fn new_while(&self, cond: Ptr<Node>, mut control: Ptr<Node>) -> While {
         if control.is_null() {
-            control = GraphTest::start(this as *mut GraphTest);
+            control = self.start();
         }
         let mut w = rt::room!(While);
-        w.loop_ = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::loop_(GraphTest::common(this as *mut GraphTest), 2, &FeedbackSource::new()),
+        w.loop_ = self.graph().new_node_with_2_nodes(
+            self.common().loop_(2, Ptr::to(&mut FeedbackSource::new())),
             control,
             control,
         );
-        w.branch = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::branch(
-                GraphTest::common(this as *mut GraphTest),
-                BranchHint::None,
-                BranchSemantics::Unspecified,
-            ),
+        w.branch = self.graph().new_node_with_2_nodes(
+            self.common().branch(BranchHint::None, BranchSemantics::Unspecified),
             cond,
             w.loop_,
         );
-        w.if_true = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
-            w.branch,
-        );
-        w.if_false = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
-            w.branch,
-        );
-        w.exit = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::loop_exit(GraphTest::common(this as *mut GraphTest)),
-            w.if_false,
-            w.loop_,
-        );
-        Node::replace_input(w.loop_, 1, w.if_true);
+        w.if_true = self.graph().new_node_with_node(self.common().if_true(), w.branch);
+        w.if_false = self.graph().new_node_with_node(self.common().if_false(), w.branch);
+        w.exit = self.graph().new_node_with_2_nodes(self.common().loop_exit(), w.if_false, w.loop_);
+        w.loop_.replace_input(1, w.if_true);
         w
     }
 
     #[inline]
-    pub unsafe fn nest(this: *mut Self, a: *mut While, b: *mut While) {
-        Node::replace_input((*b).loop_, 1, (*a).exit);
-        Node::replace_input((*a).loop_, 0, (*b).if_true);
+    pub unsafe fn nest(&self, a: Ptr<While>, b: Ptr<While>) {
+        b.loop_.replace_input(1, a.exit);
+        a.loop_.replace_input(0, b.if_true);
     }
 
     #[inline]
-    pub unsafe fn new_phi(this: *mut Self, w: *mut While, a: *mut Node, b: *mut Node) -> *mut Node {
-        TFGraph::new_node_with_3_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Tagged, 2),
-            a,
-            b,
-            (*w).loop_,
-        )
+    pub unsafe fn new_phi(&self, w: Ptr<While>, a: Ptr<Node>, b: Ptr<Node>) -> Ptr<Node> {
+        self.graph().new_node_with_3_nodes(self.common().phi(MachineRepresentation::Tagged, 2), a, b, w.loop_)
     }
 
     #[inline]
-    pub unsafe fn new_branch(this: *mut Self, cond: *mut Node, mut control: *mut Node) -> Branch {
+    pub unsafe fn new_branch(&self, cond: Ptr<Node>, mut control: Ptr<Node>) -> Branch {
         let mut b = rt::room!(Branch);
         if control.is_null() {
-            control = GraphTest::start(this as *mut GraphTest);
+            control = self.start();
         }
-        b.branch = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::branch(
-                GraphTest::common(this as *mut GraphTest),
-                BranchHint::None,
-                BranchSemantics::Unspecified,
-            ),
+        b.branch = self.graph().new_node_with_2_nodes(
+            self.common().branch(BranchHint::None, BranchSemantics::Unspecified),
             cond,
             control,
         );
-        b.if_true = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
-            b.branch,
-        );
-        b.if_false = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
-            b.branch,
-        );
+        b.if_true = self.graph().new_node_with_node(self.common().if_true(), b.branch);
+        b.if_false = self.graph().new_node_with_node(self.common().if_false(), b.branch);
         b
     }
 
     #[inline]
-    pub unsafe fn new_counter(this: *mut Self, w: *mut While, b: i32, k: i32) -> Counter {
+    pub unsafe fn new_counter(&self, w: Ptr<While>, b: i32, k: i32) -> Counter {
         let mut c = rt::room!(Counter);
-        c.base = GraphTest::int32_constant(this as *mut GraphTest, b);
-        c.inc = GraphTest::int32_constant(this as *mut GraphTest, k);
-        c.phi = TFGraph::new_node_with_3_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Tagged, 2),
+        c.base = self.int32_constant(b);
+        c.inc = self.int32_constant(k);
+        c.phi = self.graph().new_node_with_3_nodes(
+            self.common().phi(MachineRepresentation::Tagged, 2),
             c.base,
             c.base,
-            (*w).loop_,
+            w.loop_,
         );
-        c.add = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            MachineOperatorBuilder::int32_add(Self::machine(this)),
+        c.add = self.graph().new_node_with_2_nodes(self.machine().int32_add(), c.phi, c.inc);
+        c.phi.replace_input(1, c.add);
+        c.exit_marker = self.graph().new_node_with_2_nodes(
+            self.common().loop_exit_value(MachineRepresentation::Tagged),
             c.phi,
-            c.inc,
-        );
-        Node::replace_input(c.phi, 1, c.add);
-        c.exit_marker = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::loop_exit_value(
-                GraphTest::common(this as *mut GraphTest),
-                MachineRepresentation::Tagged,
-            ),
-            c.phi,
-            (*w).exit,
+            w.exit,
         );
         c
     }
@@ -451,15 +274,18 @@ pub static LOOP_PEELING_TEST_VTABLE: rt::Const<(rt::VTable<LoopPeelingTestVtable
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LoopPeelingTestVtable {
-        destroy: LoopPeelingTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LoopPeelingTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -469,311 +295,176 @@ pub struct LoopPeelingTestSimpleLoopTest {
     pub base: LoopPeelingTest,
 }
 
+rt::derives!(LoopPeelingTestSimpleLoopTest, base: LoopPeelingTest);
+
 impl LoopPeelingTestSimpleLoopTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
-        let w = LoopPeelingTest::new_while(this as *mut LoopPeelingTest, p0, ptr::null_mut());
-        let r = LoopPeelingTest::insert_return(
-            this as *mut LoopPeelingTest,
-            p0,
-            GraphTest::start(this as *mut GraphTest),
-            w.exit,
-        );
-        let peeled = LoopPeelingTest::peel_one(this as *mut LoopPeelingTest);
-        let br1 = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, w.branch, peeled);
-        let if_true1 = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, w.if_true, peeled);
-        let if_false1 = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, w.if_false, peeled);
+    pub unsafe fn test_body(&self) {
+        let p0 = self.parameter(0);
+        let w = self.new_while(p0, Ptr::null());
+        let r = self.insert_return(p0, self.start(), w.exit);
+        let peeled = self.peel_one();
+        let br1 = self.expect_peeled(w.branch, peeled);
+        let if_true1 = self.expect_peeled(w.if_true, peeled);
+        let if_false1 = self.expect_peeled(w.if_false, peeled);
+        expect_that_4!(self, br1.p(), p0, c"br1", 163);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_branch(
-                        t_2.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), p0);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_3.p(),
-                                GraphTest::start(this as *mut GraphTest),
-                            );
-                            t_3.live()
-                        },
-                    );
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"br1".as_ptr(), &raw const br1);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(br1));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_true(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"if_true1".p(), if_true1.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        163,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_true(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), br1);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"if_true1".as_ptr(), &raw const if_true1);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         164,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_false(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), br1);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"if_false1".as_ptr(), &raw const if_false1);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(br1));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_false(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"if_false1".p(), if_false1.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         165,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_loop(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), if_true1);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), w.if_true);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"w.loop".as_ptr(), &raw const w.loop_);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(if_true1));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(w.if_true));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_loop(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"w.loop".p(), w.loop_.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         167,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_7, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_7.p(), {
-                    is_return(
-                        t_6.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), p0);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_2.p(),
-                                GraphTest::start(this as *mut GraphTest),
-                            );
-                            t_2.live()
-                        },
-                        {
-                            is_merge(
-                                t_5.p(),
-                                {
-                                    <Matcher<*mut Node>>::construct_from_value(t_3.p(), w.if_false);
-                                    t_3.live()
-                                },
-                                {
-                                    <Matcher<*mut Node>>::construct_from_value(t_4.p(), if_false1);
-                                    t_4.live()
-                                },
-                            );
-                            t_5.live()
-                        },
-                    );
-                    t_6.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_7.live(), c"r".as_ptr(), &raw const r);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        168,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(p0));
+            rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(self.start()));
+            rt::object!(Matcher<Ptr<Node>>, t_3 = <Matcher<Ptr<Node>>>::construct_from_value(w.if_false));
+            rt::object!(Matcher<Ptr<Node>>, t_4 = <Matcher<Ptr<Node>>>::construct_from_value(if_false1));
+            rt::object!(Matcher<Ptr<Node>>, t_5 = is_merge(t_3, t_4));
+            rt::object!(Matcher<Ptr<Node>>, t_6 = is_return(t, t_2, t_5));
+            rt::object!(
+                PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                t_7 = make_predicate_formatter_from_matcher(t_6)
+            );
+            t_7.call(gtest_ar.p(), c"r".p(), r.p());
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                    168,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SimpleLoop".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"LoopPeelingTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"SimpleLoop".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    152,
                 ))
                 .0,
-                152,
-            ))
-            .0,
+            ),
             get_type_id_loop_peeling_test(),
             SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                 152,
             ),
             SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                 152,
             ),
-            UniquePtrLoopPeelingTestSimpleLoopTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrLoopPeelingTestSimpleLoopTest>(
                     TestFactoryImpl::<LoopPeelingTestSimpleLoopTest>::new_loop_peeling_test_simple_loop_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl LoopPeelingTestSimpleLoopTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LoopPeelingTest::construct(this as *mut LoopPeelingTest);
-        *(this as *mut *const rt::Table) = rt::table!(LOOP_PEELING_TEST_SIMPLE_LOOP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LoopPeelingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(LOOP_PEELING_TEST_SIMPLE_LOOP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LoopPeelingTest::destroy(this as *mut LoopPeelingTest); }
+    pub unsafe fn destroy(&self) { LoopPeelingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -792,15 +483,18 @@ pub static LOOP_PEELING_TEST_SIMPLE_LOOP_TEST_VTABLE: rt::Const<(rt::VTable<Loop
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: LoopPeelingTestSimpleLoopTestVtable {
-            destroy: LoopPeelingTestSimpleLoopTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                LoopPeelingTestSimpleLoopTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: LoopPeelingTestSimpleLoopTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -810,392 +504,200 @@ pub struct LoopPeelingTestSimpleLoopWithCounterTest {
     pub base: LoopPeelingTest,
 }
 
+rt::derives!(LoopPeelingTestSimpleLoopWithCounterTest, base: LoopPeelingTest);
+
 impl LoopPeelingTestSimpleLoopWithCounterTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
-        let mut w = LoopPeelingTest::new_while(this as *mut LoopPeelingTest, p0, ptr::null_mut());
-        let c = LoopPeelingTest::new_counter(this as *mut LoopPeelingTest, &raw mut w, 0, 1);
-        let r = LoopPeelingTest::insert_return(
-            this as *mut LoopPeelingTest,
-            c.exit_marker,
-            GraphTest::start(this as *mut GraphTest),
-            w.exit,
-        );
-        let peeled = LoopPeelingTest::peel_one(this as *mut LoopPeelingTest);
-        let br1 = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, w.branch, peeled);
-        let if_true1 = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, w.if_true, peeled);
-        let if_false1 = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, w.if_false, peeled);
+    pub unsafe fn test_body(&self) {
+        let p0 = self.parameter(0);
+        let mut w = self.new_while(p0, Ptr::null());
+        let c = self.new_counter(w.p(), 0, 1);
+        let r = self.insert_return(c.exit_marker, self.start(), w.exit);
+        let peeled = self.peel_one();
+        let br1 = self.expect_peeled(w.branch, peeled);
+        let if_true1 = self.expect_peeled(w.if_true, peeled);
+        let if_false1 = self.expect_peeled(w.if_false, peeled);
+        expect_that_4!(self, br1.p(), p0, c"br1", 184);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_branch(
-                        t_2.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), p0);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_3.p(),
-                                GraphTest::start(this as *mut GraphTest),
-                            );
-                            t_3.live()
-                        },
-                    );
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"br1".as_ptr(), &raw const br1);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        184,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_true(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), br1);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"if_true1".as_ptr(), &raw const if_true1);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        185,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_false(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), br1);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"if_false1".as_ptr(), &raw const if_false1);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        186,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_loop(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), if_true1);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), w.if_true);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"w.loop".as_ptr(), &raw const w.loop_);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        187,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_int32_add(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), c.base);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), c.inc);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(
-                    &raw mut gtest_ar, t_4.live(), c"peeled->map(c.add)".as_ptr(), &PeeledIteration::map(peeled, c.add)
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(br1));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_true(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
                 );
+                t_3.call(gtest_ar.p(), c"if_true1".p(), if_true1.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                        185,
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            {
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(br1));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_false(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"if_false1".p(), if_false1.p());
+            }
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                        186,
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            {
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(if_true1));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(w.if_true));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_loop(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"w.loop".p(), w.loop_.p());
+            }
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                        187,
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            {
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(c.base));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(c.inc));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_int32_add(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"peeled->map(c.add)".p(), Ptr::to(&mut peeled.map(c.add)));
+            }
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         189,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_merge(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), w.if_false);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), if_false1);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"w.exit".as_ptr(), &raw const w.exit);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(w.if_false));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(if_false1));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_merge(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"w.exit".p(), w.exit.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         191,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<MachineRepresentation>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node>);
-                rt::temp!(t_8, Matcher<*mut Node>);
-                rt::temp!(t_9, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_9.p(), {
-                    is_return(
-                        t_8.p(),
-                        {
-                            is_phi(
-                                t_5.p(),
-                                {
-                                    <Matcher<MachineRepresentation>>::construct_from_value(
-                                        t.p(),
-                                        MachineRepresentation::Tagged,
-                                    );
-                                    t.live()
-                                },
-                                {
-                                    <Matcher<*mut Node>>::construct_from_value(t_2.p(), c.phi);
-                                    t_2.live()
-                                },
-                                {
-                                    <Matcher<*mut Node>>::construct_from_value(t_3.p(), c.base);
-                                    t_3.live()
-                                },
-                                {
-                                    <Matcher<*mut Node>>::construct_from_value(t_4.p(), w.exit);
-                                    t_4.live()
-                                },
-                            );
-                            t_5.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_6.p(),
-                                GraphTest::start(this as *mut GraphTest),
-                            );
-                            t_6.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_7.p(), w.exit);
-                            t_7.live()
-                        },
-                    );
-                    t_8.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_9.live(), c"r".as_ptr(), &raw const r);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        194,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::object!(
+                Matcher<MachineRepresentation>,
+                t = <Matcher<MachineRepresentation>>::construct_from_value(MachineRepresentation::Tagged)
+            );
+            rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(c.phi));
+            rt::object!(Matcher<Ptr<Node>>, t_3 = <Matcher<Ptr<Node>>>::construct_from_value(c.base));
+            rt::object!(Matcher<Ptr<Node>>, t_4 = <Matcher<Ptr<Node>>>::construct_from_value(w.exit));
+            rt::object!(Matcher<Ptr<Node>>, t_5 = is_phi(t, t_2, t_3, t_4));
+            rt::object!(Matcher<Ptr<Node>>, t_6 = <Matcher<Ptr<Node>>>::construct_from_value(self.start()));
+            rt::object!(Matcher<Ptr<Node>>, t_7 = <Matcher<Ptr<Node>>>::construct_from_value(w.exit));
+            rt::object!(Matcher<Ptr<Node>>, t_8 = is_return(t_5, t_6, t_7));
+            rt::object!(
+                PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                t_9 = make_predicate_formatter_from_matcher(t_8)
+            );
+            t_9.call(gtest_ar.p(), c"r".p(), r.p());
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                    194,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_COUNTER_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_COUNTER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_loop_peeling_test_simple_loop_with_counter_test_test_info() {
-    *LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_COUNTER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleLoopWithCounter".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 172)).0, get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 172), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 172), UniquePtrLoopPeelingTestSimpleLoopWithCounterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopPeelingTestSimpleLoopWithCounterTest>(TestFactoryImpl::<LoopPeelingTestSimpleLoopWithCounterTest>::new_loop_peeling_test_simple_loop_with_counter_test())).0) as *mut TestFactoryBase)
+    *LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_COUNTER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LoopPeelingTest".p(), rt::zeroed!(allocator<i8>))).0), c"SimpleLoopWithCounter".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 172)).0), get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), 172), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), 172), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLoopPeelingTestSimpleLoopWithCounterTest>(TestFactoryImpl::<LoopPeelingTestSimpleLoopWithCounterTest>::new_loop_peeling_test_simple_loop_with_counter_test())).0).release().cast())
     };
 }
 
 impl LoopPeelingTestSimpleLoopWithCounterTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LoopPeelingTest::construct(this as *mut LoopPeelingTest);
-        *(this as *mut *const rt::Table) = rt::table!(LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_COUNTER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LoopPeelingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_COUNTER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LoopPeelingTest::destroy(this as *mut LoopPeelingTest); }
+    pub unsafe fn destroy(&self) { LoopPeelingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1215,15 +717,18 @@ pub static LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_COUNTER_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LoopPeelingTestSimpleLoopWithCounterTestVtable {
-        destroy: LoopPeelingTestSimpleLoopWithCounterTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LoopPeelingTestSimpleLoopWithCounterTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LoopPeelingTestSimpleLoopWithCounterTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1233,528 +738,286 @@ pub struct LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest {
     pub base: LoopPeelingTest,
 }
 
+rt::derives!(LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest, base: LoopPeelingTest);
+
 impl LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
-        let mut outer = LoopPeelingTest::new_while(this as *mut LoopPeelingTest, p0, ptr::null_mut());
-        let mut inner = LoopPeelingTest::new_while(this as *mut LoopPeelingTest, p0, ptr::null_mut());
-        LoopPeelingTest::nest(this as *mut LoopPeelingTest, &raw mut inner, &raw mut outer);
-        let c = LoopPeelingTest::new_counter(this as *mut LoopPeelingTest, &raw mut outer, 0, 1);
-        let r = LoopPeelingTest::insert_return(
-            this as *mut LoopPeelingTest,
-            c.exit_marker,
-            GraphTest::start(this as *mut GraphTest),
-            outer.exit,
-        );
-        let peeled = LoopPeelingTest::peel_one(this as *mut LoopPeelingTest);
-        let bro = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, outer.branch, peeled);
-        let if_trueo = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, outer.if_true, peeled);
-        let if_falseo = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, outer.if_false, peeled);
+    pub unsafe fn test_body(&self) {
+        let p0 = self.parameter(0);
+        let mut outer = self.new_while(p0, Ptr::null());
+        let mut inner = self.new_while(p0, Ptr::null());
+        self.nest(inner.p(), outer.p());
+        let c = self.new_counter(outer.p(), 0, 1);
+        let r = self.insert_return(c.exit_marker, self.start(), outer.exit);
+        let peeled = self.peel_one();
+        let bro = self.expect_peeled(outer.branch, peeled);
+        let if_trueo = self.expect_peeled(outer.if_true, peeled);
+        let if_falseo = self.expect_peeled(outer.if_false, peeled);
+        expect_that_4!(self, bro.p(), p0, c"bro", 213);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_branch(
-                        t_2.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), p0);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_3.p(),
-                                GraphTest::start(this as *mut GraphTest),
-                            );
-                            t_3.live()
-                        },
-                    );
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"bro".as_ptr(), &raw const bro);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        213,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_true(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), bro);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"if_trueo".as_ptr(), &raw const if_trueo);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        214,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_false(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), bro);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"if_falseo".as_ptr(), &raw const if_falseo);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        215,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let bri = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, inner.branch, peeled);
-        let if_truei = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, inner.if_true, peeled);
-        let if_falsei = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, inner.if_false, peeled);
-        let exiti = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, inner.exit, peeled);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_branch(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), p0);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_2.p(),
-                                LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, inner.loop_, peeled),
-                            );
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"bri".as_ptr(), &raw const bri);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        222,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_true(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), bri);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"if_truei".as_ptr(), &raw const if_truei);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        223,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_false(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), bri);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"if_falsei".as_ptr(), &raw const if_falsei);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        224,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_loop(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), exiti);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), inner.exit);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"outer.loop".as_ptr(), &raw const outer.loop_);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        226,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_int32_add(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), c.base);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), c.inc);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(
-                    &raw mut gtest_ar, t_4.live(), c"peeled->map(c.add)".as_ptr(), &PeeledIteration::map(peeled, c.add)
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(bro));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_true(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
                 );
+                t_3.call(gtest_ar.p(), c"if_trueo".p(), if_trueo.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                        214,
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            {
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(bro));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_false(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"if_falseo".p(), if_falseo.p());
+            }
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                        215,
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
+            }
+        }
+        let bri = self.expect_peeled(inner.branch, peeled);
+        let if_truei = self.expect_peeled(inner.if_true, peeled);
+        let if_falsei = self.expect_peeled(inner.if_false, peeled);
+        let exiti = self.expect_peeled(inner.exit, peeled);
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            {
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(p0));
+                rt::object!(
+                    Matcher<Ptr<Node>>,
+                    t_2 = <Matcher<Ptr<Node>>>::construct_from_value(self.expect_peeled(inner.loop_, peeled))
+                );
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_branch(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"bri".p(), bri.p());
+            }
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                        222,
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            {
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(bri));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_true(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"if_truei".p(), if_truei.p());
+            }
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                        223,
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            {
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(bri));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_false(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"if_falsei".p(), if_falsei.p());
+            }
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                        224,
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            {
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(exiti));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(inner.exit));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_loop(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"outer.loop".p(), outer.loop_.p());
+            }
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                        226,
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            {
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(c.base));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(c.inc));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_int32_add(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"peeled->map(c.add)".p(), Ptr::to(&mut peeled.map(c.add)));
+            }
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         227,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_merge(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), outer.if_false);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), if_falseo);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"outer.exit".as_ptr(), &raw const outer.exit);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(outer.if_false));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(if_falseo));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_merge(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"outer.exit".p(), outer.exit.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         230,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<MachineRepresentation>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node>);
-                rt::temp!(t_8, Matcher<*mut Node>);
-                rt::temp!(t_9, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_9.p(), {
-                    is_return(
-                        t_8.p(),
-                        {
-                            is_phi(
-                                t_5.p(),
-                                {
-                                    <Matcher<MachineRepresentation>>::construct_from_value(
-                                        t.p(),
-                                        MachineRepresentation::Tagged,
-                                    );
-                                    t.live()
-                                },
-                                {
-                                    <Matcher<*mut Node>>::construct_from_value(t_2.p(), c.phi);
-                                    t_2.live()
-                                },
-                                {
-                                    <Matcher<*mut Node>>::construct_from_value(t_3.p(), c.base);
-                                    t_3.live()
-                                },
-                                {
-                                    <Matcher<*mut Node>>::construct_from_value(t_4.p(), outer.exit);
-                                    t_4.live()
-                                },
-                            );
-                            t_5.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_6.p(),
-                                GraphTest::start(this as *mut GraphTest),
-                            );
-                            t_6.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_7.p(), outer.exit);
-                            t_7.live()
-                        },
-                    );
-                    t_8.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_9.live(), c"r".as_ptr(), &raw const r);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        233,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::object!(
+                Matcher<MachineRepresentation>,
+                t = <Matcher<MachineRepresentation>>::construct_from_value(MachineRepresentation::Tagged)
+            );
+            rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(c.phi));
+            rt::object!(Matcher<Ptr<Node>>, t_3 = <Matcher<Ptr<Node>>>::construct_from_value(c.base));
+            rt::object!(Matcher<Ptr<Node>>, t_4 = <Matcher<Ptr<Node>>>::construct_from_value(outer.exit));
+            rt::object!(Matcher<Ptr<Node>>, t_5 = is_phi(t, t_2, t_3, t_4));
+            rt::object!(Matcher<Ptr<Node>>, t_6 = <Matcher<Ptr<Node>>>::construct_from_value(self.start()));
+            rt::object!(Matcher<Ptr<Node>>, t_7 = <Matcher<Ptr<Node>>>::construct_from_value(outer.exit));
+            rt::object!(Matcher<Ptr<Node>>, t_8 = is_return(t_5, t_6, t_7));
+            rt::object!(
+                PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                t_9 = make_predicate_formatter_from_matcher(t_8)
+            );
+            t_9.call(gtest_ar.p(), c"r".p(), r.p());
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                    233,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_OUTER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_OUTER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_loop_peeling_test_simple_nested_loop_with_counter_peel_outer_test_test_info() {
-    *LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_OUTER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleNestedLoopWithCounter_peel_outer".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 198)).0, get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 198), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 198), UniquePtrLoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest>(TestFactoryImpl::<LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest>::new_loop_peeling_test_simple_nested_loop_with_counter_peel_outer_test())).0) as *mut TestFactoryBase)
+    *LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_OUTER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LoopPeelingTest".p(), rt::zeroed!(allocator<i8>))).0), c"SimpleNestedLoopWithCounter_peel_outer".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 198)).0), get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), 198), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), 198), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest>(TestFactoryImpl::<LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest>::new_loop_peeling_test_simple_nested_loop_with_counter_peel_outer_test())).0).release().cast())
     };
 }
 
 impl LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LoopPeelingTest::construct(this as *mut LoopPeelingTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_OUTER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LoopPeelingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_OUTER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LoopPeelingTest::destroy(this as *mut LoopPeelingTest); }
+    pub unsafe fn destroy(&self) { LoopPeelingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1775,15 +1038,18 @@ pub static LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_OUTER_TEST_VTA
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTestVtable {
-        destroy: LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LoopPeelingTestSimpleNestedLoopWithCounterPeelOuterTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1793,392 +1059,230 @@ pub struct LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest {
     pub base: LoopPeelingTest,
 }
 
+rt::derives!(LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest, base: LoopPeelingTest);
+
 impl LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
-        let mut outer = LoopPeelingTest::new_while(this as *mut LoopPeelingTest, p0, ptr::null_mut());
-        let mut inner = LoopPeelingTest::new_while(this as *mut LoopPeelingTest, p0, ptr::null_mut());
-        LoopPeelingTest::nest(this as *mut LoopPeelingTest, &raw mut inner, &raw mut outer);
-        let c = LoopPeelingTest::new_counter(this as *mut LoopPeelingTest, &raw mut outer, 0, 1);
-        let r = LoopPeelingTest::insert_return(
-            this as *mut LoopPeelingTest,
-            c.exit_marker,
-            GraphTest::start(this as *mut GraphTest),
-            outer.exit,
+    pub unsafe fn test_body(&self) {
+        let p0 = self.parameter(0);
+        let mut outer = self.new_while(p0, Ptr::null());
+        let mut inner = self.new_while(p0, Ptr::null());
+        self.nest(inner.p(), outer.p());
+        let c = self.new_counter(outer.p(), 0, 1);
+        let r = self.insert_return(c.exit_marker, self.start(), outer.exit);
+        let loop_tree = self.get_loop_tree();
+        let loop_ = loop_tree.containing_loop(inner.loop_);
+        expect_ne_2!(
+            Ptr::to(&mut Ptr::null()),
+            loop_.p(),
+            LoopTreeLoop,
+            c"loop",
+            c"../../test/unittests/compiler/loop-peeling-unittest.cc",
+            248
         );
-        let loop_tree = LoopPeelingTest::get_loop_tree(this as *mut LoopPeelingTest);
-        let loop_ = LoopTree::containing_loop(loop_tree, inner.loop_);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"loop".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &raw const loop_,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        248,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"loop->depth()".as_ptr(),
-                &1,
-                &LoopTreeLoop::depth(loop_),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        249,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_3!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut loop_.depth()),
+            c"1u",
+            c"loop->depth()",
+            c"../../test/unittests/compiler/loop-peeling-unittest.cc",
+            249
+        );
         let peeler = LoopPeeler::new(
-            GraphTest::graph(this as *mut GraphTest),
-            GraphTest::common(this as *mut GraphTest),
+            self.graph(),
+            self.common(),
             loop_tree,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            GraphTest::source_positions(this as *mut GraphTest),
-            GraphTest::node_origins(this as *mut GraphTest),
+            self.zone(),
+            self.source_positions(),
+            self.node_origins(),
         );
-        let peeled = LoopPeelingTest::peel(this as *mut LoopPeelingTest, peeler, loop_);
-        LoopPeelingTest::expect_not_peeled(this as *mut LoopPeelingTest, outer.loop_, peeled);
-        LoopPeelingTest::expect_not_peeled(this as *mut LoopPeelingTest, outer.branch, peeled);
-        LoopPeelingTest::expect_not_peeled(this as *mut LoopPeelingTest, outer.if_true, peeled);
-        LoopPeelingTest::expect_not_peeled(this as *mut LoopPeelingTest, outer.if_false, peeled);
-        LoopPeelingTest::expect_not_peeled(this as *mut LoopPeelingTest, outer.exit, peeled);
-        let bri = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, inner.branch, peeled);
-        let if_truei = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, inner.if_true, peeled);
-        let if_falsei = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, inner.if_false, peeled);
+        let peeled = self.peel(peeler, loop_);
+        self.expect_not_peeled(outer.loop_, peeled);
+        self.expect_not_peeled(outer.branch, peeled);
+        self.expect_not_peeled(outer.if_true, peeled);
+        self.expect_not_peeled(outer.if_false, peeled);
+        self.expect_not_peeled(outer.exit, peeled);
+        let bri = self.expect_peeled(inner.branch, peeled);
+        let if_truei = self.expect_peeled(inner.if_true, peeled);
+        let if_falsei = self.expect_peeled(inner.if_false, peeled);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_branch(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), p0);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_2.p(),
-                                LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, inner.loop_, peeled),
-                            );
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"bri".as_ptr(), &raw const bri);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(p0));
+                rt::object!(
+                    Matcher<Ptr<Node>>,
+                    t_2 = <Matcher<Ptr<Node>>>::construct_from_value(self.expect_peeled(inner.loop_, peeled))
+                );
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_branch(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"bri".p(), bri.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         265,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_true(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), bri);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"if_truei".as_ptr(), &raw const if_truei);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(bri));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_true(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"if_truei".p(), if_truei.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         266,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_false(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), bri);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"if_falsei".as_ptr(), &raw const if_falsei);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(bri));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_false(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"if_falsei".p(), if_falsei.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         267,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_merge(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), inner.if_false);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), if_falsei);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"inner.exit".as_ptr(), &raw const inner.exit);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(inner.if_false));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(if_falsei));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_merge(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"inner.exit".p(), inner.exit.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         269,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_loop(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), GraphTest::start(this as *mut GraphTest));
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), inner.exit);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"outer.loop".as_ptr(), &raw const outer.loop_);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(self.start()));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(inner.exit));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_loop(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"outer.loop".p(), outer.loop_.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         270,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        LoopPeelingTest::expect_not_peeled(this as *mut LoopPeelingTest, c.add, peeled);
+        self.expect_not_peeled(c.add, peeled);
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_5.p(), {
-                    is_return(
-                        t_4.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), c.exit_marker);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_2.p(),
-                                GraphTest::start(this as *mut GraphTest),
-                            );
-                            t_2.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_3.p(), outer.exit);
-                            t_3.live()
-                        },
-                    );
-                    t_4.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_5.live(), c"r".as_ptr(), &raw const r);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        273,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(c.exit_marker));
+            rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(self.start()));
+            rt::object!(Matcher<Ptr<Node>>, t_3 = <Matcher<Ptr<Node>>>::construct_from_value(outer.exit));
+            rt::object!(Matcher<Ptr<Node>>, t_4 = is_return(t, t_2, t_3));
+            rt::object!(
+                PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                t_5 = make_predicate_formatter_from_matcher(t_4)
+            );
+            t_5.call(gtest_ar.p(), c"r".p(), r.p());
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                    273,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_INNER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_INNER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_loop_peeling_test_simple_nested_loop_with_counter_peel_inner_test_test_info() {
-    *LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_INNER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleNestedLoopWithCounter_peel_inner".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 237)).0, get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 237), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 237), UniquePtrLoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest>(TestFactoryImpl::<LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest>::new_loop_peeling_test_simple_nested_loop_with_counter_peel_inner_test())).0) as *mut TestFactoryBase)
+    *LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_INNER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LoopPeelingTest".p(), rt::zeroed!(allocator<i8>))).0), c"SimpleNestedLoopWithCounter_peel_inner".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 237)).0), get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), 237), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), 237), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest>(TestFactoryImpl::<LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest>::new_loop_peeling_test_simple_nested_loop_with_counter_peel_inner_test())).0).release().cast())
     };
 }
 
 impl LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LoopPeelingTest::construct(this as *mut LoopPeelingTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_INNER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LoopPeelingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_INNER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LoopPeelingTest::destroy(this as *mut LoopPeelingTest); }
+    pub unsafe fn destroy(&self) { LoopPeelingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2199,15 +1303,18 @@ pub static LOOP_PEELING_TEST_SIMPLE_NESTED_LOOP_WITH_COUNTER_PEEL_INNER_TEST_VTA
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTestVtable {
-        destroy: LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LoopPeelingTestSimpleNestedLoopWithCounterPeelInnerTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2217,569 +1324,319 @@ pub struct LoopPeelingTestSimpleInnerCounterPeelInnerTest {
     pub base: LoopPeelingTest,
 }
 
+rt::derives!(LoopPeelingTestSimpleInnerCounterPeelInnerTest, base: LoopPeelingTest);
+
 impl LoopPeelingTestSimpleInnerCounterPeelInnerTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
-        let mut outer = LoopPeelingTest::new_while(this as *mut LoopPeelingTest, p0, ptr::null_mut());
-        let mut inner = LoopPeelingTest::new_while(this as *mut LoopPeelingTest, p0, ptr::null_mut());
-        LoopPeelingTest::nest(this as *mut LoopPeelingTest, &raw mut inner, &raw mut outer);
-        let c = LoopPeelingTest::new_counter(this as *mut LoopPeelingTest, &raw mut inner, 0, 1);
-        let phi = LoopPeelingTest::new_phi(
-            this as *mut LoopPeelingTest,
-            &raw mut outer,
-            GraphTest::int32_constant(this as *mut GraphTest, 11),
-            c.exit_marker,
+    pub unsafe fn test_body(&self) {
+        let p0 = self.parameter(0);
+        let mut outer = self.new_while(p0, Ptr::null());
+        let mut inner = self.new_while(p0, Ptr::null());
+        self.nest(inner.p(), outer.p());
+        let c = self.new_counter(inner.p(), 0, 1);
+        let phi = self.new_phi(outer.p(), self.int32_constant(11), c.exit_marker);
+        let r = self.insert_return(phi, self.start(), outer.exit);
+        let loop_tree = self.get_loop_tree();
+        let loop_ = loop_tree.containing_loop(inner.loop_);
+        expect_ne_2!(
+            Ptr::to(&mut Ptr::null()),
+            loop_.p(),
+            LoopTreeLoop,
+            c"loop",
+            c"../../test/unittests/compiler/loop-peeling-unittest.cc",
+            289
         );
-        let r = LoopPeelingTest::insert_return(
-            this as *mut LoopPeelingTest,
-            phi,
-            GraphTest::start(this as *mut GraphTest),
-            outer.exit,
+        expect_eq_3!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut loop_.depth()),
+            c"1u",
+            c"loop->depth()",
+            c"../../test/unittests/compiler/loop-peeling-unittest.cc",
+            290
         );
-        let loop_tree = LoopPeelingTest::get_loop_tree(this as *mut LoopPeelingTest);
-        let loop_ = LoopTree::containing_loop(loop_tree, inner.loop_);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"loop".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &raw const loop_,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        289,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"loop->depth()".as_ptr(),
-                &1,
-                &LoopTreeLoop::depth(loop_),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        290,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
         let peeler = LoopPeeler::new(
-            GraphTest::graph(this as *mut GraphTest),
-            GraphTest::common(this as *mut GraphTest),
+            self.graph(),
+            self.common(),
             loop_tree,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            GraphTest::source_positions(this as *mut GraphTest),
-            GraphTest::node_origins(this as *mut GraphTest),
+            self.zone(),
+            self.source_positions(),
+            self.node_origins(),
         );
-        let peeled = LoopPeelingTest::peel(this as *mut LoopPeelingTest, peeler, loop_);
-        LoopPeelingTest::expect_not_peeled(this as *mut LoopPeelingTest, outer.loop_, peeled);
-        LoopPeelingTest::expect_not_peeled(this as *mut LoopPeelingTest, outer.branch, peeled);
-        LoopPeelingTest::expect_not_peeled(this as *mut LoopPeelingTest, outer.if_true, peeled);
-        LoopPeelingTest::expect_not_peeled(this as *mut LoopPeelingTest, outer.if_false, peeled);
-        LoopPeelingTest::expect_not_peeled(this as *mut LoopPeelingTest, outer.exit, peeled);
-        let bri = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, inner.branch, peeled);
-        let if_truei = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, inner.if_true, peeled);
-        let if_falsei = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, inner.if_false, peeled);
+        let peeled = self.peel(peeler, loop_);
+        self.expect_not_peeled(outer.loop_, peeled);
+        self.expect_not_peeled(outer.branch, peeled);
+        self.expect_not_peeled(outer.if_true, peeled);
+        self.expect_not_peeled(outer.if_false, peeled);
+        self.expect_not_peeled(outer.exit, peeled);
+        let bri = self.expect_peeled(inner.branch, peeled);
+        let if_truei = self.expect_peeled(inner.if_true, peeled);
+        let if_falsei = self.expect_peeled(inner.if_false, peeled);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_branch(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), p0);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_2.p(),
-                                LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, inner.loop_, peeled),
-                            );
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"bri".as_ptr(), &raw const bri);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        306,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_true(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), bri);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"if_truei".as_ptr(), &raw const if_truei);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        307,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_false(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), bri);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"if_falsei".as_ptr(), &raw const if_falsei);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        308,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_merge(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), inner.if_false);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), if_falsei);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"inner.exit".as_ptr(), &raw const inner.exit);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        310,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_loop(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), GraphTest::start(this as *mut GraphTest));
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), inner.exit);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"outer.loop".as_ptr(), &raw const outer.loop_);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        311,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_int32_add(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), c.base);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), c.inc);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(
-                    &raw mut gtest_ar, t_4.live(), c"peeled->map(c.add)".as_ptr(), &PeeledIteration::map(peeled, c.add)
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(p0));
+                rt::object!(
+                    Matcher<Ptr<Node>>,
+                    t_2 = <Matcher<Ptr<Node>>>::construct_from_value(self.expect_peeled(inner.loop_, peeled))
                 );
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_branch(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"bri".p(), bri.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                        306,
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            {
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(bri));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_true(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"if_truei".p(), if_truei.p());
+            }
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                        307,
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            {
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(bri));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_false(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"if_falsei".p(), if_falsei.p());
+            }
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                        308,
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            {
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(inner.if_false));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(if_falsei));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_merge(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"inner.exit".p(), inner.exit.p());
+            }
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                        310,
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            {
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(self.start()));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(inner.exit));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_loop(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"outer.loop".p(), outer.loop_.p());
+            }
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                        311,
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            {
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(c.base));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(c.inc));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_int32_add(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"peeled->map(c.add)".p(), Ptr::to(&mut peeled.map(c.add)));
+            }
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         312,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<MachineRepresentation>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, Matcher<*mut Node>);
-                rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_6.p(), {
-                    is_phi(
-                        t_5.p(),
-                        {
-                            <Matcher<MachineRepresentation>>::construct_from_value(
-                                t.p(),
-                                MachineRepresentation::Tagged,
-                            );
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), c.phi);
-                            t_2.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_3.p(), c.base);
-                            t_3.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_4.p(), inner.exit);
-                            t_4.live()
-                        },
-                    );
-                    t_5.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_6.live(), c"c.exit_marker".as_ptr(), &raw const c.exit_marker);
+                rt::object!(
+                    Matcher<MachineRepresentation>,
+                    t = <Matcher<MachineRepresentation>>::construct_from_value(MachineRepresentation::Tagged)
+                );
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(c.phi));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = <Matcher<Ptr<Node>>>::construct_from_value(c.base));
+                rt::object!(Matcher<Ptr<Node>>, t_4 = <Matcher<Ptr<Node>>>::construct_from_value(inner.exit));
+                rt::object!(Matcher<Ptr<Node>>, t_5 = is_phi(t, t_2, t_3, t_4));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_6 = make_predicate_formatter_from_matcher(t_5)
+                );
+                t_6.call(gtest_ar.p(), c"c.exit_marker".p(), c.exit_marker.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         315,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<MachineRepresentation>);
-                rt::temp!(t_2, Matcher<i32>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_7, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_7.p(), {
-                    is_phi(
-                        t_6.p(),
-                        {
-                            <Matcher<MachineRepresentation>>::construct_from_value(
-                                t.p(),
-                                MachineRepresentation::Tagged,
-                            );
-                            t.live()
-                        },
-                        {
-                            is_int32_constant(t_3.p(), {
-                                <Matcher<i32>>::construct_from_value(t_2.p(), 11);
-                                t_2.live()
-                            });
-                            t_3.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_4.p(), c.exit_marker);
-                            t_4.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_5.p(), outer.loop_);
-                            t_5.live()
-                        },
-                    );
-                    t_6.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_7.live(), c"phi".as_ptr(), &raw const phi);
+                rt::object!(
+                    Matcher<MachineRepresentation>,
+                    t = <Matcher<MachineRepresentation>>::construct_from_value(MachineRepresentation::Tagged)
+                );
+                rt::object!(Matcher<i32>, t_2 = <Matcher<i32>>::construct_from_value(11));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_int32_constant(t_2));
+                rt::object!(Matcher<Ptr<Node>>, t_4 = <Matcher<Ptr<Node>>>::construct_from_value(c.exit_marker));
+                rt::object!(Matcher<Ptr<Node>>, t_5 = <Matcher<Ptr<Node>>>::construct_from_value(outer.loop_));
+                rt::object!(Matcher<Ptr<Node>>, t_6 = is_phi(t, t_3, t_4, t_5));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_7 = make_predicate_formatter_from_matcher(t_6)
+                );
+                t_7.call(gtest_ar.p(), c"phi".p(), phi.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         318,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_5.p(), {
-                    is_return(
-                        t_4.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), phi);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_2.p(),
-                                GraphTest::start(this as *mut GraphTest),
-                            );
-                            t_2.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_3.p(), outer.exit);
-                            t_3.live()
-                        },
-                    );
-                    t_4.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_5.live(), c"r".as_ptr(), &raw const r);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        320,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(phi));
+            rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(self.start()));
+            rt::object!(Matcher<Ptr<Node>>, t_3 = <Matcher<Ptr<Node>>>::construct_from_value(outer.exit));
+            rt::object!(Matcher<Ptr<Node>>, t_4 = is_return(t, t_2, t_3));
+            rt::object!(
+                PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                t_5 = make_predicate_formatter_from_matcher(t_4)
+            );
+            t_5.call(gtest_ar.p(), c"r".p(), r.p());
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                    320,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static LOOP_PEELING_TEST_SIMPLE_INNER_COUNTER_PEEL_INNER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static LOOP_PEELING_TEST_SIMPLE_INNER_COUNTER_PEEL_INNER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_loop_peeling_test_simple_inner_counter_peel_inner_test_test_info() {
-    *LOOP_PEELING_TEST_SIMPLE_INNER_COUNTER_PEEL_INNER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleInnerCounter_peel_inner".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 277)).0, get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 277), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 277), UniquePtrLoopPeelingTestSimpleInnerCounterPeelInnerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopPeelingTestSimpleInnerCounterPeelInnerTest>(TestFactoryImpl::<LoopPeelingTestSimpleInnerCounterPeelInnerTest>::new_loop_peeling_test_simple_inner_counter_peel_inner_test())).0) as *mut TestFactoryBase)
+    *LOOP_PEELING_TEST_SIMPLE_INNER_COUNTER_PEEL_INNER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LoopPeelingTest".p(), rt::zeroed!(allocator<i8>))).0), c"SimpleInnerCounter_peel_inner".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 277)).0), get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), 277), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), 277), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLoopPeelingTestSimpleInnerCounterPeelInnerTest>(TestFactoryImpl::<LoopPeelingTestSimpleInnerCounterPeelInnerTest>::new_loop_peeling_test_simple_inner_counter_peel_inner_test())).0).release().cast())
     };
 }
 
 impl LoopPeelingTestSimpleInnerCounterPeelInnerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LoopPeelingTest::construct(this as *mut LoopPeelingTest);
-        *(this as *mut *const rt::Table) = rt::table!(LOOP_PEELING_TEST_SIMPLE_INNER_COUNTER_PEEL_INNER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LoopPeelingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LOOP_PEELING_TEST_SIMPLE_INNER_COUNTER_PEEL_INNER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LoopPeelingTest::destroy(this as *mut LoopPeelingTest); }
+    pub unsafe fn destroy(&self) { LoopPeelingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2799,15 +1656,18 @@ pub static LOOP_PEELING_TEST_SIMPLE_INNER_COUNTER_PEEL_INNER_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LoopPeelingTestSimpleInnerCounterPeelInnerTestVtable {
-        destroy: LoopPeelingTestSimpleInnerCounterPeelInnerTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LoopPeelingTestSimpleInnerCounterPeelInnerTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LoopPeelingTestSimpleInnerCounterPeelInnerTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2817,513 +1677,297 @@ pub struct LoopPeelingTestTwoBackedgeLoopTest {
     pub base: LoopPeelingTest,
 }
 
+rt::derives!(LoopPeelingTestTwoBackedgeLoopTest, base: LoopPeelingTest);
+
 impl LoopPeelingTestTwoBackedgeLoopTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
-        let loop_ = TFGraph::new_node_with_3_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::loop_(GraphTest::common(this as *mut GraphTest), 3, &FeedbackSource::new()),
-            GraphTest::start(this as *mut GraphTest),
-            GraphTest::start(this as *mut GraphTest),
-            GraphTest::start(this as *mut GraphTest),
+    pub unsafe fn test_body(&self) {
+        let p0 = self.parameter(0);
+        let loop_ = self.graph().new_node_with_3_nodes(
+            self.common().loop_(3, Ptr::to(&mut FeedbackSource::new())),
+            self.start(),
+            self.start(),
+            self.start(),
         );
-        let b1 = LoopPeelingTest::new_branch(this as *mut LoopPeelingTest, p0, loop_);
-        let b2 = LoopPeelingTest::new_branch(this as *mut LoopPeelingTest, p0, b1.if_true);
-        Node::replace_input(loop_, 1, b2.if_true);
-        Node::replace_input(loop_, 2, b2.if_false);
-        let exit = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::loop_exit(GraphTest::common(this as *mut GraphTest)),
-            b1.if_false,
-            loop_,
-        );
-        let r = LoopPeelingTest::insert_return(
-            this as *mut LoopPeelingTest,
-            p0,
-            GraphTest::start(this as *mut GraphTest),
-            exit,
-        );
-        let peeled = LoopPeelingTest::peel_one(this as *mut LoopPeelingTest);
-        let b1b = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b1.branch, peeled);
-        let b1t = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b1.if_true, peeled);
-        let b1f = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b1.if_false, peeled);
+        let b1 = self.new_branch(p0, loop_);
+        let b2 = self.new_branch(p0, b1.if_true);
+        loop_.replace_input(1, b2.if_true);
+        loop_.replace_input(2, b2.if_false);
+        let exit = self.graph().new_node_with_2_nodes(self.common().loop_exit(), b1.if_false, loop_);
+        let r = self.insert_return(p0, self.start(), exit);
+        let peeled = self.peel_one();
+        let b1b = self.expect_peeled(b1.branch, peeled);
+        let b1t = self.expect_peeled(b1.if_true, peeled);
+        let b1f = self.expect_peeled(b1.if_false, peeled);
+        expect_that_4!(self, b1b.p(), p0, c"b1b", 343);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_branch(
-                        t_2.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), p0);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_3.p(),
-                                GraphTest::start(this as *mut GraphTest),
-                            );
-                            t_3.live()
-                        },
-                    );
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"b1b".as_ptr(), &raw const b1b);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        343,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_true(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), b1b);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(
-                    &raw mut gtest_ar,
-                    t_3.live(),
-                    c"ExpectPeeled(b1.if_true, peeled)".as_ptr(),
-                    &LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b1.if_true, peeled),
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b1b));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_true(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(
+                    gtest_ar.p(),
+                    c"ExpectPeeled(b1.if_true, peeled)".p(),
+                    Ptr::to(&mut self.expect_peeled(b1.if_true, peeled)),
                 );
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         344,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_false(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), b1b);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"b1f".as_ptr(), &raw const b1f);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b1b));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_false(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"b1f".p(), b1f.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         345,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        let b2b = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b2.branch, peeled);
-        let b2t = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b2.if_true, peeled);
-        let b2f = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b2.if_false, peeled);
+        let b2b = self.expect_peeled(b2.branch, peeled);
+        let b2t = self.expect_peeled(b2.if_true, peeled);
+        let b2f = self.expect_peeled(b2.if_false, peeled);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_branch(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), p0);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), b1t);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"b2b".as_ptr(), &raw const b2b);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(p0));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(b1t));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_branch(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"b2b".p(), b2b.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         351,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_true(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), b2b);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"b2t".as_ptr(), &raw const b2t);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b2b));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_true(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"b2t".p(), b2t.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         352,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_false(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), b2b);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"b2f".as_ptr(), &raw const b2f);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b2b));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_false(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"b2f".p(), b2f.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         353,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_7, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_7.p(), {
-                    is_loop_with_control2_matcher(
-                        t_6.p(),
-                        {
-                            is_merge(
-                                t_3.p(),
-                                {
-                                    <Matcher<*mut Node>>::construct_from_value(t.p(), b2t);
-                                    t.live()
-                                },
-                                {
-                                    <Matcher<*mut Node>>::construct_from_value(t_2.p(), b2f);
-                                    t_2.live()
-                                },
-                            );
-                            t_3.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_4.p(), b2.if_true);
-                            t_4.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_5.p(), b2.if_false);
-                            t_5.live()
-                        },
-                    );
-                    t_6.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_7.live(), c"loop".as_ptr(), &raw const loop_);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b2t));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(b2f));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_merge(t, t_2));
+                rt::object!(Matcher<Ptr<Node>>, t_4 = <Matcher<Ptr<Node>>>::construct_from_value(b2.if_true));
+                rt::object!(Matcher<Ptr<Node>>, t_5 = <Matcher<Ptr<Node>>>::construct_from_value(b2.if_false));
+                rt::object!(Matcher<Ptr<Node>>, t_6 = is_loop_with_control2_matcher(t_3, t_4, t_5));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_7 = make_predicate_formatter_from_matcher(t_6)
+                );
+                t_7.call(gtest_ar.p(), c"loop".p(), loop_.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         355,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_merge(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), b1.if_false);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), b1f);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"exit".as_ptr(), &raw const exit);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b1.if_false));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(b1f));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_merge(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"exit".p(), exit.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         356,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_5.p(), {
-                    is_return(
-                        t_4.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), p0);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_2.p(),
-                                GraphTest::start(this as *mut GraphTest),
-                            );
-                            t_2.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_3.p(), exit);
-                            t_3.live()
-                        },
-                    );
-                    t_4.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_5.live(), c"r".as_ptr(), &raw const r);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        357,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(p0));
+            rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(self.start()));
+            rt::object!(Matcher<Ptr<Node>>, t_3 = <Matcher<Ptr<Node>>>::construct_from_value(exit));
+            rt::object!(Matcher<Ptr<Node>>, t_4 = is_return(t, t_2, t_3));
+            rt::object!(
+                PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                t_5 = make_predicate_formatter_from_matcher(t_4)
+            );
+            t_5.call(gtest_ar.p(), c"r".p(), r.p());
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                    357,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_loop_peeling_test_two_backedge_loop_test_test_info() {
-    *LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_TEST_TEST_INFO.start() = {
+    *LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"TwoBackedgeLoop".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"LoopPeelingTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"TwoBackedgeLoop".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    324,
                 ))
                 .0,
-                324,
-            ))
-            .0,
+            ),
             get_type_id_loop_peeling_test(),
             SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                 324,
             ),
             SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                 324,
             ),
-            UniquePtrLoopPeelingTestTwoBackedgeLoopTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrLoopPeelingTestTwoBackedgeLoopTest>(
                     TestFactoryImpl::<LoopPeelingTestTwoBackedgeLoopTest>::new_loop_peeling_test_two_backedge_loop_test(
                     ),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl LoopPeelingTestTwoBackedgeLoopTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LoopPeelingTest::construct(this as *mut LoopPeelingTest);
-        *(this as *mut *const rt::Table) = rt::table!(LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LoopPeelingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LoopPeelingTest::destroy(this as *mut LoopPeelingTest); }
+    pub unsafe fn destroy(&self) { LoopPeelingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3343,15 +1987,18 @@ pub static LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LoopPeelingTestTwoBackedgeLoopTestVtable {
-        destroy: LoopPeelingTestTwoBackedgeLoopTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LoopPeelingTestTwoBackedgeLoopTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LoopPeelingTestTwoBackedgeLoopTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3361,682 +2008,348 @@ pub struct LoopPeelingTestTwoBackedgeLoopWithPhiTest {
     pub base: LoopPeelingTest,
 }
 
+rt::derives!(LoopPeelingTestTwoBackedgeLoopWithPhiTest, base: LoopPeelingTest);
+
 impl LoopPeelingTestTwoBackedgeLoopWithPhiTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
-        let loop_ = TFGraph::new_node_with_3_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::loop_(GraphTest::common(this as *mut GraphTest), 3, &FeedbackSource::new()),
-            GraphTest::start(this as *mut GraphTest),
-            GraphTest::start(this as *mut GraphTest),
-            GraphTest::start(this as *mut GraphTest),
+    pub unsafe fn test_body(&self) {
+        let p0 = self.parameter(0);
+        let loop_ = self.graph().new_node_with_3_nodes(
+            self.common().loop_(3, Ptr::to(&mut FeedbackSource::new())),
+            self.start(),
+            self.start(),
+            self.start(),
         );
-        let b1 = LoopPeelingTest::new_branch(this as *mut LoopPeelingTest, p0, loop_);
-        let b2 = LoopPeelingTest::new_branch(this as *mut LoopPeelingTest, p0, b1.if_true);
-        let phi = TFGraph::new_node_with_4_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Tagged, 3),
-            GraphTest::int32_constant(this as *mut GraphTest, 0),
-            GraphTest::int32_constant(this as *mut GraphTest, 1),
-            GraphTest::int32_constant(this as *mut GraphTest, 2),
+        let b1 = self.new_branch(p0, loop_);
+        let b2 = self.new_branch(p0, b1.if_true);
+        let phi = self.graph().new_node_with_4_nodes(
+            self.common().phi(MachineRepresentation::Tagged, 3),
+            self.int32_constant(0),
+            self.int32_constant(1),
+            self.int32_constant(2),
             loop_,
         );
-        Node::replace_input(loop_, 1, b2.if_true);
-        Node::replace_input(loop_, 2, b2.if_false);
-        let exit = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::loop_exit(GraphTest::common(this as *mut GraphTest)),
-            b1.if_false,
-            loop_,
-        );
-        let exit_marker = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::loop_exit_value(
-                GraphTest::common(this as *mut GraphTest),
-                MachineRepresentation::Tagged,
-            ),
-            phi,
-            exit,
-        );
-        let r = LoopPeelingTest::insert_return(
-            this as *mut LoopPeelingTest,
-            exit_marker,
-            GraphTest::start(this as *mut GraphTest),
-            exit,
-        );
-        let peeled = LoopPeelingTest::peel_one(this as *mut LoopPeelingTest);
-        let b1b = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b1.branch, peeled);
-        let b1t = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b1.if_true, peeled);
-        let b1f = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b1.if_false, peeled);
+        loop_.replace_input(1, b2.if_true);
+        loop_.replace_input(2, b2.if_false);
+        let exit = self.graph().new_node_with_2_nodes(self.common().loop_exit(), b1.if_false, loop_);
+        let exit_marker =
+            self.graph().new_node_with_2_nodes(self.common().loop_exit_value(MachineRepresentation::Tagged), phi, exit);
+        let r = self.insert_return(exit_marker, self.start(), exit);
+        let peeled = self.peel_one();
+        let b1b = self.expect_peeled(b1.branch, peeled);
+        let b1t = self.expect_peeled(b1.if_true, peeled);
+        let b1f = self.expect_peeled(b1.if_false, peeled);
+        expect_that_4!(self, b1b.p(), p0, c"b1b", 384);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_branch(
-                        t_2.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), p0);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_3.p(),
-                                GraphTest::start(this as *mut GraphTest),
-                            );
-                            t_3.live()
-                        },
-                    );
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"b1b".as_ptr(), &raw const b1b);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        384,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_true(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), b1b);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(
-                    &raw mut gtest_ar,
-                    t_3.live(),
-                    c"ExpectPeeled(b1.if_true, peeled)".as_ptr(),
-                    &LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b1.if_true, peeled),
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b1b));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_true(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(
+                    gtest_ar.p(),
+                    c"ExpectPeeled(b1.if_true, peeled)".p(),
+                    Ptr::to(&mut self.expect_peeled(b1.if_true, peeled)),
                 );
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         385,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_false(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), b1b);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"b1f".as_ptr(), &raw const b1f);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b1b));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_false(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"b1f".p(), b1f.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         386,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        let b2b = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b2.branch, peeled);
-        let b2t = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b2.if_true, peeled);
-        let b2f = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b2.if_false, peeled);
+        let b2b = self.expect_peeled(b2.branch, peeled);
+        let b2t = self.expect_peeled(b2.if_true, peeled);
+        let b2f = self.expect_peeled(b2.if_false, peeled);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_branch(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), p0);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), b1t);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"b2b".as_ptr(), &raw const b2b);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(p0));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(b1t));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_branch(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"b2b".p(), b2b.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         392,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_true(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), b2b);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"b2t".as_ptr(), &raw const b2t);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b2b));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_true(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"b2t".p(), b2t.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         393,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_false(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), b2b);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"b2f".as_ptr(), &raw const b2f);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b2b));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_false(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"b2f".p(), b2f.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         394,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_7, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_7.p(), {
-                    is_loop_with_control2_matcher(
-                        t_6.p(),
-                        {
-                            is_merge(
-                                t_3.p(),
-                                {
-                                    <Matcher<*mut Node>>::construct_from_value(t.p(), b2t);
-                                    t.live()
-                                },
-                                {
-                                    <Matcher<*mut Node>>::construct_from_value(t_2.p(), b2f);
-                                    t_2.live()
-                                },
-                            );
-                            t_3.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_4.p(), b2.if_true);
-                            t_4.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_5.p(), b2.if_false);
-                            t_5.live()
-                        },
-                    );
-                    t_6.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_7.live(), c"loop".as_ptr(), &raw const loop_);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b2t));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(b2f));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_merge(t, t_2));
+                rt::object!(Matcher<Ptr<Node>>, t_4 = <Matcher<Ptr<Node>>>::construct_from_value(b2.if_true));
+                rt::object!(Matcher<Ptr<Node>>, t_5 = <Matcher<Ptr<Node>>>::construct_from_value(b2.if_false));
+                rt::object!(Matcher<Ptr<Node>>, t_6 = is_loop_with_control2_matcher(t_3, t_4, t_5));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_7 = make_predicate_formatter_from_matcher(t_6)
+                );
+                t_7.call(gtest_ar.p(), c"loop".p(), loop_.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         396,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<MachineRepresentation>);
-                rt::temp!(t_2, Matcher<MachineRepresentation>);
-                rt::temp!(t_3, Matcher<i32>);
-                rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, Matcher<i32>);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node>);
-                rt::temp!(t_8, Matcher<*mut Node>);
-                rt::temp!(t_9, Matcher<*mut Node>);
-                rt::temp!(t_10, Matcher<*mut Node>);
-                rt::temp!(t_11, Matcher<i32>);
-                rt::temp!(t_12, Matcher<*mut Node>);
-                rt::temp!(t_13, Matcher<i32>);
-                rt::temp!(t_14, Matcher<*mut Node>);
-                rt::temp!(t_15, Matcher<*mut Node>);
-                rt::temp!(t_16, Matcher<*mut Node>);
-                rt::temp!(t_17, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_17.p(), {
-                    is_phi_with_merge_matcher(
-                        t_16.p(),
-                        {
-                            <Matcher<MachineRepresentation>>::construct_from_value(
-                                t.p(),
-                                MachineRepresentation::Tagged,
-                            );
-                            t.live()
-                        },
-                        {
-                            is_phi(
-                                t_10.p(),
-                                {
-                                    <Matcher<MachineRepresentation>>::construct_from_value(
-                                        t_2.p(),
-                                        MachineRepresentation::Tagged,
-                                    );
-                                    t_2.live()
-                                },
-                                {
-                                    is_int32_constant(t_4.p(), {
-                                        <Matcher<i32>>::construct_from_value(t_3.p(), 1);
-                                        t_3.live()
-                                    });
-                                    t_4.live()
-                                },
-                                {
-                                    is_int32_constant(t_6.p(), {
-                                        <Matcher<i32>>::construct_from_value(t_5.p(), 2);
-                                        t_5.live()
-                                    });
-                                    t_6.live()
-                                },
-                                {
-                                    is_merge(
-                                        t_9.p(),
-                                        {
-                                            <Matcher<*mut Node>>::construct_from_value(t_7.p(), b2t);
-                                            t_7.live()
-                                        },
-                                        {
-                                            <Matcher<*mut Node>>::construct_from_value(t_8.p(), b2f);
-                                            t_8.live()
-                                        },
-                                    );
-                                    t_9.live()
-                                },
-                            );
-                            t_10.live()
-                        },
-                        {
-                            is_int32_constant(t_12.p(), {
-                                <Matcher<i32>>::construct_from_value(t_11.p(), 1);
-                                t_11.live()
-                            });
-                            t_12.live()
-                        },
-                        {
-                            is_int32_constant(t_14.p(), {
-                                <Matcher<i32>>::construct_from_value(t_13.p(), 2);
-                                t_13.live()
-                            });
-                            t_14.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_15.p(), loop_);
-                            t_15.live()
-                        },
-                    );
-                    t_16.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_17.live(), c"phi".as_ptr(), &raw const phi);
+                rt::object!(
+                    Matcher<MachineRepresentation>,
+                    t = <Matcher<MachineRepresentation>>::construct_from_value(MachineRepresentation::Tagged)
+                );
+                rt::object!(
+                    Matcher<MachineRepresentation>,
+                    t_2 = <Matcher<MachineRepresentation>>::construct_from_value(MachineRepresentation::Tagged)
+                );
+                rt::object!(Matcher<i32>, t_3 = <Matcher<i32>>::construct_from_value(1));
+                rt::object!(Matcher<Ptr<Node>>, t_4 = is_int32_constant(t_3));
+                rt::object!(Matcher<i32>, t_5 = <Matcher<i32>>::construct_from_value(2));
+                rt::object!(Matcher<Ptr<Node>>, t_6 = is_int32_constant(t_5));
+                rt::object!(Matcher<Ptr<Node>>, t_7 = <Matcher<Ptr<Node>>>::construct_from_value(b2t));
+                rt::object!(Matcher<Ptr<Node>>, t_8 = <Matcher<Ptr<Node>>>::construct_from_value(b2f));
+                rt::object!(Matcher<Ptr<Node>>, t_9 = is_merge(t_7, t_8));
+                rt::object!(Matcher<Ptr<Node>>, t_10 = is_phi(t_2, t_4, t_6, t_9));
+                rt::object!(Matcher<i32>, t_11 = <Matcher<i32>>::construct_from_value(1));
+                rt::object!(Matcher<Ptr<Node>>, t_12 = is_int32_constant(t_11));
+                rt::object!(Matcher<i32>, t_13 = <Matcher<i32>>::construct_from_value(2));
+                rt::object!(Matcher<Ptr<Node>>, t_14 = is_int32_constant(t_13));
+                rt::object!(Matcher<Ptr<Node>>, t_15 = <Matcher<Ptr<Node>>>::construct_from_value(loop_));
+                rt::object!(Matcher<Ptr<Node>>, t_16 = is_phi_with_merge_matcher(t, t_10, t_12, t_14, t_15));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_17 = make_predicate_formatter_from_matcher(t_16)
+                );
+                t_17.call(gtest_ar.p(), c"phi".p(), phi.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         402,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_merge(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), b1.if_false);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), b1f);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"exit".as_ptr(), &raw const exit);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b1.if_false));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(b1f));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_merge(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"exit".p(), exit.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         404,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<MachineRepresentation>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<i32>);
-                rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_7, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_7.p(), {
-                    is_phi(
-                        t_6.p(),
-                        {
-                            <Matcher<MachineRepresentation>>::construct_from_value(
-                                t.p(),
-                                MachineRepresentation::Tagged,
-                            );
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), phi);
-                            t_2.live()
-                        },
-                        {
-                            is_int32_constant(t_4.p(), {
-                                <Matcher<i32>>::construct_from_value(t_3.p(), 0);
-                                t_3.live()
-                            });
-                            t_4.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_5.p(), exit);
-                            t_5.live()
-                        },
-                    );
-                    t_6.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_7.live(), c"exit_marker".as_ptr(), &raw const exit_marker);
+                rt::object!(
+                    Matcher<MachineRepresentation>,
+                    t = <Matcher<MachineRepresentation>>::construct_from_value(MachineRepresentation::Tagged)
+                );
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(phi));
+                rt::object!(Matcher<i32>, t_3 = <Matcher<i32>>::construct_from_value(0));
+                rt::object!(Matcher<Ptr<Node>>, t_4 = is_int32_constant(t_3));
+                rt::object!(Matcher<Ptr<Node>>, t_5 = <Matcher<Ptr<Node>>>::construct_from_value(exit));
+                rt::object!(Matcher<Ptr<Node>>, t_6 = is_phi(t, t_2, t_4, t_5));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_7 = make_predicate_formatter_from_matcher(t_6)
+                );
+                t_7.call(gtest_ar.p(), c"exit_marker".p(), exit_marker.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         406,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_5.p(), {
-                    is_return(
-                        t_4.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), exit_marker);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_2.p(),
-                                GraphTest::start(this as *mut GraphTest),
-                            );
-                            t_2.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_3.p(), exit);
-                            t_3.live()
-                        },
-                    );
-                    t_4.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_5.live(), c"r".as_ptr(), &raw const r);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        407,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(exit_marker));
+            rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(self.start()));
+            rt::object!(Matcher<Ptr<Node>>, t_3 = <Matcher<Ptr<Node>>>::construct_from_value(exit));
+            rt::object!(Matcher<Ptr<Node>>, t_4 = is_return(t, t_2, t_3));
+            rt::object!(
+                PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                t_5 = make_predicate_formatter_from_matcher(t_4)
+            );
+            t_5.call(gtest_ar.p(), c"r".p(), r.p());
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                    407,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_PHI_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_PHI_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_loop_peeling_test_two_backedge_loop_with_phi_test_test_info() {
-    *LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_PHI_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoBackedgeLoopWithPhi".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 361)).0, get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 361), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 361), UniquePtrLoopPeelingTestTwoBackedgeLoopWithPhiTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopPeelingTestTwoBackedgeLoopWithPhiTest>(TestFactoryImpl::<LoopPeelingTestTwoBackedgeLoopWithPhiTest>::new_loop_peeling_test_two_backedge_loop_with_phi_test())).0) as *mut TestFactoryBase)
+    *LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_PHI_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LoopPeelingTest".p(), rt::zeroed!(allocator<i8>))).0), c"TwoBackedgeLoopWithPhi".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 361)).0), get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), 361), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), 361), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLoopPeelingTestTwoBackedgeLoopWithPhiTest>(TestFactoryImpl::<LoopPeelingTestTwoBackedgeLoopWithPhiTest>::new_loop_peeling_test_two_backedge_loop_with_phi_test())).0).release().cast())
     };
 }
 
 impl LoopPeelingTestTwoBackedgeLoopWithPhiTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LoopPeelingTest::construct(this as *mut LoopPeelingTest);
-        *(this as *mut *const rt::Table) = rt::table!(LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_PHI_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LoopPeelingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_PHI_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LoopPeelingTest::destroy(this as *mut LoopPeelingTest); }
+    pub unsafe fn destroy(&self) { LoopPeelingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -4056,15 +2369,18 @@ pub static LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_PHI_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LoopPeelingTestTwoBackedgeLoopWithPhiTestVtable {
-        destroy: LoopPeelingTestTwoBackedgeLoopWithPhiTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LoopPeelingTestTwoBackedgeLoopWithPhiTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LoopPeelingTestTwoBackedgeLoopWithPhiTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -4074,805 +2390,394 @@ pub struct LoopPeelingTestTwoBackedgeLoopWithCounterTest {
     pub base: LoopPeelingTest,
 }
 
+rt::derives!(LoopPeelingTestTwoBackedgeLoopWithCounterTest, base: LoopPeelingTest);
+
 impl LoopPeelingTestTwoBackedgeLoopWithCounterTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
-        let loop_ = TFGraph::new_node_with_3_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::loop_(GraphTest::common(this as *mut GraphTest), 3, &FeedbackSource::new()),
-            GraphTest::start(this as *mut GraphTest),
-            GraphTest::start(this as *mut GraphTest),
-            GraphTest::start(this as *mut GraphTest),
+    pub unsafe fn test_body(&self) {
+        let p0 = self.parameter(0);
+        let loop_ = self.graph().new_node_with_3_nodes(
+            self.common().loop_(3, Ptr::to(&mut FeedbackSource::new())),
+            self.start(),
+            self.start(),
+            self.start(),
         );
-        let b1 = LoopPeelingTest::new_branch(this as *mut LoopPeelingTest, p0, loop_);
-        let b2 = LoopPeelingTest::new_branch(this as *mut LoopPeelingTest, p0, b1.if_true);
-        let phi = TFGraph::new_node_with_4_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Tagged, 3),
-            GraphTest::int32_constant(this as *mut GraphTest, 0),
-            GraphTest::int32_constant(this as *mut GraphTest, 1),
-            GraphTest::int32_constant(this as *mut GraphTest, 2),
+        let b1 = self.new_branch(p0, loop_);
+        let b2 = self.new_branch(p0, b1.if_true);
+        let phi = self.graph().new_node_with_4_nodes(
+            self.common().phi(MachineRepresentation::Tagged, 3),
+            self.int32_constant(0),
+            self.int32_constant(1),
+            self.int32_constant(2),
             loop_,
         );
-        Node::replace_input(
-            phi,
+        phi.replace_input(
             1,
-            TFGraph::new_node_with_2_nodes(
-                GraphTest::graph(this as *mut GraphTest),
-                MachineOperatorBuilder::int32_add(LoopPeelingTest::machine(this as *mut LoopPeelingTest)),
-                phi,
-                GraphTest::int32_constant(this as *mut GraphTest, 1),
-            ),
+            self.graph().new_node_with_2_nodes(self.machine().int32_add(), phi, self.int32_constant(1)),
         );
-        Node::replace_input(
-            phi,
+        phi.replace_input(
             2,
-            TFGraph::new_node_with_2_nodes(
-                GraphTest::graph(this as *mut GraphTest),
-                MachineOperatorBuilder::int32_add(LoopPeelingTest::machine(this as *mut LoopPeelingTest)),
-                phi,
-                GraphTest::int32_constant(this as *mut GraphTest, 2),
-            ),
+            self.graph().new_node_with_2_nodes(self.machine().int32_add(), phi, self.int32_constant(2)),
         );
-        Node::replace_input(loop_, 1, b2.if_true);
-        Node::replace_input(loop_, 2, b2.if_false);
-        let exit = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::loop_exit(GraphTest::common(this as *mut GraphTest)),
-            b1.if_false,
-            loop_,
-        );
-        let exit_marker = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::loop_exit_value(
-                GraphTest::common(this as *mut GraphTest),
-                MachineRepresentation::Tagged,
-            ),
-            phi,
-            exit,
-        );
-        let r = LoopPeelingTest::insert_return(
-            this as *mut LoopPeelingTest,
-            exit_marker,
-            GraphTest::start(this as *mut GraphTest),
-            exit,
-        );
-        let peeled = LoopPeelingTest::peel_one(this as *mut LoopPeelingTest);
-        let b1b = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b1.branch, peeled);
-        let b1t = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b1.if_true, peeled);
-        let b1f = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b1.if_false, peeled);
+        loop_.replace_input(1, b2.if_true);
+        loop_.replace_input(2, b2.if_false);
+        let exit = self.graph().new_node_with_2_nodes(self.common().loop_exit(), b1.if_false, loop_);
+        let exit_marker =
+            self.graph().new_node_with_2_nodes(self.common().loop_exit_value(MachineRepresentation::Tagged), phi, exit);
+        let r = self.insert_return(exit_marker, self.start(), exit);
+        let peeled = self.peel_one();
+        let b1b = self.expect_peeled(b1.branch, peeled);
+        let b1t = self.expect_peeled(b1.if_true, peeled);
+        let b1f = self.expect_peeled(b1.if_false, peeled);
+        expect_that_4!(self, b1b.p(), p0, c"b1b", 439);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_branch(
-                        t_2.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), p0);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_3.p(),
-                                GraphTest::start(this as *mut GraphTest),
-                            );
-                            t_3.live()
-                        },
-                    );
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"b1b".as_ptr(), &raw const b1b);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        439,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_true(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), b1b);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(
-                    &raw mut gtest_ar,
-                    t_3.live(),
-                    c"ExpectPeeled(b1.if_true, peeled)".as_ptr(),
-                    &LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b1.if_true, peeled),
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b1b));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_true(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(
+                    gtest_ar.p(),
+                    c"ExpectPeeled(b1.if_true, peeled)".p(),
+                    Ptr::to(&mut self.expect_peeled(b1.if_true, peeled)),
                 );
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         440,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_false(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), b1b);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"b1f".as_ptr(), &raw const b1f);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b1b));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_false(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"b1f".p(), b1f.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         441,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        let b2b = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b2.branch, peeled);
-        let b2t = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b2.if_true, peeled);
-        let b2f = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b2.if_false, peeled);
+        let b2b = self.expect_peeled(b2.branch, peeled);
+        let b2t = self.expect_peeled(b2.if_true, peeled);
+        let b2f = self.expect_peeled(b2.if_false, peeled);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_branch(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), p0);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), b1t);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"b2b".as_ptr(), &raw const b2b);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(p0));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(b1t));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_branch(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"b2b".p(), b2b.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         447,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_true(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), b2b);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"b2t".as_ptr(), &raw const b2t);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b2b));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_true(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"b2t".p(), b2t.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         448,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_false(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), b2b);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"b2f".as_ptr(), &raw const b2f);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b2b));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_false(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"b2f".p(), b2f.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         449,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         let mut entry = Capture::new();
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, VariadicMatcherAllOfMatcherImpl);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node>);
-                rt::temp!(t_8, Matcher<*mut Node>);
-                rt::temp!(t_9, Matcher<*mut Node>);
-                rt::temp!(t_10, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_10.p(), {
-                    is_loop_with_control2_matcher(
-                        t_9.p(),
-                        {
-                            VariadicMatcherAllOfMatcherImpl::to_matcher::<
-                                Matcher<*mut Node>,
-                                *mut Node,
-                                *mut Node,
-                                AllOfMatcherImpl,
-                            >(t_6.p(), {
-                                all_of(
-                                    t_5.p(),
-                                    {
-                                        capture_eq(t.p(), &raw mut entry);
-                                        t.live()
-                                    },
-                                    {
-                                        is_merge(
-                                            t_4.p(),
-                                            {
-                                                <Matcher<*mut Node>>::construct_from_value(t_2.p(), b2t);
-                                                t_2.live()
-                                            },
-                                            {
-                                                <Matcher<*mut Node>>::construct_from_value(t_3.p(), b2f);
-                                                t_3.live()
-                                            },
-                                        );
-                                        t_4.live()
-                                    },
-                                );
-                                t_5.live()
-                            });
-                            t_6.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_7.p(), b2.if_true);
-                            t_7.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_8.p(), b2.if_false);
-                            t_8.live()
-                        },
-                    );
-                    t_9.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_10.live(), c"loop".as_ptr(), &raw const loop_);
+                rt::object!(Matcher<Ptr<Node>>, t = capture_eq(entry.p()));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(b2t));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = <Matcher<Ptr<Node>>>::construct_from_value(b2f));
+                rt::object!(Matcher<Ptr<Node>>, t_4 = is_merge(t_2, t_3));
+                rt::object!(VariadicMatcherAllOfMatcherImpl, t_5 = all_of(t, t_4));
+                rt::object!(Matcher<Ptr<Node>>, t_6 = t_5.to_matcher::<Node, Ptr<Node>, AllOfMatcherImpl>());
+                rt::object!(Matcher<Ptr<Node>>, t_7 = <Matcher<Ptr<Node>>>::construct_from_value(b2.if_true));
+                rt::object!(Matcher<Ptr<Node>>, t_8 = <Matcher<Ptr<Node>>>::construct_from_value(b2.if_false));
+                rt::object!(Matcher<Ptr<Node>>, t_9 = is_loop_with_control2_matcher(t_6, t_7, t_8));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_10 = make_predicate_formatter_from_matcher(t_9)
+                );
+                t_10.call(gtest_ar.p(), c"loop".p(), loop_.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         453,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        let eval = Node::input_at(phi, 0);
+        let eval = phi.input_at(0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<MachineRepresentation>);
-                rt::temp!(t_2, Matcher<i32>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, Matcher<i32>);
-                rt::temp!(t_5, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_7, Matcher<i32>);
-                rt::temp!(t_8, Matcher<*mut Node>);
-                rt::temp!(t_9, Matcher<i32>);
-                rt::temp!(t_10, Matcher<*mut Node>);
-                rt::temp!(t_11, Matcher<*mut Node>);
-                rt::temp!(t_12, Matcher<*mut Node>);
-                rt::temp!(t_13, Matcher<*mut Node>);
-                rt::temp!(t_14, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_14.p(), {
-                    is_phi(
-                        t_13.p(),
-                        {
-                            <Matcher<MachineRepresentation>>::construct_from_value(
-                                t.p(),
-                                MachineRepresentation::Tagged,
-                            );
-                            t.live()
-                        },
-                        {
-                            is_int32_add(
-                                t_6.p(),
-                                {
-                                    is_int32_constant(t_3.p(), {
-                                        <Matcher<i32>>::construct_from_value(t_2.p(), 0);
-                                        t_2.live()
-                                    });
-                                    t_3.live()
-                                },
-                                {
-                                    is_int32_constant(t_5.p(), {
-                                        <Matcher<i32>>::construct_from_value(t_4.p(), 1);
-                                        t_4.live()
-                                    });
-                                    t_5.live()
-                                },
-                            );
-                            t_6.live()
-                        },
-                        {
-                            is_int32_add(
-                                t_11.p(),
-                                {
-                                    is_int32_constant(t_8.p(), {
-                                        <Matcher<i32>>::construct_from_value(t_7.p(), 0);
-                                        t_7.live()
-                                    });
-                                    t_8.live()
-                                },
-                                {
-                                    is_int32_constant(t_10.p(), {
-                                        <Matcher<i32>>::construct_from_value(t_9.p(), 2);
-                                        t_9.live()
-                                    });
-                                    t_10.live()
-                                },
-                            );
-                            t_11.live()
-                        },
-                        {
-                            capture_eq(t_12.p(), &raw mut entry);
-                            t_12.live()
-                        },
-                    );
-                    t_13.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_14.live(), c"eval".as_ptr(), &raw const eval);
+                rt::object!(
+                    Matcher<MachineRepresentation>,
+                    t = <Matcher<MachineRepresentation>>::construct_from_value(MachineRepresentation::Tagged)
+                );
+                rt::object!(Matcher<i32>, t_2 = <Matcher<i32>>::construct_from_value(0));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_int32_constant(t_2));
+                rt::object!(Matcher<i32>, t_4 = <Matcher<i32>>::construct_from_value(1));
+                rt::object!(Matcher<Ptr<Node>>, t_5 = is_int32_constant(t_4));
+                rt::object!(Matcher<Ptr<Node>>, t_6 = is_int32_add(t_3, t_5));
+                rt::object!(Matcher<i32>, t_7 = <Matcher<i32>>::construct_from_value(0));
+                rt::object!(Matcher<Ptr<Node>>, t_8 = is_int32_constant(t_7));
+                rt::object!(Matcher<i32>, t_9 = <Matcher<i32>>::construct_from_value(2));
+                rt::object!(Matcher<Ptr<Node>>, t_10 = is_int32_constant(t_9));
+                rt::object!(Matcher<Ptr<Node>>, t_11 = is_int32_add(t_8, t_10));
+                rt::object!(Matcher<Ptr<Node>>, t_12 = capture_eq(entry.p()));
+                rt::object!(Matcher<Ptr<Node>>, t_13 = is_phi(t, t_6, t_11, t_12));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_14 = make_predicate_formatter_from_matcher(t_13)
+                );
+                t_14.call(gtest_ar.p(), c"eval".p(), eval.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         460,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<MachineRepresentation>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, Matcher<i32>);
-                rt::temp!(t_5, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node>);
-                rt::temp!(t_8, Matcher<i32>);
-                rt::temp!(t_9, Matcher<*mut Node>);
-                rt::temp!(t_10, Matcher<*mut Node>);
-                rt::temp!(t_11, Matcher<*mut Node>);
-                rt::temp!(t_12, Matcher<*mut Node>);
-                rt::temp!(t_13, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_13.p(), {
-                    is_phi_with_merge_matcher(
-                        t_12.p(),
-                        {
-                            <Matcher<MachineRepresentation>>::construct_from_value(
-                                t.p(),
-                                MachineRepresentation::Tagged,
-                            );
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), eval);
-                            t_2.live()
-                        },
-                        {
-                            is_int32_add(
-                                t_6.p(),
-                                {
-                                    <Matcher<*mut Node>>::construct_from_value(t_3.p(), phi);
-                                    t_3.live()
-                                },
-                                {
-                                    is_int32_constant(t_5.p(), {
-                                        <Matcher<i32>>::construct_from_value(t_4.p(), 1);
-                                        t_4.live()
-                                    });
-                                    t_5.live()
-                                },
-                            );
-                            t_6.live()
-                        },
-                        {
-                            is_int32_add(
-                                t_10.p(),
-                                {
-                                    <Matcher<*mut Node>>::construct_from_value(t_7.p(), phi);
-                                    t_7.live()
-                                },
-                                {
-                                    is_int32_constant(t_9.p(), {
-                                        <Matcher<i32>>::construct_from_value(t_8.p(), 2);
-                                        t_8.live()
-                                    });
-                                    t_9.live()
-                                },
-                            );
-                            t_10.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_11.p(), loop_);
-                            t_11.live()
-                        },
-                    );
-                    t_12.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_13.live(), c"phi".as_ptr(), &raw const phi);
+                rt::object!(
+                    Matcher<MachineRepresentation>,
+                    t = <Matcher<MachineRepresentation>>::construct_from_value(MachineRepresentation::Tagged)
+                );
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(eval));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = <Matcher<Ptr<Node>>>::construct_from_value(phi));
+                rt::object!(Matcher<i32>, t_4 = <Matcher<i32>>::construct_from_value(1));
+                rt::object!(Matcher<Ptr<Node>>, t_5 = is_int32_constant(t_4));
+                rt::object!(Matcher<Ptr<Node>>, t_6 = is_int32_add(t_3, t_5));
+                rt::object!(Matcher<Ptr<Node>>, t_7 = <Matcher<Ptr<Node>>>::construct_from_value(phi));
+                rt::object!(Matcher<i32>, t_8 = <Matcher<i32>>::construct_from_value(2));
+                rt::object!(Matcher<Ptr<Node>>, t_9 = is_int32_constant(t_8));
+                rt::object!(Matcher<Ptr<Node>>, t_10 = is_int32_add(t_7, t_9));
+                rt::object!(Matcher<Ptr<Node>>, t_11 = <Matcher<Ptr<Node>>>::construct_from_value(loop_));
+                rt::object!(Matcher<Ptr<Node>>, t_12 = is_phi_with_merge_matcher(t, t_2, t_6, t_10, t_11));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_13 = make_predicate_formatter_from_matcher(t_12)
+                );
+                t_13.call(gtest_ar.p(), c"phi".p(), phi.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         464,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_merge(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), b1.if_false);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), b1f);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"exit".as_ptr(), &raw const exit);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b1.if_false));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(b1f));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_merge(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"exit".p(), exit.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         466,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<MachineRepresentation>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<i32>);
-                rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_7, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_7.p(), {
-                    is_phi(
-                        t_6.p(),
-                        {
-                            <Matcher<MachineRepresentation>>::construct_from_value(
-                                t.p(),
-                                MachineRepresentation::Tagged,
-                            );
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), phi);
-                            t_2.live()
-                        },
-                        {
-                            is_int32_constant(t_4.p(), {
-                                <Matcher<i32>>::construct_from_value(t_3.p(), 0);
-                                t_3.live()
-                            });
-                            t_4.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_5.p(), exit);
-                            t_5.live()
-                        },
-                    );
-                    t_6.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_7.live(), c"exit_marker".as_ptr(), &raw const exit_marker);
+                rt::object!(
+                    Matcher<MachineRepresentation>,
+                    t = <Matcher<MachineRepresentation>>::construct_from_value(MachineRepresentation::Tagged)
+                );
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(phi));
+                rt::object!(Matcher<i32>, t_3 = <Matcher<i32>>::construct_from_value(0));
+                rt::object!(Matcher<Ptr<Node>>, t_4 = is_int32_constant(t_3));
+                rt::object!(Matcher<Ptr<Node>>, t_5 = <Matcher<Ptr<Node>>>::construct_from_value(exit));
+                rt::object!(Matcher<Ptr<Node>>, t_6 = is_phi(t, t_2, t_4, t_5));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_7 = make_predicate_formatter_from_matcher(t_6)
+                );
+                t_7.call(gtest_ar.p(), c"exit_marker".p(), exit_marker.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         468,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_5.p(), {
-                    is_return(
-                        t_4.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), exit_marker);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_2.p(),
-                                GraphTest::start(this as *mut GraphTest),
-                            );
-                            t_2.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_3.p(), exit);
-                            t_3.live()
-                        },
-                    );
-                    t_4.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_5.live(), c"r".as_ptr(), &raw const r);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        469,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(exit_marker));
+            rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(self.start()));
+            rt::object!(Matcher<Ptr<Node>>, t_3 = <Matcher<Ptr<Node>>>::construct_from_value(exit));
+            rt::object!(Matcher<Ptr<Node>>, t_4 = is_return(t, t_2, t_3));
+            rt::object!(
+                PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                t_5 = make_predicate_formatter_from_matcher(t_4)
+            );
+            t_5.call(gtest_ar.p(), c"r".p(), r.p());
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                    469,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_COUNTER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_COUNTER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_loop_peeling_test_two_backedge_loop_with_counter_test_test_info() {
-    *LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_COUNTER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoBackedgeLoopWithCounter".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 411)).0, get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 411), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 411), UniquePtrLoopPeelingTestTwoBackedgeLoopWithCounterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopPeelingTestTwoBackedgeLoopWithCounterTest>(TestFactoryImpl::<LoopPeelingTestTwoBackedgeLoopWithCounterTest>::new_loop_peeling_test_two_backedge_loop_with_counter_test())).0) as *mut TestFactoryBase)
+    *LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_COUNTER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LoopPeelingTest".p(), rt::zeroed!(allocator<i8>))).0), c"TwoBackedgeLoopWithCounter".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 411)).0), get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), 411), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), 411), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLoopPeelingTestTwoBackedgeLoopWithCounterTest>(TestFactoryImpl::<LoopPeelingTestTwoBackedgeLoopWithCounterTest>::new_loop_peeling_test_two_backedge_loop_with_counter_test())).0).release().cast())
     };
 }
 
 impl LoopPeelingTestTwoBackedgeLoopWithCounterTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LoopPeelingTest::construct(this as *mut LoopPeelingTest);
-        *(this as *mut *const rt::Table) = rt::table!(LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_COUNTER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LoopPeelingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_COUNTER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LoopPeelingTest::destroy(this as *mut LoopPeelingTest); }
+    pub unsafe fn destroy(&self) { LoopPeelingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -4892,15 +2797,18 @@ pub static LOOP_PEELING_TEST_TWO_BACKEDGE_LOOP_WITH_COUNTER_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LoopPeelingTestTwoBackedgeLoopWithCounterTestVtable {
-        destroy: LoopPeelingTestTwoBackedgeLoopWithCounterTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LoopPeelingTestTwoBackedgeLoopWithCounterTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LoopPeelingTestTwoBackedgeLoopWithCounterTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -4910,594 +2818,341 @@ pub struct LoopPeelingTestTwoExitLoopTest {
     pub base: LoopPeelingTest,
 }
 
+rt::derives!(LoopPeelingTestTwoExitLoopTest, base: LoopPeelingTest);
+
 impl LoopPeelingTestTwoExitLoopTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
-        let loop_ = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::loop_(GraphTest::common(this as *mut GraphTest), 2, &FeedbackSource::new()),
-            GraphTest::start(this as *mut GraphTest),
-            GraphTest::start(this as *mut GraphTest),
+    pub unsafe fn test_body(&self) {
+        let p0 = self.parameter(0);
+        let loop_ = self.graph().new_node_with_2_nodes(
+            self.common().loop_(2, Ptr::to(&mut FeedbackSource::new())),
+            self.start(),
+            self.start(),
         );
-        let b1 = LoopPeelingTest::new_branch(this as *mut LoopPeelingTest, p0, loop_);
-        let b2 = LoopPeelingTest::new_branch(this as *mut LoopPeelingTest, p0, b1.if_true);
-        Node::replace_input(loop_, 1, b2.if_true);
-        let exit1 = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::loop_exit(GraphTest::common(this as *mut GraphTest)),
-            b1.if_false,
-            loop_,
-        );
-        let exit2 = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::loop_exit(GraphTest::common(this as *mut GraphTest)),
-            b2.if_false,
-            loop_,
-        );
-        let merge = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::merge(GraphTest::common(this as *mut GraphTest), 2),
-            exit1,
-            exit2,
-        );
-        let r = LoopPeelingTest::insert_return(
-            this as *mut LoopPeelingTest,
-            p0,
-            GraphTest::start(this as *mut GraphTest),
-            merge,
-        );
-        let peeled = LoopPeelingTest::peel_one(this as *mut LoopPeelingTest);
-        let b1p = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b1.branch, peeled);
-        let if_true1p = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b1.if_true, peeled);
-        let if_false1p = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b1.if_false, peeled);
-        let b2p = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b2.branch, peeled);
-        let if_true2p = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b2.if_true, peeled);
-        let if_false2p = LoopPeelingTest::expect_peeled(this as *mut LoopPeelingTest, b2.if_false, peeled);
+        let b1 = self.new_branch(p0, loop_);
+        let b2 = self.new_branch(p0, b1.if_true);
+        loop_.replace_input(1, b2.if_true);
+        let exit1 = self.graph().new_node_with_2_nodes(self.common().loop_exit(), b1.if_false, loop_);
+        let exit2 = self.graph().new_node_with_2_nodes(self.common().loop_exit(), b2.if_false, loop_);
+        let merge = self.graph().new_node_with_2_nodes(self.common().merge(2), exit1, exit2);
+        let r = self.insert_return(p0, self.start(), merge);
+        let peeled = self.peel_one();
+        let b1p = self.expect_peeled(b1.branch, peeled);
+        let if_true1p = self.expect_peeled(b1.if_true, peeled);
+        let if_false1p = self.expect_peeled(b1.if_false, peeled);
+        let b2p = self.expect_peeled(b2.branch, peeled);
+        let if_true2p = self.expect_peeled(b2.if_true, peeled);
+        let if_false2p = self.expect_peeled(b2.if_false, peeled);
+        expect_that_4!(self, b1p.p(), p0, c"b1p", 496);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_branch(
-                        t_2.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), p0);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_3.p(),
-                                GraphTest::start(this as *mut GraphTest),
-                            );
-                            t_3.live()
-                        },
-                    );
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"b1p".as_ptr(), &raw const b1p);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b1p));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_true(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"if_true1p".p(), if_true1p.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        496,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_true(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), b1p);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"if_true1p".as_ptr(), &raw const if_true1p);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         497,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_false(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), b1p);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"if_false1p".as_ptr(), &raw const if_false1p);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b1p));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_false(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"if_false1p".p(), if_false1p.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         498,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_branch(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), p0);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), if_true1p);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"b2p".as_ptr(), &raw const b2p);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(p0));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(if_true1p));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_branch(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"b2p".p(), b2p.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         500,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_true(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), b2p);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"if_true2p".as_ptr(), &raw const if_true2p);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b2p));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_true(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"if_true2p".p(), if_true2p.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         501,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_3.p(), {
-                    is_if_false(t_2.p(), {
-                        <Matcher<*mut Node>>::construct_from_value(t.p(), b2p);
-                        t.live()
-                    });
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_3.live(), c"if_false2p".as_ptr(), &raw const if_false2p);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b2p));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_if_false(t));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_3 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_3.call(gtest_ar.p(), c"if_false2p".p(), if_false2p.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         502,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_merge(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), b1.if_false);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), if_false1p);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"exit1".as_ptr(), &raw const exit1);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b1.if_false));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(if_false1p));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_merge(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"exit1".p(), exit1.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         504,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_merge(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), b2.if_false);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), if_false2p);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"exit2".as_ptr(), &raw const exit2);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(b2.if_false));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(if_false2p));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_merge(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"exit2".p(), exit2.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         505,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_loop(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), if_true2p);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), b2.if_true);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"loop".as_ptr(), &raw const loop_);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(if_true2p));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(b2.if_true));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_loop(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"loop".p(), loop_.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         507,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_merge(
-                        t_3.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), exit1);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_2.p(), exit2);
-                            t_2.live()
-                        },
-                    );
-                    t_3.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"merge".as_ptr(), &raw const merge);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(exit1));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(exit2));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = is_merge(t, t_2));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_3)
+                );
+                t_4.call(gtest_ar.p(), c"merge".p(), merge.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                         509,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_5.p(), {
-                    is_return(
-                        t_4.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), p0);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_2.p(),
-                                GraphTest::start(this as *mut GraphTest),
-                            );
-                            t_2.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_3.p(), merge);
-                            t_3.live()
-                        },
-                    );
-                    t_4.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_5.live(), c"r".as_ptr(), &raw const r);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                        510,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(p0));
+            rt::object!(Matcher<Ptr<Node>>, t_2 = <Matcher<Ptr<Node>>>::construct_from_value(self.start()));
+            rt::object!(Matcher<Ptr<Node>>, t_3 = <Matcher<Ptr<Node>>>::construct_from_value(merge));
+            rt::object!(Matcher<Ptr<Node>>, t_4 = is_return(t, t_2, t_3));
+            rt::object!(
+                PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                t_5 = make_predicate_formatter_from_matcher(t_4)
+            );
+            t_5.call(gtest_ar.p(), c"r".p(), r.p());
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                    510,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static LOOP_PEELING_TEST_TWO_EXIT_LOOP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LOOP_PEELING_TEST_TWO_EXIT_LOOP_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_loop_peeling_test_two_exit_loop_test_test_info() {
-    *LOOP_PEELING_TEST_TWO_EXIT_LOOP_TEST_TEST_INFO.start() = {
+    *LOOP_PEELING_TEST_TWO_EXIT_LOOP_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"TwoExitLoop".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"LoopPeelingTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"TwoExitLoop".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    472,
                 ))
                 .0,
-                472,
-            ))
-            .0,
+            ),
             get_type_id_loop_peeling_test(),
             SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                 472,
             ),
             SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(),
                 472,
             ),
-            UniquePtrLoopPeelingTestTwoExitLoopTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrLoopPeelingTestTwoExitLoopTest>(
                     TestFactoryImpl::<LoopPeelingTestTwoExitLoopTest>::new_loop_peeling_test_two_exit_loop_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl LoopPeelingTestTwoExitLoopTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LoopPeelingTest::construct(this as *mut LoopPeelingTest);
-        *(this as *mut *const rt::Table) = rt::table!(LOOP_PEELING_TEST_TWO_EXIT_LOOP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LoopPeelingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(LOOP_PEELING_TEST_TWO_EXIT_LOOP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LoopPeelingTest::destroy(this as *mut LoopPeelingTest); }
+    pub unsafe fn destroy(&self) { LoopPeelingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -5516,15 +3171,18 @@ pub static LOOP_PEELING_TEST_TWO_EXIT_LOOP_TEST_VTABLE: rt::Const<(rt::VTable<Lo
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: LoopPeelingTestTwoExitLoopTestVtable {
-            destroy: LoopPeelingTestTwoExitLoopTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                LoopPeelingTestTwoExitLoopTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: LoopPeelingTestTwoExitLoopTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -5534,89 +3192,57 @@ pub struct LoopPeelingTestSimpleLoopWithUnmarkedExitTest {
     pub base: LoopPeelingTest,
 }
 
+rt::derives!(LoopPeelingTestSimpleLoopWithUnmarkedExitTest, base: LoopPeelingTest);
+
 impl LoopPeelingTestSimpleLoopWithUnmarkedExitTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let p0 = GraphTest::parameter(this as *mut GraphTest, 0);
-        let loop_ = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::loop_(GraphTest::common(this as *mut GraphTest), 2, &FeedbackSource::new()),
-            GraphTest::start(this as *mut GraphTest),
-            GraphTest::start(this as *mut GraphTest),
+    pub unsafe fn test_body(&self) {
+        let p0 = self.parameter(0);
+        let loop_ = self.graph().new_node_with_2_nodes(
+            self.common().loop_(2, Ptr::to(&mut FeedbackSource::new())),
+            self.start(),
+            self.start(),
         );
-        let b = LoopPeelingTest::new_branch(this as *mut LoopPeelingTest, p0, loop_);
-        Node::replace_input(loop_, 1, b.if_true);
-        LoopPeelingTest::insert_return(
-            this as *mut LoopPeelingTest,
-            p0,
-            GraphTest::start(this as *mut GraphTest),
-            b.if_false,
-        );
-        let loop_tree = LoopPeelingTest::get_loop_tree(this as *mut LoopPeelingTest);
-        let outer_loop = *ZoneVector::index(LoopTree::outer_loops(loop_tree), 0);
-        let mut peeler = LoopPeeler::new(
-            GraphTest::graph(this as *mut GraphTest),
-            GraphTest::common(this as *mut GraphTest),
+        let b = self.new_branch(p0, loop_);
+        loop_.replace_input(1, b.if_true);
+        self.insert_return(p0, self.start(), b.if_false);
+        let loop_tree = self.get_loop_tree();
+        let outer_loop = *loop_tree.outer_loops().index(0);
+        let peeler = LoopPeeler::new(
+            self.graph(),
+            self.common(),
             loop_tree,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            GraphTest::source_positions(this as *mut GraphTest),
-            GraphTest::node_origins(this as *mut GraphTest),
+            self.zone(),
+            self.source_positions(),
+            self.node_origins(),
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(LoopPeeler::can_peel(&raw mut peeler, outer_loop)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/loop-peeling-unittest.cc"),
-                        526,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"peeler.CanPeel(outer_loop)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false_2!(
+            peeler.can_peel(outer_loop),
+            c"../../test/unittests/compiler/loop-peeling-unittest.cc",
+            c"peeler.CanPeel(outer_loop)",
+            526
+        );
     }
 }
 
-pub static LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_UNMARKED_EXIT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_UNMARKED_EXIT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_loop_peeling_test_simple_loop_with_unmarked_exit_test_test_info() {
-    *LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_UNMARKED_EXIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LoopPeelingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SimpleLoopWithUnmarkedExit".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 513)).0, get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 513), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".as_ptr(), 513), UniquePtrLoopPeelingTestSimpleLoopWithUnmarkedExitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLoopPeelingTestSimpleLoopWithUnmarkedExitTest>(TestFactoryImpl::<LoopPeelingTestSimpleLoopWithUnmarkedExitTest>::new_loop_peeling_test_simple_loop_with_unmarked_exit_test())).0) as *mut TestFactoryBase)
+    *LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_UNMARKED_EXIT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LoopPeelingTest".p(), rt::zeroed!(allocator<i8>))).0), c"SimpleLoopWithUnmarkedExit".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 513)).0), get_type_id_loop_peeling_test(), SuiteApiResolver::<LoopPeelingTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), 513), SuiteApiResolver::<LoopPeelingTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/loop-peeling-unittest.cc".p(), 513), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLoopPeelingTestSimpleLoopWithUnmarkedExitTest>(TestFactoryImpl::<LoopPeelingTestSimpleLoopWithUnmarkedExitTest>::new_loop_peeling_test_simple_loop_with_unmarked_exit_test())).0).release().cast())
     };
 }
 
 impl LoopPeelingTestSimpleLoopWithUnmarkedExitTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        LoopPeelingTest::construct(this as *mut LoopPeelingTest);
-        *(this as *mut *const rt::Table) = rt::table!(LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_UNMARKED_EXIT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        LoopPeelingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_UNMARKED_EXIT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { LoopPeelingTest::destroy(this as *mut LoopPeelingTest); }
+    pub unsafe fn destroy(&self) { LoopPeelingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -5636,14 +3262,17 @@ pub static LOOP_PEELING_TEST_SIMPLE_LOOP_WITH_UNMARKED_EXIT_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LoopPeelingTestSimpleLoopWithUnmarkedExitTestVtable {
-        destroy: LoopPeelingTestSimpleLoopWithUnmarkedExitTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LoopPeelingTestSimpleLoopWithUnmarkedExitTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LoopPeelingTestSimpleLoopWithUnmarkedExitTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

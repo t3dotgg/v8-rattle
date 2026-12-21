@@ -8,6 +8,7 @@ use crate::src::objects::dictionary::{NameDictionary, SimpleNameDictionary};
 use crate::src::objects::fixed_array::{FixedArray, WeakFixedArray};
 use crate::src::objects::transitions::TransitionArray;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 impl FixedArray {
     #[inline]

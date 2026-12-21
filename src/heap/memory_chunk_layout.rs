@@ -11,6 +11,9 @@ use crate::src::common::globals::{
 };
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::objects::instruction_stream::InstructionStream;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]

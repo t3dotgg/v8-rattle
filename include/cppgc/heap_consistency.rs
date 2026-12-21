@@ -7,6 +7,7 @@
 use crate::include::cppgc::heap_handle::HeapHandle;
 use crate::include::cppgc::internal::write_barrier::{WriteBarrier, WriteBarrierParams, WriteBarrierType};
 use crate::include::cppgc::visitor::Visitor;
+use rt::{Place as _, Ptr, Text as _};
 
 /// **DO NOT USE: Use the appropriate managed types.**
 ///
@@ -23,7 +24,7 @@ impl HeapConsistency {
     ///
     /// \param slot Slot containing the pointer to the object. The slot itself
     ///  must reside in an object that has been allocated using
-    ///  `MakeGarbageCollected()`.
+    ///  `make_garbage_collected()`.
     /// \param value The pointer to the object. May be an interior pointer to an
     ///  interface of the actual object.
     /// \param params Parameters that may be used for actual write barrier calls.
@@ -32,9 +33,9 @@ impl HeapConsistency {
     /// \returns whether a write barrier is needed and which barrier to invoke.
     #[inline(always)]
     pub unsafe fn get_write_barrier_type_void_void(
-        slot: *const rt::c_void,
-        value: *const rt::c_void,
-        params: *mut WriteBarrierParams,
+        slot: Ptr<rt::c_void>,
+        value: Ptr<rt::c_void>,
+        params: Ptr<WriteBarrierParams>,
     ) -> WriteBarrierType {
         WriteBarrier::get_write_barrier_type_void(slot, value, params)
     }
@@ -42,7 +43,7 @@ impl HeapConsistency {
     /// Gets the required write barrier type for a specific write.
     ///
     /// \param slot Slot to some part of an object. The object must not necessarily
-    /// have been allocated using `MakeGarbageCollected()` but can also live
+    /// have been allocated using `make_garbage_collected()` but can also live
     /// off-heap or on stack.
     /// \param params Parameters that may be used for actual write barrier calls.
     ///  Only filled if return value indicates that a write barrier is needed. The
@@ -53,9 +54,9 @@ impl HeapConsistency {
     /// \returns whether a write barrier is needed and which barrier to invoke.
     #[inline(always)]
     pub unsafe fn get_write_barrier_type_void_with_callback(
-        slot: *const rt::c_void,
-        params: *mut WriteBarrierParams,
-        callback: impl Fn() -> *mut HeapHandle + Copy,
+        slot: Ptr<rt::c_void>,
+        params: Ptr<WriteBarrierParams>,
+        callback: impl Fn() -> Ptr<HeapHandle> + Copy,
     ) -> WriteBarrierType {
         WriteBarrier::get_write_barrier_type_with_callback(slot, params, callback)
     }
@@ -73,8 +74,8 @@ impl HeapConsistency {
     #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn get_write_barrier_type_void(
-        value: *const rt::c_void,
-        params: *mut WriteBarrierParams,
+        value: Ptr<rt::c_void>,
+        params: Ptr<WriteBarrierParams>,
     ) -> WriteBarrierType {
         WriteBarrier::get_write_barrier_type(value, params)
     }
@@ -86,7 +87,7 @@ impl HeapConsistency {
     /// \param object The pointer to the object. May be an interior pointer to
     ///  an interface of the actual object.
     #[inline(always)]
-    pub unsafe fn dijkstra_write_barrier(params: *const WriteBarrierParams, object: *const rt::c_void) {
+    pub unsafe fn dijkstra_write_barrier(params: Ptr<WriteBarrierParams>, object: Ptr<rt::c_void>) {
         WriteBarrier::dijkstra_marking_barrier(params, object);
     }
 
@@ -97,7 +98,7 @@ impl HeapConsistency {
     /// \param params The parameters retrieved from `get_write_barrier_type()`.
     /// \param first_element Pointer to the first element that should be processed.
     ///  The slot itself must reside in an object that has been allocated using
-    ///  `MakeGarbageCollected()`.
+    ///  `make_garbage_collected()`.
     /// \param element_size Size of the element in bytes.
     /// \param number_of_elements Number of elements that should be processed,
     ///  starting with `first_element`.
@@ -105,8 +106,8 @@ impl HeapConsistency {
     ///  element if necessary.
     #[inline(always)]
     pub unsafe fn dijkstra_write_barrier_range(
-        params: *const WriteBarrierParams,
-        first_element: *const rt::c_void,
+        params: Ptr<WriteBarrierParams>,
+        first_element: Ptr<rt::c_void>,
         element_size: usize,
         number_of_elements: usize,
         trace_callback: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
@@ -125,10 +126,10 @@ impl HeapConsistency {
     ///
     /// \param params The parameters retrieved from `get_write_barrier_type()`.
     /// \param object The pointer to the object which must point to an object that
-    ///  has been allocated using `MakeGarbageCollected()`. Interior pointers are
+    ///  has been allocated using `make_garbage_collected()`. Interior pointers are
     ///  not supported.
     #[inline(always)]
-    pub unsafe fn steele_write_barrier(params: *const WriteBarrierParams, object: *const rt::c_void) {
+    pub unsafe fn steele_write_barrier(params: Ptr<WriteBarrierParams>, object: Ptr<rt::c_void>) {
         WriteBarrier::steele_marking_barrier(params, object);
     }
 
@@ -140,8 +141,8 @@ impl HeapConsistency {
     #[cfg(feature = "unittests")]
     #[inline(always)]
     pub unsafe fn generational_barrier_for_source_object(
-        params: *const WriteBarrierParams,
-        inner_pointer: *const rt::c_void,
+        params: Ptr<WriteBarrierParams>,
+        inner_pointer: Ptr<rt::c_void>,
     ) {
         WriteBarrier::generational_barrier_imprecise_slot(params, inner_pointer);
     }
@@ -156,12 +157,12 @@ impl HeapConsistency {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisallowGarbageCollectionScope {
-    pub heap_handle: *mut HeapHandle,
+    pub heap_handle: Ptr<HeapHandle>,
 }
 
 impl rt::Destroy for DisallowGarbageCollectionScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DisallowGarbageCollectionScope) { DisallowGarbageCollectionScope::destroy(this) }
+    unsafe fn destroy(this: *mut DisallowGarbageCollectionScope) { DisallowGarbageCollectionScope::destroy(&*this) }
 }
 
 /// Avoids invoking garbage collection finalizations. Already running garbage
@@ -172,12 +173,12 @@ impl rt::Destroy for DisallowGarbageCollectionScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NoGarbageCollectionScope {
-    pub heap_handle: *mut HeapHandle,
+    pub heap_handle: Ptr<HeapHandle>,
 }
 
 impl rt::Destroy for NoGarbageCollectionScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut NoGarbageCollectionScope) { NoGarbageCollectionScope::destroy(this) }
+    unsafe fn destroy(this: *mut NoGarbageCollectionScope) { NoGarbageCollectionScope::destroy(&*this) }
 }
 
 #[cfg(feature = "libv8.so")]

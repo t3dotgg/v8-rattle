@@ -12,216 +12,142 @@ impl ReadOnlyHeap {
     /// Decommits the payloads of WasmNull and the holes so that any access to
     /// them faults. The pages are shared by all isolates of the group, so this
     /// only needs to happen once per read-only heap.
-    pub unsafe fn decommit_guard_regions(this: *mut Self, isolate: *mut Isolate) {
+    pub unsafe fn decommit_guard_regions(&self, isolate: Ptr<Isolate>) {
         // Protect wasm null.
-        let object = Isolate::page_allocator(isolate);
-        if !((**(object as *const *const PageAllocatorVtable)).decommit_pages)(
-            object,
-            HeapObject::address(
-                FactoryBase::<Factory>::wasm_null(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
-                    .arrow()
-                    .arrow() as *const HeapObject,
-            ) as *mut rt::c_void,
+        let object = isolate.page_allocator();
+        if !((*object.cast::<Ptr<PageAllocatorVtable>>()).decommit_pages)(
+            object.raw(),
+            Ptr::new(isolate.factory().wasm_null().address() as *mut rt::c_void).raw(),
             WasmNull::SIZE as usize,
         ) {
-            V8::fatal_process_out_of_memory(isolate, c"decommitting WasmNull payload".as_ptr(), NO_OOM_DETAILS.p());
+            V8::fatal_process_out_of_memory(isolate, c"decommitting WasmNull payload".p(), NO_OOM_DETAILS.p());
         }
         if V8_FLAGS.unmap_holes.to_value() {
-            let object_2 = Isolate::page_allocator(isolate);
-            if !((**(object_2 as *const *const PageAllocatorVtable)).decommit_pages)(
-                object_2,
-                &raw mut (*(FactoryBase::<Factory>::the_hole_value(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                )
-                .arrow()
-                .arrow() as *mut Hole))
-                    .payload as *mut rt::c_void,
+            let object_2 = isolate.page_allocator();
+            if !((*object_2.cast::<Ptr<PageAllocatorVtable>>()).decommit_pages)(
+                object_2.raw(),
+                isolate.factory().the_hole_value().payload.p().raw() as *mut rt::c_void,
                 Hole::PAYLOAD_SIZE as usize,
             ) {
-                V8::fatal_process_out_of_memory(isolate, c"decommitting TheHole payload".as_ptr(), NO_OOM_DETAILS.p());
+                V8::fatal_process_out_of_memory(isolate, c"decommitting TheHole payload".p(), NO_OOM_DETAILS.p());
             }
-            let object_3 = Isolate::page_allocator(isolate);
-            if !((**(object_3 as *const *const PageAllocatorVtable)).decommit_pages)(
-                object_3,
-                &raw mut (*(FactoryBase::property_cell_hole_value::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                )
-                .arrow()
-                .arrow() as *mut Hole))
-                    .payload as *mut rt::c_void,
+            let object_3 = isolate.page_allocator();
+            if !((*object_3.cast::<Ptr<PageAllocatorVtable>>()).decommit_pages)(
+                object_3.raw(),
+                isolate.factory().property_cell_hole_value().payload.p().raw() as *mut rt::c_void,
                 Hole::PAYLOAD_SIZE as usize,
             ) {
                 V8::fatal_process_out_of_memory(
                     isolate,
-                    c"decommitting PropertyCellHole payload".as_ptr(),
+                    c"decommitting PropertyCellHole payload".p(),
                     NO_OOM_DETAILS.p(),
                 );
             }
-            let object_4 = Isolate::page_allocator(isolate);
-            if !((**(object_4 as *const *const PageAllocatorVtable)).decommit_pages)(
-                object_4,
-                &raw mut (*(FactoryBase::<Factory>::hash_table_hole_value(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                )
-                .arrow()
-                .arrow() as *mut Hole))
-                    .payload as *mut rt::c_void,
+            let object_4 = isolate.page_allocator();
+            if !((*object_4.cast::<Ptr<PageAllocatorVtable>>()).decommit_pages)(
+                object_4.raw(),
+                isolate.factory().hash_table_hole_value().payload.p().raw() as *mut rt::c_void,
+                Hole::PAYLOAD_SIZE as usize,
+            ) {
+                V8::fatal_process_out_of_memory(isolate, c"decommitting HashTableHole payload".p(), NO_OOM_DETAILS.p());
+            }
+            let object_5 = isolate.page_allocator();
+            if !((*object_5.cast::<Ptr<PageAllocatorVtable>>()).decommit_pages)(
+                object_5.raw(),
+                isolate.factory().promise_hole_value().payload.p().raw() as *mut rt::c_void,
+                Hole::PAYLOAD_SIZE as usize,
+            ) {
+                V8::fatal_process_out_of_memory(isolate, c"decommitting PromiseHole payload".p(), NO_OOM_DETAILS.p());
+            }
+            let object_6 = isolate.page_allocator();
+            if !((*object_6.cast::<Ptr<PageAllocatorVtable>>()).decommit_pages)(
+                object_6.raw(),
+                isolate.factory().tdz_hole_value().payload.p().raw() as *mut rt::c_void,
+                Hole::PAYLOAD_SIZE as usize,
+            ) {
+                V8::fatal_process_out_of_memory(isolate, c"decommitting TdzHole payload".p(), NO_OOM_DETAILS.p());
+            }
+            let object_7 = isolate.page_allocator();
+            if !((*object_7.cast::<Ptr<PageAllocatorVtable>>()).decommit_pages)(
+                object_7.raw(),
+                isolate.factory().exception().payload.p().raw() as *mut rt::c_void,
+                Hole::PAYLOAD_SIZE as usize,
+            ) {
+                V8::fatal_process_out_of_memory(isolate, c"decommitting ExceptionHole payload".p(), NO_OOM_DETAILS.p());
+            }
+            let object_8 = isolate.page_allocator();
+            if !((*object_8.cast::<Ptr<PageAllocatorVtable>>()).decommit_pages)(
+                object_8.raw(),
+                isolate.factory().termination_exception().payload.p().raw() as *mut rt::c_void,
                 Hole::PAYLOAD_SIZE as usize,
             ) {
                 V8::fatal_process_out_of_memory(
                     isolate,
-                    c"decommitting HashTableHole payload".as_ptr(),
+                    c"decommitting TerminationException payload".p(),
                     NO_OOM_DETAILS.p(),
                 );
             }
-            let object_5 = Isolate::page_allocator(isolate);
-            if !((**(object_5 as *const *const PageAllocatorVtable)).decommit_pages)(
-                object_5,
-                &raw mut (*(FactoryBase::promise_hole_value::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                )
-                .arrow()
-                .arrow() as *mut Hole))
-                    .payload as *mut rt::c_void,
+            let object_9 = isolate.page_allocator();
+            if !((*object_9.cast::<Ptr<PageAllocatorVtable>>()).decommit_pages)(
+                object_9.raw(),
+                isolate.factory().uninitialized_value().payload.p().raw() as *mut rt::c_void,
                 Hole::PAYLOAD_SIZE as usize,
             ) {
                 V8::fatal_process_out_of_memory(
                     isolate,
-                    c"decommitting PromiseHole payload".as_ptr(),
+                    c"decommitting UninitializedHole payload".p(),
                     NO_OOM_DETAILS.p(),
                 );
             }
-            let object_6 = Isolate::page_allocator(isolate);
-            if !((**(object_6 as *const *const PageAllocatorVtable)).decommit_pages)(
-                object_6,
-                &raw mut (*(FactoryBase::tdz_hole_value::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                )
-                .arrow()
-                .arrow() as *mut Hole))
-                    .payload as *mut rt::c_void,
-                Hole::PAYLOAD_SIZE as usize,
-            ) {
-                V8::fatal_process_out_of_memory(isolate, c"decommitting TdzHole payload".as_ptr(), NO_OOM_DETAILS.p());
-            }
-            let object_7 = Isolate::page_allocator(isolate);
-            if !((**(object_7 as *const *const PageAllocatorVtable)).decommit_pages)(
-                object_7,
-                &raw mut (*(FactoryBase::exception::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
-                    .arrow()
-                    .arrow() as *mut Hole))
-                    .payload as *mut rt::c_void,
+            let object_10 = isolate.page_allocator();
+            if !((*object_10.cast::<Ptr<PageAllocatorVtable>>()).decommit_pages)(
+                object_10.raw(),
+                isolate.factory().arguments_marker().payload.p().raw() as *mut rt::c_void,
                 Hole::PAYLOAD_SIZE as usize,
             ) {
                 V8::fatal_process_out_of_memory(
                     isolate,
-                    c"decommitting ExceptionHole payload".as_ptr(),
+                    c"decommitting ArgumentsMarker payload".p(),
                     NO_OOM_DETAILS.p(),
                 );
             }
-            let object_8 = Isolate::page_allocator(isolate);
-            if !((**(object_8 as *const *const PageAllocatorVtable)).decommit_pages)(
-                object_8,
-                &raw mut (*(FactoryBase::termination_exception::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                )
-                .arrow()
-                .arrow() as *mut Hole))
-                    .payload as *mut rt::c_void,
+            let object_11 = isolate.page_allocator();
+            if !((*object_11.cast::<Ptr<PageAllocatorVtable>>()).decommit_pages)(
+                object_11.raw(),
+                isolate.factory().optimized_out().payload.p().raw() as *mut rt::c_void,
+                Hole::PAYLOAD_SIZE as usize,
+            ) {
+                V8::fatal_process_out_of_memory(isolate, c"decommitting OptimizedOut payload".p(), NO_OOM_DETAILS.p());
+            }
+            let object_12 = isolate.page_allocator();
+            if !((*object_12.cast::<Ptr<PageAllocatorVtable>>()).decommit_pages)(
+                object_12.raw(),
+                isolate.factory().stale_register().payload.p().raw() as *mut rt::c_void,
+                Hole::PAYLOAD_SIZE as usize,
+            ) {
+                V8::fatal_process_out_of_memory(isolate, c"decommitting StaleRegister payload".p(), NO_OOM_DETAILS.p());
+            }
+            let object_13 = isolate.page_allocator();
+            if !((*object_13.cast::<Ptr<PageAllocatorVtable>>()).decommit_pages)(
+                object_13.raw(),
+                isolate.factory().self_reference_marker().payload.p().raw() as *mut rt::c_void,
                 Hole::PAYLOAD_SIZE as usize,
             ) {
                 V8::fatal_process_out_of_memory(
                     isolate,
-                    c"decommitting TerminationException payload".as_ptr(),
+                    c"decommitting SelfReferenceMarker payload".p(),
                     NO_OOM_DETAILS.p(),
                 );
             }
-            let object_9 = Isolate::page_allocator(isolate);
-            if !((**(object_9 as *const *const PageAllocatorVtable)).decommit_pages)(
-                object_9,
-                &raw mut (*(FactoryBase::<Factory>::uninitialized_value(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                )
-                .arrow()
-                .arrow() as *mut Hole))
-                    .payload as *mut rt::c_void,
+            let object_14 = isolate.page_allocator();
+            if !((*object_14.cast::<Ptr<PageAllocatorVtable>>()).decommit_pages)(
+                object_14.raw(),
+                isolate.factory().basic_block_counters_marker().payload.p().raw() as *mut rt::c_void,
                 Hole::PAYLOAD_SIZE as usize,
             ) {
                 V8::fatal_process_out_of_memory(
                     isolate,
-                    c"decommitting UninitializedHole payload".as_ptr(),
-                    NO_OOM_DETAILS.p(),
-                );
-            }
-            let object_10 = Isolate::page_allocator(isolate);
-            if !((**(object_10 as *const *const PageAllocatorVtable)).decommit_pages)(
-                object_10,
-                &raw mut (*(FactoryBase::arguments_marker::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                )
-                .arrow()
-                .arrow() as *mut Hole))
-                    .payload as *mut rt::c_void,
-                Hole::PAYLOAD_SIZE as usize,
-            ) {
-                V8::fatal_process_out_of_memory(
-                    isolate,
-                    c"decommitting ArgumentsMarker payload".as_ptr(),
-                    NO_OOM_DETAILS.p(),
-                );
-            }
-            let object_11 = Isolate::page_allocator(isolate);
-            if !((**(object_11 as *const *const PageAllocatorVtable)).decommit_pages)(object_11, &raw mut (*(FactoryBase::optimized_out::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>).arrow().arrow() as *mut Hole)).payload as *mut rt::c_void, Hole::PAYLOAD_SIZE as usize) {
-                V8::fatal_process_out_of_memory(isolate, c"decommitting OptimizedOut payload".as_ptr(), NO_OOM_DETAILS.p());
-            }
-            let object_12 = Isolate::page_allocator(isolate);
-            if !((**(object_12 as *const *const PageAllocatorVtable)).decommit_pages)(
-                object_12,
-                &raw mut (*(FactoryBase::stale_register::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                )
-                .arrow()
-                .arrow() as *mut Hole))
-                    .payload as *mut rt::c_void,
-                Hole::PAYLOAD_SIZE as usize,
-            ) {
-                V8::fatal_process_out_of_memory(
-                    isolate,
-                    c"decommitting StaleRegister payload".as_ptr(),
-                    NO_OOM_DETAILS.p(),
-                );
-            }
-            let object_13 = Isolate::page_allocator(isolate);
-            if !((**(object_13 as *const *const PageAllocatorVtable)).decommit_pages)(
-                object_13,
-                &raw mut (*(FactoryBase::self_reference_marker::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                )
-                .arrow()
-                .arrow() as *mut Hole))
-                    .payload as *mut rt::c_void,
-                Hole::PAYLOAD_SIZE as usize,
-            ) {
-                V8::fatal_process_out_of_memory(
-                    isolate,
-                    c"decommitting SelfReferenceMarker payload".as_ptr(),
-                    NO_OOM_DETAILS.p(),
-                );
-            }
-            let object_14 = Isolate::page_allocator(isolate);
-            if !((**(object_14 as *const *const PageAllocatorVtable)).decommit_pages)(
-                object_14,
-                &raw mut (*(FactoryBase::basic_block_counters_marker::<Isolate>(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                )
-                .arrow()
-                .arrow() as *mut Hole))
-                    .payload as *mut rt::c_void,
-                Hole::PAYLOAD_SIZE as usize,
-            ) {
-                V8::fatal_process_out_of_memory(
-                    isolate,
-                    c"decommitting BasicBlockCountersMarker payload".as_ptr(),
+                    c"decommitting BasicBlockCountersMarker payload".p(),
                     NO_OOM_DETAILS.p(),
                 );
             }

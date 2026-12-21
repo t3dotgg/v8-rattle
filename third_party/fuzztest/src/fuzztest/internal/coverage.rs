@@ -15,25 +15,25 @@
 // From third_party/fuzztest/src/fuzztest/internal/coverage.cc, third_party/fuzztest/src/fuzztest/internal/coverage.h
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::imports::{
     abort, aligned_alloc, construct_with_file_and_failure_msg, pthread_attr_destroy, pthread_attr_getstack,
     pthread_getattr_np, pthread_self,
 };
 use crate::include::v8_maybe::New;
-use crate::lib::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
+use crate::lib::absl::log::internal::log_message::LogMessageFatal;
 use crate::lib::absl::log::internal::voidify::Voidify;
 use crate::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate2;
 use crate::lib::absl::strings::str_format::fprintf_with_2_args;
 use crate::lib::absl::types::span::Span;
 use crate::lib::algorithm::count;
 use crate::lib::memory::align;
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_3;
 use crate::lib::type_traits::false_type;
 use crate::lib::x86_64_linux_gnu::bits::pthreadtypes::pthread_attr_t;
 use crate::src::copies::lib::algorithm::fill_u8;
 use crate::third_party::fuzztest::src::fuzztest::internal::logging::get_stderr;
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::TablesOfRecentCompares;
+use rt::{Place as _, Ptr, Text as _};
 
 // Coverage interface.
 //
@@ -55,20 +55,20 @@ pub struct ThreadStackInfo {
     /// Frame pointers are compared against it to make sure we are still in the
     /// same stack. In some cases, like signal handlers, we might be using a
     /// different stack.
-    pub allocated_stack_region_start: *const i8,
+    pub allocated_stack_region_start: Ptr<i8>,
     pub allocated_stack_region_size: usize,
     /// The stack frame just before calling into the property function. Used as a
     /// the baseline for stack usage calculation.
-    pub stack_frame_before_calling_property_function: *const i8,
+    pub stack_frame_before_calling_property_function: Ptr<i8>,
 }
 
 impl ThreadStackInfo {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            allocated_stack_region_start: ptr::null(),
+            allocated_stack_region_start: Ptr::null(),
             allocated_stack_region_size: 0,
-            stack_frame_before_calling_property_function: ptr::null(),
+            stack_frame_before_calling_property_function: Ptr::null(),
         }
     }
 }
@@ -84,7 +84,7 @@ rt::forward!(ThreadStackInfo as New: new() -> Self = Self::new);
 #[derive(Clone, Copy)]
 pub struct ExecutionCoverage {
     /// 8-bit counters map, records the hit of edges.
-    pub counter_map: Span<u8, *mut u8>,
+    pub counter_map: Span<u8>,
     pub new_cmp_counter_map: [u8; ExecutionCoverage::CMP_COV_MAP_SIZE],
     /// Temporary map storing the hit counts of cmps for a target run.
     pub max_cmp_map: [CmpScore; ExecutionCoverage::CMP_COV_MAP_SIZE],
@@ -120,39 +120,39 @@ pub struct CmpScore {
 impl ExecutionCoverage {
     /// Returns a view to the counter map.
     #[inline]
-    pub unsafe fn get_counter_map(this: *const Self) -> Span<u8, *mut u8> { (*this).counter_map }
+    pub unsafe fn get_counter_map(&self) -> Span<u8> { self.counter_map }
 
     /// Clears the counter map state and cmp/memcmp coverage states.
     /// Not clearing tables_of_recent_compares, this might introduce some
     /// false positives in the dictionary, but the probability is low
     /// from theory and experiments.
     #[inline]
-    pub unsafe fn reset_state(this: *mut Self) {
-        rt::memset_inline(&raw mut (*this).new_cmp_counter_map as *mut rt::c_void, 0i32, Self::CMP_COV_MAP_SIZE);
-        rt::memset((*this).counter_map.data() as *mut rt::c_void, 0i32, (*this).counter_map.size());
-        Self::set_new_coverage(this, false);
-        (*this).max_stack_recorded = 0;
-        let stack: *mut optional<ThreadStackInfo> = TEST_THREAD_STACK.p();
-        if !optional::to_bool_2(stack) {
-            optional::emplace_0_3(stack);
+    pub unsafe fn reset_state(&self) {
+        rt::memset_inline(self.new_cmp_counter_map.p().cast::<rt::c_void>(), 0i32, Self::CMP_COV_MAP_SIZE);
+        rt::memset(self.counter_map.data().cast::<rt::c_void>(), 0i32, self.counter_map.size());
+        self.set_new_coverage(false);
+        self.m().max_stack_recorded = 0;
+        let stack: Ptr<optional_3<ThreadStackInfo>> = TEST_THREAD_STACK.p();
+        if !stack.to_bool_2() {
+            stack.emplace_2();
             // Read the current stack information. This will help us later detect if a
             // stack frame pointer is within bounds.
             rt::local!(attr, pthread_attr_t);
-            let mut addr = ptr::null_mut::<rt::c_void>();
+            let mut addr = Ptr::<rt::c_void>::null();
             let mut size: usize = 0;
-            if pthread_getattr_np(pthread_self(), attr) == 0
-                && pthread_attr_getstack(attr, &raw mut addr, &raw mut size) == 0
+            if pthread_getattr_np(pthread_self(), attr.raw()) == 0
+                && pthread_attr_getstack(attr.raw(), addr.p().raw(), size.p().raw()) == 0
             {
-                (*optional::arrow_mut(stack)).allocated_stack_region_start = addr as *const i8;
-                (*optional::arrow_mut(stack)).allocated_stack_region_size = size;
-                pthread_attr_destroy(attr);
+                stack.arrow_mut_2().m().allocated_stack_region_start = addr.cast();
+                stack.arrow_mut_2().m().allocated_stack_region_size = size;
+                pthread_attr_destroy(attr.raw());
             }
         }
-        (*optional::arrow_mut(stack)).stack_frame_before_calling_property_function = Self::get_current_stack_frame();
+        stack.arrow_mut_2().m().stack_frame_before_calling_property_function = Self::get_current_stack_frame();
     }
 
     #[inline]
-    pub unsafe fn get_current_stack_frame() -> *mut i8 { rt::frame_address() as *mut i8 }
+    pub unsafe fn get_current_stack_frame() -> Ptr<i8> { Ptr::new(rt::frame_address() as *mut i8) }
 
     /// The size of cmp coverage maps, it's a randomly picked value. But
     /// in the past we observe that it shouldn't be > 1MB otherwise it will
@@ -160,36 +160,34 @@ impl ExecutionCoverage {
     pub const CMP_COV_MAP_SIZE: usize = 1024 * 256;
 
     #[inline]
-    pub unsafe fn new_coverage_found(this: *mut Self) -> bool { rt::atomic_load(&raw const (*this).new_coverage, 0i32) }
+    pub unsafe fn new_coverage_found(&self) -> bool { rt::atomic_load(self.new_coverage.p(), 0i32) }
 
     #[inline]
-    pub unsafe fn set_new_coverage(this: *mut Self, new_coverage: bool) {
-        rt::atomic_store(&raw mut (*this).new_coverage, new_coverage, 0i32);
+    pub unsafe fn set_new_coverage(&self, new_coverage: bool) {
+        rt::atomic_store(self.new_coverage.p(), new_coverage, 0i32);
     }
 
     #[inline]
-    pub unsafe fn get_tables_of_recent_compares(this: *mut Self) -> *mut TablesOfRecentCompares {
-        &raw mut (*this).tables_of_recent_compares
+    pub unsafe fn get_tables_of_recent_compares(&self) -> Ptr<TablesOfRecentCompares> {
+        self.tables_of_recent_compares.p()
     }
 
     /// Right before target run, call this method with true; right after
     /// target run, call this method with false.
     #[inline]
-    pub unsafe fn set_is_tracing(this: *mut Self, is_tracing: bool) {
-        rt::atomic_store(&raw mut (*this).is_tracing, is_tracing, 0i32);
-    }
+    pub unsafe fn set_is_tracing(&self, is_tracing: bool) { rt::atomic_store(self.is_tracing.p(), is_tracing, 0i32); }
 
     #[inline]
-    pub unsafe fn max_stack_used(this: *const Self) -> usize { (*this).max_stack_recorded as usize }
+    pub unsafe fn max_stack_used(&self) -> usize { self.max_stack_recorded as usize }
 
     #[inline]
-    pub unsafe fn set_stack_limit(this: *mut Self, stack_limit: usize) { (*this).stack_limit = stack_limit; }
+    pub unsafe fn set_stack_limit(&self, stack_limit: usize) { self.m().stack_limit = stack_limit; }
 
     #[inline]
-    pub unsafe fn stack_limit(this: *const Self) -> usize { (*this).stack_limit }
+    pub unsafe fn stack_limit(&self) -> usize { self.stack_limit }
 }
 
-pub static TEST_THREAD_STACK: rt::Global<optional<ThreadStackInfo>> = rt::Global::zeroed();
+pub static TEST_THREAD_STACK: rt::Global<optional_3<ThreadStackInfo>> = rt::Global::zeroed();
 
 impl ExecutionCoverage {
     /// Like on other coverage maps above, we record the max stack usage on
@@ -204,16 +202,16 @@ impl ExecutionCoverage {
 #[derive(Clone, Copy)]
 pub struct CorpusCoverage {
     pub corpus_map_size: usize,
-    pub corpus_map: *mut u8,
+    pub corpus_map: Ptr<u8>,
 }
 
 impl CorpusCoverage {
     /// Returns the number of unique edges covered by the corpus.
     #[inline]
-    pub unsafe fn get_number_of_covered_edges(this: *const Self) -> usize {
+    pub unsafe fn get_number_of_covered_edges(&self) -> usize {
         let uncovered_edges =
-            count::<_, *const i32>((*this).corpus_map, (*this).corpus_map.add((*this).corpus_map_size), &0) as usize;
-        (*this).corpus_map_size.wrapping_sub(uncovered_edges)
+            count::<_, Ptr<i32>>(self.corpus_map, self.corpus_map.add(self.corpus_map_size), Ptr::to(&mut 0)) as usize;
+        self.corpus_map_size.wrapping_sub(uncovered_edges)
     }
 }
 
@@ -229,36 +227,37 @@ impl CorpusCoverage {
 #[inline]
 pub unsafe fn bit_width(x: u8) -> u8 { (if x == 0 { 0i32 } else { 8i32.wrapping_sub(rt::clz(x as u32)) }) as u8 }
 
-pub static EXECUTION_COVERAGE_INSTANCE: rt::Global<*mut ExecutionCoverage> = rt::Global::new(ptr::null_mut());
+pub static EXECUTION_COVERAGE_INSTANCE: rt::Global<Ptr<ExecutionCoverage>> = rt::Global::new(Ptr::null());
 
 /// Set the singleton ExecutionCoverage object.
-pub unsafe fn set_execution_coverage(value: *mut ExecutionCoverage) { *EXECUTION_COVERAGE_INSTANCE.p() = value; }
+pub unsafe fn set_execution_coverage(value: Ptr<ExecutionCoverage>) { *EXECUTION_COVERAGE_INSTANCE.p().m() = value; }
 
 /// Returns the singleton ExecutionCoverage object.
-pub unsafe fn get_execution_coverage() -> *mut ExecutionCoverage { *EXECUTION_COVERAGE_INSTANCE.p() }
+pub unsafe fn get_execution_coverage() -> Ptr<ExecutionCoverage> { *EXECUTION_COVERAGE_INSTANCE.p() }
 
 impl ExecutionCoverage {
     /// Try update comparison coverage score.
     /// If a higher score is found, set new_cmp to be mark a new coverage.
-    pub unsafe fn update_cmp_map(this: *mut Self, mut index: usize, hamming_dist: u8, absolute_dist: u8) {
+    #[cfg_attr(sanitizer, sanitize(memory = "off"))]
+    pub unsafe fn update_cmp_map(&self, mut index: usize, hamming_dist: u8, absolute_dist: u8) {
         index %= Self::CMP_COV_MAP_SIZE;
         // Normalize counter value with log2 to reduce corpus size.
-        let p = (&raw mut (*this).new_cmp_counter_map as *mut u8).add(index);
-        *p = (*p).wrapping_add(1);
+        let p = self.new_cmp_counter_map.p().cast::<u8>().add(index);
+        *p.m() = (*p).wrapping_add(1);
         let bucketized_counter = bit_width(*p);
-        if bucketized_counter > (*(&raw mut (*this).max_cmp_map as *mut CmpScore).add(index)).counter {
-            (*(&raw mut (*this).max_cmp_map as *mut CmpScore).add(index)).counter = bucketized_counter;
-            (*(&raw mut (*this).max_cmp_map as *mut CmpScore).add(index)).hamming = hamming_dist;
-            (*(&raw mut (*this).max_cmp_map as *mut CmpScore).add(index)).absolute = absolute_dist;
-            Self::set_new_coverage(this, true);
-        } else if bucketized_counter == (*(&raw mut (*this).max_cmp_map as *mut CmpScore).add(index)).counter {
-            if (*(&raw mut (*this).max_cmp_map as *mut CmpScore).add(index)).hamming < hamming_dist {
-                Self::set_new_coverage(this, true);
-                (*(&raw mut (*this).max_cmp_map as *mut CmpScore).add(index)).hamming = hamming_dist;
+        if bucketized_counter > self.max_cmp_map.p().cast::<CmpScore>().add(index).counter {
+            self.max_cmp_map.p().cast::<CmpScore>().add(index).m().counter = bucketized_counter;
+            self.max_cmp_map.p().cast::<CmpScore>().add(index).m().hamming = hamming_dist;
+            self.max_cmp_map.p().cast::<CmpScore>().add(index).m().absolute = absolute_dist;
+            self.set_new_coverage(true);
+        } else if bucketized_counter == self.max_cmp_map.p().cast::<CmpScore>().add(index).counter {
+            if self.max_cmp_map.p().cast::<CmpScore>().add(index).hamming < hamming_dist {
+                self.set_new_coverage(true);
+                self.max_cmp_map.p().cast::<CmpScore>().add(index).m().hamming = hamming_dist;
             }
-            if (*(&raw mut (*this).max_cmp_map as *mut CmpScore).add(index)).absolute < absolute_dist {
-                Self::set_new_coverage(this, true);
-                (*(&raw mut (*this).max_cmp_map as *mut CmpScore).add(index)).absolute = absolute_dist;
+            if self.max_cmp_map.p().cast::<CmpScore>().add(index).absolute < absolute_dist {
+                self.set_new_coverage(true);
+                self.max_cmp_map.p().cast::<CmpScore>().add(index).m().absolute = absolute_dist;
             }
         }
     }
@@ -267,11 +266,11 @@ impl ExecutionCoverage {
     /// It compares the current stack frame against the stack frame specified in
     /// `test_thread_stack`. Only applies to the thread that sets
     /// `test_thread_stack` and it is a noop on other threads.
-    pub unsafe fn update_max_stack(this: *mut Self, pc: usize) {
-        let stack: *mut optional<ThreadStackInfo> = TEST_THREAD_STACK.p();
-        if !optional::to_bool_2(stack)
-            || (*optional::arrow_mut(stack)).stack_frame_before_calling_property_function.is_null()
-            || (*optional::arrow_mut(stack)).allocated_stack_region_size == 0
+    pub unsafe fn update_max_stack(&self, pc: usize) {
+        let stack: Ptr<optional_3<ThreadStackInfo>> = TEST_THREAD_STACK.p();
+        if !stack.to_bool_2()
+            || stack.arrow_mut_2().stack_frame_before_calling_property_function.is_null()
+            || stack.arrow_mut_2().allocated_stack_region_size == 0
         {
             // No stack info.
             return;
@@ -284,14 +283,13 @@ impl ExecutionCoverage {
             return;
         }
         // Mark as updating for nested calls.
-        *UPDATING_MAX_STACK.p() = true;
+        *UPDATING_MAX_STACK.p().m() = true;
         // Reset back to !updating on any exit path.
-        rt::scoped!(reset = rt::room!(UpdateMaxStackReset));
-        let this_frame = Self::get_current_stack_frame() as *const i8;
-        if this_frame < (*optional::arrow_mut(stack)).allocated_stack_region_start
-            || (*optional::arrow_mut(stack))
-                .allocated_stack_region_start
-                .add((*optional::arrow_mut(stack)).allocated_stack_region_size)
+        let mut reset = rt::room!(UpdateMaxStackReset);
+        let _reset = rt::guard(reset.p());
+        let this_frame = Self::get_current_stack_frame();
+        if this_frame < stack.arrow_mut_2().allocated_stack_region_start
+            || stack.arrow_mut_2().allocated_stack_region_start.add(stack.arrow_mut_2().allocated_stack_region_size)
                 <= this_frame
         {
             // The current stack frame pointer is outside the known thread stack.
@@ -300,21 +298,21 @@ impl ExecutionCoverage {
             return;
         }
         let this_stack: isize =
-            rt::ptr_diff((*optional::arrow_mut(stack)).stack_frame_before_calling_property_function, this_frame);
+            rt::ptr_diff(stack.arrow_mut_2().stack_frame_before_calling_property_function, this_frame);
         // Hash to use more of the map array. The PC is normally aligned which mean
         // the lower bits are zero. By hashing we put some entropy on those bits.
         let mix_or = |x: usize| x ^ (x >> 32);
         let index: usize = mix_or(pc.wrapping_mul(0x9ddfea08eb382d69)) % Self::MAX_STACK_MAP_SIZE;
-        if this_stack > *(&raw mut (*this).max_stack_map as *mut u32).add(index) as isize {
-            *(&raw mut (*this).max_stack_map as *mut u32).add(index) = this_stack as u32;
+        if this_stack > *self.max_stack_map.p().cast::<u32>().add(index) as isize {
+            *self.max_stack_map.p().cast::<u32>().add(index).m() = this_stack as u32;
             // Reaching a new max on any PC is new coverage.
-            Self::set_new_coverage(this, true);
+            self.set_new_coverage(true);
             // Keep the total max for stats.
-            if this_stack > (*this).max_stack_recorded {
-                (*this).max_stack_recorded = this_stack;
+            if this_stack > self.max_stack_recorded {
+                self.m().max_stack_recorded = this_stack;
             }
-            if Self::stack_limit(this) > 0 && this_stack as usize > Self::stack_limit(this) {
-                fprintf_with_2_args(get_stderr(), &FormatSpecTemplate2::<655355, 655355>::new(c"[!] Code under test used %d bytes of stack. Configured limit is %d. You can change the limit by specifying --stack_limit_kb flag.\n".as_ptr()), &raw const this_stack, &Self::stack_limit(this));
+            if self.stack_limit() > 0 && this_stack as usize > self.stack_limit() {
+                fprintf_with_2_args(get_stderr(), Ptr::to(&mut FormatSpecTemplate2::<655355, 655355>::new(c"[!] Code under test used %d bytes of stack. Configured limit is %d. You can change the limit by specifying --stack_limit_kb flag.\n".p())), this_stack.p(), Ptr::to(&mut self.stack_limit()));
                 abort();
             }
         }
@@ -334,36 +332,36 @@ pub struct UpdateMaxStackReset {
 
 impl UpdateMaxStackReset {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { *UPDATING_MAX_STACK.p() = false; }
+    pub unsafe fn destroy(&self) { *UPDATING_MAX_STACK.p().m() = false; }
 }
 
 impl rt::Destroy for UpdateMaxStackReset {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UpdateMaxStackReset) { UpdateMaxStackReset::destroy(this) }
+    unsafe fn destroy(this: *mut UpdateMaxStackReset) { UpdateMaxStackReset::destroy(&*this) }
 }
 
 pub const VECTOR_SIZE: usize = size_of::<rt::Vector<u8, 64>>();
 
+#[cfg_attr(sanitizer, sanitize(memory = "off"))]
 pub unsafe fn update_vectorized(
-    mut execution_data: *const u8,
-    mut corpus_data: *mut u8,
+    mut execution_data: Ptr<u8>,
+    mut corpus_data: Ptr<u8>,
     mut size: usize,
     offset_to_align: usize,
 ) -> bool {
-    {
+    if !(size >= VECTOR_SIZE) {
         rt::temp!(t, LogMessageFatal);
-        if !(size >= VECTOR_SIZE) {
-            construct_with_file_and_failure_msg(
-                t.p(),
-                c"../../third_party/fuzztest/src/fuzztest/internal/coverage.cc".as_ptr(),
-                206,
-                c"size >= kVectorSize".as_ptr(),
-            );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
-                LogMessage::internal_stream(t.live() as *mut LogMessage),
-                rt::literal(b"size cannot be smaller than block size!\0"),
-            ));
-        }
+        construct_with_file_and_failure_msg(
+            t.p().raw(),
+            c"../../third_party/fuzztest/src/fuzztest/internal/coverage.cc".as_ptr(),
+            206,
+            c"size >= kVectorSize".as_ptr(),
+        );
+        rt::zeroed!(Voidify).and(
+            t.live()
+                .internal_stream()
+                .shl_i8::<40>(Ptr::new(rt::literal(b"size cannot be smaller than block size!\0"))),
+        );
     }
     // Avoid collapsing the "greater than" vector until the end.
     let mut any_greater: rt::Vector<u8, 64> = rt::zeroed!(rt::Vector<u8, 64>);
@@ -376,11 +374,11 @@ pub unsafe fn update_vectorized(
     // linkage. Silence the warning.
 
     let merge_data = UpdateVectorizedClosure_3 {
-        read: &raw const read,
-        execution_data: &raw mut execution_data,
-        corpus_data: &raw mut corpus_data,
-        write: &raw const write,
-        any_greater: &raw mut any_greater,
+        read: read.p(),
+        execution_data: execution_data.p(),
+        corpus_data: corpus_data.p(),
+        write: write.p(),
+        any_greater: any_greater.p(),
     };
     // Merge every sizeof(Vector) chunks.
     // We read the first and last blocks with unaligned reads.
@@ -388,19 +386,19 @@ pub unsafe fn update_vectorized(
     // aligned operations. There will be overlap between the two parts, but the
     // merge is idempotent.
 
-    UpdateVectorizedClosure_3::call_false_type(&raw const merge_data, false_type { _empty: 0, _of: PhantomData });
+    merge_data.call_false_type(false_type { _empty: 0, _of: PhantomData });
     execution_data = execution_data.add(offset_to_align);
     corpus_data = corpus_data.add(offset_to_align);
     size = size.wrapping_sub(offset_to_align);
     while size > VECTOR_SIZE {
-        UpdateVectorizedClosure_3::call_true_type(&raw const merge_data, false_type { _empty: 0, _of: PhantomData });
+        merge_data.call_true_type(false_type { _empty: 0, _of: PhantomData });
         size -= VECTOR_SIZE;
         execution_data = execution_data.add(VECTOR_SIZE);
         corpus_data = corpus_data.add(VECTOR_SIZE);
     }
     execution_data = execution_data.add(size).offset((VECTOR_SIZE as isize).wrapping_neg());
     corpus_data = corpus_data.add(size).offset((VECTOR_SIZE as isize).wrapping_neg());
-    UpdateVectorizedClosure_3::call_false_type(&raw const merge_data, false_type { _empty: 0, _of: PhantomData });
+    merge_data.call_false_type(false_type { _empty: 0, _of: PhantomData });
     // If any position has a bit on, we updated something.
     for i in 0..size_of::<rt::Vector<u8, 64>>() {
         if rt::vector::get(any_greater, i as isize) != 0 {
@@ -418,15 +416,17 @@ pub struct UpdateVectorizedClosure {
 
 impl UpdateVectorizedClosure {
     #[inline]
-    pub unsafe fn call_false_type(this: *const Self, p: *const u8, aligned: false_type) -> rt::Vector<u8, 64> {
+    #[cfg_attr(sanitizer, sanitize(memory = "off"))]
+    pub unsafe fn call_false_type(&self, p: Ptr<u8>, aligned: false_type) -> rt::Vector<u8, 64> {
         let mut v = rt::zeroed!(rt::Vector<u8, 64>);
-        rt::memcpy_inline(&raw mut v as *mut rt::c_void, p as *const rt::c_void, size_of::<rt::Vector<u8, 64>>());
+        rt::memcpy_inline(v.p().cast::<rt::c_void>(), p.cast::<rt::c_void>(), size_of::<rt::Vector<u8, 64>>());
         v
     }
 
     #[inline]
-    pub unsafe fn call_true_type(this: *const Self, p: *const u8, aligned: false_type) -> rt::Vector<u8, 64> {
-        *(p as *const rt::Vector<u8, 64>)
+    #[cfg_attr(sanitizer, sanitize(memory = "off"))]
+    pub unsafe fn call_true_type(&self, p: Ptr<u8>, aligned: false_type) -> rt::Vector<u8, 64> {
+        *p.cast::<rt::Vector<u8, 64>>()
     }
 }
 
@@ -438,31 +438,34 @@ pub struct UpdateVectorizedClosure_2 {
 
 impl UpdateVectorizedClosure_2 {
     #[inline]
-    pub unsafe fn call_false_type(this: *const Self, p: *mut u8, mut v: rt::Vector<u8, 64>, aligned: false_type) {
-        rt::memcpy_inline(p as *mut rt::c_void, &raw mut v as *const rt::c_void, size_of::<rt::Vector<u8, 64>>());
+    #[cfg_attr(sanitizer, sanitize(memory = "off"))]
+    pub unsafe fn call_false_type(&self, p: Ptr<u8>, mut v: rt::Vector<u8, 64>, aligned: false_type) {
+        rt::memcpy_inline(p.cast::<rt::c_void>(), v.p().cast::<rt::c_void>(), size_of::<rt::Vector<u8, 64>>());
     }
 
     #[inline]
-    pub unsafe fn call_true_type(this: *const Self, p: *mut u8, v: rt::Vector<u8, 64>, aligned: false_type) {
-        *(p as *mut rt::Vector<u8, 64>) = v;
+    #[cfg_attr(sanitizer, sanitize(memory = "off"))]
+    pub unsafe fn call_true_type(&self, p: Ptr<u8>, v: rt::Vector<u8, 64>, aligned: false_type) {
+        *p.cast::<rt::Vector<u8, 64>>().m() = v;
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UpdateVectorizedClosure_3 {
-    pub read: *const UpdateVectorizedClosure,
-    pub execution_data: *mut *const u8,
-    pub corpus_data: *mut *mut u8,
-    pub write: *const UpdateVectorizedClosure_2,
-    pub any_greater: *mut rt::Vector<u8, 64>,
+    pub read: Ptr<UpdateVectorizedClosure>,
+    pub execution_data: Ptr<Ptr<u8>>,
+    pub corpus_data: Ptr<Ptr<u8>>,
+    pub write: Ptr<UpdateVectorizedClosure_2>,
+    pub any_greater: Ptr<rt::Vector<u8, 64>>,
 }
 
 impl UpdateVectorizedClosure_3 {
     #[inline]
-    pub unsafe fn call_false_type(this: *const Self, aligned: false_type) {
-        let execution_v = UpdateVectorizedClosure::call_false_type((*this).read, *(*this).execution_data, aligned);
-        let corpus_v = UpdateVectorizedClosure::call_false_type((*this).read, *(*this).corpus_data, aligned);
+    #[cfg_attr(sanitizer, sanitize(memory = "off"))]
+    pub unsafe fn call_false_type(&self, aligned: false_type) {
+        let execution_v = self.read.call_false_type(*self.execution_data, aligned);
+        let corpus_v = self.read.call_false_type(*self.corpus_data, aligned);
         // Normalize counter value with log2 to reduce corpus size.
         // Approximation for `bit_width(execution_v) > bit_width(corpus_v)`:
         // When the above comparison returns true, this comparison may not be
@@ -473,14 +476,15 @@ impl UpdateVectorizedClosure_3 {
             execution_v,
             corpus_v,
         );
-        UpdateVectorizedClosure_2::call_false_type((*this).write, *(*this).corpus_data, max_v, aligned);
-        *(*this).any_greater = *(*this).any_greater | (max_v ^ corpus_v);
+        self.write.call_false_type(*self.corpus_data, max_v, aligned);
+        *self.any_greater.m() = *self.any_greater | (max_v ^ corpus_v);
     }
 
     #[inline]
-    pub unsafe fn call_true_type(this: *const Self, aligned: false_type) {
-        let execution_v = UpdateVectorizedClosure::call_true_type((*this).read, *(*this).execution_data, aligned);
-        let corpus_v = UpdateVectorizedClosure::call_true_type((*this).read, *(*this).corpus_data, aligned);
+    #[cfg_attr(sanitizer, sanitize(memory = "off"))]
+    pub unsafe fn call_true_type(&self, aligned: false_type) {
+        let execution_v = self.read.call_true_type(*self.execution_data, aligned);
+        let corpus_v = self.read.call_true_type(*self.corpus_data, aligned);
         // Normalize counter value with log2 to reduce corpus size.
         // Approximation for `bit_width(execution_v) > bit_width(corpus_v)`:
         // When the above comparison returns true, this comparison may not be
@@ -491,15 +495,15 @@ impl UpdateVectorizedClosure_3 {
             execution_v,
             corpus_v,
         );
-        UpdateVectorizedClosure_2::call_true_type((*this).write, *(*this).corpus_data, max_v, aligned);
-        *(*this).any_greater = *(*this).any_greater | (max_v ^ corpus_v);
+        self.write.call_true_type(*self.corpus_data, max_v, aligned);
+        *self.any_greater.m() = *self.any_greater | (max_v ^ corpus_v);
     }
 }
 
 impl CorpusCoverage {
     /// Creates initial blank coverage state with `map_size` counters. The map
     /// contains one counter per edge.
-    pub unsafe fn construct(this: *mut Self, mut map_size: usize) {
+    pub unsafe fn construct(&self, mut map_size: usize) {
         let alignment: usize = 64;
         // Round up to a multiple of alignment.
         map_size = map_size.wrapping_add(alignment - 1);
@@ -507,59 +511,55 @@ impl CorpusCoverage {
         // And allocate an extra step to make sure the alignment logic has the
         // necessary space.
         map_size = map_size.wrapping_add(alignment);
-        (*this).corpus_map_size = map_size;
-        (*this).corpus_map = aligned_alloc(alignment, map_size) as *mut u8;
-        fill_u8((*this).corpus_map, (*this).corpus_map.add((*this).corpus_map_size), &0);
+        self.m().corpus_map_size = map_size;
+        self.m().corpus_map = Ptr::new(aligned_alloc(alignment, map_size) as *mut u8);
+        fill_u8(self.corpus_map, self.corpus_map.add(self.corpus_map_size), Ptr::to(&mut 0));
     }
 
-    pub unsafe fn destroy(this: *mut Self) { rt::free((*this).corpus_map as *mut rt::c_void); }
+    pub unsafe fn destroy(&self) { rt::free(self.corpus_map.cast::<rt::c_void>()); }
 
     /// Merges `execution_coverage` into corpus coverage. Returns true if new
     /// coverage was triggered.
-    pub unsafe fn update(this: *mut Self, execution_coverage: *mut ExecutionCoverage) -> bool {
-        let execution_map = ExecutionCoverage::get_counter_map(execution_coverage);
+    pub unsafe fn update(&self, execution_coverage: Ptr<ExecutionCoverage>) -> bool {
+        let execution_map = execution_coverage.get_counter_map();
         // Note: corpus_map_size will be larger than execution_map.size().
         // See the constructor for more details.
-        {
+        if !(execution_map.size() <= self.corpus_map_size) {
             rt::temp!(t, LogMessageFatal);
-            if !(execution_map.size() <= (*this).corpus_map_size) {
-                construct_with_file_and_failure_msg(
-                    t.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/coverage.cc".as_ptr(),
-                    308,
-                    c"execution_map.size() <= corpus_map_size_".as_ptr(),
-                );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
-                    LogMessage::internal_stream(t.live() as *mut LogMessage),
-                    rt::literal(b"Map size mismatch.\0"),
-                ));
-            }
+            construct_with_file_and_failure_msg(
+                t.p().raw(),
+                c"../../third_party/fuzztest/src/fuzztest/internal/coverage.cc".as_ptr(),
+                308,
+                c"execution_map.size() <= corpus_map_size_".as_ptr(),
+            );
+            rt::zeroed!(Voidify)
+                .and(t.live().internal_stream().shl_i8::<19>(Ptr::new(rt::literal(b"Map size mismatch.\0"))));
         }
         // Calculate the offset required to align `p` to alignof(Vector).
-        let mut p = execution_map.data() as *mut rt::c_void;
+        let mut p = execution_map.data().cast::<rt::c_void>();
         let mut space = execution_map.size();
         // If we can't align, then the buffer is too small and we don't need to use
         // vectorization.
-        if !align(64, size_of::<rt::Vector<u8, 64>>(), &raw mut p, &raw mut space).is_null() {
+        if !align(64, size_of::<rt::Vector<u8, 64>>(), p.p(), space.p()).is_null() {
             let offset_to_align = execution_map.size().wrapping_sub(space);
             // Align the corpus to the same alignemnt as execution_data (relative to
             // alignof(Vector)). This makes it simpler to apply the same kinds of
             // reads on both. We skip some bytes in corpus_data, which is fine, since
             // we overallocated for this purpose.
-            let corpus_data = (*this).corpus_map.add(64usize.wrapping_sub(offset_to_align));
+            let corpus_data = self.corpus_map.add(64usize.wrapping_sub(offset_to_align));
             return update_vectorized(execution_map.data(), corpus_data, execution_map.size(), offset_to_align)
-                || ExecutionCoverage::new_coverage_found(execution_coverage);
+                || execution_coverage.new_coverage_found();
         }
         let mut new_coverage = false;
         for i in 0..execution_map.size() {
             let bucketized_counter = bit_width(*execution_map.index(i));
             if bucketized_counter != 0 {
-                if *(*this).corpus_map.add(i) < bucketized_counter {
-                    *(*this).corpus_map.add(i) = bucketized_counter;
+                if *self.corpus_map.add(i) < bucketized_counter {
+                    *self.corpus_map.add(i).m() = bucketized_counter;
                     new_coverage = true;
                 }
             }
         }
-        new_coverage || ExecutionCoverage::new_coverage_found(execution_coverage)
+        new_coverage || execution_coverage.new_coverage_found()
     }
 }

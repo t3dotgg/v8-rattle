@@ -10,62 +10,53 @@ use crate::include::v8_platform::PlatformVtable;
 
 impl Builtins {
     pub unsafe fn invoke_api_function(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         is_construct: bool,
         function: DirectHandle<FunctionTemplateInfo>,
-        mut receiver: DirectHandle<Object>,
-        args: ConstVector<DirectHandle<Object>>,
+        mut receiver: DirectHandle<Object, Handle<Object>>,
+        args: Vector<DirectHandle<Object, Handle<Object>>>,
         new_target: DirectHandle<HeapObject>,
         overrider_side_effect_type: SideEffectType,
     ) -> MaybeHandle<Object> {
         if !is_construct
-            || (FunctionTemplateInfo::has_callback(function.arrow().arrow().arrow(), isolate)
-                && FunctionTemplateInfo::has_side_effects(function.arrow().arrow().arrow())
+            || (function.has_callback(isolate)
+                && function.has_side_effects()
                 && !matches!(overrider_side_effect_type, SideEffectType::HasNoSideEffect))
         {
             if !AllowJavascriptExecution::is_allowed(isolate) {
                 rt::fatal!(v8_fatal, c"Invoke in DisallowJavascriptExecutionScope");
             }
             if !ThrowOnJavascriptExecution::is_allowed(isolate) {
-                Isolate::throw_illegal_operation(isolate);
+                isolate.throw_illegal_operation();
                 return MaybeHandle::new();
             }
             if !DumpOnJavascriptExecution::is_allowed(isolate) {
                 let object = V8::get_current_platform();
-                ((**(object as *const *const PlatformVtable)).dump_without_crashing)(object);
+                ((*object.cast::<Ptr<PlatformVtable>>()).dump_without_crashing)(object.raw());
                 if is_construct {
                     // TODO(crbug.com/576333024): Fix callers to handle empty return values
                     // without a pending exception when DumpOnJavascriptExecution disallows
                     // execution.
-                    return MaybeHandle::from_handle(Factory::new_js_object(
-                        Isolate::factory(isolate),
-                        DirectHandle::from_handle(Isolate::object_function(isolate)),
+                    return MaybeHandle::from_handle(isolate.factory().new_js_object(
+                        DirectHandle::from_handle(isolate.object_function()),
                         AllocationType::Young,
                         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
                     ));
                 }
-                return MaybeHandle::from_handle(FactoryBase::<Factory>::undefined_value(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>
-                ));
+                return MaybeHandle::from_handle(isolate.factory().undefined_value());
             }
         }
         // Do proper receiver conversion for non-strict mode api functions.
         if !is_construct && !is_js_receiver(receiver.deref_object()) {
-            if !Object::convert_receiver(isolate, receiver).to_object(&raw mut receiver) {
+            if !Object::convert_receiver(isolate, receiver).to_js_receiver_object(receiver.p()) {
                 return MaybeHandle::from_null_maybe_type(NULL_MAYBE);
             }
         }
         // We assume that all lazy accessor pairs have been instantiated when setting
         // a break point on any API function.
         if is_construct {
-            return handle_api_call_helper_is_construct_object(
-                isolate,
-                new_target,
-                function,
-                receiver,
-                &raw const args,
-            );
+            return handle_api_call_helper_is_construct_object(isolate, new_target, function, receiver, args.p());
         }
-        handle_api_call_helper_no_is_construct(isolate, new_target, function, receiver, &raw const args)
+        handle_api_call_helper_no_is_construct(isolate, new_target, function, receiver, args.p())
     }
 }

@@ -7,6 +7,7 @@
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::allocator;
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Deterministic pseudo random generator (xoshiro256**). Every worker and
 /// every command owns one, seeded from the run seed, so that a run can be
@@ -20,124 +21,124 @@ pub struct Random {
 impl Random {
     #[inline]
     pub unsafe fn new(seed: usize) -> Self {
-        let mut this = Self { state: rt::room!([usize; 4]) };
-        Self::seed(&raw mut this, seed);
+        let this = Self { state: rt::room!([usize; 4]) };
+        this.seed(seed);
         this
     }
 
     #[inline]
-    pub unsafe fn seed(this: *mut Self, mut seed: usize) {
+    pub unsafe fn seed(&self, mut seed: usize) {
         // splitmix64 to spread the seed over the state.
-        for word in rt::each_in(&raw mut (*this).state) {
+        for word in rt::each_in(self.state.p()) {
             seed = seed.wrapping_add(0x9E3779B97F4A7C15);
             let mut z = seed;
             z = (z ^ (z >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
             z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB);
-            *word = z ^ (z >> 31);
+            *word.m() = z ^ (z >> 31);
         }
     }
 
     #[inline]
-    pub unsafe fn next(this: *mut Self) -> usize {
-        let result = Self::rotl((*this).state[1].wrapping_mul(5), 7).wrapping_mul(9);
-        let t = (*this).state[1] << 17;
-        (*this).state[2] ^= (*this).state[0];
-        (*this).state[3] ^= (*this).state[1];
-        (*this).state[1] ^= (*this).state[2];
-        (*this).state[0] ^= (*this).state[3];
-        (*this).state[2] ^= t;
-        (*this).state[3] = Self::rotl((*this).state[3], 45);
+    pub unsafe fn next(&self) -> usize {
+        let result = Self::rotl(self.state[1].wrapping_mul(5), 7).wrapping_mul(9);
+        let t = self.state[1] << 17;
+        self.m().state[2] ^= self.state[0];
+        self.m().state[3] ^= self.state[1];
+        self.m().state[1] ^= self.state[2];
+        self.m().state[0] ^= self.state[3];
+        self.m().state[2] ^= t;
+        self.m().state[3] = Self::rotl(self.state[3], 45);
         result
     }
 
     /// Uniform in [0, n). n == 0 returns 0.
     #[inline]
-    pub unsafe fn uniform(this: *mut Self, n: usize) -> usize {
+    pub unsafe fn uniform(&self, n: usize) -> usize {
         if n == 0 {
             return 0;
         }
         // Lemire's nearly divisionless method.
         let mut l: usize = 0;
-        let mut h = Self::mul_high(Self::next(this), n, &raw mut l);
+        let mut h = Self::mul_high(self.next(), n, l.p());
         if l < n {
             let t: usize = 0usize.wrapping_sub(n) % n;
             while l < t {
-                h = Self::mul_high(Self::next(this), n, &raw mut l);
+                h = Self::mul_high(self.next(), n, l.p());
             }
         }
         h
     }
 
     #[inline]
-    pub unsafe fn index(this: *mut Self, n: usize) -> usize { Self::uniform(this, n) }
+    pub unsafe fn index(&self, n: usize) -> usize { self.uniform(n) }
 
     /// Uniform in [lo, hi] (inclusive).
     #[inline]
-    pub unsafe fn range(this: *mut Self, lo: isize, hi: isize) -> isize {
+    pub unsafe fn range(&self, lo: isize, hi: isize) -> isize {
         if hi <= lo {
             return lo;
         }
         let span = (hi as usize).wrapping_sub(lo as usize);
         if span == usize::MAX {
-            return Self::next(this) as isize;
+            return self.next() as isize;
         }
-        lo.wrapping_add(Self::uniform(this, span + 1) as isize)
+        lo.wrapping_add(self.uniform(span + 1) as isize)
     }
 
     /// Uniform in [0, 1).
     #[inline]
-    pub unsafe fn double(this: *mut Self) -> f64 { (Self::next(this) >> 11) as f64 * 1.1102230246251565e-16 }
+    pub unsafe fn double(&self) -> f64 { (self.next() >> 11) as f64 * 1.1102230246251565e-16 }
 
     #[inline]
-    pub unsafe fn chance(this: *mut Self, probability: f64) -> bool { Self::double(this) < probability }
+    pub unsafe fn chance(&self, probability: f64) -> bool { self.double() < probability }
 
     #[inline]
-    pub unsafe fn coin(this: *mut Self) -> bool { (Self::next(this) & 1) != 0 }
+    pub unsafe fn coin(&self) -> bool { (self.next() & 1) != 0 }
 
     #[inline]
-    pub unsafe fn pick<T: Copy>(this: *mut Self, items: *const vector<T, allocator<T>>) -> *const T {
-        vector::index(items, Self::index(this, vector::size(items)))
+    pub unsafe fn pick<T: Copy>(&self, items: Ptr<vector<T, allocator<T>>>) -> Ptr<T> {
+        items.index(self.index(items.size()))
     }
 
     #[inline]
-    pub unsafe fn pick_mut<T: Copy>(this: *mut Self, items: *mut vector<T, allocator<T>>) -> *mut T {
-        vector::index_mut(items, Self::index(this, vector::size(items)))
+    pub unsafe fn pick_mut<T: Copy>(&self, items: Ptr<vector<T, allocator<T>>>) -> Ptr<T> {
+        items.index_mut(self.index(items.size()))
     }
 
     #[inline]
-    pub unsafe fn pick_initializer_list<T: Copy>(this: *mut Self, items: initializer_list<T>) -> T {
-        *items.begin().add(Self::index(this, items.size()))
+    pub unsafe fn pick_initializer_list<T: Copy>(&self, items: initializer_list<T>) -> T {
+        *items.begin().add(self.index(items.size()))
     }
 
     /// Index drawn with the given (non-negative) weights.
     #[inline]
-    pub unsafe fn weighted(this: *mut Self, weights: *const vector<f64, allocator<f64>>) -> usize {
+    pub unsafe fn weighted(&self, weights: Ptr<vector<f64, allocator<f64>>>) -> usize {
         let mut total: f64 = 0.0;
         let mut last_positive: usize = 0;
-        for i in 0..vector::size(weights) {
-            total += *vector::index(weights, i);
-            if *vector::index(weights, i) > 0.0 {
+        for i in 0..weights.size() {
+            total += *weights.index(i);
+            if *weights.index(i) > 0.0 {
                 last_positive = i;
             }
         }
         if total <= 0.0 {
-            return Self::index(this, vector::size(weights));
+            return self.index(weights.size());
         }
-        let mut r = Self::double(this) * total;
-        for i in 0..vector::size(weights) {
-            if r < *vector::index(weights, i) {
+        let mut r = self.double() * total;
+        for i in 0..weights.size() {
+            if r < *weights.index(i) {
                 return i;
             }
-            r -= *vector::index(weights, i);
+            r -= *weights.index(i);
         }
         last_positive
     }
 
     /// Geometric-ish small count: 0 with probability 1-p, else 1 + ...
     #[inline]
-    pub unsafe fn small_count(this: *mut Self, max: i32, continue_probability: f64) -> i32 {
+    pub unsafe fn small_count(&self, max: i32, continue_probability: f64) -> i32 {
         let mut n: i32 = 0;
-        while n < max && Self::chance(this, continue_probability) {
+        while n < max && self.chance(continue_probability) {
             n += 1;
         }
         n
@@ -146,7 +147,7 @@ impl Random {
     /// A fresh generator derived from this one (for sub-tasks that must not
     /// disturb the main stream).
     #[inline]
-    pub unsafe fn fork(this: *mut Self) -> Self { Self::new(Self::next(this)) }
+    pub unsafe fn fork(&self) -> Self { Self::new(self.next()) }
 
     #[inline]
     pub unsafe fn rotl(x: usize, k: i32) -> usize {
@@ -158,9 +159,9 @@ impl Random {
     /// (ia32, arm), which have no __uint128_t. Both branches give the same
     /// result, so a seed gives the same run on every target.
     #[inline]
-    pub unsafe fn mul_high(a: usize, b: usize, lo: *mut usize) -> usize {
+    pub unsafe fn mul_high(a: usize, b: usize, lo: Ptr<usize>) -> usize {
         let m = (a as u128).wrapping_mul(b as u128);
-        *lo = m as usize;
+        *lo.m() = m as usize;
         (m >> 64) as usize
     }
 }

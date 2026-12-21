@@ -44,8 +44,9 @@ impl<T> Deref for Global<T> {
     }
 }
 
-/// What never changes, such as a table or a vtable.
-// PERF: it lies in the read-only part of the file. `(*TABLE.p())[i]` becomes the number if `i` is known after inlining and below 256, and has a test if it isn't known.
+/// What never changes, such as a table or a vtable. Nobody can write it: what has addresses in it becomes read-only once they are there (native/pointers.c), all else is in the
+/// read-only part of the file.
+// PERF: `(*TABLE.p())[i]` becomes the number if `i` is known after inlining and below 256, and has a test if it isn't known.
 // `*(TABLE.p() as *const T).add(i)` has no test and is always a load.
 #[repr(transparent)]
 pub struct Const<T>(pub T);

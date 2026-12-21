@@ -35,7 +35,7 @@ use crate::lib::memory::{
 };
 use crate::lib::span::span;
 use crate::lib::string::string;
-use crate::src::base::logging::{check_eq, check_ge, cmp_eq_impl_i32, v8_fatal};
+use crate::src::base::logging::{check_eq, check_ge, v8_fatal};
 use crate::src::base::numbers::double::Double;
 use crate::src::base::numbers::dtoa::{DtoaMode, double_to_ascii};
 use crate::src::base::vector::Vector;
@@ -46,18 +46,19 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, get_type_id_test,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl, get_type_id_test,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Removes trailing '0' digits (modifies {representation}). Can create an empty
 /// string if all digits are 0.
-pub unsafe fn trim_representation(representation: *mut i8) {
+pub unsafe fn trim_representation(representation: Ptr<i8>) {
     let mut len: usize = rt::strlen(representation);
     while len > 0 && *representation.add(len - 1) as u8 == b'0' {
         len -= 1;
     }
-    *representation.add(len) = 0;
+    *representation.add(len).m() = 0;
 }
 
 pub const BUFFER_SIZE: i32 = 100;
@@ -68,173 +69,95 @@ pub struct DtoaTestDtoaVariousDoublesTest {
     pub base: Test,
 }
 
+rt::derives!(DtoaTestDtoaVariousDoublesTest, base: Test);
+
 impl DtoaTestDtoaVariousDoublesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
-        let buffer = Vector::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
+        let buffer = Vector::<i8>::with_data(buffer_container.cast(), BUFFER_SIZE as usize);
         let mut length: i32 = 0;
         let mut point: i32 = 0;
         let mut sign: i32 = 0;
-        double_to_ascii(
-            0.0,
-            DtoaMode::DTOA_SHORTEST,
-            0,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
-        );
-        check_eq!(0, strcmp(c"0".as_ptr(), buffer.begin()), c"0 == strcmp(\"0\", buffer.begin())");
+        double_to_ascii(0.0, DtoaMode::DTOA_SHORTEST, 0, span::from_value(buffer), sign.p(), length.p(), point.p());
+        check_eq!(0, strcmp(c"0".as_ptr(), buffer.begin().raw()), c"0 == strcmp(\"0\", buffer.begin())");
         check_eq!(1, point, c"1 == point");
-        double_to_ascii(
-            0.0,
-            DtoaMode::DTOA_FIXED,
-            2,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
-        );
+        double_to_ascii(0.0, DtoaMode::DTOA_FIXED, 2, span::from_value(buffer), sign.p(), length.p(), point.p());
         check_eq!(1, length, c"1 == length");
-        check_eq!(0, strcmp(c"0".as_ptr(), buffer.begin()), c"0 == strcmp(\"0\", buffer.begin())");
+        check_eq!(0, strcmp(c"0".as_ptr(), buffer.begin().raw()), c"0 == strcmp(\"0\", buffer.begin())");
         check_eq!(1, point, c"1 == point");
-        double_to_ascii(
-            0.0,
-            DtoaMode::DTOA_PRECISION,
-            3,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
-        );
+        double_to_ascii(0.0, DtoaMode::DTOA_PRECISION, 3, span::from_value(buffer), sign.p(), length.p(), point.p());
         check_eq!(1, length, c"1 == length");
-        check_eq!(0, strcmp(c"0".as_ptr(), buffer.begin()), c"0 == strcmp(\"0\", buffer.begin())");
+        check_eq!(0, strcmp(c"0".as_ptr(), buffer.begin().raw()), c"0 == strcmp(\"0\", buffer.begin())");
         check_eq!(1, point, c"1 == point");
-        double_to_ascii(
-            1.0,
-            DtoaMode::DTOA_SHORTEST,
-            0,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
-        );
-        check_eq!(0, strcmp(c"1".as_ptr(), buffer.begin()), c"0 == strcmp(\"1\", buffer.begin())");
+        double_to_ascii(1.0, DtoaMode::DTOA_SHORTEST, 0, span::from_value(buffer), sign.p(), length.p(), point.p());
+        check_eq!(0, strcmp(c"1".as_ptr(), buffer.begin().raw()), c"0 == strcmp(\"1\", buffer.begin())");
         check_eq!(1, point, c"1 == point");
-        double_to_ascii(
-            1.0,
-            DtoaMode::DTOA_FIXED,
-            3,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
-        );
+        double_to_ascii(1.0, DtoaMode::DTOA_FIXED, 3, span::from_value(buffer), sign.p(), length.p(), point.p());
         check_ge!(3, length.wrapping_sub(point), c"3 >= length - point");
         trim_representation(buffer.begin());
-        check_eq!(0, strcmp(c"1".as_ptr(), buffer.begin()), c"0 == strcmp(\"1\", buffer.begin())");
+        check_eq!(0, strcmp(c"1".as_ptr(), buffer.begin().raw()), c"0 == strcmp(\"1\", buffer.begin())");
         check_eq!(1, point, c"1 == point");
-        double_to_ascii(
-            1.0,
-            DtoaMode::DTOA_PRECISION,
-            3,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
-        );
+        double_to_ascii(1.0, DtoaMode::DTOA_PRECISION, 3, span::from_value(buffer), sign.p(), length.p(), point.p());
         check_ge!(3, length, c"3 >= length");
         trim_representation(buffer.begin());
-        check_eq!(0, strcmp(c"1".as_ptr(), buffer.begin()), c"0 == strcmp(\"1\", buffer.begin())");
+        check_eq!(0, strcmp(c"1".as_ptr(), buffer.begin().raw()), c"0 == strcmp(\"1\", buffer.begin())");
         check_eq!(1, point, c"1 == point");
-        double_to_ascii(
-            1.5,
-            DtoaMode::DTOA_SHORTEST,
-            0,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
-        );
-        check_eq!(0, strcmp(c"15".as_ptr(), buffer.begin()), c"0 == strcmp(\"15\", buffer.begin())");
+        double_to_ascii(1.5, DtoaMode::DTOA_SHORTEST, 0, span::from_value(buffer), sign.p(), length.p(), point.p());
+        check_eq!(0, strcmp(c"15".as_ptr(), buffer.begin().raw()), c"0 == strcmp(\"15\", buffer.begin())");
         check_eq!(1, point, c"1 == point");
-        double_to_ascii(
-            1.5,
-            DtoaMode::DTOA_FIXED,
-            10,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
-        );
+        double_to_ascii(1.5, DtoaMode::DTOA_FIXED, 10, span::from_value(buffer), sign.p(), length.p(), point.p());
         check_ge!(10, length.wrapping_sub(point), c"10 >= length - point");
         trim_representation(buffer.begin());
-        check_eq!(0, strcmp(c"15".as_ptr(), buffer.begin()), c"0 == strcmp(\"15\", buffer.begin())");
+        check_eq!(0, strcmp(c"15".as_ptr(), buffer.begin().raw()), c"0 == strcmp(\"15\", buffer.begin())");
         check_eq!(1, point, c"1 == point");
-        double_to_ascii(
-            1.5,
-            DtoaMode::DTOA_PRECISION,
-            10,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
-        );
+        double_to_ascii(1.5, DtoaMode::DTOA_PRECISION, 10, span::from_value(buffer), sign.p(), length.p(), point.p());
         check_ge!(10, length, c"10 >= length");
         trim_representation(buffer.begin());
-        check_eq!(0, strcmp(c"15".as_ptr(), buffer.begin()), c"0 == strcmp(\"15\", buffer.begin())");
+        check_eq!(0, strcmp(c"15".as_ptr(), buffer.begin().raw()), c"0 == strcmp(\"15\", buffer.begin())");
         check_eq!(1, point, c"1 == point");
         let min_double: f64 = 5e-324;
         double_to_ascii(
             min_double,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
+            span::from_value(buffer),
+            sign.p(),
+            length.p(),
+            point.p(),
         );
-        check_eq!(0, strcmp(c"5".as_ptr(), buffer.begin()), c"0 == strcmp(\"5\", buffer.begin())");
+        check_eq!(0, strcmp(c"5".as_ptr(), buffer.begin().raw()), c"0 == strcmp(\"5\", buffer.begin())");
         check_eq!(-323, point, c"-323 == point");
-        double_to_ascii(
-            min_double,
-            DtoaMode::DTOA_FIXED,
-            5,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
-        );
+        double_to_ascii(min_double, DtoaMode::DTOA_FIXED, 5, span::from_value(buffer), sign.p(), length.p(), point.p());
         check_ge!(5, length.wrapping_sub(point), c"5 >= length - point");
         trim_representation(buffer.begin());
-        check_eq!(0, strcmp(rt::EMPTY.as_ptr(), buffer.begin()), c"0 == strcmp(\"\", buffer.begin())");
+        check_eq!(0, strcmp(rt::EMPTY.as_ptr(), buffer.begin().raw()), c"0 == strcmp(\"\", buffer.begin())");
         check_ge!(-5, point, c"-5 >= point");
         double_to_ascii(
             min_double,
             DtoaMode::DTOA_PRECISION,
             5,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
+            span::from_value(buffer),
+            sign.p(),
+            length.p(),
+            point.p(),
         );
         check_ge!(5, length, c"5 >= length");
         trim_representation(buffer.begin());
-        check_eq!(0, strcmp(c"49407".as_ptr(), buffer.begin()), c"0 == strcmp(\"49407\", buffer.begin())");
+        check_eq!(0, strcmp(c"49407".as_ptr(), buffer.begin().raw()), c"0 == strcmp(\"49407\", buffer.begin())");
         check_eq!(-323, point, c"-323 == point");
         let max_double: f64 = f64::MAX;
         double_to_ascii(
             max_double,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
+            span::from_value(buffer),
+            sign.p(),
+            length.p(),
+            point.p(),
         );
         check_eq!(
             0,
-            strcmp(c"17976931348623157".as_ptr(), buffer.begin()),
+            strcmp(c"17976931348623157".as_ptr(), buffer.begin().raw()),
             c"0 == strcmp(\"17976931348623157\", buffer.begin())"
         );
         check_eq!(309, point, c"309 == point");
@@ -242,64 +165,76 @@ impl DtoaTestDtoaVariousDoublesTest {
             max_double,
             DtoaMode::DTOA_PRECISION,
             7,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
+            span::from_value(buffer),
+            sign.p(),
+            length.p(),
+            point.p(),
         );
         check_ge!(7, length, c"7 >= length");
         trim_representation(buffer.begin());
-        check_eq!(0, strcmp(c"1797693".as_ptr(), buffer.begin()), c"0 == strcmp(\"1797693\", buffer.begin())");
+        check_eq!(0, strcmp(c"1797693".as_ptr(), buffer.begin().raw()), c"0 == strcmp(\"1797693\", buffer.begin())");
         check_eq!(309, point, c"309 == point");
         double_to_ascii(
             4294967272.0,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
+            span::from_value(buffer),
+            sign.p(),
+            length.p(),
+            point.p(),
         );
-        check_eq!(0, strcmp(c"4294967272".as_ptr(), buffer.begin()), c"0 == strcmp(\"4294967272\", buffer.begin())");
+        check_eq!(
+            0,
+            strcmp(c"4294967272".as_ptr(), buffer.begin().raw()),
+            c"0 == strcmp(\"4294967272\", buffer.begin())"
+        );
         check_eq!(10, point, c"10 == point");
         double_to_ascii(
             4294967272.0,
             DtoaMode::DTOA_FIXED,
             5,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
+            span::from_value(buffer),
+            sign.p(),
+            length.p(),
+            point.p(),
         );
         check_ge!(5, length.wrapping_sub(point), c"5 >= length - point");
         trim_representation(buffer.begin());
-        check_eq!(0, strcmp(c"4294967272".as_ptr(), buffer.begin()), c"0 == strcmp(\"4294967272\", buffer.begin())");
+        check_eq!(
+            0,
+            strcmp(c"4294967272".as_ptr(), buffer.begin().raw()),
+            c"0 == strcmp(\"4294967272\", buffer.begin())"
+        );
         check_eq!(10, point, c"10 == point");
         double_to_ascii(
             4294967272.0,
             DtoaMode::DTOA_PRECISION,
             14,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
+            span::from_value(buffer),
+            sign.p(),
+            length.p(),
+            point.p(),
         );
         check_ge!(14, length, c"14 >= length");
         trim_representation(buffer.begin());
-        check_eq!(0, strcmp(c"4294967272".as_ptr(), buffer.begin()), c"0 == strcmp(\"4294967272\", buffer.begin())");
+        check_eq!(
+            0,
+            strcmp(c"4294967272".as_ptr(), buffer.begin().raw()),
+            c"0 == strcmp(\"4294967272\", buffer.begin())"
+        );
         check_eq!(10, point, c"10 == point");
         double_to_ascii(
             4.1855804968213567e298,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
+            span::from_value(buffer),
+            sign.p(),
+            length.p(),
+            point.p(),
         );
         check_eq!(
             0,
-            strcmp(c"4185580496821357".as_ptr(), buffer.begin()),
+            strcmp(c"4185580496821357".as_ptr(), buffer.begin().raw()),
             c"0 == strcmp(\"4185580496821357\", buffer.begin())"
         );
         check_eq!(299, point, c"299 == point");
@@ -307,16 +242,16 @@ impl DtoaTestDtoaVariousDoublesTest {
             4.1855804968213567e298,
             DtoaMode::DTOA_PRECISION,
             20,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
+            span::from_value(buffer),
+            sign.p(),
+            length.p(),
+            point.p(),
         );
         check_ge!(20, length, c"20 >= length");
         trim_representation(buffer.begin());
         check_eq!(
             0,
-            strcmp(c"41855804968213567225".as_ptr(), buffer.begin()),
+            strcmp(c"41855804968213567225".as_ptr(), buffer.begin().raw()),
             c"0 == strcmp(\"41855804968213567225\", buffer.begin())"
         );
         check_eq!(299, point, c"299 == point");
@@ -324,14 +259,14 @@ impl DtoaTestDtoaVariousDoublesTest {
             5.5626846462680035e-309,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
+            span::from_value(buffer),
+            sign.p(),
+            length.p(),
+            point.p(),
         );
         check_eq!(
             0,
-            strcmp(c"5562684646268003".as_ptr(), buffer.begin()),
+            strcmp(c"5562684646268003".as_ptr(), buffer.begin().raw()),
             c"0 == strcmp(\"5562684646268003\", buffer.begin())"
         );
         check_eq!(-308, point, c"-308 == point");
@@ -339,68 +274,76 @@ impl DtoaTestDtoaVariousDoublesTest {
             5.5626846462680035e-309,
             DtoaMode::DTOA_PRECISION,
             1,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
+            span::from_value(buffer),
+            sign.p(),
+            length.p(),
+            point.p(),
         );
         check_ge!(1, length, c"1 >= length");
         trim_representation(buffer.begin());
-        check_eq!(0, strcmp(c"6".as_ptr(), buffer.begin()), c"0 == strcmp(\"6\", buffer.begin())");
+        check_eq!(0, strcmp(c"6".as_ptr(), buffer.begin().raw()), c"0 == strcmp(\"6\", buffer.begin())");
         check_eq!(-308, point, c"-308 == point");
         double_to_ascii(
             -2147483648.0,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
+            span::from_value(buffer),
+            sign.p(),
+            length.p(),
+            point.p(),
         );
         check_eq!(1, sign, c"1 == sign");
-        check_eq!(0, strcmp(c"2147483648".as_ptr(), buffer.begin()), c"0 == strcmp(\"2147483648\", buffer.begin())");
+        check_eq!(
+            0,
+            strcmp(c"2147483648".as_ptr(), buffer.begin().raw()),
+            c"0 == strcmp(\"2147483648\", buffer.begin())"
+        );
         check_eq!(10, point, c"10 == point");
         double_to_ascii(
             -2147483648.0,
             DtoaMode::DTOA_FIXED,
             2,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
+            span::from_value(buffer),
+            sign.p(),
+            length.p(),
+            point.p(),
         );
         check_ge!(2, length.wrapping_sub(point), c"2 >= length - point");
         trim_representation(buffer.begin());
         check_eq!(1, sign, c"1 == sign");
-        check_eq!(0, strcmp(c"2147483648".as_ptr(), buffer.begin()), c"0 == strcmp(\"2147483648\", buffer.begin())");
+        check_eq!(
+            0,
+            strcmp(c"2147483648".as_ptr(), buffer.begin().raw()),
+            c"0 == strcmp(\"2147483648\", buffer.begin())"
+        );
         check_eq!(10, point, c"10 == point");
         double_to_ascii(
             -2147483648.0,
             DtoaMode::DTOA_PRECISION,
             5,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
+            span::from_value(buffer),
+            sign.p(),
+            length.p(),
+            point.p(),
         );
         check_ge!(5, length, c"5 >= length");
         trim_representation(buffer.begin());
         check_eq!(1, sign, c"1 == sign");
-        check_eq!(0, strcmp(c"21475".as_ptr(), buffer.begin()), c"0 == strcmp(\"21475\", buffer.begin())");
+        check_eq!(0, strcmp(c"21475".as_ptr(), buffer.begin().raw()), c"0 == strcmp(\"21475\", buffer.begin())");
         check_eq!(10, point, c"10 == point");
         double_to_ascii(
             -3.5844466002796428e+298,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
+            span::from_value(buffer),
+            sign.p(),
+            length.p(),
+            point.p(),
         );
         check_eq!(1, sign, c"1 == sign");
         check_eq!(
             0,
-            strcmp(c"35844466002796428".as_ptr(), buffer.begin()),
+            strcmp(c"35844466002796428".as_ptr(), buffer.begin().raw()),
             c"0 == strcmp(\"35844466002796428\", buffer.begin())"
         );
         check_eq!(299, point, c"299 == point");
@@ -408,81 +351,49 @@ impl DtoaTestDtoaVariousDoublesTest {
             -3.5844466002796428e+298,
             DtoaMode::DTOA_PRECISION,
             10,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
+            span::from_value(buffer),
+            sign.p(),
+            length.p(),
+            point.p(),
         );
         check_eq!(1, sign, c"1 == sign");
         check_ge!(10, length, c"10 >= length");
         trim_representation(buffer.begin());
-        check_eq!(0, strcmp(c"35844466".as_ptr(), buffer.begin()), c"0 == strcmp(\"35844466\", buffer.begin())");
+        check_eq!(0, strcmp(c"35844466".as_ptr(), buffer.begin().raw()), c"0 == strcmp(\"35844466\", buffer.begin())");
         check_eq!(299, point, c"299 == point");
         let smallest_normal64: usize = 0x0010_0000_0000_0000;
         let mut v = Double::from_usize(smallest_normal64).value();
-        double_to_ascii(
-            v,
-            DtoaMode::DTOA_SHORTEST,
-            0,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
-        );
+        double_to_ascii(v, DtoaMode::DTOA_SHORTEST, 0, span::from_value(buffer), sign.p(), length.p(), point.p());
         check_eq!(
             0,
-            strcmp(c"22250738585072014".as_ptr(), buffer.begin()),
+            strcmp(c"22250738585072014".as_ptr(), buffer.begin().raw()),
             c"0 == strcmp(\"22250738585072014\", buffer.begin())"
         );
         check_eq!(-307, point, c"-307 == point");
-        double_to_ascii(
-            v,
-            DtoaMode::DTOA_PRECISION,
-            20,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
-        );
+        double_to_ascii(v, DtoaMode::DTOA_PRECISION, 20, span::from_value(buffer), sign.p(), length.p(), point.p());
         check_ge!(20, length, c"20 >= length");
         trim_representation(buffer.begin());
         check_eq!(
             0,
-            strcmp(c"22250738585072013831".as_ptr(), buffer.begin()),
+            strcmp(c"22250738585072013831".as_ptr(), buffer.begin().raw()),
             c"0 == strcmp(\"22250738585072013831\", buffer.begin())"
         );
         check_eq!(-307, point, c"-307 == point");
         let largest_denormal64: usize = 0x000F_FFFF_FFFF_FFFF;
         v = Double::from_usize(largest_denormal64).value();
-        double_to_ascii(
-            v,
-            DtoaMode::DTOA_SHORTEST,
-            0,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
-        );
+        double_to_ascii(v, DtoaMode::DTOA_SHORTEST, 0, span::from_value(buffer), sign.p(), length.p(), point.p());
         check_eq!(
             0,
-            strcmp(c"2225073858507201".as_ptr(), buffer.begin()),
+            strcmp(c"2225073858507201".as_ptr(), buffer.begin().raw()),
             c"0 == strcmp(\"2225073858507201\", buffer.begin())"
         );
         check_eq!(-307, point, c"-307 == point");
-        double_to_ascii(
-            v,
-            DtoaMode::DTOA_PRECISION,
-            20,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
-        );
+        double_to_ascii(v, DtoaMode::DTOA_PRECISION, 20, span::from_value(buffer), sign.p(), length.p(), point.p());
         check_ge!(20, length, c"20 >= length");
         trim_representation(buffer.begin());
         check_eq!(
             0,
-            strcmp(c"2225073858507200889".as_ptr(), buffer.begin()),
+            strcmp(c"2225073858507200889".as_ptr(), buffer.begin().raw()),
             c"0 == strcmp(\"2225073858507200889\", buffer.begin())"
         );
         check_eq!(-307, point, c"-307 == point");
@@ -490,113 +401,92 @@ impl DtoaTestDtoaVariousDoublesTest {
             4128420500802942e-24,
             DtoaMode::DTOA_SHORTEST,
             0,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
+            span::from_value(buffer),
+            sign.p(),
+            length.p(),
+            point.p(),
         );
         check_eq!(0, sign, c"0 == sign");
         check_eq!(
             0,
-            strcmp(c"4128420500802942".as_ptr(), buffer.begin()),
+            strcmp(c"4128420500802942".as_ptr(), buffer.begin().raw()),
             c"0 == strcmp(\"4128420500802942\", buffer.begin())"
         );
         check_eq!(-8, point, c"-8 == point");
         v = -3.9292015898194142585311918e-10;
-        double_to_ascii(
-            v,
-            DtoaMode::DTOA_SHORTEST,
-            0,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
-        );
+        double_to_ascii(v, DtoaMode::DTOA_SHORTEST, 0, span::from_value(buffer), sign.p(), length.p(), point.p());
         check_eq!(
             0,
-            strcmp(c"39292015898194143".as_ptr(), buffer.begin()),
+            strcmp(c"39292015898194143".as_ptr(), buffer.begin().raw()),
             c"0 == strcmp(\"39292015898194143\", buffer.begin())"
         );
         v = 4194304.0;
-        double_to_ascii(
-            v,
-            DtoaMode::DTOA_FIXED,
-            5,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
-        );
+        double_to_ascii(v, DtoaMode::DTOA_FIXED, 5, span::from_value(buffer), sign.p(), length.p(), point.p());
         check_ge!(5, length.wrapping_sub(point), c"5 >= length - point");
         trim_representation(buffer.begin());
-        check_eq!(0, strcmp(c"4194304".as_ptr(), buffer.begin()), c"0 == strcmp(\"4194304\", buffer.begin())");
+        check_eq!(0, strcmp(c"4194304".as_ptr(), buffer.begin().raw()), c"0 == strcmp(\"4194304\", buffer.begin())");
         v = 3.3161339052167390562200598e-237;
-        double_to_ascii(
-            v,
-            DtoaMode::DTOA_PRECISION,
-            19,
-            <span<i8>>::from_value(buffer),
-            &raw mut sign,
-            &raw mut length,
-            &raw mut point,
-        );
+        double_to_ascii(v, DtoaMode::DTOA_PRECISION, 19, span::from_value(buffer), sign.p(), length.p(), point.p());
         check_ge!(19, length, c"19 >= length");
         trim_representation(buffer.begin());
         check_eq!(
             0,
-            strcmp(c"3316133905216739056".as_ptr(), buffer.begin()),
+            strcmp(c"3316133905216739056".as_ptr(), buffer.begin().raw()),
             c"0 == strcmp(\"3316133905216739056\", buffer.begin())"
         );
         check_eq!(-236, point, c"-236 == point");
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"DtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DtoaVariousDoubles".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/dtoa-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"DtoaTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"DtoaVariousDoubles".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/dtoa-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    55,
                 ))
                 .0,
-                55,
-            ))
-            .0,
+            ),
             get_type_id_test(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/dtoa-unittest.cc".as_ptr(),
-                55,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/dtoa-unittest.cc".p(), 55),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/dtoa-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/dtoa-unittest.cc".p(),
                 55,
             ),
-            UniquePtrDtoaTestDtoaVariousDoublesTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrDtoaTestDtoaVariousDoublesTest>(
                     TestFactoryImpl::<DtoaTestDtoaVariousDoublesTest>::new_dtoa_test_dtoa_various_doubles_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl DtoaTestDtoaVariousDoublesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(DTOA_TEST_DTOA_VARIOUS_DOUBLES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DTOA_TEST_DTOA_VARIOUS_DOUBLES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -615,15 +505,18 @@ pub static DTOA_TEST_DTOA_VARIOUS_DOUBLES_TEST_VTABLE: rt::Const<(rt::VTable<Dto
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DtoaTestDtoaVariousDoublesTestVtable {
-            destroy: DtoaTestDtoaVariousDoublesTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DtoaTestDtoaVariousDoublesTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: DtoaTestDtoaVariousDoublesTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -633,10 +526,12 @@ pub struct DtoaTestDtoaGayShortestTest {
     pub base: Test,
 }
 
+rt::derives!(DtoaTestDtoaGayShortestTest, base: Test);
+
 impl DtoaTestDtoaGayShortestTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
-        let buffer = Vector::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
+        let buffer = Vector::<i8>::with_data(buffer_container.cast(), BUFFER_SIZE as usize);
         let mut sign: i32 = 0;
         let mut length: i32 = 0;
         let mut point: i32 = 0;
@@ -645,22 +540,14 @@ impl DtoaTestDtoaGayShortestTest {
         while i < precomputed.length() {
             let current_test = *precomputed.index(i as usize);
             let v = current_test.v;
-            double_to_ascii(
-                v,
-                DtoaMode::DTOA_SHORTEST,
-                0,
-                <span<i8>>::from_value(buffer),
-                &raw mut sign,
-                &raw mut length,
-                &raw mut point,
-            );
+            double_to_ascii(v, DtoaMode::DTOA_SHORTEST, 0, span::from_value(buffer), sign.p(), length.p(), point.p());
             // All precomputed numbers are positive.
-            let _cmp = cmp_eq_impl_i32(0, sign);
+            let _cmp = 0 == sign;
             rt::check!(_cmp, v8_fatal, c"0 == sign");
             check_eq!(current_test.decimal_point, point, c"current_test.decimal_point == point");
             check_eq!(
                 0,
-                strcmp(current_test.representation, buffer.begin()),
+                strcmp(current_test.representation.raw(), buffer.begin().raw()),
                 c"0 == strcmp(current_test.representation, buffer.begin())"
             );
             i += 1;
@@ -668,52 +555,55 @@ impl DtoaTestDtoaGayShortestTest {
     }
 }
 
-pub static DTOA_TEST_DTOA_GAY_SHORTEST_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DTOA_TEST_DTOA_GAY_SHORTEST_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_dtoa_test_dtoa_gay_shortest_test_test_info() {
-    *DTOA_TEST_DTOA_GAY_SHORTEST_TEST_TEST_INFO.start() = {
+    *DTOA_TEST_DTOA_GAY_SHORTEST_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"DtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DtoaGayShortest".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/dtoa-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"DtoaTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"DtoaGayShortest".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/dtoa-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    260,
                 ))
                 .0,
-                260,
-            ))
-            .0,
+            ),
             get_type_id_test(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/dtoa-unittest.cc".as_ptr(),
-                260,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/dtoa-unittest.cc".p(), 260),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/dtoa-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/dtoa-unittest.cc".p(),
                 260,
             ),
-            UniquePtrDtoaTestDtoaGayShortestTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrDtoaTestDtoaGayShortestTest>(
                     TestFactoryImpl::<DtoaTestDtoaGayShortestTest>::new_dtoa_test_dtoa_gay_shortest_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl DtoaTestDtoaGayShortestTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(DTOA_TEST_DTOA_GAY_SHORTEST_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DTOA_TEST_DTOA_GAY_SHORTEST_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -732,15 +622,18 @@ pub static DTOA_TEST_DTOA_GAY_SHORTEST_TEST_VTABLE: rt::Const<(rt::VTable<DtoaTe
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DtoaTestDtoaGayShortestTestVtable {
-            destroy: DtoaTestDtoaGayShortestTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DtoaTestDtoaGayShortestTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: DtoaTestDtoaGayShortestTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -750,10 +643,12 @@ pub struct DtoaTestDtoaGayFixedTest {
     pub base: Test,
 }
 
+rt::derives!(DtoaTestDtoaGayFixedTest, base: Test);
+
 impl DtoaTestDtoaGayFixedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
-        let buffer = Vector::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
+        let buffer = Vector::<i8>::with_data(buffer_container.cast(), BUFFER_SIZE as usize);
         let mut sign: i32 = 0;
         let mut length: i32 = 0;
         let mut point: i32 = 0;
@@ -767,20 +662,20 @@ impl DtoaTestDtoaGayFixedTest {
                 v,
                 DtoaMode::DTOA_FIXED,
                 number_digits,
-                <span<i8>>::from_value(buffer),
-                &raw mut sign,
-                &raw mut length,
-                &raw mut point,
+                span::from_value(buffer),
+                sign.p(),
+                length.p(),
+                point.p(),
             );
             // All precomputed numbers are positive.
-            let _cmp = cmp_eq_impl_i32(0, sign);
+            let _cmp = 0 == sign;
             rt::check!(_cmp, v8_fatal, c"0 == sign");
             check_eq!(current_test.decimal_point, point, c"current_test.decimal_point == point");
             check_ge!(number_digits, length.wrapping_sub(point), c"number_digits >= length - point");
             trim_representation(buffer.begin());
             check_eq!(
                 0,
-                strcmp(current_test.representation, buffer.begin()),
+                strcmp(current_test.representation.raw(), buffer.begin().raw()),
                 c"0 == strcmp(current_test.representation, buffer.begin())"
             );
             i += 1;
@@ -788,53 +683,56 @@ impl DtoaTestDtoaGayFixedTest {
     }
 }
 
-pub static DTOA_TEST_DTOA_GAY_FIXED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DTOA_TEST_DTOA_GAY_FIXED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_dtoa_test_dtoa_gay_fixed_test_test_info() {
-    *DTOA_TEST_DTOA_GAY_FIXED_TEST_TEST_INFO.start() = {
+    *DTOA_TEST_DTOA_GAY_FIXED_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"DtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DtoaGayFixed".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/dtoa-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"DtoaTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"DtoaGayFixed".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/dtoa-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    279,
                 ))
                 .0,
-                279,
-            ))
-            .0,
+            ),
             get_type_id_test(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/dtoa-unittest.cc".as_ptr(),
-                279,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/dtoa-unittest.cc".p(), 279),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/dtoa-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/dtoa-unittest.cc".p(),
                 279,
             ),
-            UniquePtrDtoaTestDtoaGayFixedTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrDtoaTestDtoaGayFixedTest>(TestFactoryImpl::<
                     DtoaTestDtoaGayFixedTest,
                 >::new_dtoa_test_dtoa_gay_fixed_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl DtoaTestDtoaGayFixedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(DTOA_TEST_DTOA_GAY_FIXED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DTOA_TEST_DTOA_GAY_FIXED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -853,15 +751,18 @@ pub static DTOA_TEST_DTOA_GAY_FIXED_TEST_VTABLE: rt::Const<(rt::VTable<DtoaTestD
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DtoaTestDtoaGayFixedTestVtable {
-            destroy: DtoaTestDtoaGayFixedTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DtoaTestDtoaGayFixedTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: DtoaTestDtoaGayFixedTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -871,10 +772,12 @@ pub struct DtoaTestDtoaGayPrecisionTest {
     pub base: Test,
 }
 
+rt::derives!(DtoaTestDtoaGayPrecisionTest, base: Test);
+
 impl DtoaTestDtoaGayPrecisionTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(buffer_container, [i8; BUFFER_SIZE as usize]);
-        let buffer = Vector::with_data(buffer_container as *mut i8, BUFFER_SIZE as usize);
+        let buffer = Vector::<i8>::with_data(buffer_container.cast(), BUFFER_SIZE as usize);
         let mut sign: i32 = 0;
         let mut length: i32 = 0;
         let mut point: i32 = 0;
@@ -888,20 +791,20 @@ impl DtoaTestDtoaGayPrecisionTest {
                 v,
                 DtoaMode::DTOA_PRECISION,
                 number_digits,
-                <span<i8>>::from_value(buffer),
-                &raw mut sign,
-                &raw mut length,
-                &raw mut point,
+                span::from_value(buffer),
+                sign.p(),
+                length.p(),
+                point.p(),
             );
             // All precomputed numbers are positive.
-            let _cmp = cmp_eq_impl_i32(0, sign);
+            let _cmp = 0 == sign;
             rt::check!(_cmp, v8_fatal, c"0 == sign");
             check_eq!(current_test.decimal_point, point, c"current_test.decimal_point == point");
             check_ge!(number_digits, length, c"number_digits >= length");
             trim_representation(buffer.begin());
             check_eq!(
                 0,
-                strcmp(current_test.representation, buffer.begin()),
+                strcmp(current_test.representation.raw(), buffer.begin().raw()),
                 c"0 == strcmp(current_test.representation, buffer.begin())"
             );
             i += 1;
@@ -909,52 +812,55 @@ impl DtoaTestDtoaGayPrecisionTest {
     }
 }
 
-pub static DTOA_TEST_DTOA_GAY_PRECISION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DTOA_TEST_DTOA_GAY_PRECISION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_dtoa_test_dtoa_gay_precision_test_test_info() {
-    *DTOA_TEST_DTOA_GAY_PRECISION_TEST_TEST_INFO.start() = {
+    *DTOA_TEST_DTOA_GAY_PRECISION_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"DtoaTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DtoaGayPrecision".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/dtoa-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"DtoaTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"DtoaGayPrecision".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/dtoa-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    301,
                 ))
                 .0,
-                301,
-            ))
-            .0,
+            ),
             get_type_id_test(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/dtoa-unittest.cc".as_ptr(),
-                301,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/dtoa-unittest.cc".p(), 301),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/dtoa-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/dtoa-unittest.cc".p(),
                 301,
             ),
-            UniquePtrDtoaTestDtoaGayPrecisionTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrDtoaTestDtoaGayPrecisionTest>(
                     TestFactoryImpl::<DtoaTestDtoaGayPrecisionTest>::new_dtoa_test_dtoa_gay_precision_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl DtoaTestDtoaGayPrecisionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(DTOA_TEST_DTOA_GAY_PRECISION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DTOA_TEST_DTOA_GAY_PRECISION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -973,14 +879,17 @@ pub static DTOA_TEST_DTOA_GAY_PRECISION_TEST_VTABLE: rt::Const<(rt::VTable<DtoaT
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DtoaTestDtoaGayPrecisionTestVtable {
-            destroy: DtoaTestDtoaGayPrecisionTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DtoaTestDtoaGayPrecisionTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: DtoaTestDtoaGayPrecisionTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

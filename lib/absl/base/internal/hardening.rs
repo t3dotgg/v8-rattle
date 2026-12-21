@@ -24,6 +24,9 @@
 
 use crate::lib::absl::base::macros::hardening_abort;
 use crate::third_party::abseil_cpp::absl::status::internal::status_internal::Payload;
+#[cfg(feature = "v8")]
+use crate::third_party::abseil_cpp::absl::container::internal::btree::btree_node;
+use rt::{Place as _, Ptr, Text as _};
 
 /// `hardening_assert` performs runtime checks when Abseil Hardening is enabled,
 /// even if `NDEBUG` is defined.
@@ -42,14 +45,14 @@ pub unsafe fn hardening_assert(cond: bool) {
 }
 
 #[inline]
-pub unsafe fn hardening_assert_ge<T: Copy>(val1: *const T, val2: *const T) {
+pub unsafe fn hardening_assert_ge<T: Copy>(val1: Ptr<T>, val2: Ptr<T>) {
     if !(val1 >= val2) {
         hardening_abort();
     }
 }
 
 #[inline]
-pub unsafe fn hardening_assert_lt_payload(val1: *const Payload, val2: *const Payload) {
+pub unsafe fn hardening_assert_lt_payload(val1: Ptr<Payload>, val2: Ptr<Payload>) {
     if !(val1 < val2) {
         hardening_abort();
     }
@@ -63,7 +66,7 @@ pub unsafe fn hardening_assert_lt_usize(val1: usize, val2: usize) {
 }
 
 #[inline]
-pub unsafe fn hardening_assert_le<T: Copy>(val1: *const T, val2: *const T) {
+pub unsafe fn hardening_assert_le<T: Copy>(val1: Ptr<T>, val2: Ptr<T>) {
     if !(val1 <= val2) {
         hardening_abort();
     }
@@ -72,6 +75,14 @@ pub unsafe fn hardening_assert_le<T: Copy>(val1: *const T, val2: *const T) {
 #[inline]
 pub unsafe fn hardening_assert_le_usize(val1: usize, val2: usize) {
     if !(val1 <= val2) {
+        hardening_abort();
+    }
+}
+
+#[cfg(feature = "v8")]
+#[inline]
+pub unsafe fn hardening_assert_non_null(ptr: Ptr<btree_node>) {
+    if ptr.is_null() {
         hardening_abort();
     }
 }

@@ -5,16 +5,16 @@
 // From include/v8-internal.h
 
 use crate::include::v8_context::Context;
-use crate::include::v8_handle_base::IndirectHandleBase;
 use crate::include::v8_internal::ValueHelper;
 use crate::include::v8_persistent_handle::Persistent;
+use rt::{Place as _, Ptr, Text as _};
 
 impl ValueHelper {
     /// Returns a handle's "value" for all kinds of abstract handles. For Local,
     /// it is equivalent to `*handle`. The variadic parameters support handle
     /// types with extra type parameters, like `Persistent<T, M>`.
     #[inline(always)]
-    pub unsafe fn handle_as_value_persistent(handle: *const Persistent<Context>) -> *mut Context {
-        IndirectHandleBase::value::<Context>(&raw const (*handle).base.base)
+    pub unsafe fn handle_as_value_persistent(handle: Ptr<Persistent<Context>>) -> Ptr<Context> {
+        handle.value::<Context>()
     }
 }

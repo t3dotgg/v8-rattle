@@ -5,33 +5,24 @@
 // From src/logging/metrics.h
 
 use std::ptr;
-use crate::include::v8_metrics;
 use crate::include::v8_metrics::{RecorderContextId, WasmModuleDecoded, WasmModulesPerIsolate};
-use crate::lib::memory::shared_ptr;
 use crate::src::logging::metrics::{DelayedEvent, DelayedEventBase, DelayedEventVtable, Recorder};
+use rt::{Place as _, Ptr, Text as _};
 
 impl DelayedEvent<WasmModuleDecoded> {
     #[inline]
-    pub unsafe fn new(event: *const WasmModuleDecoded, id: RecorderContextId) -> Self {
+    pub unsafe fn new(event: Ptr<WasmModuleDecoded>, id: RecorderContextId) -> Self {
         let mut this = Self { base: DelayedEventBase::new(), event: *event, id };
-        this.base.vptr = rt::table!(DELAYED_EVENT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(DELAYED_EVENT_VTABLE));
         this
     }
-
-    #[inline]
-    pub unsafe fn run(this: *mut Self, recorder: *const shared_ptr<Recorder>) {
-        Recorder::add_main_thread_event((*recorder).arrow(), &raw const (*this).event, (*this).id);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { DelayedEventBase::destroy(this as *mut DelayedEventBase); }
 }
 
 impl Recorder {
     #[inline]
-    pub unsafe fn add_thread_safe_event(this: *mut Self, event: *const WasmModulesPerIsolate) {
-        if (*this).embedder_recorder.to_bool() {
-            v8_metrics::Recorder::dyn_add_thread_safe_event((*this).embedder_recorder.arrow(), event);
+    pub unsafe fn add_thread_safe_event(&self, event: Ptr<WasmModulesPerIsolate>) {
+        if self.embedder_recorder.to_bool() {
+            self.embedder_recorder.dyn_add_thread_safe_event(event);
         }
     }
 }
@@ -41,11 +32,11 @@ pub static DELAYED_EVENT_VTABLE: rt::Const<(rt::VTable<DelayedEventVtable<WasmMo
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DelayedEventVtable::<WasmModuleDecoded> {
-            destroy: DelayedEvent::<WasmModuleDecoded>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DelayedEvent::<WasmModuleDecoded>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: DelayedEvent::<WasmModuleDecoded>::run,
+            run: |p0, p1| unsafe { (*p0).run(Ptr::new(p1)) },
         },
     },));

@@ -8,6 +8,7 @@ use crate::lib::utility::pair;
 use crate::src::compiler::turboshaft::typer::WordOperationTyper;
 use crate::src::compiler::turboshaft::types::{Word32Type, Word64Type};
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 impl WordOperationTyper<32> {
     /// Performs exponential widening, which means that the number of values
@@ -15,25 +16,25 @@ impl WordOperationTyper<32> {
     /// {old_type}. If {new_type} is already twice the size of {old_type},
     /// {new_type} may be returned directly.
     #[inline]
-    pub unsafe fn widen_exponential(old_type: *const Word32Type, new_type: Word32Type, zone: *mut Zone) -> Word32Type {
-        if Word32Type::is_any(&raw const new_type) {
+    pub unsafe fn widen_exponential(old_type: Ptr<Word32Type>, new_type: Word32Type, zone: Ptr<Zone>) -> Word32Type {
+        if new_type.is_any() {
             return new_type;
         }
         let old_from: u32;
         let old_to: u32;
         let new_from: u32;
         let new_to: u32;
-        if Word32Type::is_set(old_type) {
-            let old_size = Word32Type::set_size(old_type) as u32;
-            if Word32Type::is_set(&raw const new_type) {
-                let new_size = Word32Type::set_size(&raw const new_type) as u32;
+        if old_type.is_set() {
+            let old_size = old_type.set_size() as u32;
+            if new_type.is_set() {
+                let new_size = new_type.set_size() as u32;
                 if new_size >= 2u32.wrapping_mul(old_size) {
                     return new_type;
                 }
-                pair { first: new_from, second: new_to } = Self::make_range::<u32>(&raw const new_type);
+                pair { first: new_from, second: new_to } = Self::make_range::<u32>(new_type.p());
             } else {
                 // DCHECK(new_type.is_range());
-                pair { first: new_from, second: new_to } = Word32Type::range::<u32>(&raw const new_type);
+                pair { first: new_from, second: new_to } = new_type.range::<u32>();
             }
             if Self::distance_from(new_from, new_to) >= 2u32.wrapping_mul(old_size) {
                 return Word32Type::range_with_from(new_from, new_to, zone);
@@ -41,12 +42,12 @@ impl WordOperationTyper<32> {
             pair { first: old_from, second: old_to } = Self::make_range::<u32>(old_type);
         } else {
             // DCHECK(old_type.is_range());
-            pair { first: old_from, second: old_to } = Word32Type::range::<u32>(old_type);
-            if Word32Type::is_set(&raw const new_type) {
-                pair { first: new_from, second: new_to } = Self::make_range::<u32>(&raw const new_type);
+            pair { first: old_from, second: old_to } = old_type.range::<u32>();
+            if new_type.is_set() {
+                pair { first: new_from, second: new_to } = Self::make_range::<u32>(new_type.p());
             } else {
                 // DCHECK(new_type.is_range());
-                pair { first: new_from, second: new_to } = Word32Type::range::<u32>(&raw const new_type);
+                pair { first: new_from, second: new_to } = new_type.range::<u32>();
             }
         }
         // If the old type is already quite large, we go to full range.
@@ -128,25 +129,25 @@ impl WordOperationTyper<32> {
 
 impl WordOperationTyper<64> {
     #[inline]
-    pub unsafe fn widen_exponential(old_type: *const Word64Type, new_type: Word64Type, zone: *mut Zone) -> Word64Type {
-        if Word64Type::is_any(&raw const new_type) {
+    pub unsafe fn widen_exponential(old_type: Ptr<Word64Type>, new_type: Word64Type, zone: Ptr<Zone>) -> Word64Type {
+        if new_type.is_any() {
             return new_type;
         }
         let old_from: usize;
         let old_to: usize;
         let new_from: usize;
         let new_to: usize;
-        if Word64Type::is_set(old_type) {
-            let old_size = Word64Type::set_size(old_type) as usize;
-            if Word64Type::is_set(&raw const new_type) {
-                let new_size = Word64Type::set_size(&raw const new_type) as usize;
+        if old_type.is_set() {
+            let old_size = old_type.set_size() as usize;
+            if new_type.is_set() {
+                let new_size = new_type.set_size() as usize;
                 if new_size >= 2usize.wrapping_mul(old_size) {
                     return new_type;
                 }
-                pair { first: new_from, second: new_to } = Self::make_range::<usize>(&raw const new_type);
+                pair { first: new_from, second: new_to } = Self::make_range::<usize>(new_type.p());
             } else {
                 // DCHECK(new_type.is_range());
-                pair { first: new_from, second: new_to } = Word64Type::range::<usize>(&raw const new_type);
+                pair { first: new_from, second: new_to } = new_type.range::<usize>();
             }
             if Self::distance_from(new_from, new_to) >= 2usize.wrapping_mul(old_size) {
                 return Word64Type::range_with_from(new_from, new_to, zone);
@@ -154,12 +155,12 @@ impl WordOperationTyper<64> {
             pair { first: old_from, second: old_to } = Self::make_range::<usize>(old_type);
         } else {
             // DCHECK(old_type.is_range());
-            pair { first: old_from, second: old_to } = Word64Type::range::<usize>(old_type);
-            if Word64Type::is_set(&raw const new_type) {
-                pair { first: new_from, second: new_to } = Self::make_range::<usize>(&raw const new_type);
+            pair { first: old_from, second: old_to } = old_type.range::<usize>();
+            if new_type.is_set() {
+                pair { first: new_from, second: new_to } = Self::make_range::<usize>(new_type.p());
             } else {
                 // DCHECK(new_type.is_range());
-                pair { first: new_from, second: new_to } = Word64Type::range::<usize>(&raw const new_type);
+                pair { first: new_from, second: new_to } = new_type.range::<usize>();
             }
         }
         // If the old type is already quite large, we go to full range.

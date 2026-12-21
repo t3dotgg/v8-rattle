@@ -12,6 +12,9 @@ use crate::src::objects::oddball::Boolean;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::union::{Number, UnionJSProxyUndefined};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -31,6 +34,8 @@ pub struct SortState {
     pub sort_length: TaggedMember<Smi>,
     pub number_of_undefined: TaggedMember<Smi>,
 }
+
+rt::derives!(SortState, base: HeapObject);
 
 impl SortState {
     #[inline]

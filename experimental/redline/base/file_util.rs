@@ -16,251 +16,245 @@ use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::stat::stat;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fread;
 use crate::lib::x86_64_linux_gnu::bits::unistd::readlink;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Reads a whole file. Returns false with a message if it cannot be read.
-pub unsafe fn read_file_to_string(path: *const string, contents: *mut string, error: *mut string) -> bool {
-    let file = fopen(string::c_str_i8(path), c"rbe".as_ptr());
+pub unsafe fn read_file_to_string(path: Ptr<string>, contents: Ptr<string>, error: Ptr<string>) -> bool {
+    let file = Ptr::new(fopen(path.c_str().raw(), c"rbe".as_ptr()));
     if file.is_null() {
         {
-            rt::temp!(t, string);
-            string_printf(
-                t.p(),
-                c"Cannot open %s: %s".as_ptr(),
-                rt::va!(string::c_str_i8(path), strerror(*__errno_location())),
+            rt::object!(
+                string,
+                t = string_printf(
+                    c"Cannot open %s: %s".p(),
+                    rt::va!(path.c_str(), Ptr::new(strerror(*__errno_location())))
+                )
             );
-            string::assign_move(error, t.live());
+            error.assign_move(t);
         }
         return false;
     }
-    string::clear(contents);
+    contents.clear();
     rt::local!(buffer, [i8; 65536]);
     loop {
-        let n = fread(buffer as *mut rt::c_void, 1, rt::len(buffer), file);
+        let n = fread(buffer.raw() as *mut rt::c_void, 1, rt::len(buffer), file.raw());
         if n > 0 {
-            string::append_with_n(contents, buffer as *const i8, n);
+            contents.append_with_n(buffer.cast(), n);
         }
         if n < rt::len(buffer) {
             break;
         }
     }
-    let ok = ferror(file) == 0;
+    let ok = ferror(file.raw()) == 0;
     if !ok {
-        {
-            rt::temp!(t, string);
-            string_printf(
-                t.p(),
-                c"Error reading %s: %s".as_ptr(),
-                rt::va!(string::c_str_i8(path), strerror(*__errno_location())),
-            );
-            string::assign_move(error, t.live());
-        }
+        rt::object!(
+            string,
+            t = string_printf(
+                c"Error reading %s: %s".p(),
+                rt::va!(path.c_str(), Ptr::new(strerror(*__errno_location())))
+            )
+        );
+        error.assign_move(t);
     }
-    fclose(file);
+    fclose(file.raw());
     ok
 }
 
 /// Writes `contents` to `path`, replacing any existing file.
-pub unsafe fn write_string_to_file(path: *const string, contents: string_view, error: *mut string) -> bool {
-    let file = fopen(string::c_str_i8(path), c"wbe".as_ptr());
+pub unsafe fn write_string_to_file(path: Ptr<string>, contents: string_view, error: Ptr<string>) -> bool {
+    let file = Ptr::new(fopen(path.c_str().raw(), c"wbe".as_ptr()));
     if file.is_null() {
         {
-            rt::temp!(t, string);
-            string_printf(
-                t.p(),
-                c"Cannot create %s: %s".as_ptr(),
-                rt::va!(string::c_str_i8(path), strerror(*__errno_location())),
+            rt::object!(
+                string,
+                t = string_printf(
+                    c"Cannot create %s: %s".p(),
+                    rt::va!(path.c_str(), Ptr::new(strerror(*__errno_location())))
+                )
             );
-            string::assign_move(error, t.live());
+            error.assign_move(t);
         }
         return false;
     }
-    let mut ok = fwrite(contents.data() as *const rt::c_void, 1, contents.size(), file) == contents.size();
-    if fclose(file) != 0 {
+    let mut ok = fwrite(contents.data().raw() as *const rt::c_void, 1, contents.size(), file.raw()) == contents.size();
+    if fclose(file.raw()) != 0 {
         ok = false;
     }
     if !ok {
-        {
-            rt::temp!(t, string);
-            string_printf(
-                t.p(),
-                c"Error writing %s: %s".as_ptr(),
-                rt::va!(string::c_str_i8(path), strerror(*__errno_location())),
-            );
-            string::assign_move(error, t.live());
-        }
+        rt::object!(
+            string,
+            t = string_printf(
+                c"Error writing %s: %s".p(),
+                rt::va!(path.c_str(), Ptr::new(strerror(*__errno_location())))
+            )
+        );
+        error.assign_move(t);
     }
     ok
 }
 
 /// Creates `path` and all missing parents. Succeeds if it already exists.
-pub unsafe fn make_directories(path: *const string, error: *mut string) -> bool {
-    if string::empty(path) {
+pub unsafe fn make_directories(path: Ptr<string>, error: Ptr<string>) -> bool {
+    if path.empty() {
         return true;
     }
     rt::scoped!(string, current = string::new());
     let mut start: usize = 0;
-    while start <= string::size(path) {
-        let mut end = string::find_2(path, b'/' as i8, start);
+    while start <= path.size() {
+        let mut end = path.find_2(b'/' as i8, start);
         if end == usize::MAX {
-            end = string::size(path);
+            end = path.size();
         }
         {
-            rt::temp!(t, string);
-            string::substr(t.p(), path, 0, end);
-            string::assign_move(&raw mut current, t.live());
+            rt::object!(string, t = path.substr(0, end));
+            current.assign_move(t);
         }
         start = end.wrapping_add(1);
-        if string::empty(&raw const current) {
+        if current.empty() {
             continue;
         }
-        if mkdir(string::c_str_i8(&raw const current), 0o755) != 0 && *__errno_location() != 17 {
+        if mkdir(current.c_str().raw(), 0o755) != 0 && *__errno_location() != 17 {
             {
-                rt::temp!(t, string);
-                string_printf(
-                    t.p(),
-                    c"Cannot create directory %s: %s".as_ptr(),
-                    rt::va!(string::c_str_i8(&raw const current), strerror(*__errno_location())),
+                rt::object!(
+                    string,
+                    t = string_printf(
+                        c"Cannot create directory %s: %s".p(),
+                        rt::va!(current.c_str(), Ptr::new(strerror(*__errno_location())))
+                    )
                 );
-                string::assign_move(error, t.live());
+                error.assign_move(t);
             }
             return false;
         }
     }
     if !is_directory(path) {
         {
-            rt::temp!(t, string);
-            string_printf(t.p(), c"%s exists but is not a directory".as_ptr(), rt::va!(string::c_str_i8(path)));
-            string::assign_move(error, t.live());
+            rt::object!(string, t = string_printf(c"%s exists but is not a directory".p(), rt::va!(path.c_str())));
+            error.assign_move(t);
         }
         return false;
     }
     true
 }
 
-pub unsafe fn is_directory(path: *const string) -> bool {
+pub unsafe fn is_directory(path: Ptr<string>) -> bool {
     rt::local!(st, stat);
-    crate::lib::x86_64_linux_gnu::sys::stat::stat(string::c_str_i8(path), st) == 0
-        && ((*st).st_mode & 0o170000) == 0o040000
+    crate::lib::x86_64_linux_gnu::sys::stat::stat(path.c_str().raw(), st.raw()) == 0
+        && (st.st_mode & 0o170000) == 0o040000
 }
 
-pub unsafe fn file_exists(path: *const string) -> bool {
+pub unsafe fn file_exists(path: Ptr<string>) -> bool {
     rt::local!(st, stat);
-    crate::lib::x86_64_linux_gnu::sys::stat::stat(string::c_str_i8(path), st) == 0
+    crate::lib::x86_64_linux_gnu::sys::stat::stat(path.c_str().raw(), st.raw()) == 0
 }
 
-pub unsafe fn ends_with(text: *const string, suffix: *const string) -> bool {
-    string::ends_with(text, string::to_basic_string_view(suffix))
+pub unsafe fn ends_with(text: Ptr<string>, suffix: Ptr<string>) -> bool {
+    text.ends_with(suffix.to_basic_string_view())
 }
 
 pub unsafe fn list_files_into(
-    directory: *const string,
-    suffix: *const string,
-    out: *mut vector<string, allocator<string>>,
+    directory: Ptr<string>,
+    suffix: Ptr<string>,
+    out: Ptr<vector<string, allocator<string>>>,
 ) {
-    let dir = opendir(string::c_str_i8(directory));
+    let dir = Ptr::new(opendir(directory.c_str().raw()));
     if dir.is_null() {
         return;
     }
     loop {
-        let entry = readdir(dir);
+        let entry = Ptr::new(readdir(dir.raw()));
         if entry.is_null() {
             break;
         }
-        rt::scoped!(
-            string,
-            name = string::with_value(&raw mut (*entry).d_name as *const i8, rt::zeroed!(allocator<i8>))
-        );
-        if eq_str(&raw const name, c".".as_ptr()) || eq_str(&raw const name, c"..".as_ptr()) {
+        rt::scoped!(string, name = string::with_value(entry.d_name.p().cast(), rt::zeroed!(allocator<i8>)));
+        if eq_str(name.p(), c".".p()) || eq_str(name.p(), c"..".p()) {
             continue;
         }
         rt::scoped!(string, path = string::new_copy(directory));
-        string::add_assign_i8(&raw mut path, b'/' as i8);
-        string::add_assign(&raw mut path, &raw const name);
+        path.add_assign_i8(b'/' as i8);
+        path.add_assign(name.p());
         rt::local!(st, stat);
-        if crate::lib::x86_64_linux_gnu::sys::stat::stat(string::c_str_i8(&raw const path), st) != 0 {
+        if crate::lib::x86_64_linux_gnu::sys::stat::stat(path.c_str().raw(), st.raw()) != 0 {
             continue;
         }
-        if ((*st).st_mode & 0o170000) == 0o040000 {
-            list_files_into(&raw const path, suffix, out);
-        } else if ((*st).st_mode & 0o170000) == 0o100000 && ends_with(&raw const name, suffix) {
-            vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(out, &raw const path);
+        if (st.st_mode & 0o170000) == 0o040000 {
+            list_files_into(path.p(), suffix, out);
+        } else if (st.st_mode & 0o170000) == 0o100000 && ends_with(name.p(), suffix) {
+            out.push_back_copy_3(path.p());
         }
     }
-    closedir(dir);
+    closedir(dir.raw());
 }
 
 /// Lists regular files below `directory` (recursively, following symlinks)
 /// whose names end with `suffix`, sorted by path. If `directory` is itself a
 /// matching file, returns just that file.
-pub unsafe fn list_files(ret: *mut vector<string, allocator<string>>, directory: *const string, suffix: *const string) {
-    *ret = vector::new();
+pub unsafe fn list_files(ret: Ptr<vector<string, allocator<string>>>, directory: Ptr<string>, suffix: Ptr<string>) {
+    *ret.m() = vector::new();
     let _files = rt::guard(ret);
     rt::scoped!(string, root = string::new_copy(directory));
-    while string::size(&raw const root) > 1 && *string::back_mut(&raw mut root) as u8 == b'/' {
-        string::pop_back(&raw mut root);
+    while root.size() > 1 && *root.back_mut() as u8 == b'/' {
+        root.pop_back();
     }
     rt::local!(st, stat);
-    if crate::lib::x86_64_linux_gnu::sys::stat::stat(string::c_str_i8(&raw const root), st) != 0 {
+    if crate::lib::x86_64_linux_gnu::sys::stat::stat(root.c_str().raw(), st.raw()) != 0 {
         core::mem::forget(_files);
         return;
     }
-    if ((*st).st_mode & 0o170000) == 0o100000 {
-        if ends_with(&raw const root, suffix) {
-            vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(ret, &raw const root);
+    if (st.st_mode & 0o170000) == 0o100000 {
+        if ends_with(root.p(), suffix) {
+            ret.push_back_copy_3(root.p());
         }
         core::mem::forget(_files);
         return;
     }
-    list_files_into(&raw const root, suffix, ret);
-    sort::<_, *mut string, _, __unwrap_iter_impl<__wrap_iter<*mut string>>>(
-        vector::begin_mut(ret),
-        vector::end_mut(ret),
-    );
+    list_files_into(root.p(), suffix, ret);
+    sort::<_, Ptr<string>, _, __unwrap_iter_impl<__wrap_iter<Ptr<string>>>>(ret.begin_mut(), ret.end_mut());
     core::mem::forget(_files);
 }
 
 /// Last path component.
-pub unsafe fn base_name(ret: *mut string, path: *const string) {
-    let slash = string::find_last_of_i8(path, b'/' as i8, usize::MAX);
+pub unsafe fn base_name(ret: Ptr<string>, path: Ptr<string>) {
+    let slash = path.find_last_of_i8(b'/' as i8, usize::MAX);
     if slash == usize::MAX {
-        *ret = string::new_copy(path);
+        *ret.m() = string::new_copy(path);
         return;
     }
-    string::substr(ret, path, slash.wrapping_add(1), usize::MAX);
+    path.substr(ret, slash.wrapping_add(1), usize::MAX);
 }
 
 /// A data directory of redline (`testdata`, `presets`) found from the location
 /// of the binary: next to it (a deployed bundle), or in the source tree
 /// (out/<dir>/redline -> ../../experimental/redline/<name>). Empty if neither
 /// exists.
-pub unsafe fn redline_data_dir(ret: *mut string, name: *const string) {
+pub unsafe fn redline_data_dir(ret: Ptr<string>, name: Ptr<string>) {
     rt::local!(buffer, [i8; 4096]);
-    let n = readlink(c"/proc/self/exe".as_ptr(), buffer as *mut i8, rt::len(buffer) - 1);
+    let n = readlink(c"/proc/self/exe".as_ptr(), buffer.raw() as *mut i8, rt::len(buffer) - 1);
     if n <= 0 {
-        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret.m() = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
         return;
     }
-    rt::scoped!(string, exe = string::with_value_and_n(buffer as *const i8, n as usize, rt::zeroed!(allocator<i8>)));
-    let slash = string::rfind_2(&raw const exe, b'/' as i8, usize::MAX);
+    rt::scoped!(string, exe = string::with_value_and_n(buffer.cast(), n as usize, rt::zeroed!(allocator<i8>)));
+    let slash = exe.rfind_2(b'/' as i8, usize::MAX);
     if slash == usize::MAX {
-        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret.m() = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
         return;
     }
     {
-        let mut t = rt::room!([*const i8; 2]);
-        *(&raw mut t as *mut *const i8) = c"/".as_ptr();
-        *(&raw mut t as *mut *const i8).add(1) = c"/../../experimental/redline/".as_ptr();
-        let range = initializer_list::<*const i8>::of(&raw mut t);
+        let mut t = rt::room!([Ptr<i8>; 2]);
+        *t.p().cast::<Ptr<i8>>().m() = c"/".p();
+        *t.p().cast::<Ptr<i8>>().add(1).m() = c"/../../experimental/redline/".p();
+        let range = initializer_list::<Ptr<i8>>::of(t.p().raw());
         for relative in rt::values(range.begin(), range.end()) {
-            string::substr(ret, &raw const exe, 0, slash);
+            exe.substr(ret, 0, slash);
             let _candidate = rt::guard(ret);
-            string::add_assign_2(ret, relative);
-            string::add_assign(ret, name);
+            ret.add_assign_2(relative);
+            ret.add_assign(name);
             if is_directory(ret) {
                 core::mem::forget(_candidate);
                 return;
             }
         }
     }
-    *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    *ret.m() = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
 }

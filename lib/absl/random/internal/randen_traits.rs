@@ -14,6 +14,8 @@
 //
 // From third_party/abseil-cpp/absl/random/internal/randen_traits.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 // RANDen = RANDom generator or beetroots in Swiss High German.
 // 'Strong' (well-distributed, unpredictable, backtracking-resistant) random
 // generator, faster in some benchmarks than std::mt19937_64 and pcg64_c32.

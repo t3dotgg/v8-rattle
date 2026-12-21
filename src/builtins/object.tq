@@ -31,6 +31,10 @@ namespace object {
 transitioning macro ObjectIsExtensibleImpl(
     implicit context: Context)(object: JSAny): JSAny {
   const objectJSReceiver = Cast<JSReceiver>(object) otherwise return False;
+  const map: Map = objectJSReceiver.map;
+  if (IsSimpleObjectMap(map)) {
+    return IsExtensibleMap(map) ? True : False;
+  }
   const objectJSProxy = Cast<JSProxy>(objectJSReceiver)
       otherwise return runtime::ObjectIsExtensible(objectJSReceiver);
   return proxy::ProxyIsExtensible(objectJSProxy);
@@ -62,6 +66,11 @@ transitioning macro ObjectGetPrototypeOfImpl(
 
 transitioning macro JSReceiverGetPrototypeOf(
     implicit context: Context)(object: JSReceiver): JSAny {
+  // A simple object needs no access check and has no hidden prototype.
+  const map: Map = object.map;
+  if (IsSimpleObjectMap(map)) {
+    return map.prototype;
+  }
   const objectJSProxy = Cast<JSProxy>(object)
       otherwise return runtime::JSReceiverGetPrototypeOf(object);
   return proxy::ProxyGetPrototypeOf(objectJSProxy);

@@ -4,55 +4,68 @@
 //
 // From src/base/threaded-list.h
 
-use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBaseIterator};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListTraits};
 use crate::test_::unittests::base::threaded_list_unittest::{OtherTraits, ThreadedListTestNode};
+use rt::{Place as _, Ptr, Text as _};
+
+impl ThreadedListTraits<ThreadedListTestNode> {
+    #[inline]
+    pub unsafe fn next(t: Ptr<ThreadedListTestNode>) -> Ptr<Ptr<ThreadedListTestNode>> { t.next() }
+}
 
 impl ThreadedListBase<ThreadedListTestNode, OtherTraits> {
     #[inline]
-    pub unsafe fn add_front(this: *mut Self, v: *mut ThreadedListTestNode) {
+    pub unsafe fn add_front(&self, v: Ptr<ThreadedListTestNode>) {
         // DCHECK_NULL(*TLTraits::next(v));
         // DCHECK_NOT_NULL(v);
         let next = OtherTraits::next(v);
-        *next = (*this).head;
-        if (*this).head.is_null() {
-            (*this).tail = next;
+        *next.m() = self.head;
+        if self.head.is_null() {
+            self.m().tail = next;
         }
-        (*this).head = v;
+        self.m().head = v;
     }
 
     #[inline]
-    pub unsafe fn contains(this: *mut Self, v: *mut ThreadedListTestNode) -> bool {
-        let mut it = Self::begin_mut(this);
+    pub unsafe fn contains(&self, v: Ptr<ThreadedListTestNode>) -> bool {
+        let it = self.begin_mut();
         while !{
-            let a = Self::end_mut(this);
+            let a = self.end_mut();
             it.eq(a)
         } {
-            if *ThreadedListBaseIterator::deref(&raw mut it) == v {
+            if *it.deref() == v {
                 return true;
             }
-            ThreadedListBaseIterator::inc(&raw mut it);
+            it.inc();
         }
         false
     }
 
     #[inline]
-    pub unsafe fn prepend(this: *mut Self, list: *mut Self) {
-        if (*list).head.is_null() {
+    pub unsafe fn prepend(&self, list: Ptr<Self>) {
+        if list.head.is_null() {
             return;
         }
-        Self::ensure_valid_tail(this);
-        let new_head = (*list).head;
-        *(*list).tail = (*this).head;
-        if (*this).head.is_null() {
-            (*this).tail = (*list).tail;
+        self.ensure_valid_tail();
+        let new_head = list.head;
+        *list.tail.m() = self.head;
+        if self.head.is_null() {
+            self.m().tail = list.tail;
         }
-        (*this).head = new_head;
-        Self::clear(list);
+        self.m().head = new_head;
+        list.clear();
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).head = (*other).head;
-        (*this).tail = if !(*other).head.is_null() { (*other).tail } else { &raw mut (*this).head };
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().head = other.head;
+        self.m().tail = if !other.head.is_null() { other.tail } else { self.head.p() };
+        self.p()
+    }
+
+    #[inline]
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.m().head = other.head;
+        self.m().tail = if !other.head.is_null() { other.tail } else { self.head.p() };
     }
 }

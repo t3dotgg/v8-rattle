@@ -11,6 +11,9 @@ use crate::src::base::logging::unreachable;
 use crate::src::base::strong_alias::SharedFlag;
 use crate::src::copies::base::bits::is_power_of_two_trusted_pointer_tag;
 use crate::src::objects::instance_type::InstanceType;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // Defines the list of valid trusted pointer tags.
 //
@@ -72,8 +75,7 @@ pub const WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG: TrustedPointerTag =
 pub const WASM_DISPATCH_TABLE_TRUSTED_POINTER_TAG: TrustedPointerTag =
     WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG + 1;
 pub const WASM_SUSPENDER_TRUSTED_POINTER_TAG: TrustedPointerTag = WASM_DISPATCH_TABLE_TRUSTED_POINTER_TAG + 1;
-pub const REGEXP_DATA_TRUSTED_POINTER_TAG: TrustedPointerTag = WASM_SUSPENDER_TRUSTED_POINTER_TAG + 1;
-pub const FIRST_SFI_TRUSTED_DATA_TAG: TrustedPointerTag = REGEXP_DATA_TRUSTED_POINTER_TAG + 1;
+pub const FIRST_SFI_TRUSTED_DATA_TAG: TrustedPointerTag = 8;
 /// Untagging performance matters for this tag, so it should be "fast".
 /// 8
 pub const WASM_EXPORTED_FUNCTION_DATA_TRUSTED_POINTER_TAG: TrustedPointerTag = FIRST_SFI_TRUSTED_DATA_TAG;
@@ -87,11 +89,13 @@ pub const BYTECODE_ARRAY_TRUSTED_POINTER_TAG: TrustedPointerTag = UNCOMPILED_DAT
 pub const CODE_TRUSTED_POINTER_TAG: TrustedPointerTag = BYTECODE_ARRAY_TRUSTED_POINTER_TAG + 1;
 pub const LAST_SFI_TRUSTED_DATA_TAG: TrustedPointerTag = CODE_TRUSTED_POINTER_TAG;
 pub const DEBUG_INFO_TRUSTED_POINTER_TAG: TrustedPointerTag = LAST_SFI_TRUSTED_DATA_TAG + 1;
-pub const LAST_PER_ISOLATE_TRUSTED_POINTER_TAG: TrustedPointerTag = DEBUG_INFO_TRUSTED_POINTER_TAG;
+/// Untagging performance matters for this tag, so it should be "fast".
+pub const REGEXP_DATA_TRUSTED_POINTER_TAG: TrustedPointerTag = 16;
+pub const LAST_PER_ISOLATE_TRUSTED_POINTER_TAG: TrustedPointerTag = REGEXP_DATA_TRUSTED_POINTER_TAG;
 /// The maximum tag in ALL_TRUSTED_POINTER_TAGS. Padded to a (pow2-1) to enable
 /// fast, single-instruction bitwise untagging (see
 /// is_fast_trusted_pointer_tag_range).
-pub const LAST_TRUSTED_POINTER_FAST_TAG: TrustedPointerTag = 0x0f;
+pub const LAST_TRUSTED_POINTER_FAST_TAG: TrustedPointerTag = 0x1f;
 // Special tags.
 //
 // Currently we only use 7 bits (plus one marking bit), which is all that is
@@ -239,14 +243,14 @@ pub unsafe fn trusted_pointer_tag_from_instance_type(
             REGEXP_DATA_TRUSTED_POINTER_TAG
         }
         instance_types::WASM_DISPATCH_TABLE_TYPE => {
-            if *SharedFlag::to_ref(&raw const shared) {
+            if *shared.to_ref() {
                 SHARED_WASM_DISPATCH_TABLE_TRUSTED_POINTER_TAG
             } else {
                 WASM_DISPATCH_TABLE_TRUSTED_POINTER_TAG
             }
         }
         instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE => {
-            if *SharedFlag::to_ref(&raw const shared) {
+            if *shared.to_ref() {
                 SHARED_WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG
             } else {
                 WASM_TRUSTED_INSTANCE_DATA_TRUSTED_POINTER_TAG

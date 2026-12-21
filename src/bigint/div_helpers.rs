@@ -4,13 +4,12 @@
 //
 // From src/bigint/div-helpers-inl.h
 
-use std::ptr;
-use crate::lib::memory::UniquePtrArray;
+use crate::lib::memory::UniquePtrArrayArray;
 use crate::src::bigint::bigint::{
-    DIGIT_BITS, Digits, NEWTON_INVERSION_THRESHOLD, Platform, PlatformDeleter, RWDigits, WritableDigitReference,
-    count_leading_zeros,
+    DIGIT_BITS, Digits, NEWTON_INVERSION_THRESHOLD, Platform, PlatformDeleter, RWDigits, count_leading_zeros,
 };
 use crate::src::bigint::bigint_internal::MAX_NUM_DIGITS;
+use rt::{Place as _, Ptr, Text as _};
 
 /// These constants are primarily needed for Barrett division in div-barrett.cc,
 /// and they're also needed by fast to-string conversion in tostring.cc.
@@ -34,17 +33,17 @@ pub unsafe fn invert_scratch_space(n: u32) -> u32 {
 }
 
 #[inline]
-pub unsafe fn copy(mut z: RWDigits, mut x: Digits) {
-    if z.base.eq(x) {
+pub unsafe fn copy(z: RWDigits, x: Digits) {
+    if z.eq(x) {
         return;
     }
     let mut i: u32 = 0;
-    while i < Digits::len(&raw mut x) {
-        WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), Digits::index(&raw mut x, i));
+    while i < x.len() {
+        Ptr::to(&mut z.index(i)).assign(x.index(i));
         i += 1;
     }
-    while i < Digits::len(&raw mut z.base) {
-        WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), 0);
+    while i < z.len() {
+        Ptr::to(&mut z.index(i)).assign(0);
         i += 1;
     }
 }
@@ -52,25 +51,25 @@ pub unsafe fn copy(mut z: RWDigits, mut x: Digits) {
 /// Z := X << shift
 /// Z and X may alias for an in-place shift.
 #[inline]
-pub unsafe fn left_shift(mut z: RWDigits, mut x: Digits, shift: i32) {
+pub unsafe fn left_shift(z: RWDigits, x: Digits, shift: i32) {
     if shift == 0 {
         copy(z, x);
         return;
     }
     let mut carry: usize = 0;
     let mut i: u32 = 0;
-    while i < Digits::len(&raw mut x) {
-        let d = Digits::index(&raw mut x, i);
-        WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), d.wrapping_shl(shift as u32) | carry);
+    while i < x.len() {
+        let d = x.index(i);
+        Ptr::to(&mut z.index(i)).assign(d.wrapping_shl(shift as u32) | carry);
         carry = d.wrapping_shr(DIGIT_BITS.wrapping_sub(shift) as u32);
         i += 1;
     }
-    if i < Digits::len(&raw mut z.base) {
-        WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), carry);
+    if i < z.len() {
+        Ptr::to(&mut z.index(i)).assign(carry);
         i += 1;
     }
-    while i < Digits::len(&raw mut z.base) {
-        WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), 0);
+    while i < z.len() {
+        Ptr::to(&mut z.index(i)).assign(0);
         i += 1;
     }
 }
@@ -78,44 +77,41 @@ pub unsafe fn left_shift(mut z: RWDigits, mut x: Digits, shift: i32) {
 /// Z := X >> shift
 /// Z and X may alias for an in-place shift.
 #[inline]
-pub unsafe fn right_shift(mut z: RWDigits, mut x: Digits, shift: i32) {
-    Digits::normalize(&raw mut x);
+pub unsafe fn right_shift(z: RWDigits, x: Digits, shift: i32) {
+    x.normalize();
     if shift == 0 {
         copy(z, x);
         return;
     }
     let mut i: u32 = 0;
-    if Digits::len(&raw mut x) > 0 {
-        let mut carry = Digits::index(&raw mut x, 0).wrapping_shr(shift as u32);
-        let last = Digits::len(&raw mut x).wrapping_sub(1);
+    if x.len() > 0 {
+        let mut carry = x.index(0).wrapping_shr(shift as u32);
+        let last = x.len().wrapping_sub(1);
         while i < last {
-            let d = Digits::index(&raw mut x, i + 1);
-            WritableDigitReference::assign(
-                &mut RWDigits::index(&raw mut z, i),
-                d.wrapping_shl(DIGIT_BITS.wrapping_sub(shift) as u32) | carry,
-            );
+            let d = x.index(i + 1);
+            Ptr::to(&mut z.index(i)).assign(d.wrapping_shl(DIGIT_BITS.wrapping_sub(shift) as u32) | carry);
             carry = d.wrapping_shr(shift as u32);
             i += 1;
         }
-        WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), carry);
+        Ptr::to(&mut z.index(i)).assign(carry);
         i = i.wrapping_add(1);
     }
-    while i < Digits::len(&raw mut z.base) {
-        WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), 0);
+    while i < z.len() {
+        Ptr::to(&mut z.index(i)).assign(0);
         i += 1;
     }
 }
 
 #[inline]
-pub unsafe fn put_at(mut z: RWDigits, mut a: Digits, count: u32) {
-    let len = Digits::len(&raw mut a).min(count);
+pub unsafe fn put_at(z: RWDigits, a: Digits, count: u32) {
+    let len = a.len().min(count);
     let mut i: u32 = 0;
     while i < len {
-        WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), Digits::index(&raw mut a, i));
+        Ptr::to(&mut z.index(i)).assign(a.index(i));
         i += 1;
     }
     while i < count {
-        WritableDigitReference::assign(&mut RWDigits::index(&raw mut z, i), 0);
+        Ptr::to(&mut z.index(i)).assign(0);
         i += 1;
     }
 }
@@ -133,27 +129,27 @@ pub unsafe fn put_at(mut z: RWDigits, mut a: Digits, count: u32) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ShiftedDigits {
-    pub digits: *mut usize,
+    pub digits: Ptr<usize>,
     pub len: u32,
     pub shift: i32,
     pub inplace: bool,
-    pub storage: UniquePtrArray<PlatformDeleter, usize>,
+    pub storage: UniquePtrArrayArray<PlatformDeleter, usize>,
 }
 
 impl ShiftedDigits {
     #[inline]
-    pub unsafe fn new(original: *mut Digits, platform: *mut Platform, mut shift: i32, mut allow_inplace: bool) -> Self {
+    pub unsafe fn new(original: Ptr<Digits>, platform: Ptr<Platform>, mut shift: i32, mut allow_inplace: bool) -> Self {
         let mut this = Self {
-            digits: ptr::null_mut(),
+            digits: Ptr::null(),
             len: 0,
             shift: 0,
             inplace: false,
-            storage: rt::room!(UniquePtrArray<PlatformDeleter, usize>),
+            storage: rt::room!(UniquePtrArrayArray<PlatformDeleter, usize>),
         };
-        *(&raw mut this as *mut Digits) = Digits::with_mem_mut((*original).digits, (*original).len);
+        *this.p().cast::<Digits>().m() = Digits::with_mem_mut(original.digits, original.len);
         this.storage =
-            UniquePtrArray::<PlatformDeleter, usize>::with_mutrtcvoid(ptr::null_mut(), PlatformDeleter::new(platform));
-        let leading_zeros = count_leading_zeros(Digits::msd(original));
+            UniquePtrArrayArray::<PlatformDeleter, usize>::with_ptrrtcvoid(Ptr::null(), PlatformDeleter::new(platform));
+        let leading_zeros = count_leading_zeros(original.msd());
         if shift < 0 {
             shift = leading_zeros;
         } else if shift > leading_zeros {
@@ -167,7 +163,7 @@ impl ShiftedDigits {
         }
         this.inplace = allow_inplace;
         if !this.inplace {
-            UniquePtrArray::reset_with_ptr_ptr(&raw mut this.storage, Platform::allocate(platform, this.len as usize));
+            this.storage.reset_with_ptr(platform.allocate(this.len as usize));
             this.digits = this.storage.get();
         }
         let rw_view = RWDigits::new(this.digits, this.len);
@@ -176,21 +172,21 @@ impl ShiftedDigits {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrArray::destroy_3(&raw mut (*this).storage); }
+    pub unsafe fn destroy(&self) { self.storage.destroy_2(); }
 
     #[inline]
-    pub unsafe fn reset(this: *mut Self) {
-        if (*this).inplace && (*this).shift != 0 {
-            let rw_view = RWDigits::new((*this).digits, (*this).len);
-            right_shift(rw_view, rw_view.base, (*this).shift);
+    pub unsafe fn reset(&self) {
+        if self.inplace && self.shift != 0 {
+            let rw_view = RWDigits::new(self.digits, self.len);
+            right_shift(rw_view, rw_view.base, self.shift);
         }
     }
 
     #[inline]
-    pub unsafe fn shift(this: *mut Self) -> i32 { (*this).shift }
+    pub unsafe fn shift(&self) -> i32 { self.shift }
 }
 
 impl rt::Destroy for ShiftedDigits {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ShiftedDigits) { ShiftedDigits::destroy(this) }
+    unsafe fn destroy(this: *mut ShiftedDigits) { ShiftedDigits::destroy(&*this) }
 }

@@ -5,16 +5,14 @@
 // From test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc
 
 use std::ptr;
-use crate::include::v8_maybe;
-use crate::include::cppgc::allocation::{AllocationDispatcher, CanContainMixins, New, make_garbage_collected};
+use crate::include::cppgc::allocation::{New, make_garbage_collected};
 use crate::include::cppgc::cross_thread_persistent::BasicCrossThreadPersistent;
-use crate::include::cppgc::internal::finalizer_trait::Dtor;
 use crate::include::cppgc::internal::pointer_policies::{
     StrongCrossThreadPersistentPolicy, StrongPersistentPolicy, WeakCrossThreadPersistentPolicy,
 };
 use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::functional::{ConstructTestBodyClosure_4, __policy_func, __policy_storage, function_6};
+use crate::lib::functional::{ConstructTestBodyClosure_3, __policy_func, __policy_storage, function_6};
 use crate::lib::memory::{
     UniquePtrCrossThreadPersistentTestDestroyRacingWithGCTest,
     UniquePtrCrossThreadPersistentTestRetainStronglyOnDifferentThreadTest,
@@ -23,17 +21,16 @@ use crate::lib::memory::{
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::type_traits::Call_2;
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::test_::unittests::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_196_VALUE, SOURCE_LOCATION_IMPL_203_VALUE, SOURCE_LOCATION_IMPL_246_VALUE,
-    SOURCE_LOCATION_IMPL_456_VALUE, SOURCE_LOCATION_IMPL_519_VALUE, SOURCE_LOCATION_IMPL_85_VALUE,
-    SOURCE_LOCATION_IMPL_94_VALUE, SOURCE_LOCATION_IMPL_99_VALUE,
+    SOURCE_LOCATION_IMPL_118_VALUE, SOURCE_LOCATION_IMPL_150_VALUE, SOURCE_LOCATION_IMPL_213_VALUE,
+    SOURCE_LOCATION_IMPL_215_VALUE, SOURCE_LOCATION_IMPL_298_VALUE, SOURCE_LOCATION_IMPL_30_VALUE,
+    SOURCE_LOCATION_IMPL_365_VALUE, SOURCE_LOCATION_IMPL_386_VALUE,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_cross_thread_persistent_test;
 use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2, expect_false_6,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -41,11 +38,12 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -57,18 +55,15 @@ impl GCed {
     #[inline]
     pub unsafe fn new() -> Self {
         let this = Self { a: 0 };
-        *DESTRUCTOR_CALL_COUNT.p() = 0;
+        *DESTRUCTOR_CALL_COUNT.p().m() = 0;
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *DESTRUCTOR_CALL_COUNT.p() = (*DESTRUCTOR_CALL_COUNT.p()).wrapping_add(1);
-    }
+    pub unsafe fn destroy(&self) { *DESTRUCTOR_CALL_COUNT.p().m() = (*DESTRUCTOR_CALL_COUNT.p()).wrapping_add(1); }
 }
 
 rt::forward!(GCed as New: new() -> Self = Self::new);
-rt::forward!(GCed as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 pub static DESTRUCTOR_CALL_COUNT: rt::Global<usize> = rt::Global::new(0);
 
@@ -79,40 +74,36 @@ pub struct Runner {
     pub callback: function_6,
 }
 
+rt::derives!(Runner, base: Thread);
+
 impl Runner {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        function_6::destroy(&raw mut (*this).callback);
-        Thread::destroy(this as *mut Thread);
+    pub unsafe fn destroy(&self) {
+        self.callback.destroy();
+        Thread::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct<Callback: Copy>(this: *mut Self, callback: *mut Callback)
+    pub unsafe fn construct<Callback: Copy>(&self, callback: Ptr<Callback>)
     where
         Callback: rt::Destroy + ConstructCopy,
-        __policy_func<unsafe fn(*const __policy_storage)>: ConstructTestBodyClosure_4<Callback>,
+        __policy_func<unsafe fn(*const __policy_storage)>: ConstructTestBodyClosure_3<Callback>,
     {
-        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"CrossThreadPersistent Thread".as_ptr(), 0));
-        (*this).base.vptr = rt::table!(RUNNER_VTABLE);
-        {
-            rt::temp!(t, Callback);
-            <Callback as ConstructCopy>::construct_copy(t.p(), callback);
-            function_6::construct_from_test_body_closure::<Callback>(&raw mut (*this).callback, t.live());
-        }
+        Thread::construct(self, Ptr::to(&mut ThreadOptions::with_name(c"CrossThreadPersistent Thread".p(), 0)));
+        self.m().vptr = Ptr::new(rt::table!(RUNNER_VTABLE));
+        rt::object!(Callback, t = <Callback as ConstructCopy>::construct_copy(callback));
+        self.callback.construct_from_test_body_closure(t);
     }
 
     #[inline]
-    pub unsafe fn construct_2(
-        this: *mut Self,
-        callback: CrossThreadPersistentTestDestroyRacingWithGCTestTestBodyClosure,
-    ) {
-        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"CrossThreadPersistent Thread".as_ptr(), 0));
-        (*this).base.vptr = rt::table!(RUNNER_VTABLE);
-        function_6::construct(&raw mut (*this).callback, callback);
+    pub unsafe fn construct_2(&self, callback: CrossThreadPersistentTestDestroyRacingWithGCTestTestBodyClosure) {
+        Thread::construct(self, Ptr::to(&mut ThreadOptions::with_name(c"CrossThreadPersistent Thread".p(), 0)));
+        self.m().vptr = Ptr::new(rt::table!(RUNNER_VTABLE));
+        self.callback.construct(callback);
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) { function_6::call(&raw const (*this).callback); }
+    pub unsafe fn run(&self) { self.callback.call(); }
 }
 
 #[repr(C)]
@@ -127,26 +118,26 @@ pub struct RunnerVtable {
 
 impl rt::Destroy for Runner {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Runner) { Runner::destroy(this) }
+    unsafe fn destroy(this: *mut Runner) { Runner::destroy(&*this) }
 }
 
 pub static RUNNER_VTABLE: rt::Const<(rt::VTable<RunnerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunnerVtable {
-        destroy: Runner::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Runner::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        run: Runner::run,
-        notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-        dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+        run: |p0| unsafe { (*p0).run() },
+        notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+        dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).dispatch() },
     },
 },));
 
 pub trait ConstructCopy: Sized {
-    unsafe fn construct_copy(this: *mut Self, other: *const Self);
+    unsafe fn construct_copy(&self, other: Ptr<Self>);
 }
 
 #[repr(C)]
@@ -155,15 +146,17 @@ pub struct CrossThreadPersistentTest {
     pub base: TestWithHeap,
 }
 
+rt::derives!(CrossThreadPersistentTest, base: TestWithHeap);
+
 impl CrossThreadPersistentTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeap::construct(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = rt::table!(CROSS_THREAD_PERSISTENT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeap::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(CROSS_THREAD_PERSISTENT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithHeap::destroy(this as *mut TestWithHeap); }
+    pub unsafe fn destroy(&self) { TestWithHeap::destroy(self); }
 }
 
 #[repr(C)]
@@ -182,15 +175,18 @@ pub static CROSS_THREAD_PERSISTENT_TEST_VTABLE: rt::Const<(rt::VTable<CrossThrea
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: CrossThreadPersistentTestVtable {
-            destroy: CrossThreadPersistentTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                CrossThreadPersistentTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -200,183 +196,85 @@ pub struct CrossThreadPersistentTestRetainStronglyOnDifferentThreadTest {
     pub base: CrossThreadPersistentTest,
 }
 
+rt::derives!(CrossThreadPersistentTestRetainStronglyOnDifferentThreadTest, base: CrossThreadPersistentTest);
+
 impl CrossThreadPersistentTestRetainStronglyOnDifferentThreadTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             holder = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-                    TestWithHeap::get_allocation_handle(&raw const (*this).base.base)
-                ),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_246_VALUE.p() })
+                make_garbage_collected::<GCed>(self.get_allocation_handle()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_213_VALUE.p() })
             )
         );
         {
             rt::local!(runner, Runner);
             {
                 rt::temp!(t, CrossThreadPersistentTestRetainStronglyOnDifferentThreadTestTestBodyClosure);
-                BasicCrossThreadPersistent::construct_move(&raw mut (*t.p()).obj, holder);
-                Runner::construct::<CrossThreadPersistentTestRetainStronglyOnDifferentThreadTestTestBodyClosure>(
-                    runner,
-                    t.live(),
-                );
+                runner.construct::<CrossThreadPersistentTestRetainStronglyOnDifferentThreadTestTestBodyClosure>({
+                    t.p().obj.construct_move(holder);
+                    t.live()
+                });
             }
             let _runner = rt::guard(runner);
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new(holder),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc"),
-                            50,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"holder".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
-                    &raw mut gtest_ar,
-                    c"0u".as_ptr(),
-                    c"GCed::destructor_call_count".as_ptr(),
-                    &0,
-                    DESTRUCTOR_CALL_COUNT.p(),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".as_ptr(),
-                            51,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            TestWithHeap::precise_gc(&raw mut (*this).base.base);
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
-                    &raw mut gtest_ar,
-                    c"0u".as_ptr(),
-                    c"GCed::destructor_call_count".as_ptr(),
-                    &0,
-                    DESTRUCTOR_CALL_COUNT.p(),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".as_ptr(),
-                            53,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            Thread::start_synchronously(runner as *mut Thread);
-            Thread::join(runner as *mut Thread);
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"GCed::destructor_call_count".as_ptr(),
-                &0,
-                DESTRUCTOR_CALL_COUNT.p(),
+            expect_false_6!(
+                holder,
+                c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc",
+                c"holder",
+                50
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".as_ptr(),
-                        57,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        TestWithHeap::precise_gc(&raw mut (*this).base.base);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"GCed::destructor_call_count".as_ptr(),
-                &1,
+            expect_eq!(
+                Ptr::to(&mut 0),
                 DESTRUCTOR_CALL_COUNT.p(),
+                u32,
+                usize,
+                c"0u",
+                c"GCed::destructor_call_count",
+                c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc",
+                51
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".as_ptr(),
-                        59,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            self.precise_gc();
+            expect_eq!(
+                Ptr::to(&mut 0),
+                DESTRUCTOR_CALL_COUNT.p(),
+                u32,
+                usize,
+                c"0u",
+                c"GCed::destructor_call_count",
+                c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc",
+                53
+            );
+            runner.start_synchronously();
+            runner.join();
         }
+        expect_eq!(
+            Ptr::to(&mut 0),
+            DESTRUCTOR_CALL_COUNT.p(),
+            u32,
+            usize,
+            c"0u",
+            c"GCed::destructor_call_count",
+            c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc",
+            57
+        );
+        self.precise_gc();
+        expect_eq_2!(
+            Ptr::to(&mut 1),
+            DESTRUCTOR_CALL_COUNT.p(),
+            u32,
+            usize,
+            c"1u",
+            c"GCed::destructor_call_count",
+            c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc",
+            59
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CrossThreadPersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RetainStronglyOnDifferentThread".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 45)).0, get_type_id_cross_thread_persistent_test(), SuiteApiResolver::<CrossThreadPersistentTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".as_ptr(), 45), SuiteApiResolver::<CrossThreadPersistentTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".as_ptr(), 45), UniquePtrCrossThreadPersistentTestRetainStronglyOnDifferentThreadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCrossThreadPersistentTestRetainStronglyOnDifferentThreadTest>(TestFactoryImpl::<CrossThreadPersistentTestRetainStronglyOnDifferentThreadTest>::new_cross_thread_persistent_test_retain_strongly_on_different_thread_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"CrossThreadPersistentTest".p(), rt::zeroed!(allocator<i8>))).0), c"RetainStronglyOnDifferentThread".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 45)).0), get_type_id_cross_thread_persistent_test(), SuiteApiResolver::<CrossThreadPersistentTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".p(), 45), SuiteApiResolver::<CrossThreadPersistentTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".p(), 45), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrCrossThreadPersistentTestRetainStronglyOnDifferentThreadTest>(TestFactoryImpl::<CrossThreadPersistentTestRetainStronglyOnDifferentThreadTest>::new_cross_thread_persistent_test_retain_strongly_on_different_thread_test())).0).release().cast())
     };
 }
 
@@ -388,42 +286,37 @@ pub struct CrossThreadPersistentTestRetainStronglyOnDifferentThreadTestTestBodyC
 
 impl CrossThreadPersistentTestRetainStronglyOnDifferentThreadTestTestBodyClosure {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        BasicCrossThreadPersistent::construct_copy(
-            &raw mut (*this).obj,
-            &raw const (*other).obj,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_196_VALUE.p() }),
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.obj.construct_move(other.obj.p()); }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        self.obj.construct_copy(
+            other.obj.p(),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_118_VALUE.p() }),
         );
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        BasicCrossThreadPersistent::construct_move(&raw mut (*this).obj, &raw mut (*other).obj);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BasicCrossThreadPersistent::destroy(&raw mut (*this).obj); }
+    pub unsafe fn destroy(&self) { self.obj.destroy(); }
 }
 
 impl rt::Destroy for CrossThreadPersistentTestRetainStronglyOnDifferentThreadTestTestBodyClosure {
     #[inline(always)]
     unsafe fn destroy(this: *mut CrossThreadPersistentTestRetainStronglyOnDifferentThreadTestTestBodyClosure) {
-        CrossThreadPersistentTestRetainStronglyOnDifferentThreadTestTestBodyClosure::destroy(this)
+        CrossThreadPersistentTestRetainStronglyOnDifferentThreadTestTestBodyClosure::destroy(&*this)
     }
 }
 
 impl CrossThreadPersistentTestRetainStronglyOnDifferentThreadTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        CrossThreadPersistentTest::construct(this as *mut CrossThreadPersistentTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(CROSS_THREAD_PERSISTENT_TEST_RETAIN_STRONGLY_ON_DIFFERENT_THREAD_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        CrossThreadPersistentTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(CROSS_THREAD_PERSISTENT_TEST_RETAIN_STRONGLY_ON_DIFFERENT_THREAD_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CrossThreadPersistentTest::destroy(this as *mut CrossThreadPersistentTest);
-    }
+    pub unsafe fn destroy(&self) { CrossThreadPersistentTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -445,20 +338,22 @@ pub static CROSS_THREAD_PERSISTENT_TEST_RETAIN_STRONGLY_ON_DIFFERENT_THREAD_TEST
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CrossThreadPersistentTestRetainStronglyOnDifferentThreadTestVtable {
-        destroy: CrossThreadPersistentTestRetainStronglyOnDifferentThreadTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CrossThreadPersistentTestRetainStronglyOnDifferentThreadTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: CrossThreadPersistentTestRetainStronglyOnDifferentThreadTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
-rt::forward!(CrossThreadPersistentTestRetainStronglyOnDifferentThreadTestTestBodyClosure as ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
-rt::forward!(CrossThreadPersistentTestRetainStronglyOnDifferentThreadTestTestBodyClosure as v8_maybe::Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(CrossThreadPersistentTestRetainStronglyOnDifferentThreadTestTestBodyClosure as ConstructCopy: construct_copy(&self, other: Ptr<CrossThreadPersistentTestRetainStronglyOnDifferentThreadTestTestBodyClosure>) = Self::construct_copy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -466,250 +361,154 @@ pub struct CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTest {
     pub base: CrossThreadPersistentTest,
 }
 
+rt::derives!(CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTest, base: CrossThreadPersistentTest);
+
 impl CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             in_ = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-                    TestWithHeap::get_allocation_handle(&raw const (*this).base.base)
-                ),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_203_VALUE.p() })
+                make_garbage_collected::<GCed>(self.get_allocation_handle()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_215_VALUE.p() })
             )
         );
         // Set up |out| with an object that is always retained to ensure that the
         // different thread indeed moves back an empty handle.
         rt::object!(
             out_holder = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_ptr(
-                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-                    TestWithHeap::get_allocation_handle(&raw const (*this).base.base)
-                ),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_99_VALUE.p() })
+                make_garbage_collected::<GCed>(self.get_allocation_handle()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_150_VALUE.p() })
             )
         );
         rt::object!(
             out = BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::construct_g_ced_2(
-                BasicPersistent::deref(out_holder),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_85_VALUE.p() })
+                (*out_holder).deref(),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_386_VALUE.p() })
             )
         );
         {
             rt::object!(
                 temporary_holder = BasicPersistent::<GCed, StrongPersistentPolicy>::construct_g_ced_2(
-                    BasicCrossThreadPersistent::<GCed, WeakCrossThreadPersistentPolicy>::deref(in_),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_456_VALUE.p() })
+                    (*in_).deref(),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_298_VALUE.p() })
                 )
             );
             rt::local!(runner, Runner);
             {
                 rt::temp!(t, CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTestTestBodyClosure);
-                let v = t.p();
-                BasicCrossThreadPersistent::construct_move(&raw mut (*v).obj, in_);
-                (*v).out = out;
-                Runner::construct::<CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTestTestBodyClosure>(
-                    runner,
-                    t.live(),
-                );
+                runner.construct::<CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTestTestBodyClosure>({
+                    let v = t.p();
+                    v.obj.construct_move(in_);
+                    v.m().out = out;
+                    t.live()
+                });
             }
             let _runner = rt::guard(runner);
+            expect_false_6!(in_, c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc", c"in", 73);
             {
                 rt::scoped!(
                     AssertionResultExpectation,
                     gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new(in_),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc"),
-                            73,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"in".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new(out),
+                        assertion_result: AssertionResult::from_basic_cross_thread_persistent(out),
                         expected_result: true
                     }
                 );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc"),
-                            74,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"out".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
-                    &raw mut gtest_ar,
-                    c"0u".as_ptr(),
-                    c"GCed::destructor_call_count".as_ptr(),
-                    &0,
-                    DESTRUCTOR_CALL_COUNT.p(),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".as_ptr(),
-                            75,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            TestWithHeap::precise_gc(&raw mut (*this).base.base);
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
-                    &raw mut gtest_ar,
-                    c"0u".as_ptr(),
-                    c"GCed::destructor_call_count".as_ptr(),
-                    &0,
-                    DESTRUCTOR_CALL_COUNT.p(),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".as_ptr(),
-                            77,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            BasicPersistent::clear(temporary_holder);
-            TestWithHeap::precise_gc(&raw mut (*this).base.base);
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
-                    &raw mut gtest_ar,
-                    c"1u".as_ptr(),
-                    c"GCed::destructor_call_count".as_ptr(),
-                    &1,
-                    DESTRUCTOR_CALL_COUNT.p(),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".as_ptr(),
-                            80,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            Thread::start_synchronously(runner as *mut Thread);
-            Thread::join(runner as *mut Thread);
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation { assertion_result: AssertionResult::new(out), expected_result: false }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc"),
-                        84,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"out".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
+                if !gtest_are_.to_bool() {
+                    rt::object!(t = Message::construct());
+                    let a = string_view::of(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc");
+                    rt::object!(
+                        string,
+                        t_2 = get_bool_assertion_failure_message(
+                            gtest_are_.assertion_result.p(),
+                            c"out".p(),
+                            c"false".p(),
+                            c"true".p()
+                        )
                     );
-                    AssertHelper::assign(t_3.live(), a);
+                    rt::object!(
+                        t_3 = AssertHelper::construct_string_view(
+                            TestPartResultType::NonFatalFailure,
+                            a,
+                            74,
+                            t_2.to_basic_string_view()
+                        )
+                    );
+                    t_3.assign(t);
                 }
             }
+            expect_eq!(
+                Ptr::to(&mut 0),
+                DESTRUCTOR_CALL_COUNT.p(),
+                u32,
+                usize,
+                c"0u",
+                c"GCed::destructor_call_count",
+                c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc",
+                75
+            );
+            self.precise_gc();
+            expect_eq!(
+                Ptr::to(&mut 0),
+                DESTRUCTOR_CALL_COUNT.p(),
+                u32,
+                usize,
+                c"0u",
+                c"GCed::destructor_call_count",
+                c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc",
+                77
+            );
+            temporary_holder.clear();
+            self.precise_gc();
+            expect_eq!(
+                Ptr::to(&mut 1),
+                DESTRUCTOR_CALL_COUNT.p(),
+                u32,
+                usize,
+                c"1u",
+                c"GCed::destructor_call_count",
+                c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc",
+                80
+            );
+            runner.start_synchronously();
+            runner.join();
+        }
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_basic_cross_thread_persistent(out),
+                expected_result: false
+            }
+        );
+        if !gtest_are_.to_bool() {
+            rt::object!(t = Message::construct());
+            let a = string_view::of(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc");
+            rt::object!(
+                string,
+                t_2 = get_bool_assertion_failure_message(
+                    gtest_are_.assertion_result.p(),
+                    c"out".p(),
+                    c"true".p(),
+                    c"false".p()
+                )
+            );
+            rt::object!(
+                t_3 = AssertHelper::construct_string_view(
+                    TestPartResultType::NonFatalFailure,
+                    a,
+                    84,
+                    t_2.to_basic_string_view()
+                )
+            );
+            t_3.assign(t);
         }
     }
 }
 
-pub static CROSS_THREAD_PERSISTENT_TEST_RETAIN_WEAKLY_ON_DIFFERENT_THREAD_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static CROSS_THREAD_PERSISTENT_TEST_RETAIN_WEAKLY_ON_DIFFERENT_THREAD_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_cross_thread_persistent_test_retain_weakly_on_different_thread_test_test_info() {
-    *CROSS_THREAD_PERSISTENT_TEST_RETAIN_WEAKLY_ON_DIFFERENT_THREAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CrossThreadPersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RetainWeaklyOnDifferentThread".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 62)).0, get_type_id_cross_thread_persistent_test(), SuiteApiResolver::<CrossThreadPersistentTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".as_ptr(), 62), SuiteApiResolver::<CrossThreadPersistentTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".as_ptr(), 62), UniquePtrCrossThreadPersistentTestRetainWeaklyOnDifferentThreadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCrossThreadPersistentTestRetainWeaklyOnDifferentThreadTest>(TestFactoryImpl::<CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTest>::new_cross_thread_persistent_test_retain_weakly_on_different_thread_test())).0) as *mut TestFactoryBase)
+    *CROSS_THREAD_PERSISTENT_TEST_RETAIN_WEAKLY_ON_DIFFERENT_THREAD_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"CrossThreadPersistentTest".p(), rt::zeroed!(allocator<i8>))).0), c"RetainWeaklyOnDifferentThread".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 62)).0), get_type_id_cross_thread_persistent_test(), SuiteApiResolver::<CrossThreadPersistentTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".p(), 62), SuiteApiResolver::<CrossThreadPersistentTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".p(), 62), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrCrossThreadPersistentTestRetainWeaklyOnDifferentThreadTest>(TestFactoryImpl::<CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTest>::new_cross_thread_persistent_test_retain_weakly_on_different_thread_test())).0).release().cast())
     };
 }
 
@@ -717,52 +516,49 @@ pub unsafe fn start_cross_thread_persistent_test_retain_weakly_on_different_thre
 #[derive(Clone, Copy)]
 pub struct CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTestTestBodyClosure {
     pub obj: BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy>,
-    pub out: *mut BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy>,
+    pub out: Ptr<BasicCrossThreadPersistent<GCed, WeakCrossThreadPersistentPolicy>>,
 }
 
 impl CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTestTestBodyClosure {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        BasicCrossThreadPersistent::construct_copy(
-            &raw mut (*this).obj,
-            &raw const (*other).obj,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_519_VALUE.p() }),
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.obj.construct_move(other.obj.p());
+        self.m().out = other.out;
+    }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        self.obj.construct_copy(
+            other.obj.p(),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_30_VALUE.p() }),
         );
-        (*this).out = (*other).out;
+        self.m().out = other.out;
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        BasicCrossThreadPersistent::construct_move(&raw mut (*this).obj, &raw mut (*other).obj);
-        (*this).out = (*other).out;
-    }
+    pub unsafe fn call(&self) { self.out.assign(self.obj.p()); }
 
     #[inline]
-    pub unsafe fn call(this: *const Self) { BasicCrossThreadPersistent::assign((*this).out, &raw const (*this).obj); }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BasicCrossThreadPersistent::destroy(&raw mut (*this).obj); }
+    pub unsafe fn destroy(&self) { self.obj.destroy(); }
 }
 
 impl rt::Destroy for CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTestTestBodyClosure {
     #[inline(always)]
     unsafe fn destroy(this: *mut CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTestTestBodyClosure) {
-        CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTestTestBodyClosure::destroy(this)
+        CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTestTestBodyClosure::destroy(&*this)
     }
 }
 
 impl CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        CrossThreadPersistentTest::construct(this as *mut CrossThreadPersistentTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(CROSS_THREAD_PERSISTENT_TEST_RETAIN_WEAKLY_ON_DIFFERENT_THREAD_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        CrossThreadPersistentTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(CROSS_THREAD_PERSISTENT_TEST_RETAIN_WEAKLY_ON_DIFFERENT_THREAD_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CrossThreadPersistentTest::destroy(this as *mut CrossThreadPersistentTest);
-    }
+    pub unsafe fn destroy(&self) { CrossThreadPersistentTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -784,21 +580,22 @@ pub static CROSS_THREAD_PERSISTENT_TEST_RETAIN_WEAKLY_ON_DIFFERENT_THREAD_TEST_V
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTestVtable {
-        destroy: CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
-rt::forward!(CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTestTestBodyClosure as ConstructCopy: construct_copy(this: *mut Self, other: *const Self) = Self::construct_copy);
-rt::forward!(CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTestTestBodyClosure as Call_2: call(this: *const Self) = Self::call);
-rt::forward!(CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTestTestBodyClosure as v8_maybe::Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTestTestBodyClosure as ConstructCopy: construct_copy(&self, other: Ptr<CrossThreadPersistentTestRetainWeaklyOnDifferentThreadTestTestBodyClosure>) = Self::construct_copy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -806,16 +603,16 @@ pub struct CrossThreadPersistentTestDestroyRacingWithGCTest {
     pub base: CrossThreadPersistentTest,
 }
 
+rt::derives!(CrossThreadPersistentTestDestroyRacingWithGCTest, base: CrossThreadPersistentTest);
+
 impl CrossThreadPersistentTestDestroyRacingWithGCTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Destroy a handle on a different thread while at the same time invoking a
         // garbage collection on the original thread.
         rt::object!(
             holder = BasicCrossThreadPersistent::<GCed, StrongCrossThreadPersistentPolicy>::construct_g_ced(
-                make_garbage_collected::<GCed, AllocationDispatcher<GCed, { CanContainMixins::No as i32 }>, 0>(
-                    TestWithHeap::get_allocation_handle(&raw const (*this).base.base)
-                ),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_94_VALUE.p() })
+                make_garbage_collected::<GCed>(self.get_allocation_handle()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_365_VALUE.p() })
             )
         );
         rt::object!(
@@ -826,109 +623,98 @@ impl CrossThreadPersistentTestDestroyRacingWithGCTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new(holder),
+                    assertion_result: AssertionResult::from_basic_cross_thread_persistent(holder),
                     expected_result: true
                 }
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            if !gtest_are_.to_bool() {
+                rt::object!(t = Message::construct());
+                let a = string_view::of(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc");
+                rt::object!(
+                    string,
+                    t_2 = get_bool_assertion_failure_message(
+                        gtest_are_.assertion_result.p(),
+                        c"holder".p(),
+                        c"false".p(),
+                        c"true".p()
+                    )
+                );
+                rt::object!(
+                    t_3 = AssertHelper::construct_string_view(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc"),
+                        a,
                         93,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"holder".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
+                        t_2.to_basic_string_view()
+                    )
+                );
+                t_3.assign(t);
             }
         }
-        Thread::start_synchronously(runner as *mut Thread);
-        TestWithHeap::precise_gc(&raw mut (*this).base.base);
-        Thread::join(runner as *mut Thread);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new(holder),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc"),
-                        97,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"holder".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
+        runner.start_synchronously();
+        self.precise_gc();
+        runner.join();
+        rt::scoped!(
+            AssertionResultExpectation,
+            gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::from_basic_cross_thread_persistent(holder),
+                expected_result: false
             }
+        );
+        if !gtest_are_.to_bool() {
+            rt::object!(t = Message::construct());
+            let a = string_view::of(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc");
+            rt::object!(
+                string,
+                t_2 = get_bool_assertion_failure_message(
+                    gtest_are_.assertion_result.p(),
+                    c"holder".p(),
+                    c"true".p(),
+                    c"false".p()
+                )
+            );
+            rt::object!(
+                t_3 = AssertHelper::construct_string_view(
+                    TestPartResultType::NonFatalFailure,
+                    a,
+                    97,
+                    t_2.to_basic_string_view()
+                )
+            );
+            t_3.assign(t);
         }
     }
 }
 
-pub static CROSS_THREAD_PERSISTENT_TEST_DESTROY_RACING_WITH_GC_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static CROSS_THREAD_PERSISTENT_TEST_DESTROY_RACING_WITH_GC_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_cross_thread_persistent_test_destroy_racing_with_gc_test_test_info() {
-    *CROSS_THREAD_PERSISTENT_TEST_DESTROY_RACING_WITH_GC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CrossThreadPersistentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DestroyRacingWithGC".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 87)).0, get_type_id_cross_thread_persistent_test(), SuiteApiResolver::<CrossThreadPersistentTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".as_ptr(), 87), SuiteApiResolver::<CrossThreadPersistentTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".as_ptr(), 87), UniquePtrCrossThreadPersistentTestDestroyRacingWithGCTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCrossThreadPersistentTestDestroyRacingWithGCTest>(TestFactoryImpl::<CrossThreadPersistentTestDestroyRacingWithGCTest>::new_cross_thread_persistent_test_destroy_racing_with_gc_test())).0) as *mut TestFactoryBase)
+    *CROSS_THREAD_PERSISTENT_TEST_DESTROY_RACING_WITH_GC_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"CrossThreadPersistentTest".p(), rt::zeroed!(allocator<i8>))).0), c"DestroyRacingWithGC".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 87)).0), get_type_id_cross_thread_persistent_test(), SuiteApiResolver::<CrossThreadPersistentTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".p(), 87), SuiteApiResolver::<CrossThreadPersistentTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".p(), 87), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrCrossThreadPersistentTestDestroyRacingWithGCTest>(TestFactoryImpl::<CrossThreadPersistentTestDestroyRacingWithGCTest>::new_cross_thread_persistent_test_destroy_racing_with_gc_test())).0).release().cast())
     };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CrossThreadPersistentTestDestroyRacingWithGCTestTestBodyClosure {
-    pub obj: *mut BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy>,
+    pub obj: Ptr<BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy>>,
 }
 
 impl CrossThreadPersistentTestDestroyRacingWithGCTestTestBodyClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) { BasicCrossThreadPersistent::clear((*this).obj); }
+    pub unsafe fn call(&self) { self.obj.clear(); }
 }
 
 impl CrossThreadPersistentTestDestroyRacingWithGCTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        CrossThreadPersistentTest::construct(this as *mut CrossThreadPersistentTest);
-        *(this as *mut *const rt::Table) = rt::table!(CROSS_THREAD_PERSISTENT_TEST_DESTROY_RACING_WITH_GC_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        CrossThreadPersistentTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(CROSS_THREAD_PERSISTENT_TEST_DESTROY_RACING_WITH_GC_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CrossThreadPersistentTest::destroy(this as *mut CrossThreadPersistentTest);
-    }
+    pub unsafe fn destroy(&self) { CrossThreadPersistentTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -948,16 +734,17 @@ pub static CROSS_THREAD_PERSISTENT_TEST_DESTROY_RACING_WITH_GC_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CrossThreadPersistentTestDestroyRacingWithGCTestVtable {
-        destroy: CrossThreadPersistentTestDestroyRacingWithGCTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CrossThreadPersistentTestDestroyRacingWithGCTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: CrossThreadPersistentTestDestroyRacingWithGCTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
-
-rt::forward!(CrossThreadPersistentTestDestroyRacingWithGCTestTestBodyClosure as Call_2: call(this: *const Self) = Self::call);

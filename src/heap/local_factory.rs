@@ -9,21 +9,17 @@ use crate::src::common::globals::{AllocationAlignment, AllocationHint, Allocatio
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{DirectHandle, unchecked_cast};
+use crate::src::handles::handles::{DirectHandle, Handle, Handle_2, unchecked_cast_2};
 use crate::src::heap::allocation_result::AllocationOrigin;
-use crate::src::heap::factory_base::{
-    AllocateRaw, AllocationTypeForInPlaceInternalizableString, CanAllocateInReadOnlySpace, ProcessNewScript,
-};
-use crate::src::heap::heap::Heap;
-use crate::src::heap::local_heap::LocalHeap;
-use crate::src::logging::local_logger::LocalLogger;
+use crate::src::heap::factory_base::FactoryBase;
+use crate::src::logging::log::log;
 use crate::src::objects::api_callbacks::AccessorInfo;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::Object;
 use crate::src::objects::script::Script;
 use crate::src::objects::tagged::TaggedHeapObject;
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -39,76 +35,61 @@ impl LocalFactory {
     /// The parser shouldn't allow the LocalFactory to get into a state where
     /// it generates errors.
     #[inline]
-    pub unsafe fn new_invalid_string_length_error(this: *mut Self) -> DirectHandle<Object> { unreachable!() }
+    pub unsafe fn new_invalid_string_length_error(&self) -> DirectHandle<Object, Handle<Object>> { unreachable!() }
 
     #[inline]
-    pub unsafe fn new_range_error(this: *mut Self, template_index: MessageTemplate) -> DirectHandle<Object> {
+    pub unsafe fn new_range_error(&self, template_index: MessageTemplate) -> DirectHandle<Object, Handle<Object>> {
         unreachable!()
     }
 
     #[inline]
-    pub unsafe fn isolate(this: *mut Self) -> *mut LocalIsolate {
+    pub unsafe fn isolate(&self) -> Ptr<LocalIsolate> {
         // Downcast to the privately inherited sub-class using c-style casts to
         // avoid undefined behavior (as static_cast cannot cast across private
         // bases).
         // NOLINTNEXTLINE (google-readability-casting)
         // NOLINT(readability/casting)
-        this as *mut LocalIsolate
+        self.p().cast()
     }
 
     #[inline]
-    pub unsafe fn can_allocate_in_read_only_space(this: *mut Self) -> bool { false }
+    pub unsafe fn can_allocate_in_read_only_space(&self) -> bool { false }
 }
 
-rt::forward!(LocalFactory as CanAllocateInReadOnlySpace: can_allocate_in_read_only_space(this: *mut Self) -> bool = Self::can_allocate_in_read_only_space);
+rt::derives!(LocalFactory as FactoryBase<LocalFactory>);
 
 impl LocalFactory {
     #[inline]
-    pub unsafe fn function_length_accessor(this: *mut Self) -> DirectHandle<AccessorInfo> {
-        DirectHandle::from_handle(unchecked_cast::<AccessorInfo, _>(Isolate::root_handle(
-            (*Self::isolate(this)).isolate,
-            RootIndex::FunctionLengthAccessor,
-        )))
+    pub unsafe fn function_length_accessor(&self) -> DirectHandle<AccessorInfo> {
+        DirectHandle::from_handle(unchecked_cast_2::<_, Handle_2<AccessorInfo>>(
+            self.isolate().isolate.root_handle(RootIndex::FunctionLengthAccessor),
+        ))
     }
 
     #[inline]
-    pub unsafe fn function_name_accessor(this: *mut Self) -> DirectHandle<AccessorInfo> {
-        DirectHandle::from_handle(unchecked_cast::<AccessorInfo, _>(Isolate::root_handle(
-            (*Self::isolate(this)).isolate,
-            RootIndex::FunctionNameAccessor,
-        )))
+    pub unsafe fn function_name_accessor(&self) -> DirectHandle<AccessorInfo> {
+        DirectHandle::from_handle(unchecked_cast_2::<_, Handle_2<AccessorInfo>>(
+            self.isolate().isolate.root_handle(RootIndex::FunctionNameAccessor),
+        ))
     }
 
     #[inline]
-    pub unsafe fn function_prototype_accessor(this: *mut Self) -> DirectHandle<AccessorInfo> {
-        DirectHandle::from_handle(unchecked_cast::<AccessorInfo, _>(Isolate::root_handle(
-            (*Self::isolate(this)).isolate,
-            RootIndex::FunctionPrototypeAccessor,
-        )))
+    pub unsafe fn function_prototype_accessor(&self) -> DirectHandle<AccessorInfo> {
+        DirectHandle::from_handle(unchecked_cast_2::<_, Handle_2<AccessorInfo>>(
+            self.isolate().isolate.root_handle(RootIndex::FunctionPrototypeAccessor),
+        ))
     }
 
     #[inline]
-    pub unsafe fn allocation_type_for_in_place_internalizable_string(this: *mut Self) -> AllocationType {
-        Heap::allocation_type_for_in_place_internalizable_strings(LocalHeap::as_heap(LocalIsolate::heap_mut(
-            Self::isolate(this),
-        )))
+    pub unsafe fn allocation_type_for_in_place_internalizable_string(&self) -> AllocationType {
+        self.isolate().heap_mut().as_heap().allocation_type_for_in_place_internalizable_strings()
     }
-}
 
-rt::forward!(LocalFactory as AllocationTypeForInPlaceInternalizableString: allocation_type_for_in_place_internalizable_string(this: *mut Self) -> AllocationType = Self::allocation_type_for_in_place_internalizable_string);
-
-impl LocalFactory {
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        (*this).roots = ReadOnlyRoots::from_isolate(isolate);
-    }
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>) { self.m().roots = ReadOnlyRoots::from_isolate(isolate); }
 
     // ------
 
-    pub unsafe fn process_new_script(
-        this: *mut Self,
-        script: DirectHandle<Script>,
-        script_event_type: ScriptEventType,
-    ) {
+    pub unsafe fn process_new_script(&self, script: DirectHandle<Script>, script_event_type: ScriptEventType) {
         // TODO(leszeks): Actually add the script to the main Isolate's script list,
         // in a thread-safe way.
         //
@@ -119,28 +100,22 @@ impl LocalFactory {
         //
         // For now, prevent accidentally creating more scripts that don't get added to
         // the script list with a simple DCHECK.
-        let script_id = Script::id(script.arrow().arrow().arrow());
-        if V8_FLAGS.log.to_value() {
-            LocalLogger::script_event(LocalIsolate::v8_file_logger(Self::isolate(this)), script_event_type, script_id);
-        }
+        let script_id = script.id();
+        log!(self.isolate(), script_event(script_event_type, script_id));
     }
-}
 
-rt::forward!(LocalFactory as ProcessNewScript: process_new_script(this: *mut Self, script: DirectHandle<Script>, script_event_type: ScriptEventType) = Self::process_new_script);
-
-impl LocalFactory {
     /// ------
     /// Customization points for FactoryBase.
+    // DCHECK(allocation == AllocationType::Old || allocation == AllocationType::SharedOld || allocation ==
+    //     AllocationType::Trusted);
     pub unsafe fn allocate_raw(
-        this: *mut Self,
+        &self,
         size: i32,
         allocation: AllocationType,
         alignment: AllocationAlignment,
         hint: AllocationHint,
     ) -> TaggedHeapObject {
-        rt::dcheck!(matches!(allocation, AllocationType::Old | AllocationType::SharedOld | AllocationType::Trusted));
-        HeapObject::from_address(LocalHeap::allocate_raw_or_fail(
-            LocalIsolate::heap_mut(Self::isolate(this)),
+        HeapObject::from_address(self.isolate().heap_mut().allocate_raw_or_fail(
             size,
             allocation,
             AllocationOrigin::Runtime,
@@ -149,5 +124,3 @@ impl LocalFactory {
         ))
     }
 }
-
-rt::forward!(LocalFactory as AllocateRaw: allocate_raw(this: *mut Self, size: i32, allocation: AllocationType, alignment: AllocationAlignment, hint: AllocationHint) -> TaggedHeapObject = Self::allocate_raw);

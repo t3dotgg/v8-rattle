@@ -8,11 +8,12 @@ use crate::include::v8_context::Context;
 use crate::include::v8_internal::ValueHelper;
 use crate::include::v8_local_handle::Local;
 use crate::src::snapshot::snapshot::SnapshotCreatorImpl;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StartupData {
-    pub data: *const i8,
+    pub data: Ptr<i8>,
     pub raw_size: i32,
 }
 
@@ -27,7 +28,7 @@ pub struct StartupData {
 #[derive(Clone, Copy)]
 pub struct SerializeInternalFieldsCallback {
     pub callback: Option<unsafe fn(usize, i32, *mut rt::c_void) -> StartupData>,
-    pub data: *mut rt::c_void,
+    pub data: Ptr<rt::c_void>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -35,7 +36,7 @@ impl SerializeInternalFieldsCallback {
     #[inline]
     pub unsafe fn new(
         function: Option<unsafe fn(usize, i32, *mut rt::c_void) -> StartupData>,
-        data_arg: *mut rt::c_void,
+        data_arg: Ptr<rt::c_void>,
     ) -> Self {
         Self { callback: function, data: data_arg }
     }
@@ -48,7 +49,7 @@ impl SerializeInternalFieldsCallback {
 #[derive(Clone, Copy)]
 pub struct SerializeContextDataCallback {
     pub callback: Option<unsafe fn(usize, i32, *mut rt::c_void) -> StartupData>,
-    pub data: *mut rt::c_void,
+    pub data: Ptr<rt::c_void>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -56,7 +57,7 @@ impl SerializeContextDataCallback {
     #[inline]
     pub unsafe fn new(
         function: Option<unsafe fn(usize, i32, *mut rt::c_void) -> StartupData>,
-        data_arg: *mut rt::c_void,
+        data_arg: Ptr<rt::c_void>,
     ) -> Self {
         Self { callback: function, data: data_arg }
     }
@@ -70,7 +71,7 @@ impl SerializeContextDataCallback {
 #[derive(Clone, Copy)]
 pub struct SerializeAPIWrapperCallback {
     pub callback: Option<unsafe fn(usize, *mut rt::c_void, *mut rt::c_void) -> StartupData>,
-    pub data: *mut rt::c_void,
+    pub data: Ptr<rt::c_void>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -78,7 +79,7 @@ impl SerializeAPIWrapperCallback {
     #[inline]
     pub unsafe fn new(
         function: Option<unsafe fn(usize, *mut rt::c_void, *mut rt::c_void) -> StartupData>,
-        data: *mut rt::c_void,
+        data: Ptr<rt::c_void>,
     ) -> Self {
         Self { callback: function, data }
     }
@@ -91,7 +92,7 @@ impl SerializeAPIWrapperCallback {
 #[derive(Clone, Copy)]
 pub struct DeserializeInternalFieldsCallback {
     pub callback: Option<unsafe fn(usize, i32, StartupData, *mut rt::c_void)>,
-    pub data: *mut rt::c_void,
+    pub data: Ptr<rt::c_void>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -99,7 +100,7 @@ impl DeserializeInternalFieldsCallback {
     #[inline]
     pub unsafe fn new(
         function: Option<unsafe fn(usize, i32, StartupData, *mut rt::c_void)>,
-        data_arg: *mut rt::c_void,
+        data_arg: Ptr<rt::c_void>,
     ) -> Self {
         Self { callback: function, data: data_arg }
     }
@@ -112,7 +113,7 @@ impl DeserializeInternalFieldsCallback {
 #[derive(Clone, Copy)]
 pub struct DeserializeContextDataCallback {
     pub callback: Option<unsafe fn(usize, i32, StartupData, *mut rt::c_void)>,
-    pub data: *mut rt::c_void,
+    pub data: Ptr<rt::c_void>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -120,7 +121,7 @@ impl DeserializeContextDataCallback {
     #[inline]
     pub unsafe fn new(
         function: Option<unsafe fn(usize, i32, StartupData, *mut rt::c_void)>,
-        data_arg: *mut rt::c_void,
+        data_arg: Ptr<rt::c_void>,
     ) -> Self {
         Self { callback: function, data: data_arg }
     }
@@ -131,13 +132,13 @@ impl DeserializeContextDataCallback {
 #[derive(Clone, Copy)]
 pub struct DeserializeAPIWrapperCallback {
     pub callback: Option<unsafe fn(usize, StartupData, *mut rt::c_void)>,
-    pub data: *mut rt::c_void,
+    pub data: Ptr<rt::c_void>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl DeserializeAPIWrapperCallback {
     #[inline]
-    pub unsafe fn new(function: Option<unsafe fn(usize, StartupData, *mut rt::c_void)>, data: *mut rt::c_void) -> Self {
+    pub unsafe fn new(function: Option<unsafe fn(usize, StartupData, *mut rt::c_void)>, data: Ptr<rt::c_void>) -> Self {
         Self { callback: function, data }
     }
 }
@@ -151,7 +152,7 @@ impl DeserializeAPIWrapperCallback {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SnapshotCreator {
-    pub impl_: *mut SnapshotCreatorImpl,
+    pub impl_: Ptr<SnapshotCreatorImpl>,
 }
 
 #[repr(i32)]
@@ -163,7 +164,7 @@ pub enum FunctionCodeHandling {
 
 impl rt::Destroy for SnapshotCreator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SnapshotCreator) { SnapshotCreator::destroy(this) }
+    unsafe fn destroy(this: *mut SnapshotCreator) { SnapshotCreator::destroy(&*this) }
 }
 
 impl SnapshotCreator {
@@ -172,8 +173,8 @@ impl SnapshotCreator {
     /// not survive when a new snapshot is created from an existing snapshot.
     /// \returns the index for retrieval.
     #[inline(always)]
-    pub unsafe fn add_data_context<T: Copy>(this: *mut Self, context: Local<Context>, object: Local<T>) -> usize {
-        Self::add_data_context_usize(this, context, ValueHelper::value_as_address(Local::deref(&raw const object)))
+    pub unsafe fn add_data_context<T: Copy>(&self, context: Local<Context>, object: Local<T>) -> usize {
+        self.add_data_context_usize(context, ValueHelper::value_as_address(object.deref()))
     }
 
     /// Attach arbitrary V8::Data to the isolate snapshot, which can be retrieved
@@ -181,8 +182,8 @@ impl SnapshotCreator {
     /// not survive when a new snapshot is created from an existing snapshot.
     /// \returns the index for retrieval.
     #[inline(always)]
-    pub unsafe fn add_data<T: Copy>(this: *mut Self, object: Local<T>) -> usize {
-        Self::add_data_usize(this, ValueHelper::value_as_address(Local::deref(&raw const object)))
+    pub unsafe fn add_data<T: Copy>(&self, object: Local<T>) -> usize {
+        self.add_data_usize(ValueHelper::value_as_address(object.deref()))
     }
 }
 

@@ -4,6 +4,8 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/thread_isolation/thread_isolation.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadIsolationOption {

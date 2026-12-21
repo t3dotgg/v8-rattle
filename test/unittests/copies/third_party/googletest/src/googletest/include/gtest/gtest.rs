@@ -42,6 +42,7 @@ use crate::include::cppgc::sentinel_pointer::SentinelPointer;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_callbacks::CrashKeySize;
 use crate::include::v8_local_handle::Local;
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_microtask::MicrotasksPolicy;
 use crate::include::v8_object::Object;
 use crate::include::v8_platform::PagePermissions;
@@ -49,7 +50,7 @@ use crate::include::v8_promise::PromiseState;
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_traced_handle::{TracedReference, TracedReferenceBase};
 use crate::include::v8_unwinder::MemoryRange;
-use crate::lib::atomic::{AtomicBaseTrue, AtomicJobState, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::atomic::{AtomicBaseFalse, AtomicJobState, __atomic_base, __cxx_atomic_base_impl, atomic};
 use crate::lib::compare::{
     CmpUnspecifiedParam, ge, ge_cmp_unspecified_param, gt_strong_ordering_2, le_2, le_cmp_unspecified_param,
     lt_strong_ordering_2,
@@ -57,24 +58,25 @@ use crate::lib::compare::{
 use crate::lib::filesystem::path;
 use crate::lib::hash_table::{HashNodeI32String, __hash_iterator};
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
-use crate::lib::map::{MapI32I32Allocator, eq_map};
-use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, eq_value, shared_ptr, unique_ptr};
-use crate::lib::optional::{OptionalStringBasicString, eq_optional, nullopt_t, optional};
+use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, eq_value_ptrrtcvoid, shared_ptr, unique_ptr};
+use crate::lib::optional::{OptionalStringBasicString, eq_value_2, nullopt_t, optional_2};
 use crate::lib::ostream::print_str;
 use crate::lib::span::{span, span_2};
 use crate::lib::string::{eq_str, string};
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::tuple::tuple;
-use crate::lib::vector::vector;
 use crate::src::base::unique_array;
-use crate::src::base::flags::Flags;
+use crate::src::base::address_region::AddressRegion;
+use crate::src::base::flags::{Flags, Flags1};
 use crate::src::base::platform::platform;
+use crate::src::base::platform::memory_protection_key::MemoryProtectionKeyPermission;
 use crate::src::base::platform::platform::StackSlot;
 use crate::src::base::platform::time::{ThreadTicks, Time, TimeDelta, TimeTicks};
 use crate::src::base::small_map::SmallMapIteratorI8;
 use crate::src::base::strong_alias::{GCEpoch, SharedFlag};
+use crate::src::base::threaded_list::ThreadedListBaseIterator;
 use crate::src::base::unique_array::{UniqueArray, eq_span};
-use crate::src::base::vector::{ConstVector, Vector};
+use crate::src::base::vector::Vector;
 use crate::src::codegen::atomic_memory_order::AtomicMemoryOrder;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::codegen::x64::assembler_x64::RoundingMode;
@@ -88,30 +90,32 @@ use crate::src::compiler::backend::instruction_codes::{
     AddressingMode, ArchOpcode, FlagsCondition, FlagsMode, LaneSize, RecordWriteMode, VectorLength,
 };
 use crate::src::compiler::backend::simd_shuffle::CanonicalShuffle;
-use crate::src::compiler::common_operator::{
-    DeoptimizeParameters, IfValueParameters, eq_deoptimize_parameters, eq_if_value_parameters,
-};
-use crate::src::compiler::frame_states::{FrameStateInfo, eq_frame_state_info};
-use crate::src::compiler::machine_operator::{StoreRepresentation, eq_store_representation};
+use crate::src::compiler::common_operator::DeoptimizeParameters;
+use crate::src::compiler::frame_states::FrameStateInfo;
+use crate::src::compiler::node::{InputsConstIterator, UsesConstIterator};
 use crate::src::compiler::node_matchers::DisplacementMode;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::OperatorProperty;
-use crate::src::compiler::simplified_operator::{ElementAccess, NumberOperationHint, eq_element_access};
+use crate::src::compiler::simplified_operator::{ElementAccess, NumberOperationHint};
 use crate::src::compiler::turboshaft::representations;
-use crate::src::compiler::turboshaft::operations::{ChangeOp, ComparisonOpKind, ConstantOpKind, LoadOp, Operation};
-use crate::src::compiler::turboshaft::representations::{
-    MemoryRepresentation, RegisterRepresentation, eq_memory_representation,
+use crate::src::compiler::turboshaft::index::{BlockIndex, OpIndex};
+use crate::src::compiler::turboshaft::operations::{
+    ChangeOp, ComparisonOpKind, ConstantOpKind, LoadOp, LoadOpKind, Operation,
+};
+use crate::src::compiler::turboshaft::representations::RegisterRepresentation;
+use crate::src::compiler::turboshaft::snapshot_table::{
+    NoKeyData, SnapshotTableEntryNoKeyData, SnapshotTableKey, SnapshotTableSnapshot,
 };
 use crate::src::compiler::wasm_compiler_definitions::WasmTypeCheckConfig;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::compiler_dispatcher::lazy_compile_dispatcher::JobState;
-use crate::src::copies::lib::vector::{eq_string, eq_u32};
 use crate::src::debug::debug_interface::PropertyIterator;
 use crate::src::diagnostics::eh_frame::{DwarfEncodingSpecifiers, DwarfOpcodes};
 use crate::src::flags::flags::FlagValue;
 use crate::src::heap::memory_reducer::MemoryReducerId;
 use crate::src::interpreter::bytecode_operands::OperandScale;
 use crate::src::interpreter::bytecodes::Bytecode;
+use crate::src::maglev::hamt::HAMTIterator;
 use crate::src::maglev::maglev_kna_map::{KnaMapConstIteratorI32KnaMap, KnaMapIteratorI32};
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::fixed_array::WeakArrayList;
@@ -130,12 +134,19 @@ use crate::src::runtime::runtime::FunctionId;
 use crate::src::sandbox::segmented_table::SegmentedTableBaseSegmentBase;
 use crate::src::tasks::cancelable_task::TryAbortResult;
 use crate::src::torque::ls::message::DiagnosticSeverity;
-use crate::src::torque::source_positions::SourcePosition;
-use crate::src::wasm::value_type::{GenericKind, IndependentHeapType, ValueType};
-use crate::src::wasm::wasm_module::{AddressType, WasmDebugSymbolsType, WasmModule};
+use crate::src::torque::source_positions::{LineAndColumn, SourcePosition};
+use crate::src::wasm::baseline::liftoff_register::LiftoffRegList;
+use crate::src::wasm::value_type::{
+    CanonicalTypeIndex, GenericKind, HeapType, IndependentHeapType, IndependentValueType, ValueType,
+};
+use crate::src::wasm::wasm_module::{AddressType, CallTarget, WasmDebugSymbolsType, WasmModule};
 use crate::test_::shared::copies::src::base::strong_alias;
 use crate::test_::unittests::base::atomic_utils_unittest::TestFlag;
+use crate::test_::unittests::base::doubly_threaded_list_unittest::{
+    DoublyThreadedListTestBasicTestTestTestBodyElem, DoublyThreadedListTestIteratorTestTestTestBodyElem,
+};
 use crate::test_::unittests::base::flags_unittest::{Flag1, Option_};
+use crate::test_::unittests::base::threaded_list_unittest::{OtherTraits, ThreadedListTestNode};
 use crate::test_::unittests::compiler::js_operator_unittest;
 use crate::test_::unittests::compiler::common_operator_unittest::SharedOperator;
 use crate::test_::unittests::compiler::simplified_operator_unittest::PureOperator;
@@ -149,15 +160,14 @@ use crate::test_::unittests::copies::include::cppgc::member::{
     eq_compactable_g_ced, eq_sentinel_pointer, ne_compactable_g_ced,
 };
 use crate::test_::unittests::copies::include::v8_traced_handle::ne;
-use crate::test_::unittests::copies::lib::optional::eq_usize;
+use crate::test_::unittests::copies::lib::optional::eq_usize_2;
 use crate::test_::unittests::copies::lib::tuple::{
     TupleBoolBool, TupleI32TestCaseData, TupleMachineRepresentationMachineRepresentation,
     TupleMachineRepresentationMachineType, TupleParameterType, TupleValueTypeSharedFlagSharedFlagTag,
 };
 use crate::test_::unittests::copies::src::base::platform::platform::cmp;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
-    format_for_comparison_failure_message_dwarf_encoding_specifiers, format_for_comparison_failure_message_i32,
-    format_for_comparison_failure_message_wasm_module,
+    format_for_comparison_failure_message_dwarf_encoding_specifiers, format_for_comparison_failure_message_wasm_module,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_g_test_test_adaptor;
 use crate::test_::unittests::execution::microtask_queue_unittest::MicrotaskQueueTestConfig;
@@ -167,7 +177,6 @@ use crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableGCed;
 use crate::test_::unittests::heap::cppgc::garbage_collected_unittest::GCed;
 use crate::test_::unittests::heap::cppgc::heap_unittest::Foo;
 use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest;
-use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::SnapshotSourceScopeData;
 use crate::test_::unittests::wasm::trap_handler_native_unittest::TrapHandlerStyle;
 use crate::test_::unittests::wasm::wasm_usecounters::CompileType;
 use crate::test_::unittests::zone::zone_compact_set_unittest;
@@ -180,23 +189,23 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     EqHelper, FactoryImpl, FactoryImplVtable, ScopedTrace, Test, TestInfo, TestWithParam, TestWithParamVtable,
     WithParamInterface, WithParamInterfaceVtable, cmp_helper_eq_failure, cmp_helper_eq_failure_2,
     cmp_helper_eq_failure_3, cmp_helper_eq_failure_4, cmp_helper_eq_failure_5, cmp_helper_eq_failure_6,
-    cmp_helper_eq_failure_7, cmp_helper_eq_failure_8, cmp_helper_eq_failure_9, cmp_helper_eq_failure_array,
-    cmp_helper_eq_failure_array_2, cmp_helper_eq_failure_sentinel_pointer, cmp_helper_eq_failure_u8,
-    cmp_helper_eq_failure_u8_2, cmp_helper_op_failure, cmp_helper_op_failure_2, cmp_helper_op_failure_3,
-    cmp_helper_op_failure_4, cmp_helper_op_failure_5, cmp_helper_op_failure_6, cmp_helper_op_failure_mutrtcvoid,
-    cmp_helper_op_failure_unique_ptr,
+    cmp_helper_eq_failure_7, cmp_helper_eq_failure_8, cmp_helper_eq_failure_ptr_ptr,
+    cmp_helper_eq_failure_sentinel_pointer, cmp_helper_eq_failure_u8, cmp_helper_eq_failure_u8_2,
+    cmp_helper_eq_void_void, cmp_helper_op_failure, cmp_helper_op_failure_2, cmp_helper_op_failure_3,
+    cmp_helper_op_failure_4, cmp_helper_op_failure_5, cmp_helper_op_failure_ptrrtcvoid,
+    cmp_helper_op_failure_ptrrtcvoid_unique_ptr, cmp_helper_op_failure_unique_ptr,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
-    FormatForComparison, FormatForComparisonI8, FormatForComparisonPtr, FormatForComparisonPtrI8,
-    FormatForComparisonStr, UniversalPrinterNulloptT, format_for_comparison_failure_message,
-    format_for_comparison_failure_message_2, format_for_comparison_failure_message_3,
-    format_for_comparison_failure_message_4, format_for_comparison_failure_message_f64,
-    format_for_comparison_failure_message_i8, format_for_comparison_failure_message_i8_array,
-    format_for_comparison_failure_message_mutrtcvoid, format_for_comparison_failure_message_optional,
-    format_for_comparison_failure_message_str, format_for_comparison_failure_message_string_view,
-    format_for_comparison_failure_message_u8, format_for_comparison_failure_message_u8_ptr,
+    FormatForComparison, FormatForComparisonPtr, FormatForComparisonPtrI8, FormatForComparisonStr, UniversalPrinter,
+    UniversalPrinterNulloptT, format_for_comparison_failure_message, format_for_comparison_failure_message_2,
+    format_for_comparison_failure_message_3, format_for_comparison_failure_message_7,
+    format_for_comparison_failure_message_array, format_for_comparison_failure_message_i8,
+    format_for_comparison_failure_message_optional, format_for_comparison_failure_message_ptr,
+    format_for_comparison_failure_message_ptrrtcvoid, format_for_comparison_failure_message_str,
+    format_for_comparison_failure_message_string, format_for_comparison_failure_message_u8,
+    format_for_comparison_failure_message_u8_ptr,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     CodeLocation, SuiteApiResolver, TestFactoryBase, get_type_id_test,
@@ -207,417 +216,397 @@ use crate::third_party::googletest::src::googletest::src::gtest_assertion_result
 use crate::third_party::inspector_protocol::crdtp::cbor::CBORTokenTag;
 use crate::third_party::inspector_protocol::crdtp::dispatch::DispatchCode;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Separate the error generating code from the code path to reduce the stack
 /// frame size of cmp_helper_eq. This helps reduce the overhead of some sanitizers
 /// when calling EXPECT_* in a tight loop.
 pub unsafe fn cmp_helper_eq_failure_str_i8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const [i8; 1],
-    rhs: *const *const i8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<[i8; 1]>,
+    rhs: Ptr<Ptr<i8>>,
 ) {
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        format_for_comparison_failure_message_i8_array::<_, _, FormatForComparisonPtr<*const i8>>(t.p(), lhs, rhs);
-        eq_failure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t.live(),
-            {
-                format_for_comparison_failure_message::<_, _, FormatForComparisonPtr<[i8; 1]>, _>(t_2.p(), *rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
+    rt::object!(
+        string,
+        t = format_for_comparison_failure_message_array::<Ptr<i8>, i8, 1, FormatForComparisonPtr<Ptr<i8>>>(lhs, rhs)
+    );
+    rt::object!(
+        string,
+        t_2 = format_for_comparison_failure_message::<i8, Ptr<[i8; 1]>, FormatForComparisonPtr<[i8; 1]>, ()>(*rhs, lhs)
+    );
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
 }
 
-pub unsafe fn cmp_helper_eq_failure_string(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *const i8,
-    rhs: *const string,
+pub unsafe fn cmp_helper_eq_failure_string_str(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<i8>>,
+    rhs: Ptr<string>,
 ) {
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        format_for_comparison_failure_message::<_, _, FormatForComparisonStr, _>(t.p(), *lhs, rhs);
-        eq_failure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t.live(),
-            {
-                format_for_comparison_failure_message_3(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
+    rt::object!(
+        string,
+        t = format_for_comparison_failure_message::<i8, Ptr<string>, FormatForComparisonStr, ()>(*lhs, rhs)
+    );
+    rt::object!(string, t_2 = format_for_comparison_failure_message_string::<Ptr<i8>>(rhs, lhs));
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
 }
 
 pub unsafe fn cmp_helper_eq_failure_string_view(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *const i8,
-    rhs: *const string_view,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<i8>>,
+    rhs: Ptr<string_view>,
 ) {
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        format_for_comparison_failure_message::<_, _, FormatForComparisonPtr<string_view>, _>(t.p(), *lhs, rhs);
-        eq_failure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t.live(),
-            {
-                format_for_comparison_failure_message_string_view(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
+    rt::object!(
+        string,
+        t = format_for_comparison_failure_message::<i8, Ptr<string_view>, FormatForComparisonPtr<string_view>, ()>(
+            *lhs, rhs
+        )
+    );
+    rt::object!(
+        string,
+        t_2 = format_for_comparison_failure_message::<string_view, Ptr<Ptr<i8>>, FormatForComparison, UniversalPrinter>(
+            rhs, lhs
+        )
+    );
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
 }
 
 pub unsafe fn cmp_helper_eq_failure_str_str(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *const u8,
-    rhs: *const *const u8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<u8>>,
+    rhs: Ptr<Ptr<u8>>,
 ) {
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        format_for_comparison_failure_message_str(t.p(), lhs, rhs);
-        eq_failure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t.live(),
-            {
-                format_for_comparison_failure_message_str(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
+    rt::object!(string, t = format_for_comparison_failure_message_str::<Ptr<u8>>(lhs, rhs));
+    rt::object!(string, t_2 = format_for_comparison_failure_message_str::<Ptr<u8>>(rhs, lhs));
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
 }
 
-pub unsafe fn cmp_helper_eq_failure_u8_ptr(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *const u8,
-    rhs: *const *mut u8,
+pub unsafe fn cmp_helper_eq_failure_u8_ptr_str(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<u8>>,
+    rhs: Ptr<Ptr<u8>>,
 ) {
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        format_for_comparison_failure_message_str(t.p(), lhs, rhs);
-        eq_failure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t.live(),
-            {
-                format_for_comparison_failure_message_u8_ptr(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
+    rt::object!(string, t = format_for_comparison_failure_message_str::<Ptr<u8>>(lhs, rhs));
+    rt::object!(string, t_2 = format_for_comparison_failure_message_u8_ptr::<Ptr<u8>>(rhs, lhs));
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
 }
 
-pub unsafe fn cmp_helper_eq_failure_compactable_g_ced(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *mut CompactableGCed,
-    rhs: *const BasicMemberCompactableGCed,
+pub unsafe fn cmp_helper_eq_failure_compactable_g_ced_basic_member(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<CompactableGCed>>,
+    rhs: Ptr<BasicMemberCompactableGCed>,
 ) {
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        format_for_comparison_failure_message::<_, _, FormatForComparison, CompactableGCed>(t.p(), lhs, rhs);
-        eq_failure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t.live(),
-            {
-                format_for_comparison_failure_message_3(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
+    rt::object!(
+        string,
+        t = format_for_comparison_failure_message_ptr::<CompactableGCed, Ptr<BasicMemberCompactableGCed>>(lhs, rhs)
+    );
+    rt::object!(
+        string,
+        t_2 = format_for_comparison_failure_message_3::<
+            Ptr<BasicMemberCompactableGCed>,
+            Ptr<Ptr<CompactableGCed>>,
+            UniversalPrinter,
+        >(rhs, lhs)
+    );
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
+}
+
+pub unsafe fn cmp_helper_eq_failure_compactable_g_ced_ptr(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<BasicMemberCompactableGCed>,
+    rhs: Ptr<Ptr<CompactableGCed>>,
+) {
+    rt::object!(
+        string,
+        t = format_for_comparison_failure_message_3::<
+            Ptr<BasicMemberCompactableGCed>,
+            Ptr<Ptr<CompactableGCed>>,
+            UniversalPrinter,
+        >(lhs, rhs)
+    );
+    rt::object!(
+        string,
+        t_2 = format_for_comparison_failure_message_ptr::<CompactableGCed, Ptr<BasicMemberCompactableGCed>>(rhs, lhs)
+    );
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
 }
 
 pub unsafe fn cmp_helper_eq_failure_i8_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i32,
-    rhs: *const i8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i32>,
+    rhs: Ptr<i8>,
 ) {
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        format_for_comparison_failure_message_4(t.p(), lhs, rhs);
-        eq_failure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t.live(),
-            {
-                format_for_comparison_failure_message_i8(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
+    rt::object!(string, t = format_for_comparison_failure_message_2::<i32, i8>(lhs, rhs));
+    rt::object!(string, t_2 = format_for_comparison_failure_message_i8::<i32>(rhs, lhs));
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
+}
+
+pub unsafe fn cmp_helper_eq_failure_diagnostic_severity(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i32>,
+    rhs: Ptr<DiagnosticSeverity>,
+) {
+    rt::object!(string, t = format_for_comparison_failure_message_2::<i32, DiagnosticSeverity>(lhs, rhs));
+    rt::object!(string, t_2 = format_for_comparison_failure_message_7::<i32>(rhs, lhs));
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
 }
 
 pub unsafe fn cmp_helper_eq_failure_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i8,
-    rhs: *const i32,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i8>,
+    rhs: Ptr<i32>,
 ) {
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        format_for_comparison_failure_message_i8(t.p(), lhs, rhs);
-        eq_failure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t.live(),
-            {
-                format_for_comparison_failure_message_4(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
+    rt::object!(string, t = format_for_comparison_failure_message_i8::<i32>(lhs, rhs));
+    rt::object!(string, t_2 = format_for_comparison_failure_message_2::<i32, i8>(rhs, lhs));
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
 }
 
 pub unsafe fn cmp_helper_eq_failure_i8_i8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i8,
-    rhs: *const i8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i8>,
+    rhs: Ptr<i8>,
 ) {
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        format_for_comparison_failure_message_i8(t.p(), lhs, rhs);
-        eq_failure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t.live(),
-            {
-                format_for_comparison_failure_message_i8(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
+    rt::object!(string, t = format_for_comparison_failure_message_i8::<i8>(lhs, rhs));
+    rt::object!(string, t_2 = format_for_comparison_failure_message_i8::<i8>(rhs, lhs));
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
 }
 
 pub unsafe fn cmp_helper_eq_failure_usize_optional(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const nullopt_t,
-    rhs: *const optional<usize>,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<nullopt_t>,
+    rhs: Ptr<optional_2<usize>>,
 ) {
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        format_for_comparison_failure_message_2::<_, _, UniversalPrinterNulloptT>(t.p(), lhs, rhs);
-        eq_failure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t.live(),
-            {
-                format_for_comparison_failure_message_optional(t_2.p(), rhs, *lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
+    rt::object!(
+        string,
+        t = format_for_comparison_failure_message::<
+            nullopt_t,
+            Ptr<optional_2<usize>>,
+            FormatForComparison,
+            UniversalPrinterNulloptT,
+        >(lhs, rhs)
+    );
+    rt::object!(string, t_2 = format_for_comparison_failure_message_optional::<usize, nullopt_t>(rhs, *lhs));
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
 }
 
 pub unsafe fn cmp_helper_eq_failure_nullopt_t(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const optional<usize>,
-    rhs: *const nullopt_t,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<optional_2<usize>>,
+    rhs: Ptr<nullopt_t>,
 ) {
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        format_for_comparison_failure_message_optional(t.p(), lhs, *rhs);
-        eq_failure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t.live(),
-            {
-                format_for_comparison_failure_message_2::<_, _, UniversalPrinterNulloptT>(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
+    rt::object!(string, t = format_for_comparison_failure_message_optional::<usize, nullopt_t>(lhs, *rhs));
+    rt::object!(
+        string,
+        t_2 = format_for_comparison_failure_message::<
+            nullopt_t,
+            Ptr<optional_2<usize>>,
+            FormatForComparison,
+            UniversalPrinterNulloptT,
+        >(rhs, lhs)
+    );
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
 }
 
 pub unsafe fn cmp_helper_eq_failure_usize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const optional<usize>,
-    rhs: *const usize,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<optional_2<usize>>,
+    rhs: Ptr<usize>,
 ) {
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        format_for_comparison_failure_message_optional(t.p(), lhs, rhs);
-        eq_failure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t.live(),
-            {
-                format_for_comparison_failure_message_4(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
+    rt::object!(string, t = format_for_comparison_failure_message_optional::<usize, Ptr<usize>>(lhs, rhs));
+    rt::object!(string, t_2 = format_for_comparison_failure_message_2::<usize, optional_2<usize>>(rhs, lhs));
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
+}
+
+pub unsafe fn cmp_helper_eq_failure_string_string(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<string>,
+    rhs: Ptr<string>,
+) {
+    rt::object!(string, t = format_for_comparison_failure_message_string::<string>(lhs, rhs));
+    rt::object!(string, t_2 = format_for_comparison_failure_message_string::<string>(rhs, lhs));
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
+}
+
+pub unsafe fn cmp_helper_eq_failure_i8_array(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<string_view>,
+    rhs: Ptr<[i8; 16]>,
+) {
+    rt::object!(
+        string,
+        t = format_for_comparison_failure_message::<string_view, Ptr<[i8; 16]>, FormatForComparison, UniversalPrinter>(
+            lhs, rhs
+        )
+    );
+    rt::object!(
+        string,
+        t_2 = format_for_comparison_failure_message_array::<string_view, i8, 16, FormatForComparisonPtr<string_view>>(
+            rhs, lhs
+        )
+    );
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
 }
 
 pub unsafe fn cmp_helper_eq_failure_str_u8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *mut u8,
-    rhs: *const *const u8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<u8>>,
+    rhs: Ptr<Ptr<u8>>,
 ) {
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        format_for_comparison_failure_message_u8_ptr(t.p(), lhs, rhs);
-        eq_failure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t.live(),
-            {
-                format_for_comparison_failure_message_str(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
+    rt::object!(string, t = format_for_comparison_failure_message_u8_ptr::<Ptr<u8>>(lhs, rhs));
+    rt::object!(string, t_2 = format_for_comparison_failure_message_str::<Ptr<u8>>(rhs, lhs));
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
+}
+
+pub unsafe fn cmp_helper_eq_failure_ptrrtcvoid(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<u8>>,
+    rhs: Ptr<Ptr<rt::c_void>>,
+) {
+    rt::object!(string, t = format_for_comparison_failure_message_u8_ptr::<Ptr<rt::c_void>>(lhs, rhs));
+    rt::object!(string, t_2 = format_for_comparison_failure_message_ptrrtcvoid::<Ptr<u8>>(rhs, lhs));
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
+}
+
+pub unsafe fn cmp_helper_eq_failure_u8_ptr_u8_ptr(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<u8>>,
+    rhs: Ptr<Ptr<u8>>,
+) {
+    rt::object!(string, t = format_for_comparison_failure_message_u8_ptr::<Ptr<u8>>(lhs, rhs));
+    rt::object!(string, t_2 = format_for_comparison_failure_message_u8_ptr::<Ptr<u8>>(rhs, lhs));
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
 }
 
 pub unsafe fn cmp_helper_eq_failure_u8_u8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u8,
-    rhs: *const u8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<u8>,
+    rhs: Ptr<u8>,
 ) {
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        format_for_comparison_failure_message_u8(t.p(), lhs, rhs);
-        eq_failure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t.live(),
-            {
-                format_for_comparison_failure_message_u8(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
+    rt::object!(string, t = format_for_comparison_failure_message_u8::<u8>(lhs, rhs));
+    rt::object!(string, t_2 = format_for_comparison_failure_message_u8::<u8>(rhs, lhs));
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
+}
+
+pub unsafe fn cmp_helper_eq_failure_u8_ptr_u8_array(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<[u8; 17]>,
+    rhs: Ptr<Ptr<u8>>,
+) {
+    rt::object!(string, t = format_for_comparison_failure_message_array::<Ptr<u8>, u8, 17, ()>(lhs, rhs));
+    rt::object!(string, t_2 = format_for_comparison_failure_message_u8_ptr::<[u8; 17]>(rhs, lhs));
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
 }
 
 pub unsafe fn cmp_helper_eq_failure_usize_atomic(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u32,
-    rhs: *const atomic<usize, AtomicBaseTrue<usize>>,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<u32>,
+    rhs: Ptr<atomic<usize, __atomic_base<usize>>>,
 ) {
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        format_for_comparison_failure_message_4(t.p(), lhs, rhs);
-        eq_failure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t.live(),
-            {
-                format_for_comparison_failure_message_3(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
+    rt::object!(
+        string,
+        t = format_for_comparison_failure_message_2::<u32, atomic<usize, __atomic_base<usize>>>(lhs, rhs)
+    );
+    rt::object!(
+        string,
+        t_2 = format_for_comparison_failure_message_3::<
+            Ptr<atomic<usize, __atomic_base<usize>>>,
+            Ptr<u32>,
+            UniversalPrinter,
+        >(rhs, lhs)
+    );
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
 }
 
 pub unsafe fn cmp_helper_eq_failure_u8_dwarf_encoding_specifiers(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const DwarfEncodingSpecifiers,
-    rhs: *const u8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<DwarfEncodingSpecifiers>,
+    rhs: Ptr<u8>,
 ) {
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        format_for_comparison_failure_message_dwarf_encoding_specifiers(t.p(), lhs, rhs);
-        eq_failure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t.live(),
-            {
-                format_for_comparison_failure_message_u8(t_2.p(), rhs, lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
+    rt::object!(string, t = format_for_comparison_failure_message_dwarf_encoding_specifiers(lhs, rhs));
+    rt::object!(string, t_2 = format_for_comparison_failure_message_u8::<DwarfEncodingSpecifiers>(rhs, lhs));
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
 }
 
 /// The helper function for {ASSERT|EXPECT}_EQ.
+pub unsafe fn cmp_helper_eq_test_body_elem_2(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+    rhs: Ptr<DoublyThreadedListTestIteratorTestTestTestBodyElem>,
+) {
+    if (*lhs).eq(rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_test_body_elem(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<DoublyThreadedListTestBasicTestTestTestBodyElem>,
+    rhs: Ptr<DoublyThreadedListTestBasicTestTestTestBodyElem>,
+) {
+    if (*lhs).eq(rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
 pub unsafe fn cmp_helper_eq_bool_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const bool,
-    rhs: *const i32,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<bool>,
+    rhs: Ptr<i32>,
 ) {
     if *lhs as i32 == *rhs {
         assertion_success(ret);
@@ -627,39 +616,25 @@ pub unsafe fn cmp_helper_eq_bool_i32(
 }
 
 pub unsafe fn cmp_helper_eq_bool_source_location(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const bool,
-    rhs: *const SourceLocation,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<bool>,
+    rhs: Ptr<SourceLocation>,
 ) {
-    if *lhs == (*rhs).to_bool() {
+    if *lhs == rhs.to_bool() {
         assertion_success(ret);
         return;
     }
     cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn cmp_helper_eq_i8_ptr(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *mut i8,
-    rhs: *const *mut i8,
-) {
-    if *lhs == *rhs {
-        assertion_success(ret);
-        return;
-    }
-    cmp_helper_eq_failure_9::<_, FormatForComparisonPtrI8<*mut i8>>(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
 pub unsafe fn cmp_helper_eq_i8_i8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i8,
-    rhs: *const i8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i8>,
+    rhs: Ptr<i8>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -669,53 +644,39 @@ pub unsafe fn cmp_helper_eq_i8_i8(
 }
 
 pub unsafe fn cmp_helper_eq_i8_array(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const [i8; 1],
-    rhs: *const *const i8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<[i8; 1]>,
+    rhs: Ptr<Ptr<i8>>,
 ) {
-    if lhs as *const i8 == *rhs {
+    if lhs.cast() == *rhs {
         assertion_success(ret);
         return;
     }
     cmp_helper_eq_failure_str_i8(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn cmp_helper_eq_str_str(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *const i8,
-    rhs: *const *const i8,
-) {
-    if *lhs == *rhs {
-        assertion_success(ret);
-        return;
-    }
-    cmp_helper_eq_failure_9::<_, FormatForComparisonPtr<*const i8>>(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
 pub unsafe fn cmp_helper_eq_str_string(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *const i8,
-    rhs: *const string,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<i8>>,
+    rhs: Ptr<string>,
 ) {
     if eq_str(rhs, *lhs) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_string(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_string_str(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_str_string_view(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *const i8,
-    rhs: *const string_view,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<i8>>,
+    rhs: Ptr<string_view>,
 ) {
     if eq(*rhs, string_view::from_value(*lhs)) {
         assertion_success(ret);
@@ -724,26 +685,12 @@ pub unsafe fn cmp_helper_eq_str_string_view(
     cmp_helper_eq_failure_string_view(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn cmp_helper_eq_i32_ptr(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *const i32,
-    rhs: *const [i32; 3],
-) {
-    if *lhs == rhs as *const i32 {
-        assertion_success(ret);
-        return;
-    }
-    cmp_helper_eq_failure_array_2::<_, _, _, ()>(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn cmp_helper_eq_str_str_2(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *const u8,
-    rhs: *const *const u8,
+pub unsafe fn cmp_helper_eq_str_str(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<u8>>,
+    rhs: Ptr<Ptr<u8>>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -753,41 +700,41 @@ pub unsafe fn cmp_helper_eq_str_str_2(
 }
 
 pub unsafe fn cmp_helper_eq_str_u8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *const u8,
-    rhs: *const *mut u8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<u8>>,
+    rhs: Ptr<Ptr<u8>>,
 ) {
-    if *lhs == *rhs as *const u8 {
+    if *lhs == *rhs {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_u8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_u8_ptr_str(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_load_op(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *const LoadOp,
-    rhs: *const *mut Operation,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<LoadOp>>,
+    rhs: Ptr<Ptr<Operation>>,
 ) {
-    if &raw const (**lhs).base.base == *rhs as *const Operation {
+    if (*lhs).base.base.p() == *rhs {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_ptr_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_void(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *const rt::c_void,
-    rhs: *const StackSlot,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<rt::c_void>>,
+    rhs: Ptr<StackSlot>,
 ) {
-    if *lhs == (*rhs).to_void_ptr() as *const rt::c_void {
+    if *lhs == rhs.to_void_ptr() {
         assertion_success(ret);
         return;
     }
@@ -795,11 +742,11 @@ pub unsafe fn cmp_helper_eq_void(
 }
 
 pub unsafe fn cmp_helper_eq_detail_level(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const DetailLevel,
-    rhs: *const DetailLevel,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<DetailLevel>,
+    rhs: Ptr<DetailLevel>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -809,39 +756,39 @@ pub unsafe fn cmp_helper_eq_detail_level(
 }
 
 pub unsafe fn cmp_helper_eq_compactable_g_ced_ptr(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *mut CompactableGCed,
-    rhs: *const BasicMemberCompactableGCed,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<CompactableGCed>>,
+    rhs: Ptr<BasicMemberCompactableGCed>,
 ) {
     if eq_compactable_g_ced(*lhs, rhs) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_compactable_g_ced(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_compactable_g_ced_basic_member(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_foo(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *mut Foo,
-    rhs: *const *const rt::c_void,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<Foo>>,
+    rhs: Ptr<Ptr<rt::c_void>>,
 ) {
-    if rt::load_volatile::<*mut Foo>(lhs) as *const rt::c_void == *rhs {
+    if rt::load_volatile::<Ptr<Foo>>(lhs).cast() == *rhs {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_7(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_8(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_age_table_age(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const AgeTableAge,
-    rhs: *const AgeTableAge,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<AgeTableAge>,
+    rhs: Ptr<AgeTableAge>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -851,25 +798,25 @@ pub unsafe fn cmp_helper_eq_age_table_age(
 }
 
 pub unsafe fn cmp_helper_eq_compactable_g_ced_basic_member(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const BasicMemberCompactableGCed,
-    rhs: *const *mut CompactableGCed,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<BasicMemberCompactableGCed>,
+    rhs: Ptr<Ptr<CompactableGCed>>,
 ) {
     if eq_member(lhs, *rhs) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_7(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_compactable_g_ced_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_sentinel_pointer(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const SentinelPointer,
-    rhs: *const MemberWithCustomBarrier,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<SentinelPointer>,
+    rhs: Ptr<MemberWithCustomBarrier>,
 ) {
     if eq_sentinel_pointer(*lhs, rhs) {
         assertion_success(ret);
@@ -879,11 +826,11 @@ pub unsafe fn cmp_helper_eq_sentinel_pointer(
 }
 
 pub unsafe fn cmp_helper_eq_write_barrier_type(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const WriteBarrierType,
-    rhs: *const WriteBarrierType,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<WriteBarrierType>,
+    rhs: Ptr<WriteBarrierType>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -892,26 +839,12 @@ pub unsafe fn cmp_helper_eq_write_barrier_type(
     cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn cmp_helper_eq_i32_ptr_2(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *mut i32,
-    rhs: *const [i32; 3],
-) {
-    if *lhs as *const i32 == rhs as *const i32 {
-        assertion_success(ret);
-        return;
-    }
-    cmp_helper_eq_failure_array_2::<_, _, _, ()>(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
 pub unsafe fn cmp_helper_eq_i32_f64(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i32,
-    rhs: *const f64,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i32>,
+    rhs: Ptr<f64>,
 ) {
     if *lhs as f64 == *rhs {
         assertion_success(ret);
@@ -921,11 +854,11 @@ pub unsafe fn cmp_helper_eq_i32_f64(
 }
 
 pub unsafe fn cmp_helper_eq_i32_i16(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i32,
-    rhs: *const i16,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i32>,
+    rhs: Ptr<i16>,
 ) {
     if *lhs == *rhs as i32 {
         assertion_success(ret);
@@ -935,11 +868,11 @@ pub unsafe fn cmp_helper_eq_i32_i16(
 }
 
 pub unsafe fn cmp_helper_eq_i32_i8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i32,
-    rhs: *const i8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i32>,
+    rhs: Ptr<i8>,
 ) {
     if *lhs == *rhs as i32 {
         assertion_success(ret);
@@ -949,11 +882,11 @@ pub unsafe fn cmp_helper_eq_i32_i8(
 }
 
 pub unsafe fn cmp_helper_eq_i32_u8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i32,
-    rhs: *const u8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i32>,
+    rhs: Ptr<u8>,
 ) {
     if *lhs == *rhs as i32 {
         assertion_success(ret);
@@ -963,11 +896,11 @@ pub unsafe fn cmp_helper_eq_i32_u8(
 }
 
 pub unsafe fn cmp_helper_eq_i32_u16(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i32,
-    rhs: *const u16,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i32>,
+    rhs: Ptr<u16>,
 ) {
     if *lhs == *rhs as i32 {
         assertion_success(ret);
@@ -977,11 +910,11 @@ pub unsafe fn cmp_helper_eq_i32_u16(
 }
 
 pub unsafe fn cmp_helper_eq_i32_memory_reducer_id(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i32,
-    rhs: *const MemoryReducerId,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i32>,
+    rhs: Ptr<MemoryReducerId>,
 ) {
     if *lhs == *rhs as i32 {
         assertion_success(ret);
@@ -991,25 +924,25 @@ pub unsafe fn cmp_helper_eq_i32_memory_reducer_id(
 }
 
 pub unsafe fn cmp_helper_eq_i32_diagnostic_severity(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i32,
-    rhs: *const DiagnosticSeverity,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i32>,
+    rhs: Ptr<DiagnosticSeverity>,
 ) {
     if *lhs == *rhs as i32 {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_6(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_diagnostic_severity(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_i64(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i64,
-    rhs: *const i64,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i64>,
+    rhs: Ptr<i64>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1019,11 +952,11 @@ pub unsafe fn cmp_helper_eq_i64(
 }
 
 pub unsafe fn cmp_helper_eq_isize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const isize,
-    rhs: *const u32,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<isize>,
+    rhs: Ptr<u32>,
 ) {
     if *lhs == *rhs as isize {
         assertion_success(ret);
@@ -1033,11 +966,11 @@ pub unsafe fn cmp_helper_eq_isize(
 }
 
 pub unsafe fn cmp_helper_eq_i16_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i16,
-    rhs: *const i32,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i16>,
+    rhs: Ptr<i32>,
 ) {
     if *lhs as i32 == *rhs {
         assertion_success(ret);
@@ -1047,11 +980,11 @@ pub unsafe fn cmp_helper_eq_i16_i32(
 }
 
 pub unsafe fn cmp_helper_eq_i16_i16(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i16,
-    rhs: *const i16,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i16>,
+    rhs: Ptr<i16>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1061,11 +994,11 @@ pub unsafe fn cmp_helper_eq_i16_i16(
 }
 
 pub unsafe fn cmp_helper_eq_i8_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i8,
-    rhs: *const i32,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i8>,
+    rhs: Ptr<i32>,
 ) {
     if *lhs as i32 == *rhs {
         assertion_success(ret);
@@ -1075,11 +1008,11 @@ pub unsafe fn cmp_helper_eq_i8_i32(
 }
 
 pub unsafe fn cmp_helper_eq_i8_i8_2(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i8,
-    rhs: *const i8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i8>,
+    rhs: Ptr<i8>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1089,41 +1022,27 @@ pub unsafe fn cmp_helper_eq_i8_i8_2(
 }
 
 pub unsafe fn cmp_helper_eq_job_state(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const AtomicJobState,
-    rhs: *const JobState,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<AtomicJobState>,
+    rhs: Ptr<JobState>,
 ) {
-    if __atomic_base::to_value(lhs as *const __atomic_base<JobState, __cxx_atomic_base_impl<JobState>>) == *rhs {
+    if AtomicBaseFalse::<JobState, __cxx_atomic_base_impl<JobState>>::to_value(&*lhs) == *rhs {
         assertion_success(ret);
         return;
     }
     cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn cmp_helper_eq_i32_map(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const MapI32I32Allocator,
-    rhs: *const MapI32I32Allocator,
-) {
-    if eq_map(lhs, rhs) {
-        assertion_success(ret);
-        return;
-    }
-    cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
 pub unsafe fn cmp_helper_eq_string_optional(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const OptionalStringBasicString,
-    rhs: *const nullopt_t,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<OptionalStringBasicString>,
+    rhs: Ptr<nullopt_t>,
 ) {
-    if eq_optional(lhs, *rhs) {
+    if eq_value_2(lhs, *rhs) {
         assertion_success(ret);
         return;
     }
@@ -1131,13 +1050,13 @@ pub unsafe fn cmp_helper_eq_string_optional(
 }
 
 pub unsafe fn cmp_helper_eq_usize_optional(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const optional<usize>,
-    rhs: *const usize,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<optional_2<usize>>,
+    rhs: Ptr<usize>,
 ) {
-    if eq_usize(lhs, rhs) {
+    if eq_usize_2(lhs, rhs) {
         assertion_success(ret);
         return;
     }
@@ -1145,11 +1064,11 @@ pub unsafe fn cmp_helper_eq_usize_optional(
 }
 
 pub unsafe fn cmp_helper_eq_i32_span(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const span_2<i32, 3, *const i32>,
-    rhs: *const UniqueArray<i32>,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<span_2<i32, 3>>,
+    rhs: Ptr<UniqueArray<i32>>,
 ) {
     if eq_span(rhs, span::from_span_3(*lhs)) {
         assertion_success(ret);
@@ -1158,102 +1077,82 @@ pub unsafe fn cmp_helper_eq_i32_span(
     cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn cmp_helper_eq_string_basic_string_i8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const string,
-    rhs: *const *mut i8,
+pub unsafe fn cmp_helper_eq_string_basic_string(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<string>,
+    rhs: Ptr<string>,
 ) {
-    if eq_str(lhs, *rhs) {
+    if crate::lib::string::eq(lhs, rhs) {
         assertion_success(ret);
         return;
     }
-    gtest::cmp_helper_eq_failure_string::<_, FormatForComparisonI8>(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn cmp_helper_eq_string_basic_string_str(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const string,
-    rhs: *const *const i8,
-) {
-    if eq_str(lhs, *rhs) {
-        assertion_success(ret);
-        return;
-    }
-    gtest::cmp_helper_eq_failure_string::<_, FormatForComparisonStr>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_string_string(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_string_view(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const string_view,
-    rhs: *const [i8; 16],
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<string_view>,
+    rhs: Ptr<[i8; 16]>,
 ) {
-    if eq(*lhs, string_view::from_value(rhs as *const i8)) {
+    if eq(*lhs, string_view::from_value(rhs.cast())) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_array_2::<_, _, _, FormatForComparisonPtr<string_view>>(
-        ret,
-        lhs_expression,
-        rhs_expression,
-        lhs,
-        rhs,
-    );
+    cmp_helper_eq_failure_i8_array(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn cmp_helper_eq_string_vector(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const vector<string, allocator<string>>,
-    rhs: *const vector<string, allocator<string>>,
+pub unsafe fn cmp_helper_eq_u8_ptr_str(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<u8>>,
+    rhs: Ptr<Ptr<u8>>,
 ) {
-    if eq_string(lhs, rhs) {
-        assertion_success(ret);
-        return;
-    }
-    cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn cmp_helper_eq_u32_vector(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const vector<u32, allocator<u32>>,
-    rhs: *const vector<u32, allocator<u32>>,
-) {
-    if eq_u32(lhs, rhs) {
-        assertion_success(ret);
-        return;
-    }
-    cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn cmp_helper_eq_u8_ptr(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *mut u8,
-    rhs: *const *const u8,
-) {
-    if *lhs as *const u8 == *rhs {
+    if *lhs == *rhs {
         assertion_success(ret);
         return;
     }
     cmp_helper_eq_failure_str_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
+pub unsafe fn cmp_helper_eq_u8_ptr_ptrrtcvoid(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<u8>>,
+    rhs: Ptr<Ptr<rt::c_void>>,
+) {
+    if (*lhs).is_null() {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_ptrrtcvoid(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_u8_ptr_u8(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<u8>>,
+    rhs: Ptr<Ptr<u8>>,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_u8_ptr_u8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
 pub unsafe fn cmp_helper_eq_u8_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u8,
-    rhs: *const i32,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<u8>,
+    rhs: Ptr<i32>,
 ) {
     if *lhs as i32 == *rhs {
         assertion_success(ret);
@@ -1263,11 +1162,11 @@ pub unsafe fn cmp_helper_eq_u8_i32(
 }
 
 pub unsafe fn cmp_helper_eq_u8_u8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u8,
-    rhs: *const u8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<u8>,
+    rhs: Ptr<u8>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1277,11 +1176,11 @@ pub unsafe fn cmp_helper_eq_u8_u8(
 }
 
 pub unsafe fn cmp_helper_eq_u8_u32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u8,
-    rhs: *const u32,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<u8>,
+    rhs: Ptr<u32>,
 ) {
     if *lhs as u32 == *rhs {
         assertion_success(ret);
@@ -1291,11 +1190,11 @@ pub unsafe fn cmp_helper_eq_u8_u32(
 }
 
 pub unsafe fn cmp_helper_eq_u8_usize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u8,
-    rhs: *const usize,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<u8>,
+    rhs: Ptr<usize>,
 ) {
     if *lhs as usize == *rhs {
         assertion_success(ret);
@@ -1305,25 +1204,25 @@ pub unsafe fn cmp_helper_eq_u8_usize(
 }
 
 pub unsafe fn cmp_helper_eq_u8_array(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const [u8; 17],
-    rhs: *const *mut u8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<[u8; 17]>,
+    rhs: Ptr<Ptr<u8>>,
 ) {
-    if lhs as *const u8 == *rhs as *const u8 {
+    if lhs.cast() == *rhs {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_array::<_, _, _, ()>(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_u8_ptr_u8_array(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_u32_f64(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u32,
-    rhs: *const f64,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<u32>,
+    rhs: Ptr<f64>,
 ) {
     if *lhs as f64 == *rhs {
         assertion_success(ret);
@@ -1333,11 +1232,11 @@ pub unsafe fn cmp_helper_eq_u32_f64(
 }
 
 pub unsafe fn cmp_helper_eq_u32_isize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u32,
-    rhs: *const isize,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<u32>,
+    rhs: Ptr<isize>,
 ) {
     if *lhs as isize == *rhs {
         assertion_success(ret);
@@ -1347,17 +1246,13 @@ pub unsafe fn cmp_helper_eq_u32_isize(
 }
 
 pub unsafe fn cmp_helper_eq_u32_usize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u32,
-    rhs: *const atomic<usize, AtomicBaseTrue<usize>>,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<u32>,
+    rhs: Ptr<atomic<usize, __atomic_base<usize>>>,
 ) {
-    if *lhs as usize
-        == __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(
-            rhs as *const __atomic_base<usize, __cxx_atomic_base_impl<usize>>,
-        )
-    {
+    if *lhs as usize == rhs.to_value() {
         assertion_success(ret);
         return;
     }
@@ -1365,11 +1260,11 @@ pub unsafe fn cmp_helper_eq_u32_usize(
 }
 
 pub unsafe fn cmp_helper_eq_u32_u8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u32,
-    rhs: *const u8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<u32>,
+    rhs: Ptr<u8>,
 ) {
     if *lhs == *rhs as u32 {
         assertion_success(ret);
@@ -1379,11 +1274,11 @@ pub unsafe fn cmp_helper_eq_u32_u8(
 }
 
 pub unsafe fn cmp_helper_eq_u64(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u64,
-    rhs: *const u64,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<u64>,
+    rhs: Ptr<u64>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1393,11 +1288,11 @@ pub unsafe fn cmp_helper_eq_u64(
 }
 
 pub unsafe fn cmp_helper_eq_usize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const usize,
-    rhs: *const u8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<usize>,
+    rhs: Ptr<u8>,
 ) {
     if *lhs == *rhs as usize {
         assertion_success(ret);
@@ -1407,11 +1302,11 @@ pub unsafe fn cmp_helper_eq_usize(
 }
 
 pub unsafe fn cmp_helper_eq_u16_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u16,
-    rhs: *const i32,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<u16>,
+    rhs: Ptr<i32>,
 ) {
     if *lhs as i32 == *rhs {
         assertion_success(ret);
@@ -1421,11 +1316,11 @@ pub unsafe fn cmp_helper_eq_u16_i32(
 }
 
 pub unsafe fn cmp_helper_eq_u16_u32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u16,
-    rhs: *const u32,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<u16>,
+    rhs: Ptr<u32>,
 ) {
     if *lhs as u32 == *rhs {
         assertion_success(ret);
@@ -1435,11 +1330,11 @@ pub unsafe fn cmp_helper_eq_u16_u32(
 }
 
 pub unsafe fn cmp_helper_eq_u16_u16(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u16,
-    rhs: *const u16,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<u16>,
+    rhs: Ptr<u16>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1449,11 +1344,11 @@ pub unsafe fn cmp_helper_eq_u16_u16(
 }
 
 pub unsafe fn cmp_helper_eq_crash_key_size(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const CrashKeySize,
-    rhs: *const CrashKeySize,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<CrashKeySize>,
+    rhs: Ptr<CrashKeySize>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1462,12 +1357,26 @@ pub unsafe fn cmp_helper_eq_crash_key_size(
     cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
+pub unsafe fn cmp_helper_eq_bool_maybe(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Maybe<bool>>,
+    rhs: Ptr<Maybe<bool>>,
+) {
+    if (*lhs).eq(rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
 pub unsafe fn cmp_helper_eq_microtasks_policy(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const MicrotasksPolicy,
-    rhs: *const MicrotasksPolicy,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<MicrotasksPolicy>,
+    rhs: Ptr<MicrotasksPolicy>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1477,11 +1386,11 @@ pub unsafe fn cmp_helper_eq_microtasks_policy(
 }
 
 pub unsafe fn cmp_helper_eq_page_permissions(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const PagePermissions,
-    rhs: *const PagePermissions,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<PagePermissions>,
+    rhs: Ptr<PagePermissions>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1491,11 +1400,11 @@ pub unsafe fn cmp_helper_eq_page_permissions(
 }
 
 pub unsafe fn cmp_helper_eq_promise_state(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const PromiseState,
-    rhs: *const PromiseState,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<PromiseState>,
+    rhs: Ptr<PromiseState>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1505,11 +1414,11 @@ pub unsafe fn cmp_helper_eq_promise_state(
 }
 
 pub unsafe fn cmp_helper_eq_traced_reference_base(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const TracedReferenceBase,
-    rhs: *const Local<Object>,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<TracedReferenceBase>,
+    rhs: Ptr<Local<Object>>,
 ) {
     if v8_traced_handle::eq(*lhs, rhs) {
         assertion_success(ret);
@@ -1519,11 +1428,11 @@ pub unsafe fn cmp_helper_eq_traced_reference_base(
 }
 
 pub unsafe fn cmp_helper_eq_flag1(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Flag1,
-    rhs: *const i32,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Flag1>,
+    rhs: Ptr<i32>,
 ) {
     if *lhs as i32 == *rhs {
         assertion_success(ret);
@@ -1533,11 +1442,11 @@ pub unsafe fn cmp_helper_eq_flag1(
 }
 
 pub unsafe fn cmp_helper_eq_test_flag(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const TestFlag,
-    rhs: *const TestFlag,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<TestFlag>,
+    rhs: Ptr<TestFlag>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1547,11 +1456,11 @@ pub unsafe fn cmp_helper_eq_test_flag(
 }
 
 pub unsafe fn cmp_helper_eq_option(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Option_,
-    rhs: *const i32,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Option_>,
+    rhs: Ptr<i32>,
 ) {
     if *lhs as i32 == *rhs {
         assertion_success(ret);
@@ -1560,14 +1469,42 @@ pub unsafe fn cmp_helper_eq_option(
     cmp_helper_eq_failure_5(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn cmp_helper_eq_small_map_iterator(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const SmallMapIteratorI8,
-    rhs: *const SmallMapIteratorI8,
+pub unsafe fn cmp_helper_eq_address_region(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<AddressRegion>,
+    rhs: Ptr<AddressRegion>,
 ) {
-    if SmallMapIteratorI8::eq::<__hash_iterator<*mut HashNodeI32String>>(lhs, *rhs) {
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_memory_protection_key_permission(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<MemoryProtectionKeyPermission>,
+    rhs: Ptr<MemoryProtectionKeyPermission>,
+) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_small_map_iterator(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<SmallMapIteratorI8>,
+    rhs: Ptr<SmallMapIteratorI8>,
+) {
+    if (*lhs).eq::<__hash_iterator<Ptr<HashNodeI32String>>>(*rhs) {
         assertion_success(ret);
         return;
     }
@@ -1575,27 +1512,41 @@ pub unsafe fn cmp_helper_eq_small_map_iterator(
 }
 
 pub unsafe fn cmp_helper_eq_stack_slot(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const StackSlot,
-    rhs: *const *const rt::c_void,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<StackSlot>,
+    rhs: Ptr<Ptr<rt::c_void>>,
 ) {
-    if (*lhs).to_void_ptr() as *const rt::c_void == *rhs {
+    if lhs.to_void_ptr() == *rhs {
         assertion_success(ret);
         return;
     }
     cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn cmp_helper_eq_time(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Time,
-    rhs: *const Time,
+pub unsafe fn cmp_helper_eq_threaded_list_base_iterator(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<ThreadedListBaseIterator<ThreadedListTestNode, OtherTraits>>,
+    rhs: Ptr<ThreadedListBaseIterator<ThreadedListTestNode, OtherTraits>>,
 ) {
-    if (*lhs).base.eq((*rhs).base) {
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_time(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Time>,
+    rhs: Ptr<Time>,
+) {
+    if (*lhs).eq(rhs.base) {
         assertion_success(ret);
         return;
     }
@@ -1603,25 +1554,25 @@ pub unsafe fn cmp_helper_eq_time(
 }
 
 pub unsafe fn cmp_helper_eq_u8_vector(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ConstVector<u8>,
-    rhs: *const UniqueArray<u8, *const u8>,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Vector<u8>>,
+    rhs: Ptr<UniqueArray<u8>>,
 ) {
-    if eq_span(rhs, span::from_value_2(*lhs)) {
+    if eq_span(rhs, span::from_value(*lhs)) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_8(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_7::<_, _, UniversalPrinter>(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_i32_vector(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Vector<i32>,
-    rhs: *const ConstVector<i32>,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Vector<i32>>,
+    rhs: Ptr<Vector<i32>>,
 ) {
     if (*lhs).eq_as(*rhs) {
         assertion_success(ret);
@@ -1631,11 +1582,11 @@ pub unsafe fn cmp_helper_eq_i32_vector(
 }
 
 pub unsafe fn cmp_helper_eq_allocation_space(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const AllocationSpace,
-    rhs: *const AllocationSpace,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<AllocationSpace>,
+    rhs: Ptr<AllocationSpace>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1645,11 +1596,11 @@ pub unsafe fn cmp_helper_eq_allocation_space(
 }
 
 pub unsafe fn cmp_helper_eq_atomic_memory_order(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const AtomicMemoryOrder,
-    rhs: *const AtomicMemoryOrder,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<AtomicMemoryOrder>,
+    rhs: Ptr<AtomicMemoryOrder>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1659,11 +1610,11 @@ pub unsafe fn cmp_helper_eq_atomic_memory_order(
 }
 
 pub unsafe fn cmp_helper_eq_branch_hint(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const BranchHint,
-    rhs: *const BranchHint,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<BranchHint>,
+    rhs: Ptr<BranchHint>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1673,11 +1624,11 @@ pub unsafe fn cmp_helper_eq_branch_hint(
 }
 
 pub unsafe fn cmp_helper_eq_dwarf_encoding_specifiers(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const DwarfEncodingSpecifiers,
-    rhs: *const u8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<DwarfEncodingSpecifiers>,
+    rhs: Ptr<u8>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1687,11 +1638,11 @@ pub unsafe fn cmp_helper_eq_dwarf_encoding_specifiers(
 }
 
 pub unsafe fn cmp_helper_eq_dwarf_opcodes(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const DwarfOpcodes,
-    rhs: *const DwarfOpcodes,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<DwarfOpcodes>,
+    rhs: Ptr<DwarfOpcodes>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1701,11 +1652,11 @@ pub unsafe fn cmp_helper_eq_dwarf_opcodes(
 }
 
 pub unsafe fn cmp_helper_eq_elements_kind(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ElementsKind,
-    rhs: *const ElementsKind,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<ElementsKind>,
+    rhs: Ptr<ElementsKind>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1715,11 +1666,11 @@ pub unsafe fn cmp_helper_eq_elements_kind(
 }
 
 pub unsafe fn cmp_helper_eq_extended_map_kind(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ExtendedMapKind,
-    rhs: *const ExtendedMapKind,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<ExtendedMapKind>,
+    rhs: Ptr<ExtendedMapKind>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1729,13 +1680,13 @@ pub unsafe fn cmp_helper_eq_extended_map_kind(
 }
 
 pub unsafe fn cmp_helper_eq_u32_flag_value(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const FlagValue<u32>,
-    rhs: *const f64,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<FlagValue<u32>>,
+    rhs: Ptr<f64>,
 ) {
-    if (*lhs).to_value() as f64 == *rhs {
+    if lhs.to_value() as f64 == *rhs {
         assertion_success(ret);
         return;
     }
@@ -1743,11 +1694,11 @@ pub unsafe fn cmp_helper_eq_u32_flag_value(
 }
 
 pub unsafe fn cmp_helper_eq_function_syntax_kind(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const FunctionSyntaxKind,
-    rhs: *const FunctionSyntaxKind,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<FunctionSyntaxKind>,
+    rhs: Ptr<FunctionSyntaxKind>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1757,11 +1708,11 @@ pub unsafe fn cmp_helper_eq_function_syntax_kind(
 }
 
 pub unsafe fn cmp_helper_eq_handle_like(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const HandleLike,
-    rhs: *const HandleLike,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<HandleLike>,
+    rhs: Ptr<HandleLike>,
 ) {
     if zone_compact_set_unittest::eq(*lhs, *rhs) {
         assertion_success(ret);
@@ -1771,11 +1722,11 @@ pub unsafe fn cmp_helper_eq_handle_like(
 }
 
 pub unsafe fn cmp_helper_eq_heap_entry_type(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const HeapEntryType,
-    rhs: *const HeapEntryType,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<HeapEntryType>,
+    rhs: Ptr<HeapEntryType>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1785,11 +1736,11 @@ pub unsafe fn cmp_helper_eq_heap_entry_type(
 }
 
 pub unsafe fn cmp_helper_eq_heap_graph_edge_type(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const HeapGraphEdgeType,
-    rhs: *const HeapGraphEdgeType,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<HeapGraphEdgeType>,
+    rhs: Ptr<HeapGraphEdgeType>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1799,11 +1750,11 @@ pub unsafe fn cmp_helper_eq_heap_graph_edge_type(
 }
 
 pub unsafe fn cmp_helper_eq_inline_cache_state(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const InlineCacheState,
-    rhs: *const InlineCacheState,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<InlineCacheState>,
+    rhs: Ptr<InlineCacheState>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1813,11 +1764,11 @@ pub unsafe fn cmp_helper_eq_inline_cache_state(
 }
 
 pub unsafe fn cmp_helper_eq_instance_type(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const InstanceType,
-    rhs: *const InstanceType,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<InstanceType>,
+    rhs: Ptr<InstanceType>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1827,11 +1778,11 @@ pub unsafe fn cmp_helper_eq_instance_type(
 }
 
 pub unsafe fn cmp_helper_eq_language_mode(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const LanguageMode,
-    rhs: *const LanguageMode,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<LanguageMode>,
+    rhs: Ptr<LanguageMode>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1841,11 +1792,11 @@ pub unsafe fn cmp_helper_eq_language_mode(
 }
 
 pub unsafe fn cmp_helper_eq_machine_representation(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const MachineRepresentation,
-    rhs: *const MachineRepresentation,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<MachineRepresentation>,
+    rhs: Ptr<MachineRepresentation>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1854,12 +1805,26 @@ pub unsafe fn cmp_helper_eq_machine_representation(
     cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
+pub unsafe fn cmp_helper_eq_machine_type(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<MachineType>,
+    rhs: Ptr<MachineType>,
+) {
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
 pub unsafe fn cmp_helper_eq_memory_reducer_id(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const MemoryReducerId,
-    rhs: *const MemoryReducerId,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<MemoryReducerId>,
+    rhs: Ptr<MemoryReducerId>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1869,11 +1834,11 @@ pub unsafe fn cmp_helper_eq_memory_reducer_id(
 }
 
 pub unsafe fn cmp_helper_eq_parse_restriction(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ParseRestriction,
-    rhs: *const ParseRestriction,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<ParseRestriction>,
+    rhs: Ptr<ParseRestriction>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1883,11 +1848,11 @@ pub unsafe fn cmp_helper_eq_parse_restriction(
 }
 
 pub unsafe fn cmp_helper_eq_rounding_mode(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const RoundingMode,
-    rhs: *const i32,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<RoundingMode>,
+    rhs: Ptr<i32>,
 ) {
     if *lhs as i32 == *rhs {
         assertion_success(ret);
@@ -1897,11 +1862,11 @@ pub unsafe fn cmp_helper_eq_rounding_mode(
 }
 
 pub unsafe fn cmp_helper_eq_function_id(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const FunctionId,
-    rhs: *const FunctionId,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<FunctionId>,
+    rhs: Ptr<FunctionId>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1911,13 +1876,13 @@ pub unsafe fn cmp_helper_eq_function_id(
 }
 
 pub unsafe fn cmp_helper_eq_scope_info_flags(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ScopeInfoFlags,
-    rhs: *const ScopeInfoFlags,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<ScopeInfoFlags>,
+    rhs: Ptr<ScopeInfoFlags>,
 ) {
-    if (*lhs).base.to_value() == (*rhs).base.to_value() {
+    if lhs.to_value() == rhs.to_value() {
         assertion_success(ret);
         return;
     }
@@ -1925,11 +1890,11 @@ pub unsafe fn cmp_helper_eq_scope_info_flags(
 }
 
 pub unsafe fn cmp_helper_eq_scope_type_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ScopeType,
-    rhs: *const i32,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<ScopeType>,
+    rhs: Ptr<i32>,
 ) {
     if *lhs as i32 == *rhs {
         assertion_success(ret);
@@ -1939,11 +1904,11 @@ pub unsafe fn cmp_helper_eq_scope_type_i32(
 }
 
 pub unsafe fn cmp_helper_eq_scope_type_scope_type(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ScopeType,
-    rhs: *const ScopeType,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<ScopeType>,
+    rhs: Ptr<ScopeType>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1953,11 +1918,11 @@ pub unsafe fn cmp_helper_eq_scope_type_scope_type(
 }
 
 pub unsafe fn cmp_helper_eq_compilation_kind(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const CompilationKind,
-    rhs: *const CompilationKind,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<CompilationKind>,
+    rhs: Ptr<CompilationKind>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -1966,14 +1931,28 @@ pub unsafe fn cmp_helper_eq_compilation_kind(
     cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn cmp_helper_eq_heap_object(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const TaggedHeapObject,
-    rhs: *const TaggedHeapObject,
+pub unsafe fn cmp_helper_eq_segment_base(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<SegmentedTableBaseSegmentBase>,
+    rhs: Ptr<SegmentedTableBaseSegmentBase>,
 ) {
-    if (*lhs).base.eq((*rhs).base) {
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_heap_object(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<TaggedHeapObject>,
+    rhs: Ptr<TaggedHeapObject>,
+) {
+    if lhs.base.eq(rhs.base) {
         assertion_success(ret);
         return;
     }
@@ -1981,13 +1960,13 @@ pub unsafe fn cmp_helper_eq_heap_object(
 }
 
 pub unsafe fn cmp_helper_eq_map(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Tagged<Map>,
-    rhs: *const TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Tagged<Map>>,
+    rhs: Ptr<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>,
 ) {
-    if (*lhs).base.base.eq((*rhs).base.base.base) {
+    if lhs.base.base.eq(rhs.base.base.base) {
         assertion_success(ret);
         return;
     }
@@ -1995,13 +1974,13 @@ pub unsafe fn cmp_helper_eq_map(
 }
 
 pub unsafe fn cmp_helper_eq_object_object(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const TaggedObject,
-    rhs: *const TaggedObject,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<TaggedObject>,
+    rhs: Ptr<TaggedObject>,
 ) {
-    if (*lhs).base.eq((*rhs).base) {
+    if (*lhs).eq(rhs.base) {
         assertion_success(ret);
         return;
     }
@@ -2009,13 +1988,13 @@ pub unsafe fn cmp_helper_eq_object_object(
 }
 
 pub unsafe fn cmp_helper_eq_object_smi(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const TaggedObject,
-    rhs: *const TaggedSmi,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<TaggedObject>,
+    rhs: Ptr<TaggedSmi>,
 ) {
-    if (*lhs).base.eq((*rhs).base) {
+    if (*lhs).eq(rhs.base) {
         assertion_success(ret);
         return;
     }
@@ -2023,13 +2002,13 @@ pub unsafe fn cmp_helper_eq_object_smi(
 }
 
 pub unsafe fn cmp_helper_eq_weak_array_list(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const TaggedReadOnly<ReadOnly<WeakArrayList>, Tagged<WeakArrayList>>,
-    rhs: *const TaggedObject,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<TaggedReadOnly<ReadOnly<WeakArrayList>, Tagged<WeakArrayList>>>,
+    rhs: Ptr<TaggedObject>,
 ) {
-    if (*lhs).base.base.base.eq((*rhs).base) {
+    if lhs.base.base.base.eq(rhs.base) {
         assertion_success(ret);
         return;
     }
@@ -2037,13 +2016,13 @@ pub unsafe fn cmp_helper_eq_weak_array_list(
 }
 
 pub unsafe fn cmp_helper_eq_smi_smi(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const TaggedSmi,
-    rhs: *const TaggedSmi,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<TaggedSmi>,
+    rhs: Ptr<TaggedSmi>,
 ) {
-    if (*lhs).base.eq((*rhs).base) {
+    if (*lhs).eq(rhs.base) {
         assertion_success(ret);
         return;
     }
@@ -2051,13 +2030,13 @@ pub unsafe fn cmp_helper_eq_smi_smi(
 }
 
 pub unsafe fn cmp_helper_eq_smi_number(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const TaggedSmi,
-    rhs: *const TaggedUnion<Number, TaggedObject>,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<TaggedSmi>,
+    rhs: Ptr<TaggedUnion<Number, TaggedObject>>,
 ) {
-    if (*lhs).base.eq((*rhs).base.base) {
+    if (*lhs).eq(rhs.base.base) {
         assertion_success(ret);
         return;
     }
@@ -2065,13 +2044,13 @@ pub unsafe fn cmp_helper_eq_smi_number(
 }
 
 pub unsafe fn cmp_helper_eq_maybe_object(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-    rhs: *const TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>>,
+    rhs: Ptr<TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>>,
 ) {
-    if (*lhs).base.eq((*rhs).base) {
+    if (*lhs).eq(rhs.base) {
         assertion_success(ret);
         return;
     }
@@ -2079,11 +2058,11 @@ pub unsafe fn cmp_helper_eq_maybe_object(
 }
 
 pub unsafe fn cmp_helper_eq_try_abort_result(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const TryAbortResult,
-    rhs: *const TryAbortResult,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<TryAbortResult>,
+    rhs: Ptr<TryAbortResult>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2093,11 +2072,11 @@ pub unsafe fn cmp_helper_eq_try_abort_result(
 }
 
 pub unsafe fn cmp_helper_eq_variable_allocation_info(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const VariableAllocationInfo,
-    rhs: *const VariableAllocationInfo,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<VariableAllocationInfo>,
+    rhs: Ptr<VariableAllocationInfo>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2107,11 +2086,11 @@ pub unsafe fn cmp_helper_eq_variable_allocation_info(
 }
 
 pub unsafe fn cmp_helper_eq_variable_location(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const VariableLocation,
-    rhs: *const VariableLocation,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<VariableLocation>,
+    rhs: Ptr<VariableLocation>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2121,11 +2100,11 @@ pub unsafe fn cmp_helper_eq_variable_location(
 }
 
 pub unsafe fn cmp_helper_eq_variable_mode(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const VariableMode,
-    rhs: *const VariableMode,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<VariableMode>,
+    rhs: Ptr<VariableMode>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2135,11 +2114,11 @@ pub unsafe fn cmp_helper_eq_variable_mode(
 }
 
 pub unsafe fn cmp_helper_eq_addressing_mode(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const AddressingMode,
-    rhs: *const AddressingMode,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<AddressingMode>,
+    rhs: Ptr<AddressingMode>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2149,11 +2128,11 @@ pub unsafe fn cmp_helper_eq_addressing_mode(
 }
 
 pub unsafe fn cmp_helper_eq_arch_opcode(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ArchOpcode,
-    rhs: *const ArchOpcode,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<ArchOpcode>,
+    rhs: Ptr<ArchOpcode>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2162,26 +2141,12 @@ pub unsafe fn cmp_helper_eq_arch_opcode(
     cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn cmp_helper_eq_deoptimize_parameters(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const DeoptimizeParameters,
-    rhs: *const DeoptimizeParameters,
-) {
-    if eq_deoptimize_parameters(*lhs, *rhs) {
-        assertion_success(ret);
-        return;
-    }
-    cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
 pub unsafe fn cmp_helper_eq_displacement_mode(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const DisplacementMode,
-    rhs: *const DisplacementMode,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<DisplacementMode>,
+    rhs: Ptr<DisplacementMode>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2190,26 +2155,12 @@ pub unsafe fn cmp_helper_eq_displacement_mode(
     cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn cmp_helper_eq_element_access(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ElementAccess,
-    rhs: *const ElementAccess,
-) {
-    if eq_element_access(lhs, rhs) {
-        assertion_success(ret);
-        return;
-    }
-    cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
 pub unsafe fn cmp_helper_eq_flags_condition(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const FlagsCondition,
-    rhs: *const FlagsCondition,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<FlagsCondition>,
+    rhs: Ptr<FlagsCondition>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2219,11 +2170,11 @@ pub unsafe fn cmp_helper_eq_flags_condition(
 }
 
 pub unsafe fn cmp_helper_eq_flags_mode(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const FlagsMode,
-    rhs: *const FlagsMode,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<FlagsMode>,
+    rhs: Ptr<FlagsMode>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2232,40 +2183,12 @@ pub unsafe fn cmp_helper_eq_flags_mode(
     cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn cmp_helper_eq_frame_state_info(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const FrameStateInfo,
-    rhs: *const FrameStateInfo,
-) {
-    if eq_frame_state_info(lhs, rhs) {
-        assertion_success(ret);
-        return;
-    }
-    cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn cmp_helper_eq_if_value_parameters(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const IfValueParameters,
-    rhs: *const IfValueParameters,
-) {
-    if eq_if_value_parameters(lhs, rhs) {
-        assertion_success(ret);
-        return;
-    }
-    cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
 pub unsafe fn cmp_helper_eq_instruction_operand_kind(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const InstructionOperandKind,
-    rhs: *const InstructionOperandKind,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<InstructionOperandKind>,
+    rhs: Ptr<InstructionOperandKind>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2275,11 +2198,11 @@ pub unsafe fn cmp_helper_eq_instruction_operand_kind(
 }
 
 pub unsafe fn cmp_helper_eq_ir_opcode_value_u16(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const IrOpcodeValue,
-    rhs: *const u16,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<IrOpcodeValue>,
+    rhs: Ptr<u16>,
 ) {
     if *lhs as i32 == *rhs as i32 {
         assertion_success(ret);
@@ -2289,11 +2212,11 @@ pub unsafe fn cmp_helper_eq_ir_opcode_value_u16(
 }
 
 pub unsafe fn cmp_helper_eq_ir_opcode_value_ir_opcode_value(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const IrOpcodeValue,
-    rhs: *const IrOpcodeValue,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<IrOpcodeValue>,
+    rhs: Ptr<IrOpcodeValue>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2303,11 +2226,11 @@ pub unsafe fn cmp_helper_eq_ir_opcode_value_ir_opcode_value(
 }
 
 pub unsafe fn cmp_helper_eq_lane_size(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const LaneSize,
-    rhs: *const LaneSize,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<LaneSize>,
+    rhs: Ptr<LaneSize>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2316,12 +2239,40 @@ pub unsafe fn cmp_helper_eq_lane_size(
     cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
+pub unsafe fn cmp_helper_eq_const_iterator(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<InputsConstIterator>,
+    rhs: Ptr<InputsConstIterator>,
+) {
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_const_iterator_2(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<UsesConstIterator>,
+    rhs: Ptr<UsesConstIterator>,
+) {
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
 pub unsafe fn cmp_helper_eq_number_operation_hint(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const NumberOperationHint,
-    rhs: *const NumberOperationHint,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<NumberOperationHint>,
+    rhs: Ptr<NumberOperationHint>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2331,11 +2282,11 @@ pub unsafe fn cmp_helper_eq_number_operation_hint(
 }
 
 pub unsafe fn cmp_helper_eq_operator_property(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const OperatorProperty,
-    rhs: *const Flags<OperatorProperty, u8>,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<OperatorProperty>,
+    rhs: Ptr<Flags<OperatorProperty, u8>>,
 ) {
     if (*rhs).eq_2(*lhs) {
         assertion_success(ret);
@@ -2345,11 +2296,11 @@ pub unsafe fn cmp_helper_eq_operator_property(
 }
 
 pub unsafe fn cmp_helper_eq_record_write_mode(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const RecordWriteMode,
-    rhs: *const RecordWriteMode,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<RecordWriteMode>,
+    rhs: Ptr<RecordWriteMode>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2359,11 +2310,11 @@ pub unsafe fn cmp_helper_eq_record_write_mode(
 }
 
 pub unsafe fn cmp_helper_eq_canonical_shuffle(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const CanonicalShuffle,
-    rhs: *const CanonicalShuffle,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<CanonicalShuffle>,
+    rhs: Ptr<CanonicalShuffle>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2372,56 +2323,42 @@ pub unsafe fn cmp_helper_eq_canonical_shuffle(
     cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn cmp_helper_eq_store_representation(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const StoreRepresentation,
-    rhs: *const StoreRepresentation,
+pub unsafe fn cmp_helper_eq_vector_length(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<VectorLength>,
+    rhs: Ptr<VectorLength>,
 ) {
-    if eq_store_representation(*lhs, *rhs) {
+    if *lhs == *rhs {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_write_barrier_kind(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<WriteBarrierKind>,
+    rhs: Ptr<WriteBarrierKind>,
+) {
+    if *lhs == *rhs {
         assertion_success(ret);
         return;
     }
     cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn cmp_helper_eq_vector_length(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const VectorLength,
-    rhs: *const VectorLength,
+pub unsafe fn cmp_helper_eq_block_index(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<BlockIndex>,
+    rhs: Ptr<BlockIndex>,
 ) {
-    if *lhs == *rhs {
-        assertion_success(ret);
-        return;
-    }
-    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn cmp_helper_eq_wasm_type_check_config(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const WasmTypeCheckConfig,
-    rhs: *const WasmTypeCheckConfig,
-) {
-    if wasm_compiler_definitions::eq(*lhs, *rhs) {
-        assertion_success(ret);
-        return;
-    }
-    cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
-}
-
-pub unsafe fn cmp_helper_eq_write_barrier_kind(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const WriteBarrierKind,
-    rhs: *const WriteBarrierKind,
-) {
-    if *lhs == *rhs {
+    if (*lhs).eq(*rhs) {
         assertion_success(ret);
         return;
     }
@@ -2429,11 +2366,11 @@ pub unsafe fn cmp_helper_eq_write_barrier_kind(
 }
 
 pub unsafe fn cmp_helper_eq_comparison_op_kind(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ComparisonOpKind,
-    rhs: *const ComparisonOpKind,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<ComparisonOpKind>,
+    rhs: Ptr<ComparisonOpKind>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2443,11 +2380,11 @@ pub unsafe fn cmp_helper_eq_comparison_op_kind(
 }
 
 pub unsafe fn cmp_helper_eq_constant_op_kind(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ConstantOpKind,
-    rhs: *const ConstantOpKind,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<ConstantOpKind>,
+    rhs: Ptr<ConstantOpKind>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2456,14 +2393,28 @@ pub unsafe fn cmp_helper_eq_constant_op_kind(
     cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn cmp_helper_eq_memory_representation(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const MemoryRepresentation,
-    rhs: *const MemoryRepresentation,
+pub unsafe fn cmp_helper_eq_load_op_kind(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<LoadOpKind>,
+    rhs: Ptr<LoadOpKind>,
 ) {
-    if eq_memory_representation(*lhs, *rhs) {
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_op_index(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<OpIndex>,
+    rhs: Ptr<OpIndex>,
+) {
+    if (*lhs).eq(*rhs) {
         assertion_success(ret);
         return;
     }
@@ -2471,53 +2422,81 @@ pub unsafe fn cmp_helper_eq_memory_representation(
 }
 
 pub unsafe fn cmp_helper_eq_operation_change_op(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *mut Operation,
-    rhs: *const *const ChangeOp,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<Operation>>,
+    rhs: Ptr<Ptr<ChangeOp>>,
 ) {
-    if *lhs as *const Operation == &raw const (**rhs).base.base.base {
+    if *lhs == (*rhs).base.base.base.p() {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_ptr_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_operation_load_op(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const *mut Operation,
-    rhs: *const *const LoadOp,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Ptr<Operation>>,
+    rhs: Ptr<Ptr<LoadOp>>,
 ) {
-    if *lhs as *const Operation == &raw const (**rhs).base.base {
+    if *lhs == (*rhs).base.base.p() {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
+    cmp_helper_eq_failure_ptr_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
 pub unsafe fn cmp_helper_eq_register_representation(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const RegisterRepresentation,
-    rhs: *const RegisterRepresentation,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<RegisterRepresentation>,
+    rhs: Ptr<RegisterRepresentation>,
 ) {
-    if representations::eq((*lhs).base, (*rhs).base) {
+    if representations::eq(lhs.base, rhs.base) {
         assertion_success(ret);
         return;
     }
     cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
+pub unsafe fn cmp_helper_eq_snapshot_table_snapshot(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<SnapshotTableSnapshot<i32>>,
+    rhs: Ptr<SnapshotTableSnapshot<i32>>,
+) {
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_i32_snapshot_table_key(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>>,
+    rhs: Ptr<SnapshotTableKey<i32, NoKeyData, SnapshotTableEntryNoKeyData<i32>>>,
+) {
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
 pub unsafe fn cmp_helper_eq_bytecode(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const Bytecode,
-    rhs: *const Bytecode,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<Bytecode>,
+    rhs: Ptr<Bytecode>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2527,11 +2506,11 @@ pub unsafe fn cmp_helper_eq_bytecode(
 }
 
 pub unsafe fn cmp_helper_eq_operand_scale(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const OperandScale,
-    rhs: *const OperandScale,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<OperandScale>,
+    rhs: Ptr<OperandScale>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2540,26 +2519,96 @@ pub unsafe fn cmp_helper_eq_operand_scale(
     cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn cmp_helper_eq_source_position(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const SourcePosition,
-    rhs: *const SourcePosition,
+pub unsafe fn cmp_helper_eq_hamt_iterator(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<HAMTIterator<i32, i32>>,
+    rhs: Ptr<HAMTIterator<i32, i32>>,
 ) {
-    if SourcePosition::eq(lhs, rhs) {
+    if (*lhs).eq(rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_kna_map_iterator(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<KnaMapIteratorI32>,
+    rhs: Ptr<KnaMapConstIteratorI32KnaMap>,
+) {
+    if (*lhs).eq(rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_line_and_column(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<LineAndColumn>,
+    rhs: Ptr<LineAndColumn>,
+) {
+    if (*lhs).eq(rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_source_position(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<SourcePosition>,
+    rhs: Ptr<SourcePosition>,
+) {
+    if (*lhs).eq(rhs) {
         assertion_success(ret);
         return;
     }
     cmp_helper_eq_failure_3(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
+pub unsafe fn cmp_helper_eq_call_target(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<CallTarget>,
+    rhs: Ptr<CallTarget>,
+) {
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_canonical_type_index(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<CanonicalTypeIndex>,
+    rhs: Ptr<CanonicalTypeIndex>,
+) {
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
 pub unsafe fn cmp_helper_eq_generic_kind(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const GenericKind,
-    rhs: *const GenericKind,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<GenericKind>,
+    rhs: Ptr<GenericKind>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2568,28 +2617,84 @@ pub unsafe fn cmp_helper_eq_generic_kind(
     cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn cmp_helper_eq_independent_heap_type(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const IndependentHeapType,
-    rhs: *const ValueType,
+pub unsafe fn cmp_helper_eq_heap_type(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<HeapType>,
+    rhs: Ptr<HeapType>,
 ) {
-    if (*lhs).base.eq(*rhs) {
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_independent_heap_type(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<IndependentHeapType>,
+    rhs: Ptr<ValueType>,
+) {
+    if (*lhs).eq(*rhs) {
         assertion_success(ret);
         return;
     }
     cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
-pub unsafe fn cmp_helper_eq_value_type(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const ValueType,
-    rhs: *const IndependentHeapType,
+pub unsafe fn cmp_helper_eq_independent_value_type(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<IndependentValueType>,
+    rhs: Ptr<ValueType>,
 ) {
-    if (*rhs).base.eq(*lhs) {
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_liftoff_reg_list(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<LiftoffRegList>,
+    rhs: Ptr<LiftoffRegList>,
+) {
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_value_type_independent_heap_type(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<ValueType>,
+    rhs: Ptr<IndependentHeapType>,
+) {
+    if (*rhs).eq(*lhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
+pub unsafe fn cmp_helper_eq_value_type_value_type(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<ValueType>,
+    rhs: Ptr<ValueType>,
+) {
+    if (*lhs).eq(*rhs) {
         assertion_success(ret);
         return;
     }
@@ -2597,11 +2702,11 @@ pub unsafe fn cmp_helper_eq_value_type(
 }
 
 pub unsafe fn cmp_helper_eq_wasm_debug_symbols_type(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const WasmDebugSymbolsType,
-    rhs: *const WasmDebugSymbolsType,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<WasmDebugSymbolsType>,
+    rhs: Ptr<WasmDebugSymbolsType>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2611,11 +2716,11 @@ pub unsafe fn cmp_helper_eq_wasm_debug_symbols_type(
 }
 
 pub unsafe fn cmp_helper_eq_dispatch_code(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const DispatchCode,
-    rhs: *const DispatchCode,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<DispatchCode>,
+    rhs: Ptr<DispatchCode>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2625,11 +2730,11 @@ pub unsafe fn cmp_helper_eq_dispatch_code(
 }
 
 pub unsafe fn cmp_helper_eq_cbor_token_tag(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const CBORTokenTag,
-    rhs: *const CBORTokenTag,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<CBORTokenTag>,
+    rhs: Ptr<CBORTokenTag>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -2639,17 +2744,17 @@ pub unsafe fn cmp_helper_eq_cbor_token_tag(
 }
 
 pub unsafe fn cmp_helper_eq_fn(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
     lhs: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
-    rhs: *const Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
+    rhs: Ptr<Option<unsafe fn(*mut Visitor, *const rt::c_void)>>,
 ) {
     if rt::fn_address(lhs) == rt::fn_address(*rhs) {
         assertion_success(ret);
         return;
     }
-    cmp_helper_eq_failure_7::<_, Option<unsafe fn(*mut Visitor, *const rt::c_void)>>(
+    cmp_helper_eq_failure_8::<_, Option<unsafe fn(*mut Visitor, *const rt::c_void)>>(
         ret,
         lhs_expression,
         rhs_expression,
@@ -2661,357 +2766,304 @@ pub unsafe fn cmp_helper_eq_fn(
 impl EqHelper {
     /// This templatized version is for the general case.
     #[inline]
-    pub unsafe fn compare_i8_ptr(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const *mut i8,
-        rhs: *const *mut i8,
-    ) {
-        cmp_helper_eq_i8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
     pub unsafe fn compare_str_str(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const *const i8,
-        rhs: *const *const i8,
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<Ptr<u8>>,
+        rhs: Ptr<Ptr<u8>>,
     ) {
         cmp_helper_eq_str_str(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn compare_str_str_2(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const *const u8,
-        rhs: *const *const u8,
-    ) {
-        cmp_helper_eq_str_str_2(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
     pub unsafe fn compare_str_u8(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const *const u8,
-        rhs: *const *mut u8,
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<Ptr<u8>>,
+        rhs: Ptr<Ptr<u8>>,
     ) {
         cmp_helper_eq_str_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn compare_load_op(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const *const LoadOp,
-        rhs: *const *mut Operation,
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<Ptr<LoadOp>>,
+        rhs: Ptr<Ptr<Operation>>,
     ) {
         cmp_helper_eq_load_op(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn compare_foo(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const *mut Foo,
-        rhs: *const *const rt::c_void,
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<Ptr<Foo>>,
+        rhs: Ptr<Ptr<rt::c_void>>,
     ) {
         cmp_helper_eq_foo(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn compare_i32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const i32,
-        rhs: *const i8,
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<i32>,
+        rhs: Ptr<i8>,
     ) {
         cmp_helper_eq_i32_i8(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn compare_i8(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const i8,
-        rhs: *const i8,
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<i8>,
+        rhs: Ptr<i8>,
     ) {
         cmp_helper_eq_i8_i8_2(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn compare_usize(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const optional<usize>,
-        rhs: *const usize,
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<optional_2<usize>>,
+        rhs: Ptr<usize>,
     ) {
         cmp_helper_eq_usize_optional(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn compare_string(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const vector<string, allocator<string>>,
-        rhs: *const vector<string, allocator<string>>,
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<string>,
+        rhs: Ptr<string>,
     ) {
-        cmp_helper_eq_string_vector(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_string_basic_string(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn compare_u32_vector(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const vector<u32, allocator<u32>>,
-        rhs: *const vector<u32, allocator<u32>>,
+    pub unsafe fn compare_u8_ptr_str(
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<Ptr<u8>>,
+        rhs: Ptr<Ptr<u8>>,
     ) {
-        cmp_helper_eq_u32_vector(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_u8_ptr_str(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn compare_u8(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const *mut u8,
-        rhs: *const *const u8,
+    pub unsafe fn compare_u8_ptr_ptrrtcvoid(
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<Ptr<u8>>,
+        rhs: Ptr<Ptr<rt::c_void>>,
     ) {
-        cmp_helper_eq_u8_ptr(ret, lhs_expression, rhs_expression, lhs, rhs);
+        cmp_helper_eq_u8_ptr_ptrrtcvoid(ret, lhs_expression, rhs_expression, lhs, rhs);
+    }
+
+    #[inline]
+    pub unsafe fn compare_u8_ptr_u8(
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<Ptr<u8>>,
+        rhs: Ptr<Ptr<u8>>,
+    ) {
+        cmp_helper_eq_u8_ptr_u8(ret, lhs_expression, rhs_expression, lhs, rhs);
+    }
+
+    #[inline]
+    pub unsafe fn compare_u8_array(
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<[u8; 17]>,
+        rhs: Ptr<Ptr<u8>>,
+    ) {
+        cmp_helper_eq_u8_array(ret, lhs_expression, rhs_expression, lhs, rhs);
+    }
+
+    #[inline]
+    pub unsafe fn compare_i32_vector(
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<Vector<i32>>,
+        rhs: Ptr<Vector<i32>>,
+    ) {
+        cmp_helper_eq_i32_vector(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn compare_atomic_memory_order(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const AtomicMemoryOrder,
-        rhs: *const AtomicMemoryOrder,
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<AtomicMemoryOrder>,
+        rhs: Ptr<AtomicMemoryOrder>,
     ) {
         cmp_helper_eq_atomic_memory_order(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn compare_dwarf_encoding_specifiers(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const DwarfEncodingSpecifiers,
-        rhs: *const u8,
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<DwarfEncodingSpecifiers>,
+        rhs: Ptr<u8>,
     ) {
         cmp_helper_eq_dwarf_encoding_specifiers(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn compare_handle_like(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const HandleLike,
-        rhs: *const HandleLike,
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<HandleLike>,
+        rhs: Ptr<HandleLike>,
     ) {
         cmp_helper_eq_handle_like(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn compare_instance_type(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const InstanceType,
-        rhs: *const InstanceType,
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<InstanceType>,
+        rhs: Ptr<InstanceType>,
     ) {
         cmp_helper_eq_instance_type(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn compare_deoptimize_parameters(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const DeoptimizeParameters,
-        rhs: *const DeoptimizeParameters,
-    ) {
-        cmp_helper_eq_deoptimize_parameters(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn compare_element_access(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const ElementAccess,
-        rhs: *const ElementAccess,
-    ) {
-        cmp_helper_eq_element_access(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn compare_frame_state_info(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const FrameStateInfo,
-        rhs: *const FrameStateInfo,
-    ) {
-        cmp_helper_eq_frame_state_info(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn compare_if_value_parameters(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const IfValueParameters,
-        rhs: *const IfValueParameters,
-    ) {
-        cmp_helper_eq_if_value_parameters(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn compare_store_representation(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const StoreRepresentation,
-        rhs: *const StoreRepresentation,
-    ) {
-        cmp_helper_eq_store_representation(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn compare_wasm_type_check_config(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const WasmTypeCheckConfig,
-        rhs: *const WasmTypeCheckConfig,
-    ) {
-        cmp_helper_eq_wasm_type_check_config(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
-    pub unsafe fn compare_memory_representation(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const MemoryRepresentation,
-        rhs: *const MemoryRepresentation,
-    ) {
-        cmp_helper_eq_memory_representation(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
     pub unsafe fn compare_operation_change_op(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const *mut Operation,
-        rhs: *const *const ChangeOp,
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<Ptr<Operation>>,
+        rhs: Ptr<Ptr<ChangeOp>>,
     ) {
         cmp_helper_eq_operation_change_op(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn compare_operation_load_op(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const *mut Operation,
-        rhs: *const *const LoadOp,
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<Ptr<Operation>>,
+        rhs: Ptr<Ptr<LoadOp>>,
     ) {
         cmp_helper_eq_operation_load_op(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn compare_operand_scale(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const OperandScale,
-        rhs: *const OperandScale,
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<OperandScale>,
+        rhs: Ptr<OperandScale>,
     ) {
         cmp_helper_eq_operand_scale(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn compare_source_position(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const SourcePosition,
-        rhs: *const SourcePosition,
-    ) {
-        cmp_helper_eq_source_position(ret, lhs_expression, rhs_expression, lhs, rhs);
-    }
-
-    #[inline]
     pub unsafe fn compare_generic_kind(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const GenericKind,
-        rhs: *const GenericKind,
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<GenericKind>,
+        rhs: Ptr<GenericKind>,
     ) {
         cmp_helper_eq_generic_kind(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn compare_dispatch_code(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const DispatchCode,
-        rhs: *const DispatchCode,
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<DispatchCode>,
+        rhs: Ptr<DispatchCode>,
     ) {
         cmp_helper_eq_dispatch_code(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
     pub unsafe fn compare_fn(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
         lhs: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
-        rhs: *const Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
+        rhs: Ptr<Option<unsafe fn(*mut Visitor, *const rt::c_void)>>,
     ) {
         cmp_helper_eq_fn(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
 
     #[inline]
-    pub unsafe fn compare_mutrtcvoid_u8(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        p3: *mut rt::c_void,
-        rhs: *const u8,
+    pub unsafe fn compare_ptrrtcvoid_u8_const(
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        p3: Ptr<rt::c_void>,
+        rhs: Ptr<u8>,
     ) {
         // We already know that 'lhs' is a null pointer.
-        cmp_helper_eq_str_str_2(ret, lhs_expression, rhs_expression, &ptr::null::<u8>(), &raw const rhs);
+        cmp_helper_eq_str_str(ret, lhs_expression, rhs_expression, Ptr::to(&mut Ptr::null()), rhs.p());
     }
 
     #[inline]
-    pub unsafe fn compare_mutrtcvoid_fn(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        p3: *mut rt::c_void,
+    pub unsafe fn compare_ptrrtcvoid_u8(
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        p3: Ptr<rt::c_void>,
+        rhs: Ptr<u8>,
+    ) {
+        // We already know that 'lhs' is a null pointer.
+        cmp_helper_eq_u8_ptr_u8(ret, lhs_expression, rhs_expression, Ptr::to(&mut Ptr::null()), rhs.p());
+    }
+
+    #[inline]
+    pub unsafe fn compare_ptrrtcvoid_fn(
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        p3: Ptr<rt::c_void>,
         rhs: Option<unsafe fn(*mut rt::c_void)>,
     ) {
         // We already know that 'lhs' is a null pointer.
-        gtest::cmp_helper_eq_fn(ret, lhs_expression, rhs_expression, &None, &raw const rhs);
+        gtest::cmp_helper_eq_fn(ret, lhs_expression, rhs_expression, Ptr::to(&mut None), rhs.p());
+    }
+
+    #[inline]
+    pub unsafe fn compare_ptrrtcvoid_void(
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        p3: Ptr<rt::c_void>,
+        rhs: Ptr<rt::c_void>,
+    ) {
+        // We already know that 'lhs' is a null pointer.
+        cmp_helper_eq_void_void(ret, lhs_expression, rhs_expression, Ptr::to(&mut Ptr::null()), rhs.p());
     }
 }
 
@@ -3019,503 +3071,367 @@ impl EqHelper {
 /// frame size of CmpHelperOP. This helps reduce the overhead of some sanitizers
 /// when calling EXPECT_OP in a tight loop.
 pub unsafe fn cmp_helper_op_failure_string(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const [i8; 15],
-    val2: *const string,
-    op: *const i8,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<[i8; 15]>,
+    val2: Ptr<string>,
+    op: Ptr<i8>,
 ) {
-    {
-        rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        assertion_failure(t.p());
-        AssertionResult::construct_copy(
-            ret,
-            AssertionResult::shl::<string>(
-                AssertionResult::shl(
-                    AssertionResult::shl::<string>(
-                        AssertionResult::shl(
-                            AssertionResult::shl_str(
-                                AssertionResult::shl(
-                                    AssertionResult::shl_str(
-                                        AssertionResult::shl(
-                                            AssertionResult::shl_str(
-                                                AssertionResult::shl(t.live(), rt::literal(b"Expected: (\0")),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            format_for_comparison_failure_message_i8_array::<_, _, FormatForComparisonStr>(
-                                t_2.p(),
-                                val1,
-                                val2,
-                            );
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    format_for_comparison_failure_message_3(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
+    rt::object!(AssertionResult, t = assertion_failure());
+    rt::temp!(t_2, string);
+    rt::temp!(t_3, string);
+    ret.construct_copy(
+        t.shl::<[i8; 12]>(Ptr::new(rt::literal(b"Expected: (\0")))
+            .shl_2(expr1.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b") \0")))
+            .shl_2(op.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b" (\0")))
+            .shl_2(expr2.p())
+            .shl::<[i8; 12]>(Ptr::new(rt::literal(b"), actual: \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message_array::<_, _, _, FormatForComparisonStr>(t_2.p(), val1, val2);
+                t_2.live()
+            })
+            .shl::<[i8; 5]>(Ptr::new(rt::literal(b" vs \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message_string(t_3.p(), val2, val1);
+                t_3.live()
+            }),
+    );
 }
 
 pub unsafe fn cmp_helper_op_failure_compactable_g_ced(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut CompactableGCed,
-    val2: *const BasicMemberCompactableGCed,
-    op: *const i8,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<CompactableGCed>>,
+    val2: Ptr<BasicMemberCompactableGCed>,
+    op: Ptr<i8>,
 ) {
-    {
-        rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        assertion_failure(t.p());
-        AssertionResult::construct_copy(
-            ret,
-            AssertionResult::shl::<string>(
-                AssertionResult::shl(
-                    AssertionResult::shl::<string>(
-                        AssertionResult::shl(
-                            AssertionResult::shl_str(
-                                AssertionResult::shl(
-                                    AssertionResult::shl_str(
-                                        AssertionResult::shl(
-                                            AssertionResult::shl_str(
-                                                AssertionResult::shl(t.live(), rt::literal(b"Expected: (\0")),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            format_for_comparison_failure_message::<_, _, FormatForComparison, CompactableGCed>(
-                                t_2.p(),
-                                val1,
-                                val2,
-                            );
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    format_for_comparison_failure_message_3(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
+    rt::object!(AssertionResult, t = assertion_failure());
+    rt::temp!(t_2, string);
+    rt::temp!(t_3, string);
+    ret.construct_copy(
+        t.shl::<[i8; 12]>(Ptr::new(rt::literal(b"Expected: (\0")))
+            .shl_2(expr1.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b") \0")))
+            .shl_2(op.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b" (\0")))
+            .shl_2(expr2.p())
+            .shl::<[i8; 12]>(Ptr::new(rt::literal(b"), actual: \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message_ptr(t_2.p(), val1, val2);
+                t_2.live()
+            })
+            .shl::<[i8; 5]>(Ptr::new(rt::literal(b" vs \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message_3::<_, _, UniversalPrinter>(t_3.p(), val2, val1);
+                t_3.live()
+            }),
+    );
+}
+
+pub unsafe fn cmp_helper_op_failure_void(
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<GCed>>,
+    val2: Ptr<Ptr<rt::c_void>>,
+    op: Ptr<i8>,
+) {
+    rt::object!(AssertionResult, t = assertion_failure());
+    rt::temp!(t_2, string);
+    rt::temp!(t_3, string);
+    ret.construct_copy(
+        t.shl::<[i8; 12]>(Ptr::new(rt::literal(b"Expected: (\0")))
+            .shl_2(expr1.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b") \0")))
+            .shl_2(op.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b" (\0")))
+            .shl_2(expr2.p())
+            .shl::<[i8; 12]>(Ptr::new(rt::literal(b"), actual: \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message_ptr(t_2.p(), val1, val2);
+                t_2.live()
+            })
+            .shl::<[i8; 5]>(Ptr::new(rt::literal(b" vs \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message::<_, _, FormatForComparison, UniversalPrinter>(
+                    t_3.p(),
+                    val2,
+                    val1,
+                );
+                t_3.live()
+            }),
+    );
 }
 
 pub unsafe fn cmp_helper_op_failure_i8_ptr(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut rt::c_void,
-    val2: *const *mut i8,
-    op: *const i8,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<rt::c_void>>,
+    val2: Ptr<Ptr<i8>>,
+    op: Ptr<i8>,
 ) {
-    {
-        rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        assertion_failure(t.p());
-        AssertionResult::construct_copy(
-            ret,
-            AssertionResult::shl::<string>(
-                AssertionResult::shl(
-                    AssertionResult::shl::<string>(
-                        AssertionResult::shl(
-                            AssertionResult::shl_str(
-                                AssertionResult::shl(
-                                    AssertionResult::shl_str(
-                                        AssertionResult::shl(
-                                            AssertionResult::shl_str(
-                                                AssertionResult::shl(t.live(), rt::literal(b"Expected: (\0")),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            format_for_comparison_failure_message_mutrtcvoid(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    format_for_comparison_failure_message::<_, _, FormatForComparisonPtrI8<*mut rt::c_void>, _>(
-                        t_3.p(),
-                        *val2,
-                        val1,
-                    );
-                    t_3.live()
-                },
-            ),
-        );
-    }
+    rt::object!(AssertionResult, t = assertion_failure());
+    rt::temp!(t_2, string);
+    rt::temp!(t_3, string);
+    ret.construct_copy(
+        t.shl::<[i8; 12]>(Ptr::new(rt::literal(b"Expected: (\0")))
+            .shl_2(expr1.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b") \0")))
+            .shl_2(op.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b" (\0")))
+            .shl_2(expr2.p())
+            .shl::<[i8; 12]>(Ptr::new(rt::literal(b"), actual: \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message_ptrrtcvoid(t_2.p(), val1, val2);
+                t_2.live()
+            })
+            .shl::<[i8; 5]>(Ptr::new(rt::literal(b" vs \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message::<_, _, FormatForComparisonPtrI8<Ptr<rt::c_void>>, _>(
+                    t_3.p(),
+                    *val2,
+                    val1,
+                );
+                t_3.live()
+            }),
+    );
 }
 
 pub unsafe fn cmp_helper_op_failure_large_sampled_object(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut rt::c_void,
-    val2: *const BasicPersistent<LargeSampledObject, StrongPersistentPolicy>,
-    op: *const i8,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<rt::c_void>>,
+    val2: Ptr<BasicPersistent<LargeSampledObject, StrongPersistentPolicy>>,
+    op: Ptr<i8>,
 ) {
-    {
-        rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        assertion_failure(t.p());
-        AssertionResult::construct_copy(
-            ret,
-            AssertionResult::shl::<string>(
-                AssertionResult::shl(
-                    AssertionResult::shl::<string>(
-                        AssertionResult::shl(
-                            AssertionResult::shl_str(
-                                AssertionResult::shl(
-                                    AssertionResult::shl_str(
-                                        AssertionResult::shl(
-                                            AssertionResult::shl_str(
-                                                AssertionResult::shl(t.live(), rt::literal(b"Expected: (\0")),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            format_for_comparison_failure_message_mutrtcvoid(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    format_for_comparison_failure_message_3(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
+    rt::object!(AssertionResult, t = assertion_failure());
+    rt::temp!(t_2, string);
+    rt::temp!(t_3, string);
+    ret.construct_copy(
+        t.shl::<[i8; 12]>(Ptr::new(rt::literal(b"Expected: (\0")))
+            .shl_2(expr1.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b") \0")))
+            .shl_2(op.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b" (\0")))
+            .shl_2(expr2.p())
+            .shl::<[i8; 12]>(Ptr::new(rt::literal(b"), actual: \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message_ptrrtcvoid(t_2.p(), val1, val2);
+                t_2.live()
+            })
+            .shl::<[i8; 5]>(Ptr::new(rt::literal(b" vs \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message_3::<_, _, UniversalPrinter>(t_3.p(), val2, val1);
+                t_3.live()
+            }),
+    );
 }
 
 pub unsafe fn cmp_helper_op_failure_wasm_module(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut rt::c_void,
-    val2: *const shared_ptr<WasmModule, *const WasmModule>,
-    op: *const i8,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<rt::c_void>>,
+    val2: Ptr<shared_ptr<WasmModule>>,
+    op: Ptr<i8>,
 ) {
-    {
-        rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        assertion_failure(t.p());
-        AssertionResult::construct_copy(
-            ret,
-            AssertionResult::shl::<string>(
-                AssertionResult::shl(
-                    AssertionResult::shl::<string>(
-                        AssertionResult::shl(
-                            AssertionResult::shl_str(
-                                AssertionResult::shl(
-                                    AssertionResult::shl_str(
-                                        AssertionResult::shl(
-                                            AssertionResult::shl_str(
-                                                AssertionResult::shl(t.live(), rt::literal(b"Expected: (\0")),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            format_for_comparison_failure_message_mutrtcvoid(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    format_for_comparison_failure_message_wasm_module(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
+    rt::object!(AssertionResult, t = assertion_failure());
+    rt::temp!(t_2, string);
+    rt::temp!(t_3, string);
+    ret.construct_copy(
+        t.shl::<[i8; 12]>(Ptr::new(rt::literal(b"Expected: (\0")))
+            .shl_2(expr1.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b") \0")))
+            .shl_2(op.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b" (\0")))
+            .shl_2(expr2.p())
+            .shl::<[i8; 12]>(Ptr::new(rt::literal(b"), actual: \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message_ptrrtcvoid(t_2.p(), val1, val2);
+                t_2.live()
+            })
+            .shl::<[i8; 5]>(Ptr::new(rt::literal(b" vs \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message_wasm_module(t_3.p(), val2, val1);
+                t_3.live()
+            }),
+    );
 }
 
-pub unsafe fn cmp_helper_op_failure_i32_unique_ptr(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut rt::c_void,
-    val2: *const unique_ptr<i32, default_delete<i32>>,
-    op: *const i8,
+pub unsafe fn cmp_helper_op_failure_u8_ptrrtcvoid(
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<rt::c_void>>,
+    val2: Ptr<Ptr<u8>>,
+    op: Ptr<i8>,
 ) {
-    {
-        rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        assertion_failure(t.p());
-        AssertionResult::construct_copy(
-            ret,
-            AssertionResult::shl::<string>(
-                AssertionResult::shl(
-                    AssertionResult::shl::<string>(
-                        AssertionResult::shl(
-                            AssertionResult::shl_str(
-                                AssertionResult::shl(
-                                    AssertionResult::shl_str(
-                                        AssertionResult::shl(
-                                            AssertionResult::shl_str(
-                                                AssertionResult::shl(t.live(), rt::literal(b"Expected: (\0")),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            format_for_comparison_failure_message_mutrtcvoid(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    format_for_comparison_failure_message_i32(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
+    rt::object!(AssertionResult, t = assertion_failure());
+    rt::temp!(t_2, string);
+    rt::temp!(t_3, string);
+    ret.construct_copy(
+        t.shl::<[i8; 12]>(Ptr::new(rt::literal(b"Expected: (\0")))
+            .shl_2(expr1.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b") \0")))
+            .shl_2(op.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b" (\0")))
+            .shl_2(expr2.p())
+            .shl::<[i8; 12]>(Ptr::new(rt::literal(b"), actual: \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message_ptrrtcvoid(t_2.p(), val1, val2);
+                t_2.live()
+            })
+            .shl::<[i8; 5]>(Ptr::new(rt::literal(b" vs \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message_u8_ptr(t_3.p(), val2, val1);
+                t_3.live()
+            }),
+    );
 }
 
 pub unsafe fn cmp_helper_op_failure_i8_array(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const string,
-    val2: *const [i8; 3],
-    op: *const i8,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<string>,
+    val2: Ptr<[i8; 3]>,
+    op: Ptr<i8>,
 ) {
-    {
-        rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        assertion_failure(t.p());
-        AssertionResult::construct_copy(
-            ret,
-            AssertionResult::shl::<string>(
-                AssertionResult::shl(
-                    AssertionResult::shl::<string>(
-                        AssertionResult::shl(
-                            AssertionResult::shl_str(
-                                AssertionResult::shl(
-                                    AssertionResult::shl_str(
-                                        AssertionResult::shl(
-                                            AssertionResult::shl_str(
-                                                AssertionResult::shl(t.live(), rt::literal(b"Expected: (\0")),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            format_for_comparison_failure_message_3(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    format_for_comparison_failure_message_i8_array::<_, _, FormatForComparisonStr>(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
+    rt::object!(AssertionResult, t = assertion_failure());
+    rt::temp!(t_2, string);
+    rt::temp!(t_3, string);
+    ret.construct_copy(
+        t.shl::<[i8; 12]>(Ptr::new(rt::literal(b"Expected: (\0")))
+            .shl_2(expr1.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b") \0")))
+            .shl_2(op.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b" (\0")))
+            .shl_2(expr2.p())
+            .shl::<[i8; 12]>(Ptr::new(rt::literal(b"), actual: \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message_string(t_2.p(), val1, val2);
+                t_2.live()
+            })
+            .shl::<[i8; 5]>(Ptr::new(rt::literal(b" vs \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message_array::<_, _, _, FormatForComparisonStr>(t_3.p(), val2, val1);
+                t_3.live()
+            }),
+    );
+}
+
+pub unsafe fn cmp_helper_op_failure_u8_u8(
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<u8>>,
+    val2: Ptr<Ptr<u8>>,
+    op: Ptr<i8>,
+) {
+    rt::object!(AssertionResult, t = assertion_failure());
+    rt::temp!(t_2, string);
+    rt::temp!(t_3, string);
+    ret.construct_copy(
+        t.shl::<[i8; 12]>(Ptr::new(rt::literal(b"Expected: (\0")))
+            .shl_2(expr1.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b") \0")))
+            .shl_2(op.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b" (\0")))
+            .shl_2(expr2.p())
+            .shl::<[i8; 12]>(Ptr::new(rt::literal(b"), actual: \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message_u8_ptr(t_2.p(), val1, val2);
+                t_2.live()
+            })
+            .shl::<[i8; 5]>(Ptr::new(rt::literal(b" vs \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message_u8_ptr(t_3.p(), val2, val1);
+                t_3.live()
+            }),
+    );
 }
 
 pub unsafe fn cmp_helper_op_failure_i32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u8,
-    val2: *const i32,
-    op: *const i8,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<u8>,
+    val2: Ptr<i32>,
+    op: Ptr<i8>,
 ) {
-    {
-        rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        assertion_failure(t.p());
-        AssertionResult::construct_copy(
-            ret,
-            AssertionResult::shl::<string>(
-                AssertionResult::shl(
-                    AssertionResult::shl::<string>(
-                        AssertionResult::shl(
-                            AssertionResult::shl_str(
-                                AssertionResult::shl(
-                                    AssertionResult::shl_str(
-                                        AssertionResult::shl(
-                                            AssertionResult::shl_str(
-                                                AssertionResult::shl(t.live(), rt::literal(b"Expected: (\0")),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            format_for_comparison_failure_message_u8(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    format_for_comparison_failure_message_4(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
+    rt::object!(AssertionResult, t = assertion_failure());
+    rt::temp!(t_2, string);
+    rt::temp!(t_3, string);
+    ret.construct_copy(
+        t.shl::<[i8; 12]>(Ptr::new(rt::literal(b"Expected: (\0")))
+            .shl_2(expr1.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b") \0")))
+            .shl_2(op.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b" (\0")))
+            .shl_2(expr2.p())
+            .shl::<[i8; 12]>(Ptr::new(rt::literal(b"), actual: \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message_u8(t_2.p(), val1, val2);
+                t_2.live()
+            })
+            .shl::<[i8; 5]>(Ptr::new(rt::literal(b" vs \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message_2(t_3.p(), val2, val1);
+                t_3.live()
+            }),
+    );
 }
 
 pub unsafe fn cmp_helper_op_failure_f64(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const usize,
-    val2: *const f64,
-    op: *const i8,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<usize>,
+    val2: Ptr<f64>,
+    op: Ptr<i8>,
 ) {
-    {
-        rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        assertion_failure(t.p());
-        AssertionResult::construct_copy(
-            ret,
-            AssertionResult::shl::<string>(
-                AssertionResult::shl(
-                    AssertionResult::shl::<string>(
-                        AssertionResult::shl(
-                            AssertionResult::shl_str(
-                                AssertionResult::shl(
-                                    AssertionResult::shl_str(
-                                        AssertionResult::shl(
-                                            AssertionResult::shl_str(
-                                                AssertionResult::shl(t.live(), rt::literal(b"Expected: (\0")),
-                                                &raw const expr1,
-                                            ),
-                                            rt::literal(b") \0"),
-                                        ),
-                                        &raw const op,
-                                    ),
-                                    rt::literal(b" (\0"),
-                                ),
-                                &raw const expr2,
-                            ),
-                            rt::literal(b"), actual: \0"),
-                        ),
-                        {
-                            format_for_comparison_failure_message_4(t_2.p(), val1, val2);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b" vs \0"),
-                ),
-                {
-                    format_for_comparison_failure_message_f64(t_3.p(), val2, val1);
-                    t_3.live()
-                },
-            ),
-        );
-    }
+    rt::object!(AssertionResult, t = assertion_failure());
+    rt::temp!(t_2, string);
+    rt::temp!(t_3, string);
+    ret.construct_copy(
+        t.shl::<[i8; 12]>(Ptr::new(rt::literal(b"Expected: (\0")))
+            .shl_2(expr1.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b") \0")))
+            .shl_2(op.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b" (\0")))
+            .shl_2(expr2.p())
+            .shl::<[i8; 12]>(Ptr::new(rt::literal(b"), actual: \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message_2(t_2.p(), val1, val2);
+                t_2.live()
+            })
+            .shl::<[i8; 5]>(Ptr::new(rt::literal(b" vs \0")))
+            .shl::<string>({
+                format_for_comparison_failure_message::<_, _, FormatForComparison, UniversalPrinter>(
+                    t_3.p(),
+                    val2,
+                    val1,
+                );
+                t_3.live()
+            }),
+    );
 }
 
 // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
 /// Implements the helper function for {ASSERT|EXPECT}_NE
 pub unsafe fn cmp_helper_ne_bool(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const bool,
-    val2: *const bool,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<bool>,
+    val2: Ptr<bool>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -3523,84 +3439,33 @@ pub unsafe fn cmp_helper_ne_bool(
     if *val1 != *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
-    }
-}
-
-pub unsafe fn cmp_helper_ne_i8_ptr_i8(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut i8,
-    val2: *const *mut i8,
-) {
-    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
-
-    // Implements the helper function for {ASSERT|EXPECT}_NE
-    if *val1 != *val2 {
-        assertion_success(ret);
-    } else {
-        cmp_helper_op_failure_5::<_, FormatForComparisonPtrI8<*mut i8>>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_string(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const [i8; 15],
-    val2: *const string,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<[i8; 15]>,
+    val2: Ptr<string>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !eq_str(val2, val1 as *const i8) {
+    if !eq_str(val2, val1.cast()) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_string(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
-    }
-}
-
-pub unsafe fn cmp_helper_ne_str(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *const i8,
-    val2: *const *const i8,
-) {
-    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
-
-    // Implements the helper function for {ASSERT|EXPECT}_NE
-    if *val1 != *val2 {
-        assertion_success(ret);
-    } else {
-        cmp_helper_op_failure_5::<_, FormatForComparisonPtr<*const i8>>(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
-    }
-}
-
-pub unsafe fn cmp_helper_ne_snapshot_source_scope_data(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *const SnapshotSourceScopeData,
-    val2: *const *const SnapshotSourceScopeData,
-) {
-    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
-
-    // Implements the helper function for {ASSERT|EXPECT}_NE
-    if *val1 != *val2 {
-        assertion_success(ret);
-    } else {
-        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_string(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_compactable_g_ced_2(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut CompactableGCed,
-    val2: *const BasicMemberCompactableGCed,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<CompactableGCed>>,
+    val2: Ptr<BasicMemberCompactableGCed>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -3608,33 +3473,33 @@ pub unsafe fn cmp_helper_ne_compactable_g_ced_2(
     if ne_compactable_g_ced(*val1, val2) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_compactable_g_ced(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_compactable_g_ced(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_void(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut GCed,
-    val2: *const *const rt::c_void,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<GCed>>,
+    val2: Ptr<Ptr<rt::c_void>>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if *val1 as *const rt::c_void != *val2 {
+    if (*val1).cast() != *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_void(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_age_table_age(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const AgeTableAge,
-    val2: *const AgeTableAge,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<AgeTableAge>,
+    val2: Ptr<AgeTableAge>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -3642,16 +3507,16 @@ pub unsafe fn cmp_helper_ne_age_table_age(
     if *val1 != *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_i32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const i32,
-    val2: *const i32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<i32>,
+    val2: Ptr<i32>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -3659,16 +3524,16 @@ pub unsafe fn cmp_helper_ne_i32(
     if *val1 != *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_isize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const isize,
-    val2: *const isize,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<isize>,
+    val2: Ptr<isize>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -3676,16 +3541,16 @@ pub unsafe fn cmp_helper_ne_isize(
     if *val1 != *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_memory_range(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const __wrap_iter<*mut MemoryRange>,
-    val2: *const __wrap_iter<*mut MemoryRange>,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<__wrap_iter<Ptr<MemoryRange>>>,
+    val2: Ptr<__wrap_iter<Ptr<MemoryRange>>>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -3693,33 +3558,33 @@ pub unsafe fn cmp_helper_ne_memory_range(
     if !eq_wrap_iter(*val1, *val2) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_job_state(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const AtomicJobState,
-    val2: *const JobState,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<AtomicJobState>,
+    val2: Ptr<JobState>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if __atomic_base::to_value(val1 as *const __atomic_base<JobState, __cxx_atomic_base_impl<JobState>>) != *val2 {
+    if AtomicBaseFalse::<JobState, __cxx_atomic_base_impl<JobState>>::to_value(&*val1) != *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
-pub unsafe fn cmp_helper_ne_i8_ptr_mutrtcvoid(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut rt::c_void,
-    val2: *const *mut i8,
+pub unsafe fn cmp_helper_ne_i8_ptr(
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<rt::c_void>>,
+    val2: Ptr<Ptr<i8>>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -3727,84 +3592,101 @@ pub unsafe fn cmp_helper_ne_i8_ptr_mutrtcvoid(
     if !(*val2).is_null() {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_i8_ptr(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_i8_ptr(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_large_sampled_object(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut rt::c_void,
-    val2: *const BasicPersistent<LargeSampledObject, StrongPersistentPolicy>,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<rt::c_void>>,
+    val2: Ptr<BasicPersistent<LargeSampledObject, StrongPersistentPolicy>>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !BasicPersistent::to_ptr(val2).is_null() {
+    if !val2.to_ptr().is_null() {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_large_sampled_object(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_large_sampled_object(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_wasm_module(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut rt::c_void,
-    val2: *const shared_ptr<WasmModule, *const WasmModule>,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<rt::c_void>>,
+    val2: Ptr<shared_ptr<WasmModule>>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !eq_value(*val2, ptr::null_mut()) {
+    if !eq_value_ptrrtcvoid(*val2, Ptr::null()) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_wasm_module(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_wasm_module(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_i32_unique_ptr(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut rt::c_void,
-    val2: *const unique_ptr<i32, default_delete<i32>>,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<rt::c_void>>,
+    val2: Ptr<unique_ptr<i32, default_delete<i32>>>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !eq_unique_ptr(*val2, ptr::null_mut()) {
+    if !eq_unique_ptr(*val2, Ptr::null()) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_i32_unique_ptr(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_ptrrtcvoid_unique_ptr(ret, expr1, expr2, val1, val2, c"!=".p());
+    }
+}
+
+pub unsafe fn cmp_helper_ne_u8_ptrrtcvoid(
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<rt::c_void>>,
+    val2: Ptr<Ptr<u8>>,
+) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
+    if !(*val2).is_null() {
+        assertion_success(ret);
+    } else {
+        cmp_helper_op_failure_u8_ptrrtcvoid(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_stack_slot(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut rt::c_void,
-    val2: *const StackSlot,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<rt::c_void>>,
+    val2: Ptr<StackSlot>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !platform::eq(*val2, ptr::null_mut()) {
+    if !platform::eq(*val2, Ptr::null()) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_mutrtcvoid(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_ptrrtcvoid(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_fn(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut rt::c_void,
-    val2: *const Option<unsafe fn(*mut rt::c_void)>,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<rt::c_void>>,
+    val2: Ptr<Option<unsafe fn(*mut rt::c_void)>>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -3812,50 +3694,67 @@ pub unsafe fn cmp_helper_ne_fn(
     if (*val2).is_some() {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_mutrtcvoid(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_ptrrtcvoid(ret, expr1, expr2, val1, val2, c"!=".p());
+    }
+}
+
+pub unsafe fn cmp_helper_ne_void_ptrrtcvoid(
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<rt::c_void>>,
+    val2: Ptr<Ptr<rt::c_void>>,
+) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
+    if !(*val2).is_null() {
+        assertion_success(ret);
+    } else {
+        cmp_helper_op_failure_ptrrtcvoid(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_i8_array(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const string,
-    val2: *const [i8; 3],
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<string>,
+    val2: Ptr<[i8; 3]>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !eq_str(val1, val2 as *const i8) {
+    if !eq_str(val1, val2.cast()) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_i8_array(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_i8_array(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
-pub unsafe fn cmp_helper_ne_mutrtcvoid(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const unique_ptr<PropertyIterator, default_delete<PropertyIterator>>,
-    val2: *const *mut rt::c_void,
+pub unsafe fn cmp_helper_ne_ptrrtcvoid(
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<unique_ptr<PropertyIterator, default_delete<PropertyIterator>>>,
+    val2: Ptr<Ptr<rt::c_void>>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !eq_unique_ptr(*val1, ptr::null_mut()) {
+    if !eq_unique_ptr(*val1, Ptr::null()) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_unique_ptr(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_unique_ptr(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
-pub unsafe fn cmp_helper_ne_u32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u32,
-    val2: *const u32,
+pub unsafe fn cmp_helper_ne_u8_u8(
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<u8>>,
+    val2: Ptr<Ptr<u8>>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -3863,16 +3762,33 @@ pub unsafe fn cmp_helper_ne_u32(
     if *val1 != *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_u8_u8(ret, expr1, expr2, val1, val2, c"!=".p());
+    }
+}
+
+pub unsafe fn cmp_helper_ne_u32(
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<u32>,
+    val2: Ptr<u32>,
+) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
+    if *val1 != *val2 {
+        assertion_success(ret);
+    } else {
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_usize_u32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u32,
-    val2: *const usize,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<u32>,
+    val2: Ptr<usize>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -3880,16 +3796,16 @@ pub unsafe fn cmp_helper_ne_usize_u32(
     if *val1 as usize != *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_u32_2(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u32,
-    val2: *const u32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<u32>,
+    val2: Ptr<u32>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -3897,16 +3813,16 @@ pub unsafe fn cmp_helper_ne_u32_2(
     if *val1 != rt::load_volatile(val2) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_6(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_5(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_u32_3(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const usize,
-    val2: *const u32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<usize>,
+    val2: Ptr<u32>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -3914,16 +3830,16 @@ pub unsafe fn cmp_helper_ne_u32_3(
     if *val1 != *val2 as usize {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_usize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const usize,
-    val2: *const usize,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<usize>,
+    val2: Ptr<usize>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -3931,16 +3847,16 @@ pub unsafe fn cmp_helper_ne_usize(
     if *val1 != *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_usize_usize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const usize,
-    val2: *const usize,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<usize>,
+    val2: Ptr<usize>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -3948,16 +3864,16 @@ pub unsafe fn cmp_helper_ne_usize_usize(
     if *val1 != rt::load_volatile(val2) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_6(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_5(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_u16(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u16,
-    val2: *const u16,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<u16>,
+    val2: Ptr<u16>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -3965,67 +3881,33 @@ pub unsafe fn cmp_helper_ne_u16(
     if *val1 != *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_object(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const TracedReference<Object>,
-    val2: *const Local<Object>,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<TracedReference<Object>>,
+    val2: Ptr<Local<Object>>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if ne((*val1).base.base, val2) {
+    if ne(val1.base.base, val2) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
-pub unsafe fn cmp_helper_ne_time_delta(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const TimeDelta,
-    val2: *const TimeDelta,
-) {
-    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
-
-    // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !(*val1).eq(*val2) {
-        assertion_success(ret);
-    } else {
-        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
-    }
-}
-
-pub unsafe fn cmp_helper_ne_i32_unique_array(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const UniqueArray<i32>,
-    val2: *const UniqueArray<i32>,
-) {
-    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
-
-    // Implements the helper function for {ASSERT|EXPECT}_NE
-    if !unique_array::eq(val1, val2) {
-        assertion_success(ret);
-    } else {
-        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
-    }
-}
-
-pub unsafe fn cmp_helper_ne_segment_base(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const SegmentedTableBaseSegmentBase,
-    val2: *const SegmentedTableBaseSegmentBase,
+pub unsafe fn cmp_helper_ne_flags1(
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Flags1>,
+    val2: Ptr<Flags1>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -4033,50 +3915,101 @@ pub unsafe fn cmp_helper_ne_segment_base(
     if (*val1).ne(*val2) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"!=".p());
+    }
+}
+
+pub unsafe fn cmp_helper_ne_time_delta(
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<TimeDelta>,
+    val2: Ptr<TimeDelta>,
+) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
+    if !(*val1).eq(*val2) {
+        assertion_success(ret);
+    } else {
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".p());
+    }
+}
+
+pub unsafe fn cmp_helper_ne_i32_unique_array(
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<UniqueArray<i32>>,
+    val2: Ptr<UniqueArray<i32>>,
+) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
+    if !unique_array::eq(val1, val2) {
+        assertion_success(ret);
+    } else {
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".p());
+    }
+}
+
+pub unsafe fn cmp_helper_ne_segment_base(
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<SegmentedTableBaseSegmentBase>,
+    val2: Ptr<SegmentedTableBaseSegmentBase>,
+) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
+    if (*val1).ne(*val2) {
+        assertion_success(ret);
+    } else {
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_heap_object(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const TaggedHeapObject,
-    val2: *const TaggedHeapObject,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<TaggedHeapObject>,
+    val2: Ptr<TaggedHeapObject>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if (*val1).base.ne((*val2).base) {
+    if val1.base.ne(val2.base) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_map(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const Tagged<Map>,
-    val2: *const TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Tagged<Map>>,
+    val2: Ptr<TaggedReadOnly<ReadOnly<Map>, Tagged<Map>>>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if (*val1).base.base.ne((*val2).base.base.base) {
+    if val1.base.base.ne(val2.base.base.base) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_addressing_mode(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const AddressingMode,
-    val2: *const AddressingMode,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<AddressingMode>,
+    val2: Ptr<AddressingMode>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -4084,16 +4017,16 @@ pub unsafe fn cmp_helper_ne_addressing_mode(
     if *val1 != *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_4(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_4(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_deoptimize_parameters(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const DeoptimizeParameters,
-    val2: *const DeoptimizeParameters,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<DeoptimizeParameters>,
+    val2: Ptr<DeoptimizeParameters>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -4101,16 +4034,16 @@ pub unsafe fn cmp_helper_ne_deoptimize_parameters(
     if common_operator::ne(*val1, *val2) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_4(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_4(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_frame_state_info(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const FrameStateInfo,
-    val2: *const FrameStateInfo,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<FrameStateInfo>,
+    val2: Ptr<FrameStateInfo>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -4118,16 +4051,16 @@ pub unsafe fn cmp_helper_ne_frame_state_info(
     if frame_states::ne(val1, val2) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_4(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_4(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_instruction_operand_kind(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const InstructionOperandKind,
-    val2: *const InstructionOperandKind,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<InstructionOperandKind>,
+    val2: Ptr<InstructionOperandKind>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -4135,16 +4068,16 @@ pub unsafe fn cmp_helper_ne_instruction_operand_kind(
     if *val1 != *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_wasm_type_check_config(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const WasmTypeCheckConfig,
-    val2: *const WasmTypeCheckConfig,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<WasmTypeCheckConfig>,
+    val2: Ptr<WasmTypeCheckConfig>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -4152,16 +4085,33 @@ pub unsafe fn cmp_helper_ne_wasm_type_check_config(
     if !wasm_compiler_definitions::eq(*val1, *val2) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_4(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_4(ret, expr1, expr2, val1, val2, c"!=".p());
+    }
+}
+
+pub unsafe fn cmp_helper_ne_block_index(
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<BlockIndex>,
+    val2: Ptr<BlockIndex>,
+) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
+    if (*val1).ne(*val2) {
+        assertion_success(ret);
+    } else {
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_const_iterator(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const KnaMapIteratorI32,
-    val2: *const KnaMapConstIteratorI32KnaMap,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<KnaMapIteratorI32>,
+    val2: Ptr<KnaMapConstIteratorI32KnaMap>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -4169,839 +4119,853 @@ pub unsafe fn cmp_helper_ne_const_iterator(
     if (*val1).ne(val2) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_compactable_g_ced(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut rt::c_void,
-    val2: *const *mut unified_heap_snapshot_unittest::CompactableGCed,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<rt::c_void>>,
+    val2: Ptr<Ptr<unified_heap_snapshot_unittest::CompactableGCed>>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
     // Implements the helper function for {ASSERT|EXPECT}_NE
-    if *val1 != *val2 as *mut rt::c_void {
+    if *val1 != (*val2).cast() {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        gtest::cmp_helper_op_failure_void(ret, expr1, expr2, val1, val2, c"!=".p());
+    }
+}
+
+pub unsafe fn cmp_helper_ne_void_void(
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<rt::c_void>>,
+    val2: Ptr<Ptr<rt::c_void>>,
+) {
+    // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
+
+    // Implements the helper function for {ASSERT|EXPECT}_NE
+    if *val1 != *val2 {
+        assertion_success(ret);
+    } else {
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 /// Implements the helper function for {ASSERT|EXPECT}_LE
 pub unsafe fn cmp_helper_le_f64(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const f64,
-    val2: *const f64,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<f64>,
+    val2: Ptr<f64>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 <= *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"<=".p());
     }
 }
 
 pub unsafe fn cmp_helper_le_i32_i32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const i32,
-    val2: *const i32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<i32>,
+    val2: Ptr<i32>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 <= *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<=".p());
     }
 }
 
 pub unsafe fn cmp_helper_le_i32_isize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const i32,
-    val2: *const isize,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<i32>,
+    val2: Ptr<isize>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 as isize <= *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<=".p());
     }
 }
 
 pub unsafe fn cmp_helper_le_u8(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u8,
-    val2: *const i32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<u8>,
+    val2: Ptr<i32>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 as i32 <= *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_i32(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure_i32(ret, expr1, expr2, val1, val2, c"<=".p());
     }
 }
 
 pub unsafe fn cmp_helper_le_u32_u32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u32,
-    val2: *const u32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<u32>,
+    val2: Ptr<u32>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 <= *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<=".p());
     }
 }
 
 pub unsafe fn cmp_helper_le_u32_usize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u32,
-    val2: *const usize,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<u32>,
+    val2: Ptr<usize>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 as usize <= *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<=".p());
     }
 }
 
 pub unsafe fn cmp_helper_le_usize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const usize,
-    val2: *const usize,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<usize>,
+    val2: Ptr<usize>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 <= *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<=".p());
     }
 }
 
 pub unsafe fn cmp_helper_le_u16_usize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u16,
-    val2: *const usize,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<u16>,
+    val2: Ptr<usize>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 as usize <= *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<=".p());
     }
 }
 
 pub unsafe fn cmp_helper_le_u16_u16(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u16,
-    val2: *const u16,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<u16>,
+    val2: Ptr<u16>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 <= *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<=".p());
     }
 }
 
 pub unsafe fn cmp_helper_le_time_delta(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const TimeDelta,
-    val2: *const TimeDelta,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<TimeDelta>,
+    val2: Ptr<TimeDelta>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
-    if le_2((*val1).cmp(*val2), CmpUnspecifiedParam { _empty: 0 }) {
+    if le_2(val1.cmp(*val2), CmpUnspecifiedParam { _empty: 0 }) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"<=".p());
     }
 }
 
 pub unsafe fn cmp_helper_le_instance_type(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const InstanceType,
-    val2: *const InstanceType,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<InstanceType>,
+    val2: Ptr<InstanceType>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if *val1 <= *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"<=".p());
     }
 }
 
 pub unsafe fn cmp_helper_le_void(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut rt::c_void,
-    val2: *const StackSlot,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<rt::c_void>>,
+    val2: Ptr<StackSlot>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LE
     if le_cmp_unspecified_param(CmpUnspecifiedParam { _empty: 0 }, cmp(*val2, *val1)) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"<=".as_ptr());
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"<=".p());
     }
 }
 
 /// Implements the helper function for {ASSERT|EXPECT}_LT
 pub unsafe fn cmp_helper_lt_void(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *const rt::c_void,
-    val2: *const *const rt::c_void,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<rt::c_void>>,
+    val2: Ptr<Ptr<rt::c_void>>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"<".p());
     }
 }
 
 pub unsafe fn cmp_helper_lt_stack_slot(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *const rt::c_void,
-    val2: *const StackSlot,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<rt::c_void>>,
+    val2: Ptr<StackSlot>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
-    if *val1 < (*val2).to_void_ptr() as *const rt::c_void {
+    if *val1 < val2.to_void_ptr() {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"<".p());
     }
 }
 
 pub unsafe fn cmp_helper_lt_gc_info(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const [GCInfo; 0],
-    val2: *const [GCInfo; 0],
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<[GCInfo; 0]>,
+    val2: Ptr<[GCInfo; 0]>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
-    if (val1 as *const GCInfo) < val2 as *const GCInfo {
+    if val1.cast::<GCInfo>() < val2.cast() {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_4(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure_4(ret, expr1, expr2, val1, val2, c"<".p());
     }
 }
 
 pub unsafe fn cmp_helper_lt_f64(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const f64,
-    val2: *const f64,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<f64>,
+    val2: Ptr<f64>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"<".p());
     }
 }
 
 pub unsafe fn cmp_helper_lt_i32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const i32,
-    val2: *const i32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<i32>,
+    val2: Ptr<i32>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<".p());
     }
 }
 
 pub unsafe fn cmp_helper_lt_isize_i32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const i32,
-    val2: *const isize,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<i32>,
+    val2: Ptr<isize>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if (*val1 as isize) < *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<".p());
     }
 }
 
 pub unsafe fn cmp_helper_lt_isize_isize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const isize,
-    val2: *const isize,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<isize>,
+    val2: Ptr<isize>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<".p());
     }
 }
 
 pub unsafe fn cmp_helper_lt_isize_u32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u32,
-    val2: *const isize,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<u32>,
+    val2: Ptr<isize>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if (*val1 as isize) < *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<".p());
     }
 }
 
 pub unsafe fn cmp_helper_lt_u32_u32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u32,
-    val2: *const u32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<u32>,
+    val2: Ptr<u32>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<".p());
     }
 }
 
 pub unsafe fn cmp_helper_lt_usize_u32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u32,
-    val2: *const usize,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<u32>,
+    val2: Ptr<usize>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if (*val1 as usize) < *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<".p());
     }
 }
 
 pub unsafe fn cmp_helper_lt_u32_usize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const usize,
-    val2: *const u32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<usize>,
+    val2: Ptr<u32>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 as usize {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<".p());
     }
 }
 
 pub unsafe fn cmp_helper_lt_usize_usize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const usize,
-    val2: *const usize,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<usize>,
+    val2: Ptr<usize>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if *val1 < *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"<".p());
     }
 }
 
 pub unsafe fn cmp_helper_lt_time_delta(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const TimeDelta,
-    val2: *const TimeDelta,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<TimeDelta>,
+    val2: Ptr<TimeDelta>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
-    if lt_strong_ordering_2((*val1).cmp(*val2), CmpUnspecifiedParam { _empty: 0 }) {
+    if lt_strong_ordering_2(val1.cmp(*val2), CmpUnspecifiedParam { _empty: 0 }) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"<".p());
     }
 }
 
 pub unsafe fn cmp_helper_lt_segment_base(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const SegmentedTableBaseSegmentBase,
-    val2: *const SegmentedTableBaseSegmentBase,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<SegmentedTableBaseSegmentBase>,
+    val2: Ptr<SegmentedTableBaseSegmentBase>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_LT
     if (*val1).lt(*val2) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c"<".as_ptr());
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"<".p());
     }
 }
 
 /// Implements the helper function for {ASSERT|EXPECT}_GE
 pub unsafe fn cmp_helper_ge_f64(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const f64,
-    val2: *const f64,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<f64>,
+    val2: Ptr<f64>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 >= *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c">=".as_ptr());
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c">=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ge_i32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const i32,
-    val2: *const i32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<i32>,
+    val2: Ptr<i32>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 >= *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ge_isize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const isize,
-    val2: *const i32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<isize>,
+    val2: Ptr<i32>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 >= *val2 as isize {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ge_u8(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u8,
-    val2: *const i32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<u8>,
+    val2: Ptr<i32>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 as i32 >= *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_i32(ret, expr1, expr2, val1, val2, c">=".as_ptr());
+        cmp_helper_op_failure_i32(ret, expr1, expr2, val1, val2, c">=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ge_u32_u32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u32,
-    val2: *const u32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<u32>,
+    val2: Ptr<u32>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 >= *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ge_u32_usize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u32,
-    val2: *const usize,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<u32>,
+    val2: Ptr<usize>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 as usize >= *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ge_usize_u32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const usize,
-    val2: *const u32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<usize>,
+    val2: Ptr<u32>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 >= *val2 as usize {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ge_usize_usize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const usize,
-    val2: *const usize,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<usize>,
+    val2: Ptr<usize>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
     if *val1 >= *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ge_time_delta(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const TimeDelta,
-    val2: *const TimeDelta,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<TimeDelta>,
+    val2: Ptr<TimeDelta>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
-    if ge((*val1).cmp(*val2), CmpUnspecifiedParam { _empty: 0 }) {
+    if ge(val1.cmp(*val2), CmpUnspecifiedParam { _empty: 0 }) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c">=".as_ptr());
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c">=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ge_time_ticks(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const TimeTicks,
-    val2: *const TimeTicks,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<TimeTicks>,
+    val2: Ptr<TimeTicks>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
-    if ge((*val1).base.cmp((*val2).base), CmpUnspecifiedParam { _empty: 0 }) {
+    if ge(val1.cmp(val2.base), CmpUnspecifiedParam { _empty: 0 }) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c">=".as_ptr());
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c">=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ge_void(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut rt::c_void,
-    val2: *const StackSlot,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<rt::c_void>>,
+    val2: Ptr<StackSlot>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GE
     if ge_cmp_unspecified_param(CmpUnspecifiedParam { _empty: 0 }, cmp(*val2, *val1)) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c">=".as_ptr());
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c">=".p());
     }
 }
 
 /// Implements the helper function for {ASSERT|EXPECT}_GT
 pub unsafe fn cmp_helper_gt_stack_slot(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *const rt::c_void,
-    val2: *const StackSlot,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<rt::c_void>>,
+    val2: Ptr<StackSlot>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
-    if *val1 > (*val2).to_void_ptr() as *const rt::c_void {
+    if *val1 > val2.to_void_ptr() {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c">".p());
     }
 }
 
 pub unsafe fn cmp_helper_gt_f64(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const f64,
-    val2: *const f64,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<f64>,
+    val2: Ptr<f64>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c">".p());
     }
 }
 
 pub unsafe fn cmp_helper_gt_i32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const i32,
-    val2: *const i32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<i32>,
+    val2: Ptr<i32>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">".p());
     }
 }
 
 pub unsafe fn cmp_helper_gt_isize_i32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const isize,
-    val2: *const i32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<isize>,
+    val2: Ptr<i32>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 as isize {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">".p());
     }
 }
 
 pub unsafe fn cmp_helper_gt_isize_isize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const isize,
-    val2: *const isize,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<isize>,
+    val2: Ptr<isize>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">".p());
     }
 }
 
 pub unsafe fn cmp_helper_gt_u32_2(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u32,
-    val2: *const u32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<u32>,
+    val2: Ptr<u32>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">".p());
     }
 }
 
 pub unsafe fn cmp_helper_gt_usize_f64(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const usize,
-    val2: *const f64,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<usize>,
+    val2: Ptr<f64>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 as f64 > *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_f64(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure_f64(ret, expr1, expr2, val1, val2, c">".p());
     }
 }
 
 pub unsafe fn cmp_helper_gt_usize_u32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const usize,
-    val2: *const u32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<usize>,
+    val2: Ptr<u32>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 as usize {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">".p());
     }
 }
 
 pub unsafe fn cmp_helper_gt_usize_usize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const usize,
-    val2: *const usize,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<usize>,
+    val2: Ptr<usize>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">".p());
     }
 }
 
 pub unsafe fn cmp_helper_gt_u32(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u16,
-    val2: *const u32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<u16>,
+    val2: Ptr<u32>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 as u32 > *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">".p());
     }
 }
 
 pub unsafe fn cmp_helper_gt_u16(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const u16,
-    val2: *const u16,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<u16>,
+    val2: Ptr<u16>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if *val1 > *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c">".p());
     }
 }
 
 pub unsafe fn cmp_helper_gt_gc_epoch(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const GCEpoch,
-    val2: *const GCEpoch,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<GCEpoch>,
+    val2: Ptr<GCEpoch>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
     if gt_strong_ordering_2(strong_alias::cmp(*val1, *val2), CmpUnspecifiedParam { _empty: 0 }) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_4(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure_4(ret, expr1, expr2, val1, val2, c">".p());
     }
 }
 
 pub unsafe fn cmp_helper_gt_thread_ticks(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const ThreadTicks,
-    val2: *const ThreadTicks,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<ThreadTicks>,
+    val2: Ptr<ThreadTicks>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
-    if gt_strong_ordering_2((*val1).base.cmp((*val2).base), CmpUnspecifiedParam { _empty: 0 }) {
+    if gt_strong_ordering_2(val1.cmp(val2.base), CmpUnspecifiedParam { _empty: 0 }) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c">".p());
     }
 }
 
 pub unsafe fn cmp_helper_gt_time(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const Time,
-    val2: *const Time,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Time>,
+    val2: Ptr<Time>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
-    if gt_strong_ordering_2((*val1).base.cmp((*val2).base), CmpUnspecifiedParam { _empty: 0 }) {
+    if gt_strong_ordering_2(val1.cmp(val2.base), CmpUnspecifiedParam { _empty: 0 }) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_4(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure_4(ret, expr1, expr2, val1, val2, c">".p());
     }
 }
 
 pub unsafe fn cmp_helper_gt_time_delta(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const TimeDelta,
-    val2: *const TimeDelta,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<TimeDelta>,
+    val2: Ptr<TimeDelta>,
 ) {
     // Implements the helper function for {ASSERT|EXPECT}_GT
-    if gt_strong_ordering_2((*val1).cmp(*val2), CmpUnspecifiedParam { _empty: 0 }) {
+    if gt_strong_ordering_2(val1.cmp(*val2), CmpUnspecifiedParam { _empty: 0 }) {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_3(ret, expr1, expr2, val1, val2, c">".as_ptr());
+        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c">".p());
     }
 }
 
 impl WithParamInterface<i32> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(WITH_PARAM_INTERFACE_I32_VTABLE), _of: PhantomData } }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn new() -> Self {
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_I32_VTABLE)), _of: PhantomData }
+    }
 
     /// The current parameter value. Is also available in the test fixture's
     /// constructor.
     #[inline]
-    pub unsafe fn get_param() -> *const i32 {
+    pub unsafe fn get_param() -> Ptr<i32> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_I32.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_I32.p()
     }
@@ -5009,110 +4973,101 @@ impl WithParamInterface<i32> {
     /// Sets parameter value. The caller is responsible for making sure the value
     /// remains alive and unchanged throughout the current test.
     #[inline]
-    pub unsafe fn set_param(parameter: *const i32) { *WITH_PARAM_INTERFACE_PARAMETER_I32.p() = parameter; }
+    pub unsafe fn set_param(parameter: Ptr<i32>) { *WITH_PARAM_INTERFACE_PARAMETER_I32.p().m() = parameter; }
 }
 
 impl WithParamInterface<path> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(WITH_PARAM_INTERFACE_PATH_VTABLE), _of: PhantomData } }
+    pub unsafe fn new() -> Self {
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_PATH_VTABLE)), _of: PhantomData }
+    }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const path {
+    pub unsafe fn get_param() -> Ptr<path> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_PATH.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_PATH.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const path) { *WITH_PARAM_INTERFACE_PARAMETER_PATH.p() = parameter; }
+    pub unsafe fn set_param(parameter: Ptr<path>) { *WITH_PARAM_INTERFACE_PARAMETER_PATH.p().m() = parameter; }
 }
 
 impl WithParamInterface<TupleBoolBool> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(WITH_PARAM_INTERFACE_BOOL_VTABLE), _of: PhantomData } }
+    pub unsafe fn new() -> Self {
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_BOOL_VTABLE)), _of: PhantomData }
+    }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const TupleBoolBool {
+    pub unsafe fn get_param() -> Ptr<TupleBoolBool> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_BOOL.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_BOOL.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const TupleBoolBool) { *WITH_PARAM_INTERFACE_PARAMETER_BOOL.p() = parameter; }
+    pub unsafe fn set_param(parameter: Ptr<TupleBoolBool>) { *WITH_PARAM_INTERFACE_PARAMETER_BOOL.p().m() = parameter; }
 }
 
 impl WithParamInterface<TupleI32TestCaseData> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(WITH_PARAM_INTERFACE_I32_TUPLE_VTABLE), _of: PhantomData } }
+    pub unsafe fn new() -> Self {
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_I32_TUPLE_VTABLE)), _of: PhantomData }
+    }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const TupleI32TestCaseData {
+    pub unsafe fn get_param() -> Ptr<TupleI32TestCaseData> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_I32_TUPLE.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_I32_TUPLE.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const TupleI32TestCaseData) {
-        *WITH_PARAM_INTERFACE_PARAMETER_I32_TUPLE.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<TupleI32TestCaseData>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_I32_TUPLE.p().m() = parameter;
     }
 }
 
@@ -5120,1022 +5075,896 @@ impl WithParamInterface<TupleMachineRepresentationMachineRepresentation> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            vptr: rt::table!(WITH_PARAM_INTERFACE_MACHINE_REPRESENTATION_MACHINE_REPRESENTATION_VTABLE),
+            vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_MACHINE_REPRESENTATION_MACHINE_REPRESENTATION_VTABLE)),
             _of: PhantomData,
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const TupleMachineRepresentationMachineRepresentation {
+    pub unsafe fn get_param() -> Ptr<TupleMachineRepresentationMachineRepresentation> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_MACHINE_REPRESENTATION.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_MACHINE_REPRESENTATION.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const TupleMachineRepresentationMachineRepresentation) {
-        *WITH_PARAM_INTERFACE_PARAMETER_MACHINE_REPRESENTATION.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<TupleMachineRepresentationMachineRepresentation>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_MACHINE_REPRESENTATION.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<TupleMachineRepresentationMachineType> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_MACHINE_REPRESENTATION_MACHINE_TYPE_VTABLE), _of: PhantomData }
+        Self {
+            vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_MACHINE_REPRESENTATION_MACHINE_TYPE_VTABLE)),
+            _of: PhantomData,
+        }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const TupleMachineRepresentationMachineType {
+    pub unsafe fn get_param() -> Ptr<TupleMachineRepresentationMachineType> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_MACHINE_REPRESENTATION_2.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_MACHINE_REPRESENTATION_2.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const TupleMachineRepresentationMachineType) {
-        *WITH_PARAM_INTERFACE_PARAMETER_MACHINE_REPRESENTATION_2.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<TupleMachineRepresentationMachineType>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_MACHINE_REPRESENTATION_2.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<TupleParameterType> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_PARAMETER_TYPE_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_PARAMETER_TYPE_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const TupleParameterType {
+    pub unsafe fn get_param() -> Ptr<TupleParameterType> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_PARAMETER_TYPE.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_PARAMETER_TYPE.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const TupleParameterType) {
-        *WITH_PARAM_INTERFACE_PARAMETER_PARAMETER_TYPE.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<TupleParameterType>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_PARAMETER_TYPE.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<tuple<ValueType, bool, SharedFlag>> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_VALUE_TYPE_BOOL_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_VALUE_TYPE_BOOL_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const tuple<ValueType, bool, SharedFlag> {
+    pub unsafe fn get_param() -> Ptr<tuple<ValueType, bool, SharedFlag>> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const tuple<ValueType, bool, SharedFlag>) {
-        *WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<tuple<ValueType, bool, SharedFlag>>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<TupleValueTypeSharedFlagSharedFlagTag> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_VALUE_TYPE_SHARED_FLAG_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_VALUE_TYPE_SHARED_FLAG_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const TupleValueTypeSharedFlagSharedFlagTag {
+    pub unsafe fn get_param() -> Ptr<TupleValueTypeSharedFlagSharedFlagTag> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE_2.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE_2.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const TupleValueTypeSharedFlagSharedFlagTag) {
-        *WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE_2.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<TupleValueTypeSharedFlagSharedFlagTag>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE_2.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<FlagAndName> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_FLAG_AND_NAME_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_FLAG_AND_NAME_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const FlagAndName {
+    pub unsafe fn get_param() -> Ptr<FlagAndName> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_FLAG_AND_NAME.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_FLAG_AND_NAME.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const FlagAndName) {
-        *WITH_PARAM_INTERFACE_PARAMETER_FLAG_AND_NAME.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<FlagAndName>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_FLAG_AND_NAME.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<MachineType> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_MACHINE_TYPE_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_MACHINE_TYPE_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const MachineType {
+    pub unsafe fn get_param() -> Ptr<MachineType> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_MACHINE_TYPE.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_MACHINE_TYPE.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const MachineType) {
-        *WITH_PARAM_INTERFACE_PARAMETER_MACHINE_TYPE.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<MachineType>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_MACHINE_TYPE.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<MicrotaskQueueTestConfig> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_MICROTASK_QUEUE_TEST_CONFIG_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_MICROTASK_QUEUE_TEST_CONFIG_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const MicrotaskQueueTestConfig {
+    pub unsafe fn get_param() -> Ptr<MicrotaskQueueTestConfig> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_MICROTASK_QUEUE_TEST_CONFIG.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_MICROTASK_QUEUE_TEST_CONFIG.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const MicrotaskQueueTestConfig) {
-        *WITH_PARAM_INTERFACE_PARAMETER_MICROTASK_QUEUE_TEST_CONFIG.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<MicrotaskQueueTestConfig>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_MICROTASK_QUEUE_TEST_CONFIG.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<FunctionId> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(WITH_PARAM_INTERFACE_FUNCTION_ID_VTABLE), _of: PhantomData } }
+    pub unsafe fn new() -> Self {
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_FUNCTION_ID_VTABLE)), _of: PhantomData }
+    }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const FunctionId {
+    pub unsafe fn get_param() -> Ptr<FunctionId> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_FUNCTION_ID.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_FUNCTION_ID.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const FunctionId) {
-        *WITH_PARAM_INTERFACE_PARAMETER_FUNCTION_ID.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<FunctionId>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_FUNCTION_ID.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<ElementAccess> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_ELEMENT_ACCESS_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_ELEMENT_ACCESS_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const ElementAccess {
+    pub unsafe fn get_param() -> Ptr<ElementAccess> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_ELEMENT_ACCESS.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_ELEMENT_ACCESS.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const ElementAccess) {
-        *WITH_PARAM_INTERFACE_PARAMETER_ELEMENT_ACCESS.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<ElementAccess>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_ELEMENT_ACCESS.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<SharedOperator> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_SHARED_OPERATOR_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_SHARED_OPERATOR_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const SharedOperator {
+    pub unsafe fn get_param() -> Ptr<SharedOperator> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const SharedOperator) {
-        *WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<SharedOperator>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<js_operator_unittest::SharedOperator> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_SHARED_OPERATOR_2_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_SHARED_OPERATOR_2_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const js_operator_unittest::SharedOperator {
+    pub unsafe fn get_param() -> Ptr<js_operator_unittest::SharedOperator> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR_2.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR_2.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const js_operator_unittest::SharedOperator) {
-        *WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR_2.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<js_operator_unittest::SharedOperator>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR_2.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<PureOperator> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_PURE_OPERATOR_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_PURE_OPERATOR_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const PureOperator {
+    pub unsafe fn get_param() -> Ptr<PureOperator> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_PURE_OPERATOR.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_PURE_OPERATOR.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const PureOperator) {
-        *WITH_PARAM_INTERFACE_PARAMETER_PURE_OPERATOR.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<PureOperator>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_PURE_OPERATOR.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<BinaryOperation> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_BINARY_OPERATION_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_BINARY_OPERATION_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const BinaryOperation {
+    pub unsafe fn get_param() -> Ptr<BinaryOperation> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_BINARY_OPERATION.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_BINARY_OPERATION.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const BinaryOperation) {
-        *WITH_PARAM_INTERFACE_PARAMETER_BINARY_OPERATION.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<BinaryOperation>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_BINARY_OPERATION.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<LoadWithToInt64Extension> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_LOAD_WITH_TO_INT64_EXTENSION_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_LOAD_WITH_TO_INT64_EXTENSION_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const LoadWithToInt64Extension {
+    pub unsafe fn get_param() -> Ptr<LoadWithToInt64Extension> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_LOAD_WITH_TO_INT64_EXTENSION.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_LOAD_WITH_TO_INT64_EXTENSION.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const LoadWithToInt64Extension) {
-        *WITH_PARAM_INTERFACE_PARAMETER_LOAD_WITH_TO_INT64_EXTENSION.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<LoadWithToInt64Extension>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_LOAD_WITH_TO_INT64_EXTENSION.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<MachInst2> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(WITH_PARAM_INTERFACE_MACH_INST2_VTABLE), _of: PhantomData } }
+    pub unsafe fn new() -> Self {
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_MACH_INST2_VTABLE)), _of: PhantomData }
+    }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const MachInst2 {
+    pub unsafe fn get_param() -> Ptr<MachInst2> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_MACH_INST2.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_MACH_INST2.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const MachInst2) { *WITH_PARAM_INTERFACE_PARAMETER_MACH_INST2.p() = parameter; }
+    pub unsafe fn set_param(parameter: Ptr<MachInst2>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_MACH_INST2.p().m() = parameter;
+    }
 }
 
 impl WithParamInterface<MemoryAccess> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_MEMORY_ACCESS_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_MEMORY_ACCESS_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const MemoryAccess {
+    pub unsafe fn get_param() -> Ptr<MemoryAccess> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_MEMORY_ACCESS.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_MEMORY_ACCESS.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const MemoryAccess) {
-        *WITH_PARAM_INTERFACE_PARAMETER_MEMORY_ACCESS.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<MemoryAccess>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_MEMORY_ACCESS.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<AddOrSub128> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_ADD_OR_SUB128_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_ADD_OR_SUB128_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const AddOrSub128 {
+    pub unsafe fn get_param() -> Ptr<AddOrSub128> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_ADD_OR_SUB128.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_ADD_OR_SUB128.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const AddOrSub128) {
-        *WITH_PARAM_INTERFACE_PARAMETER_ADD_OR_SUB128.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<AddOrSub128>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_ADD_OR_SUB128.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<ArchShuffle> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_ARCH_SHUFFLE_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_ARCH_SHUFFLE_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const ArchShuffle {
+    pub unsafe fn get_param() -> Ptr<ArchShuffle> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_ARCH_SHUFFLE.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_ARCH_SHUFFLE.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const ArchShuffle) {
-        *WITH_PARAM_INTERFACE_PARAMETER_ARCH_SHUFFLE.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<ArchShuffle>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_ARCH_SHUFFLE.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<BoundedLoop> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_BOUNDED_LOOP_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_BOUNDED_LOOP_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const BoundedLoop {
+    pub unsafe fn get_param() -> Ptr<BoundedLoop> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_LOOP.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_LOOP.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const BoundedLoop) {
-        *WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_LOOP.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<BoundedLoop>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_LOOP.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<BoundedPartialLoop> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_BOUNDED_PARTIAL_LOOP_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_BOUNDED_PARTIAL_LOOP_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const BoundedPartialLoop {
+    pub unsafe fn get_param() -> Ptr<BoundedPartialLoop> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_PARTIAL_LOOP.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_PARTIAL_LOOP.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const BoundedPartialLoop) {
-        *WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_PARTIAL_LOOP.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<BoundedPartialLoop>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_PARTIAL_LOOP.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<OverflowBinopOp> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_OVERFLOW_BINOP_OP_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_OVERFLOW_BINOP_OP_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const OverflowBinopOp {
+    pub unsafe fn get_param() -> Ptr<OverflowBinopOp> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_OVERFLOW_BINOP_OP.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_OVERFLOW_BINOP_OP.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const OverflowBinopOp) {
-        *WITH_PARAM_INTERFACE_PARAMETER_OVERFLOW_BINOP_OP.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<OverflowBinopOp>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_OVERFLOW_BINOP_OP.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<ShuffleWithZeroInput> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_SHUFFLE_WITH_ZERO_INPUT_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_SHUFFLE_WITH_ZERO_INPUT_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const ShuffleWithZeroInput {
+    pub unsafe fn get_param() -> Ptr<ShuffleWithZeroInput> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_SHUFFLE_WITH_ZERO_INPUT.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_SHUFFLE_WITH_ZERO_INPUT.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const ShuffleWithZeroInput) {
-        *WITH_PARAM_INTERFACE_PARAMETER_SHUFFLE_WITH_ZERO_INPUT.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<ShuffleWithZeroInput>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_SHUFFLE_WITH_ZERO_INPUT.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<SwizzleConstants> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_SWIZZLE_CONSTANTS_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_SWIZZLE_CONSTANTS_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const SwizzleConstants {
+    pub unsafe fn get_param() -> Ptr<SwizzleConstants> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_SWIZZLE_CONSTANTS.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_SWIZZLE_CONSTANTS.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const SwizzleConstants) {
-        *WITH_PARAM_INTERFACE_PARAMETER_SWIZZLE_CONSTANTS.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<SwizzleConstants>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_SWIZZLE_CONSTANTS.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<AddressType> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_ADDRESS_TYPE_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_ADDRESS_TYPE_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const AddressType {
+    pub unsafe fn get_param() -> Ptr<AddressType> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_ADDRESS_TYPE.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_ADDRESS_TYPE.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const AddressType) {
-        *WITH_PARAM_INTERFACE_PARAMETER_ADDRESS_TYPE.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<AddressType>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_ADDRESS_TYPE.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<CompileType> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_COMPILE_TYPE_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_COMPILE_TYPE_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const CompileType {
+    pub unsafe fn get_param() -> Ptr<CompileType> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_COMPILE_TYPE.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_COMPILE_TYPE.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const CompileType) {
-        *WITH_PARAM_INTERFACE_PARAMETER_COMPILE_TYPE.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<CompileType>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_COMPILE_TYPE.p().m() = parameter;
     }
 }
 
 impl WithParamInterface<TrapHandlerStyle> {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(WITH_PARAM_INTERFACE_TRAP_HANDLER_STYLE_VTABLE), _of: PhantomData }
+        Self { vptr: Ptr::new(rt::table!(WITH_PARAM_INTERFACE_TRAP_HANDLER_STYLE_VTABLE)), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
-
-    #[inline]
-    pub unsafe fn get_param() -> *const TrapHandlerStyle {
+    pub unsafe fn get_param() -> Ptr<TrapHandlerStyle> {
         if !is_true(!(*WITH_PARAM_INTERFACE_PARAMETER_TRAP_HANDLER_STYLE.p()).is_null()) {
-            {
-                rt::temp!(t, GTestLog);
-                GTestLog::construct(
-                    t.p(),
+            rt::object!(
+                t = GTestLog::construct(
                     GTestLogSeverity::GTEST_FATAL,
-                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".as_ptr(),
-                    1711,
-                );
+                    c"../../third_party/googletest/src/googletest/include/gtest/gtest.h".p(),
+                    1711
+                )
+            );
+            print_str(
                 print_str(
-                    print_str(
-                        print_str(GTestLog::get_stream(t.live()), c"Condition parameter_ != nullptr failed. ".as_ptr()),
-                        c"GetParam() can only be called inside a value-parameterized test ".as_ptr(),
-                    ),
-                    c"-- did you intend to write TEST_P instead of TEST_F?".as_ptr(),
-                );
-            }
+                    print_str(t.get_stream(), c"Condition parameter_ != nullptr failed. ".p()),
+                    c"GetParam() can only be called inside a value-parameterized test ".p(),
+                ),
+                c"-- did you intend to write TEST_P instead of TEST_F?".p(),
+            );
         }
         *WITH_PARAM_INTERFACE_PARAMETER_TRAP_HANDLER_STYLE.p()
     }
 
     #[inline]
-    pub unsafe fn set_param(parameter: *const TrapHandlerStyle) {
-        *WITH_PARAM_INTERFACE_PARAMETER_TRAP_HANDLER_STYLE.p() = parameter;
+    pub unsafe fn set_param(parameter: Ptr<TrapHandlerStyle>) {
+        *WITH_PARAM_INTERFACE_PARAMETER_TRAP_HANDLER_STYLE.p().m() = parameter;
     }
 }
 
@@ -6159,10 +5988,10 @@ impl WithParamInterface<TrapHandlerStyle> {
 //   ~FooTest() override {
 //     // Can use GetParam() here.
 //   }
-//   void SetUp() override {
+//   void set_up() override {
 //     // Can use GetParam() here.
 //   }
-//   void TearDown override {
+//   void tear_down override {
 //     // Can use GetParam() here.
 //   }
 // };
@@ -6178,10 +6007,10 @@ pub static WITH_PARAM_INTERFACE_I32_VTABLE: rt::Const<(rt::VTable<WithParamInter
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<i32> {
-            destroy: WithParamInterface::<i32>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WithParamInterface::<i32>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             _of: PhantomData,
         },
@@ -6192,10 +6021,10 @@ pub static WITH_PARAM_INTERFACE_PATH_VTABLE: rt::Const<(rt::VTable<WithParamInte
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<path> {
-            destroy: WithParamInterface::<path>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WithParamInterface::<path>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             _of: PhantomData,
         },
@@ -6206,10 +6035,10 @@ pub static WITH_PARAM_INTERFACE_BOOL_VTABLE: rt::Const<(rt::VTable<WithParamInte
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<TupleBoolBool> {
-            destroy: WithParamInterface::<TupleBoolBool>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WithParamInterface::<TupleBoolBool>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             _of: PhantomData,
         },
@@ -6221,10 +6050,10 @@ pub static WITH_PARAM_INTERFACE_I32_TUPLE_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WithParamInterfaceVtable::<TupleI32TestCaseData> {
-        destroy: WithParamInterface::<TupleI32TestCaseData>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WithParamInterface::<TupleI32TestCaseData>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         _of: PhantomData,
     },
@@ -6236,10 +6065,10 @@ pub static WITH_PARAM_INTERFACE_MACHINE_REPRESENTATION_MACHINE_REPRESENTATION_VT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WithParamInterfaceVtable::<TupleMachineRepresentationMachineRepresentation> {
-        destroy: WithParamInterface::<TupleMachineRepresentationMachineRepresentation>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WithParamInterface::<TupleMachineRepresentationMachineRepresentation>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         _of: PhantomData,
     },
@@ -6251,10 +6080,10 @@ pub static WITH_PARAM_INTERFACE_MACHINE_REPRESENTATION_MACHINE_TYPE_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WithParamInterfaceVtable::<TupleMachineRepresentationMachineType> {
-        destroy: WithParamInterface::<TupleMachineRepresentationMachineType>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WithParamInterface::<TupleMachineRepresentationMachineType>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         _of: PhantomData,
     },
@@ -6266,10 +6095,10 @@ pub static WITH_PARAM_INTERFACE_PARAMETER_TYPE_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WithParamInterfaceVtable::<TupleParameterType> {
-        destroy: WithParamInterface::<TupleParameterType>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WithParamInterface::<TupleParameterType>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         _of: PhantomData,
     },
@@ -6281,10 +6110,10 @@ pub static WITH_PARAM_INTERFACE_VALUE_TYPE_BOOL_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WithParamInterfaceVtable::<tuple<ValueType, bool, SharedFlag>> {
-        destroy: WithParamInterface::<tuple<ValueType, bool, SharedFlag>>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WithParamInterface::<tuple<ValueType, bool, SharedFlag>>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         _of: PhantomData,
     },
@@ -6296,10 +6125,10 @@ pub static WITH_PARAM_INTERFACE_VALUE_TYPE_SHARED_FLAG_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WithParamInterfaceVtable::<TupleValueTypeSharedFlagSharedFlagTag> {
-        destroy: WithParamInterface::<TupleValueTypeSharedFlagSharedFlagTag>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WithParamInterface::<TupleValueTypeSharedFlagSharedFlagTag>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         _of: PhantomData,
     },
@@ -6310,10 +6139,10 @@ pub static WITH_PARAM_INTERFACE_FLAG_AND_NAME_VTABLE: rt::Const<(rt::VTable<With
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<FlagAndName> {
-            destroy: WithParamInterface::<FlagAndName>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WithParamInterface::<FlagAndName>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             _of: PhantomData,
         },
@@ -6324,10 +6153,10 @@ pub static WITH_PARAM_INTERFACE_MACHINE_TYPE_VTABLE: rt::Const<(rt::VTable<WithP
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<MachineType> {
-            destroy: WithParamInterface::<MachineType>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WithParamInterface::<MachineType>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             _of: PhantomData,
         },
@@ -6339,10 +6168,10 @@ pub static WITH_PARAM_INTERFACE_MICROTASK_QUEUE_TEST_CONFIG_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WithParamInterfaceVtable::<MicrotaskQueueTestConfig> {
-        destroy: WithParamInterface::<MicrotaskQueueTestConfig>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WithParamInterface::<MicrotaskQueueTestConfig>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         _of: PhantomData,
     },
@@ -6353,10 +6182,10 @@ pub static WITH_PARAM_INTERFACE_FUNCTION_ID_VTABLE: rt::Const<(rt::VTable<WithPa
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<FunctionId> {
-            destroy: WithParamInterface::<FunctionId>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WithParamInterface::<FunctionId>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             _of: PhantomData,
         },
@@ -6368,10 +6197,10 @@ pub static WITH_PARAM_INTERFACE_ELEMENT_ACCESS_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WithParamInterfaceVtable::<ElementAccess> {
-        destroy: WithParamInterface::<ElementAccess>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WithParamInterface::<ElementAccess>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         _of: PhantomData,
     },
@@ -6383,10 +6212,10 @@ pub static WITH_PARAM_INTERFACE_SHARED_OPERATOR_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WithParamInterfaceVtable::<SharedOperator> {
-        destroy: WithParamInterface::<SharedOperator>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WithParamInterface::<SharedOperator>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         _of: PhantomData,
     },
@@ -6398,10 +6227,10 @@ pub static WITH_PARAM_INTERFACE_SHARED_OPERATOR_2_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WithParamInterfaceVtable::<js_operator_unittest::SharedOperator> {
-        destroy: WithParamInterface::<js_operator_unittest::SharedOperator>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WithParamInterface::<js_operator_unittest::SharedOperator>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         _of: PhantomData,
     },
@@ -6412,10 +6241,10 @@ pub static WITH_PARAM_INTERFACE_PURE_OPERATOR_VTABLE: rt::Const<(rt::VTable<With
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<PureOperator> {
-            destroy: WithParamInterface::<PureOperator>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WithParamInterface::<PureOperator>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             _of: PhantomData,
         },
@@ -6427,10 +6256,10 @@ pub static WITH_PARAM_INTERFACE_BINARY_OPERATION_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WithParamInterfaceVtable::<BinaryOperation> {
-        destroy: WithParamInterface::<BinaryOperation>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WithParamInterface::<BinaryOperation>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         _of: PhantomData,
     },
@@ -6442,10 +6271,10 @@ pub static WITH_PARAM_INTERFACE_LOAD_WITH_TO_INT64_EXTENSION_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WithParamInterfaceVtable::<LoadWithToInt64Extension> {
-        destroy: WithParamInterface::<LoadWithToInt64Extension>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WithParamInterface::<LoadWithToInt64Extension>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         _of: PhantomData,
     },
@@ -6456,10 +6285,10 @@ pub static WITH_PARAM_INTERFACE_MACH_INST2_VTABLE: rt::Const<(rt::VTable<WithPar
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<MachInst2> {
-            destroy: WithParamInterface::<MachInst2>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WithParamInterface::<MachInst2>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             _of: PhantomData,
         },
@@ -6470,10 +6299,10 @@ pub static WITH_PARAM_INTERFACE_MEMORY_ACCESS_VTABLE: rt::Const<(rt::VTable<With
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<MemoryAccess> {
-            destroy: WithParamInterface::<MemoryAccess>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WithParamInterface::<MemoryAccess>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             _of: PhantomData,
         },
@@ -6484,10 +6313,10 @@ pub static WITH_PARAM_INTERFACE_ADD_OR_SUB128_VTABLE: rt::Const<(rt::VTable<With
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<AddOrSub128> {
-            destroy: WithParamInterface::<AddOrSub128>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WithParamInterface::<AddOrSub128>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             _of: PhantomData,
         },
@@ -6498,10 +6327,10 @@ pub static WITH_PARAM_INTERFACE_ARCH_SHUFFLE_VTABLE: rt::Const<(rt::VTable<WithP
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<ArchShuffle> {
-            destroy: WithParamInterface::<ArchShuffle>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WithParamInterface::<ArchShuffle>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             _of: PhantomData,
         },
@@ -6512,10 +6341,10 @@ pub static WITH_PARAM_INTERFACE_BOUNDED_LOOP_VTABLE: rt::Const<(rt::VTable<WithP
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<BoundedLoop> {
-            destroy: WithParamInterface::<BoundedLoop>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WithParamInterface::<BoundedLoop>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             _of: PhantomData,
         },
@@ -6527,10 +6356,10 @@ pub static WITH_PARAM_INTERFACE_BOUNDED_PARTIAL_LOOP_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WithParamInterfaceVtable::<BoundedPartialLoop> {
-        destroy: WithParamInterface::<BoundedPartialLoop>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WithParamInterface::<BoundedPartialLoop>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         _of: PhantomData,
     },
@@ -6542,10 +6371,10 @@ pub static WITH_PARAM_INTERFACE_OVERFLOW_BINOP_OP_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WithParamInterfaceVtable::<OverflowBinopOp> {
-        destroy: WithParamInterface::<OverflowBinopOp>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WithParamInterface::<OverflowBinopOp>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         _of: PhantomData,
     },
@@ -6557,10 +6386,10 @@ pub static WITH_PARAM_INTERFACE_SHUFFLE_WITH_ZERO_INPUT_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WithParamInterfaceVtable::<ShuffleWithZeroInput> {
-        destroy: WithParamInterface::<ShuffleWithZeroInput>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WithParamInterface::<ShuffleWithZeroInput>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         _of: PhantomData,
     },
@@ -6572,10 +6401,10 @@ pub static WITH_PARAM_INTERFACE_SWIZZLE_CONSTANTS_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WithParamInterfaceVtable::<SwizzleConstants> {
-        destroy: WithParamInterface::<SwizzleConstants>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WithParamInterface::<SwizzleConstants>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         _of: PhantomData,
     },
@@ -6586,10 +6415,10 @@ pub static WITH_PARAM_INTERFACE_ADDRESS_TYPE_VTABLE: rt::Const<(rt::VTable<WithP
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<AddressType> {
-            destroy: WithParamInterface::<AddressType>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WithParamInterface::<AddressType>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             _of: PhantomData,
         },
@@ -6600,10 +6429,10 @@ pub static WITH_PARAM_INTERFACE_COMPILE_TYPE_VTABLE: rt::Const<(rt::VTable<WithP
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<CompileType> {
-            destroy: WithParamInterface::<CompileType>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WithParamInterface::<CompileType>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             _of: PhantomData,
         },
@@ -6615,191 +6444,153 @@ pub static WITH_PARAM_INTERFACE_TRAP_HANDLER_STYLE_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WithParamInterfaceVtable::<TrapHandlerStyle> {
-        destroy: WithParamInterface::<TrapHandlerStyle>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WithParamInterface::<TrapHandlerStyle>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         _of: PhantomData,
     },
 },));
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_I32: rt::Global<*const i32> = rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_I32: rt::Global<Ptr<i32>> = rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_PATH: rt::Global<*const path> = rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_PATH: rt::Global<Ptr<path>> = rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_BOOL: rt::Global<*const TupleBoolBool> = rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_BOOL: rt::Global<Ptr<TupleBoolBool>> = rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_I32_TUPLE: rt::Global<*const TupleI32TestCaseData> =
-    rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_I32_TUPLE: rt::Global<Ptr<TupleI32TestCaseData>> =
+    rt::Global::new(Ptr::null());
 
 pub static WITH_PARAM_INTERFACE_PARAMETER_MACHINE_REPRESENTATION: rt::Global<
-    *const TupleMachineRepresentationMachineRepresentation,
-> = rt::Global::new(ptr::null());
+    Ptr<TupleMachineRepresentationMachineRepresentation>,
+> = rt::Global::new(Ptr::null());
 
 pub static WITH_PARAM_INTERFACE_PARAMETER_MACHINE_REPRESENTATION_2: rt::Global<
-    *const TupleMachineRepresentationMachineType,
-> = rt::Global::new(ptr::null());
+    Ptr<TupleMachineRepresentationMachineType>,
+> = rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_PARAMETER_TYPE: rt::Global<*const TupleParameterType> =
-    rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_PARAMETER_TYPE: rt::Global<Ptr<TupleParameterType>> =
+    rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE: rt::Global<*const tuple<ValueType, bool, SharedFlag>> =
-    rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE: rt::Global<Ptr<tuple<ValueType, bool, SharedFlag>>> =
+    rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE_2: rt::Global<*const TupleValueTypeSharedFlagSharedFlagTag> =
-    rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_VALUE_TYPE_2: rt::Global<Ptr<TupleValueTypeSharedFlagSharedFlagTag>> =
+    rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_FLAG_AND_NAME: rt::Global<*const FlagAndName> = rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_FLAG_AND_NAME: rt::Global<Ptr<FlagAndName>> = rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_MACHINE_TYPE: rt::Global<*const MachineType> = rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_MACHINE_TYPE: rt::Global<Ptr<MachineType>> = rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_MICROTASK_QUEUE_TEST_CONFIG: rt::Global<*const MicrotaskQueueTestConfig> =
-    rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_MICROTASK_QUEUE_TEST_CONFIG: rt::Global<Ptr<MicrotaskQueueTestConfig>> =
+    rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_FUNCTION_ID: rt::Global<*const FunctionId> = rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_FUNCTION_ID: rt::Global<Ptr<FunctionId>> = rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_ELEMENT_ACCESS: rt::Global<*const ElementAccess> =
-    rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_ELEMENT_ACCESS: rt::Global<Ptr<ElementAccess>> = rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR: rt::Global<*const SharedOperator> =
-    rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR: rt::Global<Ptr<SharedOperator>> =
+    rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR_2: rt::Global<*const js_operator_unittest::SharedOperator> =
-    rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_SHARED_OPERATOR_2: rt::Global<Ptr<js_operator_unittest::SharedOperator>> =
+    rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_PURE_OPERATOR: rt::Global<*const PureOperator> = rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_PURE_OPERATOR: rt::Global<Ptr<PureOperator>> = rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_BINARY_OPERATION: rt::Global<*const BinaryOperation> =
-    rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_BINARY_OPERATION: rt::Global<Ptr<BinaryOperation>> =
+    rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_LOAD_WITH_TO_INT64_EXTENSION: rt::Global<*const LoadWithToInt64Extension> =
-    rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_LOAD_WITH_TO_INT64_EXTENSION: rt::Global<Ptr<LoadWithToInt64Extension>> =
+    rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_MACH_INST2: rt::Global<*const MachInst2> = rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_MACH_INST2: rt::Global<Ptr<MachInst2>> = rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_MEMORY_ACCESS: rt::Global<*const MemoryAccess> = rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_MEMORY_ACCESS: rt::Global<Ptr<MemoryAccess>> = rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_ADD_OR_SUB128: rt::Global<*const AddOrSub128> = rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_ADD_OR_SUB128: rt::Global<Ptr<AddOrSub128>> = rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_ARCH_SHUFFLE: rt::Global<*const ArchShuffle> = rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_ARCH_SHUFFLE: rt::Global<Ptr<ArchShuffle>> = rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_LOOP: rt::Global<*const BoundedLoop> = rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_LOOP: rt::Global<Ptr<BoundedLoop>> = rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_PARTIAL_LOOP: rt::Global<*const BoundedPartialLoop> =
-    rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_BOUNDED_PARTIAL_LOOP: rt::Global<Ptr<BoundedPartialLoop>> =
+    rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_OVERFLOW_BINOP_OP: rt::Global<*const OverflowBinopOp> =
-    rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_OVERFLOW_BINOP_OP: rt::Global<Ptr<OverflowBinopOp>> =
+    rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_SHUFFLE_WITH_ZERO_INPUT: rt::Global<*const ShuffleWithZeroInput> =
-    rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_SHUFFLE_WITH_ZERO_INPUT: rt::Global<Ptr<ShuffleWithZeroInput>> =
+    rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_SWIZZLE_CONSTANTS: rt::Global<*const SwizzleConstants> =
-    rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_SWIZZLE_CONSTANTS: rt::Global<Ptr<SwizzleConstants>> =
+    rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_ADDRESS_TYPE: rt::Global<*const AddressType> = rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_ADDRESS_TYPE: rt::Global<Ptr<AddressType>> = rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_COMPILE_TYPE: rt::Global<*const CompileType> = rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_COMPILE_TYPE: rt::Global<Ptr<CompileType>> = rt::Global::new(Ptr::null());
 
-pub static WITH_PARAM_INTERFACE_PARAMETER_TRAP_HANDLER_STYLE: rt::Global<*const TrapHandlerStyle> =
-    rt::Global::new(ptr::null());
+pub static WITH_PARAM_INTERFACE_PARAMETER_TRAP_HANDLER_STYLE: rt::Global<Ptr<TrapHandlerStyle>> =
+    rt::Global::new(Ptr::null());
 
 impl TestWithParam<i32> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base_with_param_interface = WithParamInterface::<i32>::new();
-        (*this).base_test.vptr = rt::table!(TEST_WITH_PARAM_I32_VTABLE);
-        (*this).base_with_param_interface.vptr = rt::table!(TEST_WITH_PARAM_I32_VTABLE, 1);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<i32>::destroy(&raw mut (*this).base_with_param_interface);
-        Test::destroy(this as *mut Test);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().base_with_param_interface = WithParamInterface::<i32>::new();
+        self.m().vptr = Ptr::new(rt::table!(TEST_WITH_PARAM_I32_VTABLE));
+        self.m().base_with_param_interface.vptr = Ptr::new(rt::table!(TEST_WITH_PARAM_I32_VTABLE, 1));
     }
 }
 
 impl TestWithParam<tuple<ValueType, bool, SharedFlag>> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base_with_param_interface = WithParamInterface::<tuple<ValueType, bool, SharedFlag>>::new();
-        (*this).base_test.vptr = rt::table!(TEST_WITH_PARAM_VALUE_TYPE_BOOL_VTABLE);
-        (*this).base_with_param_interface.vptr = rt::table!(TEST_WITH_PARAM_VALUE_TYPE_BOOL_VTABLE, 1);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<tuple<ValueType, bool, SharedFlag>>::destroy(&raw mut (*this).base_with_param_interface);
-        Test::destroy(this as *mut Test);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().base_with_param_interface = WithParamInterface::<tuple<ValueType, bool, SharedFlag>>::new();
+        self.m().vptr = Ptr::new(rt::table!(TEST_WITH_PARAM_VALUE_TYPE_BOOL_VTABLE));
+        self.m().base_with_param_interface.vptr = Ptr::new(rt::table!(TEST_WITH_PARAM_VALUE_TYPE_BOOL_VTABLE, 1));
     }
 }
 
 impl TestWithParam<TupleValueTypeSharedFlagSharedFlagTag> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base_with_param_interface = WithParamInterface::<TupleValueTypeSharedFlagSharedFlagTag>::new();
-        (*this).base_test.vptr = rt::table!(TEST_WITH_PARAM_VALUE_TYPE_SHARED_FLAG_VTABLE);
-        (*this).base_with_param_interface.vptr = rt::table!(TEST_WITH_PARAM_VALUE_TYPE_SHARED_FLAG_VTABLE, 1);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<TupleValueTypeSharedFlagSharedFlagTag>::destroy(
-            &raw mut (*this).base_with_param_interface,
-        );
-        Test::destroy(this as *mut Test);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().base_with_param_interface = WithParamInterface::<TupleValueTypeSharedFlagSharedFlagTag>::new();
+        self.m().vptr = Ptr::new(rt::table!(TEST_WITH_PARAM_VALUE_TYPE_SHARED_FLAG_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(TEST_WITH_PARAM_VALUE_TYPE_SHARED_FLAG_VTABLE, 1));
     }
 }
 
 impl TestWithParam<FlagAndName> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base_with_param_interface = WithParamInterface::<FlagAndName>::new();
-        (*this).base_test.vptr = rt::table!(TEST_WITH_PARAM_FLAG_AND_NAME_VTABLE);
-        (*this).base_with_param_interface.vptr = rt::table!(TEST_WITH_PARAM_FLAG_AND_NAME_VTABLE, 1);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<FlagAndName>::destroy(&raw mut (*this).base_with_param_interface);
-        Test::destroy(this as *mut Test);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().base_with_param_interface = WithParamInterface::<FlagAndName>::new();
+        self.m().vptr = Ptr::new(rt::table!(TEST_WITH_PARAM_FLAG_AND_NAME_VTABLE));
+        self.m().base_with_param_interface.vptr = Ptr::new(rt::table!(TEST_WITH_PARAM_FLAG_AND_NAME_VTABLE, 1));
     }
 }
 
 impl TestWithParam<AddressType> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base_with_param_interface = WithParamInterface::<AddressType>::new();
-        (*this).base_test.vptr = rt::table!(TEST_WITH_PARAM_ADDRESS_TYPE_VTABLE);
-        (*this).base_with_param_interface.vptr = rt::table!(TEST_WITH_PARAM_ADDRESS_TYPE_VTABLE, 1);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<AddressType>::destroy(&raw mut (*this).base_with_param_interface);
-        Test::destroy(this as *mut Test);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().base_with_param_interface = WithParamInterface::<AddressType>::new();
+        self.m().vptr = Ptr::new(rt::table!(TEST_WITH_PARAM_ADDRESS_TYPE_VTABLE));
+        self.m().base_with_param_interface.vptr = Ptr::new(rt::table!(TEST_WITH_PARAM_ADDRESS_TYPE_VTABLE, 1));
     }
 }
 
 impl TestWithParam<CompileType> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base_with_param_interface = WithParamInterface::<CompileType>::new();
-        (*this).base_test.vptr = rt::table!(TEST_WITH_PARAM_COMPILE_TYPE_VTABLE);
-        (*this).base_with_param_interface.vptr = rt::table!(TEST_WITH_PARAM_COMPILE_TYPE_VTABLE, 1);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<CompileType>::destroy(&raw mut (*this).base_with_param_interface);
-        Test::destroy(this as *mut Test);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().base_with_param_interface = WithParamInterface::<CompileType>::new();
+        self.m().vptr = Ptr::new(rt::table!(TEST_WITH_PARAM_COMPILE_TYPE_VTABLE));
+        self.m().base_with_param_interface.vptr = Ptr::new(rt::table!(TEST_WITH_PARAM_COMPILE_TYPE_VTABLE, 1));
     }
 }
 
@@ -6814,15 +6605,18 @@ pub static TEST_WITH_PARAM_I32_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TestWithParamVtable::<i32> {
-            destroy: TestWithParam::<i32>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TestWithParam::<i32>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
             _of: PhantomData,
         },
     },
@@ -6831,18 +6625,20 @@ pub static TEST_WITH_PARAM_I32_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<i32> {
             destroy: |p0| unsafe {
-                TestWithParam::<i32>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam<i32>, base_with_param_interface))
-                        as *mut TestWithParam<i32>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TestWithParam<i32>, base_with_param_interface))
+                    .cast::<TestWithParam<i32>>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                TestWithParam::<i32>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam<i32>, base_with_param_interface))
-                        as *mut TestWithParam<i32>,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TestWithParam<i32>, base_with_param_interface))
+                    .cast::<TestWithParam<i32>>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam<i32>, base_with_param_interface)) as *mut rt::c_void
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(TestWithParam<i32>, base_with_param_interface))
+                        .cast::<rt::c_void>(),
                 );
             },
             _of: PhantomData,
@@ -6858,15 +6654,18 @@ pub static TEST_WITH_PARAM_VALUE_TYPE_BOOL_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TestWithParamVtable::<tuple<ValueType, bool, SharedFlag>> {
-            destroy: TestWithParam::<tuple<ValueType, bool, SharedFlag>>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TestWithParam::<tuple<ValueType, bool, SharedFlag>>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
             _of: PhantomData,
         },
     },
@@ -6876,22 +6675,20 @@ pub static TEST_WITH_PARAM_VALUE_TYPE_BOOL_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<tuple<ValueType, bool, SharedFlag>> {
             destroy: |p0| unsafe {
-                TestWithParam::<tuple<ValueType, bool, SharedFlag>>::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(TestWithParam<tuple<ValueType, bool, SharedFlag>>, base_with_param_interface))
-                        as *mut TestWithParam<tuple<ValueType, bool, SharedFlag>>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TestWithParam<tuple<ValueType, bool, SharedFlag>>, base_with_param_interface))
+                    .cast::<TestWithParam<tuple<ValueType, bool, SharedFlag>>>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                TestWithParam::<tuple<ValueType, bool, SharedFlag>>::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(TestWithParam<tuple<ValueType, bool, SharedFlag>>, base_with_param_interface))
-                        as *mut TestWithParam<tuple<ValueType, bool, SharedFlag>>,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TestWithParam<tuple<ValueType, bool, SharedFlag>>, base_with_param_interface))
+                    .cast::<TestWithParam<tuple<ValueType, bool, SharedFlag>>>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8)
+                    Ptr::new(p0 as *mut u8)
                         .sub(offset_of!(TestWithParam<tuple<ValueType, bool, SharedFlag>>, base_with_param_interface))
-                        as *mut rt::c_void,
+                        .cast::<rt::c_void>(),
                 );
             },
             _of: PhantomData,
@@ -6902,51 +6699,55 @@ pub static TEST_WITH_PARAM_VALUE_TYPE_BOOL_VTABLE: rt::Const<(
 pub static TEST_WITH_PARAM_VALUE_TYPE_SHARED_FLAG_VTABLE: rt::Const<(
     rt::VTable<TestWithParamVtable<TupleValueTypeSharedFlagSharedFlagTag>>,
     rt::VTable<WithParamInterfaceVtable<TupleValueTypeSharedFlagSharedFlagTag>>,
-)> =
-    rt::Const::new((
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: ptr::null(),
-            slots: TestWithParamVtable::<TupleValueTypeSharedFlagSharedFlagTag> {
-                destroy: TestWithParam::<TupleValueTypeSharedFlagSharedFlagTag>::destroy,
-                delete: |p0| unsafe {
-                    TestWithParam::<TupleValueTypeSharedFlagSharedFlagTag>::destroy(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-                tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-                test_body: |p0| rt::pure_virtual(),
-                setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-                _of: PhantomData,
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: ptr::null(),
+        slots: TestWithParamVtable::<TupleValueTypeSharedFlagSharedFlagTag> {
+            destroy: |p0| unsafe { (*p0).destroy() },
+            delete: |p0| unsafe {
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-        },
-        rt::VTable {
-            offset_to_top: -(offset_of!(TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>, base_with_param_interface)
-                as isize),
-            type_info: ptr::null(),
-            slots: WithParamInterfaceVtable::<TupleValueTypeSharedFlagSharedFlagTag> {
-                destroy: |p0| unsafe {
-                    TestWithParam::<TupleValueTypeSharedFlagSharedFlagTag>::destroy((p0 as *mut u8).sub(offset_of!(
-                        TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>,
-                        base_with_param_interface
-                    ))
-                        as *mut TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>)
-                },
-                delete: |p0| unsafe {
-                    TestWithParam::<TupleValueTypeSharedFlagSharedFlagTag>::destroy((p0 as *mut u8).sub(offset_of!(
-                        TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>,
-                        base_with_param_interface
-                    ))
-                        as *mut TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>);
-                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                        TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>,
-                        base_with_param_interface
-                    )) as *mut rt::c_void);
-                },
-                _of: PhantomData,
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
             },
+            _of: PhantomData,
         },
-    ));
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>, base_with_param_interface)
+            as isize),
+        type_info: ptr::null(),
+        slots: WithParamInterfaceVtable::<TupleValueTypeSharedFlagSharedFlagTag> {
+            destroy: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>, base_with_param_interface))
+                    .cast::<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>()
+                    .destroy()
+            },
+            delete: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>, base_with_param_interface))
+                    .cast::<TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            TestWithParam<TupleValueTypeSharedFlagSharedFlagTag>,
+                            base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
+            },
+            _of: PhantomData,
+        },
+    },
+));
 
 pub static TEST_WITH_PARAM_FLAG_AND_NAME_VTABLE: rt::Const<(
     rt::VTable<TestWithParamVtable<FlagAndName>>,
@@ -6956,15 +6757,18 @@ pub static TEST_WITH_PARAM_FLAG_AND_NAME_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TestWithParamVtable::<FlagAndName> {
-            destroy: TestWithParam::<FlagAndName>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TestWithParam::<FlagAndName>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
             _of: PhantomData,
         },
     },
@@ -6973,19 +6777,20 @@ pub static TEST_WITH_PARAM_FLAG_AND_NAME_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<FlagAndName> {
             destroy: |p0| unsafe {
-                TestWithParam::<FlagAndName>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam<FlagAndName>, base_with_param_interface))
-                        as *mut TestWithParam<FlagAndName>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TestWithParam<FlagAndName>, base_with_param_interface))
+                    .cast::<TestWithParam<FlagAndName>>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                TestWithParam::<FlagAndName>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam<FlagAndName>, base_with_param_interface))
-                        as *mut TestWithParam<FlagAndName>,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TestWithParam<FlagAndName>, base_with_param_interface))
+                    .cast::<TestWithParam<FlagAndName>>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam<FlagAndName>, base_with_param_interface))
-                        as *mut rt::c_void,
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(TestWithParam<FlagAndName>, base_with_param_interface))
+                        .cast::<rt::c_void>(),
                 );
             },
             _of: PhantomData,
@@ -7001,15 +6806,18 @@ pub static TEST_WITH_PARAM_ADDRESS_TYPE_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TestWithParamVtable::<AddressType> {
-            destroy: TestWithParam::<AddressType>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TestWithParam::<AddressType>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
             _of: PhantomData,
         },
     },
@@ -7018,19 +6826,20 @@ pub static TEST_WITH_PARAM_ADDRESS_TYPE_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<AddressType> {
             destroy: |p0| unsafe {
-                TestWithParam::<AddressType>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam<AddressType>, base_with_param_interface))
-                        as *mut TestWithParam<AddressType>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TestWithParam<AddressType>, base_with_param_interface))
+                    .cast::<TestWithParam<AddressType>>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                TestWithParam::<AddressType>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam<AddressType>, base_with_param_interface))
-                        as *mut TestWithParam<AddressType>,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TestWithParam<AddressType>, base_with_param_interface))
+                    .cast::<TestWithParam<AddressType>>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam<AddressType>, base_with_param_interface))
-                        as *mut rt::c_void,
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(TestWithParam<AddressType>, base_with_param_interface))
+                        .cast::<rt::c_void>(),
                 );
             },
             _of: PhantomData,
@@ -7046,15 +6855,18 @@ pub static TEST_WITH_PARAM_COMPILE_TYPE_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TestWithParamVtable::<CompileType> {
-            destroy: TestWithParam::<CompileType>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TestWithParam::<CompileType>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
             _of: PhantomData,
         },
     },
@@ -7063,19 +6875,20 @@ pub static TEST_WITH_PARAM_COMPILE_TYPE_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<CompileType> {
             destroy: |p0| unsafe {
-                TestWithParam::<CompileType>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam<CompileType>, base_with_param_interface))
-                        as *mut TestWithParam<CompileType>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TestWithParam<CompileType>, base_with_param_interface))
+                    .cast::<TestWithParam<CompileType>>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                TestWithParam::<CompileType>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam<CompileType>, base_with_param_interface))
-                        as *mut TestWithParam<CompileType>,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(TestWithParam<CompileType>, base_with_param_interface))
+                    .cast::<TestWithParam<CompileType>>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(TestWithParam<CompileType>, base_with_param_interface))
-                        as *mut rt::c_void,
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(TestWithParam<CompileType>, base_with_param_interface))
+                        .cast::<rt::c_void>(),
                 );
             },
             _of: PhantomData,
@@ -7090,41 +6903,17 @@ impl ScopedTrace {
     /// Template version. Uses Message() to convert the values into strings.
     /// Slow, but flexible.
     #[inline]
-    pub unsafe fn construct_i32(this: *mut Self, file: *const i8, line: i32, message: *const i32) {
-        {
-            rt::temp!(t, Message);
-            rt::temp!(t_2, string);
-            Message::get_string(
-                t_2.p(),
-                Message::shl(
-                    {
-                        Message::construct(t.p());
-                        t.live()
-                    },
-                    *message,
-                ),
-            );
-            Self::push_trace(this, file, line, t_2.live());
-        }
+    pub unsafe fn construct_i32(&self, file: Ptr<i8>, line: i32, message: Ptr<i32>) {
+        rt::object!(t = Message::construct());
+        rt::object!(string, t_2 = t.shl(*message).get_string());
+        self.push_trace(file, line, t_2);
     }
 
     #[inline]
-    pub unsafe fn construct_message(this: *mut Self, file: *const i8, line: i32, message: *const Message) {
-        {
-            rt::temp!(t, Message);
-            rt::temp!(t_2, string);
-            Message::get_string(
-                t_2.p(),
-                Message::shl_2(
-                    {
-                        Message::construct(t.p());
-                        t.live()
-                    },
-                    message,
-                ),
-            );
-            Self::push_trace(this, file, line, t_2.live());
-        }
+    pub unsafe fn construct_message(&self, file: Ptr<i8>, line: i32, message: Ptr<Message>) {
+        rt::object!(t = Message::construct());
+        rt::object!(string, t_2 = t.shl_2(message).get_string());
+        self.push_trace(file, line, t_2);
     }
 }
 
@@ -7154,8 +6943,8 @@ impl ScopedTrace {
 ///   // All of these optional, just like in regular macro usage.
 ///   static void set_up_test_suite() { ... }
 ///   static void tear_down_test_suite() { ... }
-///   void SetUp() override { ... }
-///   void TearDown() override { ... }
+///   void set_up() override { ... }
+///   void tear_down() override { ... }
 /// };
 ///
 /// class MyTest : public MyFixture {
@@ -7186,119 +6975,107 @@ impl ScopedTrace {
 ///   return RUN_ALL_TESTS();
 /// }
 pub unsafe fn register_test(
-    test_suite_name: *const i8,
-    test_name: *const i8,
-    type_param: *const i8,
-    value_param: *const i8,
-    file: *const i8,
+    test_suite_name: Ptr<i8>,
+    test_name: Ptr<i8>,
+    type_param: Ptr<i8>,
+    value_param: Ptr<i8>,
+    file: Ptr<i8>,
     line: i32,
-    factory: *mut RegisterFuzzTestAsGTestClosure<Test>,
-) -> *mut TestInfo {
-    rt::temp!(t, string);
-    rt::temp!(t_3, string);
-    rt::temp!(t_4, CodeLocation);
+    factory: Ptr<RegisterFuzzTestAsGTestClosure<Test>>,
+) -> Ptr<TestInfo> {
+    rt::scoped!(string, t = string::with_value(test_suite_name, rt::zeroed!(allocator<i8>)));
+    rt::scoped!(string, t_3 = string::with_value(file, rt::zeroed!(allocator<i8>)));
+    rt::scoped!(CodeLocation, t_4 = CodeLocation::new(t_3.p(), line));
     rt::temp!(t_2, RegisterFuzzTestAsGTestClosure<Test>);
-    *t.p() = string::with_value(test_suite_name, rt::zeroed!(allocator<i8>));
     make_and_register_test_info(
-        t.live(),
+        t.p(),
         test_name,
         type_param,
         value_param,
-        {
-            *t_3.p() = string::with_value(file, rt::zeroed!(allocator<i8>));
-            *t_4.p() = CodeLocation::new(t_3.live(), line);
-            t_4.live()
-        },
+        t_4.p(),
         get_type_id_test(),
         SuiteApiResolver::<Test>::get_set_up_case_or_suite(file, line),
         SuiteApiResolver::<Test>::get_tear_down_case_or_suite(file, line),
-        {
+        ({
             let p = rt::operator_new(size_of::<FactoryImpl<RegisterFuzzTestAsGTestClosure<Test>>>())
-                as *mut FactoryImpl<RegisterFuzzTestAsGTestClosure<Test>>;
-            RegisterFuzzTestAsGTestClosure::construct_move(t_2.p(), factory);
-            FactoryImpl::<RegisterFuzzTestAsGTestClosure<Test>>::construct(p, t_2.live());
+                .cast::<FactoryImpl<RegisterFuzzTestAsGTestClosure<Test>>>();
+            t_2.p().construct_move(factory);
+            p.construct(t_2.live());
             p
-        } as *mut TestFactoryBase,
+        })
+        .cast(),
     )
 }
 
 pub unsafe fn register_test_2(
-    test_suite_name: *const i8,
-    test_name: *const i8,
-    type_param: *const i8,
-    value_param: *const i8,
-    file: *const i8,
+    test_suite_name: Ptr<i8>,
+    test_name: Ptr<i8>,
+    type_param: Ptr<i8>,
+    value_param: Ptr<i8>,
+    file: Ptr<i8>,
     line: i32,
-    factory: *mut RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>,
-) -> *mut TestInfo {
-    rt::temp!(t, string);
-    rt::temp!(t_3, string);
-    rt::temp!(t_4, CodeLocation);
+    factory: Ptr<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>>,
+) -> Ptr<TestInfo> {
+    rt::scoped!(string, t = string::with_value(test_suite_name, rt::zeroed!(allocator<i8>)));
+    rt::scoped!(string, t_3 = string::with_value(file, rt::zeroed!(allocator<i8>)));
+    rt::scoped!(CodeLocation, t_4 = CodeLocation::new(t_3.p(), line));
     rt::temp!(t_2, RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>);
-    *t.p() = string::with_value(test_suite_name, rt::zeroed!(allocator<i8>));
     make_and_register_test_info(
-        t.live(),
+        t.p(),
         test_name,
         type_param,
         value_param,
-        {
-            *t_3.p() = string::with_value(file, rt::zeroed!(allocator<i8>));
-            *t_4.p() = CodeLocation::new(t_3.live(), line);
-            t_4.live()
-        },
+        t_4.p(),
         get_type_id_g_test_test_adaptor(),
         SuiteApiResolver::<GTestTestAdaptor>::get_set_up_case_or_suite_g_test_test_adaptor(file, line),
         SuiteApiResolver::<GTestTestAdaptor>::get_tear_down_case_or_suite_g_test_test_adaptor(file, line),
-        {
+        ({
             let p = rt::operator_new(size_of::<FactoryImpl<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>>>())
-                as *mut FactoryImpl<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>>;
-            RegisterFuzzTestAsGTestClosure::construct_move(t_2.p(), factory);
-            FactoryImpl::<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>>::construct(p, t_2.live());
+                .cast::<FactoryImpl<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>>>();
+            t_2.p().construct_move(factory);
+            p.construct(t_2.live());
             p
-        } as *mut TestFactoryBase,
+        })
+        .cast(),
     )
 }
 
 impl FactoryImpl<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(FACTORY_IMPL_2_VTABLE);
-        RegisterFuzzTestAsGTestClosure::destroy(&raw mut (*this).factory);
-        TestFactoryBase::destroy(this as *mut TestFactoryBase);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(FACTORY_IMPL_2_VTABLE));
+        self.factory.destroy();
+        TestFactoryBase::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, f: *mut RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>) {
-        *(this as *mut TestFactoryBase) = TestFactoryBase::new();
-        (*this).base.vptr = rt::table!(FACTORY_IMPL_2_VTABLE);
-        RegisterFuzzTestAsGTestClosure::construct_move(&raw mut (*this).factory, f);
+    pub unsafe fn construct(&self, f: Ptr<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>>) {
+        *self.p().cast::<TestFactoryBase>().m() = TestFactoryBase::new();
+        self.m().vptr = Ptr::new(rt::table!(FACTORY_IMPL_2_VTABLE));
+        self.factory.construct_move(f);
     }
 
     #[inline]
-    pub unsafe fn create_test(this: *mut Self) -> *mut Test {
-        RegisterFuzzTestAsGTestClosure::<GTestTestAdaptor>::call(&raw mut (*this).factory) as *mut Test
-    }
+    pub unsafe fn create_test(&self) -> Ptr<Test> { self.factory.call().cast() }
 }
 
 impl FactoryImpl<RegisterFuzzTestAsGTestClosure<Test>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(FACTORY_IMPL_VTABLE);
-        RegisterFuzzTestAsGTestClosure::destroy(&raw mut (*this).factory);
-        TestFactoryBase::destroy(this as *mut TestFactoryBase);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(FACTORY_IMPL_VTABLE));
+        self.factory.destroy();
+        TestFactoryBase::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, f: *mut RegisterFuzzTestAsGTestClosure<Test>) {
-        *(this as *mut TestFactoryBase) = TestFactoryBase::new();
-        (*this).base.vptr = rt::table!(FACTORY_IMPL_VTABLE);
-        RegisterFuzzTestAsGTestClosure::construct_move(&raw mut (*this).factory, f);
+    pub unsafe fn construct(&self, f: Ptr<RegisterFuzzTestAsGTestClosure<Test>>) {
+        *self.p().cast::<TestFactoryBase>().m() = TestFactoryBase::new();
+        self.m().vptr = Ptr::new(rt::table!(FACTORY_IMPL_VTABLE));
+        self.factory.construct_move(f);
     }
 
     #[inline]
-    pub unsafe fn create_test(this: *mut Self) -> *mut Test {
-        RegisterFuzzTestAsGTestClosure::<Test>::call(&raw mut (*this).factory)
-    }
+    pub unsafe fn create_test(&self) -> Ptr<Test> { self.factory.call() }
 }
 
 pub static FACTORY_IMPL_VTABLE: rt::Const<(rt::VTable<FactoryImplVtable<RegisterFuzzTestAsGTestClosure<Test>>>,)> =
@@ -7306,12 +7083,15 @@ pub static FACTORY_IMPL_VTABLE: rt::Const<(rt::VTable<FactoryImplVtable<Register
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: FactoryImplVtable::<RegisterFuzzTestAsGTestClosure<Test>> {
-            destroy: FactoryImpl::<RegisterFuzzTestAsGTestClosure<Test>>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                FactoryImpl::<RegisterFuzzTestAsGTestClosure<Test>>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            create_test: FactoryImpl::<RegisterFuzzTestAsGTestClosure<Test>>::create_test,
+            create_test: |p0| unsafe {
+                let p_ = (*p0).create_test();
+                p_.raw()
+            },
         },
     },));
 
@@ -7321,11 +7101,14 @@ pub static FACTORY_IMPL_2_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: FactoryImplVtable::<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>> {
-        destroy: FactoryImpl::<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            FactoryImpl::<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        create_test: FactoryImpl::<RegisterFuzzTestAsGTestClosure<GTestTestAdaptor>>::create_test,
+        create_test: |p0| unsafe {
+            let p_ = (*p0).create_test();
+            p_.raw()
+        },
     },
 },));

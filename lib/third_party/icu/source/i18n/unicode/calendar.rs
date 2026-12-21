@@ -34,6 +34,7 @@ use crate::lib::third_party::icu::source::i18n::unicode::timezone::TimeZone;
 use crate::lib::third_party::icu::source::i18n::unicode::ucal::{
     UCAL_FIELD_COUNT, UCalendarDateFields, UCalendarDaysOfWeek, UCalendarWallTimeOption, UCalendarWeekdayType,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 /// `Calendar` is an abstract base class for converting between
 /// a `UDate` object and a set of integer fields such as
@@ -181,7 +182,7 @@ pub struct Calendar {
     pub f_time: f64,
     /// Time zone affects the time calculation done by Calendar. Calendar subclasses use
     /// the time zone data to produce the local time. Always set; never nullptr.
-    pub f_zone: *mut TimeZone,
+    pub f_zone: Ptr<TimeZone>,
     pub bits_152: u8,
     pub bits_153: [u8; 2],
     pub f_minimal_days_in_first_week: u8,
@@ -213,7 +214,9 @@ impl Calendar {
     pub unsafe fn f_is_time_set(&self) -> bool { rt::bits_get(&raw const self.bits_152, 0, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set_f_is_time_set(&mut self, value: bool) { rt::bits_set(&raw mut self.bits_152, 0, 1, value as u8) }
+    pub unsafe fn set_f_is_time_set(&self, value: bool) {
+        rt::bits_set((&raw const self.bits_152).cast_mut(), 0, 1, value as u8)
+    }
 
     /// True if the fields are in sync with the currently set time of this Calendar.
     /// If false, then the next attempt to get the value of a field will
@@ -226,8 +229,8 @@ impl Calendar {
     pub unsafe fn f_are_fields_set(&self) -> bool { rt::bits_get(&raw const self.bits_152, 1, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set_f_are_fields_set(&mut self, value: bool) {
-        rt::bits_set(&raw mut self.bits_152, 1, 1, value as u8)
+    pub unsafe fn set_f_are_fields_set(&self, value: bool) {
+        rt::bits_set((&raw const self.bits_152).cast_mut(), 1, 1, value as u8)
     }
 
     /// True if all of the fields have been set.  This is initially false, and set to
@@ -236,8 +239,8 @@ impl Calendar {
     pub unsafe fn f_are_all_fields_set(&self) -> bool { rt::bits_get(&raw const self.bits_152, 2, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set_f_are_all_fields_set(&mut self, value: bool) {
-        rt::bits_set(&raw mut self.bits_152, 2, 1, value as u8)
+    pub unsafe fn set_f_are_all_fields_set(&self, value: bool) {
+        rt::bits_set((&raw const self.bits_152).cast_mut(), 2, 1, value as u8)
     }
 
     /// True if all fields have been virtually set, but have not yet been
@@ -248,8 +251,8 @@ impl Calendar {
     pub unsafe fn f_are_fields_virtually_set(&self) -> bool { rt::bits_get(&raw const self.bits_152, 3, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set_f_are_fields_virtually_set(&mut self, value: bool) {
-        rt::bits_set(&raw mut self.bits_152, 3, 1, value as u8)
+    pub unsafe fn set_f_are_fields_virtually_set(&self, value: bool) {
+        rt::bits_set((&raw const self.bits_152).cast_mut(), 3, 1, value as u8)
     }
 
     /// @see   #setLenient
@@ -257,7 +260,9 @@ impl Calendar {
     pub unsafe fn f_lenient(&self) -> bool { rt::bits_get(&raw const self.bits_152, 4, 1) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set_f_lenient(&mut self, value: bool) { rt::bits_set(&raw mut self.bits_152, 4, 1, value as u8) }
+    pub unsafe fn set_f_lenient(&self, value: bool) {
+        rt::bits_set((&raw const self.bits_152).cast_mut(), 4, 1, value as u8)
+    }
 
     /// Option for repeated wall time
     /// @see #setRepeatedWallTimeOption
@@ -268,8 +273,8 @@ impl Calendar {
     }
 
     #[inline(always)]
-    pub unsafe fn set_f_repeated_wall_time(&mut self, value: UCalendarWallTimeOption) {
-        rt::bits_set(&raw mut self.bits_152, 5, 3, value as u8)
+    pub unsafe fn set_f_repeated_wall_time(&self, value: UCalendarWallTimeOption) {
+        rt::bits_set((&raw const self.bits_152).cast_mut(), 5, 3, value as u8)
     }
 
     /// Option for skipped wall time
@@ -281,8 +286,8 @@ impl Calendar {
     }
 
     #[inline(always)]
-    pub unsafe fn set_f_skipped_wall_time(&mut self, value: UCalendarWallTimeOption) {
-        rt::bits_set_wide((&raw mut self.bits_153).cast(), 0, 3, value as u64)
+    pub unsafe fn set_f_skipped_wall_time(&self, value: UCalendarWallTimeOption) {
+        rt::bits_set_wide((&raw const self.bits_153).cast_mut().cast(), 0, 3, value as u64)
     }
 
     /// Both firstDayOfWeek and minimalDaysInFirstWeek are locale-dependent. They are
@@ -299,8 +304,8 @@ impl Calendar {
     }
 
     #[inline(always)]
-    pub unsafe fn set_f_first_day_of_week(&mut self, value: UCalendarDaysOfWeek) {
-        rt::bits_set_wide((&raw mut self.bits_153).cast(), 3, 4, value as u64)
+    pub unsafe fn set_f_first_day_of_week(&self, value: UCalendarDaysOfWeek) {
+        rt::bits_set_wide((&raw const self.bits_153).cast_mut().cast(), 3, 4, value as u64)
     }
 
     /// Somehow MSVC need 4 bits for
@@ -311,8 +316,8 @@ impl Calendar {
     }
 
     #[inline(always)]
-    pub unsafe fn set_f_weekend_onset(&mut self, value: UCalendarDaysOfWeek) {
-        rt::bits_set_wide((&raw mut self.bits_153).cast(), 7, 4, value as u64)
+    pub unsafe fn set_f_weekend_onset(&self, value: UCalendarDaysOfWeek) {
+        rt::bits_set_wide((&raw const self.bits_153).cast_mut().cast(), 7, 4, value as u64)
     }
 
     /// Somehow MSVC need 4 bits for
@@ -323,10 +328,12 @@ impl Calendar {
     }
 
     #[inline(always)]
-    pub unsafe fn set_f_weekend_cease(&mut self, value: UCalendarDaysOfWeek) {
-        rt::bits_set_wide((&raw mut self.bits_153).cast(), 11, 4, value as u64)
+    pub unsafe fn set_f_weekend_cease(&self, value: UCalendarDaysOfWeek) {
+        rt::bits_set_wide((&raw const self.bits_153).cast_mut().cast(), 11, 4, value as u64)
     }
 }
+
+rt::derives!(Calendar, base: UObject);
 
 /// Field IDs for date and time. Used to specify date/time fields. ERA is calendar
 /// specific. Example ranges given are for illustration only; see specific Calendar
@@ -408,8 +415,8 @@ impl Calendar {
     pub const UCAL_LIMIT_COUNT: ELimitType = 4;
 
     #[inline]
-    pub unsafe fn set_time(this: *mut Self, date: f64, status: *mut UErrorCode) {
-        set_time_in_millis(this, date, status);
+    pub unsafe fn set_time(&self, date: f64, status: Ptr<UErrorCode>) {
+        set_time_in_millis(self.p().raw(), date, status.raw());
     }
 }
 

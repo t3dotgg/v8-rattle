@@ -5,6 +5,7 @@
 // From test/unittests/interpreter/bytecode-utils.h
 
 use crate::src::interpreter::bytecode_register::RegisterList;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]

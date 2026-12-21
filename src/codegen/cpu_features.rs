@@ -7,6 +7,9 @@
 use crate::src::base::enum_set::CpuFeatureSet;
 use crate::src::codegen::assembler::{CPU_FEATURES_INITIALIZED, CPU_FEATURES_SUPPORTED};
 use crate::src::common::globals::BITS_PER_INT;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// CPU feature flags.
 #[repr(u32)]
@@ -57,7 +60,7 @@ impl CpuFeatures {
         if *CPU_FEATURES_INITIALIZED.p() {
             return;
         }
-        *CPU_FEATURES_INITIALIZED.p() = true;
+        *CPU_FEATURES_INITIALIZED.p().m() = true;
         Self::probe_impl(cross_compile);
     }
 
@@ -68,23 +71,21 @@ impl CpuFeatures {
     }
 
     #[inline]
-    pub unsafe fn is_supported(f: CpuFeature) -> bool { (*CPU_FEATURES_SUPPORTED.p()).contains(f) }
+    pub unsafe fn is_supported(f: CpuFeature) -> bool { CPU_FEATURES_SUPPORTED.p().contains(f) }
 
     #[inline]
-    pub unsafe fn set_supported(f: CpuFeature) { CpuFeatureSet::add(CPU_FEATURES_SUPPORTED.p(), f); }
+    pub unsafe fn set_supported(f: CpuFeature) { (*CPU_FEATURES_SUPPORTED.p()).add(f); }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn set_supported_cpu_feature_set(f_set: CpuFeatureSet) {
-        CpuFeatureSet::add_2(CPU_FEATURES_SUPPORTED.p(), f_set);
-    }
+    pub unsafe fn set_supported_cpu_feature_set(f_set: CpuFeatureSet) { (*CPU_FEATURES_SUPPORTED.p()).add_2(f_set); }
 
     #[inline]
-    pub unsafe fn set_unsupported(f: CpuFeature) { CpuFeatureSet::remove(CPU_FEATURES_SUPPORTED.p(), f); }
+    pub unsafe fn set_unsupported(f: CpuFeature) { CPU_FEATURES_SUPPORTED.p().remove(f); }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn set_unsupported_cpu_feature_set(f_set: CpuFeatureSet) {
-        CpuFeatureSet::remove_cpu_feature_set(CPU_FEATURES_SUPPORTED.p(), f_set);
+        CPU_FEATURES_SUPPORTED.p().remove_cpu_feature_set(f_set);
     }
 }

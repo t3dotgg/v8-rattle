@@ -10,6 +10,7 @@ use crate::src::objects::ordered_hash_table::OrderedHashSet;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged_index::TaggedIndex;
 use crate::src::objects::union::{JSAny, Number, Union};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]

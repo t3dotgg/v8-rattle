@@ -186,7 +186,7 @@ impl ExternalReference {
         );
         let thunk_type = ExternalReferenceType::DIRECT_API_CALL;
         let mut thunk_fun = ApiFunction::new(thunk_address);
-        Self::create_api_function(&raw mut thunk_fun, thunk_type)
+        Self::create_api_function(thunk_fun.p(), thunk_type)
     }
 
     pub unsafe fn invoke_function_callback_optimized() -> Self {
@@ -195,36 +195,36 @@ impl ExternalReference {
         );
         let thunk_type = ExternalReferenceType::DIRECT_API_CALL;
         let mut thunk_fun = ApiFunction::new(thunk_address);
-        Self::create_api_function(&raw mut thunk_fun, thunk_type)
+        Self::create_api_function(thunk_fun.p(), thunk_type)
     }
 
     pub unsafe fn invoke_accessor_getter_callback() -> Self {
         let thunk_address: usize = rt::fn_address(
-            invoke_accessor_getter_callback_c as unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Value>),
+            invoke_accessor_getter_callback_c as unsafe extern "C" fn(u64, *const PropertyCallbackInfo<Value>),
         );
         let thunk_type = ExternalReferenceType::DIRECT_GETTER_CALL;
         let mut thunk_fun = ApiFunction::new(thunk_address);
-        Self::create_api_function(&raw mut thunk_fun, thunk_type)
+        Self::create_api_function(thunk_fun.p(), thunk_type)
     }
 
     pub unsafe fn invoke_named_interceptor_getter_callback() -> Self {
         let thunk_address: usize = rt::fn_address(
             invoke_named_interceptor_getter_callback_c
-                as unsafe extern "C" fn(usize, *const PropertyCallbackInfo<Value>) -> u32,
+                as unsafe extern "C" fn(u64, *const PropertyCallbackInfo<Value>) -> u32,
         );
         let thunk_type = ExternalReferenceType::DIRECT_GETTER_CALL;
         let mut thunk_fun = ApiFunction::new(thunk_address);
-        Self::create_api_function(&raw mut thunk_fun, thunk_type)
+        Self::create_api_function(thunk_fun.p(), thunk_type)
     }
 
     pub unsafe fn invoke_named_interceptor_setter_callback() -> Self {
         let thunk_address: usize = rt::fn_address(
             invoke_named_interceptor_setter_callback_c
-                as unsafe extern "C" fn(usize, usize, *const PropertyCallbackInfo<Boolean>) -> u32,
+                as unsafe extern "C" fn(u64, u64, *const PropertyCallbackInfo<Boolean>) -> u32,
         );
         let thunk_type = ExternalReferenceType::DIRECT_SETTER_CALL;
         let mut thunk_fun = ApiFunction::new(thunk_address);
-        Self::create_api_function(&raw mut thunk_fun, thunk_type)
+        Self::create_api_function(thunk_fun.p(), thunk_type)
     }
 }
 

@@ -1,5 +1,9 @@
 // From src/gen/intl-wasm/bytecodes-builtins-list.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub const NUMBER_OF_BYTECODE_HANDLERS: i32 = 202;
 
 pub const NUMBER_OF_WIDE_BYTECODE_HANDLERS: i32 = 162;

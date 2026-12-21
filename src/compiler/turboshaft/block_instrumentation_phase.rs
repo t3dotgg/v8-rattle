@@ -9,8 +9,8 @@ use crate::src::compiler::turboshaft::assembler::AssemblerBlockInstrumentationRe
 use crate::src::compiler::turboshaft::block_instrumentation_reducer::BlockInstrumentationReducer;
 use crate::src::compiler::turboshaft::copying_phase::CopyingPhase;
 use crate::src::compiler::turboshaft::phase::PipelineData;
-use crate::src::compiler::turboshaft::pipelines::{PhaseName, Run, SynchronizationPointName};
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -20,22 +20,15 @@ pub struct BlockInstrumentationPhase {
 
 impl BlockInstrumentationPhase {
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftBlockInstrumentation".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurboshaftBlockInstrumentation".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftBlockInstrumentation") }
-}
 
-rt::forward!(BlockInstrumentationPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(BlockInstrumentationPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
-
-impl BlockInstrumentationPhase {
-    pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
+    pub unsafe fn run(&self, data: Ptr<PipelineData>, temp_zone: Ptr<Zone>) {
         // BlockInstrumentationReducer introduces loads & stores that are not
         // normalized. We thus always add LoadStoreSimplificationReducer to the stack
         // to make sure that those loads & stores get normalized.
-        CopyingPhase::run_2::<AssemblerBlockInstrumentationReducer, BlockInstrumentationReducer, _, _>(data, temp_zone);
+        CopyingPhase::run::<AssemblerBlockInstrumentationReducer, BlockInstrumentationReducer>(data, temp_zone);
     }
 }
-
-rt::forward!(BlockInstrumentationPhase as Run: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);

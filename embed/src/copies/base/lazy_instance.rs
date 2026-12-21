@@ -10,288 +10,200 @@ use crate::src::heap::cppgc_internal::gc_info_table::GCInfoTable;
 use crate::src::heap::cppgc_internal::platform::FatalOutOfMemoryHandler;
 
 impl LazyInstanceImplHeapBase {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<24>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyRecursiveMutex {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<16>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyInstanceImpl<ResourceAvailableCurrencies, DefaultConstructTrait<ResourceAvailableCurrencies>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<24>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyInstanceImpl<CalendarCache, DefaultConstructTrait<CalendarCache>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<312>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyInstanceImpl<CollatorAvailableLocales, DefaultConstructTrait<CollatorAvailableLocales>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<32>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyInstanceImpl<DateFormatCache, DefaultConstructTrait<DateFormatCache>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<312>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyInstanceImpl<DateTimePatternGeneratorCache, DefaultConstructTrait<DateTimePatternGeneratorCache>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<312>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyInstanceImpl<Pattern, H11Trait> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<32>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyInstanceImpl<Pattern, H12Trait> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<32>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyInstanceImpl<Pattern, H23Trait> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<32>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyInstanceImpl<Pattern, H24Trait> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<32>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyInstanceImpl<Pattern, HDefaultTrait> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<32>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyInstanceImpl<PatternItems, DefaultConstructTrait<PatternItems>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<32>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyInstanceImpl<PluralRulesAvailableLocales, DefaultConstructTrait<PluralRulesAvailableLocales>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<24>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyInstanceImpl<SpecialTimeZoneMap, DefaultConstructTrait<SpecialTimeZoneMap>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<24>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyInstanceImpl<UnitFactory, DefaultConstructTrait<UnitFactory>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<32>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyInstanceImpl<ICStats, DefaultConstructTrait<ICStats>> {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<128>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
-    }
-}
-
-impl LazyInstanceImplCheckCalendar_2 {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
-
-    #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyInstanceImplCheckCalendar {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<24>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
+    }
+}
+
+impl LazyInstanceImplCheckCalendar_2 {
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<24>(Ptr::new(p0)) }
+
+    #[inline]
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyInstanceImplCheckListPattern {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<24>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyInstanceImplCheckNumberElements {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<24>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
 impl LazyInstanceImplSkipResourceCheck {
-    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance(p0) }
+    pub unsafe extern "C" fn init_instance_c(p0: *mut rt::c_void) { Self::init_instance::<24>(Ptr::new(p0)) }
 
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance_c),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_c), self.storage.p().cast());
     }
 }
 
@@ -306,10 +218,10 @@ pub struct LeakyObjectGCInfoTable {
 
 impl LeakyObjectGCInfoTable {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, args: *mut PageAllocator, args_2: *mut FatalOutOfMemoryHandler) {
-        GCInfoTable::construct(&raw mut (*this).storage as *mut GCInfoTable, args, args_2);
+    pub unsafe fn construct(&self, args: Ptr<PageAllocator>, args_2: Ptr<FatalOutOfMemoryHandler>) {
+        self.storage.p().cast::<GCInfoTable>().construct(args, args_2);
     }
 
     #[inline]
-    pub unsafe fn get(this: *mut Self) -> *mut GCInfoTable { &raw mut (*this).storage as *mut GCInfoTable }
+    pub unsafe fn get(&self) -> Ptr<GCInfoTable> { self.storage.p().cast() }
 }

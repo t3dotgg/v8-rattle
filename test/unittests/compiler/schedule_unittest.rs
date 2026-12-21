@@ -13,40 +13,33 @@ use crate::lib::memory::{
     UniquePtrScheduleTestInsertBranchTest, allocator, make_unique,
 };
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::lib::tuple::{tuple_1_2, tuple_2};
+use crate::lib::tuple::{tuple_1, tuple_2};
 use crate::src::base::flags::Flags;
-use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::{Operator, OperatorProperty};
 use crate::src::compiler::schedule::{BasicBlock, BasicBlockId, Schedule};
 use crate::src::zone::zone_containers::BasicBlockVector;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_gt_i32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     get_type_id_schedule_test, get_type_id_test_with_isolate_and_zone,
 };
 use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolateAndZone, TestWithZone};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    ElementsAreMatcher, PredicateFormatterFromMatcher, elements_are_with_2_matchers, elements_are_with_matcher,
-    make_predicate_formatter_from_matcher_2,
+    elements_are_with_2_matchers, elements_are_with_matcher, expect_that_2, make_predicate_formatter_from_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_mutrtcvoid,
-    cmp_helper_ne_ptr_ptr,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2, expect_eq_6,
+    expect_false, expect_gt, expect_ne_2, expect_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -54,209 +47,102 @@ pub struct BasicBlockTestConstructorTest {
     pub base: TestWithIsolateAndZone,
 }
 
+rt::derives!(BasicBlockTestConstructorTest, base: TestWithIsolateAndZone);
+
 impl BasicBlockTestConstructorTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let id = RandomNumberGenerator::next_int(InternalTestWithIsolate::random_number_generator(
-            this as *const InternalTestWithIsolate,
-        ));
-        rt::local!(
-            b = BasicBlock::construct(
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                BasicBlockId::from_int(id)
-            )
+    pub unsafe fn test_body(&self) {
+        let id = InternalTestWithIsolate::random_number_generator(self).next_int();
+        rt::local!(b = BasicBlock::construct(self.zone(), BasicBlockId::from_int(id)));
+        expect_false!(b.deferred(), c"../../test/unittests/compiler/schedule-unittest.cc", c"b.deferred()", 23);
+        expect_gt!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut b.dominator_depth()),
+            c"0",
+            c"b.dominator_depth()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            24
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BasicBlock::deferred(b)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/schedule-unittest.cc"),
-                        23,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"b.deferred()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_gt_i32(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"b.dominator_depth()".as_ptr(),
-                &0,
-                &BasicBlock::dominator_depth(b),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        24,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"b.dominator()".as_ptr(),
-                ptr::null_mut(),
-                BasicBlock::dominator(b),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        25,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"b.rpo_next()".as_ptr(),
-                ptr::null_mut(),
-                BasicBlock::rpo_next(b),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        26,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"id".as_ptr(),
-                c"b.id().ToInt()".as_ptr(),
-                &raw const id,
-                &BasicBlock::id(b).to_int(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        27,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_6!(
+            Ptr::null(),
+            b.dominator(),
+            BasicBlock,
+            c"b.dominator()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            25
+        );
+        expect_eq_6!(
+            Ptr::null(),
+            b.rpo_next(),
+            BasicBlock,
+            c"b.rpo_next()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            26
+        );
+        expect_eq_2!(
+            id.p(),
+            Ptr::to(&mut b.id().to_int()),
+            i32,
+            i32,
+            c"id",
+            c"b.id().ToInt()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            27
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"BasicBlockTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Constructor".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"BasicBlockTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Constructor".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/schedule-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    20,
                 ))
                 .0,
-                20,
-            ))
-            .0,
+            ),
             get_type_id_test_with_isolate_and_zone(),
             SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                 20,
             ),
             SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                 20,
             ),
-            UniquePtrBasicBlockTestConstructorTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBasicBlockTestConstructorTest>(
                     TestFactoryImpl::<BasicBlockTestConstructorTest>::new_basic_block_test_constructor_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BasicBlockTestConstructorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(BASIC_BLOCK_TEST_CONSTRUCTOR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolateAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BASIC_BLOCK_TEST_CONSTRUCTOR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn destroy(&self) { TestWithIsolateAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -275,15 +161,18 @@ pub static BASIC_BLOCK_TEST_CONSTRUCTOR_TEST_VTABLE: rt::Const<(rt::VTable<Basic
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BasicBlockTestConstructorTestVtable {
-            destroy: BasicBlockTestConstructorTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BasicBlockTestConstructorTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BasicBlockTestConstructorTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -293,61 +182,45 @@ pub struct BasicBlockTestGetCommonDominator1Test {
     pub base: TestWithIsolateAndZone,
 }
 
+rt::derives!(BasicBlockTestGetCommonDominator1Test, base: TestWithIsolateAndZone);
+
 impl BasicBlockTestGetCommonDominator1Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            b = BasicBlock::construct(
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                BasicBlockId::from_int(0)
-            )
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, _>(
-                &raw mut gtest_ar,
-                c"&b".as_ptr(),
-                c"BasicBlock::GetCommonDominator(&b, &b)".as_ptr(),
-                &{ b },
-                &BasicBlock::get_common_dominator(b, b),
+    pub unsafe fn test_body(&self) {
+        rt::local!(b = BasicBlock::construct(self.zone(), BasicBlockId::from_int(0)));
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"&b".p(), c"BasicBlock::GetCommonDominator(&b, &b)".p(), Ptr::to(&mut { b }), Ptr::to(&mut BasicBlock::get_common_dominator(b, b))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/schedule-unittest.cc".p(),
+                    33,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        33,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR1_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_basic_block_test_get_common_dominator1_test_test_info() {
-    *BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BasicBlockTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetCommonDominator1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 31)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), 31), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), 31), UniquePtrBasicBlockTestGetCommonDominator1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrBasicBlockTestGetCommonDominator1Test>(TestFactoryImpl::<BasicBlockTestGetCommonDominator1Test>::new_basic_block_test_get_common_dominator1_test())).0) as *mut TestFactoryBase)
+    *BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR1_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"BasicBlockTest".p(), rt::zeroed!(allocator<i8>))).0), c"GetCommonDominator1".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/schedule-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 31)).0), get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".p(), 31), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".p(), 31), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrBasicBlockTestGetCommonDominator1Test>(TestFactoryImpl::<BasicBlockTestGetCommonDominator1Test>::new_basic_block_test_get_common_dominator1_test())).0).release().cast())
     };
 }
 
 impl BasicBlockTestGetCommonDominator1Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR1_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolateAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR1_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn destroy(&self) { TestWithIsolateAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -367,15 +240,18 @@ pub static BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR1_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BasicBlockTestGetCommonDominator1TestVtable {
-        destroy: BasicBlockTestGetCommonDominator1Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BasicBlockTestGetCommonDominator1Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BasicBlockTestGetCommonDominator1Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -385,213 +261,127 @@ pub struct BasicBlockTestGetCommonDominator2Test {
     pub base: TestWithIsolateAndZone,
 }
 
+rt::derives!(BasicBlockTestGetCommonDominator2Test, base: TestWithIsolateAndZone);
+
 impl BasicBlockTestGetCommonDominator2Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            b0 = BasicBlock::construct(
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                BasicBlockId::from_int(0)
-            )
-        );
-        rt::local!(
-            b1 = BasicBlock::construct(
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                BasicBlockId::from_int(1)
-            )
-        );
-        rt::local!(
-            b2 = BasicBlock::construct(
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                BasicBlockId::from_int(2)
-            )
-        );
-        BasicBlock::set_dominator_depth(b0, 0);
-        BasicBlock::set_dominator(b1, b0);
-        BasicBlock::set_dominator_depth(b1, 1);
-        BasicBlock::set_dominator(b2, b1);
-        BasicBlock::set_dominator_depth(b2, 2);
+    pub unsafe fn test_body(&self) {
+        rt::local!(b0 = BasicBlock::construct(self.zone(), BasicBlockId::from_int(0)));
+        rt::local!(b1 = BasicBlock::construct(self.zone(), BasicBlockId::from_int(1)));
+        rt::local!(b2 = BasicBlock::construct(self.zone(), BasicBlockId::from_int(2)));
+        b0.set_dominator_depth(0);
+        b1.set_dominator(b0);
+        b1.set_dominator_depth(1);
+        b2.set_dominator(b1);
+        b2.set_dominator_depth(2);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, _>(
-                &raw mut gtest_ar,
-                c"&b0".as_ptr(),
-                c"BasicBlock::GetCommonDominator(&b0, &b1)".as_ptr(),
-                &{ b0 },
-                &BasicBlock::get_common_dominator(b0, b1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"&b0".p(), c"BasicBlock::GetCommonDominator(&b0, &b1)".p(), Ptr::to(&mut { b0 }), Ptr::to(&mut BasicBlock::get_common_dominator(b0, b1))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         46,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, _>(
-                &raw mut gtest_ar,
-                c"&b0".as_ptr(),
-                c"BasicBlock::GetCommonDominator(&b0, &b2)".as_ptr(),
-                &{ b0 },
-                &BasicBlock::get_common_dominator(b0, b2),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"&b0".p(), c"BasicBlock::GetCommonDominator(&b0, &b2)".p(), Ptr::to(&mut { b0 }), Ptr::to(&mut BasicBlock::get_common_dominator(b0, b2))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         47,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, _>(
-                &raw mut gtest_ar,
-                c"&b0".as_ptr(),
-                c"BasicBlock::GetCommonDominator(&b1, &b0)".as_ptr(),
-                &{ b0 },
-                &BasicBlock::get_common_dominator(b1, b0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"&b0".p(), c"BasicBlock::GetCommonDominator(&b1, &b0)".p(), Ptr::to(&mut { b0 }), Ptr::to(&mut BasicBlock::get_common_dominator(b1, b0))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         48,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, _>(
-                &raw mut gtest_ar,
-                c"&b0".as_ptr(),
-                c"BasicBlock::GetCommonDominator(&b2, &b0)".as_ptr(),
-                &{ b0 },
-                &BasicBlock::get_common_dominator(b2, b0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"&b0".p(), c"BasicBlock::GetCommonDominator(&b2, &b0)".p(), Ptr::to(&mut { b0 }), Ptr::to(&mut BasicBlock::get_common_dominator(b2, b0))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         49,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, _>(
-                &raw mut gtest_ar,
-                c"&b1".as_ptr(),
-                c"BasicBlock::GetCommonDominator(&b1, &b2)".as_ptr(),
-                &{ b1 },
-                &BasicBlock::get_common_dominator(b1, b2),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"&b1".p(), c"BasicBlock::GetCommonDominator(&b1, &b2)".p(), Ptr::to(&mut { b1 }), Ptr::to(&mut BasicBlock::get_common_dominator(b1, b2))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         50,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, _>(
-                &raw mut gtest_ar,
-                c"&b1".as_ptr(),
-                c"BasicBlock::GetCommonDominator(&b2, &b1)".as_ptr(),
-                &{ b1 },
-                &BasicBlock::get_common_dominator(b2, b1),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"&b1".p(), c"BasicBlock::GetCommonDominator(&b2, &b1)".p(), Ptr::to(&mut { b1 }), Ptr::to(&mut BasicBlock::get_common_dominator(b2, b1))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/schedule-unittest.cc".p(),
+                    51,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        51,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR2_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_basic_block_test_get_common_dominator2_test_test_info() {
-    *BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BasicBlockTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetCommonDominator2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 37)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), 37), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), 37), UniquePtrBasicBlockTestGetCommonDominator2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrBasicBlockTestGetCommonDominator2Test>(TestFactoryImpl::<BasicBlockTestGetCommonDominator2Test>::new_basic_block_test_get_common_dominator2_test())).0) as *mut TestFactoryBase)
+    *BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR2_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"BasicBlockTest".p(), rt::zeroed!(allocator<i8>))).0), c"GetCommonDominator2".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/schedule-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 37)).0), get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".p(), 37), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".p(), 37), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrBasicBlockTestGetCommonDominator2Test>(TestFactoryImpl::<BasicBlockTestGetCommonDominator2Test>::new_basic_block_test_get_common_dominator2_test())).0).release().cast())
     };
 }
 
 impl BasicBlockTestGetCommonDominator2Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR2_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolateAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR2_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn destroy(&self) { TestWithIsolateAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -611,15 +401,18 @@ pub static BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR2_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BasicBlockTestGetCommonDominator2TestVtable {
-        destroy: BasicBlockTestGetCommonDominator2Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BasicBlockTestGetCommonDominator2Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BasicBlockTestGetCommonDominator2Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -629,113 +422,70 @@ pub struct BasicBlockTestGetCommonDominator3Test {
     pub base: TestWithIsolateAndZone,
 }
 
+rt::derives!(BasicBlockTestGetCommonDominator3Test, base: TestWithIsolateAndZone);
+
 impl BasicBlockTestGetCommonDominator3Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(
-            b0 = BasicBlock::construct(
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                BasicBlockId::from_int(0)
-            )
-        );
-        rt::local!(
-            b1 = BasicBlock::construct(
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                BasicBlockId::from_int(1)
-            )
-        );
-        rt::local!(
-            b2 = BasicBlock::construct(
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                BasicBlockId::from_int(2)
-            )
-        );
-        rt::local!(
-            b3 = BasicBlock::construct(
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                BasicBlockId::from_int(3)
-            )
-        );
-        BasicBlock::set_dominator_depth(b0, 0);
-        BasicBlock::set_dominator(b1, b0);
-        BasicBlock::set_dominator_depth(b1, 1);
-        BasicBlock::set_dominator(b2, b0);
-        BasicBlock::set_dominator_depth(b2, 1);
-        BasicBlock::set_dominator(b3, b2);
-        BasicBlock::set_dominator_depth(b3, 2);
+    pub unsafe fn test_body(&self) {
+        rt::local!(b0 = BasicBlock::construct(self.zone(), BasicBlockId::from_int(0)));
+        rt::local!(b1 = BasicBlock::construct(self.zone(), BasicBlockId::from_int(1)));
+        rt::local!(b2 = BasicBlock::construct(self.zone(), BasicBlockId::from_int(2)));
+        rt::local!(b3 = BasicBlock::construct(self.zone(), BasicBlockId::from_int(3)));
+        b0.set_dominator_depth(0);
+        b1.set_dominator(b0);
+        b1.set_dominator_depth(1);
+        b2.set_dominator(b0);
+        b2.set_dominator_depth(1);
+        b3.set_dominator(b2);
+        b3.set_dominator_depth(2);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, _>(
-                &raw mut gtest_ar,
-                c"&b0".as_ptr(),
-                c"BasicBlock::GetCommonDominator(&b1, &b3)".as_ptr(),
-                &{ b0 },
-                &BasicBlock::get_common_dominator(b1, b3),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"&b0".p(), c"BasicBlock::GetCommonDominator(&b1, &b3)".p(), Ptr::to(&mut { b0 }), Ptr::to(&mut BasicBlock::get_common_dominator(b1, b3))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         67,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut BasicBlock, _>(
-                &raw mut gtest_ar,
-                c"&b0".as_ptr(),
-                c"BasicBlock::GetCommonDominator(&b3, &b1)".as_ptr(),
-                &{ b0 },
-                &BasicBlock::get_common_dominator(b3, b1),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"&b0".p(), c"BasicBlock::GetCommonDominator(&b3, &b1)".p(), Ptr::to(&mut { b0 }), Ptr::to(&mut BasicBlock::get_common_dominator(b3, b1))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/schedule-unittest.cc".p(),
+                    68,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        68,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR3_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR3_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_basic_block_test_get_common_dominator3_test_test_info() {
-    *BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BasicBlockTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetCommonDominator3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), 55), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(), 55), UniquePtrBasicBlockTestGetCommonDominator3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrBasicBlockTestGetCommonDominator3Test>(TestFactoryImpl::<BasicBlockTestGetCommonDominator3Test>::new_basic_block_test_get_common_dominator3_test())).0) as *mut TestFactoryBase)
+    *BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR3_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"BasicBlockTest".p(), rt::zeroed!(allocator<i8>))).0), c"GetCommonDominator3".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/schedule-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 55)).0), get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".p(), 55), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/schedule-unittest.cc".p(), 55), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrBasicBlockTestGetCommonDominator3Test>(TestFactoryImpl::<BasicBlockTestGetCommonDominator3Test>::new_basic_block_test_get_common_dominator3_test())).0).release().cast())
     };
 }
 
 impl BasicBlockTestGetCommonDominator3Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR3_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolateAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR3_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn destroy(&self) { TestWithIsolateAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -755,15 +505,18 @@ pub static BASIC_BLOCK_TEST_GET_COMMON_DOMINATOR3_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BasicBlockTestGetCommonDominator3TestVtable {
-        destroy: BasicBlockTestGetCommonDominator3Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BasicBlockTestGetCommonDominator3Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BasicBlockTestGetCommonDominator3Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -773,14 +526,16 @@ pub struct ScheduleTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(ScheduleTest, base: TestWithZone);
+
 impl ScheduleTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(SCHEDULE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(SCHEDULE_TEST_VTABLE));
     }
 }
 
@@ -799,26 +554,28 @@ pub static SCHEDULE_TEST_VTABLE: rt::Const<(rt::VTable<ScheduleTestVtable>,)> = 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ScheduleTestVtable {
-        destroy: ScheduleTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ScheduleTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
 pub static CALL_OPERATOR: rt::Late<Operator> = rt::Late::zeroed();
 
 pub unsafe fn start_call_operator() {
-    Operator::construct(
-        CALL_OPERATOR.start(),
+    CALL_OPERATOR.start().construct(
         IrOpcodeValue::Call as u16,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-        c"MockCall".as_ptr(),
+        c"MockCall".p(),
         0,
         0,
         0,
@@ -831,11 +588,10 @@ pub unsafe fn start_call_operator() {
 pub static BRANCH_OPERATOR: rt::Late<Operator> = rt::Late::zeroed();
 
 pub unsafe fn start_branch_operator() {
-    Operator::construct(
-        BRANCH_OPERATOR.start(),
+    BRANCH_OPERATOR.start().construct(
         IrOpcodeValue::Branch as u16,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-        c"MockBranch".as_ptr(),
+        c"MockBranch".p(),
         0,
         0,
         0,
@@ -848,11 +604,10 @@ pub unsafe fn start_branch_operator() {
 pub static DUMMY_OPERATOR: rt::Late<Operator> = rt::Late::zeroed();
 
 pub unsafe fn start_dummy_operator() {
-    Operator::construct(
-        DUMMY_OPERATOR.start(),
+    DUMMY_OPERATOR.start().construct(
         IrOpcodeValue::Parameter as u16,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-        c"Dummy".as_ptr(),
+        c"Dummy".p(),
         0,
         0,
         0,
@@ -868,193 +623,121 @@ pub struct ScheduleTestConstructorTest {
     pub base: ScheduleTest,
 }
 
+rt::derives!(ScheduleTestConstructorTest, base: ScheduleTest);
+
 impl ScheduleTestConstructorTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
+    pub unsafe fn test_body(&self) {
+        rt::local!(schedule = Schedule::construct(self.zone(), 0));
+        expect_ne_2!(
+            Ptr::to(&mut Ptr::null()),
+            Ptr::to(&mut schedule.start()),
+            BasicBlock,
+            c"schedule.start()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            86
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"schedule.start()".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &Schedule::start(schedule),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"schedule.start()".p(), c"schedule.GetBlockById(BasicBlock::Id::FromInt(0))".p(), Ptr::to(&mut schedule.start()), Ptr::to(&mut schedule.get_block_by_id(BasicBlockId::from_int(0)))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        86,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"schedule.start()".as_ptr(),
-                c"schedule.GetBlockById(BasicBlock::Id::FromInt(0))".as_ptr(),
-                &Schedule::start(schedule),
-                &Schedule::get_block_by_id(schedule, BasicBlockId::from_int(0)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         88,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        expect_ne_2!(
+            Ptr::to(&mut Ptr::null()),
+            Ptr::to(&mut schedule.end()),
+            BasicBlock,
+            c"schedule.end()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            89
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"schedule.end()".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &Schedule::end(schedule),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"schedule.end()".p(), c"schedule.GetBlockById(BasicBlock::Id::FromInt(1))".p(), Ptr::to(&mut schedule.end()), Ptr::to(&mut schedule.get_block_by_id(BasicBlockId::from_int(1)))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        89,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"schedule.end()".as_ptr(),
-                c"schedule.GetBlockById(BasicBlock::Id::FromInt(1))".as_ptr(),
-                &Schedule::end(schedule),
-                &Schedule::get_block_by_id(schedule, BasicBlockId::from_int(1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         90,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_ptr(
-                &raw mut gtest_ar,
-                c"schedule.start()".as_ptr(),
-                c"schedule.end()".as_ptr(),
-                &Schedule::start(schedule),
-                &Schedule::end(schedule),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        91,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_ne_2!(
+            Ptr::to(&mut schedule.start()),
+            Ptr::to(&mut schedule.end()),
+            BasicBlock,
+            c"schedule.start()",
+            c"schedule.end()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            91
+        );
     }
 }
 
-pub static SCHEDULE_TEST_CONSTRUCTOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULE_TEST_CONSTRUCTOR_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_schedule_test_constructor_test_test_info() {
-    *SCHEDULE_TEST_CONSTRUCTOR_TEST_TEST_INFO.start() = {
+    *SCHEDULE_TEST_CONSTRUCTOR_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Constructor".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"ScheduleTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Constructor".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/schedule-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    84,
                 ))
                 .0,
-                84,
-            ))
-            .0,
+            ),
             get_type_id_schedule_test(),
             SuiteApiResolver::<ScheduleTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                 84,
             ),
             SuiteApiResolver::<ScheduleTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                 84,
             ),
-            UniquePtrScheduleTestConstructorTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrScheduleTestConstructorTest>(
                     TestFactoryImpl::<ScheduleTestConstructorTest>::new_schedule_test_constructor_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl ScheduleTestConstructorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ScheduleTest::construct(this as *mut ScheduleTest);
-        *(this as *mut *const rt::Table) = rt::table!(SCHEDULE_TEST_CONSTRUCTOR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ScheduleTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(SCHEDULE_TEST_CONSTRUCTOR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ScheduleTest::destroy(this as *mut ScheduleTest); }
+    pub unsafe fn destroy(&self) { ScheduleTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1073,15 +756,18 @@ pub static SCHEDULE_TEST_CONSTRUCTOR_TEST_VTABLE: rt::Const<(rt::VTable<Schedule
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ScheduleTestConstructorTestVtable {
-            destroy: ScheduleTestConstructorTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ScheduleTestConstructorTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: ScheduleTestConstructorTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1091,276 +777,147 @@ pub struct ScheduleTestAddNodeTest {
     pub base: ScheduleTest,
 }
 
+rt::derives!(ScheduleTestAddNodeTest, base: ScheduleTest);
+
 impl ScheduleTestAddNodeTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
-        let start = Schedule::start(schedule);
-        let node0 =
-            Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, DUMMY_OPERATOR.p(), 0, ptr::null(), false);
+    pub unsafe fn test_body(&self) {
+        rt::local!(schedule = Schedule::construct(self.zone(), 0));
+        let start = schedule.start();
+        let node0 = Node::make(self.zone(), 0, DUMMY_OPERATOR.p(), 0, Ptr::null(), false);
+        expect_eq_6!(
+            Ptr::null(),
+            schedule.block(node0),
+            BasicBlock,
+            c"schedule.block(node0)",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            100
+        );
+        schedule.add_node(start, node0);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"schedule.block(node0)".as_ptr(),
-                ptr::null_mut(),
-                Schedule::block(schedule, node0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"start".p(), c"schedule.block(node0)".p(), start.p(), Ptr::to(&mut schedule.block(node0))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        100,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        Schedule::add_node(schedule, start, node0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"start".as_ptr(),
-                c"schedule.block(node0)".as_ptr(),
-                &raw const start,
-                &Schedule::block(schedule, node0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         102,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
-                BasicBlock,
-                ElementsAreMatcher<tuple_1_2<*mut Node>>,
-                (),
-                1,
-                (),
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(node0)),
-                c"*start".as_ptr(),
-                start,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<Node>>>(node0)).call_2::<BasicBlock, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>, 0>(c"*start".p(), start));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         103,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        let node1 =
-            Node::make(TestWithZone::zone(this as *mut TestWithZone), 1, DUMMY_OPERATOR.p(), 0, ptr::null(), false);
+        let node1 = Node::make(self.zone(), 1, DUMMY_OPERATOR.p(), 0, Ptr::null(), false);
+        expect_eq_6!(
+            Ptr::null(),
+            schedule.block(node1),
+            BasicBlock,
+            c"schedule.block(node1)",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            106
+        );
+        schedule.add_node(start, node1);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"schedule.block(node1)".as_ptr(),
-                ptr::null_mut(),
-                Schedule::block(schedule, node1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"start".p(), c"schedule.block(node1)".p(), start.p(), Ptr::to(&mut schedule.block(node1))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        106,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        Schedule::add_node(schedule, start, node1);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"start".as_ptr(),
-                c"schedule.block(node1)".as_ptr(),
-                &raw const start,
-                &Schedule::block(schedule, node1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         108,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
-                BasicBlock,
-                ElementsAreMatcher<tuple_2<*mut Node, *mut Node>>,
-                (),
-                2,
-                (),
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<
-                    _,
-                    tuple_2<*mut Node, *mut Node>,
-                >(node0, node1)),
-                c"*start".as_ptr(),
-                start,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        109,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Schedule::same_basic_block(schedule, node0, node1)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/schedule-unittest.cc"),
-                        111,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"schedule.SameBasicBlock(node0, node1)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_that_2!(
+            start,
+            elements_are_with_2_matchers::<_, tuple_2<Ptr<Node>, Ptr<Node>>>(node0, node1),
+            BasicBlock,
+            c"*start",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            109
+        );
+        expect_true_2!(
+            schedule.same_basic_block(node0, node1),
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            c"schedule.SameBasicBlock(node0, node1)",
+            111
+        );
     }
 }
 
-pub static SCHEDULE_TEST_ADD_NODE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULE_TEST_ADD_NODE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_schedule_test_add_node_test_test_info() {
-    *SCHEDULE_TEST_ADD_NODE_TEST_TEST_INFO.start() = {
+    *SCHEDULE_TEST_ADD_NODE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AddNode".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"ScheduleTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"AddNode".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/schedule-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    95,
                 ))
                 .0,
-                95,
-            ))
-            .0,
+            ),
             get_type_id_schedule_test(),
             SuiteApiResolver::<ScheduleTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                 95,
             ),
             SuiteApiResolver::<ScheduleTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                 95,
             ),
-            UniquePtrScheduleTestAddNodeTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrScheduleTestAddNodeTest>(TestFactoryImpl::<
                     ScheduleTestAddNodeTest,
                 >::new_schedule_test_add_node_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl ScheduleTestAddNodeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ScheduleTest::construct(this as *mut ScheduleTest);
-        *(this as *mut *const rt::Table) = rt::table!(SCHEDULE_TEST_ADD_NODE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ScheduleTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(SCHEDULE_TEST_ADD_NODE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ScheduleTest::destroy(this as *mut ScheduleTest); }
+    pub unsafe fn destroy(&self) { ScheduleTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1379,15 +936,18 @@ pub static SCHEDULE_TEST_ADD_NODE_TEST_VTABLE: rt::Const<(rt::VTable<ScheduleTes
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ScheduleTestAddNodeTestVtable {
-            destroy: ScheduleTestAddNodeTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ScheduleTestAddNodeTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: ScheduleTestAddNodeTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1397,347 +957,191 @@ pub struct ScheduleTestAddGotoTest {
     pub base: ScheduleTest,
 }
 
+rt::derives!(ScheduleTestAddGotoTest, base: ScheduleTest);
+
 impl ScheduleTestAddGotoTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
-        let start = Schedule::start(schedule);
-        let end = Schedule::end(schedule);
-        let block = Schedule::new_basic_block(schedule);
-        Schedule::add_goto(schedule, start, block);
+    pub unsafe fn test_body(&self) {
+        rt::local!(schedule = Schedule::construct(self.zone(), 0));
+        let start = schedule.start();
+        let end = schedule.end();
+        let block = schedule.new_basic_block();
+        schedule.add_goto(start, block);
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut start.predecessor_count()),
+            u32,
+            usize,
+            c"0u",
+            c"start->PredecessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            123
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut start.successor_count()),
+            u32,
+            usize,
+            c"1u",
+            c"start->SuccessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            124
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"start->PredecessorCount()".as_ptr(),
-                &0,
-                &BasicBlock::predecessor_count(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"block".p(), c"start->SuccessorAt(0)".p(), block.p(), Ptr::to(&mut start.successor_at(0))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        123,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"start->SuccessorCount()".as_ptr(),
-                &1,
-                &BasicBlock::successor_count(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        124,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"block".as_ptr(),
-                c"start->SuccessorAt(0)".as_ptr(),
-                &raw const block,
-                &BasicBlock::successor_at(start, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         125,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>::call::<
-                BasicBlockVector,
-                ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>,
-                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-                1,
-                *mut BasicBlock,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut BasicBlock>>(
-                    block,
-                )),
-                c"start->successors()".as_ptr(),
-                BasicBlock::successors_mut(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<BasicBlock>>>(block)).call_2::<BasicBlockVector, Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>, Ptr<BasicBlock>, 0>(c"start->successors()".p(), start.successors_mut()));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         126,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut block.predecessor_count()),
+            u32,
+            usize,
+            c"1u",
+            c"block->PredecessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            128
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut block.successor_count()),
+            u32,
+            usize,
+            c"0u",
+            c"block->SuccessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            129
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"block->PredecessorCount()".as_ptr(),
-                &1,
-                &BasicBlock::predecessor_count(block),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"start".p(), c"block->PredecessorAt(0)".p(), start.p(), Ptr::to(&mut block.predecessor_at(0))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        128,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"block->SuccessorCount()".as_ptr(),
-                &0,
-                &BasicBlock::successor_count(block),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        129,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"start".as_ptr(),
-                c"block->PredecessorAt(0)".as_ptr(),
-                &raw const start,
-                &BasicBlock::predecessor_at(block, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         130,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>::call::<
-                BasicBlockVector,
-                ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>,
-                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-                1,
-                *mut BasicBlock,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut BasicBlock>>(
-                    start,
-                )),
-                c"block->predecessors()".as_ptr(),
-                BasicBlock::predecessors_mut(block),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<BasicBlock>>>(start)).call_2::<BasicBlockVector, Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>, Ptr<BasicBlock>, 0>(c"block->predecessors()".p(), block.predecessors_mut()));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         131,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"end->PredecessorCount()".as_ptr(),
-                &0,
-                &BasicBlock::predecessor_count(end),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        133,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"end->SuccessorCount()".as_ptr(),
-                &0,
-                &BasicBlock::successor_count(end),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        134,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut end.predecessor_count()),
+            u32,
+            usize,
+            c"0u",
+            c"end->PredecessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            133
+        );
+        expect_eq_2!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut end.successor_count()),
+            u32,
+            usize,
+            c"0u",
+            c"end->SuccessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            134
+        );
     }
 }
 
-pub static SCHEDULE_TEST_ADD_GOTO_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULE_TEST_ADD_GOTO_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_schedule_test_add_goto_test_test_info() {
-    *SCHEDULE_TEST_ADD_GOTO_TEST_TEST_INFO.start() = {
+    *SCHEDULE_TEST_ADD_GOTO_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AddGoto".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"ScheduleTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"AddGoto".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/schedule-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    115,
                 ))
                 .0,
-                115,
-            ))
-            .0,
+            ),
             get_type_id_schedule_test(),
             SuiteApiResolver::<ScheduleTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                 115,
             ),
             SuiteApiResolver::<ScheduleTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                 115,
             ),
-            UniquePtrScheduleTestAddGotoTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrScheduleTestAddGotoTest>(TestFactoryImpl::<
                     ScheduleTestAddGotoTest,
                 >::new_schedule_test_add_goto_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl ScheduleTestAddGotoTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ScheduleTest::construct(this as *mut ScheduleTest);
-        *(this as *mut *const rt::Table) = rt::table!(SCHEDULE_TEST_ADD_GOTO_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ScheduleTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(SCHEDULE_TEST_ADD_GOTO_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ScheduleTest::destroy(this as *mut ScheduleTest); }
+    pub unsafe fn destroy(&self) { ScheduleTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1756,15 +1160,18 @@ pub static SCHEDULE_TEST_ADD_GOTO_TEST_VTABLE: rt::Const<(rt::VTable<ScheduleTes
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ScheduleTestAddGotoTestVtable {
-            destroy: ScheduleTestAddGotoTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ScheduleTestAddGotoTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: ScheduleTestAddGotoTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1774,465 +1181,243 @@ pub struct ScheduleTestAddCallTest {
     pub base: ScheduleTest,
 }
 
+rt::derives!(ScheduleTestAddCallTest, base: ScheduleTest);
+
 impl ScheduleTestAddCallTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
-        let start = Schedule::start(schedule);
-        let call =
-            Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, CALL_OPERATOR.p(), 0, ptr::null(), false);
-        let sblock = Schedule::new_basic_block(schedule);
-        let eblock = Schedule::new_basic_block(schedule);
-        Schedule::add_call(schedule, start, call, sblock, eblock);
+    pub unsafe fn test_body(&self) {
+        rt::local!(schedule = Schedule::construct(self.zone(), 0));
+        let start = schedule.start();
+        let call = Node::make(self.zone(), 0, CALL_OPERATOR.p(), 0, Ptr::null(), false);
+        let sblock = schedule.new_basic_block();
+        let eblock = schedule.new_basic_block();
+        schedule.add_call(start, call, sblock, eblock);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"start".as_ptr(),
-                c"schedule.block(call)".as_ptr(),
-                &raw const start,
-                &Schedule::block(schedule, call),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"start".p(), c"schedule.block(call)".p(), start.p(), Ptr::to(&mut schedule.block(call))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         147,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut start.predecessor_count()),
+            u32,
+            usize,
+            c"0u",
+            c"start->PredecessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            149
+        );
+        expect_eq!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut start.successor_count()),
+            u32,
+            usize,
+            c"2u",
+            c"start->SuccessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            150
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"start->PredecessorCount()".as_ptr(),
-                &0,
-                &BasicBlock::predecessor_count(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"sblock".p(), c"start->SuccessorAt(0)".p(), sblock.p(), Ptr::to(&mut start.successor_at(0))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        149,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"2u".as_ptr(),
-                c"start->SuccessorCount()".as_ptr(),
-                &2,
-                &BasicBlock::successor_count(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        150,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"sblock".as_ptr(),
-                c"start->SuccessorAt(0)".as_ptr(),
-                &raw const sblock,
-                &BasicBlock::successor_at(start, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         151,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"eblock".as_ptr(),
-                c"start->SuccessorAt(1)".as_ptr(),
-                &raw const eblock,
-                &BasicBlock::successor_at(start, 1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"eblock".p(), c"start->SuccessorAt(1)".p(), eblock.p(), Ptr::to(&mut start.successor_at(1))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         152,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        expect_that_2!(
+            start.successors_mut(),
+            elements_are_with_2_matchers::<_, tuple_2<Ptr<BasicBlock>, Ptr<BasicBlock>>>(sblock, eblock),
+            BasicBlockVector,
+            c"start->successors()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            153
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut sblock.predecessor_count()),
+            u32,
+            usize,
+            c"1u",
+            c"sblock->PredecessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            155
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut sblock.successor_count()),
+            u32,
+            usize,
+            c"0u",
+            c"sblock->SuccessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            156
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>>::call::<
-                BasicBlockVector,
-                ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>,
-                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-                2,
-                *mut BasicBlock,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<
-                    _,
-                    tuple_2<*mut BasicBlock, *mut BasicBlock>,
-                >(sblock, eblock)),
-                c"start->successors()".as_ptr(),
-                BasicBlock::successors_mut(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"start".p(), c"sblock->PredecessorAt(0)".p(), start.p(), Ptr::to(&mut sblock.predecessor_at(0))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        153,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"sblock->PredecessorCount()".as_ptr(),
-                &1,
-                &BasicBlock::predecessor_count(sblock),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        155,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"sblock->SuccessorCount()".as_ptr(),
-                &0,
-                &BasicBlock::successor_count(sblock),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        156,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"start".as_ptr(),
-                c"sblock->PredecessorAt(0)".as_ptr(),
-                &raw const start,
-                &BasicBlock::predecessor_at(sblock, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         157,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>::call::<
-                BasicBlockVector,
-                ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>,
-                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-                1,
-                *mut BasicBlock,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut BasicBlock>>(
-                    start,
-                )),
-                c"sblock->predecessors()".as_ptr(),
-                BasicBlock::predecessors_mut(sblock),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<BasicBlock>>>(start)).call_2::<BasicBlockVector, Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>, Ptr<BasicBlock>, 0>(c"sblock->predecessors()".p(), sblock.predecessors_mut()));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         158,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut eblock.predecessor_count()),
+            u32,
+            usize,
+            c"1u",
+            c"eblock->PredecessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            160
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut eblock.successor_count()),
+            u32,
+            usize,
+            c"0u",
+            c"eblock->SuccessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            161
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"eblock->PredecessorCount()".as_ptr(),
-                &1,
-                &BasicBlock::predecessor_count(eblock),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"start".p(), c"eblock->PredecessorAt(0)".p(), start.p(), Ptr::to(&mut eblock.predecessor_at(0))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        160,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"eblock->SuccessorCount()".as_ptr(),
-                &0,
-                &BasicBlock::successor_count(eblock),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        161,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"start".as_ptr(),
-                c"eblock->PredecessorAt(0)".as_ptr(),
-                &raw const start,
-                &BasicBlock::predecessor_at(eblock, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         162,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>::call::<
-                BasicBlockVector,
-                ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>,
-                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-                1,
-                *mut BasicBlock,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut BasicBlock>>(
-                    start,
-                )),
-                c"eblock->predecessors()".as_ptr(),
-                BasicBlock::predecessors_mut(eblock),
+        rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<BasicBlock>>>(start)).call_2::<BasicBlockVector, Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>, Ptr<BasicBlock>, 0>(c"eblock->predecessors()".p(), eblock.predecessors_mut()));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/schedule-unittest.cc".p(),
+                    163,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        163,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static SCHEDULE_TEST_ADD_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULE_TEST_ADD_CALL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_schedule_test_add_call_test_test_info() {
-    *SCHEDULE_TEST_ADD_CALL_TEST_TEST_INFO.start() = {
+    *SCHEDULE_TEST_ADD_CALL_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AddCall".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"ScheduleTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"AddCall".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/schedule-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    138,
                 ))
                 .0,
-                138,
-            ))
-            .0,
+            ),
             get_type_id_schedule_test(),
             SuiteApiResolver::<ScheduleTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                 138,
             ),
             SuiteApiResolver::<ScheduleTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                 138,
             ),
-            UniquePtrScheduleTestAddCallTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrScheduleTestAddCallTest>(TestFactoryImpl::<
                     ScheduleTestAddCallTest,
                 >::new_schedule_test_add_call_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl ScheduleTestAddCallTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ScheduleTest::construct(this as *mut ScheduleTest);
-        *(this as *mut *const rt::Table) = rt::table!(SCHEDULE_TEST_ADD_CALL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ScheduleTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(SCHEDULE_TEST_ADD_CALL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ScheduleTest::destroy(this as *mut ScheduleTest); }
+    pub unsafe fn destroy(&self) { ScheduleTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2251,15 +1436,18 @@ pub static SCHEDULE_TEST_ADD_CALL_TEST_VTABLE: rt::Const<(rt::VTable<ScheduleTes
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ScheduleTestAddCallTestVtable {
-            destroy: ScheduleTestAddCallTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ScheduleTestAddCallTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: ScheduleTestAddCallTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -2269,464 +1457,242 @@ pub struct ScheduleTestAddBranchTest {
     pub base: ScheduleTest,
 }
 
+rt::derives!(ScheduleTestAddBranchTest, base: ScheduleTest);
+
 impl ScheduleTestAddBranchTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
-        let start = Schedule::start(schedule);
-        let branch =
-            Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, BRANCH_OPERATOR.p(), 0, ptr::null(), false);
-        let tblock = Schedule::new_basic_block(schedule);
-        let fblock = Schedule::new_basic_block(schedule);
-        Schedule::add_branch(schedule, start, branch, tblock, fblock);
+    pub unsafe fn test_body(&self) {
+        rt::local!(schedule = Schedule::construct(self.zone(), 0));
+        let start = schedule.start();
+        let branch = Node::make(self.zone(), 0, BRANCH_OPERATOR.p(), 0, Ptr::null(), false);
+        let tblock = schedule.new_basic_block();
+        let fblock = schedule.new_basic_block();
+        schedule.add_branch(start, branch, tblock, fblock);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"start".as_ptr(),
-                c"schedule.block(branch)".as_ptr(),
-                &raw const start,
-                &Schedule::block(schedule, branch),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"start".p(), c"schedule.block(branch)".p(), start.p(), Ptr::to(&mut schedule.block(branch))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         176,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut start.predecessor_count()),
+            u32,
+            usize,
+            c"0u",
+            c"start->PredecessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            178
+        );
+        expect_eq!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut start.successor_count()),
+            u32,
+            usize,
+            c"2u",
+            c"start->SuccessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            179
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"start->PredecessorCount()".as_ptr(),
-                &0,
-                &BasicBlock::predecessor_count(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"tblock".p(), c"start->SuccessorAt(0)".p(), tblock.p(), Ptr::to(&mut start.successor_at(0))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        178,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"2u".as_ptr(),
-                c"start->SuccessorCount()".as_ptr(),
-                &2,
-                &BasicBlock::successor_count(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        179,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"tblock".as_ptr(),
-                c"start->SuccessorAt(0)".as_ptr(),
-                &raw const tblock,
-                &BasicBlock::successor_at(start, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         180,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"fblock".as_ptr(),
-                c"start->SuccessorAt(1)".as_ptr(),
-                &raw const fblock,
-                &BasicBlock::successor_at(start, 1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"fblock".p(), c"start->SuccessorAt(1)".p(), fblock.p(), Ptr::to(&mut start.successor_at(1))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         181,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        expect_that_2!(
+            start.successors_mut(),
+            elements_are_with_2_matchers::<_, tuple_2<Ptr<BasicBlock>, Ptr<BasicBlock>>>(tblock, fblock),
+            BasicBlockVector,
+            c"start->successors()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            182
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut tblock.predecessor_count()),
+            u32,
+            usize,
+            c"1u",
+            c"tblock->PredecessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            184
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut tblock.successor_count()),
+            u32,
+            usize,
+            c"0u",
+            c"tblock->SuccessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            185
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>>::call::<
-                BasicBlockVector,
-                ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>,
-                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-                2,
-                *mut BasicBlock,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<
-                    _,
-                    tuple_2<*mut BasicBlock, *mut BasicBlock>,
-                >(tblock, fblock)),
-                c"start->successors()".as_ptr(),
-                BasicBlock::successors_mut(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"start".p(), c"tblock->PredecessorAt(0)".p(), start.p(), Ptr::to(&mut tblock.predecessor_at(0))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        182,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"tblock->PredecessorCount()".as_ptr(),
-                &1,
-                &BasicBlock::predecessor_count(tblock),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        184,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"tblock->SuccessorCount()".as_ptr(),
-                &0,
-                &BasicBlock::successor_count(tblock),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        185,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"start".as_ptr(),
-                c"tblock->PredecessorAt(0)".as_ptr(),
-                &raw const start,
-                &BasicBlock::predecessor_at(tblock, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         186,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>::call::<
-                BasicBlockVector,
-                ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>,
-                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-                1,
-                *mut BasicBlock,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut BasicBlock>>(
-                    start,
-                )),
-                c"tblock->predecessors()".as_ptr(),
-                BasicBlock::predecessors_mut(tblock),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<BasicBlock>>>(start)).call_2::<BasicBlockVector, Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>, Ptr<BasicBlock>, 0>(c"tblock->predecessors()".p(), tblock.predecessors_mut()));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         187,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut fblock.predecessor_count()),
+            u32,
+            usize,
+            c"1u",
+            c"fblock->PredecessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            189
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut fblock.successor_count()),
+            u32,
+            usize,
+            c"0u",
+            c"fblock->SuccessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            190
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"fblock->PredecessorCount()".as_ptr(),
-                &1,
-                &BasicBlock::predecessor_count(fblock),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"start".p(), c"fblock->PredecessorAt(0)".p(), start.p(), Ptr::to(&mut fblock.predecessor_at(0))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        189,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"fblock->SuccessorCount()".as_ptr(),
-                &0,
-                &BasicBlock::successor_count(fblock),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        190,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"start".as_ptr(),
-                c"fblock->PredecessorAt(0)".as_ptr(),
-                &raw const start,
-                &BasicBlock::predecessor_at(fblock, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         191,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>::call::<
-                BasicBlockVector,
-                ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>,
-                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-                1,
-                *mut BasicBlock,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut BasicBlock>>(
-                    start,
-                )),
-                c"fblock->predecessors()".as_ptr(),
-                BasicBlock::predecessors_mut(fblock),
+        rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<BasicBlock>>>(start)).call_2::<BasicBlockVector, Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>, Ptr<BasicBlock>, 0>(c"fblock->predecessors()".p(), fblock.predecessors_mut()));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/schedule-unittest.cc".p(),
+                    192,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        192,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static SCHEDULE_TEST_ADD_BRANCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULE_TEST_ADD_BRANCH_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_schedule_test_add_branch_test_test_info() {
-    *SCHEDULE_TEST_ADD_BRANCH_TEST_TEST_INFO.start() = {
+    *SCHEDULE_TEST_ADD_BRANCH_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AddBranch".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"ScheduleTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"AddBranch".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/schedule-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    167,
                 ))
                 .0,
-                167,
-            ))
-            .0,
+            ),
             get_type_id_schedule_test(),
             SuiteApiResolver::<ScheduleTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                 167,
             ),
             SuiteApiResolver::<ScheduleTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                 167,
             ),
-            UniquePtrScheduleTestAddBranchTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrScheduleTestAddBranchTest>(
                     TestFactoryImpl::<ScheduleTestAddBranchTest>::new_schedule_test_add_branch_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl ScheduleTestAddBranchTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ScheduleTest::construct(this as *mut ScheduleTest);
-        *(this as *mut *const rt::Table) = rt::table!(SCHEDULE_TEST_ADD_BRANCH_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ScheduleTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(SCHEDULE_TEST_ADD_BRANCH_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ScheduleTest::destroy(this as *mut ScheduleTest); }
+    pub unsafe fn destroy(&self) { ScheduleTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2745,15 +1711,18 @@ pub static SCHEDULE_TEST_ADD_BRANCH_TEST_VTABLE: rt::Const<(rt::VTable<ScheduleT
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ScheduleTestAddBranchTestVtable {
-            destroy: ScheduleTestAddBranchTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ScheduleTestAddBranchTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: ScheduleTestAddBranchTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -2763,178 +1732,118 @@ pub struct ScheduleTestAddReturnTest {
     pub base: ScheduleTest,
 }
 
+rt::derives!(ScheduleTestAddReturnTest, base: ScheduleTest);
+
 impl ScheduleTestAddReturnTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
-        let start = Schedule::start(schedule);
-        let end = Schedule::end(schedule);
-        let node =
-            Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, DUMMY_OPERATOR.p(), 0, ptr::null(), false);
-        Schedule::add_return(schedule, start, node);
+    pub unsafe fn test_body(&self) {
+        rt::local!(schedule = Schedule::construct(self.zone(), 0));
+        let start = schedule.start();
+        let end = schedule.end();
+        let node = Node::make(self.zone(), 0, DUMMY_OPERATOR.p(), 0, Ptr::null(), false);
+        schedule.add_return(start, node);
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut start.predecessor_count()),
+            u32,
+            usize,
+            c"0u",
+            c"start->PredecessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            204
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut start.successor_count()),
+            u32,
+            usize,
+            c"1u",
+            c"start->SuccessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            205
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"start->PredecessorCount()".as_ptr(),
-                &0,
-                &BasicBlock::predecessor_count(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"end".p(), c"start->SuccessorAt(0)".p(), end.p(), Ptr::to(&mut start.successor_at(0))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        204,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"start->SuccessorCount()".as_ptr(),
-                &1,
-                &BasicBlock::successor_count(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        205,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"end".as_ptr(),
-                c"start->SuccessorAt(0)".as_ptr(),
-                &raw const end,
-                &BasicBlock::successor_at(start, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         206,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>::call::<
-                BasicBlockVector,
-                ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>,
-                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-                1,
-                *mut BasicBlock,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut BasicBlock>>(
-                    end,
-                )),
-                c"start->successors()".as_ptr(),
-                BasicBlock::successors_mut(start),
+        rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<BasicBlock>>>(end)).call_2::<BasicBlockVector, Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>, Ptr<BasicBlock>, 0>(c"start->successors()".p(), start.successors_mut()));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/schedule-unittest.cc".p(),
+                    207,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        207,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static SCHEDULE_TEST_ADD_RETURN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULE_TEST_ADD_RETURN_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_schedule_test_add_return_test_test_info() {
-    *SCHEDULE_TEST_ADD_RETURN_TEST_TEST_INFO.start() = {
+    *SCHEDULE_TEST_ADD_RETURN_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AddReturn".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"ScheduleTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"AddReturn".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/schedule-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    196,
                 ))
                 .0,
-                196,
-            ))
-            .0,
+            ),
             get_type_id_schedule_test(),
             SuiteApiResolver::<ScheduleTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                 196,
             ),
             SuiteApiResolver::<ScheduleTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                 196,
             ),
-            UniquePtrScheduleTestAddReturnTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrScheduleTestAddReturnTest>(
                     TestFactoryImpl::<ScheduleTestAddReturnTest>::new_schedule_test_add_return_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl ScheduleTestAddReturnTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ScheduleTest::construct(this as *mut ScheduleTest);
-        *(this as *mut *const rt::Table) = rt::table!(SCHEDULE_TEST_ADD_RETURN_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ScheduleTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(SCHEDULE_TEST_ADD_RETURN_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ScheduleTest::destroy(this as *mut ScheduleTest); }
+    pub unsafe fn destroy(&self) { ScheduleTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2953,15 +1862,18 @@ pub static SCHEDULE_TEST_ADD_RETURN_TEST_VTABLE: rt::Const<(rt::VTable<ScheduleT
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ScheduleTestAddReturnTestVtable {
-            destroy: ScheduleTestAddReturnTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ScheduleTestAddReturnTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: ScheduleTestAddReturnTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -2971,479 +1883,241 @@ pub struct ScheduleTestInsertBranchTest {
     pub base: ScheduleTest,
 }
 
+rt::derives!(ScheduleTestInsertBranchTest, base: ScheduleTest);
+
 impl ScheduleTestInsertBranchTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(schedule = Schedule::construct(TestWithZone::zone(this as *mut TestWithZone), 0));
-        let start = Schedule::start(schedule);
-        let end = Schedule::end(schedule);
-        let node =
-            Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, DUMMY_OPERATOR.p(), 0, ptr::null(), false);
-        let branch =
-            Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, BRANCH_OPERATOR.p(), 0, ptr::null(), false);
-        let tblock = Schedule::new_basic_block(schedule);
-        let fblock = Schedule::new_basic_block(schedule);
-        let mblock = Schedule::new_basic_block(schedule);
-        Schedule::add_return(schedule, start, node);
-        Schedule::add_goto(schedule, tblock, mblock);
-        Schedule::add_goto(schedule, fblock, mblock);
-        Schedule::insert_branch(schedule, start, mblock, branch, tblock, fblock);
+    pub unsafe fn test_body(&self) {
+        rt::local!(schedule = Schedule::construct(self.zone(), 0));
+        let start = schedule.start();
+        let end = schedule.end();
+        let node = Node::make(self.zone(), 0, DUMMY_OPERATOR.p(), 0, Ptr::null(), false);
+        let branch = Node::make(self.zone(), 0, BRANCH_OPERATOR.p(), 0, Ptr::null(), false);
+        let tblock = schedule.new_basic_block();
+        let fblock = schedule.new_basic_block();
+        let mblock = schedule.new_basic_block();
+        schedule.add_return(start, node);
+        schedule.add_goto(tblock, mblock);
+        schedule.add_goto(fblock, mblock);
+        schedule.insert_branch(start, mblock, branch, tblock, fblock);
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut start.predecessor_count()),
+            u32,
+            usize,
+            c"0u",
+            c"start->PredecessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            227
+        );
+        expect_eq!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut start.successor_count()),
+            u32,
+            usize,
+            c"2u",
+            c"start->SuccessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            228
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"start->PredecessorCount()".as_ptr(),
-                &0,
-                &BasicBlock::predecessor_count(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"tblock".p(), c"start->SuccessorAt(0)".p(), tblock.p(), Ptr::to(&mut start.successor_at(0))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        227,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"2u".as_ptr(),
-                c"start->SuccessorCount()".as_ptr(),
-                &2,
-                &BasicBlock::successor_count(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        228,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"tblock".as_ptr(),
-                c"start->SuccessorAt(0)".as_ptr(),
-                &raw const tblock,
-                &BasicBlock::successor_at(start, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         229,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"fblock".as_ptr(),
-                c"start->SuccessorAt(1)".as_ptr(),
-                &raw const fblock,
-                &BasicBlock::successor_at(start, 1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"fblock".p(), c"start->SuccessorAt(1)".p(), fblock.p(), Ptr::to(&mut start.successor_at(1))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         230,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        expect_that_2!(
+            start.successors_mut(),
+            elements_are_with_2_matchers::<_, tuple_2<Ptr<BasicBlock>, Ptr<BasicBlock>>>(tblock, fblock),
+            BasicBlockVector,
+            c"start->successors()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            231
+        );
+        expect_eq!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut mblock.predecessor_count()),
+            u32,
+            usize,
+            c"2u",
+            c"mblock->PredecessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            233
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut mblock.successor_count()),
+            u32,
+            usize,
+            c"1u",
+            c"mblock->SuccessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            234
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>>::call::<
-                BasicBlockVector,
-                ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>,
-                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-                2,
-                *mut BasicBlock,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<
-                    _,
-                    tuple_2<*mut BasicBlock, *mut BasicBlock>,
-                >(tblock, fblock)),
-                c"start->successors()".as_ptr(),
-                BasicBlock::successors_mut(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"end".p(), c"mblock->SuccessorAt(0)".p(), end.p(), Ptr::to(&mut mblock.successor_at(0))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        231,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"2u".as_ptr(),
-                c"mblock->PredecessorCount()".as_ptr(),
-                &2,
-                &BasicBlock::predecessor_count(mblock),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        233,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"mblock->SuccessorCount()".as_ptr(),
-                &1,
-                &BasicBlock::successor_count(mblock),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        234,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"end".as_ptr(),
-                c"mblock->SuccessorAt(0)".as_ptr(),
-                &raw const end,
-                &BasicBlock::successor_at(mblock, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         235,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        expect_that_2!(
+            mblock.predecessors_mut(),
+            elements_are_with_2_matchers::<_, tuple_2<Ptr<BasicBlock>, Ptr<BasicBlock>>>(tblock, fblock),
+            BasicBlockVector,
+            c"mblock->predecessors()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            236
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>>::call::<
-                BasicBlockVector,
-                ElementsAreMatcher<tuple_2<*mut BasicBlock, *mut BasicBlock>>,
-                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-                2,
-                *mut BasicBlock,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_2_matchers::<
-                    _,
-                    tuple_2<*mut BasicBlock, *mut BasicBlock>,
-                >(tblock, fblock)),
-                c"mblock->predecessors()".as_ptr(),
-                BasicBlock::predecessors_mut(mblock),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<BasicBlock>>>(end)).call_2::<BasicBlockVector, Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>, Ptr<BasicBlock>, 0>(c"mblock->successors()".p(), mblock.successors_mut()));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        236,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>::call::<
-                BasicBlockVector,
-                ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>,
-                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-                1,
-                *mut BasicBlock,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut BasicBlock>>(
-                    end,
-                )),
-                c"mblock->successors()".as_ptr(),
-                BasicBlock::successors_mut(mblock),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         237,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut end.predecessor_count()),
+            u32,
+            usize,
+            c"1u",
+            c"end->PredecessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            239
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut end.successor_count()),
+            u32,
+            usize,
+            c"0u",
+            c"end->SuccessorCount()",
+            c"../../test/unittests/compiler/schedule-unittest.cc",
+            240
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"end->PredecessorCount()".as_ptr(),
-                &1,
-                &BasicBlock::predecessor_count(end),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<BasicBlock>, Ptr<BasicBlock>, ()>(c"mblock".p(), c"end->PredecessorAt(0)".p(), mblock.p(), Ptr::to(&mut end.predecessor_at(0))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        239,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"end->SuccessorCount()".as_ptr(),
-                &0,
-                &BasicBlock::successor_count(end),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        240,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"mblock".as_ptr(),
-                c"end->PredecessorAt(0)".as_ptr(),
-                &raw const mblock,
-                &BasicBlock::predecessor_at(end, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                         241,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>>::call::<
-                BasicBlockVector,
-                ElementsAreMatcher<tuple_1_2<*mut BasicBlock>>,
-                Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-                1,
-                *mut BasicBlock,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut BasicBlock>>(
-                    mblock,
-                )),
-                c"end->predecessors()".as_ptr(),
-                BasicBlock::predecessors_mut(end),
+        rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<BasicBlock>>>(mblock)).call_2::<BasicBlockVector, Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>, Ptr<BasicBlock>, 0>(c"end->predecessors()".p(), end.predecessors_mut()));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/schedule-unittest.cc".p(),
+                    242,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                        242,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static SCHEDULE_TEST_INSERT_BRANCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SCHEDULE_TEST_INSERT_BRANCH_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_schedule_test_insert_branch_test_test_info() {
-    *SCHEDULE_TEST_INSERT_BRANCH_TEST_TEST_INFO.start() = {
+    *SCHEDULE_TEST_INSERT_BRANCH_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"ScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"InsertBranch".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"ScheduleTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"InsertBranch".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/schedule-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    211,
                 ))
                 .0,
-                211,
-            ))
-            .0,
+            ),
             get_type_id_schedule_test(),
             SuiteApiResolver::<ScheduleTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                 211,
             ),
             SuiteApiResolver::<ScheduleTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/schedule-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/schedule-unittest.cc".p(),
                 211,
             ),
-            UniquePtrScheduleTestInsertBranchTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrScheduleTestInsertBranchTest>(
                     TestFactoryImpl::<ScheduleTestInsertBranchTest>::new_schedule_test_insert_branch_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl ScheduleTestInsertBranchTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ScheduleTest::construct(this as *mut ScheduleTest);
-        *(this as *mut *const rt::Table) = rt::table!(SCHEDULE_TEST_INSERT_BRANCH_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ScheduleTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(SCHEDULE_TEST_INSERT_BRANCH_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ScheduleTest::destroy(this as *mut ScheduleTest); }
+    pub unsafe fn destroy(&self) { ScheduleTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3462,14 +2136,17 @@ pub static SCHEDULE_TEST_INSERT_BRANCH_TEST_VTABLE: rt::Const<(rt::VTable<Schedu
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ScheduleTestInsertBranchTestVtable {
-            destroy: ScheduleTestInsertBranchTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ScheduleTestInsertBranchTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: ScheduleTestInsertBranchTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

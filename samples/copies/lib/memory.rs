@@ -7,7 +7,7 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__memory/allocation_guard.h, third_party/libc++/src/include/__memory/allocator_traits.h, third_party/libc++/src/include/__memory/construct_at.h, third_party/libc++/src/include/__memory/shared_ptr.h
+// From third_party/libc++/src/include/__memory/allocation_guard.h, third_party/libc++/src/include/__memory/construct_at.h, third_party/libc++/src/include/__memory/shared_ptr.h
 
 use std::marker::PhantomData;
 use std::ptr;
@@ -19,6 +19,7 @@ use crate::lib::memory::{
     allocator_traits, unique_ptr,
 };
 use crate::lib::typeinfo::type_info;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Helper class to allocate memory using an Allocator in an exception safe
 /// manner.
@@ -41,47 +42,45 @@ use crate::lib::typeinfo::type_info;
 /// custom allocator.
 impl rt::Destroy for AllocationGuardDefaultPlatform {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AllocationGuardDefaultPlatform) { AllocationGuardDefaultPlatform::destroy(this) }
-}
-
-impl allocator_traits<allocator<DefaultPlatform>> {
-    #[inline]
-    pub unsafe fn construct_default_platform(p1: allocator<DefaultPlatform>, __p: *mut DefaultPlatform) {
-        __construct_at(__p);
-    }
+    unsafe fn destroy(this: *mut AllocationGuardDefaultPlatform) { AllocationGuardDefaultPlatform::destroy(&*this) }
 }
 
 // construct_at
 
 #[inline]
-pub unsafe fn construct_at(__location: *mut DefaultPlatform) -> *mut DefaultPlatform {
+pub unsafe fn construct_at(__location: Ptr<DefaultPlatform>) -> Ptr<DefaultPlatform> {
     rt::new_at(__location, DefaultPlatform::new(0, IdleTaskSupport::Disabled, unique_ptr::new()))
 }
 
+// destroy_at
+
+// The internal functions are available regardless of the language version (with the exception of the `__destroy_at`
+// taking an array).
+
 #[inline]
-pub unsafe fn __construct_at(__location: *mut DefaultPlatform) -> *mut DefaultPlatform { construct_at(__location) }
+pub unsafe fn __destroy_at(__loc: Ptr<DefaultPlatform>) { __loc.dyn_destroy(); }
 
 impl __shared_ptr_emplace<DefaultPlatform> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __a: allocator<DefaultPlatform>) {
-        *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
-        (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_VTABLE);
-        allocator_traits::<allocator<DefaultPlatform>>::construct_default_platform(
+    pub unsafe fn construct(&self, __a: allocator<DefaultPlatform>) {
+        *self.p().cast::<__shared_weak_count>().m() = __shared_weak_count::new(0);
+        self.m().vptr = Ptr::new(rt::table!(SHARED_PTR_EMPLACE_VTABLE));
+        allocator_traits::construct_allocator_ref(
             allocator::<DefaultPlatform> { _empty: 0, _of: PhantomData },
-            Self::__get_elem(this),
+            self.__get_elem(),
         );
     }
 }
 
 unsafe extern "C" fn shared_ptr_emplace_vtable_destroy(p0: *mut __shared_ptr_emplace<DefaultPlatform>) {
-    __shared_ptr_emplace::destroy(p0)
+    (*p0).destroy()
 }
 unsafe extern "C" fn shared_ptr_emplace_vtable_delete(p0: *mut __shared_ptr_emplace<DefaultPlatform>) {
-    __shared_ptr_emplace::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 unsafe extern "C" fn shared_ptr_emplace_vtable___on_zero_shared(p0: *mut __shared_ptr_emplace<DefaultPlatform>) {
-    __shared_ptr_emplace::__on_zero_shared(p0)
+    (*p0).__on_zero_shared()
 }
 unsafe extern "C" fn shared_ptr_emplace_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<DefaultPlatform>,
@@ -90,7 +89,7 @@ unsafe extern "C" fn shared_ptr_emplace_vtable___get_deleter(
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn shared_ptr_emplace_vtable___on_zero_shared_weak(p0: *mut __shared_ptr_emplace<DefaultPlatform>) {
-    __shared_ptr_emplace::__on_zero_shared_weak(p0)
+    (*p0).__on_zero_shared_weak()
 }
 pub static SHARED_PTR_EMPLACE_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<DefaultPlatform>>,)> =
     rt::Const::new((rt::VTable {

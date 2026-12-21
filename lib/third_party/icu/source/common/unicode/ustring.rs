@@ -19,6 +19,9 @@
 
 use crate::imports::{u_str_to_lower_78, u_str_to_upper_78};
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 pub unsafe fn u_str_to_upper_78_plain(
     p0: *mut u16,

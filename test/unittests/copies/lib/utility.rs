@@ -6,12 +6,11 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__utility/default_three_way_comparator.h, third_party/libc++/src/include/__utility/in_place.h, third_party/libc++/src/include/__utility/integer_sequence.h, third_party/libc++/src/include/__utility/pair.h, third_party/libc++/src/include/__utility/try_key_extraction.h
+// From third_party/libc++/src/include/__utility/default_three_way_comparator.h, third_party/libc++/src/include/__utility/in_place.h, third_party/libc++/src/include/__utility/integer_sequence.h, third_party/libc++/src/include/__utility/lazy_synth_three_way_comparator.h, third_party/libc++/src/include/__utility/pair.h, third_party/libc++/src/include/__utility/swap.h, third_party/libc++/src/include/__utility/try_key_extraction.h
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::experimental::fuzztests::modules_fuzztest::{
-    DefaultExportKind, DriverActionKind, DriverActionSpec, EdgeKind, EdgeSpec, ExportSnapshot, ModuleGraphSpec, OpKind,
+    DefaultExportKind, DriverActionKind, DriverActionSpec, EdgeKind, EdgeSpec, ModuleGraphSpec, OpKind,
     SourceModuleSpec, StmtSpec, SyntheticModuleKind, ThenExportSpec, ThenSettleKind, WrapperKind,
 };
 use crate::imports::{construct_copy_value, construct_move_value};
@@ -25,18 +24,15 @@ use crate::include::v8_wasm::WasmStreaming;
 use crate::lib::array::array;
 use crate::lib::hash_table::{
     HashNodeBoolString, HashNodeI32I32HashValueType, HashNodeI32String,
-    HashTableEmplaceUniqueClosureCanonicalTypeIndex, HashTableEmplaceUniqueClosureI32HashValueTypeI32Pair,
-    HashTableEmplaceUniqueClosureMutrtcvoid, HashTableEmplaceUniqueClosureStringHashValueTypeI8,
+    HashTableEmplaceUniqueClosureI32HashValueTypeI32Pair, HashTableEmplaceUniqueClosureStringHashValueTypeI8,
     HashTableEmplaceUniqueClosureStringHashValueTypeStringConst, __hash_iterator,
 };
 use crate::lib::json::value::Value;
 use crate::lib::list::{ListElementOfImplCorpusType, list};
 use crate::lib::map::MapValueString;
 use crate::lib::memory::{allocator, default_delete, shared_ptr, unique_ptr};
-use crate::lib::set::SetI32Allocator;
+use crate::lib::set::SetI32AllocatorI32;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::lib::tree::{TreeIteratorI32MoveOnlyType, TreeIteratorI8, TreeIteratorModule, TreeIteratorUsizeMoveOnlyType};
 use crate::lib::tuple::{
     TupleArray, TupleCopyableAnyTupleCopyableAny, TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
     TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
@@ -44,68 +40,48 @@ use crate::lib::tuple::{
     TupleI32I32U8, TupleI32I32U8Allocator, TupleI8Variant, TupleSimd128ArraySimd128, TupleStringBasicStringFlagsU16,
     TupleStringBasicStringFlagsU8, TupleTuple, TupleU8ListTupleU8, TupleU8ListU8, TupleWasmOpcodeBoolSimd128,
     TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, TupleWasmOpcodeSimd128Simd128, TupleWasmOpcodeWasmOpcodeSimd128,
-    get_mut_tuple_ref_2, get_mut_tuple_ref_3, tuple, tuple_0, tuple_1, tuple_13, tuple_1_2, tuple_1_3, tuple_1_4,
-    tuple_1_5,
+    get_mut_tuple_ref_2, tuple, tuple_0, tuple_1, tuple_13, tuple_1_2, tuple_1_3, tuple_1_4,
 };
 use crate::lib::utility::{
     InPlaceTypeTCopyableAnyList, InPlaceTypeTCopyableAnyTuple, InPlaceTypeTElementOfImplCorpusTypeTupleCopyableAny,
     InPlaceTypeTElementOfImplCorpusTypeTupleElementOfImplCorpusType, InPlaceTypeTElementOfImplCorpusTypeTupleVariant,
     InPlaceTypeTElementOfImplCorpusTypeVariantI32, InPlaceTypeTElementOfImplCorpusTypeVariantU32, InPlaceTypeTFlag,
     InPlaceTypeTGenericKind, InPlaceTypeTI32, InPlaceTypeTI8, InPlaceTypeTString, InPlaceTypeTTuple,
-    InPlaceTypeTVariant, PairBasePageTreeIterator, PairCanonicalTypeIndexHashIterator, PairCopyAssignableTreeIterator,
-    PairF32TreeIterator, PairF64TreeIterator, PairI16TreeIterator, PairI32ValueTypeBlock, PairI32ValueTypeConstant,
-    PairI32ValueTypeI32, PairI32ValueTypeMutablePage, PairI32ValueTypeString, PairI32ValueTypeU32, PairI32Vector,
-    PairI64TreeIterator, PairI8TreeIterator, PairI8Vector, PairInstructionOperandValueTypeMachineRepresentation,
-    PairInterpreterStateKey, PairIsizeTreeIterator, PairMachineRepresentationValueTypeAllocatedOperand,
-    PairMachineRepresentationValueTypeConstantOperand, PairMachineRepresentationValueTypeI32,
-    PairMaglevCompilationInfo, PairMoveAssignableTreeIterator, PairNodeTreeIterator_2, PairNormalPageTreeIterator,
-    PairNotAssignableTreeIterator, PairRuneRangeTreeIterator, PairSmiTreeIterator,
-    PairStringBasicStringCrashKeyStoreEntry, PairStringHashValueType, PairStringValueTypeCanonicalTypeIndex,
-    PairStringValueTypeCapturedOperation, PairStringValueTypeExportSnapshot, PairStringValueTypeGcHistogram,
-    PairStringValueTypeI32, PairStringValueTypeI32Vector, PairStringValueTypeJsonValue, PairU16TreeIterator,
-    PairU32ValueTypeCompilationPriority, PairU64TreeIterator, PairU8SpanTestObject, PairU8TreeIterator,
-    PairUseCounterFeatureValueType, PairUsizeValueTypeBool, PairVirtualMemory, PairVoidTreeIterator,
-    __default_three_way_comparator, __integer_sequence_0, __priority_tag_0, __priority_tag_1, in_place_index_t,
-    in_place_type_t, pair, piecewise_construct_t,
+    InPlaceTypeTVariant, LazyCompareResultIterationOrder, PairI32, PairI32Vector, PairI8Vector,
+    PairMaglevCompilationInfo, PairStringBasicStringCrashKeyStoreEntry, PairU8SpanTestObject, PairVirtualMemory,
+    __default_three_way_comparator, __integer_sequence, __integer_sequence_0, __lazy_compare_result, __priority_tag_0,
+    __priority_tag_1, eq_2, in_place_index_t, in_place_type_t, pair, piecewise_construct_t,
 };
 use crate::lib::variant::{
     CopyAssignmentArrayType, CopyAssignmentElementOfImplCorpusType, CopyAssignmentElementOfImplCorpusTypeTuple,
     CopyConstructorElementOfImplCorpusType, CopyConstructorStringTuple, TraitsElementOfImplCorpusType, TraitsString,
     VariantCopyableAny, VariantElementOfImplCorpusType, VariantI8TupleU16, VariantI8TupleU8, VariantNumType,
-    VariantVariant, variant, variant_3,
+    VariantVariant, variant, variant_2,
 };
 use crate::lib::vector::vector;
-use crate::src::base::address_region::AddressRegion;
+use crate::src::base::bounded_page_allocator::BoundedPageAllocator;
 use crate::src::base::flags::Flags;
 use crate::src::base::small_map::SmallMapIteratorI32Pair;
 use crate::src::base::strong_alias::{ByteSize, SharedFlag};
-use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::codegen::source_position_table::PositionTableEntry;
 use crate::src::common::globals::VariableAllocationInfo;
 use crate::src::common::simd128::Simd128;
-use crate::src::compiler::backend::instruction::{AllocatedOperand, Constant, ConstantOperand, InstructionOperand};
-use crate::src::compiler::turboshaft::graph::Block;
-use crate::src::compiler::turboshaft::index::OpIndex;
+use crate::src::compiler::backend::instruction::{CompareOperandModuloType, InstructionOperand};
 use crate::src::copies::lib::tuple::TupleBool;
 use crate::src::copies::lib::utility::{IN_PLACE_INDEX_0, IN_PLACE_INDEX_1, IN_PLACE_INDEX_2, IN_PLACE_INDEX_3};
-use crate::src::handles::handles::Handle;
-use crate::src::heap::cppgc_internal::heap_page::BasePage;
-use crate::src::heap::normal_page::NormalPage;
-use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
-use crate::src::maglev::maglev_graph::Graph;
+use crate::src::handles::handles::{Handle, Handle_2};
+use crate::src::maglev::maglev_kna_map::KnaMap_2;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::{Boolean, Null, True, Undefined};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
-use crate::src::objects::tagged::TaggedSmi;
 use crate::src::objects::union::Number;
-use crate::src::regexp::regexp_nodes::Node;
 use crate::src::torque::source_positions::LineAndColumn;
+use crate::src::utils::allocation::VirtualMemory;
 use crate::src::utils::boxed_float::Float32;
 use crate::src::wasm::value_type::{CanonicalTypeIndex, IndependentValueType, Nullability, ValueType};
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
-use crate::test_::unittests::base::smallmap_unittest::MoveOnlyType;
 use crate::test_::unittests::compiler::gap_resolver_unittest::InterpreterStateKey;
 use crate::test_::unittests::compiler::turboshaft::reducer_test::CapturedOperation;
 use crate::test_::unittests::copies::lib::tuple::{
@@ -116,19 +92,21 @@ use crate::test_::unittests::copies::lib::tuple::{
     TupleU8ElementOfImplCorpusType, TupleU8Tuple, TupleVariant, TupleWasmOpcode,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::HasSubstrMatcher;
-use crate::test_::unittests::wasm::run_wasm_simd_unittest::ShuffleKey;
+use crate::test_::unittests::interpreter::source_position_matcher::PositionTableEntryComparer;
 use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::{FuzzBinopOp, FuzzExtMulPairwiseTree};
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{
     ArrayType, FieldType, FunctionType, Module, NumType, RecursionGroup, RefType, StructType, SubType, ValType,
 };
-use crate::test_::unittests::zone::zone_vector_unittest::{CopyAssignable, MoveAssignable, NotAssignable};
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::ASTNode;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::regexp_dfa::RegexpDFAEdge;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::regexp_dfa::{RegexpDFAEdge, StateTransition};
+use crate::third_party::fuzztest::src::fuzztest::internal::runtime::FuzzTestFuzzerImplInput;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::PolymorphicMatcher;
-use crate::third_party::re2::src::re2::regexp::{Regexp, RuneRange};
+use crate::third_party::re2::src::re2::prefilter::LengthThenLex;
+use crate::third_party::re2::src::re2::regexp::{Regexp, RuneRange, RuneRangeLess};
+use rt::{Place as _, Ptr, Text as _};
 
 impl __default_three_way_comparator<f32> {
     #[inline]
@@ -308,8 +286,8 @@ pub const IN_PLACE_TYPE_STRING_MAP: in_place_type_t<MapValueString> =
 pub const IN_PLACE_TYPE_STRING_PAIR: in_place_type_t<pair<string, Value>> =
     in_place_type_t::<pair<string, Value>> { _empty: 0, _of: PhantomData };
 
-pub const IN_PLACE_TYPE_I32_SET: in_place_type_t<SetI32Allocator> =
-    in_place_type_t::<SetI32Allocator> { _empty: 0, _of: PhantomData };
+pub const IN_PLACE_TYPE_I32_SET: in_place_type_t<SetI32AllocatorI32> =
+    in_place_type_t::<SetI32AllocatorI32> { _empty: 0, _of: PhantomData };
 
 pub const IN_PLACE_TYPE_STRING_BASIC_STRING: in_place_type_t<string> =
     in_place_type_t::<string> { _empty: 0, _of: PhantomData };
@@ -372,14 +350,14 @@ pub const IN_PLACE_TYPE_ELEMENT_OF_IMPL_CORPUS_TYPE_TUPLE_9: in_place_type_t<
 pub const IN_PLACE_TYPE_ELEMENT_OF_IMPL_CORPUS_TYPE_TUPLE_10: in_place_type_t<TupleElementOfImplCorpusTypeU8> =
     in_place_type_t::<TupleElementOfImplCorpusTypeU8> { _empty: 0, _of: PhantomData };
 
-pub const IN_PLACE_TYPE_ELEMENT_OF_IMPL_CORPUS_TYPE_TUPLE_11: in_place_type_t<tuple_1_4> =
-    in_place_type_t::<tuple_1_4> { _empty: 0, _of: PhantomData };
+pub const IN_PLACE_TYPE_ELEMENT_OF_IMPL_CORPUS_TYPE_TUPLE_11: in_place_type_t<tuple_1_3> =
+    in_place_type_t::<tuple_1_3> { _empty: 0, _of: PhantomData };
 
 pub const IN_PLACE_TYPE_AST_NODE_TUPLE: in_place_type_t<tuple<ASTNode, CopyableAny, CopyableAny>> =
     in_place_type_t::<tuple<ASTNode, CopyableAny, CopyableAny>> { _empty: 0, _of: PhantomData };
 
-pub const IN_PLACE_TYPE_I32_TUPLE: in_place_type_t<tuple<i32, i32, tuple_1_3>> =
-    in_place_type_t::<tuple<i32, i32, tuple_1_3>> { _empty: 0, _of: PhantomData };
+pub const IN_PLACE_TYPE_I32_TUPLE: in_place_type_t<tuple<i32, i32, tuple_1_2>> =
+    in_place_type_t::<tuple<i32, i32, tuple_1_2>> { _empty: 0, _of: PhantomData };
 
 pub const IN_PLACE_TYPE_I32_TUPLE_2: in_place_type_t<TupleI32I32U8Allocator> =
     in_place_type_t::<TupleI32I32U8Allocator> { _empty: 0, _of: PhantomData };
@@ -387,8 +365,8 @@ pub const IN_PLACE_TYPE_I32_TUPLE_2: in_place_type_t<TupleI32I32U8Allocator> =
 pub const IN_PLACE_TYPE_I32_TUPLE_3: in_place_type_t<TupleI32I32U8> =
     in_place_type_t::<TupleI32I32U8> { _empty: 0, _of: PhantomData };
 
-pub const IN_PLACE_TYPE_I32_TUPLE_4: in_place_type_t<tuple_1_3> =
-    in_place_type_t::<tuple_1_3> { _empty: 0, _of: PhantomData };
+pub const IN_PLACE_TYPE_I32_TUPLE_4: in_place_type_t<tuple_1_2> =
+    in_place_type_t::<tuple_1_2> { _empty: 0, _of: PhantomData };
 
 pub const IN_PLACE_TYPE_I32_ARRAY_TUPLE: in_place_type_t<TupleArray<array<i32, 4>>> =
     in_place_type_t::<TupleArray<array<i32, 4>>> { _empty: 0, _of: PhantomData };
@@ -443,8 +421,8 @@ pub const IN_PLACE_TYPE_COPYABLE_ANY_TUPLE_TUPLE: in_place_type_t<TupleCopyableA
 pub const IN_PLACE_TYPE_COPYABLE_ANY_TUPLE_TUPLE_2: in_place_type_t<TupleTuple<TupleCopyableAny>> =
     in_place_type_t::<TupleTuple<TupleCopyableAny>> { _empty: 0, _of: PhantomData };
 
-pub const IN_PLACE_TYPE_ELEMENT_OF_IMPL_CORPUS_TYPE_TUPLE_TUPLE: in_place_type_t<TupleTuple<tuple_1_4>> =
-    in_place_type_t::<TupleTuple<tuple_1_4>> { _empty: 0, _of: PhantomData };
+pub const IN_PLACE_TYPE_ELEMENT_OF_IMPL_CORPUS_TYPE_TUPLE_TUPLE: in_place_type_t<TupleTuple<tuple_1_3>> =
+    in_place_type_t::<TupleTuple<tuple_1_3>> { _empty: 0, _of: PhantomData };
 
 pub const IN_PLACE_TYPE_U8_TUPLE_TUPLE: in_place_type_t<TupleU8Tuple> =
     in_place_type_t::<TupleU8Tuple> { _empty: 0, _of: PhantomData };
@@ -483,8 +461,8 @@ pub const IN_PLACE_TYPE_MODULE_TUPLE: in_place_type_t<TupleModule> =
 pub const IN_PLACE_TYPE_U8_TUPLE: in_place_type_t<TupleU8ElementOfImplCorpusType> =
     in_place_type_t::<TupleU8ElementOfImplCorpusType> { _empty: 0, _of: PhantomData };
 
-pub const IN_PLACE_TYPE_U32_TUPLE: in_place_type_t<tuple_1_5> =
-    in_place_type_t::<tuple_1_5> { _empty: 0, _of: PhantomData };
+pub const IN_PLACE_TYPE_U32_TUPLE: in_place_type_t<tuple_1_4> =
+    in_place_type_t::<tuple_1_4> { _empty: 0, _of: PhantomData };
 
 pub const IN_PLACE_TYPE_MODULE_GRAPH_SPEC_TUPLE: in_place_type_t<TupleModuleGraphSpec> =
     in_place_type_t::<TupleModuleGraphSpec> { _empty: 0, _of: PhantomData };
@@ -535,8 +513,8 @@ pub const IN_PLACE_TYPE_ELEMENT_OF_IMPL_CORPUS_TYPE_VARIANT_5: InPlaceTypeTEleme
     InPlaceTypeTElementOfImplCorpusTypeVariantU32 { _empty: 0, _of: PhantomData };
 
 pub const IN_PLACE_TYPE_ELEMENT_OF_IMPL_CORPUS_TYPE_TUPLE_VARIANT: in_place_type_t<
-    variant_3<8, CopyAssignmentElementOfImplCorpusType>,
-> = in_place_type_t::<variant_3<8, CopyAssignmentElementOfImplCorpusType>> { _empty: 0, _of: PhantomData };
+    variant_2<8, CopyAssignmentElementOfImplCorpusType>,
+> = in_place_type_t::<variant_2<8, CopyAssignmentElementOfImplCorpusType>> { _empty: 0, _of: PhantomData };
 
 pub const IN_PLACE_TYPE_ELEMENT_OF_IMPL_CORPUS_TYPE_TUPLE_VARIANT_5: in_place_type_t<VariantElementOfImplCorpusType> =
     in_place_type_t::<VariantElementOfImplCorpusType> { _empty: 0, _of: PhantomData };
@@ -545,16 +523,16 @@ pub const IN_PLACE_TYPE_LIST: in_place_type_t<VariantVariant> =
     in_place_type_t::<VariantVariant> { _empty: 0, _of: PhantomData };
 
 pub const IN_PLACE_TYPE_ELEMENT_OF_IMPL_CORPUS_TYPE_TUPLE_VARIANT_6: in_place_type_t<
-    variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
-> = in_place_type_t::<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>> { _empty: 0, _of: PhantomData };
+    variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+> = in_place_type_t::<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>> { _empty: 0, _of: PhantomData };
 
 pub const IN_PLACE_TYPE_FLAG_VARIANT: InPlaceTypeTFlag = InPlaceTypeTFlag { _empty: 0, _of: PhantomData };
 
 pub const IN_PLACE_TYPE_GENERIC_KIND_VARIANT: InPlaceTypeTGenericKind =
     InPlaceTypeTGenericKind { _empty: 0, _of: PhantomData };
 
-pub const IN_PLACE_TYPE_FUNCTION_TYPE_VARIANT: in_place_type_t<variant_3<8, CopyAssignmentArrayType>> =
-    in_place_type_t::<variant_3<8, CopyAssignmentArrayType>> { _empty: 0, _of: PhantomData };
+pub const IN_PLACE_TYPE_FUNCTION_TYPE_VARIANT: in_place_type_t<variant_2<8, CopyAssignmentArrayType>> =
+    in_place_type_t::<variant_2<8, CopyAssignmentArrayType>> { _empty: 0, _of: PhantomData };
 
 pub const IN_PLACE_TYPE_NUM_TYPE_VARIANT: in_place_type_t<VariantNumType> =
     in_place_type_t::<VariantNumType> { _empty: 0, _of: PhantomData };
@@ -747,47 +725,207 @@ pub struct integer_sequence_11 {
     pub _empty: u8,
 }
 
-impl PairI32Vector {
+impl __lazy_compare_result<LengthThenLex, string> {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            first: vector::new_copy(&raw const (*other).first),
-            second: vector::new_copy(&raw const (*other).second),
-        }
+    pub unsafe fn __less(&self) -> bool {
+        let result = self.__comp.call(self.__lhs, self.__rhs);
+        result
+    }
+
+    #[inline]
+    pub unsafe fn __greater(&self) -> bool {
+        let result = self.__comp.call(self.__rhs, self.__lhs);
+        result
+    }
+}
+
+impl __lazy_compare_result<RuneRangeLess, RuneRange> {
+    #[inline]
+    pub unsafe fn __less(&self) -> bool {
+        let result = self.__comp.call(*self.__lhs, *self.__rhs);
+        result
+    }
+
+    #[inline]
+    pub unsafe fn __greater(&self) -> bool {
+        let result = self.__comp.call(*self.__rhs, *self.__lhs);
+        result
+    }
+}
+
+impl __lazy_compare_result<CompareOperandModuloType, InstructionOperand> {
+    #[inline]
+    pub unsafe fn __less(&self) -> bool {
+        let result = self.__comp.call(self.__lhs, self.__rhs);
+        result
+    }
+
+    #[inline]
+    pub unsafe fn __greater(&self) -> bool {
+        let result = self.__comp.call(self.__rhs, self.__lhs);
+        result
+    }
+}
+
+impl LazyCompareResultIterationOrder {
+    #[inline]
+    pub unsafe fn __less(&self) -> bool {
+        let result = self.__comp.call(self.__lhs, self.__rhs);
+        result
+    }
+
+    #[inline]
+    pub unsafe fn __greater(&self) -> bool {
+        let result = self.__comp.call(self.__rhs, self.__lhs);
+        result
+    }
+}
+
+impl __lazy_compare_result<PositionTableEntryComparer, PositionTableEntry> {
+    #[inline]
+    pub unsafe fn __less(&self) -> bool {
+        let result = self.__comp.call(*self.__lhs, *self.__rhs);
+        result
+    }
+
+    #[inline]
+    pub unsafe fn __greater(&self) -> bool {
+        let result = self.__comp.call(*self.__rhs, *self.__lhs);
+        result
+    }
+}
+
+impl pair<string, Global<v8_script::Module>> {
+    #[inline]
+    pub unsafe fn destroy_module(&self) {
+        self.second.destroy();
+        self.first.destroy();
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_u1(&self, __u1: Ptr<string>, __u2: Ptr<Global<v8_script::Module>>) {
+        self.m().first = string::new_copy(__u1);
+        self.second.construct_move(__u2);
     }
 }
 
 impl pair<string, CapturedOperation> {
     #[inline]
-    pub unsafe fn construct_move_string_const(this: *mut Self, other: *mut Self) {
-        (*this).first = string::new_copy(&raw const (*other).first);
-        CapturedOperation::construct_move(&raw mut (*this).second, &raw mut (*other).second);
+    pub unsafe fn destroy_captured_operation(&self) {
+        self.second.destroy();
+        self.first.destroy();
+    }
+
+    #[inline]
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.m().first = string::new_copy(other.first.p());
+        self.second.construct_move(other.second.p());
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_u1(&self, __u1: Ptr<string>, __u2: Ptr<CapturedOperation>) {
+        self.m().first = string::new_copy(__u1);
+        self.second.construct_move(__u2);
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_piecewise_construct_t(
+        &self,
+        p1: piecewise_construct_t,
+        __first_args: Ptr<tuple_1<Ptr<string>>>,
+        __second_args: tuple_0,
+        p4: __integer_sequence_0,
+        p5: __integer_sequence,
+    ) {
+        self.m().first = string::new_copy(get_mut_tuple_ref_2(__first_args));
+        self.m().second = rt::zeroed!(CapturedOperation);
+        self.second.construct();
+    }
+}
+
+impl PairI32 {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.second.destroy(); }
+
+    #[inline]
+    pub unsafe fn new_move_i32(other: Ptr<Self>) -> Self {
+        Self { first: other.first, second: KnaMap_2::<i32, i32, 4, 5>::new_move(other.second.p()) }
+    }
+
+    #[inline]
+    pub unsafe fn assign_move_i32(&self, __p: Ptr<Self>) -> Ptr<Self> {
+        self.m().first = __p.first;
+        self.second.assign_move(__p.second.p());
+        self.p()
+    }
+}
+
+impl pair<PolymorphicMatcher<HasSubstrMatcher>, LineAndColumn> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.first.destroy(); }
+
+    #[inline]
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { first: PolymorphicMatcher::new_copy(other.first.p()), second: other.second }
+    }
+
+    #[inline]
+    pub unsafe fn with_u1_string_polymorphic_matcher(
+        __u1: Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
+        __u2: Ptr<LineAndColumn>,
+    ) -> Self {
+        Self { first: PolymorphicMatcher::new_copy(__u1), second: *__u2 }
+    }
+}
+
+impl PairVirtualMemory {
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        self.second.destroy::<(), (), (), ()>();
+        self.first.destroy();
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_u1(
+        &self,
+        __u1: Ptr<VirtualMemory>,
+        __u2: Ptr<unique_ptr<BoundedPageAllocator, default_delete<BoundedPageAllocator>>>,
+    ) {
+        self.first.construct_move(__u1);
+        self.m().second = unique_ptr::new_move(__u2);
+    }
+}
+
+impl PairI32Vector {
+    #[inline]
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { first: vector::new_copy(other.first.p()), second: vector::new_copy(other.second.p()) }
     }
 }
 
 impl pair<string, Value> {
     #[inline]
-    pub unsafe fn construct_move_string(this: *mut Self, other: *mut Self) {
-        (*this).first = string::new_move(&raw mut (*other).first);
-        construct_move_value(&raw mut (*this).second, &raw mut (*other).second);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.m().first = string::new_move(other.first.p());
+        construct_move_value(self.second.p().raw(), other.second.p().raw());
     }
 
     #[inline]
-    pub unsafe fn construct_with_u1_string_basic_string(this: *mut Self, __u1: *mut string, __u2: *mut Value) {
-        (*this).first = string::new_move(__u1);
-        construct_move_value(&raw mut (*this).second, __u2);
+    pub unsafe fn construct_with_u1(&self, __u1: Ptr<string>, __u2: Ptr<Value>) {
+        self.m().first = string::new_move(__u1);
+        construct_move_value(self.second.p().raw(), __u2.raw());
     }
 
     #[inline]
-    pub unsafe fn construct_from_string(this: *mut Self, __p: *const pair<string, Value>) {
-        (*this).first = string::new_copy(&raw const (*__p).first);
-        construct_copy_value(&raw mut (*this).second, &raw const (*__p).second);
+    pub unsafe fn construct_from_string(&self, __p: Ptr<pair<string, Value>>) {
+        self.m().first = string::new_copy(__p.first.p());
+        construct_copy_value(self.second.p().raw(), __p.second.p().raw());
     }
 
     #[inline]
-    pub unsafe fn construct_from_pair(this: *mut Self, __p: *mut pair<string, Value>) {
-        (*this).first = string::new_move(&raw mut (*__p).first);
-        construct_move_value(&raw mut (*this).second, &raw mut (*__p).second);
+    pub unsafe fn construct_from_pair(&self, __p: Ptr<pair<string, Value>>) {
+        self.m().first = string::new_move(__p.first.p());
+        construct_move_value(self.second.p().raw(), __p.second.p().raw());
     }
 }
 
@@ -798,210 +936,177 @@ impl pair<SmallMapIteratorI32Pair, bool> {
 
 impl PairStringBasicStringCrashKeyStoreEntry {
     #[inline]
-    pub unsafe fn with_u1_str_ref(__u1: *const i8, __u2: *mut *mut rt::c_void) -> Self {
+    pub unsafe fn with_u1_string_const(__u1: Ptr<i8>, __u2: Ptr<Ptr<rt::c_void>>) -> Self {
         Self {
             first: string::with_value(__u1, rt::zeroed!(allocator<i8>)),
-            second: unique_ptr::from_mutrtcvoid(ptr::null_mut()),
+            second: unique_ptr::from_ptrrtcvoid(Ptr::null()),
         }
-    }
-}
-
-impl pair<string, Global<v8_script::Module>> {
-    #[inline]
-    pub unsafe fn construct_with_u1_string_ref(
-        this: *mut Self,
-        __u1: *mut string,
-        __u2: *mut Global<v8_script::Module>,
-    ) {
-        (*this).first = string::new_copy(__u1);
-        Global::construct_move(&raw mut (*this).second, __u2);
-    }
-}
-
-impl pair<string_view, string_view> {
-    #[inline]
-    pub unsafe fn with_u1_string_view(__u1: string_view, __u2: *const string) -> Self {
-        Self { first: __u1, second: string::to_basic_string_view(__u2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_u1_string_view_basic_string(__u1: string_view, __u2: *mut string) -> Self {
-        Self { first: __u1, second: string::to_basic_string_view(__u2) }
     }
 }
 
 impl pair<ValueType, bool> {
     #[inline]
-    pub unsafe fn with_u1_independent_value_type(__u1: IndependentValueType, __u2: bool) -> Self {
+    pub unsafe fn with_u1_value_type_independent_value_type(__u1: IndependentValueType, __u2: bool) -> Self {
         Self { first: __u1.to_value_type(), second: __u2 }
     }
 }
 
 impl pair<Option<unsafe fn()>, Option<unsafe fn()>> {
     #[inline]
-    pub unsafe fn with_u1_2_mutrtcvoids(__u1: *mut *mut rt::c_void, __u2: *mut *mut rt::c_void) -> Self {
+    pub unsafe fn with_u1_fn(__u1: Ptr<Ptr<rt::c_void>>, __u2: Ptr<Ptr<rt::c_void>>) -> Self {
         Self { first: None, second: None }
     }
 }
 
-impl pair<*const i8, Handle<Object>> {
+impl pair<Ptr<i8>, Handle<Object>> {
     #[inline]
-    pub unsafe fn from_pair(__p: pair<*const i8, Handle<Boolean>>) -> Self {
+    pub unsafe fn from_pair(__p: pair<Ptr<i8>, Handle_2<Boolean>>) -> Self {
         Self { first: __p.first, second: Handle::from_handle(__p.second) }
     }
 
     #[inline]
-    pub unsafe fn from_pair_heap_number(__p: pair<*const i8, Handle<HeapNumber>>) -> Self {
+    pub unsafe fn from_pair_heap_number(__p: pair<Ptr<i8>, Handle_2<HeapNumber>>) -> Self {
         Self { first: __p.first, second: Handle::from_handle(__p.second) }
     }
 
     #[inline]
-    pub unsafe fn from_pair_null(__p: pair<*const i8, Handle<Null>>) -> Self {
+    pub unsafe fn from_pair_null(__p: pair<Ptr<i8>, Handle_2<Null>>) -> Self {
         Self { first: __p.first, second: Handle::from_handle(__p.second) }
     }
 
     #[inline]
-    pub unsafe fn from_pair_smi(__p: pair<*const i8, Handle<Smi>>) -> Self {
+    pub unsafe fn from_pair_smi(__p: pair<Ptr<i8>, Handle<Smi>>) -> Self {
+        Self { first: __p.first, second: Handle::from_handle_smi(__p.second) }
+    }
+
+    #[inline]
+    pub unsafe fn from_pair_string(__p: pair<Ptr<i8>, Handle_2<String>>) -> Self {
         Self { first: __p.first, second: Handle::from_handle(__p.second) }
     }
 
     #[inline]
-    pub unsafe fn from_pair_string(__p: pair<*const i8, Handle<String>>) -> Self {
+    pub unsafe fn from_pair_true(__p: pair<Ptr<i8>, Handle_2<True>>) -> Self {
         Self { first: __p.first, second: Handle::from_handle(__p.second) }
     }
 
     #[inline]
-    pub unsafe fn from_pair_true(__p: pair<*const i8, Handle<True>>) -> Self {
+    pub unsafe fn from_pair_undefined(__p: pair<Ptr<i8>, Handle_2<Undefined>>) -> Self {
         Self { first: __p.first, second: Handle::from_handle(__p.second) }
     }
 
     #[inline]
-    pub unsafe fn from_pair_undefined(__p: pair<*const i8, Handle<Undefined>>) -> Self {
-        Self { first: __p.first, second: Handle::from_handle(__p.second) }
-    }
-
-    #[inline]
-    pub unsafe fn from_pair_number(__p: pair<*const i8, Handle<Number>>) -> Self {
-        Self { first: __p.first, second: Handle::from_handle(__p.second) }
-    }
-}
-
-impl pair<string, bool> {
-    #[inline]
-    pub unsafe fn from_pair_bool(__p: *mut pair<*mut i8, bool>) -> Self {
-        Self { first: string::with_value((*__p).first, rt::zeroed!(allocator<i8>)), second: (*__p).second }
+    pub unsafe fn from_pair_number(__p: pair<Ptr<i8>, Handle<Number>>) -> Self {
+        Self { first: __p.first, second: Handle::from_handle_number(__p.second) }
     }
 }
 
 impl pair<string, Handle<Object>> {
     #[inline]
-    pub unsafe fn from_pair(__p: *mut pair<*const i8, Handle<Smi>>) -> Self {
+    pub unsafe fn from_pair(__p: Ptr<pair<Ptr<i8>, Handle<Smi>>>) -> Self {
         Self {
-            first: string::with_value((*__p).first, rt::zeroed!(allocator<i8>)),
-            second: Handle::from_handle((*__p).second),
+            first: string::with_value(__p.first, rt::zeroed!(allocator<i8>)),
+            second: Handle::from_handle_smi(__p.second),
         }
     }
 
     #[inline]
-    pub unsafe fn from_pair_smi(__p: *mut pair<string, Handle<Smi>>) -> Self {
-        Self { first: string::new_move(&raw mut (*__p).first), second: Handle::from_handle((*__p).second) }
-    }
-}
-
-impl pair<i32, i32> {
-    #[inline]
-    pub unsafe fn with_piecewise_construct_t_0_i32(
-        p1: piecewise_construct_t,
-        __first_args: *mut tuple_1_2<*mut i32>,
-        __second_args: *mut tuple_1<*const i32>,
-        p4: __integer_sequence_0,
-        p5: __integer_sequence_0,
-    ) -> Self {
-        Self { first: *get_mut_tuple_ref_3(__first_args), second: *get_mut_tuple_ref_2(__second_args) }
+    pub unsafe fn from_pair_smi(__p: Ptr<pair<string, Handle<Smi>>>) -> Self {
+        Self { first: string::new_move(__p.first.p()), second: Handle::from_handle_smi(__p.second) }
     }
 }
 
 impl rt::Destroy for pair<string, i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, i32>) { pair::destroy_2(this) }
+    unsafe fn destroy(this: *mut pair<string, i32>) { pair::<string, i32>::destroy(&*this) }
 }
 
 impl rt::Destroy for pair<usize, string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<usize, string>) { pair::destroy::<(), 0>(this) }
+    unsafe fn destroy(this: *mut pair<usize, string>) { pair::<usize, string>::destroy_2(&*this) }
 }
 
 impl rt::Destroy for pair<CrashKeyId, string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<CrashKeyId, string>) { pair::destroy::<(), 0>(this) }
+    unsafe fn destroy(this: *mut pair<CrashKeyId, string>) { pair::<CrashKeyId, string>::destroy_2(&*this) }
 }
 
 impl rt::Destroy for PairU8SpanTestObject {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PairU8SpanTestObject) { PairU8SpanTestObject::destroy_4(this) }
+    unsafe fn destroy(this: *mut PairU8SpanTestObject) { PairU8SpanTestObject::destroy_2(&*this) }
 }
 
 impl rt::Destroy for pair<string, Value> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, Value>) { pair::<string, Value>::destroy_4(this) }
+    unsafe fn destroy(this: *mut pair<string, Value>) { pair::<string, Value>::destroy_2(&*this) }
 }
 
-impl rt::Destroy for pair<string, *mut Regexp> {
+impl rt::Destroy for pair<string, Ptr<Regexp>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, *mut Regexp>) { pair::destroy_2(this) }
+    unsafe fn destroy(this: *mut pair<string, Ptr<Regexp>>) { pair::<string, Ptr<Regexp>>::destroy(&*this) }
 }
 
 impl rt::Destroy for pair<string, ByteSize> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, ByteSize>) { pair::destroy_2(this) }
+    unsafe fn destroy(this: *mut pair<string, ByteSize>) { pair::<string, ByteSize>::destroy(&*this) }
 }
 
 impl rt::Destroy for pair<string, Handle<Object>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, Handle<Object>>) { pair::destroy_2(this) }
+    unsafe fn destroy(this: *mut pair<string, Handle<Object>>) { pair::<string, Handle<Object>>::destroy(&*this) }
 }
 
 impl rt::Destroy for pair<string, Handle<Smi>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, Handle<Smi>>) { pair::destroy_2(this) }
+    unsafe fn destroy(this: *mut pair<string, Handle<Smi>>) { pair::<string, Handle<Smi>>::destroy(&*this) }
 }
 
 impl rt::Destroy for pair<string, CanonicalTypeIndex> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, CanonicalTypeIndex>) { pair::destroy_2(this) }
+    unsafe fn destroy(this: *mut pair<string, CanonicalTypeIndex>) {
+        pair::<string, CanonicalTypeIndex>::destroy(&*this)
+    }
 }
 
 impl rt::Destroy for PairMaglevCompilationInfo {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PairMaglevCompilationInfo) { PairMaglevCompilationInfo::destroy_5(this) }
+    unsafe fn destroy(this: *mut PairMaglevCompilationInfo) { PairMaglevCompilationInfo::destroy(&*this) }
 }
 
 impl rt::Destroy for PairI32Vector {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PairI32Vector) { PairI32Vector::destroy_3(this) }
+    unsafe fn destroy(this: *mut PairI32Vector) { PairI32Vector::destroy(&*this) }
 }
 
 impl rt::Destroy for PairI8Vector {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PairI8Vector) { PairI8Vector::destroy_3(this) }
+    unsafe fn destroy(this: *mut PairI8Vector) { PairI8Vector::destroy(&*this) }
 }
 
 impl rt::Destroy for pair<PolymorphicMatcher<HasSubstrMatcher>, LineAndColumn> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<PolymorphicMatcher<HasSubstrMatcher>, LineAndColumn>) { pair::destroy_2(this) }
+    unsafe fn destroy(this: *mut pair<PolymorphicMatcher<HasSubstrMatcher>, LineAndColumn>) {
+        pair::<PolymorphicMatcher<HasSubstrMatcher>, LineAndColumn>::destroy(&*this)
+    }
 }
 
 impl rt::Destroy for pair<Local<Promise>, shared_ptr<WasmStreaming>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<Local<Promise>, shared_ptr<WasmStreaming>>) { pair::destroy::<(), 0>(this) }
+    unsafe fn destroy(this: *mut pair<Local<Promise>, shared_ptr<WasmStreaming>>) {
+        pair::<Local<Promise>, shared_ptr<WasmStreaming>>::destroy_2(&*this)
+    }
 }
 
 impl rt::Destroy for PairVirtualMemory {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PairVirtualMemory) { PairVirtualMemory::destroy_3(this) }
+    unsafe fn destroy(this: *mut PairVirtualMemory) { PairVirtualMemory::destroy(&*this) }
 }
 
 // [pairs.spec], specialized algorithms
+
+#[inline]
+pub unsafe fn eq_i32(__x: pair<i32, pair<i32, i32>>, __y: pair<i32, pair<i32, i32>>) -> bool {
+    __x.first == __y.first && eq_2(__x.second, __y.second)
+}
 
 #[inline]
 pub unsafe fn eq_use_counter_feature(__x: pair<UseCounterFeature, i32>, __y: pair<UseCounterFeature, i32>) -> bool {
@@ -1010,10 +1115,10 @@ pub unsafe fn eq_use_counter_feature(__x: pair<UseCounterFeature, i32>, __y: pai
 
 #[inline]
 pub unsafe fn eq_interpreter_state_key(
-    __x: *const pair<InterpreterStateKey, InterpreterStateKey>,
-    __y: *const pair<InterpreterStateKey, InterpreterStateKey>,
+    __x: Ptr<pair<InterpreterStateKey, InterpreterStateKey>>,
+    __y: Ptr<pair<InterpreterStateKey, InterpreterStateKey>>,
 ) -> bool {
-    (*__x).first.eq((*__y).first) && (*__x).second.eq((*__y).second)
+    __x.first.eq(__y.first) && __x.second.eq(__y.second)
 }
 
 #[inline]
@@ -1030,871 +1135,44 @@ pub unsafe fn eq_variable_allocation_info(
 }
 
 #[inline]
-pub unsafe fn make_pair(
-    __t1: *mut unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>,
-    __t2: *mut *mut Graph,
-) -> PairMaglevCompilationInfo {
-    PairMaglevCompilationInfo::with_u1_5(__t1, __t2)
+pub unsafe fn swap_fuzz_test_fuzzer_impl_input(__x: Ptr<FuzzTestFuzzerImplInput>, __y: Ptr<FuzzTestFuzzerImplInput>) {
+    rt::scoped!(FuzzTestFuzzerImplInput, t = FuzzTestFuzzerImplInput::new_move(__x));
+    __x.assign_move(__y);
+    __y.assign_move(t.p());
 }
 
-pub unsafe fn __try_key_extraction_impl_i8(
+#[inline]
+pub unsafe fn swap_state_transition(__x: Ptr<StateTransition>, __y: Ptr<StateTransition>) {
+    rt::scoped!(StateTransition, t = StateTransition::new_move(__x));
+    __x.assign_move(__y);
+    __y.assign_move(t.p());
+}
+
+pub unsafe fn __try_key_extraction_impl(
     p1: __priority_tag_0,
     p2: HashTableEmplaceUniqueClosureStringHashValueTypeI8,
-    __without_key: impl Fn(*mut pair<*mut i8, bool>) -> pair<__hash_iterator<*mut HashNodeBoolString>, bool> + Copy,
-    __args: *mut pair<*mut i8, bool>,
-) -> pair<__hash_iterator<*mut HashNodeBoolString>, bool> {
+    __without_key: impl Fn(Ptr<pair<Ptr<i8>, bool>>) -> pair<__hash_iterator<Ptr<HashNodeBoolString>>, bool> + Copy,
+    __args: Ptr<pair<Ptr<i8>, bool>>,
+) -> pair<__hash_iterator<Ptr<HashNodeBoolString>>, bool> {
     __without_key(__args)
 }
 
-pub unsafe fn __try_key_extraction_impl_str(
-    p1: __priority_tag_0,
-    p2: HashTableEmplaceUniqueClosureMutrtcvoid,
-    __without_key: impl Fn(*mut *const i8, *mut *mut rt::c_void) -> PairStringHashValueType + Copy,
-    __args: *mut *const i8,
-    __args_2: *mut *mut rt::c_void,
-) -> PairStringHashValueType {
-    __without_key(__args, __args_2)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_copy_assignable(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const *const CopyAssignable, *const *const CopyAssignable) -> PairCopyAssignableTreeIterator + Copy,
-    p3: impl Fn(*const CopyAssignable) -> PairCopyAssignableTreeIterator + Copy,
-    __arg: *const *const CopyAssignable,
-) -> PairCopyAssignableTreeIterator {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_move_assignable(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const *const MoveAssignable, *const *const MoveAssignable) -> PairMoveAssignableTreeIterator + Copy,
-    p3: impl Fn(*const MoveAssignable) -> PairMoveAssignableTreeIterator + Copy,
-    __arg: *const *const MoveAssignable,
-) -> PairMoveAssignableTreeIterator {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_not_assignable(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const *const NotAssignable, *const *const NotAssignable) -> PairNotAssignableTreeIterator + Copy,
-    p3: impl Fn(*const NotAssignable) -> PairNotAssignableTreeIterator + Copy,
-    __arg: *const *const NotAssignable,
-) -> PairNotAssignableTreeIterator {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_base_page(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const *mut BasePage, *const *mut BasePage) -> PairBasePageTreeIterator + Copy,
-    p3: impl Fn(*mut BasePage) -> PairBasePageTreeIterator + Copy,
-    __arg: *const *mut BasePage,
-) -> PairBasePageTreeIterator {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_f64(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const f64, *const f64) -> PairF64TreeIterator + Copy,
-    p3: impl Fn(f64) -> PairF64TreeIterator + Copy,
-    __arg: *const f64,
-) -> PairF64TreeIterator {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_f32(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const f32, *const f32) -> PairF32TreeIterator + Copy,
-    p3: impl Fn(f32) -> PairF32TreeIterator + Copy,
-    __arg: *const f32,
-) -> PairF32TreeIterator {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_i32(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const i32, *const i32) + Copy,
-    p3: impl Fn(i32) + Copy,
-    __arg: *const i32,
-) {
-    __with_key(__arg, __arg);
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_i64(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const i64, *const i64) -> PairI64TreeIterator + Copy,
-    p3: impl Fn(i64) -> PairI64TreeIterator + Copy,
-    __arg: *const i64,
-) -> PairI64TreeIterator {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_isize(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const isize, *const isize) -> PairIsizeTreeIterator + Copy,
-    p3: impl Fn(isize) -> PairIsizeTreeIterator + Copy,
-    __arg: *const isize,
-) -> PairIsizeTreeIterator {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_isize_move(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const isize, *mut isize) -> PairIsizeTreeIterator + Copy,
-    p3: impl Fn(isize) -> PairIsizeTreeIterator + Copy,
-    __arg: *mut isize,
-) -> PairIsizeTreeIterator {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_rune_range(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const RuneRange, *const RuneRange) -> PairRuneRangeTreeIterator + Copy,
-    p3: impl Fn(RuneRange) -> PairRuneRangeTreeIterator + Copy,
-    __arg: *const RuneRange,
-) -> PairRuneRangeTreeIterator {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_rune_range_move(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const RuneRange, *mut RuneRange) -> PairRuneRangeTreeIterator + Copy,
-    p3: impl Fn(RuneRange) -> PairRuneRangeTreeIterator + Copy,
-    __arg: *mut RuneRange,
-) -> PairRuneRangeTreeIterator {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_i16(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const i16, *const i16) -> PairI16TreeIterator + Copy,
-    p3: impl Fn(i16) -> PairI16TreeIterator + Copy,
-    __arg: *const i16,
-) -> PairI16TreeIterator {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_i8(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const i8, *const i8) -> PairI8TreeIterator + Copy,
-    p3: impl Fn(i8) -> PairI8TreeIterator + Copy,
-    __arg: *const i8,
-) -> PairI8TreeIterator {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_u8(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const u8, *const u8) -> PairU8TreeIterator + Copy,
-    p3: impl Fn(u8) -> PairU8TreeIterator + Copy,
-    __arg: *const u8,
-) -> PairU8TreeIterator {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_u64(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const u64, *const u64) -> PairU64TreeIterator + Copy,
-    p3: impl Fn(u64) -> PairU64TreeIterator + Copy,
-    __arg: *const u64,
-) -> PairU64TreeIterator {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_usize(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const usize, *const usize) + Copy,
-    p3: impl Fn(usize) + Copy,
-    __arg: *const usize,
-) {
-    __with_key(__arg, __arg);
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_u16(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const u16, *const u16) -> PairU16TreeIterator + Copy,
-    p3: impl Fn(u16) -> PairU16TreeIterator + Copy,
-    __arg: *const u16,
-) -> PairU16TreeIterator {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_address_region(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const AddressRegion, *const AddressRegion) + Copy,
-    p3: impl Fn(AddressRegion) + Copy,
-    __arg: *const AddressRegion,
-) {
-    __with_key(__arg, __arg);
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_normal_page(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const *mut NormalPage, *mut *mut NormalPage) -> PairNormalPageTreeIterator + Copy,
-    p3: impl Fn(*mut NormalPage) -> PairNormalPageTreeIterator + Copy,
-    __arg: *mut *mut NormalPage,
-) -> PairNormalPageTreeIterator {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_position_table_entry(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const PositionTableEntry, *const PositionTableEntry) + Copy,
-    p3: impl Fn(PositionTableEntry) + Copy,
-    __arg: *const PositionTableEntry,
-) {
-    __with_key(__arg, __arg);
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_smi(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const TaggedSmi, *mut TaggedSmi) -> PairSmiTreeIterator + Copy,
-    p3: impl Fn(TaggedSmi) -> PairSmiTreeIterator + Copy,
-    __arg: *mut TaggedSmi,
-) -> PairSmiTreeIterator {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_op_index(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const OpIndex, *const OpIndex) + Copy,
-    p3: impl Fn(OpIndex) + Copy,
-    __arg: *const OpIndex,
-) {
-    __with_key(__arg, __arg);
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_node(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const *mut Node, *const *mut Node) -> PairNodeTreeIterator_2 + Copy,
-    p3: impl Fn(*mut Node) -> PairNodeTreeIterator_2 + Copy,
-    __arg: *const *mut Node,
-) -> PairNodeTreeIterator_2 {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_closure(
-    p1: __priority_tag_1,
-    __with_key: HashTableEmplaceUniqueClosureCanonicalTypeIndex,
-    p3: impl Fn(CanonicalTypeIndex) -> PairCanonicalTypeIndexHashIterator + Copy,
-    __arg: *const CanonicalTypeIndex,
-) -> PairCanonicalTypeIndexHashIterator {
-    HashTableEmplaceUniqueClosureCanonicalTypeIndex::call_canonical_type_index(&raw const __with_key, __arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_void_move(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const *mut rt::c_void, *mut *mut rt::c_void) -> PairVoidTreeIterator + Copy,
-    p3: impl Fn(*mut rt::c_void) -> PairVoidTreeIterator + Copy,
-    __arg: *mut *mut rt::c_void,
-) -> PairVoidTreeIterator {
-    __with_key(__arg, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_void(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const *mut rt::c_void, *const *mut rt::c_void) + Copy,
-    p3: impl Fn(*mut rt::c_void) + Copy,
-    __arg: *const *mut rt::c_void,
-) {
-    __with_key(__arg, __arg);
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_closure_i32(
+pub unsafe fn __try_key_extraction_impl_arg_i32(
     p1: __priority_tag_1,
     __with_key: HashTableEmplaceUniqueClosureI32HashValueTypeI32Pair,
-    p3: impl Fn(pair<i32, i32>) -> pair<__hash_iterator<*mut HashNodeI32I32HashValueType>, bool> + Copy,
-    __arg: *const pair<i32, i32>,
-) -> pair<__hash_iterator<*mut HashNodeI32I32HashValueType>, bool> {
-    HashTableEmplaceUniqueClosureI32HashValueTypeI32Pair::call_2(
-        &raw const __with_key,
-        &raw const (*__arg).first,
-        __arg,
-    )
+    p3: impl Fn(pair<i32, i32>) -> pair<__hash_iterator<Ptr<HashNodeI32I32HashValueType>>, bool> + Copy,
+    __arg: Ptr<pair<i32, i32>>,
+) -> pair<__hash_iterator<Ptr<HashNodeI32I32HashValueType>>, bool> {
+    __with_key.call_i32(__arg.first.p(), __arg)
 }
 
-pub unsafe fn __try_key_extraction_impl_with_key_closure_i32_2(
-    p1: __priority_tag_1,
-    __with_key: HashTableEmplaceUniqueClosureI32HashValueTypeI32Pair,
-    p3: impl Fn(pair<i32, i32>) -> pair<__hash_iterator<*mut HashNodeI32I32HashValueType>, bool> + Copy,
-    __arg: *const pair<i32, i32>,
-) -> pair<__hash_iterator<*mut HashNodeI32I32HashValueType>, bool> {
-    HashTableEmplaceUniqueClosureI32HashValueTypeI32Pair::call_i32(
-        &raw const __with_key,
-        &raw const (*__arg).first,
-        __arg,
-    )
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_i32_move(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const i32, *mut pair<i32, MoveOnlyType<i32>>) -> pair<TreeIteratorI32MoveOnlyType, bool> + Copy,
-    p3: impl Fn(*mut pair<i32, MoveOnlyType<i32>>) -> pair<TreeIteratorI32MoveOnlyType, bool> + Copy,
-    __arg: *mut pair<i32, MoveOnlyType<i32>>,
-) -> pair<TreeIteratorI32MoveOnlyType, bool> {
-    __with_key(&raw const (*__arg).first, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_i32_move_2(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const i32, *mut pair<i32, Constant>) -> PairI32ValueTypeConstant + Copy,
-    p3: impl Fn(*mut pair<i32, Constant>) -> PairI32ValueTypeConstant + Copy,
-    __arg: *mut pair<i32, Constant>,
-) -> PairI32ValueTypeConstant {
-    __with_key(&raw const (*__arg).first, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_i32_move_3(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const i32, *mut pair<i32, *mut Block>) -> PairI32ValueTypeBlock + Copy,
-    p3: impl Fn(pair<i32, *mut Block>) -> PairI32ValueTypeBlock + Copy,
-    __arg: *mut pair<i32, *mut Block>,
-) -> PairI32ValueTypeBlock {
-    __with_key(&raw const (*__arg).first, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_i32_2(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const i32, *const pair<i32, i32>) + Copy,
-    p3: impl Fn(pair<i32, i32>) + Copy,
-    __arg: *const pair<i32, i32>,
-) {
-    __with_key(&raw const (*__arg).first, __arg);
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_closure_string(
+pub unsafe fn __try_key_extraction_impl_arg_string(
     p1: __priority_tag_1,
     __with_key: HashTableEmplaceUniqueClosureStringHashValueTypeStringConst,
-    p3: impl Fn(*mut pair<string, i32>) -> pair<__hash_iterator<*mut HashNodeI32String>, bool> + Copy,
-    __arg: *mut pair<string, i32>,
-) -> pair<__hash_iterator<*mut HashNodeI32String>, bool> {
-    HashTableEmplaceUniqueClosureStringHashValueTypeStringConst::call_4::<string, *mut pair<string, i32>>(
-        &raw const __with_key,
-        &raw const (*__arg).first,
-        __arg,
-    )
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_string(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const string, *mut pair<string, i32>) -> PairStringValueTypeI32 + Copy,
-    p3: impl Fn(*mut pair<string, i32>) -> PairStringValueTypeI32 + Copy,
-    __arg: *mut pair<string, i32>,
-) -> PairStringValueTypeI32 {
-    __with_key(&raw const (*__arg).first, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_string_2(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const string, *mut pair<string, CapturedOperation>) -> PairStringValueTypeCapturedOperation + Copy,
-    p3: impl Fn(*mut pair<string, CapturedOperation>) -> PairStringValueTypeCapturedOperation + Copy,
-    __arg: *mut pair<string, CapturedOperation>,
-) -> PairStringValueTypeCapturedOperation {
-    __with_key(&raw const (*__arg).first, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_string_3(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const string, *mut pair<string, CanonicalTypeIndex>) -> PairStringValueTypeCanonicalTypeIndex
-    + Copy,
-    p3: impl Fn(*mut pair<string, CanonicalTypeIndex>) -> PairStringValueTypeCanonicalTypeIndex + Copy,
-    __arg: *mut pair<string, CanonicalTypeIndex>,
-) -> PairStringValueTypeCanonicalTypeIndex {
-    __with_key(&raw const (*__arg).first, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_usize_2(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const usize, *mut pair<usize, MoveOnlyType<usize>>) -> pair<TreeIteratorUsizeMoveOnlyType, bool>
-    + Copy,
-    p3: impl Fn(*mut pair<usize, MoveOnlyType<usize>>) -> pair<TreeIteratorUsizeMoveOnlyType, bool> + Copy,
-    __arg: *mut pair<usize, MoveOnlyType<usize>>,
-) -> pair<TreeIteratorUsizeMoveOnlyType, bool> {
-    __with_key(&raw const (*__arg).first, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_machine_representation(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const MachineRepresentation, *const pair<MachineRepresentation, i32>) + Copy,
-    p3: impl Fn(pair<MachineRepresentation, i32>) + Copy,
-    __arg: *const pair<MachineRepresentation, i32>,
-) {
-    __with_key(&raw const (*__arg).first, __arg);
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_instruction_operand(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const InstructionOperand,
-        *mut pair<InstructionOperand, MachineRepresentation>,
-    ) -> PairInstructionOperandValueTypeMachineRepresentation
-    + Copy,
-    p3: impl Fn(pair<InstructionOperand, MachineRepresentation>) -> PairInstructionOperandValueTypeMachineRepresentation
-    + Copy,
-    __arg: *mut pair<InstructionOperand, MachineRepresentation>,
-) -> PairInstructionOperandValueTypeMachineRepresentation {
-    __with_key(&raw const (*__arg).first, __arg)
-}
-
-pub unsafe fn __try_key_extraction_impl_with_key_shuffle_key(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const ShuffleKey, *const pair<ShuffleKey, array<i8, 16>>) + Copy,
-    p3: impl Fn(*const pair<ShuffleKey, array<i8, 16>>) + Copy,
-    __arg: *const pair<ShuffleKey, array<i8, 16>>,
-) {
-    __with_key(&raw const (*__arg).first, __arg);
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_u32(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const i32, *const i32, *const u32) -> PairI32ValueTypeU32 + Copy,
-    p3: impl Fn(*const i32, *const u32) -> PairI32ValueTypeU32 + Copy,
-    __arg1: *const i32,
-    __arg2: *const u32,
-) -> PairI32ValueTypeU32 {
-    __with_key(__arg1, __arg1, __arg2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_u32_ref(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const i32, *mut i32, *mut u32) -> PairI32ValueTypeU32 + Copy,
-    p3: impl Fn(*mut i32, *mut u32) -> PairI32ValueTypeU32 + Copy,
-    __arg1: *mut i32,
-    __arg2: *mut u32,
-) -> PairI32ValueTypeU32 {
-    __with_key(__arg1, __arg1, __arg2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_export_snapshot(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const string, *const string, *mut ExportSnapshot) -> PairStringValueTypeExportSnapshot + Copy,
-    p3: impl Fn(*const string, *mut ExportSnapshot) -> PairStringValueTypeExportSnapshot + Copy,
-    __arg1: *const string,
-    __arg2: *mut ExportSnapshot,
-) -> PairStringValueTypeExportSnapshot {
-    __with_key(__arg1, __arg1, __arg2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_module(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const string, *mut string, *mut Global<v8_script::Module>) -> pair<TreeIteratorModule, bool> + Copy,
-    p3: impl Fn(*mut string, *mut Global<v8_script::Module>) -> pair<TreeIteratorModule, bool> + Copy,
-    __arg1: *mut string,
-    __arg2: *mut Global<v8_script::Module>,
-) -> pair<TreeIteratorModule, bool> {
-    __with_key(__arg1, __arg1, __arg2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_usize(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const usize, *mut usize, *mut MoveOnlyType<usize>) -> pair<TreeIteratorUsizeMoveOnlyType, bool>
-    + Copy,
-    p3: impl Fn(usize, *mut MoveOnlyType<usize>) -> pair<TreeIteratorUsizeMoveOnlyType, bool> + Copy,
-    __arg1: *mut usize,
-    __arg2: *mut MoveOnlyType<usize>,
-) -> pair<TreeIteratorUsizeMoveOnlyType, bool> {
-    __with_key(__arg1, __arg1, __arg2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_i32(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const MachineRepresentation,
-        *mut MachineRepresentation,
-        *const i32,
-    ) -> PairMachineRepresentationValueTypeI32
-    + Copy,
-    p3: impl Fn(MachineRepresentation, i32) -> PairMachineRepresentationValueTypeI32 + Copy,
-    __arg1: *mut MachineRepresentation,
-    __arg2: *const i32,
-) -> PairMachineRepresentationValueTypeI32 {
-    __with_key(__arg1, __arg1, __arg2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_allocated_operand(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const MachineRepresentation,
-        *mut MachineRepresentation,
-        *mut vector<AllocatedOperand, allocator<AllocatedOperand>>,
-    ) -> PairMachineRepresentationValueTypeAllocatedOperand
-    + Copy,
-    p3: impl Fn(
-        *mut MachineRepresentation,
-        *mut vector<AllocatedOperand, allocator<AllocatedOperand>>,
-    ) -> PairMachineRepresentationValueTypeAllocatedOperand
-    + Copy,
-    __arg1: *mut MachineRepresentation,
-    __arg2: *mut vector<AllocatedOperand, allocator<AllocatedOperand>>,
-) -> PairMachineRepresentationValueTypeAllocatedOperand {
-    __with_key(__arg1, __arg1, __arg2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_constant_operand(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const MachineRepresentation,
-        *mut MachineRepresentation,
-        *mut vector<ConstantOperand, allocator<ConstantOperand>>,
-    ) -> PairMachineRepresentationValueTypeConstantOperand
-    + Copy,
-    p3: impl Fn(
-        *mut MachineRepresentation,
-        *mut vector<ConstantOperand, allocator<ConstantOperand>>,
-    ) -> PairMachineRepresentationValueTypeConstantOperand
-    + Copy,
-    __arg1: *mut MachineRepresentation,
-    __arg2: *mut vector<ConstantOperand, allocator<ConstantOperand>>,
-) -> PairMachineRepresentationValueTypeConstantOperand {
-    __with_key(__arg1, __arg1, __arg2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_i32_tuple_tuple(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const i32, piecewise_construct_t, *mut tuple_1<*const i32>, tuple_0) -> PairI32ValueTypeI32 + Copy,
-    p3: impl Fn(piecewise_construct_t, tuple_1<*const i32>, tuple_0) -> PairI32ValueTypeI32 + Copy,
-    __pc: piecewise_construct_t,
-    __tuple1: *mut tuple_1<*const i32>,
-    __tuple2: tuple_0,
-) -> PairI32ValueTypeI32 {
-    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_i32_tuple_i32(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const i32,
-        piecewise_construct_t,
-        *mut tuple_1<*const i32>,
-        *mut tuple_1_2<*mut i32>,
-    ) -> PairI32ValueTypeI32
-    + Copy,
-    p3: impl Fn(piecewise_construct_t, tuple_1<*const i32>, tuple_1_2<*mut i32>) -> PairI32ValueTypeI32 + Copy,
-    __pc: piecewise_construct_t,
-    __tuple1: *mut tuple_1<*const i32>,
-    __tuple2: *mut tuple_1_2<*mut i32>,
-) -> PairI32ValueTypeI32 {
-    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_i32_move_i32(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const i32,
-        piecewise_construct_t,
-        *mut tuple_1_2<*mut i32>,
-        *mut tuple_1<*const i32>,
-    ) -> PairI32ValueTypeI32
-    + Copy,
-    p3: impl Fn(piecewise_construct_t, tuple_1_2<*mut i32>, tuple_1<*const i32>) -> PairI32ValueTypeI32 + Copy,
-    __pc: piecewise_construct_t,
-    __tuple1: *mut tuple_1_2<*mut i32>,
-    __tuple2: *mut tuple_1<*const i32>,
-) -> PairI32ValueTypeI32 {
-    __with_key(get_mut_tuple_ref_3(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_i32_tuple_tuple_2(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const i32,
-        *const piecewise_construct_t,
-        *mut tuple_1<*const i32>,
-        *mut tuple_0,
-    ) -> PairI32ValueTypeString
-    + Copy,
-    p3: impl Fn(*const piecewise_construct_t, *mut tuple_1<*const i32>, *mut tuple_0) -> PairI32ValueTypeString + Copy,
-    __pc: *const piecewise_construct_t,
-    __tuple1: *mut tuple_1<*const i32>,
-    __tuple2: *mut tuple_0,
-) -> PairI32ValueTypeString {
-    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_i32_move_tuple(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const i32,
-        *const piecewise_construct_t,
-        *mut tuple_1_2<*mut i32>,
-        *mut tuple_0,
-    ) -> PairI32ValueTypeString
-    + Copy,
-    p3: impl Fn(*const piecewise_construct_t, *mut tuple_1_2<*mut i32>, *mut tuple_0) -> PairI32ValueTypeString + Copy,
-    __pc: *const piecewise_construct_t,
-    __tuple1: *mut tuple_1_2<*mut i32>,
-    __tuple2: *mut tuple_0,
-) -> PairI32ValueTypeString {
-    __with_key(get_mut_tuple_ref_3(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_i32_tuple_tuple_3(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const i32,
-        piecewise_construct_t,
-        *mut tuple_1<*const i32>,
-        tuple_0,
-    ) -> pair<TreeIteratorI32MoveOnlyType, bool>
-    + Copy,
-    p3: impl Fn(piecewise_construct_t, tuple_1<*const i32>, tuple_0) -> pair<TreeIteratorI32MoveOnlyType, bool> + Copy,
-    __pc: piecewise_construct_t,
-    __tuple1: *mut tuple_1<*const i32>,
-    __tuple2: tuple_0,
-) -> pair<TreeIteratorI32MoveOnlyType, bool> {
-    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_i32_tuple_tuple_4(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const i32, piecewise_construct_t, *mut tuple_1<*const i32>, tuple_0) -> PairI32ValueTypeMutablePage
-    + Copy,
-    p3: impl Fn(piecewise_construct_t, tuple_1<*const i32>, tuple_0) -> PairI32ValueTypeMutablePage + Copy,
-    __pc: piecewise_construct_t,
-    __tuple1: *mut tuple_1<*const i32>,
-    __tuple2: tuple_0,
-) -> PairI32ValueTypeMutablePage {
-    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_i32_tuple_tuple_5(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const i32, piecewise_construct_t, *mut tuple_1<*const i32>, tuple_0) -> PairI32ValueTypeBlock
-    + Copy,
-    p3: impl Fn(piecewise_construct_t, tuple_1<*const i32>, tuple_0) -> PairI32ValueTypeBlock + Copy,
-    __pc: piecewise_construct_t,
-    __tuple1: *mut tuple_1<*const i32>,
-    __tuple2: tuple_0,
-) -> PairI32ValueTypeBlock {
-    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_string_move(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const string,
-        *const piecewise_construct_t,
-        *mut tuple_1_2<*mut string>,
-        *mut tuple_0,
-    ) -> PairStringValueTypeI32
-    + Copy,
-    p3: impl Fn(*const piecewise_construct_t, *mut tuple_1_2<*mut string>, *mut tuple_0) -> PairStringValueTypeI32 + Copy,
-    __pc: *const piecewise_construct_t,
-    __tuple1: *mut tuple_1_2<*mut string>,
-    __tuple2: *mut tuple_0,
-) -> PairStringValueTypeI32 {
-    __with_key(get_mut_tuple_ref_3(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_string_move_2(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const string,
-        *const piecewise_construct_t,
-        *mut tuple_1_2<*mut string>,
-        *mut tuple_0,
-    ) -> PairStringValueTypeI32Vector
-    + Copy,
-    p3: impl Fn(*const piecewise_construct_t, *mut tuple_1_2<*mut string>, *mut tuple_0) -> PairStringValueTypeI32Vector
-    + Copy,
-    __pc: *const piecewise_construct_t,
-    __tuple1: *mut tuple_1_2<*mut string>,
-    __tuple2: *mut tuple_0,
-) -> PairStringValueTypeI32Vector {
-    __with_key(get_mut_tuple_ref_3(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_string_move_3(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const string,
-        *const piecewise_construct_t,
-        *mut tuple_1_2<*mut string>,
-        *mut tuple_0,
-    ) -> PairStringValueTypeGcHistogram
-    + Copy,
-    p3: impl Fn(*const piecewise_construct_t, *mut tuple_1_2<*mut string>, *mut tuple_0) -> PairStringValueTypeGcHistogram
-    + Copy,
-    __pc: *const piecewise_construct_t,
-    __tuple1: *mut tuple_1_2<*mut string>,
-    __tuple2: *mut tuple_0,
-) -> PairStringValueTypeGcHistogram {
-    __with_key(get_mut_tuple_ref_3(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_string_tuple(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const string,
-        *const piecewise_construct_t,
-        *mut tuple_1<*const string>,
-        *mut tuple_0,
-    ) -> PairStringValueTypeCapturedOperation
-    + Copy,
-    p3: impl Fn(
-        *const piecewise_construct_t,
-        *mut tuple_1<*const string>,
-        *mut tuple_0,
-    ) -> PairStringValueTypeCapturedOperation
-    + Copy,
-    __pc: *const piecewise_construct_t,
-    __tuple1: *mut tuple_1<*const string>,
-    __tuple2: *mut tuple_0,
-) -> PairStringValueTypeCapturedOperation {
-    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_string_move_4(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const string,
-        *const piecewise_construct_t,
-        *mut tuple_1_2<*mut string>,
-        *mut tuple_0,
-    ) -> PairStringValueTypeJsonValue
-    + Copy,
-    p3: impl Fn(*const piecewise_construct_t, *mut tuple_1_2<*mut string>, *mut tuple_0) -> PairStringValueTypeJsonValue
-    + Copy,
-    __pc: *const piecewise_construct_t,
-    __tuple1: *mut tuple_1_2<*mut string>,
-    __tuple2: *mut tuple_0,
-) -> PairStringValueTypeJsonValue {
-    __with_key(get_mut_tuple_ref_3(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_u32(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const u32,
-        piecewise_construct_t,
-        *mut tuple_1_2<*mut u32>,
-        tuple_0,
-    ) -> PairU32ValueTypeCompilationPriority
-    + Copy,
-    p3: impl Fn(piecewise_construct_t, tuple_1_2<*mut u32>, tuple_0) -> PairU32ValueTypeCompilationPriority + Copy,
-    __pc: piecewise_construct_t,
-    __tuple1: *mut tuple_1_2<*mut u32>,
-    __tuple2: tuple_0,
-) -> PairU32ValueTypeCompilationPriority {
-    __with_key(get_mut_tuple_ref_3(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_usize_tuple(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const usize, piecewise_construct_t, *mut tuple_1<*const usize>, tuple_0) -> PairUsizeValueTypeBool
-    + Copy,
-    p3: impl Fn(piecewise_construct_t, tuple_1<*const usize>, tuple_0) -> PairUsizeValueTypeBool + Copy,
-    __pc: piecewise_construct_t,
-    __tuple1: *mut tuple_1<*const usize>,
-    __tuple2: tuple_0,
-) -> PairUsizeValueTypeBool {
-    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_usize_move(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(*const usize, piecewise_construct_t, *mut tuple_1_2<*mut usize>, tuple_0) -> PairUsizeValueTypeBool
-    + Copy,
-    p3: impl Fn(piecewise_construct_t, tuple_1_2<*mut usize>, tuple_0) -> PairUsizeValueTypeBool + Copy,
-    __pc: piecewise_construct_t,
-    __tuple1: *mut tuple_1_2<*mut usize>,
-    __tuple2: tuple_0,
-) -> PairUsizeValueTypeBool {
-    __with_key(get_mut_tuple_ref_3(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_use_counter_feature(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const UseCounterFeature,
-        piecewise_construct_t,
-        *mut tuple_1<*const UseCounterFeature>,
-        tuple_0,
-    ) -> PairUseCounterFeatureValueType
-    + Copy,
-    p3: impl Fn(piecewise_construct_t, tuple_1<*const UseCounterFeature>, tuple_0) -> PairUseCounterFeatureValueType + Copy,
-    __pc: piecewise_construct_t,
-    __tuple1: *mut tuple_1<*const UseCounterFeature>,
-    __tuple2: tuple_0,
-) -> PairUseCounterFeatureValueType {
-    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_machine_representation(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const MachineRepresentation,
-        *const piecewise_construct_t,
-        *mut tuple_1<*const MachineRepresentation>,
-        *mut tuple_0,
-    ) -> PairMachineRepresentationValueTypeAllocatedOperand
-    + Copy,
-    p3: impl Fn(
-        *const piecewise_construct_t,
-        *mut tuple_1<*const MachineRepresentation>,
-        *mut tuple_0,
-    ) -> PairMachineRepresentationValueTypeAllocatedOperand
-    + Copy,
-    __pc: *const piecewise_construct_t,
-    __tuple1: *mut tuple_1<*const MachineRepresentation>,
-    __tuple2: *mut tuple_0,
-) -> PairMachineRepresentationValueTypeAllocatedOperand {
-    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_machine_representation_2(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const MachineRepresentation,
-        *const piecewise_construct_t,
-        *mut tuple_1<*const MachineRepresentation>,
-        *mut tuple_0,
-    ) -> PairMachineRepresentationValueTypeConstantOperand
-    + Copy,
-    p3: impl Fn(
-        *const piecewise_construct_t,
-        *mut tuple_1<*const MachineRepresentation>,
-        *mut tuple_0,
-    ) -> PairMachineRepresentationValueTypeConstantOperand
-    + Copy,
-    __pc: *const piecewise_construct_t,
-    __tuple1: *mut tuple_1<*const MachineRepresentation>,
-    __tuple2: *mut tuple_0,
-) -> PairMachineRepresentationValueTypeConstantOperand {
-    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_interpreter_state_key(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const InterpreterStateKey,
-        piecewise_construct_t,
-        *mut tuple_1_2<*mut InterpreterStateKey>,
-        tuple_0,
-    ) -> PairInterpreterStateKey
-    + Copy,
-    p3: impl Fn(piecewise_construct_t, tuple_1_2<*mut InterpreterStateKey>, tuple_0) -> PairInterpreterStateKey + Copy,
-    __pc: piecewise_construct_t,
-    __tuple1: *mut tuple_1_2<*mut InterpreterStateKey>,
-    __tuple2: tuple_0,
-) -> PairInterpreterStateKey {
-    __with_key(get_mut_tuple_ref_3(__tuple1), __pc, __tuple1, __tuple2)
-}
-
-pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_shuffle_key(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const ShuffleKey,
-        piecewise_construct_t,
-        *mut tuple_1_2<*mut ShuffleKey>,
-        tuple_0,
-    ) -> pair<TreeIteratorI8, bool>
-    + Copy,
-    p3: impl Fn(piecewise_construct_t, tuple_1_2<*mut ShuffleKey>, tuple_0) -> pair<TreeIteratorI8, bool> + Copy,
-    __pc: piecewise_construct_t,
-    __tuple1: *mut tuple_1_2<*mut ShuffleKey>,
-    __tuple2: tuple_0,
-) -> pair<TreeIteratorI8, bool> {
-    __with_key(get_mut_tuple_ref_3(__tuple1), __pc, __tuple1, __tuple2)
+    p3: impl Fn(Ptr<pair<string, i32>>) -> pair<__hash_iterator<Ptr<HashNodeI32String>>, bool> + Copy,
+    __arg: Ptr<pair<string, i32>>,
+) -> pair<__hash_iterator<Ptr<HashNodeI32String>>, bool> {
+    __with_key.call_string_hash_value_type(__arg.first.p(), __arg)
 }
 
 /// This function tries extracting the given _KeyT from _Args...
@@ -1904,32 +1182,16 @@ pub unsafe fn __try_key_extraction_impl_closure_piecewise_construct_t_shuffle_ke
 /// Both `__with_key` and `__without_key` must take all arguments by reference.
 pub unsafe fn __try_key_extraction_i32(
     __with_key: HashTableEmplaceUniqueClosureI32HashValueTypeI32Pair,
-    __without_key: impl Fn(pair<i32, i32>) -> pair<__hash_iterator<*mut HashNodeI32I32HashValueType>, bool> + Copy,
-    __args: *const pair<i32, i32>,
-) -> pair<__hash_iterator<*mut HashNodeI32I32HashValueType>, bool> {
-    __try_key_extraction_impl_with_key_closure_i32(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
-}
-
-pub unsafe fn __try_key_extraction_i32_2(
-    __with_key: HashTableEmplaceUniqueClosureI32HashValueTypeI32Pair,
-    __without_key: impl Fn(pair<i32, i32>) -> pair<__hash_iterator<*mut HashNodeI32I32HashValueType>, bool> + Copy,
-    __args: *const pair<i32, i32>,
-) -> pair<__hash_iterator<*mut HashNodeI32I32HashValueType>, bool> {
-    __try_key_extraction_impl_with_key_closure_i32_2(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+    __without_key: impl Fn(pair<i32, i32>) -> pair<__hash_iterator<Ptr<HashNodeI32I32HashValueType>>, bool> + Copy,
+    __args: Ptr<pair<i32, i32>>,
+) -> pair<__hash_iterator<Ptr<HashNodeI32I32HashValueType>>, bool> {
+    __try_key_extraction_impl_arg_i32(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
 }
 
 pub unsafe fn __try_key_extraction_string(
     __with_key: HashTableEmplaceUniqueClosureStringHashValueTypeStringConst,
-    __without_key: impl Fn(*mut pair<string, i32>) -> pair<__hash_iterator<*mut HashNodeI32String>, bool> + Copy,
-    __args: *mut pair<string, i32>,
-) -> pair<__hash_iterator<*mut HashNodeI32String>, bool> {
-    __try_key_extraction_impl_with_key_closure_string(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
-}
-
-pub unsafe fn __try_key_extraction_canonical_type_index(
-    __with_key: HashTableEmplaceUniqueClosureCanonicalTypeIndex,
-    __without_key: impl Fn(CanonicalTypeIndex) -> PairCanonicalTypeIndexHashIterator + Copy,
-    __args: *const CanonicalTypeIndex,
-) -> PairCanonicalTypeIndexHashIterator {
-    __try_key_extraction_impl_with_key_closure(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+    __without_key: impl Fn(Ptr<pair<string, i32>>) -> pair<__hash_iterator<Ptr<HashNodeI32String>>, bool> + Copy,
+    __args: Ptr<pair<string, i32>>,
+) -> pair<__hash_iterator<Ptr<HashNodeI32String>>, bool> {
+    __try_key_extraction_impl_arg_string(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
 }

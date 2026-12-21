@@ -5,6 +5,7 @@
 // From include/cppgc/name-provider.h
 
 use std::ptr;
+use rt::{Place as _, Ptr, Text as _};
 
 #[cfg(not(feature = "libv8.so"))]
 /// NameProvider allows for providing a human-readable name for garbage-collected
@@ -22,12 +23,12 @@ use std::ptr;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NameProvider {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl NameProvider {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(NAME_PROVIDER_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(NAME_PROVIDER_VTABLE)) } }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -48,7 +49,7 @@ impl NameProvider {
     pub unsafe fn supports_cpp_class_names_as_object_names() -> bool { true }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[cfg(not(feature = "libv8.so"))]
     /// Specifies a name for the garbage-collected object. Such names will never
@@ -66,8 +67,8 @@ impl NameProvider {
     ///
     /// @returns a human readable name for the object.
     #[inline(always)]
-    pub unsafe fn get_human_readable_name(this: *const Self) -> *const i8 {
-        ((**(this as *const *const NameProviderVtable)).get_human_readable_name)(this)
+    pub unsafe fn get_human_readable_name(&self) -> Ptr<i8> {
+        Ptr::new(((*self.p().cast::<Ptr<NameProviderVtable>>()).get_human_readable_name)(self.p().raw()))
     }
 }
 
@@ -85,10 +86,10 @@ pub static NAME_PROVIDER_VTABLE: rt::Const<(rt::VTable<NameProviderVtable>,)> = 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: NameProviderVtable {
-        destroy: NameProvider::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            NameProvider::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         get_human_readable_name: |p0| rt::pure_virtual(),
     },

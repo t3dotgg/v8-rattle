@@ -17,6 +17,7 @@
 use crate::imports::get_entropy_from_randen_pool;
 use crate::lib::absl::random::internal::randen_engine::randen_engine;
 use crate::lib::iterator::distance;
+use rt::{Place as _, Ptr, Text as _};
 
 /// RandenPoolSeedSeq is a custom seed sequence type where generate() fills the
 /// provided buffer via the RandenPool entropy source.
@@ -35,17 +36,17 @@ pub struct ContiguousTag {
 impl RandenPoolSeedSeq {
     /// Generate random unsigned values directly into the buffer.
     #[inline]
-    pub unsafe fn generate_impl(this: *mut Self, p1: ContiguousTag, begin: *mut u32, end: *mut u32) {
+    pub unsafe fn generate_impl(&self, p1: ContiguousTag, begin: Ptr<u32>, end: Ptr<u32>) {
         let n = distance(begin, end) as usize;
         let a = begin;
-        get_entropy_from_randen_pool(a as *mut rt::c_void, size_of::<u32>().wrapping_mul(n));
+        get_entropy_from_randen_pool(a.raw() as *mut rt::c_void, size_of::<u32>().wrapping_mul(n));
     }
 
     #[inline]
-    pub unsafe fn size(this: *mut Self) -> usize { 0 }
+    pub unsafe fn size(&self) -> usize { 0 }
 
     #[inline]
-    pub unsafe fn generate(this: *mut Self, begin: *mut u32, end: *mut u32) {
+    pub unsafe fn generate(&self, begin: Ptr<u32>, end: Ptr<u32>) {
         // RandomAccessIterator must be assignable from uint32_t
         if begin != end {
             // ContiguousTag indicates the common case of a known contiguous buffer,
@@ -53,7 +54,7 @@ impl RandenPoolSeedSeq {
             // std::contiguous_iterator_tag provides a mechanism for testing this
             // capability, however until Abseil's support requirements allow us to
             // assume C++20, limit checks to a few common cases.
-            Self::generate_impl(this, ContiguousTag { _empty: 0 }, begin, end);
+            self.generate_impl(ContiguousTag { _empty: 0 }, begin, end);
         }
     }
 }
@@ -69,15 +70,14 @@ pub struct NonsecureURBGBase {
 impl NonsecureURBGBase {
     /// Default constructor
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { Self::construct_urbg(&raw mut (*this).urbg); }
+    pub unsafe fn construct(&self) { Self::construct_urbg(self.urbg.p()); }
 
     /// NonsecureURBGBase::operator()()
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> usize { randen_engine::call(&raw mut (*this).urbg) }
+    pub unsafe fn call(&self) -> usize { self.urbg.call() }
 
     #[inline]
-    pub unsafe fn construct_urbg(ret: *mut randen_engine) {
-        let mut seeder = rt::room!(RandenPoolSeedSeq);
-        randen_engine::construct(ret, &raw mut seeder);
+    pub unsafe fn construct_urbg(ret: Ptr<randen_engine>) {
+        rt::local!(RandenPoolSeedSeq, mut seeder = ret.construct());
     }
 }

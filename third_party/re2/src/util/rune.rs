@@ -13,9 +13,9 @@
 //
 // From third_party/re2/src/util/rune.cc
 
-use std::ptr;
 use crate::lib::string::strchr;
 use crate::third_party::re2::src::util::utf::{RUNEERROR, RUNEMAX, RUNESELF, RUNESYNC};
+use rt::{Place as _, Ptr, Text as _};
 
 pub type Enum = u32;
 pub const BIT1: Enum = 7;
@@ -40,20 +40,20 @@ pub const MASKX: Enum = ((1i32 << BITX as i32) - 1) as u32;
 pub const TESTX: Enum = MASKX ^ 0xFF;
 pub const BAD: Enum = RUNEERROR;
 
-pub unsafe fn chartorune(rune: *mut i32, str_: *const i8) -> i32 {
+pub unsafe fn chartorune(rune: Ptr<i32>, str_: Ptr<i8>) -> i32 {
     let mut c2: i32 = 0;
     let mut c3: i32 = 0;
     let mut l: i32 = 0;
     // one character sequence
     // 	00000-0007F => T1
-    let c = *(str_ as *mut u8) as i32;
+    let c = *str_.cast::<u8>() as i32;
     if c < TX as i32 {
-        *rune = c;
+        *rune.m() = c;
         return 1;
     }
     // two character sequence
     // 	0080-07FF => T2 Tx
-    let c1 = *(str_.add(1) as *mut u8) as i32 ^ TX as i32;
+    let c1 = *str_.add(1).cast::<u8>() as i32 ^ TX as i32;
     'bad: {
         if (c1 & TESTX as i32) != 0 {
             break 'bad;
@@ -66,12 +66,12 @@ pub unsafe fn chartorune(rune: *mut i32, str_: *const i8) -> i32 {
             if l <= RUNE1 as i32 {
                 break 'bad;
             }
-            *rune = l;
+            *rune.m() = l;
             return 2;
         }
         // three character sequence
         // 	0800-FFFF => T3 Tx Tx
-        c2 = *(str_.add(2) as *mut u8) as i32 ^ TX as i32;
+        c2 = *str_.add(2).cast::<u8>() as i32 ^ TX as i32;
         if (c2 & TESTX as i32) != 0 {
             break 'bad;
         }
@@ -80,12 +80,12 @@ pub unsafe fn chartorune(rune: *mut i32, str_: *const i8) -> i32 {
             if l <= RUNE2 as i32 {
                 break 'bad;
             }
-            *rune = l;
+            *rune.m() = l;
             return 3;
         }
         // four character sequence (21-bit value)
         // 	10000-1FFFFF => T4 Tx Tx Tx
-        c3 = *(str_.add(3) as *mut u8) as i32 ^ TX as i32;
+        c3 = *str_.add(3).cast::<u8>() as i32 ^ TX as i32;
         if (c3 & TESTX as i32) != 0 {
             break 'bad;
         }
@@ -94,7 +94,7 @@ pub unsafe fn chartorune(rune: *mut i32, str_: *const i8) -> i32 {
             if l <= RUNE3 as i32 {
                 break 'bad;
             }
-            *rune = l;
+            *rune.m() = l;
             return 4;
         }
     }
@@ -102,24 +102,24 @@ pub unsafe fn chartorune(rune: *mut i32, str_: *const i8) -> i32 {
     // since we don't have that, we'll just fall through to bad.
 
     // bad decoding
-    *rune = BAD as i32;
+    *rune.m() = BAD as i32;
     1
 }
 
-pub unsafe fn runetochar(str_: *mut i8, rune: *const i32) -> i32 {
+pub unsafe fn runetochar(str_: Ptr<i8>, rune: Ptr<i32>) -> i32 {
     // Runes are signed, so convert to unsigned for range check.
     // one character sequence
     // 	00000-0007F => 00-7F
     let mut c = *rune as u32;
     if c <= RUNE1 {
-        *str_.add(0) = c as i8;
+        *str_.add(0).m() = c as i8;
         return 1;
     }
     // two character sequence
     // 	0080-07FF => T2 Tx
     if c <= RUNE2 {
-        *str_.add(0) = (T2 | c.wrapping_shr((1 * BITX as i32) as u32) as i8 as Enum) as i8;
-        *str_.add(1) = (TX | (c & MASKX)) as i8;
+        *str_.add(0).m() = (T2 | c.wrapping_shr((1 * BITX as i32) as u32) as i8 as Enum) as i8;
+        *str_.add(1).m() = (TX | (c & MASKX)) as i8;
         return 2;
     }
     // If the Rune is out of range, convert it to the error rune.
@@ -132,28 +132,28 @@ pub unsafe fn runetochar(str_: *mut i8, rune: *const i32) -> i32 {
     // three character sequence
     // 	0800-FFFF => T3 Tx Tx
     if c <= RUNE3 {
-        *str_.add(0) = (T3 | c.wrapping_shr((2 * BITX as i32) as u32) as i8 as Enum) as i8;
-        *str_.add(1) = (TX | (c.wrapping_shr((1 * BITX as i32) as u32) & MASKX)) as i8;
-        *str_.add(2) = (TX | (c & MASKX)) as i8;
+        *str_.add(0).m() = (T3 | c.wrapping_shr((2 * BITX as i32) as u32) as i8 as Enum) as i8;
+        *str_.add(1).m() = (TX | (c.wrapping_shr((1 * BITX as i32) as u32) & MASKX)) as i8;
+        *str_.add(2).m() = (TX | (c & MASKX)) as i8;
         return 3;
     }
     // four character sequence (21-bit value)
     //    10000-1FFFFF => T4 Tx Tx Tx
-    *str_.add(0) = (T4 | c.wrapping_shr((3 * BITX as i32) as u32) as i8 as Enum) as i8;
-    *str_.add(1) = (TX | (c.wrapping_shr((2 * BITX as i32) as u32) & MASKX)) as i8;
-    *str_.add(2) = (TX | (c.wrapping_shr((1 * BITX as i32) as u32) & MASKX)) as i8;
-    *str_.add(3) = (TX | (c & MASKX)) as i8;
+    *str_.add(0).m() = (T4 | c.wrapping_shr((3 * BITX as i32) as u32) as i8 as Enum) as i8;
+    *str_.add(1).m() = (TX | (c.wrapping_shr((2 * BITX as i32) as u32) & MASKX)) as i8;
+    *str_.add(2).m() = (TX | (c.wrapping_shr((1 * BITX as i32) as u32) & MASKX)) as i8;
+    *str_.add(3).m() = (TX | (c & MASKX)) as i8;
     4
 }
 
-pub unsafe fn runelen(rune: i32) -> i32 {
+pub unsafe fn runelen(mut rune: i32) -> i32 {
     rt::local!(str_, [i8; 10]);
-    runetochar(str_ as *mut i8, &raw const rune)
+    runetochar(str_.cast(), rune.p())
 }
 
-pub unsafe fn fullrune(str_: *const i8, n: i32) -> i32 {
+pub unsafe fn fullrune(str_: Ptr<i8>, n: i32) -> i32 {
     if n > 0 {
-        let c = *(str_ as *mut u8) as i32;
+        let c = *str_.cast::<u8>() as i32;
         if c < TX as i32 {
             return 1;
         }
@@ -171,47 +171,47 @@ pub unsafe fn fullrune(str_: *const i8, n: i32) -> i32 {
     0
 }
 
-pub unsafe fn utflen(mut s: *const i8) -> i32 {
+pub unsafe fn utflen(mut s: Ptr<i8>) -> i32 {
     let mut c: i32 = 0;
     let mut rune: i32 = 0;
     let mut n: i32 = 0;
     loop {
-        c = *(s as *mut u8) as i32;
+        c = *s.cast::<u8>() as i32;
         if c < RUNESELF as i32 {
             if c == 0 {
                 return n;
             }
             s = s.add(1);
         } else {
-            s = s.offset(chartorune(&raw mut rune, s) as isize);
+            s = s.offset(chartorune(rune.p(), s) as isize);
         }
         n = n.wrapping_add(1);
     }
 }
 
-pub unsafe fn utfrune(mut s: *const i8, c: i32) -> *mut i8 {
+pub unsafe fn utfrune(mut s: Ptr<i8>, c: i32) -> Ptr<i8> {
     let mut c1: i32 = 0;
     let mut r: i32 = 0;
     let mut n: i32 = 0;
     // not part of utf sequence
     if c < RUNESYNC as i32 {
-        return strchr(s as *mut i8, c);
+        return strchr(s, c);
     }
     loop {
-        c1 = *(s as *mut u8) as i32;
+        c1 = *s.cast::<u8>() as i32;
         if c1 < RUNESELF as i32 {
             if c1 == 0 {
-                return ptr::null_mut();
+                return Ptr::null();
             }
             if c1 == c {
-                return s as *mut i8;
+                return s;
             }
             s = s.add(1);
             continue;
         }
-        n = chartorune(&raw mut r, s);
+        n = chartorune(r.p(), s);
         if r == c {
-            return s as *mut i8;
+            return s;
         }
         s = s.offset(n as isize);
     }

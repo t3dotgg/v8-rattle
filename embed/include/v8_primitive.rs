@@ -50,9 +50,9 @@ impl ExternalStringResourceBase {
     /// Implementations must not allocate on the V8 heap, trigger garbage
     /// collection, or execute JavaScript.
     #[inline]
-    pub unsafe fn dispose(this: *mut Self) {
-        if !this.is_null() {
-            ((**(this as *const *const ExternalStringResourceBaseVtable)).delete)(this);
+    pub unsafe fn dispose(&self) {
+        if !self.p().is_null() {
+            ((*self.p().cast::<Ptr<ExternalStringResourceBaseVtable>>()).delete)(self.p().raw());
         }
     }
 }
@@ -72,17 +72,6 @@ pub struct ExternalStringResourceBaseVtable {
     pub unlock: unsafe extern "C" fn(*const ExternalStringResourceBase),
 }
 
-impl ExternalStringResource {
-    /// Returns the cached data from the underlying buffer. This method can be
-    /// called only for cacheable resources (i.e. is_cacheable() == true) and only
-    /// after update_data_cache() was called.
-    #[inline]
-    pub unsafe fn cached_data(this: *const Self) -> *const u16 {
-        Self::check_cached_data_invariants(this);
-        (*this).cached_data
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalStringResourceVtable {
@@ -98,17 +87,6 @@ pub struct ExternalStringResourceVtable {
     pub unlock: unsafe extern "C" fn(*const ExternalStringResource),
     pub data: unsafe extern "C" fn(*const ExternalStringResource) -> *const u16,
     pub length: unsafe extern "C" fn(*const ExternalStringResource) -> usize,
-}
-
-impl ExternalOneByteStringResource {
-    /// Returns the cached data from the underlying buffer. If the resource is
-    /// uncacheable or if update_data_cache() was not called before, it has
-    /// undefined behaviour.
-    #[inline]
-    pub unsafe fn cached_data(this: *const Self) -> *const i8 {
-        Self::check_cached_data_invariants(this);
-        (*this).cached_data
-    }
 }
 
 #[repr(C)]
@@ -129,48 +107,46 @@ pub struct ExternalOneByteStringResourceVtable {
 }
 
 unsafe extern "C" fn external_string_resource_base_vtable_destroy(p0: *mut ExternalStringResourceBase) {
-    ExternalStringResourceBase::destroy(p0)
+    (*p0).destroy()
 }
 
 unsafe extern "C" fn external_string_resource_base_vtable_delete(p0: *mut ExternalStringResourceBase) {
-    ExternalStringResourceBase::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn external_string_resource_base_vtable_is_cacheable(p0: *const ExternalStringResourceBase) -> bool {
-    ExternalStringResourceBase::is_cacheable(p0)
+    (*p0).is_cacheable()
 }
 
 unsafe extern "C" fn external_string_resource_base_vtable_unaccount(
     p0: *mut ExternalStringResourceBase,
     p1: *mut Isolate,
 ) {
-    ExternalStringResourceBase::unaccount(p0, p1)
+    (*p0).unaccount(Ptr::new(p1))
 }
 
 unsafe extern "C" fn external_string_resource_base_vtable_estimate_memory_usage(
     p0: *const ExternalStringResourceBase,
 ) -> usize {
-    ExternalStringResourceBase::estimate_memory_usage(p0)
+    (*p0).estimate_memory_usage()
 }
 
 unsafe extern "C" fn external_string_resource_base_vtable_estimate_shared_memory_usage(
     p0: *const ExternalStringResourceBase,
     p1: *mut SharedMemoryUsageRecorder,
 ) {
-    ExternalStringResourceBase::estimate_shared_memory_usage(p0, p1)
+    (*p0).estimate_shared_memory_usage(Ptr::new(p1))
 }
 
 unsafe extern "C" fn external_string_resource_base_vtable_dispose(p0: *mut ExternalStringResourceBase) {
-    ExternalStringResourceBase::dispose(p0)
+    (*p0).dispose()
 }
 
-unsafe extern "C" fn external_string_resource_base_vtable_lock(p0: *const ExternalStringResourceBase) {
-    ExternalStringResourceBase::lock(p0)
-}
+unsafe extern "C" fn external_string_resource_base_vtable_lock(p0: *const ExternalStringResourceBase) { (*p0).lock() }
 
 unsafe extern "C" fn external_string_resource_base_vtable_unlock(p0: *const ExternalStringResourceBase) {
-    ExternalStringResourceBase::unlock(p0)
+    (*p0).unlock()
 }
 
 pub static EXTERNAL_STRING_RESOURCE_BASE_VTABLE: rt::Const<(rt::VTable<ExternalStringResourceBaseVtable>,)> =
@@ -190,44 +166,42 @@ pub static EXTERNAL_STRING_RESOURCE_BASE_VTABLE: rt::Const<(rt::VTable<ExternalS
         },
     },));
 
-unsafe extern "C" fn external_string_resource_vtable_destroy(p0: *mut ExternalStringResource) {
-    ExternalStringResource::destroy(p0)
-}
+unsafe extern "C" fn external_string_resource_vtable_destroy(p0: *mut ExternalStringResource) { (*p0).destroy() }
 
 unsafe extern "C" fn external_string_resource_vtable_delete(p0: *mut ExternalStringResource) {
-    ExternalStringResource::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn external_string_resource_vtable_is_cacheable(p0: *const ExternalStringResource) -> bool {
-    ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).is_cacheable()
 }
 
 unsafe extern "C" fn external_string_resource_vtable_unaccount(p0: *mut ExternalStringResource, p1: *mut Isolate) {
-    ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).unaccount(Ptr::new(p1))
 }
 
 unsafe extern "C" fn external_string_resource_vtable_estimate_memory_usage(p0: *const ExternalStringResource) -> usize {
-    ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).estimate_memory_usage()
 }
 
 unsafe extern "C" fn external_string_resource_vtable_estimate_shared_memory_usage(
     p0: *const ExternalStringResource,
     p1: *mut SharedMemoryUsageRecorder,
 ) {
-    ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).estimate_shared_memory_usage(Ptr::new(p1))
 }
 
 unsafe extern "C" fn external_string_resource_vtable_dispose(p0: *mut ExternalStringResource) {
-    ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).dispose()
 }
 
 unsafe extern "C" fn external_string_resource_vtable_lock(p0: *const ExternalStringResource) {
-    ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).lock()
 }
 
 unsafe extern "C" fn external_string_resource_vtable_unlock(p0: *const ExternalStringResource) {
-    ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).unlock()
 }
 
 unsafe extern "C" fn external_string_resource_vtable_data(p0: *const ExternalStringResource) -> *const u16 {
@@ -258,50 +232,50 @@ pub static EXTERNAL_STRING_RESOURCE_VTABLE: rt::Const<(rt::VTable<ExternalString
     },));
 
 unsafe extern "C" fn external_one_byte_string_resource_vtable_destroy(p0: *mut ExternalOneByteStringResource) {
-    ExternalOneByteStringResource::destroy(p0)
+    (*p0).destroy()
 }
 
 unsafe extern "C" fn external_one_byte_string_resource_vtable_delete(p0: *mut ExternalOneByteStringResource) {
-    ExternalOneByteStringResource::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn external_one_byte_string_resource_vtable_is_cacheable(
     p0: *const ExternalOneByteStringResource,
 ) -> bool {
-    ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).is_cacheable()
 }
 
 unsafe extern "C" fn external_one_byte_string_resource_vtable_unaccount(
     p0: *mut ExternalOneByteStringResource,
     p1: *mut Isolate,
 ) {
-    ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).unaccount(Ptr::new(p1))
 }
 
 unsafe extern "C" fn external_one_byte_string_resource_vtable_estimate_memory_usage(
     p0: *const ExternalOneByteStringResource,
 ) -> usize {
-    ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).estimate_memory_usage()
 }
 
 unsafe extern "C" fn external_one_byte_string_resource_vtable_estimate_shared_memory_usage(
     p0: *const ExternalOneByteStringResource,
     p1: *mut SharedMemoryUsageRecorder,
 ) {
-    ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).estimate_shared_memory_usage(Ptr::new(p1))
 }
 
 unsafe extern "C" fn external_one_byte_string_resource_vtable_dispose(p0: *mut ExternalOneByteStringResource) {
-    ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).dispose()
 }
 
 unsafe extern "C" fn external_one_byte_string_resource_vtable_lock(p0: *const ExternalOneByteStringResource) {
-    ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).lock()
 }
 
 unsafe extern "C" fn external_one_byte_string_resource_vtable_unlock(p0: *const ExternalOneByteStringResource) {
-    ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).unlock()
 }
 
 unsafe extern "C" fn external_one_byte_string_resource_vtable_data(

@@ -19,25 +19,23 @@ use crate::experimental::redline::core_::selection::{
 };
 use crate::experimental::redline::corpus::feature_weights::FeatureWeights;
 use crate::imports::log_with_f64;
-use crate::include::v8_maybe::Dtor;
-use crate::lib::algorithm::{CallWithContext, find_if, sort_wrap_iter, stable_sort, unique};
-use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, atomic};
-use crate::lib::compare::Lt;
-use crate::lib::functional::function_3;
+use crate::lib::algorithm::{find_if, sort_wrap_iter, stable_sort, unique};
+use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_base, atomic};
+use crate::lib::functional::function_2;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
 use crate::lib::math::isfinite_f64;
 use crate::lib::memory::{
-    Delete, ProgramPtr, UniquePtrProgram, allocator, default_delete, eq_value, make_shared_with_arg, make_unique,
+    ProgramPtr, UniquePtrProgram, allocator, default_delete, eq_value_ptrrtcvoid, make_shared_with_arg, make_unique,
     shared_ptr, unique_ptr,
 };
 use crate::lib::mutex::mutex;
 use crate::lib::queue::PriorityQueueRarityStateEntry;
 use crate::lib::string::{eq_str, string};
 use crate::lib::string_view::{eq, string_view};
-use crate::lib::type_traits::CallWithSeed;
 use crate::lib::unordered_map::{UnorderedMapU32U32, UnorderedMapUsizeVectorU32, eq_hash_const_iterator};
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 
 /// The set of programs known to reach new coverage. Append-only and shared
 /// between all workers; programs are immutable so readers only need the lock
@@ -48,31 +46,31 @@ pub struct Corpus {
     pub mutex: mutex,
     pub programs: vector<ProgramPtr, allocator<ProgramPtr>>,
     /// programs as the selectors see them
-    pub candidates: vector<*const Program, allocator<*const Program>>,
+    pub candidates: vector<Ptr<Program>, allocator<Ptr<Program>>>,
     pub seeds: UniquePtrProgram,
     pub partners: UniquePtrProgram,
     pub seed_stats: Component,
-    pub total_nodes: atomic<usize, AtomicBaseTrue<usize>>,
-    pub total_edges: atomic<usize, AtomicBaseTrue<usize>>,
+    pub total_nodes: atomic<usize, __atomic_base<usize>>,
+    pub total_edges: atomic<usize, __atomic_base<usize>>,
 }
 
 impl Corpus {
     #[inline]
-    pub unsafe fn seeds(this: *const Self) -> *const Selector<Program> { (*this).seeds.deref() }
+    pub unsafe fn seeds(&self) -> Ptr<Selector<Program>> { self.seeds.deref() }
 
     #[inline]
-    pub unsafe fn partners(this: *const Self) -> *const Selector<Program> { (*this).partners.deref() }
+    pub unsafe fn partners(&self) -> Ptr<Selector<Program>> { self.partners.deref() }
 
     /// Statistics of the seed picks, named after the strategy, for the stats
     /// tables (invocations = picks, interesting = picks whose mutation
     /// produced a new corpus program).
     #[inline]
-    pub unsafe fn seed_stats(this: *const Self) -> *const Component { &raw const (*this).seed_stats }
+    pub unsafe fn seed_stats(&self) -> Ptr<Component> { self.seed_stats.p() }
 }
 
 impl rt::Destroy for Corpus {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Corpus) { Corpus::destroy(this) }
+    unsafe fn destroy(this: *mut Corpus) { Corpus::destroy(&*this) }
 }
 
 /// Every program is equally likely. The baseline every other strategy is
@@ -83,39 +81,37 @@ pub struct UniformSeeds {
     pub base: Selector<Program>,
 }
 
+rt::derives!(UniformSeeds, base: Selector<Program>);
+
 impl UniformSeeds {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: Selector::<Program>::new() };
-        this.base.vptr = rt::table!(UNIFORM_SEEDS_VTABLE);
+        this.vptr = Ptr::new(rt::table!(UNIFORM_SEEDS_VTABLE));
         this
     }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const UniformSeedsVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<UniformSeedsVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Selector::<Program>::destroy(this as *mut Selector<Program>); }
-}
+    pub unsafe fn destroy(&self) { Selector::<Program>::destroy(self); }
 
-rt::forward!(UniformSeeds as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl UniformSeeds {
     #[inline]
-    pub unsafe fn name(this: *const Self) -> string_view { string_view::of(c"uniform") }
+    pub unsafe fn name(&self) -> string_view { string_view::of(c"uniform") }
 
     #[inline]
     pub unsafe fn pick(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
-        rng: *mut Random,
-        p3: *const function_3<*const Program>,
+        &self,
+        candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>,
+        rng: Ptr<Random>,
+        p3: Ptr<function_2<*const Program>>,
     ) -> usize {
-        Random::index(rng, vector::size(candidates))
+        rng.index(candidates.size())
     }
 
     #[inline]
-    pub unsafe fn params(ret: *mut JsonObject, this: *const Self) { *ret = JsonObject::new(); }
+    pub unsafe fn params(&self, ret: Ptr<JsonObject>) { *ret.m() = JsonObject::new(); }
 }
 
 #[repr(C)]
@@ -125,20 +121,20 @@ pub struct UniformSeedsVtable {
     pub delete: unsafe fn(*mut UniformSeeds),
     pub name: unsafe fn(*const UniformSeeds) -> string_view,
     pub initialize:
-        unsafe fn(*mut UniformSeeds, *const vector<*const Program, allocator<*const Program>>, *mut string) -> bool,
-    pub on_added: unsafe fn(*mut UniformSeeds, *const vector<*const Program, allocator<*const Program>>, usize),
+        unsafe fn(*mut UniformSeeds, *const vector<Ptr<Program>, allocator<Ptr<Program>>>, *mut string) -> bool,
+    pub on_added: unsafe fn(*mut UniformSeeds, *const vector<Ptr<Program>, allocator<Ptr<Program>>>, usize),
     pub pick: unsafe fn(
         *mut UniformSeeds,
-        *const vector<*const Program, allocator<*const Program>>,
+        *const vector<Ptr<Program>, allocator<Ptr<Program>>>,
         *mut Random,
-        *const function_3<*const Program>,
+        *const function_2<*const Program>,
     ) -> usize,
     pub pick_related: unsafe fn(
         *mut UniformSeeds,
-        *const vector<*const Program, allocator<*const Program>>,
+        *const vector<Ptr<Program>, allocator<Ptr<Program>>>,
         usize,
         *mut Random,
-        *const function_3<*const Program>,
+        *const function_2<*const Program>,
     ) -> usize,
     pub on_outcome: unsafe fn(*mut UniformSeeds, *const Program, *const SelectionOutcome),
     pub wants_hit_edges: unsafe fn(*const UniformSeeds) -> bool,
@@ -153,27 +149,36 @@ pub static UNIFORM_SEEDS_VTABLE: rt::Const<(rt::VTable<UniformSeedsVtable>,)> = 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: UniformSeedsVtable {
-        destroy: UniformSeeds::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            UniformSeeds::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        name: UniformSeeds::name,
-        initialize: |p0, p1, p2| unsafe { Selector::<Program>::initialize(p0 as *mut Selector<Program>, p1, p2) },
-        on_added: |p0, p1, p2| unsafe { Selector::<Program>::on_added(p0 as *mut Selector<Program>, p1, p2) },
-        pick: UniformSeeds::pick,
+        name: |p0| unsafe { (*p0).name() },
+        initialize: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Selector<Program>).initialize(Ptr::new(p1), Ptr::new(p2))
+        },
+        on_added: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Selector<Program>).on_added(Ptr::new(p1), p2) },
+        pick: |p0, p1, p2, p3| unsafe { (*p0).pick(Ptr::new(p1), Ptr::new(p2), Ptr::new(p3)) },
         pick_related: |p0, p1, p2, p3, p4| unsafe {
-            Selector::<Program>::pick_related(p0 as *mut Selector<Program>, p1, p2, p3, p4)
+            Ptr::new(p0 as *mut Selector<Program>).pick_related::<*const Program>(
+                Ptr::new(p1),
+                p2,
+                Ptr::new(p3),
+                Ptr::new(p4),
+            )
         },
-        on_outcome: |p0, p1, p2| unsafe { Selector::<Program>::on_outcome(p0 as *mut Selector<Program>, p1, p2) },
-        wants_hit_edges: |p0| unsafe { Selector::<Program>::wants_hit_edges(p0 as *const Selector<Program>) },
+        on_outcome: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Selector<Program>).on_outcome(Ptr::new(p1), Ptr::new(p2))
+        },
+        wants_hit_edges: |p0| unsafe { Ptr::new(p0 as *mut Selector<Program>).wants_hit_edges() },
         attach_seed_strategy: |p0, p1| unsafe {
-            Selector::<Program>::attach_seed_strategy(p0 as *mut Selector<Program>, p1)
+            Ptr::new(p0 as *mut Selector<Program>).attach_seed_strategy(Ptr::new(p1))
         },
-        on_crash_edges: |p0, p1| unsafe { Selector::<Program>::on_crash_edges(p0 as *mut Selector<Program>, p1) },
-        weight_of: |p0, p1| unsafe { Selector::<Program>::weight_of(p0 as *const Selector<Program>, p1) },
-        set_weight: |p0, p1, p2| unsafe { Selector::<Program>::set_weight(p0 as *mut Selector<Program>, p1, p2) },
-        params: UniformSeeds::params,
+        on_crash_edges: |p0, p1| unsafe { Ptr::new(p0 as *mut Selector<Program>).on_crash_edges(Ptr::new(p1)) },
+        weight_of: |p0, p1| unsafe { Ptr::new(p0 as *mut Selector<Program>).weight_of(Ptr::new(p1)) },
+        set_weight: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Selector<Program>).set_weight(p1, p2) },
+        params: |p0, p1| unsafe { (*p1).params(Ptr::new(p0)) },
     },
 },));
 
@@ -188,20 +193,18 @@ pub struct RecencySeeds {
     pub recent_share: f64,
 }
 
+rt::derives!(RecencySeeds, base: Selector<Program>);
+
 impl RecencySeeds {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const RecencySeedsVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<RecencySeedsVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Selector::<Program>::destroy(this as *mut Selector<Program>); }
-}
+    pub unsafe fn destroy(&self) { Selector::<Program>::destroy(self); }
 
-rt::forward!(RecencySeeds as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl RecencySeeds {
     #[inline]
-    pub unsafe fn specs(ret: *mut vector<ParamSpec, allocator<ParamSpec>>) {
-        *ret = vector::from_initializer_list(initializer_list::of(&[
+    pub unsafe fn specs(ret: Ptr<vector<ParamSpec, allocator<ParamSpec>>>) {
+        *ret.m() = vector::from_initializer_list(initializer_list::of(&[
             ParamSpec {
                 name: string_view::of(c"window_fraction"),
                 type_: ParamSpecType::Number,
@@ -224,47 +227,46 @@ impl RecencySeeds {
     }
 
     #[inline]
-    pub unsafe fn new(params: *const JsonValue) -> Self {
+    pub unsafe fn new(params: Ptr<JsonValue>) -> Self {
         let mut this = Self {
             base: Selector::<Program>::new(),
-            window_fraction: JsonValue::get_number(params, string_view::of(c"window_fraction"), 0.1),
-            min_window: JsonValue::get_int(params, string_view::of(c"min_window"), 8) as usize,
-            recent_share: JsonValue::get_number(params, string_view::of(c"recent_share"), 0.5),
+            window_fraction: params.get_number(string_view::of(c"window_fraction"), 0.1),
+            min_window: params.get_int(string_view::of(c"min_window"), 8) as usize,
+            recent_share: params.get_number(string_view::of(c"recent_share"), 0.5),
         };
-        this.base.vptr = rt::table!(RECENCY_SEEDS_VTABLE);
+        this.vptr = Ptr::new(rt::table!(RECENCY_SEEDS_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> string_view { string_view::of(c"recency") }
+    pub unsafe fn name(&self) -> string_view { string_view::of(c"recency") }
 
     #[inline]
     pub unsafe fn pick(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
-        rng: *mut Random,
-        p3: *const function_3<*const Program>,
+        &self,
+        candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>,
+        rng: Ptr<Random>,
+        p3: Ptr<function_2<*const Program>>,
     ) -> usize {
-        let n = vector::size(candidates);
-        let window = (*this).min_window.max(rt::f64_to_usize(n as f64 * (*this).window_fraction));
+        let n = candidates.size();
+        let window = self.min_window.max(rt::f64_to_usize(n as f64 * self.window_fraction));
         // The historical draw for the default share is a coin flip (one RNG
         // word, low bit); other shares use the probability draw. Both consume
         // one word, so the sequence of later picks is the same either way.
-        let recent: bool =
-            if (*this).recent_share == 0.5 { Random::coin(rng) } else { Random::chance(rng, (*this).recent_share) };
+        let recent: bool = if self.recent_share == 0.5 { rng.coin() } else { rng.chance(self.recent_share) };
         if window < n && recent {
-            return n.wrapping_sub(window).wrapping_add(Random::index(rng, window));
+            return n.wrapping_sub(window).wrapping_add(rng.index(window));
         }
-        Random::index(rng, n)
+        rng.index(n)
     }
 
     #[inline]
-    pub unsafe fn params(ret: *mut JsonObject, this: *const Self) {
-        *ret = JsonObject::new();
+    pub unsafe fn params(&self, ret: Ptr<JsonObject>) {
+        *ret.m() = JsonObject::new();
         let _o = rt::guard(ret);
-        JsonObject::add_f64(ret, string_view::of(c"window_fraction"), (*this).window_fraction);
-        JsonObject::add_usize(ret, string_view::of(c"min_window"), (*this).min_window);
-        JsonObject::add_f64(ret, string_view::of(c"recent_share"), (*this).recent_share);
+        (*ret).add_f64(string_view::of(c"window_fraction"), self.window_fraction);
+        (*ret).add_usize(string_view::of(c"min_window"), self.min_window);
+        (*ret).add_f64(string_view::of(c"recent_share"), self.recent_share);
         core::mem::forget(_o);
     }
 }
@@ -276,20 +278,20 @@ pub struct RecencySeedsVtable {
     pub delete: unsafe fn(*mut RecencySeeds),
     pub name: unsafe fn(*const RecencySeeds) -> string_view,
     pub initialize:
-        unsafe fn(*mut RecencySeeds, *const vector<*const Program, allocator<*const Program>>, *mut string) -> bool,
-    pub on_added: unsafe fn(*mut RecencySeeds, *const vector<*const Program, allocator<*const Program>>, usize),
+        unsafe fn(*mut RecencySeeds, *const vector<Ptr<Program>, allocator<Ptr<Program>>>, *mut string) -> bool,
+    pub on_added: unsafe fn(*mut RecencySeeds, *const vector<Ptr<Program>, allocator<Ptr<Program>>>, usize),
     pub pick: unsafe fn(
         *mut RecencySeeds,
-        *const vector<*const Program, allocator<*const Program>>,
+        *const vector<Ptr<Program>, allocator<Ptr<Program>>>,
         *mut Random,
-        *const function_3<*const Program>,
+        *const function_2<*const Program>,
     ) -> usize,
     pub pick_related: unsafe fn(
         *mut RecencySeeds,
-        *const vector<*const Program, allocator<*const Program>>,
+        *const vector<Ptr<Program>, allocator<Ptr<Program>>>,
         usize,
         *mut Random,
-        *const function_3<*const Program>,
+        *const function_2<*const Program>,
     ) -> usize,
     pub on_outcome: unsafe fn(*mut RecencySeeds, *const Program, *const SelectionOutcome),
     pub wants_hit_edges: unsafe fn(*const RecencySeeds) -> bool,
@@ -304,27 +306,36 @@ pub static RECENCY_SEEDS_VTABLE: rt::Const<(rt::VTable<RecencySeedsVtable>,)> = 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RecencySeedsVtable {
-        destroy: RecencySeeds::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RecencySeeds::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        name: RecencySeeds::name,
-        initialize: |p0, p1, p2| unsafe { Selector::<Program>::initialize(p0 as *mut Selector<Program>, p1, p2) },
-        on_added: |p0, p1, p2| unsafe { Selector::<Program>::on_added(p0 as *mut Selector<Program>, p1, p2) },
-        pick: RecencySeeds::pick,
+        name: |p0| unsafe { (*p0).name() },
+        initialize: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Selector<Program>).initialize(Ptr::new(p1), Ptr::new(p2))
+        },
+        on_added: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Selector<Program>).on_added(Ptr::new(p1), p2) },
+        pick: |p0, p1, p2, p3| unsafe { (*p0).pick(Ptr::new(p1), Ptr::new(p2), Ptr::new(p3)) },
         pick_related: |p0, p1, p2, p3, p4| unsafe {
-            Selector::<Program>::pick_related(p0 as *mut Selector<Program>, p1, p2, p3, p4)
+            Ptr::new(p0 as *mut Selector<Program>).pick_related::<*const Program>(
+                Ptr::new(p1),
+                p2,
+                Ptr::new(p3),
+                Ptr::new(p4),
+            )
         },
-        on_outcome: |p0, p1, p2| unsafe { Selector::<Program>::on_outcome(p0 as *mut Selector<Program>, p1, p2) },
-        wants_hit_edges: |p0| unsafe { Selector::<Program>::wants_hit_edges(p0 as *const Selector<Program>) },
+        on_outcome: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Selector<Program>).on_outcome(Ptr::new(p1), Ptr::new(p2))
+        },
+        wants_hit_edges: |p0| unsafe { Ptr::new(p0 as *mut Selector<Program>).wants_hit_edges() },
         attach_seed_strategy: |p0, p1| unsafe {
-            Selector::<Program>::attach_seed_strategy(p0 as *mut Selector<Program>, p1)
+            Ptr::new(p0 as *mut Selector<Program>).attach_seed_strategy(Ptr::new(p1))
         },
-        on_crash_edges: |p0, p1| unsafe { Selector::<Program>::on_crash_edges(p0 as *mut Selector<Program>, p1) },
-        weight_of: |p0, p1| unsafe { Selector::<Program>::weight_of(p0 as *const Selector<Program>, p1) },
-        set_weight: |p0, p1, p2| unsafe { Selector::<Program>::set_weight(p0 as *mut Selector<Program>, p1, p2) },
-        params: RecencySeeds::params,
+        on_crash_edges: |p0, p1| unsafe { Ptr::new(p0 as *mut Selector<Program>).on_crash_edges(Ptr::new(p1)) },
+        weight_of: |p0, p1| unsafe { Ptr::new(p0 as *mut Selector<Program>).weight_of(Ptr::new(p1)) },
+        set_weight: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Selector<Program>).set_weight(p1, p2) },
+        params: |p0, p1| unsafe { (*p1).params(Ptr::new(p0)) },
     },
 },));
 
@@ -339,20 +350,18 @@ pub struct TournamentSeeds {
     pub size: i32,
 }
 
+rt::derives!(TournamentSeeds, base: Selector<Program>);
+
 impl TournamentSeeds {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TournamentSeedsVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<TournamentSeedsVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Selector::<Program>::destroy(this as *mut Selector<Program>); }
-}
+    pub unsafe fn destroy(&self) { Selector::<Program>::destroy(self); }
 
-rt::forward!(TournamentSeeds as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl TournamentSeeds {
     #[inline]
-    pub unsafe fn specs(ret: *mut vector<ParamSpec, allocator<ParamSpec>>) {
-        *ret = vector::from_initializer_list(initializer_list::of(&[ParamSpec {
+    pub unsafe fn specs(ret: Ptr<vector<ParamSpec, allocator<ParamSpec>>>) {
+        *ret.m() = vector::from_initializer_list(initializer_list::of(&[ParamSpec {
             name: string_view::of(c"size"),
             type_: ParamSpecType::Number,
             default_value: string_view::of(c"3"),
@@ -361,36 +370,30 @@ impl TournamentSeeds {
     }
 
     #[inline]
-    pub unsafe fn new(params: *const JsonValue) -> Self {
-        let mut this = Self {
-            base: Selector::<Program>::new(),
-            size: JsonValue::get_int(params, string_view::of(c"size"), 3) as i32,
-        };
-        this.base.vptr = rt::table!(TOURNAMENT_SEEDS_VTABLE);
+    pub unsafe fn new(params: Ptr<JsonValue>) -> Self {
+        let mut this =
+            Self { base: Selector::<Program>::new(), size: params.get_int(string_view::of(c"size"), 3) as i32 };
+        this.vptr = Ptr::new(rt::table!(TOURNAMENT_SEEDS_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> string_view { string_view::of(c"tournament") }
+    pub unsafe fn name(&self) -> string_view { string_view::of(c"tournament") }
 
     #[inline]
     pub unsafe fn pick(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
-        rng: *mut Random,
-        p3: *const function_3<*const Program>,
+        &self,
+        candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>,
+        rng: Ptr<Random>,
+        p3: Ptr<function_2<*const Program>>,
     ) -> usize {
-        let mut best = Random::index(rng, vector::size(candidates));
+        let mut best = rng.index(candidates.size());
         let mut i: i32 = 1;
-        while i < (*this).size {
-            let candidate = Random::index(rng, vector::size(candidates));
-            if __atomic_base::load(
-                &raw const (*(*vector::index(candidates, candidate) as *mut Program)).picks.base.base,
-                MEMORY_ORDER_RELAXED,
-            ) < __atomic_base::load(
-                &raw const (*(*vector::index(candidates, best) as *mut Program)).picks.base.base,
-                MEMORY_ORDER_RELAXED,
-            ) {
+        while i < self.size {
+            let candidate = rng.index(candidates.size());
+            if (*candidates.index(candidate)).picks.load(MEMORY_ORDER_RELAXED)
+                < (*candidates.index(best)).picks.load(MEMORY_ORDER_RELAXED)
+            {
                 best = candidate;
             }
             i += 1;
@@ -399,10 +402,10 @@ impl TournamentSeeds {
     }
 
     #[inline]
-    pub unsafe fn params(ret: *mut JsonObject, this: *const Self) {
-        *ret = JsonObject::new();
+    pub unsafe fn params(&self, ret: Ptr<JsonObject>) {
+        *ret.m() = JsonObject::new();
         let _o = rt::guard(ret);
-        JsonObject::add_i32(ret, string_view::of(c"size"), (*this).size);
+        (*ret).add_i32(string_view::of(c"size"), self.size);
         core::mem::forget(_o);
     }
 }
@@ -414,20 +417,20 @@ pub struct TournamentSeedsVtable {
     pub delete: unsafe fn(*mut TournamentSeeds),
     pub name: unsafe fn(*const TournamentSeeds) -> string_view,
     pub initialize:
-        unsafe fn(*mut TournamentSeeds, *const vector<*const Program, allocator<*const Program>>, *mut string) -> bool,
-    pub on_added: unsafe fn(*mut TournamentSeeds, *const vector<*const Program, allocator<*const Program>>, usize),
+        unsafe fn(*mut TournamentSeeds, *const vector<Ptr<Program>, allocator<Ptr<Program>>>, *mut string) -> bool,
+    pub on_added: unsafe fn(*mut TournamentSeeds, *const vector<Ptr<Program>, allocator<Ptr<Program>>>, usize),
     pub pick: unsafe fn(
         *mut TournamentSeeds,
-        *const vector<*const Program, allocator<*const Program>>,
+        *const vector<Ptr<Program>, allocator<Ptr<Program>>>,
         *mut Random,
-        *const function_3<*const Program>,
+        *const function_2<*const Program>,
     ) -> usize,
     pub pick_related: unsafe fn(
         *mut TournamentSeeds,
-        *const vector<*const Program, allocator<*const Program>>,
+        *const vector<Ptr<Program>, allocator<Ptr<Program>>>,
         usize,
         *mut Random,
-        *const function_3<*const Program>,
+        *const function_2<*const Program>,
     ) -> usize,
     pub on_outcome: unsafe fn(*mut TournamentSeeds, *const Program, *const SelectionOutcome),
     pub wants_hit_edges: unsafe fn(*const TournamentSeeds) -> bool,
@@ -442,27 +445,36 @@ pub static TOURNAMENT_SEEDS_VTABLE: rt::Const<(rt::VTable<TournamentSeedsVtable>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TournamentSeedsVtable {
-        destroy: TournamentSeeds::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TournamentSeeds::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        name: TournamentSeeds::name,
-        initialize: |p0, p1, p2| unsafe { Selector::<Program>::initialize(p0 as *mut Selector<Program>, p1, p2) },
-        on_added: |p0, p1, p2| unsafe { Selector::<Program>::on_added(p0 as *mut Selector<Program>, p1, p2) },
-        pick: TournamentSeeds::pick,
+        name: |p0| unsafe { (*p0).name() },
+        initialize: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Selector<Program>).initialize(Ptr::new(p1), Ptr::new(p2))
+        },
+        on_added: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Selector<Program>).on_added(Ptr::new(p1), p2) },
+        pick: |p0, p1, p2, p3| unsafe { (*p0).pick(Ptr::new(p1), Ptr::new(p2), Ptr::new(p3)) },
         pick_related: |p0, p1, p2, p3, p4| unsafe {
-            Selector::<Program>::pick_related(p0 as *mut Selector<Program>, p1, p2, p3, p4)
+            Ptr::new(p0 as *mut Selector<Program>).pick_related::<*const Program>(
+                Ptr::new(p1),
+                p2,
+                Ptr::new(p3),
+                Ptr::new(p4),
+            )
         },
-        on_outcome: |p0, p1, p2| unsafe { Selector::<Program>::on_outcome(p0 as *mut Selector<Program>, p1, p2) },
-        wants_hit_edges: |p0| unsafe { Selector::<Program>::wants_hit_edges(p0 as *const Selector<Program>) },
+        on_outcome: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Selector<Program>).on_outcome(Ptr::new(p1), Ptr::new(p2))
+        },
+        wants_hit_edges: |p0| unsafe { Ptr::new(p0 as *mut Selector<Program>).wants_hit_edges() },
         attach_seed_strategy: |p0, p1| unsafe {
-            Selector::<Program>::attach_seed_strategy(p0 as *mut Selector<Program>, p1)
+            Ptr::new(p0 as *mut Selector<Program>).attach_seed_strategy(Ptr::new(p1))
         },
-        on_crash_edges: |p0, p1| unsafe { Selector::<Program>::on_crash_edges(p0 as *mut Selector<Program>, p1) },
-        weight_of: |p0, p1| unsafe { Selector::<Program>::weight_of(p0 as *const Selector<Program>, p1) },
-        set_weight: |p0, p1, p2| unsafe { Selector::<Program>::set_weight(p0 as *mut Selector<Program>, p1, p2) },
-        params: TournamentSeeds::params,
+        on_crash_edges: |p0, p1| unsafe { Ptr::new(p0 as *mut Selector<Program>).on_crash_edges(Ptr::new(p1)) },
+        weight_of: |p0, p1| unsafe { Ptr::new(p0 as *mut Selector<Program>).weight_of(Ptr::new(p1)) },
+        set_weight: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Selector<Program>).set_weight(p1, p2) },
+        params: |p0, p1| unsafe { (*p1).params(Ptr::new(p0)) },
     },
 },));
 
@@ -476,20 +488,18 @@ pub struct ProductiveSeeds {
     pub size: i32,
 }
 
+rt::derives!(ProductiveSeeds, base: Selector<Program>);
+
 impl ProductiveSeeds {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ProductiveSeedsVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ProductiveSeedsVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Selector::<Program>::destroy(this as *mut Selector<Program>); }
-}
+    pub unsafe fn destroy(&self) { Selector::<Program>::destroy(self); }
 
-rt::forward!(ProductiveSeeds as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl ProductiveSeeds {
     #[inline]
-    pub unsafe fn specs(ret: *mut vector<ParamSpec, allocator<ParamSpec>>) {
-        *ret = vector::from_initializer_list(initializer_list::of(&[ParamSpec {
+    pub unsafe fn specs(ret: Ptr<vector<ParamSpec, allocator<ParamSpec>>>) {
+        *ret.m() = vector::from_initializer_list(initializer_list::of(&[ParamSpec {
             name: string_view::of(c"size"),
             type_: ParamSpecType::Number,
             default_value: string_view::of(c"3"),
@@ -498,46 +508,33 @@ impl ProductiveSeeds {
     }
 
     #[inline]
-    pub unsafe fn new(params: *const JsonValue) -> Self {
-        let mut this = Self {
-            base: Selector::<Program>::new(),
-            size: JsonValue::get_int(params, string_view::of(c"size"), 3) as i32,
-        };
-        this.base.vptr = rt::table!(PRODUCTIVE_SEEDS_VTABLE);
+    pub unsafe fn new(params: Ptr<JsonValue>) -> Self {
+        let mut this =
+            Self { base: Selector::<Program>::new(), size: params.get_int(string_view::of(c"size"), 3) as i32 };
+        this.vptr = Ptr::new(rt::table!(PRODUCTIVE_SEEDS_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> string_view { string_view::of(c"productive") }
+    pub unsafe fn name(&self) -> string_view { string_view::of(c"productive") }
 
     #[inline]
     pub unsafe fn pick(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
-        rng: *mut Random,
-        p3: *const function_3<*const Program>,
+        &self,
+        candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>,
+        rng: Ptr<Random>,
+        p3: Ptr<function_2<*const Program>>,
     ) -> usize {
-        let mut best = Random::index(rng, vector::size(candidates));
+        let mut best = rng.index(candidates.size());
         let mut i: i32 = 1;
-        while i < (*this).size {
-            let candidate = Random::index(rng, vector::size(candidates));
-            let bc = __atomic_base::load(
-                &raw const (*(*vector::index(candidates, best) as *mut Program)).children.base.base,
-                MEMORY_ORDER_RELAXED,
-            );
-            let cc = __atomic_base::load(
-                &raw const (*(*vector::index(candidates, candidate) as *mut Program)).children.base.base,
-                MEMORY_ORDER_RELAXED,
-            );
+        while i < self.size {
+            let candidate = rng.index(candidates.size());
+            let bc = (*candidates.index(best)).children.load(MEMORY_ORDER_RELAXED);
+            let cc = (*candidates.index(candidate)).children.load(MEMORY_ORDER_RELAXED);
             if cc > bc
                 || (cc == bc
-                    && __atomic_base::load(
-                        &raw const (*(*vector::index(candidates, candidate) as *mut Program)).picks.base.base,
-                        MEMORY_ORDER_RELAXED,
-                    ) < __atomic_base::load(
-                        &raw const (*(*vector::index(candidates, best) as *mut Program)).picks.base.base,
-                        MEMORY_ORDER_RELAXED,
-                    ))
+                    && (*candidates.index(candidate)).picks.load(MEMORY_ORDER_RELAXED)
+                        < (*candidates.index(best)).picks.load(MEMORY_ORDER_RELAXED))
             {
                 best = candidate;
             }
@@ -547,10 +544,10 @@ impl ProductiveSeeds {
     }
 
     #[inline]
-    pub unsafe fn params(ret: *mut JsonObject, this: *const Self) {
-        *ret = JsonObject::new();
+    pub unsafe fn params(&self, ret: Ptr<JsonObject>) {
+        *ret.m() = JsonObject::new();
         let _o = rt::guard(ret);
-        JsonObject::add_i32(ret, string_view::of(c"size"), (*this).size);
+        (*ret).add_i32(string_view::of(c"size"), self.size);
         core::mem::forget(_o);
     }
 }
@@ -562,20 +559,20 @@ pub struct ProductiveSeedsVtable {
     pub delete: unsafe fn(*mut ProductiveSeeds),
     pub name: unsafe fn(*const ProductiveSeeds) -> string_view,
     pub initialize:
-        unsafe fn(*mut ProductiveSeeds, *const vector<*const Program, allocator<*const Program>>, *mut string) -> bool,
-    pub on_added: unsafe fn(*mut ProductiveSeeds, *const vector<*const Program, allocator<*const Program>>, usize),
+        unsafe fn(*mut ProductiveSeeds, *const vector<Ptr<Program>, allocator<Ptr<Program>>>, *mut string) -> bool,
+    pub on_added: unsafe fn(*mut ProductiveSeeds, *const vector<Ptr<Program>, allocator<Ptr<Program>>>, usize),
     pub pick: unsafe fn(
         *mut ProductiveSeeds,
-        *const vector<*const Program, allocator<*const Program>>,
+        *const vector<Ptr<Program>, allocator<Ptr<Program>>>,
         *mut Random,
-        *const function_3<*const Program>,
+        *const function_2<*const Program>,
     ) -> usize,
     pub pick_related: unsafe fn(
         *mut ProductiveSeeds,
-        *const vector<*const Program, allocator<*const Program>>,
+        *const vector<Ptr<Program>, allocator<Ptr<Program>>>,
         usize,
         *mut Random,
-        *const function_3<*const Program>,
+        *const function_2<*const Program>,
     ) -> usize,
     pub on_outcome: unsafe fn(*mut ProductiveSeeds, *const Program, *const SelectionOutcome),
     pub wants_hit_edges: unsafe fn(*const ProductiveSeeds) -> bool,
@@ -590,27 +587,36 @@ pub static PRODUCTIVE_SEEDS_VTABLE: rt::Const<(rt::VTable<ProductiveSeedsVtable>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ProductiveSeedsVtable {
-        destroy: ProductiveSeeds::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ProductiveSeeds::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        name: ProductiveSeeds::name,
-        initialize: |p0, p1, p2| unsafe { Selector::<Program>::initialize(p0 as *mut Selector<Program>, p1, p2) },
-        on_added: |p0, p1, p2| unsafe { Selector::<Program>::on_added(p0 as *mut Selector<Program>, p1, p2) },
-        pick: ProductiveSeeds::pick,
+        name: |p0| unsafe { (*p0).name() },
+        initialize: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Selector<Program>).initialize(Ptr::new(p1), Ptr::new(p2))
+        },
+        on_added: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Selector<Program>).on_added(Ptr::new(p1), p2) },
+        pick: |p0, p1, p2, p3| unsafe { (*p0).pick(Ptr::new(p1), Ptr::new(p2), Ptr::new(p3)) },
         pick_related: |p0, p1, p2, p3, p4| unsafe {
-            Selector::<Program>::pick_related(p0 as *mut Selector<Program>, p1, p2, p3, p4)
+            Ptr::new(p0 as *mut Selector<Program>).pick_related::<*const Program>(
+                Ptr::new(p1),
+                p2,
+                Ptr::new(p3),
+                Ptr::new(p4),
+            )
         },
-        on_outcome: |p0, p1, p2| unsafe { Selector::<Program>::on_outcome(p0 as *mut Selector<Program>, p1, p2) },
-        wants_hit_edges: |p0| unsafe { Selector::<Program>::wants_hit_edges(p0 as *const Selector<Program>) },
+        on_outcome: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Selector<Program>).on_outcome(Ptr::new(p1), Ptr::new(p2))
+        },
+        wants_hit_edges: |p0| unsafe { Ptr::new(p0 as *mut Selector<Program>).wants_hit_edges() },
         attach_seed_strategy: |p0, p1| unsafe {
-            Selector::<Program>::attach_seed_strategy(p0 as *mut Selector<Program>, p1)
+            Ptr::new(p0 as *mut Selector<Program>).attach_seed_strategy(Ptr::new(p1))
         },
-        on_crash_edges: |p0, p1| unsafe { Selector::<Program>::on_crash_edges(p0 as *mut Selector<Program>, p1) },
-        weight_of: |p0, p1| unsafe { Selector::<Program>::weight_of(p0 as *const Selector<Program>, p1) },
-        set_weight: |p0, p1, p2| unsafe { Selector::<Program>::set_weight(p0 as *mut Selector<Program>, p1, p2) },
-        params: ProductiveSeeds::params,
+        on_crash_edges: |p0, p1| unsafe { Ptr::new(p0 as *mut Selector<Program>).on_crash_edges(Ptr::new(p1)) },
+        weight_of: |p0, p1| unsafe { Ptr::new(p0 as *mut Selector<Program>).weight_of(Ptr::new(p1)) },
+        set_weight: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Selector<Program>).set_weight(p1, p2) },
+        params: |p0, p1| unsafe { (*p1).params(Ptr::new(p0)) },
     },
 },));
 
@@ -623,20 +629,18 @@ pub struct UniformPartners {
     pub tries: i32,
 }
 
+rt::derives!(UniformPartners, base: Selector<Program>);
+
 impl UniformPartners {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const UniformPartnersVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<UniformPartnersVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Selector::<Program>::destroy(this as *mut Selector<Program>); }
-}
+    pub unsafe fn destroy(&self) { Selector::<Program>::destroy(self); }
 
-rt::forward!(UniformPartners as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl UniformPartners {
     #[inline]
-    pub unsafe fn specs(ret: *mut vector<ParamSpec, allocator<ParamSpec>>) {
-        *ret = vector::from_initializer_list(initializer_list::of(&[ParamSpec {
+    pub unsafe fn specs(ret: Ptr<vector<ParamSpec, allocator<ParamSpec>>>) {
+        *ret.m() = vector::from_initializer_list(initializer_list::of(&[ParamSpec {
             name: string_view::of(c"tries"),
             type_: ParamSpecType::Number,
             default_value: string_view::of(c"4"),
@@ -645,42 +649,40 @@ impl UniformPartners {
     }
 
     #[inline]
-    pub unsafe fn new(params: *const JsonValue) -> Self {
-        let mut this = Self {
-            base: Selector::<Program>::new(),
-            tries: JsonValue::get_int(params, string_view::of(c"tries"), 4) as i32,
-        };
-        this.base.vptr = rt::table!(UNIFORM_PARTNERS_VTABLE);
+    pub unsafe fn new(params: Ptr<JsonValue>) -> Self {
+        let mut this =
+            Self { base: Selector::<Program>::new(), tries: params.get_int(string_view::of(c"tries"), 4) as i32 };
+        this.vptr = Ptr::new(rt::table!(UNIFORM_PARTNERS_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> string_view { string_view::of(c"uniform-partner") }
+    pub unsafe fn name(&self) -> string_view { string_view::of(c"uniform-partner") }
 
     #[inline]
     pub unsafe fn pick(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
-        rng: *mut Random,
-        p3: *const function_3<*const Program>,
+        &self,
+        candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>,
+        rng: Ptr<Random>,
+        p3: Ptr<function_2<*const Program>>,
     ) -> usize {
-        Random::index(rng, vector::size(candidates))
+        rng.index(candidates.size())
     }
 
     #[inline]
     pub unsafe fn pick_related(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
+        &self,
+        candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>,
         anchor: usize,
-        rng: *mut Random,
-        p4: *const function_3<*const Program>,
+        rng: Ptr<Random>,
+        p4: Ptr<function_2<*const Program>>,
     ) -> usize {
-        if vector::size(candidates) < 2 {
+        if candidates.size() < 2 {
             return NO_CHOICE;
         }
         let mut attempt: i32 = 0;
-        while attempt < (*this).tries {
-            let candidate = Random::index(rng, vector::size(candidates));
+        while attempt < self.tries {
+            let candidate = rng.index(candidates.size());
             if candidate != anchor {
                 return candidate;
             }
@@ -690,10 +692,10 @@ impl UniformPartners {
     }
 
     #[inline]
-    pub unsafe fn params(ret: *mut JsonObject, this: *const Self) {
-        *ret = JsonObject::new();
+    pub unsafe fn params(&self, ret: Ptr<JsonObject>) {
+        *ret.m() = JsonObject::new();
         let _o = rt::guard(ret);
-        JsonObject::add_i32(ret, string_view::of(c"tries"), (*this).tries);
+        (*ret).add_i32(string_view::of(c"tries"), self.tries);
         core::mem::forget(_o);
     }
 }
@@ -705,20 +707,20 @@ pub struct UniformPartnersVtable {
     pub delete: unsafe fn(*mut UniformPartners),
     pub name: unsafe fn(*const UniformPartners) -> string_view,
     pub initialize:
-        unsafe fn(*mut UniformPartners, *const vector<*const Program, allocator<*const Program>>, *mut string) -> bool,
-    pub on_added: unsafe fn(*mut UniformPartners, *const vector<*const Program, allocator<*const Program>>, usize),
+        unsafe fn(*mut UniformPartners, *const vector<Ptr<Program>, allocator<Ptr<Program>>>, *mut string) -> bool,
+    pub on_added: unsafe fn(*mut UniformPartners, *const vector<Ptr<Program>, allocator<Ptr<Program>>>, usize),
     pub pick: unsafe fn(
         *mut UniformPartners,
-        *const vector<*const Program, allocator<*const Program>>,
+        *const vector<Ptr<Program>, allocator<Ptr<Program>>>,
         *mut Random,
-        *const function_3<*const Program>,
+        *const function_2<*const Program>,
     ) -> usize,
     pub pick_related: unsafe fn(
         *mut UniformPartners,
-        *const vector<*const Program, allocator<*const Program>>,
+        *const vector<Ptr<Program>, allocator<Ptr<Program>>>,
         usize,
         *mut Random,
-        *const function_3<*const Program>,
+        *const function_2<*const Program>,
     ) -> usize,
     pub on_outcome: unsafe fn(*mut UniformPartners, *const Program, *const SelectionOutcome),
     pub wants_hit_edges: unsafe fn(*const UniformPartners) -> bool,
@@ -733,25 +735,29 @@ pub static UNIFORM_PARTNERS_VTABLE: rt::Const<(rt::VTable<UniformPartnersVtable>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: UniformPartnersVtable {
-        destroy: UniformPartners::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            UniformPartners::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        name: UniformPartners::name,
-        initialize: |p0, p1, p2| unsafe { Selector::<Program>::initialize(p0 as *mut Selector<Program>, p1, p2) },
-        on_added: |p0, p1, p2| unsafe { Selector::<Program>::on_added(p0 as *mut Selector<Program>, p1, p2) },
-        pick: UniformPartners::pick,
-        pick_related: UniformPartners::pick_related,
-        on_outcome: |p0, p1, p2| unsafe { Selector::<Program>::on_outcome(p0 as *mut Selector<Program>, p1, p2) },
-        wants_hit_edges: |p0| unsafe { Selector::<Program>::wants_hit_edges(p0 as *const Selector<Program>) },
+        name: |p0| unsafe { (*p0).name() },
+        initialize: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Selector<Program>).initialize(Ptr::new(p1), Ptr::new(p2))
+        },
+        on_added: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Selector<Program>).on_added(Ptr::new(p1), p2) },
+        pick: |p0, p1, p2, p3| unsafe { (*p0).pick(Ptr::new(p1), Ptr::new(p2), Ptr::new(p3)) },
+        pick_related: |p0, p1, p2, p3, p4| unsafe { (*p0).pick_related(Ptr::new(p1), p2, Ptr::new(p3), Ptr::new(p4)) },
+        on_outcome: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Selector<Program>).on_outcome(Ptr::new(p1), Ptr::new(p2))
+        },
+        wants_hit_edges: |p0| unsafe { Ptr::new(p0 as *mut Selector<Program>).wants_hit_edges() },
         attach_seed_strategy: |p0, p1| unsafe {
-            Selector::<Program>::attach_seed_strategy(p0 as *mut Selector<Program>, p1)
+            Ptr::new(p0 as *mut Selector<Program>).attach_seed_strategy(Ptr::new(p1))
         },
-        on_crash_edges: |p0, p1| unsafe { Selector::<Program>::on_crash_edges(p0 as *mut Selector<Program>, p1) },
-        weight_of: |p0, p1| unsafe { Selector::<Program>::weight_of(p0 as *const Selector<Program>, p1) },
-        set_weight: |p0, p1, p2| unsafe { Selector::<Program>::set_weight(p0 as *mut Selector<Program>, p1, p2) },
-        params: UniformPartners::params,
+        on_crash_edges: |p0, p1| unsafe { Ptr::new(p0 as *mut Selector<Program>).on_crash_edges(Ptr::new(p1)) },
+        weight_of: |p0, p1| unsafe { Ptr::new(p0 as *mut Selector<Program>).weight_of(Ptr::new(p1)) },
+        set_weight: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Selector<Program>).set_weight(p1, p2) },
+        params: |p0, p1| unsafe { (*p1).params(Ptr::new(p0)) },
     },
 },));
 
@@ -809,17 +815,15 @@ pub struct RarityState {
 
 impl RarityState {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        UnorderedMapU32U32::destroy(&raw mut (*this).import_target_hits);
-        vector::destroy(&raw mut (*this).reached_targets);
-        UnorderedMapUsizeVectorU32::destroy_2(&raw mut (*this).favored);
-        vector::destroy(&raw mut (*this).target_programs);
-        PriorityQueueRarityStateEntry::destroy(&raw mut (*this).heap);
-        vector::destroy(&raw mut (*this).counts);
+    pub unsafe fn destroy(&self) {
+        self.import_target_hits.destroy_2();
+        self.reached_targets.destroy();
+        self.favored.destroy();
+        self.target_programs.destroy();
+        self.heap.destroy();
+        self.counts.destroy();
     }
 }
-
-rt::forward!(RarityState as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -884,77 +888,66 @@ impl RarityStateParams {
 
 impl RarityState {
     #[inline]
-    pub unsafe fn specs(ret: *mut vector<ParamSpec, allocator<ParamSpec>>) {
-        *ret = vector::from_initializer_list(initializer_list::of(&[ParamSpec { name: string_view::of(c"age_exponent"), type_: ParamSpecType::Number, default_value: string_view::of(c"1.5"), doc: string_view::of(c"energy decay with uses: (age + 1)^-x") }, ParamSpec { name: string_view::of(c"size_exponent"), type_: ParamSpecType::Number, default_value: string_view::of(c"2.0"), doc: string_view::of(c"size penalty: 1 + ln(size)^x") }, ParamSpec { name: string_view::of(c"rarity_exponent"), type_: ParamSpecType::Number, default_value: string_view::of(c"3.0"), doc: string_view::of(c"edge weight 1 / count^x") }, ParamSpec { name: string_view::of(c"rare_edge_limit"), type_: ParamSpecType::Number, default_value: string_view::of(c"8"), doc: string_view::of(c"an edge reached by this many programs is common") }, ParamSpec { name: string_view::of(c"max_tracked_edges"), type_: ParamSpecType::Number, default_value: string_view::of(c"128"), doc: string_view::of(c"rare edges remembered per program") }, ParamSpec { name: string_view::of(c"size_unit"), type_: ParamSpecType::Number, default_value: string_view::of(c"4"), doc: string_view::of(c"AST nodes per size unit (Fuzzilli counts instructions)") }, ParamSpec { name: string_view::of(c"partner_pool"), type_: ParamSpecType::Number, default_value: string_view::of(c"3"), doc: string_view::of(c"tournament size of the partner pick") }, ParamSpec { name: string_view::of(c"partner_age_increment"), type_: ParamSpecType::Number, default_value: string_view::of(c"0.2"), doc: string_view::of(c"age added to a program picked as partner") }, ParamSpec { name: string_view::of(c"target_pick"), type_: ParamSpecType::Number, default_value: string_view::of(c"0.5"), doc: string_view::of(c"change-based fuzzing: share of picks among the programs that reach a target") }, ParamSpec { name: string_view::of(c"target_tournament"), type_: ParamSpecType::Number, default_value: string_view::of(c"4"), doc: string_view::of(c"change-based fuzzing: tournament size of a target pick") }, ParamSpec { name: string_view::of(c"target_favored"), type_: ParamSpecType::Number, default_value: string_view::of(c"4"), doc: string_view::of(c"change-based fuzzing: cheapest programs (size x time) kept per target feature; a target pick takes the rarest of target_tournament reached target features and its least used program (0: tournament on energy)") }, ParamSpec { name: string_view::of(c"target_common_share"), type_: ParamSpecType::Number, default_value: string_view::of(c"0.25"), doc: string_view::of(c"change-based fuzzing: target picks skip a target feature that more than this share of the imported seeds reach (0: off)") }, ParamSpec { name: string_view::of(c"time_exponent"), type_: ParamSpecType::Number, default_value: string_view::of(c"0.5"), doc: string_view::of(c"execution-time penalty exponent (0 disables)") }, ParamSpec { name: string_view::of(c"time_unit_ms"), type_: ParamSpecType::Number, default_value: string_view::of(c"10"), doc: string_view::of(c"execution time (ms) at which the time penalty doubles") }]));
+    pub unsafe fn specs(ret: Ptr<vector<ParamSpec, allocator<ParamSpec>>>) {
+        *ret.m() = vector::from_initializer_list(initializer_list::of(&[ParamSpec { name: string_view::of(c"age_exponent"), type_: ParamSpecType::Number, default_value: string_view::of(c"1.5"), doc: string_view::of(c"energy decay with uses: (age + 1)^-x") }, ParamSpec { name: string_view::of(c"size_exponent"), type_: ParamSpecType::Number, default_value: string_view::of(c"2.0"), doc: string_view::of(c"size penalty: 1 + ln(size)^x") }, ParamSpec { name: string_view::of(c"rarity_exponent"), type_: ParamSpecType::Number, default_value: string_view::of(c"3.0"), doc: string_view::of(c"edge weight 1 / count^x") }, ParamSpec { name: string_view::of(c"rare_edge_limit"), type_: ParamSpecType::Number, default_value: string_view::of(c"8"), doc: string_view::of(c"an edge reached by this many programs is common") }, ParamSpec { name: string_view::of(c"max_tracked_edges"), type_: ParamSpecType::Number, default_value: string_view::of(c"128"), doc: string_view::of(c"rare edges remembered per program") }, ParamSpec { name: string_view::of(c"size_unit"), type_: ParamSpecType::Number, default_value: string_view::of(c"4"), doc: string_view::of(c"AST nodes per size unit (Fuzzilli counts instructions)") }, ParamSpec { name: string_view::of(c"partner_pool"), type_: ParamSpecType::Number, default_value: string_view::of(c"3"), doc: string_view::of(c"tournament size of the partner pick") }, ParamSpec { name: string_view::of(c"partner_age_increment"), type_: ParamSpecType::Number, default_value: string_view::of(c"0.2"), doc: string_view::of(c"age added to a program picked as partner") }, ParamSpec { name: string_view::of(c"target_pick"), type_: ParamSpecType::Number, default_value: string_view::of(c"0.5"), doc: string_view::of(c"change-based fuzzing: share of picks among the programs that reach a target") }, ParamSpec { name: string_view::of(c"target_tournament"), type_: ParamSpecType::Number, default_value: string_view::of(c"4"), doc: string_view::of(c"change-based fuzzing: tournament size of a target pick") }, ParamSpec { name: string_view::of(c"target_favored"), type_: ParamSpecType::Number, default_value: string_view::of(c"4"), doc: string_view::of(c"change-based fuzzing: cheapest programs (size x time) kept per target feature; a target pick takes the rarest of target_tournament reached target features and its least used program (0: tournament on energy)") }, ParamSpec { name: string_view::of(c"target_common_share"), type_: ParamSpecType::Number, default_value: string_view::of(c"0.25"), doc: string_view::of(c"change-based fuzzing: target picks skip a target feature that more than this share of the imported seeds reach (0: off)") }, ParamSpec { name: string_view::of(c"time_exponent"), type_: ParamSpecType::Number, default_value: string_view::of(c"0.5"), doc: string_view::of(c"execution-time penalty exponent (0 disables)") }, ParamSpec { name: string_view::of(c"time_unit_ms"), type_: ParamSpecType::Number, default_value: string_view::of(c"10"), doc: string_view::of(c"execution time (ms) at which the time penalty doubles") }]));
     }
 
     #[inline]
-    pub unsafe fn read_params(params: *const JsonValue) -> RarityStateParams {
+    pub unsafe fn read_params(params: Ptr<JsonValue>) -> RarityStateParams {
         let mut p = RarityStateParams::new();
-        p.age_exponent = JsonValue::get_number(params, string_view::of(c"age_exponent"), p.age_exponent);
-        p.size_exponent = JsonValue::get_number(params, string_view::of(c"size_exponent"), p.size_exponent);
-        p.rarity_exponent = JsonValue::get_number(params, string_view::of(c"rarity_exponent"), p.rarity_exponent);
-        p.rare_edge_limit =
-            JsonValue::get_int(params, string_view::of(c"rare_edge_limit"), p.rare_edge_limit as isize) as i32;
+        p.age_exponent = params.get_number(string_view::of(c"age_exponent"), p.age_exponent);
+        p.size_exponent = params.get_number(string_view::of(c"size_exponent"), p.size_exponent);
+        p.rarity_exponent = params.get_number(string_view::of(c"rarity_exponent"), p.rarity_exponent);
+        p.rare_edge_limit = params.get_int(string_view::of(c"rare_edge_limit"), p.rare_edge_limit as isize) as i32;
         p.max_tracked_edges =
-            JsonValue::get_int(params, string_view::of(c"max_tracked_edges"), p.max_tracked_edges as isize) as i32;
-        p.size_unit = JsonValue::get_number(params, string_view::of(c"size_unit"), p.size_unit);
-        p.partner_pool = JsonValue::get_int(params, string_view::of(c"partner_pool"), p.partner_pool as isize) as i32;
-        p.partner_age_increment =
-            JsonValue::get_number(params, string_view::of(c"partner_age_increment"), p.partner_age_increment);
-        p.target_pick = JsonValue::get_number(params, string_view::of(c"target_pick"), p.target_pick);
+            params.get_int(string_view::of(c"max_tracked_edges"), p.max_tracked_edges as isize) as i32;
+        p.size_unit = params.get_number(string_view::of(c"size_unit"), p.size_unit);
+        p.partner_pool = params.get_int(string_view::of(c"partner_pool"), p.partner_pool as isize) as i32;
+        p.partner_age_increment = params.get_number(string_view::of(c"partner_age_increment"), p.partner_age_increment);
+        p.target_pick = params.get_number(string_view::of(c"target_pick"), p.target_pick);
         p.target_tournament =
-            JsonValue::get_int(params, string_view::of(c"target_tournament"), p.target_tournament as isize) as i32;
-        p.target_favored =
-            JsonValue::get_int(params, string_view::of(c"target_favored"), p.target_favored as isize) as i32;
-        p.target_common_share =
-            JsonValue::get_number(params, string_view::of(c"target_common_share"), p.target_common_share);
-        p.time_exponent = JsonValue::get_number(params, string_view::of(c"time_exponent"), p.time_exponent);
-        p.time_unit_ms = JsonValue::get_number(params, string_view::of(c"time_unit_ms"), p.time_unit_ms);
+            params.get_int(string_view::of(c"target_tournament"), p.target_tournament as isize) as i32;
+        p.target_favored = params.get_int(string_view::of(c"target_favored"), p.target_favored as isize) as i32;
+        p.target_common_share = params.get_number(string_view::of(c"target_common_share"), p.target_common_share);
+        p.time_exponent = params.get_number(string_view::of(c"time_exponent"), p.time_exponent);
+        p.time_unit_ms = params.get_number(string_view::of(c"time_unit_ms"), p.time_unit_ms);
         p
     }
 
     #[inline]
-    pub unsafe fn validate(p: *const RarityStateParams, error: *mut string) -> bool {
-        if (*p).rare_edge_limit < 1 || (*p).rare_edge_limit > 254 {
-            string::assign_str_2(error, c"rare_edge_limit must be in [1, 254]".as_ptr());
+    pub unsafe fn validate(p: Ptr<RarityStateParams>, error: Ptr<string>) -> bool {
+        if p.rare_edge_limit < 1 || p.rare_edge_limit > 254 {
+            error.assign_str_2(c"rare_edge_limit must be in [1, 254]".p());
             return false;
         }
-        if (*p).target_pick < 0.0
-            || (*p).target_pick > 1.0
-            || (*p).target_tournament < 1
-            || (*p).target_favored < 0
-            || (*p).target_common_share < 0.0
-            || (*p).target_common_share > 1.0
+        if p.target_pick < 0.0
+            || p.target_pick > 1.0
+            || p.target_tournament < 1
+            || p.target_favored < 0
+            || p.target_common_share < 0.0
+            || p.target_common_share > 1.0
         {
-            string::assign_str_2(
-                error,
+            error.assign_str_2(
                 c"target_pick and target_common_share must be in [0, 1], target_tournament >= 1, target_favored >= 0"
-                    .as_ptr(),
+                    .p(),
             );
             return false;
         }
-        if (*p).max_tracked_edges < 1 || (*p).partner_pool < 1 || (*p).size_unit <= 0.0 || (*p).time_unit_ms <= 0.0 {
-            string::assign_str_2(
-                error,
-                c"max_tracked_edges and partner_pool must be >= 1, size_unit and time_unit_ms > 0".as_ptr(),
-            );
+        if p.max_tracked_edges < 1 || p.partner_pool < 1 || p.size_unit <= 0.0 || p.time_unit_ms <= 0.0 {
+            error.assign_str_2(c"max_tracked_edges and partner_pool must be >= 1, size_unit and time_unit_ms > 0".p());
             return false;
         }
         {
             rt::local!(t, [f64; 5]);
-            *(t as *mut f64) = (*p).age_exponent;
-            *(t as *mut f64).add(1) = (*p).size_exponent;
-            *(t as *mut f64).add(2) = (*p).rarity_exponent;
-            *(t as *mut f64).add(3) = (*p).partner_age_increment;
-            *(t as *mut f64).add(4) = (*p).time_exponent;
-            let range = initializer_list::<f64>::of(t);
+            *t.cast::<f64>().m() = p.age_exponent;
+            *t.cast::<f64>().add(1).m() = p.size_exponent;
+            *t.cast::<f64>().add(2).m() = p.rarity_exponent;
+            *t.cast::<f64>().add(3).m() = p.partner_age_increment;
+            *t.cast::<f64>().add(4).m() = p.time_exponent;
+            let range = initializer_list::<f64>::of(t.raw());
             for x in rt::values(range.begin(), range.end()) {
                 if !isfinite_f64(x) || x < 0.0 {
-                    string::assign_str_2(
-                        error,
-                        c"exponents and partner_age_increment must be finite and >= 0".as_ptr(),
-                    );
+                    error.assign_str_2(c"exponents and partner_age_increment must be finite and >= 0".p());
                     return false;
                 }
             }
@@ -963,132 +956,99 @@ impl RarityState {
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, params: *const RarityStateParams) {
-        (*this).params = *params;
-        (*this).counts = vector::new();
-        (*this).heap = PriorityQueueRarityStateEntry::new();
-        (*this).target_programs = vector::new();
-        (*this).favored = UnorderedMapUsizeVectorU32::new();
-        (*this).reached_targets = vector::new();
-        (*this).imports = 0;
-        (*this).import_target_hits = UnorderedMapU32U32::new();
+    pub unsafe fn construct(&self, params: Ptr<RarityStateParams>) {
+        self.m().params = *params;
+        self.m().counts = vector::<u16, allocator<u16>>::new();
+        self.m().heap = PriorityQueueRarityStateEntry::new();
+        self.m().target_programs = vector::<usize, allocator<usize>>::new();
+        self.m().favored = UnorderedMapUsizeVectorU32::new();
+        self.m().reached_targets = vector::<u32, allocator<u32>>::new();
+        self.m().imports = 0;
+        self.m().import_target_hits = UnorderedMapU32U32::new();
     }
 
     #[inline]
-    pub unsafe fn params_json(ret: *mut JsonObject, this: *const Self) {
-        *ret = JsonObject::new();
+    pub unsafe fn params_json(&self, ret: Ptr<JsonObject>) {
+        *ret.m() = JsonObject::new();
         let _o = rt::guard(ret);
-        JsonObject::add_f64(
-            JsonObject::add_f64(ret, string_view::of(c"age_exponent"), (*this).params.age_exponent),
-            string_view::of(c"size_exponent"),
-            (*this).params.size_exponent,
-        );
-        JsonObject::add_i32(
-            JsonObject::add_f64(ret, string_view::of(c"rarity_exponent"), (*this).params.rarity_exponent),
-            string_view::of(c"rare_edge_limit"),
-            (*this).params.rare_edge_limit,
-        );
-        JsonObject::add_f64(
-            JsonObject::add_i32(ret, string_view::of(c"max_tracked_edges"), (*this).params.max_tracked_edges),
-            string_view::of(c"size_unit"),
-            (*this).params.size_unit,
-        );
-        JsonObject::add_f64(
-            JsonObject::add_i32(ret, string_view::of(c"partner_pool"), (*this).params.partner_pool),
-            string_view::of(c"partner_age_increment"),
-            (*this).params.partner_age_increment,
-        );
-        JsonObject::add_i32(
-            JsonObject::add_f64(ret, string_view::of(c"target_pick"), (*this).params.target_pick),
-            string_view::of(c"target_tournament"),
-            (*this).params.target_tournament,
-        );
-        JsonObject::add_f64(
-            JsonObject::add_i32(ret, string_view::of(c"target_favored"), (*this).params.target_favored),
-            string_view::of(c"target_common_share"),
-            (*this).params.target_common_share,
-        );
-        JsonObject::add_f64(
-            JsonObject::add_f64(ret, string_view::of(c"time_exponent"), (*this).params.time_exponent),
-            string_view::of(c"time_unit_ms"),
-            (*this).params.time_unit_ms,
-        );
+        (*(*ret).add_f64(string_view::of(c"age_exponent"), self.params.age_exponent))
+            .add_f64(string_view::of(c"size_exponent"), self.params.size_exponent);
+        (*(*ret).add_f64(string_view::of(c"rarity_exponent"), self.params.rarity_exponent))
+            .add_i32(string_view::of(c"rare_edge_limit"), self.params.rare_edge_limit);
+        (*(*ret).add_i32(string_view::of(c"max_tracked_edges"), self.params.max_tracked_edges))
+            .add_f64(string_view::of(c"size_unit"), self.params.size_unit);
+        (*(*ret).add_i32(string_view::of(c"partner_pool"), self.params.partner_pool))
+            .add_f64(string_view::of(c"partner_age_increment"), self.params.partner_age_increment);
+        (*(*ret).add_f64(string_view::of(c"target_pick"), self.params.target_pick))
+            .add_i32(string_view::of(c"target_tournament"), self.params.target_tournament);
+        (*(*ret).add_i32(string_view::of(c"target_favored"), self.params.target_favored))
+            .add_f64(string_view::of(c"target_common_share"), self.params.target_common_share);
+        (*(*ret).add_f64(string_view::of(c"time_exponent"), self.params.time_exponent))
+            .add_f64(string_view::of(c"time_unit_ms"), self.params.time_unit_ms);
         core::mem::forget(_o);
     }
 
     #[inline]
-    pub unsafe fn on_added(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
-        index: usize,
-    ) {
-        let program = *vector::index(candidates, index);
+    pub unsafe fn on_added(&self, candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>, index: usize) {
+        let program = *candidates.index(index);
         // Without the full edge set (e.g. imports that were not re-run), fall
         // back to the program's new edges.
-        rt::scoped!(vector<u32, allocator<u32>>, edges = vector::<u32, allocator<u32>>::new_copy_u32(if vector::empty(&raw const (*(program as *mut Program)).hit_edges) { &raw const (*program).edges } else { &raw const (*(program as *mut Program)).hit_edges }));
-        for edge in
-            rt::values(vector::begin(&raw const (*program).edges).__i, vector::end(&raw const (*program).edges).__i)
-        {
-            vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut edges, edge);
+        rt::scoped!(vector<u32, allocator<u32>>, edges = vector::<u32, allocator<u32>>::new_copy(if program.hit_edges.empty() { program.edges.p() } else { program.hit_edges.p() }));
+        for edge in rt::values(program.edges.begin().__i, program.edges.end().__i) {
+            edges.push_back_copy(edge);
         }
-        sort_wrap_iter(vector::begin_mut(&raw mut edges), vector::end_mut(&raw mut edges));
-        vector::erase_wrap_iter(
-            &raw mut edges,
-            __wrap_iter::from_ptr(unique(vector::begin_mut(&raw mut edges), vector::end_mut(&raw mut edges))),
-            __wrap_iter::from_ptr(vector::end_mut(&raw mut edges)),
+        sort_wrap_iter(edges.begin_mut(), edges.end_mut());
+        edges.erase_wrap_iter(
+            __wrap_iter::from_ptr(unique(edges.begin_mut(), edges.end_mut())),
+            __wrap_iter::from_ptr(edges.end_mut()),
         );
-        let limit = (*this).params.rare_edge_limit as u16;
-        if !vector::empty(&raw const edges)
-            && *vector::back_mut(&raw mut edges) as usize >= vector::size(&raw const (*this).counts)
-        {
-            vector::resize_with_value(&raw mut (*this).counts, *vector::back_mut(&raw mut edges) as usize + 4096, &0);
+        let limit = self.params.rare_edge_limit as u16;
+        if !edges.empty() && *edges.back_mut() as usize >= self.counts.size() {
+            self.counts.resize_with_value(*edges.back_mut() as usize + 4096, Ptr::to(&mut 0));
         }
         let mut weights = FeatureWeights::active();
         rt::scoped!(vector<u32, allocator<u32>>, rare = vector::<u32, allocator<u32>>::new());
-        for edge in rt::values(vector::begin_mut(&raw mut edges).__i, vector::end_mut(&raw mut edges).__i) {
-            let is_target = !weights.is_null() && FeatureWeights::is_target(weights, edge);
+        for edge in rt::values(edges.begin_mut().__i, edges.end_mut().__i) {
+            let is_target = !weights.is_null() && weights.is_target(edge);
             let cap = if is_target { 65535i32 } else { limit as i32 } as u16;
-            let count = vector::index_mut(&raw mut (*this).counts, edge as usize);
+            let count = self.counts.index_mut(edge as usize);
             if *count < cap {
-                *count = (*count).wrapping_add(1);
+                *count.m() = (*count).wrapping_add(1);
             }
             if is_target || *count < limit {
-                vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut rare, edge);
+                rare.push_back_copy(edge);
             }
         }
         // Keep target features first so max_tracked_edges never drops them, then
         // sort by highest weighted rarity (rarest first when all weights are 1).
         stable_sort::<_, _, 128>(
-            vector::begin_mut(&raw mut rare),
-            vector::end_mut(&raw mut rare),
-            OnAddedClosure { weights: &raw mut weights, this_: this },
+            rare.begin_mut(),
+            rare.end_mut(),
+            OnAddedClosure { weights: weights.p(), this_: self.p() },
         );
-        if vector::<u32, allocator<u32>>::size_u32(&raw const rare) > (*this).params.max_tracked_edges as usize {
-            vector::<u32, allocator<u32>>::resize_u32(&raw mut rare, (*this).params.max_tracked_edges as usize);
+        if rare.size() > self.params.max_tracked_edges as usize {
+            rare.resize(self.params.max_tracked_edges as usize);
         }
-        vector::assign_move(&raw mut (*(program as *mut Program)).rare_edges, &raw mut rare);
-        PriorityQueueRarityStateEntry::push_move(
-            &raw mut (*this).heap,
-            RarityStateEntry { energy: Self::energy(this, program), index },
-        );
+        program.rare_edges.assign_move(rare.p());
+        self.heap.push_move(RarityStateEntry { energy: self.energy(program), index });
         if !weights.is_null() {
-            let imported = eq_str(&raw const (*Program::lineage(program)).origin, c"import".as_ptr());
+            let imported = eq_str(program.lineage().origin.p(), c"import".p());
             if imported {
-                (*this).imports = (*this).imports.wrapping_add(1);
+                self.m().imports = self.imports.wrapping_add(1);
             }
             let mut reaches_target = false;
-            for edge in rt::values(vector::begin_mut(&raw mut edges).__i, vector::end_mut(&raw mut edges).__i) {
-                if FeatureWeights::is_target(weights, edge) {
+            for edge in rt::values(edges.begin_mut().__i, edges.end_mut().__i) {
+                if weights.is_target(edge) {
                     reaches_target = true;
-                    Self::add_favored(this, candidates, edge, index);
+                    self.add_favored(candidates, edge, index);
                     if imported {
-                        let p = UnorderedMapU32U32::index_copy(&raw mut (*this).import_target_hits, &raw const edge);
-                        *p = (*p).wrapping_add(1);
+                        let p = self.import_target_hits.index_copy_2(edge.p());
+                        *p.m() = (*p).wrapping_add(1);
                     }
                 }
             }
             if reaches_target {
-                vector::<usize, allocator<usize>>::push_back_copy_usize_2(&raw mut (*this).target_programs, index);
+                self.target_programs.push_back_copy_usize_2(index);
             }
         }
     }
@@ -1097,19 +1057,19 @@ impl RarityState {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OnAddedClosure {
-    pub weights: *mut *const FeatureWeights,
-    pub this_: *mut RarityState,
+    pub weights: Ptr<Ptr<FeatureWeights>>,
+    pub this_: Ptr<RarityState>,
 }
 
 impl OnAddedClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, a: u32, b: u32) -> bool {
-        let ta = !(*(*this).weights).is_null() && FeatureWeights::is_target(*(*this).weights, a);
-        let tb = !(*(*this).weights).is_null() && FeatureWeights::is_target(*(*this).weights, b);
+    pub unsafe fn call(&self, a: u32, b: u32) -> bool {
+        let ta = !(*self.weights).is_null() && (*self.weights).is_target(a);
+        let tb = !(*self.weights).is_null() && (*self.weights).is_target(b);
         if ta != tb {
             return ta;
         }
-        RarityState::score((*this).this_, a, *(*this).weights) > RarityState::score((*this).this_, b, *(*this).weights)
+        self.this_.score(a, *self.weights) > self.this_.score(b, *self.weights)
     }
 }
 
@@ -1117,38 +1077,37 @@ impl RarityState {
     /// The cost of a program for the favored lists: its size times its
     /// execution time, like the "top rated" entries of AFL.
     #[inline]
-    pub unsafe fn cost(this: *const Self, program: *const Program) -> f64 {
-        let ms = (*program).exec_time_us as f64 / 1000.0;
-        rt::max(1.0f64, Program::node_count(program) as f64) * (1.0 + ms / (*this).params.time_unit_ms)
+    pub unsafe fn cost(&self, program: Ptr<Program>) -> f64 {
+        let ms = program.exec_time_us as f64 / 1000.0;
+        rt::max(1.0f64, program.node_count() as f64) * (1.0 + ms / self.params.time_unit_ms)
     }
 
     /// Keeps the target_favored cheapest programs that reach `edge`, cheapest
     /// first.
     #[inline]
     pub unsafe fn add_favored(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
+        &self,
+        candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>,
         edge: u32,
         index: usize,
     ) {
-        if (*this).params.target_favored <= 0 {
+        if self.params.target_favored <= 0 {
             return;
         }
-        let favored = UnorderedMapUsizeVectorU32::index_copy_2(&raw mut (*this).favored, &raw const edge);
-        if vector::empty(favored) {
-            vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut (*this).reached_targets, edge);
+        let favored = self.favored.index_copy(edge.p());
+        if favored.empty() {
+            self.reached_targets.push_back_copy(edge);
         }
-        let cost = Self::cost(this, *vector::index(candidates, index));
-        let at = find_if::<_, usize, _>(vector::begin_mut(favored), vector::end_mut(favored), move |other: usize| {
-            cost < Self::cost(this, *vector::index(candidates, other))
+        let cost = self.cost(*candidates.index(index));
+        let at = find_if::<_, usize, _>(favored.begin_mut(), favored.end_mut(), move |other: usize| {
+            cost < self.cost(*candidates.index(other))
         });
-        if eq_wrap_iter(at, vector::end_mut(favored)) && vector::size(favored) >= (*this).params.target_favored as usize
-        {
+        if eq_wrap_iter(at, favored.end_mut()) && favored.size() >= self.params.target_favored as usize {
             return;
         }
-        vector::<usize, allocator<usize>>::insert_copy_usize(favored, __wrap_iter::from_ptr(at), &raw const index);
-        if vector::size(favored) > (*this).params.target_favored as usize {
-            vector::pop_back(favored);
+        favored.insert_copy(__wrap_iter::from_ptr(at), index.p());
+        if favored.size() > self.params.target_favored as usize {
+            favored.pop_back();
         }
     }
 
@@ -1157,13 +1116,13 @@ impl RarityState {
     /// does not tell the programs apart. The seeds are a sample that the
     /// target picks did not bias.
     #[inline]
-    pub unsafe fn common_target(this: *const Self, edge: u32) -> bool {
-        if (*this).imports == 0 || (*this).params.target_common_share <= 0.0 {
+    pub unsafe fn common_target(&self, edge: u32) -> bool {
+        if self.imports == 0 || self.params.target_common_share <= 0.0 {
             return false;
         }
-        let it = UnorderedMapU32U32::find(&raw const (*this).import_target_hits, &raw const edge);
-        !eq_hash_const_iterator(it, UnorderedMapU32U32::end(&raw const (*this).import_target_hits))
-            && (*it.arrow()).second as f64 > (*this).params.target_common_share * (*this).imports as f64
+        let it = self.import_target_hits.find(edge.p());
+        !eq_hash_const_iterator(it, self.import_target_hits.end())
+            && it.second as f64 > self.params.target_common_share * self.imports as f64
     }
 
     /// A favored program of a reached target feature, other than `anchor`
@@ -1172,9 +1131,9 @@ impl RarityState {
     /// program is the least used one of the feature.
     #[inline]
     pub unsafe fn pick_favored(
-        this: *const Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
-        rng: *mut Random,
+        &self,
+        candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>,
+        rng: Ptr<Random>,
         anchor: usize,
     ) -> usize {
         let weights = FeatureWeights::active();
@@ -1182,20 +1141,17 @@ impl RarityState {
         let mut best_score: f64 = -1.0;
         let mut i: i32 = 0;
         let mut tries: i32 = 0;
-        while i < (*this).params.target_tournament
-            && tries < 4i32.wrapping_mul((*this).params.target_tournament)
-            && !vector::empty(&raw const (*this).reached_targets)
+        while i < self.params.target_tournament
+            && tries < 4i32.wrapping_mul(self.params.target_tournament)
+            && !self.reached_targets.empty()
         {
             'next: {
-                let edge = *vector::<u32, allocator<u32>>::index_u32(
-                    &raw const (*this).reached_targets,
-                    Random::index(rng, vector::<u32, allocator<u32>>::size_u32(&raw const (*this).reached_targets)),
-                );
-                if Self::common_target(this, edge) {
+                let edge = *self.reached_targets.index(rng.index(self.reached_targets.size()));
+                if self.common_target(edge) {
                     break 'next;
                 }
                 i += 1;
-                let score = Self::score(this, edge, weights);
+                let score = self.score(edge, weights);
                 if score > best_score {
                     best = edge;
                     best_score = score;
@@ -1207,12 +1163,9 @@ impl RarityState {
             return NO_CHOICE;
         }
         let mut pick = NO_CHOICE;
-        let range = UnorderedMapUsizeVectorU32::at(&raw const (*this).favored, &raw const best);
-        for index in rt::values(vector::begin(range).__i, vector::end(range).__i) {
-            if index != anchor
-                && (pick == NO_CHOICE
-                    || (*(*vector::index(candidates, index) as *mut Program)).age
-                        < (*(*vector::index(candidates, pick) as *mut Program)).age)
+        let range = self.favored.at(best.p());
+        for index in rt::values(range.begin().__i, range.end().__i) {
+            if index != anchor && (pick == NO_CHOICE || (*candidates.index(index)).age < (*candidates.index(pick)).age)
             {
                 pick = index;
             }
@@ -1226,57 +1179,51 @@ impl RarityState {
     /// target_tournament random programs that reach a target.
     #[inline]
     pub unsafe fn pick_target(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
-        rng: *mut Random,
+        &self,
+        candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>,
+        rng: Ptr<Random>,
     ) -> usize {
-        if vector::empty(&raw const (*this).target_programs) || !Random::chance(rng, (*this).params.target_pick) {
+        if self.target_programs.empty() || !rng.chance(self.params.target_pick) {
             return NO_CHOICE;
         }
-        if (*this).params.target_favored > 0 {
-            let index = Self::pick_favored(this, candidates, rng, NO_CHOICE);
+        if self.params.target_favored > 0 {
+            let index = self.pick_favored(candidates, rng, NO_CHOICE);
             if index != NO_CHOICE {
-                (*(*vector::index(candidates, index) as *mut Program)).age += 1.0;
+                (*candidates.index(index)).m().age += 1.0;
             }
             return index;
         }
-        let mut best = *vector::index_mut(
-            &raw mut (*this).target_programs,
-            Random::index(rng, vector::size(&raw const (*this).target_programs)),
-        );
-        let mut best_energy = Self::energy(this, *vector::index(candidates, best));
+        let mut best = *self.target_programs.index_mut(rng.index(self.target_programs.size()));
+        let mut best_energy = self.energy(*candidates.index(best));
         let mut i: i32 = 1;
-        while i < (*this).params.target_tournament {
-            let candidate = *vector::index_mut(
-                &raw mut (*this).target_programs,
-                Random::index(rng, vector::size(&raw const (*this).target_programs)),
-            );
-            let energy = Self::energy(this, *vector::index(candidates, candidate));
+        while i < self.params.target_tournament {
+            let candidate = *self.target_programs.index_mut(rng.index(self.target_programs.size()));
+            let energy = self.energy(*candidates.index(candidate));
             if energy > best_energy {
                 best = candidate;
                 best_energy = energy;
             }
             i += 1;
         }
-        (*(*vector::index(candidates, best) as *mut Program)).age += 1.0;
+        (*candidates.index(best)).m().age += 1.0;
         best
     }
 
     /// Fuzzilli's RarityCorpus counts the edges of a reproducible crash as
     /// seen once more, which lowers the energy of the programs leading there.
     #[inline]
-    pub unsafe fn record_crash_edges(this: *mut Self, edges: *const vector<u32, allocator<u32>>) {
-        let limit = (*this).params.rare_edge_limit as u16;
+    pub unsafe fn record_crash_edges(&self, edges: Ptr<vector<u32, allocator<u32>>>) {
+        let limit = self.params.rare_edge_limit as u16;
         let weights = FeatureWeights::active();
-        for edge in rt::values(vector::begin(edges).__i, vector::end(edges).__i) {
-            if edge as usize >= vector::size(&raw const (*this).counts) {
-                vector::resize_with_value(&raw mut (*this).counts, edge as usize + 4096, &0);
+        for edge in rt::values(edges.begin().__i, edges.end().__i) {
+            if edge as usize >= self.counts.size() {
+                self.counts.resize_with_value(edge as usize + 4096, Ptr::to(&mut 0));
             }
-            let is_target = !weights.is_null() && FeatureWeights::is_target(weights, edge);
+            let is_target = !weights.is_null() && weights.is_target(edge);
             let cap = if is_target { 65535i32 } else { limit as i32 } as u16;
-            if *vector::index_mut(&raw mut (*this).counts, edge as usize) < cap {
-                let p = vector::index_mut(&raw mut (*this).counts, edge as usize);
-                *p = (*p).wrapping_add(1);
+            if *self.counts.index_mut(edge as usize) < cap {
+                let p = self.counts.index_mut(edge as usize);
+                *p.m() = (*p).wrapping_add(1);
             }
         }
     }
@@ -1284,71 +1231,55 @@ impl RarityState {
     /// The contribution of one feature to the rarity of a program: its weight
     /// (corpus/feature_weights.h) divided by count^rarity_exponent.
     #[inline]
-    pub unsafe fn score(this: *const Self, edge: u32, weights: *const FeatureWeights) -> f64 {
-        let w: f64 = if !weights.is_null() { FeatureWeights::of(weights, edge) } else { 1.0 };
-        w / rt::math::pow(
-            (*vector::index(&raw const (*this).counts, edge as usize)).max(1) as f64,
-            (*this).params.rarity_exponent,
-        )
+    pub unsafe fn score(&self, edge: u32, weights: Ptr<FeatureWeights>) -> f64 {
+        let w: f64 = if !weights.is_null() { weights.of(edge) } else { 1.0 };
+        w / rt::math::pow((*self.counts.index(edge as usize)).max(1) as f64, self.params.rarity_exponent)
     }
 
     #[inline]
-    pub unsafe fn energy(this: *const Self, program: *const Program) -> f64 {
+    pub unsafe fn energy(&self, program: Ptr<Program>) -> f64 {
         let mut rarity: f64 = 0.0;
         let weights = FeatureWeights::active();
-        let limit = (*this).params.rare_edge_limit as u16;
-        for edge in rt::values(
-            vector::begin_mut(&raw mut (*(program as *mut Program)).rare_edges).__i,
-            vector::end_mut(&raw mut (*(program as *mut Program)).rare_edges).__i,
-        ) {
-            let is_target = !weights.is_null() && FeatureWeights::is_target(weights, edge);
-            if is_target || *vector::index(&raw const (*this).counts, edge as usize) < limit {
-                rarity += Self::score(this, edge, weights);
+        let limit = self.params.rare_edge_limit as u16;
+        for edge in rt::values(program.rare_edges.begin_mut().__i, program.rare_edges.end_mut().__i) {
+            let is_target = !weights.is_null() && weights.is_target(edge);
+            if is_target || *self.counts.index(edge as usize) < limit {
+                rarity += self.score(edge, weights);
             }
         }
         if rarity == 0.0 {
             return 0.0;
         }
-        let size: f64 = rt::max(1.0f64, Program::node_count(program) as f64 / (*this).params.size_unit);
+        let size: f64 = rt::max(1.0f64, program.node_count() as f64 / self.params.size_unit);
         let ln_size = log_with_f64(size);
-        let size_pen: f64 = 1.0 + rt::math::pow(ln_size, (*this).params.size_exponent);
+        let size_pen: f64 = 1.0 + rt::math::pow(ln_size, self.params.size_exponent);
         let mut time_pen: f64 = 1.0;
-        if (*program).exec_time_us > 0 && (*this).params.time_exponent > 0.0 {
-            let time_units = (*program).exec_time_us as f64 / ((*this).params.time_unit_ms * 1000.0);
-            time_pen += rt::math::pow(time_units, (*this).params.time_exponent);
+        if program.exec_time_us > 0 && self.params.time_exponent > 0.0 {
+            let time_units = program.exec_time_us as f64 / (self.params.time_unit_ms * 1000.0);
+            time_pen += rt::math::pow(time_units, self.params.time_exponent);
         }
-        rarity
-            / (rt::math::pow((*(program as *mut Program)).age + 1.0, (*this).params.age_exponent) * size_pen * time_pen)
+        rarity / (rt::math::pow(program.age + 1.0, self.params.age_exponent) * size_pen * time_pen)
     }
 
     /// The seed pick: highest current energy (NO_CHOICE if every program's
     /// energy is 0; the caller then picks uniformly).
     #[inline]
-    pub unsafe fn pick_seed(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
-    ) -> usize {
-        while !PriorityQueueRarityStateEntry::empty(&raw const (*this).heap) {
-            let top = *PriorityQueueRarityStateEntry::top(&raw const (*this).heap);
-            PriorityQueueRarityStateEntry::pop::<__wrap_iter<*mut RarityStateEntry>>(&raw mut (*this).heap);
-            let current = Self::energy(this, *vector::index(candidates, top.index));
+    pub unsafe fn pick_seed(&self, candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>) -> usize {
+        while !self.heap.empty() {
+            let top = *self.heap.top();
+            self.heap.pop();
+            let current = self.energy(*candidates.index(top.index));
             if current <= 0.0 {
                 // never schedulable again: drop it from the heap
                 continue;
             }
             if current < top.energy * (1.0 - 1e-9) {
-                PriorityQueueRarityStateEntry::push_move(
-                    &raw mut (*this).heap,
-                    RarityStateEntry { energy: current, index: top.index },
-                );
+                self.heap.push_move(RarityStateEntry { energy: current, index: top.index });
                 continue;
             }
-            let program = *vector::index(candidates, top.index);
-            (*(program as *mut Program)).age += 1.0;
-            PriorityQueueRarityStateEntry::push_move(
-                &raw mut (*this).heap,
-                RarityStateEntry { energy: Self::energy(this, program), index: top.index },
-            );
+            let program = *candidates.index(top.index);
+            program.m().age += 1.0;
+            self.heap.push_move(RarityStateEntry { energy: self.energy(program), index: top.index });
             return top.index;
         }
         NO_CHOICE
@@ -1358,23 +1289,22 @@ impl RarityState {
     /// energy (uniform among all if none has energy left).
     #[inline]
     pub unsafe fn pick_partner(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
+        &self,
+        candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>,
         anchor: usize,
-        rng: *mut Random,
+        rng: Ptr<Random>,
     ) -> usize {
-        let n = vector::size(candidates);
+        let n = candidates.size();
         if n < 2 {
             return NO_CHOICE;
         }
-        let has_other_target = vector::size(&raw const (*this).target_programs) > 1
-            || (vector::size(&raw const (*this).target_programs) == 1
-                && *vector::index_mut(&raw mut (*this).target_programs, 0) != anchor);
-        let mut use_targets = has_other_target && Random::chance(rng, (*this).params.target_pick);
-        if use_targets && (*this).params.target_favored > 0 {
-            let index = Self::pick_favored(this, candidates, rng, anchor);
+        let has_other_target = self.target_programs.size() > 1
+            || (self.target_programs.size() == 1 && *self.target_programs.index_mut(0) != anchor);
+        let mut use_targets = has_other_target && rng.chance(self.params.target_pick);
+        if use_targets && self.params.target_favored > 0 {
+            let index = self.pick_favored(candidates, rng, anchor);
             if index != NO_CHOICE {
-                (*(*vector::index(candidates, index) as *mut Program)).age += (*this).params.partner_age_increment;
+                (*candidates.index(index)).m().age += self.params.partner_age_increment;
                 return index;
             }
             // No rare target feature: a normal partner pick.
@@ -1384,20 +1314,17 @@ impl RarityState {
         let mut best_energy: f64 = 0.0;
         let mut i: i32 = 0;
         let mut attempts: i32 = 0;
-        while i < (*this).params.partner_pool && attempts < 4i32.wrapping_mul((*this).params.partner_pool) {
+        while i < self.params.partner_pool && attempts < 4i32.wrapping_mul(self.params.partner_pool) {
             'next: {
                 let candidate: usize = if use_targets {
-                    *vector::index_mut(
-                        &raw mut (*this).target_programs,
-                        Random::index(rng, vector::size(&raw const (*this).target_programs)),
-                    )
+                    *self.target_programs.index_mut(rng.index(self.target_programs.size()))
                 } else {
-                    Random::index(rng, n)
+                    rng.index(n)
                 };
                 if candidate == anchor {
                     break 'next;
                 }
-                let energy = Self::energy(this, *vector::index(candidates, candidate));
+                let energy = self.energy(*candidates.index(candidate));
                 if energy <= 0.0 {
                     break 'next;
                 }
@@ -1412,7 +1339,7 @@ impl RarityState {
         if best == NO_CHOICE {
             let mut attempt: i32 = 0;
             while attempt < 4 && best == NO_CHOICE {
-                let candidate = Random::index(rng, n);
+                let candidate = rng.index(n);
                 if candidate != anchor {
                     best = candidate;
                 }
@@ -1420,13 +1347,10 @@ impl RarityState {
             }
             return best;
         }
-        (*(*vector::index(candidates, best) as *mut Program)).age += (*this).params.partner_age_increment;
+        (*candidates.index(best)).m().age += self.params.partner_age_increment;
         best
     }
 }
-
-rt::forward!(OnAddedClosure as CallWithContext<u32, u32, bool>: call(this: *const Self, a: u32, b: u32) -> bool = Self::call);
-rt::forward!(RarityStateEntry as Lt: lt(this: Self, other: Self) -> bool = Self::lt);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1435,79 +1359,71 @@ pub struct RaritySeeds {
     pub state: shared_ptr<RarityState>,
 }
 
+rt::derives!(RaritySeeds, base: Selector<Program>);
+
 impl RaritySeeds {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const RaritySeedsVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<RaritySeedsVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        shared_ptr::destroy(&raw mut (*this).state);
-        Selector::<Program>::destroy(this as *mut Selector<Program>);
+    pub unsafe fn destroy(&self) {
+        self.state.destroy();
+        Selector::<Program>::destroy(self);
     }
-}
 
-rt::forward!(RaritySeeds as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl RaritySeeds {
     #[inline]
-    pub unsafe fn new(params: *const RarityStateParams) -> Self {
+    pub unsafe fn new(params: Ptr<RarityStateParams>) -> Self {
         let mut this = Self { base: Selector::<Program>::new(), state: make_shared_with_arg(params) };
-        this.base.vptr = rt::table!(RARITY_SEEDS_VTABLE);
+        this.vptr = Ptr::new(rt::table!(RARITY_SEEDS_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> string_view { string_view::of(c"rarity") }
+    pub unsafe fn name(&self) -> string_view { string_view::of(c"rarity") }
 
     #[inline]
-    pub unsafe fn wants_hit_edges(this: *const Self) -> bool { true }
+    pub unsafe fn wants_hit_edges(&self) -> bool { true }
 
     #[inline]
-    pub unsafe fn on_added(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
-        index: usize,
-    ) {
-        RarityState::on_added((*this).state.arrow(), candidates, index);
+    pub unsafe fn on_added(&self, candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>, index: usize) {
+        self.state.on_added(candidates, index);
     }
 
     #[inline]
-    pub unsafe fn on_crash_edges(this: *mut Self, edges: *const vector<u32, allocator<u32>>) {
-        RarityState::record_crash_edges((*this).state.arrow(), edges);
+    pub unsafe fn on_crash_edges(&self, edges: Ptr<vector<u32, allocator<u32>>>) {
+        self.state.record_crash_edges(edges);
     }
 
     #[inline]
     pub unsafe fn pick(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
-        rng: *mut Random,
-        p3: *const function_3<*const Program>,
+        &self,
+        candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>,
+        rng: Ptr<Random>,
+        p3: Ptr<function_2<*const Program>>,
     ) -> usize {
-        let mut index = RarityState::pick_target((*this).state.arrow(), candidates, rng);
+        let mut index = self.state.pick_target(candidates, rng);
         if index == NO_CHOICE {
-            index = RarityState::pick_seed((*this).state.arrow(), candidates);
+            index = self.state.pick_seed(candidates);
         }
-        if index != NO_CHOICE { index } else { Random::index(rng, vector::size(candidates)) }
+        if index != NO_CHOICE { index } else { rng.index(candidates.size()) }
     }
 
     #[inline]
     pub unsafe fn pick_related(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
+        &self,
+        candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>,
         anchor: usize,
-        rng: *mut Random,
-        p4: *const function_3<*const Program>,
+        rng: Ptr<Random>,
+        p4: Ptr<function_2<*const Program>>,
     ) -> usize {
-        RarityState::pick_partner((*this).state.arrow(), candidates, anchor, rng)
+        self.state.pick_partner(candidates, anchor, rng)
     }
 
     #[inline]
-    pub unsafe fn params(ret: *mut JsonObject, this: *const Self) {
-        RarityState::params_json(ret, (*this).state.arrow());
-    }
+    pub unsafe fn params(&self, ret: Ptr<JsonObject>) { self.state.params_json(ret); }
 
     #[inline]
-    pub unsafe fn state(this: *const Self) -> shared_ptr<RarityState> { shared_ptr::new_copy((*this).state) }
+    pub unsafe fn state(&self) -> shared_ptr<RarityState> { shared_ptr::new_copy(self.state) }
 }
 
 #[repr(C)]
@@ -1517,20 +1433,20 @@ pub struct RaritySeedsVtable {
     pub delete: unsafe fn(*mut RaritySeeds),
     pub name: unsafe fn(*const RaritySeeds) -> string_view,
     pub initialize:
-        unsafe fn(*mut RaritySeeds, *const vector<*const Program, allocator<*const Program>>, *mut string) -> bool,
-    pub on_added: unsafe fn(*mut RaritySeeds, *const vector<*const Program, allocator<*const Program>>, usize),
+        unsafe fn(*mut RaritySeeds, *const vector<Ptr<Program>, allocator<Ptr<Program>>>, *mut string) -> bool,
+    pub on_added: unsafe fn(*mut RaritySeeds, *const vector<Ptr<Program>, allocator<Ptr<Program>>>, usize),
     pub pick: unsafe fn(
         *mut RaritySeeds,
-        *const vector<*const Program, allocator<*const Program>>,
+        *const vector<Ptr<Program>, allocator<Ptr<Program>>>,
         *mut Random,
-        *const function_3<*const Program>,
+        *const function_2<*const Program>,
     ) -> usize,
     pub pick_related: unsafe fn(
         *mut RaritySeeds,
-        *const vector<*const Program, allocator<*const Program>>,
+        *const vector<Ptr<Program>, allocator<Ptr<Program>>>,
         usize,
         *mut Random,
-        *const function_3<*const Program>,
+        *const function_2<*const Program>,
     ) -> usize,
     pub on_outcome: unsafe fn(*mut RaritySeeds, *const Program, *const SelectionOutcome),
     pub wants_hit_edges: unsafe fn(*const RaritySeeds) -> bool,
@@ -1545,25 +1461,29 @@ pub static RARITY_SEEDS_VTABLE: rt::Const<(rt::VTable<RaritySeedsVtable>,)> = rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RaritySeedsVtable {
-        destroy: RaritySeeds::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RaritySeeds::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        name: RaritySeeds::name,
-        initialize: |p0, p1, p2| unsafe { Selector::<Program>::initialize(p0 as *mut Selector<Program>, p1, p2) },
-        on_added: RaritySeeds::on_added,
-        pick: RaritySeeds::pick,
-        pick_related: RaritySeeds::pick_related,
-        on_outcome: |p0, p1, p2| unsafe { Selector::<Program>::on_outcome(p0 as *mut Selector<Program>, p1, p2) },
-        wants_hit_edges: RaritySeeds::wants_hit_edges,
+        name: |p0| unsafe { (*p0).name() },
+        initialize: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Selector<Program>).initialize(Ptr::new(p1), Ptr::new(p2))
+        },
+        on_added: |p0, p1, p2| unsafe { (*p0).on_added(Ptr::new(p1), p2) },
+        pick: |p0, p1, p2, p3| unsafe { (*p0).pick(Ptr::new(p1), Ptr::new(p2), Ptr::new(p3)) },
+        pick_related: |p0, p1, p2, p3, p4| unsafe { (*p0).pick_related(Ptr::new(p1), p2, Ptr::new(p3), Ptr::new(p4)) },
+        on_outcome: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Selector<Program>).on_outcome(Ptr::new(p1), Ptr::new(p2))
+        },
+        wants_hit_edges: |p0| unsafe { (*p0).wants_hit_edges() },
         attach_seed_strategy: |p0, p1| unsafe {
-            Selector::<Program>::attach_seed_strategy(p0 as *mut Selector<Program>, p1)
+            Ptr::new(p0 as *mut Selector<Program>).attach_seed_strategy(Ptr::new(p1))
         },
-        on_crash_edges: RaritySeeds::on_crash_edges,
-        weight_of: |p0, p1| unsafe { Selector::<Program>::weight_of(p0 as *const Selector<Program>, p1) },
-        set_weight: |p0, p1, p2| unsafe { Selector::<Program>::set_weight(p0 as *mut Selector<Program>, p1, p2) },
-        params: RaritySeeds::params,
+        on_crash_edges: |p0, p1| unsafe { (*p0).on_crash_edges(Ptr::new(p1)) },
+        weight_of: |p0, p1| unsafe { Ptr::new(p0 as *mut Selector<Program>).weight_of(Ptr::new(p1)) },
+        set_weight: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Selector<Program>).set_weight(p1, p2) },
+        params: |p0, p1| unsafe { (*p1).params(Ptr::new(p0)) },
     },
 },));
 
@@ -1577,101 +1497,84 @@ pub struct RarityPartners {
     pub shared: shared_ptr<RarityState>,
 }
 
+rt::derives!(RarityPartners, base: Selector<Program>);
+
 impl RarityPartners {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const RarityPartnersVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<RarityPartnersVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        shared_ptr::destroy(&raw mut (*this).shared);
-        shared_ptr::destroy(&raw mut (*this).own);
-        Selector::<Program>::destroy(this as *mut Selector<Program>);
+    pub unsafe fn destroy(&self) {
+        self.shared.destroy();
+        self.own.destroy();
+        Selector::<Program>::destroy(self);
     }
-}
 
-rt::forward!(RarityPartners as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl RarityPartners {
     #[inline]
-    pub unsafe fn new(params: *const RarityStateParams) -> Self {
-        let mut this = Self {
-            base: Selector::<Program>::new(),
-            own: make_shared_with_arg(params),
-            shared: <shared_ptr<RarityState>>::new(),
-        };
-        this.base.vptr = rt::table!(RARITY_PARTNERS_VTABLE);
+    pub unsafe fn new(params: Ptr<RarityStateParams>) -> Self {
+        let mut this =
+            Self { base: Selector::<Program>::new(), own: make_shared_with_arg(params), shared: shared_ptr::new() };
+        this.vptr = Ptr::new(rt::table!(RARITY_PARTNERS_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> string_view { string_view::of(c"rarity-partner") }
+    pub unsafe fn name(&self) -> string_view { string_view::of(c"rarity-partner") }
 
     #[inline]
-    pub unsafe fn wants_hit_edges(this: *const Self) -> bool { true }
+    pub unsafe fn wants_hit_edges(&self) -> bool { true }
 
     #[inline]
-    pub unsafe fn attach_seed_strategy(this: *mut Self, seeds: *mut Selector<Program>) {
+    pub unsafe fn attach_seed_strategy(&self, seeds: Ptr<Selector<Program>>) {
         // No RTTI in V8 builds: the name identifies the class.
-        if !seeds.is_null() && eq(Selector::<Program>::name_program(seeds), string_view::of(c"rarity")) {
-            shared_ptr::assign_move(
-                &raw mut (*this).shared,
-                &mut rt::scoped(RaritySeeds::state(seeds as *const RaritySeeds)).0,
-            );
-        } else if !seeds.is_null() && eq(Selector::<Program>::name_program(seeds), string_view::of(c"rarity-partner")) {
-            shared_ptr::assign(&raw mut (*this).shared, (*(seeds as *mut Self)).own);
+        if !seeds.is_null() && eq(seeds.name_program(), string_view::of(c"rarity")) {
+            self.shared.assign_move(Ptr::to(&mut rt::scoped(seeds.cast::<RaritySeeds>().state()).0));
+        } else if !seeds.is_null() && eq(seeds.name_program(), string_view::of(c"rarity-partner")) {
+            self.shared.assign(seeds.cast::<Self>().own);
         }
     }
 
     #[inline]
-    pub unsafe fn on_added(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
-        index: usize,
-    ) {
-        if eq_value((*this).shared, ptr::null_mut()) {
-            RarityState::on_added((*this).own.arrow(), candidates, index);
+    pub unsafe fn on_added(&self, candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>, index: usize) {
+        if eq_value_ptrrtcvoid(self.shared, Ptr::null()) {
+            self.own.on_added(candidates, index);
         }
     }
 
     #[inline]
-    pub unsafe fn on_crash_edges(this: *mut Self, edges: *const vector<u32, allocator<u32>>) {
-        if eq_value((*this).shared, ptr::null_mut()) {
-            RarityState::record_crash_edges((*this).own.arrow(), edges);
+    pub unsafe fn on_crash_edges(&self, edges: Ptr<vector<u32, allocator<u32>>>) {
+        if eq_value_ptrrtcvoid(self.shared, Ptr::null()) {
+            self.own.record_crash_edges(edges);
         }
     }
 
     #[inline]
     pub unsafe fn pick(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
-        rng: *mut Random,
-        p3: *const function_3<*const Program>,
+        &self,
+        candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>,
+        rng: Ptr<Random>,
+        p3: Ptr<function_2<*const Program>>,
     ) -> usize {
-        Random::index(rng, vector::size(candidates))
+        rng.index(candidates.size())
     }
 
     #[inline]
     pub unsafe fn pick_related(
-        this: *mut Self,
-        candidates: *const vector<*const Program, allocator<*const Program>>,
+        &self,
+        candidates: Ptr<vector<Ptr<Program>, allocator<Ptr<Program>>>>,
         anchor: usize,
-        rng: *mut Random,
-        p4: *const function_3<*const Program>,
+        rng: Ptr<Random>,
+        p4: Ptr<function_2<*const Program>>,
     ) -> usize {
-        RarityState::pick_partner(
-            (*if !eq_value((*this).shared, ptr::null_mut()) { &raw mut (*this).shared } else { &raw mut (*this).own })
-                .arrow(),
-            candidates,
-            anchor,
-            rng,
-        )
+        (if !eq_value_ptrrtcvoid(self.shared, Ptr::null()) { self.shared.p() } else { self.own.p() })
+            .pick_partner(candidates, anchor, rng)
     }
 
     #[inline]
-    pub unsafe fn params(ret: *mut JsonObject, this: *const Self) {
-        RarityState::params_json(ret, (*this).own.arrow());
+    pub unsafe fn params(&self, ret: Ptr<JsonObject>) {
+        self.own.params_json(ret);
         let _o = rt::guard(ret);
-        JsonObject::add_bool(ret, string_view::of(c"shares_seed_state"), !eq_value((*this).shared, ptr::null_mut()));
+        (*ret).add_bool(string_view::of(c"shares_seed_state"), !eq_value_ptrrtcvoid(self.shared, Ptr::null()));
         core::mem::forget(_o);
     }
 }
@@ -1683,20 +1586,20 @@ pub struct RarityPartnersVtable {
     pub delete: unsafe fn(*mut RarityPartners),
     pub name: unsafe fn(*const RarityPartners) -> string_view,
     pub initialize:
-        unsafe fn(*mut RarityPartners, *const vector<*const Program, allocator<*const Program>>, *mut string) -> bool,
-    pub on_added: unsafe fn(*mut RarityPartners, *const vector<*const Program, allocator<*const Program>>, usize),
+        unsafe fn(*mut RarityPartners, *const vector<Ptr<Program>, allocator<Ptr<Program>>>, *mut string) -> bool,
+    pub on_added: unsafe fn(*mut RarityPartners, *const vector<Ptr<Program>, allocator<Ptr<Program>>>, usize),
     pub pick: unsafe fn(
         *mut RarityPartners,
-        *const vector<*const Program, allocator<*const Program>>,
+        *const vector<Ptr<Program>, allocator<Ptr<Program>>>,
         *mut Random,
-        *const function_3<*const Program>,
+        *const function_2<*const Program>,
     ) -> usize,
     pub pick_related: unsafe fn(
         *mut RarityPartners,
-        *const vector<*const Program, allocator<*const Program>>,
+        *const vector<Ptr<Program>, allocator<Ptr<Program>>>,
         usize,
         *mut Random,
-        *const function_3<*const Program>,
+        *const function_2<*const Program>,
     ) -> usize,
     pub on_outcome: unsafe fn(*mut RarityPartners, *const Program, *const SelectionOutcome),
     pub wants_hit_edges: unsafe fn(*const RarityPartners) -> bool,
@@ -1711,384 +1614,330 @@ pub static RARITY_PARTNERS_VTABLE: rt::Const<(rt::VTable<RarityPartnersVtable>,)
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RarityPartnersVtable {
-        destroy: RarityPartners::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RarityPartners::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        name: RarityPartners::name,
-        initialize: |p0, p1, p2| unsafe { Selector::<Program>::initialize(p0 as *mut Selector<Program>, p1, p2) },
-        on_added: RarityPartners::on_added,
-        pick: RarityPartners::pick,
-        pick_related: RarityPartners::pick_related,
-        on_outcome: |p0, p1, p2| unsafe { Selector::<Program>::on_outcome(p0 as *mut Selector<Program>, p1, p2) },
-        wants_hit_edges: RarityPartners::wants_hit_edges,
-        attach_seed_strategy: RarityPartners::attach_seed_strategy,
-        on_crash_edges: RarityPartners::on_crash_edges,
-        weight_of: |p0, p1| unsafe { Selector::<Program>::weight_of(p0 as *const Selector<Program>, p1) },
-        set_weight: |p0, p1, p2| unsafe { Selector::<Program>::set_weight(p0 as *mut Selector<Program>, p1, p2) },
-        params: RarityPartners::params,
+        name: |p0| unsafe { (*p0).name() },
+        initialize: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Selector<Program>).initialize(Ptr::new(p1), Ptr::new(p2))
+        },
+        on_added: |p0, p1, p2| unsafe { (*p0).on_added(Ptr::new(p1), p2) },
+        pick: |p0, p1, p2, p3| unsafe { (*p0).pick(Ptr::new(p1), Ptr::new(p2), Ptr::new(p3)) },
+        pick_related: |p0, p1, p2, p3, p4| unsafe { (*p0).pick_related(Ptr::new(p1), p2, Ptr::new(p3), Ptr::new(p4)) },
+        on_outcome: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Selector<Program>).on_outcome(Ptr::new(p1), Ptr::new(p2))
+        },
+        wants_hit_edges: |p0| unsafe { (*p0).wants_hit_edges() },
+        attach_seed_strategy: |p0, p1| unsafe { (*p0).attach_seed_strategy(Ptr::new(p1)) },
+        on_crash_edges: |p0, p1| unsafe { (*p0).on_crash_edges(Ptr::new(p1)) },
+        weight_of: |p0, p1| unsafe { Ptr::new(p0 as *mut Selector<Program>).weight_of(Ptr::new(p1)) },
+        set_weight: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Selector<Program>).set_weight(p1, p2) },
+        params: |p0, p1| unsafe { (*p1).params(Ptr::new(p0)) },
     },
 },));
 
 /// Seeds and partners share one registry (both pick corpus programs); the
 /// seed strategies ignore the anchor and the partner strategy has a plain
 /// pick() too, so either can be configured at either point.
-pub unsafe fn register_builtin_selectors(registry: *mut SelectorRegistry<Program>) {
-    SelectorRegistry::register(
-        registry,
+pub unsafe fn register_builtin_selectors(registry: Ptr<SelectorRegistry<Program>>) {
+    registry.register(Ptr::to(
         &mut rt::scoped(SelectorRegistryEntry::<Program> {
-            name: string::with_value(c"uniform".as_ptr(), rt::zeroed!(allocator<i8>)),
-            doc: string::with_value(c"every program equally likely".as_ptr(), rt::zeroed!(allocator<i8>)),
+            name: string::with_value(c"uniform".p(), rt::zeroed!(allocator<i8>)),
+            doc: string::with_value(c"every program equally likely".p(), rt::zeroed!(allocator<i8>)),
             params: vector::<ParamSpec, allocator<ParamSpec>>::new(),
             factory: Some(|_: *const JsonValue, _: *mut string| {
-                UniquePtrProgram::from_unique_ptr(
+                UniquePtrProgram::from_unique_ptr(Ptr::to(
                     &mut rt::scoped(make_unique::<_, unique_ptr<UniformSeeds, default_delete<UniformSeeds>>>(
                         UniformSeeds::new(),
                     ))
                     .0,
-                )
+                ))
             }),
             _of: PhantomData,
         })
         .0,
-    );
+    ));
     {
         rt::temp!(t, SelectorRegistryEntry<Program>);
-        let v = t.p();
-        (*v).name = string::with_value(c"recency".as_ptr(), rt::zeroed!(allocator<i8>));
-        (*v).doc = string::with_value(
-            c"some picks from the newest part of the corpus, the rest uniform".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        RecencySeeds::specs(&raw mut (*v).params);
-        (*v).factory = Some(|params: *const JsonValue, _: *mut string| {
-            UniquePtrProgram::from_unique_ptr(
-                &mut rt::scoped(make_unique::<_, unique_ptr<RecencySeeds, default_delete<RecencySeeds>>>(
-                    RecencySeeds::new(params),
+        registry.register({
+            let v = t.p();
+            v.m().name = string::with_value(c"recency".p(), rt::zeroed!(allocator<i8>));
+            v.m().doc = string::with_value(
+                c"some picks from the newest part of the corpus, the rest uniform".p(),
+                rt::zeroed!(allocator<i8>),
+            );
+            RecencySeeds::specs(v.params.p());
+            v.m().factory = Some(|params: *const JsonValue, _: *mut string| -> UniquePtrProgram {
+                let params = Ptr::new(params);
+                UniquePtrProgram::from_unique_ptr(Ptr::to(
+                    &mut rt::scoped(make_unique::<_, unique_ptr<RecencySeeds, default_delete<RecencySeeds>>>(
+                        RecencySeeds::new(params),
+                    ))
+                    .0,
                 ))
-                .0,
-            )
+            });
+            t.live()
         });
-        SelectorRegistry::register(registry, t.live());
     }
     {
         rt::temp!(t, SelectorRegistryEntry<Program>);
-        let v = t.p();
-        (*v).name = string::with_value(c"tournament".as_ptr(), rt::zeroed!(allocator<i8>));
-        (*v).doc = string::with_value(c"least mutated of a few random candidates".as_ptr(), rt::zeroed!(allocator<i8>));
-        TournamentSeeds::specs(&raw mut (*v).params);
-        (*v).factory = Some(|params: *const JsonValue, _: *mut string| {
-            UniquePtrProgram::from_unique_ptr(
-                &mut rt::scoped(make_unique::<_, unique_ptr<TournamentSeeds, default_delete<TournamentSeeds>>>(
-                    TournamentSeeds::new(params),
+        registry.register({
+            let v = t.p();
+            v.m().name = string::with_value(c"tournament".p(), rt::zeroed!(allocator<i8>));
+            v.m().doc = string::with_value(c"least mutated of a few random candidates".p(), rt::zeroed!(allocator<i8>));
+            TournamentSeeds::specs(v.params.p());
+            v.m().factory = Some(|params: *const JsonValue, _: *mut string| -> UniquePtrProgram {
+                let params = Ptr::new(params);
+                UniquePtrProgram::from_unique_ptr(Ptr::to(
+                    &mut rt::scoped(make_unique::<_, unique_ptr<TournamentSeeds, default_delete<TournamentSeeds>>>(
+                        TournamentSeeds::new(params),
+                    ))
+                    .0,
                 ))
-                .0,
-            )
+            });
+            t.live()
         });
-        SelectorRegistry::register(registry, t.live());
     }
     {
         rt::temp!(t, SelectorRegistryEntry<Program>);
-        let v = t.p();
-        (*v).name = string::with_value(c"productive".as_ptr(), rt::zeroed!(allocator<i8>));
-        (*v).doc = string::with_value(
-            c"most productive of a few random candidates (ties: least mutated)".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        ProductiveSeeds::specs(&raw mut (*v).params);
-        (*v).factory = Some(|params: *const JsonValue, _: *mut string| {
-            UniquePtrProgram::from_unique_ptr(
-                &mut rt::scoped(make_unique::<_, unique_ptr<ProductiveSeeds, default_delete<ProductiveSeeds>>>(
-                    ProductiveSeeds::new(params),
+        registry.register({
+            let v = t.p();
+            v.m().name = string::with_value(c"productive".p(), rt::zeroed!(allocator<i8>));
+            v.m().doc = string::with_value(
+                c"most productive of a few random candidates (ties: least mutated)".p(),
+                rt::zeroed!(allocator<i8>),
+            );
+            ProductiveSeeds::specs(v.params.p());
+            v.m().factory = Some(|params: *const JsonValue, _: *mut string| -> UniquePtrProgram {
+                let params = Ptr::new(params);
+                UniquePtrProgram::from_unique_ptr(Ptr::to(
+                    &mut rt::scoped(make_unique::<_, unique_ptr<ProductiveSeeds, default_delete<ProductiveSeeds>>>(
+                        ProductiveSeeds::new(params),
+                    ))
+                    .0,
                 ))
-                .0,
-            )
+            });
+            t.live()
         });
-        SelectorRegistry::register(registry, t.live());
     }
     {
         rt::temp!(t, SelectorRegistryEntry<Program>);
-        let v = t.p();
-        (*v).name = string::with_value(c"uniform-partner".as_ptr(), rt::zeroed!(allocator<i8>));
-        (*v).doc = string::with_value(
-            c"a uniform pick other than the anchor (the partner strategy)".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        UniformPartners::specs(&raw mut (*v).params);
-        (*v).factory = Some(|params: *const JsonValue, _: *mut string| {
-            UniquePtrProgram::from_unique_ptr(
-                &mut rt::scoped(make_unique::<_, unique_ptr<UniformPartners, default_delete<UniformPartners>>>(
-                    UniformPartners::new(params),
+        registry.register({
+            let v = t.p();
+            v.m().name = string::with_value(c"uniform-partner".p(), rt::zeroed!(allocator<i8>));
+            v.m().doc = string::with_value(
+                c"a uniform pick other than the anchor (the partner strategy)".p(),
+                rt::zeroed!(allocator<i8>),
+            );
+            UniformPartners::specs(v.params.p());
+            v.m().factory = Some(|params: *const JsonValue, _: *mut string| -> UniquePtrProgram {
+                let params = Ptr::new(params);
+                UniquePtrProgram::from_unique_ptr(Ptr::to(
+                    &mut rt::scoped(make_unique::<_, unique_ptr<UniformPartners, default_delete<UniformPartners>>>(
+                        UniformPartners::new(params),
+                    ))
+                    .0,
                 ))
-                .0,
-            )
+            });
+            t.live()
         });
-        SelectorRegistry::register(registry, t.live());
     }
     {
         rt::temp!(t, SelectorRegistryEntry<Program>);
-        let v = t.p();
-        (*v).name = string::with_value(c"rarity".as_ptr(), rt::zeroed!(allocator<i8>));
-        (*v).doc = string::with_value(
-            c"Fuzzilli's RarityCorpus: highest energy (rare edges, age, size) as seed, tournament as partner".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        RarityState::specs(&raw mut (*v).params);
-        (*v).factory = Some(|params: *const JsonValue, error: *mut string| -> UniquePtrProgram {
-            let p = RarityState::read_params(params);
-            if !RarityState::validate(&raw const p, error) {
-                return UniquePtrProgram::from_mutrtcvoid(ptr::null_mut());
-            }
-            UniquePtrProgram::from_unique_ptr(
-                &mut rt::scoped(make_unique::<_, unique_ptr<RaritySeeds, default_delete<RaritySeeds>>>(
-                    RaritySeeds::new(&raw const p),
+        registry.register({
+            let v = t.p();
+            v.m().name = string::with_value(c"rarity".p(), rt::zeroed!(allocator<i8>));
+            v.m().doc = string::with_value(
+                c"Fuzzilli's RarityCorpus: highest energy (rare edges, age, size) as seed, tournament as partner".p(),
+                rt::zeroed!(allocator<i8>),
+            );
+            RarityState::specs(v.params.p());
+            v.m().factory = Some(|params: *const JsonValue, error: *mut string| -> UniquePtrProgram {
+                let params = Ptr::new(params);
+                let error = Ptr::new(error);
+                let p = RarityState::read_params(params);
+                if !RarityState::validate(p.p(), error) {
+                    return UniquePtrProgram::from_ptrrtcvoid(Ptr::null());
+                }
+                UniquePtrProgram::from_unique_ptr(Ptr::to(
+                    &mut rt::scoped(make_unique::<_, unique_ptr<RaritySeeds, default_delete<RaritySeeds>>>(
+                        RaritySeeds::new(p.p()),
+                    ))
+                    .0,
                 ))
-                .0,
-            )
+            });
+            t.live()
         });
-        SelectorRegistry::register(registry, t.live());
     }
     {
         rt::temp!(t, SelectorRegistryEntry<Program>);
-        let v = t.p();
-        (*v).name = string::with_value(c"rarity-partner".as_ptr(), rt::zeroed!(allocator<i8>));
-        (*v).doc = string::with_value(
-            c"partner strategy of \"rarity\": best of a few random programs by energy (shares the seed state)".as_ptr(),
-            rt::zeroed!(allocator<i8>),
-        );
-        RarityState::specs(&raw mut (*v).params);
-        (*v).factory = Some(|params: *const JsonValue, error: *mut string| -> UniquePtrProgram {
-            let p = RarityState::read_params(params);
-            if !RarityState::validate(&raw const p, error) {
-                return UniquePtrProgram::from_mutrtcvoid(ptr::null_mut());
-            }
-            UniquePtrProgram::from_unique_ptr(
-                &mut rt::scoped(make_unique::<_, unique_ptr<RarityPartners, default_delete<RarityPartners>>>(
-                    RarityPartners::new(&raw const p),
+        registry.register({
+            let v = t.p();
+            v.m().name = string::with_value(c"rarity-partner".p(), rt::zeroed!(allocator<i8>));
+            v.m().doc = string::with_value(
+                c"partner strategy of \"rarity\": best of a few random programs by energy (shares the seed state)".p(),
+                rt::zeroed!(allocator<i8>),
+            );
+            RarityState::specs(v.params.p());
+            v.m().factory = Some(|params: *const JsonValue, error: *mut string| -> UniquePtrProgram {
+                let params = Ptr::new(params);
+                let error = Ptr::new(error);
+                let p = RarityState::read_params(params);
+                if !RarityState::validate(p.p(), error) {
+                    return UniquePtrProgram::from_ptrrtcvoid(Ptr::null());
+                }
+                UniquePtrProgram::from_unique_ptr(Ptr::to(
+                    &mut rt::scoped(make_unique::<_, unique_ptr<RarityPartners, default_delete<RarityPartners>>>(
+                        RarityPartners::new(p.p()),
+                    ))
+                    .0,
                 ))
-                .0,
-            )
+            });
+            t.live()
         });
-        SelectorRegistry::register(registry, t.live());
     }
-    SelectorRegistry::set_default(registry, string_view::of(c"uniform"));
+    registry.set_default(string_view::of(c"uniform"));
 }
 
 impl Corpus {
     // ---------------------------------------------------------------------------
     // Corpus
 
-    pub unsafe fn construct(this: *mut Self, mut seeds: UniquePtrProgram, mut partners: UniquePtrProgram) {
-        let _seeds = rt::guard(&raw mut seeds);
-        let _partners = rt::guard(&raw mut partners);
-        (*this).mutex = mutex::new();
-        (*this).programs = vector::new();
-        (*this).candidates = vector::new();
-        (*this).seeds = UniquePtrProgram::new_move(&raw mut seeds);
-        (*this).partners = UniquePtrProgram::new_move(&raw mut partners);
-        Component::construct(
-            &raw mut (*this).seed_stats,
-            &mut rt::scoped(string::with_string_view(
-                Selector::<Program>::name_program((*this).seeds.arrow()),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-        );
-        (*this).total_nodes = atomic::from_value(0);
-        (*this).total_edges = atomic::from_value(0);
-        Selector::<Program>::dyn_attach_seed_strategy((*this).partners.arrow(), (*this).seeds.get());
+    pub unsafe fn construct(&self, mut seeds: UniquePtrProgram, mut partners: UniquePtrProgram) {
+        let _seeds = rt::guard(seeds.p());
+        let _partners = rt::guard(partners.p());
+        self.m().mutex = mutex::new();
+        self.m().programs = vector::<ProgramPtr, allocator<ProgramPtr>>::new();
+        self.m().candidates = vector::<Ptr<Program>, allocator<Ptr<Program>>>::new();
+        self.m().seeds = UniquePtrProgram::new_move(seeds.p());
+        self.m().partners = UniquePtrProgram::new_move(partners.p());
+        self.seed_stats.construct(Ptr::to(
+            &mut rt::scoped(string::with_string_view(self.seeds.arrow().name_program(), rt::zeroed!(allocator<i8>))).0,
+        ));
+        self.m().total_nodes = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        self.m().total_edges = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        self.partners.arrow().dyn_attach_seed_strategy(self.seeds.get());
     }
 
     /// True if a strategy needs Program::hit_edges filled before Add().
-    pub unsafe fn wants_hit_edges(this: *const Self) -> bool {
-        Selector::<Program>::dyn_wants_hit_edges((*this).seeds.arrow())
-            || Selector::<Program>::dyn_wants_hit_edges((*this).partners.arrow())
+    pub unsafe fn wants_hit_edges(&self) -> bool {
+        self.seeds.arrow().dyn_wants_hit_edges() || self.partners.arrow().dyn_wants_hit_edges()
     }
 
     /// The edges of a crash that reproduces (see Selector::on_crash_edges).
-    pub unsafe fn record_crash_edges(this: *mut Self, edges: *const vector<u32, allocator<u32>>) {
-        rt::object!(lock = scoped_lock::construct(&raw mut (*this).mutex));
-        Selector::<Program>::dyn_on_crash_edges((*this).seeds.arrow(), edges);
-        Selector::<Program>::dyn_on_crash_edges((*this).partners.arrow(), edges);
+    pub unsafe fn record_crash_edges(&self, edges: Ptr<vector<u32, allocator<u32>>>) {
+        rt::object!(lock = scoped_lock::construct(self.mutex.p()));
+        self.seeds.arrow().dyn_on_crash_edges(edges);
+        self.partners.arrow().dyn_on_crash_edges(edges);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        Component::destroy(&raw mut (*this).seed_stats);
-        UniquePtrProgram::destroy::<*const Program, (), ()>(&raw mut (*this).partners);
-        UniquePtrProgram::destroy::<*const Program, (), ()>(&raw mut (*this).seeds);
-        vector::destroy(&raw mut (*this).candidates);
-        vector::destroy_2(&raw mut (*this).programs);
+    pub unsafe fn destroy(&self) {
+        self.seed_stats.destroy();
+        self.partners.destroy::<*const Program, (), (), *const Program>();
+        self.seeds.destroy::<*const Program, (), (), *const Program>();
+        self.candidates.destroy();
+        self.programs.destroy_2();
     }
-}
 
-rt::forward!(Corpus as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl Corpus {
     /// Assigns an id and publishes the program. Returns the published pointer.
-    pub unsafe fn add(this: *mut Self, mut program: shared_ptr<Program>) -> ProgramPtr {
-        let _program = rt::guard(&raw mut program);
-        rt::object!(lock = scoped_lock::construct(&raw mut (*this).mutex));
-        (*program.arrow()).id = vector::size(&raw const (*this).programs).wrapping_add(1) as u32;
-        if (*program.arrow()).added_at_ms == 0 {
-            (*program.arrow()).added_at_ms = wall_clock_now_ms();
+    pub unsafe fn add(&self, mut program: ProgramPtr) -> ProgramPtr {
+        let _program = rt::guard(program.p());
+        rt::object!(lock = scoped_lock::construct(self.mutex.p()));
+        program.m().id = self.programs.size().wrapping_add(1) as u32;
+        if program.added_at_ms == 0 {
+            program.m().added_at_ms = wall_clock_now_ms();
         }
-        AtomicBaseTrue::fetch_add(
-            &raw mut (*this).total_nodes.base,
-            Program::node_count(program.arrow()),
-            MEMORY_ORDER_RELAXED,
-        );
-        AtomicBaseTrue::fetch_add(
-            &raw mut (*this).total_edges.base,
-            vector::<u32, allocator<u32>>::size_u32(&raw const (*program.arrow()).edges),
-            MEMORY_ORDER_RELAXED,
-        );
-        let mut published = ProgramPtr::from_shared_ptr(&raw mut program);
-        let _published = rt::guard(&raw mut published);
-        vector::push_back_copy_7(&raw mut (*this).programs, &raw const published);
-        vector::push_back(&raw mut (*this).candidates, published.get());
-        Selector::<Program>::dyn_on_added(
-            (*this).seeds.arrow(),
-            &raw const (*this).candidates,
-            vector::size(&raw const (*this).candidates).wrapping_sub(1),
-        );
-        Selector::<Program>::dyn_on_added(
-            (*this).partners.arrow(),
-            &raw const (*this).candidates,
-            vector::size(&raw const (*this).candidates).wrapping_sub(1),
-        );
-        vector::swap(
-            &mut rt::scoped(vector::<u32, allocator<u32>>::new()).0,
-            &raw mut (*(published.arrow() as *mut Program)).hit_edges,
-        );
+        self.total_nodes.fetch_add(program.node_count(), MEMORY_ORDER_RELAXED);
+        self.total_edges.fetch_add(program.edges.size(), MEMORY_ORDER_RELAXED);
+        let mut published = ProgramPtr::from_shared_ptr_2(program.p());
+        let _published = rt::guard(published.p());
+        self.programs.push_back_copy_7(published.p());
+        self.candidates.push_back_move(published.get());
+        self.seeds.arrow().dyn_on_added(self.candidates.p(), self.candidates.size().wrapping_sub(1));
+        self.partners.arrow().dyn_on_added(self.candidates.p(), self.candidates.size().wrapping_sub(1));
+        Ptr::to(&mut rt::scoped(vector::<u32, allocator<u32>>::new()).0).swap(published.arrow().hit_edges.p());
         core::mem::forget(_published);
         published
     }
 
     /// Picks a parent for mutation (nullptr if the corpus is empty) and counts
     /// the pick on the program.
-    pub unsafe fn pick(this: *mut Self, rng: *mut Random) -> ProgramPtr {
-        rt::object!(lock = scoped_lock::construct(&raw mut (*this).mutex));
-        if vector::empty(&raw const (*this).programs) {
-            return ProgramPtr::from_mutrtcvoid(ptr::null_mut());
+    pub unsafe fn pick(&self, rng: Ptr<Random>) -> ProgramPtr {
+        rt::object!(lock = scoped_lock::construct(self.mutex.p()));
+        if self.programs.empty() {
+            return ProgramPtr::from_ptrrtcvoid(Ptr::null());
         }
-        AtomicBaseTrue::<usize>::post_inc(
-            &raw mut (*Component::stats_mut(&raw mut (*this).seed_stats)).invocations.base,
-            0,
+        self.seed_stats.stats_mut().invocations.post_inc(0);
+        let index = self.seeds.arrow().pick::<*const Program>(
+            self.candidates.p(),
+            rng,
+            Ptr::to(&mut rt::scoped::<function_2<*const Program>>(rt::function!(|_: Ptr<Program>| -> bool { true })).0),
         );
-        let index: usize = {
-            rt::temp!(t, function_3<*const Program>);
-            Selector::<Program>::pick::<*const Program>((*this).seeds.arrow(), &raw const (*this).candidates, rng, {
-                <function_3<*const Program>>::construct_2(t.p(), CorpusPickClosure { _empty: 0 });
-                t.live()
-            })
-        };
         if index == NO_CHOICE {
-            return ProgramPtr::from_mutrtcvoid(ptr::null_mut());
+            return ProgramPtr::from_ptrrtcvoid(Ptr::null());
         }
-        let picked = vector::index_mut(&raw mut (*this).programs, index) as *const ProgramPtr;
-        AtomicBaseTrue::fetch_add(&raw mut (*((*picked).arrow() as *mut Program)).picks.base, 1, MEMORY_ORDER_RELAXED);
-        AtomicBaseTrue::<usize>::post_inc(
-            &raw mut (*Component::stats_mut(&raw mut (*this).seed_stats)).produced.base,
-            0,
-        );
+        let picked = self.programs.index_mut(index);
+        picked.arrow().picks.fetch_add(1, MEMORY_ORDER_RELAXED);
+        self.seed_stats.stats_mut().produced.post_inc(0);
         ProgramPtr::new_copy(*picked)
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct CorpusPickClosure {
-    pub _empty: u8,
-}
-
-impl CorpusPickClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p1: *const Program) -> bool { true }
-}
-
-rt::forward!(CorpusPickClosure as CallWithSeed<*const Program, bool, 0, 0>: call(this: *const Self, p1: *const Program) -> bool = Self::call);
-
-impl Corpus {
     /// Picks a partner for `parent` (nullptr if there is no other program).
-    pub unsafe fn pick_partner(this: *mut Self, parent: *const Program, rng: *mut Random) -> ProgramPtr {
-        rt::object!(lock = scoped_lock::construct(&raw mut (*this).mutex));
+    pub unsafe fn pick_partner(&self, parent: Ptr<Program>, rng: Ptr<Random>) -> ProgramPtr {
+        rt::object!(lock = scoped_lock::construct(self.mutex.p()));
         // The anchor is the parent's position in the corpus; an intermediate
         // program of a mutation chain is not in the corpus, so nothing is
         // excluded for it (anchor past the end).
-        let mut anchor = vector::size(&raw const (*this).candidates);
-        if (*parent).id != 0
-            && (*parent).id as usize <= vector::size(&raw const (*this).programs)
-            && (*vector::index_mut(&raw mut (*this).programs, (*parent).id.wrapping_sub(1) as usize)).get() == parent
+        let mut anchor = self.candidates.size();
+        if parent.id != 0
+            && parent.id as usize <= self.programs.size()
+            && self.programs.index_mut(parent.id.wrapping_sub(1) as usize).get() == parent
         {
-            anchor = (*parent).id.wrapping_sub(1) as usize;
+            anchor = parent.id.wrapping_sub(1) as usize;
         }
-        let index: usize = {
-            rt::temp!(t, function_3<*const Program>);
-            Selector::<Program>::dyn_pick_related(
-                (*this).partners.arrow(),
-                &raw const (*this).candidates,
-                anchor,
-                rng,
-                {
-                    <function_3<*const Program>>::construct_2(t.p(), PickPartnerClosure { _empty: 0 });
-                    t.live()
-                },
-            )
-        };
+        let index = self.partners.arrow().dyn_pick_related(
+            self.candidates.p(),
+            anchor,
+            rng,
+            Ptr::to(&mut rt::scoped::<function_2<*const Program>>(rt::function!(|_: Ptr<Program>| -> bool { true })).0),
+        );
         if index == NO_CHOICE {
-            ProgramPtr::from_mutrtcvoid(ptr::null_mut())
+            ProgramPtr::from_ptrrtcvoid(Ptr::null())
         } else {
-            ProgramPtr::new_copy(*vector::index_mut(&raw mut (*this).programs, index))
+            ProgramPtr::new_copy(*self.programs.index_mut(index))
         }
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct PickPartnerClosure {
-    pub _empty: u8,
-}
-
-impl PickPartnerClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p1: *const Program) -> bool { true }
-}
-
-rt::forward!(PickPartnerClosure as CallWithSeed<*const Program, bool, 0, 0>: call(this: *const Self, p1: *const Program) -> bool = Self::call);
-
-impl Corpus {
     /// Reports the outcome of a mutation of `parent` back to the strategies.
-    pub unsafe fn on_result(this: *mut Self, parent: *const Program, interesting: bool) {
+    pub unsafe fn on_result(&self, parent: Ptr<Program>, interesting: bool) {
         if interesting {
-            AtomicBaseTrue::fetch_add(&raw mut (*(parent as *mut Program)).children.base, 1, MEMORY_ORDER_RELAXED);
-            AtomicBaseTrue::<usize>::post_inc(
-                &raw mut (*Component::stats_mut(&raw mut (*this).seed_stats)).interesting.base,
-                0,
-            );
+            parent.children.fetch_add(1, MEMORY_ORDER_RELAXED);
+            self.seed_stats.stats_mut().interesting.post_inc(0);
         }
-        rt::object!(lock = scoped_lock::construct(&raw mut (*this).mutex));
+        rt::object!(lock = scoped_lock::construct(self.mutex.p()));
         let mut outcome = SelectionOutcome::new();
         outcome.kind = SelectionOutcomeKind::Succeeded;
         outcome.interesting = interesting;
-        Selector::<Program>::on_outcome((*this).seeds.arrow(), parent, &raw const outcome);
+        self.seeds.arrow().cast::<Selector<Program>>().on_outcome(parent, outcome.p());
     }
 
-    pub unsafe fn size(this: *const Self) -> usize {
-        rt::object!(lock = scoped_lock::construct(&raw mut (*(this as *mut Self)).mutex));
-        vector::size(&raw const (*this).programs)
+    pub unsafe fn size(&self) -> usize {
+        rt::object!(lock = scoped_lock::construct(self.mutex.p()));
+        self.programs.size()
     }
 
-    pub unsafe fn get(this: *const Self, id: u32) -> ProgramPtr {
-        rt::object!(lock = scoped_lock::construct(&raw mut (*(this as *mut Self)).mutex));
-        if id == 0 || id as usize > vector::size(&raw const (*this).programs) {
-            return ProgramPtr::from_mutrtcvoid(ptr::null_mut());
+    pub unsafe fn get(&self, id: u32) -> ProgramPtr {
+        rt::object!(lock = scoped_lock::construct(self.mutex.p()));
+        if id == 0 || id as usize > self.programs.size() {
+            return ProgramPtr::from_ptrrtcvoid(Ptr::null());
         }
-        ProgramPtr::new_copy(*vector::index(&raw const (*this).programs, (id - 1) as usize))
+        ProgramPtr::new_copy(*self.programs.index((id - 1) as usize))
     }
 
-    pub unsafe fn snapshot(ret: *mut vector<ProgramPtr, allocator<ProgramPtr>>, this: *const Self) {
-        rt::object!(lock = scoped_lock::construct(&raw mut (*(this as *mut Self)).mutex));
-        *ret = vector::new_copy_vector_5(&raw const (*this).programs);
+    pub unsafe fn snapshot(&self, ret: Ptr<vector<ProgramPtr, allocator<ProgramPtr>>>) {
+        rt::object!(lock = scoped_lock::construct(self.mutex.p()));
+        *ret.m() = vector::new_copy_vector_3(self.programs.p());
     }
 }

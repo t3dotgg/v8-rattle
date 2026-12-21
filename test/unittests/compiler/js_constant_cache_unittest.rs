@@ -22,8 +22,8 @@ use crate::lib::memory::{
 };
 use crate::lib::string::string;
 use crate::src::base::logging::{
-    check, check_ne_3, cmp_eq_impl_ptr, cmp_eq_impl_t_node_node, cmp_eq_impl_t_node_t_node,
-    cmp_eq_impl_tagged_heap_object, v8_fatal,
+    check, check_eq, check_ne, cmp_eq_impl_t_node_node, cmp_eq_impl_t_node_t_node, cmp_eq_impl_tagged_heap_object,
+    v8_fatal,
 };
 use crate::src::base::macros::{arraysize, bit_cast};
 use crate::src::codegen::external_reference::ExternalReference;
@@ -31,7 +31,7 @@ use crate::src::codegen::machine_type::MachineType;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, heap_constant_of};
 use crate::src::compiler::heap_refs::HeapNumberRef;
 use crate::src::compiler::js_graph::JSGraph;
-use crate::src::compiler::js_heap_broker::{JSHeapBroker, make_ref_handle, make_ref_handle_object};
+use crate::src::compiler::js_heap_broker::{make_ref_handle, make_ref_handle_object};
 use crate::src::compiler::js_operator::JSOperatorBuilder;
 use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::machine_operator::{AlignmentRequirements, MachineOperatorBuilder};
@@ -39,15 +39,12 @@ use crate::src::compiler::node::Node;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::{OpEqualToF64, OpHashF64, op_parameter};
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::copies::base::logging::cmp_eq_impl_ir_opcode_value;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, Handle_2};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::Object;
-use crate::src::objects::union::Number;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::NodeVector;
 use crate::test_::common::value_helper::ValueHelper;
@@ -59,16 +56,17 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCacheTesterHelper {
     pub scope: HandleScope,
-    pub main_isolate: *mut Isolate,
-    pub main_zone: *mut Zone,
+    pub main_isolate: Ptr<Isolate>,
+    pub main_zone: Ptr<Zone>,
     pub main_graph: TFGraph,
     pub main_common: CommonOperatorBuilder,
     pub main_javascript: JSOperatorBuilder,
@@ -77,24 +75,23 @@ pub struct JSCacheTesterHelper {
 
 impl JSCacheTesterHelper {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { HandleScope::destroy(&raw mut (*this).scope); }
+    pub unsafe fn destroy(&self) { self.scope.destroy(); }
 
     #[inline]
-    pub unsafe fn main_isolate(this: *mut Self) -> *mut Isolate { (*this).main_isolate }
+    pub unsafe fn main_isolate(&self) -> Ptr<Isolate> { self.main_isolate }
 
     #[inline]
-    pub unsafe fn main_zone(this: *mut Self) -> *mut Zone { (*this).main_zone }
+    pub unsafe fn main_zone(&self) -> Ptr<Zone> { self.main_zone }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        (*this).scope = HandleScope::new(isolate);
-        (*this).main_isolate = isolate;
-        (*this).main_zone = zone;
-        TFGraph::construct(&raw mut (*this).main_graph, zone);
-        CommonOperatorBuilder::construct(&raw mut (*this).main_common, zone);
-        JSOperatorBuilder::construct(&raw mut (*this).main_javascript, zone);
-        MachineOperatorBuilder::construct(
-            &raw mut (*this).main_machine,
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, zone: Ptr<Zone>) {
+        self.m().scope = HandleScope::new(isolate);
+        self.m().main_isolate = isolate;
+        self.m().main_zone = zone;
+        self.main_graph.construct(zone);
+        self.main_common.construct(zone);
+        self.main_javascript.construct(zone);
+        self.main_machine.construct(
             zone,
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::NO_FLAGS,
@@ -112,67 +109,51 @@ pub struct JSConstantCacheTester {
     pub base_js_heap_broker_test_base: JSHeapBrokerTestBase,
 }
 
+rt::derives!(JSConstantCacheTester, base_js_cache_tester_helper: JSCacheTesterHelper);
+
 impl JSConstantCacheTester {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        JSHeapBrokerTestBase::destroy(&raw mut (*this).base_js_heap_broker_test_base);
-        JSGraph::destroy(rt::base_after::<JSCacheTesterHelper, _, _>(this));
-        JSCacheTesterHelper::destroy(this as *mut JSCacheTesterHelper);
+    pub unsafe fn destroy(&self) {
+        self.base_js_heap_broker_test_base.destroy();
+        rt::base_after!(self.p(), JSCacheTesterHelper, JSGraph).destroy();
+        JSCacheTesterHelper::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone) {
-        JSCacheTesterHelper::construct(this as *mut JSCacheTesterHelper, isolate, zone);
-        JSGraph::construct(
-            rt::base_after::<JSCacheTesterHelper, _, _>(this),
-            JSCacheTesterHelper::main_isolate(this as *mut JSCacheTesterHelper),
-            &raw mut (*this).base_js_cache_tester_helper.main_graph,
-            &raw mut (*this).base_js_cache_tester_helper.main_common,
-            &raw mut (*this).base_js_cache_tester_helper.main_javascript,
-            ptr::null_mut(),
-            &raw mut (*this).base_js_cache_tester_helper.main_machine,
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, zone: Ptr<Zone>) {
+        JSCacheTesterHelper::construct(self, isolate, zone);
+        rt::base_after!(self.p(), JSCacheTesterHelper, JSGraph).construct(
+            self.main_isolate(),
+            self.main_graph.p(),
+            self.main_common.p(),
+            self.main_javascript.p(),
+            Ptr::null(),
+            self.main_machine.p(),
         );
-        JSHeapBrokerTestBase::construct(
-            &raw mut (*this).base_js_heap_broker_test_base,
-            JSCacheTesterHelper::main_isolate(this as *mut JSCacheTesterHelper),
-            JSCacheTesterHelper::main_zone(this as *mut JSCacheTesterHelper),
+        self.base_js_heap_broker_test_base.construct(self.main_isolate(), self.main_zone());
+        self.main_graph.set_start(
+            self.main_graph.new_node_2(rt::base_after!(self.p(), JSCacheTesterHelper, MachineGraph).common().start(0)),
         );
-        TFGraph::set_start(
-            &raw mut (*this).base_js_cache_tester_helper.main_graph,
-            TFGraph::new_node_2(
-                &raw mut (*this).base_js_cache_tester_helper.main_graph,
-                CommonOperatorBuilder::start(
-                    MachineGraph::common(rt::base_after::<JSCacheTesterHelper, _, _>(this)),
-                    0,
-                ),
-            ),
-        );
-        TFGraph::set_end(
-            &raw mut (*this).base_js_cache_tester_helper.main_graph,
-            TFGraph::new_node_with_node(
-                &raw mut (*this).base_js_cache_tester_helper.main_graph,
-                CommonOperatorBuilder::end(MachineGraph::common(rt::base_after::<JSCacheTesterHelper, _, _>(this)), 1),
-                TFGraph::start(&raw const (*this).base_js_cache_tester_helper.main_graph),
-            ),
-        );
+        self.main_graph.set_end(self.main_graph.new_node_with_node(
+            rt::base_after!(self.p(), JSCacheTesterHelper, MachineGraph).common().end(1),
+            self.main_graph.start(),
+        ));
     }
 
     #[inline]
-    pub unsafe fn handle(this: *mut Self, node: *mut Node) -> DirectHandle<HeapObject> {
-        let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::HeapConstant, Node::opcode(node));
+    pub unsafe fn handle(&self, node: Ptr<Node>) -> DirectHandle<HeapObject> {
+        let _cmp = matches!(node.opcode(), IrOpcodeValue::HeapConstant);
         rt::check!(_cmp, v8_fatal, c"IrOpcode::kHeapConstant == node->opcode()");
-        DirectHandle::from_handle(heap_constant_of(Node::op(node)))
+        DirectHandle::from_handle(heap_constant_of(node.op()))
     }
 
     #[inline]
-    pub unsafe fn factory(this: *mut Self) -> *mut Factory {
-        Isolate::factory(JSCacheTesterHelper::main_isolate(this as *mut JSCacheTesterHelper))
-    }
+    pub unsafe fn factory(&self) -> Ptr<Factory> { self.main_isolate().factory() }
 }
 
 impl rt::Destroy for JSConstantCacheTester {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JSConstantCacheTester) { JSConstantCacheTester::destroy(this) }
+    unsafe fn destroy(this: *mut JSConstantCacheTester) { JSConstantCacheTester::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -181,67 +162,65 @@ pub struct JSConstantCacheTestZeroConstant1Test {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(JSConstantCacheTestZeroConstant1Test, base: TestWithNativeContextAndZone);
+
 impl JSConstantCacheTestZeroConstant1Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            t = JSConstantCacheTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-            )
-        );
-        let zero = JSGraph::zero_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr();
-        let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::NumberConstant, Node::opcode(zero));
+    pub unsafe fn test_body(&self) {
+        rt::object!(t = JSConstantCacheTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
+        let zero = rt::base_after!(t, JSCacheTesterHelper, JSGraph).zero_constant().to_node_ptr();
+        let _cmp = matches!(zero.opcode(), IrOpcodeValue::NumberConstant);
         rt::check!(_cmp, v8_fatal, c"IrOpcode::kNumberConstant == zero->opcode()");
-        let _cmp =
-            cmp_eq_impl_ptr(zero, JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), 0.0));
-        rt::check!(_cmp, v8_fatal, c"zero == T.ConstantNoHole(0)");
-        check_ne_3!(
+        check_eq!(
             zero,
-            JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), -0.0),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(0.0),
+            c"zero == T.ConstantNoHole(0)"
+        );
+        check_ne!(
+            zero,
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(-0.0),
             c"zero != T.ConstantNoHole(-0.0)"
         );
-        check_ne_3!(
+        check_ne!(
             zero,
-            JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), 1.0),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(1.0),
             c"zero != T.ConstantNoHole(1.0)"
         );
-        check_ne_3!(
+        check_ne!(
             zero,
-            JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), f64::NAN),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(f64::NAN),
             c"zero != T.ConstantNoHole(std::numeric_limits<double>::quiet_NaN())"
         );
-        check_ne_3!(
+        check_ne!(
             zero,
-            MachineGraph::float64_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t), 0.0),
+            rt::base_after!(t, JSCacheTesterHelper, MachineGraph).float64_constant(0.0),
             c"zero != T.Float64Constant(0)"
         );
-        check_ne_3!(
+        check_ne!(
             zero,
-            MachineGraph::int32_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t), 0),
+            rt::base_after!(t, JSCacheTesterHelper, MachineGraph).int32_constant(0),
             c"zero != T.Int32Constant(0)"
         );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ZeroConstant1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 68)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 68), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 68), UniquePtrJSConstantCacheTestZeroConstant1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestZeroConstant1Test>(TestFactoryImpl::<JSConstantCacheTestZeroConstant1Test>::new_js_constant_cache_test_zero_constant1_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".p(), rt::zeroed!(allocator<i8>))).0), c"ZeroConstant1".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 68)).0), get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 68), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 68), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestZeroConstant1Test>(TestFactoryImpl::<JSConstantCacheTestZeroConstant1Test>::new_js_constant_cache_test_zero_constant1_test())).0).release().cast())
     };
 }
 
 impl JSConstantCacheTestZeroConstant1Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(JS_CONSTANT_CACHE_TEST_ZERO_CONSTANT1_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(JS_CONSTANT_CACHE_TEST_ZERO_CONSTANT1_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -261,15 +240,18 @@ pub static JS_CONSTANT_CACHE_TEST_ZERO_CONSTANT1_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSConstantCacheTestZeroConstant1TestVtable {
-        destroy: JSConstantCacheTestZeroConstant1Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSConstantCacheTestZeroConstant1Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: JSConstantCacheTestZeroConstant1Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -279,64 +261,60 @@ pub struct JSConstantCacheTestMinusZeroConstantTest {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(JSConstantCacheTestMinusZeroConstantTest, base: TestWithNativeContextAndZone);
+
 impl JSConstantCacheTestMinusZeroConstantTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            t = JSConstantCacheTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-            )
-        );
-        let minus_zero = JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), -0.0);
-        let zero = JSGraph::zero_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr();
-        let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::NumberConstant, Node::opcode(minus_zero));
+    pub unsafe fn test_body(&self) {
+        rt::object!(t = JSConstantCacheTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
+        let minus_zero = rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(-0.0);
+        let zero = rt::base_after!(t, JSCacheTesterHelper, JSGraph).zero_constant().to_node_ptr();
+        let _cmp = matches!(minus_zero.opcode(), IrOpcodeValue::NumberConstant);
         rt::check!(_cmp, v8_fatal, c"IrOpcode::kNumberConstant == minus_zero->opcode()");
-        let _cmp = cmp_eq_impl_ptr(
+        check_eq!(
             minus_zero,
-            JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), -0.0),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(-0.0),
+            c"minus_zero == T.ConstantNoHole(-0.0)"
         );
-        rt::check!(_cmp, v8_fatal, c"minus_zero == T.ConstantNoHole(-0.0)");
-        check_ne_3!(zero, minus_zero, c"zero != minus_zero");
-        let zero_value = *op_parameter::<f64, OpEqualToF64, OpHashF64>(Node::op(zero));
-        let minus_zero_value = *op_parameter::<f64, OpEqualToF64, OpHashF64>(Node::op(minus_zero));
+        check_ne!(zero, minus_zero, c"zero != minus_zero");
+        let zero_value = *op_parameter::<f64, OpEqualToF64, OpHashF64>(zero.op());
+        let minus_zero_value = *op_parameter::<f64, OpEqualToF64, OpHashF64>(minus_zero.op());
         check!(
-            bit_cast::<usize, f64>(&0.0) == bit_cast::<usize, _>(&raw const zero_value),
+            bit_cast::<usize, f64>(Ptr::to(&mut 0.0)) == bit_cast::<usize, _>(zero_value.p()),
             c"base::bit_cast<uint64_t>(0.0) == base::bit_cast<uint64_t>(zero_value)"
         );
         check!(
-            bit_cast::<usize, f64>(&-0.0) != bit_cast::<usize, _>(&raw const zero_value),
+            bit_cast::<usize, f64>(Ptr::to(&mut -0.0)) != bit_cast::<usize, _>(zero_value.p()),
             c"base::bit_cast<uint64_t>(-0.0) != base::bit_cast<uint64_t>(zero_value)"
         );
         check!(
-            bit_cast::<usize, f64>(&0.0) != bit_cast::<usize, _>(&raw const minus_zero_value),
+            bit_cast::<usize, f64>(Ptr::to(&mut 0.0)) != bit_cast::<usize, _>(minus_zero_value.p()),
             c"base::bit_cast<uint64_t>(0.0) != base::bit_cast<uint64_t>(minus_zero_value)"
         );
         check!(
-            bit_cast::<usize, f64>(&-0.0) == bit_cast::<usize, _>(&raw const minus_zero_value),
+            bit_cast::<usize, f64>(Ptr::to(&mut -0.0)) == bit_cast::<usize, _>(minus_zero_value.p()),
             c"base::bit_cast<uint64_t>(-0.0) == base::bit_cast<uint64_t>(minus_zero_value)"
         );
     }
 }
 
-pub static JS_CONSTANT_CACHE_TEST_MINUS_ZERO_CONSTANT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_CONSTANT_CACHE_TEST_MINUS_ZERO_CONSTANT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_js_constant_cache_test_minus_zero_constant_test_test_info() {
-    *JS_CONSTANT_CACHE_TEST_MINUS_ZERO_CONSTANT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MinusZeroConstant".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 82)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 82), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 82), UniquePtrJSConstantCacheTestMinusZeroConstantTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestMinusZeroConstantTest>(TestFactoryImpl::<JSConstantCacheTestMinusZeroConstantTest>::new_js_constant_cache_test_minus_zero_constant_test())).0) as *mut TestFactoryBase)
+    *JS_CONSTANT_CACHE_TEST_MINUS_ZERO_CONSTANT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".p(), rt::zeroed!(allocator<i8>))).0), c"MinusZeroConstant".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 82)).0), get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 82), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 82), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestMinusZeroConstantTest>(TestFactoryImpl::<JSConstantCacheTestMinusZeroConstantTest>::new_js_constant_cache_test_minus_zero_constant_test())).0).release().cast())
     };
 }
 
 impl JSConstantCacheTestMinusZeroConstantTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(JS_CONSTANT_CACHE_TEST_MINUS_ZERO_CONSTANT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(JS_CONSTANT_CACHE_TEST_MINUS_ZERO_CONSTANT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -356,15 +334,18 @@ pub static JS_CONSTANT_CACHE_TEST_MINUS_ZERO_CONSTANT_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSConstantCacheTestMinusZeroConstantTestVtable {
-        destroy: JSConstantCacheTestMinusZeroConstantTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSConstantCacheTestMinusZeroConstantTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: JSConstantCacheTestMinusZeroConstantTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -374,66 +355,62 @@ pub struct JSConstantCacheTestZeroConstant2Test {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(JSConstantCacheTestZeroConstant2Test, base: TestWithNativeContextAndZone);
+
 impl JSConstantCacheTestZeroConstant2Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            t = JSConstantCacheTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-            )
-        );
-        let zero = JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), 0.0);
-        let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::NumberConstant, Node::opcode(zero));
+    pub unsafe fn test_body(&self) {
+        rt::object!(t = JSConstantCacheTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
+        let zero = rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(0.0);
+        let _cmp = matches!(zero.opcode(), IrOpcodeValue::NumberConstant);
         rt::check!(_cmp, v8_fatal, c"IrOpcode::kNumberConstant == zero->opcode()");
-        let _cmp = cmp_eq_impl_number(zero, JSGraph::zero_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)));
+        let _cmp = cmp_eq_impl_number(zero, rt::base_after!(t, JSCacheTesterHelper, JSGraph).zero_constant());
         rt::check!(_cmp, v8_fatal, c"zero == T.ZeroConstant()");
-        check_ne_3!(
+        check_ne!(
             zero,
-            JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), -0.0),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(-0.0),
             c"zero != T.ConstantNoHole(-0.0)"
         );
-        check_ne_3!(
+        check_ne!(
             zero,
-            JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), 1.0),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(1.0),
             c"zero != T.ConstantNoHole(1.0)"
         );
-        check_ne_3!(
+        check_ne!(
             zero,
-            JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), f64::NAN),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(f64::NAN),
             c"zero != T.ConstantNoHole(std::numeric_limits<double>::quiet_NaN())"
         );
-        check_ne_3!(
+        check_ne!(
             zero,
-            MachineGraph::float64_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t), 0.0),
+            rt::base_after!(t, JSCacheTesterHelper, MachineGraph).float64_constant(0.0),
             c"zero != T.Float64Constant(0)"
         );
-        check_ne_3!(
+        check_ne!(
             zero,
-            MachineGraph::int32_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t), 0),
+            rt::base_after!(t, JSCacheTesterHelper, MachineGraph).int32_constant(0),
             c"zero != T.Int32Constant(0)"
         );
     }
 }
 
-pub static JS_CONSTANT_CACHE_TEST_ZERO_CONSTANT2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_CONSTANT_CACHE_TEST_ZERO_CONSTANT2_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_js_constant_cache_test_zero_constant2_test_test_info() {
-    *JS_CONSTANT_CACHE_TEST_ZERO_CONSTANT2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ZeroConstant2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 103)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 103), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 103), UniquePtrJSConstantCacheTestZeroConstant2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestZeroConstant2Test>(TestFactoryImpl::<JSConstantCacheTestZeroConstant2Test>::new_js_constant_cache_test_zero_constant2_test())).0) as *mut TestFactoryBase)
+    *JS_CONSTANT_CACHE_TEST_ZERO_CONSTANT2_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".p(), rt::zeroed!(allocator<i8>))).0), c"ZeroConstant2".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 103)).0), get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 103), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 103), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestZeroConstant2Test>(TestFactoryImpl::<JSConstantCacheTestZeroConstant2Test>::new_js_constant_cache_test_zero_constant2_test())).0).release().cast())
     };
 }
 
 impl JSConstantCacheTestZeroConstant2Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(JS_CONSTANT_CACHE_TEST_ZERO_CONSTANT2_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(JS_CONSTANT_CACHE_TEST_ZERO_CONSTANT2_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -453,15 +430,18 @@ pub static JS_CONSTANT_CACHE_TEST_ZERO_CONSTANT2_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSConstantCacheTestZeroConstant2TestVtable {
-        destroy: JSConstantCacheTestZeroConstant2Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSConstantCacheTestZeroConstant2Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: JSConstantCacheTestZeroConstant2Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -471,68 +451,69 @@ pub struct JSConstantCacheTestOneConstant1Test {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(JSConstantCacheTestOneConstant1Test, base: TestWithNativeContextAndZone);
+
 impl JSConstantCacheTestOneConstant1Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            t = JSConstantCacheTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-            )
-        );
-        let one = JSGraph::one_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr();
-        let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::NumberConstant, Node::opcode(one));
+    pub unsafe fn test_body(&self) {
+        rt::object!(t = JSConstantCacheTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
+        let one = rt::base_after!(t, JSCacheTesterHelper, JSGraph).one_constant().to_node_ptr();
+        let _cmp = matches!(one.opcode(), IrOpcodeValue::NumberConstant);
         rt::check!(_cmp, v8_fatal, c"IrOpcode::kNumberConstant == one->opcode()");
-        let _cmp = cmp_eq_impl_ptr(one, JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), 1.0));
-        rt::check!(_cmp, v8_fatal, c"one == T.ConstantNoHole(1)");
-        let _cmp = cmp_eq_impl_ptr(one, JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), 1.0));
-        rt::check!(_cmp, v8_fatal, c"one == T.ConstantNoHole(1.0)");
-        check_ne_3!(
+        check_eq!(
             one,
-            JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), 1.01),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(1.0),
+            c"one == T.ConstantNoHole(1)"
+        );
+        check_eq!(
+            one,
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(1.0),
+            c"one == T.ConstantNoHole(1.0)"
+        );
+        check_ne!(
+            one,
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(1.01),
             c"one != T.ConstantNoHole(1.01)"
         );
-        check_ne_3!(
+        check_ne!(
             one,
-            JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), -1.01),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(-1.01),
             c"one != T.ConstantNoHole(-1.01)"
         );
-        check_ne_3!(
+        check_ne!(
             one,
-            JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), f64::NAN),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(f64::NAN),
             c"one != T.ConstantNoHole(std::numeric_limits<double>::quiet_NaN())"
         );
-        check_ne_3!(
+        check_ne!(
             one,
-            MachineGraph::float64_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t), 1.0),
+            rt::base_after!(t, JSCacheTesterHelper, MachineGraph).float64_constant(1.0),
             c"one != T.Float64Constant(1.0)"
         );
-        check_ne_3!(
+        check_ne!(
             one,
-            MachineGraph::int32_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t), 1),
+            rt::base_after!(t, JSCacheTesterHelper, MachineGraph).int32_constant(1),
             c"one != T.Int32Constant(1)"
         );
     }
 }
 
-pub static JS_CONSTANT_CACHE_TEST_ONE_CONSTANT1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_CONSTANT_CACHE_TEST_ONE_CONSTANT1_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_js_constant_cache_test_one_constant1_test_test_info() {
-    *JS_CONSTANT_CACHE_TEST_ONE_CONSTANT1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneConstant1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 117)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 117), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 117), UniquePtrJSConstantCacheTestOneConstant1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestOneConstant1Test>(TestFactoryImpl::<JSConstantCacheTestOneConstant1Test>::new_js_constant_cache_test_one_constant1_test())).0) as *mut TestFactoryBase)
+    *JS_CONSTANT_CACHE_TEST_ONE_CONSTANT1_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".p(), rt::zeroed!(allocator<i8>))).0), c"OneConstant1".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 117)).0), get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 117), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 117), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestOneConstant1Test>(TestFactoryImpl::<JSConstantCacheTestOneConstant1Test>::new_js_constant_cache_test_one_constant1_test())).0).release().cast())
     };
 }
 
 impl JSConstantCacheTestOneConstant1Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(JS_CONSTANT_CACHE_TEST_ONE_CONSTANT1_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(JS_CONSTANT_CACHE_TEST_ONE_CONSTANT1_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -552,15 +533,18 @@ pub static JS_CONSTANT_CACHE_TEST_ONE_CONSTANT1_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSConstantCacheTestOneConstant1TestVtable {
-        destroy: JSConstantCacheTestOneConstant1Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSConstantCacheTestOneConstant1Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: JSConstantCacheTestOneConstant1Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -570,68 +554,66 @@ pub struct JSConstantCacheTestOneConstant2Test {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(JSConstantCacheTestOneConstant2Test, base: TestWithNativeContextAndZone);
+
 impl JSConstantCacheTestOneConstant2Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            t = JSConstantCacheTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-            )
-        );
-        let one = JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), 1.0);
-        let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::NumberConstant, Node::opcode(one));
+    pub unsafe fn test_body(&self) {
+        rt::object!(t = JSConstantCacheTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
+        let one = rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(1.0);
+        let _cmp = matches!(one.opcode(), IrOpcodeValue::NumberConstant);
         rt::check!(_cmp, v8_fatal, c"IrOpcode::kNumberConstant == one->opcode()");
-        let _cmp = cmp_eq_impl_number(one, JSGraph::one_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)));
+        let _cmp = cmp_eq_impl_number(one, rt::base_after!(t, JSCacheTesterHelper, JSGraph).one_constant());
         rt::check!(_cmp, v8_fatal, c"one == T.OneConstant()");
-        let _cmp = cmp_eq_impl_ptr(one, JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), 1.0));
-        rt::check!(_cmp, v8_fatal, c"one == T.ConstantNoHole(1.0)");
-        check_ne_3!(
+        check_eq!(
             one,
-            JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), 1.01),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(1.0),
+            c"one == T.ConstantNoHole(1.0)"
+        );
+        check_ne!(
+            one,
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(1.01),
             c"one != T.ConstantNoHole(1.01)"
         );
-        check_ne_3!(
+        check_ne!(
             one,
-            JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), -1.01),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(-1.01),
             c"one != T.ConstantNoHole(-1.01)"
         );
-        check_ne_3!(
+        check_ne!(
             one,
-            JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), f64::NAN),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(f64::NAN),
             c"one != T.ConstantNoHole(std::numeric_limits<double>::quiet_NaN())"
         );
-        check_ne_3!(
+        check_ne!(
             one,
-            MachineGraph::float64_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t), 1.0),
+            rt::base_after!(t, JSCacheTesterHelper, MachineGraph).float64_constant(1.0),
             c"one != T.Float64Constant(1.0)"
         );
-        check_ne_3!(
+        check_ne!(
             one,
-            MachineGraph::int32_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t), 1),
+            rt::base_after!(t, JSCacheTesterHelper, MachineGraph).int32_constant(1),
             c"one != T.Int32Constant(1)"
         );
     }
 }
 
-pub static JS_CONSTANT_CACHE_TEST_ONE_CONSTANT2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_CONSTANT_CACHE_TEST_ONE_CONSTANT2_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_js_constant_cache_test_one_constant2_test_test_info() {
-    *JS_CONSTANT_CACHE_TEST_ONE_CONSTANT2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneConstant2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 132)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 132), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 132), UniquePtrJSConstantCacheTestOneConstant2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestOneConstant2Test>(TestFactoryImpl::<JSConstantCacheTestOneConstant2Test>::new_js_constant_cache_test_one_constant2_test())).0) as *mut TestFactoryBase)
+    *JS_CONSTANT_CACHE_TEST_ONE_CONSTANT2_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".p(), rt::zeroed!(allocator<i8>))).0), c"OneConstant2".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 132)).0), get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 132), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 132), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestOneConstant2Test>(TestFactoryImpl::<JSConstantCacheTestOneConstant2Test>::new_js_constant_cache_test_one_constant2_test())).0).release().cast())
     };
 }
 
 impl JSConstantCacheTestOneConstant2Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(JS_CONSTANT_CACHE_TEST_ONE_CONSTANT2_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(JS_CONSTANT_CACHE_TEST_ONE_CONSTANT2_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -651,15 +633,18 @@ pub static JS_CONSTANT_CACHE_TEST_ONE_CONSTANT2_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSConstantCacheTestOneConstant2TestVtable {
-        destroy: JSConstantCacheTestOneConstant2Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSConstantCacheTestOneConstant2Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: JSConstantCacheTestOneConstant2Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -669,81 +654,77 @@ pub struct JSConstantCacheTestCanonicalizationsTest {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(JSConstantCacheTestCanonicalizationsTest, base: TestWithNativeContextAndZone);
+
 impl JSConstantCacheTestCanonicalizationsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            t = JSConstantCacheTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-            )
-        );
+    pub unsafe fn test_body(&self) {
+        rt::object!(t = JSConstantCacheTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
         let _cmp = cmp_eq_impl_t_node_t_node(
-            JSGraph::zero_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
-            JSGraph::zero_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).zero_constant(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).zero_constant(),
         );
         rt::check!(_cmp, v8_fatal, c"T.ZeroConstant() == T.ZeroConstant()");
         let _cmp = cmp_eq_impl_t_node_t_node(
-            JSGraph::undefined_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
-            JSGraph::undefined_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).undefined_constant(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).undefined_constant(),
         );
         rt::check!(_cmp, v8_fatal, c"T.UndefinedConstant() == T.UndefinedConstant()");
         let _cmp = cmp_eq_impl_t_node_t_node(
-            JSGraph::the_hole_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
-            JSGraph::the_hole_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).the_hole_constant(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).the_hole_constant(),
         );
         rt::check!(_cmp, v8_fatal, c"T.TheHoleConstant() == T.TheHoleConstant()");
         let _cmp = cmp_eq_impl_t_node_t_node(
-            JSGraph::true_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
-            JSGraph::true_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).true_constant(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).true_constant(),
         );
         rt::check!(_cmp, v8_fatal, c"T.TrueConstant() == T.TrueConstant()");
         let _cmp = cmp_eq_impl_t_node_t_node(
-            JSGraph::false_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
-            JSGraph::false_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).false_constant(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).false_constant(),
         );
         rt::check!(_cmp, v8_fatal, c"T.FalseConstant() == T.FalseConstant()");
         let _cmp = cmp_eq_impl_t_node_t_node(
-            JSGraph::null_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
-            JSGraph::null_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).null_constant(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).null_constant(),
         );
         rt::check!(_cmp, v8_fatal, c"T.NullConstant() == T.NullConstant()");
         let _cmp = cmp_eq_impl_t_node_t_node(
-            JSGraph::zero_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
-            JSGraph::zero_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).zero_constant(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).zero_constant(),
         );
         rt::check!(_cmp, v8_fatal, c"T.ZeroConstant() == T.ZeroConstant()");
         let _cmp = cmp_eq_impl_t_node_t_node(
-            JSGraph::one_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
-            JSGraph::one_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).one_constant(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).one_constant(),
         );
         rt::check!(_cmp, v8_fatal, c"T.OneConstant() == T.OneConstant()");
         let _cmp = cmp_eq_impl_t_node_t_node(
-            JSGraph::nan_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
-            JSGraph::nan_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).nan_constant(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).nan_constant(),
         );
         rt::check!(_cmp, v8_fatal, c"T.NaNConstant() == T.NaNConstant()");
     }
 }
 
-pub static JS_CONSTANT_CACHE_TEST_CANONICALIZATIONS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_CONSTANT_CACHE_TEST_CANONICALIZATIONS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_js_constant_cache_test_canonicalizations_test_test_info() {
-    *JS_CONSTANT_CACHE_TEST_CANONICALIZATIONS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"Canonicalizations".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 147)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 147), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 147), UniquePtrJSConstantCacheTestCanonicalizationsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestCanonicalizationsTest>(TestFactoryImpl::<JSConstantCacheTestCanonicalizationsTest>::new_js_constant_cache_test_canonicalizations_test())).0) as *mut TestFactoryBase)
+    *JS_CONSTANT_CACHE_TEST_CANONICALIZATIONS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".p(), rt::zeroed!(allocator<i8>))).0), c"Canonicalizations".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 147)).0), get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 147), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 147), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestCanonicalizationsTest>(TestFactoryImpl::<JSConstantCacheTestCanonicalizationsTest>::new_js_constant_cache_test_canonicalizations_test())).0).release().cast())
     };
 }
 
 impl JSConstantCacheTestCanonicalizationsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(JS_CONSTANT_CACHE_TEST_CANONICALIZATIONS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(JS_CONSTANT_CACHE_TEST_CANONICALIZATIONS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -763,15 +744,18 @@ pub static JS_CONSTANT_CACHE_TEST_CANONICALIZATIONS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSConstantCacheTestCanonicalizationsTestVtable {
-        destroy: JSConstantCacheTestCanonicalizationsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSConstantCacheTestCanonicalizationsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: JSConstantCacheTestCanonicalizationsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -781,32 +765,29 @@ pub struct JSConstantCacheTestNoAliasingTest {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(JSConstantCacheTestNoAliasingTest, base: TestWithNativeContextAndZone);
+
 impl JSConstantCacheTestNoAliasingTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            t = JSConstantCacheTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-            )
-        );
-        let mut nodes: [*mut Node; 10] = [
-            JSGraph::undefined_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            JSGraph::the_hole_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            JSGraph::true_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            JSGraph::false_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            JSGraph::null_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            JSGraph::zero_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            JSGraph::one_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            JSGraph::nan_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), 21.0),
-            JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), 22.2),
+    pub unsafe fn test_body(&self) {
+        rt::object!(t = JSConstantCacheTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
+        let mut nodes: [Ptr<Node>; 10] = [
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).undefined_constant().to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).the_hole_constant().to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).true_constant().to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).false_constant().to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).null_constant().to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).zero_constant().to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).one_constant().to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).nan_constant().to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(21.0),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(22.2),
         ];
         for i in 0..arraysize!(nodes) {
             for j in 0..arraysize!(nodes) {
                 if i != j {
-                    check_ne_3!(
-                        *(&raw mut nodes as *mut *mut Node).add(i),
-                        *(&raw mut nodes as *mut *mut Node).add(j),
+                    check_ne!(
+                        *nodes.p().cast::<Ptr<Node>>().add(i),
+                        *nodes.p().cast::<Ptr<Node>>().add(j),
                         c"nodes[i] != nodes[j]"
                     );
                 }
@@ -815,54 +796,58 @@ impl JSConstantCacheTestNoAliasingTest {
     }
 }
 
-pub static JS_CONSTANT_CACHE_TEST_NO_ALIASING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_CONSTANT_CACHE_TEST_NO_ALIASING_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_js_constant_cache_test_no_aliasing_test_test_info() {
-    *JS_CONSTANT_CACHE_TEST_NO_ALIASING_TEST_TEST_INFO.start() = {
+    *JS_CONSTANT_CACHE_TEST_NO_ALIASING_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"NoAliasing".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"NoAliasing".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    161,
                 ))
                 .0,
-                161,
-            ))
-            .0,
+            ),
             get_type_id_test_with_native_context_and_zone(),
             SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(),
                 161,
             ),
             SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(),
                 161,
             ),
-            UniquePtrJSConstantCacheTestNoAliasingTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestNoAliasingTest>(
                     TestFactoryImpl::<JSConstantCacheTestNoAliasingTest>::new_js_constant_cache_test_no_aliasing_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl JSConstantCacheTestNoAliasingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(JS_CONSTANT_CACHE_TEST_NO_ALIASING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(JS_CONSTANT_CACHE_TEST_NO_ALIASING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -882,15 +867,18 @@ pub static JS_CONSTANT_CACHE_TEST_NO_ALIASING_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSConstantCacheTestNoAliasingTestVtable {
-        destroy: JSConstantCacheTestNoAliasingTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSConstantCacheTestNoAliasingTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: JSConstantCacheTestNoAliasingTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -900,45 +888,43 @@ pub struct JSConstantCacheTestCanonicalizingNumbersTest {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(JSConstantCacheTestCanonicalizingNumbersTest, base: TestWithNativeContextAndZone);
+
 impl JSConstantCacheTestCanonicalizingNumbersTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            t = JSConstantCacheTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-            )
-        );
+    pub unsafe fn test_body(&self) {
+        rt::object!(t = JSConstantCacheTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
         let range = ValueHelper::float64_vector();
         for i in rt::values(range.begin(), range.end()) {
-            let node = JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), i);
+            let node = rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(i);
             for _ in 0..5i32 {
-                let _cmp =
-                    cmp_eq_impl_ptr(node, JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), i));
-                rt::check!(_cmp, v8_fatal, c"node == T.ConstantNoHole(i)");
+                check_eq!(
+                    node,
+                    rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(i),
+                    c"node == T.ConstantNoHole(i)"
+                );
             }
         }
     }
 }
 
-pub static JS_CONSTANT_CACHE_TEST_CANONICALIZING_NUMBERS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_CONSTANT_CACHE_TEST_CANONICALIZING_NUMBERS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_js_constant_cache_test_canonicalizing_numbers_test_test_info() {
-    *JS_CONSTANT_CACHE_TEST_CANONICALIZING_NUMBERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CanonicalizingNumbers".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 177)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 177), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 177), UniquePtrJSConstantCacheTestCanonicalizingNumbersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestCanonicalizingNumbersTest>(TestFactoryImpl::<JSConstantCacheTestCanonicalizingNumbersTest>::new_js_constant_cache_test_canonicalizing_numbers_test())).0) as *mut TestFactoryBase)
+    *JS_CONSTANT_CACHE_TEST_CANONICALIZING_NUMBERS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".p(), rt::zeroed!(allocator<i8>))).0), c"CanonicalizingNumbers".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 177)).0), get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 177), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 177), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestCanonicalizingNumbersTest>(TestFactoryImpl::<JSConstantCacheTestCanonicalizingNumbersTest>::new_js_constant_cache_test_canonicalizing_numbers_test())).0).release().cast())
     };
 }
 
 impl JSConstantCacheTestCanonicalizingNumbersTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(JS_CONSTANT_CACHE_TEST_CANONICALIZING_NUMBERS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(JS_CONSTANT_CACHE_TEST_CANONICALIZING_NUMBERS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -958,15 +944,18 @@ pub static JS_CONSTANT_CACHE_TEST_CANONICALIZING_NUMBERS_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSConstantCacheTestCanonicalizingNumbersTestVtable {
-        destroy: JSConstantCacheTestCanonicalizingNumbersTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSConstantCacheTestCanonicalizingNumbersTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: JSConstantCacheTestCanonicalizingNumbersTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -976,105 +965,87 @@ pub struct JSConstantCacheTestHeapNumbersTest {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(JSConstantCacheTestHeapNumbersTest, base: TestWithNativeContextAndZone);
+
 impl JSConstantCacheTestHeapNumbersTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            t = JSConstantCacheTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-            )
-        );
+    pub unsafe fn test_body(&self) {
+        rt::object!(t = JSConstantCacheTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
         let range = ValueHelper::float64_vector();
         for value in rt::values(range.begin(), range.end()) {
-            let num = Handle::<Object>::from_handle::<Number>(JSHeapBrokerTestBase::canonical_handle(
-                &raw mut (*t).base_js_heap_broker_test_base,
-                FactoryBase::<Factory>::new_number_young(
-                    JSConstantCacheTester::factory(t) as *mut FactoryBase<Factory>,
-                    value,
-                )
-                .deref_2(),
-            ));
-            let heap = JSHeapBrokerTestBase::canonical_handle::<HeapNumber, _>(
-                &raw mut (*t).base_js_heap_broker_test_base,
-                FactoryBase::<Factory>::new_heap_number_young(
-                    JSConstantCacheTester::factory(t) as *mut FactoryBase<Factory>,
-                    value,
-                )
-                .deref(),
+            let num = Handle::<Object>::from_handle_number(
+                t.base_js_heap_broker_test_base.canonical_handle(t.factory().new_number_young(value).deref()),
             );
-            let node1 = JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), value);
-            let node2 = JSGraph::constant_no_hole_object_ref(
-                rt::base_after::<JSCacheTesterHelper, _, _>(t),
-                make_ref_handle_object(JSHeapBrokerTestBase::broker(&raw mut (*t).base_js_heap_broker_test_base), num),
-                JSHeapBrokerTestBase::broker(&raw mut (*t).base_js_heap_broker_test_base),
+            let heap = t.base_js_heap_broker_test_base.canonical_handle::<HeapNumber, _, Handle_2<HeapNumber>>(
+                t.factory().new_heap_number_young(value).deref(),
             );
-            let node3 = JSGraph::constant_no_hole_object_ref(
-                rt::base_after::<JSCacheTesterHelper, _, _>(t),
-                make_ref_handle::<_, HeapNumberRef>(
-                    JSHeapBrokerTestBase::broker(&raw mut (*t).base_js_heap_broker_test_base),
-                    heap,
-                )
-                .base
-                .base,
-                JSHeapBrokerTestBase::broker(&raw mut (*t).base_js_heap_broker_test_base),
+            let node1 = rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(value);
+            let node2 = rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole_object_ref(
+                make_ref_handle_object(t.base_js_heap_broker_test_base.broker(), num),
+                t.base_js_heap_broker_test_base.broker(),
             );
-            let _cmp = cmp_eq_impl_ptr(node1, node2);
-            rt::check!(_cmp, v8_fatal, c"node1 == node2");
-            let _cmp = cmp_eq_impl_ptr(node1, node3);
-            rt::check!(_cmp, v8_fatal, c"node1 == node3");
+            let node3 = rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole_object_ref(
+                make_ref_handle::<_, HeapNumberRef>(t.base_js_heap_broker_test_base.broker(), heap).base.base,
+                t.base_js_heap_broker_test_base.broker(),
+            );
+            check_eq!(node1, node2, c"node1 == node2");
+            check_eq!(node1, node3, c"node1 == node3");
         }
     }
 }
 
-pub static JS_CONSTANT_CACHE_TEST_HEAP_NUMBERS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_CONSTANT_CACHE_TEST_HEAP_NUMBERS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_js_constant_cache_test_heap_numbers_test_test_info() {
-    *JS_CONSTANT_CACHE_TEST_HEAP_NUMBERS_TEST_TEST_INFO.start() = {
+    *JS_CONSTANT_CACHE_TEST_HEAP_NUMBERS_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"HeapNumbers".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"HeapNumbers".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    188,
                 ))
                 .0,
-                188,
-            ))
-            .0,
+            ),
             get_type_id_test_with_native_context_and_zone(),
             SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(),
                 188,
             ),
             SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(),
                 188,
             ),
-            UniquePtrJSConstantCacheTestHeapNumbersTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestHeapNumbersTest>(
                     TestFactoryImpl::<JSConstantCacheTestHeapNumbersTest>::new_js_constant_cache_test_heap_numbers_test(
                     ),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl JSConstantCacheTestHeapNumbersTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(JS_CONSTANT_CACHE_TEST_HEAP_NUMBERS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(JS_CONSTANT_CACHE_TEST_HEAP_NUMBERS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -1094,15 +1065,18 @@ pub static JS_CONSTANT_CACHE_TEST_HEAP_NUMBERS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSConstantCacheTestHeapNumbersTestVtable {
-        destroy: JSConstantCacheTestHeapNumbersTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSConstantCacheTestHeapNumbersTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: JSConstantCacheTestHeapNumbersTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1112,23 +1086,16 @@ pub struct JSConstantCacheTestOddballHandleTest {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(JSConstantCacheTestOddballHandleTest, base: TestWithNativeContextAndZone);
+
 impl JSConstantCacheTestOddballHandleTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            t = JSConstantCacheTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-            )
-        );
+    pub unsafe fn test_body(&self) {
+        rt::object!(t = JSConstantCacheTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
         let _cmp = cmp_eq_impl_t_node_node(
-            JSGraph::undefined_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
-            JSGraph::constant_no_hole_object_ref(
-                rt::base_after::<JSCacheTesterHelper, _, _>(t),
-                JSHeapBroker::undefined_value(JSHeapBrokerTestBase::broker(
-                    &raw mut (*t).base_js_heap_broker_test_base,
-                ))
-                .base,
-                JSHeapBrokerTestBase::broker(&raw mut (*t).base_js_heap_broker_test_base),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).undefined_constant(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole_object_ref(
+                t.base_js_heap_broker_test_base.broker().undefined_value().base,
+                t.base_js_heap_broker_test_base.broker(),
             ),
         );
         rt::check!(
@@ -1137,68 +1104,58 @@ impl JSConstantCacheTestOddballHandleTest {
             c"T.UndefinedConstant() == T.ConstantNoHole(T.broker()->undefined_value(), T.broker())"
         );
         let _cmp = cmp_eq_impl_t_node_node(
-            JSGraph::true_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
-            JSGraph::constant_no_hole_object_ref(
-                rt::base_after::<JSCacheTesterHelper, _, _>(t),
-                JSHeapBroker::true_value(JSHeapBrokerTestBase::broker(&raw mut (*t).base_js_heap_broker_test_base))
-                    .base,
-                JSHeapBrokerTestBase::broker(&raw mut (*t).base_js_heap_broker_test_base),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).true_constant(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole_object_ref(
+                t.base_js_heap_broker_test_base.broker().true_value().base,
+                t.base_js_heap_broker_test_base.broker(),
             ),
         );
         rt::check!(_cmp, v8_fatal, c"T.TrueConstant() == T.ConstantNoHole(T.broker()->true_value(), T.broker())");
         let _cmp = cmp_eq_impl_t_node_node(
-            JSGraph::false_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
-            JSGraph::constant_no_hole_object_ref(
-                rt::base_after::<JSCacheTesterHelper, _, _>(t),
-                JSHeapBroker::false_value(JSHeapBrokerTestBase::broker(&raw mut (*t).base_js_heap_broker_test_base))
-                    .base,
-                JSHeapBrokerTestBase::broker(&raw mut (*t).base_js_heap_broker_test_base),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).false_constant(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole_object_ref(
+                t.base_js_heap_broker_test_base.broker().false_value().base,
+                t.base_js_heap_broker_test_base.broker(),
             ),
         );
         rt::check!(_cmp, v8_fatal, c"T.FalseConstant() == T.ConstantNoHole(T.broker()->false_value(), T.broker())");
         let _cmp = cmp_eq_impl_t_node_node(
-            JSGraph::null_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
-            JSGraph::constant_no_hole_object_ref(
-                rt::base_after::<JSCacheTesterHelper, _, _>(t),
-                JSHeapBroker::null_value(JSHeapBrokerTestBase::broker(&raw mut (*t).base_js_heap_broker_test_base))
-                    .base,
-                JSHeapBrokerTestBase::broker(&raw mut (*t).base_js_heap_broker_test_base),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).null_constant(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole_object_ref(
+                t.base_js_heap_broker_test_base.broker().null_value().base,
+                t.base_js_heap_broker_test_base.broker(),
             ),
         );
         rt::check!(_cmp, v8_fatal, c"T.NullConstant() == T.ConstantNoHole(T.broker()->null_value(), T.broker())");
         let _cmp = cmp_eq_impl_t_node_node(
-            JSGraph::nan_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)),
-            JSGraph::constant_no_hole_object_ref(
-                rt::base_after::<JSCacheTesterHelper, _, _>(t),
-                JSHeapBroker::nan_value(JSHeapBrokerTestBase::broker(&raw mut (*t).base_js_heap_broker_test_base))
-                    .base
-                    .base,
-                JSHeapBrokerTestBase::broker(&raw mut (*t).base_js_heap_broker_test_base),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).nan_constant(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole_object_ref(
+                t.base_js_heap_broker_test_base.broker().nan_value().base.base,
+                t.base_js_heap_broker_test_base.broker(),
             ),
         );
         rt::check!(_cmp, v8_fatal, c"T.NaNConstant() == T.ConstantNoHole(T.broker()->nan_value(), T.broker())");
     }
 }
 
-pub static JS_CONSTANT_CACHE_TEST_ODDBALL_HANDLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_CONSTANT_CACHE_TEST_ODDBALL_HANDLE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_js_constant_cache_test_oddball_handle_test_test_info() {
-    *JS_CONSTANT_CACHE_TEST_ODDBALL_HANDLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OddballHandle".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 203)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 203), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 203), UniquePtrJSConstantCacheTestOddballHandleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestOddballHandleTest>(TestFactoryImpl::<JSConstantCacheTestOddballHandleTest>::new_js_constant_cache_test_oddball_handle_test())).0) as *mut TestFactoryBase)
+    *JS_CONSTANT_CACHE_TEST_ODDBALL_HANDLE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".p(), rt::zeroed!(allocator<i8>))).0), c"OddballHandle".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 203)).0), get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 203), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 203), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestOddballHandleTest>(TestFactoryImpl::<JSConstantCacheTestOddballHandleTest>::new_js_constant_cache_test_oddball_handle_test())).0).release().cast())
     };
 }
 
 impl JSConstantCacheTestOddballHandleTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(JS_CONSTANT_CACHE_TEST_ODDBALL_HANDLE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(JS_CONSTANT_CACHE_TEST_ODDBALL_HANDLE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -1218,15 +1175,18 @@ pub static JS_CONSTANT_CACHE_TEST_ODDBALL_HANDLE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSConstantCacheTestOddballHandleTestVtable {
-        destroy: JSConstantCacheTestOddballHandleTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSConstantCacheTestOddballHandleTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: JSConstantCacheTestOddballHandleTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1236,83 +1196,62 @@ pub struct JSConstantCacheTestOddballValuesTest {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(JSConstantCacheTestOddballValuesTest, base: TestWithNativeContextAndZone);
+
 impl JSConstantCacheTestOddballValuesTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            t = JSConstantCacheTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-            )
-        );
+    pub unsafe fn test_body(&self) {
+        rt::object!(t = JSConstantCacheTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
         let _cmp = cmp_eq_impl_tagged_heap_object(
-            FactoryBase::<Factory>::undefined_value(JSConstantCacheTester::factory(t) as *mut FactoryBase<Factory>)
-                .deref(),
-            JSConstantCacheTester::handle(
-                t,
-                JSGraph::undefined_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            )
-            .deref_heap_object(),
+            t.factory().undefined_value().deref(),
+            t.handle(rt::base_after!(t, JSCacheTesterHelper, JSGraph).undefined_constant().to_node_ptr())
+                .deref_heap_object(),
         );
         rt::check!(_cmp, v8_fatal, c"*T.factory()->undefined_value() == *T.handle(T.UndefinedConstant())");
         let _cmp = cmp_eq_impl_tagged_heap_object(
-            FactoryBase::<Factory>::the_hole_value(JSConstantCacheTester::factory(t) as *mut FactoryBase<Factory>)
-                .deref(),
-            JSConstantCacheTester::handle(
-                t,
-                JSGraph::the_hole_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            )
-            .deref_heap_object(),
+            t.factory().the_hole_value().deref(),
+            t.handle(rt::base_after!(t, JSCacheTesterHelper, JSGraph).the_hole_constant().to_node_ptr())
+                .deref_heap_object(),
         );
         rt::check!(_cmp, v8_fatal, c"*T.factory()->the_hole_value() == *T.handle(T.TheHoleConstant())");
         let _cmp = cmp_eq_impl_tagged_heap_object(
-            FactoryBase::<Factory>::true_value(JSConstantCacheTester::factory(t) as *mut FactoryBase<Factory>).deref(),
-            JSConstantCacheTester::handle(
-                t,
-                JSGraph::true_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            )
-            .deref_heap_object(),
+            t.factory().true_value().deref(),
+            t.handle(rt::base_after!(t, JSCacheTesterHelper, JSGraph).true_constant().to_node_ptr())
+                .deref_heap_object(),
         );
         rt::check!(_cmp, v8_fatal, c"*T.factory()->true_value() == *T.handle(T.TrueConstant())");
         let _cmp = cmp_eq_impl_tagged_heap_object(
-            FactoryBase::<Factory>::false_value(JSConstantCacheTester::factory(t) as *mut FactoryBase<Factory>).deref(),
-            JSConstantCacheTester::handle(
-                t,
-                JSGraph::false_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            )
-            .deref_heap_object(),
+            t.factory().false_value().deref(),
+            t.handle(rt::base_after!(t, JSCacheTesterHelper, JSGraph).false_constant().to_node_ptr())
+                .deref_heap_object(),
         );
         rt::check!(_cmp, v8_fatal, c"*T.factory()->false_value() == *T.handle(T.FalseConstant())");
         let _cmp = cmp_eq_impl_tagged_heap_object(
-            FactoryBase::<Factory>::null_value(JSConstantCacheTester::factory(t) as *mut FactoryBase<Factory>).deref(),
-            JSConstantCacheTester::handle(
-                t,
-                JSGraph::null_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            )
-            .deref_heap_object(),
+            t.factory().null_value().deref(),
+            t.handle(rt::base_after!(t, JSCacheTesterHelper, JSGraph).null_constant().to_node_ptr())
+                .deref_heap_object(),
         );
         rt::check!(_cmp, v8_fatal, c"*T.factory()->null_value() == *T.handle(T.NullConstant())");
     }
 }
 
-pub static JS_CONSTANT_CACHE_TEST_ODDBALL_VALUES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_CONSTANT_CACHE_TEST_ODDBALL_VALUES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_js_constant_cache_test_oddball_values_test_test_info() {
-    *JS_CONSTANT_CACHE_TEST_ODDBALL_VALUES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OddballValues".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 218)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 218), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 218), UniquePtrJSConstantCacheTestOddballValuesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestOddballValuesTest>(TestFactoryImpl::<JSConstantCacheTestOddballValuesTest>::new_js_constant_cache_test_oddball_values_test())).0) as *mut TestFactoryBase)
+    *JS_CONSTANT_CACHE_TEST_ODDBALL_VALUES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".p(), rt::zeroed!(allocator<i8>))).0), c"OddballValues".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 218)).0), get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 218), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 218), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestOddballValuesTest>(TestFactoryImpl::<JSConstantCacheTestOddballValuesTest>::new_js_constant_cache_test_oddball_values_test())).0).release().cast())
     };
 }
 
 impl JSConstantCacheTestOddballValuesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(JS_CONSTANT_CACHE_TEST_ODDBALL_VALUES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(JS_CONSTANT_CACHE_TEST_ODDBALL_VALUES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -1332,15 +1271,18 @@ pub static JS_CONSTANT_CACHE_TEST_ODDBALL_VALUES_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSConstantCacheTestOddballValuesTestVtable {
-        destroy: JSConstantCacheTestOddballValuesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSConstantCacheTestOddballValuesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: JSConstantCacheTestOddballValuesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1350,31 +1292,32 @@ pub struct JSConstantCacheTestExternalReferencesTest {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(JSConstantCacheTestExternalReferencesTest, base: TestWithNativeContextAndZone);
+
 impl JSConstantCacheTestExternalReferencesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // TODO(titzer): test canonicalization of external references.
     }
 }
 
-pub static JS_CONSTANT_CACHE_TEST_EXTERNAL_REFERENCES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static JS_CONSTANT_CACHE_TEST_EXTERNAL_REFERENCES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_js_constant_cache_test_external_references_test_test_info() {
-    *JS_CONSTANT_CACHE_TEST_EXTERNAL_REFERENCES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ExternalReferences".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 228)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 228), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 228), UniquePtrJSConstantCacheTestExternalReferencesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestExternalReferencesTest>(TestFactoryImpl::<JSConstantCacheTestExternalReferencesTest>::new_js_constant_cache_test_external_references_test())).0) as *mut TestFactoryBase)
+    *JS_CONSTANT_CACHE_TEST_EXTERNAL_REFERENCES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".p(), rt::zeroed!(allocator<i8>))).0), c"ExternalReferences".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 228)).0), get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 228), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 228), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestExternalReferencesTest>(TestFactoryImpl::<JSConstantCacheTestExternalReferencesTest>::new_js_constant_cache_test_external_references_test())).0).release().cast())
     };
 }
 
 impl JSConstantCacheTestExternalReferencesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(JS_CONSTANT_CACHE_TEST_EXTERNAL_REFERENCES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(JS_CONSTANT_CACHE_TEST_EXTERNAL_REFERENCES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -1394,31 +1337,34 @@ pub static JS_CONSTANT_CACHE_TEST_EXTERNAL_REFERENCES_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSConstantCacheTestExternalReferencesTestVtable {
-        destroy: JSConstantCacheTestExternalReferencesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSConstantCacheTestExternalReferencesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: JSConstantCacheTestExternalReferencesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
-pub unsafe fn contains(nodes: *mut NodeVector, n: *mut Node) -> bool {
-    for i in 0..NodeVector::size(nodes) {
-        if *NodeVector::at_mut(nodes, i) == n {
+pub unsafe fn contains(nodes: Ptr<NodeVector>, n: Ptr<Node>) -> bool {
+    for i in 0..nodes.size() {
+        if *nodes.at_mut(i) == n {
             return true;
         }
     }
     false
 }
 
-pub unsafe fn check_get_cached_nodes_contains(t: *mut JSConstantCacheTester, n: *mut Node) {
-    let mut nodes = NodeVector::new(JSCacheTesterHelper::main_zone(t as *mut JSCacheTesterHelper));
-    JSGraph::get_cached_nodes(rt::base_after::<JSCacheTesterHelper, _, _>(t), &raw mut nodes);
-    check!(contains(&raw mut nodes, n), c"Contains(&nodes, n)");
+pub unsafe fn check_get_cached_nodes_contains(t: Ptr<JSConstantCacheTester>, n: Ptr<Node>) {
+    let mut nodes = NodeVector::new(t.main_zone());
+    rt::base_after!(t, JSCacheTesterHelper, JSGraph).get_cached_nodes(nodes.p());
+    check!(contains(nodes.p(), n), c"Contains(&nodes, n)");
 }
 
 #[repr(C)]
@@ -1427,73 +1373,69 @@ pub struct JSConstantCacheTestJSGraphGetCachedNodes1Test {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(JSConstantCacheTestJSGraphGetCachedNodes1Test, base: TestWithNativeContextAndZone);
+
 impl JSConstantCacheTestJSGraphGetCachedNodes1Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            t = JSConstantCacheTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-            )
+    pub unsafe fn test_body(&self) {
+        rt::object!(t = JSConstantCacheTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
+        check_get_cached_nodes_contains(
+            t,
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).true_constant().to_node_ptr(),
         );
         check_get_cached_nodes_contains(
             t,
-            JSGraph::true_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).undefined_constant().to_node_ptr(),
         );
         check_get_cached_nodes_contains(
             t,
-            JSGraph::undefined_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).the_hole_constant().to_node_ptr(),
         );
         check_get_cached_nodes_contains(
             t,
-            JSGraph::the_hole_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).true_constant().to_node_ptr(),
         );
         check_get_cached_nodes_contains(
             t,
-            JSGraph::true_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).false_constant().to_node_ptr(),
         );
         check_get_cached_nodes_contains(
             t,
-            JSGraph::false_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).null_constant().to_node_ptr(),
         );
         check_get_cached_nodes_contains(
             t,
-            JSGraph::null_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).zero_constant().to_node_ptr(),
         );
         check_get_cached_nodes_contains(
             t,
-            JSGraph::zero_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).one_constant().to_node_ptr(),
         );
         check_get_cached_nodes_contains(
             t,
-            JSGraph::one_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-        );
-        check_get_cached_nodes_contains(
-            t,
-            JSGraph::nan_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).nan_constant().to_node_ptr(),
         );
     }
 }
 
-pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES1_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES1_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_js_constant_cache_test_js_graph_get_cached_nodes1_test_test_info() {
-    *JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSGraph_GetCachedNodes1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 245)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 245), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 245), UniquePtrJSConstantCacheTestJSGraphGetCachedNodes1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestJSGraphGetCachedNodes1Test>(TestFactoryImpl::<JSConstantCacheTestJSGraphGetCachedNodes1Test>::new_js_constant_cache_test_js_graph_get_cached_nodes1_test())).0) as *mut TestFactoryBase)
+    *JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES1_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".p(), rt::zeroed!(allocator<i8>))).0), c"JSGraph_GetCachedNodes1".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 245)).0), get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 245), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 245), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestJSGraphGetCachedNodes1Test>(TestFactoryImpl::<JSConstantCacheTestJSGraphGetCachedNodes1Test>::new_js_constant_cache_test_js_graph_get_cached_nodes1_test())).0).release().cast())
     };
 }
 
 impl JSConstantCacheTestJSGraphGetCachedNodes1Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES1_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES1_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -1513,15 +1455,18 @@ pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES1_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSConstantCacheTestJSGraphGetCachedNodes1TestVtable {
-        destroy: JSConstantCacheTestJSGraphGetCachedNodes1Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSConstantCacheTestJSGraphGetCachedNodes1Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: JSConstantCacheTestJSGraphGetCachedNodes1Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1531,30 +1476,25 @@ pub struct JSConstantCacheTestJSGraphGetCachedNodesInt32Test {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(JSConstantCacheTestJSGraphGetCachedNodesInt32Test, base: TestWithNativeContextAndZone);
+
 impl JSConstantCacheTestJSGraphGetCachedNodesInt32Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            t = JSConstantCacheTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-            )
-        );
+    pub unsafe fn test_body(&self) {
+        rt::object!(t = JSConstantCacheTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
         let mut constants: [i32; 41] = [
             0, 1, 1, 1, 1, 2, 3, 4, 11, 12, 13, 14, 55, -55, -44, -33, -22, -11, 16, 16, 17, 17, 18, 18, 19, 19, 20,
             20, 21, 21, 22, 23, 24, 25, 15, 30, 31, 45, 46, 47, 48,
         ];
         let mut i: usize = 0;
         while i < arraysize!(constants) {
-            let count_before = TFGraph::node_count(MachineGraph::graph(rt::base_after::<JSCacheTesterHelper, _, _>(t)));
-            let mut nodes_before = NodeVector::new(JSCacheTesterHelper::main_zone(t as *mut JSCacheTesterHelper));
-            JSGraph::get_cached_nodes(rt::base_after::<JSCacheTesterHelper, _, _>(t), &raw mut nodes_before);
-            let n = MachineGraph::int32_constant(
-                rt::base_after::<JSCacheTesterHelper, _, _>(t),
-                *(&raw mut constants as *mut i32).add(i),
-            );
-            if (Node::id(n) as usize) < count_before {
+            let count_before = rt::base_after!(t, JSCacheTesterHelper, MachineGraph).graph().node_count();
+            let mut nodes_before = NodeVector::new(t.main_zone());
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).get_cached_nodes(nodes_before.p());
+            let n = rt::base_after!(t, JSCacheTesterHelper, MachineGraph)
+                .int32_constant(*constants.p().cast::<i32>().add(i));
+            if (n.id() as usize) < count_before {
                 // An old ID indicates a cached node. It should have been in the set.
-                check!(contains(&raw mut nodes_before, n), c"Contains(&nodes_before, n)");
+                check!(contains(nodes_before.p(), n), c"Contains(&nodes_before, n)");
             }
             // Old or new, it should be in the cached set afterwards.
             check_get_cached_nodes_contains(t, n);
@@ -1563,27 +1503,25 @@ impl JSConstantCacheTestJSGraphGetCachedNodesInt32Test {
     }
 }
 
-pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_INT32_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_INT32_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_js_constant_cache_test_js_graph_get_cached_nodes_int32_test_test_info() {
-    *JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_INT32_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSGraph_GetCachedNodes_int32".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 258)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 258), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 258), UniquePtrJSConstantCacheTestJSGraphGetCachedNodesInt32Test::release(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestJSGraphGetCachedNodesInt32Test>(TestFactoryImpl::<JSConstantCacheTestJSGraphGetCachedNodesInt32Test>::new_js_constant_cache_test_js_graph_get_cached_nodes_int32_test())).0) as *mut TestFactoryBase)
+    *JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_INT32_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".p(), rt::zeroed!(allocator<i8>))).0), c"JSGraph_GetCachedNodes_int32".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 258)).0), get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 258), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 258), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestJSGraphGetCachedNodesInt32Test>(TestFactoryImpl::<JSConstantCacheTestJSGraphGetCachedNodesInt32Test>::new_js_constant_cache_test_js_graph_get_cached_nodes_int32_test())).0).release().cast())
     };
 }
 
 impl JSConstantCacheTestJSGraphGetCachedNodesInt32Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            rt::table!(JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_INT32_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_INT32_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -1603,15 +1541,18 @@ pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_INT32_TEST_VTABLE: r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSConstantCacheTestJSGraphGetCachedNodesInt32TestVtable {
-        destroy: JSConstantCacheTestJSGraphGetCachedNodesInt32Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSConstantCacheTestJSGraphGetCachedNodesInt32Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: JSConstantCacheTestJSGraphGetCachedNodesInt32Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1621,30 +1562,25 @@ pub struct JSConstantCacheTestJSGraphGetCachedNodesFloat64Test {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(JSConstantCacheTestJSGraphGetCachedNodesFloat64Test, base: TestWithNativeContextAndZone);
+
 impl JSConstantCacheTestJSGraphGetCachedNodesFloat64Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            t = JSConstantCacheTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-            )
-        );
+    pub unsafe fn test_body(&self) {
+        rt::object!(t = JSConstantCacheTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
         let mut constants: [f64; 22] = [
             0.0, 11.1, 12.2, 13.0, 14.0, 55.5, -55.5, -44.4, -33.0, -22.0, -11.0, 0.0, 11.1, 11.1, 12.3, 12.3, 11.0,
             11.0, -33.3, -33.3, -22.0, -11.0,
         ];
         let mut i: usize = 0;
         while i < arraysize!(constants) {
-            let count_before = TFGraph::node_count(MachineGraph::graph(rt::base_after::<JSCacheTesterHelper, _, _>(t)));
-            let mut nodes_before = NodeVector::new(JSCacheTesterHelper::main_zone(t as *mut JSCacheTesterHelper));
-            JSGraph::get_cached_nodes(rt::base_after::<JSCacheTesterHelper, _, _>(t), &raw mut nodes_before);
-            let n = MachineGraph::float64_constant(
-                rt::base_after::<JSCacheTesterHelper, _, _>(t),
-                *(&raw mut constants as *mut f64).add(i),
-            );
-            if (Node::id(n) as usize) < count_before {
+            let count_before = rt::base_after!(t, JSCacheTesterHelper, MachineGraph).graph().node_count();
+            let mut nodes_before = NodeVector::new(t.main_zone());
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).get_cached_nodes(nodes_before.p());
+            let n = rt::base_after!(t, JSCacheTesterHelper, MachineGraph)
+                .float64_constant(*constants.p().cast::<f64>().add(i));
+            if (n.id() as usize) < count_before {
                 // An old ID indicates a cached node. It should have been in the set.
-                check!(contains(&raw mut nodes_before, n), c"Contains(&nodes_before, n)");
+                check!(contains(nodes_before.p(), n), c"Contains(&nodes_before, n)");
             }
             // Old or new, it should be in the cached set afterwards.
             check_get_cached_nodes_contains(t, n);
@@ -1653,27 +1589,25 @@ impl JSConstantCacheTestJSGraphGetCachedNodesFloat64Test {
     }
 }
 
-pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_FLOAT64_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_FLOAT64_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_js_constant_cache_test_js_graph_get_cached_nodes_float64_test_test_info() {
-    *JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_FLOAT64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSGraph_GetCachedNodes_float64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 280)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 280), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 280), UniquePtrJSConstantCacheTestJSGraphGetCachedNodesFloat64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestJSGraphGetCachedNodesFloat64Test>(TestFactoryImpl::<JSConstantCacheTestJSGraphGetCachedNodesFloat64Test>::new_js_constant_cache_test_js_graph_get_cached_nodes_float64_test())).0) as *mut TestFactoryBase)
+    *JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_FLOAT64_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".p(), rt::zeroed!(allocator<i8>))).0), c"JSGraph_GetCachedNodes_float64".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 280)).0), get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 280), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 280), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestJSGraphGetCachedNodesFloat64Test>(TestFactoryImpl::<JSConstantCacheTestJSGraphGetCachedNodesFloat64Test>::new_js_constant_cache_test_js_graph_get_cached_nodes_float64_test())).0).release().cast())
     };
 }
 
 impl JSConstantCacheTestJSGraphGetCachedNodesFloat64Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            rt::table!(JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_FLOAT64_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_FLOAT64_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -1694,15 +1628,18 @@ pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_FLOAT64_TEST_VTABLE:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSConstantCacheTestJSGraphGetCachedNodesFloat64TestVtable {
-        destroy: JSConstantCacheTestJSGraphGetCachedNodesFloat64Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSConstantCacheTestJSGraphGetCachedNodesFloat64Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: JSConstantCacheTestJSGraphGetCachedNodesFloat64Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1712,30 +1649,25 @@ pub struct JSConstantCacheTestJSGraphGetCachedNodesInt64Test {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(JSConstantCacheTestJSGraphGetCachedNodesInt64Test, base: TestWithNativeContextAndZone);
+
 impl JSConstantCacheTestJSGraphGetCachedNodesInt64Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            t = JSConstantCacheTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-            )
-        );
+    pub unsafe fn test_body(&self) {
+        rt::object!(t = JSConstantCacheTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
         let mut constants: [i32; 27] = [
             0, 11, 12, 13, 14, 55, -55, -44, -33, -22, -11, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 23, 24,
             25,
         ];
         let mut i: usize = 0;
         while i < arraysize!(constants) {
-            let count_before = TFGraph::node_count(MachineGraph::graph(rt::base_after::<JSCacheTesterHelper, _, _>(t)));
-            let mut nodes_before = NodeVector::new(JSCacheTesterHelper::main_zone(t as *mut JSCacheTesterHelper));
-            JSGraph::get_cached_nodes(rt::base_after::<JSCacheTesterHelper, _, _>(t), &raw mut nodes_before);
-            let n = MachineGraph::int64_constant(
-                rt::base_after::<JSCacheTesterHelper, _, _>(t),
-                *(&raw mut constants as *mut i32).add(i) as isize,
-            );
-            if (Node::id(n) as usize) < count_before {
+            let count_before = rt::base_after!(t, JSCacheTesterHelper, MachineGraph).graph().node_count();
+            let mut nodes_before = NodeVector::new(t.main_zone());
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).get_cached_nodes(nodes_before.p());
+            let n = rt::base_after!(t, JSCacheTesterHelper, MachineGraph)
+                .int64_constant(*constants.p().cast::<i32>().add(i) as isize);
+            if (n.id() as usize) < count_before {
                 // An old ID indicates a cached node. It should have been in the set.
-                check!(contains(&raw mut nodes_before, n), c"Contains(&nodes_before, n)");
+                check!(contains(nodes_before.p(), n), c"Contains(&nodes_before, n)");
             }
             // Old or new, it should be in the cached set afterwards.
             check_get_cached_nodes_contains(t, n);
@@ -1744,27 +1676,25 @@ impl JSConstantCacheTestJSGraphGetCachedNodesInt64Test {
     }
 }
 
-pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_INT64_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_INT64_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_js_constant_cache_test_js_graph_get_cached_nodes_int64_test_test_info() {
-    *JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_INT64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSGraph_GetCachedNodes_int64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 301)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 301), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 301), UniquePtrJSConstantCacheTestJSGraphGetCachedNodesInt64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestJSGraphGetCachedNodesInt64Test>(TestFactoryImpl::<JSConstantCacheTestJSGraphGetCachedNodesInt64Test>::new_js_constant_cache_test_js_graph_get_cached_nodes_int64_test())).0) as *mut TestFactoryBase)
+    *JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_INT64_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".p(), rt::zeroed!(allocator<i8>))).0), c"JSGraph_GetCachedNodes_int64".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 301)).0), get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 301), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 301), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestJSGraphGetCachedNodesInt64Test>(TestFactoryImpl::<JSConstantCacheTestJSGraphGetCachedNodesInt64Test>::new_js_constant_cache_test_js_graph_get_cached_nodes_int64_test())).0).release().cast())
     };
 }
 
 impl JSConstantCacheTestJSGraphGetCachedNodesInt64Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            rt::table!(JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_INT64_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_INT64_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -1784,15 +1714,18 @@ pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_INT64_TEST_VTABLE: r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSConstantCacheTestJSGraphGetCachedNodesInt64TestVtable {
-        destroy: JSConstantCacheTestJSGraphGetCachedNodesInt64Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSConstantCacheTestJSGraphGetCachedNodesInt64Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: JSConstantCacheTestJSGraphGetCachedNodesInt64Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1802,30 +1735,25 @@ pub struct JSConstantCacheTestJSGraphGetCachedNodesNumberTest {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(JSConstantCacheTestJSGraphGetCachedNodesNumberTest, base: TestWithNativeContextAndZone);
+
 impl JSConstantCacheTestJSGraphGetCachedNodesNumberTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            t = JSConstantCacheTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-            )
-        );
+    pub unsafe fn test_body(&self) {
+        rt::object!(t = JSConstantCacheTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
         let mut constants: [f64; 22] = [
             0.0, 11.1, 12.2, 13.0, 14.0, 55.5, -55.5, -44.4, -33.0, -22.0, -11.0, 0.0, 11.1, 11.1, 12.3, 12.3, 11.0,
             11.0, -33.3, -33.3, -22.0, -11.0,
         ];
         let mut i: usize = 0;
         while i < arraysize!(constants) {
-            let count_before = TFGraph::node_count(MachineGraph::graph(rt::base_after::<JSCacheTesterHelper, _, _>(t)));
-            let mut nodes_before = NodeVector::new(JSCacheTesterHelper::main_zone(t as *mut JSCacheTesterHelper));
-            JSGraph::get_cached_nodes(rt::base_after::<JSCacheTesterHelper, _, _>(t), &raw mut nodes_before);
-            let n = JSGraph::constant_no_hole(
-                rt::base_after::<JSCacheTesterHelper, _, _>(t),
-                *(&raw mut constants as *mut f64).add(i),
-            );
-            if (Node::id(n) as usize) < count_before {
+            let count_before = rt::base_after!(t, JSCacheTesterHelper, MachineGraph).graph().node_count();
+            let mut nodes_before = NodeVector::new(t.main_zone());
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).get_cached_nodes(nodes_before.p());
+            let n =
+                rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(*constants.p().cast::<f64>().add(i));
+            if (n.id() as usize) < count_before {
                 // An old ID indicates a cached node. It should have been in the set.
-                check!(contains(&raw mut nodes_before, n), c"Contains(&nodes_before, n)");
+                check!(contains(nodes_before.p(), n), c"Contains(&nodes_before, n)");
             }
             // Old or new, it should be in the cached set afterwards.
             check_get_cached_nodes_contains(t, n);
@@ -1834,27 +1762,25 @@ impl JSConstantCacheTestJSGraphGetCachedNodesNumberTest {
     }
 }
 
-pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_NUMBER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_NUMBER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_js_constant_cache_test_js_graph_get_cached_nodes_number_test_test_info() {
-    *JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_NUMBER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSGraph_GetCachedNodes_number".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 322)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 322), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 322), UniquePtrJSConstantCacheTestJSGraphGetCachedNodesNumberTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestJSGraphGetCachedNodesNumberTest>(TestFactoryImpl::<JSConstantCacheTestJSGraphGetCachedNodesNumberTest>::new_js_constant_cache_test_js_graph_get_cached_nodes_number_test())).0) as *mut TestFactoryBase)
+    *JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_NUMBER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".p(), rt::zeroed!(allocator<i8>))).0), c"JSGraph_GetCachedNodes_number".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 322)).0), get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 322), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 322), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestJSGraphGetCachedNodesNumberTest>(TestFactoryImpl::<JSConstantCacheTestJSGraphGetCachedNodesNumberTest>::new_js_constant_cache_test_js_graph_get_cached_nodes_number_test())).0).release().cast())
     };
 }
 
 impl JSConstantCacheTestJSGraphGetCachedNodesNumberTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            rt::table!(JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_NUMBER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_NUMBER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -1874,15 +1800,18 @@ pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_NUMBER_TEST_VTABLE: 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSConstantCacheTestJSGraphGetCachedNodesNumberTestVtable {
-        destroy: JSConstantCacheTestJSGraphGetCachedNodesNumberTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSConstantCacheTestJSGraphGetCachedNodesNumberTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: JSConstantCacheTestJSGraphGetCachedNodesNumberTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1892,14 +1821,11 @@ pub struct JSConstantCacheTestJSGraphGetCachedNodesExternalTest {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(JSConstantCacheTestJSGraphGetCachedNodesExternalTest, base: TestWithNativeContextAndZone);
+
 impl JSConstantCacheTestJSGraphGetCachedNodesExternalTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            t = JSConstantCacheTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-            )
-        );
+    pub unsafe fn test_body(&self) {
+        rt::object!(t = JSConstantCacheTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
         let mut constants: [ExternalReference; 8] = [
             ExternalReference::address_of_min_int(),
             ExternalReference::address_of_min_int(),
@@ -1912,16 +1838,14 @@ impl JSConstantCacheTestJSGraphGetCachedNodesExternalTest {
         ];
         let mut i: usize = 0;
         while i < arraysize!(constants) {
-            let count_before = TFGraph::node_count(MachineGraph::graph(rt::base_after::<JSCacheTesterHelper, _, _>(t)));
-            let mut nodes_before = NodeVector::new(JSCacheTesterHelper::main_zone(t as *mut JSCacheTesterHelper));
-            JSGraph::get_cached_nodes(rt::base_after::<JSCacheTesterHelper, _, _>(t), &raw mut nodes_before);
-            let n = MachineGraph::external_constant(
-                rt::base_after::<JSCacheTesterHelper, _, _>(t),
-                *(&raw mut constants as *mut ExternalReference).add(i),
-            );
-            if (Node::id(n) as usize) < count_before {
+            let count_before = rt::base_after!(t, JSCacheTesterHelper, MachineGraph).graph().node_count();
+            let mut nodes_before = NodeVector::new(t.main_zone());
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).get_cached_nodes(nodes_before.p());
+            let n = rt::base_after!(t, JSCacheTesterHelper, MachineGraph)
+                .external_constant(*constants.p().cast::<ExternalReference>().add(i));
+            if (n.id() as usize) < count_before {
                 // An old ID indicates a cached node. It should have been in the set.
-                check!(contains(&raw mut nodes_before, n), c"Contains(&nodes_before, n)");
+                check!(contains(nodes_before.p(), n), c"Contains(&nodes_before, n)");
             }
             // Old or new, it should be in the cached set afterwards.
             check_get_cached_nodes_contains(t, n);
@@ -1930,27 +1854,25 @@ impl JSConstantCacheTestJSGraphGetCachedNodesExternalTest {
     }
 }
 
-pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_EXTERNAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_EXTERNAL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_js_constant_cache_test_js_graph_get_cached_nodes_external_test_test_info() {
-    *JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_EXTERNAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSGraph_GetCachedNodes_external".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 343)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 343), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 343), UniquePtrJSConstantCacheTestJSGraphGetCachedNodesExternalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestJSGraphGetCachedNodesExternalTest>(TestFactoryImpl::<JSConstantCacheTestJSGraphGetCachedNodesExternalTest>::new_js_constant_cache_test_js_graph_get_cached_nodes_external_test())).0) as *mut TestFactoryBase)
+    *JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_EXTERNAL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".p(), rt::zeroed!(allocator<i8>))).0), c"JSGraph_GetCachedNodes_external".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 343)).0), get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 343), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 343), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestJSGraphGetCachedNodesExternalTest>(TestFactoryImpl::<JSConstantCacheTestJSGraphGetCachedNodesExternalTest>::new_js_constant_cache_test_js_graph_get_cached_nodes_external_test())).0).release().cast())
     };
 }
 
 impl JSConstantCacheTestJSGraphGetCachedNodesExternalTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            rt::table!(JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_EXTERNAL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_EXTERNAL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -1971,15 +1893,18 @@ pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_EXTERNAL_TEST_VTABLE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSConstantCacheTestJSGraphGetCachedNodesExternalTestVtable {
-        destroy: JSConstantCacheTestJSGraphGetCachedNodesExternalTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSConstantCacheTestJSGraphGetCachedNodesExternalTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: JSConstantCacheTestJSGraphGetCachedNodesExternalTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1989,69 +1914,59 @@ pub struct JSConstantCacheTestJSGraphGetCachedNodesTogetherTest {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(JSConstantCacheTestJSGraphGetCachedNodesTogetherTest, base: TestWithNativeContextAndZone);
+
 impl JSConstantCacheTestJSGraphGetCachedNodesTogetherTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            t = JSConstantCacheTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)
-            )
-        );
-        let mut constants: [*mut Node; 18] = [
-            JSGraph::true_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            JSGraph::undefined_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            JSGraph::the_hole_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            JSGraph::true_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            JSGraph::false_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            JSGraph::null_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            JSGraph::zero_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            JSGraph::one_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            JSGraph::nan_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t)).to_node_ptr(),
-            MachineGraph::int32_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t), 0),
-            MachineGraph::int32_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t), 1),
-            MachineGraph::int64_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t), -2),
-            MachineGraph::int64_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t), -4),
-            MachineGraph::float64_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t), 0.9),
-            MachineGraph::float64_constant(rt::base_after::<JSCacheTesterHelper, _, _>(t), f64::INFINITY),
-            JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), 0.99),
-            JSGraph::constant_no_hole(rt::base_after::<JSCacheTesterHelper, _, _>(t), 1.11),
-            MachineGraph::external_constant(
-                rt::base_after::<JSCacheTesterHelper, _, _>(t),
-                ExternalReference::address_of_one_half(),
-            ),
+    pub unsafe fn test_body(&self) {
+        rt::object!(t = JSConstantCacheTester::construct(TestWithIsolate::i_isolate(self), self.zone()));
+        let mut constants: [Ptr<Node>; 18] = [
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).true_constant().to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).undefined_constant().to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).the_hole_constant().to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).true_constant().to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).false_constant().to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).null_constant().to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).zero_constant().to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).one_constant().to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).nan_constant().to_node_ptr(),
+            rt::base_after!(t, JSCacheTesterHelper, MachineGraph).int32_constant(0),
+            rt::base_after!(t, JSCacheTesterHelper, MachineGraph).int32_constant(1),
+            rt::base_after!(t, JSCacheTesterHelper, MachineGraph).int64_constant(-2),
+            rt::base_after!(t, JSCacheTesterHelper, MachineGraph).int64_constant(-4),
+            rt::base_after!(t, JSCacheTesterHelper, MachineGraph).float64_constant(0.9),
+            rt::base_after!(t, JSCacheTesterHelper, MachineGraph).float64_constant(f64::INFINITY),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(0.99),
+            rt::base_after!(t, JSCacheTesterHelper, JSGraph).constant_no_hole(1.11),
+            rt::base_after!(t, JSCacheTesterHelper, MachineGraph)
+                .external_constant(ExternalReference::address_of_one_half()),
         ];
-        let mut nodes = NodeVector::new(JSCacheTesterHelper::main_zone(t as *mut JSCacheTesterHelper));
-        JSGraph::get_cached_nodes(rt::base_after::<JSCacheTesterHelper, _, _>(t), &raw mut nodes);
+        let mut nodes = NodeVector::new(t.main_zone());
+        rt::base_after!(t, JSCacheTesterHelper, JSGraph).get_cached_nodes(nodes.p());
         for i in 0..arraysize!(constants) {
-            check!(
-                contains(&raw mut nodes, *(&raw mut constants as *mut *mut Node).add(i)),
-                c"Contains(&nodes, constants[i])"
-            );
+            check!(contains(nodes.p(), *constants.p().cast::<Ptr<Node>>().add(i)), c"Contains(&nodes, constants[i])");
         }
     }
 }
 
-pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_TOGETHER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_TOGETHER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_js_constant_cache_test_js_graph_get_cached_nodes_together_test_test_info() {
-    *JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_TOGETHER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"JSGraph_GetCachedNodes_together".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 369)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 369), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(), 369), UniquePtrJSConstantCacheTestJSGraphGetCachedNodesTogetherTest::release(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestJSGraphGetCachedNodesTogetherTest>(TestFactoryImpl::<JSConstantCacheTestJSGraphGetCachedNodesTogetherTest>::new_js_constant_cache_test_js_graph_get_cached_nodes_together_test())).0) as *mut TestFactoryBase)
+    *JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_TOGETHER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"JSConstantCacheTest".p(), rt::zeroed!(allocator<i8>))).0), c"JSGraph_GetCachedNodes_together".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 369)).0), get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 369), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/js-constant-cache-unittest.cc".p(), 369), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrJSConstantCacheTestJSGraphGetCachedNodesTogetherTest>(TestFactoryImpl::<JSConstantCacheTestJSGraphGetCachedNodesTogetherTest>::new_js_constant_cache_test_js_graph_get_cached_nodes_together_test())).0).release().cast())
     };
 }
 
 impl JSConstantCacheTestJSGraphGetCachedNodesTogetherTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) =
-            rt::table!(JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_TOGETHER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_TOGETHER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -2072,14 +1987,17 @@ pub static JS_CONSTANT_CACHE_TEST_JS_GRAPH_GET_CACHED_NODES_TOGETHER_TEST_VTABLE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSConstantCacheTestJSGraphGetCachedNodesTogetherTestVtable {
-        destroy: JSConstantCacheTestJSGraphGetCachedNodesTogetherTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSConstantCacheTestJSGraphGetCachedNodesTogetherTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: JSConstantCacheTestJSGraphGetCachedNodesTogetherTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

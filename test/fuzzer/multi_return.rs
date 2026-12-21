@@ -4,13 +4,12 @@
 //
 // From test/fuzzer/multi-return.cc
 
-use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_context::ContextScope;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::IsolateScope;
 use crate::include::v8_local_handle::HandleScope;
-use crate::lib::memory::{UniquePtrArray_2, make_shared, shared_ptr};
+use crate::lib::memory::{DefaultDeleteArray, UniquePtrArray, make_shared, shared_ptr};
 use crate::lib::string_view::string_view;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{check, check_eq, unreachable};
@@ -21,31 +20,31 @@ use crate::src::codegen::machine_type::{MachineRepresentation, MachineSemantic, 
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::codegen::signature::{FunctionSig, MachineSignature, SignatureBuilder};
 use crate::src::compiler::backend::instruction_selector::InstructionSelector;
-use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::linkage::{CallDescriptor, CallDescriptorFlag, Linkage};
 use crate::src::compiler::machine_operator::{AlignmentRequirements, TruncateKind};
 use crate::src::compiler::node::Node;
 use crate::src::compiler::operator::OperatorProperty;
 use crate::src::compiler::pipeline::Pipeline;
 use crate::src::compiler::raw_machine_assembler::RawMachineAssembler;
-use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::wasm_compiler_definitions::{WasmCallKind, get_wasm_call_descriptor};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::simulator::GeneratedCode;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::DirectHandle;
+use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::wasm::function_compiler::WasmCompilationResult;
 use crate::src::wasm::value_type::ValueType;
-use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode, WasmCodeRefScope};
-use crate::src::wasm::wasm_code_pointer_table::{WasmCodePointerTable, get_process_wide_wasm_code_pointer_table};
-use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
+use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCodeRefScope};
+use crate::src::wasm::wasm_code_pointer_table::get_process_wide_wasm_code_pointer_table;
+use crate::src::wasm::wasm_engine::get_wasm_engine;
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmDetectedFeatures, WasmEnabledFeatures};
 use crate::src::wasm::wasm_limits::{V8_MAX_WASM_FUNCTION_PARAMS, V8_MAX_WASM_FUNCTION_RETURNS};
 use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
+use rt::{Place as _, Ptr, Text as _};
 
 pub static TYPES: rt::Const<[MachineType; 5]> = rt::Const::new([
     MachineType { representation: MachineRepresentation::None, semantic: MachineSemantic::None },
@@ -60,167 +59,158 @@ pub const NUM_TYPES: i32 = rt::len(TYPES.p()) as i32;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InputProvider {
-    pub current: *const u8,
-    pub end: *const u8,
+    pub current: Ptr<u8>,
+    pub end: Ptr<u8>,
 }
 
 impl InputProvider {
     #[inline]
-    pub unsafe fn new(data: *const u8, size: usize) -> Self { Self { current: data, end: data.add(size) } }
+    pub unsafe fn new(data: Ptr<u8>, size: usize) -> Self { Self { current: data, end: data.add(size) } }
 
     #[inline]
-    pub unsafe fn num_non_zero_bytes(this: *mut Self, offset: usize, limit: i32) -> usize {
+    pub unsafe fn num_non_zero_bytes(&self, offset: usize, limit: i32) -> usize {
         rt::dcheck!(limit <= u8::MAX as i32);
-        rt::dcheck!((*this).current.add(offset) >= (*this).current);
-        let mut p = (*this).current.add(offset);
-        while p < (*this).end {
+        rt::dcheck!(self.current.add(offset) >= self.current);
+        let mut p = self.current.add(offset);
+        while p < self.end {
             if rt::rem(*p as i32, limit) == 0 {
                 break;
             }
             p = p.add(1);
         }
-        (rt::ptr_diff(p, (*this).current) as usize).wrapping_sub(offset)
+        (rt::ptr_diff(p, self.current) as usize).wrapping_sub(offset)
     }
 
     #[inline]
-    pub unsafe fn next_int8(this: *mut Self, limit: i32) -> i32 {
+    pub unsafe fn next_int8(&self, limit: i32) -> i32 {
         rt::dcheck!(limit <= u8::MAX as i32);
-        if (*this).current == (*this).end {
+        if self.current == self.end {
             return 0;
         }
-        let result = *(*this).current;
-        (*this).current = (*this).current.add(1);
+        let result = *self.current;
+        self.m().current = self.current.add(1);
         rt::rem(result as i32, limit)
     }
 
     #[inline]
-    pub unsafe fn next_int32(this: *mut Self, limit: i32) -> i32 {
-        if (*this).current.add(size_of::<u32>()) > (*this).end {
+    pub unsafe fn next_int32(&self, limit: i32) -> i32 {
+        if self.current.add(size_of::<u32>()) > self.end {
             return 0;
         }
-        let result = read_little_endian_value::<i32>((*this).current as usize);
-        (*this).current = (*this).current.add(size_of::<u32>());
+        let result = read_little_endian_value::<i32>(self.current.raw() as usize);
+        self.m().current = self.current.add(size_of::<u32>());
         rt::rem(result, limit)
     }
 }
 
-pub unsafe fn random_type(input: *mut InputProvider) -> MachineType {
-    *(TYPES.p() as *const MachineType).offset(InputProvider::next_int8(input, NUM_TYPES) as isize)
+pub unsafe fn random_type(input: Ptr<InputProvider>) -> MachineType {
+    *TYPES.p().cast::<MachineType>().offset(input.next_int8(NUM_TYPES) as isize)
 }
 
 pub unsafe fn index(type_: MachineType) -> i32 { type_.representation() as i32 }
 
-pub unsafe fn constant(m: *mut RawMachineAssembler, type_: MachineType, value: i32) -> *mut Node {
+pub unsafe fn constant(m: Ptr<RawMachineAssembler>, type_: MachineType, value: i32) -> Ptr<Node> {
     match type_.representation() {
-        MachineRepresentation::Word32 => RawMachineAssembler::int32_constant(m, value),
-        MachineRepresentation::Word64 => RawMachineAssembler::int64_constant(m, value as isize),
-        MachineRepresentation::Float32 => RawMachineAssembler::float32_constant(m, value as f32),
-        MachineRepresentation::Float64 => RawMachineAssembler::float64_constant(m, value as f64),
+        MachineRepresentation::Word32 => m.int32_constant(value),
+        MachineRepresentation::Word64 => m.int64_constant(value as isize),
+        MachineRepresentation::Float32 => m.float32_constant(value as f32),
+        MachineRepresentation::Float64 => m.float64_constant(value as f64),
         _ => unreachable!(),
     }
 }
 
-pub unsafe fn to_int32(m: *mut RawMachineAssembler, type_: MachineType, a: *mut Node) -> *mut Node {
+pub unsafe fn to_int32(m: Ptr<RawMachineAssembler>, type_: MachineType, a: Ptr<Node>) -> Ptr<Node> {
     match type_.representation() {
         MachineRepresentation::Word32 => a,
-        MachineRepresentation::Word64 => RawMachineAssembler::truncate_int64_to_int32(m, a),
-        MachineRepresentation::Float32 => {
-            RawMachineAssembler::truncate_float32_to_int32(m, a, TruncateKind::ArchitectureDefault)
-        }
-        MachineRepresentation::Float64 => RawMachineAssembler::round_float64_to_int32(m, a),
+        MachineRepresentation::Word64 => m.truncate_int64_to_int32(a),
+        MachineRepresentation::Float32 => m.truncate_float32_to_int32(a, TruncateKind::ArchitectureDefault),
+        MachineRepresentation::Float64 => m.round_float64_to_int32(a),
         _ => unreachable!(),
     }
 }
 
 pub unsafe fn create_random_call_descriptor(
-    zone: *mut Zone,
+    zone: Ptr<Zone>,
     return_count: usize,
     param_count: usize,
-    input: *mut InputProvider,
-) -> *mut CallDescriptor {
-    let mut builder = SignatureBuilder::<FunctionSig, ValueType>::new(zone, return_count, param_count);
+    input: Ptr<InputProvider>,
+) -> Ptr<CallDescriptor> {
+    let builder = SignatureBuilder::<FunctionSig, ValueType>::new(zone, return_count, param_count);
     for _ in 0..param_count {
         let type_ = random_type(input);
-        SignatureBuilder::add_param(&raw mut builder, ValueType::for_(type_));
+        builder.add_param(ValueType::for_(type_));
     }
     // Read the end byte of the parameters.
-    InputProvider::next_int8(input, 1);
+    input.next_int8(1);
     for _ in 0..return_count {
         let type_ = random_type(input);
-        SignatureBuilder::add_return(&raw mut builder, ValueType::for_(type_));
+        builder.add_return(ValueType::for_(type_));
     }
-    get_wasm_call_descriptor(zone, SignatureBuilder::get(&raw const builder), WasmCallKind::WasmIndirectFunction, false)
+    get_wasm_call_descriptor(zone, builder.get(), WasmCallKind::WasmIndirectFunction, false)
 }
 
-pub unsafe fn allocate_native_module(isolate: *mut Isolate, code_size: usize) -> shared_ptr<NativeModule> {
+pub unsafe fn allocate_native_module(isolate: Ptr<Isolate>, code_size: usize) -> shared_ptr<NativeModule> {
     rt::scoped!(shared_ptr<WasmModule>, module = make_shared::<WasmModule>());
-    (*module.arrow()).num_declared_functions = 1;
+    module.m().num_declared_functions = 1;
     // We have to add the code object to a NativeModule, because the
     // WasmCallDescriptor assumes that code is on the native heap and not
     // within a code object.
-    let mut native_module = WasmEngine::new_native_module(
-        get_wasm_engine(),
+    let mut native_module = get_wasm_engine().new_native_module(
         isolate,
         WasmEnabledFeatures::all(),
         WasmDetectedFeatures::new(),
-        &mut rt::scoped(CompileTimeImports::new()).0,
-        shared_ptr::<WasmModule, *const WasmModule>::from_shared_ptr(&raw mut module),
+        Ptr::to(&mut rt::scoped(CompileTimeImports::new()).0),
+        shared_ptr::from_shared_ptr_2(module.p()),
         code_size,
     );
-    let _native_module = rt::guard(&raw mut native_module);
-    NativeModule::set_wire_bytes(native_module.arrow(), &mut rt::scoped(UniqueArray::<u8, *const u8>::new()).0);
+    let _native_module = rt::guard(native_module.p());
+    native_module.set_wire_bytes(Ptr::to(&mut rt::scoped(UniqueArray::<u8>::new()).0));
     core::mem::forget(_native_module);
     native_module
 }
 
 #[cfg(feature = "v8_simple_multi_return_fuzzer")]
-pub unsafe fn llvm_fuzzer_initialize(argc: *mut i32, argv: *mut *mut *mut i8) -> i32 {
+pub unsafe fn llvm_fuzzer_initialize(argc: Ptr<i32>, argv: Ptr<Ptr<Ptr<i8>>>) -> i32 {
     FuzzerSupport::initialize_fuzzer_support(argc, argv);
     0
 }
 
 #[cfg(feature = "v8_simple_multi_return_fuzzer")]
-pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
+pub unsafe fn llvm_fuzzer_test_one_input(data: Ptr<u8>, size: usize) -> i32 {
     let support = FuzzerSupport::get();
-    let isolate = FuzzerSupport::get_isolate(support);
-    let i_isolate = isolate as *mut Isolate;
+    let isolate = support.get_isolate();
+    let i_isolate = isolate.cast::<Isolate>();
     let _isolate_scope = rt::scoped(IsolateScope::new(isolate));
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    rt::object!(context_scope = ContextScope::construct(FuzzerSupport::get_context(support)));
+    rt::object!(context_scope = ContextScope::construct(support.get_context()));
     rt::object!(try_catch = TryCatch::construct(isolate));
     rt::object!(allocator = AccountingAllocator::construct());
-    rt::object!(zone = Zone::construct(allocator, c"LLVMFuzzerTestOneInput".as_ptr()));
+    rt::object!(zone = Zone::construct(allocator, c"LLVMFuzzerTestOneInput".p()));
     let mut input = InputProvider::new(data, size);
     // Create randomized descriptor.
-    let param_count = InputProvider::num_non_zero_bytes(&raw mut input, 0, NUM_TYPES);
+    let param_count = input.num_non_zero_bytes(0, NUM_TYPES);
     if param_count > V8_MAX_WASM_FUNCTION_PARAMS {
         return 0;
     }
-    let return_count = InputProvider::num_non_zero_bytes(&raw mut input, param_count + 1, NUM_TYPES);
+    let return_count = input.num_non_zero_bytes(param_count + 1, NUM_TYPES);
     if return_count > V8_MAX_WASM_FUNCTION_RETURNS {
         return 0;
     }
-    let desc = create_random_call_descriptor(zone, return_count, param_count, &raw mut input);
+    let desc = create_random_call_descriptor(zone, return_count, param_count, input.p());
     if V8_FLAGS.wasm_fuzzer_gen_test.to_value() {
         // Print some debugging output which describes the produced signature.
-        rt::printf(c"[".as_ptr(), rt::va!());
+        rt::printf(c"[".p(), rt::va!());
         for j in 0..param_count {
             // Parameter 0 is the WasmContext.
-            rt::printf(
-                c" %s".as_ptr(),
-                rt::va!(machine_repr_to_string(CallDescriptor::get_parameter_type(desc, j + 1).representation())),
-            );
+            rt::printf(c" %s".p(), rt::va!(machine_repr_to_string(desc.get_parameter_type(j + 1).representation())));
         }
-        rt::printf(c" ] -> [".as_ptr(), rt::va!());
+        rt::printf(c" ] -> [".p(), rt::va!());
         let mut j: usize = 0;
-        while j < CallDescriptor::return_count(desc) {
-            rt::printf(
-                c" %s".as_ptr(),
-                rt::va!(machine_repr_to_string(CallDescriptor::get_return_type(desc, j).representation())),
-            );
+        while j < desc.return_count() {
+            rt::printf(c" %s".p(), rt::va!(machine_repr_to_string(desc.get_return_type(j).representation())));
             j += 1;
         }
-        rt::printf(c" ]\n\n".as_ptr(), rt::va!());
+        rt::printf(c" ]\n\n".p(), rt::va!());
     }
     // Count parameters of each type.
     // Trivial hash table for the number of occurrences of parameter types. The
@@ -229,19 +219,29 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
         [0; MachineRepresentation::LAST_REPRESENTATION as usize + 1];
     for i in 0..param_count {
         // Parameter 0 is the WasmContext.
-        let p = (&raw mut counts as *mut i32).offset(index(CallDescriptor::get_parameter_type(desc, i + 1)) as isize);
-        *p = (*p).wrapping_add(1);
+        let p = counts.p().cast::<i32>().offset(index(desc.get_parameter_type(i + 1)) as isize);
+        *p.m() = (*p).wrapping_add(1);
     }
     // Generate random inputs.
-    rt::scoped!(UniquePtrArray_2<[i32; 0], *mut i32>, inputs = UniquePtrArray_2::<[i32; 0], *mut i32>::with_ptr(rt::operator_new_array(rt::array_size::<i32>(param_count, 0)) as *mut i32));
-    rt::scoped!(UniquePtrArray_2<[i32; 0], *mut i32>, outputs = UniquePtrArray_2::<[i32; 0], *mut i32>::with_ptr(rt::operator_new_array(rt::array_size::<i32>(CallDescriptor::return_count(desc), 0)) as *mut i32));
+    rt::scoped!(
+        UniquePtrArray<DefaultDeleteArray<[i32; 0]>, i32>,
+        inputs = UniquePtrArray::<DefaultDeleteArray<[i32; 0]>, i32>::with_ptr(
+            rt::operator_new_array(rt::array_size::<i32>(param_count, 0)).cast()
+        )
+    );
+    rt::scoped!(
+        UniquePtrArray<DefaultDeleteArray<[i32; 0]>, i32>,
+        outputs = UniquePtrArray::<DefaultDeleteArray<[i32; 0]>, i32>::with_ptr(
+            rt::operator_new_array(rt::array_size::<i32>(desc.return_count(), 0)).cast()
+        )
+    );
     for i in 0..param_count {
-        *inputs.index(i) = InputProvider::next_int32(&raw mut input, 10000);
+        *inputs.index(i).m() = input.next_int32(10000);
     }
     rt::local!(
         callee = RawMachineAssembler::construct(
             i_isolate,
-            Zone::make_zone::<TFGraph>(zone, zone),
+            zone.make_tf_graph(zone),
             desc,
             MachineType::PointerRepresentation(),
             InstructionSelector::supported_machine_operator_flags(),
@@ -250,56 +250,46 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
     );
     // Generate callee, returning random picks of its parameters.
     rt::scoped!(
-        UniquePtrArray_2<[*mut Node; 0], *mut *mut Node>,
-        params = UniquePtrArray_2::<[*mut Node; 0], *mut *mut Node>::with_ptr(rt::operator_new_array(rt::array_size::<
-            *mut Node,
-        >(
-            CallDescriptor::parameter_count(desc).wrapping_add(2),
-            0
-        )) as *mut *mut Node)
+        UniquePtrArray<DefaultDeleteArray<[Ptr<Node>; 0]>, Ptr<Node>>,
+        params = UniquePtrArray::<DefaultDeleteArray<[Ptr<Node>; 0]>, Ptr<Node>>::with_ptr(
+            rt::operator_new_array(rt::array_size::<Ptr<Node>>(desc.parameter_count().wrapping_add(2), 0)).cast()
+        )
     );
     // The first input of a return is the number of stack slots that should be
     // popped before returning.
     rt::scoped!(
-        UniquePtrArray_2<[*mut Node; 0], *mut *mut Node>,
-        returns =
-            UniquePtrArray_2::<[*mut Node; 0], *mut *mut Node>::with_ptr(rt::operator_new_array(rt::array_size::<
-                *mut Node,
-            >(
-                CallDescriptor::return_count(desc).wrapping_add(1),
-                0
-            )) as *mut *mut Node)
+        UniquePtrArray<DefaultDeleteArray<[Ptr<Node>; 0]>, Ptr<Node>>,
+        returns = UniquePtrArray::<DefaultDeleteArray<[Ptr<Node>; 0]>, Ptr<Node>>::with_ptr(
+            rt::operator_new_array(rt::array_size::<Ptr<Node>>(desc.return_count().wrapping_add(1), 0)).cast()
+        )
     );
     for i in 0..param_count {
         // Parameter(0) is the WasmContext.
-        *params.index(i) = RawMachineAssembler::parameter(callee, i + 1);
+        *params.index(i).m() = callee.parameter(i + 1);
     }
     let mut i: usize = 0;
-    while i < CallDescriptor::return_count(desc) {
-        let type_ = CallDescriptor::get_return_type(desc, i);
+    while i < desc.return_count() {
+        let type_ = desc.get_return_type(i);
         // Find a random same-type parameter to return. Use a constant if none.
-        if *(&raw mut counts as *mut i32).offset(index(type_) as isize) == 0 {
-            *returns.index(i) = constant(callee, type_, 42);
-            *outputs.index(i) = 42;
+        if *counts.p().cast::<i32>().offset(index(type_) as isize) == 0 {
+            *returns.index(i).m() = constant(callee, type_, 42);
+            *outputs.index(i).m() = 42;
         } else {
-            let mut n =
-                InputProvider::next_int32(&raw mut input, *(&raw mut counts as *mut i32).offset(index(type_) as isize));
+            let mut n = input.next_int32(*counts.p().cast::<i32>().offset(index(type_) as isize));
             let mut k: i32 = 0;
-            while CallDescriptor::get_parameter_type(desc, k.wrapping_add(1) as usize)
-                .ne(CallDescriptor::get_return_type(desc, i))
-                || {
-                    n = n.wrapping_sub(1);
-                    n
-                } > 0
+            while desc.get_parameter_type(k.wrapping_add(1) as usize).ne(desc.get_return_type(i)) || {
+                n = n.wrapping_sub(1);
+                n
+            } > 0
             {
                 k = k.wrapping_add(1);
             }
-            *returns.index(i) = *params.index(k as usize);
-            *outputs.index(i) = *inputs.index(k as usize);
+            *returns.index(i).m() = *params.index(k as usize);
+            *outputs.index(i).m() = *inputs.index(k as usize);
         }
         i += 1;
     }
-    RawMachineAssembler::return_i32(callee, CallDescriptor::return_count(desc) as i32, returns.get());
+    callee.return_i32(desc.return_count() as i32, returns.get());
     rt::object!(
         info = OptimizedCompilationInfo::construct(
             string_view::of(c"testing"),
@@ -314,86 +304,69 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
             info,
             i_isolate,
             desc,
-            RawMachineAssembler::graph(callee),
+            callee.graph(),
             AssemblerOptions::default(i_isolate),
-            RawMachineAssembler::export_for_test(callee)
+            callee.export_for_test()
         )
     );
-    check!(WasmCompilationResult::succeeded(wasm_result), c"wasm_result.succeeded()");
+    check!(wasm_result.succeeded(), c"wasm_result.succeeded()");
     rt::scoped!(
         shared_ptr<NativeModule>,
-        module = allocate_native_module(i_isolate, (*wasm_result).code_desc.instr_size as usize)
+        module = allocate_native_module(i_isolate, wasm_result.code_desc.instr_size as usize)
     );
     rt::object!(wasm_code_ref_scope = WasmCodeRefScope::construct());
-    let wasm_code =
-        NativeModule::add_code_for_testing(module.arrow(), wasm_result, CallDescriptor::signature_hash(desc));
-    let code_pointer = WasmCodePointerTable::allocate_and_initialize_entry(
-        get_process_wide_wasm_code_pointer_table(),
-        WasmCode::instruction_start(wasm_code),
-        WasmCode::signature_hash(wasm_code),
-    );
+    let wasm_code = module.add_code_for_testing(wasm_result, desc.signature_hash());
+    let code_pointer = get_process_wide_wasm_code_pointer_table()
+        .allocate_and_initialize_entry(wasm_code.instruction_start(), wasm_code.signature_hash());
     // Generate wrapper.
     let mut expect: i32 = 0;
-    let mut sig_builder = SignatureBuilder::<MachineSignature, MachineType>::new(zone, 1, 0);
-    SignatureBuilder::add_return(&raw mut sig_builder, MachineType::Int32());
+    let sig_builder = SignatureBuilder::<MachineSignature, MachineType>::new(zone, 1, 0);
+    sig_builder.add_return(MachineType::Int32());
     // The wrapper is called from C++ and calls an off-heap WasmCode function.
     // Initialize the root register so runtime calls or traps can access the
     // isolate.
     let wrapper_desc = Linkage::get_simplified_c_descriptor(
         zone,
-        SignatureBuilder::get(&raw const sig_builder),
+        sig_builder.get(),
         <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(CallDescriptorFlag::InitializeRootRegister),
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoThrow),
     );
     rt::local!(
         caller = RawMachineAssembler::construct(
             i_isolate,
-            Zone::make_zone::<TFGraph>(zone, zone),
+            zone.make_tf_graph(zone),
             wrapper_desc,
             MachineType::PointerRepresentation(),
             InstructionSelector::supported_machine_operator_flags(),
             AlignmentRequirements::full_unaligned_access_support()
         )
     );
-    *params.index(0) = RawMachineAssembler::int_ptr_constant(caller, code_pointer.value() as isize);
+    *params.index(0).m() = caller.int_ptr_constant(code_pointer.value() as isize);
     // WasmContext dummy.
-    *params.index(1) = RawMachineAssembler::pointer_constant(caller, ptr::null_mut());
+    *params.index(1).m() = caller.pointer_constant(Ptr::null());
     for i in 0..param_count {
-        *params.index(i + 2) = constant(caller, CallDescriptor::get_parameter_type(desc, i + 1), *inputs.index(i));
+        *params.index(i + 2).m() = constant(caller, desc.get_parameter_type(i + 1), *inputs.index(i));
     }
-    let call = RawMachineAssembler::add_node_with_input_count(
-        caller,
-        CommonOperatorBuilder::call(RawMachineAssembler::common(caller), desc),
-        (param_count + 2) as i32,
-        params.get(),
-    );
+    let call = caller.add_node_with_input_count(caller.common().call(desc), (param_count + 2) as i32, params.get());
     let mut ret_ = constant(caller, MachineType::Int32(), 0);
     let mut i: usize = 0;
-    while i < CallDescriptor::return_count(desc) {
+    while i < desc.return_count() {
         'next: {
             // Skip roughly one third of the outputs.
-            if InputProvider::next_int8(&raw mut input, 3) == 0 {
+            if input.next_int8(3) == 0 {
                 break 'next;
             }
-            let ret_i: *mut Node = if CallDescriptor::return_count(desc) == 1 {
+            let ret_i: Ptr<Node> = if desc.return_count() == 1 {
                 call
             } else {
-                RawMachineAssembler::add_node_with_n1_operator(
-                    caller,
-                    CommonOperatorBuilder::projection(RawMachineAssembler::common(caller), i),
-                    call,
-                )
+                caller.add_node_with_n1_operator(caller.common().projection(i), call)
             };
-            ret_ = RawMachineAssembler::int32_add(
-                caller,
-                ret_,
-                to_int32(caller, CallDescriptor::get_return_type(desc, i), ret_i),
-            );
+            ret_ = caller.int32_add(ret_, to_int32(caller, desc.get_return_type(i), ret_i));
             expect = expect.wrapping_add(*outputs.index(i));
         }
         i += 1;
     }
-    RawMachineAssembler::return_(caller, ret_);
+    caller.return_(ret_);
     // Call the wrapper.
     rt::object!(
         wrapper_info = OptimizedCompilationInfo::construct(
@@ -403,20 +376,20 @@ pub unsafe fn llvm_fuzzer_test_one_input(data: *const u8, size: usize) -> i32 {
             builtin::NoBuiltinId
         )
     );
-    let wrapper_code = DirectHandle::from_handle(
+    let wrapper_code = <DirectHandle<Code>>::from_handle(
         Pipeline::generate_code_for_testing_with_call_descriptor(
             wrapper_info,
             i_isolate,
             wrapper_desc,
-            RawMachineAssembler::graph(caller),
-            &AssemblerOptions::default(i_isolate),
-            RawMachineAssembler::export_for_test(caller),
+            caller.graph(),
+            Ptr::to(&mut AssemblerOptions::default(i_isolate)),
+            caller.export_for_test(),
         )
         .to_handle_checked(),
     );
     let mut fn_ = GeneratedCode::<unsafe fn() -> i32>::from_code(i_isolate, wrapper_code.deref());
-    let result = GeneratedCode::<unsafe fn() -> i32>::call_i32(&raw mut fn_);
-    WasmCodePointerTable::free_entry(get_process_wide_wasm_code_pointer_table(), code_pointer);
+    let result = GeneratedCode::<unsafe fn() -> i32>::call_i32(fn_.p().raw());
+    get_process_wide_wasm_code_pointer_table().free_entry(code_pointer);
     check_eq!(expect, result, c"expect == result");
     0
 }

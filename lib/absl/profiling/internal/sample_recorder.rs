@@ -23,14 +23,13 @@
 //
 // From third_party/abseil-cpp/absl/profiling/internal/sample_recorder.h
 
-use std::ptr;
 use crate::imports::forget_deadlock_info;
 use crate::lib::absl::synchronization::mutex::{Mutex, MutexLock};
 use crate::lib::atomic::{
-    AtomicBaseTrue, AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base,
-    __cxx_atomic_base_impl, atomic,
+    AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base, atomic,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hashtablez_sampler::HashtablezInfo;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Sample<T> that has members required for linking samples in the linked list of
 /// samples maintained by the SampleRecorder.  Type T defines the sampled data.
@@ -40,17 +39,15 @@ pub struct Sample {
     /// Guards the ability to restore the sample to a pristine state.  This
     /// prevents races with sampling and resurrecting an object.
     pub init_mu: Mutex,
-    pub next: *mut HashtablezInfo,
-    pub dead: *mut HashtablezInfo,
+    pub next: Ptr<HashtablezInfo>,
+    pub dead: Ptr<HashtablezInfo>,
     /// How many sampling events were required to sample this one.
     pub weight: isize,
 }
 
 impl Sample {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { init_mu: Mutex::new(), next: ptr::null_mut(), dead: ptr::null_mut(), weight: 0 }
-    }
+    pub unsafe fn new() -> Self { Self { init_mu: Mutex::new(), next: Ptr::null(), dead: Ptr::null(), weight: 0 } }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -61,9 +58,9 @@ impl Sample {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashtablezSampler {
-    pub dropped_samples: atomic<usize, AtomicBaseTrue<usize>>,
-    pub size_estimate: atomic<usize, AtomicBaseTrue<usize>>,
-    pub max_samples: atomic<usize, AtomicBaseTrue<usize>>,
+    pub dropped_samples: atomic<usize, __atomic_base<usize>>,
+    pub size_estimate: atomic<usize, __atomic_base<usize>>,
+    pub max_samples: atomic<usize, __atomic_base<usize>>,
     /// Intrusive lock free linked lists for tracking samples.
     ///
     /// `all` records all samples (they are never removed from this list) and is
@@ -88,112 +85,102 @@ pub struct HashtablezSampler {
     ///   +---+                                    |
     ///     ^                                      |
     ///     +--------------------------------------+
-    pub all: AtomicPtr<*mut HashtablezInfo>,
+    pub all: AtomicPtr<Ptr<HashtablezInfo>>,
     pub graveyard: HashtablezInfo,
     pub dispose: AtomicPtr<Option<unsafe fn(*const HashtablezInfo)>>,
 }
 
 impl HashtablezSampler {
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).dropped_samples = atomic::from_value(0);
-        (*this).size_estimate = atomic::from_value(0);
-        (*this).max_samples = atomic::from_value((1i32 << 20) as usize);
-        (*this).all = AtomicPtr::<*mut HashtablezInfo>::from_value(ptr::null_mut());
-        HashtablezInfo::construct(&raw mut (*this).graveyard);
-        (*this).dispose = AtomicPtr::<Option<unsafe fn(*const HashtablezInfo)>>::from_value(None);
-        rt::object!(l = MutexLock::construct(&raw mut (*(&raw mut (*this).graveyard as *mut Sample)).init_mu));
-        (*(&raw mut (*this).graveyard as *mut Sample)).dead = &raw mut (*this).graveyard;
+    pub unsafe fn construct(&self) {
+        self.m().dropped_samples = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        self.m().size_estimate = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        self.m().max_samples = atomic::<usize, __atomic_base<usize>>::from_value((1i32 << 20) as usize);
+        self.m().all = AtomicPtr::<Ptr<HashtablezInfo>>::from_value(Ptr::null());
+        self.graveyard.construct();
+        self.m().dispose = AtomicPtr::<Option<unsafe fn(*const HashtablezInfo)>>::from_value(None);
+        rt::object!(l = MutexLock::construct(self.graveyard.init_mu.p()));
+        self.m().graveyard.dead = self.graveyard.p();
     }
 
-    pub unsafe fn push_new(this: *mut Self, sample: *mut HashtablezInfo) {
-        (*(sample as *mut Sample)).next = __atomic_base::load(&raw const (*this).all.base, MEMORY_ORDER_RELAXED);
-        while !__atomic_base::compare_exchange_weak_with_memory_order(
-            &raw mut (*this).all.base,
-            &raw mut (*(sample as *mut Sample)).next,
+    pub unsafe fn push_new(&self, sample: Ptr<HashtablezInfo>) {
+        sample.m().next = self.all.load(MEMORY_ORDER_RELAXED);
+        while !self.all.compare_exchange_weak_with_memory_order(
+            sample.next.p(),
             sample,
             MEMORY_ORDER_RELEASE,
             MEMORY_ORDER_RELAXED,
         ) {}
     }
 
-    pub unsafe fn push_dead(this: *mut Self, sample: *mut HashtablezInfo) {
-        let dispose = __atomic_base::load(&raw const (*this).dispose.base, MEMORY_ORDER_RELAXED);
+    pub unsafe fn push_dead(&self, sample: Ptr<HashtablezInfo>) {
+        let dispose = self.dispose.load(MEMORY_ORDER_RELAXED);
         if dispose.is_some() {
-            rt::known(dispose)(sample);
+            rt::known(dispose)(sample.raw());
         }
-        rt::object!(
-            graveyard_lock = MutexLock::construct(&raw mut (*(&raw mut (*this).graveyard as *mut Sample)).init_mu)
-        );
-        rt::object!(sample_lock = MutexLock::construct(&raw mut (*(sample as *mut Sample)).init_mu));
-        (*(sample as *mut Sample)).dead = (*(&raw mut (*this).graveyard as *mut Sample)).dead;
-        (*(&raw mut (*this).graveyard as *mut Sample)).dead = sample;
+        rt::object!(graveyard_lock = MutexLock::construct(self.graveyard.init_mu.p()));
+        rt::object!(sample_lock = MutexLock::construct(sample.init_mu.p()));
+        sample.m().dead = self.graveyard.dead;
+        self.m().graveyard.dead = sample;
     }
 
     pub unsafe fn pop_dead(
-        this: *mut Self,
+        &self,
         args: isize,
         args_2: usize,
         args_3: usize,
         args_4: usize,
         args_5: u16,
-    ) -> *mut HashtablezInfo {
-        let sample: *mut HashtablezInfo;
+    ) -> Ptr<HashtablezInfo> {
+        let sample: Ptr<HashtablezInfo>;
         {
-            rt::object!(
-                graveyard_lock = MutexLock::construct(&raw mut (*(&raw mut (*this).graveyard as *mut Sample)).init_mu)
-            );
+            rt::object!(graveyard_lock = MutexLock::construct(self.graveyard.init_mu.p()));
             // The list is circular, so eventually it collapses down to
             //   graveyard.dead == &graveyard
             // when it is empty.
-            sample = (*(&raw mut (*this).graveyard as *mut Sample)).dead;
-            if sample == &raw mut (*this).graveyard {
-                return ptr::null_mut();
+            sample = self.graveyard.dead;
+            if sample == self.graveyard.p() {
+                return Ptr::null();
             }
-            (*(&raw mut (*this).graveyard as *mut Sample)).dead = (*(sample as *mut Sample)).dead;
+            self.m().graveyard.dead = sample.dead;
             // Release the global graveyard lock early, before the potentially slow
             // preparation.
         }
         // `sample` is detached from the graveyard and will not be used in pop_dead.
         // SampleRecorder<T>::iterate will acquire per sample lock, so there will be
         // no data race either.
-        rt::object!(sample_lock = MutexLock::construct(&raw mut (*(sample as *mut Sample)).init_mu));
+        rt::object!(sample_lock = MutexLock::construct(sample.init_mu.p()));
         // Note: consider prepare_for_sampling out of the lock.
         // Currently many clients have prepare_for_sampling marked as
         // ABSL_EXCLUSIVE_LOCKS_REQUIRED.
-        HashtablezInfo::prepare_for_sampling(sample, args, args_2, args_3, args_4, args_5);
-        (*(sample as *mut Sample)).dead = ptr::null_mut();
+        sample.prepare_for_sampling(args, args_2, args_3, args_4, args_5);
+        sample.m().dead = Ptr::null();
         sample
     }
 
     /// Registers for sampling.  Returns an opaque registration info.
     pub unsafe fn register(
-        this: *mut Self,
-        args: *const isize,
-        args_2: *mut usize,
-        args_3: *mut usize,
-        args_4: *mut usize,
-        args_5: *mut u16,
-    ) -> *mut HashtablezInfo {
-        let size = AtomicBaseTrue::fetch_add(&raw mut (*this).size_estimate.base, 1, MEMORY_ORDER_RELAXED);
-        if size
-            > __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-                &raw const (*this).max_samples.base.base,
-                MEMORY_ORDER_RELAXED,
-            )
-        {
-            AtomicBaseTrue::fetch_sub(&raw mut (*this).size_estimate.base, 1, MEMORY_ORDER_RELAXED);
-            AtomicBaseTrue::fetch_add(&raw mut (*this).dropped_samples.base, 1, MEMORY_ORDER_RELAXED);
-            return ptr::null_mut();
+        &self,
+        args: Ptr<isize>,
+        args_2: Ptr<usize>,
+        args_3: Ptr<usize>,
+        args_4: Ptr<usize>,
+        args_5: Ptr<u16>,
+    ) -> Ptr<HashtablezInfo> {
+        let size = self.size_estimate.fetch_add(1, MEMORY_ORDER_RELAXED);
+        if size > self.max_samples.load(MEMORY_ORDER_RELAXED) {
+            self.size_estimate.fetch_sub(1, MEMORY_ORDER_RELAXED);
+            self.dropped_samples.fetch_add(1, MEMORY_ORDER_RELAXED);
+            return Ptr::null();
         }
-        let mut sample = Self::pop_dead(this, *args, *args_2, *args_3, *args_4, *args_5);
+        let mut sample = self.pop_dead(*args, *args_2, *args_3, *args_4, *args_5);
         if sample.is_null() {
             // Resurrection failed.  Hire a new warlock.
-            let p = rt::operator_new(size_of::<HashtablezInfo>()) as *mut HashtablezInfo;
-            HashtablezInfo::construct(p);
+            let p = rt::operator_new(size_of::<HashtablezInfo>()).cast::<HashtablezInfo>();
+            p.construct();
             sample = p;
             {
-                rt::object!(sample_lock = MutexLock::construct(&raw mut (*(sample as *mut Sample)).init_mu));
+                rt::object!(sample_lock = MutexLock::construct(sample.init_mu.p()));
                 // If flag initialization happens to occur (perhaps in another thread)
                 // while in this block, it will lock `graveyard` which is usually always
                 // locked before any sample. This will appear as a lock inversion.
@@ -201,30 +188,23 @@ impl HashtablezSampler {
                 // cannot be accessed until after it is returned from this method.  This
                 // means that this lock state can never be recreated, so we can safely
                 // inform the deadlock detector to ignore it.
-                forget_deadlock_info(&raw mut (*(sample as *mut Sample)).init_mu);
-                HashtablezInfo::prepare_for_sampling(sample, *args, *args_2, *args_3, *args_4, *args_5);
+                forget_deadlock_info(sample.init_mu.p().raw());
+                sample.prepare_for_sampling(*args, *args_2, *args_3, *args_4, *args_5);
             }
-            Self::push_new(this, sample);
+            self.push_new(sample);
         }
         sample
     }
 
     /// Unregisters the sample.
-    pub unsafe fn unregister(this: *mut Self, sample: *mut HashtablezInfo) {
-        Self::push_dead(this, sample);
-        AtomicBaseTrue::fetch_sub(&raw mut (*this).size_estimate.base, 1, MEMORY_ORDER_RELAXED);
+    pub unsafe fn unregister(&self, sample: Ptr<HashtablezInfo>) {
+        self.push_dead(sample);
+        self.size_estimate.fetch_sub(1, MEMORY_ORDER_RELAXED);
     }
 
-    pub unsafe fn set_max_samples(this: *mut Self, max: usize) {
-        __atomic_base::store(&raw mut (*this).max_samples.base.base, max, MEMORY_ORDER_RELEASE);
-    }
+    pub unsafe fn set_max_samples(&self, max: usize) { self.max_samples.store(max, MEMORY_ORDER_RELEASE); }
 
-    pub unsafe fn get_max_samples(this: *const Self) -> usize {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const (*this).max_samples.base.base,
-            MEMORY_ORDER_ACQUIRE,
-        )
-    }
+    pub unsafe fn get_max_samples(&self) -> usize { self.max_samples.load(MEMORY_ORDER_ACQUIRE) }
 }
 
 #[cfg(feature = "libv8.so")]

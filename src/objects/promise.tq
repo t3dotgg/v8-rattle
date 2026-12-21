@@ -73,6 +73,9 @@ extern class PromiseFulfillReactionJobTask extends PromiseReactionJobTask {}
 @cppObjectLayoutDefinition
 extern class PromiseRejectReactionJobTask extends PromiseReactionJobTask {}
 
+const kPromiseResolveThenableJobTaskSize: constexpr int31
+    generates 'sizeof(PromiseResolveThenableJobTask)';
+
 @cppObjectLayoutDefinition
 extern class PromiseResolveThenableJobTask extends Microtask {
   context: Context;

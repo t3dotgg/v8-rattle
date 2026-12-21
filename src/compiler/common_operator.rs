@@ -8,17 +8,17 @@ use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::imports::strcmp;
 use crate::include::v8_internal::CppHeapPointerTagRange;
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_3;
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::utility::pair;
 use crate::src::base::flags;
-use crate::src::base::flags::{Eq, Flags};
+use crate::src::base::flags::Flags;
 use crate::src::base::hashing::{
-    HashValueWithCreateArrayParameters, HashValueWithId, HashValueWithTransition, hash_combine,
-    hash_combine_with_2_args, hash_combine_with_2_args_2, hash_combine_with_2_args_3, hash_combine_with_2_args_4,
-    hash_combine_with_2_args_5, hash_combine_with_3_args_2, hash_combine_with_4_args, hash_value_u32,
+    HashValueWithId, HashValueWithTransition, HashValueWithValue, hash_combine, hash_combine_i32_i32,
+    hash_combine_with_2_args, hash_combine_with_2_args_2, hash_combine_with_3_args, hash_combine_with_3_args_2,
+    hash_combine_with_4_args, hash_value_u32,
 };
-use crate::src::base::lazy_instance::{Construct_2, LeakyObject};
+use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::bit_cast;
 use crate::src::codegen::machine_type;
@@ -39,14 +39,13 @@ use crate::src::compiler::operator::{
     Operator, Operator1, OperatorProperty, PrintVerbosity, bitor, op_parameter,
 };
 use crate::src::compiler::turbofan_types::{Type, print_type};
+use crate::src::compiler::turboshaft::operations::EqWithLhs;
 use crate::src::compiler::use_info::UseInfo;
 use crate::src::copies::base::bits::{count_population_u32, count_trailing_zeros_u32};
-use crate::src::copies::base::hashing::{
-    hash_combine_branch_hint, hash_combine_i32_branch_hint, hash_combine_machine_representation,
-    hash_combine_trusted_pointer_tag_range, hash_range,
-};
+use crate::src::copies::base::hashing::{hash_combine_i32, hash_range};
+use crate::src::copies::lib::optional::eq_type;
 use crate::src::deoptimizer::deoptimize_reason::{DeoptimizeReason, print_deoptimize_reason};
-use crate::src::handles::handles::Handle;
+use crate::src::handles::handles::Handle_2;
 use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::heap_object::HeapObject;
@@ -54,8 +53,9 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::utils::utils::BytecodeOffset;
 use crate::src::wasm::value_type::CanonicalSig;
-use crate::src::zone::zone::{ConstructWithCallDescriptor, ConstructWithZone, Zone, ZoneObject};
+use crate::src::zone::zone::{Zone, ZoneObject};
 use crate::src::zone::zone_containers::ZoneVector;
+use rt::{Place as _, Ptr, Text as _};
 
 /// The semantics of IrOpcode::Branch changes throughout the pipeline, and in
 /// particular is not the same before SimplifiedLowering (JS semantics) and after
@@ -133,28 +133,28 @@ impl BranchParameters {
 #[derive(Clone, Copy)]
 pub struct AssertParameters {
     pub semantics: BranchSemantics,
-    pub condition_string: *const i8,
-    pub file: *const i8,
+    pub condition_string: Ptr<i8>,
+    pub file: Ptr<i8>,
     pub line: i32,
 }
 
 impl AssertParameters {
     #[inline]
-    pub unsafe fn new(semantics: BranchSemantics, condition_string: *const i8, file: *const i8, line: i32) -> Self {
+    pub unsafe fn new(semantics: BranchSemantics, condition_string: Ptr<i8>, file: Ptr<i8>, line: i32) -> Self {
         Self { semantics, condition_string, file, line }
     }
 
     #[inline]
-    pub unsafe fn semantics(this: *const Self) -> BranchSemantics { (*this).semantics }
+    pub unsafe fn semantics(&self) -> BranchSemantics { self.semantics }
 
     #[inline]
-    pub unsafe fn condition_string(this: *const Self) -> *const i8 { (*this).condition_string }
+    pub unsafe fn condition_string(&self) -> Ptr<i8> { self.condition_string }
 
     #[inline]
-    pub unsafe fn file(this: *const Self) -> *const i8 { (*this).file }
+    pub unsafe fn file(&self) -> Ptr<i8> { self.file }
 
     #[inline]
-    pub unsafe fn line(this: *const Self) -> i32 { (*this).line }
+    pub unsafe fn line(&self) -> i32 { self.line }
 }
 
 /// Parameters for the {Deoptimize} operator.
@@ -170,10 +170,10 @@ impl DeoptimizeParameters {
     pub unsafe fn new(reason: DeoptimizeReason, feedback: FeedbackSource) -> Self { Self { reason, feedback } }
 
     #[inline]
-    pub unsafe fn reason(this: *const Self) -> DeoptimizeReason { (*this).reason }
+    pub unsafe fn reason(&self) -> DeoptimizeReason { self.reason }
 
     #[inline]
-    pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback }
+    pub unsafe fn feedback(&self) -> Ptr<FeedbackSource> { self.feedback.p() }
 }
 
 #[repr(C)]
@@ -206,7 +206,7 @@ impl SelectParameters {
 #[derive(Clone, Copy)]
 pub struct ParameterInfo {
     pub index: i32,
-    pub debug_name: *const i8,
+    pub debug_name: Ptr<i8>,
 }
 
 impl ParameterInfo {
@@ -214,13 +214,13 @@ impl ParameterInfo {
 
     #[inline]
     // DCHECK_LE(MIN_INDEX, index);
-    pub unsafe fn new(index: i32, debug_name: *const i8) -> Self { Self { index, debug_name } }
+    pub unsafe fn new(index: i32, debug_name: Ptr<i8>) -> Self { Self { index, debug_name } }
 
     #[inline]
     pub unsafe fn index(self) -> i32 { self.index }
 
     #[inline]
-    pub unsafe fn debug_name(self) -> *const i8 { self.debug_name }
+    pub unsafe fn debug_name(self) -> Ptr<i8> { self.debug_name }
 }
 
 #[repr(C)]
@@ -229,34 +229,38 @@ pub struct ObjectStateInfo {
     pub base: pair<u32, i32>,
 }
 
+rt::derives!(ObjectStateInfo, base: pair<u32, i32>);
+
 impl ObjectStateInfo {
     #[inline]
     pub unsafe fn new(object_id: u32, size: i32) -> Self { Self { base: pair::with_u1(object_id, size) } }
 
     #[inline]
-    pub unsafe fn object_id(self) -> u32 { self.base.first }
+    pub unsafe fn object_id(self) -> u32 { self.first }
 
     #[inline]
-    pub unsafe fn size(self) -> i32 { self.base.second }
+    pub unsafe fn size(self) -> i32 { self.second }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypedObjectStateInfo {
-    pub base: pair<u32, *const ZoneVector<MachineType>>,
+    pub base: pair<u32, Ptr<ZoneVector<MachineType>>>,
 }
+
+rt::derives!(TypedObjectStateInfo, base: pair<u32, Ptr<ZoneVector<MachineType>>>);
 
 impl TypedObjectStateInfo {
     #[inline]
-    pub unsafe fn new(object_id: u32, machine_types: *const ZoneVector<MachineType>) -> Self {
+    pub unsafe fn new(object_id: u32, machine_types: Ptr<ZoneVector<MachineType>>) -> Self {
         Self { base: pair::with_u1(object_id, machine_types) }
     }
 
     #[inline]
-    pub unsafe fn object_id(self) -> u32 { self.base.first }
+    pub unsafe fn object_id(self) -> u32 { self.first }
 
     #[inline]
-    pub unsafe fn machine_types(self) -> *const ZoneVector<MachineType> { self.base.second }
+    pub unsafe fn machine_types(self) -> Ptr<ZoneVector<MachineType>> { self.second }
 }
 
 #[repr(C)]
@@ -324,28 +328,28 @@ pub struct SparseInputMask {
 #[derive(Clone, Copy)]
 pub struct InputIterator {
     pub bit_mask: u32,
-    pub parent: *mut Node,
+    pub parent: Ptr<Node>,
     pub real_index: i32,
 }
 
 impl InputIterator {
     #[inline]
-    pub unsafe fn parent(this: *const Self) -> *mut Node { (*this).parent }
+    pub unsafe fn parent(&self) -> Ptr<Node> { self.parent }
 
     #[inline]
-    pub unsafe fn real_index(this: *const Self) -> i32 { (*this).real_index }
+    pub unsafe fn real_index(&self) -> i32 { self.real_index }
 
     /// Get the current sparse input, returning either a real input node if
     /// the current sparse input is real, or the given {empty_value} if the
     /// current sparse input is empty.
     #[inline]
-    pub unsafe fn get(this: *const Self, empty_value: *mut Node) -> *mut Node {
-        if Self::is_real(this) { Self::get_real(this) } else { empty_value }
+    pub unsafe fn get(&self, empty_value: Ptr<Node>) -> Ptr<Node> {
+        if self.is_real() { self.get_real() } else { empty_value }
     }
 
     /// True if the current sparse input is an empty value.
     #[inline]
-    pub unsafe fn is_empty(this: *const Self) -> bool { !Self::is_real(this) }
+    pub unsafe fn is_empty(&self) -> bool { !self.is_real() }
 }
 
 impl SparseInputMask {
@@ -378,18 +382,18 @@ impl SparseInputMask {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypedStateValueInfo {
-    pub machine_types: *const ZoneVector<MachineType>,
+    pub machine_types: Ptr<ZoneVector<MachineType>>,
     pub sparse_input_mask: SparseInputMask,
 }
 
 impl TypedStateValueInfo {
     #[inline]
-    pub unsafe fn new(machine_types: *const ZoneVector<MachineType>, sparse_input_mask: SparseInputMask) -> Self {
+    pub unsafe fn new(machine_types: Ptr<ZoneVector<MachineType>>, sparse_input_mask: SparseInputMask) -> Self {
         Self { machine_types, sparse_input_mask }
     }
 
     #[inline]
-    pub unsafe fn machine_types(self) -> *const ZoneVector<MachineType> { self.machine_types }
+    pub unsafe fn machine_types(self) -> Ptr<ZoneVector<MachineType>> { self.machine_types }
 
     #[inline]
     pub unsafe fn sparse_input_mask(self) -> SparseInputMask { self.sparse_input_mask }
@@ -432,23 +436,21 @@ impl IfValueParameters {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SLVerifierHintParameters {
-    pub semantics: *const Operator,
-    pub override_output_type: optional<Type>,
+    pub semantics: Ptr<Operator>,
+    pub override_output_type: optional_3<Type>,
 }
 
 impl SLVerifierHintParameters {
     #[inline]
-    pub unsafe fn new(semantics: *const Operator, override_output_type: optional<Type>) -> Self {
+    pub unsafe fn new(semantics: Ptr<Operator>, override_output_type: optional_3<Type>) -> Self {
         Self { semantics, override_output_type }
     }
 
     #[inline]
-    pub unsafe fn semantics(this: *const Self) -> *const Operator { (*this).semantics }
+    pub unsafe fn semantics(&self) -> Ptr<Operator> { self.semantics }
 
     #[inline]
-    pub unsafe fn override_output_type(this: *const Self) -> *const optional<Type> {
-        &raw const (*this).override_output_type
-    }
+    pub unsafe fn override_output_type(&self) -> Ptr<optional_3<Type>> { self.override_output_type.p() }
 }
 
 #[repr(C)]
@@ -468,7 +470,7 @@ impl ExitMachineGraphParameters {
     pub unsafe fn output_representation(self) -> MachineRepresentation { self.output_representation }
 
     #[inline]
-    pub unsafe fn output_type(this: *const Self) -> *const Type { &raw const (*this).output_type }
+    pub unsafe fn output_type(&self) -> Ptr<Type> { self.output_type.p() }
 }
 
 #[repr(C)]
@@ -483,20 +485,32 @@ impl LoadTrustedPointerParameters {
     pub unsafe fn eq(self, other: Self) -> bool { self.offset == other.offset && self.tag.eq(other.tag) }
 }
 
-rt::forward!(LoadTrustedPointerParameters as Eq<LoadTrustedPointerParameters>: eq(this: Self, other: Self) -> bool = Self::eq);
-
 /// Interface for building common operators that can be used at any level of IR,
 /// including JavaScript, mid-level, and low-level.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommonOperatorBuilder {
-    pub cache: *const CommonOperatorGlobalCache,
-    pub zone: *mut Zone,
+    pub cache: Ptr<CommonOperatorGlobalCache>,
+    pub zone: Ptr<Zone>,
 }
 
 impl CommonOperatorBuilder {
+    pub unsafe fn dead_plain(p0: *mut Self) -> *const Operator { (*p0).dead().raw() }
+
+    pub unsafe fn if_true_plain(p0: *mut Self) -> *const Operator { (*p0).if_true().raw() }
+
+    pub unsafe fn if_false_plain(p0: *mut Self) -> *const Operator { (*p0).if_false().raw() }
+
+    pub unsafe fn if_success_plain(p0: *mut Self) -> *const Operator { (*p0).if_success().raw() }
+
+    pub unsafe fn if_exception_plain(p0: *mut Self) -> *const Operator { (*p0).if_exception().raw() }
+
+    pub unsafe fn throw_plain(p0: *mut Self) -> *const Operator { (*p0).throw().raw() }
+
+    pub unsafe fn terminate_plain(p0: *mut Self) -> *const Operator { (*p0).terminate().raw() }
+
     #[inline]
-    pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone }
+    pub unsafe fn zone(&self) -> Ptr<Zone> { self.zone }
 }
 
 // Node wrappers.
@@ -507,9 +521,11 @@ pub struct CommonNodeWrapperBase {
     pub base: NodeWrapper,
 }
 
+rt::derives!(CommonNodeWrapperBase, base: NodeWrapper);
+
 impl CommonNodeWrapperBase {
     #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: NodeWrapper::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: NodeWrapper::new(node) } }
 }
 
 /// TODO(jgruber): This class doesn't match the usual OpcodeNode naming
@@ -522,15 +538,15 @@ pub struct FrameState {
     pub base: CommonNodeWrapperBase,
 }
 
+rt::derives!(FrameState, base: CommonNodeWrapperBase);
+
 impl FrameState {
     #[inline]
     // DCHECK_EQ(node->opcode(), IrOpcode::FrameState);
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: CommonNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: CommonNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn frame_state_info(self) -> *const FrameStateInfo {
-        frame_state_info_of(Node::op(self.base.base.node()))
-    }
+    pub unsafe fn frame_state_info(self) -> Ptr<FrameStateInfo> { frame_state_info_of(self.node().op()) }
 
     pub const FRAME_STATE_PARAMETERS_INPUT: i32 = 0;
 
@@ -546,23 +562,23 @@ impl FrameState {
 
     /// Note: The parameters should be accessed through StateValuesAccess.
     #[inline]
-    pub unsafe fn parameters(self) -> *mut Node {
-        let n = Node::input_at(self.base.base.node(), Self::FRAME_STATE_PARAMETERS_INPUT);
+    pub unsafe fn parameters(self) -> Ptr<Node> {
+        let n = self.node().input_at(Self::FRAME_STATE_PARAMETERS_INPUT);
         rt::dcheck!(
-            matches!(Node::opcode(n), IrOpcodeValue::StateValues)
-                || matches!(Node::opcode(n), IrOpcodeValue::TypedStateValues)
-                || matches!(Node::opcode(n), IrOpcodeValue::DeadValue)
+            matches!(n.opcode(), IrOpcodeValue::StateValues)
+                || matches!(n.opcode(), IrOpcodeValue::TypedStateValues)
+                || matches!(n.opcode(), IrOpcodeValue::DeadValue)
         );
         n
     }
 
     #[inline]
-    pub unsafe fn locals(self) -> *mut Node {
-        let n = Node::input_at(self.base.base.node(), Self::FRAME_STATE_LOCALS_INPUT);
+    pub unsafe fn locals(self) -> Ptr<Node> {
+        let n = self.node().input_at(Self::FRAME_STATE_LOCALS_INPUT);
         rt::dcheck!(
-            matches!(Node::opcode(n), IrOpcodeValue::StateValues)
-                || matches!(Node::opcode(n), IrOpcodeValue::TypedStateValues)
-                || matches!(Node::opcode(n), IrOpcodeValue::DeadValue)
+            matches!(n.opcode(), IrOpcodeValue::StateValues)
+                || matches!(n.opcode(), IrOpcodeValue::TypedStateValues)
+                || matches!(n.opcode(), IrOpcodeValue::DeadValue)
         );
         n
     }
@@ -570,25 +586,23 @@ impl FrameState {
     /// TODO(jgruber): Consider renaming this to the more meaningful
     /// 'accumulator'.
     #[inline]
-    pub unsafe fn stack(self) -> *mut Node { Node::input_at(self.base.base.node(), Self::FRAME_STATE_STACK_INPUT) }
+    pub unsafe fn stack(self) -> Ptr<Node> { self.node().input_at(Self::FRAME_STATE_STACK_INPUT) }
 
     #[inline]
-    pub unsafe fn context(self) -> *mut Node { Node::input_at(self.base.base.node(), Self::FRAME_STATE_CONTEXT_INPUT) }
+    pub unsafe fn context(self) -> Ptr<Node> { self.node().input_at(Self::FRAME_STATE_CONTEXT_INPUT) }
 
     #[inline]
-    pub unsafe fn function(self) -> *mut Node {
-        Node::input_at(self.base.base.node(), Self::FRAME_STATE_FUNCTION_INPUT)
-    }
+    pub unsafe fn function(self) -> Ptr<Node> { self.node().input_at(Self::FRAME_STATE_FUNCTION_INPUT) }
 
     /// An outer frame state exists for inlined functions; otherwise it points at
     /// the start node. Could also be dead.
     #[inline]
-    pub unsafe fn outer_frame_state(self) -> *mut Node {
-        let result = Node::input_at(self.base.base.node(), Self::FRAME_STATE_OUTER_STATE_INPUT);
+    pub unsafe fn outer_frame_state(self) -> Ptr<Node> {
+        let result = self.node().input_at(Self::FRAME_STATE_OUTER_STATE_INPUT);
         rt::dcheck!(
-            matches!(Node::opcode(result), IrOpcodeValue::FrameState)
-                || matches!(Node::opcode(result), IrOpcodeValue::Start)
-                || matches!(Node::opcode(result), IrOpcodeValue::DeadValue)
+            matches!(result.opcode(), IrOpcodeValue::FrameState)
+                || matches!(result.opcode(), IrOpcodeValue::Start)
+                || matches!(result.opcode(), IrOpcodeValue::DeadValue)
         );
         result
     }
@@ -600,10 +614,12 @@ pub struct StartNode {
     pub base: CommonNodeWrapperBase,
 }
 
+rt::derives!(StartNode, base: CommonNodeWrapperBase);
+
 impl StartNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::Start, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: CommonNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: CommonNodeWrapperBase::new(node) } }
 
     /// These outputs are in addition to formal parameters.
     pub const EXTRA_OUTPUT_COUNT: i32 = 4 + true as i32;
@@ -635,7 +651,7 @@ impl StartNode {
     #[inline]
     // DCHECK_GE(node()->op()->value_output_count(), EXTRA_OUTPUT_COUNT + kReceiverOutputCount);
     pub unsafe fn formal_parameter_count(self) -> i32 {
-        Operator::value_output_count(Node::op(self.base.base.node())).wrapping_sub(Self::EXTRA_OUTPUT_COUNT)
+        self.node().op().value_output_count().wrapping_sub(Self::EXTRA_OUTPUT_COUNT)
     }
 
     /// Note these functions don't return the index of the Start output; instead
@@ -671,7 +687,7 @@ impl StartNode {
         // CSA/Torque graphs; Start node layout appears to be different there.
         // These should be unified to avoid confusion. Once done, enable this
         // DCHECK: DCHECK_EQ(LastOutputIndex(), context_output_index());
-        Operator::value_output_count(Node::op(self.base.base.node())).wrapping_sub(2)
+        self.node().op().value_output_count().wrapping_sub(2)
     }
 
     #[inline]
@@ -703,382 +719,350 @@ impl StartNode {
     }
 }
 
-pub unsafe fn print_branch_hint(os: *mut ostream, hint: BranchHint) -> *mut ostream {
+pub unsafe fn print_branch_hint(os: Ptr<ostream>, hint: BranchHint) -> Ptr<ostream> {
     match hint {
-        BranchHint::None => print_str(os, c"None".as_ptr()),
-        BranchHint::True => print_str(os, c"True".as_ptr()),
-        BranchHint::False => print_str(os, c"False".as_ptr()),
+        BranchHint::None => print_str(os, c"None".p()),
+        BranchHint::True => print_str(os, c"True".p()),
+        BranchHint::False => print_str(os, c"False".p()),
     }
 }
 
-rt::forward!(*mut ostream as OpShl<BranchHint>: op_shl(os: Self, hint: BranchHint) -> Self = print_branch_hint);
+rt::forward!(Ptr<ostream> as OpShl<BranchHint>: op_shl(os: Self, hint: BranchHint) -> Self = print_branch_hint);
 
-pub unsafe fn print_branch_semantics(os: *mut ostream, semantics: BranchSemantics) -> *mut ostream {
+pub unsafe fn print_branch_semantics(os: Ptr<ostream>, semantics: BranchSemantics) -> Ptr<ostream> {
     match semantics {
-        BranchSemantics::JS => print_str(os, c"JS".as_ptr()),
-        BranchSemantics::Machine => print_str(os, c"Machine".as_ptr()),
-        BranchSemantics::Unspecified => print_str(os, c"Unspecified".as_ptr()),
+        BranchSemantics::JS => print_str(os, c"JS".p()),
+        BranchSemantics::Machine => print_str(os, c"Machine".p()),
+        BranchSemantics::Unspecified => print_str(os, c"Unspecified".p()),
     }
 }
 
-pub unsafe fn print_trap_id(os: *mut ostream, trap_id: TrapId) -> *mut ostream {
+pub unsafe fn print_trap_id(os: Ptr<ostream>, trap_id: TrapId) -> Ptr<ostream> {
     match trap_id {
-        trap_id::TRAP_UNREACHABLE => return print_str(os, c"TrapUnreachable".as_ptr()),
-        trap_id::TRAP_MEM_OUT_OF_BOUNDS => return print_str(os, c"TrapMemOutOfBounds".as_ptr()),
-        trap_id::TRAP_UNALIGNED_ACCESS => return print_str(os, c"TrapUnalignedAccess".as_ptr()),
-        trap_id::TRAP_DIV_BY_ZERO => return print_str(os, c"TrapDivByZero".as_ptr()),
-        trap_id::TRAP_DIV_UNREPRESENTABLE => return print_str(os, c"TrapDivUnrepresentable".as_ptr()),
-        trap_id::TRAP_REM_BY_ZERO => return print_str(os, c"TrapRemByZero".as_ptr()),
-        trap_id::TRAP_FLOAT_UNREPRESENTABLE => return print_str(os, c"TrapFloatUnrepresentable".as_ptr()),
-        trap_id::TRAP_NULL_FUNC => return print_str(os, c"TrapNullFunc".as_ptr()),
-        trap_id::TRAP_FUNC_SIG_MISMATCH => return print_str(os, c"TrapFuncSigMismatch".as_ptr()),
-        trap_id::TRAP_DATA_SEGMENT_OUT_OF_BOUNDS => return print_str(os, c"TrapDataSegmentOutOfBounds".as_ptr()),
-        trap_id::TRAP_ELEMENT_SEGMENT_OUT_OF_BOUNDS => return print_str(os, c"TrapElementSegmentOutOfBounds".as_ptr()),
-        trap_id::TRAP_TABLE_OUT_OF_BOUNDS => return print_str(os, c"TrapTableOutOfBounds".as_ptr()),
-        trap_id::TRAP_RETHROW_NULL => return print_str(os, c"TrapRethrowNull".as_ptr()),
-        trap_id::TRAP_NULL_DEREFERENCE => return print_str(os, c"TrapNullDereference".as_ptr()),
-        trap_id::TRAP_ILLEGAL_CAST => return print_str(os, c"TrapIllegalCast".as_ptr()),
-        trap_id::TRAP_ARRAY_OUT_OF_BOUNDS => return print_str(os, c"TrapArrayOutOfBounds".as_ptr()),
-        trap_id::TRAP_ARRAY_TOO_LARGE => return print_str(os, c"TrapArrayTooLarge".as_ptr()),
-        trap_id::TRAP_RESUME => return print_str(os, c"TrapResume".as_ptr()),
-        trap_id::TRAP_SUSPEND => return print_str(os, c"TrapSuspend".as_ptr()),
-        trap_id::TRAP_SWITCH => return print_str(os, c"TrapSwitch".as_ptr()),
-        trap_id::TRAP_STRING_OFFSET_OUT_OF_BOUNDS => return print_str(os, c"TrapStringOffsetOutOfBounds".as_ptr()),
+        trap_id::TRAP_UNREACHABLE => return print_str(os, c"TrapUnreachable".p()),
+        trap_id::TRAP_MEM_OUT_OF_BOUNDS => return print_str(os, c"TrapMemOutOfBounds".p()),
+        trap_id::TRAP_UNALIGNED_ACCESS => return print_str(os, c"TrapUnalignedAccess".p()),
+        trap_id::TRAP_DIV_BY_ZERO => return print_str(os, c"TrapDivByZero".p()),
+        trap_id::TRAP_DIV_UNREPRESENTABLE => return print_str(os, c"TrapDivUnrepresentable".p()),
+        trap_id::TRAP_REM_BY_ZERO => return print_str(os, c"TrapRemByZero".p()),
+        trap_id::TRAP_FLOAT_UNREPRESENTABLE => return print_str(os, c"TrapFloatUnrepresentable".p()),
+        trap_id::TRAP_NULL_FUNC => return print_str(os, c"TrapNullFunc".p()),
+        trap_id::TRAP_FUNC_SIG_MISMATCH => return print_str(os, c"TrapFuncSigMismatch".p()),
+        trap_id::TRAP_DATA_SEGMENT_OUT_OF_BOUNDS => return print_str(os, c"TrapDataSegmentOutOfBounds".p()),
+        trap_id::TRAP_ELEMENT_SEGMENT_OUT_OF_BOUNDS => return print_str(os, c"TrapElementSegmentOutOfBounds".p()),
+        trap_id::TRAP_TABLE_OUT_OF_BOUNDS => return print_str(os, c"TrapTableOutOfBounds".p()),
+        trap_id::TRAP_RETHROW_NULL => return print_str(os, c"TrapRethrowNull".p()),
+        trap_id::TRAP_NULL_DEREFERENCE => return print_str(os, c"TrapNullDereference".p()),
+        trap_id::TRAP_ILLEGAL_CAST => return print_str(os, c"TrapIllegalCast".p()),
+        trap_id::TRAP_ARRAY_OUT_OF_BOUNDS => return print_str(os, c"TrapArrayOutOfBounds".p()),
+        trap_id::TRAP_ARRAY_TOO_LARGE => return print_str(os, c"TrapArrayTooLarge".p()),
+        trap_id::TRAP_RESUME => return print_str(os, c"TrapResume".p()),
+        trap_id::TRAP_SUSPEND => return print_str(os, c"TrapSuspend".p()),
+        trap_id::TRAP_SWITCH => return print_str(os, c"TrapSwitch".p()),
+        trap_id::TRAP_STRING_OFFSET_OUT_OF_BOUNDS => return print_str(os, c"TrapStringOffsetOutOfBounds".p()),
         _ => {}
     }
     unreachable!()
 }
 
-rt::forward!(*mut ostream as OpShl<TrapId>: op_shl(os: Self, trap_id: TrapId) -> Self = print_trap_id);
+rt::forward!(Ptr<ostream> as OpShl<TrapId>: op_shl(os: Self, trap_id: TrapId) -> Self = print_trap_id);
 
 // DCHECK(op->opcode() == IrOpcode::TrapIf || op->opcode() == IrOpcode::TrapUnless);
-pub unsafe fn trap_id_of(op: *const Operator) -> TrapId { *op_parameter::<TrapId, OpEqualTo<i32>, OpHash<i32>>(op) }
+pub unsafe fn trap_id_of(op: Ptr<Operator>) -> TrapId { *op_parameter::<TrapId, OpEqualTo<i32>, OpHash<i32>>(op) }
 
-pub unsafe fn eq(lhs: *const BranchParameters, rhs: *const BranchParameters) -> bool {
-    (*lhs).semantics() == (*rhs).semantics() && (*lhs).hint() == (*rhs).hint()
+pub unsafe fn eq(lhs: Ptr<BranchParameters>, rhs: Ptr<BranchParameters>) -> bool {
+    lhs.semantics() == rhs.semantics() && lhs.hint() == rhs.hint()
 }
 
-pub unsafe fn hash_value_branch_parameters(p: *const BranchParameters) -> usize {
-    hash_combine_branch_hint((*p).semantics(), &(*p).hint())
+rt::forward!(Ptr<BranchParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq);
+
+pub unsafe fn hash_value_branch_parameters(p: Ptr<BranchParameters>) -> usize {
+    hash_combine_with_2_args(p.semantics(), Ptr::to(&mut p.hint()))
 }
 
-rt::forward!(*const BranchParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_branch_parameters);
+rt::forward!(Ptr<BranchParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_branch_parameters);
 
-pub unsafe fn print_branch_parameters(os: *mut ostream, p: *const BranchParameters) -> *mut ostream {
-    print_branch_hint(print_str(print_branch_semantics(os, (*p).semantics()), c", ".as_ptr()), (*p).hint())
+pub unsafe fn print_branch_parameters(os: Ptr<ostream>, p: Ptr<BranchParameters>) -> Ptr<ostream> {
+    print_branch_hint(print_str(print_branch_semantics(os, p.semantics()), c", ".p()), p.hint())
 }
 
-rt::forward!(*mut ostream as OpShl<*const BranchParameters>: op_shl(os: Self, p: *const BranchParameters) -> Self = print_branch_parameters);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<BranchParameters>>: op_shl(os: Self, p: Ptr<BranchParameters>) -> Self = print_branch_parameters);
 
 // DCHECK_EQ(op->opcode(), IrOpcode::Branch);
-pub unsafe fn branch_parameters_of(op: *const Operator) -> *const BranchParameters {
+pub unsafe fn branch_parameters_of(op: Ptr<Operator>) -> Ptr<BranchParameters> {
     op_parameter::<BranchParameters, OpEqualTo<BranchParameters>, OpHash<BranchParameters>>(op)
 }
 
-pub unsafe fn branch_hint_of(op: *const Operator) -> BranchHint {
-    match IrOpcodeValue::try_from_raw(Operator::opcode(op) as u32) {
-        Some(IrOpcodeValue::IfValue) => (*if_value_parameters_of(op)).hint(),
+pub unsafe fn branch_hint_of(op: Ptr<Operator>) -> BranchHint {
+    match IrOpcodeValue::try_from_raw(op.opcode() as u32) {
+        Some(IrOpcodeValue::IfValue) => if_value_parameters_of(op).hint(),
         Some(IrOpcodeValue::IfDefault) => *op_parameter::<BranchHint, OpEqualTo<BranchHint>, OpHash<BranchHint>>(op),
         // TODO(nicohartmann@): Should remove all uses of branch_hint_of for branches
         // and replace with branch_parameters_of.
-        Some(IrOpcodeValue::Branch) => (*branch_parameters_of(op)).hint(),
+        Some(IrOpcodeValue::Branch) => branch_parameters_of(op).hint(),
         _ => unreachable!(),
     }
 }
 
-pub unsafe fn eq_assert_parameters(lhs: *const AssertParameters, rhs: *const AssertParameters) -> bool {
-    AssertParameters::semantics(lhs) == AssertParameters::semantics(rhs)
-        && strcmp(AssertParameters::condition_string(lhs), AssertParameters::condition_string(rhs)) == 0
-        && strcmp(AssertParameters::file(lhs), AssertParameters::file(rhs)) == 0
-        && AssertParameters::line(lhs) == AssertParameters::line(rhs)
+pub unsafe fn eq_assert_parameters(lhs: Ptr<AssertParameters>, rhs: Ptr<AssertParameters>) -> bool {
+    lhs.semantics() == rhs.semantics()
+        && strcmp(lhs.condition_string().raw(), rhs.condition_string().raw()) == 0
+        && strcmp(lhs.file().raw(), rhs.file().raw()) == 0
+        && lhs.line() == rhs.line()
 }
 
-pub unsafe fn hash_value_assert_parameters(p: *const AssertParameters) -> usize {
-    hash_combine_with_4_args::<BranchSemantics, usize, usize, i32, *const usize, *const usize>(
-        AssertParameters::semantics(p),
-        &hash_range(
-            AssertParameters::condition_string(p),
-            AssertParameters::condition_string(p).add(rt::strlen(AssertParameters::condition_string(p))),
-        ),
-        &hash_range(AssertParameters::file(p), AssertParameters::file(p).add(rt::strlen(AssertParameters::file(p)))),
-        &AssertParameters::line(p),
+rt::forward!(Ptr<AssertParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_assert_parameters);
+
+pub unsafe fn hash_value_assert_parameters(p: Ptr<AssertParameters>) -> usize {
+    hash_combine_with_4_args::<_, _, _, _, Ptr<usize>, Ptr<usize>>(
+        p.semantics(),
+        Ptr::to(&mut hash_range(p.condition_string(), p.condition_string().add(rt::strlen(p.condition_string())))),
+        Ptr::to(&mut hash_range(p.file(), p.file().add(rt::strlen(p.file())))),
+        Ptr::to(&mut p.line()),
     )
 }
 
-rt::forward!(*const AssertParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_assert_parameters);
+rt::forward!(Ptr<AssertParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_assert_parameters);
 
-pub unsafe fn print_assert_parameters(os: *mut ostream, p: *const AssertParameters) -> *mut ostream {
-    ostream::shl_i32(
+pub unsafe fn print_assert_parameters(os: Ptr<ostream>, p: Ptr<AssertParameters>) -> Ptr<ostream> {
+    print_str(
         print_str(
             print_str(
-                print_str(
-                    print_str(
-                        print_str(print_branch_semantics(os, AssertParameters::semantics(p)), c", ".as_ptr()),
-                        AssertParameters::condition_string(p),
-                    ),
-                    c", ".as_ptr(),
-                ),
-                AssertParameters::file(p),
+                print_str(print_str(print_branch_semantics(os, p.semantics()), c", ".p()), p.condition_string()),
+                c", ".p(),
             ),
-            c", ".as_ptr(),
+            p.file(),
         ),
-        AssertParameters::line(p),
+        c", ".p(),
     )
+    .shl_i32(p.line())
 }
 
-rt::forward!(*mut ostream as OpShl<*const AssertParameters>: op_shl(os: Self, p: *const AssertParameters) -> Self = print_assert_parameters);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<AssertParameters>>: op_shl(os: Self, p: Ptr<AssertParameters>) -> Self = print_assert_parameters);
 
 // DCHECK_EQ(op->opcode(), IrOpcode::Assert);
-pub unsafe fn assert_parameters_of(op: *const Operator) -> *const AssertParameters {
+pub unsafe fn assert_parameters_of(op: Ptr<Operator>) -> Ptr<AssertParameters> {
     op_parameter::<AssertParameters, OpEqualTo<AssertParameters>, OpHash<AssertParameters>>(op)
 }
 
 /// Helper function for return nodes, because returns have a hidden value input.
-pub unsafe fn value_input_count_of_return(op: *const Operator) -> i32 {
-    rt::dcheck!(IrOpcodeValue::Return as i32 == Operator::opcode(op) as i32);
+pub unsafe fn value_input_count_of_return(op: Ptr<Operator>) -> i32 {
+    rt::dcheck!(IrOpcodeValue::Return as i32 == op.opcode() as i32);
     // Return nodes have a hidden input at index 0 which we ignore in the value
     // input count.
-    Operator::value_input_count(op).wrapping_sub(1)
+    op.value_input_count().wrapping_sub(1)
 }
 
 pub unsafe fn eq_deoptimize_parameters(lhs: DeoptimizeParameters, rhs: DeoptimizeParameters) -> bool {
-    DeoptimizeParameters::reason(&raw const lhs) == DeoptimizeParameters::reason(&raw const rhs)
-        && feedback_source::eq(
-            *DeoptimizeParameters::feedback(&raw const lhs),
-            *DeoptimizeParameters::feedback(&raw const rhs),
-        )
+    lhs.reason() == rhs.reason() && feedback_source::eq(*lhs.feedback(), *rhs.feedback())
 }
+
+rt::forward!(DeoptimizeParameters as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_deoptimize_parameters);
 
 pub unsafe fn ne(lhs: DeoptimizeParameters, rhs: DeoptimizeParameters) -> bool { !eq_deoptimize_parameters(lhs, rhs) }
 
 pub unsafe fn hash_value_deoptimize_parameters(p: DeoptimizeParameters) -> usize {
     let feedback_hash = rt::room!(FeedbackSourceHash);
-    hash_combine_with_2_args_2::<DeoptimizeReason, usize>(
-        DeoptimizeParameters::reason(&raw const p),
-        &feedback_hash.call(DeoptimizeParameters::feedback(&raw const p)),
-    )
+    hash_combine_with_2_args(p.reason(), Ptr::to(&mut feedback_hash.call(p.feedback())))
 }
 
 rt::forward!(DeoptimizeParameters as HashValueWithTransition: hash_value(p: Self) -> usize = hash_value_deoptimize_parameters);
 
-pub unsafe fn print_deoptimize_parameters(os: *mut ostream, p: DeoptimizeParameters) -> *mut ostream {
-    print_feedback_source(
-        print_str(print_deoptimize_reason(os, DeoptimizeParameters::reason(&raw const p)), c", ".as_ptr()),
-        DeoptimizeParameters::feedback(&raw const p),
-    )
+pub unsafe fn print_deoptimize_parameters(os: Ptr<ostream>, p: DeoptimizeParameters) -> Ptr<ostream> {
+    print_feedback_source(print_str(print_deoptimize_reason(os, p.reason()), c", ".p()), p.feedback())
 }
 
-rt::forward!(*mut ostream as OpShl<DeoptimizeParameters>: op_shl(os: Self, p: DeoptimizeParameters) -> Self = print_deoptimize_parameters);
+rt::forward!(Ptr<ostream> as OpShl<DeoptimizeParameters>: op_shl(os: Self, p: DeoptimizeParameters) -> Self = print_deoptimize_parameters);
 
 // DCHECK(op->opcode() == IrOpcode::Deoptimize || op->opcode() == IrOpcode::DeoptimizeIf || op->opcode() ==
 //     IrOpcode::DeoptimizeUnless);
-pub unsafe fn deoptimize_parameters_of(op: *const Operator) -> *const DeoptimizeParameters {
+pub unsafe fn deoptimize_parameters_of(op: Ptr<Operator>) -> Ptr<DeoptimizeParameters> {
     op_parameter::<DeoptimizeParameters, OpEqualTo<DeoptimizeParameters>, OpHash<DeoptimizeParameters>>(op)
 }
 
-pub unsafe fn eq_select_parameters(lhs: *const SelectParameters, rhs: *const SelectParameters) -> bool {
-    (*lhs).representation() == (*rhs).representation()
-        && (*lhs).hint() == (*rhs).hint()
-        && (*lhs).semantics() == (*rhs).semantics()
+pub unsafe fn eq_select_parameters(lhs: Ptr<SelectParameters>, rhs: Ptr<SelectParameters>) -> bool {
+    lhs.representation() == rhs.representation() && lhs.hint() == rhs.hint() && lhs.semantics() == rhs.semantics()
 }
 
-pub unsafe fn ne_select_parameters(lhs: *const SelectParameters, rhs: *const SelectParameters) -> bool {
+rt::forward!(Ptr<SelectParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_select_parameters);
+
+pub unsafe fn ne_select_parameters(lhs: Ptr<SelectParameters>, rhs: Ptr<SelectParameters>) -> bool {
     !eq_select_parameters(lhs, rhs)
 }
 
-pub unsafe fn hash_value_select_parameters(p: *const SelectParameters) -> usize {
-    hash_combine_machine_representation((*p).representation(), (*p).hint(), (*p).semantics())
+pub unsafe fn hash_value_select_parameters(p: Ptr<SelectParameters>) -> usize {
+    hash_combine_with_3_args_2(p.representation(), p.hint(), p.semantics())
 }
 
-rt::forward!(*const SelectParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_select_parameters);
+rt::forward!(Ptr<SelectParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_select_parameters);
 
-pub unsafe fn print_select_parameters(os: *mut ostream, p: *const SelectParameters) -> *mut ostream {
+pub unsafe fn print_select_parameters(os: Ptr<ostream>, p: Ptr<SelectParameters>) -> Ptr<ostream> {
     print_branch_semantics(
         print_str(
-            print_branch_hint(
-                print_str(print_machine_representation(os, (*p).representation()), c", ".as_ptr()),
-                (*p).hint(),
-            ),
-            c", ".as_ptr(),
+            print_branch_hint(print_str(print_machine_representation(os, p.representation()), c", ".p()), p.hint()),
+            c", ".p(),
         ),
-        (*p).semantics(),
+        p.semantics(),
     )
 }
 
-rt::forward!(*mut ostream as OpShl<*const SelectParameters>: op_shl(os: Self, p: *const SelectParameters) -> Self = print_select_parameters);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<SelectParameters>>: op_shl(os: Self, p: Ptr<SelectParameters>) -> Self = print_select_parameters);
 
 // DCHECK_EQ(IrOpcode::Select, op->opcode());
-pub unsafe fn select_parameters_of(op: *const Operator) -> *const SelectParameters {
+pub unsafe fn select_parameters_of(op: Ptr<Operator>) -> Ptr<SelectParameters> {
     op_parameter::<SelectParameters, OpEqualTo<SelectParameters>, OpHash<SelectParameters>>(op)
 }
 
 // DCHECK(op->opcode() == IrOpcode::Call || op->opcode() == IrOpcode::TailCall);
-pub unsafe fn call_descriptor_of(op: *const Operator) -> *const CallDescriptor {
-    *op_parameter::<*const CallDescriptor, OpEqualTo<*const CallDescriptor>, OpHash<*const CallDescriptor>>(op)
+pub unsafe fn call_descriptor_of(op: Ptr<Operator>) -> Ptr<CallDescriptor> {
+    *op_parameter::<Ptr<CallDescriptor>, OpEqualTo<Ptr<CallDescriptor>>, OpHash<Ptr<CallDescriptor>>>(op)
 }
 
 // DCHECK_EQ(IrOpcode::Projection, op->opcode());
-pub unsafe fn projection_index_of(op: *const Operator) -> usize {
+pub unsafe fn projection_index_of(op: Ptr<Operator>) -> usize {
     *op_parameter::<usize, OpEqualTo<usize>, OpHash<usize>>(op)
 }
 
 // DCHECK_EQ(IrOpcode::Phi, op->opcode());
-pub unsafe fn phi_representation_of(op: *const Operator) -> MachineRepresentation {
+pub unsafe fn phi_representation_of(op: Ptr<Operator>) -> MachineRepresentation {
     *op_parameter::<MachineRepresentation, OpEqualTo<MachineRepresentation>, OpHash<MachineRepresentation>>(op)
 }
 
 // DCHECK_EQ(IrOpcode::LoopExitValue, op->opcode());
-pub unsafe fn loop_exit_value_representation_of(op: *const Operator) -> MachineRepresentation {
+pub unsafe fn loop_exit_value_representation_of(op: Ptr<Operator>) -> MachineRepresentation {
     *op_parameter::<MachineRepresentation, OpEqualTo<MachineRepresentation>, OpHash<MachineRepresentation>>(op)
 }
 
 // DCHECK_EQ(IrOpcode::Parameter, op->opcode());
-pub unsafe fn parameter_index_of(op: *const Operator) -> i32 {
-    (*op_parameter::<ParameterInfo, OpEqualTo<ParameterInfo>, OpHash<ParameterInfo>>(op)).index()
+pub unsafe fn parameter_index_of(op: Ptr<Operator>) -> i32 {
+    op_parameter::<ParameterInfo, OpEqualTo<ParameterInfo>, OpHash<ParameterInfo>>(op).index()
 }
 
 // DCHECK_EQ(IrOpcode::Parameter, op->opcode());
-pub unsafe fn parameter_info_of(op: *const Operator) -> *const ParameterInfo {
+pub unsafe fn parameter_info_of(op: Ptr<Operator>) -> Ptr<ParameterInfo> {
     op_parameter::<ParameterInfo, OpEqualTo<ParameterInfo>, OpHash<ParameterInfo>>(op)
 }
 
-pub unsafe fn eq_parameter_info(lhs: *const ParameterInfo, rhs: *const ParameterInfo) -> bool {
-    (*lhs).index() == (*rhs).index()
-}
+pub unsafe fn eq_parameter_info(lhs: Ptr<ParameterInfo>, rhs: Ptr<ParameterInfo>) -> bool { lhs.index() == rhs.index() }
 
-pub unsafe fn ne_parameter_info(lhs: *const ParameterInfo, rhs: *const ParameterInfo) -> bool {
+rt::forward!(Ptr<ParameterInfo> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_parameter_info);
+
+pub unsafe fn ne_parameter_info(lhs: Ptr<ParameterInfo>, rhs: Ptr<ParameterInfo>) -> bool {
     !eq_parameter_info(lhs, rhs)
 }
 
-pub unsafe fn hash_value_parameter_info(p: *const ParameterInfo) -> usize { (*p).index() as usize }
+pub unsafe fn hash_value_parameter_info(p: Ptr<ParameterInfo>) -> usize { p.index() as usize }
 
-rt::forward!(*const ParameterInfo as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_parameter_info);
+rt::forward!(Ptr<ParameterInfo> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_parameter_info);
 
-pub unsafe fn print_parameter_info(os: *mut ostream, i: *const ParameterInfo) -> *mut ostream {
-    ostream::shl_i32(os, (*i).index());
-    if !(*i).debug_name().is_null() {
-        print_str(print_str(os, c", debug name: ".as_ptr()), (*i).debug_name());
+pub unsafe fn print_parameter_info(os: Ptr<ostream>, i: Ptr<ParameterInfo>) -> Ptr<ostream> {
+    os.shl_i32(i.index());
+    if !i.debug_name().is_null() {
+        print_str(print_str(os, c", debug name: ".p()), i.debug_name());
     }
     os
 }
 
-rt::forward!(*mut ostream as OpShl<*const ParameterInfo>: op_shl(os: Self, i: *const ParameterInfo) -> Self = print_parameter_info);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<ParameterInfo>>: op_shl(os: Self, i: Ptr<ParameterInfo>) -> Self = print_parameter_info);
 
-pub unsafe fn print_object_state_info(os: *mut ostream, i: *const ObjectStateInfo) -> *mut ostream {
-    ostream::shl_i32(
-        print_str(ostream::shl_u32(print_str(os, c"id:".as_ptr()), (*i).object_id()), c", size:".as_ptr()),
-        (*i).size(),
-    )
+pub unsafe fn print_object_state_info(os: Ptr<ostream>, i: Ptr<ObjectStateInfo>) -> Ptr<ostream> {
+    print_str(print_str(os, c"id:".p()).shl_u32(i.object_id()), c", size:".p()).shl_i32(i.size())
 }
 
-rt::forward!(*mut ostream as OpShl<*const ObjectStateInfo>: op_shl(os: Self, i: *const ObjectStateInfo) -> Self = print_object_state_info);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<ObjectStateInfo>>: op_shl(os: Self, i: Ptr<ObjectStateInfo>) -> Self = print_object_state_info);
 
-pub unsafe fn hash_value_object_state_info(p: *const ObjectStateInfo) -> usize {
-    hash_combine::<u32>((*p).object_id(), &(*p).size())
+pub unsafe fn hash_value_object_state_info(p: Ptr<ObjectStateInfo>) -> usize {
+    hash_combine(p.object_id(), Ptr::to(&mut p.size()))
 }
 
-rt::forward!(*const ObjectStateInfo as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_object_state_info);
+rt::forward!(Ptr<ObjectStateInfo> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_object_state_info);
 
-pub unsafe fn print_typed_object_state_info(os: *mut ostream, i: *const TypedObjectStateInfo) -> *mut ostream {
-    print_machine_type(
-        print_str(ostream::shl_u32(print_str(os, c"id:".as_ptr()), (*i).object_id()), c", ".as_ptr()),
-        (*i).machine_types(),
-    )
+pub unsafe fn print_typed_object_state_info(os: Ptr<ostream>, i: Ptr<TypedObjectStateInfo>) -> Ptr<ostream> {
+    print_machine_type(print_str(print_str(os, c"id:".p()).shl_u32(i.object_id()), c", ".p()), i.machine_types())
 }
 
-rt::forward!(*mut ostream as OpShl<*const TypedObjectStateInfo>: op_shl(os: Self, i: *const TypedObjectStateInfo) -> Self = print_typed_object_state_info);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<TypedObjectStateInfo>>: op_shl(os: Self, i: Ptr<TypedObjectStateInfo>) -> Self = print_typed_object_state_info);
 
-pub unsafe fn hash_value_typed_object_state_info(p: *const TypedObjectStateInfo) -> usize {
-    hash_combine_with_2_args_4::<u32, *const ZoneVector<MachineType>, ZoneVector<MachineType>>(
-        (*p).object_id(),
-        &(*p).machine_types(),
-    )
+pub unsafe fn hash_value_typed_object_state_info(p: Ptr<TypedObjectStateInfo>) -> usize {
+    hash_combine_with_2_args(p.object_id(), Ptr::to(&mut p.machine_types()))
 }
 
-rt::forward!(*const TypedObjectStateInfo as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_typed_object_state_info);
+rt::forward!(Ptr<TypedObjectStateInfo> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_typed_object_state_info);
 
 pub unsafe fn eq_relocatable_ptr_constant_info(
-    lhs: *const RelocatablePtrConstantInfo,
-    rhs: *const RelocatablePtrConstantInfo,
+    lhs: Ptr<RelocatablePtrConstantInfo>,
+    rhs: Ptr<RelocatablePtrConstantInfo>,
 ) -> bool {
-    (*lhs).rmode() == (*rhs).rmode() && (*lhs).value() == (*rhs).value() && (*lhs).type_() == (*rhs).type_()
+    lhs.rmode() == rhs.rmode() && lhs.value() == rhs.value() && lhs.type_() == rhs.type_()
 }
 
+rt::forward!(Ptr<RelocatablePtrConstantInfo> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_relocatable_ptr_constant_info);
+
 pub unsafe fn ne_relocatable_ptr_constant_info(
-    lhs: *const RelocatablePtrConstantInfo,
-    rhs: *const RelocatablePtrConstantInfo,
+    lhs: Ptr<RelocatablePtrConstantInfo>,
+    rhs: Ptr<RelocatablePtrConstantInfo>,
 ) -> bool {
     !eq_relocatable_ptr_constant_info(lhs, rhs)
 }
 
-pub unsafe fn hash_value_relocatable_ptr_constant_info(p: *const RelocatablePtrConstantInfo) -> usize {
-    hash_combine_with_3_args_2::<isize, i8, RelocatablePtrConstantInfoType, RelocatablePtrConstantInfoType>(
-        (*p).value(),
-        &((*p).rmode() as i8),
-        &(*p).type_(),
-    )
+pub unsafe fn hash_value_relocatable_ptr_constant_info(p: Ptr<RelocatablePtrConstantInfo>) -> usize {
+    hash_combine_with_3_args(p.value(), Ptr::to(&mut (p.rmode() as i8)), Ptr::to(&mut p.type_()))
 }
 
-rt::forward!(*const RelocatablePtrConstantInfo as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_relocatable_ptr_constant_info);
+rt::forward!(Ptr<RelocatablePtrConstantInfo> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_relocatable_ptr_constant_info);
 
 pub unsafe fn print_relocatable_ptr_constant_info(
-    os: *mut ostream,
-    p: *const RelocatablePtrConstantInfo,
-) -> *mut ostream {
-    ostream::shl_i32(
-        print_str(
-            ostream::shl_i32(print_str(ostream::shl_isize(os, (*p).value()), c", ".as_ptr()), (*p).rmode() as i32),
-            c", ".as_ptr(),
-        ),
-        (*p).type_() as i32,
-    )
+    os: Ptr<ostream>,
+    p: Ptr<RelocatablePtrConstantInfo>,
+) -> Ptr<ostream> {
+    print_str(print_str(os.shl_isize(p.value()), c", ".p()).shl_i32(p.rmode() as i32), c", ".p())
+        .shl_i32(p.type_() as i32)
 }
 
-rt::forward!(*mut ostream as OpShl<*const RelocatablePtrConstantInfo>: op_shl(os: Self, p: *const RelocatablePtrConstantInfo) -> Self = print_relocatable_ptr_constant_info);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<RelocatablePtrConstantInfo>>: op_shl(os: Self, p: Ptr<RelocatablePtrConstantInfo>) -> Self = print_relocatable_ptr_constant_info);
 
 impl InputIterator {
-    pub unsafe fn construct(this: *mut Self, bit_mask: u32, parent: *mut Node) {
-        (*this).bit_mask = bit_mask;
-        (*this).parent = parent;
-        (*this).real_index = 0;
+    pub unsafe fn construct(&self, bit_mask: u32, parent: Ptr<Node>) {
+        self.m().bit_mask = bit_mask;
+        self.m().parent = parent;
+        self.m().real_index = 0;
     }
 
     /// Advance the iterator to the next sparse input. Only valid if the iterator
     /// has not reached the end.
-    pub unsafe fn advance(this: *mut Self) {
-        rt::dcheck!(!Self::is_end(this));
-        if Self::is_real(this) {
-            (*this).real_index = (*this).real_index.wrapping_add(1);
+    pub unsafe fn advance(&self) {
+        rt::dcheck!(!self.is_end());
+        if self.is_real() {
+            self.m().real_index = self.real_index.wrapping_add(1);
         }
-        (*this).bit_mask >>= 1;
+        self.m().bit_mask >>= 1;
     }
 
     /// Advance to the next real value or the end. Only valid if the iterator is
     /// not dense. Returns the number of empty values that were skipped. This can
     /// return 0 and in that case, it does not advance.
-    pub unsafe fn advance_to_next_real_or_end(this: *mut Self) -> usize {
-        rt::dcheck!((*this).bit_mask != SparseInputMask::DENSE_BIT_MASK);
-        let count = count_trailing_zeros_u32((*this).bit_mask) as usize;
-        (*this).bit_mask = (*this).bit_mask.wrapping_shr(count as u32);
-        rt::dcheck!(Self::is_real(this) || Self::is_end(this));
+    pub unsafe fn advance_to_next_real_or_end(&self) -> usize {
+        rt::dcheck!(self.bit_mask != SparseInputMask::DENSE_BIT_MASK);
+        let count = count_trailing_zeros_u32(self.bit_mask) as usize;
+        self.m().bit_mask = self.bit_mask.wrapping_shr(count as u32);
+        rt::dcheck!(self.is_real() || self.is_end());
         count
     }
 
     /// Get the current sparse input's real node value. Only valid if the
     /// current sparse input is real.
     // DCHECK(is_real());
-    pub unsafe fn get_real(this: *const Self) -> *mut Node { Node::input_at((*this).parent, (*this).real_index) }
+    pub unsafe fn get_real(&self) -> Ptr<Node> { self.parent.input_at(self.real_index) }
 
     /// True if the current sparse input is a real input node.
-    pub unsafe fn is_real(this: *const Self) -> bool {
-        (*this).bit_mask == SparseInputMask::DENSE_BIT_MASK || ((*this).bit_mask & SparseInputMask::ENTRY_MASK) != 0
+    pub unsafe fn is_real(&self) -> bool {
+        self.bit_mask == SparseInputMask::DENSE_BIT_MASK || (self.bit_mask & SparseInputMask::ENTRY_MASK) != 0
     }
 
     /// True if the iterator has reached the end of the sparse inputs.
-    pub unsafe fn is_end(this: *const Self) -> bool {
-        (*this).bit_mask == SparseInputMask::END_MARKER
-            || ((*this).bit_mask == SparseInputMask::DENSE_BIT_MASK
-                && (*this).real_index >= Node::input_count((*this).parent))
+    pub unsafe fn is_end(&self) -> bool {
+        self.bit_mask == SparseInputMask::END_MARKER
+            || (self.bit_mask == SparseInputMask::DENSE_BIT_MASK && self.real_index >= self.parent.input_count())
     }
 }
 
@@ -1086,42 +1070,44 @@ impl SparseInputMask {
     /// Counts how many real values are in the sparse array. Only valid for
     /// non-dense masks.
     // DCHECK(!is_dense());
-    pub unsafe fn count_real(this: *const Self) -> i32 {
-        count_population_u32((*this).bit_mask).wrapping_sub(count_population_u32(Self::END_MARKER)) as i32
+    pub unsafe fn count_real(&self) -> i32 {
+        count_population_u32(self.bit_mask).wrapping_sub(count_population_u32(Self::END_MARKER)) as i32
     }
 
     /// Returns an iterator over the sparse inputs of {node}.
-    pub unsafe fn iterate_over_inputs(this: *mut Self, node: *mut Node) -> InputIterator {
-        rt::dcheck!((*this).is_dense() || Self::count_real(this) == Node::input_count(node));
-        rt::local!(v = InputIterator::construct((*this).bit_mask, node));
+    pub unsafe fn iterate_over_inputs(&self, node: Ptr<Node>) -> InputIterator {
+        rt::dcheck!(self.is_dense() || self.count_real() == node.input_count());
+        rt::local!(v = InputIterator::construct(self.bit_mask, node));
         *v
     }
 }
 
-pub unsafe fn eq_sparse_input_mask(lhs: *const SparseInputMask, rhs: *const SparseInputMask) -> bool {
-    (*lhs).mask() == (*rhs).mask()
+pub unsafe fn eq_sparse_input_mask(lhs: Ptr<SparseInputMask>, rhs: Ptr<SparseInputMask>) -> bool {
+    lhs.mask() == rhs.mask()
 }
 
-pub unsafe fn ne_sparse_input_mask(lhs: *const SparseInputMask, rhs: *const SparseInputMask) -> bool {
+rt::forward!(Ptr<SparseInputMask> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_sparse_input_mask);
+
+pub unsafe fn ne_sparse_input_mask(lhs: Ptr<SparseInputMask>, rhs: Ptr<SparseInputMask>) -> bool {
     !eq_sparse_input_mask(lhs, rhs)
 }
 
-pub unsafe fn hash_value_sparse_input_mask(p: *const SparseInputMask) -> usize { hash_value_u32((*p).mask()) }
+pub unsafe fn hash_value_sparse_input_mask(p: Ptr<SparseInputMask>) -> usize { hash_value_u32(p.mask()) }
 
-rt::forward!(*const SparseInputMask as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_sparse_input_mask);
+rt::forward!(Ptr<SparseInputMask> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_sparse_input_mask);
 
-pub unsafe fn print_sparse_input_mask(os: *mut ostream, p: *const SparseInputMask) -> *mut ostream {
-    if (*p).is_dense() {
-        print_str(os, c"dense".as_ptr())
+pub unsafe fn print_sparse_input_mask(os: Ptr<ostream>, p: Ptr<SparseInputMask>) -> Ptr<ostream> {
+    if p.is_dense() {
+        print_str(os, c"dense".p())
     } else {
-        let mut mask = (*p).mask();
+        let mut mask = p.mask();
         rt::dcheck!(mask != SparseInputMask::DENSE_BIT_MASK);
-        print_str(os, c"sparse:".as_ptr());
+        print_str(os, c"sparse:".p());
         while mask != SparseInputMask::END_MARKER {
             if (mask & SparseInputMask::ENTRY_MASK) != 0 {
-                print_str(os, c"^".as_ptr());
+                print_str(os, c"^".p());
             } else {
-                print_str(os, c".".as_ptr());
+                print_str(os, c".".p());
             }
             mask >>= 1;
         }
@@ -1129,66 +1115,64 @@ pub unsafe fn print_sparse_input_mask(os: *mut ostream, p: *const SparseInputMas
     }
 }
 
-rt::forward!(*mut ostream as OpShl<*const SparseInputMask>: op_shl(os: Self, p: *const SparseInputMask) -> Self = print_sparse_input_mask);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<SparseInputMask>>: op_shl(os: Self, p: Ptr<SparseInputMask>) -> Self = print_sparse_input_mask);
 
-pub unsafe fn eq_typed_state_value_info(lhs: *const TypedStateValueInfo, rhs: *const TypedStateValueInfo) -> bool {
-    (*lhs).machine_types() == (*rhs).machine_types()
-        && eq_sparse_input_mask(&(*lhs).sparse_input_mask(), &(*rhs).sparse_input_mask())
+pub unsafe fn eq_typed_state_value_info(lhs: Ptr<TypedStateValueInfo>, rhs: Ptr<TypedStateValueInfo>) -> bool {
+    lhs.machine_types() == rhs.machine_types()
+        && eq_sparse_input_mask(Ptr::to(&mut lhs.sparse_input_mask()), Ptr::to(&mut rhs.sparse_input_mask()))
 }
 
-pub unsafe fn ne_typed_state_value_info(lhs: *const TypedStateValueInfo, rhs: *const TypedStateValueInfo) -> bool {
+rt::forward!(Ptr<TypedStateValueInfo> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_typed_state_value_info);
+
+pub unsafe fn ne_typed_state_value_info(lhs: Ptr<TypedStateValueInfo>, rhs: Ptr<TypedStateValueInfo>) -> bool {
     !eq_typed_state_value_info(lhs, rhs)
 }
 
-pub unsafe fn hash_value_typed_state_value_info(p: *const TypedStateValueInfo) -> usize {
-    hash_combine_with_2_args_5::<
-        *const ZoneVector<MachineType>,
-        SparseInputMask,
-        *const SparseInputMask,
-        ZoneVector<MachineType>,
-    >((*p).machine_types(), &(*p).sparse_input_mask())
-}
-
-rt::forward!(*const TypedStateValueInfo as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_typed_state_value_info);
-
-pub unsafe fn print_typed_state_value_info(os: *mut ostream, p: *const TypedStateValueInfo) -> *mut ostream {
-    print_sparse_input_mask(
-        print_str(print_machine_type(os, (*p).machine_types()), c", ".as_ptr()),
-        &(*p).sparse_input_mask(),
+pub unsafe fn hash_value_typed_state_value_info(p: Ptr<TypedStateValueInfo>) -> usize {
+    hash_combine_with_2_args_2::<_, SparseInputMask, _, Ptr<SparseInputMask>>(
+        p.machine_types(),
+        Ptr::to(&mut p.sparse_input_mask()),
     )
 }
 
-rt::forward!(*mut ostream as OpShl<*const TypedStateValueInfo>: op_shl(os: Self, p: *const TypedStateValueInfo) -> Self = print_typed_state_value_info);
+rt::forward!(Ptr<TypedStateValueInfo> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_typed_state_value_info);
+
+pub unsafe fn print_typed_state_value_info(os: Ptr<ostream>, p: Ptr<TypedStateValueInfo>) -> Ptr<ostream> {
+    print_sparse_input_mask(
+        print_str(print_machine_type(os, p.machine_types()), c", ".p()),
+        Ptr::to(&mut p.sparse_input_mask()),
+    )
+}
+
+rt::forward!(Ptr<ostream> as OpShl<Ptr<TypedStateValueInfo>>: op_shl(os: Self, p: Ptr<TypedStateValueInfo>) -> Self = print_typed_state_value_info);
 
 pub unsafe fn hash_value_region_observability(observability: RegionObservability) -> usize { observability as usize }
 
 rt::forward!(RegionObservability as HashValueWithId: hash_value(observability: Self) -> usize = hash_value_region_observability);
 
-pub unsafe fn print_region_observability(os: *mut ostream, observability: RegionObservability) -> *mut ostream {
+pub unsafe fn print_region_observability(os: Ptr<ostream>, observability: RegionObservability) -> Ptr<ostream> {
     match observability {
-        RegionObservability::Observable => print_str(os, c"observable".as_ptr()),
-        RegionObservability::NotObservable => print_str(os, c"not-observable".as_ptr()),
+        RegionObservability::Observable => print_str(os, c"observable".p()),
+        RegionObservability::NotObservable => print_str(os, c"not-observable".p()),
     }
 }
 
-rt::forward!(*mut ostream as OpShl<RegionObservability>: op_shl(os: Self, observability: RegionObservability) -> Self = print_region_observability);
+rt::forward!(Ptr<ostream> as OpShl<RegionObservability>: op_shl(os: Self, observability: RegionObservability) -> Self = print_region_observability);
 
 // DCHECK_EQ(IrOpcode::BeginRegion, op->opcode());
-pub unsafe fn region_observability_of(op: *const Operator) -> RegionObservability {
+pub unsafe fn region_observability_of(op: Ptr<Operator>) -> RegionObservability {
     *op_parameter::<RegionObservability, OpEqualTo<RegionObservability>, OpHash<RegionObservability>>(op)
 }
 
 // DCHECK_EQ(IrOpcode::TypeGuard, op->opcode());
-pub unsafe fn type_guard_type_of(op: *const Operator) -> Type {
-    *op_parameter::<Type, OpEqualTo<Type>, OpHash<Type>>(op)
-}
+pub unsafe fn type_guard_type_of(op: Ptr<Operator>) -> Type { *op_parameter::<Type, OpEqualTo<Type>, OpHash<Type>>(op) }
 
-pub unsafe fn print_machine_type(os: *mut ostream, types: *const ZoneVector<MachineType>) -> *mut ostream {
+pub unsafe fn print_machine_type(os: Ptr<ostream>, types: Ptr<ZoneVector<MachineType>>) -> Ptr<ostream> {
     // Print all the MachineTypes, separated by commas.
     let mut first = true;
-    for elem in rt::values(ZoneVector::begin(types), ZoneVector::end(types)) {
+    for elem in rt::values(types.begin(), types.end()) {
         if !first {
-            print_str(os, c", ".as_ptr());
+            print_str(os, c", ".p());
         }
         first = false;
         machine_type::print_machine_type(os, elem);
@@ -1197,176 +1181,157 @@ pub unsafe fn print_machine_type(os: *mut ostream, types: *const ZoneVector<Mach
 }
 
 // DCHECK_EQ(IrOpcode::OsrValue, op->opcode());
-pub unsafe fn osr_value_index_of(op: *const Operator) -> i32 { *op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(op) }
+pub unsafe fn osr_value_index_of(op: Ptr<Operator>) -> i32 { *op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(op) }
 
-pub unsafe fn sparse_input_mask_of(op: *const Operator) -> SparseInputMask {
+pub unsafe fn sparse_input_mask_of(op: Ptr<Operator>) -> SparseInputMask {
     rt::dcheck!(
-        Operator::opcode(op) as i32 == IrOpcodeValue::StateValues as i32
-            || Operator::opcode(op) as i32 == IrOpcodeValue::TypedStateValues as i32
+        op.opcode() as i32 == IrOpcodeValue::StateValues as i32
+            || op.opcode() as i32 == IrOpcodeValue::TypedStateValues as i32
     );
-    if Operator::opcode(op) as i32 == IrOpcodeValue::TypedStateValues as i32 {
-        return (*op_parameter::<TypedStateValueInfo, OpEqualTo<TypedStateValueInfo>, OpHash<TypedStateValueInfo>>(op))
+    if op.opcode() as i32 == IrOpcodeValue::TypedStateValues as i32 {
+        return op_parameter::<TypedStateValueInfo, OpEqualTo<TypedStateValueInfo>, OpHash<TypedStateValueInfo>>(op)
             .sparse_input_mask();
     }
     *op_parameter::<SparseInputMask, OpEqualTo<SparseInputMask>, OpHash<SparseInputMask>>(op)
 }
 
-pub unsafe fn machine_types_of(op: *const Operator) -> *const ZoneVector<MachineType> {
+pub unsafe fn machine_types_of(op: Ptr<Operator>) -> Ptr<ZoneVector<MachineType>> {
     rt::dcheck!(
-        Operator::opcode(op) as i32 == IrOpcodeValue::TypedObjectState as i32
-            || Operator::opcode(op) as i32 == IrOpcodeValue::TypedStateValues as i32
+        op.opcode() as i32 == IrOpcodeValue::TypedObjectState as i32
+            || op.opcode() as i32 == IrOpcodeValue::TypedStateValues as i32
     );
-    if Operator::opcode(op) as i32 == IrOpcodeValue::TypedStateValues as i32 {
-        return (*op_parameter::<TypedStateValueInfo, OpEqualTo<TypedStateValueInfo>, OpHash<TypedStateValueInfo>>(op))
+    if op.opcode() as i32 == IrOpcodeValue::TypedStateValues as i32 {
+        return op_parameter::<TypedStateValueInfo, OpEqualTo<TypedStateValueInfo>, OpHash<TypedStateValueInfo>>(op)
             .machine_types();
     }
-    (*op_parameter::<TypedObjectStateInfo, OpEqualTo<TypedObjectStateInfo>, OpHash<TypedObjectStateInfo>>(op))
+    op_parameter::<TypedObjectStateInfo, OpEqualTo<TypedObjectStateInfo>, OpHash<TypedObjectStateInfo>>(op)
         .machine_types()
 }
 
-pub unsafe fn eq_if_value_parameters(l: *const IfValueParameters, r: *const IfValueParameters) -> bool {
-    (*l).value() == (*r).value() && (*l).comparison_order() == (*r).comparison_order() && (*l).hint() == (*r).hint()
+pub unsafe fn eq_if_value_parameters(l: Ptr<IfValueParameters>, r: Ptr<IfValueParameters>) -> bool {
+    l.value() == r.value() && l.comparison_order() == r.comparison_order() && l.hint() == r.hint()
 }
 
-pub unsafe fn hash_value_if_value_parameters(p: *const IfValueParameters) -> usize {
-    hash_combine_i32_branch_hint((*p).value(), &(*p).comparison_order(), &(*p).hint())
+rt::forward!(Ptr<IfValueParameters> as EqWithLhs: eq(l: Self, r: Self) -> bool = eq_if_value_parameters);
+
+pub unsafe fn hash_value_if_value_parameters(p: Ptr<IfValueParameters>) -> usize {
+    hash_combine_i32(p.value(), Ptr::to(&mut p.comparison_order()), Ptr::to(&mut p.hint()))
 }
 
-rt::forward!(*const IfValueParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_if_value_parameters);
+rt::forward!(Ptr<IfValueParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_if_value_parameters);
 
-pub unsafe fn print_if_value_parameters(out: *mut ostream, p: *const IfValueParameters) -> *mut ostream {
+pub unsafe fn print_if_value_parameters(out: Ptr<ostream>, p: Ptr<IfValueParameters>) -> Ptr<ostream> {
     print_str(
         print_branch_hint(
-            print_str(
-                ostream::shl_i32(
-                    print_str(ostream::shl_i32(out, (*p).value()), c" (order ".as_ptr()),
-                    (*p).comparison_order(),
-                ),
-                c", hint ".as_ptr(),
-            ),
-            (*p).hint(),
+            print_str(print_str(out.shl_i32(p.value()), c" (order ".p()).shl_i32(p.comparison_order()), c", hint ".p()),
+            p.hint(),
         ),
-        c")".as_ptr(),
+        c")".p(),
     );
     out
 }
 
-rt::forward!(*mut ostream as OpShl<*const IfValueParameters>: op_shl(out: Self, p: *const IfValueParameters) -> Self = print_if_value_parameters);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<IfValueParameters>>: op_shl(out: Self, p: Ptr<IfValueParameters>) -> Self = print_if_value_parameters);
 
 // DCHECK(op->opcode() == IrOpcode::IfValue);
-pub unsafe fn if_value_parameters_of(op: *const Operator) -> *const IfValueParameters {
+pub unsafe fn if_value_parameters_of(op: Ptr<Operator>) -> Ptr<IfValueParameters> {
     op_parameter::<IfValueParameters, OpEqualTo<IfValueParameters>, OpHash<IfValueParameters>>(op)
 }
 
 pub unsafe fn eq_sl_verifier_hint_parameters(
-    p1: *const SLVerifierHintParameters,
-    p2: *const SLVerifierHintParameters,
+    p1: Ptr<SLVerifierHintParameters>,
+    p2: Ptr<SLVerifierHintParameters>,
 ) -> bool {
-    SLVerifierHintParameters::semantics(p1) == SLVerifierHintParameters::semantics(p2)
-        && crate::lib::optional::eq(
-            SLVerifierHintParameters::override_output_type(p1),
-            SLVerifierHintParameters::override_output_type(p2),
-        )
+    p1.semantics() == p2.semantics() && eq_type(p1.override_output_type(), p2.override_output_type())
 }
 
-pub unsafe fn hash_value_sl_verifier_hint_parameters(p: *const SLVerifierHintParameters) -> usize {
-    hash_combine_with_2_args_3::<*const Operator, usize, Operator>(
-        SLVerifierHintParameters::semantics(p),
-        &if (*SLVerifierHintParameters::override_output_type(p)).to_bool() {
-            turbofan_types::hash_value(*optional::deref(SLVerifierHintParameters::override_output_type(p)))
+rt::forward!(Ptr<SLVerifierHintParameters> as EqWithLhs: eq(p1: Self, p2: Self) -> bool = eq_sl_verifier_hint_parameters);
+
+pub unsafe fn hash_value_sl_verifier_hint_parameters(p: Ptr<SLVerifierHintParameters>) -> usize {
+    hash_combine_with_2_args::<_, usize, _>(
+        p.semantics(),
+        Ptr::to(&mut if p.override_output_type().to_bool() {
+            turbofan_types::hash_value(*(*p.override_output_type()).deref())
         } else {
             0
-        },
+        }),
     )
 }
 
-rt::forward!(*const SLVerifierHintParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_sl_verifier_hint_parameters);
+rt::forward!(Ptr<SLVerifierHintParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_sl_verifier_hint_parameters);
 
-pub unsafe fn print_sl_verifier_hint_parameters(out: *mut ostream, p: *const SLVerifierHintParameters) -> *mut ostream {
-    if !SLVerifierHintParameters::semantics(p).is_null() {
-        Operator::print_to(SLVerifierHintParameters::semantics(p), out, PrintVerbosity::Verbose);
+pub unsafe fn print_sl_verifier_hint_parameters(out: Ptr<ostream>, p: Ptr<SLVerifierHintParameters>) -> Ptr<ostream> {
+    if !p.semantics().is_null() {
+        p.semantics().print_to(out, PrintVerbosity::Verbose);
     } else {
-        print_str(out, c"nullptr".as_ptr());
+        print_str(out, c"nullptr".p());
     }
-    let t = SLVerifierHintParameters::override_output_type(p);
-    if (*t).to_bool() {
-        print_str(out, c", ".as_ptr());
-        Type::print_to(optional::arrow_2(t), out);
+    let t = p.override_output_type();
+    if t.to_bool() {
+        print_str(out, c", ".p());
+        t.print_to(out);
     } else {
-        print_str(out, c", nullopt".as_ptr());
+        print_str(out, c", nullopt".p());
     }
     out
 }
 
-rt::forward!(*mut ostream as OpShl<*const SLVerifierHintParameters>: op_shl(out: Self, p: *const SLVerifierHintParameters) -> Self = print_sl_verifier_hint_parameters);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<SLVerifierHintParameters>>: op_shl(out: Self, p: Ptr<SLVerifierHintParameters>) -> Self = print_sl_verifier_hint_parameters);
 
 // DCHECK_EQ(op->opcode(), IrOpcode::SLVerifierHint);
-pub unsafe fn sl_verifier_hint_parameters_of(op: *const Operator) -> *const SLVerifierHintParameters {
+pub unsafe fn sl_verifier_hint_parameters_of(op: Ptr<Operator>) -> Ptr<SLVerifierHintParameters> {
     op_parameter::<SLVerifierHintParameters, OpEqualTo<SLVerifierHintParameters>, OpHash<SLVerifierHintParameters>>(op)
 }
 
 pub unsafe fn eq_exit_machine_graph_parameters(
-    lhs: *const ExitMachineGraphParameters,
-    rhs: *const ExitMachineGraphParameters,
+    lhs: Ptr<ExitMachineGraphParameters>,
+    rhs: Ptr<ExitMachineGraphParameters>,
 ) -> bool {
-    (*lhs).output_representation() == (*rhs).output_representation()
-        && Type::equals(ExitMachineGraphParameters::output_type(lhs), *ExitMachineGraphParameters::output_type(rhs))
+    lhs.output_representation() == rhs.output_representation() && lhs.output_type().equals(*rhs.output_type())
 }
 
-pub unsafe fn hash_value_exit_machine_graph_parameters(p: *const ExitMachineGraphParameters) -> usize {
-    hash_combine_with_2_args::<MachineRepresentation, Type, Type>(
-        (*p).output_representation(),
-        *ExitMachineGraphParameters::output_type(p),
-    )
+rt::forward!(Ptr<ExitMachineGraphParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_exit_machine_graph_parameters);
+
+pub unsafe fn hash_value_exit_machine_graph_parameters(p: Ptr<ExitMachineGraphParameters>) -> usize {
+    hash_combine_with_2_args_2(p.output_representation(), *p.output_type())
 }
 
-rt::forward!(*const ExitMachineGraphParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_exit_machine_graph_parameters);
+rt::forward!(Ptr<ExitMachineGraphParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_exit_machine_graph_parameters);
 
 pub unsafe fn print_exit_machine_graph_parameters(
-    os: *mut ostream,
-    p: *const ExitMachineGraphParameters,
-) -> *mut ostream {
-    print_type(
-        print_str(print_machine_representation(os, (*p).output_representation()), c", ".as_ptr()),
-        *ExitMachineGraphParameters::output_type(p),
-    )
+    os: Ptr<ostream>,
+    p: Ptr<ExitMachineGraphParameters>,
+) -> Ptr<ostream> {
+    print_type(print_str(print_machine_representation(os, p.output_representation()), c", ".p()), *p.output_type())
 }
 
-rt::forward!(*mut ostream as OpShl<*const ExitMachineGraphParameters>: op_shl(os: Self, p: *const ExitMachineGraphParameters) -> Self = print_exit_machine_graph_parameters);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<ExitMachineGraphParameters>>: op_shl(os: Self, p: Ptr<ExitMachineGraphParameters>) -> Self = print_exit_machine_graph_parameters);
 
 // DCHECK_EQ(op->opcode(), IrOpcode::ExitMachineGraph);
-pub unsafe fn exit_machine_graph_parameters_of(op: *const Operator) -> *const ExitMachineGraphParameters {
+pub unsafe fn exit_machine_graph_parameters_of(op: Ptr<Operator>) -> Ptr<ExitMachineGraphParameters> {
     op_parameter::<ExitMachineGraphParameters, OpEqualTo<ExitMachineGraphParameters>, OpHash<ExitMachineGraphParameters>>(
         op,
     )
 }
 
-pub unsafe fn hash_value_load_trusted_pointer_parameters(params: *const LoadTrustedPointerParameters) -> usize {
-    hash_combine_trusted_pointer_tag_range((*params).offset, &raw const (*params).tag)
+pub unsafe fn hash_value_load_trusted_pointer_parameters(params: Ptr<LoadTrustedPointerParameters>) -> usize {
+    hash_combine_i32_i32(params.offset, params.tag.p())
 }
 
-rt::forward!(*const LoadTrustedPointerParameters as HashValueWithCreateArrayParameters: hash_value(params: Self) -> usize = hash_value_load_trusted_pointer_parameters);
+rt::forward!(Ptr<LoadTrustedPointerParameters> as HashValueWithValue: hash_value(params: Self) -> usize = hash_value_load_trusted_pointer_parameters);
 
 pub unsafe fn print_load_trusted_pointer_parameters(
-    os: *mut ostream,
+    os: Ptr<ostream>,
     params: LoadTrustedPointerParameters,
-) -> *mut ostream {
-    ostream::shl_u16(
-        print_str(
-            ostream::shl_u16(
-                print_str(
-                    ostream::shl_i32(print_str(os, c"offset=".as_ptr()), params.offset),
-                    c", tag.first=".as_ptr(),
-                ),
-                params.tag.first,
-            ),
-            c", tag.last=".as_ptr(),
-        ),
-        params.tag.last,
+) -> Ptr<ostream> {
+    print_str(
+        print_str(print_str(os, c"offset=".p()).shl_i32(params.offset), c", tag.first=".p()).shl_u16(params.tag.first),
+        c", tag.last=".p(),
     )
+    .shl_u16(params.tag.last)
 }
 
-rt::forward!(*mut ostream as OpShl<LoadTrustedPointerParameters>: op_shl(os: Self, params: LoadTrustedPointerParameters) -> Self = print_load_trusted_pointer_parameters);
+rt::forward!(Ptr<ostream> as OpShl<LoadTrustedPointerParameters>: op_shl(os: Self, params: LoadTrustedPointerParameters) -> Self = print_load_trusted_pointer_parameters);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1374,21 +1339,19 @@ pub struct LoadTrustedPointerOperator {
     pub base: Operator1<LoadTrustedPointerParameters>,
 }
 
+rt::derives!(LoadTrustedPointerOperator, base: Operator1<LoadTrustedPointerParameters>);
+
 impl LoadTrustedPointerOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<LoadTrustedPointerParameters>>::destroy_load_trusted_pointer_parameters(
-            this as *mut Operator1<LoadTrustedPointerParameters>,
-        );
-    }
+    pub unsafe fn destroy(&self) { <Operator1<LoadTrustedPointerParameters>>::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, offset: i32, tag: CppHeapPointerTagRange) {
+    pub unsafe fn construct(&self, offset: i32, tag: CppHeapPointerTagRange) {
         <Operator1<LoadTrustedPointerParameters>>::construct_load_trusted_pointer_parameters(
-            this as *mut Operator1<LoadTrustedPointerParameters>,
+            self,
             IrOpcodeValue::LoadTrustedPointer as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Eliminatable),
-            c"LoadTrustedPointer".as_ptr(),
+            c"LoadTrustedPointer".p(),
             1,
             1,
             1,
@@ -1397,7 +1360,7 @@ impl LoadTrustedPointerOperator {
             0,
             LoadTrustedPointerParameters { offset, tag },
         );
-        (*this).base.base.vptr = rt::table!(LOAD_TRUSTED_POINTER_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(LOAD_TRUSTED_POINTER_OPERATOR_VTABLE));
     }
 }
 
@@ -1417,42 +1380,29 @@ pub static LOAD_TRUSTED_POINTER_OPERATOR_VTABLE: rt::Const<(rt::VTable<LoadTrust
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: LoadTrustedPointerOperatorVtable {
-            destroy: LoadTrustedPointerOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                LoadTrustedPointerOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<LoadTrustedPointerOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<LoadTrustedPointerOperator>());
             },
             equals: |p0, p1| unsafe {
-                <Operator1<LoadTrustedPointerParameters>>::equals_load_trusted_pointer_parameters(
-                    p0 as *const Operator1<LoadTrustedPointerParameters>,
-                    p1,
-                )
+                Ptr::new(p0 as *mut Operator1<LoadTrustedPointerParameters>).equals(Ptr::new(p1))
             },
-            hash_code: |p0| unsafe {
-                <Operator1<LoadTrustedPointerParameters>>::hash_code_load_trusted_pointer_parameters(
-                    p0 as *const Operator1<LoadTrustedPointerParameters>,
-                )
-            },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<LoadTrustedPointerParameters>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl(
-                    p0 as *const Operator1<LoadTrustedPointerParameters>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<LoadTrustedPointerParameters>)
+                    .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter(
-                    p0 as *const Operator1<LoadTrustedPointerParameters>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<LoadTrustedPointerParameters>)
+                    .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
 
 impl CommonOperatorBuilder {
-    pub unsafe fn load_trusted_pointer(this: *mut Self, offset: i32, tag: CppHeapPointerTagRange) -> *const Operator {
-        Zone::make_load_trusted_pointer_operator((*this).zone, offset, tag) as *const Operator
+    pub unsafe fn load_trusted_pointer(&self, offset: i32, tag: CppHeapPointerTagRange) -> Ptr<Operator> {
+        self.zone.make_load_trusted_pointer_operator(offset, tag).cast()
     }
 }
 
@@ -1618,236 +1568,140 @@ pub struct CommonOperatorGlobalCache {
 
 impl CommonOperatorGlobalCache {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        PlugOperator::construct(&raw mut (*this).plug_operator);
-        DeadOperator::construct(&raw mut (*this).dead_operator);
-        UnreachableOperator::construct(&raw mut (*this).unreachable_operator);
-        IfTrueOperator::construct(&raw mut (*this).if_true_operator);
-        IfFalseOperator::construct(&raw mut (*this).if_false_operator);
-        IfSuccessOperator::construct(&raw mut (*this).if_success_operator);
-        IfExceptionOperator::construct(&raw mut (*this).if_exception_operator);
-        ThrowOperator::construct(&raw mut (*this).throw_operator);
-        TerminateOperator::construct(&raw mut (*this).terminate_operator);
-        LoopExitOperator::construct(&raw mut (*this).loop_exit_operator);
-        LoopExitEffectOperator::construct(&raw mut (*this).loop_exit_effect_operator);
-        CheckpointOperator::construct(&raw mut (*this).checkpoint_operator);
-        FinishRegionOperator::construct(&raw mut (*this).finish_region_operator);
-        RetainOperator::construct(&raw mut (*this).retain_operator);
-        EndOperator::<1>::construct(&raw mut (*this).end1_operator);
-        EndOperator::<2>::construct(&raw mut (*this).end2_operator);
-        EndOperator::<3>::construct(&raw mut (*this).end3_operator);
-        EndOperator::<4>::construct(&raw mut (*this).end4_operator);
-        EndOperator::<5>::construct(&raw mut (*this).end5_operator);
-        EndOperator::<6>::construct(&raw mut (*this).end6_operator);
-        EndOperator::<7>::construct(&raw mut (*this).end7_operator);
-        EndOperator::<8>::construct(&raw mut (*this).end8_operator);
-        ReturnOperator::<1>::construct(&raw mut (*this).return1_operator);
-        ReturnOperator::<2>::construct(&raw mut (*this).return2_operator);
-        ReturnOperator::<3>::construct(&raw mut (*this).return3_operator);
-        ReturnOperator::<4>::construct(&raw mut (*this).return4_operator);
-        BranchOperator::<{ BranchSemantics::JS as i32 }, { BranchHint::None as u8 }>::construct_js_none(
-            &raw mut (*this).branch_js_none_operator,
-        );
-        BranchOperator::<{ BranchSemantics::JS as i32 }, { BranchHint::True as u8 }>::construct_js_true(
-            &raw mut (*this).branch_js_true_operator,
-        );
-        BranchOperator::<{ BranchSemantics::JS as i32 }, { BranchHint::False as u8 }>::construct_js_false(
-            &raw mut (*this).branch_js_false_operator,
-        );
-        BranchOperator::<{ BranchSemantics::Machine as i32 }, { BranchHint::None as u8 }>::construct_machine_none(
-            &raw mut (*this).branch_machine_none_operator,
-        );
-        BranchOperator::<{ BranchSemantics::Machine as i32 }, { BranchHint::True as u8 }>::construct_machine_true(
-            &raw mut (*this).branch_machine_true_operator,
-        );
-        BranchOperator::<{ BranchSemantics::Machine as i32 }, { BranchHint::False as u8 }>::construct_machine_false(
-            &raw mut (*this).branch_machine_false_operator,
-        );
-        BranchOperator::<{ BranchSemantics::Unspecified as i32 }, { BranchHint::None as u8 }>::construct_unspecified_none(&raw mut (*this).branch_unspecified_none_operator);
-        BranchOperator::<{ BranchSemantics::Unspecified as i32 }, { BranchHint::True as u8 }>::construct_unspecified_true(&raw mut (*this).branch_unspecified_true_operator);
-        BranchOperator::<{ BranchSemantics::Unspecified as i32 }, { BranchHint::False as u8 }>::construct_unspecified_false(&raw mut (*this).branch_unspecified_false_operator);
-        EffectPhiOperator::<1>::construct(&raw mut (*this).effect_phi1_operator);
-        EffectPhiOperator::<2>::construct(&raw mut (*this).effect_phi2_operator);
-        EffectPhiOperator::<3>::construct(&raw mut (*this).effect_phi3_operator);
-        EffectPhiOperator::<4>::construct(&raw mut (*this).effect_phi4_operator);
-        EffectPhiOperator::<5>::construct(&raw mut (*this).effect_phi5_operator);
-        EffectPhiOperator::<6>::construct(&raw mut (*this).effect_phi6_operator);
-        BeginRegionOperator::<{ RegionObservability::Observable as u8 }>::construct_observable(
-            &raw mut (*this).begin_region_observable_operator,
-        );
-        BeginRegionOperator::<{ RegionObservability::NotObservable as u8 }>::construct_not_observable(
-            &raw mut (*this).begin_region_not_observable_operator,
-        );
-        LoopOperator::<1>::construct(&raw mut (*this).loop1_operator);
-        LoopOperator::<2>::construct(&raw mut (*this).loop2_operator);
-        MergeOperator::<1>::construct(&raw mut (*this).merge1_operator);
-        MergeOperator::<2>::construct(&raw mut (*this).merge2_operator);
-        MergeOperator::<3>::construct(&raw mut (*this).merge3_operator);
-        MergeOperator::<4>::construct(&raw mut (*this).merge4_operator);
-        MergeOperator::<5>::construct(&raw mut (*this).merge5_operator);
-        MergeOperator::<6>::construct(&raw mut (*this).merge6_operator);
-        MergeOperator::<7>::construct(&raw mut (*this).merge7_operator);
-        MergeOperator::<8>::construct(&raw mut (*this).merge8_operator);
-        LoopExitValueOperator::construct(&raw mut (*this).loop_exit_valuek_tagged_operator);
-        DeoptimizeOperator::<{ DeoptimizeReason::MinusZero as u8 }>::construct_minus_zero(
-            &raw mut (*this).deoptimize_minus_zero_operator,
-        );
-        DeoptimizeOperator::<{ DeoptimizeReason::WrongMap as u8 }>::construct_wrong_map(
-            &raw mut (*this).deoptimize_wrong_map_operator,
-        );
-        DeoptimizeOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForGenericKeyedAccess as u8 }>::construct_insufficient_type_feedback_for_generic_keyed_access(&raw mut (*this).deoptimize_insufficient_type_feedback_for_generic_keyed_access_operator);
-        DeoptimizeOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForGenericNamedAccess as u8 }>::construct_insufficient_type_feedback_for_generic_named_access(&raw mut (*this).deoptimize_insufficient_type_feedback_for_generic_named_access_operator);
-        DeoptimizeIfOperator::<{ DeoptimizeReason::DivisionByZero as u8 }>::construct_division_by_zero(
-            &raw mut (*this).deoptimize_if_division_by_zero_operator,
-        );
-        DeoptimizeIfOperator::<{ DeoptimizeReason::Hole as u8 }>::construct_hole(
-            &raw mut (*this).deoptimize_if_hole_operator,
-        );
-        DeoptimizeIfOperator::<{ DeoptimizeReason::MinusZero as u8 }>::construct_minus_zero(
-            &raw mut (*this).deoptimize_if_minus_zero_operator,
-        );
-        DeoptimizeIfOperator::<{ DeoptimizeReason::Overflow as u8 }>::construct_overflow(
-            &raw mut (*this).deoptimize_if_overflow_operator,
-        );
-        DeoptimizeIfOperator::<{ DeoptimizeReason::Smi as u8 }>::construct_smi(
-            &raw mut (*this).deoptimize_if_smi_operator,
-        );
-        DeoptimizeUnlessOperator::<{ DeoptimizeReason::LostPrecision as u8 }>::construct_lost_precision(
-            &raw mut (*this).deoptimize_unless_lost_precision_operator,
-        );
-        DeoptimizeUnlessOperator::<{ DeoptimizeReason::LostPrecisionOrNaN as u8 }>::construct_lost_precision_or_nan(
-            &raw mut (*this).deoptimize_unless_lost_precision_or_nan_operator,
-        );
-        DeoptimizeUnlessOperator::<{ DeoptimizeReason::NotAHeapNumber as u8 }>::construct_not_a_heap_number(
-            &raw mut (*this).deoptimize_unless_not_a_heap_number_operator,
-        );
-        DeoptimizeUnlessOperator::<{ DeoptimizeReason::NotANumberOrOddball as u8 }>::construct_not_a_number_or_oddball(
-            &raw mut (*this).deoptimize_unless_not_a_number_or_oddball_operator,
-        );
-        DeoptimizeUnlessOperator::<{ DeoptimizeReason::NotASmi as u8 }>::construct_not_a_smi(
-            &raw mut (*this).deoptimize_unless_not_a_smi_operator,
-        );
-        DeoptimizeUnlessOperator::<{ DeoptimizeReason::OutOfBounds as u8 }>::construct_out_of_bounds(
-            &raw mut (*this).deoptimize_unless_out_of_bounds_operator,
-        );
-        DeoptimizeUnlessOperator::<{ DeoptimizeReason::WrongInstanceType as u8 }>::construct_wrong_instance_type(
-            &raw mut (*this).deoptimize_unless_wrong_instance_type_operator,
-        );
-        DeoptimizeUnlessOperator::<{ DeoptimizeReason::WrongMap as u8 }>::construct_wrong_map(
-            &raw mut (*this).deoptimize_unless_wrong_map_operator,
-        );
-        TrapIfOperator::<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, true>::construct_trap_div_unrepresentable(
-            &raw mut (*this).trap_if_trap_div_unrepresentable_operator_with_frame_state,
-        );
-        TrapIfOperator::<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, true>::construct_trap_float_unrepresentable(
-            &raw mut (*this).trap_if_trap_float_unrepresentable_operator_with_frame_state,
-        );
-        TrapIfOperator::<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, false>::construct_trap_div_unrepresentable(
-            &raw mut (*this).trap_if_trap_div_unrepresentable_operator_without_frame_state,
-        );
-        TrapIfOperator::<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, false>::construct_trap_float_unrepresentable(
-            &raw mut (*this).trap_if_trap_float_unrepresentable_operator_without_frame_state,
-        );
-        TrapUnlessOperator::<{ trap_id::TRAP_UNREACHABLE }, true>::construct_trap_unreachable(
-            &raw mut (*this).trap_unless_trap_unreachable_operator_with_frame_state,
-        );
-        TrapUnlessOperator::<{ trap_id::TRAP_MEM_OUT_OF_BOUNDS }, true>::construct_trap_mem_out_of_bounds(
-            &raw mut (*this).trap_unless_trap_mem_out_of_bounds_operator_with_frame_state,
-        );
-        TrapUnlessOperator::<{ trap_id::TRAP_DIV_BY_ZERO }, true>::construct_trap_div_by_zero(
-            &raw mut (*this).trap_unless_trap_div_by_zero_operator_with_frame_state,
-        );
-        TrapUnlessOperator::<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, true>::construct_trap_div_unrepresentable(
-            &raw mut (*this).trap_unless_trap_div_unrepresentable_operator_with_frame_state,
-        );
-        TrapUnlessOperator::<{ trap_id::TRAP_REM_BY_ZERO }, true>::construct_trap_rem_by_zero(
-            &raw mut (*this).trap_unless_trap_rem_by_zero_operator_with_frame_state,
-        );
-        TrapUnlessOperator::<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, true>::construct_trap_float_unrepresentable(
-            &raw mut (*this).trap_unless_trap_float_unrepresentable_operator_with_frame_state,
-        );
-        TrapUnlessOperator::<{ trap_id::TRAP_TABLE_OUT_OF_BOUNDS }, true>::construct_trap_table_out_of_bounds(
-            &raw mut (*this).trap_unless_trap_table_out_of_bounds_operator_with_frame_state,
-        );
-        TrapUnlessOperator::<{ trap_id::TRAP_NULL_FUNC }, true>::construct_trap_null_func(
-            &raw mut (*this).trap_unless_trap_null_func_operator_with_frame_state,
-        );
-        TrapUnlessOperator::<{ trap_id::TRAP_FUNC_SIG_MISMATCH }, true>::construct_trap_func_sig_mismatch(
-            &raw mut (*this).trap_unless_trap_func_sig_mismatch_operator_with_frame_state,
-        );
-        TrapUnlessOperator::<{ trap_id::TRAP_UNREACHABLE }, false>::construct_trap_unreachable(
-            &raw mut (*this).trap_unless_trap_unreachable_operator_without_frame_state,
-        );
-        TrapUnlessOperator::<{ trap_id::TRAP_MEM_OUT_OF_BOUNDS }, false>::construct_trap_mem_out_of_bounds(
-            &raw mut (*this).trap_unless_trap_mem_out_of_bounds_operator_without_frame_state,
-        );
-        TrapUnlessOperator::<{ trap_id::TRAP_DIV_BY_ZERO }, false>::construct_trap_div_by_zero(
-            &raw mut (*this).trap_unless_trap_div_by_zero_operator_without_frame_state,
-        );
-        TrapUnlessOperator::<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, false>::construct_trap_div_unrepresentable(
-            &raw mut (*this).trap_unless_trap_div_unrepresentable_operator_without_frame_state,
-        );
-        TrapUnlessOperator::<{ trap_id::TRAP_REM_BY_ZERO }, false>::construct_trap_rem_by_zero(
-            &raw mut (*this).trap_unless_trap_rem_by_zero_operator_without_frame_state,
-        );
-        TrapUnlessOperator::<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, false>::construct_trap_float_unrepresentable(
-            &raw mut (*this).trap_unless_trap_float_unrepresentable_operator_without_frame_state,
-        );
-        TrapUnlessOperator::<{ trap_id::TRAP_TABLE_OUT_OF_BOUNDS }, false>::construct_trap_table_out_of_bounds(
-            &raw mut (*this).trap_unless_trap_table_out_of_bounds_operator_without_frame_state,
-        );
-        TrapUnlessOperator::<{ trap_id::TRAP_NULL_FUNC }, false>::construct_trap_null_func(
-            &raw mut (*this).trap_unless_trap_null_func_operator_without_frame_state,
-        );
-        TrapUnlessOperator::<{ trap_id::TRAP_FUNC_SIG_MISMATCH }, false>::construct_trap_func_sig_mismatch(
-            &raw mut (*this).trap_unless_trap_func_sig_mismatch_operator_without_frame_state,
-        );
-        PhiOperator::<{ MachineRepresentation::Tagged as u8 }, 1>::construct_1(&raw mut (*this).phik_tagged1_operator);
-        PhiOperator::<{ MachineRepresentation::Tagged as u8 }, 2>::construct_2_tagged(
-            &raw mut (*this).phik_tagged2_operator,
-        );
-        PhiOperator::<{ MachineRepresentation::Tagged as u8 }, 3>::construct_3(&raw mut (*this).phik_tagged3_operator);
-        PhiOperator::<{ MachineRepresentation::Tagged as u8 }, 4>::construct_4(&raw mut (*this).phik_tagged4_operator);
-        PhiOperator::<{ MachineRepresentation::Tagged as u8 }, 5>::construct_5(&raw mut (*this).phik_tagged5_operator);
-        PhiOperator::<{ MachineRepresentation::Tagged as u8 }, 6>::construct_6(&raw mut (*this).phik_tagged6_operator);
-        PhiOperator::<{ MachineRepresentation::Bit as u8 }, 2>::construct_2_bit(&raw mut (*this).phik_bit2_operator);
-        PhiOperator::<{ MachineRepresentation::Float64 as u8 }, 2>::construct_2_float64(
-            &raw mut (*this).phik_float642_operator,
-        );
-        PhiOperator::<{ MachineRepresentation::Word32 as u8 }, 2>::construct_2_word32(
-            &raw mut (*this).phik_word322_operator,
-        );
-        InductionVariablePhiOperator::<4>::construct(&raw mut (*this).induction_variable_phi4_operator);
-        InductionVariablePhiOperator::<5>::construct(&raw mut (*this).induction_variable_phi5_operator);
-        InductionVariablePhiOperator::<6>::construct(&raw mut (*this).induction_variable_phi6_operator);
-        InductionVariablePhiOperator::<7>::construct(&raw mut (*this).induction_variable_phi7_operator);
-        ParameterOperator::<0>::construct(&raw mut (*this).parameter0_operator);
-        ParameterOperator::<1>::construct(&raw mut (*this).parameter1_operator);
-        ParameterOperator::<2>::construct(&raw mut (*this).parameter2_operator);
-        ParameterOperator::<3>::construct(&raw mut (*this).parameter3_operator);
-        ParameterOperator::<4>::construct(&raw mut (*this).parameter4_operator);
-        ParameterOperator::<5>::construct(&raw mut (*this).parameter5_operator);
-        ParameterOperator::<6>::construct(&raw mut (*this).parameter6_operator);
-        ProjectionOperator::<0>::construct(&raw mut (*this).projection0_operator);
-        ProjectionOperator::<1>::construct(&raw mut (*this).projection1_operator);
-        StateValuesOperator::<0>::construct(&raw mut (*this).state_values0_operator);
-        StateValuesOperator::<1>::construct(&raw mut (*this).state_values1_operator);
-        StateValuesOperator::<2>::construct(&raw mut (*this).state_values2_operator);
-        StateValuesOperator::<3>::construct(&raw mut (*this).state_values3_operator);
-        StateValuesOperator::<4>::construct(&raw mut (*this).state_values4_operator);
-        StateValuesOperator::<5>::construct(&raw mut (*this).state_values5_operator);
-        StateValuesOperator::<6>::construct(&raw mut (*this).state_values6_operator);
-        StateValuesOperator::<7>::construct(&raw mut (*this).state_values7_operator);
-        StateValuesOperator::<8>::construct(&raw mut (*this).state_values8_operator);
-        StateValuesOperator::<10>::construct(&raw mut (*this).state_values10_operator);
-        StateValuesOperator::<11>::construct(&raw mut (*this).state_values11_operator);
-        StateValuesOperator::<12>::construct(&raw mut (*this).state_values12_operator);
-        StateValuesOperator::<13>::construct(&raw mut (*this).state_values13_operator);
-        StateValuesOperator::<14>::construct(&raw mut (*this).state_values14_operator);
+    pub unsafe fn construct(&self) {
+        self.plug_operator.construct();
+        self.dead_operator.construct();
+        self.unreachable_operator.construct();
+        self.if_true_operator.construct();
+        self.if_false_operator.construct();
+        self.if_success_operator.construct();
+        self.if_exception_operator.construct();
+        self.throw_operator.construct();
+        self.terminate_operator.construct();
+        self.loop_exit_operator.construct();
+        self.loop_exit_effect_operator.construct();
+        self.checkpoint_operator.construct();
+        self.finish_region_operator.construct();
+        self.retain_operator.construct();
+        self.end1_operator.construct();
+        self.end2_operator.construct();
+        self.end3_operator.construct();
+        self.end4_operator.construct();
+        self.end5_operator.construct();
+        self.end6_operator.construct();
+        self.end7_operator.construct();
+        self.end8_operator.construct();
+        self.return1_operator.construct();
+        self.return2_operator.construct();
+        self.return3_operator.construct();
+        self.return4_operator.construct();
+        self.branch_js_none_operator.construct_js_none();
+        self.branch_js_true_operator.construct_js_true();
+        self.branch_js_false_operator.construct_js_false();
+        self.branch_machine_none_operator.construct_machine_none();
+        self.branch_machine_true_operator.construct_machine_true();
+        self.branch_machine_false_operator.construct_machine_false();
+        self.branch_unspecified_none_operator.construct_unspecified_none();
+        self.branch_unspecified_true_operator.construct_unspecified_true();
+        self.branch_unspecified_false_operator.construct_unspecified_false();
+        self.effect_phi1_operator.construct();
+        self.effect_phi2_operator.construct();
+        self.effect_phi3_operator.construct();
+        self.effect_phi4_operator.construct();
+        self.effect_phi5_operator.construct();
+        self.effect_phi6_operator.construct();
+        self.begin_region_observable_operator.construct_observable();
+        self.begin_region_not_observable_operator.construct_not_observable();
+        self.loop1_operator.construct();
+        self.loop2_operator.construct();
+        self.merge1_operator.construct();
+        self.merge2_operator.construct();
+        self.merge3_operator.construct();
+        self.merge4_operator.construct();
+        self.merge5_operator.construct();
+        self.merge6_operator.construct();
+        self.merge7_operator.construct();
+        self.merge8_operator.construct();
+        self.loop_exit_valuek_tagged_operator.construct();
+        self.deoptimize_minus_zero_operator.construct_minus_zero();
+        self.deoptimize_wrong_map_operator.construct_wrong_map();
+        self.deoptimize_insufficient_type_feedback_for_generic_keyed_access_operator
+            .construct_insufficient_type_feedback_for_generic_keyed_access();
+        self.deoptimize_insufficient_type_feedback_for_generic_named_access_operator
+            .construct_insufficient_type_feedback_for_generic_named_access();
+        self.deoptimize_if_division_by_zero_operator.construct_division_by_zero();
+        self.deoptimize_if_hole_operator.construct_hole();
+        self.deoptimize_if_minus_zero_operator.construct_minus_zero();
+        self.deoptimize_if_overflow_operator.construct_overflow();
+        self.deoptimize_if_smi_operator.construct_smi();
+        self.deoptimize_unless_lost_precision_operator.construct_lost_precision();
+        self.deoptimize_unless_lost_precision_or_nan_operator.construct_lost_precision_or_nan();
+        self.deoptimize_unless_not_a_heap_number_operator.construct_not_a_heap_number();
+        self.deoptimize_unless_not_a_number_or_oddball_operator.construct_not_a_number_or_oddball();
+        self.deoptimize_unless_not_a_smi_operator.construct_not_a_smi();
+        self.deoptimize_unless_out_of_bounds_operator.construct_out_of_bounds();
+        self.deoptimize_unless_wrong_instance_type_operator.construct_wrong_instance_type();
+        self.deoptimize_unless_wrong_map_operator.construct_wrong_map();
+        self.trap_if_trap_div_unrepresentable_operator_with_frame_state.construct_trap_div_unrepresentable();
+        self.trap_if_trap_float_unrepresentable_operator_with_frame_state.construct_trap_float_unrepresentable();
+        self.trap_if_trap_div_unrepresentable_operator_without_frame_state.construct_trap_div_unrepresentable();
+        self.trap_if_trap_float_unrepresentable_operator_without_frame_state.construct_trap_float_unrepresentable();
+        self.trap_unless_trap_unreachable_operator_with_frame_state.construct_trap_unreachable();
+        self.trap_unless_trap_mem_out_of_bounds_operator_with_frame_state.construct_trap_mem_out_of_bounds();
+        self.trap_unless_trap_div_by_zero_operator_with_frame_state.construct_trap_div_by_zero();
+        self.trap_unless_trap_div_unrepresentable_operator_with_frame_state.construct_trap_div_unrepresentable();
+        self.trap_unless_trap_rem_by_zero_operator_with_frame_state.construct_trap_rem_by_zero();
+        self.trap_unless_trap_float_unrepresentable_operator_with_frame_state.construct_trap_float_unrepresentable();
+        self.trap_unless_trap_table_out_of_bounds_operator_with_frame_state.construct_trap_table_out_of_bounds();
+        self.trap_unless_trap_null_func_operator_with_frame_state.construct_trap_null_func();
+        self.trap_unless_trap_func_sig_mismatch_operator_with_frame_state.construct_trap_func_sig_mismatch();
+        self.trap_unless_trap_unreachable_operator_without_frame_state.construct_trap_unreachable();
+        self.trap_unless_trap_mem_out_of_bounds_operator_without_frame_state.construct_trap_mem_out_of_bounds();
+        self.trap_unless_trap_div_by_zero_operator_without_frame_state.construct_trap_div_by_zero();
+        self.trap_unless_trap_div_unrepresentable_operator_without_frame_state.construct_trap_div_unrepresentable();
+        self.trap_unless_trap_rem_by_zero_operator_without_frame_state.construct_trap_rem_by_zero();
+        self.trap_unless_trap_float_unrepresentable_operator_without_frame_state.construct_trap_float_unrepresentable();
+        self.trap_unless_trap_table_out_of_bounds_operator_without_frame_state.construct_trap_table_out_of_bounds();
+        self.trap_unless_trap_null_func_operator_without_frame_state.construct_trap_null_func();
+        self.trap_unless_trap_func_sig_mismatch_operator_without_frame_state.construct_trap_func_sig_mismatch();
+        self.phik_tagged1_operator.construct_1();
+        self.phik_tagged2_operator.construct_2_tagged();
+        self.phik_tagged3_operator.construct_3();
+        self.phik_tagged4_operator.construct_4();
+        self.phik_tagged5_operator.construct_5();
+        self.phik_tagged6_operator.construct_6();
+        self.phik_bit2_operator.construct_2_bit();
+        self.phik_float642_operator.construct_2_float64();
+        self.phik_word322_operator.construct_2_word32();
+        self.induction_variable_phi4_operator.construct();
+        self.induction_variable_phi5_operator.construct();
+        self.induction_variable_phi6_operator.construct();
+        self.induction_variable_phi7_operator.construct();
+        self.parameter0_operator.construct();
+        self.parameter1_operator.construct();
+        self.parameter2_operator.construct();
+        self.parameter3_operator.construct();
+        self.parameter4_operator.construct();
+        self.parameter5_operator.construct();
+        self.parameter6_operator.construct();
+        self.projection0_operator.construct();
+        self.projection1_operator.construct();
+        self.state_values0_operator.construct();
+        self.state_values1_operator.construct();
+        self.state_values2_operator.construct();
+        self.state_values3_operator.construct();
+        self.state_values4_operator.construct();
+        self.state_values5_operator.construct();
+        self.state_values6_operator.construct();
+        self.state_values7_operator.construct();
+        self.state_values8_operator.construct();
+        self.state_values10_operator.construct();
+        self.state_values11_operator.construct();
+        self.state_values12_operator.construct();
+        self.state_values13_operator.construct();
+        self.state_values14_operator.construct();
     }
 }
-
-rt::forward!(CommonOperatorGlobalCache as Construct_2: construct(this: *mut Self) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1855,11 +1709,15 @@ pub struct CheckpointOperator {
     pub base: Operator,
 }
 
+rt::derives!(CheckpointOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeadOperator {
     pub base: Operator,
 }
+
+rt::derives!(DeadOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1867,11 +1725,15 @@ pub struct FinishRegionOperator {
     pub base: Operator,
 }
 
+rt::derives!(FinishRegionOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IfExceptionOperator {
     pub base: Operator,
 }
+
+rt::derives!(IfExceptionOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1879,11 +1741,15 @@ pub struct IfFalseOperator {
     pub base: Operator,
 }
 
+rt::derives!(IfFalseOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IfSuccessOperator {
     pub base: Operator,
 }
+
+rt::derives!(IfSuccessOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1891,11 +1757,15 @@ pub struct IfTrueOperator {
     pub base: Operator,
 }
 
+rt::derives!(IfTrueOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopExitEffectOperator {
     pub base: Operator,
 }
+
+rt::derives!(LoopExitEffectOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1903,11 +1773,15 @@ pub struct LoopExitOperator {
     pub base: Operator,
 }
 
+rt::derives!(LoopExitOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PlugOperator {
     pub base: Operator,
 }
+
+rt::derives!(PlugOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1915,11 +1789,15 @@ pub struct RetainOperator {
     pub base: Operator,
 }
 
+rt::derives!(RetainOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TerminateOperator {
     pub base: Operator,
 }
+
+rt::derives!(TerminateOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1927,20 +1805,24 @@ pub struct ThrowOperator {
     pub base: Operator,
 }
 
+rt::derives!(ThrowOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnreachableOperator {
     pub base: Operator,
 }
 
+rt::derives!(UnreachableOperator, base: Operator);
+
 impl CheckpointOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::Checkpoint as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Kontrol),
-            c"Checkpoint".as_ptr(),
+            c"Checkpoint".p(),
             0,
             1,
             1,
@@ -1948,18 +1830,18 @@ impl CheckpointOperator {
             1,
             0,
         );
-        (*this).base.vptr = rt::table!(CHECKPOINT_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(CHECKPOINT_OPERATOR_VTABLE));
     }
 }
 
 impl DeadOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::Dead as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Foldable),
-            c"Dead".as_ptr(),
+            c"Dead".p(),
             0,
             0,
             0,
@@ -1967,18 +1849,18 @@ impl DeadOperator {
             1,
             1,
         );
-        (*this).base.vptr = rt::table!(DEAD_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(DEAD_OPERATOR_VTABLE));
     }
 }
 
 impl FinishRegionOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::FinishRegion as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Kontrol),
-            c"FinishRegion".as_ptr(),
+            c"FinishRegion".p(),
             1,
             1,
             0,
@@ -1986,18 +1868,18 @@ impl FinishRegionOperator {
             1,
             0,
         );
-        (*this).base.vptr = rt::table!(FINISH_REGION_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(FINISH_REGION_OPERATOR_VTABLE));
     }
 }
 
 impl IfExceptionOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::IfException as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Kontrol),
-            c"IfException".as_ptr(),
+            c"IfException".p(),
             0,
             1,
             1,
@@ -2005,18 +1887,18 @@ impl IfExceptionOperator {
             1,
             1,
         );
-        (*this).base.vptr = rt::table!(IF_EXCEPTION_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(IF_EXCEPTION_OPERATOR_VTABLE));
     }
 }
 
 impl IfFalseOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::IfFalse as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Kontrol),
-            c"IfFalse".as_ptr(),
+            c"IfFalse".p(),
             0,
             0,
             1,
@@ -2024,18 +1906,18 @@ impl IfFalseOperator {
             0,
             1,
         );
-        (*this).base.vptr = rt::table!(IF_FALSE_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(IF_FALSE_OPERATOR_VTABLE));
     }
 }
 
 impl IfSuccessOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::IfSuccess as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Kontrol),
-            c"IfSuccess".as_ptr(),
+            c"IfSuccess".p(),
             0,
             0,
             1,
@@ -2043,18 +1925,18 @@ impl IfSuccessOperator {
             0,
             1,
         );
-        (*this).base.vptr = rt::table!(IF_SUCCESS_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(IF_SUCCESS_OPERATOR_VTABLE));
     }
 }
 
 impl IfTrueOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::IfTrue as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Kontrol),
-            c"IfTrue".as_ptr(),
+            c"IfTrue".p(),
             0,
             0,
             1,
@@ -2062,18 +1944,18 @@ impl IfTrueOperator {
             0,
             1,
         );
-        (*this).base.vptr = rt::table!(IF_TRUE_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(IF_TRUE_OPERATOR_VTABLE));
     }
 }
 
 impl LoopExitEffectOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::LoopExitEffect as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoThrow),
-            c"LoopExitEffect".as_ptr(),
+            c"LoopExitEffect".p(),
             0,
             1,
             1,
@@ -2081,18 +1963,18 @@ impl LoopExitEffectOperator {
             1,
             0,
         );
-        (*this).base.vptr = rt::table!(LOOP_EXIT_EFFECT_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(LOOP_EXIT_EFFECT_OPERATOR_VTABLE));
     }
 }
 
 impl LoopExitOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::LoopExit as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Kontrol),
-            c"LoopExit".as_ptr(),
+            c"LoopExit".p(),
             0,
             0,
             2,
@@ -2100,18 +1982,18 @@ impl LoopExitOperator {
             0,
             1,
         );
-        (*this).base.vptr = rt::table!(LOOP_EXIT_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(LOOP_EXIT_OPERATOR_VTABLE));
     }
 }
 
 impl PlugOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::Plug as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"Plug".as_ptr(),
+            c"Plug".p(),
             0,
             0,
             0,
@@ -2119,18 +2001,18 @@ impl PlugOperator {
             0,
             0,
         );
-        (*this).base.vptr = rt::table!(PLUG_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(PLUG_OPERATOR_VTABLE));
     }
 }
 
 impl RetainOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::Retain as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Kontrol),
-            c"Retain".as_ptr(),
+            c"Retain".p(),
             1,
             1,
             0,
@@ -2138,18 +2020,18 @@ impl RetainOperator {
             1,
             0,
         );
-        (*this).base.vptr = rt::table!(RETAIN_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(RETAIN_OPERATOR_VTABLE));
     }
 }
 
 impl TerminateOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::Terminate as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Kontrol),
-            c"Terminate".as_ptr(),
+            c"Terminate".p(),
             0,
             1,
             1,
@@ -2157,18 +2039,18 @@ impl TerminateOperator {
             0,
             1,
         );
-        (*this).base.vptr = rt::table!(TERMINATE_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(TERMINATE_OPERATOR_VTABLE));
     }
 }
 
 impl ThrowOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::Throw as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Kontrol),
-            c"Throw".as_ptr(),
+            c"Throw".p(),
             0,
             1,
             1,
@@ -2176,18 +2058,18 @@ impl ThrowOperator {
             0,
             1,
         );
-        (*this).base.vptr = rt::table!(THROW_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(THROW_OPERATOR_VTABLE));
     }
 }
 
 impl UnreachableOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::Unreachable as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Foldable),
-            c"Unreachable".as_ptr(),
+            c"Unreachable".p(),
             0,
             1,
             1,
@@ -2195,7 +2077,7 @@ impl UnreachableOperator {
             1,
             0,
         );
-        (*this).base.vptr = rt::table!(UNREACHABLE_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(UNREACHABLE_OPERATOR_VTABLE));
     }
 }
 
@@ -2345,15 +2227,17 @@ pub struct EndOperator<const INPUT_COUNT: usize> {
     pub base: Operator,
 }
 
+rt::derives!([const INPUT_COUNT: usize] EndOperator<INPUT_COUNT>, base: Operator);
+
 impl EndOperator<1> {
     /// counts
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::End as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"End".as_ptr(),
+            /* name */ c"End".p(),
             0,
             0,
             1,
@@ -2361,21 +2245,18 @@ impl EndOperator<1> {
             0,
             0,
         );
-        (*this).base.vptr = rt::table!(END_OPERATOR_1_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(END_OPERATOR_1_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl EndOperator<2> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::End as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"End".as_ptr(),
+            /* name */ c"End".p(),
             0,
             0,
             2,
@@ -2383,21 +2264,18 @@ impl EndOperator<2> {
             0,
             0,
         );
-        (*this).base.vptr = rt::table!(END_OPERATOR_2_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(END_OPERATOR_2_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl EndOperator<3> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::End as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"End".as_ptr(),
+            /* name */ c"End".p(),
             0,
             0,
             3,
@@ -2405,21 +2283,18 @@ impl EndOperator<3> {
             0,
             0,
         );
-        (*this).base.vptr = rt::table!(END_OPERATOR_3_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(END_OPERATOR_3_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl EndOperator<4> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::End as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"End".as_ptr(),
+            /* name */ c"End".p(),
             0,
             0,
             4,
@@ -2427,21 +2302,18 @@ impl EndOperator<4> {
             0,
             0,
         );
-        (*this).base.vptr = rt::table!(END_OPERATOR_4_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(END_OPERATOR_4_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl EndOperator<5> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::End as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"End".as_ptr(),
+            /* name */ c"End".p(),
             0,
             0,
             5,
@@ -2449,21 +2321,18 @@ impl EndOperator<5> {
             0,
             0,
         );
-        (*this).base.vptr = rt::table!(END_OPERATOR_5_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(END_OPERATOR_5_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl EndOperator<6> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::End as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"End".as_ptr(),
+            /* name */ c"End".p(),
             0,
             0,
             6,
@@ -2471,21 +2340,18 @@ impl EndOperator<6> {
             0,
             0,
         );
-        (*this).base.vptr = rt::table!(END_OPERATOR_6_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(END_OPERATOR_6_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl EndOperator<7> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::End as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"End".as_ptr(),
+            /* name */ c"End".p(),
             0,
             0,
             7,
@@ -2493,21 +2359,18 @@ impl EndOperator<7> {
             0,
             0,
         );
-        (*this).base.vptr = rt::table!(END_OPERATOR_7_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(END_OPERATOR_7_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl EndOperator<8> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::End as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"End".as_ptr(),
+            /* name */ c"End".p(),
             0,
             0,
             8,
@@ -2515,11 +2378,8 @@ impl EndOperator<8> {
             0,
             0,
         );
-        (*this).base.vptr = rt::table!(END_OPERATOR_8_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(END_OPERATOR_8_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 #[repr(C)]
@@ -2538,15 +2398,17 @@ pub struct ReturnOperator<const VALUE_INPUT_COUNT: usize> {
     pub base: Operator,
 }
 
+rt::derives!([const VALUE_INPUT_COUNT: usize] ReturnOperator<VALUE_INPUT_COUNT>, base: Operator);
+
 impl ReturnOperator<1> {
     /// counts
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::Return as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::NoThrow),
-            /* name */ c"Return".as_ptr(),
+            /* name */ c"Return".p(),
             1 + 1,
             1,
             1,
@@ -2554,21 +2416,18 @@ impl ReturnOperator<1> {
             0,
             1,
         );
-        (*this).base.vptr = rt::table!(RETURN_OPERATOR_1_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(RETURN_OPERATOR_1_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl ReturnOperator<2> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::Return as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::NoThrow),
-            /* name */ c"Return".as_ptr(),
+            /* name */ c"Return".p(),
             2 + 1,
             1,
             1,
@@ -2576,21 +2435,18 @@ impl ReturnOperator<2> {
             0,
             1,
         );
-        (*this).base.vptr = rt::table!(RETURN_OPERATOR_2_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(RETURN_OPERATOR_2_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl ReturnOperator<3> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::Return as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::NoThrow),
-            /* name */ c"Return".as_ptr(),
+            /* name */ c"Return".p(),
             3 + 1,
             1,
             1,
@@ -2598,21 +2454,18 @@ impl ReturnOperator<3> {
             0,
             1,
         );
-        (*this).base.vptr = rt::table!(RETURN_OPERATOR_3_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(RETURN_OPERATOR_3_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl ReturnOperator<4> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::Return as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::NoThrow),
-            /* name */ c"Return".as_ptr(),
+            /* name */ c"Return".p(),
             4 + 1,
             1,
             1,
@@ -2620,11 +2473,8 @@ impl ReturnOperator<4> {
             0,
             1,
         );
-        (*this).base.vptr = rt::table!(RETURN_OPERATOR_4_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(RETURN_OPERATOR_4_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 #[repr(C)]
@@ -2643,15 +2493,17 @@ pub struct BranchOperator<const SEMANTICS: i32, const HINT: u8> {
     pub base: Operator1<BranchParameters>,
 }
 
+rt::derives!([const SEMANTICS: i32, const HINT: u8] BranchOperator<SEMANTICS, HINT>, base: Operator1<BranchParameters>);
+
 impl BranchOperator<{ BranchSemantics::JS as i32 }, { BranchHint::False as u8 }> {
     /// parameter
     #[inline]
-    pub unsafe fn construct_js_false(this: *mut Self) {
+    pub unsafe fn construct_js_false(&self) {
         <Operator1<BranchParameters>>::construct_branch_parameters(
-            this as *mut Operator1<BranchParameters>,
+            self,
             IrOpcodeValue::Branch as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"Branch".as_ptr(),
+            /* name */ c"Branch".p(),
             1,
             0,
             1,
@@ -2660,23 +2512,18 @@ impl BranchOperator<{ BranchSemantics::JS as i32 }, { BranchHint::False as u8 }>
             /* counts */ 2,
             BranchParameters::new(BranchSemantics::JS, BranchHint::False),
         );
-        (*this).base.base.vptr = rt::table!(BRANCH_OPERATOR_JS_FALSE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_js_false(this: *mut Self) {
-        <Operator1<BranchParameters>>::destroy_branch_parameters(this as *mut Operator1<BranchParameters>);
+        self.m().vptr = Ptr::new(rt::table!(BRANCH_OPERATOR_JS_FALSE_VTABLE));
     }
 }
 
 impl BranchOperator<{ BranchSemantics::JS as i32 }, { BranchHint::None as u8 }> {
     #[inline]
-    pub unsafe fn construct_js_none(this: *mut Self) {
+    pub unsafe fn construct_js_none(&self) {
         <Operator1<BranchParameters>>::construct_branch_parameters(
-            this as *mut Operator1<BranchParameters>,
+            self,
             IrOpcodeValue::Branch as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"Branch".as_ptr(),
+            /* name */ c"Branch".p(),
             1,
             0,
             1,
@@ -2685,23 +2532,18 @@ impl BranchOperator<{ BranchSemantics::JS as i32 }, { BranchHint::None as u8 }> 
             /* counts */ 2,
             BranchParameters::new(BranchSemantics::JS, BranchHint::None),
         );
-        (*this).base.base.vptr = rt::table!(BRANCH_OPERATOR_JS_NONE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_js_none(this: *mut Self) {
-        <Operator1<BranchParameters>>::destroy_branch_parameters(this as *mut Operator1<BranchParameters>);
+        self.m().vptr = Ptr::new(rt::table!(BRANCH_OPERATOR_JS_NONE_VTABLE));
     }
 }
 
 impl BranchOperator<{ BranchSemantics::JS as i32 }, { BranchHint::True as u8 }> {
     #[inline]
-    pub unsafe fn construct_js_true(this: *mut Self) {
+    pub unsafe fn construct_js_true(&self) {
         <Operator1<BranchParameters>>::construct_branch_parameters(
-            this as *mut Operator1<BranchParameters>,
+            self,
             IrOpcodeValue::Branch as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"Branch".as_ptr(),
+            /* name */ c"Branch".p(),
             1,
             0,
             1,
@@ -2710,23 +2552,18 @@ impl BranchOperator<{ BranchSemantics::JS as i32 }, { BranchHint::True as u8 }> 
             /* counts */ 2,
             BranchParameters::new(BranchSemantics::JS, BranchHint::True),
         );
-        (*this).base.base.vptr = rt::table!(BRANCH_OPERATOR_JS_TRUE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_js_true(this: *mut Self) {
-        <Operator1<BranchParameters>>::destroy_branch_parameters(this as *mut Operator1<BranchParameters>);
+        self.m().vptr = Ptr::new(rt::table!(BRANCH_OPERATOR_JS_TRUE_VTABLE));
     }
 }
 
 impl BranchOperator<{ BranchSemantics::Machine as i32 }, { BranchHint::False as u8 }> {
     #[inline]
-    pub unsafe fn construct_machine_false(this: *mut Self) {
+    pub unsafe fn construct_machine_false(&self) {
         <Operator1<BranchParameters>>::construct_branch_parameters(
-            this as *mut Operator1<BranchParameters>,
+            self,
             IrOpcodeValue::Branch as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"Branch".as_ptr(),
+            /* name */ c"Branch".p(),
             1,
             0,
             1,
@@ -2735,23 +2572,18 @@ impl BranchOperator<{ BranchSemantics::Machine as i32 }, { BranchHint::False as 
             /* counts */ 2,
             BranchParameters::new(BranchSemantics::Machine, BranchHint::False),
         );
-        (*this).base.base.vptr = rt::table!(BRANCH_OPERATOR_MACHINE_FALSE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_machine_false(this: *mut Self) {
-        <Operator1<BranchParameters>>::destroy_branch_parameters(this as *mut Operator1<BranchParameters>);
+        self.m().vptr = Ptr::new(rt::table!(BRANCH_OPERATOR_MACHINE_FALSE_VTABLE));
     }
 }
 
 impl BranchOperator<{ BranchSemantics::Machine as i32 }, { BranchHint::None as u8 }> {
     #[inline]
-    pub unsafe fn construct_machine_none(this: *mut Self) {
+    pub unsafe fn construct_machine_none(&self) {
         <Operator1<BranchParameters>>::construct_branch_parameters(
-            this as *mut Operator1<BranchParameters>,
+            self,
             IrOpcodeValue::Branch as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"Branch".as_ptr(),
+            /* name */ c"Branch".p(),
             1,
             0,
             1,
@@ -2760,23 +2592,18 @@ impl BranchOperator<{ BranchSemantics::Machine as i32 }, { BranchHint::None as u
             /* counts */ 2,
             BranchParameters::new(BranchSemantics::Machine, BranchHint::None),
         );
-        (*this).base.base.vptr = rt::table!(BRANCH_OPERATOR_MACHINE_NONE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_machine_none(this: *mut Self) {
-        <Operator1<BranchParameters>>::destroy_branch_parameters(this as *mut Operator1<BranchParameters>);
+        self.m().vptr = Ptr::new(rt::table!(BRANCH_OPERATOR_MACHINE_NONE_VTABLE));
     }
 }
 
 impl BranchOperator<{ BranchSemantics::Machine as i32 }, { BranchHint::True as u8 }> {
     #[inline]
-    pub unsafe fn construct_machine_true(this: *mut Self) {
+    pub unsafe fn construct_machine_true(&self) {
         <Operator1<BranchParameters>>::construct_branch_parameters(
-            this as *mut Operator1<BranchParameters>,
+            self,
             IrOpcodeValue::Branch as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"Branch".as_ptr(),
+            /* name */ c"Branch".p(),
             1,
             0,
             1,
@@ -2785,23 +2612,18 @@ impl BranchOperator<{ BranchSemantics::Machine as i32 }, { BranchHint::True as u
             /* counts */ 2,
             BranchParameters::new(BranchSemantics::Machine, BranchHint::True),
         );
-        (*this).base.base.vptr = rt::table!(BRANCH_OPERATOR_MACHINE_TRUE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_machine_true(this: *mut Self) {
-        <Operator1<BranchParameters>>::destroy_branch_parameters(this as *mut Operator1<BranchParameters>);
+        self.m().vptr = Ptr::new(rt::table!(BRANCH_OPERATOR_MACHINE_TRUE_VTABLE));
     }
 }
 
 impl BranchOperator<{ BranchSemantics::Unspecified as i32 }, { BranchHint::False as u8 }> {
     #[inline]
-    pub unsafe fn construct_unspecified_false(this: *mut Self) {
+    pub unsafe fn construct_unspecified_false(&self) {
         <Operator1<BranchParameters>>::construct_branch_parameters(
-            this as *mut Operator1<BranchParameters>,
+            self,
             IrOpcodeValue::Branch as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"Branch".as_ptr(),
+            /* name */ c"Branch".p(),
             1,
             0,
             1,
@@ -2810,23 +2632,18 @@ impl BranchOperator<{ BranchSemantics::Unspecified as i32 }, { BranchHint::False
             /* counts */ 2,
             BranchParameters::new(BranchSemantics::Unspecified, BranchHint::False),
         );
-        (*this).base.base.vptr = rt::table!(BRANCH_OPERATOR_UNSPECIFIED_FALSE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_unspecified_false(this: *mut Self) {
-        <Operator1<BranchParameters>>::destroy_branch_parameters(this as *mut Operator1<BranchParameters>);
+        self.m().vptr = Ptr::new(rt::table!(BRANCH_OPERATOR_UNSPECIFIED_FALSE_VTABLE));
     }
 }
 
 impl BranchOperator<{ BranchSemantics::Unspecified as i32 }, { BranchHint::None as u8 }> {
     #[inline]
-    pub unsafe fn construct_unspecified_none(this: *mut Self) {
+    pub unsafe fn construct_unspecified_none(&self) {
         <Operator1<BranchParameters>>::construct_branch_parameters(
-            this as *mut Operator1<BranchParameters>,
+            self,
             IrOpcodeValue::Branch as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"Branch".as_ptr(),
+            /* name */ c"Branch".p(),
             1,
             0,
             1,
@@ -2835,23 +2652,18 @@ impl BranchOperator<{ BranchSemantics::Unspecified as i32 }, { BranchHint::None 
             /* counts */ 2,
             BranchParameters::new(BranchSemantics::Unspecified, BranchHint::None),
         );
-        (*this).base.base.vptr = rt::table!(BRANCH_OPERATOR_UNSPECIFIED_NONE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_unspecified_none(this: *mut Self) {
-        <Operator1<BranchParameters>>::destroy_branch_parameters(this as *mut Operator1<BranchParameters>);
+        self.m().vptr = Ptr::new(rt::table!(BRANCH_OPERATOR_UNSPECIFIED_NONE_VTABLE));
     }
 }
 
 impl BranchOperator<{ BranchSemantics::Unspecified as i32 }, { BranchHint::True as u8 }> {
     #[inline]
-    pub unsafe fn construct_unspecified_true(this: *mut Self) {
+    pub unsafe fn construct_unspecified_true(&self) {
         <Operator1<BranchParameters>>::construct_branch_parameters(
-            this as *mut Operator1<BranchParameters>,
+            self,
             IrOpcodeValue::Branch as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"Branch".as_ptr(),
+            /* name */ c"Branch".p(),
             1,
             0,
             1,
@@ -2860,12 +2672,7 @@ impl BranchOperator<{ BranchSemantics::Unspecified as i32 }, { BranchHint::True 
             /* counts */ 2,
             BranchParameters::new(BranchSemantics::Unspecified, BranchHint::True),
         );
-        (*this).base.base.vptr = rt::table!(BRANCH_OPERATOR_UNSPECIFIED_TRUE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_unspecified_true(this: *mut Self) {
-        <Operator1<BranchParameters>>::destroy_branch_parameters(this as *mut Operator1<BranchParameters>);
+        self.m().vptr = Ptr::new(rt::table!(BRANCH_OPERATOR_UNSPECIFIED_TRUE_VTABLE));
     }
 }
 
@@ -2886,15 +2693,17 @@ pub struct EffectPhiOperator<const EFFECT_INPUT_COUNT: i32> {
     pub base: Operator,
 }
 
+rt::derives!([const EFFECT_INPUT_COUNT: i32] EffectPhiOperator<EFFECT_INPUT_COUNT>, base: Operator);
+
 impl EffectPhiOperator<1> {
     /// counts
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::EffectPhi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"EffectPhi".as_ptr(),
+            /* name */ c"EffectPhi".p(),
             0,
             1,
             1,
@@ -2902,21 +2711,18 @@ impl EffectPhiOperator<1> {
             1,
             0,
         );
-        (*this).base.vptr = rt::table!(EFFECT_PHI_OPERATOR_1_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(EFFECT_PHI_OPERATOR_1_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl EffectPhiOperator<2> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::EffectPhi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"EffectPhi".as_ptr(),
+            /* name */ c"EffectPhi".p(),
             0,
             2,
             1,
@@ -2924,21 +2730,18 @@ impl EffectPhiOperator<2> {
             1,
             0,
         );
-        (*this).base.vptr = rt::table!(EFFECT_PHI_OPERATOR_2_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(EFFECT_PHI_OPERATOR_2_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl EffectPhiOperator<3> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::EffectPhi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"EffectPhi".as_ptr(),
+            /* name */ c"EffectPhi".p(),
             0,
             3,
             1,
@@ -2946,21 +2749,18 @@ impl EffectPhiOperator<3> {
             1,
             0,
         );
-        (*this).base.vptr = rt::table!(EFFECT_PHI_OPERATOR_3_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(EFFECT_PHI_OPERATOR_3_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl EffectPhiOperator<4> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::EffectPhi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"EffectPhi".as_ptr(),
+            /* name */ c"EffectPhi".p(),
             0,
             4,
             1,
@@ -2968,21 +2768,18 @@ impl EffectPhiOperator<4> {
             1,
             0,
         );
-        (*this).base.vptr = rt::table!(EFFECT_PHI_OPERATOR_4_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(EFFECT_PHI_OPERATOR_4_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl EffectPhiOperator<5> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::EffectPhi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"EffectPhi".as_ptr(),
+            /* name */ c"EffectPhi".p(),
             0,
             5,
             1,
@@ -2990,21 +2787,18 @@ impl EffectPhiOperator<5> {
             1,
             0,
         );
-        (*this).base.vptr = rt::table!(EFFECT_PHI_OPERATOR_5_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(EFFECT_PHI_OPERATOR_5_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl EffectPhiOperator<6> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::EffectPhi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"EffectPhi".as_ptr(),
+            /* name */ c"EffectPhi".p(),
             0,
             6,
             1,
@@ -3012,11 +2806,8 @@ impl EffectPhiOperator<6> {
             1,
             0,
         );
-        (*this).base.vptr = rt::table!(EFFECT_PHI_OPERATOR_6_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(EFFECT_PHI_OPERATOR_6_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 #[repr(C)]
@@ -3035,15 +2826,17 @@ pub struct BeginRegionOperator<const REGION_OBSERVABILITY: u8> {
     pub base: Operator1<RegionObservability>,
 }
 
+rt::derives!([const REGION_OBSERVABILITY: u8] BeginRegionOperator<REGION_OBSERVABILITY>, base: Operator1<RegionObservability>);
+
 impl BeginRegionOperator<{ RegionObservability::NotObservable as u8 }> {
     /// parameter
     #[inline]
-    pub unsafe fn construct_not_observable(this: *mut Self) {
+    pub unsafe fn construct_not_observable(&self) {
         <Operator1<RegionObservability>>::construct_region_observability(
-            this as *mut Operator1<RegionObservability>,
+            self,
             IrOpcodeValue::BeginRegion as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"BeginRegion".as_ptr(),
+            /* name */ c"BeginRegion".p(),
             0,
             1,
             0,
@@ -3052,23 +2845,18 @@ impl BeginRegionOperator<{ RegionObservability::NotObservable as u8 }> {
             /* counts */ 0,
             RegionObservability::NotObservable,
         );
-        (*this).base.base.vptr = rt::table!(BEGIN_REGION_OPERATOR_NOT_OBSERVABLE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_not_observable(this: *mut Self) {
-        <Operator1<RegionObservability>>::destroy_region_observability(this as *mut Operator1<RegionObservability>);
+        self.m().vptr = Ptr::new(rt::table!(BEGIN_REGION_OPERATOR_NOT_OBSERVABLE_VTABLE));
     }
 }
 
 impl BeginRegionOperator<{ RegionObservability::Observable as u8 }> {
     #[inline]
-    pub unsafe fn construct_observable(this: *mut Self) {
+    pub unsafe fn construct_observable(&self) {
         <Operator1<RegionObservability>>::construct_region_observability(
-            this as *mut Operator1<RegionObservability>,
+            self,
             IrOpcodeValue::BeginRegion as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"BeginRegion".as_ptr(),
+            /* name */ c"BeginRegion".p(),
             0,
             1,
             0,
@@ -3077,12 +2865,7 @@ impl BeginRegionOperator<{ RegionObservability::Observable as u8 }> {
             /* counts */ 0,
             RegionObservability::Observable,
         );
-        (*this).base.base.vptr = rt::table!(BEGIN_REGION_OPERATOR_OBSERVABLE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_observable(this: *mut Self) {
-        <Operator1<RegionObservability>>::destroy_region_observability(this as *mut Operator1<RegionObservability>);
+        self.m().vptr = Ptr::new(rt::table!(BEGIN_REGION_OPERATOR_OBSERVABLE_VTABLE));
     }
 }
 
@@ -3103,15 +2886,17 @@ pub struct LoopOperator<const INPUT_COUNT: usize> {
     pub base: Operator1<FeedbackSource>,
 }
 
+rt::derives!([const INPUT_COUNT: usize] LoopOperator<INPUT_COUNT>, base: Operator1<FeedbackSource>);
+
 impl LoopOperator<1> {
     /// counts
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<FeedbackSource>>::construct_feedback_source(
-            this as *mut Operator1<FeedbackSource>,
+            self,
             IrOpcodeValue::Loop as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"Loop".as_ptr(),
+            /* name */ c"Loop".p(),
             0,
             0,
             1,
@@ -3120,23 +2905,18 @@ impl LoopOperator<1> {
             1,
             FeedbackSource::new(),
         );
-        (*this).base.base.vptr = rt::table!(LOOP_OPERATOR_1_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<FeedbackSource>>::destroy_feedback_source(this as *mut Operator1<FeedbackSource>);
+        self.m().vptr = Ptr::new(rt::table!(LOOP_OPERATOR_1_VTABLE));
     }
 }
 
 impl LoopOperator<2> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<FeedbackSource>>::construct_feedback_source(
-            this as *mut Operator1<FeedbackSource>,
+            self,
             IrOpcodeValue::Loop as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"Loop".as_ptr(),
+            /* name */ c"Loop".p(),
             0,
             0,
             2,
@@ -3145,12 +2925,7 @@ impl LoopOperator<2> {
             1,
             FeedbackSource::new(),
         );
-        (*this).base.base.vptr = rt::table!(LOOP_OPERATOR_2_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<FeedbackSource>>::destroy_feedback_source(this as *mut Operator1<FeedbackSource>);
+        self.m().vptr = Ptr::new(rt::table!(LOOP_OPERATOR_2_VTABLE));
     }
 }
 
@@ -3171,15 +2946,17 @@ pub struct MergeOperator<const INPUT_COUNT: usize> {
     pub base: Operator,
 }
 
+rt::derives!([const INPUT_COUNT: usize] MergeOperator<INPUT_COUNT>, base: Operator);
+
 impl MergeOperator<1> {
     /// counts
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::Merge as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"Merge".as_ptr(),
+            /* name */ c"Merge".p(),
             0,
             0,
             1,
@@ -3187,21 +2964,18 @@ impl MergeOperator<1> {
             0,
             1,
         );
-        (*this).base.vptr = rt::table!(MERGE_OPERATOR_1_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(MERGE_OPERATOR_1_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl MergeOperator<2> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::Merge as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"Merge".as_ptr(),
+            /* name */ c"Merge".p(),
             0,
             0,
             2,
@@ -3209,21 +2983,18 @@ impl MergeOperator<2> {
             0,
             1,
         );
-        (*this).base.vptr = rt::table!(MERGE_OPERATOR_2_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(MERGE_OPERATOR_2_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl MergeOperator<3> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::Merge as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"Merge".as_ptr(),
+            /* name */ c"Merge".p(),
             0,
             0,
             3,
@@ -3231,21 +3002,18 @@ impl MergeOperator<3> {
             0,
             1,
         );
-        (*this).base.vptr = rt::table!(MERGE_OPERATOR_3_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(MERGE_OPERATOR_3_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl MergeOperator<4> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::Merge as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"Merge".as_ptr(),
+            /* name */ c"Merge".p(),
             0,
             0,
             4,
@@ -3253,21 +3021,18 @@ impl MergeOperator<4> {
             0,
             1,
         );
-        (*this).base.vptr = rt::table!(MERGE_OPERATOR_4_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(MERGE_OPERATOR_4_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl MergeOperator<5> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::Merge as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"Merge".as_ptr(),
+            /* name */ c"Merge".p(),
             0,
             0,
             5,
@@ -3275,21 +3040,18 @@ impl MergeOperator<5> {
             0,
             1,
         );
-        (*this).base.vptr = rt::table!(MERGE_OPERATOR_5_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(MERGE_OPERATOR_5_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl MergeOperator<6> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::Merge as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"Merge".as_ptr(),
+            /* name */ c"Merge".p(),
             0,
             0,
             6,
@@ -3297,21 +3059,18 @@ impl MergeOperator<6> {
             0,
             1,
         );
-        (*this).base.vptr = rt::table!(MERGE_OPERATOR_6_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(MERGE_OPERATOR_6_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl MergeOperator<7> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::Merge as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"Merge".as_ptr(),
+            /* name */ c"Merge".p(),
             0,
             0,
             7,
@@ -3319,21 +3078,18 @@ impl MergeOperator<7> {
             0,
             1,
         );
-        (*this).base.vptr = rt::table!(MERGE_OPERATOR_7_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(MERGE_OPERATOR_7_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl MergeOperator<8> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::Merge as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            /* name */ c"Merge".as_ptr(),
+            /* name */ c"Merge".p(),
             0,
             0,
             8,
@@ -3341,11 +3097,8 @@ impl MergeOperator<8> {
             0,
             1,
         );
-        (*this).base.vptr = rt::table!(MERGE_OPERATOR_8_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(MERGE_OPERATOR_8_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 #[repr(C)]
@@ -3364,14 +3117,16 @@ pub struct LoopExitValueOperator {
     pub base: Operator1<MachineRepresentation>,
 }
 
+rt::derives!(LoopExitValueOperator, base: Operator1<MachineRepresentation>);
+
 impl LoopExitValueOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<MachineRepresentation>>::construct_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
+            self,
             IrOpcodeValue::LoopExitValue as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Pure),
-            c"LoopExitValue".as_ptr(),
+            c"LoopExitValue".p(),
             1,
             0,
             1,
@@ -3380,15 +3135,11 @@ impl LoopExitValueOperator {
             0,
             MachineRepresentation::Tagged,
         );
-        (*this).base.base.vptr = rt::table!(LOOP_EXIT_VALUE_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(LOOP_EXIT_VALUE_OPERATOR_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<MachineRepresentation>>::destroy_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
-        );
-    }
+    pub unsafe fn destroy(&self) { <Operator1<MachineRepresentation>>::destroy(self); }
 }
 
 #[repr(C)]
@@ -3408,14 +3159,16 @@ pub struct DeoptimizeOperator<const REASON: u8> {
     pub base: Operator1<DeoptimizeParameters>,
 }
 
+rt::derives!([const REASON: u8] DeoptimizeOperator<REASON>, base: Operator1<DeoptimizeParameters>);
+
 impl DeoptimizeOperator<{ DeoptimizeReason::InsufficientTypeFeedbackForGenericKeyedAccess as u8 }> {
     #[inline]
-    pub unsafe fn construct_insufficient_type_feedback_for_generic_keyed_access(this: *mut Self) {
+    pub unsafe fn construct_insufficient_type_feedback_for_generic_keyed_access(&self) {
         <Operator1<DeoptimizeParameters>>::construct_deoptimize_parameters(
-            this as *mut Operator1<DeoptimizeParameters>,
+            self,
             /* opcode */ IrOpcodeValue::Deoptimize as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"Deoptimize".as_ptr(),
+            /* name */ c"Deoptimize".p(),
             1,
             1,
             1,
@@ -3427,24 +3180,19 @@ impl DeoptimizeOperator<{ DeoptimizeReason::InsufficientTypeFeedbackForGenericKe
                 FeedbackSource::new(),
             ),
         );
-        (*this).base.base.vptr =
-            rt::table!(DEOPTIMIZE_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_GENERIC_KEYED_ACCESS_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_insufficient_type_feedback_for_generic_keyed_access(this: *mut Self) {
-        <Operator1<DeoptimizeParameters>>::destroy_deoptimize_parameters(this as *mut Operator1<DeoptimizeParameters>);
+        self.m().vptr =
+            Ptr::new(rt::table!(DEOPTIMIZE_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_GENERIC_KEYED_ACCESS_VTABLE));
     }
 }
 
 impl DeoptimizeOperator<{ DeoptimizeReason::InsufficientTypeFeedbackForGenericNamedAccess as u8 }> {
     #[inline]
-    pub unsafe fn construct_insufficient_type_feedback_for_generic_named_access(this: *mut Self) {
+    pub unsafe fn construct_insufficient_type_feedback_for_generic_named_access(&self) {
         <Operator1<DeoptimizeParameters>>::construct_deoptimize_parameters(
-            this as *mut Operator1<DeoptimizeParameters>,
+            self,
             /* opcode */ IrOpcodeValue::Deoptimize as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"Deoptimize".as_ptr(),
+            /* name */ c"Deoptimize".p(),
             1,
             1,
             1,
@@ -3456,24 +3204,19 @@ impl DeoptimizeOperator<{ DeoptimizeReason::InsufficientTypeFeedbackForGenericNa
                 FeedbackSource::new(),
             ),
         );
-        (*this).base.base.vptr =
-            rt::table!(DEOPTIMIZE_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_GENERIC_NAMED_ACCESS_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_insufficient_type_feedback_for_generic_named_access(this: *mut Self) {
-        <Operator1<DeoptimizeParameters>>::destroy_deoptimize_parameters(this as *mut Operator1<DeoptimizeParameters>);
+        self.m().vptr =
+            Ptr::new(rt::table!(DEOPTIMIZE_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_GENERIC_NAMED_ACCESS_VTABLE));
     }
 }
 
 impl DeoptimizeOperator<{ DeoptimizeReason::MinusZero as u8 }> {
     #[inline]
-    pub unsafe fn construct_minus_zero(this: *mut Self) {
+    pub unsafe fn construct_minus_zero(&self) {
         <Operator1<DeoptimizeParameters>>::construct_deoptimize_parameters(
-            this as *mut Operator1<DeoptimizeParameters>,
+            self,
             /* opcode */ IrOpcodeValue::Deoptimize as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"Deoptimize".as_ptr(),
+            /* name */ c"Deoptimize".p(),
             1,
             1,
             1,
@@ -3482,23 +3225,18 @@ impl DeoptimizeOperator<{ DeoptimizeReason::MinusZero as u8 }> {
             /* counts */ 1,
             DeoptimizeParameters::new(DeoptimizeReason::MinusZero, FeedbackSource::new()),
         );
-        (*this).base.base.vptr = rt::table!(DEOPTIMIZE_OPERATOR_MINUS_ZERO_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_minus_zero(this: *mut Self) {
-        <Operator1<DeoptimizeParameters>>::destroy_deoptimize_parameters(this as *mut Operator1<DeoptimizeParameters>);
+        self.m().vptr = Ptr::new(rt::table!(DEOPTIMIZE_OPERATOR_MINUS_ZERO_VTABLE));
     }
 }
 
 impl DeoptimizeOperator<{ DeoptimizeReason::WrongMap as u8 }> {
     #[inline]
-    pub unsafe fn construct_wrong_map(this: *mut Self) {
+    pub unsafe fn construct_wrong_map(&self) {
         <Operator1<DeoptimizeParameters>>::construct_deoptimize_parameters(
-            this as *mut Operator1<DeoptimizeParameters>,
+            self,
             /* opcode */ IrOpcodeValue::Deoptimize as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"Deoptimize".as_ptr(),
+            /* name */ c"Deoptimize".p(),
             1,
             1,
             1,
@@ -3507,12 +3245,7 @@ impl DeoptimizeOperator<{ DeoptimizeReason::WrongMap as u8 }> {
             /* counts */ 1,
             DeoptimizeParameters::new(DeoptimizeReason::WrongMap, FeedbackSource::new()),
         );
-        (*this).base.base.vptr = rt::table!(DEOPTIMIZE_OPERATOR_WRONG_MAP_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_wrong_map(this: *mut Self) {
-        <Operator1<DeoptimizeParameters>>::destroy_deoptimize_parameters(this as *mut Operator1<DeoptimizeParameters>);
+        self.m().vptr = Ptr::new(rt::table!(DEOPTIMIZE_OPERATOR_WRONG_MAP_VTABLE));
     }
 }
 
@@ -3533,14 +3266,16 @@ pub struct DeoptimizeIfOperator<const REASON: u8> {
     pub base: Operator1<DeoptimizeParameters>,
 }
 
+rt::derives!([const REASON: u8] DeoptimizeIfOperator<REASON>, base: Operator1<DeoptimizeParameters>);
+
 impl DeoptimizeIfOperator<{ DeoptimizeReason::DivisionByZero as u8 }> {
     #[inline]
-    pub unsafe fn construct_division_by_zero(this: *mut Self) {
+    pub unsafe fn construct_division_by_zero(&self) {
         <Operator1<DeoptimizeParameters>>::construct_deoptimize_parameters(
-            this as *mut Operator1<DeoptimizeParameters>,
+            self,
             /* opcode */ IrOpcodeValue::DeoptimizeIf as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"DeoptimizeIf".as_ptr(),
+            /* name */ c"DeoptimizeIf".p(),
             2,
             1,
             1,
@@ -3549,23 +3284,18 @@ impl DeoptimizeIfOperator<{ DeoptimizeReason::DivisionByZero as u8 }> {
             /* counts */ 1,
             DeoptimizeParameters::new(DeoptimizeReason::DivisionByZero, FeedbackSource::new()),
         );
-        (*this).base.base.vptr = rt::table!(DEOPTIMIZE_IF_OPERATOR_DIVISION_BY_ZERO_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_division_by_zero(this: *mut Self) {
-        <Operator1<DeoptimizeParameters>>::destroy_deoptimize_parameters(this as *mut Operator1<DeoptimizeParameters>);
+        self.m().vptr = Ptr::new(rt::table!(DEOPTIMIZE_IF_OPERATOR_DIVISION_BY_ZERO_VTABLE));
     }
 }
 
 impl DeoptimizeIfOperator<{ DeoptimizeReason::Hole as u8 }> {
     #[inline]
-    pub unsafe fn construct_hole(this: *mut Self) {
+    pub unsafe fn construct_hole(&self) {
         <Operator1<DeoptimizeParameters>>::construct_deoptimize_parameters(
-            this as *mut Operator1<DeoptimizeParameters>,
+            self,
             /* opcode */ IrOpcodeValue::DeoptimizeIf as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"DeoptimizeIf".as_ptr(),
+            /* name */ c"DeoptimizeIf".p(),
             2,
             1,
             1,
@@ -3574,23 +3304,18 @@ impl DeoptimizeIfOperator<{ DeoptimizeReason::Hole as u8 }> {
             /* counts */ 1,
             DeoptimizeParameters::new(DeoptimizeReason::Hole, FeedbackSource::new()),
         );
-        (*this).base.base.vptr = rt::table!(DEOPTIMIZE_IF_OPERATOR_HOLE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_hole(this: *mut Self) {
-        <Operator1<DeoptimizeParameters>>::destroy_deoptimize_parameters(this as *mut Operator1<DeoptimizeParameters>);
+        self.m().vptr = Ptr::new(rt::table!(DEOPTIMIZE_IF_OPERATOR_HOLE_VTABLE));
     }
 }
 
 impl DeoptimizeIfOperator<{ DeoptimizeReason::MinusZero as u8 }> {
     #[inline]
-    pub unsafe fn construct_minus_zero(this: *mut Self) {
+    pub unsafe fn construct_minus_zero(&self) {
         <Operator1<DeoptimizeParameters>>::construct_deoptimize_parameters(
-            this as *mut Operator1<DeoptimizeParameters>,
+            self,
             /* opcode */ IrOpcodeValue::DeoptimizeIf as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"DeoptimizeIf".as_ptr(),
+            /* name */ c"DeoptimizeIf".p(),
             2,
             1,
             1,
@@ -3599,23 +3324,18 @@ impl DeoptimizeIfOperator<{ DeoptimizeReason::MinusZero as u8 }> {
             /* counts */ 1,
             DeoptimizeParameters::new(DeoptimizeReason::MinusZero, FeedbackSource::new()),
         );
-        (*this).base.base.vptr = rt::table!(DEOPTIMIZE_IF_OPERATOR_MINUS_ZERO_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_minus_zero(this: *mut Self) {
-        <Operator1<DeoptimizeParameters>>::destroy_deoptimize_parameters(this as *mut Operator1<DeoptimizeParameters>);
+        self.m().vptr = Ptr::new(rt::table!(DEOPTIMIZE_IF_OPERATOR_MINUS_ZERO_VTABLE));
     }
 }
 
 impl DeoptimizeIfOperator<{ DeoptimizeReason::Overflow as u8 }> {
     #[inline]
-    pub unsafe fn construct_overflow(this: *mut Self) {
+    pub unsafe fn construct_overflow(&self) {
         <Operator1<DeoptimizeParameters>>::construct_deoptimize_parameters(
-            this as *mut Operator1<DeoptimizeParameters>,
+            self,
             /* opcode */ IrOpcodeValue::DeoptimizeIf as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"DeoptimizeIf".as_ptr(),
+            /* name */ c"DeoptimizeIf".p(),
             2,
             1,
             1,
@@ -3624,23 +3344,18 @@ impl DeoptimizeIfOperator<{ DeoptimizeReason::Overflow as u8 }> {
             /* counts */ 1,
             DeoptimizeParameters::new(DeoptimizeReason::Overflow, FeedbackSource::new()),
         );
-        (*this).base.base.vptr = rt::table!(DEOPTIMIZE_IF_OPERATOR_OVERFLOW_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_overflow(this: *mut Self) {
-        <Operator1<DeoptimizeParameters>>::destroy_deoptimize_parameters(this as *mut Operator1<DeoptimizeParameters>);
+        self.m().vptr = Ptr::new(rt::table!(DEOPTIMIZE_IF_OPERATOR_OVERFLOW_VTABLE));
     }
 }
 
 impl DeoptimizeIfOperator<{ DeoptimizeReason::Smi as u8 }> {
     #[inline]
-    pub unsafe fn construct_smi(this: *mut Self) {
+    pub unsafe fn construct_smi(&self) {
         <Operator1<DeoptimizeParameters>>::construct_deoptimize_parameters(
-            this as *mut Operator1<DeoptimizeParameters>,
+            self,
             /* opcode */ IrOpcodeValue::DeoptimizeIf as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"DeoptimizeIf".as_ptr(),
+            /* name */ c"DeoptimizeIf".p(),
             2,
             1,
             1,
@@ -3649,12 +3364,7 @@ impl DeoptimizeIfOperator<{ DeoptimizeReason::Smi as u8 }> {
             /* counts */ 1,
             DeoptimizeParameters::new(DeoptimizeReason::Smi, FeedbackSource::new()),
         );
-        (*this).base.base.vptr = rt::table!(DEOPTIMIZE_IF_OPERATOR_SMI_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_smi(this: *mut Self) {
-        <Operator1<DeoptimizeParameters>>::destroy_deoptimize_parameters(this as *mut Operator1<DeoptimizeParameters>);
+        self.m().vptr = Ptr::new(rt::table!(DEOPTIMIZE_IF_OPERATOR_SMI_VTABLE));
     }
 }
 
@@ -3675,14 +3385,16 @@ pub struct DeoptimizeUnlessOperator<const REASON: u8> {
     pub base: Operator1<DeoptimizeParameters>,
 }
 
+rt::derives!([const REASON: u8] DeoptimizeUnlessOperator<REASON>, base: Operator1<DeoptimizeParameters>);
+
 impl DeoptimizeUnlessOperator<{ DeoptimizeReason::LostPrecision as u8 }> {
     #[inline]
-    pub unsafe fn construct_lost_precision(this: *mut Self) {
+    pub unsafe fn construct_lost_precision(&self) {
         <Operator1<DeoptimizeParameters>>::construct_deoptimize_parameters(
-            this as *mut Operator1<DeoptimizeParameters>,
+            self,
             /* opcode */ IrOpcodeValue::DeoptimizeUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"DeoptimizeUnless".as_ptr(),
+            /* name */ c"DeoptimizeUnless".p(),
             2,
             1,
             1,
@@ -3691,23 +3403,18 @@ impl DeoptimizeUnlessOperator<{ DeoptimizeReason::LostPrecision as u8 }> {
             /* counts */ 1,
             DeoptimizeParameters::new(DeoptimizeReason::LostPrecision, FeedbackSource::new()),
         );
-        (*this).base.base.vptr = rt::table!(DEOPTIMIZE_UNLESS_OPERATOR_LOST_PRECISION_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_lost_precision(this: *mut Self) {
-        <Operator1<DeoptimizeParameters>>::destroy_deoptimize_parameters(this as *mut Operator1<DeoptimizeParameters>);
+        self.m().vptr = Ptr::new(rt::table!(DEOPTIMIZE_UNLESS_OPERATOR_LOST_PRECISION_VTABLE));
     }
 }
 
 impl DeoptimizeUnlessOperator<{ DeoptimizeReason::LostPrecisionOrNaN as u8 }> {
     #[inline]
-    pub unsafe fn construct_lost_precision_or_nan(this: *mut Self) {
+    pub unsafe fn construct_lost_precision_or_nan(&self) {
         <Operator1<DeoptimizeParameters>>::construct_deoptimize_parameters(
-            this as *mut Operator1<DeoptimizeParameters>,
+            self,
             /* opcode */ IrOpcodeValue::DeoptimizeUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"DeoptimizeUnless".as_ptr(),
+            /* name */ c"DeoptimizeUnless".p(),
             2,
             1,
             1,
@@ -3716,23 +3423,18 @@ impl DeoptimizeUnlessOperator<{ DeoptimizeReason::LostPrecisionOrNaN as u8 }> {
             /* counts */ 1,
             DeoptimizeParameters::new(DeoptimizeReason::LostPrecisionOrNaN, FeedbackSource::new()),
         );
-        (*this).base.base.vptr = rt::table!(DEOPTIMIZE_UNLESS_OPERATOR_LOST_PRECISION_OR_NAN_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_lost_precision_or_nan(this: *mut Self) {
-        <Operator1<DeoptimizeParameters>>::destroy_deoptimize_parameters(this as *mut Operator1<DeoptimizeParameters>);
+        self.m().vptr = Ptr::new(rt::table!(DEOPTIMIZE_UNLESS_OPERATOR_LOST_PRECISION_OR_NAN_VTABLE));
     }
 }
 
 impl DeoptimizeUnlessOperator<{ DeoptimizeReason::NotAHeapNumber as u8 }> {
     #[inline]
-    pub unsafe fn construct_not_a_heap_number(this: *mut Self) {
+    pub unsafe fn construct_not_a_heap_number(&self) {
         <Operator1<DeoptimizeParameters>>::construct_deoptimize_parameters(
-            this as *mut Operator1<DeoptimizeParameters>,
+            self,
             /* opcode */ IrOpcodeValue::DeoptimizeUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"DeoptimizeUnless".as_ptr(),
+            /* name */ c"DeoptimizeUnless".p(),
             2,
             1,
             1,
@@ -3741,23 +3443,18 @@ impl DeoptimizeUnlessOperator<{ DeoptimizeReason::NotAHeapNumber as u8 }> {
             /* counts */ 1,
             DeoptimizeParameters::new(DeoptimizeReason::NotAHeapNumber, FeedbackSource::new()),
         );
-        (*this).base.base.vptr = rt::table!(DEOPTIMIZE_UNLESS_OPERATOR_NOT_A_HEAP_NUMBER_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_not_a_heap_number(this: *mut Self) {
-        <Operator1<DeoptimizeParameters>>::destroy_deoptimize_parameters(this as *mut Operator1<DeoptimizeParameters>);
+        self.m().vptr = Ptr::new(rt::table!(DEOPTIMIZE_UNLESS_OPERATOR_NOT_A_HEAP_NUMBER_VTABLE));
     }
 }
 
 impl DeoptimizeUnlessOperator<{ DeoptimizeReason::NotANumberOrOddball as u8 }> {
     #[inline]
-    pub unsafe fn construct_not_a_number_or_oddball(this: *mut Self) {
+    pub unsafe fn construct_not_a_number_or_oddball(&self) {
         <Operator1<DeoptimizeParameters>>::construct_deoptimize_parameters(
-            this as *mut Operator1<DeoptimizeParameters>,
+            self,
             /* opcode */ IrOpcodeValue::DeoptimizeUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"DeoptimizeUnless".as_ptr(),
+            /* name */ c"DeoptimizeUnless".p(),
             2,
             1,
             1,
@@ -3766,23 +3463,18 @@ impl DeoptimizeUnlessOperator<{ DeoptimizeReason::NotANumberOrOddball as u8 }> {
             /* counts */ 1,
             DeoptimizeParameters::new(DeoptimizeReason::NotANumberOrOddball, FeedbackSource::new()),
         );
-        (*this).base.base.vptr = rt::table!(DEOPTIMIZE_UNLESS_OPERATOR_NOT_A_NUMBER_OR_ODDBALL_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_not_a_number_or_oddball(this: *mut Self) {
-        <Operator1<DeoptimizeParameters>>::destroy_deoptimize_parameters(this as *mut Operator1<DeoptimizeParameters>);
+        self.m().vptr = Ptr::new(rt::table!(DEOPTIMIZE_UNLESS_OPERATOR_NOT_A_NUMBER_OR_ODDBALL_VTABLE));
     }
 }
 
 impl DeoptimizeUnlessOperator<{ DeoptimizeReason::NotASmi as u8 }> {
     #[inline]
-    pub unsafe fn construct_not_a_smi(this: *mut Self) {
+    pub unsafe fn construct_not_a_smi(&self) {
         <Operator1<DeoptimizeParameters>>::construct_deoptimize_parameters(
-            this as *mut Operator1<DeoptimizeParameters>,
+            self,
             /* opcode */ IrOpcodeValue::DeoptimizeUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"DeoptimizeUnless".as_ptr(),
+            /* name */ c"DeoptimizeUnless".p(),
             2,
             1,
             1,
@@ -3791,23 +3483,18 @@ impl DeoptimizeUnlessOperator<{ DeoptimizeReason::NotASmi as u8 }> {
             /* counts */ 1,
             DeoptimizeParameters::new(DeoptimizeReason::NotASmi, FeedbackSource::new()),
         );
-        (*this).base.base.vptr = rt::table!(DEOPTIMIZE_UNLESS_OPERATOR_NOT_A_SMI_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_not_a_smi(this: *mut Self) {
-        <Operator1<DeoptimizeParameters>>::destroy_deoptimize_parameters(this as *mut Operator1<DeoptimizeParameters>);
+        self.m().vptr = Ptr::new(rt::table!(DEOPTIMIZE_UNLESS_OPERATOR_NOT_A_SMI_VTABLE));
     }
 }
 
 impl DeoptimizeUnlessOperator<{ DeoptimizeReason::OutOfBounds as u8 }> {
     #[inline]
-    pub unsafe fn construct_out_of_bounds(this: *mut Self) {
+    pub unsafe fn construct_out_of_bounds(&self) {
         <Operator1<DeoptimizeParameters>>::construct_deoptimize_parameters(
-            this as *mut Operator1<DeoptimizeParameters>,
+            self,
             /* opcode */ IrOpcodeValue::DeoptimizeUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"DeoptimizeUnless".as_ptr(),
+            /* name */ c"DeoptimizeUnless".p(),
             2,
             1,
             1,
@@ -3816,23 +3503,18 @@ impl DeoptimizeUnlessOperator<{ DeoptimizeReason::OutOfBounds as u8 }> {
             /* counts */ 1,
             DeoptimizeParameters::new(DeoptimizeReason::OutOfBounds, FeedbackSource::new()),
         );
-        (*this).base.base.vptr = rt::table!(DEOPTIMIZE_UNLESS_OPERATOR_OUT_OF_BOUNDS_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_out_of_bounds(this: *mut Self) {
-        <Operator1<DeoptimizeParameters>>::destroy_deoptimize_parameters(this as *mut Operator1<DeoptimizeParameters>);
+        self.m().vptr = Ptr::new(rt::table!(DEOPTIMIZE_UNLESS_OPERATOR_OUT_OF_BOUNDS_VTABLE));
     }
 }
 
 impl DeoptimizeUnlessOperator<{ DeoptimizeReason::WrongInstanceType as u8 }> {
     #[inline]
-    pub unsafe fn construct_wrong_instance_type(this: *mut Self) {
+    pub unsafe fn construct_wrong_instance_type(&self) {
         <Operator1<DeoptimizeParameters>>::construct_deoptimize_parameters(
-            this as *mut Operator1<DeoptimizeParameters>,
+            self,
             /* opcode */ IrOpcodeValue::DeoptimizeUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"DeoptimizeUnless".as_ptr(),
+            /* name */ c"DeoptimizeUnless".p(),
             2,
             1,
             1,
@@ -3841,23 +3523,18 @@ impl DeoptimizeUnlessOperator<{ DeoptimizeReason::WrongInstanceType as u8 }> {
             /* counts */ 1,
             DeoptimizeParameters::new(DeoptimizeReason::WrongInstanceType, FeedbackSource::new()),
         );
-        (*this).base.base.vptr = rt::table!(DEOPTIMIZE_UNLESS_OPERATOR_WRONG_INSTANCE_TYPE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_wrong_instance_type(this: *mut Self) {
-        <Operator1<DeoptimizeParameters>>::destroy_deoptimize_parameters(this as *mut Operator1<DeoptimizeParameters>);
+        self.m().vptr = Ptr::new(rt::table!(DEOPTIMIZE_UNLESS_OPERATOR_WRONG_INSTANCE_TYPE_VTABLE));
     }
 }
 
 impl DeoptimizeUnlessOperator<{ DeoptimizeReason::WrongMap as u8 }> {
     #[inline]
-    pub unsafe fn construct_wrong_map(this: *mut Self) {
+    pub unsafe fn construct_wrong_map(&self) {
         <Operator1<DeoptimizeParameters>>::construct_deoptimize_parameters(
-            this as *mut Operator1<DeoptimizeParameters>,
+            self,
             /* opcode */ IrOpcodeValue::DeoptimizeUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"DeoptimizeUnless".as_ptr(),
+            /* name */ c"DeoptimizeUnless".p(),
             2,
             1,
             1,
@@ -3866,12 +3543,7 @@ impl DeoptimizeUnlessOperator<{ DeoptimizeReason::WrongMap as u8 }> {
             /* counts */ 1,
             DeoptimizeParameters::new(DeoptimizeReason::WrongMap, FeedbackSource::new()),
         );
-        (*this).base.base.vptr = rt::table!(DEOPTIMIZE_UNLESS_OPERATOR_WRONG_MAP_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_wrong_map(this: *mut Self) {
-        <Operator1<DeoptimizeParameters>>::destroy_deoptimize_parameters(this as *mut Operator1<DeoptimizeParameters>);
+        self.m().vptr = Ptr::new(rt::table!(DEOPTIMIZE_UNLESS_OPERATOR_WRONG_MAP_VTABLE));
     }
 }
 
@@ -3892,15 +3564,17 @@ pub struct TrapIfOperator<const TRAP_ID: i32, const HAS_FRAME_STATE: bool> {
     pub base: Operator1<i32>,
 }
 
+rt::derives!([const TRAP_ID: i32, const HAS_FRAME_STATE: bool] TrapIfOperator<TRAP_ID, HAS_FRAME_STATE>, base: Operator1<i32>);
+
 impl TrapIfOperator<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, false> {
     /// parameter
     #[inline]
-    pub unsafe fn construct_trap_div_unrepresentable(this: *mut Self) {
+    pub unsafe fn construct_trap_div_unrepresentable(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapIf as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapIf".as_ptr(),
+            /* name */ c"TrapIf".p(),
             (1 + false as i32) as usize,
             1,
             1,
@@ -3909,23 +3583,18 @@ impl TrapIfOperator<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, false> {
             /* counts */ 1,
             trap_id::TRAP_DIV_UNREPRESENTABLE,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_IF_OPERATOR_TRAP_DIV_UNREPRESENTABLE_NO_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_div_unrepresentable(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_IF_OPERATOR_TRAP_DIV_UNREPRESENTABLE_NO_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapIfOperator<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, true> {
     #[inline]
-    pub unsafe fn construct_trap_div_unrepresentable(this: *mut Self) {
+    pub unsafe fn construct_trap_div_unrepresentable(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapIf as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapIf".as_ptr(),
+            /* name */ c"TrapIf".p(),
             (1 + true as i32) as usize,
             1,
             1,
@@ -3934,23 +3603,18 @@ impl TrapIfOperator<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, true> {
             /* counts */ 1,
             trap_id::TRAP_DIV_UNREPRESENTABLE,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_IF_OPERATOR_TRAP_DIV_UNREPRESENTABLE_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_div_unrepresentable(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_IF_OPERATOR_TRAP_DIV_UNREPRESENTABLE_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapIfOperator<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, false> {
     #[inline]
-    pub unsafe fn construct_trap_float_unrepresentable(this: *mut Self) {
+    pub unsafe fn construct_trap_float_unrepresentable(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapIf as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapIf".as_ptr(),
+            /* name */ c"TrapIf".p(),
             (1 + false as i32) as usize,
             1,
             1,
@@ -3959,23 +3623,18 @@ impl TrapIfOperator<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, false> {
             /* counts */ 1,
             trap_id::TRAP_FLOAT_UNREPRESENTABLE,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_IF_OPERATOR_TRAP_FLOAT_UNREPRESENTABLE_NO_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_float_unrepresentable(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_IF_OPERATOR_TRAP_FLOAT_UNREPRESENTABLE_NO_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapIfOperator<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, true> {
     #[inline]
-    pub unsafe fn construct_trap_float_unrepresentable(this: *mut Self) {
+    pub unsafe fn construct_trap_float_unrepresentable(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapIf as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapIf".as_ptr(),
+            /* name */ c"TrapIf".p(),
             (1 + true as i32) as usize,
             1,
             1,
@@ -3984,12 +3643,7 @@ impl TrapIfOperator<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, true> {
             /* counts */ 1,
             trap_id::TRAP_FLOAT_UNREPRESENTABLE,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_IF_OPERATOR_TRAP_FLOAT_UNREPRESENTABLE_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_float_unrepresentable(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_IF_OPERATOR_TRAP_FLOAT_UNREPRESENTABLE_HAS_FRAME_STATE_VTABLE));
     }
 }
 
@@ -4010,15 +3664,17 @@ pub struct TrapUnlessOperator<const TRAP_ID: i32, const HAS_FRAME_STATE: bool> {
     pub base: Operator1<i32>,
 }
 
+rt::derives!([const TRAP_ID: i32, const HAS_FRAME_STATE: bool] TrapUnlessOperator<TRAP_ID, HAS_FRAME_STATE>, base: Operator1<i32>);
+
 impl TrapUnlessOperator<{ trap_id::TRAP_DIV_BY_ZERO }, false> {
     /// parameter
     #[inline]
-    pub unsafe fn construct_trap_div_by_zero(this: *mut Self) {
+    pub unsafe fn construct_trap_div_by_zero(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapUnless".as_ptr(),
+            /* name */ c"TrapUnless".p(),
             (1 + false as i32) as usize,
             1,
             1,
@@ -4027,23 +3683,18 @@ impl TrapUnlessOperator<{ trap_id::TRAP_DIV_BY_ZERO }, false> {
             /* counts */ 1,
             trap_id::TRAP_DIV_BY_ZERO,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_UNLESS_OPERATOR_TRAP_DIV_BY_ZERO_NO_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_div_by_zero(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_UNLESS_OPERATOR_TRAP_DIV_BY_ZERO_NO_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapUnlessOperator<{ trap_id::TRAP_DIV_BY_ZERO }, true> {
     #[inline]
-    pub unsafe fn construct_trap_div_by_zero(this: *mut Self) {
+    pub unsafe fn construct_trap_div_by_zero(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapUnless".as_ptr(),
+            /* name */ c"TrapUnless".p(),
             (1 + true as i32) as usize,
             1,
             1,
@@ -4052,23 +3703,18 @@ impl TrapUnlessOperator<{ trap_id::TRAP_DIV_BY_ZERO }, true> {
             /* counts */ 1,
             trap_id::TRAP_DIV_BY_ZERO,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_UNLESS_OPERATOR_TRAP_DIV_BY_ZERO_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_div_by_zero(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_UNLESS_OPERATOR_TRAP_DIV_BY_ZERO_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapUnlessOperator<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, false> {
     #[inline]
-    pub unsafe fn construct_trap_div_unrepresentable(this: *mut Self) {
+    pub unsafe fn construct_trap_div_unrepresentable(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapUnless".as_ptr(),
+            /* name */ c"TrapUnless".p(),
             (1 + false as i32) as usize,
             1,
             1,
@@ -4077,23 +3723,18 @@ impl TrapUnlessOperator<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, false> {
             /* counts */ 1,
             trap_id::TRAP_DIV_UNREPRESENTABLE,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_UNLESS_OPERATOR_TRAP_DIV_UNREPRESENTABLE_NO_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_div_unrepresentable(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_UNLESS_OPERATOR_TRAP_DIV_UNREPRESENTABLE_NO_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapUnlessOperator<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, true> {
     #[inline]
-    pub unsafe fn construct_trap_div_unrepresentable(this: *mut Self) {
+    pub unsafe fn construct_trap_div_unrepresentable(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapUnless".as_ptr(),
+            /* name */ c"TrapUnless".p(),
             (1 + true as i32) as usize,
             1,
             1,
@@ -4102,23 +3743,18 @@ impl TrapUnlessOperator<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, true> {
             /* counts */ 1,
             trap_id::TRAP_DIV_UNREPRESENTABLE,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_UNLESS_OPERATOR_TRAP_DIV_UNREPRESENTABLE_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_div_unrepresentable(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_UNLESS_OPERATOR_TRAP_DIV_UNREPRESENTABLE_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapUnlessOperator<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, false> {
     #[inline]
-    pub unsafe fn construct_trap_float_unrepresentable(this: *mut Self) {
+    pub unsafe fn construct_trap_float_unrepresentable(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapUnless".as_ptr(),
+            /* name */ c"TrapUnless".p(),
             (1 + false as i32) as usize,
             1,
             1,
@@ -4127,23 +3763,18 @@ impl TrapUnlessOperator<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, false> {
             /* counts */ 1,
             trap_id::TRAP_FLOAT_UNREPRESENTABLE,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_UNLESS_OPERATOR_TRAP_FLOAT_UNREPRESENTABLE_NO_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_float_unrepresentable(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_UNLESS_OPERATOR_TRAP_FLOAT_UNREPRESENTABLE_NO_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapUnlessOperator<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, true> {
     #[inline]
-    pub unsafe fn construct_trap_float_unrepresentable(this: *mut Self) {
+    pub unsafe fn construct_trap_float_unrepresentable(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapUnless".as_ptr(),
+            /* name */ c"TrapUnless".p(),
             (1 + true as i32) as usize,
             1,
             1,
@@ -4152,23 +3783,18 @@ impl TrapUnlessOperator<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, true> {
             /* counts */ 1,
             trap_id::TRAP_FLOAT_UNREPRESENTABLE,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_UNLESS_OPERATOR_TRAP_FLOAT_UNREPRESENTABLE_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_float_unrepresentable(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_UNLESS_OPERATOR_TRAP_FLOAT_UNREPRESENTABLE_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapUnlessOperator<{ trap_id::TRAP_FUNC_SIG_MISMATCH }, false> {
     #[inline]
-    pub unsafe fn construct_trap_func_sig_mismatch(this: *mut Self) {
+    pub unsafe fn construct_trap_func_sig_mismatch(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapUnless".as_ptr(),
+            /* name */ c"TrapUnless".p(),
             (1 + false as i32) as usize,
             1,
             1,
@@ -4177,23 +3803,18 @@ impl TrapUnlessOperator<{ trap_id::TRAP_FUNC_SIG_MISMATCH }, false> {
             /* counts */ 1,
             trap_id::TRAP_FUNC_SIG_MISMATCH,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_UNLESS_OPERATOR_TRAP_FUNC_SIG_MISMATCH_NO_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_func_sig_mismatch(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_UNLESS_OPERATOR_TRAP_FUNC_SIG_MISMATCH_NO_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapUnlessOperator<{ trap_id::TRAP_FUNC_SIG_MISMATCH }, true> {
     #[inline]
-    pub unsafe fn construct_trap_func_sig_mismatch(this: *mut Self) {
+    pub unsafe fn construct_trap_func_sig_mismatch(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapUnless".as_ptr(),
+            /* name */ c"TrapUnless".p(),
             (1 + true as i32) as usize,
             1,
             1,
@@ -4202,23 +3823,18 @@ impl TrapUnlessOperator<{ trap_id::TRAP_FUNC_SIG_MISMATCH }, true> {
             /* counts */ 1,
             trap_id::TRAP_FUNC_SIG_MISMATCH,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_UNLESS_OPERATOR_TRAP_FUNC_SIG_MISMATCH_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_func_sig_mismatch(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_UNLESS_OPERATOR_TRAP_FUNC_SIG_MISMATCH_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapUnlessOperator<{ trap_id::TRAP_MEM_OUT_OF_BOUNDS }, false> {
     #[inline]
-    pub unsafe fn construct_trap_mem_out_of_bounds(this: *mut Self) {
+    pub unsafe fn construct_trap_mem_out_of_bounds(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapUnless".as_ptr(),
+            /* name */ c"TrapUnless".p(),
             (1 + false as i32) as usize,
             1,
             1,
@@ -4227,23 +3843,18 @@ impl TrapUnlessOperator<{ trap_id::TRAP_MEM_OUT_OF_BOUNDS }, false> {
             /* counts */ 1,
             trap_id::TRAP_MEM_OUT_OF_BOUNDS,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_UNLESS_OPERATOR_TRAP_MEM_OUT_OF_BOUNDS_NO_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_mem_out_of_bounds(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_UNLESS_OPERATOR_TRAP_MEM_OUT_OF_BOUNDS_NO_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapUnlessOperator<{ trap_id::TRAP_MEM_OUT_OF_BOUNDS }, true> {
     #[inline]
-    pub unsafe fn construct_trap_mem_out_of_bounds(this: *mut Self) {
+    pub unsafe fn construct_trap_mem_out_of_bounds(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapUnless".as_ptr(),
+            /* name */ c"TrapUnless".p(),
             (1 + true as i32) as usize,
             1,
             1,
@@ -4252,23 +3863,18 @@ impl TrapUnlessOperator<{ trap_id::TRAP_MEM_OUT_OF_BOUNDS }, true> {
             /* counts */ 1,
             trap_id::TRAP_MEM_OUT_OF_BOUNDS,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_UNLESS_OPERATOR_TRAP_MEM_OUT_OF_BOUNDS_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_mem_out_of_bounds(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_UNLESS_OPERATOR_TRAP_MEM_OUT_OF_BOUNDS_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapUnlessOperator<{ trap_id::TRAP_NULL_FUNC }, false> {
     #[inline]
-    pub unsafe fn construct_trap_null_func(this: *mut Self) {
+    pub unsafe fn construct_trap_null_func(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapUnless".as_ptr(),
+            /* name */ c"TrapUnless".p(),
             (1 + false as i32) as usize,
             1,
             1,
@@ -4277,23 +3883,18 @@ impl TrapUnlessOperator<{ trap_id::TRAP_NULL_FUNC }, false> {
             /* counts */ 1,
             trap_id::TRAP_NULL_FUNC,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_UNLESS_OPERATOR_TRAP_NULL_FUNC_NO_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_null_func(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_UNLESS_OPERATOR_TRAP_NULL_FUNC_NO_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapUnlessOperator<{ trap_id::TRAP_NULL_FUNC }, true> {
     #[inline]
-    pub unsafe fn construct_trap_null_func(this: *mut Self) {
+    pub unsafe fn construct_trap_null_func(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapUnless".as_ptr(),
+            /* name */ c"TrapUnless".p(),
             (1 + true as i32) as usize,
             1,
             1,
@@ -4302,23 +3903,18 @@ impl TrapUnlessOperator<{ trap_id::TRAP_NULL_FUNC }, true> {
             /* counts */ 1,
             trap_id::TRAP_NULL_FUNC,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_UNLESS_OPERATOR_TRAP_NULL_FUNC_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_null_func(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_UNLESS_OPERATOR_TRAP_NULL_FUNC_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapUnlessOperator<{ trap_id::TRAP_REM_BY_ZERO }, false> {
     #[inline]
-    pub unsafe fn construct_trap_rem_by_zero(this: *mut Self) {
+    pub unsafe fn construct_trap_rem_by_zero(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapUnless".as_ptr(),
+            /* name */ c"TrapUnless".p(),
             (1 + false as i32) as usize,
             1,
             1,
@@ -4327,23 +3923,18 @@ impl TrapUnlessOperator<{ trap_id::TRAP_REM_BY_ZERO }, false> {
             /* counts */ 1,
             trap_id::TRAP_REM_BY_ZERO,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_UNLESS_OPERATOR_TRAP_REM_BY_ZERO_NO_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_rem_by_zero(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_UNLESS_OPERATOR_TRAP_REM_BY_ZERO_NO_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapUnlessOperator<{ trap_id::TRAP_REM_BY_ZERO }, true> {
     #[inline]
-    pub unsafe fn construct_trap_rem_by_zero(this: *mut Self) {
+    pub unsafe fn construct_trap_rem_by_zero(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapUnless".as_ptr(),
+            /* name */ c"TrapUnless".p(),
             (1 + true as i32) as usize,
             1,
             1,
@@ -4352,23 +3943,18 @@ impl TrapUnlessOperator<{ trap_id::TRAP_REM_BY_ZERO }, true> {
             /* counts */ 1,
             trap_id::TRAP_REM_BY_ZERO,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_UNLESS_OPERATOR_TRAP_REM_BY_ZERO_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_rem_by_zero(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_UNLESS_OPERATOR_TRAP_REM_BY_ZERO_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapUnlessOperator<{ trap_id::TRAP_TABLE_OUT_OF_BOUNDS }, false> {
     #[inline]
-    pub unsafe fn construct_trap_table_out_of_bounds(this: *mut Self) {
+    pub unsafe fn construct_trap_table_out_of_bounds(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapUnless".as_ptr(),
+            /* name */ c"TrapUnless".p(),
             (1 + false as i32) as usize,
             1,
             1,
@@ -4377,23 +3963,18 @@ impl TrapUnlessOperator<{ trap_id::TRAP_TABLE_OUT_OF_BOUNDS }, false> {
             /* counts */ 1,
             trap_id::TRAP_TABLE_OUT_OF_BOUNDS,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_UNLESS_OPERATOR_TRAP_TABLE_OUT_OF_BOUNDS_NO_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_table_out_of_bounds(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_UNLESS_OPERATOR_TRAP_TABLE_OUT_OF_BOUNDS_NO_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapUnlessOperator<{ trap_id::TRAP_TABLE_OUT_OF_BOUNDS }, true> {
     #[inline]
-    pub unsafe fn construct_trap_table_out_of_bounds(this: *mut Self) {
+    pub unsafe fn construct_trap_table_out_of_bounds(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapUnless".as_ptr(),
+            /* name */ c"TrapUnless".p(),
             (1 + true as i32) as usize,
             1,
             1,
@@ -4402,23 +3983,18 @@ impl TrapUnlessOperator<{ trap_id::TRAP_TABLE_OUT_OF_BOUNDS }, true> {
             /* counts */ 1,
             trap_id::TRAP_TABLE_OUT_OF_BOUNDS,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_UNLESS_OPERATOR_TRAP_TABLE_OUT_OF_BOUNDS_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_table_out_of_bounds(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_UNLESS_OPERATOR_TRAP_TABLE_OUT_OF_BOUNDS_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapUnlessOperator<{ trap_id::TRAP_UNREACHABLE }, false> {
     #[inline]
-    pub unsafe fn construct_trap_unreachable(this: *mut Self) {
+    pub unsafe fn construct_trap_unreachable(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapUnless".as_ptr(),
+            /* name */ c"TrapUnless".p(),
             (1 + false as i32) as usize,
             1,
             1,
@@ -4427,23 +4003,18 @@ impl TrapUnlessOperator<{ trap_id::TRAP_UNREACHABLE }, false> {
             /* counts */ 1,
             trap_id::TRAP_UNREACHABLE,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_UNLESS_OPERATOR_TRAP_UNREACHABLE_NO_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_unreachable(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_UNLESS_OPERATOR_TRAP_UNREACHABLE_NO_HAS_FRAME_STATE_VTABLE));
     }
 }
 
 impl TrapUnlessOperator<{ trap_id::TRAP_UNREACHABLE }, true> {
     #[inline]
-    pub unsafe fn construct_trap_unreachable(this: *mut Self) {
+    pub unsafe fn construct_trap_unreachable(&self) {
         <Operator1<i32>>::construct_trap_id(
-            this as *mut Operator1<i32>,
+            self,
             /* opcode */ IrOpcodeValue::TrapUnless as u16,
             bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            /* name */ c"TrapUnless".as_ptr(),
+            /* name */ c"TrapUnless".p(),
             (1 + true as i32) as usize,
             1,
             1,
@@ -4452,12 +4023,7 @@ impl TrapUnlessOperator<{ trap_id::TRAP_UNREACHABLE }, true> {
             /* counts */ 1,
             trap_id::TRAP_UNREACHABLE,
         );
-        (*this).base.base.vptr = rt::table!(TRAP_UNLESS_OPERATOR_TRAP_UNREACHABLE_HAS_FRAME_STATE_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_trap_unreachable(this: *mut Self) {
-        <Operator1<i32>>::destroy_trap_id(this as *mut Operator1<i32>);
+        self.m().vptr = Ptr::new(rt::table!(TRAP_UNLESS_OPERATOR_TRAP_UNREACHABLE_HAS_FRAME_STATE_VTABLE));
     }
 }
 
@@ -4478,15 +4044,17 @@ pub struct PhiOperator<const REP: u8, const INPUT_COUNT: i32> {
     pub base: Operator1<MachineRepresentation>,
 }
 
+rt::derives!([const REP: u8, const INPUT_COUNT: i32] PhiOperator<REP, INPUT_COUNT>, base: Operator1<MachineRepresentation>);
+
 impl PhiOperator<{ MachineRepresentation::Bit as u8 }, 2> {
     /// parameter
     #[inline]
-    pub unsafe fn construct_2_bit(this: *mut Self) {
+    pub unsafe fn construct_2_bit(&self) {
         <Operator1<MachineRepresentation>>::construct_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
+            self,
             IrOpcodeValue::Phi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"Phi".as_ptr(),
+            /* name */ c"Phi".p(),
             2,
             0,
             1,
@@ -4495,25 +4063,18 @@ impl PhiOperator<{ MachineRepresentation::Bit as u8 }, 2> {
             /* counts */ 0,
             MachineRepresentation::Bit,
         );
-        (*this).base.base.vptr = rt::table!(PHI_OPERATOR_2_BIT_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_2_bit(this: *mut Self) {
-        <Operator1<MachineRepresentation>>::destroy_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
-        );
+        self.m().vptr = Ptr::new(rt::table!(PHI_OPERATOR_2_BIT_VTABLE));
     }
 }
 
 impl PhiOperator<{ MachineRepresentation::Float64 as u8 }, 2> {
     #[inline]
-    pub unsafe fn construct_2_float64(this: *mut Self) {
+    pub unsafe fn construct_2_float64(&self) {
         <Operator1<MachineRepresentation>>::construct_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
+            self,
             IrOpcodeValue::Phi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"Phi".as_ptr(),
+            /* name */ c"Phi".p(),
             2,
             0,
             1,
@@ -4522,25 +4083,18 @@ impl PhiOperator<{ MachineRepresentation::Float64 as u8 }, 2> {
             /* counts */ 0,
             MachineRepresentation::Float64,
         );
-        (*this).base.base.vptr = rt::table!(PHI_OPERATOR_2_FLOAT64_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_2_float64(this: *mut Self) {
-        <Operator1<MachineRepresentation>>::destroy_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
-        );
+        self.m().vptr = Ptr::new(rt::table!(PHI_OPERATOR_2_FLOAT64_VTABLE));
     }
 }
 
 impl PhiOperator<{ MachineRepresentation::Tagged as u8 }, 1> {
     #[inline]
-    pub unsafe fn construct_1(this: *mut Self) {
+    pub unsafe fn construct_1(&self) {
         <Operator1<MachineRepresentation>>::construct_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
+            self,
             IrOpcodeValue::Phi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"Phi".as_ptr(),
+            /* name */ c"Phi".p(),
             1,
             0,
             1,
@@ -4549,25 +4103,18 @@ impl PhiOperator<{ MachineRepresentation::Tagged as u8 }, 1> {
             /* counts */ 0,
             MachineRepresentation::Tagged,
         );
-        (*this).base.base.vptr = rt::table!(PHI_OPERATOR_1_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_1(this: *mut Self) {
-        <Operator1<MachineRepresentation>>::destroy_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
-        );
+        self.m().vptr = Ptr::new(rt::table!(PHI_OPERATOR_1_VTABLE));
     }
 }
 
 impl PhiOperator<{ MachineRepresentation::Tagged as u8 }, 2> {
     #[inline]
-    pub unsafe fn construct_2_tagged(this: *mut Self) {
+    pub unsafe fn construct_2_tagged(&self) {
         <Operator1<MachineRepresentation>>::construct_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
+            self,
             IrOpcodeValue::Phi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"Phi".as_ptr(),
+            /* name */ c"Phi".p(),
             2,
             0,
             1,
@@ -4576,25 +4123,18 @@ impl PhiOperator<{ MachineRepresentation::Tagged as u8 }, 2> {
             /* counts */ 0,
             MachineRepresentation::Tagged,
         );
-        (*this).base.base.vptr = rt::table!(PHI_OPERATOR_2_TAGGED_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_2_tagged(this: *mut Self) {
-        <Operator1<MachineRepresentation>>::destroy_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
-        );
+        self.m().vptr = Ptr::new(rt::table!(PHI_OPERATOR_2_TAGGED_VTABLE));
     }
 }
 
 impl PhiOperator<{ MachineRepresentation::Tagged as u8 }, 3> {
     #[inline]
-    pub unsafe fn construct_3(this: *mut Self) {
+    pub unsafe fn construct_3(&self) {
         <Operator1<MachineRepresentation>>::construct_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
+            self,
             IrOpcodeValue::Phi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"Phi".as_ptr(),
+            /* name */ c"Phi".p(),
             3,
             0,
             1,
@@ -4603,25 +4143,18 @@ impl PhiOperator<{ MachineRepresentation::Tagged as u8 }, 3> {
             /* counts */ 0,
             MachineRepresentation::Tagged,
         );
-        (*this).base.base.vptr = rt::table!(PHI_OPERATOR_3_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_3(this: *mut Self) {
-        <Operator1<MachineRepresentation>>::destroy_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
-        );
+        self.m().vptr = Ptr::new(rt::table!(PHI_OPERATOR_3_VTABLE));
     }
 }
 
 impl PhiOperator<{ MachineRepresentation::Tagged as u8 }, 4> {
     #[inline]
-    pub unsafe fn construct_4(this: *mut Self) {
+    pub unsafe fn construct_4(&self) {
         <Operator1<MachineRepresentation>>::construct_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
+            self,
             IrOpcodeValue::Phi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"Phi".as_ptr(),
+            /* name */ c"Phi".p(),
             4,
             0,
             1,
@@ -4630,25 +4163,18 @@ impl PhiOperator<{ MachineRepresentation::Tagged as u8 }, 4> {
             /* counts */ 0,
             MachineRepresentation::Tagged,
         );
-        (*this).base.base.vptr = rt::table!(PHI_OPERATOR_4_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_4(this: *mut Self) {
-        <Operator1<MachineRepresentation>>::destroy_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
-        );
+        self.m().vptr = Ptr::new(rt::table!(PHI_OPERATOR_4_VTABLE));
     }
 }
 
 impl PhiOperator<{ MachineRepresentation::Tagged as u8 }, 5> {
     #[inline]
-    pub unsafe fn construct_5(this: *mut Self) {
+    pub unsafe fn construct_5(&self) {
         <Operator1<MachineRepresentation>>::construct_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
+            self,
             IrOpcodeValue::Phi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"Phi".as_ptr(),
+            /* name */ c"Phi".p(),
             5,
             0,
             1,
@@ -4657,25 +4183,18 @@ impl PhiOperator<{ MachineRepresentation::Tagged as u8 }, 5> {
             /* counts */ 0,
             MachineRepresentation::Tagged,
         );
-        (*this).base.base.vptr = rt::table!(PHI_OPERATOR_5_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_5(this: *mut Self) {
-        <Operator1<MachineRepresentation>>::destroy_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
-        );
+        self.m().vptr = Ptr::new(rt::table!(PHI_OPERATOR_5_VTABLE));
     }
 }
 
 impl PhiOperator<{ MachineRepresentation::Tagged as u8 }, 6> {
     #[inline]
-    pub unsafe fn construct_6(this: *mut Self) {
+    pub unsafe fn construct_6(&self) {
         <Operator1<MachineRepresentation>>::construct_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
+            self,
             IrOpcodeValue::Phi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"Phi".as_ptr(),
+            /* name */ c"Phi".p(),
             6,
             0,
             1,
@@ -4684,25 +4203,18 @@ impl PhiOperator<{ MachineRepresentation::Tagged as u8 }, 6> {
             /* counts */ 0,
             MachineRepresentation::Tagged,
         );
-        (*this).base.base.vptr = rt::table!(PHI_OPERATOR_6_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_6(this: *mut Self) {
-        <Operator1<MachineRepresentation>>::destroy_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
-        );
+        self.m().vptr = Ptr::new(rt::table!(PHI_OPERATOR_6_VTABLE));
     }
 }
 
 impl PhiOperator<{ MachineRepresentation::Word32 as u8 }, 2> {
     #[inline]
-    pub unsafe fn construct_2_word32(this: *mut Self) {
+    pub unsafe fn construct_2_word32(&self) {
         <Operator1<MachineRepresentation>>::construct_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
+            self,
             IrOpcodeValue::Phi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"Phi".as_ptr(),
+            /* name */ c"Phi".p(),
             2,
             0,
             1,
@@ -4711,14 +4223,7 @@ impl PhiOperator<{ MachineRepresentation::Word32 as u8 }, 2> {
             /* counts */ 0,
             MachineRepresentation::Word32,
         );
-        (*this).base.base.vptr = rt::table!(PHI_OPERATOR_2_WORD32_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_2_word32(this: *mut Self) {
-        <Operator1<MachineRepresentation>>::destroy_machine_representation(
-            this as *mut Operator1<MachineRepresentation>,
-        );
+        self.m().vptr = Ptr::new(rt::table!(PHI_OPERATOR_2_WORD32_VTABLE));
     }
 }
 
@@ -4739,15 +4244,17 @@ pub struct InductionVariablePhiOperator<const INPUT_COUNT: i32> {
     pub base: Operator,
 }
 
+rt::derives!([const INPUT_COUNT: i32] InductionVariablePhiOperator<INPUT_COUNT>, base: Operator);
+
 impl InductionVariablePhiOperator<4> {
     /// counts
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::InductionVariablePhi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"InductionVariablePhi".as_ptr(),
+            /* name */ c"InductionVariablePhi".p(),
             4,
             0,
             1,
@@ -4755,21 +4262,18 @@ impl InductionVariablePhiOperator<4> {
             0,
             0,
         );
-        (*this).base.vptr = rt::table!(INDUCTION_VARIABLE_PHI_OPERATOR_4_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(INDUCTION_VARIABLE_PHI_OPERATOR_4_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl InductionVariablePhiOperator<5> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::InductionVariablePhi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"InductionVariablePhi".as_ptr(),
+            /* name */ c"InductionVariablePhi".p(),
             5,
             0,
             1,
@@ -4777,21 +4281,18 @@ impl InductionVariablePhiOperator<5> {
             0,
             0,
         );
-        (*this).base.vptr = rt::table!(INDUCTION_VARIABLE_PHI_OPERATOR_5_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(INDUCTION_VARIABLE_PHI_OPERATOR_5_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl InductionVariablePhiOperator<6> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::InductionVariablePhi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"InductionVariablePhi".as_ptr(),
+            /* name */ c"InductionVariablePhi".p(),
             6,
             0,
             1,
@@ -4799,21 +4300,18 @@ impl InductionVariablePhiOperator<6> {
             0,
             0,
         );
-        (*this).base.vptr = rt::table!(INDUCTION_VARIABLE_PHI_OPERATOR_6_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(INDUCTION_VARIABLE_PHI_OPERATOR_6_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 impl InductionVariablePhiOperator<7> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::InductionVariablePhi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"InductionVariablePhi".as_ptr(),
+            /* name */ c"InductionVariablePhi".p(),
             7,
             0,
             1,
@@ -4821,11 +4319,8 @@ impl InductionVariablePhiOperator<7> {
             0,
             0,
         );
-        (*this).base.vptr = rt::table!(INDUCTION_VARIABLE_PHI_OPERATOR_7_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(INDUCTION_VARIABLE_PHI_OPERATOR_7_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
 }
 
 #[repr(C)]
@@ -4844,179 +4339,146 @@ pub struct ParameterOperator<const INDEX: i32> {
     pub base: Operator1<ParameterInfo>,
 }
 
+rt::derives!([const INDEX: i32] ParameterOperator<INDEX>, base: Operator1<ParameterInfo>);
+
 impl ParameterOperator<0> {
     /// parameter and name
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<ParameterInfo>>::construct_parameter_info(
-            this as *mut Operator1<ParameterInfo>,
+            self,
             IrOpcodeValue::Parameter as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"Parameter".as_ptr(),
+            /* name */ c"Parameter".p(),
             1,
             0,
             0,
             1,
             0,
             /* counts, */ 0,
-            ParameterInfo::new(0, ptr::null()),
+            ParameterInfo::new(0, Ptr::null()),
         );
-        (*this).base.base.vptr = rt::table!(PARAMETER_OPERATOR_0_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<ParameterInfo>>::destroy_parameter_info(this as *mut Operator1<ParameterInfo>);
+        self.m().vptr = Ptr::new(rt::table!(PARAMETER_OPERATOR_0_VTABLE));
     }
 }
 
 impl ParameterOperator<1> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<ParameterInfo>>::construct_parameter_info(
-            this as *mut Operator1<ParameterInfo>,
+            self,
             IrOpcodeValue::Parameter as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"Parameter".as_ptr(),
+            /* name */ c"Parameter".p(),
             1,
             0,
             0,
             1,
             0,
             /* counts, */ 0,
-            ParameterInfo::new(1, ptr::null()),
+            ParameterInfo::new(1, Ptr::null()),
         );
-        (*this).base.base.vptr = rt::table!(PARAMETER_OPERATOR_1_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<ParameterInfo>>::destroy_parameter_info(this as *mut Operator1<ParameterInfo>);
+        self.m().vptr = Ptr::new(rt::table!(PARAMETER_OPERATOR_1_VTABLE));
     }
 }
 
 impl ParameterOperator<2> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<ParameterInfo>>::construct_parameter_info(
-            this as *mut Operator1<ParameterInfo>,
+            self,
             IrOpcodeValue::Parameter as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"Parameter".as_ptr(),
+            /* name */ c"Parameter".p(),
             1,
             0,
             0,
             1,
             0,
             /* counts, */ 0,
-            ParameterInfo::new(2, ptr::null()),
+            ParameterInfo::new(2, Ptr::null()),
         );
-        (*this).base.base.vptr = rt::table!(PARAMETER_OPERATOR_2_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<ParameterInfo>>::destroy_parameter_info(this as *mut Operator1<ParameterInfo>);
+        self.m().vptr = Ptr::new(rt::table!(PARAMETER_OPERATOR_2_VTABLE));
     }
 }
 
 impl ParameterOperator<3> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<ParameterInfo>>::construct_parameter_info(
-            this as *mut Operator1<ParameterInfo>,
+            self,
             IrOpcodeValue::Parameter as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"Parameter".as_ptr(),
+            /* name */ c"Parameter".p(),
             1,
             0,
             0,
             1,
             0,
             /* counts, */ 0,
-            ParameterInfo::new(3, ptr::null()),
+            ParameterInfo::new(3, Ptr::null()),
         );
-        (*this).base.base.vptr = rt::table!(PARAMETER_OPERATOR_3_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<ParameterInfo>>::destroy_parameter_info(this as *mut Operator1<ParameterInfo>);
+        self.m().vptr = Ptr::new(rt::table!(PARAMETER_OPERATOR_3_VTABLE));
     }
 }
 
 impl ParameterOperator<4> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<ParameterInfo>>::construct_parameter_info(
-            this as *mut Operator1<ParameterInfo>,
+            self,
             IrOpcodeValue::Parameter as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"Parameter".as_ptr(),
+            /* name */ c"Parameter".p(),
             1,
             0,
             0,
             1,
             0,
             /* counts, */ 0,
-            ParameterInfo::new(4, ptr::null()),
+            ParameterInfo::new(4, Ptr::null()),
         );
-        (*this).base.base.vptr = rt::table!(PARAMETER_OPERATOR_4_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<ParameterInfo>>::destroy_parameter_info(this as *mut Operator1<ParameterInfo>);
+        self.m().vptr = Ptr::new(rt::table!(PARAMETER_OPERATOR_4_VTABLE));
     }
 }
 
 impl ParameterOperator<5> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<ParameterInfo>>::construct_parameter_info(
-            this as *mut Operator1<ParameterInfo>,
+            self,
             IrOpcodeValue::Parameter as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"Parameter".as_ptr(),
+            /* name */ c"Parameter".p(),
             1,
             0,
             0,
             1,
             0,
             /* counts, */ 0,
-            ParameterInfo::new(5, ptr::null()),
+            ParameterInfo::new(5, Ptr::null()),
         );
-        (*this).base.base.vptr = rt::table!(PARAMETER_OPERATOR_5_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<ParameterInfo>>::destroy_parameter_info(this as *mut Operator1<ParameterInfo>);
+        self.m().vptr = Ptr::new(rt::table!(PARAMETER_OPERATOR_5_VTABLE));
     }
 }
 
 impl ParameterOperator<6> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<ParameterInfo>>::construct_parameter_info(
-            this as *mut Operator1<ParameterInfo>,
+            self,
             IrOpcodeValue::Parameter as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            /* name */ c"Parameter".as_ptr(),
+            /* name */ c"Parameter".p(),
             1,
             0,
             0,
             1,
             0,
             /* counts, */ 0,
-            ParameterInfo::new(6, ptr::null()),
+            ParameterInfo::new(6, Ptr::null()),
         );
-        (*this).base.base.vptr = rt::table!(PARAMETER_OPERATOR_6_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<ParameterInfo>>::destroy_parameter_info(this as *mut Operator1<ParameterInfo>);
+        self.m().vptr = Ptr::new(rt::table!(PARAMETER_OPERATOR_6_VTABLE));
     }
 }
 
@@ -5037,15 +4499,17 @@ pub struct ProjectionOperator<const INDEX: usize> {
     pub base: Operator1<usize>,
 }
 
+rt::derives!([const INDEX: usize] ProjectionOperator<INDEX>, base: Operator1<usize>);
+
 impl ProjectionOperator<0> {
     /// parameter
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<usize>>::construct_usize(
-            this as *mut Operator1<usize>,
+            self,
             /* opcode */ IrOpcodeValue::Projection as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Pure),
-            /* name */ c"Projection".as_ptr(),
+            /* name */ c"Projection".p(),
             1,
             0,
             1,
@@ -5054,21 +4518,18 @@ impl ProjectionOperator<0> {
             /* counts, */ 0,
             0,
         );
-        (*this).base.base.vptr = rt::table!(PROJECTION_OPERATOR_0_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(PROJECTION_OPERATOR_0_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <Operator1<usize>>::destroy_usize(this as *mut Operator1<usize>); }
 }
 
 impl ProjectionOperator<1> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<usize>>::construct_usize(
-            this as *mut Operator1<usize>,
+            self,
             /* opcode */ IrOpcodeValue::Projection as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Pure),
-            /* name */ c"Projection".as_ptr(),
+            /* name */ c"Projection".p(),
             1,
             0,
             1,
@@ -5077,11 +4538,8 @@ impl ProjectionOperator<1> {
             /* counts, */ 0,
             1,
         );
-        (*this).base.base.vptr = rt::table!(PROJECTION_OPERATOR_1_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(PROJECTION_OPERATOR_1_VTABLE));
     }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { <Operator1<usize>>::destroy_usize(this as *mut Operator1<usize>); }
 }
 
 #[repr(C)]
@@ -5101,15 +4559,17 @@ pub struct StateValuesOperator<const INPUT_COUNT: i32> {
     pub base: Operator1<SparseInputMask>,
 }
 
+rt::derives!([const INPUT_COUNT: i32] StateValuesOperator<INPUT_COUNT>, base: Operator1<SparseInputMask>);
+
 impl StateValuesOperator<0> {
     /// parameter
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<SparseInputMask>>::construct_sparse_input_mask(
-            this as *mut Operator1<SparseInputMask>,
+            self,
             /* opcode */ IrOpcodeValue::StateValues as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Pure),
-            /* name */ c"StateValues".as_ptr(),
+            /* name */ c"StateValues".p(),
             0,
             0,
             0,
@@ -5118,23 +4578,18 @@ impl StateValuesOperator<0> {
             /* counts */ 0,
             SparseInputMask::dense(),
         );
-        (*this).base.base.vptr = rt::table!(STATE_VALUES_OPERATOR_0_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<SparseInputMask>>::destroy_sparse_input_mask(this as *mut Operator1<SparseInputMask>);
+        self.m().vptr = Ptr::new(rt::table!(STATE_VALUES_OPERATOR_0_VTABLE));
     }
 }
 
 impl StateValuesOperator<10> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<SparseInputMask>>::construct_sparse_input_mask(
-            this as *mut Operator1<SparseInputMask>,
+            self,
             /* opcode */ IrOpcodeValue::StateValues as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Pure),
-            /* name */ c"StateValues".as_ptr(),
+            /* name */ c"StateValues".p(),
             10,
             0,
             0,
@@ -5143,23 +4598,18 @@ impl StateValuesOperator<10> {
             /* counts */ 0,
             SparseInputMask::dense(),
         );
-        (*this).base.base.vptr = rt::table!(STATE_VALUES_OPERATOR_10_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<SparseInputMask>>::destroy_sparse_input_mask(this as *mut Operator1<SparseInputMask>);
+        self.m().vptr = Ptr::new(rt::table!(STATE_VALUES_OPERATOR_10_VTABLE));
     }
 }
 
 impl StateValuesOperator<11> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<SparseInputMask>>::construct_sparse_input_mask(
-            this as *mut Operator1<SparseInputMask>,
+            self,
             /* opcode */ IrOpcodeValue::StateValues as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Pure),
-            /* name */ c"StateValues".as_ptr(),
+            /* name */ c"StateValues".p(),
             11,
             0,
             0,
@@ -5168,23 +4618,18 @@ impl StateValuesOperator<11> {
             /* counts */ 0,
             SparseInputMask::dense(),
         );
-        (*this).base.base.vptr = rt::table!(STATE_VALUES_OPERATOR_11_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<SparseInputMask>>::destroy_sparse_input_mask(this as *mut Operator1<SparseInputMask>);
+        self.m().vptr = Ptr::new(rt::table!(STATE_VALUES_OPERATOR_11_VTABLE));
     }
 }
 
 impl StateValuesOperator<12> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<SparseInputMask>>::construct_sparse_input_mask(
-            this as *mut Operator1<SparseInputMask>,
+            self,
             /* opcode */ IrOpcodeValue::StateValues as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Pure),
-            /* name */ c"StateValues".as_ptr(),
+            /* name */ c"StateValues".p(),
             12,
             0,
             0,
@@ -5193,23 +4638,18 @@ impl StateValuesOperator<12> {
             /* counts */ 0,
             SparseInputMask::dense(),
         );
-        (*this).base.base.vptr = rt::table!(STATE_VALUES_OPERATOR_12_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<SparseInputMask>>::destroy_sparse_input_mask(this as *mut Operator1<SparseInputMask>);
+        self.m().vptr = Ptr::new(rt::table!(STATE_VALUES_OPERATOR_12_VTABLE));
     }
 }
 
 impl StateValuesOperator<13> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<SparseInputMask>>::construct_sparse_input_mask(
-            this as *mut Operator1<SparseInputMask>,
+            self,
             /* opcode */ IrOpcodeValue::StateValues as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Pure),
-            /* name */ c"StateValues".as_ptr(),
+            /* name */ c"StateValues".p(),
             13,
             0,
             0,
@@ -5218,23 +4658,18 @@ impl StateValuesOperator<13> {
             /* counts */ 0,
             SparseInputMask::dense(),
         );
-        (*this).base.base.vptr = rt::table!(STATE_VALUES_OPERATOR_13_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<SparseInputMask>>::destroy_sparse_input_mask(this as *mut Operator1<SparseInputMask>);
+        self.m().vptr = Ptr::new(rt::table!(STATE_VALUES_OPERATOR_13_VTABLE));
     }
 }
 
 impl StateValuesOperator<14> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<SparseInputMask>>::construct_sparse_input_mask(
-            this as *mut Operator1<SparseInputMask>,
+            self,
             /* opcode */ IrOpcodeValue::StateValues as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Pure),
-            /* name */ c"StateValues".as_ptr(),
+            /* name */ c"StateValues".p(),
             14,
             0,
             0,
@@ -5243,23 +4678,18 @@ impl StateValuesOperator<14> {
             /* counts */ 0,
             SparseInputMask::dense(),
         );
-        (*this).base.base.vptr = rt::table!(STATE_VALUES_OPERATOR_14_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<SparseInputMask>>::destroy_sparse_input_mask(this as *mut Operator1<SparseInputMask>);
+        self.m().vptr = Ptr::new(rt::table!(STATE_VALUES_OPERATOR_14_VTABLE));
     }
 }
 
 impl StateValuesOperator<1> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<SparseInputMask>>::construct_sparse_input_mask(
-            this as *mut Operator1<SparseInputMask>,
+            self,
             /* opcode */ IrOpcodeValue::StateValues as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Pure),
-            /* name */ c"StateValues".as_ptr(),
+            /* name */ c"StateValues".p(),
             1,
             0,
             0,
@@ -5268,23 +4698,18 @@ impl StateValuesOperator<1> {
             /* counts */ 0,
             SparseInputMask::dense(),
         );
-        (*this).base.base.vptr = rt::table!(STATE_VALUES_OPERATOR_1_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<SparseInputMask>>::destroy_sparse_input_mask(this as *mut Operator1<SparseInputMask>);
+        self.m().vptr = Ptr::new(rt::table!(STATE_VALUES_OPERATOR_1_VTABLE));
     }
 }
 
 impl StateValuesOperator<2> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<SparseInputMask>>::construct_sparse_input_mask(
-            this as *mut Operator1<SparseInputMask>,
+            self,
             /* opcode */ IrOpcodeValue::StateValues as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Pure),
-            /* name */ c"StateValues".as_ptr(),
+            /* name */ c"StateValues".p(),
             2,
             0,
             0,
@@ -5293,23 +4718,18 @@ impl StateValuesOperator<2> {
             /* counts */ 0,
             SparseInputMask::dense(),
         );
-        (*this).base.base.vptr = rt::table!(STATE_VALUES_OPERATOR_2_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<SparseInputMask>>::destroy_sparse_input_mask(this as *mut Operator1<SparseInputMask>);
+        self.m().vptr = Ptr::new(rt::table!(STATE_VALUES_OPERATOR_2_VTABLE));
     }
 }
 
 impl StateValuesOperator<3> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<SparseInputMask>>::construct_sparse_input_mask(
-            this as *mut Operator1<SparseInputMask>,
+            self,
             /* opcode */ IrOpcodeValue::StateValues as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Pure),
-            /* name */ c"StateValues".as_ptr(),
+            /* name */ c"StateValues".p(),
             3,
             0,
             0,
@@ -5318,23 +4738,18 @@ impl StateValuesOperator<3> {
             /* counts */ 0,
             SparseInputMask::dense(),
         );
-        (*this).base.base.vptr = rt::table!(STATE_VALUES_OPERATOR_3_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<SparseInputMask>>::destroy_sparse_input_mask(this as *mut Operator1<SparseInputMask>);
+        self.m().vptr = Ptr::new(rt::table!(STATE_VALUES_OPERATOR_3_VTABLE));
     }
 }
 
 impl StateValuesOperator<4> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<SparseInputMask>>::construct_sparse_input_mask(
-            this as *mut Operator1<SparseInputMask>,
+            self,
             /* opcode */ IrOpcodeValue::StateValues as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Pure),
-            /* name */ c"StateValues".as_ptr(),
+            /* name */ c"StateValues".p(),
             4,
             0,
             0,
@@ -5343,23 +4758,18 @@ impl StateValuesOperator<4> {
             /* counts */ 0,
             SparseInputMask::dense(),
         );
-        (*this).base.base.vptr = rt::table!(STATE_VALUES_OPERATOR_4_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<SparseInputMask>>::destroy_sparse_input_mask(this as *mut Operator1<SparseInputMask>);
+        self.m().vptr = Ptr::new(rt::table!(STATE_VALUES_OPERATOR_4_VTABLE));
     }
 }
 
 impl StateValuesOperator<5> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<SparseInputMask>>::construct_sparse_input_mask(
-            this as *mut Operator1<SparseInputMask>,
+            self,
             /* opcode */ IrOpcodeValue::StateValues as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Pure),
-            /* name */ c"StateValues".as_ptr(),
+            /* name */ c"StateValues".p(),
             5,
             0,
             0,
@@ -5368,23 +4778,18 @@ impl StateValuesOperator<5> {
             /* counts */ 0,
             SparseInputMask::dense(),
         );
-        (*this).base.base.vptr = rt::table!(STATE_VALUES_OPERATOR_5_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<SparseInputMask>>::destroy_sparse_input_mask(this as *mut Operator1<SparseInputMask>);
+        self.m().vptr = Ptr::new(rt::table!(STATE_VALUES_OPERATOR_5_VTABLE));
     }
 }
 
 impl StateValuesOperator<6> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<SparseInputMask>>::construct_sparse_input_mask(
-            this as *mut Operator1<SparseInputMask>,
+            self,
             /* opcode */ IrOpcodeValue::StateValues as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Pure),
-            /* name */ c"StateValues".as_ptr(),
+            /* name */ c"StateValues".p(),
             6,
             0,
             0,
@@ -5393,23 +4798,18 @@ impl StateValuesOperator<6> {
             /* counts */ 0,
             SparseInputMask::dense(),
         );
-        (*this).base.base.vptr = rt::table!(STATE_VALUES_OPERATOR_6_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<SparseInputMask>>::destroy_sparse_input_mask(this as *mut Operator1<SparseInputMask>);
+        self.m().vptr = Ptr::new(rt::table!(STATE_VALUES_OPERATOR_6_VTABLE));
     }
 }
 
 impl StateValuesOperator<7> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<SparseInputMask>>::construct_sparse_input_mask(
-            this as *mut Operator1<SparseInputMask>,
+            self,
             /* opcode */ IrOpcodeValue::StateValues as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Pure),
-            /* name */ c"StateValues".as_ptr(),
+            /* name */ c"StateValues".p(),
             7,
             0,
             0,
@@ -5418,23 +4818,18 @@ impl StateValuesOperator<7> {
             /* counts */ 0,
             SparseInputMask::dense(),
         );
-        (*this).base.base.vptr = rt::table!(STATE_VALUES_OPERATOR_7_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<SparseInputMask>>::destroy_sparse_input_mask(this as *mut Operator1<SparseInputMask>);
+        self.m().vptr = Ptr::new(rt::table!(STATE_VALUES_OPERATOR_7_VTABLE));
     }
 }
 
 impl StateValuesOperator<8> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         <Operator1<SparseInputMask>>::construct_sparse_input_mask(
-            this as *mut Operator1<SparseInputMask>,
+            self,
             /* opcode */ IrOpcodeValue::StateValues as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Pure),
-            /* name */ c"StateValues".as_ptr(),
+            /* name */ c"StateValues".p(),
             8,
             0,
             0,
@@ -5443,12 +4838,7 @@ impl StateValuesOperator<8> {
             /* counts */ 0,
             SparseInputMask::dense(),
         );
-        (*this).base.base.vptr = rt::table!(STATE_VALUES_OPERATOR_8_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<SparseInputMask>>::destroy_sparse_input_mask(this as *mut Operator1<SparseInputMask>);
+        self.m().vptr = Ptr::new(rt::table!(STATE_VALUES_OPERATOR_8_VTABLE));
     }
 }
 
@@ -5465,72 +4855,72 @@ pub struct StateValuesOperatorVtable<const INPUT_COUNT: i32> {
 
 impl CheckpointOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl DeadOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl FinishRegionOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl IfExceptionOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl IfFalseOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl IfSuccessOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl IfTrueOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl LoopExitEffectOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl LoopExitOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl PlugOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl RetainOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl TerminateOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl ThrowOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl UnreachableOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 pub static CHECKPOINT_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckpointOperatorVtable>,)> =
@@ -5538,15 +4928,15 @@ pub static CHECKPOINT_OPERATOR_VTABLE: rt::Const<(rt::VTable<CheckpointOperatorV
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: CheckpointOperatorVtable {
-            destroy: CheckpointOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                CheckpointOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CheckpointOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<CheckpointOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5555,15 +4945,15 @@ pub static DEAD_OPERATOR_VTABLE: rt::Const<(rt::VTable<DeadOperatorVtable>,)> = 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DeadOperatorVtable {
-        destroy: DeadOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DeadOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<DeadOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<DeadOperator>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5573,15 +4963,15 @@ pub static FINISH_REGION_OPERATOR_VTABLE: rt::Const<(rt::VTable<FinishRegionOper
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: FinishRegionOperatorVtable {
-            destroy: FinishRegionOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                FinishRegionOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<FinishRegionOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<FinishRegionOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5591,15 +4981,15 @@ pub static IF_EXCEPTION_OPERATOR_VTABLE: rt::Const<(rt::VTable<IfExceptionOperat
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: IfExceptionOperatorVtable {
-            destroy: IfExceptionOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                IfExceptionOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<IfExceptionOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<IfExceptionOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5608,15 +4998,15 @@ pub static IF_FALSE_OPERATOR_VTABLE: rt::Const<(rt::VTable<IfFalseOperatorVtable
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: IfFalseOperatorVtable {
-        destroy: IfFalseOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            IfFalseOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<IfFalseOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<IfFalseOperator>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5626,15 +5016,15 @@ pub static IF_SUCCESS_OPERATOR_VTABLE: rt::Const<(rt::VTable<IfSuccessOperatorVt
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: IfSuccessOperatorVtable {
-            destroy: IfSuccessOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                IfSuccessOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<IfSuccessOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<IfSuccessOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5643,15 +5033,15 @@ pub static IF_TRUE_OPERATOR_VTABLE: rt::Const<(rt::VTable<IfTrueOperatorVtable>,
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: IfTrueOperatorVtable {
-        destroy: IfTrueOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            IfTrueOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<IfTrueOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<IfTrueOperator>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5661,15 +5051,15 @@ pub static LOOP_EXIT_EFFECT_OPERATOR_VTABLE: rt::Const<(rt::VTable<LoopExitEffec
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: LoopExitEffectOperatorVtable {
-            destroy: LoopExitEffectOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                LoopExitEffectOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<LoopExitEffectOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<LoopExitEffectOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5678,15 +5068,15 @@ pub static LOOP_EXIT_OPERATOR_VTABLE: rt::Const<(rt::VTable<LoopExitOperatorVtab
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LoopExitOperatorVtable {
-        destroy: LoopExitOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LoopExitOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<LoopExitOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<LoopExitOperator>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5695,15 +5085,15 @@ pub static PLUG_OPERATOR_VTABLE: rt::Const<(rt::VTable<PlugOperatorVtable>,)> = 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PlugOperatorVtable {
-        destroy: PlugOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PlugOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<PlugOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<PlugOperator>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5712,15 +5102,15 @@ pub static RETAIN_OPERATOR_VTABLE: rt::Const<(rt::VTable<RetainOperatorVtable>,)
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RetainOperatorVtable {
-        destroy: RetainOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RetainOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<RetainOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<RetainOperator>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5730,15 +5120,15 @@ pub static TERMINATE_OPERATOR_VTABLE: rt::Const<(rt::VTable<TerminateOperatorVta
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TerminateOperatorVtable {
-            destroy: TerminateOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TerminateOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<TerminateOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<TerminateOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5747,15 +5137,15 @@ pub static THROW_OPERATOR_VTABLE: rt::Const<(rt::VTable<ThrowOperatorVtable>,)> 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThrowOperatorVtable {
-        destroy: ThrowOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThrowOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ThrowOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ThrowOperator>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5765,32 +5155,37 @@ pub static UNREACHABLE_OPERATOR_VTABLE: rt::Const<(rt::VTable<UnreachableOperato
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: UnreachableOperatorVtable {
-            destroy: UnreachableOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                UnreachableOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<UnreachableOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<UnreachableOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
+
+impl<const INPUT_COUNT: usize> EndOperator<INPUT_COUNT> {
+    #[inline]
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
+}
 
 pub static END_OPERATOR_1_VTABLE: rt::Const<(rt::VTable<EndOperatorVtable<1>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: EndOperatorVtable::<1> {
-        destroy: EndOperator::<1>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            EndOperator::<1>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<EndOperator<1>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<EndOperator<1>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5799,15 +5194,15 @@ pub static END_OPERATOR_2_VTABLE: rt::Const<(rt::VTable<EndOperatorVtable<2>>,)>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: EndOperatorVtable::<2> {
-        destroy: EndOperator::<2>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            EndOperator::<2>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<EndOperator<2>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<EndOperator<2>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5816,15 +5211,15 @@ pub static END_OPERATOR_3_VTABLE: rt::Const<(rt::VTable<EndOperatorVtable<3>>,)>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: EndOperatorVtable::<3> {
-        destroy: EndOperator::<3>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            EndOperator::<3>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<EndOperator<3>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<EndOperator<3>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5833,15 +5228,15 @@ pub static END_OPERATOR_4_VTABLE: rt::Const<(rt::VTable<EndOperatorVtable<4>>,)>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: EndOperatorVtable::<4> {
-        destroy: EndOperator::<4>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            EndOperator::<4>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<EndOperator<4>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<EndOperator<4>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5850,15 +5245,15 @@ pub static END_OPERATOR_5_VTABLE: rt::Const<(rt::VTable<EndOperatorVtable<5>>,)>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: EndOperatorVtable::<5> {
-        destroy: EndOperator::<5>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            EndOperator::<5>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<EndOperator<5>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<EndOperator<5>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5867,15 +5262,15 @@ pub static END_OPERATOR_6_VTABLE: rt::Const<(rt::VTable<EndOperatorVtable<6>>,)>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: EndOperatorVtable::<6> {
-        destroy: EndOperator::<6>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            EndOperator::<6>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<EndOperator<6>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<EndOperator<6>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5884,15 +5279,15 @@ pub static END_OPERATOR_7_VTABLE: rt::Const<(rt::VTable<EndOperatorVtable<7>>,)>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: EndOperatorVtable::<7> {
-        destroy: EndOperator::<7>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            EndOperator::<7>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<EndOperator<7>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<EndOperator<7>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5901,32 +5296,37 @@ pub static END_OPERATOR_8_VTABLE: rt::Const<(rt::VTable<EndOperatorVtable<8>>,)>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: EndOperatorVtable::<8> {
-        destroy: EndOperator::<8>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            EndOperator::<8>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<EndOperator<8>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<EndOperator<8>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
+
+impl<const VALUE_INPUT_COUNT: usize> ReturnOperator<VALUE_INPUT_COUNT> {
+    #[inline]
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
+}
 
 pub static RETURN_OPERATOR_1_VTABLE: rt::Const<(rt::VTable<ReturnOperatorVtable<1>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ReturnOperatorVtable::<1> {
-        destroy: ReturnOperator::<1>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ReturnOperator::<1>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ReturnOperator<1>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ReturnOperator<1>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5935,15 +5335,15 @@ pub static RETURN_OPERATOR_2_VTABLE: rt::Const<(rt::VTable<ReturnOperatorVtable<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ReturnOperatorVtable::<2> {
-        destroy: ReturnOperator::<2>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ReturnOperator::<2>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ReturnOperator<2>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ReturnOperator<2>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5952,15 +5352,15 @@ pub static RETURN_OPERATOR_3_VTABLE: rt::Const<(rt::VTable<ReturnOperatorVtable<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ReturnOperatorVtable::<3> {
-        destroy: ReturnOperator::<3>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ReturnOperator::<3>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ReturnOperator<3>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ReturnOperator<3>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5969,18 +5369,23 @@ pub static RETURN_OPERATOR_4_VTABLE: rt::Const<(rt::VTable<ReturnOperatorVtable<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ReturnOperatorVtable::<4> {
-        destroy: ReturnOperator::<4>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ReturnOperator::<4>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ReturnOperator<4>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ReturnOperator<4>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
+
+impl<const SEMANTICS: i32, const HINT: u8> BranchOperator<SEMANTICS, HINT> {
+    #[inline]
+    pub unsafe fn destroy(&self) { <Operator1<BranchParameters>>::destroy(self); }
+}
 
 pub static BRANCH_OPERATOR_JS_FALSE_VTABLE: rt::Const<(
     rt::VTable<BranchOperatorVtable<{ BranchSemantics::JS as i32 }, { BranchHint::False as u8 }>>,
@@ -5988,29 +5393,23 @@ pub static BRANCH_OPERATOR_JS_FALSE_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BranchOperatorVtable::<{ BranchSemantics::JS as i32 }, { BranchHint::False as u8 }> {
-        destroy: BranchOperator::<{ BranchSemantics::JS as i32 }, { BranchHint::False as u8 }>::destroy_js_false,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BranchOperator::<{ BranchSemantics::JS as i32 }, { BranchHint::False as u8 }>::destroy_js_false(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<BranchOperator<{ BranchSemantics::JS as i32 }, { BranchHint::False as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<BranchParameters>>::equals_branch_parameters(p0 as *const Operator1<BranchParameters>, p1)
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<BranchParameters>>::hash_code_branch_parameters(p0 as *const Operator1<BranchParameters>)
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<BranchParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<BranchParameters>).hash_code_2() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl_ostream(p0 as *const Operator1<BranchParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<BranchParameters>)
+                .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter_ostream(
-                p0 as *const Operator1<BranchParameters>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Ptr::new(p0 as *mut Operator1<BranchParameters>)
+                .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6021,29 +5420,23 @@ pub static BRANCH_OPERATOR_JS_NONE_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BranchOperatorVtable::<{ BranchSemantics::JS as i32 }, { BranchHint::None as u8 }> {
-        destroy: BranchOperator::<{ BranchSemantics::JS as i32 }, { BranchHint::None as u8 }>::destroy_js_none,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BranchOperator::<{ BranchSemantics::JS as i32 }, { BranchHint::None as u8 }>::destroy_js_none(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<BranchOperator<{ BranchSemantics::JS as i32 }, { BranchHint::None as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<BranchParameters>>::equals_branch_parameters(p0 as *const Operator1<BranchParameters>, p1)
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<BranchParameters>>::hash_code_branch_parameters(p0 as *const Operator1<BranchParameters>)
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<BranchParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<BranchParameters>).hash_code_2() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl_ostream(p0 as *const Operator1<BranchParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<BranchParameters>)
+                .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter_ostream(
-                p0 as *const Operator1<BranchParameters>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Ptr::new(p0 as *mut Operator1<BranchParameters>)
+                .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6054,29 +5447,23 @@ pub static BRANCH_OPERATOR_JS_TRUE_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BranchOperatorVtable::<{ BranchSemantics::JS as i32 }, { BranchHint::True as u8 }> {
-        destroy: BranchOperator::<{ BranchSemantics::JS as i32 }, { BranchHint::True as u8 }>::destroy_js_true,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BranchOperator::<{ BranchSemantics::JS as i32 }, { BranchHint::True as u8 }>::destroy_js_true(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<BranchOperator<{ BranchSemantics::JS as i32 }, { BranchHint::True as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<BranchParameters>>::equals_branch_parameters(p0 as *const Operator1<BranchParameters>, p1)
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<BranchParameters>>::hash_code_branch_parameters(p0 as *const Operator1<BranchParameters>)
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<BranchParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<BranchParameters>).hash_code_2() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl_ostream(p0 as *const Operator1<BranchParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<BranchParameters>)
+                .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter_ostream(
-                p0 as *const Operator1<BranchParameters>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Ptr::new(p0 as *mut Operator1<BranchParameters>)
+                .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6087,32 +5474,23 @@ pub static BRANCH_OPERATOR_MACHINE_FALSE_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BranchOperatorVtable::<{ BranchSemantics::Machine as i32 }, { BranchHint::False as u8 }> {
-        destroy:
-            BranchOperator::<{ BranchSemantics::Machine as i32 }, { BranchHint::False as u8 }>::destroy_machine_false,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BranchOperator::<{ BranchSemantics::Machine as i32 }, { BranchHint::False as u8 }>::destroy_machine_false(
-                p0,
-            );
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<BranchOperator<{ BranchSemantics::Machine as i32 }, { BranchHint::False as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<BranchParameters>>::equals_branch_parameters(p0 as *const Operator1<BranchParameters>, p1)
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<BranchParameters>>::hash_code_branch_parameters(p0 as *const Operator1<BranchParameters>)
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<BranchParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<BranchParameters>).hash_code_2() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl_ostream(p0 as *const Operator1<BranchParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<BranchParameters>)
+                .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter_ostream(
-                p0 as *const Operator1<BranchParameters>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Ptr::new(p0 as *mut Operator1<BranchParameters>)
+                .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6123,30 +5501,23 @@ pub static BRANCH_OPERATOR_MACHINE_NONE_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BranchOperatorVtable::<{ BranchSemantics::Machine as i32 }, { BranchHint::None as u8 }> {
-        destroy:
-            BranchOperator::<{ BranchSemantics::Machine as i32 }, { BranchHint::None as u8 }>::destroy_machine_none,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BranchOperator::<{ BranchSemantics::Machine as i32 }, { BranchHint::None as u8 }>::destroy_machine_none(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<BranchOperator<{ BranchSemantics::Machine as i32 }, { BranchHint::None as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<BranchParameters>>::equals_branch_parameters(p0 as *const Operator1<BranchParameters>, p1)
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<BranchParameters>>::hash_code_branch_parameters(p0 as *const Operator1<BranchParameters>)
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<BranchParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<BranchParameters>).hash_code_2() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl_ostream(p0 as *const Operator1<BranchParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<BranchParameters>)
+                .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter_ostream(
-                p0 as *const Operator1<BranchParameters>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Ptr::new(p0 as *mut Operator1<BranchParameters>)
+                .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6157,69 +5528,127 @@ pub static BRANCH_OPERATOR_MACHINE_TRUE_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BranchOperatorVtable::<{ BranchSemantics::Machine as i32 }, { BranchHint::True as u8 }> {
-        destroy:
-            BranchOperator::<{ BranchSemantics::Machine as i32 }, { BranchHint::True as u8 }>::destroy_machine_true,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BranchOperator::<{ BranchSemantics::Machine as i32 }, { BranchHint::True as u8 }>::destroy_machine_true(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<BranchOperator<{ BranchSemantics::Machine as i32 }, { BranchHint::True as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<BranchParameters>>::equals_branch_parameters(p0 as *const Operator1<BranchParameters>, p1)
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<BranchParameters>>::hash_code_branch_parameters(p0 as *const Operator1<BranchParameters>)
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<BranchParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<BranchParameters>).hash_code_2() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl_ostream(p0 as *const Operator1<BranchParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<BranchParameters>)
+                .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter_ostream(
-                p0 as *const Operator1<BranchParameters>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Ptr::new(p0 as *mut Operator1<BranchParameters>)
+                .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
-pub static BRANCH_OPERATOR_UNSPECIFIED_FALSE_VTABLE: rt::Const<(rt::VTable<BranchOperatorVtable<{ BranchSemantics::Unspecified as i32 }, { BranchHint::False as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: BranchOperatorVtable::<{ BranchSemantics::Unspecified as i32 }, { BranchHint::False as u8 }> { destroy: BranchOperator::<{ BranchSemantics::Unspecified as i32 }, { BranchHint::False as u8 }>::destroy_unspecified_false, delete: |p0| unsafe {
-        BranchOperator::<{ BranchSemantics::Unspecified as i32 }, { BranchHint::False as u8 }>::destroy_unspecified_false(p0);
-        ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<BranchOperator<{ BranchSemantics::Unspecified as i32 }, { BranchHint::False as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<BranchParameters>>::equals_branch_parameters(p0 as *const Operator1<BranchParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<BranchParameters>>::hash_code_branch_parameters(p0 as *const Operator1<BranchParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<BranchParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<BranchParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
-));
+pub static BRANCH_OPERATOR_UNSPECIFIED_FALSE_VTABLE: rt::Const<(
+    rt::VTable<BranchOperatorVtable<{ BranchSemantics::Unspecified as i32 }, { BranchHint::False as u8 }>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: ptr::null(),
+    slots: BranchOperatorVtable::<{ BranchSemantics::Unspecified as i32 }, { BranchHint::False as u8 }> {
+        destroy: |p0| unsafe { (*p0).destroy() },
+        delete: |p0| unsafe {
+            (*p0).destroy();
+            ZoneObject::operator_delete(
+                Ptr::new(p0 as *mut rt::c_void),
+                size_of::<BranchOperator<{ BranchSemantics::Unspecified as i32 }, { BranchHint::False as u8 }>>(),
+            );
+        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<BranchParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<BranchParameters>).hash_code_2() },
+        print_to_impl: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Operator1<BranchParameters>)
+                .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
+        },
+        print_parameter: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Operator1<BranchParameters>)
+                .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
+        },
+    },
+},));
 
-pub static BRANCH_OPERATOR_UNSPECIFIED_NONE_VTABLE: rt::Const<(rt::VTable<BranchOperatorVtable<{ BranchSemantics::Unspecified as i32 }, { BranchHint::None as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: BranchOperatorVtable::<{ BranchSemantics::Unspecified as i32 }, { BranchHint::None as u8 }> { destroy: BranchOperator::<{ BranchSemantics::Unspecified as i32 }, { BranchHint::None as u8 }>::destroy_unspecified_none, delete: |p0| unsafe {
-        BranchOperator::<{ BranchSemantics::Unspecified as i32 }, { BranchHint::None as u8 }>::destroy_unspecified_none(p0);
-        ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<BranchOperator<{ BranchSemantics::Unspecified as i32 }, { BranchHint::None as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<BranchParameters>>::equals_branch_parameters(p0 as *const Operator1<BranchParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<BranchParameters>>::hash_code_branch_parameters(p0 as *const Operator1<BranchParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<BranchParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<BranchParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
-));
+pub static BRANCH_OPERATOR_UNSPECIFIED_NONE_VTABLE: rt::Const<(
+    rt::VTable<BranchOperatorVtable<{ BranchSemantics::Unspecified as i32 }, { BranchHint::None as u8 }>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: ptr::null(),
+    slots: BranchOperatorVtable::<{ BranchSemantics::Unspecified as i32 }, { BranchHint::None as u8 }> {
+        destroy: |p0| unsafe { (*p0).destroy() },
+        delete: |p0| unsafe {
+            (*p0).destroy();
+            ZoneObject::operator_delete(
+                Ptr::new(p0 as *mut rt::c_void),
+                size_of::<BranchOperator<{ BranchSemantics::Unspecified as i32 }, { BranchHint::None as u8 }>>(),
+            );
+        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<BranchParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<BranchParameters>).hash_code_2() },
+        print_to_impl: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Operator1<BranchParameters>)
+                .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
+        },
+        print_parameter: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Operator1<BranchParameters>)
+                .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
+        },
+    },
+},));
 
-pub static BRANCH_OPERATOR_UNSPECIFIED_TRUE_VTABLE: rt::Const<(rt::VTable<BranchOperatorVtable<{ BranchSemantics::Unspecified as i32 }, { BranchHint::True as u8 }>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: BranchOperatorVtable::<{ BranchSemantics::Unspecified as i32 }, { BranchHint::True as u8 }> { destroy: BranchOperator::<{ BranchSemantics::Unspecified as i32 }, { BranchHint::True as u8 }>::destroy_unspecified_true, delete: |p0| unsafe {
-        BranchOperator::<{ BranchSemantics::Unspecified as i32 }, { BranchHint::True as u8 }>::destroy_unspecified_true(p0);
-        ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<BranchOperator<{ BranchSemantics::Unspecified as i32 }, { BranchHint::True as u8 }>>());
-    }, equals: |p0, p1| unsafe { <Operator1<BranchParameters>>::equals_branch_parameters(p0 as *const Operator1<BranchParameters>, p1) }, hash_code: |p0| unsafe { <Operator1<BranchParameters>>::hash_code_branch_parameters(p0 as *const Operator1<BranchParameters>) }, print_to_impl: |p0, p1, p2| unsafe { Operator1::print_to_impl_ostream(p0 as *const Operator1<BranchParameters>, p1, PrintVerbosity::from_raw(p2)) }, print_parameter: |p0, p1, p2| unsafe { Operator1::print_parameter_ostream(p0 as *const Operator1<BranchParameters>, p1, PrintVerbosity::from_raw(p2)) } } },
-));
+pub static BRANCH_OPERATOR_UNSPECIFIED_TRUE_VTABLE: rt::Const<(
+    rt::VTable<BranchOperatorVtable<{ BranchSemantics::Unspecified as i32 }, { BranchHint::True as u8 }>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: ptr::null(),
+    slots: BranchOperatorVtable::<{ BranchSemantics::Unspecified as i32 }, { BranchHint::True as u8 }> {
+        destroy: |p0| unsafe { (*p0).destroy() },
+        delete: |p0| unsafe {
+            (*p0).destroy();
+            ZoneObject::operator_delete(
+                Ptr::new(p0 as *mut rt::c_void),
+                size_of::<BranchOperator<{ BranchSemantics::Unspecified as i32 }, { BranchHint::True as u8 }>>(),
+            );
+        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<BranchParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<BranchParameters>).hash_code_2() },
+        print_to_impl: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Operator1<BranchParameters>)
+                .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
+        },
+        print_parameter: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Operator1<BranchParameters>)
+                .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
+        },
+    },
+},));
+
+impl<const EFFECT_INPUT_COUNT: i32> EffectPhiOperator<EFFECT_INPUT_COUNT> {
+    #[inline]
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
+}
 
 pub static EFFECT_PHI_OPERATOR_1_VTABLE: rt::Const<(rt::VTable<EffectPhiOperatorVtable<1>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: EffectPhiOperatorVtable::<1> {
-            destroy: EffectPhiOperator::<1>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                EffectPhiOperator::<1>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<EffectPhiOperator<1>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<EffectPhiOperator<1>>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -6229,15 +5658,15 @@ pub static EFFECT_PHI_OPERATOR_2_VTABLE: rt::Const<(rt::VTable<EffectPhiOperator
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: EffectPhiOperatorVtable::<2> {
-            destroy: EffectPhiOperator::<2>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                EffectPhiOperator::<2>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<EffectPhiOperator<2>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<EffectPhiOperator<2>>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -6247,15 +5676,15 @@ pub static EFFECT_PHI_OPERATOR_3_VTABLE: rt::Const<(rt::VTable<EffectPhiOperator
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: EffectPhiOperatorVtable::<3> {
-            destroy: EffectPhiOperator::<3>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                EffectPhiOperator::<3>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<EffectPhiOperator<3>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<EffectPhiOperator<3>>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -6265,15 +5694,15 @@ pub static EFFECT_PHI_OPERATOR_4_VTABLE: rt::Const<(rt::VTable<EffectPhiOperator
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: EffectPhiOperatorVtable::<4> {
-            destroy: EffectPhiOperator::<4>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                EffectPhiOperator::<4>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<EffectPhiOperator<4>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<EffectPhiOperator<4>>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -6283,15 +5712,15 @@ pub static EFFECT_PHI_OPERATOR_5_VTABLE: rt::Const<(rt::VTable<EffectPhiOperator
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: EffectPhiOperatorVtable::<5> {
-            destroy: EffectPhiOperator::<5>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                EffectPhiOperator::<5>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<EffectPhiOperator<5>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<EffectPhiOperator<5>>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -6301,18 +5730,23 @@ pub static EFFECT_PHI_OPERATOR_6_VTABLE: rt::Const<(rt::VTable<EffectPhiOperator
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: EffectPhiOperatorVtable::<6> {
-            destroy: EffectPhiOperator::<6>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                EffectPhiOperator::<6>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<EffectPhiOperator<6>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<EffectPhiOperator<6>>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
+
+impl<const REGION_OBSERVABILITY: u8> BeginRegionOperator<REGION_OBSERVABILITY> {
+    #[inline]
+    pub unsafe fn destroy(&self) { <Operator1<RegionObservability>>::destroy(self); }
+}
 
 pub static BEGIN_REGION_OPERATOR_NOT_OBSERVABLE_VTABLE: rt::Const<(
     rt::VTable<BeginRegionOperatorVtable<{ RegionObservability::NotObservable as u8 }>>,
@@ -6320,30 +5754,23 @@ pub static BEGIN_REGION_OPERATOR_NOT_OBSERVABLE_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BeginRegionOperatorVtable::<{ RegionObservability::NotObservable as u8 }> {
-        destroy: BeginRegionOperator::<{ RegionObservability::NotObservable as u8 }>::destroy_not_observable,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BeginRegionOperator::<{ RegionObservability::NotObservable as u8 }>::destroy_not_observable(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<BeginRegionOperator<{ RegionObservability::NotObservable as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<RegionObservability>>::equals_region_observability(
-                p0 as *const Operator1<RegionObservability>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<RegionObservability>>::hash_code_region_observability(
-                p0 as *const Operator1<RegionObservability>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<RegionObservability>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<RegionObservability>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<RegionObservability>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<RegionObservability>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<RegionObservability>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<RegionObservability>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6354,54 +5781,50 @@ pub static BEGIN_REGION_OPERATOR_OBSERVABLE_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BeginRegionOperatorVtable::<{ RegionObservability::Observable as u8 }> {
-        destroy: BeginRegionOperator::<{ RegionObservability::Observable as u8 }>::destroy_observable,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BeginRegionOperator::<{ RegionObservability::Observable as u8 }>::destroy_observable(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<BeginRegionOperator<{ RegionObservability::Observable as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<RegionObservability>>::equals_region_observability(
-                p0 as *const Operator1<RegionObservability>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<RegionObservability>>::hash_code_region_observability(
-                p0 as *const Operator1<RegionObservability>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<RegionObservability>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<RegionObservability>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<RegionObservability>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<RegionObservability>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<RegionObservability>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<RegionObservability>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
+
+impl<const INPUT_COUNT: usize> LoopOperator<INPUT_COUNT> {
+    #[inline]
+    pub unsafe fn destroy(&self) { <Operator1<FeedbackSource>>::destroy(self); }
+}
 
 pub static LOOP_OPERATOR_1_VTABLE: rt::Const<(rt::VTable<LoopOperatorVtable<1>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LoopOperatorVtable::<1> {
-        destroy: LoopOperator::<1>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LoopOperator::<1>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<LoopOperator<1>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<LoopOperator<1>>());
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<FeedbackSource>>::equals_feedback_source(p0 as *const Operator1<FeedbackSource>, p1)
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<FeedbackSource>>::hash_code_feedback_source(p0 as *const Operator1<FeedbackSource>)
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<FeedbackSource>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<FeedbackSource>).hash_code_2() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl_ostream(p0 as *const Operator1<FeedbackSource>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<FeedbackSource>)
+                .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter_ostream(p0 as *const Operator1<FeedbackSource>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<FeedbackSource>)
+                .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6410,39 +5833,42 @@ pub static LOOP_OPERATOR_2_VTABLE: rt::Const<(rt::VTable<LoopOperatorVtable<2>>,
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LoopOperatorVtable::<2> {
-        destroy: LoopOperator::<2>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LoopOperator::<2>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<LoopOperator<2>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<LoopOperator<2>>());
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<FeedbackSource>>::equals_feedback_source(p0 as *const Operator1<FeedbackSource>, p1)
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<FeedbackSource>>::hash_code_feedback_source(p0 as *const Operator1<FeedbackSource>)
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<FeedbackSource>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<FeedbackSource>).hash_code_2() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl_ostream(p0 as *const Operator1<FeedbackSource>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<FeedbackSource>)
+                .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter_ostream(p0 as *const Operator1<FeedbackSource>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<FeedbackSource>)
+                .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
+
+impl<const INPUT_COUNT: usize> MergeOperator<INPUT_COUNT> {
+    #[inline]
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
+}
 
 pub static MERGE_OPERATOR_1_VTABLE: rt::Const<(rt::VTable<MergeOperatorVtable<1>>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MergeOperatorVtable::<1> {
-        destroy: MergeOperator::<1>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MergeOperator::<1>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<MergeOperator<1>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<MergeOperator<1>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6451,15 +5877,15 @@ pub static MERGE_OPERATOR_2_VTABLE: rt::Const<(rt::VTable<MergeOperatorVtable<2>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MergeOperatorVtable::<2> {
-        destroy: MergeOperator::<2>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MergeOperator::<2>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<MergeOperator<2>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<MergeOperator<2>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6468,15 +5894,15 @@ pub static MERGE_OPERATOR_3_VTABLE: rt::Const<(rt::VTable<MergeOperatorVtable<3>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MergeOperatorVtable::<3> {
-        destroy: MergeOperator::<3>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MergeOperator::<3>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<MergeOperator<3>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<MergeOperator<3>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6485,15 +5911,15 @@ pub static MERGE_OPERATOR_4_VTABLE: rt::Const<(rt::VTable<MergeOperatorVtable<4>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MergeOperatorVtable::<4> {
-        destroy: MergeOperator::<4>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MergeOperator::<4>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<MergeOperator<4>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<MergeOperator<4>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6502,15 +5928,15 @@ pub static MERGE_OPERATOR_5_VTABLE: rt::Const<(rt::VTable<MergeOperatorVtable<5>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MergeOperatorVtable::<5> {
-        destroy: MergeOperator::<5>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MergeOperator::<5>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<MergeOperator<5>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<MergeOperator<5>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6519,15 +5945,15 @@ pub static MERGE_OPERATOR_6_VTABLE: rt::Const<(rt::VTable<MergeOperatorVtable<6>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MergeOperatorVtable::<6> {
-        destroy: MergeOperator::<6>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MergeOperator::<6>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<MergeOperator<6>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<MergeOperator<6>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6536,15 +5962,15 @@ pub static MERGE_OPERATOR_7_VTABLE: rt::Const<(rt::VTable<MergeOperatorVtable<7>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MergeOperatorVtable::<7> {
-        destroy: MergeOperator::<7>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MergeOperator::<7>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<MergeOperator<7>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<MergeOperator<7>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6553,15 +5979,15 @@ pub static MERGE_OPERATOR_8_VTABLE: rt::Const<(rt::VTable<MergeOperatorVtable<8>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MergeOperatorVtable::<8> {
-        destroy: MergeOperator::<8>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MergeOperator::<8>::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<MergeOperator<8>>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<MergeOperator<8>>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6571,144 +5997,84 @@ pub static LOOP_EXIT_VALUE_OPERATOR_VTABLE: rt::Const<(rt::VTable<LoopExitValueO
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: LoopExitValueOperatorVtable {
-            destroy: LoopExitValueOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                LoopExitValueOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<LoopExitValueOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<LoopExitValueOperator>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<MachineRepresentation>>::equals_machine_representation(
-                    p0 as *const Operator1<MachineRepresentation>,
-                    p1,
-                )
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<MachineRepresentation>>::hash_code_machine_representation(
-                    p0 as *const Operator1<MachineRepresentation>,
-                )
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl(
-                    p0 as *const Operator1<MachineRepresentation>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                    .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter(
-                    p0 as *const Operator1<MachineRepresentation>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                    .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
 
+impl<const REASON: u8> DeoptimizeOperator<REASON> {
+    #[inline]
+    pub unsafe fn destroy(&self) { <Operator1<DeoptimizeParameters>>::destroy(self); }
+}
+
 pub static DEOPTIMIZE_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_GENERIC_KEYED_ACCESS_VTABLE: rt::Const<(
     rt::VTable<DeoptimizeOperatorVtable<{ DeoptimizeReason::InsufficientTypeFeedbackForGenericKeyedAccess as u8 }>>,
-)> = rt::Const::new(
-    (
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: ptr::null(),
-            slots:
-                DeoptimizeOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForGenericKeyedAccess as u8 }> {
-                    destroy: DeoptimizeOperator::<
-                        { DeoptimizeReason::InsufficientTypeFeedbackForGenericKeyedAccess as u8 },
-                    >::destroy_insufficient_type_feedback_for_generic_keyed_access,
-                    delete: |p0| unsafe {
-                        DeoptimizeOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForGenericKeyedAccess as u8 }>::destroy_insufficient_type_feedback_for_generic_keyed_access(p0);
-                        ZoneObject::operator_delete(
-                            p0 as *mut rt::c_void,
-                            size_of::<
-                                DeoptimizeOperator<
-                                    { DeoptimizeReason::InsufficientTypeFeedbackForGenericKeyedAccess as u8 },
-                                >,
-                            >(),
-                        );
-                    },
-                    equals: |p0, p1| unsafe {
-                        <Operator1<DeoptimizeParameters>>::equals_deoptimize_parameters(
-                            p0 as *const Operator1<DeoptimizeParameters>,
-                            p1,
-                        )
-                    },
-                    hash_code: |p0| unsafe {
-                        <Operator1<DeoptimizeParameters>>::hash_code_deoptimize_parameters(
-                            p0 as *const Operator1<DeoptimizeParameters>,
-                        )
-                    },
-                    print_to_impl: |p0, p1, p2| unsafe {
-                        Operator1::print_to_impl(
-                            p0 as *const Operator1<DeoptimizeParameters>,
-                            p1,
-                            PrintVerbosity::from_raw(p2),
-                        )
-                    },
-                    print_parameter: |p0, p1, p2| unsafe {
-                        Operator1::print_parameter(
-                            p0 as *const Operator1<DeoptimizeParameters>,
-                            p1,
-                            PrintVerbosity::from_raw(p2),
-                        )
-                    },
-                },
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: ptr::null(),
+    slots: DeoptimizeOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForGenericKeyedAccess as u8 }> {
+        destroy: |p0| unsafe { (*p0).destroy() },
+        delete: |p0| unsafe {
+            (*p0).destroy();
+            ZoneObject::operator_delete(
+                Ptr::new(p0 as *mut rt::c_void),
+                size_of::<DeoptimizeOperator<{ DeoptimizeReason::InsufficientTypeFeedbackForGenericKeyedAccess as u8 }>>(
+                ),
+            );
         },
-    ),
-);
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).hash_code_3() },
+        print_to_impl: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
+        },
+        print_parameter: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
+        },
+    },
+},));
 
 pub static DEOPTIMIZE_OPERATOR_INSUFFICIENT_TYPE_FEEDBACK_FOR_GENERIC_NAMED_ACCESS_VTABLE: rt::Const<(
     rt::VTable<DeoptimizeOperatorVtable<{ DeoptimizeReason::InsufficientTypeFeedbackForGenericNamedAccess as u8 }>>,
-)> = rt::Const::new(
-    (
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: ptr::null(),
-            slots:
-                DeoptimizeOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForGenericNamedAccess as u8 }> {
-                    destroy: DeoptimizeOperator::<
-                        { DeoptimizeReason::InsufficientTypeFeedbackForGenericNamedAccess as u8 },
-                    >::destroy_insufficient_type_feedback_for_generic_named_access,
-                    delete: |p0| unsafe {
-                        DeoptimizeOperator::<{ DeoptimizeReason::InsufficientTypeFeedbackForGenericNamedAccess as u8 }>::destroy_insufficient_type_feedback_for_generic_named_access(p0);
-                        ZoneObject::operator_delete(
-                            p0 as *mut rt::c_void,
-                            size_of::<
-                                DeoptimizeOperator<
-                                    { DeoptimizeReason::InsufficientTypeFeedbackForGenericNamedAccess as u8 },
-                                >,
-                            >(),
-                        );
-                    },
-                    equals: |p0, p1| unsafe {
-                        <Operator1<DeoptimizeParameters>>::equals_deoptimize_parameters(
-                            p0 as *const Operator1<DeoptimizeParameters>,
-                            p1,
-                        )
-                    },
-                    hash_code: |p0| unsafe {
-                        <Operator1<DeoptimizeParameters>>::hash_code_deoptimize_parameters(
-                            p0 as *const Operator1<DeoptimizeParameters>,
-                        )
-                    },
-                    print_to_impl: |p0, p1, p2| unsafe {
-                        Operator1::print_to_impl(
-                            p0 as *const Operator1<DeoptimizeParameters>,
-                            p1,
-                            PrintVerbosity::from_raw(p2),
-                        )
-                    },
-                    print_parameter: |p0, p1, p2| unsafe {
-                        Operator1::print_parameter(
-                            p0 as *const Operator1<DeoptimizeParameters>,
-                            p1,
-                            PrintVerbosity::from_raw(p2),
-                        )
-                    },
-                },
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: ptr::null(),
+    slots: DeoptimizeOperatorVtable::<{ DeoptimizeReason::InsufficientTypeFeedbackForGenericNamedAccess as u8 }> {
+        destroy: |p0| unsafe { (*p0).destroy() },
+        delete: |p0| unsafe {
+            (*p0).destroy();
+            ZoneObject::operator_delete(
+                Ptr::new(p0 as *mut rt::c_void),
+                size_of::<DeoptimizeOperator<{ DeoptimizeReason::InsufficientTypeFeedbackForGenericNamedAccess as u8 }>>(
+                ),
+            );
         },
-    ),
-);
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).hash_code_3() },
+        print_to_impl: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
+        },
+        print_parameter: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
+        },
+    },
+},));
 
 pub static DEOPTIMIZE_OPERATOR_MINUS_ZERO_VTABLE: rt::Const<(
     rt::VTable<DeoptimizeOperatorVtable<{ DeoptimizeReason::MinusZero as u8 }>>,
@@ -6716,30 +6082,23 @@ pub static DEOPTIMIZE_OPERATOR_MINUS_ZERO_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DeoptimizeOperatorVtable::<{ DeoptimizeReason::MinusZero as u8 }> {
-        destroy: DeoptimizeOperator::<{ DeoptimizeReason::MinusZero as u8 }>::destroy_minus_zero,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DeoptimizeOperator::<{ DeoptimizeReason::MinusZero as u8 }>::destroy_minus_zero(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<DeoptimizeOperator<{ DeoptimizeReason::MinusZero as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<DeoptimizeParameters>>::equals_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<DeoptimizeParameters>>::hash_code_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).hash_code_3() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6750,33 +6109,31 @@ pub static DEOPTIMIZE_OPERATOR_WRONG_MAP_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DeoptimizeOperatorVtable::<{ DeoptimizeReason::WrongMap as u8 }> {
-        destroy: DeoptimizeOperator::<{ DeoptimizeReason::WrongMap as u8 }>::destroy_wrong_map,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DeoptimizeOperator::<{ DeoptimizeReason::WrongMap as u8 }>::destroy_wrong_map(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<DeoptimizeOperator<{ DeoptimizeReason::WrongMap as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<DeoptimizeParameters>>::equals_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<DeoptimizeParameters>>::hash_code_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).hash_code_3() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
+
+impl<const REASON: u8> DeoptimizeIfOperator<REASON> {
+    #[inline]
+    pub unsafe fn destroy(&self) { <Operator1<DeoptimizeParameters>>::destroy(self); }
+}
 
 pub static DEOPTIMIZE_IF_OPERATOR_DIVISION_BY_ZERO_VTABLE: rt::Const<(
     rt::VTable<DeoptimizeIfOperatorVtable<{ DeoptimizeReason::DivisionByZero as u8 }>>,
@@ -6784,30 +6141,23 @@ pub static DEOPTIMIZE_IF_OPERATOR_DIVISION_BY_ZERO_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DeoptimizeIfOperatorVtable::<{ DeoptimizeReason::DivisionByZero as u8 }> {
-        destroy: DeoptimizeIfOperator::<{ DeoptimizeReason::DivisionByZero as u8 }>::destroy_division_by_zero,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DeoptimizeIfOperator::<{ DeoptimizeReason::DivisionByZero as u8 }>::destroy_division_by_zero(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<DeoptimizeIfOperator<{ DeoptimizeReason::DivisionByZero as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<DeoptimizeParameters>>::equals_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<DeoptimizeParameters>>::hash_code_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).hash_code_3() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6818,30 +6168,23 @@ pub static DEOPTIMIZE_IF_OPERATOR_HOLE_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DeoptimizeIfOperatorVtable::<{ DeoptimizeReason::Hole as u8 }> {
-        destroy: DeoptimizeIfOperator::<{ DeoptimizeReason::Hole as u8 }>::destroy_hole,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DeoptimizeIfOperator::<{ DeoptimizeReason::Hole as u8 }>::destroy_hole(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<DeoptimizeIfOperator<{ DeoptimizeReason::Hole as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<DeoptimizeParameters>>::equals_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<DeoptimizeParameters>>::hash_code_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).hash_code_3() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6852,30 +6195,23 @@ pub static DEOPTIMIZE_IF_OPERATOR_MINUS_ZERO_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DeoptimizeIfOperatorVtable::<{ DeoptimizeReason::MinusZero as u8 }> {
-        destroy: DeoptimizeIfOperator::<{ DeoptimizeReason::MinusZero as u8 }>::destroy_minus_zero,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DeoptimizeIfOperator::<{ DeoptimizeReason::MinusZero as u8 }>::destroy_minus_zero(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<DeoptimizeIfOperator<{ DeoptimizeReason::MinusZero as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<DeoptimizeParameters>>::equals_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<DeoptimizeParameters>>::hash_code_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).hash_code_3() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6886,30 +6222,23 @@ pub static DEOPTIMIZE_IF_OPERATOR_OVERFLOW_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DeoptimizeIfOperatorVtable::<{ DeoptimizeReason::Overflow as u8 }> {
-        destroy: DeoptimizeIfOperator::<{ DeoptimizeReason::Overflow as u8 }>::destroy_overflow,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DeoptimizeIfOperator::<{ DeoptimizeReason::Overflow as u8 }>::destroy_overflow(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<DeoptimizeIfOperator<{ DeoptimizeReason::Overflow as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<DeoptimizeParameters>>::equals_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<DeoptimizeParameters>>::hash_code_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).hash_code_3() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6920,33 +6249,31 @@ pub static DEOPTIMIZE_IF_OPERATOR_SMI_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DeoptimizeIfOperatorVtable::<{ DeoptimizeReason::Smi as u8 }> {
-        destroy: DeoptimizeIfOperator::<{ DeoptimizeReason::Smi as u8 }>::destroy_smi,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DeoptimizeIfOperator::<{ DeoptimizeReason::Smi as u8 }>::destroy_smi(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<DeoptimizeIfOperator<{ DeoptimizeReason::Smi as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<DeoptimizeParameters>>::equals_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<DeoptimizeParameters>>::hash_code_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).hash_code_3() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
+
+impl<const REASON: u8> DeoptimizeUnlessOperator<REASON> {
+    #[inline]
+    pub unsafe fn destroy(&self) { <Operator1<DeoptimizeParameters>>::destroy(self); }
+}
 
 pub static DEOPTIMIZE_UNLESS_OPERATOR_LOST_PRECISION_VTABLE: rt::Const<(
     rt::VTable<DeoptimizeUnlessOperatorVtable<{ DeoptimizeReason::LostPrecision as u8 }>>,
@@ -6954,30 +6281,23 @@ pub static DEOPTIMIZE_UNLESS_OPERATOR_LOST_PRECISION_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DeoptimizeUnlessOperatorVtable::<{ DeoptimizeReason::LostPrecision as u8 }> {
-        destroy: DeoptimizeUnlessOperator::<{ DeoptimizeReason::LostPrecision as u8 }>::destroy_lost_precision,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DeoptimizeUnlessOperator::<{ DeoptimizeReason::LostPrecision as u8 }>::destroy_lost_precision(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<DeoptimizeUnlessOperator<{ DeoptimizeReason::LostPrecision as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<DeoptimizeParameters>>::equals_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<DeoptimizeParameters>>::hash_code_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).hash_code_3() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -6988,33 +6308,23 @@ pub static DEOPTIMIZE_UNLESS_OPERATOR_LOST_PRECISION_OR_NAN_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DeoptimizeUnlessOperatorVtable::<{ DeoptimizeReason::LostPrecisionOrNaN as u8 }> {
-        destroy:
-            DeoptimizeUnlessOperator::<{ DeoptimizeReason::LostPrecisionOrNaN as u8 }>::destroy_lost_precision_or_nan,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DeoptimizeUnlessOperator::<{ DeoptimizeReason::LostPrecisionOrNaN as u8 }>::destroy_lost_precision_or_nan(
-                p0,
-            );
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<DeoptimizeUnlessOperator<{ DeoptimizeReason::LostPrecisionOrNaN as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<DeoptimizeParameters>>::equals_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<DeoptimizeParameters>>::hash_code_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).hash_code_3() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7025,30 +6335,23 @@ pub static DEOPTIMIZE_UNLESS_OPERATOR_NOT_A_HEAP_NUMBER_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DeoptimizeUnlessOperatorVtable::<{ DeoptimizeReason::NotAHeapNumber as u8 }> {
-        destroy: DeoptimizeUnlessOperator::<{ DeoptimizeReason::NotAHeapNumber as u8 }>::destroy_not_a_heap_number,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DeoptimizeUnlessOperator::<{ DeoptimizeReason::NotAHeapNumber as u8 }>::destroy_not_a_heap_number(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<DeoptimizeUnlessOperator<{ DeoptimizeReason::NotAHeapNumber as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<DeoptimizeParameters>>::equals_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<DeoptimizeParameters>>::hash_code_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).hash_code_3() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7059,31 +6362,23 @@ pub static DEOPTIMIZE_UNLESS_OPERATOR_NOT_A_NUMBER_OR_ODDBALL_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DeoptimizeUnlessOperatorVtable::<{ DeoptimizeReason::NotANumberOrOddball as u8 }> {
-        destroy:
-            DeoptimizeUnlessOperator::<{ DeoptimizeReason::NotANumberOrOddball as u8 }>::destroy_not_a_number_or_oddball,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DeoptimizeUnlessOperator::<{ DeoptimizeReason::NotANumberOrOddball as u8 }>::destroy_not_a_number_or_oddball(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<DeoptimizeUnlessOperator<{ DeoptimizeReason::NotANumberOrOddball as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<DeoptimizeParameters>>::equals_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<DeoptimizeParameters>>::hash_code_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).hash_code_3() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7094,30 +6389,23 @@ pub static DEOPTIMIZE_UNLESS_OPERATOR_NOT_A_SMI_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DeoptimizeUnlessOperatorVtable::<{ DeoptimizeReason::NotASmi as u8 }> {
-        destroy: DeoptimizeUnlessOperator::<{ DeoptimizeReason::NotASmi as u8 }>::destroy_not_a_smi,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DeoptimizeUnlessOperator::<{ DeoptimizeReason::NotASmi as u8 }>::destroy_not_a_smi(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<DeoptimizeUnlessOperator<{ DeoptimizeReason::NotASmi as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<DeoptimizeParameters>>::equals_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<DeoptimizeParameters>>::hash_code_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).hash_code_3() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7128,30 +6416,23 @@ pub static DEOPTIMIZE_UNLESS_OPERATOR_OUT_OF_BOUNDS_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DeoptimizeUnlessOperatorVtable::<{ DeoptimizeReason::OutOfBounds as u8 }> {
-        destroy: DeoptimizeUnlessOperator::<{ DeoptimizeReason::OutOfBounds as u8 }>::destroy_out_of_bounds,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DeoptimizeUnlessOperator::<{ DeoptimizeReason::OutOfBounds as u8 }>::destroy_out_of_bounds(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<DeoptimizeUnlessOperator<{ DeoptimizeReason::OutOfBounds as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<DeoptimizeParameters>>::equals_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<DeoptimizeParameters>>::hash_code_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).hash_code_3() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7162,30 +6443,23 @@ pub static DEOPTIMIZE_UNLESS_OPERATOR_WRONG_INSTANCE_TYPE_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DeoptimizeUnlessOperatorVtable::<{ DeoptimizeReason::WrongInstanceType as u8 }> {
-        destroy: DeoptimizeUnlessOperator::<{ DeoptimizeReason::WrongInstanceType as u8 }>::destroy_wrong_instance_type,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DeoptimizeUnlessOperator::<{ DeoptimizeReason::WrongInstanceType as u8 }>::destroy_wrong_instance_type(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<DeoptimizeUnlessOperator<{ DeoptimizeReason::WrongInstanceType as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<DeoptimizeParameters>>::equals_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<DeoptimizeParameters>>::hash_code_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).hash_code_3() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7196,33 +6470,31 @@ pub static DEOPTIMIZE_UNLESS_OPERATOR_WRONG_MAP_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DeoptimizeUnlessOperatorVtable::<{ DeoptimizeReason::WrongMap as u8 }> {
-        destroy: DeoptimizeUnlessOperator::<{ DeoptimizeReason::WrongMap as u8 }>::destroy_wrong_map,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DeoptimizeUnlessOperator::<{ DeoptimizeReason::WrongMap as u8 }>::destroy_wrong_map(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<DeoptimizeUnlessOperator<{ DeoptimizeReason::WrongMap as u8 }>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<DeoptimizeParameters>>::equals_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<DeoptimizeParameters>>::hash_code_deoptimize_parameters(
-                p0 as *const Operator1<DeoptimizeParameters>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).equals_2(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>).hash_code_3() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<DeoptimizeParameters>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<DeoptimizeParameters>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
+
+impl<const TRAP_ID: i32, const HAS_FRAME_STATE: bool> TrapIfOperator<TRAP_ID, HAS_FRAME_STATE> {
+    #[inline]
+    pub unsafe fn destroy(&self) { <Operator1<i32>>::destroy(self); }
+}
 
 pub static TRAP_IF_OPERATOR_TRAP_DIV_UNREPRESENTABLE_NO_HAS_FRAME_STATE_VTABLE: rt::Const<(
     rt::VTable<TrapIfOperatorVtable<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, false>>,
@@ -7230,21 +6502,21 @@ pub static TRAP_IF_OPERATOR_TRAP_DIV_UNREPRESENTABLE_NO_HAS_FRAME_STATE_VTABLE: 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapIfOperatorVtable::<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, false> {
-        destroy: TrapIfOperator::<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, false>::destroy_trap_div_unrepresentable,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapIfOperator::<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, false>::destroy_trap_div_unrepresentable(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapIfOperator<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, false>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7255,21 +6527,21 @@ pub static TRAP_IF_OPERATOR_TRAP_DIV_UNREPRESENTABLE_HAS_FRAME_STATE_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapIfOperatorVtable::<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, true> {
-        destroy: TrapIfOperator::<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, true>::destroy_trap_div_unrepresentable,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapIfOperator::<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, true>::destroy_trap_div_unrepresentable(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapIfOperator<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, true>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7280,21 +6552,21 @@ pub static TRAP_IF_OPERATOR_TRAP_FLOAT_UNREPRESENTABLE_NO_HAS_FRAME_STATE_VTABLE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapIfOperatorVtable::<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, false> {
-        destroy: TrapIfOperator::<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, false>::destroy_trap_float_unrepresentable,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapIfOperator::<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, false>::destroy_trap_float_unrepresentable(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapIfOperator<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, false>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7305,24 +6577,29 @@ pub static TRAP_IF_OPERATOR_TRAP_FLOAT_UNREPRESENTABLE_HAS_FRAME_STATE_VTABLE: r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapIfOperatorVtable::<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, true> {
-        destroy: TrapIfOperator::<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, true>::destroy_trap_float_unrepresentable,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapIfOperator::<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, true>::destroy_trap_float_unrepresentable(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapIfOperator<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, true>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
+
+impl<const TRAP_ID: i32, const HAS_FRAME_STATE: bool> TrapUnlessOperator<TRAP_ID, HAS_FRAME_STATE> {
+    #[inline]
+    pub unsafe fn destroy(&self) { <Operator1<i32>>::destroy(self); }
+}
 
 pub static TRAP_UNLESS_OPERATOR_TRAP_DIV_BY_ZERO_NO_HAS_FRAME_STATE_VTABLE: rt::Const<(
     rt::VTable<TrapUnlessOperatorVtable<{ trap_id::TRAP_DIV_BY_ZERO }, false>>,
@@ -7330,21 +6607,21 @@ pub static TRAP_UNLESS_OPERATOR_TRAP_DIV_BY_ZERO_NO_HAS_FRAME_STATE_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapUnlessOperatorVtable::<{ trap_id::TRAP_DIV_BY_ZERO }, false> {
-        destroy: TrapUnlessOperator::<{ trap_id::TRAP_DIV_BY_ZERO }, false>::destroy_trap_div_by_zero,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapUnlessOperator::<{ trap_id::TRAP_DIV_BY_ZERO }, false>::destroy_trap_div_by_zero(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapUnlessOperator<{ trap_id::TRAP_DIV_BY_ZERO }, false>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7355,21 +6632,21 @@ pub static TRAP_UNLESS_OPERATOR_TRAP_DIV_BY_ZERO_HAS_FRAME_STATE_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapUnlessOperatorVtable::<{ trap_id::TRAP_DIV_BY_ZERO }, true> {
-        destroy: TrapUnlessOperator::<{ trap_id::TRAP_DIV_BY_ZERO }, true>::destroy_trap_div_by_zero,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapUnlessOperator::<{ trap_id::TRAP_DIV_BY_ZERO }, true>::destroy_trap_div_by_zero(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapUnlessOperator<{ trap_id::TRAP_DIV_BY_ZERO }, true>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7380,21 +6657,21 @@ pub static TRAP_UNLESS_OPERATOR_TRAP_DIV_UNREPRESENTABLE_NO_HAS_FRAME_STATE_VTAB
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapUnlessOperatorVtable::<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, false> {
-        destroy: TrapUnlessOperator::<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, false>::destroy_trap_div_unrepresentable,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapUnlessOperator::<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, false>::destroy_trap_div_unrepresentable(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapUnlessOperator<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, false>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7405,21 +6682,21 @@ pub static TRAP_UNLESS_OPERATOR_TRAP_DIV_UNREPRESENTABLE_HAS_FRAME_STATE_VTABLE:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapUnlessOperatorVtable::<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, true> {
-        destroy: TrapUnlessOperator::<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, true>::destroy_trap_div_unrepresentable,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapUnlessOperator::<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, true>::destroy_trap_div_unrepresentable(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapUnlessOperator<{ trap_id::TRAP_DIV_UNREPRESENTABLE }, true>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7430,24 +6707,21 @@ pub static TRAP_UNLESS_OPERATOR_TRAP_FLOAT_UNREPRESENTABLE_NO_HAS_FRAME_STATE_VT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapUnlessOperatorVtable::<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, false> {
-        destroy:
-            TrapUnlessOperator::<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, false>::destroy_trap_float_unrepresentable,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapUnlessOperator::<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, false>::destroy_trap_float_unrepresentable(
-                p0,
-            );
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapUnlessOperator<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, false>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7458,22 +6732,21 @@ pub static TRAP_UNLESS_OPERATOR_TRAP_FLOAT_UNREPRESENTABLE_HAS_FRAME_STATE_VTABL
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapUnlessOperatorVtable::<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, true> {
-        destroy:
-            TrapUnlessOperator::<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, true>::destroy_trap_float_unrepresentable,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapUnlessOperator::<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, true>::destroy_trap_float_unrepresentable(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapUnlessOperator<{ trap_id::TRAP_FLOAT_UNREPRESENTABLE }, true>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7484,21 +6757,21 @@ pub static TRAP_UNLESS_OPERATOR_TRAP_FUNC_SIG_MISMATCH_NO_HAS_FRAME_STATE_VTABLE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapUnlessOperatorVtable::<{ trap_id::TRAP_FUNC_SIG_MISMATCH }, false> {
-        destroy: TrapUnlessOperator::<{ trap_id::TRAP_FUNC_SIG_MISMATCH }, false>::destroy_trap_func_sig_mismatch,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapUnlessOperator::<{ trap_id::TRAP_FUNC_SIG_MISMATCH }, false>::destroy_trap_func_sig_mismatch(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapUnlessOperator<{ trap_id::TRAP_FUNC_SIG_MISMATCH }, false>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7509,21 +6782,21 @@ pub static TRAP_UNLESS_OPERATOR_TRAP_FUNC_SIG_MISMATCH_HAS_FRAME_STATE_VTABLE: r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapUnlessOperatorVtable::<{ trap_id::TRAP_FUNC_SIG_MISMATCH }, true> {
-        destroy: TrapUnlessOperator::<{ trap_id::TRAP_FUNC_SIG_MISMATCH }, true>::destroy_trap_func_sig_mismatch,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapUnlessOperator::<{ trap_id::TRAP_FUNC_SIG_MISMATCH }, true>::destroy_trap_func_sig_mismatch(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapUnlessOperator<{ trap_id::TRAP_FUNC_SIG_MISMATCH }, true>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7534,21 +6807,21 @@ pub static TRAP_UNLESS_OPERATOR_TRAP_MEM_OUT_OF_BOUNDS_NO_HAS_FRAME_STATE_VTABLE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapUnlessOperatorVtable::<{ trap_id::TRAP_MEM_OUT_OF_BOUNDS }, false> {
-        destroy: TrapUnlessOperator::<{ trap_id::TRAP_MEM_OUT_OF_BOUNDS }, false>::destroy_trap_mem_out_of_bounds,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapUnlessOperator::<{ trap_id::TRAP_MEM_OUT_OF_BOUNDS }, false>::destroy_trap_mem_out_of_bounds(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapUnlessOperator<{ trap_id::TRAP_MEM_OUT_OF_BOUNDS }, false>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7559,21 +6832,21 @@ pub static TRAP_UNLESS_OPERATOR_TRAP_MEM_OUT_OF_BOUNDS_HAS_FRAME_STATE_VTABLE: r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapUnlessOperatorVtable::<{ trap_id::TRAP_MEM_OUT_OF_BOUNDS }, true> {
-        destroy: TrapUnlessOperator::<{ trap_id::TRAP_MEM_OUT_OF_BOUNDS }, true>::destroy_trap_mem_out_of_bounds,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapUnlessOperator::<{ trap_id::TRAP_MEM_OUT_OF_BOUNDS }, true>::destroy_trap_mem_out_of_bounds(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapUnlessOperator<{ trap_id::TRAP_MEM_OUT_OF_BOUNDS }, true>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7584,21 +6857,21 @@ pub static TRAP_UNLESS_OPERATOR_TRAP_NULL_FUNC_NO_HAS_FRAME_STATE_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapUnlessOperatorVtable::<{ trap_id::TRAP_NULL_FUNC }, false> {
-        destroy: TrapUnlessOperator::<{ trap_id::TRAP_NULL_FUNC }, false>::destroy_trap_null_func,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapUnlessOperator::<{ trap_id::TRAP_NULL_FUNC }, false>::destroy_trap_null_func(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapUnlessOperator<{ trap_id::TRAP_NULL_FUNC }, false>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7609,21 +6882,21 @@ pub static TRAP_UNLESS_OPERATOR_TRAP_NULL_FUNC_HAS_FRAME_STATE_VTABLE: rt::Const
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapUnlessOperatorVtable::<{ trap_id::TRAP_NULL_FUNC }, true> {
-        destroy: TrapUnlessOperator::<{ trap_id::TRAP_NULL_FUNC }, true>::destroy_trap_null_func,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapUnlessOperator::<{ trap_id::TRAP_NULL_FUNC }, true>::destroy_trap_null_func(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapUnlessOperator<{ trap_id::TRAP_NULL_FUNC }, true>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7634,21 +6907,21 @@ pub static TRAP_UNLESS_OPERATOR_TRAP_REM_BY_ZERO_NO_HAS_FRAME_STATE_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapUnlessOperatorVtable::<{ trap_id::TRAP_REM_BY_ZERO }, false> {
-        destroy: TrapUnlessOperator::<{ trap_id::TRAP_REM_BY_ZERO }, false>::destroy_trap_rem_by_zero,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapUnlessOperator::<{ trap_id::TRAP_REM_BY_ZERO }, false>::destroy_trap_rem_by_zero(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapUnlessOperator<{ trap_id::TRAP_REM_BY_ZERO }, false>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7659,21 +6932,21 @@ pub static TRAP_UNLESS_OPERATOR_TRAP_REM_BY_ZERO_HAS_FRAME_STATE_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapUnlessOperatorVtable::<{ trap_id::TRAP_REM_BY_ZERO }, true> {
-        destroy: TrapUnlessOperator::<{ trap_id::TRAP_REM_BY_ZERO }, true>::destroy_trap_rem_by_zero,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapUnlessOperator::<{ trap_id::TRAP_REM_BY_ZERO }, true>::destroy_trap_rem_by_zero(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapUnlessOperator<{ trap_id::TRAP_REM_BY_ZERO }, true>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7684,21 +6957,21 @@ pub static TRAP_UNLESS_OPERATOR_TRAP_TABLE_OUT_OF_BOUNDS_NO_HAS_FRAME_STATE_VTAB
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapUnlessOperatorVtable::<{ trap_id::TRAP_TABLE_OUT_OF_BOUNDS }, false> {
-        destroy: TrapUnlessOperator::<{ trap_id::TRAP_TABLE_OUT_OF_BOUNDS }, false>::destroy_trap_table_out_of_bounds,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapUnlessOperator::<{ trap_id::TRAP_TABLE_OUT_OF_BOUNDS }, false>::destroy_trap_table_out_of_bounds(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapUnlessOperator<{ trap_id::TRAP_TABLE_OUT_OF_BOUNDS }, false>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7709,21 +6982,21 @@ pub static TRAP_UNLESS_OPERATOR_TRAP_TABLE_OUT_OF_BOUNDS_HAS_FRAME_STATE_VTABLE:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapUnlessOperatorVtable::<{ trap_id::TRAP_TABLE_OUT_OF_BOUNDS }, true> {
-        destroy: TrapUnlessOperator::<{ trap_id::TRAP_TABLE_OUT_OF_BOUNDS }, true>::destroy_trap_table_out_of_bounds,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapUnlessOperator::<{ trap_id::TRAP_TABLE_OUT_OF_BOUNDS }, true>::destroy_trap_table_out_of_bounds(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapUnlessOperator<{ trap_id::TRAP_TABLE_OUT_OF_BOUNDS }, true>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7734,21 +7007,21 @@ pub static TRAP_UNLESS_OPERATOR_TRAP_UNREACHABLE_NO_HAS_FRAME_STATE_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapUnlessOperatorVtable::<{ trap_id::TRAP_UNREACHABLE }, false> {
-        destroy: TrapUnlessOperator::<{ trap_id::TRAP_UNREACHABLE }, false>::destroy_trap_unreachable,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapUnlessOperator::<{ trap_id::TRAP_UNREACHABLE }, false>::destroy_trap_unreachable(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapUnlessOperator<{ trap_id::TRAP_UNREACHABLE }, false>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7759,24 +7032,29 @@ pub static TRAP_UNLESS_OPERATOR_TRAP_UNREACHABLE_HAS_FRAME_STATE_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TrapUnlessOperatorVtable::<{ trap_id::TRAP_UNREACHABLE }, true> {
-        destroy: TrapUnlessOperator::<{ trap_id::TRAP_UNREACHABLE }, true>::destroy_trap_unreachable,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TrapUnlessOperator::<{ trap_id::TRAP_UNREACHABLE }, true>::destroy_trap_unreachable(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<TrapUnlessOperator<{ trap_id::TRAP_UNREACHABLE }, true>>(),
             );
         },
-        equals: |p0, p1| unsafe { <Operator1<i32>>::equals_trap_id(p0 as *const Operator1<i32>, p1) },
-        hash_code: |p0| unsafe { <Operator1<i32>>::hash_code_trap_id(p0 as *const Operator1<i32>) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<i32>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<i32>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<i32>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<i32>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
+
+impl<const REP: u8, const INPUT_COUNT: i32> PhiOperator<REP, INPUT_COUNT> {
+    #[inline]
+    pub unsafe fn destroy(&self) { <Operator1<MachineRepresentation>>::destroy(self); }
+}
 
 pub static PHI_OPERATOR_2_BIT_VTABLE: rt::Const<(
     rt::VTable<PhiOperatorVtable<{ MachineRepresentation::Bit as u8 }, 2>>,
@@ -7784,30 +7062,23 @@ pub static PHI_OPERATOR_2_BIT_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PhiOperatorVtable::<{ MachineRepresentation::Bit as u8 }, 2> {
-        destroy: PhiOperator::<{ MachineRepresentation::Bit as u8 }, 2>::destroy_2_bit,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PhiOperator::<{ MachineRepresentation::Bit as u8 }, 2>::destroy_2_bit(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<PhiOperator<{ MachineRepresentation::Bit as u8 }, 2>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<MachineRepresentation>>::equals_machine_representation(
-                p0 as *const Operator1<MachineRepresentation>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<MachineRepresentation>>::hash_code_machine_representation(
-                p0 as *const Operator1<MachineRepresentation>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<MachineRepresentation>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<MachineRepresentation>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7818,30 +7089,23 @@ pub static PHI_OPERATOR_2_FLOAT64_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PhiOperatorVtable::<{ MachineRepresentation::Float64 as u8 }, 2> {
-        destroy: PhiOperator::<{ MachineRepresentation::Float64 as u8 }, 2>::destroy_2_float64,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PhiOperator::<{ MachineRepresentation::Float64 as u8 }, 2>::destroy_2_float64(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<PhiOperator<{ MachineRepresentation::Float64 as u8 }, 2>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<MachineRepresentation>>::equals_machine_representation(
-                p0 as *const Operator1<MachineRepresentation>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<MachineRepresentation>>::hash_code_machine_representation(
-                p0 as *const Operator1<MachineRepresentation>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<MachineRepresentation>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<MachineRepresentation>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7852,30 +7116,23 @@ pub static PHI_OPERATOR_1_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PhiOperatorVtable::<{ MachineRepresentation::Tagged as u8 }, 1> {
-        destroy: PhiOperator::<{ MachineRepresentation::Tagged as u8 }, 1>::destroy_1,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PhiOperator::<{ MachineRepresentation::Tagged as u8 }, 1>::destroy_1(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<PhiOperator<{ MachineRepresentation::Tagged as u8 }, 1>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<MachineRepresentation>>::equals_machine_representation(
-                p0 as *const Operator1<MachineRepresentation>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<MachineRepresentation>>::hash_code_machine_representation(
-                p0 as *const Operator1<MachineRepresentation>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<MachineRepresentation>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<MachineRepresentation>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7886,30 +7143,23 @@ pub static PHI_OPERATOR_2_TAGGED_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PhiOperatorVtable::<{ MachineRepresentation::Tagged as u8 }, 2> {
-        destroy: PhiOperator::<{ MachineRepresentation::Tagged as u8 }, 2>::destroy_2_tagged,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PhiOperator::<{ MachineRepresentation::Tagged as u8 }, 2>::destroy_2_tagged(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<PhiOperator<{ MachineRepresentation::Tagged as u8 }, 2>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<MachineRepresentation>>::equals_machine_representation(
-                p0 as *const Operator1<MachineRepresentation>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<MachineRepresentation>>::hash_code_machine_representation(
-                p0 as *const Operator1<MachineRepresentation>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<MachineRepresentation>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<MachineRepresentation>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7920,30 +7170,23 @@ pub static PHI_OPERATOR_3_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PhiOperatorVtable::<{ MachineRepresentation::Tagged as u8 }, 3> {
-        destroy: PhiOperator::<{ MachineRepresentation::Tagged as u8 }, 3>::destroy_3,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PhiOperator::<{ MachineRepresentation::Tagged as u8 }, 3>::destroy_3(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<PhiOperator<{ MachineRepresentation::Tagged as u8 }, 3>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<MachineRepresentation>>::equals_machine_representation(
-                p0 as *const Operator1<MachineRepresentation>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<MachineRepresentation>>::hash_code_machine_representation(
-                p0 as *const Operator1<MachineRepresentation>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<MachineRepresentation>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<MachineRepresentation>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7954,30 +7197,23 @@ pub static PHI_OPERATOR_4_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PhiOperatorVtable::<{ MachineRepresentation::Tagged as u8 }, 4> {
-        destroy: PhiOperator::<{ MachineRepresentation::Tagged as u8 }, 4>::destroy_4,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PhiOperator::<{ MachineRepresentation::Tagged as u8 }, 4>::destroy_4(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<PhiOperator<{ MachineRepresentation::Tagged as u8 }, 4>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<MachineRepresentation>>::equals_machine_representation(
-                p0 as *const Operator1<MachineRepresentation>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<MachineRepresentation>>::hash_code_machine_representation(
-                p0 as *const Operator1<MachineRepresentation>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<MachineRepresentation>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<MachineRepresentation>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -7988,30 +7224,23 @@ pub static PHI_OPERATOR_5_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PhiOperatorVtable::<{ MachineRepresentation::Tagged as u8 }, 5> {
-        destroy: PhiOperator::<{ MachineRepresentation::Tagged as u8 }, 5>::destroy_5,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PhiOperator::<{ MachineRepresentation::Tagged as u8 }, 5>::destroy_5(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<PhiOperator<{ MachineRepresentation::Tagged as u8 }, 5>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<MachineRepresentation>>::equals_machine_representation(
-                p0 as *const Operator1<MachineRepresentation>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<MachineRepresentation>>::hash_code_machine_representation(
-                p0 as *const Operator1<MachineRepresentation>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<MachineRepresentation>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<MachineRepresentation>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -8022,30 +7251,23 @@ pub static PHI_OPERATOR_6_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PhiOperatorVtable::<{ MachineRepresentation::Tagged as u8 }, 6> {
-        destroy: PhiOperator::<{ MachineRepresentation::Tagged as u8 }, 6>::destroy_6,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PhiOperator::<{ MachineRepresentation::Tagged as u8 }, 6>::destroy_6(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<PhiOperator<{ MachineRepresentation::Tagged as u8 }, 6>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<MachineRepresentation>>::equals_machine_representation(
-                p0 as *const Operator1<MachineRepresentation>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<MachineRepresentation>>::hash_code_machine_representation(
-                p0 as *const Operator1<MachineRepresentation>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<MachineRepresentation>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<MachineRepresentation>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -8056,48 +7278,49 @@ pub static PHI_OPERATOR_2_WORD32_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PhiOperatorVtable::<{ MachineRepresentation::Word32 as u8 }, 2> {
-        destroy: PhiOperator::<{ MachineRepresentation::Word32 as u8 }, 2>::destroy_2_word32,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PhiOperator::<{ MachineRepresentation::Word32 as u8 }, 2>::destroy_2_word32(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<PhiOperator<{ MachineRepresentation::Word32 as u8 }, 2>>(),
             );
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<MachineRepresentation>>::equals_machine_representation(
-                p0 as *const Operator1<MachineRepresentation>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<MachineRepresentation>>::hash_code_machine_representation(
-                p0 as *const Operator1<MachineRepresentation>,
-            )
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<MachineRepresentation>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<MachineRepresentation>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                .print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<MachineRepresentation>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<MachineRepresentation>)
+                .print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
+
+impl<const INPUT_COUNT: i32> InductionVariablePhiOperator<INPUT_COUNT> {
+    #[inline]
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
+}
 
 pub static INDUCTION_VARIABLE_PHI_OPERATOR_4_VTABLE: rt::Const<(rt::VTable<InductionVariablePhiOperatorVtable<4>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: InductionVariablePhiOperatorVtable::<4> {
-            destroy: InductionVariablePhiOperator::<4>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                InductionVariablePhiOperator::<4>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<InductionVariablePhiOperator<4>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(
+                    Ptr::new(p0 as *mut rt::c_void),
+                    size_of::<InductionVariablePhiOperator<4>>(),
+                );
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8107,15 +7330,18 @@ pub static INDUCTION_VARIABLE_PHI_OPERATOR_5_VTABLE: rt::Const<(rt::VTable<Induc
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: InductionVariablePhiOperatorVtable::<5> {
-            destroy: InductionVariablePhiOperator::<5>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                InductionVariablePhiOperator::<5>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<InductionVariablePhiOperator<5>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(
+                    Ptr::new(p0 as *mut rt::c_void),
+                    size_of::<InductionVariablePhiOperator<5>>(),
+                );
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8125,15 +7351,18 @@ pub static INDUCTION_VARIABLE_PHI_OPERATOR_6_VTABLE: rt::Const<(rt::VTable<Induc
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: InductionVariablePhiOperatorVtable::<6> {
-            destroy: InductionVariablePhiOperator::<6>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                InductionVariablePhiOperator::<6>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<InductionVariablePhiOperator<6>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(
+                    Ptr::new(p0 as *mut rt::c_void),
+                    size_of::<InductionVariablePhiOperator<6>>(),
+                );
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8143,48 +7372,46 @@ pub static INDUCTION_VARIABLE_PHI_OPERATOR_7_VTABLE: rt::Const<(rt::VTable<Induc
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: InductionVariablePhiOperatorVtable::<7> {
-            destroy: InductionVariablePhiOperator::<7>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                InductionVariablePhiOperator::<7>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<InductionVariablePhiOperator<7>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(
+                    Ptr::new(p0 as *mut rt::c_void),
+                    size_of::<InductionVariablePhiOperator<7>>(),
+                );
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
+
+impl<const INDEX: i32> ParameterOperator<INDEX> {
+    #[inline]
+    pub unsafe fn destroy(&self) { <Operator1<ParameterInfo>>::destroy(self); }
+}
 
 pub static PARAMETER_OPERATOR_0_VTABLE: rt::Const<(rt::VTable<ParameterOperatorVtable<0>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ParameterOperatorVtable::<0> {
-            destroy: ParameterOperator::<0>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ParameterOperator::<0>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ParameterOperator<0>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ParameterOperator<0>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<ParameterInfo>>::equals_parameter_info(p0 as *const Operator1<ParameterInfo>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<ParameterInfo>>::hash_code_parameter_info(p0 as *const Operator1<ParameterInfo>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<ParameterInfo>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<ParameterInfo>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<ParameterInfo>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<ParameterInfo>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<ParameterInfo>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<ParameterInfo>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8194,30 +7421,20 @@ pub static PARAMETER_OPERATOR_1_VTABLE: rt::Const<(rt::VTable<ParameterOperatorV
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ParameterOperatorVtable::<1> {
-            destroy: ParameterOperator::<1>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ParameterOperator::<1>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ParameterOperator<1>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ParameterOperator<1>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<ParameterInfo>>::equals_parameter_info(p0 as *const Operator1<ParameterInfo>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<ParameterInfo>>::hash_code_parameter_info(p0 as *const Operator1<ParameterInfo>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<ParameterInfo>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<ParameterInfo>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<ParameterInfo>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<ParameterInfo>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<ParameterInfo>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<ParameterInfo>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8227,30 +7444,20 @@ pub static PARAMETER_OPERATOR_2_VTABLE: rt::Const<(rt::VTable<ParameterOperatorV
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ParameterOperatorVtable::<2> {
-            destroy: ParameterOperator::<2>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ParameterOperator::<2>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ParameterOperator<2>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ParameterOperator<2>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<ParameterInfo>>::equals_parameter_info(p0 as *const Operator1<ParameterInfo>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<ParameterInfo>>::hash_code_parameter_info(p0 as *const Operator1<ParameterInfo>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<ParameterInfo>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<ParameterInfo>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<ParameterInfo>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<ParameterInfo>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<ParameterInfo>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<ParameterInfo>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8260,30 +7467,20 @@ pub static PARAMETER_OPERATOR_3_VTABLE: rt::Const<(rt::VTable<ParameterOperatorV
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ParameterOperatorVtable::<3> {
-            destroy: ParameterOperator::<3>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ParameterOperator::<3>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ParameterOperator<3>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ParameterOperator<3>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<ParameterInfo>>::equals_parameter_info(p0 as *const Operator1<ParameterInfo>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<ParameterInfo>>::hash_code_parameter_info(p0 as *const Operator1<ParameterInfo>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<ParameterInfo>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<ParameterInfo>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<ParameterInfo>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<ParameterInfo>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<ParameterInfo>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<ParameterInfo>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8293,30 +7490,20 @@ pub static PARAMETER_OPERATOR_4_VTABLE: rt::Const<(rt::VTable<ParameterOperatorV
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ParameterOperatorVtable::<4> {
-            destroy: ParameterOperator::<4>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ParameterOperator::<4>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ParameterOperator<4>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ParameterOperator<4>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<ParameterInfo>>::equals_parameter_info(p0 as *const Operator1<ParameterInfo>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<ParameterInfo>>::hash_code_parameter_info(p0 as *const Operator1<ParameterInfo>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<ParameterInfo>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<ParameterInfo>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<ParameterInfo>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<ParameterInfo>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<ParameterInfo>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<ParameterInfo>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8326,30 +7513,20 @@ pub static PARAMETER_OPERATOR_5_VTABLE: rt::Const<(rt::VTable<ParameterOperatorV
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ParameterOperatorVtable::<5> {
-            destroy: ParameterOperator::<5>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ParameterOperator::<5>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ParameterOperator<5>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ParameterOperator<5>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<ParameterInfo>>::equals_parameter_info(p0 as *const Operator1<ParameterInfo>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<ParameterInfo>>::hash_code_parameter_info(p0 as *const Operator1<ParameterInfo>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<ParameterInfo>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<ParameterInfo>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<ParameterInfo>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<ParameterInfo>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<ParameterInfo>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<ParameterInfo>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8359,51 +7536,48 @@ pub static PARAMETER_OPERATOR_6_VTABLE: rt::Const<(rt::VTable<ParameterOperatorV
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ParameterOperatorVtable::<6> {
-            destroy: ParameterOperator::<6>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ParameterOperator::<6>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ParameterOperator<6>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ParameterOperator<6>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<ParameterInfo>>::equals_parameter_info(p0 as *const Operator1<ParameterInfo>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<ParameterInfo>>::hash_code_parameter_info(p0 as *const Operator1<ParameterInfo>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<ParameterInfo>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<ParameterInfo>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<ParameterInfo>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<ParameterInfo>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<ParameterInfo>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<ParameterInfo>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
+
+impl<const INDEX: usize> ProjectionOperator<INDEX> {
+    #[inline]
+    pub unsafe fn destroy(&self) { <Operator1<usize>>::destroy(self); }
+}
 
 pub static PROJECTION_OPERATOR_0_VTABLE: rt::Const<(rt::VTable<ProjectionOperatorVtable<0>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ProjectionOperatorVtable::<0> {
-            destroy: ProjectionOperator::<0>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ProjectionOperator::<0>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ProjectionOperator<0>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ProjectionOperator<0>>());
             },
-            equals: |p0, p1| unsafe { <Operator1<usize>>::equals_usize(p0 as *const Operator1<usize>, p1) },
-            hash_code: |p0| unsafe { <Operator1<usize>>::hash_code_usize(p0 as *const Operator1<usize>) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<usize>).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<usize>).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream_2(p0 as *const Operator1<usize>, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator1<usize>)
+                    .print_to_impl_ostream_2(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream_2(p0 as *const Operator1<usize>, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator1<usize>)
+                    .print_parameter_ostream_2(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8413,51 +7587,48 @@ pub static PROJECTION_OPERATOR_1_VTABLE: rt::Const<(rt::VTable<ProjectionOperato
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ProjectionOperatorVtable::<1> {
-            destroy: ProjectionOperator::<1>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ProjectionOperator::<1>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ProjectionOperator<1>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ProjectionOperator<1>>());
             },
-            equals: |p0, p1| unsafe { <Operator1<usize>>::equals_usize(p0 as *const Operator1<usize>, p1) },
-            hash_code: |p0| unsafe { <Operator1<usize>>::hash_code_usize(p0 as *const Operator1<usize>) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<usize>).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<usize>).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream_2(p0 as *const Operator1<usize>, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator1<usize>)
+                    .print_to_impl_ostream_2(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream_2(p0 as *const Operator1<usize>, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator1<usize>)
+                    .print_parameter_ostream_2(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
+
+impl<const INPUT_COUNT: i32> StateValuesOperator<INPUT_COUNT> {
+    #[inline]
+    pub unsafe fn destroy(&self) { <Operator1<SparseInputMask>>::destroy(self); }
+}
 
 pub static STATE_VALUES_OPERATOR_0_VTABLE: rt::Const<(rt::VTable<StateValuesOperatorVtable<0>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StateValuesOperatorVtable::<0> {
-            destroy: StateValuesOperator::<0>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StateValuesOperator::<0>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<StateValuesOperator<0>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<StateValuesOperator<0>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<SparseInputMask>>::equals_sparse_input_mask(p0 as *const Operator1<SparseInputMask>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<SparseInputMask>>::hash_code_sparse_input_mask(p0 as *const Operator1<SparseInputMask>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8467,30 +7638,20 @@ pub static STATE_VALUES_OPERATOR_10_VTABLE: rt::Const<(rt::VTable<StateValuesOpe
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StateValuesOperatorVtable::<10> {
-            destroy: StateValuesOperator::<10>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StateValuesOperator::<10>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<StateValuesOperator<10>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<StateValuesOperator<10>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<SparseInputMask>>::equals_sparse_input_mask(p0 as *const Operator1<SparseInputMask>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<SparseInputMask>>::hash_code_sparse_input_mask(p0 as *const Operator1<SparseInputMask>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8500,30 +7661,20 @@ pub static STATE_VALUES_OPERATOR_11_VTABLE: rt::Const<(rt::VTable<StateValuesOpe
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StateValuesOperatorVtable::<11> {
-            destroy: StateValuesOperator::<11>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StateValuesOperator::<11>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<StateValuesOperator<11>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<StateValuesOperator<11>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<SparseInputMask>>::equals_sparse_input_mask(p0 as *const Operator1<SparseInputMask>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<SparseInputMask>>::hash_code_sparse_input_mask(p0 as *const Operator1<SparseInputMask>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8533,30 +7684,20 @@ pub static STATE_VALUES_OPERATOR_12_VTABLE: rt::Const<(rt::VTable<StateValuesOpe
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StateValuesOperatorVtable::<12> {
-            destroy: StateValuesOperator::<12>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StateValuesOperator::<12>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<StateValuesOperator<12>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<StateValuesOperator<12>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<SparseInputMask>>::equals_sparse_input_mask(p0 as *const Operator1<SparseInputMask>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<SparseInputMask>>::hash_code_sparse_input_mask(p0 as *const Operator1<SparseInputMask>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8566,30 +7707,20 @@ pub static STATE_VALUES_OPERATOR_13_VTABLE: rt::Const<(rt::VTable<StateValuesOpe
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StateValuesOperatorVtable::<13> {
-            destroy: StateValuesOperator::<13>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StateValuesOperator::<13>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<StateValuesOperator<13>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<StateValuesOperator<13>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<SparseInputMask>>::equals_sparse_input_mask(p0 as *const Operator1<SparseInputMask>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<SparseInputMask>>::hash_code_sparse_input_mask(p0 as *const Operator1<SparseInputMask>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8599,30 +7730,20 @@ pub static STATE_VALUES_OPERATOR_14_VTABLE: rt::Const<(rt::VTable<StateValuesOpe
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StateValuesOperatorVtable::<14> {
-            destroy: StateValuesOperator::<14>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StateValuesOperator::<14>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<StateValuesOperator<14>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<StateValuesOperator<14>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<SparseInputMask>>::equals_sparse_input_mask(p0 as *const Operator1<SparseInputMask>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<SparseInputMask>>::hash_code_sparse_input_mask(p0 as *const Operator1<SparseInputMask>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8632,30 +7753,20 @@ pub static STATE_VALUES_OPERATOR_1_VTABLE: rt::Const<(rt::VTable<StateValuesOper
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StateValuesOperatorVtable::<1> {
-            destroy: StateValuesOperator::<1>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StateValuesOperator::<1>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<StateValuesOperator<1>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<StateValuesOperator<1>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<SparseInputMask>>::equals_sparse_input_mask(p0 as *const Operator1<SparseInputMask>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<SparseInputMask>>::hash_code_sparse_input_mask(p0 as *const Operator1<SparseInputMask>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8665,30 +7776,20 @@ pub static STATE_VALUES_OPERATOR_2_VTABLE: rt::Const<(rt::VTable<StateValuesOper
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StateValuesOperatorVtable::<2> {
-            destroy: StateValuesOperator::<2>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StateValuesOperator::<2>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<StateValuesOperator<2>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<StateValuesOperator<2>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<SparseInputMask>>::equals_sparse_input_mask(p0 as *const Operator1<SparseInputMask>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<SparseInputMask>>::hash_code_sparse_input_mask(p0 as *const Operator1<SparseInputMask>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8698,30 +7799,20 @@ pub static STATE_VALUES_OPERATOR_3_VTABLE: rt::Const<(rt::VTable<StateValuesOper
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StateValuesOperatorVtable::<3> {
-            destroy: StateValuesOperator::<3>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StateValuesOperator::<3>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<StateValuesOperator<3>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<StateValuesOperator<3>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<SparseInputMask>>::equals_sparse_input_mask(p0 as *const Operator1<SparseInputMask>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<SparseInputMask>>::hash_code_sparse_input_mask(p0 as *const Operator1<SparseInputMask>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8731,30 +7822,20 @@ pub static STATE_VALUES_OPERATOR_4_VTABLE: rt::Const<(rt::VTable<StateValuesOper
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StateValuesOperatorVtable::<4> {
-            destroy: StateValuesOperator::<4>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StateValuesOperator::<4>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<StateValuesOperator<4>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<StateValuesOperator<4>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<SparseInputMask>>::equals_sparse_input_mask(p0 as *const Operator1<SparseInputMask>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<SparseInputMask>>::hash_code_sparse_input_mask(p0 as *const Operator1<SparseInputMask>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8764,30 +7845,20 @@ pub static STATE_VALUES_OPERATOR_5_VTABLE: rt::Const<(rt::VTable<StateValuesOper
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StateValuesOperatorVtable::<5> {
-            destroy: StateValuesOperator::<5>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StateValuesOperator::<5>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<StateValuesOperator<5>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<StateValuesOperator<5>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<SparseInputMask>>::equals_sparse_input_mask(p0 as *const Operator1<SparseInputMask>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<SparseInputMask>>::hash_code_sparse_input_mask(p0 as *const Operator1<SparseInputMask>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8797,30 +7868,20 @@ pub static STATE_VALUES_OPERATOR_6_VTABLE: rt::Const<(rt::VTable<StateValuesOper
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StateValuesOperatorVtable::<6> {
-            destroy: StateValuesOperator::<6>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StateValuesOperator::<6>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<StateValuesOperator<6>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<StateValuesOperator<6>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<SparseInputMask>>::equals_sparse_input_mask(p0 as *const Operator1<SparseInputMask>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<SparseInputMask>>::hash_code_sparse_input_mask(p0 as *const Operator1<SparseInputMask>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8830,30 +7891,20 @@ pub static STATE_VALUES_OPERATOR_7_VTABLE: rt::Const<(rt::VTable<StateValuesOper
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StateValuesOperatorVtable::<7> {
-            destroy: StateValuesOperator::<7>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StateValuesOperator::<7>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<StateValuesOperator<7>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<StateValuesOperator<7>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<SparseInputMask>>::equals_sparse_input_mask(p0 as *const Operator1<SparseInputMask>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<SparseInputMask>>::hash_code_sparse_input_mask(p0 as *const Operator1<SparseInputMask>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -8863,40 +7914,30 @@ pub static STATE_VALUES_OPERATOR_8_VTABLE: rt::Const<(rt::VTable<StateValuesOper
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StateValuesOperatorVtable::<8> {
-            destroy: StateValuesOperator::<8>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StateValuesOperator::<8>::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<StateValuesOperator<8>>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<StateValuesOperator<8>>());
             },
-            equals: |p0, p1| unsafe {
-                <Operator1<SparseInputMask>>::equals_sparse_input_mask(p0 as *const Operator1<SparseInputMask>, p1)
-            },
-            hash_code: |p0| unsafe {
-                <Operator1<SparseInputMask>>::hash_code_sparse_input_mask(p0 as *const Operator1<SparseInputMask>)
-            },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).equals_2(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<SparseInputMask>).hash_code_2() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator1::print_to_impl_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_to_impl_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
             print_parameter: |p0, p1, p2| unsafe {
-                Operator1::print_parameter_ostream(
-                    p0 as *const Operator1<SparseInputMask>,
-                    p1,
-                    PrintVerbosity::from_raw(p2),
-                )
+                Ptr::new(p0 as *mut Operator1<SparseInputMask>)
+                    .print_parameter_ostream(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
 
-pub unsafe fn get_common_operator_global_cache() -> *mut CommonOperatorGlobalCache {
+pub unsafe fn get_common_operator_global_cache() -> Ptr<CommonOperatorGlobalCache> {
     if GET_COMMON_OPERATOR_GLOBAL_CACHE_OBJECT_GUARD.begin() {
-        LeakyObject::<CommonOperatorGlobalCache>::construct(GET_COMMON_OPERATOR_GLOBAL_CACHE_OBJECT.p());
+        GET_COMMON_OPERATOR_GLOBAL_CACHE_OBJECT.p().construct_common_operator_global_cache();
         GET_COMMON_OPERATOR_GLOBAL_CACHE_OBJECT_GUARD.end();
     }
-    LeakyObject::<CommonOperatorGlobalCache>::get(GET_COMMON_OPERATOR_GLOBAL_CACHE_OBJECT.p())
+    GET_COMMON_OPERATOR_GLOBAL_CACHE_OBJECT.p().get()
 }
 
 pub static GET_COMMON_OPERATOR_GLOBAL_CACHE_OBJECT: rt::Global<LeakyObject<CommonOperatorGlobalCache>> =
@@ -8905,95 +7946,62 @@ pub static GET_COMMON_OPERATOR_GLOBAL_CACHE_OBJECT: rt::Global<LeakyObject<Commo
 pub static GET_COMMON_OPERATOR_GLOBAL_CACHE_OBJECT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl CommonOperatorBuilder {
-    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
-        (*this).cache = get_common_operator_global_cache();
-        (*this).zone = zone;
-    }
-}
-
-rt::forward!(CommonOperatorBuilder as ConstructWithZone: construct(this: *mut Self, zone: *mut Zone) = Self::construct);
-
-impl CommonOperatorBuilder {
-    pub unsafe fn checkpoint(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).checkpoint_operator as *const Operator
+    pub unsafe fn construct(&self, zone: Ptr<Zone>) {
+        self.m().cache = get_common_operator_global_cache();
+        self.m().zone = zone;
     }
 
-    pub unsafe fn dead(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).dead_operator as *const Operator
-    }
+    pub unsafe fn checkpoint(&self) -> Ptr<Operator> { self.cache.checkpoint_operator.p().cast() }
 
-    pub unsafe fn finish_region(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).finish_region_operator as *const Operator
-    }
+    pub unsafe fn dead(&self) -> Ptr<Operator> { self.cache.dead_operator.p().cast() }
 
-    pub unsafe fn if_exception(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).if_exception_operator as *const Operator
-    }
+    pub unsafe fn finish_region(&self) -> Ptr<Operator> { self.cache.finish_region_operator.p().cast() }
 
-    pub unsafe fn if_false(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).if_false_operator as *const Operator
-    }
+    pub unsafe fn if_exception(&self) -> Ptr<Operator> { self.cache.if_exception_operator.p().cast() }
 
-    pub unsafe fn if_success(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).if_success_operator as *const Operator
-    }
+    pub unsafe fn if_false(&self) -> Ptr<Operator> { self.cache.if_false_operator.p().cast() }
 
-    pub unsafe fn if_true(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).if_true_operator as *const Operator
-    }
+    pub unsafe fn if_success(&self) -> Ptr<Operator> { self.cache.if_success_operator.p().cast() }
 
-    pub unsafe fn loop_exit(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).loop_exit_operator as *const Operator
-    }
+    pub unsafe fn if_true(&self) -> Ptr<Operator> { self.cache.if_true_operator.p().cast() }
 
-    pub unsafe fn loop_exit_effect(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).loop_exit_effect_operator as *const Operator
-    }
+    pub unsafe fn loop_exit(&self) -> Ptr<Operator> { self.cache.loop_exit_operator.p().cast() }
+
+    pub unsafe fn loop_exit_effect(&self) -> Ptr<Operator> { self.cache.loop_exit_effect_operator.p().cast() }
 
     /// A dummy value node temporarily used as input when the actual value doesn't
     /// matter. This operator is inserted only in SimplifiedLowering and is
     /// expected to not survive dead code elimination.
-    pub unsafe fn plug(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).plug_operator as *const Operator
-    }
+    pub unsafe fn plug(&self) -> Ptr<Operator> { self.cache.plug_operator.p().cast() }
 
-    pub unsafe fn retain(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).retain_operator as *const Operator
-    }
+    pub unsafe fn retain(&self) -> Ptr<Operator> { self.cache.retain_operator.p().cast() }
 
-    pub unsafe fn terminate(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).terminate_operator as *const Operator
-    }
+    pub unsafe fn terminate(&self) -> Ptr<Operator> { self.cache.terminate_operator.p().cast() }
 
-    pub unsafe fn throw(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).throw_operator as *const Operator
-    }
+    pub unsafe fn throw(&self) -> Ptr<Operator> { self.cache.throw_operator.p().cast() }
 
-    pub unsafe fn unreachable(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).unreachable_operator as *const Operator
-    }
+    pub unsafe fn unreachable(&self) -> Ptr<Operator> { self.cache.unreachable_operator.p().cast() }
 
-    pub unsafe fn end(this: *mut Self, control_input_count: usize) -> *const Operator {
+    pub unsafe fn end(&self, control_input_count: usize) -> Ptr<Operator> {
         match control_input_count {
-            1 => return &raw const (*(*this).cache).end1_operator as *const Operator,
-            2 => return &raw const (*(*this).cache).end2_operator as *const Operator,
-            3 => return &raw const (*(*this).cache).end3_operator as *const Operator,
-            4 => return &raw const (*(*this).cache).end4_operator as *const Operator,
-            5 => return &raw const (*(*this).cache).end5_operator as *const Operator,
-            6 => return &raw const (*(*this).cache).end6_operator as *const Operator,
-            7 => return &raw const (*(*this).cache).end7_operator as *const Operator,
-            8 => return &raw const (*(*this).cache).end8_operator as *const Operator,
+            1 => return self.cache.end1_operator.p().cast(),
+            2 => return self.cache.end2_operator.p().cast(),
+            3 => return self.cache.end3_operator.p().cast(),
+            4 => return self.cache.end4_operator.p().cast(),
+            5 => return self.cache.end5_operator.p().cast(),
+            6 => return self.cache.end6_operator.p().cast(),
+            7 => return self.cache.end7_operator.p().cast(),
+            8 => return self.cache.end8_operator.p().cast(),
             _ => {}
         }
         // Uncached.
         // --
         // name
         // counts
-        Zone::make_operator(
-            Self::zone(this),
+        self.zone().make_operator(
             IrOpcodeValue::End as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            c"End".as_ptr(),
+            c"End".p(),
             0,
             0,
             control_input_count,
@@ -9003,23 +8011,22 @@ impl CommonOperatorBuilder {
         )
     }
 
-    pub unsafe fn return_(this: *mut Self, value_input_count: i32) -> *const Operator {
+    pub unsafe fn return_(&self, value_input_count: i32) -> Ptr<Operator> {
         match value_input_count {
-            1 => return &raw const (*(*this).cache).return1_operator as *const Operator,
-            2 => return &raw const (*(*this).cache).return2_operator as *const Operator,
-            3 => return &raw const (*(*this).cache).return3_operator as *const Operator,
-            4 => return &raw const (*(*this).cache).return4_operator as *const Operator,
+            1 => return self.cache.return1_operator.p().cast(),
+            2 => return self.cache.return2_operator.p().cast(),
+            3 => return self.cache.return3_operator.p().cast(),
+            4 => return self.cache.return4_operator.p().cast(),
             _ => {}
         }
         // Uncached.
         // --
         // name
         // counts
-        Zone::make_operator(
-            Self::zone(this),
+        self.zone().make_operator(
             IrOpcodeValue::Return as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::NoThrow),
-            c"Return".as_ptr(),
+            c"Return".p(),
             value_input_count.wrapping_add(1) as usize,
             1,
             1,
@@ -9029,15 +8036,14 @@ impl CommonOperatorBuilder {
         )
     }
 
-    pub unsafe fn major_gc_for_compiler_testing(this: *mut Self) -> *const Operator {
+    pub unsafe fn major_gc_for_compiler_testing(&self) -> Ptr<Operator> {
         // We put MajorGCForCompilerTesting on both the effect and the control chain
         // so that it doesn't get hoisted out of (or pushed in) branches or move
         // before/after various loads/stores.
-        Zone::make_operator(
-            Self::zone(this),
+        self.zone().make_operator(
             IrOpcodeValue::MajorGCForCompilerTesting as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Foldable),
-            c"MajorGCForCompilerTesting".as_ptr(),
+            c"MajorGCForCompilerTesting".p(),
             0,
             1,
             1,
@@ -9047,102 +8053,92 @@ impl CommonOperatorBuilder {
         )
     }
 
-    pub unsafe fn static_assert(this: *mut Self, source: *const i8) -> *const Operator {
-        Zone::make_operator1::<_, OpEqualTo<*const i8>, OpHash<*const i8>>(
-            Self::zone(this),
-            IrOpcodeValue::StaticAssert as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Foldable),
-            c"StaticAssert".as_ptr(),
-            1,
-            1,
-            0,
-            0,
-            1,
-            0,
-            source,
-        ) as *const Operator
+    pub unsafe fn static_assert(&self, source: Ptr<i8>) -> Ptr<Operator> {
+        self.zone()
+            .make_operator1::<_, OpEqualTo<Ptr<i8>>, OpHash<Ptr<i8>>>(
+                IrOpcodeValue::StaticAssert as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Foldable),
+                c"StaticAssert".p(),
+                1,
+                1,
+                0,
+                0,
+                1,
+                0,
+                source,
+            )
+            .cast()
     }
 
     /// sl_verifier_hint is used only during SimplifiedLowering. It may be introduced
     /// during lowering to provide additional hints for the verifier. These nodes
     /// are removed at the end of SimplifiedLowering after verification.
     pub unsafe fn sl_verifier_hint(
-        this: *mut Self,
-        semantics: *const Operator,
-        override_output_type: *const optional<Type>,
-    ) -> *const Operator {
-        Zone::make_operator1::<_, OpEqualTo<SLVerifierHintParameters>, OpHash<SLVerifierHintParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::SLVerifierHint as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"SLVerifierHint".as_ptr(),
-            1,
-            0,
-            0,
-            1,
-            0,
-            0,
-            SLVerifierHintParameters::new(semantics, *override_output_type),
-        ) as *const Operator
+        &self,
+        semantics: Ptr<Operator>,
+        override_output_type: Ptr<optional_3<Type>>,
+    ) -> Ptr<Operator> {
+        self.zone()
+            .make_operator1::<_, OpEqualTo<SLVerifierHintParameters>, OpHash<SLVerifierHintParameters>>(
+                IrOpcodeValue::SLVerifierHint as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
+                c"SLVerifierHint".p(),
+                1,
+                0,
+                0,
+                1,
+                0,
+                0,
+                SLVerifierHintParameters::new(semantics, *override_output_type),
+            )
+            .cast()
     }
 
     /// TODO(nicohartmann@): Remove the default argument for {semantics} once all
     /// uses are updated.
-    pub unsafe fn branch(this: *mut Self, hint: BranchHint, semantics: BranchSemantics) -> *const Operator {
+    pub unsafe fn branch(&self, hint: BranchHint, semantics: BranchSemantics) -> Ptr<Operator> {
         if matches!(semantics, BranchSemantics::JS) && matches!(hint, BranchHint::None) {
-            return &raw const (*(*this).cache).branch_js_none_operator.base.base;
+            return self.cache.branch_js_none_operator.base.base.p();
         }
         if matches!(semantics, BranchSemantics::JS) && matches!(hint, BranchHint::True) {
-            return &raw const (*(*this).cache).branch_js_true_operator.base.base;
+            return self.cache.branch_js_true_operator.base.base.p();
         }
         if matches!(semantics, BranchSemantics::JS) && matches!(hint, BranchHint::False) {
-            return &raw const (*(*this).cache).branch_js_false_operator.base.base;
+            return self.cache.branch_js_false_operator.base.base.p();
         }
         if matches!(semantics, BranchSemantics::Machine) && matches!(hint, BranchHint::None) {
-            return &raw const (*(*this).cache).branch_machine_none_operator.base.base;
+            return self.cache.branch_machine_none_operator.base.base.p();
         }
         if matches!(semantics, BranchSemantics::Machine) && matches!(hint, BranchHint::True) {
-            return &raw const (*(*this).cache).branch_machine_true_operator.base.base;
+            return self.cache.branch_machine_true_operator.base.base.p();
         }
         if matches!(semantics, BranchSemantics::Machine) && matches!(hint, BranchHint::False) {
-            return &raw const (*(*this).cache).branch_machine_false_operator.base.base;
+            return self.cache.branch_machine_false_operator.base.base.p();
         }
         if matches!(semantics, BranchSemantics::Unspecified) && matches!(hint, BranchHint::None) {
-            return &raw const (*(*this).cache).branch_unspecified_none_operator.base.base;
+            return self.cache.branch_unspecified_none_operator.base.base.p();
         }
         if matches!(semantics, BranchSemantics::Unspecified) && matches!(hint, BranchHint::True) {
-            return &raw const (*(*this).cache).branch_unspecified_true_operator.base.base;
+            return self.cache.branch_unspecified_true_operator.base.base.p();
         }
         if matches!(semantics, BranchSemantics::Unspecified) && matches!(hint, BranchHint::False) {
-            return &raw const (*(*this).cache).branch_unspecified_false_operator.base.base;
+            return self.cache.branch_unspecified_false_operator.base.base.p();
         }
         unreachable!()
     }
 
-    pub unsafe fn deoptimize(
-        this: *mut Self,
-        reason: DeoptimizeReason,
-        feedback: *const FeedbackSource,
-    ) -> *const Operator {
-        if matches!(reason, DeoptimizeReason::MinusZero) && !(*feedback).is_valid() {
-            return &raw const (*(*this).cache).deoptimize_minus_zero_operator.base.base;
+    pub unsafe fn deoptimize(&self, reason: DeoptimizeReason, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
+        if matches!(reason, DeoptimizeReason::MinusZero) && !feedback.is_valid() {
+            return self.cache.deoptimize_minus_zero_operator.base.base.p();
         }
-        if matches!(reason, DeoptimizeReason::WrongMap) && !(*feedback).is_valid() {
-            return &raw const (*(*this).cache).deoptimize_wrong_map_operator.base.base;
+        if matches!(reason, DeoptimizeReason::WrongMap) && !feedback.is_valid() {
+            return self.cache.deoptimize_wrong_map_operator.base.base.p();
         }
-        if matches!(reason, DeoptimizeReason::InsufficientTypeFeedbackForGenericKeyedAccess) && !(*feedback).is_valid()
-        {
-            return &raw const (*(*this).cache)
-                .deoptimize_insufficient_type_feedback_for_generic_keyed_access_operator
-                .base
-                .base;
+        if matches!(reason, DeoptimizeReason::InsufficientTypeFeedbackForGenericKeyedAccess) && !feedback.is_valid() {
+            return self.cache.deoptimize_insufficient_type_feedback_for_generic_keyed_access_operator.base.base.p();
         }
-        if matches!(reason, DeoptimizeReason::InsufficientTypeFeedbackForGenericNamedAccess) && !(*feedback).is_valid()
-        {
-            return &raw const (*(*this).cache)
-                .deoptimize_insufficient_type_feedback_for_generic_named_access_operator
-                .base
-                .base;
+        if matches!(reason, DeoptimizeReason::InsufficientTypeFeedbackForGenericNamedAccess) && !feedback.is_valid() {
+            return self.cache.deoptimize_insufficient_type_feedback_for_generic_named_access_operator.base.base.p();
         }
         // Uncached
         let parameter = DeoptimizeParameters::new(reason, *feedback);
@@ -9151,40 +8147,37 @@ impl CommonOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<DeoptimizeParameters>, OpHash<DeoptimizeParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::Deoptimize as u16,
-            bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            c"Deoptimize".as_ptr(),
-            1,
-            1,
-            1,
-            0,
-            0,
-            1,
-            parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<DeoptimizeParameters>, OpHash<DeoptimizeParameters>>(
+                IrOpcodeValue::Deoptimize as u16,
+                bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
+                c"Deoptimize".p(),
+                1,
+                1,
+                1,
+                0,
+                0,
+                1,
+                parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn deoptimize_if(
-        this: *mut Self,
-        reason: DeoptimizeReason,
-        feedback: *const FeedbackSource,
-    ) -> *const Operator {
-        if matches!(reason, DeoptimizeReason::DivisionByZero) && !(*feedback).is_valid() {
-            return &raw const (*(*this).cache).deoptimize_if_division_by_zero_operator.base.base;
+    pub unsafe fn deoptimize_if(&self, reason: DeoptimizeReason, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
+        if matches!(reason, DeoptimizeReason::DivisionByZero) && !feedback.is_valid() {
+            return self.cache.deoptimize_if_division_by_zero_operator.base.base.p();
         }
-        if matches!(reason, DeoptimizeReason::Hole) && !(*feedback).is_valid() {
-            return &raw const (*(*this).cache).deoptimize_if_hole_operator.base.base;
+        if matches!(reason, DeoptimizeReason::Hole) && !feedback.is_valid() {
+            return self.cache.deoptimize_if_hole_operator.base.base.p();
         }
-        if matches!(reason, DeoptimizeReason::MinusZero) && !(*feedback).is_valid() {
-            return &raw const (*(*this).cache).deoptimize_if_minus_zero_operator.base.base;
+        if matches!(reason, DeoptimizeReason::MinusZero) && !feedback.is_valid() {
+            return self.cache.deoptimize_if_minus_zero_operator.base.base.p();
         }
-        if matches!(reason, DeoptimizeReason::Overflow) && !(*feedback).is_valid() {
-            return &raw const (*(*this).cache).deoptimize_if_overflow_operator.base.base;
+        if matches!(reason, DeoptimizeReason::Overflow) && !feedback.is_valid() {
+            return self.cache.deoptimize_if_overflow_operator.base.base.p();
         }
-        if matches!(reason, DeoptimizeReason::Smi) && !(*feedback).is_valid() {
-            return &raw const (*(*this).cache).deoptimize_if_smi_operator.base.base;
+        if matches!(reason, DeoptimizeReason::Smi) && !feedback.is_valid() {
+            return self.cache.deoptimize_if_smi_operator.base.base.p();
         }
         // Uncached
         let parameter = DeoptimizeParameters::new(reason, *feedback);
@@ -9193,49 +8186,46 @@ impl CommonOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<DeoptimizeParameters>, OpHash<DeoptimizeParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::DeoptimizeIf as u16,
-            bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            c"DeoptimizeIf".as_ptr(),
-            2,
-            1,
-            1,
-            0,
-            1,
-            1,
-            parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<DeoptimizeParameters>, OpHash<DeoptimizeParameters>>(
+                IrOpcodeValue::DeoptimizeIf as u16,
+                bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
+                c"DeoptimizeIf".p(),
+                2,
+                1,
+                1,
+                0,
+                1,
+                1,
+                parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn deoptimize_unless(
-        this: *mut Self,
-        reason: DeoptimizeReason,
-        feedback: *const FeedbackSource,
-    ) -> *const Operator {
-        if matches!(reason, DeoptimizeReason::LostPrecision) && !(*feedback).is_valid() {
-            return &raw const (*(*this).cache).deoptimize_unless_lost_precision_operator.base.base;
+    pub unsafe fn deoptimize_unless(&self, reason: DeoptimizeReason, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
+        if matches!(reason, DeoptimizeReason::LostPrecision) && !feedback.is_valid() {
+            return self.cache.deoptimize_unless_lost_precision_operator.base.base.p();
         }
-        if matches!(reason, DeoptimizeReason::LostPrecisionOrNaN) && !(*feedback).is_valid() {
-            return &raw const (*(*this).cache).deoptimize_unless_lost_precision_or_nan_operator.base.base;
+        if matches!(reason, DeoptimizeReason::LostPrecisionOrNaN) && !feedback.is_valid() {
+            return self.cache.deoptimize_unless_lost_precision_or_nan_operator.base.base.p();
         }
-        if matches!(reason, DeoptimizeReason::NotAHeapNumber) && !(*feedback).is_valid() {
-            return &raw const (*(*this).cache).deoptimize_unless_not_a_heap_number_operator.base.base;
+        if matches!(reason, DeoptimizeReason::NotAHeapNumber) && !feedback.is_valid() {
+            return self.cache.deoptimize_unless_not_a_heap_number_operator.base.base.p();
         }
-        if matches!(reason, DeoptimizeReason::NotANumberOrOddball) && !(*feedback).is_valid() {
-            return &raw const (*(*this).cache).deoptimize_unless_not_a_number_or_oddball_operator.base.base;
+        if matches!(reason, DeoptimizeReason::NotANumberOrOddball) && !feedback.is_valid() {
+            return self.cache.deoptimize_unless_not_a_number_or_oddball_operator.base.base.p();
         }
-        if matches!(reason, DeoptimizeReason::NotASmi) && !(*feedback).is_valid() {
-            return &raw const (*(*this).cache).deoptimize_unless_not_a_smi_operator.base.base;
+        if matches!(reason, DeoptimizeReason::NotASmi) && !feedback.is_valid() {
+            return self.cache.deoptimize_unless_not_a_smi_operator.base.base.p();
         }
-        if matches!(reason, DeoptimizeReason::OutOfBounds) && !(*feedback).is_valid() {
-            return &raw const (*(*this).cache).deoptimize_unless_out_of_bounds_operator.base.base;
+        if matches!(reason, DeoptimizeReason::OutOfBounds) && !feedback.is_valid() {
+            return self.cache.deoptimize_unless_out_of_bounds_operator.base.base.p();
         }
-        if matches!(reason, DeoptimizeReason::WrongInstanceType) && !(*feedback).is_valid() {
-            return &raw const (*(*this).cache).deoptimize_unless_wrong_instance_type_operator.base.base;
+        if matches!(reason, DeoptimizeReason::WrongInstanceType) && !feedback.is_valid() {
+            return self.cache.deoptimize_unless_wrong_instance_type_operator.base.base.p();
         }
-        if matches!(reason, DeoptimizeReason::WrongMap) && !(*feedback).is_valid() {
-            return &raw const (*(*this).cache).deoptimize_unless_wrong_map_operator.base.base;
+        if matches!(reason, DeoptimizeReason::WrongMap) && !feedback.is_valid() {
+            return self.cache.deoptimize_unless_wrong_map_operator.base.base.p();
         }
         // Uncached
         let parameter = DeoptimizeParameters::new(reason, *feedback);
@@ -9244,66 +8234,65 @@ impl CommonOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<DeoptimizeParameters>, OpHash<DeoptimizeParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::DeoptimizeUnless as u16,
-            bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            c"DeoptimizeUnless".as_ptr(),
-            2,
-            1,
-            1,
-            0,
-            1,
-            1,
-            parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<DeoptimizeParameters>, OpHash<DeoptimizeParameters>>(
+                IrOpcodeValue::DeoptimizeUnless as u16,
+                bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
+                c"DeoptimizeUnless".p(),
+                2,
+                1,
+                1,
+                0,
+                1,
+                1,
+                parameter,
+            )
+            .cast()
     }
 
     pub unsafe fn assert(
-        this: *mut Self,
+        &self,
         semantics: BranchSemantics,
-        condition_string: *const i8,
-        file: *const i8,
+        condition_string: Ptr<i8>,
+        file: Ptr<i8>,
         line: i32,
-    ) -> *const Operator {
+    ) -> Ptr<Operator> {
         let parameter = AssertParameters::new(semantics, condition_string, file, line);
         // --
         // opcode
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<AssertParameters>, OpHash<AssertParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::Assert as u16,
-            bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            c"Assert".as_ptr(),
-            1,
-            1,
-            1,
-            0,
-            1,
-            0,
-            parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<AssertParameters>, OpHash<AssertParameters>>(
+                IrOpcodeValue::Assert as u16,
+                bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
+                c"Assert".p(),
+                1,
+                1,
+                1,
+                0,
+                1,
+                0,
+                parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn trap_if(this: *mut Self, trap_id: TrapId, has_frame_state: bool) -> *const Operator {
+    pub unsafe fn trap_if(&self, trap_id: TrapId, has_frame_state: bool) -> Ptr<Operator> {
         match trap_id {
             trap_id::TRAP_DIV_UNREPRESENTABLE => {
                 return if has_frame_state {
-                    &raw const (*(*this).cache).trap_if_trap_div_unrepresentable_operator_with_frame_state.base.base
+                    self.cache.trap_if_trap_div_unrepresentable_operator_with_frame_state.base.base.p()
                 } else {
-                    &raw const (*(*this).cache).trap_if_trap_div_unrepresentable_operator_without_frame_state.base.base
+                    self.cache.trap_if_trap_div_unrepresentable_operator_without_frame_state.base.base.p()
                 };
             }
             trap_id::TRAP_FLOAT_UNREPRESENTABLE => {
                 return if has_frame_state {
-                    &raw const (*(*this).cache).trap_if_trap_float_unrepresentable_operator_with_frame_state.base.base
+                    self.cache.trap_if_trap_float_unrepresentable_operator_with_frame_state.base.base.p()
                 } else {
-                    &raw const (*(*this).cache)
-                        .trap_if_trap_float_unrepresentable_operator_without_frame_state
-                        .base
-                        .base
+                    self.cache.trap_if_trap_float_unrepresentable_operator_without_frame_state.base.base.p()
                 };
             }
             _ => {}
@@ -9314,102 +8303,85 @@ impl CommonOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_trap_id(
-            Self::zone(this),
-            IrOpcodeValue::TrapIf as u16,
-            bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            c"TrapIf".as_ptr(),
-            (1 + has_frame_state as i32) as usize,
-            1,
-            1,
-            0,
-            1,
-            1,
-            trap_id,
-        ) as *const Operator
+        self.zone()
+            .make_trap_id(
+                IrOpcodeValue::TrapIf as u16,
+                bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
+                c"TrapIf".p(),
+                (1 + has_frame_state as i32) as usize,
+                1,
+                1,
+                0,
+                1,
+                1,
+                trap_id,
+            )
+            .cast()
     }
 
-    pub unsafe fn trap_unless(this: *mut Self, trap_id: TrapId, has_frame_state: bool) -> *const Operator {
+    pub unsafe fn trap_unless(&self, trap_id: TrapId, has_frame_state: bool) -> Ptr<Operator> {
         match trap_id {
             trap_id::TRAP_UNREACHABLE => {
                 return if has_frame_state {
-                    &raw const (*(*this).cache).trap_unless_trap_unreachable_operator_with_frame_state.base.base
+                    self.cache.trap_unless_trap_unreachable_operator_with_frame_state.base.base.p()
                 } else {
-                    &raw const (*(*this).cache).trap_unless_trap_unreachable_operator_without_frame_state.base.base
+                    self.cache.trap_unless_trap_unreachable_operator_without_frame_state.base.base.p()
                 };
             }
             trap_id::TRAP_MEM_OUT_OF_BOUNDS => {
                 return if has_frame_state {
-                    &raw const (*(*this).cache).trap_unless_trap_mem_out_of_bounds_operator_with_frame_state.base.base
+                    self.cache.trap_unless_trap_mem_out_of_bounds_operator_with_frame_state.base.base.p()
                 } else {
-                    &raw const (*(*this).cache)
-                        .trap_unless_trap_mem_out_of_bounds_operator_without_frame_state
-                        .base
-                        .base
+                    self.cache.trap_unless_trap_mem_out_of_bounds_operator_without_frame_state.base.base.p()
                 };
             }
             trap_id::TRAP_DIV_BY_ZERO => {
                 return if has_frame_state {
-                    &raw const (*(*this).cache).trap_unless_trap_div_by_zero_operator_with_frame_state.base.base
+                    self.cache.trap_unless_trap_div_by_zero_operator_with_frame_state.base.base.p()
                 } else {
-                    &raw const (*(*this).cache).trap_unless_trap_div_by_zero_operator_without_frame_state.base.base
+                    self.cache.trap_unless_trap_div_by_zero_operator_without_frame_state.base.base.p()
                 };
             }
             trap_id::TRAP_DIV_UNREPRESENTABLE => {
                 return if has_frame_state {
-                    &raw const (*(*this).cache).trap_unless_trap_div_unrepresentable_operator_with_frame_state.base.base
+                    self.cache.trap_unless_trap_div_unrepresentable_operator_with_frame_state.base.base.p()
                 } else {
-                    &raw const (*(*this).cache)
-                        .trap_unless_trap_div_unrepresentable_operator_without_frame_state
-                        .base
-                        .base
+                    self.cache.trap_unless_trap_div_unrepresentable_operator_without_frame_state.base.base.p()
                 };
             }
             trap_id::TRAP_REM_BY_ZERO => {
                 return if has_frame_state {
-                    &raw const (*(*this).cache).trap_unless_trap_rem_by_zero_operator_with_frame_state.base.base
+                    self.cache.trap_unless_trap_rem_by_zero_operator_with_frame_state.base.base.p()
                 } else {
-                    &raw const (*(*this).cache).trap_unless_trap_rem_by_zero_operator_without_frame_state.base.base
+                    self.cache.trap_unless_trap_rem_by_zero_operator_without_frame_state.base.base.p()
                 };
             }
             trap_id::TRAP_FLOAT_UNREPRESENTABLE => {
                 return if has_frame_state {
-                    &raw const (*(*this).cache)
-                        .trap_unless_trap_float_unrepresentable_operator_with_frame_state
-                        .base
-                        .base
+                    self.cache.trap_unless_trap_float_unrepresentable_operator_with_frame_state.base.base.p()
                 } else {
-                    &raw const (*(*this).cache)
-                        .trap_unless_trap_float_unrepresentable_operator_without_frame_state
-                        .base
-                        .base
+                    self.cache.trap_unless_trap_float_unrepresentable_operator_without_frame_state.base.base.p()
                 };
             }
             trap_id::TRAP_TABLE_OUT_OF_BOUNDS => {
                 return if has_frame_state {
-                    &raw const (*(*this).cache).trap_unless_trap_table_out_of_bounds_operator_with_frame_state.base.base
+                    self.cache.trap_unless_trap_table_out_of_bounds_operator_with_frame_state.base.base.p()
                 } else {
-                    &raw const (*(*this).cache)
-                        .trap_unless_trap_table_out_of_bounds_operator_without_frame_state
-                        .base
-                        .base
+                    self.cache.trap_unless_trap_table_out_of_bounds_operator_without_frame_state.base.base.p()
                 };
             }
             trap_id::TRAP_NULL_FUNC => {
                 return if has_frame_state {
-                    &raw const (*(*this).cache).trap_unless_trap_null_func_operator_with_frame_state.base.base
+                    self.cache.trap_unless_trap_null_func_operator_with_frame_state.base.base.p()
                 } else {
-                    &raw const (*(*this).cache).trap_unless_trap_null_func_operator_without_frame_state.base.base
+                    self.cache.trap_unless_trap_null_func_operator_without_frame_state.base.base.p()
                 };
             }
             trap_id::TRAP_FUNC_SIG_MISMATCH => {
                 return if has_frame_state {
-                    &raw const (*(*this).cache).trap_unless_trap_func_sig_mismatch_operator_with_frame_state.base.base
+                    self.cache.trap_unless_trap_func_sig_mismatch_operator_with_frame_state.base.base.p()
                 } else {
-                    &raw const (*(*this).cache)
-                        .trap_unless_trap_func_sig_mismatch_operator_without_frame_state
-                        .base
-                        .base
+                    self.cache.trap_unless_trap_func_sig_mismatch_operator_without_frame_state.base.base.p()
                 };
             }
             _ => {}
@@ -9420,30 +8392,30 @@ impl CommonOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_trap_id(
-            Self::zone(this),
-            IrOpcodeValue::TrapUnless as u16,
-            bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
-            c"TrapUnless".as_ptr(),
-            (1 + has_frame_state as i32) as usize,
-            1,
-            1,
-            0,
-            1,
-            1,
-            trap_id,
-        ) as *const Operator
+        self.zone()
+            .make_trap_id(
+                IrOpcodeValue::TrapUnless as u16,
+                bitor(OperatorProperty::Foldable, /* properties */ OperatorProperty::NoThrow),
+                c"TrapUnless".p(),
+                (1 + has_frame_state as i32) as usize,
+                1,
+                1,
+                0,
+                1,
+                1,
+                trap_id,
+            )
+            .cast()
     }
 
-    pub unsafe fn switch(this: *mut Self, control_output_count: usize) -> *const Operator {
+    pub unsafe fn switch(&self, control_output_count: usize) -> Ptr<Operator> {
         // --
         // name
         // counts
-        Zone::make_operator(
-            Self::zone(this),
+        self.zone().make_operator(
             IrOpcodeValue::Switch as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            c"Switch".as_ptr(),
+            c"Switch".p(),
             1,
             0,
             1,
@@ -9453,55 +8425,56 @@ impl CommonOperatorBuilder {
         )
     }
 
-    pub unsafe fn if_value(this: *mut Self, index: i32, comparison_order: i32, hint: BranchHint) -> *const Operator {
+    pub unsafe fn if_value(&self, index: i32, comparison_order: i32, hint: BranchHint) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<IfValueParameters>, OpHash<IfValueParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::IfValue as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            c"IfValue".as_ptr(),
-            0,
-            0,
-            1,
-            0,
-            0,
-            1,
-            IfValueParameters::new(index, comparison_order, hint),
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<IfValueParameters>, OpHash<IfValueParameters>>(
+                IrOpcodeValue::IfValue as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
+                c"IfValue".p(),
+                0,
+                0,
+                1,
+                0,
+                0,
+                1,
+                IfValueParameters::new(index, comparison_order, hint),
+            )
+            .cast()
     }
 
-    pub unsafe fn if_default(this: *mut Self, hint: BranchHint) -> *const Operator {
+    pub unsafe fn if_default(&self, hint: BranchHint) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<BranchHint>, OpHash<BranchHint>>(
-            Self::zone(this),
-            IrOpcodeValue::IfDefault as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            c"IfDefault".as_ptr(),
-            0,
-            0,
-            1,
-            0,
-            0,
-            1,
-            hint,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<BranchHint>, OpHash<BranchHint>>(
+                IrOpcodeValue::IfDefault as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
+                c"IfDefault".p(),
+                0,
+                0,
+                1,
+                0,
+                0,
+                1,
+                hint,
+            )
+            .cast()
     }
 
-    pub unsafe fn start(this: *mut Self, value_output_count: i32) -> *const Operator {
+    pub unsafe fn start(&self, value_output_count: i32) -> Ptr<Operator> {
         // --
         // name
         // counts
-        Zone::make_operator(
-            Self::zone(this),
+        self.zone().make_operator(
             IrOpcodeValue::Start as u16,
             bitor(OperatorProperty::Foldable, /* opcode */ OperatorProperty::NoThrow),
-            c"Start".as_ptr(),
+            c"Start".p(),
             0,
             0,
             0,
@@ -9511,11 +8484,11 @@ impl CommonOperatorBuilder {
         )
     }
 
-    pub unsafe fn loop_(this: *mut Self, control_input_count: i32, feedback: *const FeedbackSource) -> *const Operator {
-        if !(*feedback).is_valid() {
+    pub unsafe fn loop_(&self, control_input_count: i32, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
+        if !feedback.is_valid() {
             match control_input_count {
-                1 => return &raw const (*(*this).cache).loop1_operator.base.base,
-                2 => return &raw const (*(*this).cache).loop2_operator.base.base,
+                1 => return self.cache.loop1_operator.base.base.p(),
+                2 => return self.cache.loop2_operator.base.base.p(),
                 _ => {}
             }
         }
@@ -9524,42 +8497,42 @@ impl CommonOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<FeedbackSource>, OpHash<FeedbackSource>>(
-            Self::zone(this),
-            IrOpcodeValue::Loop as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            c"Loop".as_ptr(),
-            0,
-            0,
-            control_input_count as usize,
-            0,
-            0,
-            1,
-            *feedback,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<FeedbackSource>, OpHash<FeedbackSource>>(
+                IrOpcodeValue::Loop as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
+                c"Loop".p(),
+                0,
+                0,
+                control_input_count as usize,
+                0,
+                0,
+                1,
+                *feedback,
+            )
+            .cast()
     }
 
-    pub unsafe fn merge(this: *mut Self, control_input_count: i32) -> *const Operator {
+    pub unsafe fn merge(&self, control_input_count: i32) -> Ptr<Operator> {
         match control_input_count {
-            1 => return &raw const (*(*this).cache).merge1_operator as *const Operator,
-            2 => return &raw const (*(*this).cache).merge2_operator as *const Operator,
-            3 => return &raw const (*(*this).cache).merge3_operator as *const Operator,
-            4 => return &raw const (*(*this).cache).merge4_operator as *const Operator,
-            5 => return &raw const (*(*this).cache).merge5_operator as *const Operator,
-            6 => return &raw const (*(*this).cache).merge6_operator as *const Operator,
-            7 => return &raw const (*(*this).cache).merge7_operator as *const Operator,
-            8 => return &raw const (*(*this).cache).merge8_operator as *const Operator,
+            1 => return self.cache.merge1_operator.p().cast(),
+            2 => return self.cache.merge2_operator.p().cast(),
+            3 => return self.cache.merge3_operator.p().cast(),
+            4 => return self.cache.merge4_operator.p().cast(),
+            5 => return self.cache.merge5_operator.p().cast(),
+            6 => return self.cache.merge6_operator.p().cast(),
+            7 => return self.cache.merge7_operator.p().cast(),
+            8 => return self.cache.merge8_operator.p().cast(),
             _ => {}
         }
         // Uncached.
         // --
         // name
         // counts
-        Zone::make_operator(
-            Self::zone(this),
+        self.zone().make_operator(
             IrOpcodeValue::Merge as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            c"Merge".as_ptr(),
+            c"Merge".p(),
             0,
             0,
             control_input_count as usize,
@@ -9569,44 +8542,45 @@ impl CommonOperatorBuilder {
         )
     }
 
-    pub unsafe fn loop_exit_value(this: *mut Self, rep: MachineRepresentation) -> *const Operator {
+    pub unsafe fn loop_exit_value(&self, rep: MachineRepresentation) -> Ptr<Operator> {
         match rep {
-            MachineRepresentation::Tagged => &raw const (*(*this).cache).loop_exit_valuek_tagged_operator.base.base,
+            MachineRepresentation::Tagged => self.cache.loop_exit_valuek_tagged_operator.base.base.p(),
             _ => {
                 // Uncached.
                 // --
                 // name
                 // counts
                 // parameter
-                Zone::make_operator1::<_, OpEqualTo<MachineRepresentation>, OpHash<MachineRepresentation>>(
-                    Self::zone(this),
-                    IrOpcodeValue::LoopExitValue as u16,
-                    <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                        /* opcode */ OperatorProperty::Pure,
-                    ),
-                    c"LoopExitValue".as_ptr(),
-                    1,
-                    0,
-                    1,
-                    1,
-                    0,
-                    0,
-                    rep,
-                ) as *const Operator
+                self.zone()
+                    .make_operator1::<_, OpEqualTo<MachineRepresentation>, OpHash<MachineRepresentation>>(
+                        IrOpcodeValue::LoopExitValue as u16,
+                        <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                            /* opcode */ OperatorProperty::Pure,
+                        ),
+                        c"LoopExitValue".p(),
+                        1,
+                        0,
+                        1,
+                        1,
+                        0,
+                        0,
+                        rep,
+                    )
+                    .cast()
             }
         }
     }
 
-    pub unsafe fn parameter(this: *mut Self, index: i32, debug_name: *const i8) -> *const Operator {
+    pub unsafe fn parameter(&self, index: i32, debug_name: Ptr<i8>) -> Ptr<Operator> {
         if debug_name.is_null() {
             match index {
-                0 => return &raw const (*(*this).cache).parameter0_operator.base.base,
-                1 => return &raw const (*(*this).cache).parameter1_operator.base.base,
-                2 => return &raw const (*(*this).cache).parameter2_operator.base.base,
-                3 => return &raw const (*(*this).cache).parameter3_operator.base.base,
-                4 => return &raw const (*(*this).cache).parameter4_operator.base.base,
-                5 => return &raw const (*(*this).cache).parameter5_operator.base.base,
-                6 => return &raw const (*(*this).cache).parameter6_operator.base.base,
+                0 => return self.cache.parameter0_operator.base.base.p(),
+                1 => return self.cache.parameter1_operator.base.base.p(),
+                2 => return self.cache.parameter2_operator.base.base.p(),
+                3 => return self.cache.parameter3_operator.base.base.p(),
+                4 => return self.cache.parameter4_operator.base.base.p(),
+                5 => return self.cache.parameter5_operator.base.base.p(),
+                6 => return self.cache.parameter6_operator.base.base.p(),
                 _ => {}
             }
         }
@@ -9615,490 +8589,510 @@ impl CommonOperatorBuilder {
         // name
         // counts
         // parameter info
-        Zone::make_operator1::<_, OpEqualTo<ParameterInfo>, OpHash<ParameterInfo>>(
-            Self::zone(this),
-            IrOpcodeValue::Parameter as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"Parameter".as_ptr(),
-            1,
-            0,
-            0,
-            1,
-            0,
-            0,
-            ParameterInfo::new(index, debug_name),
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<ParameterInfo>, OpHash<ParameterInfo>>(
+                IrOpcodeValue::Parameter as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"Parameter".p(),
+                1,
+                0,
+                0,
+                1,
+                0,
+                0,
+                ParameterInfo::new(index, debug_name),
+            )
+            .cast()
     }
 
-    pub unsafe fn osr_value(this: *mut Self, index: i32) -> *const Operator {
+    pub unsafe fn osr_value(&self, index: i32) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
-            Self::zone(this),
-            IrOpcodeValue::OsrValue as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"OsrValue".as_ptr(),
-            0,
-            0,
-            1,
-            1,
-            0,
-            0,
-            index,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
+                IrOpcodeValue::OsrValue as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"OsrValue".p(),
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                index,
+            )
+            .cast()
     }
 
-    pub unsafe fn int32_constant(this: *mut Self, value: i32) -> *const Operator {
+    pub unsafe fn int32_constant(&self, value: i32) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
-            Self::zone(this),
-            IrOpcodeValue::Int32Constant as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"Int32Constant".as_ptr(),
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            value,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
+                IrOpcodeValue::Int32Constant as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"Int32Constant".p(),
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                value,
+            )
+            .cast()
     }
 
-    pub unsafe fn int64_constant(this: *mut Self, value: isize) -> *const Operator {
+    pub unsafe fn int64_constant(&self, value: isize) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<isize>, OpHash<isize>>(
-            Self::zone(this),
-            IrOpcodeValue::Int64Constant as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"Int64Constant".as_ptr(),
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            value,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<isize>, OpHash<isize>>(
+                IrOpcodeValue::Int64Constant as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"Int64Constant".p(),
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                value,
+            )
+            .cast()
     }
 
-    pub unsafe fn tagged_index_constant(this: *mut Self, value: i32) -> *const Operator {
+    pub unsafe fn tagged_index_constant(&self, value: i32) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
-            Self::zone(this),
-            IrOpcodeValue::TaggedIndexConstant as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"TaggedIndexConstant".as_ptr(),
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            value,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
+                IrOpcodeValue::TaggedIndexConstant as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"TaggedIndexConstant".p(),
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                value,
+            )
+            .cast()
     }
 
-    pub unsafe fn float32_constant(this: *mut Self, value: f32) -> *const Operator {
+    pub unsafe fn float32_constant(&self, value: f32) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualToF32, OpHashF32>(
-            Self::zone(this),
-            IrOpcodeValue::Float32Constant as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"Float32Constant".as_ptr(),
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            value,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualToF32, OpHashF32>(
+                IrOpcodeValue::Float32Constant as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"Float32Constant".p(),
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                value,
+            )
+            .cast()
     }
 
-    pub unsafe fn float64_constant(this: *mut Self, value: f64) -> *const Operator {
-        Self::float64_constant_float64(this, Float64::from_bits(bit_cast::<usize, _>(&raw const value)))
+    pub unsafe fn float64_constant(&self, value: f64) -> Ptr<Operator> {
+        self.float64_constant_float64(Float64::from_bits(bit_cast::<usize, _>(value.p())))
     }
 
-    pub unsafe fn float64_constant_float64(this: *mut Self, value: Float64) -> *const Operator {
+    pub unsafe fn float64_constant_float64(&self, value: Float64) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<Float64>, OpHash<Float64>>(
-            Self::zone(this),
-            IrOpcodeValue::Float64Constant as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"Float64Constant".as_ptr(),
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            value,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<Float64>, OpHash<Float64>>(
+                IrOpcodeValue::Float64Constant as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"Float64Constant".p(),
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                value,
+            )
+            .cast()
     }
 
-    pub unsafe fn external_constant(this: *mut Self, value: *const ExternalReference) -> *const Operator {
+    pub unsafe fn external_constant(&self, value: Ptr<ExternalReference>) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<ExternalReference>, OpHash<ExternalReference>>(
-            Self::zone(this),
-            IrOpcodeValue::ExternalConstant as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"ExternalConstant".as_ptr(),
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            *value,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<ExternalReference>, OpHash<ExternalReference>>(
+                IrOpcodeValue::ExternalConstant as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"ExternalConstant".p(),
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                *value,
+            )
+            .cast()
     }
 
-    pub unsafe fn number_constant(this: *mut Self, value: f64) -> *const Operator {
+    pub unsafe fn number_constant(&self, value: f64) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualToF64, OpHashF64>(
-            Self::zone(this),
-            IrOpcodeValue::NumberConstant as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"NumberConstant".as_ptr(),
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            value,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualToF64, OpHashF64>(
+                IrOpcodeValue::NumberConstant as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"NumberConstant".p(),
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                value,
+            )
+            .cast()
     }
 
-    pub unsafe fn pointer_constant(this: *mut Self, value: isize) -> *const Operator {
+    pub unsafe fn pointer_constant(&self, value: isize) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<isize>, OpHash<isize>>(
-            Self::zone(this),
-            IrOpcodeValue::PointerConstant as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"PointerConstant".as_ptr(),
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            value,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<isize>, OpHash<isize>>(
+                IrOpcodeValue::PointerConstant as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"PointerConstant".p(),
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                value,
+            )
+            .cast()
     }
 
-    pub unsafe fn heap_constant(this: *mut Self, value: *const Handle<HeapObject>) -> *const Operator {
+    pub unsafe fn heap_constant(&self, value: Ptr<Handle_2<HeapObject>>) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualToHandle<Handle<HeapObject>>, OpHashHandle<Handle<HeapObject>>>(
-            Self::zone(this),
-            IrOpcodeValue::HeapConstant as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"HeapConstant".as_ptr(),
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            *value,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualToHandle<Handle_2<HeapObject>>, OpHashHandle<Handle_2<HeapObject>>>(
+                IrOpcodeValue::HeapConstant as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"HeapConstant".p(),
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                *value,
+            )
+            .cast()
     }
 
-    pub unsafe fn compressed_heap_constant(this: *mut Self, value: *const Handle<HeapObject>) -> *const Operator {
+    pub unsafe fn compressed_heap_constant(&self, value: Ptr<Handle_2<HeapObject>>) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualToHandle<Handle<HeapObject>>, OpHashHandle<Handle<HeapObject>>>(
-            Self::zone(this),
-            IrOpcodeValue::CompressedHeapConstant as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"CompressedHeapConstant".as_ptr(),
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            *value,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualToHandle<Handle_2<HeapObject>>, OpHashHandle<Handle_2<HeapObject>>>(
+                IrOpcodeValue::CompressedHeapConstant as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"CompressedHeapConstant".p(),
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                *value,
+            )
+            .cast()
     }
 
-    pub unsafe fn trusted_heap_constant(this: *mut Self, value: *const Handle<HeapObject>) -> *const Operator {
+    pub unsafe fn trusted_heap_constant(&self, value: Ptr<Handle_2<HeapObject>>) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualToHandle<Handle<HeapObject>>, OpHashHandle<Handle<HeapObject>>>(
-            Self::zone(this),
-            IrOpcodeValue::TrustedHeapConstant as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"TrustedHeapConstant".as_ptr(),
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            *value,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualToHandle<Handle_2<HeapObject>>, OpHashHandle<Handle_2<HeapObject>>>(
+                IrOpcodeValue::TrustedHeapConstant as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"TrustedHeapConstant".p(),
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                *value,
+            )
+            .cast()
     }
 }
 
 // DCHECK(IrOpcode::HeapConstant == op->opcode() || IrOpcode::CompressedHeapConstant == op->opcode() ||
 //     IrOpcode::TrustedHeapConstant == op->opcode());
-pub unsafe fn heap_constant_of(op: *const Operator) -> Handle<HeapObject> {
-    *op_parameter::<Handle<HeapObject>, OpEqualToHandle<Handle<HeapObject>>, OpHashHandle<Handle<HeapObject>>>(op)
+pub unsafe fn heap_constant_of(op: Ptr<Operator>) -> Handle_2<HeapObject> {
+    *op_parameter::<Handle_2<HeapObject>, OpEqualToHandle<Handle_2<HeapObject>>, OpHashHandle<Handle_2<HeapObject>>>(op)
 }
 
 // DCHECK_EQ(IrOpcode::StaticAssert, op->opcode());
-pub unsafe fn static_assert_source_of(op: *const Operator) -> *const i8 {
-    *op_parameter::<*const i8, OpEqualTo<*const i8>, OpHash<*const i8>>(op)
+pub unsafe fn static_assert_source_of(op: Ptr<Operator>) -> Ptr<i8> {
+    *op_parameter::<Ptr<i8>, OpEqualTo<Ptr<i8>>, OpHash<Ptr<i8>>>(op)
 }
 
 impl CommonOperatorBuilder {
-    pub unsafe fn relocatable_int32_constant(this: *mut Self, value: i32, rmode: RelocInfoMode) -> *const Operator {
+    pub unsafe fn relocatable_int32_constant(&self, value: i32, rmode: RelocInfoMode) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<RelocatablePtrConstantInfo>, OpHash<RelocatablePtrConstantInfo>>(
-            Self::zone(this),
-            IrOpcodeValue::RelocatableInt32Constant as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"RelocatableInt32Constant".as_ptr(),
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            RelocatablePtrConstantInfo::new(value, rmode),
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<RelocatablePtrConstantInfo>, OpHash<RelocatablePtrConstantInfo>>(
+                IrOpcodeValue::RelocatableInt32Constant as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"RelocatableInt32Constant".p(),
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                RelocatablePtrConstantInfo::new(value, rmode),
+            )
+            .cast()
     }
 
-    pub unsafe fn relocatable_int64_constant(this: *mut Self, value: isize, rmode: RelocInfoMode) -> *const Operator {
+    pub unsafe fn relocatable_int64_constant(&self, value: isize, rmode: RelocInfoMode) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<RelocatablePtrConstantInfo>, OpHash<RelocatablePtrConstantInfo>>(
-            Self::zone(this),
-            IrOpcodeValue::RelocatableInt64Constant as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"RelocatableInt64Constant".as_ptr(),
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            RelocatablePtrConstantInfo::new_isize(value, rmode),
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<RelocatablePtrConstantInfo>, OpHash<RelocatablePtrConstantInfo>>(
+                IrOpcodeValue::RelocatableInt64Constant as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"RelocatableInt64Constant".p(),
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                RelocatablePtrConstantInfo::new_isize(value, rmode),
+            )
+            .cast()
     }
 
-    pub unsafe fn object_id(this: *mut Self, object_id: u32) -> *const Operator {
+    pub unsafe fn object_id(&self, object_id: u32) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<u32>, OpHash<u32>>(
-            Self::zone(this),
-            IrOpcodeValue::ObjectId as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"ObjectId".as_ptr(),
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            object_id,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<u32>, OpHash<u32>>(
+                IrOpcodeValue::ObjectId as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"ObjectId".p(),
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                object_id,
+            )
+            .cast()
     }
 
     pub unsafe fn select(
-        this: *mut Self,
+        &self,
         rep: MachineRepresentation,
         hint: BranchHint,
         semantics: BranchSemantics,
-    ) -> *const Operator {
+    ) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<SelectParameters>, OpHash<SelectParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::Select as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"Select".as_ptr(),
-            3,
-            0,
-            0,
-            1,
-            0,
-            0,
-            SelectParameters::new(rep, hint, semantics),
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<SelectParameters>, OpHash<SelectParameters>>(
+                IrOpcodeValue::Select as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"Select".p(),
+                3,
+                0,
+                0,
+                1,
+                0,
+                0,
+                SelectParameters::new(rep, hint, semantics),
+            )
+            .cast()
     }
 
-    pub unsafe fn phi(this: *mut Self, rep: MachineRepresentation, value_input_count: i32) -> *const Operator {
+    pub unsafe fn phi(&self, rep: MachineRepresentation, value_input_count: i32) -> Ptr<Operator> {
         rt::dcheck!(0 < value_input_count); // Disallow empty phis.
         if matches!(rep, MachineRepresentation::Tagged) && 1 == value_input_count {
-            return &raw const (*(*this).cache).phik_tagged1_operator.base.base;
+            return self.cache.phik_tagged1_operator.base.base.p();
         }
         if matches!(rep, MachineRepresentation::Tagged) && 2 == value_input_count {
-            return &raw const (*(*this).cache).phik_tagged2_operator.base.base;
+            return self.cache.phik_tagged2_operator.base.base.p();
         }
         if matches!(rep, MachineRepresentation::Tagged) && 3 == value_input_count {
-            return &raw const (*(*this).cache).phik_tagged3_operator.base.base;
+            return self.cache.phik_tagged3_operator.base.base.p();
         }
         if matches!(rep, MachineRepresentation::Tagged) && 4 == value_input_count {
-            return &raw const (*(*this).cache).phik_tagged4_operator.base.base;
+            return self.cache.phik_tagged4_operator.base.base.p();
         }
         if matches!(rep, MachineRepresentation::Tagged) && 5 == value_input_count {
-            return &raw const (*(*this).cache).phik_tagged5_operator.base.base;
+            return self.cache.phik_tagged5_operator.base.base.p();
         }
         if matches!(rep, MachineRepresentation::Tagged) && 6 == value_input_count {
-            return &raw const (*(*this).cache).phik_tagged6_operator.base.base;
+            return self.cache.phik_tagged6_operator.base.base.p();
         }
         if matches!(rep, MachineRepresentation::Bit) && 2 == value_input_count {
-            return &raw const (*(*this).cache).phik_bit2_operator.base.base;
+            return self.cache.phik_bit2_operator.base.base.p();
         }
         if matches!(rep, MachineRepresentation::Float64) && 2 == value_input_count {
-            return &raw const (*(*this).cache).phik_float642_operator.base.base;
+            return self.cache.phik_float642_operator.base.base.p();
         }
         if matches!(rep, MachineRepresentation::Word32) && 2 == value_input_count {
-            return &raw const (*(*this).cache).phik_word322_operator.base.base;
+            return self.cache.phik_word322_operator.base.base.p();
         }
         // Uncached.
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<MachineRepresentation>, OpHash<MachineRepresentation>>(
-            Self::zone(this),
-            IrOpcodeValue::Phi as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"Phi".as_ptr(),
-            value_input_count as usize,
-            0,
-            1,
-            1,
-            0,
-            0,
-            rep,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<MachineRepresentation>, OpHash<MachineRepresentation>>(
+                IrOpcodeValue::Phi as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"Phi".p(),
+                value_input_count as usize,
+                0,
+                1,
+                1,
+                0,
+                0,
+                rep,
+            )
+            .cast()
     }
 
-    pub unsafe fn type_guard(this: *mut Self, type_: Type) -> *const Operator {
+    pub unsafe fn type_guard(&self, type_: Type) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<Type>, OpHash<Type>>(
-            Self::zone(this),
-            IrOpcodeValue::TypeGuard as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"TypeGuard".as_ptr(),
-            1,
-            1,
-            1,
-            1,
-            1,
-            0,
-            type_,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<Type>, OpHash<Type>>(
+                IrOpcodeValue::TypeGuard as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"TypeGuard".p(),
+                1,
+                1,
+                1,
+                1,
+                1,
+                0,
+                type_,
+            )
+            .cast()
     }
 
-    pub unsafe fn enter_machine_graph(this: *mut Self, use_info: UseInfo) -> *const Operator {
-        Zone::make_operator1::<_, OpEqualTo<UseInfo>, OpHash<UseInfo>>(
-            Self::zone(this),
-            IrOpcodeValue::EnterMachineGraph as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Pure),
-            c"EnterMachineGraph".as_ptr(),
-            1,
-            0,
-            0,
-            1,
-            0,
-            0,
-            use_info,
-        ) as *const Operator
+    pub unsafe fn enter_machine_graph(&self, use_info: UseInfo) -> Ptr<Operator> {
+        self.zone()
+            .make_operator1::<_, OpEqualTo<UseInfo>, OpHash<UseInfo>>(
+                IrOpcodeValue::EnterMachineGraph as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Pure),
+                c"EnterMachineGraph".p(),
+                1,
+                0,
+                0,
+                1,
+                0,
+                0,
+                use_info,
+            )
+            .cast()
     }
 
     pub unsafe fn exit_machine_graph(
-        this: *mut Self,
+        &self,
         output_representation: MachineRepresentation,
         output_type: Type,
-    ) -> *const Operator {
-        Zone::make_operator1::<_, OpEqualTo<ExitMachineGraphParameters>, OpHash<ExitMachineGraphParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::ExitMachineGraph as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Pure),
-            c"ExitMachineGraph".as_ptr(),
-            1,
-            0,
-            0,
-            1,
-            0,
-            0,
-            ExitMachineGraphParameters::new(output_representation, output_type),
-        ) as *const Operator
+    ) -> Ptr<Operator> {
+        self.zone()
+            .make_operator1::<_, OpEqualTo<ExitMachineGraphParameters>, OpHash<ExitMachineGraphParameters>>(
+                IrOpcodeValue::ExitMachineGraph as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Pure),
+                c"ExitMachineGraph".p(),
+                1,
+                0,
+                0,
+                1,
+                0,
+                0,
+                ExitMachineGraphParameters::new(output_representation, output_type),
+            )
+            .cast()
     }
 
-    pub unsafe fn effect_phi(this: *mut Self, effect_input_count: i32) -> *const Operator {
+    pub unsafe fn effect_phi(&self, effect_input_count: i32) -> Ptr<Operator> {
         rt::dcheck!(0 < effect_input_count); // Disallow empty effect phis.
         match effect_input_count {
-            1 => return &raw const (*(*this).cache).effect_phi1_operator as *const Operator,
-            2 => return &raw const (*(*this).cache).effect_phi2_operator as *const Operator,
-            3 => return &raw const (*(*this).cache).effect_phi3_operator as *const Operator,
-            4 => return &raw const (*(*this).cache).effect_phi4_operator as *const Operator,
-            5 => return &raw const (*(*this).cache).effect_phi5_operator as *const Operator,
-            6 => return &raw const (*(*this).cache).effect_phi6_operator as *const Operator,
+            1 => return self.cache.effect_phi1_operator.p().cast(),
+            2 => return self.cache.effect_phi2_operator.p().cast(),
+            3 => return self.cache.effect_phi3_operator.p().cast(),
+            4 => return self.cache.effect_phi4_operator.p().cast(),
+            5 => return self.cache.effect_phi5_operator.p().cast(),
+            6 => return self.cache.effect_phi6_operator.p().cast(),
             _ => {}
         }
         // Uncached.
         // --
         // name
         // counts
-        Zone::make_operator(
-            Self::zone(this),
+        self.zone().make_operator(
             IrOpcodeValue::EffectPhi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Kontrol),
-            c"EffectPhi".as_ptr(),
+            c"EffectPhi".p(),
             0,
             effect_input_count as usize,
             1,
@@ -10108,26 +9102,25 @@ impl CommonOperatorBuilder {
         )
     }
 
-    pub unsafe fn induction_variable_phi(this: *mut Self, input_count: i32) -> *const Operator {
+    pub unsafe fn induction_variable_phi(&self, input_count: i32) -> Ptr<Operator> {
         // There must be always the entry, backedge,
         // increment and at least one bound.
         rt::dcheck!(4 <= input_count);
         match input_count {
-            4 => return &raw const (*(*this).cache).induction_variable_phi4_operator as *const Operator,
-            5 => return &raw const (*(*this).cache).induction_variable_phi5_operator as *const Operator,
-            6 => return &raw const (*(*this).cache).induction_variable_phi6_operator as *const Operator,
-            7 => return &raw const (*(*this).cache).induction_variable_phi7_operator as *const Operator,
+            4 => return self.cache.induction_variable_phi4_operator.p().cast(),
+            5 => return self.cache.induction_variable_phi5_operator.p().cast(),
+            6 => return self.cache.induction_variable_phi6_operator.p().cast(),
+            7 => return self.cache.induction_variable_phi7_operator.p().cast(),
             _ => {}
         }
         // Uncached.
         // --
         // name
         // counts
-        Zone::make_operator(
-            Self::zone(this),
+        self.zone().make_operator(
             IrOpcodeValue::InductionVariablePhi as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"InductionVariablePhi".as_ptr(),
+            c"InductionVariablePhi".p(),
             input_count as usize,
             0,
             1,
@@ -10137,32 +9130,30 @@ impl CommonOperatorBuilder {
         )
     }
 
-    pub unsafe fn begin_region(this: *mut Self, region_observability: RegionObservability) -> *const Operator {
+    pub unsafe fn begin_region(&self, region_observability: RegionObservability) -> Ptr<Operator> {
         match region_observability {
-            RegionObservability::Observable => &raw const (*(*this).cache).begin_region_observable_operator.base.base,
-            RegionObservability::NotObservable => {
-                &raw const (*(*this).cache).begin_region_not_observable_operator.base.base
-            }
+            RegionObservability::Observable => self.cache.begin_region_observable_operator.base.base.p(),
+            RegionObservability::NotObservable => self.cache.begin_region_not_observable_operator.base.base.p(),
         }
     }
 
-    pub unsafe fn state_values(this: *mut Self, arguments: i32, bitmask: SparseInputMask) -> *const Operator {
+    pub unsafe fn state_values(&self, arguments: i32, bitmask: SparseInputMask) -> Ptr<Operator> {
         if bitmask.is_dense() {
             match arguments {
-                0 => return &raw const (*(*this).cache).state_values0_operator.base.base,
-                1 => return &raw const (*(*this).cache).state_values1_operator.base.base,
-                2 => return &raw const (*(*this).cache).state_values2_operator.base.base,
-                3 => return &raw const (*(*this).cache).state_values3_operator.base.base,
-                4 => return &raw const (*(*this).cache).state_values4_operator.base.base,
-                5 => return &raw const (*(*this).cache).state_values5_operator.base.base,
-                6 => return &raw const (*(*this).cache).state_values6_operator.base.base,
-                7 => return &raw const (*(*this).cache).state_values7_operator.base.base,
-                8 => return &raw const (*(*this).cache).state_values8_operator.base.base,
-                10 => return &raw const (*(*this).cache).state_values10_operator.base.base,
-                11 => return &raw const (*(*this).cache).state_values11_operator.base.base,
-                12 => return &raw const (*(*this).cache).state_values12_operator.base.base,
-                13 => return &raw const (*(*this).cache).state_values13_operator.base.base,
-                14 => return &raw const (*(*this).cache).state_values14_operator.base.base,
+                0 => return self.cache.state_values0_operator.base.base.p(),
+                1 => return self.cache.state_values1_operator.base.base.p(),
+                2 => return self.cache.state_values2_operator.base.base.p(),
+                3 => return self.cache.state_values3_operator.base.base.p(),
+                4 => return self.cache.state_values4_operator.base.base.p(),
+                5 => return self.cache.state_values5_operator.base.base.p(),
+                6 => return self.cache.state_values6_operator.base.base.p(),
+                7 => return self.cache.state_values7_operator.base.base.p(),
+                8 => return self.cache.state_values8_operator.base.base.p(),
+                10 => return self.cache.state_values10_operator.base.base.p(),
+                11 => return self.cache.state_values11_operator.base.base.p(),
+                12 => return self.cache.state_values12_operator.base.base.p(),
+                13 => return self.cache.state_values13_operator.base.base.p(),
+                14 => return self.cache.state_values14_operator.base.base.p(),
                 _ => {}
             }
         }
@@ -10171,74 +9162,76 @@ impl CommonOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<SparseInputMask>, OpHash<SparseInputMask>>(
-            Self::zone(this),
-            IrOpcodeValue::StateValues as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"StateValues".as_ptr(),
-            arguments as usize,
-            0,
-            0,
-            1,
-            0,
-            0,
-            bitmask,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<SparseInputMask>, OpHash<SparseInputMask>>(
+                IrOpcodeValue::StateValues as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"StateValues".p(),
+                arguments as usize,
+                0,
+                0,
+                1,
+                0,
+                0,
+                bitmask,
+            )
+            .cast()
     }
 
     pub unsafe fn typed_state_values(
-        this: *mut Self,
-        types: *const ZoneVector<MachineType>,
+        &self,
+        types: Ptr<ZoneVector<MachineType>>,
         bitmask: SparseInputMask,
-    ) -> *const Operator {
+    ) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameters
-        Zone::make_operator1::<_, OpEqualTo<TypedStateValueInfo>, OpHash<TypedStateValueInfo>>(
-            Self::zone(this),
-            IrOpcodeValue::TypedStateValues as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"TypedStateValues".as_ptr(),
-            ZoneVector::size(types) as i32 as usize,
-            0,
-            0,
-            1,
-            0,
-            0,
-            TypedStateValueInfo::new(types, bitmask),
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<TypedStateValueInfo>, OpHash<TypedStateValueInfo>>(
+                IrOpcodeValue::TypedStateValues as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"TypedStateValues".p(),
+                types.size() as i32 as usize,
+                0,
+                0,
+                1,
+                0,
+                0,
+                TypedStateValueInfo::new(types, bitmask),
+            )
+            .cast()
     }
 
-    pub unsafe fn arguments_elements_state(this: *mut Self, type_: CreateArgumentsType) -> *const Operator {
+    pub unsafe fn arguments_elements_state(&self, type_: CreateArgumentsType) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<CreateArgumentsType>, OpHash<CreateArgumentsType>>(
-            Self::zone(this),
-            IrOpcodeValue::ArgumentsElementsState as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"ArgumentsElementsState".as_ptr(),
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            type_,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<CreateArgumentsType>, OpHash<CreateArgumentsType>>(
+                IrOpcodeValue::ArgumentsElementsState as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"ArgumentsElementsState".p(),
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                type_,
+            )
+            .cast()
     }
 
-    pub unsafe fn arguments_length_state(this: *mut Self) -> *const Operator {
+    pub unsafe fn arguments_length_state(&self) -> Ptr<Operator> {
         // --
         // name
         // counts
-        Zone::make_operator(
-            Self::zone(this),
+        self.zone().make_operator(
             IrOpcodeValue::ArgumentsLengthState as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"ArgumentsLengthState".as_ptr(),
+            c"ArgumentsLengthState".p(),
             0,
             0,
             0,
@@ -10250,63 +9243,61 @@ impl CommonOperatorBuilder {
 }
 
 // DCHECK(op->opcode() == IrOpcode::ArgumentsElementsState);
-pub unsafe fn arguments_state_type_of(op: *const Operator) -> CreateArgumentsType {
+pub unsafe fn arguments_state_type_of(op: Ptr<Operator>) -> CreateArgumentsType {
     *op_parameter::<CreateArgumentsType, OpEqualTo<CreateArgumentsType>, OpHash<CreateArgumentsType>>(op)
 }
 
 impl CommonOperatorBuilder {
-    pub unsafe fn object_state(this: *mut Self, object_id: u32, pointer_slots: i32) -> *const Operator {
+    pub unsafe fn object_state(&self, object_id: u32, pointer_slots: i32) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<ObjectStateInfo>, OpHash<ObjectStateInfo>>(
-            Self::zone(this),
-            IrOpcodeValue::ObjectState as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"ObjectState".as_ptr(),
-            pointer_slots as usize,
-            0,
-            0,
-            1,
-            0,
-            0,
-            ObjectStateInfo::new(object_id, pointer_slots),
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<ObjectStateInfo>, OpHash<ObjectStateInfo>>(
+                IrOpcodeValue::ObjectState as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"ObjectState".p(),
+                pointer_slots as usize,
+                0,
+                0,
+                1,
+                0,
+                0,
+                ObjectStateInfo::new(object_id, pointer_slots),
+            )
+            .cast()
     }
 
-    pub unsafe fn typed_object_state(
-        this: *mut Self,
-        object_id: u32,
-        types: *const ZoneVector<MachineType>,
-    ) -> *const Operator {
+    pub unsafe fn typed_object_state(&self, object_id: u32, types: Ptr<ZoneVector<MachineType>>) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<TypedObjectStateInfo>, OpHash<TypedObjectStateInfo>>(
-            Self::zone(this),
-            IrOpcodeValue::TypedObjectState as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"TypedObjectState".as_ptr(),
-            ZoneVector::size(types) as i32 as usize,
-            0,
-            0,
-            1,
-            0,
-            0,
-            TypedObjectStateInfo::new(object_id, types),
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<TypedObjectStateInfo>, OpHash<TypedObjectStateInfo>>(
+                IrOpcodeValue::TypedObjectState as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"TypedObjectState".p(),
+                types.size() as i32 as usize,
+                0,
+                0,
+                1,
+                0,
+                0,
+                TypedObjectStateInfo::new(object_id, types),
+            )
+            .cast()
     }
 }
 
-pub unsafe fn object_id_of(op: *const Operator) -> u32 {
-    match IrOpcodeValue::try_from_raw(Operator::opcode(op) as u32) {
+pub unsafe fn object_id_of(op: Ptr<Operator>) -> u32 {
+    match IrOpcodeValue::try_from_raw(op.opcode() as u32) {
         Some(IrOpcodeValue::ObjectState) => {
-            (*op_parameter::<ObjectStateInfo, OpEqualTo<ObjectStateInfo>, OpHash<ObjectStateInfo>>(op)).object_id()
+            op_parameter::<ObjectStateInfo, OpEqualTo<ObjectStateInfo>, OpHash<ObjectStateInfo>>(op).object_id()
         }
         Some(IrOpcodeValue::TypedObjectState) => {
-            (*op_parameter::<TypedObjectStateInfo, OpEqualTo<TypedObjectStateInfo>, OpHash<TypedObjectStateInfo>>(op))
+            op_parameter::<TypedObjectStateInfo, OpEqualTo<TypedObjectStateInfo>, OpHash<TypedObjectStateInfo>>(op)
                 .object_id()
         }
         Some(IrOpcodeValue::ObjectId) => *op_parameter::<u32, OpEqualTo<u32>, OpHash<u32>>(op),
@@ -10315,82 +9306,76 @@ pub unsafe fn object_id_of(op: *const Operator) -> u32 {
 }
 
 // DCHECK_EQ(IrOpcode::DeadValue, op->opcode());
-pub unsafe fn dead_value_representation_of(op: *const Operator) -> MachineRepresentation {
+pub unsafe fn dead_value_representation_of(op: Ptr<Operator>) -> MachineRepresentation {
     *op_parameter::<MachineRepresentation, OpEqualTo<MachineRepresentation>, OpHash<MachineRepresentation>>(op)
 }
 
 impl CommonOperatorBuilder {
     pub unsafe fn frame_state(
-        this: *mut Self,
+        &self,
         bailout_id: BytecodeOffset,
         state_combine: OutputFrameStateCombine,
-        function_info: *const FrameStateFunctionInfo,
-    ) -> *const Operator {
+        function_info: Ptr<FrameStateFunctionInfo>,
+    ) -> Ptr<Operator> {
         let state_info = FrameStateInfo::new(bailout_id, state_combine, function_info);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<FrameStateInfo>, OpHash<FrameStateInfo>>(
-            Self::zone(this),
-            IrOpcodeValue::FrameState as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"FrameState".as_ptr(),
-            5,
-            0,
-            0,
-            1,
-            0,
-            0,
-            state_info,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<FrameStateInfo>, OpHash<FrameStateInfo>>(
+                IrOpcodeValue::FrameState as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"FrameState".p(),
+                5,
+                0,
+                0,
+                1,
+                0,
+                0,
+                state_info,
+            )
+            .cast()
     }
 
-    pub unsafe fn call(this: *mut Self, call_descriptor: *const CallDescriptor) -> *const Operator {
-        Zone::make_call_descriptor::<CallOperator>(Self::zone(this), call_descriptor) as *const Operator
+    pub unsafe fn call(&self, call_descriptor: Ptr<CallDescriptor>) -> Ptr<Operator> {
+        self.zone().make_call_operator(call_descriptor).cast()
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallOperator {
-    pub base: Operator1<*const CallDescriptor>,
+    pub base: Operator1<Ptr<CallDescriptor>>,
 }
+
+rt::derives!(CallOperator, base: Operator1<Ptr<CallDescriptor>>);
 
 impl CallOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<*const CallDescriptor>>::destroy_call_descriptor(this as *mut Operator1<*const CallDescriptor>);
-    }
+    pub unsafe fn destroy(&self) { <Operator1<Ptr<CallDescriptor>>>::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, call_descriptor: *const CallDescriptor) {
-        <Operator1<*const CallDescriptor>>::construct_call_descriptor(
-            this as *mut Operator1<*const CallDescriptor>,
+    pub unsafe fn construct(&self, call_descriptor: Ptr<CallDescriptor>) {
+        <Operator1<Ptr<CallDescriptor>>>::construct_call_descriptor(
+            self,
             IrOpcodeValue::Call as u16,
-            CallDescriptor::properties(call_descriptor),
-            c"Call".as_ptr(),
-            CallDescriptor::input_count(call_descriptor)
-                .wrapping_add(CallDescriptor::frame_state_count(call_descriptor)),
-            Operator::zero_if_pure(CallDescriptor::properties(call_descriptor)),
-            Operator::zero_if_eliminatable(CallDescriptor::properties(call_descriptor)),
-            CallDescriptor::return_count(call_descriptor),
-            Operator::zero_if_pure(CallDescriptor::properties(call_descriptor)),
-            Operator::zero_if_no_throw(CallDescriptor::properties(call_descriptor)),
+            call_descriptor.properties(),
+            c"Call".p(),
+            call_descriptor.input_count().wrapping_add(call_descriptor.frame_state_count()),
+            Operator::zero_if_pure(call_descriptor.properties()),
+            Operator::zero_if_eliminatable(call_descriptor.properties()),
+            call_descriptor.return_count(),
+            Operator::zero_if_pure(call_descriptor.properties()),
+            Operator::zero_if_no_throw(call_descriptor.properties()),
             call_descriptor,
         );
-        (*this).base.base.vptr = rt::table!(CALL_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(CALL_OPERATOR_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn print_parameter(this: *const Self, os: *mut ostream, verbose: PrintVerbosity) {
-        print_str(
-            print_call_descriptor(
-                print_str(os, c"[".as_ptr()),
-                *Operator1::parameter(this as *const Operator1<*const CallDescriptor>),
-            ),
-            c"]".as_ptr(),
-        );
+    pub unsafe fn print_parameter(&self, os: Ptr<ostream>, verbose: PrintVerbosity) {
+        print_str(print_call_descriptor(print_str(os, c"[".p()), *self.parameter()), c"]".p());
     }
 }
 
@@ -10409,60 +9394,47 @@ pub static CALL_OPERATOR_VTABLE: rt::Const<(rt::VTable<CallOperatorVtable>,)> = 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CallOperatorVtable {
-        destroy: CallOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CallOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CallOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<CallOperator>());
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<*const CallDescriptor>>::equals_call_descriptor(
-                p0 as *const Operator1<*const CallDescriptor>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<*const CallDescriptor>>::hash_code_call_descriptor(p0 as *const Operator1<*const CallDescriptor>)
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<Ptr<CallDescriptor>>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<Ptr<CallDescriptor>>).hash_code_4::<CallDescriptor>() },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<*const CallDescriptor>>::print_to_impl_call_descriptor(
-                p0 as *const Operator1<*const CallDescriptor>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Ptr::new(p0 as *mut Operator1<Ptr<CallDescriptor>>)
+                .print_to_impl_call_descriptor(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
-        print_parameter: |p0, p1, p2| unsafe { CallOperator::print_parameter(p0, p1, PrintVerbosity::from_raw(p2)) },
+        print_parameter: |p0, p1, p2| unsafe { (*p0).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2)) },
     },
 },));
 
-rt::forward!(CallOperator as ConstructWithCallDescriptor: construct(this: *mut Self, call_descriptor: *const CallDescriptor) = Self::construct);
-
 impl CommonOperatorBuilder {
-    pub unsafe fn tail_call(this: *mut Self, call_descriptor: *const CallDescriptor) -> *const Operator {
-        Zone::make_call_descriptor::<TailCallOperator>(Self::zone(this), call_descriptor) as *const Operator
+    pub unsafe fn tail_call(&self, call_descriptor: Ptr<CallDescriptor>) -> Ptr<Operator> {
+        self.zone().make_tail_call_operator(call_descriptor).cast()
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TailCallOperator {
-    pub base: Operator1<*const CallDescriptor>,
+    pub base: Operator1<Ptr<CallDescriptor>>,
 }
+
+rt::derives!(TailCallOperator, base: Operator1<Ptr<CallDescriptor>>);
 
 impl TailCallOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<*const CallDescriptor>>::destroy_call_descriptor(this as *mut Operator1<*const CallDescriptor>);
-    }
+    pub unsafe fn destroy(&self) { <Operator1<Ptr<CallDescriptor>>>::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, call_descriptor: *const CallDescriptor) {
-        <Operator1<*const CallDescriptor>>::construct_call_descriptor(
-            this as *mut Operator1<*const CallDescriptor>,
+    pub unsafe fn construct(&self, call_descriptor: Ptr<CallDescriptor>) {
+        <Operator1<Ptr<CallDescriptor>>>::construct_call_descriptor(
+            self,
             IrOpcodeValue::TailCall as u16,
-            flags::bitor(CallDescriptor::properties(call_descriptor), OperatorProperty::NoThrow),
-            c"TailCall".as_ptr(),
-            CallDescriptor::input_count(call_descriptor)
-                .wrapping_add(CallDescriptor::frame_state_count(call_descriptor)),
+            flags::bitor(call_descriptor.properties(), OperatorProperty::NoThrow),
+            c"TailCall".p(),
+            call_descriptor.input_count().wrapping_add(call_descriptor.frame_state_count()),
             1,
             1,
             0,
@@ -10470,18 +9442,12 @@ impl TailCallOperator {
             1,
             call_descriptor,
         );
-        (*this).base.base.vptr = rt::table!(TAIL_CALL_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(TAIL_CALL_OPERATOR_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn print_parameter(this: *const Self, os: *mut ostream, verbose: PrintVerbosity) {
-        print_str(
-            print_call_descriptor(
-                print_str(os, c"[".as_ptr()),
-                *Operator1::parameter(this as *const Operator1<*const CallDescriptor>),
-            ),
-            c"]".as_ptr(),
-        );
+    pub unsafe fn print_parameter(&self, os: Ptr<ostream>, verbose: PrintVerbosity) {
+        print_str(print_call_descriptor(print_str(os, c"[".p()), *self.parameter()), c"]".p());
     }
 }
 
@@ -10500,40 +9466,26 @@ pub static TAIL_CALL_OPERATOR_VTABLE: rt::Const<(rt::VTable<TailCallOperatorVtab
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TailCallOperatorVtable {
-        destroy: TailCallOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TailCallOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<TailCallOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<TailCallOperator>());
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<*const CallDescriptor>>::equals_call_descriptor(
-                p0 as *const Operator1<*const CallDescriptor>,
-                p1,
-            )
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<*const CallDescriptor>>::hash_code_call_descriptor(p0 as *const Operator1<*const CallDescriptor>)
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<Ptr<CallDescriptor>>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<Ptr<CallDescriptor>>).hash_code_4::<CallDescriptor>() },
         print_to_impl: |p0, p1, p2| unsafe {
-            <Operator1<*const CallDescriptor>>::print_to_impl_call_descriptor(
-                p0 as *const Operator1<*const CallDescriptor>,
-                p1,
-                PrintVerbosity::from_raw(p2),
-            )
+            Ptr::new(p0 as *mut Operator1<Ptr<CallDescriptor>>)
+                .print_to_impl_call_descriptor(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
-        print_parameter: |p0, p1, p2| unsafe {
-            TailCallOperator::print_parameter(p0, p1, PrintVerbosity::from_raw(p2))
-        },
+        print_parameter: |p0, p1, p2| unsafe { (*p0).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2)) },
     },
 },));
 
-rt::forward!(TailCallOperator as ConstructWithCallDescriptor: construct(this: *mut Self, call_descriptor: *const CallDescriptor) = Self::construct);
-
 impl CommonOperatorBuilder {
-    pub unsafe fn projection(this: *mut Self, index: usize) -> *const Operator {
+    pub unsafe fn projection(&self, index: usize) -> Ptr<Operator> {
         match index {
-            0 => return &raw const (*(*this).cache).projection0_operator.base.base,
-            1 => return &raw const (*(*this).cache).projection1_operator.base.base,
+            0 => return self.cache.projection0_operator.base.base.p(),
+            1 => return self.cache.projection1_operator.base.base.p(),
             _ => {}
         }
         // Uncached.
@@ -10542,32 +9494,33 @@ impl CommonOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<usize>, OpHash<usize>>(
-            Self::zone(this),
-            IrOpcodeValue::Projection as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Pure),
-            c"Projection".as_ptr(),
-            1,
-            0,
-            1,
-            1,
-            0,
-            0,
-            index,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<usize>, OpHash<usize>>(
+                IrOpcodeValue::Projection as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Pure),
+                c"Projection".p(),
+                1,
+                0,
+                1,
+                1,
+                0,
+                0,
+                index,
+            )
+            .cast()
     }
 
     /// Constructs a new merge or phi operator with the same opcode as {op}, but
     /// with {size} inputs.
-    pub unsafe fn resize_merge_or_phi(this: *mut Self, op: *const Operator, size: i32) -> *const Operator {
-        if Operator::opcode(op) as i32 == IrOpcodeValue::Phi as i32 {
-            Self::phi(this, phi_representation_of(op), size)
-        } else if Operator::opcode(op) as i32 == IrOpcodeValue::EffectPhi as i32 {
-            Self::effect_phi(this, size)
-        } else if Operator::opcode(op) as i32 == IrOpcodeValue::Merge as i32 {
-            Self::merge(this, size)
-        } else if Operator::opcode(op) as i32 == IrOpcodeValue::Loop as i32 {
-            Self::loop_(this, size, &FeedbackSource::new())
+    pub unsafe fn resize_merge_or_phi(&self, op: Ptr<Operator>, size: i32) -> Ptr<Operator> {
+        if op.opcode() as i32 == IrOpcodeValue::Phi as i32 {
+            self.phi(phi_representation_of(op), size)
+        } else if op.opcode() as i32 == IrOpcodeValue::EffectPhi as i32 {
+            self.effect_phi(size)
+        } else if op.opcode() as i32 == IrOpcodeValue::Merge as i32 {
+            self.merge(size)
+        } else if op.opcode() as i32 == IrOpcodeValue::Loop as i32 {
+            self.loop_(size, Ptr::to(&mut FeedbackSource::new()))
         } else {
             unreachable!()
         }
@@ -10575,67 +9528,64 @@ impl CommonOperatorBuilder {
 
     /// Constructs function info for frame state construction.
     pub unsafe fn create_frame_state_function_info(
-        this: *mut Self,
+        &self,
         type_: FrameStateType,
         parameter_count: u16,
         max_arguments: u16,
         local_count: i32,
-        shared_info: Handle<SharedFunctionInfo>,
-        bytecode_array: Handle<BytecodeArray>,
-    ) -> *const FrameStateFunctionInfo {
-        Zone::make(
-            Self::zone(this),
-            FrameStateFunctionInfo::new(
-                type_,
-                parameter_count,
-                max_arguments,
-                local_count,
-                shared_info,
-                MaybeHandle::from_handle(bytecode_array),
-                0,
-                u32::MAX,
-            ),
-        )
+        shared_info: Handle_2<SharedFunctionInfo>,
+        bytecode_array: Handle_2<BytecodeArray>,
+    ) -> Ptr<FrameStateFunctionInfo> {
+        self.zone().make(FrameStateFunctionInfo::new(
+            type_,
+            parameter_count,
+            max_arguments,
+            local_count,
+            shared_info,
+            MaybeHandle::from_handle(bytecode_array),
+            0,
+            u32::MAX,
+        ))
     }
 
     // DCHECK_EQ(type, FrameStateType::JSToWasmBuiltinContinuation);
     // DCHECK_NOT_NULL(signature);
     pub unsafe fn create_js_to_wasm_frame_state_function_info(
-        this: *mut Self,
+        &self,
         type_: FrameStateType,
         parameter_count: u16,
         local_count: i32,
-        shared_info: Handle<SharedFunctionInfo>,
-        signature: *const CanonicalSig,
-    ) -> *const FrameStateFunctionInfo {
-        Zone::make(
-            Self::zone(this),
-            JSToWasmFrameStateFunctionInfo::new(type_, parameter_count, local_count, shared_info, signature),
-        ) as *const FrameStateFunctionInfo
+        shared_info: Handle_2<SharedFunctionInfo>,
+        signature: Ptr<CanonicalSig>,
+    ) -> Ptr<FrameStateFunctionInfo> {
+        self.zone()
+            .make(JSToWasmFrameStateFunctionInfo::new(type_, parameter_count, local_count, shared_info, signature))
+            .cast()
     }
 
-    pub unsafe fn dead_value(this: *mut Self, rep: MachineRepresentation, value_input_count: i32) -> *const Operator {
+    pub unsafe fn dead_value(&self, rep: MachineRepresentation, value_input_count: i32) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<MachineRepresentation>, OpHash<MachineRepresentation>>(
-            Self::zone(this),
-            IrOpcodeValue::DeadValue as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
-            c"DeadValue".as_ptr(),
-            value_input_count as usize,
-            0,
-            0,
-            1,
-            0,
-            0,
-            rep,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<MachineRepresentation>, OpHash<MachineRepresentation>>(
+                IrOpcodeValue::DeadValue as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::Pure),
+                c"DeadValue".p(),
+                value_input_count as usize,
+                0,
+                0,
+                1,
+                0,
+                0,
+                rep,
+            )
+            .cast()
     }
 }
 
 // DCHECK_EQ(IrOpcode::FrameState, op->opcode());
-pub unsafe fn frame_state_info_of(op: *const Operator) -> *const FrameStateInfo {
+pub unsafe fn frame_state_info_of(op: Ptr<Operator>) -> Ptr<FrameStateInfo> {
     op_parameter::<FrameStateInfo, OpEqualTo<FrameStateInfo>, OpHash<FrameStateInfo>>(op)
 }

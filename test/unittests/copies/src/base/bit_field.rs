@@ -8,7 +8,7 @@ use crate::src::base::bit_field::{
     BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_13, BIT_FIELD_SHIFT_31, BIT_FIELD_SHIFT_7, BIT_FIELD_SIZE_1, BIT_FIELD_SIZE_2,
     BIT_FIELD_SIZE_3, BIT_FIELD_SIZE_8, BitField, BitSetComputer,
 };
-use crate::src::objects::property_details::PropertyConstness;
+use rt::{Place as _, Ptr, Text as _};
 
 impl BitField<i32, 61, 3, usize> {
     /// A type U mask of bit field.  To use all bits of a type U of x bits
@@ -53,14 +53,6 @@ impl BitField<u32, 7, 1, u32> {
     pub const NUM_VALUES: u32 = 1 << BIT_FIELD_SIZE_1;
 
     pub const MAX: u32 = Self::NUM_VALUES - 1;
-}
-
-impl BitField<PropertyConstness, 1, 1> {
-    /// Returns a type U with the bit field value updated.
-    #[inline]
-    pub unsafe fn update_1(previous: u32, value: PropertyConstness) -> u32 {
-        (previous & !Self::MASK_PROPERTY_CONSTNESS) | Self::encode(value)
-    }
 }
 
 impl BitSetComputer<bool, 1, 31, u32> {

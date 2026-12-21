@@ -16,83 +16,83 @@ pub struct DefaultWorkerThreadsTaskRunnerVtable {
     pub non_nestable_delayed_tasks_enabled: unsafe extern "C" fn(*const DefaultWorkerThreadsTaskRunner) -> bool,
     pub destroy: unsafe extern "C" fn(*mut DefaultWorkerThreadsTaskRunner),
     pub delete: unsafe extern "C" fn(*mut DefaultWorkerThreadsTaskRunner),
-    pub post_task_impl: unsafe extern "C" fn(*mut DefaultWorkerThreadsTaskRunner, usize, *const SourceLocation),
+    pub post_task_impl: unsafe extern "C" fn(*mut DefaultWorkerThreadsTaskRunner, u64, *const SourceLocation),
     pub post_non_nestable_task_impl:
-        unsafe extern "C" fn(*mut DefaultWorkerThreadsTaskRunner, usize, *const SourceLocation),
+        unsafe extern "C" fn(*mut DefaultWorkerThreadsTaskRunner, u64, *const SourceLocation),
     pub post_delayed_task_impl:
-        unsafe extern "C" fn(*mut DefaultWorkerThreadsTaskRunner, usize, f64, *const SourceLocation),
+        unsafe extern "C" fn(*mut DefaultWorkerThreadsTaskRunner, u64, f64, *const SourceLocation),
     pub post_non_nestable_delayed_task_impl:
-        unsafe extern "C" fn(*mut DefaultWorkerThreadsTaskRunner, usize, f64, *const SourceLocation),
-    pub post_idle_task_impl: unsafe extern "C" fn(*mut DefaultWorkerThreadsTaskRunner, usize, *const SourceLocation),
+        unsafe extern "C" fn(*mut DefaultWorkerThreadsTaskRunner, u64, f64, *const SourceLocation),
+    pub post_idle_task_impl: unsafe extern "C" fn(*mut DefaultWorkerThreadsTaskRunner, u64, *const SourceLocation),
 }
 
 unsafe extern "C" fn default_worker_threads_task_runner_vtable_idle_tasks_enabled(
     p0: *mut DefaultWorkerThreadsTaskRunner,
 ) -> bool {
-    DefaultWorkerThreadsTaskRunner::idle_tasks_enabled(p0)
+    (*p0).idle_tasks_enabled()
 }
 
 unsafe extern "C" fn default_worker_threads_task_runner_vtable_non_nestable_tasks_enabled(
     p0: *const DefaultWorkerThreadsTaskRunner,
 ) -> bool {
-    TaskRunner::non_nestable_tasks_enabled(p0 as *const TaskRunner)
+    Ptr::new(p0 as *mut TaskRunner).non_nestable_tasks_enabled()
 }
 
 unsafe extern "C" fn default_worker_threads_task_runner_vtable_non_nestable_delayed_tasks_enabled(
     p0: *const DefaultWorkerThreadsTaskRunner,
 ) -> bool {
-    TaskRunner::non_nestable_delayed_tasks_enabled(p0 as *const TaskRunner)
+    Ptr::new(p0 as *mut TaskRunner).non_nestable_delayed_tasks_enabled()
 }
 
 unsafe extern "C" fn default_worker_threads_task_runner_vtable_destroy(p0: *mut DefaultWorkerThreadsTaskRunner) {
-    DefaultWorkerThreadsTaskRunner::destroy(p0)
+    (*p0).destroy()
 }
 
 unsafe extern "C" fn default_worker_threads_task_runner_vtable_delete(p0: *mut DefaultWorkerThreadsTaskRunner) {
-    DefaultWorkerThreadsTaskRunner::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn default_worker_threads_task_runner_vtable_post_task_impl(
     p0: *mut DefaultWorkerThreadsTaskRunner,
-    p1: usize,
+    p1: u64,
     p2: *const SourceLocation,
 ) {
-    DefaultWorkerThreadsTaskRunner::post_task_impl(p0, rt::same_bytes(p1), p2)
+    (*p0).post_task_impl(rt::same_bytes(p1), Ptr::new(p2))
 }
 
 unsafe extern "C" fn default_worker_threads_task_runner_vtable_post_non_nestable_task_impl(
     p0: *mut DefaultWorkerThreadsTaskRunner,
-    p1: usize,
+    p1: u64,
     p2: *const SourceLocation,
 ) {
-    TaskRunner::post_non_nestable_task_impl(p0 as *mut TaskRunner, rt::same_bytes(p1), p2)
+    Ptr::new(p0 as *mut TaskRunner).post_non_nestable_task_impl(rt::same_bytes(p1), Ptr::new(p2))
 }
 
 unsafe extern "C" fn default_worker_threads_task_runner_vtable_post_delayed_task_impl(
     p0: *mut DefaultWorkerThreadsTaskRunner,
-    p1: usize,
+    p1: u64,
     p2: f64,
     p3: *const SourceLocation,
 ) {
-    DefaultWorkerThreadsTaskRunner::post_delayed_task_impl(p0, rt::same_bytes(p1), p2, p3)
+    (*p0).post_delayed_task_impl(rt::same_bytes(p1), p2, Ptr::new(p3))
 }
 
 unsafe extern "C" fn default_worker_threads_task_runner_vtable_post_non_nestable_delayed_task_impl(
     p0: *mut DefaultWorkerThreadsTaskRunner,
-    p1: usize,
+    p1: u64,
     p2: f64,
     p3: *const SourceLocation,
 ) {
-    TaskRunner::post_non_nestable_delayed_task_impl(p0 as *mut TaskRunner, rt::same_bytes(p1), p2, p3)
+    Ptr::new(p0 as *mut TaskRunner).post_non_nestable_delayed_task_impl(rt::same_bytes(p1), p2, Ptr::new(p3))
 }
 
 unsafe extern "C" fn default_worker_threads_task_runner_vtable_post_idle_task_impl(
     p0: *mut DefaultWorkerThreadsTaskRunner,
-    p1: usize,
+    p1: u64,
     p2: *const SourceLocation,
 ) {
-    DefaultWorkerThreadsTaskRunner::post_idle_task_impl(p0, rt::same_bytes(p1), p2)
+    (*p0).post_idle_task_impl(rt::same_bytes(p1), Ptr::new(p2))
 }
 
 pub static DEFAULT_WORKER_THREADS_TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<DefaultWorkerThreadsTaskRunnerVtable>,)> =
@@ -117,32 +117,40 @@ pub static DEFAULT_WORKER_THREADS_TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<Defa
 
 impl DefaultWorkerThreadsTaskRunnerWorkerThread {
     /// This thread attempts to get tasks in a loop from |runner| and run them.
-    pub unsafe fn run(this: *mut Self) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*(*this).runner).lock));
+    pub unsafe fn run(&self) {
+        // A thread inherits the permissions of the one that starts it, and that one
+        // could be about to write code.
+        if self.runner.thread_isolation_key != MemoryProtectionKey::NO_MEMORY_PROTECTION_KEY {
+            MemoryProtectionKey::set_permissions_for_key(
+                self.runner.thread_isolation_key,
+                MemoryProtectionKeyPermission::DisableWrite,
+            );
+        }
+        let _guard = rt::scoped(MutexGuard::new(self.runner.lock.p()));
         loop {
-            rt::scoped!(MaybeNextTask, next_task = DelayedTaskQueue::try_get_next(&raw mut (*(*this).runner).queue));
+            rt::scoped!(MaybeNextTask, next_task = self.runner.queue.try_get_next());
             match next_task.state {
                 MaybeNextTask::TASK => {
-                    Mutex::unlock(&raw mut (*(*this).runner).lock);
+                    Mutex::unlock(self.runner.lock.p().raw());
                     let object = next_task.task.arrow();
-                    ((**(object as *const *const TaskVtable)).run)(object);
-                    Mutex::lock(&raw mut (*(*this).runner).lock);
+                    ((*object.cast::<Ptr<TaskVtable>>()).run)(object.raw());
+                    Mutex::lock(self.runner.lock.p().raw());
                 }
                 MaybeNextTask::TERMINATED => return,
                 MaybeNextTask::WAIT_INDEFINITE => {
-                    vector::push_back(&raw mut (*(*this).runner).idle_threads, this);
-                    ConditionVariable::wait(&raw mut (*this).condition_var, &raw mut (*(*this).runner).lock);
+                    self.runner.idle_threads.push_back_move(self.p());
+                    self.condition_var.wait(self.runner.lock.p());
+                    erase(self.runner.idle_threads.p(), Ptr::to(&mut { self.p() }));
                 }
                 MaybeNextTask::WAIT_DELAYED => {
                     // wait_for unfortunately doesn't care about our fake time and will wait
                     // the 'real' amount of time, based on whatever clock the system call
                     // uses.
-                    vector::push_back(&raw mut (*(*this).runner).idle_threads, this);
-                    ConditionVariable::wait_for(
-                        &raw mut (*this).condition_var,
-                        &raw mut (*(*this).runner).lock,
-                        &raw const next_task.wait_time,
-                    );
+                    self.runner.idle_threads.push_back_move(self.p());
+                    self.condition_var.wait_for(self.runner.lock.p(), next_task.wait_time.p());
+                    // Nobody has done that if the time is over. A busy thread in the list
+                    // would be woken in place of an idle or a new one.
+                    erase(self.runner.idle_threads.p(), Ptr::to(&mut { self.p() }));
                 }
                 _ => {}
             }

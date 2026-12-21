@@ -13,206 +13,190 @@ use std::marker::PhantomData;
 use crate::include::v8_local_handle::MaybeLocal;
 use crate::include::v8_value::Value;
 use crate::lib::functional::{__is_null, __policy, __policy_func, __policy_storage, function, function_4};
-use crate::lib::type_traits::{__invoke_r_ref_2, false_type};
+use crate::lib::type_traits::false_type;
 use crate::lib::variant::monostate;
 use crate::src::builtins::builtins::Builtin;
 use crate::src::compiler::code_assembler::CodeAssemblerState;
 use crate::src::compiler::linkage::CallDescriptor;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_observer::{NodeObserverObservation, ObservableNodeState};
-use crate::src::handles::handles::Handle;
+use crate::src::handles::handles::Handle_2;
 use crate::src::objects::code::Code;
 use crate::src::zone::zone::Zone;
 use crate::test_::common::code_assembler_tester::{
-    CodeAssemblerTesterClosure_2, CodeAssemblerTesterClosure_3, CodeAssemblerTesterClosure_4,
+    CodeAssemblerTesterClosure, CodeAssemblerTesterClosure_2, CodeAssemblerTesterClosure_4,
     CodeAssemblerTesterClosure_5, CodeAssemblerTesterClosure_7, CodeAssemblerTesterClosure_8,
 };
 use crate::test_::shared::copies::lib::format::{HandleReplacementFieldClosure, SubstituteArgIdClosure};
 use crate::test_::shared::copies::lib::type_traits::{
-    __invoke_i32, __invoke_i64, __invoke_monostate, __invoke_rtf80_handle_replacement_field_closure, __invoke_u32,
-    __invoke_u64,
+    __invoke_i32, __invoke_i64, __invoke_monostate, __invoke_rtf80_handle_replacement_field_closure,
+    __invoke_rtf80_substitute_arg_id_closure, __invoke_u32, __invoke_u64,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 impl __policy_func<unsafe fn(*const __policy_storage, *mut Zone) -> *mut CallDescriptor> {
-    #[inline]
-    pub unsafe fn __call_func_code_assembler_tester_closure_zone(
-        __buf: *const __policy_storage,
-        __args: *mut Zone,
+    pub unsafe fn __call_func_plain_code_assembler_tester_closure_zone(
+        p0: *const __policy_storage,
+        p1: *mut Zone,
     ) -> *mut CallDescriptor {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeAssemblerTesterClosure_3;
-        __invoke_r_ref_2::<*mut CallDescriptor, *mut Zone, _, _, _, 0>(func, __args)
+        Self::__call_func_with_arg_3::<CodeAssemblerTesterClosure, Ptr<Zone>, _, _, _>(Ptr::new(p0), Ptr::new(p1)).raw()
+    }
+
+    pub unsafe fn __call_func_plain_code_assembler_tester_closure_zone_2(
+        p0: *const __policy_storage,
+        p1: *mut Zone,
+    ) -> *mut CallDescriptor {
+        Self::__call_func_with_arg_3::<CodeAssemblerTesterClosure_2, Ptr<Zone>, _, _, _>(Ptr::new(p0), Ptr::new(p1))
+            .raw()
     }
 
     #[inline]
-    pub unsafe fn __call_func_code_assembler_tester_closure_zone_2(
-        __buf: *const __policy_storage,
-        __args: *mut Zone,
-    ) -> *mut CallDescriptor {
-        let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut CodeAssemblerTesterClosure_5;
-        __invoke_r_ref_2::<*mut CallDescriptor, *mut Zone, _, _, _, 0>(func, __args)
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_code_assembler_tester_closure(
-        this: *mut Self,
-        __f: *mut CodeAssemblerTesterClosure_3,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const CodeAssemblerTesterClosure_3>(__f) {
+    pub unsafe fn construct_from_code_assembler_tester_closure(&self, __f: Ptr<CodeAssemblerTesterClosure>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_code_assembler_tester_closure_zone);
-        (*this).__policy = __policy::__create::<CodeAssemblerTesterClosure_3>();
+        self.m().__func = Some(Self::__call_func_plain_code_assembler_tester_closure_zone);
+        self.m().__policy = __policy::__create::<CodeAssemblerTesterClosure>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut CodeAssemblerTesterClosure_3, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<CodeAssemblerTesterClosure>(), *__f);
         } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<CodeAssemblerTesterClosure_3>()) as *mut CodeAssemblerTesterClosure_3,
+            *self.__buf.__large().m() = rt::new_at(
+                rt::operator_new(size_of::<CodeAssemblerTesterClosure>()).cast::<CodeAssemblerTesterClosure>(),
                 *__f,
-            ) as *mut rt::c_void;
+            )
+            .cast();
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_code_assembler_tester_closure_2(
-        this: *mut Self,
-        __f: *mut CodeAssemblerTesterClosure_5,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const CodeAssemblerTesterClosure_5>(__f) {
+    pub unsafe fn construct_from_code_assembler_tester_closure_2(&self, __f: Ptr<CodeAssemblerTesterClosure_2>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_code_assembler_tester_closure_zone_2);
-        (*this).__policy = __policy::__create::<CodeAssemblerTesterClosure_5>();
+        self.m().__func = Some(Self::__call_func_plain_code_assembler_tester_closure_zone_2);
+        self.m().__policy = __policy::__create::<CodeAssemblerTesterClosure_2>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut CodeAssemblerTesterClosure_5, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<CodeAssemblerTesterClosure_2>(), *__f);
         } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<CodeAssemblerTesterClosure_5>()) as *mut CodeAssemblerTesterClosure_5,
+            *self.__buf.__large().m() = rt::new_at(
+                rt::operator_new(size_of::<CodeAssemblerTesterClosure_2>()).cast::<CodeAssemblerTesterClosure_2>(),
                 *__f,
-            ) as *mut rt::c_void;
+            )
+            .cast();
         }
     }
 }
 
-impl __policy_func<unsafe fn(*const __policy_storage, Builtin, *mut Handle<Code>)> {
-    pub unsafe fn __call_func_plain_code_assembler_tester_closure(
+impl __policy_func<unsafe fn(*const __policy_storage, Builtin, *mut Handle_2<Code>)> {
+    pub unsafe fn __call_func_plain_code_assembler_tester_closure_builtin(
         p0: *const __policy_storage,
         p1: Builtin,
-        p2: *mut Handle<Code>,
+        p2: *mut Handle_2<Code>,
     ) {
-        Self::__call_func_with_2_args_2::<CodeAssemblerTesterClosure_2, _, _>(p0, p1, *p2)
+        Self::__call_func_with_2_args_2::<CodeAssemblerTesterClosure_4, _, _>(Ptr::new(p0), p1, *p2)
     }
 
-    pub unsafe fn __call_func_plain_code_assembler_tester_closure_2(
+    pub unsafe fn __call_func_plain_code_assembler_tester_closure_builtin_2(
         p0: *const __policy_storage,
         p1: Builtin,
-        p2: *mut Handle<Code>,
+        p2: *mut Handle_2<Code>,
     ) {
-        Self::__call_func_with_2_args_2::<CodeAssemblerTesterClosure_4, _, _>(p0, p1, *p2)
+        Self::__call_func_with_2_args_2::<CodeAssemblerTesterClosure_5, _, _>(Ptr::new(p0), p1, *p2)
     }
 
     #[inline]
-    pub unsafe fn construct_from_code_assembler_tester_closure_4(
-        this: *mut Self,
-        __f: *mut CodeAssemblerTesterClosure_2,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const CodeAssemblerTesterClosure_2>(__f) {
+    pub unsafe fn construct_from_code_assembler_tester_closure_4(&self, __f: Ptr<CodeAssemblerTesterClosure_4>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_code_assembler_tester_closure);
-        (*this).__policy = __policy::__create::<CodeAssemblerTesterClosure_2>();
+        self.m().__func = Some(Self::__call_func_plain_code_assembler_tester_closure_builtin);
+        self.m().__policy = __policy::__create::<CodeAssemblerTesterClosure_4>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut CodeAssemblerTesterClosure_2, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<CodeAssemblerTesterClosure_4>(), *__f);
         } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<CodeAssemblerTesterClosure_2>()) as *mut CodeAssemblerTesterClosure_2,
+            *self.__buf.__large().m() = rt::new_at(
+                rt::operator_new(size_of::<CodeAssemblerTesterClosure_4>()).cast::<CodeAssemblerTesterClosure_4>(),
                 *__f,
-            ) as *mut rt::c_void;
+            )
+            .cast();
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_code_assembler_tester_closure_5(
-        this: *mut Self,
-        __f: *mut CodeAssemblerTesterClosure_4,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const CodeAssemblerTesterClosure_4>(__f) {
+    pub unsafe fn construct_from_code_assembler_tester_closure_5(&self, __f: Ptr<CodeAssemblerTesterClosure_5>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_plain_code_assembler_tester_closure_2);
-        (*this).__policy = __policy::__create::<CodeAssemblerTesterClosure_4>();
+        self.m().__func = Some(Self::__call_func_plain_code_assembler_tester_closure_builtin_2);
+        self.m().__policy = __policy::__create::<CodeAssemblerTesterClosure_5>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            rt::new_at(&raw mut (*this).__buf.__small as *mut CodeAssemblerTesterClosure_4, *__f);
+            rt::new_at(self.__buf.__small.p().cast::<CodeAssemblerTesterClosure_5>(), *__f);
         } else {
-            *(*this).__buf.__large() = rt::new_at(
-                rt::operator_new(size_of::<CodeAssemblerTesterClosure_4>()) as *mut CodeAssemblerTesterClosure_4,
+            *self.__buf.__large().m() = rt::new_at(
+                rt::operator_new(size_of::<CodeAssemblerTesterClosure_5>()).cast::<CodeAssemblerTesterClosure_5>(),
                 *__f,
-            ) as *mut rt::c_void;
+            )
+            .cast();
         }
     }
 }
 
 impl __policy_func<unsafe fn(*const __policy_storage, *mut CodeAssemblerState)> {
-    #[inline]
-    pub unsafe fn __call_func_code_assembler_tester_closure_code_assembler_state(
-        __buf: *const __policy_storage,
-        __args: *mut CodeAssemblerState,
+    pub unsafe fn __call_func_plain_code_assembler_tester_closure_code_assembler_state(
+        p0: *const __policy_storage,
+        p1: *mut CodeAssemblerState,
     ) {
+        Self::__call_func_with_arg_closure::<CodeAssemblerState>(Ptr::new(p0), Ptr::new(p1))
+    }
+
+    pub unsafe fn __call_func_plain_code_assembler_tester_closure_code_assembler_state_2(
+        p0: *const __policy_storage,
+        p1: *mut CodeAssemblerState,
+    ) {
+        Self::__call_func_with_arg_closure::<CodeAssemblerState>(Ptr::new(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn __call_func_code_assembler_tester_closure_code_assembler_state_2(
-        __buf: *const __policy_storage,
-        __args: *mut CodeAssemblerState,
-    ) {
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_code_assembler_tester_closure_7(
-        this: *mut Self,
-        __f: *mut CodeAssemblerTesterClosure_7,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const CodeAssemblerTesterClosure_7>(__f) {
+    pub unsafe fn construct_from_code_assembler_tester_closure_7(&self, __f: Ptr<CodeAssemblerTesterClosure_7>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_code_assembler_tester_closure_code_assembler_state);
-        (*this).__policy = __policy::__create::<CodeAssemblerTesterClosure_7>();
+        self.m().__func = Some(Self::__call_func_plain_code_assembler_tester_closure_code_assembler_state);
+        self.m().__policy = __policy::__create::<CodeAssemblerTesterClosure_7>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut CodeAssemblerTesterClosure_7;
+            self.__buf.__small.p().cast::<CodeAssemblerTesterClosure_7>();
         } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<CodeAssemblerTesterClosure_7>());
+            *self.__buf.__large().m() = rt::operator_new(size_of::<CodeAssemblerTesterClosure_7>());
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_code_assembler_tester_closure_8(
-        this: *mut Self,
-        __f: *mut CodeAssemblerTesterClosure_8,
-    ) {
-        (*this).__policy = __policy::__create_empty_2();
-        if __is_null::<*const CodeAssemblerTesterClosure_8>(__f) {
+    pub unsafe fn construct_from_code_assembler_tester_closure_8(&self, __f: Ptr<CodeAssemblerTesterClosure_8>) {
+        self.m().__policy = __policy::__create_empty_2();
+        if __is_null(__f) {
             return;
         }
-        (*this).__func = Some(Self::__call_func_code_assembler_tester_closure_code_assembler_state_2);
-        (*this).__policy = __policy::__create::<CodeAssemblerTesterClosure_8>();
+        self.m().__func = Some(Self::__call_func_plain_code_assembler_tester_closure_code_assembler_state_2);
+        self.m().__policy = __policy::__create::<CodeAssemblerTesterClosure_8>();
         if (false_type { _empty: 0, _of: PhantomData }).to_value_type::<true>() {
-            &raw mut (*this).__buf.__small as *mut CodeAssemblerTesterClosure_8;
+            self.__buf.__small.p().cast::<CodeAssemblerTesterClosure_8>();
         } else {
-            *(*this).__buf.__large() = rt::operator_new(size_of::<CodeAssemblerTesterClosure_8>());
+            *self.__buf.__large().m() = rt::operator_new(size_of::<CodeAssemblerTesterClosure_8>());
         }
     }
 }
 
 impl __policy_func<unsafe fn(*const __policy_storage) -> usize> {
     #[inline]
-    pub unsafe fn new_copy_110(__f: *const Self) -> Self {
-        let mut this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
-        if (*this.__policy).__clone.is_some() {
-            *this.__buf.__large() = rt::known((*this.__policy).__clone)(*(*__f).__buf.__large());
+    pub unsafe fn new_copy_110(__f: Ptr<Self>) -> Self {
+        let this = Self { __buf: __f.__buf, __func: __f.__func, __policy: __f.__policy };
+        if this.__policy.__clone.is_some() {
+            *this.__buf.__large().m() = Ptr::new(rt::known(this.__policy.__clone)((*__f.__buf.__large()).raw()));
         }
         this
     }
@@ -220,54 +204,54 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> usize> {
 
 impl __policy_func<unsafe fn(*const __policy_storage, *const Node, *const ObservableNodeState) -> i32> {
     #[inline]
-    pub unsafe fn new_copy_131(__f: *const Self) -> Self {
-        let mut this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
-        if (*this.__policy).__clone.is_some() {
-            *this.__buf.__large() = rt::known((*this.__policy).__clone)(*(*__f).__buf.__large());
+    pub unsafe fn new_copy_131(__f: Ptr<Self>) -> Self {
+        let this = Self { __buf: __f.__buf, __func: __f.__func, __policy: __f.__policy };
+        if this.__policy.__clone.is_some() {
+            *this.__buf.__large().m() = Ptr::new(rt::known(this.__policy.__clone)((*__f.__buf.__large()).raw()));
         }
         this
     }
 
     #[inline]
-    pub unsafe fn destroy_208(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+    pub unsafe fn destroy_209(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 
     #[inline]
-    pub unsafe fn call_node(
-        this: *const Self,
-        __args: *const Node,
-        __args_2: *const ObservableNodeState,
+    pub unsafe fn call_node_observable_node_state(
+        &self,
+        __args: Ptr<Node>,
+        __args_2: Ptr<ObservableNodeState>,
     ) -> NodeObserverObservation {
-        NodeObserverObservation::from_raw(rt::known((*this).__func)(&raw const (*this).__buf, __args, __args_2))
+        NodeObserverObservation::from_raw(rt::known(self.__func)(self.__buf.p().raw(), __args.raw(), __args_2.raw()))
     }
 }
 
 impl __policy_func<unsafe fn(*const __policy_storage, *const Node)> {
     #[inline]
-    pub unsafe fn new_copy_139(__f: *const Self) -> Self {
-        let mut this = Self { __buf: (*__f).__buf, __func: (*__f).__func, __policy: (*__f).__policy };
-        if (*this.__policy).__clone.is_some() {
-            *this.__buf.__large() = rt::known((*this.__policy).__clone)(*(*__f).__buf.__large());
+    pub unsafe fn new_copy_139(__f: Ptr<Self>) -> Self {
+        let this = Self { __buf: __f.__buf, __func: __f.__func, __policy: __f.__policy };
+        if this.__policy.__clone.is_some() {
+            *this.__buf.__large().m() = Ptr::new(rt::known(this.__policy.__clone)((*__f.__buf.__large()).raw()));
         }
         this
     }
 
     #[inline]
-    pub unsafe fn destroy_225(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+    pub unsafe fn destroy_228(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
 
 impl __policy_func<unsafe fn(*const __policy_storage) -> MaybeLocal<Value>> {
     #[inline]
-    pub unsafe fn destroy_159(this: *mut Self) {
-        if (*(*this).__policy).__destroy.is_some() {
-            rt::known((*(*this).__policy).__destroy)(*(*this).__buf.__large());
+    pub unsafe fn destroy_159(&self) {
+        if self.__policy.__destroy.is_some() {
+            rt::known(self.__policy.__destroy)((*self.__buf.__large()).raw());
         }
     }
 }
@@ -275,42 +259,44 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> MaybeLocal<Value>> {
 impl function_4<*const Node, *const ObservableNodeState, i32> {
     /// function invocation:
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        __args: *const Node,
-        __args_2: *const ObservableNodeState,
-    ) -> NodeObserverObservation {
-        __policy_func::<unsafe fn(*const __policy_storage, *const Node, *const ObservableNodeState) -> i32>::call_node(
-            &raw const (*this).__f,
-            __args,
-            __args_2,
-        )
+    pub unsafe fn call(&self, __args: Ptr<Node>, __args_2: Ptr<ObservableNodeState>) -> NodeObserverObservation {
+        self.__f.call_node_observable_node_state(__args, __args_2)
     }
 }
 
 impl rt::Destroy for function<*const __policy_storage, *const Node> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut function<*const __policy_storage, *const Node>) { function::destroy(this) }
+    unsafe fn destroy(this: *mut function<*const __policy_storage, *const Node>) {
+        function::<*const __policy_storage, *const Node>::destroy(&*this)
+    }
 }
 
 #[inline]
-pub unsafe fn invoke_rtf80(__f: *mut HandleReplacementFieldClosure, __args: *mut rt::f80) {
+pub unsafe fn invoke_rtf80_handle_replacement_field_closure(
+    __f: Ptr<HandleReplacementFieldClosure>,
+    __args: Ptr<rt::f80>,
+) {
     __invoke_rtf80_handle_replacement_field_closure(__f, __args);
 }
 
 #[inline]
-pub unsafe fn invoke_i32(__f: *mut SubstituteArgIdClosure, __args: i32) -> u32 { __invoke_i32(__f, __args) }
+pub unsafe fn invoke_i32(__f: Ptr<SubstituteArgIdClosure>, __args: i32) -> u32 { __invoke_i32(__f, __args) }
 
 #[inline]
-pub unsafe fn invoke_i64(__f: *mut SubstituteArgIdClosure, __args: i64) -> u32 { __invoke_i64(__f, __args) }
+pub unsafe fn invoke_rtf80_substitute_arg_id_closure(__f: Ptr<SubstituteArgIdClosure>, __args: Ptr<rt::f80>) -> u32 {
+    __invoke_rtf80_substitute_arg_id_closure(__f, __args)
+}
 
 #[inline]
-pub unsafe fn invoke_monostate(__f: *mut SubstituteArgIdClosure, __args: monostate) -> u32 {
+pub unsafe fn invoke_i64(__f: Ptr<SubstituteArgIdClosure>, __args: i64) -> u32 { __invoke_i64(__f, __args) }
+
+#[inline]
+pub unsafe fn invoke_monostate(__f: Ptr<SubstituteArgIdClosure>, __args: monostate) -> u32 {
     __invoke_monostate(__f, __args)
 }
 
 #[inline]
-pub unsafe fn invoke_u32(__f: *mut SubstituteArgIdClosure, __args: u32) -> u32 { __invoke_u32(__f, __args) }
+pub unsafe fn invoke_u32(__f: Ptr<SubstituteArgIdClosure>, __args: u32) -> u32 { __invoke_u32(__f, __args) }
 
 #[inline]
-pub unsafe fn invoke_u64(__f: *mut SubstituteArgIdClosure, __args: u64) -> u32 { __invoke_u64(__f, __args) }
+pub unsafe fn invoke_u64(__f: Ptr<SubstituteArgIdClosure>, __args: u64) -> u32 { __invoke_u64(__f, __args) }

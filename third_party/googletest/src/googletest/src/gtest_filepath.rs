@@ -30,7 +30,7 @@
 // From third_party/googletest/src/googletest/src/gtest-filepath.cc
 
 use crate::imports::{getcwd, mkdir};
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, eq_wrap_iter_ptr, eq_wrap_iter_wrap_iter, prev, sub_wrap_iter};
+use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, eq_wrap_iter_ptr, prev, sub_wrap_iter};
 use crate::lib::memory::allocator;
 use crate::lib::string::{add_string, add_string_copy, add_string_string, add_string_string_copy, string, strrchr_str};
 use crate::lib::x86_64_linux_gnu::bits::stat::stat;
@@ -41,6 +41,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_filepath::FilePath;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::is_dir;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_string::String;
+use rt::{Place as _, Ptr, Text as _};
 
 pub const PATH_SEPARATOR: i8 = b'/' as i8;
 
@@ -51,52 +52,42 @@ pub unsafe fn is_path_separator(c: i8) -> bool { c == PATH_SEPARATOR }
 
 impl FilePath {
     /// Returns the current working directory, or "" if unsuccessful.
-    pub unsafe fn get_current_dir(ret: *mut Self) {
+    pub unsafe fn get_current_dir(ret: Ptr<Self>) {
         let mut cwd: [i8; 4097] = [0; 4097];
-        let result = getcwd(&raw mut cwd as *mut i8, rt::len(&raw const cwd));
-        Self::construct(
-            ret,
+        let result = Ptr::new(getcwd(cwd.p().raw() as *mut i8, rt::len(cwd.p())));
+        ret.construct(Ptr::to(
             &mut rt::scoped(string::with_value(
-                if result.is_null() { rt::EMPTY.as_ptr() } else { &raw mut cwd as *const i8 },
+                if result.is_null() { Ptr::new(rt::EMPTY.as_ptr()) } else { cwd.p().cast() },
                 rt::zeroed!(allocator<i8>),
             ))
             .0,
-        );
+        ));
     }
 
     /// Returns a copy of the FilePath with the case-insensitive extension removed.
     /// Example: FilePath("dir/file.exe").remove_extension("EXE") returns
     /// FilePath("dir/file"). If a case-insensitive extension is not
     /// found, returns a copy of the original FilePath.
-    pub unsafe fn remove_extension(ret: *mut Self, this: *const Self, extension: *const i8) {
-        let mut dot_extension = rt::room!(string);
-        add_string(
-            &raw mut dot_extension,
-            &mut rt::scoped(string::with_value(c".".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            extension,
-        );
-        let _dot_extension = rt::guard(&raw mut dot_extension);
-        if String::ends_with_case_insensitive(&raw const (*this).pathname, &raw const dot_extension) {
+    pub unsafe fn remove_extension(&self, ret: Ptr<Self>, extension: Ptr<i8>) {
+        rt::object!(string, mut dot_extension = add_string(Ptr::to(&mut rt::scoped(string::with_value(c".".p(), rt::zeroed!(allocator<i8>))).0), extension));
+        if String::ends_with_case_insensitive(self.pathname.p(), dot_extension.p()) {
             {
-                rt::temp!(t, string);
-                string::substr(
-                    t.p(),
-                    &raw const (*this).pathname,
-                    0,
-                    string::length(&raw const (*this).pathname).wrapping_sub(string::length(&raw const dot_extension)),
+                rt::object!(
+                    string,
+                    t = self.pathname.substr(0, self.pathname.length().wrapping_sub(dot_extension.length()))
                 );
-                Self::construct(ret, t.live());
+                ret.construct(t);
             }
             return;
         }
-        *ret = Self::new_copy(this);
+        *ret.m() = Self::new_copy(self.p());
     }
 
     /// Returns a pointer to the last occurrence of a valid path separator in
     /// the FilePath. On Windows, for example, both '/' and '\' are valid path
     /// separators. Returns NULL if no path separator was found.
-    pub unsafe fn find_last_path_separator(this: *const Self) -> *const i8 {
-        let last_sep = strrchr_str(Self::c_str(this), PATH_SEPARATOR as i32);
+    pub unsafe fn find_last_path_separator(&self) -> Ptr<i8> {
+        let last_sep = strrchr_str(self.c_str(), PATH_SEPARATOR as i32);
         last_sep
     }
 
@@ -108,14 +99,14 @@ impl FilePath {
     /// - [Windows] "C:/Windows\Notepad.exe" => 3
     /// - [Windows] "\\Host\Share\C$/Windows" => 13
     /// - [UNIX] "/bin" => 1
-    pub unsafe fn calculate_root_length(this: *const Self) -> usize {
-        let path = &raw const (*this).pathname;
-        let mut s = string::begin(path);
-        let end = string::end(path);
-        if !eq_wrap_iter_wrap_iter(s, end) && is_path_separator(*s.deref()) {
-            __wrap_iter::<*const i8>::inc(&raw mut s);
+    pub unsafe fn calculate_root_length(&self) -> usize {
+        let path = self.pathname.p();
+        let s = path.begin();
+        let end = path.end();
+        if !eq_wrap_iter(s, end) && is_path_separator(*s.deref()) {
+            s.inc();
         }
-        sub_wrap_iter(s, string::begin(path)) as usize
+        sub_wrap_iter(s, path.begin()) as usize
     }
 
     /// Returns a copy of the FilePath with the directory part removed.
@@ -124,12 +115,12 @@ impl FilePath {
     /// the FilePath unmodified. If there is no file part ("just_a_dir/") it
     /// returns an empty FilePath ("").
     /// On Windows platform, '\' is the path separator, otherwise it is '/'.
-    pub unsafe fn remove_directory_name(ret: *mut Self, this: *const Self) {
-        let last_sep = Self::find_last_path_separator(this);
+    pub unsafe fn remove_directory_name(&self, ret: Ptr<Self>) {
+        let last_sep = self.find_last_path_separator();
         if !last_sep.is_null() {
-            Self::construct(ret, &mut rt::scoped(string::with_value(last_sep.add(1), rt::zeroed!(allocator<i8>))).0);
+            ret.construct(Ptr::to(&mut rt::scoped(string::with_value(last_sep.add(1), rt::zeroed!(allocator<i8>))).0));
         } else {
-            *ret = Self::new_copy(this);
+            *ret.m() = Self::new_copy(self.p());
         }
     }
 
@@ -139,23 +130,22 @@ impl FilePath {
     /// FilePath("./") or, on Windows, FilePath(".\\"). If the filepath does
     /// not have a file, like "just/a/dir/", it returns the FilePath unmodified.
     /// On Windows platform, '\' is the path separator, otherwise it is '/'.
-    pub unsafe fn remove_file_name(ret: *mut Self, this: *const Self) {
-        let last_sep = Self::find_last_path_separator(this);
+    pub unsafe fn remove_file_name(&self, ret: Ptr<Self>) {
+        let last_sep = self.find_last_path_separator();
         rt::scoped!(string, dir = string::new());
         if !last_sep.is_null() {
-            string::assign_move(
-                &raw mut dir,
+            dir.assign_move(Ptr::to(
                 &mut rt::scoped(string::with_value_and_n(
-                    Self::c_str(this),
-                    rt::ptr_diff(last_sep.add(1), Self::c_str(this)) as usize,
+                    self.c_str(),
+                    rt::ptr_diff(last_sep.add(1), self.c_str()) as usize,
                     rt::zeroed!(allocator<i8>),
                 ))
                 .0,
-            );
+            ));
         } else {
-            string::assign_str_2(&raw mut dir, CURRENT_DIRECTORY_STRING.p() as *const i8);
+            dir.assign_str_2(CURRENT_DIRECTORY_STRING.p().cast());
         }
-        Self::construct(ret, &mut rt::scoped(string::new_copy(&raw const dir)).0);
+        ret.construct(Ptr::to(&mut rt::scoped(string::new_copy(dir.p())).0));
     }
 
     // Helper functions for naming files in a directory for xml output.
@@ -165,71 +155,28 @@ impl FilePath {
     /// than zero (e.g., 12), returns "dir/test_12.xml".
     /// On Windows platform, uses \ as the separator rather than /.
     pub unsafe fn make_file_name(
-        ret: *mut Self,
-        directory: *const Self,
-        base_name: *const Self,
+        ret: Ptr<Self>,
+        directory: Ptr<Self>,
+        base_name: Ptr<Self>,
         number: i32,
-        extension: *const i8,
+        extension: Ptr<i8>,
     ) {
         rt::scoped!(string, file = string::new());
         if number == 0 {
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                add_string(
-                    t_2.p(),
-                    {
-                        add_string_copy(t.p(), Self::string(base_name), c".".as_ptr());
-                        t.live()
-                    },
-                    extension,
-                );
-                string::assign_move(&raw mut file, t_2.live());
-            }
+            rt::object!(string, t = add_string_copy(base_name.string(), c".".p()));
+            rt::object!(string, t_2 = add_string(t, extension));
+            file.assign_move(t_2);
         } else {
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_5, string);
-                rt::temp!(t_4, string);
-                rt::temp!(t_3, string);
-                add_string(
-                    t_3.p(),
-                    {
-                        add_string(
-                            t_4.p(),
-                            {
-                                add_string_string(
-                                    t_5.p(),
-                                    {
-                                        add_string_copy(t.p(), Self::string(base_name), c"_".as_ptr());
-                                        t.live()
-                                    },
-                                    {
-                                        streamable_to_string(t_2.p(), &raw const number);
-                                        t_2.live()
-                                    },
-                                );
-                                t_5.live()
-                            },
-                            c".".as_ptr(),
-                        );
-                        t_4.live()
-                    },
-                    extension,
-                );
-                string::assign_move(&raw mut file, t_3.live());
-            }
+            rt::object!(string, t = add_string_copy(base_name.string(), c"_".p()));
+            rt::object!(string, t_2 = streamable_to_string::<i32, i32>(number.p()));
+            rt::object!(string, t_5 = add_string_string(t, t_2));
+            rt::object!(string, t_4 = add_string(t_5, c".".p()));
+            rt::object!(string, t_3 = add_string(t_4, extension));
+            file.assign_move(t_3);
         }
-        {
-            rt::temp!(t, string);
-            rt::temp!(t_2, Self);
-            Self::construct(t_2.p(), {
-                *t.p() = string::new_copy(&raw const file);
-                t.live()
-            });
-            Self::concat_paths(ret, directory, t_2.live());
-        }
+        rt::scoped!(string, t = string::new_copy(file.p()));
+        rt::object!(t_2 = Self::construct(t.p()));
+        Self::concat_paths(ret, directory, t_2);
     }
 
     /// Given directory = "dir", relative_path = "test.xml",
@@ -237,32 +184,22 @@ impl FilePath {
     /// On Windows, uses \ as the separator rather than /.
     /// Given directory = "dir", relative_path = "test.xml", returns "dir/test.xml".
     /// On Windows, uses \ as the separator rather than /.
-    pub unsafe fn concat_paths(ret: *mut Self, directory: *const Self, relative_path: *const Self) {
-        if Self::is_empty(directory) {
-            *ret = Self::new_copy(relative_path);
+    pub unsafe fn concat_paths(ret: Ptr<Self>, directory: Ptr<Self>, relative_path: Ptr<Self>) {
+        if directory.is_empty() {
+            *ret.m() = Self::new_copy(relative_path);
             return;
         }
-        rt::object!(dir = Self::remove_trailing_path_separator(directory));
-        {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            add_string_string_copy(
-                t_2.p(),
-                {
-                    add_copy(t.p(), Self::string(dir), PATH_SEPARATOR);
-                    t.live()
-                },
-                Self::string(relative_path),
-            );
-            Self::construct(ret, t_2.live());
-        }
+        rt::object!(Self, dir = directory.remove_trailing_path_separator());
+        rt::object!(string, t = add_copy(dir.string(), PATH_SEPARATOR));
+        rt::object!(string, t_2 = add_string_string_copy(t, relative_path.string()));
+        ret.construct(t_2);
     }
 
     /// Returns true if FilePath describes something in the file-system,
     /// either a file, directory, or whatever, and that something exists.
     /// Returns true if pathname describes something findable in the file-system,
     /// either a file, directory, or whatever.
-    pub unsafe fn file_or_directory_exists(this: *const Self) -> bool {
+    pub unsafe fn file_or_directory_exists(&self) -> bool {
         let mut file_stat = stat {
             st_dev: 0,
             st_ino: 0,
@@ -280,13 +217,13 @@ impl FilePath {
             st_ctim: timespec { tv_sec: 0, tv_nsec: 0 },
             __glibc_reserved: [0; 3],
         };
-        gtest_port::stat(string::c_str_i8(&raw const (*this).pathname), &raw mut file_stat) == 0
+        gtest_port::stat(self.pathname.c_str(), file_stat.p()) == 0
     }
 
     /// Returns true if pathname describes a directory in the file-system
     /// that exists.
-    pub unsafe fn directory_exists(this: *const Self) -> bool {
-        let path = this;
+    pub unsafe fn directory_exists(&self) -> bool {
+        let path = self.p();
         let mut file_stat = stat {
             st_dev: 0,
             st_ino: 0,
@@ -304,7 +241,7 @@ impl FilePath {
             st_ctim: timespec { tv_sec: 0, tv_nsec: 0 },
             __glibc_reserved: [0; 3],
         };
-        let result = gtest_port::stat(Self::c_str(path), &raw mut file_stat) == 0 && is_dir(&raw const file_stat);
+        let result = gtest_port::stat(path.c_str(), file_stat.p()) == 0 && is_dir(file_stat.p());
         result
     }
 
@@ -312,15 +249,15 @@ impl FilePath {
     /// root directory per disk drive.)
     /// Returns true if pathname describes a root directory. (Windows has one
     /// root directory per disk drive. UNC share roots are also included.)
-    pub unsafe fn is_root_directory(this: *const Self) -> bool {
-        let root_length = Self::calculate_root_length(this);
+    pub unsafe fn is_root_directory(&self) -> bool {
+        let root_length = self.calculate_root_length();
         root_length > 0
-            && root_length == string::size(&raw const (*this).pathname)
-            && is_path_separator(*string::index(&raw const (*this).pathname, root_length - 1))
+            && root_length == self.pathname.size()
+            && is_path_separator(*self.pathname.index(root_length - 1))
     }
 
     /// Returns true if pathname describes an absolute path.
-    pub unsafe fn is_absolute_path(this: *const Self) -> bool { Self::calculate_root_length(this) > 0 }
+    pub unsafe fn is_absolute_path(&self) -> bool { self.calculate_root_length() > 0 }
 
     /// Returns a pathname for a file that does not currently exist. The pathname
     /// will be directory/base_name.extension or
@@ -331,22 +268,21 @@ impl FilePath {
     /// There could be a race condition if two or more processes are calling this
     /// function at the same time -- they could both pick the same filename.
     pub unsafe fn generate_unique_file_name(
-        ret: *mut Self,
-        directory: *const Self,
-        base_name: *const Self,
-        extension: *const i8,
+        ret: Ptr<Self>,
+        directory: Ptr<Self>,
+        base_name: Ptr<Self>,
+        extension: Ptr<i8>,
     ) {
-        *ret = Self::new();
+        *ret.m() = Self::new();
         let _full_pathname = rt::guard(ret);
         let mut number: i32 = 0;
         loop {
             {
-                rt::temp!(t, Self);
-                Self::make_file_name(t.p(), directory, base_name, number, extension);
-                Self::set(ret, t.live());
+                rt::object!(t = Self::make_file_name(directory, base_name, number, extension));
+                ret.set(t);
             }
             number = number.wrapping_add(1);
-            if !Self::file_or_directory_exists(ret) {
+            if !ret.file_or_directory_exists() {
                 break;
             }
         }
@@ -356,12 +292,8 @@ impl FilePath {
     /// Returns true if FilePath ends with a path separator, which indicates that
     /// it is intended to represent a directory. Returns false otherwise.
     /// This does NOT check that a directory (or file) actually exists.
-    pub unsafe fn is_directory(this: *const Self) -> bool {
-        !string::empty(&raw const (*this).pathname)
-            && is_path_separator(*string::index(
-                &raw const (*this).pathname,
-                string::length(&raw const (*this).pathname).wrapping_sub(1),
-            ))
+    pub unsafe fn is_directory(&self) -> bool {
+        !self.pathname.empty() && is_path_separator(*self.pathname.index(self.pathname.length().wrapping_sub(1)))
     }
 
     /// Creates directories so that path exists. Returns true if successful or if
@@ -371,32 +303,31 @@ impl FilePath {
     /// Create directories so that path exists. Returns true if successful or if
     /// the directories already exist; returns false if unable to create directories
     /// for any reason.
-    pub unsafe fn create_directories_recursively(this: *const Self) -> bool {
-        if !Self::is_directory(this) {
+    pub unsafe fn create_directories_recursively(&self) -> bool {
+        if !self.is_directory() {
             return false;
         }
-        if string::empty(&raw const (*this).pathname) || Self::directory_exists(this) {
+        if self.pathname.empty() || self.directory_exists() {
             return true;
         }
         rt::local!(parent, Self);
         {
-            rt::temp!(t, Self);
-            Self::remove_trailing_path_separator(t.p(), this);
-            Self::remove_file_name(parent, t.live());
+            rt::object!(Self, t = self.remove_trailing_path_separator());
+            t.remove_file_name(parent);
         }
         let _parent = rt::guard(parent);
-        Self::create_directories_recursively(parent) && Self::create_folder(this)
+        parent.create_directories_recursively() && self.create_folder()
     }
 
     /// Create the directory so that path exists. Returns true if successful or
     /// if the directory already exists; returns false if unable to create the
     /// directory for any reason, including if the parent directory does not
     /// exist. Not named "CreateDirectory" because that's a macro on Windows.
-    pub unsafe fn create_folder(this: *const Self) -> bool {
-        let result = mkdir(string::c_str_i8(&raw const (*this).pathname), 0o777);
+    pub unsafe fn create_folder(&self) -> bool {
+        let result = mkdir(self.pathname.c_str().raw(), 0o777);
         if result == -1 {
             // An error is OK if the directory exists.
-            return Self::directory_exists(this);
+            return self.directory_exists();
         }
         // No error.
         true
@@ -408,20 +339,12 @@ impl FilePath {
     /// If input name has a trailing separator character, remove it and return the
     /// name, otherwise return the name string unmodified.
     /// On Windows platform, uses \ as the separator, other platforms use /.
-    pub unsafe fn remove_trailing_path_separator(ret: *mut Self, this: *const Self) {
-        {
-            rt::temp!(t, string);
-            if Self::is_directory(this) {
-                string::substr(
-                    t.p(),
-                    &raw const (*this).pathname,
-                    0,
-                    string::length(&raw const (*this).pathname).wrapping_sub(1),
-                );
-                Self::construct(ret, t.live());
-            } else {
-                *ret = Self::new_copy(this);
-            }
+    pub unsafe fn remove_trailing_path_separator(&self, ret: Ptr<Self>) {
+        if self.is_directory() {
+            rt::object!(string, t = self.pathname.substr(0, self.pathname.length().wrapping_sub(1)));
+            ret.construct(t);
+        } else {
+            *ret.m() = Self::new_copy(self.p());
         }
     }
 
@@ -449,24 +372,18 @@ impl FilePath {
     /// For example, "bar///foo" becomes "bar/foo". Does not eliminate other
     /// redundancies that might be in a pathname involving "." or "..".
     /// Note that "\\Host\Share" does not contain a redundancy on Windows!
-    pub unsafe fn normalize(this: *mut Self) {
-        let mut out = string::begin_mut(&raw mut (*this).pathname);
-        let mut i = string::cbegin(&raw const (*this).pathname);
-        while !eq_wrap_iter_ptr(i, string::end_mut(&raw mut (*this).pathname)) {
+    pub unsafe fn normalize(&self) {
+        let out = self.pathname.begin_mut();
+        let i = self.pathname.cbegin();
+        while !eq_wrap_iter_ptr(i, self.pathname.end_mut()) {
             let character = *i.deref();
             if !is_path_separator(character) {
-                *__wrap_iter::post_inc(&raw mut out, 0).deref() = character;
-            } else if eq_wrap_iter(out, string::begin_mut(&raw mut (*this).pathname))
-                || *prev(out).deref() != PATH_SEPARATOR
-            {
-                *__wrap_iter::post_inc(&raw mut out, 0).deref() = PATH_SEPARATOR;
+                *out.post_inc(0).deref().m() = character;
+            } else if eq_wrap_iter(out, self.pathname.begin_mut()) || *prev(out).deref() != PATH_SEPARATOR {
+                *out.post_inc(0).deref().m() = PATH_SEPARATOR;
             }
-            __wrap_iter::<*const i8>::inc(&raw mut i);
+            i.inc();
         }
-        string::erase_with_last(
-            &raw mut (*this).pathname,
-            __wrap_iter::from_ptr(out),
-            __wrap_iter::from_ptr(string::end_mut(&raw mut (*this).pathname)),
-        );
+        self.pathname.erase_with_last(__wrap_iter::from_ptr(out), __wrap_iter::from_ptr(self.pathname.end_mut()));
     }
 }

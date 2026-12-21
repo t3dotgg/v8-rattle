@@ -7,7 +7,7 @@
 use std::marker::PhantomData;
 use crate::lib::array::{array, array_0};
 use crate::lib::utility::__empty;
-use crate::src::base::logging::{cmp_eq_impl_16, v8_fatal};
+use crate::src::base::logging::{check_eq_6, check_ne_3};
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::signature::MachineSignature;
 use crate::src::zone::zone::Zone;
@@ -16,26 +16,22 @@ use crate::test_::common::c_signature::{
     machine_type_for_c_i32_i32, machine_type_for_c_i8, machine_type_for_c_isize, machine_type_for_c_u16,
     machine_type_for_c_u32, machine_type_for_c_u8, machine_type_for_c_usize, machine_type_for_c_void,
 };
-use crate::test_::common::copies::src::base::logging::cmp_ne_impl;
+use rt::{Place as _, Ptr, Text as _};
 
 impl CSignature {
     #[inline]
-    pub unsafe fn verify_params_machine_signature(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_machine_signature(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
+        let params = array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(
-                MachineSignature::get_param(sig, p),
-                *array_0::<MachineType, 2>::index_mut(&raw mut params, p),
-            );
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_f64_f64_f64(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_f64_f64_f64(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 20> {
+        let params = array::<MachineType, 20> {
             __elems: [
                 machine_type_for_c_f64(),
                 machine_type_for_c_f64(),
@@ -59,16 +55,15 @@ impl CSignature {
                 machine_type_for_c_f64(),
             ],
         };
-        for p in 0..array::size_2(&raw const params) {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+        for p in 0..params.size_2() {
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_f64_f64_isize(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_f64_f64_isize(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 20> {
+        let params = array::<MachineType, 20> {
             __elems: [
                 machine_type_for_c_f64(),
                 machine_type_for_c_f64(),
@@ -92,16 +87,15 @@ impl CSignature {
                 machine_type_for_c_isize(),
             ],
         };
-        for p in 0..array::size_2(&raw const params) {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+        for p in 0..params.size_2() {
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_f64_f64_machine_signature(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_f64_f64_machine_signature(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 10> {
+        let params = array::<MachineType, 10> {
             __elems: [
                 machine_type_for_c_f64(),
                 machine_type_for_c_f64(),
@@ -115,16 +109,15 @@ impl CSignature {
                 machine_type_for_c_f64(),
             ],
         };
-        for p in 0..array::size_2(&raw const params) {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+        for p in 0..params.size_2() {
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_f64_f64_machine_signature_2(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_f64_f64_machine_signature_2(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 10> {
+        let params = array::<MachineType, 10> {
             __elems: [
                 machine_type_for_c_f64(),
                 machine_type_for_c_f64(),
@@ -138,16 +131,15 @@ impl CSignature {
                 machine_type_for_c_isize(),
             ],
         };
-        for p in 0..array::size_2(&raw const params) {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+        for p in 0..params.size_2() {
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_f64_f64(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_f64_f64(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 4> {
+        let params = array::<MachineType, 4> {
             __elems: [
                 machine_type_for_c_f64(),
                 machine_type_for_c_f64(),
@@ -156,47 +148,43 @@ impl CSignature {
             ],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_f64_f64_2(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_f64_f64_2(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 3> {
+        let params = array::<MachineType, 3> {
             __elems: [machine_type_for_c_f64(), machine_type_for_c_f64(), machine_type_for_c_f64()],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_f64_f64_3(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_f64_f64_3(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 2> { __elems: [machine_type_for_c_f64(), machine_type_for_c_f64()] };
+        let params = array::<MachineType, 2> { __elems: [machine_type_for_c_f64(), machine_type_for_c_f64()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_f64_i32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_f64_i32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 2> { __elems: [machine_type_for_c_f64(), machine_type_for_c_i32_i32()] };
+        let params = array::<MachineType, 2> { __elems: [machine_type_for_c_f64(), machine_type_for_c_i32_i32()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_f64_isize(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_f64_isize(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 20> {
+        let params = array::<MachineType, 20> {
             __elems: [
                 machine_type_for_c_f64(),
                 machine_type_for_c_isize(),
@@ -220,36 +208,33 @@ impl CSignature {
                 machine_type_for_c_isize(),
             ],
         };
-        for p in 0..array::size_2(&raw const params) {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+        for p in 0..params.size_2() {
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_f64_u32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_f64_u32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 2> { __elems: [machine_type_for_c_f64(), machine_type_for_c_u32()] };
+        let params = array::<MachineType, 2> { __elems: [machine_type_for_c_f64(), machine_type_for_c_u32()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_f64_machine_signature(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_f64_machine_signature(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 1> { __elems: [machine_type_for_c_f64()] };
+        let params = array::<MachineType, 1> { __elems: [machine_type_for_c_f64()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_f32_f32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_f32_f32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 4> {
+        let params = array::<MachineType, 4> {
             __elems: [
                 machine_type_for_c_f32(),
                 machine_type_for_c_f32(),
@@ -258,114 +243,103 @@ impl CSignature {
             ],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_f32_machine_signature(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_f32_machine_signature(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 2> { __elems: [machine_type_for_c_f32(), machine_type_for_c_f32()] };
+        let params = array::<MachineType, 2> { __elems: [machine_type_for_c_f32(), machine_type_for_c_f32()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_f32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_f32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 1> { __elems: [machine_type_for_c_f32()] };
+        let params = array::<MachineType, 1> { __elems: [machine_type_for_c_f32()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_i32_ptr(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_i32_ptr(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 2> { __elems: [machine_type_for_c_i32(), machine_type_for_c_i32()] };
+        let params = array::<MachineType, 2> { __elems: [machine_type_for_c_i32(), machine_type_for_c_i32()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_i32_i32_i32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_i32_i32_i32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 3> {
+        let params = array::<MachineType, 3> {
             __elems: [machine_type_for_c_i32_i32(), machine_type_for_c_i32_i32(), machine_type_for_c_i32_i32()],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_i32_u32_i32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_i32_u32_i32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 3> {
+        let params = array::<MachineType, 3> {
             __elems: [machine_type_for_c_i32_i32(), machine_type_for_c_i32_i32(), machine_type_for_c_u32()],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_i32_machine_signature(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_i32_machine_signature(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params =
-            array::<MachineType, 2> { __elems: [machine_type_for_c_i32_i32(), machine_type_for_c_i32_i32()] };
+        let params = array::<MachineType, 2> { __elems: [machine_type_for_c_i32_i32(), machine_type_for_c_i32_i32()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_i32_i32_u32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_i32_i32_u32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 3> {
+        let params = array::<MachineType, 3> {
             __elems: [machine_type_for_c_i32_i32(), machine_type_for_c_u32(), machine_type_for_c_i32_i32()],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_i32_u32_u32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_i32_u32_u32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 3> {
+        let params = array::<MachineType, 3> {
             __elems: [machine_type_for_c_i32_i32(), machine_type_for_c_u32(), machine_type_for_c_u32()],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_i32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_i32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 1> { __elems: [machine_type_for_c_i32_i32()] };
+        let params = array::<MachineType, 1> { __elems: [machine_type_for_c_i32_i32()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_isize_isize_isize(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_isize_isize_isize(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 20> {
+        let params = array::<MachineType, 20> {
             __elems: [
                 machine_type_for_c_isize(),
                 machine_type_for_c_f64(),
@@ -389,16 +363,15 @@ impl CSignature {
                 machine_type_for_c_f64(),
             ],
         };
-        for p in 0..array::size_2(&raw const params) {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+        for p in 0..params.size_2() {
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_isize_isize_isize_2(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_isize_isize_isize_2(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 11> {
+        let params = array::<MachineType, 11> {
             __elems: [
                 machine_type_for_c_isize(),
                 machine_type_for_c_f64(),
@@ -413,63 +386,57 @@ impl CSignature {
                 machine_type_for_c_isize(),
             ],
         };
-        for p in 0..array::size_2(&raw const params) {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+        for p in 0..params.size_2() {
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_isize_isize(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_isize_isize(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 3> {
+        let params = array::<MachineType, 3> {
             __elems: [machine_type_for_c_isize(), machine_type_for_c_f64(), machine_type_for_c_isize()],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_isize_machine_signature_i32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_isize_machine_signature_i32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params =
-            array::<MachineType, 2> { __elems: [machine_type_for_c_isize(), machine_type_for_c_i32_i32()] };
+        let params = array::<MachineType, 2> { __elems: [machine_type_for_c_isize(), machine_type_for_c_i32_i32()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_isize_f32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_isize_f32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 3> {
+        let params = array::<MachineType, 3> {
             __elems: [machine_type_for_c_isize(), machine_type_for_c_isize(), machine_type_for_c_f32()],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_isize_i32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_isize_i32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 3> {
+        let params = array::<MachineType, 3> {
             __elems: [machine_type_for_c_isize(), machine_type_for_c_isize(), machine_type_for_c_i32_i32()],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_isize_isize_machine_signature(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_isize_isize_machine_signature(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 10> {
+        let params = array::<MachineType, 10> {
             __elems: [
                 machine_type_for_c_isize(),
                 machine_type_for_c_isize(),
@@ -483,16 +450,15 @@ impl CSignature {
                 machine_type_for_c_f64(),
             ],
         };
-        for p in 0..array::size_2(&raw const params) {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+        for p in 0..params.size_2() {
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_isize_isize_f64(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_isize_isize_f64(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 20> {
+        let params = array::<MachineType, 20> {
             __elems: [
                 machine_type_for_c_isize(),
                 machine_type_for_c_isize(),
@@ -516,16 +482,15 @@ impl CSignature {
                 machine_type_for_c_f64(),
             ],
         };
-        for p in 0..array::size_2(&raw const params) {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+        for p in 0..params.size_2() {
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_isize_isize_isize_3(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_isize_isize_isize_3(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 20> {
+        let params = array::<MachineType, 20> {
             __elems: [
                 machine_type_for_c_isize(),
                 machine_type_for_c_isize(),
@@ -549,16 +514,15 @@ impl CSignature {
                 machine_type_for_c_isize(),
             ],
         };
-        for p in 0..array::size_2(&raw const params) {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+        for p in 0..params.size_2() {
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_isize_isize_machine_signature_2(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_isize_isize_machine_signature_2(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 10> {
+        let params = array::<MachineType, 10> {
             __elems: [
                 machine_type_for_c_isize(),
                 machine_type_for_c_isize(),
@@ -572,16 +536,15 @@ impl CSignature {
                 machine_type_for_c_isize(),
             ],
         };
-        for p in 0..array::size_2(&raw const params) {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+        for p in 0..params.size_2() {
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_isize_isize_2(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_isize_isize_2(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 4> {
+        let params = array::<MachineType, 4> {
             __elems: [
                 machine_type_for_c_isize(),
                 machine_type_for_c_isize(),
@@ -590,89 +553,81 @@ impl CSignature {
             ],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_isize_isize_3(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_isize_isize_3(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 3> {
+        let params = array::<MachineType, 3> {
             __elems: [machine_type_for_c_isize(), machine_type_for_c_isize(), machine_type_for_c_isize()],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_isize_machine_signature_isize(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_isize_machine_signature_isize(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 2> { __elems: [machine_type_for_c_isize(), machine_type_for_c_isize()] };
+        let params = array::<MachineType, 2> { __elems: [machine_type_for_c_isize(), machine_type_for_c_isize()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_isize(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_isize(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 1> { __elems: [machine_type_for_c_isize()] };
+        let params = array::<MachineType, 1> { __elems: [machine_type_for_c_isize()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_i16(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_i16(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 1> { __elems: [machine_type_for_c_i16()] };
+        let params = array::<MachineType, 1> { __elems: [machine_type_for_c_i16()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_i8(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_i8(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 1> { __elems: [machine_type_for_c_i8()] };
+        let params = array::<MachineType, 1> { __elems: [machine_type_for_c_i8()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_u8(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_u8(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 1> { __elems: [machine_type_for_c_u8()] };
+        let params = array::<MachineType, 1> { __elems: [machine_type_for_c_u8()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_u32_u32_i32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_u32_u32_i32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 3> {
+        let params = array::<MachineType, 3> {
             __elems: [machine_type_for_c_u32(), machine_type_for_c_i32_i32(), machine_type_for_c_u32()],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_u32_f64(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_u32_f64(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 4> {
+        let params = array::<MachineType, 4> {
             __elems: [
                 machine_type_for_c_u32(),
                 machine_type_for_c_u32(),
@@ -681,15 +636,14 @@ impl CSignature {
             ],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_u32_f32_f64(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_u32_f32_f64(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 4> {
+        let params = array::<MachineType, 4> {
             __elems: [
                 machine_type_for_c_u32(),
                 machine_type_for_c_u32(),
@@ -698,15 +652,14 @@ impl CSignature {
             ],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_u32_f32_f32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_u32_f32_f32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 4> {
+        let params = array::<MachineType, 4> {
             __elems: [
                 machine_type_for_c_u32(),
                 machine_type_for_c_u32(),
@@ -715,15 +668,14 @@ impl CSignature {
             ],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_u32_i32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_u32_i32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 4> {
+        let params = array::<MachineType, 4> {
             __elems: [
                 machine_type_for_c_u32(),
                 machine_type_for_c_u32(),
@@ -732,15 +684,14 @@ impl CSignature {
             ],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_u32_u32_u32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_u32_u32_u32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 4> {
+        let params = array::<MachineType, 4> {
             __elems: [
                 machine_type_for_c_u32(),
                 machine_type_for_c_u32(),
@@ -749,27 +700,25 @@ impl CSignature {
             ],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_u32_u32_u32_2(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_u32_u32_u32_2(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 3> {
+        let params = array::<MachineType, 3> {
             __elems: [machine_type_for_c_u32(), machine_type_for_c_u32(), machine_type_for_c_u32()],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_u32_usize(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_u32_usize(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 4> {
+        let params = array::<MachineType, 4> {
             __elems: [
                 machine_type_for_c_u32(),
                 machine_type_for_c_u32(),
@@ -778,35 +727,32 @@ impl CSignature {
             ],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_u32_machine_signature(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_u32_machine_signature(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 2> { __elems: [machine_type_for_c_u32(), machine_type_for_c_u32()] };
+        let params = array::<MachineType, 2> { __elems: [machine_type_for_c_u32(), machine_type_for_c_u32()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_u32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_u32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 1> { __elems: [machine_type_for_c_u32()] };
+        let params = array::<MachineType, 1> { __elems: [machine_type_for_c_u32()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_usize_f64(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_usize_f64(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 4> {
+        let params = array::<MachineType, 4> {
             __elems: [
                 machine_type_for_c_usize(),
                 machine_type_for_c_usize(),
@@ -815,15 +761,14 @@ impl CSignature {
             ],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_usize_f32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_usize_f32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 4> {
+        let params = array::<MachineType, 4> {
             __elems: [
                 machine_type_for_c_usize(),
                 machine_type_for_c_usize(),
@@ -832,15 +777,14 @@ impl CSignature {
             ],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_usize_i32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_usize_i32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 4> {
+        let params = array::<MachineType, 4> {
             __elems: [
                 machine_type_for_c_usize(),
                 machine_type_for_c_usize(),
@@ -849,15 +793,14 @@ impl CSignature {
             ],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_usize_usize(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_usize_usize(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 4> {
+        let params = array::<MachineType, 4> {
             __elems: [
                 machine_type_for_c_usize(),
                 machine_type_for_c_usize(),
@@ -866,47 +809,43 @@ impl CSignature {
             ],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_usize(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_usize(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 1> { __elems: [machine_type_for_c_usize()] };
+        let params = array::<MachineType, 1> { __elems: [machine_type_for_c_usize()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_u16(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_u16(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 1> { __elems: [machine_type_for_c_u16()] };
+        let params = array::<MachineType, 1> { __elems: [machine_type_for_c_u16()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_void_i32(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_void_i32(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 3> {
+        let params = array::<MachineType, 3> {
             __elems: [machine_type_for_c_void(), machine_type_for_c_void(), machine_type_for_c_i32_i32()],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_void_void_void(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_void_void_void(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 5> {
+        let params = array::<MachineType, 5> {
             __elems: [
                 machine_type_for_c_void(),
                 machine_type_for_c_void(),
@@ -916,15 +855,14 @@ impl CSignature {
             ],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_void_void_machine_signature(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_void_void_machine_signature(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 4> {
+        let params = array::<MachineType, 4> {
             __elems: [
                 machine_type_for_c_void(),
                 machine_type_for_c_void(),
@@ -933,73 +871,65 @@ impl CSignature {
             ],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_void_void(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_void_void(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 3> {
+        let params = array::<MachineType, 3> {
             __elems: [machine_type_for_c_void(), machine_type_for_c_void(), machine_type_for_c_void()],
         };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_void_machine_signature(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_void_machine_signature(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 2> { __elems: [machine_type_for_c_void(), machine_type_for_c_void()] };
+        let params = array::<MachineType, 2> { __elems: [machine_type_for_c_void(), machine_type_for_c_void()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn verify_params_void(sig: *mut MachineSignature) {
+    pub unsafe fn verify_params_void(sig: Ptr<MachineSignature>) {
         // Verifies the C signature against the machine types.
-        let mut params = array::<MachineType, 1> { __elems: [machine_type_for_c_void()] };
+        let params = array::<MachineType, 1> { __elems: [machine_type_for_c_void()] };
         for p in 0..params.size() {
-            let _cmp = cmp_eq_impl_16(MachineSignature::get_param(sig, p), *array::index_mut(&raw mut params, p));
-            rt::check!(_cmp, v8_fatal, c"sig->GetParam(p) == params[p]");
+            check_eq_6!(sig.get_param(p), *params.index_mut(p), c"sig->GetParam(p) == params[p]");
         }
     }
 
     #[inline]
-    pub unsafe fn make(zone: *mut Zone, ret_: MachineType) -> *mut Self {
+    pub unsafe fn make(zone: Ptr<Zone>, ret_: MachineType) -> Ptr<Self> {
         let param_count: usize = 0;
-        let mut param_arr = array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
+        let param_arr = array_0::<MachineType, 2> { __elems: [__empty { _empty: 0 }; 2], _of: PhantomData };
         let buffer_size = param_count + if ret_.eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
-        let buffer = Zone::allocate_array::<MachineType>(zone, buffer_size);
+        let buffer = zone.allocate_array::<MachineType>(buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.ne(MachineType::None_()) {
-            *buffer.add(pos) = ret_;
+            *buffer.add(pos).m() = ret_;
             pos = pos.wrapping_add(1);
             return_count = return_count.wrapping_add(1);
         }
-        for p in rt::values(
-            array_0::<MachineType, 2>::begin_mut(&raw mut param_arr).__i,
-            array_0::<MachineType, 2>::end_mut(&raw mut param_arr).__i,
-        ) {
+        for p in rt::values(param_arr.begin_mut().__i, param_arr.end_mut().__i) {
             // Check that there are no MachineType::None()'s in the parameters.
-            let _cmp = cmp_ne_impl(MachineType::None_(), p);
-            rt::check!(_cmp, v8_fatal, c"MachineType::None() != p");
-            *buffer.add(pos) = p;
+            check_ne_3!(MachineType::None_(), p, c"MachineType::None() != p");
+            *buffer.add(pos).m() = p;
             pos = pos.wrapping_add(1);
         }
         // DCHECK_EQ(buffer_size, pos);
-        Zone::make(zone, Self::new(return_count, param_count, buffer))
+        zone.make(Self::new(return_count, param_count, buffer))
     }
 
     #[inline]
     pub unsafe fn make_with_20_params(
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
         ret_: MachineType,
         params: MachineType,
         params_2: MachineType,
@@ -1021,9 +951,9 @@ impl CSignature {
         params_18: MachineType,
         params_19: MachineType,
         params_20: MachineType,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         let param_count: usize = 20;
-        let mut param_arr = array::<MachineType, 20> {
+        let param_arr = array::<MachineType, 20> {
             __elems: [
                 params, params_2, params_3, params_4, params_5, params_6, params_7, params_8, params_9, params_10,
                 params_11, params_12, params_13, params_14, params_15, params_16, params_17, params_18, params_19,
@@ -1031,28 +961,27 @@ impl CSignature {
             ],
         };
         let buffer_size = param_count + if ret_.eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
-        let buffer = Zone::allocate_array::<MachineType>(zone, buffer_size);
+        let buffer = zone.allocate_array::<MachineType>(buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.ne(MachineType::None_()) {
-            *buffer.add(pos) = ret_;
+            *buffer.add(pos).m() = ret_;
             pos = pos.wrapping_add(1);
             return_count = return_count.wrapping_add(1);
         }
-        for p in rt::values(array::begin_mut(&raw mut param_arr).__i, array::end_mut(&raw mut param_arr).__i) {
+        for p in rt::values(param_arr.begin_mut().__i, param_arr.end_mut().__i) {
             // Check that there are no MachineType::None()'s in the parameters.
-            let _cmp = cmp_ne_impl(MachineType::None_(), p);
-            rt::check!(_cmp, v8_fatal, c"MachineType::None() != p");
-            *buffer.add(pos) = p;
+            check_ne_3!(MachineType::None_(), p, c"MachineType::None() != p");
+            *buffer.add(pos).m() = p;
             pos = pos.wrapping_add(1);
         }
         // DCHECK_EQ(buffer_size, pos);
-        Zone::make(zone, Self::new(return_count, param_count, buffer))
+        zone.make(Self::new(return_count, param_count, buffer))
     }
 
     #[inline]
     pub unsafe fn make_with_11_params(
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
         ret_: MachineType,
         params: MachineType,
         params_2: MachineType,
@@ -1065,37 +994,36 @@ impl CSignature {
         params_9: MachineType,
         params_10: MachineType,
         params_11: MachineType,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         let param_count: usize = 11;
-        let mut param_arr = array::<MachineType, 11> {
+        let param_arr = array::<MachineType, 11> {
             __elems: [
                 params, params_2, params_3, params_4, params_5, params_6, params_7, params_8, params_9, params_10,
                 params_11,
             ],
         };
         let buffer_size = param_count + if ret_.eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
-        let buffer = Zone::allocate_array::<MachineType>(zone, buffer_size);
+        let buffer = zone.allocate_array::<MachineType>(buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.ne(MachineType::None_()) {
-            *buffer.add(pos) = ret_;
+            *buffer.add(pos).m() = ret_;
             pos = pos.wrapping_add(1);
             return_count = return_count.wrapping_add(1);
         }
-        for p in rt::values(array::begin_mut(&raw mut param_arr).__i, array::end_mut(&raw mut param_arr).__i) {
+        for p in rt::values(param_arr.begin_mut().__i, param_arr.end_mut().__i) {
             // Check that there are no MachineType::None()'s in the parameters.
-            let _cmp = cmp_ne_impl(MachineType::None_(), p);
-            rt::check!(_cmp, v8_fatal, c"MachineType::None() != p");
-            *buffer.add(pos) = p;
+            check_ne_3!(MachineType::None_(), p, c"MachineType::None() != p");
+            *buffer.add(pos).m() = p;
             pos = pos.wrapping_add(1);
         }
         // DCHECK_EQ(buffer_size, pos);
-        Zone::make(zone, Self::new(return_count, param_count, buffer))
+        zone.make(Self::new(return_count, param_count, buffer))
     }
 
     #[inline]
     pub unsafe fn make_with_10_params(
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
         ret_: MachineType,
         params: MachineType,
         params_2: MachineType,
@@ -1107,36 +1035,35 @@ impl CSignature {
         params_8: MachineType,
         params_9: MachineType,
         params_10: MachineType,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         let param_count: usize = 10;
-        let mut param_arr = array::<MachineType, 10> {
+        let param_arr = array::<MachineType, 10> {
             __elems: [
                 params, params_2, params_3, params_4, params_5, params_6, params_7, params_8, params_9, params_10,
             ],
         };
         let buffer_size = param_count + if ret_.eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
-        let buffer = Zone::allocate_array::<MachineType>(zone, buffer_size);
+        let buffer = zone.allocate_array::<MachineType>(buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.ne(MachineType::None_()) {
-            *buffer.add(pos) = ret_;
+            *buffer.add(pos).m() = ret_;
             pos = pos.wrapping_add(1);
             return_count = return_count.wrapping_add(1);
         }
-        for p in rt::values(array::begin_mut(&raw mut param_arr).__i, array::end_mut(&raw mut param_arr).__i) {
+        for p in rt::values(param_arr.begin_mut().__i, param_arr.end_mut().__i) {
             // Check that there are no MachineType::None()'s in the parameters.
-            let _cmp = cmp_ne_impl(MachineType::None_(), p);
-            rt::check!(_cmp, v8_fatal, c"MachineType::None() != p");
-            *buffer.add(pos) = p;
+            check_ne_3!(MachineType::None_(), p, c"MachineType::None() != p");
+            *buffer.add(pos).m() = p;
             pos = pos.wrapping_add(1);
         }
         // DCHECK_EQ(buffer_size, pos);
-        Zone::make(zone, Self::new(return_count, param_count, buffer))
+        zone.make(Self::new(return_count, param_count, buffer))
     }
 
     #[inline]
     pub unsafe fn make_with_9_params(
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
         ret_: MachineType,
         params: MachineType,
         params_2: MachineType,
@@ -1147,34 +1074,33 @@ impl CSignature {
         params_7: MachineType,
         params_8: MachineType,
         params_9: MachineType,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         let param_count: usize = 9;
-        let mut param_arr = array::<MachineType, 9> {
+        let param_arr = array::<MachineType, 9> {
             __elems: [params, params_2, params_3, params_4, params_5, params_6, params_7, params_8, params_9],
         };
         let buffer_size = param_count + if ret_.eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
-        let buffer = Zone::allocate_array::<MachineType>(zone, buffer_size);
+        let buffer = zone.allocate_array::<MachineType>(buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.ne(MachineType::None_()) {
-            *buffer.add(pos) = ret_;
+            *buffer.add(pos).m() = ret_;
             pos = pos.wrapping_add(1);
             return_count = return_count.wrapping_add(1);
         }
-        for p in rt::values(array::begin_mut(&raw mut param_arr).__i, array::end_mut(&raw mut param_arr).__i) {
+        for p in rt::values(param_arr.begin_mut().__i, param_arr.end_mut().__i) {
             // Check that there are no MachineType::None()'s in the parameters.
-            let _cmp = cmp_ne_impl(MachineType::None_(), p);
-            rt::check!(_cmp, v8_fatal, c"MachineType::None() != p");
-            *buffer.add(pos) = p;
+            check_ne_3!(MachineType::None_(), p, c"MachineType::None() != p");
+            *buffer.add(pos).m() = p;
             pos = pos.wrapping_add(1);
         }
         // DCHECK_EQ(buffer_size, pos);
-        Zone::make(zone, Self::new(return_count, param_count, buffer))
+        zone.make(Self::new(return_count, param_count, buffer))
     }
 
     #[inline]
     pub unsafe fn make_with_8_params(
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
         ret_: MachineType,
         params: MachineType,
         params_2: MachineType,
@@ -1184,175 +1110,169 @@ impl CSignature {
         params_6: MachineType,
         params_7: MachineType,
         params_8: MachineType,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         let param_count: usize = 8;
-        let mut param_arr = array::<MachineType, 8> {
+        let param_arr = array::<MachineType, 8> {
             __elems: [params, params_2, params_3, params_4, params_5, params_6, params_7, params_8],
         };
         let buffer_size = param_count + if ret_.eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
-        let buffer = Zone::allocate_array::<MachineType>(zone, buffer_size);
+        let buffer = zone.allocate_array::<MachineType>(buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.ne(MachineType::None_()) {
-            *buffer.add(pos) = ret_;
+            *buffer.add(pos).m() = ret_;
             pos = pos.wrapping_add(1);
             return_count = return_count.wrapping_add(1);
         }
-        for p in rt::values(array::begin_mut(&raw mut param_arr).__i, array::end_mut(&raw mut param_arr).__i) {
+        for p in rt::values(param_arr.begin_mut().__i, param_arr.end_mut().__i) {
             // Check that there are no MachineType::None()'s in the parameters.
-            let _cmp = cmp_ne_impl(MachineType::None_(), p);
-            rt::check!(_cmp, v8_fatal, c"MachineType::None() != p");
-            *buffer.add(pos) = p;
+            check_ne_3!(MachineType::None_(), p, c"MachineType::None() != p");
+            *buffer.add(pos).m() = p;
             pos = pos.wrapping_add(1);
         }
         // DCHECK_EQ(buffer_size, pos);
-        Zone::make(zone, Self::new(return_count, param_count, buffer))
+        zone.make(Self::new(return_count, param_count, buffer))
     }
 
     #[inline]
     pub unsafe fn make_with_5_params(
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
         ret_: MachineType,
         params: MachineType,
         params_2: MachineType,
         params_3: MachineType,
         params_4: MachineType,
         params_5: MachineType,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         let param_count: usize = 5;
-        let mut param_arr = array::<MachineType, 5> { __elems: [params, params_2, params_3, params_4, params_5] };
+        let param_arr = array::<MachineType, 5> { __elems: [params, params_2, params_3, params_4, params_5] };
         let buffer_size = param_count + if ret_.eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
-        let buffer = Zone::allocate_array::<MachineType>(zone, buffer_size);
+        let buffer = zone.allocate_array::<MachineType>(buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.ne(MachineType::None_()) {
-            *buffer.add(pos) = ret_;
+            *buffer.add(pos).m() = ret_;
             pos = pos.wrapping_add(1);
             return_count = return_count.wrapping_add(1);
         }
-        for p in rt::values(array::begin_mut(&raw mut param_arr).__i, array::end_mut(&raw mut param_arr).__i) {
+        for p in rt::values(param_arr.begin_mut().__i, param_arr.end_mut().__i) {
             // Check that there are no MachineType::None()'s in the parameters.
-            let _cmp = cmp_ne_impl(MachineType::None_(), p);
-            rt::check!(_cmp, v8_fatal, c"MachineType::None() != p");
-            *buffer.add(pos) = p;
+            check_ne_3!(MachineType::None_(), p, c"MachineType::None() != p");
+            *buffer.add(pos).m() = p;
             pos = pos.wrapping_add(1);
         }
         // DCHECK_EQ(buffer_size, pos);
-        Zone::make(zone, Self::new(return_count, param_count, buffer))
+        zone.make(Self::new(return_count, param_count, buffer))
     }
 
     #[inline]
     pub unsafe fn make_with_4_params(
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
         ret_: MachineType,
         params: MachineType,
         params_2: MachineType,
         params_3: MachineType,
         params_4: MachineType,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         let param_count: usize = 4;
-        let mut param_arr = array::<MachineType, 4> { __elems: [params, params_2, params_3, params_4] };
+        let param_arr = array::<MachineType, 4> { __elems: [params, params_2, params_3, params_4] };
         let buffer_size = param_count + if ret_.eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
-        let buffer = Zone::allocate_array::<MachineType>(zone, buffer_size);
+        let buffer = zone.allocate_array::<MachineType>(buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.ne(MachineType::None_()) {
-            *buffer.add(pos) = ret_;
+            *buffer.add(pos).m() = ret_;
             pos = pos.wrapping_add(1);
             return_count = return_count.wrapping_add(1);
         }
-        for p in rt::values(array::begin_mut(&raw mut param_arr).__i, array::end_mut(&raw mut param_arr).__i) {
+        for p in rt::values(param_arr.begin_mut().__i, param_arr.end_mut().__i) {
             // Check that there are no MachineType::None()'s in the parameters.
-            let _cmp = cmp_ne_impl(MachineType::None_(), p);
-            rt::check!(_cmp, v8_fatal, c"MachineType::None() != p");
-            *buffer.add(pos) = p;
+            check_ne_3!(MachineType::None_(), p, c"MachineType::None() != p");
+            *buffer.add(pos).m() = p;
             pos = pos.wrapping_add(1);
         }
         // DCHECK_EQ(buffer_size, pos);
-        Zone::make(zone, Self::new(return_count, param_count, buffer))
+        zone.make(Self::new(return_count, param_count, buffer))
     }
 
     #[inline]
     pub unsafe fn make_with_3_params(
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
         ret_: MachineType,
         params: MachineType,
         params_2: MachineType,
         params_3: MachineType,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         let param_count: usize = 3;
-        let mut param_arr = array::<MachineType, 3> { __elems: [params, params_2, params_3] };
+        let param_arr = array::<MachineType, 3> { __elems: [params, params_2, params_3] };
         let buffer_size = param_count + if ret_.eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
-        let buffer = Zone::allocate_array::<MachineType>(zone, buffer_size);
+        let buffer = zone.allocate_array::<MachineType>(buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.ne(MachineType::None_()) {
-            *buffer.add(pos) = ret_;
+            *buffer.add(pos).m() = ret_;
             pos = pos.wrapping_add(1);
             return_count = return_count.wrapping_add(1);
         }
-        for p in rt::values(array::begin_mut(&raw mut param_arr).__i, array::end_mut(&raw mut param_arr).__i) {
+        for p in rt::values(param_arr.begin_mut().__i, param_arr.end_mut().__i) {
             // Check that there are no MachineType::None()'s in the parameters.
-            let _cmp = cmp_ne_impl(MachineType::None_(), p);
-            rt::check!(_cmp, v8_fatal, c"MachineType::None() != p");
-            *buffer.add(pos) = p;
+            check_ne_3!(MachineType::None_(), p, c"MachineType::None() != p");
+            *buffer.add(pos).m() = p;
             pos = pos.wrapping_add(1);
         }
         // DCHECK_EQ(buffer_size, pos);
-        Zone::make(zone, Self::new(return_count, param_count, buffer))
+        zone.make(Self::new(return_count, param_count, buffer))
     }
 
     #[inline]
     pub unsafe fn make_with_2_params(
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
         ret_: MachineType,
         params: MachineType,
         params_2: MachineType,
-    ) -> *mut Self {
+    ) -> Ptr<Self> {
         let param_count: usize = 2;
-        let mut param_arr = array::<MachineType, 2> { __elems: [params, params_2] };
+        let param_arr = array::<MachineType, 2> { __elems: [params, params_2] };
         let buffer_size = param_count + if ret_.eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
-        let buffer = Zone::allocate_array::<MachineType>(zone, buffer_size);
+        let buffer = zone.allocate_array::<MachineType>(buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.ne(MachineType::None_()) {
-            *buffer.add(pos) = ret_;
+            *buffer.add(pos).m() = ret_;
             pos = pos.wrapping_add(1);
             return_count = return_count.wrapping_add(1);
         }
-        for p in rt::values(array::begin_mut(&raw mut param_arr).__i, array::end_mut(&raw mut param_arr).__i) {
+        for p in rt::values(param_arr.begin_mut().__i, param_arr.end_mut().__i) {
             // Check that there are no MachineType::None()'s in the parameters.
-            let _cmp = cmp_ne_impl(MachineType::None_(), p);
-            rt::check!(_cmp, v8_fatal, c"MachineType::None() != p");
-            *buffer.add(pos) = p;
+            check_ne_3!(MachineType::None_(), p, c"MachineType::None() != p");
+            *buffer.add(pos).m() = p;
             pos = pos.wrapping_add(1);
         }
         // DCHECK_EQ(buffer_size, pos);
-        Zone::make(zone, Self::new(return_count, param_count, buffer))
+        zone.make(Self::new(return_count, param_count, buffer))
     }
 
     #[inline]
-    pub unsafe fn make_with_param(zone: *mut Zone, ret_: MachineType, params: MachineType) -> *mut Self {
+    pub unsafe fn make_with_param(zone: Ptr<Zone>, ret_: MachineType, params: MachineType) -> Ptr<Self> {
         let param_count: usize = 1;
-        let mut param_arr = array::<MachineType, 1> { __elems: [params] };
+        let param_arr = array::<MachineType, 1> { __elems: [params] };
         let buffer_size = param_count + if ret_.eq(MachineType::None_()) { 0i32 } else { 1i32 } as usize;
-        let buffer = Zone::allocate_array::<MachineType>(zone, buffer_size);
+        let buffer = zone.allocate_array::<MachineType>(buffer_size);
         let mut pos: usize = 0;
         let mut return_count: usize = 0;
         if ret_.ne(MachineType::None_()) {
-            *buffer.add(pos) = ret_;
+            *buffer.add(pos).m() = ret_;
             pos = pos.wrapping_add(1);
             return_count = return_count.wrapping_add(1);
         }
-        for p in rt::values(array::begin_mut(&raw mut param_arr).__i, array::end_mut(&raw mut param_arr).__i) {
+        for p in rt::values(param_arr.begin_mut().__i, param_arr.end_mut().__i) {
             // Check that there are no MachineType::None()'s in the parameters.
-            let _cmp = cmp_ne_impl(MachineType::None_(), p);
-            rt::check!(_cmp, v8_fatal, c"MachineType::None() != p");
-            *buffer.add(pos) = p;
+            check_ne_3!(MachineType::None_(), p, c"MachineType::None() != p");
+            *buffer.add(pos).m() = p;
             pos = pos.wrapping_add(1);
         }
         // DCHECK_EQ(buffer_size, pos);
-        Zone::make(zone, Self::new(return_count, param_count, buffer))
+        zone.make(Self::new(return_count, param_count, buffer))
     }
 }
 
@@ -1364,21 +1284,23 @@ pub struct CSignatureOf {
     pub storage: [MachineType; 1],
 }
 
+rt::derives!(CSignatureOf, base: CSignature);
+
 impl CSignatureOf {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut CSignature) =
-            CSignature::new(Self::RETURN_COUNT, Self::PARAM_COUNT, &raw mut (*this).storage as *mut MachineType);
-        rt::construct_array(&raw mut (*this).storage as *mut MachineType, rt::len(&raw const (*this).storage), |e_1| {
-            *e_1 = MachineType::new()
+    pub unsafe fn construct(&self) {
+        *self.p().cast::<CSignature>().m() =
+            CSignature::new(Self::RETURN_COUNT, Self::PARAM_COUNT, self.storage.p().cast());
+        rt::construct_array(self.storage.p().cast::<MachineType>(), rt::len(self.storage.p()), |e_1| {
+            *e_1.m() = MachineType::new()
         });
         if Self::RETURN_COUNT == 1 {
-            (*this).storage[0] = machine_type_for_c_i32_i32();
+            self.m().storage[0] = machine_type_for_c_i32_i32();
         }
         if Self::PARAM_COUNT > 0 {
             rt::memcpy_inline(
-                (&raw mut (*this).storage as *mut MachineType).add(Self::RETURN_COUNT) as *mut rt::c_void,
-                (*PARAM_TYPES.p()).data() as *const rt::c_void,
+                self.storage.p().cast::<MachineType>().add(Self::RETURN_COUNT).cast::<rt::c_void>(),
+                PARAM_TYPES.p().data().cast::<rt::c_void>(),
                 size_of::<MachineType>() * Self::PARAM_COUNT,
             );
         }

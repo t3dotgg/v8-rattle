@@ -4,36 +4,33 @@
 //
 // From src/heap/live-object-range-inl.h, src/heap/live-object-range.h
 
-use std::ptr;
 use crate::include::v8_internal::NULL_ADDRESS;
 use crate::lib::utility::{make_pair, pair};
 use crate::src::base::bits::count_trailing_zeros;
-use crate::src::base::logging::{check, cmp_ne_impl_3, v8_fatal};
+use crate::src::base::logging::{check, v8_fatal};
 use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::{ACQUIRE_LOAD, ConcurrencyMode, PtrComprCageBase, TAGGED_SIZE};
-use crate::src::heap::base_page::BasePage;
-use crate::src::heap::heap::Heap;
 use crate::src::heap::marking::MarkingBitmap;
 use crate::src::heap::memory_chunk::MemoryChunk;
-use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::{is_free_space_or_filler, is_js_object_map};
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::VARIABLE_SIZE_SENTINEL;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiveObjectRange<const CONCURRENCY_MODE: u8> {
-    pub page: *const NormalPage,
+    pub page: Ptr<NormalPage>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiveObjectRangeIterator<const CONCURRENCY_MODE: u8> {
-    pub page: *const NormalPage,
-    pub cells: *const usize,
+    pub page: Ptr<NormalPage>,
+    pub cells: Ptr<usize>,
     pub cage_base: PtrComprCageBase,
     pub current_cell_index: u32,
     pub current_cell: usize,
@@ -44,16 +41,17 @@ pub struct LiveObjectRangeIterator<const CONCURRENCY_MODE: u8> {
 
 impl<const CONCURRENCY_MODE: u8> LiveObjectRangeIterator<CONCURRENCY_MODE> {
     #[inline]
-    pub unsafe fn eq(this: *const Self, other: Self) -> bool {
-        (*this).current_object.base.eq(other.current_object.base)
-    }
+    pub unsafe fn eq(&self, other: Self) -> bool { self.current_object.base.eq(other.current_object.base) }
 
     #[inline]
-    pub unsafe fn ne(this: *const Self, other: Self) -> bool { !Self::eq(this, other) }
+    pub unsafe fn ne(&self, other: Self) -> bool { !self.eq(other) }
 
     #[inline]
-    pub unsafe fn deref(this: *mut Self) -> pair<TaggedHeapObject, SafeHeapObjectSize> {
-        make_pair((*this).current_object, SafeHeapObjectSize::from_copy((*this).current_size))
+    pub unsafe fn deref(&self) -> pair<TaggedHeapObject, SafeHeapObjectSize> {
+        make_pair::<Ptr<TaggedHeapObject>, SafeHeapObjectSize, _, _, _, _>(
+            self.current_object,
+            SafeHeapObjectSize::from_copy(self.current_size),
+        )
     }
 
     // Include the non-inl header before the rest of the headers.
@@ -61,8 +59,8 @@ impl<const CONCURRENCY_MODE: u8> LiveObjectRangeIterator<CONCURRENCY_MODE> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            page: ptr::null(),
-            cells: ptr::null(),
+            page: Ptr::null(),
+            cells: Ptr::null(),
             cage_base: PtrComprCageBase::new(NULL_ADDRESS),
             current_cell_index: 0,
             current_cell: 0,
@@ -73,34 +71,32 @@ impl<const CONCURRENCY_MODE: u8> LiveObjectRangeIterator<CONCURRENCY_MODE> {
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, page: *const NormalPage)
+    pub unsafe fn construct(&self, page: Ptr<NormalPage>)
     where
         Self: ReadMapAndSize,
     {
-        (*this).page = page;
-        (*this).cells = MarkingBitmap::cells(MutablePage::marking_bitmap(page as *const MutablePage));
-        (*this).cage_base = PtrComprCageBase::from_isolate(Heap::isolate(BasePage::heap(page as *const BasePage)));
-        (*this).current_cell_index = MarkingBitmap::index_to_cell(MarkingBitmap::address_to_index(
-            BasePage::area_start(page as *const BasePage),
-        ));
-        (*this).current_cell = *(*this).cells.offset((*this).current_cell_index as isize);
-        (*this).current_object = TaggedHeapObject::new();
-        (*this).current_map = Tagged::new();
-        (*this).current_size = 0;
-        Self::advance_to_next_valid_object(this);
+        self.m().page = page;
+        self.m().cells = page.marking_bitmap().cells();
+        self.m().cage_base = PtrComprCageBase::from_isolate(page.heap().isolate());
+        self.m().current_cell_index = MarkingBitmap::index_to_cell(MarkingBitmap::address_to_index(page.area_start()));
+        self.m().current_cell = *self.cells.offset(self.current_cell_index as isize);
+        self.m().current_object = TaggedHeapObject::new();
+        self.m().current_map = <Tagged<Map>>::new();
+        self.m().current_size = 0;
+        self.advance_to_next_valid_object();
     }
 
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self
+    pub unsafe fn inc(&self) -> Ptr<Self>
     where
         Self: ReadMapAndSize,
     {
-        Self::advance_to_next_valid_object(this);
-        this
+        self.advance_to_next_valid_object();
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn advance_to_next_valid_object(this: *mut Self)
+    pub unsafe fn advance_to_next_valid_object(&self)
     where
         Self: ReadMapAndSize,
     {
@@ -111,23 +107,23 @@ impl<const CONCURRENCY_MODE: u8> LiveObjectRangeIterator<CONCURRENCY_MODE> {
         // of the mutator writing a new Map because Map objects are published with
         // release stores (or are otherwise read-only) and in concurrent mode the map
         // is retrieved in `ReadMapAndSize()` using an acquire load.
-        while Self::advance_to_next_marked_object(this) && is_free_space_or_filler((*this).current_map) {}
+        while self.advance_to_next_marked_object() && is_free_space_or_filler(self.current_map) {}
     }
 
     #[inline]
-    pub unsafe fn advance_to_next_marked_object(this: *mut Self) -> bool
+    pub unsafe fn advance_to_next_marked_object(&self) -> bool
     where
         Self: ReadMapAndSize,
     {
         // The following block moves the iterator to the next cell from the current
         // object. This means skipping all possibly set mark bits (in case of black
         // allocation).
-        if !(*this).current_object.is_null() {
+        if !self.current_object.is_null() {
             // Compute an end address that is inclusive. This allows clearing the cell
             // up and including the end address. This works for one word fillers as
             // well as other objects.
-            let next_object = (*this).current_object.address().wrapping_add((*this).current_size as usize);
-            (*this).current_object = TaggedHeapObject::new();
+            let next_object = self.current_object.address().wrapping_add(self.current_size as usize);
+            self.m().current_object = TaggedHeapObject::new();
             if MemoryChunk::is_aligned(next_object) {
                 return false;
             }
@@ -138,40 +134,37 @@ impl<const CONCURRENCY_MODE: u8> LiveObjectRangeIterator<CONCURRENCY_MODE> {
             // Move to the corresponding cell of the end index.
             let next_markbit_index = MarkingBitmap::address_to_index(next_object);
             // DCHECK_GE(MarkingBitmap::index_to_cell(next_markbit_index), current_cell_index);
-            (*this).current_cell_index = MarkingBitmap::index_to_cell(next_markbit_index);
+            self.m().current_cell_index = MarkingBitmap::index_to_cell(next_markbit_index);
             // DCHECK_LT(current_cell_index, MarkingBitmap::CELLS_COUNT);
             // Mask out lower addresses in the cell.
             let mask = MarkingBitmap::index_in_cell_mask(next_markbit_index);
-            (*this).current_cell = *(*this).cells.offset((*this).current_cell_index as isize) & !mask.wrapping_sub(1);
+            self.m().current_cell = *self.cells.offset(self.current_cell_index as isize) & !mask.wrapping_sub(1);
         }
         // The next block finds any marked object starting from the current cell.
-        let chunk = BasePage::chunk((*this).page as *const BasePage);
+        let chunk = self.page.chunk();
         loop {
-            if (*this).current_cell != 0 {
-                let trailing_zeros = count_trailing_zeros((*this).current_cell);
+            if self.current_cell != 0 {
+                let trailing_zeros = count_trailing_zeros(self.current_cell);
                 let current_cell_base =
-                    MemoryChunk::address(chunk).wrapping_add(MarkingBitmap::cell_to_base((*this).current_cell_index));
+                    chunk.address().wrapping_add(MarkingBitmap::cell_to_base(self.current_cell_index));
                 let object_address =
                     current_cell_base.wrapping_add(trailing_zeros.wrapping_mul(TAGGED_SIZE as u32) as usize);
                 // The object may be a filler which we want to skip.
-                (*this).current_object = HeapObject::from_address(object_address);
-                let map_and_size = <Self as ReadMapAndSize>::read_map_and_size((*this).current_object);
-                (*this).current_map = map_and_size.first;
-                (*this).current_size = *SafeHeapObjectSize::value(&raw const map_and_size.second);
+                self.m().current_object = HeapObject::from_address(object_address);
+                let map_and_size = <Self as ReadMapAndSize>::read_map_and_size(self.current_object);
+                self.m().current_map = map_and_size.first;
+                self.m().current_size = *map_and_size.second.value();
                 check!(
-                    BasePage::contains_limit(
-                        (*this).page as *const BasePage,
-                        object_address.wrapping_add((*this).current_size as usize)
-                    ),
+                    self.page.contains_limit(object_address.wrapping_add(self.current_size as usize)),
                     c"page_->ContainsLimit(object_address + current_size_)"
                 );
                 return true;
             }
-            (*this).current_cell_index = (*this).current_cell_index.wrapping_add(1);
-            if (*this).current_cell_index as usize >= MarkingBitmap::CELLS_COUNT {
+            self.m().current_cell_index = self.current_cell_index.wrapping_add(1);
+            if self.current_cell_index as usize >= MarkingBitmap::CELLS_COUNT {
                 break;
             }
-            (*this).current_cell = *(*this).cells.offset((*this).current_cell_index as isize);
+            self.m().current_cell = *self.cells.offset(self.current_cell_index as isize);
         }
         false
     }
@@ -179,19 +172,19 @@ impl<const CONCURRENCY_MODE: u8> LiveObjectRangeIterator<CONCURRENCY_MODE> {
 
 impl<const CONCURRENCY_MODE: u8> LiveObjectRange<CONCURRENCY_MODE> {
     #[inline]
-    pub unsafe fn new(page: *const NormalPage) -> Self { Self { page } }
+    pub unsafe fn new(page: Ptr<NormalPage>) -> Self { Self { page } }
 
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> LiveObjectRangeIterator<CONCURRENCY_MODE>
+    pub unsafe fn begin(&self) -> LiveObjectRangeIterator<CONCURRENCY_MODE>
     where
         LiveObjectRangeIterator<CONCURRENCY_MODE>: ReadMapAndSize,
     {
-        rt::local!(v = LiveObjectRangeIterator::<CONCURRENCY_MODE>::construct((*this).page));
+        rt::local!(v = LiveObjectRangeIterator::<CONCURRENCY_MODE>::construct(self.page));
         *v
     }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> LiveObjectRangeIterator<CONCURRENCY_MODE> { LiveObjectRangeIterator::new() }
+    pub unsafe fn end(&self) -> LiveObjectRangeIterator<CONCURRENCY_MODE> { LiveObjectRangeIterator::new() }
 }
 
 pub trait ReadMapAndSize: Sized {
@@ -201,15 +194,15 @@ pub trait ReadMapAndSize: Sized {
 impl LiveObjectRangeIterator<{ ConcurrencyMode::Concurrent as u8 }> {
     #[inline]
     pub unsafe fn read_map_and_size_concurrent(object: TaggedHeapObject) -> pair<Tagged<Map>, SafeHeapObjectSize> {
-        let mut map = HeapObject::map_with_tag(object.arrow(), ACQUIRE_LOAD);
+        let mut map = object.map_with_tag(ACQUIRE_LOAD);
         loop {
             // DCHECK(MapWord::is_map_or_forwarded(map));
             if !is_js_object_map(map) {
-                let a = HeapObject::safe_size_from_map(object.arrow(), map);
+                let a = object.safe_size_from_map(map);
                 return pair::with_u1(map, a);
             }
-            let raw_size = Map::instance_size_with_tag(map.arrow(), ACQUIRE_LOAD);
-            let _cmp = cmp_ne_impl_3(raw_size, VARIABLE_SIZE_SENTINEL);
+            let raw_size = map.instance_size_with_tag(ACQUIRE_LOAD);
+            let _cmp = raw_size != VARIABLE_SIZE_SENTINEL;
             rt::check!(_cmp, v8_fatal, c"raw_size != kVariableSizeSentinel");
             // Between loading `map` above and reading its `instance_size` here,
             // `object` may have migrated to a different map that keeps the full size
@@ -218,7 +211,7 @@ impl LiveObjectRangeIterator<{ ConcurrencyMode::Concurrent as u8 }> {
             // was read with an acquire load, a relaxed reload of `object->map` here
             // is guaranteed to observe any migration that happened before `map`
             // shrank.
-            let confirmed_map = HeapObject::map_with_tag(object.arrow(), ACQUIRE_LOAD);
+            let confirmed_map = object.map_with_tag(ACQUIRE_LOAD);
             if confirmed_map.base.base.eq(map.base.base) {
                 return pair::with_u1(map, SafeHeapObjectSize::new(raw_size as u32));
             }
@@ -230,9 +223,9 @@ impl LiveObjectRangeIterator<{ ConcurrencyMode::Concurrent as u8 }> {
 impl LiveObjectRangeIterator<{ ConcurrencyMode::Synchronous as u8 }> {
     #[inline]
     pub unsafe fn read_map_and_size_synchronous(object: TaggedHeapObject) -> pair<Tagged<Map>, SafeHeapObjectSize> {
-        let map = HeapObject::map(object.arrow());
+        let map = object.map();
         // DCHECK(MapWord::is_map_or_forwarded(map));
-        let a = HeapObject::safe_size_from_map(object.arrow(), map);
+        let a = object.safe_size_from_map(map);
         pair::with_u1(map, a)
     }
 }

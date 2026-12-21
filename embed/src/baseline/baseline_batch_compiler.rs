@@ -10,27 +10,30 @@ use crate::include::v8_platform::{JobDelegateVtable, JobHandleVtable};
 
 impl JobDispatcher {
     #[inline]
-    pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
+    pub unsafe fn run(&self, delegate: Ptr<JobDelegate>) {
         rt::object!(
             local_isolate = LocalIsolate::construct(
-                (*this).isolate,
+                self.isolate,
                 ThreadKind::Background,
-                Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
+                Stack::get_current_frame_address(
+                    rt::zeroed!(PreventNonDefaultParameters),
+                    default_current_frame_address!()
+                )
             )
         );
         let _unparked_scope = rt::scoped(UnparkedScope::new(local_isolate));
         rt::object!(handle_scope = LocalHandleScope::construct(local_isolate));
-        while !LockedQueue::is_empty((*this).incoming_queue)
-            && !((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate)
+        while !self.incoming_queue.is_empty()
+            && !((*delegate.cast::<Ptr<JobDelegateVtable>>()).should_yield)(delegate.raw())
         {
             rt::scoped!(unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>, job = unique_ptr::<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>::new());
-            if !LockedQueue::<unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>>::dequeue_baseline_batch_compiler_job((*this).incoming_queue, &raw mut job) {
+            if !self.incoming_queue.dequeue(job.p()) {
                 break;
             }
-            BaselineBatchCompilerJob::compile(job.arrow(), local_isolate);
-            LockedQueue::<unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>>::enqueue_baseline_batch_compiler_job((*this).outgoing_queue, unique_ptr::new_move(&raw mut job));
+            job.compile(local_isolate);
+            self.outgoing_queue.enqueue(unique_ptr::new_move(job.p()));
         }
-        StackGuard::request_install_baseline_code(Isolate::stack_guard((*this).isolate));
+        self.isolate.stack_guard().request_install_baseline_code();
     }
 }
 
@@ -43,19 +46,17 @@ pub struct JobDispatcherVtable {
     pub get_max_concurrency: unsafe extern "C" fn(*const JobDispatcher, usize) -> usize,
 }
 
-unsafe extern "C" fn job_dispatcher_vtable_destroy(p0: *mut JobDispatcher) { JobDispatcher::destroy(p0) }
+unsafe extern "C" fn job_dispatcher_vtable_destroy(p0: *mut JobDispatcher) { (*p0).destroy() }
 
 unsafe extern "C" fn job_dispatcher_vtable_delete(p0: *mut JobDispatcher) {
-    JobDispatcher::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
-unsafe extern "C" fn job_dispatcher_vtable_run(p0: *mut JobDispatcher, p1: *mut JobDelegate) {
-    JobDispatcher::run(p0, p1)
-}
+unsafe extern "C" fn job_dispatcher_vtable_run(p0: *mut JobDispatcher, p1: *mut JobDelegate) { (*p0).run(Ptr::new(p1)) }
 
 unsafe extern "C" fn job_dispatcher_vtable_get_max_concurrency(p0: *const JobDispatcher, p1: usize) -> usize {
-    JobDispatcher::get_max_concurrency(p0, p1)
+    (*p0).get_max_concurrency(p1)
 }
 
 pub static JOB_DISPATCHER_VTABLE: rt::Const<(rt::VTable<JobDispatcherVtable>,)> = rt::Const::new((rt::VTable {
@@ -71,25 +72,32 @@ pub static JOB_DISPATCHER_VTABLE: rt::Const<(rt::VTable<JobDispatcherVtable>,)> 
 
 impl ConcurrentBaselineCompiler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        if (*this).job_handle.to_bool() && {
-            let object = (*this).job_handle.arrow();
-            ((**(object as *const *const JobHandleVtable)).is_valid)(object)
+    pub unsafe fn destroy(&self) {
+        if self.job_handle.to_bool() && {
+            let object = self.job_handle.arrow();
+            ((*object.cast::<Ptr<JobHandleVtable>>()).is_valid)(object.raw())
         } {
             // Wait for the job handle to complete, so that we know the queue
             // pointers are safe.
-            let object = (*this).job_handle.arrow();
-            ((**(object as *const *const JobHandleVtable)).cancel)(object);
+            let object = self.job_handle.arrow();
+            ((*object.cast::<Ptr<JobHandleVtable>>()).cancel)(object.raw());
         }
-        LockedQueue::destroy(&raw mut (*this).outgoing_queue);
-        LockedQueue::destroy(&raw mut (*this).incoming_queue);
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).job_handle);
+        self.outgoing_queue.destroy();
+        self.incoming_queue.destroy();
+        self.job_handle.destroy::<(), (), (), ()>();
     }
 
     #[inline]
-    pub unsafe fn compile_batch(this: *mut Self, task_queue: Handle<WeakFixedArray>, batch_size: i32) {
-        LockedQueue::<unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>>::enqueue_baseline_batch_compiler_job(&raw mut (*this).incoming_queue, make_unique(BaselineBatchCompilerJob::new((*this).isolate, DirectHandle::from_handle(task_queue), batch_size)));
-        let object = (*this).job_handle.arrow();
-        ((**(object as *const *const JobHandleVtable)).notify_concurrency_increase)(object);
+    pub unsafe fn compile_batch(&self, task_queue: Handle_2<WeakFixedArray>, batch_size: i32) {
+        self.incoming_queue.enqueue(make_unique::<
+            _,
+            unique_ptr<BaselineBatchCompilerJob, default_delete<BaselineBatchCompilerJob>>,
+        >(BaselineBatchCompilerJob::new(
+            self.isolate,
+            DirectHandle::from_handle(task_queue),
+            batch_size,
+        )));
+        let object = self.job_handle.arrow();
+        ((*object.cast::<Ptr<JobHandleVtable>>()).notify_concurrency_increase)(object.raw());
     }
 }

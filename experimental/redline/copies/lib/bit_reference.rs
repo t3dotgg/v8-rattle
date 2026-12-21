@@ -11,8 +11,9 @@
 
 use crate::lib::bit_reference::__bit_reference;
 use crate::src::copies::lib::vector::VectorBool;
+use rt::{Place as _, Ptr, Text as _};
 
 impl __bit_reference<VectorBool> {
     #[inline]
-    pub unsafe fn assign_vector(this: *mut Self, __x: Self) -> *mut Self { Self::assign(this, __x.to_bool()) }
+    pub unsafe fn assign_vector(&self, __x: Self) -> Ptr<Self> { self.assign(__x.to_bool()) }
 }

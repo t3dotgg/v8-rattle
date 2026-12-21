@@ -12,15 +12,15 @@ impl PageAllocatorInitializer {
     #[inline]
     pub unsafe fn new() -> Self {
         let object = V8::get_current_platform();
-        let mut this =
-            Self { page_allocator: ((**(object as *const *const PlatformVtable)).get_page_allocator)(object) };
+        let mut this = Self {
+            page_allocator: Ptr::new(((*object.cast::<Ptr<PlatformVtable>>()).get_page_allocator)(object.raw())),
+        };
         if this.page_allocator.is_null() {
             if DEFAULT_PAGE_ALLOCATOR_GUARD.begin() {
-                LeakyObject::<page_allocator::PageAllocator>::construct_2(DEFAULT_PAGE_ALLOCATOR.p());
+                DEFAULT_PAGE_ALLOCATOR.p().construct_page_allocator();
                 DEFAULT_PAGE_ALLOCATOR_GUARD.end();
             }
-            this.page_allocator =
-                LeakyObject::<page_allocator::PageAllocator>::get(DEFAULT_PAGE_ALLOCATOR.p()) as *mut PageAllocator;
+            this.page_allocator = DEFAULT_PAGE_ALLOCATOR.p().get().cast();
         }
         this
     }
@@ -28,41 +28,41 @@ impl PageAllocatorInitializer {
 
 pub unsafe fn allocate_page_size() -> usize {
     let object = get_platform_page_allocator();
-    ((**(object as *const *const PageAllocatorVtable)).allocate_page_size)(object)
+    ((*object.cast::<Ptr<PageAllocatorVtable>>()).allocate_page_size)(object.raw())
 }
 
 pub unsafe fn commit_page_size() -> usize {
     let object = get_platform_page_allocator();
-    ((**(object as *const *const PageAllocatorVtable)).commit_page_size)(object)
+    ((*object.cast::<Ptr<PageAllocatorVtable>>()).commit_page_size)(object.raw())
 }
 
-pub unsafe fn get_random_mmap_addr() -> *mut rt::c_void {
+pub unsafe fn get_random_mmap_addr() -> Ptr<rt::c_void> {
     let object = get_platform_page_allocator();
-    ((**(object as *const *const PageAllocatorVtable)).get_random_mmap_addr)(object)
+    Ptr::new(((*object.cast::<Ptr<PageAllocatorVtable>>()).get_random_mmap_addr)(object.raw()))
 }
 
 pub unsafe fn allocate_pages(
-    page_allocator: *mut PageAllocator,
+    page_allocator: Ptr<PageAllocator>,
     size: usize,
     alignment: usize,
     access: PageAllocatorPermission,
     mut hint: PageAllocatorAllocationHint,
-) -> *mut rt::c_void {
+) -> Ptr<rt::c_void> {
     if hint.address().is_null() && V8_FLAGS.randomize_all_allocations.to_value() {
         hint = hint.with_address(aligned_address(
-            ((**(page_allocator as *const *const PageAllocatorVtable)).get_random_mmap_addr)(page_allocator),
+            Ptr::new(((*page_allocator.cast::<Ptr<PageAllocatorVtable>>()).get_random_mmap_addr)(page_allocator.raw())),
             alignment,
         ));
     }
-    let mut result: *mut rt::c_void = ptr::null_mut();
+    let mut result: Ptr<rt::c_void> = Ptr::null();
     for _ in 0..ALLOCATION_TRIES {
-        result = ((**(page_allocator as *const *const PageAllocatorVtable)).allocate_pages_2)(
-            page_allocator,
+        result = Ptr::new(((*page_allocator.cast::<Ptr<PageAllocatorVtable>>()).allocate_pages_2)(
+            page_allocator.raw(),
             size,
             alignment,
             access as u32,
-            hint,
-        );
+            rt::same_bytes(hint),
+        ));
         if !result.is_null() {
             break;
         }
@@ -71,22 +71,22 @@ pub unsafe fn allocate_pages(
     result
 }
 
-pub unsafe fn free_pages(page_allocator: *mut PageAllocator, address: *mut rt::c_void, size: usize) {
-    if !((**(page_allocator as *const *const PageAllocatorVtable)).free_pages)(page_allocator, address, size) {
-        V8::fatal_process_out_of_memory(ptr::null_mut(), c"FreePages".as_ptr(), NO_OOM_DETAILS.p());
+pub unsafe fn free_pages(page_allocator: Ptr<PageAllocator>, address: Ptr<rt::c_void>, size: usize) {
+    if !((*page_allocator.cast::<Ptr<PageAllocatorVtable>>()).free_pages)(page_allocator.raw(), address.raw(), size) {
+        V8::fatal_process_out_of_memory(Ptr::null(), c"FreePages".p(), NO_OOM_DETAILS.p());
     }
 }
 
 pub unsafe fn release_pages(
-    page_allocator: *mut PageAllocator,
-    address: *mut rt::c_void,
+    page_allocator: Ptr<PageAllocator>,
+    address: Ptr<rt::c_void>,
     size: usize,
     new_size: usize,
 ) {
     check!(
-        ((**(page_allocator as *const *const PageAllocatorVtable)).release_pages)(
-            page_allocator,
-            address,
+        ((*page_allocator.cast::<Ptr<PageAllocatorVtable>>()).release_pages)(
+            page_allocator.raw(),
+            address.raw(),
             size,
             new_size
         ),
@@ -95,14 +95,14 @@ pub unsafe fn release_pages(
 }
 
 pub unsafe fn set_permissions_void(
-    page_allocator: *mut PageAllocator,
-    address: *mut rt::c_void,
+    page_allocator: Ptr<PageAllocator>,
+    address: Ptr<rt::c_void>,
     size: usize,
     access: PageAllocatorPermission,
 ) -> bool {
-    ((**(page_allocator as *const *const PageAllocatorVtable)).set_permissions)(
-        page_allocator,
-        address,
+    ((*page_allocator.cast::<Ptr<PageAllocatorVtable>>()).set_permissions)(
+        page_allocator.raw(),
+        address.raw(),
         size,
         access as u32,
     )
@@ -110,111 +110,95 @@ pub unsafe fn set_permissions_void(
 
 pub unsafe fn on_critical_memory_pressure() {
     if V8_FLAGS.memory_pool_release_on_malloc_failures.to_value() {
-        MemoryPool::release_all_immediately(IsolateGroup::memory_pool(IsolateGroup::current()));
+        IsolateGroup::current().memory_pool().release_all_immediately();
     }
     let object = V8::get_current_platform();
-    ((**(object as *const *const PlatformVtable)).on_critical_memory_pressure)(object);
+    ((*object.cast::<Ptr<PlatformVtable>>()).on_critical_memory_pressure)(object.raw());
 }
 
 impl VirtualMemory {
     pub unsafe fn construct_with_page_allocator(
-        this: *mut Self,
-        page_allocator: *mut PageAllocator,
+        &self,
+        page_allocator: Ptr<PageAllocator>,
         size: usize,
         hint: PageAllocatorAllocationHint,
         mut alignment: usize,
         permissions: PageAllocatorPermission,
     ) {
-        (*this).page_allocator = page_allocator;
-        (*this).region = AddressRegion::new();
-        let page_size: usize = ((**((*this).page_allocator as *const *const PageAllocatorVtable)).allocate_page_size)(
-            (*this).page_allocator,
-        );
+        self.m().page_allocator = page_allocator;
+        self.m().region = AddressRegion::new();
+        let page_size: usize =
+            ((*self.page_allocator.cast::<Ptr<PageAllocatorVtable>>()).allocate_page_size)(self.page_allocator.raw());
         alignment = round_up_usize(alignment, page_size as isize);
-        let address = allocate_pages(
-            (*this).page_allocator,
-            round_up_usize(size, page_size as isize),
-            alignment,
-            permissions,
-            hint,
-        ) as usize;
+        let address =
+            allocate_pages(self.page_allocator, round_up_usize(size, page_size as isize), alignment, permissions, hint)
+                .raw() as usize;
         if address != NULL_ADDRESS {
-            (*this).region = AddressRegion::with_address(address, size);
+            self.m().region = AddressRegion::with_address(address, size);
         }
     }
-}
 
-impl VirtualMemory {
-    pub unsafe fn set_permissions(
-        this: *mut Self,
-        address: usize,
-        size: usize,
-        access: PageAllocatorPermission,
-    ) -> bool {
-        check!(Self::in_vm(this, address, size), c"InVM(address, size)");
-        let result: bool = ((**((*this).page_allocator as *const *const PageAllocatorVtable)).set_permissions)(
-            (*this).page_allocator,
-            address as *mut rt::c_void,
+    pub unsafe fn set_permissions(&self, address: usize, size: usize, access: PageAllocatorPermission) -> bool {
+        check!(self.in_vm(address, size), c"InVM(address, size)");
+        let result: bool = ((*self.page_allocator.cast::<Ptr<PageAllocatorVtable>>()).set_permissions)(
+            self.page_allocator.raw(),
+            Ptr::new(address as *mut rt::c_void).raw(),
             size,
             access as u32,
         );
         result
     }
 
-    pub unsafe fn recommit_pages(
-        this: *mut Self,
-        address: usize,
-        size: usize,
-        access: PageAllocatorPermission,
-    ) -> bool {
-        check!(Self::in_vm(this, address, size), c"InVM(address, size)");
-        let result: bool = ((**((*this).page_allocator as *const *const PageAllocatorVtable)).recommit_pages)(
-            (*this).page_allocator,
-            address as *mut rt::c_void,
+    pub unsafe fn recommit_pages(&self, address: usize, size: usize, access: PageAllocatorPermission) -> bool {
+        check!(self.in_vm(address, size), c"InVM(address, size)");
+        let result: bool = ((*self.page_allocator.cast::<Ptr<PageAllocatorVtable>>()).recommit_pages)(
+            self.page_allocator.raw(),
+            Ptr::new(address as *mut rt::c_void).raw(),
             size,
             access as u32,
         );
         result
     }
 
-    pub unsafe fn resize(this: *mut Self, address: usize, new_size: usize, access: PageAllocatorPermission) -> bool {
-        if !((**((*this).page_allocator as *const *const PageAllocatorVtable)).resize_allocation_at)(
-            (*this).page_allocator,
-            address as *mut rt::c_void,
-            (*this).region.size(),
+    pub unsafe fn resize(&self, address: usize, new_size: usize, access: PageAllocatorPermission) -> bool {
+        if !((*self.page_allocator.cast::<Ptr<PageAllocatorVtable>>()).resize_allocation_at)(
+            self.page_allocator.raw(),
+            Ptr::new(address as *mut rt::c_void).raw(),
+            self.region.size(),
             new_size,
             access as u32,
         ) {
             return false;
         }
-        AddressRegion::set_size(&raw mut (*this).region, new_size);
+        self.region.set_size(new_size);
         true
     }
 
-    pub unsafe fn discard_system_pages(this: *mut Self, address: usize, size: usize) -> bool {
-        check!(Self::in_vm(this, address, size), c"InVM(address, size)");
-        let result: bool = ((**((*this).page_allocator as *const *const PageAllocatorVtable)).discard_system_pages)(
-            (*this).page_allocator,
-            address as *mut rt::c_void,
+    pub unsafe fn discard_system_pages(&self, address: usize, size: usize) -> bool {
+        check!(self.in_vm(address, size), c"InVM(address, size)");
+        let result: bool = ((*self.page_allocator.cast::<Ptr<PageAllocatorVtable>>()).discard_system_pages)(
+            self.page_allocator.raw(),
+            Ptr::new(address as *mut rt::c_void).raw(),
             size,
         );
         result
     }
 
-    pub unsafe fn free(this: *mut Self) {
+    pub unsafe fn free(&self) {
         // Notice: Order is important here. The VirtualMemory object might live
         // inside the allocated region.
-        let page_allocator = (*this).page_allocator;
-        let region = (*this).region;
-        Self::reset(this);
+        let page_allocator = self.page_allocator;
+        let region = self.region;
+        self.reset();
         // free_pages expects size to be aligned to allocation granularity however
         // release_pages may leave size at only commit granularity. Align it here.
         free_pages(
             page_allocator,
-            region.begin() as *mut rt::c_void,
+            Ptr::new(region.begin() as *mut rt::c_void),
             round_up_usize(
                 region.size(),
-                ((**(page_allocator as *const *const PageAllocatorVtable)).allocate_page_size)(page_allocator) as isize,
+                ((*page_allocator.cast::<Ptr<PageAllocatorVtable>>()).allocate_page_size)(page_allocator.raw())
+                    as isize,
             ),
         );
     }
@@ -227,82 +211,76 @@ impl VirtualMemoryCage {
     /// If an existing reservation is provided, it will be used for this cage
     /// instead. The caller retains ownership of the reservation and is responsible
     /// for keeping the memory reserved during the lifetime of this object.
-    pub unsafe fn init_reservation(
-        this: *mut Self,
-        params: *const ReservationParams,
-        existing_reservation: AddressRegion,
-    ) -> bool {
-        let allocate_page_size: usize = ((**((*params).page_allocator as *const *const PageAllocatorVtable))
-            .allocate_page_size)((*params).page_allocator);
+    pub unsafe fn init_reservation(&self, params: Ptr<ReservationParams>, existing_reservation: AddressRegion) -> bool {
+        let allocate_page_size: usize = ((*params.page_allocator.cast::<Ptr<PageAllocatorVtable>>())
+            .allocate_page_size)(params.page_allocator.raw());
         check!(
-            is_aligned((*params).reservation_size, allocate_page_size),
+            is_aligned(params.reservation_size, allocate_page_size),
             c"IsAligned(params.reservation_size, allocate_page_size)"
         );
-        check!((*params).base_alignment == ReservationParams::ANY_BASE_ALIGNMENT || is_aligned((*params).base_alignment, allocate_page_size), c"params.base_alignment == ReservationParams::kAnyBaseAlignment || IsAligned(params.base_alignment, allocate_page_size)");
+        check!(params.base_alignment == ReservationParams::ANY_BASE_ALIGNMENT || is_aligned(params.base_alignment, allocate_page_size), c"params.base_alignment == ReservationParams::kAnyBaseAlignment || IsAligned(params.base_alignment, allocate_page_size)");
         if !existing_reservation.is_empty() {
-            check_eq_3!(
+            check_eq!(
                 existing_reservation.size(),
-                (*params).reservation_size,
+                params.reservation_size,
                 c"existing_reservation.size() == params.reservation_size"
             );
-            check!((*params).base_alignment == ReservationParams::ANY_BASE_ALIGNMENT || is_aligned(existing_reservation.begin(), (*params).base_alignment), c"params.base_alignment == ReservationParams::kAnyBaseAlignment || IsAligned(existing_reservation.begin(), params.base_alignment)");
-            VirtualMemory::assign_move(
-                &raw mut (*this).reservation,
+            check!(params.base_alignment == ReservationParams::ANY_BASE_ALIGNMENT || is_aligned(existing_reservation.begin(), params.base_alignment), c"params.base_alignment == ReservationParams::kAnyBaseAlignment || IsAligned(existing_reservation.begin(), params.base_alignment)");
+            self.reservation.assign_move(Ptr::to(
                 &mut rt::scoped(VirtualMemory::new(
-                    (*params).page_allocator,
+                    params.page_allocator,
                     existing_reservation.begin(),
                     existing_reservation.size(),
                 ))
                 .0,
-            );
-            (*this).base = VirtualMemory::address(&raw const (*this).reservation);
+            ));
+            self.m().base = self.reservation.address();
         } else {
-            let hint = (*params).requested_start_hint;
+            let hint = params.requested_start_hint;
             // Require the hint to be properly aligned because here it's not clear
             // anymore whether it should be rounded up or down.
-            check!(is_aligned(hint, (*params).base_alignment), c"IsAligned(hint, params.base_alignment)");
+            check!(is_aligned(hint, params.base_alignment), c"IsAligned(hint, params.base_alignment)");
             rt::object!(
                 reservation = VirtualMemory::construct_with_page_allocator(
-                    (*params).page_allocator,
-                    (*params).reservation_size,
-                    PageAllocatorAllocationHint::new().with_address(hint as *mut rt::c_void),
-                    (*params).base_alignment,
-                    (*params).permissions
+                    params.page_allocator,
+                    params.reservation_size,
+                    PageAllocatorAllocationHint::new().with_address(Ptr::new(hint as *mut rt::c_void)),
+                    params.base_alignment,
+                    params.permissions
                 )
             );
             // The virtual memory reservation fails only due to OOM.
-            if !VirtualMemory::is_reserved(reservation) {
+            if !reservation.is_reserved() {
                 return false;
             }
-            VirtualMemory::assign_move(&raw mut (*this).reservation, reservation);
-            (*this).base = VirtualMemory::address(&raw const (*this).reservation);
-            check_eq_3!(
-                VirtualMemory::size(&raw const (*this).reservation),
-                (*params).reservation_size,
+            self.reservation.assign_move(reservation);
+            self.m().base = self.reservation.address();
+            check_eq!(
+                self.reservation.size(),
+                params.reservation_size,
                 c"reservation_.size() == params.reservation_size"
             );
         }
-        let _cmp = cmp_ne_impl_usize((*this).base, NULL_ADDRESS);
+        let _cmp = self.base != NULL_ADDRESS;
         rt::check!(_cmp, v8_fatal, c"base_ != kNullAddress");
-        check!(is_aligned((*this).base, (*params).base_alignment), c"IsAligned(base_, params.base_alignment)");
-        let allocatable_base = round_up_usize((*this).base, (*params).page_size as isize);
+        check!(is_aligned(self.base, params.base_alignment), c"IsAligned(base_, params.base_alignment)");
+        let allocatable_base = round_up_usize(self.base, params.page_size as isize);
         let allocatable_size = round_down_usize(
-            (*params).reservation_size.wrapping_sub(allocatable_base.wrapping_sub((*this).base)),
-            (*params).page_size as isize,
+            params.reservation_size.wrapping_sub(allocatable_base.wrapping_sub(self.base)),
+            params.page_size as isize,
         );
-        (*this).size = allocatable_base.wrapping_add(allocatable_size).wrapping_sub((*this).base);
-        unique_ptr::assign_move::<(), (), ()>(
-            &raw mut (*this).page_allocator,
+        self.m().size = allocatable_base.wrapping_add(allocatable_size).wrapping_sub(self.base);
+        self.page_allocator.assign_move::<(), (), ()>(Ptr::to(
             &mut rt::scoped(make_unique_bounded_page_allocator(
-                (*params).page_allocator,
+                params.page_allocator,
                 allocatable_base,
                 allocatable_size,
-                (*params).page_size,
-                (*params).page_initialization_mode,
-                (*params).page_freeing_mode,
+                params.page_size,
+                params.page_initialization_mode,
+                params.page_freeing_mode,
             ))
             .0,
-        );
+        ));
         true
     }
 }

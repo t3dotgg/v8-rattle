@@ -26,11 +26,11 @@ use crate::lib::atomic::__cxx_atomic_base_impl;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SchedulerState {
-    pub bound_schedulable: AtomicPtr<*mut rt::c_void, __cxx_atomic_base_impl<*mut rt::c_void>>,
+    pub bound_schedulable: AtomicPtr<Ptr<rt::c_void>, __cxx_atomic_base_impl<Ptr<rt::c_void>>>,
     /// Storage space for a SpinLock, which is created through a placement new to
     /// break a dependency cycle.
     pub association_lock_word: u32,
-    pub scheduling_disabled_depth: atomic<i32, AtomicBaseTrue<i32>>,
+    pub scheduling_disabled_depth: atomic<i32, __atomic_base<i32>>,
     pub potentially_blocking_depth: i32,
     pub schedule_next_state: u32,
     /// When true, current thread is unlocking a mutex and actively waking a

@@ -4,7 +4,6 @@
 //
 // From include/v8-util.h
 
-use crate::include::v8_handle_base::IndirectHandleBase;
 use crate::include::v8_internal::ValueHelper;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
@@ -16,7 +15,7 @@ use crate::lib::memory::allocator;
 use crate::lib::tree::{__tree_iterator, __tree_node};
 use crate::lib::utility::pair;
 use crate::opaque::__value_type;
-use std::ptr;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(feature = "cctest")]
 use crate::test_::cctest::copies::include::v8_util::{DefaultGlobalMapTraits, DefaultPersistentValueMapTraits};
@@ -25,7 +24,7 @@ use crate::test_::cctest::copies::test_api::PhantomStdMapTraits;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_local_handle::HandleScope;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::map::{MapIteratorUsizeI32, MapUsizeI32, ne};
+use crate::lib::map::{MapUsizeI32, ne};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::tree::TreeNodeUsizeI32;
 
@@ -64,48 +63,49 @@ pub struct StdMapTraits<K, V> {
 
 impl<K: Copy, V: Copy> StdMapTraits<K, V> {
     #[inline]
-    pub unsafe fn empty(impl_: *mut map<K, usize, less<K>, allocator<pair<K, usize>>>) -> bool { map::empty(impl_) }
+    pub unsafe fn empty(impl_: Ptr<map<K, usize, less<K>, allocator<pair<K, usize>>>>) -> bool { impl_.empty() }
 
     #[inline]
     pub unsafe fn swap(
-        a: *mut map<K, usize, less<K>, allocator<pair<K, usize>>>,
-        b: *mut map<K, usize, less<K>, allocator<pair<K, usize>>>,
+        a: Ptr<map<K, usize, less<K>, allocator<pair<K, usize>>>>,
+        b: Ptr<map<K, usize, less<K>, allocator<pair<K, usize>>>>,
     ) {
         swap_map(a, b);
     }
 
     #[inline]
     pub unsafe fn begin(
-        impl_: *mut map<K, usize, less<K>, allocator<pair<K, usize>>>,
-    ) -> __map_iterator<__tree_iterator<__value_type<K, usize>, *mut __tree_node<__value_type<K, usize>, pair<K, usize>>>>
+        impl_: Ptr<map<K, usize, less<K>, allocator<pair<K, usize>>>>,
+    ) -> __map_iterator<__tree_iterator<__value_type<K, usize>, Ptr<__tree_node<__value_type<K, usize>, pair<K, usize>>>>>
     {
-        map::begin_mut(impl_)
+        impl_.begin_mut()
     }
 
     #[inline]
     pub unsafe fn end(
-        impl_: *mut map<K, usize, less<K>, allocator<pair<K, usize>>>,
-    ) -> __map_iterator<__tree_iterator<__value_type<K, usize>, *mut __tree_node<__value_type<K, usize>, pair<K, usize>>>>
+        impl_: Ptr<map<K, usize, less<K>, allocator<pair<K, usize>>>>,
+    ) -> __map_iterator<__tree_iterator<__value_type<K, usize>, Ptr<__tree_node<__value_type<K, usize>, pair<K, usize>>>>>
     {
-        map::end_mut(impl_)
+        impl_.end_mut()
     }
 
+    #[cfg(feature = "cctest")]
     #[inline]
     pub unsafe fn value(
         it: __map_iterator<
-            __tree_iterator<__value_type<K, usize>, *mut __tree_node<__value_type<K, usize>, pair<K, usize>>>,
+            __tree_iterator<__value_type<K, usize>, Ptr<__tree_node<__value_type<K, usize>, pair<K, usize>>>>,
         >,
     ) -> usize {
-        (*__map_iterator::arrow(&raw const it)).second
+        it.arrow().second
     }
 }
 
 #[cfg(feature = "cctest")]
-rt::forward!(DefaultPersistentValueMapTraits as DisposeCallbackData<rt::c_void>: dispose_callback_data(data: *mut rt::c_void) = Self::dispose_callback_data);
+rt::forward!(DefaultPersistentValueMapTraits as DisposeCallbackData<rt::c_void>: dispose_callback_data(data: Ptr<rt::c_void>) = Self::dispose_callback_data);
 #[cfg(feature = "cctest")]
-rt::forward!(DefaultGlobalMapTraits as DisposeCallbackData<rt::c_void>: dispose_callback_data(data: *mut rt::c_void) = Self::dispose_callback_data);
+rt::forward!(DefaultGlobalMapTraits as DisposeCallbackData<rt::c_void>: dispose_callback_data(data: Ptr<rt::c_void>) = Self::dispose_callback_data);
 #[cfg(feature = "cctest")]
-rt::forward!(DefaultGlobalMapTraits as Dispose: dispose(isolate: *mut Isolate, value: *mut Global<Object>, key: i32) = Self::dispose);
+rt::forward!(DefaultGlobalMapTraits as Dispose: dispose(isolate: Ptr<Isolate>, value: Ptr<Global<Object>>, key: i32) = Self::dispose);
 
 /// A map wrapper that allows using Global as a mapped value.
 /// C++11 embedders don't need this class, as they can use Global
@@ -118,9 +118,9 @@ rt::forward!(DefaultGlobalMapTraits as Dispose: dispose(isolate: *mut Isolate, v
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentValueMapBase<K, V, Traits> {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub impl_: map<K, usize, less<K>, allocator<pair<K, usize>>>,
-    pub label: *const i8,
+    pub label: Ptr<i8>,
     pub _of: PhantomData<(K, V, Traits)>,
 }
 
@@ -138,84 +138,75 @@ impl<Traits: Copy> PersistentValueReference<Traits> {
     pub unsafe fn new() -> Self { Self { value: PERSISTENT_CONTAINER_NOT_FOUND, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn new_local(self, isolate: *mut Isolate) -> Local<Object> {
-        Local::make_ptr(isolate, ValueHelper::slot_as_value::<Object>(self.value as *mut usize))
+    pub unsafe fn new_local(self, isolate: Ptr<Isolate>) -> Local<Object> {
+        Local::make_ptr(isolate, ValueHelper::slot_as_value::<Object>(Ptr::new(self.value as *mut usize)))
     }
 
     #[inline]
     pub unsafe fn with_value(value: usize) -> Self { Self { value, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, value: usize) { (*this).value = value; }
+    pub unsafe fn assign(&self, value: usize) { self.m().value = value; }
 }
 
 impl<Traits: Copy> PersistentValueMapBase<i32, Object, Traits> {
     /// Return size of the map.
     #[cfg(feature = "cctest")]
     #[inline]
-    pub unsafe fn size(this: *mut Self) -> usize { StdMapTraits::<i32, Object>::size(&raw mut (*this).impl_) }
+    pub unsafe fn size(&self) -> usize { StdMapTraits::<i32, Object>::size(self.impl_.p()) }
 
     /// Return whether the map holds weak persistents.
     #[inline]
-    pub unsafe fn is_weak<const N: u32>(this: *mut Self) -> bool {
+    pub unsafe fn is_weak<const N: u32>(&self) -> bool {
         !matches!(PersistentContainerCallbackType::from_raw(N), PersistentContainerCallbackType::NotWeak)
     }
 
     /// Get value stored in map.
     #[cfg(feature = "cctest")]
     #[inline]
-    pub unsafe fn get(this: *mut Self, key: i32) -> Local<Object> {
-        let p = Self::from_val(StdMapTraits::<i32, Object>::get(&raw mut (*this).impl_, key));
-        Local::make_ptr((*this).isolate, p)
+    pub unsafe fn get(&self, key: i32) -> Local<Object> {
+        let p = Self::from_val(StdMapTraits::<i32, Object>::get(self.impl_.p(), key));
+        Local::make_ptr(self.isolate, p)
     }
 
     /// Return value for key and remove it from the map.
     #[cfg(feature = "cctest")]
     #[inline]
-    pub unsafe fn remove<const N: u32, T: Copy, U: Copy>(ret: *mut Global<Object>, this: *mut Self, key: i32)
+    pub unsafe fn remove<const N: u32, T: Copy, U: Copy>(&self, ret: Ptr<Global<Object>>, key: i32)
     where
         Traits: DisposeCallbackData<T>,
         PersistentBase<Object>: ClearWeak<T, U>,
     {
-        {
-            rt::temp!(t, Global<Object>);
-            Self::release::<N, T, U>(t.p(), StdMapTraits::<i32, Object>::remove(&raw mut (*this).impl_, key));
-            Global::pass(ret, t.live());
-        }
+        rt::object!(
+            Global<Object>,
+            t = Self::release::<N, T, U>(StdMapTraits::<i32, Object>::remove(self.impl_.p(), key))
+        );
+        t.pass(ret);
     }
 
     /// Traverses the map repeatedly,
     /// in case side effects of disposal cause insertions.
     #[cfg(feature = "cctest")]
     #[inline]
-    pub unsafe fn clear<const N: u32, T: Copy, U: Copy>(this: *mut Self)
+    pub unsafe fn clear<const N: u32, T: Copy, U: Copy>(&self)
     where
-        Traits: Dispose + DisposeCallbackData<T>,
+        Traits: DisposeCallbackData<T> + Dispose,
         PersistentBase<Object>: ClearWeak<T, U>,
     {
-        let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
+        let _handle_scope = rt::scoped(HandleScope::new(self.isolate));
         // TODO(dcarney): figure out if this swap and loop is necessary.
-        while !StdMapTraits::<i32, Object>::empty(&raw mut (*this).impl_) {
+        while !StdMapTraits::<i32, Object>::empty(self.impl_.p()) {
             rt::object!(impl_ = MapUsizeI32::construct());
-            StdMapTraits::<i32, Object>::swap(&raw mut (*this).impl_, impl_);
-            let mut i = StdMapTraits::<i32, Object>::begin(impl_);
+            StdMapTraits::<i32, Object>::swap(self.impl_.p(), impl_);
+            let i = StdMapTraits::<i32, Object>::begin(impl_);
             while ne(i, StdMapTraits::<i32, Object>::end(impl_)) {
                 {
-                    rt::temp!(t, Global<Object>);
-                    rt::temp!(t_2, Global<Object>);
-                    <Traits as Dispose>::dispose(
-                        (*this).isolate,
-                        {
-                            Global::<Object>::pass(t_2.p(), {
-                                Self::release::<N, T, U>(t.p(), StdMapTraits::<i32, Object>::value(i));
-                                t.live()
-                            });
-                            t_2.live()
-                        },
-                        StdMapTraits::<i32, Object>::key(i),
-                    );
+                    let isolate = self.isolate;
+                    rt::object!(Global<Object>, t = Self::release::<N, T, U>(StdMapTraits::<i32, Object>::value(i)));
+                    rt::object!(Global<Object>, t_2 = t.pass());
+                    <Traits as Dispose>::dispose(isolate, t_2, StdMapTraits::<i32, Object>::key(i));
                 }
-                MapIteratorUsizeI32::inc(&raw mut i);
+                i.inc();
             }
         }
     }
@@ -230,99 +221,94 @@ impl<Traits: Copy> PersistentValueMapBase<i32, Object, Traits> {
     /// result of calling Clear() or destruction of the map.
     #[cfg(feature = "cctest")]
     #[inline]
-    pub unsafe fn get_reference(this: *mut Self, key: i32) -> PersistentValueReference<Traits> {
-        PersistentValueReference::with_value(StdMapTraits::<i32, Object>::get(&raw mut (*this).impl_, key))
+    pub unsafe fn get_reference(&self, key: i32) -> PersistentValueReference<Traits> {
+        PersistentValueReference::with_value(StdMapTraits::<i32, Object>::get(self.impl_.p(), key))
     }
 
     #[cfg(feature = "cctest")]
     #[inline]
-    pub unsafe fn destroy<const N: u32, T: Copy, U: Copy>(this: *mut Self)
+    pub unsafe fn destroy<const N: u32, T: Copy, U: Copy>(&self)
     where
-        Traits: Dispose + DisposeCallbackData<T>,
+        Traits: DisposeCallbackData<T> + Dispose,
         PersistentBase<Object>: ClearWeak<T, U>,
     {
-        Self::clear::<N, T, U>(this);
-        MapUsizeI32::destroy_2::<allocator<TreeNodeUsizeI32>>(&raw mut (*this).impl_);
+        self.clear::<N, T, U>();
+        self.impl_.destroy_3::<allocator<TreeNodeUsizeI32>>();
     }
 
     #[inline]
-    pub unsafe fn from_val(v: usize) -> *mut Object { ValueHelper::slot_as_value::<Object>(v as *mut usize) }
+    pub unsafe fn from_val(v: usize) -> Ptr<Object> { ValueHelper::slot_as_value::<Object>(Ptr::new(v as *mut usize)) }
 
     #[inline]
-    pub unsafe fn leak(persistent: *mut Global<Object>) -> usize {
-        *IndirectHandleBase::slot_mut(&raw mut (*persistent).base.base) as usize
-    }
+    pub unsafe fn leak(persistent: Ptr<Global<Object>>) -> usize { (*persistent.slot_mut()).raw() as usize }
 
     #[cfg(feature = "cctest")]
     #[inline]
-    pub unsafe fn remove_weak(this: *mut Self, key: *const i32) {
+    pub unsafe fn remove_weak(&self, key: Ptr<i32>) {
         rt::scoped!(Global<Object>, p = Global::<Object>::new());
-        *IndirectHandleBase::slot_mut(&raw mut p.base.base) =
-            StdMapTraits::<i32, Object>::remove(&raw mut (*this).impl_, *key) as *mut usize;
-        PersistentBase::reset(&raw mut p.base);
+        *p.slot_mut().m() = Ptr::new(StdMapTraits::<i32, Object>::remove(self.impl_.p(), *key) as *mut usize);
+        p.reset();
     }
 }
 
 impl<K: Copy, V: Copy, Traits: Copy> PersistentValueMapBase<K, V, Traits> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        map::construct(&raw mut (*this).impl_);
-        (*this).label = ptr::null();
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.impl_.construct();
+        self.m().label = Ptr::null();
     }
 
     #[inline]
-    pub unsafe fn isolate(this: *mut Self) -> *mut Isolate { (*this).isolate }
+    pub unsafe fn isolate(&self) -> Ptr<Isolate> { self.isolate }
 
     #[inline]
-    pub unsafe fn impl_(this: *mut Self) -> *mut map<K, usize, less<K>, allocator<pair<K, usize>>> {
-        &raw mut (*this).impl_
-    }
+    pub unsafe fn impl_(&self) -> Ptr<map<K, usize, less<K>, allocator<pair<K, usize>>>> { self.impl_.p() }
 
     #[inline]
-    pub unsafe fn clear_and_leak(persistent: *mut Global<V>) -> usize {
-        let address = *IndirectHandleBase::slot_mut(&raw mut (*persistent).base.base);
-        IndirectHandleBase::clear(&raw mut (*persistent).base.base);
-        address as usize
+    pub unsafe fn clear_and_leak(persistent: Ptr<Global<V>>) -> usize {
+        let address = *persistent.slot_mut();
+        persistent.clear();
+        address.raw() as usize
     }
 
     /// Return a container value as Global and make sure the weak
     /// callback is properly disposed of. All remove functionality should go
     /// through this.
     #[inline]
-    pub unsafe fn release<const N: u32, T: Copy, U: Copy>(ret: *mut Global<V>, v: usize)
+    pub unsafe fn release<const N: u32, T: Copy, U: Copy>(ret: Ptr<Global<V>>, v: usize)
     where
         Traits: DisposeCallbackData<T>,
         PersistentBase<V>: ClearWeak<T, U>,
     {
         rt::scoped!(Global<V>, p = Global::<V>::new());
-        *IndirectHandleBase::slot_mut(&raw mut p.base.base) = v as *mut usize;
+        *p.slot_mut().m() = Ptr::new(v as *mut usize);
         if !matches!(PersistentContainerCallbackType::from_raw(N), PersistentContainerCallbackType::NotWeak)
-            && PersistentBase::is_weak(&raw const p.base)
+            && p.is_weak()
         {
             <Traits as DisposeCallbackData<T>>::dispose_callback_data(
-                <PersistentBase<V> as ClearWeak<T, U>>::clear_weak(&raw mut p.base),
+                <PersistentBase<V> as ClearWeak<T, U>>::clear_weak(&p),
             );
         }
-        Global::pass(ret, &raw mut p);
+        p.pass(ret);
     }
 
     #[inline]
-    pub unsafe fn annotate_strong_retainer(this: *mut Self, persistent: *mut Global<V>) {
-        PersistentBase::annotate_strong_retainer(persistent as *mut PersistentBase<V>, (*this).label);
+    pub unsafe fn annotate_strong_retainer(&self, persistent: Ptr<Global<V>>) {
+        persistent.annotate_strong_retainer(self.label);
     }
 }
 
 pub trait Dispose: Sized {
-    unsafe fn dispose(isolate: *mut Isolate, value: *mut Global<Object>, key: i32);
+    unsafe fn dispose(isolate: Ptr<Isolate>, value: Ptr<Global<Object>>, key: i32);
 }
 
 pub trait ClearWeak<T, P>: Sized {
-    unsafe fn clear_weak(this: *mut Self) -> *mut T;
+    unsafe fn clear_weak(&self) -> Ptr<T>;
 }
 
 pub trait DisposeCallbackData<T>: Sized {
-    unsafe fn dispose_callback_data(data: *mut T);
+    unsafe fn dispose_callback_data(data: Ptr<T>);
 }
 
 #[repr(C)]
@@ -332,64 +318,58 @@ pub struct GlobalValueMap<Traits> {
     pub _of: PhantomData<Traits>,
 }
 
+rt::derives!([Traits: Copy] GlobalValueMap<Traits>, base: PersistentValueMapBase<i32, Object, Traits>);
+
 impl<Traits: Copy> GlobalValueMap<Traits> {
     #[cfg(feature = "cctest")]
     #[inline]
-    pub unsafe fn destroy<const N: u32, T: Copy, U: Copy>(this: *mut Self)
+    pub unsafe fn destroy<const N: u32, T: Copy, U: Copy>(&self)
     where
-        Traits: Dispose + DisposeCallbackData<T>,
+        Traits: DisposeCallbackData<T> + Dispose,
         PersistentBase<Object>: ClearWeak<T, U>,
     {
-        PersistentValueMapBase::<i32, Object, Traits>::destroy::<N, T, U>(
-            this as *mut PersistentValueMapBase<i32, Object, Traits>,
-        );
+        PersistentValueMapBase::<i32, Object, Traits>::destroy::<N, T, U>(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        PersistentValueMapBase::construct(this as *mut PersistentValueMapBase<i32, Object, Traits>, isolate);
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>) {
+        PersistentValueMapBase::<i32, Object, Traits>::construct(self, isolate);
     }
 
     /// Put value into map. Depending on Traits::kIsWeak, the value will be held
     /// by the map strongly or weakly.
     /// Returns old value as Global.
     #[inline]
-    pub unsafe fn set(ret: *mut Global<Object>, this: *mut Self, key: *const i32, value: Local<Object>)
+    pub unsafe fn set(&self, ret: Ptr<Global<Object>>, key: Ptr<i32>, value: Local<Object>)
     where
         Self: SetUnique,
     {
-        rt::scoped!(
-            Global<Object>,
-            persistent = Global::with_isolate(
-                PersistentValueMapBase::isolate(this as *mut PersistentValueMapBase<i32, Object, Traits>),
-                value
-            )
-        );
-        <Self as SetUnique>::set_unique(ret, this, key, &raw mut persistent);
+        rt::scoped!(Global<Object>, persistent = Global::with_isolate(self.isolate(), value));
+        <Self as SetUnique>::set_unique(self, ret, key, persistent.p());
     }
 
     /// Put a value into the map and update the reference.
     /// Restrictions of get_reference apply here as well.
     #[inline]
     pub unsafe fn set_global(
-        ret: *mut Global<Object>,
-        this: *mut Self,
-        key: *const i32,
-        value: *mut Global<Object>,
-        reference: *mut PersistentValueReference<Traits>,
+        &self,
+        ret: Ptr<Global<Object>>,
+        key: Ptr<i32>,
+        value: Ptr<Global<Object>>,
+        reference: Ptr<PersistentValueReference<Traits>>,
     ) where
         Self: SetUnique,
     {
-        PersistentValueReference::assign(reference, PersistentValueMapBase::<i32, Object, Traits>::leak(value));
-        <Self as SetUnique>::set_unique(ret, this, key, value);
+        reference.assign(PersistentValueMapBase::<i32, Object, Traits>::leak(value));
+        <Self as SetUnique>::set_unique(self, ret, key, value);
     }
 }
 
 pub trait SetUnique: Sized {
-    unsafe fn set_unique(ret: *mut Global<Object>, this: *mut Self, key: *const i32, persistent: *mut Global<Object>);
+    unsafe fn set_unique(&self, ret: Ptr<Global<Object>>, key: Ptr<i32>, persistent: Ptr<Global<Object>>);
 }
 
 #[cfg(feature = "cctest")]
-rt::forward!(GlobalValueMap<PhantomStdMapTraits> as SetUnique: set_unique(ret: *mut Global<Object>, this: *mut Self, key: *const i32, persistent: *mut Global<Object>) = Self::set_unique);
+rt::forward!(GlobalValueMap<PhantomStdMapTraits> as SetUnique: set_unique(&self, ret: Ptr<Global<Object>>, key: Ptr<i32>, persistent: Ptr<Global<Object>>) = Self::set_unique);
 #[cfg(feature = "cctest")]
-rt::forward!(GlobalValueMap<DefaultGlobalMapTraits> as SetUnique: set_unique(ret: *mut Global<Object>, this: *mut Self, key: *const i32, persistent: *mut Global<Object>) = Self::set_unique);
+rt::forward!(GlobalValueMap<DefaultGlobalMapTraits> as SetUnique: set_unique(&self, ret: Ptr<Global<Object>>, key: Ptr<i32>, persistent: Ptr<Global<Object>>) = Self::set_unique);

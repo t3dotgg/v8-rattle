@@ -5,15 +5,16 @@
 // From experimental/redline/commands/command.h
 
 use crate::experimental::redline::base::flags::Flags;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A redline subcommand: "redline <name> [flags] [positional args]".
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Command {
-    pub name: *const i8,
-    pub summary: *const i8,
+    pub name: Ptr<i8>,
+    pub summary: Ptr<i8>,
     /// Full usage text, printed by "redline help <name>".
-    pub usage: *const i8,
+    pub usage: Ptr<i8>,
     pub run: Option<unsafe fn(*const Flags) -> i32>,
 }
 

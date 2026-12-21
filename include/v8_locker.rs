@@ -5,8 +5,8 @@
 // From include/v8-locker.h
 
 use crate::include::v8_isolate;
-use crate::lib::memory::ConstructWithIsolate_2;
 use crate::src::execution::isolate::Isolate;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Multiple threads in V8 are allowed, but only one thread at a time is allowed
 /// to use any given V8 isolate, see the comments in the Isolate class. The
@@ -85,18 +85,18 @@ use crate::src::execution::isolate::Isolate;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Unlocker {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
 }
 
 impl Unlocker {
     /// Initialize Unlocker for a given Isolate.
     #[inline(always)]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut v8_isolate::Isolate) { Self::initialize(this, isolate); }
+    pub unsafe fn construct(&self, isolate: Ptr<v8_isolate::Isolate>) { self.initialize(isolate); }
 }
 
 impl rt::Destroy for Unlocker {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Unlocker) { Unlocker::destroy(this) }
+    unsafe fn destroy(this: *mut Unlocker) { Unlocker::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -104,18 +104,16 @@ impl rt::Destroy for Unlocker {
 pub struct Locker {
     pub has_lock: bool,
     pub top_level: bool,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
 }
 
 impl Locker {
     /// Initialize Locker for a given Isolate.
     #[inline(always)]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut v8_isolate::Isolate) { Self::initialize(this, isolate); }
+    pub unsafe fn construct(&self, isolate: Ptr<v8_isolate::Isolate>) { self.initialize(isolate); }
 }
 
 impl rt::Destroy for Locker {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Locker) { Locker::destroy(this) }
+    unsafe fn destroy(this: *mut Locker) { Locker::destroy(&*this) }
 }
-
-rt::forward!(Locker as ConstructWithIsolate_2<v8_isolate::Isolate>: construct(this: *mut Self, isolate: *mut v8_isolate::Isolate) = Self::construct);

@@ -11,18 +11,17 @@ pub unsafe extern "C" fn initialize_intrinsic_function_names_c() { initialize_in
 
 impl Runtime {
     /// Get the intrinsic function with the given name.
-    pub unsafe fn function_for_name(name: *const u8, length: i32) -> *const RuntimeFunction {
+    pub unsafe fn function_for_name(name: Ptr<u8>, length: i32) -> Ptr<RuntimeFunction> {
         call_once_u8(INITIALIZE_FUNCTION_NAME_MAP_ONCE.p(), Some(initialize_intrinsic_function_names_c));
         let mut identifier = IntrinsicFunctionIdentifier::new(name, length);
         let entry = TemplateHashMapImplVoidHashEqualityThenKeyMatcherDefaultAllocationPolicy::lookup(
-            *RUNTIME_FUNCTION_NAME_MAP.p()
-                as *const TemplateHashMapImplVoidHashEqualityThenKeyMatcherDefaultAllocationPolicy,
-            &(&raw mut identifier as *mut rt::c_void),
-            IntrinsicFunctionIdentifier::hash(&raw mut identifier),
+            &*(*RUNTIME_FUNCTION_NAME_MAP.p()),
+            Ptr::to(&mut identifier.p().cast()),
+            identifier.hash(),
         );
         if !entry.is_null() {
-            return (*entry).value as *const RuntimeFunction;
+            return entry.value.cast();
         }
-        ptr::null()
+        Ptr::null()
     }
 }

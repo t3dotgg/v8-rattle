@@ -37,7 +37,7 @@ pub struct ScriptCompilerSource {
     pub consume_cache_task: unique_ptr<ConsumeCodeCacheTask, default_delete<ConsumeCodeCacheTask>>,
     /// For requesting compile hints from the embedder.
     pub compile_hint_callback: Option<unsafe extern "C" fn(i32, *mut rt::c_void) -> bool>,
-    pub compile_hint_callback_data: *mut rt::c_void,
+    pub compile_hint_callback_data: Ptr<rt::c_void>,
     /// V8 writes this data and never reads it. It exists only to be informative
     /// to the embedder.
     pub compilation_details: CompilationDetails,
@@ -55,7 +55,7 @@ pub struct ExternalSourceStreamBaseVtable {
 pub struct ExternalSourceStreamVtable {
     pub destroy: unsafe extern "C" fn(*mut ExternalSourceStream),
     pub delete: unsafe extern "C" fn(*mut ExternalSourceStream),
-    pub get_more_data: unsafe extern "C" fn(*mut ExternalSourceStream, *mut *const u8) -> usize,
+    pub get_more_data: unsafe extern "C" fn(*mut ExternalSourceStream, *mut Ptr<u8>) -> usize,
 }
 
 #[repr(C)]
@@ -63,7 +63,7 @@ pub struct ExternalSourceStreamVtable {
 pub struct FlexibleExternalSourceStreamVtable {
     pub destroy: unsafe extern "C" fn(*mut FlexibleExternalSourceStream),
     pub delete: unsafe extern "C" fn(*mut FlexibleExternalSourceStream),
-    pub get_next_chunk: unsafe extern "C" fn(*mut FlexibleExternalSourceStream) -> FlexibleExternalSourceStreamChunk,
+    pub get_next_chunk: unsafe extern "C" fn(*mut FlexibleExternalSourceStream) -> rt::InMemory<[u64; 4]>,
 }
 
 impl StreamedSourceEncoding {
@@ -77,13 +77,11 @@ impl StreamedSourceEncoding {
     }
 }
 
-unsafe extern "C" fn external_source_stream_base_vtable_destroy(p0: *mut ExternalSourceStreamBase) {
-    ExternalSourceStreamBase::destroy(p0)
-}
+unsafe extern "C" fn external_source_stream_base_vtable_destroy(p0: *mut ExternalSourceStreamBase) { (*p0).destroy() }
 
 unsafe extern "C" fn external_source_stream_base_vtable_delete(p0: *mut ExternalSourceStreamBase) {
-    ExternalSourceStreamBase::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 pub static EXTERNAL_SOURCE_STREAM_BASE_VTABLE: rt::Const<(rt::VTable<ExternalSourceStreamBaseVtable>,)> =
@@ -96,18 +94,16 @@ pub static EXTERNAL_SOURCE_STREAM_BASE_VTABLE: rt::Const<(rt::VTable<ExternalSou
         },
     },));
 
-unsafe extern "C" fn external_source_stream_vtable_destroy(p0: *mut ExternalSourceStream) {
-    ExternalSourceStream::destroy(p0)
-}
+unsafe extern "C" fn external_source_stream_vtable_destroy(p0: *mut ExternalSourceStream) { (*p0).destroy() }
 
 unsafe extern "C" fn external_source_stream_vtable_delete(p0: *mut ExternalSourceStream) {
-    ExternalSourceStream::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn external_source_stream_vtable_get_more_data(
     p0: *mut ExternalSourceStream,
-    p1: *mut *const u8,
+    p1: *mut Ptr<u8>,
 ) -> usize {
     rt::pure_virtual()
 }
@@ -124,17 +120,17 @@ pub static EXTERNAL_SOURCE_STREAM_VTABLE: rt::Const<(rt::VTable<ExternalSourceSt
     },));
 
 unsafe extern "C" fn flexible_external_source_stream_vtable_destroy(p0: *mut FlexibleExternalSourceStream) {
-    FlexibleExternalSourceStream::destroy(p0)
+    (*p0).destroy()
 }
 
 unsafe extern "C" fn flexible_external_source_stream_vtable_delete(p0: *mut FlexibleExternalSourceStream) {
-    FlexibleExternalSourceStream::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn flexible_external_source_stream_vtable_get_next_chunk(
     p0: *mut FlexibleExternalSourceStream,
-) -> FlexibleExternalSourceStreamChunk {
+) -> rt::InMemory<[u64; 4]> {
     rt::pure_virtual()
 }
 

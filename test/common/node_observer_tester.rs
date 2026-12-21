@@ -11,40 +11,41 @@ use crate::src::compiler::node::Node;
 use crate::src::compiler::node_observer::{NodeObserver, NodeObserverObservation, ObservableNodeState};
 use crate::src::execution::isolate::Isolate;
 use crate::src::zone::zone::ZoneObject;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Helpers to test TurboFan compilation using the %ObserveNode intrinsic.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObserveNodeScope {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
 }
 
 impl ObserveNodeScope {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, node_observer: *mut NodeObserver) -> Self {
+    pub unsafe fn new(isolate: Ptr<Isolate>, node_observer: Ptr<NodeObserver>) -> Self {
         let this = Self { isolate };
         rt::dcheck!(!this.isolate.is_null());
-        rt::dcheck!(Isolate::node_observer(this.isolate).is_null());
-        Isolate::set_node_observer(this.isolate, node_observer);
+        rt::dcheck!(this.isolate.node_observer().is_null());
+        this.isolate.set_node_observer(node_observer);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        rt::dcheck!(!Isolate::node_observer((*this).isolate).is_null());
+    pub unsafe fn destroy(&self) {
+        rt::dcheck!(!self.isolate.node_observer().is_null());
         // Checks that the code wrapped by %ObserveNode() was actually compiled in
         // the test.
         check!(
-            NodeObserver::has_observed_changes(Isolate::node_observer((*this).isolate)),
+            self.isolate.node_observer().has_observed_changes(),
             c"isolate_->node_observer()->has_observed_changes()"
         );
-        Isolate::set_node_observer((*this).isolate, ptr::null_mut());
+        self.isolate.set_node_observer(Ptr::null());
     }
 }
 
 impl rt::Destroy for ObserveNodeScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ObserveNodeScope) { ObserveNodeScope::destroy(this) }
+    unsafe fn destroy(this: *mut ObserveNodeScope) { ObserveNodeScope::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -54,25 +55,27 @@ pub struct CreationObserver {
     pub handler: function<*const __policy_storage, *const Node>,
 }
 
+rt::derives!(CreationObserver, base: NodeObserver);
+
 impl CreationObserver {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(CREATION_OBSERVER_VTABLE);
-        function::destroy(&raw mut (*this).handler);
-        NodeObserver::destroy(this as *mut NodeObserver);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(CREATION_OBSERVER_VTABLE));
+        self.handler.destroy();
+        NodeObserver::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn new(handler: *mut function<*const __policy_storage, *const Node>) -> Self {
+    pub unsafe fn new(handler: Ptr<function<*const __policy_storage, *const Node>>) -> Self {
         let mut this = Self { base: NodeObserver::new(), handler: function::new_copy(handler) };
-        this.base.vptr = rt::table!(CREATION_OBSERVER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(CREATION_OBSERVER_VTABLE));
         // DCHECK(handler);
         this
     }
 
     #[inline]
-    pub unsafe fn on_node_created(this: *mut Self, node: *const Node) -> NodeObserverObservation {
-        function::call_2(&raw const (*this).handler, node);
+    pub unsafe fn on_node_created(&self, node: Ptr<Node>) -> NodeObserverObservation {
+        self.handler.call(node);
         NodeObserverObservation::Stop
     }
 }
@@ -90,14 +93,14 @@ pub static CREATION_OBSERVER_VTABLE: rt::Const<(rt::VTable<CreationObserverVtabl
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CreationObserverVtable {
-        destroy: CreationObserver::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CreationObserver::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CreationObserver>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<CreationObserver>());
         },
-        on_node_created: |p0, p1| unsafe { CreationObserver::on_node_created(p0, p1) as i32 },
+        on_node_created: |p0, p1| unsafe { (*p0).on_node_created(Ptr::new(p1)) as i32 },
         on_node_changed: |p0, p1, p2, p3| unsafe {
-            NodeObserver::on_node_changed(p0 as *mut NodeObserver, p1, p2, p3) as i32
+            Ptr::new(p0 as *mut NodeObserver).on_node_changed(Ptr::new(p1), Ptr::new(p2), Ptr::new(p3)) as i32
         },
     },
 },));
@@ -110,47 +113,45 @@ pub struct ModificationObserver {
     pub on_changed_handler: function_4<*const Node, *const ObservableNodeState, i32>,
 }
 
+rt::derives!(ModificationObserver, base: NodeObserver);
+
 impl ModificationObserver {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(MODIFICATION_OBSERVER_VTABLE);
-        function_4::destroy(&raw mut (*this).on_changed_handler);
-        function::destroy(&raw mut (*this).on_created_handler);
-        NodeObserver::destroy(this as *mut NodeObserver);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(MODIFICATION_OBSERVER_VTABLE));
+        self.on_changed_handler.destroy();
+        self.on_created_handler.destroy();
+        NodeObserver::destroy(self);
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        on_created_handler: *mut function<*const __policy_storage, *const Node>,
-        on_changed_handler: *mut function_4<*const Node, *const ObservableNodeState, i32>,
+        &self,
+        on_created_handler: Ptr<function<*const __policy_storage, *const Node>>,
+        on_changed_handler: Ptr<function_4<*const Node, *const ObservableNodeState, i32>>,
     ) {
-        *(this as *mut NodeObserver) = NodeObserver::new();
-        (*this).base.vptr = rt::table!(MODIFICATION_OBSERVER_VTABLE);
-        (*this).on_created_handler = function::new_copy(on_created_handler);
-        (*this).on_changed_handler = function_4::new_copy(on_changed_handler);
+        *self.p().cast::<NodeObserver>().m() = NodeObserver::new();
+        self.m().vptr = Ptr::new(rt::table!(MODIFICATION_OBSERVER_VTABLE));
+        self.m().on_created_handler = function::new_copy(on_created_handler);
+        self.m().on_changed_handler = function_4::new_copy(on_changed_handler);
         // DCHECK(on_created_handler);
         // DCHECK(on_changed_handler);
     }
 
     #[inline]
-    pub unsafe fn on_node_created(this: *mut Self, node: *const Node) -> NodeObserverObservation {
-        function::call_2(&raw const (*this).on_created_handler, node);
+    pub unsafe fn on_node_created(&self, node: Ptr<Node>) -> NodeObserverObservation {
+        self.on_created_handler.call(node);
         NodeObserverObservation::Continue
     }
 
     #[inline]
     pub unsafe fn on_node_changed(
-        this: *mut Self,
-        reducer_name: *const i8,
-        node: *const Node,
-        old_state: *const ObservableNodeState,
+        &self,
+        reducer_name: Ptr<i8>,
+        node: Ptr<Node>,
+        old_state: Ptr<ObservableNodeState>,
     ) -> NodeObserverObservation {
-        function_4::<*const Node, *const ObservableNodeState, i32>::call(
-            &raw const (*this).on_changed_handler,
-            node,
-            old_state,
-        )
+        self.on_changed_handler.call(node, old_state)
     }
 }
 
@@ -166,7 +167,7 @@ pub struct ModificationObserverVtable {
 
 impl rt::Destroy for ModificationObserver {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ModificationObserver) { ModificationObserver::destroy(this) }
+    unsafe fn destroy(this: *mut ModificationObserver) { ModificationObserver::destroy(&*this) }
 }
 
 pub static MODIFICATION_OBSERVER_VTABLE: rt::Const<(rt::VTable<ModificationObserverVtable>,)> =
@@ -174,12 +175,14 @@ pub static MODIFICATION_OBSERVER_VTABLE: rt::Const<(rt::VTable<ModificationObser
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ModificationObserverVtable {
-            destroy: ModificationObserver::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ModificationObserver::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ModificationObserver>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ModificationObserver>());
             },
-            on_node_created: |p0, p1| unsafe { ModificationObserver::on_node_created(p0, p1) as i32 },
-            on_node_changed: |p0, p1, p2, p3| unsafe { ModificationObserver::on_node_changed(p0, p1, p2, p3) as i32 },
+            on_node_created: |p0, p1| unsafe { (*p0).on_node_created(Ptr::new(p1)) as i32 },
+            on_node_changed: |p0, p1, p2, p3| unsafe {
+                (*p0).on_node_changed(Ptr::new(p1), Ptr::new(p2), Ptr::new(p3)) as i32
+            },
         },
     },));

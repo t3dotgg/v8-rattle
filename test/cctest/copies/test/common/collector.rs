@@ -5,9 +5,10 @@
 // From test/common/collector.h
 
 use crate::test_::common::collector::Collector;
+use rt::{Place as _, Ptr, Text as _};
 
 impl Collector<i8> {
     /// Total number of elements added to collector so far.
     #[inline]
-    pub unsafe fn size(this: *mut Self) -> i32 { (*this).size }
+    pub unsafe fn size(&self) -> i32 { self.size }
 }

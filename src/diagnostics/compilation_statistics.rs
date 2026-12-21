@@ -4,28 +4,26 @@
 //
 // From src/diagnostics/compilation-statistics.cc, src/diagnostics/compilation-statistics.h
 
-use crate::include::v8_maybe::{Dtor, NewWithZone};
+use crate::include::v8_maybe::NewWithZone;
 use crate::lib::iomanip::{print___iom_t6, setw};
-use crate::lib::map::{
-    MapConstIteratorOrderedStats, MapConstIteratorPhaseStats, MapIteratorOrderedStats, MapIteratorPhaseStats,
-    MapOrderedStats, MapPhaseStats, eq, ne,
-};
-use crate::lib::memory::{Destroy, allocator};
+use crate::lib::map::{MapConstIteratorOrderedStats, MapConstIteratorPhaseStats, MapOrderedStats, MapPhaseStats, eq, ne};
+use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_i8, print_str, print_string};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
-use crate::lib::utility::{make_pair_string_ref_ref, pair};
+use crate::lib::utility::{make_pair_2, pair};
 use crate::lib::vector::vector;
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::time::TimeDelta;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsPrintableStatistics {
-    pub compiler: *const i8,
-    pub s: *mut CompilationStatistics,
+    pub compiler: Ptr<i8>,
+    pub s: Ptr<CompilationStatistics>,
     pub machine_output: bool,
 }
 
@@ -40,15 +38,13 @@ pub struct CompilationStatistics {
 
 impl CompilationStatistics {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Mutex::destroy(&raw mut (*this).access_mutex);
-        MapPhaseStats::destroy_5(&raw mut (*this).phase_map);
-        MapOrderedStats::destroy_5(&raw mut (*this).phase_kind_map);
-        TotalStats::destroy(&raw mut (*this).total_stats);
+    pub unsafe fn destroy(&self) {
+        self.access_mutex.destroy();
+        self.phase_map.destroy();
+        self.phase_kind_map.destroy();
+        self.total_stats.destroy();
     }
 }
-
-rt::forward!(CompilationStatistics as Destroy: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -64,7 +60,7 @@ pub struct BasicStats {
 
 impl rt::Destroy for BasicStats {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BasicStats) { BasicStats::destroy(this) }
+    unsafe fn destroy(this: *mut BasicStats) { BasicStats::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -74,6 +70,8 @@ pub struct TotalStats {
     pub source_size: usize,
     pub count: usize,
 }
+
+rt::derives!(TotalStats, base: BasicStats);
 
 impl TotalStats {
     #[inline]
@@ -87,6 +85,8 @@ pub struct OrderedStats {
     pub insert_order: usize,
 }
 
+rt::derives!(OrderedStats, base: BasicStats);
+
 impl OrderedStats {
     #[inline]
     pub unsafe fn new(insert_order: usize) -> Self { Self { base: BasicStats::new(), insert_order } }
@@ -94,7 +94,7 @@ impl OrderedStats {
 
 impl rt::Destroy for OrderedStats {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OrderedStats) { OrderedStats::destroy(this) }
+    unsafe fn destroy(this: *mut OrderedStats) { OrderedStats::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -104,9 +104,11 @@ pub struct PhaseStats {
     pub phase_kind_name: string,
 }
 
+rt::derives!(PhaseStats, base: OrderedStats);
+
 impl PhaseStats {
     #[inline]
-    pub unsafe fn new(insert_order: usize, phase_kind_name: *const i8) -> Self {
+    pub unsafe fn new(insert_order: usize, phase_kind_name: Ptr<i8>) -> Self {
         Self {
             base: OrderedStats::new(insert_order),
             phase_kind_name: string::with_value(phase_kind_name, rt::zeroed!(allocator<i8>)),
@@ -116,16 +118,16 @@ impl PhaseStats {
 
 impl rt::Destroy for PhaseStats {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PhaseStats) { PhaseStats::destroy(this) }
+    unsafe fn destroy(this: *mut PhaseStats) { PhaseStats::destroy(&*this) }
 }
 
 impl CompilationStatistics {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).total_stats = TotalStats::new();
-        MapOrderedStats::construct(&raw mut (*this).phase_kind_map);
-        MapPhaseStats::construct(&raw mut (*this).phase_map);
-        Mutex::construct(&raw mut (*this).access_mutex);
+    pub unsafe fn construct(&self) {
+        self.m().total_stats = TotalStats::new();
+        self.phase_kind_map.construct();
+        self.phase_map.construct();
+        self.access_mutex.construct();
     }
 }
 
@@ -144,334 +146,358 @@ impl BasicStats {
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            delta: (*other).delta,
-            total_allocated_bytes: (*other).total_allocated_bytes,
-            max_allocated_bytes: (*other).max_allocated_bytes,
-            absolute_max_allocated_bytes: (*other).absolute_max_allocated_bytes,
-            input_graph_size: (*other).input_graph_size,
-            output_graph_size: (*other).output_graph_size,
-            function_name: string::new_copy(&raw const (*other).function_name),
+            delta: other.delta,
+            total_allocated_bytes: other.total_allocated_bytes,
+            max_allocated_bytes: other.max_allocated_bytes,
+            absolute_max_allocated_bytes: other.absolute_max_allocated_bytes,
+            input_graph_size: other.input_graph_size,
+            output_graph_size: other.output_graph_size,
+            function_name: string::new_copy(other.function_name.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            delta: (*other).delta,
-            total_allocated_bytes: (*other).total_allocated_bytes,
-            max_allocated_bytes: (*other).max_allocated_bytes,
-            absolute_max_allocated_bytes: (*other).absolute_max_allocated_bytes,
-            input_graph_size: (*other).input_graph_size,
-            output_graph_size: (*other).output_graph_size,
-            function_name: string::new_move(&raw mut (*other).function_name),
+            delta: other.delta,
+            total_allocated_bytes: other.total_allocated_bytes,
+            max_allocated_bytes: other.max_allocated_bytes,
+            absolute_max_allocated_bytes: other.absolute_max_allocated_bytes,
+            input_graph_size: other.input_graph_size,
+            output_graph_size: other.output_graph_size,
+            function_name: string::new_move(other.function_name.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).function_name); }
+    pub unsafe fn destroy(&self) { self.function_name.destroy(); }
 }
 
 impl TotalStats {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BasicStats::destroy(this as *mut BasicStats); }
+    pub unsafe fn destroy(&self) { BasicStats::destroy(self); }
 }
 
 impl OrderedStats {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { base: BasicStats::new_copy(other as *const BasicStats), insert_order: (*other).insert_order }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { base: BasicStats::new_move(other.cast()), insert_order: other.insert_order }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { base: BasicStats::new_move(other as *mut BasicStats), insert_order: (*other).insert_order }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { base: BasicStats::new_copy(other.cast()), insert_order: other.insert_order }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BasicStats::destroy(this as *mut BasicStats); }
+    pub unsafe fn destroy(&self) { BasicStats::destroy(self); }
 }
 
 impl PhaseStats {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            base: OrderedStats::new_copy(other as *const OrderedStats),
-            phase_kind_name: string::new_copy(&raw const (*other).phase_kind_name),
+            base: OrderedStats::new_move(other.cast()),
+            phase_kind_name: string::new_move(other.phase_kind_name.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            base: OrderedStats::new_move(other as *mut OrderedStats),
-            phase_kind_name: string::new_move(&raw mut (*other).phase_kind_name),
+            base: OrderedStats::new_copy(other.cast()),
+            phase_kind_name: string::new_copy(other.phase_kind_name.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        string::destroy(&raw mut (*this).phase_kind_name);
-        OrderedStats::destroy(this as *mut OrderedStats);
+    pub unsafe fn destroy(&self) {
+        self.phase_kind_name.destroy();
+        OrderedStats::destroy(self);
     }
 }
 
-rt::forward!(OrderedStats as NewWithZone<*const OrderedStats, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(OrderedStats as NewWithZone<*mut OrderedStats, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(OrderedStats as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-rt::forward!(PhaseStats as NewWithZone<*const PhaseStats, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(PhaseStats as NewWithZone<*mut PhaseStats, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(PhaseStats as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(OrderedStats as NewWithZone<Ptr<OrderedStats>, false, (), (), (), false>: new(other: Ptr<OrderedStats>) -> Self = Self::new_move);
+rt::forward!(PhaseStats as NewWithZone<Ptr<PhaseStats>, false, (), (), (), false>: new(other: Ptr<PhaseStats>) -> Self = Self::new_copy);
 
 impl CompilationStatistics {
-    pub unsafe fn record_phase_stats(
-        this: *mut Self,
-        phase_kind_name: *const i8,
-        phase_name: *const i8,
-        stats: *const BasicStats,
-    ) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).access_mutex));
+    pub unsafe fn record_phase_stats(&self, phase_kind_name: Ptr<i8>, phase_name: Ptr<i8>, stats: Ptr<BasicStats>) {
+        let _guard = rt::scoped(MutexGuard::new(self.access_mutex.p()));
         rt::scoped!(string, phase_name_str = string::with_value(phase_name, rt::zeroed!(allocator<i8>)));
-        let mut it = MapPhaseStats::find_mut(&raw mut (*this).phase_map, &raw const phase_name_str);
-        if eq(it, MapPhaseStats::end_mut(&raw mut (*this).phase_map)) {
-            rt::scoped!(
-                PhaseStats,
-                phase_stats = PhaseStats::new(MapPhaseStats::size(&raw const (*this).phase_map), phase_kind_name)
-            );
-            {
-                rt::temp!(t, pair<string, PhaseStats>);
-                make_pair_string_ref_ref(t.p(), &raw mut phase_name_str, &raw mut phase_stats);
-                it = MapPhaseStats::insert_pair_string_pair(&raw mut (*this).phase_map, t.live()).first;
-            }
+        let mut it = self.phase_map.find_mut(phase_name_str.p());
+        if eq(it, self.phase_map.end_mut()) {
+            rt::scoped!(PhaseStats, phase_stats = PhaseStats::new(self.phase_map.size(), phase_kind_name));
+            rt::object!(pair<string, PhaseStats>, t = make_pair_2::<Ptr<string>, Ptr<PhaseStats>, string, PhaseStats, Ptr<string>>(phase_name_str.p(), phase_stats.p()));
+            it = self.phase_map.insert_pair(t).first;
         }
-        BasicStats::accumulate(
-            &raw mut (*MapIteratorPhaseStats::arrow(&raw const it)).second as *mut BasicStats,
-            stats,
-        );
+        it.arrow().second.accumulate(stats);
     }
 
-    pub unsafe fn record_phase_kind_stats(this: *mut Self, phase_kind_name: *const i8, stats: *const BasicStats) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).access_mutex));
+    pub unsafe fn record_phase_kind_stats(&self, phase_kind_name: Ptr<i8>, stats: Ptr<BasicStats>) {
+        let _guard = rt::scoped(MutexGuard::new(self.access_mutex.p()));
         rt::scoped!(string, phase_kind_name_str = string::with_value(phase_kind_name, rt::zeroed!(allocator<i8>)));
-        let mut it = MapOrderedStats::find_mut(&raw mut (*this).phase_kind_map, &raw const phase_kind_name_str);
-        if eq(it, MapOrderedStats::end_mut(&raw mut (*this).phase_kind_map)) {
-            rt::scoped!(
-                OrderedStats,
-                phase_kind_stats = OrderedStats::new(MapOrderedStats::size(&raw const (*this).phase_kind_map))
-            );
-            {
-                rt::temp!(t, pair<string, OrderedStats>);
-                make_pair_string_ref_ref(t.p(), &raw mut phase_kind_name_str, &raw mut phase_kind_stats);
-                it = MapOrderedStats::insert_pair_string_pair(&raw mut (*this).phase_kind_map, t.live()).first;
-            }
+        let mut it = self.phase_kind_map.find_mut(phase_kind_name_str.p());
+        if eq(it, self.phase_kind_map.end_mut()) {
+            rt::scoped!(OrderedStats, phase_kind_stats = OrderedStats::new(self.phase_kind_map.size()));
+            rt::object!(pair<string, OrderedStats>, t = make_pair_2::<Ptr<string>, Ptr<OrderedStats>, string, OrderedStats, Ptr<string>>(phase_kind_name_str.p(), phase_kind_stats.p()));
+            it = self.phase_kind_map.insert_pair(t).first;
         }
-        BasicStats::accumulate(
-            &raw mut (*MapIteratorOrderedStats::arrow(&raw const it)).second as *mut BasicStats,
-            stats,
-        );
+        it.arrow().second.accumulate(stats);
     }
 
-    pub unsafe fn record_total_stats(this: *mut Self, stats: *const BasicStats) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).access_mutex));
-        BasicStats::accumulate(&raw mut (*this).total_stats.base, stats);
-        (*this).total_stats.count = (*this).total_stats.count.wrapping_add(1);
+    pub unsafe fn record_total_stats(&self, stats: Ptr<BasicStats>) {
+        let _guard = rt::scoped(MutexGuard::new(self.access_mutex.p()));
+        self.total_stats.accumulate(stats);
+        self.m().total_stats.count = self.total_stats.count.wrapping_add(1);
     }
 }
 
 impl BasicStats {
-    pub unsafe fn accumulate(this: *mut Self, stats: *const Self) {
-        TimeDelta::add_assign(&raw mut (*this).delta, (*stats).delta);
-        (*this).total_allocated_bytes = (*this).total_allocated_bytes.wrapping_add((*stats).total_allocated_bytes);
-        if (*stats).absolute_max_allocated_bytes > (*this).absolute_max_allocated_bytes {
-            (*this).absolute_max_allocated_bytes = (*stats).absolute_max_allocated_bytes;
-            (*this).max_allocated_bytes = (*stats).max_allocated_bytes;
-            string::assign_str_str_2(&raw mut (*this).function_name, &raw const (*stats).function_name);
+    pub unsafe fn accumulate(&self, stats: Ptr<Self>) {
+        self.delta.add_assign(stats.delta);
+        self.m().total_allocated_bytes = self.total_allocated_bytes.wrapping_add(stats.total_allocated_bytes);
+        if stats.absolute_max_allocated_bytes > self.absolute_max_allocated_bytes {
+            self.m().absolute_max_allocated_bytes = stats.absolute_max_allocated_bytes;
+            self.m().max_allocated_bytes = stats.max_allocated_bytes;
+            self.function_name.assign_str_str_2(stats.function_name.p());
         }
-        (*this).input_graph_size = (*this).input_graph_size.wrapping_add((*stats).input_graph_size);
-        (*this).output_graph_size = (*this).output_graph_size.wrapping_add((*stats).output_graph_size);
+        self.m().input_graph_size = self.input_graph_size.wrapping_add(stats.input_graph_size);
+        self.m().output_graph_size = self.output_graph_size.wrapping_add(stats.output_graph_size);
     }
 
-    pub unsafe fn as_json(ret: *mut string, this: *mut Self) {
+    pub unsafe fn as_json(&self, ret: Ptr<string>) {
         // clang-format off
 
-        rt::dcheck!(string::find_str(&raw const (*this).function_name, c"\"".as_ptr(), 0) == usize::MAX);
+        rt::dcheck!(self.function_name.find_str(c"\"".p(), 0) == usize::MAX);
         rt::object!(stream = stringstream::construct());
-        print_str(ostream::shl_usize(print_str(print_str(print_str(print_str(ostream::shl_usize(print_str(print_str(print_str(print_str(ostream::shl_usize(print_str(print_str(print_str(print_str(print_str(print_string(print_str(print_str(print_str(print_str(print_str(print_str((stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"{".as_ptr()), c"\"".as_ptr()), c"function_name".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), c"\"".as_ptr()), &raw const (*this).function_name), c"\"".as_ptr()), c",\"".as_ptr()), c"total_allocated_bytes".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), (*this).total_allocated_bytes), c",\"".as_ptr()), c"max_allocated_bytes".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), (*this).max_allocated_bytes), c",\"".as_ptr()), c"absolute_max_allocated_bytes".as_ptr()), c"\"".as_ptr()), c":".as_ptr()), (*this).absolute_max_allocated_bytes), c"}".as_ptr());
-        stringstream::str(ret, stream);
+        print_str(
+            print_str(
+                print_str(
+                    print_str(
+                        print_str(
+                            print_str(
+                                print_str(
+                                    print_str(
+                                        print_str(
+                                            print_str(
+                                                print_str(
+                                                    print_str(
+                                                        print_str(
+                                                            print_str(
+                                                                print_string(
+                                                                    print_str(
+                                                                        print_str(
+                                                                            print_str(
+                                                                                print_str(
+                                                                                    print_str(
+                                                                                        print_str(
+                                                                                            stream
+                                                                                                .cast::<u8>()
+                                                                                                .add(offset_of!(
+                                                                                                    stringstream,
+                                                                                                    vptr_16
+                                                                                                ))
+                                                                                                .cast(),
+                                                                                            c"{".p(),
+                                                                                        ),
+                                                                                        c"\"".p(),
+                                                                                    ),
+                                                                                    c"function_name".p(),
+                                                                                ),
+                                                                                c"\"".p(),
+                                                                            ),
+                                                                            c":".p(),
+                                                                        ),
+                                                                        c"\"".p(),
+                                                                    ),
+                                                                    self.function_name.p(),
+                                                                ),
+                                                                c"\"".p(),
+                                                            ),
+                                                            c",\"".p(),
+                                                        ),
+                                                        c"total_allocated_bytes".p(),
+                                                    ),
+                                                    c"\"".p(),
+                                                ),
+                                                c":".p(),
+                                            )
+                                            .shl_usize(self.total_allocated_bytes),
+                                            c",\"".p(),
+                                        ),
+                                        c"max_allocated_bytes".p(),
+                                    ),
+                                    c"\"".p(),
+                                ),
+                                c":".p(),
+                            )
+                            .shl_usize(self.max_allocated_bytes),
+                            c",\"".p(),
+                        ),
+                        c"absolute_max_allocated_bytes".p(),
+                    ),
+                    c"\"".p(),
+                ),
+                c":".p(),
+            )
+            .shl_usize(self.absolute_max_allocated_bytes),
+            c"}".p(),
+        );
+        stream.str(ret);
     }
 }
 
 pub unsafe fn write_line(
-    os: *mut ostream,
+    os: Ptr<ostream>,
     machine_format: bool,
-    name: *const i8,
-    compiler: *const i8,
-    stats: *const BasicStats,
-    total_stats: *const BasicStats,
+    name: Ptr<i8>,
+    compiler: Ptr<i8>,
+    stats: Ptr<BasicStats>,
+    total_stats: Ptr<BasicStats>,
 ) {
     let buffer_size: usize = 128;
     rt::local!(buffer, [i8; 128]);
-    let ms = TimeDelta::in_milliseconds_f(&raw const (*stats).delta);
-    let percent = (*stats).delta.percent_of((*total_stats).delta);
-    let size_percent =
-        (*stats).total_allocated_bytes.wrapping_mul(100) as f64 / (*total_stats).total_allocated_bytes as f64;
-    let growth = (*stats).output_graph_size as f64 / (*stats).input_graph_size as f64;
-    let mops_per_s = (*stats).output_graph_size as f64 / 1000000.0 / (ms / 1000.0);
+    let ms = stats.delta.in_milliseconds_f();
+    let percent = stats.delta.percent_of(total_stats.delta);
+    let size_percent = stats.total_allocated_bytes.wrapping_mul(100) as f64 / total_stats.total_allocated_bytes as f64;
+    let growth = stats.output_graph_size as f64 / stats.input_graph_size as f64;
+    let mops_per_s = stats.output_graph_size as f64 / 1000000.0 / (ms / 1000.0);
     if machine_format {
         OS::snprintf(
-            buffer as *mut i8,
+            buffer.cast(),
             buffer_size,
-            c"\"%s_%s_time\"=%.3f\n\"%s_%s_space\"=%zu".as_ptr(),
-            rt::va!(compiler, name, ms, compiler, name, (*stats).total_allocated_bytes),
+            c"\"%s_%s_time\"=%.3f\n\"%s_%s_space\"=%zu".p(),
+            rt::va!(compiler, name, ms, compiler, name, stats.total_allocated_bytes),
         );
-        print_str(os, buffer as *const i8);
+        print_str(os, buffer.cast());
     } else {
-        if (*stats).output_graph_size != 0 {
+        if stats.output_graph_size != 0 {
             OS::snprintf(
-                buffer as *mut i8,
+                buffer.cast(),
                 buffer_size,
-                c"%34s %10.3f (%4.1f%%)  %10zu (%4.1f%%) %10zu %10zu   %5.3f %6.2f".as_ptr(),
+                c"%34s %10.3f (%4.1f%%)  %10zu (%4.1f%%) %10zu %10zu   %5.3f %6.2f".p(),
                 rt::va!(
                     name,
                     ms,
                     percent,
-                    (*stats).total_allocated_bytes,
+                    stats.total_allocated_bytes,
                     size_percent,
-                    (*stats).max_allocated_bytes,
-                    (*stats).absolute_max_allocated_bytes,
+                    stats.max_allocated_bytes,
+                    stats.absolute_max_allocated_bytes,
                     growth,
                     mops_per_s
                 ),
             );
         } else {
             OS::snprintf(
-                buffer as *mut i8,
+                buffer.cast(),
                 buffer_size,
-                c"%34s %10.3f (%4.1f%%)  %10zu (%4.1f%%) %10zu %10zu               ".as_ptr(),
+                c"%34s %10.3f (%4.1f%%)  %10zu (%4.1f%%) %10zu %10zu               ".p(),
                 rt::va!(
                     name,
                     ms,
                     percent,
-                    (*stats).total_allocated_bytes,
+                    stats.total_allocated_bytes,
                     size_percent,
-                    (*stats).max_allocated_bytes,
-                    (*stats).absolute_max_allocated_bytes
+                    stats.max_allocated_bytes,
+                    stats.absolute_max_allocated_bytes
                 ),
             );
         }
-        print_str(os, buffer as *const i8);
-        if !string::empty(&raw const (*stats).function_name) {
-            print_str(print_str(os, c"  ".as_ptr()), string::c_str_i8(&raw const (*stats).function_name));
+        print_str(os, buffer.cast());
+        if !stats.function_name.empty() {
+            print_str(print_str(os, c"  ".p()), stats.function_name.c_str());
         }
         print_i8(os, b'\n' as i8);
     }
 }
 
-pub unsafe fn write_full_line(os: *mut ostream) {
-    print_str(os, c"----------------------------------------------------------------------------------------------------------------------\n".as_ptr());
+pub unsafe fn write_full_line(os: Ptr<ostream>) {
+    print_str(os, c"----------------------------------------------------------------------------------------------------------------------\n".p());
 }
 
-pub unsafe fn write_header(os: *mut ostream, compiler: *const i8) {
+pub unsafe fn write_header(os: Ptr<ostream>, compiler: Ptr<i8>) {
     write_full_line(os);
     print_str(
         print_str(
             print_str(
-                print_str(
-                    print_str(print___iom_t6(os, setw(24)), compiler),
-                    c" phase            Time (ms)   ".as_ptr(),
-                ),
-                c"                   Space (bytes)            Growth MOps/s Function\n".as_ptr(),
+                print_str(print_str(print___iom_t6(os, setw(24)), compiler), c" phase            Time (ms)   ".p()),
+                c"                   Space (bytes)            Growth MOps/s Function\n".p(),
             ),
-            c"                                                       ".as_ptr(),
+            c"                                                       ".p(),
         ),
-        c"         Total         Max.     Abs. max.\n".as_ptr(),
+        c"         Total         Max.     Abs. max.\n".p(),
     );
     write_full_line(os);
 }
 
-pub unsafe fn write_phase_kind_break(os: *mut ostream) {
-    print_str(os, c"                                   -----------------------------------------------------------------------------------\n".as_ptr());
+pub unsafe fn write_phase_kind_break(os: Ptr<ostream>) {
+    print_str(os, c"                                   -----------------------------------------------------------------------------------\n".p());
 }
 
-pub unsafe fn print_as_printable_statistics(os: *mut ostream, ps: *const AsPrintableStatistics) -> *mut ostream {
+pub unsafe fn print_as_printable_statistics(os: Ptr<ostream>, ps: Ptr<AsPrintableStatistics>) -> Ptr<ostream> {
     // phase_kind_map and phase_map don't get mutated, so store a bunch of
     // pointers into them.
-    let s = (*ps).s;
-    let _guard = rt::scoped(MutexGuard::new(&raw mut (*s).access_mutex));
-    rt::scoped!(vector<MapConstIteratorOrderedStats, allocator<MapConstIteratorOrderedStats>>, sorted_phase_kinds = vector::<MapConstIteratorOrderedStats, allocator<MapConstIteratorOrderedStats>>::with_n(MapOrderedStats::size(&raw const (*s).phase_kind_map)));
-    let mut it = MapOrderedStats::begin_mut(&raw mut (*s).phase_kind_map);
-    while ne(it, MapOrderedStats::end_mut(&raw mut (*s).phase_kind_map)) {
-        *vector::index_mut(
-            &raw mut sorted_phase_kinds,
-            (*MapIteratorOrderedStats::arrow(&raw const it)).second.insert_order,
-        ) = MapConstIteratorOrderedStats::from___value_type_tree_iterator(it);
-        MapIteratorOrderedStats::inc(&raw mut it);
+    let s = ps.s;
+    let _guard = rt::scoped(MutexGuard::new(s.access_mutex.p()));
+    rt::scoped!(vector<MapConstIteratorOrderedStats, allocator<MapConstIteratorOrderedStats>>, sorted_phase_kinds = vector::<MapConstIteratorOrderedStats, allocator<MapConstIteratorOrderedStats>>::with_n(s.phase_kind_map.size()));
+    let it = s.phase_kind_map.begin_mut();
+    while ne(it, s.phase_kind_map.end_mut()) {
+        *sorted_phase_kinds.index_mut(it.arrow().second.insert_order).m() =
+            MapConstIteratorOrderedStats::from___value_type_tree_iterator(it);
+        it.inc();
     }
-    rt::scoped!(vector<MapConstIteratorPhaseStats, allocator<MapConstIteratorPhaseStats>>, sorted_phases = vector::<MapConstIteratorPhaseStats, allocator<MapConstIteratorPhaseStats>>::with_n(MapPhaseStats::size(&raw const (*s).phase_map)));
-    let mut it = MapPhaseStats::begin_mut(&raw mut (*s).phase_map);
-    while ne(it, MapPhaseStats::end_mut(&raw mut (*s).phase_map)) {
-        *vector::index_mut(
-            &raw mut sorted_phases,
-            (*(&raw mut (*MapIteratorPhaseStats::arrow(&raw const it)).second as *mut OrderedStats)).insert_order,
-        ) = MapConstIteratorPhaseStats::from___value_type_tree_iterator(it);
-        MapIteratorPhaseStats::inc(&raw mut it);
+    rt::scoped!(vector<MapConstIteratorPhaseStats, allocator<MapConstIteratorPhaseStats>>, sorted_phases = vector::<MapConstIteratorPhaseStats, allocator<MapConstIteratorPhaseStats>>::with_n(s.phase_map.size()));
+    let it = s.phase_map.begin_mut();
+    while ne(it, s.phase_map.end_mut()) {
+        *sorted_phases.index_mut(it.arrow().second.insert_order).m() =
+            MapConstIteratorPhaseStats::from___value_type_tree_iterator(it);
+        it.inc();
     }
-    if !(*ps).machine_output {
-        write_header(os, (*ps).compiler);
+    if !ps.machine_output {
+        write_header(os, ps.compiler);
     }
-    for phase_kind_it in
-        rt::each(vector::begin_mut(&raw mut sorted_phase_kinds).__i, vector::end_mut(&raw mut sorted_phase_kinds).__i)
-    {
-        let phase_kind_name = &raw const (*MapConstIteratorOrderedStats::arrow(phase_kind_it)).first;
-        if !(*ps).machine_output {
-            for phase_it in
-                rt::each(vector::begin_mut(&raw mut sorted_phases).__i, vector::end_mut(&raw mut sorted_phases).__i)
-            {
-                let phase_stats = &raw const (*MapConstIteratorPhaseStats::arrow(phase_it)).second;
-                if !crate::lib::string::eq(&raw const (*phase_stats).phase_kind_name, phase_kind_name) {
+    for phase_kind_it in rt::each(sorted_phase_kinds.begin_mut().__i, sorted_phase_kinds.end_mut().__i) {
+        let phase_kind_name = phase_kind_it.arrow().first.p();
+        if !ps.machine_output {
+            for phase_it in rt::each(sorted_phases.begin_mut().__i, sorted_phases.end_mut().__i) {
+                let phase_stats = phase_it.arrow().second.p();
+                if !crate::lib::string::eq(phase_stats.phase_kind_name.p(), phase_kind_name) {
                     continue;
                 }
-                let phase_name = &raw const (*MapConstIteratorPhaseStats::arrow(phase_it)).first;
+                let phase_name = phase_it.arrow().first.p();
                 write_line(
                     os,
-                    (*ps).machine_output,
-                    string::c_str_i8(phase_name),
-                    (*ps).compiler,
-                    phase_stats as *const BasicStats,
-                    &raw const (*s).total_stats.base,
+                    ps.machine_output,
+                    phase_name.c_str(),
+                    ps.compiler,
+                    phase_stats.cast(),
+                    s.total_stats.base.p(),
                 );
             }
             write_phase_kind_break(os);
         }
-        let phase_kind_stats = &raw const (*MapConstIteratorOrderedStats::arrow(phase_kind_it)).second;
+        let phase_kind_stats = phase_kind_it.arrow().second.p();
         write_line(
             os,
-            (*ps).machine_output,
-            string::c_str_i8(phase_kind_name),
-            (*ps).compiler,
-            phase_kind_stats as *const BasicStats,
-            &raw const (*s).total_stats.base,
+            ps.machine_output,
+            phase_kind_name.c_str(),
+            ps.compiler,
+            phase_kind_stats.cast(),
+            s.total_stats.base.p(),
         );
         print_i8(os, b'\n' as i8);
     }
-    if !(*ps).machine_output {
+    if !ps.machine_output {
         write_full_line(os);
     }
-    write_line(
-        os,
-        (*ps).machine_output,
-        c"totals".as_ptr(),
-        (*ps).compiler,
-        &raw const (*s).total_stats.base,
-        &raw const (*s).total_stats.base,
-    );
-    if (*ps).machine_output {
+    write_line(os, ps.machine_output, c"totals".p(), ps.compiler, s.total_stats.base.p(), s.total_stats.base.p());
+    if ps.machine_output {
         print_i8(os, b'\n' as i8);
-        ostream::shl_usize(
-            print_str(print_str(print_str(os, c"\"".as_ptr()), (*ps).compiler), c"_totals_count\"=".as_ptr()),
-            (*s).total_stats.count,
-        );
+        print_str(print_str(print_str(os, c"\"".p()), ps.compiler), c"_totals_count\"=".p())
+            .shl_usize(s.total_stats.count);
     }
     os
 }

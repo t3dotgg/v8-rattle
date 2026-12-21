@@ -16,7 +16,7 @@ use crate::src::codegen::tnode::{
     TNodeFixedArrayBase, TNodeJSReceiverTheHole, TNodeJSReceiverTuple2, TrustedPointerHandleT, Uint16T, Uint32T,
     Uint64T, Uint8T, UintPtrT, Word32T, Word64T, WordT,
 };
-use crate::src::objects::api_callbacks::{AccessorInfo, InterceptorInfo};
+use crate::src::objects::api_callbacks::InterceptorInfo;
 use crate::src::objects::cell::Cell;
 use crate::src::objects::code::CodeWrapper;
 use crate::src::objects::contexts::{Context, ContextCell};
@@ -29,14 +29,14 @@ use crate::src::objects::hash_table::{HashTableBase, NameToIndexHashTable, Objec
 use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::hole::{PromiseHole, PropertyCellHole, TheHole, UninitializedHole};
-use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_collection::{JSMapIterator, JSSet, JSSetIterator, JSWeakCollection, JSWeakMap, JSWeakSet};
 use crate::src::objects::js_function::{JSBoundFunction, JSFunction, JSFunctionWithPrototype, JSWrappedFunction};
 use crate::src::objects::js_list_format::JSListFormat;
 use crate::src::objects::js_objects::{
     JSAPIObjectWithEmbedderSlots, JSAsyncFromSyncIterator, JSDate, JSMessageObject, JSObject, JSPrimitiveWrapper,
 };
-use crate::src::objects::js_regexp::JSRegExpResultIndices;
+use crate::src::objects::js_promise::JSPromise;
+use crate::src::objects::js_regexp::{IrRegExpData, JSRegExpResultIndices, RegExpData};
 use crate::src::objects::literal_objects::{
     ArrayBoilerplateDescription, ObjectBoilerplateDescription, RegExpBoilerplateDescription,
 };
@@ -44,8 +44,9 @@ use crate::src::objects::microtask::CallableTask;
 use crate::src::objects::module::{JSModuleNamespace, Module};
 use crate::src::objects::number_string_cache::{DoubleStringCache, SmiStringCache};
 use crate::src::objects::objects::Object;
-use crate::src::objects::oddball::{Null, Undefined};
+use crate::src::objects::oddball::Undefined;
 use crate::src::objects::ordered_hash_table::{OrderedHashSet, OrderedNameDictionary};
+use crate::src::objects::promise::{PromiseCapability, PromiseReactionJobTask};
 use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_descriptor_object::PropertyDescriptorObject;
 use crate::src::objects::prototype_info::PrototypeInfo;
@@ -63,12 +64,14 @@ use crate::src::objects::tagged_index::TaggedIndex;
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::union::{
-    JSAny, MaybeObject, Union, Union3, UnionHeapObject, UnionJSReceiverSymbol, UnionNull, UnionStringArrayList,
+    JSAny, MaybeObject, Union, Union3, UnionHeapObject, UnionJSObject, UnionJSReceiverSymbol, UnionNull,
+    UnionStringArrayList,
 };
 use crate::src::wasm::wasm_objects::{
     WasmFuncRef, WasmFunctionData, WasmImportData, WasmInstanceObject, WasmInternalFunction, WasmNull,
     WasmTrustedInstanceData,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 impl MachineTypeOf<BoolT> {
     pub const VALUE: MachineType = BoolT::MACHINE_TYPE;
@@ -228,11 +231,17 @@ pub const PHI_MACHINE_REPRESENTATION_OF_JS_ARRAY: MachineRepresentation = tnode:
 
 pub const PHI_MACHINE_REPRESENTATION_OF_JS_FUNCTION: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
+pub const PHI_MACHINE_REPRESENTATION_OF_JS_GENERATOR_OBJECT: MachineRepresentation =
+    tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
+
 pub const PHI_MACHINE_REPRESENTATION_OF_JS_OBJECT: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
 pub const PHI_MACHINE_REPRESENTATION_OF_JS_RECEIVER: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
 pub const PHI_MACHINE_REPRESENTATION_OF_JS_REGEXP: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
+
+pub const PHI_MACHINE_REPRESENTATION_OF_JS_REGEXP_RESULT: MachineRepresentation =
+    tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
 pub const PHI_MACHINE_REPRESENTATION_OF_MAP: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
@@ -246,6 +255,8 @@ pub const PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_MAP: MachineRepresentation 
 
 pub const PHI_MACHINE_REPRESENTATION_OF_ORDERED_HASH_SET: MachineRepresentation =
     tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
+
+pub const PHI_MACHINE_REPRESENTATION_OF_REGEXP_DATA: MachineRepresentation = tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
 
 pub const PHI_MACHINE_REPRESENTATION_OF_REGEXP_MATCH_INFO: MachineRepresentation =
     tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
@@ -401,6 +412,11 @@ impl TNode<HeapObject> {
     pub unsafe fn from_t_node_module(other: TNode<Module>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
+    pub unsafe fn from_t_node_promise_reaction_job_task(other: TNode<PromiseReactionJobTask>) -> Self {
+        Self { node: other.node, _of: PhantomData }
+    }
+
+    #[inline]
     pub unsafe fn from_t_node_property_descriptor_object(other: TNode<PropertyDescriptorObject>) -> Self {
         Self { node: other.node, _of: PhantomData }
     }
@@ -494,11 +510,6 @@ impl TNode<JSWeakCollection> {
 
 impl TNode<Object> {
     #[inline]
-    pub unsafe fn from_t_node_accessor_info(other: TNode<AccessorInfo>) -> Self {
-        Self { node: other.node, _of: PhantomData }
-    }
-
-    #[inline]
     pub unsafe fn from_t_node_array_boilerplate_description(other: TNode<ArrayBoilerplateDescription>) -> Self {
         Self { node: other.node, _of: PhantomData }
     }
@@ -559,12 +570,27 @@ impl TNode<Object> {
     }
 
     #[inline]
+    pub unsafe fn from_t_node_js_bound_function_union(other: TNode<UnionJSObject>) -> Self {
+        Self { node: other.node, _of: PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_js_promise_union(other: TNode<Union3<JSPromise, PromiseCapability, Undefined>>) -> Self {
+        Self { node: other.node, _of: PhantomData }
+    }
+
+    #[inline]
     pub unsafe fn from_t_node_smi_union_object(other: TNode<Union<Smi, Context>>) -> Self {
         Self { node: other.node, _of: PhantomData }
     }
 
     #[inline]
     pub unsafe fn from_t_node_smi_union_object_2(other: TNode<UnionStringArrayList>) -> Self {
+        Self { node: other.node, _of: PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_smi_union_object_3(other: TNode<Union<Smi, String>>) -> Self {
         Self { node: other.node, _of: PhantomData }
     }
 }
@@ -582,6 +608,13 @@ impl TNode<RawPtrT> {
 
     #[inline]
     pub unsafe fn from_t_node_uint8_t_raw_ptr(other: TNode<RawPtr<Uint8T>>) -> Self {
+        Self { node: other.node, _of: PhantomData }
+    }
+}
+
+impl TNode<RegExpData> {
+    #[inline]
+    pub unsafe fn from_t_node_ir_regexp_data(other: TNode<IrRegExpData>) -> Self {
         Self { node: other.node, _of: PhantomData }
     }
 }
@@ -657,11 +690,6 @@ impl TNodeJSReceiverTuple2 {
 }
 
 impl TNode<JSAny> {
-    #[inline]
-    pub unsafe fn from_t_node_null_union_js_any(other: TNode<Union<Null, JSArray>>) -> Self {
-        Self { node: other.node, _of: PhantomData }
-    }
-
     #[inline]
     pub unsafe fn from_t_node_undefined_union(other: TNode<Union<Undefined, JSObject>>) -> Self {
         Self { node: other.node, _of: PhantomData }
@@ -740,7 +768,12 @@ impl TNode<UnionHeapObject> {
     }
 
     #[inline]
-    pub unsafe fn from_t_node_smi_union_smi(other: TNode<Union<Smi, TrustedFixedArray>>) -> Self {
+    pub unsafe fn from_t_node_smi_union_smi(other: TNode<Union<Smi, IrRegExpData>>) -> Self {
+        Self { node: other.node, _of: PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_smi_union_smi_2(other: TNode<Union<Smi, TrustedFixedArray>>) -> Self {
         Self { node: other.node, _of: PhantomData }
     }
 }

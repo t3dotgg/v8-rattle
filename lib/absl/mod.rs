@@ -7,10 +7,11 @@ pub mod flags;
 pub mod functional;
 #[cfg(not(feature = "libv8.so"))]
 pub mod log;
+#[cfg(feature = "unittests")]
 pub mod memory;
 pub mod numeric;
 pub mod profiling;
-#[cfg(feature = "v8")]
+#[cfg(feature = "unittests")]
 pub mod random;
 pub mod strings;
 pub mod synchronization;

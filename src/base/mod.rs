@@ -36,6 +36,7 @@ pub mod float16;
 pub mod free_deleter;
 #[cfg(feature = "v8")]
 pub mod functional;
+#[cfg(feature = "v8")]
 pub mod growing_circular_queue;
 pub mod hashing;
 #[cfg(feature = "v8")]
@@ -77,11 +78,13 @@ pub mod synchronization_point_support;
 pub mod sys_info;
 #[cfg(feature = "v8")]
 pub mod template_meta_programming;
+#[cfg(feature = "v8")]
 pub mod template_utils;
 pub mod thread_id;
 #[cfg(feature = "v8")]
 pub mod threaded_list;
 pub mod timezone_cache;
+#[cfg(feature = "v8")]
 pub mod unique_array;
 pub mod utils;
 #[cfg(feature = "v8")]

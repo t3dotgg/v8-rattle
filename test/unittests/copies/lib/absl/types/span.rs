@@ -53,43 +53,14 @@
 //
 // From third_party/abseil-cpp/absl/types/span.h
 
-use crate::lib::absl::base::internal::hardening::{hardening_assert_le, hardening_assert_lt_usize};
-use crate::lib::absl::types::internal::span::get_data;
+use crate::lib::absl::base::internal::hardening::hardening_assert_le;
 use crate::lib::absl::types::span::Span;
-use crate::lib::memory::allocator;
-use crate::lib::string::string;
-use crate::lib::vector::vector;
 use crate::src::regexp::regexp_flags::Flag;
 use crate::test_::unittests::copies::lib::absl::base::internal::hardening::{hardening_assert_ge, hardening_assert_gt};
 use crate::test_::unittests::copies::lib::absl::types::internal::span::equal_impl;
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{HashStateBase, MixingHashState};
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
-
-impl Span<string> {
-    /// Implicit reference constructor for a read-only `Span<const T>` type
-    #[inline]
-    pub unsafe fn from_vector_string(v: *const vector<string, allocator<string>>) -> Self {
-        Self::with_array(get_data(v), vector::<string, allocator<string>>::size_string(v))
-    }
-}
-
-impl Span<u32> {
-    #[inline]
-    pub unsafe fn from_vector_u32(v: *const vector<u32, allocator<u32>>) -> Self {
-        Self::with_array(get_data(v), vector::<u32, allocator<u32>>::size_u32(v))
-    }
-}
-
-impl Span<u8, *mut u8> {
-    /// Span::operator[]
-    ///
-    /// Returns a reference to the i'th element of this span.
-    #[inline]
-    pub unsafe fn index(self, i: usize) -> *mut u8 {
-        hardening_assert_lt_usize(i, self.size());
-        self.ptr.add(i)
-    }
-}
+use rt::{Place as _, Ptr, Text as _};
 
 impl Span<IRObject> {
     /// Span::front()
@@ -97,7 +68,7 @@ impl Span<IRObject> {
     /// Returns a reference to the first element of this span. The span must not
     /// be empty.
     #[inline]
-    pub unsafe fn front(self) -> *const IRObject {
+    pub unsafe fn front(self) -> Ptr<IRObject> {
         hardening_assert_gt(self.size(), 0);
         self.data()
     }
@@ -110,10 +81,10 @@ impl Span<u8> {
     ///
     /// Removes the first `n` elements from the span.
     #[inline]
-    pub unsafe fn remove_prefix(this: *mut Self, n: usize) {
-        hardening_assert_ge((*this).size(), n);
-        (*this).ptr = (*this).ptr.add(n);
-        (*this).len = (*this).len.wrapping_sub(n);
+    pub unsafe fn remove_prefix(&self, n: usize) {
+        hardening_assert_ge(self.size(), n);
+        self.m().ptr = self.ptr.add(n);
+        self.m().len = self.len.wrapping_sub(n);
     }
 }
 
@@ -141,7 +112,7 @@ pub unsafe fn absl_hash_value(h: MixingHashState, v: Span<i32>) -> MixingHashSta
 #[inline]
 pub unsafe fn eq(a: Span<i32>, b: Span<i32>) -> bool { equal_impl(a, b) }
 
-pub unsafe fn make_span(begin: *const Flag, end: *const Flag) -> Span<i32> {
+pub unsafe fn make_span(begin: Ptr<Flag>, end: Ptr<Flag>) -> Span<i32> {
     hardening_assert_le(begin, end);
     Span::with_array(begin, rt::ptr_diff(end, begin) as usize)
 }

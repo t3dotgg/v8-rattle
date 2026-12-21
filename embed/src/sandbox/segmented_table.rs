@@ -12,39 +12,37 @@ use crate::include::v8_platform::VirtualAddressSpaceVtable;
 impl SegmentedTableBase {
     /// Initializes the table by reserving the backing memory.
     pub unsafe fn initialize(
-        this: *mut Self,
+        &self,
         reservation_size: usize,
         read_only_reservation_size: usize,
         wants_write_protection: bool,
     ) {
-        check_null!((*this).vas, c"(vas_) == nullptr");
-        check_null!((*this).base, c"(base_) == nullptr");
+        check_null!(self.vas, c"(vas_) == nullptr");
+        check_null!(self.base, c"(base_) == nullptr");
         let root_space = get_platform_virtual_address_space();
         const { assert!(Self::USE_CONTIGUOUS_MEMORY) };
         check!(
-            is_aligned(reservation_size, VirtualAddressSpace::allocation_granularity(root_space)),
+            is_aligned(reservation_size, root_space.allocation_granularity()),
             c"IsAligned(reservation_size, root_space->allocation_granularity())"
         );
         check!(
-            is_aligned(read_only_reservation_size, VirtualAddressSpace::allocation_granularity(root_space)),
+            is_aligned(read_only_reservation_size, root_space.allocation_granularity()),
             c"IsAligned(read_only_reservation_size, root_space->allocation_granularity())"
         );
-        let mut pkey = optional::<i32>::new_2();
+        let mut pkey = optional_2::<i32>::new();
         if Self::USE_CONTIGUOUS_MEMORY && wants_write_protection && ThreadIsolation::enabled() {
-            pkey = optional::from_value(ThreadIsolation::pkey());
+            pkey = optional_2::from_value(ThreadIsolation::pkey());
         }
-        if ((**(root_space as *const *const VirtualAddressSpaceVtable)).can_allocate_subspaces)(root_space) {
-            {
-                rt::scoped!(unique_ptr<VirtualAddressSpace, default_delete<VirtualAddressSpace>>, subspace = rt::same_bytes(((**(root_space as *const *const VirtualAddressSpaceVtable)).allocate_subspace)(root_space, VirtualAddressSpace::NO_HINT, reservation_size, Self::ALIGNMENT, PagePermissions::ReadWrite as i32, rt::same_bytes(pkey), rt::same_bytes(PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT)))));
-                (*this).vas = unique_ptr::release(&raw mut subspace);
-            }
+        if ((*root_space.cast::<Ptr<VirtualAddressSpaceVtable>>()).can_allocate_subspaces)(root_space.raw()) {
+            rt::scoped!(unique_ptr<VirtualAddressSpace, default_delete<VirtualAddressSpace>>, subspace = rt::same_bytes(((*root_space.cast::<Ptr<VirtualAddressSpaceVtable>>()).allocate_subspace)(root_space.raw(), VirtualAddressSpace::NO_HINT, reservation_size, Self::ALIGNMENT, PagePermissions::ReadWrite as i32, rt::same_bytes(pkey), rt::same_bytes(PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT)))));
+            self.m().vas = subspace.release();
         } else {
             // This may be required on old Windows versions that don't support
             // VirtualAlloc2, which is required for subspaces. In that case, just
             // use a fully-backed emulated subspace.
             check!(!pkey.to_bool(), c"!pkey");
-            let reservation_base: usize = ((**(root_space as *const *const VirtualAddressSpaceVtable)).allocate_pages)(
-                root_space,
+            let reservation_base: usize = ((*root_space.cast::<Ptr<VirtualAddressSpaceVtable>>()).allocate_pages)(
+                root_space.raw(),
                 VirtualAddressSpace::NO_HINT,
                 reservation_size,
                 Self::ALIGNMENT,
@@ -52,91 +50,89 @@ impl SegmentedTableBase {
             );
             if reservation_base != 0 {
                 let p = rt::operator_new(size_of::<EmulatedVirtualAddressSubspace>())
-                    as *mut EmulatedVirtualAddressSubspace;
-                EmulatedVirtualAddressSubspace::construct(
-                    p,
-                    root_space,
-                    reservation_base,
-                    reservation_size,
-                    reservation_size,
-                );
-                (*this).vas = p as *mut VirtualAddressSpace;
+                    .cast::<EmulatedVirtualAddressSubspace>();
+                p.construct(root_space, reservation_base, reservation_size, reservation_size);
+                self.m().vas = p.cast();
             }
         }
-        if (*this).vas.is_null() {
+        if self.vas.is_null() {
             V8::fatal_process_out_of_memory(
-                ptr::null_mut(),
-                c"SegmentedTable::InitializeTable (subspace allocation)".as_ptr(),
+                Ptr::null(),
+                c"SegmentedTable::InitializeTable (subspace allocation)".p(),
                 NO_OOM_DETAILS.p(),
             );
         }
-        ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).set_name)(
-            (*this).vas,
-            &rt::scoped(string::with_value(*POINTER_TABLE_ADDRESS_SPACE_NAME.p(), rt::zeroed!(allocator<i8>))).0,
+        ((*self.vas.cast::<Ptr<VirtualAddressSpaceVtable>>()).set_name)(
+            self.vas.raw(),
+            Ptr::to(
+                &mut rt::scoped(string::with_value(*POINTER_TABLE_ADDRESS_SPACE_NAME.p(), rt::zeroed!(allocator<i8>)))
+                    .0,
+            )
+            .raw(),
         );
-        (*this).base = VirtualAddressSpace::base((*this).vas) as *mut rt::c_void;
+        self.m().base = Ptr::new(self.vas.base() as *mut rt::c_void);
         if read_only_reservation_size != 0 {
-            (*this).read_only_reservation_size = read_only_reservation_size;
+            self.m().read_only_reservation_size = read_only_reservation_size;
             check_le!(read_only_reservation_size, reservation_size, c"read_only_reservation_size <= reservation_size");
-            let _cmp = cmp_eq_impl_i32_usize(0, read_only_reservation_size % Self::SEGMENT_SIZE);
-            rt::check!(_cmp, v8_fatal, c"0 == read_only_reservation_size % kSegmentSize");
-            let first_segment: usize = ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).allocate_pages)(
-                (*this).vas,
-                VirtualAddressSpace::base((*this).vas),
+            check_eq_2!(
+                0,
+                read_only_reservation_size % Self::SEGMENT_SIZE,
+                c"0 == read_only_reservation_size % kSegmentSize"
+            );
+            let first_segment: usize = ((*self.vas.cast::<Ptr<VirtualAddressSpaceVtable>>()).allocate_pages)(
+                self.vas.raw(),
+                self.vas.base(),
                 read_only_reservation_size,
                 Self::ALIGNMENT,
                 PagePermissions::Read as i32,
             );
-            if first_segment != VirtualAddressSpace::base((*this).vas) {
+            if first_segment != self.vas.base() {
                 V8::fatal_process_out_of_memory(
-                    ptr::null_mut(),
-                    c"SegmentedTableBase::Initialize (r/o segments allocation)".as_ptr(),
+                    Ptr::null(),
+                    c"SegmentedTableBase::Initialize (r/o segments allocation)".p(),
                     NO_OOM_DETAILS.p(),
                 );
             }
-            let _cmp = cmp_eq_impl_usize(
-                first_segment.wrapping_sub(VirtualAddressSpace::base((*this).vas)),
-                Self::INTERNAL_READ_ONLY_SEGMENTS_OFFSET,
-            );
+            let _cmp = first_segment.wrapping_sub(self.vas.base()) == Self::INTERNAL_READ_ONLY_SEGMENTS_OFFSET as usize;
             rt::check!(_cmp, v8_fatal, c"first_segment - vas_->base() == kInternalReadOnlySegmentsOffset");
         }
     }
 
     /// Deallocates all memory associated with this table.
-    pub unsafe fn tear_down(this: *mut Self) {
-        check!(Self::is_initialized(this), c"is_initialized()");
-        if (*this).read_only_reservation_size != 0 {
+    pub unsafe fn tear_down(&self) {
+        check!(self.is_initialized(), c"is_initialized()");
+        if self.read_only_reservation_size != 0 {
             // Deallocate all read only segments.
-            ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).free_pages)(
-                (*this).vas,
-                VirtualAddressSpace::base((*this).vas),
-                (*this).read_only_reservation_size,
+            ((*self.vas.cast::<Ptr<VirtualAddressSpaceVtable>>()).free_pages)(
+                self.vas.raw(),
+                self.vas.base(),
+                self.read_only_reservation_size,
             );
         }
-        (*this).base = ptr::null_mut();
-        if !(*this).vas.is_null() {
-            ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).delete)((*this).vas);
+        self.m().base = Ptr::null();
+        if !self.vas.is_null() {
+            ((*self.vas.cast::<Ptr<VirtualAddressSpaceVtable>>()).delete)(self.vas.raw());
         }
-        (*this).vas = ptr::null_mut();
+        self.m().vas = Ptr::null();
     }
 
     /// Free the specified segment of this table.
     ///
     /// The memory of this segment will afterwards be inaccessible which is a
     /// requirement for sandbox security.
-    pub unsafe fn free_table_segment(this: *mut Self, segment: SegmentedTableBaseSegmentBase) {
-        let segment_start = VirtualAddressSpace::base((*this).vas).wrapping_add(segment.offset() as usize);
-        ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).free_pages)(
-            (*this).vas,
+    pub unsafe fn free_table_segment(&self, segment: SegmentedTableBaseSegmentBase) {
+        let segment_start = self.vas.base().wrapping_add(segment.offset() as usize);
+        ((*self.vas.cast::<Ptr<VirtualAddressSpaceVtable>>()).free_pages)(
+            self.vas.raw(),
             segment_start,
             Self::SEGMENT_SIZE,
         );
     }
 
-    /// Tries to allocate a segment from the table.
-    pub unsafe fn try_allocate_segment(this: *mut Self) -> OptionalSegmentBase {
-        let start: usize = ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).allocate_pages)(
-            (*this).vas,
+    /// Tries to allocate a segment from the table. Its memory is zero-filled.
+    pub unsafe fn try_allocate_segment(&self) -> OptionalSegmentBase {
+        let start: usize = ((*self.vas.cast::<Ptr<VirtualAddressSpaceVtable>>()).allocate_pages)(
+            self.vas.raw(),
             VirtualAddressSpace::NO_HINT,
             Self::SEGMENT_SIZE,
             Self::SEGMENT_SIZE,
@@ -145,20 +141,20 @@ impl SegmentedTableBase {
         if start == 0 {
             return OptionalSegmentBase::new();
         }
-        let offset = start.wrapping_sub(VirtualAddressSpace::base((*this).vas)) as u32;
+        let offset = start.wrapping_sub(self.vas.base()) as u32;
         let segment = SegmentedTableBaseSegmentBase::at(offset);
         OptionalSegmentBase::from_value(segment)
     }
 
-    pub unsafe fn unseal_read_only_segments(this: *mut Self) {
-        check!(Self::is_initialized(this), c"is_initialized()");
-        if (*this).read_only_reservation_size == 0 {
+    pub unsafe fn unseal_read_only_segments(&self) {
+        check!(self.is_initialized(), c"is_initialized()");
+        if self.read_only_reservation_size == 0 {
             return;
         }
-        let success: bool = ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).set_page_permissions)(
-            (*this).vas,
-            VirtualAddressSpace::base((*this).vas),
-            (*this).read_only_reservation_size,
+        let success: bool = ((*self.vas.cast::<Ptr<VirtualAddressSpaceVtable>>()).set_page_permissions)(
+            self.vas.raw(),
+            self.vas.base(),
+            self.read_only_reservation_size,
             PagePermissions::ReadWrite as i32,
         );
         check!(success, c"success");
@@ -166,15 +162,15 @@ impl SegmentedTableBase {
 
     /// Helpers to toggle the first segment's permissions between Read (sealed)
     /// and ReadWrite (unsealed).
-    pub unsafe fn seal_read_only_segments(this: *mut Self) {
-        check!(Self::is_initialized(this), c"is_initialized()");
-        if (*this).read_only_reservation_size == 0 {
+    pub unsafe fn seal_read_only_segments(&self) {
+        check!(self.is_initialized(), c"is_initialized()");
+        if self.read_only_reservation_size == 0 {
             return;
         }
-        let success: bool = ((**((*this).vas as *const *const VirtualAddressSpaceVtable)).set_page_permissions)(
-            (*this).vas,
-            VirtualAddressSpace::base((*this).vas),
-            (*this).read_only_reservation_size,
+        let success: bool = ((*self.vas.cast::<Ptr<VirtualAddressSpaceVtable>>()).set_page_permissions)(
+            self.vas.raw(),
+            self.vas.base(),
+            self.read_only_reservation_size,
             PagePermissions::Read as i32,
         );
         check!(success, c"success");

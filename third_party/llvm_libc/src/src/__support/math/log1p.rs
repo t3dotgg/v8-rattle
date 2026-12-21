@@ -15,12 +15,13 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{
 };
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::polyeval_f64_with_f64_with_3_args;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{exact_add_fast2_sum, exact_mult};
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_add_128, quick_mul};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_add, quick_mul};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt;
 use crate::third_party::llvm_libc::src::src::__support::math::common_constants::{LOG_2_HI, LOG_2_LO};
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
+use rt::{Place as _, Ptr, Text as _};
 
 /// R1[i] = 2^-8 * nearestint( 2^8 / (1 + i * 2^-7) )
 pub static R1: rt::Const<[f64; 129]> = rt::Const::new([
@@ -2938,9 +2939,12 @@ pub static BIG_COEFFS: rt::Const<[DyadicFloat<128, 2>; 4]> = rt::Const::new([
 pub unsafe fn log1p_accurate(e_x: i32, index: i32, m_x: NumberPair) -> f64 {
     rt::local!(DyadicFloat<128, 2>, e_x_f128 = DyadicFloat::<128, 2>::construct_from_value::<f32, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary32 as i32 }, u32, { <FPStorage<{ FPType::IEEE754_Binary32 as i32 }>>::EXP_BIAS }, { FPLayoutIEEE754Binary32::FRACTION_LEN }, 0>(e_x as f32));
     let mut sum = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(LOG_2.p(), e_x_f128);
-    sum = quick_add_128(sum, *(LOG_R1.p() as *const DyadicFloat<128, 2>).offset(index as isize));
+    sum = quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(
+        sum,
+        *LOG_R1.p().cast::<DyadicFloat<128, 2>>().offset(index as isize),
+    );
     // fputil::DoubleDouble v4;
-    let mut v = quick_add_128(
+    let mut v = quick_add::<128, 2, 128, { BigInt::<128, 2>::WORD_COUNT }>(
         {
             rt::local!(DyadicFloat<128, 2>, v = DyadicFloat::<128, 2>::construct_from_value::<f64, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>(m_x.hi));
             *v
@@ -2961,20 +2965,15 @@ pub unsafe fn log1p_accurate(e_x: i32, index: i32, m_x: NumberPair) -> f64 {
         // Output range:
         //   -0x1.1037c00000040271p-15 <= v2.hi + v2.lo <= 0x1.108480000008096cp-15
         let idx2: i32 = rt::f64_to_i32(16384.0 * (m_x.hi + (91.0 * 6.103515625e-05 + 3.0517578125e-05)));
-        sum = quick_add_128(sum, *(LOG_R2.p() as *const DyadicFloat<128, 2>).offset(idx2 as isize));
-        let mut s2 = rt::room!(DyadicFloat<128, 2>);
-        DyadicFloat::construct_from_value::<
-            _,
-            { BigInt::<128, 2>::WORD_COUNT },
-            { FPType::IEEE754_Binary64 as i32 },
-            usize,
-            { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS },
-            { FPLayoutIEEE754Binary64::FRACTION_LEN },
-            { BigInt::<128, 2>::WORD_COUNT },
-        >(&raw mut s2, *(S2.p() as *const f64).offset(idx2 as isize));
-        v = quick_add_128(
-            quick_add_128(v, s2),
-            quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const v, &raw const s2),
+        sum = quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(
+            sum,
+            *LOG_R2.p().cast::<DyadicFloat<128, 2>>().offset(idx2 as isize),
+        );
+        let s2 = rt::room!(DyadicFloat<128, 2>);
+        s2.construct_from_value::<_, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>(*S2.p().cast::<f64>().offset(idx2 as isize));
+        v = quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(
+            quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(v, s2),
+            quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(v.p(), s2.p()),
         );
     }
     // Skip 3rd range reduction step if |v| <= 2^-22.
@@ -2986,78 +2985,68 @@ pub unsafe fn log1p_accurate(e_x: i32, index: i32, m_x: NumberPair) -> f64 {
         //    v3.hi + v3.lo ~ (1 + s_k) * (1 + v2.hi + v2.lo) - 1
         // Output range:
         //   -0x1.012bb800000800114p-22 <= v3.hi + v3.lo <= 0x1p-22
-        let idx3: i32 = rt::f64_to_i32(
-            2097152.0 * (DyadicFloat::to_value(&raw const v) + (69.0 * 4.76837158203125e-07 + 2.384185791015625e-07)),
+        let idx3: i32 =
+            rt::f64_to_i32(2097152.0 * (v.to_value() + (69.0 * 4.76837158203125e-07 + 2.384185791015625e-07)));
+        sum = quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(
+            sum,
+            *LOG_R3.p().cast::<DyadicFloat<128, 2>>().offset(idx3 as isize),
         );
-        sum = quick_add_128(sum, *(LOG_R3.p() as *const DyadicFloat<128, 2>).offset(idx3 as isize));
-        let mut s3 = rt::room!(DyadicFloat<128, 2>);
-        DyadicFloat::construct_from_value::<
-            _,
-            { BigInt::<128, 2>::WORD_COUNT },
-            { FPType::IEEE754_Binary64 as i32 },
-            usize,
-            { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS },
-            { FPLayoutIEEE754Binary64::FRACTION_LEN },
-            { BigInt::<128, 2>::WORD_COUNT },
-        >(&raw mut s3, *(S3.p() as *const f64).offset(idx3 as isize));
-        v = quick_add_128(
-            quick_add_128(v, s3),
-            quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const v, &raw const s3),
+        let s3 = rt::room!(DyadicFloat<128, 2>);
+        s3.construct_from_value::<_, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary64 as i32 }, usize, { FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS }, { FPLayoutIEEE754Binary64::FRACTION_LEN }, { BigInt::<128, 2>::WORD_COUNT }>(*S3.p().cast::<f64>().offset(idx3 as isize));
+        v = quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(
+            quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(v, s3),
+            quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(v.p(), s3.p()),
         );
     }
     // Polynomial approximation
-    let mut p =
-        quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const v, &raw const (*BIG_COEFFS.p())[0]);
+    let mut p = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(v.p(), BIG_COEFFS.p()[0].p());
     p = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
-        &raw const v,
-        &quick_add_128(p, (*BIG_COEFFS.p())[1]),
+        v.p(),
+        Ptr::to(&mut quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(p, BIG_COEFFS.p()[1])),
     );
     p = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
-        &raw const v,
-        &quick_add_128(p, (*BIG_COEFFS.p())[2]),
+        v.p(),
+        Ptr::to(&mut quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(p, BIG_COEFFS.p()[2])),
     );
     p = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
-        &raw const v,
-        &quick_add_128(p, (*BIG_COEFFS.p())[3]),
+        v.p(),
+        Ptr::to(&mut quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(p, BIG_COEFFS.p()[3])),
     );
-    p = quick_add_128(v, quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(&raw const v, &raw const p));
-    let r = quick_add_128(sum, p);
-    DyadicFloat::to_value(&raw const r)
+    p = quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(
+        v,
+        quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(v.p(), p.p()),
+    );
+    let r = quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(sum, p);
+    r.to_value()
 }
 
 #[inline]
 pub unsafe fn log1p(x: f64) -> f64 {
     let exp_bias = FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS;
     let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
-    let mut x_u = xbits.base.uintval();
+    let mut x_u = xbits.uintval();
     let mut x_dd = NumberPair { lo: 0.0, hi: 0.0 };
-    let x_exp = xbits.base.get_biased_exponent();
+    let x_exp = xbits.get_biased_exponent();
     if x_exp as i32 >= exp_bias {
         // |x| >= 1
         if x_u >= 0x4650_0000_0000_0000 {
             // x >= 2^102 or x is negative, inf, or NaN
-            if x_u > FPRepSemIEEE754Binary64::max_normal(Sign::POS).base.uintval() {
+            if x_u > FPRepSemIEEE754Binary64::max_normal(Sign::POS).uintval() {
                 // x <= -1.0 or x is Inf or NaN
                 if x_u == 0xbff0_0000_0000_0000 {
                     // x = -1.0
-                    return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
-                        &FPRepSemIEEE754Binary64::inf(Sign::NEG),
-                    );
+                    return FPRepSemIEEE754Binary64::inf(Sign::NEG).get_val();
                 }
-                if xbits.base.is_neg() && !xbits.base.base.is_nan() {
+                if xbits.is_neg() && !xbits.base.base.is_nan() {
                     // x < -1.0
-                    return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
-                        &FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0),
-                    );
+                    return FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0).get_val();
                 }
                 // x is +Inf or NaN
-                if xbits.base.base.is_inf() && xbits.base.is_pos() {
+                if xbits.base.base.is_inf() && xbits.is_pos() {
                     return x;
                 }
                 xbits.base.base.is_signaling_nan();
-                return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
-                    &FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0),
-                );
+                return FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0).get_val();
             }
             x_dd.hi = x;
         } else {
@@ -3065,7 +3054,7 @@ pub unsafe fn log1p(x: f64) -> f64 {
         }
     } else {
         // |x| < 1
-        if (xbits.base.get_biased_exponent() as i32)
+        if (xbits.get_biased_exponent() as i32)
             < FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS
                 - FPLayoutIEEE754Binary64::FRACTION_LEN
                 - 1
@@ -3083,30 +3072,20 @@ pub unsafe fn log1p(x: f64) -> f64 {
                 return x + x;
             }
             let mut tpv: f32 = 0.0;
-            rt::store_volatile(&raw mut tpv, 1.0f32);
+            rt::store_volatile(tpv.p(), 1.0f32);
             let mut tnv: f32 = 0.0;
-            rt::store_volatile(&raw mut tnv, -1.0f32);
-            let tp: f32 = rt::load_volatile(&raw mut tpv) - 2.9802322e-08;
-            let tn: f32 = rt::load_volatile(&raw mut tnv) - 2.9802322e-08;
-            let rdp = tp != rt::load_volatile(&raw mut tpv);
-            let rdn = tn != rt::load_volatile(&raw mut tnv);
+            rt::store_volatile(tnv.p(), -1.0f32);
+            let tp: f32 = rt::load_volatile(tpv.p()) - 2.9802322e-08;
+            let tn: f32 = rt::load_volatile(tnv.p()) - 2.9802322e-08;
+            let rdp = tp != rt::load_volatile(tpv.p());
+            let rdn = tn != rt::load_volatile(tnv.p());
             if x > 0.0 && rdp {
-                return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
-                    f64,
-                    { FPType::IEEE754_Binary64 as i32 },
-                    usize,
-                >::from_usize(
-                    x_u.wrapping_sub(1)
-                ));
+                return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::from_usize(x_u.wrapping_sub(1))
+                    .get_val();
             }
             if x < 0.0 && rdn {
-                return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
-                    f64,
-                    { FPType::IEEE754_Binary64 as i32 },
-                    usize,
-                >::from_usize(
-                    x_u.wrapping_add(1)
-                ));
+                return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::from_usize(x_u.wrapping_add(1))
+                    .get_val();
             }
             return x;
         }
@@ -3118,23 +3097,23 @@ pub unsafe fn log1p(x: f64) -> f64 {
     //   |x_dd.lo| < ulp(x_dd.hi)
 
     let xhi_bits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x_dd.hi);
-    let xhi_frac = xhi_bits.base.get_mantissa();
-    x_u = xhi_bits.base.uintval();
+    let xhi_frac = xhi_bits.get_mantissa();
+    x_u = xhi_bits.uintval();
     // Range reduction:
     // Find k such that |x_hi - k * 2^-7| <= 2^-8.
     let idx = (xhi_frac as u64)
         .wrapping_add(1 << (FPLayoutIEEE754Binary64::FRACTION_LEN - 8))
         .wrapping_shr((FPLayoutIEEE754Binary64::FRACTION_LEN - 7) as u32) as i32;
-    let x_e = xhi_bits.base.get_exponent().wrapping_add(idx >> 7);
+    let x_e = xhi_bits.get_exponent().wrapping_add(idx >> 7);
     let e_x = x_e as f64;
     // hi is exact
     // ulp(hi) = ulp(LOG_2_HI) = ulp(LOG_R1_DD[idx].hi) = 2^-43
-    let hi = multiply_add(e_x, LOG_2_HI, (*(LOG_R1_DD.p() as *const NumberPair).offset(idx as isize)).hi);
+    let hi = multiply_add(e_x, LOG_2_HI, LOG_R1_DD.p().cast::<NumberPair>().offset(idx as isize).hi);
     // lo errors < |e_x| * ulp(LOG_2_LO) + ulp(LOG_R1[idx].lo)
     //           <= 2^11 * 2^(-43-53) = 2^-85
-    let lo = multiply_add(e_x, LOG_2_LO, (*(LOG_R1_DD.p() as *const NumberPair).offset(idx as isize)).lo);
+    let lo = multiply_add(e_x, LOG_2_LO, LOG_R1_DD.p().cast::<NumberPair>().offset(idx as isize).lo);
     // Error bound of e_x * log(2) - log(r1)
-    let err_hi = *(ERR_HI.p() as *const f64).offset((hi == 0.0) as isize);
+    let err_hi = *ERR_HI.p().cast::<f64>().offset((hi == 0.0) as isize);
     // Scale x_dd by 2^(-xh_bits.get_exponent()).
     let s_u = ((x_u & FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_MASK) as isize).wrapping_sub(
         (FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS as isize)
@@ -3144,26 +3123,17 @@ pub unsafe fn log1p(x: f64) -> f64 {
     //   1 <= m_dd.hi < 2
     //   |m_dd.lo| < 2^-52.
     // This is exact.
-    let m_hi = FPRepSemIEEE754Binary64::one(Sign::POS).base.uintval() | xhi_frac;
-    let m_lo: usize = if FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
-        &FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x_dd.lo).base.abs(),
-    ) > x_dd.hi * 5.877471754111438e-39
+    let m_hi = FPRepSemIEEE754Binary64::one(Sign::POS).uintval() | xhi_frac;
+    let m_lo: usize = if FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x_dd.lo).abs().get_val()
+        > x_dd.hi * 5.877471754111438e-39
     {
-        bit_cast::<isize, _>(&raw const x_dd.lo).wrapping_sub(s_u) as usize
+        bit_cast::<isize, _>(x_dd.lo.p()).wrapping_sub(s_u) as usize
     } else {
         0
     };
     let m_dd = NumberPair {
-        lo: FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
-            f64,
-            { FPType::IEEE754_Binary64 as i32 },
-            usize,
-        >::from_usize(m_lo)),
-        hi: FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
-            f64,
-            { FPType::IEEE754_Binary64 as i32 },
-            usize,
-        >::from_usize(m_hi)),
+        lo: FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::from_usize(m_lo).get_val(),
+        hi: FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::from_usize(m_hi).get_val(),
     };
     // Perform range reduction:
     //   r * m - 1 = r * (m_dd.hi + m_dd.lo) - 1
@@ -3176,7 +3146,7 @@ pub unsafe fn log1p(x: f64) -> f64 {
     //   -0x1.69000000000edp-8 < r * m - 1 < 0x1.7f00000000081p-8
     //   |v_lo.hi| <= |r| * |m_dd.lo| < 2^-52
     //   |v_lo.lo| < ulp(v_lo.hi) <= 2^(-52 - 53) = 2^(-105)
-    let r = *(R1.p() as *const f64).offset(idx as isize);
+    let r = *R1.p().cast::<f64>().offset(idx as isize);
     let v_lo = exact_mult(m_dd.lo, r);
     // Perform exact range reduction
 
@@ -3192,9 +3162,9 @@ pub unsafe fn log1p(x: f64) -> f64 {
     // Overall error is bounded by:
     //   C * ulp(v_sq) + err_hi
     let v_sq = v_dd.hi * v_dd.hi;
-    let p0 = multiply_add(v_dd.hi, (*P_COEFFS.p())[1], (*P_COEFFS.p())[0]);
-    let p1 = multiply_add(v_dd.hi, (*P_COEFFS.p())[3], (*P_COEFFS.p())[2]);
-    let p2 = multiply_add(v_dd.hi, (*P_COEFFS.p())[5], (*P_COEFFS.p())[4]);
+    let p0 = multiply_add(v_dd.hi, P_COEFFS.p()[1], P_COEFFS.p()[0]);
+    let p1 = multiply_add(v_dd.hi, P_COEFFS.p()[3], P_COEFFS.p()[2]);
+    let p2 = multiply_add(v_dd.hi, P_COEFFS.p()[5], P_COEFFS.p()[4]);
     let p = polyeval_f64_with_f64_with_3_args(v_sq, v_dd.lo + r1.lo + lo, p0, p1, p2);
     let err = multiply_add(v_sq, P_ERR, err_hi);
     let left = r1.hi + (p - err);

@@ -34,6 +34,7 @@ use crate::lib::string::string;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::{
     TestPartResult, TestPartResultArray, TestPartResultReporterInterface, TestPartResultType,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 /// This helper class can be used to mock out Google Test failure reporting
 /// so that we can test Google Test or code that builds on Google Test.
@@ -49,9 +50,11 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_
 pub struct ScopedFakeTestPartResultReporter {
     pub base: TestPartResultReporterInterface,
     pub intercept_mode: InterceptMode,
-    pub old_reporter: *mut TestPartResultReporterInterface,
-    pub result: *mut TestPartResultArray,
+    pub old_reporter: Ptr<TestPartResultReporterInterface>,
+    pub result: Ptr<TestPartResultArray>,
 }
+
+rt::derives!(ScopedFakeTestPartResultReporter, base: TestPartResultReporterInterface);
 
 /// The two possible mocking modes of this object.
 #[repr(u32)]
@@ -77,12 +80,12 @@ pub static SCOPED_FAKE_TEST_PART_RESULT_REPORTER_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ScopedFakeTestPartResultReporterVtable {
-        destroy: ScopedFakeTestPartResultReporter::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ScopedFakeTestPartResultReporter::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        report_test_part_result: ScopedFakeTestPartResultReporter::report_test_part_result,
+        report_test_part_result: |p0, p1| unsafe { (*p0).report_test_part_result(Ptr::new(p1)) },
     },
 },));
 
@@ -94,7 +97,7 @@ pub static SCOPED_FAKE_TEST_PART_RESULT_REPORTER_VTABLE: rt::Const<(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SingleFailureChecker {
-    pub results: *const TestPartResultArray,
+    pub results: Ptr<TestPartResultArray>,
     pub type_: TestPartResultType,
     pub substr: string,
 }

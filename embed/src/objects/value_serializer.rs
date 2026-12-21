@@ -7,110 +7,111 @@
 
 use super::*;
 use crate::include::v8_wasm;
+use crate::include::v8_local_handle::MaybeLocal;
 use crate::include::v8_value_serializer::{ValueDeserializerDelegateVtable, ValueSerializerDelegateVtable};
 
 impl ValueSerializer {
     pub unsafe fn construct_with_delegate(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        delegate: *mut ValueSerializerDelegate,
+        &self,
+        isolate: Ptr<Isolate>,
+        delegate: Ptr<ValueSerializerDelegate>,
         share_immutable_array_buffer: SharedImmutableArrayBufferMode,
     ) {
-        (*this).isolate = isolate;
-        (*this).delegate = delegate;
-        (*this).buffer = ptr::null_mut();
-        (*this).buffer_size = 0;
-        (*this).buffer_capacity = 0;
-        (*this).has_custom_host_objects = false;
-        (*this).treat_array_buffer_views_as_host_objects = false;
-        (*this).out_of_memory = false;
-        Zone::construct(&raw mut (*this).zone, Isolate::allocator(isolate), c"ValueSerializer".as_ptr());
-        (*this).id_map = IdentityMapZoneAllocationPolicy::<u32>::new(
-            Isolate::heap_mut(isolate),
-            ZoneAllocationPolicy::with_zone(&raw mut (*this).zone),
+        self.m().isolate = isolate;
+        self.m().delegate = delegate;
+        self.m().buffer = Ptr::null();
+        self.m().buffer_size = 0;
+        self.m().buffer_capacity = 0;
+        self.m().has_custom_host_objects = false;
+        self.m().treat_array_buffer_views_as_host_objects = false;
+        self.m().out_of_memory = false;
+        self.zone.construct(isolate.allocator(), c"ValueSerializer".p());
+        self.m().id_map = IdentityMapZoneAllocationPolicy::<u32>::new(
+            isolate.heap_mut(),
+            ZoneAllocationPolicy::with_zone(self.zone.p()),
         );
-        (*this).next_id = 0;
-        (*this).array_buffer_transfer_map = IdentityMapZoneAllocationPolicy::<u32>::new(
-            Isolate::heap_mut(isolate),
-            ZoneAllocationPolicy::with_zone(&raw mut (*this).zone),
+        self.m().next_id = 0;
+        self.m().array_buffer_transfer_map = IdentityMapZoneAllocationPolicy::<u32>::new(
+            isolate.heap_mut(),
+            ZoneAllocationPolicy::with_zone(self.zone.p()),
         );
-        (*this).shared_object_conveyor = ptr::null_mut();
-        (*this).share_immutable_array_buffer = share_immutable_array_buffer;
-        (*this).shared_immutable_backing_stores = VectorBackingStore_2::new();
-        if !(*this).delegate.is_null() {
-            let v8_isolate = (*this).isolate as *mut v8_isolate::Isolate;
-            (*this).has_custom_host_objects = ((**((*this).delegate as *const *const ValueSerializerDelegateVtable))
-                .has_custom_host_object)((*this).delegate, v8_isolate);
+        self.m().shared_object_conveyor = Ptr::null();
+        self.m().share_immutable_array_buffer = share_immutable_array_buffer;
+        self.m().shared_immutable_backing_stores = VectorBackingStore_2::new();
+        if !self.delegate.is_null() {
+            let v8_isolate = self.isolate.cast::<v8_isolate::Isolate>();
+            self.m().has_custom_host_objects = ((*self.delegate.cast::<Ptr<ValueSerializerDelegateVtable>>())
+                .has_custom_host_object)(
+                self.delegate.raw(), v8_isolate.raw()
+            );
         }
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        if !(*this).buffer.is_null() {
-            if !(*this).delegate.is_null() {
-                ((**((*this).delegate as *const *const ValueSerializerDelegateVtable)).free_buffer_memory)(
-                    (*this).delegate,
-                    (*this).buffer as *mut rt::c_void,
+    pub unsafe fn destroy(&self) {
+        if !self.buffer.is_null() {
+            if !self.delegate.is_null() {
+                ((*self.delegate.cast::<Ptr<ValueSerializerDelegateVtable>>()).free_buffer_memory)(
+                    self.delegate.raw(),
+                    self.buffer.raw() as *mut rt::c_void,
                 );
             } else {
-                free((*this).buffer as *mut rt::c_void);
+                free(self.buffer.cast());
             }
         }
-        VectorBackingStore_2::destroy_2(&raw mut (*this).shared_immutable_backing_stores);
-        IdentityMapZoneAllocationPolicy::<u32>::destroy(&raw mut (*this).array_buffer_transfer_map);
-        IdentityMapZoneAllocationPolicy::<u32>::destroy(&raw mut (*this).id_map);
-        Zone::destroy(&raw mut (*this).zone);
+        self.shared_immutable_backing_stores.destroy_2();
+        self.array_buffer_transfer_map.destroy();
+        self.id_map.destroy();
+        self.zone.destroy();
     }
 
     /// Managing allocations of the internal buffer.
-    pub unsafe fn expand_buffer(this: *mut Self, required_capacity: usize) -> Maybe<bool> {
-        let requested_capacity = required_capacity.max((*this).buffer_capacity.wrapping_mul(2)).wrapping_add(64);
+    pub unsafe fn expand_buffer(&self, required_capacity: usize) -> Maybe<bool> {
+        let requested_capacity = required_capacity.max(self.buffer_capacity.wrapping_mul(2)).wrapping_add(64);
         let mut provided_capacity: usize = 0;
-        let new_buffer: *mut rt::c_void;
-        if !(*this).delegate.is_null() {
-            new_buffer = ((**((*this).delegate as *const *const ValueSerializerDelegateVtable))
+        let new_buffer: Ptr<rt::c_void>;
+        if !self.delegate.is_null() {
+            new_buffer = Ptr::new(((*self.delegate.cast::<Ptr<ValueSerializerDelegateVtable>>())
                 .reallocate_buffer_memory)(
-                (*this).delegate,
-                (*this).buffer as *mut rt::c_void,
+                self.delegate.raw(),
+                self.buffer.raw() as *mut rt::c_void,
                 requested_capacity,
-                &raw mut provided_capacity,
-            );
+                provided_capacity.p().raw(),
+            ));
         } else {
-            new_buffer = realloc((*this).buffer as *mut rt::c_void, requested_capacity);
+            new_buffer = realloc(self.buffer.cast(), requested_capacity);
             provided_capacity = requested_capacity;
         }
         if !new_buffer.is_null() {
-            (*this).buffer = new_buffer as *mut u8;
-            (*this).buffer_capacity = provided_capacity;
+            self.m().buffer = new_buffer.cast();
+            self.m().buffer_capacity = provided_capacity;
             just(true)
         } else {
-            (*this).out_of_memory = true;
-            nothing_bool()
+            self.m().out_of_memory = true;
+            nothing::<bool>()
         }
     }
 
-    pub unsafe fn write_js_array_buffer(this: *mut Self, array_buffer: DirectHandle<JSArrayBuffer>) -> Maybe<bool> {
-        if *SharedFlag::to_ref(&JSArrayBuffer::is_shared(array_buffer.arrow().arrow().arrow())) {
-            if (*this).delegate.is_null() {
-                return Self::throw_data_clone_error_with_arg0(
-                    this,
+    pub unsafe fn write_js_array_buffer(&self, array_buffer: DirectHandle<JSArrayBuffer>) -> Maybe<bool> {
+        if *array_buffer.is_shared().to_ref() {
+            if self.delegate.is_null() {
+                return self.throw_data_clone_error_with_arg0(
                     MessageTemplate::DataCloneError,
                     DirectHandle::from_direct_handle_js_array_buffer(array_buffer),
                 );
             }
-            let v8_isolate = (*this).isolate as *mut v8_isolate::Isolate;
-            let index: Maybe<u32> = rt::same_bytes(((**((*this).delegate
-                as *const *const ValueSerializerDelegateVtable))
+            let v8_isolate = self.isolate.cast::<v8_isolate::Isolate>();
+            let index: Maybe<u32> = rt::same_bytes(((*self.delegate.cast::<Ptr<ValueSerializerDelegateVtable>>())
                 .get_shared_array_buffer_id)(
-                (*this).delegate,
-                v8_isolate,
+                self.delegate.raw(),
+                v8_isolate.raw(),
                 rt::same_bytes(Utils::to_local_shared(array_buffer)),
             ));
-            let isolate = (*this).isolate;
-            if Isolate::has_exception(isolate) {
-                return nothing_bool();
+            let isolate = self.isolate;
+            if isolate.has_exception() {
+                return nothing::<bool>();
             }
-            Self::write_tag(this, serialization_tag::SHARED_ARRAY_BUFFER);
-            Self::write_varint_u32(this, Maybe::from_just(&raw const index));
+            self.write_tag(serialization_tag::SHARED_ARRAY_BUFFER);
+            self.write_varint_u32(index.from_just());
             // SharedArrayBuffers that are actually WebAssembly memories need special
             // handling because they have metadata that may diverge from their
             // BackingStore's.
@@ -119,342 +120,303 @@ impl ValueSerializer {
             // WebAssembly.Memory object.
             //
             // See comment for WasmMemoryObject::fix_up_resizable_array_buffer for details.
-            rt::scoped!(
-                shared_ptr<BackingStore>,
-                backing_store = JSArrayBuffer::get_backing_store(array_buffer.arrow().arrow().arrow())
-            );
-            if backing_store.to_bool() && BackingStore::is_wasm_memory(backing_store.arrow()) {
-                if *ResizableFlag::to_ref(&JSArrayBuffer::is_resizable_by_js(array_buffer.arrow().arrow().arrow())) {
+            rt::scoped!(shared_ptr<BackingStore>, backing_store = array_buffer.get_backing_store());
+            if backing_store.to_bool() && backing_store.is_wasm_memory() {
+                if *array_buffer.is_resizable_by_js().to_ref() {
                     let memory = Object::get_property_isolate(
-                        (*this).isolate,
+                        self.isolate,
                         DirectHandle::from_direct_handle_js_array_buffer(array_buffer),
-                        DirectHandle::from_handle_symbol(FactoryBase::array_buffer_wasm_memory_symbol::<Isolate>(
-                            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                        )),
+                        DirectHandle::from_handle_symbol(self.isolate.factory().array_buffer_wasm_memory_symbol()),
                     )
-                    .to_handle_checked();
+                    .to_handle_checked_2();
                     check!(is_wasm_memory_object(memory.deref_object()), c"IsWasmMemoryObject(*memory)");
-                    Self::write_varint_u8(this, wasm_memory_array_buffer_tag::RESIZABLE);
-                    if !Self::write_js_receiver(
-                        this,
-                        DirectHandle::from_handle(cast::<JSReceiver, Object, _, Handle<JSReceiver>>(memory)),
-                    )
-                    .from_maybe(&false)
+                    self.write_varint_u8(wasm_memory_array_buffer_tag::RESIZABLE);
+                    if !self
+                        .write_js_receiver(DirectHandle::from_handle(
+                            cast::<JSReceiver, Object, _, Handle_2<JSReceiver>>(memory),
+                        ))
+                        .from_maybe(Ptr::to(&mut false))
                     {
-                        return nothing_bool();
+                        return nothing::<bool>();
                     }
                 } else {
-                    Self::write_varint_u8(this, wasm_memory_array_buffer_tag::FIXED_LENGTH);
-                    Self::write_varint_usize(this, JSArrayBuffer::byte_length(array_buffer.arrow().arrow().arrow()));
+                    self.write_varint_u8(wasm_memory_array_buffer_tag::FIXED_LENGTH);
+                    self.write_varint_usize(array_buffer.byte_length());
                 }
             }
-            return Self::throw_if_out_of_memory(this);
+            return self.throw_if_out_of_memory();
         }
-        let transfer_entry = IdentityMapZoneAllocationPolicy::find(
-            &raw const (*this).array_buffer_transfer_map,
-            DirectHandle::from_direct_handle_js_array_buffer(array_buffer),
-        );
+        let transfer_entry =
+            self.array_buffer_transfer_map.find(DirectHandle::from_direct_handle_js_array_buffer(array_buffer));
         if !transfer_entry.is_null() {
-            Self::write_tag(this, serialization_tag::ARRAY_BUFFER_TRANSFER);
-            Self::write_varint_u32(this, *transfer_entry);
-            return Self::throw_if_out_of_memory(this);
+            self.write_tag(serialization_tag::ARRAY_BUFFER_TRANSFER);
+            self.write_varint_u32(*transfer_entry);
+            return self.throw_if_out_of_memory();
         }
-        if JSArrayBuffer::was_detached(array_buffer.arrow().arrow().arrow()) {
-            return Self::throw_data_clone_error(this, MessageTemplate::DataCloneErrorDetachedArrayBuffer);
+        if array_buffer.was_detached() {
+            return self.throw_data_clone_error(MessageTemplate::DataCloneErrorDetachedArrayBuffer);
         }
-        let byte_length = JSArrayBuffer::byte_length(array_buffer.arrow().arrow().arrow());
+        let byte_length = array_buffer.byte_length();
         if byte_length > u32::MAX as usize {
-            return Self::throw_data_clone_error_with_arg0(
-                this,
+            return self.throw_data_clone_error_with_arg0(
                 MessageTemplate::DataCloneError,
                 DirectHandle::from_direct_handle_js_array_buffer(array_buffer),
             );
         }
-        let is_resizable = JSArrayBuffer::is_resizable_by_js(array_buffer.arrow().arrow().arrow());
-        if *ResizableFlag::to_ref(&raw const is_resizable) {
-            Self::write_tag(this, serialization_tag::RESIZABLE_ARRAY_BUFFER);
-            Self::write_varint_usize(this, byte_length);
-            Self::write_varint_usize(this, JSArrayBuffer::max_byte_length(array_buffer.arrow().arrow().arrow()));
-            Self::write_raw_bytes(
-                this,
-                JSArrayBuffer::backing_store(array_buffer.arrow().arrow().arrow()),
-                byte_length,
-            );
-            return Self::throw_if_out_of_memory(this);
+        let is_resizable = array_buffer.is_resizable_by_js();
+        if *is_resizable.to_ref() {
+            self.write_tag(serialization_tag::RESIZABLE_ARRAY_BUFFER);
+            self.write_varint_usize(byte_length);
+            self.write_varint_usize(array_buffer.max_byte_length());
+            self.write_raw_bytes(array_buffer.backing_store(), byte_length);
+            return self.throw_if_out_of_memory();
         }
-        if JSArrayBuffer::is_immutable(array_buffer.arrow().arrow().arrow()) {
-            if matches!((*this).share_immutable_array_buffer, SharedImmutableArrayBufferMode::Enabled)
+        if array_buffer.is_immutable() {
+            if matches!(self.share_immutable_array_buffer, SharedImmutableArrayBufferMode::Enabled)
                 && V8_FLAGS.js_postmessage_share_immutable_arraybuffer.to_value()
             {
-                rt::scoped!(
-                    shared_ptr<BackingStore>,
-                    backing_store = JSArrayBuffer::get_backing_store(array_buffer.arrow().arrow().arrow())
-                );
+                rt::scoped!(shared_ptr<BackingStore>, backing_store = array_buffer.get_backing_store());
                 if backing_store.to_bool() {
-                    let it = find_wrap_iter_3(
-                        VectorBackingStore_2::begin_mut(&raw mut (*this).shared_immutable_backing_stores),
-                        VectorBackingStore_2::end_mut(&raw mut (*this).shared_immutable_backing_stores),
-                        &raw const backing_store,
+                    let it = find_ptr_wrap_iter_3(
+                        self.shared_immutable_backing_stores.begin_mut(),
+                        self.shared_immutable_backing_stores.end_mut(),
+                        backing_store.p(),
                     );
                     let id: u32;
-                    if !eq_wrap_iter(
-                        it,
-                        VectorBackingStore_2::end_mut(&raw mut (*this).shared_immutable_backing_stores),
-                    ) {
-                        id = sub_wrap_iter_ptr_ptr(
-                            it,
-                            VectorBackingStore_2::begin_mut(&raw mut (*this).shared_immutable_backing_stores),
-                        ) as u32;
+                    if !eq_wrap_iter(it, self.shared_immutable_backing_stores.end_mut()) {
+                        id = sub_wrap_iter(it, self.shared_immutable_backing_stores.begin_mut()) as u32;
                     } else {
-                        id = VectorBackingStore_2::size(&raw const (*this).shared_immutable_backing_stores) as u32;
-                        VectorBackingStore_2::push_back_copy_7(
-                            &raw mut (*this).shared_immutable_backing_stores,
-                            &raw const backing_store,
-                        );
+                        id = self.shared_immutable_backing_stores.size() as u32;
+                        self.shared_immutable_backing_stores.push_back_copy_7(backing_store.p());
                     }
-                    Self::write_tag(this, serialization_tag::SHARED_IMMUTABLE_ARRAY_BUFFER);
-                    Self::write_varint_u32(this, id);
-                    return Self::throw_if_out_of_memory(this);
+                    self.write_tag(serialization_tag::SHARED_IMMUTABLE_ARRAY_BUFFER);
+                    self.write_varint_u32(id);
+                    return self.throw_if_out_of_memory();
                 }
             }
-            Self::write_tag(this, serialization_tag::IMMUTABLE_ARRAY_BUFFER);
+            self.write_tag(serialization_tag::IMMUTABLE_ARRAY_BUFFER);
         } else {
-            Self::write_tag(this, serialization_tag::ARRAY_BUFFER);
+            self.write_tag(serialization_tag::ARRAY_BUFFER);
         }
-        Self::write_varint_usize(this, byte_length);
-        Self::write_raw_bytes(this, JSArrayBuffer::backing_store(array_buffer.arrow().arrow().arrow()), byte_length);
-        Self::throw_if_out_of_memory(this)
+        self.write_varint_usize(byte_length);
+        self.write_raw_bytes(array_buffer.backing_store(), byte_length);
+        self.throw_if_out_of_memory()
     }
 
-    pub unsafe fn write_wasm_module(this: *mut Self, object: DirectHandle<WasmModuleObject>) -> Maybe<bool> {
-        if (*this).delegate.is_null() {
-            return Self::throw_data_clone_error_with_arg0(
-                this,
+    pub unsafe fn write_wasm_module(&self, object: DirectHandle<WasmModuleObject>) -> Maybe<bool> {
+        if self.delegate.is_null() {
+            return self.throw_data_clone_error_with_arg0(
                 MessageTemplate::DataCloneError,
-                DirectHandle::<Object>::from_direct_handle_wasm_module_object(object),
+                DirectHandle::<Object, Handle<Object>>::from_direct_handle_wasm_module_object(object),
             );
         }
-        let transfer_id: Maybe<u32> = rt::same_bytes(((**((*this).delegate
-            as *const *const ValueSerializerDelegateVtable))
+        let transfer_id: Maybe<u32> = rt::same_bytes(((*self.delegate.cast::<Ptr<ValueSerializerDelegateVtable>>())
             .get_wasm_module_transfer_id)(
-            (*this).delegate,
-            (*this).isolate as *mut v8_isolate::Isolate,
+            self.delegate.raw(),
+            self.isolate.raw() as *mut v8_isolate::Isolate,
             rt::same_bytes(Utils::to_local_wasm_module_object(object)),
         ));
-        let isolate = (*this).isolate;
-        if Isolate::has_exception(isolate) {
-            return nothing_bool();
+        let isolate = self.isolate;
+        if isolate.has_exception() {
+            return nothing::<bool>();
         }
         let mut id: u32 = 0;
-        if Maybe::to(&raw const transfer_id, &raw mut id) {
-            Self::write_tag(this, serialization_tag::WASM_MODULE_TRANSFER);
-            Self::write_varint_u32(this, id);
+        if transfer_id.to(id.p()) {
+            self.write_tag(serialization_tag::WASM_MODULE_TRANSFER);
+            self.write_varint_u32(id);
             return just(true);
         }
-        Self::throw_if_out_of_memory(this)
+        self.throw_if_out_of_memory()
     }
 
-    pub unsafe fn write_shared_object(this: *mut Self, object: DirectHandle<HeapObject>) -> Maybe<bool> {
-        if (*this).delegate.is_null() || !Isolate::has_shared_space((*this).isolate) {
-            return Self::throw_data_clone_error_with_arg0(
-                this,
+    pub unsafe fn write_shared_object(&self, object: DirectHandle<HeapObject>) -> Maybe<bool> {
+        if self.delegate.is_null() || !self.isolate.has_shared_space() {
+            return self.throw_data_clone_error_with_arg0(
                 MessageTemplate::DataCloneError,
-                DirectHandle::<Object>::from_direct_handle_heap_object(object),
+                DirectHandle::<Object, Handle<Object>>::from_direct_handle_heap_object(object),
             );
         }
         // The first time a shared object is serialized, a new conveyor is made. This
         // conveyor is used for every shared object in this serialization and
         // subsequent deserialization sessions. The embedder owns the lifetime of the
         // conveyor.
-        if (*this).shared_object_conveyor.is_null() {
-            let v8_isolate = (*this).isolate as *mut v8_isolate::Isolate;
+        if self.shared_object_conveyor.is_null() {
+            let v8_isolate = self.isolate.cast::<v8_isolate::Isolate>();
             rt::object!(v8_conveyor = SharedValueConveyor::construct(v8_isolate));
-            (*this).shared_object_conveyor = (*v8_conveyor).private.get();
-            if !((**((*this).delegate as *const *const ValueSerializerDelegateVtable)).adopt_shared_value_conveyor)(
-                (*this).delegate,
-                v8_isolate,
-                v8_conveyor,
+            self.m().shared_object_conveyor = v8_conveyor.private.get();
+            if !((*self.delegate.cast::<Ptr<ValueSerializerDelegateVtable>>()).adopt_shared_value_conveyor)(
+                self.delegate.raw(),
+                v8_isolate.raw(),
+                v8_conveyor.raw(),
             ) {
-                (*this).shared_object_conveyor = ptr::null_mut();
-                let isolate = (*this).isolate;
-                if Isolate::has_exception(isolate) {
-                    return nothing_bool();
+                self.m().shared_object_conveyor = Ptr::null();
+                let isolate = self.isolate;
+                if isolate.has_exception() {
+                    return nothing::<bool>();
                 }
-                return nothing_bool();
+                return nothing::<bool>();
             }
         }
-        Self::write_tag(this, serialization_tag::SHARED_OBJECT);
-        Self::write_varint_u32(
-            this,
-            SharedObjectConveyorHandles::persist((*this).shared_object_conveyor, object.deref_heap_object()),
-        );
-        Self::throw_if_out_of_memory(this)
+        self.write_tag(serialization_tag::SHARED_OBJECT);
+        self.write_varint_u32(self.shared_object_conveyor.persist(object.deref_heap_object()));
+        self.throw_if_out_of_memory()
     }
 
-    pub unsafe fn write_host_object(this: *mut Self, object: DirectHandle<JSObject>) -> Maybe<bool> {
-        Self::write_tag(this, serialization_tag::HOST_OBJECT);
-        if (*this).delegate.is_null() {
-            Isolate::throw(
-                (*this).isolate,
+    pub unsafe fn write_host_object(&self, object: DirectHandle<JSObject>) -> Maybe<bool> {
+        self.write_tag(serialization_tag::HOST_OBJECT);
+        if self.delegate.is_null() {
+            self.isolate.throw(
                 TaggedObject::from_tagged_impl(
-                    Factory::new_error_js_function(
-                        Isolate::factory((*this).isolate),
-                        DirectHandle::from_handle(Isolate::error_function((*this).isolate)),
-                        MessageTemplate::DataCloneError,
-                        object,
-                    )
-                    .deref()
-                    .base
-                    .base,
+                    self.isolate
+                        .factory()
+                        .new_error_js_function_js_object(
+                            DirectHandle::from_handle(self.isolate.error_function()),
+                            MessageTemplate::DataCloneError,
+                            object,
+                        )
+                        .deref()
+                        .base
+                        .base,
                 ),
-                ptr::null_mut(),
+                Ptr::null(),
                 false,
             );
-            return nothing_bool();
+            return nothing::<bool>();
         }
-        let v8_isolate = (*this).isolate as *mut v8_isolate::Isolate;
-        rt::same_bytes::<_, Maybe<bool>>(((**((*this).delegate as *const *const ValueSerializerDelegateVtable))
+        let v8_isolate = self.isolate.cast::<v8_isolate::Isolate>();
+        rt::same_bytes::<_, Maybe<bool>>(((*self.delegate.cast::<Ptr<ValueSerializerDelegateVtable>>())
             .write_host_object)(
-            (*this).delegate,
-            v8_isolate,
+            self.delegate.raw(),
+            v8_isolate.raw(),
             rt::same_bytes(Utils::to_local_js_object(object)),
         ));
-        let isolate = (*this).isolate;
-        if Isolate::has_exception(isolate) {
-            return nothing_bool();
+        let isolate = self.isolate;
+        if isolate.has_exception() {
+            return nothing::<bool>();
         }
-        Self::throw_if_out_of_memory(this)
+        self.throw_if_out_of_memory()
     }
 
-    pub unsafe fn is_host_object(this: *mut Self, js_object: DirectHandle<JSObject>) -> Maybe<bool> {
-        if !(*this).has_custom_host_objects {
-            return just(
-                JSObject::get_embedder_field_count_with_map(HeapObject::map(
-                    js_object.arrow().arrow().arrow() as *const HeapObject
-                )) != 0,
-            );
+    pub unsafe fn is_host_object(&self, js_object: DirectHandle<JSObject>) -> Maybe<bool> {
+        if !self.has_custom_host_objects {
+            return just(JSObject::get_embedder_field_count_with_map(js_object.map()) != 0);
         }
-        let v8_isolate = (*this).isolate as *mut v8_isolate::Isolate;
-        let result: Maybe<bool> =
-            rt::same_bytes(((**((*this).delegate as *const *const ValueSerializerDelegateVtable)).is_host_object)(
-                (*this).delegate,
-                v8_isolate,
-                rt::same_bytes(Utils::to_local_js_object(js_object)),
-            ));
-        let isolate = (*this).isolate;
-        if Isolate::has_exception(isolate) {
-            return nothing_bool();
+        let v8_isolate = self.isolate.cast::<v8_isolate::Isolate>();
+        let result: Maybe<bool> = rt::same_bytes(((*self.delegate.cast::<Ptr<ValueSerializerDelegateVtable>>())
+            .is_host_object)(
+            self.delegate.raw(),
+            v8_isolate.raw(),
+            rt::same_bytes(Utils::to_local_js_object(js_object)),
+        ));
+        let isolate = self.isolate;
+        if isolate.has_exception() {
+            return nothing::<bool>();
         }
-        if (*this).out_of_memory {
-            return Self::throw_if_out_of_memory(this);
+        if self.out_of_memory {
+            return self.throw_if_out_of_memory();
         }
         result
     }
 
     #[inline(never)]
     pub unsafe fn throw_data_clone_error_with_arg0(
-        this: *mut Self,
+        &self,
         index: MessageTemplate,
-        arg0: DirectHandle<Object>,
+        arg0: DirectHandle<Object, Handle<Object>>,
     ) -> Maybe<bool> {
         let message: DirectHandle<String> = {
-            let mut t = rt::room!([DirectHandle<Object>; 1]);
+            let mut t = rt::room!([DirectHandle<Object, Handle<Object>>; 1]);
             MessageFormatter::format(
-                (*this).isolate,
+                self.isolate,
                 index,
                 if arg0.is_null() {
-                    ConstVector::<DirectHandle<Object>>::new()
+                    Vector::<DirectHandle<Object, Handle<Object>>>::new()
                 } else {
                     t = [arg0];
-                    vector_of_initializer_list(initializer_list::<DirectHandle<Object>>::of(&raw const t))
+                    vector_of_initializer_list(initializer_list::<DirectHandle<Object, Handle<Object>>>::of(
+                        t.p().raw(),
+                    ))
                 },
             )
         };
-        if !(*this).delegate.is_null() {
-            ((**((*this).delegate as *const *const ValueSerializerDelegateVtable)).throw_data_clone_error)(
-                (*this).delegate,
+        if !self.delegate.is_null() {
+            ((*self.delegate.cast::<Ptr<ValueSerializerDelegateVtable>>()).throw_data_clone_error)(
+                self.delegate.raw(),
                 rt::same_bytes(Utils::to_local_string(message)),
             );
         } else {
-            Isolate::throw(
-                (*this).isolate,
+            self.isolate.throw(
                 TaggedObject::from_tagged_impl(
-                    Factory::new_error_js_function_string(
-                        Isolate::factory((*this).isolate),
-                        DirectHandle::from_handle(Isolate::error_function((*this).isolate)),
-                        message,
-                        DirectHandle::new(),
-                    )
-                    .deref()
-                    .base
-                    .base,
+                    self.isolate
+                        .factory()
+                        .new_error_js_function_string(
+                            DirectHandle::from_handle(self.isolate.error_function()),
+                            message,
+                            DirectHandle::new(),
+                        )
+                        .deref()
+                        .base
+                        .base,
                 ),
-                ptr::null_mut(),
+                Ptr::null(),
                 false,
             );
         }
-        nothing_bool()
+        nothing::<bool>()
     }
 }
 
 impl ValueDeserializer {
     pub unsafe fn read_js_array_buffer(
-        this: *mut Self,
+        &self,
         is_shared: SharedFlag,
         is_resizable: ResizableFlag,
         is_immutable: bool,
     ) -> MaybeDirectHandle<JSArrayBuffer> {
-        let id = (*this).next_id;
-        (*this).next_id = id.wrapping_add(1);
-        if *SharedFlag::to_ref(&raw const is_shared) {
+        let id = self.next_id;
+        self.m().next_id = id.wrapping_add(1);
+        if *is_shared.to_ref() {
             let mut clone_id: u32 = 0;
             let mut sab_value = Local::<SharedArrayBuffer>::new();
-            if !Maybe::to(&Self::read_varint_u32(this), &raw mut clone_id)
-                || (*this).delegate.is_null()
-                || !MaybeLocal::to_local(
-                    &rt::same_bytes::<_, MaybeLocal<SharedArrayBuffer>>(((**((*this).delegate
-                        as *const *const ValueDeserializerDelegateVtable))
-                        .get_shared_array_buffer_from_id)(
-                        (*this).delegate,
-                        (*this).isolate as *mut v8_isolate::Isolate,
-                        clone_id,
-                    )),
-                    &raw mut sab_value,
-                )
+            if !self.read_varint_u32().to(clone_id.p())
+                || self.delegate.is_null()
+                || !rt::same_bytes::<_, MaybeLocal<SharedArrayBuffer>>(((*self
+                    .delegate
+                    .cast::<Ptr<ValueDeserializerDelegateVtable>>())
+                .get_shared_array_buffer_from_id)(
+                    self.delegate.raw(),
+                    self.isolate.raw() as *mut v8_isolate::Isolate,
+                    clone_id,
+                ))
+                .to_local(sab_value.p())
             {
-                let isolate = (*this).isolate;
-                if Isolate::has_exception(isolate) {
+                let isolate = self.isolate;
+                if isolate.has_exception() {
                     return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
                 }
                 return MaybeDirectHandle::new();
             }
-            let mut array_buffer = Utils::open_direct_handle_shared_array_buffer(Local::deref(&raw const sab_value));
-            Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_js_array_buffer(array_buffer));
-            rt::scoped!(
-                shared_ptr<BackingStore>,
-                backing_store = JSArrayBuffer::get_backing_store(array_buffer.arrow().arrow().arrow())
-            );
-            if backing_store.to_bool() && BackingStore::is_wasm_memory(backing_store.arrow()) {
+            let mut array_buffer = Utils::open_direct_handle_shared_array_buffer(sab_value.deref());
+            self.add_object_with_id(id, DirectHandle::from_direct_handle_js_array_buffer(array_buffer));
+            rt::scoped!(shared_ptr<BackingStore>, backing_store = array_buffer.get_backing_store());
+            if backing_store.to_bool() && backing_store.is_wasm_memory() {
                 JSReceiver::set_integrity_level(
-                    (*this).isolate,
+                    self.isolate,
                     DirectHandle::from_direct_handle_js_array_buffer(array_buffer),
                     FROZEN,
                     ShouldThrow::DontThrow,
                 )
                 .check();
                 let mut resizable_subtag: u8 = 0;
-                if !Maybe::to(&Self::read_varint_u8(this), &raw mut resizable_subtag) {
+                if !self.read_varint_u8().to(resizable_subtag.p()) {
                     return MaybeDirectHandle::new();
                 }
                 if resizable_subtag == wasm_memory_array_buffer_tag::RESIZABLE {
-                    JSArrayBuffer::set_is_resizable_by_js(
-                        array_buffer.arrow().arrow().arrow(),
-                        ResizableFlag::new(true),
-                    );
+                    array_buffer.set_is_resizable_by_js(ResizableFlag::new(true));
                     // GSABs don't use byte_length getter; avoid DCHECK from firing.
-                    JSArrayBuffer::set_byte_length(array_buffer.arrow().arrow().arrow(), 0);
-                    let mut wasm_memory_obj = DirectHandle::<Object>::new();
-                    if !Self::read_object(this).to_handle(&raw mut wasm_memory_obj) {
+                    array_buffer.set_byte_length(0);
+                    let mut wasm_memory_obj = DirectHandle::<Object, Handle<Object>>::new();
+                    if !self.read_object().to_handle_direct_handle_ptr(wasm_memory_obj.p()) {
                         return MaybeDirectHandle::new();
                     }
                     if !is_wasm_memory_object(wasm_memory_obj.deref_object()) {
@@ -465,32 +427,27 @@ impl ValueDeserializer {
                     // If it is not the primary buffer (e.g. displaced by
                     // toFixedLengthBuffer()), we must fix up max_byte_length and establish
                     // the link to the WasmMemoryObject here.
-                    WasmMemoryObject::fix_up_resizable_array_buffer(
-                        cast::<WasmMemoryObject, Object, _, Tagged<WasmMemoryObject>>(wasm_memory_obj.deref_object())
-                            .arrow(),
-                        array_buffer.deref(),
-                    );
+                    cast::<WasmMemoryObject, Object, _, Tagged<WasmMemoryObject>>(wasm_memory_obj.deref_object())
+                        .fix_up_resizable_array_buffer(array_buffer.deref());
                     Object::set_property_isolate(
-                        (*this).isolate,
+                        self.isolate,
                         DirectHandle::from_direct_handle_js_array_buffer(array_buffer),
-                        DirectHandle::from_handle_symbol(FactoryBase::array_buffer_wasm_memory_symbol::<Isolate>(
-                            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                        )),
+                        DirectHandle::from_handle_symbol(self.isolate.factory().array_buffer_wasm_memory_symbol()),
                         wasm_memory_obj,
                         StoreOrigin::MaybeKeyed,
-                        nothing_should_throw(),
+                        nothing::<ShouldThrow>(),
                     )
                     .check();
                 } else if resizable_subtag == wasm_memory_array_buffer_tag::FIXED_LENGTH {
                     let mut byte_length: usize = 0;
-                    if !Maybe::to(&Self::read_varint_usize(this), &raw mut byte_length) {
+                    if !self.read_varint_usize().to(byte_length.p()) {
                         return MaybeDirectHandle::new();
                     }
-                    if byte_length > JSArrayBuffer::byte_length(array_buffer.arrow().arrow().arrow()) {
+                    if byte_length > array_buffer.byte_length() {
                         return MaybeDirectHandle::new();
                     }
-                    JSArrayBuffer::set_byte_length(array_buffer.arrow().arrow().arrow(), byte_length);
-                    JSArrayBuffer::set_max_byte_length(array_buffer.arrow().arrow().arrow(), byte_length);
+                    array_buffer.set_byte_length(byte_length);
+                    array_buffer.set_max_byte_length(byte_length);
                 } else {
                     return MaybeDirectHandle::new();
                 }
@@ -498,154 +455,142 @@ impl ValueDeserializer {
             return MaybeDirectHandle::from_direct_handle(array_buffer);
         }
         let mut byte_length: usize = 0;
-        if !Self::read_size_t(this, &raw mut byte_length) {
+        if !self.read_size_t(byte_length.p()) {
             return MaybeDirectHandle::new();
         }
         let mut max_byte_length = byte_length;
-        if *ResizableFlag::to_ref(&raw const is_resizable) {
-            if !Self::read_size_t(this, &raw mut max_byte_length) {
+        if *is_resizable.to_ref() {
+            if !self.read_size_t(max_byte_length.p()) {
                 return MaybeDirectHandle::new();
             }
             if byte_length > max_byte_length {
                 return MaybeDirectHandle::new();
             }
         }
-        if byte_length > rt::ptr_diff((*this).end, (*this).position) as usize {
+        if byte_length > rt::ptr_diff(self.end, self.position) as usize {
             return MaybeDirectHandle::new();
         }
-        let result = MaybeDirectHandle::from_maybe_handle(Factory::new_js_array_buffer_and_backing_store_usize(
-            Isolate::factory((*this).isolate),
-            byte_length,
-            max_byte_length,
-            InitializedFlag::new(false),
-            if *ResizableFlag::to_ref(&raw const is_resizable) {
-                ResizableFlag::new(true)
-            } else {
-                ResizableFlag::new(false)
-            },
-            AllocationType::Young,
-        ));
-        let mut array_buffer = DirectHandle::<JSArrayBuffer>::new();
-        if !result.to_handle(&raw mut array_buffer) {
+        let result =
+            MaybeDirectHandle::from_maybe_handle(self.isolate.factory().new_js_array_buffer_and_backing_store_usize(
+                byte_length,
+                max_byte_length,
+                InitializedFlag::new(false),
+                if *is_resizable.to_ref() { ResizableFlag::new(true) } else { ResizableFlag::new(false) },
+                AllocationType::Young,
+            ));
+        let mut array_buffer = <DirectHandle<JSArrayBuffer>>::new();
+        if !result.to_handle(array_buffer.p()) {
             return result;
         }
         if is_immutable {
-            JSArrayBuffer::make_immutable(array_buffer.arrow().arrow().arrow(), (*this).isolate);
+            array_buffer.make_immutable(self.isolate);
         }
         if byte_length > 0 {
-            rt::memcpy(
-                JSArrayBuffer::backing_store(array_buffer.arrow().arrow().arrow()),
-                (*this).position as *const rt::c_void,
-                byte_length,
-            );
+            rt::memcpy(array_buffer.backing_store(), self.position.cast::<rt::c_void>(), byte_length);
         }
-        (*this).position = (*this).position.add(byte_length);
-        Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_js_array_buffer(array_buffer));
+        self.m().position = self.position.add(byte_length);
+        self.add_object_with_id(id, DirectHandle::from_direct_handle_js_array_buffer(array_buffer));
         MaybeDirectHandle::from_direct_handle(array_buffer)
     }
 }
 
 impl ValueDeserializer {
-    pub unsafe fn read_wasm_module_transfer(this: *mut Self) -> MaybeDirectHandle<JSObject> {
+    pub unsafe fn read_wasm_module_transfer(&self) -> MaybeDirectHandle<JSObject> {
         let mut transfer_id: u32 = 0;
         let mut module_value = Local::<Value>::new();
-        if !Maybe::to(&Self::read_varint_u32(this), &raw mut transfer_id)
-            || (*this).delegate.is_null()
-            || !MaybeLocal::<v8_wasm::WasmModuleObject>::to_local_2(
-                &rt::same_bytes::<_, MaybeLocal<v8_wasm::WasmModuleObject>>(((**((*this).delegate
-                    as *const *const ValueDeserializerDelegateVtable))
-                    .get_wasm_module_from_id)(
-                    (*this).delegate,
-                    (*this).isolate as *mut v8_isolate::Isolate,
-                    transfer_id,
-                )),
-                &raw mut module_value,
-            )
+        if !self.read_varint_u32().to(transfer_id.p())
+            || self.delegate.is_null()
+            || !rt::same_bytes::<_, MaybeLocal<v8_wasm::WasmModuleObject>>(((*self
+                .delegate
+                .cast::<Ptr<ValueDeserializerDelegateVtable>>())
+            .get_wasm_module_from_id)(
+                self.delegate.raw(),
+                self.isolate.raw() as *mut v8_isolate::Isolate,
+                transfer_id,
+            ))
+            .to_local_2(module_value.p())
         {
-            let isolate = (*this).isolate;
-            if Isolate::has_exception(isolate) {
+            let isolate = self.isolate;
+            if isolate.has_exception() {
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
             return MaybeDirectHandle::new();
         }
-        let id = (*this).next_id;
-        (*this).next_id = id.wrapping_add(1);
-        let module = cast::<JSObject, Object, _, DirectHandle<JSObject>>(Utils::open_direct_handle_data(Local::deref(
-            &raw const module_value,
-        )
-            as *const Data));
-        Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_js_object(module));
+        let id = self.next_id;
+        self.m().next_id = id.wrapping_add(1);
+        let module = cast::<JSObject, Object, _, DirectHandle<JSObject>>(Utils::open_direct_handle_data(
+            module_value.deref().cast(),
+        ));
+        self.add_object_with_id(id, DirectHandle::from_direct_handle_js_object(module));
         MaybeDirectHandle::from_direct_handle(module)
     }
 }
 
 impl ValueDeserializer {
-    pub unsafe fn read_shared_object(this: *mut Self) -> MaybeDirectHandle<HeapObject> {
-        stack_check!((*this).isolate, MaybeDirectHandle::<HeapObject>::new());
-        let id = (*this).next_id;
-        (*this).next_id = id.wrapping_add(1);
+    pub unsafe fn read_shared_object(&self) -> MaybeDirectHandle<HeapObject> {
+        stack_check!(self.isolate, MaybeDirectHandle::<HeapObject>::new());
+        let id = self.next_id;
+        self.m().next_id = id.wrapping_add(1);
         let mut shared_object_id: u32 = 0;
-        if !Maybe::to(&Self::read_varint_u32(this), &raw mut shared_object_id) {
-            let isolate = (*this).isolate;
-            if Isolate::has_exception(isolate) {
+        if !self.read_varint_u32().to(shared_object_id.p()) {
+            let isolate = self.isolate;
+            if isolate.has_exception() {
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
             return MaybeDirectHandle::new();
         }
-        if (*this).delegate.is_null() {
-            throw_deserialization_exception_if_none_pending((*this).isolate);
+        if self.delegate.is_null() {
+            throw_deserialization_exception_if_none_pending(self.isolate);
             return MaybeDirectHandle::new();
         }
-        if (*this).shared_object_conveyor.is_null() {
-            let conveyor: *const SharedValueConveyor = ((**((*this).delegate
-                as *const *const ValueDeserializerDelegateVtable))
+        if self.shared_object_conveyor.is_null() {
+            let conveyor = Ptr::new(((*self.delegate.cast::<Ptr<ValueDeserializerDelegateVtable>>())
                 .get_shared_value_conveyor)(
-                (*this).delegate, (*this).isolate as *mut v8_isolate::Isolate
-            );
+                self.delegate.raw(), self.isolate.raw() as *mut v8_isolate::Isolate
+            ));
             if conveyor.is_null() {
-                let isolate = (*this).isolate;
-                if Isolate::has_exception(isolate) {
+                let isolate = self.isolate;
+                if isolate.has_exception() {
                     return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
                 }
                 return MaybeDirectHandle::new();
             }
-            (*this).shared_object_conveyor = (*conveyor).private.get();
+            self.m().shared_object_conveyor = conveyor.private.get();
         }
-        let shared_object = DirectHandle::<HeapObject>::with_object_heap_object(
-            SharedObjectConveyorHandles::get_persisted((*this).shared_object_conveyor, shared_object_id),
-            (*this).isolate,
+        let shared_object = <DirectHandle<HeapObject>>::with_object_heap_object(
+            self.shared_object_conveyor.get_persisted(shared_object_id),
+            self.isolate,
         );
-        Self::add_object_with_id(this, id, cast::<JSReceiver, HeapObject, _, _>(shared_object));
+        self.add_object_with_id(id, cast::<JSReceiver, HeapObject, _, _>(shared_object));
         MaybeDirectHandle::from_direct_handle(shared_object)
     }
 
-    pub unsafe fn read_host_object(this: *mut Self) -> MaybeDirectHandle<JSObject> {
-        if (*this).delegate.is_null() {
+    pub unsafe fn read_host_object(&self) -> MaybeDirectHandle<JSObject> {
+        if self.delegate.is_null() {
             return MaybeDirectHandle::new();
         }
-        stack_check!((*this).isolate, MaybeDirectHandle::<JSObject>::new());
-        let id = (*this).next_id;
-        (*this).next_id = id.wrapping_add(1);
-        let v8_isolate = (*this).isolate as *mut v8_isolate::Isolate;
+        stack_check!(self.isolate, MaybeDirectHandle::<JSObject>::new());
+        let id = self.next_id;
+        self.m().next_id = id.wrapping_add(1);
+        let v8_isolate = self.isolate.cast::<v8_isolate::Isolate>();
         let mut object = Local::<v8_object::Object>::new();
-        if !MaybeLocal::to_local(
-            &rt::same_bytes::<_, MaybeLocal<v8_object::Object>>(((**((*this).delegate
-                as *const *const ValueDeserializerDelegateVtable))
-                .read_host_object)(
-                (*this).delegate, v8_isolate
-            )),
-            &raw mut object,
-        ) {
-            let isolate = (*this).isolate;
-            if Isolate::has_exception(isolate) {
+        if !rt::same_bytes::<_, MaybeLocal<v8_object::Object>>(((*self
+            .delegate
+            .cast::<Ptr<ValueDeserializerDelegateVtable>>())
+        .read_host_object)(
+            self.delegate.raw(), v8_isolate.raw()
+        ))
+        .to_local(object.p())
+        {
+            let isolate = self.isolate;
+            if isolate.has_exception() {
                 return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
             }
             return MaybeDirectHandle::new();
         }
-        let js_object = cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(Utils::open_direct_handle_object(
-            Local::deref(&raw const object),
-        ));
-        Self::add_object_with_id(this, id, DirectHandle::from_direct_handle_js_object(js_object));
+        let js_object =
+            cast::<JSObject, JSReceiver, _, DirectHandle<JSObject>>(Utils::open_direct_handle_object(object.deref()));
+        self.add_object_with_id(id, DirectHandle::from_direct_handle_js_object(js_object));
         MaybeDirectHandle::from_direct_handle(js_object)
     }
 }

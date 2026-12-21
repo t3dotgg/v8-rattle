@@ -6,6 +6,7 @@
 
 use crate::include::cppgc::internal::api_constants::{CAGED_HEAP_DEFAULT_RESERVATION_SIZE, MB};
 use crate::include::cppgc::internal::caged_heap::CagedHeapBase;
+use rt::{Place as _, Ptr, Text as _};
 
 /// AgeTable is the bytemap needed for the fast generation check in the write
 /// barrier. AgeTable contains entries that correspond to 4096 bytes memory
@@ -48,13 +49,13 @@ impl AgeTable {
     }
 
     #[inline]
-    pub unsafe fn set_age(this: *mut Self, cage_offset: usize, age: AgeTableAge) {
-        *(&raw mut (*this).table as *mut AgeTableAge).add((*this).card(cage_offset)) = age;
+    pub unsafe fn set_age(&self, cage_offset: usize, age: AgeTableAge) {
+        *self.table.p().cast::<AgeTableAge>().add(self.card(cage_offset)).m() = age;
     }
 
     #[inline(always)]
-    pub unsafe fn get_age(this: *const Self, cage_offset: usize) -> AgeTableAge {
-        *(&raw const (*this).table as *const AgeTableAge).add((*this).card(cage_offset))
+    pub unsafe fn get_age(&self, cage_offset: usize) -> AgeTableAge {
+        *self.table.p().cast::<AgeTableAge>().add(self.card(cage_offset))
     }
 
     #[inline(always)]
@@ -74,7 +75,7 @@ pub struct CagedHeapLocalData {
 
 impl CagedHeapLocalData {
     #[inline(always)]
-    pub unsafe fn get() -> *mut Self { CagedHeapBase::get_base() as *mut Self }
+    pub unsafe fn get() -> Ptr<Self> { Ptr::new(CagedHeapBase::get_base() as *mut Self) }
 
     #[inline]
     pub unsafe fn calculate_local_data_size_for_heap_size(heap_size: usize) -> usize {

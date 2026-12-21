@@ -7,6 +7,9 @@
 use crate::src::common::globals::{MAX_UINT32, SYSTEM_POINTER_SIZE};
 use crate::src::wasm::wasm_constants::WASM_PAGE_SIZE;
 use crate::src::wasm::wasm_engine::{max_mem32_pages, max_mem64_pages};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// These constants limit the amount of *declared* memory. At runtime, memory can
 /// only grow up to kV8MaxWasmMemory{32,64}Pages.

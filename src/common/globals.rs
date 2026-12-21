@@ -13,7 +13,7 @@ use crate::include::v8_internal::{
 use crate::include::v8_maybe::New;
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::flags;
-use crate::src::base::flags::{Eq, IsolateMarkingFlags};
+use crate::src::base::flags::IsolateMarkingFlags;
 use crate::src::base::hashing::HashValueWithId;
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::bit_cast;
@@ -30,6 +30,7 @@ use crate::src::base::enum_set::EnumSet;
 use crate::src::base::strong_alias::{AdaptArguments, GCEpoch, JSDispatchHandle, SharedFlag};
 #[cfg(feature = "v8")]
 use crate::src::copies::common::globals::absl_hash_value;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Minimum stack size in KB required by compilers.
 pub const STACK_SPACE_REQUIRED_FOR_COMPILATION: i32 = 40;
@@ -115,7 +116,7 @@ pub const INTPTR_SIZE: i32 = size_of::<isize>() as i32;
 
 pub const U_INTPTR_SIZE: i32 = size_of::<usize>() as i32;
 
-pub const SYSTEM_POINTER_SIZE: i32 = size_of::<*mut rt::c_void>() as i32;
+pub const SYSTEM_POINTER_SIZE: i32 = size_of::<Ptr<rt::c_void>>() as i32;
 
 pub static SYSTEM_POINTER_SIZE_STATIC: rt::Const<i32> = rt::Const::new(SYSTEM_POINTER_SIZE);
 
@@ -132,7 +133,7 @@ pub const DOUBLE_SIZE_LOG2: i32 = 3;
 /// The maximal length of the string representation for a double value.
 /// 1) The max length for values in the scientific notation (e.g.
 /// "-2.2250738585072020E-308"). is 24:
-/// - 17 decimal digits, see base::BASE10_MAXIMAL_LENGTH (dtoa.h)
+/// - 17 decimal digits, see base::kBase10MaximalLength (dtoa.h)
 /// - 1 sign
 /// - 1 decimal point
 /// - 1 E or e
@@ -195,7 +196,8 @@ pub const TAGGED_SIZE_LOG2: i32 = 2;
 /// virtual memory ranges (PR_SET_VMA_ANON_NAME on Linux).
 /// TODO(saelo): It might be nicer to have one name per table type, e.g.
 /// v8-external-pointer-table, v8-trusted-pointer-table, etc.
-pub static POINTER_TABLE_ADDRESS_SPACE_NAME: rt::Global<*const i8> = rt::Global::new(c"v8-pointer-table".as_ptr());
+pub static POINTER_TABLE_ADDRESS_SPACE_NAME: rt::Global<Ptr<i8>> =
+    rt::Global::new(Ptr::new(c"v8-pointer-table".as_ptr()));
 
 #[cfg(feature = "v8")]
 pub const NULL_JS_DISPATCH_HANDLE: JSDispatchHandle = JSDispatchHandle { value: 0, _of: PhantomData };
@@ -387,19 +389,19 @@ pub unsafe fn hash_value(mode: LanguageMode) -> usize { mode as usize }
 rt::forward!(LanguageMode as HashValueWithId: hash_value(mode: Self) -> usize = hash_value);
 
 #[inline]
-pub unsafe fn language_mode2_string(mode: LanguageMode) -> *const i8 {
+pub unsafe fn language_mode2_string(mode: LanguageMode) -> Ptr<i8> {
     match mode {
-        LanguageMode::Sloppy => c"sloppy".as_ptr(),
-        LanguageMode::Strict => c"strict".as_ptr(),
+        LanguageMode::Sloppy => c"sloppy".p(),
+        LanguageMode::Strict => c"strict".p(),
     }
 }
 
 #[inline]
-pub unsafe fn print_language_mode(os: *mut ostream, mode: LanguageMode) -> *mut ostream {
+pub unsafe fn print_language_mode(os: Ptr<ostream>, mode: LanguageMode) -> Ptr<ostream> {
     print_str(os, language_mode2_string(mode))
 }
 
-rt::forward!(*mut ostream as OpShl<LanguageMode>: op_shl(os: Self, mode: LanguageMode) -> Self = print_language_mode);
+rt::forward!(Ptr<ostream> as OpShl<LanguageMode>: op_shl(os: Self, mode: LanguageMode) -> Self = print_language_mode);
 
 #[inline]
 pub unsafe fn is_sloppy(language_mode: LanguageMode) -> bool { matches!(language_mode, LanguageMode::Sloppy) }
@@ -575,18 +577,18 @@ impl ExtendedMapKind {
 }
 
 #[inline]
-pub unsafe fn extended_map_kind_to_string(kind: ExtendedMapKind) -> *const i8 {
+pub unsafe fn extended_map_kind_to_string(kind: ExtendedMapKind) -> Ptr<i8> {
     match kind {
-        ExtendedMapKind::JSInterceptorMap => c"JSInterceptorMap".as_ptr(),
+        ExtendedMapKind::JSInterceptorMap => c"JSInterceptorMap".p(),
     }
 }
 
 #[inline]
-pub unsafe fn print_extended_map_kind(os: *mut ostream, kind: ExtendedMapKind) -> *mut ostream {
+pub unsafe fn print_extended_map_kind(os: Ptr<ostream>, kind: ExtendedMapKind) -> Ptr<ostream> {
     print_str(os, extended_map_kind_to_string(kind))
 }
 
-rt::forward!(*mut ostream as OpShl<ExtendedMapKind>: op_shl(os: Self, kind: ExtendedMapKind) -> Self = print_extended_map_kind);
+rt::forward!(Ptr<ostream> as OpShl<ExtendedMapKind>: op_shl(os: Self, kind: ExtendedMapKind) -> Self = print_extended_map_kind);
 
 /// This constant is used as an undefined value when passing source positions.
 pub const NO_SOURCE_POSITION: i32 = -1;
@@ -869,30 +871,30 @@ pub unsafe fn is_any_large_space(space: AllocationSpace) -> bool {
 }
 
 #[inline]
-pub unsafe fn to_string(space: AllocationSpace) -> *const i8 {
+pub unsafe fn to_string(space: AllocationSpace) -> Ptr<i8> {
     match space {
-        AllocationSpace::RO_SPACE => c"read_only_space".as_ptr(),
-        AllocationSpace::NEW_SPACE => c"new_space".as_ptr(),
-        AllocationSpace::OLD_SPACE => c"old_space".as_ptr(),
-        AllocationSpace::CODE_SPACE => c"code_space".as_ptr(),
-        AllocationSpace::SHARED_SPACE => c"shared_space".as_ptr(),
-        AllocationSpace::TRUSTED_SPACE => c"trusted_space".as_ptr(),
-        AllocationSpace::SHARED_TRUSTED_SPACE => c"shared_trusted_space".as_ptr(),
-        AllocationSpace::NEW_LO_SPACE => c"new_large_object_space".as_ptr(),
-        AllocationSpace::LO_SPACE => c"large_object_space".as_ptr(),
-        AllocationSpace::CODE_LO_SPACE => c"code_large_object_space".as_ptr(),
-        AllocationSpace::SHARED_LO_SPACE => c"shared_large_object_space".as_ptr(),
-        AllocationSpace::SHARED_TRUSTED_LO_SPACE => c"shared_trusted_large_object_space".as_ptr(),
-        AllocationSpace::TRUSTED_LO_SPACE => c"trusted_large_object_space".as_ptr(),
+        AllocationSpace::RO_SPACE => c"read_only_space".p(),
+        AllocationSpace::NEW_SPACE => c"new_space".p(),
+        AllocationSpace::OLD_SPACE => c"old_space".p(),
+        AllocationSpace::CODE_SPACE => c"code_space".p(),
+        AllocationSpace::SHARED_SPACE => c"shared_space".p(),
+        AllocationSpace::TRUSTED_SPACE => c"trusted_space".p(),
+        AllocationSpace::SHARED_TRUSTED_SPACE => c"shared_trusted_space".p(),
+        AllocationSpace::NEW_LO_SPACE => c"new_large_object_space".p(),
+        AllocationSpace::LO_SPACE => c"large_object_space".p(),
+        AllocationSpace::CODE_LO_SPACE => c"code_large_object_space".p(),
+        AllocationSpace::SHARED_LO_SPACE => c"shared_large_object_space".p(),
+        AllocationSpace::SHARED_TRUSTED_LO_SPACE => c"shared_trusted_large_object_space".p(),
+        AllocationSpace::TRUSTED_LO_SPACE => c"trusted_large_object_space".p(),
     }
 }
 
 #[inline]
-pub unsafe fn print_allocation_space(os: *mut ostream, space: AllocationSpace) -> *mut ostream {
+pub unsafe fn print_allocation_space(os: Ptr<ostream>, space: AllocationSpace) -> Ptr<ostream> {
     print_str(os, to_string(space))
 }
 
-rt::forward!(*mut ostream as OpShl<AllocationSpace>: op_shl(os: Self, space: AllocationSpace) -> Self = print_allocation_space);
+rt::forward!(Ptr<ostream> as OpShl<AllocationSpace>: op_shl(os: Self, space: AllocationSpace) -> Self = print_allocation_space);
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -929,26 +931,26 @@ impl AllocationType {
 }
 
 #[inline]
-pub unsafe fn to_string_allocation_type(kind: AllocationType) -> *const i8 {
+pub unsafe fn to_string_allocation_type(kind: AllocationType) -> Ptr<i8> {
     match kind {
-        AllocationType::Young => c"Young".as_ptr(),
-        AllocationType::Old => c"Old".as_ptr(),
-        AllocationType::Code => c"Code".as_ptr(),
-        AllocationType::Map => c"Map".as_ptr(),
-        AllocationType::ReadOnly => c"ReadOnly".as_ptr(),
-        AllocationType::SharedOld => c"SharedOld".as_ptr(),
-        AllocationType::SharedMap => c"SharedMap".as_ptr(),
-        AllocationType::Trusted => c"Trusted".as_ptr(),
-        AllocationType::SharedTrusted => c"SharedTrusted".as_ptr(),
+        AllocationType::Young => c"Young".p(),
+        AllocationType::Old => c"Old".p(),
+        AllocationType::Code => c"Code".p(),
+        AllocationType::Map => c"Map".p(),
+        AllocationType::ReadOnly => c"ReadOnly".p(),
+        AllocationType::SharedOld => c"SharedOld".p(),
+        AllocationType::SharedMap => c"SharedMap".p(),
+        AllocationType::Trusted => c"Trusted".p(),
+        AllocationType::SharedTrusted => c"SharedTrusted".p(),
     }
 }
 
 #[inline]
-pub unsafe fn print_allocation_type(os: *mut ostream, type_: AllocationType) -> *mut ostream {
+pub unsafe fn print_allocation_type(os: Ptr<ostream>, type_: AllocationType) -> Ptr<ostream> {
     print_str(os, to_string_allocation_type(type_))
 }
 
-rt::forward!(*mut ostream as OpShl<AllocationType>: op_shl(os: Self, type_: AllocationType) -> Self = print_allocation_type);
+rt::forward!(Ptr<ostream> as OpShl<AllocationType>: op_shl(os: Self, type_: AllocationType) -> Self = print_allocation_type);
 
 pub type RequestedGCKind = u8;
 pub mod requested_gc_kind {
@@ -1024,41 +1026,39 @@ const _: () = assert!(
 );
 
 #[inline]
-pub unsafe fn to_string_garbage_collection_reason(reason: GarbageCollectionReason) -> *const i8 {
+pub unsafe fn to_string_garbage_collection_reason(reason: GarbageCollectionReason) -> Ptr<i8> {
     match reason {
-        GarbageCollectionReason::AllocationFailure => c"allocation failure".as_ptr(),
-        GarbageCollectionReason::AllocationLimit => c"allocation limit".as_ptr(),
-        GarbageCollectionReason::ContextDisposal => c"context disposal".as_ptr(),
-        GarbageCollectionReason::CountersExtension => c"counters extension".as_ptr(),
-        GarbageCollectionReason::Debugger => c"debugger".as_ptr(),
-        GarbageCollectionReason::Deserializer => c"deserialize".as_ptr(),
-        GarbageCollectionReason::ExternalMemoryPressure => c"external memory pressure".as_ptr(),
-        GarbageCollectionReason::FinalizeMarkingViaStackGuard => {
-            c"finalize incremental marking via stack guard".as_ptr()
-        }
-        GarbageCollectionReason::FinalizeMarkingViaTask => c"finalize incremental marking via task".as_ptr(),
-        GarbageCollectionReason::FullHashtable => c"full hash-table".as_ptr(),
-        GarbageCollectionReason::HeapProfiler => c"heap profiler".as_ptr(),
-        GarbageCollectionReason::Task => c"task".as_ptr(),
-        GarbageCollectionReason::LastResort => c"last resort".as_ptr(),
-        GarbageCollectionReason::LowMemoryNotification => c"low memory notification".as_ptr(),
-        GarbageCollectionReason::MakeHeapIterable => c"make heap iterable".as_ptr(),
-        GarbageCollectionReason::MemoryPressure => c"memory pressure".as_ptr(),
-        GarbageCollectionReason::MemoryReducer => c"memory reducer".as_ptr(),
-        GarbageCollectionReason::Runtime => c"runtime".as_ptr(),
-        GarbageCollectionReason::SamplingProfiler => c"sampling profiler".as_ptr(),
-        GarbageCollectionReason::SnapshotCreator => c"snapshot creator".as_ptr(),
-        GarbageCollectionReason::Testing => c"testing".as_ptr(),
-        GarbageCollectionReason::ExternalFinalize => c"external finalize".as_ptr(),
-        GarbageCollectionReason::GlobalAllocationLimit => c"global allocation limit".as_ptr(),
-        GarbageCollectionReason::MeasureMemory => c"measure memory".as_ptr(),
-        GarbageCollectionReason::Unknown => c"unknown".as_ptr(),
-        GarbageCollectionReason::BackgroundAllocationFailure => c"background allocation failure".as_ptr(),
-        GarbageCollectionReason::FinalizeConcurrentMinorMS => c"finalize concurrent MinorMS".as_ptr(),
-        GarbageCollectionReason::FinalizeMinorMSForMajorGC => c"finalize MinorMS for major GC".as_ptr(),
-        GarbageCollectionReason::CppHeapAllocationFailure => c"CppHeap allocation failure".as_ptr(),
-        GarbageCollectionReason::Frozen => c"frozen".as_ptr(),
-        GarbageCollectionReason::IdleContextDisposal => c"idle context disposal".as_ptr(),
+        GarbageCollectionReason::AllocationFailure => c"allocation failure".p(),
+        GarbageCollectionReason::AllocationLimit => c"allocation limit".p(),
+        GarbageCollectionReason::ContextDisposal => c"context disposal".p(),
+        GarbageCollectionReason::CountersExtension => c"counters extension".p(),
+        GarbageCollectionReason::Debugger => c"debugger".p(),
+        GarbageCollectionReason::Deserializer => c"deserialize".p(),
+        GarbageCollectionReason::ExternalMemoryPressure => c"external memory pressure".p(),
+        GarbageCollectionReason::FinalizeMarkingViaStackGuard => c"finalize incremental marking via stack guard".p(),
+        GarbageCollectionReason::FinalizeMarkingViaTask => c"finalize incremental marking via task".p(),
+        GarbageCollectionReason::FullHashtable => c"full hash-table".p(),
+        GarbageCollectionReason::HeapProfiler => c"heap profiler".p(),
+        GarbageCollectionReason::Task => c"task".p(),
+        GarbageCollectionReason::LastResort => c"last resort".p(),
+        GarbageCollectionReason::LowMemoryNotification => c"low memory notification".p(),
+        GarbageCollectionReason::MakeHeapIterable => c"make heap iterable".p(),
+        GarbageCollectionReason::MemoryPressure => c"memory pressure".p(),
+        GarbageCollectionReason::MemoryReducer => c"memory reducer".p(),
+        GarbageCollectionReason::Runtime => c"runtime".p(),
+        GarbageCollectionReason::SamplingProfiler => c"sampling profiler".p(),
+        GarbageCollectionReason::SnapshotCreator => c"snapshot creator".p(),
+        GarbageCollectionReason::Testing => c"testing".p(),
+        GarbageCollectionReason::ExternalFinalize => c"external finalize".p(),
+        GarbageCollectionReason::GlobalAllocationLimit => c"global allocation limit".p(),
+        GarbageCollectionReason::MeasureMemory => c"measure memory".p(),
+        GarbageCollectionReason::Unknown => c"unknown".p(),
+        GarbageCollectionReason::BackgroundAllocationFailure => c"background allocation failure".p(),
+        GarbageCollectionReason::FinalizeConcurrentMinorMS => c"finalize concurrent MinorMS".p(),
+        GarbageCollectionReason::FinalizeMinorMSForMajorGC => c"finalize MinorMS for major GC".p(),
+        GarbageCollectionReason::CppHeapAllocationFailure => c"CppHeap allocation failure".p(),
+        GarbageCollectionReason::Frozen => c"frozen".p(),
+        GarbageCollectionReason::IdleContextDisposal => c"idle context disposal".p(),
         GarbageCollectionReason::NUM_REASONS => unreachable!(),
     }
 }
@@ -1158,14 +1158,14 @@ pub enum TypedArrayAccessMode {
 }
 
 #[inline]
-pub unsafe fn print_typed_array_access_mode(os: *mut ostream, mode: TypedArrayAccessMode) -> *mut ostream {
+pub unsafe fn print_typed_array_access_mode(os: Ptr<ostream>, mode: TypedArrayAccessMode) -> Ptr<ostream> {
     match mode {
-        TypedArrayAccessMode::Read => print_str(os, c"kRead".as_ptr()),
-        TypedArrayAccessMode::Write => print_str(os, c"kWrite".as_ptr()),
+        TypedArrayAccessMode::Read => print_str(os, c"kRead".p()),
+        TypedArrayAccessMode::Write => print_str(os, c"kWrite".p()),
     }
 }
 
-rt::forward!(*mut ostream as OpShl<TypedArrayAccessMode>: op_shl(os: Self, mode: TypedArrayAccessMode) -> Self = print_typed_array_access_mode);
+rt::forward!(Ptr<ostream> as OpShl<TypedArrayAccessMode>: op_shl(os: Self, mode: TypedArrayAccessMode) -> Self = print_typed_array_access_mode);
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -1399,13 +1399,13 @@ pub struct IeeeDoubleLittleEndianArchType {
 
 impl IeeeDoubleLittleEndianArchType {
     #[inline(always)]
-    pub unsafe fn bits(&self) -> *mut usize { &raw const self.d as *mut usize }
+    pub unsafe fn bits(&self) -> Ptr<usize> { Ptr::new(&raw const self.d as *mut usize) }
 }
 
 impl IeeeDoubleLittleEndianArchType {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn man_low(mut self) -> u32 {
+    pub unsafe fn man_low(self) -> u32 {
         BitField::<u32, 0, 32, usize>::decode::<{ BitField::<u32, 0, 32, usize>::MASK_U32 }, { BIT_FIELD_SHIFT_0 }>(
             *self.bits(),
         )
@@ -1413,7 +1413,7 @@ impl IeeeDoubleLittleEndianArchType {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn man_high(mut self) -> u32 {
+    pub unsafe fn man_high(self) -> u32 {
         BitField::<u32, 32, 20, usize>::decode::<{ BitField::<u32, 32, 20, usize>::MASK_U32 }, { BIT_FIELD_SHIFT_32 }>(
             *self.bits(),
         )
@@ -1421,7 +1421,7 @@ impl IeeeDoubleLittleEndianArchType {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn exp(mut self) -> u32 {
+    pub unsafe fn exp(self) -> u32 {
         BitField::<u32, 52, 11, usize>::decode::<{ BitField::<u32, 52, 11, usize>::MASK_U32 }, { BIT_FIELD_SHIFT_52 }>(
             *self.bits(),
         )
@@ -1498,22 +1498,22 @@ impl ConvertReceiverMode {
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn hash_value_convert_receiver_mode(mode: ConvertReceiverMode) -> usize {
-    bit_cast::<u32, _>(&raw const mode) as usize
+    bit_cast::<u32, _>(mode.p()) as usize
 }
 
 #[cfg(feature = "v8")]
 rt::forward!(ConvertReceiverMode as HashValueWithId: hash_value(mode: Self) -> usize = hash_value_convert_receiver_mode);
 
 #[inline]
-pub unsafe fn print_convert_receiver_mode(os: *mut ostream, mode: ConvertReceiverMode) -> *mut ostream {
+pub unsafe fn print_convert_receiver_mode(os: Ptr<ostream>, mode: ConvertReceiverMode) -> Ptr<ostream> {
     match mode {
-        ConvertReceiverMode::NullOrUndefined => print_str(os, c"NULL_OR_UNDEFINED".as_ptr()),
-        ConvertReceiverMode::NotNullOrUndefined => print_str(os, c"NOT_NULL_OR_UNDEFINED".as_ptr()),
-        ConvertReceiverMode::Any => print_str(os, c"ANY".as_ptr()),
+        ConvertReceiverMode::NullOrUndefined => print_str(os, c"NULL_OR_UNDEFINED".p()),
+        ConvertReceiverMode::NotNullOrUndefined => print_str(os, c"NOT_NULL_OR_UNDEFINED".p()),
+        ConvertReceiverMode::Any => print_str(os, c"ANY".p()),
     }
 }
 
-rt::forward!(*mut ostream as OpShl<ConvertReceiverMode>: op_shl(os: Self, mode: ConvertReceiverMode) -> Self = print_convert_receiver_mode);
+rt::forward!(Ptr<ostream> as OpShl<ConvertReceiverMode>: op_shl(os: Self, mode: ConvertReceiverMode) -> Self = print_convert_receiver_mode);
 
 /// Valid hints for the abstract operation ordinary_to_primitive,
 /// implemented according to ES6, section 7.1.1.
@@ -1524,7 +1524,7 @@ pub enum OrdinaryToPrimitiveHint {
     String,
 }
 
-/// Valid hints for the abstract operation ToPrimitive,
+/// Valid hints for the abstract operation to_primitive,
 /// implemented according to ES6, section 7.1.1.
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -1557,22 +1557,22 @@ impl CreateArgumentsType {
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn hash_value_create_arguments_type(type_: CreateArgumentsType) -> usize {
-    bit_cast::<u8, _>(&raw const type_) as usize
+    bit_cast::<u8, _>(type_.p()) as usize
 }
 
 #[cfg(feature = "v8")]
 rt::forward!(CreateArgumentsType as HashValueWithId: hash_value(type_: Self) -> usize = hash_value_create_arguments_type);
 
 #[inline]
-pub unsafe fn print_create_arguments_type(os: *mut ostream, type_: CreateArgumentsType) -> *mut ostream {
+pub unsafe fn print_create_arguments_type(os: Ptr<ostream>, type_: CreateArgumentsType) -> Ptr<ostream> {
     match type_ {
-        CreateArgumentsType::MappedArguments => print_str(os, c"MAPPED_ARGUMENTS".as_ptr()),
-        CreateArgumentsType::UnmappedArguments => print_str(os, c"UNMAPPED_ARGUMENTS".as_ptr()),
-        CreateArgumentsType::RestParameter => print_str(os, c"REST_PARAMETER".as_ptr()),
+        CreateArgumentsType::MappedArguments => print_str(os, c"MAPPED_ARGUMENTS".p()),
+        CreateArgumentsType::UnmappedArguments => print_str(os, c"UNMAPPED_ARGUMENTS".p()),
+        CreateArgumentsType::RestParameter => print_str(os, c"REST_PARAMETER".p()),
     }
 }
 
-rt::forward!(*mut ostream as OpShl<CreateArgumentsType>: op_shl(os: Self, type_: CreateArgumentsType) -> Self = print_create_arguments_type);
+rt::forward!(Ptr<ostream> as OpShl<CreateArgumentsType>: op_shl(os: Self, type_: CreateArgumentsType) -> Self = print_create_arguments_type);
 
 /// Threshold calculated using a microbenckmark.
 /// https://chromium-review.googlesource.com/c/v8/v8/+/3429210
@@ -1776,11 +1776,11 @@ impl VariableMode {
 }
 
 #[inline]
-pub unsafe fn immutable_lexical_variable_mode_to_string(mode: VariableMode) -> *const i8 {
+pub unsafe fn immutable_lexical_variable_mode_to_string(mode: VariableMode) -> Ptr<i8> {
     match mode {
-        VariableMode::Const => c"const".as_ptr(),
-        VariableMode::Using => c"using".as_ptr(),
-        VariableMode::AwaitUsing => c"await using".as_ptr(),
+        VariableMode::Const => c"const".p(),
+        VariableMode::Using => c"using".p(),
+        VariableMode::AwaitUsing => c"await using".p(),
         _ => unreachable!(),
     }
 }
@@ -2090,20 +2090,20 @@ impl BinaryOperationFeedback {
     }
 
     #[inline]
-    pub unsafe fn type_index_to_string(index: BinaryOperationFeedbackTypeIndex) -> *const i8 {
+    pub unsafe fn type_index_to_string(index: BinaryOperationFeedbackTypeIndex) -> Ptr<i8> {
         match index {
-            BinaryOperationFeedbackTypeIndex::None => c"None".as_ptr(),
-            BinaryOperationFeedbackTypeIndex::SignedSmall => c"SignedSmall".as_ptr(),
-            BinaryOperationFeedbackTypeIndex::SignedSmallInputs => c"SignedSmallInputs".as_ptr(),
-            BinaryOperationFeedbackTypeIndex::AdditiveSafeInteger => c"AdditiveSafeInteger".as_ptr(),
-            BinaryOperationFeedbackTypeIndex::Number => c"Number".as_ptr(),
-            BinaryOperationFeedbackTypeIndex::NumberOrOddball => c"NumberOrOddball".as_ptr(),
-            BinaryOperationFeedbackTypeIndex::BigInt64 => c"BigInt64".as_ptr(),
-            BinaryOperationFeedbackTypeIndex::BigInt => c"BigInt".as_ptr(),
-            BinaryOperationFeedbackTypeIndex::String => c"String".as_ptr(),
-            BinaryOperationFeedbackTypeIndex::StringWrapper => c"StringWrapper".as_ptr(),
-            BinaryOperationFeedbackTypeIndex::StringOrStringWrapper => c"StringOrStringWrapper".as_ptr(),
-            BinaryOperationFeedbackTypeIndex::Any => c"Any".as_ptr(),
+            BinaryOperationFeedbackTypeIndex::None => c"None".p(),
+            BinaryOperationFeedbackTypeIndex::SignedSmall => c"SignedSmall".p(),
+            BinaryOperationFeedbackTypeIndex::SignedSmallInputs => c"SignedSmallInputs".p(),
+            BinaryOperationFeedbackTypeIndex::AdditiveSafeInteger => c"AdditiveSafeInteger".p(),
+            BinaryOperationFeedbackTypeIndex::Number => c"Number".p(),
+            BinaryOperationFeedbackTypeIndex::NumberOrOddball => c"NumberOrOddball".p(),
+            BinaryOperationFeedbackTypeIndex::BigInt64 => c"BigInt64".p(),
+            BinaryOperationFeedbackTypeIndex::BigInt => c"BigInt".p(),
+            BinaryOperationFeedbackTypeIndex::String => c"String".p(),
+            BinaryOperationFeedbackTypeIndex::StringWrapper => c"StringWrapper".p(),
+            BinaryOperationFeedbackTypeIndex::StringOrStringWrapper => c"StringOrStringWrapper".p(),
+            BinaryOperationFeedbackTypeIndex::Any => c"Any".p(),
         }
     }
 
@@ -2283,25 +2283,25 @@ impl CompareOperationFeedback {
     }
 
     #[inline]
-    pub unsafe fn type_index_to_string(index: CompareOperationFeedbackTypeIndex) -> *const i8 {
+    pub unsafe fn type_index_to_string(index: CompareOperationFeedbackTypeIndex) -> Ptr<i8> {
         match index {
-            CompareOperationFeedbackTypeIndex::None => c"None".as_ptr(),
-            CompareOperationFeedbackTypeIndex::Boolean => c"Boolean".as_ptr(),
-            CompareOperationFeedbackTypeIndex::NullOrUndefined => c"NullOrUndefined".as_ptr(),
-            CompareOperationFeedbackTypeIndex::Oddball => c"Oddball".as_ptr(),
-            CompareOperationFeedbackTypeIndex::SignedSmall => c"SignedSmall".as_ptr(),
-            CompareOperationFeedbackTypeIndex::Number => c"Number".as_ptr(),
-            CompareOperationFeedbackTypeIndex::NumberOrBoolean => c"NumberOrBoolean".as_ptr(),
-            CompareOperationFeedbackTypeIndex::NumberOrOddball => c"NumberOrOddball".as_ptr(),
-            CompareOperationFeedbackTypeIndex::InternalizedString => c"InternalizedString".as_ptr(),
-            CompareOperationFeedbackTypeIndex::String => c"String".as_ptr(),
-            CompareOperationFeedbackTypeIndex::StringOrOddball => c"StringOrOddball".as_ptr(),
-            CompareOperationFeedbackTypeIndex::Receiver => c"Receiver".as_ptr(),
-            CompareOperationFeedbackTypeIndex::ReceiverOrNullOrUndefined => c"ReceiverOrNullOrUndefined".as_ptr(),
-            CompareOperationFeedbackTypeIndex::BigInt64 => c"BigInt64".as_ptr(),
-            CompareOperationFeedbackTypeIndex::BigInt => c"BigInt".as_ptr(),
-            CompareOperationFeedbackTypeIndex::Symbol => c"Symbol".as_ptr(),
-            CompareOperationFeedbackTypeIndex::Any => c"Any".as_ptr(),
+            CompareOperationFeedbackTypeIndex::None => c"None".p(),
+            CompareOperationFeedbackTypeIndex::Boolean => c"Boolean".p(),
+            CompareOperationFeedbackTypeIndex::NullOrUndefined => c"NullOrUndefined".p(),
+            CompareOperationFeedbackTypeIndex::Oddball => c"Oddball".p(),
+            CompareOperationFeedbackTypeIndex::SignedSmall => c"SignedSmall".p(),
+            CompareOperationFeedbackTypeIndex::Number => c"Number".p(),
+            CompareOperationFeedbackTypeIndex::NumberOrBoolean => c"NumberOrBoolean".p(),
+            CompareOperationFeedbackTypeIndex::NumberOrOddball => c"NumberOrOddball".p(),
+            CompareOperationFeedbackTypeIndex::InternalizedString => c"InternalizedString".p(),
+            CompareOperationFeedbackTypeIndex::String => c"String".p(),
+            CompareOperationFeedbackTypeIndex::StringOrOddball => c"StringOrOddball".p(),
+            CompareOperationFeedbackTypeIndex::Receiver => c"Receiver".p(),
+            CompareOperationFeedbackTypeIndex::ReceiverOrNullOrUndefined => c"ReceiverOrNullOrUndefined".p(),
+            CompareOperationFeedbackTypeIndex::BigInt64 => c"BigInt64".p(),
+            CompareOperationFeedbackTypeIndex::BigInt => c"BigInt".p(),
+            CompareOperationFeedbackTypeIndex::Symbol => c"Symbol".p(),
+            CompareOperationFeedbackTypeIndex::Any => c"Any".p(),
         }
     }
 
@@ -2490,11 +2490,11 @@ pub enum IterationKind {
 }
 
 #[inline]
-pub unsafe fn print_iteration_kind(os: *mut ostream, kind: IterationKind) -> *mut ostream {
+pub unsafe fn print_iteration_kind(os: Ptr<ostream>, kind: IterationKind) -> Ptr<ostream> {
     match kind {
-        IterationKind::Keys => print_str(os, c"IterationKind::kKeys".as_ptr()),
-        IterationKind::Values => print_str(os, c"IterationKind::kValues".as_ptr()),
-        IterationKind::Entries => print_str(os, c"IterationKind::kEntries".as_ptr()),
+        IterationKind::Keys => print_str(os, c"IterationKind::kKeys".p()),
+        IterationKind::Values => print_str(os, c"IterationKind::kValues".p()),
+        IterationKind::Entries => print_str(os, c"IterationKind::kEntries".p()),
     }
 }
 
@@ -2506,10 +2506,10 @@ pub enum CollectionKind {
 }
 
 #[inline]
-pub unsafe fn print_collection_kind(os: *mut ostream, kind: CollectionKind) -> *mut ostream {
+pub unsafe fn print_collection_kind(os: Ptr<ostream>, kind: CollectionKind) -> Ptr<ostream> {
     match kind {
-        CollectionKind::Map => print_str(os, c"CollectionKind::kMap".as_ptr()),
-        CollectionKind::Set => print_str(os, c"CollectionKind::kSet".as_ptr()),
+        CollectionKind::Map => print_str(os, c"CollectionKind::kMap".p()),
+        CollectionKind::Set => print_str(os, c"CollectionKind::kSet".p()),
     }
 }
 
@@ -2653,13 +2653,13 @@ pub enum CallFeedbackContent {
 }
 
 #[inline]
-pub unsafe fn print_speculation_mode(os: *mut ostream, speculation_mode: SpeculationMode) -> *mut ostream {
+pub unsafe fn print_speculation_mode(os: Ptr<ostream>, speculation_mode: SpeculationMode) -> Ptr<ostream> {
     match speculation_mode {
-        SpeculationMode::AllowSpeculation => print_str(os, c"SpeculationMode::kAllowSpeculation".as_ptr()),
+        SpeculationMode::AllowSpeculation => print_str(os, c"SpeculationMode::kAllowSpeculation".p()),
         SpeculationMode::DisallowBoundsCheckSpeculation => {
-            print_str(os, c"SpeculationMode::kDisallowBoundsCheckSpeculation".as_ptr())
+            print_str(os, c"SpeculationMode::kDisallowBoundsCheckSpeculation".p())
         }
-        SpeculationMode::DisallowSpeculation => print_str(os, c"SpeculationMode::kDisallowSpeculation".as_ptr()),
+        SpeculationMode::DisallowSpeculation => print_str(os, c"SpeculationMode::kDisallowSpeculation".p()),
     }
 }
 
@@ -2684,21 +2684,21 @@ pub unsafe fn is_synchronous(mode: ConcurrencyMode) -> bool { matches!(mode, Con
 pub unsafe fn is_concurrent(mode: ConcurrencyMode) -> bool { matches!(mode, ConcurrencyMode::Concurrent) }
 
 #[inline]
-pub unsafe fn to_string_concurrency_mode(mode: ConcurrencyMode) -> *const i8 {
+pub unsafe fn to_string_concurrency_mode(mode: ConcurrencyMode) -> Ptr<i8> {
     match mode {
-        ConcurrencyMode::Synchronous => c"ConcurrencyMode::kSynchronous".as_ptr(),
-        ConcurrencyMode::Concurrent => c"ConcurrencyMode::kConcurrent".as_ptr(),
+        ConcurrencyMode::Synchronous => c"ConcurrencyMode::kSynchronous".p(),
+        ConcurrencyMode::Concurrent => c"ConcurrencyMode::kConcurrent".p(),
     }
 }
 
 #[cfg(feature = "v8")]
 #[inline]
-pub unsafe fn print_shared_flag(os: *mut ostream, shared: SharedFlag) -> *mut ostream {
-    print_str(os, if *SharedFlag::to_ref(&raw const shared) { c"shared".as_ptr() } else { c"non-shared".as_ptr() })
+pub unsafe fn print_shared_flag(os: Ptr<ostream>, shared: SharedFlag) -> Ptr<ostream> {
+    print_str(os, if *shared.to_ref() { c"shared".p() } else { c"non-shared".p() })
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(*mut ostream as OpShl<SharedFlag>: op_shl(os: Self, shared: SharedFlag) -> Self = print_shared_flag);
+rt::forward!(Ptr<ostream> as OpShl<SharedFlag>: op_shl(os: Self, shared: SharedFlag) -> Self = print_shared_flag);
 
 /// An architecture independent representation of the sets of registers available
 /// for instruction creation.
@@ -2777,12 +2777,12 @@ impl KeyedAccessStoreMode {
 }
 
 #[inline]
-pub unsafe fn print_keyed_access_store_mode(os: *mut ostream, mode: KeyedAccessStoreMode) -> *mut ostream {
+pub unsafe fn print_keyed_access_store_mode(os: Ptr<ostream>, mode: KeyedAccessStoreMode) -> Ptr<ostream> {
     match mode {
-        KeyedAccessStoreMode::InBounds => print_str(os, c"kInBounds".as_ptr()),
-        KeyedAccessStoreMode::GrowAndHandleCOW => print_str(os, c"kGrowAndHandleCOW".as_ptr()),
-        KeyedAccessStoreMode::IgnoreTypedArrayOOB => print_str(os, c"kIgnoreTypedArrayOOB".as_ptr()),
-        KeyedAccessStoreMode::HandleCOW => print_str(os, c"kHandleCOW".as_ptr()),
+        KeyedAccessStoreMode::InBounds => print_str(os, c"kInBounds".p()),
+        KeyedAccessStoreMode::GrowAndHandleCOW => print_str(os, c"kGrowAndHandleCOW".p()),
+        KeyedAccessStoreMode::IgnoreTypedArrayOOB => print_str(os, c"kIgnoreTypedArrayOOB".p()),
+        KeyedAccessStoreMode::HandleCOW => print_str(os, c"kHandleCOW".p()),
     }
 }
 
@@ -2952,8 +2952,6 @@ impl PtrComprCageBase {
     pub unsafe fn eq(self, other: Self) -> bool { self.address == other.address }
 }
 
-rt::forward!(PtrComprCageBase as Eq<PtrComprCageBase>: eq(this: Self, other: Self) -> bool = Self::eq);
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct int31_t {
@@ -3033,7 +3031,6 @@ impl WasmCodePointer {
 }
 
 rt::forward!(WasmCodePointer as New: new() -> Self = Self::new);
-rt::forward!(WasmCodePointer as Eq<WasmCodePointer>: eq(this: Self, other: Self) -> bool = Self::eq);
 #[cfg(feature = "v8")]
 rt::forward!(MixingHashState as AbslHashValue<WasmCodePointer>: absl_hash_value(h: Self, code_pointer: WasmCodePointer) -> Self = absl_hash_value);
 
@@ -3076,14 +3073,14 @@ pub enum SilenceNanMode {
 }
 
 #[inline]
-pub unsafe fn print_silence_nan_mode(os: *mut ostream, mode: SilenceNanMode) -> *mut ostream {
+pub unsafe fn print_silence_nan_mode(os: Ptr<ostream>, mode: SilenceNanMode) -> Ptr<ostream> {
     match mode {
-        SilenceNanMode::SilenceUndefined => print_str(os, c"SilenceUndefined".as_ptr()),
-        SilenceNanMode::PreserveUndefined => print_str(os, c"PreserveUndefined".as_ptr()),
+        SilenceNanMode::SilenceUndefined => print_str(os, c"SilenceUndefined".p()),
+        SilenceNanMode::PreserveUndefined => print_str(os, c"PreserveUndefined".p()),
     }
 }
 
-rt::forward!(*mut ostream as OpShl<SilenceNanMode>: op_shl(os: Self, mode: SilenceNanMode) -> Self = print_silence_nan_mode);
+rt::forward!(Ptr<ostream> as OpShl<SilenceNanMode>: op_shl(os: Self, mode: SilenceNanMode) -> Self = print_silence_nan_mode);
 
 /// Tag dispatching support for atomic loads and stores.
 #[repr(C)]

@@ -4,6 +4,8 @@
 //
 // From src/builtins/data-view-ops.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum DataViewOp {
@@ -42,28 +44,28 @@ impl DataViewOp {
 }
 
 #[inline]
-pub unsafe fn to_string(op: DataViewOp) -> *const i8 {
+pub unsafe fn to_string(op: DataViewOp) -> Ptr<i8> {
     match op {
-        DataViewOp::GetBigInt64 => c"DataView.prototype.getBigInt64".as_ptr(),
-        DataViewOp::SetBigInt64 => c"DataView.prototype.setBigInt64".as_ptr(),
-        DataViewOp::GetBigUint64 => c"DataView.prototype.getBigUint64".as_ptr(),
-        DataViewOp::SetBigUint64 => c"DataView.prototype.setBigUint64".as_ptr(),
-        DataViewOp::GetFloat32 => c"DataView.prototype.getFloat32".as_ptr(),
-        DataViewOp::SetFloat32 => c"DataView.prototype.setFloat32".as_ptr(),
-        DataViewOp::GetFloat64 => c"DataView.prototype.getFloat64".as_ptr(),
-        DataViewOp::SetFloat64 => c"DataView.prototype.setFloat64".as_ptr(),
-        DataViewOp::GetInt8 => c"DataView.prototype.getInt8".as_ptr(),
-        DataViewOp::SetInt8 => c"DataView.prototype.setInt8".as_ptr(),
-        DataViewOp::GetInt16 => c"DataView.prototype.getInt16".as_ptr(),
-        DataViewOp::SetInt16 => c"DataView.prototype.setInt16".as_ptr(),
-        DataViewOp::GetInt32 => c"DataView.prototype.getInt32".as_ptr(),
-        DataViewOp::SetInt32 => c"DataView.prototype.setInt32".as_ptr(),
-        DataViewOp::GetUint8 => c"DataView.prototype.getUint8".as_ptr(),
-        DataViewOp::SetUint8 => c"DataView.prototype.setUint8".as_ptr(),
-        DataViewOp::GetUint16 => c"DataView.prototype.getUint16".as_ptr(),
-        DataViewOp::SetUint16 => c"DataView.prototype.setUint16".as_ptr(),
-        DataViewOp::GetUint32 => c"DataView.prototype.getUint32".as_ptr(),
-        DataViewOp::SetUint32 => c"DataView.prototype.setUint32".as_ptr(),
-        DataViewOp::ByteLength => c"get DataView.prototype.byteLength".as_ptr(),
+        DataViewOp::GetBigInt64 => c"DataView.prototype.getBigInt64".p(),
+        DataViewOp::SetBigInt64 => c"DataView.prototype.setBigInt64".p(),
+        DataViewOp::GetBigUint64 => c"DataView.prototype.getBigUint64".p(),
+        DataViewOp::SetBigUint64 => c"DataView.prototype.setBigUint64".p(),
+        DataViewOp::GetFloat32 => c"DataView.prototype.getFloat32".p(),
+        DataViewOp::SetFloat32 => c"DataView.prototype.setFloat32".p(),
+        DataViewOp::GetFloat64 => c"DataView.prototype.getFloat64".p(),
+        DataViewOp::SetFloat64 => c"DataView.prototype.setFloat64".p(),
+        DataViewOp::GetInt8 => c"DataView.prototype.getInt8".p(),
+        DataViewOp::SetInt8 => c"DataView.prototype.setInt8".p(),
+        DataViewOp::GetInt16 => c"DataView.prototype.getInt16".p(),
+        DataViewOp::SetInt16 => c"DataView.prototype.setInt16".p(),
+        DataViewOp::GetInt32 => c"DataView.prototype.getInt32".p(),
+        DataViewOp::SetInt32 => c"DataView.prototype.setInt32".p(),
+        DataViewOp::GetUint8 => c"DataView.prototype.getUint8".p(),
+        DataViewOp::SetUint8 => c"DataView.prototype.setUint8".p(),
+        DataViewOp::GetUint16 => c"DataView.prototype.getUint16".p(),
+        DataViewOp::SetUint16 => c"DataView.prototype.setUint16".p(),
+        DataViewOp::GetUint32 => c"DataView.prototype.getUint32".p(),
+        DataViewOp::SetUint32 => c"DataView.prototype.setUint32".p(),
+        DataViewOp::ByteLength => c"get DataView.prototype.byteLength".p(),
     }
 }

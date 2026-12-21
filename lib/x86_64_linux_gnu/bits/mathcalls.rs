@@ -19,6 +19,7 @@
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/mathcalls.h
 
 use crate::imports::{ceil, ceilf, floor, floorf, nearbyint, nearbyintf, sqrt, trunc, truncf};
+use rt::{Place as _, Ptr, Text as _};
 
 pub unsafe fn sqrt_plain(p0: f64) -> f64 { sqrt(p0) }
 

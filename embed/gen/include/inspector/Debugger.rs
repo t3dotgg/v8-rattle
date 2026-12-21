@@ -19,11 +19,11 @@ unsafe extern "C" fn search_match_vtable_append_serialized(p0: *const SearchMatc
     rt::pure_virtual()
 }
 
-unsafe extern "C" fn search_match_vtable_destroy(p0: *mut SearchMatch) { SearchMatch::destroy(p0) }
+unsafe extern "C" fn search_match_vtable_destroy(p0: *mut SearchMatch) { (*p0).destroy() }
 
 unsafe extern "C" fn search_match_vtable_delete(p0: *mut SearchMatch) {
-    SearchMatch::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 pub static SEARCH_MATCH_VTABLE: rt::Const<(rt::VTable<SearchMatchVtable>,)> = rt::Const::new((rt::VTable {

@@ -9,18 +9,18 @@
 //
 // From third_party/libc++/src/include/streambuf
 
-use std::ptr;
 use crate::imports::{__libcpp_verbose_abort, basic_streambuf_vtable, construct_12, construct_copy_locale, dispose_39};
 use crate::lib::ios::{ios_base_seekdir, streampos};
 use crate::lib::locale_dir::locale;
 use crate::lib::memory::__is_valid_range;
 use crate::lib::string::CharTraitsI8;
 use crate::lib::utility::{__make_scope_guard, __scope_guard};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct streambuf {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub __loc: locale,
     pub __get_area: GetArea,
     pub __put_area: PutArea,
@@ -29,169 +29,166 @@ pub struct streambuf {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GetArea {
-    pub __begin: *mut i8,
-    pub __current: *mut i8,
-    pub __end: *mut i8,
+    pub __begin: Ptr<i8>,
+    pub __current: Ptr<i8>,
+    pub __end: Ptr<i8>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PutArea {
-    pub __begin: *mut i8,
-    pub __current: *mut i8,
-    pub __end: *mut i8,
+    pub __begin: Ptr<i8>,
+    pub __current: Ptr<i8>,
+    pub __end: Ptr<i8>,
 }
 
 impl streambuf {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = (basic_streambuf_vtable.p() as *const usize).add(2) as *const rt::Table;
-        dispose_39(&raw mut (*this).__loc);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = basic_streambuf_vtable.p().cast::<usize>().add(2).cast();
+        dispose_39(self.__loc.p().raw());
     }
 
     #[inline]
-    pub unsafe fn getloc(ret: *mut locale, this: *const Self) { construct_copy_locale(ret, &raw const (*this).__loc); }
+    pub unsafe fn getloc(&self, ret: Ptr<locale>) { construct_copy_locale(ret.raw(), self.__loc.p().raw()); }
 
     #[inline]
-    pub unsafe fn pubseekoff(this: *mut Self, __off: i64, __way: ios_base_seekdir, __which: u32) -> streampos {
-        ((**(this as *const *const StreambufVtable)).seekoff)(this, __off, __way, __which)
+    pub unsafe fn pubseekoff(&self, __off: i64, __way: ios_base_seekdir, __which: u32) -> streampos {
+        ((*self.p().cast::<Ptr<StreambufVtable>>()).seekoff)(self.p().raw(), __off, __way, __which)
     }
 
     #[inline]
-    pub unsafe fn pubsync(this: *mut Self) -> i32 { ((**(this as *const *const StreambufVtable)).sync)(this) }
+    pub unsafe fn pubsync(&self) -> i32 { ((*self.p().cast::<Ptr<StreambufVtable>>()).sync)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn sbumpc(this: *mut Self) -> i32 {
+    pub unsafe fn sbumpc(&self) -> i32 {
         let mut guard = rt::room!(__scope_guard<SbumpcClosure>);
-        __make_scope_guard(&raw mut guard, SbumpcClosure { this_: this });
-        if Self::gptr(this) == Self::egptr(this) {
-            return ((**(this as *const *const StreambufVtable)).uflow)(this);
+        __make_scope_guard(guard.p(), SbumpcClosure { this_: self.p() });
+        if self.gptr() == self.egptr() {
+            return ((*self.p().cast::<Ptr<StreambufVtable>>()).uflow)(self.p().raw());
         }
-        let c: i32 = CharTraitsI8::to_int_type(*Self::gptr(this));
-        Self::gbump(this, 1);
+        let c: i32 = CharTraitsI8::to_int_type(*self.gptr());
+        self.gbump(1);
         c
     }
 
     #[inline]
-    pub unsafe fn sgetc(this: *mut Self) -> i32 {
+    pub unsafe fn sgetc(&self) -> i32 {
         let mut guard = rt::room!(__scope_guard<SgetcClosure>);
-        __make_scope_guard(&raw mut guard, SgetcClosure { this_: this });
-        if Self::gptr(this) == Self::egptr(this) {
-            return ((**(this as *const *const StreambufVtable)).underflow)(this);
+        __make_scope_guard(guard.p(), SgetcClosure { this_: self.p() });
+        if self.gptr() == self.egptr() {
+            return ((*self.p().cast::<Ptr<StreambufVtable>>()).underflow)(self.p().raw());
         }
-        CharTraitsI8::to_int_type(*Self::gptr(this))
+        CharTraitsI8::to_int_type(*self.gptr())
     }
 
     #[inline]
-    pub unsafe fn sputn(this: *mut Self, __s: *const i8, __n: isize) -> isize {
-        ((**(this as *const *const StreambufVtable)).xsputn)(this, __s, __n)
+    pub unsafe fn sputn(&self, __s: Ptr<i8>, __n: isize) -> isize {
+        ((*self.p().cast::<Ptr<StreambufVtable>>()).xsputn)(self.p().raw(), __s.raw(), __n)
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).vptr = (basic_streambuf_vtable.p() as *const usize).add(2) as *const rt::Table;
-        construct_12(&raw mut (*this).__loc);
-        (*this).__get_area = GetArea { __begin: ptr::null_mut(), __current: ptr::null_mut(), __end: ptr::null_mut() };
-        (*this).__put_area = PutArea { __begin: ptr::null_mut(), __current: ptr::null_mut(), __end: ptr::null_mut() };
+    pub unsafe fn construct(&self) {
+        self.m().vptr = basic_streambuf_vtable.p().cast::<usize>().add(2).cast();
+        construct_12(self.__loc.p().raw());
+        self.m().__get_area = GetArea { __begin: Ptr::null(), __current: Ptr::null(), __end: Ptr::null() };
+        self.m().__put_area = PutArea { __begin: Ptr::null(), __current: Ptr::null(), __end: Ptr::null() };
     }
 
     /// 27.6.2.3.2 Get area:
     #[inline]
-    pub unsafe fn eback(this: *const Self) -> *mut i8 { (*this).__get_area.__begin }
+    pub unsafe fn eback(&self) -> Ptr<i8> { self.__get_area.__begin }
 
     #[inline]
-    pub unsafe fn gptr(this: *const Self) -> *mut i8 { (*this).__get_area.__current }
+    pub unsafe fn gptr(&self) -> Ptr<i8> { self.__get_area.__current }
 
     #[inline]
-    pub unsafe fn egptr(this: *const Self) -> *mut i8 { (*this).__get_area.__end }
+    pub unsafe fn egptr(&self) -> Ptr<i8> { self.__get_area.__end }
 
     #[inline]
-    pub unsafe fn gbump(this: *mut Self, __n: i32) {
-        (*this).__get_area.__current = (*this).__get_area.__current.offset(__n as isize);
+    pub unsafe fn gbump(&self, __n: i32) {
+        self.m().__get_area.__current = self.__get_area.__current.offset(__n as isize);
     }
 
     /// gbump takes an int, so it might not be able to represent the offset we want to add.
     #[inline]
-    pub unsafe fn __gbump_ptrdiff(this: *mut Self, __n: isize) {
-        (*this).__get_area.__current = (*this).__get_area.__current.offset(__n);
+    pub unsafe fn __gbump_ptrdiff(&self, __n: isize) {
+        self.m().__get_area.__current = self.__get_area.__current.offset(__n);
     }
 
     #[inline]
-    pub unsafe fn setg(this: *mut Self, __begin: *mut i8, __current: *mut i8, __end: *mut i8) {
-        rt::check!(__is_valid_range(__begin, __current), __libcpp_verbose_abort(c"%s".as_ptr(), c"streambuf:301: libc++ Hardening assertion std::__is_valid_range(__begin, __current) failed: [begin, current) must be a valid range\n".as_ptr()));
-        rt::check!(__is_valid_range(__begin, __end), __libcpp_verbose_abort(c"%s".as_ptr(), c"streambuf:302: libc++ Hardening assertion std::__is_valid_range(__begin, __end) failed: [begin, end) must be a valid range\n".as_ptr()));
-        rt::check!(__is_valid_range(__current, __end), __libcpp_verbose_abort(c"%s".as_ptr(), c"streambuf:303: libc++ Hardening assertion std::__is_valid_range(__current, __end) failed: [current, end) must be a valid range\n".as_ptr()));
+    pub unsafe fn setg(&self, __begin: Ptr<i8>, __current: Ptr<i8>, __end: Ptr<i8>) {
+        rt::check!(__is_valid_range(__begin, __current), __libcpp_verbose_abort(c"%s".as_ptr(), c"streambuf:301: libc++ Hardening assertion std::__is_valid_range(__begin, __current) failed: [begin, current) must be a valid range\n".as_ptr() as *mut i8));
+        rt::check!(__is_valid_range(__begin, __end), __libcpp_verbose_abort(c"%s".as_ptr(), c"streambuf:302: libc++ Hardening assertion std::__is_valid_range(__begin, __end) failed: [begin, end) must be a valid range\n".as_ptr() as *mut i8));
+        rt::check!(__is_valid_range(__current, __end), __libcpp_verbose_abort(c"%s".as_ptr(), c"streambuf:303: libc++ Hardening assertion std::__is_valid_range(__current, __end) failed: [current, end) must be a valid range\n".as_ptr() as *mut i8));
         let tmp = GetArea { __begin, __current, __end }; // This is a temporary for C++03 compatibility
-        (*this).__get_area = tmp;
+        self.m().__get_area = tmp;
     }
 
     /// 27.6.2.3.3 Put area:
     #[inline]
-    pub unsafe fn pbase(this: *const Self) -> *mut i8 { (*this).__put_area.__begin }
+    pub unsafe fn pbase(&self) -> Ptr<i8> { self.__put_area.__begin }
 
     #[inline]
-    pub unsafe fn pptr(this: *const Self) -> *mut i8 { (*this).__put_area.__current }
+    pub unsafe fn pptr(&self) -> Ptr<i8> { self.__put_area.__current }
 
     #[inline]
-    pub unsafe fn epptr(this: *const Self) -> *mut i8 { (*this).__put_area.__end }
+    pub unsafe fn epptr(&self) -> Ptr<i8> { self.__put_area.__end }
 
     #[inline]
-    pub unsafe fn pbump(this: *mut Self, __n: i32) {
-        (*this).__put_area.__current = (*this).__put_area.__current.offset(__n as isize);
+    pub unsafe fn pbump(&self, __n: i32) {
+        self.m().__put_area.__current = self.__put_area.__current.offset(__n as isize);
     }
 
     #[inline]
-    pub unsafe fn __pbump(this: *mut Self, __n: isize) {
-        (*this).__put_area.__current = (*this).__put_area.__current.offset(__n);
-    }
+    pub unsafe fn __pbump(&self, __n: isize) { self.m().__put_area.__current = self.__put_area.__current.offset(__n); }
 
     #[inline]
-    pub unsafe fn setp(this: *mut Self, __begin: *mut i8, __end: *mut i8) {
-        rt::check!(__is_valid_range(__begin, __end), __libcpp_verbose_abort(c"%s".as_ptr(), c"streambuf:318: libc++ Hardening assertion std::__is_valid_range(__begin, __end) failed: [begin, end) must be a valid range\n".as_ptr()));
+    pub unsafe fn setp(&self, __begin: Ptr<i8>, __end: Ptr<i8>) {
+        rt::check!(__is_valid_range(__begin, __end), __libcpp_verbose_abort(c"%s".as_ptr(), c"streambuf:318: libc++ Hardening assertion std::__is_valid_range(__begin, __end) failed: [begin, end) must be a valid range\n".as_ptr() as *mut i8));
         let tmp = PutArea { __begin, __current: __begin, __end }; // This is a temporary for C++03 compatibility
-        (*this).__put_area = tmp;
+        self.m().__put_area = tmp;
     }
 
     /// 27.6.2.4 virtual functions:
     /// 27.6.2.4.1 Locales:
     #[inline]
-    pub unsafe fn imbue(this: *mut Self, p1: *const locale) {}
+    pub unsafe fn imbue(&self, p1: Ptr<locale>) {}
 
     /// 27.6.2.4.2 Buffer management and positioning:
     #[inline]
-    pub unsafe fn setbuf(this: *mut Self, p1: *mut i8, p2: isize) -> *mut Self { this }
+    pub unsafe fn setbuf(&self, p1: Ptr<i8>, p2: isize) -> Ptr<Self> { self.p() }
 
     #[inline]
-    pub unsafe fn seekoff(this: *mut Self, p1: i64, p2: ios_base_seekdir, p3: u32) -> streampos { streampos::new(-1) }
+    pub unsafe fn seekoff(&self, p1: i64, p2: ios_base_seekdir, p3: u32) -> streampos { streampos::new(-1) }
 
     #[inline]
-    pub unsafe fn seekpos(this: *mut Self, p1: streampos, p2: u32) -> streampos { streampos::new(-1) }
+    pub unsafe fn seekpos(&self, p1: streampos, p2: u32) -> streampos { streampos::new(-1) }
 
     #[inline]
-    pub unsafe fn sync(this: *mut Self) -> i32 { 0 }
+    pub unsafe fn sync(&self) -> i32 { 0 }
 
     /// 27.6.2.4.3 Get area:
     #[inline]
-    pub unsafe fn showmanyc(this: *mut Self) -> isize { 0 }
+    pub unsafe fn showmanyc(&self) -> isize { 0 }
 
     #[inline]
-    pub unsafe fn xsgetn(this: *mut Self, mut __s: *mut i8, __n: isize) -> isize {
+    pub unsafe fn xsgetn(&self, mut __s: Ptr<i8>, __n: isize) -> isize {
         let mut guard = rt::room!(__scope_guard<XsgetnClosure>);
-        __make_scope_guard(&raw mut guard, XsgetnClosure { this_: this });
+        __make_scope_guard(guard.p(), XsgetnClosure { this_: self.p() });
         let mut c: i32 = 0;
         let mut i: isize = 0;
         while i < __n {
-            if Self::gptr(this) < Self::egptr(this) {
-                let len: isize =
-                    rt::ptr_diff(Self::egptr(this), Self::gptr(this)).min(__n.wrapping_sub(i)).min(2147483647);
-                CharTraitsI8::copy(__s, Self::gptr(this), len as usize);
+            if self.gptr() < self.egptr() {
+                let len: isize = rt::ptr_diff(self.egptr(), self.gptr()).min(__n.wrapping_sub(i)).min(2147483647);
+                CharTraitsI8::copy(__s, self.gptr(), len as usize);
                 __s = __s.offset(len);
                 i = i.wrapping_add(len);
-                Self::gbump(this, len as i32);
+                self.gbump(len as i32);
             } else {
-                c = ((**(this as *const *const StreambufVtable)).uflow)(this);
+                c = ((*self.p().cast::<Ptr<StreambufVtable>>()).uflow)(self.p().raw());
                 if c != CharTraitsI8::eof() {
-                    *__s = CharTraitsI8::to_char_type(c);
+                    *__s.m() = CharTraitsI8::to_char_type(c);
                     __s = __s.add(1);
                     i = i.wrapping_add(1);
                 } else {
@@ -203,43 +200,45 @@ impl streambuf {
     }
 
     #[inline]
-    pub unsafe fn underflow(this: *mut Self) -> i32 { CharTraitsI8::eof() }
+    pub unsafe fn underflow(&self) -> i32 { CharTraitsI8::eof() }
 
     #[inline]
-    pub unsafe fn uflow(this: *mut Self) -> i32 {
+    pub unsafe fn uflow(&self) -> i32 {
         let mut guard = rt::room!(__scope_guard<UflowClosure>);
-        __make_scope_guard(&raw mut guard, UflowClosure { this_: this });
-        if ((**(this as *const *const StreambufVtable)).underflow)(this) == CharTraitsI8::eof() {
+        __make_scope_guard(guard.p(), UflowClosure { this_: self.p() });
+        if ((*self.p().cast::<Ptr<StreambufVtable>>()).underflow)(self.p().raw()) == CharTraitsI8::eof() {
             return CharTraitsI8::eof();
         }
-        let c: i32 = CharTraitsI8::to_int_type(*Self::gptr(this));
-        Self::gbump(this, 1);
+        let c: i32 = CharTraitsI8::to_int_type(*self.gptr());
+        self.gbump(1);
         c
     }
 
     /// 27.6.2.4.4 Putback:
     #[inline]
-    pub unsafe fn pbackfail(this: *mut Self, p1: i32) -> i32 { CharTraitsI8::eof() }
+    pub unsafe fn pbackfail(&self, p1: i32) -> i32 { CharTraitsI8::eof() }
 
     /// 27.6.2.4.5 Put area:
     #[inline]
-    pub unsafe fn xsputn(this: *mut Self, mut __s: *const i8, __n: isize) -> isize {
+    pub unsafe fn xsputn(&self, mut __s: Ptr<i8>, __n: isize) -> isize {
         let mut guard = rt::room!(__scope_guard<XsputnClosure>);
-        __make_scope_guard(&raw mut guard, XsputnClosure { this_: this });
+        __make_scope_guard(guard.p(), XsputnClosure { this_: self.p() });
         let mut i: isize = 0;
         while i < __n {
-            if Self::pptr(this) >= Self::epptr(this) {
-                if ((**(this as *const *const StreambufVtable)).overflow)(this, CharTraitsI8::to_int_type(*__s))
-                    == CharTraitsI8::eof()
+            if self.pptr() >= self.epptr() {
+                if ((*self.p().cast::<Ptr<StreambufVtable>>()).overflow)(
+                    self.p().raw(),
+                    CharTraitsI8::to_int_type(*__s),
+                ) == CharTraitsI8::eof()
                 {
                     break;
                 }
                 __s = __s.add(1);
                 i = i.wrapping_add(1);
             } else {
-                let chunk_size: isize = rt::ptr_diff(Self::epptr(this), Self::pptr(this)).min(__n.wrapping_sub(i));
-                CharTraitsI8::copy(Self::pptr(this), __s, chunk_size as usize);
-                Self::__pbump(this, chunk_size);
+                let chunk_size: isize = rt::ptr_diff(self.epptr(), self.pptr()).min(__n.wrapping_sub(i));
+                CharTraitsI8::copy(self.pptr(), __s, chunk_size as usize);
+                self.__pbump(chunk_size);
                 __s = __s.offset(chunk_size);
                 i = i.wrapping_add(chunk_size);
             }
@@ -251,31 +250,31 @@ impl streambuf {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SbumpcClosure {
-    pub this_: *mut streambuf,
+    pub this_: Ptr<streambuf>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SgetcClosure {
-    pub this_: *mut streambuf,
+    pub this_: Ptr<streambuf>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct XsgetnClosure {
-    pub this_: *mut streambuf,
+    pub this_: Ptr<streambuf>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UflowClosure {
-    pub this_: *mut streambuf,
+    pub this_: Ptr<streambuf>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct XsputnClosure {
-    pub this_: *mut streambuf,
+    pub this_: Ptr<streambuf>,
 }
 
 #[repr(C)]
@@ -299,5 +298,5 @@ pub struct StreambufVtable {
 
 impl rt::Destroy for streambuf {
     #[inline(always)]
-    unsafe fn destroy(this: *mut streambuf) { streambuf::destroy(this) }
+    unsafe fn destroy(this: *mut streambuf) { streambuf::destroy(&*this) }
 }

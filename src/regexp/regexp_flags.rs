@@ -4,8 +4,11 @@
 //
 // From src/regexp/regexp-flags.h
 
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_2;
 use crate::src::base::flags::{Flags, bitand_4};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 pub type Flag = i32;
 pub mod flag {
@@ -52,26 +55,26 @@ pub unsafe fn should_optionally_step_back_to_lead_surrogate(f: Flags<i32, i32, i
 }
 
 #[inline]
-pub unsafe fn try_flag_from_char(c: i8) -> optional<i32> {
+pub unsafe fn try_flag_from_char(c: i8) -> optional_2<i32> {
     if c as u8 == b'd' {
-        optional::from_value(flag::HAS_INDICES)
+        optional_2::from_value(flag::HAS_INDICES)
     } else if c as u8 == b'g' {
-        optional::from_value(flag::GLOBAL)
+        optional_2::from_value(flag::GLOBAL)
     } else if c as u8 == b'i' {
-        optional::from_value(flag::IGNORE_CASE)
+        optional_2::from_value(flag::IGNORE_CASE)
     } else if c as u8 == b'l' {
-        optional::from_value(flag::LINEAR)
+        optional_2::from_value(flag::LINEAR)
     } else if c as u8 == b'm' {
-        optional::from_value(flag::MULTILINE)
+        optional_2::from_value(flag::MULTILINE)
     } else if c as u8 == b's' {
-        optional::from_value(flag::DOT_ALL)
+        optional_2::from_value(flag::DOT_ALL)
     } else if c as u8 == b'u' {
-        optional::from_value(flag::UNICODE)
+        optional_2::from_value(flag::UNICODE)
     } else if c as u8 == b'v' {
-        optional::from_value(flag::UNICODE_SETS)
+        optional_2::from_value(flag::UNICODE_SETS)
     } else if c as u8 == b'y' {
-        optional::from_value(flag::STICKY)
+        optional_2::from_value(flag::STICKY)
     } else {
-        optional::<i32>::new_2()
+        optional_2::<i32>::new()
     }
 }

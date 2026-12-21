@@ -5,16 +5,16 @@
 // From src/interpreter/bytecode-register.cc, src/interpreter/bytecode-register.h
 
 use crate::lib::memory::allocator;
-use crate::lib::optional::optional;
-use crate::lib::ostream::{ostream, print_str};
+use crate::lib::optional::optional_2;
+use crate::lib::ostream::print_str;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
-use crate::src::base::flags::Eq;
 use crate::src::common::globals::{MAX_INT, SYSTEM_POINTER_SIZE};
 use crate::src::execution::frame_constants::{
     CommonFrameConstants, InterpreterFrameConstants, StandardFrameConstants, UnoptimizedFrameConstants,
 };
 use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes};
+use rt::{Place as _, Ptr, Text as _};
 
 /// An interpreter Register which is located in the function's Register file
 /// in its stack-frame. Register hold parameters, this, and expression values.
@@ -57,14 +57,14 @@ impl Register {
     pub unsafe fn from_short_star(bytecode: Bytecode) -> Self { Self::new(Bytecode::Star0 as i32 - bytecode as i32) }
 
     #[inline]
-    pub unsafe fn try_to_short_star(self) -> optional<Bytecode> {
+    pub unsafe fn try_to_short_star(self) -> optional_2<Bytecode> {
         if self.index() >= 0 && self.index() < Bytecodes::SHORT_STAR_COUNT {
             let bytecode = Bytecode::from_raw((Bytecode::Star0 as i32).wrapping_sub(self.index()) as u8);
             rt::dcheck!(bytecode as u8 >= Bytecode::FIRST_SHORT_STAR as u8);
             rt::dcheck!(bytecode as u8 <= Bytecode::LAST_SHORT_STAR as u8);
-            return optional::from_value(bytecode);
+            return optional_2::from_value(bytecode);
         }
-        optional::<Bytecode>::new_bytecode()
+        optional_2::new()
     }
 
     #[inline]
@@ -116,8 +116,6 @@ impl Register {
         (UnoptimizedFrameConstants::REGISTER_FILE_FROM_FP - StandardFrameConstants::ARG_C_OFFSET) / SYSTEM_POINTER_SIZE;
 }
 
-rt::forward!(Register as Eq<Register>: eq(this: Self, other: Self) -> bool = Self::eq);
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegisterList {
@@ -137,8 +135,8 @@ impl RegisterList {
     #[inline]
     // DCHECK_GE(new_count, 0);
     // DCHECK_LT(new_count, register_count);
-    pub unsafe fn truncate(this: *mut Self, new_count: i32) -> Self {
-        Self::with_first_reg_index((*this).first_reg_index, new_count)
+    pub unsafe fn truncate(&self, new_count: i32) -> Self {
+        Self::with_first_reg_index(self.first_reg_index, new_count)
     }
 
     #[inline]
@@ -175,9 +173,7 @@ impl RegisterList {
 
     /// Increases the size of the register list by one.
     #[inline]
-    pub unsafe fn increment_register_count(this: *mut Self) {
-        (*this).register_count = (*this).register_count.wrapping_add(1);
-    }
+    pub unsafe fn increment_register_count(&self) { self.m().register_count = self.register_count.wrapping_add(1); }
 }
 
 impl Register {
@@ -229,30 +225,30 @@ impl Register {
     #[inline]
     pub unsafe fn argument_count() -> Self { Self::new(Self::ARGUMENT_COUNT_REGISTER_INDEX) }
 
-    pub unsafe fn to_string(ret: *mut string, this: *const Self) {
-        if (*this).is_current_context() {
-            *ret = string::with_value(c"<context>".as_ptr(), rt::zeroed!(allocator<i8>));
-        } else if (*this).is_function_closure() {
-            *ret = string::with_value(c"<closure>".as_ptr(), rt::zeroed!(allocator<i8>));
+    pub unsafe fn to_string(&self, ret: Ptr<string>) {
+        if self.is_current_context() {
+            *ret.m() = string::with_value(c"<context>".p(), rt::zeroed!(allocator<i8>));
+        } else if self.is_function_closure() {
+            *ret.m() = string::with_value(c"<closure>".p(), rt::zeroed!(allocator<i8>));
             return;
-        } else if (*this).eq(Self::virtual_accumulator()) {
-            *ret = string::with_value(c"<accumulator>".as_ptr(), rt::zeroed!(allocator<i8>));
+        } else if (*self).eq(Self::virtual_accumulator()) {
+            *ret.m() = string::with_value(c"<accumulator>".p(), rt::zeroed!(allocator<i8>));
             return;
-        } else if (*this).is_parameter() {
-            let parameter_index = (*this).to_parameter_index();
+        } else if self.is_parameter() {
+            let parameter_index = self.to_parameter_index();
             if parameter_index == 0 {
-                *ret = string::with_value(c"<this>".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"<this>".p(), rt::zeroed!(allocator<i8>));
                 return;
             } else {
                 rt::object!(s = ostringstream::construct());
-                ostream::shl_i32(print_str(s as *mut ostream, c"a".as_ptr()), parameter_index.wrapping_sub(1));
-                ostringstream::str(ret, s);
+                print_str(s.cast(), c"a".p()).shl_i32(parameter_index.wrapping_sub(1));
+                s.str(ret);
                 return;
             }
         } else {
             rt::object!(s = ostringstream::construct());
-            ostream::shl_i32(print_str(s as *mut ostream, c"r".as_ptr()), (*this).index());
-            ostringstream::str(ret, s);
+            print_str(s.cast(), c"r".p()).shl_i32(self.index());
+            s.str(ret);
             return;
         }
     }

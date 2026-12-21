@@ -4,17 +4,17 @@
 //
 // From src/builtins/builtins-effects-analyzer.cc, src/builtins/builtins-effects-analyzer.h
 
-use std::ptr;
 use crate::lib::fstream::ofstream;
-use crate::lib::hash_table::{__hash_const_iterator, ne_hash_const_iterator};
+use crate::lib::hash_table::ne_hash_const_iterator;
 use crate::lib::ios::ios_base;
-use crate::lib::ostream::{ostream, print_str};
+use crate::lib::ostream::print_str;
 use crate::lib::string_view::string_view;
-use crate::lib::unordered_set::UnorderedSetI32EqualTo;
+use crate::lib::unordered_set::UnorderedSetBuiltin;
 use crate::src::base::logging::{check, check_not_null, unreachable};
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::execution::isolate::Isolate;
+use rt::{Place as _, Ptr, Text as _};
 
 // BuiltinsEffectsAnalyzer is used when compiling builtins to compute the side
 // effects of builtins. Currently, it is only used to compute which builtins can
@@ -31,7 +31,7 @@ use crate::src::execution::isolate::Isolate;
 // builtins (eg, if builtin A doesn't directly allocate but it calls builtin B
 // which can allocate, then A can allocate).
 //
-// Finally, BuiltinsEffectsAnalyzer::Write generates a C++ file containing a
+// Finally, BuiltinsEffectsAnalyzer::write generates a C++ file containing a
 // `bool can_allocate(Builtin)` function, which is used in Turboshaft and Maglev
 // to DCHECK that correct can_allocate effects are used.
 
@@ -53,42 +53,42 @@ pub enum BuiltinAllocateEffect {
 #[derive(Clone, Copy)]
 pub struct BuiltinEffects {
     pub can_allocate: BuiltinAllocateEffect,
-    pub callees: UnorderedSetI32EqualTo,
+    pub callees: UnorderedSetBuiltin,
     pub is_finalized: bool,
 }
 
 impl BuiltinEffects {
     #[inline]
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        self.m().can_allocate = other.can_allocate;
+        self.callees.construct_copy(other.callees.p());
+        self.m().is_finalized = other.is_finalized;
+    }
+
+    #[inline]
     pub unsafe fn new() -> Self {
         Self {
             can_allocate: BuiltinAllocateEffect::Uninitialized,
-            callees: UnorderedSetI32EqualTo::new(),
+            callees: UnorderedSetBuiltin::new(),
             is_finalized: false,
         }
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        (*this).can_allocate = (*other).can_allocate;
-        UnorderedSetI32EqualTo::construct_copy(&raw mut (*this).callees, &raw const (*other).callees);
-        (*this).is_finalized = (*other).is_finalized;
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().can_allocate = other.can_allocate;
+        self.callees.assign_move(other.callees.p());
+        self.m().is_finalized = other.is_finalized;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).can_allocate = (*other).can_allocate;
-        UnorderedSetI32EqualTo::assign_move(&raw mut (*this).callees, &raw mut (*other).callees);
-        (*this).is_finalized = (*other).is_finalized;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UnorderedSetI32EqualTo::destroy(&raw mut (*this).callees); }
+    pub unsafe fn destroy(&self) { self.callees.destroy(); }
 }
 
 impl rt::Destroy for BuiltinEffects {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BuiltinEffects) { BuiltinEffects::destroy(this) }
+    unsafe fn destroy(this: *mut BuiltinEffects) { BuiltinEffects::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -103,169 +103,160 @@ pub struct BuiltinsEffectsAnalyzer {
 
 impl BuiltinsEffectsAnalyzer {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         rt::construct_array(
-            &raw mut (*this).builtins_effects as *mut BuiltinEffects,
-            rt::len(&raw const (*this).builtins_effects),
-            |e_1| *e_1 = BuiltinEffects::new(),
+            self.builtins_effects.p().cast::<BuiltinEffects>(),
+            rt::len(self.builtins_effects.p()),
+            |e_1| *e_1.m() = BuiltinEffects::new(),
         );
-        (*this).is_finalized = false;
-        Mutex::construct(&raw mut (*this).mutex);
+        self.m().is_finalized = false;
+        self.mutex.construct();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Mutex::destroy(&raw mut (*this).mutex);
-        rt::destroy_array(
-            &raw mut (*this).builtins_effects as *mut BuiltinEffects,
-            rt::len(&raw const (*this).builtins_effects),
-        );
+    pub unsafe fn destroy(&self) {
+        self.mutex.destroy();
+        rt::destroy_array(self.builtins_effects.p().cast::<BuiltinEffects>(), rt::len(self.builtins_effects.p()));
     }
 
-    pub unsafe fn setup(isolate: *mut Isolate) -> *mut Self {
-        let analyzer = rt::operator_new(size_of::<Self>()) as *mut Self;
-        *analyzer = rt::zeroed!(Self);
-        Self::construct(analyzer);
-        Isolate::set_builtins_effects_analyzer(isolate, analyzer);
+    pub unsafe fn setup(isolate: Ptr<Isolate>) -> Ptr<Self> {
+        let analyzer = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        *analyzer.m() = rt::zeroed!(Self);
+        analyzer.construct();
+        isolate.set_builtins_effects_analyzer(analyzer);
         analyzer
     }
 
-    pub unsafe fn tear_down(isolate: *mut Isolate) {
-        let analyzer = Isolate::builtins_effects_analyzer(isolate);
+    pub unsafe fn tear_down(isolate: Ptr<Isolate>) {
+        let analyzer = isolate.builtins_effects_analyzer();
         // DCHECK(analyzer->is_finalized());
-        Isolate::set_builtins_effects_analyzer(isolate, ptr::null_mut());
+        isolate.set_builtins_effects_analyzer(Ptr::null());
         if !analyzer.is_null() {
-            Self::destroy(analyzer);
-            rt::operator_delete(analyzer as *mut rt::c_void);
+            analyzer.destroy();
+            rt::operator_delete(analyzer.cast::<rt::c_void>());
         }
     }
 
     pub unsafe fn register_initial_effects(
-        this: *mut Self,
+        &self,
         builtin: Builtin,
         effects: BuiltinAllocateEffect,
-        callees: *mut UnorderedSetI32EqualTo,
+        callees: Ptr<UnorderedSetBuiltin>,
     ) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
         let builtin_id = builtin as usize;
-        {
-            rt::temp!(t, BuiltinEffects);
-            BuiltinEffects::assign_move((&raw mut (*this).builtins_effects as *mut BuiltinEffects).add(builtin_id), {
-                let v = t.p();
-                (*v).can_allocate = effects;
-                UnorderedSetI32EqualTo::construct_copy(&raw mut (*v).callees, callees);
-                (*v).is_finalized = false;
-                t.live()
-            });
-        }
+        rt::temp!(t, BuiltinEffects);
+        self.builtins_effects.p().cast::<BuiltinEffects>().add(builtin_id).assign_move({
+            let v = t.p();
+            v.m().can_allocate = effects;
+            v.callees.construct_copy(callees);
+            v.m().is_finalized = false;
+            t.live()
+        });
     }
 }
 
-pub unsafe fn finalize_builtin(builtin: Builtin, builtins_effects: *mut BuiltinEffects) {
+pub unsafe fn finalize_builtin(builtin: Builtin, builtins_effects: Ptr<BuiltinEffects>) {
     let effects = builtins_effects.add(builtin as usize);
-    if (*effects).is_finalized {
+    if effects.is_finalized {
         return;
     }
-    if matches!((*effects).can_allocate, BuiltinAllocateEffect::Uninitialized) {
+    if matches!(effects.can_allocate, BuiltinAllocateEffect::Uninitialized) {
         // This builtin wasn't compiled with Turbofan; we assume that it can
         // allocate.
         // TODO(dmercadier): for CPP builtins, we could have a mechanism similar as
         // Runtime functions: annotate them with can_allocate/cant_allocate and
         // enforce this with a DisallowGarbageCollection scope.
-        (*effects).can_allocate = BuiltinAllocateEffect::Yes;
-        (*effects).is_finalized = true;
+        effects.m().can_allocate = BuiltinAllocateEffect::Yes;
+        effects.m().is_finalized = true;
         return;
     }
-    if !matches!((*effects).can_allocate, BuiltinAllocateEffect::MaybeWithBuiltinCall) {
-        (*effects).is_finalized = true;
+    if !matches!(effects.can_allocate, BuiltinAllocateEffect::MaybeWithBuiltinCall) {
+        effects.m().is_finalized = true;
         return;
     }
-    let mut begin = UnorderedSetI32EqualTo::begin_mut(&raw mut (*effects).callees);
-    let end = UnorderedSetI32EqualTo::end_mut(&raw mut (*effects).callees);
+    let begin = effects.callees.begin_mut();
+    let end = effects.callees.end_mut();
     while ne_hash_const_iterator(begin, end) {
         let callee = *begin.deref();
         let callee_effects = builtins_effects.add(callee as usize);
-        if !(*callee_effects).is_finalized {
+        if !callee_effects.is_finalized {
             // Note that we rely on builtins not recursviely calling each others. So
             // far, this always hold. If it ever stops holding, then we'll have
             // unbounded recursion here, and we can then think about fixing it.
             finalize_builtin(callee, builtins_effects);
         }
-        if matches!((*callee_effects).can_allocate, BuiltinAllocateEffect::Yes) {
-            (*effects).can_allocate = BuiltinAllocateEffect::Yes;
-            (*effects).is_finalized = true;
+        if matches!(callee_effects.can_allocate, BuiltinAllocateEffect::Yes) {
+            effects.m().can_allocate = BuiltinAllocateEffect::Yes;
+            effects.m().is_finalized = true;
             return;
         }
-        __hash_const_iterator::inc(&raw mut begin);
+        begin.inc();
     }
     // None of the callees can allocate.
-    (*effects).can_allocate = BuiltinAllocateEffect::No;
-    (*effects).is_finalized = true;
+    effects.m().can_allocate = BuiltinAllocateEffect::No;
+    effects.m().is_finalized = true;
 }
 
 impl BuiltinsEffectsAnalyzer {
-    pub unsafe fn finalize(this: *mut Self) {
-        check!(!(*this).is_finalized, c"!is_finalized_");
+    pub unsafe fn finalize(&self) {
+        check!(!self.is_finalized, c"!is_finalized_");
         for i in 0..crate::builtin_definitions::COUNT as usize {
-            finalize_builtin(i as Builtin, &raw mut (*this).builtins_effects as *mut BuiltinEffects);
+            finalize_builtin(i as Builtin, self.builtins_effects.p().cast());
             check!(
-                (*(&raw mut (*this).builtins_effects as *mut BuiltinEffects).add(i)).is_finalized,
+                self.builtins_effects.p().cast::<BuiltinEffects>().add(i).is_finalized,
                 c"builtins_effects_[i].is_finalized"
             );
         }
-        (*this).is_finalized = true;
+        self.m().is_finalized = true;
     }
 
     /// This file is automatically generated by `tools/dev/gen-builtins-effects.py`.
     /// Do not edit manually.
-    pub unsafe fn write(this: *mut Self, file: *const i8) {
-        check!((*this).is_finalized, c"is_finalized_");
+    pub unsafe fn write(&self, file: Ptr<i8>) {
+        check!(self.is_finalized, c"is_finalized_");
         check_not_null!(file, c"(file) != nullptr");
         rt::object!(out = ofstream::construct_with_c_str(file, ios_base::OUT));
-        if string_view::from_value(file).ends_with_str(c".rs".as_ptr()) {
-            print_str(ostream::shl_i32(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(out as *mut ostream, c"// Copyright 2025 the V8 project authors. All rights reserved.\n".as_ptr()), c"// Use of this source code is governed by a BSD-style license that can be\n".as_ptr()), c"// found in the LICENSE file.\n".as_ptr()), c"\n".as_ptr()), c"// This file is automatically generated by mksnapshot (more precisely, by\n".as_ptr()), c"// BuiltinsEffectsAnalyzer::Write). Do not edit manually.\n".as_ptr()), c"\n".as_ptr()), c"pub unsafe fn BuiltinCanAllocate(builtin: i32) -> bool { CAN_ALLOCATE[builtin as usize] }\n".as_ptr()), c"\n".as_ptr()), c"static CAN_ALLOCATE: [bool; ".as_ptr()), crate::builtin_definitions::COUNT), c"] = [\n".as_ptr());
+        if string_view::from_value(file).ends_with_str(c".rs".p()) {
+            print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(out.cast(), c"// Copyright 2025 the V8 project authors. All rights reserved.\n".p()), c"// Use of this source code is governed by a BSD-style license that can be\n".p()), c"// found in the LICENSE file.\n".p()), c"\n".p()), c"// This file is automatically generated by mksnapshot (more precisely, by\n".p()), c"// BuiltinsEffectsAnalyzer::Write). Do not edit manually.\n".p()), c"\n".p()), c"pub unsafe fn BuiltinCanAllocate(builtin: i32) -> bool { CAN_ALLOCATE[builtin as usize] }\n".p()), c"\n".p()), c"static CAN_ALLOCATE: [bool; ".p()).shl_i32(crate::builtin_definitions::COUNT), c"] = [\n".p());
             for id in 0..crate::builtin_definitions::COUNT as usize {
-                let effects =
-                    (&raw mut (*this).builtins_effects as *mut BuiltinEffects).add(id) as *const BuiltinEffects;
-                check!((*effects).is_finalized, c"effects.is_finalized");
+                let effects = self.builtins_effects.p().cast::<BuiltinEffects>().add(id);
+                check!(effects.is_finalized, c"effects.is_finalized");
                 print_str(
                     print_str(
                         print_str(
-                            out as *mut ostream,
-                            if matches!((*effects).can_allocate, BuiltinAllocateEffect::Yes) {
-                                rt::literal(b"    true,  // \0")
+                            out.cast(),
+                            (if matches!(effects.can_allocate, BuiltinAllocateEffect::Yes) {
+                                Ptr::new(rt::literal(b"    true,  // \0"))
                             } else {
-                                rt::literal(b"    false, // \0")
-                            } as *const i8,
+                                Ptr::new(rt::literal(b"    false, // \0"))
+                            })
+                            .cast(),
                         ),
                         Builtins::name(id as Builtin),
                     ),
-                    c"\n".as_ptr(),
+                    c"\n".p(),
                 );
             }
-            print_str(out as *mut ostream, c"];\n".as_ptr());
+            print_str(out.cast(), c"];\n".p());
             return;
         }
-        print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(out as *mut ostream, c"// Copyright 2025 the V8 project authors. All rights reserved.\n".as_ptr()), c"// Use of this source code is governed by a BSD-style license that can be\n".as_ptr()), c"// found in the LICENSE file.\n".as_ptr()), c"\n".as_ptr()), c"// This file is automatically generated by mksnapshot (more precisely, by\n".as_ptr()), c"// BuiltinsEffectsState::write in builtins.cc). Do not edit manually.\n".as_ptr()), c"\n".as_ptr()), c"#include \"src/builtins/builtins.h\"\n".as_ptr()), c"\n".as_ptr()), c"namespace v8::internal {\n".as_ptr()), c"\n".as_ptr()), c"bool BuiltinCanAllocate(Builtin builtin) {\n".as_ptr()), c"  switch (builtin) {\n".as_ptr());
+        print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(print_str(out.cast(), c"// Copyright 2025 the V8 project authors. All rights reserved.\n".p()), c"// Use of this source code is governed by a BSD-style license that can be\n".p()), c"// found in the LICENSE file.\n".p()), c"\n".p()), c"// This file is automatically generated by mksnapshot (more precisely, by\n".p()), c"// BuiltinsEffectsState::write in builtins.cc). Do not edit manually.\n".p()), c"\n".p()), c"#include \"src/builtins/builtins.h\"\n".p()), c"\n".p()), c"namespace v8::internal {\n".p()), c"\n".p()), c"bool BuiltinCanAllocate(Builtin builtin) {\n".p()), c"  switch (builtin) {\n".p());
         for id in 0..crate::builtin_definitions::COUNT as usize {
             rt::object!(
-                effects =
-                    BuiltinEffects::construct_copy((&raw mut (*this).builtins_effects as *mut BuiltinEffects).add(id))
+                effects = BuiltinEffects::construct_copy(self.builtins_effects.p().cast::<BuiltinEffects>().add(id))
             );
-            check!((*effects).is_finalized, c"effects.is_finalized");
+            check!(effects.is_finalized, c"effects.is_finalized");
             print_str(
-                print_str(
-                    print_str(out as *mut ostream, c"    case Builtin::k".as_ptr()),
-                    Builtins::name(id as Builtin),
-                ),
-                c":\n".as_ptr(),
+                print_str(print_str(out.cast(), c"    case Builtin::k".p()), Builtins::name(id as Builtin)),
+                c":\n".p(),
             );
-            match (*effects).can_allocate {
+            match effects.can_allocate {
                 BuiltinAllocateEffect::No => {
-                    print_str(out as *mut ostream, c"      return false;\n".as_ptr());
+                    print_str(out.cast(), c"      return false;\n".p());
                 }
                 BuiltinAllocateEffect::Yes => {
-                    print_str(out as *mut ostream, c"      return true;\n".as_ptr());
+                    print_str(out.cast(), c"      return true;\n".p());
                 }
                 BuiltinAllocateEffect::MaybeWithBuiltinCall | BuiltinAllocateEffect::Uninitialized => {
                     unreachable!();
@@ -278,19 +269,19 @@ impl BuiltinsEffectsAnalyzer {
                     print_str(
                         print_str(
                             print_str(
-                                print_str(out as *mut ostream, c"    case Builtin::kNoBuiltinId:\n".as_ptr()),
-                                c"      UNREACHABLE();\n".as_ptr(),
+                                print_str(out.cast(), c"    case Builtin::kNoBuiltinId:\n".p()),
+                                c"      UNREACHABLE();\n".p(),
                             ),
-                            c"  }\n".as_ptr(),
+                            c"  }\n".p(),
                         ),
-                        c"  UNREACHABLE();\n".as_ptr(),
+                        c"  UNREACHABLE();\n".p(),
                     ),
-                    c"}\n".as_ptr(),
+                    c"}\n".p(),
                 ),
-                c"\n".as_ptr(),
+                c"\n".p(),
             ),
-            c"}  // namespace v8::internal\n".as_ptr(),
+            c"}  // namespace v8::internal\n".p(),
         );
-        ofstream::close(out);
+        out.close();
     }
 }

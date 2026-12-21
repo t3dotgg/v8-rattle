@@ -6,14 +6,13 @@
 
 use crate::experimental::redline::base::log::string_printf;
 use crate::experimental::redline::copies::lib::mutex::scoped_lock;
-use crate::lib::atomic::{
-    AtomicBaseTrue, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic,
-};
+use crate::lib::atomic::{MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED, __atomic_base, atomic};
 use crate::lib::memory::{UniquePtrArrayUsize, allocator, make_unique_with_n_2};
 use crate::lib::mutex::mutex;
 use crate::lib::string::string;
 use crate::lib::unordered_map::UnorderedMapI32U32;
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Coverage bookkeeping shared by all workers of a fuzzing session: which
 /// edges some corpus program already reaches ("virgin bits", one bit per
@@ -33,18 +32,18 @@ pub struct SharedCoverage {
     pub edge_words: u32,
     pub virgin: UniquePtrArrayUsize,
     pub crash_virgin: UniquePtrArrayUsize,
-    pub found_edges: atomic<u32, AtomicBaseTrue<u32>>,
+    pub found_edges: atomic<u32, __atomic_base<u32>>,
     pub flaky_mutex: mutex,
     pub flaky_counts: UnorderedMapI32U32,
-    pub suppressed: atomic<usize, AtomicBaseTrue<usize>>,
+    pub suppressed: atomic<usize, __atomic_base<usize>>,
 }
 
 impl SharedCoverage {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        UnorderedMapI32U32::destroy(&raw mut (*this).flaky_counts);
-        UniquePtrArrayUsize::destroy(&raw mut (*this).crash_virgin);
-        UniquePtrArrayUsize::destroy(&raw mut (*this).virgin);
+    pub unsafe fn destroy(&self) {
+        self.flaky_counts.destroy_2();
+        self.crash_virgin.destroy();
+        self.virgin.destroy();
     }
 
     #[inline]
@@ -64,27 +63,20 @@ impl SharedCoverage {
     }
 
     #[inline]
-    pub unsafe fn num_edges(this: *const Self) -> u32 { (*this).num_edges }
+    pub unsafe fn num_edges(&self) -> u32 { self.num_edges }
 
     #[inline]
-    pub unsafe fn found_edges(this: *const Self) -> u32 {
-        __atomic_base::load(&raw const (*this).found_edges.base.base, MEMORY_ORDER_RELAXED)
-    }
+    pub unsafe fn found_edges(&self) -> u32 { self.found_edges.load(MEMORY_ORDER_RELAXED) }
 
     /// The number of counted edges (1..counted_edges) that reached the flaky
     /// threshold. Like found_edges(), it does not include the other features.
     #[inline]
-    pub unsafe fn suppressed_flaky_edges(this: *const Self) -> usize {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const (*this).suppressed.base.base,
-            MEMORY_ORDER_RELAXED,
-        )
-    }
+    pub unsafe fn suppressed_flaky_edges(&self) -> usize { self.suppressed.load(MEMORY_ORDER_RELAXED) }
 }
 
 impl rt::Destroy for SharedCoverage {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SharedCoverage) { SharedCoverage::destroy(this) }
+    unsafe fn destroy(this: *mut SharedCoverage) { SharedCoverage::destroy(&*this) }
 }
 
 impl SharedCoverage {
@@ -96,10 +88,10 @@ impl SharedCoverage {
     /// 1..real_edges (CoverageMap::real_edges()), not the bucket features. Zero
     /// means num_edges.
     pub unsafe fn initialize(
-        this: *mut Self,
+        &self,
         num_edges: u32,
         bitmap_size: u32,
-        error: *mut string,
+        error: Ptr<string>,
         mut counted_edges: u32,
         mut real_edges: u32,
     ) -> bool {
@@ -109,131 +101,98 @@ impl SharedCoverage {
         if real_edges == 0 || real_edges > num_edges {
             real_edges = num_edges;
         }
-        rt::object!(lock = scoped_lock::construct(&raw mut (*this).flaky_mutex));
-        if (*this).words != 0 {
-            if num_edges != (*this).num_edges || bitmap_size != (*this).words.wrapping_mul(8) {
+        rt::object!(lock = scoped_lock::construct(self.flaky_mutex.p()));
+        if self.words != 0 {
+            if num_edges != self.num_edges || bitmap_size != self.words.wrapping_mul(8) {
                 {
-                    rt::temp!(t, string);
-                    string_printf(t.p(), c"target reports %u edges but the session was started with %u; are all workers running the same d8?".as_ptr(), rt::va!(num_edges, (*this).num_edges));
-                    string::assign_move(error, t.live());
+                    rt::object!(string, t = string_printf(c"target reports %u edges but the session was started with %u; are all workers running the same d8?".p(), rt::va!(num_edges, self.num_edges)));
+                    error.assign_move(t);
                 }
                 return false;
             }
             return true;
         }
         if num_edges == 0 || bitmap_size == 0 || bitmap_size % 8 != 0 {
-            string::assign_str_2(error, c"invalid coverage bitmap geometry".as_ptr());
+            error.assign_str_2(c"invalid coverage bitmap geometry".p());
             return false;
         }
-        (*this).num_edges = num_edges;
-        (*this).counted_edges = counted_edges;
+        self.m().num_edges = num_edges;
+        self.m().counted_edges = counted_edges;
         let words = bitmap_size / 8;
         // The words that hold the edges 0..real_edges.
-        (*this).edge_words = words.min(real_edges / 64 + 1);
-        UniquePtrArrayUsize::assign_move(
-            &raw mut (*this).virgin,
-            &mut rt::scoped(make_unique_with_n_2::<atomic<usize, AtomicBaseTrue<usize>>>(words as usize)).0,
-        );
-        UniquePtrArrayUsize::assign_move(
-            &raw mut (*this).crash_virgin,
-            &mut rt::scoped(make_unique_with_n_2::<atomic<usize, AtomicBaseTrue<usize>>>(words as usize)).0,
-        );
+        self.m().edge_words = words.min(real_edges / 64 + 1);
+        self.virgin.assign_move(Ptr::to(
+            &mut rt::scoped(make_unique_with_n_2::<atomic<usize, __atomic_base<usize>>>(words as usize)).0,
+        ));
+        self.crash_virgin.assign_move(Ptr::to(
+            &mut rt::scoped(make_unique_with_n_2::<atomic<usize, __atomic_base<usize>>>(words as usize)).0,
+        ));
         for i in 0..words {
-            __atomic_base::store(
-                (*this).virgin.index(i as usize) as *mut __atomic_base<usize, __cxx_atomic_base_impl<usize>>,
-                !0,
-                MEMORY_ORDER_RELAXED,
-            );
-            __atomic_base::store(
-                (*this).crash_virgin.index(i as usize) as *mut __atomic_base<usize, __cxx_atomic_base_impl<usize>>,
-                !0,
-                MEMORY_ORDER_RELAXED,
-            );
+            self.virgin.index(i as usize).store(!0, MEMORY_ORDER_RELAXED);
+            self.crash_virgin.index(i as usize).store(!0, MEMORY_ORDER_RELAXED);
         }
         // Edge 0 is never reported; bits beyond num_edges never get set.
-        AtomicBaseTrue::fetch_and((*this).virgin.index(0) as *mut AtomicBaseTrue<usize>, !1, MEMORY_ORDER_RELAXED);
-        AtomicBaseTrue::fetch_and(
-            (*this).crash_virgin.index(0) as *mut AtomicBaseTrue<usize>,
-            !1,
-            MEMORY_ORDER_RELAXED,
-        );
+        self.virgin.index(0).fetch_and(!1, MEMORY_ORDER_RELAXED);
+        self.crash_virgin.index(0).fetch_and(!1, MEMORY_ORDER_RELAXED);
         let tail_bits = num_edges.wrapping_add(1) % 64;
         if tail_bits != 0 {
             let tail_mask: usize = (1usize << tail_bits).wrapping_sub(1);
-            AtomicBaseTrue::fetch_and(
-                (*this).virgin.index(words.wrapping_sub(1) as usize) as *mut AtomicBaseTrue<usize>,
-                tail_mask,
-                MEMORY_ORDER_RELAXED,
-            );
-            AtomicBaseTrue::fetch_and(
-                (*this).crash_virgin.index(words.wrapping_sub(1) as usize) as *mut AtomicBaseTrue<usize>,
-                tail_mask,
-                MEMORY_ORDER_RELAXED,
-            );
+            self.virgin.index(words.wrapping_sub(1) as usize).fetch_and(tail_mask, MEMORY_ORDER_RELAXED);
+            self.crash_virgin.index(words.wrapping_sub(1) as usize).fetch_and(tail_mask, MEMORY_ORDER_RELAXED);
         }
         // Crash deduplication counts only the edges. In the counters layout, the
         // first bucket features are in the last word of the edges.
         let crash_tail_bits = real_edges.wrapping_add(1) % 64;
         if crash_tail_bits != 0 {
-            AtomicBaseTrue::<usize>::fetch_and(
-                (*this).crash_virgin.index((*this).edge_words.wrapping_sub(1) as usize) as *mut AtomicBaseTrue<usize>,
-                (1usize << crash_tail_bits).wrapping_sub(1),
-                MEMORY_ORDER_RELAXED,
-            );
+            self.crash_virgin
+                .index(self.edge_words.wrapping_sub(1) as usize)
+                .fetch_and((1usize << crash_tail_bits).wrapping_sub(1), MEMORY_ORDER_RELAXED);
         }
-        (*this).words = words; // publishes the state (last)
+        self.m().words = words; // publishes the state (last)
         true
     }
 
     /// (found_edges() - suppressed_flaky_edges()) / (counted_edges + 1): the
     /// ratio Fuzzilli reports, without the suppressed flaky edges.
-    pub unsafe fn coverage_fraction(this: *const Self) -> f64 {
-        if (*this).num_edges == 0 {
+    pub unsafe fn coverage_fraction(&self) -> f64 {
+        if self.num_edges == 0 {
             return 0.0;
         }
         // Suppressed flaky edges were claimed but never reached deterministically;
         // they are not coverage.
-        let mut found = Self::found_edges(this) as usize;
-        let suppressed = Self::suppressed_flaky_edges(this);
+        let mut found = self.found_edges() as usize;
+        let suppressed = self.suppressed_flaky_edges();
         found = if found > suppressed { found.wrapping_sub(suppressed) } else { 0 };
-        found as f64 / (*this).counted_edges.wrapping_add(1) as f64
+        found as f64 / self.counted_edges.wrapping_add(1) as f64
     }
 
     /// Claims every edge set in `bitmap` that nobody claimed before and
     /// returns them (strictly increasing). The caller is now responsible for
     /// these edges: it must either add a program for them or Release() them.
-    pub unsafe fn claim_new_edges(ret: *mut vector<u32, allocator<u32>>, this: *mut Self, bitmap: *const u8) {
-        *ret = vector::new();
+    pub unsafe fn claim_new_edges(&self, ret: Ptr<vector<u32, allocator<u32>>>, bitmap: Ptr<u8>) {
+        *ret.m() = vector::new();
         let _claimed = rt::guard(ret);
         let mut count: u32 = 0;
         let mut w: u32 = 0;
-        while w < (*this).words {
+        while w < self.words {
             'next: {
-                let current: usize = (bitmap.add(w as usize * 8) as *const usize).read_unaligned();
+                let current: usize = bitmap.add(w as usize * 8).cast::<usize>().read_unaligned();
                 if current == 0 {
                     break 'next;
                 }
-                let fresh = current
-                    & __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-                        (*this).virgin.index(w as usize) as *const __atomic_base<usize, __cxx_atomic_base_impl<usize>>,
-                        MEMORY_ORDER_RELAXED,
-                    );
+                let fresh = current & self.virgin.index(w as usize).load(MEMORY_ORDER_RELAXED);
                 if fresh == 0 {
                     break 'next;
                 }
                 // Clear the bits; whatever was still set in the old value is ours.
-                let old = AtomicBaseTrue::fetch_and(
-                    (*this).virgin.index(w as usize) as *mut AtomicBaseTrue<usize>,
-                    !fresh,
-                    MEMORY_ORDER_ACQ_REL,
-                );
+                let old = self.virgin.index(w as usize).fetch_and(!fresh, MEMORY_ORDER_ACQ_REL);
                 let mut mine = old & fresh;
                 while mine != 0 {
                     let bit = rt::ctzll(mine as u64) as u32;
                     let index = w.wrapping_mul(64).wrapping_add(bit);
-                    vector::<u32, allocator<u32>>::push_back_copy_u32(ret, index);
+                    ret.push_back_copy(index);
                     mine &= mine.wrapping_sub(1);
-                    if index <= (*this).counted_edges {
+                    if index <= self.counted_edges {
                         count = count.wrapping_add(1);
                     }
                 }
@@ -241,27 +200,21 @@ impl SharedCoverage {
             w += 1;
         }
         if count != 0 {
-            AtomicBaseTrue::fetch_add(&raw mut (*this).found_edges.base, count, MEMORY_ORDER_RELAXED);
+            self.found_edges.fetch_add(count, MEMORY_ORDER_RELAXED);
         }
         core::mem::forget(_claimed);
     }
 
     /// Whether `bitmap` has unclaimed edges, without claiming them.
-    pub unsafe fn has_new_edges(this: *const Self, bitmap: *const u8) -> bool {
+    pub unsafe fn has_new_edges(&self, bitmap: Ptr<u8>) -> bool {
         let mut w: u32 = 0;
-        while w < (*this).words {
+        while w < self.words {
             'next: {
-                let current: usize = (bitmap.add(w as usize * 8) as *const usize).read_unaligned();
+                let current: usize = bitmap.add(w as usize * 8).cast::<usize>().read_unaligned();
                 if current == 0 {
                     break 'next;
                 }
-                if (current
-                    & __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-                        (*this).virgin.index(w as usize) as *const __atomic_base<usize, __cxx_atomic_base_impl<usize>>,
-                        MEMORY_ORDER_RELAXED,
-                    ))
-                    != 0
-                {
+                if (current & self.virgin.index(w as usize).load(MEMORY_ORDER_RELAXED)) != 0 {
                     return true;
                 }
             }
@@ -271,79 +224,64 @@ impl SharedCoverage {
     }
 
     /// Gives claimed edges back (the program reaching them was not kept).
-    pub unsafe fn release(this: *mut Self, edges: *const vector<u32, allocator<u32>>) {
+    pub unsafe fn release(&self, edges: Ptr<vector<u32, allocator<u32>>>) {
         let mut count: u32 = 0;
-        for edge in rt::values(vector::begin(edges).__i, vector::end(edges).__i) {
-            if edge == 0 || edge > (*this).num_edges {
+        for edge in rt::values(edges.begin().__i, edges.end().__i) {
+            if edge == 0 || edge > self.num_edges {
                 continue;
             }
             let bit: usize = 1 << (edge % 64);
-            let old = AtomicBaseTrue::fetch_or(
-                (*this).virgin.index((edge / 64) as usize) as *mut AtomicBaseTrue<usize>,
-                bit,
-                MEMORY_ORDER_ACQ_REL,
-            );
-            if (old & bit) == 0 && edge <= (*this).counted_edges {
+            let old = self.virgin.index((edge / 64) as usize).fetch_or(bit, MEMORY_ORDER_ACQ_REL);
+            if (old & bit) == 0 && edge <= self.counted_edges {
                 count = count.wrapping_add(1);
             }
         }
         if count != 0 {
-            AtomicBaseTrue::fetch_sub(&raw mut (*this).found_edges.base, count, MEMORY_ORDER_RELAXED);
+            self.found_edges.fetch_sub(count, MEMORY_ORDER_RELAXED);
         }
     }
 
     /// Marks edges as claimed without a program (state import, flaky edges).
-    pub unsafe fn mark_seen(this: *mut Self, edges: *const vector<u32, allocator<u32>>) {
+    pub unsafe fn mark_seen(&self, edges: Ptr<vector<u32, allocator<u32>>>) {
         let mut count: u32 = 0;
-        for edge in rt::values(vector::begin(edges).__i, vector::end(edges).__i) {
-            if edge == 0 || edge > (*this).num_edges {
+        for edge in rt::values(edges.begin().__i, edges.end().__i) {
+            if edge == 0 || edge > self.num_edges {
                 continue;
             }
             let bit: usize = 1 << (edge % 64);
-            let old = AtomicBaseTrue::fetch_and(
-                (*this).virgin.index((edge / 64) as usize) as *mut AtomicBaseTrue<usize>,
-                !bit,
-                MEMORY_ORDER_ACQ_REL,
-            );
-            if (old & bit) != 0 && edge <= (*this).counted_edges {
+            let old = self.virgin.index((edge / 64) as usize).fetch_and(!bit, MEMORY_ORDER_ACQ_REL);
+            if (old & bit) != 0 && edge <= self.counted_edges {
                 count = count.wrapping_add(1);
             }
         }
         if count != 0 {
-            AtomicBaseTrue::fetch_add(&raw mut (*this).found_edges.base, count, MEMORY_ORDER_RELAXED);
+            self.found_edges.fetch_add(count, MEMORY_ORDER_RELAXED);
         }
     }
 
     /// Whether `edge` is currently claimed.
-    pub unsafe fn is_seen(this: *const Self, edge: u32) -> bool {
-        if edge == 0 || edge > (*this).num_edges {
+    pub unsafe fn is_seen(&self, edge: u32) -> bool {
+        if edge == 0 || edge > self.num_edges {
             return true;
         }
         let bit: usize = 1 << (edge % 64);
-        (__atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            (*this).virgin.index((edge / 64) as usize) as *const __atomic_base<usize, __cxx_atomic_base_impl<usize>>,
-            MEMORY_ORDER_RELAXED,
-        ) & bit)
-            == 0
+        (self.virgin.index((edge / 64) as usize).load(MEMORY_ORDER_RELAXED) & bit) == 0
     }
 
     /// Number of seen features in [first, last], for the statistics. It scans
     /// the virgin bits.
-    pub unsafe fn count_seen(this: *const Self, mut first: u32, mut last: u32) -> u32 {
+    pub unsafe fn count_seen(&self, mut first: u32, mut last: u32) -> u32 {
         let mut count: u32 = 0;
         if first == 0 {
             first = 1;
         }
-        if last > (*this).num_edges {
-            last = (*this).num_edges;
+        if last > self.num_edges {
+            last = self.num_edges;
         }
         let mut index = first;
         while index <= last {
             let w = index / 64;
-            let seen = !__atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-                (*this).virgin.index(w as usize) as *const __atomic_base<usize, __cxx_atomic_base_impl<usize>>,
-                MEMORY_ORDER_RELAXED,
-            );
+            let seen = !self.virgin.index(w as usize).load(MEMORY_ORDER_RELAXED);
             if index % 64 == 0 && last.wrapping_sub(index) >= 63 {
                 count = count.wrapping_add(rt::popcountll(seen as u64) as u32);
                 index = index.wrapping_add(64);
@@ -359,29 +297,20 @@ impl SharedCoverage {
 
     /// Like claim_new_edges for the crash bits; returns whether the crash reached
     /// edges no earlier crash reached (i.e. it is probably a new crash).
-    pub unsafe fn claim_new_crash_edges(this: *mut Self, bitmap: *const u8) -> bool {
+    pub unsafe fn claim_new_crash_edges(&self, bitmap: Ptr<u8>) -> bool {
         let mut any = false;
         let mut w: u32 = 0;
-        while w < (*this).edge_words {
+        while w < self.edge_words {
             'next: {
-                let current: usize = (bitmap.add(w as usize * 8) as *const usize).read_unaligned();
+                let current: usize = bitmap.add(w as usize * 8).cast::<usize>().read_unaligned();
                 if current == 0 {
                     break 'next;
                 }
-                let fresh = current
-                    & __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-                        (*this).crash_virgin.index(w as usize)
-                            as *const __atomic_base<usize, __cxx_atomic_base_impl<usize>>,
-                        MEMORY_ORDER_RELAXED,
-                    );
+                let fresh = current & self.crash_virgin.index(w as usize).load(MEMORY_ORDER_RELAXED);
                 if fresh == 0 {
                     break 'next;
                 }
-                let old = AtomicBaseTrue::fetch_and(
-                    (*this).crash_virgin.index(w as usize) as *mut AtomicBaseTrue<usize>,
-                    !fresh,
-                    MEMORY_ORDER_ACQ_REL,
-                );
+                let old = self.crash_virgin.index(w as usize).fetch_and(!fresh, MEMORY_ORDER_ACQ_REL);
                 if (old & fresh) != 0 {
                     any = true;
                 }
@@ -395,15 +324,15 @@ impl SharedCoverage {
     /// Returns true if the edge has now failed `threshold` times: the caller
     /// should keep it claimed (so that it stops costing determinism re-runs)
     /// instead of releasing it.
-    pub unsafe fn record_flaky(this: *mut Self, edge: u32, threshold: i32) -> bool {
-        rt::object!(lock = scoped_lock::construct(&raw mut (*this).flaky_mutex));
-        let p = UnorderedMapI32U32::index_copy(&raw mut (*this).flaky_counts, &raw const edge);
-        *p = (*p).wrapping_add(1);
+    pub unsafe fn record_flaky(&self, edge: u32, threshold: i32) -> bool {
+        rt::object!(lock = scoped_lock::construct(self.flaky_mutex.p()));
+        let p = self.flaky_counts.index_copy_2(edge.p());
+        *p.m() = (*p).wrapping_add(1);
         let count = *p;
         // found_edges() counts only the counted edges. Thus only a counted edge can
         // make coverage_fraction() smaller.
-        if count == threshold && edge <= (*this).counted_edges {
-            AtomicBaseTrue::fetch_add(&raw mut (*this).suppressed.base, 1, MEMORY_ORDER_RELAXED);
+        if count == threshold && edge <= self.counted_edges {
+            self.suppressed.fetch_add(1, MEMORY_ORDER_RELAXED);
         }
         count >= threshold
     }

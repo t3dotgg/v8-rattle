@@ -4,6 +4,10 @@
 //
 // From src/sandbox/code-sandboxing-mode.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// Sandboxing mode of a unit of code.
 ///
 /// Hardware support allows code to run in a sandboxed execution mode. This enum

@@ -4,12 +4,12 @@
 //
 // From include/v8-callbacks.h
 
-use std::ptr;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_primitive::String;
 use crate::include::v8_script::UnboundScript;
 use crate::test_::cctest::test_api::New;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A JIT code event is issued each time code is added, moved or removed.
 ///
@@ -21,7 +21,7 @@ pub struct JitCodeEvent {
     pub type_: JitCodeEventEventType,
     pub code_type: JitCodeEventCodeType,
     /// Start of the instructions.
-    pub code_start: *mut rt::c_void,
+    pub code_start: Ptr<rt::c_void>,
     /// Size of the instructions.
     pub code_len: usize,
     /// Script info for CODE_ADDED event.
@@ -30,21 +30,23 @@ pub struct JitCodeEvent {
     /// code line information which is returned from the
     /// CODE_START_LINE_INFO_RECORDING event. And it's passed to subsequent
     /// CODE_ADD_LINE_POS_INFO and CODE_END_LINE_INFO_RECORDING events.
-    pub user_data: *mut rt::c_void,
-    pub wasm_source_info: *mut wasm_source_info_t,
+    pub user_data: Ptr<rt::c_void>,
+    pub wasm_source_info: Ptr<wasm_source_info_t>,
     /// Only valid for CODE_ADD_LINE_POS_INFO
     pub line_info: line_info_t,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
 }
 
 impl JitCodeEvent {
     /// Only valid for CODE_ADDED.
     #[inline(always)]
-    pub unsafe fn name(&self) -> *mut name_t { &raw const self.line_info as *mut name_t }
+    pub unsafe fn name(&self) -> Ptr<name_t> { Ptr::new(&raw const self.line_info as *mut name_t) }
 
     /// New location of instructions. Only valid for CODE_MOVED.
     #[inline(always)]
-    pub unsafe fn new_code_start(&self) -> *mut *mut rt::c_void { &raw const self.line_info as *mut *mut rt::c_void }
+    pub unsafe fn new_code_start(&self) -> Ptr<Ptr<rt::c_void>> {
+        Ptr::new(&raw const self.line_info as *mut Ptr<rt::c_void>)
+    }
 }
 
 impl JitCodeEvent {
@@ -53,13 +55,13 @@ impl JitCodeEvent {
         Self {
             type_: JitCodeEventEventType::CODE_ADDED,
             code_type: JitCodeEventCodeType::BYTE_CODE,
-            code_start: ptr::null_mut(),
+            code_start: Ptr::null(),
             code_len: 0,
             script: Local::new(),
-            user_data: ptr::null_mut(),
-            wasm_source_info: ptr::null_mut(),
+            user_data: Ptr::null(),
+            wasm_source_info: Ptr::null(),
             line_info: rt::zeroed!(line_info_t),
-            isolate: ptr::null_mut(),
+            isolate: Ptr::null(),
         }
     }
 }
@@ -108,7 +110,7 @@ pub enum JitCodeEventCodeType {
 pub struct name_t {
     /// Name of the object associated with the code, note that the string is not
     /// zero-terminated.
-    pub str_: *const i8,
+    pub str_: Ptr<i8>,
     /// Number of chars in str.
     pub len: usize,
 }
@@ -128,12 +130,12 @@ pub struct line_info_t {
 #[derive(Clone, Copy)]
 pub struct wasm_source_info_t {
     /// Source file name.
-    pub filename: *const i8,
+    pub filename: Ptr<i8>,
     /// Length of filename.
     pub filename_size: usize,
     /// Line number table, which maps offsets of JITted code to line numbers of
     /// source file.
-    pub line_number_table: *const line_info_t,
+    pub line_number_table: Ptr<line_info_t>,
     /// Number of entries in the line number table.
     pub line_number_table_size: usize,
 }
@@ -197,12 +199,12 @@ pub const GC_CALLBACK_FLAG_LAST_RESORT: GCCallbackFlags = 1 << 7;
 #[derive(Clone, Copy)]
 pub struct OOMDetails {
     pub is_heap_oom: bool,
-    pub detail: *const i8,
+    pub detail: Ptr<i8>,
 }
 
 impl OOMDetails {
     #[inline]
-    pub unsafe fn new() -> Self { Self { is_heap_oom: false, detail: ptr::null() } }
+    pub unsafe fn new() -> Self { Self { is_heap_oom: false, detail: Ptr::null() } }
 }
 
 rt::forward!(OOMDetails as New: new() -> Self = Self::new);

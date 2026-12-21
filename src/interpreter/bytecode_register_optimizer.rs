@@ -5,9 +5,9 @@
 // From src/interpreter/bytecode-register-optimizer.cc, src/interpreter/bytecode-register-optimizer.h
 
 use std::ptr;
-use crate::lib::deque::{DequeRecyclingZoneAllocator, __deque_iterator, eq};
+use crate::lib::deque::eq;
 use crate::src::ast::variables::Variable;
-use crate::src::base::logging::check_ne_4;
+use crate::src::base::logging::check_ne;
 use crate::src::common::globals::MAX_UINT32;
 use crate::src::interpreter::bytecode_generator::{BytecodeGenerator, TypeHint};
 use crate::src::interpreter::bytecode_operands::BytecodeOperands;
@@ -16,6 +16,7 @@ use crate::src::interpreter::bytecode_register_allocator::{BytecodeRegisterAlloc
 use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes};
 use crate::src::zone::zone::{Zone, ZoneObject};
 use crate::src::zone::zone_containers::{ZoneDeque, ZoneVector};
+use rt::{Place as _, Ptr, Text as _};
 
 /// An optimization stage for eliminating unnecessary transfers between
 /// registers. The bytecode generator uses temporary registers
@@ -26,54 +27,58 @@ use crate::src::zone::zone_containers::{ZoneDeque, ZoneVector};
 pub struct BytecodeRegisterOptimizer {
     pub base: BytecodeRegisterAllocatorObserver,
     pub accumulator: Register,
-    pub accumulator_info: *mut RegisterInfo,
+    pub accumulator_info: Ptr<RegisterInfo>,
     pub temporary_base: Register,
     pub max_register_index: i32,
     /// Direct mapping to register info.
-    pub register_info_table: ZoneVector<*mut RegisterInfo>,
+    pub register_info_table: ZoneVector<Ptr<RegisterInfo>>,
     pub register_info_table_offset: i32,
-    pub registers_needing_flushed: ZoneDeque<*mut RegisterInfo>,
+    pub registers_needing_flushed: ZoneDeque<Ptr<RegisterInfo>>,
     /// Counter for equivalence sets identifiers.
     pub equivalence_id: u32,
-    pub bytecode_writer: *mut BytecodeRegisterOptimizerBytecodeWriter,
+    pub bytecode_writer: Ptr<BytecodeRegisterOptimizerBytecodeWriter>,
     pub flush_required: bool,
-    pub zone: *mut Zone,
+    pub zone: Ptr<Zone>,
 }
+
+rt::derives!(BytecodeRegisterOptimizer, base: BytecodeRegisterAllocatorObserver);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeRegisterOptimizerBytecodeWriter {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl BytecodeRegisterOptimizerBytecodeWriter {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(BYTECODE_REGISTER_OPTIMIZER_BYTECODE_WRITER_VTABLE) } }
+    pub unsafe fn new() -> Self {
+        Self { vptr: Ptr::new(rt::table!(BYTECODE_REGISTER_OPTIMIZER_BYTECODE_WRITER_VTABLE)) }
+    }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     /// Called to emit a register transfer bytecode.
     #[inline(always)]
-    pub unsafe fn emit_ldar(this: *mut Self, input: Register) {
-        ((**(this as *const *const BytecodeRegisterOptimizerBytecodeWriterVtable)).emit_ldar)(
-            this,
+    pub unsafe fn emit_ldar(&self, input: Register) {
+        ((*self.p().cast::<Ptr<BytecodeRegisterOptimizerBytecodeWriterVtable>>()).emit_ldar)(
+            self.p().raw(),
             rt::same_bytes(input),
         )
     }
 
     #[inline(always)]
-    pub unsafe fn emit_star(this: *mut Self, output: Register) {
-        ((**(this as *const *const BytecodeRegisterOptimizerBytecodeWriterVtable)).emit_star)(
-            this,
+    pub unsafe fn emit_star(&self, output: Register) {
+        ((*self.p().cast::<Ptr<BytecodeRegisterOptimizerBytecodeWriterVtable>>()).emit_star)(
+            self.p().raw(),
             rt::same_bytes(output),
         )
     }
 
     #[inline(always)]
-    pub unsafe fn emit_mov(this: *mut Self, input: Register, output: Register) {
-        ((**(this as *const *const BytecodeRegisterOptimizerBytecodeWriterVtable)).emit_mov)(
-            this,
+    pub unsafe fn emit_mov(&self, input: Register, output: Register) {
+        ((*self.p().cast::<Ptr<BytecodeRegisterOptimizerBytecodeWriterVtable>>()).emit_mov)(
+            self.p().raw(),
             rt::same_bytes(input),
             rt::same_bytes(output),
         )
@@ -96,10 +101,10 @@ pub static BYTECODE_REGISTER_OPTIMIZER_BYTECODE_WRITER_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BytecodeRegisterOptimizerBytecodeWriterVtable {
-        destroy: BytecodeRegisterOptimizerBytecodeWriter::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BytecodeRegisterOptimizerBytecodeWriter::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         emit_ldar: |p0, p1| rt::pure_virtual(),
         emit_star: |p0, p1| rt::pure_virtual(),
@@ -109,36 +114,36 @@ pub static BYTECODE_REGISTER_OPTIMIZER_BYTECODE_WRITER_VTABLE: rt::Const<(
 
 impl BytecodeRegisterOptimizer {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ZoneDeque::destroy::<64, 64>(&raw mut (*this).registers_needing_flushed);
-        BytecodeRegisterAllocatorObserver::destroy(this as *mut BytecodeRegisterAllocatorObserver);
+    pub unsafe fn destroy(&self) {
+        self.registers_needing_flushed.destroy::<64, 64>();
+        BytecodeRegisterAllocatorObserver::destroy(self);
     }
 
     /// Perform explicit register transfer operations.
     #[inline]
-    pub unsafe fn do_ldar(this: *mut Self, input: Register) {
+    pub unsafe fn do_ldar(&self, input: Register) {
         // TODO(rmcilroy): Avoid treating accumulator loads as clobbering the
         // accumulator until the value is actually materialized in the accumulator.
-        let input_info = Self::get_register_info(this, input);
-        Self::register_transfer(this, input_info, (*this).accumulator_info);
+        let input_info = self.get_register_info(input);
+        self.register_transfer(input_info, self.accumulator_info);
     }
 
     #[inline]
-    pub unsafe fn do_star(this: *mut Self, output: Register) {
-        let output_info = Self::get_register_info(this, output);
-        Self::register_transfer(this, (*this).accumulator_info, output_info);
+    pub unsafe fn do_star(&self, output: Register) {
+        let output_info = self.get_register_info(output);
+        self.register_transfer(self.accumulator_info, output_info);
     }
 
     #[inline]
-    pub unsafe fn do_mov(this: *mut Self, input: Register, output: Register) {
-        let input_info = Self::get_register_info(this, input);
-        let output_info = Self::get_register_info(this, output);
-        Self::register_transfer(this, input_info, output_info);
+    pub unsafe fn do_mov(&self, input: Register, output: Register) {
+        let input_info = self.get_register_info(input);
+        let output_info = self.get_register_info(output);
+        self.register_transfer(input_info, output_info);
     }
 
     /// Prepares for |bytecode|.
     #[inline(always)]
-    pub unsafe fn prepare_for_bytecode<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>(this: *mut Self) {
+    pub unsafe fn prepare_for_bytecode<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>(&self) {
         if Bytecodes::is_jump(Bytecode::from_raw(BYTECODE))
             || Bytecodes::is_switch(Bytecode::from_raw(BYTECODE))
             || BYTECODE == Bytecode::Debugger as u8
@@ -156,18 +161,18 @@ impl BytecodeRegisterOptimizer {
             // - a generator register restore.
             // - forof optimization bytecode to make sure `done` register is
             // initialized in every loop
-            Self::flush(this);
+            self.flush();
         }
         // Materialize the accumulator if it is read by the bytecode. The
         // accumulator is special and no other register can be materialized
         // in it's place.
         if BytecodeOperands::reads_accumulator(IMPLICIT_REGISTER_USE) {
-            Self::materialize(this, (*this).accumulator_info);
+            self.materialize(self.accumulator_info);
         }
         // Materialize an equivalent to the accumulator if it will be
         // clobbered when the bytecode is dispatched.
         if BytecodeOperands::writes_or_clobbers_accumulator(IMPLICIT_REGISTER_USE) {
-            Self::prepare_output_register(this, (*this).accumulator);
+            self.prepare_output_register(self.accumulator);
             // DCHECK_EQ(get_type_hint(accumulator), TypeHint::ANY);
         }
     }
@@ -175,66 +180,66 @@ impl BytecodeRegisterOptimizer {
     /// Get the variable that might be in the accumulator. This is a variable value
     /// that is preserved across flushes.
     #[inline]
-    pub unsafe fn get_potential_variable_in_accumulator(this: *mut Self) -> *mut Variable {
-        Self::get_potential_variable_in_register(this, (*this).accumulator)
+    pub unsafe fn get_potential_variable_in_accumulator(&self) -> Ptr<Variable> {
+        self.get_potential_variable_in_register(self.accumulator)
     }
 
     #[inline]
-    pub unsafe fn maxiumum_register_index(this: *const Self) -> i32 { (*this).max_register_index }
+    pub unsafe fn maxiumum_register_index(&self) -> i32 { self.max_register_index }
 
     /// Methods for finding and creating metadata for each register.
     #[inline]
-    pub unsafe fn get_register_info(this: *mut Self, reg: Register) -> *mut RegisterInfo {
-        let index = Self::get_register_info_table_index(this, reg);
+    pub unsafe fn get_register_info(&self, reg: Register) -> Ptr<RegisterInfo> {
+        let index = self.get_register_info_table_index(reg);
         // DCHECK_LT(index, register_info_table.size());
-        *ZoneVector::index_mut(&raw mut (*this).register_info_table, index)
+        *self.register_info_table.index_mut(index)
     }
 
     #[inline]
-    pub unsafe fn get_or_create_register_info(this: *mut Self, reg: Register) -> *mut RegisterInfo {
-        let index = Self::get_register_info_table_index(this, reg);
-        if index < ZoneVector::size(&raw const (*this).register_info_table) {
-            *ZoneVector::index_mut(&raw mut (*this).register_info_table, index)
+    pub unsafe fn get_or_create_register_info(&self, reg: Register) -> Ptr<RegisterInfo> {
+        let index = self.get_register_info_table_index(reg);
+        if index < self.register_info_table.size() {
+            *self.register_info_table.index_mut(index)
         } else {
-            Self::new_register_info(this, reg)
+            self.new_register_info(reg)
         }
     }
 
     #[inline]
-    pub unsafe fn new_register_info(this: *mut Self, reg: Register) -> *mut RegisterInfo {
-        let index = Self::get_register_info_table_index(this, reg);
+    pub unsafe fn new_register_info(&self, reg: Register) -> Ptr<RegisterInfo> {
+        let index = self.get_register_info_table_index(reg);
         // DCHECK_GE(index, register_info_table.size());
-        Self::grow_register_map(this, reg);
-        *ZoneVector::index_mut(&raw mut (*this).register_info_table, index)
+        self.grow_register_map(reg);
+        *self.register_info_table.index_mut(index)
     }
 
     #[inline]
-    pub unsafe fn register_is_temporary(this: *const Self, reg: Register) -> bool { reg.ge((*this).temporary_base) }
+    pub unsafe fn register_is_temporary(&self, reg: Register) -> bool { reg.ge(self.temporary_base) }
 
     #[inline]
-    pub unsafe fn register_is_observable(this: *const Self, reg: Register) -> bool {
-        reg.ne((*this).accumulator) && !Self::register_is_temporary(this, reg)
+    pub unsafe fn register_is_observable(&self, reg: Register) -> bool {
+        reg.ne(self.accumulator) && !self.register_is_temporary(reg)
     }
 
     #[inline]
-    pub unsafe fn get_register_info_table_index(this: *const Self, reg: Register) -> usize {
-        reg.index().wrapping_add((*this).register_info_table_offset) as usize
+    pub unsafe fn get_register_info_table_index(&self, reg: Register) -> usize {
+        reg.index().wrapping_add(self.register_info_table_offset) as usize
     }
 
     #[inline]
-    pub unsafe fn register_from_register_info_table_index(this: *const Self, index: usize) -> Register {
-        Register::new((index as i32).wrapping_sub((*this).register_info_table_offset))
+    pub unsafe fn register_from_register_info_table_index(&self, index: usize) -> Register {
+        Register::new((index as i32).wrapping_sub(self.register_info_table_offset))
     }
 
     #[inline]
-    pub unsafe fn next_equivalence_id(this: *mut Self) -> u32 {
-        (*this).equivalence_id = (*this).equivalence_id.wrapping_add(1);
-        check_ne_4!((*this).equivalence_id, *INVALID_EQUIVALENCE_ID.p(), c"equivalence_id_ != kInvalidEquivalenceId");
-        (*this).equivalence_id
+    pub unsafe fn next_equivalence_id(&self) -> u32 {
+        self.m().equivalence_id = self.equivalence_id.wrapping_add(1);
+        check_ne!(self.equivalence_id, *INVALID_EQUIVALENCE_ID.p(), c"equivalence_id_ != kInvalidEquivalenceId");
+        self.equivalence_id
     }
 
     #[inline]
-    pub unsafe fn zone(this: *mut Self) -> *mut Zone { (*this).zone }
+    pub unsafe fn zone(&self) -> Ptr<Zone> { self.zone }
 }
 
 #[repr(C)]
@@ -253,23 +258,15 @@ pub static BYTECODE_REGISTER_OPTIMIZER_VTABLE: rt::Const<(rt::VTable<BytecodeReg
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BytecodeRegisterOptimizerVtable {
-            destroy: BytecodeRegisterOptimizer::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BytecodeRegisterOptimizer::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<BytecodeRegisterOptimizer>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<BytecodeRegisterOptimizer>());
             },
-            register_allocate_event: |p0, p1| unsafe {
-                BytecodeRegisterOptimizer::register_allocate_event(p0, rt::same_bytes(p1))
-            },
-            register_list_allocate_event: |p0, p1| unsafe {
-                BytecodeRegisterOptimizer::register_list_allocate_event(p0, rt::same_bytes(p1))
-            },
-            register_list_free_event: |p0, p1| unsafe {
-                BytecodeRegisterOptimizer::register_list_free_event(p0, rt::same_bytes(p1))
-            },
-            register_free_event: |p0, p1| unsafe {
-                BytecodeRegisterOptimizer::register_free_event(p0, rt::same_bytes(p1))
-            },
+            register_allocate_event: |p0, p1| unsafe { (*p0).register_allocate_event(rt::same_bytes(p1)) },
+            register_list_allocate_event: |p0, p1| unsafe { (*p0).register_list_allocate_event(rt::same_bytes(p1)) },
+            register_list_free_event: |p0, p1| unsafe { (*p0).register_list_free_event(rt::same_bytes(p1)) },
+            register_free_event: |p0, p1| unsafe { (*p0).register_free_event(rt::same_bytes(p1)) },
         },
     },));
 
@@ -287,7 +284,7 @@ pub enum VariableHintMode {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VariableHint {
-    pub variable: *mut Variable,
+    pub variable: Ptr<Variable>,
     pub mode: VariableHintMode,
 }
 
@@ -319,125 +316,121 @@ pub struct RegisterInfo {
     pub type_hint: TypeHint,
     pub variable_hint: VariableHint,
     /// Equivalence set pointers.
-    pub next: *mut RegisterInfo,
-    pub prev: *mut RegisterInfo,
+    pub next: Ptr<RegisterInfo>,
+    pub prev: Ptr<RegisterInfo>,
 }
 
 impl RegisterInfo {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, reg: Register, equivalence_id: u32, materialized: bool, allocated: bool) {
-        (*this).register = reg;
-        (*this).equivalence_id = equivalence_id;
-        (*this).materialized = materialized;
-        (*this).allocated = allocated;
-        (*this).needs_flush = false;
-        (*this).type_hint = BytecodeGenerator::ANY;
-        (*this).variable_hint =
-            VariableHint { variable: ptr::null_mut(), mode: VariableHintMode::DefinitelyHasVariable };
-        (*this).next = this;
-        (*this).prev = this;
+    pub unsafe fn construct(&self, reg: Register, equivalence_id: u32, materialized: bool, allocated: bool) {
+        self.m().register = reg;
+        self.m().equivalence_id = equivalence_id;
+        self.m().materialized = materialized;
+        self.m().allocated = allocated;
+        self.m().needs_flush = false;
+        self.m().type_hint = BytecodeGenerator::ANY;
+        self.m().variable_hint = VariableHint { variable: Ptr::null(), mode: VariableHintMode::DefinitelyHasVariable };
+        self.m().next = self.p();
+        self.m().prev = self.p();
     }
 
     #[inline]
-    pub unsafe fn register_value(this: *const Self) -> Register { (*this).register }
+    pub unsafe fn register_value(&self) -> Register { self.register }
 
     #[inline]
-    pub unsafe fn materialized(this: *const Self) -> bool { (*this).materialized }
+    pub unsafe fn materialized(&self) -> bool { self.materialized }
 
     #[inline]
-    pub unsafe fn set_materialized(this: *mut Self, materialized: bool) { (*this).materialized = materialized; }
+    pub unsafe fn set_materialized(&self, materialized: bool) { self.m().materialized = materialized; }
 
     #[inline]
-    pub unsafe fn allocated(this: *const Self) -> bool { (*this).allocated }
+    pub unsafe fn allocated(&self) -> bool { self.allocated }
 
     #[inline]
-    pub unsafe fn set_allocated(this: *mut Self, allocated: bool) { (*this).allocated = allocated; }
+    pub unsafe fn set_allocated(&self, allocated: bool) { self.m().allocated = allocated; }
 
     #[inline]
-    pub unsafe fn set_equivalence_id(this: *mut Self, equivalence_id: u32) { (*this).equivalence_id = equivalence_id; }
+    pub unsafe fn set_equivalence_id(&self, equivalence_id: u32) { self.m().equivalence_id = equivalence_id; }
 
     #[inline]
-    pub unsafe fn equivalence_id(this: *const Self) -> u32 { (*this).equivalence_id }
+    pub unsafe fn equivalence_id(&self) -> u32 { self.equivalence_id }
 
     /// Indicates if a register should be processed when calling flush().
     #[inline]
-    pub unsafe fn needs_flush(this: *const Self) -> bool { (*this).needs_flush }
+    pub unsafe fn needs_flush(&self) -> bool { self.needs_flush }
 
     #[inline]
-    pub unsafe fn set_needs_flush(this: *mut Self, needs_flush: bool) { (*this).needs_flush = needs_flush; }
+    pub unsafe fn set_needs_flush(&self, needs_flush: bool) { self.m().needs_flush = needs_flush; }
 
     #[inline]
-    pub unsafe fn type_hint(this: *const Self) -> TypeHint { (*this).type_hint }
+    pub unsafe fn type_hint(&self) -> TypeHint { self.type_hint }
 
     #[inline]
-    pub unsafe fn set_type_hint(this: *mut Self, hint: TypeHint) { (*this).type_hint = hint; }
+    pub unsafe fn set_type_hint(&self, hint: TypeHint) { self.m().type_hint = hint; }
 
     #[inline]
-    pub unsafe fn variable_hint(this: *const Self) -> VariableHint { (*this).variable_hint }
+    pub unsafe fn variable_hint(&self) -> VariableHint { self.variable_hint }
 
     #[inline]
-    pub unsafe fn set_variable_hint(this: *mut Self, hint: VariableHint) { (*this).variable_hint = hint; }
+    pub unsafe fn set_variable_hint(&self, hint: VariableHint) { self.m().variable_hint = hint; }
 
     #[inline]
-    pub unsafe fn flush_variable_hint(this: *mut Self, reset_variable_hint: bool) {
+    pub unsafe fn flush_variable_hint(&self, reset_variable_hint: bool) {
         if reset_variable_hint {
-            (*this).variable_hint =
-                VariableHint { variable: ptr::null_mut(), mode: VariableHintMode::DefinitelyHasVariable };
-        } else if !(*this).variable_hint.variable.is_null() {
-            (*this).variable_hint.mode = VariableHintMode::MightHaveVariable;
+            self.m().variable_hint =
+                VariableHint { variable: Ptr::null(), mode: VariableHintMode::DefinitelyHasVariable };
+        } else if !self.variable_hint.variable.is_null() {
+            self.m().variable_hint.mode = VariableHintMode::MightHaveVariable;
         }
     }
 
     #[inline]
-    pub unsafe fn next(this: *const Self) -> *mut Self { (*this).next }
+    pub unsafe fn next(&self) -> Ptr<Self> { self.next }
 
-    pub unsafe fn add_to_equivalence_set_of(this: *mut Self, info: *mut Self) {
-        rt::dcheck!(*INVALID_EQUIVALENCE_ID.p() != Self::equivalence_id(info));
+    pub unsafe fn add_to_equivalence_set_of(&self, info: Ptr<Self>) {
+        rt::dcheck!(*INVALID_EQUIVALENCE_ID.p() != info.equivalence_id());
         // Fix old list
-        (*(*this).next).prev = (*this).prev;
-        (*(*this).prev).next = (*this).next;
+        self.next.m().prev = self.prev;
+        self.prev.m().next = self.next;
         // Add to new list.
-        (*this).next = (*info).next;
-        (*this).prev = info;
-        (*(*this).prev).next = this;
-        (*(*this).next).prev = this;
-        Self::set_equivalence_id(this, Self::equivalence_id(info));
-        Self::set_materialized(this, false);
-        Self::set_variable_hint(this, Self::variable_hint(info));
-        (*this).type_hint = Self::type_hint(info);
+        self.m().next = info.next;
+        self.m().prev = info;
+        self.prev.m().next = self.p();
+        self.next.m().prev = self.p();
+        self.set_equivalence_id(info.equivalence_id());
+        self.set_materialized(false);
+        self.set_variable_hint(info.variable_hint());
+        self.m().type_hint = info.type_hint();
     }
 
     pub unsafe fn move_to_new_equivalence_set(
-        this: *mut Self,
+        &self,
         equivalence_id: u32,
         materialized: MaterializedInfo,
         reset: ResetVariableHint,
     ) {
-        (*(*this).next).prev = (*this).prev;
-        (*(*this).prev).next = (*this).next;
-        (*this).prev = this;
-        (*this).next = (*this).prev;
-        (*this).equivalence_id = equivalence_id;
-        (*this).materialized = matches!(materialized, MaterializedInfo::Materialized);
-        Self::flush_variable_hint(this, matches!(reset, ResetVariableHint::Reset));
-        (*this).type_hint = BytecodeGenerator::ANY;
+        self.next.m().prev = self.prev;
+        self.prev.m().next = self.next;
+        self.m().prev = self.p();
+        self.m().next = self.prev;
+        self.m().equivalence_id = equivalence_id;
+        self.m().materialized = matches!(materialized, MaterializedInfo::Materialized);
+        self.flush_variable_hint(matches!(reset, ResetVariableHint::Reset));
+        self.m().type_hint = BytecodeGenerator::ANY;
     }
 
-    pub unsafe fn is_only_member_of_equivalence_set(this: *const Self) -> bool { (*this).next as *const Self == this }
+    pub unsafe fn is_only_member_of_equivalence_set(&self) -> bool { self.next == self.p() }
 }
 
 impl BytecodeRegisterOptimizer {
     /// Maintain the map between Variable and Register.
-    pub unsafe fn set_variable_in_register(this: *mut Self, var: *mut Variable, reg: Register) {
-        let info = Self::get_register_info(this, reg);
+    pub unsafe fn set_variable_in_register(&self, var: Ptr<Variable>, reg: Register) {
+        let info = self.get_register_info(reg);
         let mut it = info;
         loop {
-            Self::push_to_registers_needing_flush(this, it);
-            RegisterInfo::set_variable_hint(
-                it,
-                VariableHint { variable: var, mode: VariableHintMode::DefinitelyHasVariable },
-            );
-            it = RegisterInfo::next(it);
+            self.push_to_registers_needing_flush(it);
+            it.set_variable_hint(VariableHint { variable: var, mode: VariableHintMode::DefinitelyHasVariable });
+            it = it.next();
             if it == info {
                 break;
             }
@@ -446,99 +439,94 @@ impl BytecodeRegisterOptimizer {
 
     /// Get the variable that might be in the reg. This is a variable value that
     /// is preserved across flushes.
-    pub unsafe fn get_potential_variable_in_register(this: *mut Self, reg: Register) -> *mut Variable {
-        let info = Self::get_register_info(this, reg);
-        RegisterInfo::variable_hint(info).variable
+    pub unsafe fn get_potential_variable_in_register(&self, reg: Register) -> Ptr<Variable> {
+        let info = self.get_register_info(reg);
+        info.variable_hint().variable
     }
 
     /// Return true if the var is in the reg.
-    pub unsafe fn is_variable_in_register(this: *mut Self, var: *mut Variable, reg: Register) -> bool {
+    pub unsafe fn is_variable_in_register(&self, var: Ptr<Variable>, reg: Register) -> bool {
         rt::dcheck!(!var.is_null());
-        let info = Self::get_register_info(this, reg);
-        let hint = RegisterInfo::variable_hint(info);
+        let info = self.get_register_info(reg);
+        let hint = info.variable_hint();
         matches!(hint.mode, VariableHintMode::DefinitelyHasVariable) && hint.variable == var
     }
 
-    pub unsafe fn get_type_hint(this: *mut Self, reg: Register) -> TypeHint {
-        let info = Self::get_register_info(this, reg);
-        RegisterInfo::type_hint(info)
+    pub unsafe fn get_type_hint(&self, reg: Register) -> TypeHint {
+        let info = self.get_register_info(reg);
+        info.type_hint()
     }
 
-    pub unsafe fn set_type_hint_for_accumulator(this: *mut Self, hint: TypeHint) {
-        rt::dcheck!(BytecodeGenerator::is_same_or_sub_type_hint(
-            RegisterInfo::type_hint((*this).accumulator_info),
-            hint
-        ));
-        if RegisterInfo::type_hint((*this).accumulator_info) != hint {
-            RegisterInfo::set_type_hint((*this).accumulator_info, hint);
+    pub unsafe fn set_type_hint_for_accumulator(&self, hint: TypeHint) {
+        rt::dcheck!(BytecodeGenerator::is_same_or_sub_type_hint(self.accumulator_info.type_hint(), hint));
+        if self.accumulator_info.type_hint() != hint {
+            self.accumulator_info.set_type_hint(hint);
         }
     }
 
-    pub unsafe fn reset_type_hint_for_accumulator(this: *mut Self) {
-        RegisterInfo::set_type_hint((*this).accumulator_info, BytecodeGenerator::ANY);
+    pub unsafe fn reset_type_hint_for_accumulator(&self) {
+        self.accumulator_info.set_type_hint(BytecodeGenerator::ANY);
     }
 
-    pub unsafe fn is_accumulator_reset(this: *mut Self) -> bool {
-        RegisterInfo::type_hint((*this).accumulator_info) == BytecodeGenerator::ANY
-    }
+    pub unsafe fn is_accumulator_reset(&self) -> bool { self.accumulator_info.type_hint() == BytecodeGenerator::ANY }
 }
 
 impl RegisterInfo {
-    pub unsafe fn is_in_same_equivalence_set(this: *const Self, info: *mut Self) -> bool {
-        Self::equivalence_id(this) == Self::equivalence_id(info)
+    pub unsafe fn is_in_same_equivalence_set(&self, info: Ptr<Self>) -> bool {
+        self.equivalence_id() == info.equivalence_id()
     }
 
     /// Get a member of the register's equivalence set that is allocated.
     /// Returns itself if allocated, and nullptr if there is no unallocated
     /// equivalent register.
-    pub unsafe fn get_allocated_equivalent(this: *mut Self) -> *mut Self {
-        let mut visitor = this;
+    pub unsafe fn get_allocated_equivalent(&self) -> Ptr<Self> {
+        let mut visitor = self.p();
         loop {
-            if Self::allocated(visitor) {
+            if visitor.allocated() {
                 return visitor;
             }
-            visitor = (*visitor).next;
-            if visitor == this {
+            visitor = visitor.next;
+            if visitor == self.p() {
                 break;
             }
         }
-        ptr::null_mut()
+        Ptr::null()
     }
 
     /// Get a member of this register's equivalence set that is
     /// materialized. The materialized equivalent will be this register
     /// if it is materialized. Returns nullptr if no materialized
     /// equivalent exists.
-    pub unsafe fn get_materialized_equivalent(this: *mut Self) -> *mut Self {
-        let mut visitor = this;
+    pub unsafe fn get_materialized_equivalent(&self) -> Ptr<Self> {
+        let mut visitor = self.p();
         loop {
-            if Self::materialized(visitor) {
+            if visitor.materialized() {
                 return visitor;
             }
-            visitor = (*visitor).next;
-            if visitor == this {
+            visitor = visitor.next;
+            if visitor == self.p() {
                 break;
             }
         }
-        ptr::null_mut()
+        Ptr::null()
     }
 
     /// Get a member of this register's equivalence set that is
     /// materialized and not register |reg|. The materialized equivalent
     /// will be this register if it is materialized. Returns nullptr if
     /// no materialized equivalent exists.
-    pub unsafe fn get_materialized_equivalent_other_than(this: *mut Self, reg: Register) -> *mut Self {
-        let mut visitor = this;
+    pub unsafe fn get_materialized_equivalent_other_than(&self, reg: Register) -> Ptr<Self> {
+        let mut visitor = self.p();
         loop {
-            if Self::materialized(visitor) && Self::register_value(visitor).ne(reg) {
+            if visitor.materialized() && visitor.register_value().ne(reg) {
                 return visitor;
             }
-            visitor = (*visitor).next;
-            if visitor == this {
+            visitor = visitor.next;
+            if visitor == self.p() {
                 break;
             }
         }
-        ptr::null_mut()
+        Ptr::null()
     }
 
     /// Get a member of this register's equivalence set that is intended
@@ -547,114 +535,104 @@ impl RegisterInfo {
     /// with the lowest index as this permits temporary registers to be
     /// removed from the bytecode stream. Returns nullptr if no candidate
     /// exists.
-    pub unsafe fn get_equivalent_to_materialize(this: *mut Self) -> *mut Self {
-        rt::dcheck!(Self::materialized(this));
-        let mut visitor = (*this).next;
-        let mut best_info: *mut Self = ptr::null_mut();
-        while visitor != this {
-            if Self::materialized(visitor) {
-                return ptr::null_mut();
+    pub unsafe fn get_equivalent_to_materialize(&self) -> Ptr<Self> {
+        rt::dcheck!(self.materialized());
+        let mut visitor = self.next;
+        let mut best_info: Ptr<Self> = Ptr::null();
+        while visitor != self.p() {
+            if visitor.materialized() {
+                return Ptr::null();
             }
-            if Self::allocated(visitor)
-                && (best_info.is_null() || Self::register_value(visitor).lt(Self::register_value(best_info)))
-            {
+            if visitor.allocated() && (best_info.is_null() || visitor.register_value().lt(best_info.register_value())) {
                 best_info = visitor;
             }
-            visitor = (*visitor).next;
+            visitor = visitor.next;
         }
         best_info
     }
 
     /// Marks all temporary registers of the equivalence set as unmaterialized.
-    pub unsafe fn mark_temporaries_as_unmaterialized(this: *mut Self, temporary_base: Register) {
-        rt::dcheck!(Self::register_value(this).lt(temporary_base));
-        rt::dcheck!(Self::materialized(this));
-        let mut visitor = (*this).next;
-        while visitor != this {
-            if Self::register_value(visitor).ge(temporary_base) {
-                Self::set_materialized(visitor, false);
+    pub unsafe fn mark_temporaries_as_unmaterialized(&self, temporary_base: Register) {
+        rt::dcheck!(self.register_value().lt(temporary_base));
+        rt::dcheck!(self.materialized());
+        let mut visitor = self.next;
+        while visitor != self.p() {
+            if visitor.register_value().ge(temporary_base) {
+                visitor.set_materialized(false);
             }
-            visitor = (*visitor).next;
+            visitor = visitor.next;
         }
     }
 
     /// Get an equivalent register. Returns this if none exists.
-    pub unsafe fn get_equivalent(this: *mut Self) -> *mut Self { (*this).next }
+    pub unsafe fn get_equivalent(&self) -> Ptr<Self> { self.next }
 }
 
 impl BytecodeRegisterOptimizer {
     pub unsafe fn construct(
-        this: *mut Self,
-        zone: *mut Zone,
-        register_allocator: *mut BytecodeRegisterAllocator,
+        &self,
+        zone: Ptr<Zone>,
+        register_allocator: Ptr<BytecodeRegisterAllocator>,
         fixed_registers_count: i32,
         parameter_count: i32,
-        bytecode_writer: *mut BytecodeRegisterOptimizerBytecodeWriter,
+        bytecode_writer: Ptr<BytecodeRegisterOptimizerBytecodeWriter>,
     ) {
-        *(this as *mut BytecodeRegisterAllocatorObserver) = BytecodeRegisterAllocatorObserver::new();
-        (*this).base.vptr = rt::table!(BYTECODE_REGISTER_OPTIMIZER_VTABLE);
-        (*this).accumulator = Register::virtual_accumulator();
-        (*this).temporary_base = Register::new(fixed_registers_count);
-        (*this).max_register_index = fixed_registers_count.wrapping_sub(1);
-        (*this).register_info_table = ZoneVector::new(zone);
-        (*this).registers_needing_flushed = ZoneDeque::new(zone);
-        (*this).equivalence_id = 0;
-        (*this).bytecode_writer = bytecode_writer;
-        (*this).flush_required = false;
-        (*this).zone = zone;
-        BytecodeRegisterAllocator::set_observer(register_allocator, this as *mut BytecodeRegisterAllocatorObserver);
+        *self.p().cast::<BytecodeRegisterAllocatorObserver>().m() = BytecodeRegisterAllocatorObserver::new();
+        self.m().vptr = Ptr::new(rt::table!(BYTECODE_REGISTER_OPTIMIZER_VTABLE));
+        self.m().accumulator = Register::virtual_accumulator();
+        self.m().temporary_base = Register::new(fixed_registers_count);
+        self.m().max_register_index = fixed_registers_count.wrapping_sub(1);
+        self.m().register_info_table = ZoneVector::<Ptr<RegisterInfo>>::new(zone);
+        self.m().registers_needing_flushed = ZoneDeque::<Ptr<RegisterInfo>>::new(zone);
+        self.m().equivalence_id = 0;
+        self.m().bytecode_writer = bytecode_writer;
+        self.m().flush_required = false;
+        self.m().zone = zone;
+        register_allocator.set_observer(self.p().cast());
         // Calculate offset so register index values can be mapped into
         // a vector of register metadata.
         // There is at least one parameter, which is the JS receiver.
         rt::dcheck!(parameter_count != 0);
         let first_slot_index = parameter_count.wrapping_sub(1);
-        (*this).register_info_table_offset = Register::from_parameter_index(first_slot_index).index().wrapping_neg();
+        self.m().register_info_table_offset = Register::from_parameter_index(first_slot_index).index().wrapping_neg();
         // Initialize register map for parameters, locals, and the
         // accumulator.
-        ZoneVector::<*mut RegisterInfo>::resize_usize(
-            &raw mut (*this).register_info_table,
-            ((*this).register_info_table_offset as usize).wrapping_add((*this).temporary_base.index() as usize),
+        self.register_info_table.resize_usize(
+            (self.register_info_table_offset as usize).wrapping_add(self.temporary_base.index() as usize),
         );
         let mut i: usize = 0;
-        while i < ZoneVector::size(&raw const (*this).register_info_table) {
-            *ZoneVector::index_mut(&raw mut (*this).register_info_table, i) = Zone::make_register_info(
-                zone,
-                Self::register_from_register_info_table_index(this, i),
-                Self::next_equivalence_id(this),
+        while i < self.register_info_table.size() {
+            *self.register_info_table.index_mut(i).m() = zone.make_register_info(
+                self.register_from_register_info_table_index(i),
+                self.next_equivalence_id(),
                 true,
                 true,
             );
             // DCHECK_EQ(register_info_table[i]->register_value().index(), register_from_register_info_table_index(i).index());
             i += 1;
         }
-        (*this).accumulator_info = Self::get_register_info(this, (*this).accumulator);
-        rt::dcheck!(RegisterInfo::register_value((*this).accumulator_info).eq((*this).accumulator));
+        self.m().accumulator_info = self.get_register_info(self.accumulator);
+        rt::dcheck!(self.accumulator_info.register_value().eq(self.accumulator));
     }
 
-    pub unsafe fn push_to_registers_needing_flush(this: *mut Self, reg: *mut RegisterInfo) {
+    pub unsafe fn push_to_registers_needing_flush(&self, reg: Ptr<RegisterInfo>) {
         // Flushing is required in two cases:
         // 1) Two or more registers in the same equivalence set.
         // 2) Binding a variable to a register.
-        (*this).flush_required = true;
-        if !RegisterInfo::needs_flush(reg) {
-            RegisterInfo::set_needs_flush(reg, true);
-            DequeRecyclingZoneAllocator::push_back_copy::<64>(
-                &raw mut (*this).registers_needing_flushed.base,
-                &raw const reg,
-            );
+        self.m().flush_required = true;
+        if !reg.needs_flush() {
+            reg.set_needs_flush(true);
+            self.registers_needing_flushed.push_back_copy::<64>(reg.p());
         }
     }
 
-    pub unsafe fn ensure_all_registers_are_flushed(this: *const Self) -> bool {
-        for reg_info in rt::values(
-            ZoneVector::begin(&raw const (*this).register_info_table),
-            ZoneVector::end(&raw const (*this).register_info_table),
-        ) {
-            if RegisterInfo::needs_flush(reg_info) {
+    pub unsafe fn ensure_all_registers_are_flushed(&self) -> bool {
+        for reg_info in rt::values(self.register_info_table.begin(), self.register_info_table.end()) {
+            if reg_info.needs_flush() {
                 return false;
-            } else if !RegisterInfo::is_only_member_of_equivalence_set(reg_info) {
+            } else if !reg_info.is_only_member_of_equivalence_set() {
                 return false;
-            } else if RegisterInfo::allocated(reg_info) && !RegisterInfo::materialized(reg_info) {
+            } else if reg_info.allocated() && !reg_info.materialized() {
                 return false;
             }
         }
@@ -662,228 +640,208 @@ impl BytecodeRegisterOptimizer {
     }
 
     /// Materialize all live registers and flush equivalence sets.
-    pub unsafe fn flush(this: *mut Self) {
-        if !(*this).flush_required {
+    pub unsafe fn flush(&self) {
+        if !self.flush_required {
             return;
         }
         // Materialize all live registers and break equivalences.
-        let mut begin = DequeRecyclingZoneAllocator::begin_mut::<64>(&raw mut (*this).registers_needing_flushed.base);
-        let end = DequeRecyclingZoneAllocator::end_mut::<64>(&raw mut (*this).registers_needing_flushed.base);
+        let begin = self.registers_needing_flushed.begin_mut();
+        let end = self.registers_needing_flushed.end_mut::<64>();
         while !eq(begin, end) {
             'next: {
                 let reg_info = *begin.deref();
-                if !RegisterInfo::needs_flush(reg_info) {
+                if !reg_info.needs_flush() {
                     break 'next;
                 }
-                RegisterInfo::set_needs_flush(reg_info, false);
-                RegisterInfo::flush_variable_hint(reg_info, false);
-                RegisterInfo::set_type_hint(reg_info, BytecodeGenerator::ANY);
-                let materialized: *mut RegisterInfo = if RegisterInfo::materialized(reg_info) {
-                    reg_info
-                } else {
-                    RegisterInfo::get_materialized_equivalent(reg_info)
-                };
+                reg_info.set_needs_flush(false);
+                reg_info.flush_variable_hint(false);
+                reg_info.set_type_hint(BytecodeGenerator::ANY);
+                let materialized: Ptr<RegisterInfo> =
+                    if reg_info.materialized() { reg_info } else { reg_info.get_materialized_equivalent() };
                 if !materialized.is_null() {
                     // Walk equivalents of materialized registers, materializing
                     // each equivalent register as necessary and placing in their
                     // own equivalence set.
-                    let mut equivalent = ptr::null_mut::<RegisterInfo>();
+                    let mut equivalent = Ptr::<RegisterInfo>::null();
                     while {
-                        equivalent = RegisterInfo::get_equivalent(materialized);
+                        equivalent = materialized.get_equivalent();
                         equivalent
                     } != materialized
                     {
-                        if RegisterInfo::allocated(equivalent) && !RegisterInfo::materialized(equivalent) {
-                            Self::output_register_transfer(this, materialized, equivalent);
+                        if equivalent.allocated() && !equivalent.materialized() {
+                            self.output_register_transfer(materialized, equivalent);
                         }
-                        RegisterInfo::move_to_new_equivalence_set(
-                            equivalent,
-                            Self::next_equivalence_id(this),
+                        equivalent.move_to_new_equivalence_set(
+                            self.next_equivalence_id(),
                             MaterializedInfo::Materialized,
                             ResetVariableHint::DontReset,
                         );
-                        RegisterInfo::set_needs_flush(equivalent, false);
+                        equivalent.set_needs_flush(false);
                     }
                 } else {
                     // Equivalence class containing only unallocated registers.
-                    rt::dcheck!(RegisterInfo::get_allocated_equivalent(reg_info).is_null());
-                    RegisterInfo::move_to_new_equivalence_set(
-                        reg_info,
-                        Self::next_equivalence_id(this),
+                    rt::dcheck!(reg_info.get_allocated_equivalent().is_null());
+                    reg_info.move_to_new_equivalence_set(
+                        self.next_equivalence_id(),
                         MaterializedInfo::NotMaterialized,
                         ResetVariableHint::DontReset,
                     );
                 }
             }
-            __deque_iterator::<*mut RegisterInfo, *mut *mut RegisterInfo, *mut *mut *mut RegisterInfo>::inc::<64>(
-                &raw mut begin,
-            );
+            begin.inc::<64>();
         }
-        DequeRecyclingZoneAllocator::clear::<64, 64>(&raw mut (*this).registers_needing_flushed.base);
-        rt::dcheck!(Self::ensure_all_registers_are_flushed(this));
-        (*this).flush_required = false;
+        self.registers_needing_flushed.clear::<64, 64>();
+        rt::dcheck!(self.ensure_all_registers_are_flushed());
+        self.m().flush_required = false;
     }
 
     /// Emit a register transfer bytecode from |input| to |output|.
-    pub unsafe fn output_register_transfer(
-        this: *mut Self,
-        input_info: *mut RegisterInfo,
-        output_info: *mut RegisterInfo,
-    ) {
-        let input = RegisterInfo::register_value(input_info);
-        let output = RegisterInfo::register_value(output_info);
+    pub unsafe fn output_register_transfer(&self, input_info: Ptr<RegisterInfo>, output_info: Ptr<RegisterInfo>) {
+        let input = input_info.register_value();
+        let output = output_info.register_value();
         rt::dcheck!(input.index() != output.index());
-        if input.eq((*this).accumulator) {
-            BytecodeRegisterOptimizerBytecodeWriter::emit_star((*this).bytecode_writer, output);
-        } else if output.eq((*this).accumulator) {
-            BytecodeRegisterOptimizerBytecodeWriter::emit_ldar((*this).bytecode_writer, input);
+        if input.eq(self.accumulator) {
+            self.bytecode_writer.emit_star(output);
+        } else if output.eq(self.accumulator) {
+            self.bytecode_writer.emit_ldar(input);
         } else {
-            BytecodeRegisterOptimizerBytecodeWriter::emit_mov((*this).bytecode_writer, input, output);
+            self.bytecode_writer.emit_mov(input, output);
         }
-        if output.ne((*this).accumulator) {
-            (*this).max_register_index = (*this).max_register_index.max(output.index());
+        if output.ne(self.accumulator) {
+            self.m().max_register_index = self.max_register_index.max(output.index());
         }
-        RegisterInfo::set_materialized(output_info, true);
+        output_info.set_materialized(true);
     }
 
-    pub unsafe fn create_materialized_equivalent(this: *mut Self, info: *mut RegisterInfo) {
-        rt::dcheck!(RegisterInfo::materialized(info));
-        let unmaterialized = RegisterInfo::get_equivalent_to_materialize(info);
+    pub unsafe fn create_materialized_equivalent(&self, info: Ptr<RegisterInfo>) {
+        rt::dcheck!(info.materialized());
+        let unmaterialized = info.get_equivalent_to_materialize();
         if !unmaterialized.is_null() {
-            Self::output_register_transfer(this, info, unmaterialized);
+            self.output_register_transfer(info, unmaterialized);
         }
     }
 
-    pub unsafe fn get_materialized_equivalent_not_accumulator(
-        this: *mut Self,
-        info: *mut RegisterInfo,
-    ) -> *mut RegisterInfo {
-        if RegisterInfo::materialized(info) {
+    pub unsafe fn get_materialized_equivalent_not_accumulator(&self, info: Ptr<RegisterInfo>) -> Ptr<RegisterInfo> {
+        if info.materialized() {
             return info;
         }
-        let mut result = RegisterInfo::get_materialized_equivalent_other_than(info, (*this).accumulator);
+        let mut result = info.get_materialized_equivalent_other_than(self.accumulator);
         if result.is_null() {
-            Self::materialize(this, info);
+            self.materialize(info);
             result = info;
         }
-        rt::dcheck!(RegisterInfo::register_value(result).ne((*this).accumulator));
+        rt::dcheck!(result.register_value().ne(self.accumulator));
         result
     }
 
-    pub unsafe fn materialize(this: *mut Self, info: *mut RegisterInfo) {
-        if !RegisterInfo::materialized(info) {
-            let materialized = RegisterInfo::get_materialized_equivalent(info);
+    pub unsafe fn materialize(&self, info: Ptr<RegisterInfo>) {
+        if !info.materialized() {
+            let materialized = info.get_materialized_equivalent();
             rt::dcheck!(!materialized.is_null());
-            Self::output_register_transfer(this, materialized, info);
+            self.output_register_transfer(materialized, info);
         }
     }
 
-    pub unsafe fn add_to_equivalence_set(
-        this: *mut Self,
-        set_member: *mut RegisterInfo,
-        non_set_member: *mut RegisterInfo,
-    ) {
+    pub unsafe fn add_to_equivalence_set(&self, set_member: Ptr<RegisterInfo>, non_set_member: Ptr<RegisterInfo>) {
         // Equivalence class is now of size >= 2, so we make sure it will be flushed.
-        Self::push_to_registers_needing_flush(this, non_set_member);
-        RegisterInfo::add_to_equivalence_set_of(non_set_member, set_member);
+        self.push_to_registers_needing_flush(non_set_member);
+        non_set_member.add_to_equivalence_set_of(set_member);
     }
 
     /// Update internal state for register transfer from |input| to |output|
-    pub unsafe fn register_transfer(this: *mut Self, input_info: *mut RegisterInfo, output_info: *mut RegisterInfo) {
-        let output_is_observable = Self::register_is_observable(this, RegisterInfo::register_value(output_info));
-        let in_same_equivalence_set = RegisterInfo::is_in_same_equivalence_set(output_info, input_info);
-        if in_same_equivalence_set && (!output_is_observable || RegisterInfo::materialized(output_info)) {
+    pub unsafe fn register_transfer(&self, input_info: Ptr<RegisterInfo>, output_info: Ptr<RegisterInfo>) {
+        let output_is_observable = self.register_is_observable(output_info.register_value());
+        let in_same_equivalence_set = output_info.is_in_same_equivalence_set(input_info);
+        if in_same_equivalence_set && (!output_is_observable || output_info.materialized()) {
             // Nothing more to do.
             return;
         }
         // Materialize an alternate in the equivalence set that
         // |output_info| is leaving.
-        if RegisterInfo::materialized(output_info) {
-            Self::create_materialized_equivalent(this, output_info);
+        if output_info.materialized() {
+            self.create_materialized_equivalent(output_info);
         }
         // Add |output_info| to new equivalence set.
         if !in_same_equivalence_set {
-            Self::add_to_equivalence_set(this, input_info, output_info);
+            self.add_to_equivalence_set(input_info, output_info);
         }
         if output_is_observable {
             // Force store to be emitted when register is observable.
-            RegisterInfo::set_materialized(output_info, false);
-            let materialized_info = RegisterInfo::get_materialized_equivalent(input_info);
-            Self::output_register_transfer(this, materialized_info, output_info);
+            output_info.set_materialized(false);
+            let materialized_info = input_info.get_materialized_equivalent();
+            self.output_register_transfer(materialized_info, output_info);
         }
-        let input_is_observable = Self::register_is_observable(this, RegisterInfo::register_value(input_info));
+        let input_is_observable = self.register_is_observable(input_info.register_value());
         if input_is_observable {
             // If input is observable by the debugger, mark all other temporaries
             // registers as unmaterialized so that this register is used in preference.
-            RegisterInfo::mark_temporaries_as_unmaterialized(input_info, (*this).temporary_base);
+            input_info.mark_temporaries_as_unmaterialized(self.temporary_base);
         }
     }
 
     /// Prepares |reg| for being used as an output operand.
-    pub unsafe fn prepare_output_register(this: *mut Self, reg: Register) {
-        let reg_info = Self::get_register_info(this, reg);
-        if RegisterInfo::materialized(reg_info) {
-            Self::create_materialized_equivalent(this, reg_info);
+    pub unsafe fn prepare_output_register(&self, reg: Register) {
+        let reg_info = self.get_register_info(reg);
+        if reg_info.materialized() {
+            self.create_materialized_equivalent(reg_info);
         }
-        RegisterInfo::move_to_new_equivalence_set(
-            reg_info,
-            Self::next_equivalence_id(this),
+        reg_info.move_to_new_equivalence_set(
+            self.next_equivalence_id(),
             MaterializedInfo::Materialized,
             ResetVariableHint::Reset,
         );
-        (*this).max_register_index = (*this).max_register_index.max(RegisterInfo::register_value(reg_info).index());
+        self.m().max_register_index = self.max_register_index.max(reg_info.register_value().index());
     }
 
     /// Prepares registers in |reg_list| for being used as an output operand.
-    pub unsafe fn prepare_output_register_list(this: *mut Self, reg_list: RegisterList) {
+    pub unsafe fn prepare_output_register_list(&self, reg_list: RegisterList) {
         let start_index = reg_list.first_register().index();
         for i in 0..reg_list.register_count() {
             let current = Register::new(start_index.wrapping_add(i));
-            Self::prepare_output_register(this, current);
+            self.prepare_output_register(current);
         }
     }
 
     /// Returns an equivalent register to |reg| to be used as an input operand.
-    pub unsafe fn get_input_register(this: *mut Self, reg: Register) -> Register {
-        let reg_info = Self::get_register_info(this, reg);
-        if RegisterInfo::materialized(reg_info) {
+    pub unsafe fn get_input_register(&self, reg: Register) -> Register {
+        let reg_info = self.get_register_info(reg);
+        if reg_info.materialized() {
             reg
         } else {
-            let equivalent_info = Self::get_materialized_equivalent_not_accumulator(this, reg_info);
-            RegisterInfo::register_value(equivalent_info)
+            let equivalent_info = self.get_materialized_equivalent_not_accumulator(reg_info);
+            equivalent_info.register_value()
         }
     }
 
     /// Returns an equivalent register list to |reg_list| to be used as an input
     /// operand.
-    pub unsafe fn get_input_register_list(this: *mut Self, reg_list: RegisterList) -> RegisterList {
+    pub unsafe fn get_input_register_list(&self, reg_list: RegisterList) -> RegisterList {
         if reg_list.register_count() == 1 {
             // If there is only a single register, treat it as a normal input register.
-            let reg = Self::get_input_register(this, reg_list.first_register());
+            let reg = self.get_input_register(reg_list.first_register());
             RegisterList::with_register(reg)
         } else {
             let start_index = reg_list.first_register().index();
             for i in 0..reg_list.register_count() {
                 let current = Register::new(start_index.wrapping_add(i));
-                let input_info = Self::get_register_info(this, current);
-                Self::materialize(this, input_info);
+                let input_info = self.get_register_info(current);
+                self.materialize(input_info);
             }
             reg_list
         }
     }
 
-    pub unsafe fn grow_register_map(this: *mut Self, reg: Register) {
-        rt::dcheck!(Self::register_is_temporary(this, reg));
-        let index = Self::get_register_info_table_index(this, reg);
-        if index >= ZoneVector::size(&raw const (*this).register_info_table) {
+    pub unsafe fn grow_register_map(&self, reg: Register) {
+        rt::dcheck!(self.register_is_temporary(reg));
+        let index = self.get_register_info_table_index(reg);
+        if index >= self.register_info_table.size() {
             let new_size = index.wrapping_add(1);
-            let old_size = ZoneVector::size(&raw const (*this).register_info_table);
-            ZoneVector::<*mut RegisterInfo>::resize_usize(&raw mut (*this).register_info_table, new_size);
+            let old_size = self.register_info_table.size();
+            self.register_info_table.resize_usize(new_size);
             for i in old_size..new_size {
-                *ZoneVector::index_mut(&raw mut (*this).register_info_table, i) = Zone::make_register_info(
-                    Self::zone(this),
-                    Self::register_from_register_info_table_index(this, i),
-                    Self::next_equivalence_id(this),
+                *self.register_info_table.index_mut(i).m() = self.zone().make_register_info(
+                    self.register_from_register_info_table_index(i),
+                    self.next_equivalence_id(),
                     true,
                     false,
                 );
@@ -891,12 +849,11 @@ impl BytecodeRegisterOptimizer {
         }
     }
 
-    pub unsafe fn allocate_register(this: *mut Self, info: *mut RegisterInfo) {
-        RegisterInfo::set_allocated(info, true);
-        if !RegisterInfo::materialized(info) {
-            RegisterInfo::move_to_new_equivalence_set(
-                info,
-                Self::next_equivalence_id(this),
+    pub unsafe fn allocate_register(&self, info: Ptr<RegisterInfo>) {
+        info.set_allocated(true);
+        if !info.materialized() {
+            info.move_to_new_equivalence_set(
+                self.next_equivalence_id(),
                 MaterializedInfo::Materialized,
                 ResetVariableHint::Reset,
             );
@@ -904,37 +861,26 @@ impl BytecodeRegisterOptimizer {
     }
 
     /// BytecodeRegisterAllocator::Observer interface.
-    pub unsafe fn register_allocate_event(this: *mut Self, reg: Register) {
-        Self::allocate_register(this, Self::get_or_create_register_info(this, reg));
+    pub unsafe fn register_allocate_event(&self, reg: Register) {
+        self.allocate_register(self.get_or_create_register_info(reg));
     }
 
-    pub unsafe fn register_list_allocate_event(this: *mut Self, reg_list: RegisterList) {
+    pub unsafe fn register_list_allocate_event(&self, reg_list: RegisterList) {
         if reg_list.register_count() != 0 {
             let first_index = reg_list.first_register().index();
-            Self::grow_register_map(
-                this,
-                Register::new(first_index.wrapping_add(reg_list.register_count()).wrapping_sub(1)),
-            );
+            self.grow_register_map(Register::new(first_index.wrapping_add(reg_list.register_count()).wrapping_sub(1)));
             for i in 0..reg_list.register_count() {
-                Self::allocate_register(
-                    this,
-                    Self::get_register_info(this, Register::new(first_index.wrapping_add(i))),
-                );
+                self.allocate_register(self.get_register_info(Register::new(first_index.wrapping_add(i))));
             }
         }
     }
 
-    pub unsafe fn register_list_free_event(this: *mut Self, reg_list: RegisterList) {
+    pub unsafe fn register_list_free_event(&self, reg_list: RegisterList) {
         let first_index = reg_list.first_register().index();
         for i in 0..reg_list.register_count() {
-            RegisterInfo::set_allocated(
-                Self::get_register_info(this, Register::new(first_index.wrapping_add(i))),
-                false,
-            );
+            self.get_register_info(Register::new(first_index.wrapping_add(i))).set_allocated(false);
         }
     }
 
-    pub unsafe fn register_free_event(this: *mut Self, reg: Register) {
-        RegisterInfo::set_allocated(Self::get_register_info(this, reg), false);
-    }
+    pub unsafe fn register_free_event(&self, reg: Register) { self.get_register_info(reg).set_allocated(false); }
 }

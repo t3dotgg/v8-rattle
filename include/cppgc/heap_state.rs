@@ -4,6 +4,10 @@
 //
 // From include/cppgc/heap-state.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// Helpers to peek into heap-internal state.
 #[repr(C)]
 #[derive(Clone, Copy)]

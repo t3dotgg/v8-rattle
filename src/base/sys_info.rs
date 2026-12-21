@@ -7,6 +7,9 @@
 use crate::imports::{getrlimit, sysconf};
 use crate::lib::x86_64_linux_gnu::bits::confname::{_SC_NPROCESSORS_ONLN, _SC_PAGESIZE, _SC_PHYS_PAGES};
 use crate::lib::x86_64_linux_gnu::bits::resource::{RLIMIT_DATA, rlimit};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -38,7 +41,7 @@ impl SysInfo {
     /// value of zero means that there is no limit on the available virtual memory.
     pub unsafe fn amount_of_virtual_memory() -> isize {
         let mut rlim = rt::room!(rlimit);
-        let result = getrlimit(RLIMIT_DATA as i32, &raw mut rlim);
+        let result = getrlimit(RLIMIT_DATA as i32, rlim.p().raw());
         if result != 0 {
             return 0;
         }

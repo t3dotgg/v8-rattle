@@ -9,57 +9,46 @@
 //
 // From third_party/libc++/src/include/__thread/thread.h
 
-use std::ptr;
 use crate::experimental::redline::commands::roundtrip_command::HarnessRunClosure;
-use crate::experimental::redline::copies::lib::tuple::{
-    TupleThreadStructLaunchClosure, TupleThreadStructRunClosure, get_0_launch_closure, get_0_run_closure,
-};
+use crate::experimental::redline::copies::lib::tuple::{TupleThreadStructLaunchClosure, TupleThreadStructRunClosure};
 use crate::experimental::redline::engine::fuzzer::LaunchClosure;
-use crate::imports::{__thread_local_data, __throw_system_error, construct_14};
+use crate::imports::{__throw_system_error, construct_14};
 use crate::lib::memory::{default_delete, unique_ptr};
-use crate::lib::thread::{__libcpp_thread_create, __thread_execute, __thread_specific_ptr, __thread_struct, thread};
-use crate::lib::utility::__integer_sequence_0;
+use crate::lib::thread::{__libcpp_thread_create, __thread_proxy, __thread_struct, thread};
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn __thread_proxy(__vp: *mut rt::c_void) -> *mut rt::c_void {
-    // _Fp = tuple< unique_ptr<__thread_struct>, Functor, Args...>
-    rt::scoped!(unique_ptr<TupleThreadStructRunClosure, default_delete<TupleThreadStructRunClosure>>, p = unique_ptr::<TupleThreadStructRunClosure, default_delete<TupleThreadStructRunClosure>>::with_ptr(__vp as *mut TupleThreadStructRunClosure));
-    __thread_specific_ptr::set_pointer(__thread_local_data(), unique_ptr::release(get_0_run_closure(p.get())));
-    __thread_execute(p.get(), rt::zeroed!(__integer_sequence_0));
-    ptr::null_mut()
+pub unsafe fn __thread_proxy_plain(p0: *mut rt::c_void) -> *mut rt::c_void {
+    __thread_proxy::<TupleThreadStructRunClosure, _>(Ptr::new(p0)).raw()
 }
 
-pub unsafe fn __thread_proxy_2(__vp: *mut rt::c_void) -> *mut rt::c_void {
-    // _Fp = tuple< unique_ptr<__thread_struct>, Functor, Args...>
-    rt::scoped!(unique_ptr<TupleThreadStructLaunchClosure, default_delete<TupleThreadStructLaunchClosure>>, p = unique_ptr::<TupleThreadStructLaunchClosure, default_delete<TupleThreadStructLaunchClosure>>::with_ptr(__vp as *mut TupleThreadStructLaunchClosure));
-    __thread_specific_ptr::set_pointer(__thread_local_data(), unique_ptr::release(get_0_launch_closure(p.get())));
-    __thread_execute(p.get(), rt::zeroed!(__integer_sequence_0));
-    ptr::null_mut()
+pub unsafe fn __thread_proxy_plain_2(p0: *mut rt::c_void) -> *mut rt::c_void {
+    __thread_proxy::<TupleThreadStructLaunchClosure, _>(Ptr::new(p0)).raw()
 }
 
 impl thread {
     #[inline]
-    pub unsafe fn construct_from_run_closure(this: *mut Self, __f: *mut HarnessRunClosure) {
-        let p_2 = rt::operator_new(size_of::<__thread_struct>()) as *mut __thread_struct;
-        construct_14(p_2);
+    pub unsafe fn construct_from_run_closure(&self, __f: Ptr<HarnessRunClosure>) {
+        let p_2 = rt::operator_new(size_of::<__thread_struct>()).cast::<__thread_struct>();
+        construct_14(p_2.raw());
         rt::scoped!(unique_ptr<__thread_struct, default_delete<__thread_struct>>, tsp = unique_ptr::<__thread_struct, default_delete<__thread_struct>>::with_ptr(p_2));
-        rt::scoped!(unique_ptr<TupleThreadStructRunClosure, default_delete<TupleThreadStructRunClosure>>, p = unique_ptr::<TupleThreadStructRunClosure, default_delete<TupleThreadStructRunClosure>>::with_ptr(rt::new_at(rt::operator_new(size_of::<TupleThreadStructRunClosure>()) as *mut TupleThreadStructRunClosure, TupleThreadStructRunClosure::new(&raw mut tsp, __f))));
-        let ec = __libcpp_thread_create(&raw mut (*this).__t, Some(__thread_proxy), p.get() as *mut rt::c_void);
+        rt::scoped!(unique_ptr<TupleThreadStructRunClosure, default_delete<TupleThreadStructRunClosure>>, p = unique_ptr::<TupleThreadStructRunClosure, default_delete<TupleThreadStructRunClosure>>::with_ptr(rt::new_at(rt::operator_new(size_of::<TupleThreadStructRunClosure>()).cast::<TupleThreadStructRunClosure>(), TupleThreadStructRunClosure::new(tsp.p(), __f))));
+        let ec = __libcpp_thread_create(self.__t.p(), Some(__thread_proxy_plain), p.get().cast());
         if ec == 0 {
-            unique_ptr::release(&raw mut p);
+            p.release();
         } else {
             __throw_system_error(ec, c"thread constructor failed".as_ptr());
         }
     }
 
     #[inline]
-    pub unsafe fn construct_from_launch_closure(this: *mut Self, __f: *mut LaunchClosure) {
-        let p_2 = rt::operator_new(size_of::<__thread_struct>()) as *mut __thread_struct;
-        construct_14(p_2);
+    pub unsafe fn construct_from_launch_closure(&self, __f: Ptr<LaunchClosure>) {
+        let p_2 = rt::operator_new(size_of::<__thread_struct>()).cast::<__thread_struct>();
+        construct_14(p_2.raw());
         rt::scoped!(unique_ptr<__thread_struct, default_delete<__thread_struct>>, tsp = unique_ptr::<__thread_struct, default_delete<__thread_struct>>::with_ptr(p_2));
-        rt::scoped!(unique_ptr<TupleThreadStructLaunchClosure, default_delete<TupleThreadStructLaunchClosure>>, p = unique_ptr::<TupleThreadStructLaunchClosure, default_delete<TupleThreadStructLaunchClosure>>::with_ptr(rt::new_at(rt::operator_new(size_of::<TupleThreadStructLaunchClosure>()) as *mut TupleThreadStructLaunchClosure, TupleThreadStructLaunchClosure::new(&raw mut tsp, __f))));
-        let ec = __libcpp_thread_create(&raw mut (*this).__t, Some(__thread_proxy_2), p.get() as *mut rt::c_void);
+        rt::scoped!(unique_ptr<TupleThreadStructLaunchClosure, default_delete<TupleThreadStructLaunchClosure>>, p = unique_ptr::<TupleThreadStructLaunchClosure, default_delete<TupleThreadStructLaunchClosure>>::with_ptr(rt::new_at(rt::operator_new(size_of::<TupleThreadStructLaunchClosure>()).cast::<TupleThreadStructLaunchClosure>(), TupleThreadStructLaunchClosure::new(tsp.p(), __f))));
+        let ec = __libcpp_thread_create(self.__t.p(), Some(__thread_proxy_plain_2), p.get().cast());
         if ec == 0 {
-            unique_ptr::release(&raw mut p);
+            p.release();
         } else {
             __throw_system_error(ec, c"thread constructor failed".as_ptr());
         }

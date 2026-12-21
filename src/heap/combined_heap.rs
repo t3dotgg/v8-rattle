@@ -4,11 +4,10 @@
 //
 // From src/heap/combined-heap.cc, src/heap/combined-heap.h
 
-use crate::src::execution::isolate::Isolate;
 use crate::src::heap::heap::{Heap, HeapObjectIterator, HeapObjectsFiltering};
 use crate::src::heap::read_only_heap::{ReadOnlyHeap, ReadOnlyHeapObjectIterator};
 use crate::src::objects::tagged::TaggedHeapObject;
-use crate::test_::unittests::heap::iterators_unittest::Next;
+use rt::{Place as _, Ptr, Text as _};
 
 /// This class allows iteration over the entire heap (Heap and ReadOnlyHeap). It
 /// uses the HeapObjectIterator to iterate over non-read-only objects and accepts
@@ -22,37 +21,30 @@ pub struct CombinedHeapObjectIterator {
 
 impl CombinedHeapObjectIterator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { HeapObjectIterator::destroy(&raw mut (*this).heap_iterator); }
+    pub unsafe fn destroy(&self) { self.heap_iterator.destroy(); }
 }
 
 impl rt::Destroy for CombinedHeapObjectIterator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CombinedHeapObjectIterator) { CombinedHeapObjectIterator::destroy(this) }
+    unsafe fn destroy(this: *mut CombinedHeapObjectIterator) { CombinedHeapObjectIterator::destroy(&*this) }
 }
 
 #[inline]
-pub unsafe fn is_valid_heap_object(heap: *mut Heap, object: TaggedHeapObject) -> bool {
-    ReadOnlyHeap::contains_heap_object(object)
-        || Heap::contains(heap, object)
-        || Heap::shared_heap_contains(heap, object)
+pub unsafe fn is_valid_heap_object(heap: Ptr<Heap>, object: TaggedHeapObject) -> bool {
+    ReadOnlyHeap::contains_heap_object(object) || heap.contains(object) || heap.shared_heap_contains(object)
 }
 
 impl CombinedHeapObjectIterator {
-    pub unsafe fn construct(this: *mut Self, heap: *mut Heap, filtering: HeapObjectsFiltering) {
-        HeapObjectIterator::construct(&raw mut (*this).heap_iterator, heap, filtering);
-        ReadOnlyHeapObjectIterator::construct(
-            &raw mut (*this).ro_heap_iterator,
-            Isolate::read_only_heap(Heap::isolate(heap)),
-        );
+    pub unsafe fn construct(&self, heap: Ptr<Heap>, filtering: HeapObjectsFiltering) {
+        self.heap_iterator.construct(heap, filtering);
+        self.ro_heap_iterator.construct(heap.isolate().read_only_heap());
     }
 
-    pub unsafe fn next(this: *mut Self) -> TaggedHeapObject {
-        let object = ReadOnlyHeapObjectIterator::next(&raw mut (*this).ro_heap_iterator);
+    pub unsafe fn next(&self) -> TaggedHeapObject {
+        let object = self.ro_heap_iterator.next();
         if !object.is_null() {
             return object;
         }
-        HeapObjectIterator::next(&raw mut (*this).heap_iterator)
+        self.heap_iterator.next()
     }
 }
-
-rt::forward!(CombinedHeapObjectIterator as Next: next(this: *mut Self) -> TaggedHeapObject = Self::next);

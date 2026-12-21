@@ -9,6 +9,9 @@ use crate::src::base::logging::check;
 use crate::src::base::memory::{read_unaligned_value, write_unaligned_value};
 use crate::src::common::globals::PtrComprCageBase;
 use crate::src::sandbox::sandbox::Sandbox;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // Include the non-inl header before the rest of the headers.
 
@@ -23,7 +26,7 @@ pub unsafe fn read_sandboxed_pointer_field(field_address: usize, cage_base: PtrC
 #[inline(always)]
 pub unsafe fn write_sandboxed_pointer_field(field_address: usize, cage_base: PtrComprCageBase, pointer: usize) {
     // The pointer must point into the sandbox.
-    check!(Sandbox::contains(Sandbox::current(), pointer), c"Sandbox::current()->Contains(pointer)");
+    check!(Sandbox::current().contains(pointer), c"Sandbox::current()->Contains(pointer)");
     let offset = pointer.wrapping_sub(cage_base.address());
     let sandboxed_pointer = offset << SANDBOXED_POINTER_SHIFT;
     write_unaligned_value(field_address, sandboxed_pointer);

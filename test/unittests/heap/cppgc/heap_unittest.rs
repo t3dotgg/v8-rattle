@@ -7,15 +7,13 @@
 use std::ptr;
 use crate::include::cppgc::heap;
 use crate::include::cppgc::allocation::{
-    AdditionalBytes, AllocationDispatcher, CanContainMixins, ConstructWithObject, New_2, make_garbage_collected_2,
-    make_garbage_collected_5, make_garbage_collected_allocation_handle_4, make_garbage_collected_allocation_handle_5,
+    AdditionalBytes, New_2, make_garbage_collected, make_garbage_collected_4, make_garbage_collected_allocation_handle,
 };
 use crate::include::cppgc::cross_thread_persistent::BasicCrossThreadPersistent;
 use crate::include::cppgc::heap::HeapOptions;
 use crate::include::cppgc::heap_consistency::{DisallowGarbageCollectionScope, NoGarbageCollectionScope};
 use crate::include::cppgc::heap_handle::HeapHandle;
 use crate::include::cppgc::heap_state::HeapState;
-use crate::include::cppgc::internal::finalizer_trait::Dtor;
 use crate::include::cppgc::internal::pointer_policies::{
     DijkstraWriteBarrierPolicy, StrongCrossThreadPersistentPolicy, StrongPersistentPolicy,
     WeakCrossThreadPersistentPolicy, WeakPersistentPolicy,
@@ -54,49 +52,42 @@ use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_config::GCConfig;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
-use crate::src::heap::cppgc_internal::sweeper::Sweeper;
+use crate::test_::unittests::copies::include::cppgc::allocation;
 use crate::test_::unittests::copies::include::cppgc::allocation::{
-    make_garbage_collected_cloner_i32, make_garbage_collected_cloner_i32_2, make_garbage_collected_cloner_i32_3,
-    make_garbage_collected_cloner_usize, make_garbage_collected_cloner_usize_2, make_garbage_collected_cloner_usize_3,
-    make_garbage_collected_expect_atomic_pause, make_garbage_collected_g_ced_expect_sweeping_on_owning_thread,
-    make_garbage_collected_with_additional_bytes,
+    make_garbage_collected_allocation_handle_i32, make_garbage_collected_allocation_handle_i32_2,
+    make_garbage_collected_allocation_handle_i32_3, make_garbage_collected_allocation_handle_usize,
+    make_garbage_collected_allocation_handle_usize_2, make_garbage_collected_allocation_handle_usize_3,
 };
 use crate::test_::unittests::copies::lib::algorithm::transform;
 use crate::test_::unittests::copies::lib::iterator::{cbegin, cend};
 use crate::test_::unittests::copies::lib::numeric::accumulate_usize;
 use crate::test_::unittests::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_145_VALUE, SOURCE_LOCATION_IMPL_18_VALUE, SOURCE_LOCATION_IMPL_229_VALUE,
-    SOURCE_LOCATION_IMPL_464_VALUE, SOURCE_LOCATION_IMPL_528_VALUE, SOURCE_LOCATION_IMPL_576_VALUE,
-    SOURCE_LOCATION_IMPL_591_VALUE, SOURCE_LOCATION_IMPL_610_VALUE, SOURCE_LOCATION_IMPL_96_VALUE,
+    SOURCE_LOCATION_IMPL_140_VALUE, SOURCE_LOCATION_IMPL_163_VALUE, SOURCE_LOCATION_IMPL_165_VALUE,
+    SOURCE_LOCATION_IMPL_228_VALUE, SOURCE_LOCATION_IMPL_286_VALUE, SOURCE_LOCATION_IMPL_314_VALUE,
+    SOURCE_LOCATION_IMPL_414_VALUE, SOURCE_LOCATION_IMPL_434_VALUE, SOURCE_LOCATION_IMPL_46_VALUE,
 };
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    cmp_helper_le_usize, cmp_helper_lt_usize_usize,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_lt_usize_usize;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     get_type_id_gc_heap_death_test, get_type_id_gc_heap_test,
 };
-use crate::test_::unittests::heap::cppgc::tests::{TestWithHeap, TestWithPlatform};
+use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false, expect_true,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2, expect_false,
+    expect_false_2, expect_false_4, expect_false_5, expect_le_2, expect_lt, expect_true, expect_true_2, expect_true_3,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MatcherString;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_death_test::expect_death_if_supported;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
-    DeathTest, DeathTestAbortReason, ReturnSentinel, TestRole, make_death_test_matcher,
-};
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
-    always_true, get_bool_assertion_failure_message, make_and_register_test_info,
+    get_bool_assertion_failure_message, make_and_register_test_info,
 };
-use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
-    DeathTestImpl, ForkingDeathTest, exited_unsuccessfully,
-};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -104,22 +95,21 @@ pub struct GCHeapTest {
     pub base: TestWithHeap,
 }
 
+rt::derives!(GCHeapTest, base: TestWithHeap);
+
 impl GCHeapTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeap::construct(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = rt::table!(GC_HEAP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeap::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GC_HEAP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithHeap::destroy(this as *mut TestWithHeap); }
+    pub unsafe fn destroy(&self) { TestWithHeap::destroy(self); }
 
     #[inline]
-    pub unsafe fn precise_gc(this: *mut Self) {
-        Heap::collect_garbage(
-            Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap)),
-            GCConfig::precise_atomic_config(),
-        );
+    pub unsafe fn precise_gc(&self) {
+        Heap::from_mut(self.get_heap()).collect_garbage(GCConfig::precise_atomic_config());
     }
 }
 
@@ -138,15 +128,18 @@ pub static GC_HEAP_TEST_VTABLE: rt::Const<(rt::VTable<GCHeapTestVtable>,)> = rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCHeapTestVtable {
-        destroy: GCHeapTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCHeapTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -156,15 +149,17 @@ pub struct GCHeapDeathTest {
     pub base: GCHeapTest,
 }
 
+rt::derives!(GCHeapDeathTest, base: GCHeapTest);
+
 impl GCHeapDeathTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapTest::construct(this as *mut GCHeapTest);
-        *(this as *mut *const rt::Table) = rt::table!(GC_HEAP_DEATH_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GC_HEAP_DEATH_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapTest::destroy(this as *mut GCHeapTest); }
+    pub unsafe fn destroy(&self) { GCHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -182,15 +177,18 @@ pub static GC_HEAP_DEATH_TEST_VTABLE: rt::Const<(rt::VTable<GCHeapDeathTestVtabl
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCHeapDeathTestVtable {
-        destroy: GCHeapDeathTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCHeapDeathTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -204,16 +202,15 @@ impl Foo {
     #[inline]
     pub unsafe fn new() -> Self {
         let this = Self { _empty: 0 };
-        *DESTRUCTOR_CALLCOUNT.p() = 0;
+        *DESTRUCTOR_CALLCOUNT.p().m() = 0;
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { *DESTRUCTOR_CALLCOUNT.p() = (*DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1); }
+    pub unsafe fn destroy(&self) { *DESTRUCTOR_CALLCOUNT.p().m() = (*DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1); }
 }
 
 rt::forward!(Foo as New_2: new() -> Self = Self::new);
-rt::forward!(Foo as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 pub static DESTRUCTOR_CALLCOUNT: rt::Global<usize> = rt::Global::zeroed();
 
@@ -229,118 +226,65 @@ pub struct GCHeapTestPreciseGCReclaimsObjectOnStackTest {
     pub base: GCHeapTest,
 }
 
+rt::derives!(GCHeapTestPreciseGCReclaimsObjectOnStackTest, base: GCHeapTest);
+
 impl GCHeapTestPreciseGCReclaimsObjectOnStackTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut do_not_access: *mut Foo = ptr::null_mut();
-        rt::store_volatile(
-            &raw mut do_not_access,
-            make_garbage_collected_allocation_handle_5::<Foo>(TestWithHeap::get_allocation_handle(
-                &raw const (*this).base.base,
-            )),
+    pub unsafe fn test_body(&self) {
+        let mut do_not_access: Ptr<Foo> = Ptr::null();
+        rt::store_volatile(do_not_access.p(), make_garbage_collected::<Foo>(self.get_allocation_handle()));
+        expect_eq!(
+            Ptr::to(&mut 0),
+            DESTRUCTOR_CALLCOUNT.p(),
+            u32,
+            usize,
+            c"0u",
+            c"Foo::destructor_callcount",
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            65
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"Foo::destructor_callcount".as_ptr(),
-                &0,
-                DESTRUCTOR_CALLCOUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        65,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        GCHeapTest::precise_gc(this as *mut GCHeapTest);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"Foo::destructor_callcount".as_ptr(),
-                &1,
-                DESTRUCTOR_CALLCOUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        67,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        GCHeapTest::precise_gc(this as *mut GCHeapTest);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"Foo::destructor_callcount".as_ptr(),
-                &1,
-                DESTRUCTOR_CALLCOUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        69,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        self.precise_gc();
+        expect_eq!(
+            Ptr::to(&mut 1),
+            DESTRUCTOR_CALLCOUNT.p(),
+            u32,
+            usize,
+            c"1u",
+            c"Foo::destructor_callcount",
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            67
+        );
+        self.precise_gc();
+        expect_eq_2!(
+            Ptr::to(&mut 1),
+            DESTRUCTOR_CALLCOUNT.p(),
+            u32,
+            usize,
+            c"1u",
+            c"Foo::destructor_callcount",
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            69
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PreciseGCReclaimsObjectOnStack".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 61)).0, get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 61), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 61), UniquePtrGCHeapTestPreciseGCReclaimsObjectOnStackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestPreciseGCReclaimsObjectOnStackTest>(TestFactoryImpl::<GCHeapTestPreciseGCReclaimsObjectOnStackTest>::new_gc_heap_test_precise_gc_reclaims_object_on_stack_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapTest".p(), rt::zeroed!(allocator<i8>))).0), c"PreciseGCReclaimsObjectOnStack".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 61)).0), get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 61), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 61), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestPreciseGCReclaimsObjectOnStackTest>(TestFactoryImpl::<GCHeapTestPreciseGCReclaimsObjectOnStackTest>::new_gc_heap_test_precise_gc_reclaims_object_on_stack_test())).0).release().cast())
     };
 }
 
 impl GCHeapTestPreciseGCReclaimsObjectOnStackTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapTest::construct(this as *mut GCHeapTest);
-        *(this as *mut *const rt::Table) = rt::table!(GC_HEAP_TEST_PRECISE_GC_RECLAIMS_OBJECT_ON_STACK_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_HEAP_TEST_PRECISE_GC_RECLAIMS_OBJECT_ON_STACK_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapTest::destroy(this as *mut GCHeapTest); }
+    pub unsafe fn destroy(&self) { GCHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -360,20 +304,23 @@ pub static GC_HEAP_TEST_PRECISE_GC_RECLAIMS_OBJECT_ON_STACK_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCHeapTestPreciseGCReclaimsObjectOnStackTestVtable {
-        destroy: GCHeapTestPreciseGCReclaimsObjectOnStackTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCHeapTestPreciseGCReclaimsObjectOnStackTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCHeapTestPreciseGCReclaimsObjectOnStackTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
-pub unsafe fn conservative_gc_returning_object(heap: *mut heap::Heap, object: *const rt::c_void) -> *const rt::c_void {
-    Heap::collect_garbage(Heap::from_mut(heap), GCConfig::conservative_atomic_config());
+pub unsafe fn conservative_gc_returning_object(heap: Ptr<heap::Heap>, object: Ptr<rt::c_void>) -> Ptr<rt::c_void> {
+    Heap::from_mut(heap).collect_garbage(GCConfig::conservative_atomic_config());
     object
 }
 
@@ -383,176 +330,91 @@ pub struct GCHeapTestConservativeGCRetainsObjectOnStackTest {
     pub base: GCHeapTest,
 }
 
+rt::derives!(GCHeapTestConservativeGCRetainsObjectOnStackTest, base: GCHeapTest);
+
 impl GCHeapTestConservativeGCRetainsObjectOnStackTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut object: *mut Foo = ptr::null_mut();
-        rt::store_volatile(
-            &raw mut object,
-            make_garbage_collected_allocation_handle_5::<Foo>(TestWithHeap::get_allocation_handle(
-                &raw const (*this).base.base,
-            )),
+    pub unsafe fn test_body(&self) {
+        let mut object: Ptr<Foo> = Ptr::null();
+        rt::store_volatile(object.p(), make_garbage_collected::<Foo>(self.get_allocation_handle()));
+        expect_eq!(
+            Ptr::to(&mut 0),
+            DESTRUCTOR_CALLCOUNT.p(),
+            u32,
+            usize,
+            c"0u",
+            c"Foo::destructor_callcount",
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            85
         );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"Foo::destructor_callcount".as_ptr(),
-                &0,
-                DESTRUCTOR_CALLCOUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_foo(c"object".p(), c"ConservativeGCReturningObject(GetHeap(), object)".p(), object.p(), Ptr::to(&mut conservative_gc_returning_object(self.get_heap(), rt::load_volatile::<Ptr<Foo>>(object.p()).cast()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        85,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_foo(
-                &raw mut gtest_ar,
-                c"object".as_ptr(),
-                c"ConservativeGCReturningObject(GetHeap(), object)".as_ptr(),
-                &raw const object,
-                &conservative_gc_returning_object(
-                    TestWithHeap::get_heap(&raw const (*this).base.base),
-                    rt::load_volatile::<*mut Foo>(&raw mut object) as *const rt::c_void,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
                         86,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"Foo::destructor_callcount".as_ptr(),
-                &0,
-                DESTRUCTOR_CALLCOUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        87,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        GCHeapTest::precise_gc(this as *mut GCHeapTest);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"Foo::destructor_callcount".as_ptr(),
-                &1,
-                DESTRUCTOR_CALLCOUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        89,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        GCHeapTest::precise_gc(this as *mut GCHeapTest);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"Foo::destructor_callcount".as_ptr(),
-                &1,
-                DESTRUCTOR_CALLCOUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        91,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut 0),
+            DESTRUCTOR_CALLCOUNT.p(),
+            u32,
+            usize,
+            c"0u",
+            c"Foo::destructor_callcount",
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            87
+        );
+        self.precise_gc();
+        expect_eq!(
+            Ptr::to(&mut 1),
+            DESTRUCTOR_CALLCOUNT.p(),
+            u32,
+            usize,
+            c"1u",
+            c"Foo::destructor_callcount",
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            89
+        );
+        self.precise_gc();
+        expect_eq_2!(
+            Ptr::to(&mut 1),
+            DESTRUCTOR_CALLCOUNT.p(),
+            u32,
+            usize,
+            c"1u",
+            c"Foo::destructor_callcount",
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            91
+        );
     }
 }
 
-pub static GC_HEAP_TEST_CONSERVATIVE_GC_RETAINS_OBJECT_ON_STACK_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static GC_HEAP_TEST_CONSERVATIVE_GC_RETAINS_OBJECT_ON_STACK_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_gc_heap_test_conservative_gc_retains_object_on_stack_test_test_info() {
-    *GC_HEAP_TEST_CONSERVATIVE_GC_RETAINS_OBJECT_ON_STACK_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConservativeGCRetainsObjectOnStack".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 83)).0, get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 83), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 83), UniquePtrGCHeapTestConservativeGCRetainsObjectOnStackTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestConservativeGCRetainsObjectOnStackTest>(TestFactoryImpl::<GCHeapTestConservativeGCRetainsObjectOnStackTest>::new_gc_heap_test_conservative_gc_retains_object_on_stack_test())).0) as *mut TestFactoryBase)
+    *GC_HEAP_TEST_CONSERVATIVE_GC_RETAINS_OBJECT_ON_STACK_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapTest".p(), rt::zeroed!(allocator<i8>))).0), c"ConservativeGCRetainsObjectOnStack".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 83)).0), get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 83), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 83), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestConservativeGCRetainsObjectOnStackTest>(TestFactoryImpl::<GCHeapTestConservativeGCRetainsObjectOnStackTest>::new_gc_heap_test_conservative_gc_retains_object_on_stack_test())).0).release().cast())
     };
 }
 
 impl GCHeapTestConservativeGCRetainsObjectOnStackTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapTest::construct(this as *mut GCHeapTest);
-        *(this as *mut *const rt::Table) = rt::table!(GC_HEAP_TEST_CONSERVATIVE_GC_RETAINS_OBJECT_ON_STACK_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_HEAP_TEST_CONSERVATIVE_GC_RETAINS_OBJECT_ON_STACK_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapTest::destroy(this as *mut GCHeapTest); }
+    pub unsafe fn destroy(&self) { GCHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -572,15 +434,18 @@ pub static GC_HEAP_TEST_CONSERVATIVE_GC_RETAINS_OBJECT_ON_STACK_TEST_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCHeapTestConservativeGCRetainsObjectOnStackTestVtable {
-        destroy: GCHeapTestConservativeGCRetainsObjectOnStackTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCHeapTestConservativeGCRetainsObjectOnStackTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCHeapTestConservativeGCRetainsObjectOnStackTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -594,16 +459,15 @@ impl GCedWithFinalizer {
     #[inline]
     pub unsafe fn new() -> Self {
         let this = Self { _empty: 0 };
-        *DESTRUCTOR_COUNTER.p() = 0;
+        *DESTRUCTOR_COUNTER.p().m() = 0;
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { *DESTRUCTOR_COUNTER.p() = (*DESTRUCTOR_COUNTER.p()).wrapping_add(1); }
+    pub unsafe fn destroy(&self) { *DESTRUCTOR_COUNTER.p().m() = (*DESTRUCTOR_COUNTER.p()).wrapping_add(1); }
 }
 
 rt::forward!(GCedWithFinalizer as New_2: new() -> Self = Self::new);
-rt::forward!(GCedWithFinalizer as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 pub static DESTRUCTOR_COUNTER: rt::Global<usize> = rt::Global::new(0);
 
@@ -618,19 +482,14 @@ impl LargeObjectGCDuringCtor {
     pub const DATA_SIZE: usize = LARGE_OBJECT_SIZE_THRESHOLD + 1;
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, heap: *mut heap::Heap) {
-        BasicMember::construct(
-            &raw mut (*this).child,
-            make_garbage_collected_allocation_handle_5::<GCedWithFinalizer>(heap::Heap::get_allocation_handle(heap)),
-        );
-        Heap::collect_garbage(Heap::from_mut(heap), GCConfig::conservative_atomic_config());
+    pub unsafe fn construct(&self, heap: Ptr<heap::Heap>) {
+        self.child.construct(make_garbage_collected::<GCedWithFinalizer>(heap.get_allocation_handle()));
+        Heap::from_mut(heap).collect_garbage(GCConfig::conservative_atomic_config());
     }
 
     #[inline]
-    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) { Visitor::trace(visitor, &raw const (*this).child); }
+    pub unsafe fn trace(&self, visitor: Ptr<Visitor>) { visitor.trace(self.child.p()); }
 }
-
-rt::forward!(LargeObjectGCDuringCtor as ConstructWithObject<*mut heap::Heap>: construct(this: *mut Self, heap: *mut heap::Heap) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -638,62 +497,47 @@ pub struct GCHeapTestConservativeGCFromLargeObjectCtorFindsObjectTest {
     pub base: GCHeapTest,
 }
 
+rt::derives!(GCHeapTestConservativeGCFromLargeObjectCtorFindsObjectTest, base: GCHeapTest);
+
 impl GCHeapTestConservativeGCFromLargeObjectCtorFindsObjectTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        *DESTRUCTOR_COUNTER.p() = 0;
-        make_garbage_collected_2::<LargeObjectGCDuringCtor, _, { CanContainMixins::No as i32 }>(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-            &mut TestWithHeap::get_heap(&raw const (*this).base.base),
+    pub unsafe fn test_body(&self) {
+        *DESTRUCTOR_COUNTER.p().m() = 0;
+        make_garbage_collected_4::<LargeObjectGCDuringCtor, _, _>(
+            self.get_allocation_handle(),
+            Ptr::to(&mut self.get_heap()),
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"GCedWithFinalizer::destructor_counter".as_ptr(),
-                &0,
-                DESTRUCTOR_COUNTER.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        131,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_2!(
+            Ptr::to(&mut 0),
+            DESTRUCTOR_COUNTER.p(),
+            u32,
+            usize,
+            c"0u",
+            c"GCedWithFinalizer::destructor_counter",
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            131
+        );
     }
 }
 
-pub static GC_HEAP_TEST_CONSERVATIVE_GC_FROM_LARGE_OBJECT_CTOR_FINDS_OBJECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static GC_HEAP_TEST_CONSERVATIVE_GC_FROM_LARGE_OBJECT_CTOR_FINDS_OBJECT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_gc_heap_test_conservative_gc_from_large_object_ctor_finds_object_test_test_info() {
-    *GC_HEAP_TEST_CONSERVATIVE_GC_FROM_LARGE_OBJECT_CTOR_FINDS_OBJECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConservativeGCFromLargeObjectCtorFindsObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 127)).0, get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 127), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 127), UniquePtrGCHeapTestConservativeGCFromLargeObjectCtorFindsObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestConservativeGCFromLargeObjectCtorFindsObjectTest>(TestFactoryImpl::<GCHeapTestConservativeGCFromLargeObjectCtorFindsObjectTest>::new_gc_heap_test_conservative_gc_from_large_object_ctor_finds_object_test())).0) as *mut TestFactoryBase)
+    *GC_HEAP_TEST_CONSERVATIVE_GC_FROM_LARGE_OBJECT_CTOR_FINDS_OBJECT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapTest".p(), rt::zeroed!(allocator<i8>))).0), c"ConservativeGCFromLargeObjectCtorFindsObject".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 127)).0), get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 127), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 127), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestConservativeGCFromLargeObjectCtorFindsObjectTest>(TestFactoryImpl::<GCHeapTestConservativeGCFromLargeObjectCtorFindsObjectTest>::new_gc_heap_test_conservative_gc_from_large_object_ctor_finds_object_test())).0).release().cast())
     };
 }
 
 impl GCHeapTestConservativeGCFromLargeObjectCtorFindsObjectTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapTest::construct(this as *mut GCHeapTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(GC_HEAP_TEST_CONSERVATIVE_GC_FROM_LARGE_OBJECT_CTOR_FINDS_OBJECT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_HEAP_TEST_CONSERVATIVE_GC_FROM_LARGE_OBJECT_CTOR_FINDS_OBJECT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapTest::destroy(this as *mut GCHeapTest); }
+    pub unsafe fn destroy(&self) { GCHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -715,15 +559,18 @@ pub static GC_HEAP_TEST_CONSERVATIVE_GC_FROM_LARGE_OBJECT_CTOR_FINDS_OBJECT_TEST
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCHeapTestConservativeGCFromLargeObjectCtorFindsObjectTestVtable {
-        destroy: GCHeapTestConservativeGCFromLargeObjectCtorFindsObjectTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCHeapTestConservativeGCFromLargeObjectCtorFindsObjectTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCHeapTestConservativeGCFromLargeObjectCtorFindsObjectTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -733,71 +580,30 @@ pub struct GCHeapTestObjectPayloadSizeTest {
     pub base: GCHeapTest,
 }
 
+rt::derives!(GCHeapTestObjectPayloadSizeTest, base: GCHeapTest);
+
 impl GCHeapTestObjectPayloadSizeTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"Heap::From(GetHeap())->ObjectPayloadSize()".as_ptr(),
-                &0,
-                &HeapBase::object_payload_size(
-                    Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *const HeapBase
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        139,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut Heap::from_mut(self.get_heap()).object_payload_size()),
+            u32,
+            usize,
+            c"0u",
+            c"Heap::From(GetHeap())->ObjectPayloadSize()",
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            139
+        );
         {
             rt::object!(
-                no_gc = NoGarbageCollectionScope::construct(
-                    &raw mut (*Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)))
-                        .base_heap_base
-                        .base_heap_handle
-                )
+                no_gc = NoGarbageCollectionScope::construct(Heap::from_mut(self.get_heap()).base_heap_handle.p())
             );
             for _ in 0..NUMBER_OF_OBJECTS_PER_ARENA {
-                make_garbage_collected_allocation_handle_4::<
-                    GCed<1>,
-                    AllocationDispatcher<GCed<1>, { CanContainMixins::No as i32 }>,
-                    0,
-                >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-                make_garbage_collected_allocation_handle_4::<
-                    GCed<32>,
-                    AllocationDispatcher<GCed<32>, { CanContainMixins::No as i32 }>,
-                    0,
-                >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-                make_garbage_collected_allocation_handle_4::<
-                    GCed<64>,
-                    AllocationDispatcher<GCed<64>, { CanContainMixins::No as i32 }>,
-                    0,
-                >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-                make_garbage_collected_allocation_handle_4::<
-                    GCed<128>,
-                    AllocationDispatcher<GCed<128>, { CanContainMixins::No as i32 }>,
-                    0,
-                >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
-                make_garbage_collected_allocation_handle_4::<
-                    GCed<131072>,
-                    AllocationDispatcher<GCed<131072>, { CanContainMixins::No as i32 }>,
-                    0,
-                >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base));
+                make_garbage_collected::<GCed<1>>(self.get_allocation_handle());
+                make_garbage_collected::<GCed<32>>(self.get_allocation_handle());
+                make_garbage_collected::<GCed<64>>(self.get_allocation_handle());
+                make_garbage_collected::<GCed<128>>(self.get_allocation_handle());
+                make_garbage_collected::<GCed<131072>>(self.get_allocation_handle());
             }
             rt::local!(aligned_object_sizes, [usize; rt::len(OBJECT_SIZES.p())]);
             transform(cbegin(OBJECT_SIZES.p()), cend(OBJECT_SIZES.p()), begin(aligned_object_sizes), |size: usize| {
@@ -811,102 +617,68 @@ impl GCHeapTestObjectPayloadSizeTest {
             ) as usize;
             // TODO(chromium:1056170): Change to EXPECT_EQ when proper sweeping is
             // implemented.
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_le_usize(
-                    &raw mut gtest_ar,
-                    c"expected_size".as_ptr(),
-                    c"Heap::From(GetHeap())->ObjectPayloadSize()".as_ptr(),
-                    &raw const expected_size,
-                    &HeapBase::object_payload_size(
-                        Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *const HeapBase,
-                    ),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                            164,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        GCHeapTest::precise_gc(this as *mut GCHeapTest);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"Heap::From(GetHeap())->ObjectPayloadSize()".as_ptr(),
-                &0,
-                &HeapBase::object_payload_size(
-                    Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *const HeapBase
-                ),
+            expect_le_2!(
+                expected_size.p(),
+                Ptr::to(&mut Heap::from_mut(self.get_heap()).object_payload_size()),
+                c"expected_size",
+                c"Heap::From(GetHeap())->ObjectPayloadSize()",
+                c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+                164
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        168,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
         }
+        self.precise_gc();
+        expect_eq_2!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut Heap::from_mut(self.get_heap()).object_payload_size()),
+            u32,
+            usize,
+            c"0u",
+            c"Heap::From(GetHeap())->ObjectPayloadSize()",
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            168
+        );
     }
 }
 
-pub static GC_HEAP_TEST_OBJECT_PAYLOAD_SIZE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_HEAP_TEST_OBJECT_PAYLOAD_SIZE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_heap_test_object_payload_size_test_test_info() {
-    *GC_HEAP_TEST_OBJECT_PAYLOAD_SIZE_TEST_TEST_INFO.start() = {
+    *GC_HEAP_TEST_OBJECT_PAYLOAD_SIZE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ObjectPayloadSize".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"ObjectPayloadSize".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    134,
                 ))
                 .0,
-                134,
-            ))
-            .0,
+            ),
             get_type_id_gc_heap_test(),
             SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
                 134,
             ),
             SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
                 134,
             ),
-            UniquePtrGCHeapTestObjectPayloadSizeTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestObjectPayloadSizeTest>(
                     TestFactoryImpl::<GCHeapTestObjectPayloadSizeTest>::new_gc_heap_test_object_payload_size_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
@@ -917,13 +689,13 @@ pub static OBJECT_SIZES: rt::Const<[usize; 5]> = rt::Const::new([1, 32, 64, 128,
 
 impl GCHeapTestObjectPayloadSizeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapTest::construct(this as *mut GCHeapTest);
-        *(this as *mut *const rt::Table) = rt::table!(GC_HEAP_TEST_OBJECT_PAYLOAD_SIZE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GC_HEAP_TEST_OBJECT_PAYLOAD_SIZE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapTest::destroy(this as *mut GCHeapTest); }
+    pub unsafe fn destroy(&self) { GCHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -943,15 +715,18 @@ pub static GC_HEAP_TEST_OBJECT_PAYLOAD_SIZE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCHeapTestObjectPayloadSizeTestVtable {
-        destroy: GCHeapTestObjectPayloadSizeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCHeapTestObjectPayloadSizeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCHeapTestObjectPayloadSizeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -961,116 +736,68 @@ pub struct GCHeapTestAllocateWithAdditionalBytesTest {
     pub base: GCHeapTest,
 }
 
+rt::derives!(GCHeapTestAllocateWithAdditionalBytesTest, base: GCHeapTest);
+
 impl GCHeapTestAllocateWithAdditionalBytesTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let object = make_garbage_collected_allocation_handle_5::<Foo>(TestWithHeap::get_allocation_handle(
-            &raw const (*this).base.base,
-        ));
+    pub unsafe fn test_body(&self) {
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_le_usize(
-                &raw mut gtest_ar,
-                c"kBaseSize".as_ptr(),
-                c"HeapObjectHeader::FromObject(object).AllocatedSize()".as_ptr(),
+            let object = make_garbage_collected::<Foo>(self.get_allocation_handle());
+            expect_le_2!(
                 BASE_SIZE_STATIC.p(),
-                &HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(
-                    HeapObjectHeader::from_object_mut(object as *mut rt::c_void),
+                Ptr::to(
+                    &mut HeapObjectHeader::from_object_mut(object.cast())
+                        .allocated_size::<{ AccessMode::NonAtomic as u8 }>()
                 ),
+                c"kBaseSize",
+                c"HeapObjectHeader::FromObject(object).AllocatedSize()",
+                c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+                176
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        176,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
         }
-        let object = make_garbage_collected_with_additional_bytes(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-            AdditionalBytes::new(ADDITIONAL_BYTES as u32),
-        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_le_usize(
-                &raw mut gtest_ar,
-                c"kBaseSize + kAdditionalBytes".as_ptr(),
-                c"HeapObjectHeader::FromObject(object).AllocatedSize()".as_ptr(),
-                &(size_of::<HeapObjectHeader>() + size_of::<Foo>() + 10 * ALLOCATION_GRANULARITY),
-                &HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(
-                    HeapObjectHeader::from_object_mut(object as *mut rt::c_void),
-                ),
+            let object = allocation::make_garbage_collected(
+                self.get_allocation_handle(),
+                AdditionalBytes::new(ADDITIONAL_BYTES as u32),
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        182,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            expect_le_2!(
+                Ptr::to(&mut (size_of::<HeapObjectHeader>() + size_of::<Foo>() + 10 * ALLOCATION_GRANULARITY)),
+                Ptr::to(
+                    &mut HeapObjectHeader::from_object_mut(object.cast())
+                        .allocated_size::<{ AccessMode::NonAtomic as u8 }>()
+                ),
+                c"kBaseSize + kAdditionalBytes",
+                c"HeapObjectHeader::FromObject(object).AllocatedSize()",
+                c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+                182
+            );
         }
-        let object = make_garbage_collected_with_additional_bytes(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+        let object = allocation::make_garbage_collected(
+            self.get_allocation_handle(),
             AdditionalBytes::new((10 * ALLOCATION_GRANULARITY * (10 * ALLOCATION_GRANULARITY)) as u32),
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_le_usize(
-                &raw mut gtest_ar,
-                c"kBaseSize + kAdditionalBytes * kAdditionalBytes".as_ptr(),
-                c"HeapObjectHeader::FromObject(object).AllocatedSize()".as_ptr(),
-                &(size_of::<HeapObjectHeader>()
+        expect_le_2!(
+            Ptr::to(
+                &mut (size_of::<HeapObjectHeader>()
                     + size_of::<Foo>()
-                    + 10 * ALLOCATION_GRANULARITY * (10 * ALLOCATION_GRANULARITY)),
-                &HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(
-                    HeapObjectHeader::from_object_mut(object as *mut rt::c_void),
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        189,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+                    + 10 * ALLOCATION_GRANULARITY * (10 * ALLOCATION_GRANULARITY))
+            ),
+            Ptr::to(
+                &mut HeapObjectHeader::from_object_mut(object.cast())
+                    .allocated_size::<{ AccessMode::NonAtomic as u8 }>()
+            ),
+            c"kBaseSize + kAdditionalBytes * kAdditionalBytes",
+            c"HeapObjectHeader::FromObject(object).AllocatedSize()",
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            189
+        );
     }
 }
 
-pub static GC_HEAP_TEST_ALLOCATE_WITH_ADDITIONAL_BYTES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_HEAP_TEST_ALLOCATE_WITH_ADDITIONAL_BYTES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_heap_test_allocate_with_additional_bytes_test_test_info() {
-    *GC_HEAP_TEST_ALLOCATE_WITH_ADDITIONAL_BYTES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateWithAdditionalBytes".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 171)).0, get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 171), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 171), UniquePtrGCHeapTestAllocateWithAdditionalBytesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestAllocateWithAdditionalBytesTest>(TestFactoryImpl::<GCHeapTestAllocateWithAdditionalBytesTest>::new_gc_heap_test_allocate_with_additional_bytes_test())).0) as *mut TestFactoryBase)
+    *GC_HEAP_TEST_ALLOCATE_WITH_ADDITIONAL_BYTES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapTest".p(), rt::zeroed!(allocator<i8>))).0), c"AllocateWithAdditionalBytes".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 171)).0), get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 171), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 171), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestAllocateWithAdditionalBytesTest>(TestFactoryImpl::<GCHeapTestAllocateWithAdditionalBytesTest>::new_gc_heap_test_allocate_with_additional_bytes_test())).0).release().cast())
     };
 }
 
@@ -1082,13 +809,14 @@ pub const ADDITIONAL_BYTES: usize = 10 * ALLOCATION_GRANULARITY;
 
 impl GCHeapTestAllocateWithAdditionalBytesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapTest::construct(this as *mut GCHeapTest);
-        *(this as *mut *const rt::Table) = rt::table!(GC_HEAP_TEST_ALLOCATE_WITH_ADDITIONAL_BYTES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_HEAP_TEST_ALLOCATE_WITH_ADDITIONAL_BYTES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapTest::destroy(this as *mut GCHeapTest); }
+    pub unsafe fn destroy(&self) { GCHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1108,15 +836,18 @@ pub static GC_HEAP_TEST_ALLOCATE_WITH_ADDITIONAL_BYTES_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCHeapTestAllocateWithAdditionalBytesTestVtable {
-        destroy: GCHeapTestAllocateWithAdditionalBytesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCHeapTestAllocateWithAdditionalBytesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCHeapTestAllocateWithAdditionalBytesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1126,90 +857,55 @@ pub struct GCHeapTestAllocatedSizeDependOnAdditionalBytesTest {
     pub base: GCHeapTest,
 }
 
+rt::derives!(GCHeapTestAllocatedSizeDependOnAdditionalBytesTest, base: GCHeapTest);
+
 impl GCHeapTestAllocatedSizeDependOnAdditionalBytesTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let object = make_garbage_collected_allocation_handle_5::<Foo>(TestWithHeap::get_allocation_handle(
-            &raw const (*this).base.base,
-        ));
-        let object_with_bytes = make_garbage_collected_with_additional_bytes(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+    pub unsafe fn test_body(&self) {
+        let object = make_garbage_collected::<Foo>(self.get_allocation_handle());
+        let object_with_bytes = allocation::make_garbage_collected(
+            self.get_allocation_handle(),
             AdditionalBytes::new(TEST_BODY_ADDITIONAL_BYTES as u32),
         );
-        let object_with_more_bytes = make_garbage_collected_with_additional_bytes(
-            TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+        let object_with_more_bytes = allocation::make_garbage_collected(
+            self.get_allocation_handle(),
             AdditionalBytes::new((10 * ALLOCATION_GRANULARITY * (10 * ALLOCATION_GRANULARITY)) as u32),
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_lt_usize_usize(
-                &raw mut gtest_ar,
-                c"HeapObjectHeader::FromObject(object).AllocatedSize()".as_ptr(),
-                c"HeapObjectHeader::FromObject(object_with_bytes).AllocatedSize()".as_ptr(),
-                &HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(
-                    HeapObjectHeader::from_object_mut(object as *mut rt::c_void),
-                ),
-                &HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(
-                    HeapObjectHeader::from_object_mut(object_with_bytes as *mut rt::c_void),
-                ),
+        expect_lt!(
+            Ptr::to(
+                &mut HeapObjectHeader::from_object_mut(object.cast())
+                    .allocated_size::<{ AccessMode::NonAtomic as u8 }>()
+            ),
+            Ptr::to(
+                &mut HeapObjectHeader::from_object_mut(object_with_bytes.cast())
+                    .allocated_size::<{ AccessMode::NonAtomic as u8 }>()
+            ),
+            c"HeapObjectHeader::FromObject(object).AllocatedSize()",
+            c"HeapObjectHeader::FromObject(object_with_bytes).AllocatedSize()",
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            202
+        );
+        rt::object!(AssertionResult, mut gtest_ar = cmp_helper_lt_usize_usize(c"HeapObjectHeader::FromObject(object_with_bytes).AllocatedSize()".p(), c"HeapObjectHeader::FromObject(object_with_more_bytes).AllocatedSize()".p(), Ptr::to(&mut HeapObjectHeader::from_object_mut(object_with_bytes.cast()).allocated_size::<{ AccessMode::NonAtomic as u8 }>()), Ptr::to(&mut HeapObjectHeader::from_object_mut(object_with_more_bytes.cast()).allocated_size::<{ AccessMode::NonAtomic as u8 }>())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
+                    205,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        202,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_lt_usize_usize(
-                &raw mut gtest_ar,
-                c"HeapObjectHeader::FromObject(object_with_bytes).AllocatedSize()".as_ptr(),
-                c"HeapObjectHeader::FromObject(object_with_more_bytes).AllocatedSize()".as_ptr(),
-                &HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(
-                    HeapObjectHeader::from_object_mut(object_with_bytes as *mut rt::c_void),
-                ),
-                &HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(
-                    HeapObjectHeader::from_object_mut(object_with_more_bytes as *mut rt::c_void),
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        205,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static GC_HEAP_TEST_ALLOCATED_SIZE_DEPEND_ON_ADDITIONAL_BYTES_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static GC_HEAP_TEST_ALLOCATED_SIZE_DEPEND_ON_ADDITIONAL_BYTES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_gc_heap_test_allocated_size_depend_on_additional_bytes_test_test_info() {
-    *GC_HEAP_TEST_ALLOCATED_SIZE_DEPEND_ON_ADDITIONAL_BYTES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocatedSizeDependOnAdditionalBytes".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 193)).0, get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 193), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 193), UniquePtrGCHeapTestAllocatedSizeDependOnAdditionalBytesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestAllocatedSizeDependOnAdditionalBytesTest>(TestFactoryImpl::<GCHeapTestAllocatedSizeDependOnAdditionalBytesTest>::new_gc_heap_test_allocated_size_depend_on_additional_bytes_test())).0) as *mut TestFactoryBase)
+    *GC_HEAP_TEST_ALLOCATED_SIZE_DEPEND_ON_ADDITIONAL_BYTES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapTest".p(), rt::zeroed!(allocator<i8>))).0), c"AllocatedSizeDependOnAdditionalBytes".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 193)).0), get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 193), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 193), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestAllocatedSizeDependOnAdditionalBytesTest>(TestFactoryImpl::<GCHeapTestAllocatedSizeDependOnAdditionalBytesTest>::new_gc_heap_test_allocated_size_depend_on_additional_bytes_test())).0).release().cast())
     };
 }
 
@@ -1217,14 +913,14 @@ pub const TEST_BODY_ADDITIONAL_BYTES: usize = 10 * ALLOCATION_GRANULARITY;
 
 impl GCHeapTestAllocatedSizeDependOnAdditionalBytesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapTest::construct(this as *mut GCHeapTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(GC_HEAP_TEST_ALLOCATED_SIZE_DEPEND_ON_ADDITIONAL_BYTES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_HEAP_TEST_ALLOCATED_SIZE_DEPEND_ON_ADDITIONAL_BYTES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapTest::destroy(this as *mut GCHeapTest); }
+    pub unsafe fn destroy(&self) { GCHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1244,15 +940,18 @@ pub static GC_HEAP_TEST_ALLOCATED_SIZE_DEPEND_ON_ADDITIONAL_BYTES_TEST_VTABLE: r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCHeapTestAllocatedSizeDependOnAdditionalBytesTestVtable {
-        destroy: GCHeapTestAllocatedSizeDependOnAdditionalBytesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCHeapTestAllocatedSizeDependOnAdditionalBytesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCHeapTestAllocatedSizeDependOnAdditionalBytesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1262,87 +961,78 @@ pub struct GCHeapTestEpochTest {
     pub base: GCHeapTest,
 }
 
+rt::derives!(GCHeapTestEpochTest, base: GCHeapTest);
+
 impl GCHeapTestEpochTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let epoch_before = Heap::epoch(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)));
-        GCHeapTest::precise_gc(this as *mut GCHeapTest);
-        let epoch_after_gc = Heap::epoch(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"epoch_after_gc".as_ptr(),
-                c"epoch_before + 1".as_ptr(),
-                &raw const epoch_after_gc,
-                &epoch_before.wrapping_add(1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        212,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        let epoch_before = Heap::from_mut(self.get_heap()).epoch();
+        self.precise_gc();
+        let epoch_after_gc = Heap::from_mut(self.get_heap()).epoch();
+        expect_eq_2!(
+            epoch_after_gc.p(),
+            Ptr::to(&mut epoch_before.wrapping_add(1)),
+            usize,
+            usize,
+            c"epoch_after_gc",
+            c"epoch_before + 1",
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            212
+        );
     }
 }
 
-pub static GC_HEAP_TEST_EPOCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_HEAP_TEST_EPOCH_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_heap_test_epoch_test_test_info() {
-    *GC_HEAP_TEST_EPOCH_TEST_TEST_INFO.start() = {
+    *GC_HEAP_TEST_EPOCH_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Epoch".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Epoch".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    208,
                 ))
                 .0,
-                208,
-            ))
-            .0,
+            ),
             get_type_id_gc_heap_test(),
             SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
                 208,
             ),
             SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
                 208,
             ),
-            UniquePtrGCHeapTestEpochTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestEpochTest>(
                     TestFactoryImpl::<GCHeapTestEpochTest>::new_gc_heap_test_epoch_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GCHeapTestEpochTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapTest::construct(this as *mut GCHeapTest);
-        *(this as *mut *const rt::Table) = rt::table!(GC_HEAP_TEST_EPOCH_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GC_HEAP_TEST_EPOCH_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapTest::destroy(this as *mut GCHeapTest); }
+    pub unsafe fn destroy(&self) { GCHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1361,15 +1051,18 @@ pub static GC_HEAP_TEST_EPOCH_TEST_VTABLE: rt::Const<(rt::VTable<GCHeapTestEpoch
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GCHeapTestEpochTestVtable {
-            destroy: GCHeapTestEpochTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GCHeapTestEpochTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: GCHeapTestEpochTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1379,65 +1072,47 @@ pub struct GCHeapTestNoGarbageCollectionScopeTest {
     pub base: GCHeapTest,
 }
 
+rt::derives!(GCHeapTestNoGarbageCollectionScopeTest, base: GCHeapTest);
+
 impl GCHeapTestNoGarbageCollectionScopeTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let epoch_before = Heap::epoch(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)));
+    pub unsafe fn test_body(&self) {
+        let epoch_before = Heap::from_mut(self.get_heap()).epoch();
         {
-            rt::object!(
-                scope = NoGarbageCollectionScope::construct(heap::Heap::get_heap_handle(TestWithHeap::get_heap(
-                    &raw const (*this).base.base
-                )))
-            );
-            GCHeapTest::precise_gc(this as *mut GCHeapTest);
+            rt::object!(scope = NoGarbageCollectionScope::construct(self.get_heap().get_heap_handle()));
+            self.precise_gc();
         }
-        let epoch_after_gc = Heap::epoch(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"epoch_after_gc".as_ptr(),
-                c"epoch_before".as_ptr(),
-                &raw const epoch_after_gc,
-                &raw const epoch_before,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        222,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        let epoch_after_gc = Heap::from_mut(self.get_heap()).epoch();
+        expect_eq_2!(
+            epoch_after_gc.p(),
+            epoch_before.p(),
+            usize,
+            usize,
+            c"epoch_after_gc",
+            c"epoch_before",
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            222
+        );
     }
 }
 
-pub static GC_HEAP_TEST_NO_GARBAGE_COLLECTION_SCOPE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_HEAP_TEST_NO_GARBAGE_COLLECTION_SCOPE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_heap_test_no_garbage_collection_scope_test_test_info() {
-    *GC_HEAP_TEST_NO_GARBAGE_COLLECTION_SCOPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NoGarbageCollectionScope".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 215)).0, get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 215), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 215), UniquePtrGCHeapTestNoGarbageCollectionScopeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestNoGarbageCollectionScopeTest>(TestFactoryImpl::<GCHeapTestNoGarbageCollectionScopeTest>::new_gc_heap_test_no_garbage_collection_scope_test())).0) as *mut TestFactoryBase)
+    *GC_HEAP_TEST_NO_GARBAGE_COLLECTION_SCOPE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapTest".p(), rt::zeroed!(allocator<i8>))).0), c"NoGarbageCollectionScope".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 215)).0), get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 215), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 215), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestNoGarbageCollectionScopeTest>(TestFactoryImpl::<GCHeapTestNoGarbageCollectionScopeTest>::new_gc_heap_test_no_garbage_collection_scope_test())).0).release().cast())
     };
 }
 
 impl GCHeapTestNoGarbageCollectionScopeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapTest::construct(this as *mut GCHeapTest);
-        *(this as *mut *const rt::Table) = rt::table!(GC_HEAP_TEST_NO_GARBAGE_COLLECTION_SCOPE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_HEAP_TEST_NO_GARBAGE_COLLECTION_SCOPE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapTest::destroy(this as *mut GCHeapTest); }
+    pub unsafe fn destroy(&self) { GCHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1457,15 +1132,18 @@ pub static GC_HEAP_TEST_NO_GARBAGE_COLLECTION_SCOPE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCHeapTestNoGarbageCollectionScopeTestVtable {
-        destroy: GCHeapTestNoGarbageCollectionScopeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCHeapTestNoGarbageCollectionScopeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCHeapTestNoGarbageCollectionScopeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1475,103 +1153,47 @@ pub struct GCHeapTestIsGarbageCollectionAllowedTest {
     pub base: GCHeapTest,
 }
 
+rt::derives!(GCHeapTestIsGarbageCollectionAllowedTest, base: GCHeapTest);
+
 impl GCHeapTestIsGarbageCollectionAllowedTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        DisallowGarbageCollectionScope::is_garbage_collection_allowed(heap::Heap::get_heap_handle(
-                            TestWithHeap::get_heap(&raw const (*this).base.base)
-                        ))
-                    ),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        228,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"subtle::DisallowGarbageCollectionScope::IsGarbageCollectionAllowed( GetHeap()->GetHeapHandle())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::object!(
-                disallow_gc = DisallowGarbageCollectionScope::construct(
-                    &raw mut (*Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)))
-                        .base_heap_base
-                        .base_heap_handle
-                )
-            );
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(
-                            DisallowGarbageCollectionScope::is_garbage_collection_allowed(heap::Heap::get_heap_handle(
-                                TestWithHeap::get_heap(&raw const (*this).base.base)
-                            ))
-                        ),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                            233,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"subtle::DisallowGarbageCollectionScope::IsGarbageCollectionAllowed( GetHeap()->GetHeapHandle())".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_true!(
+            DisallowGarbageCollectionScope::is_garbage_collection_allowed(self.get_heap().get_heap_handle()),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::DisallowGarbageCollectionScope::IsGarbageCollectionAllowed( GetHeap()->GetHeapHandle())",
+            228
+        );
+        rt::object!(
+            disallow_gc =
+                DisallowGarbageCollectionScope::construct(Heap::from_mut(self.get_heap()).base_heap_handle.p())
+        );
+        expect_false_2!(
+            DisallowGarbageCollectionScope::is_garbage_collection_allowed(self.get_heap().get_heap_handle()),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::DisallowGarbageCollectionScope::IsGarbageCollectionAllowed( GetHeap()->GetHeapHandle())",
+            233
+        );
     }
 }
 
-pub static GC_HEAP_TEST_IS_GARBAGE_COLLECTION_ALLOWED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_HEAP_TEST_IS_GARBAGE_COLLECTION_ALLOWED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_heap_test_is_garbage_collection_allowed_test_test_info() {
-    *GC_HEAP_TEST_IS_GARBAGE_COLLECTION_ALLOWED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsGarbageCollectionAllowed".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 225)).0, get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 225), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 225), UniquePtrGCHeapTestIsGarbageCollectionAllowedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestIsGarbageCollectionAllowedTest>(TestFactoryImpl::<GCHeapTestIsGarbageCollectionAllowedTest>::new_gc_heap_test_is_garbage_collection_allowed_test())).0) as *mut TestFactoryBase)
+    *GC_HEAP_TEST_IS_GARBAGE_COLLECTION_ALLOWED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapTest".p(), rt::zeroed!(allocator<i8>))).0), c"IsGarbageCollectionAllowed".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 225)).0), get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 225), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 225), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestIsGarbageCollectionAllowedTest>(TestFactoryImpl::<GCHeapTestIsGarbageCollectionAllowedTest>::new_gc_heap_test_is_garbage_collection_allowed_test())).0).release().cast())
     };
 }
 
 impl GCHeapTestIsGarbageCollectionAllowedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapTest::construct(this as *mut GCHeapTest);
-        *(this as *mut *const rt::Table) = rt::table!(GC_HEAP_TEST_IS_GARBAGE_COLLECTION_ALLOWED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_HEAP_TEST_IS_GARBAGE_COLLECTION_ALLOWED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapTest::destroy(this as *mut GCHeapTest); }
+    pub unsafe fn destroy(&self) { GCHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1591,15 +1213,18 @@ pub static GC_HEAP_TEST_IS_GARBAGE_COLLECTION_ALLOWED_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCHeapTestIsGarbageCollectionAllowedTestVtable {
-        destroy: GCHeapTestIsGarbageCollectionAllowedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCHeapTestIsGarbageCollectionAllowedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCHeapTestIsGarbageCollectionAllowedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1609,211 +1234,95 @@ pub struct GCHeapTestIsMarkingTest {
     pub base: GCHeapTest,
 }
 
+rt::derives!(GCHeapTestIsMarkingTest, base: GCHeapTest);
+
 impl GCHeapTestIsMarkingTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let config = GCConfig::precise_incremental_marking_concurrent_sweeping_config();
-        let heap = Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapState::is_marking(
-                        &raw const (*heap).base_heap_base.base_heap_handle
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        241,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::HeapState::IsMarking(*heap)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        Heap::start_incremental_garbage_collection(heap, config);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapState::is_marking(
-                        &raw const (*heap).base_heap_base.base_heap_handle
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        243,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::HeapState::IsMarking(*heap)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        Heap::finalize_incremental_garbage_collection_if_running(heap, config);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapState::is_marking(
-                        &raw const (*heap).base_heap_base.base_heap_handle
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        245,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::HeapState::IsMarking(*heap)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        Sweeper::finish_if_running(HeapBase::sweeper_mut(Heap::as_base_mut(heap)));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapState::is_marking(
-                        &raw const (*heap).base_heap_base.base_heap_handle
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        247,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::HeapState::IsMarking(*heap)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        let heap = Heap::from_mut(self.get_heap());
+        expect_false!(
+            HeapState::is_marking(heap.base_heap_handle.p()),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::HeapState::IsMarking(*heap)",
+            241
+        );
+        heap.start_incremental_garbage_collection(config);
+        expect_true!(
+            HeapState::is_marking(heap.base_heap_handle.p()),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::HeapState::IsMarking(*heap)",
+            243
+        );
+        heap.finalize_incremental_garbage_collection_if_running(config);
+        expect_false!(
+            HeapState::is_marking(heap.base_heap_handle.p()),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::HeapState::IsMarking(*heap)",
+            245
+        );
+        heap.as_base_mut().sweeper_mut().finish_if_running();
+        expect_false_2!(
+            HeapState::is_marking(heap.base_heap_handle.p()),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::HeapState::IsMarking(*heap)",
+            247
+        );
     }
 }
 
-pub static GC_HEAP_TEST_IS_MARKING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_HEAP_TEST_IS_MARKING_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_heap_test_is_marking_test_test_info() {
-    *GC_HEAP_TEST_IS_MARKING_TEST_TEST_INFO.start() = {
+    *GC_HEAP_TEST_IS_MARKING_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IsMarking".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"IsMarking".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    237,
                 ))
                 .0,
-                237,
-            ))
-            .0,
+            ),
             get_type_id_gc_heap_test(),
             SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
                 237,
             ),
             SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
                 237,
             ),
-            UniquePtrGCHeapTestIsMarkingTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestIsMarkingTest>(TestFactoryImpl::<
                     GCHeapTestIsMarkingTest,
                 >::new_gc_heap_test_is_marking_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GCHeapTestIsMarkingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapTest::construct(this as *mut GCHeapTest);
-        *(this as *mut *const rt::Table) = rt::table!(GC_HEAP_TEST_IS_MARKING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GC_HEAP_TEST_IS_MARKING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapTest::destroy(this as *mut GCHeapTest); }
+    pub unsafe fn destroy(&self) { GCHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1832,15 +1341,18 @@ pub static GC_HEAP_TEST_IS_MARKING_TEST_VTABLE: rt::Const<(rt::VTable<GCHeapTest
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GCHeapTestIsMarkingTestVtable {
-            destroy: GCHeapTestIsMarkingTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GCHeapTestIsMarkingTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: GCHeapTestIsMarkingTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1850,211 +1362,95 @@ pub struct GCHeapTestIsSweepingTest {
     pub base: GCHeapTest,
 }
 
+rt::derives!(GCHeapTestIsSweepingTest, base: GCHeapTest);
+
 impl GCHeapTestIsSweepingTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let config = GCConfig::precise_incremental_marking_concurrent_sweeping_config();
-        let heap = Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapState::is_sweeping(
-                        &raw const (*heap).base_heap_base.base_heap_handle
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        254,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::HeapState::IsSweeping(*heap)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        Heap::start_incremental_garbage_collection(heap, config);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapState::is_sweeping(
-                        &raw const (*heap).base_heap_base.base_heap_handle
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        256,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::HeapState::IsSweeping(*heap)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        Heap::finalize_incremental_garbage_collection_if_running(heap, config);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapState::is_sweeping(
-                        &raw const (*heap).base_heap_base.base_heap_handle
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        258,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::HeapState::IsSweeping(*heap)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        Sweeper::finish_if_running(HeapBase::sweeper_mut(Heap::as_base_mut(heap)));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapState::is_sweeping(
-                        &raw const (*heap).base_heap_base.base_heap_handle
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        260,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::HeapState::IsSweeping(*heap)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        let heap = Heap::from_mut(self.get_heap());
+        expect_false!(
+            HeapState::is_sweeping(heap.base_heap_handle.p()),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::HeapState::IsSweeping(*heap)",
+            254
+        );
+        heap.start_incremental_garbage_collection(config);
+        expect_false!(
+            HeapState::is_sweeping(heap.base_heap_handle.p()),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::HeapState::IsSweeping(*heap)",
+            256
+        );
+        heap.finalize_incremental_garbage_collection_if_running(config);
+        expect_true!(
+            HeapState::is_sweeping(heap.base_heap_handle.p()),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::HeapState::IsSweeping(*heap)",
+            258
+        );
+        heap.as_base_mut().sweeper_mut().finish_if_running();
+        expect_false_2!(
+            HeapState::is_sweeping(heap.base_heap_handle.p()),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::HeapState::IsSweeping(*heap)",
+            260
+        );
     }
 }
 
-pub static GC_HEAP_TEST_IS_SWEEPING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_HEAP_TEST_IS_SWEEPING_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_heap_test_is_sweeping_test_test_info() {
-    *GC_HEAP_TEST_IS_SWEEPING_TEST_TEST_INFO.start() = {
+    *GC_HEAP_TEST_IS_SWEEPING_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IsSweeping".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"IsSweeping".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    250,
                 ))
                 .0,
-                250,
-            ))
-            .0,
+            ),
             get_type_id_gc_heap_test(),
             SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
                 250,
             ),
             SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
                 250,
             ),
-            UniquePtrGCHeapTestIsSweepingTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestIsSweepingTest>(TestFactoryImpl::<
                     GCHeapTestIsSweepingTest,
                 >::new_gc_heap_test_is_sweeping_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GCHeapTestIsSweepingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapTest::construct(this as *mut GCHeapTest);
-        *(this as *mut *const rt::Table) = rt::table!(GC_HEAP_TEST_IS_SWEEPING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GC_HEAP_TEST_IS_SWEEPING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapTest::destroy(this as *mut GCHeapTest); }
+    pub unsafe fn destroy(&self) { GCHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2073,71 +1469,41 @@ pub static GC_HEAP_TEST_IS_SWEEPING_TEST_VTABLE: rt::Const<(rt::VTable<GCHeapTes
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GCHeapTestIsSweepingTestVtable {
-            destroy: GCHeapTestIsSweepingTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GCHeapTestIsSweepingTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: GCHeapTestIsSweepingTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GCedExpectSweepingOnOwningThread {
-    pub heap_handle: *const HeapHandle,
+    pub heap_handle: Ptr<HeapHandle>,
 }
 
 impl GCedExpectSweepingOnOwningThread {
     #[inline]
-    pub unsafe fn new(heap_handle: *const HeapHandle) -> Self { Self { heap_handle } }
+    pub unsafe fn new(heap_handle: Ptr<HeapHandle>) -> Self { Self { heap_handle } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapState::is_sweeping_on_owning_thread(
-                        (*this).heap_handle
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        271,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::HeapState::IsSweepingOnOwningThread(heap_handle_)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+    pub unsafe fn destroy(&self) {
+        expect_true_2!(
+            HeapState::is_sweeping_on_owning_thread(self.heap_handle),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::HeapState::IsSweepingOnOwningThread(heap_handle_)",
+            271
+        );
     }
 }
-
-rt::forward!(GCedExpectSweepingOnOwningThread as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2145,185 +1511,64 @@ pub struct GCHeapTestIsSweepingOnOwningThreadTest {
     pub base: GCHeapTest,
 }
 
+rt::derives!(GCHeapTestIsSweepingOnOwningThreadTest, base: GCHeapTest);
+
 impl GCHeapTestIsSweepingOnOwningThreadTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let config = GCConfig::precise_incremental_marking_concurrent_sweeping_config();
-        let heap = Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base));
-        make_garbage_collected_g_ced_expect_sweeping_on_owning_thread(
-            heap::Heap::get_allocation_handle(rt::base_after::<HeapBase, _, _>(heap)),
+        let heap = Heap::from_mut(self.get_heap());
+        make_garbage_collected_4::<GCedExpectSweepingOnOwningThread, _, _>(
+            rt::base_after!(heap, HeapBase, heap::Heap).get_allocation_handle(),
             heap,
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapState::is_sweeping_on_owning_thread(
-                        &raw const (*heap).base_heap_base.base_heap_handle
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        288,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::HeapState::IsSweepingOnOwningThread(*heap)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        Heap::start_incremental_garbage_collection(heap, config);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapState::is_sweeping_on_owning_thread(
-                        &raw const (*heap).base_heap_base.base_heap_handle
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        290,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::HeapState::IsSweepingOnOwningThread(*heap)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        Heap::finalize_incremental_garbage_collection_if_running(heap, config);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapState::is_sweeping_on_owning_thread(
-                        &raw const (*heap).base_heap_base.base_heap_handle
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        292,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::HeapState::IsSweepingOnOwningThread(*heap)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        Sweeper::finish_if_running(HeapBase::sweeper_mut(Heap::as_base_mut(heap)));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapState::is_sweeping_on_owning_thread(
-                        &raw const (*heap).base_heap_base.base_heap_handle
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        294,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::HeapState::IsSweepingOnOwningThread(*heap)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            HeapState::is_sweeping_on_owning_thread(heap.base_heap_handle.p()),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::HeapState::IsSweepingOnOwningThread(*heap)",
+            288
+        );
+        heap.start_incremental_garbage_collection(config);
+        expect_false!(
+            HeapState::is_sweeping_on_owning_thread(heap.base_heap_handle.p()),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::HeapState::IsSweepingOnOwningThread(*heap)",
+            290
+        );
+        heap.finalize_incremental_garbage_collection_if_running(config);
+        expect_false!(
+            HeapState::is_sweeping_on_owning_thread(heap.base_heap_handle.p()),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::HeapState::IsSweepingOnOwningThread(*heap)",
+            292
+        );
+        heap.as_base_mut().sweeper_mut().finish_if_running();
+        expect_false_2!(
+            HeapState::is_sweeping_on_owning_thread(heap.base_heap_handle.p()),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::HeapState::IsSweepingOnOwningThread(*heap)",
+            294
+        );
     }
 }
 
-pub static GC_HEAP_TEST_IS_SWEEPING_ON_OWNING_THREAD_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_HEAP_TEST_IS_SWEEPING_ON_OWNING_THREAD_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_heap_test_is_sweeping_on_owning_thread_test_test_info() {
-    *GC_HEAP_TEST_IS_SWEEPING_ON_OWNING_THREAD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsSweepingOnOwningThread".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 282)).0, get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 282), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 282), UniquePtrGCHeapTestIsSweepingOnOwningThreadTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestIsSweepingOnOwningThreadTest>(TestFactoryImpl::<GCHeapTestIsSweepingOnOwningThreadTest>::new_gc_heap_test_is_sweeping_on_owning_thread_test())).0) as *mut TestFactoryBase)
+    *GC_HEAP_TEST_IS_SWEEPING_ON_OWNING_THREAD_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapTest".p(), rt::zeroed!(allocator<i8>))).0), c"IsSweepingOnOwningThread".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 282)).0), get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 282), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 282), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestIsSweepingOnOwningThreadTest>(TestFactoryImpl::<GCHeapTestIsSweepingOnOwningThreadTest>::new_gc_heap_test_is_sweeping_on_owning_thread_test())).0).release().cast())
     };
 }
 
 impl GCHeapTestIsSweepingOnOwningThreadTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapTest::construct(this as *mut GCHeapTest);
-        *(this as *mut *const rt::Table) = rt::table!(GC_HEAP_TEST_IS_SWEEPING_ON_OWNING_THREAD_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_HEAP_TEST_IS_SWEEPING_ON_OWNING_THREAD_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapTest::destroy(this as *mut GCHeapTest); }
+    pub unsafe fn destroy(&self) { GCHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2343,125 +1588,71 @@ pub static GC_HEAP_TEST_IS_SWEEPING_ON_OWNING_THREAD_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCHeapTestIsSweepingOnOwningThreadTestVtable {
-        destroy: GCHeapTestIsSweepingOnOwningThreadTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCHeapTestIsSweepingOnOwningThreadTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCHeapTestIsSweepingOnOwningThreadTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExpectAtomicPause {
-    pub handle: *mut HeapHandle,
+    pub handle: Ptr<HeapHandle>,
 }
 
 impl ExpectAtomicPause {
     #[inline]
-    pub unsafe fn invoke_pre_finalizer(liveness_broker: *const LivenessBroker, object: *mut rt::c_void) -> bool {
-        let self_ = object as *mut Self;
-        if LivenessBroker::is_heap_object_alive(liveness_broker, self_) {
+    pub unsafe fn invoke_pre_finalizer(liveness_broker: Ptr<LivenessBroker>, object: Ptr<rt::c_void>) -> bool {
+        let self_ = object.cast::<Self>();
+        if liveness_broker.is_heap_object_alive(self_) {
             return false;
         }
-        Self::pre_finalizer(self_);
+        self_.pre_finalizer();
         true
     }
 
+    pub unsafe fn invoke_pre_finalizer_plain(p0: *const LivenessBroker, p1: *mut rt::c_void) -> bool {
+        Self::invoke_pre_finalizer(Ptr::new(p0), Ptr::new(p1))
+    }
+
     #[inline]
-    pub unsafe fn construct(this: *mut Self, handle: *mut HeapHandle) {
-        PrefinalizerRegistration::construct(
-            &raw mut (*this).handle as *mut PrefinalizerRegistration,
-            this as *mut rt::c_void,
-            Some(Self::invoke_pre_finalizer),
+    pub unsafe fn construct(&self, handle: Ptr<HeapHandle>) {
+        self.handle
+            .p()
+            .cast::<PrefinalizerRegistration>()
+            .construct(self.p().cast(), Some(Self::invoke_pre_finalizer_plain));
+        self.m().handle = handle;
+    }
+
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        expect_true_2!(
+            HeapState::is_in_atomic_pause(self.handle),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::HeapState::IsInAtomicPause(handle_)",
+            305
         );
-        (*this).handle = handle;
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapState::is_in_atomic_pause((*this).handle)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        305,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::HeapState::IsInAtomicPause(handle_)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub unsafe fn pre_finalizer(this: *mut Self) {
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapState::is_in_atomic_pause((*this).handle)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        308,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::HeapState::IsInAtomicPause(handle_)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+    pub unsafe fn pre_finalizer(&self) {
+        expect_true_2!(
+            HeapState::is_in_atomic_pause(self.handle),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::HeapState::IsInAtomicPause(handle_)",
+            308
+        );
     }
 }
-
-rt::forward!(ExpectAtomicPause as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2469,214 +1660,95 @@ pub struct GCHeapTestIsInAtomicPauseTest {
     pub base: GCHeapTest,
 }
 
+rt::derives!(GCHeapTestIsInAtomicPauseTest, base: GCHeapTest);
+
 impl GCHeapTestIsInAtomicPauseTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let config = GCConfig::precise_incremental_config();
-        let heap = Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base));
-        make_garbage_collected_expect_atomic_pause(
-            HeapBase::object_allocator(heap as *mut HeapBase) as *mut AllocationHandle,
-            heap,
+        let heap = Heap::from_mut(self.get_heap());
+        make_garbage_collected_4::<ExpectAtomicPause, _, _>(heap.object_allocator().cast(), heap);
+        expect_false!(
+            HeapState::is_in_atomic_pause(heap.base_heap_handle.p()),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::HeapState::IsInAtomicPause(*heap)",
+            322
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapState::is_in_atomic_pause(
-                        &raw const (*heap).base_heap_base.base_heap_handle
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        322,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::HeapState::IsInAtomicPause(*heap)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        Heap::start_incremental_garbage_collection(heap, config);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapState::is_in_atomic_pause(
-                        &raw const (*heap).base_heap_base.base_heap_handle
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        324,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::HeapState::IsInAtomicPause(*heap)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        Heap::finalize_incremental_garbage_collection_if_running(heap, config);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapState::is_in_atomic_pause(
-                        &raw const (*heap).base_heap_base.base_heap_handle
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        326,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::HeapState::IsInAtomicPause(*heap)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        Sweeper::finish_if_running(HeapBase::sweeper_mut(Heap::as_base_mut(heap)));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(HeapState::is_in_atomic_pause(
-                        &raw const (*heap).base_heap_base.base_heap_handle
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        328,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::HeapState::IsInAtomicPause(*heap)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        heap.start_incremental_garbage_collection(config);
+        expect_false!(
+            HeapState::is_in_atomic_pause(heap.base_heap_handle.p()),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::HeapState::IsInAtomicPause(*heap)",
+            324
+        );
+        heap.finalize_incremental_garbage_collection_if_running(config);
+        expect_false!(
+            HeapState::is_in_atomic_pause(heap.base_heap_handle.p()),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::HeapState::IsInAtomicPause(*heap)",
+            326
+        );
+        heap.as_base_mut().sweeper_mut().finish_if_running();
+        expect_false_2!(
+            HeapState::is_in_atomic_pause(heap.base_heap_handle.p()),
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            c"subtle::HeapState::IsInAtomicPause(*heap)",
+            328
+        );
     }
 }
 
-pub static GC_HEAP_TEST_IS_IN_ATOMIC_PAUSE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_HEAP_TEST_IS_IN_ATOMIC_PAUSE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_heap_test_is_in_atomic_pause_test_test_info() {
-    *GC_HEAP_TEST_IS_IN_ATOMIC_PAUSE_TEST_TEST_INFO.start() = {
+    *GC_HEAP_TEST_IS_IN_ATOMIC_PAUSE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IsInAtomicPause".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"IsInAtomicPause".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    318,
                 ))
                 .0,
-                318,
-            ))
-            .0,
+            ),
             get_type_id_gc_heap_test(),
             SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
                 318,
             ),
             SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
                 318,
             ),
-            UniquePtrGCHeapTestIsInAtomicPauseTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestIsInAtomicPauseTest>(
                     TestFactoryImpl::<GCHeapTestIsInAtomicPauseTest>::new_gc_heap_test_is_in_atomic_pause_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GCHeapTestIsInAtomicPauseTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapTest::construct(this as *mut GCHeapTest);
-        *(this as *mut *const rt::Table) = rt::table!(GC_HEAP_TEST_IS_IN_ATOMIC_PAUSE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GC_HEAP_TEST_IS_IN_ATOMIC_PAUSE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapTest::destroy(this as *mut GCHeapTest); }
+    pub unsafe fn destroy(&self) { GCHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2695,15 +1767,18 @@ pub static GC_HEAP_TEST_IS_IN_ATOMIC_PAUSE_TEST_VTABLE: rt::Const<(rt::VTable<GC
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GCHeapTestIsInAtomicPauseTestVtable {
-            destroy: GCHeapTestIsInAtomicPauseTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GCHeapTestIsInAtomicPauseTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: GCHeapTestIsInAtomicPauseTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -2713,58 +1788,64 @@ pub struct GCHeapTestTerminateEmptyHeapTest {
     pub base: GCHeapTest,
 }
 
+rt::derives!(GCHeapTestTerminateEmptyHeapTest, base: GCHeapTest);
+
 impl GCHeapTestTerminateEmptyHeapTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        HeapBase::terminate(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase);
-    }
+    pub unsafe fn test_body(&self) { Heap::from_mut(self.get_heap()).terminate(); }
 }
 
-pub static GC_HEAP_TEST_TERMINATE_EMPTY_HEAP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_HEAP_TEST_TERMINATE_EMPTY_HEAP_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_heap_test_terminate_empty_heap_test_test_info() {
-    *GC_HEAP_TEST_TERMINATE_EMPTY_HEAP_TEST_TEST_INFO.start() = {
+    *GC_HEAP_TEST_TERMINATE_EMPTY_HEAP_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"TerminateEmptyHeap".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"TerminateEmptyHeap".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    331,
                 ))
                 .0,
-                331,
-            ))
-            .0,
+            ),
             get_type_id_gc_heap_test(),
             SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
                 331,
             ),
             SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(),
                 331,
             ),
-            UniquePtrGCHeapTestTerminateEmptyHeapTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestTerminateEmptyHeapTest>(
                     TestFactoryImpl::<GCHeapTestTerminateEmptyHeapTest>::new_gc_heap_test_terminate_empty_heap_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GCHeapTestTerminateEmptyHeapTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapTest::construct(this as *mut GCHeapTest);
-        *(this as *mut *const rt::Table) = rt::table!(GC_HEAP_TEST_TERMINATE_EMPTY_HEAP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GC_HEAP_TEST_TERMINATE_EMPTY_HEAP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapTest::destroy(this as *mut GCHeapTest); }
+    pub unsafe fn destroy(&self) { GCHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2784,15 +1865,18 @@ pub static GC_HEAP_TEST_TERMINATE_EMPTY_HEAP_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCHeapTestTerminateEmptyHeapTestVtable {
-        destroy: GCHeapTestTerminateEmptyHeapTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCHeapTestTerminateEmptyHeapTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCHeapTestTerminateEmptyHeapTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2802,107 +1886,40 @@ pub struct GCHeapTestTerminateClearsPersistentTest {
     pub base: GCHeapTest,
 }
 
+rt::derives!(GCHeapTestTerminateClearsPersistentTest, base: GCHeapTest);
+
 impl GCHeapTestTerminateClearsPersistentTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             foo = BasicPersistent::<Foo, StrongPersistentPolicy>::construct_foo(
-                make_garbage_collected_allocation_handle_5::<Foo>(TestWithHeap::get_allocation_handle(
-                    &raw const (*this).base.base
-                )),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_96_VALUE.p() })
+                make_garbage_collected::<Foo>(self.get_allocation_handle()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_46_VALUE.p() })
             )
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_3(BasicPersistent::get(foo)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        335,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"foo.Get()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        HeapBase::terminate(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_3(BasicPersistent::get(foo)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                        337,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"foo.Get()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_3!(foo.get(), c"../../test/unittests/heap/cppgc/heap-unittest.cc", c"foo.Get()", 335);
+        Heap::from_mut(self.get_heap()).terminate();
+        expect_false_5!(foo.get(), c"../../test/unittests/heap/cppgc/heap-unittest.cc", c"foo.Get()", 337);
     }
 }
 
-pub static GC_HEAP_TEST_TERMINATE_CLEARS_PERSISTENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_HEAP_TEST_TERMINATE_CLEARS_PERSISTENT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_heap_test_terminate_clears_persistent_test_test_info() {
-    *GC_HEAP_TEST_TERMINATE_CLEARS_PERSISTENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateClearsPersistent".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 333)).0, get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 333), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 333), UniquePtrGCHeapTestTerminateClearsPersistentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestTerminateClearsPersistentTest>(TestFactoryImpl::<GCHeapTestTerminateClearsPersistentTest>::new_gc_heap_test_terminate_clears_persistent_test())).0) as *mut TestFactoryBase)
+    *GC_HEAP_TEST_TERMINATE_CLEARS_PERSISTENT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateClearsPersistent".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 333)).0), get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 333), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 333), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestTerminateClearsPersistentTest>(TestFactoryImpl::<GCHeapTestTerminateClearsPersistentTest>::new_gc_heap_test_terminate_clears_persistent_test())).0).release().cast())
     };
 }
 
 impl GCHeapTestTerminateClearsPersistentTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapTest::construct(this as *mut GCHeapTest);
-        *(this as *mut *const rt::Table) = rt::table!(GC_HEAP_TEST_TERMINATE_CLEARS_PERSISTENT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_HEAP_TEST_TERMINATE_CLEARS_PERSISTENT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapTest::destroy(this as *mut GCHeapTest); }
+    pub unsafe fn destroy(&self) { GCHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2922,15 +1939,18 @@ pub static GC_HEAP_TEST_TERMINATE_CLEARS_PERSISTENT_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCHeapTestTerminateClearsPersistentTestVtable {
-        destroy: GCHeapTestTerminateClearsPersistentTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCHeapTestTerminateClearsPersistentTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCHeapTestTerminateClearsPersistentTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2940,91 +1960,58 @@ pub struct GCHeapTestTerminateInvokesDestructorTest {
     pub base: GCHeapTest,
 }
 
+rt::derives!(GCHeapTestTerminateInvokesDestructorTest, base: GCHeapTest);
+
 impl GCHeapTestTerminateInvokesDestructorTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             foo = BasicPersistent::<Foo, StrongPersistentPolicy>::construct_foo(
-                make_garbage_collected_allocation_handle_5::<Foo>(TestWithHeap::get_allocation_handle(
-                    &raw const (*this).base.base
-                )),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_464_VALUE.p() })
+                make_garbage_collected::<Foo>(self.get_allocation_handle()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_286_VALUE.p() })
             )
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"Foo::destructor_callcount".as_ptr(),
-                &0,
-                DESTRUCTOR_CALLCOUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        342,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        HeapBase::terminate(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base)) as *mut HeapBase);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"Foo::destructor_callcount".as_ptr(),
-                &1,
-                DESTRUCTOR_CALLCOUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        344,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut 0),
+            DESTRUCTOR_CALLCOUNT.p(),
+            u32,
+            usize,
+            c"0u",
+            c"Foo::destructor_callcount",
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            342
+        );
+        Heap::from_mut(self.get_heap()).terminate();
+        expect_eq_2!(
+            Ptr::to(&mut 1),
+            DESTRUCTOR_CALLCOUNT.p(),
+            u32,
+            usize,
+            c"1u",
+            c"Foo::destructor_callcount",
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            344
+        );
     }
 }
 
-pub static GC_HEAP_TEST_TERMINATE_INVOKES_DESTRUCTOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_HEAP_TEST_TERMINATE_INVOKES_DESTRUCTOR_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_heap_test_terminate_invokes_destructor_test_test_info() {
-    *GC_HEAP_TEST_TERMINATE_INVOKES_DESTRUCTOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateInvokesDestructor".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 340)).0, get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 340), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 340), UniquePtrGCHeapTestTerminateInvokesDestructorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestTerminateInvokesDestructorTest>(TestFactoryImpl::<GCHeapTestTerminateInvokesDestructorTest>::new_gc_heap_test_terminate_invokes_destructor_test())).0) as *mut TestFactoryBase)
+    *GC_HEAP_TEST_TERMINATE_INVOKES_DESTRUCTOR_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateInvokesDestructor".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 340)).0), get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 340), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 340), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestTerminateInvokesDestructorTest>(TestFactoryImpl::<GCHeapTestTerminateInvokesDestructorTest>::new_gc_heap_test_terminate_invokes_destructor_test())).0).release().cast())
     };
 }
 
 impl GCHeapTestTerminateInvokesDestructorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapTest::construct(this as *mut GCHeapTest);
-        *(this as *mut *const rt::Table) = rt::table!(GC_HEAP_TEST_TERMINATE_INVOKES_DESTRUCTOR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_HEAP_TEST_TERMINATE_INVOKES_DESTRUCTOR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapTest::destroy(this as *mut GCHeapTest); }
+    pub unsafe fn destroy(&self) { GCHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3044,243 +2031,223 @@ pub static GC_HEAP_TEST_TERMINATE_INVOKES_DESTRUCTOR_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCHeapTestTerminateInvokesDestructorTestVtable {
-        destroy: GCHeapTestTerminateInvokesDestructorTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCHeapTestTerminateInvokesDestructorTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCHeapTestTerminateInvokesDestructorTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Cloner {
-    pub handle: *mut AllocationHandle,
+    pub handle: Ptr<AllocationHandle>,
     pub count: usize,
 }
 
 impl Cloner {
     #[inline]
-    pub unsafe fn new(handle: *mut AllocationHandle, count: usize) -> Self { Self { handle, count } }
+    pub unsafe fn new(handle: Ptr<AllocationHandle>, count: usize) -> Self { Self { handle, count } }
 
     #[inline]
-    pub unsafe fn destroy_persistent(this: *mut Self) {
+    pub unsafe fn destroy_persistent(&self) {
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new::<BasicPersistent<Cloner, StrongPersistentPolicy>>(
+                    assertion_result: AssertionResult::new::<Cloner, StrongPersistentPolicy>(
                         NEW_INSTANCE_PERSISTENT.p()
                     ),
                     expected_result: false
                 }
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            if !gtest_are_.to_bool() {
+                rt::object!(t = Message::construct());
+                let a = string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc");
+                rt::object!(
+                    string,
+                    t_2 = get_bool_assertion_failure_message(
+                        gtest_are_.assertion_result.p(),
+                        c"new_instance_".p(),
+                        c"true".p(),
+                        c"false".p()
+                    )
+                );
+                rt::object!(
+                    t_3 = AssertHelper::construct_string_view(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
+                        a,
                         358,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"new_instance_".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
+                        t_2.to_basic_string_view()
+                    )
+                );
+                t_3.assign(t);
             }
         }
-        *DESTRUCTOR_COUNT_PERSISTENT.p() = (*DESTRUCTOR_COUNT_PERSISTENT.p()).wrapping_add(1);
-        if (*this).count != 0 {
-            BasicPersistent::<Cloner, StrongPersistentPolicy>::assign_2(
-                NEW_INSTANCE_PERSISTENT.p(),
-                make_garbage_collected_5::<Cloner, _, _, _, *mut usize>(
-                    (*this).handle,
-                    (*this).handle,
-                    &mut (*this).count.wrapping_sub(1),
-                ),
-            );
+        *DESTRUCTOR_COUNT_PERSISTENT.p().m() = (*DESTRUCTOR_COUNT_PERSISTENT.p()).wrapping_add(1);
+        if self.count != 0 {
+            NEW_INSTANCE_PERSISTENT.p().assign_2(make_garbage_collected_allocation_handle::<Cloner, _, _, _, _>(
+                self.handle,
+                self.handle,
+                Ptr::to(&mut self.count.wrapping_sub(1)),
+            ));
         }
     }
 
     #[inline]
-    pub unsafe fn destroy_weak_persistent(this: *mut Self) {
+    pub unsafe fn destroy_weak_persistent(&self) {
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new::<BasicPersistent<Cloner, WeakPersistentPolicy>>(
+                    assertion_result: AssertionResult::new::<Cloner, WeakPersistentPolicy>(
                         NEW_INSTANCE_WEAK_PERSISTENT.p()
                     ),
                     expected_result: false
                 }
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            if !gtest_are_.to_bool() {
+                rt::object!(t = Message::construct());
+                let a = string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc");
+                rt::object!(
+                    string,
+                    t_2 = get_bool_assertion_failure_message(
+                        gtest_are_.assertion_result.p(),
+                        c"new_instance_".p(),
+                        c"true".p(),
+                        c"false".p()
+                    )
+                );
+                rt::object!(
+                    t_3 = AssertHelper::construct_string_view(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
+                        a,
                         358,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"new_instance_".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
+                        t_2.to_basic_string_view()
+                    )
+                );
+                t_3.assign(t);
             }
         }
-        *DESTRUCTOR_COUNT_WEAK_PERSISTENT.p() = (*DESTRUCTOR_COUNT_WEAK_PERSISTENT.p()).wrapping_add(1);
-        if (*this).count != 0 {
-            BasicPersistent::<Cloner, WeakPersistentPolicy>::assign_2(
-                NEW_INSTANCE_WEAK_PERSISTENT.p(),
-                make_garbage_collected_cloner_usize((*this).handle, (*this).handle, &mut (*this).count.wrapping_sub(1)),
-            );
+        *DESTRUCTOR_COUNT_WEAK_PERSISTENT.p().m() = (*DESTRUCTOR_COUNT_WEAK_PERSISTENT.p()).wrapping_add(1);
+        if self.count != 0 {
+            NEW_INSTANCE_WEAK_PERSISTENT.p().assign_2(make_garbage_collected_allocation_handle_usize(
+                self.handle,
+                self.handle,
+                Ptr::to(&mut self.count.wrapping_sub(1)),
+            ));
         }
     }
 
     #[inline]
-    pub unsafe fn destroy_cross_thread_persistent(this: *mut Self) {
+    pub unsafe fn destroy_cross_thread_persistent(&self) {
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new::<
-                        BasicCrossThreadPersistent<Cloner, StrongCrossThreadPersistentPolicy>,
+                    assertion_result: AssertionResult::from_basic_cross_thread_persistent::<
+                        Cloner,
+                        StrongCrossThreadPersistentPolicy,
                     >(NEW_INSTANCE_CROSS_THREAD_PERSISTENT.p()),
                     expected_result: false
                 }
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            if !gtest_are_.to_bool() {
+                rt::object!(t = Message::construct());
+                let a = string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc");
+                rt::object!(
+                    string,
+                    t_2 = get_bool_assertion_failure_message(
+                        gtest_are_.assertion_result.p(),
+                        c"new_instance_".p(),
+                        c"true".p(),
+                        c"false".p()
+                    )
+                );
+                rt::object!(
+                    t_3 = AssertHelper::construct_string_view(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
+                        a,
                         358,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"new_instance_".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
+                        t_2.to_basic_string_view()
+                    )
+                );
+                t_3.assign(t);
             }
         }
-        *DESTRUCTOR_COUNT_CROSS_THREAD_PERSISTENT.p() = (*DESTRUCTOR_COUNT_CROSS_THREAD_PERSISTENT.p()).wrapping_add(1);
-        if (*this).count != 0 {
-            BasicCrossThreadPersistent::<Cloner, StrongCrossThreadPersistentPolicy>::assign_ptr(
-                NEW_INSTANCE_CROSS_THREAD_PERSISTENT.p(),
-                make_garbage_collected_cloner_usize_2(
-                    (*this).handle,
-                    (*this).handle,
-                    &mut (*this).count.wrapping_sub(1),
-                ),
-            );
+        *DESTRUCTOR_COUNT_CROSS_THREAD_PERSISTENT.p().m() =
+            (*DESTRUCTOR_COUNT_CROSS_THREAD_PERSISTENT.p()).wrapping_add(1);
+        if self.count != 0 {
+            NEW_INSTANCE_CROSS_THREAD_PERSISTENT.p().assign_ptr(make_garbage_collected_allocation_handle_usize_2(
+                self.handle,
+                self.handle,
+                Ptr::to(&mut self.count.wrapping_sub(1)),
+            ));
         }
     }
 
     #[inline]
-    pub unsafe fn destroy_weak_cross_thread_persistent(this: *mut Self) {
+    pub unsafe fn destroy_weak_cross_thread_persistent(&self) {
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new::<
-                        BasicCrossThreadPersistent<Cloner, WeakCrossThreadPersistentPolicy>,
+                    assertion_result: AssertionResult::from_basic_cross_thread_persistent::<
+                        Cloner,
+                        WeakCrossThreadPersistentPolicy,
                     >(NEW_INSTANCE_WEAK_CROSS_THREAD_PERSISTENT.p()),
                     expected_result: false
                 }
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            if !gtest_are_.to_bool() {
+                rt::object!(t = Message::construct());
+                let a = string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc");
+                rt::object!(
+                    string,
+                    t_2 = get_bool_assertion_failure_message(
+                        gtest_are_.assertion_result.p(),
+                        c"new_instance_".p(),
+                        c"true".p(),
+                        c"false".p()
+                    )
+                );
+                rt::object!(
+                    t_3 = AssertHelper::construct_string_view(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
+                        a,
                         358,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"new_instance_".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
+                        t_2.to_basic_string_view()
+                    )
+                );
+                t_3.assign(t);
             }
         }
-        *DESTRUCTOR_COUNT_WEAK_CROSS_THREAD_PERSISTENT.p() =
+        *DESTRUCTOR_COUNT_WEAK_CROSS_THREAD_PERSISTENT.p().m() =
             (*DESTRUCTOR_COUNT_WEAK_CROSS_THREAD_PERSISTENT.p()).wrapping_add(1);
-        if (*this).count != 0 {
-            BasicCrossThreadPersistent::<Cloner, WeakCrossThreadPersistentPolicy>::assign_ptr(
-                NEW_INSTANCE_WEAK_CROSS_THREAD_PERSISTENT.p(),
-                make_garbage_collected_cloner_usize_3(
-                    (*this).handle,
-                    (*this).handle,
-                    &mut (*this).count.wrapping_sub(1),
-                ),
-            );
+        if self.count != 0 {
+            NEW_INSTANCE_WEAK_CROSS_THREAD_PERSISTENT.p().assign_ptr(make_garbage_collected_allocation_handle_usize_3(
+                self.handle,
+                self.handle,
+                Ptr::to(&mut self.count.wrapping_sub(1)),
+            ));
         }
     }
 }
 
-rt::forward!(Cloner as Dtor: dtor(this: *mut Self) = Self::destroy_persistent);
-
 pub static NEW_INSTANCE_PERSISTENT: rt::Global<BasicPersistent<Cloner, StrongPersistentPolicy>> = rt::Global::zeroed();
 
 pub unsafe fn start_new_instance_persistent() {
-    *NEW_INSTANCE_PERSISTENT.p() =
+    *NEW_INSTANCE_PERSISTENT.p().m() =
         BasicPersistent::<Cloner, StrongPersistentPolicy>::new(SourceLocation::current(source_location {
-            __ptr: SOURCE_LOCATION_IMPL_576_VALUE.p(),
+            __ptr: SOURCE_LOCATION_IMPL_165_VALUE.p(),
         }));
     rt::at_exit!(NEW_INSTANCE_PERSISTENT.p());
 }
@@ -3289,9 +2256,9 @@ pub static NEW_INSTANCE_WEAK_PERSISTENT: rt::Global<BasicPersistent<Cloner, Weak
     rt::Global::zeroed();
 
 pub unsafe fn start_new_instance_weak_persistent() {
-    *NEW_INSTANCE_WEAK_PERSISTENT.p() =
+    *NEW_INSTANCE_WEAK_PERSISTENT.p().m() =
         BasicPersistent::<Cloner, WeakPersistentPolicy>::new(SourceLocation::current(source_location {
-            __ptr: SOURCE_LOCATION_IMPL_576_VALUE.p(),
+            __ptr: SOURCE_LOCATION_IMPL_165_VALUE.p(),
         }));
     rt::at_exit!(NEW_INSTANCE_WEAK_PERSISTENT.p());
 }
@@ -3301,9 +2268,9 @@ pub static NEW_INSTANCE_CROSS_THREAD_PERSISTENT: rt::Global<
 > = rt::Global::zeroed();
 
 pub unsafe fn start_new_instance_cross_thread_persistent() {
-    *NEW_INSTANCE_CROSS_THREAD_PERSISTENT.p() =
+    *NEW_INSTANCE_CROSS_THREAD_PERSISTENT.p().m() =
         BasicCrossThreadPersistent::<Cloner, StrongCrossThreadPersistentPolicy>::new(SourceLocation::current(
-            source_location { __ptr: SOURCE_LOCATION_IMPL_576_VALUE.p() },
+            source_location { __ptr: SOURCE_LOCATION_IMPL_165_VALUE.p() },
         ));
     rt::at_exit!(NEW_INSTANCE_CROSS_THREAD_PERSISTENT.p());
 }
@@ -3313,9 +2280,9 @@ pub static NEW_INSTANCE_WEAK_CROSS_THREAD_PERSISTENT: rt::Global<
 > = rt::Global::zeroed();
 
 pub unsafe fn start_new_instance_weak_cross_thread_persistent() {
-    *NEW_INSTANCE_WEAK_CROSS_THREAD_PERSISTENT.p() =
+    *NEW_INSTANCE_WEAK_CROSS_THREAD_PERSISTENT.p().m() =
         BasicCrossThreadPersistent::<Cloner, WeakCrossThreadPersistentPolicy>::new(SourceLocation::current(
-            source_location { __ptr: SOURCE_LOCATION_IMPL_576_VALUE.p() },
+            source_location { __ptr: SOURCE_LOCATION_IMPL_165_VALUE.p() },
         ));
     rt::at_exit!(NEW_INSTANCE_WEAK_CROSS_THREAD_PERSISTENT.p());
 }
@@ -3329,211 +2296,135 @@ pub static DESTRUCTOR_COUNT_CROSS_THREAD_PERSISTENT: rt::Global<usize> = rt::Glo
 pub static DESTRUCTOR_COUNT_WEAK_CROSS_THREAD_PERSISTENT: rt::Global<usize> = rt::Global::zeroed();
 
 pub unsafe fn terminate_reclaims_new_state_persistent(mut platform: shared_ptr<Platform>) {
-    let _platform = rt::guard(&raw mut platform);
+    let _platform = rt::guard(platform.p());
     rt::scoped!(unique_ptr<heap::Heap, default_delete<heap::Heap>>, heap = {
-        rt::temp!(t, HeapOptions);
-        heap::Heap::create(shared_ptr::new_copy(platform), {
-            HeapOptions::default(t.p());
-            t.live()
-        })
+        let a = shared_ptr::new_copy(platform);
+        rt::object!(t = HeapOptions::default());
+        heap::Heap::create(a, t)
     });
     rt::object!(
         cloner = BasicPersistent::<Cloner, StrongPersistentPolicy>::construct_persistent(
-            make_garbage_collected_5::<Cloner, _, _, _, *mut i32>(
-                heap::Heap::get_allocation_handle(heap.arrow()),
-                heap::Heap::get_allocation_handle(heap.arrow()),
-                &mut 1
+            make_garbage_collected_allocation_handle::<Cloner, Ptr<AllocationHandle>, i32, _, _>(
+                heap.get_allocation_handle(),
+                heap.get_allocation_handle(),
+                Ptr::to(&mut 1)
             ),
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_591_VALUE.p() })
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_434_VALUE.p() })
         )
     );
-    *DESTRUCTOR_COUNT_PERSISTENT.p() = 0;
-    expect_true!(t, BasicPersistent::get(cloner));
-    HeapBase::terminate(Heap::from_mut(heap.get()) as *mut HeapBase);
-    expect_false!(t, BasicPersistent::get(cloner));
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<u32, usize>(
-            &raw mut gtest_ar,
-            c"2u".as_ptr(),
-            c"ClonerImpl::destructor_count".as_ptr(),
-            &2,
-            DESTRUCTOR_COUNT_PERSISTENT.p(),
-        );
-        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t, Message);
-                rt::temp!(t_2, AssertHelper);
-                Message::construct(t.p());
-                let a = t.live() as *const Message;
-                AssertHelper::construct(
-                    t_2.p(),
-                    TestPartResultType::NonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                    394,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::assign(t_2.live(), a);
-            }
-        }
-    }
+    *DESTRUCTOR_COUNT_PERSISTENT.p().m() = 0;
+    expect_true_3!(cloner.get(), c"../../test/unittests/heap/cppgc/heap-unittest.cc", c"cloner.Get()", 391);
+    Heap::from_mut(heap.get()).terminate();
+    expect_false_4!(cloner.get(), c"../../test/unittests/heap/cppgc/heap-unittest.cc", c"cloner.Get()", 393);
+    expect_eq_2!(
+        Ptr::to(&mut 2),
+        DESTRUCTOR_COUNT_PERSISTENT.p(),
+        u32,
+        usize,
+        c"2u",
+        c"ClonerImpl::destructor_count",
+        c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+        394
+    );
 }
 
 pub unsafe fn terminate_reclaims_new_state_weak_persistent(mut platform: shared_ptr<Platform>) {
-    let _platform = rt::guard(&raw mut platform);
+    let _platform = rt::guard(platform.p());
     rt::scoped!(unique_ptr<heap::Heap, default_delete<heap::Heap>>, heap = {
-        rt::temp!(t, HeapOptions);
-        heap::Heap::create(shared_ptr::new_copy(platform), {
-            HeapOptions::default(t.p());
-            t.live()
-        })
+        let a = shared_ptr::new_copy(platform);
+        rt::object!(t = HeapOptions::default());
+        heap::Heap::create(a, t)
     });
     rt::object!(
         cloner = BasicPersistent::<Cloner, StrongPersistentPolicy>::construct_weak_persistent(
-            make_garbage_collected_cloner_i32(
-                heap::Heap::get_allocation_handle(heap.arrow()),
-                heap::Heap::get_allocation_handle(heap.arrow()),
-                &mut 1
+            make_garbage_collected_allocation_handle_i32(
+                heap.get_allocation_handle(),
+                heap.get_allocation_handle(),
+                Ptr::to(&mut 1)
             ),
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_229_VALUE.p() })
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_228_VALUE.p() })
         )
     );
-    *DESTRUCTOR_COUNT_WEAK_PERSISTENT.p() = 0;
-    expect_true!(t, BasicPersistent::get(cloner));
-    HeapBase::terminate(Heap::from_mut(heap.get()) as *mut HeapBase);
-    expect_false!(t, BasicPersistent::get(cloner));
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<u32, usize>(
-            &raw mut gtest_ar,
-            c"2u".as_ptr(),
-            c"ClonerImpl::destructor_count".as_ptr(),
-            &2,
-            DESTRUCTOR_COUNT_WEAK_PERSISTENT.p(),
-        );
-        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t, Message);
-                rt::temp!(t_2, AssertHelper);
-                Message::construct(t.p());
-                let a = t.live() as *const Message;
-                AssertHelper::construct(
-                    t_2.p(),
-                    TestPartResultType::NonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                    394,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::assign(t_2.live(), a);
-            }
-        }
-    }
+    *DESTRUCTOR_COUNT_WEAK_PERSISTENT.p().m() = 0;
+    expect_true_3!(cloner.get(), c"../../test/unittests/heap/cppgc/heap-unittest.cc", c"cloner.Get()", 391);
+    Heap::from_mut(heap.get()).terminate();
+    expect_false_4!(cloner.get(), c"../../test/unittests/heap/cppgc/heap-unittest.cc", c"cloner.Get()", 393);
+    expect_eq_2!(
+        Ptr::to(&mut 2),
+        DESTRUCTOR_COUNT_WEAK_PERSISTENT.p(),
+        u32,
+        usize,
+        c"2u",
+        c"ClonerImpl::destructor_count",
+        c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+        394
+    );
 }
 
 pub unsafe fn terminate_reclaims_new_state_cross_thread_persistent(mut platform: shared_ptr<Platform>) {
-    let _platform = rt::guard(&raw mut platform);
+    let _platform = rt::guard(platform.p());
     rt::scoped!(unique_ptr<heap::Heap, default_delete<heap::Heap>>, heap = {
-        rt::temp!(t, HeapOptions);
-        heap::Heap::create(shared_ptr::new_copy(platform), {
-            HeapOptions::default(t.p());
-            t.live()
-        })
+        let a = shared_ptr::new_copy(platform);
+        rt::object!(t = HeapOptions::default());
+        heap::Heap::create(a, t)
     });
     rt::object!(
         cloner = BasicPersistent::<Cloner, StrongPersistentPolicy>::construct_cross_thread_persistent(
-            make_garbage_collected_cloner_i32_2(
-                heap::Heap::get_allocation_handle(heap.arrow()),
-                heap::Heap::get_allocation_handle(heap.arrow()),
-                &mut 1
+            make_garbage_collected_allocation_handle_i32_2(
+                heap.get_allocation_handle(),
+                heap.get_allocation_handle(),
+                Ptr::to(&mut 1)
             ),
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_18_VALUE.p() })
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_414_VALUE.p() })
         )
     );
-    *DESTRUCTOR_COUNT_CROSS_THREAD_PERSISTENT.p() = 0;
-    expect_true!(t, BasicPersistent::get(cloner));
-    HeapBase::terminate(Heap::from_mut(heap.get()) as *mut HeapBase);
-    expect_false!(t, BasicPersistent::get(cloner));
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<u32, usize>(
-            &raw mut gtest_ar,
-            c"2u".as_ptr(),
-            c"ClonerImpl::destructor_count".as_ptr(),
-            &2,
-            DESTRUCTOR_COUNT_CROSS_THREAD_PERSISTENT.p(),
-        );
-        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t, Message);
-                rt::temp!(t_2, AssertHelper);
-                Message::construct(t.p());
-                let a = t.live() as *const Message;
-                AssertHelper::construct(
-                    t_2.p(),
-                    TestPartResultType::NonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                    394,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::assign(t_2.live(), a);
-            }
-        }
-    }
+    *DESTRUCTOR_COUNT_CROSS_THREAD_PERSISTENT.p().m() = 0;
+    expect_true_3!(cloner.get(), c"../../test/unittests/heap/cppgc/heap-unittest.cc", c"cloner.Get()", 391);
+    Heap::from_mut(heap.get()).terminate();
+    expect_false_4!(cloner.get(), c"../../test/unittests/heap/cppgc/heap-unittest.cc", c"cloner.Get()", 393);
+    expect_eq_2!(
+        Ptr::to(&mut 2),
+        DESTRUCTOR_COUNT_CROSS_THREAD_PERSISTENT.p(),
+        u32,
+        usize,
+        c"2u",
+        c"ClonerImpl::destructor_count",
+        c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+        394
+    );
 }
 
 pub unsafe fn terminate_reclaims_new_state_weak_cross_thread_persistent(mut platform: shared_ptr<Platform>) {
-    let _platform = rt::guard(&raw mut platform);
+    let _platform = rt::guard(platform.p());
     rt::scoped!(unique_ptr<heap::Heap, default_delete<heap::Heap>>, heap = {
-        rt::temp!(t, HeapOptions);
-        heap::Heap::create(shared_ptr::new_copy(platform), {
-            HeapOptions::default(t.p());
-            t.live()
-        })
+        let a = shared_ptr::new_copy(platform);
+        rt::object!(t = HeapOptions::default());
+        heap::Heap::create(a, t)
     });
     rt::object!(
         cloner = BasicPersistent::<Cloner, StrongPersistentPolicy>::construct_weak_cross_thread_persistent(
-            make_garbage_collected_cloner_i32_3(
-                heap::Heap::get_allocation_handle(heap.arrow()),
-                heap::Heap::get_allocation_handle(heap.arrow()),
-                &mut 1
+            make_garbage_collected_allocation_handle_i32_3(
+                heap.get_allocation_handle(),
+                heap.get_allocation_handle(),
+                Ptr::to(&mut 1)
             ),
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_528_VALUE.p() })
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_314_VALUE.p() })
         )
     );
-    *DESTRUCTOR_COUNT_WEAK_CROSS_THREAD_PERSISTENT.p() = 0;
-    expect_true!(t, BasicPersistent::get(cloner));
-    HeapBase::terminate(Heap::from_mut(heap.get()) as *mut HeapBase);
-    expect_false!(t, BasicPersistent::get(cloner));
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare::<u32, usize>(
-            &raw mut gtest_ar,
-            c"2u".as_ptr(),
-            c"ClonerImpl::destructor_count".as_ptr(),
-            &2,
-            DESTRUCTOR_COUNT_WEAK_CROSS_THREAD_PERSISTENT.p(),
-        );
-        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t, Message);
-                rt::temp!(t_2, AssertHelper);
-                Message::construct(t.p());
-                let a = t.live() as *const Message;
-                AssertHelper::construct(
-                    t_2.p(),
-                    TestPartResultType::NonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                    394,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::assign(t_2.live(), a);
-            }
-        }
-    }
+    *DESTRUCTOR_COUNT_WEAK_CROSS_THREAD_PERSISTENT.p().m() = 0;
+    expect_true_3!(cloner.get(), c"../../test/unittests/heap/cppgc/heap-unittest.cc", c"cloner.Get()", 391);
+    Heap::from_mut(heap.get()).terminate();
+    expect_false_4!(cloner.get(), c"../../test/unittests/heap/cppgc/heap-unittest.cc", c"cloner.Get()", 393);
+    expect_eq_2!(
+        Ptr::to(&mut 2),
+        DESTRUCTOR_COUNT_WEAK_CROSS_THREAD_PERSISTENT.p(),
+        u32,
+        usize,
+        c"2u",
+        c"ClonerImpl::destructor_count",
+        c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+        394
+    );
 }
 
 #[repr(C)]
@@ -3542,40 +2433,43 @@ pub struct GCHeapTestTerminateReclaimsNewStateTest {
     pub base: GCHeapTest,
 }
 
+rt::derives!(GCHeapTestTerminateReclaimsNewStateTest, base: GCHeapTest);
+
 impl GCHeapTestTerminateReclaimsNewStateTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        terminate_reclaims_new_state_persistent(<shared_ptr<Platform>>::from_shared_ptr(
-            &mut rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0,
-        ));
-        terminate_reclaims_new_state_weak_persistent(<shared_ptr<Platform>>::from_shared_ptr(
-            &mut rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0,
-        ));
-        terminate_reclaims_new_state_cross_thread_persistent(<shared_ptr<Platform>>::from_shared_ptr(
-            &mut rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0,
-        ));
-        terminate_reclaims_new_state_weak_cross_thread_persistent(<shared_ptr<Platform>>::from_shared_ptr(
-            &mut rt::scoped(TestWithPlatform::get_platform_handle(&raw const (*this).base.base.base)).0,
-        ));
+    pub unsafe fn test_body(&self) {
+        terminate_reclaims_new_state_persistent(shared_ptr::from_shared_ptr(Ptr::to(
+            &mut rt::scoped(self.get_platform_handle()).0,
+        )));
+        terminate_reclaims_new_state_weak_persistent(shared_ptr::from_shared_ptr(Ptr::to(
+            &mut rt::scoped(self.get_platform_handle()).0,
+        )));
+        terminate_reclaims_new_state_cross_thread_persistent(shared_ptr::from_shared_ptr(Ptr::to(
+            &mut rt::scoped(self.get_platform_handle()).0,
+        )));
+        terminate_reclaims_new_state_weak_cross_thread_persistent(shared_ptr::from_shared_ptr(Ptr::to(
+            &mut rt::scoped(self.get_platform_handle()).0,
+        )));
     }
 }
 
-pub static GC_HEAP_TEST_TERMINATE_RECLAIMS_NEW_STATE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GC_HEAP_TEST_TERMINATE_RECLAIMS_NEW_STATE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_gc_heap_test_terminate_reclaims_new_state_test_test_info() {
-    *GC_HEAP_TEST_TERMINATE_RECLAIMS_NEW_STATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateReclaimsNewState".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 397)).0, get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 397), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 397), UniquePtrGCHeapTestTerminateReclaimsNewStateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestTerminateReclaimsNewStateTest>(TestFactoryImpl::<GCHeapTestTerminateReclaimsNewStateTest>::new_gc_heap_test_terminate_reclaims_new_state_test())).0) as *mut TestFactoryBase)
+    *GC_HEAP_TEST_TERMINATE_RECLAIMS_NEW_STATE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateReclaimsNewState".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 397)).0), get_type_id_gc_heap_test(), SuiteApiResolver::<GCHeapTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 397), SuiteApiResolver::<GCHeapTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 397), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapTestTerminateReclaimsNewStateTest>(TestFactoryImpl::<GCHeapTestTerminateReclaimsNewStateTest>::new_gc_heap_test_terminate_reclaims_new_state_test())).0).release().cast())
     };
 }
 
 impl GCHeapTestTerminateReclaimsNewStateTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapTest::construct(this as *mut GCHeapTest);
-        *(this as *mut *const rt::Table) = rt::table!(GC_HEAP_TEST_TERMINATE_RECLAIMS_NEW_STATE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_HEAP_TEST_TERMINATE_RECLAIMS_NEW_STATE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapTest::destroy(this as *mut GCHeapTest); }
+    pub unsafe fn destroy(&self) { GCHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3595,15 +2489,18 @@ pub static GC_HEAP_TEST_TERMINATE_RECLAIMS_NEW_STATE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCHeapTestTerminateReclaimsNewStateTestVtable {
-        destroy: GCHeapTestTerminateReclaimsNewStateTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCHeapTestTerminateReclaimsNewStateTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCHeapTestTerminateReclaimsNewStateTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3613,96 +2510,42 @@ pub struct GCHeapDeathTestTerminateProhibitsAllocationTest {
     pub base: GCHeapDeathTest,
 }
 
+rt::derives!(GCHeapDeathTestTerminateProhibitsAllocationTest, base: GCHeapDeathTest);
+
 impl GCHeapDeathTestTerminateProhibitsAllocationTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut jump: i32 = 0;
-        HeapBase::terminate(Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base.base)) as *mut HeapBase);
-        loop {
-            if jump == 0 && always_true() {
-                let mut gtest_dt = ptr::null_mut::<DeathTest>();
-                if {
-                    rt::temp!(t, MatcherString);
-                    !DeathTest::create(
-                        c"MakeGarbageCollected<Foo>(GetAllocationHandle())".as_ptr(),
-                        {
-                            make_death_test_matcher(t.p(), rt::EMPTY.as_ptr());
-                            t.live()
-                        },
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        409,
-                        &raw mut gtest_dt,
-                    )
-                } {
-                    jump = 1;
-                    continue;
-                }
-                if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
-                    match DeathTest::assume_role(gtest_dt) {
-                        TestRole::OVERSEE_TEST => {
-                            if !DeathTestImpl::passed(
-                                gtest_dt as *mut DeathTestImpl,
-                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
-                            ) {
-                                jump = 1;
-                                continue;
-                            }
-                        }
-                        TestRole::EXECUTE_TEST => {
-                            let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
-                            if always_true() {
-                                make_garbage_collected_allocation_handle_5::<Foo>(TestWithHeap::get_allocation_handle(
-                                    &raw const (*this).base.base.base,
-                                ));
-                            }
-                            DeathTestImpl::abort(
-                                gtest_dt as *mut DeathTestImpl,
-                                DeathTestAbortReason::TEST_DID_NOT_DIE,
-                            );
-                        }
-                    }
-                }
-            } else {
-                jump = 0;
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                        409,
-                        DeathTest::last_message(),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-            break;
-        }
+        Heap::from_mut(self.get_heap()).terminate();
+        expect_death_if_supported!(
+            make_garbage_collected::<Foo>(self.get_allocation_handle()),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            jump,
+            c"MakeGarbageCollected<Foo>(GetAllocationHandle())",
+            c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+            409
+        );
     }
 }
 
-pub static GC_HEAP_DEATH_TEST_TERMINATE_PROHIBITS_ALLOCATION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static GC_HEAP_DEATH_TEST_TERMINATE_PROHIBITS_ALLOCATION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_gc_heap_death_test_terminate_prohibits_allocation_test_test_info() {
-    *GC_HEAP_DEATH_TEST_TERMINATE_PROHIBITS_ALLOCATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCHeapDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateProhibitsAllocation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 406)).0, get_type_id_gc_heap_death_test(), SuiteApiResolver::<GCHeapDeathTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 406), SuiteApiResolver::<GCHeapDeathTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 406), UniquePtrGCHeapDeathTestTerminateProhibitsAllocationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapDeathTestTerminateProhibitsAllocationTest>(TestFactoryImpl::<GCHeapDeathTestTerminateProhibitsAllocationTest>::new_gc_heap_death_test_terminate_prohibits_allocation_test())).0) as *mut TestFactoryBase)
+    *GC_HEAP_DEATH_TEST_TERMINATE_PROHIBITS_ALLOCATION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapDeathTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateProhibitsAllocation".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 406)).0), get_type_id_gc_heap_death_test(), SuiteApiResolver::<GCHeapDeathTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 406), SuiteApiResolver::<GCHeapDeathTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 406), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapDeathTestTerminateProhibitsAllocationTest>(TestFactoryImpl::<GCHeapDeathTestTerminateProhibitsAllocationTest>::new_gc_heap_death_test_terminate_prohibits_allocation_test())).0).release().cast())
     };
 }
 
 impl GCHeapDeathTestTerminateProhibitsAllocationTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapDeathTest::construct(this as *mut GCHeapDeathTest);
-        *(this as *mut *const rt::Table) = rt::table!(GC_HEAP_DEATH_TEST_TERMINATE_PROHIBITS_ALLOCATION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapDeathTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_HEAP_DEATH_TEST_TERMINATE_PROHIBITS_ALLOCATION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapDeathTest::destroy(this as *mut GCHeapDeathTest); }
+    pub unsafe fn destroy(&self) { GCHeapDeathTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3722,238 +2565,71 @@ pub static GC_HEAP_DEATH_TEST_TERMINATE_PROHIBITS_ALLOCATION_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCHeapDeathTestTerminateProhibitsAllocationTestVtable {
-        destroy: GCHeapDeathTestTerminateProhibitsAllocationTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCHeapDeathTestTerminateProhibitsAllocationTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCHeapDeathTestTerminateProhibitsAllocationTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
-pub unsafe fn large_chain_of_new_states_persistent(heap: *mut heap::Heap) {
+pub unsafe fn large_chain_of_new_states_persistent(heap: Ptr<heap::Heap>) {
     let mut jump: i32 = 0;
     rt::object!(
         cloner = BasicPersistent::<Cloner, StrongPersistentPolicy>::construct_persistent(
-            make_garbage_collected_5::<Cloner, _, _, _, *mut i32>(
-                heap::Heap::get_allocation_handle(heap),
-                heap::Heap::get_allocation_handle(heap),
-                &mut 1000
+            make_garbage_collected_allocation_handle::<Cloner, Ptr<AllocationHandle>, i32, _, _>(
+                heap.get_allocation_handle(),
+                heap.get_allocation_handle(),
+                Ptr::to(&mut 1000)
             ),
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_145_VALUE.p() })
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_163_VALUE.p() })
         )
     );
-    *DESTRUCTOR_COUNT_PERSISTENT.p() = 0;
-    {
-        rt::scoped!(
-            AssertionResultExpectation,
-            gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_3(BasicPersistent::get(cloner)),
-                expected_result: true
-            }
-        );
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t, Message);
-                rt::temp!(t_2, string);
-                rt::temp!(t_3, AssertHelper);
-                Message::construct(t.p());
-                let a = t.live() as *const Message;
-                AssertHelper::construct_string_view(
-                    t_3.p(),
-                    TestPartResultType::NonFatalFailure,
-                    string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                    418,
-                    string::to_basic_string_view({
-                        get_bool_assertion_failure_message(
-                            t_2.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"cloner.Get()".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_2.live()
-                    }),
-                );
-                AssertHelper::assign(t_3.live(), a);
-            }
-        }
-    }
-    // Terminate() requires destructors to stop creating new state within a few
+    *DESTRUCTOR_COUNT_PERSISTENT.p().m() = 0;
+    expect_true_3!(cloner.get(), c"../../test/unittests/heap/cppgc/heap-unittest.cc", c"cloner.Get()", 418);
+    // terminate() requires destructors to stop creating new state within a few
     // garbage collections.
-    loop {
-        if jump == 0 && always_true() {
-            let mut gtest_dt = ptr::null_mut::<DeathTest>();
-            if {
-                rt::temp!(t, MatcherString);
-                !DeathTest::create(
-                    c"Heap::From(&heap)->Terminate()".as_ptr(),
-                    {
-                        make_death_test_matcher(t.p(), rt::EMPTY.as_ptr());
-                        t.live()
-                    },
-                    c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                    421,
-                    &raw mut gtest_dt,
-                )
-            } {
-                jump = 1;
-                continue;
-            }
-            if !gtest_dt.is_null() {
-                let _gtest_dt_ptr = rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
-                match DeathTest::assume_role(gtest_dt) {
-                    TestRole::OVERSEE_TEST => {
-                        if !DeathTestImpl::passed(
-                            gtest_dt as *mut DeathTestImpl,
-                            exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
-                        ) {
-                            jump = 1;
-                            continue;
-                        }
-                    }
-                    TestRole::EXECUTE_TEST => {
-                        let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
-                        if always_true() {
-                            HeapBase::terminate(Heap::from_mut(heap) as *mut HeapBase);
-                        }
-                        DeathTestImpl::abort(gtest_dt as *mut DeathTestImpl, DeathTestAbortReason::TEST_DID_NOT_DIE);
-                    }
-                }
-            }
-        } else {
-            jump = 0;
-            {
-                rt::temp!(t, Message);
-                rt::temp!(t_2, AssertHelper);
-                Message::construct(t.p());
-                let a = t.live() as *const Message;
-                AssertHelper::construct(
-                    t_2.p(),
-                    TestPartResultType::NonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                    421,
-                    DeathTest::last_message(),
-                );
-                AssertHelper::assign(t_2.live(), a);
-            }
-        }
-        break;
-    }
+    expect_death_if_supported!(
+        Heap::from_mut(heap).terminate(),
+        Ptr::new(rt::EMPTY.as_ptr()),
+        jump,
+        c"Heap::From(&heap)->Terminate()",
+        c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+        421
+    );
 }
 
-pub unsafe fn large_chain_of_new_states_cross_thread_persistent(heap: *mut heap::Heap) {
+pub unsafe fn large_chain_of_new_states_cross_thread_persistent(heap: Ptr<heap::Heap>) {
     let mut jump: i32 = 0;
     rt::object!(
         cloner = BasicPersistent::<Cloner, StrongPersistentPolicy>::construct_cross_thread_persistent(
-            make_garbage_collected_cloner_i32_2(
-                heap::Heap::get_allocation_handle(heap),
-                heap::Heap::get_allocation_handle(heap),
-                &mut 1000
+            make_garbage_collected_allocation_handle_i32_2(
+                heap.get_allocation_handle(),
+                heap.get_allocation_handle(),
+                Ptr::to(&mut 1000)
             ),
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_610_VALUE.p() })
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_140_VALUE.p() })
         )
     );
-    *DESTRUCTOR_COUNT_CROSS_THREAD_PERSISTENT.p() = 0;
-    {
-        rt::scoped!(
-            AssertionResultExpectation,
-            gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_3(BasicPersistent::get(cloner)),
-                expected_result: true
-            }
-        );
-        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-            {
-                rt::temp!(t, Message);
-                rt::temp!(t_2, string);
-                rt::temp!(t_3, AssertHelper);
-                Message::construct(t.p());
-                let a = t.live() as *const Message;
-                AssertHelper::construct_string_view(
-                    t_3.p(),
-                    TestPartResultType::NonFatalFailure,
-                    string_view::of(c"../../test/unittests/heap/cppgc/heap-unittest.cc"),
-                    418,
-                    string::to_basic_string_view({
-                        get_bool_assertion_failure_message(
-                            t_2.p(),
-                            &raw const gtest_are_.assertion_result,
-                            c"cloner.Get()".as_ptr(),
-                            c"false".as_ptr(),
-                            c"true".as_ptr(),
-                        );
-                        t_2.live()
-                    }),
-                );
-                AssertHelper::assign(t_3.live(), a);
-            }
-        }
-    }
-    // Terminate() requires destructors to stop creating new state within a few
+    *DESTRUCTOR_COUNT_CROSS_THREAD_PERSISTENT.p().m() = 0;
+    expect_true_3!(cloner.get(), c"../../test/unittests/heap/cppgc/heap-unittest.cc", c"cloner.Get()", 418);
+    // terminate() requires destructors to stop creating new state within a few
     // garbage collections.
-    loop {
-        if jump == 0 && always_true() {
-            let mut gtest_dt = ptr::null_mut::<DeathTest>();
-            if {
-                rt::temp!(t, MatcherString);
-                !DeathTest::create(
-                    c"Heap::From(&heap)->Terminate()".as_ptr(),
-                    {
-                        make_death_test_matcher(t.p(), rt::EMPTY.as_ptr());
-                        t.live()
-                    },
-                    c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                    421,
-                    &raw mut gtest_dt,
-                )
-            } {
-                jump = 1;
-                continue;
-            }
-            if !gtest_dt.is_null() {
-                let _gtest_dt_ptr = rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
-                match DeathTest::assume_role(gtest_dt) {
-                    TestRole::OVERSEE_TEST => {
-                        if !DeathTestImpl::passed(
-                            gtest_dt as *mut DeathTestImpl,
-                            exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
-                        ) {
-                            jump = 1;
-                            continue;
-                        }
-                    }
-                    TestRole::EXECUTE_TEST => {
-                        let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
-                        if always_true() {
-                            HeapBase::terminate(Heap::from_mut(heap) as *mut HeapBase);
-                        }
-                        DeathTestImpl::abort(gtest_dt as *mut DeathTestImpl, DeathTestAbortReason::TEST_DID_NOT_DIE);
-                    }
-                }
-            }
-        } else {
-            jump = 0;
-            {
-                rt::temp!(t, Message);
-                rt::temp!(t_2, AssertHelper);
-                Message::construct(t.p());
-                let a = t.live() as *const Message;
-                AssertHelper::construct(
-                    t_2.p(),
-                    TestPartResultType::NonFatalFailure,
-                    c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
-                    421,
-                    DeathTest::last_message(),
-                );
-                AssertHelper::assign(t_2.live(), a);
-            }
-        }
-        break;
-    }
+    expect_death_if_supported!(
+        Heap::from_mut(heap).terminate(),
+        Ptr::new(rt::EMPTY.as_ptr()),
+        jump,
+        c"Heap::From(&heap)->Terminate()",
+        c"../../test/unittests/heap/cppgc/heap-unittest.cc",
+        421
+    );
 }
 
 #[repr(C)]
@@ -3962,31 +2638,31 @@ pub struct GCHeapDeathTestLargeChainOfNewStatesPersistentTest {
     pub base: GCHeapDeathTest,
 }
 
+rt::derives!(GCHeapDeathTestLargeChainOfNewStatesPersistentTest, base: GCHeapDeathTest);
+
 impl GCHeapDeathTestLargeChainOfNewStatesPersistentTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        large_chain_of_new_states_persistent(TestWithHeap::get_heap(&raw const (*this).base.base.base));
-    }
+    pub unsafe fn test_body(&self) { large_chain_of_new_states_persistent(self.get_heap()); }
 }
 
-pub static GC_HEAP_DEATH_TEST_LARGE_CHAIN_OF_NEW_STATES_PERSISTENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static GC_HEAP_DEATH_TEST_LARGE_CHAIN_OF_NEW_STATES_PERSISTENT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_gc_heap_death_test_large_chain_of_new_states_persistent_test_test_info() {
-    *GC_HEAP_DEATH_TEST_LARGE_CHAIN_OF_NEW_STATES_PERSISTENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCHeapDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LargeChainOfNewStatesPersistent".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 424)).0, get_type_id_gc_heap_death_test(), SuiteApiResolver::<GCHeapDeathTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 424), SuiteApiResolver::<GCHeapDeathTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 424), UniquePtrGCHeapDeathTestLargeChainOfNewStatesPersistentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapDeathTestLargeChainOfNewStatesPersistentTest>(TestFactoryImpl::<GCHeapDeathTestLargeChainOfNewStatesPersistentTest>::new_gc_heap_death_test_large_chain_of_new_states_persistent_test())).0) as *mut TestFactoryBase)
+    *GC_HEAP_DEATH_TEST_LARGE_CHAIN_OF_NEW_STATES_PERSISTENT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapDeathTest".p(), rt::zeroed!(allocator<i8>))).0), c"LargeChainOfNewStatesPersistent".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 424)).0), get_type_id_gc_heap_death_test(), SuiteApiResolver::<GCHeapDeathTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 424), SuiteApiResolver::<GCHeapDeathTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 424), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapDeathTestLargeChainOfNewStatesPersistentTest>(TestFactoryImpl::<GCHeapDeathTestLargeChainOfNewStatesPersistentTest>::new_gc_heap_death_test_large_chain_of_new_states_persistent_test())).0).release().cast())
     };
 }
 
 impl GCHeapDeathTestLargeChainOfNewStatesPersistentTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapDeathTest::construct(this as *mut GCHeapDeathTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(GC_HEAP_DEATH_TEST_LARGE_CHAIN_OF_NEW_STATES_PERSISTENT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapDeathTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_HEAP_DEATH_TEST_LARGE_CHAIN_OF_NEW_STATES_PERSISTENT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapDeathTest::destroy(this as *mut GCHeapDeathTest); }
+    pub unsafe fn destroy(&self) { GCHeapDeathTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -4006,15 +2682,18 @@ pub static GC_HEAP_DEATH_TEST_LARGE_CHAIN_OF_NEW_STATES_PERSISTENT_TEST_VTABLE: 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCHeapDeathTestLargeChainOfNewStatesPersistentTestVtable {
-        destroy: GCHeapDeathTestLargeChainOfNewStatesPersistentTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCHeapDeathTestLargeChainOfNewStatesPersistentTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCHeapDeathTestLargeChainOfNewStatesPersistentTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -4024,32 +2703,32 @@ pub struct GCHeapDeathTestLargeChainOfNewStatesCrossThreadPersistentTest {
     pub base: GCHeapDeathTest,
 }
 
+rt::derives!(GCHeapDeathTestLargeChainOfNewStatesCrossThreadPersistentTest, base: GCHeapDeathTest);
+
 impl GCHeapDeathTestLargeChainOfNewStatesCrossThreadPersistentTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        large_chain_of_new_states_cross_thread_persistent(TestWithHeap::get_heap(&raw const (*this).base.base.base));
-    }
+    pub unsafe fn test_body(&self) { large_chain_of_new_states_cross_thread_persistent(self.get_heap()); }
 }
 
 pub static GC_HEAP_DEATH_TEST_LARGE_CHAIN_OF_NEW_STATES_CROSS_THREAD_PERSISTENT_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_gc_heap_death_test_large_chain_of_new_states_cross_thread_persistent_test_test_info() {
-    *GC_HEAP_DEATH_TEST_LARGE_CHAIN_OF_NEW_STATES_CROSS_THREAD_PERSISTENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GCHeapDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LargeChainOfNewStatesCrossThreadPersistent".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 428)).0, get_type_id_gc_heap_death_test(), SuiteApiResolver::<GCHeapDeathTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 428), SuiteApiResolver::<GCHeapDeathTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(), 428), UniquePtrGCHeapDeathTestLargeChainOfNewStatesCrossThreadPersistentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapDeathTestLargeChainOfNewStatesCrossThreadPersistentTest>(TestFactoryImpl::<GCHeapDeathTestLargeChainOfNewStatesCrossThreadPersistentTest>::new_gc_heap_death_test_large_chain_of_new_states_cross_thread_persistent_test())).0) as *mut TestFactoryBase)
+    *GC_HEAP_DEATH_TEST_LARGE_CHAIN_OF_NEW_STATES_CROSS_THREAD_PERSISTENT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GCHeapDeathTest".p(), rt::zeroed!(allocator<i8>))).0), c"LargeChainOfNewStatesCrossThreadPersistent".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 428)).0), get_type_id_gc_heap_death_test(), SuiteApiResolver::<GCHeapDeathTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 428), SuiteApiResolver::<GCHeapDeathTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/heap-unittest.cc".p(), 428), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGCHeapDeathTestLargeChainOfNewStatesCrossThreadPersistentTest>(TestFactoryImpl::<GCHeapDeathTestLargeChainOfNewStatesCrossThreadPersistentTest>::new_gc_heap_death_test_large_chain_of_new_states_cross_thread_persistent_test())).0).release().cast())
     };
 }
 
 impl GCHeapDeathTestLargeChainOfNewStatesCrossThreadPersistentTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GCHeapDeathTest::construct(this as *mut GCHeapDeathTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(GC_HEAP_DEATH_TEST_LARGE_CHAIN_OF_NEW_STATES_CROSS_THREAD_PERSISTENT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GCHeapDeathTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GC_HEAP_DEATH_TEST_LARGE_CHAIN_OF_NEW_STATES_CROSS_THREAD_PERSISTENT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GCHeapDeathTest::destroy(this as *mut GCHeapDeathTest); }
+    pub unsafe fn destroy(&self) { GCHeapDeathTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -4071,14 +2750,17 @@ pub static GC_HEAP_DEATH_TEST_LARGE_CHAIN_OF_NEW_STATES_CROSS_THREAD_PERSISTENT_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GCHeapDeathTestLargeChainOfNewStatesCrossThreadPersistentTestVtable {
-        destroy: GCHeapDeathTestLargeChainOfNewStatesCrossThreadPersistentTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GCHeapDeathTestLargeChainOfNewStatesCrossThreadPersistentTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GCHeapDeathTestLargeChainOfNewStatesCrossThreadPersistentTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

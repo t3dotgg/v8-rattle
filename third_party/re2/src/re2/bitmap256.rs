@@ -5,6 +5,8 @@
 //
 // From third_party/re2/src/re2/bitmap256.cc, third_party/re2/src/re2/bitmap256.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Bitmap256 {
@@ -14,32 +16,27 @@ pub struct Bitmap256 {
 impl Bitmap256 {
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { words: rt::room!([usize; 4]) };
-        Self::clear(&raw mut this);
+        let this = Self { words: rt::room!([usize; 4]) };
+        this.clear();
         this
     }
 
     /// Clears all of the bits.
     #[inline]
-    pub unsafe fn clear(this: *mut Self) {
-        rt::memset_inline(
-            &raw mut (*this).words as *mut rt::c_void,
-            0i32,
-            rt::len(&raw const (*this).words) * size_of::<usize>(),
-        );
+    pub unsafe fn clear(&self) {
+        rt::memset_inline(self.words.p().cast::<rt::c_void>(), 0i32, rt::len(self.words.p()) * size_of::<usize>());
     }
 
     /// Tests the bit with index c.
     #[inline]
-    pub unsafe fn test(this: *const Self, c: i32) -> bool {
-        (*(&raw const (*this).words as *const usize).offset((c / 64) as isize) & 1usize.wrapping_shl((c % 64) as u32))
-            != 0
+    pub unsafe fn test(&self, c: i32) -> bool {
+        (*self.words.p().cast::<usize>().offset((c / 64) as isize) & 1usize.wrapping_shl((c % 64) as u32)) != 0
     }
 
     /// Sets the bit with index c.
     #[inline]
-    pub unsafe fn set(this: *mut Self, c: i32) {
-        *(&raw mut (*this).words as *mut usize).offset((c / 64) as isize) |= 1usize.wrapping_shl((c % 64) as u32);
+    pub unsafe fn set(&self, c: i32) {
+        *self.words.p().cast::<usize>().offset((c / 64) as isize).m() |= 1usize.wrapping_shl((c % 64) as u32);
     }
 
     /// Finds the least significant non-zero bit in n.
@@ -48,11 +45,10 @@ impl Bitmap256 {
 
     /// Finds the next non-zero bit with index >= c.
     /// Returns -1 if no such bit exists.
-    pub unsafe fn find_next_set_bit(this: *const Self, c: i32) -> i32 {
+    pub unsafe fn find_next_set_bit(&self, c: i32) -> i32 {
         // Check the word that contains the bit. Mask out any lower bits.
         let mut i = c / 64;
-        let word =
-            *(&raw const (*this).words as *const usize).offset(i as isize) & (!0usize).wrapping_shl((c % 64) as u32);
+        let word = *self.words.p().cast::<usize>().offset(i as isize) & (!0usize).wrapping_shl((c % 64) as u32);
         if word != 0 {
             return i.wrapping_mul(64).wrapping_add(Self::find_lsb_set(word));
         }
@@ -67,16 +63,16 @@ impl Bitmap256 {
                         3 => break 'case2,
                         _ => break 'case,
                     }
-                    if (*this).words[1] != 0 {
-                        return (1i32 * 64).wrapping_add(Self::find_lsb_set((*this).words[1]));
+                    if self.words[1] != 0 {
+                        return (1i32 * 64).wrapping_add(Self::find_lsb_set(self.words[1]));
                     }
                 }
-                if (*this).words[2] != 0 {
-                    return (2i32 * 64).wrapping_add(Self::find_lsb_set((*this).words[2]));
+                if self.words[2] != 0 {
+                    return (2i32 * 64).wrapping_add(Self::find_lsb_set(self.words[2]));
                 }
             }
-            if (*this).words[3] != 0 {
-                return (3i32 * 64).wrapping_add(Self::find_lsb_set((*this).words[3]));
+            if self.words[3] != 0 {
+                return (3i32 * 64).wrapping_add(Self::find_lsb_set(self.words[3]));
             }
         }
         -1

@@ -17,6 +17,7 @@
 
 use crate::lib::absl::types::span::Span;
 use crate::lib::algorithm::equal_with_last2;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
 pub unsafe fn equal_impl(a: Span<i32>, b: Span<i32>) -> bool {

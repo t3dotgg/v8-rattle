@@ -12,13 +12,14 @@
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::reverse_iterator;
 use crate::src::codegen::x64::register_x64::Register;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
-pub unsafe fn rbegin(__il: initializer_list<Register>) -> reverse_iterator<*const Register> {
+pub unsafe fn rbegin(__il: initializer_list<Register>) -> reverse_iterator<Ptr<Register>> {
     reverse_iterator::new(__il.end())
 }
 
 #[inline]
-pub unsafe fn rend(__il: initializer_list<Register>) -> reverse_iterator<*const Register> {
+pub unsafe fn rend(__il: initializer_list<Register>) -> reverse_iterator<Ptr<Register>> {
     reverse_iterator::new(__il.begin())
 }

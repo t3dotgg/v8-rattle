@@ -4,29 +4,24 @@
 //
 // From src/compiler/bytecode-analysis.cc, src/compiler/bytecode-analysis.h
 
-use std::ptr;
 use crate::lib::algorithm::{LOWER_BOUND, SORT, UPPER_BOUND};
 use crate::lib::functional::RangesLess;
-use crate::lib::map::{MapConstIteratorI32I32, MapI32I32ZoneAllocator, eq_tree_const_iterator};
-use crate::lib::optional::optional;
+use crate::lib::map::eq_tree_const_iterator;
+use crate::lib::optional::optional_3;
 use crate::lib::ostream::{ostream, print_str, print_string};
-use crate::lib::stack::stack;
 use crate::lib::string::string;
 use crate::lib::utility::{
-    integer_sequence, integer_sequence_0, integer_sequence_1, integer_sequence_2, integer_sequence_4,
+    integer_sequence, integer_sequence_1, integer_sequence_2, integer_sequence_3, integer_sequence_4,
     integer_sequence_5, pair,
 };
-use crate::src::base::logging::check_le_2;
-use crate::src::base::vector::ConstVector;
+use crate::src::base::logging::check_le;
+use crate::src::base::vector::Vector;
 use crate::src::codegen::handler_table::HandlerTable;
 use crate::src::compiler::bytecode_liveness_map::{BytecodeLiveness, BytecodeLivenessMap, BytecodeLivenessState, to_string};
-use crate::src::copies::lib::ostream::endl;
+use crate::src::copies::lib::ostream::endl_plain;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{DirectHandle, Handle};
-use crate::src::heap::memory_pool::Ctor;
-use crate::src::interpreter::bytecode_array_iterator::{
-    BytecodeArrayIterator, JumpTableTargetOffsets, JumpTableTargetOffsetsIterator,
-};
+use crate::src::handles::handles::{DirectHandle, Handle_2};
+use crate::src::interpreter::bytecode_array_iterator::BytecodeArrayIterator;
 use crate::src::interpreter::bytecode_array_random_iterator::BytecodeArrayRandomIterator;
 use crate::src::interpreter::bytecode_operands::{OperandType, implicit_register_use};
 use crate::src::interpreter::bytecode_register::Register;
@@ -36,13 +31,14 @@ use crate::src::utils::bit_vector::BitVector;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::BytecodeOffset;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{IntVector, ZoneDeque, ZoneMapLess, ZoneStack, ZoneVector};
+use crate::src::zone::zone_containers::{IntVector, ZoneMapLess, ZoneStack, ZoneVector};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeLoopAssignments {
     pub parameter_count: i32,
-    pub bit_vector: *mut BitVector,
+    pub bit_vector: Ptr<BitVector>,
 }
 
 /// Jump targets for resuming a suspended generator.
@@ -85,37 +81,36 @@ pub struct LoopInfo {
 impl LoopInfo {
     #[inline]
     pub unsafe fn construct_with_register_count(
-        this: *mut Self,
+        &self,
         parent_offset: i32,
         loop_start: i32,
         loop_end: i32,
         jump_loop_offset: i32,
         parameter_count: i32,
         register_count: i32,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
     ) {
-        (*this).parent_offset = parent_offset;
-        (*this).loop_start = loop_start;
-        (*this).loop_end = loop_end;
-        (*this).jump_loop_offset = jump_loop_offset;
-        (*this).resumable = false;
-        (*this).innermost = true;
-        BytecodeLoopAssignments::construct(&raw mut (*this).assignments, parameter_count, register_count, zone);
-        (*this).resume_jump_targets = ZoneVector::new(zone);
+        self.m().parent_offset = parent_offset;
+        self.m().loop_start = loop_start;
+        self.m().loop_end = loop_end;
+        self.m().jump_loop_offset = jump_loop_offset;
+        self.m().resumable = false;
+        self.m().innermost = true;
+        self.assignments.construct(parameter_count, register_count, zone);
+        self.m().resume_jump_targets = ZoneVector::<ResumeJumpTarget>::new(zone);
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         parent_offset: i32,
         loop_start: i32,
         loop_end: i32,
         parameter_count: i32,
         register_count: i32,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
     ) {
-        Self::construct_with_register_count(
-            this,
+        self.construct_with_register_count(
             parent_offset,
             loop_start,
             loop_end,
@@ -127,72 +122,70 @@ impl LoopInfo {
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).parent_offset = (*other).parent_offset;
-        (*this).loop_start = (*other).loop_start;
-        (*this).loop_end = (*other).loop_end;
-        (*this).jump_loop_offset = (*other).jump_loop_offset;
-        (*this).resumable = (*other).resumable;
-        (*this).innermost = (*other).innermost;
-        (*this).assignments = (*other).assignments;
-        ZoneVector::construct_move(&raw mut (*this).resume_jump_targets, &raw mut (*other).resume_jump_targets);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.m().parent_offset = other.parent_offset;
+        self.m().loop_start = other.loop_start;
+        self.m().loop_end = other.loop_end;
+        self.m().jump_loop_offset = other.jump_loop_offset;
+        self.m().resumable = other.resumable;
+        self.m().innermost = other.innermost;
+        self.m().assignments = other.assignments;
+        self.resume_jump_targets.construct_move(other.resume_jump_targets.p());
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).parent_offset = (*other).parent_offset;
-        (*this).loop_start = (*other).loop_start;
-        (*this).loop_end = (*other).loop_end;
-        (*this).jump_loop_offset = (*other).jump_loop_offset;
-        (*this).resumable = (*other).resumable;
-        (*this).innermost = (*other).innermost;
-        (*this).assignments = (*other).assignments;
-        ZoneVector::assign_move(&raw mut (*this).resume_jump_targets, &raw mut (*other).resume_jump_targets);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().parent_offset = other.parent_offset;
+        self.m().loop_start = other.loop_start;
+        self.m().loop_end = other.loop_end;
+        self.m().jump_loop_offset = other.jump_loop_offset;
+        self.m().resumable = other.resumable;
+        self.m().innermost = other.innermost;
+        self.m().assignments = other.assignments;
+        self.resume_jump_targets.assign_move(other.resume_jump_targets.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn parent_offset(this: *const Self) -> i32 { (*this).parent_offset }
+    pub unsafe fn parent_offset(&self) -> i32 { self.parent_offset }
 
     #[inline]
-    pub unsafe fn loop_start(this: *const Self) -> i32 { (*this).loop_start }
+    pub unsafe fn loop_start(&self) -> i32 { self.loop_start }
+
+    pub unsafe fn loop_start_plain(p0: *const Self) -> i32 { (*p0).loop_start() }
 
     #[inline]
-    pub unsafe fn loop_end(this: *const Self) -> i32 { (*this).loop_end }
+    pub unsafe fn loop_end(&self) -> i32 { self.loop_end }
 
     #[inline]
-    pub unsafe fn jump_loop_offset(this: *const Self) -> i32 { (*this).jump_loop_offset }
+    pub unsafe fn jump_loop_offset(&self) -> i32 { self.jump_loop_offset }
 
     #[inline]
-    pub unsafe fn resumable(this: *const Self) -> bool { (*this).resumable }
+    pub unsafe fn resumable(&self) -> bool { self.resumable }
 
     #[inline]
-    pub unsafe fn mark_resumable(this: *mut Self) { (*this).resumable = true; }
+    pub unsafe fn mark_resumable(&self) { self.m().resumable = true; }
 
     #[inline]
-    pub unsafe fn innermost(this: *const Self) -> bool { (*this).innermost }
+    pub unsafe fn innermost(&self) -> bool { self.innermost }
 
     #[inline]
-    pub unsafe fn mark_not_innermost(this: *mut Self) { (*this).innermost = false; }
+    pub unsafe fn mark_not_innermost(&self) { self.m().innermost = false; }
 
     #[inline]
-    pub unsafe fn resume_jump_targets(this: *const Self) -> *const ZoneVector<ResumeJumpTarget> {
-        &raw const (*this).resume_jump_targets
+    pub unsafe fn resume_jump_targets(&self) -> Ptr<ZoneVector<ResumeJumpTarget>> { self.resume_jump_targets.p() }
+
+    #[inline]
+    pub unsafe fn add_resume_target(&self, target: Ptr<ResumeJumpTarget>) {
+        self.resume_jump_targets.push_back_copy(target);
     }
 
     #[inline]
-    pub unsafe fn add_resume_target(this: *mut Self, target: *const ResumeJumpTarget) {
-        ZoneVector::push_back_copy(&raw mut (*this).resume_jump_targets, target);
-    }
+    pub unsafe fn assignments_mut(&self) -> Ptr<BytecodeLoopAssignments> { self.assignments.p() }
 
     #[inline]
-    pub unsafe fn assignments_mut(this: *mut Self) -> *mut BytecodeLoopAssignments { &raw mut (*this).assignments }
-
-    #[inline]
-    pub unsafe fn assignments(this: *const Self) -> *const BytecodeLoopAssignments { &raw const (*this).assignments }
+    pub unsafe fn assignments(&self) -> Ptr<BytecodeLoopAssignments> { self.assignments.p() }
 }
-
-rt::forward!(LoopInfo as Ctor<*mut LoopInfo, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 
 /// Analyze the bytecodes to find the loop ranges, loop nesting, loop assignments
 /// and liveness.  NOTE: The broker/serializer relies on the fact that an
@@ -206,88 +199,86 @@ pub struct BytecodeAnalysis {
     pub resume_jump_targets: ZoneVector<ResumeJumpTarget>,
     pub end_to_header: ZoneMapLess<i32, i32>,
     /// Sorted vector of LoopInfos, in order of loop header offset.
-    pub loop_infos: ConstVector<LoopInfo>,
+    pub loop_infos: Vector<LoopInfo>,
     pub osr_entry_point: i32,
-    pub liveness_map: optional<BytecodeLivenessMap>,
+    pub liveness_map: optional_3<BytecodeLivenessMap>,
     pub bytecode_count: i32,
 }
 
 impl BytecodeAnalysis {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneMapLess::destroy(&raw mut (*this).end_to_header); }
+    pub unsafe fn destroy(&self) { self.end_to_header.destroy(); }
+
+    /// Whether the bytecode at {offset} is in a loop or behind one.
+    #[inline]
+    pub unsafe fn is_in_or_behind_loop(&self, offset: i32) -> bool {
+        !self.loop_infos.empty() && offset >= self.loop_infos.index(0).loop_start()
+    }
 
     /// Get the top-level resume jump targets.
     #[inline]
-    pub unsafe fn resume_jump_targets(this: *const Self) -> *const ZoneVector<ResumeJumpTarget> {
-        &raw const (*this).resume_jump_targets
-    }
+    pub unsafe fn resume_jump_targets(&self) -> Ptr<ZoneVector<ResumeJumpTarget>> { self.resume_jump_targets.p() }
 
     /// In the case of OSR, the analysis also computes the (bytecode offset of the)
     /// OSR entry point from the {osr_bailout_id} that was given to the
     /// constructor.
     #[inline]
-    pub unsafe fn osr_entry_point(this: *const Self) -> i32 {
-        check_le_2!(0, (*this).osr_entry_point, c"0 <= osr_entry_point_");
-        (*this).osr_entry_point
+    pub unsafe fn osr_entry_point(&self) -> i32 {
+        check_le!(0, self.osr_entry_point, c"0 <= osr_entry_point_");
+        self.osr_entry_point
     }
 
     /// Return the osr_bailout_id (for verification purposes).
     #[inline]
-    pub unsafe fn osr_bailout_id(this: *const Self) -> BytecodeOffset { (*this).osr_bailout_id }
+    pub unsafe fn osr_bailout_id(&self) -> BytecodeOffset { self.osr_bailout_id }
 
     #[inline]
     // DCHECK(analyze_liveness);
-    pub unsafe fn liveness_map(this: *const Self) -> *const BytecodeLivenessMap {
-        optional::deref(&raw const (*this).liveness_map)
-    }
+    pub unsafe fn liveness_map(&self) -> Ptr<BytecodeLivenessMap> { self.liveness_map.deref() }
 }
 
 impl rt::Destroy for BytecodeAnalysis {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BytecodeAnalysis) { BytecodeAnalysis::destroy(this) }
+    unsafe fn destroy(this: *mut BytecodeAnalysis) { BytecodeAnalysis::destroy(&*this) }
 }
 
 impl BytecodeLoopAssignments {
-    pub unsafe fn construct(this: *mut Self, parameter_count: i32, register_count: i32, zone: *mut Zone) {
-        (*this).parameter_count = parameter_count;
-        (*this).bit_vector = Zone::make_bit_vector(zone, parameter_count.wrapping_add(register_count), zone);
+    pub unsafe fn construct(&self, parameter_count: i32, register_count: i32, zone: Ptr<Zone>) {
+        self.m().parameter_count = parameter_count;
+        self.m().bit_vector = zone.make_bit_vector(parameter_count.wrapping_add(register_count), zone);
     }
 
-    pub unsafe fn add(this: *mut Self, r: Register) {
+    pub unsafe fn add(&self, r: Register) {
         if r.is_parameter() {
-            BitVector::add((*this).bit_vector, r.to_parameter_index());
+            (*self.bit_vector).add(r.to_parameter_index());
         } else {
-            BitVector::add((*this).bit_vector, (*this).parameter_count.wrapping_add(r.index()));
+            (*self.bit_vector).add(self.parameter_count.wrapping_add(r.index()));
         }
     }
 
-    pub unsafe fn add_list(this: *mut Self, r: Register, count: u32) {
+    pub unsafe fn add_list(&self, r: Register, count: u32) {
         rt::dcheck!(!r.is_parameter());
-        BitVector::add_with_count((*this).bit_vector, (*this).parameter_count.wrapping_add(r.index()), count as i32);
+        (*self.bit_vector).add_with_count(self.parameter_count.wrapping_add(r.index()), count as i32);
     }
 
-    pub unsafe fn union_(this: *mut Self, other: *const Self) {
-        BitVector::union_((*this).bit_vector, (*other).bit_vector);
-    }
+    pub unsafe fn union_(&self, other: Ptr<Self>) { self.bit_vector.union_(other.bit_vector); }
 
     // DCHECK_GE(index, 0);
     // DCHECK_LT(index, parameter_count());
-    pub unsafe fn contains_parameter(this: *const Self, index: i32) -> bool {
-        BitVector::contains((*this).bit_vector, index)
-    }
+    pub unsafe fn contains_parameter(&self, index: i32) -> bool { self.bit_vector.contains(index) }
 
     // DCHECK_GE(index, 0);
     // DCHECK_LT(index, local_count());
-    pub unsafe fn contains_local(this: *const Self, index: i32) -> bool {
-        BitVector::contains((*this).bit_vector, (*this).parameter_count.wrapping_add(index))
+    pub unsafe fn contains_local(&self, index: i32) -> bool {
+        self.bit_vector.contains(self.parameter_count.wrapping_add(index))
     }
 }
 
 impl ResumeJumpTarget {
-    pub unsafe fn construct(this: *mut Self, suspend_id: i32, target_offset: i32, final_target_offset: i32) {
-        (*this).suspend_id = suspend_id;
-        (*this).target_offset = target_offset;
-        (*this).final_target_offset = final_target_offset;
+    pub unsafe fn construct(&self, suspend_id: i32, target_offset: i32, final_target_offset: i32) {
+        self.m().suspend_id = suspend_id;
+        self.m().target_offset = target_offset;
+        self.m().final_target_offset = final_target_offset;
     }
 
     /// Create a resume jump target representing an actual resume.
@@ -298,121 +289,121 @@ impl ResumeJumpTarget {
 
     /// Create a resume jump target at a loop header, which will have another
     /// resume jump after the loop header is crossed.
-    pub unsafe fn at_loop_header(loop_header_offset: i32, next: *const Self) -> Self {
-        rt::local!(v = Self::construct((*next).suspend_id(), loop_header_offset, (*next).target_offset()));
+    pub unsafe fn at_loop_header(loop_header_offset: i32, next: Ptr<Self>) -> Self {
+        rt::local!(v = Self::construct(next.suspend_id(), loop_header_offset, next.target_offset()));
         *v
     }
 }
 
 pub unsafe fn update_in_liveness_for_out_operand_array_destructure(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) {
-    let r = BytecodeArrayIterator::get_register_operand(iterator, 0);
-    let reg_count = BytecodeArrayIterator::get_register_count_operand(iterator, (0usize + 1) as i32);
+    let r = iterator.get_register_operand(0);
+    let reg_count = iterator.get_register_count_operand((0usize + 1) as i32);
     // DCHECK(!r.is_parameter());
-    BytecodeLivenessState::mark_registers_dead(in_liveness, r.index(), reg_count as i32);
+    in_liveness.mark_registers_dead(r.index(), reg_count as i32);
 }
 
 pub unsafe fn update_in_liveness_for_out_operand<const N: i32, const M: i32>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) {
-    let r = BytecodeArrayIterator::get_register_operand(iterator, N);
+    let r = iterator.get_register_operand(N);
     // DCHECK(!r.is_parameter());
-    BytecodeLivenessState::mark_registers_dead(in_liveness, r.index(), M);
+    in_liveness.mark_registers_dead(r.index(), M);
 }
 
 pub unsafe fn update_in_liveness_for_out_operand_2<const N: i32>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) {
-    let r = BytecodeArrayIterator::get_register_operand(iterator, N);
+    let r = iterator.get_register_operand(N);
     if !r.is_parameter() {
-        BytecodeLivenessState::mark_register_dead(in_liveness, r.index());
+        in_liveness.mark_register_dead(r.index());
     }
 }
 
-rt::forward!(*mut BytecodeLivenessState as UpdateInLivenessForOutOperand<{ Bytecode::ArrayDestructure as u8 }, { OperandType::RegOutList as u8 }, 0, 0>: update_in_liveness_for_out_operand(in_liveness: Self, iterator: *const BytecodeArrayIterator) = update_in_liveness_for_out_operand_array_destructure);
+rt::forward!(Ptr<BytecodeLivenessState> as UpdateInLivenessForOutOperand<{ Bytecode::ArrayDestructure as u8 }, { OperandType::RegOutList as u8 }, 0, 0>: update_in_liveness_for_out_operand(in_liveness: Self, iterator: Ptr<BytecodeArrayIterator>) = update_in_liveness_for_out_operand_array_destructure);
 
 impl<const N: u8, const M: usize, const K: i32>
-    UpdateInLivenessForOutOperand<N, { OperandType::RegOutPair as u8 }, M, K> for *mut BytecodeLivenessState
+    UpdateInLivenessForOutOperand<N, { OperandType::RegOutPair as u8 }, M, K> for Ptr<BytecodeLivenessState>
 {
     #[inline(always)]
-    unsafe fn update_in_liveness_for_out_operand(in_liveness: Self, iterator: *const BytecodeArrayIterator) {
+    unsafe fn update_in_liveness_for_out_operand(in_liveness: Self, iterator: Ptr<BytecodeArrayIterator>) {
         update_in_liveness_for_out_operand::<K, 2>(in_liveness, iterator)
     }
 }
 
-rt::forward!(*mut BytecodeLivenessState as UpdateInLivenessForOutOperand<{ Bytecode::ForInPrepare as u8 }, { OperandType::RegOutTriple as u8 }, 0, 0>: update_in_liveness_for_out_operand(in_liveness: Self, iterator: *const BytecodeArrayIterator) = update_in_liveness_for_out_operand::<0, 3>);
-rt::forward!(*mut BytecodeLivenessState as UpdateInLivenessForOutOperand<{ Bytecode::ForInStep as u8 }, { OperandType::RegInOut as u8 }, 0, 0>: update_in_liveness_for_out_operand(in_liveness: Self, iterator: *const BytecodeArrayIterator) = update_in_liveness_for_out_operand_2::<0>);
+rt::forward!(Ptr<BytecodeLivenessState> as UpdateInLivenessForOutOperand<{ Bytecode::ForInPrepare as u8 }, { OperandType::RegOutTriple as u8 }, 0, 0>: update_in_liveness_for_out_operand(in_liveness: Self, iterator: Ptr<BytecodeArrayIterator>) = update_in_liveness_for_out_operand::<0, 3>);
+rt::forward!(Ptr<BytecodeLivenessState> as UpdateInLivenessForOutOperand<{ Bytecode::ForInStep as u8 }, { OperandType::RegInOut as u8 }, 0, 0>: update_in_liveness_for_out_operand(in_liveness: Self, iterator: Ptr<BytecodeArrayIterator>) = update_in_liveness_for_out_operand_2::<0>);
 
 impl<const N: u8, const M: usize, const K: i32> UpdateInLivenessForOutOperand<N, { OperandType::RegOut as u8 }, M, K>
-    for *mut BytecodeLivenessState
+    for Ptr<BytecodeLivenessState>
 {
     #[inline(always)]
-    unsafe fn update_in_liveness_for_out_operand(in_liveness: Self, iterator: *const BytecodeArrayIterator) {
+    unsafe fn update_in_liveness_for_out_operand(in_liveness: Self, iterator: Ptr<BytecodeArrayIterator>) {
         update_in_liveness_for_out_operand_2::<K>(in_liveness, iterator)
     }
 }
 
 pub unsafe fn update_in_liveness_for_in_operand<const N: i32>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) {
-    let r = BytecodeArrayIterator::get_register_operand(iterator, N);
+    let r = iterator.get_register_operand(N);
     if !r.is_parameter() {
-        BytecodeLivenessState::mark_register_live(in_liveness, r.index());
+        in_liveness.mark_register_live(r.index());
     }
 }
 
 pub unsafe fn update_in_liveness_for_in_operand_reg_list(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) {
-    let r = BytecodeArrayIterator::get_register_operand(iterator, 1);
-    let reg_count = BytecodeArrayIterator::get_register_count_operand(iterator, (1usize + 1) as i32);
+    let r = iterator.get_register_operand(1);
+    let reg_count = iterator.get_register_count_operand((1usize + 1) as i32);
     if !r.is_parameter() {
-        BytecodeLivenessState::mark_registers_live(in_liveness, r.index(), reg_count as i32);
+        in_liveness.mark_registers_live(r.index(), reg_count as i32);
         // DCHECK_EQ(reg_count, 1);
     }
 }
 
 pub unsafe fn update_in_liveness_for_in_operand_reg_pair(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) {
-    let r = BytecodeArrayIterator::get_register_operand(iterator, 2);
+    let r = iterator.get_register_operand(2);
     // DCHECK(!r.is_parameter());
-    BytecodeLivenessState::mark_registers_live(in_liveness, r.index(), 2);
+    in_liveness.mark_registers_live(r.index(), 2);
 }
 
 impl<const N: u8, const M: usize, const K: i32> UpdateInLivenessForInOperand<N, { OperandType::Reg as u8 }, M, K>
-    for *mut BytecodeLivenessState
+    for Ptr<BytecodeLivenessState>
 {
     #[inline(always)]
-    unsafe fn update_in_liveness_for_in_operand(in_liveness: Self, iterator: *const BytecodeArrayIterator) {
+    unsafe fn update_in_liveness_for_in_operand(in_liveness: Self, iterator: Ptr<BytecodeArrayIterator>) {
         update_in_liveness_for_in_operand::<K>(in_liveness, iterator)
     }
 }
 
-rt::forward!(*mut BytecodeLivenessState as UpdateInLivenessForInOperand<{ Bytecode::ForInStep as u8 }, { OperandType::RegInOut as u8 }, 0, 0>: update_in_liveness_for_in_operand(in_liveness: Self, iterator: *const BytecodeArrayIterator) = update_in_liveness_for_in_operand::<0>);
+rt::forward!(Ptr<BytecodeLivenessState> as UpdateInLivenessForInOperand<{ Bytecode::ForInStep as u8 }, { OperandType::RegInOut as u8 }, 0, 0>: update_in_liveness_for_in_operand(in_liveness: Self, iterator: Ptr<BytecodeArrayIterator>) = update_in_liveness_for_in_operand::<0>);
 
-impl<const N: u8> UpdateInLivenessForInOperand<N, { OperandType::RegList as u8 }, 1, 0> for *mut BytecodeLivenessState {
+impl<const N: u8> UpdateInLivenessForInOperand<N, { OperandType::RegList as u8 }, 1, 0> for Ptr<BytecodeLivenessState> {
     #[inline(always)]
-    unsafe fn update_in_liveness_for_in_operand(in_liveness: Self, iterator: *const BytecodeArrayIterator) {
+    unsafe fn update_in_liveness_for_in_operand(in_liveness: Self, iterator: Ptr<BytecodeArrayIterator>) {
         update_in_liveness_for_in_operand_reg_list(in_liveness, iterator)
     }
 }
 
-rt::forward!(*mut BytecodeLivenessState as UpdateInLivenessForInOperand<{ Bytecode::ForInNext as u8 }, { OperandType::RegPair as u8 }, 2, 0>: update_in_liveness_for_in_operand(in_liveness: Self, iterator: *const BytecodeArrayIterator) = update_in_liveness_for_in_operand_reg_pair);
+rt::forward!(Ptr<BytecodeLivenessState> as UpdateInLivenessForInOperand<{ Bytecode::ForInNext as u8 }, { OperandType::RegPair as u8 }, 2, 0>: update_in_liveness_for_in_operand(in_liveness: Self, iterator: Ptr<BytecodeArrayIterator>) = update_in_liveness_for_in_operand_reg_pair);
 
 pub trait UpdateInLivenessForOutOperand<const BYTECODE: u8, const OPERAND_TYPE: u8, const I: usize, const N: i32>:
     Sized
 {
     unsafe fn update_in_liveness_for_out_operand(
-        in_liveness: *mut BytecodeLivenessState,
-        iterator: *const BytecodeArrayIterator,
+        in_liveness: Ptr<BytecodeLivenessState>,
+        iterator: Ptr<BytecodeArrayIterator>,
     );
 }
 
@@ -420,36 +411,36 @@ pub trait UpdateInLivenessForInOperand<const BYTECODE: u8, const OPERAND_TYPE: u
     Sized
 {
     unsafe fn update_in_liveness_for_in_operand(
-        in_liveness: *mut BytecodeLivenessState,
-        iterator: *const BytecodeArrayIterator,
+        in_liveness: Ptr<BytecodeLivenessState>,
+        iterator: Ptr<BytecodeArrayIterator>,
     );
 }
 
 pub unsafe fn update_in_liveness_with_usize_bytecode_array_iterator_read_write_accumulator<T: Copy>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
     p3: T,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
-    BytecodeLivenessState::mark_accumulator_dead(in_liveness);
+    in_liveness.mark_accumulator_dead();
     // DCHECK_IMPLIES(BytecodeOperands::clobbers_accumulator(implicit_register_use),
     //     !in_liveness->accumulator_is_live());
-    BytecodeLivenessState::mark_accumulator_live(in_liveness);
+    in_liveness.mark_accumulator_live();
     update_in_liveness_for_in_operand::<0>(in_liveness, iterator);
 }
 
 pub unsafe fn update_in_liveness_with_usize_read_write_accumulator<T: Copy>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
     p3: T,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
-    BytecodeLivenessState::mark_accumulator_dead(in_liveness);
+    in_liveness.mark_accumulator_dead();
     // DCHECK_IMPLIES(BytecodeOperands::clobbers_accumulator(implicit_register_use),
     //     !in_liveness->accumulator_is_live());
-    BytecodeLivenessState::mark_accumulator_live(in_liveness);
+    in_liveness.mark_accumulator_live();
 }
 
 pub unsafe fn update_in_liveness_with_usize_bytecode_array_iterator<
@@ -457,18 +448,18 @@ pub unsafe fn update_in_liveness_with_usize_bytecode_array_iterator<
     const OPERAND_TYPES0: u8,
     T: Copy,
 >(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
     p3: T,
 ) where
-    *mut BytecodeLivenessState: UpdateInLivenessForOutOperand<BYTECODE, OPERAND_TYPES0, 0, 0>,
+    Ptr<BytecodeLivenessState>: UpdateInLivenessForOutOperand<BYTECODE, OPERAND_TYPES0, 0, 0>,
 {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
     // DCHECK_IMPLIES(BytecodeOperands::clobbers_accumulator(implicit_register_use),
     //     !in_liveness->accumulator_is_live());
-    <*mut BytecodeLivenessState as UpdateInLivenessForOutOperand<BYTECODE, OPERAND_TYPES0, 0, 0>>::update_in_liveness_for_out_operand(in_liveness, iterator);
-    BytecodeLivenessState::mark_accumulator_live(in_liveness);
+    <Ptr<BytecodeLivenessState> as UpdateInLivenessForOutOperand<BYTECODE, OPERAND_TYPES0, 0, 0>>::update_in_liveness_for_out_operand(in_liveness, iterator);
+    in_liveness.mark_accumulator_live();
 }
 
 pub unsafe fn update_in_liveness_with_usize_write_accumulator_2<
@@ -478,19 +469,19 @@ pub unsafe fn update_in_liveness_with_usize_write_accumulator_2<
     const M: usize,
     const K: i32,
 >(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
     p3: T,
 ) where
-    *mut BytecodeLivenessState: UpdateInLivenessForInOperand<BYTECODE, N, M, K>,
+    Ptr<BytecodeLivenessState>: UpdateInLivenessForInOperand<BYTECODE, N, M, K>,
 {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
-    BytecodeLivenessState::mark_accumulator_dead(in_liveness);
+    in_liveness.mark_accumulator_dead();
     // DCHECK_IMPLIES(BytecodeOperands::clobbers_accumulator(implicit_register_use),
     //     !in_liveness->accumulator_is_live());
     update_in_liveness_for_in_operand::<0>(in_liveness, iterator);
-    <*mut BytecodeLivenessState as UpdateInLivenessForInOperand<BYTECODE, N, M, K>>::update_in_liveness_for_in_operand(
+    <Ptr<BytecodeLivenessState> as UpdateInLivenessForInOperand<BYTECODE, N, M, K>>::update_in_liveness_for_in_operand(
         in_liveness,
         iterator,
     );
@@ -502,48 +493,48 @@ pub unsafe fn update_in_liveness_with_usize_bytecode_array_iterator_write_accumu
     const N: u8,
     const M: usize,
 >(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
     p3: T,
 ) where
-    *mut BytecodeLivenessState: UpdateInLivenessForInOperand<BYTECODE, N, M, 0>,
+    Ptr<BytecodeLivenessState>: UpdateInLivenessForInOperand<BYTECODE, N, M, 0>,
 {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
-    BytecodeLivenessState::mark_accumulator_dead(in_liveness);
+    in_liveness.mark_accumulator_dead();
     // DCHECK_IMPLIES(BytecodeOperands::clobbers_accumulator(implicit_register_use),
     //     !in_liveness->accumulator_is_live());
-    <*mut BytecodeLivenessState as UpdateInLivenessForInOperand<BYTECODE, N, M, 0>>::update_in_liveness_for_in_operand(
+    <Ptr<BytecodeLivenessState> as UpdateInLivenessForInOperand<BYTECODE, N, M, 0>>::update_in_liveness_for_in_operand(
         in_liveness,
         iterator,
     );
 }
 
 pub unsafe fn update_in_liveness_with_usize_feedback_slot<const BYTECODE: u8, const OPERAND_TYPES2: u8, const N: i32>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
     p3: integer_sequence_4<usize>,
 ) where
-    *mut BytecodeLivenessState: UpdateInLivenessForInOperand<BYTECODE, OPERAND_TYPES2, 2, N>,
+    Ptr<BytecodeLivenessState>: UpdateInLivenessForInOperand<BYTECODE, OPERAND_TYPES2, 2, N>,
 {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
-    BytecodeLivenessState::mark_accumulator_dead(in_liveness);
+    in_liveness.mark_accumulator_dead();
     // DCHECK_IMPLIES(BytecodeOperands::clobbers_accumulator(implicit_register_use),
     //     !in_liveness->accumulator_is_live());
     update_in_liveness_for_in_operand::<0>(in_liveness, iterator);
     update_in_liveness_for_in_operand::<1>(in_liveness, iterator);
-    <*mut BytecodeLivenessState as UpdateInLivenessForInOperand<BYTECODE, OPERAND_TYPES2, 2, N>>::update_in_liveness_for_in_operand(in_liveness, iterator);
+    <Ptr<BytecodeLivenessState> as UpdateInLivenessForInOperand<BYTECODE, OPERAND_TYPES2, 2, N>>::update_in_liveness_for_in_operand(in_liveness, iterator);
 }
 
 pub unsafe fn update_in_liveness_with_usize_reg_call_property2(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
     p3: integer_sequence_5<usize>,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
-    BytecodeLivenessState::mark_accumulator_dead(in_liveness);
+    in_liveness.mark_accumulator_dead();
     // DCHECK_IMPLIES(BytecodeOperands::clobbers_accumulator(implicit_register_use),
     //     !in_liveness->accumulator_is_live());
     update_in_liveness_for_in_operand::<0>(in_liveness, iterator);
@@ -561,19 +552,19 @@ pub unsafe fn update_in_liveness_with_usize_bytecode_array_iterator_2<
     const L: u8,
     const N2: usize,
 >(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
     p3: T,
 ) where
-    *mut BytecodeLivenessState:
+    Ptr<BytecodeLivenessState>:
         UpdateInLivenessForOutOperand<BYTECODE, N, M, K> + UpdateInLivenessForInOperand<BYTECODE, L, N2, 0>,
 {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
     // DCHECK_IMPLIES(BytecodeOperands::clobbers_accumulator(implicit_register_use),
     //     !in_liveness->accumulator_is_live());
-    <*mut BytecodeLivenessState as UpdateInLivenessForOutOperand<BYTECODE, N, M, K>>::update_in_liveness_for_out_operand(in_liveness, iterator);
-    <*mut BytecodeLivenessState as UpdateInLivenessForInOperand<BYTECODE, L, N2, 0>>::update_in_liveness_for_in_operand(
+    <Ptr<BytecodeLivenessState> as UpdateInLivenessForOutOperand<BYTECODE, N, M, K>>::update_in_liveness_for_out_operand(in_liveness, iterator);
+    <Ptr<BytecodeLivenessState> as UpdateInLivenessForInOperand<BYTECODE, L, N2, 0>>::update_in_liveness_for_in_operand(
         in_liveness,
         iterator,
     );
@@ -587,30 +578,30 @@ pub unsafe fn update_in_liveness_with_usize_bytecode_liveness_state<
     const M: usize,
     const K: i32,
 >(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
     p3: T,
 ) where
-    *mut BytecodeLivenessState: UpdateInLivenessForInOperand<BYTECODE, OPERAND_TYPES1, M, K>,
+    Ptr<BytecodeLivenessState>: UpdateInLivenessForInOperand<BYTECODE, OPERAND_TYPES1, M, K>,
 {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
-    BytecodeLivenessState::mark_accumulator_dead(in_liveness);
+    in_liveness.mark_accumulator_dead();
     // DCHECK_IMPLIES(BytecodeOperands::clobbers_accumulator(implicit_register_use),
     //     !in_liveness->accumulator_is_live());
-    BytecodeLivenessState::mark_accumulator_live(in_liveness);
+    in_liveness.mark_accumulator_live();
     update_in_liveness_for_in_operand::<N>(in_liveness, iterator);
-    <*mut BytecodeLivenessState as UpdateInLivenessForInOperand<BYTECODE, OPERAND_TYPES1, M, K>>::update_in_liveness_for_in_operand(in_liveness, iterator);
+    <Ptr<BytecodeLivenessState> as UpdateInLivenessForInOperand<BYTECODE, OPERAND_TYPES1, M, K>>::update_in_liveness_for_in_operand(in_liveness, iterator);
 }
 
 pub unsafe fn update_in_liveness_with_usize_write_accumulator<T: Copy>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
     p3: T,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
-    BytecodeLivenessState::mark_accumulator_dead(in_liveness);
+    in_liveness.mark_accumulator_dead();
     // DCHECK_IMPLIES(BytecodeOperands::clobbers_accumulator(implicit_register_use),
     //     !in_liveness->accumulator_is_live());
 }
@@ -621,32 +612,32 @@ pub unsafe fn update_in_liveness_with_usize_read_write_accumulator_2<
     const M: i32,
     const K: i32,
 >(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
     p3: T,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
-    BytecodeLivenessState::mark_accumulator_dead(in_liveness);
+    in_liveness.mark_accumulator_dead();
     // DCHECK_IMPLIES(BytecodeOperands::clobbers_accumulator(implicit_register_use),
     //     !in_liveness->accumulator_is_live());
-    BytecodeLivenessState::mark_accumulator_live(in_liveness);
+    in_liveness.mark_accumulator_live();
     update_in_liveness_for_in_operand::<N>(in_liveness, iterator);
     update_in_liveness_for_in_operand::<M>(in_liveness, iterator);
     update_in_liveness_for_in_operand::<K>(in_liveness, iterator);
 }
 
 pub unsafe fn update_in_liveness_with_usize_reg_debug_break4(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
     p3: integer_sequence_4<usize>,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
-    BytecodeLivenessState::mark_accumulator_dead(in_liveness);
+    in_liveness.mark_accumulator_dead();
     // DCHECK_IMPLIES(BytecodeOperands::clobbers_accumulator(implicit_register_use),
     //     !in_liveness->accumulator_is_live());
-    BytecodeLivenessState::mark_accumulator_live(in_liveness);
+    in_liveness.mark_accumulator_live();
     update_in_liveness_for_in_operand::<0>(in_liveness, iterator);
     update_in_liveness_for_in_operand::<1>(in_liveness, iterator);
     update_in_liveness_for_in_operand::<2>(in_liveness, iterator);
@@ -654,36 +645,36 @@ pub unsafe fn update_in_liveness_with_usize_reg_debug_break4(
 }
 
 pub unsafe fn update_in_liveness_with_usize_2<T: Copy, const N: i32>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
     p3: T,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
     // DCHECK_IMPLIES(BytecodeOperands::clobbers_accumulator(implicit_register_use),
     //     !in_liveness->accumulator_is_live());
-    BytecodeLivenessState::mark_accumulator_live(in_liveness);
+    in_liveness.mark_accumulator_live();
     update_in_liveness_for_in_operand::<0>(in_liveness, iterator);
     update_in_liveness_for_in_operand::<N>(in_liveness, iterator);
 }
 
 pub unsafe fn update_in_liveness_with_usize_3(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
-    p3: integer_sequence<usize>,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
+    p3: integer_sequence_3<usize>,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
     // DCHECK_IMPLIES(BytecodeOperands::clobbers_accumulator(implicit_register_use),
     //     !in_liveness->accumulator_is_live());
-    BytecodeLivenessState::mark_accumulator_live(in_liveness);
+    in_liveness.mark_accumulator_live();
     update_in_liveness_for_in_operand::<0>(in_liveness, iterator);
 }
 
 pub unsafe fn update_in_liveness_with_usize_3_reg_out_pair(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
-    p3: integer_sequence<usize>,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
+    p3: integer_sequence_3<usize>,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
@@ -695,21 +686,21 @@ pub unsafe fn update_in_liveness_with_usize_3_reg_out_pair(
 }
 
 pub unsafe fn update_in_liveness_with_usize<T: Copy>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
     p3: T,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
     // DCHECK_IMPLIES(BytecodeOperands::clobbers_accumulator(implicit_register_use),
     //     !in_liveness->accumulator_is_live());
-    BytecodeLivenessState::mark_accumulator_live(in_liveness);
+    in_liveness.mark_accumulator_live();
 }
 
 pub unsafe fn update_in_liveness_with_usize_3_reg(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
-    p3: integer_sequence<usize>,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
+    p3: integer_sequence_3<usize>,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
@@ -720,8 +711,8 @@ pub unsafe fn update_in_liveness_with_usize_3_reg(
 }
 
 pub unsafe fn update_in_liveness_with_usize_bytecode_array_iterator_none<T: Copy>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
     p3: T,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
@@ -732,46 +723,43 @@ pub unsafe fn update_in_liveness_with_usize_bytecode_array_iterator_none<T: Copy
 }
 
 pub unsafe fn update_in_liveness_with_usize_3_reg_count(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
-    p3: integer_sequence<usize>,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
+    p3: integer_sequence_3<usize>,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // The generator object has to be live.
-    let generator_reg = BytecodeArrayIterator::get_register_operand(iterator, 0);
+    let generator_reg = iterator.get_register_operand(0);
     // DCHECK(!generator_reg.is_parameter());
-    BytecodeLivenessState::mark_register_live(in_liveness, generator_reg.index());
+    in_liveness.mark_register_live(generator_reg.index());
 }
 
 pub unsafe fn update_in_liveness_with_usize_read_accumulator_write_short_star<const BYTECODE: u8>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
-    p3: integer_sequence_0<usize>,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
+    p3: integer_sequence<usize>,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // Otherwise, walk all accumulator and register writes and reads.
     // DCHECK_IMPLIES(BytecodeOperands::clobbers_accumulator(implicit_register_use),
     //     !in_liveness->accumulator_is_live());
-    BytecodeLivenessState::mark_register_dead(
-        in_liveness,
-        Register::from_short_star(Bytecode::from_raw(BYTECODE)).index(),
-    );
-    BytecodeLivenessState::mark_accumulator_live(in_liveness);
+    in_liveness.mark_register_dead(Register::from_short_star(Bytecode::from_raw(BYTECODE)).index());
+    in_liveness.mark_accumulator_live();
 }
 
 pub unsafe fn update_in_liveness_with_usize_u_imm(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
     p3: integer_sequence_4<usize>,
 ) {
     // Special case Suspend and Resume to just pass through liveness.
     // The generator object has to be live.
-    let generator_reg = BytecodeArrayIterator::get_register_operand(iterator, 0);
+    let generator_reg = iterator.get_register_operand(0);
     // DCHECK(!generator_reg.is_parameter());
-    BytecodeLivenessState::mark_register_live(in_liveness, generator_reg.index());
+    in_liveness.mark_register_live(generator_reg.index());
     // Suspend additionally reads and returns the accumulator
     // DCHECK(Bytecodes::reads_accumulator(bytecode));
-    BytecodeLivenessState::mark_accumulator_live(in_liveness);
+    in_liveness.mark_accumulator_live();
 }
 
 impl<const BYTECODE: u8, const OPERAND_TYPES2: u8, const N: i32>
@@ -782,24 +770,24 @@ impl<const BYTECODE: u8, const OPERAND_TYPES2: u8, const N: i32>
         OPERAND_TYPES2,
         { OperandType::FeedbackSlot as u8 },
         N,
-    > for *mut BytecodeLivenessState
+    > for Ptr<BytecodeLivenessState>
 where
     Self: UpdateInLivenessForInOperand<BYTECODE, OPERAND_TYPES2, 2, N>,
 {
     #[inline(always)]
     unsafe fn update_in_liveness(
         in_liveness: Self,
-        iterator: *const BytecodeArrayIterator,
+        iterator: Ptr<BytecodeArrayIterator>,
         p3: integer_sequence_4<usize>,
     ) {
         update_in_liveness_with_usize_feedback_slot::<BYTECODE, OPERAND_TYPES2, N>(in_liveness, iterator, p3)
     }
 }
 
-rt::forward!(*mut BytecodeLivenessState as UpdateInLiveness<{ Bytecode::DebugBreak4 as u8 }, { implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }, 0>: update_in_liveness(in_liveness: Self, iterator: *const BytecodeArrayIterator, p3: integer_sequence_4<usize>) = update_in_liveness_with_usize_reg_debug_break4);
-rt::forward!(*mut BytecodeLivenessState as UpdateInLiveness_2<{ Bytecode::FindNonDefaultConstructorOrConstruct as u8 }, { implicit_register_use::NONE }, { OperandType::Reg as u8 }, { OperandType::RegOutPair as u8 }>: update_in_liveness(in_liveness: Self, iterator: *const BytecodeArrayIterator, p3: integer_sequence<usize>) = update_in_liveness_with_usize_3_reg_out_pair);
-rt::forward!(*mut BytecodeLivenessState as UpdateInLiveness_2<{ Bytecode::ResumeGenerator as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::RegOutList as u8 }, { OperandType::RegCount as u8 }>: update_in_liveness(in_liveness: Self, iterator: *const BytecodeArrayIterator, p3: integer_sequence<usize>) = update_in_liveness_with_usize_3_reg_count);
-rt::forward!(*mut BytecodeLivenessState as UpdateInLiveness<{ Bytecode::SuspendGenerator as u8 }, { implicit_register_use::READ_ACCUMULATOR }, { OperandType::RegList as u8 }, { OperandType::RegCount as u8 }, { OperandType::UImm as u8 }, 0>: update_in_liveness(in_liveness: Self, iterator: *const BytecodeArrayIterator, p3: integer_sequence_4<usize>) = update_in_liveness_with_usize_u_imm);
+rt::forward!(Ptr<BytecodeLivenessState> as UpdateInLiveness<{ Bytecode::DebugBreak4 as u8 }, { implicit_register_use::READ_WRITE_ACCUMULATOR }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }, { OperandType::Reg as u8 }, 0>: update_in_liveness(in_liveness: Self, iterator: Ptr<BytecodeArrayIterator>, p3: integer_sequence_4<usize>) = update_in_liveness_with_usize_reg_debug_break4);
+rt::forward!(Ptr<BytecodeLivenessState> as UpdateInLiveness_2<{ Bytecode::FindNonDefaultConstructorOrConstruct as u8 }, { implicit_register_use::NONE }, { OperandType::Reg as u8 }, { OperandType::RegOutPair as u8 }>: update_in_liveness(in_liveness: Self, iterator: Ptr<BytecodeArrayIterator>, p3: integer_sequence_3<usize>) = update_in_liveness_with_usize_3_reg_out_pair);
+rt::forward!(Ptr<BytecodeLivenessState> as UpdateInLiveness_2<{ Bytecode::ResumeGenerator as u8 }, { implicit_register_use::WRITE_ACCUMULATOR }, { OperandType::RegOutList as u8 }, { OperandType::RegCount as u8 }>: update_in_liveness(in_liveness: Self, iterator: Ptr<BytecodeArrayIterator>, p3: integer_sequence_3<usize>) = update_in_liveness_with_usize_3_reg_count);
+rt::forward!(Ptr<BytecodeLivenessState> as UpdateInLiveness<{ Bytecode::SuspendGenerator as u8 }, { implicit_register_use::READ_ACCUMULATOR }, { OperandType::RegList as u8 }, { OperandType::RegCount as u8 }, { OperandType::UImm as u8 }, 0>: update_in_liveness(in_liveness: Self, iterator: Ptr<BytecodeArrayIterator>, p3: integer_sequence_4<usize>) = update_in_liveness_with_usize_u_imm);
 
 pub trait UpdateInLiveness<
     const BYTECODE: u8,
@@ -811,8 +799,8 @@ pub trait UpdateInLiveness<
 >: Sized
 {
     unsafe fn update_in_liveness(
-        in_liveness: *mut BytecodeLivenessState,
-        iterator: *const BytecodeArrayIterator,
+        in_liveness: Ptr<BytecodeLivenessState>,
+        iterator: Ptr<BytecodeArrayIterator>,
         p3: integer_sequence_4<usize>,
     );
 }
@@ -825,15 +813,15 @@ pub trait UpdateInLiveness_2<
 >: Sized
 {
     unsafe fn update_in_liveness(
-        in_liveness: *mut BytecodeLivenessState,
-        iterator: *const BytecodeArrayIterator,
-        p3: integer_sequence<usize>,
+        in_liveness: Ptr<BytecodeLivenessState>,
+        iterator: Ptr<BytecodeArrayIterator>,
+        p3: integer_sequence_3<usize>,
     );
 }
 
 pub unsafe fn update_in_liveness_read_write_accumulator_bytecode_liveness_state<T: Copy>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) {
     update_in_liveness_with_usize_bytecode_array_iterator_read_write_accumulator::<T>(
         in_liveness,
@@ -843,17 +831,17 @@ pub unsafe fn update_in_liveness_read_write_accumulator_bytecode_liveness_state<
 }
 
 pub unsafe fn update_in_liveness_read_write_accumulator_bytecode_array_iterator<T: Copy>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) {
     update_in_liveness_with_usize_read_write_accumulator::<T>(in_liveness, iterator, rt::zeroed::<T>());
 }
 
 pub unsafe fn update_in_liveness_2<const BYTECODE: u8, const OPERAND_TYPES0: u8, T: Copy>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) where
-    *mut BytecodeLivenessState: UpdateInLivenessForOutOperand<BYTECODE, OPERAND_TYPES0, 0, 0>,
+    Ptr<BytecodeLivenessState>: UpdateInLivenessForOutOperand<BYTECODE, OPERAND_TYPES0, 0, 0>,
 {
     update_in_liveness_with_usize_bytecode_array_iterator::<BYTECODE, OPERAND_TYPES0, T>(
         in_liveness,
@@ -869,10 +857,10 @@ pub unsafe fn update_in_liveness_write_accumulator<
     const M: usize,
     const K: i32,
 >(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) where
-    *mut BytecodeLivenessState: UpdateInLivenessForInOperand<BYTECODE, N, M, K>,
+    Ptr<BytecodeLivenessState>: UpdateInLivenessForInOperand<BYTECODE, N, M, K>,
 {
     update_in_liveness_with_usize_write_accumulator_2::<BYTECODE, T, N, M, K>(in_liveness, iterator, rt::zeroed::<T>());
 }
@@ -883,10 +871,10 @@ pub unsafe fn update_in_liveness_write_accumulator_bytecode_liveness_state<
     const N: u8,
     const M: usize,
 >(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) where
-    *mut BytecodeLivenessState: UpdateInLivenessForInOperand<BYTECODE, N, M, 0>,
+    Ptr<BytecodeLivenessState>: UpdateInLivenessForInOperand<BYTECODE, N, M, 0>,
 {
     update_in_liveness_with_usize_bytecode_array_iterator_write_accumulator::<BYTECODE, T, N, M>(
         in_liveness,
@@ -903,13 +891,13 @@ pub unsafe fn update_in_liveness_reg<
     const OPERAND_TYPES3: u8,
     const N: i32,
 >(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) where
-    *mut BytecodeLivenessState:
+    Ptr<BytecodeLivenessState>:
         UpdateInLiveness<BYTECODE, IMPLICIT_REGISTER_USE, OPERAND_TYPES1, OPERAND_TYPES2, OPERAND_TYPES3, N>,
 {
-    <*mut BytecodeLivenessState as UpdateInLiveness<
+    <Ptr<BytecodeLivenessState> as UpdateInLiveness<
         BYTECODE,
         IMPLICIT_REGISTER_USE,
         OPERAND_TYPES1,
@@ -920,8 +908,8 @@ pub unsafe fn update_in_liveness_reg<
 }
 
 pub unsafe fn update_in_liveness_write_accumulator_reg(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) {
     update_in_liveness_with_usize_reg_call_property2(in_liveness, iterator, rt::zeroed!(integer_sequence_5<usize>));
 }
@@ -935,10 +923,10 @@ pub unsafe fn update_in_liveness_3<
     const L: u8,
     const N2: usize,
 >(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) where
-    *mut BytecodeLivenessState:
+    Ptr<BytecodeLivenessState>:
         UpdateInLivenessForOutOperand<BYTECODE, N, M, K> + UpdateInLivenessForInOperand<BYTECODE, L, N2, 0>,
 {
     update_in_liveness_with_usize_bytecode_array_iterator_2::<BYTECODE, T, N, M, K, L, N2>(
@@ -956,10 +944,10 @@ pub unsafe fn update_in_liveness_read_write_accumulator<
     const M: usize,
     const K: i32,
 >(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) where
-    *mut BytecodeLivenessState: UpdateInLivenessForInOperand<BYTECODE, OPERAND_TYPES1, M, K>,
+    Ptr<BytecodeLivenessState>: UpdateInLivenessForInOperand<BYTECODE, OPERAND_TYPES1, M, K>,
 {
     update_in_liveness_with_usize_bytecode_liveness_state::<BYTECODE, OPERAND_TYPES1, T, N, M, K>(
         in_liveness,
@@ -969,31 +957,31 @@ pub unsafe fn update_in_liveness_read_write_accumulator<
 }
 
 pub unsafe fn update_in_liveness_write_accumulator_bytecode_array_iterator<T: Copy>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) {
     update_in_liveness_with_usize_write_accumulator::<T>(in_liveness, iterator, rt::zeroed::<T>());
 }
 
 pub unsafe fn update_in_liveness_read_write_accumulator_reg<T: Copy, const N: i32, const M: i32, const K: i32>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) {
     update_in_liveness_with_usize_read_write_accumulator_2::<T, N, M, K>(in_liveness, iterator, rt::zeroed::<T>());
 }
 
 pub unsafe fn update_in_liveness_reg_bytecode_liveness_state<T: Copy, const N: i32>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) {
     update_in_liveness_with_usize_2::<T, N>(in_liveness, iterator, rt::zeroed::<T>());
 }
 
 pub unsafe fn update_in_liveness_reg_bytecode_liveness_state_2(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) {
-    update_in_liveness_with_usize_3(in_liveness, iterator, rt::zeroed!(integer_sequence<usize>));
+    update_in_liveness_with_usize_3(in_liveness, iterator, rt::zeroed!(integer_sequence_3<usize>));
 }
 
 pub unsafe fn update_in_liveness_reg_bytecode_liveness_state_3<
@@ -1002,52 +990,52 @@ pub unsafe fn update_in_liveness_reg_bytecode_liveness_state_3<
     const OPERAND_TYPES1: u8,
     const OPERAND_TYPES2: u8,
 >(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) where
-    *mut BytecodeLivenessState: UpdateInLiveness_2<BYTECODE, IMPLICIT_REGISTER_USE, OPERAND_TYPES1, OPERAND_TYPES2>,
+    Ptr<BytecodeLivenessState>: UpdateInLiveness_2<BYTECODE, IMPLICIT_REGISTER_USE, OPERAND_TYPES1, OPERAND_TYPES2>,
 {
-    <*mut BytecodeLivenessState as UpdateInLiveness_2<
+    <Ptr<BytecodeLivenessState> as UpdateInLiveness_2<
         BYTECODE,
         IMPLICIT_REGISTER_USE,
         OPERAND_TYPES1,
         OPERAND_TYPES2,
-    >>::update_in_liveness(in_liveness, iterator, rt::zeroed!(integer_sequence<usize>));
+    >>::update_in_liveness(in_liveness, iterator, rt::zeroed!(integer_sequence_3<usize>));
 }
 
 pub unsafe fn update_in_liveness<T: Copy>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) {
     update_in_liveness_with_usize::<T>(in_liveness, iterator, rt::zeroed::<T>());
 }
 
-pub unsafe fn update_in_liveness_none(in_liveness: *mut BytecodeLivenessState, iterator: *const BytecodeArrayIterator) {
-    update_in_liveness_with_usize_3_reg(in_liveness, iterator, rt::zeroed!(integer_sequence<usize>));
+pub unsafe fn update_in_liveness_none(in_liveness: Ptr<BytecodeLivenessState>, iterator: Ptr<BytecodeArrayIterator>) {
+    update_in_liveness_with_usize_3_reg(in_liveness, iterator, rt::zeroed!(integer_sequence_3<usize>));
 }
 
 pub unsafe fn update_in_liveness_none_reg<T: Copy>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) {
     update_in_liveness_with_usize_bytecode_array_iterator_none::<T>(in_liveness, iterator, rt::zeroed::<T>());
 }
 
 pub unsafe fn update_in_liveness_read_accumulator_write_short_star<const BYTECODE: u8>(
-    in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) {
     update_in_liveness_with_usize_read_accumulator_write_short_star::<BYTECODE>(
         in_liveness,
         iterator,
-        rt::zeroed!(integer_sequence_0<usize>),
+        rt::zeroed!(integer_sequence<usize>),
     );
 }
 
 pub unsafe fn ensure_out_liveness_is_not_alias_no_is_first_update(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut BytecodeLivenessState,
-    zone: *mut Zone,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<BytecodeLivenessState>,
+    zone: Ptr<Zone>,
 ) {
     // We should have copied the next bytecode's in liveness already in the
     // first pass, so on subsequent passes this should already not be an alias.
@@ -1055,35 +1043,34 @@ pub unsafe fn ensure_out_liveness_is_not_alias_no_is_first_update(
 }
 
 pub unsafe fn ensure_out_liveness_is_not_alias_is_first_update(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut BytecodeLivenessState,
-    zone: *mut Zone,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<BytecodeLivenessState>,
+    zone: Ptr<Zone>,
 ) {
-    if (*liveness).out == next_bytecode_in_liveness {
+    if liveness.out == next_bytecode_in_liveness {
         // If the out-liveness is aliasing the next bytecode's in-liveness,
         // reallocate it and copy the data to the newly allocated state.
-        (*liveness).out =
-            Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, next_bytecode_in_liveness, zone);
+        liveness.m().out = zone.make_bytecode_liveness_state_bytecode_liveness_state(next_bytecode_in_liveness, zone);
     }
 }
 
 pub unsafe fn update_out_liveness<const BYTECODE: u8>(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     // On subsequent updates, only update out-liveness manually if it isn't
     // already aliasing the next bytecode's in-liveness.
-    if (*liveness).out == next_bytecode_in_liveness {
+    if liveness.out == next_bytecode_in_liveness {
         return;
     }
     // Special case Suspend and Resume to just pass through liveness.
     if BYTECODE == Bytecode::SuspendGenerator as u8 || BYTECODE == Bytecode::ResumeGenerator as u8 {
         // DCHECK_NOT_NULL(next_bytecode_in_liveness);
-        BytecodeLivenessState::union_((*liveness).out, next_bytecode_in_liveness);
+        liveness.out.union_(next_bytecode_in_liveness);
         return;
     }
     // Special case switch_on_generator_state to ignore resume liveness, since that's
@@ -1091,7 +1078,7 @@ pub unsafe fn update_out_liveness<const BYTECODE: u8>(
     // generator register itself for the resumes.
     if BYTECODE == Bytecode::SwitchOnGeneratorState as u8 {
         // DCHECK_NOT_NULL(next_bytecode_in_liveness);
-        BytecodeLivenessState::union_((*liveness).out, next_bytecode_in_liveness);
+        liveness.out.union_(next_bytecode_in_liveness);
         return;
     }
     // Update from next bytecode (unless there isn't one or this is an
@@ -1101,47 +1088,46 @@ pub unsafe fn update_out_liveness<const BYTECODE: u8>(
         && !Bytecodes::returns(Bytecode::from_raw(BYTECODE))
         && !Bytecodes::unconditionally_throws(Bytecode::from_raw(BYTECODE))
     {
-        BytecodeLivenessState::union_((*liveness).out, next_bytecode_in_liveness);
+        liveness.out.union_(next_bytecode_in_liveness);
     }
     // DCHECK_NOT_NULL(liveness.out);
     // Update from jump target (if any). Skip loops, we update these manually in
     // the liveness iterations.
     if Bytecodes::is_forward_jump(Bytecode::from_raw(BYTECODE)) {
-        let target_offset = BytecodeArrayIterator::get_jump_target_offset(iterator);
+        let target_offset = iterator.get_jump_target_offset();
         ensure_out_liveness_is_not_alias_no_is_first_update(liveness, next_bytecode_in_liveness, zone);
-        BytecodeLivenessState::union_((*liveness).out, (*liveness_map).get_in_liveness(target_offset));
+        liveness.out.union_(liveness_map.get_in_liveness(target_offset));
     } else if Bytecodes::is_switch(Bytecode::from_raw(BYTECODE)) {
         ensure_out_liveness_is_not_alias_no_is_first_update(liveness, next_bytecode_in_liveness, zone);
-        let range = BytecodeArrayIterator::get_jump_table_target_offsets(iterator);
-        let mut begin = JumpTableTargetOffsets::begin(&raw const range);
-        let end = JumpTableTargetOffsets::end(&raw const range);
-        while JumpTableTargetOffsetsIterator::ne(&raw mut begin, &raw const end) {
-            let entry = JumpTableTargetOffsetsIterator::deref(&raw mut begin);
-            BytecodeLivenessState::union_((*liveness).out, (*liveness_map).get_in_liveness(entry.target_offset));
-            JumpTableTargetOffsetsIterator::inc(&raw mut begin);
+        let range = iterator.get_jump_table_target_offsets();
+        let begin = range.begin();
+        let end = range.end();
+        while begin.ne(end.p()) {
+            let entry = begin.deref();
+            liveness.out.union_(liveness_map.get_in_liveness(entry.target_offset));
+            begin.inc();
         }
     }
     // Update from exception handler (if any).
     if !Bytecodes::is_without_external_side_effects(Bytecode::from_raw(BYTECODE)) {
         // TODO(leszeks): We should look up this range only once per entry.
         rt::local!(table = HandlerTable::construct_from_bytecode_array(bytecode_array.deref()));
-        let handler_index =
-            HandlerTable::lookup_handler_index_for_range(table, BytecodeArrayIterator::current_offset(iterator));
+        let handler_index = table.lookup_handler_index_for_range(iterator.current_offset());
         if handler_index != HandlerTable::NO_HANDLER_FOUND {
             let index = handler_index as u32;
             ensure_out_liveness_is_not_alias_no_is_first_update(liveness, next_bytecode_in_liveness, zone);
-            let was_accumulator_live = BytecodeLivenessState::accumulator_is_live((*liveness).out);
-            BytecodeLivenessState::union_((*liveness).out, {
-                let a = HandlerTable::get_range_handler(table, index);
-                (*liveness_map).get_in_liveness(a)
+            let was_accumulator_live = liveness.out.accumulator_is_live();
+            liveness.out.union_({
+                let a = table.get_range_handler(index);
+                liveness_map.get_in_liveness(a)
             });
-            BytecodeLivenessState::mark_register_live((*liveness).out, HandlerTable::get_range_data(table, index));
+            liveness.out.mark_register_live(table.get_range_data(index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
                 // because it's live coming into the handler. So, kill the accumulator
                 // if the handler is the only thing that made it live.
-                BytecodeLivenessState::mark_accumulator_dead((*liveness).out);
+                liveness.out.mark_accumulator_dead();
                 // TODO(leszeks): Ideally the accumulator wouldn't be considered live at
                 // the start of the handler, but looking up if the current bytecode is
                 // the start of a handler is not free, so we should only do it if we
@@ -1152,19 +1138,19 @@ pub unsafe fn update_out_liveness<const BYTECODE: u8>(
 }
 
 pub unsafe fn update_out_liveness_is_first_update<const BYTECODE: u8>(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     // On subsequent updates, only update out-liveness manually if it isn't
     // already aliasing the next bytecode's in-liveness.
     // Special case Suspend and Resume to just pass through liveness.
     if BYTECODE == Bytecode::SuspendGenerator as u8 || BYTECODE == Bytecode::ResumeGenerator as u8 {
         // DCHECK_NOT_NULL(next_bytecode_in_liveness);
-        (*liveness).out = next_bytecode_in_liveness;
+        liveness.m().out = next_bytecode_in_liveness;
         return;
     }
     // Special case switch_on_generator_state to ignore resume liveness, since that's
@@ -1174,12 +1160,11 @@ pub unsafe fn update_out_liveness_is_first_update<const BYTECODE: u8>(
         // DCHECK_NOT_NULL(next_bytecode_in_liveness);
         // The generator register won't be live in the fallthrough, so copy the
         // liveness and make it live here.
-        let generator_reg = BytecodeArrayIterator::get_register_operand(iterator, 0);
+        let generator_reg = iterator.get_register_operand(0);
         // DCHECK(!generator_reg.is_parameter());
         // DCHECK(!next_bytecode_in_liveness->register_is_live(generator_reg.index()));
-        (*liveness).out =
-            Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, next_bytecode_in_liveness, zone);
-        BytecodeLivenessState::mark_register_live((*liveness).out, generator_reg.index());
+        liveness.m().out = zone.make_bytecode_liveness_state_bytecode_liveness_state(next_bytecode_in_liveness, zone);
+        liveness.out.mark_register_live(generator_reg.index());
         return;
     }
     // Update from next bytecode (unless there isn't one or this is an
@@ -1193,56 +1178,51 @@ pub unsafe fn update_out_liveness_is_first_update<const BYTECODE: u8>(
         // the next liveness, and can directly alias it -- we'll allocate a new
         // one using ensure_out_liveness_is_not_alias if it needs to be mutated.
         // DCHECK_NULL(liveness.out);
-        (*liveness).out = next_bytecode_in_liveness;
+        liveness.m().out = next_bytecode_in_liveness;
     } else {
         // Otherwise, on the first allocation we need to make sure that there is an
         // allocated out liveness.
         // DCHECK_NULL(liveness.out);
-        (*liveness).out = Zone::make_bytecode_liveness_state_i32(
-            zone,
-            BytecodeArray::register_count(bytecode_array.arrow().arrow().arrow()),
-            zone,
-        );
+        liveness.m().out = zone.make_bytecode_liveness_state_i32(bytecode_array.register_count(), zone);
     }
     // DCHECK_NOT_NULL(liveness.out);
     // Update from jump target (if any). Skip loops, we update these manually in
     // the liveness iterations.
     if Bytecodes::is_forward_jump(Bytecode::from_raw(BYTECODE)) {
-        let target_offset = BytecodeArrayIterator::get_jump_target_offset(iterator);
+        let target_offset = iterator.get_jump_target_offset();
         ensure_out_liveness_is_not_alias_is_first_update(liveness, next_bytecode_in_liveness, zone);
-        BytecodeLivenessState::union_((*liveness).out, (*liveness_map).get_in_liveness(target_offset));
+        liveness.out.union_(liveness_map.get_in_liveness(target_offset));
     } else if Bytecodes::is_switch(Bytecode::from_raw(BYTECODE)) {
         ensure_out_liveness_is_not_alias_is_first_update(liveness, next_bytecode_in_liveness, zone);
-        let range = BytecodeArrayIterator::get_jump_table_target_offsets(iterator);
-        let mut begin = JumpTableTargetOffsets::begin(&raw const range);
-        let end = JumpTableTargetOffsets::end(&raw const range);
-        while JumpTableTargetOffsetsIterator::ne(&raw mut begin, &raw const end) {
-            let entry = JumpTableTargetOffsetsIterator::deref(&raw mut begin);
-            BytecodeLivenessState::union_((*liveness).out, (*liveness_map).get_in_liveness(entry.target_offset));
-            JumpTableTargetOffsetsIterator::inc(&raw mut begin);
+        let range = iterator.get_jump_table_target_offsets();
+        let begin = range.begin();
+        let end = range.end();
+        while begin.ne(end.p()) {
+            let entry = begin.deref();
+            liveness.out.union_(liveness_map.get_in_liveness(entry.target_offset));
+            begin.inc();
         }
     }
     // Update from exception handler (if any).
     if !Bytecodes::is_without_external_side_effects(Bytecode::from_raw(BYTECODE)) {
         // TODO(leszeks): We should look up this range only once per entry.
         rt::local!(table = HandlerTable::construct_from_bytecode_array(bytecode_array.deref()));
-        let handler_index =
-            HandlerTable::lookup_handler_index_for_range(table, BytecodeArrayIterator::current_offset(iterator));
+        let handler_index = table.lookup_handler_index_for_range(iterator.current_offset());
         if handler_index != HandlerTable::NO_HANDLER_FOUND {
             let index = handler_index as u32;
             ensure_out_liveness_is_not_alias_is_first_update(liveness, next_bytecode_in_liveness, zone);
-            let was_accumulator_live = BytecodeLivenessState::accumulator_is_live((*liveness).out);
-            BytecodeLivenessState::union_((*liveness).out, {
-                let a = HandlerTable::get_range_handler(table, index);
-                (*liveness_map).get_in_liveness(a)
+            let was_accumulator_live = liveness.out.accumulator_is_live();
+            liveness.out.union_({
+                let a = table.get_range_handler(index);
+                liveness_map.get_in_liveness(a)
             });
-            BytecodeLivenessState::mark_register_live((*liveness).out, HandlerTable::get_range_data(table, index));
+            liveness.out.mark_register_live(table.get_range_data(index));
             if !was_accumulator_live {
                 // The accumulator is reset to the exception on entry into a handler,
                 // and so shouldn't be considered live coming out of this bytecode just
                 // because it's live coming into the handler. So, kill the accumulator
                 // if the handler is the only thing that made it live.
-                BytecodeLivenessState::mark_accumulator_dead((*liveness).out);
+                liveness.out.mark_accumulator_dead();
                 // TODO(leszeks): Ideally the accumulator wouldn't be considered live at
                 // the start of the handler, but looking up if the current bytecode is
                 // the start of a handler is not free, so we should only do it if we
@@ -1254,12 +1234,12 @@ pub unsafe fn update_out_liveness_is_first_update<const BYTECODE: u8>(
 
 pub unsafe fn update_out_liveness_bytecode(
     bytecode: Bytecode,
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<BytecodeLivenessState>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     match bytecode {
         Bytecode::Wide => {
@@ -3436,56 +3416,56 @@ pub unsafe fn update_out_liveness_bytecode(
 }
 
 pub unsafe fn update_liveness_bytecode_array_no_is_first_update_2<const BYTECODE: u8>(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness::<BYTECODE>(liveness, *next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
     // On subsequent updates, copy liveness from the out vector.
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
-    BytecodeLivenessState::copy_from((*liveness).in_, (*liveness).out);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.in_.copy_from(liveness.out);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update<
     const BYTECODE: u8,
     T: Copy,
 >(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness::<BYTECODE>(liveness, *next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
     // On subsequent updates, copy liveness from the out vector.
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
-    BytecodeLivenessState::copy_from((*liveness).in_, (*liveness).out);
-    update_in_liveness_read_write_accumulator_bytecode_liveness_state::<T>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.in_.copy_from(liveness.out);
+    update_in_liveness_read_write_accumulator_bytecode_liveness_state::<T>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_array_read_write_accumulator_no_is_first_update<const BYTECODE: u8, T: Copy>(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness::<BYTECODE>(liveness, *next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
     // On subsequent updates, copy liveness from the out vector.
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
-    BytecodeLivenessState::copy_from((*liveness).in_, (*liveness).out);
-    update_in_liveness_read_write_accumulator_bytecode_array_iterator::<T>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.in_.copy_from(liveness.out);
+    update_in_liveness_read_write_accumulator_bytecode_array_iterator::<T>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_array_iterator_no_is_first_update<
@@ -3493,22 +3473,22 @@ pub unsafe fn update_liveness_bytecode_array_iterator_no_is_first_update<
     const OPERAND_TYPES0: u8,
     T: Copy,
 >(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) where
-    *mut BytecodeLivenessState: UpdateInLivenessForOutOperand<BYTECODE, OPERAND_TYPES0, 0, 0>,
+    Ptr<BytecodeLivenessState>: UpdateInLivenessForOutOperand<BYTECODE, OPERAND_TYPES0, 0, 0>,
 {
     update_out_liveness::<BYTECODE>(liveness, *next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
     // On subsequent updates, copy liveness from the out vector.
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
-    BytecodeLivenessState::copy_from((*liveness).in_, (*liveness).out);
-    update_in_liveness_2::<BYTECODE, OPERAND_TYPES0, T>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.in_.copy_from(liveness.out);
+    update_in_liveness_2::<BYTECODE, OPERAND_TYPES0, T>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_liveness_write_accumulator_no_is_first_update<
@@ -3518,22 +3498,22 @@ pub unsafe fn update_liveness_bytecode_liveness_write_accumulator_no_is_first_up
     const M: usize,
     const K: i32,
 >(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) where
-    *mut BytecodeLivenessState: UpdateInLivenessForInOperand<BYTECODE, N, M, K>,
+    Ptr<BytecodeLivenessState>: UpdateInLivenessForInOperand<BYTECODE, N, M, K>,
 {
     update_out_liveness::<BYTECODE>(liveness, *next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
     // On subsequent updates, copy liveness from the out vector.
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
-    BytecodeLivenessState::copy_from((*liveness).in_, (*liveness).out);
-    update_in_liveness_write_accumulator::<BYTECODE, T, N, M, K>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.in_.copy_from(liveness.out);
+    update_in_liveness_write_accumulator::<BYTECODE, T, N, M, K>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update<
@@ -3542,22 +3522,22 @@ pub unsafe fn update_liveness_bytecode_array_iterator_write_accumulator_no_is_fi
     const N: u8,
     const M: usize,
 >(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) where
-    *mut BytecodeLivenessState: UpdateInLivenessForInOperand<BYTECODE, N, M, 0>,
+    Ptr<BytecodeLivenessState>: UpdateInLivenessForInOperand<BYTECODE, N, M, 0>,
 {
     update_out_liveness::<BYTECODE>(liveness, *next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
     // On subsequent updates, copy liveness from the out vector.
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
-    BytecodeLivenessState::copy_from((*liveness).in_, (*liveness).out);
-    update_in_liveness_write_accumulator_bytecode_liveness_state::<BYTECODE, T, N, M>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.in_.copy_from(liveness.out);
+    update_in_liveness_write_accumulator_bytecode_liveness_state::<BYTECODE, T, N, M>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_no_is_first_update<
@@ -3568,35 +3548,35 @@ pub unsafe fn update_liveness_no_is_first_update<
     const OPERAND_TYPES3: u8,
     const N: i32,
 >(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) where
-    *mut BytecodeLivenessState:
+    Ptr<BytecodeLivenessState>:
         UpdateInLiveness<BYTECODE, IMPLICIT_REGISTER_USE, OPERAND_TYPES1, OPERAND_TYPES2, OPERAND_TYPES3, N>,
 {
     update_out_liveness::<BYTECODE>(liveness, *next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
     // On subsequent updates, copy liveness from the out vector.
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
-    BytecodeLivenessState::copy_from((*liveness).in_, (*liveness).out);
+    liveness.in_.copy_from(liveness.out);
     update_in_liveness_reg::<BYTECODE, IMPLICIT_REGISTER_USE, OPERAND_TYPES1, OPERAND_TYPES2, OPERAND_TYPES3, N>(
-        (*liveness).in_,
+        liveness.in_,
         iterator,
     );
-    *next_bytecode_in_liveness = (*liveness).in_;
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_reg_no_is_first_update(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness::<{ Bytecode::CallProperty2 as u8 }>(
         liveness,
@@ -3609,9 +3589,9 @@ pub unsafe fn update_liveness_reg_no_is_first_update(
     // On subsequent updates, copy liveness from the out vector.
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
-    BytecodeLivenessState::copy_from((*liveness).in_, (*liveness).out);
-    update_in_liveness_write_accumulator_reg((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.in_.copy_from(liveness.out);
+    update_in_liveness_write_accumulator_reg(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_array_iterator_no_is_first_update_2<
@@ -3623,23 +3603,23 @@ pub unsafe fn update_liveness_bytecode_array_iterator_no_is_first_update_2<
     const L: u8,
     const N2: usize,
 >(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) where
-    *mut BytecodeLivenessState:
+    Ptr<BytecodeLivenessState>:
         UpdateInLivenessForOutOperand<BYTECODE, N, M, K> + UpdateInLivenessForInOperand<BYTECODE, L, N2, 0>,
 {
     update_out_liveness::<BYTECODE>(liveness, *next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
     // On subsequent updates, copy liveness from the out vector.
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
-    BytecodeLivenessState::copy_from((*liveness).in_, (*liveness).out);
-    update_in_liveness_3::<BYTECODE, T, N, M, K, L, N2>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.in_.copy_from(liveness.out);
+    update_in_liveness_3::<BYTECODE, T, N, M, K, L, N2>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_liveness_state_no_is_first_update<
@@ -3650,39 +3630,39 @@ pub unsafe fn update_liveness_bytecode_liveness_state_no_is_first_update<
     const M: usize,
     const K: i32,
 >(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) where
-    *mut BytecodeLivenessState: UpdateInLivenessForInOperand<BYTECODE, OPERAND_TYPES1, M, K>,
+    Ptr<BytecodeLivenessState>: UpdateInLivenessForInOperand<BYTECODE, OPERAND_TYPES1, M, K>,
 {
     update_out_liveness::<BYTECODE>(liveness, *next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
     // On subsequent updates, copy liveness from the out vector.
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
-    BytecodeLivenessState::copy_from((*liveness).in_, (*liveness).out);
-    update_in_liveness_read_write_accumulator::<BYTECODE, OPERAND_TYPES1, T, N, M, K>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.in_.copy_from(liveness.out);
+    update_in_liveness_read_write_accumulator::<BYTECODE, OPERAND_TYPES1, T, N, M, K>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness<const BYTECODE: u8, T: Copy>(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness::<BYTECODE>(liveness, *next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
     // On subsequent updates, copy liveness from the out vector.
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
-    BytecodeLivenessState::copy_from((*liveness).in_, (*liveness).out);
-    update_in_liveness_write_accumulator_bytecode_array_iterator::<T>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.in_.copy_from(liveness.out);
+    update_in_liveness_write_accumulator_bytecode_array_iterator::<T>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_liveness_read_write_accumulator_no_is_first_update<
@@ -3692,54 +3672,54 @@ pub unsafe fn update_liveness_bytecode_liveness_read_write_accumulator_no_is_fir
     const M: i32,
     const K: i32,
 >(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness::<BYTECODE>(liveness, *next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
     // On subsequent updates, copy liveness from the out vector.
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
-    BytecodeLivenessState::copy_from((*liveness).in_, (*liveness).out);
-    update_in_liveness_read_write_accumulator_reg::<T, N, M, K>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.in_.copy_from(liveness.out);
+    update_in_liveness_read_write_accumulator_reg::<T, N, M, K>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_liveness_no_is_first_update<const BYTECODE: u8, T: Copy, const N: i32>(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness::<BYTECODE>(liveness, *next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
     // On subsequent updates, copy liveness from the out vector.
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
-    BytecodeLivenessState::copy_from((*liveness).in_, (*liveness).out);
-    update_in_liveness_reg_bytecode_liveness_state::<T, N>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.in_.copy_from(liveness.out);
+    update_in_liveness_reg_bytecode_liveness_state::<T, N>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_liveness_no_is_first_update_2<const BYTECODE: u8>(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness::<BYTECODE>(liveness, *next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
     // On subsequent updates, copy liveness from the out vector.
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
-    BytecodeLivenessState::copy_from((*liveness).in_, (*liveness).out);
-    update_in_liveness_reg_bytecode_liveness_state_2((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.in_.copy_from(liveness.out);
+    update_in_liveness_reg_bytecode_liveness_state_2(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_liveness_no_is_first_update_3<
@@ -3748,104 +3728,104 @@ pub unsafe fn update_liveness_bytecode_liveness_no_is_first_update_3<
     const OPERAND_TYPES1: u8,
     const OPERAND_TYPES2: u8,
 >(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) where
-    *mut BytecodeLivenessState: UpdateInLiveness_2<BYTECODE, IMPLICIT_REGISTER_USE, OPERAND_TYPES1, OPERAND_TYPES2>,
+    Ptr<BytecodeLivenessState>: UpdateInLiveness_2<BYTECODE, IMPLICIT_REGISTER_USE, OPERAND_TYPES1, OPERAND_TYPES2>,
 {
     update_out_liveness::<BYTECODE>(liveness, *next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
     // On subsequent updates, copy liveness from the out vector.
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
-    BytecodeLivenessState::copy_from((*liveness).in_, (*liveness).out);
+    liveness.in_.copy_from(liveness.out);
     update_in_liveness_reg_bytecode_liveness_state_3::<BYTECODE, IMPLICIT_REGISTER_USE, OPERAND_TYPES1, OPERAND_TYPES2>(
-        (*liveness).in_,
+        liveness.in_,
         iterator,
     );
-    *next_bytecode_in_liveness = (*liveness).in_;
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_array_no_is_first_update<const BYTECODE: u8, T: Copy>(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness::<BYTECODE>(liveness, *next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
     // On subsequent updates, copy liveness from the out vector.
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
-    BytecodeLivenessState::copy_from((*liveness).in_, (*liveness).out);
-    update_in_liveness::<T>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.in_.copy_from(liveness.out);
+    update_in_liveness::<T>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_liveness_none_no_is_first_update<const BYTECODE: u8>(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness::<BYTECODE>(liveness, *next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
     // On subsequent updates, copy liveness from the out vector.
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
-    BytecodeLivenessState::copy_from((*liveness).in_, (*liveness).out);
-    update_in_liveness_none((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.in_.copy_from(liveness.out);
+    update_in_liveness_none(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_array_iterator_none_no_is_first_update<const BYTECODE: u8, T: Copy>(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness::<BYTECODE>(liveness, *next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
     // On subsequent updates, copy liveness from the out vector.
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
-    BytecodeLivenessState::copy_from((*liveness).in_, (*liveness).out);
-    update_in_liveness_none_reg::<T>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.in_.copy_from(liveness.out);
+    update_in_liveness_none_reg::<T>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_array_read_accumulator_write_short_star_no_is_first_update<
     const BYTECODE: u8,
 >(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness::<BYTECODE>(liveness, *next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
     // On subsequent updates, copy liveness from the out vector.
     // TODO(leszeks): If this copy doesn't change liveness, we could
     // opportunistically terminate early.
-    BytecodeLivenessState::copy_from((*liveness).in_, (*liveness).out);
-    update_in_liveness_read_accumulator_write_short_star::<BYTECODE>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.in_.copy_from(liveness.out);
+    update_in_liveness_read_accumulator_write_short_star::<BYTECODE>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_array_is_first_update_2<const BYTECODE: u8>(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness_is_first_update::<BYTECODE>(
         liveness,
@@ -3858,20 +3838,20 @@ pub unsafe fn update_liveness_bytecode_array_is_first_update_2<const BYTECODE: u
     // On the first update, allocate the in-liveness as a copy of the
     // out-liveness.
     // DCHECK_NULL(liveness.in);
-    (*liveness).in_ = Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, (*liveness).out, zone);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.m().in_ = zone.make_bytecode_liveness_state_bytecode_liveness_state(liveness.out, zone);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update<
     const BYTECODE: u8,
     T: Copy,
 >(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness_is_first_update::<BYTECODE>(
         liveness,
@@ -3884,18 +3864,18 @@ pub unsafe fn update_liveness_bytecode_array_iterator_read_write_accumulator_is_
     // On the first update, allocate the in-liveness as a copy of the
     // out-liveness.
     // DCHECK_NULL(liveness.in);
-    (*liveness).in_ = Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, (*liveness).out, zone);
-    update_in_liveness_read_write_accumulator_bytecode_liveness_state::<T>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.m().in_ = zone.make_bytecode_liveness_state_bytecode_liveness_state(liveness.out, zone);
+    update_in_liveness_read_write_accumulator_bytecode_liveness_state::<T>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_array_read_write_accumulator_is_first_update<const BYTECODE: u8, T: Copy>(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness_is_first_update::<BYTECODE>(
         liveness,
@@ -3908,9 +3888,9 @@ pub unsafe fn update_liveness_bytecode_array_read_write_accumulator_is_first_upd
     // On the first update, allocate the in-liveness as a copy of the
     // out-liveness.
     // DCHECK_NULL(liveness.in);
-    (*liveness).in_ = Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, (*liveness).out, zone);
-    update_in_liveness_read_write_accumulator_bytecode_array_iterator::<T>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.m().in_ = zone.make_bytecode_liveness_state_bytecode_liveness_state(liveness.out, zone);
+    update_in_liveness_read_write_accumulator_bytecode_array_iterator::<T>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_array_iterator_is_first_update<
@@ -3918,14 +3898,14 @@ pub unsafe fn update_liveness_bytecode_array_iterator_is_first_update<
     const OPERAND_TYPES0: u8,
     T: Copy,
 >(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) where
-    *mut BytecodeLivenessState: UpdateInLivenessForOutOperand<BYTECODE, OPERAND_TYPES0, 0, 0>,
+    Ptr<BytecodeLivenessState>: UpdateInLivenessForOutOperand<BYTECODE, OPERAND_TYPES0, 0, 0>,
 {
     update_out_liveness_is_first_update::<BYTECODE>(
         liveness,
@@ -3938,9 +3918,9 @@ pub unsafe fn update_liveness_bytecode_array_iterator_is_first_update<
     // On the first update, allocate the in-liveness as a copy of the
     // out-liveness.
     // DCHECK_NULL(liveness.in);
-    (*liveness).in_ = Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, (*liveness).out, zone);
-    update_in_liveness_2::<BYTECODE, OPERAND_TYPES0, T>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.m().in_ = zone.make_bytecode_liveness_state_bytecode_liveness_state(liveness.out, zone);
+    update_in_liveness_2::<BYTECODE, OPERAND_TYPES0, T>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_liveness_write_accumulator_is_first_update<
@@ -3950,14 +3930,14 @@ pub unsafe fn update_liveness_bytecode_liveness_write_accumulator_is_first_updat
     const M: usize,
     const K: i32,
 >(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) where
-    *mut BytecodeLivenessState: UpdateInLivenessForInOperand<BYTECODE, N, M, K>,
+    Ptr<BytecodeLivenessState>: UpdateInLivenessForInOperand<BYTECODE, N, M, K>,
 {
     update_out_liveness_is_first_update::<BYTECODE>(
         liveness,
@@ -3970,9 +3950,9 @@ pub unsafe fn update_liveness_bytecode_liveness_write_accumulator_is_first_updat
     // On the first update, allocate the in-liveness as a copy of the
     // out-liveness.
     // DCHECK_NULL(liveness.in);
-    (*liveness).in_ = Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, (*liveness).out, zone);
-    update_in_liveness_write_accumulator::<BYTECODE, T, N, M, K>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.m().in_ = zone.make_bytecode_liveness_state_bytecode_liveness_state(liveness.out, zone);
+    update_in_liveness_write_accumulator::<BYTECODE, T, N, M, K>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_array_iterator_write_accumulator_is_first_update<
@@ -3981,14 +3961,14 @@ pub unsafe fn update_liveness_bytecode_array_iterator_write_accumulator_is_first
     const N: u8,
     const M: usize,
 >(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) where
-    *mut BytecodeLivenessState: UpdateInLivenessForInOperand<BYTECODE, N, M, 0>,
+    Ptr<BytecodeLivenessState>: UpdateInLivenessForInOperand<BYTECODE, N, M, 0>,
 {
     update_out_liveness_is_first_update::<BYTECODE>(
         liveness,
@@ -4001,9 +3981,9 @@ pub unsafe fn update_liveness_bytecode_array_iterator_write_accumulator_is_first
     // On the first update, allocate the in-liveness as a copy of the
     // out-liveness.
     // DCHECK_NULL(liveness.in);
-    (*liveness).in_ = Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, (*liveness).out, zone);
-    update_in_liveness_write_accumulator_bytecode_liveness_state::<BYTECODE, T, N, M>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.m().in_ = zone.make_bytecode_liveness_state_bytecode_liveness_state(liveness.out, zone);
+    update_in_liveness_write_accumulator_bytecode_liveness_state::<BYTECODE, T, N, M>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_is_first_update<
@@ -4014,14 +3994,14 @@ pub unsafe fn update_liveness_is_first_update<
     const OPERAND_TYPES3: u8,
     const N: i32,
 >(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) where
-    *mut BytecodeLivenessState:
+    Ptr<BytecodeLivenessState>:
         UpdateInLiveness<BYTECODE, IMPLICIT_REGISTER_USE, OPERAND_TYPES1, OPERAND_TYPES2, OPERAND_TYPES3, N>,
 {
     update_out_liveness_is_first_update::<BYTECODE>(
@@ -4035,21 +4015,21 @@ pub unsafe fn update_liveness_is_first_update<
     // On the first update, allocate the in-liveness as a copy of the
     // out-liveness.
     // DCHECK_NULL(liveness.in);
-    (*liveness).in_ = Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, (*liveness).out, zone);
+    liveness.m().in_ = zone.make_bytecode_liveness_state_bytecode_liveness_state(liveness.out, zone);
     update_in_liveness_reg::<BYTECODE, IMPLICIT_REGISTER_USE, OPERAND_TYPES1, OPERAND_TYPES2, OPERAND_TYPES3, N>(
-        (*liveness).in_,
+        liveness.in_,
         iterator,
     );
-    *next_bytecode_in_liveness = (*liveness).in_;
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_reg_is_first_update(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness_is_first_update::<{ Bytecode::CallProperty2 as u8 }>(
         liveness,
@@ -4062,9 +4042,9 @@ pub unsafe fn update_liveness_reg_is_first_update(
     // On the first update, allocate the in-liveness as a copy of the
     // out-liveness.
     // DCHECK_NULL(liveness.in);
-    (*liveness).in_ = Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, (*liveness).out, zone);
-    update_in_liveness_write_accumulator_reg((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.m().in_ = zone.make_bytecode_liveness_state_bytecode_liveness_state(liveness.out, zone);
+    update_in_liveness_write_accumulator_reg(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_array_iterator_is_first_update_2<
@@ -4076,14 +4056,14 @@ pub unsafe fn update_liveness_bytecode_array_iterator_is_first_update_2<
     const L: u8,
     const N2: usize,
 >(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) where
-    *mut BytecodeLivenessState:
+    Ptr<BytecodeLivenessState>:
         UpdateInLivenessForOutOperand<BYTECODE, N, M, K> + UpdateInLivenessForInOperand<BYTECODE, L, N2, 0>,
 {
     update_out_liveness_is_first_update::<BYTECODE>(
@@ -4097,9 +4077,9 @@ pub unsafe fn update_liveness_bytecode_array_iterator_is_first_update_2<
     // On the first update, allocate the in-liveness as a copy of the
     // out-liveness.
     // DCHECK_NULL(liveness.in);
-    (*liveness).in_ = Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, (*liveness).out, zone);
-    update_in_liveness_3::<BYTECODE, T, N, M, K, L, N2>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.m().in_ = zone.make_bytecode_liveness_state_bytecode_liveness_state(liveness.out, zone);
+    update_in_liveness_3::<BYTECODE, T, N, M, K, L, N2>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_liveness_state_is_first_update<
@@ -4110,14 +4090,14 @@ pub unsafe fn update_liveness_bytecode_liveness_state_is_first_update<
     const M: usize,
     const K: i32,
 >(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) where
-    *mut BytecodeLivenessState: UpdateInLivenessForInOperand<BYTECODE, OPERAND_TYPES1, M, K>,
+    Ptr<BytecodeLivenessState>: UpdateInLivenessForInOperand<BYTECODE, OPERAND_TYPES1, M, K>,
 {
     update_out_liveness_is_first_update::<BYTECODE>(
         liveness,
@@ -4130,18 +4110,18 @@ pub unsafe fn update_liveness_bytecode_liveness_state_is_first_update<
     // On the first update, allocate the in-liveness as a copy of the
     // out-liveness.
     // DCHECK_NULL(liveness.in);
-    (*liveness).in_ = Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, (*liveness).out, zone);
-    update_in_liveness_read_write_accumulator::<BYTECODE, OPERAND_TYPES1, T, N, M, K>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.m().in_ = zone.make_bytecode_liveness_state_bytecode_liveness_state(liveness.out, zone);
+    update_in_liveness_read_write_accumulator::<BYTECODE, OPERAND_TYPES1, T, N, M, K>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_array_write_accumulator<const BYTECODE: u8, T: Copy>(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness_is_first_update::<BYTECODE>(
         liveness,
@@ -4154,9 +4134,9 @@ pub unsafe fn update_liveness_bytecode_array_write_accumulator<const BYTECODE: u
     // On the first update, allocate the in-liveness as a copy of the
     // out-liveness.
     // DCHECK_NULL(liveness.in);
-    (*liveness).in_ = Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, (*liveness).out, zone);
-    update_in_liveness_write_accumulator_bytecode_array_iterator::<T>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.m().in_ = zone.make_bytecode_liveness_state_bytecode_liveness_state(liveness.out, zone);
+    update_in_liveness_write_accumulator_bytecode_array_iterator::<T>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_liveness_read_write_accumulator_is_first_update<
@@ -4166,12 +4146,12 @@ pub unsafe fn update_liveness_bytecode_liveness_read_write_accumulator_is_first_
     const M: i32,
     const K: i32,
 >(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness_is_first_update::<BYTECODE>(
         liveness,
@@ -4184,18 +4164,18 @@ pub unsafe fn update_liveness_bytecode_liveness_read_write_accumulator_is_first_
     // On the first update, allocate the in-liveness as a copy of the
     // out-liveness.
     // DCHECK_NULL(liveness.in);
-    (*liveness).in_ = Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, (*liveness).out, zone);
-    update_in_liveness_read_write_accumulator_reg::<T, N, M, K>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.m().in_ = zone.make_bytecode_liveness_state_bytecode_liveness_state(liveness.out, zone);
+    update_in_liveness_read_write_accumulator_reg::<T, N, M, K>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_liveness_is_first_update<const BYTECODE: u8, T: Copy, const N: i32>(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness_is_first_update::<BYTECODE>(
         liveness,
@@ -4208,18 +4188,18 @@ pub unsafe fn update_liveness_bytecode_liveness_is_first_update<const BYTECODE: 
     // On the first update, allocate the in-liveness as a copy of the
     // out-liveness.
     // DCHECK_NULL(liveness.in);
-    (*liveness).in_ = Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, (*liveness).out, zone);
-    update_in_liveness_reg_bytecode_liveness_state::<T, N>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.m().in_ = zone.make_bytecode_liveness_state_bytecode_liveness_state(liveness.out, zone);
+    update_in_liveness_reg_bytecode_liveness_state::<T, N>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_liveness_is_first_update_2<const BYTECODE: u8>(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness_is_first_update::<BYTECODE>(
         liveness,
@@ -4232,9 +4212,9 @@ pub unsafe fn update_liveness_bytecode_liveness_is_first_update_2<const BYTECODE
     // On the first update, allocate the in-liveness as a copy of the
     // out-liveness.
     // DCHECK_NULL(liveness.in);
-    (*liveness).in_ = Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, (*liveness).out, zone);
-    update_in_liveness_reg_bytecode_liveness_state_2((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.m().in_ = zone.make_bytecode_liveness_state_bytecode_liveness_state(liveness.out, zone);
+    update_in_liveness_reg_bytecode_liveness_state_2(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_liveness_is_first_update_3<
@@ -4243,14 +4223,14 @@ pub unsafe fn update_liveness_bytecode_liveness_is_first_update_3<
     const OPERAND_TYPES1: u8,
     const OPERAND_TYPES2: u8,
 >(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) where
-    *mut BytecodeLivenessState: UpdateInLiveness_2<BYTECODE, IMPLICIT_REGISTER_USE, OPERAND_TYPES1, OPERAND_TYPES2>,
+    Ptr<BytecodeLivenessState>: UpdateInLiveness_2<BYTECODE, IMPLICIT_REGISTER_USE, OPERAND_TYPES1, OPERAND_TYPES2>,
 {
     update_out_liveness_is_first_update::<BYTECODE>(
         liveness,
@@ -4263,21 +4243,21 @@ pub unsafe fn update_liveness_bytecode_liveness_is_first_update_3<
     // On the first update, allocate the in-liveness as a copy of the
     // out-liveness.
     // DCHECK_NULL(liveness.in);
-    (*liveness).in_ = Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, (*liveness).out, zone);
+    liveness.m().in_ = zone.make_bytecode_liveness_state_bytecode_liveness_state(liveness.out, zone);
     update_in_liveness_reg_bytecode_liveness_state_3::<BYTECODE, IMPLICIT_REGISTER_USE, OPERAND_TYPES1, OPERAND_TYPES2>(
-        (*liveness).in_,
+        liveness.in_,
         iterator,
     );
-    *next_bytecode_in_liveness = (*liveness).in_;
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_array_is_first_update<const BYTECODE: u8, T: Copy>(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness_is_first_update::<BYTECODE>(
         liveness,
@@ -4290,18 +4270,18 @@ pub unsafe fn update_liveness_bytecode_array_is_first_update<const BYTECODE: u8,
     // On the first update, allocate the in-liveness as a copy of the
     // out-liveness.
     // DCHECK_NULL(liveness.in);
-    (*liveness).in_ = Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, (*liveness).out, zone);
-    update_in_liveness::<T>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.m().in_ = zone.make_bytecode_liveness_state_bytecode_liveness_state(liveness.out, zone);
+    update_in_liveness::<T>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_liveness_none_is_first_update<const BYTECODE: u8>(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness_is_first_update::<BYTECODE>(
         liveness,
@@ -4314,18 +4294,18 @@ pub unsafe fn update_liveness_bytecode_liveness_none_is_first_update<const BYTEC
     // On the first update, allocate the in-liveness as a copy of the
     // out-liveness.
     // DCHECK_NULL(liveness.in);
-    (*liveness).in_ = Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, (*liveness).out, zone);
-    update_in_liveness_none((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.m().in_ = zone.make_bytecode_liveness_state_bytecode_liveness_state(liveness.out, zone);
+    update_in_liveness_none(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_array_iterator_none_is_first_update<const BYTECODE: u8, T: Copy>(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness_is_first_update::<BYTECODE>(
         liveness,
@@ -4338,18 +4318,18 @@ pub unsafe fn update_liveness_bytecode_array_iterator_none_is_first_update<const
     // On the first update, allocate the in-liveness as a copy of the
     // out-liveness.
     // DCHECK_NULL(liveness.in);
-    (*liveness).in_ = Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, (*liveness).out, zone);
-    update_in_liveness_none_reg::<T>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.m().in_ = zone.make_bytecode_liveness_state_bytecode_liveness_state(liveness.out, zone);
+    update_in_liveness_none_reg::<T>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_array_read_accumulator_write_short_star_is_first_update<const BYTECODE: u8>(
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     update_out_liveness_is_first_update::<BYTECODE>(
         liveness,
@@ -4362,19 +4342,19 @@ pub unsafe fn update_liveness_bytecode_array_read_accumulator_write_short_star_i
     // On the first update, allocate the in-liveness as a copy of the
     // out-liveness.
     // DCHECK_NULL(liveness.in);
-    (*liveness).in_ = Zone::make_bytecode_liveness_state_bytecode_liveness_state(zone, (*liveness).out, zone);
-    update_in_liveness_read_accumulator_write_short_star::<BYTECODE>((*liveness).in_, iterator);
-    *next_bytecode_in_liveness = (*liveness).in_;
+    liveness.m().in_ = zone.make_bytecode_liveness_state_bytecode_liveness_state(liveness.out, zone);
+    update_in_liveness_read_accumulator_write_short_star::<BYTECODE>(liveness.in_, iterator);
+    *next_bytecode_in_liveness.m() = liveness.in_;
 }
 
 pub unsafe fn update_liveness_bytecode_no_is_first_update(
     bytecode: Bytecode,
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     match bytecode {
         Bytecode::Wide => {
@@ -4400,19 +4380,19 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::DebugBreakWide => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::DebugBreakWide as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DebugBreakExtraWide => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::DebugBreakExtraWide as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DebugBreak0 => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::DebugBreak0 as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DebugBreak1 => {
@@ -4434,7 +4414,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::DebugBreak3 => {
             update_liveness_bytecode_liveness_read_write_accumulator_no_is_first_update::<
                 { Bytecode::DebugBreak3 as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 0,
                 1,
                 2,
@@ -4454,7 +4434,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             update_liveness_bytecode_liveness_state_no_is_first_update::<
                 { Bytecode::DebugBreak5 as u8 },
                 { OperandType::Reg as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 1,
                 2,
                 2,
@@ -4478,7 +4458,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaZero => {
-            update_liveness::<{ Bytecode::LdaZero as u8 }, integer_sequence_0<usize>>(
+            update_liveness::<{ Bytecode::LdaZero as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4498,7 +4478,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaUndefined => {
-            update_liveness::<{ Bytecode::LdaUndefined as u8 }, integer_sequence_0<usize>>(
+            update_liveness::<{ Bytecode::LdaUndefined as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4508,7 +4488,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaNull => {
-            update_liveness::<{ Bytecode::LdaNull as u8 }, integer_sequence_0<usize>>(
+            update_liveness::<{ Bytecode::LdaNull as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4518,7 +4498,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaTheHole => {
-            update_liveness::<{ Bytecode::LdaTheHole as u8 }, integer_sequence_0<usize>>(
+            update_liveness::<{ Bytecode::LdaTheHole as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4528,7 +4508,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaTdzHole => {
-            update_liveness::<{ Bytecode::LdaTdzHole as u8 }, integer_sequence_0<usize>>(
+            update_liveness::<{ Bytecode::LdaTdzHole as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4538,7 +4518,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaTrue => {
-            update_liveness::<{ Bytecode::LdaTrue as u8 }, integer_sequence_0<usize>>(
+            update_liveness::<{ Bytecode::LdaTrue as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4548,7 +4528,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaFalse => {
-            update_liveness::<{ Bytecode::LdaFalse as u8 }, integer_sequence_0<usize>>(
+            update_liveness::<{ Bytecode::LdaFalse as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4570,7 +4550,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::LdaContextSlotNoCell => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::LdaContextSlotNoCell as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -4578,7 +4558,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::LdaContextSlot => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::LdaContextSlot as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -4586,7 +4566,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::LdaImmutableContextSlot => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::LdaImmutableContextSlot as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -4661,19 +4641,19 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::TestUndetectable => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::TestUndetectable as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestNull => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::TestNull as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestUndefined => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::TestUndefined as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestTypeOf => {
@@ -4755,7 +4735,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaLookupContextSlotNoCell => {
-            update_liveness::<{ Bytecode::LdaLookupContextSlotNoCell as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::LdaLookupContextSlotNoCell as u8 }, integer_sequence_3<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4765,7 +4745,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaLookupContextSlot => {
-            update_liveness::<{ Bytecode::LdaLookupContextSlot as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::LdaLookupContextSlot as u8 }, integer_sequence_3<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4775,7 +4755,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaLookupGlobalSlot => {
-            update_liveness::<{ Bytecode::LdaLookupGlobalSlot as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::LdaLookupGlobalSlot as u8 }, integer_sequence_3<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4795,7 +4775,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaLookupContextSlotNoCellInsideTypeof => {
-            update_liveness::<{ Bytecode::LdaLookupContextSlotNoCellInsideTypeof as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::LdaLookupContextSlotNoCellInsideTypeof as u8 }, integer_sequence_3<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4805,7 +4785,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaLookupContextSlotInsideTypeof => {
-            update_liveness::<{ Bytecode::LdaLookupContextSlotInsideTypeof as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::LdaLookupContextSlotInsideTypeof as u8 }, integer_sequence_3<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4815,7 +4795,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::LdaLookupGlobalSlotInsideTypeof => {
-            update_liveness::<{ Bytecode::LdaLookupGlobalSlotInsideTypeof as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::LdaLookupGlobalSlotInsideTypeof as u8 }, integer_sequence_3<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -4833,7 +4813,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::GetNamedProperty => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::GetNamedProperty as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -4841,7 +4821,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::GetNamedPropertyFromSuper => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::GetNamedPropertyFromSuper as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::GetKeyedProperty => {
@@ -4917,7 +4897,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::SetKeyedProperty => {
             update_liveness_bytecode_liveness_no_is_first_update::<
                 { Bytecode::SetKeyedProperty as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
@@ -4931,7 +4911,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::StaInArrayLiteral => {
             update_liveness_bytecode_liveness_no_is_first_update::<
                 { Bytecode::StaInArrayLiteral as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
@@ -5030,7 +5010,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::Add_StringConstant_Internalize => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_no_is_first_update::<
                 { Bytecode::Add_StringConstant_Internalize as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::AddSmi => {
@@ -5132,13 +5112,13 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::ToBooleanLogicalNot => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::ToBooleanLogicalNot as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LogicalNot => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::LogicalNot as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TypeOf => {
@@ -5195,7 +5175,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CallProperty0 => {
             update_liveness_bytecode_liveness_write_accumulator_no_is_first_update::<
                 { Bytecode::CallProperty0 as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::Reg as u8 },
                 1,
                 1,
@@ -5241,7 +5221,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CallUndefinedReceiver1 => {
             update_liveness_bytecode_liveness_write_accumulator_no_is_first_update::<
                 { Bytecode::CallUndefinedReceiver1 as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::Reg as u8 },
                 1,
                 1,
@@ -5269,7 +5249,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CallRuntime => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::CallRuntime as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::RegList as u8 },
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -5288,7 +5268,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CallJSRuntime => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::CallJSRuntime as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::RegList as u8 },
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -5296,7 +5276,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::InvokeIntrinsic => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::InvokeIntrinsic as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::RegList as u8 },
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -5378,7 +5358,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::ToName => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::ToName as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ToNumber => {
@@ -5403,17 +5383,17 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::ToString => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::ToString as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ToBoolean => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::ToBoolean as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateRegExpLiteral => {
-            update_liveness::<{ Bytecode::CreateRegExpLiteral as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::CreateRegExpLiteral as u8 }, integer_sequence_3<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5423,7 +5403,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::CreateArrayLiteral => {
-            update_liveness::<{ Bytecode::CreateArrayLiteral as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::CreateArrayLiteral as u8 }, integer_sequence_3<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5435,7 +5415,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CreateArrayFromIterable => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::CreateArrayFromIterable as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateEmptyArrayLiteral => {
@@ -5449,7 +5429,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::CreateObjectLiteral => {
-            update_liveness::<{ Bytecode::CreateObjectLiteral as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::CreateObjectLiteral as u8 }, integer_sequence_3<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5459,7 +5439,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::CreateEmptyObjectLiteral => {
-            update_liveness::<{ Bytecode::CreateEmptyObjectLiteral as u8 }, integer_sequence_0<usize>>(
+            update_liveness::<{ Bytecode::CreateEmptyObjectLiteral as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5471,7 +5451,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::CloneObject => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::CloneObject as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -5487,7 +5467,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::CreateClosure => {
-            update_liveness::<{ Bytecode::CreateClosure as u8 }, integer_sequence<usize>>(
+            update_liveness::<{ Bytecode::CreateClosure as u8 }, integer_sequence_3<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5553,7 +5533,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateMappedArguments => {
-            update_liveness::<{ Bytecode::CreateMappedArguments as u8 }, integer_sequence_0<usize>>(
+            update_liveness::<{ Bytecode::CreateMappedArguments as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5563,7 +5543,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::CreateUnmappedArguments => {
-            update_liveness::<{ Bytecode::CreateUnmappedArguments as u8 }, integer_sequence_0<usize>>(
+            update_liveness::<{ Bytecode::CreateUnmappedArguments as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5573,7 +5553,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::CreateRestParameter => {
-            update_liveness::<{ Bytecode::CreateRestParameter as u8 }, integer_sequence_0<usize>>(
+            update_liveness::<{ Bytecode::CreateRestParameter as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5779,7 +5759,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::SwitchOnSmiNoFeedback => {
             update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::SwitchOnSmiNoFeedback as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ForInEnumerate => {
@@ -5821,7 +5801,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::ForOfNext => {
             update_liveness_bytecode_liveness_write_accumulator_no_is_first_update::<
                 { Bytecode::ForOfNext as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::Reg as u8 },
                 1,
                 1,
@@ -5830,11 +5810,11 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::SetPendingMessage => {
             update_liveness_bytecode_array_read_write_accumulator_no_is_first_update::<
                 { Bytecode::SetPendingMessage as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Throw => {
-            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::Throw as u8 }, integer_sequence_0<usize>>(
+            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::Throw as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5844,7 +5824,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::ReThrow => {
-            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::ReThrow as u8 }, integer_sequence_0<usize>>(
+            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::ReThrow as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5854,7 +5834,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
             );
         }
         Bytecode::Return => {
-            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::Return as u8 }, integer_sequence_0<usize>>(
+            update_liveness_bytecode_array_no_is_first_update::<{ Bytecode::Return as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -5872,13 +5852,13 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::ThrowSuperNotCalledIfTdzHole => {
             update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::ThrowSuperNotCalledIfTdzHole as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ThrowSuperAlreadyCalledIfNotTdzHole => {
             update_liveness_bytecode_array_no_is_first_update::<
                 { Bytecode::ThrowSuperAlreadyCalledIfNotTdzHole as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ThrowIfNotSuperConstructor => {
@@ -5890,7 +5870,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::SwitchOnGeneratorState => {
             update_liveness_bytecode_array_iterator_none_no_is_first_update::<
                 { Bytecode::SwitchOnGeneratorState as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::SuspendGenerator => {
@@ -5914,7 +5894,7 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
         Bytecode::GetIterator => {
             update_liveness_bytecode_array_iterator_write_accumulator_no_is_first_update::<
                 { Bytecode::GetIterator as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -6051,12 +6031,12 @@ pub unsafe fn update_liveness_bytecode_no_is_first_update(
 
 pub unsafe fn update_liveness_bytecode_is_first_update(
     bytecode: Bytecode,
-    liveness: *mut BytecodeLiveness,
-    next_bytecode_in_liveness: *mut *mut BytecodeLivenessState,
-    iterator: *const BytecodeArrayIterator,
+    liveness: Ptr<BytecodeLiveness>,
+    next_bytecode_in_liveness: Ptr<Ptr<BytecodeLivenessState>>,
+    iterator: Ptr<BytecodeArrayIterator>,
     bytecode_array: DirectHandle<BytecodeArray>,
-    liveness_map: *const BytecodeLivenessMap,
-    zone: *mut Zone,
+    liveness_map: Ptr<BytecodeLivenessMap>,
+    zone: Ptr<Zone>,
 ) {
     match bytecode {
         Bytecode::Wide => {
@@ -6082,19 +6062,19 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::DebugBreakWide => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::DebugBreakWide as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DebugBreakExtraWide => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::DebugBreakExtraWide as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DebugBreak0 => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::DebugBreak0 as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::DebugBreak1 => {
@@ -6116,7 +6096,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::DebugBreak3 => {
             update_liveness_bytecode_liveness_read_write_accumulator_is_first_update::<
                 { Bytecode::DebugBreak3 as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 0,
                 1,
                 2,
@@ -6136,7 +6116,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             update_liveness_bytecode_liveness_state_is_first_update::<
                 { Bytecode::DebugBreak5 as u8 },
                 { OperandType::Reg as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 1,
                 2,
                 2,
@@ -6160,7 +6140,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaZero => {
-            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaZero as u8 }, integer_sequence_0<usize>>(
+            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaZero as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6180,13 +6160,17 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::LdaUndefined => {
-            update_liveness_bytecode_array_write_accumulator::<
-                { Bytecode::LdaUndefined as u8 },
-                integer_sequence_0<usize>,
-            >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
+            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaUndefined as u8 }, integer_sequence<usize>>(
+                liveness,
+                next_bytecode_in_liveness,
+                iterator,
+                bytecode_array,
+                liveness_map,
+                zone,
+            );
         }
         Bytecode::LdaNull => {
-            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaNull as u8 }, integer_sequence_0<usize>>(
+            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaNull as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6196,7 +6180,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::LdaTheHole => {
-            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaTheHole as u8 }, integer_sequence_0<usize>>(
+            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaTheHole as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6206,7 +6190,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::LdaTdzHole => {
-            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaTdzHole as u8 }, integer_sequence_0<usize>>(
+            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaTdzHole as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6216,7 +6200,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::LdaTrue => {
-            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaTrue as u8 }, integer_sequence_0<usize>>(
+            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaTrue as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6226,7 +6210,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::LdaFalse => {
-            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaFalse as u8 }, integer_sequence_0<usize>>(
+            update_liveness_bytecode_array_write_accumulator::<{ Bytecode::LdaFalse as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -6248,7 +6232,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::LdaContextSlotNoCell => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::LdaContextSlotNoCell as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -6256,7 +6240,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::LdaContextSlot => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::LdaContextSlot as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -6264,7 +6248,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::LdaImmutableContextSlot => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::LdaImmutableContextSlot as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -6327,19 +6311,19 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::TestUndetectable => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::TestUndetectable as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestNull => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::TestNull as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestUndefined => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::TestUndefined as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TestTypeOf => {
@@ -6419,19 +6403,19 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::LdaLookupContextSlotNoCell => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::LdaLookupContextSlotNoCell as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaLookupContextSlot => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::LdaLookupContextSlot as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaLookupGlobalSlot => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::LdaLookupGlobalSlot as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaLookupSlotInsideTypeof => {
@@ -6443,19 +6427,19 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::LdaLookupContextSlotNoCellInsideTypeof => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::LdaLookupContextSlotNoCellInsideTypeof as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaLookupContextSlotInsideTypeof => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::LdaLookupContextSlotInsideTypeof as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LdaLookupGlobalSlotInsideTypeof => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::LdaLookupGlobalSlotInsideTypeof as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::StaLookupSlot => {
@@ -6467,7 +6451,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::GetNamedProperty => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::GetNamedProperty as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -6475,7 +6459,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::GetNamedPropertyFromSuper => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::GetNamedPropertyFromSuper as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::GetKeyedProperty => {
@@ -6547,7 +6531,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::SetKeyedProperty => {
             update_liveness_bytecode_liveness_is_first_update::<
                 { Bytecode::SetKeyedProperty as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
@@ -6561,7 +6545,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::StaInArrayLiteral => {
             update_liveness_bytecode_liveness_is_first_update::<
                 { Bytecode::StaInArrayLiteral as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
@@ -6660,7 +6644,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::Add_StringConstant_Internalize => {
             update_liveness_bytecode_array_iterator_read_write_accumulator_is_first_update::<
                 { Bytecode::Add_StringConstant_Internalize as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::AddSmi => {
@@ -6762,13 +6746,13 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::ToBooleanLogicalNot => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::ToBooleanLogicalNot as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::LogicalNot => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::LogicalNot as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::TypeOf => {
@@ -6825,7 +6809,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CallProperty0 => {
             update_liveness_bytecode_liveness_write_accumulator_is_first_update::<
                 { Bytecode::CallProperty0 as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::Reg as u8 },
                 1,
                 1,
@@ -6871,7 +6855,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CallUndefinedReceiver1 => {
             update_liveness_bytecode_liveness_write_accumulator_is_first_update::<
                 { Bytecode::CallUndefinedReceiver1 as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::Reg as u8 },
                 1,
                 1,
@@ -6899,7 +6883,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CallRuntime => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::CallRuntime as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::RegList as u8 },
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -6918,7 +6902,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CallJSRuntime => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::CallJSRuntime as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::RegList as u8 },
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -6926,7 +6910,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::InvokeIntrinsic => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::InvokeIntrinsic as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::RegList as u8 },
                 1,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -7008,7 +6992,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::ToName => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::ToName as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ToNumber => {
@@ -7033,31 +7017,31 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::ToString => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::ToString as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ToBoolean => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::ToBoolean as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateRegExpLiteral => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateRegExpLiteral as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateArrayLiteral => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateArrayLiteral as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateArrayFromIterable => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::CreateArrayFromIterable as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateEmptyArrayLiteral => {
@@ -7069,19 +7053,19 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CreateObjectLiteral => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateObjectLiteral as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateEmptyObjectLiteral => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateEmptyObjectLiteral as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CloneObject => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::CloneObject as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -7095,7 +7079,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CreateClosure => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateClosure as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateBlockContext => {
@@ -7141,19 +7125,19 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::CreateMappedArguments => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateMappedArguments as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateUnmappedArguments => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateUnmappedArguments as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::CreateRestParameter => {
             update_liveness_bytecode_array_write_accumulator::<
                 { Bytecode::CreateRestParameter as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::JumpLoop => {
@@ -7373,7 +7357,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::SwitchOnSmiNoFeedback => {
             update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::SwitchOnSmiNoFeedback as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ForInEnumerate => {
@@ -7415,7 +7399,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::ForOfNext => {
             update_liveness_bytecode_liveness_write_accumulator_is_first_update::<
                 { Bytecode::ForOfNext as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::Reg as u8 },
                 1,
                 1,
@@ -7424,11 +7408,11 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::SetPendingMessage => {
             update_liveness_bytecode_array_read_write_accumulator_is_first_update::<
                 { Bytecode::SetPendingMessage as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::Throw => {
-            update_liveness_bytecode_array_is_first_update::<{ Bytecode::Throw as u8 }, integer_sequence_0<usize>>(
+            update_liveness_bytecode_array_is_first_update::<{ Bytecode::Throw as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -7438,7 +7422,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::ReThrow => {
-            update_liveness_bytecode_array_is_first_update::<{ Bytecode::ReThrow as u8 }, integer_sequence_0<usize>>(
+            update_liveness_bytecode_array_is_first_update::<{ Bytecode::ReThrow as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -7448,7 +7432,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
             );
         }
         Bytecode::Return => {
-            update_liveness_bytecode_array_is_first_update::<{ Bytecode::Return as u8 }, integer_sequence_0<usize>>(
+            update_liveness_bytecode_array_is_first_update::<{ Bytecode::Return as u8 }, integer_sequence<usize>>(
                 liveness,
                 next_bytecode_in_liveness,
                 iterator,
@@ -7466,13 +7450,13 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::ThrowSuperNotCalledIfTdzHole => {
             update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::ThrowSuperNotCalledIfTdzHole as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ThrowSuperAlreadyCalledIfNotTdzHole => {
             update_liveness_bytecode_array_is_first_update::<
                 { Bytecode::ThrowSuperAlreadyCalledIfNotTdzHole as u8 },
-                integer_sequence_0<usize>,
+                integer_sequence<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::ThrowIfNotSuperConstructor => {
@@ -7484,7 +7468,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::SwitchOnGeneratorState => {
             update_liveness_bytecode_array_iterator_none_is_first_update::<
                 { Bytecode::SwitchOnGeneratorState as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
         }
         Bytecode::SuspendGenerator => {
@@ -7508,7 +7492,7 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
         Bytecode::GetIterator => {
             update_liveness_bytecode_array_iterator_write_accumulator_is_first_update::<
                 { Bytecode::GetIterator as u8 },
-                integer_sequence<usize>,
+                integer_sequence_3<usize>,
                 { OperandType::Reg as u8 },
                 0,
             >(liveness, next_bytecode_in_liveness, iterator, bytecode_array, liveness_map, zone);
@@ -7695,8 +7679,8 @@ pub unsafe fn update_liveness_bytecode_is_first_update(
 
 pub unsafe fn update_assignments(
     bytecode: Bytecode,
-    assignments: *mut BytecodeLoopAssignments,
-    iterator: *const BytecodeArrayIterator,
+    assignments: Ptr<BytecodeLoopAssignments>,
+    iterator: Ptr<BytecodeArrayIterator>,
 ) {
     let num_operands = Bytecodes::number_of_operands(bytecode);
     let operand_types = Bytecodes::get_operand_types(bytecode);
@@ -7704,27 +7688,19 @@ pub unsafe fn update_assignments(
     while i < num_operands {
         match *operand_types.offset(i as isize) {
             OperandType::RegInOut | OperandType::RegOut => {
-                BytecodeLoopAssignments::add(assignments, BytecodeArrayIterator::get_register_operand(iterator, i));
+                (*assignments).add(iterator.get_register_operand(i));
             }
             OperandType::RegOutList => {
-                let r = BytecodeArrayIterator::get_register_operand(iterator, i);
+                let r = iterator.get_register_operand(i);
                 i += 1;
-                let reg_count = BytecodeArrayIterator::get_register_count_operand(iterator, i);
-                BytecodeLoopAssignments::add_list(assignments, r, reg_count);
+                let reg_count = iterator.get_register_count_operand(i);
+                assignments.add_list(r, reg_count);
             }
             OperandType::RegOutPair => {
-                BytecodeLoopAssignments::add_list(
-                    assignments,
-                    BytecodeArrayIterator::get_register_operand(iterator, i),
-                    2,
-                );
+                assignments.add_list(iterator.get_register_operand(i), 2);
             }
             OperandType::RegOutTriple => {
-                BytecodeLoopAssignments::add_list(
-                    assignments,
-                    BytecodeArrayIterator::get_register_operand(iterator, i),
-                    3,
-                );
+                assignments.add_list(iterator.get_register_operand(i), 3);
             }
             // DCHECK(!Bytecodes::is_register_output_operand_type(operand_types[i]));
             _ => {}
@@ -7732,16 +7708,16 @@ pub unsafe fn update_assignments(
         i = i.wrapping_add(1);
     }
     if Bytecodes::writes_implicit_register(bytecode) {
-        BytecodeLoopAssignments::add(assignments, Register::from_short_star(bytecode));
+        (*assignments).add(Register::from_short_star(bytecode));
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeAnalysisImpl {
-    pub res: *mut BytecodeAnalysis,
-    pub zone: *mut Zone,
-    pub bytecode_array: Handle<BytecodeArray>,
+    pub res: Ptr<BytecodeAnalysis>,
+    pub zone: Ptr<Zone>,
+    pub bytecode_array: Handle_2<BytecodeArray>,
     /// LoopInfos stored in visit order (reverse order of loop ends). Will be
     /// re-sorted after analysis and passed to the BytecodeAnalysis in loop start
     /// order.
@@ -7753,9 +7729,9 @@ pub struct BytecodeAnalysisImpl {
 
 impl BytecodeAnalysisImpl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        BytecodeArrayRandomIterator::destroy(&raw mut (*this).iterator);
-        ZoneStack::destroy::<64, 64>(&raw mut (*this).loop_stack);
+    pub unsafe fn destroy(&self) {
+        self.iterator.destroy();
+        self.loop_stack.destroy::<64, 64>();
     }
 }
 
@@ -7769,161 +7745,126 @@ pub struct LoopStackEntry {
 impl BytecodeAnalysisImpl {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        res: *mut BytecodeAnalysis,
-        bytecode_array: Handle<BytecodeArray>,
-        zone: *mut Zone,
+        &self,
+        res: Ptr<BytecodeAnalysis>,
+        bytecode_array: Handle_2<BytecodeArray>,
+        zone: Ptr<Zone>,
     ) {
-        (*this).res = res;
-        (*this).zone = zone;
-        (*this).bytecode_array = bytecode_array;
-        (*this).loop_infos = ZoneVector::new(zone);
-        (*this).loop_stack = ZoneStack::new(zone);
-        (*this).loop_end_index_queue = IntVector::new(zone);
-        BytecodeArrayRandomIterator::construct(&raw mut (*this).iterator, bytecode_array, zone);
+        self.m().res = res;
+        self.m().zone = zone;
+        self.m().bytecode_array = bytecode_array;
+        self.m().loop_infos = ZoneVector::<LoopInfo>::new(zone);
+        self.m().loop_stack = ZoneStack::<LoopStackEntry>::new(zone);
+        self.m().loop_end_index_queue = IntVector::new(zone);
+        self.iterator.construct(bytecode_array, zone);
     }
 
     #[inline]
-    pub unsafe fn push_loop(this: *mut Self, mut loop_header: i32, mut loop_end: i32, mut jump_loop_offset: i32) {
+    pub unsafe fn push_loop(&self, mut loop_header: i32, mut loop_end: i32, mut jump_loop_offset: i32) {
         rt::dcheck!(loop_header < loop_end);
         // DCHECK_LT(loop_stack.top().header_offset, loop_header);
         // DCHECK_EQ(res.end_to_header.find(loop_end), res.end_to_header.end());
         // DCHECK_EQ(std::ranges::find(loop_infos, loop_header, &LoopInfo::loop_start), loop_infos.end());
-        let mut parent_offset = (*stack::top_mut_2::<64>(&raw mut (*this).loop_stack.base)).header_offset;
-        MapI32I32ZoneAllocator::insert_pair_3::<(), ()>(
-            &raw mut (*(*this).res).end_to_header.base,
-            &mut pair::with_u1(loop_end, loop_header),
+        let mut parent_offset = self.loop_stack.top_mut().header_offset;
+        self.res.end_to_header.insert_pair_2(Ptr::to(&mut pair::with_u1(loop_end, loop_header)));
+        self.loop_infos.emplace_back_i32_ref(
+            parent_offset.p(),
+            loop_header.p(),
+            loop_end.p(),
+            jump_loop_offset.p(),
+            Ptr::to(&mut self.bytecode_array().parameter_count()),
+            Ptr::to(&mut self.bytecode_array().register_count()),
+            Ptr::to(&mut self.zone()),
         );
-        ZoneVector::<LoopInfo>::emplace_back_i32(
-            &raw mut (*this).loop_infos,
-            &raw mut parent_offset,
-            &raw mut loop_header,
-            &raw mut loop_end,
-            &raw mut jump_loop_offset,
-            &mut BytecodeArray::parameter_count(Self::bytecode_array(this).arrow().arrow().arrow()),
-            &mut BytecodeArray::register_count(Self::bytecode_array(this).arrow().arrow().arrow()),
-            &mut Self::zone(this),
-        );
-        if (*stack::top_mut_2::<64>(&raw mut (*this).loop_stack.base)).header_offset >= 0 {
-            LoopInfo::mark_not_innermost(ZoneVector::index_mut(
-                &raw mut (*this).loop_infos,
-                (*stack::top_mut_2::<64>(&raw mut (*this).loop_stack.base)).loop_info_index as usize,
-            ));
+        if self.loop_stack.top_mut().header_offset >= 0 {
+            self.loop_infos.index_mut(self.loop_stack.top_mut().loop_info_index as usize).mark_not_innermost();
         }
-        stack::<LoopStackEntry, ZoneDeque<LoopStackEntry>>::push::<64>(
-            &raw mut (*this).loop_stack.base,
-            &mut LoopStackEntry {
-                header_offset: loop_header,
-                loop_info_index: ZoneVector::size(&raw const (*this).loop_infos).wrapping_sub(1) as i32,
-            },
-        );
+        self.loop_stack.push(Ptr::to(&mut LoopStackEntry {
+            header_offset: loop_header,
+            loop_info_index: self.loop_infos.size().wrapping_sub(1) as i32,
+        }));
     }
 
     #[inline]
-    pub unsafe fn analyze_liveness(this: *const Self) -> bool { (*(*this).res).analyze_liveness }
+    pub unsafe fn analyze_liveness(&self) -> bool { self.res.analyze_liveness }
 
     #[inline]
-    pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone }
+    pub unsafe fn zone(&self) -> Ptr<Zone> { self.zone }
 
     #[inline]
-    pub unsafe fn bytecode_array(this: *const Self) -> DirectHandle<BytecodeArray> {
-        DirectHandle::from_handle((*this).bytecode_array)
+    pub unsafe fn bytecode_array(&self) -> DirectHandle<BytecodeArray> {
+        DirectHandle::from_handle(self.bytecode_array)
     }
 
     #[inline]
-    pub unsafe fn liveness_map(this: *mut Self) -> *mut BytecodeLivenessMap {
-        optional::deref_mut(&raw mut (*(*this).res).liveness_map)
-    }
+    pub unsafe fn liveness_map(&self) -> Ptr<BytecodeLivenessMap> { self.res.liveness_map.deref_mut_2() }
 }
 
 impl rt::Destroy for BytecodeAnalysisImpl {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BytecodeAnalysisImpl) { BytecodeAnalysisImpl::destroy(this) }
+    unsafe fn destroy(this: *mut BytecodeAnalysisImpl) { BytecodeAnalysisImpl::destroy(&*this) }
 }
 
 impl BytecodeAnalysisImpl {
     #[inline]
-    pub unsafe fn analyze_bc_in_loop(this: *mut Self, current_offset: i32, current_loop_info: *mut LoopInfo) {
-        let suspend_id =
-            BytecodeArrayIterator::get_unsigned_immediate_operand(&raw const (*this).iterator.base, 3) as i32;
-        let resume_offset =
-            current_offset.wrapping_add(BytecodeArrayIterator::current_bytecode_size(&raw const (*this).iterator.base));
-        LoopInfo::add_resume_target(current_loop_info, &ResumeJumpTarget::leaf(suspend_id, resume_offset));
+    pub unsafe fn analyze_bc_in_loop(&self, current_offset: i32, current_loop_info: Ptr<LoopInfo>) {
+        let suspend_id = self.iterator.get_unsigned_immediate_operand(3) as i32;
+        let resume_offset = current_offset.wrapping_add(self.iterator.current_bytecode_size());
+        current_loop_info.add_resume_target(Ptr::to(&mut ResumeJumpTarget::leaf(suspend_id, resume_offset)));
     }
 
     #[inline]
-    pub unsafe fn analyze_bc_in_loop_resume_generator(
-        this: *mut Self,
-        current_offset: i32,
-        current_loop_info: *mut LoopInfo,
-    ) {
-        LoopInfo::mark_resumable(current_loop_info);
+    pub unsafe fn analyze_bc_in_loop_resume_generator(&self, current_offset: i32, current_loop_info: Ptr<LoopInfo>) {
+        current_loop_info.mark_resumable();
     }
 
-    pub unsafe fn analyze(this: *mut Self) {
-        rt::dcheck!((*(*this).res).bytecode_count == -1);
-        (*(*this).res).bytecode_count = BytecodeArrayRandomIterator::size(&raw const (*this).iterator);
-        stack::<LoopStackEntry, ZoneDeque<LoopStackEntry>>::push::<64>(
-            &raw mut (*this).loop_stack.base,
-            &mut LoopStackEntry { header_offset: -1, loop_info_index: -1 },
-        );
-        let mut next_bytecode_in_liveness: *mut BytecodeLivenessState = ptr::null_mut();
-        let osr_loop_end_offset_ = (*(*this).res).osr_bailout_id.to_int();
-        rt::dcheck!((osr_loop_end_offset_ < 0) == (*(*this).res).osr_bailout_id.is_none());
-        if Self::analyze_liveness(this) {
-            optional::<BytecodeLivenessMap>::emplace_2::<i32, *mut Zone, i32>(
-                &raw mut (*(*this).res).liveness_map,
-                &mut BytecodeArray::length(Self::bytecode_array(this).arrow().arrow().arrow()),
-                &mut Self::zone(this),
-            );
+    pub unsafe fn analyze(&self) {
+        rt::dcheck!(self.res.bytecode_count == -1);
+        self.res.m().bytecode_count = self.iterator.size();
+        self.loop_stack.push(Ptr::to(&mut LoopStackEntry { header_offset: -1, loop_info_index: -1 }));
+        let mut next_bytecode_in_liveness: Ptr<BytecodeLivenessState> = Ptr::null();
+        let osr_loop_end_offset_ = self.res.osr_bailout_id.to_int();
+        rt::dcheck!((osr_loop_end_offset_ < 0) == self.res.osr_bailout_id.is_none());
+        if self.analyze_liveness() {
+            self.res.liveness_map.emplace_4(Ptr::to(&mut self.bytecode_array().length()), Ptr::to(&mut self.zone()));
         }
-        BytecodeArrayRandomIterator::go_to_end(&raw mut (*this).iterator);
-        while BytecodeArrayRandomIterator::is_valid(&raw const (*this).iterator) {
-            let bytecode = BytecodeArrayIterator::current_bytecode(&raw const (*this).iterator.base);
-            let current_offset = BytecodeArrayIterator::current_offset(&raw const (*this).iterator.base);
+        self.iterator.go_to_end();
+        while self.iterator.is_valid() {
+            let bytecode = self.iterator.current_bytecode();
+            let current_offset = self.iterator.current_offset();
             if matches!(bytecode, Bytecode::JumpLoop) {
                 // Every byte up to and including the last byte within the backwards jump
                 // instruction is considered part of the loop, set loop end accordingly.
-                let loop_end = current_offset
-                    .wrapping_add(BytecodeArrayIterator::current_bytecode_size(&raw const (*this).iterator.base));
-                let loop_header = BytecodeArrayIterator::get_jump_target_offset(&raw const (*this).iterator.base);
-                Self::push_loop(this, loop_header, loop_end, current_offset);
+                let loop_end = current_offset.wrapping_add(self.iterator.current_bytecode_size());
+                let loop_header = self.iterator.get_jump_target_offset();
+                self.push_loop(loop_header, loop_end, current_offset);
                 if current_offset == osr_loop_end_offset_ {
-                    (*(*this).res).osr_entry_point = loop_header;
+                    self.res.m().osr_entry_point = loop_header;
                 } else if current_offset < osr_loop_end_offset_ {
                     // Assert that we've found the osr_entry_point if we've gone past the
                     // osr_loop_end_offset. Note, we are iterating the bytecode in reverse,
                     // so the less-than in the above condition is correct.
-                    rt::dcheck!(0 <= (*(*this).res).osr_entry_point);
+                    rt::dcheck!(0 <= self.res.osr_entry_point);
                 }
                 // Save the index so that we can do another pass later.
-                if Self::analyze_liveness(this) {
-                    IntVector::push_back(
-                        &raw mut (*this).loop_end_index_queue,
-                        &mut BytecodeArrayRandomIterator::current_index(&raw const (*this).iterator),
-                    );
+                if self.analyze_liveness() {
+                    self.loop_end_index_queue.push_back(Ptr::to(&mut self.iterator.current_index()));
                 }
             }
             // We have to pop from loop_stack if:
             // 1) We entered the body of the loop
             // 2) If we have a JumpLoop that jumps to itself (i.e an empty loop)
-            let in_loop = stack::size_2(&raw const (*this).loop_stack.base) > 1
+            let in_loop = self.loop_stack.size() > 1
                 && (!matches!(bytecode, Bytecode::JumpLoop)
-                    || BytecodeArrayIterator::get_jump_target_offset(&raw const (*this).iterator.base)
-                        == current_offset);
+                    || self.iterator.get_jump_target_offset() == current_offset);
             if in_loop {
-                let current_loop = stack::top_mut_2::<64>(&raw mut (*this).loop_stack.base);
-                let current_loop_info =
-                    ZoneVector::index_mut(&raw mut (*this).loop_infos, (*current_loop).loop_info_index as usize);
+                let current_loop = self.loop_stack.top_mut();
+                let current_loop_info = self.loop_infos.index_mut(current_loop.loop_info_index as usize);
                 // TODO(leszeks): Ideally, we'd only set values that were assigned in
                 // the loop *and* are live when the loop exits. However, this requires
                 // tracking the out-liveness of *all* loop exits, which is not
                 // information we currently have.
-                update_assignments(
-                    bytecode,
-                    LoopInfo::assignments_mut(current_loop_info),
-                    &raw const (*this).iterator.base,
-                );
+                update_assignments(bytecode, current_loop_info.assignments_mut(), self.iterator.base.p());
                 match bytecode {
                     Bytecode::Wide => {}
                     Bytecode::ExtraWide => {}
@@ -8119,10 +8060,10 @@ impl BytecodeAnalysisImpl {
                     Bytecode::ThrowIfNotSuperConstructor => {}
                     Bytecode::SwitchOnGeneratorState => {}
                     Bytecode::SuspendGenerator => {
-                        Self::analyze_bc_in_loop(this, current_offset, current_loop_info);
+                        self.analyze_bc_in_loop(current_offset, current_loop_info);
                     }
                     Bytecode::ResumeGenerator => {
-                        Self::analyze_bc_in_loop_resume_generator(this, current_offset, current_loop_info);
+                        self.analyze_bc_in_loop_resume_generator(current_offset, current_loop_info);
                     }
                     Bytecode::GetIterator => {}
                     Bytecode::ArrayDestructure => {}
@@ -8148,21 +8089,16 @@ impl BytecodeAnalysisImpl {
                     Bytecode::Illegal => {}
                 }
                 // If we've reached the header of the loop, pop it off the stack.
-                if current_offset == (*current_loop).header_offset {
-                    stack::<LoopStackEntry, ZoneDeque<LoopStackEntry>>::pop::<64>(&raw mut (*this).loop_stack.base);
-                    if stack::size_2(&raw const (*this).loop_stack.base) > 1 {
+                if current_offset == current_loop.header_offset {
+                    self.loop_stack.pop::<64>();
+                    if self.loop_stack.size() > 1 {
                         // If there is still an outer loop, propagate inner loop assignments.
-                        let parent_loop_info = ZoneVector::index_mut(
-                            &raw mut (*this).loop_infos,
-                            (*stack::top_mut_2::<64>(&raw mut (*this).loop_stack.base)).loop_info_index as usize,
-                        );
-                        if LoopInfo::resumable(current_loop_info) {
-                            LoopInfo::mark_resumable(parent_loop_info);
+                        let parent_loop_info =
+                            self.loop_infos.index_mut(self.loop_stack.top_mut().loop_info_index as usize);
+                        if current_loop_info.resumable() {
+                            parent_loop_info.mark_resumable();
                         }
-                        BytecodeLoopAssignments::union_(
-                            LoopInfo::assignments_mut(parent_loop_info),
-                            LoopInfo::assignments_mut(current_loop_info),
-                        );
+                        parent_loop_info.assignments_mut().union_(current_loop_info.assignments_mut());
                         // Also, propagate resume targets. Instead of jumping to the target
                         // itself, the outer loop will jump to this loop header for any
                         // targets that are inside the current loop, so that this loop stays
@@ -8187,21 +8123,20 @@ impl BytecodeAnalysisImpl {
                         //     suspend2:      suspend #2
                         //                  }
                         //                }
-                        let range = LoopInfo::resume_jump_targets(current_loop_info);
-                        for target in rt::each(ZoneVector::begin(range), ZoneVector::end(range)) {
-                            LoopInfo::add_resume_target(
-                                parent_loop_info,
-                                &ResumeJumpTarget::at_loop_header(current_offset, target),
-                            );
+                        let range = current_loop_info.resume_jump_targets();
+                        for target in rt::each(range.begin(), range.end()) {
+                            parent_loop_info.add_resume_target(Ptr::to(&mut ResumeJumpTarget::at_loop_header(
+                                current_offset,
+                                target,
+                            )));
                         }
                     } else {
                         // Otherwise, just propagate inner loop suspends to top-level.
-                        let range = LoopInfo::resume_jump_targets(current_loop_info);
-                        for target in rt::each(ZoneVector::begin(range), ZoneVector::end(range)) {
-                            ZoneVector::push_back(
-                                &raw mut (*(*this).res).resume_jump_targets,
-                                &mut ResumeJumpTarget::at_loop_header(current_offset, target),
-                            );
+                        let range = current_loop_info.resume_jump_targets();
+                        for target in rt::each(range.begin(), range.end()) {
+                            self.res
+                                .resume_jump_targets
+                                .push_back(Ptr::to(&mut ResumeJumpTarget::at_loop_header(current_offset, target)));
                         }
                     }
                 }
@@ -8209,41 +8144,36 @@ impl BytecodeAnalysisImpl {
                 // If we're not in a loop, we still need to look for suspends.
                 // TODO(leszeks): It would be nice to de-duplicate this with the in-loop
                 // case
-                let suspend_id =
-                    BytecodeArrayIterator::get_unsigned_immediate_operand(&raw const (*this).iterator.base, 3) as i32;
-                let resume_offset = current_offset
-                    .wrapping_add(BytecodeArrayIterator::current_bytecode_size(&raw const (*this).iterator.base));
-                ZoneVector::push_back(
-                    &raw mut (*(*this).res).resume_jump_targets,
-                    &mut ResumeJumpTarget::leaf(suspend_id, resume_offset),
-                );
+                let suspend_id = self.iterator.get_unsigned_immediate_operand(3) as i32;
+                let resume_offset = current_offset.wrapping_add(self.iterator.current_bytecode_size());
+                self.res.resume_jump_targets.push_back(Ptr::to(&mut ResumeJumpTarget::leaf(suspend_id, resume_offset)));
             }
-            if Self::analyze_liveness(this) {
-                let liveness = BytecodeLivenessMap::insert_new_liveness(Self::liveness_map(this), current_offset);
+            if self.analyze_liveness() {
+                let liveness = self.liveness_map().insert_new_liveness(current_offset);
                 update_liveness_bytecode_is_first_update(
                     bytecode,
                     liveness,
-                    &raw mut next_bytecode_in_liveness,
-                    &raw const (*this).iterator.base,
-                    Self::bytecode_array(this),
-                    Self::liveness_map(this),
-                    Self::zone(this),
+                    next_bytecode_in_liveness.p(),
+                    self.iterator.base.p(),
+                    self.bytecode_array(),
+                    self.liveness_map(),
+                    self.zone(),
                 );
             }
-            BytecodeArrayRandomIterator::dec(&raw mut (*this).iterator);
+            self.iterator.dec();
         }
         // Now that we've collected all the loops, re-sort them by loop start and pass
         // along to the analysis result.
-        SORT.call::<_, rt::MemberFn, _>(
-            &raw mut (*this).loop_infos,
+        SORT.call::<_, rt::MemberFn, _, _, _>(
+            self.loop_infos.p(),
             RangesLess { _empty: 0 },
-            rt::MemberFn::new(LoopInfo::loop_start as unsafe fn(*const LoopInfo) -> i32),
+            rt::MemberFn::new(LoopInfo::loop_start_plain as unsafe fn(*const LoopInfo) -> i32),
         );
-        (*(*this).res).loop_infos = ZoneVector::<LoopInfo>::release(&raw mut (*this).loop_infos).to_vector();
+        self.res.m().loop_infos = self.loop_infos.release().to_vector();
         // DCHECK_EQ(loop_stack.size(), 1u);
         // DCHECK_EQ(loop_stack.top().header_offset, -1);
         // DCHECK(ResumeJumpTargetsAreValid());
-        if !Self::analyze_liveness(this) {
+        if !self.analyze_liveness() {
             return;
         }
         // At this point, every bytecode has a valid in and out liveness, except for
@@ -8271,58 +8201,52 @@ impl BytecodeAnalysisImpl {
         // the loops in that order, as this preserves both the bottom-to-top and
         // outer-to-inner requirements.
 
-        for loop_end_index in rt::values(
-            IntVector::begin_mut(&raw mut (*this).loop_end_index_queue),
-            IntVector::end_mut(&raw mut (*this).loop_end_index_queue),
-        ) {
-            BytecodeArrayRandomIterator::go_to_index(&raw mut (*this).iterator, loop_end_index);
-            rt::dcheck!(matches!(
-                BytecodeArrayIterator::current_bytecode(&raw const (*this).iterator.base),
-                Bytecode::JumpLoop
-            ));
-            let header_offset = BytecodeArrayIterator::get_jump_target_offset(&raw const (*this).iterator.base);
-            let end_offset = BytecodeArrayIterator::current_offset(&raw const (*this).iterator.base);
-            let header_liveness = BytecodeLivenessMap::get_liveness_mut(Self::liveness_map(this), header_offset);
-            let end_liveness = BytecodeLivenessMap::get_liveness_mut(Self::liveness_map(this), end_offset);
-            if !BytecodeLivenessState::union_is_changed((*end_liveness).out, (*header_liveness).in_) {
+        for loop_end_index in rt::values(self.loop_end_index_queue.begin_mut(), self.loop_end_index_queue.end_mut()) {
+            self.iterator.go_to_index(loop_end_index);
+            rt::dcheck!(matches!(BytecodeArrayIterator::current_bytecode(&self.iterator), Bytecode::JumpLoop));
+            let header_offset = self.iterator.get_jump_target_offset();
+            let end_offset = self.iterator.current_offset();
+            let header_liveness = self.liveness_map().get_liveness_mut(header_offset);
+            let end_liveness = self.liveness_map().get_liveness_mut(end_offset);
+            if !end_liveness.out.union_is_changed(header_liveness.in_) {
                 // Only update the loop body if the loop end liveness changed.
                 continue;
             }
-            BytecodeLivenessState::copy_from((*end_liveness).in_, (*end_liveness).out);
-            next_bytecode_in_liveness = (*end_liveness).in_;
+            end_liveness.in_.copy_from(end_liveness.out);
+            next_bytecode_in_liveness = end_liveness.in_;
             // Advance into the loop body.
-            BytecodeArrayRandomIterator::dec(&raw mut (*this).iterator);
-            while BytecodeArrayIterator::current_offset(&raw const (*this).iterator.base) > header_offset {
-                let bytecode = BytecodeArrayIterator::current_bytecode(&raw const (*this).iterator.base);
-                let current_offset = BytecodeArrayIterator::current_offset(&raw const (*this).iterator.base);
-                let liveness = BytecodeLivenessMap::get_liveness_mut(Self::liveness_map(this), current_offset);
+            self.iterator.dec();
+            while self.iterator.current_offset() > header_offset {
+                let bytecode = self.iterator.current_bytecode();
+                let current_offset = self.iterator.current_offset();
+                let liveness = self.liveness_map().get_liveness_mut(current_offset);
                 update_liveness_bytecode_no_is_first_update(
                     bytecode,
                     liveness,
-                    &raw mut next_bytecode_in_liveness,
-                    &raw const (*this).iterator.base,
-                    Self::bytecode_array(this),
-                    Self::liveness_map(this),
-                    Self::zone(this),
+                    next_bytecode_in_liveness.p(),
+                    self.iterator.base.p(),
+                    self.bytecode_array(),
+                    self.liveness_map(),
+                    self.zone(),
                 );
-                BytecodeArrayRandomIterator::dec(&raw mut (*this).iterator);
+                self.iterator.dec();
             }
             // Now we are at the loop header. Since the in-liveness of the header can't
             // change, we need only to update the out-liveness.
             update_out_liveness_bytecode(
-                BytecodeArrayIterator::current_bytecode(&raw const (*this).iterator.base),
+                self.iterator.current_bytecode(),
                 header_liveness,
                 next_bytecode_in_liveness,
-                &raw const (*this).iterator.base,
-                Self::bytecode_array(this),
-                Self::liveness_map(this),
-                Self::zone(this),
+                self.iterator.base.p(),
+                self.bytecode_array(),
+                self.liveness_map(),
+                self.zone(),
             );
         }
-        rt::dcheck!(Self::analyze_liveness(this));
+        rt::dcheck!(self.analyze_liveness());
         if V8_FLAGS.trace_environment_liveness.to_value() {
             rt::object!(of = StdoutStream::construct());
-            Self::print_liveness_to(this, of as *mut ostream);
+            self.print_liveness_to(of.cast());
         }
         // DCHECK(LivenessIsValid());
     }
@@ -8330,26 +8254,22 @@ impl BytecodeAnalysisImpl {
 
 impl BytecodeAnalysis {
     /// Return true if the given offset is a loop header
-    pub unsafe fn is_loop_header(this: *const Self, offset: i32) -> bool {
+    pub unsafe fn is_loop_header(&self, offset: i32) -> bool {
         let it = LOWER_BOUND.call_loop_info(
-            (*this).loop_infos,
-            &raw const offset,
+            self.loop_infos,
+            offset.p(),
             RangesLess { _empty: 0 },
-            rt::MemberFn::new(LoopInfo::loop_start as unsafe fn(*const LoopInfo) -> i32),
+            rt::MemberFn::new(LoopInfo::loop_start_plain as unsafe fn(*const LoopInfo) -> i32),
         );
-        it != (*this).loop_infos.end() && LoopInfo::loop_start(it) == offset
+        it != self.loop_infos.end() && it.loop_start() == offset
     }
 
     /// Get the loop header offset of the containing loop for arbitrary
     /// {offset}, or -1 if the {offset} is not inside any loop.
-    pub unsafe fn get_loop_offset_for(this: *const Self, offset: i32) -> i32 {
-        let loop_end_to_header =
-            MapI32I32ZoneAllocator::upper_bound(&raw const (*this).end_to_header.base, &raw const offset);
+    pub unsafe fn get_loop_offset_for(&self, offset: i32) -> i32 {
+        let loop_end_to_header = self.end_to_header.upper_bound(offset.p());
         // If there is no next end => offset is not in a loop.
-        if eq_tree_const_iterator(
-            loop_end_to_header,
-            MapI32I32ZoneAllocator::end(&raw const (*this).end_to_header.base),
-        ) {
+        if eq_tree_const_iterator(loop_end_to_header, self.end_to_header.end()) {
             return -1;
         }
         // If the header precedes the offset, this is the loop
@@ -8359,8 +8279,8 @@ impl BytecodeAnalysis {
         //   |  <--offset
         //   |
         //   `- end
-        if (*MapConstIteratorI32I32::arrow(&raw const loop_end_to_header)).second <= offset {
-            return (*MapConstIteratorI32I32::arrow(&raw const loop_end_to_header)).second;
+        if loop_end_to_header.arrow().second <= offset {
+            return loop_end_to_header.arrow().second;
         }
         // Otherwise there is a (potentially nested) loop after this offset.
         //
@@ -8375,95 +8295,82 @@ impl BytecodeAnalysis {
         //   `- end
         // We just return the parent of the next loop (might be -1).
         let it = UPPER_BOUND.call(
-            (*this).loop_infos,
-            &raw const offset,
+            self.loop_infos,
+            offset.p(),
             RangesLess { _empty: 0 },
-            rt::MemberFn::new(LoopInfo::loop_start as unsafe fn(*const LoopInfo) -> i32),
+            rt::MemberFn::new(LoopInfo::loop_start_plain as unsafe fn(*const LoopInfo) -> i32),
         );
         // DCHECK_NE(it, loop_infos.end());
-        LoopInfo::parent_offset(it)
+        it.parent_offset()
     }
 
     /// Get the loop end offset given the header offset of an innermost loop
-    pub unsafe fn get_loop_end_offset_for_innermost(this: *const Self, header_offset: i32) -> i32 {
-        rt::dcheck!(LoopInfo::innermost(Self::get_loop_info_for(this, header_offset)));
-        let loop_end_to_header =
-            MapI32I32ZoneAllocator::upper_bound(&raw const (*this).end_to_header.base, &header_offset.wrapping_add(1));
+    pub unsafe fn get_loop_end_offset_for_innermost(&self, header_offset: i32) -> i32 {
+        rt::dcheck!(self.get_loop_info_for(header_offset).innermost());
+        let loop_end_to_header = self.end_to_header.upper_bound(Ptr::to(&mut header_offset.wrapping_add(1)));
         // DCHECK_EQ(loop_end_to_header->second, header_offset);
-        (*MapConstIteratorI32I32::arrow(&raw const loop_end_to_header)).first
+        loop_end_to_header.arrow().first
     }
 
     /// Get the loop info of the loop header at {header_offset}.
-    pub unsafe fn get_loop_info_for(this: *const Self, header_offset: i32) -> *const LoopInfo {
-        rt::dcheck!(Self::is_loop_header(this, header_offset));
+    pub unsafe fn get_loop_info_for(&self, header_offset: i32) -> Ptr<LoopInfo> {
+        rt::dcheck!(self.is_loop_header(header_offset));
         let it = LOWER_BOUND.call_loop_info(
-            (*this).loop_infos,
-            &raw const header_offset,
+            self.loop_infos,
+            header_offset.p(),
             RangesLess { _empty: 0 },
-            rt::MemberFn::new(LoopInfo::loop_start as unsafe fn(*const LoopInfo) -> i32),
+            rt::MemberFn::new(LoopInfo::loop_start_plain as unsafe fn(*const LoopInfo) -> i32),
         );
-        rt::dcheck!(LoopInfo::loop_start(it) == header_offset);
+        rt::dcheck!(it.loop_start() == header_offset);
         it
     }
 
     /// Try to get the loop info of the loop header at {header_offset}, returning
     /// null if there isn't any.
-    pub unsafe fn try_get_loop_info_for(this: *const Self, header_offset: i32) -> *const LoopInfo {
+    pub unsafe fn try_get_loop_info_for(&self, header_offset: i32) -> Ptr<LoopInfo> {
         let it = LOWER_BOUND.call_loop_info(
-            (*this).loop_infos,
-            &raw const header_offset,
+            self.loop_infos,
+            header_offset.p(),
             RangesLess { _empty: 0 },
-            rt::MemberFn::new(LoopInfo::loop_start as unsafe fn(*const LoopInfo) -> i32),
+            rt::MemberFn::new(LoopInfo::loop_start_plain as unsafe fn(*const LoopInfo) -> i32),
         );
-        if it == (*this).loop_infos.end() || LoopInfo::loop_start(it) != header_offset {
-            return ptr::null();
+        if it == self.loop_infos.end() || it.loop_start() != header_offset {
+            return Ptr::null();
         }
         it
     }
 
     /// Gets the in-/out-liveness for the bytecode at {offset}.
-    pub unsafe fn get_in_liveness_for(this: *const Self, offset: i32) -> *const BytecodeLivenessState {
-        if !(*this).analyze_liveness {
-            return ptr::null();
+    pub unsafe fn get_in_liveness_for(&self, offset: i32) -> Ptr<BytecodeLivenessState> {
+        if !self.analyze_liveness {
+            return Ptr::null();
         }
-        (*Self::liveness_map(this)).get_in_liveness(offset)
+        self.liveness_map().get_in_liveness(offset)
     }
 
-    pub unsafe fn get_out_liveness_for(this: *const Self, offset: i32) -> *const BytecodeLivenessState {
-        if !(*this).analyze_liveness {
-            return ptr::null();
+    pub unsafe fn get_out_liveness_for(&self, offset: i32) -> Ptr<BytecodeLivenessState> {
+        if !self.analyze_liveness {
+            return Ptr::null();
         }
-        (*Self::liveness_map(this)).get_out_liveness(offset)
+        self.liveness_map().get_out_liveness(offset)
     }
 }
 
 impl BytecodeAnalysisImpl {
-    pub unsafe fn print_liveness_to(this: *const Self, os: *mut ostream) -> *mut ostream {
-        rt::object!(iterator = BytecodeArrayIterator::construct((*this).bytecode_array, 0));
-        while !BytecodeArrayIterator::done(iterator) {
-            let current_offset = BytecodeArrayIterator::current_offset(iterator);
-            let in_liveness = BytecodeAnalysis::get_in_liveness_for((*this).res, current_offset);
-            let out_liveness = BytecodeAnalysis::get_out_liveness_for((*this).res, current_offset);
+    pub unsafe fn print_liveness_to(&self, os: Ptr<ostream>) -> Ptr<ostream> {
+        rt::object!(iterator = BytecodeArrayIterator::construct(self.bytecode_array, 0));
+        while !iterator.done() {
+            let current_offset = iterator.current_offset();
+            let in_liveness = self.res.get_in_liveness_for(current_offset);
+            let out_liveness = self.res.get_out_liveness_for(current_offset);
             {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                to_string(t.p(), in_liveness);
-                print_str(
-                    ostream::shl_i32(
-                        print_str(
-                            print_string(print_str(print_string(os, t.live()), c" -> ".as_ptr()), {
-                                to_string(t_2.p(), out_liveness);
-                                t_2.live()
-                            }),
-                            c" | ".as_ptr(),
-                        ),
-                        current_offset,
-                    ),
-                    c": ".as_ptr(),
-                );
+                rt::object!(string, t = to_string(in_liveness));
+                let a = print_str(print_string(os, t), c" -> ".p());
+                rt::object!(string, t_2 = to_string(out_liveness));
+                print_str(print_str(print_string(a, t_2), c" | ".p()).shl_i32(current_offset), c": ".p());
             }
-            ostream::shl(BytecodeArrayIterator::print_current_bytecode_to(iterator, os), Some(endl));
-            BytecodeArrayIterator::advance(iterator);
+            iterator.print_current_bytecode_to(os).shl(Some(endl_plain));
+            iterator.advance();
         }
         os
     }
@@ -8471,23 +8378,23 @@ impl BytecodeAnalysisImpl {
 
 impl BytecodeAnalysis {
     pub unsafe fn construct(
-        this: *mut Self,
-        bytecode_array: Handle<BytecodeArray>,
-        zone: *mut Zone,
+        &self,
+        bytecode_array: Handle_2<BytecodeArray>,
+        zone: Ptr<Zone>,
         osr_bailout_id: BytecodeOffset,
         analyze_liveness: bool,
     ) {
-        (*this).osr_bailout_id = osr_bailout_id;
-        (*this).analyze_liveness = analyze_liveness;
-        (*this).resume_jump_targets = ZoneVector::new(zone);
-        ZoneMapLess::construct(&raw mut (*this).end_to_header, zone);
-        (*this).loop_infos = ConstVector::new();
-        (*this).osr_entry_point = -1;
-        (*this).liveness_map = optional::new();
-        (*this).bytecode_count = -1;
-        rt::object!(analysis = BytecodeAnalysisImpl::construct(this, bytecode_array, zone));
-        BytecodeAnalysisImpl::analyze(analysis);
+        self.m().osr_bailout_id = osr_bailout_id;
+        self.m().analyze_liveness = analyze_liveness;
+        self.m().resume_jump_targets = ZoneVector::<ResumeJumpTarget>::new(zone);
+        self.end_to_header.construct(zone);
+        self.m().loop_infos = Vector::<LoopInfo>::new();
+        self.m().osr_entry_point = -1;
+        self.m().liveness_map = optional_3::<BytecodeLivenessMap>::new();
+        self.m().bytecode_count = -1;
+        rt::object!(analysis = BytecodeAnalysisImpl::construct(self.p(), bytecode_array, zone));
+        analysis.analyze();
         // DCHECK_IMPLIES(analyze_liveness, liveness_map.has_value());
-        rt::dcheck!((*this).bytecode_count != -1);
+        rt::dcheck!(self.bytecode_count != -1);
     }
 }

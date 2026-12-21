@@ -15,8 +15,8 @@ use crate::src::compiler::heap_refs::{
 use crate::src::objects::feedback_vector::FeedbackSlotKind;
 use crate::src::objects::tagged::TaggedSmi;
 use crate::src::objects::type_hints::{BinaryOperationHint, CompareOperationHint, ForInHint};
-use crate::src::zone::zone::ConstructWithOptionalJsObjectRef;
 use crate::src::zone::zone_containers::ZoneVector;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -75,6 +75,8 @@ pub struct InsufficientFeedback {
     pub base: ProcessedFeedback,
 }
 
+rt::derives!(InsufficientFeedback, base: ProcessedFeedback);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GlobalAccessFeedback {
@@ -82,6 +84,8 @@ pub struct GlobalAccessFeedback {
     pub cell_or_context: OptionalObjectRef,
     pub index_and_immutable: i32,
 }
+
+rt::derives!(GlobalAccessFeedback, base: ProcessedFeedback);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -95,8 +99,8 @@ pub struct KeyedAccessMode {
 impl KeyedAccessMode {
     /// If is_store().
     #[inline(always)]
-    pub unsafe fn store_mode_value(&self) -> *mut KeyedAccessStoreMode {
-        &raw const self.load_mode as *mut KeyedAccessStoreMode
+    pub unsafe fn store_mode_value(&self) -> Ptr<KeyedAccessStoreMode> {
+        Ptr::new(&raw const self.load_mode as *mut KeyedAccessStoreMode)
     }
 }
 
@@ -111,12 +115,14 @@ pub struct ElementAccessFeedback {
 
 impl ElementAccessFeedback {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut ProcessedFeedback) = *(other as *const ProcessedFeedback);
-        (*this).keyed_mode = (*other).keyed_mode;
-        ZoneVector::construct_copy(&raw mut (*this).transition_groups, &raw const (*other).transition_groups);
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        *self.p().cast::<ProcessedFeedback>().m() = *other.cast::<ProcessedFeedback>();
+        self.m().keyed_mode = other.keyed_mode;
+        self.transition_groups.construct_copy(other.transition_groups.p());
     }
 }
+
+rt::derives!(ElementAccessFeedback as ProcessedFeedback);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -130,19 +136,21 @@ pub struct NamedAccessFeedback {
     pub has_deprecated_map_without_migration_target: bool,
 }
 
+rt::derives!(NamedAccessFeedback, base: ProcessedFeedback);
+
 impl NamedAccessFeedback {
     #[inline]
-    pub unsafe fn name(this: *const Self) -> NameRef { (*this).name }
+    pub unsafe fn name(&self) -> NameRef { self.name }
 
     #[inline]
-    pub unsafe fn maps(this: *const Self) -> *const ZoneVector<MapRef> { &raw const (*this).maps }
+    pub unsafe fn maps(&self) -> Ptr<ZoneVector<MapRef>> { self.maps.p() }
 
     #[inline]
-    pub unsafe fn handlers(this: *const Self) -> *const ZoneVector<OptionalObjectRef> { &raw const (*this).handlers }
+    pub unsafe fn handlers(&self) -> Ptr<ZoneVector<OptionalObjectRef>> { self.handlers.p() }
 
     #[inline]
-    pub unsafe fn has_deprecated_map_without_migration_target(this: *const Self) -> bool {
-        (*this).has_deprecated_map_without_migration_target
+    pub unsafe fn has_deprecated_map_without_migration_target(&self) -> bool {
+        self.has_deprecated_map_without_migration_target
     }
 }
 
@@ -155,15 +163,17 @@ pub struct HomomorphicPropertyAccessFeedback {
     pub handler: TaggedSmi,
 }
 
+rt::derives!(HomomorphicPropertyAccessFeedback, base: ProcessedFeedback);
+
 impl HomomorphicPropertyAccessFeedback {
     #[inline]
-    pub unsafe fn name(this: *const Self) -> NameRef { (*this).name }
+    pub unsafe fn name(&self) -> NameRef { self.name }
 
     #[inline]
-    pub unsafe fn homomorphic_array(this: *const Self) -> WeakHomomorphicFixedArrayRef { (*this).homomorphic_array }
+    pub unsafe fn homomorphic_array(&self) -> WeakHomomorphicFixedArrayRef { self.homomorphic_array }
 
     #[inline]
-    pub unsafe fn handler(this: *const Self) -> TaggedSmi { (*this).handler }
+    pub unsafe fn handler(&self) -> TaggedSmi { self.handler }
 }
 
 #[repr(C)]
@@ -172,6 +182,8 @@ pub struct MegaDOMPropertyAccessFeedback {
     pub base: ProcessedFeedback,
     pub info: FunctionTemplateInfoRef,
 }
+
+rt::derives!(MegaDOMPropertyAccessFeedback, base: ProcessedFeedback);
 
 impl MegaDOMPropertyAccessFeedback {
     #[inline]
@@ -188,36 +200,38 @@ pub struct CallFeedback {
     pub content: CallFeedbackContent,
 }
 
+rt::derives!(CallFeedback, base: ProcessedFeedback);
+
 impl CallFeedback {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         target: OptionalHeapObjectRef,
         frequency: f32,
         mode: SpeculationMode,
         call_feedback_content: CallFeedbackContent,
         slot_kind: FeedbackSlotKind,
     ) {
-        ProcessedFeedback::construct(this as *mut ProcessedFeedback, ProcessedFeedbackKind::Call, slot_kind);
-        (*this).target = target;
-        (*this).frequency = frequency;
-        (*this).mode = mode;
-        (*this).content = call_feedback_content;
+        ProcessedFeedback::construct(self, ProcessedFeedbackKind::Call, slot_kind);
+        self.m().target = target;
+        self.m().frequency = frequency;
+        self.m().mode = mode;
+        self.m().content = call_feedback_content;
         // DCHECK_IMPLIES(content == CallFeedbackContent::kReceiver, target.has_value() && (target->is_js_function()
         //     || target->is_js_bound_function()));
     }
 
     #[inline]
-    pub unsafe fn target(this: *const Self) -> OptionalHeapObjectRef { (*this).target }
+    pub unsafe fn target(&self) -> OptionalHeapObjectRef { self.target }
 
     #[inline]
-    pub unsafe fn frequency(this: *const Self) -> f32 { (*this).frequency }
+    pub unsafe fn frequency(&self) -> f32 { self.frequency }
 
     #[inline]
-    pub unsafe fn speculation_mode(this: *const Self) -> SpeculationMode { (*this).mode }
+    pub unsafe fn speculation_mode(&self) -> SpeculationMode { self.mode }
 
     #[inline]
-    pub unsafe fn call_feedback_content(this: *const Self) -> CallFeedbackContent { (*this).content }
+    pub unsafe fn call_feedback_content(&self) -> CallFeedbackContent { self.content }
 }
 
 #[repr(C)]
@@ -233,10 +247,12 @@ pub struct ProxyFeedback {
     pub frequency: f32,
 }
 
+rt::derives!(ProxyFeedback, base: ProcessedFeedback);
+
 impl ProxyFeedback {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         name: NameRef,
         receiver_map: MapRef,
         target_map: MapRef,
@@ -246,33 +262,33 @@ impl ProxyFeedback {
         frequency: f32,
         slot_kind: FeedbackSlotKind,
     ) {
-        ProcessedFeedback::construct(this as *mut ProcessedFeedback, ProcessedFeedbackKind::Proxy, slot_kind);
-        (*this).name = name;
-        (*this).receiver_map = receiver_map;
-        (*this).target_map = target_map;
-        (*this).handler_map = handler_map;
-        (*this).trap_method = trap_method;
-        (*this).handler_smi = handler_smi;
-        (*this).frequency = frequency;
+        ProcessedFeedback::construct(self, ProcessedFeedbackKind::Proxy, slot_kind);
+        self.m().name = name;
+        self.m().receiver_map = receiver_map;
+        self.m().target_map = target_map;
+        self.m().handler_map = handler_map;
+        self.m().trap_method = trap_method;
+        self.m().handler_smi = handler_smi;
+        self.m().frequency = frequency;
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> NameRef { (*this).name }
+    pub unsafe fn name(&self) -> NameRef { self.name }
 
     #[inline]
-    pub unsafe fn receiver_map(this: *const Self) -> MapRef { (*this).receiver_map }
+    pub unsafe fn receiver_map(&self) -> MapRef { self.receiver_map }
 
     #[inline]
-    pub unsafe fn target_map(this: *const Self) -> MapRef { (*this).target_map }
+    pub unsafe fn target_map(&self) -> MapRef { self.target_map }
 
     #[inline]
-    pub unsafe fn handler_map(this: *const Self) -> MapRef { (*this).handler_map }
+    pub unsafe fn handler_map(&self) -> MapRef { self.handler_map }
 
     #[inline]
-    pub unsafe fn trap_method(this: *const Self) -> ObjectRef { (*this).trap_method }
+    pub unsafe fn trap_method(&self) -> ObjectRef { self.trap_method }
 
     #[inline]
-    pub unsafe fn frequency(this: *const Self) -> f32 { (*this).frequency }
+    pub unsafe fn frequency(&self) -> f32 { self.frequency }
 }
 
 #[repr(C)]
@@ -290,11 +306,13 @@ pub struct SingleValueFeedback<T, const K: u32> {
     pub value: T,
 }
 
+rt::derives!([T: Copy, const K: u32] SingleValueFeedback<T, K>, base: ProcessedFeedback);
+
 impl<T: Copy, const K: u32> SingleValueFeedback_2<T, K> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, value: T, slot_kind: FeedbackSlotKind) {
-        ProcessedFeedback::construct(this as *mut ProcessedFeedback, ProcessedFeedbackKind::from_raw(K), slot_kind);
-        (*this).value = value;
+    pub unsafe fn construct(&self, value: T, slot_kind: FeedbackSlotKind) {
+        ProcessedFeedback::construct(self, ProcessedFeedbackKind::from_raw(K), slot_kind);
+        self.m().value = value;
         // DCHECK((K == BinaryOperation && slot_kind == FeedbackSlotKind::BinaryOp) || (K == BinaryOperation &&
         //     slot_kind == FeedbackSlotKind::StringAddAndInternalize) || (K == TypeOf && slot_kind ==
         //     FeedbackSlotKind::TypeOf) || (K == CompareOperation && slot_kind == FeedbackSlotKind::CompareOp) ||
@@ -309,9 +327,9 @@ impl<T: Copy, const K: u32> SingleValueFeedback_2<T, K> {
 
 impl<T: Copy, const K: u32> SingleValueFeedback<T, K> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, value: T, slot_kind: FeedbackSlotKind) {
-        ProcessedFeedback::construct(this as *mut ProcessedFeedback, ProcessedFeedbackKind::from_raw(K), slot_kind);
-        (*this).value = value;
+    pub unsafe fn construct(&self, value: T, slot_kind: FeedbackSlotKind) {
+        ProcessedFeedback::construct(self, ProcessedFeedbackKind::from_raw(K), slot_kind);
+        self.m().value = value;
         // DCHECK((K == BinaryOperation && slot_kind == FeedbackSlotKind::BinaryOp) || (K == BinaryOperation &&
         //     slot_kind == FeedbackSlotKind::StringAddAndInternalize) || (K == TypeOf && slot_kind ==
         //     FeedbackSlotKind::TypeOf) || (K == CompareOperation && slot_kind == FeedbackSlotKind::CompareOp) ||
@@ -324,24 +342,24 @@ impl<T: Copy, const K: u32> SingleValueFeedback<T, K> {
     pub unsafe fn value(self) -> T { self.value }
 }
 
+rt::derives!([T: Copy, const K: u32] SingleValueFeedback_2<T, K> as ProcessedFeedback);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstanceOfFeedback {
     pub base: SingleValueFeedback<OptionalJSObjectRef, { ProcessedFeedbackKind::InstanceOf as u32 }>,
 }
 
+rt::derives!(InstanceOfFeedback, base: SingleValueFeedback<OptionalJSObjectRef, { ProcessedFeedbackKind::InstanceOf as u32 }>);
+
 impl InstanceOfFeedback {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, p1: OptionalJSObjectRef, p2: FeedbackSlotKind) {
-        SingleValueFeedback::construct(
-            this as *mut SingleValueFeedback<OptionalJSObjectRef, { ProcessedFeedbackKind::InstanceOf as u32 }>,
-            p1,
-            p2,
+    pub unsafe fn construct(&self, p1: OptionalJSObjectRef, p2: FeedbackSlotKind) {
+        SingleValueFeedback::<OptionalJSObjectRef, { ProcessedFeedbackKind::InstanceOf as u32 }>::construct(
+            self, p1, p2,
         );
     }
 }
-
-rt::forward!(InstanceOfFeedback as ConstructWithOptionalJsObjectRef<OptionalJSObjectRef>: construct(this: *mut Self, p1: OptionalJSObjectRef, p2: FeedbackSlotKind) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -349,18 +367,14 @@ pub struct TypeOfOpFeedback {
     pub base: SingleValueFeedback<TypeOfFeedbackResult, { ProcessedFeedbackKind::TypeOf as u32 }>,
 }
 
+rt::derives!(TypeOfOpFeedback, base: SingleValueFeedback<TypeOfFeedbackResult, { ProcessedFeedbackKind::TypeOf as u32 }>);
+
 impl TypeOfOpFeedback {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, p1: TypeOfFeedbackResult, p2: FeedbackSlotKind) {
-        SingleValueFeedback::construct(
-            this as *mut SingleValueFeedback<TypeOfFeedbackResult, { ProcessedFeedbackKind::TypeOf as u32 }>,
-            p1,
-            p2,
-        );
+    pub unsafe fn construct(&self, p1: TypeOfFeedbackResult, p2: FeedbackSlotKind) {
+        SingleValueFeedback::<TypeOfFeedbackResult, { ProcessedFeedbackKind::TypeOf as u32 }>::construct(self, p1, p2);
     }
 }
-
-rt::forward!(TypeOfOpFeedback as ConstructWithOptionalJsObjectRef<TypeOfFeedbackResult>: construct(this: *mut Self, p1: TypeOfFeedbackResult, p2: FeedbackSlotKind) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -368,18 +382,14 @@ pub struct LiteralFeedback {
     pub base: SingleValueFeedback<AllocationSiteRef, { ProcessedFeedbackKind::Literal as u32 }>,
 }
 
+rt::derives!(LiteralFeedback, base: SingleValueFeedback<AllocationSiteRef, { ProcessedFeedbackKind::Literal as u32 }>);
+
 impl LiteralFeedback {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, p1: AllocationSiteRef, p2: FeedbackSlotKind) {
-        SingleValueFeedback::construct(
-            this as *mut SingleValueFeedback<AllocationSiteRef, { ProcessedFeedbackKind::Literal as u32 }>,
-            p1,
-            p2,
-        );
+    pub unsafe fn construct(&self, p1: AllocationSiteRef, p2: FeedbackSlotKind) {
+        SingleValueFeedback::<AllocationSiteRef, { ProcessedFeedbackKind::Literal as u32 }>::construct(self, p1, p2);
     }
 }
-
-rt::forward!(LiteralFeedback as ConstructWithOptionalJsObjectRef<AllocationSiteRef>: construct(this: *mut Self, p1: AllocationSiteRef, p2: FeedbackSlotKind) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -387,21 +397,14 @@ pub struct RegExpLiteralFeedback {
     pub base: SingleValueFeedback<RegExpBoilerplateDescriptionRef, { ProcessedFeedbackKind::RegExpLiteral as u32 }>,
 }
 
+rt::derives!(RegExpLiteralFeedback, base: SingleValueFeedback<RegExpBoilerplateDescriptionRef, { ProcessedFeedbackKind::RegExpLiteral as u32 }>);
+
 impl RegExpLiteralFeedback {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, p1: RegExpBoilerplateDescriptionRef, p2: FeedbackSlotKind) {
-        SingleValueFeedback::construct(
-            this as *mut SingleValueFeedback<
-                RegExpBoilerplateDescriptionRef,
-                { ProcessedFeedbackKind::RegExpLiteral as u32 },
-            >,
-            p1,
-            p2,
-        );
+    pub unsafe fn construct(&self, p1: RegExpBoilerplateDescriptionRef, p2: FeedbackSlotKind) {
+        SingleValueFeedback::<RegExpBoilerplateDescriptionRef, { ProcessedFeedbackKind::RegExpLiteral as u32 }>::construct(self, p1, p2);
     }
 }
-
-rt::forward!(RegExpLiteralFeedback as ConstructWithOptionalJsObjectRef<RegExpBoilerplateDescriptionRef>: construct(this: *mut Self, p1: RegExpBoilerplateDescriptionRef, p2: FeedbackSlotKind) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -409,18 +412,14 @@ pub struct TemplateObjectFeedback {
     pub base: SingleValueFeedback<JSArrayRef, { ProcessedFeedbackKind::TemplateObject as u32 }>,
 }
 
+rt::derives!(TemplateObjectFeedback, base: SingleValueFeedback<JSArrayRef, { ProcessedFeedbackKind::TemplateObject as u32 }>);
+
 impl TemplateObjectFeedback {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, p1: JSArrayRef, p2: FeedbackSlotKind) {
-        SingleValueFeedback::construct(
-            this as *mut SingleValueFeedback<JSArrayRef, { ProcessedFeedbackKind::TemplateObject as u32 }>,
-            p1,
-            p2,
-        );
+    pub unsafe fn construct(&self, p1: JSArrayRef, p2: FeedbackSlotKind) {
+        SingleValueFeedback::<JSArrayRef, { ProcessedFeedbackKind::TemplateObject as u32 }>::construct(self, p1, p2);
     }
 }
-
-rt::forward!(TemplateObjectFeedback as ConstructWithOptionalJsObjectRef<JSArrayRef>: construct(this: *mut Self, p1: JSArrayRef, p2: FeedbackSlotKind) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -428,18 +427,16 @@ pub struct BinaryOperationFeedback {
     pub base: SingleValueFeedback_2<BinaryOperationHint, { ProcessedFeedbackKind::BinaryOperation as u32 }>,
 }
 
+rt::derives!(BinaryOperationFeedback, base: SingleValueFeedback_2<BinaryOperationHint, { ProcessedFeedbackKind::BinaryOperation as u32 }>);
+
 impl BinaryOperationFeedback {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, p1: BinaryOperationHint, p2: FeedbackSlotKind) {
-        SingleValueFeedback_2::construct(
-            this as *mut SingleValueFeedback_2<BinaryOperationHint, { ProcessedFeedbackKind::BinaryOperation as u32 }>,
-            p1,
-            p2,
+    pub unsafe fn construct(&self, p1: BinaryOperationHint, p2: FeedbackSlotKind) {
+        SingleValueFeedback_2::<BinaryOperationHint, { ProcessedFeedbackKind::BinaryOperation as u32 }>::construct(
+            self, p1, p2,
         );
     }
 }
-
-rt::forward!(BinaryOperationFeedback as ConstructWithOptionalJsObjectRef<BinaryOperationHint>: construct(this: *mut Self, p1: BinaryOperationHint, p2: FeedbackSlotKind) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -447,21 +444,16 @@ pub struct CompareOperationFeedback {
     pub base: SingleValueFeedback_2<CompareOperationHint, { ProcessedFeedbackKind::CompareOperation as u32 }>,
 }
 
+rt::derives!(CompareOperationFeedback, base: SingleValueFeedback_2<CompareOperationHint, { ProcessedFeedbackKind::CompareOperation as u32 }>);
+
 impl CompareOperationFeedback {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, p1: CompareOperationHint, p2: FeedbackSlotKind) {
-        SingleValueFeedback_2::construct(
-            this as *mut SingleValueFeedback_2<
-                CompareOperationHint,
-                { ProcessedFeedbackKind::CompareOperation as u32 },
-            >,
-            p1,
-            p2,
+    pub unsafe fn construct(&self, p1: CompareOperationHint, p2: FeedbackSlotKind) {
+        SingleValueFeedback_2::<CompareOperationHint, { ProcessedFeedbackKind::CompareOperation as u32 }>::construct(
+            self, p1, p2,
         );
     }
 }
-
-rt::forward!(CompareOperationFeedback as ConstructWithOptionalJsObjectRef<CompareOperationHint>: construct(this: *mut Self, p1: CompareOperationHint, p2: FeedbackSlotKind) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -469,18 +461,14 @@ pub struct ForInFeedback {
     pub base: SingleValueFeedback_2<ForInHint, { ProcessedFeedbackKind::ForIn as u32 }>,
 }
 
+rt::derives!(ForInFeedback, base: SingleValueFeedback_2<ForInHint, { ProcessedFeedbackKind::ForIn as u32 }>);
+
 impl ForInFeedback {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, p1: ForInHint, p2: FeedbackSlotKind) {
-        SingleValueFeedback_2::construct(
-            this as *mut SingleValueFeedback_2<ForInHint, { ProcessedFeedbackKind::ForIn as u32 }>,
-            p1,
-            p2,
-        );
+    pub unsafe fn construct(&self, p1: ForInHint, p2: FeedbackSlotKind) {
+        SingleValueFeedback_2::<ForInHint, { ProcessedFeedbackKind::ForIn as u32 }>::construct(self, p1, p2);
     }
 }
-
-rt::forward!(ForInFeedback as ConstructWithOptionalJsObjectRef<ForInHint>: construct(this: *mut Self, p1: ForInHint, p2: FeedbackSlotKind) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -488,15 +476,11 @@ pub struct JumpLoopFeedback {
     pub base: SingleValueFeedback<SpeculationMode, { ProcessedFeedbackKind::JumpLoop as u32 }>,
 }
 
+rt::derives!(JumpLoopFeedback, base: SingleValueFeedback<SpeculationMode, { ProcessedFeedbackKind::JumpLoop as u32 }>);
+
 impl JumpLoopFeedback {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, p1: SpeculationMode, p2: FeedbackSlotKind) {
-        SingleValueFeedback::construct(
-            this as *mut SingleValueFeedback<SpeculationMode, { ProcessedFeedbackKind::JumpLoop as u32 }>,
-            p1,
-            p2,
-        );
+    pub unsafe fn construct(&self, p1: SpeculationMode, p2: FeedbackSlotKind) {
+        SingleValueFeedback::<SpeculationMode, { ProcessedFeedbackKind::JumpLoop as u32 }>::construct(self, p1, p2);
     }
 }
-
-rt::forward!(JumpLoopFeedback as ConstructWithOptionalJsObjectRef<SpeculationMode>: construct(this: *mut Self, p1: SpeculationMode, p2: FeedbackSlotKind) = Self::construct);

@@ -6,6 +6,7 @@
 
 use crate::lib::memory::allocator;
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 
 pub const CONTINUE_SHIFT: u32 = 7;
 
@@ -52,7 +53,7 @@ pub unsafe fn vlq_encode_unsigned(process_byte: impl Fn(u8) + Copy, mut value: u
 }
 
 #[inline]
-pub unsafe fn vlq_encode_unsigned_2(process_byte: impl Fn(u8) -> *mut u8 + Copy, mut value: u32) {
+pub unsafe fn vlq_encode_unsigned_2(process_byte: impl Fn(u8) -> Ptr<u8> + Copy, mut value: u32) {
     // Write as many bytes as necessary to encode the value, with 7 bits of data
     // per byte (leaving space for one continuation bit).
     'write_one_byte: {
@@ -100,17 +101,17 @@ pub unsafe fn vlq_convert_to_unsigned(value: i32) -> u32 {
 /// Encodes value using variable-length encoding and stores it using the passed
 /// process_byte function.
 #[inline]
-pub unsafe fn vlq_encode(process_byte: impl Fn(u8) -> *mut u8 + Copy, value: i32) {
+pub unsafe fn vlq_encode(process_byte: impl Fn(u8) -> Ptr<u8> + Copy, value: i32) {
     let bits = vlq_convert_to_unsigned(value);
     vlq_encode_unsigned_2(process_byte, bits);
 }
 
 /// Wrapper of vlq_encode_unsigned for std::vector backed storage containers.
 #[inline]
-pub unsafe fn vlq_encode_unsigned_u8(data: *mut vector<u8, allocator<u8>>, value: u32) {
+pub unsafe fn vlq_encode_unsigned_u8(data: Ptr<vector<u8, allocator<u8>>>, value: u32) {
     vlq_encode_unsigned(
         move |value: u8| {
-            vector::push_back_copy(data, value);
+            data.push_back_copy(value);
         },
         value,
     );
@@ -142,10 +143,10 @@ pub unsafe fn vlq_decode_unsigned(get_next: impl Fn() -> u8 + Copy) -> u32 {
 /// starting at data_start + index, updating index to where the next encoded
 /// value starts.
 #[inline]
-pub unsafe fn vlq_decode_unsigned_str(data_start: *const u8, index: *mut i32) -> u32 {
+pub unsafe fn vlq_decode_unsigned_str(data_start: Ptr<u8>, index: Ptr<i32>) -> u32 {
     vlq_decode_unsigned(move || -> u8 {
         let v = *index;
-        *index = v.wrapping_add(1);
+        *index.m() = v.wrapping_add(1);
         *data_start.offset(v as isize)
     })
 }
@@ -153,7 +154,7 @@ pub unsafe fn vlq_decode_unsigned_str(data_start: *const u8, index: *mut i32) ->
 /// Decodes a variable-length encoded value stored in contiguous memory starting
 /// at data_start + index, updating index to where the next encoded value starts.
 #[inline]
-pub unsafe fn vlq_decode(data_start: *const u8, index: *mut i32) -> i32 {
+pub unsafe fn vlq_decode(data_start: Ptr<u8>, index: Ptr<i32>) -> i32 {
     let bits = vlq_decode_unsigned_str(data_start, index);
     let is_negative = (bits & 1) == 1;
     let result = (bits >> 1) as i32;

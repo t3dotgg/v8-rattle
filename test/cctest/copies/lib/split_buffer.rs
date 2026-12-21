@@ -12,26 +12,19 @@
 use crate::include::v8_local_handle::LocalUnchecked;
 use crate::include::v8_metrics::RecorderContextId;
 use crate::include::v8_object::Object;
-use crate::include::v8_profiler::AllocationProfileNode;
 use crate::lib::memory::{default_delete, unique_ptr};
-use crate::lib::split_buffer::{
-    SplitBufferConstructTransactionAllocationProfileNodeSplitBufferSizeLayout, __split_buffer,
-    __split_buffer_size_layout,
-};
-use crate::src::handles::handles::DirectHandleUnchecked;
-use crate::src::objects::fixed_array::FixedArray;
+use crate::lib::split_buffer::{SplitBufferConstructTransactionAllocationProfileNodeSplitBufferSizeLayout, __split_buffer};
 use crate::test_::cctest::cctest::{ApiTestFuzzer, RegisterThreadedTest};
 use crate::test_::cctest::test_api_stack_traces::{DynamicScriptCompiledEvent, PersistentScriptData};
 use crate::test_::cctest::test_disasm_regex_helper::SymbolVectorElem;
 use crate::test_::cctest::test_lockers::JoinableThread;
 use crate::test_::cctest::test_trace_event::MockTraceObject;
+use rt::{Place as _, Ptr, Text as _};
 
 impl rt::Destroy for SplitBufferConstructTransactionAllocationProfileNodeSplitBufferSizeLayout {
     #[inline(always)]
     unsafe fn destroy(this: *mut SplitBufferConstructTransactionAllocationProfileNodeSplitBufferSizeLayout) {
-        SplitBufferConstructTransactionAllocationProfileNodeSplitBufferSizeLayout::destroy::<
-            __split_buffer_size_layout<__split_buffer<*mut AllocationProfileNode>, *mut AllocationProfileNode>,
-        >(this)
+        SplitBufferConstructTransactionAllocationProfileNodeSplitBufferSizeLayout::destroy(&*this)
     }
 }
 
@@ -119,54 +112,63 @@ impl rt::Destroy for SplitBufferConstructTransactionAllocationProfileNodeSplitBu
 ///    };
 impl rt::Destroy for __split_buffer<DynamicScriptCompiledEvent> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<DynamicScriptCompiledEvent>) { __split_buffer::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<DynamicScriptCompiledEvent>) {
+        __split_buffer::<DynamicScriptCompiledEvent>::destroy_2::<()>(&*this)
+    }
 }
 
 impl rt::Destroy for __split_buffer<PersistentScriptData> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<PersistentScriptData>) { __split_buffer::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<PersistentScriptData>) {
+        __split_buffer::<PersistentScriptData>::destroy_2::<()>(&*this)
+    }
 }
 
-impl rt::Destroy for __split_buffer<*const RegisterThreadedTest> {
+impl rt::Destroy for __split_buffer<Ptr<RegisterThreadedTest>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<*const RegisterThreadedTest>) { __split_buffer::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<Ptr<RegisterThreadedTest>>) {
+        __split_buffer::<Ptr<RegisterThreadedTest>>::destroy(&*this)
+    }
 }
 
 impl rt::Destroy for __split_buffer<unique_ptr<MockTraceObject, default_delete<MockTraceObject>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __split_buffer<unique_ptr<MockTraceObject, default_delete<MockTraceObject>>>) {
-        __split_buffer::<unique_ptr<MockTraceObject, default_delete<MockTraceObject>>>::destroy_5(this)
+        __split_buffer::<unique_ptr<MockTraceObject, default_delete<MockTraceObject>>>::destroy_2::<()>(&*this)
     }
 }
 
 impl rt::Destroy for __split_buffer<unique_ptr<ApiTestFuzzer, default_delete<ApiTestFuzzer>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __split_buffer<unique_ptr<ApiTestFuzzer, default_delete<ApiTestFuzzer>>>) {
-        __split_buffer::destroy_2::<()>(this)
+        __split_buffer::<unique_ptr<ApiTestFuzzer, default_delete<ApiTestFuzzer>>>::destroy_2::<()>(&*this)
     }
-}
-
-impl rt::Destroy for __split_buffer<DirectHandleUnchecked<FixedArray>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<DirectHandleUnchecked<FixedArray>>) { __split_buffer::destroy(this) }
 }
 
 impl rt::Destroy for __split_buffer<LocalUnchecked<Object>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<LocalUnchecked<Object>>) { __split_buffer::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<LocalUnchecked<Object>>) {
+        __split_buffer::<LocalUnchecked<Object>>::destroy(&*this)
+    }
 }
 
 impl rt::Destroy for __split_buffer<SymbolVectorElem> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<SymbolVectorElem>) { __split_buffer::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<SymbolVectorElem>) {
+        __split_buffer::<SymbolVectorElem>::destroy_2::<()>(&*this)
+    }
 }
 
-impl rt::Destroy for __split_buffer<*mut JoinableThread> {
+impl rt::Destroy for __split_buffer<Ptr<JoinableThread>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<*mut JoinableThread>) { __split_buffer::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<Ptr<JoinableThread>>) {
+        __split_buffer::<Ptr<JoinableThread>>::destroy(&*this)
+    }
 }
 
 impl rt::Destroy for __split_buffer<RecorderContextId> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<RecorderContextId>) { __split_buffer::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<RecorderContextId>) {
+        __split_buffer::<RecorderContextId>::destroy(&*this)
+    }
 }

@@ -5,6 +5,7 @@
 // From include/cppgc/testing.h
 
 use crate::include::cppgc::heap_handle::HeapHandle;
+use rt::{Place as _, Ptr, Text as _};
 
 // Namespace contains testing helpers.
 
@@ -18,12 +19,12 @@ use crate::include::cppgc::heap_handle::HeapHandle;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OverrideEmbedderStackStateScope {
-    pub heap_handle: *mut HeapHandle,
+    pub heap_handle: Ptr<HeapHandle>,
 }
 
 impl rt::Destroy for OverrideEmbedderStackStateScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OverrideEmbedderStackStateScope) { OverrideEmbedderStackStateScope::destroy(this) }
+    unsafe fn destroy(this: *mut OverrideEmbedderStackStateScope) { OverrideEmbedderStackStateScope::destroy(&*this) }
 }
 
 /// Testing interface for managed heaps that allows for controlling garbage
@@ -32,5 +33,5 @@ impl rt::Destroy for OverrideEmbedderStackStateScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StandaloneTestingHeap {
-    pub heap_handle: *mut HeapHandle,
+    pub heap_handle: Ptr<HeapHandle>,
 }

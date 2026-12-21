@@ -21,20 +21,21 @@
 use std::ptr;
 use crate::imports::{byte_sink_vtable, dispose_4, flush_2, get_append_buffer, operator_delete};
 use crate::lib::string::string;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A ByteSink can be filled with bytes.
 /// @stable ICU 4.2
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ByteSink {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl ByteSink {
     /// Default constructor.
     /// @stable ICU 4.2
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: (byte_sink_vtable.p() as *const usize).add(2) as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: byte_sink_vtable.p().cast::<usize>().add(2).cast() } }
 }
 
 /// Implementation of ByteSink that writes to a "string".
@@ -48,20 +49,22 @@ impl ByteSink {
 #[derive(Clone, Copy)]
 pub struct StringByteSink {
     pub base: ByteSink,
-    pub dest: *mut string,
+    pub dest: Ptr<string>,
 }
+
+rt::derives!(StringByteSink, base: ByteSink);
 
 impl StringByteSink {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { dispose_4(this as *mut ByteSink); }
+    pub unsafe fn destroy(&self) { dispose_4(self.p().raw() as *mut ByteSink); }
 
     /// Constructs a ByteSink that will append bytes to the dest string.
     /// @param dest pointer to string object to append to
     /// @stable ICU 4.2
     #[inline]
-    pub unsafe fn new(dest: *mut string) -> Self {
+    pub unsafe fn new(dest: Ptr<string>) -> Self {
         let mut this = Self { base: ByteSink::new(), dest };
-        this.base.vptr = rt::table!(STRING_BYTE_SINK_VTABLE);
+        this.vptr = Ptr::new(rt::table!(STRING_BYTE_SINK_VTABLE));
         this
     }
 
@@ -71,14 +74,14 @@ impl StringByteSink {
     /// @param initialAppendCapacity capacity beyond dest->length() to be reserve()d
     /// @stable ICU 60
     #[inline]
-    pub unsafe fn with_initial_append_capacity(dest: *mut string, initial_append_capacity: i32) -> Self {
+    pub unsafe fn with_initial_append_capacity(dest: Ptr<string>, initial_append_capacity: i32) -> Self {
         let mut this = Self { base: ByteSink::new(), dest };
-        this.base.vptr = rt::table!(STRING_BYTE_SINK_VTABLE);
+        this.vptr = Ptr::new(rt::table!(STRING_BYTE_SINK_VTABLE));
         if initial_append_capacity > 0
             && initial_append_capacity as u32 as usize
-                > string::capacity::<{ string::MIN_CAP }>(dest).wrapping_sub(string::length(dest))
+                > dest.capacity::<{ string::MIN_CAP }>().wrapping_sub(dest.length())
         {
-            string::reserve(dest, string::length(dest).wrapping_add(initial_append_capacity as usize));
+            dest.reserve(dest.length().wrapping_add(initial_append_capacity as usize));
         }
         this
     }
@@ -88,9 +91,7 @@ impl StringByteSink {
     /// @param n the number of bytes; must be non-negative
     /// @stable ICU 4.2
     #[inline]
-    pub unsafe fn append(this: *mut Self, data: *const i8, n: i32) {
-        string::append_with_n((*this).dest, data, n as usize);
-    }
+    pub unsafe fn append(&self, data: Ptr<i8>, n: i32) { self.dest.append_with_n(data, n as usize); }
 }
 
 #[repr(C)]
@@ -105,16 +106,16 @@ pub struct StringByteSinkVtable {
 
 impl rt::Destroy for StringByteSink {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StringByteSink) { StringByteSink::destroy(this) }
+    unsafe fn destroy(this: *mut StringByteSink) { StringByteSink::destroy(&*this) }
 }
 
-unsafe extern "C" fn string_byte_sink_vtable_destroy(p0: *mut StringByteSink) { StringByteSink::destroy(p0) }
+unsafe extern "C" fn string_byte_sink_vtable_destroy(p0: *mut StringByteSink) { (*p0).destroy() }
 unsafe extern "C" fn string_byte_sink_vtable_delete(p0: *mut StringByteSink) {
-    StringByteSink::destroy(p0);
+    (*p0).destroy();
     operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn string_byte_sink_vtable_append(p0: *mut StringByteSink, p1: *const i8, p2: i32) {
-    StringByteSink::append(p0, p1, p2)
+    (*p0).append(Ptr::new(p1), p2)
 }
 unsafe extern "C" fn string_byte_sink_vtable_get_append_buffer(
     p0: *mut StringByteSink,

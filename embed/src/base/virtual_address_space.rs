@@ -25,7 +25,7 @@ pub struct VirtualAddressSpaceBaseVtable {
     pub active_memory_protection_key: unsafe extern "C" fn(*mut VirtualAddressSpaceBase) -> usize,
     pub can_allocate_subspaces: unsafe extern "C" fn(*mut VirtualAddressSpaceBase) -> bool,
     pub allocate_subspace:
-        unsafe extern "C" fn(*mut VirtualAddressSpaceBase, usize, usize, usize, i32, usize, usize) -> usize,
+        unsafe extern "C" fn(*mut VirtualAddressSpaceBase, usize, usize, usize, i32, usize, usize) -> u64,
     pub recommit_pages: unsafe extern "C" fn(*mut VirtualAddressSpaceBase, usize, usize, i32) -> bool,
     pub discard_system_pages: unsafe extern "C" fn(*mut VirtualAddressSpaceBase, usize, usize) -> bool,
     pub decommit_pages: unsafe extern "C" fn(*mut VirtualAddressSpaceBase, usize, usize) -> bool,
@@ -33,13 +33,11 @@ pub struct VirtualAddressSpaceBaseVtable {
     pub free_subspace: unsafe fn(*mut VirtualAddressSpaceBase, *mut VirtualAddressSubspace),
 }
 
-unsafe extern "C" fn virtual_address_space_base_vtable_destroy(p0: *mut VirtualAddressSpaceBase) {
-    VirtualAddressSpaceBase::destroy(p0)
-}
+unsafe extern "C" fn virtual_address_space_base_vtable_destroy(p0: *mut VirtualAddressSpaceBase) { (*p0).destroy() }
 
 unsafe extern "C" fn virtual_address_space_base_vtable_delete(p0: *mut VirtualAddressSpaceBase) {
-    VirtualAddressSpaceBase::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn virtual_address_space_base_vtable_set_random_seed(p0: *mut VirtualAddressSpaceBase, p1: isize) {
@@ -132,7 +130,7 @@ unsafe extern "C" fn virtual_address_space_base_vtable_allocate_subspace(
     p4: i32,
     p5: usize,
     p6: usize,
-) -> usize {
+) -> u64 {
     rt::pure_virtual()
 }
 
@@ -150,7 +148,7 @@ unsafe extern "C" fn virtual_address_space_base_vtable_discard_system_pages(
     p1: usize,
     p2: usize,
 ) -> bool {
-    v8_platform::VirtualAddressSpace::discard_system_pages(p0 as *mut v8_platform::VirtualAddressSpace, p1, p2)
+    Ptr::new(p0 as *mut v8_platform::VirtualAddressSpace).discard_system_pages(p1, p2)
 }
 
 unsafe extern "C" fn virtual_address_space_base_vtable_decommit_pages(
@@ -165,7 +163,7 @@ unsafe extern "C" fn virtual_address_space_base_vtable_set_name(
     p0: *mut VirtualAddressSpaceBase,
     p1: *const string,
 ) -> bool {
-    v8_platform::VirtualAddressSpace::set_name(p0 as *mut v8_platform::VirtualAddressSpace, p1)
+    Ptr::new(p0 as *mut v8_platform::VirtualAddressSpace).set_name(Ptr::new(p1))
 }
 
 pub static VIRTUAL_ADDRESS_SPACE_BASE_VTABLE: rt::Const<(rt::VTable<VirtualAddressSpaceBaseVtable>,)> =
@@ -212,7 +210,7 @@ pub struct VirtualAddressSpaceVtable {
     pub active_memory_protection_key: unsafe extern "C" fn(*mut VirtualAddressSpace) -> usize,
     pub can_allocate_subspaces: unsafe extern "C" fn(*mut VirtualAddressSpace) -> bool,
     pub allocate_subspace:
-        unsafe extern "C" fn(*mut VirtualAddressSpace, usize, usize, usize, i32, usize, usize) -> usize,
+        unsafe extern "C" fn(*mut VirtualAddressSpace, usize, usize, usize, i32, usize, usize) -> u64,
     pub recommit_pages: unsafe extern "C" fn(*mut VirtualAddressSpace, usize, usize, i32) -> bool,
     pub discard_system_pages: unsafe extern "C" fn(*mut VirtualAddressSpace, usize, usize) -> bool,
     pub decommit_pages: unsafe extern "C" fn(*mut VirtualAddressSpace, usize, usize) -> bool,
@@ -220,21 +218,19 @@ pub struct VirtualAddressSpaceVtable {
     pub free_subspace: unsafe fn(*mut VirtualAddressSpace, *mut VirtualAddressSubspace),
 }
 
-unsafe extern "C" fn virtual_address_space_vtable_destroy(p0: *mut VirtualAddressSpace) {
-    VirtualAddressSpace::destroy(p0)
-}
+unsafe extern "C" fn virtual_address_space_vtable_destroy(p0: *mut VirtualAddressSpace) { (*p0).destroy() }
 
 unsafe extern "C" fn virtual_address_space_vtable_delete(p0: *mut VirtualAddressSpace) {
-    VirtualAddressSpace::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn virtual_address_space_vtable_set_random_seed(p0: *mut VirtualAddressSpace, p1: isize) {
-    VirtualAddressSpace::set_random_seed(p0, p1)
+    (*p0).set_random_seed(p1)
 }
 
 unsafe extern "C" fn virtual_address_space_vtable_random_page_address(p0: *mut VirtualAddressSpace) -> usize {
-    VirtualAddressSpace::random_page_address(p0)
+    (*p0).random_page_address()
 }
 
 unsafe extern "C" fn virtual_address_space_vtable_allocate_pages(
@@ -244,11 +240,11 @@ unsafe extern "C" fn virtual_address_space_vtable_allocate_pages(
     p3: usize,
     p4: i32,
 ) -> usize {
-    VirtualAddressSpace::allocate_pages(p0, p1, p2, p3, PagePermissions::from_raw(p4))
+    (*p0).allocate_pages(p1, p2, p3, PagePermissions::from_raw(p4))
 }
 
 unsafe extern "C" fn virtual_address_space_vtable_free_pages(p0: *mut VirtualAddressSpace, p1: usize, p2: usize) {
-    VirtualAddressSpace::free_pages(p0, p1, p2)
+    (*p0).free_pages(p1, p2)
 }
 
 unsafe extern "C" fn virtual_address_space_vtable_set_page_permissions(
@@ -257,7 +253,7 @@ unsafe extern "C" fn virtual_address_space_vtable_set_page_permissions(
     p2: usize,
     p3: i32,
 ) -> bool {
-    VirtualAddressSpace::set_page_permissions(p0, p1, p2, PagePermissions::from_raw(p3))
+    (*p0).set_page_permissions(p1, p2, PagePermissions::from_raw(p3))
 }
 
 unsafe extern "C" fn virtual_address_space_vtable_allocate_guard_region(
@@ -265,7 +261,7 @@ unsafe extern "C" fn virtual_address_space_vtable_allocate_guard_region(
     p1: usize,
     p2: usize,
 ) -> bool {
-    VirtualAddressSpace::allocate_guard_region(p0, p1, p2)
+    (*p0).allocate_guard_region(p1, p2)
 }
 
 unsafe extern "C" fn virtual_address_space_vtable_free_guard_region(
@@ -273,7 +269,7 @@ unsafe extern "C" fn virtual_address_space_vtable_free_guard_region(
     p1: usize,
     p2: usize,
 ) {
-    VirtualAddressSpace::free_guard_region(p0, p1, p2)
+    (*p0).free_guard_region(p1, p2)
 }
 
 unsafe extern "C" fn virtual_address_space_vtable_allocate_shared_pages(
@@ -284,7 +280,7 @@ unsafe extern "C" fn virtual_address_space_vtable_allocate_shared_pages(
     p4: u32,
     p5: usize,
 ) -> usize {
-    VirtualAddressSpace::allocate_shared_pages(p0, p1, p2, PagePermissions::from_raw(p3), rt::same_bytes(p4), p5)
+    (*p0).allocate_shared_pages(p1, p2, PagePermissions::from_raw(p3), rt::same_bytes(p4), p5)
 }
 
 unsafe extern "C" fn virtual_address_space_vtable_free_shared_pages(
@@ -292,15 +288,15 @@ unsafe extern "C" fn virtual_address_space_vtable_free_shared_pages(
     p1: usize,
     p2: usize,
 ) {
-    VirtualAddressSpace::free_shared_pages(p0, p1, p2)
+    (*p0).free_shared_pages(p1, p2)
 }
 
 unsafe extern "C" fn virtual_address_space_vtable_active_memory_protection_key(p0: *mut VirtualAddressSpace) -> usize {
-    rt::same_bytes(VirtualAddressSpace::active_memory_protection_key(p0))
+    rt::same_bytes((*p0).active_memory_protection_key())
 }
 
 unsafe extern "C" fn virtual_address_space_vtable_can_allocate_subspaces(p0: *mut VirtualAddressSpace) -> bool {
-    VirtualAddressSpace::can_allocate_subspaces(p0)
+    (*p0).can_allocate_subspaces()
 }
 
 unsafe extern "C" fn virtual_address_space_vtable_allocate_subspace(
@@ -311,9 +307,8 @@ unsafe extern "C" fn virtual_address_space_vtable_allocate_subspace(
     p4: i32,
     p5: usize,
     p6: usize,
-) -> usize {
-    rt::same_bytes(VirtualAddressSpace::allocate_subspace(
-        p0,
+) -> u64 {
+    rt::same_bytes((*p0).allocate_subspace(
         p1,
         p2,
         p3,
@@ -329,7 +324,7 @@ unsafe extern "C" fn virtual_address_space_vtable_recommit_pages(
     p2: usize,
     p3: i32,
 ) -> bool {
-    VirtualAddressSpace::recommit_pages(p0, p1, p2, PagePermissions::from_raw(p3))
+    (*p0).recommit_pages(p1, p2, PagePermissions::from_raw(p3))
 }
 
 unsafe extern "C" fn virtual_address_space_vtable_discard_system_pages(
@@ -337,7 +332,7 @@ unsafe extern "C" fn virtual_address_space_vtable_discard_system_pages(
     p1: usize,
     p2: usize,
 ) -> bool {
-    VirtualAddressSpace::discard_system_pages(p0, p1, p2)
+    (*p0).discard_system_pages(p1, p2)
 }
 
 unsafe extern "C" fn virtual_address_space_vtable_decommit_pages(
@@ -345,11 +340,11 @@ unsafe extern "C" fn virtual_address_space_vtable_decommit_pages(
     p1: usize,
     p2: usize,
 ) -> bool {
-    VirtualAddressSpace::decommit_pages(p0, p1, p2)
+    (*p0).decommit_pages(p1, p2)
 }
 
 unsafe extern "C" fn virtual_address_space_vtable_set_name(p0: *mut VirtualAddressSpace, p1: *const string) -> bool {
-    VirtualAddressSpace::set_name(p0, p1)
+    (*p0).set_name(Ptr::new(p1))
 }
 
 pub static VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddressSpaceVtable>,)> =
@@ -375,7 +370,7 @@ pub static VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddressSpa
             discard_system_pages: virtual_address_space_vtable_discard_system_pages,
             decommit_pages: virtual_address_space_vtable_decommit_pages,
             set_name: virtual_address_space_vtable_set_name,
-            free_subspace: VirtualAddressSpace::free_subspace,
+            free_subspace: |p0, p1| unsafe { (*p0).free_subspace(Ptr::new(p1)) },
         },
     },));
 
@@ -397,7 +392,7 @@ pub struct VirtualAddressSubspaceVtable {
     pub active_memory_protection_key: unsafe extern "C" fn(*mut VirtualAddressSubspace) -> usize,
     pub can_allocate_subspaces: unsafe extern "C" fn(*mut VirtualAddressSubspace) -> bool,
     pub allocate_subspace:
-        unsafe extern "C" fn(*mut VirtualAddressSubspace, usize, usize, usize, i32, usize, usize) -> usize,
+        unsafe extern "C" fn(*mut VirtualAddressSubspace, usize, usize, usize, i32, usize, usize) -> u64,
     pub recommit_pages: unsafe extern "C" fn(*mut VirtualAddressSubspace, usize, usize, i32) -> bool,
     pub discard_system_pages: unsafe extern "C" fn(*mut VirtualAddressSubspace, usize, usize) -> bool,
     pub decommit_pages: unsafe extern "C" fn(*mut VirtualAddressSubspace, usize, usize) -> bool,
@@ -405,21 +400,19 @@ pub struct VirtualAddressSubspaceVtable {
     pub free_subspace: unsafe fn(*mut VirtualAddressSubspace, *mut VirtualAddressSubspace),
 }
 
-unsafe extern "C" fn virtual_address_subspace_vtable_destroy(p0: *mut VirtualAddressSubspace) {
-    VirtualAddressSubspace::destroy(p0)
-}
+unsafe extern "C" fn virtual_address_subspace_vtable_destroy(p0: *mut VirtualAddressSubspace) { (*p0).destroy() }
 
 unsafe extern "C" fn virtual_address_subspace_vtable_delete(p0: *mut VirtualAddressSubspace) {
-    VirtualAddressSubspace::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn virtual_address_subspace_vtable_set_random_seed(p0: *mut VirtualAddressSubspace, p1: isize) {
-    VirtualAddressSubspace::set_random_seed(p0, p1)
+    (*p0).set_random_seed(p1)
 }
 
 unsafe extern "C" fn virtual_address_subspace_vtable_random_page_address(p0: *mut VirtualAddressSubspace) -> usize {
-    VirtualAddressSubspace::random_page_address(p0)
+    (*p0).random_page_address()
 }
 
 unsafe extern "C" fn virtual_address_subspace_vtable_allocate_pages(
@@ -429,11 +422,11 @@ unsafe extern "C" fn virtual_address_subspace_vtable_allocate_pages(
     p3: usize,
     p4: i32,
 ) -> usize {
-    VirtualAddressSubspace::allocate_pages(p0, p1, p2, p3, PagePermissions::from_raw(p4))
+    (*p0).allocate_pages(p1, p2, p3, PagePermissions::from_raw(p4))
 }
 
 unsafe extern "C" fn virtual_address_subspace_vtable_free_pages(p0: *mut VirtualAddressSubspace, p1: usize, p2: usize) {
-    VirtualAddressSubspace::free_pages(p0, p1, p2)
+    (*p0).free_pages(p1, p2)
 }
 
 unsafe extern "C" fn virtual_address_subspace_vtable_set_page_permissions(
@@ -442,7 +435,7 @@ unsafe extern "C" fn virtual_address_subspace_vtable_set_page_permissions(
     p2: usize,
     p3: i32,
 ) -> bool {
-    VirtualAddressSubspace::set_page_permissions(p0, p1, p2, PagePermissions::from_raw(p3))
+    (*p0).set_page_permissions(p1, p2, PagePermissions::from_raw(p3))
 }
 
 unsafe extern "C" fn virtual_address_subspace_vtable_allocate_guard_region(
@@ -450,7 +443,7 @@ unsafe extern "C" fn virtual_address_subspace_vtable_allocate_guard_region(
     p1: usize,
     p2: usize,
 ) -> bool {
-    VirtualAddressSubspace::allocate_guard_region(p0, p1, p2)
+    (*p0).allocate_guard_region(p1, p2)
 }
 
 unsafe extern "C" fn virtual_address_subspace_vtable_free_guard_region(
@@ -458,7 +451,7 @@ unsafe extern "C" fn virtual_address_subspace_vtable_free_guard_region(
     p1: usize,
     p2: usize,
 ) {
-    VirtualAddressSubspace::free_guard_region(p0, p1, p2)
+    (*p0).free_guard_region(p1, p2)
 }
 
 unsafe extern "C" fn virtual_address_subspace_vtable_allocate_shared_pages(
@@ -469,7 +462,7 @@ unsafe extern "C" fn virtual_address_subspace_vtable_allocate_shared_pages(
     p4: u32,
     p5: usize,
 ) -> usize {
-    VirtualAddressSubspace::allocate_shared_pages(p0, p1, p2, PagePermissions::from_raw(p3), rt::same_bytes(p4), p5)
+    (*p0).allocate_shared_pages(p1, p2, PagePermissions::from_raw(p3), rt::same_bytes(p4), p5)
 }
 
 unsafe extern "C" fn virtual_address_subspace_vtable_free_shared_pages(
@@ -477,17 +470,17 @@ unsafe extern "C" fn virtual_address_subspace_vtable_free_shared_pages(
     p1: usize,
     p2: usize,
 ) {
-    VirtualAddressSubspace::free_shared_pages(p0, p1, p2)
+    (*p0).free_shared_pages(p1, p2)
 }
 
 unsafe extern "C" fn virtual_address_subspace_vtable_active_memory_protection_key(
     p0: *mut VirtualAddressSubspace,
 ) -> usize {
-    rt::same_bytes(VirtualAddressSubspace::active_memory_protection_key(p0))
+    rt::same_bytes((*p0).active_memory_protection_key())
 }
 
 unsafe extern "C" fn virtual_address_subspace_vtable_can_allocate_subspaces(p0: *mut VirtualAddressSubspace) -> bool {
-    VirtualAddressSubspace::can_allocate_subspaces(p0)
+    (*p0).can_allocate_subspaces()
 }
 
 unsafe extern "C" fn virtual_address_subspace_vtable_allocate_subspace(
@@ -498,9 +491,8 @@ unsafe extern "C" fn virtual_address_subspace_vtable_allocate_subspace(
     p4: i32,
     p5: usize,
     p6: usize,
-) -> usize {
-    rt::same_bytes(VirtualAddressSubspace::allocate_subspace(
-        p0,
+) -> u64 {
+    rt::same_bytes((*p0).allocate_subspace(
         p1,
         p2,
         p3,
@@ -516,7 +508,7 @@ unsafe extern "C" fn virtual_address_subspace_vtable_recommit_pages(
     p2: usize,
     p3: i32,
 ) -> bool {
-    VirtualAddressSubspace::recommit_pages(p0, p1, p2, PagePermissions::from_raw(p3))
+    (*p0).recommit_pages(p1, p2, PagePermissions::from_raw(p3))
 }
 
 unsafe extern "C" fn virtual_address_subspace_vtable_discard_system_pages(
@@ -524,7 +516,7 @@ unsafe extern "C" fn virtual_address_subspace_vtable_discard_system_pages(
     p1: usize,
     p2: usize,
 ) -> bool {
-    VirtualAddressSubspace::discard_system_pages(p0, p1, p2)
+    (*p0).discard_system_pages(p1, p2)
 }
 
 unsafe extern "C" fn virtual_address_subspace_vtable_decommit_pages(
@@ -532,14 +524,14 @@ unsafe extern "C" fn virtual_address_subspace_vtable_decommit_pages(
     p1: usize,
     p2: usize,
 ) -> bool {
-    VirtualAddressSubspace::decommit_pages(p0, p1, p2)
+    (*p0).decommit_pages(p1, p2)
 }
 
 unsafe extern "C" fn virtual_address_subspace_vtable_set_name(
     p0: *mut VirtualAddressSubspace,
     p1: *const string,
 ) -> bool {
-    VirtualAddressSubspace::set_name(p0, p1)
+    (*p0).set_name(Ptr::new(p1))
 }
 
 pub static VIRTUAL_ADDRESS_SUBSPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddressSubspaceVtable>,)> =
@@ -565,6 +557,6 @@ pub static VIRTUAL_ADDRESS_SUBSPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddress
             discard_system_pages: virtual_address_subspace_vtable_discard_system_pages,
             decommit_pages: virtual_address_subspace_vtable_decommit_pages,
             set_name: virtual_address_subspace_vtable_set_name,
-            free_subspace: VirtualAddressSubspace::free_subspace,
+            free_subspace: |p0, p1| unsafe { (*p0).free_subspace(Ptr::new(p1)) },
         },
     },));

@@ -5,35 +5,34 @@
 // From src/wasm/pgo.cc, src/wasm/pgo.h
 
 use crate::imports::{ferror, fseek, ftell, fwrite, rewind};
-use crate::include::v8_maybe::Dtor;
 use crate::lib::algorithm::sort_wrap_iter;
 use crate::lib::array::array;
-use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, atomic};
+use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_base, atomic};
 use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::span::span;
-use crate::lib::unordered_map::{UnorderedMapFunctionTypeFeedback, __hash_map_const_iterator, eq_hash_const_iterator};
+use crate::lib::unordered_map::eq_hash_const_iterator;
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fread;
-use crate::src::base::logging::{check, check_eq, check_eq_3, check_le_3, cmp_eq_impl_13, cmp_eq_impl_15, v8_fatal};
+use crate::src::base::logging::{check, check_eq, check_le, cmp_eq_impl_7, v8_fatal};
 use crate::src::base::platform::mutex::MutexGuard;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::wrappers::fclose;
 use crate::src::base::strings::snprintf;
-use crate::src::base::unique_array::UniqueArray;
-use crate::src::base::vector::{ConstVector, Vector, vector_of_u32};
-use crate::src::copies::base::unique_array::unique_copy_of_zone_buffer;
-use crate::src::copies::lib::memory::make_unique_profile_information;
+use crate::src::base::unique_array::{UniqueArray, unique_copy_of_zone_buffer};
+use crate::src::base::vector::{Vector, vector_of_vector_2};
+use crate::src::copies::lib::memory::make_unique_with_args_profile_information;
 use crate::src::copies::lib::utility::swap_mut_call_site_feedback;
-use crate::src::flags::flags::V8_FLAGS;
 use crate::src::utils::utils::printf;
 use crate::src::wasm::decoder::Decoder;
+use crate::src::wasm::module_compiler::initial_tiering_budget;
 use crate::src::wasm::wasm_module::{
     CallSiteFeedback, FunctionTypeFeedback, PolymorphicCase, WasmModule, get_wire_bytes_hash,
 };
 use crate::src::wasm::wasm_module_builder::ZoneBuffer;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -44,19 +43,15 @@ pub struct ProfileInformation {
 
 impl ProfileInformation {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).tiered_up_functions);
-        vector::destroy(&raw mut (*this).executed_functions);
+    pub unsafe fn destroy(&self) {
+        self.tiered_up_functions.destroy();
+        self.executed_functions.destroy();
     }
-}
 
-rt::forward!(ProfileInformation as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl ProfileInformation {
     #[inline]
     pub unsafe fn new(
-        executed_functions: *mut vector<u32, allocator<u32>>,
-        tiered_up_functions: *mut vector<u32, allocator<u32>>,
+        executed_functions: Ptr<vector<u32, allocator<u32>>>,
+        tiered_up_functions: Ptr<vector<u32, allocator<u32>>>,
     ) -> Self {
         Self {
             executed_functions: vector::new_move(executed_functions),
@@ -65,14 +60,10 @@ impl ProfileInformation {
     }
 
     #[inline]
-    pub unsafe fn executed_functions(this: *const Self) -> ConstVector<u32> {
-        vector_of_u32(&raw const (*this).executed_functions)
-    }
+    pub unsafe fn executed_functions(&self) -> Vector<u32> { vector_of_vector_2(self.executed_functions.p()) }
 
     #[inline]
-    pub unsafe fn tiered_up_functions(this: *const Self) -> ConstVector<u32> {
-        vector_of_u32(&raw const (*this).tiered_up_functions)
-    }
+    pub unsafe fn tiered_up_functions(&self) -> Vector<u32> { vector_of_vector_2(self.tiered_up_functions.p()) }
 }
 
 pub const FUNCTION_EXECUTED_BIT: u8 = 1 << 0;
@@ -82,131 +73,105 @@ pub const FUNCTION_TIERED_UP_BIT: u8 = 1 << 1;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProfileGenerator {
-    pub module: *const WasmModule,
+    pub module: Ptr<WasmModule>,
     pub allocator: AccountingAllocator,
     pub zone: Zone,
     pub type_feedback_mutex_guard: MutexGuard,
-    pub tiering_budget_array: *const atomic<u32, AtomicBaseTrue<u32>>,
+    pub tiering_budget_array: Ptr<atomic<u32, __atomic_base<u32>>>,
 }
 
 impl ProfileGenerator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        MutexGuard::destroy(&raw mut (*this).type_feedback_mutex_guard);
-        Zone::destroy(&raw mut (*this).zone);
-        AccountingAllocator::destroy(&raw mut (*this).allocator);
+    pub unsafe fn destroy(&self) {
+        self.type_feedback_mutex_guard.destroy();
+        self.zone.destroy();
+        self.allocator.destroy();
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        module: *const WasmModule,
-        tiering_budget_array: *const atomic<u32, AtomicBaseTrue<u32>>,
+        &self,
+        module: Ptr<WasmModule>,
+        tiering_budget_array: Ptr<atomic<u32, __atomic_base<u32>>>,
     ) {
-        (*this).module = module;
-        AccountingAllocator::construct(&raw mut (*this).allocator);
-        Zone::construct(&raw mut (*this).zone, &raw mut (*this).allocator, c"wasm::ProfileGenerator".as_ptr());
-        (*this).type_feedback_mutex_guard =
-            MutexGuard::new(&raw mut (*(module as *mut WasmModule)).type_feedback.mutex);
-        (*this).tiering_budget_array = tiering_budget_array;
+        self.m().module = module;
+        self.allocator.construct();
+        self.zone.construct(self.allocator.p(), c"wasm::ProfileGenerator".p());
+        self.m().type_feedback_mutex_guard = MutexGuard::new(module.type_feedback.mutex.p());
+        self.m().tiering_budget_array = tiering_budget_array;
     }
 
     #[inline]
-    pub unsafe fn get_profile_data(ret: *mut UniqueArray<u8>, this: *mut Self) {
-        let mut buffer = ZoneBuffer::new(&raw mut (*this).zone, ZoneBuffer::INITIAL_SIZE);
-        Self::serialize_type_feedback(this, &raw mut buffer);
-        Self::serialize_tiering_info(this, &raw mut buffer);
-        unique_copy_of_zone_buffer(ret, &raw const buffer);
+    pub unsafe fn get_profile_data(&self, ret: Ptr<UniqueArray<u8>>) {
+        let mut buffer = ZoneBuffer::new(self.zone.p(), ZoneBuffer::INITIAL_SIZE);
+        self.serialize_type_feedback(buffer.p());
+        self.serialize_tiering_info(buffer.p());
+        unique_copy_of_zone_buffer(ret, buffer.p());
     }
 
     #[inline]
-    pub unsafe fn serialize_type_feedback(this: *mut Self, buffer: *mut ZoneBuffer) {
-        let feedback_for_function =
-            &raw const (*((*this).module as *mut WasmModule)).type_feedback.feedback_for_function;
+    pub unsafe fn serialize_type_feedback(&self, buffer: Ptr<ZoneBuffer>) {
+        let feedback_for_function = self.module.type_feedback.feedback_for_function.p();
         // Get an ordered list of function indexes, so we generate deterministic
         // data.
         rt::scoped!(vector<u32, allocator<u32>>, ordered_function_indexes = vector::<u32, allocator<u32>>::new());
-        vector::<u32, allocator<u32>>::reserve_u32(
-            &raw mut ordered_function_indexes,
-            UnorderedMapFunctionTypeFeedback::size(feedback_for_function),
-        );
-        let mut begin = UnorderedMapFunctionTypeFeedback::begin(feedback_for_function);
-        let end = UnorderedMapFunctionTypeFeedback::end(feedback_for_function);
+        ordered_function_indexes.reserve(feedback_for_function.size());
+        let begin = feedback_for_function.begin();
+        let end = feedback_for_function.end();
         while !eq_hash_const_iterator(begin, end) {
             'next: {
                 let entry = begin.deref();
                 // Skip functions for which we have no feedback.
-                if UniqueArray::empty(&raw const (*entry).second.feedback_vector) {
+                if entry.second.feedback_vector.empty() {
                     break 'next;
                 }
-                vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut ordered_function_indexes, (*entry).first);
+                ordered_function_indexes.push_back_copy(entry.first);
             }
-            __hash_map_const_iterator::inc(&raw mut begin);
+            begin.inc();
         }
-        sort_wrap_iter(
-            vector::begin_mut(&raw mut ordered_function_indexes),
-            vector::end_mut(&raw mut ordered_function_indexes),
-        );
-        ZoneBuffer::write_u32v(
-            buffer,
-            vector::<u32, allocator<u32>>::size_u32(&raw const ordered_function_indexes) as u32,
-        );
-        for func_index in rt::values(
-            vector::begin_mut(&raw mut ordered_function_indexes).__i,
-            vector::end_mut(&raw mut ordered_function_indexes).__i,
-        ) {
-            ZoneBuffer::write_u32v(buffer, func_index);
+        sort_wrap_iter(ordered_function_indexes.begin_mut(), ordered_function_indexes.end_mut());
+        buffer.write_u32v(ordered_function_indexes.size() as u32);
+        for func_index in rt::values(ordered_function_indexes.begin_mut().__i, ordered_function_indexes.end_mut().__i) {
+            buffer.write_u32v(func_index);
             // Serialize {feedback_vector}.
-            let feedback = UnorderedMapFunctionTypeFeedback::at(feedback_for_function, &raw const func_index);
-            ZoneBuffer::write_u32v(buffer, UniqueArray::size(&raw const (*feedback).feedback_vector) as u32);
-            for call_site_feedback in rt::each(
-                <UniqueArray<CallSiteFeedback>>::begin(&raw const (*feedback).feedback_vector),
-                <UniqueArray<CallSiteFeedback>>::end(&raw const (*feedback).feedback_vector),
-            ) {
-                let cases = CallSiteFeedback::num_cases(call_site_feedback);
-                ZoneBuffer::write_i32v(buffer, cases);
+            let feedback = feedback_for_function.at(func_index.p());
+            buffer.write_u32v(feedback.feedback_vector.size() as u32);
+            for call_site_feedback in rt::each(feedback.feedback_vector.begin(), feedback.feedback_vector.end()) {
+                let cases = call_site_feedback.num_cases();
+                buffer.write_i32v(cases);
                 for i in 0..cases {
-                    ZoneBuffer::write_i32v(buffer, CallSiteFeedback::function_index(call_site_feedback, i));
-                    ZoneBuffer::write_i32v(buffer, CallSiteFeedback::call_count(call_site_feedback, i));
+                    buffer.write_i32v(call_site_feedback.function_index(i));
+                    buffer.write_i32v(call_site_feedback.call_count(i));
                 }
             }
             // Serialize {call_targets}.
-            ZoneBuffer::write_u32v(buffer, UniqueArray::size(&raw const (*feedback).call_targets) as u32);
-            for call_target in rt::values(
-                <UniqueArray<u32>>::begin(&raw const (*feedback).call_targets),
-                <UniqueArray<u32>>::end(&raw const (*feedback).call_targets),
-            ) {
-                ZoneBuffer::write_u32v(buffer, call_target);
+            buffer.write_u32v(feedback.call_targets.size() as u32);
+            for call_target in rt::values(feedback.call_targets.begin(), feedback.call_targets.end()) {
+                buffer.write_u32v(call_target);
             }
         }
     }
 
     #[inline]
-    pub unsafe fn serialize_tiering_info(this: *mut Self, buffer: *mut ZoneBuffer) {
-        let feedback_for_function =
-            &raw const (*((*this).module as *mut WasmModule)).type_feedback.feedback_for_function;
-        let initial_budget = V8_FLAGS.wasm_tiering_budget.to_value() as u32;
+    pub unsafe fn serialize_tiering_info(&self, buffer: Ptr<ZoneBuffer>) {
+        let feedback_for_function = self.module.type_feedback.feedback_for_function.p();
         let mut declared_index: u32 = 0;
-        while declared_index < (*(*this).module).num_declared_functions {
-            let func_index = declared_index.wrapping_add((*(*this).module).num_imported_functions);
-            let feedback_it = UnorderedMapFunctionTypeFeedback::find_2(feedback_for_function, &raw const func_index);
-            let prio: i32 =
-                if eq_hash_const_iterator(feedback_it, UnorderedMapFunctionTypeFeedback::end(feedback_for_function)) {
-                    0
-                } else {
-                    (*feedback_it.arrow()).second.tierup_priority
-                };
+        while declared_index < self.module.num_declared_functions {
+            let func_index = declared_index.wrapping_add(self.module.num_imported_functions);
+            let feedback_it = feedback_for_function.find_2(func_index.p());
+            let prio: i32 = if eq_hash_const_iterator(feedback_it, feedback_for_function.end()) {
+                0
+            } else {
+                feedback_it.second.tierup_priority
+            };
             rt::dcheck!(0 <= prio);
-            let remaining_budget = __atomic_base::load(
-                &raw const (*(*this).tiering_budget_array.offset(declared_index as isize)).base.base,
-                MEMORY_ORDER_RELAXED,
-            );
-            rt::dcheck!(initial_budget >= remaining_budget);
+            let initial_budget = initial_tiering_budget(self.module.functions.index(func_index as usize));
+            let remaining_budget = self.tiering_budget_array.offset(declared_index as isize).load(MEMORY_ORDER_RELAXED);
+            rt::dcheck!(!(prio == 0) || initial_budget >= remaining_budget);
             let was_tiered_up = prio > 0;
             let was_executed = was_tiered_up || remaining_budget != initial_budget;
             // TODO(13209): Make this less V8-specific for productionization.
-            ZoneBuffer::write_u8(
-                buffer,
+            buffer.write_u8(
                 (if was_executed { FUNCTION_EXECUTED_BIT as i32 } else { 0i32 }
                     | if was_tiered_up { FUNCTION_TIERED_UP_BIT as i32 } else { 0 }) as u8,
             );
@@ -217,94 +182,76 @@ impl ProfileGenerator {
 
 impl rt::Destroy for ProfileGenerator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ProfileGenerator) { ProfileGenerator::destroy(this) }
+    unsafe fn destroy(this: *mut ProfileGenerator) { ProfileGenerator::destroy(&*this) }
 }
 
-pub unsafe fn deserialize_type_feedback(decoder: *mut Decoder, module: *const WasmModule) {
-    let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*(module as *mut WasmModule)).type_feedback.mutex));
-    let feedback_for_function = &raw mut (*(module as *mut WasmModule)).type_feedback.feedback_for_function;
-    let num_entries = Decoder::consume_u32v(decoder, c"num function entries".as_ptr());
-    check_le_3!(num_entries, (*module).num_declared_functions, c"num_entries <= module->num_declared_functions");
+pub unsafe fn deserialize_type_feedback(decoder: Ptr<Decoder>, module: Ptr<WasmModule>) {
+    let _mutex_guard = rt::scoped(MutexGuard::new(module.type_feedback.mutex.p()));
+    let feedback_for_function = module.type_feedback.feedback_for_function.p();
+    let num_entries = decoder.consume_u32v(c"num function entries".p());
+    check_le!(num_entries, module.num_declared_functions, c"num_entries <= module->num_declared_functions");
     let mut missing_entries = num_entries;
     while missing_entries > 0 {
         {
             rt::scoped!(FunctionTypeFeedback, function_feedback = FunctionTypeFeedback::new());
-            let mut function_index = Decoder::consume_u32v(decoder, c"function index".as_ptr());
+            let mut function_index = decoder.consume_u32v(c"function index".p());
             // Deserialize {feedback_vector}.
-            let feedback_vector_size = Decoder::consume_u32v(decoder, c"feedback vector size".as_ptr());
+            let feedback_vector_size = decoder.consume_u32v(c"feedback vector size".p());
             {
-                rt::temp!(t, UniqueArray<CallSiteFeedback>);
-                <UniqueArray<CallSiteFeedback>>::new_for_overwrite_call_site_feedback(
-                    t.p(),
-                    feedback_vector_size as usize,
+                rt::object!(
+                    t = UniqueArray::<CallSiteFeedback>::new_for_overwrite_call_site_feedback(
+                        feedback_vector_size as usize
+                    )
                 );
-                <UniqueArray<CallSiteFeedback>>::assign_2(&raw mut function_feedback.feedback_vector, t.live());
+                function_feedback.feedback_vector.assign(t);
             }
-            for feedback in rt::each(
-                <UniqueArray<CallSiteFeedback>>::begin(&raw const function_feedback.feedback_vector),
-                <UniqueArray<CallSiteFeedback>>::end(&raw const function_feedback.feedback_vector),
-            ) {
-                let num_cases = Decoder::consume_i32v(decoder, c"num cases".as_ptr());
+            for feedback in rt::each(function_feedback.feedback_vector.begin(), function_feedback.feedback_vector.end())
+            {
+                let num_cases = decoder.consume_i32v(c"num cases".p());
                 if num_cases == 0 {
                     // no feedback
                     continue;
                 }
                 if num_cases == 1 {
                     // monomorphic
-                    let called_function_index = Decoder::consume_i32v(decoder, c"function index".as_ptr());
-                    let call_count = Decoder::consume_i32v(decoder, c"call count".as_ptr());
-                    CallSiteFeedback::assign_move(
-                        feedback,
+                    let called_function_index = decoder.consume_i32v(c"function index".p());
+                    let call_count = decoder.consume_i32v(c"call count".p());
+                    feedback.assign_move(Ptr::to(
                         &mut rt::scoped(CallSiteFeedback::with_function_index(called_function_index, call_count)).0,
-                    );
+                    ));
                 } else {
                     // polymorphic
                     let polymorphic = rt::operator_new_array(rt::array_size::<PolymorphicCase>(num_cases as usize, 0))
-                        as *mut PolymorphicCase;
+                        .cast::<PolymorphicCase>();
                     for i in 0..num_cases {
-                        (*polymorphic.offset(i as isize)).function_index =
-                            Decoder::consume_i32v(decoder, c"function index".as_ptr());
-                        (*polymorphic.offset(i as isize)).absolute_call_frequency =
-                            Decoder::consume_i32v(decoder, c"call count".as_ptr());
+                        polymorphic.offset(i as isize).m().function_index = decoder.consume_i32v(c"function index".p());
+                        polymorphic.offset(i as isize).m().absolute_call_frequency =
+                            decoder.consume_i32v(c"call count".p());
                     }
-                    CallSiteFeedback::assign_move(
-                        feedback,
+                    feedback.assign_move(Ptr::to(
                         &mut rt::scoped(CallSiteFeedback::with_polymorphic_cases(polymorphic, num_cases)).0,
-                    );
+                    ));
                 }
             }
             // Deserialize {call_targets}.
-            let num_call_targets = Decoder::consume_u32v(decoder, c"num call targets".as_ptr());
+            let num_call_targets = decoder.consume_u32v(c"num call targets".p());
             {
-                rt::temp!(t, UniqueArray<u32>);
-                <UniqueArray<u32>>::new_for_overwrite(t.p(), num_call_targets as usize);
-                UniqueArray::assign(&raw mut function_feedback.call_targets, t.live());
+                rt::object!(t = UniqueArray::<u32>::new_for_overwrite(num_call_targets as usize));
+                function_feedback.call_targets.assign(t);
             }
-            for call_target in rt::each(
-                <UniqueArray<u32>>::begin(&raw const function_feedback.call_targets),
-                <UniqueArray<u32>>::end(&raw const function_feedback.call_targets),
-            ) {
-                *call_target = Decoder::consume_u32v(decoder, c"call target".as_ptr());
+            for call_target in rt::each(function_feedback.call_targets.begin(), function_feedback.call_targets.end()) {
+                *call_target.m() = decoder.consume_u32v(c"call target".p());
             }
             // Finally, insert the new feedback into the map. Overwrite existing
             // feedback, but check for consistency.
-            let pair { first: feedback_it, second: is_new } = UnorderedMapFunctionTypeFeedback::emplace_move_ref(
-                feedback_for_function,
-                &raw mut function_index,
-                &raw mut function_feedback,
-            );
+            let pair { first: feedback_it, second: is_new } =
+                feedback_for_function.emplace_ref(function_index.p(), function_feedback.p());
             if !is_new {
-                let old_feedback = &raw mut (*feedback_it.arrow()).second;
-                check!(UniqueArray::empty(&raw const (*old_feedback).feedback_vector) || UniqueArray::size(&raw const (*old_feedback).feedback_vector) == feedback_vector_size as usize, c"old_feedback.feedback_vector.empty() || old_feedback.feedback_vector.size() == feedback_vector_size");
-                let _cmp = cmp_eq_impl_15::<_, u32>(
-                    &raw const (*old_feedback).call_targets,
-                    &raw const function_feedback.call_targets,
-                );
+                let old_feedback = feedback_it.second.p();
+                check!(old_feedback.feedback_vector.empty() || old_feedback.feedback_vector.size() == feedback_vector_size as usize, c"old_feedback.feedback_vector.empty() || old_feedback.feedback_vector.size() == feedback_vector_size");
+                let _cmp = cmp_eq_impl_7(old_feedback.call_targets.p(), function_feedback.call_targets.p());
                 rt::check!(_cmp, v8_fatal, c"old_feedback.call_targets == function_feedback.call_targets");
-                swap_mut_call_site_feedback(
-                    &raw mut (*old_feedback).feedback_vector,
-                    &raw mut function_feedback.feedback_vector,
-                );
+                swap_mut_call_site_feedback(old_feedback.feedback_vector.p(), function_feedback.feedback_vector.p());
             }
         }
         missing_entries -= 1;
@@ -312,49 +259,48 @@ pub unsafe fn deserialize_type_feedback(decoder: *mut Decoder, module: *const Wa
 }
 
 pub unsafe fn deserialize_tiering_information(
-    decoder: *mut Decoder,
-    module: *const WasmModule,
+    decoder: Ptr<Decoder>,
+    module: Ptr<WasmModule>,
 ) -> unique_ptr<ProfileInformation, default_delete<ProfileInformation>> {
     rt::scoped!(vector<u32, allocator<u32>>, executed_functions = vector::<u32, allocator<u32>>::new());
     rt::scoped!(vector<u32, allocator<u32>>, tiered_up_functions = vector::<u32, allocator<u32>>::new());
-    let start = (*module).num_imported_functions;
-    let end = start.wrapping_add((*module).num_declared_functions);
+    let start = module.num_imported_functions;
+    let end = start.wrapping_add(module.num_declared_functions);
     let mut func_index = start;
     while func_index < end {
-        let tiering_info = Decoder::consume_u8(decoder, c"tiering info".as_ptr());
+        let tiering_info = decoder.consume_u8(c"tiering info".p());
         check_eq!(0, tiering_info as i32 & !3, c"0 == tiering_info & ~3");
         let was_executed = (tiering_info & FUNCTION_EXECUTED_BIT) != 0;
         let was_tiered_up = (tiering_info & FUNCTION_TIERED_UP_BIT) != 0;
         if was_tiered_up {
-            vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut tiered_up_functions, func_index);
+            tiered_up_functions.push_back_copy(func_index);
         }
         if was_executed {
-            vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut executed_functions, func_index);
+            executed_functions.push_back_copy(func_index);
         }
         func_index = func_index.wrapping_add(1);
     }
-    make_unique_profile_information(&raw mut executed_functions, &raw mut tiered_up_functions)
+    make_unique_with_args_profile_information(executed_functions.p(), tiered_up_functions.p())
 }
 
 pub unsafe fn restore_profile_data(
-    module: *const WasmModule,
+    module: Ptr<WasmModule>,
     profile_data: Vector<u8>,
 ) -> unique_ptr<ProfileInformation, default_delete<ProfileInformation>> {
     rt::scoped!(Decoder, decoder = Decoder::with_start(profile_data.begin(), profile_data.end(), 0));
-    deserialize_type_feedback(&raw mut decoder, module);
-    let mut pgo_info = deserialize_tiering_information(&raw mut decoder, module);
-    let _pgo_info = rt::guard(&raw mut pgo_info);
-    check!(Decoder::ok(&raw const decoder), c"decoder.ok()");
-    let _cmp = cmp_eq_impl_13(Decoder::pc(&raw const decoder), Decoder::end(&raw const decoder));
-    rt::check!(_cmp, v8_fatal, c"decoder.pc() == decoder.end()");
+    deserialize_type_feedback(decoder.p(), module);
+    let mut pgo_info = deserialize_tiering_information(decoder.p(), module);
+    let _pgo_info = rt::guard(pgo_info.p());
+    check!(decoder.ok(), c"decoder.ok()");
+    check_eq!(decoder.pc(), decoder.end(), c"decoder.pc() == decoder.end()");
     core::mem::forget(_pgo_info);
     pgo_info
 }
 
 pub unsafe fn dump_profile_to_file(
-    module: *const WasmModule,
-    wire_bytes: ConstVector<u8>,
-    tiering_budget_array: *mut atomic<u32, AtomicBaseTrue<u32>>,
+    module: Ptr<WasmModule>,
+    wire_bytes: Vector<u8>,
+    tiering_budget_array: Ptr<atomic<u32, __atomic_base<u32>>>,
 ) {
     check!(!wire_bytes.empty(), c"!wire_bytes.empty()");
     // File are named `profile-wasm-<hash>`.
@@ -362,36 +308,24 @@ pub unsafe fn dump_profile_to_file(
     // correlate files to wasm modules (see {create_wasm_script}).
     let hash = get_wire_bytes_hash(wire_bytes) as u32;
     rt::local!(filename, array<i8, 32>);
-    snprintf(<span<i8>>::from_array_mut::<32, _>(filename), c"profile-wasm-%08x".as_ptr(), rt::va!(hash));
+    snprintf(span::from_array_mut(filename), c"profile-wasm-%08x".p(), rt::va!(hash));
     rt::object!(profile_generator = ProfileGenerator::construct(module, tiering_budget_array));
-    let mut profile_data = rt::room!(UniqueArray<u8>);
-    ProfileGenerator::get_profile_data(&raw mut profile_data, profile_generator);
-    let _profile_data = rt::guard(&raw mut profile_data);
+    rt::object!(UniqueArray<u8>, mut profile_data = profile_generator.get_profile_data());
     printf(
-        c"Dumping Wasm PGO data to file '%s' (module size %zu, %u declared functions, %zu bytes PGO data)\n".as_ptr(),
-        rt::va!(
-            array::data_mut(filename),
-            wire_bytes.size(),
-            (*module).num_declared_functions,
-            <UniqueArray<u8>>::size_u8(&raw const profile_data)
-        ),
+        c"Dumping Wasm PGO data to file '%s' (module size %zu, %u declared functions, %zu bytes PGO data)\n".p(),
+        rt::va!(filename.data_mut(), wire_bytes.size(), module.num_declared_functions, profile_data.size()),
     );
-    let file = OS::f_open(array::data_mut(filename), c"wb".as_ptr());
+    let file = OS::f_open(filename.data_mut(), c"wb".p());
     if !file.is_null() {
-        let written = fwrite(
-            <UniqueArray<u8>>::begin_u8(&raw const profile_data) as *const rt::c_void,
-            1,
-            <UniqueArray<u8>>::size_u8(&raw const profile_data),
-            file,
-        );
-        check_eq_3!(<UniqueArray<u8>>::size_u8(&raw const profile_data), written, c"profile_data.size() == written");
+        let written = fwrite(profile_data.begin().raw() as *const rt::c_void, 1, profile_data.size(), file.raw());
+        check_eq!(profile_data.size(), written, c"profile_data.size() == written");
         fclose(file);
     }
 }
 
 pub unsafe fn load_profile_from_file(
-    module: *const WasmModule,
-    wire_bytes: ConstVector<u8>,
+    module: Ptr<WasmModule>,
+    wire_bytes: Vector<u8>,
 ) -> unique_ptr<ProfileInformation, default_delete<ProfileInformation>> {
     check!(!wire_bytes.empty(), c"!wire_bytes.empty()");
     // File are named `profile-wasm-<hash>`.
@@ -399,29 +333,27 @@ pub unsafe fn load_profile_from_file(
     // correlate files to wasm modules (see {create_wasm_script}).
     let hash = get_wire_bytes_hash(wire_bytes) as u32;
     rt::local!(filename, array<i8, 32>);
-    snprintf(<span<i8>>::from_array_mut::<32, _>(filename), c"profile-wasm-%08x".as_ptr(), rt::va!(hash));
-    let file = OS::f_open(array::data_mut(filename), c"rb".as_ptr());
+    snprintf(span::from_array_mut(filename), c"profile-wasm-%08x".p(), rt::va!(hash));
+    let file = OS::f_open(filename.data_mut(), c"rb".p());
     if file.is_null() {
-        printf(c"No Wasm PGO data found: Cannot open file '%s'\n".as_ptr(), rt::va!(array::data_mut(filename)));
+        printf(c"No Wasm PGO data found: Cannot open file '%s'\n".p(), rt::va!(filename.data_mut()));
         return unique_ptr::new();
     }
-    fseek(file, 0, 2);
-    let size = ftell(file) as usize;
-    rewind(file);
-    printf(c"Loading Wasm PGO data from file '%s' (%zu bytes)\n".as_ptr(), rt::va!(array::data_mut(filename), size));
-    let mut profile_data = rt::room!(UniqueArray<u8>);
-    UniqueArray::new_for_overwrite(&raw mut profile_data, size);
-    let _profile_data = rt::guard(&raw mut profile_data);
+    fseek(file.raw(), 0, 2);
+    let size = ftell(file.raw()) as usize;
+    rewind(file.raw());
+    printf(c"Loading Wasm PGO data from file '%s' (%zu bytes)\n".p(), rt::va!(filename.data_mut(), size));
+    rt::object!(mut profile_data = UniqueArray::<u8>::new_for_overwrite(size));
     let mut read: usize = 0;
     while read < size {
         read = read.wrapping_add(fread(
-            <UniqueArray<u8>>::begin_u8(&raw const profile_data).add(read) as *mut rt::c_void,
+            profile_data.begin().add(read).raw() as *mut rt::c_void,
             1,
             size.wrapping_sub(read),
-            file,
+            file.raw(),
         ));
-        check!(ferror(file) == 0, c"!ferror(file)");
+        check!(ferror(file.raw()) == 0, c"!ferror(file)");
     }
     fclose(file);
-    restore_profile_data(module, Vector::from_span(<UniqueArray<u8>>::as_span_u8(&raw const profile_data)))
+    restore_profile_data(module, Vector::from_span(profile_data.as_span()))
 }

@@ -11,6 +11,7 @@
 
 use crate::lib::split_buffer::__split_buffer;
 use crate::lib::variant::VariantI8I32;
+use rt::{Place as _, Ptr, Text as _};
 
 /// `__split_buffer` is a contiguous array data structure. It may hold spare capacity at both ends of
 /// the sequence. This allows for a `__split_buffer` to grow from both the front and the back without
@@ -96,5 +97,7 @@ use crate::lib::variant::VariantI8I32;
 ///    };
 impl rt::Destroy for __split_buffer<VariantI8I32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<VariantI8I32>) { __split_buffer::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<VariantI8I32>) {
+        __split_buffer::<VariantI8I32>::destroy_2::<()>(&*this)
+    }
 }

@@ -5,12 +5,12 @@
 // From src/base/platform/mutex.cc, src/base/platform/mutex.h
 
 use crate::imports::{lock, try_lock, unlock};
-use crate::include::v8_maybe::{Dtor, NewWithZone};
+use crate::include::v8_maybe::NewWithZone;
 use crate::lib::absl::synchronization::mutex;
-use crate::lib::atomic::{AtomicBaseTrue, __atomic_base, atomic};
-use crate::lib::optional::OptionalMutexGuard;
-use crate::src::base::lazy_instance::{Construct, Construct_2};
+use crate::lib::atomic::{__atomic_base, atomic};
+use crate::lib::optional::{Destroy_3, OptionalMutexGuard};
 use crate::src::base::platform::platform::OS;
+use rt::{Place as _, Ptr, Text as _};
 
 // Mutex - a replacement for std::mutex
 //
@@ -18,7 +18,7 @@ use crate::src::base::platform::platform::OS;
 // data from being simultaneously accessed by multiple threads. A mutex offers
 // exclusive, non-recursive ownership semantics:
 // - A calling thread owns a mutex from the time that it successfully calls
-//   either |Lock()| or |try_lock()| until it calls |Unlock()|.
+//   either |Lock()| or |try_lock()| until it calls |unlock()|.
 // - When a thread owns a mutex, all other threads will block (for calls to
 //   |Lock()|) or receive a |false| return value (for |try_lock()|) if they
 //   attempt to claim ownership of the mutex.
@@ -34,7 +34,7 @@ pub struct Mutex {
 
 impl Mutex {
     #[inline(always)]
-    pub unsafe fn assert_held(this: *const Self) {
+    pub unsafe fn assert_held(&self) {
         // If this access results in a race condition being detected by TSan, this
         // means that you in fact did *not* hold the mutex.
         // DCHECK_EQ(1, level_);
@@ -43,7 +43,7 @@ impl Mutex {
 
 impl rt::Destroy for Mutex {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Mutex) { Mutex::destroy(this) }
+    unsafe fn destroy(this: *mut Mutex) { Mutex::destroy(&*this) }
 }
 
 // RecursiveMutex - a replacement for std::recursive_mutex
@@ -55,7 +55,7 @@ impl rt::Destroy for Mutex {
 //   when it successfully calls either |Lock()| or |try_lock()|. During this
 //   period, the thread may make additional calls to |Lock()| or |try_lock()|.
 //   The period of ownership ends when the thread makes a matching number of
-//   calls to |Unlock()|.
+//   calls to |unlock()|.
 // - When a thread owns a recursive mutex, all other threads will block (for
 //   calls to |Lock()|) or receive a |false| return value (for |try_lock()|) if
 //   they attempt to claim ownership of the recursive mutex.
@@ -68,26 +68,24 @@ impl rt::Destroy for Mutex {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RecursiveMutex {
-    pub thread_id: atomic<i32, AtomicBaseTrue<i32>>,
+    pub thread_id: atomic<i32, __atomic_base<i32>>,
     pub level_: i32,
     pub mutex: Mutex,
 }
 
 impl RecursiveMutex {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).thread_id = atomic::from_value(0);
-        (*this).level_ = 0;
-        Mutex::construct(&raw mut (*this).mutex);
+    pub unsafe fn construct(&self) {
+        self.m().thread_id = atomic::<i32, __atomic_base<i32>>::from_value(0);
+        self.m().level_ = 0;
+        self.mutex.construct();
     }
 }
 
 impl rt::Destroy for RecursiveMutex {
     #[inline(always)]
-    unsafe fn destroy(this: *mut RecursiveMutex) { RecursiveMutex::destroy(this) }
+    unsafe fn destroy(this: *mut RecursiveMutex) { RecursiveMutex::destroy(&*this) }
 }
-
-rt::forward!(RecursiveMutex as Construct_2: construct(this: *mut Self) = Self::construct);
 
 // LockGuard
 //
@@ -101,68 +99,44 @@ rt::forward!(RecursiveMutex as Construct_2: construct(this: *mut Self) = Self::c
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LockGuard<Mutex> {
-    pub mutex: *mut Mutex,
+    pub mutex: Ptr<Mutex>,
 }
 
 pub type MutexGuard = LockGuard<Mutex>;
 
 pub type RecursiveMutexGuard = LockGuard<RecursiveMutex>;
 
-impl<Mutex: Copy> LockGuard<Mutex> {
+impl MutexGuard {
     #[inline]
-    pub unsafe fn new(mutex: *mut Mutex) -> Self
-    where
-        Mutex: Lock,
-    {
+    pub unsafe fn new(mutex: Ptr<Mutex>) -> Self {
         let this = Self { mutex };
         // DCHECK_NOT_NULL(mutex);
-        <Mutex as Lock>::lock(this.mutex);
+        Mutex::lock(this.mutex.raw());
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
-    where
-        Mutex: Unlock,
-    {
-        if !(*this).mutex.is_null() {
+    pub unsafe fn destroy(&self) {
+        if !self.mutex.is_null() {
             // mutex may have been moved away.
-            <Mutex as Unlock>::unlock((*this).mutex);
+            Mutex::unlock(self.mutex.raw());
         }
     }
 }
 
-impl<Mutex: Copy> rt::Destroy for LockGuard<Mutex>
-where
-    Mutex: Unlock,
-{
+impl rt::Destroy for MutexGuard {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LockGuard<Mutex>) { LockGuard::<Mutex>::destroy(this) }
+    unsafe fn destroy(this: *mut MutexGuard) { MutexGuard::destroy(&*this) }
 }
 
-pub trait Lock: Sized {
-    unsafe fn lock(this: *mut Self);
-}
-
-impl<Mutex: Copy> NewWithZone<*mut Mutex, (), false, (), (), false> for LockGuard<Mutex>
-where
-    Mutex: Lock,
-{
-    #[inline(always)]
-    unsafe fn new(mutex: *mut Mutex) -> Self { LockGuard::<Mutex>::new(mutex) }
-}
-
-pub trait Unlock: Sized {
-    unsafe fn unlock(this: *mut Self);
-}
-
-impl<Mutex: Copy> Dtor<(), (), (), 0, 0, 0> for LockGuard<Mutex>
-where
-    Mutex: Unlock,
-{
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { LockGuard::<Mutex>::destroy(this) }
-}
+rt::forward!(MutexGuard as NewWithZone<Ptr<Mutex>, false, (), (), (), false>: new(mutex: Ptr<Mutex>) -> Self = Self::new);
+#[cfg(feature = "v8")]
+rt::forward!(RecursiveMutexGuard as NewWithZone<Ptr<RecursiveMutex>, false, (), (), (), false>: new(mutex: Ptr<RecursiveMutex>) -> Self = Self::new);
+#[cfg(feature = "v8")]
+rt::forward!(MutexGuard as NewWithZone<Ptr<MutexGuard>, false, (), (), (), false>: new(other: Ptr<MutexGuard>) -> Self = Self::new_move);
+rt::forward!(MutexGuard as Destroy_3: destroy(&self) = Self::destroy);
+#[cfg(feature = "v8")]
+rt::forward!(RecursiveMutexGuard as Destroy_3: destroy(&self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -173,14 +147,14 @@ pub struct MutexGuardIf {
 impl MutexGuardIf {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { OptionalMutexGuard::destroy(&raw mut (*this).mutex); }
+    pub unsafe fn destroy(&self) { self.mutex.destroy(); }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct(this: *mut Self, mut mutex: *mut Mutex, enable_mutex: bool) {
-        (*this).mutex = OptionalMutexGuard::new();
+    pub unsafe fn construct(&self, mut mutex: Ptr<Mutex>, enable_mutex: bool) {
+        self.m().mutex = OptionalMutexGuard::new();
         if enable_mutex {
-            OptionalMutexGuard::emplace_with_arg(&raw mut (*this).mutex, &raw mut mutex);
+            self.mutex.emplace_with_arg_2::<Ptr<Ptr<Mutex>>, Ptr<Mutex>>(mutex.p());
         }
     }
 }
@@ -188,67 +162,59 @@ impl MutexGuardIf {
 #[cfg(feature = "v8")]
 impl rt::Destroy for MutexGuardIf {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MutexGuardIf) { MutexGuardIf::destroy(this) }
+    unsafe fn destroy(this: *mut MutexGuardIf) { MutexGuardIf::destroy(&*this) }
 }
 
 impl RecursiveMutex {
-    pub unsafe fn destroy(this: *mut Self) {
-        rt::dcheck!(0 == (*this).level_);
-        Mutex::destroy(&raw mut (*this).mutex);
+    pub unsafe fn destroy(&self) {
+        rt::dcheck!(0 == self.level_);
+        self.mutex.destroy();
     }
 
     /// Locks the mutex. If another thread has already locked the mutex, a call to
     /// |Lock()| will block execution until the lock is acquired. A thread may call
     /// |Lock()| on a recursive mutex repeatedly. Ownership will only be released
-    /// after the thread makes a matching number of calls to |Unlock()|.
+    /// after the thread makes a matching number of calls to |unlock()|.
     /// The behavior is undefined if the mutex is not unlocked before being
     /// destroyed, i.e. some thread still owns it.
-    pub unsafe fn lock(this: *mut Self) {
+    pub unsafe fn lock(&self) {
         let own_id = OS::get_current_thread_id();
-        if __atomic_base::to_value(&raw const (*this).thread_id.base.base) == own_id {
-            (*this).level_ = (*this).level_.wrapping_add(1);
+        if self.thread_id.to_value() == own_id {
+            self.m().level_ = self.level_.wrapping_add(1);
             return;
         }
-        Mutex::lock(&raw mut (*this).mutex);
-        rt::dcheck!(0 == (*this).level_);
-        atomic::assign(&raw mut (*this).thread_id, own_id);
-        (*this).level_ = 1;
+        Mutex::lock(self.mutex.p().raw());
+        rt::dcheck!(0 == self.level_);
+        self.thread_id.assign(own_id);
+        self.m().level_ = 1;
     }
-}
 
-rt::forward!(RecursiveMutex as Lock: lock(this: *mut Self) = Self::lock);
-
-impl RecursiveMutex {
     /// Unlocks the mutex if its level of ownership is 1 (there was exactly one
     /// more call to |Lock()| than there were calls to unlock() made by this
     /// thread), reduces the level of ownership by 1 otherwise. The mutex must be
     /// locked by the current thread of execution, otherwise, the behavior is
     /// undefined.
-    pub unsafe fn unlock(this: *mut Self) {
-        (*this).level_ = (*this).level_.wrapping_sub(1);
-        if (*this).level_ == 0 {
-            atomic::assign(&raw mut (*this).thread_id, 0);
-            Mutex::unlock(&raw mut (*this).mutex);
+    pub unsafe fn unlock(&self) {
+        self.m().level_ = self.level_.wrapping_sub(1);
+        if self.level_ == 0 {
+            self.thread_id.assign(0);
+            Mutex::unlock(self.mutex.p().raw());
         }
     }
-}
 
-rt::forward!(RecursiveMutex as Unlock: unlock(this: *mut Self) = Self::unlock);
-
-impl RecursiveMutex {
     /// Tries to lock the given mutex. Returns whether the mutex was
     /// successfully locked.
     /// Note: Instead of `DCHECK(!mutex.try_lock())` use `mutex.assert_held()`.
-    pub unsafe fn try_lock(this: *mut Self) -> bool {
+    pub unsafe fn try_lock(&self) -> bool {
         let own_id = OS::get_current_thread_id();
-        if __atomic_base::to_value(&raw const (*this).thread_id.base.base) == own_id {
-            (*this).level_ = (*this).level_.wrapping_add(1);
+        if self.thread_id.to_value() == own_id {
+            self.m().level_ = self.level_.wrapping_add(1);
             return true;
         }
-        if Mutex::try_lock(&raw mut (*this).mutex) {
-            rt::dcheck!(0 == (*this).level_);
-            atomic::assign(&raw mut (*this).thread_id, own_id);
-            (*this).level_ = 1;
+        if Mutex::try_lock(self.mutex.p().raw()) {
+            rt::dcheck!(0 == self.level_);
+            self.thread_id.assign(own_id);
+            self.m().level_ = 1;
             return true;
         }
         false
@@ -256,19 +222,11 @@ impl RecursiveMutex {
 }
 
 impl Mutex {
-    pub unsafe fn construct(this: *mut Self) { (*this).native_handle = mutex::Mutex::new(); }
-}
+    pub unsafe fn construct(&self) { self.m().native_handle = mutex::Mutex::new(); }
 
-rt::forward!(Mutex as Construct: construct(this: *mut Self) = Self::construct);
-
-impl Mutex {
     // DCHECK_EQ(0, level_);
-    pub unsafe fn destroy(this: *mut Self) {}
-}
+    pub unsafe fn destroy(&self) {}
 
-rt::forward!(Mutex as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl Mutex {
     /// Locks the given mutex. If the mutex is currently unlocked, it becomes
     /// locked and owned by the calling thread, and immediately. If the mutex
     /// is already locked by another thread, suspends the calling thread until
@@ -279,18 +237,15 @@ impl Mutex {
             lock(mutex);
         }
     }
-}
 
-rt::forward!(Mutex as Lock: lock(this: *mut Self) = Self::lock);
-
-impl Mutex {
     /// Unlocks the given mutex. The mutex is assumed to be locked and owned by
     /// the calling thread on entrance.
     pub unsafe fn unlock(this: *mut Self) {
         let mutex = &raw mut (*this).native_handle;
         let word = rt::atomic_load(mutex.cast::<isize>(), rt::RELAXED);
         // A writer has it, nobody writes events, and either nobody waits or somebody was woken already.
-        if (word ^ (WRITER | DESIG)) & (EVENT | WRITER | WAIT | DESIG) < (WAIT | DESIG)
+        if !cfg!(sanitizer)
+            && (word ^ (WRITER | DESIG)) & (EVENT | WRITER | WAIT | DESIG) < (WAIT | DESIG)
             && rt::atomic_compare_and_swap(
                 mutex.cast::<isize>(),
                 word,
@@ -303,11 +258,7 @@ impl Mutex {
         }
         unlock(mutex);
     }
-}
 
-rt::forward!(Mutex as Unlock: unlock(this: *mut Self) = Self::unlock);
-
-impl Mutex {
     /// Tries to lock the given mutex. Returns whether the mutex was
     /// successfully locked.
     /// Note: Instead of `DCHECK(!mutex.try_lock())` use `mutex.assert_held()`.
@@ -333,6 +284,7 @@ const WR_WAIT: isize = 0x20;
 #[inline(always)]
 unsafe fn take(mutex: *mut isize) -> bool {
     let word = rt::atomic_load(mutex, rt::RELAXED);
-    word & (WRITER | READER | EVENT) == 0
+    !cfg!(sanitizer)
+        && word & (WRITER | READER | EVENT) == 0
         && rt::atomic_compare_and_swap(mutex, word, word | WRITER, rt::ACQUIRE, rt::RELAXED) == word
 }

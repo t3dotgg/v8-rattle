@@ -12,48 +12,46 @@ impl V8SerializationDuplicateTracker {
     /// was not serialized yet, or filled in as a reference to previousely
     /// serialized protocol value. Returns nullptr if a V8 exception occurs.
     pub unsafe fn link_existing_or_create(
-        this: *mut Self,
+        &self,
         v8_value: Local<Value>,
-        is_known: *mut bool,
+        is_known: Ptr<bool>,
     ) -> unique_ptr<DictionaryValue, default_delete<DictionaryValue>> {
         // Look up whether this V8 value was already serialized.
-        let mut maybe_known_serialized_value: *mut DictionaryValue = ptr::null_mut();
+        let mut maybe_known_serialized_value: Ptr<DictionaryValue> = Ptr::null();
         // Bail out if the V8 Map lookup failed (e.g. on stack overflow).
-        if !Self::find_known_serialized_value(this, v8_value, &raw mut maybe_known_serialized_value) {
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+        if !self.find_known_serialized_value(v8_value, maybe_known_serialized_value.p()) {
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
         rt::scoped!(unique_ptr<DictionaryValue, default_delete<DictionaryValue>>, result = DictionaryValue::create());
         if maybe_known_serialized_value.is_null() {
-            *is_known = false;
+            *is_known.m() = false;
             // Keep reference to the serialized value, so that
             // `weakLocalObjectReference` can be set later.
-            if !Self::set_known_serialized_value(this, v8_value, result.get()) {
+            if !self.set_known_serialized_value(v8_value, result.get()) {
                 // Bail out if storing into the V8 Map failed (e.g. on stack overflow).
-                return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+                return unique_ptr::from_ptrrtcvoid(Ptr::null());
             }
         } else {
-            *is_known = true;
+            *is_known.m() = true;
             rt::scoped!(String16, type_ = String16::new());
             {
                 rt::temp!(t, String16);
-                DictionaryValue::get_string(
-                    maybe_known_serialized_value,
+                maybe_known_serialized_value.get_string(
                     {
-                        String16::construct_from_str(t.p(), c"type".as_ptr());
+                        t.p().construct_from_str(c"type".p());
                         t.live()
                     },
-                    &raw mut type_,
+                    type_.p(),
                 );
             }
             {
                 rt::temp!(t, String16);
-                DictionaryValue::set_string(
-                    result.arrow(),
+                result.set_string(
                     {
-                        String16::construct_from_str(t.p(), c"type".as_ptr());
+                        t.p().construct_from_str(c"type".p());
                         t.live()
                     },
-                    &raw const type_,
+                    type_.p(),
                 );
             }
             let mut weak_local_object_reference: i32 = 0;
@@ -61,101 +59,84 @@ impl V8SerializationDuplicateTracker {
             // it's need to be set.
             if {
                 rt::temp!(t, String16);
-                !DictionaryValue::get_integer(
-                    maybe_known_serialized_value,
+                !maybe_known_serialized_value.get_integer(
                     {
-                        String16::construct_from_str(t.p(), c"weakLocalObjectReference".as_ptr());
+                        t.p().construct_from_str(c"weakLocalObjectReference".p());
                         t.live()
                     },
-                    &raw mut weak_local_object_reference,
+                    weak_local_object_reference.p(),
                 )
             } {
-                let v = (*this).m_counter;
-                (*this).m_counter = v.wrapping_add(1);
+                let v = self.m_counter;
+                self.m().m_counter = v.wrapping_add(1);
                 weak_local_object_reference = v;
-                {
-                    rt::temp!(t, String16);
-                    DictionaryValue::set_integer(
-                        maybe_known_serialized_value,
-                        {
-                            String16::construct_from_str(t.p(), c"weakLocalObjectReference".as_ptr());
-                            t.live()
-                        },
-                        weak_local_object_reference,
-                    );
-                }
-            }
-            {
                 rt::temp!(t, String16);
-                DictionaryValue::set_integer(
-                    result.arrow(),
+                maybe_known_serialized_value.set_integer(
                     {
-                        String16::construct_from_str(t.p(), c"weakLocalObjectReference".as_ptr());
+                        t.p().construct_from_str(c"weakLocalObjectReference".p());
                         t.live()
                     },
                     weak_local_object_reference,
                 );
             }
+            rt::temp!(t, String16);
+            result.set_integer(
+                {
+                    t.p().construct_from_str(c"weakLocalObjectReference".p());
+                    t.live()
+                },
+                weak_local_object_reference,
+            );
         }
-        unique_ptr::new_move(&raw mut result)
+        unique_ptr::new_move(result.p())
     }
 
     /// Records a newly serialized value; returns false if Map::Set fails.
     pub unsafe fn set_known_serialized_value(
-        this: *mut Self,
+        &self,
         v8_value: Local<Value>,
-        serialized_value: *mut DictionaryValue,
+        serialized_value: Ptr<DictionaryValue>,
     ) -> bool {
         // Don't store the raw `serializedValue` pointer in the (in-sandbox) map,
         // but only its index into `m_serializedValues`.
-        let index = vector::size(&raw const (*this).m_serialized_values) as i32;
-        if Map::set(
-            Local::arrow(&raw const (*this).m_v8_object_to_serialized_dictionary),
-            (*this).m_context,
-            v8_value,
-            Local::from_local_integer(Integer::make(Isolate::get_current(), index)),
-        )
-        .is_empty()
+        let index = self.m_serialized_values.size() as i32;
+        if self
+            .m_v8_object_to_serialized_dictionary
+            .set(self.m_context, v8_value, Local::from_local_integer(Integer::make(Isolate::get_current(), index)))
+            .is_empty()
         {
             // Return false when Map::Set fails instead of aborting via to_local_checked.
             return false;
         }
         // Record the serialized dictionary on success.
-        vector::push_back_copy(&raw mut (*this).m_serialized_values, serialized_value);
+        self.m_serialized_values.push_back_copy(serialized_value);
         true
     }
 
     /// Looks up a previously serialized value; returns false if Map::Get fails.
     pub unsafe fn find_known_serialized_value(
-        this: *mut Self,
+        &self,
         v8_value: Local<Value>,
-        result: *mut *mut DictionaryValue,
+        result: Ptr<Ptr<DictionaryValue>>,
     ) -> bool {
         let mut known_value = Local::<Value>::new();
         // Abort lookup if Map::Get fails due to an exception or stack overflow.
-        if !MaybeLocal::to_local(
-            &Map::get(
-                Local::arrow(&raw const (*this).m_v8_object_to_serialized_dictionary),
-                (*this).m_context,
-                v8_value,
-            ),
-            &raw mut known_value,
-        ) {
+        if !self.m_v8_object_to_serialized_dictionary.get(self.m_context, v8_value).to_local(known_value.p()) {
             return false;
         }
         // Treat a non-Int32 entry (e.g. undefined when absent) as not found.
-        if !Value::is_int32(Local::arrow(&raw const known_value)) {
-            *result = ptr::null_mut();
+        if !known_value.is_int32() {
+            *result.m() = Ptr::null();
             return true;
         }
         // The map lives in the sandbox and might have been corrupted, so the index
         // must be treated as untrusted and bounds-checked.
-        let index = Int32::value(Local::arrow(&known_value.as_int32()));
-        if index < 0 || index as usize >= vector::size(&raw const (*this).m_serialized_values) {
-            *result = ptr::null_mut();
+        let index = known_value.as_int32().value();
+        if index < 0 || index as usize >= self.m_serialized_values.size() {
+            *result.m() = Ptr::null();
             return true;
         }
-        *result = *vector::index_mut(&raw mut (*this).m_serialized_values, index as usize);
+        *result.m() = *self.m_serialized_values.index_mut(index as usize);
         true
     }
 }

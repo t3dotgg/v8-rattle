@@ -16,6 +16,7 @@ use crate::third_party::re2::src::re2::regexp::{
     REGEXP_REPEAT, REGEXP_STAR, REGEXP_WORD_BOUNDARY, Regexp, bitand,
 };
 use crate::third_party::re2::src::re2::walker::RegexpWalker;
+use rt::{Place as _, Ptr, Text as _};
 
 // Walker class to compute whether library handles a regexp
 // exactly as PCRE would.  See comment at top for conditions.
@@ -26,34 +27,35 @@ pub struct PCREWalker {
     pub base: RegexpWalker<bool>,
 }
 
+rt::derives!(PCREWalker, base: RegexpWalker<bool>);
+
 impl PCREWalker {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegexpWalker::<bool>::destroy(this as *mut RegexpWalker<bool>); }
+    pub unsafe fn destroy(&self) { RegexpWalker::<bool>::destroy(self); }
 
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: rt::room!(RegexpWalker<bool>) };
-        RegexpWalker::<bool>::construct(&raw mut this as *mut RegexpWalker<bool>);
-        this.base.vptr = rt::table!(PCRE_WALKER_VTABLE);
+        RegexpWalker::<bool>::construct(&this);
+        this.vptr = Ptr::new(rt::table!(PCRE_WALKER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn short_visit(this: *mut Self, re: *mut Regexp, a: bool) -> bool {
+    pub unsafe fn short_visit(&self, re: Ptr<Regexp>, a: bool) -> bool {
         // Should never be called: we use walk(), not walk_exponential().
 
         {
             rt::temp!(t, LogMessage);
             construct_with_file_and_severity(
-                t.p(),
+                t.p().raw(),
                 c"../../third_party/re2/src/re2/mimics_pcre.cc".as_ptr(),
                 47,
                 LOG_DEBUG_FATAL,
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
-                LogMessage::internal_stream(t.live()),
-                rt::literal(b"PCREWalker::ShortVisit called\0"),
-            ));
+            rt::zeroed!(Voidify).and(
+                t.live().internal_stream().shl_i8::<30>(Ptr::new(rt::literal(b"PCREWalker::ShortVisit called\0"))),
+            );
         }
         a
     }
@@ -72,24 +74,24 @@ pub struct PCREWalkerVtable {
 
 impl rt::Destroy for PCREWalker {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PCREWalker) { PCREWalker::destroy(this) }
+    unsafe fn destroy(this: *mut PCREWalker) { PCREWalker::destroy(&*this) }
 }
 
 pub static PCRE_WALKER_VTABLE: rt::Const<(rt::VTable<PCREWalkerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PCREWalkerVtable {
-        destroy: PCREWalker::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PCREWalker::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         pre_visit: |p0, p1, p2, p3| unsafe {
-            RegexpWalker::<bool>::pre_visit(p0 as *mut RegexpWalker<bool>, p1, p2, p3)
+            Ptr::new(p0 as *mut RegexpWalker<bool>).pre_visit(Ptr::new(p1), p2, Ptr::new(p3))
         },
-        post_visit: PCREWalker::post_visit,
-        copy: |p0, p1| unsafe { RegexpWalker::<bool>::copy(p0 as *mut RegexpWalker<bool>, p1) },
-        short_visit: PCREWalker::short_visit,
+        post_visit: |p0, p1, p2, p3, p4, p5| unsafe { (*p0).post_visit(Ptr::new(p1), p2, p3, Ptr::new(p4), p5) },
+        copy: |p0, p1| unsafe { Ptr::new(p0 as *mut RegexpWalker<bool>).copy(p1) },
+        short_visit: |p0, p1, p2| unsafe { (*p0).short_visit(Ptr::new(p1), p2) },
     },
 },));
 
@@ -98,11 +100,11 @@ impl PCREWalker {
     /// the return values in child_args.  So child_args contains whether
     /// this library mimics PCRE for those subexpressions.
     pub unsafe fn post_visit(
-        this: *mut Self,
-        re: *mut Regexp,
+        &self,
+        re: Ptr<Regexp>,
         parent_arg: bool,
         pre_arg: bool,
-        child_args: *mut bool,
+        child_args: Ptr<bool>,
         nchild_args: i32,
     ) -> bool {
         // If children failed, so do we.
@@ -112,27 +114,27 @@ impl PCREWalker {
             }
         }
         // Otherwise look for other reasons to fail.
-        match Regexp::op(re) {
+        match re.op() {
             // Look for repeated empty string.
             REGEXP_STAR | REGEXP_PLUS | REGEXP_QUEST => {
-                if can_be_empty_string(*Regexp::sub(re).add(0)) {
+                if can_be_empty_string(*(*re).sub().add(0)) {
                     return false;
                 }
             }
             REGEXP_REPEAT => {
-                if Regexp::max(re) == -1 && can_be_empty_string(*Regexp::sub(re).add(0)) {
+                if re.max() == -1 && can_be_empty_string(*(*re).sub().add(0)) {
                     return false;
                 }
             }
             // Look for \v
             REGEXP_LITERAL => {
-                if Regexp::rune(re) == 11 {
+                if re.rune() == 11 {
                     return false;
                 }
             }
             // Look for $ in single-line mode.
             REGEXP_END_TEXT | REGEXP_EMPTY_MATCH => {
-                if bitand(Regexp::parse_flags(re), Regexp::WAS_DOLLAR) != 0 {
+                if bitand(re.parse_flags(), Regexp::WAS_DOLLAR) != 0 {
                     return false;
                 }
             }
@@ -155,9 +157,9 @@ impl Regexp {
     /// of the Prog than the Regexp, but the computation is much easier to do
     /// on the Regexp.  See mimics_pcre.cc for the exact conditions.
     /// Returns whether this regexp's behavior will mimic PCRE's exactly.
-    pub unsafe fn mimics_pcre(this: *mut Self) -> bool {
+    pub unsafe fn mimics_pcre(&self) -> bool {
         rt::scoped!(PCREWalker, w = PCREWalker::new());
-        RegexpWalker::walk(&raw mut w.base, this, true)
+        w.walk(self.p(), true)
     }
 }
 
@@ -174,34 +176,37 @@ pub struct EmptyStringWalker {
     pub base: RegexpWalker<bool>,
 }
 
+rt::derives!(EmptyStringWalker, base: RegexpWalker<bool>);
+
 impl EmptyStringWalker {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RegexpWalker::<bool>::destroy(this as *mut RegexpWalker<bool>); }
+    pub unsafe fn destroy(&self) { RegexpWalker::<bool>::destroy(self); }
 
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: rt::room!(RegexpWalker<bool>) };
-        RegexpWalker::<bool>::construct(&raw mut this as *mut RegexpWalker<bool>);
-        this.base.vptr = rt::table!(EMPTY_STRING_WALKER_VTABLE);
+        RegexpWalker::<bool>::construct(&this);
+        this.vptr = Ptr::new(rt::table!(EMPTY_STRING_WALKER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn short_visit(this: *mut Self, re: *mut Regexp, a: bool) -> bool {
+    pub unsafe fn short_visit(&self, re: Ptr<Regexp>, a: bool) -> bool {
         // Should never be called: we use walk(), not walk_exponential().
 
         {
             rt::temp!(t, LogMessage);
             construct_with_file_and_severity(
-                t.p(),
+                t.p().raw(),
                 c"../../third_party/re2/src/re2/mimics_pcre.cc".as_ptr(),
                 131,
                 LOG_DEBUG_FATAL,
             );
-            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
-                LogMessage::internal_stream(t.live()),
-                rt::literal(b"EmptyStringWalker::ShortVisit called\0"),
-            ));
+            rt::zeroed!(Voidify).and(
+                t.live()
+                    .internal_stream()
+                    .shl_i8::<37>(Ptr::new(rt::literal(b"EmptyStringWalker::ShortVisit called\0"))),
+            );
         }
         a
     }
@@ -220,7 +225,7 @@ pub struct EmptyStringWalkerVtable {
 
 impl rt::Destroy for EmptyStringWalker {
     #[inline(always)]
-    unsafe fn destroy(this: *mut EmptyStringWalker) { EmptyStringWalker::destroy(this) }
+    unsafe fn destroy(this: *mut EmptyStringWalker) { EmptyStringWalker::destroy(&*this) }
 }
 
 pub static EMPTY_STRING_WALKER_VTABLE: rt::Const<(rt::VTable<EmptyStringWalkerVtable>,)> =
@@ -228,17 +233,17 @@ pub static EMPTY_STRING_WALKER_VTABLE: rt::Const<(rt::VTable<EmptyStringWalkerVt
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: EmptyStringWalkerVtable {
-            destroy: EmptyStringWalker::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                EmptyStringWalker::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             pre_visit: |p0, p1, p2, p3| unsafe {
-                RegexpWalker::<bool>::pre_visit(p0 as *mut RegexpWalker<bool>, p1, p2, p3)
+                Ptr::new(p0 as *mut RegexpWalker<bool>).pre_visit(Ptr::new(p1), p2, Ptr::new(p3))
             },
-            post_visit: EmptyStringWalker::post_visit,
-            copy: |p0, p1| unsafe { RegexpWalker::<bool>::copy(p0 as *mut RegexpWalker<bool>, p1) },
-            short_visit: EmptyStringWalker::short_visit,
+            post_visit: |p0, p1, p2, p3, p4, p5| unsafe { (*p0).post_visit(Ptr::new(p1), p2, p3, Ptr::new(p4), p5) },
+            copy: |p0, p1| unsafe { Ptr::new(p0 as *mut RegexpWalker<bool>).copy(p1) },
+            short_visit: |p0, p1, p2| unsafe { (*p0).short_visit(Ptr::new(p1), p2) },
         },
     },));
 
@@ -248,14 +253,14 @@ impl EmptyStringWalker {
     /// can match an empty string).  Returns whether this clause can match an
     /// empty string.
     pub unsafe fn post_visit(
-        this: *mut Self,
-        re: *mut Regexp,
+        &self,
+        re: Ptr<Regexp>,
         parent_arg: bool,
         pre_arg: bool,
-        child_args: *mut bool,
+        child_args: Ptr<bool>,
         nchild_args: i32,
     ) -> bool {
-        match Regexp::op(re) {
+        match re.op() {
             // never empty
             REGEXP_NO_MATCH
             | REGEXP_LITERAL
@@ -297,7 +302,7 @@ impl EmptyStringWalker {
             // can be empty if the child can
             REGEXP_PLUS | REGEXP_CAPTURE => return *child_args.add(0),
             // can be empty if child can or is x{0}
-            REGEXP_REPEAT => return *child_args.add(0) || Regexp::min(re) == 0,
+            REGEXP_REPEAT => return *child_args.add(0) || re.min() == 0,
             _ => {}
         }
         false
@@ -326,7 +331,7 @@ impl EmptyStringWalker {
 
 /// Returns whether re might match an empty string.
 /// Returns whether re can match an empty string.
-pub unsafe fn can_be_empty_string(re: *mut Regexp) -> bool {
+pub unsafe fn can_be_empty_string(re: Ptr<Regexp>) -> bool {
     rt::scoped!(EmptyStringWalker, w = EmptyStringWalker::new());
-    RegexpWalker::walk(&raw mut w.base, re, true)
+    w.walk(re, true)
 }

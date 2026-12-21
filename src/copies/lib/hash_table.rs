@@ -10,132 +10,111 @@
 // From third_party/libc++/src/include/__hash_table
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::imports::__libcpp_verbose_abort;
 use crate::include::v8_platform::TraceStateObserver;
 use crate::lib::memory;
-use crate::lib::algorithm::fill_n_hash_node;
-use crate::lib::functional::{EqualToSharedFunctionInfo, HashPtr, __hash_impl, equal_to, hash};
+use crate::lib::algorithm::fill_n_hash_node_ptr___hash_node_base_ptr_ptr;
+use crate::lib::functional::{EqualToSharedFunctionInfo, equal_to, hash};
 use crate::lib::hash_table::{
-    BucketListDeallocatorCodeEntry, BucketListDeallocatorHashNodePtrHashNodeBasePtr, BucketListDeallocatorI32HashNode,
-    BucketListDeallocatorTraceStateObserver, CopyConstructClosureValueNode, HashConstIteratorString,
-    HashIteratorModule, HashIteratorSourceTextModule, HashIteratorWasmWrapperHandle, HashNodeAbstractCode,
-    HashNodeBaseSourceTextModule, HashNodeBaseString, HashNodeBoolNode, HashNodeCallProbabilities,
-    HashNodeCallProbability, HashNodeConstant, HashNodeCpuProfiler, HashNodeI32FlatHashSet, HashNodeI32Map,
-    HashNodeI32SmallVector, HashNodeI32UnorderedMap, HashNodeInstanceType, HashNodeIsize, HashNodeModuleTypeIndex,
-    HashNodeNativeContextTagInfo, HashNodeNodeI32Pair, HashNodeNodeIsizePair, HashNodeNodeValueNode,
-    HashNodeObjectString, HashNodeOpIndexSnapshotTableKey, HashNodeProcessedFeedback, HashNodeProfileNode,
-    HashNodePropertyAccessInfo, HashNodeScriptData, HashNodeStringUnorderedMap, HashNodeU32JSDispatchHandle,
-    HashNodeU32U32, HashNodeUsizePtr, HashNodeV8DebuggerId, HashNodeVariableTrackerState, HashNodeVirtualObjectU32,
-    HashNodeVoidUsize, HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey, HashTableAbstractCode,
-    HashTableCallProbabilities, HashTableCallProbability, HashTableCharacterRange, HashTableCodeToLogPerModule,
-    HashTableConstant, HashTableCpuProfiler, HashTableEmplaceUniqueClosureAbstractCode,
-    HashTableEmplaceUniqueClosureCallProbability, HashTableEmplaceUniqueClosureCodeEntry,
-    HashTableEmplaceUniqueClosureCodeEntryAndPosition, HashTableEmplaceUniqueClosureCompilationDependency,
-    HashTableEmplaceUniqueClosureDebugSideTable, HashTableEmplaceUniqueClosureHeapObjectTaggedHeapObject,
-    HashTableEmplaceUniqueClosureHeapObjectTaggedKeyEqualSafe, HashTableEmplaceUniqueClosureHeapObjectTaggedRef,
+    BucketListDeallocatorHashNodePtrHashNodeBasePtr, BucketListDeallocatorI32HashNode, CopyConstructClosureValueNode,
+    HashConstIteratorString, HashIteratorHeapObject, HashIteratorModule, HashIteratorSourceTextModule,
+    HashIteratorString, HashNodeAbstractCode, HashNodeBaseHeapObject, HashNodeBaseModule, HashNodeBaseSourceTextModule,
+    HashNodeBaseString, HashNodeConstant, HashNodeCpuProfiler, HashNodeModuleTypeIndex, HashNodeNativeContextTagInfo,
+    HashNodeNodeI32Pair, HashNodeNodeIsizePair, HashNodeNodeValueNode, HashNodeObjectString,
+    HashNodeOpIndexSnapshotTableKey, HashNodeProcessedFeedback, HashNodeProfileNode, HashNodePropertyAccessInfo,
+    HashNodePropertyPreview, HashNodeScriptData, HashNodeU32JSDispatchHandle, HashNodeUsizePtr, HashNodeV8DebuggerId,
+    HashNodeVariableTrackerState, HashNodeVirtualObject, HashNodeVoidUsize,
+    HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey, HashTableAbstractCode, HashTableCharacterRange,
+    HashTableCodeToLogPerModule, HashTableConstant, HashTableCpuProfiler, HashTableEmplaceUniqueClosureAbstractCode,
+    HashTableEmplaceUniqueClosureCodeEntry, HashTableEmplaceUniqueClosureCodeEntryAndPosition,
+    HashTableEmplaceUniqueClosureCompilationDependency, HashTableEmplaceUniqueClosureDebugSideTable,
+    HashTableEmplaceUniqueClosureHeapObjectHandle, HashTableEmplaceUniqueClosureHeapObjectTaggedHeapObject,
     HashTableEmplaceUniqueClosureI32HashValueTypeV8DebuggerId, HashTableEmplaceUniqueClosureI32MoveIsolate,
-    HashTableEmplaceUniqueClosureI32PairTuple, HashTableEmplaceUniqueClosureI32TupleI32SmallVector,
-    HashTableEmplaceUniqueClosureIsizePair, HashTableEmplaceUniqueClosureJSDispatchHandleU32,
-    HashTableEmplaceUniqueClosureModule, HashTableEmplaceUniqueClosureModuleTypeIndex,
-    HashTableEmplaceUniqueClosureNativeContextTagInfoJSPrototype, HashTableEmplaceUniqueClosureOperation,
-    HashTableEmplaceUniqueClosurePropertyAccessTarget, HashTableEmplaceUniqueClosureSourceTextModule,
-    HashTableEmplaceUniqueClosureStackEntryWrapperCacheKey, HashTableEmplaceUniqueClosureStringBasicString,
+    HashTableEmplaceUniqueClosureI32PairTuple, HashTableEmplaceUniqueClosureIsizePair,
+    HashTableEmplaceUniqueClosureJSDispatchHandleU32, HashTableEmplaceUniqueClosureMemoryChunk,
+    HashTableEmplaceUniqueClosureModuleTypeIndex, HashTableEmplaceUniqueClosureNativeContextTagInfoJSPrototype,
+    HashTableEmplaceUniqueClosureNodeNodeHashCode, HashTableEmplaceUniqueClosureObject,
+    HashTableEmplaceUniqueClosureOpIndexZoneAllocator, HashTableEmplaceUniqueClosurePropertyAccessTarget,
+    HashTableEmplaceUniqueClosureSourceTextModule, HashTableEmplaceUniqueClosureStackEntryWrapperCacheKey,
+    HashTableEmplaceUniqueClosureString16, HashTableEmplaceUniqueClosureString16Move,
+    HashTableEmplaceUniqueClosureStringHandleHash, HashTableEmplaceUniqueClosureStringStringHandleHash,
     HashTableEmplaceUniqueClosureU32HashValueTypeVariableTrackerState,
     HashTableEmplaceUniqueClosureU32HashValueTypeVirtualObject, HashTableEmplaceUniqueClosureU32I32,
-    HashTableEmplaceUniqueClosureUsizePtr, HashTableEmplaceUniqueClosureValueNodeTuple,
-    HashTableEmplaceUniqueClosureVoidUsize, HashTableEmplaceUniqueClosureWasmWrapperHandleWasmWrapperHandle,
-    HashTableI32FlatHashSet, HashTableI32I32, HashTableI32Map, HashTableI32SmallVector, HashTableModule,
-    HashTableModuleTypeIndex, HashTableNativeContextTagInfo, HashTableNodeI32Pair, HashTableNodeIsizePair,
-    HashTableNodeNodeZoneAllocator, HashTableNodeValueNode, HashTableObjectString, HashTableOpIndexSnapshotTableKey,
-    HashTableOperation, HashTableProcessedFeedback, HashTableProfileNode, HashTablePropertyAccessInfo, HashTableScript,
-    HashTableScriptData, HashTableSourceTextModule, HashTableStringStringHandleHash, HashTableTraceStateObserver,
-    HashTableU32, HashTableU32JSDispatchHandle, HashTableUsizePtr, HashTableV8DebuggerId,
-    HashTableVariableTrackerState, HashTableVirtualObjectU32, HashTableVoidUsize,
-    HashTableWasmWrapperHandleSharedPtrWasmWrapperHandle, HashTableWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey,
-    HashTableZoneAllocator, __bucket_list_deallocator, __constrain_hash_2, __hash_const_iterator, __hash_iterator,
-    __hash_node, __hash_node_base, __hash_node_destructor, __hash_table, __is_hash_power2_2, eq, ne,
-    ne_hash_const_iterator,
+    HashTableEmplaceUniqueClosureUsizePtr, HashTableEmplaceUniqueClosureValueNode,
+    HashTableEmplaceUniqueClosureVoidUsize, HashTableHeapObjectHandle, HashTableI32UnorderedSet, HashTableModule,
+    HashTableModuleTypeIndex, HashTableNativeContextTagInfo, HashTableNodeI32Pair, HashTableNodeNodeZoneAllocator,
+    HashTableNodeValueNode, HashTableObjectString, HashTableOpIndexOpIndexZoneAllocator,
+    HashTableOpIndexSnapshotTableKey, HashTablePackNode, HashTableProcessedFeedback, HashTableProfileNode,
+    HashTablePropertyPreview, HashTableScriptData, HashTableSourceTextModule, HashTableStringHandleHash,
+    HashTableStringStringHandleHash, HashTableTraceStateObserver, HashTableU32, HashTableU32JSDispatchHandle,
+    HashTableUsizePtr, HashTableV8DebuggerId, HashTableVariableTrackerState, HashTableVirtualObjectU32,
+    HashTableVoidUsize, HashTableWasmWrapperHandleSharedPtrWasmWrapperHandle,
+    HashTableWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey, HashTableZoneAllocator, __bucket_list_deallocator,
+    __constrain_hash_2, __hash_const_iterator, __hash_iterator, __hash_node, __hash_node_base, __hash_node_destructor,
+    __hash_table, __is_hash_power2_2, eq, ne, ne_hash_const_iterator,
 };
 use crate::lib::math::ceil_2;
 use crate::lib::memory::{
-    AllocatorI32I32, AllocatorTraitsI32HashNode, AllocatorTraitsTraceStateObserver, UniquePtrArray,
-    UniquePtrArrayBuiltin_2, UniquePtrArrayBuiltin_4, UniquePtrArrayCodeEntry, UniquePtrArrayCodeEntryAndPosition,
-    UniquePtrArrayCompilationDependency, UniquePtrArrayEphemeronHashTable, UniquePtrArrayFeedbackSource,
-    UniquePtrArrayFunctionSig, UniquePtrArrayHeapObject, UniquePtrArrayI32HashNode,
-    UniquePtrArrayI32HashValueTypeAllocator_2, UniquePtrArrayI32HashValueTypeAllocator_22,
-    UniquePtrArrayI32PairZoneAllocator, UniquePtrArrayIsizePair, UniquePtrArrayIsolateHashValueType_2,
-    UniquePtrArrayJSDispatchHandle, UniquePtrArrayNativeModuleHashValueType_2,
-    UniquePtrArrayNativeModuleHashValueType_4, UniquePtrArrayNodeHashNodeZoneAllocator,
-    UniquePtrArrayPropertyAccessTarget, UniquePtrArraySharedFunctionInfo, UniquePtrArrayStackEntryWrapperCacheKey,
-    UniquePtrArrayString16HashValueType_2, UniquePtrArrayTraceStateObserver, UniquePtrArrayTuple,
-    UniquePtrArrayUsizeHashValueType_12, UniquePtrArrayWasmMemoryAddress, UniquePtrCodeEntry,
-    UniquePtrCompilationDependency, UniquePtrHeapObjectTagged, UniquePtrModuleZoneAllocator,
-    UniquePtrNodeHashNodeZoneAllocator, UniquePtrOperation, UniquePtrSourceTextModuleTagged, UniquePtrStringHashNode,
-    UniquePtrU32HashNode, UniquePtrU32HashValueTypeU32, UniquePtrWasmCodeHashValueType, UniquePtrWasmWrapperHandle,
-    __construct_at, __construct_at_i32_hash_value_type, __construct_at_i32_i32_move,
-    __construct_at_i32_ptr_hash_value_type, __construct_at_i32_ptr_ref, __construct_at_usize_hash_value_type,
-    __construct_at_usize_ptr, __construct_at_usize_usize, __construct_at_with_5_args, __destroy_at, allocator,
-    allocator_traits, default_delete, shared_ptr, unique_ptr, unique_ptr_2,
+    AllocatorHeapObjectHandle, AllocatorTraitsI32HashNode, AllocatorTraitsTraceStateObserver,
+    AllocatorWasmWrapperHandle, UniquePtrArrayI32HashNode, UniquePtrArraySharedFunctionInfo, UniquePtrArrayTuple,
+    UniquePtrCodeEntry, UniquePtrCompilationDependency, UniquePtrHeapObjectHandle, UniquePtrHeapObjectTagged,
+    UniquePtrMemoryChunkHashNode, UniquePtrNodeHashNodeZoneAllocator, UniquePtrObjectTagged,
+    UniquePtrOpIndexHashNodeZoneAllocator, UniquePtrSourceTextModuleTagged, UniquePtrString16HashNode,
+    UniquePtrStringHandle, UniquePtrU32HashNode, UniquePtrWasmCodeHashValueType, UniquePtrWasmWrapperHandle,
+    __construct_at_hash_node, __construct_at_hash_node_2, __construct_at_hash_value_type_i32_ref,
+    __construct_at_hash_value_type_usize_ref, __construct_at_tuple_3, __construct_at_tuple_move_tuple_i32,
+    __construct_at_with_4_args, __construct_at_with_5_args, allocator, allocator_traits, default_delete, shared_ptr,
+    unique_ptr, unique_ptr_2,
 };
-use crate::lib::string::{HashBasicString, __string_hash, string};
-use crate::lib::tuple::{TupleScript, tuple_0, tuple_1, tuple_1_2};
+use crate::lib::string::{HashBasicString, string};
+use crate::lib::tuple::{TupleScript, tuple_0, tuple_1, tuple_3};
 use crate::lib::type_traits::false_type;
-use crate::lib::unordered_map::{
-    UnorderedMapEqualCodeToLogPerModule, UnorderedMapEqualDebugSideTable, UnorderedMapEqualI32ValueNode,
-    UnorderedMapEqualU32Vector, UnorderedMapEqualWeakScriptHandle, UnorderedMapHasherCodeToLogPerModule,
-    UnorderedMapHasherDebugSideTable, UnorderedMapHasherI32ValueNode, UnorderedMapHasherU32Vector,
-    UnorderedMapHasherWeakScriptHandle,
-};
+use crate::lib::unordered_map::{UnorderedMapEqualDebugSideTable, UnorderedMapHasherDebugSideTable};
 use crate::lib::utility::{
     PairCodeEntryHashIterator, PairCompilationDependencyHashIterator, PairHeapObjectHashIterator,
-    PairNativeModuleConstWeakScriptHandle, PairOperationHashIterator, PairStringHashNodeHashIterator, PairU32ConstU32,
-    PairU32HashNodeHashIterator, PairWasmCodeConst, PairWasmCodeHashValueType, __exception_guard_noexceptions,
-    __make_exception_guard, __try_key_extraction_3, __try_key_extraction_emplace_unique_closure,
-    __try_key_extraction_emplace_unique_closure_2, __try_key_extraction_pair,
-    __try_key_extraction_piecewise_construct_t_js_dispatch_handle, __try_key_extraction_piecewise_construct_t_tuple,
-    pair, piecewise_construct_t, swap_mut,
+    PairMemoryChunkHashIterator, PairNodeHashNodeHashIterator, PairObjectHashIterator, PairOpIndexHashNodeHashIterator,
+    PairString16HashNodeHashIterator, PairStringHashNodeHashIterator, PairU32HashNodeHashIterator, PairWasmCodeConst,
+    PairWasmCodeHashValueType, __exception_guard_noexceptions, __make_exception_guard, __try_key_extraction_2,
+    __try_key_extraction_3, __try_key_extraction_emplace_unique_closure_3,
+    __try_key_extraction_emplace_unique_closure_pair, __try_key_extraction_emplace_unique_closure_pair_pair,
+    __try_key_extraction_tuple_2, __try_key_extraction_tuple_3, pair, piecewise_construct_t, swap_mut,
 };
-use crate::lib::vector::vector;
-use crate::opaque::{HashValueTypeDebugSideTable, HashValueTypeU32, HashValueTypeWeakScriptHandle, __hash_value_type};
-use crate::src::base::hashing;
-use crate::src::base::small_vector::SmallVector;
-use crate::src::base::strong_alias::JSDispatchHandle;
+use crate::opaque::HashValueTypeDebugSideTable;
+use crate::src::base::strong_alias::{HashStrongAlias, JSDispatchHandle};
 use crate::src::builtins::builtins::Builtin;
 use crate::src::codegen::signature::FunctionSig;
+use crate::src::compiler::node;
 use crate::src::compiler::access_info::PropertyAccessInfo;
 use crate::src::compiler::backend::instruction::Constant;
 use crate::src::compiler::compilation_dependencies::{
     CompilationDependency, CompilationDependencyEqual, CompilationDependencyHash,
 };
 use crate::src::compiler::escape_analysis::{VariableTrackerState, VirtualObject};
+use crate::src::compiler::escape_analysis_reducer::{NodeEquals, NodeHashCode};
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::js_heap_broker::PropertyAccessTarget;
-use crate::src::compiler::node::Node;
-use crate::src::compiler::turboshaft::operations::Operation;
+use crate::src::compiler::turboshaft::index::OpIndex;
 use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::WasmMemoryAddress;
-use crate::src::copies::base::small_vector::INLINE_SIZE_32;
+use crate::src::copies::lib::functional::HashBuiltin;
 use crate::src::copies::lib::memory::{
-    __construct_at_i32_hash_value_type_i32, __construct_at_i32_hash_value_type_usize,
-    __construct_at_string_hash_value_type_usize,
+    __construct_at_string16_hash_value_type_i32, __construct_at_string16_hash_value_type_usize,
+    __construct_at_string_hash_value_type_usize, __construct_at_usize_hash_value_type_i32,
 };
-use crate::src::copies::lib::tuple::TupleValueNode;
 use crate::src::copies::lib::unordered_map::{swap, swap_unordered_map_equal};
 use crate::src::copies::lib::utility::{
-    __try_key_extraction_code_entry, __try_key_extraction_compilation_dependency, __try_key_extraction_function_sig,
-    __try_key_extraction_heap_object, __try_key_extraction_heap_object_2, __try_key_extraction_heap_object_ref,
-    __try_key_extraction_i32, __try_key_extraction_i32_pair_tuple, __try_key_extraction_module,
-    __try_key_extraction_operation, __try_key_extraction_source_text_module,
-    __try_key_extraction_string_emplace_unique_closure, __try_key_extraction_wasm_wrapper_handle,
+    __try_key_extraction_function_sig, __try_key_extraction_i32, __try_key_extraction_i32_pair,
+    __try_key_extraction_string16,
 };
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, Handle};
-use crate::src::heap::mutable_page::MutablePage;
+use crate::src::handles::handles::{DirectHandle, Handle_2};
+use crate::src::heap::memory_chunk::{HashMemoryChunk, MemoryChunk};
+use crate::src::inspector::string_16::{HashString16, String16};
 use crate::src::inspector::v8_debugger_id::V8DebuggerId;
 use crate::src::logging::log::EnumerateCompiledFunctionsClosure;
-use crate::src::maglev::maglev_ir;
+use crate::src::maglev::maglev_ir::{Node, ValueNode};
 use crate::src::objects::abstract_code::AbstractCode;
 use crate::src::objects::cell::Cell;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::module::Module;
 use crate::src::objects::objects::{KeyEqualSafe, ObjectHasher};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
@@ -150,737 +129,310 @@ use crate::src::profiler::profile_generator::{
     CodeEntry, CodeEntryAndPosition, CodeEntryEquals, CodeEntryHasher, ProfileNode, ProfileNodeEquals,
     ProfileNodeHasher,
 };
-use crate::src::snapshot::sort_builtins::CallProbability;
 use crate::src::wasm::value_type::ModuleTypeIndex;
 use crate::src::wasm::wasm_code_manager::WasmCode;
 use crate::src::wasm::wasm_debug::DebugSideTable;
 use crate::src::wasm::wasm_stack_wrapper_cache::StackEntryWrapperCacheKey;
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
-use crate::src::zone::zone_allocator::{ZoneAllocator, ZoneAllocatorModule};
+use crate::src::zone::zone_allocator::{ZoneAllocator, ZoneAllocatorSourceTextModuleHashNode, ZoneAllocatorStringHashNode};
+use rt::{Place as _, Ptr, Text as _};
 
-impl HashNodeI32SmallVector {
+impl HashNodeVoidUsize {
     #[inline]
-    pub unsafe fn construct_i32_small_vector(
-        this: *mut Self,
+    pub unsafe fn construct_void(
+        &self,
         __hash: usize,
         __na: allocator<Self>,
-        __args: piecewise_construct_t,
-        __args_2: tuple_1<*const i32>,
-        __args_3: tuple_0,
+        __args: usize,
+        __args_2: Ptr<rt::c_void>,
     ) {
-        *(this as *mut __hash_node_base<*mut Self>) = __hash_node_base::with_next(ptr::null_mut());
-        (*this).__hash = __hash;
-        allocator_traits::construct_allocator_tuple_pair_2::<_, _, { INLINE_SIZE_32 }>(
-            __na,
-            Self::__get_value(this),
-            __args,
-            __args_2,
-            __args_3,
-        );
-    }
-}
-
-impl HashNodeInstanceType {
-    #[inline]
-    pub unsafe fn construct_instance_type(
-        this: *mut Self,
-        __hash: usize,
-        __na: allocator<Self>,
-        __args: piecewise_construct_t,
-        __args_2: tuple_1_2<*mut string>,
-        __args_3: tuple_0,
-    ) {
-        *(this as *mut __hash_node_base<*mut Self>) = __hash_node_base::with_next(ptr::null_mut());
-        (*this).__hash = __hash;
-        allocator_traits::<allocator<Self>>::construct_string_allocator_hash_value_type(
-            __na,
-            Self::__get_value(this),
-            __args,
-            __args_2,
-            __args_3,
-        );
-    }
-}
-
-impl HashNodeU32U32 {
-    #[inline]
-    pub unsafe fn construct_u32(
-        this: *mut Self,
-        __hash: usize,
-        __na: allocator<Self>,
-        __args: piecewise_construct_t,
-        __args_2: tuple_1_2<*mut u32>,
-        __args_3: tuple_0,
-    ) {
-        *(this as *mut __hash_node_base<*mut Self>) = __hash_node_base::with_next(ptr::null_mut());
-        (*this).__hash = __hash;
-        allocator_traits::<allocator<Self>>::construct_ref_tuple(
-            __na,
-            Self::__get_value(this),
-            __args,
-            __args_2,
-            __args_3,
-        );
+        *self.p().cast::<__hash_node_base<Ptr<Self>>>().m() = __hash_node_base::with_next(Ptr::null());
+        self.m().__hash = __hash;
+        allocator_traits::<allocator<Self>>::construct_with_2_args_ref(__na, self.__get_value(), __args, __args_2);
     }
 }
 
 impl HashNodeObjectString {
     #[inline]
-    pub unsafe fn construct_object(
-        this: *mut Self,
+    pub unsafe fn construct_string(
+        &self,
         __hash: usize,
-        __na: *mut ZoneAllocator<Self>,
-        __args: pair<Handle<String>, Handle<Cell>>,
+        __na: Ptr<ZoneAllocator<Self>>,
+        __args: pair<Handle_2<String>, Handle_2<Cell>>,
     ) {
-        *(this as *mut __hash_node_base<*mut Self>) = __hash_node_base::with_next(ptr::null_mut());
-        (*this).__hash = __hash;
-        allocator_traits::<ZoneAllocator<Self>>::construct(__na, Self::__get_value(this), __args);
+        *self.p().cast::<__hash_node_base<Ptr<Self>>>().m() = __hash_node_base::with_next(Ptr::null());
+        self.m().__hash = __hash;
+        allocator_traits::<ZoneAllocator<Self>>::construct_string(__na, self.__get_value(), __args);
     }
 }
 
-impl HashNodeIsize {
+impl HashNodePropertyPreview {
     #[inline]
-    pub unsafe fn construct_isize(
-        this: *mut Self,
+    pub unsafe fn construct_string16(
+        &self,
         __hash: usize,
         __na: allocator<Self>,
         __args: piecewise_construct_t,
-        __args_2: tuple_1_2<*mut *mut MutablePage>,
+        __args_2: tuple_1<Ptr<String16>>,
         __args_3: tuple_0,
     ) {
-        *(this as *mut __hash_node_base<*mut Self>) = __hash_node_base::with_next(ptr::null_mut());
-        (*this).__hash = __hash;
-        allocator_traits::<allocator<Self>>::construct_mutable_page(
-            __na,
-            Self::__get_value(this),
-            __args,
-            __args_2,
-            __args_3,
-        );
-    }
-}
-
-impl HashNodeBoolNode {
-    #[inline]
-    pub unsafe fn construct_bool(
-        this: *mut Self,
-        __hash: usize,
-        __na: *mut ZoneAllocator<Self>,
-        __args: piecewise_construct_t,
-        __args_2: tuple_1<*const *mut Node>,
-        __args_3: tuple_0,
-    ) {
-        *(this as *mut __hash_node_base<*mut Self>) = __hash_node_base::with_next(ptr::null_mut());
-        (*this).__hash = __hash;
-        allocator_traits::<ZoneAllocator<Self>>::construct_ref_tuple_7(
-            __na,
-            Self::__get_value(this),
-            __args,
-            __args_2,
-            __args_3,
-        );
-    }
-}
-
-impl __hash_node<u32, u32> {
-    #[inline]
-    pub unsafe fn construct_void(this: *mut Self, __hash: usize, __na: allocator<__hash_node<u32, u32>>, __args: i32) {
-        *(this as *mut __hash_node_base<*mut __hash_node<u32, u32>>) = __hash_node_base::with_next(ptr::null_mut());
-        (*this).__hash = __hash;
-        allocator_traits::construct_with_arg_u32(__na, Self::__get_value(this), __args);
+        *self.p().cast::<__hash_node_base<Ptr<Self>>>().m() = __hash_node_base::with_next(Ptr::null());
+        self.m().__hash = __hash;
+        allocator_traits::<allocator<Self>>::construct_string16(__na, self.__get_value(), __args, __args_2, __args_3);
     }
 }
 
 impl BucketListDeallocatorI32HashNode {
     #[inline]
     pub unsafe fn with_builtin(
-        __a: allocator<*mut __hash_node_base<*mut __hash_node<i32, i32>>>,
+        __a: allocator<Ptr<__hash_node_base<Ptr<__hash_node<i32, i32>>>>>,
         __size: usize,
     ) -> Self {
         Self { __size, _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn __alloc(this: *const Self) -> *const allocator<*mut __hash_node_base<*mut __hash_node<i32, i32>>> {
-        &raw const (*this).__size as *const allocator<*mut __hash_node_base<*mut __hash_node<i32, i32>>>
+    pub unsafe fn __alloc(&self) -> Ptr<allocator<Ptr<__hash_node_base<Ptr<__hash_node<i32, i32>>>>>> {
+        self.__size.p().cast()
     }
 }
 
-impl BucketListDeallocatorHashNodePtrHashNodeBasePtr<ZoneAllocator<*mut __hash_node_base<*mut HashNodeNodeValueNode>>> {
+impl BucketListDeallocatorHashNodePtrHashNodeBasePtr<ZoneAllocator<Ptr<__hash_node_base<Ptr<HashNodeNodeValueNode>>>>> {
     #[inline]
-    pub unsafe fn __alloc(
-        this: *const Self,
-    ) -> *const ZoneAllocator<*mut __hash_node_base<*mut HashNodeNodeValueNode>> {
-        &raw const (*this).__alloc
-    }
-}
-
-impl __hash_node_destructor<allocator<HashNodeI32Map>> {
-    #[inline]
-    pub unsafe fn call_i32(this: *mut Self, __p: *mut HashNodeI32Map) {
-        if (*this).__value_constructed {
-            allocator_traits::<allocator<HashNodeI32Map>>::destroy_i32_hash_value_type(
-                *(*this).__na,
-                HashNodeI32Map::__get_value(__p),
-            );
-            __destroy_at::<_, (), (), 0>(__p);
-        }
-        if !__p.is_null() {
-            allocator_traits::deallocate((*this).__na, __p, 1);
-        }
-    }
-}
-
-impl __hash_node_destructor<allocator<HashNodeI32UnorderedMap>> {
-    #[inline]
-    pub unsafe fn call_builtin(this: *mut Self, __p: *mut HashNodeI32UnorderedMap) {
-        if (*this).__value_constructed {
-            allocator_traits::<allocator<HashNodeI32UnorderedMap>>::destroy_builtin(
-                *(*this).__na,
-                HashNodeI32UnorderedMap::__get_value(__p),
-            );
-            __destroy_at::<_, (), (), 0>(__p);
-        }
-        if !__p.is_null() {
-            allocator_traits::deallocate((*this).__na, __p, 1);
-        }
-    }
-}
-
-impl __hash_node_destructor<allocator<HashNodeCallProbabilities>> {
-    #[inline]
-    pub unsafe fn call_builtin(this: *mut Self, __p: *mut HashNodeCallProbabilities) {
-        if (*this).__value_constructed {
-            allocator_traits::<allocator<HashNodeCallProbabilities>>::destroy_builtin(
-                *(*this).__na,
-                HashNodeCallProbabilities::__get_value(__p),
-            );
-            __destroy_at::<_, (), (), 0>(__p);
-        }
-        if !__p.is_null() {
-            allocator_traits::deallocate((*this).__na, __p, 1);
-        }
-    }
-}
-
-impl __hash_node_destructor<allocator<HashNodeStringUnorderedMap>> {
-    #[inline]
-    pub unsafe fn call_instance_type(this: *mut Self, __p: *mut HashNodeStringUnorderedMap) {
-        if (*this).__value_constructed {
-            allocator_traits::<allocator<HashNodeStringUnorderedMap>>::destroy_instance_type(
-                *(*this).__na,
-                HashNodeStringUnorderedMap::__get_value(__p),
-            );
-            __destroy_at::<_, (), (), 0>(__p);
-        }
-        if !__p.is_null() {
-            allocator_traits::deallocate((*this).__na, __p, 1);
-        }
-    }
-}
-
-impl __hash_node_destructor<allocator<HashNodeI32FlatHashSet>> {
-    #[inline]
-    pub unsafe fn call_ephemeron_hash_table(this: *mut Self, __p: *mut HashNodeI32FlatHashSet) {
-        if (*this).__value_constructed {
-            allocator_traits::<allocator<HashNodeI32FlatHashSet>>::destroy_ephemeron_hash_table(
-                *(*this).__na,
-                HashNodeI32FlatHashSet::__get_value(__p),
-            );
-            __destroy_at::<_, (), (), 0>(__p);
-        }
-        if !__p.is_null() {
-            allocator_traits::deallocate((*this).__na, __p, 1);
-        }
-    }
-}
-
-impl
-    __hash_node_destructor<allocator<__hash_node<HashValueTypeWeakScriptHandle, PairNativeModuleConstWeakScriptHandle>>>
-{
-    #[inline]
-    pub unsafe fn call_native_module(
-        this: *mut Self,
-        __p: *mut __hash_node<HashValueTypeWeakScriptHandle, PairNativeModuleConstWeakScriptHandle>,
-    ) {
-        if (*this).__value_constructed {
-            allocator_traits::destroy_pair_4(*(*this).__na, __hash_node::__get_value(__p));
-            __destroy_at::<_, (), (), 0>(__p);
-        }
-        if !__p.is_null() {
-            allocator_traits::deallocate((*this).__na, __p, 1);
-        }
+    pub unsafe fn __alloc(&self) -> Ptr<ZoneAllocator<Ptr<__hash_node_base<Ptr<HashNodeNodeValueNode>>>>> {
+        self.__alloc.p()
     }
 }
 
 impl HashTableNodeValueNode {
     #[inline]
     pub unsafe fn __copy_construct_with_own_iter(
-        this: *mut Self,
-        mut __other_iter: *mut __hash_node_base<*mut HashNodeNodeValueNode>,
-        mut __own_iter: *mut __hash_node_base<*mut HashNodeNodeValueNode>,
+        &self,
+        mut __other_iter: Ptr<__hash_node_base<Ptr<HashNodeNodeValueNode>>>,
+        mut __own_iter: Ptr<__hash_node_base<Ptr<HashNodeNodeValueNode>>>,
         mut __current_chash: usize,
     ) {
-        let bucket_count = Self::bucket_count(this);
+        let bucket_count = self.bucket_count();
         while !__other_iter.is_null() {
             {
-                rt::scoped!(unique_ptr_2<HashNodeNodeValueNode, __hash_node_destructor<ZoneAllocator<HashNodeNodeValueNode>>>, new_node = Self::__construct_node_hash(this, __hash_node_base::__hash(__other_iter), HashNodeNodeValueNode::__get_value(__hash_node_base::__upcast(__other_iter))));
-                let new_chash = __constrain_hash_2(
-                    __hash_node_base::__hash(
-                        unique_ptr_2::arrow(&raw const new_node) as *const __hash_node_base<*mut HashNodeNodeValueNode>
-                    ),
-                    bucket_count,
-                );
+                rt::scoped!(unique_ptr_2<HashNodeNodeValueNode, __hash_node_destructor<ZoneAllocator<HashNodeNodeValueNode>>>, new_node = self.__construct_node_hash_usize::<Ptr<pair<tuple_3<Ptr<ValueNode>>, Ptr<Node>>>>(__other_iter.__hash(), __other_iter.__upcast().__get_value()));
+                let new_chash =
+                    __constrain_hash_2(__hash_node_base::<Ptr<HashNodeNodeValueNode>>::__hash(&new_node), bucket_count);
                 if new_chash != __current_chash {
-                    *UniquePtrArrayTuple::index(&raw const (*this).__bucket_list, new_chash) = __own_iter;
+                    *self.__bucket_list.index(new_chash).m() = __own_iter;
                     __current_chash = new_chash;
                 }
-                (*__own_iter).__next =
-                    unique_ptr_2::release(&raw mut new_node) as *mut __hash_node_base<*mut HashNodeNodeValueNode>;
-                __own_iter = (*__own_iter).__next;
+                __own_iter.m().__next = new_node.release().cast();
+                __own_iter = __own_iter.__next;
             }
-            __other_iter = (*__other_iter).__next;
+            __other_iter = __other_iter.__next;
         }
     }
 
     #[inline]
-    pub unsafe fn __copy_construct(
-        this: *mut Self,
-        mut __other_iter: *mut __hash_node_base<*mut HashNodeNodeValueNode>,
-    ) {
-        let mut own_iter = __hash_node_base::__ptr(&raw mut (*this).__first_node);
+    pub unsafe fn __copy_construct(&self, mut __other_iter: Ptr<__hash_node_base<Ptr<HashNodeNodeValueNode>>>) {
+        let mut own_iter = self.__first_node.__ptr();
         // If copying a node throws, the nodes that have already been constructed and linked into the
         // list have to be deallocated. When this is called from the copy constructor the enclosing
         // __hash_table is not fully constructed yet, so its destructor would not run to release them.
         // This is also reached from operator= when assigning into an empty table; there the table
         // stays alive, so we must leave it in a valid empty state: besides releasing the nodes we
         // clear the bucket pointers, which were made to point into the now-deallocated node list.
-        let mut guard = rt::room!(__exception_guard_noexceptions<CopyConstructClosureValueNode>);
-        __make_exception_guard(&raw mut guard, CopyConstructClosureValueNode { this_: this, _of: PhantomData });
+        rt::local!(__exception_guard_noexceptions<CopyConstructClosureValueNode>, mut guard = __make_exception_guard::<CopyConstructClosureValueNode, __exception_guard_noexceptions<CopyConstructClosureValueNode>>(CopyConstructClosureValueNode { this_: self.p(), _of: PhantomData }));
         {
-            rt::scoped!(unique_ptr_2<HashNodeNodeValueNode, __hash_node_destructor<ZoneAllocator<HashNodeNodeValueNode>>>, new_node = Self::__construct_node_hash(this, __hash_node_base::__hash(__other_iter), HashNodeNodeValueNode::__get_value(__hash_node_base::__upcast(__other_iter))));
-            (*own_iter).__next =
-                unique_ptr_2::release(&raw mut new_node) as *mut __hash_node_base<*mut HashNodeNodeValueNode>;
+            rt::scoped!(unique_ptr_2<HashNodeNodeValueNode, __hash_node_destructor<ZoneAllocator<HashNodeNodeValueNode>>>, new_node = self.__construct_node_hash_usize::<Ptr<pair<tuple_3<Ptr<ValueNode>>, Ptr<Node>>>>(__other_iter.__hash(), __other_iter.__upcast().__get_value()));
+            own_iter.m().__next = new_node.release().cast();
         }
-        let current_chash = __constrain_hash_2(__hash_node_base::__hash((*own_iter).__next), Self::bucket_count(this));
-        *UniquePtrArrayTuple::index(&raw const (*this).__bucket_list, current_chash) = own_iter;
-        __other_iter = (*__other_iter).__next;
-        own_iter = (*own_iter).__next;
-        Self::__copy_construct_with_own_iter(this, __other_iter, own_iter, current_chash);
-        __exception_guard_noexceptions::__complete(&raw mut guard);
+        let current_chash = __constrain_hash_2(own_iter.__next.__hash(), self.bucket_count());
+        *self.__bucket_list.index(current_chash).m() = own_iter;
+        __other_iter = __other_iter.__next;
+        own_iter = own_iter.__next;
+        self.__copy_construct_with_own_iter(__other_iter, own_iter, current_chash);
+        guard.__complete();
     }
 
     #[inline]
-    pub unsafe fn max_load_factor(this: *const Self) -> f32 { (*this).__max_load_factor }
+    pub unsafe fn max_load_factor(&self) -> f32 { self.__max_load_factor }
 
     #[inline]
     pub unsafe fn __assign_value(
-        this: *mut Self,
-        __lhs: *mut pair<TupleValueNode, *mut maglev_ir::Node>,
-        __rhs: *mut pair<TupleValueNode, *mut maglev_ir::Node>,
+        &self,
+        __lhs: Ptr<pair<tuple_3<Ptr<ValueNode>>, Ptr<Node>>>,
+        __rhs: Ptr<pair<tuple_3<Ptr<ValueNode>>, Ptr<Node>>>,
     ) {
         // This is technically UB, since the object was constructed as `const`.
         // Clang doesn't optimize on this currently though.
-        TupleValueNode::assign(&raw mut (*__lhs).first, &raw const (*__rhs).first);
-        (*__lhs).second = (*__rhs).second;
+        __lhs.first.assign(__rhs.first.p());
+        __lhs.m().second = __rhs.second;
     }
 
-    pub unsafe fn construct_copy(this: *mut Self, __other: *const Self) {
-        (*this).__bucket_list = UniquePtrArrayTuple::with_mutrtcvoid(
-            ptr::null_mut(),
-            &mut BucketListDeallocatorHashNodePtrHashNodeBasePtr::new(
-                allocator_traits::select_on_container_copy_construction(
-                    *BucketListDeallocatorHashNodePtrHashNodeBasePtr::<
-                        ZoneAllocator<*mut __hash_node_base<*mut HashNodeNodeValueNode>>,
-                    >::__alloc(UniquePtrArrayTuple::get_deleter(
-                        &raw const (*__other).__bucket_list,
-                    )),
-                ),
+    pub unsafe fn construct_copy(&self, __other: Ptr<Self>) {
+        self.m().__bucket_list = UniquePtrArrayTuple::with_ptrrtcvoid(
+            Ptr::null(),
+            Ptr::to(&mut BucketListDeallocatorHashNodePtrHashNodeBasePtr::new(
+                allocator_traits::select_on_container_copy_construction(*__other.__bucket_list.get_deleter().__alloc()),
                 0,
-            ),
+            )),
         );
-        (*this).__first_node = __hash_node_base::new();
-        (*this).__node_alloc = allocator_traits::select_on_container_copy_construction(*Self::__node_alloc(__other));
-        (*this).__size = 0;
-        _ = *Self::hash_function(__other);
-        (*this).__max_load_factor = (*__other).__max_load_factor;
-        if Self::size(__other) == 0 {
+        self.m().__first_node = __hash_node_base::<Ptr<HashNodeNodeValueNode>>::new();
+        self.m().__node_alloc = allocator_traits::select_on_container_copy_construction(*__other.__node_alloc());
+        self.m().__size = 0;
+        _ = *__other.hash_function();
+        self.m().__max_load_factor = __other.__max_load_factor;
+        if __other.size() == 0 {
             return;
         }
-        let bucket_list_del = UniquePtrArrayTuple::get_deleter_mut(&raw mut (*this).__bucket_list);
-        let bucket_count = Self::bucket_count(__other);
-        UniquePtrArrayTuple::reset_with_ptr(
-            &raw mut (*this).__bucket_list,
-            allocator_traits::allocate::<*mut __hash_node_base<*mut HashNodeNodeValueNode>>(
-                BucketListDeallocatorHashNodePtrHashNodeBasePtr::__alloc_mut(bucket_list_del),
-                bucket_count,
-            ),
-        );
-        *BucketListDeallocatorHashNodePtrHashNodeBasePtr::size_mut(bucket_list_del) = bucket_count;
-        fill_n_hash_node(
-            UniquePtrArrayTuple::get_2(&raw const (*this).__bucket_list),
+        let bucket_list_del = self.__bucket_list.get_deleter_mut();
+        let bucket_count = __other.bucket_count();
+        self.__bucket_list.reset_with_ptr(allocator_traits::<
+            ZoneAllocator<Ptr<__hash_node_base<Ptr<HashNodeNodeValueNode>>>>,
+        >::allocate(bucket_list_del.__alloc_mut(), bucket_count));
+        *bucket_list_del.size_mut().m() = bucket_count;
+        fill_n_hash_node_ptr___hash_node_base_ptr_ptr(
+            self.__bucket_list.get_2(),
             bucket_count,
-            &ptr::null_mut::<rt::c_void>(),
+            Ptr::to(&mut Ptr::null()),
         );
-        Self::__copy_construct(this, (*__other).__first_node.__next);
-        (*this).__size = Self::size(__other);
+        self.__copy_construct(__other.__first_node.__next);
+        self.m().__size = __other.size();
     }
 
-    pub unsafe fn construct_move(this: *mut Self, __u: *mut Self) {
-        (*this).__bucket_list = UniquePtrArrayTuple::new_move(&raw mut (*__u).__bucket_list);
-        (*this).__first_node = (*__u).__first_node;
-        (*this).__node_alloc = (*__u).__node_alloc;
-        (*this).__size = (*__u).__size;
-        (*this).__max_load_factor = (*__u).__max_load_factor;
-        if *Self::size_mut(this) > 0 {
-            *UniquePtrArrayTuple::index(
-                &raw const (*this).__bucket_list,
-                __constrain_hash_2(__hash_node_base::__hash((*this).__first_node.__next), Self::bucket_count(this)),
-            ) = __hash_node_base::__ptr(&raw mut (*this).__first_node);
-            (*__u).__first_node.__next = ptr::null_mut();
-            *Self::size_mut(__u) = 0;
+    pub unsafe fn construct_move(&self, __u: Ptr<Self>) {
+        self.m().__bucket_list = UniquePtrArrayTuple::new_move(__u.__bucket_list.p());
+        self.m().__first_node = __u.__first_node;
+        self.m().__node_alloc = __u.__node_alloc;
+        self.m().__size = __u.__size;
+        self.m().__max_load_factor = __u.__max_load_factor;
+        if *self.size_mut() > 0 {
+            *self.__bucket_list.index(__constrain_hash_2(self.__first_node.__next.__hash(), self.bucket_count())).m() =
+                self.__first_node.__ptr();
+            __u.m().__first_node.__next = Ptr::null();
+            *__u.size_mut().m() = 0;
         }
     }
 
-    pub unsafe fn assign(this: *mut Self, __other: *const Self) -> *mut Self {
-        if this as *const Self == __other {
-            return this;
+    pub unsafe fn assign(&self, __other: Ptr<Self>) -> Ptr<Self> {
+        if self.p() == __other {
+            return self.p();
         }
-        UnorderedMapHasherI32ValueNode::assign(Self::hash_function_mut(this), Self::hash_function(__other));
-        UnorderedMapEqualI32ValueNode::assign(Self::key_eq_mut(this), Self::key_eq(__other));
-        *Self::max_load_factor_mut(this) = Self::max_load_factor(__other);
-        if Self::size(__other) == 0 {
-            Self::clear(this);
-            return this;
+        self.hash_function_mut().assign(__other.hash_function());
+        self.key_eq_mut().assign(__other.key_eq());
+        *self.max_load_factor_mut().m() = __other.max_load_factor();
+        if __other.size() == 0 {
+            self.clear();
+            return self.p();
         }
-        let bucket_count = Self::bucket_count(__other);
-        if bucket_count != Self::bucket_count(this) {
-            let bucket_list_del = UniquePtrArrayTuple::get_deleter_mut(&raw mut (*this).__bucket_list);
-            UniquePtrArrayTuple::reset_with_ptr(
-                &raw mut (*this).__bucket_list,
-                allocator_traits::allocate::<*mut __hash_node_base<*mut HashNodeNodeValueNode>>(
-                    BucketListDeallocatorHashNodePtrHashNodeBasePtr::__alloc_mut(bucket_list_del),
-                    bucket_count,
-                ),
-            );
-            *BucketListDeallocatorHashNodePtrHashNodeBasePtr::size_mut(bucket_list_del) = bucket_count;
+        let bucket_count = __other.bucket_count();
+        if bucket_count != self.bucket_count() {
+            let bucket_list_del = self.__bucket_list.get_deleter_mut();
+            self.__bucket_list.reset_with_ptr(allocator_traits::<
+                ZoneAllocator<Ptr<__hash_node_base<Ptr<HashNodeNodeValueNode>>>>,
+            >::allocate(bucket_list_del.__alloc_mut(), bucket_count));
+            *bucket_list_del.size_mut().m() = bucket_count;
         }
-        fill_n_hash_node(
-            UniquePtrArrayTuple::get_2(&raw const (*this).__bucket_list),
+        fill_n_hash_node_ptr___hash_node_base_ptr_ptr(
+            self.__bucket_list.get_2(),
             bucket_count,
-            &ptr::null_mut::<rt::c_void>(),
+            Ptr::to(&mut Ptr::null()),
         );
-        if (*this).__first_node.__next.is_null() {
-            Self::__copy_construct(this, (*__other).__first_node.__next);
-            (*this).__size = Self::size(__other);
-            return this;
+        if self.__first_node.__next.is_null() {
+            self.__copy_construct(__other.__first_node.__next);
+            self.m().__size = __other.size();
+            return self.p();
         }
-        let mut other_iter = (*__other).__first_node.__next;
-        let mut own_iter = __hash_node_base::__ptr(&raw mut (*this).__first_node);
-        let next = __hash_node_base::__upcast((*own_iter).__next);
-        Self::__assign_value(
-            this,
-            HashNodeNodeValueNode::__get_value(next),
-            HashNodeNodeValueNode::__get_value(__hash_node_base::__upcast(other_iter)),
-        );
-        (*next).__hash = __hash_node_base::__hash(other_iter);
-        let mut current_chash = __constrain_hash_2(__hash_node_base::__hash((*own_iter).__next), bucket_count);
-        *UniquePtrArrayTuple::index(&raw const (*this).__bucket_list, current_chash) = own_iter;
-        other_iter = (*other_iter).__next;
-        own_iter = (*own_iter).__next;
+        let mut other_iter = __other.__first_node.__next;
+        let mut own_iter = self.__first_node.__ptr();
+        let next = own_iter.__next.__upcast();
+        self.__assign_value(next.__get_value(), other_iter.__upcast().__get_value());
+        next.m().__hash = other_iter.__hash();
+        let mut current_chash = __constrain_hash_2(own_iter.__next.__hash(), bucket_count);
+        *self.__bucket_list.index(current_chash).m() = own_iter;
+        other_iter = other_iter.__next;
+        own_iter = own_iter.__next;
         // Go through the nodes of the incoming hash table and copy then into the destination hash table, reusing as many
         // existing nodes as posssible in the destination.
-        while !other_iter.is_null() && !(*own_iter).__next.is_null() {
-            let next_2 = __hash_node_base::__upcast((*own_iter).__next);
-            Self::__assign_value(
-                this,
-                HashNodeNodeValueNode::__get_value(next_2),
-                HashNodeNodeValueNode::__get_value(__hash_node_base::__upcast(other_iter)),
-            );
-            (*next_2).__hash = __hash_node_base::__hash(other_iter);
-            let new_chash = __constrain_hash_2((*next_2).__hash, bucket_count);
+        while !other_iter.is_null() && !own_iter.__next.is_null() {
+            let next_2 = own_iter.__next.__upcast();
+            self.__assign_value(next_2.__get_value(), other_iter.__upcast().__get_value());
+            next_2.m().__hash = other_iter.__hash();
+            let new_chash = __constrain_hash_2(next_2.__hash, bucket_count);
             if new_chash != current_chash {
-                *UniquePtrArrayTuple::index(&raw const (*this).__bucket_list, new_chash) = own_iter;
+                *self.__bucket_list.index(new_chash).m() = own_iter;
                 current_chash = new_chash;
             }
-            other_iter = (*other_iter).__next;
-            own_iter = (*own_iter).__next;
+            other_iter = other_iter.__next;
+            own_iter = own_iter.__next;
         }
         // At this point we either have consumed the whole incoming hash table, or we don't have any more nodes to reuse in
         // the destination. Either continue with constructing new nodes, or deallocate the left over nodes.
-        if !(*own_iter).__next.is_null() {
-            (*own_iter).__next = ptr::null_mut();
+        if !own_iter.__next.is_null() {
+            own_iter.m().__next = Ptr::null();
         } else {
-            Self::__copy_construct_with_own_iter(this, other_iter, own_iter, current_chash);
+            self.__copy_construct_with_own_iter(other_iter, own_iter, current_chash);
         }
-        (*this).__size = Self::size(__other);
-        this
+        self.m().__size = __other.size();
+        self.p()
     }
 }
 
-impl HashTableI32I32 {
+impl __hash_table<Builtin, HashBuiltin, equal_to<i32>> {
     #[inline]
-    pub unsafe fn __node_alloc(this: *const Self) -> *const allocator<__hash_node<i32, i32>> {
-        &raw const (*this).__bucket_list as *const allocator<__hash_node<i32, i32>>
-    }
+    pub unsafe fn __node_alloc(&self) -> Ptr<allocator<__hash_node<i32, i32>>> { self.__bucket_list.p().cast() }
 
-    pub unsafe fn construct_copy(this: *mut Self, __other: *const Self) {
-        (*this).__bucket_list = UniquePtrArrayI32HashNode::with_mutrtcvoid(
-            ptr::null_mut(),
-            &mut BucketListDeallocatorI32HashNode::with_builtin(
+    pub unsafe fn construct_copy(&self, __other: Ptr<Self>) {
+        self.m().__bucket_list = UniquePtrArrayI32HashNode::with_ptrrtcvoid(
+            Ptr::null(),
+            Ptr::to(&mut BucketListDeallocatorI32HashNode::with_builtin(
                 AllocatorTraitsI32HashNode::select_on_container_copy_construction(
-                    *BucketListDeallocatorI32HashNode::__alloc(UniquePtrArrayI32HashNode::get_deleter(
-                        &raw const (*__other).__bucket_list,
-                    )),
+                    *__other.__bucket_list.get_deleter().__alloc(),
                 ),
                 0,
-            ),
+            )),
         );
-        (*this).__first_node = __hash_node_base::new();
-        _ = allocator_traits::select_on_container_copy_construction(*Self::__node_alloc(__other));
-        (*this).__size = 0;
-        _ = *Self::hash_function(__other);
-        (*this).__max_load_factor = (*__other).__max_load_factor;
-        if Self::size(__other) == 0 {
+        self.m().__first_node = __hash_node_base::<Ptr<__hash_node<i32, i32>>>::new();
+        _ = allocator_traits::select_on_container_copy_construction(*__other.__node_alloc());
+        self.m().__size = 0;
+        _ = *__other.hash_function();
+        self.m().__max_load_factor = __other.__max_load_factor;
+        if __other.size() == 0 {
             return;
         }
-        let bucket_list_del = UniquePtrArrayI32HashNode::get_deleter_mut(&raw mut (*this).__bucket_list);
-        let bucket_count = Self::bucket_count(__other);
-        UniquePtrArrayI32HashNode::reset_with_ptr(
-            &raw mut (*this).__bucket_list,
-            AllocatorTraitsI32HashNode::allocate::<*mut __hash_node_base<*mut __hash_node<i32, i32>>>(
-                BucketListDeallocatorI32HashNode::__alloc_mut(bucket_list_del),
-                bucket_count,
-            ),
-        );
-        *BucketListDeallocatorI32HashNode::size_mut(bucket_list_del) = bucket_count;
-        fill_n_hash_node(
-            UniquePtrArrayI32HashNode::get_2(&raw const (*this).__bucket_list),
+        let bucket_list_del = self.__bucket_list.get_deleter_mut();
+        let bucket_count = __other.bucket_count();
+        self.__bucket_list
+            .reset_with_ptr(AllocatorTraitsI32HashNode::allocate(bucket_list_del.__alloc_mut(), bucket_count));
+        *bucket_list_del.size_mut().m() = bucket_count;
+        fill_n_hash_node_ptr___hash_node_base_ptr_ptr(
+            self.__bucket_list.get_2(),
             bucket_count,
-            &ptr::null_mut::<rt::c_void>(),
+            Ptr::to(&mut Ptr::null()),
         );
-        Self::__copy_construct(this, (*__other).__first_node.__next);
-        (*this).__size = Self::size(__other);
+        self.__copy_construct(__other.__first_node.__next);
+        self.m().__size = __other.size();
     }
 
-    pub unsafe fn __move_assign(this: *mut Self, __u: *mut Self, p2: false_type) {
-        Self::clear(this);
-        UniquePtrArrayI32HashNode::reset_with_ptr(
-            &raw mut (*this).__bucket_list,
-            UniquePtrArrayI32HashNode::release(&raw mut (*__u).__bucket_list),
-        );
-        *BucketListDeallocatorI32HashNode::size_mut(UniquePtrArrayI32HashNode::get_deleter_mut(
-            &raw mut (*this).__bucket_list,
-        )) = *BucketListDeallocatorI32HashNode::size_mut(UniquePtrArrayI32HashNode::get_deleter_mut(
-            &raw mut (*__u).__bucket_list,
-        ));
-        *BucketListDeallocatorI32HashNode::size_mut(UniquePtrArrayI32HashNode::get_deleter_mut(
-            &raw mut (*__u).__bucket_list,
-        )) = 0;
-        Self::__move_assign_alloc(this, __u);
-        *Self::size_mut(this) = *Self::size_mut(__u);
-        hash::<i32>::assign_move_builtin(Self::hash_function_mut(this), *Self::hash_function_mut(__u));
-        *Self::max_load_factor_mut(this) = *Self::max_load_factor_mut(__u);
-        equal_to::assign_move(Self::key_eq_mut(this), *Self::key_eq_mut(__u));
-        (*this).__first_node.__next = (*__u).__first_node.__next;
-        if *Self::size_mut(this) > 0 {
-            *UniquePtrArrayI32HashNode::index(
-                &raw const (*this).__bucket_list,
-                __constrain_hash_2(__hash_node_base::__hash((*this).__first_node.__next), Self::bucket_count(this)),
-            ) = __hash_node_base::__ptr(&raw mut (*this).__first_node);
-            (*__u).__first_node.__next = ptr::null_mut();
-            *Self::size_mut(__u) = 0;
+    pub unsafe fn __move_assign(&self, __u: Ptr<Self>, p2: false_type) {
+        self.clear();
+        self.__bucket_list.reset_with_ptr(__u.__bucket_list.release());
+        *self.__bucket_list.get_deleter_mut().size_mut().m() = *__u.__bucket_list.get_deleter_mut().size_mut();
+        *__u.__bucket_list.get_deleter_mut().size_mut().m() = 0;
+        self.__move_assign_alloc(__u);
+        *self.size_mut().m() = *__u.size_mut();
+        self.hash_function_mut().assign_move(*__u.hash_function_mut());
+        *self.max_load_factor_mut().m() = *__u.max_load_factor_mut();
+        self.key_eq_mut().assign_move(*__u.key_eq_mut());
+        self.m().__first_node.__next = __u.__first_node.__next;
+        if *self.size_mut() > 0 {
+            *self.__bucket_list.index(__constrain_hash_2(self.__first_node.__next.__hash(), self.bucket_count())).m() =
+                self.__first_node.__ptr();
+            __u.m().__first_node.__next = Ptr::null();
+            *__u.size_mut().m() = 0;
         }
     }
 
-    pub unsafe fn __erase_unique_i32(this: *mut Self, __k: *const i32) -> usize {
-        let i = Self::find_mut_4::<__hash_impl<i32>>(this, __k);
-        if eq(i, Self::end_mut(this)) {
-            return 0;
-        }
-        Self::erase(this, __hash_const_iterator::from___hash_node(i));
-        1
-    }
-}
-
-impl
-    HashTableZoneAllocator<
-        *const CompilationDependency,
-        CompilationDependencyHash,
-        CompilationDependencyEqual,
-        *const CompilationDependency,
-    >
-{
     #[inline]
-    pub unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: *const *const CompilationDependency,
-    ) -> PairCompilationDependencyHashIterator {
-        __try_key_extraction_compilation_dependency(
-            HashTableEmplaceUniqueClosureCompilationDependency { this_: this, _of: PhantomData },
-            move |__args2: *const *const CompilationDependency| -> PairCompilationDependencyHashIterator {
-                rt::scoped!(
-                    UniquePtrCompilationDependency,
-                    h = Self::__construct_node_compilation_dependency(this, __args2)
-                );
-                let r = Self::__node_insert_unique(this, UniquePtrCompilationDependency::get(&raw const h));
-                if r.second {
-                    UniquePtrCompilationDependency::release(&raw mut h);
-                }
-                r
-            },
-            __args,
-        )
-    }
-
-    /// Prepare the container for an insertion of the value __value with the hash
-    /// __hash. This does a lookup into the container to see if __value is already
-    /// present, and performs a rehash if necessary. Returns a pointer to the
-    /// existing element if it exists, otherwise nullptr.
-    ///
-    /// Note that this function does forward exceptions if key_eq() throws, and never
-    /// mutates __value or actually inserts into the map.
-    pub unsafe fn __node_insert_unique_prepare_compilation_dependency_hash(
-        this: *mut Self,
-        __hash: usize,
-        __value: *mut *const CompilationDependency,
-    ) -> *mut __hash_node_base<*mut __hash_node<*const CompilationDependency, *const CompilationDependency>> {
-        let bc = Self::bucket_count(this);
-        if bc != 0 {
-            let chash = __constrain_hash_2(__hash, bc);
-            let mut ndptr = *UniquePtrArrayCompilationDependency::index(&raw const (*this).__bucket_list, chash);
-            if !ndptr.is_null() {
-                ndptr = (*ndptr).__next;
-                while !ndptr.is_null()
-                    && (__hash_node_base::__hash(ndptr) == __hash
-                        || __constrain_hash_2(__hash_node_base::__hash(ndptr), bc) == chash)
-                {
-                    if __hash_node_base::__hash(ndptr) == __hash
-                        && CompilationDependencyEqual::call(
-                            Self::key_eq_mut(this),
-                            *__hash_node::__get_value(__hash_node_base::__upcast(ndptr)),
-                            *__value,
-                        )
-                    {
-                        return ndptr;
-                    }
-                    ndptr = (*ndptr).__next;
-                }
-            }
-        }
-        if (*Self::size_mut(this)).wrapping_add(1) as f32 > bc as f32 * *Self::max_load_factor_mut(this) || bc == 0 {
-            Self::__rehash_unique(
-                this,
-                2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(ceil_2(
-                    (*Self::size_mut(this)).wrapping_add(1) as f32 / *Self::max_load_factor_mut(this),
-                ))),
-            );
-        }
-        ptr::null_mut()
-    }
-
-    pub unsafe fn __node_insert_unique(
-        this: *mut Self,
-        __nd: *mut __hash_node<*const CompilationDependency, *const CompilationDependency>,
-    ) -> PairCompilationDependencyHashIterator {
-        (*__nd).__hash =
-            CompilationDependencyHash::call(Self::hash_function_mut(this), *__hash_node::__get_value(__nd));
-        let mut existing_node = Self::__node_insert_unique_prepare_compilation_dependency_hash(
-            this,
-            __hash_node_base::__hash(
-                __nd as *const __hash_node_base<
-                    *mut __hash_node<*const CompilationDependency, *const CompilationDependency>,
-                >,
-            ),
-            __hash_node::__get_value(__nd),
-        );
-        // Insert the node, unless it already exists in the container.
-        let mut inserted = false;
-        if existing_node.is_null() {
-            Self::__node_insert_unique_perform(this, __nd);
-            existing_node = __hash_node_base::__ptr(
-                __nd as *mut __hash_node_base<
-                    *mut __hash_node<*const CompilationDependency, *const CompilationDependency>,
-                >,
-            );
-            inserted = true;
-        }
-        PairCompilationDependencyHashIterator::with_u1(__hash_iterator::with_node(existing_node), inserted)
-    }
-
-    pub unsafe fn __construct_node_compilation_dependency(
-        this: *mut Self,
-        __args: *const *const CompilationDependency,
-    ) -> UniquePtrCompilationDependency {
-        let na = Self::__node_alloc_mut(this);
-        let mut h = UniquePtrCompilationDependency::with_ptr_move(
-            allocator_traits::allocate::<__hash_node<*const CompilationDependency, *const CompilationDependency>>(
-                na, 1,
-            ),
-            __hash_node_destructor::new(na, false),
-        );
-        let _h = rt::guard(&raw mut h);
-        // Begin the lifetime of the node itself and the value_type contained within.
-        //
-        // We don't use the allocator's construct() method to construct the node itself since the
-        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
-        // to work on anything other than the value_type.
-        __construct_at::<_, _, _, ZoneAllocator<__hash_node<*const CompilationDependency, *const CompilationDependency>>>(
-            UniquePtrCompilationDependency::deref(&raw const h),
-            /* hash = */ 0,
-            na,
-            *__args,
-        );
-        (*UniquePtrCompilationDependency::get_deleter(&raw mut h)).__value_constructed = true;
-        (*UniquePtrCompilationDependency::arrow(&raw const h)).__hash = CompilationDependencyHash::call(
-            Self::hash_function_mut(this),
-            *__hash_node::__get_value(UniquePtrCompilationDependency::arrow(&raw const h)),
-        );
-        core::mem::forget(_h);
-        h
-    }
-}
-
-impl HashTableOperation {
-    #[inline]
-    pub unsafe fn __emplace_unique(this: *mut Self, __args: *mut *const Operation) -> PairOperationHashIterator {
-        __try_key_extraction_operation(
-            HashTableEmplaceUniqueClosureOperation { this_: this, _of: PhantomData },
-            move |__args2: *mut *const Operation| -> PairOperationHashIterator {
-                rt::scoped!(UniquePtrOperation, h = Self::__construct_node_operation(this, __args2));
-                let r = Self::__node_insert_unique::<Operation>(this, UniquePtrOperation::get(&raw const h));
-                if r.second {
-                    UniquePtrOperation::release(&raw mut h);
-                }
-                r
-            },
-            __args,
-        )
-    }
-
-    pub unsafe fn __construct_node_operation(this: *mut Self, __args: *mut *const Operation) -> UniquePtrOperation {
-        let na = Self::__node_alloc_mut(this);
-        let mut h = UniquePtrOperation::with_ptr_move(
-            allocator_traits::allocate::<__hash_node<*const Operation, *const Operation>>(na, 1),
-            __hash_node_destructor::new(na, false),
-        );
-        let _h = rt::guard(&raw mut h);
-        // Begin the lifetime of the node itself and the value_type contained within.
-        //
-        // We don't use the allocator's construct() method to construct the node itself since the
-        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
-        // to work on anything other than the value_type.
-        __construct_at::<_, _, _, ZoneAllocator<__hash_node<*const Operation, *const Operation>>>(
-            UniquePtrOperation::deref(&raw const h),
-            /* hash = */ 0,
-            na,
-            *__args,
-        );
-        (*UniquePtrOperation::get_deleter(&raw mut h)).__value_constructed = true;
-        (*UniquePtrOperation::arrow(&raw const h)).__hash = (*Self::hash_function_mut(this))
-            .call_3::<Operation>(*__hash_node::__get_value(UniquePtrOperation::arrow(&raw const h)));
-        core::mem::forget(_h);
-        h
+    pub unsafe fn __count_unique_builtin(&self, __k: Ptr<Builtin>) -> usize {
+        ne_hash_const_iterator(self.find(__k), self.end()) as usize
     }
 }
 
@@ -894,155 +446,60 @@ impl
 {
     #[inline]
     pub unsafe fn __emplace_unique_debug_side_table(
-        this: *mut Self,
-        __args: *mut *mut WasmCode,
-        __args_2: *mut unique_ptr<DebugSideTable, default_delete<DebugSideTable>>,
+        &self,
+        __args: Ptr<Ptr<WasmCode>>,
+        __args_2: Ptr<unique_ptr<DebugSideTable, default_delete<DebugSideTable>>>,
     ) -> PairWasmCodeHashValueType {
-        __try_key_extraction_3::<*const WasmCode, _, _, _, _, _, _, _, _, _>(
-            HashTableEmplaceUniqueClosureDebugSideTable { this_: this, _of: PhantomData },
-            move |__args2: *mut *mut WasmCode,
-                  __args2_2: *mut unique_ptr<DebugSideTable, default_delete<DebugSideTable>>|
+        __try_key_extraction_2::<Ptr<WasmCode>, _, _, _, _, _, _, _, _, _>(
+            HashTableEmplaceUniqueClosureDebugSideTable { this_: self.p(), _of: PhantomData },
+            move |__args2: Ptr<Ptr<WasmCode>>,
+                  __args2_2: Ptr<unique_ptr<DebugSideTable, default_delete<DebugSideTable>>>|
                   -> PairWasmCodeHashValueType {
                 rt::scoped!(
                     UniquePtrWasmCodeHashValueType,
-                    h = Self::__construct_node_unique_ptr::<WasmCode, *mut WasmCode>(this, __args2, __args2_2)
+                    h = self.__construct_node_unique_ptr::<Ptr<WasmCode>>(__args2, __args2_2)
                 );
-                let r = Self::__node_insert_unique_hash_node(this, UniquePtrWasmCodeHashValueType::get(&raw const h));
+                let r = self.__node_insert_unique_hash_value_type(h.get());
                 if r.second {
-                    UniquePtrWasmCodeHashValueType::release(&raw mut h);
+                    h.release();
                 }
                 r
             },
             __args,
             __args_2,
         )
-    }
-}
-
-impl HashTableI32SmallVector {
-    #[inline]
-    pub unsafe fn __emplace_unique_i32_tuple(
-        this: *mut Self,
-        __args: *const piecewise_construct_t,
-        __args_2: *mut tuple_1<*const i32>,
-        __args_3: *mut tuple_0,
-    ) -> pair<__hash_iterator<*mut HashNodeI32SmallVector>, bool> {
-        __try_key_extraction_piecewise_construct_t_tuple::<
-            i32,
-            tuple_1<*const i32>,
-            tuple_0,
-            SmallVector<i32, 32>,
-            hash<i32>,
-            equal_to<i32>,
-            AllocatorI32I32,
-            Self,
-            *const piecewise_construct_t,
-            *mut tuple_1<*const i32>,
-            *mut tuple_0,
-            (),
-        >(
-            HashTableEmplaceUniqueClosureI32TupleI32SmallVector { this_: this, _of: PhantomData },
-            move |__args2: *const piecewise_construct_t,
-                  __args2_2: *mut tuple_1<*const i32>,
-                  __args2_3: *mut tuple_0|
-                  -> pair<__hash_iterator<*mut HashNodeI32SmallVector>, bool> {
-                rt::scoped!(unique_ptr_2<HashNodeI32SmallVector, __hash_node_destructor<allocator<HashNodeI32SmallVector>>>, h = Self::__construct_node_i32_tuple(this, __args2, __args2_2, __args2_3));
-                let r = Self::__node_insert_unique(this, unique_ptr_2::get(&raw const h));
-                if r.second {
-                    unique_ptr_2::release(&raw mut h);
-                }
-                r
-            },
-            __args,
-            __args_2,
-            __args_3,
-        )
-    }
-
-    pub unsafe fn __construct_node_i32_tuple(
-        this: *mut Self,
-        __args: *const piecewise_construct_t,
-        __args_2: *mut tuple_1<*const i32>,
-        __args_3: *mut tuple_0,
-    ) -> unique_ptr_2<HashNodeI32SmallVector, __hash_node_destructor<allocator<HashNodeI32SmallVector>>> {
-        let na = Self::__node_alloc_mut(this);
-        let mut h = <unique_ptr_2<HashNodeI32SmallVector, __hash_node_destructor<allocator<HashNodeI32SmallVector>>>>::with_ptr_move(allocator_traits::allocate::<HashNodeI32SmallVector>(na, 1), __hash_node_destructor::new(na, false));
-        let _h = rt::guard(&raw mut h);
-        // Begin the lifetime of the node itself and the value_type contained within.
-        //
-        // We don't use the allocator's construct() method to construct the node itself since the
-        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
-        // to work on anything other than the value_type.
-        __construct_at_i32_hash_value_type_i32(
-            unique_ptr_2::deref(&raw const h),
-            /* hash = */ 0,
-            *na,
-            *__args,
-            *__args_2,
-            *__args_3,
-        );
-        (*unique_ptr_2::get_deleter(&raw mut h)).__value_constructed = true;
-        (*unique_ptr_2::arrow(&raw const h)).__hash = (*Self::hash_function_mut(this))
-            .call(HashNodeI32SmallVector::__get_value(unique_ptr_2::arrow(&raw const h)));
-        core::mem::forget(_h);
-        h
-    }
-
-    pub unsafe fn __construct_node_hash_tuple_i32(
-        this: *mut Self,
-        __hash: usize,
-        __args: *const piecewise_construct_t,
-        __args_2: *mut tuple_1<*const i32>,
-        __args_3: *mut tuple_0,
-    ) -> unique_ptr_2<HashNodeI32SmallVector, __hash_node_destructor<allocator<HashNodeI32SmallVector>>> {
-        let na = Self::__node_alloc_mut(this);
-        let mut h = <unique_ptr_2<HashNodeI32SmallVector, __hash_node_destructor<allocator<HashNodeI32SmallVector>>>>::with_ptr_move(allocator_traits::allocate::<HashNodeI32SmallVector>(na, 1), __hash_node_destructor::new(na, false));
-        let _h = rt::guard(&raw mut h);
-        __construct_at_i32_hash_value_type_usize(
-            unique_ptr_2::deref(&raw const h),
-            /* hash = */ __hash,
-            *na,
-            *__args,
-            *__args_2,
-            *__args_3,
-        );
-        (*unique_ptr_2::get_deleter(&raw mut h)).__value_constructed = true;
-        core::mem::forget(_h);
-        h
     }
 }
 
 impl HashTableScriptData {
     #[inline]
     pub unsafe fn __emplace_unique_i32_move(
-        this: *mut Self,
-        __args: *const piecewise_construct_t,
-        __args_2: *mut tuple_1_2<*mut i32>,
-        __args_3: *mut TupleScript,
-    ) -> pair<__hash_iterator<*mut HashNodeScriptData>, bool> {
-        __try_key_extraction_piecewise_construct_t_tuple::<
+        &self,
+        __args: Ptr<piecewise_construct_t>,
+        __args_2: Ptr<tuple_1<Ptr<i32>>>,
+        __args_3: Ptr<TupleScript>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeScriptData>>, bool> {
+        __try_key_extraction_tuple_2::<
             i32,
-            tuple_1_2<*mut i32>,
             TupleScript,
             AllocationTrackerScriptData,
             hash<i32>,
             equal_to<i32>,
             allocator<pair<i32, AllocationTrackerScriptData>>,
             Self,
-            *const piecewise_construct_t,
-            *mut tuple_1_2<*mut i32>,
-            *mut TupleScript,
-            (),
+            Ptr<piecewise_construct_t>,
+            Ptr<tuple_1<Ptr<i32>>>,
+            Ptr<TupleScript>,
         >(
-            HashTableEmplaceUniqueClosureI32MoveIsolate { this_: this, _of: PhantomData },
-            move |__args2: *const piecewise_construct_t,
-                  __args2_2: *mut tuple_1_2<*mut i32>,
-                  __args2_3: *mut TupleScript|
-                  -> pair<__hash_iterator<*mut HashNodeScriptData>, bool> {
-                rt::scoped!(unique_ptr_2<HashNodeScriptData, __hash_node_destructor<allocator<HashNodeScriptData>>>, h = Self::__construct_node_i32_move(this, __args2, __args2_2, __args2_3));
-                let r = Self::__node_insert_unique(this, unique_ptr_2::get(&raw const h));
+            HashTableEmplaceUniqueClosureI32MoveIsolate { this_: self.p(), _of: PhantomData },
+            move |__args2: Ptr<piecewise_construct_t>,
+                  __args2_2: Ptr<tuple_1<Ptr<i32>>>,
+                  __args2_3: Ptr<TupleScript>|
+                  -> pair<__hash_iterator<Ptr<HashNodeScriptData>>, bool> {
+                rt::scoped!(unique_ptr_2<HashNodeScriptData, __hash_node_destructor<allocator<HashNodeScriptData>>>, h = self.__construct_node_i32_move(__args2, __args2_2, __args2_3));
+                let r = self.__node_insert_unique(h.get());
                 if r.second {
-                    unique_ptr_2::release(&raw mut h);
+                    h.release();
                 }
                 r
             },
@@ -1053,62 +510,62 @@ impl HashTableScriptData {
     }
 
     pub unsafe fn __construct_node_i32_move(
-        this: *mut Self,
-        __args: *const piecewise_construct_t,
-        __args_2: *mut tuple_1_2<*mut i32>,
-        __args_3: *mut TupleScript,
+        &self,
+        __args: Ptr<piecewise_construct_t>,
+        __args_2: Ptr<tuple_1<Ptr<i32>>>,
+        __args_3: Ptr<TupleScript>,
     ) -> unique_ptr_2<HashNodeScriptData, __hash_node_destructor<allocator<HashNodeScriptData>>> {
-        let na = Self::__node_alloc_mut(this);
+        let na = self.__node_alloc_mut();
         let mut h =
             <unique_ptr_2<HashNodeScriptData, __hash_node_destructor<allocator<HashNodeScriptData>>>>::with_ptr_move(
-                allocator_traits::allocate::<HashNodeScriptData>(na, 1),
+                allocator_traits::<allocator<HashNodeScriptData>>::allocate(na, 1),
                 __hash_node_destructor::new(na, false),
             );
-        let _h = rt::guard(&raw mut h);
+        let _h = rt::guard(h.p());
         // Begin the lifetime of the node itself and the value_type contained within.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_i32_ptr_ref::<
-            tuple_1_2<*mut i32>,
+        __construct_at_tuple_3::<
+            TupleScript,
             i32,
             AllocationTrackerScriptData,
             allocator<HashNodeScriptData>,
-            *mut TupleScript,
-            (),
-        >(unique_ptr_2::deref(&raw const h), /* hash = */ 0, *na, *__args, *__args_2, __args_3);
-        (*unique_ptr_2::get_deleter(&raw mut h)).__value_constructed = true;
-        (*unique_ptr_2::arrow(&raw const h)).__hash =
-            (*Self::hash_function_mut(this)).call(HashNodeScriptData::__get_value(unique_ptr_2::arrow(&raw const h)));
+            Ptr<TupleScript>,
+            allocator<HashNodeScriptData>,
+        >(h.deref(), /* hash = */ 0, *na, *__args, *__args_2, __args_3);
+        h.get_deleter().m().__value_constructed = true;
+        h.m().__hash = self.hash_function_mut().call_pair(h.__get_value());
         core::mem::forget(_h);
         h
     }
 
-    pub unsafe fn __construct_node_hash_script(
-        this: *mut Self,
+    pub unsafe fn __construct_node_hash_i32_unordered_map_hasher(
+        &self,
         __hash: usize,
-        __args: *const piecewise_construct_t,
-        __args_2: *mut tuple_1_2<*mut i32>,
-        __args_3: *mut TupleScript,
+        __args: Ptr<piecewise_construct_t>,
+        __args_2: Ptr<tuple_1<Ptr<i32>>>,
+        __args_3: Ptr<TupleScript>,
     ) -> unique_ptr_2<HashNodeScriptData, __hash_node_destructor<allocator<HashNodeScriptData>>> {
-        let na = Self::__node_alloc_mut(this);
+        let na = self.__node_alloc_mut();
         let mut h =
             <unique_ptr_2<HashNodeScriptData, __hash_node_destructor<allocator<HashNodeScriptData>>>>::with_ptr_move(
-                allocator_traits::allocate::<HashNodeScriptData>(na, 1),
+                allocator_traits::<allocator<HashNodeScriptData>>::allocate(na, 1),
                 __hash_node_destructor::new(na, false),
             );
-        let _h = rt::guard(&raw mut h);
+        let _h = rt::guard(h.p());
         __construct_at_with_5_args::<
             HashNodeScriptData,
             usize,
             allocator<HashNodeScriptData>,
             piecewise_construct_t,
-            tuple_1_2<*mut i32>,
-            *mut TupleScript,
-            (),
-        >(unique_ptr_2::deref(&raw const h), /* hash = */ __hash, *na, *__args, *__args_2, __args_3);
-        (*unique_ptr_2::get_deleter(&raw mut h)).__value_constructed = true;
+            tuple_1<Ptr<i32>>,
+            Ptr<TupleScript>,
+            allocator<HashNodeScriptData>,
+            TupleScript,
+        >(h.deref(), /* hash = */ __hash, *na, *__args, *__args_2, __args_3);
+        h.get_deleter().m().__value_constructed = true;
         core::mem::forget(_h);
         h
     }
@@ -1116,17 +573,17 @@ impl HashTableScriptData {
 
 impl HashTableV8DebuggerId {
     #[inline]
-    pub unsafe fn __emplace_unique_i32_hash_value_type_v8_debugger_id(
-        this: *mut Self,
-        __args: *mut pair<i32, V8DebuggerId>,
-    ) -> pair<__hash_iterator<*mut HashNodeV8DebuggerId>, bool> {
+    pub unsafe fn __emplace_unique_i32_hash_value_type(
+        &self,
+        __args: Ptr<pair<i32, V8DebuggerId>>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeV8DebuggerId>>, bool> {
         __try_key_extraction_i32(
-            HashTableEmplaceUniqueClosureI32HashValueTypeV8DebuggerId { this_: this, _of: PhantomData },
-            move |__args2: *mut pair<i32, V8DebuggerId>| -> pair<__hash_iterator<*mut HashNodeV8DebuggerId>, bool> {
-                rt::scoped!(unique_ptr_2<HashNodeV8DebuggerId, __hash_node_destructor<allocator<HashNodeV8DebuggerId>>>, h = Self::__construct_node_i32_hash_value_type(this, __args2));
-                let r = Self::__node_insert_unique(this, unique_ptr_2::get(&raw const h));
+            HashTableEmplaceUniqueClosureI32HashValueTypeV8DebuggerId { this_: self.p(), _of: PhantomData },
+            move |__args2: Ptr<pair<i32, V8DebuggerId>>| -> pair<__hash_iterator<Ptr<HashNodeV8DebuggerId>>, bool> {
+                rt::scoped!(unique_ptr_2<HashNodeV8DebuggerId, __hash_node_destructor<allocator<HashNodeV8DebuggerId>>>, h = self.__construct_node_i32_hash_value_type(__args2));
+                let r = self.__node_insert_unique(h.get());
                 if r.second {
-                    unique_ptr_2::release(&raw mut h);
+                    h.release();
                 }
                 r
             },
@@ -1135,26 +592,25 @@ impl HashTableV8DebuggerId {
     }
 
     pub unsafe fn __construct_node_i32_hash_value_type(
-        this: *mut Self,
-        __args: *mut pair<i32, V8DebuggerId>,
+        &self,
+        __args: Ptr<pair<i32, V8DebuggerId>>,
     ) -> unique_ptr_2<HashNodeV8DebuggerId, __hash_node_destructor<allocator<HashNodeV8DebuggerId>>> {
-        let na = Self::__node_alloc_mut(this);
-        let mut h = <unique_ptr_2<HashNodeV8DebuggerId, __hash_node_destructor<allocator<HashNodeV8DebuggerId>>>>::with_ptr_move(allocator_traits::allocate::<HashNodeV8DebuggerId>(na, 1), __hash_node_destructor::new(na, false));
-        let _h = rt::guard(&raw mut h);
+        let na = self.__node_alloc_mut();
+        let mut h = <unique_ptr_2<HashNodeV8DebuggerId, __hash_node_destructor<allocator<HashNodeV8DebuggerId>>>>::with_ptr_move(allocator_traits::<allocator<HashNodeV8DebuggerId>>::allocate(na, 1), __hash_node_destructor::new(na, false));
+        let _h = rt::guard(h.p());
         // Begin the lifetime of the node itself and the value_type contained within.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_i32_hash_value_type::<_, _, _, _, allocator<HashNodeV8DebuggerId>>(
-            unique_ptr_2::deref(&raw const h),
+        __construct_at_hash_value_type_i32_ref::<_, _, _, _, allocator<HashNodeV8DebuggerId>>(
+            h.deref(),
             /* hash = */ 0,
             *na,
             __args,
         );
-        (*unique_ptr_2::get_deleter(&raw mut h)).__value_constructed = true;
-        (*unique_ptr_2::arrow(&raw const h)).__hash =
-            (*Self::hash_function_mut(this)).call(HashNodeV8DebuggerId::__get_value(unique_ptr_2::arrow(&raw const h)));
+        h.get_deleter().m().__value_constructed = true;
+        h.m().__hash = self.hash_function_mut().call_pair(h.__get_value());
         core::mem::forget(_h);
         h
     }
@@ -1163,21 +619,21 @@ impl HashTableV8DebuggerId {
 impl HashTableNodeI32Pair {
     #[inline]
     pub unsafe fn __emplace_unique_i32(
-        this: *mut Self,
-        __args: *const piecewise_construct_t,
-        __args_2: *mut tuple_1<*const pair<i32, i8>>,
-        __args_3: *mut tuple_0,
-    ) -> pair<__hash_iterator<*mut HashNodeNodeI32Pair>, bool> {
-        __try_key_extraction_i32_pair_tuple(
-            HashTableEmplaceUniqueClosureI32PairTuple { this_: this, _of: PhantomData },
-            move |__args2: *const piecewise_construct_t,
-                  __args2_2: *mut tuple_1<*const pair<i32, i8>>,
-                  __args2_3: *mut tuple_0|
-                  -> pair<__hash_iterator<*mut HashNodeNodeI32Pair>, bool> {
-                rt::scoped!(unique_ptr_2<HashNodeNodeI32Pair, __hash_node_destructor<ZoneAllocator<HashNodeNodeI32Pair>>>, h = Self::__construct_node_tuple(this, __args2, __args2_2, __args2_3));
-                let r = Self::__node_insert_unique_i32(this, unique_ptr_2::get(&raw const h));
+        &self,
+        __args: Ptr<piecewise_construct_t>,
+        __args_2: Ptr<tuple_1<Ptr<pair<i32, i8>>>>,
+        __args_3: Ptr<tuple_0>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeNodeI32Pair>>, bool> {
+        __try_key_extraction_i32_pair(
+            HashTableEmplaceUniqueClosureI32PairTuple { this_: self.p(), _of: PhantomData },
+            move |__args2: Ptr<piecewise_construct_t>,
+                  __args2_2: Ptr<tuple_1<Ptr<pair<i32, i8>>>>,
+                  __args2_3: Ptr<tuple_0>|
+                  -> pair<__hash_iterator<Ptr<HashNodeNodeI32Pair>>, bool> {
+                rt::scoped!(unique_ptr_2<HashNodeNodeI32Pair, __hash_node_destructor<ZoneAllocator<HashNodeNodeI32Pair>>>, h = self.__construct_node_tuple::<i32, i8>(__args2, __args2_2, __args2_3));
+                let r = self.__node_insert_unique_i32(h.get());
                 if r.second {
-                    unique_ptr_2::release(&raw mut h);
+                    h.release();
                 }
                 r
             },
@@ -1188,20 +644,19 @@ impl HashTableNodeI32Pair {
     }
 
     pub unsafe fn __node_insert_unique_i32(
-        this: *mut Self,
-        __nd: *mut HashNodeNodeI32Pair,
-    ) -> pair<__hash_iterator<*mut HashNodeNodeI32Pair>, bool> {
-        (*__nd).__hash = (*Self::hash_function_mut(this)).call(HashNodeNodeI32Pair::__get_value(__nd));
-        let mut existing_node = Self::__node_insert_unique_prepare(
-            this,
-            __hash_node_base::__hash(__nd as *const __hash_node_base<*mut HashNodeNodeI32Pair>),
-            HashNodeNodeI32Pair::__get_value(__nd),
+        &self,
+        __nd: Ptr<HashNodeNodeI32Pair>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeNodeI32Pair>>, bool> {
+        __nd.m().__hash = self.hash_function_mut().call_pair::<i32, i8>(__nd.__get_value());
+        let mut existing_node = self.__node_insert_unique_prepare(
+            __hash_node_base::<Ptr<HashNodeNodeI32Pair>>::__hash(&*__nd),
+            __nd.__get_value(),
         );
         // Insert the node, unless it already exists in the container.
         let mut inserted = false;
         if existing_node.is_null() {
-            Self::__node_insert_unique_perform(this, __nd);
-            existing_node = __hash_node_base::__ptr(__nd as *mut __hash_node_base<*mut HashNodeNodeI32Pair>);
+            self.__node_insert_unique_perform(__nd);
+            existing_node = __hash_node_base::<Ptr<HashNodeNodeI32Pair>>::__ptr(&*__nd);
             inserted = true;
         }
         pair::with_u1(__hash_iterator::with_node(existing_node), inserted)
@@ -1211,17 +666,17 @@ impl HashTableNodeI32Pair {
 impl HashTableUsizePtr {
     #[inline]
     pub unsafe fn __emplace_unique_usize(
-        this: *mut Self,
-        __args: *mut i32,
-        __args_2: *mut *mut usize,
-    ) -> pair<__hash_iterator<*mut HashNodeUsizePtr>, bool> {
-        __try_key_extraction_3::<u32, _, _, _, _, _, _, _, _, _>(
-            HashTableEmplaceUniqueClosureUsizePtr { this_: this, _of: PhantomData },
-            move |__args2: i32, __args2_2: *mut usize| -> pair<__hash_iterator<*mut HashNodeUsizePtr>, bool> {
-                rt::scoped!(unique_ptr_2<HashNodeUsizePtr, __hash_node_destructor<allocator<HashNodeUsizePtr>>>, h = Self::__construct_node_2::<i32, *mut *mut usize, i32, *mut usize>(this, __args2, __args2_2));
-                let r = Self::__node_insert_unique_hash_node(this, unique_ptr_2::get(&raw const h));
+        &self,
+        __args: Ptr<i32>,
+        __args_2: Ptr<Ptr<usize>>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeUsizePtr>>, bool> {
+        __try_key_extraction_2::<u32, _, _, _, _, _, _, _, _, _>(
+            HashTableEmplaceUniqueClosureUsizePtr { this_: self.p(), _of: PhantomData },
+            move |__args2: i32, __args2_2: Ptr<usize>| -> pair<__hash_iterator<Ptr<HashNodeUsizePtr>>, bool> {
+                rt::scoped!(unique_ptr_2<HashNodeUsizePtr, __hash_node_destructor<allocator<HashNodeUsizePtr>>>, h = self.__construct_node::<i32, Ptr<Ptr<usize>>, _, _>(__args2, __args2_2));
+                let r = self.__node_insert_unique_hash_value_type(h.get());
                 if r.second {
-                    unique_ptr_2::release(&raw mut h);
+                    h.release();
                 }
                 r
             },
@@ -1234,73 +689,72 @@ impl HashTableUsizePtr {
 impl HashTableVariableTrackerState {
     #[inline]
     pub unsafe fn __emplace_unique_u32(
-        this: *mut Self,
-        __args: *mut pair<u32, VariableTrackerState>,
-    ) -> pair<__hash_iterator<*mut HashNodeVariableTrackerState>, bool> {
-        __try_key_extraction_pair::<u32, VariableTrackerState, hashing::hash<u32>>(HashTableEmplaceUniqueClosureU32HashValueTypeVariableTrackerState { this_: this, _of: PhantomData }, move |__args2: *mut pair<u32, VariableTrackerState>| -> pair<__hash_iterator<*mut HashNodeVariableTrackerState>, bool> {
-            rt::scoped!(unique_ptr_2<HashNodeVariableTrackerState, __hash_node_destructor<ZoneAllocator<HashNodeVariableTrackerState>>>, h = Self::__construct_node_u32(this, __args2));
-            let r = Self::__node_insert_unique(this, unique_ptr_2::get(&raw const h));
+        &self,
+        __args: Ptr<pair<u32, VariableTrackerState>>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeVariableTrackerState>>, bool> {
+        __try_key_extraction_emplace_unique_closure_pair::<_, _, _, _, _, _, _, _, Ptr<pair<u32, VariableTrackerState>>>(HashTableEmplaceUniqueClosureU32HashValueTypeVariableTrackerState { this_: self.p(), _of: PhantomData }, move |__args2: Ptr<pair<u32, VariableTrackerState>>| -> pair<__hash_iterator<Ptr<HashNodeVariableTrackerState>>, bool> {
+            rt::scoped!(unique_ptr_2<HashNodeVariableTrackerState, __hash_node_destructor<ZoneAllocator<HashNodeVariableTrackerState>>>, h = self.__construct_node_u32(__args2));
+            let r = self.__node_insert_unique(h.get());
             if r.second {
-                unique_ptr_2::release(&raw mut h);
+                h.release();
             }
             r
         }, __args)
     }
 
     pub unsafe fn __construct_node_u32(
-        this: *mut Self,
-        __args: *mut pair<u32, VariableTrackerState>,
+        &self,
+        __args: Ptr<pair<u32, VariableTrackerState>>,
     ) -> unique_ptr_2<HashNodeVariableTrackerState, __hash_node_destructor<ZoneAllocator<HashNodeVariableTrackerState>>>
     {
-        let na = Self::__node_alloc_mut(this);
+        let na = self.__node_alloc_mut();
         let mut h = <unique_ptr_2<
             HashNodeVariableTrackerState,
             __hash_node_destructor<ZoneAllocator<HashNodeVariableTrackerState>>,
         >>::with_ptr_move(
-            allocator_traits::allocate::<HashNodeVariableTrackerState>(na, 1),
+            allocator_traits::<ZoneAllocator<HashNodeVariableTrackerState>>::allocate(na, 1),
             __hash_node_destructor::new(na, false),
         );
-        let _h = rt::guard(&raw mut h);
+        let _h = rt::guard(h.p());
         // Begin the lifetime of the node itself and the value_type contained within.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_i32_hash_value_type::<_, _, _, _, ZoneAllocator<HashNodeVariableTrackerState>>(
-            unique_ptr_2::deref(&raw const h),
+        __construct_at_hash_value_type_i32_ref::<_, _, _, _, ZoneAllocator<HashNodeVariableTrackerState>>(
+            h.deref(),
             /* hash = */ 0,
             na,
             __args,
         );
-        (*unique_ptr_2::get_deleter(&raw mut h)).__value_constructed = true;
-        (*unique_ptr_2::arrow(&raw const h)).__hash = (*Self::hash_function_mut(this))
-            .call_pair_2(HashNodeVariableTrackerState::__get_value(unique_ptr_2::arrow(&raw const h)));
+        h.get_deleter().m().__value_constructed = true;
+        h.m().__hash = self.hash_function_mut().call_pair_3(h.__get_value());
         core::mem::forget(_h);
         h
     }
 
     pub unsafe fn __construct_node_hash_u32(
-        this: *mut Self,
+        &self,
         __hash: usize,
-        __args: *mut pair<u32, VariableTrackerState>,
+        __args: Ptr<pair<u32, VariableTrackerState>>,
     ) -> unique_ptr_2<HashNodeVariableTrackerState, __hash_node_destructor<ZoneAllocator<HashNodeVariableTrackerState>>>
     {
-        let na = Self::__node_alloc_mut(this);
+        let na = self.__node_alloc_mut();
         let mut h = <unique_ptr_2<
             HashNodeVariableTrackerState,
             __hash_node_destructor<ZoneAllocator<HashNodeVariableTrackerState>>,
         >>::with_ptr_move(
-            allocator_traits::allocate::<HashNodeVariableTrackerState>(na, 1),
+            allocator_traits::<ZoneAllocator<HashNodeVariableTrackerState>>::allocate(na, 1),
             __hash_node_destructor::new(na, false),
         );
-        let _h = rt::guard(&raw mut h);
-        __construct_at_usize_hash_value_type::<_, _, _, _, ZoneAllocator<HashNodeVariableTrackerState>>(
-            unique_ptr_2::deref(&raw const h),
+        let _h = rt::guard(h.p());
+        __construct_at_hash_value_type_usize_ref::<_, _, _, _, ZoneAllocator<HashNodeVariableTrackerState>>(
+            h.deref(),
             /* hash = */ __hash,
             na,
             __args,
         );
-        (*unique_ptr_2::get_deleter(&raw mut h)).__value_constructed = true;
+        h.get_deleter().m().__value_constructed = true;
         core::mem::forget(_h);
         h
     }
@@ -1309,71 +763,117 @@ impl HashTableVariableTrackerState {
 impl HashTableVirtualObjectU32 {
     #[inline]
     pub unsafe fn __emplace_unique_u32(
-        this: *mut Self,
-        __args: *mut pair<u32, *mut VirtualObject>,
-    ) -> pair<__hash_iterator<*mut HashNodeVirtualObjectU32>, bool> {
-        __try_key_extraction_emplace_unique_closure::<u32, _, _, _, _, _, _, *mut pair<u32, *mut VirtualObject>, _, _>(HashTableEmplaceUniqueClosureU32HashValueTypeVirtualObject { this_: this, _of: PhantomData }, move |__args2: *mut pair<u32, *mut VirtualObject>| -> pair<__hash_iterator<*mut HashNodeVirtualObjectU32>, bool> {
-            rt::scoped!(unique_ptr_2<HashNodeVirtualObjectU32, __hash_node_destructor<ZoneAllocator<HashNodeVirtualObjectU32>>>, h = Self::__construct_node_u32(this, __args2));
-            let r = Self::__node_insert_unique_hash_node(this, unique_ptr_2::get(&raw const h));
+        &self,
+        __args: Ptr<pair<u32, Ptr<VirtualObject>>>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeVirtualObject>>, bool> {
+        __try_key_extraction_emplace_unique_closure_pair_pair(HashTableEmplaceUniqueClosureU32HashValueTypeVirtualObject { this_: self.p(), _of: PhantomData }, move |__args2: Ptr<pair<u32, Ptr<VirtualObject>>>| -> pair<__hash_iterator<Ptr<HashNodeVirtualObject>>, bool> {
+            rt::scoped!(unique_ptr_2<HashNodeVirtualObject, __hash_node_destructor<ZoneAllocator<HashNodeVirtualObject>>>, h = self.__construct_node_u32(__args2));
+            let r = self.__node_insert_unique_hash_value_type___hash_node_ptr(h.get());
             if r.second {
-                unique_ptr_2::release(&raw mut h);
+                h.release();
             }
             r
         }, __args)
     }
 
     pub unsafe fn __construct_node_u32(
-        this: *mut Self,
-        __args: *mut pair<u32, *mut VirtualObject>,
-    ) -> unique_ptr_2<HashNodeVirtualObjectU32, __hash_node_destructor<ZoneAllocator<HashNodeVirtualObjectU32>>> {
-        let na = Self::__node_alloc_mut(this);
-        let mut h = <unique_ptr_2<
-            HashNodeVirtualObjectU32,
-            __hash_node_destructor<ZoneAllocator<HashNodeVirtualObjectU32>>,
-        >>::with_ptr_move(
-            allocator_traits::allocate::<HashNodeVirtualObjectU32>(na, 1),
-            __hash_node_destructor::new(na, false),
-        );
-        let _h = rt::guard(&raw mut h);
+        &self,
+        __args: Ptr<pair<u32, Ptr<VirtualObject>>>,
+    ) -> unique_ptr_2<HashNodeVirtualObject, __hash_node_destructor<ZoneAllocator<HashNodeVirtualObject>>> {
+        let na = self.__node_alloc_mut();
+        let mut h = <unique_ptr_2<HashNodeVirtualObject, __hash_node_destructor<ZoneAllocator<HashNodeVirtualObject>>>>::with_ptr_move(allocator_traits::<ZoneAllocator<HashNodeVirtualObject>>::allocate(na, 1), __hash_node_destructor::new(na, false));
+        let _h = rt::guard(h.p());
         // Begin the lifetime of the node itself and the value_type contained within.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_i32_hash_value_type::<_, _, _, _, ZoneAllocator<HashNodeVirtualObjectU32>>(
-            unique_ptr_2::deref(&raw const h),
+        __construct_at_hash_value_type_i32_ref::<_, _, _, _, ZoneAllocator<HashNodeVirtualObject>>(
+            h.deref(),
             /* hash = */ 0,
             na,
             *__args,
         );
-        (*unique_ptr_2::get_deleter(&raw mut h)).__value_constructed = true;
-        (*unique_ptr_2::arrow(&raw const h)).__hash = (*Self::hash_function_mut(this))
-            .call_pair(*HashNodeVirtualObjectU32::__get_value(unique_ptr_2::arrow(&raw const h)));
+        h.get_deleter().m().__value_constructed = true;
+        h.m().__hash = self.hash_function_mut().call(*h.__get_value());
         core::mem::forget(_h);
         h
     }
 
     pub unsafe fn __construct_node_hash_u32(
-        this: *mut Self,
+        &self,
         __hash: usize,
-        __args: *mut pair<u32, *mut VirtualObject>,
-    ) -> unique_ptr_2<HashNodeVirtualObjectU32, __hash_node_destructor<ZoneAllocator<HashNodeVirtualObjectU32>>> {
-        let na = Self::__node_alloc_mut(this);
-        let mut h = <unique_ptr_2<
-            HashNodeVirtualObjectU32,
-            __hash_node_destructor<ZoneAllocator<HashNodeVirtualObjectU32>>,
-        >>::with_ptr_move(
-            allocator_traits::allocate::<HashNodeVirtualObjectU32>(na, 1),
-            __hash_node_destructor::new(na, false),
-        );
-        let _h = rt::guard(&raw mut h);
-        __construct_at_usize_hash_value_type::<_, _, _, _, ZoneAllocator<HashNodeVirtualObjectU32>>(
-            unique_ptr_2::deref(&raw const h),
+        __args: Ptr<pair<u32, Ptr<VirtualObject>>>,
+    ) -> unique_ptr_2<HashNodeVirtualObject, __hash_node_destructor<ZoneAllocator<HashNodeVirtualObject>>> {
+        let na = self.__node_alloc_mut();
+        let mut h = <unique_ptr_2<HashNodeVirtualObject, __hash_node_destructor<ZoneAllocator<HashNodeVirtualObject>>>>::with_ptr_move(allocator_traits::<ZoneAllocator<HashNodeVirtualObject>>::allocate(na, 1), __hash_node_destructor::new(na, false));
+        let _h = rt::guard(h.p());
+        __construct_at_hash_value_type_usize_ref::<_, _, _, _, ZoneAllocator<HashNodeVirtualObject>>(
+            h.deref(),
             /* hash = */ __hash,
             na,
             *__args,
         );
-        (*unique_ptr_2::get_deleter(&raw mut h)).__value_constructed = true;
+        h.get_deleter().m().__value_constructed = true;
+        core::mem::forget(_h);
+        h
+    }
+}
+
+impl HashTableVoidUsize {
+    #[inline]
+    pub unsafe fn __emplace_unique_void(
+        &self,
+        __args: Ptr<usize>,
+        __args_2: Ptr<Ptr<rt::c_void>>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeVoidUsize>>, bool> {
+        __try_key_extraction_3::<
+            usize,
+            Ptr<usize>,
+            Ptr<Ptr<rt::c_void>>,
+            Ptr<rt::c_void>,
+            hash<usize>,
+            equal_to<usize>,
+            allocator<pair<usize, Ptr<rt::c_void>>>,
+            Self,
+            usize,
+            Ptr<rt::c_void>,
+            Ptr<rt::c_void>,
+        >(
+            HashTableEmplaceUniqueClosureVoidUsize { this_: self.p(), _of: PhantomData },
+            move |__args2: usize, __args2_2: Ptr<rt::c_void>| -> pair<__hash_iterator<Ptr<HashNodeVoidUsize>>, bool> {
+                rt::scoped!(unique_ptr_2<HashNodeVoidUsize, __hash_node_destructor<allocator<HashNodeVoidUsize>>>, h = self.__construct_node_void(__args2, __args2_2));
+                let r = self.__node_insert_unique_hash_value_type(h.get());
+                if r.second {
+                    h.release();
+                }
+                r
+            },
+            __args,
+            __args_2,
+        )
+    }
+
+    pub unsafe fn __construct_node_void(
+        &self,
+        __args: usize,
+        __args_2: Ptr<rt::c_void>,
+    ) -> unique_ptr_2<HashNodeVoidUsize, __hash_node_destructor<allocator<HashNodeVoidUsize>>> {
+        let na = self.__node_alloc_mut();
+        let mut h =
+            <unique_ptr_2<HashNodeVoidUsize, __hash_node_destructor<allocator<HashNodeVoidUsize>>>>::with_ptr_move(
+                allocator_traits::<allocator<HashNodeVoidUsize>>::allocate(na, 1),
+                __hash_node_destructor::new(na, false),
+            );
+        let _h = rt::guard(h.p());
+        // Begin the lifetime of the node itself and the value_type contained within.
+        //
+        // We don't use the allocator's construct() method to construct the node itself since the
+        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
+        // to work on anything other than the value_type.
+        __construct_at_usize_hash_value_type_i32(h.deref(), /* hash = */ 0, *na, __args, __args_2);
+        h.get_deleter().m().__value_constructed = true;
+        h.m().__hash = self.hash_function_mut().call(*h.__get_value());
         core::mem::forget(_h);
         h
     }
@@ -1382,21 +882,21 @@ impl HashTableVirtualObjectU32 {
 impl HashTableU32JSDispatchHandle {
     #[inline]
     pub unsafe fn __emplace_unique_js_dispatch_handle(
-        this: *mut Self,
-        __args: *const piecewise_construct_t,
-        __args_2: *mut tuple_1<*const JSDispatchHandle>,
-        __args_3: *mut tuple_1_2<*mut u32>,
-    ) -> pair<__hash_iterator<*mut HashNodeU32JSDispatchHandle>, bool> {
-        __try_key_extraction_piecewise_construct_t_js_dispatch_handle::<tuple_1_2<*mut u32>>(
-            HashTableEmplaceUniqueClosureJSDispatchHandleU32 { this_: this, _of: PhantomData },
+        &self,
+        __args: Ptr<piecewise_construct_t>,
+        __args_2: Ptr<tuple_1<Ptr<JSDispatchHandle>>>,
+        __args_3: Ptr<tuple_1<Ptr<u32>>>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeU32JSDispatchHandle>>, bool> {
+        __try_key_extraction_tuple_3::<JSDispatchHandle, tuple_1<Ptr<u32>>, u32, HashStrongAlias>(
+            HashTableEmplaceUniqueClosureJSDispatchHandleU32 { this_: self.p(), _of: PhantomData },
             move |__args2: piecewise_construct_t,
-                  __args2_2: tuple_1<*const JSDispatchHandle>,
-                  __args2_3: tuple_1_2<*mut u32>|
-                  -> pair<__hash_iterator<*mut HashNodeU32JSDispatchHandle>, bool> {
-                rt::scoped!(unique_ptr_2<HashNodeU32JSDispatchHandle, __hash_node_destructor<allocator<HashNodeU32JSDispatchHandle>>>, h = Self::__construct_node_js_dispatch_handle(this, __args2, __args2_2, __args2_3));
-                let r = Self::__node_insert_unique_hash_value_type(this, unique_ptr_2::get(&raw const h));
+                  __args2_2: tuple_1<Ptr<JSDispatchHandle>>,
+                  __args2_3: tuple_1<Ptr<u32>>|
+                  -> pair<__hash_iterator<Ptr<HashNodeU32JSDispatchHandle>>, bool> {
+                rt::scoped!(unique_ptr_2<HashNodeU32JSDispatchHandle, __hash_node_destructor<allocator<HashNodeU32JSDispatchHandle>>>, h = self.__construct_node_js_dispatch_handle(__args2, __args2_2, __args2_3));
+                let r = self.__node_insert_unique_hash_value_type_2(h.get());
                 if r.second {
-                    unique_ptr_2::release(&raw mut h);
+                    h.release();
                 }
                 r
             },
@@ -1407,93 +907,50 @@ impl HashTableU32JSDispatchHandle {
     }
 
     pub unsafe fn find_mut_js_dispatch_handle(
-        this: *mut Self,
-        __k: *const JSDispatchHandle,
-    ) -> __hash_iterator<*mut HashNodeU32JSDispatchHandle> {
-        let bc = Self::bucket_count(this);
-        if bc != 0 && *Self::size_mut(this) != 0 {
-            let hash = (*Self::hash_function_mut(this)).call_value(__k);
+        &self,
+        __k: Ptr<JSDispatchHandle>,
+    ) -> __hash_iterator<Ptr<HashNodeU32JSDispatchHandle>> {
+        let bc = self.bucket_count();
+        if bc != 0 && *self.size_mut() != 0 {
+            let hash = self.hash_function_mut().call_value(__k);
             let chash = __constrain_hash_2(hash, bc);
-            let mut nd = *UniquePtrArrayJSDispatchHandle::index(&raw const (*this).__bucket_list, chash);
+            let mut nd = *self.__bucket_list.index(chash);
             if !nd.is_null() {
-                nd = (*nd).__next;
-                while !nd.is_null()
-                    && (__hash_node_base::__hash(nd) == hash
-                        || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                {
-                    if __hash_node_base::__hash(nd) == hash
-                        && (*Self::key_eq_mut(this))
-                            .call_value(*HashNodeU32JSDispatchHandle::__get_value(__hash_node_base::__upcast(nd)), *__k)
-                    {
+                nd = nd.__next;
+                while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                    if nd.__hash() == hash && self.key_eq_mut().call_value(*nd.__upcast().__get_value(), *__k) {
                         return __hash_iterator::with_node(nd);
                     }
-                    nd = (*nd).__next;
+                    nd = nd.__next;
                 }
             }
         }
-        Self::end_mut(this)
+        self.end_mut()
     }
 
     pub unsafe fn __construct_node_js_dispatch_handle(
-        this: *mut Self,
+        &self,
         __args: piecewise_construct_t,
-        __args_2: tuple_1<*const JSDispatchHandle>,
-        __args_3: tuple_1_2<*mut u32>,
+        __args_2: tuple_1<Ptr<JSDispatchHandle>>,
+        __args_3: tuple_1<Ptr<u32>>,
     ) -> unique_ptr_2<HashNodeU32JSDispatchHandle, __hash_node_destructor<allocator<HashNodeU32JSDispatchHandle>>> {
-        let na = Self::__node_alloc_mut(this);
+        let na = self.__node_alloc_mut();
         let mut h = <unique_ptr_2<
             HashNodeU32JSDispatchHandle,
             __hash_node_destructor<allocator<HashNodeU32JSDispatchHandle>>,
         >>::with_ptr_move(
-            allocator_traits::allocate::<HashNodeU32JSDispatchHandle>(na, 1),
+            allocator_traits::<allocator<HashNodeU32JSDispatchHandle>>::allocate(na, 1),
             __hash_node_destructor::new(na, false),
         );
-        let _h = rt::guard(&raw mut h);
+        let _h = rt::guard(h.p());
         // Begin the lifetime of the node itself and the value_type contained within.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_i32_ptr_hash_value_type(
-            unique_ptr_2::deref(&raw const h),
-            /* hash = */ 0,
-            *na,
-            __args,
-            __args_2,
-            __args_3,
-        );
-        (*unique_ptr_2::get_deleter(&raw mut h)).__value_constructed = true;
-        (*unique_ptr_2::arrow(&raw const h)).__hash = (*Self::hash_function_mut(this))
-            .call(HashNodeU32JSDispatchHandle::__get_value(unique_ptr_2::arrow(&raw const h)));
-        core::mem::forget(_h);
-        h
-    }
-
-    pub unsafe fn __construct_node_hash_u32(
-        this: *mut Self,
-        __hash: usize,
-        __args: piecewise_construct_t,
-        __args_2: tuple_1<*const JSDispatchHandle>,
-        __args_3: tuple_1_2<*mut u32>,
-    ) -> unique_ptr_2<HashNodeU32JSDispatchHandle, __hash_node_destructor<allocator<HashNodeU32JSDispatchHandle>>> {
-        let na = Self::__node_alloc_mut(this);
-        let mut h = <unique_ptr_2<
-            HashNodeU32JSDispatchHandle,
-            __hash_node_destructor<allocator<HashNodeU32JSDispatchHandle>>,
-        >>::with_ptr_move(
-            allocator_traits::allocate::<HashNodeU32JSDispatchHandle>(na, 1),
-            __hash_node_destructor::new(na, false),
-        );
-        let _h = rt::guard(&raw mut h);
-        __construct_at_usize_ptr(
-            unique_ptr_2::deref(&raw const h),
-            /* hash = */ __hash,
-            *na,
-            __args,
-            __args_2,
-            __args_3,
-        );
-        (*unique_ptr_2::get_deleter(&raw mut h)).__value_constructed = true;
+        __construct_at_tuple_move_tuple_i32(h.deref(), /* hash = */ 0, *na, __args, __args_2, __args_3);
+        h.get_deleter().m().__value_constructed = true;
+        h.m().__hash = self.hash_function_mut().call(h.__get_value());
         core::mem::forget(_h);
         h
     }
@@ -1502,34 +959,32 @@ impl HashTableU32JSDispatchHandle {
 impl HashTableProfileNode {
     #[inline]
     pub unsafe fn __emplace_unique_code_entry_and_position(
-        this: *mut Self,
-        __args: *const piecewise_construct_t,
-        __args_2: *mut tuple_1_2<*mut CodeEntryAndPosition>,
-        __args_3: *mut tuple_0,
-    ) -> pair<__hash_iterator<*mut HashNodeProfileNode>, bool> {
-        __try_key_extraction_piecewise_construct_t_tuple::<
+        &self,
+        __args: Ptr<piecewise_construct_t>,
+        __args_2: Ptr<tuple_1<Ptr<CodeEntryAndPosition>>>,
+        __args_3: Ptr<tuple_0>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeProfileNode>>, bool> {
+        __try_key_extraction_tuple_2::<
             CodeEntryAndPosition,
-            tuple_1_2<*mut CodeEntryAndPosition>,
             tuple_0,
-            *mut ProfileNode,
+            Ptr<ProfileNode>,
             ProfileNodeHasher,
             ProfileNodeEquals,
-            allocator<pair<CodeEntryAndPosition, *mut ProfileNode>>,
+            allocator<pair<CodeEntryAndPosition, Ptr<ProfileNode>>>,
             Self,
             piecewise_construct_t,
-            tuple_1_2<*mut CodeEntryAndPosition>,
+            tuple_1<Ptr<CodeEntryAndPosition>>,
             tuple_0,
-            (),
         >(
-            HashTableEmplaceUniqueClosureCodeEntryAndPosition { this_: this, _of: PhantomData },
+            HashTableEmplaceUniqueClosureCodeEntryAndPosition { this_: self.p(), _of: PhantomData },
             move |__args2: piecewise_construct_t,
-                  __args2_2: tuple_1_2<*mut CodeEntryAndPosition>,
+                  __args2_2: tuple_1<Ptr<CodeEntryAndPosition>>,
                   __args2_3: tuple_0|
-                  -> pair<__hash_iterator<*mut HashNodeProfileNode>, bool> {
-                rt::scoped!(unique_ptr_2<HashNodeProfileNode, __hash_node_destructor<allocator<HashNodeProfileNode>>>, h = Self::__construct_node_tuple_tuple::<tuple_1_2<*mut CodeEntryAndPosition>>(this, __args2, __args2_2, __args2_3));
-                let r = Self::__node_insert_unique(this, unique_ptr_2::get(&raw const h));
+                  -> pair<__hash_iterator<Ptr<HashNodeProfileNode>>, bool> {
+                rt::scoped!(unique_ptr_2<HashNodeProfileNode, __hash_node_destructor<allocator<HashNodeProfileNode>>>, h = self.__construct_node_tuple_tuple(__args2, __args2_2, __args2_3));
+                let r = self.__node_insert_unique(h.get());
                 if r.second {
-                    unique_ptr_2::release(&raw mut h);
+                    h.release();
                 }
                 r
             },
@@ -1543,19 +998,19 @@ impl HashTableProfileNode {
 impl HashTableModuleTypeIndex {
     #[inline]
     pub unsafe fn __emplace_unique_module_type_index(
-        this: *mut Self,
-        __args: *const FunctionSig,
-        __args_2: *mut ModuleTypeIndex,
-    ) -> pair<__hash_iterator<*mut HashNodeModuleTypeIndex>, bool> {
+        &self,
+        __args: Ptr<FunctionSig>,
+        __args_2: Ptr<ModuleTypeIndex>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeModuleTypeIndex>>, bool> {
         __try_key_extraction_function_sig(
-            HashTableEmplaceUniqueClosureModuleTypeIndex { this_: this, _of: PhantomData },
-            move |__args2: *const FunctionSig,
-                  __args2_2: *mut ModuleTypeIndex|
-                  -> pair<__hash_iterator<*mut HashNodeModuleTypeIndex>, bool> {
-                rt::scoped!(unique_ptr_2<HashNodeModuleTypeIndex, __hash_node_destructor<ZoneAllocator<HashNodeModuleTypeIndex>>>, h = Self::__construct_node_module_type_index(this, __args2, __args2_2));
-                let r = Self::__node_insert_unique(this, unique_ptr_2::get(&raw const h));
+            HashTableEmplaceUniqueClosureModuleTypeIndex { this_: self.p(), _of: PhantomData },
+            move |__args2: Ptr<FunctionSig>,
+                  __args2_2: Ptr<ModuleTypeIndex>|
+                  -> pair<__hash_iterator<Ptr<HashNodeModuleTypeIndex>>, bool> {
+                rt::scoped!(unique_ptr_2<HashNodeModuleTypeIndex, __hash_node_destructor<ZoneAllocator<HashNodeModuleTypeIndex>>>, h = self.__construct_node_module_type_index(__args2, __args2_2));
+                let r = self.__node_insert_unique(h.get());
                 if r.second {
-                    unique_ptr_2::release(&raw mut h);
+                    h.release();
                 }
                 r
             },
@@ -1565,68 +1020,67 @@ impl HashTableModuleTypeIndex {
     }
 
     pub unsafe fn __construct_node_module_type_index(
-        this: *mut Self,
-        __args: *const FunctionSig,
-        __args_2: *mut ModuleTypeIndex,
+        &self,
+        __args: Ptr<FunctionSig>,
+        __args_2: Ptr<ModuleTypeIndex>,
     ) -> unique_ptr_2<HashNodeModuleTypeIndex, __hash_node_destructor<ZoneAllocator<HashNodeModuleTypeIndex>>> {
-        let na = Self::__node_alloc_mut(this);
+        let na = self.__node_alloc_mut();
         let mut h = <unique_ptr_2<
             HashNodeModuleTypeIndex,
             __hash_node_destructor<ZoneAllocator<HashNodeModuleTypeIndex>>,
         >>::with_ptr_move(
-            allocator_traits::allocate::<HashNodeModuleTypeIndex>(na, 1),
+            allocator_traits::<ZoneAllocator<HashNodeModuleTypeIndex>>::allocate(na, 1),
             __hash_node_destructor::new(na, false),
         );
-        let _h = rt::guard(&raw mut h);
+        let _h = rt::guard(h.p());
         // Begin the lifetime of the node itself and the value_type contained within.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_i32_i32_move::<
-            *const FunctionSig,
-            *mut ModuleTypeIndex,
-            __hash_value_type<FunctionSig, ModuleTypeIndex>,
-            FunctionSig,
-            ModuleTypeIndex,
-            *mut ZoneAllocator<HashNodeModuleTypeIndex>,
-            *const FunctionSig,
-            ModuleTypeIndex,
+        __construct_at_hash_node::<
+            Ptr<FunctionSig>,
+            Ptr<ModuleTypeIndex>,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
             ZoneAllocator<HashNodeModuleTypeIndex>,
-        >(unique_ptr_2::deref(&raw const h), /* hash = */ 0, na, __args, *__args_2);
-        (*unique_ptr_2::get_deleter(&raw mut h)).__value_constructed = true;
-        (*unique_ptr_2::arrow(&raw const h)).__hash = (*Self::hash_function_mut(this))
-            .call_function_sig(HashNodeModuleTypeIndex::__get_value(unique_ptr_2::arrow(&raw const h)));
+        >(h.deref(), /* hash = */ 0, na, __args, *__args_2);
+        h.get_deleter().m().__value_constructed = true;
+        h.m().__hash = self.hash_function_mut().call_function_sig(h.__get_value());
         core::mem::forget(_h);
         h
     }
 
-    pub unsafe fn __construct_node_hash_function_sig(
-        this: *mut Self,
+    pub unsafe fn __construct_node_hash_module_type_index(
+        &self,
         __hash: usize,
-        __args: *const FunctionSig,
-        __args_2: *mut ModuleTypeIndex,
+        __args: Ptr<FunctionSig>,
+        __args_2: Ptr<ModuleTypeIndex>,
     ) -> unique_ptr_2<HashNodeModuleTypeIndex, __hash_node_destructor<ZoneAllocator<HashNodeModuleTypeIndex>>> {
-        let na = Self::__node_alloc_mut(this);
+        let na = self.__node_alloc_mut();
         let mut h = <unique_ptr_2<
             HashNodeModuleTypeIndex,
             __hash_node_destructor<ZoneAllocator<HashNodeModuleTypeIndex>>,
         >>::with_ptr_move(
-            allocator_traits::allocate::<HashNodeModuleTypeIndex>(na, 1),
+            allocator_traits::<ZoneAllocator<HashNodeModuleTypeIndex>>::allocate(na, 1),
             __hash_node_destructor::new(na, false),
         );
-        let _h = rt::guard(&raw mut h);
-        __construct_at_usize_usize::<
-            *const FunctionSig,
-            *mut ModuleTypeIndex,
-            FunctionSig,
-            ModuleTypeIndex,
-            *mut ZoneAllocator<HashNodeModuleTypeIndex>,
-            *const FunctionSig,
+        let _h = rt::guard(h.p());
+        __construct_at_with_4_args::<
+            HashNodeModuleTypeIndex,
+            usize,
+            Ptr<ZoneAllocator<HashNodeModuleTypeIndex>>,
+            Ptr<FunctionSig>,
             ModuleTypeIndex,
             ZoneAllocator<HashNodeModuleTypeIndex>,
-        >(unique_ptr_2::deref(&raw const h), /* hash = */ __hash, na, __args, *__args_2);
-        (*unique_ptr_2::get_deleter(&raw mut h)).__value_constructed = true;
+            Ptr<FunctionSig>,
+            Ptr<ModuleTypeIndex>,
+        >(h.deref(), /* hash = */ __hash, na, __args, *__args_2);
+        h.get_deleter().m().__value_constructed = true;
         core::mem::forget(_h);
         h
     }
@@ -1634,20 +1088,20 @@ impl HashTableModuleTypeIndex {
 
 impl HashTableNativeContextTagInfo {
     #[inline]
-    pub unsafe fn __emplace_unique_native_context_tag_info_js_prototype(
-        this: *mut Self,
-        __args: *mut TaggedUnion<JSPrototype>,
-        __args_2: *mut NativeContextTagInfo,
-    ) -> pair<__hash_iterator<*mut HashNodeNativeContextTagInfo>, bool> {
-        __try_key_extraction_3::<TaggedHeapObject, _, _, _, _, _, _, _, _, _>(
-            HashTableEmplaceUniqueClosureNativeContextTagInfoJSPrototype { this_: this, _of: PhantomData },
+    pub unsafe fn __emplace_unique_native_context_tag_info(
+        &self,
+        __args: Ptr<TaggedUnion<JSPrototype>>,
+        __args_2: Ptr<NativeContextTagInfo>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeNativeContextTagInfo>>, bool> {
+        __try_key_extraction_2::<TaggedHeapObject, _, _, _, _, _, _, _, _, _>(
+            HashTableEmplaceUniqueClosureNativeContextTagInfoJSPrototype { this_: self.p(), _of: PhantomData },
             move |__args2: TaggedUnion<JSPrototype>,
                   __args2_2: NativeContextTagInfo|
-                  -> pair<__hash_iterator<*mut HashNodeNativeContextTagInfo>, bool> {
-                rt::scoped!(unique_ptr_2<HashNodeNativeContextTagInfo, __hash_node_destructor<allocator<HashNodeNativeContextTagInfo>>>, h = Self::__construct_node_3::<TaggedUnion<JSPrototype>, NativeContextTagInfo, TaggedUnion<JSPrototype>, NativeContextTagInfo>(this, __args2, __args2_2));
-                let r = Self::__node_insert_unique(this, unique_ptr_2::get(&raw const h));
+                  -> pair<__hash_iterator<Ptr<HashNodeNativeContextTagInfo>>, bool> {
+                rt::scoped!(unique_ptr_2<HashNodeNativeContextTagInfo, __hash_node_destructor<allocator<HashNodeNativeContextTagInfo>>>, h = self.__construct_node_2::<TaggedUnion<JSPrototype>, NativeContextTagInfo, _, _>(__args2, __args2_2));
+                let r = self.__node_insert_unique(h.get());
                 if r.second {
-                    unique_ptr_2::release(&raw mut h);
+                    h.release();
                 }
                 r
             },
@@ -1657,22 +1111,94 @@ impl HashTableNativeContextTagInfo {
     }
 }
 
+impl HashTablePropertyPreview {
+    #[inline]
+    pub unsafe fn __emplace_unique_string16(
+        &self,
+        __args: Ptr<piecewise_construct_t>,
+        __args_2: Ptr<tuple_1<Ptr<String16>>>,
+        __args_3: Ptr<tuple_0>,
+    ) -> pair<__hash_iterator<Ptr<HashNodePropertyPreview>>, bool> {
+        __try_key_extraction_string16(
+            HashTableEmplaceUniqueClosureString16Move { this_: self.p(), _of: PhantomData },
+            move |__args2: Ptr<piecewise_construct_t>,
+                  __args2_2: Ptr<tuple_1<Ptr<String16>>>,
+                  __args2_3: Ptr<tuple_0>|
+                  -> pair<__hash_iterator<Ptr<HashNodePropertyPreview>>, bool> {
+                rt::scoped!(unique_ptr_2<HashNodePropertyPreview, __hash_node_destructor<allocator<HashNodePropertyPreview>>>, h = self.__construct_node_string16(__args2, __args2_2, __args2_3));
+                let r = self.__node_insert_unique(h.get());
+                if r.second {
+                    h.release();
+                }
+                r
+            },
+            __args,
+            __args_2,
+            __args_3,
+        )
+    }
+
+    pub unsafe fn __construct_node_string16(
+        &self,
+        __args: Ptr<piecewise_construct_t>,
+        __args_2: Ptr<tuple_1<Ptr<String16>>>,
+        __args_3: Ptr<tuple_0>,
+    ) -> unique_ptr_2<HashNodePropertyPreview, __hash_node_destructor<allocator<HashNodePropertyPreview>>> {
+        let na = self.__node_alloc_mut();
+        let mut h = <unique_ptr_2<HashNodePropertyPreview, __hash_node_destructor<allocator<HashNodePropertyPreview>>>>::with_ptr_move(allocator_traits::<allocator<HashNodePropertyPreview>>::allocate(na, 1), __hash_node_destructor::new(na, false));
+        let _h = rt::guard(h.p());
+        // Begin the lifetime of the node itself and the value_type contained within.
+        //
+        // We don't use the allocator's construct() method to construct the node itself since the
+        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
+        // to work on anything other than the value_type.
+        __construct_at_string16_hash_value_type_i32(h.deref(), /* hash = */ 0, *na, *__args, *__args_2, *__args_3);
+        h.get_deleter().m().__value_constructed = true;
+        h.m().__hash = self.hash_function_mut().call(h.__get_value());
+        core::mem::forget(_h);
+        h
+    }
+
+    pub unsafe fn __construct_node_hash_string16(
+        &self,
+        __hash: usize,
+        __args: Ptr<piecewise_construct_t>,
+        __args_2: Ptr<tuple_1<Ptr<String16>>>,
+        __args_3: Ptr<tuple_0>,
+    ) -> unique_ptr_2<HashNodePropertyPreview, __hash_node_destructor<allocator<HashNodePropertyPreview>>> {
+        let na = self.__node_alloc_mut();
+        let mut h = <unique_ptr_2<HashNodePropertyPreview, __hash_node_destructor<allocator<HashNodePropertyPreview>>>>::with_ptr_move(allocator_traits::<allocator<HashNodePropertyPreview>>::allocate(na, 1), __hash_node_destructor::new(na, false));
+        let _h = rt::guard(h.p());
+        __construct_at_string16_hash_value_type_usize(
+            h.deref(),
+            /* hash = */ __hash,
+            *na,
+            *__args,
+            *__args_2,
+            *__args_3,
+        );
+        h.get_deleter().m().__value_constructed = true;
+        core::mem::forget(_h);
+        h
+    }
+}
+
 impl HashTableAbstractCode {
     #[inline]
     pub unsafe fn __emplace_unique_abstract_code(
-        this: *mut Self,
-        __args: *mut Tagged<SharedFunctionInfo>,
-        __args_2: *mut Tagged<AbstractCode>,
-    ) -> pair<__hash_iterator<*mut HashNodeAbstractCode>, bool> {
-        __try_key_extraction_3::<pair<Tagged<SharedFunctionInfo>, Tagged<AbstractCode>>, _, _, _, _, _, _, _, _, _>(
-            HashTableEmplaceUniqueClosureAbstractCode { this_: this, _of: PhantomData },
+        &self,
+        __args: Ptr<Tagged<SharedFunctionInfo>>,
+        __args_2: Ptr<Tagged<AbstractCode>>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeAbstractCode>>, bool> {
+        __try_key_extraction_2::<pair<Tagged<SharedFunctionInfo>, Tagged<AbstractCode>>, _, _, _, _, _, _, _, _, _>(
+            HashTableEmplaceUniqueClosureAbstractCode { this_: self.p(), _of: PhantomData },
             move |__args2: Tagged<SharedFunctionInfo>,
                   __args2_2: Tagged<AbstractCode>|
-                  -> pair<__hash_iterator<*mut HashNodeAbstractCode>, bool> {
-                rt::scoped!(unique_ptr_2<HashNodeAbstractCode, __hash_node_destructor<allocator<HashNodeAbstractCode>>>, h = Self::__construct_node_abstract_code(this, __args2, __args2_2));
-                let r = Self::__node_insert_unique_shared_function_info(this, unique_ptr_2::get(&raw const h));
+                  -> pair<__hash_iterator<Ptr<HashNodeAbstractCode>>, bool> {
+                rt::scoped!(unique_ptr_2<HashNodeAbstractCode, __hash_node_destructor<allocator<HashNodeAbstractCode>>>, h = self.__construct_node(__args2, __args2_2));
+                let r = self.__node_insert_unique(h.get());
                 if r.second {
-                    unique_ptr_2::release(&raw mut h);
+                    h.release();
                 }
                 r
             },
@@ -1682,14 +1208,14 @@ impl HashTableAbstractCode {
     }
 
     #[inline]
-    pub unsafe fn with_hf(
-        __hf: *const EnumerateCompiledFunctionsClosure,
-        __eql: *const EqualToSharedFunctionInfo,
-    ) -> Self {
+    pub unsafe fn with_hf(__hf: Ptr<EnumerateCompiledFunctionsClosure>, __eql: Ptr<EqualToSharedFunctionInfo>) -> Self {
         Self {
-            __bucket_list: UniquePtrArraySharedFunctionInfo::with_mutrtcvoid(
-                ptr::null_mut(),
-                &mut __bucket_list_deallocator::<allocator<*mut __hash_node_base<*mut HashNodeAbstractCode>>>::new(),
+            __bucket_list: UniquePtrArraySharedFunctionInfo::with_ptrrtcvoid(
+                Ptr::null(),
+                Ptr::to(
+                    &mut __bucket_list_deallocator::<allocator<Ptr<__hash_node_base<Ptr<HashNodeAbstractCode>>>>>::new(
+                    ),
+                ),
             ),
             __first_node: __hash_node_base::new(),
             __size: 0,
@@ -1698,147 +1224,66 @@ impl HashTableAbstractCode {
         }
     }
 
-    pub unsafe fn __node_insert_unique_shared_function_info(
-        this: *mut Self,
-        __nd: *mut HashNodeAbstractCode,
-    ) -> pair<__hash_iterator<*mut HashNodeAbstractCode>, bool> {
-        (*__nd).__hash = EnumerateCompiledFunctionsClosure::call(
-            Self::hash_function_mut(this),
-            *HashNodeAbstractCode::__get_value(__nd),
-        );
-        let mut existing_node = Self::__node_insert_unique_prepare(
-            this,
-            __hash_node_base::__hash(__nd as *const __hash_node_base<*mut HashNodeAbstractCode>),
-            HashNodeAbstractCode::__get_value(__nd),
+    pub unsafe fn __node_insert_unique(
+        &self,
+        __nd: Ptr<HashNodeAbstractCode>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeAbstractCode>>, bool> {
+        __nd.m().__hash = self.hash_function_mut().call(*__nd.__get_value());
+        let mut existing_node = self.__node_insert_unique_prepare(
+            __hash_node_base::<Ptr<HashNodeAbstractCode>>::__hash(&*__nd),
+            __nd.__get_value(),
         );
         // Insert the node, unless it already exists in the container.
         let mut inserted = false;
         if existing_node.is_null() {
-            Self::__node_insert_unique_perform(this, __nd);
-            existing_node = __hash_node_base::__ptr(__nd as *mut __hash_node_base<*mut HashNodeAbstractCode>);
+            self.__node_insert_unique_perform(__nd);
+            existing_node = __hash_node_base::<Ptr<HashNodeAbstractCode>>::__ptr(&*__nd);
             inserted = true;
         }
         pair::with_u1(__hash_iterator::with_node(existing_node), inserted)
     }
 
-    pub unsafe fn __construct_node_abstract_code(
-        this: *mut Self,
+    pub unsafe fn __construct_node(
+        &self,
         __args: Tagged<SharedFunctionInfo>,
         __args_2: Tagged<AbstractCode>,
     ) -> unique_ptr_2<HashNodeAbstractCode, __hash_node_destructor<allocator<HashNodeAbstractCode>>> {
-        let na = Self::__node_alloc_mut(this);
-        let mut h = <unique_ptr_2<HashNodeAbstractCode, __hash_node_destructor<allocator<HashNodeAbstractCode>>>>::with_ptr_move(allocator_traits::allocate::<HashNodeAbstractCode>(na, 1), __hash_node_destructor::new(na, false));
-        let _h = rt::guard(&raw mut h);
+        let na = self.__node_alloc_mut();
+        let mut h = <unique_ptr_2<HashNodeAbstractCode, __hash_node_destructor<allocator<HashNodeAbstractCode>>>>::with_ptr_move(allocator_traits::<allocator<HashNodeAbstractCode>>::allocate(na, 1), __hash_node_destructor::new(na, false));
+        let _h = rt::guard(h.p());
         // Begin the lifetime of the node itself and the value_type contained within.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_i32_i32_move::<
-            *mut Tagged<SharedFunctionInfo>,
-            *mut Tagged<AbstractCode>,
-            pair<Tagged<SharedFunctionInfo>, Tagged<AbstractCode>>,
-            Tagged<SharedFunctionInfo>,
-            Tagged<AbstractCode>,
+        __construct_at_hash_node::<
+            Ptr<Tagged<SharedFunctionInfo>>,
+            Ptr<Tagged<AbstractCode>>,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
             allocator<HashNodeAbstractCode>,
-            Tagged<SharedFunctionInfo>,
-            Tagged<AbstractCode>,
-            allocator<HashNodeAbstractCode>,
-        >(unique_ptr_2::deref(&raw const h), /* hash = */ 0, *na, __args, __args_2);
-        (*unique_ptr_2::get_deleter(&raw mut h)).__value_constructed = true;
-        (*unique_ptr_2::arrow(&raw const h)).__hash = EnumerateCompiledFunctionsClosure::call(
-            Self::hash_function_mut(this),
-            *HashNodeAbstractCode::__get_value(unique_ptr_2::arrow(&raw const h)),
-        );
+        >(h.deref(), /* hash = */ 0, *na, __args, __args_2);
+        h.get_deleter().m().__value_constructed = true;
+        h.m().__hash = self.hash_function_mut().call(*h.__get_value());
         core::mem::forget(_h);
         h
-    }
-}
-
-impl HashTableWasmWrapperHandleSharedPtrWasmWrapperHandle {
-    #[inline]
-    pub unsafe fn __emplace_unique_wasm_wrapper_handle(
-        this: *mut Self,
-        __args: *mut shared_ptr<WasmWrapperHandle>,
-    ) -> pair<HashIteratorWasmWrapperHandle, bool> {
-        __try_key_extraction_wasm_wrapper_handle(
-            HashTableEmplaceUniqueClosureWasmWrapperHandleWasmWrapperHandle { this_: this, _of: PhantomData },
-            move |__args2: *mut shared_ptr<WasmWrapperHandle>| -> pair<HashIteratorWasmWrapperHandle, bool> {
-                rt::scoped!(
-                    UniquePtrWasmWrapperHandle,
-                    h = Self::__construct_node::<shared_ptr<WasmWrapperHandle>, *mut shared_ptr<WasmWrapperHandle>>(
-                        this, __args2
-                    )
-                );
-                let r = Self::__node_insert_unique_hash_node(this, UniquePtrWasmWrapperHandle::get(&raw const h));
-                if r.second {
-                    UniquePtrWasmWrapperHandle::release(&raw mut h);
-                }
-                r
-            },
-            __args,
-        )
-    }
-}
-
-impl __hash_table<string, HashBasicString, equal_to<string>> {
-    #[inline]
-    pub unsafe fn __emplace_unique_string_basic_string(
-        this: *mut Self,
-        __args: *const string,
-    ) -> PairStringHashNodeHashIterator {
-        __try_key_extraction_string_emplace_unique_closure(
-            HashTableEmplaceUniqueClosureStringBasicString { this_: this, _of: PhantomData },
-            move |__args2: *const string| -> PairStringHashNodeHashIterator {
-                rt::scoped!(UniquePtrStringHashNode, h = Self::__construct_node_string::<*const string>(this, __args2));
-                let r = Self::__node_insert_unique_string(this, UniquePtrStringHashNode::get(&raw const h));
-                if r.second {
-                    UniquePtrStringHashNode::release(&raw mut h);
-                }
-                r
-            },
-            __args,
-        )
-    }
-
-    pub unsafe fn __node_insert_unique_string(
-        this: *mut Self,
-        __nd: *mut __hash_node<string, string>,
-    ) -> PairStringHashNodeHashIterator {
-        (*__nd).__hash =
-            (*(Self::hash_function_mut(this) as *const __string_hash)).call(__hash_node::__get_value(__nd));
-        let mut existing_node = Self::__node_insert_unique_prepare_usize(
-            this,
-            __hash_node_base::__hash(__nd as *const __hash_node_base<*mut __hash_node<string, string>>),
-            __hash_node::__get_value(__nd),
-        );
-        // Insert the node, unless it already exists in the container.
-        let mut inserted = false;
-        if existing_node.is_null() {
-            Self::__node_insert_unique_perform(this, __nd);
-            existing_node = __hash_node_base::__ptr(__nd as *mut __hash_node_base<*mut __hash_node<string, string>>);
-            inserted = true;
-        }
-        PairStringHashNodeHashIterator::with_u1(__hash_iterator::with_node(existing_node), inserted)
     }
 }
 
 impl HashTableU32 {
     #[inline]
-    pub unsafe fn __emplace_unique_u32(this: *mut Self, __args: *mut i32) -> PairU32HashNodeHashIterator {
-        __try_key_extraction_emplace_unique_closure_2::<u32, _, _, _, _, _, _>(
-            HashTableEmplaceUniqueClosureU32I32 { this_: this, _of: PhantomData },
+    pub unsafe fn __emplace_unique_u32(&self, __args: Ptr<i32>) -> PairU32HashNodeHashIterator {
+        __try_key_extraction_emplace_unique_closure_3::<u32, _, _, _, _, _, _>(
+            HashTableEmplaceUniqueClosureU32I32 { this_: self.p(), _of: PhantomData },
             move |__args2: i32| -> PairU32HashNodeHashIterator {
-                rt::scoped!(
-                    UniquePtrU32HashNode,
-                    h = Self::__construct_node_2::<*mut i32, i32, __hash_impl<u32>>(this, __args2)
-                );
-                let r = Self::__node_insert_unique_hash_node_2::<__hash_impl<u32>>(
-                    this,
-                    UniquePtrU32HashNode::get(&raw const h),
-                );
+                rt::scoped!(UniquePtrU32HashNode, h = self.__construct_node::<Ptr<i32>, _>(__args2));
+                let r = self.__node_insert_unique(h.get());
                 if r.second {
-                    UniquePtrU32HashNode::release(&raw mut h);
+                    h.release();
                 }
                 r
             },
@@ -1847,594 +1292,132 @@ impl HashTableU32 {
     }
 }
 
-impl __hash_table<*mut CodeEntry, CodeEntryHasher, CodeEntryEquals> {
+impl HashTableEmplaceUniqueClosureMemoryChunk {
     #[inline]
-    pub unsafe fn __emplace_unique_code_entry(
-        this: *mut Self,
-        __args: *const *mut CodeEntry,
-    ) -> PairCodeEntryHashIterator {
-        __try_key_extraction_code_entry(
-            HashTableEmplaceUniqueClosureCodeEntry { this_: this, _of: PhantomData },
-            move |__args2: *mut CodeEntry| -> PairCodeEntryHashIterator {
-                rt::scoped!(
-                    UniquePtrCodeEntry,
-                    h = Self::__construct_node::<*const *mut CodeEntry, *mut CodeEntry>(this, __args2)
-                );
-                let r = Self::__node_insert_unique_code_entry(this, UniquePtrCodeEntry::get(&raw const h));
-                if r.second {
-                    UniquePtrCodeEntry::release(&raw mut h);
-                }
-                r
-            },
-            __args,
-        )
-    }
-
-    pub unsafe fn __move_assign(this: *mut Self, __u: *mut Self, p2: false_type) {
-        Self::clear(this);
-        UniquePtrArrayCodeEntry::reset_with_ptr(
-            &raw mut (*this).__bucket_list,
-            UniquePtrArrayCodeEntry::release(&raw mut (*__u).__bucket_list),
-        );
-        *BucketListDeallocatorCodeEntry::size_mut(UniquePtrArrayCodeEntry::get_deleter_mut(
-            &raw mut (*this).__bucket_list,
-        )) = *BucketListDeallocatorCodeEntry::size_mut(UniquePtrArrayCodeEntry::get_deleter_mut(
-            &raw mut (*__u).__bucket_list,
-        ));
-        *BucketListDeallocatorCodeEntry::size_mut(UniquePtrArrayCodeEntry::get_deleter_mut(
-            &raw mut (*__u).__bucket_list,
-        )) = 0;
-        Self::__move_assign_alloc(this, __u);
-        *Self::size_mut(this) = *Self::size_mut(__u);
-        *Self::max_load_factor_mut(this) = *Self::max_load_factor_mut(__u);
-        (*this).__first_node.__next = (*__u).__first_node.__next;
-        if *Self::size_mut(this) > 0 {
-            *UniquePtrArrayCodeEntry::index(
-                &raw const (*this).__bucket_list,
-                __constrain_hash_2(__hash_node_base::__hash((*this).__first_node.__next), Self::bucket_count(this)),
-            ) = __hash_node_base::__ptr(&raw mut (*this).__first_node);
-            (*__u).__first_node.__next = ptr::null_mut();
-            *Self::size_mut(__u) = 0;
-        }
-    }
-
-    pub unsafe fn __node_insert_unique_prepare_code_entry(
-        this: *mut Self,
-        __hash: usize,
-        __value: *mut *mut CodeEntry,
-    ) -> *mut __hash_node_base<*mut __hash_node<*mut CodeEntry, *mut CodeEntry>> {
-        let bc = Self::bucket_count(this);
-        if bc != 0 {
-            let chash = __constrain_hash_2(__hash, bc);
-            let mut ndptr = *UniquePtrArrayCodeEntry::index(&raw const (*this).__bucket_list, chash);
-            if !ndptr.is_null() {
-                ndptr = (*ndptr).__next;
-                while !ndptr.is_null()
-                    && (__hash_node_base::__hash(ndptr) == __hash
-                        || __constrain_hash_2(__hash_node_base::__hash(ndptr), bc) == chash)
-                {
-                    if __hash_node_base::__hash(ndptr) == __hash
-                        && (*Self::key_eq_mut(this))
-                            .call(*__hash_node::__get_value(__hash_node_base::__upcast(ndptr)), *__value)
-                    {
-                        return ndptr;
+    pub unsafe fn call(
+        &self,
+        __key: Ptr<Ptr<MemoryChunk>>,
+        __args2: Ptr<Ptr<MemoryChunk>>,
+    ) -> PairMemoryChunkHashIterator {
+        let hash = self.this_.hash_function_mut().call(*__key);
+        let mut bc = self.this_.bucket_count();
+        let mut inserted = false;
+        let mut nd = Ptr::<__hash_node_base<Ptr<__hash_node<Ptr<MemoryChunk>, Ptr<MemoryChunk>>>>>::null();
+        let mut chash: usize = 0;
+        '__done: {
+            if bc != 0 {
+                chash = __constrain_hash_2(hash, bc);
+                nd = *self.this_.__bucket_list.index(chash);
+                if !nd.is_null() {
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash && self.this_.key_eq_mut().call_2(*nd.__upcast().__get_value(), *__key) {
+                            break '__done;
+                        }
+                        nd = nd.__next;
                     }
-                    ndptr = (*ndptr).__next;
                 }
             }
-        }
-        if (*Self::size_mut(this)).wrapping_add(1) as f32 > bc as f32 * *Self::max_load_factor_mut(this) || bc == 0 {
-            Self::__rehash_unique(
-                this,
-                2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(ceil_2(
-                    (*Self::size_mut(this)).wrapping_add(1) as f32 / *Self::max_load_factor_mut(this),
-                ))),
+            rt::scoped!(
+                UniquePtrMemoryChunkHashNode,
+                h = self.this_.__construct_node_hash::<Ptr<MemoryChunk>, _, false>(hash, *__args2)
             );
-        }
-        ptr::null_mut()
-    }
-
-    pub unsafe fn __node_insert_unique_code_entry(
-        this: *mut Self,
-        __nd: *mut __hash_node<*mut CodeEntry, *mut CodeEntry>,
-    ) -> PairCodeEntryHashIterator {
-        (*__nd).__hash = (*Self::hash_function_mut(this)).call(*__hash_node::__get_value(__nd));
-        let mut existing_node = Self::__node_insert_unique_prepare_code_entry(
-            this,
-            __hash_node_base::__hash(__nd as *const __hash_node_base<*mut __hash_node<*mut CodeEntry, *mut CodeEntry>>),
-            __hash_node::__get_value(__nd),
-        );
-        // Insert the node, unless it already exists in the container.
-        let mut inserted = false;
-        if existing_node.is_null() {
-            Self::__node_insert_unique_perform(this, __nd);
-            existing_node = __hash_node_base::__ptr(
-                __nd as *mut __hash_node_base<*mut __hash_node<*mut CodeEntry, *mut CodeEntry>>,
-            );
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
+                chash = __constrain_hash_2(hash, bc);
+            }
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().__ptr();
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.arrow().__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.arrow().__next.__hash(), bc)).m() =
+                        h.get().__ptr();
+                }
+            } else {
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
+            }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
             inserted = true;
         }
-        PairCodeEntryHashIterator::with_u1(__hash_iterator::with_node(existing_node), inserted)
-    }
-
-    pub unsafe fn find_mut_code_entry(
-        this: *mut Self,
-        __k: *const *mut CodeEntry,
-    ) -> __hash_iterator<*mut __hash_node<*mut CodeEntry, *mut CodeEntry>> {
-        let bc = Self::bucket_count(this);
-        if bc != 0 && *Self::size_mut(this) != 0 {
-            let hash = (*Self::hash_function_mut(this)).call(*__k);
-            let chash = __constrain_hash_2(hash, bc);
-            let mut nd = *UniquePtrArrayCodeEntry::index(&raw const (*this).__bucket_list, chash);
-            if !nd.is_null() {
-                nd = (*nd).__next;
-                while !nd.is_null()
-                    && (__hash_node_base::__hash(nd) == hash
-                        || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                {
-                    if __hash_node_base::__hash(nd) == hash
-                        && (*Self::key_eq_mut(this))
-                            .call(*__hash_node::__get_value(__hash_node_base::__upcast(nd)), *__k)
-                    {
-                        return __hash_iterator::with_node(nd);
-                    }
-                    nd = (*nd).__next;
-                }
-            }
-        }
-        Self::end_mut(this)
-    }
-}
-
-impl HashTableModule {
-    #[inline]
-    pub unsafe fn __emplace_unique_module(
-        this: *mut Self,
-        __args: *mut Handle<Module>,
-    ) -> pair<HashIteratorModule, bool> {
-        __try_key_extraction_module(
-            HashTableEmplaceUniqueClosureModule { this_: this, _of: PhantomData },
-            move |__args2: *mut Handle<Module>| -> pair<HashIteratorModule, bool> {
-                rt::scoped!(UniquePtrModuleZoneAllocator, h = Self::__construct_node_module(this, __args2));
-                let r = Self::__node_insert_unique_handle(this, UniquePtrModuleZoneAllocator::get(&raw const h));
-                if r.second {
-                    UniquePtrModuleZoneAllocator::release(&raw mut h);
-                }
-                r
-            },
-            __args,
-        )
-    }
-
-    pub unsafe fn __construct_node_module(
-        this: *mut Self,
-        __args: *mut Handle<Module>,
-    ) -> UniquePtrModuleZoneAllocator {
-        let na = Self::__node_alloc_mut(this);
-        let mut h = UniquePtrModuleZoneAllocator::with_ptr_move(
-            allocator_traits::allocate::<__hash_node<Handle<Module>, Handle<Module>>>(na, 1),
-            __hash_node_destructor::new(na, false),
-        );
-        let _h = rt::guard(&raw mut h);
-        // Begin the lifetime of the node itself and the value_type contained within.
-        //
-        // We don't use the allocator's construct() method to construct the node itself since the
-        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
-        // to work on anything other than the value_type.
-        __construct_at::<_, _, _, ZoneAllocatorModule>(
-            UniquePtrModuleZoneAllocator::deref(&raw const h),
-            /* hash = */ 0,
-            na,
-            *__args,
-        );
-        (*UniquePtrModuleZoneAllocator::get_deleter(&raw mut h)).__value_constructed = true;
-        (*UniquePtrModuleZoneAllocator::arrow(&raw const h)).__hash = (*Self::hash_function_mut(this)).call(
-            DirectHandle::from_handle(*__hash_node::__get_value(UniquePtrModuleZoneAllocator::arrow(&raw const h))),
-        );
-        core::mem::forget(_h);
-        h
-    }
-}
-
-impl __hash_table<TaggedHeapObject, ObjectHasher, equal_to<TaggedHeapObject>> {
-    #[inline]
-    pub unsafe fn __emplace_unique_heap_object(
-        this: *mut Self,
-        __args: *const TaggedHeapObject,
-    ) -> PairHeapObjectHashIterator {
-        __try_key_extraction_heap_object(
-            HashTableEmplaceUniqueClosureHeapObjectTaggedHeapObject { this_: this, _of: PhantomData },
-            move |__args2: TaggedHeapObject| -> PairHeapObjectHashIterator {
-                rt::scoped!(UniquePtrHeapObjectTagged, h = Self::__construct_node_2(this, __args2));
-                let r = Self::__node_insert_unique_heap_object(this, UniquePtrHeapObjectTagged::get(&raw const h));
-                if r.second {
-                    UniquePtrHeapObjectTagged::release(&raw mut h);
-                }
-                r
-            },
-            __args,
-        )
-    }
-
-    pub unsafe fn __node_insert_unique_heap_object(
-        this: *mut Self,
-        __nd: *mut __hash_node<TaggedHeapObject, TaggedHeapObject>,
-    ) -> PairHeapObjectHashIterator {
-        (*__nd).__hash = (*Self::hash_function_mut(this))
-            .call(TaggedObject::from_tagged_impl((*__hash_node::__get_value(__nd)).base));
-        let mut existing_node = Self::__node_insert_unique_prepare(
-            this,
-            __hash_node_base::__hash(
-                __nd as *const __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>,
-            ),
-            __hash_node::__get_value(__nd),
-        );
-        // Insert the node, unless it already exists in the container.
-        let mut inserted = false;
-        if existing_node.is_null() {
-            Self::__node_insert_unique_perform(this, __nd);
-            existing_node = __hash_node_base::__ptr(
-                __nd as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>,
-            );
-            inserted = true;
-        }
-        PairHeapObjectHashIterator::with_u1(__hash_iterator::with_node(existing_node), inserted)
-    }
-
-    pub unsafe fn find_heap_object(
-        this: *const Self,
-        __k: *const TaggedHeapObject,
-    ) -> __hash_const_iterator<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>> {
-        let bc = Self::bucket_count(this);
-        if bc != 0 && Self::size(this) != 0 {
-            let hash = (*Self::hash_function(this)).call(TaggedObject::from_tagged_impl((*__k).base));
-            let chash = __constrain_hash_2(hash, bc);
-            let mut nd = *UniquePtrArrayHeapObject::index(&raw const (*this).__bucket_list, chash);
-            if !nd.is_null() {
-                nd = (*nd).__next;
-                while !nd.is_null()
-                    && (hash == __hash_node_base::__hash(nd)
-                        || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                {
-                    if __hash_node_base::__hash(nd) == hash
-                        && (*Self::key_eq(this))
-                            .call_heap_object(*__hash_node::__get_value(__hash_node_base::__upcast(nd)), *__k)
-                    {
-                        return __hash_const_iterator::with_node(nd);
-                    }
-                    nd = (*nd).__next;
-                }
-            }
-        }
-        Self::end(this)
-    }
-}
-
-impl __hash_table<TaggedHeapObject, ObjectHasher, KeyEqualSafe> {
-    #[inline]
-    pub unsafe fn __emplace_unique_heap_object_tagged(
-        this: *mut Self,
-        __args: *const TaggedHeapObject,
-    ) -> PairHeapObjectHashIterator {
-        __try_key_extraction_heap_object_2(
-            HashTableEmplaceUniqueClosureHeapObjectTaggedKeyEqualSafe { this_: this, _of: PhantomData },
-            move |__args2: TaggedHeapObject| -> PairHeapObjectHashIterator {
-                rt::scoped!(UniquePtrHeapObjectTagged, h = Self::__construct_node_2(this, __args2));
-                let r = Self::__node_insert_unique_heap_object(this, UniquePtrHeapObjectTagged::get(&raw const h));
-                if r.second {
-                    UniquePtrHeapObjectTagged::release(&raw mut h);
-                }
-                r
-            },
-            __args,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn __emplace_unique_heap_object_ref(
-        this: *mut Self,
-        __args: *mut TaggedHeapObject,
-    ) -> PairHeapObjectHashIterator {
-        __try_key_extraction_heap_object_ref(
-            HashTableEmplaceUniqueClosureHeapObjectTaggedRef { this_: this, _of: PhantomData },
-            move |__args2: TaggedHeapObject| -> PairHeapObjectHashIterator {
-                rt::scoped!(UniquePtrHeapObjectTagged, h = Self::__construct_node_2(this, __args2));
-                let r = Self::__node_insert_unique_heap_object(this, UniquePtrHeapObjectTagged::get(&raw const h));
-                if r.second {
-                    UniquePtrHeapObjectTagged::release(&raw mut h);
-                }
-                r
-            },
-            __args,
-        )
-    }
-
-    pub unsafe fn __node_insert_unique_prepare_heap_object(
-        this: *mut Self,
-        __hash: usize,
-        __value: *mut TaggedHeapObject,
-    ) -> *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>> {
-        let bc = Self::bucket_count(this);
-        if bc != 0 {
-            let chash = __constrain_hash_2(__hash, bc);
-            let mut ndptr = *UniquePtrArrayHeapObject::index(&raw const (*this).__bucket_list, chash);
-            if !ndptr.is_null() {
-                ndptr = (*ndptr).__next;
-                while !ndptr.is_null()
-                    && (__hash_node_base::__hash(ndptr) == __hash
-                        || __constrain_hash_2(__hash_node_base::__hash(ndptr), bc) == chash)
-                {
-                    if __hash_node_base::__hash(ndptr) == __hash
-                        && (*Self::key_eq_mut(this)).call(
-                            TaggedObject::from_tagged_impl(
-                                (*__hash_node::__get_value(__hash_node_base::__upcast(ndptr))).base,
-                            ),
-                            TaggedObject::from_tagged_impl((*__value).base),
-                        )
-                    {
-                        return ndptr;
-                    }
-                    ndptr = (*ndptr).__next;
-                }
-            }
-        }
-        if (*Self::size_mut(this)).wrapping_add(1) as f32 > bc as f32 * *Self::max_load_factor_mut(this) || bc == 0 {
-            Self::__rehash_unique(
-                this,
-                2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(ceil_2(
-                    (*Self::size_mut(this)).wrapping_add(1) as f32 / *Self::max_load_factor_mut(this),
-                ))),
-            );
-        }
-        ptr::null_mut()
-    }
-
-    pub unsafe fn __node_insert_unique_heap_object(
-        this: *mut Self,
-        __nd: *mut __hash_node<TaggedHeapObject, TaggedHeapObject>,
-    ) -> PairHeapObjectHashIterator {
-        (*__nd).__hash = (*Self::hash_function_mut(this))
-            .call(TaggedObject::from_tagged_impl((*__hash_node::__get_value(__nd)).base));
-        let mut existing_node = Self::__node_insert_unique_prepare_heap_object(
-            this,
-            __hash_node_base::__hash(
-                __nd as *const __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>,
-            ),
-            __hash_node::__get_value(__nd),
-        );
-        // Insert the node, unless it already exists in the container.
-        let mut inserted = false;
-        if existing_node.is_null() {
-            Self::__node_insert_unique_perform(this, __nd);
-            existing_node = __hash_node_base::__ptr(
-                __nd as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>,
-            );
-            inserted = true;
-        }
-        PairHeapObjectHashIterator::with_u1(__hash_iterator::with_node(existing_node), inserted)
-    }
-
-    pub unsafe fn find_mut_heap_object(
-        this: *mut Self,
-        __k: *const TaggedHeapObject,
-    ) -> __hash_iterator<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>> {
-        let bc = Self::bucket_count(this);
-        if bc != 0 && *Self::size_mut(this) != 0 {
-            let hash = (*Self::hash_function_mut(this)).call(TaggedObject::from_tagged_impl((*__k).base));
-            let chash = __constrain_hash_2(hash, bc);
-            let mut nd = *UniquePtrArrayHeapObject::index(&raw const (*this).__bucket_list, chash);
-            if !nd.is_null() {
-                nd = (*nd).__next;
-                while !nd.is_null()
-                    && (__hash_node_base::__hash(nd) == hash
-                        || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                {
-                    if __hash_node_base::__hash(nd) == hash
-                        && (*Self::key_eq_mut(this)).call(
-                            TaggedObject::from_tagged_impl(
-                                (*__hash_node::__get_value(__hash_node_base::__upcast(nd))).base,
-                            ),
-                            TaggedObject::from_tagged_impl((*__k).base),
-                        )
-                    {
-                        return __hash_iterator::with_node(nd);
-                    }
-                    nd = (*nd).__next;
-                }
-            }
-        }
-        Self::end_mut(this)
-    }
-
-    pub unsafe fn find_key_equal_safe(
-        this: *const Self,
-        __k: *const TaggedHeapObject,
-    ) -> __hash_const_iterator<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>> {
-        let bc = Self::bucket_count(this);
-        if bc != 0 && Self::size(this) != 0 {
-            let hash = (*Self::hash_function(this)).call(TaggedObject::from_tagged_impl((*__k).base));
-            let chash = __constrain_hash_2(hash, bc);
-            let mut nd = *UniquePtrArrayHeapObject::index(&raw const (*this).__bucket_list, chash);
-            if !nd.is_null() {
-                nd = (*nd).__next;
-                while !nd.is_null()
-                    && (hash == __hash_node_base::__hash(nd)
-                        || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                {
-                    if __hash_node_base::__hash(nd) == hash
-                        && (*Self::key_eq(this)).call(
-                            TaggedObject::from_tagged_impl(
-                                (*__hash_node::__get_value(__hash_node_base::__upcast(nd))).base,
-                            ),
-                            TaggedObject::from_tagged_impl((*__k).base),
-                        )
-                    {
-                        return __hash_const_iterator::with_node(nd);
-                    }
-                    nd = (*nd).__next;
-                }
-            }
-        }
-        Self::end(this)
-    }
-
-    pub unsafe fn __erase_unique_heap_object(this: *mut Self, __k: *const TaggedHeapObject) -> usize {
-        let i = Self::find_mut_heap_object(this, __k);
-        if eq(i, Self::end_mut(this)) {
-            return 0;
-        }
-        Self::erase(this, __hash_const_iterator::from___hash_node(i));
-        1
-    }
-
-    #[inline]
-    pub unsafe fn __count_unique_heap_object(this: *const Self, __k: *const TaggedHeapObject) -> usize {
-        ne_hash_const_iterator(Self::find_key_equal_safe(this, __k), Self::end(this)) as usize
-    }
-}
-
-impl HashTableSourceTextModule {
-    #[inline]
-    pub unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: *const Tagged<SourceTextModule>,
-    ) -> pair<HashIteratorSourceTextModule, bool> {
-        __try_key_extraction_source_text_module(
-            HashTableEmplaceUniqueClosureSourceTextModule { this_: this, _of: PhantomData },
-            move |__args2: *const Tagged<SourceTextModule>| -> pair<HashIteratorSourceTextModule, bool> {
-                rt::scoped!(
-                    UniquePtrSourceTextModuleTagged,
-                    h = Self::__construct_node::<Tagged<Module>, SourceTextModule>(this, __args2)
-                );
-                let r = Self::__node_insert_unique(this, UniquePtrSourceTextModuleTagged::get(&raw const h));
-                if r.second {
-                    UniquePtrSourceTextModuleTagged::release(&raw mut h);
-                }
-                r
-            },
-            __args,
-        )
-    }
-
-    pub unsafe fn __node_insert_unique(
-        this: *mut Self,
-        __nd: *mut __hash_node<Tagged<SourceTextModule>, Tagged<SourceTextModule>>,
-    ) -> pair<HashIteratorSourceTextModule, bool> {
-        (*__nd).__hash = (*Self::hash_function_mut(this)).call(Tagged::from_tagged(*__hash_node::__get_value(__nd)));
-        let mut existing_node = Self::__node_insert_unique_prepare(
-            this,
-            HashNodeBaseSourceTextModule::__hash(__nd as *const HashNodeBaseSourceTextModule),
-            __hash_node::__get_value(__nd),
-        );
-        // Insert the node, unless it already exists in the container.
-        let mut inserted = false;
-        if existing_node.is_null() {
-            Self::__node_insert_unique_perform(this, __nd);
-            existing_node = HashNodeBaseSourceTextModule::__ptr(__nd as *mut HashNodeBaseSourceTextModule);
-            inserted = true;
-        }
-        pair::with_u1(HashIteratorSourceTextModule::with_node(existing_node), inserted)
+        PairMemoryChunkHashIterator::with_u1(__hash_iterator::with_node(nd), inserted)
     }
 }
 
 impl HashTableEmplaceUniqueClosureCompilationDependency {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
-        __key: *const *const CompilationDependency,
-        __args2: *const *const CompilationDependency,
+        &self,
+        __key: Ptr<Ptr<CompilationDependency>>,
+        __args2: Ptr<Ptr<CompilationDependency>>,
     ) -> PairCompilationDependencyHashIterator {
-        let hash = CompilationDependencyHash::call(HashTableZoneAllocator::hash_function_mut((*this).this_), *__key);
-        let mut bc = HashTableZoneAllocator::bucket_count((*this).this_);
+        let hash = self.this_.hash_function_mut().call(*__key);
+        let mut bc = self.this_.bucket_count();
         let mut inserted = false;
-        let mut nd = ptr::null_mut::<
-            __hash_node_base<*mut __hash_node<*const CompilationDependency, *const CompilationDependency>>,
-        >();
+        let mut nd =
+            Ptr::<__hash_node_base<Ptr<__hash_node<Ptr<CompilationDependency>, Ptr<CompilationDependency>>>>>::null();
         let mut chash: usize = 0;
         '__done: {
             if bc != 0 {
                 chash = __constrain_hash_2(hash, bc);
-                nd = *UniquePtrArrayCompilationDependency::index(&raw const (*(*this).this_).__bucket_list, chash);
+                nd = *self.this_.__bucket_list.index(chash);
                 if !nd.is_null() {
-                    nd = (*nd).__next;
-                    while !nd.is_null()
-                        && (__hash_node_base::__hash(nd) == hash
-                            || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                    {
-                        if __hash_node_base::__hash(nd) == hash
-                            && CompilationDependencyEqual::call(
-                                HashTableZoneAllocator::key_eq_mut((*this).this_),
-                                *__hash_node::__get_value(__hash_node_base::__upcast(nd)),
-                                *__key,
-                            )
-                        {
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash && self.this_.key_eq_mut().call(*nd.__upcast().__get_value(), *__key) {
                             break '__done;
                         }
-                        nd = (*nd).__next;
+                        nd = nd.__next;
                     }
                 }
             }
-            {
-                rt::scoped!(
-                    UniquePtrCompilationDependency,
-                    h = HashTableZoneAllocator::__construct_node_hash_2((*this).this_, hash, __args2)
-                );
-                if (*HashTableZoneAllocator::size_mut((*this).this_)).wrapping_add(1) as f32
-                    > bc as f32 * *HashTableZoneAllocator::max_load_factor_mut((*this).this_)
-                {
-                    HashTableZoneAllocator::__rehash_unique(
-                        (*this).this_,
-                        2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(
-                            ceil_2(
-                                (*HashTableZoneAllocator::size_mut((*this).this_)).wrapping_add(1) as f32
-                                    / *HashTableZoneAllocator::max_load_factor_mut((*this).this_),
-                            ),
-                        )),
-                    );
-                    bc = HashTableZoneAllocator::bucket_count((*this).this_);
-                    chash = __constrain_hash_2(hash, bc);
-                }
-                // insert_after __bucket_list_[__chash], or __first_node if bucket is null
-                let mut pn =
-                    *UniquePtrArrayCompilationDependency::index(&raw const (*(*this).this_).__bucket_list, chash);
-                if pn.is_null() {
-                    pn = __hash_node_base::__ptr(&raw mut (*(*this).this_).__first_node);
-                    (*UniquePtrCompilationDependency::arrow(&raw const h)).base.__next = (*pn).__next;
-                    (*pn).__next = __hash_node_base::__ptr(UniquePtrCompilationDependency::get(&raw const h)
-                        as *mut __hash_node_base<
-                            *mut __hash_node<*const CompilationDependency, *const CompilationDependency>,
-                        >);
-                    // fix up __bucket_list_
-                    *UniquePtrArrayCompilationDependency::index(&raw const (*(*this).this_).__bucket_list, chash) = pn;
-                    if !(*UniquePtrCompilationDependency::arrow(&raw const h)).base.__next.is_null() {
-                        *UniquePtrArrayCompilationDependency::index(
-                            &raw const (*(*this).this_).__bucket_list,
-                            __constrain_hash_2(
-                                __hash_node_base::__hash(
-                                    (*UniquePtrCompilationDependency::arrow(&raw const h)).base.__next,
-                                ),
-                                bc,
-                            ),
-                        ) = __hash_node_base::__ptr(UniquePtrCompilationDependency::get(&raw const h)
-                            as *mut __hash_node_base<
-                                *mut __hash_node<*const CompilationDependency, *const CompilationDependency>,
-                            >);
-                    }
-                } else {
-                    (*UniquePtrCompilationDependency::arrow(&raw const h)).base.__next = (*pn).__next;
-                    (*pn).__next = UniquePtrCompilationDependency::get(&raw const h)
-                        as *mut __hash_node_base<
-                            *mut __hash_node<*const CompilationDependency, *const CompilationDependency>,
-                        >;
-                }
-                nd = UniquePtrCompilationDependency::release(&raw mut h)
-                    as *mut __hash_node_base<
-                        *mut __hash_node<*const CompilationDependency, *const CompilationDependency>,
-                    >;
-                // increment size
-                let p = HashTableZoneAllocator::size_mut((*this).this_);
-                *p = (*p).wrapping_add(1);
-                inserted = true;
+            rt::scoped!(
+                UniquePtrCompilationDependency,
+                h = self.this_.__construct_node_hash::<Ptr<Ptr<CompilationDependency>>>(hash, __args2)
+            );
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
+                chash = __constrain_hash_2(hash, bc);
             }
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().__ptr();
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.arrow().__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.arrow().__next.__hash(), bc)).m() =
+                        h.get().__ptr();
+                }
+            } else {
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
+            }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
         }
         PairCompilationDependencyHashIterator::with_u1(__hash_iterator::with_node(nd), inserted)
     }
@@ -2443,101 +1426,62 @@ impl HashTableEmplaceUniqueClosureCompilationDependency {
 impl HashTableEmplaceUniqueClosureI32HashValueTypeV8DebuggerId {
     #[inline]
     pub unsafe fn call_i32(
-        this: *const Self,
-        __key: *const i32,
-        __args2: *mut pair<i32, V8DebuggerId>,
-    ) -> pair<__hash_iterator<*mut HashNodeV8DebuggerId>, bool> {
-        let hash = (*HashTableV8DebuggerId::hash_function_mut((*this).this_)).call_value(*__key);
-        let mut bc = HashTableV8DebuggerId::bucket_count((*this).this_);
+        &self,
+        __key: Ptr<i32>,
+        __args2: Ptr<pair<i32, V8DebuggerId>>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeV8DebuggerId>>, bool> {
+        let hash = self.this_.hash_function_mut().call_value(*__key);
+        let mut bc = self.this_.bucket_count();
         let mut inserted = false;
-        let mut nd = ptr::null_mut::<__hash_node_base<*mut HashNodeV8DebuggerId>>();
+        let mut nd = Ptr::<__hash_node_base<Ptr<HashNodeV8DebuggerId>>>::null();
         let mut chash: usize = 0;
         '__done: {
             if bc != 0 {
                 chash = __constrain_hash_2(hash, bc);
-                nd = *UniquePtrArrayI32HashValueTypeAllocator_22::index(
-                    &raw const (*(*this).this_).__bucket_list,
-                    chash,
-                );
+                nd = *self.this_.__bucket_list.index(chash);
                 if !nd.is_null() {
-                    nd = (*nd).__next;
-                    while !nd.is_null()
-                        && (__hash_node_base::__hash(nd) == hash
-                            || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                    {
-                        if __hash_node_base::__hash(nd) == hash
-                            && (*HashTableV8DebuggerId::key_eq_mut((*this).this_))
-                                .call_value_3(HashNodeV8DebuggerId::__get_value(__hash_node_base::__upcast(nd)), *__key)
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash
+                            && self.this_.key_eq_mut().call_value_3(nd.__upcast().__get_value(), *__key)
                         {
                             break '__done;
                         }
-                        nd = (*nd).__next;
+                        nd = nd.__next;
                     }
                 }
             }
-            {
-                rt::scoped!(unique_ptr_2<HashNodeV8DebuggerId, __hash_node_destructor<allocator<HashNodeV8DebuggerId>>>, h = HashTableV8DebuggerId::__construct_node_hash_pair((*this).this_, hash, __args2));
-                if (*HashTableV8DebuggerId::size_mut((*this).this_)).wrapping_add(1) as f32
-                    > bc as f32 * *HashTableV8DebuggerId::max_load_factor_mut((*this).this_)
-                {
-                    HashTableV8DebuggerId::__rehash_unique(
-                        (*this).this_,
-                        2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(
-                            ceil_2(
-                                (*HashTableV8DebuggerId::size_mut((*this).this_)).wrapping_add(1) as f32
-                                    / *HashTableV8DebuggerId::max_load_factor_mut((*this).this_),
-                            ),
-                        )),
-                    );
-                    bc = HashTableV8DebuggerId::bucket_count((*this).this_);
-                    chash = __constrain_hash_2(hash, bc);
-                }
-                // insert_after __bucket_list_[__chash], or __first_node if bucket is null
-                let mut pn = *UniquePtrArrayI32HashValueTypeAllocator_22::index(
-                    &raw const (*(*this).this_).__bucket_list,
-                    chash,
-                );
-                if pn.is_null() {
-                    pn = __hash_node_base::__ptr(&raw mut (*(*this).this_).__first_node);
-                    (*(unique_ptr_2::arrow(&raw const h) as *mut __hash_node_base<*mut HashNodeV8DebuggerId>)).__next =
-                        (*pn).__next;
-                    (*pn).__next = __hash_node_base::__ptr(
-                        unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeV8DebuggerId>
-                    );
-                    // fix up __bucket_list_
-                    *UniquePtrArrayI32HashValueTypeAllocator_22::index(
-                        &raw const (*(*this).this_).__bucket_list,
-                        chash,
-                    ) = pn;
-                    if !(*(unique_ptr_2::arrow(&raw const h) as *mut __hash_node_base<*mut HashNodeV8DebuggerId>))
-                        .__next
-                        .is_null()
-                    {
-                        *UniquePtrArrayI32HashValueTypeAllocator_22::index(
-                            &raw const (*(*this).this_).__bucket_list,
-                            __constrain_hash_2(
-                                __hash_node_base::__hash(
-                                    (*(unique_ptr_2::arrow(&raw const h)
-                                        as *mut __hash_node_base<*mut HashNodeV8DebuggerId>))
-                                        .__next,
-                                ),
-                                bc,
-                            ),
-                        ) = __hash_node_base::__ptr(
-                            unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeV8DebuggerId>
-                        );
-                    }
-                } else {
-                    (*(unique_ptr_2::arrow(&raw const h) as *mut __hash_node_base<*mut HashNodeV8DebuggerId>)).__next =
-                        (*pn).__next;
-                    (*pn).__next = unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeV8DebuggerId>;
-                }
-                nd = unique_ptr_2::release(&raw mut h) as *mut __hash_node_base<*mut HashNodeV8DebuggerId>;
-                // increment size
-                let p = HashTableV8DebuggerId::size_mut((*this).this_);
-                *p = (*p).wrapping_add(1);
-                inserted = true;
+            rt::scoped!(unique_ptr_2<HashNodeV8DebuggerId, __hash_node_destructor<allocator<HashNodeV8DebuggerId>>>, h = self.this_.__construct_node_hash_pair(hash, __args2));
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
+                chash = __constrain_hash_2(hash, bc);
             }
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.m().__next = pn.__next;
+                pn.m().__next = __hash_node_base::<Ptr<HashNodeV8DebuggerId>>::__ptr(&*h.get());
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.__next.__hash(), bc)).m() =
+                        __hash_node_base::<Ptr<HashNodeV8DebuggerId>>::__ptr(&*h.get());
+                }
+            } else {
+                h.m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
+            }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
         }
         pair::with_u1(__hash_iterator::with_node(nd), inserted)
     }
@@ -2546,86 +1490,64 @@ impl HashTableEmplaceUniqueClosureI32HashValueTypeV8DebuggerId {
 impl HashTableEmplaceUniqueClosureI32PairTuple {
     #[inline]
     pub unsafe fn call_i32(
-        this: *const Self,
-        __key: *const pair<i32, i8>,
-        __args2: *const piecewise_construct_t,
-        __args2_2: *mut tuple_1<*const pair<i32, i8>>,
-        __args2_3: *mut tuple_0,
-    ) -> pair<__hash_iterator<*mut HashNodeNodeI32Pair>, bool> {
-        let hash = (*HashTableNodeI32Pair::hash_function_mut((*this).this_)).call_value(__key);
-        let mut bc = HashTableNodeI32Pair::bucket_count((*this).this_);
+        &self,
+        __key: Ptr<pair<i32, i8>>,
+        __args2: Ptr<piecewise_construct_t>,
+        __args2_2: Ptr<tuple_1<Ptr<pair<i32, i8>>>>,
+        __args2_3: Ptr<tuple_0>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeNodeI32Pair>>, bool> {
+        let hash = self.this_.hash_function_mut().call_value::<i32, i8>(__key);
+        let mut bc = self.this_.bucket_count();
         let mut inserted = false;
-        let mut nd = ptr::null_mut::<__hash_node_base<*mut HashNodeNodeI32Pair>>();
+        let mut nd = Ptr::<__hash_node_base<Ptr<HashNodeNodeI32Pair>>>::null();
         let mut chash: usize = 0;
         '__done: {
             if bc != 0 {
                 chash = __constrain_hash_2(hash, bc);
-                nd = *UniquePtrArrayI32PairZoneAllocator::index(&raw const (*(*this).this_).__bucket_list, chash);
+                nd = *self.this_.__bucket_list.index(chash);
                 if !nd.is_null() {
-                    nd = (*nd).__next;
-                    while !nd.is_null()
-                        && (__hash_node_base::__hash(nd) == hash
-                            || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                    {
-                        if __hash_node_base::__hash(nd) == hash
-                            && (*HashTableNodeI32Pair::key_eq_mut((*this).this_))
-                                .call_value(*HashNodeNodeI32Pair::__get_value(__hash_node_base::__upcast(nd)), *__key)
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash
+                            && self.this_.key_eq_mut().call_value(*nd.__upcast().__get_value(), *__key)
                         {
                             break '__done;
                         }
-                        nd = (*nd).__next;
+                        nd = nd.__next;
                     }
                 }
             }
-            {
-                rt::scoped!(unique_ptr_2<HashNodeNodeI32Pair, __hash_node_destructor<ZoneAllocator<HashNodeNodeI32Pair>>>, h = HashTableNodeI32Pair::__construct_node_hash_piecewise_construct_t::<tuple_1<*const pair<i32, i8>>, ()>((*this).this_, hash, __args2, __args2_2, __args2_3));
-                if (*HashTableNodeI32Pair::size_mut((*this).this_)).wrapping_add(1) as f32
-                    > bc as f32 * *HashTableNodeI32Pair::max_load_factor_mut((*this).this_)
-                {
-                    HashTableNodeI32Pair::__rehash_unique(
-                        (*this).this_,
-                        2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(
-                            ceil_2(
-                                (*HashTableNodeI32Pair::size_mut((*this).this_)).wrapping_add(1) as f32
-                                    / *HashTableNodeI32Pair::max_load_factor_mut((*this).this_),
-                            ),
-                        )),
-                    );
-                    bc = HashTableNodeI32Pair::bucket_count((*this).this_);
-                    chash = __constrain_hash_2(hash, bc);
-                }
-                // insert_after __bucket_list_[__chash], or __first_node if bucket is null
-                let mut pn =
-                    *UniquePtrArrayI32PairZoneAllocator::index(&raw const (*(*this).this_).__bucket_list, chash);
-                if pn.is_null() {
-                    pn = __hash_node_base::__ptr(&raw mut (*(*this).this_).__first_node);
-                    (*unique_ptr_2::arrow(&raw const h)).base.__next = (*pn).__next;
-                    (*pn).__next = __hash_node_base::__ptr(
-                        unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeNodeI32Pair>
-                    );
-                    // fix up __bucket_list_
-                    *UniquePtrArrayI32PairZoneAllocator::index(&raw const (*(*this).this_).__bucket_list, chash) = pn;
-                    if !(*unique_ptr_2::arrow(&raw const h)).base.__next.is_null() {
-                        *UniquePtrArrayI32PairZoneAllocator::index(
-                            &raw const (*(*this).this_).__bucket_list,
-                            __constrain_hash_2(
-                                __hash_node_base::__hash((*unique_ptr_2::arrow(&raw const h)).base.__next),
-                                bc,
-                            ),
-                        ) = __hash_node_base::__ptr(
-                            unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeNodeI32Pair>
-                        );
-                    }
-                } else {
-                    (*unique_ptr_2::arrow(&raw const h)).base.__next = (*pn).__next;
-                    (*pn).__next = unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeNodeI32Pair>;
-                }
-                nd = unique_ptr_2::release(&raw mut h) as *mut __hash_node_base<*mut HashNodeNodeI32Pair>;
-                // increment size
-                let p = HashTableNodeI32Pair::size_mut((*this).this_);
-                *p = (*p).wrapping_add(1);
-                inserted = true;
+            rt::scoped!(unique_ptr_2<HashNodeNodeI32Pair, __hash_node_destructor<ZoneAllocator<HashNodeNodeI32Pair>>>, h = self.this_.__construct_node_hash_tuple(hash, __args2, __args2_2, __args2_3));
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
+                chash = __constrain_hash_2(hash, bc);
             }
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.m().__next = pn.__next;
+                pn.m().__next = __hash_node_base::<Ptr<HashNodeNodeI32Pair>>::__ptr(&*h.get());
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.__next.__hash(), bc)).m() =
+                        __hash_node_base::<Ptr<HashNodeNodeI32Pair>>::__ptr(&*h.get());
+                }
+            } else {
+                h.m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
+            }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
         }
         pair::with_u1(__hash_iterator::with_node(nd), inserted)
     }
@@ -2634,368 +1556,130 @@ impl HashTableEmplaceUniqueClosureI32PairTuple {
 impl HashTableEmplaceUniqueClosureIsizePair {
     #[inline]
     pub unsafe fn call_isize(
-        this: *const Self,
-        __key: *const pair<isize, i8>,
-        __args2: *const piecewise_construct_t,
-        __args2_2: *mut tuple_1<*const pair<isize, i8>>,
-        __args2_3: *mut tuple_0,
-    ) -> pair<__hash_iterator<*mut HashNodeNodeIsizePair>, bool> {
-        let hash = (*HashTableNodeIsizePair::hash_function_mut((*this).this_)).call_value(__key);
-        let mut bc = HashTableNodeIsizePair::bucket_count((*this).this_);
+        &self,
+        __key: Ptr<pair<isize, i8>>,
+        __args2: Ptr<piecewise_construct_t>,
+        __args2_2: Ptr<tuple_1<Ptr<pair<isize, i8>>>>,
+        __args2_3: Ptr<tuple_0>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeNodeIsizePair>>, bool> {
+        let hash = self.this_.hash_function_mut().call_value::<isize, i8>(__key);
+        let mut bc = self.this_.bucket_count();
         let mut inserted = false;
-        let mut nd = ptr::null_mut::<__hash_node_base<*mut HashNodeNodeIsizePair>>();
+        let mut nd = Ptr::<__hash_node_base<Ptr<HashNodeNodeIsizePair>>>::null();
         let mut chash: usize = 0;
         '__done: {
             if bc != 0 {
                 chash = __constrain_hash_2(hash, bc);
-                nd = *UniquePtrArrayIsizePair::index(&raw const (*(*this).this_).__bucket_list, chash);
+                nd = *self.this_.__bucket_list.index(chash);
                 if !nd.is_null() {
-                    nd = (*nd).__next;
-                    while !nd.is_null()
-                        && (__hash_node_base::__hash(nd) == hash
-                            || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                    {
-                        if __hash_node_base::__hash(nd) == hash
-                            && (*HashTableNodeIsizePair::key_eq_mut((*this).this_)).call_value_3(
-                                HashNodeNodeIsizePair::__get_value(__hash_node_base::__upcast(nd)),
-                                *__key,
-                            )
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash
+                            && self.this_.key_eq_mut().call_value_3(nd.__upcast().__get_value(), *__key)
                         {
                             break '__done;
                         }
-                        nd = (*nd).__next;
+                        nd = nd.__next;
                     }
                 }
             }
-            {
-                rt::scoped!(unique_ptr_2<HashNodeNodeIsizePair, __hash_node_destructor<ZoneAllocator<HashNodeNodeIsizePair>>>, h = HashTableNodeIsizePair::__construct_node_hash_piecewise_construct_t::<tuple_1<*const pair<isize, i8>>, ()>((*this).this_, hash, __args2, __args2_2, __args2_3));
-                if (*HashTableNodeIsizePair::size_mut((*this).this_)).wrapping_add(1) as f32
-                    > bc as f32 * *HashTableNodeIsizePair::max_load_factor_mut((*this).this_)
-                {
-                    HashTableNodeIsizePair::__rehash_unique(
-                        (*this).this_,
-                        2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(
-                            ceil_2(
-                                (*HashTableNodeIsizePair::size_mut((*this).this_)).wrapping_add(1) as f32
-                                    / *HashTableNodeIsizePair::max_load_factor_mut((*this).this_),
-                            ),
-                        )),
-                    );
-                    bc = HashTableNodeIsizePair::bucket_count((*this).this_);
-                    chash = __constrain_hash_2(hash, bc);
-                }
-                // insert_after __bucket_list_[__chash], or __first_node if bucket is null
-                let mut pn = *UniquePtrArrayIsizePair::index(&raw const (*(*this).this_).__bucket_list, chash);
-                if pn.is_null() {
-                    pn = __hash_node_base::__ptr(&raw mut (*(*this).this_).__first_node);
-                    (*unique_ptr_2::arrow(&raw const h)).base.__next = (*pn).__next;
-                    (*pn).__next = __hash_node_base::__ptr(
-                        unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeNodeIsizePair>
-                    );
-                    // fix up __bucket_list_
-                    *UniquePtrArrayIsizePair::index(&raw const (*(*this).this_).__bucket_list, chash) = pn;
-                    if !(*unique_ptr_2::arrow(&raw const h)).base.__next.is_null() {
-                        *UniquePtrArrayIsizePair::index(
-                            &raw const (*(*this).this_).__bucket_list,
-                            __constrain_hash_2(
-                                __hash_node_base::__hash((*unique_ptr_2::arrow(&raw const h)).base.__next),
-                                bc,
-                            ),
-                        ) = __hash_node_base::__ptr(
-                            unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeNodeIsizePair>
-                        );
-                    }
-                } else {
-                    (*unique_ptr_2::arrow(&raw const h)).base.__next = (*pn).__next;
-                    (*pn).__next = unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeNodeIsizePair>;
-                }
-                nd = unique_ptr_2::release(&raw mut h) as *mut __hash_node_base<*mut HashNodeNodeIsizePair>;
-                // increment size
-                let p = HashTableNodeIsizePair::size_mut((*this).this_);
-                *p = (*p).wrapping_add(1);
-                inserted = true;
+            rt::scoped!(unique_ptr_2<HashNodeNodeIsizePair, __hash_node_destructor<ZoneAllocator<HashNodeNodeIsizePair>>>, h = self.this_.__construct_node_hash_tuple(hash, __args2, __args2_2, __args2_3));
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
+                chash = __constrain_hash_2(hash, bc);
             }
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.m().__next = pn.__next;
+                pn.m().__next = __hash_node_base::<Ptr<HashNodeNodeIsizePair>>::__ptr(&*h.get());
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.__next.__hash(), bc)).m() =
+                        __hash_node_base::<Ptr<HashNodeNodeIsizePair>>::__ptr(&*h.get());
+                }
+            } else {
+                h.m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
+            }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
         }
         pair::with_u1(__hash_iterator::with_node(nd), inserted)
     }
 }
 
-impl HashTableEmplaceUniqueClosureValueNodeTuple {
+impl HashTableEmplaceUniqueClosureValueNode {
     #[inline]
     pub unsafe fn call_value_node(
-        this: *const Self,
-        __key: *const TupleValueNode,
-        __args2: *const piecewise_construct_t,
-        __args2_2: *mut tuple_1<*const TupleValueNode>,
-        __args2_3: *mut tuple_0,
-    ) -> pair<__hash_iterator<*mut HashNodeNodeValueNode>, bool> {
-        let hash = (*HashTableNodeValueNode::hash_function_mut((*this).this_)).call_value(__key);
-        let mut bc = HashTableNodeValueNode::bucket_count((*this).this_);
+        &self,
+        __key: Ptr<tuple_3<Ptr<ValueNode>>>,
+        __args2: Ptr<piecewise_construct_t>,
+        __args2_2: Ptr<tuple_1<Ptr<tuple_3<Ptr<ValueNode>>>>>,
+        __args2_3: Ptr<tuple_0>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeNodeValueNode>>, bool> {
+        let hash = self.this_.hash_function_mut().call_value::<Ptr<ValueNode>, i32>(__key);
+        let mut bc = self.this_.bucket_count();
         let mut inserted = false;
-        let mut nd = ptr::null_mut::<__hash_node_base<*mut HashNodeNodeValueNode>>();
+        let mut nd = Ptr::<__hash_node_base<Ptr<HashNodeNodeValueNode>>>::null();
         let mut chash: usize = 0;
         '__done: {
             if bc != 0 {
                 chash = __constrain_hash_2(hash, bc);
-                nd = *UniquePtrArrayTuple::index(&raw const (*(*this).this_).__bucket_list, chash);
+                nd = *self.this_.__bucket_list.index(chash);
                 if !nd.is_null() {
-                    nd = (*nd).__next;
-                    while !nd.is_null()
-                        && (__hash_node_base::__hash(nd) == hash
-                            || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                    {
-                        if __hash_node_base::__hash(nd) == hash
-                            && (*HashTableNodeValueNode::key_eq_mut((*this).this_))
-                                .call_value_2(HashNodeNodeValueNode::__get_value(__hash_node_base::__upcast(nd)), __key)
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash
+                            && self.this_.key_eq_mut().call_value_2(nd.__upcast().__get_value(), __key)
                         {
                             break '__done;
                         }
-                        nd = (*nd).__next;
+                        nd = nd.__next;
                     }
                 }
             }
-            {
-                rt::scoped!(unique_ptr_2<HashNodeNodeValueNode, __hash_node_destructor<ZoneAllocator<HashNodeNodeValueNode>>>, h = HashTableNodeValueNode::__construct_node_hash_piecewise_construct_t::<tuple_1<*const TupleValueNode>, ()>((*this).this_, hash, __args2, __args2_2, __args2_3));
-                if (*HashTableNodeValueNode::size_mut((*this).this_)).wrapping_add(1) as f32
-                    > bc as f32 * *HashTableNodeValueNode::max_load_factor_mut((*this).this_)
-                {
-                    HashTableNodeValueNode::__rehash_unique(
-                        (*this).this_,
-                        2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(
-                            ceil_2(
-                                (*HashTableNodeValueNode::size_mut((*this).this_)).wrapping_add(1) as f32
-                                    / *HashTableNodeValueNode::max_load_factor_mut((*this).this_),
-                            ),
-                        )),
-                    );
-                    bc = HashTableNodeValueNode::bucket_count((*this).this_);
-                    chash = __constrain_hash_2(hash, bc);
-                }
-                // insert_after __bucket_list_[__chash], or __first_node if bucket is null
-                let mut pn = *UniquePtrArrayTuple::index(&raw const (*(*this).this_).__bucket_list, chash);
-                if pn.is_null() {
-                    pn = __hash_node_base::__ptr(&raw mut (*(*this).this_).__first_node);
-                    (*unique_ptr_2::arrow(&raw const h)).base.__next = (*pn).__next;
-                    (*pn).__next = __hash_node_base::__ptr(
-                        unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeNodeValueNode>
-                    );
-                    // fix up __bucket_list_
-                    *UniquePtrArrayTuple::index(&raw const (*(*this).this_).__bucket_list, chash) = pn;
-                    if !(*unique_ptr_2::arrow(&raw const h)).base.__next.is_null() {
-                        *UniquePtrArrayTuple::index(
-                            &raw const (*(*this).this_).__bucket_list,
-                            __constrain_hash_2(
-                                __hash_node_base::__hash((*unique_ptr_2::arrow(&raw const h)).base.__next),
-                                bc,
-                            ),
-                        ) = __hash_node_base::__ptr(
-                            unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeNodeValueNode>
-                        );
-                    }
-                } else {
-                    (*unique_ptr_2::arrow(&raw const h)).base.__next = (*pn).__next;
-                    (*pn).__next = unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeNodeValueNode>;
-                }
-                nd = unique_ptr_2::release(&raw mut h) as *mut __hash_node_base<*mut HashNodeNodeValueNode>;
-                // increment size
-                let p = HashTableNodeValueNode::size_mut((*this).this_);
-                *p = (*p).wrapping_add(1);
-                inserted = true;
-            }
-        }
-        pair::with_u1(__hash_iterator::with_node(nd), inserted)
-    }
-}
-
-impl HashTableEmplaceUniqueClosureVoidUsize {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        __key: *const usize,
-        __args2: *const usize,
-        __args2_2: *const *mut rt::c_void,
-    ) -> pair<__hash_iterator<*mut HashNodeVoidUsize>, bool> {
-        let hash = (*HashTableVoidUsize::hash_function_mut((*this).this_)).call_value(*__key);
-        let mut bc = HashTableVoidUsize::bucket_count((*this).this_);
-        let mut inserted = false;
-        let mut nd = ptr::null_mut::<__hash_node_base<*mut HashNodeVoidUsize>>();
-        let mut chash: usize = 0;
-        '__done: {
-            if bc != 0 {
+            rt::scoped!(unique_ptr_2<HashNodeNodeValueNode, __hash_node_destructor<ZoneAllocator<HashNodeNodeValueNode>>>, h = self.this_.__construct_node_hash_tuple(hash, __args2, __args2_2, __args2_3));
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
                 chash = __constrain_hash_2(hash, bc);
-                nd = *UniquePtrArrayUsizeHashValueType_12::index(&raw const (*(*this).this_).__bucket_list, chash);
-                if !nd.is_null() {
-                    nd = (*nd).__next;
-                    while !nd.is_null()
-                        && (__hash_node_base::__hash(nd) == hash
-                            || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                    {
-                        if __hash_node_base::__hash(nd) == hash
-                            && (*HashTableVoidUsize::key_eq_mut((*this).this_))
-                                .call_value(*HashNodeVoidUsize::__get_value(__hash_node_base::__upcast(nd)), *__key)
-                        {
-                            break '__done;
-                        }
-                        nd = (*nd).__next;
-                    }
-                }
             }
-            {
-                rt::scoped!(unique_ptr_2<HashNodeVoidUsize, __hash_node_destructor<allocator<HashNodeVoidUsize>>>, h = HashTableVoidUsize::__construct_node_hash_usize::<*const usize, *const *mut rt::c_void, usize, *mut rt::c_void>((*this).this_, hash, *__args2, *__args2_2));
-                if (*HashTableVoidUsize::size_mut((*this).this_)).wrapping_add(1) as f32
-                    > bc as f32 * *HashTableVoidUsize::max_load_factor_mut((*this).this_)
-                {
-                    HashTableVoidUsize::__rehash_unique(
-                        (*this).this_,
-                        2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(
-                            ceil_2(
-                                (*HashTableVoidUsize::size_mut((*this).this_)).wrapping_add(1) as f32
-                                    / *HashTableVoidUsize::max_load_factor_mut((*this).this_),
-                            ),
-                        )),
-                    );
-                    bc = HashTableVoidUsize::bucket_count((*this).this_);
-                    chash = __constrain_hash_2(hash, bc);
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.m().__next = pn.__next;
+                pn.m().__next = __hash_node_base::<Ptr<HashNodeNodeValueNode>>::__ptr(&*h.get());
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.__next.__hash(), bc)).m() =
+                        __hash_node_base::<Ptr<HashNodeNodeValueNode>>::__ptr(&*h.get());
                 }
-                // insert_after __bucket_list_[__chash], or __first_node if bucket is null
-                let mut pn =
-                    *UniquePtrArrayUsizeHashValueType_12::index(&raw const (*(*this).this_).__bucket_list, chash);
-                if pn.is_null() {
-                    pn = __hash_node_base::__ptr(&raw mut (*(*this).this_).__first_node);
-                    (*(unique_ptr_2::arrow(&raw const h) as *mut __hash_node_base<*mut HashNodeVoidUsize>)).__next =
-                        (*pn).__next;
-                    (*pn).__next = __hash_node_base::__ptr(
-                        unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeVoidUsize>
-                    );
-                    // fix up __bucket_list_
-                    *UniquePtrArrayUsizeHashValueType_12::index(&raw const (*(*this).this_).__bucket_list, chash) = pn;
-                    if !(*(unique_ptr_2::arrow(&raw const h) as *mut __hash_node_base<*mut HashNodeVoidUsize>))
-                        .__next
-                        .is_null()
-                    {
-                        *UniquePtrArrayUsizeHashValueType_12::index(
-                            &raw const (*(*this).this_).__bucket_list,
-                            __constrain_hash_2(
-                                __hash_node_base::__hash(
-                                    (*(unique_ptr_2::arrow(&raw const h)
-                                        as *mut __hash_node_base<*mut HashNodeVoidUsize>))
-                                        .__next,
-                                ),
-                                bc,
-                            ),
-                        ) = __hash_node_base::__ptr(
-                            unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeVoidUsize>
-                        );
-                    }
-                } else {
-                    (*(unique_ptr_2::arrow(&raw const h) as *mut __hash_node_base<*mut HashNodeVoidUsize>)).__next =
-                        (*pn).__next;
-                    (*pn).__next = unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeVoidUsize>;
-                }
-                nd = unique_ptr_2::release(&raw mut h) as *mut __hash_node_base<*mut HashNodeVoidUsize>;
-                // increment size
-                let p = HashTableVoidUsize::size_mut((*this).this_);
-                *p = (*p).wrapping_add(1);
-                inserted = true;
+            } else {
+                h.m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
             }
-        }
-        pair::with_u1(__hash_iterator::with_node(nd), inserted)
-    }
-}
-
-impl HashTableEmplaceUniqueClosureCallProbability {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        __key: *const Builtin,
-        __args2: *const Builtin,
-        __args2_2: *mut CallProbability,
-    ) -> pair<__hash_iterator<*mut HashNodeCallProbability>, bool> {
-        let hash = (*HashTableCallProbability::hash_function_mut((*this).this_)).call_value_2(*__key);
-        let mut bc = HashTableCallProbability::bucket_count((*this).this_);
-        let mut inserted = false;
-        let mut nd = ptr::null_mut::<__hash_node_base<*mut HashNodeCallProbability>>();
-        let mut chash: usize = 0;
-        '__done: {
-            if bc != 0 {
-                chash = __constrain_hash_2(hash, bc);
-                nd = *UniquePtrArrayBuiltin_4::index(&raw const (*(*this).this_).__bucket_list, chash);
-                if !nd.is_null() {
-                    nd = (*nd).__next;
-                    while !nd.is_null()
-                        && (__hash_node_base::__hash(nd) == hash
-                            || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                    {
-                        if __hash_node_base::__hash(nd) == hash
-                            && (*HashTableCallProbability::key_eq_mut((*this).this_)).call_value(
-                                *HashNodeCallProbability::__get_value(__hash_node_base::__upcast(nd)),
-                                *__key,
-                            )
-                        {
-                            break '__done;
-                        }
-                        nd = (*nd).__next;
-                    }
-                }
-            }
-            {
-                rt::scoped!(unique_ptr_2<HashNodeCallProbability, __hash_node_destructor<allocator<HashNodeCallProbability>>>, h = HashTableCallProbability::__construct_node_hash_usize::<*const Builtin, *mut CallProbability, Builtin, CallProbability>((*this).this_, hash, *__args2, *__args2_2));
-                if (*HashTableCallProbability::size_mut((*this).this_)).wrapping_add(1) as f32
-                    > bc as f32 * *HashTableCallProbability::max_load_factor_mut((*this).this_)
-                {
-                    HashTableCallProbability::__rehash_unique(
-                        (*this).this_,
-                        2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(
-                            ceil_2(
-                                (*HashTableCallProbability::size_mut((*this).this_)).wrapping_add(1) as f32
-                                    / *HashTableCallProbability::max_load_factor_mut((*this).this_),
-                            ),
-                        )),
-                    );
-                    bc = HashTableCallProbability::bucket_count((*this).this_);
-                    chash = __constrain_hash_2(hash, bc);
-                }
-                // insert_after __bucket_list_[__chash], or __first_node if bucket is null
-                let mut pn = *UniquePtrArrayBuiltin_4::index(&raw const (*(*this).this_).__bucket_list, chash);
-                if pn.is_null() {
-                    pn = __hash_node_base::__ptr(&raw mut (*(*this).this_).__first_node);
-                    (*(unique_ptr_2::arrow(&raw const h) as *mut __hash_node_base<*mut HashNodeCallProbability>))
-                        .__next = (*pn).__next;
-                    (*pn).__next = __hash_node_base::__ptr(
-                        unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeCallProbability>
-                    );
-                    // fix up __bucket_list_
-                    *UniquePtrArrayBuiltin_4::index(&raw const (*(*this).this_).__bucket_list, chash) = pn;
-                    if !(*(unique_ptr_2::arrow(&raw const h) as *mut __hash_node_base<*mut HashNodeCallProbability>))
-                        .__next
-                        .is_null()
-                    {
-                        *UniquePtrArrayBuiltin_4::index(
-                            &raw const (*(*this).this_).__bucket_list,
-                            __constrain_hash_2(
-                                __hash_node_base::__hash(
-                                    (*(unique_ptr_2::arrow(&raw const h)
-                                        as *mut __hash_node_base<*mut HashNodeCallProbability>))
-                                        .__next,
-                                ),
-                                bc,
-                            ),
-                        ) = __hash_node_base::__ptr(
-                            unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeCallProbability>
-                        );
-                    }
-                } else {
-                    (*(unique_ptr_2::arrow(&raw const h) as *mut __hash_node_base<*mut HashNodeCallProbability>))
-                        .__next = (*pn).__next;
-                    (*pn).__next =
-                        unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeCallProbability>;
-                }
-                nd = unique_ptr_2::release(&raw mut h) as *mut __hash_node_base<*mut HashNodeCallProbability>;
-                // increment size
-                let p = HashTableCallProbability::size_mut((*this).this_);
-                *p = (*p).wrapping_add(1);
-                inserted = true;
-            }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
         }
         pair::with_u1(__hash_iterator::with_node(nd), inserted)
     }
@@ -3003,96 +1687,65 @@ impl HashTableEmplaceUniqueClosureCallProbability {
 
 impl HashTableEmplaceUniqueClosureCodeEntryAndPosition {
     #[inline]
-    pub unsafe fn call_code_entry_and_position(
-        this: *const Self,
-        __key: *const CodeEntryAndPosition,
-        __args2: *const piecewise_construct_t,
-        __args2_2: *mut tuple_1_2<*mut CodeEntryAndPosition>,
-        __args2_3: *mut tuple_0,
-    ) -> pair<__hash_iterator<*mut HashNodeProfileNode>, bool> {
-        let hash = (*HashTableProfileNode::hash_function_mut((*this).this_)).call_value(*__key);
-        let mut bc = HashTableProfileNode::bucket_count((*this).this_);
+    pub unsafe fn call(
+        &self,
+        __key: Ptr<CodeEntryAndPosition>,
+        __args2: Ptr<piecewise_construct_t>,
+        __args2_2: Ptr<tuple_1<Ptr<CodeEntryAndPosition>>>,
+        __args2_3: Ptr<tuple_0>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeProfileNode>>, bool> {
+        let hash = self.this_.hash_function_mut().call_value(*__key);
+        let mut bc = self.this_.bucket_count();
         let mut inserted = false;
-        let mut nd = ptr::null_mut::<__hash_node_base<*mut HashNodeProfileNode>>();
+        let mut nd = Ptr::<__hash_node_base<Ptr<HashNodeProfileNode>>>::null();
         let mut chash: usize = 0;
         '__done: {
             if bc != 0 {
                 chash = __constrain_hash_2(hash, bc);
-                nd = *UniquePtrArrayCodeEntryAndPosition::index(&raw const (*(*this).this_).__bucket_list, chash);
+                nd = *self.this_.__bucket_list.index(chash);
                 if !nd.is_null() {
-                    nd = (*nd).__next;
-                    while !nd.is_null()
-                        && (__hash_node_base::__hash(nd) == hash
-                            || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                    {
-                        if __hash_node_base::__hash(nd) == hash
-                            && (*HashTableProfileNode::key_eq_mut((*this).this_))
-                                .call_value(HashNodeProfileNode::__get_value(__hash_node_base::__upcast(nd)), *__key)
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash
+                            && self.this_.key_eq_mut().call_value(nd.__upcast().__get_value(), *__key)
                         {
                             break '__done;
                         }
-                        nd = (*nd).__next;
+                        nd = nd.__next;
                     }
                 }
             }
-            {
-                rt::scoped!(unique_ptr_2<HashNodeProfileNode, __hash_node_destructor<allocator<HashNodeProfileNode>>>, h = HashTableProfileNode::__construct_node_hash_tuple_tuple::<tuple_1_2<*mut CodeEntryAndPosition>, ()>((*this).this_, hash, *__args2, *__args2_2, *__args2_3));
-                if (*HashTableProfileNode::size_mut((*this).this_)).wrapping_add(1) as f32
-                    > bc as f32 * *HashTableProfileNode::max_load_factor_mut((*this).this_)
-                {
-                    HashTableProfileNode::__rehash_unique(
-                        (*this).this_,
-                        2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(
-                            ceil_2(
-                                (*HashTableProfileNode::size_mut((*this).this_)).wrapping_add(1) as f32
-                                    / *HashTableProfileNode::max_load_factor_mut((*this).this_),
-                            ),
-                        )),
-                    );
-                    bc = HashTableProfileNode::bucket_count((*this).this_);
-                    chash = __constrain_hash_2(hash, bc);
-                }
-                // insert_after __bucket_list_[__chash], or __first_node if bucket is null
-                let mut pn =
-                    *UniquePtrArrayCodeEntryAndPosition::index(&raw const (*(*this).this_).__bucket_list, chash);
-                if pn.is_null() {
-                    pn = __hash_node_base::__ptr(&raw mut (*(*this).this_).__first_node);
-                    (*(unique_ptr_2::arrow(&raw const h) as *mut __hash_node_base<*mut HashNodeProfileNode>)).__next =
-                        (*pn).__next;
-                    (*pn).__next = __hash_node_base::__ptr(
-                        unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeProfileNode>
-                    );
-                    // fix up __bucket_list_
-                    *UniquePtrArrayCodeEntryAndPosition::index(&raw const (*(*this).this_).__bucket_list, chash) = pn;
-                    if !(*(unique_ptr_2::arrow(&raw const h) as *mut __hash_node_base<*mut HashNodeProfileNode>))
-                        .__next
-                        .is_null()
-                    {
-                        *UniquePtrArrayCodeEntryAndPosition::index(
-                            &raw const (*(*this).this_).__bucket_list,
-                            __constrain_hash_2(
-                                __hash_node_base::__hash(
-                                    (*(unique_ptr_2::arrow(&raw const h)
-                                        as *mut __hash_node_base<*mut HashNodeProfileNode>))
-                                        .__next,
-                                ),
-                                bc,
-                            ),
-                        ) = __hash_node_base::__ptr(
-                            unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeProfileNode>
-                        );
-                    }
-                } else {
-                    (*(unique_ptr_2::arrow(&raw const h) as *mut __hash_node_base<*mut HashNodeProfileNode>)).__next =
-                        (*pn).__next;
-                    (*pn).__next = unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeProfileNode>;
-                }
-                nd = unique_ptr_2::release(&raw mut h) as *mut __hash_node_base<*mut HashNodeProfileNode>;
-                // increment size
-                let p = HashTableProfileNode::size_mut((*this).this_);
-                *p = (*p).wrapping_add(1);
-                inserted = true;
+            rt::scoped!(unique_ptr_2<HashNodeProfileNode, __hash_node_destructor<allocator<HashNodeProfileNode>>>, h = self.this_.__construct_node_hash_piecewise_construct_t_tuple_2::<tuple_0>(hash, *__args2, *__args2_2, *__args2_3));
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
+                chash = __constrain_hash_2(hash, bc);
             }
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.m().__next = pn.__next;
+                pn.m().__next = __hash_node_base::<Ptr<HashNodeProfileNode>>::__ptr(&*h.get());
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.__next.__hash(), bc)).m() =
+                        __hash_node_base::<Ptr<HashNodeProfileNode>>::__ptr(&*h.get());
+                }
+            } else {
+                h.m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
+            }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
         }
         pair::with_u1(__hash_iterator::with_node(nd), inserted)
     }
@@ -3101,87 +1754,63 @@ impl HashTableEmplaceUniqueClosureCodeEntryAndPosition {
 impl HashTableEmplaceUniqueClosureModuleTypeIndex {
     #[inline]
     pub unsafe fn call_function_sig(
-        this: *const Self,
-        __key: *const FunctionSig,
-        __args2: *const FunctionSig,
-        __args2_2: *mut ModuleTypeIndex,
-    ) -> pair<__hash_iterator<*mut HashNodeModuleTypeIndex>, bool> {
-        let hash = (*HashTableModuleTypeIndex::hash_function_mut((*this).this_)).call_value_function_sig(__key);
-        let mut bc = HashTableModuleTypeIndex::bucket_count((*this).this_);
+        &self,
+        __key: Ptr<FunctionSig>,
+        __args2: Ptr<FunctionSig>,
+        __args2_2: Ptr<ModuleTypeIndex>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeModuleTypeIndex>>, bool> {
+        let hash = self.this_.hash_function_mut().call_value_3(__key);
+        let mut bc = self.this_.bucket_count();
         let mut inserted = false;
-        let mut nd = ptr::null_mut::<__hash_node_base<*mut HashNodeModuleTypeIndex>>();
+        let mut nd = Ptr::<__hash_node_base<Ptr<HashNodeModuleTypeIndex>>>::null();
         let mut chash: usize = 0;
         '__done: {
             if bc != 0 {
                 chash = __constrain_hash_2(hash, bc);
-                nd = *UniquePtrArrayFunctionSig::index(&raw const (*(*this).this_).__bucket_list, chash);
+                nd = *self.this_.__bucket_list.index(chash);
                 if !nd.is_null() {
-                    nd = (*nd).__next;
-                    while !nd.is_null()
-                        && (__hash_node_base::__hash(nd) == hash
-                            || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                    {
-                        if __hash_node_base::__hash(nd) == hash
-                            && (*HashTableModuleTypeIndex::key_eq_mut((*this).this_)).call_value_2(
-                                HashNodeModuleTypeIndex::__get_value(__hash_node_base::__upcast(nd)),
-                                __key,
-                            )
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash
+                            && self.this_.key_eq_mut().call_value_2(nd.__upcast().__get_value(), __key)
                         {
                             break '__done;
                         }
-                        nd = (*nd).__next;
+                        nd = nd.__next;
                     }
                 }
             }
-            {
-                rt::scoped!(unique_ptr_2<HashNodeModuleTypeIndex, __hash_node_destructor<ZoneAllocator<HashNodeModuleTypeIndex>>>, h = HashTableModuleTypeIndex::__construct_node_hash_function_sig((*this).this_, hash, __args2, __args2_2));
-                if (*HashTableModuleTypeIndex::size_mut((*this).this_)).wrapping_add(1) as f32
-                    > bc as f32 * *HashTableModuleTypeIndex::max_load_factor_mut((*this).this_)
-                {
-                    HashTableModuleTypeIndex::__rehash_unique(
-                        (*this).this_,
-                        2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(
-                            ceil_2(
-                                (*HashTableModuleTypeIndex::size_mut((*this).this_)).wrapping_add(1) as f32
-                                    / *HashTableModuleTypeIndex::max_load_factor_mut((*this).this_),
-                            ),
-                        )),
-                    );
-                    bc = HashTableModuleTypeIndex::bucket_count((*this).this_);
-                    chash = __constrain_hash_2(hash, bc);
-                }
-                // insert_after __bucket_list_[__chash], or __first_node if bucket is null
-                let mut pn = *UniquePtrArrayFunctionSig::index(&raw const (*(*this).this_).__bucket_list, chash);
-                if pn.is_null() {
-                    pn = __hash_node_base::__ptr(&raw mut (*(*this).this_).__first_node);
-                    (*unique_ptr_2::arrow(&raw const h)).base.__next = (*pn).__next;
-                    (*pn).__next = __hash_node_base::__ptr(
-                        unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeModuleTypeIndex>
-                    );
-                    // fix up __bucket_list_
-                    *UniquePtrArrayFunctionSig::index(&raw const (*(*this).this_).__bucket_list, chash) = pn;
-                    if !(*unique_ptr_2::arrow(&raw const h)).base.__next.is_null() {
-                        *UniquePtrArrayFunctionSig::index(
-                            &raw const (*(*this).this_).__bucket_list,
-                            __constrain_hash_2(
-                                __hash_node_base::__hash((*unique_ptr_2::arrow(&raw const h)).base.__next),
-                                bc,
-                            ),
-                        ) = __hash_node_base::__ptr(
-                            unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeModuleTypeIndex>
-                        );
-                    }
-                } else {
-                    (*unique_ptr_2::arrow(&raw const h)).base.__next = (*pn).__next;
-                    (*pn).__next =
-                        unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodeModuleTypeIndex>;
-                }
-                nd = unique_ptr_2::release(&raw mut h) as *mut __hash_node_base<*mut HashNodeModuleTypeIndex>;
-                // increment size
-                let p = HashTableModuleTypeIndex::size_mut((*this).this_);
-                *p = (*p).wrapping_add(1);
-                inserted = true;
+            rt::scoped!(unique_ptr_2<HashNodeModuleTypeIndex, __hash_node_destructor<ZoneAllocator<HashNodeModuleTypeIndex>>>, h = self.this_.__construct_node_hash_module_type_index(hash, __args2, __args2_2));
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
+                chash = __constrain_hash_2(hash, bc);
             }
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.m().__next = pn.__next;
+                pn.m().__next = __hash_node_base::<Ptr<HashNodeModuleTypeIndex>>::__ptr(&*h.get());
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.__next.__hash(), bc)).m() =
+                        __hash_node_base::<Ptr<HashNodeModuleTypeIndex>>::__ptr(&*h.get());
+                }
+            } else {
+                h.m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
+            }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
         }
         pair::with_u1(__hash_iterator::with_node(nd), inserted)
     }
@@ -3190,87 +1819,61 @@ impl HashTableEmplaceUniqueClosureModuleTypeIndex {
 impl HashTableEmplaceUniqueClosurePropertyAccessTarget {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
-        __key: *const PropertyAccessTarget,
-        __args2: *mut pair<PropertyAccessTarget, PropertyAccessInfo>,
-    ) -> pair<__hash_iterator<*mut HashNodePropertyAccessInfo>, bool> {
-        let hash = (*HashTablePropertyAccessInfo::hash_function_mut((*this).this_)).call_value(__key);
-        let mut bc = HashTablePropertyAccessInfo::bucket_count((*this).this_);
+        &self,
+        __key: Ptr<PropertyAccessTarget>,
+        __args2: Ptr<pair<PropertyAccessTarget, PropertyAccessInfo>>,
+    ) -> pair<__hash_iterator<Ptr<HashNodePropertyAccessInfo>>, bool> {
+        let hash = self.this_.hash_function_mut().call_value(__key);
+        let mut bc = self.this_.bucket_count();
         let mut inserted = false;
-        let mut nd = ptr::null_mut::<__hash_node_base<*mut HashNodePropertyAccessInfo>>();
+        let mut nd = Ptr::<__hash_node_base<Ptr<HashNodePropertyAccessInfo>>>::null();
         let mut chash: usize = 0;
         '__done: {
             if bc != 0 {
                 chash = __constrain_hash_2(hash, bc);
-                nd = *UniquePtrArrayPropertyAccessTarget::index(&raw const (*(*this).this_).__bucket_list, chash);
+                nd = *self.this_.__bucket_list.index(chash);
                 if !nd.is_null() {
-                    nd = (*nd).__next;
-                    while !nd.is_null()
-                        && (__hash_node_base::__hash(nd) == hash
-                            || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                    {
-                        if __hash_node_base::__hash(nd) == hash
-                            && (*HashTablePropertyAccessInfo::key_eq_mut((*this).this_)).call_value(
-                                HashNodePropertyAccessInfo::__get_value(__hash_node_base::__upcast(nd)),
-                                __key,
-                            )
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash && self.this_.key_eq_mut().call_value(nd.__upcast().__get_value(), __key)
                         {
                             break '__done;
                         }
-                        nd = (*nd).__next;
+                        nd = nd.__next;
                     }
                 }
             }
-            {
-                rt::scoped!(unique_ptr_2<HashNodePropertyAccessInfo, __hash_node_destructor<ZoneAllocator<HashNodePropertyAccessInfo>>>, h = HashTablePropertyAccessInfo::__construct_node_hash_pair((*this).this_, hash, __args2));
-                if (*HashTablePropertyAccessInfo::size_mut((*this).this_)).wrapping_add(1) as f32
-                    > bc as f32 * *HashTablePropertyAccessInfo::max_load_factor_mut((*this).this_)
-                {
-                    HashTablePropertyAccessInfo::__rehash_unique(
-                        (*this).this_,
-                        2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(
-                            ceil_2(
-                                (*HashTablePropertyAccessInfo::size_mut((*this).this_)).wrapping_add(1) as f32
-                                    / *HashTablePropertyAccessInfo::max_load_factor_mut((*this).this_),
-                            ),
-                        )),
-                    );
-                    bc = HashTablePropertyAccessInfo::bucket_count((*this).this_);
-                    chash = __constrain_hash_2(hash, bc);
-                }
-                // insert_after __bucket_list_[__chash], or __first_node if bucket is null
-                let mut pn =
-                    *UniquePtrArrayPropertyAccessTarget::index(&raw const (*(*this).this_).__bucket_list, chash);
-                if pn.is_null() {
-                    pn = __hash_node_base::__ptr(&raw mut (*(*this).this_).__first_node);
-                    (*unique_ptr_2::arrow(&raw const h)).base.__next = (*pn).__next;
-                    (*pn).__next = __hash_node_base::__ptr(
-                        unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodePropertyAccessInfo>
-                    );
-                    // fix up __bucket_list_
-                    *UniquePtrArrayPropertyAccessTarget::index(&raw const (*(*this).this_).__bucket_list, chash) = pn;
-                    if !(*unique_ptr_2::arrow(&raw const h)).base.__next.is_null() {
-                        *UniquePtrArrayPropertyAccessTarget::index(
-                            &raw const (*(*this).this_).__bucket_list,
-                            __constrain_hash_2(
-                                __hash_node_base::__hash((*unique_ptr_2::arrow(&raw const h)).base.__next),
-                                bc,
-                            ),
-                        ) =
-                            __hash_node_base::__ptr(unique_ptr_2::get(&raw const h)
-                                as *mut __hash_node_base<*mut HashNodePropertyAccessInfo>);
-                    }
-                } else {
-                    (*unique_ptr_2::arrow(&raw const h)).base.__next = (*pn).__next;
-                    (*pn).__next =
-                        unique_ptr_2::get(&raw const h) as *mut __hash_node_base<*mut HashNodePropertyAccessInfo>;
-                }
-                nd = unique_ptr_2::release(&raw mut h) as *mut __hash_node_base<*mut HashNodePropertyAccessInfo>;
-                // increment size
-                let p = HashTablePropertyAccessInfo::size_mut((*this).this_);
-                *p = (*p).wrapping_add(1);
-                inserted = true;
+            rt::scoped!(unique_ptr_2<HashNodePropertyAccessInfo, __hash_node_destructor<ZoneAllocator<HashNodePropertyAccessInfo>>>, h = self.this_.__construct_node_hash_usize::<pair<PropertyAccessTarget, PropertyAccessInfo>>(hash, __args2));
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
+                chash = __constrain_hash_2(hash, bc);
             }
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.m().__next = pn.__next;
+                pn.m().__next = __hash_node_base::<Ptr<HashNodePropertyAccessInfo>>::__ptr(&*h.get());
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.__next.__hash(), bc)).m() =
+                        __hash_node_base::<Ptr<HashNodePropertyAccessInfo>>::__ptr(&*h.get());
+                }
+            } else {
+                h.m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
+            }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
         }
         pair::with_u1(__hash_iterator::with_node(nd), inserted)
     }
@@ -3279,115 +1882,135 @@ impl HashTableEmplaceUniqueClosurePropertyAccessTarget {
 impl HashTableEmplaceUniqueClosureStackEntryWrapperCacheKey {
     #[inline]
     pub unsafe fn call_stack_entry_wrapper_cache_key(
-        this: *const Self,
-        __key: *const StackEntryWrapperCacheKey,
-        __args2: *const piecewise_construct_t,
-        __args2_2: *mut tuple_1<*const StackEntryWrapperCacheKey>,
-        __args2_3: *mut tuple_0,
-    ) -> pair<__hash_iterator<*mut HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey>, bool> {
-        let hash = (*HashTableWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::hash_function_mut((*this).this_))
-            .call_value(__key);
-        let mut bc = HashTableWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::bucket_count((*this).this_);
+        &self,
+        __key: Ptr<StackEntryWrapperCacheKey>,
+        __args2: Ptr<piecewise_construct_t>,
+        __args2_2: Ptr<tuple_1<Ptr<StackEntryWrapperCacheKey>>>,
+        __args2_3: Ptr<tuple_0>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey>>, bool> {
+        let hash = self.this_.hash_function_mut().call_value(__key);
+        let mut bc = self.this_.bucket_count();
         let mut inserted = false;
-        let mut nd =
-            ptr::null_mut::<__hash_node_base<*mut HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey>>();
+        let mut nd = Ptr::<__hash_node_base<Ptr<HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey>>>::null();
         let mut chash: usize = 0;
         '__done: {
             if bc != 0 {
                 chash = __constrain_hash_2(hash, bc);
-                nd = *UniquePtrArrayStackEntryWrapperCacheKey::index(&raw const (*(*this).this_).__bucket_list, chash);
+                nd = *self.this_.__bucket_list.index(chash);
                 if !nd.is_null() {
-                    nd = (*nd).__next;
-                    while !nd.is_null()
-                        && (__hash_node_base::__hash(nd) == hash
-                            || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                    {
-                        if __hash_node_base::__hash(nd) == hash
-                            && (*HashTableWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::key_eq_mut((*this).this_))
-                                .call_value_3(
-                                    HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::__get_value(
-                                        __hash_node_base::__upcast(nd),
-                                    ),
-                                    *__key,
-                                )
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash
+                            && self.this_.key_eq_mut().call_value_3(nd.__upcast().__get_value(), *__key)
                         {
                             break '__done;
                         }
-                        nd = (*nd).__next;
+                        nd = nd.__next;
                     }
                 }
             }
-            {
-                rt::scoped!(unique_ptr_2<HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey, __hash_node_destructor<allocator<HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey>>>, h = HashTableWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::__construct_node_hash_2::<tuple_1<*const StackEntryWrapperCacheKey>, tuple_0, *const StackEntryWrapperCacheKey>((*this).this_, hash, __args2, __args2_2, __args2_3));
-                if (*HashTableWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::size_mut((*this).this_))
-                    .wrapping_add(1) as f32
-                    > bc as f32
-                        * *HashTableWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::max_load_factor_mut(
-                            (*this).this_,
-                        )
-                {
-                    HashTableWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::__rehash_unique(
-                        (*this).this_,
-                        2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(
-                            ceil_2(
-                                (*HashTableWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::size_mut((*this).this_))
-                                    .wrapping_add(1) as f32
-                                    / *HashTableWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::max_load_factor_mut(
-                                        (*this).this_,
-                                    ),
-                            ),
-                        )),
+            rt::scoped!(unique_ptr_2<HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey, __hash_node_destructor<allocator<HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey>>>, h = self.this_.__construct_node_hash_piecewise_construct_t_tuple::<tuple_0>(hash, __args2, __args2_2, __args2_3));
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
+                chash = __constrain_hash_2(hash, bc);
+            }
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.m().__next = pn.__next;
+                pn.m().__next =
+                    __hash_node_base::<Ptr<HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey>>::__ptr(
+                        &*h.get(),
                     );
-                    bc = HashTableWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::bucket_count((*this).this_);
-                    chash = __constrain_hash_2(hash, bc);
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.__next.__hash(), bc)).m() =
+                        __hash_node_base::<Ptr<HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey>>::__ptr(
+                            &*h.get(),
+                        );
                 }
-                // insert_after __bucket_list_[__chash], or __first_node if bucket is null
-                let mut pn =
-                    *UniquePtrArrayStackEntryWrapperCacheKey::index(&raw const (*(*this).this_).__bucket_list, chash);
-                if pn.is_null() {
-                    pn = __hash_node_base::__ptr(&raw mut (*(*this).this_).__first_node);
-                    (*(unique_ptr_2::arrow(&raw const h)
-                        as *mut __hash_node_base<*mut HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey>))
-                        .__next = (*pn).__next;
-                    (*pn).__next = __hash_node_base::__ptr(unique_ptr_2::get(&raw const h)
-                        as *mut __hash_node_base<*mut HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey>);
-                    // fix up __bucket_list_
-                    *UniquePtrArrayStackEntryWrapperCacheKey::index(&raw const (*(*this).this_).__bucket_list, chash) =
-                        pn;
-                    if !(*(unique_ptr_2::arrow(&raw const h)
-                        as *mut __hash_node_base<*mut HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey>))
-                        .__next
-                        .is_null()
-                    {
-                        *UniquePtrArrayStackEntryWrapperCacheKey::index(
-                            &raw const (*(*this).this_).__bucket_list,
-                            __constrain_hash_2(
-                                __hash_node_base::__hash(
-                                    (*(unique_ptr_2::arrow(&raw const h)
-                                        as *mut __hash_node_base<
-                                            *mut HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey,
-                                        >))
-                                        .__next,
-                                ),
-                                bc,
-                            ),
-                        ) = __hash_node_base::__ptr(unique_ptr_2::get(&raw const h)
-                            as *mut __hash_node_base<*mut HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey>);
-                    }
-                } else {
-                    (*(unique_ptr_2::arrow(&raw const h)
-                        as *mut __hash_node_base<*mut HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey>))
-                        .__next = (*pn).__next;
-                    (*pn).__next = unique_ptr_2::get(&raw const h)
-                        as *mut __hash_node_base<*mut HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey>;
-                }
-                nd = unique_ptr_2::release(&raw mut h)
-                    as *mut __hash_node_base<*mut HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey>;
-                // increment size
-                let p = HashTableWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::size_mut((*this).this_);
-                *p = (*p).wrapping_add(1);
-                inserted = true;
+            } else {
+                h.m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
             }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
+        }
+        pair::with_u1(__hash_iterator::with_node(nd), inserted)
+    }
+}
+
+impl HashTableEmplaceUniqueClosureString16Move {
+    #[inline]
+    pub unsafe fn call_string16(
+        &self,
+        __key: Ptr<String16>,
+        __args2: Ptr<piecewise_construct_t>,
+        __args2_2: Ptr<tuple_1<Ptr<String16>>>,
+        __args2_3: Ptr<tuple_0>,
+    ) -> pair<__hash_iterator<Ptr<HashNodePropertyPreview>>, bool> {
+        let hash = self.this_.hash_function_mut().call_value(__key);
+        let mut bc = self.this_.bucket_count();
+        let mut inserted = false;
+        let mut nd = Ptr::<__hash_node_base<Ptr<HashNodePropertyPreview>>>::null();
+        let mut chash: usize = 0;
+        '__done: {
+            if bc != 0 {
+                chash = __constrain_hash_2(hash, bc);
+                nd = *self.this_.__bucket_list.index(chash);
+                if !nd.is_null() {
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash
+                            && self.this_.key_eq_mut().call_value_2(nd.__upcast().__get_value(), __key)
+                        {
+                            break '__done;
+                        }
+                        nd = nd.__next;
+                    }
+                }
+            }
+            rt::scoped!(unique_ptr_2<HashNodePropertyPreview, __hash_node_destructor<allocator<HashNodePropertyPreview>>>, h = self.this_.__construct_node_hash_string16(hash, __args2, __args2_2, __args2_3));
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
+                chash = __constrain_hash_2(hash, bc);
+            }
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.m().__next = pn.__next;
+                pn.m().__next = __hash_node_base::<Ptr<HashNodePropertyPreview>>::__ptr(&*h.get());
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.__next.__hash(), bc)).m() =
+                        __hash_node_base::<Ptr<HashNodePropertyPreview>>::__ptr(&*h.get());
+                }
+            } else {
+                h.m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
+            }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
         }
         pair::with_u1(__hash_iterator::with_node(nd), inserted)
     }
@@ -3395,515 +2018,656 @@ impl HashTableEmplaceUniqueClosureStackEntryWrapperCacheKey {
 
 impl HashTableEmplaceUniqueClosureCodeEntry {
     #[inline]
-    pub unsafe fn call_code_entry(
-        this: *const Self,
-        __key: *const *mut CodeEntry,
-        __args2: *const *mut CodeEntry,
-    ) -> PairCodeEntryHashIterator {
-        let hash = (*__hash_table::hash_function_mut((*this).this_)).call(*__key);
-        let mut bc = __hash_table::bucket_count((*this).this_);
+    pub unsafe fn call(&self, __key: Ptr<Ptr<CodeEntry>>, __args2: Ptr<Ptr<CodeEntry>>) -> PairCodeEntryHashIterator {
+        let hash = self.this_.hash_function_mut().call(*__key);
+        let mut bc = self.this_.bucket_count();
         let mut inserted = false;
-        let mut nd = ptr::null_mut::<__hash_node_base<*mut __hash_node<*mut CodeEntry, *mut CodeEntry>>>();
+        let mut nd = Ptr::<__hash_node_base<Ptr<__hash_node<Ptr<CodeEntry>, Ptr<CodeEntry>>>>>::null();
         let mut chash: usize = 0;
         '__done: {
             if bc != 0 {
                 chash = __constrain_hash_2(hash, bc);
-                nd = *UniquePtrArrayCodeEntry::index(&raw const (*(*this).this_).__bucket_list, chash);
+                nd = *self.this_.__bucket_list.index(chash);
                 if !nd.is_null() {
-                    nd = (*nd).__next;
-                    while !nd.is_null()
-                        && (__hash_node_base::__hash(nd) == hash
-                            || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                    {
-                        if __hash_node_base::__hash(nd) == hash
-                            && (*__hash_table::key_eq_mut((*this).this_))
-                                .call(*__hash_node::__get_value(__hash_node_base::__upcast(nd)), *__key)
-                        {
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash && self.this_.key_eq_mut().call(*nd.__upcast().__get_value(), *__key) {
                             break '__done;
                         }
-                        nd = (*nd).__next;
+                        nd = nd.__next;
                     }
                 }
             }
-            {
-                rt::scoped!(UniquePtrCodeEntry, h = __hash_table::__construct_node_hash((*this).this_, hash, *__args2));
-                if (*__hash_table::size_mut((*this).this_)).wrapping_add(1) as f32
-                    > bc as f32 * *__hash_table::max_load_factor_mut((*this).this_)
-                {
-                    __hash_table::__rehash_unique(
-                        (*this).this_,
-                        2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(
-                            ceil_2(
-                                (*__hash_table::size_mut((*this).this_)).wrapping_add(1) as f32
-                                    / *__hash_table::max_load_factor_mut((*this).this_),
-                            ),
-                        )),
-                    );
-                    bc = __hash_table::bucket_count((*this).this_);
-                    chash = __constrain_hash_2(hash, bc);
-                }
-                // insert_after __bucket_list_[__chash], or __first_node if bucket is null
-                let mut pn = *UniquePtrArrayCodeEntry::index(&raw const (*(*this).this_).__bucket_list, chash);
-                if pn.is_null() {
-                    pn = __hash_node_base::__ptr(&raw mut (*(*this).this_).__first_node);
-                    (*(UniquePtrCodeEntry::arrow(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<*mut CodeEntry, *mut CodeEntry>>))
-                        .__next = (*pn).__next;
-                    (*pn).__next = __hash_node_base::__ptr(UniquePtrCodeEntry::get(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<*mut CodeEntry, *mut CodeEntry>>);
-                    // fix up __bucket_list_
-                    *UniquePtrArrayCodeEntry::index(&raw const (*(*this).this_).__bucket_list, chash) = pn;
-                    if !(*(UniquePtrCodeEntry::arrow(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<*mut CodeEntry, *mut CodeEntry>>))
-                        .__next
-                        .is_null()
-                    {
-                        *UniquePtrArrayCodeEntry::index(
-                            &raw const (*(*this).this_).__bucket_list,
-                            __constrain_hash_2(
-                                __hash_node_base::__hash(
-                                    (*(UniquePtrCodeEntry::arrow(&raw const h)
-                                        as *mut __hash_node_base<*mut __hash_node<*mut CodeEntry, *mut CodeEntry>>))
-                                        .__next,
-                                ),
-                                bc,
-                            ),
-                        ) = __hash_node_base::__ptr(UniquePtrCodeEntry::get(&raw const h)
-                            as *mut __hash_node_base<*mut __hash_node<*mut CodeEntry, *mut CodeEntry>>);
-                    }
-                } else {
-                    (*(UniquePtrCodeEntry::arrow(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<*mut CodeEntry, *mut CodeEntry>>))
-                        .__next = (*pn).__next;
-                    (*pn).__next = UniquePtrCodeEntry::get(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<*mut CodeEntry, *mut CodeEntry>>;
-                }
-                nd = UniquePtrCodeEntry::release(&raw mut h)
-                    as *mut __hash_node_base<*mut __hash_node<*mut CodeEntry, *mut CodeEntry>>;
-                // increment size
-                let p = __hash_table::size_mut((*this).this_);
-                *p = (*p).wrapping_add(1);
-                inserted = true;
+            rt::scoped!(
+                UniquePtrCodeEntry,
+                h = self.this_.__construct_node_hash::<Ptr<Ptr<CodeEntry>>, _, false>(hash, *__args2)
+            );
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
+                chash = __constrain_hash_2(hash, bc);
             }
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().__ptr();
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.arrow().__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.arrow().__next.__hash(), bc)).m() =
+                        h.get().__ptr();
+                }
+            } else {
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
+            }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
         }
         PairCodeEntryHashIterator::with_u1(__hash_iterator::with_node(nd), inserted)
     }
 }
 
+impl HashTableEmplaceUniqueClosureHeapObjectHandle {
+    #[inline]
+    pub unsafe fn call(
+        &self,
+        __key: Ptr<Handle_2<HeapObject>>,
+        __args2: Ptr<Handle_2<HeapObject>>,
+    ) -> pair<HashIteratorHeapObject, bool> {
+        let hash = self.this_.hash_function_mut().call(*__key);
+        let mut bc = self.this_.bucket_count();
+        let mut inserted = false;
+        let mut nd = Ptr::<HashNodeBaseHeapObject>::null();
+        let mut chash: usize = 0;
+        '__done: {
+            if bc != 0 {
+                chash = __constrain_hash_2(hash, bc);
+                nd = *self.this_.__bucket_list.index(chash);
+                if !nd.is_null() {
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash && self.this_.key_eq_mut().call(*nd.__upcast().__get_value(), *__key) {
+                            break '__done;
+                        }
+                        nd = nd.__next;
+                    }
+                }
+            }
+            rt::scoped!(
+                UniquePtrHeapObjectHandle,
+                h = self.this_.__construct_node_hash::<Ptr<Handle_2<HeapObject>>, _, false>(hash, *__args2)
+            );
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
+                chash = __constrain_hash_2(hash, bc);
+            }
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().__ptr();
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.arrow().__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.arrow().__next.__hash(), bc)).m() =
+                        h.get().__ptr();
+                }
+            } else {
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
+            }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
+        }
+        pair::with_u1(HashIteratorHeapObject::with_node(nd), inserted)
+    }
+}
+
+impl HashTableEmplaceUniqueClosureStringHandleHash {
+    #[inline]
+    pub unsafe fn call(
+        &self,
+        __key: Ptr<Handle_2<String>>,
+        __args2: Ptr<Handle_2<String>>,
+    ) -> pair<HashIteratorString, bool> {
+        let hash = self.this_.hash_function_mut().call(*__key);
+        let mut bc = self.this_.bucket_count();
+        let mut inserted = false;
+        let mut nd = Ptr::<HashNodeBaseString>::null();
+        let mut chash: usize = 0;
+        '__done: {
+            if bc != 0 {
+                chash = __constrain_hash_2(hash, bc);
+                nd = *self.this_.__bucket_list.index(chash);
+                if !nd.is_null() {
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash && self.this_.key_eq_mut().call(*nd.__upcast().__get_value(), *__key) {
+                            break '__done;
+                        }
+                        nd = nd.__next;
+                    }
+                }
+            }
+            rt::scoped!(
+                UniquePtrStringHandle,
+                h = self.this_.__construct_node_hash::<Ptr<Handle_2<String>>>(hash, __args2)
+            );
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
+                chash = __constrain_hash_2(hash, bc);
+            }
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().__ptr();
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.arrow().__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.arrow().__next.__hash(), bc)).m() =
+                        h.get().__ptr();
+                }
+            } else {
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
+            }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
+        }
+        pair::with_u1(HashIteratorString::with_node(nd), inserted)
+    }
+}
+
+impl HashTableEmplaceUniqueClosureStringStringHandleHash {
+    #[inline]
+    pub unsafe fn call(
+        &self,
+        __key: Ptr<Handle_2<String>>,
+        __args2: Ptr<Handle_2<String>>,
+    ) -> pair<HashIteratorString, bool> {
+        let hash = self.this_.hash_function_mut().call(DirectHandle::from_handle(*__key));
+        let mut bc = self.this_.bucket_count();
+        let mut inserted = false;
+        let mut nd = Ptr::<HashNodeBaseString>::null();
+        let mut chash: usize = 0;
+        '__done: {
+            if bc != 0 {
+                chash = __constrain_hash_2(hash, bc);
+                nd = *self.this_.__bucket_list.index(chash);
+                if !nd.is_null() {
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash
+                            && self.this_.key_eq_mut().call(
+                                DirectHandle::from_handle(*nd.__upcast().__get_value()),
+                                DirectHandle::from_handle(*__key),
+                            )
+                        {
+                            break '__done;
+                        }
+                        nd = nd.__next;
+                    }
+                }
+            }
+            rt::scoped!(
+                UniquePtrStringHandle,
+                h = self.this_.__construct_node_hash::<Ptr<Handle_2<String>>>(hash, __args2)
+            );
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
+                chash = __constrain_hash_2(hash, bc);
+            }
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().__ptr();
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.arrow().__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.arrow().__next.__hash(), bc)).m() =
+                        h.get().__ptr();
+                }
+            } else {
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
+            }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
+        }
+        pair::with_u1(HashIteratorString::with_node(nd), inserted)
+    }
+}
+
 impl HashTableEmplaceUniqueClosureHeapObjectTaggedHeapObject {
     #[inline]
-    pub unsafe fn call_heap_object(
-        this: *const Self,
-        __key: *const TaggedHeapObject,
-        __args2: *const TaggedHeapObject,
+    pub unsafe fn call(
+        &self,
+        __key: Ptr<TaggedHeapObject>,
+        __args2: Ptr<TaggedHeapObject>,
     ) -> PairHeapObjectHashIterator {
-        let hash =
-            (*__hash_table::hash_function_mut((*this).this_)).call(TaggedObject::from_tagged_impl((*__key).base));
-        let mut bc = __hash_table::bucket_count((*this).this_);
+        let hash = self.this_.hash_function_mut().call(TaggedObject::from_tagged_impl(__key.base));
+        let mut bc = self.this_.bucket_count();
         let mut inserted = false;
-        let mut nd = ptr::null_mut::<__hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>>();
+        let mut nd = Ptr::<__hash_node_base<Ptr<__hash_node<TaggedHeapObject, TaggedHeapObject>>>>::null();
         let mut chash: usize = 0;
         '__done: {
             if bc != 0 {
                 chash = __constrain_hash_2(hash, bc);
-                nd = *UniquePtrArrayHeapObject::index(&raw const (*(*this).this_).__bucket_list, chash);
+                nd = *self.this_.__bucket_list.index(chash);
                 if !nd.is_null() {
-                    nd = (*nd).__next;
-                    while !nd.is_null()
-                        && (__hash_node_base::__hash(nd) == hash
-                            || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                    {
-                        if __hash_node_base::__hash(nd) == hash
-                            && (*__hash_table::key_eq_mut((*this).this_))
-                                .call_heap_object(*__hash_node::__get_value(__hash_node_base::__upcast(nd)), *__key)
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash
+                            && self.this_.key_eq_mut().call_heap_object(*nd.__upcast().__get_value(), *__key)
                         {
                             break '__done;
                         }
-                        nd = (*nd).__next;
+                        nd = nd.__next;
                     }
                 }
             }
-            {
-                rt::scoped!(
-                    UniquePtrHeapObjectTagged,
-                    h = __hash_table::__construct_node_hash((*this).this_, hash, *__args2)
-                );
-                if (*__hash_table::size_mut((*this).this_)).wrapping_add(1) as f32
-                    > bc as f32 * *__hash_table::max_load_factor_mut((*this).this_)
-                {
-                    __hash_table::__rehash_unique(
-                        (*this).this_,
-                        2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(
-                            ceil_2(
-                                (*__hash_table::size_mut((*this).this_)).wrapping_add(1) as f32
-                                    / *__hash_table::max_load_factor_mut((*this).this_),
-                            ),
-                        )),
-                    );
-                    bc = __hash_table::bucket_count((*this).this_);
-                    chash = __constrain_hash_2(hash, bc);
-                }
-                // insert_after __bucket_list_[__chash], or __first_node if bucket is null
-                let mut pn = *UniquePtrArrayHeapObject::index(&raw const (*(*this).this_).__bucket_list, chash);
-                if pn.is_null() {
-                    pn = __hash_node_base::__ptr(&raw mut (*(*this).this_).__first_node);
-                    (*(UniquePtrHeapObjectTagged::arrow(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>))
-                        .__next = (*pn).__next;
-                    (*pn).__next = __hash_node_base::__ptr(UniquePtrHeapObjectTagged::get(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>);
-                    // fix up __bucket_list_
-                    *UniquePtrArrayHeapObject::index(&raw const (*(*this).this_).__bucket_list, chash) = pn;
-                    if !(*(UniquePtrHeapObjectTagged::arrow(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>))
-                        .__next
-                        .is_null()
-                    {
-                        *UniquePtrArrayHeapObject::index(
-                            &raw const (*(*this).this_).__bucket_list,
-                            __constrain_hash_2(
-                                __hash_node_base::__hash(
-                                    (*(UniquePtrHeapObjectTagged::arrow(&raw const h)
-                                        as *mut __hash_node_base<
-                                            *mut __hash_node<TaggedHeapObject, TaggedHeapObject>,
-                                        >))
-                                        .__next,
-                                ),
-                                bc,
-                            ),
-                        ) = __hash_node_base::__ptr(UniquePtrHeapObjectTagged::get(&raw const h)
-                            as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>);
-                    }
-                } else {
-                    (*(UniquePtrHeapObjectTagged::arrow(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>))
-                        .__next = (*pn).__next;
-                    (*pn).__next = UniquePtrHeapObjectTagged::get(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>;
-                }
-                nd = UniquePtrHeapObjectTagged::release(&raw mut h)
-                    as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>;
-                // increment size
-                let p = __hash_table::size_mut((*this).this_);
-                *p = (*p).wrapping_add(1);
-                inserted = true;
+            rt::scoped!(
+                UniquePtrHeapObjectTagged,
+                h = self.this_.__construct_node_hash::<Ptr<TaggedHeapObject>, _, false>(hash, *__args2)
+            );
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
+                chash = __constrain_hash_2(hash, bc);
             }
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().__ptr();
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.arrow().__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.arrow().__next.__hash(), bc)).m() =
+                        h.get().__ptr();
+                }
+            } else {
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
+            }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
         }
         PairHeapObjectHashIterator::with_u1(__hash_iterator::with_node(nd), inserted)
     }
 }
 
-impl HashTableEmplaceUniqueClosureHeapObjectTaggedKeyEqualSafe {
+impl HashTableEmplaceUniqueClosureObject {
     #[inline]
-    pub unsafe fn call_heap_object(
-        this: *const Self,
-        __key: *const TaggedHeapObject,
-        __args2: *const TaggedHeapObject,
-    ) -> PairHeapObjectHashIterator {
-        let hash =
-            (*__hash_table::hash_function_mut((*this).this_)).call(TaggedObject::from_tagged_impl((*__key).base));
-        let mut bc = __hash_table::bucket_count((*this).this_);
+    pub unsafe fn call(&self, __key: Ptr<TaggedObject>, __args2: Ptr<TaggedObject>) -> PairObjectHashIterator {
+        let hash = self.this_.hash_function_mut().call(*__key);
+        let mut bc = self.this_.bucket_count();
         let mut inserted = false;
-        let mut nd = ptr::null_mut::<__hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>>();
+        let mut nd = Ptr::<__hash_node_base<Ptr<__hash_node<TaggedObject, TaggedObject>>>>::null();
         let mut chash: usize = 0;
         '__done: {
             if bc != 0 {
                 chash = __constrain_hash_2(hash, bc);
-                nd = *UniquePtrArrayHeapObject::index(&raw const (*(*this).this_).__bucket_list, chash);
+                nd = *self.this_.__bucket_list.index(chash);
                 if !nd.is_null() {
-                    nd = (*nd).__next;
-                    while !nd.is_null()
-                        && (__hash_node_base::__hash(nd) == hash
-                            || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                    {
-                        if __hash_node_base::__hash(nd) == hash
-                            && (*__hash_table::key_eq_mut((*this).this_)).call(
-                                TaggedObject::from_tagged_impl(
-                                    (*__hash_node::__get_value(__hash_node_base::__upcast(nd))).base,
-                                ),
-                                TaggedObject::from_tagged_impl((*__key).base),
-                            )
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash
+                            && self.this_.key_eq_mut().call_object(*nd.__upcast().__get_value(), *__key)
                         {
                             break '__done;
                         }
-                        nd = (*nd).__next;
+                        nd = nd.__next;
                     }
                 }
             }
-            {
-                rt::scoped!(
-                    UniquePtrHeapObjectTagged,
-                    h = __hash_table::__construct_node_hash((*this).this_, hash, *__args2)
-                );
-                if (*__hash_table::size_mut((*this).this_)).wrapping_add(1) as f32
-                    > bc as f32 * *__hash_table::max_load_factor_mut((*this).this_)
-                {
-                    __hash_table::__rehash_unique(
-                        (*this).this_,
-                        2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(
-                            ceil_2(
-                                (*__hash_table::size_mut((*this).this_)).wrapping_add(1) as f32
-                                    / *__hash_table::max_load_factor_mut((*this).this_),
-                            ),
-                        )),
-                    );
-                    bc = __hash_table::bucket_count((*this).this_);
-                    chash = __constrain_hash_2(hash, bc);
-                }
-                // insert_after __bucket_list_[__chash], or __first_node if bucket is null
-                let mut pn = *UniquePtrArrayHeapObject::index(&raw const (*(*this).this_).__bucket_list, chash);
-                if pn.is_null() {
-                    pn = __hash_node_base::__ptr(&raw mut (*(*this).this_).__first_node);
-                    (*(UniquePtrHeapObjectTagged::arrow(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>))
-                        .__next = (*pn).__next;
-                    (*pn).__next = __hash_node_base::__ptr(UniquePtrHeapObjectTagged::get(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>);
-                    // fix up __bucket_list_
-                    *UniquePtrArrayHeapObject::index(&raw const (*(*this).this_).__bucket_list, chash) = pn;
-                    if !(*(UniquePtrHeapObjectTagged::arrow(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>))
-                        .__next
-                        .is_null()
-                    {
-                        *UniquePtrArrayHeapObject::index(
-                            &raw const (*(*this).this_).__bucket_list,
-                            __constrain_hash_2(
-                                __hash_node_base::__hash(
-                                    (*(UniquePtrHeapObjectTagged::arrow(&raw const h)
-                                        as *mut __hash_node_base<
-                                            *mut __hash_node<TaggedHeapObject, TaggedHeapObject>,
-                                        >))
-                                        .__next,
-                                ),
-                                bc,
-                            ),
-                        ) = __hash_node_base::__ptr(UniquePtrHeapObjectTagged::get(&raw const h)
-                            as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>);
-                    }
-                } else {
-                    (*(UniquePtrHeapObjectTagged::arrow(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>))
-                        .__next = (*pn).__next;
-                    (*pn).__next = UniquePtrHeapObjectTagged::get(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>;
-                }
-                nd = UniquePtrHeapObjectTagged::release(&raw mut h)
-                    as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>;
-                // increment size
-                let p = __hash_table::size_mut((*this).this_);
-                *p = (*p).wrapping_add(1);
-                inserted = true;
-            }
-        }
-        PairHeapObjectHashIterator::with_u1(__hash_iterator::with_node(nd), inserted)
-    }
-}
-
-impl HashTableEmplaceUniqueClosureHeapObjectTaggedRef {
-    #[inline]
-    pub unsafe fn call_heap_object(
-        this: *const Self,
-        __key: *const TaggedHeapObject,
-        __args2: *mut TaggedHeapObject,
-    ) -> PairHeapObjectHashIterator {
-        let hash =
-            (*__hash_table::hash_function_mut((*this).this_)).call(TaggedObject::from_tagged_impl((*__key).base));
-        let mut bc = __hash_table::bucket_count((*this).this_);
-        let mut inserted = false;
-        let mut nd = ptr::null_mut::<__hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>>();
-        let mut chash: usize = 0;
-        '__done: {
-            if bc != 0 {
+            rt::scoped!(
+                UniquePtrObjectTagged,
+                h = self.this_.__construct_node_hash::<TaggedObject, _, false>(hash, *__args2)
+            );
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
                 chash = __constrain_hash_2(hash, bc);
-                nd = *UniquePtrArrayHeapObject::index(&raw const (*(*this).this_).__bucket_list, chash);
-                if !nd.is_null() {
-                    nd = (*nd).__next;
-                    while !nd.is_null()
-                        && (__hash_node_base::__hash(nd) == hash
-                            || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                    {
-                        if __hash_node_base::__hash(nd) == hash
-                            && (*__hash_table::key_eq_mut((*this).this_)).call(
-                                TaggedObject::from_tagged_impl(
-                                    (*__hash_node::__get_value(__hash_node_base::__upcast(nd))).base,
-                                ),
-                                TaggedObject::from_tagged_impl((*__key).base),
-                            )
-                        {
-                            break '__done;
-                        }
-                        nd = (*nd).__next;
-                    }
-                }
             }
-            {
-                rt::scoped!(
-                    UniquePtrHeapObjectTagged,
-                    h = __hash_table::__construct_node_hash((*this).this_, hash, *__args2)
-                );
-                if (*__hash_table::size_mut((*this).this_)).wrapping_add(1) as f32
-                    > bc as f32 * *__hash_table::max_load_factor_mut((*this).this_)
-                {
-                    __hash_table::__rehash_unique(
-                        (*this).this_,
-                        2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(
-                            ceil_2(
-                                (*__hash_table::size_mut((*this).this_)).wrapping_add(1) as f32
-                                    / *__hash_table::max_load_factor_mut((*this).this_),
-                            ),
-                        )),
-                    );
-                    bc = __hash_table::bucket_count((*this).this_);
-                    chash = __constrain_hash_2(hash, bc);
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().__ptr();
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.arrow().__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.arrow().__next.__hash(), bc)).m() =
+                        h.get().__ptr();
                 }
-                // insert_after __bucket_list_[__chash], or __first_node if bucket is null
-                let mut pn = *UniquePtrArrayHeapObject::index(&raw const (*(*this).this_).__bucket_list, chash);
-                if pn.is_null() {
-                    pn = __hash_node_base::__ptr(&raw mut (*(*this).this_).__first_node);
-                    (*(UniquePtrHeapObjectTagged::arrow(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>))
-                        .__next = (*pn).__next;
-                    (*pn).__next = __hash_node_base::__ptr(UniquePtrHeapObjectTagged::get(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>);
-                    // fix up __bucket_list_
-                    *UniquePtrArrayHeapObject::index(&raw const (*(*this).this_).__bucket_list, chash) = pn;
-                    if !(*(UniquePtrHeapObjectTagged::arrow(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>))
-                        .__next
-                        .is_null()
-                    {
-                        *UniquePtrArrayHeapObject::index(
-                            &raw const (*(*this).this_).__bucket_list,
-                            __constrain_hash_2(
-                                __hash_node_base::__hash(
-                                    (*(UniquePtrHeapObjectTagged::arrow(&raw const h)
-                                        as *mut __hash_node_base<
-                                            *mut __hash_node<TaggedHeapObject, TaggedHeapObject>,
-                                        >))
-                                        .__next,
-                                ),
-                                bc,
-                            ),
-                        ) = __hash_node_base::__ptr(UniquePtrHeapObjectTagged::get(&raw const h)
-                            as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>);
-                    }
-                } else {
-                    (*(UniquePtrHeapObjectTagged::arrow(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>))
-                        .__next = (*pn).__next;
-                    (*pn).__next = UniquePtrHeapObjectTagged::get(&raw const h)
-                        as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>;
-                }
-                nd = UniquePtrHeapObjectTagged::release(&raw mut h)
-                    as *mut __hash_node_base<*mut __hash_node<TaggedHeapObject, TaggedHeapObject>>;
-                // increment size
-                let p = __hash_table::size_mut((*this).this_);
-                *p = (*p).wrapping_add(1);
-                inserted = true;
+            } else {
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
             }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
         }
-        PairHeapObjectHashIterator::with_u1(__hash_iterator::with_node(nd), inserted)
+        PairObjectHashIterator::with_u1(__hash_iterator::with_node(nd), inserted)
     }
 }
 
 impl HashTableEmplaceUniqueClosureSourceTextModule {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
-        __key: *const Tagged<SourceTextModule>,
-        __args2: *const Tagged<SourceTextModule>,
+        &self,
+        __key: Ptr<Tagged<SourceTextModule>>,
+        __args2: Ptr<Tagged<SourceTextModule>>,
     ) -> pair<HashIteratorSourceTextModule, bool> {
-        let hash = (*HashTableSourceTextModule::hash_function_mut((*this).this_)).call(Tagged::from_tagged(*__key));
-        let mut bc = HashTableSourceTextModule::bucket_count((*this).this_);
+        let hash = self.this_.hash_function_mut().call(Tagged::from_tagged(*__key));
+        let mut bc = self.this_.bucket_count();
         let mut inserted = false;
-        let mut nd = ptr::null_mut::<HashNodeBaseSourceTextModule>();
+        let mut nd = Ptr::<HashNodeBaseSourceTextModule>::null();
         let mut chash: usize = 0;
         '__done: {
             if bc != 0 {
                 chash = __constrain_hash_2(hash, bc);
-                nd = *UniquePtrArray::index(&raw const (*(*this).this_).__bucket_list, chash);
+                nd = *self.this_.__bucket_list.index(chash);
                 if !nd.is_null() {
-                    nd = (*nd).__next;
-                    while !nd.is_null()
-                        && (HashNodeBaseSourceTextModule::__hash(nd) == hash
-                            || __constrain_hash_2(HashNodeBaseSourceTextModule::__hash(nd), bc) == chash)
-                    {
-                        if HashNodeBaseSourceTextModule::__hash(nd) == hash
-                            && (*HashTableSourceTextModule::key_eq_mut((*this).this_)).call_tagged(
-                                *__hash_node::__get_value(HashNodeBaseSourceTextModule::__upcast(nd)),
-                                *__key,
-                            )
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash
+                            && self.this_.key_eq_mut().call_tagged(*nd.__upcast().__get_value(), *__key)
                         {
                             break '__done;
                         }
-                        nd = (*nd).__next;
+                        nd = nd.__next;
                     }
                 }
             }
-            {
-                rt::scoped!(
-                    UniquePtrSourceTextModuleTagged,
-                    h = HashTableSourceTextModule::__construct_node_hash_2((*this).this_, hash, __args2)
-                );
-                if (*HashTableSourceTextModule::size_mut((*this).this_)).wrapping_add(1) as f32
-                    > bc as f32 * *HashTableSourceTextModule::max_load_factor_mut((*this).this_)
-                {
-                    HashTableSourceTextModule::__rehash_unique(
-                        (*this).this_,
-                        2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(
-                            ceil_2(
-                                (*HashTableSourceTextModule::size_mut((*this).this_)).wrapping_add(1) as f32
-                                    / *HashTableSourceTextModule::max_load_factor_mut((*this).this_),
-                            ),
-                        )),
-                    );
-                    bc = HashTableSourceTextModule::bucket_count((*this).this_);
-                    chash = __constrain_hash_2(hash, bc);
-                }
-                // insert_after __bucket_list_[__chash], or __first_node if bucket is null
-                let mut pn = *UniquePtrArray::index(&raw const (*(*this).this_).__bucket_list, chash);
-                if pn.is_null() {
-                    pn = HashNodeBaseSourceTextModule::__ptr(&raw mut (*(*this).this_).__first_node);
-                    (*UniquePtrSourceTextModuleTagged::arrow(&raw const h)).base.__next = (*pn).__next;
-                    (*pn).__next = HashNodeBaseSourceTextModule::__ptr(UniquePtrSourceTextModuleTagged::get(
-                        &raw const h,
-                    )
-                        as *mut HashNodeBaseSourceTextModule);
-                    // fix up __bucket_list_
-                    *UniquePtrArray::index(&raw const (*(*this).this_).__bucket_list, chash) = pn;
-                    if !(*UniquePtrSourceTextModuleTagged::arrow(&raw const h)).base.__next.is_null() {
-                        *UniquePtrArray::index(
-                            &raw const (*(*this).this_).__bucket_list,
-                            __constrain_hash_2(
-                                HashNodeBaseSourceTextModule::__hash(
-                                    (*UniquePtrSourceTextModuleTagged::arrow(&raw const h)).base.__next,
-                                ),
-                                bc,
-                            ),
-                        ) = HashNodeBaseSourceTextModule::__ptr(
-                            UniquePtrSourceTextModuleTagged::get(&raw const h) as *mut HashNodeBaseSourceTextModule
-                        );
-                    }
-                } else {
-                    (*UniquePtrSourceTextModuleTagged::arrow(&raw const h)).base.__next = (*pn).__next;
-                    (*pn).__next =
-                        UniquePtrSourceTextModuleTagged::get(&raw const h) as *mut HashNodeBaseSourceTextModule;
-                }
-                nd = UniquePtrSourceTextModuleTagged::release(&raw mut h) as *mut HashNodeBaseSourceTextModule;
-                // increment size
-                let p = HashTableSourceTextModule::size_mut((*this).this_);
-                *p = (*p).wrapping_add(1);
-                inserted = true;
+            rt::scoped!(
+                UniquePtrSourceTextModuleTagged,
+                h = self.this_.__construct_node_hash::<Ptr<Tagged<SourceTextModule>>>(hash, __args2)
+            );
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
+                chash = __constrain_hash_2(hash, bc);
             }
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().__ptr();
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.arrow().__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.arrow().__next.__hash(), bc)).m() =
+                        h.get().__ptr();
+                }
+            } else {
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
+            }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
         }
         pair::with_u1(HashIteratorSourceTextModule::with_node(nd), inserted)
     }
 }
 
+impl HashTableEmplaceUniqueClosureNodeNodeHashCode {
+    #[inline]
+    pub unsafe fn call(
+        &self,
+        __key: Ptr<Ptr<node::Node>>,
+        __args2: Ptr<Ptr<node::Node>>,
+    ) -> PairNodeHashNodeHashIterator {
+        let hash = self.this_.hash_function_mut().call(*__key);
+        let mut bc = self.this_.bucket_count();
+        let mut inserted = false;
+        let mut nd = Ptr::<__hash_node_base<Ptr<__hash_node<Ptr<node::Node>, Ptr<node::Node>>>>>::null();
+        let mut chash: usize = 0;
+        '__done: {
+            if bc != 0 {
+                chash = __constrain_hash_2(hash, bc);
+                nd = *self.this_.__bucket_list.index(chash);
+                if !nd.is_null() {
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash && self.this_.key_eq_mut().call(*nd.__upcast().__get_value(), *__key) {
+                            break '__done;
+                        }
+                        nd = nd.__next;
+                    }
+                }
+            }
+            rt::scoped!(
+                UniquePtrNodeHashNodeZoneAllocator,
+                h = self.this_.__construct_node_hash::<Ptr<Ptr<node::Node>>>(hash, __args2)
+            );
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
+                chash = __constrain_hash_2(hash, bc);
+            }
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().__ptr();
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.arrow().__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.arrow().__next.__hash(), bc)).m() =
+                        h.get().__ptr();
+                }
+            } else {
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
+            }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
+        }
+        PairNodeHashNodeHashIterator::with_u1(__hash_iterator::with_node(nd), inserted)
+    }
+}
+
+impl HashTableEmplaceUniqueClosureOpIndexZoneAllocator {
+    #[inline]
+    pub unsafe fn call(&self, __key: Ptr<OpIndex>, __args2: Ptr<OpIndex>) -> PairOpIndexHashNodeHashIterator {
+        let hash = self.this_.hash_function_mut().call(*__key);
+        let mut bc = self.this_.bucket_count();
+        let mut inserted = false;
+        let mut nd = Ptr::<__hash_node_base<Ptr<__hash_node<OpIndex, OpIndex>>>>::null();
+        let mut chash: usize = 0;
+        '__done: {
+            if bc != 0 {
+                chash = __constrain_hash_2(hash, bc);
+                nd = *self.this_.__bucket_list.index(chash);
+                if !nd.is_null() {
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash
+                            && self.this_.key_eq_mut().call_op_index(*nd.__upcast().__get_value(), *__key)
+                        {
+                            break '__done;
+                        }
+                        nd = nd.__next;
+                    }
+                }
+            }
+            rt::scoped!(
+                UniquePtrOpIndexHashNodeZoneAllocator,
+                h = self.this_.__construct_node_hash::<Ptr<OpIndex>>(hash, __args2)
+            );
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
+                chash = __constrain_hash_2(hash, bc);
+            }
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().__ptr();
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.arrow().__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.arrow().__next.__hash(), bc)).m() =
+                        h.get().__ptr();
+                }
+            } else {
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
+            }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
+        }
+        PairOpIndexHashNodeHashIterator::with_u1(__hash_iterator::with_node(nd), inserted)
+    }
+}
+
+impl HashTableEmplaceUniqueClosureString16 {
+    #[inline]
+    pub unsafe fn call(&self, __key: Ptr<String16>, __args2: Ptr<String16>) -> PairString16HashNodeHashIterator {
+        let hash = self.this_.hash_function_mut().call(__key);
+        let mut bc = self.this_.bucket_count();
+        let mut inserted = false;
+        let mut nd = Ptr::<__hash_node_base<Ptr<__hash_node<String16, String16>>>>::null();
+        let mut chash: usize = 0;
+        '__done: {
+            if bc != 0 {
+                chash = __constrain_hash_2(hash, bc);
+                nd = *self.this_.__bucket_list.index(chash);
+                if !nd.is_null() {
+                    nd = nd.__next;
+                    while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                        if nd.__hash() == hash
+                            && self.this_.key_eq_mut().call_string16(nd.__upcast().__get_value(), __key)
+                        {
+                            break '__done;
+                        }
+                        nd = nd.__next;
+                    }
+                }
+            }
+            rt::scoped!(
+                UniquePtrString16HashNode,
+                h = self.this_.__construct_node_hash::<Ptr<String16>, _, false>(hash, __args2)
+            );
+            if (*self.this_.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.this_.max_load_factor_mut() {
+                self.this_.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                    rt::f32_to_usize(ceil_2(
+                        (*self.this_.size_mut()).wrapping_add(1) as f32 / *self.this_.max_load_factor_mut(),
+                    )),
+                ));
+                bc = self.this_.bucket_count();
+                chash = __constrain_hash_2(hash, bc);
+            }
+            // insert_after __bucket_list_[__chash], or __first_node if bucket is null
+            let mut pn = *self.this_.__bucket_list.index(chash);
+            if pn.is_null() {
+                pn = self.this_.__first_node.__ptr();
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().__ptr();
+                // fix up __bucket_list_
+                *self.this_.__bucket_list.index(chash).m() = pn;
+                if !h.arrow().__next.is_null() {
+                    *self.this_.__bucket_list.index(__constrain_hash_2(h.arrow().__next.__hash(), bc)).m() =
+                        h.get().__ptr();
+                }
+            } else {
+                h.arrow().m().__next = pn.__next;
+                pn.m().__next = h.get().cast();
+            }
+            nd = h.release().cast();
+            // increment size
+            let p = self.this_.size_mut();
+            *p.m() = (*p).wrapping_add(1);
+            inserted = true;
+        }
+        PairString16HashNodeHashIterator::with_u1(__hash_iterator::with_node(nd), inserted)
+    }
+}
+
 impl HashTableCpuProfiler {
     #[inline]
-    pub unsafe fn __rehash_multi(this: *mut Self, __n: usize) { Self::__rehash::<false>(this, __n); }
+    pub unsafe fn __rehash_multi(&self, __n: usize) { self.__rehash::<false>(__n); }
 
     /// Prepare the container for an insertion of the value __cp_val with the hash
     /// __cp_hash. This does a lookup into the container to see if __cp_value is
@@ -3913,36 +2677,30 @@ impl HashTableCpuProfiler {
     /// Note that this function does forward exceptions if key_eq() throws, and never
     /// mutates __value or actually inserts into the map.
     pub unsafe fn __node_insert_multi_prepare(
-        this: *mut Self,
+        &self,
         __cp_hash: usize,
-        __cp_val: *mut pair<*mut Isolate, *mut CpuProfiler>,
-    ) -> *mut __hash_node_base<*mut HashNodeCpuProfiler> {
-        let mut bc = Self::bucket_count(this);
-        if (*Self::size_mut(this)).wrapping_add(1) as f32 > bc as f32 * *Self::max_load_factor_mut(this) || bc == 0 {
-            Self::__rehash_multi(
-                this,
-                2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(rt::f32_to_usize(ceil_2(
-                    (*Self::size_mut(this)).wrapping_add(1) as f32 / *Self::max_load_factor_mut(this),
-                ))),
-            );
-            bc = Self::bucket_count(this);
+        __cp_val: Ptr<pair<Ptr<Isolate>, Ptr<CpuProfiler>>>,
+    ) -> Ptr<__hash_node_base<Ptr<HashNodeCpuProfiler>>> {
+        let mut bc = self.bucket_count();
+        if (*self.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.max_load_factor_mut() || bc == 0 {
+            self.__rehash_multi(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                rt::f32_to_usize(ceil_2((*self.size_mut()).wrapping_add(1) as f32 / *self.max_load_factor_mut())),
+            ));
+            bc = self.bucket_count();
         }
         let chash = __constrain_hash_2(__cp_hash, bc);
-        let mut pn = *UniquePtrArrayIsolateHashValueType_2::index(&raw const (*this).__bucket_list, chash);
+        let mut pn = *self.__bucket_list.index(chash);
         if !pn.is_null() {
             let mut found = false;
-            while !(*pn).__next.is_null() && __constrain_hash_2(__hash_node_base::__hash((*pn).__next), bc) == chash {
+            while !pn.__next.is_null() && __constrain_hash_2(pn.__next.__hash(), bc) == chash {
                 //      __found    key_eq()     action
                 //      false       false       loop
                 //      true        true        loop
                 //      false       true        set __found to true
                 //      true        false       break
                 if found
-                    != (__hash_node_base::__hash((*pn).__next) == __cp_hash
-                        && (*Self::key_eq_mut(this)).call(
-                            *HashNodeCpuProfiler::__get_value(__hash_node_base::__upcast((*pn).__next)),
-                            *__cp_val,
-                        ))
+                    != (pn.__next.__hash() == __cp_hash
+                        && self.key_eq_mut().call_3(*pn.__next.__upcast().__get_value(), *__cp_val))
                 {
                     if !found {
                         found = true;
@@ -3950,7 +2708,7 @@ impl HashTableCpuProfiler {
                         break;
                     }
                 }
-                pn = (*pn).__next;
+                pn = pn.__next;
             }
         }
         pn
@@ -3962,140 +2720,121 @@ impl HashTableCpuProfiler {
     /// all we need to do is update the bucket and size(). Assumes that __cp->__hash
     /// is up-to-date.
     pub unsafe fn __node_insert_multi_perform(
-        this: *mut Self,
-        __cp: *mut HashNodeCpuProfiler,
-        mut __pn: *mut __hash_node_base<*mut HashNodeCpuProfiler>,
+        &self,
+        __cp: Ptr<HashNodeCpuProfiler>,
+        mut __pn: Ptr<__hash_node_base<Ptr<HashNodeCpuProfiler>>>,
     ) {
-        let bc = Self::bucket_count(this);
-        let chash = __constrain_hash_2((*__cp).__hash, bc);
+        let bc = self.bucket_count();
+        let chash = __constrain_hash_2(__cp.__hash, bc);
         if __pn.is_null() {
-            __pn = __hash_node_base::__ptr(&raw mut (*this).__first_node);
-            (*(__cp as *mut __hash_node_base<*mut HashNodeCpuProfiler>)).__next = (*__pn).__next;
-            (*__pn).__next = __hash_node_base::__ptr(__cp as *mut __hash_node_base<*mut HashNodeCpuProfiler>);
+            __pn = self.__first_node.__ptr();
+            __cp.m().__next = __pn.__next;
+            __pn.m().__next = __hash_node_base::<Ptr<HashNodeCpuProfiler>>::__ptr(&*__cp);
             // fix up __bucket_list_
-            *UniquePtrArrayIsolateHashValueType_2::index(&raw const (*this).__bucket_list, chash) = __pn;
-            if !(*(__cp as *mut __hash_node_base<*mut HashNodeCpuProfiler>)).__next.is_null() {
-                *UniquePtrArrayIsolateHashValueType_2::index(
-                    &raw const (*this).__bucket_list,
-                    __constrain_hash_2(
-                        __hash_node_base::__hash((*(__cp as *mut __hash_node_base<*mut HashNodeCpuProfiler>)).__next),
-                        bc,
-                    ),
-                ) = __hash_node_base::__ptr(__cp as *mut __hash_node_base<*mut HashNodeCpuProfiler>);
+            *self.__bucket_list.index(chash).m() = __pn;
+            if !__cp.__next.is_null() {
+                *self.__bucket_list.index(__constrain_hash_2(__cp.__next.__hash(), bc)).m() =
+                    __hash_node_base::<Ptr<HashNodeCpuProfiler>>::__ptr(&*__cp);
             }
         } else {
-            (*(__cp as *mut __hash_node_base<*mut HashNodeCpuProfiler>)).__next = (*__pn).__next;
-            (*__pn).__next = __hash_node_base::__ptr(__cp as *mut __hash_node_base<*mut HashNodeCpuProfiler>);
-            if !(*(__cp as *mut __hash_node_base<*mut HashNodeCpuProfiler>)).__next.is_null() {
-                let nhash = __constrain_hash_2(
-                    __hash_node_base::__hash((*(__cp as *mut __hash_node_base<*mut HashNodeCpuProfiler>)).__next),
-                    bc,
-                );
+            __cp.m().__next = __pn.__next;
+            __pn.m().__next = __hash_node_base::<Ptr<HashNodeCpuProfiler>>::__ptr(&*__cp);
+            if !__cp.__next.is_null() {
+                let nhash = __constrain_hash_2(__cp.__next.__hash(), bc);
                 if nhash != chash {
-                    *UniquePtrArrayIsolateHashValueType_2::index(&raw const (*this).__bucket_list, nhash) =
-                        __hash_node_base::__ptr(__cp as *mut __hash_node_base<*mut HashNodeCpuProfiler>);
+                    *self.__bucket_list.index(nhash).m() = __hash_node_base::<Ptr<HashNodeCpuProfiler>>::__ptr(&*__cp);
                 }
             }
         }
-        let p = Self::size_mut(this);
-        *p = (*p).wrapping_add(1);
+        let p = self.size_mut();
+        *p.m() = (*p).wrapping_add(1);
     }
 
     pub unsafe fn __node_insert_multi(
-        this: *mut Self,
-        __cp: *mut HashNodeCpuProfiler,
-    ) -> __hash_iterator<*mut HashNodeCpuProfiler> {
-        (*__cp).__hash = (*Self::hash_function_mut(this)).call_ptr(*HashNodeCpuProfiler::__get_value(__cp));
-        let pn = Self::__node_insert_multi_prepare(
-            this,
-            __hash_node_base::__hash(__cp as *const __hash_node_base<*mut HashNodeCpuProfiler>),
-            HashNodeCpuProfiler::__get_value(__cp),
+        &self,
+        __cp: Ptr<HashNodeCpuProfiler>,
+    ) -> __hash_iterator<Ptr<HashNodeCpuProfiler>> {
+        __cp.m().__hash = self.hash_function_mut().call(*__cp.__get_value());
+        let pn = self.__node_insert_multi_prepare(
+            __hash_node_base::<Ptr<HashNodeCpuProfiler>>::__hash(&*__cp),
+            __cp.__get_value(),
         );
-        Self::__node_insert_multi_perform(this, __cp, pn);
-        __hash_iterator::with_node(__hash_node_base::__ptr(__cp as *mut __hash_node_base<*mut HashNodeCpuProfiler>))
+        self.__node_insert_multi_perform(__cp, pn);
+        __hash_iterator::with_node(__hash_node_base::<Ptr<HashNodeCpuProfiler>>::__ptr(&*__cp))
     }
 
     pub unsafe fn __emplace_multi(
-        this: *mut Self,
-        __args: *mut Isolate,
-        __args_2: *mut CpuProfiler,
-    ) -> __hash_iterator<*mut HashNodeCpuProfiler> {
-        rt::scoped!(unique_ptr_2<HashNodeCpuProfiler, __hash_node_destructor<allocator<HashNodeCpuProfiler>>>, h = Self::__construct_node_2::<*mut *mut Isolate, *mut *mut CpuProfiler, *mut Isolate, *mut CpuProfiler>(this, __args, __args_2));
-        let r = Self::__node_insert_multi(this, unique_ptr_2::get(&raw const h));
-        unique_ptr_2::release(&raw mut h);
+        &self,
+        __args: Ptr<Isolate>,
+        __args_2: Ptr<CpuProfiler>,
+    ) -> __hash_iterator<Ptr<HashNodeCpuProfiler>> {
+        rt::scoped!(unique_ptr_2<HashNodeCpuProfiler, __hash_node_destructor<allocator<HashNodeCpuProfiler>>>, h = self.__construct_node::<Ptr<Ptr<Isolate>>, Ptr<Ptr<CpuProfiler>>, _, _>(__args, __args_2));
+        let r = self.__node_insert_multi(h.get());
+        h.release();
         r
     }
 
-    pub unsafe fn __do_rehash_no_unique_keys(this: *mut Self, __bucket_count: usize) {
-        let ptr_alloc = __bucket_list_deallocator::__alloc_mut(UniquePtrArrayIsolateHashValueType_2::get_deleter_mut(
-            &raw mut (*this).__bucket_list,
-        ));
-        UniquePtrArrayIsolateHashValueType_2::reset_with_ptr(
-            &raw mut (*this).__bucket_list,
-            if __bucket_count > 0 {
-                allocator_traits::allocate::<*mut __hash_node_base<*mut HashNodeCpuProfiler>>(ptr_alloc, __bucket_count)
-            } else {
-                ptr::null_mut()
-            },
-        );
-        *__bucket_list_deallocator::size_mut(UniquePtrArrayIsolateHashValueType_2::get_deleter_mut(
-            &raw mut (*this).__bucket_list,
-        )) = __bucket_count;
+    pub unsafe fn __do_rehash_no_unique_keys(&self, __bucket_count: usize) {
+        let ptr_alloc = self.__bucket_list.get_deleter_mut().__alloc_mut();
+        self.__bucket_list.reset_with_ptr(if __bucket_count > 0 {
+            allocator_traits::<allocator<Ptr<__hash_node_base<Ptr<HashNodeCpuProfiler>>>>>::allocate(
+                ptr_alloc,
+                __bucket_count,
+            )
+        } else {
+            Ptr::null()
+        });
+        *self.__bucket_list.get_deleter_mut().size_mut().m() = __bucket_count;
         if __bucket_count == 0 {
             return;
         }
         for __i in 0..__bucket_count {
-            *UniquePtrArrayIsolateHashValueType_2::index(&raw const (*this).__bucket_list, __i) = ptr::null_mut();
+            *self.__bucket_list.index(__i).m() = Ptr::null();
         }
-        let mut pp = __hash_node_base::__ptr(&raw mut (*this).__first_node);
-        let mut cp = (*pp).__next;
+        let mut pp = self.__first_node.__ptr();
+        let mut cp = pp.__next;
         if cp.is_null() {
             return;
         }
-        let mut chash = __constrain_hash_2(__hash_node_base::__hash(cp), __bucket_count);
-        *UniquePtrArrayIsolateHashValueType_2::index(&raw const (*this).__bucket_list, chash) = pp;
+        let mut chash = __constrain_hash_2(cp.__hash(), __bucket_count);
+        *self.__bucket_list.index(chash).m() = pp;
         let mut phash = chash;
         pp = cp;
-        cp = (*cp).__next;
+        cp = cp.__next;
         while !cp.is_null() {
-            chash = __constrain_hash_2(__hash_node_base::__hash(cp), __bucket_count);
+            chash = __constrain_hash_2(cp.__hash(), __bucket_count);
             if chash == phash {
                 pp = cp;
-            } else if (*UniquePtrArrayIsolateHashValueType_2::index(&raw const (*this).__bucket_list, chash)).is_null()
-            {
-                *UniquePtrArrayIsolateHashValueType_2::index(&raw const (*this).__bucket_list, chash) = pp;
+            } else if (*self.__bucket_list.index(chash)).is_null() {
+                *self.__bucket_list.index(chash).m() = pp;
                 pp = cp;
                 phash = chash;
             } else {
                 let mut np = cp;
-                while !(*np).__next.is_null()
-                    && (*Self::key_eq_mut(this)).call(
-                        *HashNodeCpuProfiler::__get_value(__hash_node_base::__upcast(cp)),
-                        *HashNodeCpuProfiler::__get_value(__hash_node_base::__upcast((*np).__next)),
-                    )
+                while !np.__next.is_null()
+                    && self.key_eq_mut().call_3(*cp.__upcast().__get_value(), *np.__next.__upcast().__get_value())
                 {
-                    np = (*np).__next;
+                    np = np.__next;
                 }
-                (*pp).__next = (*np).__next;
-                (*np).__next =
-                    (**UniquePtrArrayIsolateHashValueType_2::index(&raw const (*this).__bucket_list, chash)).__next;
-                (**UniquePtrArrayIsolateHashValueType_2::index(&raw const (*this).__bucket_list, chash)).__next = cp;
+                pp.m().__next = np.__next;
+                np.m().__next = (*self.__bucket_list.index(chash)).__next;
+                (*self.__bucket_list.index(chash)).m().__next = cp;
             }
-            cp = (*pp).__next;
+            cp = pp.__next;
         }
     }
 
     pub unsafe fn __equal_range_multi(
-        this: *mut Self,
-        __k: *const *mut Isolate,
-    ) -> pair<__hash_iterator<*mut HashNodeCpuProfiler>, __hash_iterator<*mut HashNodeCpuProfiler>> {
-        let i = Self::find_mut(this, __k);
-        let mut j = i;
-        if ne(i, Self::end_mut(this)) {
-            let e = Self::end_mut(this);
+        &self,
+        __k: Ptr<Ptr<Isolate>>,
+    ) -> pair<__hash_iterator<Ptr<HashNodeCpuProfiler>>, __hash_iterator<Ptr<HashNodeCpuProfiler>>> {
+        let i = self.find_mut(__k);
+        let j = i;
+        if ne(i, self.end_mut()) {
+            let e = self.end_mut();
             loop {
-                __hash_iterator::inc(&raw mut j);
-                if !(ne(j, e) && (*Self::key_eq_mut(this)).call_value(*j.deref(), *__k)) {
+                j.inc();
+                if !(ne(j, e) && self.key_eq_mut().call_value(*j.deref(), *__k)) {
                     break;
                 }
             }
@@ -4104,521 +2843,1359 @@ impl HashTableCpuProfiler {
     }
 }
 
-impl HashTableI32Map {
+impl HashTableTraceStateObserver {
     #[inline]
-    pub unsafe fn __deallocate_node_i32(this: *mut Self, __nd: *mut HashNodeI32Map) {
-        let alloc_ = Self::__node_alloc_mut(this);
-        allocator_traits::<allocator<HashNodeI32Map>>::destroy_i32_hash_value_type(
-            *alloc_,
-            HashNodeI32Map::__get_value(__nd),
-        );
-        __destroy_at::<_, (), (), 0>(__nd);
-        allocator_traits::deallocate(alloc_, __nd, 1);
-    }
-
-    #[inline]
-    pub unsafe fn __deallocate_node_list_i32(this: *mut Self, mut __np: *mut __hash_node_base<*mut HashNodeI32Map>) {
-        while !__np.is_null() {
-            let next = (*__np).__next;
-            Self::__deallocate_node_i32(this, __hash_node_base::__upcast(__np));
-            __np = next;
-        }
-    }
-
-    pub unsafe fn destroy_i32_map(this: *mut Self) {
-        Self::__deallocate_node_list_i32(this, (*this).__first_node.__next);
-        UniquePtrArrayI32HashValueTypeAllocator_2::destroy_2(&raw mut (*this).__bucket_list);
-    }
-}
-
-impl HashTableCallProbabilities {
-    #[inline]
-    pub unsafe fn __deallocate_node_builtin(this: *mut Self, __nd: *mut HashNodeCallProbabilities) {
-        let alloc_ = Self::__node_alloc_mut(this);
-        allocator_traits::<allocator<HashNodeCallProbabilities>>::destroy_builtin(
-            *alloc_,
-            HashNodeCallProbabilities::__get_value(__nd),
-        );
-        __destroy_at::<_, (), (), 0>(__nd);
-        allocator_traits::deallocate(alloc_, __nd, 1);
-    }
-
-    #[inline]
-    pub unsafe fn __deallocate_node_list_builtin(
-        this: *mut Self,
-        mut __np: *mut __hash_node_base<*mut HashNodeCallProbabilities>,
+    pub unsafe fn __assign_value_trace_state_observer(
+        &self,
+        __lhs: Ptr<Ptr<TraceStateObserver>>,
+        __rhs: Ptr<TraceStateObserver>,
     ) {
-        while !__np.is_null() {
-            let next = (*__np).__next;
-            Self::__deallocate_node_builtin(this, __hash_node_base::__upcast(__np));
-            __np = next;
+        *__lhs.m() = __rhs;
+    }
+
+    pub unsafe fn assign(&self, __other: Ptr<Self>) -> Ptr<Self> {
+        if self.p() == __other {
+            return self.p();
         }
-    }
-
-    pub unsafe fn destroy_call_probabilities(this: *mut Self) {
-        Self::__deallocate_node_list_builtin(this, (*this).__first_node.__next);
-        UniquePtrArrayBuiltin_2::destroy_2(&raw mut (*this).__bucket_list);
-    }
-}
-
-impl HashTableI32FlatHashSet {
-    #[inline]
-    pub unsafe fn __deallocate_node_ephemeron_hash_table(this: *mut Self, __nd: *mut HashNodeI32FlatHashSet) {
-        let alloc_ = Self::__node_alloc_mut(this);
-        allocator_traits::<allocator<HashNodeI32FlatHashSet>>::destroy_ephemeron_hash_table(
-            *alloc_,
-            HashNodeI32FlatHashSet::__get_value(__nd),
+        self.hash_function_mut().assign(*__other.hash_function());
+        self.key_eq_mut().assign(*__other.key_eq());
+        *self.max_load_factor_mut().m() = __other.max_load_factor();
+        if __other.size() == 0 {
+            self.clear();
+            return self.p();
+        }
+        let bucket_count = __other.bucket_count();
+        if bucket_count != self.bucket_count() {
+            let bucket_list_del = self.__bucket_list.get_deleter_mut();
+            self.__bucket_list.reset_with_ptr(AllocatorTraitsTraceStateObserver::allocate(
+                bucket_list_del.__alloc_mut(),
+                bucket_count,
+            ));
+            *bucket_list_del.size_mut().m() = bucket_count;
+        }
+        fill_n_hash_node_ptr___hash_node_base_ptr_ptr(
+            self.__bucket_list.get_2(),
+            bucket_count,
+            Ptr::to(&mut Ptr::null()),
         );
-        __destroy_at::<_, (), (), 0>(__nd);
-        allocator_traits::deallocate(alloc_, __nd, 1);
-    }
-
-    #[inline]
-    pub unsafe fn __deallocate_node_list_ephemeron_hash_table(
-        this: *mut Self,
-        mut __np: *mut __hash_node_base<*mut HashNodeI32FlatHashSet>,
-    ) {
-        while !__np.is_null() {
-            let next = (*__np).__next;
-            Self::__deallocate_node_ephemeron_hash_table(this, __hash_node_base::__upcast(__np));
-            __np = next;
+        if self.__first_node.__next.is_null() {
+            self.__copy_construct(__other.__first_node.__next);
+            self.m().__size = __other.size();
+            return self.p();
         }
-    }
-
-    pub unsafe fn destroy_i32_flat_hash_set(this: *mut Self) {
-        Self::__deallocate_node_list_ephemeron_hash_table(this, (*this).__first_node.__next);
-        UniquePtrArrayEphemeronHashTable::destroy_2(&raw mut (*this).__bucket_list);
-    }
-
-    pub unsafe fn clear_ephemeron_hash_table(this: *mut Self) {
-        if *Self::size_mut(this) > 0 {
-            Self::__deallocate_node_list_ephemeron_hash_table(this, (*this).__first_node.__next);
-            (*this).__first_node.__next = ptr::null_mut();
-            let bc = Self::bucket_count(this);
-            for __i in 0..bc {
-                *UniquePtrArrayEphemeronHashTable::index(&raw const (*this).__bucket_list, __i) = ptr::null_mut();
+        let mut other_iter = __other.__first_node.__next;
+        let mut own_iter = self.__first_node.__ptr();
+        let next = own_iter.__next.__upcast();
+        self.__assign_value_trace_state_observer(next.__get_value(), *other_iter.__upcast().__get_value());
+        next.m().__hash = other_iter.__hash();
+        let mut current_chash = __constrain_hash_2(own_iter.__next.__hash(), bucket_count);
+        *self.__bucket_list.index(current_chash).m() = own_iter;
+        other_iter = other_iter.__next;
+        own_iter = own_iter.__next;
+        // Go through the nodes of the incoming hash table and copy then into the destination hash table, reusing as many
+        // existing nodes as posssible in the destination.
+        while !other_iter.is_null() && !own_iter.__next.is_null() {
+            let next_2 = own_iter.__next.__upcast();
+            self.__assign_value_trace_state_observer(next_2.__get_value(), *other_iter.__upcast().__get_value());
+            next_2.m().__hash = other_iter.__hash();
+            let new_chash = __constrain_hash_2(next_2.__hash, bucket_count);
+            if new_chash != current_chash {
+                *self.__bucket_list.index(new_chash).m() = own_iter;
+                current_chash = new_chash;
             }
-            *Self::size_mut(this) = 0;
+            other_iter = other_iter.__next;
+            own_iter = own_iter.__next;
         }
+        // At this point we either have consumed the whole incoming hash table, or we don't have any more nodes to reuse in
+        // the destination. Either continue with constructing new nodes, or deallocate the left over nodes.
+        if !own_iter.__next.is_null() {
+            self.__deallocate_node_list(own_iter.__next);
+            own_iter.m().__next = Ptr::null();
+        } else {
+            self.__copy_construct_with_own_iter(other_iter, own_iter, current_chash);
+        }
+        self.m().__size = __other.size();
+        self.p()
+    }
+}
+
+impl __hash_table<Ptr<CodeEntry>, CodeEntryHasher, CodeEntryEquals> {
+    pub unsafe fn __move_assign(&self, __u: Ptr<Self>, p2: false_type) {
+        self.clear();
+        self.__bucket_list.reset_with_ptr(__u.__bucket_list.release());
+        *self.__bucket_list.get_deleter_mut().size_mut().m() = *__u.__bucket_list.get_deleter_mut().size_mut();
+        *__u.__bucket_list.get_deleter_mut().size_mut().m() = 0;
+        self.__move_assign_alloc(__u);
+        *self.size_mut().m() = *__u.size_mut();
+        *self.max_load_factor_mut().m() = *__u.max_load_factor_mut();
+        self.m().__first_node.__next = __u.__first_node.__next;
+        if *self.size_mut() > 0 {
+            *self.__bucket_list.index(__constrain_hash_2(self.__first_node.__next.__hash(), self.bucket_count())).m() =
+                self.__first_node.__ptr();
+            __u.m().__first_node.__next = Ptr::null();
+            *__u.size_mut().m() = 0;
+        }
+    }
+
+    /// Prepare the container for an insertion of the value __value with the hash
+    /// __hash. This does a lookup into the container to see if __value is already
+    /// present, and performs a rehash if necessary. Returns a pointer to the
+    /// existing element if it exists, otherwise nullptr.
+    ///
+    /// Note that this function does forward exceptions if key_eq() throws, and never
+    /// mutates __value or actually inserts into the map.
+    pub unsafe fn __node_insert_unique_prepare(
+        &self,
+        __hash: usize,
+        __value: Ptr<Ptr<CodeEntry>>,
+    ) -> Ptr<__hash_node_base<Ptr<__hash_node<Ptr<CodeEntry>, Ptr<CodeEntry>>>>> {
+        let bc = self.bucket_count();
+        if bc != 0 {
+            let chash = __constrain_hash_2(__hash, bc);
+            let mut ndptr = *self.__bucket_list.index(chash);
+            if !ndptr.is_null() {
+                ndptr = ndptr.__next;
+                while !ndptr.is_null() && (ndptr.__hash() == __hash || __constrain_hash_2(ndptr.__hash(), bc) == chash)
+                {
+                    if ndptr.__hash() == __hash && self.key_eq_mut().call(*ndptr.__upcast().__get_value(), *__value) {
+                        return ndptr;
+                    }
+                    ndptr = ndptr.__next;
+                }
+            }
+        }
+        if (*self.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.max_load_factor_mut() || bc == 0 {
+            self.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                rt::f32_to_usize(ceil_2((*self.size_mut()).wrapping_add(1) as f32 / *self.max_load_factor_mut())),
+            ));
+        }
+        Ptr::null()
+    }
+
+    pub unsafe fn __node_insert_unique(
+        &self,
+        __nd: Ptr<__hash_node<Ptr<CodeEntry>, Ptr<CodeEntry>>>,
+    ) -> PairCodeEntryHashIterator {
+        __nd.m().__hash = self.hash_function_mut().call(*__nd.__get_value());
+        let mut existing_node = self.__node_insert_unique_prepare(__nd.__hash(), __nd.__get_value());
+        // Insert the node, unless it already exists in the container.
+        let mut inserted = false;
+        if existing_node.is_null() {
+            self.__node_insert_unique_perform(__nd);
+            existing_node = __nd.__ptr();
+            inserted = true;
+        }
+        PairCodeEntryHashIterator::with_u1(__hash_iterator::with_node(existing_node), inserted)
+    }
+
+    pub unsafe fn find_mut(
+        &self,
+        __k: Ptr<Ptr<CodeEntry>>,
+    ) -> __hash_iterator<Ptr<__hash_node<Ptr<CodeEntry>, Ptr<CodeEntry>>>> {
+        let bc = self.bucket_count();
+        if bc != 0 && *self.size_mut() != 0 {
+            let hash = self.hash_function_mut().call(*__k);
+            let chash = __constrain_hash_2(hash, bc);
+            let mut nd = *self.__bucket_list.index(chash);
+            if !nd.is_null() {
+                nd = nd.__next;
+                while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                    if nd.__hash() == hash && self.key_eq_mut().call(*nd.__upcast().__get_value(), *__k) {
+                        return __hash_iterator::with_node(nd);
+                    }
+                    nd = nd.__next;
+                }
+            }
+        }
+        self.end_mut()
+    }
+
+    pub unsafe fn __construct_node(&self, __args: Ptr<CodeEntry>) -> UniquePtrCodeEntry {
+        let na = self.__node_alloc_mut();
+        let mut h = UniquePtrCodeEntry::with_ptr_move(
+            allocator_traits::<allocator<__hash_node<Ptr<CodeEntry>, Ptr<CodeEntry>>>>::allocate(na, 1),
+            __hash_node_destructor::new(na, false),
+        );
+        let _h = rt::guard(h.p());
+        // Begin the lifetime of the node itself and the value_type contained within.
+        //
+        // We don't use the allocator's construct() method to construct the node itself since the
+        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
+        // to work on anything other than the value_type.
+        __construct_at_hash_node_2::<
+            Ptr<Ptr<CodeEntry>>,
+            _,
+            _,
+            _,
+            _,
+            allocator<__hash_node<Ptr<CodeEntry>, Ptr<CodeEntry>>>,
+            false,
+        >(h.deref(), /* hash = */ 0, *na, __args);
+        h.get_deleter().m().__value_constructed = true;
+        h.arrow().m().__hash = self.hash_function_mut().call(*h.arrow().__get_value());
+        core::mem::forget(_h);
+        h
     }
 }
 
 impl
-    __hash_table<
-        HashValueTypeWeakScriptHandle,
-        UnorderedMapHasherWeakScriptHandle,
-        UnorderedMapEqualWeakScriptHandle,
-        PairNativeModuleConstWeakScriptHandle,
+    HashTableZoneAllocator<
+        Ptr<CompilationDependency>,
+        CompilationDependencyHash,
+        CompilationDependencyEqual,
+        Ptr<CompilationDependency>,
     >
 {
-    #[inline]
-    pub unsafe fn __deallocate_node_native_module(
-        this: *mut Self,
-        __nd: *mut __hash_node<HashValueTypeWeakScriptHandle, PairNativeModuleConstWeakScriptHandle>,
-    ) {
-        let alloc_ = Self::__node_alloc_mut(this);
-        allocator_traits::destroy_pair_4(*alloc_, __hash_node::__get_value(__nd));
-        __destroy_at::<_, (), (), 0>(__nd);
-        allocator_traits::deallocate(alloc_, __nd, 1);
-    }
-
-    #[inline]
-    pub unsafe fn __deallocate_node_list_native_module(
-        this: *mut Self,
-        mut __np: *mut __hash_node_base<
-            *mut __hash_node<HashValueTypeWeakScriptHandle, PairNativeModuleConstWeakScriptHandle>,
-        >,
-    ) {
-        while !__np.is_null() {
-            let next = (*__np).__next;
-            Self::__deallocate_node_native_module(this, __hash_node_base::__upcast(__np));
-            __np = next;
+    pub unsafe fn __node_insert_unique_prepare(
+        &self,
+        __hash: usize,
+        __value: Ptr<Ptr<CompilationDependency>>,
+    ) -> Ptr<__hash_node_base<Ptr<__hash_node<Ptr<CompilationDependency>, Ptr<CompilationDependency>>>>> {
+        let bc = self.bucket_count();
+        if bc != 0 {
+            let chash = __constrain_hash_2(__hash, bc);
+            let mut ndptr = *self.__bucket_list.index(chash);
+            if !ndptr.is_null() {
+                ndptr = ndptr.__next;
+                while !ndptr.is_null() && (ndptr.__hash() == __hash || __constrain_hash_2(ndptr.__hash(), bc) == chash)
+                {
+                    if ndptr.__hash() == __hash && self.key_eq_mut().call(*ndptr.__upcast().__get_value(), *__value) {
+                        return ndptr;
+                    }
+                    ndptr = ndptr.__next;
+                }
+            }
         }
+        if (*self.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.max_load_factor_mut() || bc == 0 {
+            self.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                rt::f32_to_usize(ceil_2((*self.size_mut()).wrapping_add(1) as f32 / *self.max_load_factor_mut())),
+            ));
+        }
+        Ptr::null()
     }
 
-    pub unsafe fn destroy_weak_script_handle(this: *mut Self) {
-        Self::__deallocate_node_list_native_module(this, (*this).__first_node.__next);
-        UniquePtrArrayNativeModuleHashValueType_2::destroy_2(&raw mut (*this).__bucket_list);
+    pub unsafe fn __node_insert_unique(
+        &self,
+        __nd: Ptr<__hash_node<Ptr<CompilationDependency>, Ptr<CompilationDependency>>>,
+    ) -> PairCompilationDependencyHashIterator {
+        __nd.m().__hash = self.hash_function_mut().call(*__nd.__get_value());
+        let mut existing_node = self.__node_insert_unique_prepare(__nd.__hash(), __nd.__get_value());
+        // Insert the node, unless it already exists in the container.
+        let mut inserted = false;
+        if existing_node.is_null() {
+            self.__node_insert_unique_perform(__nd);
+            existing_node = __nd.__ptr();
+            inserted = true;
+        }
+        PairCompilationDependencyHashIterator::with_u1(__hash_iterator::with_node(existing_node), inserted)
+    }
+
+    pub unsafe fn __construct_node(&self, __args: Ptr<Ptr<CompilationDependency>>) -> UniquePtrCompilationDependency {
+        let na = self.__node_alloc_mut();
+        let mut h = UniquePtrCompilationDependency::with_ptr_move(allocator_traits::<ZoneAllocator<__hash_node<Ptr<CompilationDependency>, Ptr<CompilationDependency>>>>::allocate(na, 1), __hash_node_destructor::new(na, false));
+        let _h = rt::guard(h.p());
+        // Begin the lifetime of the node itself and the value_type contained within.
+        //
+        // We don't use the allocator's construct() method to construct the node itself since the
+        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
+        // to work on anything other than the value_type.
+        __construct_at_hash_node_2::<
+            Ptr<Ptr<CompilationDependency>>,
+            _,
+            _,
+            _,
+            _,
+            ZoneAllocator<__hash_node<Ptr<CompilationDependency>, Ptr<CompilationDependency>>>,
+            false,
+        >(h.deref(), /* hash = */ 0, na, *__args);
+        h.get_deleter().m().__value_constructed = true;
+        h.arrow().m().__hash = self.hash_function_mut().call(*h.arrow().__get_value());
+        core::mem::forget(_h);
+        h
     }
 }
 
-impl HashTableTraceStateObserver {
-    #[inline]
-    pub unsafe fn __assign_value_trace_state_observer(
-        this: *mut Self,
-        __lhs: *mut *mut TraceStateObserver,
-        __rhs: *mut TraceStateObserver,
-    ) {
-        *__lhs = __rhs;
+impl HashTableHeapObjectHandle {
+    pub unsafe fn __node_insert_unique_prepare(
+        &self,
+        __hash: usize,
+        __value: Ptr<Handle_2<HeapObject>>,
+    ) -> Ptr<HashNodeBaseHeapObject> {
+        let bc = self.bucket_count();
+        if bc != 0 {
+            let chash = __constrain_hash_2(__hash, bc);
+            let mut ndptr = *self.__bucket_list.index(chash);
+            if !ndptr.is_null() {
+                ndptr = ndptr.__next;
+                while !ndptr.is_null() && (ndptr.__hash() == __hash || __constrain_hash_2(ndptr.__hash(), bc) == chash)
+                {
+                    if ndptr.__hash() == __hash && self.key_eq_mut().call(*ndptr.__upcast().__get_value(), *__value) {
+                        return ndptr;
+                    }
+                    ndptr = ndptr.__next;
+                }
+            }
+        }
+        if (*self.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.max_load_factor_mut() || bc == 0 {
+            self.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                rt::f32_to_usize(ceil_2((*self.size_mut()).wrapping_add(1) as f32 / *self.max_load_factor_mut())),
+            ));
+        }
+        Ptr::null()
     }
 
-    pub unsafe fn assign(this: *mut Self, __other: *const Self) -> *mut Self {
-        if this as *const Self == __other {
-            return this;
+    pub unsafe fn __node_insert_unique(
+        &self,
+        __nd: Ptr<__hash_node<Handle_2<HeapObject>, Handle_2<HeapObject>>>,
+    ) -> pair<HashIteratorHeapObject, bool> {
+        __nd.m().__hash = self.hash_function_mut().call(*__nd.__get_value());
+        let mut existing_node = self.__node_insert_unique_prepare(__nd.__hash(), __nd.__get_value());
+        // Insert the node, unless it already exists in the container.
+        let mut inserted = false;
+        if existing_node.is_null() {
+            self.__node_insert_unique_perform(__nd);
+            existing_node = __nd.__ptr();
+            inserted = true;
         }
-        HashPtr::<*mut TraceStateObserver>::assign(Self::hash_function_mut(this), *Self::hash_function(__other));
-        equal_to::assign(Self::key_eq_mut(this), *Self::key_eq(__other));
-        *Self::max_load_factor_mut(this) = Self::max_load_factor(__other);
-        if Self::size(__other) == 0 {
-            Self::clear(this);
-            return this;
-        }
-        let bucket_count = Self::bucket_count(__other);
-        if bucket_count != Self::bucket_count(this) {
-            let bucket_list_del = UniquePtrArrayTraceStateObserver::get_deleter_mut(&raw mut (*this).__bucket_list);
-            UniquePtrArrayTraceStateObserver::reset_with_ptr(
-                &raw mut (*this).__bucket_list,
-                AllocatorTraitsTraceStateObserver::allocate::<
-                    *mut __hash_node_base<*mut __hash_node<*mut TraceStateObserver, *mut TraceStateObserver>>,
-                >(BucketListDeallocatorTraceStateObserver::__alloc_mut(bucket_list_del), bucket_count),
-            );
-            *BucketListDeallocatorTraceStateObserver::size_mut(bucket_list_del) = bucket_count;
-        }
-        fill_n_hash_node(
-            UniquePtrArrayTraceStateObserver::get_2(&raw const (*this).__bucket_list),
-            bucket_count,
-            &ptr::null_mut::<rt::c_void>(),
+        pair::with_u1(HashIteratorHeapObject::with_node(existing_node), inserted)
+    }
+
+    pub unsafe fn __construct_node(&self, __args: Handle_2<HeapObject>) -> UniquePtrHeapObjectHandle {
+        let na = self.__node_alloc_mut();
+        let mut h = UniquePtrHeapObjectHandle::with_ptr_move(
+            allocator_traits::<AllocatorHeapObjectHandle>::allocate(na, 1),
+            __hash_node_destructor::new(na, false),
         );
-        if (*this).__first_node.__next.is_null() {
-            Self::__copy_construct(this, (*__other).__first_node.__next);
-            (*this).__size = Self::size(__other);
-            return this;
-        }
-        let mut other_iter = (*__other).__first_node.__next;
-        let mut own_iter = __hash_node_base::__ptr(&raw mut (*this).__first_node);
-        let next = __hash_node_base::__upcast((*own_iter).__next);
-        Self::__assign_value_trace_state_observer(
-            this,
-            __hash_node::__get_value(next),
-            *__hash_node::__get_value(__hash_node_base::__upcast(other_iter)),
+        let _h = rt::guard(h.p());
+        // Begin the lifetime of the node itself and the value_type contained within.
+        //
+        // We don't use the allocator's construct() method to construct the node itself since the
+        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
+        // to work on anything other than the value_type.
+        __construct_at_hash_node_2::<Ptr<Handle_2<HeapObject>>, _, _, _, _, AllocatorHeapObjectHandle, false>(
+            h.deref(),
+            /* hash = */ 0,
+            *na,
+            __args,
         );
-        (*next).__hash = __hash_node_base::__hash(other_iter);
-        let mut current_chash = __constrain_hash_2(__hash_node_base::__hash((*own_iter).__next), bucket_count);
-        *UniquePtrArrayTraceStateObserver::index(&raw const (*this).__bucket_list, current_chash) = own_iter;
-        other_iter = (*other_iter).__next;
-        own_iter = (*own_iter).__next;
-        // Go through the nodes of the incoming hash table and copy then into the destination hash table, reusing as many
-        // existing nodes as posssible in the destination.
-        while !other_iter.is_null() && !(*own_iter).__next.is_null() {
-            let next_2 = __hash_node_base::__upcast((*own_iter).__next);
-            Self::__assign_value_trace_state_observer(
-                this,
-                __hash_node::__get_value(next_2),
-                *__hash_node::__get_value(__hash_node_base::__upcast(other_iter)),
-            );
-            (*next_2).__hash = __hash_node_base::__hash(other_iter);
-            let new_chash = __constrain_hash_2((*next_2).__hash, bucket_count);
-            if new_chash != current_chash {
-                *UniquePtrArrayTraceStateObserver::index(&raw const (*this).__bucket_list, new_chash) = own_iter;
-                current_chash = new_chash;
-            }
-            other_iter = (*other_iter).__next;
-            own_iter = (*own_iter).__next;
-        }
-        // At this point we either have consumed the whole incoming hash table, or we don't have any more nodes to reuse in
-        // the destination. Either continue with constructing new nodes, or deallocate the left over nodes.
-        if !(*own_iter).__next.is_null() {
-            Self::__deallocate_node_list(this, (*own_iter).__next);
-            (*own_iter).__next = ptr::null_mut();
-        } else {
-            Self::__copy_construct_with_own_iter(this, other_iter, own_iter, current_chash);
-        }
-        (*this).__size = Self::size(__other);
-        this
+        h.get_deleter().m().__value_constructed = true;
+        h.arrow().m().__hash = self.hash_function_mut().call(*h.arrow().__get_value());
+        core::mem::forget(_h);
+        h
     }
 }
 
-impl HashTableScript {
-    pub unsafe fn clear_string16(this: *mut Self) {
-        if *Self::size_mut(this) > 0 {
-            Self::__deallocate_node_list_hash_value_type_3(this, (*this).__first_node.__next);
-            (*this).__first_node.__next = ptr::null_mut();
-            let bc = Self::bucket_count(this);
-            for __i in 0..bc {
-                *UniquePtrArrayString16HashValueType_2::index(&raw const (*this).__bucket_list, __i) = ptr::null_mut();
+impl HashTableModule {
+    pub unsafe fn __node_insert_unique_prepare(
+        &self,
+        __hash: usize,
+        __value: Ptr<Handle_2<Module>>,
+    ) -> Ptr<HashNodeBaseModule> {
+        let bc = self.bucket_count();
+        if bc != 0 {
+            let chash = __constrain_hash_2(__hash, bc);
+            let mut ndptr = *self.__bucket_list.index(chash);
+            if !ndptr.is_null() {
+                ndptr = ndptr.__next;
+                while !ndptr.is_null() && (ndptr.__hash() == __hash || __constrain_hash_2(ndptr.__hash(), bc) == chash)
+                {
+                    if ndptr.__hash() == __hash
+                        && self.key_eq_mut().call(
+                            DirectHandle::from_handle(*ndptr.__upcast().__get_value()),
+                            DirectHandle::from_handle(*__value),
+                        )
+                    {
+                        return ndptr;
+                    }
+                    ndptr = ndptr.__next;
+                }
             }
-            *Self::size_mut(this) = 0;
+        }
+        if (*self.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.max_load_factor_mut() || bc == 0 {
+            self.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                rt::f32_to_usize(ceil_2((*self.size_mut()).wrapping_add(1) as f32 / *self.max_load_factor_mut())),
+            ));
+        }
+        Ptr::null()
+    }
+
+    pub unsafe fn __node_insert_unique(
+        &self,
+        __nd: Ptr<__hash_node<Handle_2<Module>, Handle_2<Module>>>,
+    ) -> pair<HashIteratorModule, bool> {
+        __nd.m().__hash = self.hash_function_mut().call(DirectHandle::from_handle(*__nd.__get_value()));
+        let mut existing_node = self.__node_insert_unique_prepare(__nd.__hash(), __nd.__get_value());
+        // Insert the node, unless it already exists in the container.
+        let mut inserted = false;
+        if existing_node.is_null() {
+            self.__node_insert_unique_perform(__nd);
+            existing_node = __nd.__ptr();
+            inserted = true;
+        }
+        pair::with_u1(HashIteratorModule::with_node(existing_node), inserted)
+    }
+}
+
+impl HashTableStringHandleHash {
+    pub unsafe fn __node_insert_unique_prepare(
+        &self,
+        __hash: usize,
+        __value: Ptr<Handle_2<String>>,
+    ) -> Ptr<HashNodeBaseString> {
+        let bc = self.bucket_count();
+        if bc != 0 {
+            let chash = __constrain_hash_2(__hash, bc);
+            let mut ndptr = *self.__bucket_list.index(chash);
+            if !ndptr.is_null() {
+                ndptr = ndptr.__next;
+                while !ndptr.is_null() && (ndptr.__hash() == __hash || __constrain_hash_2(ndptr.__hash(), bc) == chash)
+                {
+                    if ndptr.__hash() == __hash && self.key_eq_mut().call(*ndptr.__upcast().__get_value(), *__value) {
+                        return ndptr;
+                    }
+                    ndptr = ndptr.__next;
+                }
+            }
+        }
+        if (*self.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.max_load_factor_mut() || bc == 0 {
+            self.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                rt::f32_to_usize(ceil_2((*self.size_mut()).wrapping_add(1) as f32 / *self.max_load_factor_mut())),
+            ));
+        }
+        Ptr::null()
+    }
+
+    pub unsafe fn __node_insert_unique(
+        &self,
+        __nd: Ptr<__hash_node<Handle_2<String>, Handle_2<String>>>,
+    ) -> pair<HashIteratorString, bool> {
+        __nd.m().__hash = self.hash_function_mut().call(*__nd.__get_value());
+        let mut existing_node = self.__node_insert_unique_prepare(__nd.__hash(), __nd.__get_value());
+        // Insert the node, unless it already exists in the container.
+        let mut inserted = false;
+        if existing_node.is_null() {
+            self.__node_insert_unique_perform(__nd);
+            existing_node = __nd.__ptr();
+            inserted = true;
+        }
+        pair::with_u1(HashIteratorString::with_node(existing_node), inserted)
+    }
+
+    pub unsafe fn find_mut(&self, __k: Ptr<Handle_2<String>>) -> HashIteratorString {
+        let bc = self.bucket_count();
+        if bc != 0 && *self.size_mut() != 0 {
+            let hash = self.hash_function_mut().call(*__k);
+            let chash = __constrain_hash_2(hash, bc);
+            let mut nd = *self.__bucket_list.index(chash);
+            if !nd.is_null() {
+                nd = nd.__next;
+                while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                    if nd.__hash() == hash && self.key_eq_mut().call(*nd.__upcast().__get_value(), *__k) {
+                        return HashIteratorString::with_node(nd);
+                    }
+                    nd = nd.__next;
+                }
+            }
+        }
+        self.end_mut()
+    }
+
+    pub unsafe fn __construct_node(&self, __args: Ptr<Handle_2<String>>) -> UniquePtrStringHandle {
+        let na = self.__node_alloc_mut();
+        let mut h = UniquePtrStringHandle::with_ptr_move(
+            allocator_traits::<ZoneAllocatorStringHashNode>::allocate(na, 1),
+            __hash_node_destructor::new(na, false),
+        );
+        let _h = rt::guard(h.p());
+        // Begin the lifetime of the node itself and the value_type contained within.
+        //
+        // We don't use the allocator's construct() method to construct the node itself since the
+        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
+        // to work on anything other than the value_type.
+        __construct_at_hash_node_2::<Ptr<Handle_2<String>>, _, _, _, _, ZoneAllocatorStringHashNode, false>(
+            h.deref(),
+            /* hash = */ 0,
+            na,
+            *__args,
+        );
+        h.get_deleter().m().__value_constructed = true;
+        h.arrow().m().__hash = self.hash_function_mut().call(*h.arrow().__get_value());
+        core::mem::forget(_h);
+        h
+    }
+}
+
+impl HashTableStringStringHandleHash {
+    pub unsafe fn __node_insert_unique_prepare(
+        &self,
+        __hash: usize,
+        __value: Ptr<Handle_2<String>>,
+    ) -> Ptr<HashNodeBaseString> {
+        let bc = self.bucket_count();
+        if bc != 0 {
+            let chash = __constrain_hash_2(__hash, bc);
+            let mut ndptr = *self.__bucket_list.index(chash);
+            if !ndptr.is_null() {
+                ndptr = ndptr.__next;
+                while !ndptr.is_null() && (ndptr.__hash() == __hash || __constrain_hash_2(ndptr.__hash(), bc) == chash)
+                {
+                    if ndptr.__hash() == __hash
+                        && self.key_eq_mut().call(
+                            DirectHandle::from_handle(*ndptr.__upcast().__get_value()),
+                            DirectHandle::from_handle(*__value),
+                        )
+                    {
+                        return ndptr;
+                    }
+                    ndptr = ndptr.__next;
+                }
+            }
+        }
+        if (*self.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.max_load_factor_mut() || bc == 0 {
+            self.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                rt::f32_to_usize(ceil_2((*self.size_mut()).wrapping_add(1) as f32 / *self.max_load_factor_mut())),
+            ));
+        }
+        Ptr::null()
+    }
+
+    pub unsafe fn __node_insert_unique(
+        &self,
+        __nd: Ptr<__hash_node<Handle_2<String>, Handle_2<String>>>,
+    ) -> pair<HashIteratorString, bool> {
+        __nd.m().__hash = self.hash_function_mut().call(DirectHandle::from_handle(*__nd.__get_value()));
+        let mut existing_node = self.__node_insert_unique_prepare(__nd.__hash(), __nd.__get_value());
+        // Insert the node, unless it already exists in the container.
+        let mut inserted = false;
+        if existing_node.is_null() {
+            self.__node_insert_unique_perform(__nd);
+            existing_node = __nd.__ptr();
+            inserted = true;
+        }
+        pair::with_u1(HashIteratorString::with_node(existing_node), inserted)
+    }
+
+    pub unsafe fn find(&self, __k: Ptr<Handle_2<String>>) -> HashConstIteratorString {
+        let bc = self.bucket_count();
+        if bc != 0 && self.size() != 0 {
+            let hash = self.hash_function().call(DirectHandle::from_handle(*__k));
+            let chash = __constrain_hash_2(hash, bc);
+            let mut nd = *self.__bucket_list.index(chash);
+            if !nd.is_null() {
+                nd = nd.__next;
+                while !nd.is_null() && (hash == nd.__hash() || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                    if nd.__hash() == hash
+                        && self.key_eq().call(
+                            DirectHandle::from_handle(*nd.__upcast().__get_value()),
+                            DirectHandle::from_handle(*__k),
+                        )
+                    {
+                        return HashConstIteratorString::with_node(nd);
+                    }
+                    nd = nd.__next;
+                }
+            }
+        }
+        self.end()
+    }
+
+    pub unsafe fn __construct_node(&self, __args: Ptr<Handle_2<String>>) -> UniquePtrStringHandle {
+        let na = self.__node_alloc_mut();
+        let mut h = UniquePtrStringHandle::with_ptr_move(
+            allocator_traits::<ZoneAllocatorStringHashNode>::allocate(na, 1),
+            __hash_node_destructor::new(na, false),
+        );
+        let _h = rt::guard(h.p());
+        // Begin the lifetime of the node itself and the value_type contained within.
+        //
+        // We don't use the allocator's construct() method to construct the node itself since the
+        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
+        // to work on anything other than the value_type.
+        __construct_at_hash_node_2::<Ptr<Handle_2<String>>, _, _, _, _, ZoneAllocatorStringHashNode, false>(
+            h.deref(),
+            /* hash = */ 0,
+            na,
+            *__args,
+        );
+        h.get_deleter().m().__value_constructed = true;
+        h.arrow().m().__hash = self.hash_function_mut().call(DirectHandle::from_handle(*h.arrow().__get_value()));
+        core::mem::forget(_h);
+        h
+    }
+}
+
+impl __hash_table<TaggedHeapObject, ObjectHasher, KeyEqualSafe> {
+    pub unsafe fn __node_insert_unique_prepare(
+        &self,
+        __hash: usize,
+        __value: Ptr<TaggedHeapObject>,
+    ) -> Ptr<__hash_node_base<Ptr<__hash_node<TaggedHeapObject, TaggedHeapObject>>>> {
+        let bc = self.bucket_count();
+        if bc != 0 {
+            let chash = __constrain_hash_2(__hash, bc);
+            let mut ndptr = *self.__bucket_list.index(chash);
+            if !ndptr.is_null() {
+                ndptr = ndptr.__next;
+                while !ndptr.is_null() && (ndptr.__hash() == __hash || __constrain_hash_2(ndptr.__hash(), bc) == chash)
+                {
+                    if ndptr.__hash() == __hash
+                        && self.key_eq_mut().call(
+                            TaggedObject::from_tagged_impl(ndptr.__upcast().__get_value().base),
+                            TaggedObject::from_tagged_impl(__value.base),
+                        )
+                    {
+                        return ndptr;
+                    }
+                    ndptr = ndptr.__next;
+                }
+            }
+        }
+        if (*self.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.max_load_factor_mut() || bc == 0 {
+            self.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                rt::f32_to_usize(ceil_2((*self.size_mut()).wrapping_add(1) as f32 / *self.max_load_factor_mut())),
+            ));
+        }
+        Ptr::null()
+    }
+
+    pub unsafe fn find_mut(
+        &self,
+        __k: Ptr<TaggedHeapObject>,
+    ) -> __hash_iterator<Ptr<__hash_node<TaggedHeapObject, TaggedHeapObject>>> {
+        let bc = self.bucket_count();
+        if bc != 0 && *self.size_mut() != 0 {
+            let hash = self.hash_function_mut().call(TaggedObject::from_tagged_impl(__k.base));
+            let chash = __constrain_hash_2(hash, bc);
+            let mut nd = *self.__bucket_list.index(chash);
+            if !nd.is_null() {
+                nd = nd.__next;
+                while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                    if nd.__hash() == hash
+                        && self.key_eq_mut().call(
+                            TaggedObject::from_tagged_impl(nd.__upcast().__get_value().base),
+                            TaggedObject::from_tagged_impl(__k.base),
+                        )
+                    {
+                        return __hash_iterator::with_node(nd);
+                    }
+                    nd = nd.__next;
+                }
+            }
+        }
+        self.end_mut()
+    }
+
+    pub unsafe fn find(
+        &self,
+        __k: Ptr<TaggedHeapObject>,
+    ) -> __hash_const_iterator<Ptr<__hash_node<TaggedHeapObject, TaggedHeapObject>>> {
+        let bc = self.bucket_count();
+        if bc != 0 && self.size() != 0 {
+            let hash = self.hash_function().call(TaggedObject::from_tagged_impl(__k.base));
+            let chash = __constrain_hash_2(hash, bc);
+            let mut nd = *self.__bucket_list.index(chash);
+            if !nd.is_null() {
+                nd = nd.__next;
+                while !nd.is_null() && (hash == nd.__hash() || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                    if nd.__hash() == hash
+                        && self.key_eq().call(
+                            TaggedObject::from_tagged_impl(nd.__upcast().__get_value().base),
+                            TaggedObject::from_tagged_impl(__k.base),
+                        )
+                    {
+                        return __hash_const_iterator::with_node(nd);
+                    }
+                    nd = nd.__next;
+                }
+            }
+        }
+        self.end()
+    }
+}
+
+impl HashTableZoneAllocator<Ptr<node::Node>, NodeHashCode, NodeEquals, Ptr<node::Node>> {
+    pub unsafe fn __node_insert_unique_prepare(
+        &self,
+        __hash: usize,
+        __value: Ptr<Ptr<node::Node>>,
+    ) -> Ptr<__hash_node_base<Ptr<__hash_node<Ptr<node::Node>, Ptr<node::Node>>>>> {
+        let bc = self.bucket_count();
+        if bc != 0 {
+            let chash = __constrain_hash_2(__hash, bc);
+            let mut ndptr = *self.__bucket_list.index(chash);
+            if !ndptr.is_null() {
+                ndptr = ndptr.__next;
+                while !ndptr.is_null() && (ndptr.__hash() == __hash || __constrain_hash_2(ndptr.__hash(), bc) == chash)
+                {
+                    if ndptr.__hash() == __hash && self.key_eq_mut().call(*ndptr.__upcast().__get_value(), *__value) {
+                        return ndptr;
+                    }
+                    ndptr = ndptr.__next;
+                }
+            }
+        }
+        if (*self.size_mut()).wrapping_add(1) as f32 > bc as f32 * *self.max_load_factor_mut() || bc == 0 {
+            self.__rehash_unique(2usize.wrapping_mul(bc).wrapping_add(!__is_hash_power2_2(bc) as usize).max(
+                rt::f32_to_usize(ceil_2((*self.size_mut()).wrapping_add(1) as f32 / *self.max_load_factor_mut())),
+            ));
+        }
+        Ptr::null()
+    }
+
+    pub unsafe fn __node_insert_unique(
+        &self,
+        __nd: Ptr<__hash_node<Ptr<node::Node>, Ptr<node::Node>>>,
+    ) -> PairNodeHashNodeHashIterator {
+        __nd.m().__hash = self.hash_function_mut().call(*__nd.__get_value());
+        let mut existing_node = self.__node_insert_unique_prepare(__nd.__hash(), __nd.__get_value());
+        // Insert the node, unless it already exists in the container.
+        let mut inserted = false;
+        if existing_node.is_null() {
+            self.__node_insert_unique_perform(__nd);
+            existing_node = __nd.__ptr();
+            inserted = true;
+        }
+        PairNodeHashNodeHashIterator::with_u1(__hash_iterator::with_node(existing_node), inserted)
+    }
+
+    pub unsafe fn find_mut(
+        &self,
+        __k: Ptr<Ptr<node::Node>>,
+    ) -> __hash_iterator<Ptr<__hash_node<Ptr<node::Node>, Ptr<node::Node>>>> {
+        let bc = self.bucket_count();
+        if bc != 0 && *self.size_mut() != 0 {
+            let hash = self.hash_function_mut().call(*__k);
+            let chash = __constrain_hash_2(hash, bc);
+            let mut nd = *self.__bucket_list.index(chash);
+            if !nd.is_null() {
+                nd = nd.__next;
+                while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                    if nd.__hash() == hash && self.key_eq_mut().call(*nd.__upcast().__get_value(), *__k) {
+                        return __hash_iterator::with_node(nd);
+                    }
+                    nd = nd.__next;
+                }
+            }
+        }
+        self.end_mut()
+    }
+
+    pub unsafe fn __construct_node(&self, __args: Ptr<Ptr<node::Node>>) -> UniquePtrNodeHashNodeZoneAllocator {
+        let na = self.__node_alloc_mut();
+        let mut h = UniquePtrNodeHashNodeZoneAllocator::with_ptr_move(
+            allocator_traits::<ZoneAllocator<__hash_node<Ptr<node::Node>, Ptr<node::Node>>>>::allocate(na, 1),
+            __hash_node_destructor::new(na, false),
+        );
+        let _h = rt::guard(h.p());
+        // Begin the lifetime of the node itself and the value_type contained within.
+        //
+        // We don't use the allocator's construct() method to construct the node itself since the
+        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
+        // to work on anything other than the value_type.
+        __construct_at_hash_node_2::<
+            Ptr<Ptr<node::Node>>,
+            _,
+            _,
+            _,
+            _,
+            ZoneAllocator<__hash_node<Ptr<node::Node>, Ptr<node::Node>>>,
+            false,
+        >(h.deref(), /* hash = */ 0, na, *__args);
+        h.get_deleter().m().__value_constructed = true;
+        h.arrow().m().__hash = self.hash_function_mut().call(*h.arrow().__get_value());
+        core::mem::forget(_h);
+        h
+    }
+}
+
+impl __hash_table<Ptr<MemoryChunk>, HashMemoryChunk, equal_to<Ptr<MemoryChunk>>> {
+    pub unsafe fn __node_insert_unique(
+        &self,
+        __nd: Ptr<__hash_node<Ptr<MemoryChunk>, Ptr<MemoryChunk>>>,
+    ) -> PairMemoryChunkHashIterator {
+        __nd.m().__hash = self.hash_function_mut().call(*__nd.__get_value());
+        let mut existing_node = self.__node_insert_unique_prepare(__nd.__hash(), __nd.__get_value());
+        // Insert the node, unless it already exists in the container.
+        let mut inserted = false;
+        if existing_node.is_null() {
+            self.__node_insert_unique_perform(__nd);
+            existing_node = __nd.__ptr();
+            inserted = true;
+        }
+        PairMemoryChunkHashIterator::with_u1(__hash_iterator::with_node(existing_node), inserted)
+    }
+
+    pub unsafe fn find_mut(
+        &self,
+        __k: Ptr<Ptr<MemoryChunk>>,
+    ) -> __hash_iterator<Ptr<__hash_node<Ptr<MemoryChunk>, Ptr<MemoryChunk>>>> {
+        let bc = self.bucket_count();
+        if bc != 0 && *self.size_mut() != 0 {
+            let hash = self.hash_function_mut().call(*__k);
+            let chash = __constrain_hash_2(hash, bc);
+            let mut nd = *self.__bucket_list.index(chash);
+            if !nd.is_null() {
+                nd = nd.__next;
+                while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                    if nd.__hash() == hash && self.key_eq_mut().call_2(*nd.__upcast().__get_value(), *__k) {
+                        return __hash_iterator::with_node(nd);
+                    }
+                    nd = nd.__next;
+                }
+            }
+        }
+        self.end_mut()
+    }
+
+    pub unsafe fn find_memory_chunk(
+        &self,
+        __k: Ptr<Ptr<MemoryChunk>>,
+    ) -> __hash_const_iterator<Ptr<__hash_node<Ptr<MemoryChunk>, Ptr<MemoryChunk>>>> {
+        let bc = self.bucket_count();
+        if bc != 0 && self.size() != 0 {
+            let hash = self.hash_function().call(*__k);
+            let chash = __constrain_hash_2(hash, bc);
+            let mut nd = *self.__bucket_list.index(chash);
+            if !nd.is_null() {
+                nd = nd.__next;
+                while !nd.is_null() && (hash == nd.__hash() || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                    if nd.__hash() == hash && self.key_eq().call_2(*nd.__upcast().__get_value(), *__k) {
+                        return __hash_const_iterator::with_node(nd);
+                    }
+                    nd = nd.__next;
+                }
+            }
+        }
+        self.end()
+    }
+
+    pub unsafe fn __construct_node(&self, __args: Ptr<MemoryChunk>) -> UniquePtrMemoryChunkHashNode {
+        let na = self.__node_alloc_mut();
+        let mut h = UniquePtrMemoryChunkHashNode::with_ptr_move(
+            allocator_traits::<allocator<__hash_node<Ptr<MemoryChunk>, Ptr<MemoryChunk>>>>::allocate(na, 1),
+            __hash_node_destructor::new(na, false),
+        );
+        let _h = rt::guard(h.p());
+        // Begin the lifetime of the node itself and the value_type contained within.
+        //
+        // We don't use the allocator's construct() method to construct the node itself since the
+        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
+        // to work on anything other than the value_type.
+        __construct_at_hash_node_2::<
+            Ptr<MemoryChunk>,
+            _,
+            _,
+            _,
+            _,
+            allocator<__hash_node<Ptr<MemoryChunk>, Ptr<MemoryChunk>>>,
+            false,
+        >(h.deref(), /* hash = */ 0, *na, __args);
+        h.get_deleter().m().__value_constructed = true;
+        h.arrow().m().__hash = self.hash_function_mut().call(*h.arrow().__get_value());
+        core::mem::forget(_h);
+        h
+    }
+}
+
+impl __hash_table<string, HashBasicString, equal_to<string>> {
+    pub unsafe fn __node_insert_unique(
+        &self,
+        __nd: Ptr<__hash_node<string, string>>,
+    ) -> PairStringHashNodeHashIterator {
+        __nd.m().__hash = self.hash_function_mut().call(__nd.__get_value());
+        let mut existing_node = self.__node_insert_unique_prepare_ref(__nd.__hash(), __nd.__get_value());
+        // Insert the node, unless it already exists in the container.
+        let mut inserted = false;
+        if existing_node.is_null() {
+            self.__node_insert_unique_perform(__nd);
+            existing_node = __nd.__ptr();
+            inserted = true;
+        }
+        PairStringHashNodeHashIterator::with_u1(__hash_iterator::with_node(existing_node), inserted)
+    }
+}
+
+impl __hash_table<TaggedObject, ObjectHasher, equal_to<TaggedObject>> {
+    pub unsafe fn __node_insert_unique(
+        &self,
+        __nd: Ptr<__hash_node<TaggedObject, TaggedObject>>,
+    ) -> PairObjectHashIterator {
+        __nd.m().__hash = self.hash_function_mut().call(*__nd.__get_value());
+        let mut existing_node = self.__node_insert_unique_prepare(__nd.__hash(), __nd.__get_value());
+        // Insert the node, unless it already exists in the container.
+        let mut inserted = false;
+        if existing_node.is_null() {
+            self.__node_insert_unique_perform(__nd);
+            existing_node = __nd.__ptr();
+            inserted = true;
+        }
+        PairObjectHashIterator::with_u1(__hash_iterator::with_node(existing_node), inserted)
+    }
+
+    pub unsafe fn find_mut(
+        &self,
+        __k: Ptr<TaggedObject>,
+    ) -> __hash_iterator<Ptr<__hash_node<TaggedObject, TaggedObject>>> {
+        let bc = self.bucket_count();
+        if bc != 0 && *self.size_mut() != 0 {
+            let hash = self.hash_function_mut().call(*__k);
+            let chash = __constrain_hash_2(hash, bc);
+            let mut nd = *self.__bucket_list.index(chash);
+            if !nd.is_null() {
+                nd = nd.__next;
+                while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                    if nd.__hash() == hash && self.key_eq_mut().call_object(*nd.__upcast().__get_value(), *__k) {
+                        return __hash_iterator::with_node(nd);
+                    }
+                    nd = nd.__next;
+                }
+            }
+        }
+        self.end_mut()
+    }
+
+    pub unsafe fn __construct_node(&self, __args: TaggedObject) -> UniquePtrObjectTagged {
+        let na = self.__node_alloc_mut();
+        let mut h = UniquePtrObjectTagged::with_ptr_move(
+            allocator_traits::<allocator<__hash_node<TaggedObject, TaggedObject>>>::allocate(na, 1),
+            __hash_node_destructor::new(na, false),
+        );
+        let _h = rt::guard(h.p());
+        // Begin the lifetime of the node itself and the value_type contained within.
+        //
+        // We don't use the allocator's construct() method to construct the node itself since the
+        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
+        // to work on anything other than the value_type.
+        __construct_at_hash_node_2::<TaggedObject, _, _, _, _, allocator<__hash_node<TaggedObject, TaggedObject>>, false>(
+            h.deref(),
+            /* hash = */ 0,
+            *na,
+            __args,
+        );
+        h.get_deleter().m().__value_constructed = true;
+        h.arrow().m().__hash = self.hash_function_mut().call(*h.arrow().__get_value());
+        core::mem::forget(_h);
+        h
+    }
+}
+
+impl HashTableSourceTextModule {
+    pub unsafe fn __node_insert_unique(
+        &self,
+        __nd: Ptr<__hash_node<Tagged<SourceTextModule>, Tagged<SourceTextModule>>>,
+    ) -> pair<HashIteratorSourceTextModule, bool> {
+        __nd.m().__hash = self.hash_function_mut().call(Tagged::from_tagged(*__nd.__get_value()));
+        let mut existing_node = self.__node_insert_unique_prepare(__nd.__hash(), __nd.__get_value());
+        // Insert the node, unless it already exists in the container.
+        let mut inserted = false;
+        if existing_node.is_null() {
+            self.__node_insert_unique_perform(__nd);
+            existing_node = __nd.__ptr();
+            inserted = true;
+        }
+        pair::with_u1(HashIteratorSourceTextModule::with_node(existing_node), inserted)
+    }
+
+    pub unsafe fn __construct_node(&self, __args: Ptr<Tagged<SourceTextModule>>) -> UniquePtrSourceTextModuleTagged {
+        let na = self.__node_alloc_mut();
+        let mut h = UniquePtrSourceTextModuleTagged::with_ptr_move(
+            allocator_traits::<ZoneAllocatorSourceTextModuleHashNode>::allocate(na, 1),
+            __hash_node_destructor::new(na, false),
+        );
+        let _h = rt::guard(h.p());
+        // Begin the lifetime of the node itself and the value_type contained within.
+        //
+        // We don't use the allocator's construct() method to construct the node itself since the
+        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
+        // to work on anything other than the value_type.
+        __construct_at_hash_node_2::<
+            Ptr<Tagged<SourceTextModule>>,
+            _,
+            _,
+            _,
+            _,
+            ZoneAllocatorSourceTextModuleHashNode,
+            false,
+        >(h.deref(), /* hash = */ 0, na, *__args);
+        h.get_deleter().m().__value_constructed = true;
+        h.arrow().m().__hash = self.hash_function_mut().call(Tagged::from_tagged(*h.arrow().__get_value()));
+        core::mem::forget(_h);
+        h
+    }
+}
+
+impl HashTableOpIndexOpIndexZoneAllocator {
+    pub unsafe fn __node_insert_unique(
+        &self,
+        __nd: Ptr<__hash_node<OpIndex, OpIndex>>,
+    ) -> PairOpIndexHashNodeHashIterator {
+        __nd.m().__hash = self.hash_function_mut().call(*__nd.__get_value());
+        let mut existing_node = self.__node_insert_unique_prepare(__nd.__hash(), __nd.__get_value());
+        // Insert the node, unless it already exists in the container.
+        let mut inserted = false;
+        if existing_node.is_null() {
+            self.__node_insert_unique_perform(__nd);
+            existing_node = __nd.__ptr();
+            inserted = true;
+        }
+        PairOpIndexHashNodeHashIterator::with_u1(__hash_iterator::with_node(existing_node), inserted)
+    }
+
+    pub unsafe fn __node_handle_merge_unique(&self, __source: Ptr<Self>) {
+        let it = __source.begin_mut();
+        while ne(it, __source.end_mut()) {
+            let src_ptr = it.__node.__upcast();
+            let hash = self.hash_function_mut().call(*src_ptr.__get_value());
+            let existing_node = self.__node_insert_unique_prepare(hash, src_ptr.__get_value());
+            let prev_iter = it.post_inc(0);
+            if existing_node.is_null() {
+                Ptr::to(&mut rt::scoped(__source.remove(__hash_const_iterator::from___hash_node(prev_iter))).0)
+                    .release();
+                src_ptr.m().__hash = hash;
+                self.__node_insert_unique_perform(src_ptr);
+            }
+        }
+    }
+
+    pub unsafe fn find(&self, __k: Ptr<OpIndex>) -> __hash_const_iterator<Ptr<__hash_node<OpIndex, OpIndex>>> {
+        let bc = self.bucket_count();
+        if bc != 0 && self.size() != 0 {
+            let hash = self.hash_function().call(*__k);
+            let chash = __constrain_hash_2(hash, bc);
+            let mut nd = *self.__bucket_list.index(chash);
+            if !nd.is_null() {
+                nd = nd.__next;
+                while !nd.is_null() && (hash == nd.__hash() || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                    if nd.__hash() == hash && self.key_eq().call_op_index(*nd.__upcast().__get_value(), *__k) {
+                        return __hash_const_iterator::with_node(nd);
+                    }
+                    nd = nd.__next;
+                }
+            }
+        }
+        self.end()
+    }
+
+    pub unsafe fn __construct_node(&self, __args: Ptr<OpIndex>) -> UniquePtrOpIndexHashNodeZoneAllocator {
+        let na = self.__node_alloc_mut();
+        let mut h = UniquePtrOpIndexHashNodeZoneAllocator::with_ptr_move(
+            allocator_traits::<ZoneAllocator<__hash_node<OpIndex, OpIndex>>>::allocate(na, 1),
+            __hash_node_destructor::new(na, false),
+        );
+        let _h = rt::guard(h.p());
+        // Begin the lifetime of the node itself and the value_type contained within.
+        //
+        // We don't use the allocator's construct() method to construct the node itself since the
+        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
+        // to work on anything other than the value_type.
+        __construct_at_hash_node_2::<Ptr<OpIndex>, _, _, _, _, ZoneAllocator<__hash_node<OpIndex, OpIndex>>, false>(
+            h.deref(),
+            /* hash = */ 0,
+            na,
+            *__args,
+        );
+        h.get_deleter().m().__value_constructed = true;
+        h.arrow().m().__hash = self.hash_function_mut().call(*h.arrow().__get_value());
+        core::mem::forget(_h);
+        h
+    }
+}
+
+impl __hash_table<String16, HashString16, equal_to<String16>> {
+    pub unsafe fn __node_insert_unique(
+        &self,
+        __nd: Ptr<__hash_node<String16, String16>>,
+    ) -> PairString16HashNodeHashIterator {
+        __nd.m().__hash = self.hash_function_mut().call(__nd.__get_value());
+        let mut existing_node = self.__node_insert_unique_prepare_ref(__nd.__hash(), __nd.__get_value());
+        // Insert the node, unless it already exists in the container.
+        let mut inserted = false;
+        if existing_node.is_null() {
+            self.__node_insert_unique_perform(__nd);
+            existing_node = __nd.__ptr();
+            inserted = true;
+        }
+        PairString16HashNodeHashIterator::with_u1(__hash_iterator::with_node(existing_node), inserted)
+    }
+
+    pub unsafe fn find_mut(&self, __k: Ptr<String16>) -> __hash_iterator<Ptr<__hash_node<String16, String16>>> {
+        let bc = self.bucket_count();
+        if bc != 0 && *self.size_mut() != 0 {
+            let hash = self.hash_function_mut().call(__k);
+            let chash = __constrain_hash_2(hash, bc);
+            let mut nd = *self.__bucket_list.index(chash);
+            if !nd.is_null() {
+                nd = nd.__next;
+                while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                    if nd.__hash() == hash && self.key_eq_mut().call_string16(nd.__upcast().__get_value(), __k) {
+                        return __hash_iterator::with_node(nd);
+                    }
+                    nd = nd.__next;
+                }
+            }
+        }
+        self.end_mut()
+    }
+
+    pub unsafe fn find_string16(
+        &self,
+        __k: Ptr<String16>,
+    ) -> __hash_const_iterator<Ptr<__hash_node<String16, String16>>> {
+        let bc = self.bucket_count();
+        if bc != 0 && self.size() != 0 {
+            let hash = self.hash_function().call(__k);
+            let chash = __constrain_hash_2(hash, bc);
+            let mut nd = *self.__bucket_list.index(chash);
+            if !nd.is_null() {
+                nd = nd.__next;
+                while !nd.is_null() && (hash == nd.__hash() || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                    if nd.__hash() == hash && self.key_eq().call_string16(nd.__upcast().__get_value(), __k) {
+                        return __hash_const_iterator::with_node(nd);
+                    }
+                    nd = nd.__next;
+                }
+            }
+        }
+        self.end()
+    }
+
+    pub unsafe fn __construct_node(&self, __args: Ptr<String16>) -> UniquePtrString16HashNode {
+        let na = self.__node_alloc_mut();
+        let mut h = UniquePtrString16HashNode::with_ptr_move(
+            allocator_traits::<allocator<__hash_node<String16, String16>>>::allocate(na, 1),
+            __hash_node_destructor::new(na, false),
+        );
+        let _h = rt::guard(h.p());
+        // Begin the lifetime of the node itself and the value_type contained within.
+        //
+        // We don't use the allocator's construct() method to construct the node itself since the
+        // Cpp17FooInsertable named requirements don't require the allocator's construct() method
+        // to work on anything other than the value_type.
+        __construct_at_hash_node_2::<Ptr<String16>, _, _, _, _, allocator<__hash_node<String16, String16>>, false>(
+            h.deref(),
+            /* hash = */ 0,
+            *na,
+            __args,
+        );
+        h.get_deleter().m().__value_constructed = true;
+        h.arrow().m().__hash = self.hash_function_mut().call(h.arrow().__get_value());
+        core::mem::forget(_h);
+        h
+    }
+}
+
+impl HashTablePackNode {
+    pub unsafe fn __node_handle_merge_unique(&self, __source: Ptr<Self>) {
+        let it = __source.begin_mut();
+        while ne(it, __source.end_mut()) {
+            let src_ptr = it.__node.__upcast();
+            let hash = self.hash_function_mut().call(*src_ptr.__get_value());
+            let existing_node = self.__node_insert_unique_prepare(hash, src_ptr.__get_value());
+            let prev_iter = it.post_inc(0);
+            if existing_node.is_null() {
+                Ptr::to(&mut rt::scoped(__source.remove(__hash_const_iterator::from___hash_node(prev_iter))).0)
+                    .release();
+                src_ptr.m().__hash = hash;
+                self.__node_insert_unique_perform(src_ptr);
+            }
         }
     }
 }
 
 impl HashTableOpIndexSnapshotTableKey {
     pub unsafe fn find_mut_wasm_memory_address(
-        this: *mut Self,
-        __k: *const WasmMemoryAddress,
-    ) -> __hash_iterator<*mut HashNodeOpIndexSnapshotTableKey> {
-        let bc = Self::bucket_count(this);
-        if bc != 0 && *Self::size_mut(this) != 0 {
-            let hash = (*Self::hash_function_mut(this)).call_value(__k);
+        &self,
+        __k: Ptr<WasmMemoryAddress>,
+    ) -> __hash_iterator<Ptr<HashNodeOpIndexSnapshotTableKey>> {
+        let bc = self.bucket_count();
+        if bc != 0 && *self.size_mut() != 0 {
+            let hash = self.hash_function_mut().call_value_5(__k);
             let chash = __constrain_hash_2(hash, bc);
-            let mut nd = *UniquePtrArrayWasmMemoryAddress::index(&raw const (*this).__bucket_list, chash);
+            let mut nd = *self.__bucket_list.index(chash);
             if !nd.is_null() {
-                nd = (*nd).__next;
-                while !nd.is_null()
-                    && (__hash_node_base::__hash(nd) == hash
-                        || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                {
-                    if __hash_node_base::__hash(nd) == hash
-                        && (*Self::key_eq_mut(this)).call_value_3(
-                            HashNodeOpIndexSnapshotTableKey::__get_value(__hash_node_base::__upcast(nd)),
-                            *__k,
-                        )
-                    {
+                nd = nd.__next;
+                while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                    if nd.__hash() == hash && self.key_eq_mut().call_value_3(nd.__upcast().__get_value(), *__k) {
                         return __hash_iterator::with_node(nd);
                     }
-                    nd = (*nd).__next;
+                    nd = nd.__next;
                 }
             }
         }
-        Self::end_mut(this)
+        self.end_mut()
     }
 }
 
 impl HashTableWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey {
     pub unsafe fn find_mut_stack_entry_wrapper_cache_key(
-        this: *mut Self,
-        __k: *const StackEntryWrapperCacheKey,
-    ) -> __hash_iterator<*mut HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey> {
-        let bc = Self::bucket_count(this);
-        if bc != 0 && *Self::size_mut(this) != 0 {
-            let hash = (*Self::hash_function_mut(this)).call_value(__k);
+        &self,
+        __k: Ptr<StackEntryWrapperCacheKey>,
+    ) -> __hash_iterator<Ptr<HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey>> {
+        let bc = self.bucket_count();
+        if bc != 0 && *self.size_mut() != 0 {
+            let hash = self.hash_function_mut().call_value(__k);
             let chash = __constrain_hash_2(hash, bc);
-            let mut nd = *UniquePtrArrayStackEntryWrapperCacheKey::index(&raw const (*this).__bucket_list, chash);
+            let mut nd = *self.__bucket_list.index(chash);
             if !nd.is_null() {
-                nd = (*nd).__next;
-                while !nd.is_null()
-                    && (__hash_node_base::__hash(nd) == hash
-                        || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                {
-                    if __hash_node_base::__hash(nd) == hash
-                        && (*Self::key_eq_mut(this)).call_value_3(
-                            HashNodeWasmWrapperHandleWeakPtrStackEntryWrapperCacheKey::__get_value(
-                                __hash_node_base::__upcast(nd),
-                            ),
-                            *__k,
-                        )
-                    {
+                nd = nd.__next;
+                while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                    if nd.__hash() == hash && self.key_eq_mut().call_value_3(nd.__upcast().__get_value(), *__k) {
                         return __hash_iterator::with_node(nd);
                     }
-                    nd = (*nd).__next;
+                    nd = nd.__next;
                 }
             }
         }
-        Self::end_mut(this)
+        self.end_mut()
     }
 }
 
 impl HashTableNodeNodeZoneAllocator {
-    pub unsafe fn find_mut_node(
-        this: *mut Self,
-        __k: *const *mut Node,
-    ) -> __hash_iterator<*mut __hash_node<*mut Node, *mut Node>> {
-        let bc = Self::bucket_count(this);
-        if bc != 0 && *Self::size_mut(this) != 0 {
-            let hash = (*Self::hash_function_mut(this)).call_3::<Node>(*__k);
+    pub unsafe fn find_mut(
+        &self,
+        __k: Ptr<Ptr<node::Node>>,
+    ) -> __hash_iterator<Ptr<__hash_node<Ptr<node::Node>, Ptr<node::Node>>>> {
+        let bc = self.bucket_count();
+        if bc != 0 && *self.size_mut() != 0 {
+            let hash = self.hash_function_mut().call_2(*__k);
             let chash = __constrain_hash_2(hash, bc);
-            let mut nd = *UniquePtrArrayNodeHashNodeZoneAllocator::index(&raw const (*this).__bucket_list, chash);
+            let mut nd = *self.__bucket_list.index(chash);
             if !nd.is_null() {
-                nd = (*nd).__next;
-                while !nd.is_null()
-                    && (__hash_node_base::__hash(nd) == hash
-                        || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                {
-                    if __hash_node_base::__hash(nd) == hash
-                        && (*Self::key_eq_mut(this))
-                            .call_ptr(*__hash_node::__get_value(__hash_node_base::__upcast(nd)), *__k)
-                    {
+                nd = nd.__next;
+                while !nd.is_null() && (nd.__hash() == hash || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                    if nd.__hash() == hash && self.key_eq_mut().call_2(*nd.__upcast().__get_value(), *__k) {
                         return __hash_iterator::with_node(nd);
                     }
-                    nd = (*nd).__next;
+                    nd = nd.__next;
                 }
             }
         }
-        Self::end_mut(this)
+        self.end_mut()
     }
 
     pub unsafe fn erase(
-        this: *mut Self,
-        __p: __hash_const_iterator<*mut __hash_node<*mut Node, *mut Node>>,
-    ) -> __hash_iterator<*mut __hash_node<*mut Node, *mut Node>> {
+        &self,
+        __p: __hash_const_iterator<Ptr<__hash_node<Ptr<node::Node>, Ptr<node::Node>>>>,
+    ) -> __hash_iterator<Ptr<__hash_node<Ptr<node::Node>, Ptr<node::Node>>>> {
         let np = __p.__node;
-        rt::check!(ne_hash_const_iterator(__p, __hash_const_iterator::from___hash_node(Self::end_mut(this))), __libcpp_verbose_abort(c"%s".as_ptr(), c"__hash_table:1869: libc++ Hardening assertion __p != end() failed: unordered container::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr()));
-        let mut r = __hash_iterator::with_node(np);
-        __hash_iterator::inc(&raw mut r);
-        &mut rt::scoped(Self::remove(this, __p)).0 as *mut UniquePtrNodeHashNodeZoneAllocator;
+        rt::check!(ne_hash_const_iterator(__p, __hash_const_iterator::from___hash_node(self.end_mut())), __libcpp_verbose_abort(c"%s".as_ptr(), c"__hash_table:1869: libc++ Hardening assertion __p != end() failed: unordered container::erase(iterator) called with a non-dereferenceable iterator\n".as_ptr() as *mut i8));
+        let r = __hash_iterator::with_node(np);
+        r.inc();
+        Ptr::to(&mut rt::scoped(self.remove(__p)).0);
         r
     }
 
-    pub unsafe fn __erase_unique(this: *mut Self, __k: *const *mut Node) -> usize {
-        let i = Self::find_mut_node(this, __k);
-        if eq(i, Self::end_mut(this)) {
+    pub unsafe fn __erase_unique(&self, __k: Ptr<Ptr<node::Node>>) -> usize {
+        let i = self.find_mut(__k);
+        if eq(i, self.end_mut()) {
             return 0;
         }
-        Self::erase(this, __hash_const_iterator::from___hash_node(i));
+        self.erase(__hash_const_iterator::from___hash_node(i));
         1
     }
 }
 
 impl HashTableProcessedFeedback {
-    pub unsafe fn find_feedback_source(
-        this: *const Self,
-        __k: *const FeedbackSource,
-    ) -> __hash_const_iterator<*mut HashNodeProcessedFeedback> {
-        let bc = Self::bucket_count(this);
-        if bc != 0 && Self::size(this) != 0 {
-            let hash = (*Self::hash_function(this)).call_value(__k);
+    pub unsafe fn find(&self, __k: Ptr<FeedbackSource>) -> __hash_const_iterator<Ptr<HashNodeProcessedFeedback>> {
+        let bc = self.bucket_count();
+        if bc != 0 && self.size() != 0 {
+            let hash = self.hash_function().call_value(__k);
             let chash = __constrain_hash_2(hash, bc);
-            let mut nd = *UniquePtrArrayFeedbackSource::index(&raw const (*this).__bucket_list, chash);
+            let mut nd = *self.__bucket_list.index(chash);
             if !nd.is_null() {
-                nd = (*nd).__next;
-                while !nd.is_null()
-                    && (hash == __hash_node_base::__hash(nd)
-                        || __constrain_hash_2(__hash_node_base::__hash(nd), bc) == chash)
-                {
-                    if __hash_node_base::__hash(nd) == hash
-                        && (*Self::key_eq(this))
-                            .call_value(HashNodeProcessedFeedback::__get_value(__hash_node_base::__upcast(nd)), *__k)
-                    {
+                nd = nd.__next;
+                while !nd.is_null() && (hash == nd.__hash() || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                    if nd.__hash() == hash && self.key_eq().call_value(nd.__upcast().__get_value(), *__k) {
                         return __hash_const_iterator::with_node(nd);
                     }
-                    nd = (*nd).__next;
+                    nd = nd.__next;
                 }
             }
         }
-        Self::end(this)
+        self.end()
     }
 }
 
-impl HashTableStringStringHandleHash {
-    pub unsafe fn find_string(this: *const Self, __k: *const Handle<String>) -> HashConstIteratorString {
-        let bc = Self::bucket_count(this);
-        if bc != 0 && Self::size(this) != 0 {
-            let hash = (*Self::hash_function(this)).call(DirectHandle::from_handle(*__k));
+impl __hash_table<TaggedHeapObject, ObjectHasher, equal_to<TaggedHeapObject>> {
+    pub unsafe fn find_heap_object(
+        &self,
+        __k: Ptr<TaggedHeapObject>,
+    ) -> __hash_const_iterator<Ptr<__hash_node<TaggedHeapObject, TaggedHeapObject>>> {
+        let bc = self.bucket_count();
+        if bc != 0 && self.size() != 0 {
+            let hash = self.hash_function().call(TaggedObject::from_tagged_impl(__k.base));
             let chash = __constrain_hash_2(hash, bc);
-            let mut nd = *UniquePtrArray::index(&raw const (*this).__bucket_list, chash);
+            let mut nd = *self.__bucket_list.index(chash);
             if !nd.is_null() {
-                nd = (*nd).__next;
-                while !nd.is_null()
-                    && (hash == HashNodeBaseString::__hash(nd)
-                        || __constrain_hash_2(HashNodeBaseString::__hash(nd), bc) == chash)
-                {
-                    if HashNodeBaseString::__hash(nd) == hash
-                        && (*Self::key_eq(this)).call(
-                            DirectHandle::from_handle(*__hash_node::__get_value(HashNodeBaseString::__upcast(nd))),
-                            DirectHandle::from_handle(*__k),
-                        )
-                    {
-                        return HashConstIteratorString::with_node(nd);
+                nd = nd.__next;
+                while !nd.is_null() && (hash == nd.__hash() || __constrain_hash_2(nd.__hash(), bc) == chash) {
+                    if nd.__hash() == hash && self.key_eq().call_heap_object(*nd.__upcast().__get_value(), *__k) {
+                        return __hash_const_iterator::with_node(nd);
                     }
-                    nd = (*nd).__next;
+                    nd = nd.__next;
                 }
             }
         }
-        Self::end(this)
-    }
-
-    #[inline]
-    pub unsafe fn __count_unique(this: *const Self, __k: *const Handle<String>) -> usize {
-        ne_hash_const_iterator(Self::find_string(this, __k), Self::end(this)) as usize
+        self.end()
     }
 }
 
 impl HashTableConstant {
     pub unsafe fn __construct_node_constant(
-        this: *mut Self,
-        __args: *mut i32,
-        __args_2: *mut Constant,
+        &self,
+        __args: Ptr<i32>,
+        __args_2: Ptr<Constant>,
     ) -> unique_ptr_2<HashNodeConstant, __hash_node_destructor<ZoneAllocator<HashNodeConstant>>> {
-        let na = Self::__node_alloc_mut(this);
+        let na = self.__node_alloc_mut();
         let mut h =
             <unique_ptr_2<HashNodeConstant, __hash_node_destructor<ZoneAllocator<HashNodeConstant>>>>::with_ptr_move(
-                allocator_traits::allocate::<HashNodeConstant>(na, 1),
+                allocator_traits::<ZoneAllocator<HashNodeConstant>>::allocate(na, 1),
                 __hash_node_destructor::new(na, false),
             );
-        let _h = rt::guard(&raw mut h);
+        let _h = rt::guard(h.p());
         // Begin the lifetime of the node itself and the value_type contained within.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_i32_i32_move::<
-            *mut i32,
-            *mut Constant,
-            __hash_value_type<i32, Constant>,
-            i32,
-            Constant,
-            *mut ZoneAllocator<HashNodeConstant>,
-            i32,
-            Constant,
-            ZoneAllocator<HashNodeConstant>,
-        >(unique_ptr_2::deref(&raw const h), /* hash = */ 0, na, *__args, *__args_2);
-        (*unique_ptr_2::get_deleter(&raw mut h)).__value_constructed = true;
-        (*unique_ptr_2::arrow(&raw const h)).__hash =
-            (*Self::hash_function_mut(this)).call_i32(HashNodeConstant::__get_value(unique_ptr_2::arrow(&raw const h)));
-        core::mem::forget(_h);
-        h
-    }
-
-    pub unsafe fn __construct_node_hash_i32(
-        this: *mut Self,
-        __hash: usize,
-        __args: *mut i32,
-        __args_2: *mut Constant,
-    ) -> unique_ptr_2<HashNodeConstant, __hash_node_destructor<ZoneAllocator<HashNodeConstant>>> {
-        let na = Self::__node_alloc_mut(this);
-        let mut h =
-            <unique_ptr_2<HashNodeConstant, __hash_node_destructor<ZoneAllocator<HashNodeConstant>>>>::with_ptr_move(
-                allocator_traits::allocate::<HashNodeConstant>(na, 1),
-                __hash_node_destructor::new(na, false),
-            );
-        let _h = rt::guard(&raw mut h);
-        __construct_at_usize_usize::<
-            *mut i32,
-            *mut Constant,
-            i32,
-            Constant,
-            *mut ZoneAllocator<HashNodeConstant>,
-            i32,
-            Constant,
-            ZoneAllocator<HashNodeConstant>,
-        >(unique_ptr_2::deref(&raw const h), /* hash = */ __hash, na, *__args, *__args_2);
-        (*unique_ptr_2::get_deleter(&raw mut h)).__value_constructed = true;
+        __construct_at_hash_node::<Ptr<i32>, Ptr<Constant>, _, _, _, _, _, _, ZoneAllocator<HashNodeConstant>>(
+            h.deref(),
+            /* hash = */ 0,
+            na,
+            *__args,
+            *__args_2,
+        );
+        h.get_deleter().m().__value_constructed = true;
+        h.m().__hash = self.hash_function_mut().call_i32(h.__get_value());
         core::mem::forget(_h);
         h
     }
 }
 
-impl __hash_table<HashValueTypeU32, UnorderedMapHasherU32Vector, UnorderedMapEqualU32Vector, PairU32ConstU32> {
-    pub unsafe fn __construct_node_u32(
-        this: *mut Self,
-        __args: *const i32,
-        __args_2: *mut vector<u32, allocator<u32>>,
-    ) -> UniquePtrU32HashValueTypeU32 {
-        let na = Self::__node_alloc_mut(this);
-        let mut h = UniquePtrU32HashValueTypeU32::with_ptr_move(
-            allocator_traits::allocate::<__hash_node<HashValueTypeU32, PairU32ConstU32>>(na, 1),
+impl HashTableWasmWrapperHandleSharedPtrWasmWrapperHandle {
+    pub unsafe fn __construct_node_wasm_wrapper_handle(
+        &self,
+        __args: Ptr<shared_ptr<WasmWrapperHandle>>,
+    ) -> UniquePtrWasmWrapperHandle {
+        let na = self.__node_alloc_mut();
+        let mut h = UniquePtrWasmWrapperHandle::with_ptr_move(
+            allocator_traits::<AllocatorWasmWrapperHandle>::allocate(na, 1),
             __hash_node_destructor::new(na, false),
         );
-        let _h = rt::guard(&raw mut h);
+        let _h = rt::guard(h.p());
         // Begin the lifetime of the node itself and the value_type contained within.
         //
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __construct_at_i32_i32_move::<
-            *const i32,
-            vector<u32, allocator<u32>>,
-            HashValueTypeU32,
-            u32,
-            vector<u32, allocator<u32>>,
-            allocator<__hash_node<HashValueTypeU32, PairU32ConstU32>>,
-            i32,
-            *mut vector<u32, allocator<u32>>,
-            allocator<__hash_node<HashValueTypeU32, PairU32ConstU32>>,
-        >(UniquePtrU32HashValueTypeU32::deref(&raw const h), /* hash = */ 0, *na, *__args, __args_2);
-        (*UniquePtrU32HashValueTypeU32::get_deleter(&raw mut h)).__value_constructed = true;
-        (*UniquePtrU32HashValueTypeU32::arrow(&raw const h)).__hash = (*Self::hash_function_mut(this))
-            .call(__hash_node::__get_value(UniquePtrU32HashValueTypeU32::arrow(&raw const h)));
+        __construct_at_hash_node_2::<shared_ptr<WasmWrapperHandle>, _, _, _, _, AllocatorWasmWrapperHandle, false>(
+            h.deref(),
+            /* hash = */ 0,
+            *na,
+            __args,
+        );
+        h.get_deleter().m().__value_constructed = true;
+        h.arrow().m().__hash = self.hash_function_mut().call(*h.arrow().__get_value());
         core::mem::forget(_h);
         h
     }
@@ -4626,20 +4203,15 @@ impl __hash_table<HashValueTypeU32, UnorderedMapHasherU32Vector, UnorderedMapEqu
 
 impl HashTableObjectString {
     pub unsafe fn __construct_node_hash_string(
-        this: *mut Self,
+        &self,
         __hash: usize,
-        __args: *mut pair<Handle<String>, Handle<Cell>>,
+        __args: Ptr<pair<Handle_2<String>, Handle_2<Cell>>>,
     ) -> unique_ptr_2<HashNodeObjectString, __hash_node_destructor<ZoneAllocator<HashNodeObjectString>>> {
-        let na = Self::__node_alloc_mut(this);
-        let mut h = <unique_ptr_2<HashNodeObjectString, __hash_node_destructor<ZoneAllocator<HashNodeObjectString>>>>::with_ptr_move(allocator_traits::allocate::<HashNodeObjectString>(na, 1), __hash_node_destructor::new(na, false));
-        let _h = rt::guard(&raw mut h);
-        __construct_at_string_hash_value_type_usize(
-            unique_ptr_2::deref(&raw const h),
-            /* hash = */ __hash,
-            na,
-            *__args,
-        );
-        (*unique_ptr_2::get_deleter(&raw mut h)).__value_constructed = true;
+        let na = self.__node_alloc_mut();
+        let mut h = <unique_ptr_2<HashNodeObjectString, __hash_node_destructor<ZoneAllocator<HashNodeObjectString>>>>::with_ptr_move(allocator_traits::<ZoneAllocator<HashNodeObjectString>>::allocate(na, 1), __hash_node_destructor::new(na, false));
+        let _h = rt::guard(h.p());
+        __construct_at_string_hash_value_type_usize(h.deref(), /* hash = */ __hash, na, *__args);
+        h.get_deleter().m().__value_constructed = true;
         core::mem::forget(_h);
         h
     }
@@ -4647,50 +4219,37 @@ impl HashTableObjectString {
 
 impl HashTableCharacterRange {
     #[inline]
-    pub unsafe fn __count_unique(this: *const Self, __k: *const u32) -> usize {
-        ne_hash_const_iterator(Self::find(this, __k), Self::end(this)) as usize
+    pub unsafe fn __count_unique_u32(&self, __k: Ptr<u32>) -> usize {
+        ne_hash_const_iterator(self.find(__k), self.end()) as usize
+    }
+}
+
+impl HashTableI32UnorderedSet {
+    #[inline]
+    pub unsafe fn __count_unique_string16(&self, __k: Ptr<String16>) -> usize {
+        ne_hash_const_iterator(self.find_3(__k), self.end()) as usize
     }
 }
 
 impl HashTableCodeToLogPerModule {
-    pub unsafe fn swap(this: *mut Self, __u: *mut Self) {
-        rt::check!(memory::eq(*Self::__node_alloc_mut(this), *Self::__node_alloc_mut(__u)), __libcpp_verbose_abort(c"%s".as_ptr(), c"__hash_table:2089: libc++ Hardening assertion __node_traits::propagate_on_container_swap::value || this->__node_alloc() == __u.__node_alloc() failed: unordered container::swap: Either propagate_on_container_swap must be true or the allocators must compare equal\n".as_ptr()));
-        let npp = UniquePtrArrayNativeModuleHashValueType_4::release(&raw mut (*this).__bucket_list);
-        UniquePtrArrayNativeModuleHashValueType_4::reset_with_ptr(
-            &raw mut (*this).__bucket_list,
-            UniquePtrArrayNativeModuleHashValueType_4::release(&raw mut (*__u).__bucket_list),
-        );
-        UniquePtrArrayNativeModuleHashValueType_4::reset_with_ptr(&raw mut (*__u).__bucket_list, npp);
-        swap_mut(
-            __bucket_list_deallocator::size_mut(UniquePtrArrayNativeModuleHashValueType_4::get_deleter_mut(
-                &raw mut (*this).__bucket_list,
-            )),
-            __bucket_list_deallocator::size_mut(UniquePtrArrayNativeModuleHashValueType_4::get_deleter_mut(
-                &raw mut (*__u).__bucket_list,
-            )),
-        );
-        swap_mut(&raw mut (*this).__first_node.__next, &raw mut (*__u).__first_node.__next);
-        swap_mut(&raw mut (*this).__size, &raw mut (*__u).__size);
-        swap(
-            &raw mut (*this).__bucket_list as *mut UnorderedMapHasherCodeToLogPerModule,
-            &raw mut (*__u).__bucket_list as *mut UnorderedMapHasherCodeToLogPerModule,
-        );
-        swap_mut(&raw mut (*this).__max_load_factor, &raw mut (*__u).__max_load_factor);
-        swap_unordered_map_equal(
-            &raw mut (*this).__bucket_list as *mut UnorderedMapEqualCodeToLogPerModule,
-            &raw mut (*__u).__bucket_list as *mut UnorderedMapEqualCodeToLogPerModule,
-        );
-        if *Self::size_mut(this) > 0 {
-            *UniquePtrArrayNativeModuleHashValueType_4::index(
-                &raw const (*this).__bucket_list,
-                __constrain_hash_2(__hash_node_base::__hash((*this).__first_node.__next), Self::bucket_count(this)),
-            ) = __hash_node_base::__ptr(&raw mut (*this).__first_node);
+    pub unsafe fn swap(&self, __u: Ptr<Self>) {
+        rt::check!(memory::eq(*self.__node_alloc_mut(), *__u.__node_alloc_mut()), __libcpp_verbose_abort(c"%s".as_ptr(), c"__hash_table:2089: libc++ Hardening assertion __node_traits::propagate_on_container_swap::value || this->__node_alloc() == __u.__node_alloc() failed: unordered container::swap: Either propagate_on_container_swap must be true or the allocators must compare equal\n".as_ptr() as *mut i8));
+        let npp = self.__bucket_list.release();
+        self.__bucket_list.reset_with_ptr(__u.__bucket_list.release());
+        __u.__bucket_list.reset_with_ptr(npp);
+        swap_mut(self.__bucket_list.get_deleter_mut().size_mut(), __u.__bucket_list.get_deleter_mut().size_mut());
+        swap_mut(self.__first_node.__next.p(), __u.__first_node.__next.p());
+        swap_mut(self.__size.p(), __u.__size.p());
+        swap(self.__bucket_list.p().cast(), __u.__bucket_list.p().cast());
+        swap_mut(self.__max_load_factor.p(), __u.__max_load_factor.p());
+        swap_unordered_map_equal(self.__bucket_list.p().cast(), __u.__bucket_list.p().cast());
+        if *self.size_mut() > 0 {
+            *self.__bucket_list.index(__constrain_hash_2(self.__first_node.__next.__hash(), self.bucket_count())).m() =
+                self.__first_node.__ptr();
         }
-        if *Self::size_mut(__u) > 0 {
-            *UniquePtrArrayNativeModuleHashValueType_4::index(
-                &raw const (*__u).__bucket_list,
-                __constrain_hash_2(__hash_node_base::__hash((*__u).__first_node.__next), Self::bucket_count(__u)),
-            ) = __hash_node_base::__ptr(&raw mut (*__u).__first_node);
+        if *__u.size_mut() > 0 {
+            *__u.__bucket_list.index(__constrain_hash_2(__u.__first_node.__next.__hash(), __u.bucket_count())).m() =
+                __u.__first_node.__ptr();
         }
     }
 }

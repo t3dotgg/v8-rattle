@@ -6,6 +6,7 @@
 
 use crate::lib::absl::numeric::int128;
 use crate::lib::absl::numeric::int128::{Uint128, uint128_high64, uint128_low64};
+use rt::{Place as _, Ptr, Text as _};
 
 /// This "Do It Yourself Floating Point" class implements a floating-point number
 /// with a uint64 significand and an int exponent. Normalized DiyFp numbers will
@@ -21,17 +22,17 @@ pub struct DiyFp {
 
 impl DiyFp {
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        (*this).f = (*other).f;
-        (*this).e = (*other).e;
-        this
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().f = other.f;
+        self.m().e = other.e;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).f = (*other).f;
-        (*this).e = (*other).e;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().f = other.f;
+        self.m().e = other.e;
+        self.p()
     }
 
     pub const SIGNIFICAND_SIZE: i32 = 64;
@@ -47,10 +48,10 @@ impl DiyFp {
     /// must be bigger than the significand of other.
     /// The result will not be normalized.
     #[inline]
-    pub unsafe fn subtract(this: *mut Self, other: Self) {
-        rt::dcheck!((*this).e == other.e);
-        rt::dcheck!((*this).f >= other.f);
-        (*this).f = (*this).f.wrapping_sub(other.f);
+    pub unsafe fn subtract(&self, other: Self) {
+        rt::dcheck!(self.e == other.e);
+        rt::dcheck!(self.f >= other.f);
+        self.m().f = self.f.wrapping_sub(other.f);
     }
 
     /// Returns a - b.
@@ -58,13 +59,13 @@ impl DiyFp {
     /// than other. The result will not be normalized.
     #[inline]
     pub unsafe fn minus(a: Self, b: Self) -> Self {
-        let mut result = a;
-        Self::subtract(&raw mut result, b);
+        let result = a;
+        result.subtract(b);
         result
     }
 
     #[inline]
-    pub unsafe fn multiply(this: *mut Self, other: Self) { Self::assign_move(this, &mut Self::times(*this, other)); }
+    pub unsafe fn multiply(&self, other: Self) { self.assign_move(Ptr::to(&mut Self::times(*self, other))); }
 
     /// returns a * b;
     #[inline]
@@ -76,10 +77,10 @@ impl DiyFp {
     }
 
     #[inline]
-    pub unsafe fn normalize(this: *mut Self) {
-        rt::dcheck!((*this).f != 0);
-        let mut f = (*this).f;
-        let mut e = (*this).e;
+    pub unsafe fn normalize(&self) {
+        rt::dcheck!(self.f != 0);
+        let mut f = self.f;
+        let mut e = self.e;
         // This method is mainly called for normalizing boundaries. In general
         // boundaries need to be shifted by 10 bits. We thus optimize for this case.
         let _10_ms_bits: usize = 0x3FF << 54;
@@ -91,14 +92,14 @@ impl DiyFp {
             f <<= 1;
             e = e.wrapping_sub(1);
         }
-        (*this).f = f;
-        (*this).e = e;
+        self.m().f = f;
+        self.m().e = e;
     }
 
     #[inline]
     pub unsafe fn normalize_with_diy_fp(a: Self) -> Self {
-        let mut result = a;
-        Self::normalize(&raw mut result);
+        let result = a;
+        result.normalize();
         result
     }
 
@@ -109,10 +110,10 @@ impl DiyFp {
     pub unsafe fn e(self) -> i32 { self.e }
 
     #[inline]
-    pub unsafe fn set_f(this: *mut Self, new_value: usize) { (*this).f = new_value; }
+    pub unsafe fn set_f(&self, new_value: usize) { self.m().f = new_value; }
 
     #[inline]
-    pub unsafe fn set_e(this: *mut Self, new_value: i32) { (*this).e = new_value; }
+    pub unsafe fn set_e(&self, new_value: i32) { self.m().e = new_value; }
 
     pub const UINT64_MSB: usize = 1 << 63;
 }

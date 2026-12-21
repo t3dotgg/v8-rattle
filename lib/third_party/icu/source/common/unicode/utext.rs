@@ -19,6 +19,7 @@
 // From third_party/icu/source/common/unicode/utext.h
 
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
+use rt::{Place as _, Ptr, Text as _};
 
 ///  (public)  Function dispatch table for UText.
 ///            Conceptually very much like a C++ Virtual Function Table.
@@ -178,36 +179,36 @@ pub struct UText {
     /// May refer either to original storage of the source of the text, or
     /// if conversion was required, to a buffer owned by the UText.
     /// @stable ICU 3.6
-    pub chunk_contents: *const u16,
+    pub chunk_contents: Ptr<u16>,
     /// (public)     Pointer to Dispatch table for accessing functions for this UText.
     /// @stable ICU 3.6
-    pub p_funcs: *const UTextFuncs,
+    pub p_funcs: Ptr<UTextFuncs>,
     /// (protected)  Pointer to additional space requested by the
     ///              text provider during the utext_open operation.
     /// @stable ICU 3.4
-    pub p_extra: *mut rt::c_void,
+    pub p_extra: Ptr<rt::c_void>,
     /// (protected) Pointer to string or text-containing object or similar.
     /// This is the source of the text that this UText is wrapping, in a format
     /// that is known to the text provider functions.
     /// @stable ICU 3.4
-    pub context: *const rt::c_void,
+    pub context: Ptr<rt::c_void>,
     // --- 16 byte alignment boundary---
     /// (protected) Pointer fields available for use by the text provider.
     /// Not used by UText common code.
     /// @stable ICU 3.6
-    pub p: *const rt::c_void,
+    pub p: Ptr<rt::c_void>,
     /// (protected) Pointer fields available for use by the text provider.
     /// Not used by UText common code.
     /// @stable ICU 3.6
-    pub q: *const rt::c_void,
+    pub q: Ptr<rt::c_void>,
     /// (protected) Pointer fields available for use by the text provider.
     /// Not used by UText common code.
     /// @stable ICU 3.6
-    pub r: *const rt::c_void,
+    pub r: Ptr<rt::c_void>,
     /// Private field reserved for future use by the UText framework
     ///    itself.  This is not to be touched by the text providers.
     /// @internal ICU 3.4
-    pub priv_p: *mut rt::c_void,
+    pub priv_p: Ptr<rt::c_void>,
     // --- 16 byte alignment boundary---
     /// (protected) Integer field reserved for use by the text provider.
     /// Not used by the UText framework, or by the client (user) of the UText.

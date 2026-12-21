@@ -9,25 +9,25 @@
 //
 // From third_party/libc++/src/include/unordered_set
 
-use crate::include::v8_maybe::{Dtor, New};
+use crate::include::v8_maybe::New;
 use crate::include::v8_platform::TraceStateObserver;
 use crate::lib::{functional, hash_table};
-use crate::lib::algorithm::Eq;
-use crate::lib::functional::{HashPtr, __hash_impl, __hash_impl_2, equal_to};
+use crate::lib::functional::{HashPtr, __hash_impl_2, equal_to};
 use crate::lib::hash_table::{
-    Clear, ConstructAt, HashTableEmplaceUniqueClosure, HashTableI32I32, HashTableI32Ptr, HashTableInlineCacheState,
-    HashTableIsizeIsize, HashTableStrStr, HashTableTraceStateObserver, HashTableU32, HashTableUsizeUsize,
-    HashTableVoidVoid, MoveAssign, __hash_const_iterator, __hash_iterator, __hash_node, __hash_node_destructor,
-    __hash_table, ne_hash_const_iterator,
+    CallWithValue, ConstructNode, FindBasicBlock, FindOperation, HashTableEmplaceUniqueClosure, HashTableI32I32,
+    HashTableI32Ptr, HashTableInlineCacheState, HashTableIsizeIsize, HashTableStrStr, HashTableTraceStateObserver,
+    HashTableU32, HashTableUsizeUsize, HashTableVoidVoid, MoveAssign, NodeInsertUnique, NodeInsertUniqueOperation,
+    __hash_const_iterator, __hash_iterator, __hash_node, __hash_node_destructor, __hash_table, ne_hash_const_iterator,
 };
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
-use crate::lib::memory::{HashSharedPtr, allocator, shared_ptr, unique_ptr_2};
+use crate::lib::memory::{ConstructAtChunkSourceChunk, DestroyAt, HashSharedPtr, allocator, shared_ptr, unique_ptr_2};
 use crate::lib::string::{HashBasicString, string};
-use crate::lib::utility::{CallWithKey, PairI32HashNodeHashConstIterator, pair};
-use crate::src::base::small_map;
-use crate::src::base::hashing::{Call, HashValue, hash};
+use crate::lib::utility::{CallWithKey, CallWithKeyClassType, pair};
+use crate::src::base::hashing::{HashValue, hash};
 use crate::src::common::globals::InlineCacheState;
+use crate::src::compiler::operator::Call;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::ast::{Identifier, Statement};
@@ -53,6 +53,8 @@ use crate::lib::hash_table::{
     HashTableOpIndexOpIndexAllocator,
 };
 #[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::lib::functional::HashNodeType;
+#[cfg(feature = "unittests")]
 use crate::test_::unittests::wasm::streaming_compilation_unittest;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatformMockJobHandle;
@@ -60,7 +62,7 @@ use crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatformMockJobHan
 use crate::lib::functional::EqualToSharedFunctionInfo;
 #[cfg(feature = "v8")]
 use crate::lib::hash_table::{
-    CallWithLhs, HashTableAbstractCode, HashTableAllocationObserver, HashTableBasicBlockBasicBlock,
+    ConstructNodeOperation, HashTableAbstractCode, HashTableAllocationObserver, HashTableBasicBlockBasicBlock,
     HashTableCanonicalGroup, HashTableCanonicalSingletonGroup, HashTableDeoptFrame, HashTableEvaluateCallback,
     HashTableHeapObjectHandle, HashTableInlinedAllocation, HashTableIsolate, HashTableModule, HashTableNativeContext,
     HashTableNativeModule, HashTableNodeNodeAllocator, HashTableNodeNodeZoneAllocator,
@@ -70,6 +72,8 @@ use crate::lib::hash_table::{
 };
 #[cfg(feature = "v8")]
 use crate::lib::memory::AllocatorSharedFunctionInfoTagged;
+#[cfg(feature = "v8")]
+use crate::src::builtins::builtins::Builtin;
 #[cfg(feature = "v8")]
 use crate::src::compiler::compilation_dependencies::{
     CompilationDependency, CompilationDependencyEqual, CompilationDependencyHash,
@@ -83,9 +87,11 @@ use crate::src::compiler::turboshaft::index::OpIndex;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::operations::Operation;
 #[cfg(feature = "v8")]
+use crate::src::copies::lib::functional::HashBuiltin;
+#[cfg(feature = "v8")]
 use crate::src::execution::isolate::Isolate;
 #[cfg(feature = "v8")]
-use crate::src::handles::handles::{DirectHandle, Handle, HandleEqualTo, HandleHash};
+use crate::src::handles::handles::{HandleEqualTo, HandleHash, Handle_2};
 #[cfg(feature = "v8")]
 use crate::src::heap::allocation_observer::AllocationObserver;
 #[cfg(feature = "v8")]
@@ -133,9 +139,10 @@ use crate::src::zone::zone_allocator::ZoneAllocator;
 #[cfg(feature = "v8")]
 use crate::third_party::inspector_protocol::crdtp::dispatch::WeakPtr;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::ConstructWithHash;
-#[cfg(not(feature = "libv8.so"))]
 use crate::lib::vector::vector;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::maglev::maglev_node_type::NodeType;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::profiler::heap_snapshot_generator::HeapEntry;
@@ -151,104 +158,104 @@ pub struct unordered_set<_Value, _Hash, _Pred, _Alloc, T> {
 }
 
 pub type UnorderedSetStr =
-    unordered_set<*const i8, HashPtr<*const i8>, equal_to<*const i8>, allocator<*const i8>, HashTableStrStr>;
+    unordered_set<Ptr<i8>, HashPtr<Ptr<i8>>, equal_to<Ptr<i8>>, allocator<Ptr<i8>>, HashTableStrStr>;
 
 #[cfg(feature = "redline")]
 pub type UnorderedSetIdentifier = unordered_set<
-    *const Identifier,
-    HashPtr<*const Identifier>,
-    equal_to<*const Identifier>,
-    allocator<*const Identifier>,
+    Ptr<Identifier>,
+    HashPtr<Ptr<Identifier>>,
+    equal_to<Ptr<Identifier>>,
+    allocator<Ptr<Identifier>>,
     HashTableIdentifierIdentifier,
 >;
 
 #[cfg(feature = "unittests")]
 pub type UnorderedSetHeapEntry = unordered_set<
-    *const HeapEntry,
-    HashPtr<*const HeapEntry>,
-    equal_to<*const HeapEntry>,
-    allocator<*const HeapEntry>,
+    Ptr<HeapEntry>,
+    HashPtr<Ptr<HeapEntry>>,
+    equal_to<Ptr<HeapEntry>>,
+    allocator<Ptr<HeapEntry>>,
     HashTableHeapEntry,
 >;
 
 #[cfg(feature = "v8")]
 pub type UnorderedSetMemoryChunk = unordered_set<
-    *const MemoryChunk,
+    Ptr<MemoryChunk>,
     HashMemoryChunk,
-    equal_to<*const MemoryChunk>,
-    allocator<*const MemoryChunk>,
-    __hash_table<*const MemoryChunk, HashMemoryChunk, equal_to<*const MemoryChunk>>,
+    equal_to<Ptr<MemoryChunk>>,
+    allocator<Ptr<MemoryChunk>>,
+    __hash_table<Ptr<MemoryChunk>, HashMemoryChunk, equal_to<Ptr<MemoryChunk>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type UnorderedSetZone =
-    unordered_set<*const Zone, HashPtr<*const Zone>, equal_to<*const Zone>, allocator<*const Zone>, HashTableZone>;
+    unordered_set<Ptr<Zone>, HashPtr<Ptr<Zone>>, equal_to<Ptr<Zone>>, allocator<Ptr<Zone>>, HashTableZone>;
 
 #[cfg(feature = "v8")]
 pub type UnorderedSetCompilationDependencyEqual = unordered_set<
-    *const CompilationDependency,
+    Ptr<CompilationDependency>,
     CompilationDependencyHash,
     CompilationDependencyEqual,
-    ZoneAllocator<*const CompilationDependency>,
+    ZoneAllocator<Ptr<CompilationDependency>>,
     HashTableZoneAllocator<
-        *const CompilationDependency,
+        Ptr<CompilationDependency>,
         CompilationDependencyHash,
         CompilationDependencyEqual,
-        *const CompilationDependency,
+        Ptr<CompilationDependency>,
     >,
 >;
 
 #[cfg(feature = "v8")]
 pub type UnorderedSetOperation = unordered_set<
-    *const Operation,
-    hash<*const Operation>,
-    equal_to<*const Operation>,
-    ZoneAllocator<*const Operation>,
+    Ptr<Operation>,
+    hash<Ptr<Operation>>,
+    equal_to<Ptr<Operation>>,
+    ZoneAllocator<Ptr<Operation>>,
     HashTableOperation,
 >;
 
 #[cfg(feature = "v8")]
 pub type UnorderedSetBasicBlock = unordered_set<
-    *const BasicBlock,
-    HashPtr<*const BasicBlock>,
-    equal_to<*const BasicBlock>,
-    allocator<*const BasicBlock>,
+    Ptr<BasicBlock>,
+    HashPtr<Ptr<BasicBlock>>,
+    equal_to<Ptr<BasicBlock>>,
+    allocator<Ptr<BasicBlock>>,
     HashTableBasicBlockBasicBlock,
 >;
 
 #[cfg(feature = "v8")]
 pub type UnorderedSetDeoptFrame = unordered_set<
-    *const DeoptFrame,
-    HashPtr<*const DeoptFrame>,
-    equal_to<*const DeoptFrame>,
-    allocator<*const DeoptFrame>,
+    Ptr<DeoptFrame>,
+    HashPtr<Ptr<DeoptFrame>>,
+    equal_to<Ptr<DeoptFrame>>,
+    allocator<Ptr<DeoptFrame>>,
     HashTableDeoptFrame,
 >;
 
 #[cfg(feature = "v8")]
 pub type UnorderedSetVirtualObject = unordered_set<
-    *const VirtualObject,
-    HashPtr<*const VirtualObject>,
-    equal_to<*const VirtualObject>,
-    allocator<*const VirtualObject>,
+    Ptr<VirtualObject>,
+    HashPtr<Ptr<VirtualObject>>,
+    equal_to<Ptr<VirtualObject>>,
+    allocator<Ptr<VirtualObject>>,
     HashTableVirtualObjectVirtualObject,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type UnorderedSetClassType = unordered_set<
-    *const ClassType,
-    HashPtr<*const ClassType>,
-    equal_to<*const ClassType>,
-    allocator<*const ClassType>,
+    Ptr<ClassType>,
+    HashPtr<Ptr<ClassType>>,
+    equal_to<Ptr<ClassType>>,
+    allocator<Ptr<ClassType>>,
     HashTableClassType,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type UnorderedSetMacro =
-    unordered_set<*const Macro, HashPtr<*const Macro>, equal_to<*const Macro>, allocator<*const Macro>, HashTableMacro>;
+    unordered_set<Ptr<Macro>, HashPtr<Ptr<Macro>>, equal_to<Ptr<Macro>>, allocator<Ptr<Macro>>, HashTableMacro>;
 
 pub type UnorderedSetI32Ptr =
-    unordered_set<*mut i32, HashPtr<*mut i32>, equal_to<*mut i32>, allocator<*mut i32>, HashTableI32Ptr>;
+    unordered_set<Ptr<i32>, HashPtr<Ptr<i32>>, equal_to<Ptr<i32>>, allocator<Ptr<i32>>, HashTableI32Ptr>;
 
 pub type UnorderedSetI32EqualTo =
     unordered_set<i32, functional::hash<i32>, equal_to<i32>, allocator<i32>, HashTableI32I32>;
@@ -258,10 +265,10 @@ pub type UnorderedSetIsize =
 
 #[cfg(feature = "redline")]
 pub type UnorderedSetStatementEqualTo = unordered_set<
-    *mut Statement,
-    HashPtr<*mut Statement>,
-    equal_to<*mut Statement>,
-    allocator<*mut Statement>,
+    Ptr<Statement>,
+    HashPtr<Ptr<Statement>>,
+    equal_to<Ptr<Statement>>,
+    allocator<Ptr<Statement>>,
     HashTableStatement,
 >;
 
@@ -311,10 +318,10 @@ pub type UnorderedSetString = unordered_set<
 
 #[cfg(feature = "redline")]
 pub type UnorderedSetStatementVector = unordered_set<
-    *mut vector<*mut Statement, allocator<*mut Statement>>,
-    HashPtr<*mut vector<*mut Statement, allocator<*mut Statement>>>,
-    equal_to<*mut vector<*mut Statement, allocator<*mut Statement>>>,
-    allocator<*mut vector<*mut Statement, allocator<*mut Statement>>>,
+    Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
+    HashPtr<Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>>,
+    equal_to<Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>>,
+    allocator<Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>>,
     HashTableStatementVector,
 >;
 
@@ -325,67 +332,81 @@ pub type UnorderedSetUsize =
 
 #[cfg(feature = "shell")]
 pub type UnorderedSetDynamicImportData = unordered_set<
-    *mut DynamicImportData,
-    HashPtr<*mut DynamicImportData>,
-    equal_to<*mut DynamicImportData>,
-    allocator<*mut DynamicImportData>,
+    Ptr<DynamicImportData>,
+    HashPtr<Ptr<DynamicImportData>>,
+    equal_to<Ptr<DynamicImportData>>,
+    allocator<Ptr<DynamicImportData>>,
     HashTableDynamicImportData,
 >;
 
 pub type UnorderedSetTraceStateObserver = unordered_set<
-    *mut TraceStateObserver,
-    HashPtr<*mut TraceStateObserver>,
-    equal_to<*mut TraceStateObserver>,
-    allocator<*mut TraceStateObserver>,
+    Ptr<TraceStateObserver>,
+    HashPtr<Ptr<TraceStateObserver>>,
+    equal_to<Ptr<TraceStateObserver>>,
+    allocator<Ptr<TraceStateObserver>>,
     HashTableTraceStateObserver,
 >;
 
 #[cfg(feature = "v8")]
 pub type UnorderedSetAllocationObserver = unordered_set<
-    *mut AllocationObserver,
-    HashPtr<*mut AllocationObserver>,
-    equal_to<*mut AllocationObserver>,
-    allocator<*mut AllocationObserver>,
+    Ptr<AllocationObserver>,
+    HashPtr<Ptr<AllocationObserver>>,
+    equal_to<Ptr<AllocationObserver>>,
+    allocator<Ptr<AllocationObserver>>,
     HashTableAllocationObserver,
 >;
 
 #[cfg(feature = "v8")]
+pub type UnorderedSetBuiltin = unordered_set<
+    Builtin,
+    HashBuiltin,
+    equal_to<i32>,
+    allocator<i32>,
+    __hash_table<Builtin, HashBuiltin, equal_to<i32>>,
+>;
+
+#[cfg(feature = "v8")]
 pub type UnorderedSetCodeEntryEquals = unordered_set<
-    *mut CodeEntry,
+    Ptr<CodeEntry>,
     CodeEntryHasher,
     CodeEntryEquals,
-    allocator<*mut CodeEntry>,
-    __hash_table<*mut CodeEntry, CodeEntryHasher, CodeEntryEquals>,
+    allocator<Ptr<CodeEntry>>,
+    __hash_table<Ptr<CodeEntry>, CodeEntryHasher, CodeEntryEquals>,
 >;
 
 #[cfg(feature = "v8")]
 pub type UnorderedSetEqualToHeapObject = unordered_set<
-    Handle<HeapObject>,
+    Handle_2<HeapObject>,
     HandleHash<HeapObject>,
     HandleEqualTo<HeapObject>,
-    allocator<Handle<HeapObject>>,
+    allocator<Handle_2<HeapObject>>,
     HashTableHeapObjectHandle,
 >;
 
 #[cfg(feature = "v8")]
-pub type UnorderedSetModuleHandleEqual =
-    unordered_set<Handle<Module>, ModuleHandleHash, ModuleHandleEqual, ZoneAllocator<Handle<Module>>, HashTableModule>;
+pub type UnorderedSetModuleHandleEqual = unordered_set<
+    Handle_2<Module>,
+    ModuleHandleHash,
+    ModuleHandleEqual,
+    ZoneAllocator<Handle_2<Module>>,
+    HashTableModule,
+>;
 
 #[cfg(feature = "v8")]
 pub type UnorderedSetEqualToString = unordered_set<
-    Handle<String>,
+    Handle_2<String>,
     HandleHash<String>,
     HandleEqualTo<String>,
-    ZoneAllocator<Handle<String>>,
+    ZoneAllocator<Handle_2<String>>,
     HashTableStringHandleHash,
 >;
 
 #[cfg(feature = "v8")]
 pub type UnorderedSetStringHandleEqual = unordered_set<
-    Handle<String>,
+    Handle_2<String>,
     StringHandleHash,
     StringHandleEqual,
-    ZoneAllocator<Handle<String>>,
+    ZoneAllocator<Handle_2<String>>,
     HashTableStringStringHandleHash,
 >;
 
@@ -399,10 +420,10 @@ pub type UnorderedSetInlineCacheState = unordered_set<
 
 #[cfg(feature = "v8")]
 pub type UnorderedSetIsolate = unordered_set<
-    *mut Isolate,
-    HashPtr<*mut Isolate>,
-    equal_to<*mut Isolate>,
-    allocator<*mut Isolate>,
+    Ptr<Isolate>,
+    HashPtr<Ptr<Isolate>>,
+    equal_to<Ptr<Isolate>>,
+    allocator<Ptr<Isolate>>,
     HashTableIsolate,
 >;
 
@@ -453,24 +474,24 @@ pub type UnorderedSetSourceTextModule = unordered_set<
 
 #[cfg(feature = "v8")]
 pub type UnorderedSetNodeAllocator =
-    unordered_set<*mut Node, HashPtr<*mut Node>, equal_to<*mut Node>, allocator<*mut Node>, HashTableNodeNodeAllocator>;
+    unordered_set<Ptr<Node>, HashPtr<Ptr<Node>>, equal_to<Ptr<Node>>, allocator<Ptr<Node>>, HashTableNodeNodeAllocator>;
 
 #[cfg(feature = "v8")]
 pub type UnorderedSetNodeZoneAllocator = unordered_set<
-    *mut Node,
-    hash<*mut Node>,
-    equal_to<*mut Node>,
-    ZoneAllocator<*mut Node>,
+    Ptr<Node>,
+    hash<Ptr<Node>>,
+    equal_to<Ptr<Node>>,
+    ZoneAllocator<Ptr<Node>>,
     HashTableNodeNodeZoneAllocator,
 >;
 
 #[cfg(feature = "v8")]
 pub type UnorderedSetNodeEquals = unordered_set<
-    *mut Node,
+    Ptr<Node>,
     NodeHashCode,
     NodeEquals,
-    ZoneAllocator<*mut Node>,
-    HashTableZoneAllocator<*mut Node, NodeHashCode, NodeEquals, *mut Node>,
+    ZoneAllocator<Ptr<Node>>,
+    HashTableZoneAllocator<Ptr<Node>, NodeHashCode, NodeEquals, Ptr<Node>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -488,16 +509,25 @@ pub type UnorderedSetOpIndexZoneAllocator = unordered_set<
 
 #[cfg(feature = "v8")]
 pub type UnorderedSetInlinedAllocation = unordered_set<
-    *mut InlinedAllocation,
-    hash<*mut InlinedAllocation>,
-    equal_to<*mut InlinedAllocation>,
-    ZoneAllocator<*mut InlinedAllocation>,
+    Ptr<InlinedAllocation>,
+    hash<Ptr<InlinedAllocation>>,
+    equal_to<Ptr<InlinedAllocation>>,
+    ZoneAllocator<Ptr<InlinedAllocation>>,
     HashTableInlinedAllocation,
+>;
+
+#[cfg(feature = "unittests")]
+pub type UnorderedSetNodeType = unordered_set<
+    NodeType,
+    HashNodeType,
+    equal_to<u32>,
+    allocator<u32>,
+    __hash_table<NodeType, HashNodeType, equal_to<u32>>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type UnorderedSetBlock =
-    unordered_set<*mut Block, HashPtr<*mut Block>, equal_to<*mut Block>, allocator<*mut Block>, HashTableBlockBlock>;
+    unordered_set<Ptr<Block>, HashPtr<Ptr<Block>>, equal_to<Ptr<Block>>, allocator<Ptr<Block>>, HashTableBlockBlock>;
 
 #[cfg(feature = "torque_base")]
 pub type UnorderedSetBuiltinPointerType = unordered_set<
@@ -514,19 +544,19 @@ pub type UnorderedSetUnionType =
 
 #[cfg(feature = "unittests")]
 pub type UnorderedSetMockJobHandle = unordered_set<
-    *mut MockPlatformMockJobHandle,
-    HashPtr<*mut MockPlatformMockJobHandle>,
-    equal_to<*mut MockPlatformMockJobHandle>,
-    allocator<*mut MockPlatformMockJobHandle>,
+    Ptr<MockPlatformMockJobHandle>,
+    HashPtr<Ptr<MockPlatformMockJobHandle>>,
+    equal_to<Ptr<MockPlatformMockJobHandle>>,
+    allocator<Ptr<MockPlatformMockJobHandle>>,
     HashTableMockJobHandle,
 >;
 
 #[cfg(feature = "unittests")]
 pub type UnorderedSetMockJobHandle_2 = unordered_set<
-    *mut streaming_compilation_unittest::MockPlatformMockJobHandle,
-    HashPtr<*mut streaming_compilation_unittest::MockPlatformMockJobHandle>,
-    equal_to<*mut streaming_compilation_unittest::MockPlatformMockJobHandle>,
-    allocator<*mut streaming_compilation_unittest::MockPlatformMockJobHandle>,
+    Ptr<streaming_compilation_unittest::MockPlatformMockJobHandle>,
+    HashPtr<Ptr<streaming_compilation_unittest::MockPlatformMockJobHandle>>,
+    equal_to<Ptr<streaming_compilation_unittest::MockPlatformMockJobHandle>>,
+    allocator<Ptr<streaming_compilation_unittest::MockPlatformMockJobHandle>>,
     HashTableMockJobHandle_2,
 >;
 
@@ -541,10 +571,10 @@ pub type UnorderedSetCanonicalTypeIndex = unordered_set<
 
 #[cfg(feature = "v8")]
 pub type UnorderedSetNativeModule = unordered_set<
-    *mut NativeModule,
-    HashPtr<*mut NativeModule>,
-    equal_to<*mut NativeModule>,
-    allocator<*mut NativeModule>,
+    Ptr<NativeModule>,
+    HashPtr<Ptr<NativeModule>>,
+    equal_to<Ptr<NativeModule>>,
+    allocator<Ptr<NativeModule>>,
     HashTableNativeModule,
 >;
 
@@ -568,19 +598,19 @@ pub type UnorderedSetCanonicalSingletonGroup = unordered_set<
 
 #[cfg(feature = "v8")]
 pub type UnorderedSetWasmCode = unordered_set<
-    *mut WasmCode,
-    HashPtr<*mut WasmCode>,
-    equal_to<*mut WasmCode>,
-    allocator<*mut WasmCode>,
+    Ptr<WasmCode>,
+    HashPtr<Ptr<WasmCode>>,
+    equal_to<Ptr<WasmCode>>,
+    allocator<Ptr<WasmCode>>,
     HashTableWasmCode,
 >;
 
 #[cfg(feature = "v8")]
 pub type UnorderedSetWeakPtr = unordered_set<
-    *mut WeakPtr,
-    HashPtr<*mut WeakPtr>,
-    equal_to<*mut WeakPtr>,
-    allocator<*mut WeakPtr>,
+    Ptr<WeakPtr>,
+    HashPtr<Ptr<WeakPtr>>,
+    equal_to<Ptr<WeakPtr>>,
+    allocator<Ptr<WeakPtr>>,
     HashTableWeakPtr,
 >;
 
@@ -594,10 +624,10 @@ pub type UnorderedSetString16 = unordered_set<
 >;
 
 pub type UnorderedSetVoid = unordered_set<
-    *mut rt::c_void,
-    HashPtr<*mut rt::c_void>,
-    equal_to<*mut rt::c_void>,
-    allocator<*mut rt::c_void>,
+    Ptr<rt::c_void>,
+    HashPtr<Ptr<rt::c_void>>,
+    equal_to<Ptr<rt::c_void>>,
+    allocator<Ptr<rt::c_void>>,
     HashTableVoidVoid,
 >;
 
@@ -608,47 +638,113 @@ impl<_Value: Copy, _Hash: Copy, _Pred: Copy>
     pub unsafe fn new() -> Self { Self { __table: __hash_table::new_2(), _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, __u: *mut Self) -> *mut Self
+    pub unsafe fn destroy(&self) { self.__table.destroy_3(); }
+
+    #[inline]
+    pub unsafe fn assign_move(&self, __u: Ptr<Self>) -> Ptr<Self>
     where
         __hash_table<_Value, _Hash, _Pred>: MoveAssign,
     {
-        <__hash_table<_Value, _Hash, _Pred>>::assign_move(&raw mut (*this).__table, &raw mut (*__u).__table);
-        this
+        self.__table.assign_move(__u.__table.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { __hash_table::size(&raw const (*this).__table) == 0 }
+    pub unsafe fn empty(&self) -> bool { self.__table.size() == 0 }
 
-    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn insert_copy(
-        this: *mut Self,
-        __x: *const _Value,
-    ) -> pair<__hash_const_iterator<*mut __hash_node<_Value, _Value>>, bool>
+    pub unsafe fn size(&self) -> usize { self.__table.size() }
+
+    #[inline]
+    pub unsafe fn begin_mut(&self) -> __hash_const_iterator<Ptr<__hash_node<_Value, _Value>>> {
+        __hash_const_iterator::from___hash_node(self.__table.begin_mut())
+    }
+
+    #[inline]
+    pub unsafe fn end_mut(&self) -> __hash_const_iterator<Ptr<__hash_node<_Value, _Value>>> {
+        __hash_const_iterator::from___hash_node(self.__table.end_mut())
+    }
+
+    #[inline]
+    pub unsafe fn begin(&self) -> __hash_const_iterator<Ptr<__hash_node<_Value, _Value>>> { self.__table.begin() }
+
+    #[inline]
+    pub unsafe fn end(&self) -> __hash_const_iterator<Ptr<__hash_node<_Value, _Value>>> { self.__table.end() }
+
+    #[inline]
+    pub unsafe fn emplace<_Args0: Copy>(
+        &self,
+        __args: Ptr<_Value>,
+    ) -> pair<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>
     where
         unique_ptr_2<__hash_node<_Value, _Value>, __hash_node_destructor<allocator<__hash_node<_Value, _Value>>>>:
             rt::Destroy,
-        _Hash: Call<_Value, ()>,
-        _Pred: small_map::Call<_Value, _Value>,
-        *mut __hash_node<_Value, _Value>: ConstructAt<
-                allocator<__hash_node<_Value, _Value>>,
-                _Value,
-                *mut allocator<__hash_node<_Value, _Value>>,
-                *const _Value,
-            >,
-    {
-        pair::<__hash_const_iterator<*mut __hash_node<_Value, _Value>>, bool>::from_pair(<__hash_table<
+        HashTableEmplaceUniqueClosure<
             _Value,
             _Hash,
             _Pred,
-        >>::__emplace_unique_5::<
-            *const _Value,
-            *const _Value,
+            allocator<_Value>,
+            _Args0,
+            __hash_table<_Value, _Hash, _Pred>,
+        >: CallWithKey<_Value>,
+        __hash_table<_Value, _Hash, _Pred>: ConstructNode<_Value, _Value, _Args0> + NodeInsertUnique<_Value>,
+    {
+        pair::<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>::from_pair(
+            self.__table.__emplace_unique::<_Args0, _Value>(__args),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn insert_copy(
+        &self,
+        __x: Ptr<_Value>,
+    ) -> pair<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>
+    where
+        unique_ptr_2<__hash_node<_Value, _Value>, __hash_node_destructor<allocator<__hash_node<_Value, _Value>>>>:
+            rt::Destroy,
+        HashTableEmplaceUniqueClosure<
             _Value,
-        >(
-            &raw mut (*this).__table,
-            __x,
-        ))
+            _Hash,
+            _Pred,
+            allocator<_Value>,
+            Ptr<_Value>,
+            __hash_table<_Value, _Hash, _Pred>,
+        >: CallWithKey<_Value>,
+        __hash_table<_Value, _Hash, _Pred>: ConstructNode<_Value, _Value, Ptr<_Value>> + NodeInsertUnique<_Value>,
+    {
+        pair::<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>::from_pair(
+            self.__table.__emplace_unique::<Ptr<_Value>, _Value>(__x),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn erase_value(&self, __k: Ptr<_Value>) -> usize
+    where
+        unique_ptr_2<__hash_node<_Value, _Value>, __hash_node_destructor<allocator<__hash_node<_Value, _Value>>>>:
+            rt::Destroy,
+        __hash_table<_Value, _Hash, _Pred>: hash_table::Find<_Value, _Value, _Value>,
+    {
+        self.__table.__erase_unique::<_Value>(__k)
+    }
+
+    #[inline]
+    pub unsafe fn find_mut(&self, __k: Ptr<_Value>) -> __hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>
+    where
+        __hash_table<_Value, _Hash, _Pred>: hash_table::Find<_Value, _Value, _Value>,
+    {
+        __hash_const_iterator::from___hash_node(<__hash_table<_Value, _Hash, _Pred> as hash_table::Find<
+            _Value,
+            _Value,
+            _Value,
+        >>::find(&self.__table, __k))
+    }
+
+    #[inline]
+    pub unsafe fn count(&self, __k: Ptr<_Value>) -> usize
+    where
+        __hash_table<_Value, _Hash, _Pred>: FindBasicBlock<_Value, _Value, _Value>,
+    {
+        self.__table.__count_unique::<_Value>(__k)
     }
 }
 
@@ -663,477 +759,22 @@ impl<_Value: Copy>
 {
     #[cfg(feature = "torque_base")]
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, __u: *mut Self) {
-        __hash_table::construct_move_2(&raw mut (*this).__table, &raw mut (*__u).__table);
-    }
+    pub unsafe fn construct_move(&self, __u: Ptr<Self>) { self.__table.construct_move_2(__u.__table.p()); }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn emplace(
-        this: *mut Self,
-        __args: *mut _Value,
-    ) -> pair<__hash_const_iterator<*mut __hash_node<_Value, _Value>>, bool>
+    pub unsafe fn emplace_ref(
+        &self,
+        __args: Ptr<_Value>,
+    ) -> pair<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>
     where
         unique_ptr_2<__hash_node<_Value, _Value>, __hash_node_destructor<allocator<__hash_node<_Value, _Value>>>>:
             rt::Destroy,
-        _Value: HashValue + Eq,
-        equal_to<_Value>: small_map::Call<*const _Value, *const _Value>,
+        Ptr<_Value>: HashValue<_Value> + ConstructAtChunkSourceChunk<Ptr<_Value>, Ptr<_Value>, 0, 0, false>,
+        equal_to<_Value>: Call<Ptr<_Value>>,
     {
-        pair::<__hash_const_iterator<*mut __hash_node<_Value, _Value>>, bool>::from_pair(<__hash_table<
-            _Value,
-            hash<_Value>,
-            equal_to<_Value>,
-        >>::__emplace_unique_ref(
-            &raw mut (*this).__table,
-            __args,
-        ))
-    }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn insert_move(
-        this: *mut Self,
-        __x: *mut _Value,
-    ) -> pair<__hash_const_iterator<*mut __hash_node<_Value, _Value>>, bool>
-    where
-        unique_ptr_2<__hash_node<_Value, _Value>, __hash_node_destructor<allocator<__hash_node<_Value, _Value>>>>:
-            rt::Destroy,
-        hash<_Value>: Call<*const _Value, ()>,
-        equal_to<_Value>: small_map::Call<*const _Value, *const _Value>,
-        __hash_node<_Value, _Value>: ConstructWithHash<*mut _Value, allocator<__hash_node<_Value, _Value>>, _Value>,
-    {
-        pair::<__hash_const_iterator<*mut __hash_node<_Value, _Value>>, bool>::from_pair::<
-            __hash_iterator<*mut __hash_node<_Value, _Value>>,
-        >(<__hash_table<_Value, hash<_Value>, equal_to<_Value>>>::__emplace_unique_move_2(
-            &raw mut (*this).__table,
-            __x,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn find(this: *const Self, __k: *const _Value) -> __hash_const_iterator<*mut __hash_node<_Value, _Value>>
-    where
-        _Value: HashValue + Eq,
-    {
-        <__hash_table<_Value, hash<_Value>, equal_to<_Value>>>::find_2(&raw const (*this).__table, __k)
-    }
-}
-
-impl<_Value: Copy, _Hash: Copy, _Pred: Copy, _Alloc: Copy, T: Copy> unordered_set<_Value, _Hash, _Pred, _Alloc, T> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self)
-    where
-        T: Destroy,
-    {
-        <T as Destroy>::destroy(&raw mut (*this).__table);
-    }
-
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize
-    where
-        T: Size,
-    {
-        <T as Size>::size(&raw const (*this).__table)
-    }
-
-    #[inline]
-    pub unsafe fn begin_mut(this: *mut Self) -> __hash_const_iterator<*mut __hash_node<_Value, _Value>>
-    where
-        T: Begin<_Value, _Value>,
-    {
-        __hash_const_iterator::from___hash_node(<T as Begin<_Value, _Value>>::begin(&raw mut (*this).__table))
-    }
-
-    #[inline]
-    pub unsafe fn end_mut(this: *mut Self) -> __hash_const_iterator<*mut __hash_node<_Value, _Value>>
-    where
-        T: End_2<_Value, _Value>,
-    {
-        __hash_const_iterator::from___hash_node(<T as End_2<_Value, _Value>>::end(&raw mut (*this).__table))
-    }
-
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> __hash_const_iterator<*mut __hash_node<_Value, _Value>>
-    where
-        T: Begin_2<_Value, _Value>,
-    {
-        <T as Begin_2<_Value, _Value>>::begin(&raw const (*this).__table)
-    }
-
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> __hash_const_iterator<*mut __hash_node<_Value, _Value>>
-    where
-        T: End<_Value, _Value>,
-    {
-        <T as End<_Value, _Value>>::end(&raw const (*this).__table)
-    }
-
-    #[inline]
-    pub unsafe fn insert(
-        this: *mut Self,
-        __x: *mut _Value,
-    ) -> pair<__hash_const_iterator<*mut __hash_node<_Value, _Value>>, bool>
-    where
-        T: EmplaceUnique<_Value>,
-    {
-        pair::<__hash_const_iterator<*mut __hash_node<_Value, _Value>>, bool>::from_pair(
-            <T as EmplaceUnique<_Value>>::__emplace_unique(&raw mut (*this).__table, __x),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn clear(this: *mut Self)
-    where
-        T: Clear,
-    {
-        <T as Clear>::clear(&raw mut (*this).__table);
-    }
-
-    #[inline]
-    pub unsafe fn find_mut(
-        this: *mut Self,
-        __k: *const _Value,
-    ) -> __hash_const_iterator<*mut __hash_node<_Value, _Value>>
-    where
-        T: FindHeapEntry<_Value, _Value, _Value>,
-    {
-        __hash_const_iterator::from___hash_node(<T as FindHeapEntry<_Value, _Value, _Value>>::find(
-            &raw mut (*this).__table,
-            __k,
-        ))
-    }
-}
-
-impl<_Value: Copy>
-    unordered_set<
-        _Value,
-        HashPtr<_Value>,
-        equal_to<_Value>,
-        allocator<_Value>,
-        __hash_table<_Value, HashPtr<_Value>, equal_to<_Value>>,
-    >
-{
-    #[inline]
-    pub unsafe fn destroy_3(this: *mut Self) { __hash_table::destroy(&raw mut (*this).__table); }
-
-    #[cfg(feature = "torque_base")]
-    #[inline]
-    pub unsafe fn erase_value_ptr(this: *mut Self, __k: *const _Value) -> usize
-    where
-        unique_ptr_2<__hash_node<_Value, _Value>, __hash_node_destructor<allocator<__hash_node<_Value, _Value>>>>:
-            rt::Destroy,
-        HashPtr<_Value>: Call<_Value, ()>,
-        equal_to<_Value>: small_map::Call<_Value, _Value>,
-    {
-        <__hash_table<_Value, HashPtr<_Value>, equal_to<_Value>>>::__erase_unique_ptr(&raw mut (*this).__table, __k)
-    }
-}
-
-impl<_Value: Copy, _Hash: Copy>
-    unordered_set<_Value, _Hash, equal_to<_Value>, allocator<_Value>, __hash_table<_Value, _Hash, equal_to<_Value>>>
-{
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn destroy_2(this: *mut Self)
-    where
-        _Value: Dtor<(), (), (), 0, 0, 0>,
-    {
-        <__hash_table<_Value, _Hash, equal_to<_Value>>>::destroy_3(&raw mut (*this).__table);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn destroy_4(this: *mut Self)
-    where
-        _Value: Dtor<(), (), (), 0, 0, 0>,
-    {
-        <__hash_table<_Value, _Hash, equal_to<_Value>>>::destroy_2(&raw mut (*this).__table);
-    }
-
-    #[inline]
-    pub unsafe fn insert_copy_3(
-        this: *mut Self,
-        __x: *const _Value,
-    ) -> pair<__hash_const_iterator<*mut __hash_node<_Value, _Value>>, bool>
-    where
-        HashTableEmplaceUniqueClosure<
-            _Value,
-            _Hash,
-            equal_to<_Value>,
-            allocator<_Value>,
-            *const _Value,
-            __hash_table<_Value, _Hash, equal_to<_Value>>,
-        >: CallWithKey<_Value, *const _Value, __hash_iterator<*mut __hash_node<_Value, _Value>>, ()>,
-    {
-        pair::<__hash_const_iterator<*mut __hash_node<_Value, _Value>>, bool>::from_pair::<
-            __hash_iterator<*mut __hash_node<_Value, _Value>>,
-        >(__hash_table::__emplace_unique::<*const _Value, _, _Value>(&raw mut (*this).__table, __x))
-    }
-
-    #[inline]
-    pub unsafe fn erase(
-        this: *mut Self,
-        __p: __hash_const_iterator<*mut __hash_node<_Value, _Value>>,
-    ) -> __hash_const_iterator<*mut __hash_node<_Value, _Value>>
-    where
-        unique_ptr_2<__hash_node<_Value, _Value>, __hash_node_destructor<allocator<__hash_node<_Value, _Value>>>>:
-            rt::Destroy,
-    {
-        __hash_const_iterator::from___hash_node(__hash_table::erase(&raw mut (*this).__table, __p))
-    }
-
-    #[inline]
-    pub unsafe fn clear_2(this: *mut Self) { __hash_table::clear(&raw mut (*this).__table); }
-}
-
-impl UnorderedSetI32EqualTo {
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace<_Args0: Copy, T: Copy>(this: *mut Self, __args: *mut i32) -> PairI32HashNodeHashConstIterator
-    where
-        T: functional::Call<i32>,
-    {
-        PairI32HashNodeHashConstIterator::from_pair(HashTableI32I32::__emplace_unique_3::<_Args0, T>(
-            &raw mut (*this).__table,
-            __args,
-        ))
-    }
-}
-
-impl<_Value: Copy>
-    unordered_set<
-        _Value,
-        functional::hash<_Value>,
-        equal_to<_Value>,
-        allocator<_Value>,
-        __hash_table<_Value, functional::hash<_Value>, equal_to<_Value>>,
-    >
-{
-    #[inline]
-    pub unsafe fn insert_move(
-        this: *mut Self,
-        __x: *mut _Value,
-    ) -> pair<__hash_const_iterator<*mut __hash_node<_Value, _Value>>, bool>
-    where
-        unique_ptr_2<__hash_node<_Value, _Value>, __hash_node_destructor<allocator<__hash_node<_Value, _Value>>>>:
-            rt::Destroy,
-        __hash_impl<_Value>: functional::Call<_Value>,
-        equal_to<_Value>: small_map::Call<_Value, _Value>,
-        *mut __hash_node<_Value, _Value>: ConstructAt<
-                allocator<__hash_node<_Value, _Value>>,
-                _Value,
-                *mut allocator<__hash_node<_Value, _Value>>,
-                _Value,
-            >,
-    {
-        pair::<__hash_const_iterator<*mut __hash_node<_Value, _Value>>, bool>::from_pair(<__hash_table<
-            _Value,
-            functional::hash<_Value>,
-            equal_to<_Value>,
-        >>::__emplace_unique_3::<
-            _Value,
-            __hash_impl<_Value>,
-        >(
-            &raw mut (*this).__table,
-            __x,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn insert_copy_2(
-        this: *mut Self,
-        __x: *const _Value,
-    ) -> pair<__hash_const_iterator<*mut __hash_node<_Value, _Value>>, bool>
-    where
-        unique_ptr_2<__hash_node<_Value, _Value>, __hash_node_destructor<allocator<__hash_node<_Value, _Value>>>>:
-            rt::Destroy,
-        __hash_impl<_Value>: functional::Call<_Value>,
-        equal_to<_Value>: small_map::Call<_Value, _Value>,
-        *mut __hash_node<_Value, _Value>: ConstructAt<
-                allocator<__hash_node<_Value, _Value>>,
-                _Value,
-                *mut allocator<__hash_node<_Value, _Value>>,
-                *const _Value,
-            >,
-    {
-        pair::<__hash_const_iterator<*mut __hash_node<_Value, _Value>>, bool>::from_pair(<__hash_table<
-            _Value,
-            functional::hash<_Value>,
-            equal_to<_Value>,
-        >>::__emplace_unique_2::<
-            __hash_impl<_Value>,
-        >(
-            &raw mut (*this).__table,
-            __x,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn insert_copy_4(
-        this: *mut Self,
-        __x: *const _Value,
-    ) -> pair<__hash_const_iterator<*mut __hash_node<_Value, _Value>>, bool>
-    where
-        unique_ptr_2<__hash_node<_Value, _Value>, __hash_node_destructor<allocator<__hash_node<_Value, _Value>>>>:
-            rt::Destroy,
-        __hash_impl_2<_Value>: functional::Call<_Value>,
-        equal_to<_Value>: small_map::Call<_Value, _Value>,
-        *mut __hash_node<_Value, _Value>: ConstructAt<
-                allocator<__hash_node<_Value, _Value>>,
-                _Value,
-                *mut allocator<__hash_node<_Value, _Value>>,
-                *const _Value,
-            >,
-    {
-        pair::<__hash_const_iterator<*mut __hash_node<_Value, _Value>>, bool>::from_pair(<__hash_table<
-            _Value,
-            functional::hash<_Value>,
-            equal_to<_Value>,
-        >>::__emplace_unique_2::<
-            __hash_impl_2<_Value>,
-        >(
-            &raw mut (*this).__table,
-            __x,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn find_mut_2<T: Copy>(
-        this: *mut Self,
-        __k: *const _Value,
-    ) -> __hash_const_iterator<*mut __hash_node<_Value, _Value>>
-    where
-        T: functional::Call<_Value>,
-        equal_to<_Value>: small_map::Call<_Value, _Value>,
-    {
-        __hash_const_iterator::from___hash_node(
-            <__hash_table<_Value, functional::hash<_Value>, equal_to<_Value>>>::find_mut_4::<T>(
-                &raw mut (*this).__table,
-                __k,
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn find<T: Copy>(
-        this: *const Self,
-        __k: *const _Value,
-    ) -> __hash_const_iterator<*mut __hash_node<_Value, _Value>>
-    where
-        T: functional::Call<_Value>,
-        equal_to<_Value>: small_map::Call<_Value, _Value>,
-    {
-        <__hash_table<_Value, functional::hash<_Value>, equal_to<_Value>>>::find_2::<T>(&raw const (*this).__table, __k)
-    }
-
-    #[inline]
-    pub unsafe fn count_2(this: *const Self, __k: *const _Value) -> usize
-    where
-        __hash_impl<_Value>: functional::Call<_Value>,
-        equal_to<_Value>: small_map::Call<_Value, _Value>,
-    {
-        <__hash_table<_Value, functional::hash<_Value>, equal_to<_Value>>>::__count_unique_2::<__hash_impl<_Value>>(
-            &raw const (*this).__table,
-            __k,
-        )
-    }
-
-    pub unsafe fn construct<T: Copy>(this: *mut Self, __il: initializer_list<_Value>)
-    where
-        unique_ptr_2<__hash_node<_Value, _Value>, __hash_node_destructor<allocator<__hash_node<_Value, _Value>>>>:
-            rt::Destroy,
-        T: functional::Call<_Value>,
-        equal_to<_Value>: small_map::Call<_Value, _Value>,
-        *mut __hash_node<_Value, _Value>: ConstructAt<
-                allocator<__hash_node<_Value, _Value>>,
-                _Value,
-                *mut allocator<__hash_node<_Value, _Value>>,
-                *const _Value,
-            >,
-    {
-        (*this).__table = __hash_table::new_2();
-        Self::insert_copy_with_last::<T>(this, __il.begin(), __il.end());
-    }
-
-    #[inline]
-    pub unsafe fn insert_copy_with_last<T: Copy>(this: *mut Self, mut __first: *const _Value, __last: *const _Value)
-    where
-        unique_ptr_2<__hash_node<_Value, _Value>, __hash_node_destructor<allocator<__hash_node<_Value, _Value>>>>:
-            rt::Destroy,
-        T: functional::Call<_Value>,
-        equal_to<_Value>: small_map::Call<_Value, _Value>,
-        *mut __hash_node<_Value, _Value>: ConstructAt<
-                allocator<__hash_node<_Value, _Value>>,
-                _Value,
-                *mut allocator<__hash_node<_Value, _Value>>,
-                *const _Value,
-            >,
-    {
-        while __first != __last {
-            <__hash_table<_Value, functional::hash<_Value>, equal_to<_Value>>>::__emplace_unique_2::<T>(
-                &raw mut (*this).__table,
-                __first,
-            );
-            __first = __first.add(1);
-        }
-    }
-}
-
-impl<T: Copy>
-    unordered_set<
-        shared_ptr<T>,
-        HashSharedPtr<shared_ptr<T>>,
-        equal_to<shared_ptr<T>>,
-        allocator<shared_ptr<T>>,
-        __hash_table<shared_ptr<T>, HashSharedPtr<shared_ptr<T>>, equal_to<shared_ptr<T>>>,
-    >
-{
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn insert_copy_shared_ptr(
-        this: *mut Self,
-        __x: *const shared_ptr<T>,
-    ) -> pair<__hash_const_iterator<*mut __hash_node<shared_ptr<T>, shared_ptr<T>>>, bool>
-    where
-        unique_ptr_2<
-            __hash_node<shared_ptr<T>, shared_ptr<T>>,
-            __hash_node_destructor<allocator<__hash_node<shared_ptr<T>, shared_ptr<T>>>>,
-        >: rt::Destroy,
-    {
-        pair::<__hash_const_iterator<*mut __hash_node<shared_ptr<T>, shared_ptr<T>>>, bool>::from_pair(
-            __hash_table::__emplace_unique_shared_ptr(&raw mut (*this).__table, __x),
-        )
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy, _Hash: Copy, _Pred: Copy>
-    unordered_set<
-        Handle<T>,
-        _Hash,
-        _Pred,
-        ZoneAllocator<Handle<T>>,
-        HashTableZoneAllocator<Handle<T>, _Hash, _Pred, Handle<T>>,
-    >
-{
-    #[inline]
-    pub unsafe fn insert_copy(
-        this: *mut Self,
-        __x: *const Handle<T>,
-    ) -> pair<__hash_const_iterator<*mut __hash_node<Handle<T>, Handle<T>>>, bool>
-    where
-        unique_ptr_2<
-            __hash_node<Handle<T>, Handle<T>>,
-            __hash_node_destructor<ZoneAllocator<__hash_node<Handle<T>, Handle<T>>>>,
-        >: rt::Destroy,
-        _Hash: hash_table::Call<DirectHandle<T>>,
-        _Pred: CallWithLhs<T>,
-    {
-        pair::<__hash_const_iterator<*mut __hash_node<Handle<T>, Handle<T>>>, bool>::from_pair(
-            HashTableZoneAllocator::<Handle<T>, _Hash, _Pred, Handle<T>>::__emplace_unique(
-                &raw mut (*this).__table,
-                __x,
-            ),
+        pair::<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>::from_pair(
+            self.__table.__emplace_unique_ref(__args),
         )
     }
 }
@@ -1143,115 +784,322 @@ impl<_Value: Copy, _Hash: Copy, _Pred: Copy>
     unordered_set<_Value, _Hash, _Pred, ZoneAllocator<_Value>, HashTableZoneAllocator<_Value, _Hash, _Pred, _Value>>
 {
     #[inline]
-    pub unsafe fn insert_copy_2(
-        this: *mut Self,
-        __x: *const _Value,
-    ) -> pair<__hash_const_iterator<*mut __hash_node<_Value, _Value>>, bool>
+    pub unsafe fn destroy(&self) { self.__table.destroy(); }
+
+    #[inline]
+    pub unsafe fn end_mut(&self) -> __hash_const_iterator<Ptr<__hash_node<_Value, _Value>>> {
+        __hash_const_iterator::from___hash_node(self.__table.end_mut())
+    }
+
+    #[inline]
+    pub unsafe fn insert(&self, __x: Ptr<_Value>) -> pair<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>
     where
         unique_ptr_2<__hash_node<_Value, _Value>, __hash_node_destructor<ZoneAllocator<__hash_node<_Value, _Value>>>>:
             rt::Destroy,
-        _Hash: Call<_Value, ()>,
-        _Pred: small_map::Call<_Value, _Value>,
-    {
-        pair::<__hash_const_iterator<*mut __hash_node<_Value, _Value>>, bool>::from_pair(HashTableZoneAllocator::<
+        HashTableEmplaceUniqueClosure<
             _Value,
             _Hash,
             _Pred,
+            ZoneAllocator<_Value>,
             _Value,
-        >::__emplace_unique_3(
-            &raw mut (*this).__table,
-            __x,
-        ))
+            HashTableZoneAllocator<_Value, _Hash, _Pred, _Value>,
+        >: CallWithKey<_Value>,
+        HashTableZoneAllocator<_Value, _Hash, _Pred, _Value>:
+            ConstructNodeOperation<_Value, _Value> + NodeInsertUniqueOperation<_Value>,
+    {
+        pair::<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>::from_pair(
+            self.__table.__emplace_unique::<_Value>(__x),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn insert_copy(
+        &self,
+        __x: Ptr<_Value>,
+    ) -> pair<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>
+    where
+        unique_ptr_2<__hash_node<_Value, _Value>, __hash_node_destructor<ZoneAllocator<__hash_node<_Value, _Value>>>>:
+            rt::Destroy,
+        HashTableEmplaceUniqueClosure<
+            _Value,
+            _Hash,
+            _Pred,
+            ZoneAllocator<_Value>,
+            Ptr<_Value>,
+            HashTableZoneAllocator<_Value, _Hash, _Pred, _Value>,
+        >: CallWithKey<_Value>,
+        HashTableZoneAllocator<_Value, _Hash, _Pred, _Value>:
+            ConstructNodeOperation<_Value, Ptr<_Value>> + NodeInsertUniqueOperation<_Value>,
+    {
+        pair::<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>::from_pair(
+            self.__table.__emplace_unique::<Ptr<_Value>>(__x),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn find_mut(&self, __k: Ptr<_Value>) -> __hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>
+    where
+        HashTableZoneAllocator<_Value, _Hash, _Pred, _Value>: Find<_Value>,
+    {
+        __hash_const_iterator::from___hash_node(<HashTableZoneAllocator<_Value, _Hash, _Pred, _Value> as Find<
+            _Value,
+        >>::find(&self.__table, __k))
+    }
+
+    #[inline]
+    pub unsafe fn count(&self, __k: Ptr<_Value>) -> usize
+    where
+        HashTableZoneAllocator<_Value, _Hash, _Pred, _Value>: FindOperation<_Value>,
+    {
+        self.__table.__count_unique(__k)
     }
 
     pub unsafe fn construct_with_n_hf(
-        this: *mut Self,
+        &self,
         __n: usize,
-        __hf: *const _Hash,
-        __eql: *const _Pred,
-        __a: *const ZoneAllocator<_Value>,
+        __hf: Ptr<_Hash>,
+        __eql: Ptr<_Pred>,
+        __a: Ptr<ZoneAllocator<_Value>>,
     ) {
-        (*this).__table = HashTableZoneAllocator::new(__hf, __eql, __a);
-        HashTableZoneAllocator::__rehash_unique(&raw mut (*this).__table, __n);
+        self.m().__table = HashTableZoneAllocator::<_Value, _Hash, _Pred, _Value>::new(__hf, __eql, __a);
+        self.__table.__rehash_unique(__n);
+    }
+}
+
+impl<T: Copy>
+    unordered_set<
+        Ptr<T>,
+        HashPtr<Ptr<T>>,
+        equal_to<Ptr<T>>,
+        allocator<Ptr<T>>,
+        __hash_table<Ptr<T>, HashPtr<Ptr<T>>, equal_to<Ptr<T>>>,
+    >
+{
+    #[inline]
+    pub unsafe fn destroy_3(&self) { self.__table.destroy_2(); }
+
+    #[cfg(feature = "torque_base")]
+    #[inline]
+    pub unsafe fn erase_value_ptr(&self, __k: Ptr<Ptr<T>>) -> usize
+    where
+        unique_ptr_2<__hash_node<Ptr<T>, Ptr<T>>, __hash_node_destructor<allocator<__hash_node<Ptr<T>, Ptr<T>>>>>:
+            rt::Destroy,
+    {
+        self.__table.__erase_unique_ptr(__k)
+    }
+}
+
+impl<_Value: Copy, _Hash: Copy>
+    unordered_set<_Value, _Hash, equal_to<_Value>, allocator<_Value>, __hash_table<_Value, _Hash, equal_to<_Value>>>
+{
+    #[inline]
+    pub unsafe fn destroy_2(&self)
+    where
+        Ptr<_Value>: DestroyAt<()>,
+    {
+        self.__table.destroy_4();
+    }
+
+    #[inline]
+    pub unsafe fn destroy_4(&self)
+    where
+        Ptr<_Value>: DestroyAt<()>,
+    {
+        self.__table.destroy();
+    }
+
+    #[inline]
+    pub unsafe fn insert(&self, __x: Ptr<_Value>) -> pair<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>
+    where
+        unique_ptr_2<__hash_node<_Value, _Value>, __hash_node_destructor<allocator<__hash_node<_Value, _Value>>>>:
+            rt::Destroy,
+        HashTableEmplaceUniqueClosure<
+            _Value,
+            _Hash,
+            equal_to<_Value>,
+            allocator<_Value>,
+            _Value,
+            __hash_table<_Value, _Hash, equal_to<_Value>>,
+        >: CallWithKey<_Value>,
+        __hash_table<_Value, _Hash, equal_to<_Value>>: ConstructNode<_Value, _Value, _Value> + NodeInsertUnique<_Value>,
+    {
+        pair::<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>::from_pair(
+            self.__table.__emplace_unique::<_Value, _Value>(__x),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn insert_2(
+        &self,
+        __x: Ptr<_Value>,
+    ) -> pair<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>
+    where
+        HashTableEmplaceUniqueClosure<
+            _Value,
+            _Hash,
+            equal_to<_Value>,
+            allocator<_Value>,
+            _Value,
+            __hash_table<_Value, _Hash, equal_to<_Value>>,
+        >: CallWithKeyClassType<_Value>,
+    {
+        pair::<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>::from_pair::<
+            __hash_iterator<Ptr<__hash_node<_Value, _Value>>>,
+        >(self.__table.__emplace_unique_4::<_Value, _Value>(__x))
+    }
+
+    #[inline]
+    pub unsafe fn insert_3(
+        &self,
+        __x: Ptr<_Value>,
+    ) -> pair<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>
+    where
+        unique_ptr_2<__hash_node<_Value, _Value>, __hash_node_destructor<allocator<__hash_node<_Value, _Value>>>>:
+            rt::Destroy,
+        HashTableEmplaceUniqueClosure<
+            _Value,
+            _Hash,
+            equal_to<_Value>,
+            allocator<_Value>,
+            _Value,
+            __hash_table<_Value, _Hash, equal_to<_Value>>,
+        >: CallWithKey<_Value>,
+        __hash_table<_Value, _Hash, equal_to<_Value>>:
+            ConstructNode<Ptr<_Value>, _Value, _Value> + NodeInsertUnique<_Value>,
+    {
+        pair::<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>::from_pair(
+            self.__table.__emplace_unique::<_Value, Ptr<_Value>>(__x),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn insert_copy_3(
+        &self,
+        __x: Ptr<_Value>,
+    ) -> pair<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>
+    where
+        HashTableEmplaceUniqueClosure<
+            _Value,
+            _Hash,
+            equal_to<_Value>,
+            allocator<_Value>,
+            Ptr<_Value>,
+            __hash_table<_Value, _Hash, equal_to<_Value>>,
+        >: CallWithKeyClassType<_Value>,
+    {
+        pair::<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>::from_pair::<
+            __hash_iterator<Ptr<__hash_node<_Value, _Value>>>,
+        >(self.__table.__emplace_unique_4::<Ptr<_Value>, _Value>(__x))
+    }
+
+    #[inline]
+    pub unsafe fn insert_copy_2(
+        &self,
+        __x: Ptr<_Value>,
+    ) -> pair<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>
+    where
+        unique_ptr_2<__hash_node<_Value, _Value>, __hash_node_destructor<allocator<__hash_node<_Value, _Value>>>>:
+            rt::Destroy,
+        HashTableEmplaceUniqueClosure<
+            _Value,
+            _Hash,
+            equal_to<_Value>,
+            allocator<_Value>,
+            Ptr<_Value>,
+            __hash_table<_Value, _Hash, equal_to<_Value>>,
+        >: CallWithKey<_Value>,
+        __hash_table<_Value, _Hash, equal_to<_Value>>:
+            ConstructNode<Ptr<_Value>, _Value, Ptr<_Value>> + NodeInsertUnique<_Value>,
+    {
+        pair::<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>::from_pair(
+            self.__table.__emplace_unique::<Ptr<_Value>, Ptr<_Value>>(__x),
+        )
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn insert_copy_4(
+        &self,
+        __x: Ptr<_Value>,
+    ) -> pair<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>
+    where
+        unique_ptr_2<__hash_node<_Value, _Value>, __hash_node_destructor<allocator<__hash_node<_Value, _Value>>>>:
+            rt::Destroy,
+        __hash_impl_2<_Value>: CallWithValue<_Value>,
+        equal_to<_Value>: Call<_Value>,
+        Ptr<_Value>: ConstructAtChunkSourceChunk<_Value, Ptr<_Value>, 0, 0, false>,
+    {
+        pair::<__hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>, bool>::from_pair(
+            self.__table.__emplace_unique_2(__x),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn erase(
+        &self,
+        __p: __hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>,
+    ) -> __hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>
+    where
+        unique_ptr_2<__hash_node<_Value, _Value>, __hash_node_destructor<allocator<__hash_node<_Value, _Value>>>>:
+            rt::Destroy,
+    {
+        __hash_const_iterator::from___hash_node(self.__table.erase(__p))
+    }
+
+    #[inline]
+    pub unsafe fn clear(&self) { self.__table.clear(); }
+
+    #[inline]
+    pub unsafe fn find(&self, __k: Ptr<_Value>) -> __hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>
+    where
+        __hash_table<_Value, _Hash, equal_to<_Value>>: FindBasicBlock<_Value, _Value, _Value>,
+    {
+        <__hash_table<_Value, _Hash, equal_to<_Value>> as FindBasicBlock<_Value, _Value, _Value>>::find(
+            &self.__table,
+            __k,
+        )
+    }
+
+    pub unsafe fn construct(&self, __il: initializer_list<_Value>)
+    where
+        Self: Insert<_Value, Ptr<_Value>>,
+    {
+        self.m().__table = <__hash_table<_Value, _Hash, equal_to<_Value>>>::new_2();
+        <Self as Insert<_Value, Ptr<_Value>>>::insert(self, __il.begin(), __il.end());
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy>
-    unordered_set<
-        *mut T,
-        hash<*mut T>,
-        equal_to<*mut T>,
-        ZoneAllocator<*mut T>,
-        HashTableZoneAllocator<*mut T, hash<*mut T>, equal_to<*mut T>, *mut T>,
-    >
+impl<T: Copy, _Hash: Copy, _Pred: Copy>
+    unordered_set<Ptr<T>, _Hash, _Pred, ZoneAllocator<Ptr<T>>, HashTableZoneAllocator<Ptr<T>, _Hash, _Pred, Ptr<T>>>
 {
     #[inline]
-    pub unsafe fn insert_copy(
-        this: *mut Self,
-        __x: *const *mut T,
-    ) -> pair<__hash_const_iterator<*mut __hash_node<*mut T, *mut T>>, bool>
-    where
-        unique_ptr_2<__hash_node<*mut T, *mut T>, __hash_node_destructor<ZoneAllocator<__hash_node<*mut T, *mut T>>>>:
-            rt::Destroy,
-    {
-        pair::<__hash_const_iterator<*mut __hash_node<*mut T, *mut T>>, bool>::from_pair(HashTableZoneAllocator::<
-            *mut T,
-            hash<*mut T>,
-            equal_to<*mut T>,
-            *mut T,
-        >::__emplace_unique(
-            &raw mut (*this).__table,
-            __x,
-        ))
+    pub unsafe fn size(&self) -> usize { self.__table.size() }
+
+    #[inline]
+    pub unsafe fn begin_mut(&self) -> __hash_const_iterator<Ptr<__hash_node<Ptr<T>, Ptr<T>>>> {
+        __hash_const_iterator::from___hash_node(self.__table.begin_mut())
     }
 }
 
 impl<_Value: Copy, _Hash: Copy, _Alloc: Copy, T: Copy> unordered_set<_Value, _Hash, equal_to<_Value>, _Alloc, T> {
     #[inline]
-    pub unsafe fn erase_value(this: *mut Self, __k: *const _Value) -> usize
+    pub unsafe fn contains(&self, __k: Ptr<_Value>) -> bool
     where
-        T: EraseUnique<_Value>,
+        Self: FindStr<_Value> + End<_Value>,
     {
-        <T as EraseUnique<_Value>>::__erase_unique(&raw mut (*this).__table, __k)
-    }
-
-    #[inline]
-    pub unsafe fn find_2(
-        this: *const Self,
-        __k: *const _Value,
-    ) -> __hash_const_iterator<*mut __hash_node<_Value, _Value>>
-    where
-        T: Find<_Value, _Value, _Value>,
-    {
-        <T as Find<_Value, _Value, _Value>>::find(&raw const (*this).__table, __k)
-    }
-
-    #[inline]
-    pub unsafe fn count<U: Copy>(this: *const Self, __k: *const _Value) -> usize
-    where
-        T: CountUnique<_Value, U>,
-    {
-        <T as CountUnique<_Value, U>>::__count_unique(&raw const (*this).__table, __k)
-    }
-
-    #[inline]
-    pub unsafe fn contains(this: *const Self, __k: *const _Value) -> bool
-    where
-        T: Find<_Value, _Value, _Value> + End<_Value, _Value>,
-    {
-        ne_hash_const_iterator(Self::find_2(this, __k), Self::end(this))
+        ne_hash_const_iterator(<Self as FindStr<_Value>>::find(self, __k), <Self as End<_Value>>::end(self))
     }
 }
 
 impl rt::Destroy for UnorderedSetString {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnorderedSetString) { UnorderedSetString::destroy_4(this) }
+    unsafe fn destroy(this: *mut UnorderedSetString) { UnorderedSetString::destroy_4(&*this) }
 }
 
 impl rt::Destroy for UnorderedSetUsize {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnorderedSetUsize) { UnorderedSetUsize::destroy(this) }
+    unsafe fn destroy(this: *mut UnorderedSetUsize) { UnorderedSetUsize::destroy(&*this) }
 }
 
 impl<_Value: Copy, _Hash: Copy, _Pred: Copy> New
@@ -1263,90 +1111,68 @@ impl<_Value: Copy, _Hash: Copy, _Pred: Copy> New
     }
 }
 
-pub trait Destroy: Sized {
-    unsafe fn destroy(this: *mut Self);
-}
-
-impl<_Value: Copy, _Hash: Copy, _Pred: Copy, _Alloc: Copy, T: Copy> Dtor<(), (), (), 0, 0, 0>
-    for unordered_set<_Value, _Hash, _Pred, _Alloc, T>
-where
-    T: Destroy,
+impl<_Value: Copy, _Hash: Copy, _Pred: Copy> End<_Value>
+    for unordered_set<_Value, _Hash, _Pred, allocator<_Value>, __hash_table<_Value, _Hash, _Pred>>
 {
     #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { unordered_set::<_Value, _Hash, _Pred, _Alloc, T>::destroy(this) }
+    unsafe fn end(&self) -> __hash_const_iterator<Ptr<__hash_node<_Value, _Value>>> {
+        unordered_set::<_Value, _Hash, _Pred, allocator<_Value>, __hash_table<_Value, _Hash, _Pred>>::end(self)
+    }
 }
 
-pub trait Size: Sized {
-    unsafe fn size(this: *const Self) -> usize;
+#[cfg(feature = "v8")]
+rt::forward!(UnorderedSetOpIndexZoneAllocator as End<OpIndex>: end(&self) -> __hash_const_iterator<Ptr<__hash_node<OpIndex, OpIndex>>> = Self::end);
+
+pub trait Find<_Tp>: Sized {
+    unsafe fn find(&self, __k: Ptr<_Tp>) -> __hash_iterator<Ptr<__hash_node<_Tp, _Tp>>>;
 }
 
-pub trait Begin<_Tp, T>: Sized {
-    unsafe fn begin(this: *mut Self) -> __hash_iterator<*mut __hash_node<_Tp, T>>;
+impl<_Value: Copy, _Hash: Copy> FindStr<_Value>
+    for unordered_set<_Value, _Hash, equal_to<_Value>, allocator<_Value>, __hash_table<_Value, _Hash, equal_to<_Value>>>
+where
+    __hash_table<_Value, _Hash, equal_to<_Value>>: FindBasicBlock<_Value, _Value, _Value>,
+{
+    #[inline(always)]
+    unsafe fn find(&self, __k: Ptr<_Value>) -> __hash_const_iterator<Ptr<__hash_node<_Value, _Value>>> {
+        unordered_set::<_Value, _Hash, equal_to<_Value>, allocator<_Value>, __hash_table<_Value, _Hash, equal_to<_Value>>>::find(self, __k)
+    }
 }
 
-pub trait End_2<_Tp, T>: Sized {
-    unsafe fn end(this: *mut Self) -> __hash_iterator<*mut __hash_node<_Tp, T>>;
+#[cfg(feature = "v8")]
+rt::forward!(UnorderedSetOpIndexZoneAllocator as FindStr<OpIndex>: find(&self, __k: Ptr<OpIndex>) -> __hash_const_iterator<Ptr<__hash_node<OpIndex, OpIndex>>> = Self::find);
+
+pub trait End<_Value>: Sized {
+    unsafe fn end(&self) -> __hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>;
 }
 
-pub trait Begin_2<_Tp, T>: Sized {
-    unsafe fn begin(this: *const Self) -> __hash_const_iterator<*mut __hash_node<_Tp, T>>;
-}
-
-pub trait End<_Tp, T>: Sized {
-    unsafe fn end(this: *const Self) -> __hash_const_iterator<*mut __hash_node<_Tp, T>>;
-}
-
-pub trait EmplaceUnique<_Tp>: Sized {
-    unsafe fn __emplace_unique(
-        this: *mut Self,
-        __args: *mut _Tp,
-    ) -> pair<__hash_iterator<*mut __hash_node<_Tp, _Tp>>, bool>;
-}
-
-pub trait EraseUnique<_Key>: Sized {
-    unsafe fn __erase_unique(this: *mut Self, __k: *const _Key) -> usize;
-}
-
-pub trait FindHeapEntry<_Key, _Tp, T>: Sized {
-    unsafe fn find(this: *mut Self, __k: *const _Key) -> __hash_iterator<*mut __hash_node<_Tp, T>>;
-}
-
-pub trait Find<_Key, _Tp, T>: Sized {
-    unsafe fn find(this: *const Self, __k: *const _Key) -> __hash_const_iterator<*mut __hash_node<_Tp, T>>;
-}
-
-pub trait CountUnique<_Key, T>: Sized {
-    unsafe fn __count_unique(this: *const Self, __k: *const _Key) -> usize;
+pub trait FindStr<_Value>: Sized {
+    unsafe fn find(&self, __k: Ptr<_Value>) -> __hash_const_iterator<Ptr<__hash_node<_Value, _Value>>>;
 }
 
 impl UnorderedSetUsize {
-    pub unsafe fn construct_with_first(
-        this: *mut Self,
-        __first: __wrap_iter<*mut usize>,
-        __last: __wrap_iter<*mut usize>,
-    ) {
-        (*this).__table = HashTableUsizeUsize::new_2();
-        Self::insert_copy_with_last_usize(this, __first, __last);
+    pub unsafe fn construct_with_first(&self, __first: __wrap_iter<Ptr<usize>>, __last: __wrap_iter<Ptr<usize>>) {
+        self.m().__table = HashTableUsizeUsize::new_2();
+        self.insert_copy_with_last_usize_wrap_iter(__first, __last);
     }
 
     #[inline]
-    pub unsafe fn insert_copy_with_last_usize(
-        this: *mut Self,
-        mut __first: __wrap_iter<*mut usize>,
-        __last: __wrap_iter<*mut usize>,
+    pub unsafe fn insert_copy_with_last_usize_wrap_iter(
+        &self,
+        __first: __wrap_iter<Ptr<usize>>,
+        __last: __wrap_iter<Ptr<usize>>,
     ) {
         while !eq_wrap_iter(__first, __last) {
-            HashTableUsizeUsize::__emplace_unique_3::<*mut usize, __hash_impl<usize>>(
-                &raw mut (*this).__table,
-                __first.deref(),
-            );
-            __wrap_iter::<*mut usize>::inc(&raw mut __first);
+            self.__table.__emplace_unique::<Ptr<usize>, usize>(__first.deref());
+            __first.inc();
         }
     }
 }
 
-#[cfg(feature = "libv8.so")]
-#[path = "../embed/lib/unordered_set.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;
+pub trait Insert<_Value, _InputIterator>: Sized {
+    unsafe fn insert(&self, __first: _InputIterator, __last: _InputIterator);
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(UnorderedSetUsize as Insert<usize, Ptr<usize>>: insert(&self, __first: Ptr<usize>, __last: Ptr<usize>) = Self::insert_copy_with_last_usize);
+#[cfg(feature = "unittests")]
+rt::forward!(UnorderedSetNodeType as Insert<NodeType, Ptr<NodeType>>: insert(&self, __first: Ptr<NodeType>, __last: Ptr<NodeType>) = Self::insert_copy_with_last_node_type);

@@ -26,7 +26,7 @@ pub struct EmulatedVirtualAddressSubspaceVtable {
     pub active_memory_protection_key: unsafe extern "C" fn(*mut EmulatedVirtualAddressSubspace) -> usize,
     pub can_allocate_subspaces: unsafe extern "C" fn(*mut EmulatedVirtualAddressSubspace) -> bool,
     pub allocate_subspace:
-        unsafe extern "C" fn(*mut EmulatedVirtualAddressSubspace, usize, usize, usize, i32, usize, usize) -> usize,
+        unsafe extern "C" fn(*mut EmulatedVirtualAddressSubspace, usize, usize, usize, i32, usize, usize) -> u64,
     pub recommit_pages: unsafe extern "C" fn(*mut EmulatedVirtualAddressSubspace, usize, usize, i32) -> bool,
     pub discard_system_pages: unsafe extern "C" fn(*mut EmulatedVirtualAddressSubspace, usize, usize) -> bool,
     pub decommit_pages: unsafe extern "C" fn(*mut EmulatedVirtualAddressSubspace, usize, usize) -> bool,
@@ -34,25 +34,25 @@ pub struct EmulatedVirtualAddressSubspaceVtable {
 }
 
 unsafe extern "C" fn emulated_virtual_address_subspace_vtable_destroy(p0: *mut EmulatedVirtualAddressSubspace) {
-    EmulatedVirtualAddressSubspace::destroy(p0)
+    (*p0).destroy()
 }
 
 unsafe extern "C" fn emulated_virtual_address_subspace_vtable_delete(p0: *mut EmulatedVirtualAddressSubspace) {
-    EmulatedVirtualAddressSubspace::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn emulated_virtual_address_subspace_vtable_set_random_seed(
     p0: *mut EmulatedVirtualAddressSubspace,
     p1: isize,
 ) {
-    EmulatedVirtualAddressSubspace::set_random_seed(p0, p1)
+    (*p0).set_random_seed(p1)
 }
 
 unsafe extern "C" fn emulated_virtual_address_subspace_vtable_random_page_address(
     p0: *mut EmulatedVirtualAddressSubspace,
 ) -> usize {
-    EmulatedVirtualAddressSubspace::random_page_address(p0)
+    (*p0).random_page_address()
 }
 
 unsafe extern "C" fn emulated_virtual_address_subspace_vtable_allocate_pages(
@@ -62,7 +62,7 @@ unsafe extern "C" fn emulated_virtual_address_subspace_vtable_allocate_pages(
     p3: usize,
     p4: i32,
 ) -> usize {
-    EmulatedVirtualAddressSubspace::allocate_pages(p0, p1, p2, p3, PagePermissions::from_raw(p4))
+    (*p0).allocate_pages(p1, p2, p3, PagePermissions::from_raw(p4))
 }
 
 unsafe extern "C" fn emulated_virtual_address_subspace_vtable_free_pages(
@@ -70,7 +70,7 @@ unsafe extern "C" fn emulated_virtual_address_subspace_vtable_free_pages(
     p1: usize,
     p2: usize,
 ) {
-    EmulatedVirtualAddressSubspace::free_pages(p0, p1, p2)
+    (*p0).free_pages(p1, p2)
 }
 
 unsafe extern "C" fn emulated_virtual_address_subspace_vtable_set_page_permissions(
@@ -79,7 +79,7 @@ unsafe extern "C" fn emulated_virtual_address_subspace_vtable_set_page_permissio
     p2: usize,
     p3: i32,
 ) -> bool {
-    EmulatedVirtualAddressSubspace::set_page_permissions(p0, p1, p2, PagePermissions::from_raw(p3))
+    (*p0).set_page_permissions(p1, p2, PagePermissions::from_raw(p3))
 }
 
 unsafe extern "C" fn emulated_virtual_address_subspace_vtable_allocate_guard_region(
@@ -87,7 +87,7 @@ unsafe extern "C" fn emulated_virtual_address_subspace_vtable_allocate_guard_reg
     p1: usize,
     p2: usize,
 ) -> bool {
-    EmulatedVirtualAddressSubspace::allocate_guard_region(p0, p1, p2)
+    (*p0).allocate_guard_region(p1, p2)
 }
 
 unsafe extern "C" fn emulated_virtual_address_subspace_vtable_free_guard_region(
@@ -95,7 +95,7 @@ unsafe extern "C" fn emulated_virtual_address_subspace_vtable_free_guard_region(
     p1: usize,
     p2: usize,
 ) {
-    EmulatedVirtualAddressSubspace::free_guard_region(p0, p1, p2)
+    (*p0).free_guard_region(p1, p2)
 }
 
 unsafe extern "C" fn emulated_virtual_address_subspace_vtable_allocate_shared_pages(
@@ -106,14 +106,7 @@ unsafe extern "C" fn emulated_virtual_address_subspace_vtable_allocate_shared_pa
     p4: u32,
     p5: usize,
 ) -> usize {
-    EmulatedVirtualAddressSubspace::allocate_shared_pages(
-        p0,
-        p1,
-        p2,
-        PagePermissions::from_raw(p3),
-        rt::same_bytes(p4),
-        p5,
-    )
+    (*p0).allocate_shared_pages(p1, p2, PagePermissions::from_raw(p3), rt::same_bytes(p4), p5)
 }
 
 unsafe extern "C" fn emulated_virtual_address_subspace_vtable_free_shared_pages(
@@ -121,19 +114,19 @@ unsafe extern "C" fn emulated_virtual_address_subspace_vtable_free_shared_pages(
     p1: usize,
     p2: usize,
 ) {
-    EmulatedVirtualAddressSubspace::free_shared_pages(p0, p1, p2)
+    (*p0).free_shared_pages(p1, p2)
 }
 
 unsafe extern "C" fn emulated_virtual_address_subspace_vtable_active_memory_protection_key(
     p0: *mut EmulatedVirtualAddressSubspace,
 ) -> usize {
-    rt::same_bytes(EmulatedVirtualAddressSubspace::active_memory_protection_key(p0))
+    rt::same_bytes((*p0).active_memory_protection_key())
 }
 
 unsafe extern "C" fn emulated_virtual_address_subspace_vtable_can_allocate_subspaces(
     p0: *mut EmulatedVirtualAddressSubspace,
 ) -> bool {
-    EmulatedVirtualAddressSubspace::can_allocate_subspaces(p0)
+    (*p0).can_allocate_subspaces()
 }
 
 unsafe extern "C" fn emulated_virtual_address_subspace_vtable_allocate_subspace(
@@ -144,9 +137,8 @@ unsafe extern "C" fn emulated_virtual_address_subspace_vtable_allocate_subspace(
     p4: i32,
     p5: usize,
     p6: usize,
-) -> usize {
-    rt::same_bytes(EmulatedVirtualAddressSubspace::allocate_subspace(
-        p0,
+) -> u64 {
+    rt::same_bytes((*p0).allocate_subspace(
         p1,
         p2,
         p3,
@@ -162,7 +154,7 @@ unsafe extern "C" fn emulated_virtual_address_subspace_vtable_recommit_pages(
     p2: usize,
     p3: i32,
 ) -> bool {
-    EmulatedVirtualAddressSubspace::recommit_pages(p0, p1, p2, PagePermissions::from_raw(p3))
+    (*p0).recommit_pages(p1, p2, PagePermissions::from_raw(p3))
 }
 
 unsafe extern "C" fn emulated_virtual_address_subspace_vtable_discard_system_pages(
@@ -170,7 +162,7 @@ unsafe extern "C" fn emulated_virtual_address_subspace_vtable_discard_system_pag
     p1: usize,
     p2: usize,
 ) -> bool {
-    EmulatedVirtualAddressSubspace::discard_system_pages(p0, p1, p2)
+    (*p0).discard_system_pages(p1, p2)
 }
 
 unsafe extern "C" fn emulated_virtual_address_subspace_vtable_decommit_pages(
@@ -178,14 +170,14 @@ unsafe extern "C" fn emulated_virtual_address_subspace_vtable_decommit_pages(
     p1: usize,
     p2: usize,
 ) -> bool {
-    EmulatedVirtualAddressSubspace::decommit_pages(p0, p1, p2)
+    (*p0).decommit_pages(p1, p2)
 }
 
 unsafe extern "C" fn emulated_virtual_address_subspace_vtable_set_name(
     p0: *mut EmulatedVirtualAddressSubspace,
     p1: *const string,
 ) -> bool {
-    VirtualAddressSpace::set_name(p0 as *mut VirtualAddressSpace, p1)
+    Ptr::new(p0 as *mut VirtualAddressSpace).set_name(Ptr::new(p1))
 }
 
 pub static EMULATED_VIRTUAL_ADDRESS_SUBSPACE_VTABLE: rt::Const<(rt::VTable<EmulatedVirtualAddressSubspaceVtable>,)> =
@@ -215,33 +207,32 @@ pub static EMULATED_VIRTUAL_ADDRESS_SUBSPACE_VTABLE: rt::Const<(rt::VTable<Emula
     },));
 
 impl EmulatedVirtualAddressSubspace {
-    pub unsafe fn destroy(this: *mut Self) {
-        ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).free_pages)(
-            (*this).parent_space,
-            VirtualAddressSpace::base(this as *const VirtualAddressSpace),
-            (*this).mapped_size,
+    pub unsafe fn destroy(&self) {
+        ((*self.parent_space.cast::<Ptr<VirtualAddressSpaceVtable>>()).free_pages)(
+            self.parent_space.raw(),
+            self.base(),
+            self.mapped_size,
         );
-        RegionAllocator::destroy(&raw mut (*this).region_allocator);
-        Mutex::destroy(&raw mut (*this).mutex);
-        VirtualAddressSpace::destroy(this as *mut VirtualAddressSpace);
+        self.region_allocator.destroy();
+        self.mutex.destroy();
+        VirtualAddressSpace::destroy(self);
     }
 
     pub unsafe fn allocate_pages(
-        this: *mut Self,
+        &self,
         mut hint: usize,
         size: usize,
         alignment: usize,
         permissions: PagePermissions,
     ) -> usize {
-        if hint == VirtualAddressSpace::NO_HINT || Self::mapped_region_contains(this, hint, size) {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        if hint == VirtualAddressSpace::NO_HINT || self.mapped_region_contains(hint, size) {
+            let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
             // Attempt to find a region in the mapped region.
-            let address =
-                RegionAllocator::allocate_region_usize(&raw mut (*this).region_allocator, hint, size, alignment);
+            let address = self.region_allocator.allocate_region_usize(hint, size, alignment);
             if address != RegionAllocator::ALLOCATION_FAILURE {
                 // Success. Only need to adjust the page permissions.
-                if ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).set_page_permissions)(
-                    (*this).parent_space,
+                if ((*self.parent_space.cast::<Ptr<VirtualAddressSpaceVtable>>()).set_page_permissions)(
+                    self.parent_space.raw(),
                     address,
                     size,
                     permissions as i32,
@@ -250,16 +241,16 @@ impl EmulatedVirtualAddressSubspace {
                 }
                 // Probably ran out of memory, but still try to allocate in the unmapped
                 // space.
-                check_eq_3!(
+                check_eq!(
                     size,
-                    RegionAllocator::free_region(&raw mut (*this).region_allocator, address, ptr::null_mut()),
+                    self.region_allocator.free_region(address, Ptr::null()),
                     c"size == region_allocator_.FreeRegion(address)"
                 );
             }
         }
         // No luck or hint is outside of the mapped region. Try to allocate pages in
         // the unmapped space using page allocation hints instead.
-        if !Self::is_usable_size_for_unmapped_region(this, size) {
+        if !self.is_usable_size_for_unmapped_region(size) {
             return NULL_ADDRESS;
         }
         for _ in 0..MAX_ATTEMPTS {
@@ -268,53 +259,53 @@ impl EmulatedVirtualAddressSubspace {
             // to 50% of the unmapped region (see is_usable_size_for_unmapped_region), a
             // random page address has at least a 25% chance of being a usable base. As
             // such, this loop should usually terminate quickly.
-            while !Self::unmapped_region_contains(this, hint, size) {
-                hint = Self::random_page_address(this);
+            while !self.unmapped_region_contains(hint, size) {
+                hint = self.random_page_address();
             }
             hint = round_down_usize(hint, alignment as isize);
-            let result: usize = ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).allocate_pages)(
-                (*this).parent_space,
+            let result: usize = ((*self.parent_space.cast::<Ptr<VirtualAddressSpaceVtable>>()).allocate_pages)(
+                self.parent_space.raw(),
                 hint,
                 size,
                 alignment,
                 permissions as i32,
             );
-            if Self::unmapped_region_contains(this, result, size) {
+            if self.unmapped_region_contains(result, size) {
                 return result;
             } else if result != 0 {
-                ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).free_pages)(
-                    (*this).parent_space,
+                ((*self.parent_space.cast::<Ptr<VirtualAddressSpaceVtable>>()).free_pages)(
+                    self.parent_space.raw(),
                     result,
                     size,
                 );
             }
             // Retry at a different address.
-            hint = Self::random_page_address(this);
+            hint = self.random_page_address();
         }
         NULL_ADDRESS
     }
 }
 
 impl EmulatedVirtualAddressSubspace {
-    pub unsafe fn free_pages(this: *mut Self, address: usize, size: usize) {
-        if Self::mapped_region_contains(this, address, size) {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-            check_eq_3!(
+    pub unsafe fn free_pages(&self, address: usize, size: usize) {
+        if self.mapped_region_contains(address, size) {
+            let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+            check_eq!(
                 size,
-                RegionAllocator::free_region(&raw mut (*this).region_allocator, address, ptr::null_mut()),
+                self.region_allocator.free_region(address, Ptr::null()),
                 c"size == region_allocator_.FreeRegion(address)"
             );
             check!(
-                ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).decommit_pages)(
-                    (*this).parent_space,
+                ((*self.parent_space.cast::<Ptr<VirtualAddressSpaceVtable>>()).decommit_pages)(
+                    self.parent_space.raw(),
                     address,
                     size
                 ),
                 c"parent_space_->DecommitPages(address, size)"
             );
         } else {
-            ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).free_pages)(
-                (*this).parent_space,
+            ((*self.parent_space.cast::<Ptr<VirtualAddressSpaceVtable>>()).free_pages)(
+                self.parent_space.raw(),
                 address,
                 size,
             );
@@ -322,7 +313,7 @@ impl EmulatedVirtualAddressSubspace {
     }
 
     pub unsafe fn allocate_shared_pages(
-        this: *mut Self,
+        &self,
         mut hint: usize,
         size: usize,
         permissions: PagePermissions,
@@ -330,118 +321,107 @@ impl EmulatedVirtualAddressSubspace {
         offset: usize,
     ) -> usize {
         // Can only allocate shared pages in the unmapped region.
-        if !Self::is_usable_size_for_unmapped_region(this, size) {
+        if !self.is_usable_size_for_unmapped_region(size) {
             return NULL_ADDRESS;
         }
         for _ in 0..ALLOCATE_SHARED_PAGES_MAX_ATTEMPTS {
             // See allocate_pages() for why this loop usually terminates quickly.
-            while !Self::unmapped_region_contains(this, hint, size) {
-                hint = Self::random_page_address(this);
+            while !self.unmapped_region_contains(hint, size) {
+                hint = self.random_page_address();
             }
-            let region: usize = ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable))
-                .allocate_shared_pages)(
-                (*this).parent_space,
+            let region: usize = ((*self.parent_space.cast::<Ptr<VirtualAddressSpaceVtable>>()).allocate_shared_pages)(
+                self.parent_space.raw(),
                 hint,
                 size,
                 permissions as i32,
                 rt::same_bytes(handle),
                 offset,
             );
-            if Self::unmapped_region_contains(this, region, size) {
+            if self.unmapped_region_contains(region, size) {
                 return region;
             } else if region != 0 {
-                ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).free_shared_pages)(
-                    (*this).parent_space,
+                ((*self.parent_space.cast::<Ptr<VirtualAddressSpaceVtable>>()).free_shared_pages)(
+                    self.parent_space.raw(),
                     region,
                     size,
                 );
             }
-            hint = Self::random_page_address(this);
+            hint = self.random_page_address();
         }
         NULL_ADDRESS
     }
 }
 
 impl EmulatedVirtualAddressSubspace {
-    pub unsafe fn free_shared_pages(this: *mut Self, address: usize, size: usize) {
-        ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).free_shared_pages)(
-            (*this).parent_space,
+    pub unsafe fn free_shared_pages(&self, address: usize, size: usize) {
+        ((*self.parent_space.cast::<Ptr<VirtualAddressSpaceVtable>>()).free_shared_pages)(
+            self.parent_space.raw(),
             address,
             size,
         );
     }
 
-    pub unsafe fn set_page_permissions(
-        this: *mut Self,
-        address: usize,
-        size: usize,
-        permissions: PagePermissions,
-    ) -> bool {
-        ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).set_page_permissions)(
-            (*this).parent_space,
+    pub unsafe fn set_page_permissions(&self, address: usize, size: usize, permissions: PagePermissions) -> bool {
+        ((*self.parent_space.cast::<Ptr<VirtualAddressSpaceVtable>>()).set_page_permissions)(
+            self.parent_space.raw(),
             address,
             size,
             permissions as i32,
         )
     }
 
-    pub unsafe fn allocate_guard_region(this: *mut Self, address: usize, size: usize) -> bool {
-        if Self::mapped_region_contains(this, address, size) {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-            return RegionAllocator::allocate_region_at(
-                &raw mut (*this).region_allocator,
-                address,
-                size,
-                RegionState::Allocated,
-            );
+    pub unsafe fn allocate_guard_region(&self, address: usize, size: usize) -> bool {
+        if self.mapped_region_contains(address, size) {
+            let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+            return self.region_allocator.allocate_region_at(address, size, RegionState::Allocated);
         }
-        if !Self::unmapped_region_contains(this, address, size) {
+        if !self.unmapped_region_contains(address, size) {
             return false;
         }
-        ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).allocate_guard_region)(
-            (*this).parent_space,
+        ((*self.parent_space.cast::<Ptr<VirtualAddressSpaceVtable>>()).allocate_guard_region)(
+            self.parent_space.raw(),
             address,
             size,
         )
     }
 
-    pub unsafe fn free_guard_region(this: *mut Self, address: usize, size: usize) {
-        if Self::mapped_region_contains(this, address, size) {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-            check_eq_3!(
+    pub unsafe fn free_guard_region(&self, address: usize, size: usize) {
+        if self.mapped_region_contains(address, size) {
+            let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+            check_eq!(
                 size,
-                RegionAllocator::free_region(&raw mut (*this).region_allocator, address, ptr::null_mut()),
+                self.region_allocator.free_region(address, Ptr::null()),
                 c"size == region_allocator_.FreeRegion(address)"
             );
         } else {
-            ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).free_guard_region)(
-                (*this).parent_space,
+            ((*self.parent_space.cast::<Ptr<VirtualAddressSpaceVtable>>()).free_guard_region)(
+                self.parent_space.raw(),
                 address,
                 size,
             );
         }
     }
 
-    pub unsafe fn recommit_pages(this: *mut Self, address: usize, size: usize, permissions: PagePermissions) -> bool {
-        ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).recommit_pages)(
-            (*this).parent_space,
+    pub unsafe fn recommit_pages(&self, address: usize, size: usize, permissions: PagePermissions) -> bool {
+        ((*self.parent_space.cast::<Ptr<VirtualAddressSpaceVtable>>()).recommit_pages)(
+            self.parent_space.raw(),
             address,
             size,
             permissions as i32,
         )
     }
 
-    pub unsafe fn discard_system_pages(this: *mut Self, address: usize, size: usize) -> bool {
-        ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).discard_system_pages)(
-            (*this).parent_space,
+    pub unsafe fn discard_system_pages(&self, address: usize, size: usize) -> bool {
+        ((*self.parent_space.cast::<Ptr<VirtualAddressSpaceVtable>>()).discard_system_pages)(
+            self.parent_space.raw(),
             address,
             size,
         )
     }
 
-    pub unsafe fn decommit_pages(this: *mut Self, address: usize, size: usize) -> bool {
-        ((**((*this).parent_space as *const *const VirtualAddressSpaceVtable)).decommit_pages)(
-            (*this).parent_space,
+    pub unsafe fn decommit_pages(&self, address: usize, size: usize) -> bool {
+        ((*self.parent_space.cast::<Ptr<VirtualAddressSpaceVtable>>()).decommit_pages)(
+            self.parent_space.raw(),
             address,
             size,
         )

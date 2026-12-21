@@ -1,9 +1,10 @@
 // What libc has as variables, which Rattle can't import, and for a library what an older libc lacks.
-#ifdef RT_LIBRARY
 #define _GNU_SOURCE
+#ifdef RT_LIBRARY
 #include <sys/syscall.h>
 #include <unistd.h>
 #endif
+#include <errno.h>
 #include <stdio.h>
 
 extern char **environ;
@@ -12,6 +13,7 @@ FILE *rt_stdin(void) { return stdin; }
 FILE *rt_stdout(void) { return stdout; }
 FILE *rt_stderr(void) { return stderr; }
 char ***rt_environ(void) { return &environ; }
+const char *rt_program_invocation_name(void) { return program_invocation_name; }
 
 #ifdef RT_LIBRARY
 // A library goes into programs on other systems, so it is linked with an old C library if there is one (V8's sysroot, a Debian 11 from which all that is newer than

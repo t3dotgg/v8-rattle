@@ -4,31 +4,28 @@
 //
 // From src/wasm/wasm-disassembler.cc
 
-use std::ptr;
-use crate::lib::bit_reference::__bit_reference;
 use crate::lib::iomanip::{print___iom_t5, setprecision_2};
 use crate::lib::math::{isinf, isinf_f64, isnan, isnan_f64};
-use crate::lib::memory::{allocator, default_delete, make_unique_2, shared_ptr, unique_ptr};
+use crate::lib::memory::{allocator, default_delete, shared_ptr, unique_ptr};
 use crate::lib::ostream::ostream;
-use crate::lib::set::SetU32Allocator;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::bit_cast;
-use crate::src::base::strong_alias::SharedFlag;
-use crate::src::base::vector::{ConstVector, vector_of_with_size};
+use crate::src::base::vector::{Vector, vector_of_with_size};
 use crate::src::codegen::atomic_memory_order::atomic_memory_order;
 use crate::src::codegen::machine_type::{MachineType, element_size_log2_of};
 use crate::src::codegen::signature::{FixedSizeSignature, FixedSizeSignature0, FunctionSig};
+use crate::src::copies::lib::memory::make_unique_offsets_provider;
 use crate::src::copies::lib::vector::VectorBool;
 use crate::src::debug::debug_interface::DisassemblyCollector;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::numbers::conversions::double_to_string_view;
 use crate::src::wasm::wasm_disassembler_impl;
 use crate::src::wasm::constant_expression::{ConstantExpression, ConstantExpressionKind};
-use crate::src::wasm::decoder::{Decoder, FullValidationTag, ITracer, NO_TRACE};
+use crate::src::wasm::decoder::{FullValidationTag, NO_TRACE};
 use crate::src::wasm::function_body_decoder_impl::{
     BlockTypeImmediate, BranchDepthImmediate, BranchTableImmediate, CallIndirectImmediate, DecodingMode,
     EffectHandlerTableImmediate, FieldImmediate, HeapTypeImmediate, ImmF32Immediate, ImmF64Immediate, ImmI32Immediate,
@@ -42,7 +39,6 @@ use crate::src::wasm::module_decoder_impl::ModuleDecoderImpl;
 use crate::src::wasm::names_provider::{FunctionNamesBehavior, IndexAsComment, NamesProvider};
 use crate::src::wasm::string_builder::{StringBuilder, shl, shl_i32, shl_i8, shl_string, shl_string_view, shl_u32};
 use crate::src::wasm::string_builder_multiline::{LabelInfo, MultiLineStringBuilder};
-use crate::src::wasm::struct_types::{StructType, StructTypeBase};
 use crate::src::wasm::value_type::{ModuleTypeIndex, NO_SUPER_TYPE, TypeIndex, ValueType, WASM_I32, WASM_I64};
 use crate::src::wasm::wasm_constants::{
     CATCH, CATCH_ALL, CATCH_ALL_REF, CATCH_REF, CatchKind, EXTERNAL_EXACT_FUNCTION, EXTERNAL_FUNCTION, EXTERNAL_GLOBAL,
@@ -50,8 +46,8 @@ use crate::src::wasm::wasm_constants::{
 };
 use crate::src::wasm::wasm_disassembler_impl::{
     FunctionBodyDisassembler, FunctionHeader, INDICES_AS_COMMENTS, Indentation, ModuleDisassembler, OffsetsProvider,
-    OffsetsProviderRecGroup, SKIP_DATA_SEGMENT_NAMES, SKIP_FUNCTION_TYPES_IN_TYPE_SECTION, allocate_offsets_provider,
-    shl_module_type_index, shl_usize,
+    SKIP_DATA_SEGMENT_NAMES, SKIP_FUNCTION_TYPES_IN_TYPE_SECTION, allocate_offsets_provider, shl_module_type_index,
+    shl_usize,
 };
 use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeatures};
 use crate::src::wasm::wasm_module::{
@@ -91,16 +87,17 @@ use crate::src::wasm::wasm_opcodes::{
 use crate::src::wasm::wasm_result::{Result, WasmError};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 //
 // Public interface.
 
 pub unsafe fn disassemble_wasm_module(
-    module: *const WasmModule,
+    module: Ptr<WasmModule>,
     wire_bytes: ModuleWireBytes,
-    names: *mut NamesProvider,
-    collector: *mut DisassemblyCollector,
-    function_body_offsets: *mut vector<i32, allocator<i32>>,
+    names: Ptr<NamesProvider>,
+    collector: Ptr<DisassemblyCollector>,
+    function_body_offsets: Ptr<vector<i32, allocator<i32>>>,
 ) {
     rt::object!(out = MultiLineStringBuilder::construct());
     rt::object!(allocator = AccountingAllocator::construct());
@@ -115,38 +112,32 @@ pub unsafe fn disassemble_wasm_module(
             function_body_offsets
         )
     );
-    ModuleDisassembler::print_module(md, Indentation::new(0, 2), V8_FLAGS.wasm_disassembly_max_mb.to_value());
-    MultiLineStringBuilder::to_disassembly_collector(out, collector);
+    md.print_module(Indentation::new(0, 2), V8_FLAGS.wasm_disassembly_max_mb.to_value());
+    out.to_disassembly_collector(collector);
 }
 
 pub unsafe fn disassemble(
-    wire_bytes: ConstVector<u8>,
-    collector: *mut DisassemblyCollector,
-    function_body_offsets: *mut vector<i32, allocator<i32>>,
+    wire_bytes: Vector<u8>,
+    collector: Ptr<DisassemblyCollector>,
+    function_body_offsets: Ptr<vector<i32, allocator<i32>>>,
 ) {
     rt::scoped!(unique_ptr<OffsetsProvider, default_delete<OffsetsProvider>>, offsets = allocate_offsets_provider());
     rt::object!(
         Result<shared_ptr<WasmModule>>,
-        result = decode_wasm_module_for_disassembler(wire_bytes, offsets.get() as *mut ITracer)
+        result = decode_wasm_module_for_disassembler(wire_bytes, offsets.get().cast())
     );
     rt::object!(out = MultiLineStringBuilder::construct());
     rt::object!(allocator = AccountingAllocator::construct());
-    if Result::failed(result) {
-        rt::scoped!(WasmError, error = WasmError::new_copy(Result::error(result)));
+    if result.failed() {
+        rt::scoped!(WasmError, error = WasmError::new_copy(result.error()));
         shl_u32(
-            shl(
-                shl_string(
-                    shl(out as *mut StringBuilder, c"Decoding error: ".as_ptr()),
-                    WasmError::message(&raw const error),
-                ),
-                c" at offset ".as_ptr(),
-            ),
-            WasmError::offset(&raw const error),
+            shl(shl_string(shl(out.cast(), c"Decoding error: ".p()), error.message()), c" at offset ".p()),
+            error.offset(),
         );
-        MultiLineStringBuilder::to_disassembly_collector(out, collector);
+        out.to_disassembly_collector(collector);
         return;
     }
-    let module = (*Result::<shared_ptr<WasmModule>>::value(result)).get() as *const WasmModule;
+    let module = result.value().get();
     rt::object!(names = NamesProvider::construct(module, wire_bytes));
     let module_bytes = ModuleWireBytes::new(wire_bytes);
     rt::object!(
@@ -156,93 +147,87 @@ pub unsafe fn disassemble(
             names,
             module_bytes,
             allocator,
-            unique_ptr::new_move(&raw mut offsets),
+            unique_ptr::new_move(offsets.p()),
             function_body_offsets
         )
     );
-    ModuleDisassembler::print_module(md, Indentation::new(0, 2), V8_FLAGS.wasm_disassembly_max_mb.to_value());
-    MultiLineStringBuilder::to_disassembly_collector(out, collector);
+    md.print_module(Indentation::new(0, 2), V8_FLAGS.wasm_disassembly_max_mb.to_value());
+    out.to_disassembly_collector(collector);
 }
 
 impl MultiLineStringBuilder {
     /// Note: implemented in wasm-disassembler.cc (which is also the only user).
-    pub unsafe fn to_disassembly_collector(this: *mut Self, collector: *mut DisassemblyCollector) {
-        if StringBuilder::length(this as *const StringBuilder) != 0 {
-            Self::next_line(this, 0); // Finalize last line.
+    pub unsafe fn to_disassembly_collector(&self, collector: Ptr<DisassemblyCollector>) {
+        if self.length() != 0 {
+            self.next_line(0); // Finalize last line.
         }
-        DisassemblyCollector::reserve_line_count(collector, vector::size(&raw const (*this).lines));
-        for l in rt::each(vector::begin_mut(&raw mut (*this).lines).__i, vector::end_mut(&raw mut (*this).lines).__i) {
+        collector.reserve_line_count(self.lines.size());
+        for l in rt::each(self.lines.begin_mut().__i, self.lines.end_mut().__i) {
             // Don't include trailing '\n'.
-            DisassemblyCollector::add_line(collector, (*l).data, (*l).len.wrapping_sub(1), (*l).bytecode_offset);
+            collector.add_line(l.data, l.len.wrapping_sub(1), l.bytecode_offset);
         }
     }
 }
 
 pub unsafe fn disassemble_function_impl(
-    module: *const WasmModule,
+    module: Ptr<WasmModule>,
     func_index: i32,
-    function_body: ConstVector<u8>,
+    function_body: Vector<u8>,
     module_bytes: ModuleWireBytes,
-    names: *mut NamesProvider,
-    os: *mut ostream,
-    offsets: *mut vector<u32, allocator<u32>>,
+    names: Ptr<NamesProvider>,
+    os: Ptr<ostream>,
+    offsets: Ptr<vector<u32, allocator<u32>>>,
 ) {
     rt::object!(sb = MultiLineStringBuilder::construct());
-    let func = vector::index(&raw const (*module).functions, func_index as usize);
+    let func = module.functions.index(func_index as usize);
     rt::object!(allocator = AccountingAllocator::construct());
-    rt::object!(zone = Zone::construct(allocator, c"Wasm disassembler".as_ptr()));
+    rt::object!(zone = Zone::construct(allocator, c"Wasm disassembler".p()));
     let mut detected = WasmDetectedFeatures::new();
     rt::object!(
         d = FunctionBodyDisassembler::construct(
             zone,
             module,
             func_index as u32,
-            &raw mut detected,
-            (*func).sig,
+            detected.p(),
+            func.sig,
             function_body.begin(),
             function_body.end(),
-            (*func).code.offset(),
+            func.code.offset(),
             module_bytes,
             names
         )
     );
-    FunctionBodyDisassembler::decode_as_wat(
-        d,
-        sb,
-        Indentation::new(0, 2),
-        FunctionHeader::PrintHeader,
-        ptr::null_mut(),
-    );
+    d.decode_as_wat(sb, Indentation::new(0, 2), FunctionHeader::PrintHeader, Ptr::null());
     let print_offsets = false;
-    MultiLineStringBuilder::write_to(sb, os, print_offsets, offsets);
+    sb.write_to(os, print_offsets, offsets);
 }
 
 /// Prefer this version if you have the required inputs.
 pub unsafe fn disassemble_function(
-    module: *const WasmModule,
+    module: Ptr<WasmModule>,
     func_index: i32,
-    wire_bytes: ConstVector<u8>,
-    names: *mut NamesProvider,
-    os: *mut ostream,
+    wire_bytes: Vector<u8>,
+    names: Ptr<NamesProvider>,
+    os: Ptr<ostream>,
 ) {
     // DCHECK(func_index < static_cast<int>(module->functions.size()) && func_index >=
     //     static_cast<int>(module->num_imported_functions));
     let module_bytes = ModuleWireBytes::new(wire_bytes);
-    let code = module_bytes.get_function_bytes(vector::index(&raw const (*module).functions, func_index as usize));
-    let collect_offsets: *mut vector<u32, allocator<u32>> = ptr::null_mut();
+    let code = module_bytes.get_function_bytes(module.functions.index(func_index as usize));
+    let collect_offsets: Ptr<vector<u32, allocator<u32>>> = Ptr::null();
     disassemble_function_impl(module, func_index, code, module_bytes, names, os, collect_offsets);
 }
 
 /// Use this version when you don't have ModuleWireBytes or a NamesProvider,
 /// i.e. during streaming compilation.
 pub unsafe fn disassemble_function_u8(
-    module: *const WasmModule,
+    module: Ptr<WasmModule>,
     func_index: i32,
-    function_body: ConstVector<u8>,
-    maybe_wire_bytes: ConstVector<u8>,
+    function_body: Vector<u8>,
+    maybe_wire_bytes: Vector<u8>,
     function_body_offset: u32,
-    os: *mut ostream,
-    offsets: *mut vector<u32, allocator<u32>>,
+    os: Ptr<ostream>,
+    offsets: Ptr<vector<u32, allocator<u32>>>,
 ) {
     // DCHECK(func_index < static_cast<int>(module->functions.size()) && func_index >=
     //     static_cast<int>(module->num_imported_functions));
@@ -251,7 +236,7 @@ pub unsafe fn disassemble_function_u8(
         module,
         func_index,
         function_body,
-        ModuleWireBytes::with_start(ptr::null(), ptr::null()),
+        ModuleWireBytes::with_start(Ptr::null(), Ptr::null()),
         fake_names,
         os,
         offsets,
@@ -386,50 +371,50 @@ pub unsafe fn get_default_alignment(opcode: WasmOpcode) -> u32 {
 }
 
 pub unsafe fn print_signature_one_line(
-    out: *mut StringBuilder,
-    sig: *const FunctionSig,
+    out: Ptr<StringBuilder>,
+    sig: Ptr<FunctionSig>,
     func_index: u32,
-    names: *mut NamesProvider,
+    names: Ptr<NamesProvider>,
     param_names: bool,
     indices_as_comments: IndexAsComment,
 ) {
     if param_names {
         let mut i: u32 = 0;
-        while (i as usize) < FunctionSig::parameter_count_value_type(sig) {
-            shl(out, c" (param ".as_ptr());
-            NamesProvider::print_local_name(names, out, func_index, i, indices_as_comments);
+        while (i as usize) < sig.parameter_count() {
+            shl(out, c" (param ".p());
+            names.print_local_name(out, func_index, i, indices_as_comments);
             shl_i8(out, b' ' as i8);
-            NamesProvider::print_value_type(names, out, FunctionSig::get_param(sig, i as usize));
-            shl(out, c")".as_ptr());
+            names.print_value_type(out, sig.get_param(i as usize));
+            shl(out, c")".p());
             i = i.wrapping_add(1);
         }
-    } else if FunctionSig::parameter_count_value_type(sig) > 0 {
-        shl(out, c" (param".as_ptr());
+    } else if sig.parameter_count() > 0 {
+        shl(out, c" (param".p());
         let mut i: u32 = 0;
-        while (i as usize) < FunctionSig::parameter_count_value_type(sig) {
-            shl(out, c" ".as_ptr());
-            NamesProvider::print_value_type(names, out, FunctionSig::get_param(sig, i as usize));
+        while (i as usize) < sig.parameter_count() {
+            shl(out, c" ".p());
+            names.print_value_type(out, sig.get_param(i as usize));
             i = i.wrapping_add(1);
         }
-        shl(out, c")".as_ptr());
+        shl(out, c")".p());
     }
     let mut i: usize = 0;
-    while i < FunctionSig::return_count(sig) {
-        shl(out, c" (result ".as_ptr());
-        NamesProvider::print_value_type(names, out, FunctionSig::get_return(sig, i));
-        shl(out, c")".as_ptr());
+    while i < sig.return_count() {
+        shl(out, c" (result ".p());
+        names.print_value_type(out, sig.get_return(i));
+        shl(out, c")".p());
         i += 1;
     }
 }
 
-pub unsafe fn print_string_raw(out: *mut StringBuilder, start: *const u8, end: *const u8) {
+pub unsafe fn print_string_raw(out: Ptr<StringBuilder>, start: Ptr<u8>, end: Ptr<u8>) {
     let mut ptr = start;
     while ptr < end {
         let b = *ptr;
         if b < 32 || b >= 127 || b == b'"' || b == 92 {
             shl_i8(
-                shl_i8(shl_i8(out, 92), *(HEX_CHARS.p() as *const i8).offset((b as i32 >> 4) as isize)),
-                *(HEX_CHARS.p() as *const i8).offset((b & 0xF) as isize),
+                shl_i8(shl_i8(out, 92), *HEX_CHARS.p().cast::<i8>().offset((b as i32 >> 4) as isize)),
+                *HEX_CHARS.p().cast::<i8>().offset((b & 0xF) as isize),
             );
         } else {
             shl_i8(out, b as i8);
@@ -443,85 +428,55 @@ impl FunctionBodyDisassembler {
     // FunctionBodyDisassembler.
 
     pub unsafe fn decode_as_wat(
-        this: *mut Self,
-        out: *mut MultiLineStringBuilder,
-        mut indentation: Indentation,
+        &self,
+        out: Ptr<MultiLineStringBuilder>,
+        indentation: Indentation,
         include_header: FunctionHeader,
-        first_instruction_offset: *mut u32,
+        first_instruction_offset: Ptr<u32>,
     ) {
-        (*this).out = out;
-        let base_indentation = Indentation::current(&raw mut indentation);
+        self.m().out = out;
+        let base_indentation = indentation.current();
         // Print header.
         if matches!(include_header, FunctionHeader::PrintHeader) {
-            shl(wasm_disassembler_impl::shl(out as *mut StringBuilder, indentation), c"(func ".as_ptr());
-            NamesProvider::print_function_name(
-                (*this).names,
-                out as *mut StringBuilder,
-                (*this).func_index,
+            shl(wasm_disassembler_impl::shl(out.cast(), indentation), c"(func ".p());
+            self.names.print_function_name(
+                out.cast(),
+                self.func_index,
                 FunctionNamesBehavior::DevTools,
                 IndexAsComment::DontPrintIndex,
             );
-            print_signature_one_line(
-                out as *mut StringBuilder,
-                (*this).base.sig,
-                (*this).func_index,
-                (*this).names,
-                true,
-                INDICES_AS_COMMENTS,
-            );
-            MultiLineStringBuilder::next_line(out, Decoder::pc_offset(this as *const Decoder));
+            print_signature_one_line(out.cast(), self.sig, self.func_index, self.names, true, INDICES_AS_COMMENTS);
+            out.next_line(self.pc_offset());
         } else {
-            MultiLineStringBuilder::set_current_line_bytecode_offset(out, Decoder::pc_offset(this as *const Decoder));
+            out.set_current_line_bytecode_offset(self.pc_offset());
         }
-        Indentation::increase(&raw mut indentation);
+        indentation.increase();
         // Decode and print locals.
-        let locals_length = WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::decode_locals(
-            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-            (*this).base.base.pc,
-        );
-        if Decoder::failed(this as *const Decoder) {
+        let locals_length = self.decode_locals(self.pc);
+        if self.failed() {
             // TODO(jkummerow): Improve error handling.
-            shl_i8(
-                shl_string(
-                    shl(out as *mut StringBuilder, c"Failed to decode locals: ".as_ptr()),
-                    WasmError::message(Decoder::error(this as *const Decoder)),
-                ),
-                b'\n' as i8,
-            );
+            shl_i8(shl_string(shl(out.cast(), c"Failed to decode locals: ".p()), self.error().message()), b'\n' as i8);
             return;
         }
-        let mut i = FunctionSig::parameter_count_value_type((*this).base.sig) as u32;
-        while i < (*this).base.num_locals {
-            shl(wasm_disassembler_impl::shl(out as *mut StringBuilder, indentation), c"(local ".as_ptr());
-            NamesProvider::print_local_name(
-                (*this).names,
-                out as *mut StringBuilder,
-                (*this).func_index,
-                i,
-                IndexAsComment::DontPrintIndex,
-            );
-            shl(out as *mut StringBuilder, c" ".as_ptr());
-            NamesProvider::print_value_type(
-                (*this).names,
-                out as *mut StringBuilder,
-                WasmDecoder::local_type(
-                    this as *const WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    i,
-                ),
-            );
-            shl(out as *mut StringBuilder, c")".as_ptr());
-            MultiLineStringBuilder::next_line(out, Decoder::pc_offset(this as *const Decoder));
+        let mut i = self.sig.parameter_count() as u32;
+        while i < self.num_locals {
+            shl(wasm_disassembler_impl::shl(out.cast(), indentation), c"(local ".p());
+            self.names.print_local_name(out.cast(), self.func_index, i, IndexAsComment::DontPrintIndex);
+            shl(out.cast(), c" ".p());
+            self.names.print_value_type(out.cast(), self.local_type(i));
+            shl(out.cast(), c")".p());
+            out.next_line(self.pc_offset());
             i += 1;
         }
-        Decoder::consume_bytes(this as *mut Decoder, locals_length, c"skip".as_ptr());
-        MultiLineStringBuilder::set_current_line_bytecode_offset(out, Decoder::pc_offset(this as *const Decoder));
+        self.consume_bytes(locals_length, c"skip".p());
+        out.set_current_line_bytecode_offset(self.pc_offset());
         if !first_instruction_offset.is_null() {
-            *first_instruction_offset = Decoder::pc_offset(this as *const Decoder);
+            *first_instruction_offset.m() = self.pc_offset();
         }
         // Main loop.
-        while (*this).base.base.pc < (*this).base.base.end && Decoder::ok(this as *const Decoder) {
-            let opcode = Self::get_opcode(this);
-            (*this).current_opcode = opcode; // Some immediates need to know this.
+        while self.pc < self.end && self.ok() {
+            let opcode = self.get_opcode();
+            self.m().current_opcode = opcode; // Some immediates need to know this.
             // Deal with indentation.
             if opcode == EXPR_END
                 || opcode == EXPR_ELSE
@@ -529,11 +484,11 @@ impl FunctionBodyDisassembler {
                 || opcode == EXPR_CATCH_ALL
                 || opcode == EXPR_DELEGATE
             {
-                if Indentation::current(&raw mut indentation) >= base_indentation {
-                    Indentation::decrease(&raw mut indentation);
+                if indentation.current() >= base_indentation {
+                    indentation.decrease();
                 }
             }
-            wasm_disassembler_impl::shl(out as *mut StringBuilder, indentation);
+            wasm_disassembler_impl::shl(out.cast(), indentation);
             if opcode == EXPR_ELSE
                 || opcode == EXPR_CATCH
                 || opcode == EXPR_CATCH_ALL
@@ -543,25 +498,25 @@ impl FunctionBodyDisassembler {
                 || opcode == EXPR_TRY
                 || opcode == EXPR_TRY_TABLE
             {
-                Indentation::increase(&raw mut indentation);
+                indentation.increase();
             }
             // Print the opcode and its immediates.
             if opcode == EXPR_END {
-                if Indentation::current(&raw mut indentation) < base_indentation {
-                    shl(out as *mut StringBuilder, c";; Unexpected end byte".as_ptr());
-                } else if Indentation::current(&raw mut indentation) == base_indentation {
-                    shl(out as *mut StringBuilder, c")".as_ptr()); // End of the function.
+                if indentation.current() < base_indentation {
+                    shl(out.cast(), c";; Unexpected end byte".p());
+                } else if indentation.current() == base_indentation {
+                    shl(out.cast(), c")".p()); // End of the function.
                 } else {
-                    shl(out as *mut StringBuilder, c"end".as_ptr());
-                    let label = vector::back_mut(&raw mut (*this).label_stack) as *const LabelInfo;
-                    if !(*label).start.is_null() {
-                        shl(out as *mut StringBuilder, c" ".as_ptr());
-                        StringBuilder::write_2(out as *mut StringBuilder, (*label).start, (*label).length);
+                    shl(out.cast(), c"end".p());
+                    let label = self.label_stack.back_mut();
+                    if !label.start.is_null() {
+                        shl(out.cast(), c" ".p());
+                        out.write_2(label.start, label.length);
                     }
-                    vector::pop_back(&raw mut (*this).label_stack);
+                    self.label_stack.pop_back();
                 }
             } else {
-                shl(out as *mut StringBuilder, WasmOpcodes::opcode_name(opcode));
+                shl(out.cast(), WasmOpcodes::opcode_name(opcode));
             }
             if opcode == EXPR_BLOCK
                 || opcode == EXPR_IF
@@ -572,73 +527,69 @@ impl FunctionBodyDisassembler {
                 // Create the LabelInfo now to get the correct offset, but only push it
                 // after printing the immediates because the immediates don't see the new
                 // label yet.
-                let label = LabelInfo::new(
-                    MultiLineStringBuilder::line_number(out),
-                    StringBuilder::length(out as *const StringBuilder),
-                    {
-                        let v = (*this).label_occurrence_index;
-                        (*this).label_occurrence_index = v.wrapping_add(1);
-                        v
-                    },
-                );
-                let v = Self::print_immediates_and_get_length(this, out as *mut StringBuilder);
-                (*this).base.base.pc = (*this).base.base.pc.offset(v as isize);
-                vector::push_back_copy_5(&raw mut (*this).label_stack, &raw const label);
+                let label = LabelInfo::new(out.line_number(), out.length(), {
+                    let v = self.label_occurrence_index;
+                    self.m().label_occurrence_index = v.wrapping_add(1);
+                    v
+                });
+                let v = self.print_immediates_and_get_length(out.cast());
+                self.m().pc = self.pc.offset(v as isize);
+                self.label_stack.push_back_copy_3(label.p());
             } else {
-                let v = Self::print_immediates_and_get_length(this, out as *mut StringBuilder);
-                (*this).base.base.pc = (*this).base.base.pc.offset(v as isize);
+                let v = self.print_immediates_and_get_length(out.cast());
+                self.m().pc = self.pc.offset(v as isize);
             }
-            MultiLineStringBuilder::next_line(out, Decoder::pc_offset(this as *const Decoder));
+            out.next_line(self.pc_offset());
         }
-        if (*this).base.base.pc != (*this).base.base.end {
+        if self.pc != self.end {
             // TODO(jkummerow): Improve error handling.
-            shl(out as *mut StringBuilder, c"Beyond end of code".as_ptr());
+            shl(out.cast(), c"Beyond end of code".p());
         }
     }
 
-    pub unsafe fn decode_global_initializer(this: *mut Self, out: *mut StringBuilder) {
-        while (*this).base.base.pc < (*this).base.base.end {
-            let opcode = Self::get_opcode(this);
-            (*this).current_opcode = opcode; // Some immediates need to know this.
+    pub unsafe fn decode_global_initializer(&self, out: Ptr<StringBuilder>) {
+        while self.pc < self.end {
+            let opcode = self.get_opcode();
+            self.m().current_opcode = opcode; // Some immediates need to know this.
             // Don't print the final "end".
-            if opcode == EXPR_END && (*this).base.base.pc.add(1) == (*this).base.base.end {
+            if opcode == EXPR_END && self.pc.add(1) == self.end {
                 break;
             }
-            shl(shl(out, c" (".as_ptr()), WasmOpcodes::opcode_name(opcode));
-            let length = Self::print_immediates_and_get_length(this, out);
-            shl(out, c")".as_ptr());
-            (*this).base.base.pc = (*this).base.base.pc.offset(length as isize);
+            shl(shl(out, c" (".p()), WasmOpcodes::opcode_name(opcode));
+            let length = self.print_immediates_and_get_length(out);
+            shl(out, c")".p());
+            self.m().pc = self.pc.offset(length as isize);
         }
     }
 
-    pub unsafe fn get_opcode(this: *mut Self) -> WasmOpcode {
-        let opcode = *(*this).base.base.pc as WasmOpcode;
+    pub unsafe fn get_opcode(&self) -> WasmOpcode {
+        let opcode = *self.pc as WasmOpcode;
         if !WasmOpcodes::is_prefix_opcode(opcode) {
             return opcode;
         }
-        Decoder::read_prefixed_opcode_full_validation_tag(this as *mut Decoder, (*this).base.base.pc).first
+        self.read_prefixed_opcode_full_validation_tag(self.pc).first
     }
 
-    pub unsafe fn print_hex_number(this: *mut Self, out: *mut StringBuilder, mut number: usize) {
+    pub unsafe fn print_hex_number(&self, out: Ptr<StringBuilder>, mut number: usize) {
         let buffer_size: usize = size_of::<usize>() * 2 + 2; // +2 for "0x".
         rt::local!(buffer, [i8; size_of::<usize>() * 2 + 2]);
-        let end = (buffer as *mut i8).add(buffer_size);
+        let end = buffer.cast::<i8>().add(buffer_size);
         let mut ptr = end;
         loop {
             ptr = ptr.sub(1);
-            *ptr = *(HEX_CHARS.p() as *const i8).add(number & 0xF);
+            *ptr.m() = *HEX_CHARS.p().cast::<i8>().add(number & 0xF);
             number >>= 4;
             if number <= 0 {
                 break;
             }
         }
         ptr = ptr.sub(1);
-        *ptr = b'x' as i8;
+        *ptr.m() = b'x' as i8;
         ptr = ptr.sub(1);
-        *ptr = b'0' as i8;
+        *ptr.m() = b'0' as i8;
         let length = rt::ptr_diff(end, ptr) as usize;
-        let output = StringBuilder::allocate(out, length);
-        rt::memcpy(output as *mut rt::c_void, ptr as *const rt::c_void, length);
+        let output = out.allocate(length);
+        rt::memcpy(output.cast::<rt::c_void>(), ptr.cast::<rt::c_void>(), length);
     }
 }
 
@@ -648,480 +599,404 @@ impl FunctionBodyDisassembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ImmediatesPrinter {
-    pub out: *mut StringBuilder,
-    pub owner: *mut FunctionBodyDisassembler,
+    pub out: Ptr<StringBuilder>,
+    pub owner: Ptr<FunctionBodyDisassembler>,
 }
 
 impl ImmediatesPrinter {
     #[inline]
-    pub unsafe fn new(out: *mut StringBuilder, owner: *mut FunctionBodyDisassembler) -> Self { Self { out, owner } }
+    pub unsafe fn new(out: Ptr<StringBuilder>, owner: Ptr<FunctionBodyDisassembler>) -> Self { Self { out, owner } }
 
     #[inline]
-    pub unsafe fn print_depth_as_label(this: *mut Self, imm_depth: i32) {
-        shl((*this).out, c" ".as_ptr());
-        let label_start_position = StringBuilder::length((*this).out);
+    pub unsafe fn print_depth_as_label(&self, imm_depth: i32) {
+        shl(self.out, c" ".p());
+        let label_start_position = self.out.length();
         let mut depth = imm_depth;
-        if (*(*this).owner).current_opcode == EXPR_DELEGATE {
+        if self.owner.current_opcode == EXPR_DELEGATE {
             depth = depth.wrapping_add(1);
         }
         // Be robust: if the module is invalid, print what we got.
-        if depth < 0 || depth >= vector::size(&raw const (*(*this).owner).label_stack) as i32 {
-            shl_i32((*this).out, imm_depth);
+        if depth < 0 || depth >= self.owner.label_stack.size() as i32 {
+            shl_i32(self.out, imm_depth);
             return;
         }
         // If the label's name has already been determined and backpatched, just
         // copy it here.
-        let label_info = FunctionBodyDisassembler::label_info((*this).owner, depth);
-        if !(*label_info).start.is_null() {
-            StringBuilder::write_2((*this).out, (*label_info).start, (*label_info).length);
+        let label_info = self.owner.label_info(depth);
+        if !label_info.start.is_null() {
+            self.out.write_2(label_info.start, label_info.length);
             return;
         }
         // Determine the label's name and backpatch the line that opened the block.
-        NamesProvider::print_label_name(
-            Self::names(this),
-            (*this).out,
-            (*(*this).owner).func_index,
-            (*label_info).name_section_index,
-            {
-                let v = (*(*this).owner).label_generation_index;
-                (*(*this).owner).label_generation_index = v.wrapping_add(1);
-                v
-            },
-        );
-        (*label_info).length = StringBuilder::length((*this).out).wrapping_sub(label_start_position);
-        MultiLineStringBuilder::patch_label(
-            (*(*this).owner).out,
-            label_info,
-            StringBuilder::start((*this).out).add(label_start_position),
-        );
+        self.names().print_label_name(self.out, self.owner.func_index, label_info.name_section_index, {
+            let v = self.owner.label_generation_index;
+            self.owner.m().label_generation_index = v.wrapping_add(1);
+            v
+        });
+        label_info.m().length = self.out.length().wrapping_sub(label_start_position);
+        self.owner.out.patch_label(label_info, self.out.start().add(label_start_position));
     }
 
     #[inline]
-    pub unsafe fn print_signature(this: *mut Self, sig_index: ModuleTypeIndex) {
-        if WasmModule::has_signature((*(*this).owner).base.module, sig_index) {
-            let sig = WasmModule::signature((*(*this).owner).base.module, sig_index);
+    pub unsafe fn print_signature(&self, sig_index: ModuleTypeIndex) {
+        if self.owner.module.has_signature(sig_index) {
+            let sig = self.owner.module.signature(sig_index);
             // ignored
-            print_signature_one_line((*this).out, sig, 0, Self::names(this), false, IndexAsComment::DontPrintIndex);
+            print_signature_one_line(self.out, sig, 0, self.names(), false, IndexAsComment::DontPrintIndex);
         } else {
-            shl(shl_module_type_index(shl((*this).out, c" (signature: ".as_ptr()), sig_index), c" INVALID)".as_ptr());
+            shl(shl_module_type_index(shl(self.out, c" (signature: ".p()), sig_index), c" INVALID)".p());
         }
     }
 
     #[inline]
-    pub unsafe fn block_type(this: *mut Self, imm: *mut BlockTypeImmediate) {
-        if FunctionSig::all(&raw const (*imm).sig).begin().is_null() {
-            Self::print_signature(this, (*imm).sig_index);
+    pub unsafe fn block_type(&self, imm: Ptr<BlockTypeImmediate>) {
+        if imm.sig.all().begin().is_null() {
+            self.print_signature(imm.sig_index);
         } else {
             // ignored
-            print_signature_one_line(
-                (*this).out,
-                &raw const (*imm).sig,
-                0,
-                Self::names(this),
-                false,
-                IndexAsComment::DontPrintIndex,
-            );
+            print_signature_one_line(self.out, imm.sig.p(), 0, self.names(), false, IndexAsComment::DontPrintIndex);
         }
     }
 
     #[inline]
-    pub unsafe fn heap_type(this: *mut Self, imm: *mut HeapTypeImmediate) {
-        shl((*this).out, c" ".as_ptr());
-        NamesProvider::print_heap_type(Self::names(this), (*this).out, (*imm).type_);
-        if (*imm).type_.base.has_index() {
-            Self::use_type(this, (*imm).type_.ref_index());
+    pub unsafe fn heap_type(&self, imm: Ptr<HeapTypeImmediate>) {
+        shl(self.out, c" ".p());
+        self.names().print_heap_type(self.out, imm.type_);
+        if imm.type_.has_index() {
+            self.use_type(imm.type_.ref_index());
         }
     }
 
     #[inline]
-    pub unsafe fn value_type(this: *mut Self, type_: ValueType) {
-        shl((*this).out, c" ".as_ptr());
-        NamesProvider::print_value_type(Self::names(this), (*this).out, type_);
-        if type_.base.has_index() {
-            Self::use_type(this, type_.ref_index());
+    pub unsafe fn value_type(&self, type_: ValueType) {
+        shl(self.out, c" ".p());
+        self.names().print_value_type(self.out, type_);
+        if type_.has_index() {
+            self.use_type(type_.ref_index());
         }
     }
 
     #[inline]
-    pub unsafe fn branch_depth(this: *mut Self, imm: BranchDepthImmediate) {
-        Self::print_depth_as_label(this, imm.depth as i32);
-    }
+    pub unsafe fn branch_depth(&self, imm: BranchDepthImmediate) { self.print_depth_as_label(imm.depth as i32); }
 
     #[inline]
-    pub unsafe fn branch_table(this: *mut Self, imm: *mut BranchTableImmediate) {
-        let mut pc = (*imm).table;
+    pub unsafe fn branch_table(&self, imm: Ptr<BranchTableImmediate>) {
+        let mut pc = imm.table;
         let mut i: u32 = 0;
-        while i <= (*imm).table_count {
-            let pair { first: target, second: length } = Decoder::read_u32v::<FullValidationTag, *const i8>(
-                (*this).owner as *mut Decoder,
-                pc,
-                c"LEB32".as_ptr(),
-            );
-            Self::print_depth_as_label(this, target as i32);
+        while i <= imm.table_count {
+            let pair { first: target, second: length } =
+                self.owner.read_u32v::<FullValidationTag, Ptr<i8>>(pc, c"LEB32".p());
+            self.print_depth_as_label(target as i32);
             pc = pc.offset(length as isize);
             i = i.wrapping_add(1);
         }
     }
 
     #[inline]
-    pub unsafe fn catch_kind_to_string(this: *mut Self, kind: CatchKind) -> *const i8 {
+    pub unsafe fn catch_kind_to_string(&self, kind: CatchKind) -> Ptr<i8> {
         match kind {
-            CATCH => c"catch".as_ptr(),
-            CATCH_REF => c"catch_ref".as_ptr(),
-            CATCH_ALL => c"catch_all".as_ptr(),
-            CATCH_ALL_REF => c"catch_all_ref".as_ptr(),
-            _ => c"<invalid>".as_ptr(),
+            CATCH => c"catch".p(),
+            CATCH_REF => c"catch_ref".p(),
+            CATCH_ALL => c"catch_all".p(),
+            CATCH_ALL_REF => c"catch_all_ref".p(),
+            _ => c"<invalid>".p(),
         }
     }
 
     #[inline]
-    pub unsafe fn try_table(this: *mut Self, imm: *mut BranchTableImmediate) {
-        let mut pc = (*imm).table;
+    pub unsafe fn try_table(&self, imm: Ptr<BranchTableImmediate>) {
+        let mut pc = imm.table;
         let mut i: u32 = 0;
-        while i < (*imm).table_count {
-            let kind = Decoder::read_u8::<FullValidationTag, *const i8>(
-                (*this).owner as *mut Decoder,
-                pc,
-                c"expected 1 byte".as_ptr(),
-            );
+        while i < imm.table_count {
+            let kind = self.owner.read_u8::<FullValidationTag, Ptr<i8>>(pc, c"expected 1 byte".p());
             pc = pc.add(1);
-            shl(shl((*this).out, c" ".as_ptr()), Self::catch_kind_to_string(this, kind));
+            shl(shl(self.out, c" ".p()), self.catch_kind_to_string(kind));
             if kind == CATCH || kind == CATCH_REF {
-                let pair { first: tag, second: length } = Decoder::read_u32v::<FullValidationTag, *const i8>(
-                    (*this).owner as *mut Decoder,
-                    pc,
-                    c"LEB32".as_ptr(),
-                );
-                shl((*this).out, c" ".as_ptr());
-                NamesProvider::print_tag_name(Self::names(this), (*this).out, tag, IndexAsComment::DontPrintIndex);
+                let pair { first: tag, second: length } =
+                    self.owner.read_u32v::<FullValidationTag, Ptr<i8>>(pc, c"LEB32".p());
+                shl(self.out, c" ".p());
+                self.names().print_tag_name(self.out, tag, IndexAsComment::DontPrintIndex);
                 pc = pc.offset(length as isize);
             }
-            let pair { first: target, second: length } = Decoder::read_u32v::<FullValidationTag, *const i8>(
-                (*this).owner as *mut Decoder,
-                pc,
-                c"LEB32".as_ptr(),
-            );
-            Self::print_depth_as_label(this, target as i32);
+            let pair { first: target, second: length } =
+                self.owner.read_u32v::<FullValidationTag, Ptr<i8>>(pc, c"LEB32".p());
+            self.print_depth_as_label(target as i32);
             pc = pc.offset(length as isize);
             i += 1;
         }
     }
 
     #[inline]
-    pub unsafe fn effect_handler_table(this: *mut Self, imm: *mut EffectHandlerTableImmediate) {
-        let mut pc = (*imm).base.table;
+    pub unsafe fn effect_handler_table(&self, imm: Ptr<EffectHandlerTableImmediate>) {
+        let mut pc = imm.table;
         let mut i: u32 = 0;
-        while i < (*imm).base.table_count {
-            let kind = Decoder::read_u8::<FullValidationTag, *const i8>(
-                (*this).owner as *mut Decoder,
-                pc,
-                c"expected 1 byte".as_ptr(),
-            );
+        while i < imm.table_count {
+            let kind = self.owner.read_u8::<FullValidationTag, Ptr<i8>>(pc, c"expected 1 byte".p());
             pc = pc.add(1);
-            let pair { first: tag, second: length } = Decoder::read_u32v::<FullValidationTag, *const i8>(
-                (*this).owner as *mut Decoder,
-                pc,
-                c"LEB32".as_ptr(),
-            );
-            shl((*this).out, c"(on ".as_ptr());
-            NamesProvider::print_tag_name(Self::names(this), (*this).out, tag, IndexAsComment::DontPrintIndex);
-            shl((*this).out, c" ".as_ptr());
+            let pair { first: tag, second: length } =
+                self.owner.read_u32v::<FullValidationTag, Ptr<i8>>(pc, c"LEB32".p());
+            shl(self.out, c"(on ".p());
+            self.names().print_tag_name(self.out, tag, IndexAsComment::DontPrintIndex);
+            shl(self.out, c" ".p());
             pc = pc.offset(length as isize);
             if kind == ON_SUSPEND {
-                let pair { first: target, second: tlen } = Decoder::read_u32v::<FullValidationTag, *const i8>(
-                    (*this).owner as *mut Decoder,
-                    pc,
-                    c"LEB32".as_ptr(),
-                );
-                Self::print_depth_as_label(this, target as i32);
+                let pair { first: target, second: tlen } =
+                    self.owner.read_u32v::<FullValidationTag, Ptr<i8>>(pc, c"LEB32".p());
+                self.print_depth_as_label(target as i32);
                 pc = pc.offset(tlen as isize);
-                shl((*this).out, c")".as_ptr());
+                shl(self.out, c")".p());
             } else {
-                shl((*this).out, c" switch)".as_ptr());
+                shl(self.out, c" switch)".p());
             }
             i += 1;
         }
     }
 
     #[inline]
-    pub unsafe fn call_indirect(this: *mut Self, imm: *mut CallIndirectImmediate) {
-        Self::print_signature(this, (*imm).sig_imm.base.index);
-        if (*imm).table_imm.base.index != 0 {
-            Self::table_index(this, &raw mut (*imm).table_imm);
+    pub unsafe fn call_indirect(&self, imm: Ptr<CallIndirectImmediate>) {
+        self.print_signature(imm.sig_imm.index);
+        if imm.table_imm.index != 0 {
+            self.table_index(imm.table_imm.p());
         }
     }
 
     #[inline]
-    pub unsafe fn select_type(this: *mut Self, imm: *mut SelectTypeImmediate) {
-        shl((*this).out, c" ".as_ptr());
-        NamesProvider::print_value_type(Self::names(this), (*this).out, (*imm).type_);
+    pub unsafe fn select_type(&self, imm: Ptr<SelectTypeImmediate>) {
+        shl(self.out, c" ".p());
+        self.names().print_value_type(self.out, imm.type_);
     }
 
     #[inline]
-    pub unsafe fn memory_access(this: *mut Self, imm: *mut MemoryAccessImmediate) {
-        if (*imm).mem_index != 0 {
-            shl((*this).out, c" ".as_ptr());
-            NamesProvider::print_memory_name(
-                Self::names(this),
-                (*this).out,
-                (*imm).mem_index,
-                IndexAsComment::DontPrintIndex,
-            );
+    pub unsafe fn memory_access(&self, imm: Ptr<MemoryAccessImmediate>) {
+        if imm.mem_index != 0 {
+            shl(self.out, c" ".p());
+            self.names().print_memory_name(self.out, imm.mem_index, IndexAsComment::DontPrintIndex);
         }
-        if WasmOpcodes::extract_prefix((*(*this).owner).current_opcode) as i32 == ATOMIC_PREFIX as i32 {
-            match (*imm).memory_order {
+        if WasmOpcodes::extract_prefix(self.owner.current_opcode) as i32 == ATOMIC_PREFIX as i32 {
+            match imm.memory_order {
                 atomic_memory_order::ACQ_REL => {
-                    shl((*this).out, c" acqrel".as_ptr());
+                    shl(self.out, c" acqrel".p());
                 }
                 atomic_memory_order::SEQ_CST => {
                     // This is the default. Skip printing it, so that existing operations
                     // are disassembled in the same way as before.
                 }
                 _ => {
-                    shl_i8(shl_i32(shl((*this).out, c" INVALID(".as_ptr()), (*imm).memory_order as i32), b')' as i8);
+                    shl_i8(shl_i32(shl(self.out, c" INVALID(".p()), imm.memory_order as i32), b')' as i8);
                 }
             }
         }
-        if (*imm).offset != 0 {
-            shl_usize(shl((*this).out, c" offset=".as_ptr()), (*imm).offset);
+        if imm.offset != 0 {
+            shl_usize(shl(self.out, c" offset=".p()), imm.offset);
         }
-        if (*imm).alignment != get_default_alignment((*(*this).owner).current_opcode) {
-            shl_u32(shl((*this).out, c" align=".as_ptr()), 1u32.wrapping_shl((*imm).alignment));
+        if imm.alignment != get_default_alignment(self.owner.current_opcode) {
+            shl_u32(shl(self.out, c" align=".p()), 1u32.wrapping_shl(imm.alignment));
         }
     }
 
     #[inline]
-    pub unsafe fn memory_order(this: *mut Self, memory_order: *const MemoryOrderImmediate) {
-        match (*memory_order).order {
+    pub unsafe fn memory_order(&self, memory_order: Ptr<MemoryOrderImmediate>) {
+        match memory_order.order {
             atomic_memory_order::ACQ_REL => {
-                shl((*this).out, c" acqrel".as_ptr());
+                shl(self.out, c" acqrel".p());
                 return;
             }
             atomic_memory_order::SEQ_CST => {
-                shl((*this).out, c" seqcst".as_ptr());
+                shl(self.out, c" seqcst".p());
                 return;
             }
             _ => {}
         }
-        shl_i8(shl_i32(shl((*this).out, c" INVALID(".as_ptr()), (*memory_order).order as i32), b')' as i8);
+        shl_i8(shl_i32(shl(self.out, c" INVALID(".p()), memory_order.order as i32), b')' as i8);
     }
 
     #[inline]
-    pub unsafe fn simd_lane(this: *mut Self, imm: *mut SimdLaneImmediate) {
-        shl_u32(shl((*this).out, c" ".as_ptr()), (*imm).lane as u32);
-    }
+    pub unsafe fn simd_lane(&self, imm: Ptr<SimdLaneImmediate>) { shl_u32(shl(self.out, c" ".p()), imm.lane as u32); }
 
     #[inline]
-    pub unsafe fn field(this: *mut Self, imm: *mut FieldImmediate) {
-        Self::type_index(this, &raw mut (*imm).struct_imm.base);
-        shl((*this).out, c" ".as_ptr());
-        NamesProvider::print_field_name(
-            Self::names(this),
-            (*this).out,
-            (*imm).struct_imm.base.index.base.index,
-            (*imm).field_imm.index,
+    pub unsafe fn field(&self, imm: Ptr<FieldImmediate>) {
+        self.type_index(imm.struct_imm.base.p());
+        shl(self.out, c" ".p());
+        self.names().print_field_name(
+            self.out,
+            imm.struct_imm.index.index,
+            imm.field_imm.index,
             IndexAsComment::DontPrintIndex,
         );
     }
 
     #[inline]
-    pub unsafe fn length(this: *mut Self, imm: *mut IndexImmediate) {
-        shl_u32(shl((*this).out, c" ".as_ptr()), (*imm).index); // --
+    pub unsafe fn length(&self, imm: Ptr<IndexImmediate>) {
+        shl_u32(shl(self.out, c" ".p()), imm.index); // --
     }
 
     #[inline]
-    pub unsafe fn tag_index(this: *mut Self, imm: *mut TagIndexImmediate) {
-        shl((*this).out, c" ".as_ptr());
-        NamesProvider::print_tag_name(
-            Self::names(this),
-            (*this).out,
-            (*imm).base.index,
-            IndexAsComment::DontPrintIndex,
-        );
+    pub unsafe fn tag_index(&self, imm: Ptr<TagIndexImmediate>) {
+        shl(self.out, c" ".p());
+        self.names().print_tag_name(self.out, imm.index, IndexAsComment::DontPrintIndex);
     }
 
     #[inline]
-    pub unsafe fn function_index(this: *mut Self, imm: *mut IndexImmediate) {
-        shl((*this).out, c" ".as_ptr());
-        NamesProvider::print_function_name(
-            Self::names(this),
-            (*this).out,
-            (*imm).index,
+    pub unsafe fn function_index(&self, imm: Ptr<IndexImmediate>) {
+        shl(self.out, c" ".p());
+        self.names().print_function_name(
+            self.out,
+            imm.index,
             FunctionNamesBehavior::DevTools,
             IndexAsComment::DontPrintIndex,
         );
     }
 
     #[inline]
-    pub unsafe fn type_index(this: *mut Self, imm: *mut TypeIndexImmediate) {
-        shl((*this).out, c" ".as_ptr());
-        NamesProvider::print_type_name(Self::names(this), (*this).out, (*imm).index, IndexAsComment::DontPrintIndex);
-        Self::use_type(this, (*imm).index);
+    pub unsafe fn type_index(&self, imm: Ptr<TypeIndexImmediate>) {
+        shl(self.out, c" ".p());
+        self.names().print_type_name(self.out, imm.index, IndexAsComment::DontPrintIndex);
+        self.use_type(imm.index);
     }
 
     #[inline]
-    pub unsafe fn local_index(this: *mut Self, imm: *mut IndexImmediate) {
-        shl((*this).out, c" ".as_ptr());
-        NamesProvider::print_local_name(
-            Self::names(this),
-            (*this).out,
-            Self::func_index(this),
-            (*imm).index,
-            IndexAsComment::DontPrintIndex,
-        );
+    pub unsafe fn local_index(&self, imm: Ptr<IndexImmediate>) {
+        shl(self.out, c" ".p());
+        self.names().print_local_name(self.out, self.func_index(), imm.index, IndexAsComment::DontPrintIndex);
     }
 
     #[inline]
-    pub unsafe fn global_index(this: *mut Self, imm: *mut IndexImmediate) {
-        shl((*this).out, c" ".as_ptr());
-        NamesProvider::print_global_name(Self::names(this), (*this).out, (*imm).index, IndexAsComment::DontPrintIndex);
+    pub unsafe fn global_index(&self, imm: Ptr<IndexImmediate>) {
+        shl(self.out, c" ".p());
+        self.names().print_global_name(self.out, imm.index, IndexAsComment::DontPrintIndex);
     }
 
     #[inline]
-    pub unsafe fn table_index(this: *mut Self, imm: *mut TableIndexImmediate) {
-        shl((*this).out, c" ".as_ptr());
-        NamesProvider::print_table_name(
-            Self::names(this),
-            (*this).out,
-            (*imm).base.index,
-            IndexAsComment::DontPrintIndex,
-        );
+    pub unsafe fn table_index(&self, imm: Ptr<TableIndexImmediate>) {
+        shl(self.out, c" ".p());
+        self.names().print_table_name(self.out, imm.index, IndexAsComment::DontPrintIndex);
     }
 
     #[inline]
-    pub unsafe fn memory_index(this: *mut Self, imm: *mut MemoryIndexImmediate) {
-        if (*imm).base.index == 0 {
+    pub unsafe fn memory_index(&self, imm: Ptr<MemoryIndexImmediate>) {
+        if imm.index == 0 {
             return;
         }
-        shl((*this).out, c" ".as_ptr());
-        NamesProvider::print_memory_name(
-            Self::names(this),
-            (*this).out,
-            (*imm).base.index,
-            IndexAsComment::DontPrintIndex,
-        );
+        shl(self.out, c" ".p());
+        self.names().print_memory_name(self.out, imm.index, IndexAsComment::DontPrintIndex);
     }
 
     #[inline]
-    pub unsafe fn data_segment_index(this: *mut Self, imm: *mut IndexImmediate) {
+    pub unsafe fn data_segment_index(&self, imm: Ptr<IndexImmediate>) {
         if SKIP_DATA_SEGMENT_NAMES {
-            shl_u32(shl((*this).out, c" ".as_ptr()), (*imm).index);
+            shl_u32(shl(self.out, c" ".p()), imm.index);
         } else {
-            shl((*this).out, c" ".as_ptr());
-            NamesProvider::print_data_segment_name(
-                Self::names(this),
-                (*this).out,
-                (*imm).index,
-                IndexAsComment::DontPrintIndex,
-            );
+            shl(self.out, c" ".p());
+            self.names().print_data_segment_name(self.out, imm.index, IndexAsComment::DontPrintIndex);
         }
     }
 
     #[inline]
-    pub unsafe fn elem_segment_index(this: *mut Self, imm: *mut IndexImmediate) {
-        shl((*this).out, c" ".as_ptr());
-        NamesProvider::print_element_segment_name(
-            Self::names(this),
-            (*this).out,
-            (*imm).index,
-            IndexAsComment::DontPrintIndex,
-        );
+    pub unsafe fn elem_segment_index(&self, imm: Ptr<IndexImmediate>) {
+        shl(self.out, c" ".p());
+        self.names().print_element_segment_name(self.out, imm.index, IndexAsComment::DontPrintIndex);
     }
 
     #[inline]
-    pub unsafe fn i32_const(this: *mut Self, imm: *mut ImmI32Immediate) {
-        shl_i32(shl((*this).out, c" ".as_ptr()), (*imm).value); // --
+    pub unsafe fn i32_const(&self, imm: Ptr<ImmI32Immediate>) {
+        shl_i32(shl(self.out, c" ".p()), imm.value); // --
     }
 
     #[inline]
-    pub unsafe fn i64_const(this: *mut Self, imm: *mut ImmI64Immediate) {
-        if (*imm).value >= 0 {
-            shl_usize(shl((*this).out, c" ".as_ptr()), (*imm).value as usize);
+    pub unsafe fn i64_const(&self, imm: Ptr<ImmI64Immediate>) {
+        if imm.value >= 0 {
+            shl_usize(shl(self.out, c" ".p()), imm.value as usize);
         } else {
-            shl_usize(shl((*this).out, c" -".as_ptr()), (!((*imm).value as usize)).wrapping_add(1));
+            shl_usize(shl(self.out, c" -".p()), (!(imm.value as usize)).wrapping_add(1));
         }
     }
 
     #[inline]
-    pub unsafe fn f32_const(this: *mut Self, imm: ImmF32Immediate) {
+    pub unsafe fn f32_const(&self, imm: ImmF32Immediate) {
         let f = imm.value;
         if f == 0.0 {
-            shl((*this).out, if 1.0 / f < 0.0 { c" -0.0".as_ptr() } else { c" 0.0".as_ptr() });
+            shl(self.out, if 1.0 / f < 0.0 { c" -0.0".p() } else { c" 0.0".p() });
         } else if isinf(f) {
-            shl((*this).out, if f > 0.0 { c" inf".as_ptr() } else { c" -inf".as_ptr() });
+            shl(self.out, if f > 0.0 { c" inf".p() } else { c" -inf".p() });
         } else if isnan(f) {
-            let bits = bit_cast::<u32, _>(&raw const f);
+            let bits = bit_cast::<u32, _>(f.p());
             let payload = bits & 0x7F_FFFF;
             let signbit = bits >> 31;
             if payload == 0x40_0000 {
-                shl((*this).out, if signbit == 1 { c" -nan".as_ptr() } else { c" nan".as_ptr() });
+                shl(self.out, if signbit == 1 { c" -nan".p() } else { c" nan".p() });
             } else {
                 shl(
-                    (*this).out,
-                    if signbit == 1 { rt::literal(b" -nan:\0") } else { rt::literal(b" +nan:\0") } as *const i8,
+                    self.out,
+                    (if signbit == 1 {
+                        Ptr::new(rt::literal(b" -nan:\0"))
+                    } else {
+                        Ptr::new(rt::literal(b" +nan:\0"))
+                    })
+                    .cast(),
                 );
-                FunctionBodyDisassembler::print_hex_number((*this).owner, (*this).out, payload as usize);
+                self.owner.print_hex_number(self.out, payload as usize);
             }
         } else {
             rt::object!(o = ostringstream::construct());
             // TODO(dlehmann): Change to `std::format` (C++20) or to `std::to_chars`
             // (C++17) once available, so that `0.1` isn't printed as `0.100000001`
             // any more.
-            ostream::shl_f32(print___iom_t5(o as *mut ostream, setprecision_2(9)), f);
-            {
-                rt::temp!(t, string);
-                shl_string(shl((*this).out, c" ".as_ptr()), {
-                    ostringstream::str(t.p(), o);
-                    t.live()
-                });
-            }
+            print___iom_t5(o.cast(), setprecision_2(9)).shl_f32(f);
+            let a = shl(self.out, c" ".p());
+            rt::object!(string, t = o.str());
+            shl_string(a, t);
         }
     }
 
     #[inline]
-    pub unsafe fn f64_const(this: *mut Self, imm: ImmF64Immediate) {
+    pub unsafe fn f64_const(&self, imm: ImmF64Immediate) {
         let d = imm.value;
         if d == 0.0 {
-            shl((*this).out, if 1.0 / d < 0.0 { c" -0.0".as_ptr() } else { c" 0.0".as_ptr() });
+            shl(self.out, if 1.0 / d < 0.0 { c" -0.0".p() } else { c" 0.0".p() });
         } else if isinf_f64(d) {
-            shl((*this).out, if d > 0.0 { c" inf".as_ptr() } else { c" -inf".as_ptr() });
+            shl(self.out, if d > 0.0 { c" inf".p() } else { c" -inf".p() });
         } else if isnan_f64(d) {
-            let bits = bit_cast::<usize, _>(&raw const d);
+            let bits = bit_cast::<usize, _>(d.p());
             let payload = bits & 0xF_FFFF_FFFF_FFFF;
             let signbit = bits >> 63;
             if payload == 0x8_0000_0000_0000 {
-                shl((*this).out, if signbit == 1 { c" -nan".as_ptr() } else { c" nan".as_ptr() });
+                shl(self.out, if signbit == 1 { c" -nan".p() } else { c" nan".p() });
             } else {
                 shl(
-                    (*this).out,
-                    if signbit == 1 { rt::literal(b" -nan:\0") } else { rt::literal(b" +nan:\0") } as *const i8,
+                    self.out,
+                    (if signbit == 1 {
+                        Ptr::new(rt::literal(b" -nan:\0"))
+                    } else {
+                        Ptr::new(rt::literal(b" +nan:\0"))
+                    })
+                    .cast(),
                 );
-                FunctionBodyDisassembler::print_hex_number((*this).owner, (*this).out, payload);
+                self.owner.print_hex_number(self.out, payload);
             }
         } else {
             rt::local!(buffer, [i8; 100]);
-            let str_ = double_to_string_view(d, vector_of_with_size(buffer as *mut i8, 100));
-            shl_string_view(shl((*this).out, c" ".as_ptr()), str_);
+            let str_ = double_to_string_view(d, vector_of_with_size(buffer.cast(), 100));
+            shl_string_view(shl(self.out, c" ".p()), str_);
         }
     }
 
     #[inline]
-    pub unsafe fn s128_const(this: *mut Self, imm: *mut Simd128Immediate) {
-        if (*(*this).owner).current_opcode == EXPR_I8X16_SHUFFLE {
+    pub unsafe fn s128_const(&self, imm: Ptr<Simd128Immediate>) {
+        if self.owner.current_opcode == EXPR_I8X16_SHUFFLE {
             for i in 0..16i32 {
-                shl_u32(shl((*this).out, c" ".as_ptr()), *(&raw mut (*imm).value as *mut u8).offset(i as isize) as u32);
+                shl_u32(shl(self.out, c" ".p()), *imm.value.p().cast::<u8>().offset(i as isize) as u32);
             }
         } else {
             // DCHECK_EQ(owner->current_opcode, EXPR_S128_CONST);
-            shl((*this).out, c" i32x4".as_ptr());
+            shl(self.out, c" i32x4".p());
             for i in 0..4i32 {
-                shl((*this).out, c" 0x".as_ptr());
+                shl(self.out, c" 0x".p());
                 let mut j: i32 = 3;
                 while j >= 0 {
                     // Little endian.
-                    let b = *(&raw mut (*imm).value as *mut u8).offset((i * 4).wrapping_add(j) as isize);
-                    shl_i8((*this).out, *(UPPER_HEX_CHARS.p() as *const i8).offset((b as i32 >> 4) as isize));
-                    shl_i8((*this).out, *(UPPER_HEX_CHARS.p() as *const i8).offset((b & 0xF) as isize));
+                    let b = *imm.value.p().cast::<u8>().offset((i * 4).wrapping_add(j) as isize);
+                    shl_i8(self.out, *UPPER_HEX_CHARS.p().cast::<i8>().offset((b as i32 >> 4) as isize));
+                    shl_i8(self.out, *UPPER_HEX_CHARS.p().cast::<i8>().offset((b & 0xF) as isize));
                     j -= 1;
                 }
             }
@@ -1129,106 +1004,96 @@ impl ImmediatesPrinter {
     }
 
     #[inline]
-    pub unsafe fn string_const(this: *mut Self, imm: *mut StringConstImmediate) {
-        if (*imm).index as usize >= vector::size(&raw const (*(*(*this).owner).base.module).stringref_literals) {
-            shl(shl_u32(shl((*this).out, c" ".as_ptr()), (*imm).index), c" INVALID".as_ptr());
+    pub unsafe fn string_const(&self, imm: Ptr<StringConstImmediate>) {
+        if imm.index as usize >= self.owner.module.stringref_literals.size() {
+            shl(shl_u32(shl(self.out, c" ".p()), imm.index), c" INVALID".p());
             return;
         }
-        if (*(*this).owner).wire_bytes.start().is_null() {
-            shl_u32(shl((*this).out, c" ".as_ptr()), (*imm).index);
+        if self.owner.wire_bytes.start().is_null() {
+            shl_u32(shl(self.out, c" ".p()), imm.index);
             return;
         }
-        shl((*this).out, c" \"".as_ptr());
-        let lit = vector::index(&raw const (*(*(*this).owner).base.module).stringref_literals, (*imm).index as usize);
-        let start = (*(*this).owner).wire_bytes.start().offset((*lit).source.offset() as isize);
-        if (*lit).source.length() <= MAX_CHARS_PRINTED {
-            let end = (*(*this).owner).wire_bytes.start().offset((*lit).source.end_offset() as isize);
-            print_string_raw((*this).out, start, end);
+        shl(self.out, c" \"".p());
+        let lit = self.owner.module.stringref_literals.index(imm.index as usize);
+        let start = self.owner.wire_bytes.start().offset(lit.source.offset() as isize);
+        if lit.source.length() <= MAX_CHARS_PRINTED {
+            let end = self.owner.wire_bytes.start().offset(lit.source.end_offset() as isize);
+            print_string_raw(self.out, start, end);
         } else {
             let end = start.offset(MAX_CHARS_PRINTED as isize).sub(1);
-            print_string_raw((*this).out, start, end);
-            shl((*this).out, c"…".as_ptr());
+            print_string_raw(self.out, start, end);
+            shl(self.out, c"…".p());
         }
-        shl_i8((*this).out, b'"' as i8);
+        shl_i8(self.out, b'"' as i8);
         if !matches!(INDICES_AS_COMMENTS, IndexAsComment::DontPrintIndex) {
-            shl(shl_u32(shl((*this).out, c" (;".as_ptr()), (*imm).index), c";)".as_ptr());
+            shl(shl_u32(shl(self.out, c" (;".p()), imm.index), c";)".p());
         }
     }
 
     #[inline]
-    pub unsafe fn memory_init(this: *mut Self, imm: *mut MemoryInitImmediate) {
-        Self::data_segment_index(this, &raw mut (*imm).data_segment);
-        if (*imm).memory.base.index != 0 {
-            shl_u32(shl((*this).out, c" ".as_ptr()), (*imm).memory.base.index);
+    pub unsafe fn memory_init(&self, imm: Ptr<MemoryInitImmediate>) {
+        self.data_segment_index(imm.data_segment.p());
+        if imm.memory.index != 0 {
+            shl_u32(shl(self.out, c" ".p()), imm.memory.index);
         }
     }
 
     #[inline]
-    pub unsafe fn memory_copy(this: *mut Self, imm: *mut MemoryCopyImmediate) {
-        if (*imm).memory_dst.base.index == 0 && (*imm).memory_src.base.index == 0 {
+    pub unsafe fn memory_copy(&self, imm: Ptr<MemoryCopyImmediate>) {
+        if imm.memory_dst.index == 0 && imm.memory_src.index == 0 {
             return;
         }
-        shl_u32(shl((*this).out, c" ".as_ptr()), (*imm).memory_dst.base.index);
-        shl_u32(shl((*this).out, c" ".as_ptr()), (*imm).memory_src.base.index);
+        shl_u32(shl(self.out, c" ".p()), imm.memory_dst.index);
+        shl_u32(shl(self.out, c" ".p()), imm.memory_src.index);
     }
 
     #[inline]
-    pub unsafe fn table_init(this: *mut Self, imm: *mut TableInitImmediate) {
-        if (*imm).table.base.index != 0 {
-            Self::table_index(this, &raw mut (*imm).table);
+    pub unsafe fn table_init(&self, imm: Ptr<TableInitImmediate>) {
+        if imm.table.index != 0 {
+            self.table_index(imm.table.p());
         }
-        Self::elem_segment_index(this, &raw mut (*imm).element_segment);
+        self.elem_segment_index(imm.element_segment.p());
     }
 
     #[inline]
-    pub unsafe fn table_copy(this: *mut Self, imm: *mut TableCopyImmediate) {
-        if (*imm).table_dst.base.index == 0 && (*imm).table_src.base.index == 0 {
+    pub unsafe fn table_copy(&self, imm: Ptr<TableCopyImmediate>) {
+        if imm.table_dst.index == 0 && imm.table_src.index == 0 {
             return;
         }
-        shl((*this).out, c" ".as_ptr());
-        NamesProvider::print_table_name(
-            Self::names(this),
-            (*this).out,
-            (*imm).table_dst.base.index,
-            IndexAsComment::DontPrintIndex,
-        );
-        shl((*this).out, c" ".as_ptr());
-        NamesProvider::print_table_name(
-            Self::names(this),
-            (*this).out,
-            (*imm).table_src.base.index,
-            IndexAsComment::DontPrintIndex,
-        );
+        shl(self.out, c" ".p());
+        self.names().print_table_name(self.out, imm.table_dst.index, IndexAsComment::DontPrintIndex);
+        shl(self.out, c" ".p());
+        self.names().print_table_name(self.out, imm.table_src.index, IndexAsComment::DontPrintIndex);
     }
 
     #[inline]
-    pub unsafe fn array_copy(this: *mut Self, dst: *mut TypeIndexImmediate, src: *mut TypeIndexImmediate) {
-        shl((*this).out, c" ".as_ptr());
-        NamesProvider::print_type_name(Self::names(this), (*this).out, (*dst).index, IndexAsComment::DontPrintIndex);
-        shl((*this).out, c" ".as_ptr());
-        NamesProvider::print_type_name(Self::names(this), (*this).out, (*src).index, IndexAsComment::DontPrintIndex);
-        Self::use_type(this, (*dst).index);
-        Self::use_type(this, (*src).index);
+    pub unsafe fn array_copy(&self, dst: Ptr<TypeIndexImmediate>, src: Ptr<TypeIndexImmediate>) {
+        shl(self.out, c" ".p());
+        self.names().print_type_name(self.out, dst.index, IndexAsComment::DontPrintIndex);
+        shl(self.out, c" ".p());
+        self.names().print_type_name(self.out, src.index, IndexAsComment::DontPrintIndex);
+        self.use_type(dst.index);
+        self.use_type(src.index);
     }
 
     #[inline]
-    pub unsafe fn use_type(this: *mut Self, type_index: ModuleTypeIndex) {
-        SetU32Allocator::insert_copy_2(&raw mut (*(*this).owner).used_types, &raw const type_index.base.index);
+    pub unsafe fn use_type(&self, type_index: ModuleTypeIndex) {
+        self.owner.used_types.insert_copy(type_index.index.p());
     }
 
     #[inline]
-    pub unsafe fn names(this: *mut Self) -> *mut NamesProvider { (*(*this).owner).names }
+    pub unsafe fn names(&self) -> Ptr<NamesProvider> { self.owner.names }
 
     #[inline]
-    pub unsafe fn func_index(this: *mut Self) -> u32 { (*(*this).owner).func_index }
+    pub unsafe fn func_index(&self) -> u32 { self.owner.func_index }
 }
 
 pub const MAX_CHARS_PRINTED: u32 = 40;
 
 impl FunctionBodyDisassembler {
-    pub unsafe fn print_immediates_and_get_length(this: *mut Self, out: *mut StringBuilder) -> u32 {
-        let mut imm_printer = ImmediatesPrinter::new(out, this);
-        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::opcode_length_full_validation_tag_immediates_printer(this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>, (*this).base.base.pc, &raw mut imm_printer)
+    pub unsafe fn print_immediates_and_get_length(&self, out: Ptr<StringBuilder>) -> u32 {
+        let mut imm_printer = ImmediatesPrinter::new(out, self.p());
+        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::opcode_length_full_validation_tag_immediates_printer(self.p().cast(), self.pc, imm_printer.p())
     }
 }
 
@@ -1236,54 +1101,29 @@ impl OffsetsProvider {
     //
     // OffsetsProvider.
 
-    pub unsafe fn collect_offsets(this: *mut Self, module: *const WasmModule, wire_bytes: ConstVector<u8>) {
-        (*this).num_imported_tables = (*module).num_imported_tables;
-        (*this).num_imported_globals = (*module).num_imported_globals;
-        (*this).num_imported_tags = (*module).num_imported_tags;
-        vector::<u32, allocator<u32>>::reserve_u32(
-            &raw mut (*this).type_offsets,
-            vector::size(&raw const (*module).types),
-        );
-        vector::<u32, allocator<u32>>::reserve_u32(
-            &raw mut (*this).import_offsets,
-            vector::size(&raw const (*module).import_table),
-        );
-        vector::<u32, allocator<u32>>::reserve_u32(
-            &raw mut (*this).table_offsets,
-            vector::size(&raw const (*module).tables).wrapping_sub((*this).num_imported_tables as usize),
-        );
-        vector::<u32, allocator<u32>>::reserve_u32(
-            &raw mut (*this).tag_offsets,
-            vector::size(&raw const (*module).tags).wrapping_sub((*this).num_imported_tags as usize),
-        );
-        vector::<u32, allocator<u32>>::reserve_u32(
-            &raw mut (*this).global_offsets,
-            vector::size(&raw const (*module).globals).wrapping_sub((*this).num_imported_globals as usize),
-        );
-        vector::<u32, allocator<u32>>::reserve_u32(
-            &raw mut (*this).element_offsets,
-            vector::size(&raw const (*module).elem_segments),
-        );
-        vector::<u32, allocator<u32>>::reserve_u32(
-            &raw mut (*this).data_offsets,
-            vector::size(&raw const (*module).data_segments),
-        );
-        vector::reserve(&raw mut (*this).recgroups, 4); // We can't know, so this is just a guess.
+    pub unsafe fn collect_offsets(&self, module: Ptr<WasmModule>, wire_bytes: Vector<u8>) {
+        self.m().num_imported_tables = module.num_imported_tables;
+        self.m().num_imported_globals = module.num_imported_globals;
+        self.m().num_imported_tags = module.num_imported_tags;
+        self.type_offsets.reserve(module.types.size());
+        self.import_offsets.reserve(module.import_table.size());
+        self.table_offsets.reserve(module.tables.size().wrapping_sub(self.num_imported_tables as usize));
+        self.tag_offsets.reserve(module.tags.size().wrapping_sub(self.num_imported_tags as usize));
+        self.global_offsets.reserve(module.globals.size().wrapping_sub(self.num_imported_globals as usize));
+        self.element_offsets.reserve(module.elem_segments.size());
+        self.data_offsets.reserve(module.data_segments.size());
+        self.recgroups.reserve(4); // We can't know, so this is just a guess.
         let mut unused_detected_features = WasmDetectedFeatures::new();
         rt::object!(
             decoder = ModuleDecoderImpl::construct(
                 WasmEnabledFeatures::all(),
                 wire_bytes,
-                &raw mut unused_detected_features,
-                this as *mut ITracer
+                unused_detected_features.p(),
+                self.p().cast()
             )
         );
         let no_verify_functions = false;
-        {
-            rt::temp!(t, Result<shared_ptr<WasmModule>>);
-            ModuleDecoderImpl::decode_module(t.p(), decoder, no_verify_functions);
-            t.live();
-        }
+        rt::object!(Result<shared_ptr<WasmModule>>, t = decoder.decode_module(no_verify_functions));
     }
 }
 
@@ -1292,586 +1132,459 @@ impl ModuleDisassembler {
     // ModuleDisassembler.
 
     pub unsafe fn construct(
-        this: *mut Self,
-        out: *mut MultiLineStringBuilder,
-        module: *const WasmModule,
-        names: *mut NamesProvider,
+        &self,
+        out: Ptr<MultiLineStringBuilder>,
+        module: Ptr<WasmModule>,
+        names: Ptr<NamesProvider>,
         wire_bytes: ModuleWireBytes,
-        allocator: *mut AccountingAllocator,
+        allocator: Ptr<AccountingAllocator>,
         mut offsets_provider: unique_ptr<OffsetsProvider, default_delete<OffsetsProvider>>,
-        function_body_offsets: *mut vector<i32, allocator<i32>>,
+        function_body_offsets: Ptr<vector<i32, allocator<i32>>>,
     ) {
-        let _offsets_provider = rt::guard(&raw mut offsets_provider);
-        (*this).out = out;
-        (*this).module = module;
-        (*this).names = names;
-        (*this).wire_bytes = wire_bytes;
-        (*this).start = (*this).wire_bytes.start();
-        Zone::construct(&raw mut (*this).zone, allocator, c"disassembler zone".as_ptr());
-        (*this).offsets = unique_ptr::with_ptr(unique_ptr::release(&raw mut offsets_provider));
-        (*this).function_body_offsets = function_body_offsets;
-        if !(*this).offsets.to_bool() {
-            unique_ptr::assign_move::<(), (), ()>(
-                &raw mut (*this).offsets,
-                &mut rt::scoped(make_unique_2::<OffsetsProvider>()).0,
-            );
-            OffsetsProvider::collect_offsets((*this).offsets.arrow(), module, (*this).wire_bytes.module_bytes());
+        let _offsets_provider = rt::guard(offsets_provider.p());
+        self.m().out = out;
+        self.m().module = module;
+        self.m().names = names;
+        self.m().wire_bytes = wire_bytes;
+        self.m().start = self.wire_bytes.start();
+        self.zone.construct(allocator, c"disassembler zone".p());
+        self.m().offsets =
+            unique_ptr::<OffsetsProvider, default_delete<OffsetsProvider>>::with_ptr(offsets_provider.release());
+        self.m().function_body_offsets = function_body_offsets;
+        if !self.offsets.to_bool() {
+            self.offsets.assign_move::<(), (), ()>(Ptr::to(&mut rt::scoped(make_unique_offsets_provider()).0));
+            self.offsets.collect_offsets(module, self.wire_bytes.module_bytes());
         }
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).offsets);
-        Zone::destroy(&raw mut (*this).zone);
+    pub unsafe fn destroy(&self) {
+        self.offsets.destroy::<(), (), (), ()>();
+        self.zone.destroy();
     }
 
     pub unsafe fn print_type_definition(
-        this: *mut Self,
+        &self,
         type_index: u32,
         indentation: Indentation,
         index_as_comment: IndexAsComment,
     ) {
-        let offset = OffsetsProvider::type_offset_2((*this).offsets.arrow(), type_index);
-        MultiLineStringBuilder::next_line((*this).out, offset);
-        shl(wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, indentation), c"(type ".as_ptr());
+        let offset = self.offsets.type_offset_2(type_index);
+        self.out.next_line(offset);
+        shl(wasm_disassembler_impl::shl(self.out.cast(), indentation), c"(type ".p());
         let mut num_closing_parens: usize = 2; // One for "(type", one for "(struct" etc.
-        NamesProvider::print_type_name_u32(
-            (*this).names,
-            (*this).out as *mut StringBuilder,
-            type_index,
-            index_as_comment,
-        );
-        let type_ = vector::index(&raw const (*(*this).module).types, type_index as usize);
-        if !(*type_).supertype.eq(NO_SUPER_TYPE) {
-            shl((*this).out as *mut StringBuilder, c" (sub ".as_ptr());
+        self.names.print_type_name_u32(self.out.cast(), type_index, index_as_comment);
+        let type_ = self.module.types.index(type_index as usize);
+        if !type_.supertype.eq(NO_SUPER_TYPE) {
+            shl(self.out.cast(), c" (sub ".p());
             num_closing_parens = num_closing_parens.wrapping_add(1);
-            if (*type_).is_final {
-                shl((*this).out as *mut StringBuilder, c"final ".as_ptr());
+            if type_.is_final {
+                shl(self.out.cast(), c"final ".p());
             }
-            NamesProvider::print_type_name(
-                (*this).names,
-                (*this).out as *mut StringBuilder,
-                (*type_).supertype,
-                IndexAsComment::DontPrintIndex,
-            );
+            self.names.print_type_name(self.out.cast(), type_.supertype, IndexAsComment::DontPrintIndex);
         }
-        if TypeDefinition::is_descriptor(type_) {
-            shl((*this).out as *mut StringBuilder, c" (describes ".as_ptr());
-            NamesProvider::print_type_name(
-                (*this).names,
-                (*this).out as *mut StringBuilder,
-                (*type_).describes,
-                IndexAsComment::DontPrintIndex,
-            );
-            shl((*this).out as *mut StringBuilder, c")".as_ptr());
+        if type_.is_descriptor() {
+            shl(self.out.cast(), c" (describes ".p());
+            self.names.print_type_name(self.out.cast(), type_.describes, IndexAsComment::DontPrintIndex);
+            shl(self.out.cast(), c")".p());
         }
-        if TypeDefinition::has_descriptor(type_) {
-            shl((*this).out as *mut StringBuilder, c" (descriptor ".as_ptr());
-            NamesProvider::print_type_name(
-                (*this).names,
-                (*this).out as *mut StringBuilder,
-                (*type_).descriptor,
-                IndexAsComment::DontPrintIndex,
-            );
-            shl((*this).out as *mut StringBuilder, c")".as_ptr());
+        if type_.has_descriptor() {
+            shl(self.out.cast(), c" (descriptor ".p());
+            self.names.print_type_name(self.out.cast(), type_.descriptor, IndexAsComment::DontPrintIndex);
+            shl(self.out.cast(), c")".p());
         }
-        if (*type_).kind == TypeDefinition::ARRAY {
-            let atype = *(*type_).array_type();
-            shl((*this).out as *mut StringBuilder, c" (array".as_ptr());
-            if *SharedFlag::to_ref(&raw const (*type_).is_shared) {
-                shl((*this).out as *mut StringBuilder, c" shared".as_ptr());
+        if type_.kind == TypeDefinition::ARRAY {
+            let atype = *type_.array_type();
+            shl(self.out.cast(), c" (array".p());
+            if *type_.is_shared.to_ref() {
+                shl(self.out.cast(), c" shared".p());
             }
-            shl((*this).out as *mut StringBuilder, c" (field ".as_ptr());
-            Self::print_mutable_type(this, (*atype).base.mutability(), (*atype).element_type());
+            shl(self.out.cast(), c" (field ".p());
+            self.print_mutable_type(atype.mutability(), atype.element_type());
             num_closing_parens = num_closing_parens.wrapping_add(1); // Closes "(field ...".
-        } else if (*type_).kind == TypeDefinition::STRUCT {
-            let stype = *(*type_).struct_type();
-            shl((*this).out as *mut StringBuilder, c" (struct".as_ptr());
-            if *SharedFlag::to_ref(&raw const (*type_).is_shared) {
-                shl((*this).out as *mut StringBuilder, c" shared".as_ptr());
+        } else if type_.kind == TypeDefinition::STRUCT {
+            let stype = *type_.struct_type();
+            shl(self.out.cast(), c" (struct".p());
+            if *type_.is_shared.to_ref() {
+                shl(self.out.cast(), c" shared".p());
             }
-            let break_lines = StructTypeBase::field_count(stype as *const StructTypeBase) > 2;
+            let break_lines = stype.field_count() > 2;
             let mut i: u32 = 0;
-            while i < StructTypeBase::field_count(stype as *const StructTypeBase) {
-                Self::line_break_or_space(this, break_lines, indentation, offset);
-                shl((*this).out as *mut StringBuilder, c"(field ".as_ptr());
-                NamesProvider::print_field_name(
-                    (*this).names,
-                    (*this).out as *mut StringBuilder,
-                    type_index,
-                    i,
-                    IndexAsComment::DontPrintIndex,
-                );
-                shl((*this).out as *mut StringBuilder, c" ".as_ptr());
-                Self::print_mutable_type(
-                    this,
-                    StructTypeBase::mutability(stype as *const StructTypeBase, i),
-                    StructType::field(stype, i),
-                );
-                shl((*this).out as *mut StringBuilder, c")".as_ptr());
+            while i < stype.field_count() {
+                self.line_break_or_space(break_lines, indentation, offset);
+                shl(self.out.cast(), c"(field ".p());
+                self.names.print_field_name(self.out.cast(), type_index, i, IndexAsComment::DontPrintIndex);
+                shl(self.out.cast(), c" ".p());
+                self.print_mutable_type(stype.mutability(i), stype.field(i));
+                shl(self.out.cast(), c")".p());
                 i += 1;
             }
-        } else if (*type_).kind == TypeDefinition::FUNCTION {
-            let sig = (*type_).function_sig;
-            shl((*this).out as *mut StringBuilder, c" (func".as_ptr());
-            if *SharedFlag::to_ref(&raw const (*type_).is_shared) {
-                shl((*this).out as *mut StringBuilder, c" shared".as_ptr());
+        } else if type_.kind == TypeDefinition::FUNCTION {
+            let sig = type_.function_sig;
+            shl(self.out.cast(), c" (func".p());
+            if *type_.is_shared.to_ref() {
+                shl(self.out.cast(), c" shared".p());
             }
-            let break_lines =
-                FunctionSig::parameter_count_value_type(sig).wrapping_add(FunctionSig::return_count(sig)) > 2;
+            let break_lines = sig.parameter_count().wrapping_add(sig.return_count()) > 2;
             let mut i: u32 = 0;
-            while (i as usize) < FunctionSig::parameter_count_value_type(sig) {
-                Self::line_break_or_space(this, break_lines, indentation, offset);
-                shl((*this).out as *mut StringBuilder, c"(param ".as_ptr());
-                NamesProvider::print_local_name(
-                    (*this).names,
-                    (*this).out as *mut StringBuilder,
-                    type_index,
-                    i,
-                    IndexAsComment::DontPrintIndex,
-                );
-                shl((*this).out as *mut StringBuilder, c" ".as_ptr());
-                NamesProvider::print_value_type(
-                    (*this).names,
-                    (*this).out as *mut StringBuilder,
-                    FunctionSig::get_param(sig, i as usize),
-                );
-                shl((*this).out as *mut StringBuilder, c")".as_ptr());
+            while (i as usize) < sig.parameter_count() {
+                self.line_break_or_space(break_lines, indentation, offset);
+                shl(self.out.cast(), c"(param ".p());
+                self.names.print_local_name(self.out.cast(), type_index, i, IndexAsComment::DontPrintIndex);
+                shl(self.out.cast(), c" ".p());
+                self.names.print_value_type(self.out.cast(), sig.get_param(i as usize));
+                shl(self.out.cast(), c")".p());
                 i = i.wrapping_add(1);
             }
             let mut i: u32 = 0;
-            while (i as usize) < FunctionSig::return_count(sig) {
-                Self::line_break_or_space(this, break_lines, indentation, offset);
-                shl((*this).out as *mut StringBuilder, c"(result ".as_ptr());
-                NamesProvider::print_value_type(
-                    (*this).names,
-                    (*this).out as *mut StringBuilder,
-                    FunctionSig::get_return(sig, i as usize),
-                );
-                shl((*this).out as *mut StringBuilder, c")".as_ptr());
+            while (i as usize) < sig.return_count() {
+                self.line_break_or_space(break_lines, indentation, offset);
+                shl(self.out.cast(), c"(result ".p());
+                self.names.print_value_type(self.out.cast(), sig.get_return(i as usize));
+                shl(self.out.cast(), c")".p());
                 i = i.wrapping_add(1);
             }
         }
-        let parens: *const i8 = c")))))".as_ptr();
+        let parens = c")))))".p();
         rt::dcheck!(num_closing_parens <= 5);
-        StringBuilder::write_2((*this).out as *mut StringBuilder, parens, num_closing_parens);
+        self.out.write_2(parens, num_closing_parens);
     }
 
-    pub unsafe fn print_module(this: *mut Self, mut indentation: Indentation, max_mb: usize) {
+    pub unsafe fn print_module(&self, indentation: Indentation, max_mb: usize) {
         // 0. General infrastructure.
         // We don't store import/export information on {WasmTag} currently.
-        let num_tags = vector::size(&raw const (*(*this).module).tags);
-        rt::object!(exported_tags = VectorBool::construct_with_bool(num_tags, &false));
-        for ex in rt::each(
-            vector::begin(&raw const (*(*this).module).export_table).__i,
-            vector::end(&raw const (*(*this).module).export_table).__i,
-        ) {
-            if (*ex).kind == EXTERNAL_TAG {
-                __bit_reference::assign(&mut VectorBool::index_mut(exported_tags, (*ex).index as usize), true);
+        let num_tags = self.module.tags.size();
+        rt::object!(exported_tags = VectorBool::construct_with_bool(num_tags, Ptr::to(&mut false)));
+        for ex in rt::each(self.module.export_table.begin().__i, self.module.export_table.end().__i) {
+            if ex.kind == EXTERNAL_TAG {
+                Ptr::to(&mut exported_tags.index_mut(ex.index as usize)).assign(true);
             }
         }
         // I. Module name.
-        shl(wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, indentation), c"(module".as_ptr());
-        if (*(*this).module).name.is_set() {
-            shl((*this).out as *mut StringBuilder, c" $".as_ptr());
-            let name_start = (*this).start.offset((*(*this).module).name.offset() as isize);
-            StringBuilder::write(
-                (*this).out as *mut StringBuilder,
-                name_start,
-                (*(*this).module).name.length() as usize,
-            );
+        shl(wasm_disassembler_impl::shl(self.out.cast(), indentation), c"(module".p());
+        if self.module.name.is_set() {
+            shl(self.out.cast(), c" $".p());
+            let name_start = self.start.offset(self.module.name.offset() as isize);
+            self.out.write(name_start, self.module.name.length() as usize);
         }
-        Indentation::increase(&raw mut indentation);
+        indentation.increase();
         // II. Types
         let mut recgroup_index: u32 = 0;
-        let mut recgroup = OffsetsProvider::recgroup((*this).offsets.arrow(), recgroup_index);
+        let mut recgroup = self.offsets.recgroup(recgroup_index);
         recgroup_index = recgroup_index.wrapping_add(1);
         let mut in_explicit_recgroup = false;
         let mut i: u32 = 0;
-        while (i as usize) < vector::size(&raw const (*(*this).module).types) {
+        while (i as usize) < self.module.types.size() {
             'next: {
                 // No need to check {recgroup.valid()}, as the comparison will simply
                 // never be true otherwise.
                 while i == recgroup.start_type_index {
-                    MultiLineStringBuilder::next_line((*this).out, recgroup.offset);
-                    shl(wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, indentation), c"(rec".as_ptr());
+                    self.out.next_line(recgroup.offset);
+                    shl(wasm_disassembler_impl::shl(self.out.cast(), indentation), c"(rec".p());
                     if recgroup.end_type_index == i {
                         // Empty recgroup.
-                        shl((*this).out as *mut StringBuilder, c")".as_ptr());
+                        shl(self.out.cast(), c")".p());
                         rt::dcheck!(!in_explicit_recgroup);
-                        recgroup = OffsetsProvider::recgroup((*this).offsets.arrow(), recgroup_index);
+                        recgroup = self.offsets.recgroup(recgroup_index);
                         recgroup_index = recgroup_index.wrapping_add(1);
                     } else {
                         in_explicit_recgroup = true;
-                        Indentation::increase(&raw mut indentation);
+                        indentation.increase();
                         break;
                     }
                 }
                 if SKIP_FUNCTION_TYPES_IN_TYPE_SECTION
-                    && WasmModule::has_signature((*this).module, ModuleTypeIndex { base: TypeIndex { index: i } })
+                    && self.module.has_signature(ModuleTypeIndex { base: TypeIndex { index: i } })
                     && !in_explicit_recgroup
                 {
                     break 'next;
                 }
-                Self::print_type_definition(this, i, indentation, INDICES_AS_COMMENTS);
+                self.print_type_definition(i, indentation, INDICES_AS_COMMENTS);
                 if in_explicit_recgroup && i == recgroup.end_type_index.wrapping_sub(1) {
                     in_explicit_recgroup = false;
-                    Indentation::decrease(&raw mut indentation);
+                    indentation.decrease();
                     // The end of a recgroup is implicit in the wire bytes, so repeat the
                     // previous line's offset for it.
-                    let offset = MultiLineStringBuilder::current_line_bytecode_offset((*this).out);
-                    MultiLineStringBuilder::next_line((*this).out, offset);
-                    shl(wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, indentation), c")".as_ptr());
-                    recgroup = OffsetsProvider::recgroup((*this).offsets.arrow(), recgroup_index);
+                    let offset = self.out.current_line_bytecode_offset();
+                    self.out.next_line(offset);
+                    shl(wasm_disassembler_impl::shl(self.out.cast(), indentation), c")".p());
+                    recgroup = self.offsets.recgroup(recgroup_index);
                     recgroup_index = recgroup_index.wrapping_add(1);
                 }
             }
             i = i.wrapping_add(1);
         }
-        while OffsetsProviderRecGroup::valid(&raw mut recgroup) {
+        while recgroup.valid() {
             // There could be empty recgroups at the end of the type section.
             // DCHECK_GE(recgroup.start_type_index, module->types.size());
             rt::dcheck!(recgroup.start_type_index == recgroup.end_type_index);
-            MultiLineStringBuilder::next_line((*this).out, recgroup.offset);
-            shl(wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, indentation), c"(rec)".as_ptr());
-            recgroup = OffsetsProvider::recgroup((*this).offsets.arrow(), recgroup_index);
+            self.out.next_line(recgroup.offset);
+            shl(wasm_disassembler_impl::shl(self.out.cast(), indentation), c"(rec)".p());
+            recgroup = self.offsets.recgroup(recgroup_index);
             recgroup_index = recgroup_index.wrapping_add(1);
         }
         // III. Imports
         let mut i: u32 = 0;
-        while (i as usize) < vector::size(&raw const (*(*this).module).import_table) {
-            let import = vector::index(&raw const (*(*this).module).import_table, i as usize);
-            MultiLineStringBuilder::next_line(
-                (*this).out,
-                OffsetsProvider::import_offset_2((*this).offsets.arrow(), i),
-            );
-            wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, indentation);
-            match (*import).kind {
+        while (i as usize) < self.module.import_table.size() {
+            let import = self.module.import_table.index(i as usize);
+            self.out.next_line(self.offsets.import_offset_2(i));
+            wasm_disassembler_impl::shl(self.out.cast(), indentation);
+            match import.kind {
                 EXTERNAL_TABLE => {
-                    shl((*this).out as *mut StringBuilder, c"(table ".as_ptr());
-                    NamesProvider::print_table_name(
-                        (*this).names,
-                        (*this).out as *mut StringBuilder,
-                        (*import).index,
-                        INDICES_AS_COMMENTS,
-                    );
-                    let table = vector::index(&raw const (*(*this).module).tables, (*import).index as usize);
-                    if (*table).exported {
-                        Self::print_export_name(this, EXTERNAL_TABLE, (*import).index);
+                    shl(self.out.cast(), c"(table ".p());
+                    self.names.print_table_name(self.out.cast(), import.index, INDICES_AS_COMMENTS);
+                    let table = self.module.tables.index(import.index as usize);
+                    if table.exported {
+                        self.print_export_name(EXTERNAL_TABLE, import.index);
                     }
-                    Self::print_import_name(this, import);
-                    Self::print_table(this, table);
+                    self.print_import_name(import);
+                    self.print_table(table);
                 }
                 EXTERNAL_FUNCTION | EXTERNAL_EXACT_FUNCTION => {
-                    shl((*this).out as *mut StringBuilder, c"(func ".as_ptr());
-                    NamesProvider::print_function_name(
-                        (*this).names,
-                        (*this).out as *mut StringBuilder,
-                        (*import).index,
+                    shl(self.out.cast(), c"(func ".p());
+                    self.names.print_function_name(
+                        self.out.cast(),
+                        import.index,
                         FunctionNamesBehavior::DevTools,
                         INDICES_AS_COMMENTS,
                     );
-                    let func = vector::index(&raw const (*(*this).module).functions, (*import).index as usize);
+                    let func = self.module.functions.index(import.index as usize);
                     // Exports always use non-exact EXTERNAL_FUNCTION, because exact
                     // exports would provide no benefit.
-                    if (*func).exported {
-                        Self::print_export_name(this, EXTERNAL_FUNCTION, (*import).index);
+                    if func.exported {
+                        self.print_export_name(EXTERNAL_FUNCTION, import.index);
                     }
-                    Self::print_import_name(this, import);
-                    if (*import).kind == EXTERNAL_EXACT_FUNCTION {
-                        shl((*this).out as *mut StringBuilder, c"(exact ".as_ptr());
+                    self.print_import_name(import);
+                    if import.kind == EXTERNAL_EXACT_FUNCTION {
+                        shl(self.out.cast(), c"(exact ".p());
                     }
                     print_signature_one_line(
-                        (*this).out as *mut StringBuilder,
-                        (*func).sig,
-                        (*import).index,
-                        (*this).names,
+                        self.out.cast(),
+                        func.sig,
+                        import.index,
+                        self.names,
                         false,
                         IndexAsComment::DontPrintIndex,
                     );
-                    if (*import).kind == EXTERNAL_EXACT_FUNCTION {
-                        shl((*this).out as *mut StringBuilder, c")".as_ptr());
+                    if import.kind == EXTERNAL_EXACT_FUNCTION {
+                        shl(self.out.cast(), c")".p());
                     }
                 }
                 EXTERNAL_GLOBAL => {
-                    shl((*this).out as *mut StringBuilder, c"(global ".as_ptr());
-                    NamesProvider::print_global_name(
-                        (*this).names,
-                        (*this).out as *mut StringBuilder,
-                        (*import).index,
-                        INDICES_AS_COMMENTS,
-                    );
-                    let global = vector::index(&raw const (*(*this).module).globals, (*import).index as usize);
-                    if (*global).exported {
-                        Self::print_export_name(this, EXTERNAL_GLOBAL, (*import).index);
+                    shl(self.out.cast(), c"(global ".p());
+                    self.names.print_global_name(self.out.cast(), import.index, INDICES_AS_COMMENTS);
+                    let global = self.module.globals.index(import.index as usize);
+                    if global.exported {
+                        self.print_export_name(EXTERNAL_GLOBAL, import.index);
                     }
-                    Self::print_import_name(this, import);
-                    Self::print_global(this, global);
+                    self.print_import_name(import);
+                    self.print_global(global);
                 }
                 EXTERNAL_MEMORY => {
-                    shl((*this).out as *mut StringBuilder, c"(memory ".as_ptr());
-                    NamesProvider::print_memory_name(
-                        (*this).names,
-                        (*this).out as *mut StringBuilder,
-                        (*import).index,
-                        INDICES_AS_COMMENTS,
-                    );
-                    if (*vector::index(&raw const (*(*this).module).memories, (*import).index as usize)).exported {
-                        Self::print_export_name(this, EXTERNAL_MEMORY, 0);
+                    shl(self.out.cast(), c"(memory ".p());
+                    self.names.print_memory_name(self.out.cast(), import.index, INDICES_AS_COMMENTS);
+                    if self.module.memories.index(import.index as usize).exported {
+                        self.print_export_name(EXTERNAL_MEMORY, 0);
                     }
-                    Self::print_import_name(this, import);
-                    Self::print_memory(
-                        this,
-                        vector::index(&raw const (*(*this).module).memories, (*import).index as usize),
-                    );
+                    self.print_import_name(import);
+                    self.print_memory(self.module.memories.index(import.index as usize));
                 }
                 EXTERNAL_TAG => {
-                    shl((*this).out as *mut StringBuilder, c"(tag ".as_ptr());
-                    NamesProvider::print_tag_name(
-                        (*this).names,
-                        (*this).out as *mut StringBuilder,
-                        (*import).index,
-                        INDICES_AS_COMMENTS,
-                    );
-                    Self::print_import_name(this, import);
-                    if VectorBool::index_mut(exported_tags, (*import).index as usize).to_bool() {
-                        Self::print_export_name(this, EXTERNAL_TAG, (*import).index);
+                    shl(self.out.cast(), c"(tag ".p());
+                    self.names.print_tag_name(self.out.cast(), import.index, INDICES_AS_COMMENTS);
+                    self.print_import_name(import);
+                    if exported_tags.index_mut(import.index as usize).to_bool() {
+                        self.print_export_name(EXTERNAL_TAG, import.index);
                     }
-                    Self::print_tag_signature(
-                        this,
-                        (*vector::index(&raw const (*(*this).module).tags, (*import).index as usize)).sig,
-                    );
+                    self.print_tag_signature(self.module.tags.index(import.index as usize).sig);
                 }
                 _ => {}
             }
-            shl((*this).out as *mut StringBuilder, c")".as_ptr());
+            shl(self.out.cast(), c")".p());
             i = i.wrapping_add(1);
         }
         // IV. Tables
-        let mut i = (*(*this).module).num_imported_tables;
-        while (i as usize) < vector::size(&raw const (*(*this).module).tables) {
-            let table = vector::index(&raw const (*(*this).module).tables, i as usize);
-            rt::dcheck!(!(*table).imported);
-            MultiLineStringBuilder::next_line((*this).out, OffsetsProvider::table_offset_2((*this).offsets.arrow(), i));
-            shl(wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, indentation), c"(table ".as_ptr());
-            NamesProvider::print_table_name((*this).names, (*this).out as *mut StringBuilder, i, INDICES_AS_COMMENTS);
-            if (*table).exported {
-                Self::print_export_name(this, EXTERNAL_TABLE, i);
+        let mut i = self.module.num_imported_tables;
+        while (i as usize) < self.module.tables.size() {
+            let table = self.module.tables.index(i as usize);
+            rt::dcheck!(!table.imported);
+            self.out.next_line(self.offsets.table_offset_2(i));
+            shl(wasm_disassembler_impl::shl(self.out.cast(), indentation), c"(table ".p());
+            self.names.print_table_name(self.out.cast(), i, INDICES_AS_COMMENTS);
+            if table.exported {
+                self.print_export_name(EXTERNAL_TABLE, i);
             }
-            Self::print_table(this, table);
-            shl((*this).out as *mut StringBuilder, c")".as_ptr());
+            self.print_table(table);
+            shl(self.out.cast(), c")".p());
             i = i.wrapping_add(1);
         }
         // V. Memories
-        let num_memories = vector::size(&raw const (*(*this).module).memories) as u32;
+        let num_memories = self.module.memories.size() as u32;
         for memory_index in 0..num_memories {
-            let memory = vector::index(&raw const (*(*this).module).memories, memory_index as usize);
-            if (*memory).imported {
+            let memory = self.module.memories.index(memory_index as usize);
+            if memory.imported {
                 continue;
             }
-            MultiLineStringBuilder::next_line((*this).out, OffsetsProvider::memory_offset((*this).offsets.arrow()));
-            shl(wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, indentation), c"(memory ".as_ptr());
-            NamesProvider::print_memory_name(
-                (*this).names,
-                (*this).out as *mut StringBuilder,
-                memory_index,
-                INDICES_AS_COMMENTS,
-            );
-            if (*memory).exported {
-                Self::print_export_name(this, EXTERNAL_MEMORY, memory_index);
+            self.out.next_line(self.offsets.memory_offset());
+            shl(wasm_disassembler_impl::shl(self.out.cast(), indentation), c"(memory ".p());
+            self.names.print_memory_name(self.out.cast(), memory_index, INDICES_AS_COMMENTS);
+            if memory.exported {
+                self.print_export_name(EXTERNAL_MEMORY, memory_index);
             }
-            Self::print_memory(this, memory);
-            shl((*this).out as *mut StringBuilder, c")".as_ptr());
+            self.print_memory(memory);
+            shl(self.out.cast(), c")".p());
         }
         // VI.Tags
-        let mut i = (*(*this).module).num_imported_tags;
-        while (i as usize) < vector::size(&raw const (*(*this).module).tags) {
-            let tag = vector::index(&raw const (*(*this).module).tags, i as usize);
-            MultiLineStringBuilder::next_line((*this).out, OffsetsProvider::tag_offset_2((*this).offsets.arrow(), i));
-            shl(wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, indentation), c"(tag ".as_ptr());
-            NamesProvider::print_tag_name((*this).names, (*this).out as *mut StringBuilder, i, INDICES_AS_COMMENTS);
-            if VectorBool::index_mut(exported_tags, i as usize).to_bool() {
-                Self::print_export_name(this, EXTERNAL_TAG, i);
+        let mut i = self.module.num_imported_tags;
+        while (i as usize) < self.module.tags.size() {
+            let tag = self.module.tags.index(i as usize);
+            self.out.next_line(self.offsets.tag_offset_2(i));
+            shl(wasm_disassembler_impl::shl(self.out.cast(), indentation), c"(tag ".p());
+            self.names.print_tag_name(self.out.cast(), i, INDICES_AS_COMMENTS);
+            if exported_tags.index_mut(i as usize).to_bool() {
+                self.print_export_name(EXTERNAL_TAG, i);
             }
-            Self::print_tag_signature(this, (*tag).sig);
-            shl((*this).out as *mut StringBuilder, c")".as_ptr());
+            self.print_tag_signature(tag.sig);
+            shl(self.out.cast(), c")".p());
             i = i.wrapping_add(1);
         }
         // VII. String literals
-        let num_strings = vector::size(&raw const (*(*this).module).stringref_literals);
+        let num_strings = self.module.stringref_literals.size();
         let mut i: u32 = 0;
         while (i as usize) < num_strings {
-            let lit = *vector::index(&raw const (*(*this).module).stringref_literals, i as usize);
-            MultiLineStringBuilder::next_line(
-                (*this).out,
-                OffsetsProvider::string_offset_2((*this).offsets.arrow(), i),
-            );
-            shl(wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, indentation), c"(string \"".as_ptr());
-            Self::print_string(this, lit.source);
-            shl_i8((*this).out as *mut StringBuilder, b'"' as i8);
+            let lit = *self.module.stringref_literals.index(i as usize);
+            self.out.next_line(self.offsets.string_offset_2(i));
+            shl(wasm_disassembler_impl::shl(self.out.cast(), indentation), c"(string \"".p());
+            self.print_string(lit.source);
+            shl_i8(self.out.cast(), b'"' as i8);
             if !matches!(INDICES_AS_COMMENTS, IndexAsComment::DontPrintIndex) {
-                shl(shl_u32(shl((*this).out as *mut StringBuilder, c" (;".as_ptr()), i), c";)".as_ptr());
+                shl(shl_u32(shl(self.out.cast(), c" (;".p()), i), c";)".p());
             }
-            shl((*this).out as *mut StringBuilder, c")".as_ptr());
+            shl(self.out.cast(), c")".p());
             i = i.wrapping_add(1);
         }
         // VIII. Globals
-        let mut i = (*(*this).module).num_imported_globals;
-        while (i as usize) < vector::size(&raw const (*(*this).module).globals) {
-            let global = vector::index(&raw const (*(*this).module).globals, i as usize);
-            rt::dcheck!(!(*global).imported);
-            MultiLineStringBuilder::next_line(
-                (*this).out,
-                OffsetsProvider::global_offset_2((*this).offsets.arrow(), i),
-            );
-            shl(wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, indentation), c"(global ".as_ptr());
-            NamesProvider::print_global_name((*this).names, (*this).out as *mut StringBuilder, i, INDICES_AS_COMMENTS);
-            if (*global).exported {
-                Self::print_export_name(this, EXTERNAL_GLOBAL, i);
+        let mut i = self.module.num_imported_globals;
+        while (i as usize) < self.module.globals.size() {
+            let global = self.module.globals.index(i as usize);
+            rt::dcheck!(!global.imported);
+            self.out.next_line(self.offsets.global_offset_2(i));
+            shl(wasm_disassembler_impl::shl(self.out.cast(), indentation), c"(global ".p());
+            self.names.print_global_name(self.out.cast(), i, INDICES_AS_COMMENTS);
+            if global.exported {
+                self.print_export_name(EXTERNAL_GLOBAL, i);
             }
-            Self::print_global(this, global);
-            Self::print_init_expression(this, &raw const (*global).init, (*global).type_);
-            shl((*this).out as *mut StringBuilder, c")".as_ptr());
+            self.print_global(global);
+            self.print_init_expression(global.init.p(), global.type_);
+            shl(self.out.cast(), c")".p());
             i = i.wrapping_add(1);
         }
         // IX. Start
-        if (*(*this).module).start_function_index >= 0 {
-            MultiLineStringBuilder::next_line((*this).out, OffsetsProvider::start_offset((*this).offsets.arrow()));
-            shl(wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, indentation), c"(start ".as_ptr());
-            NamesProvider::print_function_name(
-                (*this).names,
-                (*this).out as *mut StringBuilder,
-                (*(*this).module).start_function_index as u32,
+        if self.module.start_function_index >= 0 {
+            self.out.next_line(self.offsets.start_offset());
+            shl(wasm_disassembler_impl::shl(self.out.cast(), indentation), c"(start ".p());
+            self.names.print_function_name(
+                self.out.cast(),
+                self.module.start_function_index as u32,
                 FunctionNamesBehavior::DevTools,
                 IndexAsComment::DontPrintIndex,
             );
-            shl((*this).out as *mut StringBuilder, c")".as_ptr());
+            shl(self.out.cast(), c")".p());
         }
         // X. Elements
         let mut i: u32 = 0;
-        while (i as usize) < vector::size(&raw const (*(*this).module).elem_segments) {
+        while (i as usize) < self.module.elem_segments.size() {
             {
-                let elem = vector::index(&raw const (*(*this).module).elem_segments, i as usize);
-                MultiLineStringBuilder::next_line(
-                    (*this).out,
-                    OffsetsProvider::element_offset_2((*this).offsets.arrow(), i),
-                );
-                shl(wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, indentation), c"(elem ".as_ptr());
-                NamesProvider::print_element_segment_name(
-                    (*this).names,
-                    (*this).out as *mut StringBuilder,
-                    i,
-                    INDICES_AS_COMMENTS,
-                );
-                if matches!((*elem).status, WasmElemSegmentStatus::StatusDeclarative) {
-                    shl((*this).out as *mut StringBuilder, c" declare".as_ptr());
-                } else if matches!((*elem).status, WasmElemSegmentStatus::StatusActive) {
-                    if (*elem).table_index != 0 {
-                        shl((*this).out as *mut StringBuilder, c" (table ".as_ptr());
-                        NamesProvider::print_table_name(
-                            (*this).names,
-                            (*this).out as *mut StringBuilder,
-                            (*elem).table_index,
-                            IndexAsComment::DontPrintIndex,
-                        );
-                        shl((*this).out as *mut StringBuilder, c")".as_ptr());
+                let elem = self.module.elem_segments.index(i as usize);
+                self.out.next_line(self.offsets.element_offset_2(i));
+                shl(wasm_disassembler_impl::shl(self.out.cast(), indentation), c"(elem ".p());
+                self.names.print_element_segment_name(self.out.cast(), i, INDICES_AS_COMMENTS);
+                if matches!(elem.status, WasmElemSegmentStatus::StatusDeclarative) {
+                    shl(self.out.cast(), c" declare".p());
+                } else if matches!(elem.status, WasmElemSegmentStatus::StatusActive) {
+                    if elem.table_index != 0 {
+                        shl(self.out.cast(), c" (table ".p());
+                        self.names.print_table_name(self.out.cast(), elem.table_index, IndexAsComment::DontPrintIndex);
+                        shl(self.out.cast(), c")".p());
                     }
-                    Self::print_init_expression(this, &raw const (*elem).offset, WASM_I32.to_value_type());
+                    self.print_init_expression(elem.offset.p(), WASM_I32.to_value_type());
                 }
-                shl((*this).out as *mut StringBuilder, c" ".as_ptr());
-                if *SharedFlag::to_ref(&raw const (*elem).shared) {
-                    shl((*this).out as *mut StringBuilder, c"shared ".as_ptr());
+                shl(self.out.cast(), c" ".p());
+                if *elem.shared.to_ref() {
+                    shl(self.out.cast(), c"shared ".p());
                 }
-                NamesProvider::print_value_type((*this).names, (*this).out as *mut StringBuilder, (*elem).type_);
+                self.names.print_value_type(self.out.cast(), elem.type_);
                 let mut unused_detected_features = WasmDetectedFeatures::new();
                 rt::object!(
                     decoder = ModuleDecoderImpl::construct(
                         WasmEnabledFeatures::all(),
-                        (*this).wire_bytes.module_bytes(),
-                        &raw mut unused_detected_features,
+                        self.wire_bytes.module_bytes(),
+                        unused_detected_features.p(),
                         *NO_TRACE.p()
                     )
                 );
-                Decoder::consume_bytes(decoder as *mut Decoder, (*elem).elements_wire_bytes_offset, c"skip".as_ptr());
+                decoder.consume_bytes(elem.elements_wire_bytes_offset, c"skip".p());
                 let mut j: usize = 0;
-                while j < (*elem).element_count as usize {
-                    let entry = ModuleDecoderImpl::consume_element_segment_entry(
-                        decoder,
-                        (*this).module as *mut WasmModule,
-                        elem,
-                    );
-                    Self::print_init_expression(this, &raw const entry, (*elem).type_);
+                while j < elem.element_count as usize {
+                    let entry = decoder.consume_element_segment_entry(self.module, elem);
+                    self.print_init_expression(entry.p(), elem.type_);
                     j += 1;
                 }
-                shl((*this).out as *mut StringBuilder, c")".as_ptr());
+                shl(self.out.cast(), c")".p());
             }
             i = i.wrapping_add(1);
         }
         // For the FunctionBodyDisassembler, we flip the convention: {next_line} is
         // now called *after* printing something, instead of before.
-        if StringBuilder::length((*this).out as *const StringBuilder) != 0 {
-            MultiLineStringBuilder::next_line((*this).out, 0);
+        if self.out.length() != 0 {
+            self.out.next_line(0);
         }
         // XI. Code / function bodies.
-        if !(*this).function_body_offsets.is_null() {
-            let num_defined_functions = vector::size(&raw const (*(*this).module).functions)
-                .wrapping_sub((*(*this).module).num_imported_functions as usize);
-            vector::reserve((*this).function_body_offsets, num_defined_functions.wrapping_mul(2));
+        if !self.function_body_offsets.is_null() {
+            let num_defined_functions =
+                self.module.functions.size().wrapping_sub(self.module.num_imported_functions as usize);
+            self.function_body_offsets.reserve(num_defined_functions.wrapping_mul(2));
         }
-        let mut i = (*(*this).module).num_imported_functions;
-        while (i as usize) < vector::size(&raw const (*(*this).module).functions) {
+        let mut i = self.module.num_imported_functions;
+        while (i as usize) < self.module.functions.size() {
             {
-                let func = vector::index(&raw const (*(*this).module).functions, i as usize);
-                MultiLineStringBuilder::set_current_line_bytecode_offset((*this).out, (*func).code.offset());
-                shl(wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, indentation), c"(func ".as_ptr());
-                NamesProvider::print_function_name(
-                    (*this).names,
-                    (*this).out as *mut StringBuilder,
+                let func = self.module.functions.index(i as usize);
+                self.out.set_current_line_bytecode_offset(func.code.offset());
+                shl(wasm_disassembler_impl::shl(self.out.cast(), indentation), c"(func ".p());
+                self.names.print_function_name(
+                    self.out.cast(),
                     i,
                     FunctionNamesBehavior::DevTools,
                     INDICES_AS_COMMENTS,
                 );
-                if (*func).exported {
-                    Self::print_export_name(this, EXTERNAL_FUNCTION, i);
+                if func.exported {
+                    self.print_export_name(EXTERNAL_FUNCTION, i);
                 }
-                print_signature_one_line(
-                    (*this).out as *mut StringBuilder,
-                    (*func).sig,
-                    i,
-                    (*this).names,
-                    true,
-                    INDICES_AS_COMMENTS,
-                );
-                MultiLineStringBuilder::next_line((*this).out, (*func).code.offset());
+                print_signature_one_line(self.out.cast(), func.sig, i, self.names, true, INDICES_AS_COMMENTS);
+                self.out.next_line(func.code.offset());
                 let mut detected = WasmDetectedFeatures::new();
-                let code = (*this).wire_bytes.get_function_bytes(func);
+                let code = self.wire_bytes.get_function_bytes(func);
                 rt::object!(
                     d = FunctionBodyDisassembler::construct(
-                        &raw mut (*this).zone,
-                        (*this).module,
+                        self.zone.p(),
+                        self.module,
                         i,
-                        &raw mut detected,
-                        (*func).sig,
+                        detected.p(),
+                        func.sig,
                         code.begin(),
                         code.end(),
-                        (*func).code.offset(),
-                        (*this).wire_bytes,
-                        (*this).names
+                        func.code.offset(),
+                        self.wire_bytes,
+                        self.names
                     )
                 );
                 let mut first_instruction_offset: u32 = 0;
-                FunctionBodyDisassembler::decode_as_wat(
-                    d,
-                    (*this).out,
-                    indentation,
-                    FunctionHeader::SkipHeader,
-                    &raw mut first_instruction_offset,
-                );
-                if !(*this).function_body_offsets.is_null() {
-                    vector::push_back((*this).function_body_offsets, first_instruction_offset as i32);
-                    vector::push_back((*this).function_body_offsets, Decoder::pc_offset(d as *const Decoder) as i32);
+                d.decode_as_wat(self.out, indentation, FunctionHeader::SkipHeader, first_instruction_offset.p());
+                if !self.function_body_offsets.is_null() {
+                    self.function_body_offsets.push_back_move(first_instruction_offset as i32);
+                    self.function_body_offsets.push_back_move(d.pc_offset() as i32);
                 }
-                if MultiLineStringBuilder::approximate_size_mb((*this).out) > max_mb {
-                    shl((*this).out as *mut StringBuilder, c"<truncated...>".as_ptr());
+                if self.out.approximate_size_mb() > max_mb {
+                    shl(self.out.cast(), c"<truncated...>".p());
                     return;
                 }
             }
@@ -1879,195 +1592,172 @@ impl ModuleDisassembler {
         }
         // XII. Data
         let mut i: u32 = 0;
-        while (i as usize) < vector::size(&raw const (*(*this).module).data_segments) {
-            let data = vector::index(&raw const (*(*this).module).data_segments, i as usize);
-            MultiLineStringBuilder::set_current_line_bytecode_offset(
-                (*this).out,
-                OffsetsProvider::data_offset_2((*this).offsets.arrow(), i),
-            );
-            shl(wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, indentation), c"(data".as_ptr());
+        while (i as usize) < self.module.data_segments.size() {
+            let data = self.module.data_segments.index(i as usize);
+            self.out.set_current_line_bytecode_offset(self.offsets.data_offset_2(i));
+            shl(wasm_disassembler_impl::shl(self.out.cast(), indentation), c"(data".p());
             if !SKIP_DATA_SEGMENT_NAMES {
-                shl((*this).out as *mut StringBuilder, c" ".as_ptr());
-                NamesProvider::print_data_segment_name(
-                    (*this).names,
-                    (*this).out as *mut StringBuilder,
-                    i,
-                    INDICES_AS_COMMENTS,
-                );
+                shl(self.out.cast(), c" ".p());
+                self.names.print_data_segment_name(self.out.cast(), i, INDICES_AS_COMMENTS);
             }
-            if *SharedFlag::to_ref(&raw const (*data).shared) {
-                shl((*this).out as *mut StringBuilder, c" shared".as_ptr());
+            if *data.shared.to_ref() {
+                shl(self.out.cast(), c" shared".p());
             }
-            if (*data).active {
-                let type_ = (if WasmMemory::is_memory64(vector::index(
-                    &raw const (*(*this).module).memories,
-                    (*data).memory_index as usize,
-                )) {
+            if data.active {
+                let type_ = (if self.module.memories.index(data.memory_index as usize).is_memory64() {
                     WASM_I64
                 } else {
                     WASM_I32
                 })
                 .to_value_type();
-                Self::print_init_expression(this, &raw const (*data).dest_addr, type_);
+                self.print_init_expression(data.dest_addr.p(), type_);
             }
-            shl((*this).out as *mut StringBuilder, c" \"".as_ptr());
-            Self::print_string(this, (*data).source);
-            shl((*this).out as *mut StringBuilder, c"\")".as_ptr());
-            MultiLineStringBuilder::next_line((*this).out, 0);
-            if MultiLineStringBuilder::approximate_size_mb((*this).out) > max_mb {
-                shl((*this).out as *mut StringBuilder, c"<truncated...>".as_ptr());
+            shl(self.out.cast(), c" \"".p());
+            self.print_string(data.source);
+            shl(self.out.cast(), c"\")".p());
+            self.out.next_line(0);
+            if self.out.approximate_size_mb() > max_mb {
+                shl(self.out.cast(), c"<truncated...>".p());
                 return;
             }
             i = i.wrapping_add(1);
         }
-        Indentation::decrease(&raw mut indentation);
-        MultiLineStringBuilder::set_current_line_bytecode_offset((*this).out, (*this).wire_bytes.length() as u32);
-        shl(wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, indentation), c")".as_ptr()); // End of the module.
-        MultiLineStringBuilder::next_line((*this).out, 0);
+        indentation.decrease();
+        self.out.set_current_line_bytecode_offset(self.wire_bytes.length() as u32);
+        shl(wasm_disassembler_impl::shl(self.out.cast(), indentation), c")".p()); // End of the module.
+        self.out.next_line(0);
     }
 
-    pub unsafe fn print_import_name(this: *mut Self, import: *const WasmImport) {
-        shl((*this).out as *mut StringBuilder, c" (import \"".as_ptr());
-        Self::print_string(this, (*import).module_name);
-        shl((*this).out as *mut StringBuilder, c"\" \"".as_ptr());
-        Self::print_string(this, (*import).field_name);
-        shl((*this).out as *mut StringBuilder, c"\")".as_ptr());
+    pub unsafe fn print_import_name(&self, import: Ptr<WasmImport>) {
+        shl(self.out.cast(), c" (import \"".p());
+        self.print_string(import.module_name);
+        shl(self.out.cast(), c"\" \"".p());
+        self.print_string(import.field_name);
+        shl(self.out.cast(), c"\")".p());
     }
 
-    pub unsafe fn print_export_name(this: *mut Self, kind: ImportExportKindCode, index: u32) {
-        for ex in rt::each(
-            vector::begin(&raw const (*(*this).module).export_table).__i,
-            vector::end(&raw const (*(*this).module).export_table).__i,
-        ) {
-            if (*ex).kind != kind || (*ex).index != index {
+    pub unsafe fn print_export_name(&self, kind: ImportExportKindCode, index: u32) {
+        for ex in rt::each(self.module.export_table.begin().__i, self.module.export_table.end().__i) {
+            if ex.kind != kind || ex.index != index {
                 continue;
             }
-            shl((*this).out as *mut StringBuilder, c" (export \"".as_ptr());
-            Self::print_string_as_json(this, (*ex).name);
-            shl((*this).out as *mut StringBuilder, c"\")".as_ptr());
+            shl(self.out.cast(), c" (export \"".p());
+            self.print_string_as_json(ex.name);
+            shl(self.out.cast(), c"\")".p());
         }
     }
 
-    pub unsafe fn print_mutable_type(this: *mut Self, mutability: bool, type_: ValueType) {
+    pub unsafe fn print_mutable_type(&self, mutability: bool, type_: ValueType) {
         if mutability {
-            shl((*this).out as *mut StringBuilder, c"(mut ".as_ptr());
+            shl(self.out.cast(), c"(mut ".p());
         }
-        NamesProvider::print_value_type((*this).names, (*this).out as *mut StringBuilder, type_);
+        self.names.print_value_type(self.out.cast(), type_);
         if mutability {
-            shl((*this).out as *mut StringBuilder, c")".as_ptr());
+            shl(self.out.cast(), c")".p());
         }
     }
 
-    pub unsafe fn print_table(this: *mut Self, table: *const WasmTable) {
-        if *SharedFlag::to_ref(&raw const (*table).shared) {
-            shl((*this).out as *mut StringBuilder, c" shared".as_ptr());
+    pub unsafe fn print_table(&self, table: Ptr<WasmTable>) {
+        if *table.shared.to_ref() {
+            shl(self.out.cast(), c" shared".p());
         }
-        shl(shl_u32(shl((*this).out as *mut StringBuilder, c" ".as_ptr()), (*table).initial_size), c" ".as_ptr());
-        if (*table).has_maximum_size {
-            shl(shl_usize((*this).out as *mut StringBuilder, (*table).maximum_size), c" ".as_ptr());
+        shl(shl_u32(shl(self.out.cast(), c" ".p()), table.initial_size), c" ".p());
+        if table.has_maximum_size {
+            shl(shl_usize(self.out.cast(), table.maximum_size), c" ".p());
         }
-        NamesProvider::print_value_type((*this).names, (*this).out as *mut StringBuilder, (*table).type_);
+        self.names.print_value_type(self.out.cast(), table.type_);
     }
 
-    pub unsafe fn print_memory(this: *mut Self, memory: *const WasmMemory) {
-        shl_u32(shl((*this).out as *mut StringBuilder, c" ".as_ptr()), (*memory).initial_pages);
-        if (*memory).has_maximum_pages {
-            shl_usize(shl((*this).out as *mut StringBuilder, c" ".as_ptr()), (*memory).maximum_pages);
+    pub unsafe fn print_memory(&self, memory: Ptr<WasmMemory>) {
+        shl_u32(shl(self.out.cast(), c" ".p()), memory.initial_pages);
+        if memory.has_maximum_pages {
+            shl_usize(shl(self.out.cast(), c" ".p()), memory.maximum_pages);
         }
-        if *SharedFlag::to_ref(&raw const (*memory).is_shared) {
-            shl((*this).out as *mut StringBuilder, c" shared".as_ptr());
+        if *memory.is_shared.to_ref() {
+            shl(self.out.cast(), c" shared".p());
         }
     }
 
-    pub unsafe fn print_global(this: *mut Self, global: *const WasmGlobal) {
-        shl((*this).out as *mut StringBuilder, c" ".as_ptr());
-        if *SharedFlag::to_ref(&raw const (*global).shared) {
-            shl((*this).out as *mut StringBuilder, c"shared ".as_ptr());
+    pub unsafe fn print_global(&self, global: Ptr<WasmGlobal>) {
+        shl(self.out.cast(), c" ".p());
+        if *global.shared.to_ref() {
+            shl(self.out.cast(), c"shared ".p());
         }
-        Self::print_mutable_type(this, (*global).mutability, (*global).type_);
+        self.print_mutable_type(global.mutability, global.type_);
     }
 
-    pub unsafe fn print_init_expression(this: *mut Self, init: *const ConstantExpression, expected_type: ValueType) {
-        match (*init).kind() {
+    pub unsafe fn print_init_expression(&self, init: Ptr<ConstantExpression>, expected_type: ValueType) {
+        match init.kind() {
             ConstantExpressionKind::Empty => {}
             ConstantExpressionKind::I32Const => {
-                shl(
-                    shl_i32(shl((*this).out as *mut StringBuilder, c" (i32.const ".as_ptr()), (*init).i32_value()),
-                    c")".as_ptr(),
-                );
+                shl(shl_i32(shl(self.out.cast(), c" (i32.const ".p()), init.i32_value()), c")".p());
             }
             ConstantExpressionKind::RefNull => {
-                shl((*this).out as *mut StringBuilder, c" (ref.null ".as_ptr());
-                NamesProvider::print_heap_type((*this).names, (*this).out as *mut StringBuilder, (*init).type_());
-                shl((*this).out as *mut StringBuilder, c")".as_ptr());
+                shl(self.out.cast(), c" (ref.null ".p());
+                self.names.print_heap_type(self.out.cast(), init.type_());
+                shl(self.out.cast(), c")".p());
             }
             ConstantExpressionKind::RefFunc => {
-                shl((*this).out as *mut StringBuilder, c" (ref.func ".as_ptr());
-                NamesProvider::print_function_name(
-                    (*this).names,
-                    (*this).out as *mut StringBuilder,
-                    (*init).index(),
+                shl(self.out.cast(), c" (ref.func ".p());
+                self.names.print_function_name(
+                    self.out.cast(),
+                    init.index(),
                     FunctionNamesBehavior::DevTools,
                     IndexAsComment::DontPrintIndex,
                 );
-                shl((*this).out as *mut StringBuilder, c")".as_ptr());
+                shl(self.out.cast(), c")".p());
             }
             ConstantExpressionKind::WireBytesRef => {
-                let ref_ = ConstantExpression::wire_bytes_ref(init);
-                let start = (*this).start.offset(ref_.offset() as isize);
-                let end = (*this).start.offset(ref_.end_offset() as isize);
-                let mut sig = rt::room!(FixedSizeSignature<ValueType, 1, 0, 1>);
-                FixedSizeSignature0::returns(&raw mut sig, expected_type);
+                let ref_ = init.wire_bytes_ref();
+                let start = self.start.offset(ref_.offset() as isize);
+                let end = self.start.offset(ref_.end_offset() as isize);
+                rt::local!(FixedSizeSignature<ValueType, 1, 0, 1>, mut sig = FixedSizeSignature0::<ValueType>::returns(expected_type));
                 let mut detected = WasmDetectedFeatures::new();
                 rt::object!(
                     d = FunctionBodyDisassembler::construct(
-                        &raw mut (*this).zone,
-                        (*this).module,
+                        self.zone.p(),
+                        self.module,
                         0,
-                        &raw mut detected,
-                        &raw mut sig as *const FunctionSig,
+                        detected.p(),
+                        sig.p().cast(),
                         start,
                         end,
                         ref_.offset(),
-                        (*this).wire_bytes,
-                        (*this).names
+                        self.wire_bytes,
+                        self.names
                     )
                 );
-                FunctionBodyDisassembler::decode_global_initializer(d, (*this).out as *mut StringBuilder);
+                d.decode_global_initializer(self.out.cast());
             }
         }
     }
 
-    pub unsafe fn print_tag_signature(this: *mut Self, sig: *const FunctionSig) {
+    pub unsafe fn print_tag_signature(&self, sig: Ptr<FunctionSig>) {
         let mut i: u32 = 0;
-        while (i as usize) < FunctionSig::parameter_count_value_type(sig) {
-            shl((*this).out as *mut StringBuilder, c" (param ".as_ptr());
-            NamesProvider::print_value_type(
-                (*this).names,
-                (*this).out as *mut StringBuilder,
-                FunctionSig::get_param(sig, i as usize),
-            );
-            shl((*this).out as *mut StringBuilder, c")".as_ptr());
+        while (i as usize) < sig.parameter_count() {
+            shl(self.out.cast(), c" (param ".p());
+            self.names.print_value_type(self.out.cast(), sig.get_param(i as usize));
+            shl(self.out.cast(), c")".p());
             i = i.wrapping_add(1);
         }
     }
 
-    pub unsafe fn print_string(this: *mut Self, ref_: WireBytesRef) {
+    pub unsafe fn print_string(&self, ref_: WireBytesRef) {
         print_string_raw(
-            (*this).out as *mut StringBuilder,
-            (*this).start.offset(ref_.offset() as isize),
-            (*this).start.offset(ref_.end_offset() as isize),
+            self.out.cast(),
+            self.start.offset(ref_.offset() as isize),
+            self.start.offset(ref_.end_offset() as isize),
         );
     }
 
     /// This mimics legacy wasmparser behavior. It might be a questionable choice,
     /// but we'll follow suit for now.
-    pub unsafe fn print_string_as_json(this: *mut Self, ref_: WireBytesRef) {
-        print_string_as_json((*this).out as *mut StringBuilder, (*this).start, ref_);
+    pub unsafe fn print_string_as_json(&self, ref_: WireBytesRef) {
+        print_string_as_json(self.out.cast(), self.start, ref_);
     }
 }
 
-pub unsafe fn print_string_as_json(out: *mut StringBuilder, start: *const u8, ref_: WireBytesRef) {
+pub unsafe fn print_string_as_json(out: Ptr<StringBuilder>, start: Ptr<u8>, ref_: WireBytesRef) {
     let mut ptr = start.offset(ref_.offset() as isize);
     while ptr < start.offset(ref_.end_offset() as isize) {
         let b = *ptr;
@@ -2075,19 +1765,19 @@ pub unsafe fn print_string_as_json(out: *mut StringBuilder, start: *const u8, re
             match b {
                 // clang-format off
                 8 => {
-                    shl(out, c"\\b".as_ptr());
+                    shl(out, c"\\b".p());
                 }
                 b'\t' => {
-                    shl(out, c"\\t".as_ptr());
+                    shl(out, c"\\t".p());
                 }
                 b'\n' => {
-                    shl(out, c"\\n".as_ptr());
+                    shl(out, c"\\n".p());
                 }
                 12 => {
-                    shl(out, c"\\f".as_ptr());
+                    shl(out, c"\\f".p());
                 }
                 b'\r' => {
-                    shl(out, c"\\r".as_ptr());
+                    shl(out, c"\\r".p());
                 }
                 b' ' => {
                     shl_i8(out, b' ' as i8);
@@ -2096,42 +1786,34 @@ pub unsafe fn print_string_as_json(out: *mut StringBuilder, start: *const u8, re
                     shl_i8(out, b'!' as i8);
                 }
                 b'"' => {
-                    shl(out, c"\\\"".as_ptr());
+                    shl(out, c"\\\"".p());
                 }
                 // clang-format on
                 _ => {
                     shl_i8(
-                        shl_i8(
-                            shl(out, c"\\u00".as_ptr()),
-                            *(HEX_CHARS.p() as *const i8).offset((b as i32 >> 4) as isize),
-                        ),
-                        *(HEX_CHARS.p() as *const i8).offset((b & 0xF) as isize),
+                        shl_i8(shl(out, c"\\u00".p()), *HEX_CHARS.p().cast::<i8>().offset((b as i32 >> 4) as isize)),
+                        *HEX_CHARS.p().cast::<i8>().offset((b & 0xF) as isize),
                     );
                 }
             }
         } else if b != 127 && b != 92 {
             shl_i8(out, b as i8);
         } else if b == 92 {
-            shl(out, c"\\\\".as_ptr());
+            shl(out, c"\\\\".p());
         } else {
-            shl(out, c"\\x7F".as_ptr());
+            shl(out, c"\\x7F".p());
         }
         ptr = ptr.add(1);
     }
 }
 
 impl ModuleDisassembler {
-    pub unsafe fn line_break_or_space(
-        this: *mut Self,
-        break_lines: bool,
-        mut indentation: Indentation,
-        byte_offset: u32,
-    ) {
+    pub unsafe fn line_break_or_space(&self, break_lines: bool, indentation: Indentation, byte_offset: u32) {
         if break_lines {
-            MultiLineStringBuilder::next_line((*this).out, byte_offset);
-            wasm_disassembler_impl::shl((*this).out as *mut StringBuilder, Indentation::extra(&raw mut indentation, 2));
+            self.out.next_line(byte_offset);
+            wasm_disassembler_impl::shl(self.out.cast(), indentation.extra(2));
         } else {
-            shl((*this).out as *mut StringBuilder, c" ".as_ptr());
+            shl(self.out.cast(), c" ".p());
         }
     }
 }

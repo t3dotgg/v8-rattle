@@ -6,14 +6,14 @@
 
 use std::ptr;
 use crate::include::cppgc::allocation::{
-    AdditionalBytes, AllocationDispatcher, CanContainMixins, New, New_2, make_garbage_collected,
-    make_garbage_collected_5, make_garbage_collected_allocation_handle_5, make_garbage_collected_with_additional_bytes,
+    AdditionalBytes, New, New_2, make_garbage_collected, make_garbage_collected_4,
+    make_garbage_collected_allocation_handle, make_garbage_collected_with_additional_bytes,
 };
 use crate::include::cppgc::garbage_collected::GarbageCollected;
-use crate::include::cppgc::internal::finalizer_trait::Dtor;
 use crate::include::cppgc::internal::pointer_policies::{DijkstraWriteBarrierPolicy, StrongPersistentPolicy};
 use crate::include::cppgc::member::BasicMember;
 use crate::include::cppgc::persistent::BasicPersistent;
+use crate::include::cppgc::trace_trait::DynTrace;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::memory::{
@@ -21,42 +21,34 @@ use crate::lib::memory::{
 };
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::opaque::{StrongMemberTag, WeakMemberTag};
 use crate::src::base::logging::v8_fatal;
 use crate::src::heap::cppgc_internal::globals::{ALLOCATION_GRANULARITY, AccessMode, PAGE_SIZE};
 use crate::src::heap::cppgc_internal::heap::Heap;
-use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_config::GCConfig;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
-use crate::src::heap::cppgc_internal::heap_visitor::{HeapVisitor, VisitHeapObjectHeader};
+use crate::src::heap::cppgc_internal::heap_visitor::HeapVisitor;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
 use crate::src::heap::cppgc_internal::object_view::ObjectView;
 use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
-use crate::src::heap::cppgc_internal::stats_collector::StatsCollector;
-use crate::src::heap::cppgc_internal::sweeper::Sweeper;
-use crate::test_::unittests::copies::include::cppgc::allocation::make_garbage_collected_super_class;
 use crate::test_::unittests::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_207_VALUE, SOURCE_LOCATION_IMPL_233_VALUE, SOURCE_LOCATION_IMPL_244_VALUE,
-    SOURCE_LOCATION_IMPL_395_VALUE, SOURCE_LOCATION_IMPL_463_VALUE, SOURCE_LOCATION_IMPL_575_VALUE,
+    SOURCE_LOCATION_IMPL_103_VALUE, SOURCE_LOCATION_IMPL_187_VALUE, SOURCE_LOCATION_IMPL_189_VALUE,
+    SOURCE_LOCATION_IMPL_390_VALUE, SOURCE_LOCATION_IMPL_441_VALUE, SOURCE_LOCATION_IMPL_517_VALUE,
 };
-use crate::test_::unittests::copies::src::base::logging::cmp_gt_impl_u32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_workloads_test;
 use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2, expect_eq_6,
+    expect_true,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -64,30 +56,26 @@ pub struct WorkloadsTest {
     pub base: TestWithHeap,
 }
 
+rt::derives!(WorkloadsTest, base: TestWithHeap);
+
 impl WorkloadsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeap::construct(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = rt::table!(WORKLOADS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeap::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WORKLOADS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithHeap::destroy(this as *mut TestWithHeap); }
+    pub unsafe fn destroy(&self) { TestWithHeap::destroy(self); }
 
     #[inline]
-    pub unsafe fn conservative_gc(this: *mut Self) {
-        Heap::collect_garbage(
-            Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap)),
-            GCConfig::conservative_atomic_config(),
-        );
+    pub unsafe fn conservative_gc(&self) {
+        Heap::from_mut(self.get_heap()).collect_garbage(GCConfig::conservative_atomic_config());
     }
 
     #[inline]
-    pub unsafe fn precise_gc(this: *mut Self) {
-        Heap::collect_garbage(
-            Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap)),
-            GCConfig::precise_atomic_config(),
-        );
+    pub unsafe fn precise_gc(&self) {
+        Heap::from_mut(self.get_heap()).collect_garbage(GCConfig::precise_atomic_config());
     }
 }
 
@@ -106,15 +94,18 @@ pub static WORKLOADS_TEST_VTABLE: rt::Const<(rt::VTable<WorkloadsTestVtable>,)> 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WorkloadsTestVtable {
-        destroy: WorkloadsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WorkloadsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -128,141 +119,98 @@ impl PointsBack {
     #[inline]
     pub unsafe fn new() -> Self {
         let this = Self { back_pointer: BasicMember::new() };
-        *ALIVE_COUNT.p() = (*ALIVE_COUNT.p()).wrapping_add(1);
+        *ALIVE_COUNT.p().m() = (*ALIVE_COUNT.p()).wrapping_add(1);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { *ALIVE_COUNT.p() = (*ALIVE_COUNT.p()).wrapping_sub(1); }
+    pub unsafe fn destroy(&self) { *ALIVE_COUNT.p().m() = (*ALIVE_COUNT.p()).wrapping_sub(1); }
 
     #[inline]
-    pub unsafe fn set_back_pointer(this: *mut Self, back_pointer: *mut SuperClass) {
-        <BasicMember<SuperClass, WeakMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(
-            &raw mut (*this).back_pointer,
-            back_pointer,
-        );
-    }
+    pub unsafe fn set_back_pointer(&self, back_pointer: Ptr<SuperClass>) { self.back_pointer.assign_ptr(back_pointer); }
 
     #[inline]
-    pub unsafe fn back_pointer(this: *const Self) -> *mut SuperClass {
-        BasicMember::to_ptr(&raw const (*this).back_pointer)
-    }
+    pub unsafe fn back_pointer(&self) -> Ptr<SuperClass> { self.back_pointer.to_ptr() }
 
     #[inline]
-    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::trace_super_class(visitor, &raw const (*this).back_pointer);
-    }
+    pub unsafe fn trace(&self, visitor: Ptr<Visitor>) { visitor.trace_super_class(self.back_pointer.p()); }
 }
 
 rt::forward!(PointsBack as New: new() -> Self = Self::new);
-rt::forward!(PointsBack as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 pub static ALIVE_COUNT: rt::Global<i32> = rt::Global::new(0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SuperClass {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub points_back: BasicMember<PointsBack, StrongMemberTag, DijkstraWriteBarrierPolicy>,
 }
 
 impl SuperClass {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, points_back: *mut PointsBack) {
-        (*this).vptr = rt::table!(SUPER_CLASS_VTABLE);
-        BasicMember::construct(&raw mut (*this).points_back, points_back);
-        PointsBack::set_back_pointer(BasicMember::arrow(&raw const (*this).points_back), this);
-        *SUPER_CLASS_ALIVE_COUNT.p() = (*SUPER_CLASS_ALIVE_COUNT.p()).wrapping_add(1);
+    pub unsafe fn construct(&self, points_back: Ptr<PointsBack>) {
+        self.m().vptr = Ptr::new(rt::table!(SUPER_CLASS_VTABLE));
+        self.points_back.construct(points_back);
+        self.points_back.set_back_pointer(self.p());
+        *SUPER_CLASS_ALIVE_COUNT.p().m() = (*SUPER_CLASS_ALIVE_COUNT.p()).wrapping_add(1);
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_destroy(this: *mut Self) { ((**(this as *const *const SuperClassVtable)).destroy)(this) }
+    pub unsafe fn dyn_destroy(&self) { ((*self.p().cast::<Ptr<SuperClassVtable>>()).destroy)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = rt::table!(SUPER_CLASS_VTABLE);
-        *SUPER_CLASS_ALIVE_COUNT.p() = (*SUPER_CLASS_ALIVE_COUNT.p()).wrapping_sub(1);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(SUPER_CLASS_VTABLE));
+        *SUPER_CLASS_ALIVE_COUNT.p().m() = (*SUPER_CLASS_ALIVE_COUNT.p()).wrapping_sub(1);
     }
 
     #[inline]
     pub unsafe fn invoke_conservative_gc_and_expect(
-        this: *mut Self,
-        test: *mut WorkloadsTest,
-        target: *mut Self,
-        points_back: *mut PointsBack,
+        &self,
+        test: Ptr<WorkloadsTest>,
+        target: Ptr<Self>,
+        points_back: Ptr<PointsBack>,
         super_class_count: i32,
     ) {
-        WorkloadsTest::conservative_gc(test);
+        test.conservative_gc();
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"points_back".as_ptr(),
-                c"target->GetPointsBack()".as_ptr(),
-                &raw const points_back,
-                &Self::get_points_back(target),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<PointsBack>, Ptr<PointsBack>, ()>(c"points_back".p(), c"target->GetPointsBack()".p(), points_back.p(), Ptr::to(&mut target.get_points_back())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".p(),
                         71,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"super_class_count".as_ptr(),
-                c"SuperClass::alive_count_".as_ptr(),
-                &raw const super_class_count,
-                SUPER_CLASS_ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        72,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_2!(
+            super_class_count.p(),
+            SUPER_CLASS_ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"super_class_count",
+            c"SuperClass::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            72
+        );
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_trace(this: *const Self, visitor: *mut Visitor) {
-        ((**(this as *const *const SuperClassVtable)).trace)(this, visitor)
+    pub unsafe fn dyn_trace(&self, visitor: Ptr<Visitor>) {
+        ((*self.p().cast::<Ptr<SuperClassVtable>>()).trace)(self.p().raw(), visitor.raw())
     }
 
     #[inline]
-    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::trace(visitor, &raw const (*this).points_back);
-    }
+    pub unsafe fn trace(&self, visitor: Ptr<Visitor>) { visitor.trace(self.points_back.p()); }
 
     #[inline]
-    pub unsafe fn get_points_back(this: *const Self) -> *mut PointsBack {
-        BasicMember::get(&raw const (*this).points_back)
-    }
+    pub unsafe fn get_points_back(&self) -> Ptr<PointsBack> { self.points_back.get() }
 }
 
 #[repr(C)]
@@ -277,16 +225,18 @@ pub static SUPER_CLASS_VTABLE: rt::Const<(rt::VTable<SuperClassVtable>,)> = rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: SuperClassVtable {
-        destroy: SuperClass::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            SuperClass::destroy(p0);
-            GarbageCollected::<SuperClass>::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            GarbageCollected::<SuperClass>::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        trace: SuperClass::trace,
+        trace: |p0, p1| unsafe { (*p0).trace(Ptr::new(p1)) },
     },
 },));
 
-rt::forward!(SuperClass as Dtor: dtor(this: *mut Self) = Self::dyn_destroy);
+rt::derives!(SuperClass as GarbageCollected<SuperClass>);
+
+rt::forward!(SuperClass as DynTrace: dyn_trace(&self, visitor: Ptr<Visitor>) = Self::dyn_trace);
 
 pub static SUPER_CLASS_ALIVE_COUNT: rt::Global<i32> = rt::Global::new(0);
 
@@ -300,49 +250,45 @@ impl SubData {
     #[inline]
     pub unsafe fn new() -> Self {
         let this = Self { _empty: 0 };
-        *SUB_DATA_ALIVE_COUNT.p() = (*SUB_DATA_ALIVE_COUNT.p()).wrapping_add(1);
+        *SUB_DATA_ALIVE_COUNT.p().m() = (*SUB_DATA_ALIVE_COUNT.p()).wrapping_add(1);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { *SUB_DATA_ALIVE_COUNT.p() = (*SUB_DATA_ALIVE_COUNT.p()).wrapping_sub(1); }
+    pub unsafe fn destroy(&self) { *SUB_DATA_ALIVE_COUNT.p().m() = (*SUB_DATA_ALIVE_COUNT.p()).wrapping_sub(1); }
 }
 
 rt::forward!(SubData as New_2: new() -> Self = Self::new);
-rt::forward!(SubData as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 pub static SUB_DATA_ALIVE_COUNT: rt::Global<i32> = rt::Global::new(0);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SubClass {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub points_back: BasicMember<PointsBack, StrongMemberTag, DijkstraWriteBarrierPolicy>,
     pub data: BasicMember<SubData, StrongMemberTag, DijkstraWriteBarrierPolicy>,
 }
 
 impl SubClass {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, allocation_handle: *mut AllocationHandle, points_back: *mut PointsBack) {
-        SuperClass::construct(this as *mut SuperClass, points_back);
-        (*this).vptr = rt::table!(SUB_CLASS_VTABLE);
-        BasicMember::construct(
-            &raw mut (*this).data,
-            make_garbage_collected_allocation_handle_5::<SubData>(allocation_handle),
-        );
-        *SUB_CLASS_ALIVE_COUNT.p() = (*SUB_CLASS_ALIVE_COUNT.p()).wrapping_add(1);
+    pub unsafe fn construct(&self, allocation_handle: Ptr<AllocationHandle>, points_back: Ptr<PointsBack>) {
+        SuperClass::construct(self, points_back);
+        self.m().vptr = Ptr::new(rt::table!(SUB_CLASS_VTABLE));
+        self.data.construct(make_garbage_collected::<SubData>(allocation_handle));
+        *SUB_CLASS_ALIVE_COUNT.p().m() = (*SUB_CLASS_ALIVE_COUNT.p()).wrapping_add(1);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *SUB_CLASS_ALIVE_COUNT.p() = (*SUB_CLASS_ALIVE_COUNT.p()).wrapping_sub(1);
-        SuperClass::destroy(this as *mut SuperClass);
+    pub unsafe fn destroy(&self) {
+        *SUB_CLASS_ALIVE_COUNT.p().m() = (*SUB_CLASS_ALIVE_COUNT.p()).wrapping_sub(1);
+        SuperClass::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::trace(visitor, &raw const (*this).data);
-        SuperClass::trace(this as *const SuperClass, visitor);
+    pub unsafe fn trace(&self, visitor: Ptr<Visitor>) {
+        visitor.trace(self.data.p());
+        SuperClass::trace(self, visitor);
     }
 }
 
@@ -358,16 +304,16 @@ pub static SUB_CLASS_VTABLE: rt::Const<(rt::VTable<SubClassVtable>,)> = rt::Cons
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: SubClassVtable {
-        destroy: SubClass::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            SubClass::destroy(p0);
-            GarbageCollected::<SuperClass>::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            GarbageCollected::<SuperClass>::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        trace: SubClass::trace,
+        trace: |p0, p1| unsafe { (*p0).trace(Ptr::new(p1)) },
     },
 },));
 
-rt::forward!(SubClass as Dtor: dtor(this: *mut Self) = Self::destroy);
+rt::derives!(SubClass as SuperClass);
 
 pub static SUB_CLASS_ALIVE_COUNT: rt::Global<i32> = rt::Global::new(0);
 
@@ -377,850 +323,363 @@ pub struct WorkloadsTestTransitionTest {
     pub base: WorkloadsTest,
 }
 
+rt::derives!(WorkloadsTestTransitionTest, base: WorkloadsTest);
+
 impl WorkloadsTestTransitionTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        *ALIVE_COUNT.p() = 0;
-        *SUPER_CLASS_ALIVE_COUNT.p() = 0;
-        *SUB_CLASS_ALIVE_COUNT.p() = 0;
-        *SUB_DATA_ALIVE_COUNT.p() = 0;
+    pub unsafe fn test_body(&self) {
+        *ALIVE_COUNT.p().m() = 0;
+        *SUPER_CLASS_ALIVE_COUNT.p().m() = 0;
+        *SUB_CLASS_ALIVE_COUNT.p().m() = 0;
+        *SUB_DATA_ALIVE_COUNT.p().m() = 0;
         rt::object!(
             points_back1 = BasicPersistent::<PointsBack, StrongPersistentPolicy>::construct_points_back(
-                make_garbage_collected::<
-                    PointsBack,
-                    AllocationDispatcher<PointsBack, { CanContainMixins::No as i32 }>,
-                    0,
-                >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_463_VALUE.p() })
+                make_garbage_collected::<PointsBack>(self.get_allocation_handle()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_441_VALUE.p() })
             )
         );
         rt::object!(
             points_back2 = BasicPersistent::<PointsBack, StrongPersistentPolicy>::construct_points_back(
-                make_garbage_collected::<
-                    PointsBack,
-                    AllocationDispatcher<PointsBack, { CanContainMixins::No as i32 }>,
-                    0,
-                >(TestWithHeap::get_allocation_handle(&raw const (*this).base.base)),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_233_VALUE.p() })
+                make_garbage_collected::<PointsBack>(self.get_allocation_handle()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_517_VALUE.p() })
             )
         );
         rt::object!(
             super_class = BasicPersistent::<SuperClass, StrongPersistentPolicy>::construct_super_class(
-                make_garbage_collected_super_class(
-                    TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-                    points_back1
-                ),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_207_VALUE.p() })
+                make_garbage_collected_4::<SuperClass, _, _>(self.get_allocation_handle(), points_back1),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_187_VALUE.p() })
             )
         );
         rt::object!(
             sub_class = BasicPersistent::<SubClass, StrongPersistentPolicy>::construct_sub_class(
-                make_garbage_collected_5::<SubClass, _, _, _, _>(
-                    TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-                    TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
+                make_garbage_collected_allocation_handle::<SubClass, _, _, _, _>(
+                    self.get_allocation_handle(),
+                    self.get_allocation_handle(),
                     points_back2
                 ),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_244_VALUE.p() })
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_189_VALUE.p() })
             )
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"2".as_ptr(),
-                c"PointsBack::alive_count_".as_ptr(),
-                &2,
-                ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        135,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"2".as_ptr(),
-                c"SuperClass::alive_count_".as_ptr(),
-                &2,
-                SUPER_CLASS_ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        136,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"SubClass::alive_count_".as_ptr(),
-                &1,
-                SUB_CLASS_ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        137,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"SubData::alive_count_".as_ptr(),
-                &1,
-                SUB_DATA_ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        138,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        WorkloadsTest::precise_gc(this as *mut WorkloadsTest);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"2".as_ptr(),
-                c"PointsBack::alive_count_".as_ptr(),
-                &2,
-                ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        141,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"2".as_ptr(),
-                c"SuperClass::alive_count_".as_ptr(),
-                &2,
-                SUPER_CLASS_ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        142,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"SubClass::alive_count_".as_ptr(),
-                &1,
-                SUB_CLASS_ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        143,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"SubData::alive_count_".as_ptr(),
-                &1,
-                SUB_DATA_ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        144,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        SuperClass::invoke_conservative_gc_and_expect(
-            BasicPersistent::arrow(super_class),
-            this as *mut WorkloadsTest,
-            BasicPersistent::release(super_class),
-            BasicPersistent::get(points_back1),
-            2,
+        expect_eq!(
+            Ptr::to(&mut 2),
+            ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"2",
+            c"PointsBack::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            135
         );
-        WorkloadsTest::precise_gc(this as *mut WorkloadsTest);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"2".as_ptr(),
-                c"PointsBack::alive_count_".as_ptr(),
-                &2,
-                ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        149,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"SuperClass::alive_count_".as_ptr(),
-                &1,
-                SUPER_CLASS_ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        150,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"SubClass::alive_count_".as_ptr(),
-                &1,
-                SUB_CLASS_ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        151,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"SubData::alive_count_".as_ptr(),
-                &1,
-                SUB_DATA_ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        152,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"points_back1->BackPointer()".as_ptr(),
-                ptr::null_mut(),
-                PointsBack::back_pointer(BasicPersistent::arrow(points_back1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        153,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BasicPersistent::release(points_back1);
-        WorkloadsTest::precise_gc(this as *mut WorkloadsTest);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"PointsBack::alive_count_".as_ptr(),
-                &1,
-                ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        157,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"SuperClass::alive_count_".as_ptr(),
-                &1,
-                SUPER_CLASS_ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        158,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"SubClass::alive_count_".as_ptr(),
-                &1,
-                SUB_CLASS_ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        159,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"SubData::alive_count_".as_ptr(),
-                &1,
-                SUB_DATA_ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        160,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        SuperClass::invoke_conservative_gc_and_expect(
-            BasicPersistent::arrow(sub_class) as *mut SuperClass,
-            this as *mut WorkloadsTest,
-            BasicPersistent::release(sub_class) as *mut SuperClass,
-            BasicPersistent::get(points_back2),
-            1,
+        expect_eq!(
+            Ptr::to(&mut 2),
+            SUPER_CLASS_ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"2",
+            c"SuperClass::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            136
         );
-        WorkloadsTest::precise_gc(this as *mut WorkloadsTest);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"PointsBack::alive_count_".as_ptr(),
-                &1,
-                ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        165,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"SuperClass::alive_count_".as_ptr(),
-                &0,
-                SUPER_CLASS_ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        166,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"SubClass::alive_count_".as_ptr(),
-                &0,
-                SUB_CLASS_ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        167,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"SubData::alive_count_".as_ptr(),
-                &0,
-                SUB_DATA_ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        168,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"points_back2->BackPointer()".as_ptr(),
-                ptr::null_mut(),
-                PointsBack::back_pointer(BasicPersistent::arrow(points_back2)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        169,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BasicPersistent::release(points_back2);
-        WorkloadsTest::precise_gc(this as *mut WorkloadsTest);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"PointsBack::alive_count_".as_ptr(),
-                &0,
-                ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        173,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"SuperClass::alive_count_".as_ptr(),
-                &0,
-                SUPER_CLASS_ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        174,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"SubClass::alive_count_".as_ptr(),
-                &0,
-                SUB_CLASS_ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        175,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"SubData::alive_count_".as_ptr(),
-                &0,
-                SUB_DATA_ALIVE_COUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        176,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"super_class".as_ptr(),
-                c"sub_class".as_ptr(),
-                super_class,
-                sub_class,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        178,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut 1),
+            SUB_CLASS_ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"1",
+            c"SubClass::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            137
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            SUB_DATA_ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"1",
+            c"SubData::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            138
+        );
+        self.precise_gc();
+        expect_eq!(
+            Ptr::to(&mut 2),
+            ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"2",
+            c"PointsBack::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            141
+        );
+        expect_eq!(
+            Ptr::to(&mut 2),
+            SUPER_CLASS_ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"2",
+            c"SuperClass::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            142
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            SUB_CLASS_ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"1",
+            c"SubClass::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            143
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            SUB_DATA_ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"1",
+            c"SubData::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            144
+        );
+        super_class.invoke_conservative_gc_and_expect(self.p().cast(), super_class.release(), points_back1.get(), 2);
+        self.precise_gc();
+        expect_eq!(
+            Ptr::to(&mut 2),
+            ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"2",
+            c"PointsBack::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            149
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            SUPER_CLASS_ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"1",
+            c"SuperClass::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            150
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            SUB_CLASS_ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"1",
+            c"SubClass::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            151
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            SUB_DATA_ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"1",
+            c"SubData::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            152
+        );
+        expect_eq_6!(
+            Ptr::null(),
+            points_back1.back_pointer(),
+            SuperClass,
+            c"points_back1->BackPointer()",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            153
+        );
+        points_back1.release();
+        self.precise_gc();
+        expect_eq!(
+            Ptr::to(&mut 1),
+            ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"1",
+            c"PointsBack::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            157
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            SUPER_CLASS_ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"1",
+            c"SuperClass::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            158
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            SUB_CLASS_ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"1",
+            c"SubClass::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            159
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            SUB_DATA_ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"1",
+            c"SubData::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            160
+        );
+        sub_class.invoke_conservative_gc_and_expect(self.p().cast(), sub_class.release().cast(), points_back2.get(), 1);
+        self.precise_gc();
+        expect_eq!(
+            Ptr::to(&mut 1),
+            ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"1",
+            c"PointsBack::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            165
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            SUPER_CLASS_ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"0",
+            c"SuperClass::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            166
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            SUB_CLASS_ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"0",
+            c"SubClass::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            167
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            SUB_DATA_ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"0",
+            c"SubData::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            168
+        );
+        expect_eq_6!(
+            Ptr::null(),
+            points_back2.back_pointer(),
+            SuperClass,
+            c"points_back2->BackPointer()",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            169
+        );
+        points_back2.release();
+        self.precise_gc();
+        expect_eq!(
+            Ptr::to(&mut 0),
+            ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"0",
+            c"PointsBack::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            173
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            SUPER_CLASS_ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"0",
+            c"SuperClass::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            174
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            SUB_CLASS_ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"0",
+            c"SubClass::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            175
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            SUB_DATA_ALIVE_COUNT.p(),
+            i32,
+            i32,
+            c"0",
+            c"SubData::alive_count_",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            176
+        );
+        expect_eq_2!(super_class, sub_class, BasicPersistent<SuperClass, StrongPersistentPolicy>, BasicPersistent<SubClass, StrongPersistentPolicy>, c"super_class", c"sub_class", c"../../test/unittests/heap/cppgc/workloads-unittest.cc", 178);
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"WorkloadsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Transition".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"WorkloadsTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Transition".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/heap/cppgc/workloads-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    121,
                 ))
                 .0,
-                121,
-            ))
-            .0,
+            ),
             get_type_id_workloads_test(),
             SuiteApiResolver::<WorkloadsTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/workloads-unittest.cc".p(),
                 121,
             ),
             SuiteApiResolver::<WorkloadsTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/workloads-unittest.cc".p(),
                 121,
             ),
-            UniquePtrWorkloadsTestTransitionTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrWorkloadsTestTransitionTest>(
                     TestFactoryImpl::<WorkloadsTestTransitionTest>::new_workloads_test_transition_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl WorkloadsTestTransitionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WorkloadsTest::construct(this as *mut WorkloadsTest);
-        *(this as *mut *const rt::Table) = rt::table!(WORKLOADS_TEST_TRANSITION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WorkloadsTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WORKLOADS_TEST_TRANSITION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WorkloadsTest::destroy(this as *mut WorkloadsTest); }
+    pub unsafe fn destroy(&self) { WorkloadsTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1239,15 +698,18 @@ pub static WORKLOADS_TEST_TRANSITION_TEST_VTABLE: rt::Const<(rt::VTable<Workload
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WorkloadsTestTransitionTestVtable {
-            destroy: WorkloadsTestTransitionTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WorkloadsTestTransitionTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: WorkloadsTestTransitionTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1259,8 +721,8 @@ pub struct DynamicallySizedObject {
 
 impl DynamicallySizedObject {
     #[inline]
-    pub unsafe fn create(allocation_handle: *mut AllocationHandle, size: u32) -> *mut Self {
-        let _cmp = cmp_gt_impl_u32(size, size_of::<Self>());
+    pub unsafe fn create(allocation_handle: Ptr<AllocationHandle>, size: u32) -> Ptr<Self> {
+        let _cmp = size as usize > size_of::<Self>();
         rt::check!(_cmp, v8_fatal, c"size > sizeof(DynamicallySizedObject)");
         make_garbage_collected_with_additional_bytes::<Self>(
             allocation_handle,
@@ -1269,7 +731,7 @@ impl DynamicallySizedObject {
     }
 
     #[inline]
-    pub unsafe fn get(this: *mut Self, i: i32) -> u8 { *(this as *mut u8).offset(i as isize) }
+    pub unsafe fn get(&self, i: i32) -> u8 { *self.p().cast::<u8>().offset(i as isize) }
 }
 
 #[repr(C)]
@@ -1283,30 +745,30 @@ impl ObjectSizeCounter {
     pub unsafe fn new() -> Self { Self { accumulated_size: 0 } }
 
     #[inline]
-    pub unsafe fn get_size(this: *mut Self, heap: *mut RawHeap) -> usize {
-        HeapVisitor::traverse(this as *mut HeapVisitor<Self>, heap);
-        (*this).accumulated_size
+    pub unsafe fn get_size(&self, heap: Ptr<RawHeap>) -> usize {
+        self.traverse_raw_heap(heap);
+        self.accumulated_size
     }
 
     #[inline]
-    pub unsafe fn object_size(header: *const HeapObjectHeader) -> usize {
-        let mut t = rt::room!(ObjectView<{ AccessMode::NonAtomic as u8 }>);
-        ObjectView::construct(&raw mut t, header);
-        ObjectView::size(&raw mut t)
+    pub unsafe fn object_size(header: Ptr<HeapObjectHeader>) -> usize {
+        let t = rt::room!(ObjectView<{ AccessMode::NonAtomic as u8 }>);
+        t.construct(header);
+        t.size()
     }
 
     #[inline]
-    pub unsafe fn visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool {
-        if HeapObjectHeader::is_free::<{ AccessMode::NonAtomic as u8 }>(header) {
+    pub unsafe fn visit_heap_object_header(&self, header: Ptr<HeapObjectHeader>) -> bool {
+        if header.is_free::<{ AccessMode::NonAtomic as u8 }>() {
             return true;
         }
         let v = Self::object_size(header);
-        (*this).accumulated_size = (*this).accumulated_size.wrapping_add(v);
+        self.m().accumulated_size = self.accumulated_size.wrapping_add(v);
         true
     }
 }
 
-rt::forward!(ObjectSizeCounter as VisitHeapObjectHeader: visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool = Self::visit_heap_object_header);
+rt::derives!(ObjectSizeCounter as HeapVisitor<ObjectSizeCounter>);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1314,771 +776,365 @@ pub struct WorkloadsTestBasicFunctionalityTest {
     pub base: WorkloadsTest,
 }
 
+rt::derives!(WorkloadsTestBasicFunctionalityTest, base: WorkloadsTest);
+
 impl WorkloadsTestBasicFunctionalityTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         const { assert!(ALLOCATION_GRANULARITY % 4 == 0, "Allocation granularity is expected to be a multiple of 4") };
-        let heap = Heap::from_mut(TestWithHeap::get_heap(&raw const (*this).base.base));
-        let initial_object_payload_size =
-            ObjectSizeCounter::get_size(&mut ObjectSizeCounter::new(), HeapBase::raw_heap_mut(heap as *mut HeapBase));
-        // When the test starts there may already have been leaked some memory
-        // on the heap, so we establish a base line.
-        let base_level = initial_object_payload_size;
-        let test_pages_allocated = base_level == 0;
-        if test_pages_allocated {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, _>(
-                    &raw mut gtest_ar,
-                    c"0ul".as_ptr(),
-                    c"heap->stats_collector()->allocated_memory_size()".as_ptr(),
-                    &0,
-                    &StatsCollector::allocated_memory_size(HeapBase::stats_collector(heap as *mut HeapBase)),
+        let heap = Heap::from_mut(self.get_heap());
+        let initial_object_payload_size = Ptr::to(&mut ObjectSizeCounter::new()).get_size(heap.raw_heap_mut());
+        {
+            // When the test starts there may already have been leaked some memory
+            // on the heap, so we establish a base line.
+            let base_level = initial_object_payload_size;
+            let test_pages_allocated = base_level == 0;
+            if test_pages_allocated {
+                expect_eq_2!(
+                    Ptr::to(&mut 0),
+                    Ptr::to(&mut heap.stats_collector().allocated_memory_size()),
+                    usize,
+                    usize,
+                    c"0ul",
+                    c"heap->stats_collector()->allocated_memory_size()",
+                    c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+                    237
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                            237,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
             }
-        }
-        // This allocates objects on the general heap which should add a page of
-        // memory.
-        let alloc32 =
-            DynamicallySizedObject::create(TestWithHeap::get_allocation_handle(&raw const (*this).base.base), 32);
-        rt::memset_inline(alloc32 as *mut rt::c_void, 40i32, 32usize);
-        let alloc64 =
-            DynamicallySizedObject::create(TestWithHeap::get_allocation_handle(&raw const (*this).base.base), 64);
-        rt::memset_inline(alloc64 as *mut rt::c_void, 27i32, 64usize);
-        let mut total: usize = 96;
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"base_level + total".as_ptr(),
-                c"ObjectSizeCounter().GetSize(heap->raw_heap())".as_ptr(),
-                &base_level.wrapping_add(total),
-                &ObjectSizeCounter::get_size(
-                    &mut ObjectSizeCounter::new(),
-                    HeapBase::raw_heap_mut(heap as *mut HeapBase),
-                ),
+            // This allocates objects on the general heap which should add a page of
+            // memory.
+            let alloc32 = DynamicallySizedObject::create(self.get_allocation_handle(), 32);
+            rt::memset_inline(alloc32.cast::<rt::c_void>(), 40i32, 32usize);
+            let alloc64 = DynamicallySizedObject::create(self.get_allocation_handle(), 64);
+            rt::memset_inline(alloc64.cast::<rt::c_void>(), 27i32, 64usize);
+            let mut total: usize = 96;
+            expect_eq!(
+                Ptr::to(&mut base_level.wrapping_add(total)),
+                Ptr::to(&mut Ptr::to(&mut ObjectSizeCounter::new()).get_size(heap.raw_heap_mut())),
+                usize,
+                usize,
+                c"base_level + total",
+                c"ObjectSizeCounter().GetSize(heap->raw_heap())",
+                c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+                252
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        252,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        if test_pages_allocated {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"kPageSize * 2".as_ptr(),
-                    c"heap->stats_collector()->allocated_memory_size()".as_ptr(),
-                    &(PAGE_SIZE * 2),
-                    &StatsCollector::allocated_memory_size(HeapBase::stats_collector(heap as *mut HeapBase)),
+            if test_pages_allocated {
+                expect_eq_2!(
+                    Ptr::to(&mut (PAGE_SIZE * 2)),
+                    Ptr::to(&mut heap.stats_collector().allocated_memory_size()),
+                    usize,
+                    usize,
+                    c"kPageSize * 2",
+                    c"heap->stats_collector()->allocated_memory_size()",
+                    c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+                    255
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                            255,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
             }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"alloc32->Get(0)".as_ptr(),
-                c"40".as_ptr(),
-                &DynamicallySizedObject::get(alloc32, 0),
-                &40,
+            expect_eq!(
+                Ptr::to(&mut alloc32.get(0)),
+                Ptr::to(&mut 40),
+                u8,
+                i32,
+                c"alloc32->Get(0)",
+                c"40",
+                c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+                258
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        258,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"alloc32->Get(31)".as_ptr(),
-                c"40".as_ptr(),
-                &DynamicallySizedObject::get(alloc32, 31),
-                &40,
+            expect_eq!(
+                Ptr::to(&mut alloc32.get(31)),
+                Ptr::to(&mut 40),
+                u8,
+                i32,
+                c"alloc32->Get(31)",
+                c"40",
+                c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+                259
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        259,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"alloc64->Get(0)".as_ptr(),
-                c"27".as_ptr(),
-                &DynamicallySizedObject::get(alloc64, 0),
-                &27,
+            expect_eq!(
+                Ptr::to(&mut alloc64.get(0)),
+                Ptr::to(&mut 27),
+                u8,
+                i32,
+                c"alloc64->Get(0)",
+                c"27",
+                c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+                260
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        260,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"alloc64->Get(63)".as_ptr(),
-                c"27".as_ptr(),
-                &DynamicallySizedObject::get(alloc64, 63),
-                &27,
+            expect_eq!(
+                Ptr::to(&mut alloc64.get(63)),
+                Ptr::to(&mut 27),
+                u8,
+                i32,
+                c"alloc64->Get(63)",
+                c"27",
+                c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+                261
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        261,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        WorkloadsTest::conservative_gc(this as *mut WorkloadsTest);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"alloc32->Get(0)".as_ptr(),
-                c"40".as_ptr(),
-                &DynamicallySizedObject::get(alloc32, 0),
-                &40,
+            self.conservative_gc();
+            expect_eq!(
+                Ptr::to(&mut alloc32.get(0)),
+                Ptr::to(&mut 40),
+                u8,
+                i32,
+                c"alloc32->Get(0)",
+                c"40",
+                c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+                265
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        265,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"alloc32->Get(31)".as_ptr(),
-                c"40".as_ptr(),
-                &DynamicallySizedObject::get(alloc32, 31),
-                &40,
+            expect_eq!(
+                Ptr::to(&mut alloc32.get(31)),
+                Ptr::to(&mut 40),
+                u8,
+                i32,
+                c"alloc32->Get(31)",
+                c"40",
+                c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+                266
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        266,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"alloc64->Get(0)".as_ptr(),
-                c"27".as_ptr(),
-                &DynamicallySizedObject::get(alloc64, 0),
-                &27,
+            expect_eq!(
+                Ptr::to(&mut alloc64.get(0)),
+                Ptr::to(&mut 27),
+                u8,
+                i32,
+                c"alloc64->Get(0)",
+                c"27",
+                c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+                267
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        267,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"alloc64->Get(63)".as_ptr(),
-                c"27".as_ptr(),
-                &DynamicallySizedObject::get(alloc64, 63),
-                &27,
+            expect_eq_2!(
+                Ptr::to(&mut alloc64.get(63)),
+                Ptr::to(&mut 27),
+                u8,
+                i32,
+                c"alloc64->Get(63)",
+                c"27",
+                c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+                268
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        268,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
         }
-        WorkloadsTest::precise_gc(this as *mut WorkloadsTest);
+        self.precise_gc();
         let mut total: usize = 0;
-        let base_level =
-            ObjectSizeCounter::get_size(&mut ObjectSizeCounter::new(), HeapBase::raw_heap_mut(heap as *mut HeapBase));
+        let base_level = Ptr::to(&mut ObjectSizeCounter::new()).get_size(heap.raw_heap_mut());
         let test_pages_allocated = base_level == 0;
         if test_pages_allocated {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, _>(
-                    &raw mut gtest_ar,
-                    c"0ul".as_ptr(),
-                    c"heap->stats_collector()->allocated_memory_size()".as_ptr(),
-                    &0,
-                    &StatsCollector::allocated_memory_size(HeapBase::stats_collector(heap as *mut HeapBase)),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                            276,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq_2!(
+                Ptr::to(&mut 0),
+                Ptr::to(&mut heap.stats_collector().allocated_memory_size()),
+                usize,
+                usize,
+                c"0ul",
+                c"heap->stats_collector()->allocated_memory_size()",
+                c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+                276
+            );
         }
         let big: u32 = 1008;
         rt::object!(
             big_area =
                 BasicPersistent::<DynamicallySizedObject, StrongPersistentPolicy>::construct_dynamically_sized_object(
-                    DynamicallySizedObject::create(
-                        TestWithHeap::get_allocation_handle(&raw const (*this).base.base),
-                        big
-                    ),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_395_VALUE.p() })
+                    DynamicallySizedObject::create(self.get_allocation_handle(), big),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_103_VALUE.p() })
                 )
         );
         total = total.wrapping_add(big as usize);
         let mut persistent_count: usize = 0;
-        rt::local!(persistents, [*mut BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>; 100000]);
+        rt::local!(persistents, [Ptr<BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>>; 100000]);
         for i in 0..1000i32 {
             let size = (128 + i * 8) as u32;
             total = total.wrapping_add(size as usize);
             let p = rt::operator_new(size_of::<BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>>())
-                as *mut BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>;
-            BasicPersistent::<DynamicallySizedObject, StrongPersistentPolicy>::construct_dynamically_sized_object(
-                p,
-                DynamicallySizedObject::create(TestWithHeap::get_allocation_handle(&raw const (*this).base.base), size),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_575_VALUE.p() }),
+                .cast::<BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>>();
+            p.construct_dynamically_sized_object(
+                DynamicallySizedObject::create(self.get_allocation_handle(), size),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_390_VALUE.p() }),
             );
             let v = persistent_count;
             persistent_count = v.wrapping_add(1);
-            *(persistents as *mut *mut BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>).add(v) = p;
+            *persistents.cast::<Ptr<BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>>>().add(v).m() = p;
             // The allocations in the loop may trigger GC with lazy sweeping.
-            Sweeper::finish_if_running(HeapBase::sweeper_mut(heap as *mut HeapBase));
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"base_level + total".as_ptr(),
-                    c"ObjectSizeCounter().GetSize(heap->raw_heap())".as_ptr(),
-                    &base_level.wrapping_add(total),
-                    &ObjectSizeCounter::get_size(
-                        &mut ObjectSizeCounter::new(),
-                        HeapBase::raw_heap_mut(heap as *mut HeapBase),
-                    ),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                            296,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            heap.sweeper_mut().finish_if_running();
+            expect_eq!(
+                Ptr::to(&mut base_level.wrapping_add(total)),
+                Ptr::to(&mut Ptr::to(&mut ObjectSizeCounter::new()).get_size(heap.raw_heap_mut())),
+                usize,
+                usize,
+                c"base_level + total",
+                c"ObjectSizeCounter().GetSize(heap->raw_heap())",
+                c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+                296
+            );
             if test_pages_allocated {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<usize, _>(
-                        &raw mut gtest_ar,
-                        c"0ul".as_ptr(),
-                        c"heap->stats_collector()->allocated_memory_size() & (kPageSize - 1)".as_ptr(),
-                        &0,
-                        &(StatsCollector::allocated_memory_size(HeapBase::stats_collector(heap as *mut HeapBase))
-                            & (PAGE_SIZE - 1)),
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                                299,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-            }
-        }
-        let alloc32b =
-            DynamicallySizedObject::create(TestWithHeap::get_allocation_handle(&raw const (*this).base.base), 32);
-        rt::memset_inline(alloc32b as *mut rt::c_void, 40i32, 32usize);
-        let alloc64b =
-            DynamicallySizedObject::create(TestWithHeap::get_allocation_handle(&raw const (*this).base.base), 64);
-        rt::memset_inline(alloc64b as *mut rt::c_void, 27i32, 64usize);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(alloc32b != alloc64b),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/workloads-unittest.cc"),
-                        310,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"alloc32b != alloc64b".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        total = total.wrapping_add(96);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"base_level + total".as_ptr(),
-                c"ObjectSizeCounter().GetSize(heap->raw_heap())".as_ptr(),
-                &base_level.wrapping_add(total),
-                &ObjectSizeCounter::get_size(
-                    &mut ObjectSizeCounter::new(),
-                    HeapBase::raw_heap_mut(heap as *mut HeapBase),
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        314,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        if test_pages_allocated {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, _>(
-                    &raw mut gtest_ar,
-                    c"0ul".as_ptr(),
-                    c"heap->stats_collector()->allocated_memory_size() & (kPageSize - 1)".as_ptr(),
-                    &0,
-                    &(StatsCollector::allocated_memory_size(HeapBase::stats_collector(heap as *mut HeapBase))
-                        & (PAGE_SIZE - 1)),
+                expect_eq_2!(
+                    Ptr::to(&mut 0),
+                    Ptr::to(&mut (heap.stats_collector().allocated_memory_size() & (PAGE_SIZE - 1))),
+                    usize,
+                    usize,
+                    c"0ul",
+                    c"heap->stats_collector()->allocated_memory_size() & (kPageSize - 1)",
+                    c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+                    299
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                            317,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
             }
         }
-        WorkloadsTest::precise_gc(this as *mut WorkloadsTest);
+        let alloc32b = DynamicallySizedObject::create(self.get_allocation_handle(), 32);
+        rt::memset_inline(alloc32b.cast::<rt::c_void>(), 40i32, 32usize);
+        let alloc64b = DynamicallySizedObject::create(self.get_allocation_handle(), 64);
+        rt::memset_inline(alloc64b.cast::<rt::c_void>(), 27i32, 64usize);
+        expect_true!(
+            alloc32b != alloc64b,
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            c"alloc32b != alloc64b",
+            310
+        );
+        total = total.wrapping_add(96);
+        expect_eq!(
+            Ptr::to(&mut base_level.wrapping_add(total)),
+            Ptr::to(&mut Ptr::to(&mut ObjectSizeCounter::new()).get_size(heap.raw_heap_mut())),
+            usize,
+            usize,
+            c"base_level + total",
+            c"ObjectSizeCounter().GetSize(heap->raw_heap())",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            314
+        );
+        if test_pages_allocated {
+            expect_eq_2!(
+                Ptr::to(&mut 0),
+                Ptr::to(&mut (heap.stats_collector().allocated_memory_size() & (PAGE_SIZE - 1))),
+                usize,
+                usize,
+                c"0ul",
+                c"heap->stats_collector()->allocated_memory_size() & (kPageSize - 1)",
+                c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+                317
+            );
+        }
+        self.precise_gc();
         total = total.wrapping_sub(96);
         if test_pages_allocated {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, _>(
-                    &raw mut gtest_ar,
-                    c"0ul".as_ptr(),
-                    c"heap->stats_collector()->allocated_memory_size() & (kPageSize - 1)".as_ptr(),
-                    &0,
-                    &(StatsCollector::allocated_memory_size(HeapBase::stats_collector(heap as *mut HeapBase))
-                        & (PAGE_SIZE - 1)),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                            325,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq_2!(
+                Ptr::to(&mut 0),
+                Ptr::to(&mut (heap.stats_collector().allocated_memory_size() & (PAGE_SIZE - 1))),
+                usize,
+                usize,
+                c"0ul",
+                c"heap->stats_collector()->allocated_memory_size() & (kPageSize - 1)",
+                c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+                325
+            );
         }
         // Clear the persistent, so that the big area will be garbage collected.
-        BasicPersistent::release(big_area);
-        WorkloadsTest::precise_gc(this as *mut WorkloadsTest);
+        big_area.release();
+        self.precise_gc();
         total = total.wrapping_sub(big as usize);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"base_level + total".as_ptr(),
-                c"ObjectSizeCounter().GetSize(heap->raw_heap())".as_ptr(),
-                &base_level.wrapping_add(total),
-                &ObjectSizeCounter::get_size(
-                    &mut ObjectSizeCounter::new(),
-                    HeapBase::raw_heap_mut(heap as *mut HeapBase),
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        333,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut base_level.wrapping_add(total)),
+            Ptr::to(&mut Ptr::to(&mut ObjectSizeCounter::new()).get_size(heap.raw_heap_mut())),
+            usize,
+            usize,
+            c"base_level + total",
+            c"ObjectSizeCounter().GetSize(heap->raw_heap())",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            333
+        );
         if test_pages_allocated {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, _>(
-                    &raw mut gtest_ar,
-                    c"0ul".as_ptr(),
-                    c"heap->stats_collector()->allocated_memory_size() & (kPageSize - 1)".as_ptr(),
-                    &0,
-                    &(StatsCollector::allocated_memory_size(HeapBase::stats_collector(heap as *mut HeapBase))
-                        & (PAGE_SIZE - 1)),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                            336,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"base_level + total".as_ptr(),
-                c"ObjectSizeCounter().GetSize(heap->raw_heap())".as_ptr(),
-                &base_level.wrapping_add(total),
-                &ObjectSizeCounter::get_size(
-                    &mut ObjectSizeCounter::new(),
-                    HeapBase::raw_heap_mut(heap as *mut HeapBase),
-                ),
+            expect_eq_2!(
+                Ptr::to(&mut 0),
+                Ptr::to(&mut (heap.stats_collector().allocated_memory_size() & (PAGE_SIZE - 1))),
+                usize,
+                usize,
+                c"0ul",
+                c"heap->stats_collector()->allocated_memory_size() & (kPageSize - 1)",
+                c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+                336
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                        339,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
         }
+        expect_eq!(
+            Ptr::to(&mut base_level.wrapping_add(total)),
+            Ptr::to(&mut Ptr::to(&mut ObjectSizeCounter::new()).get_size(heap.raw_heap_mut())),
+            usize,
+            usize,
+            c"base_level + total",
+            c"ObjectSizeCounter().GetSize(heap->raw_heap())",
+            c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+            339
+        );
         if test_pages_allocated {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, _>(
-                    &raw mut gtest_ar,
-                    c"0ul".as_ptr(),
-                    c"heap->stats_collector()->allocated_memory_size() & (kPageSize - 1)".as_ptr(),
-                    &0,
-                    &(StatsCollector::allocated_memory_size(HeapBase::stats_collector(heap as *mut HeapBase))
-                        & (PAGE_SIZE - 1)),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                            342,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq_2!(
+                Ptr::to(&mut 0),
+                Ptr::to(&mut (heap.stats_collector().allocated_memory_size() & (PAGE_SIZE - 1))),
+                usize,
+                usize,
+                c"0ul",
+                c"heap->stats_collector()->allocated_memory_size() & (kPageSize - 1)",
+                c"../../test/unittests/heap/cppgc/workloads-unittest.cc",
+                342
+            );
         }
         for i in 0..persistent_count {
-            let p = *(persistents as *mut *mut BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>).add(i);
+            let p = *persistents.cast::<Ptr<BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>>>().add(i);
             if !p.is_null() {
-                BasicPersistent::destroy(p);
-                rt::operator_delete(p as *mut rt::c_void);
+                p.destroy();
+                rt::operator_delete(p.cast::<rt::c_void>());
             }
-            *(persistents as *mut *mut BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>).add(i) =
-                ptr::null_mut();
+            *persistents.cast::<Ptr<BasicPersistent<DynamicallySizedObject, StrongPersistentPolicy>>>().add(i).m() =
+                Ptr::null();
         }
     }
 }
 
-pub static WORKLOADS_TEST_BASIC_FUNCTIONALITY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static WORKLOADS_TEST_BASIC_FUNCTIONALITY_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_workloads_test_basic_functionality_test_test_info() {
-    *WORKLOADS_TEST_BASIC_FUNCTIONALITY_TEST_TEST_INFO.start() = {
+    *WORKLOADS_TEST_BASIC_FUNCTIONALITY_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"WorkloadsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"BasicFunctionality".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"WorkloadsTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"BasicFunctionality".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/heap/cppgc/workloads-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    225,
                 ))
                 .0,
-                225,
-            ))
-            .0,
+            ),
             get_type_id_workloads_test(),
             SuiteApiResolver::<WorkloadsTest>::get_set_up_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/workloads-unittest.cc".p(),
                 225,
             ),
             SuiteApiResolver::<WorkloadsTest>::get_tear_down_case_or_suite_str(
-                c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/workloads-unittest.cc".p(),
                 225,
             ),
-            UniquePtrWorkloadsTestBasicFunctionalityTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrWorkloadsTestBasicFunctionalityTest>(
                     TestFactoryImpl::<WorkloadsTestBasicFunctionalityTest>::new_workloads_test_basic_functionality_test(
                     ),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl WorkloadsTestBasicFunctionalityTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WorkloadsTest::construct(this as *mut WorkloadsTest);
-        *(this as *mut *const rt::Table) = rt::table!(WORKLOADS_TEST_BASIC_FUNCTIONALITY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WorkloadsTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WORKLOADS_TEST_BASIC_FUNCTIONALITY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WorkloadsTest::destroy(this as *mut WorkloadsTest); }
+    pub unsafe fn destroy(&self) { WorkloadsTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2098,14 +1154,17 @@ pub static WORKLOADS_TEST_BASIC_FUNCTIONALITY_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WorkloadsTestBasicFunctionalityTestVtable {
-        destroy: WorkloadsTestBasicFunctionalityTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WorkloadsTestBasicFunctionalityTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WorkloadsTestBasicFunctionalityTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

@@ -12,18 +12,21 @@
 use crate::lib::streambuf::{StreambufVtable, streambuf};
 use crate::lib::string::CharTraitsI8;
 use crate::lib::utility::{__make_scope_guard, __scope_guard};
+use rt::{Place as _, Ptr, Text as _};
 
 impl streambuf {
     /// 27.6.2.2.5 Put area:
     #[inline]
-    pub unsafe fn sputc(this: *mut Self, __c: i8) -> i32 {
-        let mut guard = rt::room!(__scope_guard<SputcClosure>);
-        __make_scope_guard(&raw mut guard, SputcClosure { this_: this });
-        if Self::pptr(this) == Self::epptr(this) {
-            return ((**(this as *const *const StreambufVtable)).overflow)(this, CharTraitsI8::to_int_type_2(__c));
+    pub unsafe fn sputc(&self, __c: i8) -> i32 {
+        rt::local!(__scope_guard<SputcClosure>, mut guard = __make_scope_guard::<SputcClosure>(SputcClosure { this_: self.p() }));
+        if self.pptr() == self.epptr() {
+            return ((*self.p().cast::<Ptr<StreambufVtable>>()).overflow)(
+                self.p().raw(),
+                CharTraitsI8::to_int_type_2(__c),
+            );
         }
-        *Self::pptr(this) = __c;
-        Self::pbump(this, 1);
+        *self.pptr().m() = __c;
+        self.pbump(1);
         CharTraitsI8::to_int_type_2(__c)
     }
 }
@@ -31,5 +34,5 @@ impl streambuf {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SputcClosure {
-    pub this_: *mut streambuf,
+    pub this_: Ptr<streambuf>,
 }

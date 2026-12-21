@@ -4,36 +4,30 @@
 //
 // From src/compiler/turboshaft/pipelines.cc, src/compiler/turboshaft/pipelines.h
 
-use std::ptr;
 use crate::include::v8_internal::KB;
 use crate::lib::ios::ios_base;
-use crate::lib::memory::{UniquePtrDefaultDelete, allocator, default_delete, shared_ptr, unique_ptr};
-use crate::lib::optional::optional;
-use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::memory::{allocator, default_delete, shared_ptr, unique_ptr};
+use crate::lib::optional::optional_2;
+use crate::lib::ostream::{print_str, print_string};
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::src::base::contextual::ContextualVariableScope;
-use crate::src::base::hashing::{hash_combine_with_2_args_2, hash_combine_with_4_args};
-use crate::src::base::logging::{check, check_eq_3};
+use crate::src::base::hashing::{hash_combine_with_2_args, hash_combine_with_4_args};
+use crate::src::base::logging::{check, check_eq};
 use crate::src::base::synchronization_point_support::synchronization_point;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::builtins::profile_data_reader::ProfileDataFromFile;
 use crate::src::codegen::assembler::JumpOptimizationInfo;
 use crate::src::codegen::bailout_reason::BailoutReason;
-use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::codegen::register_configuration::RegisterConfiguration;
 use crate::src::codegen::x64::register_x64::FP_ALIASING;
 use crate::src::common::globals::{AliasingKind, CachedTieringDecision, SYSTEM_POINTER_SIZE};
-use crate::src::compiler::backend::code_generator::CodeGenerator;
-use crate::src::compiler::backend::instruction::{Instruction, InstructionSequence, print_instruction_sequence};
-use crate::src::compiler::backend::register_allocator::RegisterAllocationData;
+use crate::src::compiler::backend::instruction::print_instruction_sequence;
 use crate::src::compiler::backend::register_allocator_verifier::RegisterAllocatorVerifier;
 use crate::src::compiler::basic_block_call_graph_profiler::BasicBlockCallGraphProfiler;
-use crate::src::compiler::compilation_dependencies::CompilationDependencies;
-use crate::src::compiler::frame::Frame;
-use crate::src::compiler::js_heap_broker::{JSHeapBroker, UnparkedScopeIfNeeded};
+use crate::src::compiler::js_heap_broker::UnparkedScopeIfNeeded;
 use crate::src::compiler::linkage::{CallDescriptor, Linkage};
 use crate::src::compiler::node_origin_table::NodeOriginTablePhaseScope;
 use crate::src::compiler::osr::OsrHelper;
@@ -43,14 +37,17 @@ use crate::src::compiler::phase::{
 };
 use crate::src::compiler::pipeline::print_code;
 use crate::src::compiler::pipeline_data::TFPipelineData;
-use crate::src::compiler::pipeline_statistics::{PhaseScope, PhaseScopeKind, TurbofanPipelineStatistics};
+use crate::src::compiler::pipeline_statistics::{PhaseScope, PhaseScopeKind};
 use crate::src::compiler::schedule::Schedule;
 use crate::src::compiler::turbofan_graph_visualizer::{
     AsC1VRegisterAllocationData, InstructionSequenceAsJSON, RegisterAllocationDataAsJSON, TurboCfgFile, TurboJsonFile,
     json_print_all_bytecode_sources, json_print_all_source_with_positions, print_as_c1_v_register_allocation_data,
     print_instruction_sequence_as_json, print_register_allocation_data_as_json,
 };
-use crate::src::compiler::turboshaft::graph;
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+    AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer, EmitProjectionReducer,
+};
 use crate::src::compiler::turboshaft::block_instrumentation_phase::BlockInstrumentationPhase;
 use crate::src::compiler::turboshaft::build_graph_phase::BuildGraphPhase;
 use crate::src::compiler::turboshaft::code_elimination_and_simplification_phase::CodeEliminationAndSimplificationPhase;
@@ -64,11 +61,15 @@ use crate::src::compiler::turboshaft::csa_memory_optimization_phase::CsaMemoryOp
 use crate::src::compiler::turboshaft::debug_feature_lowering_phase::DebugFeatureLoweringPhase;
 use crate::src::compiler::turboshaft::decompression_optimization_phase::DecompressionOptimizationPhase;
 use crate::src::compiler::turboshaft::graph::{GraphOrigin, print_graph};
+use crate::src::compiler::turboshaft::instruction_selection_normalization_reducer::InstructionSelectionNormalizationReducer;
 use crate::src::compiler::turboshaft::instruction_selection_phase::{
     InstructionSelectionPhase, ProfileApplicationPhase, SpecialRPOSchedulingPhase,
 };
+use crate::src::compiler::turboshaft::int64_lowering_phase::Int64LoweringPhase;
 use crate::src::compiler::turboshaft::load_elimination_phase::LoadEliminationPhase;
+use crate::src::compiler::turboshaft::load_store_simplification_reducer::LoadStoreSimplificationReducer;
 use crate::src::compiler::turboshaft::loop_optimization_phase::LoopOptimizationPhase;
+use crate::src::compiler::turboshaft::loop_peeling_phase::LoopPeelingPhase;
 use crate::src::compiler::turboshaft::loop_unrolling_phase::LoopUnrollingPhase;
 use crate::src::compiler::turboshaft::machine_lowering_phase::MachineLoweringPhase;
 use crate::src::compiler::turboshaft::memory_optimization_phase::MemoryOptimizationPhase;
@@ -86,22 +87,25 @@ use crate::src::compiler::turboshaft::turbolev_frontend_pipeline::TurbolevFronte
 use crate::src::compiler::turboshaft::turbolev_graph_builder::TurbolevGraphBuildingPhase;
 use crate::src::compiler::turboshaft::type_assertions_phase::TypeAssertionsPhase;
 use crate::src::compiler::turboshaft::typed_optimizations_phase::TypedOptimizationsPhase;
+use crate::src::compiler::turboshaft::wasm_dead_code_elimination_phase::WasmDeadCodeEliminationPhase;
 use crate::src::compiler::turboshaft::wasm_gc_optimize_phase::WasmGCOptimizePhase;
 use crate::src::compiler::turboshaft::wasm_in_js_inlining_phase::WasmInJSInliningPhase;
+use crate::src::compiler::turboshaft::wasm_lowering_phase::WasmLoweringPhase;
+use crate::src::compiler::turboshaft::wasm_optimize_phase::WasmOptimizePhase;
+use crate::src::compiler::turboshaft::wasm_revec_phase::WasmRevecPhase;
 use crate::src::compiler::turboshaft::zone_with_name::ZoneWithName;
-use crate::src::copies::base::hashing::hash_combine_i32_i32_i32;
-use crate::src::copies::lib::ostream::endl;
-use crate::src::diagnostics::basic_block_profiler::{BasicBlockProfiler, BasicBlockProfilerData};
+use crate::src::copies::base::hashing::hash_combine;
+use crate::src::copies::lib::ostream::endl_plain;
+use crate::src::diagnostics::basic_block_profiler::BasicBlockProfiler;
 use crate::src::diagnostics::code_tracer::{CodeTracer, StreamScope};
-use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
-use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::handles::handles::{DirectHandle, Handle_2};
 use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::maglev::maglev_graph::Graph;
 use crate::src::maglev::maglev_graph_labeller::MaglevGraphLabellerScope;
 use crate::src::objects::code::Code;
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 pub static TEMP_ZONE_NAME: rt::Const<[i8; 10]> = rt::Const::new(rt::chars(b"temp-zone"));
 
@@ -113,16 +117,13 @@ pub struct SimplificationAndNormalizationPhase {
 
 impl SimplificationAndNormalizationPhase {
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftSimplificationAndNormalization".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurboshaftSimplificationAndNormalization".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view {
         string_view::of(c"TurboshaftSimplificationAndNormalization")
     }
 }
-
-rt::forward!(SimplificationAndNormalizationPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(SimplificationAndNormalizationPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -135,492 +136,1281 @@ pub const NO_LINKAGE: NoLinkage = NoLinkage::NoLinkage;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Pipeline {
-    pub data: *mut PipelineData,
+    pub data: Ptr<PipelineData>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClearComponentsOnFailureScope {
-    pub data: *mut PipelineData,
+    pub data: Ptr<PipelineData>,
     pub succeeded: bool,
 }
 
 impl ClearComponentsOnFailureScope {
     #[inline]
-    pub unsafe fn new(data: *mut PipelineData) -> Self { Self { data, succeeded: false } }
+    pub unsafe fn new(data: Ptr<PipelineData>) -> Self { Self { data, succeeded: false } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        if (*this).succeeded {
+    pub unsafe fn destroy(&self) {
+        if self.succeeded {
             return;
         }
-        PipelineData::clear_all_components((*this).data);
-        if !PipelineData::broker((*this).data).is_null() {
-            rt::object!(scope = UnparkedScopeIfNeeded::construct(PipelineData::broker((*this).data), true));
-            JSHeapBroker::detach_canonical_handles(
-                PipelineData::broker((*this).data),
-                PipelineData::info((*this).data),
-            );
+        self.data.clear_all_components();
+        if !self.data.broker().is_null() {
+            rt::object!(scope = UnparkedScopeIfNeeded::construct(self.data.broker(), true));
+            self.data.broker().detach_canonical_handles_optimized_compilation_info(self.data.info());
         }
     }
 
     #[inline]
-    pub unsafe fn mark_succeeded(this: *mut Self) { (*this).succeeded = true; }
+    pub unsafe fn mark_succeeded(&self) { self.m().succeeded = true; }
 }
 
 impl rt::Destroy for ClearComponentsOnFailureScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ClearComponentsOnFailureScope) { ClearComponentsOnFailureScope::destroy(this) }
+    unsafe fn destroy(this: *mut ClearComponentsOnFailureScope) { ClearComponentsOnFailureScope::destroy(&*this) }
 }
 
 impl Pipeline {
     /// TODO(dmercadier): remove Linkage for the arguments here and make it an
     /// input to the PipelineData constructor instead.
     #[inline]
-    pub unsafe fn new(data: *mut PipelineData, linkage: *const Linkage) -> Self {
+    pub unsafe fn new(data: Ptr<PipelineData>, linkage: Ptr<Linkage>) -> Self {
         let this = Self { data };
-        rt::dcheck!(PipelineData::linkage(data).is_null());
-        PipelineData::set_linkage(this.data, linkage);
+        rt::dcheck!(data.linkage().is_null());
+        this.data.set_linkage(linkage);
         this
     }
 
     #[inline]
     // DCHECK_NULL(data->linkage());
-    pub unsafe fn new_no_linkage(data: *mut PipelineData, p2: NoLinkage) -> Self { Self { data } }
+    pub unsafe fn new_no_linkage(data: Ptr<PipelineData>, p2: NoLinkage) -> Self { Self { data } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { PipelineData::set_linkage((*this).data, ptr::null()); }
+    pub unsafe fn destroy(&self) { self.data.set_linkage(Ptr::null()); }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *mut PipelineData { (*this).data }
+    pub unsafe fn data(&self) -> Ptr<PipelineData> { self.data }
 
     #[inline]
-    pub unsafe fn begin_phase_kind(this: *mut Self, phase_kind_name: *const i8) {
-        let statistics = PipelineData::pipeline_statistics(Self::data(this));
+    pub unsafe fn begin_phase_kind(&self, phase_kind_name: Ptr<i8>) {
+        let statistics = self.data().pipeline_statistics();
         if !statistics.is_null() {
-            TurbofanPipelineStatistics::begin_phase_kind(statistics, phase_kind_name);
+            statistics.begin_phase_kind(phase_kind_name);
         }
     }
 
     #[inline]
-    pub unsafe fn end_phase_kind(this: *mut Self) {
-        let statistics = PipelineData::pipeline_statistics(Self::data(this));
+    pub unsafe fn end_phase_kind(&self) {
+        let statistics = self.data().pipeline_statistics();
         if !statistics.is_null() {
-            TurbofanPipelineStatistics::end_phase_kind(statistics);
+            statistics.end_phase_kind();
         }
     }
 
     #[inline]
-    pub unsafe fn run_2<Phase: Copy>(this: *mut Self) -> bool
-    where
-        Phase: PhaseName_2 + SynchronizationPointName_2 + Run_2,
-    {
+    pub unsafe fn run_linear_scan_allocator_allocate_fp_registers_phase(&self) -> bool {
         // Setup run scope.
-        let _phase_scope = rt::scoped(PhaseScope::new(
-            PipelineData::pipeline_statistics((*this).data),
-            <Phase as PhaseName_2>::phase_name(),
-        ));
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), AllocateFPRegistersPhase::phase_name()));
         rt::scoped!(
             ZoneWithName,
-            temp_zone =
-                ZoneWithName::new(PipelineData::zone_stats((*this).data), <Phase as PhaseName_2>::phase_name(), false)
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), AllocateFPRegistersPhase::phase_name(), false)
         );
         rt::object!(
-            origin_scope = NodeOriginTablePhaseScope::construct(
-                PipelineData::node_origins((*this).data),
-                <Phase as PhaseName_2>::phase_name()
-            )
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), AllocateFPRegistersPhase::phase_name())
         );
-        let mut phase = rt::room::<Phase>();
-        synchronization_point!(<Phase as SynchronizationPointName_2>::synchronization_point_name());
-        <Phase as Run_2>::run(&raw mut phase, (*this).data, ZoneWithName::to_zone_ptr(&raw mut temp_zone));
-        !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data))
+        let phase = rt::room!(AllocateFPRegistersPhase);
+        synchronization_point!(AllocateFPRegistersPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        !self.data.info().was_cancelled()
     }
 
     #[inline]
-    pub unsafe fn run<Phase: Copy>(this: *mut Self) -> bool
-    where
-        Phase: PhaseName + SynchronizationPointName + Run,
-    {
+    pub unsafe fn run_linear_scan_allocator_allocate_general_registers_phase(&self) -> bool {
         // Setup run scope.
-        let _phase_scope = rt::scoped(PhaseScope::new(
-            PipelineData::pipeline_statistics((*this).data),
-            <Phase as PhaseName>::phase_name(),
-        ));
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), AllocateGeneralRegistersPhase::phase_name()));
         rt::scoped!(
             ZoneWithName,
-            temp_zone =
-                ZoneWithName::new(PipelineData::zone_stats((*this).data), <Phase as PhaseName>::phase_name(), false)
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), AllocateGeneralRegistersPhase::phase_name(), false)
         );
         rt::object!(
             origin_scope = NodeOriginTablePhaseScope::construct(
-                PipelineData::node_origins((*this).data),
-                <Phase as PhaseName>::phase_name()
+                self.data.node_origins(),
+                AllocateGeneralRegistersPhase::phase_name()
             )
         );
-        let mut phase = rt::room::<Phase>();
-        synchronization_point!(<Phase as SynchronizationPointName>::synchronization_point_name());
-        <Phase as Run>::run(&raw mut phase, (*this).data, ZoneWithName::to_zone_ptr(&raw mut temp_zone));
-        Self::print_graph(this, <Phase as PhaseName>::phase_name());
-        !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data))
+        let phase = rt::room!(AllocateGeneralRegistersPhase);
+        synchronization_point!(AllocateGeneralRegistersPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_linear_scan_allocator_allocate_simd128_registers_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), AllocateSimd128RegistersPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), AllocateSimd128RegistersPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope = NodeOriginTablePhaseScope::construct(
+                self.data.node_origins(),
+                AllocateSimd128RegistersPhase::phase_name()
+            )
+        );
+        let phase = rt::room!(AllocateSimd128RegistersPhase);
+        synchronization_point!(AllocateSimd128RegistersPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_assemble_code_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), AssembleCodePhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), AssembleCodePhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), AssembleCodePhase::phase_name())
+        );
+        let phase = rt::room!(AssembleCodePhase);
+        synchronization_point!(AssembleCodePhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_assign_spill_slots_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), AssignSpillSlotsPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), AssignSpillSlotsPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), AssignSpillSlotsPhase::phase_name())
+        );
+        let phase = rt::room!(AssignSpillSlotsPhase);
+        synchronization_point!(AssignSpillSlotsPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_block_instrumentation_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), BlockInstrumentationPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), BlockInstrumentationPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), BlockInstrumentationPhase::phase_name())
+        );
+        let phase = rt::room!(BlockInstrumentationPhase);
+        synchronization_point!(BlockInstrumentationPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(BlockInstrumentationPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_block_positioning_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), BlockPositioningPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), BlockPositioningPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), BlockPositioningPhase::phase_name())
+        );
+        let phase = rt::room!(BlockPositioningPhase);
+        synchronization_point!(BlockPositioningPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        !self.data.info().was_cancelled()
     }
 
     #[inline]
     pub unsafe fn run_build_graph_phase(
-        this: *mut Self,
-        args: *mut *mut Schedule,
-        args_2: *mut *mut Linkage,
-    ) -> optional<BailoutReason> {
+        &self,
+        args: Ptr<Ptr<Schedule>>,
+        args_2: Ptr<Ptr<Linkage>>,
+    ) -> optional_2<BailoutReason> {
+        // Setup run scope.
+        let _phase_scope = rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), BuildGraphPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), BuildGraphPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), BuildGraphPhase::phase_name())
+        );
+        let phase = rt::room!(BuildGraphPhase);
+        synchronization_point!(BuildGraphPhase::synchronization_point_name());
+        let result = phase.run(self.data, temp_zone.to_zone_ptr(), *args, *args_2);
+        self.print_graph(BuildGraphPhase::phase_name());
+        if self.data.info().was_cancelled() { optional_2::from_value(BailoutReason::Cancelled) } else { result }
+    }
+
+    #[inline]
+    pub unsafe fn run_build_live_range_bundles_phase(&self) -> bool {
         // Setup run scope.
         let _phase_scope =
-            rt::scoped(PhaseScope::new(PipelineData::pipeline_statistics((*this).data), BuildGraphPhase::phase_name()));
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), BuildLiveRangeBundlesPhase::phase_name()));
         rt::scoped!(
             ZoneWithName,
-            temp_zone = ZoneWithName::new(PipelineData::zone_stats((*this).data), BuildGraphPhase::phase_name(), false)
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), BuildLiveRangeBundlesPhase::phase_name(), false)
         );
         rt::object!(
             origin_scope = NodeOriginTablePhaseScope::construct(
-                PipelineData::node_origins((*this).data),
-                BuildGraphPhase::phase_name()
+                self.data.node_origins(),
+                BuildLiveRangeBundlesPhase::phase_name()
             )
         );
-        let mut phase = rt::room!(BuildGraphPhase);
-        synchronization_point!(BuildGraphPhase::synchronization_point_name());
-        let result = BuildGraphPhase::run(
-            &raw mut phase,
-            (*this).data,
-            ZoneWithName::to_zone_ptr(&raw mut temp_zone),
-            *args,
-            *args_2,
-        );
-        Self::print_graph(this, BuildGraphPhase::phase_name());
-        if OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data)) {
-            optional::from_value(BailoutReason::Cancelled)
-        } else {
-            result
-        }
+        let phase = rt::room!(BuildLiveRangeBundlesPhase);
+        synchronization_point!(BuildLiveRangeBundlesPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        !self.data.info().was_cancelled()
     }
 
     #[inline]
-    pub unsafe fn run_instruction_selection_phase(
-        this: *mut Self,
-        args: *mut *mut CallDescriptor,
-        args_2: *mut *mut Linkage,
-        args_3: *mut *mut CodeTracer,
-    ) -> optional<BailoutReason> {
+    pub unsafe fn run_build_live_ranges_phase(&self) -> bool {
         // Setup run scope.
-        let _phase_scope = rt::scoped(PhaseScope::new(
-            PipelineData::pipeline_statistics((*this).data),
-            InstructionSelectionPhase::phase_name(),
-        ));
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), BuildLiveRangesPhase::phase_name()));
         rt::scoped!(
             ZoneWithName,
-            temp_zone = ZoneWithName::new(
-                PipelineData::zone_stats((*this).data),
-                InstructionSelectionPhase::phase_name(),
-                false
-            )
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), BuildLiveRangesPhase::phase_name(), false)
         );
         rt::object!(
-            origin_scope = NodeOriginTablePhaseScope::construct(
-                PipelineData::node_origins((*this).data),
-                InstructionSelectionPhase::phase_name()
-            )
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), BuildLiveRangesPhase::phase_name())
         );
-        let mut phase = rt::room!(InstructionSelectionPhase);
-        synchronization_point!(InstructionSelectionPhase::synchronization_point_name());
-        let result = InstructionSelectionPhase::run(
-            &raw mut phase,
-            (*this).data,
-            ZoneWithName::to_zone_ptr(&raw mut temp_zone),
-            *args,
-            *args_2,
-            *args_3,
-        );
-        if OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data)) {
-            optional::from_value(BailoutReason::Cancelled)
-        } else {
-            result
-        }
+        let phase = rt::room!(BuildLiveRangesPhase);
+        synchronization_point!(BuildLiveRangesPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        !self.data.info().was_cancelled()
     }
 
     #[inline]
-    pub unsafe fn run_profile_application_phase(this: *mut Self, args: *mut *const ProfileDataFromFile) -> bool {
+    pub unsafe fn run_code_elimination_and_simplification_phase(&self) -> bool {
         // Setup run scope.
         let _phase_scope = rt::scoped(PhaseScope::new(
-            PipelineData::pipeline_statistics((*this).data),
-            ProfileApplicationPhase::phase_name(),
+            self.data.pipeline_statistics(),
+            CodeEliminationAndSimplificationPhase::phase_name(),
         ));
         rt::scoped!(
             ZoneWithName,
             temp_zone =
-                ZoneWithName::new(PipelineData::zone_stats((*this).data), ProfileApplicationPhase::phase_name(), false)
+                ZoneWithName::new(self.data.zone_stats(), CodeEliminationAndSimplificationPhase::phase_name(), false)
         );
         rt::object!(
             origin_scope = NodeOriginTablePhaseScope::construct(
-                PipelineData::node_origins((*this).data),
-                ProfileApplicationPhase::phase_name()
+                self.data.node_origins(),
+                CodeEliminationAndSimplificationPhase::phase_name()
             )
         );
-        let mut phase = rt::room!(ProfileApplicationPhase);
-        synchronization_point!(ProfileApplicationPhase::synchronization_point_name());
-        ProfileApplicationPhase::run(
-            &raw mut phase,
-            (*this).data,
-            ZoneWithName::to_zone_ptr(&raw mut temp_zone),
-            *args,
-        );
-        Self::print_graph(this, ProfileApplicationPhase::phase_name());
-        !OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data))
+        let phase = rt::room!(CodeEliminationAndSimplificationPhase);
+        synchronization_point!(CodeEliminationAndSimplificationPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(CodeEliminationAndSimplificationPhase::phase_name());
+        !self.data.info().was_cancelled()
     }
 
     #[inline]
-    pub unsafe fn run_turbolev_graph_building_phase(this: *mut Self, args: *mut *mut Graph) -> optional<BailoutReason> {
+    pub unsafe fn run_commit_assignment_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), CommitAssignmentPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), CommitAssignmentPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), CommitAssignmentPhase::phase_name())
+        );
+        let phase = rt::room!(CommitAssignmentPhase);
+        synchronization_point!(CommitAssignmentPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_connect_ranges_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), ConnectRangesPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), ConnectRangesPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), ConnectRangesPhase::phase_name())
+        );
+        let phase = rt::room!(ConnectRangesPhase);
+        synchronization_point!(ConnectRangesPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_csa_branch_elimination_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), CsaBranchEliminationPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), CsaBranchEliminationPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), CsaBranchEliminationPhase::phase_name())
+        );
+        let phase = rt::room!(CsaBranchEliminationPhase);
+        synchronization_point!(CsaBranchEliminationPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(CsaBranchEliminationPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_csa_early_machine_optimization_phase(&self) -> bool {
         // Setup run scope.
         let _phase_scope = rt::scoped(PhaseScope::new(
-            PipelineData::pipeline_statistics((*this).data),
-            TurbolevGraphBuildingPhase::phase_name(),
+            self.data.pipeline_statistics(),
+            CsaEarlyMachineOptimizationPhase::phase_name(),
         ));
         rt::scoped!(
             ZoneWithName,
-            temp_zone = ZoneWithName::new(
-                PipelineData::zone_stats((*this).data),
-                TurbolevGraphBuildingPhase::phase_name(),
-                false
-            )
+            temp_zone =
+                ZoneWithName::new(self.data.zone_stats(), CsaEarlyMachineOptimizationPhase::phase_name(), false)
         );
         rt::object!(
             origin_scope = NodeOriginTablePhaseScope::construct(
-                PipelineData::node_origins((*this).data),
+                self.data.node_origins(),
+                CsaEarlyMachineOptimizationPhase::phase_name()
+            )
+        );
+        let phase = rt::room!(CsaEarlyMachineOptimizationPhase);
+        synchronization_point!(CsaEarlyMachineOptimizationPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(CsaEarlyMachineOptimizationPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_csa_effects_computation_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), CsaEffectsComputationPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), CsaEffectsComputationPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope = NodeOriginTablePhaseScope::construct(
+                self.data.node_origins(),
+                CsaEffectsComputationPhase::phase_name()
+            )
+        );
+        let phase = rt::room!(CsaEffectsComputationPhase);
+        synchronization_point!(CsaEffectsComputationPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(CsaEffectsComputationPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_csa_late_escape_analysis_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), CsaLateEscapeAnalysisPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), CsaLateEscapeAnalysisPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope = NodeOriginTablePhaseScope::construct(
+                self.data.node_origins(),
+                CsaLateEscapeAnalysisPhase::phase_name()
+            )
+        );
+        let phase = rt::room!(CsaLateEscapeAnalysisPhase);
+        synchronization_point!(CsaLateEscapeAnalysisPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(CsaLateEscapeAnalysisPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_csa_load_elimination_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), CsaLoadEliminationPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), CsaLoadEliminationPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), CsaLoadEliminationPhase::phase_name())
+        );
+        let phase = rt::room!(CsaLoadEliminationPhase);
+        synchronization_point!(CsaLoadEliminationPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(CsaLoadEliminationPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_csa_memory_optimization_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), CsaMemoryOptimizationPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), CsaMemoryOptimizationPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope = NodeOriginTablePhaseScope::construct(
+                self.data.node_origins(),
+                CsaMemoryOptimizationPhase::phase_name()
+            )
+        );
+        let phase = rt::room!(CsaMemoryOptimizationPhase);
+        synchronization_point!(CsaMemoryOptimizationPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(CsaMemoryOptimizationPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_debug_feature_lowering_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), DebugFeatureLoweringPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), DebugFeatureLoweringPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), DebugFeatureLoweringPhase::phase_name())
+        );
+        let phase = rt::room!(DebugFeatureLoweringPhase);
+        synchronization_point!(DebugFeatureLoweringPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(DebugFeatureLoweringPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_decompression_optimization_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), DecompressionOptimizationPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), DecompressionOptimizationPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope = NodeOriginTablePhaseScope::construct(
+                self.data.node_origins(),
+                DecompressionOptimizationPhase::phase_name()
+            )
+        );
+        let phase = rt::room!(DecompressionOptimizationPhase);
+        synchronization_point!(DecompressionOptimizationPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(DecompressionOptimizationPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_finalize_code_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), FinalizeCodePhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), FinalizeCodePhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), FinalizeCodePhase::phase_name())
+        );
+        let phase = rt::room!(FinalizeCodePhase);
+        synchronization_point!(FinalizeCodePhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_frame_elision_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), FrameElisionPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), FrameElisionPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), FrameElisionPhase::phase_name())
+        );
+        let phase = rt::room!(FrameElisionPhase);
+        synchronization_point!(FrameElisionPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_instruction_selection_phase(
+        &self,
+        args: Ptr<Ptr<CallDescriptor>>,
+        args_2: Ptr<Ptr<Linkage>>,
+        args_3: Ptr<Ptr<CodeTracer>>,
+    ) -> optional_2<BailoutReason> {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), InstructionSelectionPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), InstructionSelectionPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), InstructionSelectionPhase::phase_name())
+        );
+        let phase = rt::room!(InstructionSelectionPhase);
+        synchronization_point!(InstructionSelectionPhase::synchronization_point_name());
+        let result = phase.run(self.data, temp_zone.to_zone_ptr(), *args, *args_2, *args_3);
+        if self.data.info().was_cancelled() { optional_2::from_value(BailoutReason::Cancelled) } else { result }
+    }
+
+    #[inline]
+    pub unsafe fn run_int64_lowering_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), Int64LoweringPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), Int64LoweringPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), Int64LoweringPhase::phase_name())
+        );
+        let phase = rt::room!(Int64LoweringPhase);
+        synchronization_point!(Int64LoweringPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(Int64LoweringPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_jump_threading_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), JumpThreadingPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), JumpThreadingPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), JumpThreadingPhase::phase_name())
+        );
+        let phase = rt::room!(JumpThreadingPhase);
+        synchronization_point!(JumpThreadingPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_load_elimination_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), LoadEliminationPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), LoadEliminationPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), LoadEliminationPhase::phase_name())
+        );
+        let phase = rt::room!(LoadEliminationPhase);
+        synchronization_point!(LoadEliminationPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(LoadEliminationPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_loop_optimization_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), LoopOptimizationPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), LoopOptimizationPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), LoopOptimizationPhase::phase_name())
+        );
+        let phase = rt::room!(LoopOptimizationPhase);
+        synchronization_point!(LoopOptimizationPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(LoopOptimizationPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_loop_peeling_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope = rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), LoopPeelingPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), LoopPeelingPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), LoopPeelingPhase::phase_name())
+        );
+        let phase = rt::room!(LoopPeelingPhase);
+        synchronization_point!(LoopPeelingPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(LoopPeelingPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_loop_unrolling_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), LoopUnrollingPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), LoopUnrollingPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), LoopUnrollingPhase::phase_name())
+        );
+        let phase = rt::room!(LoopUnrollingPhase);
+        synchronization_point!(LoopUnrollingPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(LoopUnrollingPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_machine_lowering_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), MachineLoweringPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), MachineLoweringPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), MachineLoweringPhase::phase_name())
+        );
+        let phase = rt::room!(MachineLoweringPhase);
+        synchronization_point!(MachineLoweringPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(MachineLoweringPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_meet_register_constraints_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), MeetRegisterConstraintsPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), MeetRegisterConstraintsPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope = NodeOriginTablePhaseScope::construct(
+                self.data.node_origins(),
+                MeetRegisterConstraintsPhase::phase_name()
+            )
+        );
+        let phase = rt::room!(MeetRegisterConstraintsPhase);
+        synchronization_point!(MeetRegisterConstraintsPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_memory_optimization_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), MemoryOptimizationPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), MemoryOptimizationPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), MemoryOptimizationPhase::phase_name())
+        );
+        let phase = rt::room!(MemoryOptimizationPhase);
+        synchronization_point!(MemoryOptimizationPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(MemoryOptimizationPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_optimize_moves_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), OptimizeMovesPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), OptimizeMovesPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), OptimizeMovesPhase::phase_name())
+        );
+        let phase = rt::room!(OptimizeMovesPhase);
+        synchronization_point!(OptimizeMovesPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_populate_reference_maps_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), PopulateReferenceMapsPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), PopulateReferenceMapsPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope = NodeOriginTablePhaseScope::construct(
+                self.data.node_origins(),
+                PopulateReferenceMapsPhase::phase_name()
+            )
+        );
+        let phase = rt::room!(PopulateReferenceMapsPhase);
+        synchronization_point!(PopulateReferenceMapsPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_profile_application_phase(&self, args: Ptr<Ptr<ProfileDataFromFile>>) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), ProfileApplicationPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), ProfileApplicationPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), ProfileApplicationPhase::phase_name())
+        );
+        let phase = rt::room!(ProfileApplicationPhase);
+        synchronization_point!(ProfileApplicationPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr(), *args);
+        self.print_graph(ProfileApplicationPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_random_rescheduling_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), RandomReschedulingPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), RandomReschedulingPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), RandomReschedulingPhase::phase_name())
+        );
+        let phase = rt::room!(RandomReschedulingPhase);
+        synchronization_point!(RandomReschedulingPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(RandomReschedulingPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_resolve_control_flow_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), ResolveControlFlowPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), ResolveControlFlowPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), ResolveControlFlowPhase::phase_name())
+        );
+        let phase = rt::room!(ResolveControlFlowPhase);
+        synchronization_point!(ResolveControlFlowPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_resolve_phis_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope = rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), ResolvePhisPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), ResolvePhisPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), ResolvePhisPhase::phase_name())
+        );
+        let phase = rt::room!(ResolvePhisPhase);
+        synchronization_point!(ResolvePhisPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_simplification_and_normalization_phase_(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope = rt::scoped(PhaseScope::new(
+            self.data.pipeline_statistics(),
+            SimplificationAndNormalizationPhase::phase_name(),
+        ));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone =
+                ZoneWithName::new(self.data.zone_stats(), SimplificationAndNormalizationPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope = NodeOriginTablePhaseScope::construct(
+                self.data.node_origins(),
+                SimplificationAndNormalizationPhase::phase_name()
+            )
+        );
+        let phase = rt::room!(SimplificationAndNormalizationPhase);
+        synchronization_point!(SimplificationAndNormalizationPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(SimplificationAndNormalizationPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_special_rpo_scheduling_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), SpecialRPOSchedulingPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), SpecialRPOSchedulingPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), SpecialRPOSchedulingPhase::phase_name())
+        );
+        let phase = rt::room!(SpecialRPOSchedulingPhase);
+        synchronization_point!(SpecialRPOSchedulingPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(SpecialRPOSchedulingPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_turbolev_graph_building_phase(&self, args: Ptr<Ptr<Graph>>) -> optional_2<BailoutReason> {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), TurbolevGraphBuildingPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), TurbolevGraphBuildingPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope = NodeOriginTablePhaseScope::construct(
+                self.data.node_origins(),
                 TurbolevGraphBuildingPhase::phase_name()
             )
         );
-        let mut phase = rt::room!(TurbolevGraphBuildingPhase);
+        let phase = rt::room!(TurbolevGraphBuildingPhase);
         synchronization_point!(TurbolevGraphBuildingPhase::synchronization_point_name());
-        let result = TurbolevGraphBuildingPhase::run(
-            &raw mut phase,
-            (*this).data,
-            ZoneWithName::to_zone_ptr(&raw mut temp_zone),
-            *args,
-        );
-        Self::print_graph(this, TurbolevGraphBuildingPhase::phase_name());
-        if OptimizedCompilationInfo::was_cancelled(PipelineData::info((*this).data)) {
-            optional::from_value(BailoutReason::Cancelled)
-        } else {
-            result
-        }
+        let result = phase.run(self.data, temp_zone.to_zone_ptr(), *args);
+        self.print_graph(TurbolevGraphBuildingPhase::phase_name());
+        if self.data.info().was_cancelled() { optional_2::from_value(BailoutReason::Cancelled) } else { result }
     }
 
     #[inline]
-    pub unsafe fn print_graph(this: *mut Self, phase_name: *const i8) {
-        let mut code_tracer: *mut CodeTracer = ptr::null_mut();
-        if OptimizedCompilationInfo::trace_turbo_graph(PipelineData::info((*this).data)) {
+    pub unsafe fn run_type_assertions_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), TypeAssertionsPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), TypeAssertionsPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), TypeAssertionsPhase::phase_name())
+        );
+        let phase = rt::room!(TypeAssertionsPhase);
+        synchronization_point!(TypeAssertionsPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(TypeAssertionsPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_typed_optimizations_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), TypedOptimizationsPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), TypedOptimizationsPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), TypedOptimizationsPhase::phase_name())
+        );
+        let phase = rt::room!(TypedOptimizationsPhase);
+        synchronization_point!(TypedOptimizationsPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(TypedOptimizationsPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_wasm_dead_code_elimination_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), WasmDeadCodeEliminationPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), WasmDeadCodeEliminationPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope = NodeOriginTablePhaseScope::construct(
+                self.data.node_origins(),
+                WasmDeadCodeEliminationPhase::phase_name()
+            )
+        );
+        let phase = rt::room!(WasmDeadCodeEliminationPhase);
+        synchronization_point!(WasmDeadCodeEliminationPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(WasmDeadCodeEliminationPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_wasm_gc_optimize_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), WasmGCOptimizePhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), WasmGCOptimizePhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), WasmGCOptimizePhase::phase_name())
+        );
+        let phase = rt::room!(WasmGCOptimizePhase);
+        synchronization_point!(WasmGCOptimizePhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(WasmGCOptimizePhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_wasm_in_js_inlining_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), WasmInJSInliningPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), WasmInJSInliningPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), WasmInJSInliningPhase::phase_name())
+        );
+        let phase = rt::room!(WasmInJSInliningPhase);
+        synchronization_point!(WasmInJSInliningPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(WasmInJSInliningPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_wasm_lowering_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), WasmLoweringPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), WasmLoweringPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), WasmLoweringPhase::phase_name())
+        );
+        let phase = rt::room!(WasmLoweringPhase);
+        synchronization_point!(WasmLoweringPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(WasmLoweringPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_wasm_optimize_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope =
+            rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), WasmOptimizePhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), WasmOptimizePhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope =
+                NodeOriginTablePhaseScope::construct(self.data.node_origins(), WasmOptimizePhase::phase_name())
+        );
+        let phase = rt::room!(WasmOptimizePhase);
+        synchronization_point!(WasmOptimizePhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(WasmOptimizePhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn run_wasm_revec_phase(&self) -> bool {
+        // Setup run scope.
+        let _phase_scope = rt::scoped(PhaseScope::new(self.data.pipeline_statistics(), WasmRevecPhase::phase_name()));
+        rt::scoped!(
+            ZoneWithName,
+            temp_zone = ZoneWithName::new(self.data.zone_stats(), WasmRevecPhase::phase_name(), false)
+        );
+        rt::object!(
+            origin_scope = NodeOriginTablePhaseScope::construct(self.data.node_origins(), WasmRevecPhase::phase_name())
+        );
+        let phase = rt::room!(WasmRevecPhase);
+        synchronization_point!(WasmRevecPhase::synchronization_point_name());
+        phase.run(self.data, temp_zone.to_zone_ptr());
+        self.print_graph(WasmRevecPhase::phase_name());
+        !self.data.info().was_cancelled()
+    }
+
+    #[inline]
+    pub unsafe fn print_graph(&self, phase_name: Ptr<i8>) {
+        let mut code_tracer: Ptr<CodeTracer> = Ptr::null();
+        if self.data.info().trace_turbo_graph() {
             // NOTE: We must not call `get_code_tracer` if tracing is not enabled,
             // because it may not yet be initialized then and doing so from the
             // background thread is not threadsafe.
-            code_tracer = PipelineData::get_code_tracer((*this).data);
+            code_tracer = self.data.get_code_tracer();
             rt::dcheck!(!code_tracer.is_null());
         }
-        print_turboshaft_graph((*this).data, code_tracer, phase_name);
+        print_turboshaft_graph(self.data, code_tracer, phase_name);
     }
 
     #[inline]
-    pub unsafe fn trace_sequence(this: *mut Self, phase_name: *const i8) {
-        if OptimizedCompilationInfo::trace_turbo_json(Self::info(this)) {
-            rt::object!(scope = UnparkedScopeIfNeeded::construct(PipelineData::broker(Self::data(this)), true));
-            rt::object!(json_of = TurboJsonFile::construct(Self::info(this), ios_base::APP));
+    pub unsafe fn trace_sequence(&self, phase_name: Ptr<i8>) {
+        if self.info().trace_turbo_json() {
+            rt::object!(scope = UnparkedScopeIfNeeded::construct(self.data().broker(), true));
+            rt::object!(json_of = TurboJsonFile::construct(self.info(), ios_base::APP));
             print_str(
                 print_register_allocation_data_as_json(
                     print_str(
                         print_instruction_sequence_as_json(
                             print_str(
                                 print_str(
-                                    print_str(print_str(json_of as *mut ostream, c"{\"name\":\"".as_ptr()), phase_name),
-                                    c"\",\"type\":\"sequence\"".as_ptr(),
+                                    print_str(print_str(json_of.cast(), c"{\"name\":\"".p()), phase_name),
+                                    c"\",\"type\":\"sequence\"".p(),
                                 ),
-                                c",\"blocks\":".as_ptr(),
+                                c",\"blocks\":".p(),
                             ),
-                            &InstructionSequenceAsJSON { sequence: PipelineData::sequence(Self::data(this)) },
+                            Ptr::to(&mut InstructionSequenceAsJSON { sequence: self.data().sequence() }),
                         ),
-                        c",\"register_allocation\":{".as_ptr(),
+                        c",\"register_allocation\":{".p(),
                     ),
-                    &RegisterAllocationDataAsJSON {
-                        data: PipelineData::register_allocation_data(Self::data(this)),
-                        code: PipelineData::sequence(Self::data(this)),
-                    },
+                    Ptr::to(&mut RegisterAllocationDataAsJSON {
+                        data: self.data().register_allocation_data(),
+                        code: self.data().sequence(),
+                    }),
                 ),
-                c"}},\n".as_ptr(),
+                c"}},\n".p(),
             );
         }
-        if OptimizedCompilationInfo::trace_turbo_graph(Self::info(this)) {
-            rt::object!(scope = UnparkedScopeIfNeeded::construct(PipelineData::broker(Self::data(this)), true));
-            rt::object!(tracing_scope = StreamScope::construct(PipelineData::get_code_tracer(Self::data(this))));
+        if self.info().trace_turbo_graph() {
+            rt::object!(scope = UnparkedScopeIfNeeded::construct(self.data().broker(), true));
+            rt::object!(tracing_scope = StreamScope::construct(self.data().get_code_tracer()));
             print_instruction_sequence(
                 print_str(
-                    print_str(
-                        print_str(StreamScope::stream(tracing_scope), c"----- Instruction sequence ".as_ptr()),
-                        phase_name,
-                    ),
-                    c" -----\n".as_ptr(),
+                    print_str(print_str(tracing_scope.stream(), c"----- Instruction sequence ".p()), phase_name),
+                    c" -----\n".p(),
                 ),
-                PipelineData::sequence(Self::data(this)),
+                self.data().sequence(),
             );
         }
     }
 
     #[inline]
-    pub unsafe fn create_graph_with_maglev(this: *mut Self, linkage: *mut Linkage) -> bool {
-        rt::object!(unparked_scope = UnparkedScopeIfNeeded::construct(PipelineData::broker((*this).data), true));
+    pub unsafe fn create_graph_with_maglev(&self, linkage: Ptr<Linkage>) -> bool {
+        rt::object!(unparked_scope = UnparkedScopeIfNeeded::construct(self.data.broker(), true));
         // TODO(victorgomes): Should we rename this to V8.TurbolevFrontend instead?
-        let _scope_kind = rt::scoped(PhaseScopeKind::new(
-            PipelineData::pipeline_statistics((*this).data),
-            c"V8.TFGraphCreation".as_ptr(),
-        ));
-        rt::object!(
-            tracing_scope = ContextualVariableScope::<Tracing, Tracing>::construct(PipelineData::info((*this).data))
-        );
-        PipelineData::initialize_graph_component((*this).data, ptr::null_mut(), GraphOrigin::CreatedFromMaglev);
-        rt::object!(frontend = TurbolevFrontendPipeline::construct((*this).data, linkage));
-        rt::object!(
-            current_thread_graph_labeller =
-                MaglevGraphLabellerScope::construct(TurbolevFrontendPipeline::graph_labeller(frontend))
-        );
-        let mut maglev_graph = TurbolevFrontendPipeline::run(frontend);
-        if !maglev_graph.base.base.base.base.base.has_value() {
-            OptimizedCompilationInfo::abort_optimization(
-                PipelineData::info((*this).data),
-                BailoutReason::MaglevGraphBuildingFailed,
-            );
+        let _scope_kind = rt::scoped(PhaseScopeKind::new(self.data.pipeline_statistics(), c"V8.TFGraphCreation".p()));
+        rt::object!(tracing_scope = ContextualVariableScope::<Tracing, Tracing>::construct(self.data.info()));
+        self.data.initialize_graph_component(Ptr::null(), GraphOrigin::CreatedFromMaglev);
+        rt::object!(frontend = TurbolevFrontendPipeline::construct(self.data, linkage));
+        rt::object!(current_thread_graph_labeller = MaglevGraphLabellerScope::construct(frontend.graph_labeller()));
+        let maglev_graph = frontend.run();
+        if !maglev_graph.has_value() {
+            self.data.info().abort_optimization(BailoutReason::MaglevGraphBuildingFailed);
             return false;
         }
-        OptimizedCompilationInfo::set_inlined_bytecode_size(
-            PipelineData::info((*this).data),
-            Graph::total_inlined_bytecode_size(*optional::deref_mut(&raw mut maglev_graph))
-                .wrapping_add(Graph::total_inlined_bytecode_size_small(*optional::deref_mut(&raw mut maglev_graph)))
-                as u32,
+        self.data.info().set_inlined_bytecode_size(
+            (*maglev_graph.deref_mut())
+                .total_inlined_bytecode_size()
+                .wrapping_add((*maglev_graph.deref_mut()).total_inlined_bytecode_size_small()) as u32,
         );
-        let mut bailout = Self::run_turbolev_graph_building_phase(this, optional::deref_mut(&raw mut maglev_graph));
-        if bailout.base.base.base.base.base.has_value() {
-            OptimizedCompilationInfo::abort_optimization(
-                PipelineData::info((*this).data),
-                *optional::value_mut(&raw mut bailout),
-            );
+        let bailout = self.run_turbolev_graph_building_phase(maglev_graph.deref_mut());
+        if bailout.has_value() {
+            self.data.info().abort_optimization(*bailout.value_mut());
             return false;
         }
         true
     }
 
     #[inline]
-    pub unsafe fn optimize_turboshaft_graph(this: *mut Self, linkage: *mut Linkage) -> bool {
+    pub unsafe fn optimize_turboshaft_graph(&self, linkage: Ptr<Linkage>) -> bool {
         rt::object!(
             scope = UnparkedScopeIfNeeded::construct(
-                PipelineData::broker((*this).data),
+                self.data.broker(),
                 FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_value() || FlagValues::TURBOSHAFT_TRACE_EMITTED.to_value()
             )
         );
-        rt::object!(
-            tracing_scope = ContextualVariableScope::<Tracing, Tracing>::construct(PipelineData::info((*this).data))
-        );
-        Self::begin_phase_kind(this, c"V8.TurboshaftOptimize".as_ptr());
+        rt::object!(tracing_scope = ContextualVariableScope::<Tracing, Tracing>::construct(self.data.info()));
+        self.begin_phase_kind(c"V8.TurboshaftOptimize".p());
         if (V8_FLAGS.wasm_in_js_inlining_body.to_value() || V8_FLAGS.wasm_in_js_inlining_wrapper.to_value())
-            && PipelineData::turbolev_graph_has_inlineable_wasm_calls((*this).data)
+            && self.data.turbolev_graph_has_inlineable_wasm_calls()
         {
             // DCHECK(v8_flags.turbolev);
-            if !Self::run::<WasmInJSInliningPhase>(this) {
+            if !self.run_wasm_in_js_inlining_phase() {
                 return false;
             }
             // These optimizations need a separate phase due to the analysis of the
             // input graph.
-            if V8_FLAGS.wasm_in_js_inlining_opt.to_value() && PipelineData::wasm_in_js_inlined_any_body((*this).data) {
-                if !Self::run::<WasmGCOptimizePhase>(this) {
+            if V8_FLAGS.wasm_in_js_inlining_opt.to_value() && self.data.wasm_in_js_inlined_any_body() {
+                if !self.run_wasm_gc_optimize_phase() {
                     return false;
                 }
             }
         }
         if V8_FLAGS.turboshaft_loop_optimization.to_value() {
-            if !Self::run::<LoopOptimizationPhase>(this) {
+            if !self.run_loop_optimization_phase() {
                 return false;
             }
         }
-        if !Self::run::<MachineLoweringPhase>(this) {
+        if !self.run_machine_lowering_phase() {
             return false;
         }
         if V8_FLAGS.turboshaft_loop_unrolling.to_value() {
-            if !Self::run::<LoopUnrollingPhase>(this) {
+            if !self.run_loop_unrolling_phase() {
                 return false;
             }
         }
-        if !Self::run::<LoadEliminationPhase>(this) {
+        if !self.run_load_elimination_phase() {
             return false;
         }
-        if !Self::run::<MemoryOptimizationPhase>(this) {
+        if !self.run_memory_optimization_phase() {
             return false;
         }
         if V8_FLAGS.turboshaft_random_rescheduling.to_value() {
-            if !Self::run::<RandomReschedulingPhase>(this) {
+            if !self.run_random_rescheduling_phase() {
                 return false;
             }
         }
         if V8_FLAGS.turboshaft_typed_optimizations.to_value() {
-            if !Self::run::<TypedOptimizationsPhase>(this) {
+            if !self.run_typed_optimizations_phase() {
                 return false;
             }
         }
         if V8_FLAGS.turboshaft_assert_types.to_value() {
-            if !Self::run::<TypeAssertionsPhase>(this) {
+            if !self.run_type_assertions_phase() {
                 return false;
             }
         }
         // Perform dead code elimination, reduce stack checks, simplify loads on
         // platforms where required, ...
-        if !Self::run::<CodeEliminationAndSimplificationPhase>(this) {
+        if !self.run_code_elimination_and_simplification_phase() {
             return false;
         }
         true
     }
 
     #[inline]
-    pub unsafe fn run_simplification_and_normalization_phase(this: *mut Self) -> bool {
-        if !Self::run::<SimplificationAndNormalizationPhase>(this) {
+    pub unsafe fn run_simplification_and_normalization_phase(&self) -> bool {
+        if !self.run_simplification_and_normalization_phase_() {
             return false;
         }
         true
     }
 
     #[inline]
-    pub unsafe fn prepare_for_instruction_selection(this: *mut Self, mut profile: *const ProfileDataFromFile) -> bool {
-        if matches!(PipelineData::pipeline_kind(Self::data(this)), TurboshaftPipelineKind::CSA)
-            || matches!(PipelineData::pipeline_kind(Self::data(this)), TurboshaftPipelineKind::TSABuiltin)
+    pub unsafe fn prepare_for_instruction_selection(&self, mut profile: Ptr<ProfileDataFromFile>) -> bool {
+        if matches!(self.data().pipeline_kind(), TurboshaftPipelineKind::CSA)
+            || matches!(self.data().pipeline_kind(), TurboshaftPipelineKind::TSABuiltin)
         {
-            if V8_FLAGS.reorder_builtins.to_value()
-                && Builtins::IsBuiltinId(OptimizedCompilationInfo::builtin(Self::info(this)))
-            {
-                rt::object!(
-                    unparked_scope = UnparkedScopeIfNeeded::construct(PipelineData::broker(Self::data(this)), true)
-                );
-                BasicBlockCallGraphProfiler::store_call_graph(Self::info(this), PipelineData::graph(Self::data(this)));
+            if V8_FLAGS.reorder_builtins.to_value() && Builtins::IsBuiltinId(self.info().builtin()) {
+                rt::object!(unparked_scope = UnparkedScopeIfNeeded::construct(self.data().broker(), true));
+                BasicBlockCallGraphProfiler::store_call_graph(self.info(), self.data().graph());
             }
             if V8_FLAGS.turbo_profiling.to_value() {
-                rt::object!(
-                    unparked_scope = UnparkedScopeIfNeeded::construct(PipelineData::broker(Self::data(this)), true)
-                );
+                rt::object!(unparked_scope = UnparkedScopeIfNeeded::construct(self.data().broker(), true));
                 // Basic block profiling disables concurrent compilation, so handle
                 // deref is fine.
-                let block_count = graph::Graph::block_count(PipelineData::graph(Self::data(this))) as usize;
-                let profiler_data = BasicBlockProfiler::new_data(BasicBlockProfiler::get(), block_count);
+                let block_count = self.data().graph().block_count() as usize;
+                let profiler_data = BasicBlockProfiler::get().new_data(block_count);
                 // Set the function name.
-                BasicBlockProfilerData::set_function_name(
-                    profiler_data,
-                    OptimizedCompilationInfo::get_debug_name(Self::info(this)),
-                );
+                profiler_data.set_function_name(self.info().get_debug_name());
                 // Capture the schedule string before instrumentation.
                 if V8_FLAGS.turbo_profiling_verbose.to_value() {
                     rt::object!(os = ostringstream::construct());
-                    print_graph(os as *mut ostream, PipelineData::graph(Self::data(this)));
-                    BasicBlockProfilerData::set_schedule(profiler_data, os);
+                    print_graph(os.cast(), self.data().graph());
+                    profiler_data.set_schedule(os);
                 }
-                OptimizedCompilationInfo::set_profiler_data(Self::info(this), profiler_data);
-                if !Self::run::<BlockInstrumentationPhase>(this) {
+                self.info().set_profiler_data(profiler_data);
+                if !self.run_block_instrumentation_phase() {
                     return false;
                 }
             } else {
@@ -628,15 +1418,11 @@ impl Pipeline {
                 // control flow as when taking the profile.
                 rt::scoped!(
                     ZoneWithName,
-                    temp_zone = ZoneWithName::new(
-                        PipelineData::zone_stats(Self::data(this)),
-                        TEMP_ZONE_NAME.p() as *const i8,
-                        false
-                    )
+                    temp_zone = ZoneWithName::new(self.data().zone_stats(), TEMP_ZONE_NAME.p().cast(), false)
                 );
-                CopyingPhase0::run(Self::data(this), ZoneWithName::to_zone_ptr(&raw mut temp_zone));
+                CopyingPhase0::run(self.data(), temp_zone.to_zone_ptr());
                 if !profile.is_null() {
-                    if !Self::run_profile_application_phase(this, &raw mut profile) {
+                    if !self.run_profile_application_phase(profile.p()) {
                         return false;
                     }
                 }
@@ -645,341 +1431,258 @@ impl Pipeline {
         // DecompressionOptimization has to run as the last phase because it
         // constructs an (slightly) invalid graph that mixes Tagged and Compressed
         // representations.
-        if !Self::run::<DecompressionOptimizationPhase>(this) {
+        if !self.run_decompression_optimization_phase() {
             return false;
         }
-        Self::run::<SpecialRPOSchedulingPhase>(this)
+        self.run_special_rpo_scheduling_phase()
     }
 
     #[inline]
-    pub unsafe fn select_instructions(this: *mut Self, mut linkage: *mut Linkage) -> bool {
-        let mut call_descriptor = Linkage::get_incoming_descriptor(linkage);
+    pub unsafe fn select_instructions(&self, mut linkage: Ptr<Linkage>) -> bool {
+        let mut call_descriptor = linkage.get_incoming_descriptor();
         // Depending on which code path led us to this function, the frame may or
         // may not have been initialized. If it hasn't yet, initialize it now.
-        if PipelineData::frame((*this).data).is_null() {
-            PipelineData::initialize_frame_data((*this).data, call_descriptor);
+        if self.data.frame().is_null() {
+            self.data.initialize_frame_data(call_descriptor);
         }
         // Select and schedule instructions covering the scheduled graph.
-        let mut code_tracer: *mut CodeTracer = ptr::null_mut();
-        if OptimizedCompilationInfo::trace_turbo_graph(Self::info(this)) {
+        let mut code_tracer: Ptr<CodeTracer> = Ptr::null();
+        if self.info().trace_turbo_graph() {
             // NOTE: We must not call `get_code_tracer` if tracing is not enabled,
             // because it may not yet be initialized then and doing so from the
             // background thread is not threadsafe.
-            code_tracer = PipelineData::get_code_tracer((*this).data);
+            code_tracer = self.data.get_code_tracer();
         }
-        let mut bailout = Self::run_instruction_selection_phase(
-            this,
-            &raw mut call_descriptor,
-            &raw mut linkage,
-            &raw mut code_tracer,
-        );
+        let bailout = self.run_instruction_selection_phase(call_descriptor.p(), linkage.p(), code_tracer.p());
         if bailout.to_bool() {
-            OptimizedCompilationInfo::abort_optimization(
-                PipelineData::info((*this).data),
-                *optional::deref_mut(&raw mut bailout),
-            );
-            PipelineData::clear_instruction_component((*this).data);
-            Self::end_phase_kind(this);
+            self.data.info().abort_optimization(*bailout.deref_mut());
+            self.data.clear_instruction_component();
+            self.end_phase_kind();
             return false;
         }
         true
     }
 
     #[inline]
-    pub unsafe fn allocate_registers(this: *mut Self, call_descriptor: *mut CallDescriptor) -> bool {
-        let _scope_kind = rt::scoped(PhaseScopeKind::new(
-            PipelineData::pipeline_statistics((*this).data),
-            c"V8.TFRegisterAllocation".as_ptr(),
-        ));
+    pub unsafe fn allocate_registers(&self, call_descriptor: Ptr<CallDescriptor>) -> bool {
+        let _scope_kind =
+            rt::scoped(PhaseScopeKind::new(self.data.pipeline_statistics(), c"V8.TFRegisterAllocation".p()));
         let run_verifier = V8_FLAGS.turbo_verify_allocation.to_value();
         // Allocate registers.
         let mut config = RegisterConfiguration::default();
-        rt::scoped!(
-            UniquePtrDefaultDelete<RegisterConfiguration>,
-            restricted_config = UniquePtrDefaultDelete::<RegisterConfiguration>::new()
-        );
-        if CallDescriptor::has_restricted_allocatable_registers(call_descriptor) {
-            let registers = CallDescriptor::allocatable_registers(call_descriptor);
+        rt::scoped!(unique_ptr<RegisterConfiguration, default_delete<RegisterConfiguration>>, restricted_config = unique_ptr::<RegisterConfiguration, default_delete<RegisterConfiguration>>::new());
+        if call_descriptor.has_restricted_allocatable_registers() {
+            let registers = call_descriptor.allocatable_registers();
             // DCHECK_LT(0, registers.Count());
-            UniquePtrDefaultDelete::reset_ptr_2(
-                &raw mut restricted_config,
-                RegisterConfiguration::restrict_general_registers(registers),
-            );
+            restricted_config.reset::<(), (), (), ()>(RegisterConfiguration::restrict_general_registers(registers));
             config = restricted_config.get();
         }
-        if !Self::allocate_registers_register_configuration(this, config, run_verifier) {
+        if !self.allocate_registers_register_configuration(config, run_verifier) {
             return false;
         }
         // Verify the instruction sequence has the same hash in two stages.
-        Self::verify_generated_code_is_idempotent(this);
-        if matches!(PipelineData::pipeline_kind((*this).data), TurboshaftPipelineKind::CSA)
-            || matches!(PipelineData::pipeline_kind((*this).data), TurboshaftPipelineKind::TSABuiltin)
+        self.verify_generated_code_is_idempotent();
+        if matches!(self.data.pipeline_kind(), TurboshaftPipelineKind::CSA)
+            || matches!(self.data.pipeline_kind(), TurboshaftPipelineKind::TSABuiltin)
         {
-            if PipelineData::has_graph((*this).data) && graph::Graph::has_profile(PipelineData::graph((*this).data)) {
-                if !Self::run_2::<BlockPositioningPhase>(this) {
+            if self.data.has_graph() && self.data.graph().has_profile() {
+                if !self.run_block_positioning_phase() {
                     return false;
                 }
-                Self::trace_sequence(this, c"after block positioning".as_ptr());
+                self.trace_sequence(c"after block positioning".p());
             }
         }
-        if !Self::run_2::<FrameElisionPhase>(this) {
+        if !self.run_frame_elision_phase() {
             return false;
         }
         // Optimimize jumps.
         if V8_FLAGS.turbo_jt.to_value() {
-            if !Self::run_2::<JumpThreadingPhase>(this) {
+            if !self.run_jump_threading_phase() {
                 return false;
             }
         }
-        !OptimizedCompilationInfo::was_cancelled(Self::info(this))
+        !self.info().was_cancelled()
     }
 
     #[inline]
-    pub unsafe fn may_have_unverifiable_graph(this: *const Self) -> bool {
+    pub unsafe fn may_have_unverifiable_graph(&self) -> bool {
         // TODO(nicohartmann): Are there any graph which are still verifiable?
         true
     }
 
     #[inline]
-    pub unsafe fn verify_generated_code_is_idempotent(this: *mut Self) {
-        let jump_opt = PipelineData::jump_optimization_info(Self::data(this));
+    pub unsafe fn verify_generated_code_is_idempotent(&self) {
+        let jump_opt = self.data().jump_optimization_info();
         if jump_opt.is_null() {
             return;
         }
-        let code = PipelineData::sequence(Self::data(this));
-        let instruction_blocks = InstructionSequence::instruction_block_count(code);
-        let virtual_registers = InstructionSequence::virtual_register_count(code);
-        let mut hash_code = hash_combine_i32_i32_i32(instruction_blocks, &raw const virtual_registers);
-        for instr in rt::values(InstructionSequence::begin(code), InstructionSequence::end(code)) {
-            hash_code = hash_combine_with_4_args::<usize, u32, usize, usize, *const u32, *const usize>(
+        let code = self.data().sequence();
+        let instruction_blocks = code.instruction_block_count();
+        let virtual_registers = code.virtual_register_count();
+        let mut hash_code = hash_combine(instruction_blocks, virtual_registers.p());
+        for instr in rt::values(code.begin(), code.end()) {
+            hash_code = hash_combine_with_4_args::<_, _, _, _, Ptr<u32>, Ptr<usize>>(
                 hash_code,
-                &Instruction::opcode(instr),
-                &Instruction::input_count(instr),
-                &Instruction::output_count(instr),
+                Ptr::to(&mut instr.opcode()),
+                Ptr::to(&mut instr.input_count()),
+                Ptr::to(&mut instr.output_count()),
             );
         }
         for i in 0..virtual_registers {
-            hash_code = hash_combine_with_2_args_2::<usize, MachineRepresentation>(
-                hash_code,
-                &InstructionSequence::get_representation(code, i),
-            );
+            hash_code = hash_combine_with_2_args(hash_code, Ptr::to(&mut code.get_representation(i)));
         }
-        if JumpOptimizationInfo::is_collecting(jump_opt) {
-            (*jump_opt).hash_code = hash_code;
+        if jump_opt.is_collecting() {
+            jump_opt.m().hash_code = hash_code;
         } else {
-            check_eq_3!(hash_code, (*jump_opt).hash_code, c"hash_code == jump_opt->hash_code");
+            check_eq!(hash_code, jump_opt.hash_code, c"hash_code == jump_opt->hash_code");
         }
     }
 
     #[inline]
-    pub unsafe fn assemble_code(this: *mut Self, linkage: *mut Linkage) -> bool {
-        rt::object!(unparked_scope = UnparkedScopeIfNeeded::construct(PipelineData::broker(Self::data(this)), true));
+    pub unsafe fn assemble_code(&self, linkage: Ptr<Linkage>) -> bool {
+        rt::object!(unparked_scope = UnparkedScopeIfNeeded::construct(self.data().broker(), true));
         let success: bool;
         {
-            let _scope_kind = rt::scoped(PhaseScopeKind::new(
-                PipelineData::pipeline_statistics((*this).data),
-                c"V8.TFCodeGeneration".as_ptr(),
-            ));
-            PipelineData::initialize_code_generator(Self::data(this), linkage);
-            success = Self::run_2::<AssembleCodePhase>(this);
-            if success && OptimizedCompilationInfo::trace_turbo_json(Self::info(this)) {
-                rt::object!(json_of = TurboJsonFile::construct(Self::info(this), ios_base::APP));
+            let _scope_kind =
+                rt::scoped(PhaseScopeKind::new(self.data.pipeline_statistics(), c"V8.TFCodeGeneration".p()));
+            self.data().initialize_code_generator(linkage);
+            success = self.run_assemble_code_phase();
+            if success && self.info().trace_turbo_json() {
+                rt::object!(json_of = TurboJsonFile::construct(self.info(), ios_base::APP));
                 print_turbolizer_code_offsets_info_as_json(
                     print_instruction_starts_as_json(
                         print_str(
-                            print_str(json_of as *mut ostream, c"{\"name\":\"code generation\"".as_ptr()),
-                            c", \"type\":\"instructions\"".as_ptr(),
+                            print_str(json_of.cast(), c"{\"name\":\"code generation\"".p()),
+                            c", \"type\":\"instructions\"".p(),
                         ),
-                        InstructionStartsAsJSON {
-                            instr_starts: CodeGenerator::instr_starts(PipelineData::code_generator(Self::data(this))),
-                        },
+                        InstructionStartsAsJSON { instr_starts: self.data().code_generator().instr_starts() },
                     ),
-                    TurbolizerCodeOffsetsInfoAsJSON {
-                        offsets_info: CodeGenerator::offsets_info(PipelineData::code_generator(Self::data(this))),
-                    },
+                    TurbolizerCodeOffsetsInfoAsJSON { offsets_info: self.data().code_generator().offsets_info() },
                 );
-                print_str(json_of as *mut ostream, c"},\n".as_ptr());
+                print_str(json_of.cast(), c"},\n".p());
             }
-            PipelineData::clear_instruction_component(Self::data(this));
+            self.data().clear_instruction_component();
         }
-        if !PipelineData::broker(Self::data(this)).is_null() {
-            JSHeapBroker::detach_canonical_handles(PipelineData::broker(Self::data(this)), Self::info(this));
-            if success && !CodeGenerator::has_background_code(PipelineData::code_generator(Self::data(this))) {
-                if matches!(OptimizedCompilationInfo::bailout_reason(Self::info(this)), BailoutReason::NoReason) {
-                    OptimizedCompilationInfo::abort_optimization(
-                        Self::info(this),
-                        BailoutReason::TurbofanCodeGenerationFailed,
-                    );
+        if !self.data().broker().is_null() {
+            self.data().broker().detach_canonical_handles_optimized_compilation_info(self.info());
+            if success && !self.data().code_generator().has_background_code() {
+                if matches!(self.info().bailout_reason(), BailoutReason::NoReason) {
+                    self.info().abort_optimization(BailoutReason::TurbofanCodeGenerationFailed);
                 }
                 return false;
             }
         }
-        success && !OptimizedCompilationInfo::was_cancelled(Self::info(this))
+        success && !self.info().was_cancelled()
     }
 
     #[inline]
-    pub unsafe fn generate_code(this: *mut Self, call_descriptor: *mut CallDescriptor) -> MaybeHandle<Code> {
+    pub unsafe fn generate_code(&self, call_descriptor: Ptr<CallDescriptor>) -> MaybeHandle<Code> {
         let mut linkage = Linkage::new(call_descriptor);
         {
             rt::scoped!(
                 ClearComponentsOnFailureScope,
-                clear_on_failure = ClearComponentsOnFailureScope::new(Self::data(this))
+                clear_on_failure = ClearComponentsOnFailureScope::new(self.data())
             );
-            if !Self::prepare_for_instruction_selection(this, ptr::null()) {
+            if !self.prepare_for_instruction_selection(Ptr::null()) {
                 return MaybeHandle::new();
             }
-            if !Self::select_instructions(this, &raw mut linkage) {
+            if !self.select_instructions(linkage.p()) {
                 return MaybeHandle::new();
             }
-            if !Self::allocate_registers(this, Linkage::get_incoming_descriptor(&raw const linkage)) {
+            if !self.allocate_registers(linkage.get_incoming_descriptor()) {
                 return MaybeHandle::new();
             }
-            if !Self::assemble_code(this, &raw mut linkage) {
+            if !self.assemble_code(linkage.p()) {
                 return MaybeHandle::new();
             }
-            ClearComponentsOnFailureScope::mark_succeeded(&raw mut clear_on_failure);
+            clear_on_failure.mark_succeeded();
         }
-        Self::finalize_code(this, true)
+        self.finalize_code(true)
     }
 
     #[inline]
-    pub unsafe fn info(this: *mut Self) -> *mut OptimizedCompilationInfo { PipelineData::info((*this).data) }
+    pub unsafe fn info(&self) -> Ptr<OptimizedCompilationInfo> { self.data.info() }
 
     #[inline]
-    pub unsafe fn finalize_code(this: *mut Self, retire_broker: bool) -> MaybeHandle<Code> {
-        Self::begin_phase_kind(this, c"V8.TFFinalizeCode".as_ptr());
-        if !PipelineData::broker((*this).data).is_null() && retire_broker {
-            JSHeapBroker::retire(PipelineData::broker((*this).data));
+    pub unsafe fn finalize_code(&self, retire_broker: bool) -> MaybeHandle<Code> {
+        self.begin_phase_kind(c"V8.TFFinalizeCode".p());
+        if !self.data.broker().is_null() && retire_broker {
+            self.data.broker().retire();
         }
-        if !Self::run_2::<FinalizeCodePhase>(this) {
+        if !self.run_finalize_code_phase() {
             return MaybeHandle::new();
         }
-        let maybe_code = PipelineData::code((*this).data);
-        let mut code = Handle::<Code>::new();
-        if !maybe_code.to_handle(&raw mut code) {
+        let maybe_code = self.data.code();
+        let mut code = Handle_2::<Code>::new();
+        if !maybe_code.to_handle(code.p()) {
             return maybe_code;
         }
-        OptimizedCompilationInfo::set_code(PipelineData::info((*this).data), code);
-        print_code(
-            PipelineData::isolate((*this).data),
-            DirectHandle::from_handle(code),
-            PipelineData::info((*this).data),
-        );
+        self.data.info().set_code(code);
+        print_code(self.data.isolate(), DirectHandle::from_handle(code), self.data.info());
         // Functions with many inline candidates are sensitive to correct call
         // frequency feedback and should therefore not be tiered up early.
         if V8_FLAGS.profile_guided_optimization.to_value()
-            && OptimizedCompilationInfo::could_not_inline_all_candidates(Self::info(this))
-            && !matches!(
-                SharedFunctionInfo::cached_tiering_decision(
-                    OptimizedCompilationInfo::shared_info(Self::info(this)).arrow().arrow()
-                ),
-                CachedTieringDecision::DelayMaglev
-            )
+            && self.info().could_not_inline_all_candidates()
+            && !matches!(self.info().shared_info().cached_tiering_decision(), CachedTieringDecision::DelayMaglev)
         {
-            SharedFunctionInfo::set_cached_tiering_decision(
-                OptimizedCompilationInfo::shared_info(Self::info(this)).arrow().arrow(),
-                CachedTieringDecision::Normal,
-            );
+            self.info().shared_info().set_cached_tiering_decision(CachedTieringDecision::Normal);
         }
-        if OptimizedCompilationInfo::trace_turbo_json(Self::info(this)) {
-            rt::object!(json_of = TurboJsonFile::construct(Self::info(this), ios_base::APP));
+        if self.info().trace_turbo_json() {
+            rt::object!(json_of = TurboJsonFile::construct(self.info(), ios_base::APP));
             print_str(
                 print_block_starts_as_json(
-                    print_str(json_of as *mut ostream, c"{\"name\":\"disassembly\",\"type\":\"disassembly\"".as_ptr()),
-                    BlockStartsAsJSON {
-                        block_starts: CodeGenerator::block_starts(PipelineData::code_generator((*this).data)),
-                    },
+                    print_str(json_of.cast(), c"{\"name\":\"disassembly\",\"type\":\"disassembly\"".p()),
+                    BlockStartsAsJSON { block_starts: self.data.code_generator().block_starts() },
                 ),
-                c"\"data\":\"".as_ptr(),
+                c"\"data\":\"".p(),
             );
-            print_str(json_of as *mut ostream, c"\"}\n],\n".as_ptr());
-            print_str(json_of as *mut ostream, c"\"nodePositions\":".as_ptr());
+            print_str(json_of.cast(), c"\"}\n],\n".p());
+            print_str(json_of.cast(), c"\"nodePositions\":".p());
             // TODO(nicohartmann): We should try to always provide source positions.
             {
-                rt::temp!(t, string);
+                rt::object!(string, t = self.data.source_position_output());
                 rt::temp!(t_2, string);
-                PipelineData::source_position_output(t.p(), (*this).data);
-                if string::empty(t.live()) {
-                    *t_2.p() = string::with_value(c"{}".as_ptr(), rt::zeroed!(allocator<i8>));
+                if t.empty() {
+                    *t_2.p().m() = string::with_value(c"{}".p(), rt::zeroed!(allocator<i8>));
                 } else {
-                    PipelineData::source_position_output(t_2.p(), (*this).data);
+                    self.data.source_position_output(t_2.p());
                 }
-                print_str(print_string(json_of as *mut ostream, t_2.live()), c",\n".as_ptr());
+                print_str(print_string(json_of.cast(), t_2.live()), c",\n".p());
             }
-            json_print_all_source_with_positions(
-                json_of as *mut ostream,
-                PipelineData::info((*this).data),
-                PipelineData::isolate((*this).data),
-            );
-            if OptimizedCompilationInfo::has_bytecode_array(Self::info(this)) {
-                print_str(json_of as *mut ostream, c",\n".as_ptr());
-                json_print_all_bytecode_sources(
-                    json_of as *mut ostream,
-                    Self::info(this),
-                    PipelineData::isolate((*this).data),
-                );
+            json_print_all_source_with_positions(json_of.cast(), self.data.info(), self.data.isolate());
+            if self.info().has_bytecode_array() {
+                print_str(json_of.cast(), c",\n".p());
+                json_print_all_bytecode_sources(json_of.cast(), self.info(), self.data.isolate());
             }
-            print_str(json_of as *mut ostream, c"\n}".as_ptr());
+            print_str(json_of.cast(), c"\n}".p());
         }
-        if OptimizedCompilationInfo::trace_turbo_json(Self::info(this))
-            || OptimizedCompilationInfo::trace_turbo_graph(Self::info(this))
-        {
-            rt::object!(tracing_scope = StreamScope::construct(PipelineData::get_code_tracer((*this).data)));
-            ostream::shl(
+        if self.info().trace_turbo_json() || self.info().trace_turbo_graph() {
+            rt::object!(tracing_scope = StreamScope::construct(self.data.get_code_tracer()));
+            print_str(
                 print_str(
                     print_str(
-                        print_str(
-                            print_str(
-                                StreamScope::stream(tracing_scope),
-                                c"---------------------------------------------------\n".as_ptr(),
-                            ),
-                            c"Finished compiling method ".as_ptr(),
-                        ),
-                        rt::scoped(OptimizedCompilationInfo::get_debug_name(Self::info(this))).0.get(),
+                        print_str(tracing_scope.stream(), c"---------------------------------------------------\n".p()),
+                        c"Finished compiling method ".p(),
                     ),
-                    c" using TurboFan".as_ptr(),
+                    rt::scoped(self.info().get_debug_name()).0.get(),
                 ),
-                Some(endl),
-            );
+                c" using TurboFan".p(),
+            )
+            .shl(Some(endl_plain));
         }
-        Self::end_phase_kind(this);
+        self.end_phase_kind();
         MaybeHandle::from_handle(code)
     }
 
     #[inline]
-    pub unsafe fn commit_dependencies(this: *mut Self, code: Handle<Code>) -> bool {
-        PipelineData::depedencies((*this).data).is_null()
-            || CompilationDependencies::commit(PipelineData::depedencies((*this).data), code)
+    pub unsafe fn commit_dependencies(&self, code: Handle_2<Code>) -> bool {
+        self.data.depedencies().is_null() || self.data.depedencies().commit(code)
     }
 }
 
 impl rt::Destroy for Pipeline {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Pipeline) { Pipeline::destroy(this) }
-}
-
-pub trait Run: Sized {
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone);
-}
-
-pub trait PhaseName: Sized {
-    unsafe fn phase_name() -> *const i8;
-}
-
-pub trait SynchronizationPointName: Sized {
-    unsafe fn synchronization_point_name() -> string_view;
-}
-
-pub trait PhaseName_2: Sized {
-    unsafe fn phase_name() -> *const i8;
-}
-
-pub trait SynchronizationPointName_2: Sized {
-    unsafe fn synchronization_point_name() -> string_view;
-}
-
-pub trait Run_2: Sized {
-    unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone);
+    unsafe fn destroy(this: *mut Pipeline) { Pipeline::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -988,108 +1691,110 @@ pub struct BuiltinPipeline {
     pub base: Pipeline,
 }
 
+rt::derives!(BuiltinPipeline, base: Pipeline);
+
 impl BuiltinPipeline {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Pipeline::destroy(this as *mut Pipeline); }
+    pub unsafe fn destroy(&self) { Pipeline::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(data: *mut PipelineData, linkage: *const Linkage) -> Self {
+    pub unsafe fn new(data: Ptr<PipelineData>, linkage: Ptr<Linkage>) -> Self {
         Self { base: Pipeline::new(data, linkage) }
     }
 }
 
 impl rt::Destroy for BuiltinPipeline {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BuiltinPipeline) { BuiltinPipeline::destroy(this) }
+    unsafe fn destroy(this: *mut BuiltinPipeline) { BuiltinPipeline::destroy(&*this) }
 }
 
 impl SimplificationAndNormalizationPhase {
-    pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        CopyingPhase2::run_load_store_simplification_reducer(data, temp_zone);
+    pub unsafe fn run(&self, data: Ptr<PipelineData>, temp_zone: Ptr<Zone>) {
+        CopyingPhase2::run::<
+            AssemblerLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+            LoadStoreSimplificationReducer<
+                InstructionSelectionNormalizationReducer<
+                    EmitProjectionReducer<
+                        AssemblerOpInterfaceLoadStoreSimplificationReducerInstructionSelectionNormalizationReducer,
+                    >,
+                >,
+            >,
+        >(data, temp_zone);
     }
 }
 
-rt::forward!(SimplificationAndNormalizationPhase as Run: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);
-
 impl Pipeline {
     pub unsafe fn allocate_registers_register_configuration(
-        this: *mut Self,
-        config: *const RegisterConfiguration,
+        &self,
+        config: Ptr<RegisterConfiguration>,
         run_verifier: bool,
     ) -> bool {
         // Don't track usage for this zone in compiler stats.
         rt::scoped!(unique_ptr<Zone, default_delete<Zone>>, verifier_zone = unique_ptr::<Zone, default_delete<Zone>>::new());
-        let mut verifier: *mut RegisterAllocatorVerifier = ptr::null_mut();
+        let mut verifier: Ptr<RegisterAllocatorVerifier> = Ptr::null();
         if run_verifier {
-            let allocator = PipelineData::allocator(Self::data(this));
+            let allocator = self.data().allocator();
             rt::dcheck!(!allocator.is_null());
-            let p = rt::operator_new(size_of::<Zone>()) as *mut Zone;
-            Zone::construct(p, allocator, REGISTER_ALLOCATOR_VERIFIER_ZONE_NAME.p() as *const i8);
-            unique_ptr::<Zone, default_delete<Zone>>::reset::<()>(&raw mut verifier_zone, p);
-            verifier = Zone::make_register_allocator_verifier(
-                verifier_zone.arrow(),
+            verifier_zone.reset::<(), (), (), ()>({
+                let p = rt::operator_new(size_of::<Zone>()).cast::<Zone>();
+                p.construct(allocator, REGISTER_ALLOCATOR_VERIFIER_ZONE_NAME.p().cast());
+                p
+            });
+            verifier = verifier_zone.make_register_allocator_verifier(
                 verifier_zone.get(),
-                PipelineData::sequence(Self::data(this)),
-                PipelineData::frame(Self::data(this)),
+                self.data().sequence(),
+                self.data().frame(),
             );
         }
-        PipelineData::initialize_register_component((*this).data, config);
-        let _clear_register_component = rt::scoped(ClearRegisterComponentScope { data: (*this).data });
-        if !Self::run_2::<MeetRegisterConstraintsPhase>(this) {
+        self.data.initialize_register_component(config);
+        let _clear_register_component = rt::scoped(ClearRegisterComponentScope { data: self.data });
+        if !self.run_meet_register_constraints_phase() {
             return false;
         }
-        if !Self::run_2::<ResolvePhisPhase>(this) {
+        if !self.run_resolve_phis_phase() {
             return false;
         }
-        if !Self::run_2::<BuildLiveRangesPhase>(this) {
+        if !self.run_build_live_ranges_phase() {
             return false;
         }
-        if !Self::run_2::<BuildLiveRangeBundlesPhase>(this) {
+        if !self.run_build_live_range_bundles_phase() {
             return false;
         }
-        Self::trace_sequence(this, c"before register allocation".as_ptr());
+        self.trace_sequence(c"before register allocation".p());
         if !verifier.is_null() {
             check!(
-                !RegisterAllocationData::exists_use_without_definition(PipelineData::register_allocation_data(
-                    (*this).data
-                )),
+                !self.data.register_allocation_data().exists_use_without_definition(),
                 c"!data_->register_allocation_data()->ExistsUseWithoutDefinition()"
             );
             check!(
-                RegisterAllocationData::ranges_defined_in_deferred_stay_in_deferred(
-                    PipelineData::register_allocation_data((*this).data)
-                ),
+                self.data.register_allocation_data().ranges_defined_in_deferred_stay_in_deferred(),
                 c"data_->register_allocation_data() ->RangesDefinedInDeferredStayInDeferred()"
             );
         }
-        if OptimizedCompilationInfo::trace_turbo_json(PipelineData::info((*this).data))
-            && !Self::may_have_unverifiable_graph(this)
-        {
-            rt::object!(tcf = TurboCfgFile::construct(PipelineData::isolate((*this).data)));
+        if self.data.info().trace_turbo_json() && !self.may_have_unverifiable_graph() {
+            rt::object!(tcf = TurboCfgFile::construct(self.data.isolate()));
             print_as_c1_v_register_allocation_data(
-                tcf as *mut ostream,
-                &AsC1VRegisterAllocationData::new(
-                    c"PreAllocation".as_ptr(),
-                    PipelineData::register_allocation_data((*this).data),
-                ),
+                tcf.cast(),
+                Ptr::to(&mut AsC1VRegisterAllocationData::new(
+                    c"PreAllocation".p(),
+                    self.data.register_allocation_data(),
+                )),
             );
         }
-        if !Self::run_2::<AllocateGeneralRegistersPhase>(this) {
+        if !self.run_linear_scan_allocator_allocate_general_registers_phase() {
             return false;
         }
-        if InstructionSequence::has_fp_virtual_registers(PipelineData::sequence((*this).data)) {
-            if !Self::run_2::<AllocateFPRegistersPhase>(this) {
+        if self.data.sequence().has_fp_virtual_registers() {
+            if !self.run_linear_scan_allocator_allocate_fp_registers_phase() {
                 return false;
             }
         }
-        if InstructionSequence::has_simd128_virtual_registers(PipelineData::sequence((*this).data))
-            && matches!(FP_ALIASING, AliasingKind::Independent)
-        {
-            if !Self::run_2::<AllocateSimd128RegistersPhase>(this) {
+        if self.data.sequence().has_simd128_virtual_registers() && matches!(FP_ALIASING, AliasingKind::Independent) {
+            if !self.run_linear_scan_allocator_allocate_simd128_registers_phase() {
                 return false;
             }
         }
-        if !Self::run_2::<AssignSpillSlotsPhase>(this) {
+        if !self.run_assign_spill_slots_phase() {
             return false;
         }
         // The prologue grows the frame with a single stack pointer decrement, before
@@ -1099,56 +1804,43 @@ impl Pipeline {
         // When replacing this bailout with a different strategy, consider doing the
         // same in Maglev as well.
         let max_stack_slots: i32 = 4 * KB / SYSTEM_POINTER_SIZE;
-        if OptimizedCompilationInfo::is_optimizing(PipelineData::info((*this).data))
-            && Frame::get_total_frame_slot_count(PipelineData::frame((*this).data)) > max_stack_slots
-        {
-            OptimizedCompilationInfo::abort_optimization(
-                PipelineData::info((*this).data),
-                BailoutReason::FunctionTooBig,
-            );
+        if self.data.info().is_optimizing() && self.data.frame().get_total_frame_slot_count() > max_stack_slots {
+            self.data.info().abort_optimization(BailoutReason::FunctionTooBig);
             return false;
         }
-        if !Self::run_2::<CommitAssignmentPhase>(this) {
+        if !self.run_commit_assignment_phase() {
             return false;
         }
         // TODO(chromium:725559): remove this check once
         // we understand the cause of the bug. We keep just the
         // check at the end of the allocation.
         if !verifier.is_null() {
-            RegisterAllocatorVerifier::verify_assignment(
-                verifier,
-                c"Immediately after CommitAssignmentPhase.".as_ptr(),
-            );
+            verifier.verify_assignment(c"Immediately after CommitAssignmentPhase.".p());
         }
-        if !Self::run_2::<ConnectRangesPhase>(this) {
+        if !self.run_connect_ranges_phase() {
             return false;
         }
-        if !Self::run_2::<ResolveControlFlowPhase>(this) {
+        if !self.run_resolve_control_flow_phase() {
             return false;
         }
-        if !Self::run_2::<PopulateReferenceMapsPhase>(this) {
+        if !self.run_populate_reference_maps_phase() {
             return false;
         }
         if V8_FLAGS.turbo_move_optimization.to_value() {
-            if !Self::run_2::<OptimizeMovesPhase>(this) {
+            if !self.run_optimize_moves_phase() {
                 return false;
             }
         }
-        Self::trace_sequence(this, c"after register allocation".as_ptr());
+        self.trace_sequence(c"after register allocation".p());
         if !verifier.is_null() {
-            RegisterAllocatorVerifier::verify_assignment(verifier, c"End of regalloc pipeline.".as_ptr());
-            RegisterAllocatorVerifier::verify_gap_moves(verifier);
+            verifier.verify_assignment(c"End of regalloc pipeline.".p());
+            verifier.verify_gap_moves();
         }
-        if OptimizedCompilationInfo::trace_turbo_json(PipelineData::info((*this).data))
-            && !Self::may_have_unverifiable_graph(this)
-        {
-            rt::object!(tcf = TurboCfgFile::construct(PipelineData::isolate((*this).data)));
+        if self.data.info().trace_turbo_json() && !self.may_have_unverifiable_graph() {
+            rt::object!(tcf = TurboCfgFile::construct(self.data.isolate()));
             print_as_c1_v_register_allocation_data(
-                tcf as *mut ostream,
-                &AsC1VRegisterAllocationData::new(
-                    c"CodeGen".as_ptr(),
-                    PipelineData::register_allocation_data((*this).data),
-                ),
+                tcf.cast(),
+                Ptr::to(&mut AsC1VRegisterAllocationData::new(c"CodeGen".p(), self.data.register_allocation_data())),
             );
         }
         true
@@ -1158,153 +1850,113 @@ impl Pipeline {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClearRegisterComponentScope {
-    pub data: *mut PipelineData,
+    pub data: Ptr<PipelineData>,
 }
 
 impl ClearRegisterComponentScope {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { PipelineData::clear_register_component((*this).data); }
+    pub unsafe fn destroy(&self) { self.data.clear_register_component(); }
 }
 
 impl rt::Destroy for ClearRegisterComponentScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ClearRegisterComponentScope) { ClearRegisterComponentScope::destroy(this) }
+    unsafe fn destroy(this: *mut ClearRegisterComponentScope) { ClearRegisterComponentScope::destroy(&*this) }
 }
 
 impl Pipeline {
     pub unsafe fn generate_code_linkage(
-        this: *mut Self,
-        linkage: *mut Linkage,
+        &self,
+        linkage: Ptr<Linkage>,
         mut osr_helper: shared_ptr<OsrHelper>,
-        jump_optimization_info: *mut JumpOptimizationInfo,
-        profile: *const ProfileDataFromFile,
+        jump_optimization_info: Ptr<JumpOptimizationInfo>,
+        profile: Ptr<ProfileDataFromFile>,
         initial_graph_hash: i32,
     ) -> bool {
-        let _osr_helper = rt::guard(&raw mut osr_helper);
+        let _osr_helper = rt::guard(osr_helper.p());
         // Run code generation. If we optimize jumps, we repeat this a second time.
-        PipelineData::initialize_codegen_component(
-            Self::data(this),
-            shared_ptr::new_copy(osr_helper),
-            jump_optimization_info,
-        );
-        rt::scoped!(
-            ClearComponentsOnFailureScope,
-            clear_on_failure = ClearComponentsOnFailureScope::new(Self::data(this))
-        );
+        self.data().initialize_codegen_component(shared_ptr::new_copy(osr_helper), jump_optimization_info);
+        rt::scoped!(ClearComponentsOnFailureScope, clear_on_failure = ClearComponentsOnFailureScope::new(self.data()));
         // Perform instruction selection and register allocation.
-        if !Self::prepare_for_instruction_selection(this, profile) {
+        if !self.prepare_for_instruction_selection(profile) {
             return false;
         }
-        if !Self::select_instructions(this, linkage) {
+        if !self.select_instructions(linkage) {
             return false;
         }
-        if !Self::allocate_registers(this, Linkage::get_incoming_descriptor(linkage)) {
+        if !self.allocate_registers(linkage.get_incoming_descriptor()) {
             return false;
         }
-        if !Self::assemble_code(this, linkage) {
+        if !self.assemble_code(linkage) {
             return false;
         }
         if V8_FLAGS.turbo_profiling.to_value() {
-            BasicBlockProfilerData::set_hash(
-                OptimizedCompilationInfo::profiler_data(Self::info(this)),
-                initial_graph_hash,
-            );
+            self.info().profiler_data().set_hash(initial_graph_hash);
         }
-        if !jump_optimization_info.is_null() && JumpOptimizationInfo::is_optimizable(jump_optimization_info) {
+        if !jump_optimization_info.is_null() && jump_optimization_info.is_optimizable() {
             // Reset data for a second run of instruction selection.
-            PipelineData::clear_codegen_component(Self::data(this));
-            JumpOptimizationInfo::set_optimizing(jump_optimization_info);
+            self.data().clear_codegen_component();
+            jump_optimization_info.set_optimizing();
             // Perform instruction selection and register allocation.
-            PipelineData::initialize_codegen_component(
-                Self::data(this),
-                shared_ptr::new_copy(osr_helper),
-                jump_optimization_info,
-            );
-            if !Self::select_instructions(this, linkage) {
+            self.data().initialize_codegen_component(shared_ptr::new_copy(osr_helper), jump_optimization_info);
+            if !self.select_instructions(linkage) {
                 return false;
             }
-            if !Self::allocate_registers(this, Linkage::get_incoming_descriptor(linkage)) {
+            if !self.allocate_registers(linkage.get_incoming_descriptor()) {
                 return false;
             }
             // Generate the final machine code.
-            if !Self::assemble_code(this, linkage) {
+            if !self.assemble_code(linkage) {
                 return false;
             }
         }
-        ClearComponentsOnFailureScope::mark_succeeded(&raw mut clear_on_failure);
+        clear_on_failure.mark_succeeded();
         true
     }
 }
 
 impl BuiltinPipeline {
-    pub unsafe fn optimize_builtin(this: *mut Self) {
-        rt::object!(
-            tracing_scope = ContextualVariableScope::<Tracing, Tracing>::construct(PipelineData::info(Pipeline::data(
-                this as *const Pipeline
-            )))
-        );
-        check!(
-            Pipeline::run::<CsaEarlyMachineOptimizationPhase>(this as *mut Pipeline),
-            c"Run<CsaEarlyMachineOptimizationPhase>()"
-        );
-        check!(Pipeline::run::<CsaLoadEliminationPhase>(this as *mut Pipeline), c"Run<CsaLoadEliminationPhase>()");
-        check!(
-            Pipeline::run::<CsaLateEscapeAnalysisPhase>(this as *mut Pipeline),
-            c"Run<CsaLateEscapeAnalysisPhase>()"
-        );
-        check!(Pipeline::run::<CsaBranchEliminationPhase>(this as *mut Pipeline), c"Run<CsaBranchEliminationPhase>()");
-        if !Isolate::builtins_effects_analyzer(PipelineData::isolate(Pipeline::data(this as *const Pipeline))).is_null()
-        {
+    pub unsafe fn optimize_builtin(&self) {
+        rt::object!(tracing_scope = ContextualVariableScope::<Tracing, Tracing>::construct(self.data().info()));
+        check!(self.run_csa_early_machine_optimization_phase(), c"Run<CsaEarlyMachineOptimizationPhase>()");
+        check!(self.run_csa_load_elimination_phase(), c"Run<CsaLoadEliminationPhase>()");
+        check!(self.run_csa_late_escape_analysis_phase(), c"Run<CsaLateEscapeAnalysisPhase>()");
+        check!(self.run_csa_branch_elimination_phase(), c"Run<CsaBranchEliminationPhase>()");
+        if !self.data().isolate().builtins_effects_analyzer().is_null() {
             // Effect computations has to run before CsaMemoryOptimizationPhase, so that
             // Allocate aren't lowered to builtin calls.
-            check!(
-                Pipeline::run::<CsaEffectsComputationPhase>(this as *mut Pipeline),
-                c"Run<CsaEffectsComputationPhase>()"
-            );
+            check!(self.run_csa_effects_computation_phase(), c"Run<CsaEffectsComputationPhase>()");
         }
-        check!(
-            Pipeline::run::<CsaMemoryOptimizationPhase>(this as *mut Pipeline),
-            c"Run<CsaMemoryOptimizationPhase>()"
-        );
-        check!(
-            Pipeline::run::<CodeEliminationAndSimplificationPhase>(this as *mut Pipeline),
-            c"Run<CodeEliminationAndSimplificationPhase>()"
-        );
+        check!(self.run_csa_memory_optimization_phase(), c"Run<CsaMemoryOptimizationPhase>()");
+        check!(self.run_code_elimination_and_simplification_phase(), c"Run<CodeEliminationAndSimplificationPhase>()");
         if V8_FLAGS.turboshaft_enable_debug_features.to_value() {
-            check!(
-                Pipeline::run::<DebugFeatureLoweringPhase>(this as *mut Pipeline),
-                c"Run<DebugFeatureLoweringPhase>()"
-            );
+            check!(self.run_debug_feature_lowering_phase(), c"Run<DebugFeatureLoweringPhase>()");
         }
     }
 }
 
 impl Pipeline {
     pub unsafe fn create_graph_from_turbofan(
-        this: *mut Self,
-        turbofan_data: *mut TFPipelineData,
-        mut linkage: *mut Linkage,
+        &self,
+        turbofan_data: Ptr<TFPipelineData>,
+        mut linkage: Ptr<Linkage>,
     ) -> bool {
         rt::object!(
             scope = UnparkedScopeIfNeeded::construct(
-                PipelineData::broker((*this).data),
+                self.data.broker(),
                 FlagValues::TURBOSHAFT_TRACE_REDUCTION.to_value() || FlagValues::TURBOSHAFT_TRACE_EMITTED.to_value()
             )
         );
-        rt::object!(
-            tracing_scope = ContextualVariableScope::<Tracing, Tracing>::construct(PipelineData::info((*this).data))
-        );
-        let source_positions = TFPipelineData::source_positions(turbofan_data);
-        let node_origins = TFPipelineData::node_origins(turbofan_data);
+        rt::object!(tracing_scope = ContextualVariableScope::<Tracing, Tracing>::construct(self.data.info()));
+        let source_positions = turbofan_data.source_positions();
+        let node_origins = turbofan_data.node_origins();
         // Save the schedule before releasing the graph zone.
-        let mut schedule = TFPipelineData::schedule(turbofan_data);
-        TFPipelineData::reset_schedule(turbofan_data);
+        let mut schedule = turbofan_data.schedule();
+        turbofan_data.reset_schedule();
         {
             rt::temp!(t, ZoneWithName);
-            PipelineData::initialize_graph_component_with_graph_zone(
-                (*this).data,
+            self.data.initialize_graph_component_with_graph_zone(
                 {
-                    TFPipelineData::release_graph_zone(t.p(), turbofan_data);
+                    turbofan_data.release_graph_zone(t.p());
                     t.live()
                 },
                 source_positions,
@@ -1312,9 +1964,9 @@ impl Pipeline {
                 GraphOrigin::CreatedFromTurbofan,
             );
         }
-        let mut bailout = Self::run_build_graph_phase(this, &raw mut schedule, &raw mut linkage);
+        let bailout = self.run_build_graph_phase(schedule.p(), linkage.p());
         if bailout.to_bool() {
-            OptimizedCompilationInfo::abort_optimization(Self::info(this), *optional::deref_mut(&raw mut bailout));
+            self.info().abort_optimization(*bailout.deref_mut());
             return false;
         }
         true

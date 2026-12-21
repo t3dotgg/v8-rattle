@@ -51,38 +51,45 @@ use crate::experimental::redline::copies::lib::absl::functional::internal::funct
 };
 use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::lib::absl::functional::internal::function_ref::VoidPtr;
-use crate::lib::utility::in_place_t;
+use crate::lib::utility::{IN_PLACE, in_place_t};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    HashKeyBinding, HashKeyBinding_2, HashKeyNode, HashKeyScope,
+    HashKeyBinding, HashKeyNode, HashKeyScope,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 impl FunctionRef<unsafe fn(usize, usize) -> usize> {
     /// Internal constructor to supersede the copying constructor
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_3(p1: in_place_t, f: *mut HashKeyBinding) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_3(p1: in_place_t, f: Ptr<HashKeyBinding>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_4(p1: in_place_t, f: *mut HashKeyNode) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_4(p1: in_place_t, f: Ptr<HashKeyNode>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_2) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_14(p1: in_place_t, f: *mut HashKeyBinding_2) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_14(p1: in_place_t, f: Ptr<HashKeyBinding>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_3) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_15(p1: in_place_t, f: *mut HashKeyScope) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_15(p1: in_place_t, f: Ptr<HashKeyScope>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_4) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
+    }
+
+    /// Constructs a FunctionRef from any invocable type.
+    #[inline]
+    pub unsafe fn from_hash_eq_hash_3(f: Ptr<HashKeyBinding>) -> Self {
+        Self::new_in_place_t_hash_eq_hash_14(IN_PLACE, f)
     }
 }

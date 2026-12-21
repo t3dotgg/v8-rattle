@@ -12,9 +12,8 @@ use crate::src::codegen::tnode::{
     Float16RawBitsT, Float32T, PHI_MACHINE_REPRESENTATION_OF, TNode, Uint16T, Uint32T, Word32T,
 };
 use crate::src::common::globals::{BranchHint, GotoHint};
-use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerLabelType, TypedCodeAssemblerVariable,
-};
+use crate::src::compiler::code_assembler::{CodeAssemblerLabel, CodeAssemblerLabelType, TypedCodeAssemblerVariable};
+use rt::{Place as _, Ptr, Text as _};
 
 impl CodeStubAssembler {
     // The following code-stub-assembler implementation corresponds with
@@ -22,7 +21,7 @@ impl CodeStubAssembler {
     // floating point conversion between float16 and float32.
 
     /// fp16_ieee_to_fp32_value()
-    pub unsafe fn change_float16_to_float32(this: *mut Self, value: TNode<Float16RawBitsT>) -> TNode<Float32T> {
+    pub unsafe fn change_float16_to_float32(&self, value: TNode<Float16RawBitsT>) -> TNode<Float32T> {
         // Extend the half-precision floating-point number to 32 bits and shift to the
         // upper part of the 32-bit word:
         //     +---+-----+------------+-------------------+
@@ -32,14 +31,9 @@ impl CodeStubAssembler {
         //
         // S - sign bit, E - bits of the biased exponent, M - bits of the mantissa, 0
         // - zero bits.
-        let w = CodeAssembler::reinterpret_cast::<Uint32T>(
-            this as *mut CodeAssembler,
-            CodeAssembler::word32_shl_uint32_t(
-                this as *mut CodeAssembler,
-                CodeAssembler::reinterpret_cast::<Uint32T>(this as *mut CodeAssembler, value.to_node_ptr()),
-                CodeAssembler::uint32_constant(this as *mut CodeAssembler, 16),
-            )
-            .to_node_ptr(),
+        let w = self.reinterpret_cast::<Uint32T>(
+            self.word32_shl_uint32_t(self.reinterpret_cast::<Uint32T>(value.to_node_ptr()), self.uint32_constant(16))
+                .to_node_ptr(),
         );
         // Extract the sign of the input number into the high bit of the 32-bit word:
         //
@@ -47,11 +41,8 @@ impl CodeStubAssembler {
         //     | S |0000000 00000000 00000000 00000000|
         //     +---+----------------------------------+
         // Bits  31                 0-31
-        let sign = TNode::<Word32T>::from_t_node_uint32_t(CodeAssembler::word32_and_uint32_t(
-            this as *mut CodeAssembler,
-            w,
-            CodeAssembler::uint32_constant(this as *mut CodeAssembler, 0x80000000),
-        ));
+        let sign =
+            TNode::<Word32T>::from_t_node_uint32_t(self.word32_and_uint32_t(w, self.uint32_constant(0x80000000)));
         // Extract mantissa and biased exponent of the input number into the high bits
         // of the 32-bit word:
         //
@@ -59,7 +50,7 @@ impl CodeStubAssembler {
         //     |EEEEE|MM MMMM MMMM|0 0000 0000 0000 0000|
         //     +-----+------------+---------------------+
         // Bits  27-31    17-26            0-16
-        let two_w = CodeAssembler::uint32_add(this as *mut CodeAssembler, w, w);
+        let two_w = self.uint32_add(w, w);
         // Shift mantissa and exponent into bits 23-28 and bits 13-22 so they become
         // mantissa and exponent of a single-precision floating-point number:
         //
@@ -91,22 +82,12 @@ impl CodeStubAssembler {
         // exponent == 0). However, they also do not operate on denormal inputs, and
         // do not produce denormal results.
         // 0xE0U << 23
-        let exp_offset = CodeAssembler::uint32_constant(this as *mut CodeAssembler, 0x70000000);
-        let exp_scale = CodeAssembler::float32_constant(this as *mut CodeAssembler, 1.92593e-34f32 as f64);
-        let normalized_value = CodeAssembler::float32_mul(
-            this as *mut CodeAssembler,
-            CodeAssembler::bitcast_int32_to_float32(
-                this as *mut CodeAssembler,
-                TNode::from_t_node_uint32_t(CodeAssembler::uint32_add(
-                    this as *mut CodeAssembler,
-                    CodeAssembler::word32_shr(
-                        this as *mut CodeAssembler,
-                        two_w,
-                        CodeAssembler::uint32_constant(this as *mut CodeAssembler, 4),
-                    ),
-                    exp_offset,
-                )),
-            ),
+        let exp_offset = self.uint32_constant(0x70000000);
+        let exp_scale = self.float32_constant(1.92593e-34f32 as f64);
+        let normalized_value = self.float32_mul(
+            self.bitcast_int32_to_float32(TNode::from_t_node_uint32_t(
+                self.uint32_add(self.word32_shr(two_w, self.uint32_constant(4)), exp_offset),
+            )),
             exp_scale,
         );
         // Convert denormalized half-precision inputs into single-precision results
@@ -139,34 +120,20 @@ impl CodeStubAssembler {
         // single-precision number to get the numerical equivalent of the input
         // half-precision number.
 
-        let magic_mask = CodeAssembler::reinterpret_cast::<Uint32T>(
-            this as *mut CodeAssembler,
-            CodeAssembler::word32_shl_uint32_t(
-                this as *mut CodeAssembler,
-                CodeAssembler::uint32_constant(this as *mut CodeAssembler, 126),
-                CodeAssembler::uint32_constant(this as *mut CodeAssembler, 23),
-            )
-            .to_node_ptr(),
+        let magic_mask = self.reinterpret_cast::<Uint32T>(
+            self.word32_shl_uint32_t(self.uint32_constant(126), self.uint32_constant(23)).to_node_ptr(),
         );
-        let magic_bias = CodeAssembler::float32_constant(this as *mut CodeAssembler, 0.5);
-        let denormalized_value = CodeAssembler::float32_sub(
-            this as *mut CodeAssembler,
-            CodeAssembler::bitcast_int32_to_float32(
-                this as *mut CodeAssembler,
-                TNode::from_t_node_uint32_t(CodeAssembler::reinterpret_cast::<Uint32T>(
-                    this as *mut CodeAssembler,
-                    CodeAssembler::word32_or_word32_t(
-                        this as *mut CodeAssembler,
-                        CodeAssembler::word32_shr_word32_t_i32(
-                            this as *mut CodeAssembler,
-                            TNode::from_t_node_uint32_t(two_w),
-                            17,
-                        ),
+        let magic_bias = self.float32_constant(0.5);
+        let denormalized_value = self.float32_sub(
+            self.bitcast_int32_to_float32(TNode::from_t_node_uint32_t(
+                self.reinterpret_cast::<Uint32T>(
+                    self.word32_or_word32_t(
+                        self.word32_shr_word32_t_i32(TNode::from_t_node_uint32_t(two_w), 17),
                         TNode::from_t_node_uint32_t(magic_mask),
                     )
                     .to_node_ptr(),
-                )),
-            ),
+                ),
+            )),
             magic_bias,
         );
         // - Choose either results of conversion of input as a normalized number, or
@@ -176,28 +143,22 @@ impl CodeStubAssembler {
         // - Combine the result of conversion of exponent and mantissa with the sign
         // of the input number.
 
-        let denormalized_cutoff = CodeAssembler::uint32_constant(this as *mut CodeAssembler, 0x8000000);
+        let denormalized_cutoff = self.uint32_constant(0x8000000);
         rt::object!(
             TypedCodeAssemblerVariable<Uint32T>,
             var_result = TypedCodeAssemblerVariable::<Uint32T>::construct::<{ PHI_MACHINE_REPRESENTATION_OF as u8 }>(
-                this as *mut CodeAssembler
+                self.p().cast()
             )
         );
         rt::object!(
-            is_normalized =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
+            is_normalized = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            is_denormalized =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
+            is_denormalized = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
         );
-        rt::object!(
-            done = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeAssembler::uint32_less_than(
-                this as *mut CodeAssembler,
+        rt::object!(done = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        self.branch_integral_t(
+            TNode::from_t_node(self.uint32_less_than(
                 TNode::from_t_node_uint32_t(two_w),
                 TNode::from_t_node_uint32_t(denormalized_cutoff),
             )),
@@ -205,193 +166,101 @@ impl CodeStubAssembler {
             is_normalized,
             BranchHint::None,
         );
-        Self::bind(this, is_denormalized);
-        TypedCodeAssemblerVariable::assign(
-            var_result,
-            CodeAssembler::bitcast_float32_to_int32(this as *mut CodeAssembler, denormalized_value),
-        );
-        CodeAssembler::goto(this as *mut CodeAssembler, done);
-        Self::bind(this, is_normalized);
-        TypedCodeAssemblerVariable::assign(
-            var_result,
-            CodeAssembler::bitcast_float32_to_int32(this as *mut CodeAssembler, normalized_value),
-        );
-        CodeAssembler::goto(this as *mut CodeAssembler, done);
-        Self::bind(this, done);
-        CodeAssembler::bitcast_int32_to_float32(
-            this as *mut CodeAssembler,
-            CodeAssembler::word32_or_word32_t(
-                this as *mut CodeAssembler,
-                sign,
-                TNode::from_t_node_uint32_t(TypedCodeAssemblerVariable::value(var_result)),
-            ),
-        )
+        self.bind(is_denormalized);
+        var_result.assign(self.bitcast_float32_to_int32(denormalized_value));
+        self.goto(done);
+        self.bind(is_normalized);
+        var_result.assign(self.bitcast_float32_to_int32(normalized_value));
+        self.goto(done);
+        self.bind(done);
+        self.bitcast_int32_to_float32(self.word32_or_word32_t(sign, TNode::from_t_node_uint32_t(var_result.value())))
     }
 
     /// fp16_ieee_from_fp32_value()
-    pub unsafe fn truncate_float32_to_float16(this: *mut Self, value: TNode<Float32T>) -> TNode<Float16RawBitsT> {
+    pub unsafe fn truncate_float32_to_float16(&self, value: TNode<Float32T>) -> TNode<Float16RawBitsT> {
         rt::object!(
             TypedCodeAssemblerVariable<Float32T>,
             base = TypedCodeAssemblerVariable::<Float32T>::construct::<{ PHI_MACHINE_REPRESENTATION_OF_FLOAT32_T as u8 }>(
-                this as *mut CodeAssembler
+                self.p().cast()
             )
         );
         rt::object!(
             TypedCodeAssemblerVariable<Uint32T>,
             bias = TypedCodeAssemblerVariable::<Uint32T>::construct::<{ PHI_MACHINE_REPRESENTATION_OF as u8 }>(
-                this as *mut CodeAssembler
+                self.p().cast()
             )
         );
         rt::object!(
             TypedCodeAssemblerVariable<Uint16T>,
             result = TypedCodeAssemblerVariable::<Uint16T>::construct::<{ PHI_MACHINE_REPRESENTATION_OF as u8 }>(
-                this as *mut CodeAssembler
+                self.p().cast()
             )
         );
-        rt::object!(
-            if_bias = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            is_nan = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            is_not_nan = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            bias_done = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            done = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        let scale_to_inf = CodeAssembler::float32_constant(this as *mut CodeAssembler, 5.192297e33f32 as f64);
-        let scale_to_zero = CodeAssembler::float32_constant(this as *mut CodeAssembler, 7.70372e-34f32 as f64);
-        TypedCodeAssemblerVariable::assign(
-            base,
-            CodeAssembler::float32_abs(
-                this as *mut CodeAssembler,
-                CodeAssembler::float32_mul(
-                    this as *mut CodeAssembler,
-                    CodeAssembler::float32_mul(this as *mut CodeAssembler, value, scale_to_inf),
-                    scale_to_zero,
-                ),
-            ),
-        );
-        let w = CodeAssembler::bitcast_float32_to_int32(this as *mut CodeAssembler, value);
-        let shl1_w = CodeAssembler::uint32_add(this as *mut CodeAssembler, w, w);
-        let sign = CodeAssembler::word32_and_uint32_t(
-            this as *mut CodeAssembler,
-            w,
-            CodeAssembler::uint32_constant(this as *mut CodeAssembler, 0x80000000),
-        );
-        TypedCodeAssemblerVariable::assign(
-            bias,
-            CodeAssembler::word32_and_uint32_t(
-                this as *mut CodeAssembler,
-                shl1_w,
-                CodeAssembler::uint32_constant(this as *mut CodeAssembler, 0xFF000000),
-            ),
-        );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeAssembler::uint32_less_than(
-                this as *mut CodeAssembler,
-                TNode::from_t_node_uint32_t(TypedCodeAssemblerVariable::value(bias)),
-                TNode::from_t_node_uint32_t(CodeAssembler::uint32_constant(this as *mut CodeAssembler, 0x71000000)),
+        rt::object!(if_bias = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(is_nan = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(is_not_nan = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(bias_done = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(done = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        let scale_to_inf = self.float32_constant(5.192297e33f32 as f64);
+        let scale_to_zero = self.float32_constant(7.70372e-34f32 as f64);
+        base.assign(self.float32_abs(self.float32_mul(self.float32_mul(value, scale_to_inf), scale_to_zero)));
+        let w = self.bitcast_float32_to_int32(value);
+        let shl1_w = self.uint32_add(w, w);
+        let sign = self.word32_and_uint32_t(w, self.uint32_constant(0x80000000));
+        bias.assign(self.word32_and_uint32_t(shl1_w, self.uint32_constant(0xFF000000)));
+        self.goto_if(
+            TNode::from_t_node(self.uint32_less_than(
+                TNode::from_t_node_uint32_t(bias.value()),
+                TNode::from_t_node_uint32_t(self.uint32_constant(0x71000000)),
             )),
             if_bias,
             GotoHint::None,
         );
-        CodeAssembler::goto(this as *mut CodeAssembler, bias_done);
-        Self::bind(this, if_bias);
-        TypedCodeAssemblerVariable::assign(
-            bias,
-            CodeAssembler::uint32_constant(this as *mut CodeAssembler, 0x71000000),
-        );
-        CodeAssembler::goto(this as *mut CodeAssembler, bias_done);
-        Self::bind(this, bias_done);
-        TypedCodeAssemblerVariable::assign(
-            base,
-            CodeAssembler::float32_add(
-                this as *mut CodeAssembler,
-                CodeAssembler::bitcast_int32_to_float32(
-                    this as *mut CodeAssembler,
-                    TNode::from_t_node_uint32_t(CodeAssembler::uint32_add(
-                        this as *mut CodeAssembler,
-                        CodeAssembler::reinterpret_cast::<Uint32T>(
-                            this as *mut CodeAssembler,
-                            CodeAssembler::word32_shr_word32_t_i32(
-                                this as *mut CodeAssembler,
-                                TNode::from_t_node_uint32_t(TypedCodeAssemblerVariable::value(bias)),
-                                1,
-                            )
-                            .to_node_ptr(),
-                        ),
-                        CodeAssembler::uint32_constant(this as *mut CodeAssembler, 0x07800000),
-                    )),
+        self.goto(bias_done);
+        self.bind(if_bias);
+        bias.assign(self.uint32_constant(0x71000000));
+        self.goto(bias_done);
+        self.bind(bias_done);
+        base.assign(self.float32_add(
+            self.bitcast_int32_to_float32(TNode::from_t_node_uint32_t(self.uint32_add(
+                self.reinterpret_cast::<Uint32T>(
+                    self.word32_shr_word32_t_i32(TNode::from_t_node_uint32_t(bias.value()), 1).to_node_ptr(),
                 ),
-                TypedCodeAssemblerVariable::value(base),
-            ),
-        );
-        let bits = CodeAssembler::bitcast_float32_to_int32(
-            this as *mut CodeAssembler,
-            TypedCodeAssemblerVariable::value(base),
-        );
-        let exp_bits = CodeAssembler::reinterpret_cast::<Uint32T>(
-            this as *mut CodeAssembler,
-            CodeAssembler::word32_and_2_word32_ts(
-                this as *mut CodeAssembler,
-                CodeAssembler::word32_shr_word32_t_i32(
-                    this as *mut CodeAssembler,
-                    TNode::from_t_node_uint32_t(bits),
-                    13,
-                ),
-                TNode::from_t_node_uint32_t(CodeAssembler::uint32_constant(this as *mut CodeAssembler, 0x00007C00)),
+                self.uint32_constant(0x07800000),
+            ))),
+            base.value(),
+        ));
+        let bits = self.bitcast_float32_to_int32(base.value());
+        let exp_bits = self.reinterpret_cast::<Uint32T>(
+            self.word32_and_2_word32_ts(
+                self.word32_shr_word32_t_i32(TNode::from_t_node_uint32_t(bits), 13),
+                TNode::from_t_node_uint32_t(self.uint32_constant(0x00007C00)),
             )
             .to_node_ptr(),
         );
-        let mantissa_bits = CodeAssembler::reinterpret_cast::<Uint32T>(
-            this as *mut CodeAssembler,
-            CodeAssembler::word32_and_uint32_t(
-                this as *mut CodeAssembler,
-                bits,
-                CodeAssembler::uint32_constant(this as *mut CodeAssembler, 0x00000FFF),
-            )
-            .to_node_ptr(),
+        let mantissa_bits = self.reinterpret_cast::<Uint32T>(
+            self.word32_and_uint32_t(bits, self.uint32_constant(0x00000FFF)).to_node_ptr(),
         );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeAssembler::uint32_greater_than(
-                this as *mut CodeAssembler,
+        self.branch_integral_t(
+            TNode::from_t_node(self.uint32_greater_than(
                 TNode::from_t_node_uint32_t(shl1_w),
-                TNode::from_t_node_uint32_t(CodeAssembler::uint32_constant(this as *mut CodeAssembler, 0xFF000000)),
+                TNode::from_t_node_uint32_t(self.uint32_constant(0xFF000000)),
             )),
             is_nan,
             is_not_nan,
             BranchHint::None,
         );
-        Self::bind(this, is_nan);
-        TypedCodeAssemblerVariable::assign(result, Self::uint16_constant(this, 0x7E00));
-        CodeAssembler::goto(this as *mut CodeAssembler, done);
-        Self::bind(this, is_not_nan);
-        TypedCodeAssemblerVariable::assign(
-            result,
-            CodeAssembler::reinterpret_cast::<Uint16T>(
-                this as *mut CodeAssembler,
-                CodeAssembler::uint32_add(this as *mut CodeAssembler, exp_bits, mantissa_bits).to_node_ptr(),
-            ),
-        );
-        CodeAssembler::goto(this as *mut CodeAssembler, done);
-        Self::bind(this, done);
-        CodeAssembler::reinterpret_cast::<Float16RawBitsT>(
-            this as *mut CodeAssembler,
-            CodeAssembler::word32_or_word32_t(
-                this as *mut CodeAssembler,
-                CodeAssembler::word32_shr_word32_t_i32(
-                    this as *mut CodeAssembler,
-                    TNode::from_t_node_uint32_t(sign),
-                    16,
-                ),
-                TNode::from_t_node_uint16_t(TypedCodeAssemblerVariable::value(result)),
+        self.bind(is_nan);
+        result.assign(self.uint16_constant(0x7E00));
+        self.goto(done);
+        self.bind(is_not_nan);
+        result.assign(self.reinterpret_cast::<Uint16T>(self.uint32_add(exp_bits, mantissa_bits).to_node_ptr()));
+        self.goto(done);
+        self.bind(done);
+        self.reinterpret_cast::<Float16RawBitsT>(
+            self.word32_or_word32_t(
+                self.word32_shr_word32_t_i32(TNode::from_t_node_uint32_t(sign), 16),
+                TNode::from_t_node_uint16_t(result.value()),
             )
             .to_node_ptr(),
         )

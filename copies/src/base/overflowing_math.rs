@@ -4,6 +4,10 @@
 //
 // From src/base/overflowing-math.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 #[inline]
 pub unsafe fn negate_with_wraparound(a: i32) -> i32 {
     if a == i32::MIN {

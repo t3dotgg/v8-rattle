@@ -4,19 +4,19 @@
 //
 // From src/diagnostics/x64/disasm-x64.cc
 
-use std::ptr;
 use crate::builtin::__va_list_tag;
 use crate::lib::array::array;
 use crate::lib::span::span;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
-use crate::src::base::lazy_instance::{Construct, LeakyObject};
+use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::logging::{fatal, unreachable};
 use crate::src::base::memory::read_unaligned_value;
 use crate::src::base::strings::{snprintf, vsnprintf};
-use crate::src::base::vector::{Vector, vector_of};
+use crate::src::base::vector::{Vector, vector_of_array};
 use crate::src::codegen::x64::assembler_x64::{Assembler, AssemblerTupleType, VexW};
 use crate::src::codegen::x64::register_x64::ROOT_REGISTER;
 use crate::src::diagnostics::disasm::{Disassembler, NameConverter, UnimplementedOpcodeAction};
+use rt::{Place as _, Ptr, Text as _};
 
 pub type OperandType = u32;
 pub const UNSET_OP_ORDER: OperandType = 0;
@@ -44,111 +44,111 @@ pub struct ByteMnemonic {
     /// -1 terminates, otherwise must be in range (0..255)
     pub b: i32,
     pub op_order: OperandType,
-    pub mnem: *const i8,
+    pub mnem: Ptr<i8>,
 }
 
 pub static TWO_OPERANDS_INSTR: rt::Const<[ByteMnemonic; 43]> = rt::Const::new([
-    ByteMnemonic { b: 0, op_order: BYTE_OPER_REG_OP_ORDER, mnem: c"add".as_ptr() },
-    ByteMnemonic { b: 1, op_order: OPER_REG_OP_ORDER, mnem: c"add".as_ptr() },
-    ByteMnemonic { b: 2, op_order: BYTE_REG_OPER_OP_ORDER, mnem: c"add".as_ptr() },
-    ByteMnemonic { b: 3, op_order: REG_OPER_OP_ORDER, mnem: c"add".as_ptr() },
-    ByteMnemonic { b: 8, op_order: BYTE_OPER_REG_OP_ORDER, mnem: c"or".as_ptr() },
-    ByteMnemonic { b: 9, op_order: OPER_REG_OP_ORDER, mnem: c"or".as_ptr() },
-    ByteMnemonic { b: 0x0A, op_order: BYTE_REG_OPER_OP_ORDER, mnem: c"or".as_ptr() },
-    ByteMnemonic { b: 0x0B, op_order: REG_OPER_OP_ORDER, mnem: c"or".as_ptr() },
-    ByteMnemonic { b: 0x10, op_order: BYTE_OPER_REG_OP_ORDER, mnem: c"adc".as_ptr() },
-    ByteMnemonic { b: 0x11, op_order: OPER_REG_OP_ORDER, mnem: c"adc".as_ptr() },
-    ByteMnemonic { b: 0x12, op_order: BYTE_REG_OPER_OP_ORDER, mnem: c"adc".as_ptr() },
-    ByteMnemonic { b: 0x13, op_order: REG_OPER_OP_ORDER, mnem: c"adc".as_ptr() },
-    ByteMnemonic { b: 0x18, op_order: BYTE_OPER_REG_OP_ORDER, mnem: c"sbb".as_ptr() },
-    ByteMnemonic { b: 0x19, op_order: OPER_REG_OP_ORDER, mnem: c"sbb".as_ptr() },
-    ByteMnemonic { b: 0x1A, op_order: BYTE_REG_OPER_OP_ORDER, mnem: c"sbb".as_ptr() },
-    ByteMnemonic { b: 0x1B, op_order: REG_OPER_OP_ORDER, mnem: c"sbb".as_ptr() },
-    ByteMnemonic { b: 0x20, op_order: BYTE_OPER_REG_OP_ORDER, mnem: c"and".as_ptr() },
-    ByteMnemonic { b: 0x21, op_order: OPER_REG_OP_ORDER, mnem: c"and".as_ptr() },
-    ByteMnemonic { b: 0x22, op_order: BYTE_REG_OPER_OP_ORDER, mnem: c"and".as_ptr() },
-    ByteMnemonic { b: 0x23, op_order: REG_OPER_OP_ORDER, mnem: c"and".as_ptr() },
-    ByteMnemonic { b: 0x28, op_order: BYTE_OPER_REG_OP_ORDER, mnem: c"sub".as_ptr() },
-    ByteMnemonic { b: 0x29, op_order: OPER_REG_OP_ORDER, mnem: c"sub".as_ptr() },
-    ByteMnemonic { b: 0x2A, op_order: BYTE_REG_OPER_OP_ORDER, mnem: c"sub".as_ptr() },
-    ByteMnemonic { b: 0x2B, op_order: REG_OPER_OP_ORDER, mnem: c"sub".as_ptr() },
-    ByteMnemonic { b: 0x30, op_order: BYTE_OPER_REG_OP_ORDER, mnem: c"xor".as_ptr() },
-    ByteMnemonic { b: 0x31, op_order: OPER_REG_OP_ORDER, mnem: c"xor".as_ptr() },
-    ByteMnemonic { b: 0x32, op_order: BYTE_REG_OPER_OP_ORDER, mnem: c"xor".as_ptr() },
-    ByteMnemonic { b: 0x33, op_order: REG_OPER_OP_ORDER, mnem: c"xor".as_ptr() },
-    ByteMnemonic { b: 0x38, op_order: BYTE_OPER_REG_OP_ORDER, mnem: c"cmp".as_ptr() },
-    ByteMnemonic { b: 0x39, op_order: OPER_REG_OP_ORDER, mnem: c"cmp".as_ptr() },
-    ByteMnemonic { b: 0x3A, op_order: BYTE_REG_OPER_OP_ORDER, mnem: c"cmp".as_ptr() },
-    ByteMnemonic { b: 0x3B, op_order: REG_OPER_OP_ORDER, mnem: c"cmp".as_ptr() },
-    ByteMnemonic { b: 0x63, op_order: REG_OPER_OP_ORDER, mnem: c"movsxl".as_ptr() },
-    ByteMnemonic { b: 0x84, op_order: BYTE_REG_OPER_OP_ORDER, mnem: c"test".as_ptr() },
-    ByteMnemonic { b: 0x85, op_order: REG_OPER_OP_ORDER, mnem: c"test".as_ptr() },
-    ByteMnemonic { b: 0x86, op_order: BYTE_REG_OPER_OP_ORDER, mnem: c"xchg".as_ptr() },
-    ByteMnemonic { b: 0x87, op_order: REG_OPER_OP_ORDER, mnem: c"xchg".as_ptr() },
-    ByteMnemonic { b: 0x88, op_order: BYTE_OPER_REG_OP_ORDER, mnem: c"mov".as_ptr() },
-    ByteMnemonic { b: 0x89, op_order: OPER_REG_OP_ORDER, mnem: c"mov".as_ptr() },
-    ByteMnemonic { b: 0x8A, op_order: BYTE_REG_OPER_OP_ORDER, mnem: c"mov".as_ptr() },
-    ByteMnemonic { b: 0x8B, op_order: REG_OPER_OP_ORDER, mnem: c"mov".as_ptr() },
-    ByteMnemonic { b: 0x8D, op_order: REG_OPER_OP_ORDER, mnem: c"lea".as_ptr() },
-    ByteMnemonic { b: -1, op_order: UNSET_OP_ORDER, mnem: rt::EMPTY.as_ptr() },
+    ByteMnemonic { b: 0, op_order: BYTE_OPER_REG_OP_ORDER, mnem: Ptr::new(c"add".as_ptr()) },
+    ByteMnemonic { b: 1, op_order: OPER_REG_OP_ORDER, mnem: Ptr::new(c"add".as_ptr()) },
+    ByteMnemonic { b: 2, op_order: BYTE_REG_OPER_OP_ORDER, mnem: Ptr::new(c"add".as_ptr()) },
+    ByteMnemonic { b: 3, op_order: REG_OPER_OP_ORDER, mnem: Ptr::new(c"add".as_ptr()) },
+    ByteMnemonic { b: 8, op_order: BYTE_OPER_REG_OP_ORDER, mnem: Ptr::new(c"or".as_ptr()) },
+    ByteMnemonic { b: 9, op_order: OPER_REG_OP_ORDER, mnem: Ptr::new(c"or".as_ptr()) },
+    ByteMnemonic { b: 0x0A, op_order: BYTE_REG_OPER_OP_ORDER, mnem: Ptr::new(c"or".as_ptr()) },
+    ByteMnemonic { b: 0x0B, op_order: REG_OPER_OP_ORDER, mnem: Ptr::new(c"or".as_ptr()) },
+    ByteMnemonic { b: 0x10, op_order: BYTE_OPER_REG_OP_ORDER, mnem: Ptr::new(c"adc".as_ptr()) },
+    ByteMnemonic { b: 0x11, op_order: OPER_REG_OP_ORDER, mnem: Ptr::new(c"adc".as_ptr()) },
+    ByteMnemonic { b: 0x12, op_order: BYTE_REG_OPER_OP_ORDER, mnem: Ptr::new(c"adc".as_ptr()) },
+    ByteMnemonic { b: 0x13, op_order: REG_OPER_OP_ORDER, mnem: Ptr::new(c"adc".as_ptr()) },
+    ByteMnemonic { b: 0x18, op_order: BYTE_OPER_REG_OP_ORDER, mnem: Ptr::new(c"sbb".as_ptr()) },
+    ByteMnemonic { b: 0x19, op_order: OPER_REG_OP_ORDER, mnem: Ptr::new(c"sbb".as_ptr()) },
+    ByteMnemonic { b: 0x1A, op_order: BYTE_REG_OPER_OP_ORDER, mnem: Ptr::new(c"sbb".as_ptr()) },
+    ByteMnemonic { b: 0x1B, op_order: REG_OPER_OP_ORDER, mnem: Ptr::new(c"sbb".as_ptr()) },
+    ByteMnemonic { b: 0x20, op_order: BYTE_OPER_REG_OP_ORDER, mnem: Ptr::new(c"and".as_ptr()) },
+    ByteMnemonic { b: 0x21, op_order: OPER_REG_OP_ORDER, mnem: Ptr::new(c"and".as_ptr()) },
+    ByteMnemonic { b: 0x22, op_order: BYTE_REG_OPER_OP_ORDER, mnem: Ptr::new(c"and".as_ptr()) },
+    ByteMnemonic { b: 0x23, op_order: REG_OPER_OP_ORDER, mnem: Ptr::new(c"and".as_ptr()) },
+    ByteMnemonic { b: 0x28, op_order: BYTE_OPER_REG_OP_ORDER, mnem: Ptr::new(c"sub".as_ptr()) },
+    ByteMnemonic { b: 0x29, op_order: OPER_REG_OP_ORDER, mnem: Ptr::new(c"sub".as_ptr()) },
+    ByteMnemonic { b: 0x2A, op_order: BYTE_REG_OPER_OP_ORDER, mnem: Ptr::new(c"sub".as_ptr()) },
+    ByteMnemonic { b: 0x2B, op_order: REG_OPER_OP_ORDER, mnem: Ptr::new(c"sub".as_ptr()) },
+    ByteMnemonic { b: 0x30, op_order: BYTE_OPER_REG_OP_ORDER, mnem: Ptr::new(c"xor".as_ptr()) },
+    ByteMnemonic { b: 0x31, op_order: OPER_REG_OP_ORDER, mnem: Ptr::new(c"xor".as_ptr()) },
+    ByteMnemonic { b: 0x32, op_order: BYTE_REG_OPER_OP_ORDER, mnem: Ptr::new(c"xor".as_ptr()) },
+    ByteMnemonic { b: 0x33, op_order: REG_OPER_OP_ORDER, mnem: Ptr::new(c"xor".as_ptr()) },
+    ByteMnemonic { b: 0x38, op_order: BYTE_OPER_REG_OP_ORDER, mnem: Ptr::new(c"cmp".as_ptr()) },
+    ByteMnemonic { b: 0x39, op_order: OPER_REG_OP_ORDER, mnem: Ptr::new(c"cmp".as_ptr()) },
+    ByteMnemonic { b: 0x3A, op_order: BYTE_REG_OPER_OP_ORDER, mnem: Ptr::new(c"cmp".as_ptr()) },
+    ByteMnemonic { b: 0x3B, op_order: REG_OPER_OP_ORDER, mnem: Ptr::new(c"cmp".as_ptr()) },
+    ByteMnemonic { b: 0x63, op_order: REG_OPER_OP_ORDER, mnem: Ptr::new(c"movsxl".as_ptr()) },
+    ByteMnemonic { b: 0x84, op_order: BYTE_REG_OPER_OP_ORDER, mnem: Ptr::new(c"test".as_ptr()) },
+    ByteMnemonic { b: 0x85, op_order: REG_OPER_OP_ORDER, mnem: Ptr::new(c"test".as_ptr()) },
+    ByteMnemonic { b: 0x86, op_order: BYTE_REG_OPER_OP_ORDER, mnem: Ptr::new(c"xchg".as_ptr()) },
+    ByteMnemonic { b: 0x87, op_order: REG_OPER_OP_ORDER, mnem: Ptr::new(c"xchg".as_ptr()) },
+    ByteMnemonic { b: 0x88, op_order: BYTE_OPER_REG_OP_ORDER, mnem: Ptr::new(c"mov".as_ptr()) },
+    ByteMnemonic { b: 0x89, op_order: OPER_REG_OP_ORDER, mnem: Ptr::new(c"mov".as_ptr()) },
+    ByteMnemonic { b: 0x8A, op_order: BYTE_REG_OPER_OP_ORDER, mnem: Ptr::new(c"mov".as_ptr()) },
+    ByteMnemonic { b: 0x8B, op_order: REG_OPER_OP_ORDER, mnem: Ptr::new(c"mov".as_ptr()) },
+    ByteMnemonic { b: 0x8D, op_order: REG_OPER_OP_ORDER, mnem: Ptr::new(c"lea".as_ptr()) },
+    ByteMnemonic { b: -1, op_order: UNSET_OP_ORDER, mnem: Ptr::new(rt::EMPTY.as_ptr()) },
 ]);
 
 pub static ZERO_OPERANDS_INSTR: rt::Const<[ByteMnemonic; 18]> = rt::Const::new([
-    ByteMnemonic { b: 0xC3, op_order: UNSET_OP_ORDER, mnem: c"ret".as_ptr() },
-    ByteMnemonic { b: 0xC9, op_order: UNSET_OP_ORDER, mnem: c"leave".as_ptr() },
-    ByteMnemonic { b: 0xF4, op_order: UNSET_OP_ORDER, mnem: c"hlt".as_ptr() },
-    ByteMnemonic { b: 0xFC, op_order: UNSET_OP_ORDER, mnem: c"cld".as_ptr() },
-    ByteMnemonic { b: 0xCC, op_order: UNSET_OP_ORDER, mnem: c"int3".as_ptr() },
-    ByteMnemonic { b: 0x60, op_order: UNSET_OP_ORDER, mnem: c"pushad".as_ptr() },
-    ByteMnemonic { b: 0x61, op_order: UNSET_OP_ORDER, mnem: c"popad".as_ptr() },
-    ByteMnemonic { b: 0x9C, op_order: UNSET_OP_ORDER, mnem: c"pushfd".as_ptr() },
-    ByteMnemonic { b: 0x9D, op_order: UNSET_OP_ORDER, mnem: c"popfd".as_ptr() },
-    ByteMnemonic { b: 0x9E, op_order: UNSET_OP_ORDER, mnem: c"sahf".as_ptr() },
-    ByteMnemonic { b: 0x99, op_order: UNSET_OP_ORDER, mnem: c"cdq".as_ptr() },
-    ByteMnemonic { b: 0x9B, op_order: UNSET_OP_ORDER, mnem: c"fwait".as_ptr() },
-    ByteMnemonic { b: 0xAB, op_order: UNSET_OP_ORDER, mnem: c"stos".as_ptr() },
-    ByteMnemonic { b: 0xA4, op_order: UNSET_OP_ORDER, mnem: c"movs".as_ptr() },
-    ByteMnemonic { b: 0xA5, op_order: UNSET_OP_ORDER, mnem: c"movs".as_ptr() },
-    ByteMnemonic { b: 0xA6, op_order: UNSET_OP_ORDER, mnem: c"cmps".as_ptr() },
-    ByteMnemonic { b: 0xA7, op_order: UNSET_OP_ORDER, mnem: c"cmps".as_ptr() },
-    ByteMnemonic { b: -1, op_order: UNSET_OP_ORDER, mnem: rt::EMPTY.as_ptr() },
+    ByteMnemonic { b: 0xC3, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"ret".as_ptr()) },
+    ByteMnemonic { b: 0xC9, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"leave".as_ptr()) },
+    ByteMnemonic { b: 0xF4, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"hlt".as_ptr()) },
+    ByteMnemonic { b: 0xFC, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"cld".as_ptr()) },
+    ByteMnemonic { b: 0xCC, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"int3".as_ptr()) },
+    ByteMnemonic { b: 0x60, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"pushad".as_ptr()) },
+    ByteMnemonic { b: 0x61, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"popad".as_ptr()) },
+    ByteMnemonic { b: 0x9C, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"pushfd".as_ptr()) },
+    ByteMnemonic { b: 0x9D, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"popfd".as_ptr()) },
+    ByteMnemonic { b: 0x9E, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"sahf".as_ptr()) },
+    ByteMnemonic { b: 0x99, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"cdq".as_ptr()) },
+    ByteMnemonic { b: 0x9B, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"fwait".as_ptr()) },
+    ByteMnemonic { b: 0xAB, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"stos".as_ptr()) },
+    ByteMnemonic { b: 0xA4, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"movs".as_ptr()) },
+    ByteMnemonic { b: 0xA5, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"movs".as_ptr()) },
+    ByteMnemonic { b: 0xA6, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"cmps".as_ptr()) },
+    ByteMnemonic { b: 0xA7, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"cmps".as_ptr()) },
+    ByteMnemonic { b: -1, op_order: UNSET_OP_ORDER, mnem: Ptr::new(rt::EMPTY.as_ptr()) },
 ]);
 
 pub static CALL_JUMP_INSTR: rt::Const<[ByteMnemonic; 3]> = rt::Const::new([
-    ByteMnemonic { b: 0xE8, op_order: UNSET_OP_ORDER, mnem: c"call".as_ptr() },
-    ByteMnemonic { b: 0xE9, op_order: UNSET_OP_ORDER, mnem: c"jmp".as_ptr() },
-    ByteMnemonic { b: -1, op_order: UNSET_OP_ORDER, mnem: rt::EMPTY.as_ptr() },
+    ByteMnemonic { b: 0xE8, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"call".as_ptr()) },
+    ByteMnemonic { b: 0xE9, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"jmp".as_ptr()) },
+    ByteMnemonic { b: -1, op_order: UNSET_OP_ORDER, mnem: Ptr::new(rt::EMPTY.as_ptr()) },
 ]);
 
 pub static SHORT_IMMEDIATE_INSTR: rt::Const<[ByteMnemonic; 9]> = rt::Const::new([
-    ByteMnemonic { b: 5, op_order: UNSET_OP_ORDER, mnem: c"add".as_ptr() },
-    ByteMnemonic { b: 0x0D, op_order: UNSET_OP_ORDER, mnem: c"or".as_ptr() },
-    ByteMnemonic { b: 0x15, op_order: UNSET_OP_ORDER, mnem: c"adc".as_ptr() },
-    ByteMnemonic { b: 0x1D, op_order: UNSET_OP_ORDER, mnem: c"sbb".as_ptr() },
-    ByteMnemonic { b: 0x25, op_order: UNSET_OP_ORDER, mnem: c"and".as_ptr() },
-    ByteMnemonic { b: 0x2D, op_order: UNSET_OP_ORDER, mnem: c"sub".as_ptr() },
-    ByteMnemonic { b: 0x35, op_order: UNSET_OP_ORDER, mnem: c"xor".as_ptr() },
-    ByteMnemonic { b: 0x3D, op_order: UNSET_OP_ORDER, mnem: c"cmp".as_ptr() },
-    ByteMnemonic { b: -1, op_order: UNSET_OP_ORDER, mnem: rt::EMPTY.as_ptr() },
+    ByteMnemonic { b: 5, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"add".as_ptr()) },
+    ByteMnemonic { b: 0x0D, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"or".as_ptr()) },
+    ByteMnemonic { b: 0x15, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"adc".as_ptr()) },
+    ByteMnemonic { b: 0x1D, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"sbb".as_ptr()) },
+    ByteMnemonic { b: 0x25, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"and".as_ptr()) },
+    ByteMnemonic { b: 0x2D, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"sub".as_ptr()) },
+    ByteMnemonic { b: 0x35, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"xor".as_ptr()) },
+    ByteMnemonic { b: 0x3D, op_order: UNSET_OP_ORDER, mnem: Ptr::new(c"cmp".as_ptr()) },
+    ByteMnemonic { b: -1, op_order: UNSET_OP_ORDER, mnem: Ptr::new(rt::EMPTY.as_ptr()) },
 ]);
 
-pub static CONDITIONAL_CODE_SUFFIX: rt::Const<[*const i8; 16]> = rt::Const::new([
-    c"o".as_ptr(),
-    c"no".as_ptr(),
-    c"c".as_ptr(),
-    c"nc".as_ptr(),
-    c"z".as_ptr(),
-    c"nz".as_ptr(),
-    c"na".as_ptr(),
-    c"a".as_ptr(),
-    c"s".as_ptr(),
-    c"ns".as_ptr(),
-    c"pe".as_ptr(),
-    c"po".as_ptr(),
-    c"l".as_ptr(),
-    c"ge".as_ptr(),
-    c"le".as_ptr(),
-    c"g".as_ptr(),
+pub static CONDITIONAL_CODE_SUFFIX: rt::Const<[Ptr<i8>; 16]> = rt::Const::new([
+    Ptr::new(c"o".as_ptr()),
+    Ptr::new(c"no".as_ptr()),
+    Ptr::new(c"c".as_ptr()),
+    Ptr::new(c"nc".as_ptr()),
+    Ptr::new(c"z".as_ptr()),
+    Ptr::new(c"nz".as_ptr()),
+    Ptr::new(c"na".as_ptr()),
+    Ptr::new(c"a".as_ptr()),
+    Ptr::new(c"s".as_ptr()),
+    Ptr::new(c"ns".as_ptr()),
+    Ptr::new(c"pe".as_ptr()),
+    Ptr::new(c"po".as_ptr()),
+    Ptr::new(c"l".as_ptr()),
+    Ptr::new(c"ge".as_ptr()),
+    Ptr::new(c"le".as_ptr()),
+    Ptr::new(c"g".as_ptr()),
 ]);
 
 #[repr(u32)]
@@ -183,7 +183,7 @@ pub const REPEQ_PREFIX: Prefixes = REP_PREFIX;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionDesc {
-    pub mnem: *const i8,
+    pub mnem: Ptr<i8>,
     pub type_: InstructionType,
     pub op_order: OperandType,
     /// Fixed 8-bit operation.
@@ -198,96 +198,79 @@ pub struct InstructionTable {
 
 impl InstructionTable {
     #[inline]
-    pub unsafe fn get(this: *const Self, x: u8) -> *const InstructionDesc {
-        (&raw const (*this).instructions as *const InstructionDesc).offset(x as isize)
+    pub unsafe fn get(&self, x: u8) -> Ptr<InstructionDesc> {
+        self.instructions.p().cast::<InstructionDesc>().offset(x as isize)
     }
 
-    pub unsafe fn construct(this: *mut Self) {
-        Self::clear(this);
-        Self::init(this);
+    pub unsafe fn construct(&self) {
+        self.clear();
+        self.init();
     }
-}
 
-rt::forward!(InstructionTable as Construct: construct(this: *mut Self) = Self::construct);
-
-impl InstructionTable {
-    pub unsafe fn clear(this: *mut Self) {
+    pub unsafe fn clear(&self) {
         for i in 0..256i32 {
-            (*(&raw mut (*this).instructions as *mut InstructionDesc).offset(i as isize)).mnem = c"(bad)".as_ptr();
-            (*(&raw mut (*this).instructions as *mut InstructionDesc).offset(i as isize)).type_ =
-                InstructionType::NO_INSTR;
-            (*(&raw mut (*this).instructions as *mut InstructionDesc).offset(i as isize)).op_order = UNSET_OP_ORDER;
-            (*(&raw mut (*this).instructions as *mut InstructionDesc).offset(i as isize)).byte_size_operation = false;
+            self.instructions.p().cast::<InstructionDesc>().offset(i as isize).m().mnem = c"(bad)".p();
+            self.instructions.p().cast::<InstructionDesc>().offset(i as isize).m().type_ = InstructionType::NO_INSTR;
+            self.instructions.p().cast::<InstructionDesc>().offset(i as isize).m().op_order = UNSET_OP_ORDER;
+            self.instructions.p().cast::<InstructionDesc>().offset(i as isize).m().byte_size_operation = false;
         }
     }
 
-    pub unsafe fn init(this: *mut Self) {
-        Self::copy_table(this, TWO_OPERANDS_INSTR.p() as *const ByteMnemonic, InstructionType::TWO_OPERANDS_INSTR);
-        Self::copy_table(this, ZERO_OPERANDS_INSTR.p() as *const ByteMnemonic, InstructionType::ZERO_OPERANDS_INSTR);
-        Self::copy_table(this, CALL_JUMP_INSTR.p() as *const ByteMnemonic, InstructionType::CALL_JUMP_INSTR);
-        Self::copy_table(
-            this,
-            SHORT_IMMEDIATE_INSTR.p() as *const ByteMnemonic,
-            InstructionType::SHORT_IMMEDIATE_INSTR,
-        );
-        Self::add_jump_conditional_short(this);
-        Self::set_table_range(this, InstructionType::PUSHPOP_INSTR, 0x50, 0x57, false, c"push".as_ptr());
-        Self::set_table_range(this, InstructionType::PUSHPOP_INSTR, 0x58, 0x5F, false, c"pop".as_ptr());
-        Self::set_table_range(this, InstructionType::MOVE_REG_INSTR, 0xB8, 0xBF, false, c"mov".as_ptr());
+    pub unsafe fn init(&self) {
+        self.copy_table(TWO_OPERANDS_INSTR.p().cast(), InstructionType::TWO_OPERANDS_INSTR);
+        self.copy_table(ZERO_OPERANDS_INSTR.p().cast(), InstructionType::ZERO_OPERANDS_INSTR);
+        self.copy_table(CALL_JUMP_INSTR.p().cast(), InstructionType::CALL_JUMP_INSTR);
+        self.copy_table(SHORT_IMMEDIATE_INSTR.p().cast(), InstructionType::SHORT_IMMEDIATE_INSTR);
+        self.add_jump_conditional_short();
+        self.set_table_range(InstructionType::PUSHPOP_INSTR, 0x50, 0x57, false, c"push".p());
+        self.set_table_range(InstructionType::PUSHPOP_INSTR, 0x58, 0x5F, false, c"pop".p());
+        self.set_table_range(InstructionType::MOVE_REG_INSTR, 0xB8, 0xBF, false, c"mov".p());
     }
 
-    pub unsafe fn copy_table(this: *mut Self, bm: *const ByteMnemonic, type_: InstructionType) {
+    pub unsafe fn copy_table(&self, bm: Ptr<ByteMnemonic>, type_: InstructionType) {
         let mut i: i32 = 0;
-        while (*bm.offset(i as isize)).b >= 0 {
-            let id =
-                (&raw mut (*this).instructions as *mut InstructionDesc).offset((*bm.offset(i as isize)).b as isize);
-            (*id).mnem = (*bm.offset(i as isize)).mnem;
-            let op_order = (*bm.offset(i as isize)).op_order;
-            (*id).op_order = op_order & !BYTE_SIZE_OPERAND_FLAG;
-            rt::dcheck!(matches!((*id).type_, InstructionType::NO_INSTR)); // Information not already entered
-            (*id).type_ = type_;
-            (*id).byte_size_operation = (op_order & BYTE_SIZE_OPERAND_FLAG) != 0;
+        while bm.offset(i as isize).b >= 0 {
+            let id = self.instructions.p().cast::<InstructionDesc>().offset(bm.offset(i as isize).b as isize);
+            id.m().mnem = bm.offset(i as isize).mnem;
+            let op_order = bm.offset(i as isize).op_order;
+            id.m().op_order = op_order & !BYTE_SIZE_OPERAND_FLAG;
+            rt::dcheck!(matches!(id.type_, InstructionType::NO_INSTR)); // Information not already entered
+            id.m().type_ = type_;
+            id.m().byte_size_operation = (op_order & BYTE_SIZE_OPERAND_FLAG) != 0;
             i = i.wrapping_add(1);
         }
     }
 
-    pub unsafe fn set_table_range(
-        this: *mut Self,
-        type_: InstructionType,
-        start: u8,
-        end: u8,
-        byte_size: bool,
-        mnem: *const i8,
-    ) {
+    pub unsafe fn set_table_range(&self, type_: InstructionType, start: u8, end: u8, byte_size: bool, mnem: Ptr<i8>) {
         let mut b = start;
         while b <= end {
-            let id = (&raw mut (*this).instructions as *mut InstructionDesc).offset(b as isize);
-            rt::dcheck!(matches!((*id).type_, InstructionType::NO_INSTR)); // Information not already entered
-            (*id).mnem = mnem;
-            (*id).type_ = type_;
-            (*id).byte_size_operation = byte_size;
+            let id = self.instructions.p().cast::<InstructionDesc>().offset(b as isize);
+            rt::dcheck!(matches!(id.type_, InstructionType::NO_INSTR)); // Information not already entered
+            id.m().mnem = mnem;
+            id.m().type_ = type_;
+            id.m().byte_size_operation = byte_size;
             b = b.wrapping_add(1);
         }
     }
 
-    pub unsafe fn add_jump_conditional_short(this: *mut Self) {
+    pub unsafe fn add_jump_conditional_short(&self) {
         let mut b: u8 = 0x70;
         while b <= 0x7F {
-            let id = (&raw mut (*this).instructions as *mut InstructionDesc).offset(b as isize);
-            rt::dcheck!(matches!((*id).type_, InstructionType::NO_INSTR)); // Information not already entered
-            (*id).mnem = ptr::null(); // Computed depending on condition code.
-            (*id).type_ = InstructionType::JUMP_CONDITIONAL_SHORT_INSTR;
+            let id = self.instructions.p().cast::<InstructionDesc>().offset(b as isize);
+            rt::dcheck!(matches!(id.type_, InstructionType::NO_INSTR)); // Information not already entered
+            id.m().mnem = Ptr::null(); // Computed depending on condition code.
+            id.m().type_ = InstructionType::JUMP_CONDITIONAL_SHORT_INSTR;
             b += 1;
         }
     }
 }
 
-pub unsafe fn get_instruction_table() -> *mut InstructionTable {
+pub unsafe fn get_instruction_table() -> Ptr<InstructionTable> {
     if GET_INSTRUCTION_TABLE_OBJECT_GUARD.begin() {
-        LeakyObject::<InstructionTable>::construct_2(GET_INSTRUCTION_TABLE_OBJECT.p());
+        GET_INSTRUCTION_TABLE_OBJECT.p().construct_instruction_table();
         GET_INSTRUCTION_TABLE_OBJECT_GUARD.end();
     }
-    LeakyObject::<InstructionTable>::get(GET_INSTRUCTION_TABLE_OBJECT.p())
+    GET_INSTRUCTION_TABLE_OBJECT.p().get()
 }
 
 pub static GET_INSTRUCTION_TABLE_OBJECT: rt::Global<LeakyObject<InstructionTable>> = rt::Global::zeroed();
@@ -296,142 +279,142 @@ pub static GET_INSTRUCTION_TABLE_OBJECT_GUARD: rt::StaticGuard = rt::StaticGuard
 
 pub static CMOV_INSTRUCTIONS: rt::Const<[InstructionDesc; 16]> = rt::Const::new([
     InstructionDesc {
-        mnem: c"cmovo".as_ptr(),
+        mnem: Ptr::new(c"cmovo".as_ptr()),
         type_: InstructionType::TWO_OPERANDS_INSTR,
         op_order: REG_OPER_OP_ORDER,
         byte_size_operation: false,
     },
     InstructionDesc {
-        mnem: c"cmovno".as_ptr(),
+        mnem: Ptr::new(c"cmovno".as_ptr()),
         type_: InstructionType::TWO_OPERANDS_INSTR,
         op_order: REG_OPER_OP_ORDER,
         byte_size_operation: false,
     },
     InstructionDesc {
-        mnem: c"cmovc".as_ptr(),
+        mnem: Ptr::new(c"cmovc".as_ptr()),
         type_: InstructionType::TWO_OPERANDS_INSTR,
         op_order: REG_OPER_OP_ORDER,
         byte_size_operation: false,
     },
     InstructionDesc {
-        mnem: c"cmovnc".as_ptr(),
+        mnem: Ptr::new(c"cmovnc".as_ptr()),
         type_: InstructionType::TWO_OPERANDS_INSTR,
         op_order: REG_OPER_OP_ORDER,
         byte_size_operation: false,
     },
     InstructionDesc {
-        mnem: c"cmovz".as_ptr(),
+        mnem: Ptr::new(c"cmovz".as_ptr()),
         type_: InstructionType::TWO_OPERANDS_INSTR,
         op_order: REG_OPER_OP_ORDER,
         byte_size_operation: false,
     },
     InstructionDesc {
-        mnem: c"cmovnz".as_ptr(),
+        mnem: Ptr::new(c"cmovnz".as_ptr()),
         type_: InstructionType::TWO_OPERANDS_INSTR,
         op_order: REG_OPER_OP_ORDER,
         byte_size_operation: false,
     },
     InstructionDesc {
-        mnem: c"cmovna".as_ptr(),
+        mnem: Ptr::new(c"cmovna".as_ptr()),
         type_: InstructionType::TWO_OPERANDS_INSTR,
         op_order: REG_OPER_OP_ORDER,
         byte_size_operation: false,
     },
     InstructionDesc {
-        mnem: c"cmova".as_ptr(),
+        mnem: Ptr::new(c"cmova".as_ptr()),
         type_: InstructionType::TWO_OPERANDS_INSTR,
         op_order: REG_OPER_OP_ORDER,
         byte_size_operation: false,
     },
     InstructionDesc {
-        mnem: c"cmovs".as_ptr(),
+        mnem: Ptr::new(c"cmovs".as_ptr()),
         type_: InstructionType::TWO_OPERANDS_INSTR,
         op_order: REG_OPER_OP_ORDER,
         byte_size_operation: false,
     },
     InstructionDesc {
-        mnem: c"cmovns".as_ptr(),
+        mnem: Ptr::new(c"cmovns".as_ptr()),
         type_: InstructionType::TWO_OPERANDS_INSTR,
         op_order: REG_OPER_OP_ORDER,
         byte_size_operation: false,
     },
     InstructionDesc {
-        mnem: c"cmovpe".as_ptr(),
+        mnem: Ptr::new(c"cmovpe".as_ptr()),
         type_: InstructionType::TWO_OPERANDS_INSTR,
         op_order: REG_OPER_OP_ORDER,
         byte_size_operation: false,
     },
     InstructionDesc {
-        mnem: c"cmovpo".as_ptr(),
+        mnem: Ptr::new(c"cmovpo".as_ptr()),
         type_: InstructionType::TWO_OPERANDS_INSTR,
         op_order: REG_OPER_OP_ORDER,
         byte_size_operation: false,
     },
     InstructionDesc {
-        mnem: c"cmovl".as_ptr(),
+        mnem: Ptr::new(c"cmovl".as_ptr()),
         type_: InstructionType::TWO_OPERANDS_INSTR,
         op_order: REG_OPER_OP_ORDER,
         byte_size_operation: false,
     },
     InstructionDesc {
-        mnem: c"cmovge".as_ptr(),
+        mnem: Ptr::new(c"cmovge".as_ptr()),
         type_: InstructionType::TWO_OPERANDS_INSTR,
         op_order: REG_OPER_OP_ORDER,
         byte_size_operation: false,
     },
     InstructionDesc {
-        mnem: c"cmovle".as_ptr(),
+        mnem: Ptr::new(c"cmovle".as_ptr()),
         type_: InstructionType::TWO_OPERANDS_INSTR,
         op_order: REG_OPER_OP_ORDER,
         byte_size_operation: false,
     },
     InstructionDesc {
-        mnem: c"cmovg".as_ptr(),
+        mnem: Ptr::new(c"cmovg".as_ptr()),
         type_: InstructionType::TWO_OPERANDS_INSTR,
         op_order: REG_OPER_OP_ORDER,
         byte_size_operation: false,
     },
 ]);
 
-pub static CMP_PSEUDO_OP: rt::Const<[*const i8; 16]> = rt::Const::new([
-    c"eq".as_ptr(),
-    c"lt".as_ptr(),
-    c"le".as_ptr(),
-    c"unord".as_ptr(),
-    c"neq".as_ptr(),
-    c"nlt".as_ptr(),
-    c"nle".as_ptr(),
-    c"ord".as_ptr(),
-    c"eq_uq".as_ptr(),
-    c"nge".as_ptr(),
-    c"ngt".as_ptr(),
-    c"false".as_ptr(),
-    c"neq_oq".as_ptr(),
-    c"ge".as_ptr(),
-    c"gt".as_ptr(),
-    c"true".as_ptr(),
+pub static CMP_PSEUDO_OP: rt::Const<[Ptr<i8>; 16]> = rt::Const::new([
+    Ptr::new(c"eq".as_ptr()),
+    Ptr::new(c"lt".as_ptr()),
+    Ptr::new(c"le".as_ptr()),
+    Ptr::new(c"unord".as_ptr()),
+    Ptr::new(c"neq".as_ptr()),
+    Ptr::new(c"nlt".as_ptr()),
+    Ptr::new(c"nle".as_ptr()),
+    Ptr::new(c"ord".as_ptr()),
+    Ptr::new(c"eq_uq".as_ptr()),
+    Ptr::new(c"nge".as_ptr()),
+    Ptr::new(c"ngt".as_ptr()),
+    Ptr::new(c"false".as_ptr()),
+    Ptr::new(c"neq_oq".as_ptr()),
+    Ptr::new(c"ge".as_ptr()),
+    Ptr::new(c"gt".as_ptr()),
+    Ptr::new(c"true".as_ptr()),
 ]);
 
-pub unsafe fn imm8(data: *const u8) -> i8 { *(data as *const i8) }
+pub unsafe fn imm8(data: Ptr<u8>) -> i8 { *data.cast::<i8>() }
 
-pub unsafe fn imm8_u(data: *const u8) -> u8 { *data }
+pub unsafe fn imm8_u(data: Ptr<u8>) -> u8 { *data }
 
-pub unsafe fn imm16(data: *const u8) -> i16 { read_unaligned_value(data as usize) }
+pub unsafe fn imm16(data: Ptr<u8>) -> i16 { read_unaligned_value(data.raw() as usize) }
 
-pub unsafe fn imm16_u(data: *const u8) -> u16 { read_unaligned_value(data as usize) }
+pub unsafe fn imm16_u(data: Ptr<u8>) -> u16 { read_unaligned_value(data.raw() as usize) }
 
-pub unsafe fn imm32(data: *const u8) -> i32 { read_unaligned_value(data as usize) }
+pub unsafe fn imm32(data: Ptr<u8>) -> i32 { read_unaligned_value(data.raw() as usize) }
 
-pub unsafe fn imm32_u(data: *const u8) -> u32 { read_unaligned_value(data as usize) }
+pub unsafe fn imm32_u(data: Ptr<u8>) -> u32 { read_unaligned_value(data.raw() as usize) }
 
-pub unsafe fn imm64(data: *const u8) -> isize { read_unaligned_value(data as usize) }
+pub unsafe fn imm64(data: Ptr<u8>) -> isize { read_unaligned_value(data.raw() as usize) }
 
 /// A new DisassemblerX64 object is created to disassemble each instruction.
 /// The object can only disassemble a single instruction.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisassemblerX64 {
-    pub converter: *const NameConverter,
+    pub converter: Ptr<NameConverter>,
     pub tmp_buffer: array<i8, 128>,
     pub tmp_buffer_pos: u32,
     pub abort_on_unimplemented: bool,
@@ -461,7 +444,7 @@ pub struct DisassemblerX64 {
     /// Byte size operand override.
     pub byte_size_operand: bool,
     pub hit_unimplemented_opcode: bool,
-    pub instruction_table: *const InstructionTable,
+    pub instruction_table: Ptr<InstructionTable>,
 }
 
 #[repr(u32)]
@@ -475,180 +458,170 @@ pub enum DisassemblerX64OperandSize {
 
 impl DisassemblerX64 {
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        converter: *const NameConverter,
-        unimplemented_action: UnimplementedOpcodeAction,
-    ) {
-        (*this).converter = converter;
-        (*this).tmp_buffer_pos = 0;
-        (*this).abort_on_unimplemented =
+    pub unsafe fn construct(&self, converter: Ptr<NameConverter>, unimplemented_action: UnimplementedOpcodeAction) {
+        self.m().converter = converter;
+        self.m().tmp_buffer_pos = 0;
+        self.m().abort_on_unimplemented =
             matches!(unimplemented_action, UnimplementedOpcodeAction::AbortOnUnimplementedOpcode);
-        (*this).rex = 0;
-        (*this).operand_size = 0;
-        (*this).group_1_prefix = 0;
-        (*this).segment_prefix = 0;
-        (*this).address_size_prefix = 0;
-        (*this).vex_byte0 = 0;
-        (*this).vex_byte1 = 0;
-        (*this).vex_byte2 = 0;
-        (*this).evex_byte0 = 0;
-        (*this).evex_byte1 = 0;
-        (*this).evex_byte2 = 0;
-        (*this).evex_byte3 = 0;
-        (*this).rex2_byte0 = 0;
-        (*this).rex2_byte1 = 0;
-        (*this).byte_size_operand = false;
-        (*this).hit_unimplemented_opcode = false;
-        (*this).instruction_table = get_instruction_table();
-        *array::index_mut(&raw mut (*this).tmp_buffer, 0) = 0;
+        self.m().rex = 0;
+        self.m().operand_size = 0;
+        self.m().group_1_prefix = 0;
+        self.m().segment_prefix = 0;
+        self.m().address_size_prefix = 0;
+        self.m().vex_byte0 = 0;
+        self.m().vex_byte1 = 0;
+        self.m().vex_byte2 = 0;
+        self.m().evex_byte0 = 0;
+        self.m().evex_byte1 = 0;
+        self.m().evex_byte2 = 0;
+        self.m().evex_byte3 = 0;
+        self.m().rex2_byte0 = 0;
+        self.m().rex2_byte1 = 0;
+        self.m().byte_size_operand = false;
+        self.m().hit_unimplemented_opcode = false;
+        self.m().instruction_table = get_instruction_table();
+        *self.tmp_buffer.index_mut(0).m() = 0;
     }
 
     #[inline]
-    pub unsafe fn hit_unimplemented_opcode(this: *const Self) -> bool { (*this).hit_unimplemented_opcode }
+    pub unsafe fn hit_unimplemented_opcode(&self) -> bool { self.hit_unimplemented_opcode }
 
     #[inline]
-    pub unsafe fn set_rex(this: *mut Self, rex: u8) {
+    pub unsafe fn set_rex(&self, rex: u8) {
         rt::dcheck!(0x40 == (rex & 0xF0));
-        (*this).rex = rex;
+        self.m().rex = rex;
     }
 
     #[inline]
-    pub unsafe fn rex_b(this: *mut Self) -> bool { ((*this).rex & 1) != 0 }
+    pub unsafe fn rex_b(&self) -> bool { (self.rex & 1) != 0 }
 
     /// Actual number of base register given the low bits and the rex.b state.
     #[inline]
-    pub unsafe fn base_reg(this: *const Self, low_bits: i32) -> i32 { low_bits | ((((*this).rex & 1) as i32) << 3) }
+    pub unsafe fn base_reg(&self, low_bits: i32) -> i32 { low_bits | (((self.rex & 1) as i32) << 3) }
 
     #[inline]
-    pub unsafe fn rex_x(this: *const Self) -> bool { ((*this).rex & 2) != 0 }
+    pub unsafe fn rex_x(&self) -> bool { (self.rex & 2) != 0 }
 
     #[inline]
-    pub unsafe fn rex_r(this: *const Self) -> bool { ((*this).rex & 4) != 0 }
+    pub unsafe fn rex_r(&self) -> bool { (self.rex & 4) != 0 }
 
     #[inline]
-    pub unsafe fn rex_w(this: *const Self) -> bool { ((*this).rex & 8) != 0 }
+    pub unsafe fn rex_w(&self) -> bool { (self.rex & 8) != 0 }
 
     #[inline]
-    pub unsafe fn vex_w(this: *const Self) -> bool {
-        rt::dcheck!((*this).vex_byte0 as i32 == VEX3_PREFIX as i32 || (*this).vex_byte0 as i32 == VEX2_PREFIX as i32);
-        if (*this).vex_byte0 as i32 == VEX3_PREFIX as i32 { ((*this).vex_byte2 & 0x80) != 0 } else { false }
+    pub unsafe fn vex_w(&self) -> bool {
+        rt::dcheck!(self.vex_byte0 as i32 == VEX3_PREFIX as i32 || self.vex_byte0 as i32 == VEX2_PREFIX as i32);
+        if self.vex_byte0 as i32 == VEX3_PREFIX as i32 { (self.vex_byte2 & 0x80) != 0 } else { false }
     }
 
     #[inline]
-    pub unsafe fn vex_256(this: *const Self) -> bool {
-        rt::dcheck!((*this).vex_byte0 as i32 == VEX3_PREFIX as i32 || (*this).vex_byte0 as i32 == VEX2_PREFIX as i32);
-        let checked: u8 =
-            if (*this).vex_byte0 as i32 == VEX3_PREFIX as i32 { (*this).vex_byte2 } else { (*this).vex_byte1 };
+    pub unsafe fn vex_256(&self) -> bool {
+        rt::dcheck!(self.vex_byte0 as i32 == VEX3_PREFIX as i32 || self.vex_byte0 as i32 == VEX2_PREFIX as i32);
+        let checked: u8 = if self.vex_byte0 as i32 == VEX3_PREFIX as i32 { self.vex_byte2 } else { self.vex_byte1 };
         (checked & 4) != 0
     }
 
     #[inline]
-    pub unsafe fn vex_none(this: *const Self) -> bool {
-        rt::dcheck!((*this).vex_byte0 as i32 == VEX3_PREFIX as i32 || (*this).vex_byte0 as i32 == VEX2_PREFIX as i32);
-        let checked: u8 =
-            if (*this).vex_byte0 as i32 == VEX3_PREFIX as i32 { (*this).vex_byte2 } else { (*this).vex_byte1 };
+    pub unsafe fn vex_none(&self) -> bool {
+        rt::dcheck!(self.vex_byte0 as i32 == VEX3_PREFIX as i32 || self.vex_byte0 as i32 == VEX2_PREFIX as i32);
+        let checked: u8 = if self.vex_byte0 as i32 == VEX3_PREFIX as i32 { self.vex_byte2 } else { self.vex_byte1 };
         (checked & 3) == 0
     }
 
     #[inline]
-    pub unsafe fn vex_66(this: *const Self) -> bool {
-        rt::dcheck!((*this).vex_byte0 as i32 == VEX3_PREFIX as i32 || (*this).vex_byte0 as i32 == VEX2_PREFIX as i32);
-        let checked: u8 =
-            if (*this).vex_byte0 as i32 == VEX3_PREFIX as i32 { (*this).vex_byte2 } else { (*this).vex_byte1 };
+    pub unsafe fn vex_66(&self) -> bool {
+        rt::dcheck!(self.vex_byte0 as i32 == VEX3_PREFIX as i32 || self.vex_byte0 as i32 == VEX2_PREFIX as i32);
+        let checked: u8 = if self.vex_byte0 as i32 == VEX3_PREFIX as i32 { self.vex_byte2 } else { self.vex_byte1 };
         (checked & 3) == 1
     }
 
     #[inline]
-    pub unsafe fn vex_f3(this: *const Self) -> bool {
-        rt::dcheck!((*this).vex_byte0 as i32 == VEX3_PREFIX as i32 || (*this).vex_byte0 as i32 == VEX2_PREFIX as i32);
-        let checked: u8 =
-            if (*this).vex_byte0 as i32 == VEX3_PREFIX as i32 { (*this).vex_byte2 } else { (*this).vex_byte1 };
+    pub unsafe fn vex_f3(&self) -> bool {
+        rt::dcheck!(self.vex_byte0 as i32 == VEX3_PREFIX as i32 || self.vex_byte0 as i32 == VEX2_PREFIX as i32);
+        let checked: u8 = if self.vex_byte0 as i32 == VEX3_PREFIX as i32 { self.vex_byte2 } else { self.vex_byte1 };
         (checked & 3) == 2
     }
 
     #[inline]
-    pub unsafe fn vex_f2(this: *const Self) -> bool {
-        rt::dcheck!((*this).vex_byte0 as i32 == VEX3_PREFIX as i32 || (*this).vex_byte0 as i32 == VEX2_PREFIX as i32);
-        let checked: u8 =
-            if (*this).vex_byte0 as i32 == VEX3_PREFIX as i32 { (*this).vex_byte2 } else { (*this).vex_byte1 };
+    pub unsafe fn vex_f2(&self) -> bool {
+        rt::dcheck!(self.vex_byte0 as i32 == VEX3_PREFIX as i32 || self.vex_byte0 as i32 == VEX2_PREFIX as i32);
+        let checked: u8 = if self.vex_byte0 as i32 == VEX3_PREFIX as i32 { self.vex_byte2 } else { self.vex_byte1 };
         (checked & 3) == 3
     }
 
     #[inline]
-    pub unsafe fn vex_0f(this: *const Self) -> bool {
-        if (*this).vex_byte0 as i32 == VEX2_PREFIX as i32 {
+    pub unsafe fn vex_0f(&self) -> bool {
+        if self.vex_byte0 as i32 == VEX2_PREFIX as i32 {
             return true;
         }
-        ((*this).vex_byte1 & 3) == 1
+        (self.vex_byte1 & 3) == 1
     }
 
     #[inline]
-    pub unsafe fn vex_0f38(this: *const Self) -> bool {
-        if (*this).vex_byte0 as i32 == VEX2_PREFIX as i32 {
+    pub unsafe fn vex_0f38(&self) -> bool {
+        if self.vex_byte0 as i32 == VEX2_PREFIX as i32 {
             return false;
         }
-        ((*this).vex_byte1 & 3) == 2
+        (self.vex_byte1 & 3) == 2
     }
 
     #[inline]
-    pub unsafe fn vex_0f3a(this: *const Self) -> bool {
-        if (*this).vex_byte0 as i32 == VEX2_PREFIX as i32 {
+    pub unsafe fn vex_0f3a(&self) -> bool {
+        if self.vex_byte0 as i32 == VEX2_PREFIX as i32 {
             return false;
         }
-        ((*this).vex_byte1 & 3) == 3
+        (self.vex_byte1 & 3) == 3
     }
 
     #[inline]
-    pub unsafe fn vex_vreg(this: *const Self) -> i32 {
-        rt::dcheck!((*this).vex_byte0 as i32 == VEX3_PREFIX as i32 || (*this).vex_byte0 as i32 == VEX2_PREFIX as i32);
-        let checked: u8 =
-            if (*this).vex_byte0 as i32 == VEX3_PREFIX as i32 { (*this).vex_byte2 } else { (*this).vex_byte1 };
+    pub unsafe fn vex_vreg(&self) -> i32 {
+        rt::dcheck!(self.vex_byte0 as i32 == VEX3_PREFIX as i32 || self.vex_byte0 as i32 == VEX2_PREFIX as i32);
+        let checked: u8 = if self.vex_byte0 as i32 == VEX3_PREFIX as i32 { self.vex_byte2 } else { self.vex_byte1 };
         !(checked as i32 >> 3) & 0xF
     }
 
     /// EVEX helpers.
     #[inline]
-    pub unsafe fn is_evex(this: *const Self) -> bool { (*this).evex_byte0 as i32 == EVEX_PREFIX as i32 }
+    pub unsafe fn is_evex(&self) -> bool { self.evex_byte0 as i32 == EVEX_PREFIX as i32 }
 
     #[inline]
-    pub unsafe fn evex_map1(this: *const Self) -> bool { ((*this).evex_byte1 & 7) == 1 }
+    pub unsafe fn evex_map1(&self) -> bool { (self.evex_byte1 & 7) == 1 }
 
     #[inline]
-    pub unsafe fn evex_map2(this: *const Self) -> bool { ((*this).evex_byte1 & 7) == 2 }
+    pub unsafe fn evex_map2(&self) -> bool { (self.evex_byte1 & 7) == 2 }
 
     #[inline]
-    pub unsafe fn evex_map3(this: *const Self) -> bool { ((*this).evex_byte1 & 7) == 3 }
+    pub unsafe fn evex_map3(&self) -> bool { (self.evex_byte1 & 7) == 3 }
 
     #[inline]
-    pub unsafe fn evex_map4(this: *const Self) -> bool { ((*this).evex_byte1 & 7) == 4 }
+    pub unsafe fn evex_map4(&self) -> bool { (self.evex_byte1 & 7) == 4 }
 
     #[inline]
-    pub unsafe fn evex_map5(this: *const Self) -> bool { ((*this).evex_byte1 & 7) == 5 }
+    pub unsafe fn evex_map5(&self) -> bool { (self.evex_byte1 & 7) == 5 }
 
     #[inline]
-    pub unsafe fn evex_map6(this: *const Self) -> bool { ((*this).evex_byte1 & 7) == 6 }
+    pub unsafe fn evex_map6(&self) -> bool { (self.evex_byte1 & 7) == 6 }
 
     #[inline]
-    pub unsafe fn evex_w(this: *const Self) -> bool { ((*this).evex_byte2 & 0x80) != 0 }
+    pub unsafe fn evex_w(&self) -> bool { (self.evex_byte2 & 0x80) != 0 }
 
     #[inline]
-    pub unsafe fn evex_pp(this: *const Self) -> i32 { ((*this).evex_byte2 & 3) as i32 }
+    pub unsafe fn evex_pp(&self) -> i32 { (self.evex_byte2 & 3) as i32 }
 
     #[inline]
-    pub unsafe fn evex_pp_none(this: *const Self) -> bool { Self::evex_pp(this) == 0 }
+    pub unsafe fn evex_pp_none(&self) -> bool { self.evex_pp() == 0 }
 
     #[inline]
-    pub unsafe fn evex_pp_66(this: *const Self) -> bool { Self::evex_pp(this) == 1 }
+    pub unsafe fn evex_pp_66(&self) -> bool { self.evex_pp() == 1 }
 
     #[inline]
-    pub unsafe fn evex_pp_f3(this: *const Self) -> bool { Self::evex_pp(this) == 2 }
+    pub unsafe fn evex_pp_f3(&self) -> bool { self.evex_pp() == 2 }
 
     #[inline]
-    pub unsafe fn evex_pp_f2(this: *const Self) -> bool { Self::evex_pp(this) == 3 }
+    pub unsafe fn evex_pp_f2(&self) -> bool { self.evex_pp() == 3 }
 
     #[inline]
-    pub unsafe fn evex_vvvv(this: *const Self) -> i32 { (!((*this).evex_byte2 as i32) >> 3) & 0xF }
+    pub unsafe fn evex_vvvv(&self) -> i32 { (!(self.evex_byte2 as i32) >> 3) & 0xF }
 
     /// Vector length in bytes decoded from EVEX.L'L (evex_byte3 bits 6:5):
     /// 0b00 = 16 (xmm), 0b01 = 32 (ymm), 0b10 = 64 (zmm). 0b11 is reserved (when
@@ -656,9 +629,9 @@ impl DisassemblerX64 {
     /// rounding mode); embedded rounding is not decoded here, so fall back to
     /// 128-bit for the reserved value.
     #[inline]
-    pub unsafe fn evex_vector_length(this: *const Self) -> i32 {
-        rt::dcheck!(Self::is_evex(this));
-        match ((*this).evex_byte3 as i32 >> 5) & 3 {
+    pub unsafe fn evex_vector_length(&self) -> i32 {
+        rt::dcheck!(self.is_evex());
+        match (self.evex_byte3 as i32 >> 5) & 3 {
             1 => 32,
             2 => 64,
             _ => {
@@ -669,30 +642,30 @@ impl DisassemblerX64 {
     }
 
     #[inline]
-    pub unsafe fn evex_nd(this: *const Self) -> bool { ((*this).evex_byte3 & 0x10) != 0 }
+    pub unsafe fn evex_nd(&self) -> bool { (self.evex_byte3 & 0x10) != 0 }
 
     #[inline]
-    pub unsafe fn evex_scc(this: *const Self) -> i32 { ((*this).evex_byte3 & 0x0F) as i32 }
+    pub unsafe fn evex_scc(&self) -> i32 { (self.evex_byte3 & 0x0F) as i32 }
 
     #[inline]
-    pub unsafe fn evex_v4(this: *const Self) -> i32 { if ((*this).evex_byte3 & 8) != 0 { 0 } else { 16 } }
+    pub unsafe fn evex_v4(&self) -> i32 { if (self.evex_byte3 & 8) != 0 { 0 } else { 16 } }
 
     #[inline]
-    pub unsafe fn evex_ndd_reg(this: *const Self) -> i32 { Self::evex_vvvv(this) | Self::evex_v4(this) }
+    pub unsafe fn evex_ndd_reg(&self) -> i32 { self.evex_vvvv() | self.evex_v4() }
 
     #[inline]
     // DCHECK_EQ(evex_byte0, EVEX_PREFIX);
-    pub unsafe fn evex_aaa(this: *const Self) -> i32 { ((*this).evex_byte3 & 7) as i32 }
+    pub unsafe fn evex_aaa(&self) -> i32 { (self.evex_byte3 & 7) as i32 }
 
     /// true: zeroing ({z}); false: merging.
     #[inline]
     // DCHECK_EQ(evex_byte0, EVEX_PREFIX);
-    pub unsafe fn evex_z(this: *const Self) -> bool { ((*this).evex_byte3 & 0x80) != 0 }
+    pub unsafe fn evex_z(&self) -> bool { (self.evex_byte3 & 0x80) != 0 }
 
     #[inline]
-    pub unsafe fn evex_reg(this: *const Self, modrm_regop: i32) -> i32 {
-        let r3: i32 = if ((*this).evex_byte1 & 0x80) != 0 { 0 } else { 8 };
-        let r4: i32 = if ((*this).evex_byte1 & 0x10) != 0 { 0 } else { 16 };
+    pub unsafe fn evex_reg(&self, modrm_regop: i32) -> i32 {
+        let r3: i32 = if (self.evex_byte1 & 0x80) != 0 { 0 } else { 8 };
+        let r4: i32 = if (self.evex_byte1 & 0x10) != 0 { 0 } else { 16 };
         (modrm_regop & 7) | r3 | r4
     }
 
@@ -701,42 +674,40 @@ impl DisassemblerX64 {
     /// the GPR convention; AVX10/AVX-512 vector operands instead extend rm with
     /// EVEX.X (byte1 bit 6) and are decoded by get_modrm.
     #[inline]
-    pub unsafe fn evex_rm_gpr(this: *const Self, modrm_rm: i32) -> i32 {
-        let b3: i32 = if ((*this).evex_byte1 & 0x20) != 0 { 0 } else { 8 };
-        let b4: i32 = if ((*this).evex_byte1 & 8) != 0 { 16 } else { 0 };
+    pub unsafe fn evex_rm_gpr(&self, modrm_rm: i32) -> i32 {
+        let b3: i32 = if (self.evex_byte1 & 0x20) != 0 { 0 } else { 8 };
+        let b4: i32 = if (self.evex_byte1 & 8) != 0 { 16 } else { 0 };
         (modrm_rm & 7) | b3 | b4
     }
 
     #[inline]
-    pub unsafe fn evex_operand_size(this: *mut Self) -> DisassemblerX64OperandSize {
-        if Self::evex_pp_66(this) {
+    pub unsafe fn evex_operand_size(&self) -> DisassemblerX64OperandSize {
+        if self.evex_pp_66() {
             return DisassemblerX64OperandSize::OPERAND_WORD_SIZE;
         }
-        if Self::evex_w(this) {
+        if self.evex_w() {
             return DisassemblerX64OperandSize::OPERAND_QUADWORD_SIZE;
         }
         DisassemblerX64OperandSize::OPERAND_DOUBLEWORD_SIZE
     }
 
     #[inline]
-    pub unsafe fn evex_operand_size_code(this: *mut Self) -> i8 {
-        *c"bwlq".as_ptr().offset(Self::evex_operand_size(this) as isize)
-    }
+    pub unsafe fn evex_operand_size_code(&self) -> i8 { *c"bwlq".p().offset(self.evex_operand_size() as isize) }
 
     /// REX2 helpers.
     #[inline]
-    pub unsafe fn is_rex2(this: *mut Self) -> bool { (*this).rex2_byte0 as i32 == REX2_PREFIX as i32 }
+    pub unsafe fn is_rex2(&self) -> bool { self.rex2_byte0 as i32 == REX2_PREFIX as i32 }
 
     #[inline]
-    pub unsafe fn rex2_m(this: *mut Self) -> bool { ((*this).rex2_byte1 & 0x80) != 0 }
+    pub unsafe fn rex2_m(&self) -> bool { (self.rex2_byte1 & 0x80) != 0 }
 
     #[inline]
-    pub unsafe fn rex2_w(this: *mut Self) -> bool { ((*this).rex2_byte1 & 8) != 0 }
+    pub unsafe fn rex2_w(&self) -> bool { (self.rex2_byte1 & 8) != 0 }
 
     #[inline]
-    pub unsafe fn rex2_base_reg(this: *mut Self, low_bits: i32) -> i32 {
-        let b: i32 = if ((*this).rex2_byte1 & 1) != 0 { 8 } else { 0 };
-        let b4: i32 = if ((*this).rex2_byte1 & 0x10) != 0 { 16 } else { 0 };
+    pub unsafe fn rex2_base_reg(&self, low_bits: i32) -> i32 {
+        let b: i32 = if (self.rex2_byte1 & 1) != 0 { 8 } else { 0 };
+        let b4: i32 = if (self.rex2_byte1 & 0x10) != 0 { 16 } else { 0 };
         low_bits | b | b4
     }
 
@@ -744,235 +715,223 @@ impl DisassemblerX64 {
     /// instructions, so avx_vector_instruction can dispatch on both. For VEX these
     /// forward to the vex* helpers; for EVEX to the evex* helpers.
     #[inline]
-    pub unsafe fn simd_prefix_none(this: *mut Self) -> bool {
-        if Self::is_evex(this) { Self::evex_pp_none(this) } else { Self::vex_none(this) }
+    pub unsafe fn simd_prefix_none(&self) -> bool { if self.is_evex() { self.evex_pp_none() } else { self.vex_none() } }
+
+    #[inline]
+    pub unsafe fn simd_prefix_66(&self) -> bool { if self.is_evex() { self.evex_pp_66() } else { self.vex_66() } }
+
+    #[inline]
+    pub unsafe fn simd_prefix_f3(&self) -> bool { if self.is_evex() { self.evex_pp_f3() } else { self.vex_f3() } }
+
+    #[inline]
+    pub unsafe fn simd_prefix_f2(&self) -> bool { if self.is_evex() { self.evex_pp_f2() } else { self.vex_f2() } }
+
+    #[inline]
+    pub unsafe fn leading_0f(&self) -> bool { if self.is_evex() { self.evex_map1() } else { self.vex_0f() } }
+
+    #[inline]
+    pub unsafe fn leading_0f38(&self) -> bool { if self.is_evex() { self.evex_map2() } else { self.vex_0f38() } }
+
+    #[inline]
+    pub unsafe fn leading_0f3a(&self) -> bool { if self.is_evex() { self.evex_map3() } else { self.vex_0f3a() } }
+
+    #[inline]
+    pub unsafe fn get_vreg(&self) -> i32 {
+        if self.is_evex() { self.evex_vvvv() | self.evex_v4() } else { self.vex_vreg() }
     }
 
     #[inline]
-    pub unsafe fn simd_prefix_66(this: *mut Self) -> bool {
-        if Self::is_evex(this) { Self::evex_pp_66(this) } else { Self::vex_66(this) }
-    }
+    pub unsafe fn vector_w(&self) -> bool { if self.is_evex() { self.evex_w() } else { self.vex_w() } }
 
     #[inline]
-    pub unsafe fn simd_prefix_f3(this: *mut Self) -> bool {
-        if Self::is_evex(this) { Self::evex_pp_f3(this) } else { Self::vex_f3(this) }
-    }
-
-    #[inline]
-    pub unsafe fn simd_prefix_f2(this: *mut Self) -> bool {
-        if Self::is_evex(this) { Self::evex_pp_f2(this) } else { Self::vex_f2(this) }
-    }
-
-    #[inline]
-    pub unsafe fn leading_0f(this: *mut Self) -> bool {
-        if Self::is_evex(this) { Self::evex_map1(this) } else { Self::vex_0f(this) }
-    }
-
-    #[inline]
-    pub unsafe fn leading_0f38(this: *mut Self) -> bool {
-        if Self::is_evex(this) { Self::evex_map2(this) } else { Self::vex_0f38(this) }
-    }
-
-    #[inline]
-    pub unsafe fn leading_0f3a(this: *mut Self) -> bool {
-        if Self::is_evex(this) { Self::evex_map3(this) } else { Self::vex_0f3a(this) }
-    }
-
-    #[inline]
-    pub unsafe fn get_vreg(this: *mut Self) -> i32 {
-        if Self::is_evex(this) { Self::evex_vvvv(this) | Self::evex_v4(this) } else { Self::vex_vreg(this) }
-    }
-
-    #[inline]
-    pub unsafe fn vector_w(this: *const Self) -> bool {
-        if Self::is_evex(this) { Self::evex_w(this) } else { Self::vex_w(this) }
-    }
-
-    #[inline]
-    pub unsafe fn operand_size(this: *mut Self) -> DisassemblerX64OperandSize {
-        if (*this).byte_size_operand {
+    pub unsafe fn operand_size(&self) -> DisassemblerX64OperandSize {
+        if self.byte_size_operand {
             return DisassemblerX64OperandSize::OPERAND_BYTE_SIZE;
         }
-        if Self::rex_w(this) {
+        if self.rex_w() {
             return DisassemblerX64OperandSize::OPERAND_QUADWORD_SIZE;
         }
-        if (*this).operand_size != 0 {
+        if self.operand_size != 0 {
             return DisassemblerX64OperandSize::OPERAND_WORD_SIZE;
         }
         DisassemblerX64OperandSize::OPERAND_DOUBLEWORD_SIZE
     }
 
     #[inline]
-    pub unsafe fn operand_size_code(this: *mut Self) -> i8 {
-        *c"bwlq".as_ptr().offset(Self::operand_size(this) as isize)
+    pub unsafe fn operand_size_code(&self) -> i8 { *c"bwlq".p().offset(self.operand_size() as isize) }
+
+    #[inline]
+    pub unsafe fn name_of_cpu_register(&self, reg: i32) -> Ptr<i8> { self.converter.name_of_cpu_register(reg) }
+
+    pub unsafe fn name_of_cpu_register_plain(p0: *const Self, p1: i32) -> *const i8 {
+        (*p0).name_of_cpu_register(p1).raw()
     }
 
     #[inline]
-    pub unsafe fn name_of_cpu_register(this: *const Self, reg: i32) -> *const i8 {
-        NameConverter::name_of_cpu_register((*this).converter, reg)
+    pub unsafe fn name_of_byte_cpu_register(&self, reg: i32) -> Ptr<i8> {
+        self.converter.name_of_byte_cpu_register(reg)
+    }
+
+    pub unsafe fn name_of_byte_cpu_register_plain(p0: *const Self, p1: i32) -> *const i8 {
+        (*p0).name_of_byte_cpu_register(p1).raw()
     }
 
     #[inline]
-    pub unsafe fn name_of_byte_cpu_register(this: *const Self, reg: i32) -> *const i8 {
-        NameConverter::name_of_byte_cpu_register((*this).converter, reg)
+    pub unsafe fn name_of_xmm_register(&self, reg: i32) -> Ptr<i8> { self.converter.name_of_xmm_register(reg) }
+
+    pub unsafe fn name_of_xmm_register_plain(p0: *const Self, p1: i32) -> *const i8 {
+        (*p0).name_of_xmm_register(p1).raw()
     }
 
     #[inline]
-    pub unsafe fn name_of_xmm_register(this: *const Self, reg: i32) -> *const i8 {
-        NameConverter::name_of_xmm_register((*this).converter, reg)
-    }
-
-    #[inline]
-    pub unsafe fn name_of_avx_register(this: *const Self, reg: i32) -> *const i8 {
+    pub unsafe fn name_of_avx_register(&self, reg: i32) -> Ptr<i8> {
         // EVEX carries the full vector length (xmm/ymm/zmm) in EVEX.L'L; VEX only
         // distinguishes 128/256-bit.
-        if Self::is_evex(this) {
-            match Self::evex_vector_length(this) {
+        if self.is_evex() {
+            match self.evex_vector_length() {
                 32 => return name_of_ymm_register(reg),
                 64 => return name_of_zmm_register(reg),
-                _ => return NameConverter::name_of_xmm_register((*this).converter, reg),
+                _ => return self.converter.name_of_xmm_register(reg),
             }
         }
-        if Self::vex_256(this) {
-            name_of_ymm_register(reg)
-        } else {
-            NameConverter::name_of_xmm_register((*this).converter, reg)
-        }
+        if self.vex_256() { name_of_ymm_register(reg) } else { self.converter.name_of_xmm_register(reg) }
+    }
+
+    pub unsafe fn name_of_avx_register_plain(p0: *const Self, p1: i32) -> *const i8 {
+        (*p0).name_of_avx_register(p1).raw()
     }
 
     #[inline]
     // DCHECK_GE(reg, 0);
     // DCHECK_LT(reg, 8);
-    pub unsafe fn name_of_k_register(this: *const Self, reg: i32) -> *const i8 {
-        *(K_REGS.p() as *mut *const i8).offset(reg as isize)
-    }
+    pub unsafe fn name_of_k_register(&self, reg: i32) -> Ptr<i8> { *K_REGS.p().cast::<Ptr<i8>>().offset(reg as isize) }
 }
 
-pub static K_REGS: rt::Global<[*const i8; 8]> = rt::Global::new([
-    c"k0".as_ptr(),
-    c"k1".as_ptr(),
-    c"k2".as_ptr(),
-    c"k3".as_ptr(),
-    c"k4".as_ptr(),
-    c"k5".as_ptr(),
-    c"k6".as_ptr(),
-    c"k7".as_ptr(),
+pub static K_REGS: rt::Global<[Ptr<i8>; 8]> = rt::Global::new([
+    Ptr::new(c"k0".as_ptr()),
+    Ptr::new(c"k1".as_ptr()),
+    Ptr::new(c"k2".as_ptr()),
+    Ptr::new(c"k3".as_ptr()),
+    Ptr::new(c"k4".as_ptr()),
+    Ptr::new(c"k5".as_ptr()),
+    Ptr::new(c"k6".as_ptr()),
+    Ptr::new(c"k7".as_ptr()),
 ]);
 
 impl DisassemblerX64 {
     /// Returns the "{k1}" / "{k1}{z}" suffix for an EVEX-masked destination, or
     /// "" when there is no opmask (aaa == 0) or the instruction is not EVEX.
     #[inline]
-    pub unsafe fn evex_masking(this: *const Self) -> *const i8 {
-        if !Self::is_evex(this) || Self::evex_aaa(this) == 0 {
-            return rt::EMPTY.as_ptr();
+    pub unsafe fn evex_masking(&self) -> Ptr<i8> {
+        if !self.is_evex() || self.evex_aaa() == 0 {
+            return Ptr::new(rt::EMPTY.as_ptr());
         }
-        *((&raw const (*EVEX_MASKING_MASKING.p())[0]).offset(if Self::evex_z(this) { 1i32 } else { 0i32 } as isize)
-            as *const *const i8)
-            .offset(Self::evex_aaa(this) as isize)
+        *EVEX_MASKING_MASKING.p()[0]
+            .p()
+            .offset(if self.evex_z() { 1i32 } else { 0i32 } as isize)
+            .cast::<Ptr<i8>>()
+            .offset(self.evex_aaa() as isize)
     }
 }
 
-pub static EVEX_MASKING_MASKING: rt::Const<[[*const i8; 8]; 2]> = rt::Const::new([
+pub static EVEX_MASKING_MASKING: rt::Const<[[Ptr<i8>; 8]; 2]> = rt::Const::new([
     [
-        rt::EMPTY.as_ptr(),
-        c"{k1}".as_ptr(),
-        c"{k2}".as_ptr(),
-        c"{k3}".as_ptr(),
-        c"{k4}".as_ptr(),
-        c"{k5}".as_ptr(),
-        c"{k6}".as_ptr(),
-        c"{k7}".as_ptr(),
+        Ptr::new(rt::EMPTY.as_ptr()),
+        Ptr::new(c"{k1}".as_ptr()),
+        Ptr::new(c"{k2}".as_ptr()),
+        Ptr::new(c"{k3}".as_ptr()),
+        Ptr::new(c"{k4}".as_ptr()),
+        Ptr::new(c"{k5}".as_ptr()),
+        Ptr::new(c"{k6}".as_ptr()),
+        Ptr::new(c"{k7}".as_ptr()),
     ],
     [
-        rt::EMPTY.as_ptr(),
-        c"{k1}{z}".as_ptr(),
-        c"{k2}{z}".as_ptr(),
-        c"{k3}{z}".as_ptr(),
-        c"{k4}{z}".as_ptr(),
-        c"{k5}{z}".as_ptr(),
-        c"{k6}{z}".as_ptr(),
-        c"{k7}{z}".as_ptr(),
+        Ptr::new(rt::EMPTY.as_ptr()),
+        Ptr::new(c"{k1}{z}".as_ptr()),
+        Ptr::new(c"{k2}{z}".as_ptr()),
+        Ptr::new(c"{k3}{z}".as_ptr()),
+        Ptr::new(c"{k4}{z}".as_ptr()),
+        Ptr::new(c"{k5}{z}".as_ptr()),
+        Ptr::new(c"{k6}{z}".as_ptr()),
+        Ptr::new(c"{k7}{z}".as_ptr()),
     ],
 ]);
 
 impl DisassemblerX64 {
     #[inline]
-    pub unsafe fn name_of_address(this: *const Self, addr: *mut u8) -> *const i8 {
-        NameConverter::name_of_address((*this).converter, addr)
-    }
+    pub unsafe fn name_of_address(&self, addr: Ptr<u8>) -> Ptr<i8> { self.converter.name_of_address(addr) }
 
     /// Disassembler helper functions.
     #[inline]
-    pub unsafe fn get_modrm(this: *mut Self, data: u8, mod_: *mut i32, regop: *mut i32, rm: *mut i32) {
-        *mod_ = (data as i32 >> 6) & 3;
-        *regop = ((data & 0x38) as i32 >> 3) | if Self::rex_r(this) { 8 } else { 0 };
-        *rm = (data & 7) as i32 | if Self::rex_b(this) { 8 } else { 0 };
-        if Self::is_evex(this) && !Self::evex_map4(this) {
+    pub unsafe fn get_modrm(&self, data: u8, mod_: Ptr<i32>, regop: Ptr<i32>, rm: Ptr<i32>) {
+        *mod_.m() = (data as i32 >> 6) & 3;
+        *regop.m() = ((data & 0x38) as i32 >> 3) | if self.rex_r() { 8 } else { 0 };
+        *rm.m() = (data & 7) as i32 | if self.rex_b() { 8 } else { 0 };
+        if self.is_evex() && !self.evex_map4() {
             // AVX10/AVX-512 vector register extension to xmm0-31: reg gets EVEX.R'
             // and a register-direct rm gets EVEX.X (synthesized into rex_x); rex_r/
             // rex_b already supplied the low extension bit above. Map 4 is APX, which
             // uses a different rm-extension bit and re-derives its own operands in
             // apx_instruction, so it keeps the plain rex_r/rex_b decode.
-            *regop |= if ((*this).evex_byte1 & 0x10) != 0 { 0 } else { 16 }; // EVEX.R'
+            *regop.m() |= if (self.evex_byte1 & 0x10) != 0 { 0 } else { 16 }; // EVEX.R'
             if *mod_ == 3 {
-                *rm |= if Self::rex_x(this) { 16 } else { 0 }; // EVEX.X (register-direct rm)
+                *rm.m() |= if self.rex_x() { 16 } else { 0 }; // EVEX.X (register-direct rm)
             }
         }
     }
 
     #[inline]
-    pub unsafe fn get_sib(this: *mut Self, data: u8, scale: *mut i32, index: *mut i32, base: *mut i32) {
-        *scale = (data as i32 >> 6) & 3;
-        *index = ((data as i32 >> 3) & 7) | if Self::rex_x(this) { 8 } else { 0 };
-        *base = (data & 7) as i32 | if Self::rex_b(this) { 8 } else { 0 };
+    pub unsafe fn get_sib(&self, data: u8, scale: Ptr<i32>, index: Ptr<i32>, base: Ptr<i32>) {
+        *scale.m() = (data as i32 >> 6) & 3;
+        *index.m() = ((data as i32 >> 3) & 7) | if self.rex_x() { 8 } else { 0 };
+        *base.m() = (data & 7) as i32 | if self.rex_b() { 8 } else { 0 };
     }
 
     #[inline]
-    pub unsafe fn unimplemented_instruction(this: *mut Self) {
-        (*this).hit_unimplemented_opcode = true;
-        if (*this).abort_on_unimplemented {
+    pub unsafe fn unimplemented_instruction(&self) {
+        self.m().hit_unimplemented_opcode = true;
+        if self.abort_on_unimplemented {
             fatal!(c"'Unimplemented Instruction'");
         } else {
-            Self::append_to_buffer(this, c"'Unimplemented Instruction'".as_ptr(), rt::va!());
+            self.append_to_buffer(c"'Unimplemented Instruction'".p(), rt::va!());
         }
     }
 
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn append_to_buffer(this: *mut Self, format: *const i8, va_: rt::Varargs) {
-        let buf = vector_of(&raw mut (*this).tmp_buffer).add((*this).tmp_buffer_pos as usize);
+    pub unsafe fn append_to_buffer(&self, format: Ptr<i8>, va_: rt::Varargs) {
+        let buf = vector_of_array(self.tmp_buffer.p()).add(self.tmp_buffer_pos as usize);
         let mut args = rt::room!([__va_list_tag; 1]);
-        rt::va_start(&raw mut args as *mut rt::VaList, va_);
-        let result = vsnprintf(<span<i8>>::from_value(buf), format, &raw mut args as *mut __va_list_tag);
-        (*this).tmp_buffer_pos = (*this).tmp_buffer_pos.wrapping_add(result as u32);
+        rt::va_start(args.p().cast::<rt::VaList>(), va_);
+        let result = vsnprintf(span::from_value(buf), format, args.p().cast());
+        self.m().tmp_buffer_pos = self.tmp_buffer_pos.wrapping_add(result as u32);
     }
 
-    pub unsafe fn try_append_root_relative_name(this: *mut Self, offset: i32) {
-        let maybe_name = NameConverter::root_relative_name((*this).converter, offset);
+    pub unsafe fn try_append_root_relative_name(&self, offset: i32) {
+        let maybe_name = self.converter.root_relative_name(offset);
         if !maybe_name.is_null() {
-            Self::append_to_buffer(this, c" (%s)".as_ptr(), rt::va!(maybe_name));
+            self.append_to_buffer(c" (%s)".p(), rt::va!(maybe_name));
         }
     }
 
     pub unsafe fn print_right_operand_helper(
-        this: *mut Self,
-        modrmp: *mut u8,
+        &self,
+        modrmp: Ptr<u8>,
         direct_register_name: rt::MemberFn,
         cd8_scale: u8,
     ) -> i32 {
         let mut mod_: i32 = 0;
         let mut regop: i32 = 0;
         let mut rm: i32 = 0;
-        Self::get_modrm(this, *modrmp, &raw mut mod_, &raw mut regop, &raw mut rm);
+        self.get_modrm(*modrmp, mod_.p(), regop.p(), rm.p());
         let register_name: rt::MemberFn = if mod_ == 3 {
             direct_register_name
         } else {
-            rt::MemberFn::new(Self::name_of_cpu_register as unsafe fn(*const Self, i32) -> *const i8)
+            rt::MemberFn::new(Self::name_of_cpu_register_plain as unsafe fn(*const Self, i32) -> *const i8)
         };
         match mod_ {
             0 => {
                 if (rm & 7) == 5 {
-                    Self::append_to_buffer(this, c"[rip+0x%x]".as_ptr(), rt::va!(imm32(modrmp.add(1))));
+                    self.append_to_buffer(c"[rip+0x%x]".p(), rt::va!(imm32(modrmp.add(1))));
                     5
                 } else if (rm & 7) == 4 {
                     // Codes for SIB byte.
@@ -980,45 +939,44 @@ impl DisassemblerX64 {
                     let mut scale: i32 = 0;
                     let mut index: i32 = 0;
                     let mut base: i32 = 0;
-                    Self::get_sib(this, sib, &raw mut scale, &raw mut index, &raw mut base);
+                    self.get_sib(sib, scale.p(), index.p(), base.p());
                     // times_1
                     if index == 4 && (base & 7) == 4 && scale == 0 {
                         // index == rsp means no index. Only use sib byte with no index for
                         // rsp and r12 base.
-                        Self::append_to_buffer(this, c"[%s]".as_ptr(), rt::va!(Self::name_of_cpu_register(this, base)));
+                        self.append_to_buffer(c"[%s]".p(), rt::va!(self.name_of_cpu_register(base)));
                         2
                     } else if base == 5 {
                         // base == rbp means no base register (when mod == 0).
                         let disp = imm32(modrmp.add(2));
-                        Self::append_to_buffer(
-                            this,
-                            c"[%s*%d%s0x%x]".as_ptr(),
+                        self.append_to_buffer(
+                            c"[%s*%d%s0x%x]".p(),
                             rt::va!(
-                                Self::name_of_cpu_register(this, index),
+                                self.name_of_cpu_register(index),
                                 1i32.wrapping_shl(scale as u32),
-                                if disp < 0 { rt::literal(b"-\0") } else { rt::literal(b"+\0") } as *const i8,
+                                (if disp < 0 { Ptr::new(rt::literal(b"-\0")) } else { Ptr::new(rt::literal(b"+\0")) })
+                                    .cast::<i8>(),
                                 if disp < 0 { disp.wrapping_neg() } else { disp }
                             ),
                         );
                         6
                     } else if index != 4 && base != 5 {
                         // [base+index*scale]
-                        Self::append_to_buffer(
-                            this,
-                            c"[%s+%s*%d]".as_ptr(),
+                        self.append_to_buffer(
+                            c"[%s+%s*%d]".p(),
                             rt::va!(
-                                Self::name_of_cpu_register(this, base),
-                                Self::name_of_cpu_register(this, index),
+                                self.name_of_cpu_register(base),
+                                self.name_of_cpu_register(index),
                                 1i32.wrapping_shl(scale as u32)
                             ),
                         );
                         2
                     } else {
-                        Self::unimplemented_instruction(this);
+                        self.unimplemented_instruction();
                         1
                     }
                 } else {
-                    Self::append_to_buffer(this, c"[%s]".as_ptr(), rt::va!(Self::name_of_cpu_register(this, rm)));
+                    self.append_to_buffer(c"[%s]".p(), rt::va!(self.name_of_cpu_register(rm)));
                     1
                 }
             }
@@ -1029,31 +987,31 @@ impl DisassemblerX64 {
                     let mut scale: i32 = 0;
                     let mut index: i32 = 0;
                     let mut base: i32 = 0;
-                    Self::get_sib(this, sib, &raw mut scale, &raw mut index, &raw mut base);
+                    self.get_sib(sib, scale.p(), index.p(), base.p());
                     // EVEX encodes the disp8 as a compressed displacement (disp8*N); for
                     // non-EVEX operands cd8_scale is 1.
                     let disp: i32 =
                         if mod_ == 2 { imm32(modrmp.add(2)) } else { imm8(modrmp.add(2)) as i32 * cd8_scale as i32 };
                     // times_1
                     if index == 4 && (base & 7) == 4 && scale == 0 {
-                        Self::append_to_buffer(
-                            this,
-                            c"[%s%s0x%x]".as_ptr(),
+                        self.append_to_buffer(
+                            c"[%s%s0x%x]".p(),
                             rt::va!(
-                                Self::name_of_cpu_register(this, base),
-                                if disp < 0 { rt::literal(b"-\0") } else { rt::literal(b"+\0") } as *const i8,
+                                self.name_of_cpu_register(base),
+                                (if disp < 0 { Ptr::new(rt::literal(b"-\0")) } else { Ptr::new(rt::literal(b"+\0")) })
+                                    .cast::<i8>(),
                                 if disp < 0 { disp.wrapping_neg() } else { disp }
                             ),
                         );
                     } else {
-                        Self::append_to_buffer(
-                            this,
-                            c"[%s+%s*%d%s0x%x]".as_ptr(),
+                        self.append_to_buffer(
+                            c"[%s+%s*%d%s0x%x]".p(),
                             rt::va!(
-                                Self::name_of_cpu_register(this, base),
-                                Self::name_of_cpu_register(this, index),
+                                self.name_of_cpu_register(base),
+                                self.name_of_cpu_register(index),
                                 1i32.wrapping_shl(scale as u32),
-                                if disp < 0 { rt::literal(b"-\0") } else { rt::literal(b"+\0") } as *const i8,
+                                (if disp < 0 { Ptr::new(rt::literal(b"-\0")) } else { Ptr::new(rt::literal(b"+\0")) })
+                                    .cast::<i8>(),
                                 if disp < 0 { disp.wrapping_neg() } else { disp }
                             ),
                         );
@@ -1063,41 +1021,40 @@ impl DisassemblerX64 {
                     // No sib.
                     let disp: i32 =
                         if mod_ == 2 { imm32(modrmp.add(1)) } else { imm8(modrmp.add(1)) as i32 * cd8_scale as i32 };
-                    Self::append_to_buffer(
-                        this,
-                        c"[%s%s0x%x]".as_ptr(),
+                    self.append_to_buffer(
+                        c"[%s%s0x%x]".p(),
                         rt::va!(
-                            Self::name_of_cpu_register(this, rm),
-                            if disp < 0 { rt::literal(b"-\0") } else { rt::literal(b"+\0") } as *const i8,
+                            self.name_of_cpu_register(rm),
+                            (if disp < 0 { Ptr::new(rt::literal(b"-\0")) } else { Ptr::new(rt::literal(b"+\0")) })
+                                .cast::<i8>(),
                             if disp < 0 { disp.wrapping_neg() } else { disp }
                         ),
                     );
-                    if rm == ROOT_REGISTER.base.code() as i32 {
+                    if rm == ROOT_REGISTER.code() as i32 {
                         // For root-relative accesses, try to append a description.
-                        Self::try_append_root_relative_name(this, disp);
+                        self.try_append_root_relative_name(disp);
                     }
                     if mod_ == 2 { 5 } else { 2 }
                 }
             }
             3 => {
-                Self::append_to_buffer(
-                    this,
-                    c"%s".as_ptr(),
-                    rt::va!(register_name.get::<unsafe fn(*const Self, i32) -> *const i8, _>(this)(
-                        register_name.adjust(this),
+                self.append_to_buffer(
+                    c"%s".p(),
+                    rt::va!(Ptr::new(register_name.get::<unsafe fn(*mut Self, i32) -> *const i8, _>(self.p())(
+                        register_name.adjust(self.p()).raw(),
                         rm
-                    )),
+                    ))),
                 );
                 1
             }
             _ => {
-                Self::unimplemented_instruction(this);
+                self.unimplemented_instruction();
                 1
             }
         }
     }
 
-    pub unsafe fn print_immediate(this: *mut Self, data: *mut u8, size: DisassemblerX64OperandSize) -> i32 {
+    pub unsafe fn print_immediate(&self, data: Ptr<u8>, size: DisassemblerX64OperandSize) -> i32 {
         let value: isize;
         let count: i32;
         match size {
@@ -1118,42 +1075,38 @@ impl DisassemblerX64 {
                 count = 4;
             }
         }
-        Self::append_to_buffer(this, c"%lx".as_ptr(), rt::va!(value));
+        self.append_to_buffer(c"%lx".p(), rt::va!(value));
         count
     }
 
-    pub unsafe fn print_right_operand(this: *mut Self, modrmp: *mut u8) -> i32 {
-        Self::print_right_operand_helper(
-            this,
+    pub unsafe fn print_right_operand(&self, modrmp: Ptr<u8>) -> i32 {
+        self.print_right_operand_helper(
             modrmp,
-            rt::MemberFn::new(Self::name_of_cpu_register as unsafe fn(*const Self, i32) -> *const i8),
+            rt::MemberFn::new(Self::name_of_cpu_register_plain as unsafe fn(*const Self, i32) -> *const i8),
             1,
         )
     }
 
-    pub unsafe fn print_right_byte_operand(this: *mut Self, modrmp: *mut u8) -> i32 {
-        Self::print_right_operand_helper(
-            this,
+    pub unsafe fn print_right_byte_operand(&self, modrmp: Ptr<u8>) -> i32 {
+        self.print_right_operand_helper(
             modrmp,
-            rt::MemberFn::new(Self::name_of_byte_cpu_register as unsafe fn(*const Self, i32) -> *const i8),
+            rt::MemberFn::new(Self::name_of_byte_cpu_register_plain as unsafe fn(*const Self, i32) -> *const i8),
             1,
         )
     }
 
-    pub unsafe fn print_right_xmm_operand(this: *mut Self, modrmp: *mut u8) -> i32 {
-        Self::print_right_operand_helper(
-            this,
+    pub unsafe fn print_right_xmm_operand(&self, modrmp: Ptr<u8>) -> i32 {
+        self.print_right_operand_helper(
             modrmp,
-            rt::MemberFn::new(Self::name_of_xmm_register as unsafe fn(*const Self, i32) -> *const i8),
+            rt::MemberFn::new(Self::name_of_xmm_register_plain as unsafe fn(*const Self, i32) -> *const i8),
             1,
         )
     }
 
-    pub unsafe fn print_right_avx_operand(this: *mut Self, modrmp: *mut u8) -> i32 {
-        Self::print_right_operand_helper(
-            this,
+    pub unsafe fn print_right_avx_operand(&self, modrmp: Ptr<u8>) -> i32 {
+        self.print_right_operand_helper(
             modrmp,
-            rt::MemberFn::new(Self::name_of_avx_register as unsafe fn(*const Self, i32) -> *const i8),
+            rt::MemberFn::new(Self::name_of_avx_register_plain as unsafe fn(*const Self, i32) -> *const i8),
             1,
         )
     }
@@ -1164,80 +1117,68 @@ impl DisassemblerX64 {
     /// the caller); memory operands are printed with disp8*N compressed-displacement
     /// scaling selected by |tuple_type|.
     pub unsafe fn print_right_evex_operand(
-        this: *mut Self,
-        modrmp: *mut u8,
+        &self,
+        modrmp: Ptr<u8>,
         tuple_type: AssemblerTupleType,
         mapping: rt::MemberFn,
     ) -> i32 {
         let cd8_scale = Assembler::tuple_type_to_n(
             tuple_type,
-            if Self::evex_w(this) { VexW::W1 } else { VexW::W0 },
-            Self::evex_vector_length(this),
+            if self.evex_w() { VexW::W1 } else { VexW::W0 },
+            self.evex_vector_length(),
         );
-        Self::print_right_operand_helper(this, modrmp, mapping, cd8_scale)
+        self.print_right_operand_helper(modrmp, mapping, cd8_scale)
     }
 
     /// Returns number of bytes used including the current *data.
     /// Writes instruction's mnemonic, left and right operands to 'tmp_buffer_'.
-    pub unsafe fn print_operands(this: *mut Self, mnem: *const i8, op_order: OperandType, data: *mut u8) -> i32 {
+    pub unsafe fn print_operands(&self, mnem: Ptr<i8>, op_order: OperandType, data: Ptr<u8>) -> i32 {
         let modrm = *data;
         let mut mod_: i32 = 0;
         let mut regop: i32 = 0;
         let mut rm: i32 = 0;
-        Self::get_modrm(this, modrm, &raw mut mod_, &raw mut regop, &raw mut rm);
-        let register_name: *const i8 = if (*this).byte_size_operand {
-            Self::name_of_byte_cpu_register(this, regop)
+        self.get_modrm(modrm, mod_.p(), regop.p(), rm.p());
+        let register_name: Ptr<i8> = if self.byte_size_operand {
+            self.name_of_byte_cpu_register(regop)
         } else {
-            Self::name_of_cpu_register(this, regop)
+            self.name_of_cpu_register(regop)
         };
         let advance: i32;
         match op_order {
             REG_OPER_OP_ORDER => {
-                Self::append_to_buffer(
-                    this,
-                    c"%s%c %s,".as_ptr(),
-                    rt::va!(mnem, Self::operand_size_code(this) as i32, register_name),
-                );
-                advance = if (*this).byte_size_operand {
-                    Self::print_right_byte_operand(this, data)
+                self.append_to_buffer(c"%s%c %s,".p(), rt::va!(mnem, self.operand_size_code() as i32, register_name));
+                advance = if self.byte_size_operand {
+                    self.print_right_byte_operand(data)
                 } else {
-                    Self::print_right_operand(this, data)
+                    self.print_right_operand(data)
                 };
             }
             OPER_REG_OP_ORDER => {
-                Self::append_to_buffer(this, c"%s%c ".as_ptr(), rt::va!(mnem, Self::operand_size_code(this) as i32));
-                advance = if (*this).byte_size_operand {
-                    Self::print_right_byte_operand(this, data)
+                self.append_to_buffer(c"%s%c ".p(), rt::va!(mnem, self.operand_size_code() as i32));
+                advance = if self.byte_size_operand {
+                    self.print_right_byte_operand(data)
                 } else {
-                    Self::print_right_operand(this, data)
+                    self.print_right_operand(data)
                 };
-                Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(register_name));
+                self.append_to_buffer(c",%s".p(), rt::va!(register_name));
             }
             XMMREG_XMMOPER_OP_ORDER => {
-                Self::append_to_buffer(
-                    this,
-                    c"%s %s,".as_ptr(),
-                    rt::va!(mnem, Self::name_of_xmm_register(this, regop)),
-                );
-                advance = Self::print_right_xmm_operand(this, data);
+                self.append_to_buffer(c"%s %s,".p(), rt::va!(mnem, self.name_of_xmm_register(regop)));
+                advance = self.print_right_xmm_operand(data);
             }
             XMMOPER_XMMREG_OP_ORDER => {
-                Self::append_to_buffer(this, c"%s ".as_ptr(), rt::va!(mnem));
-                advance = Self::print_right_xmm_operand(this, data);
-                Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_xmm_register(this, regop)));
+                self.append_to_buffer(c"%s ".p(), rt::va!(mnem));
+                advance = self.print_right_xmm_operand(data);
+                self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_xmm_register(regop)));
             }
             OPER_XMMREG_OP_ORDER => {
-                Self::append_to_buffer(this, c"%s ".as_ptr(), rt::va!(mnem));
-                advance = Self::print_right_operand(this, data);
-                Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_xmm_register(this, regop)));
+                self.append_to_buffer(c"%s ".p(), rt::va!(mnem));
+                advance = self.print_right_operand(data);
+                self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_xmm_register(regop)));
             }
             XMMREG_OPER_OP_ORDER => {
-                Self::append_to_buffer(
-                    this,
-                    c"%s %s,".as_ptr(),
-                    rt::va!(mnem, Self::name_of_xmm_register(this, regop)),
-                );
-                advance = Self::print_right_operand(this, data);
+                self.append_to_buffer(c"%s %s,".p(), rt::va!(mnem, self.name_of_xmm_register(regop)));
+                advance = self.print_right_operand(data);
             }
             _ => {
                 unreachable!();
@@ -1248,123 +1189,118 @@ impl DisassemblerX64 {
 
     /// Returns number of bytes used by machine instruction, including *data byte.
     /// Writes immediate instructions to 'tmp_buffer_'.
-    pub unsafe fn print_immediate_op(this: *mut Self, data: *mut u8) -> i32 {
+    pub unsafe fn print_immediate_op(&self, data: Ptr<u8>) -> i32 {
         rt::dcheck!(*data == 0x80 || *data == 0x81 || *data == 0x83);
         let byte_size_immediate = *data != 0x81;
         let modrm = *data.add(1);
         let mut mod_: i32 = 0;
         let mut regop: i32 = 0;
         let mut rm: i32 = 0;
-        Self::get_modrm(this, modrm, &raw mut mod_, &raw mut regop, &raw mut rm);
-        let mut mnem: *const i8 = c"Imm???".as_ptr();
+        self.get_modrm(modrm, mod_.p(), regop.p(), rm.p());
+        let mut mnem = c"Imm???".p();
         match regop {
             0 => {
-                mnem = c"add".as_ptr();
+                mnem = c"add".p();
             }
             1 => {
-                mnem = c"or".as_ptr();
+                mnem = c"or".p();
             }
             2 => {
-                mnem = c"adc".as_ptr();
+                mnem = c"adc".p();
             }
             3 => {
-                mnem = c"sbb".as_ptr();
+                mnem = c"sbb".p();
             }
             4 => {
-                mnem = c"and".as_ptr();
+                mnem = c"and".p();
             }
             5 => {
-                mnem = c"sub".as_ptr();
+                mnem = c"sub".p();
             }
             6 => {
-                mnem = c"xor".as_ptr();
+                mnem = c"xor".p();
             }
             7 => {
-                mnem = c"cmp".as_ptr();
+                mnem = c"cmp".p();
             }
             _ => {
-                Self::unimplemented_instruction(this);
+                self.unimplemented_instruction();
             }
         }
-        Self::append_to_buffer(this, c"%s%c ".as_ptr(), rt::va!(mnem, Self::operand_size_code(this) as i32));
-        let mut count: i32 = if (*this).byte_size_operand {
-            Self::print_right_byte_operand(this, data.add(1))
+        self.append_to_buffer(c"%s%c ".p(), rt::va!(mnem, self.operand_size_code() as i32));
+        let mut count: i32 = if self.byte_size_operand {
+            self.print_right_byte_operand(data.add(1))
         } else {
-            Self::print_right_operand(this, data.add(1))
+            self.print_right_operand(data.add(1))
         };
-        Self::append_to_buffer(this, c",0x".as_ptr(), rt::va!());
+        self.append_to_buffer(c",0x".p(), rt::va!());
         let immediate_size: DisassemblerX64OperandSize =
-            if byte_size_immediate { DisassemblerX64OperandSize::OPERAND_BYTE_SIZE } else { Self::operand_size(this) };
-        count = count.wrapping_add(Self::print_immediate(this, data.add(1).offset(count as isize), immediate_size));
+            if byte_size_immediate { DisassemblerX64OperandSize::OPERAND_BYTE_SIZE } else { self.operand_size() };
+        count = count.wrapping_add(self.print_immediate(data.add(1).offset(count as isize), immediate_size));
         1i32.wrapping_add(count)
     }
 
     /// Returns number of bytes used, including *data.
-    pub unsafe fn f6_f7_instruction(this: *mut Self, data: *mut u8) -> i32 {
+    pub unsafe fn f6_f7_instruction(&self, data: Ptr<u8>) -> i32 {
         rt::dcheck!(*data == 0xF7 || *data == 0xF6);
         let modrm = *data.add(1);
         let mut mod_: i32 = 0;
         let mut regop: i32 = 0;
         let mut rm: i32 = 0;
-        Self::get_modrm(this, modrm, &raw mut mod_, &raw mut regop, &raw mut rm);
+        self.get_modrm(modrm, mod_.p(), regop.p(), rm.p());
         if regop != 0 {
-            let mut mnem: *const i8 = ptr::null();
+            let mut mnem: Ptr<i8> = Ptr::null();
             match regop {
                 2 => {
-                    mnem = c"not".as_ptr();
+                    mnem = c"not".p();
                 }
                 3 => {
-                    mnem = c"neg".as_ptr();
+                    mnem = c"neg".p();
                 }
                 4 => {
-                    mnem = c"mul".as_ptr();
+                    mnem = c"mul".p();
                 }
                 5 => {
-                    mnem = c"imul".as_ptr();
+                    mnem = c"imul".p();
                 }
                 6 => {
-                    mnem = c"div".as_ptr();
+                    mnem = c"div".p();
                 }
                 7 => {
-                    mnem = c"idiv".as_ptr();
+                    mnem = c"idiv".p();
                 }
                 _ => {
-                    Self::unimplemented_instruction(this);
+                    self.unimplemented_instruction();
                 }
             }
             if mod_ == 3 {
-                Self::append_to_buffer(
-                    this,
-                    c"%s%c %s".as_ptr(),
-                    rt::va!(mnem, Self::operand_size_code(this) as i32, Self::name_of_cpu_register(this, rm)),
+                self.append_to_buffer(
+                    c"%s%c %s".p(),
+                    rt::va!(mnem, self.operand_size_code() as i32, self.name_of_cpu_register(rm)),
                 );
                 2
             } else {
-                Self::append_to_buffer(this, c"%s%c ".as_ptr(), rt::va!(mnem, Self::operand_size_code(this) as i32));
-                let mut count = Self::print_right_operand(this, data.add(1)); // Use name of 64-bit register.
+                self.append_to_buffer(c"%s%c ".p(), rt::va!(mnem, self.operand_size_code() as i32));
+                let mut count = self.print_right_operand(data.add(1)); // Use name of 64-bit register.
                 1i32.wrapping_add(count)
             }
         } else if regop == 0 {
-            Self::append_to_buffer(this, c"test%c ".as_ptr(), rt::va!(Self::operand_size_code(this) as i32));
-            let mut count = Self::print_right_operand(this, data.add(1)); // Use name of 64-bit register.
-            Self::append_to_buffer(this, c",0x".as_ptr(), rt::va!());
-            count = count.wrapping_add(Self::print_immediate(
-                this,
-                data.add(1).offset(count as isize),
-                Self::operand_size(this),
-            ));
+            self.append_to_buffer(c"test%c ".p(), rt::va!(self.operand_size_code() as i32));
+            let mut count = self.print_right_operand(data.add(1)); // Use name of 64-bit register.
+            self.append_to_buffer(c",0x".p(), rt::va!());
+            count = count.wrapping_add(self.print_immediate(data.add(1).offset(count as isize), self.operand_size()));
             1i32.wrapping_add(count)
         } else {
-            Self::unimplemented_instruction(this);
+            self.unimplemented_instruction();
             2
         }
     }
 
-    pub unsafe fn shift_instruction(this: *mut Self, data: *mut u8) -> i32 {
+    pub unsafe fn shift_instruction(&self, data: Ptr<u8>) -> i32 {
         let op = *data & !1;
         let mut count: i32 = 1;
         if op != 0xD0 && op != 0xD2 && op != 0xC0 {
-            Self::unimplemented_instruction(this);
+            self.unimplemented_instruction();
             return count;
         }
         // Print mneumonic.
@@ -1372,26 +1308,26 @@ impl DisassemblerX64 {
         let mut mod_: i32 = 0;
         let mut regop: i32 = 0;
         let mut rm: i32 = 0;
-        Self::get_modrm(this, modrm, &raw mut mod_, &raw mut regop, &raw mut rm);
+        self.get_modrm(modrm, mod_.p(), regop.p(), rm.p());
         regop &= 7; // The REX.R bit does not affect the operation.
-        let mnem: *const i8 = match regop {
-            0 => c"rol".as_ptr(),
-            1 => c"ror".as_ptr(),
-            2 => c"rcl".as_ptr(),
-            3 => c"rcr".as_ptr(),
-            4 => c"shl".as_ptr(),
-            5 => c"shr".as_ptr(),
-            7 => c"sar".as_ptr(),
+        let mnem: Ptr<i8> = match regop {
+            0 => c"rol".p(),
+            1 => c"ror".p(),
+            2 => c"rcl".p(),
+            3 => c"rcr".p(),
+            4 => c"shl".p(),
+            5 => c"shr".p(),
+            7 => c"sar".p(),
             _ => {
-                Self::unimplemented_instruction(this);
+                self.unimplemented_instruction();
                 return count.wrapping_add(1);
             }
         };
         rt::dcheck!(!mnem.is_null());
-        Self::append_to_buffer(this, c"%s%c ".as_ptr(), rt::va!(mnem, Self::operand_size_code(this) as i32));
-        count = count.wrapping_add(Self::print_right_operand(this, data.offset(count as isize)));
+        self.append_to_buffer(c"%s%c ".p(), rt::va!(mnem, self.operand_size_code() as i32));
+        count = count.wrapping_add(self.print_right_operand(data.offset(count as isize)));
         if op == 0xD2 {
-            Self::append_to_buffer(this, c",cl".as_ptr(), rt::va!());
+            self.append_to_buffer(c",cl".p(), rt::va!());
         } else {
             let imm8: i32;
             if op == 0xD0 {
@@ -1401,3021 +1337,2452 @@ impl DisassemblerX64 {
                 imm8 = *data.offset(count as isize) as i32;
                 count = count.wrapping_add(1);
             }
-            Self::append_to_buffer(this, c",%d".as_ptr(), rt::va!(imm8));
+            self.append_to_buffer(c",%d".p(), rt::va!(imm8));
         }
         count
     }
 
     /// Returns number of bytes used, including *data.
-    pub unsafe fn jump_short(this: *mut Self, data: *mut u8) -> i32 {
+    pub unsafe fn jump_short(&self, data: Ptr<u8>) -> i32 {
         rt::dcheck!(0xEB == *data);
         let b = *data.add(1);
         let dest = data.offset(b as i8 as isize).add(2);
-        Self::append_to_buffer(this, c"jmp %s".as_ptr(), rt::va!(Self::name_of_address(this, dest)));
+        self.append_to_buffer(c"jmp %s".p(), rt::va!(self.name_of_address(dest)));
         2
     }
 
     /// Returns number of bytes used, including *data.
-    pub unsafe fn jump_conditional(this: *mut Self, data: *mut u8) -> i32 {
+    pub unsafe fn jump_conditional(&self, data: Ptr<u8>) -> i32 {
         rt::dcheck!(0x0F == *data);
         let cond = *data.add(1) & 0x0F;
         let dest = data.offset(imm32(data.add(2)) as isize).add(6);
-        let mnem = *(CONDITIONAL_CODE_SUFFIX.p() as *const *const i8).offset(cond as isize);
-        Self::append_to_buffer(this, c"j%s %s".as_ptr(), rt::va!(mnem, Self::name_of_address(this, dest)));
+        let mnem = *CONDITIONAL_CODE_SUFFIX.p().cast::<Ptr<i8>>().offset(cond as isize);
+        self.append_to_buffer(c"j%s %s".p(), rt::va!(mnem, self.name_of_address(dest)));
         // includes 0x0F
         6
     }
 
     /// Returns number of bytes used, including *data.
-    pub unsafe fn jump_conditional_short(this: *mut Self, data: *mut u8) -> i32 {
+    pub unsafe fn jump_conditional_short(&self, data: Ptr<u8>) -> i32 {
         let cond = *data & 0x0F;
         let b = *data.add(1);
         let dest = data.offset(b as i8 as isize).add(2);
-        let mnem = *(CONDITIONAL_CODE_SUFFIX.p() as *const *const i8).offset(cond as isize);
-        Self::append_to_buffer(this, c"j%s %s".as_ptr(), rt::va!(mnem, Self::name_of_address(this, dest)));
+        let mnem = *CONDITIONAL_CODE_SUFFIX.p().cast::<Ptr<i8>>().offset(cond as isize);
+        self.append_to_buffer(c"j%s %s".p(), rt::va!(mnem, self.name_of_address(dest)));
         2
     }
 
     /// Returns number of bytes used, including *data.
-    pub unsafe fn set_cc(this: *mut Self, data: *mut u8) -> i32 {
+    pub unsafe fn set_cc(&self, data: Ptr<u8>) -> i32 {
         rt::dcheck!(0x0F == *data);
         let cond = *data.add(1) & 0x0F;
-        let mnem = *(CONDITIONAL_CODE_SUFFIX.p() as *const *const i8).offset(cond as isize);
-        Self::append_to_buffer(this, c"set%s%c ".as_ptr(), rt::va!(mnem, Self::operand_size_code(this) as i32));
-        Self::print_right_byte_operand(this, data.add(2));
+        let mnem = *CONDITIONAL_CODE_SUFFIX.p().cast::<Ptr<i8>>().offset(cond as isize);
+        self.append_to_buffer(c"set%s%c ".p(), rt::va!(mnem, self.operand_size_code() as i32));
+        self.print_right_byte_operand(data.add(2));
         // includes 0x0F
         3
     }
 }
 
-pub static SF_STR: rt::Global<[*const i8; 4]> =
-    rt::Global::new([rt::EMPTY.as_ptr(), c"rl".as_ptr(), c"ra".as_ptr(), c"ll".as_ptr()]);
+pub static SF_STR: rt::Global<[Ptr<i8>; 4]> = rt::Global::new([
+    Ptr::new(rt::EMPTY.as_ptr()),
+    Ptr::new(c"rl".as_ptr()),
+    Ptr::new(c"ra".as_ptr()),
+    Ptr::new(c"ll".as_ptr()),
+]);
 
 impl DisassemblerX64 {
     /// TODO(v8:536954139): Audit shared VEX/EVEX opcode cases below. Cases using
     /// print_right_operand or print_right_avx_operand may require print_right_evex_operand
     /// to correctly decode EVEX memory instructions.
-    pub unsafe fn avx_vector_instruction(this: *mut Self, data: *mut u8) -> i32 {
+    pub unsafe fn avx_vector_instruction(&self, data: Ptr<u8>) -> i32 {
         let opcode = *data;
         let mut current = data.add(1);
-        if Self::is_evex(this) {
+        if self.is_evex() {
             // Synthesize rex from the EVEX prefix (rex.r = ~EVEX.R, rex.x = ~EVEX.X,
             // rex.b = ~EVEX.B, rex.w = EVEX.W) so PrintRight{,EVEX}Operand decode
             // extended base/index and register operands.
             let mut synth_rex: u8 = 0x40;
-            if ((*this).evex_byte1 & 0x80) == 0 {
+            if (self.evex_byte1 & 0x80) == 0 {
                 synth_rex |= 4;
             }
-            if ((*this).evex_byte1 & 0x40) == 0 {
+            if (self.evex_byte1 & 0x40) == 0 {
                 synth_rex |= 2;
             }
-            if ((*this).evex_byte1 & 0x20) == 0 {
+            if (self.evex_byte1 & 0x20) == 0 {
                 synth_rex |= 1;
             }
-            if Self::evex_w(this) {
+            if self.evex_w() {
                 synth_rex |= 8;
             }
-            Self::set_rex(this, synth_rex);
+            self.set_rex(synth_rex);
         }
-        let is_round = Self::is_evex(this) && Self::evex_map3(this) && Self::evex_pp_none(this) && opcode == 8;
-        if Self::is_evex(this) && (Self::evex_map5(this) || Self::evex_map6(this) || is_round) {
+        let is_round = self.is_evex() && self.evex_map3() && self.evex_pp_none() && opcode == 8;
+        if self.is_evex() && (self.evex_map5() || self.evex_map6() || is_round) {
             // Decode only the unmasked, non-broadcast XMM/YMM FP16 forms we emit.
             // Require EVEX.z, L', b and aaa to be zero; L and V' may be set.
-            let mut mnemonic: *const i8 = ptr::null();
-            let is_unary = is_round || (Self::evex_map5(this) && opcode == 0x51);
+            let mut mnemonic: Ptr<i8> = Ptr::null();
+            let is_unary = is_round || (self.evex_map5() && opcode == 0x51);
             if is_round {
-                mnemonic = c"vrndscaleph".as_ptr();
-            } else if Self::evex_map5(this) && Self::evex_pp_none(this) {
+                mnemonic = c"vrndscaleph".p();
+            } else if self.evex_map5() && self.evex_pp_none() {
                 if opcode == 0x51 {
-                    mnemonic = c"vsqrtph".as_ptr();
+                    mnemonic = c"vsqrtph".p();
                 }
                 if opcode == 0x58 {
-                    mnemonic = c"vaddph".as_ptr();
+                    mnemonic = c"vaddph".p();
                 }
                 if opcode == 0x59 {
-                    mnemonic = c"vmulph".as_ptr();
+                    mnemonic = c"vmulph".p();
                 }
                 if opcode == 0x5c {
-                    mnemonic = c"vsubph".as_ptr();
+                    mnemonic = c"vsubph".p();
                 }
                 if opcode == 0x5d {
-                    mnemonic = c"vminph".as_ptr();
+                    mnemonic = c"vminph".p();
                 }
                 if opcode == 0x5e {
-                    mnemonic = c"vdivph".as_ptr();
+                    mnemonic = c"vdivph".p();
                 }
                 if opcode == 0x5f {
-                    mnemonic = c"vmaxph".as_ptr();
+                    mnemonic = c"vmaxph".p();
                 }
-            } else if Self::evex_map6(this) && Self::evex_pp_66(this) {
+            } else if self.evex_map6() && self.evex_pp_66() {
                 if opcode == 0xa8 {
-                    mnemonic = c"vfmadd213ph".as_ptr();
+                    mnemonic = c"vfmadd213ph".p();
                 }
                 if opcode == 0xac {
-                    mnemonic = c"vfnmadd213ph".as_ptr();
+                    mnemonic = c"vfnmadd213ph".p();
                 }
             }
             if !mnemonic.is_null()
-                && !Self::evex_w(this)
-                && ((*this).evex_byte3 & 0xd7) == 0
-                && (!is_unary || Self::get_vreg(this) == 0)
+                && !self.evex_w()
+                && (self.evex_byte3 & 0xd7) == 0
+                && (!is_unary || self.get_vreg() == 0)
             {
                 let mut mod_: i32 = 0;
                 let mut regop: i32 = 0;
                 let mut rm: i32 = 0;
-                Self::get_modrm(this, *current, &raw mut mod_, &raw mut regop, &raw mut rm);
-                Self::append_to_buffer(
-                    this,
-                    c"%s %s,".as_ptr(),
-                    rt::va!(mnemonic, Self::name_of_avx_register(this, regop)),
-                );
+                self.get_modrm(*current, mod_.p(), regop.p(), rm.p());
+                self.append_to_buffer(c"%s %s,".p(), rt::va!(mnemonic, self.name_of_avx_register(regop)));
                 if !is_unary {
-                    Self::append_to_buffer(
-                        this,
-                        c"%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, Self::get_vreg(this))),
-                    );
+                    self.append_to_buffer(c"%s,".p(), rt::va!(self.name_of_avx_register(self.get_vreg())));
                 }
-                current = current.offset(Self::print_right_evex_operand(
-                    this,
+                current = current.offset(self.print_right_evex_operand(
                     current,
                     AssemblerTupleType::Full,
-                    rt::MemberFn::new(Self::name_of_avx_register as unsafe fn(*const Self, i32) -> *const i8),
+                    rt::MemberFn::new(Self::name_of_avx_register_plain as unsafe fn(*const Self, i32) -> *const i8),
                 ) as isize);
                 if is_round {
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
             } else {
-                Self::unimplemented_instruction(this);
+                self.unimplemented_instruction();
             }
             return rt::ptr_diff(current, data) as i32;
         }
-        if Self::simd_prefix_66(this) && Self::leading_0f38(this) {
+        if self.simd_prefix_66() && self.leading_0f38() {
             let mut mod_: i32 = 0;
             let mut regop: i32 = 0;
             let mut rm: i32 = 0;
-            let vvvv = Self::get_vreg(this);
-            Self::get_modrm(this, *current, &raw mut mod_, &raw mut regop, &raw mut rm);
+            let vvvv = self.get_vreg();
+            self.get_modrm(*current, mod_.p(), regop.p(), rm.p());
             match opcode {
                 19 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vcvtph2ps %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
+                    self.append_to_buffer(c"vcvtph2ps %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_xmm_operand(current) as isize);
                 }
                 24 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vbroadcastss %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
+                    self.append_to_buffer(c"vbroadcastss %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_xmm_operand(current) as isize);
                 }
                 25 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vbroadcastsd %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
+                    self.append_to_buffer(c"vbroadcastsd %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_xmm_operand(current) as isize);
                 }
                 31 => {
-                    if Self::is_evex(this) && Self::evex_w(this) {
-                        Self::append_to_buffer(
-                            this,
-                            c"vpabsq %s,".as_ptr(),
-                            rt::va!(Self::name_of_avx_register(this, regop)),
-                        );
-                        current = current.offset(Self::print_right_evex_operand(
-                            this,
+                    if self.is_evex() && self.evex_w() {
+                        self.append_to_buffer(c"vpabsq %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                        current = current.offset(self.print_right_evex_operand(
                             current,
                             AssemblerTupleType::Full,
-                            rt::MemberFn::new(Self::name_of_avx_register as unsafe fn(*const Self, i32) -> *const i8),
+                            rt::MemberFn::new(
+                                Self::name_of_avx_register_plain as unsafe fn(*const Self, i32) -> *const i8,
+                            ),
                         ) as isize);
                     } else {
-                        Self::unimplemented_instruction(this);
+                        self.unimplemented_instruction();
                     }
                 }
                 84 => {
-                    if Self::is_evex(this) && !Self::evex_w(this) {
-                        Self::append_to_buffer(
-                            this,
-                            c"vpopcntb %s,".as_ptr(),
-                            rt::va!(Self::name_of_avx_register(this, regop)),
-                        );
-                        current = current.offset(Self::print_right_evex_operand(
-                            this,
+                    if self.is_evex() && !self.evex_w() {
+                        self.append_to_buffer(c"vpopcntb %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                        current = current.offset(self.print_right_evex_operand(
                             current,
                             AssemblerTupleType::FullMem,
-                            rt::MemberFn::new(Self::name_of_avx_register as unsafe fn(*const Self, i32) -> *const i8),
+                            rt::MemberFn::new(
+                                Self::name_of_avx_register_plain as unsafe fn(*const Self, i32) -> *const i8,
+                            ),
                         ) as isize);
                     } else {
-                        Self::unimplemented_instruction(this);
+                        self.unimplemented_instruction();
                     }
                 }
                 247 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"shlx%c %s,".as_ptr(),
-                        rt::va!(Self::operand_size_code(this) as i32, Self::name_of_cpu_register(this, regop)),
+                    self.append_to_buffer(
+                        c"shlx%c %s,".p(),
+                        rt::va!(self.operand_size_code() as i32, self.name_of_cpu_register(regop)),
                     );
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_cpu_register(this, vvvv)));
+                    current = current.offset(self.print_right_operand(current) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_cpu_register(vvvv)));
                 }
                 80 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpdpbusd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpdpbusd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 0 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpshufb %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpshufb %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 1 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vphaddw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vphaddw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 2 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vphaddd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vphaddd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 4 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmaddubsw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpmaddubsw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 8 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpsignb %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpsignb %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 9 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpsignw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpsignw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 10 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpsignd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpsignd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 11 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmulhrsw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpmulhrsw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 40 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmuldq %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpmuldq %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 41 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpcmpeqq %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpcmpeqq %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 43 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpackusdw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpackusdw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 56 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpminsb %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpminsb %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 57 => {
-                    if Self::is_evex(this) && Self::evex_w(this) {
-                        Self::append_to_buffer(
-                            this,
-                            c"vpminsq %s,%s,".as_ptr(),
-                            rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    if self.is_evex() && self.evex_w() {
+                        self.append_to_buffer(
+                            c"vpminsq %s,%s,".p(),
+                            rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                         );
-                        current = current.offset(Self::print_right_evex_operand(
-                            this,
+                        current = current.offset(self.print_right_evex_operand(
                             current,
                             AssemblerTupleType::Full,
-                            rt::MemberFn::new(Self::name_of_avx_register as unsafe fn(*const Self, i32) -> *const i8),
+                            rt::MemberFn::new(
+                                Self::name_of_avx_register_plain as unsafe fn(*const Self, i32) -> *const i8,
+                            ),
                         ) as isize);
                     } else {
-                        Self::append_to_buffer(
-                            this,
-                            c"vpminsd %s,%s,".as_ptr(),
-                            rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                        self.append_to_buffer(
+                            c"vpminsd %s,%s,".p(),
+                            rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                         );
-                        current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                        current = current.offset(self.print_right_avx_operand(current) as isize);
                     }
                 }
                 58 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpminuw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpminuw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 59 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpminud %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpminud %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 60 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmaxsb %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpmaxsb %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 61 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmaxsd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpmaxsd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 62 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmaxuw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpmaxuw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 63 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmaxud %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpmaxud %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 64 => {
-                    if Self::is_evex(this) && Self::evex_w(this) {
-                        Self::append_to_buffer(
-                            this,
-                            c"vpmullq %s,%s,".as_ptr(),
-                            rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    if self.is_evex() && self.evex_w() {
+                        self.append_to_buffer(
+                            c"vpmullq %s,%s,".p(),
+                            rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                         );
-                        current = current.offset(Self::print_right_evex_operand(
-                            this,
+                        current = current.offset(self.print_right_evex_operand(
                             current,
                             AssemblerTupleType::Full,
-                            rt::MemberFn::new(Self::name_of_avx_register as unsafe fn(*const Self, i32) -> *const i8),
+                            rt::MemberFn::new(
+                                Self::name_of_avx_register_plain as unsafe fn(*const Self, i32) -> *const i8,
+                            ),
                         ) as isize);
                     } else {
-                        Self::append_to_buffer(
-                            this,
-                            c"vpmulld %s,%s,".as_ptr(),
-                            rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                        self.append_to_buffer(
+                            c"vpmulld %s,%s,".p(),
+                            rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                         );
-                        current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                        current = current.offset(self.print_right_avx_operand(current) as isize);
                     }
                 }
                 55 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpcmpgtq %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpcmpgtq %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 28 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpabsb %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vpabsb %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 29 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpabsw %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vpabsw %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 30 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpabsd %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vpabsd %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 23 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vptest %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vptest %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 32 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmovsxbw %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vpmovsxbw %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 35 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmovsxwd %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vpmovsxwd %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 37 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmovsxdq %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vpmovsxdq %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 48 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmovzxbw %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vpmovzxbw %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 49 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmovzxbd %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vpmovzxbd %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 51 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmovzxwd %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vpmovzxwd %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 53 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmovzxdq %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vpmovzxdq %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 120 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpbroadcastb %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
+                    self.append_to_buffer(c"vpbroadcastb %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_xmm_operand(current) as isize);
                 }
                 121 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpbroadcastw %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
+                    self.append_to_buffer(c"vpbroadcastw %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_xmm_operand(current) as isize);
                 }
                 88 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpbroadcastd %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
+                    self.append_to_buffer(c"vpbroadcastd %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_xmm_operand(current) as isize);
                 }
                 89 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpbroadcastq %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
+                    self.append_to_buffer(c"vpbroadcastq %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_xmm_operand(current) as isize);
                 }
                 _ => {
                     // Handle all the fma instructions here in the default branch since they
                     // have the same opcodes but differ by rex_w.
-                    if Self::rex_w(this) {
+                    if self.rex_w() {
                         match opcode {
                             153 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfmadd132sd %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfmadd132sd %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             169 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfmadd213sd %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfmadd213sd %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             185 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfmadd231sd %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfmadd231sd %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             155 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfmsub132sd %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfmsub132sd %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             171 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfmsub213sd %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfmsub213sd %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             187 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfmsub231sd %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfmsub231sd %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             157 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfnmadd132sd %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfnmadd132sd %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             173 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfnmadd213sd %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfnmadd213sd %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             189 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfnmadd231sd %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfnmadd231sd %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             159 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfnmsub132sd %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfnmsub132sd %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             175 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfnmsub213sd %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfnmsub213sd %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             191 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfnmsub231sd %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfnmsub231sd %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             152 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfmadd132pd %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfmadd132pd %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             168 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfmadd213pd %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfmadd213pd %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             184 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfmadd231pd %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfmadd231pd %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             156 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfnmadd132pd %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfnmadd132pd %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             172 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfnmadd213pd %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfnmadd213pd %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             188 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfnmadd231pd %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfnmadd231pd %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             _ => {
-                                Self::unimplemented_instruction(this);
+                                self.unimplemented_instruction();
                             }
                         }
                     } else {
                         match opcode {
                             153 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfmadd132ss %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfmadd132ss %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             169 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfmadd213ss %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfmadd213ss %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             185 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfmadd231ss %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfmadd231ss %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             155 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfmsub132ss %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfmsub132ss %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             171 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfmsub213ss %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfmsub213ss %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             187 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfmsub231ss %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfmsub231ss %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             157 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfnmadd132ss %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfnmadd132ss %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             173 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfnmadd213ss %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfnmadd213ss %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             189 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfnmadd231ss %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfnmadd231ss %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             159 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfnmsub132ss %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfnmsub132ss %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             175 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfnmsub213ss %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfnmsub213ss %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             191 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfnmsub231ss %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfnmsub231ss %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             152 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfmadd132ps %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfmadd132ps %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             168 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfmadd213ps %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfmadd213ps %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             184 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfmadd231ps %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfmadd231ps %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             156 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfnmadd132ps %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfnmadd132ps %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             172 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfnmadd213ps %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfnmadd213ps %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             188 => {
-                                Self::append_to_buffer(
-                                    this,
-                                    c"vfnmadd231ps %s,%s,".as_ptr(),
-                                    rt::va!(
-                                        Self::name_of_avx_register(this, regop),
-                                        Self::name_of_avx_register(this, vvvv)
-                                    ),
+                                self.append_to_buffer(
+                                    c"vfnmadd231ps %s,%s,".p(),
+                                    rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                                 );
-                                current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                                current = current.offset(self.print_right_avx_operand(current) as isize);
                             }
                             _ => {
-                                Self::unimplemented_instruction(this);
+                                self.unimplemented_instruction();
                             }
                         }
                     }
                 }
             }
-        } else if Self::simd_prefix_66(this) && Self::leading_0f3a(this) {
+        } else if self.simd_prefix_66() && self.leading_0f3a() {
             let mut mod_: i32 = 0;
             let mut regop: i32 = 0;
             let mut rm: i32 = 0;
-            let vvvv = Self::get_vreg(this);
-            Self::get_modrm(this, *current, &raw mut mod_, &raw mut regop, &raw mut rm);
+            let vvvv = self.get_vreg();
+            self.get_modrm(*current, mod_.p(), regop.p(), rm.p());
             match opcode {
                 0 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpermq %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                    self.append_to_buffer(c"vpermq %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 6 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vperm2f128 %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vperm2f128 %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 8 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vroundps %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                    self.append_to_buffer(c"vroundps %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 9 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vroundpd %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                    self.append_to_buffer(c"vroundpd %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 10 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vroundss %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vroundss %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 11 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vroundsd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vroundsd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 14 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpblendw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpblendw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 15 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpalignr %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpalignr %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 20 => {
-                    Self::append_to_buffer(this, c"vpextrb ".as_ptr(), rt::va!());
-                    current = current.offset(Self::print_right_byte_operand(this, current) as isize);
-                    Self::append_to_buffer(
-                        this,
-                        c",%s,0x%x".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), *current as i32),
-                    );
+                    self.append_to_buffer(c"vpextrb ".p(), rt::va!());
+                    current = current.offset(self.print_right_byte_operand(current) as isize);
+                    self.append_to_buffer(c",%s,0x%x".p(), rt::va!(self.name_of_avx_register(regop), *current as i32));
                     current = current.add(1);
                 }
                 21 => {
-                    Self::append_to_buffer(this, c"vpextrw ".as_ptr(), rt::va!());
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
-                    Self::append_to_buffer(
-                        this,
-                        c",%s,0x%x".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), *current as i32),
-                    );
+                    self.append_to_buffer(c"vpextrw ".p(), rt::va!());
+                    current = current.offset(self.print_right_operand(current) as isize);
+                    self.append_to_buffer(c",%s,0x%x".p(), rt::va!(self.name_of_avx_register(regop), *current as i32));
                     current = current.add(1);
                 }
                 22 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpextr%c ".as_ptr(),
-                        rt::va!(if Self::rex_w(this) { b'q' as i8 } else { b'd' as i8 } as i32),
+                    self.append_to_buffer(
+                        c"vpextr%c ".p(),
+                        rt::va!(if self.rex_w() { b'q' as i8 } else { b'd' as i8 } as i32),
                     );
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
-                    Self::append_to_buffer(
-                        this,
-                        c",%s,0x%x".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), *current as i32),
-                    );
+                    current = current.offset(self.print_right_operand(current) as isize);
+                    self.append_to_buffer(c",%s,0x%x".p(), rt::va!(self.name_of_avx_register(regop), *current as i32));
                     current = current.add(1);
                 }
                 23 => {
-                    Self::append_to_buffer(this, c"vextractps ".as_ptr(), rt::va!());
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
-                    Self::append_to_buffer(
-                        this,
-                        c",%s,0x%x".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), *current as i32),
-                    );
+                    self.append_to_buffer(c"vextractps ".p(), rt::va!());
+                    current = current.offset(self.print_right_operand(current) as isize);
+                    self.append_to_buffer(c",%s,0x%x".p(), rt::va!(self.name_of_avx_register(regop), *current as i32));
                     current = current.add(1);
                 }
                 25 => {
-                    Self::append_to_buffer(this, c"vextractf128 ".as_ptr(), rt::va!());
-                    current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
-                    Self::append_to_buffer(
-                        this,
-                        c",%s,0x%x".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), *current as i32),
-                    );
+                    self.append_to_buffer(c"vextractf128 ".p(), rt::va!());
+                    current = current.offset(self.print_right_xmm_operand(current) as isize);
+                    self.append_to_buffer(c",%s,0x%x".p(), rt::va!(self.name_of_avx_register(regop), *current as i32));
                     current = current.add(1);
                 }
                 29 => {
-                    Self::append_to_buffer(this, c"vcvtps2ph ".as_ptr(), rt::va!());
-                    current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
-                    Self::append_to_buffer(
-                        this,
-                        c",%s,0x%x".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), *current as i32),
-                    );
+                    self.append_to_buffer(c"vcvtps2ph ".p(), rt::va!());
+                    current = current.offset(self.print_right_xmm_operand(current) as isize);
+                    self.append_to_buffer(c",%s,0x%x".p(), rt::va!(self.name_of_avx_register(regop), *current as i32));
                     current = current.add(1);
                 }
                 32 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpinsrb %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpinsrb %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_byte_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                    current = current.offset(self.print_right_byte_operand(current) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 33 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vinsertps %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vinsertps %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 34 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpinsr%c %s,%s,".as_ptr(),
+                    self.append_to_buffer(
+                        c"vpinsr%c %s,%s,".p(),
                         rt::va!(
-                            if Self::rex_w(this) { b'q' as i8 } else { b'd' as i8 } as i32,
-                            Self::name_of_avx_register(this, regop),
-                            Self::name_of_avx_register(this, vvvv)
+                            if self.rex_w() { b'q' as i8 } else { b'd' as i8 } as i32,
+                            self.name_of_avx_register(regop),
+                            self.name_of_avx_register(vvvv)
                         ),
                     );
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                    current = current.offset(self.print_right_operand(current) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 37 => {
-                    if Self::is_evex(this) {
-                        Self::append_to_buffer(
-                            this,
-                            c"vpternlog%c %s%s,%s,".as_ptr(),
+                    if self.is_evex() {
+                        self.append_to_buffer(
+                            c"vpternlog%c %s%s,%s,".p(),
                             rt::va!(
-                                if Self::evex_w(this) { b'q' as i8 } else { b'd' as i8 } as i32,
-                                Self::name_of_avx_register(this, regop),
-                                Self::evex_masking(this),
-                                Self::name_of_avx_register(this, vvvv)
+                                if self.evex_w() { b'q' as i8 } else { b'd' as i8 } as i32,
+                                self.name_of_avx_register(regop),
+                                self.evex_masking(),
+                                self.name_of_avx_register(vvvv)
                             ),
                         );
-                        current = current.offset(Self::print_right_evex_operand(
-                            this,
+                        current = current.offset(self.print_right_evex_operand(
                             current,
                             AssemblerTupleType::Full,
-                            rt::MemberFn::new(Self::name_of_avx_register as unsafe fn(*const Self, i32) -> *const i8),
+                            rt::MemberFn::new(
+                                Self::name_of_avx_register_plain as unsafe fn(*const Self, i32) -> *const i8,
+                            ),
                         ) as isize);
-                        Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                        self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                         current = current.add(1);
                     } else {
-                        Self::unimplemented_instruction(this);
+                        self.unimplemented_instruction();
                     }
                 }
                 56 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vinserti128 %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vinserti128 %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                    current = current.offset(self.print_right_xmm_operand(current) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 63 => {
-                    if Self::is_evex(this) {
-                        Self::append_to_buffer(
-                            this,
-                            c"vpcmpb %s,%s,".as_ptr(),
-                            rt::va!(Self::name_of_k_register(this, regop & 7), Self::name_of_avx_register(this, vvvv)),
+                    if self.is_evex() {
+                        self.append_to_buffer(
+                            c"vpcmpb %s,%s,".p(),
+                            rt::va!(self.name_of_k_register(regop & 7), self.name_of_avx_register(vvvv)),
                         );
-                        current = current.offset(Self::print_right_evex_operand(
-                            this,
+                        current = current.offset(self.print_right_evex_operand(
                             current,
                             AssemblerTupleType::FullMem,
-                            rt::MemberFn::new(Self::name_of_avx_register as unsafe fn(*const Self, i32) -> *const i8),
+                            rt::MemberFn::new(
+                                Self::name_of_avx_register_plain as unsafe fn(*const Self, i32) -> *const i8,
+                            ),
                         ) as isize);
-                        Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                        self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                         current = current.add(1);
                     } else {
-                        Self::unimplemented_instruction(this);
+                        self.unimplemented_instruction();
                     }
                 }
                 74 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vblendvps %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vblendvps %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(
-                        this,
-                        c",%s".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, *current as i32 >> 4)),
-                    );
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_avx_register(*current as i32 >> 4)));
                     current = current.add(1);
                 }
                 75 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vblendvpd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vblendvpd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(
-                        this,
-                        c",%s".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, *current as i32 >> 4)),
-                    );
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_avx_register(*current as i32 >> 4)));
                     current = current.add(1);
                 }
                 76 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpblendvb %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpblendvb %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(
-                        this,
-                        c",%s".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, *current as i32 >> 4)),
-                    );
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_avx_register(*current as i32 >> 4)));
                     current = current.add(1);
                 }
                 _ => {
-                    Self::unimplemented_instruction(this);
+                    self.unimplemented_instruction();
                 }
             }
-        } else if Self::simd_prefix_f3(this) && Self::leading_0f(this) {
+        } else if self.simd_prefix_f3() && self.leading_0f() {
             let mut mod_: i32 = 0;
             let mut regop: i32 = 0;
             let mut rm: i32 = 0;
-            let vvvv = Self::get_vreg(this);
-            Self::get_modrm(this, *current, &raw mut mod_, &raw mut regop, &raw mut rm);
+            let vvvv = self.get_vreg();
+            self.get_modrm(*current, mod_.p(), regop.p(), rm.p());
             match opcode {
                 16 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmovss %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
+                    self.append_to_buffer(c"vmovss %s,".p(), rt::va!(self.name_of_avx_register(regop)));
                     if mod_ == 3 {
-                        Self::append_to_buffer(this, c"%s,".as_ptr(), rt::va!(Self::name_of_avx_register(this, vvvv)));
+                        self.append_to_buffer(c"%s,".p(), rt::va!(self.name_of_avx_register(vvvv)));
                     }
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 17 => {
-                    Self::append_to_buffer(this, c"vmovss ".as_ptr(), rt::va!());
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vmovss ".p(), rt::va!());
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                     if mod_ == 3 {
-                        Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_avx_register(this, vvvv)));
+                        self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_avx_register(vvvv)));
                     }
-                    Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_avx_register(this, regop)));
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_avx_register(regop)));
                 }
                 22 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmovshdup %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vmovshdup %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 42 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"%s %s,%s,".as_ptr(),
+                    self.append_to_buffer(
+                        c"%s %s,%s,".p(),
                         rt::va!(
-                            if Self::vector_w(this) {
-                                rt::literal(b"vcvtqsi2ss\0")
+                            (if self.vector_w() {
+                                Ptr::new(rt::literal(b"vcvtqsi2ss\0"))
                             } else {
-                                rt::literal(b"vcvtlsi2ss\0")
-                            } as *const i8,
-                            Self::name_of_avx_register(this, regop),
-                            Self::name_of_avx_register(this, vvvv)
+                                Ptr::new(rt::literal(b"vcvtlsi2ss\0"))
+                            })
+                            .cast::<i8>(),
+                            self.name_of_avx_register(regop),
+                            self.name_of_avx_register(vvvv)
                         ),
                     );
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
+                    current = current.offset(self.print_right_operand(current) as isize);
                 }
                 44 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vcvttss2si%s %s,".as_ptr(),
+                    self.append_to_buffer(
+                        c"vcvttss2si%s %s,".p(),
                         rt::va!(
-                            if Self::vector_w(this) { c"q".as_ptr() } else { rt::EMPTY.as_ptr() },
-                            Self::name_of_cpu_register(this, regop)
+                            if self.vector_w() { c"q".p() } else { Ptr::new(rt::EMPTY.as_ptr()) },
+                            self.name_of_cpu_register(regop)
                         ),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 81 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vsqrtss %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vsqrtss %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 88 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vaddss %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vaddss %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 89 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmulss %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vmulss %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 90 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vcvtss2sd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vcvtss2sd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 91 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vcvttps2dq %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vcvttps2dq %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 92 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vsubss %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vsubss %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 93 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vminss %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vminss %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 94 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vdivss %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vdivss %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 95 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmaxss %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vmaxss %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 111 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmovdqu %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vmovdqu %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 112 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpshufhw %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                    self.append_to_buffer(c"vpshufhw %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 127 => {
-                    Self::append_to_buffer(this, c"vmovdqu ".as_ptr(), rt::va!());
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_avx_register(this, regop)));
+                    self.append_to_buffer(c"vmovdqu ".p(), rt::va!());
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_avx_register(regop)));
                 }
                 230 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vcvtdq2pd %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
+                    self.append_to_buffer(c"vcvtdq2pd %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_xmm_operand(current) as isize);
                 }
                 194 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vcmpss %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vcmpss %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(
-                        this,
-                        c",(%s)".as_ptr(),
-                        rt::va!(*(CMP_PSEUDO_OP.p() as *const *const i8).offset(*current as isize)),
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(
+                        c",(%s)".p(),
+                        rt::va!(*CMP_PSEUDO_OP.p().cast::<Ptr<i8>>().offset(*current as isize)),
                     );
                     current = current.add(1);
                 }
                 _ => {
-                    Self::unimplemented_instruction(this);
+                    self.unimplemented_instruction();
                 }
             }
-        } else if Self::simd_prefix_f2(this) && Self::leading_0f(this) {
+        } else if self.simd_prefix_f2() && self.leading_0f() {
             let mut mod_: i32 = 0;
             let mut regop: i32 = 0;
             let mut rm: i32 = 0;
-            let vvvv = Self::get_vreg(this);
-            Self::get_modrm(this, *current, &raw mut mod_, &raw mut regop, &raw mut rm);
+            let vvvv = self.get_vreg();
+            self.get_modrm(*current, mod_.p(), regop.p(), rm.p());
             match opcode {
                 16 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmovsd %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
+                    self.append_to_buffer(c"vmovsd %s,".p(), rt::va!(self.name_of_avx_register(regop)));
                     if mod_ == 3 {
-                        Self::append_to_buffer(this, c"%s,".as_ptr(), rt::va!(Self::name_of_avx_register(this, vvvv)));
+                        self.append_to_buffer(c"%s,".p(), rt::va!(self.name_of_avx_register(vvvv)));
                     }
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 17 => {
-                    Self::append_to_buffer(this, c"vmovsd ".as_ptr(), rt::va!());
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vmovsd ".p(), rt::va!());
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                     if mod_ == 3 {
-                        Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_avx_register(this, vvvv)));
+                        self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_avx_register(vvvv)));
                     }
-                    Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_avx_register(this, regop)));
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_avx_register(regop)));
                 }
                 18 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmovddup %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vmovddup %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 42 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"%s %s,%s,".as_ptr(),
+                    self.append_to_buffer(
+                        c"%s %s,%s,".p(),
                         rt::va!(
-                            if Self::vector_w(this) {
-                                rt::literal(b"vcvtqsi2sd\0")
+                            (if self.vector_w() {
+                                Ptr::new(rt::literal(b"vcvtqsi2sd\0"))
                             } else {
-                                rt::literal(b"vcvtlsi2sd\0")
-                            } as *const i8,
-                            Self::name_of_avx_register(this, regop),
-                            Self::name_of_avx_register(this, vvvv)
+                                Ptr::new(rt::literal(b"vcvtlsi2sd\0"))
+                            })
+                            .cast::<i8>(),
+                            self.name_of_avx_register(regop),
+                            self.name_of_avx_register(vvvv)
                         ),
                     );
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
+                    current = current.offset(self.print_right_operand(current) as isize);
                 }
                 44 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vcvttsd2si%s %s,".as_ptr(),
+                    self.append_to_buffer(
+                        c"vcvttsd2si%s %s,".p(),
                         rt::va!(
-                            if Self::vector_w(this) { c"q".as_ptr() } else { rt::EMPTY.as_ptr() },
-                            Self::name_of_cpu_register(this, regop)
+                            if self.vector_w() { c"q".p() } else { Ptr::new(rt::EMPTY.as_ptr()) },
+                            self.name_of_cpu_register(regop)
                         ),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 45 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vcvtsd2si%s %s,".as_ptr(),
+                    self.append_to_buffer(
+                        c"vcvtsd2si%s %s,".p(),
                         rt::va!(
-                            if Self::vector_w(this) { c"q".as_ptr() } else { rt::EMPTY.as_ptr() },
-                            Self::name_of_cpu_register(this, regop)
+                            if self.vector_w() { c"q".p() } else { Ptr::new(rt::EMPTY.as_ptr()) },
+                            self.name_of_cpu_register(regop)
                         ),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 240 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vlddqu %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vlddqu %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 112 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpshuflw %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                    self.append_to_buffer(c"vpshuflw %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 124 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vhaddps %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vhaddps %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 194 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vcmpsd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vcmpsd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(
-                        this,
-                        c",(%s)".as_ptr(),
-                        rt::va!(*(CMP_PSEUDO_OP.p() as *const *const i8).offset(*current as isize)),
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(
+                        c",(%s)".p(),
+                        rt::va!(*CMP_PSEUDO_OP.p().cast::<Ptr<i8>>().offset(*current as isize)),
                     );
                     current = current.add(1);
                 }
                 146 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"kmovd %s,%s".as_ptr(),
-                        rt::va!(Self::name_of_k_register(this, regop & 7), Self::name_of_cpu_register(this, rm)),
+                    self.append_to_buffer(
+                        c"kmovd %s,%s".p(),
+                        rt::va!(self.name_of_k_register(regop & 7), self.name_of_cpu_register(rm)),
                     );
                     current = current.add(1);
                 }
                 147 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"kmovd %s,%s".as_ptr(),
-                        rt::va!(Self::name_of_cpu_register(this, rm), Self::name_of_k_register(this, regop & 7)),
+                    self.append_to_buffer(
+                        c"kmovd %s,%s".p(),
+                        rt::va!(self.name_of_cpu_register(rm), self.name_of_k_register(regop & 7)),
                     );
                     current = current.add(1);
                 }
                 81 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vsqrtsd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vsqrtsd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 88 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vaddsd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vaddsd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 89 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmulsd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vmulsd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 90 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vcvtsd2ss %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vcvtsd2ss %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 92 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vsubsd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vsubsd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 93 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vminsd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vminsd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 94 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vdivsd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vdivsd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 95 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmaxsd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vmaxsd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 _ => {
-                    Self::unimplemented_instruction(this);
+                    self.unimplemented_instruction();
                 }
             }
-        } else if Self::simd_prefix_none(this) && Self::leading_0f38(this) {
+        } else if self.simd_prefix_none() && self.leading_0f38() {
             let mut mod_: i32 = 0;
             let mut regop: i32 = 0;
             let mut rm: i32 = 0;
-            let vvvv = Self::get_vreg(this);
-            Self::get_modrm(this, *current, &raw mut mod_, &raw mut regop, &raw mut rm);
-            let mut mnem: *const i8 = c"?".as_ptr();
+            let vvvv = self.get_vreg();
+            self.get_modrm(*current, mod_.p(), regop.p(), rm.p());
+            let mut mnem = c"?".p();
             match opcode {
                 242 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"andn%c %s,%s,".as_ptr(),
+                    self.append_to_buffer(
+                        c"andn%c %s,%s,".p(),
                         rt::va!(
-                            Self::operand_size_code(this) as i32,
-                            Self::name_of_cpu_register(this, regop),
-                            Self::name_of_cpu_register(this, vvvv)
+                            self.operand_size_code() as i32,
+                            self.name_of_cpu_register(regop),
+                            self.name_of_cpu_register(vvvv)
                         ),
                     );
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
+                    current = current.offset(self.print_right_operand(current) as isize);
                 }
                 245 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"bzhi%c %s,".as_ptr(),
-                        rt::va!(Self::operand_size_code(this) as i32, Self::name_of_cpu_register(this, regop)),
+                    self.append_to_buffer(
+                        c"bzhi%c %s,".p(),
+                        rt::va!(self.operand_size_code() as i32, self.name_of_cpu_register(regop)),
                     );
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_cpu_register(this, vvvv)));
+                    current = current.offset(self.print_right_operand(current) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_cpu_register(vvvv)));
                 }
                 247 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"bextr%c %s,".as_ptr(),
-                        rt::va!(Self::operand_size_code(this) as i32, Self::name_of_cpu_register(this, regop)),
+                    self.append_to_buffer(
+                        c"bextr%c %s,".p(),
+                        rt::va!(self.operand_size_code() as i32, self.name_of_cpu_register(regop)),
                     );
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_cpu_register(this, vvvv)));
+                    current = current.offset(self.print_right_operand(current) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_cpu_register(vvvv)));
                 }
                 243 => {
                     match regop {
                         1 => {
-                            mnem = c"blsr".as_ptr();
+                            mnem = c"blsr".p();
                         }
                         2 => {
-                            mnem = c"blsmsk".as_ptr();
+                            mnem = c"blsmsk".p();
                         }
                         3 => {
-                            mnem = c"blsi".as_ptr();
+                            mnem = c"blsi".p();
                         }
                         _ => {
-                            Self::unimplemented_instruction(this);
+                            self.unimplemented_instruction();
                         }
                     }
-                    Self::append_to_buffer(
-                        this,
-                        c"%s%c %s,".as_ptr(),
-                        rt::va!(mnem, Self::operand_size_code(this) as i32, Self::name_of_cpu_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"%s%c %s,".p(),
+                        rt::va!(mnem, self.operand_size_code() as i32, self.name_of_cpu_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
-                    mnem = c"?".as_ptr();
+                    current = current.offset(self.print_right_operand(current) as isize);
+                    mnem = c"?".p();
                 }
                 _ => {
-                    Self::unimplemented_instruction(this);
+                    self.unimplemented_instruction();
                 }
             }
-        } else if Self::simd_prefix_f2(this) && Self::leading_0f38(this) {
+        } else if self.simd_prefix_f2() && self.leading_0f38() {
             let mut mod_: i32 = 0;
             let mut regop: i32 = 0;
             let mut rm: i32 = 0;
-            let vvvv = Self::get_vreg(this);
-            Self::get_modrm(this, *current, &raw mut mod_, &raw mut regop, &raw mut rm);
+            let vvvv = self.get_vreg();
+            self.get_modrm(*current, mod_.p(), regop.p(), rm.p());
             match opcode {
                 245 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"pdep%c %s,%s,".as_ptr(),
+                    self.append_to_buffer(
+                        c"pdep%c %s,%s,".p(),
                         rt::va!(
-                            Self::operand_size_code(this) as i32,
-                            Self::name_of_cpu_register(this, regop),
-                            Self::name_of_cpu_register(this, vvvv)
+                            self.operand_size_code() as i32,
+                            self.name_of_cpu_register(regop),
+                            self.name_of_cpu_register(vvvv)
                         ),
                     );
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
+                    current = current.offset(self.print_right_operand(current) as isize);
                 }
                 246 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"mulx%c %s,%s,".as_ptr(),
+                    self.append_to_buffer(
+                        c"mulx%c %s,%s,".p(),
                         rt::va!(
-                            Self::operand_size_code(this) as i32,
-                            Self::name_of_cpu_register(this, regop),
-                            Self::name_of_cpu_register(this, vvvv)
+                            self.operand_size_code() as i32,
+                            self.name_of_cpu_register(regop),
+                            self.name_of_cpu_register(vvvv)
                         ),
                     );
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
+                    current = current.offset(self.print_right_operand(current) as isize);
                 }
                 247 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"shrx%c %s,".as_ptr(),
-                        rt::va!(Self::operand_size_code(this) as i32, Self::name_of_cpu_register(this, regop)),
+                    self.append_to_buffer(
+                        c"shrx%c %s,".p(),
+                        rt::va!(self.operand_size_code() as i32, self.name_of_cpu_register(regop)),
                     );
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_cpu_register(this, vvvv)));
+                    current = current.offset(self.print_right_operand(current) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_cpu_register(vvvv)));
                 }
                 80 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpdpbssd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpdpbssd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 _ => {
-                    Self::unimplemented_instruction(this);
+                    self.unimplemented_instruction();
                 }
             }
-        } else if Self::simd_prefix_f3(this) && Self::leading_0f38(this) {
+        } else if self.simd_prefix_f3() && self.leading_0f38() {
             let mut mod_: i32 = 0;
             let mut regop: i32 = 0;
             let mut rm: i32 = 0;
-            let vvvv = Self::get_vreg(this);
-            Self::get_modrm(this, *current, &raw mut mod_, &raw mut regop, &raw mut rm);
+            let vvvv = self.get_vreg();
+            self.get_modrm(*current, mod_.p(), regop.p(), rm.p());
             match opcode {
                 245 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"pext%c %s,%s,".as_ptr(),
+                    self.append_to_buffer(
+                        c"pext%c %s,%s,".p(),
                         rt::va!(
-                            Self::operand_size_code(this) as i32,
-                            Self::name_of_cpu_register(this, regop),
-                            Self::name_of_cpu_register(this, vvvv)
+                            self.operand_size_code() as i32,
+                            self.name_of_cpu_register(regop),
+                            self.name_of_cpu_register(vvvv)
                         ),
                     );
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
+                    current = current.offset(self.print_right_operand(current) as isize);
                 }
                 247 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"sarx%c %s,".as_ptr(),
-                        rt::va!(Self::operand_size_code(this) as i32, Self::name_of_cpu_register(this, regop)),
+                    self.append_to_buffer(
+                        c"sarx%c %s,".p(),
+                        rt::va!(self.operand_size_code() as i32, self.name_of_cpu_register(regop)),
                     );
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_cpu_register(this, vvvv)));
+                    current = current.offset(self.print_right_operand(current) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_cpu_register(vvvv)));
                 }
                 _ => {
-                    Self::unimplemented_instruction(this);
+                    self.unimplemented_instruction();
                 }
             }
-        } else if Self::simd_prefix_f2(this) && Self::leading_0f3a(this) {
+        } else if self.simd_prefix_f2() && self.leading_0f3a() {
             let mut mod_: i32 = 0;
             let mut regop: i32 = 0;
             let mut rm: i32 = 0;
-            Self::get_modrm(this, *current, &raw mut mod_, &raw mut regop, &raw mut rm);
+            self.get_modrm(*current, mod_.p(), regop.p(), rm.p());
             match opcode {
                 240 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"rorx%c %s,".as_ptr(),
-                        rt::va!(Self::operand_size_code(this) as i32, Self::name_of_cpu_register(this, regop)),
+                    self.append_to_buffer(
+                        c"rorx%c %s,".p(),
+                        rt::va!(self.operand_size_code() as i32, self.name_of_cpu_register(regop)),
                     );
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
-                    match Self::operand_size(this) {
+                    current = current.offset(self.print_right_operand(current) as isize);
+                    match self.operand_size() {
                         DisassemblerX64OperandSize::OPERAND_DOUBLEWORD_SIZE => {
-                            Self::append_to_buffer(this, c",%d".as_ptr(), rt::va!((*current & 0x1F) as i32));
+                            self.append_to_buffer(c",%d".p(), rt::va!((*current & 0x1F) as i32));
                         }
                         DisassemblerX64OperandSize::OPERAND_QUADWORD_SIZE => {
-                            Self::append_to_buffer(this, c",%d".as_ptr(), rt::va!((*current & 0x3F) as i32));
+                            self.append_to_buffer(c",%d".p(), rt::va!((*current & 0x3F) as i32));
                         }
                         _ => {
-                            Self::unimplemented_instruction(this);
+                            self.unimplemented_instruction();
                         }
                     }
                     current = current.add(1);
                 }
                 _ => {
-                    Self::unimplemented_instruction(this);
+                    self.unimplemented_instruction();
                 }
             }
-        } else if Self::simd_prefix_none(this) && Self::leading_0f(this) {
+        } else if self.simd_prefix_none() && self.leading_0f() {
             let mut mod_: i32 = 0;
             let mut regop: i32 = 0;
             let mut rm: i32 = 0;
-            let vvvv = Self::get_vreg(this);
-            Self::get_modrm(this, *current, &raw mut mod_, &raw mut regop, &raw mut rm);
+            let vvvv = self.get_vreg();
+            self.get_modrm(*current, mod_.p(), regop.p(), rm.p());
             match opcode {
                 16 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmovups %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vmovups %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 17 => {
-                    Self::append_to_buffer(this, c"vmovups ".as_ptr(), rt::va!());
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_avx_register(this, regop)));
+                    self.append_to_buffer(c"vmovups ".p(), rt::va!());
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_avx_register(regop)));
                 }
                 18 => {
                     if mod_ == 3 {
-                        Self::append_to_buffer(
-                            this,
-                            c"vmovhlps %s,%s,".as_ptr(),
-                            rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                        self.append_to_buffer(
+                            c"vmovhlps %s,%s,".p(),
+                            rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                         );
-                        current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                        current = current.offset(self.print_right_avx_operand(current) as isize);
                     } else {
-                        Self::append_to_buffer(
-                            this,
-                            c"vmovlps %s,%s,".as_ptr(),
-                            rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                        self.append_to_buffer(
+                            c"vmovlps %s,%s,".p(),
+                            rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                         );
-                        current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                        current = current.offset(self.print_right_avx_operand(current) as isize);
                     }
                 }
                 19 => {
-                    Self::append_to_buffer(this, c"vmovlps ".as_ptr(), rt::va!());
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_avx_register(this, regop)));
+                    self.append_to_buffer(c"vmovlps ".p(), rt::va!());
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_avx_register(regop)));
                 }
                 22 => {
                     if mod_ == 3 {
-                        Self::append_to_buffer(
-                            this,
-                            c"vmovlhps %s,%s,".as_ptr(),
-                            rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                        self.append_to_buffer(
+                            c"vmovlhps %s,%s,".p(),
+                            rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                         );
-                        current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                        current = current.offset(self.print_right_avx_operand(current) as isize);
                     } else {
-                        Self::append_to_buffer(
-                            this,
-                            c"vmovhps %s,%s,".as_ptr(),
-                            rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                        self.append_to_buffer(
+                            c"vmovhps %s,%s,".p(),
+                            rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                         );
-                        current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                        current = current.offset(self.print_right_avx_operand(current) as isize);
                     }
                 }
                 23 => {
-                    Self::append_to_buffer(this, c"vmovhps ".as_ptr(), rt::va!());
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_avx_register(this, regop)));
+                    self.append_to_buffer(c"vmovhps ".p(), rt::va!());
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_avx_register(regop)));
                 }
                 40 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmovaps %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vmovaps %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 41 => {
-                    Self::append_to_buffer(this, c"vmovaps ".as_ptr(), rt::va!());
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_avx_register(this, regop)));
+                    self.append_to_buffer(c"vmovaps ".p(), rt::va!());
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_avx_register(regop)));
                 }
                 46 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vucomiss %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vucomiss %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 80 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmovmskps %s,".as_ptr(),
-                        rt::va!(Self::name_of_cpu_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vmovmskps %s,".p(), rt::va!(self.name_of_cpu_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                }
+                119 => {
+                    self.append_to_buffer(c"vzeroupper".p(), rt::va!());
                 }
                 194 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vcmpps %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vcmpps %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(
-                        this,
-                        c",(%s)".as_ptr(),
-                        rt::va!(*(CMP_PSEUDO_OP.p() as *const *const i8).offset(*current as isize)),
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(
+                        c",(%s)".p(),
+                        rt::va!(*CMP_PSEUDO_OP.p().cast::<Ptr<i8>>().offset(*current as isize)),
                     );
                     current = current.add(1);
                 }
                 198 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vshufps %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vshufps %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 81 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vsqrtps %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vsqrtps %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 82 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vrsqrtps %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vrsqrtps %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 83 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vrcpps %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vrcpps %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 90 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vcvtps2pd %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vcvtps2pd %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 91 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vcvtdq2ps %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vcvtdq2ps %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 20 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vunpcklps %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vunpcklps %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 84 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vandps %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vandps %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 85 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vandnps %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vandnps %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 86 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vorps %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vorps %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 87 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vxorps %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vxorps %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 88 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vaddps %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vaddps %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 89 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmulps %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vmulps %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 92 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vsubps %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vsubps %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 93 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vminps %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vminps %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 94 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vdivps %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vdivps %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 95 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmaxps %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vmaxps %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 _ => {
-                    Self::unimplemented_instruction(this);
+                    self.unimplemented_instruction();
                 }
             }
-        } else if Self::simd_prefix_66(this) && Self::leading_0f(this) {
+        } else if self.simd_prefix_66() && self.leading_0f() {
             let mut mod_: i32 = 0;
             let mut regop: i32 = 0;
             let mut rm: i32 = 0;
-            let vvvv = Self::get_vreg(this);
-            Self::get_modrm(this, *current, &raw mut mod_, &raw mut regop, &raw mut rm);
+            let vvvv = self.get_vreg();
+            self.get_modrm(*current, mod_.p(), regop.p(), rm.p());
             match opcode {
                 16 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmovupd %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vmovupd %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 17 => {
-                    Self::append_to_buffer(this, c"vmovupd ".as_ptr(), rt::va!());
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_avx_register(this, regop)));
+                    self.append_to_buffer(c"vmovupd ".p(), rt::va!());
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_avx_register(regop)));
                 }
                 40 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmovapd %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vmovapd %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 41 => {
-                    Self::append_to_buffer(this, c"vmovapd ".as_ptr(), rt::va!());
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_avx_register(this, regop)));
+                    self.append_to_buffer(c"vmovapd ".p(), rt::va!());
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_avx_register(regop)));
                 }
                 80 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmovmskpd %s,".as_ptr(),
-                        rt::va!(Self::name_of_cpu_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vmovmskpd %s,".p(), rt::va!(self.name_of_cpu_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 110 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmov%c %s,".as_ptr(),
+                    self.append_to_buffer(
+                        c"vmov%c %s,".p(),
                         rt::va!(
-                            if Self::vector_w(this) { b'q' as i8 } else { b'd' as i8 } as i32,
-                            Self::name_of_avx_register(this, regop)
+                            if self.vector_w() { b'q' as i8 } else { b'd' as i8 } as i32,
+                            self.name_of_avx_register(regop)
                         ),
                     );
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
+                    current = current.offset(self.print_right_operand(current) as isize);
                 }
                 111 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmovdqa %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vmovdqa %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 112 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpshufd %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                    self.append_to_buffer(c"vpshufd %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 113 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vps%sw %s,".as_ptr(),
+                    self.append_to_buffer(
+                        c"vps%sw %s,".p(),
                         rt::va!(
-                            *(SF_STR.p() as *mut *const i8).offset((regop / 2) as isize),
-                            Self::name_of_avx_register(this, vvvv)
+                            *SF_STR.p().cast::<Ptr<i8>>().offset((regop / 2) as isize),
+                            self.name_of_avx_register(vvvv)
                         ),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",%u".as_ptr(), rt::va!(*current as i32));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",%u".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 114 => {
-                    if Self::is_evex(this) && Self::evex_w(this) && regop == 4 {
-                        Self::append_to_buffer(
-                            this,
-                            c"vpsraq %s,".as_ptr(),
-                            rt::va!(Self::name_of_avx_register(this, vvvv)),
-                        );
-                        current = current.offset(Self::print_right_evex_operand(
-                            this,
+                    if self.is_evex() && self.evex_w() && regop == 4 {
+                        self.append_to_buffer(c"vpsraq %s,".p(), rt::va!(self.name_of_avx_register(vvvv)));
+                        current = current.offset(self.print_right_evex_operand(
                             current,
                             AssemblerTupleType::Full,
-                            rt::MemberFn::new(Self::name_of_avx_register as unsafe fn(*const Self, i32) -> *const i8),
+                            rt::MemberFn::new(
+                                Self::name_of_avx_register_plain as unsafe fn(*const Self, i32) -> *const i8,
+                            ),
                         ) as isize);
-                        Self::append_to_buffer(this, c",%u".as_ptr(), rt::va!(*current as i32));
+                        self.append_to_buffer(c",%u".p(), rt::va!(*current as i32));
                         current = current.add(1);
                     } else {
-                        Self::append_to_buffer(
-                            this,
-                            c"vps%sd %s,".as_ptr(),
+                        self.append_to_buffer(
+                            c"vps%sd %s,".p(),
                             rt::va!(
-                                *(SF_STR.p() as *mut *const i8).offset((regop / 2) as isize),
-                                Self::name_of_avx_register(this, vvvv)
+                                *SF_STR.p().cast::<Ptr<i8>>().offset((regop / 2) as isize),
+                                self.name_of_avx_register(vvvv)
                             ),
                         );
-                        current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                        Self::append_to_buffer(this, c",%u".as_ptr(), rt::va!(*current as i32));
+                        current = current.offset(self.print_right_avx_operand(current) as isize);
+                        self.append_to_buffer(c",%u".p(), rt::va!(*current as i32));
                         current = current.add(1);
                     }
                 }
                 115 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vps%sq %s,".as_ptr(),
+                    self.append_to_buffer(
+                        c"vps%sq %s,".p(),
                         rt::va!(
-                            *(SF_STR.p() as *mut *const i8).offset((regop / 2) as isize),
-                            Self::name_of_avx_register(this, vvvv)
+                            *SF_STR.p().cast::<Ptr<i8>>().offset((regop / 2) as isize),
+                            self.name_of_avx_register(vvvv)
                         ),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",%u".as_ptr(), rt::va!(*current as i32));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",%u".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 126 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmov%c ".as_ptr(),
-                        rt::va!(if Self::vector_w(this) { b'q' as i8 } else { b'd' as i8 } as i32),
+                    self.append_to_buffer(
+                        c"vmov%c ".p(),
+                        rt::va!(if self.vector_w() { b'q' as i8 } else { b'd' as i8 } as i32),
                     );
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_avx_register(this, regop)));
+                    current = current.offset(self.print_right_operand(current) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_avx_register(regop)));
                 }
                 194 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vcmppd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vcmppd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(
-                        this,
-                        c",(%s)".as_ptr(),
-                        rt::va!(*(CMP_PSEUDO_OP.p() as *const *const i8).offset(*current as isize)),
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(
+                        c",(%s)".p(),
+                        rt::va!(*CMP_PSEUDO_OP.p().cast::<Ptr<i8>>().offset(*current as isize)),
                     );
                     current = current.add(1);
                 }
                 196 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpinsrw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpinsrw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                    current = current.offset(self.print_right_operand(current) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 197 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpextrw %s,".as_ptr(),
-                        rt::va!(Self::name_of_cpu_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                    self.append_to_buffer(c"vpextrw %s,".p(), rt::va!(self.name_of_cpu_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                     current = current.add(1);
                 }
                 215 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmovmskb %s,".as_ptr(),
-                        rt::va!(Self::name_of_cpu_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vpmovmskb %s,".p(), rt::va!(self.name_of_cpu_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 84 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vandpd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vandpd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 85 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vandnpd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vandnpd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 86 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vorpd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vorpd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 87 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vxorpd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vxorpd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 88 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vaddpd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vaddpd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 89 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmulpd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vmulpd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 92 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vsubpd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vsubpd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 93 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vminpd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vminpd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 94 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vdivpd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vdivpd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 95 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vmaxpd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vmaxpd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 96 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpunpcklbw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpunpcklbw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 97 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpunpcklwd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpunpcklwd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 98 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpunpckldq %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpunpckldq %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 99 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpacksswb %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpacksswb %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 100 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpcmpgtb %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpcmpgtb %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 101 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpcmpgtw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpcmpgtw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 102 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpcmpgtd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpcmpgtd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 103 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpackuswb %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpackuswb %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 104 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpunpckhbw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpunpckhbw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 105 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpunpckhwd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpunpckhwd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 106 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpunpckhdq %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpunpckhdq %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 107 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpackssdw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpackssdw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 108 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpunpcklqdq %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpunpcklqdq %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 109 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpunpckhqdq %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpunpckhqdq %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 116 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpcmpeqb %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpcmpeqb %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 117 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpcmpeqw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpcmpeqw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 118 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpcmpeqd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpcmpeqd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 212 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpaddq %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpaddq %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 213 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmullw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpmullw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 216 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpsubusb %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpsubusb %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 217 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpsubusw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpsubusw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 218 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpminub %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpminub %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 219 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpand %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpand %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 220 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpaddusb %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpaddusb %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 221 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpaddusw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpaddusw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 222 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmaxub %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpmaxub %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 223 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpandn %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpandn %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 224 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpavgb %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpavgb %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 227 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpavgw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpavgw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 228 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmulhuw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpmulhuw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 229 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmulhw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpmulhw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 232 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpsubsb %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpsubsb %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 233 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpsubsw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpsubsw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 234 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpminsw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpminsw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 235 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpor %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpor %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 236 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpaddsb %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpaddsb %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 237 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpaddsw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpaddsw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 238 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmaxsw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpmaxsw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 239 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpxor %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpxor %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 244 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmuludq %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpmuludq %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 245 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpmaddwd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpmaddwd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 248 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpsubb %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpsubb %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 249 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpsubw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpsubw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 250 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpsubd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpsubd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 251 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpsubq %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpsubq %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 252 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpaddb %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpaddb %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 253 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpaddw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpaddw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 254 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpaddd %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpaddd %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 209 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpsrlw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpsrlw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 210 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpsrld %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpsrld %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 211 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpsrlq %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpsrlq %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 225 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpsraw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpsraw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 226 => {
-                    if Self::is_evex(this) && Self::evex_w(this) {
-                        Self::append_to_buffer(
-                            this,
-                            c"vpsraq %s,%s,".as_ptr(),
-                            rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    if self.is_evex() && self.evex_w() {
+                        self.append_to_buffer(
+                            c"vpsraq %s,%s,".p(),
+                            rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                         );
-                        current = current.offset(Self::print_right_evex_operand(
-                            this,
+                        current = current.offset(self.print_right_evex_operand(
                             current,
                             AssemblerTupleType::Mem128,
-                            rt::MemberFn::new(Self::name_of_avx_register as unsafe fn(*const Self, i32) -> *const i8),
+                            rt::MemberFn::new(
+                                Self::name_of_avx_register_plain as unsafe fn(*const Self, i32) -> *const i8,
+                            ),
                         ) as isize);
                     } else {
-                        Self::append_to_buffer(
-                            this,
-                            c"vpsrad %s,%s,".as_ptr(),
-                            rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                        self.append_to_buffer(
+                            c"vpsrad %s,%s,".p(),
+                            rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                         );
-                        current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                        current = current.offset(self.print_right_avx_operand(current) as isize);
                     }
                 }
                 241 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpsllw %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpsllw %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 242 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpslld %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpslld %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 243 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vpsllq %s,%s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop), Self::name_of_avx_register(this, vvvv)),
+                    self.append_to_buffer(
+                        c"vpsllq %s,%s,".p(),
+                        rt::va!(self.name_of_avx_register(regop), self.name_of_avx_register(vvvv)),
                     );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 46 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vucomisd %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vucomisd %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 81 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vsqrtpd %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vsqrtpd %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 90 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vcvtpd2ps %s,".as_ptr(),
-                        rt::va!(Self::name_of_xmm_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vcvtpd2ps %s,".p(), rt::va!(self.name_of_xmm_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 91 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vcvtps2dq %s,".as_ptr(),
-                        rt::va!(Self::name_of_avx_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vcvtps2dq %s,".p(), rt::va!(self.name_of_avx_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 230 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"vcvttpd2dq %s,".as_ptr(),
-                        rt::va!(Self::name_of_xmm_register(this, regop)),
-                    );
-                    current = current.offset(Self::print_right_avx_operand(this, current) as isize);
+                    self.append_to_buffer(c"vcvttpd2dq %s,".p(), rt::va!(self.name_of_xmm_register(regop)));
+                    current = current.offset(self.print_right_avx_operand(current) as isize);
                 }
                 _ => {
-                    Self::unimplemented_instruction(this);
+                    self.unimplemented_instruction();
                 }
             }
         } else {
-            Self::unimplemented_instruction(this);
+            self.unimplemented_instruction();
         }
         rt::ptr_diff(current, data) as i32
     }
 
     /// Returns number of bytes used, including *data.
-    pub unsafe fn fpu_instruction(this: *mut Self, data: *mut u8) -> i32 {
+    pub unsafe fn fpu_instruction(&self, data: Ptr<u8>) -> i32 {
         let escape_opcode = *data;
         rt::dcheck!(0xD8 == (escape_opcode & 0xF8));
         let modrm_byte = *data.add(1);
         if modrm_byte >= 0xC0 {
-            Self::register_fpu_instruction(this, escape_opcode as i32, modrm_byte)
+            self.register_fpu_instruction(escape_opcode as i32, modrm_byte)
         } else {
-            Self::memory_fpu_instruction(this, escape_opcode as i32, modrm_byte as i32, data.add(1))
+            self.memory_fpu_instruction(escape_opcode as i32, modrm_byte as i32, data.add(1))
         }
     }
 
-    pub unsafe fn memory_fpu_instruction(
-        this: *mut Self,
-        escape_opcode: i32,
-        modrm_byte: i32,
-        modrm_start: *mut u8,
-    ) -> i32 {
-        let mut mnem: *const i8 = c"?".as_ptr();
+    pub unsafe fn memory_fpu_instruction(&self, escape_opcode: i32, modrm_byte: i32, modrm_start: Ptr<u8>) -> i32 {
+        let mut mnem = c"?".p();
         let regop = (modrm_byte >> 3) & 7; // reg/op field of modrm byte.
         match escape_opcode {
             217 => match regop {
                 0 => {
-                    mnem = c"fld_s".as_ptr();
+                    mnem = c"fld_s".p();
                 }
                 3 => {
-                    mnem = c"fstp_s".as_ptr();
+                    mnem = c"fstp_s".p();
                 }
                 7 => {
-                    mnem = c"fstcw".as_ptr();
+                    mnem = c"fstcw".p();
                 }
                 _ => {
-                    Self::unimplemented_instruction(this);
+                    self.unimplemented_instruction();
                 }
             },
             219 => match regop {
                 0 => {
-                    mnem = c"fild_s".as_ptr();
+                    mnem = c"fild_s".p();
                 }
                 1 => {
-                    mnem = c"fisttp_s".as_ptr();
+                    mnem = c"fisttp_s".p();
                 }
                 2 => {
-                    mnem = c"fist_s".as_ptr();
+                    mnem = c"fist_s".p();
                 }
                 3 => {
-                    mnem = c"fistp_s".as_ptr();
+                    mnem = c"fistp_s".p();
                 }
                 _ => {
-                    Self::unimplemented_instruction(this);
+                    self.unimplemented_instruction();
                 }
             },
             221 => match regop {
                 0 => {
-                    mnem = c"fld_d".as_ptr();
+                    mnem = c"fld_d".p();
                 }
                 3 => {
-                    mnem = c"fstp_d".as_ptr();
+                    mnem = c"fstp_d".p();
                 }
                 _ => {
-                    Self::unimplemented_instruction(this);
+                    self.unimplemented_instruction();
                 }
             },
             223 => match regop {
                 5 => {
-                    mnem = c"fild_d".as_ptr();
+                    mnem = c"fild_d".p();
                 }
                 7 => {
-                    mnem = c"fistp_d".as_ptr();
+                    mnem = c"fistp_d".p();
                 }
                 _ => {
-                    Self::unimplemented_instruction(this);
+                    self.unimplemented_instruction();
                 }
             },
             _ => {
-                Self::unimplemented_instruction(this);
+                self.unimplemented_instruction();
             }
         }
-        Self::append_to_buffer(this, c"%s ".as_ptr(), rt::va!(mnem));
-        let count = Self::print_right_operand(this, modrm_start);
+        self.append_to_buffer(c"%s ".p(), rt::va!(mnem));
+        let count = self.print_right_operand(modrm_start);
         count.wrapping_add(1)
     }
 
-    pub unsafe fn register_fpu_instruction(this: *mut Self, escape_opcode: i32, modrm_byte: u8) -> i32 {
+    pub unsafe fn register_fpu_instruction(&self, escape_opcode: i32, modrm_byte: u8) -> i32 {
         let mut has_register = false; // Is the FPU register encoded in modrm_byte?
-        let mut mnem: *const i8 = c"?".as_ptr();
+        let mut mnem = c"?".p();
         match escape_opcode {
             216 => {
-                Self::unimplemented_instruction(this);
+                self.unimplemented_instruction();
             }
             217 => match (modrm_byte & 0xF8) as i32 {
                 192 => {
-                    mnem = c"fld".as_ptr();
+                    mnem = c"fld".p();
                     has_register = true;
                 }
                 200 => {
-                    mnem = c"fxch".as_ptr();
+                    mnem = c"fxch".p();
                     has_register = true;
                 }
                 _ => match modrm_byte {
                     224 => {
-                        mnem = c"fchs".as_ptr();
+                        mnem = c"fchs".p();
                     }
                     225 => {
-                        mnem = c"fabs".as_ptr();
+                        mnem = c"fabs".p();
                     }
                     227 => {
-                        mnem = c"fninit".as_ptr();
+                        mnem = c"fninit".p();
                     }
                     228 => {
-                        mnem = c"ftst".as_ptr();
+                        mnem = c"ftst".p();
                     }
                     232 => {
-                        mnem = c"fld1".as_ptr();
+                        mnem = c"fld1".p();
                     }
                     235 => {
-                        mnem = c"fldpi".as_ptr();
+                        mnem = c"fldpi".p();
                     }
                     237 => {
-                        mnem = c"fldln2".as_ptr();
+                        mnem = c"fldln2".p();
                     }
                     238 => {
-                        mnem = c"fldz".as_ptr();
+                        mnem = c"fldz".p();
                     }
                     240 => {
-                        mnem = c"f2xm1".as_ptr();
+                        mnem = c"f2xm1".p();
                     }
                     241 => {
-                        mnem = c"fyl2x".as_ptr();
+                        mnem = c"fyl2x".p();
                     }
                     242 => {
-                        mnem = c"fptan".as_ptr();
+                        mnem = c"fptan".p();
                     }
                     245 => {
-                        mnem = c"fprem1".as_ptr();
+                        mnem = c"fprem1".p();
                     }
                     247 => {
-                        mnem = c"fincstp".as_ptr();
+                        mnem = c"fincstp".p();
                     }
                     248 => {
-                        mnem = c"fprem".as_ptr();
+                        mnem = c"fprem".p();
                     }
                     252 => {
-                        mnem = c"frndint".as_ptr();
+                        mnem = c"frndint".p();
                     }
                     253 => {
-                        mnem = c"fscale".as_ptr();
+                        mnem = c"fscale".p();
                     }
                     254 => {
-                        mnem = c"fsin".as_ptr();
+                        mnem = c"fsin".p();
                     }
                     255 => {
-                        mnem = c"fcos".as_ptr();
+                        mnem = c"fcos".p();
                     }
                     _ => {
-                        Self::unimplemented_instruction(this);
+                        self.unimplemented_instruction();
                     }
                 },
             },
             218 => {
                 if modrm_byte == 0xE9 {
-                    mnem = c"fucompp".as_ptr();
+                    mnem = c"fucompp".p();
                 } else {
-                    Self::unimplemented_instruction(this);
+                    self.unimplemented_instruction();
                 }
             }
             219 => {
                 if (modrm_byte & 0xF8) == 0xE8 {
-                    mnem = c"fucomi".as_ptr();
+                    mnem = c"fucomi".p();
                     has_register = true;
                 } else if modrm_byte == 0xE2 {
-                    mnem = c"fclex".as_ptr();
+                    mnem = c"fclex".p();
                 } else if modrm_byte == 0xE3 {
-                    mnem = c"fninit".as_ptr();
+                    mnem = c"fninit".p();
                 } else {
-                    Self::unimplemented_instruction(this);
+                    self.unimplemented_instruction();
                 }
             }
             220 => {
                 has_register = true;
                 match (modrm_byte & 0xF8) as i32 {
                     192 => {
-                        mnem = c"fadd".as_ptr();
+                        mnem = c"fadd".p();
                     }
                     232 => {
-                        mnem = c"fsub".as_ptr();
+                        mnem = c"fsub".p();
                     }
                     200 => {
-                        mnem = c"fmul".as_ptr();
+                        mnem = c"fmul".p();
                     }
                     248 => {
-                        mnem = c"fdiv".as_ptr();
+                        mnem = c"fdiv".p();
                     }
                     _ => {
-                        Self::unimplemented_instruction(this);
+                        self.unimplemented_instruction();
                     }
                 }
             }
@@ -4423,81 +3790,80 @@ impl DisassemblerX64 {
                 has_register = true;
                 match (modrm_byte & 0xF8) as i32 {
                     192 => {
-                        mnem = c"ffree".as_ptr();
+                        mnem = c"ffree".p();
                     }
                     216 => {
-                        mnem = c"fstp".as_ptr();
+                        mnem = c"fstp".p();
                     }
                     _ => {
-                        Self::unimplemented_instruction(this);
+                        self.unimplemented_instruction();
                     }
                 }
             }
             222 => {
                 if modrm_byte == 0xD9 {
-                    mnem = c"fcompp".as_ptr();
+                    mnem = c"fcompp".p();
                 } else {
                     has_register = true;
                     match (modrm_byte & 0xF8) as i32 {
                         192 => {
-                            mnem = c"faddp".as_ptr();
+                            mnem = c"faddp".p();
                         }
                         232 => {
-                            mnem = c"fsubp".as_ptr();
+                            mnem = c"fsubp".p();
                         }
                         200 => {
-                            mnem = c"fmulp".as_ptr();
+                            mnem = c"fmulp".p();
                         }
                         248 => {
-                            mnem = c"fdivp".as_ptr();
+                            mnem = c"fdivp".p();
                         }
                         _ => {
-                            Self::unimplemented_instruction(this);
+                            self.unimplemented_instruction();
                         }
                     }
                 }
             }
             223 => {
                 if modrm_byte == 0xE0 {
-                    mnem = c"fnstsw_ax".as_ptr();
+                    mnem = c"fnstsw_ax".p();
                 } else if (modrm_byte & 0xF8) == 0xE8 {
-                    mnem = c"fucomip".as_ptr();
+                    mnem = c"fucomip".p();
                     has_register = true;
                 }
             }
             _ => {
-                Self::unimplemented_instruction(this);
+                self.unimplemented_instruction();
             }
         }
         if has_register {
-            Self::append_to_buffer(this, c"%s st%d".as_ptr(), rt::va!(mnem, (modrm_byte & 7) as i32));
+            self.append_to_buffer(c"%s st%d".p(), rt::va!(mnem, (modrm_byte & 7) as i32));
         } else {
-            Self::append_to_buffer(this, c"%s".as_ptr(), rt::va!(mnem));
+            self.append_to_buffer(c"%s".p(), rt::va!(mnem));
         }
         2
     }
 
     /// Handle all two-byte opcodes, which start with 0x0F.
     /// These instructions may be affected by an 0x66, 0xF2, or 0xF3 prefix.
-    pub unsafe fn two_byte_opcode_instruction(this: *mut Self, data: *mut u8) -> i32 {
+    pub unsafe fn two_byte_opcode_instruction(&self, data: Ptr<u8>) -> i32 {
         let opcode = *data.add(1);
         let mut current = data.add(2);
         // At return, "current" points to the start of the next instruction.
-        let mut mnemonic = Self::two_byte_mnemonic(this, opcode);
+        let mut mnemonic = self.two_byte_mnemonic(opcode);
         // Not every instruction will use this, but it doesn't hurt to figure it out
         // here, since it doesn't update any pointers.
         let mut mod_: i32 = 0;
         let mut regop: i32 = 0;
         let mut rm: i32 = 0;
-        Self::get_modrm(this, *current, &raw mut mod_, &raw mut regop, &raw mut rm);
-        if (*this).operand_size == 0x66 {
+        self.get_modrm(*current, mod_.p(), regop.p(), rm.p());
+        if self.operand_size == 0x66 {
             // These are three-byte opcodes, see three_byte_opcode_instruction.
             rt::dcheck!(0x38 != opcode);
             rt::dcheck!(0x3A != opcode);
             // 0x66 0x0F prefix.
             if opcode == 0xC1 {
-                current =
-                    current.offset(Self::print_operands(this, c"xadd".as_ptr(), OPER_REG_OP_ORDER, current) as isize);
+                current = current.offset(self.print_operands(c"xadd".p(), OPER_REG_OP_ORDER, current) as isize);
             } else if opcode == 0x1F {
                 current = current.add(1);
                 if rm == 4 {
@@ -4511,557 +3877,484 @@ impl DisassemblerX64 {
                     // 32-bit displacement.
                     current = current.add(4);
                 } // else no immediate displacement.
-                Self::append_to_buffer(this, c"nop".as_ptr(), rt::va!());
+                self.append_to_buffer(c"nop".p(), rt::va!());
             } else if opcode == 0x10 {
-                current =
-                    current.offset(
-                        Self::print_operands(this, c"movupd".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize
-                    );
+                current = current.offset(self.print_operands(c"movupd".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
             } else if opcode == 0x11 {
-                current =
-                    current.offset(
-                        Self::print_operands(this, c"movupd".as_ptr(), XMMOPER_XMMREG_OP_ORDER, current) as isize
-                    );
+                current = current.offset(self.print_operands(c"movupd".p(), XMMOPER_XMMREG_OP_ORDER, current) as isize);
             } else if opcode == 0x28 {
-                current =
-                    current.offset(
-                        Self::print_operands(this, c"movapd".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize
-                    );
+                current = current.offset(self.print_operands(c"movapd".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
             } else if opcode == 0x29 {
-                current =
-                    current.offset(
-                        Self::print_operands(this, c"movapd".as_ptr(), XMMOPER_XMMREG_OP_ORDER, current) as isize
-                    );
+                current = current.offset(self.print_operands(c"movapd".p(), XMMOPER_XMMREG_OP_ORDER, current) as isize);
             } else if opcode == 0x6E {
-                current = current.offset(Self::print_operands(
-                    this,
-                    if Self::rex_w(this) { rt::literal(b"movq\0") } else { rt::literal(b"movd\0") } as *const i8,
-                    XMMREG_OPER_OP_ORDER,
-                    current,
-                ) as isize);
-            } else if opcode == 0x6F {
-                current =
-                    current.offset(
-                        Self::print_operands(this, c"movdqa".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize
-                    );
-            } else if opcode == 0x7E {
-                current = current.offset(Self::print_operands(
-                    this,
-                    if Self::rex_w(this) { rt::literal(b"movq\0") } else { rt::literal(b"movd\0") } as *const i8,
-                    OPER_XMMREG_OP_ORDER,
-                    current,
-                ) as isize);
-            } else if opcode == 0x7F {
-                current =
-                    current.offset(
-                        Self::print_operands(this, c"movdqa".as_ptr(), XMMOPER_XMMREG_OP_ORDER, current) as isize
-                    );
-            } else if opcode == 0xD6 {
-                current = current
-                    .offset(Self::print_operands(this, c"movq".as_ptr(), XMMOPER_XMMREG_OP_ORDER, current) as isize);
-            } else if opcode == 0x50 {
-                Self::append_to_buffer(
-                    this,
-                    c"movmskpd %s,".as_ptr(),
-                    rt::va!(Self::name_of_cpu_register(this, regop)),
+                current = current.offset(
+                    self.print_operands(
+                        (if self.rex_w() {
+                            Ptr::new(rt::literal(b"movq\0"))
+                        } else {
+                            Ptr::new(rt::literal(b"movd\0"))
+                        })
+                        .cast(),
+                        XMMREG_OPER_OP_ORDER,
+                        current,
+                    ) as isize,
                 );
-                current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
+            } else if opcode == 0x6F {
+                current = current.offset(self.print_operands(c"movdqa".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            } else if opcode == 0x7E {
+                current = current.offset(
+                    self.print_operands(
+                        (if self.rex_w() {
+                            Ptr::new(rt::literal(b"movq\0"))
+                        } else {
+                            Ptr::new(rt::literal(b"movd\0"))
+                        })
+                        .cast(),
+                        OPER_XMMREG_OP_ORDER,
+                        current,
+                    ) as isize,
+                );
+            } else if opcode == 0x7F {
+                current = current.offset(self.print_operands(c"movdqa".p(), XMMOPER_XMMREG_OP_ORDER, current) as isize);
+            } else if opcode == 0xD6 {
+                current = current.offset(self.print_operands(c"movq".p(), XMMOPER_XMMREG_OP_ORDER, current) as isize);
+            } else if opcode == 0x50 {
+                self.append_to_buffer(c"movmskpd %s,".p(), rt::va!(self.name_of_cpu_register(regop)));
+                current = current.offset(self.print_right_xmm_operand(current) as isize);
             } else if opcode == 0x70 {
-                current =
-                    current.offset(
-                        Self::print_operands(this, c"pshufd".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize
-                    );
-                Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+                current = current.offset(self.print_operands(c"pshufd".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+                self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
                 current = current.add(1);
             } else if opcode == 0x71 {
                 current = current.add(1);
-                Self::append_to_buffer(
-                    this,
-                    c"ps%sw %s,%d".as_ptr(),
+                self.append_to_buffer(
+                    c"ps%sw %s,%d".p(),
                     rt::va!(
-                        *(SF_STR.p() as *mut *const i8).offset((regop / 2) as isize),
-                        Self::name_of_xmm_register(this, rm),
+                        *SF_STR.p().cast::<Ptr<i8>>().offset((regop / 2) as isize),
+                        self.name_of_xmm_register(rm),
                         (*current & 0x7F) as i32
                     ),
                 );
                 current = current.add(1);
             } else if opcode == 0x72 {
                 current = current.add(1);
-                Self::append_to_buffer(
-                    this,
-                    c"ps%sd %s,%d".as_ptr(),
+                self.append_to_buffer(
+                    c"ps%sd %s,%d".p(),
                     rt::va!(
-                        *(SF_STR.p() as *mut *const i8).offset((regop / 2) as isize),
-                        Self::name_of_xmm_register(this, rm),
+                        *SF_STR.p().cast::<Ptr<i8>>().offset((regop / 2) as isize),
+                        self.name_of_xmm_register(rm),
                         (*current & 0x7F) as i32
                     ),
                 );
                 current = current.add(1);
             } else if opcode == 0x73 {
                 current = current.add(1);
-                Self::append_to_buffer(
-                    this,
-                    c"ps%sq %s,%d".as_ptr(),
+                self.append_to_buffer(
+                    c"ps%sq %s,%d".p(),
                     rt::va!(
-                        *(SF_STR.p() as *mut *const i8).offset((regop / 2) as isize),
-                        Self::name_of_xmm_register(this, rm),
+                        *SF_STR.p().cast::<Ptr<i8>>().offset((regop / 2) as isize),
+                        self.name_of_xmm_register(rm),
                         (*current & 0x7F) as i32
                     ),
                 );
                 current = current.add(1);
             } else if opcode == 0xB1 {
-                current = current
-                    .offset(Self::print_operands(this, c"cmpxchg".as_ptr(), OPER_REG_OP_ORDER, current) as isize);
+                current = current.offset(self.print_operands(c"cmpxchg".p(), OPER_REG_OP_ORDER, current) as isize);
             } else if opcode == 0xC2 {
-                Self::append_to_buffer(this, c"cmppd %s,".as_ptr(), rt::va!(Self::name_of_xmm_register(this, regop)));
-                current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
-                Self::append_to_buffer(
-                    this,
-                    c",(%s)".as_ptr(),
-                    rt::va!(*(CMP_PSEUDO_OP.p() as *const *const i8).offset(*current as isize)),
+                self.append_to_buffer(c"cmppd %s,".p(), rt::va!(self.name_of_xmm_register(regop)));
+                current = current.offset(self.print_right_xmm_operand(current) as isize);
+                self.append_to_buffer(
+                    c",(%s)".p(),
+                    rt::va!(*CMP_PSEUDO_OP.p().cast::<Ptr<i8>>().offset(*current as isize)),
                 );
                 current = current.add(1);
             } else if opcode == 0xC4 {
-                current = current
-                    .offset(Self::print_operands(this, c"pinsrw".as_ptr(), XMMREG_OPER_OP_ORDER, current) as isize);
-                Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!((*current & 7) as i32));
+                current = current.offset(self.print_operands(c"pinsrw".p(), XMMREG_OPER_OP_ORDER, current) as isize);
+                self.append_to_buffer(c",0x%x".p(), rt::va!((*current & 7) as i32));
                 current = current.add(1);
             } else if opcode == 0xD7 {
-                current = current
-                    .offset(Self::print_operands(this, c"pmovmskb".as_ptr(), OPER_XMMREG_OP_ORDER, current) as isize);
+                current = current.offset(self.print_operands(c"pmovmskb".p(), OPER_XMMREG_OP_ORDER, current) as isize);
             } else {
                 match opcode {
                     84 => {
-                        mnemonic = c"andpd".as_ptr();
+                        mnemonic = c"andpd".p();
                     }
                     85 => {
-                        mnemonic = c"andnpd".as_ptr();
+                        mnemonic = c"andnpd".p();
                     }
                     86 => {
-                        mnemonic = c"orpd".as_ptr();
+                        mnemonic = c"orpd".p();
                     }
                     87 => {
-                        mnemonic = c"xorpd".as_ptr();
+                        mnemonic = c"xorpd".p();
                     }
                     88 => {
-                        mnemonic = c"addpd".as_ptr();
+                        mnemonic = c"addpd".p();
                     }
                     89 => {
-                        mnemonic = c"mulpd".as_ptr();
+                        mnemonic = c"mulpd".p();
                     }
                     92 => {
-                        mnemonic = c"subpd".as_ptr();
+                        mnemonic = c"subpd".p();
                     }
                     93 => {
-                        mnemonic = c"minpd".as_ptr();
+                        mnemonic = c"minpd".p();
                     }
                     94 => {
-                        mnemonic = c"divpd".as_ptr();
+                        mnemonic = c"divpd".p();
                     }
                     95 => {
-                        mnemonic = c"maxpd".as_ptr();
+                        mnemonic = c"maxpd".p();
                     }
                     96 => {
-                        mnemonic = c"punpcklbw".as_ptr();
+                        mnemonic = c"punpcklbw".p();
                     }
                     97 => {
-                        mnemonic = c"punpcklwd".as_ptr();
+                        mnemonic = c"punpcklwd".p();
                     }
                     98 => {
-                        mnemonic = c"punpckldq".as_ptr();
+                        mnemonic = c"punpckldq".p();
                     }
                     99 => {
-                        mnemonic = c"packsswb".as_ptr();
+                        mnemonic = c"packsswb".p();
                     }
                     100 => {
-                        mnemonic = c"pcmpgtb".as_ptr();
+                        mnemonic = c"pcmpgtb".p();
                     }
                     101 => {
-                        mnemonic = c"pcmpgtw".as_ptr();
+                        mnemonic = c"pcmpgtw".p();
                     }
                     102 => {
-                        mnemonic = c"pcmpgtd".as_ptr();
+                        mnemonic = c"pcmpgtd".p();
                     }
                     103 => {
-                        mnemonic = c"packuswb".as_ptr();
+                        mnemonic = c"packuswb".p();
                     }
                     104 => {
-                        mnemonic = c"punpckhbw".as_ptr();
+                        mnemonic = c"punpckhbw".p();
                     }
                     105 => {
-                        mnemonic = c"punpckhwd".as_ptr();
+                        mnemonic = c"punpckhwd".p();
                     }
                     106 => {
-                        mnemonic = c"punpckhdq".as_ptr();
+                        mnemonic = c"punpckhdq".p();
                     }
                     107 => {
-                        mnemonic = c"packssdw".as_ptr();
+                        mnemonic = c"packssdw".p();
                     }
                     108 => {
-                        mnemonic = c"punpcklqdq".as_ptr();
+                        mnemonic = c"punpcklqdq".p();
                     }
                     109 => {
-                        mnemonic = c"punpckhqdq".as_ptr();
+                        mnemonic = c"punpckhqdq".p();
                     }
                     116 => {
-                        mnemonic = c"pcmpeqb".as_ptr();
+                        mnemonic = c"pcmpeqb".p();
                     }
                     117 => {
-                        mnemonic = c"pcmpeqw".as_ptr();
+                        mnemonic = c"pcmpeqw".p();
                     }
                     118 => {
-                        mnemonic = c"pcmpeqd".as_ptr();
+                        mnemonic = c"pcmpeqd".p();
                     }
                     212 => {
-                        mnemonic = c"paddq".as_ptr();
+                        mnemonic = c"paddq".p();
                     }
                     213 => {
-                        mnemonic = c"pmullw".as_ptr();
+                        mnemonic = c"pmullw".p();
                     }
                     216 => {
-                        mnemonic = c"psubusb".as_ptr();
+                        mnemonic = c"psubusb".p();
                     }
                     217 => {
-                        mnemonic = c"psubusw".as_ptr();
+                        mnemonic = c"psubusw".p();
                     }
                     218 => {
-                        mnemonic = c"pminub".as_ptr();
+                        mnemonic = c"pminub".p();
                     }
                     219 => {
-                        mnemonic = c"pand".as_ptr();
+                        mnemonic = c"pand".p();
                     }
                     220 => {
-                        mnemonic = c"paddusb".as_ptr();
+                        mnemonic = c"paddusb".p();
                     }
                     221 => {
-                        mnemonic = c"paddusw".as_ptr();
+                        mnemonic = c"paddusw".p();
                     }
                     222 => {
-                        mnemonic = c"pmaxub".as_ptr();
+                        mnemonic = c"pmaxub".p();
                     }
                     223 => {
-                        mnemonic = c"pandn".as_ptr();
+                        mnemonic = c"pandn".p();
                     }
                     224 => {
-                        mnemonic = c"pavgb".as_ptr();
+                        mnemonic = c"pavgb".p();
                     }
                     227 => {
-                        mnemonic = c"pavgw".as_ptr();
+                        mnemonic = c"pavgw".p();
                     }
                     228 => {
-                        mnemonic = c"pmulhuw".as_ptr();
+                        mnemonic = c"pmulhuw".p();
                     }
                     229 => {
-                        mnemonic = c"pmulhw".as_ptr();
+                        mnemonic = c"pmulhw".p();
                     }
                     232 => {
-                        mnemonic = c"psubsb".as_ptr();
+                        mnemonic = c"psubsb".p();
                     }
                     233 => {
-                        mnemonic = c"psubsw".as_ptr();
+                        mnemonic = c"psubsw".p();
                     }
                     234 => {
-                        mnemonic = c"pminsw".as_ptr();
+                        mnemonic = c"pminsw".p();
                     }
                     235 => {
-                        mnemonic = c"por".as_ptr();
+                        mnemonic = c"por".p();
                     }
                     236 => {
-                        mnemonic = c"paddsb".as_ptr();
+                        mnemonic = c"paddsb".p();
                     }
                     237 => {
-                        mnemonic = c"paddsw".as_ptr();
+                        mnemonic = c"paddsw".p();
                     }
                     238 => {
-                        mnemonic = c"pmaxsw".as_ptr();
+                        mnemonic = c"pmaxsw".p();
                     }
                     239 => {
-                        mnemonic = c"pxor".as_ptr();
+                        mnemonic = c"pxor".p();
                     }
                     244 => {
-                        mnemonic = c"pmuludq".as_ptr();
+                        mnemonic = c"pmuludq".p();
                     }
                     245 => {
-                        mnemonic = c"pmaddwd".as_ptr();
+                        mnemonic = c"pmaddwd".p();
                     }
                     248 => {
-                        mnemonic = c"psubb".as_ptr();
+                        mnemonic = c"psubb".p();
                     }
                     249 => {
-                        mnemonic = c"psubw".as_ptr();
+                        mnemonic = c"psubw".p();
                     }
                     250 => {
-                        mnemonic = c"psubd".as_ptr();
+                        mnemonic = c"psubd".p();
                     }
                     251 => {
-                        mnemonic = c"psubq".as_ptr();
+                        mnemonic = c"psubq".p();
                     }
                     252 => {
-                        mnemonic = c"paddb".as_ptr();
+                        mnemonic = c"paddb".p();
                     }
                     253 => {
-                        mnemonic = c"paddw".as_ptr();
+                        mnemonic = c"paddw".p();
                     }
                     254 => {
-                        mnemonic = c"paddd".as_ptr();
+                        mnemonic = c"paddd".p();
                     }
                     209 => {
-                        mnemonic = c"psrlw".as_ptr();
+                        mnemonic = c"psrlw".p();
                     }
                     210 => {
-                        mnemonic = c"psrld".as_ptr();
+                        mnemonic = c"psrld".p();
                     }
                     211 => {
-                        mnemonic = c"psrlq".as_ptr();
+                        mnemonic = c"psrlq".p();
                     }
                     225 => {
-                        mnemonic = c"psraw".as_ptr();
+                        mnemonic = c"psraw".p();
                     }
                     226 => {
-                        mnemonic = c"psrad".as_ptr();
+                        mnemonic = c"psrad".p();
                     }
                     241 => {
-                        mnemonic = c"psllw".as_ptr();
+                        mnemonic = c"psllw".p();
                     }
                     242 => {
-                        mnemonic = c"pslld".as_ptr();
+                        mnemonic = c"pslld".p();
                     }
                     243 => {
-                        mnemonic = c"psllq".as_ptr();
+                        mnemonic = c"psllq".p();
                     }
                     46 => {
-                        mnemonic = c"ucomisd".as_ptr();
+                        mnemonic = c"ucomisd".p();
                     }
                     81 => {
-                        mnemonic = c"sqrtpd".as_ptr();
+                        mnemonic = c"sqrtpd".p();
                     }
                     90 => {
-                        mnemonic = c"cvtpd2ps".as_ptr();
+                        mnemonic = c"cvtpd2ps".p();
                     }
                     91 => {
-                        mnemonic = c"cvtps2dq".as_ptr();
+                        mnemonic = c"cvtps2dq".p();
                     }
                     230 => {
-                        mnemonic = c"cvttpd2dq".as_ptr();
+                        mnemonic = c"cvttpd2dq".p();
                     }
                     _ => {}
                 }
-                Self::append_to_buffer(
-                    this,
-                    c"%s %s,".as_ptr(),
-                    rt::va!(mnemonic, Self::name_of_xmm_register(this, regop)),
-                );
-                current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
+                self.append_to_buffer(c"%s %s,".p(), rt::va!(mnemonic, self.name_of_xmm_register(regop)));
+                current = current.offset(self.print_right_xmm_operand(current) as isize);
             }
-        } else if (*this).group_1_prefix == 0xF2 {
+        } else if self.group_1_prefix == 0xF2 {
             // Beginning of instructions with prefix 0xF2.
             if opcode == 0x10 {
                 // MOVSD: Move scalar double-precision fp to/from/between XMM registers.
-                current = current
-                    .offset(Self::print_operands(this, c"movsd".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+                current = current.offset(self.print_operands(c"movsd".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
             } else if opcode == 0x11 {
-                current = current
-                    .offset(Self::print_operands(this, c"movsd".as_ptr(), XMMOPER_XMMREG_OP_ORDER, current) as isize);
+                current = current.offset(self.print_operands(c"movsd".p(), XMMOPER_XMMREG_OP_ORDER, current) as isize);
             } else if opcode == 0x12 {
                 current =
-                    current.offset(
-                        Self::print_operands(this, c"movddup".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize
-                    );
+                    current.offset(self.print_operands(c"movddup".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
             } else if opcode == 0x2A {
                 // CVTSI2SD: integer to XMM double conversion.
-                current = current.offset(Self::print_operands(this, mnemonic, XMMREG_OPER_OP_ORDER, current) as isize);
+                current = current.offset(self.print_operands(mnemonic, XMMREG_OPER_OP_ORDER, current) as isize);
             } else if opcode == 0x2C {
                 // CVTTSD2SI:
                 // Convert with truncation scalar double-precision FP to integer.
-                Self::append_to_buffer(
-                    this,
-                    c"cvttsd2si%c %s,".as_ptr(),
-                    rt::va!(Self::operand_size_code(this) as i32, Self::name_of_cpu_register(this, regop)),
+                self.append_to_buffer(
+                    c"cvttsd2si%c %s,".p(),
+                    rt::va!(self.operand_size_code() as i32, self.name_of_cpu_register(regop)),
                 );
-                current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
+                current = current.offset(self.print_right_xmm_operand(current) as isize);
             } else if opcode == 0x2D {
                 // CVTSD2SI: Convert scalar double-precision FP to integer.
-                Self::append_to_buffer(
-                    this,
-                    c"cvtsd2si%c %s,".as_ptr(),
-                    rt::va!(Self::operand_size_code(this) as i32, Self::name_of_cpu_register(this, regop)),
+                self.append_to_buffer(
+                    c"cvtsd2si%c %s,".p(),
+                    rt::va!(self.operand_size_code() as i32, self.name_of_cpu_register(regop)),
                 );
-                current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
+                current = current.offset(self.print_right_xmm_operand(current) as isize);
             } else if opcode == 0x5B {
                 // CVTTPS2DQ: Convert packed single-precision FP values to packed signed
                 // doubleword integer values
-                Self::append_to_buffer(
-                    this,
-                    c"cvttps2dq%c %s,".as_ptr(),
-                    rt::va!(Self::operand_size_code(this) as i32, Self::name_of_cpu_register(this, regop)),
+                self.append_to_buffer(
+                    c"cvttps2dq%c %s,".p(),
+                    rt::va!(self.operand_size_code() as i32, self.name_of_cpu_register(regop)),
                 );
-                current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
+                current = current.offset(self.print_right_xmm_operand(current) as isize);
             } else if (opcode & 0xF8) == 0x58 || opcode == 0x51 {
                 // XMM arithmetic. Mnemonic was retrieved at the start of this function.
-                current =
-                    current.offset(Self::print_operands(this, mnemonic, XMMREG_XMMOPER_OP_ORDER, current) as isize);
+                current = current.offset(self.print_operands(mnemonic, XMMREG_XMMOPER_OP_ORDER, current) as isize);
             } else if opcode == 0x70 {
                 current =
-                    current.offset(
-                        Self::print_operands(this, c"pshuflw".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize
-                    );
-                Self::append_to_buffer(this, c",%d".as_ptr(), rt::va!(*current as i32));
+                    current.offset(self.print_operands(c"pshuflw".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+                self.append_to_buffer(c",%d".p(), rt::va!(*current as i32));
                 current = current.add(1);
             } else if opcode == 0xC2 {
-                Self::append_to_buffer(
-                    this,
-                    c"cmp%ssd %s,%s".as_ptr(),
+                self.append_to_buffer(
+                    c"cmp%ssd %s,%s".p(),
                     rt::va!(
-                        *(CMP_PSEUDO_OP.p() as *const *const i8).offset(*current.add(1) as isize),
-                        Self::name_of_xmm_register(this, regop),
-                        Self::name_of_xmm_register(this, rm)
+                        *CMP_PSEUDO_OP.p().cast::<Ptr<i8>>().offset(*current.add(1) as isize),
+                        self.name_of_xmm_register(regop),
+                        self.name_of_xmm_register(rm)
                     ),
                 );
                 current = current.add(2);
             } else if opcode == 0xF0 {
-                current = current
-                    .offset(Self::print_operands(this, c"lddqu".as_ptr(), XMMREG_OPER_OP_ORDER, current) as isize);
+                current = current.offset(self.print_operands(c"lddqu".p(), XMMREG_OPER_OP_ORDER, current) as isize);
             } else if opcode == 0x7C {
-                current =
-                    current.offset(
-                        Self::print_operands(this, c"haddps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize
-                    );
+                current = current.offset(self.print_operands(c"haddps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
             } else {
-                Self::unimplemented_instruction(this);
+                self.unimplemented_instruction();
             }
-        } else if (*this).group_1_prefix == 0xF3 {
+        } else if self.group_1_prefix == 0xF3 {
             // Instructions with prefix 0xF3.
             if opcode == 0x10 {
                 // MOVSS: Move scalar double-precision fp to/from/between XMM registers.
-                current = current
-                    .offset(Self::print_operands(this, c"movss".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+                current = current.offset(self.print_operands(c"movss".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
             } else if opcode == 0x11 {
-                current = current
-                    .offset(Self::print_operands(this, c"movss".as_ptr(), OPER_XMMREG_OP_ORDER, current) as isize);
+                current = current.offset(self.print_operands(c"movss".p(), OPER_XMMREG_OP_ORDER, current) as isize);
             } else if opcode == 0x16 {
                 current =
-                    current.offset(
-                        Self::print_operands(this, c"movshdup".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize
-                    );
+                    current.offset(self.print_operands(c"movshdup".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
             } else if opcode == 0x2A {
                 // CVTSI2SS: integer to XMM single conversion.
-                current = current.offset(Self::print_operands(this, mnemonic, XMMREG_OPER_OP_ORDER, current) as isize);
+                current = current.offset(self.print_operands(mnemonic, XMMREG_OPER_OP_ORDER, current) as isize);
             } else if opcode == 0x2C {
                 // CVTTSS2SI:
                 // Convert with truncation scalar single-precision FP to dword integer.
-                Self::append_to_buffer(
-                    this,
-                    c"cvttss2si%c %s,".as_ptr(),
-                    rt::va!(Self::operand_size_code(this) as i32, Self::name_of_cpu_register(this, regop)),
+                self.append_to_buffer(
+                    c"cvttss2si%c %s,".p(),
+                    rt::va!(self.operand_size_code() as i32, self.name_of_cpu_register(regop)),
                 );
-                current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
+                current = current.offset(self.print_right_xmm_operand(current) as isize);
             } else if opcode == 0x70 {
                 current =
-                    current.offset(
-                        Self::print_operands(this, c"pshufhw".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize
-                    );
-                Self::append_to_buffer(this, c",%d".as_ptr(), rt::va!(*current as i32));
+                    current.offset(self.print_operands(c"pshufhw".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+                self.append_to_buffer(c",%d".p(), rt::va!(*current as i32));
                 current = current.add(1);
             } else if opcode == 0x6F {
-                current =
-                    current.offset(
-                        Self::print_operands(this, c"movdqu".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize
-                    );
+                current = current.offset(self.print_operands(c"movdqu".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
             } else if opcode == 0x7E {
-                current = current
-                    .offset(Self::print_operands(this, c"movq".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+                current = current.offset(self.print_operands(c"movq".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
             } else if opcode == 0x7F {
-                current =
-                    current.offset(
-                        Self::print_operands(this, c"movdqu".as_ptr(), XMMOPER_XMMREG_OP_ORDER, current) as isize
-                    );
+                current = current.offset(self.print_operands(c"movdqu".p(), XMMOPER_XMMREG_OP_ORDER, current) as isize);
             } else if (opcode & 0xF8) == 0x58 || opcode == 0x51 {
                 // XMM arithmetic. Mnemonic was retrieved at the start of this function.
-                current =
-                    current.offset(Self::print_operands(this, mnemonic, XMMREG_XMMOPER_OP_ORDER, current) as isize);
+                current = current.offset(self.print_operands(mnemonic, XMMREG_XMMOPER_OP_ORDER, current) as isize);
             } else if opcode == 0xB8 {
-                Self::append_to_buffer(
-                    this,
-                    c"popcnt%c %s,".as_ptr(),
-                    rt::va!(Self::operand_size_code(this) as i32, Self::name_of_cpu_register(this, regop)),
+                self.append_to_buffer(
+                    c"popcnt%c %s,".p(),
+                    rt::va!(self.operand_size_code() as i32, self.name_of_cpu_register(regop)),
                 );
-                current = current.offset(Self::print_right_operand(this, current) as isize);
+                current = current.offset(self.print_right_operand(current) as isize);
             } else if opcode == 0xBC {
-                Self::append_to_buffer(
-                    this,
-                    c"tzcnt%c %s,".as_ptr(),
-                    rt::va!(Self::operand_size_code(this) as i32, Self::name_of_cpu_register(this, regop)),
+                self.append_to_buffer(
+                    c"tzcnt%c %s,".p(),
+                    rt::va!(self.operand_size_code() as i32, self.name_of_cpu_register(regop)),
                 );
-                current = current.offset(Self::print_right_operand(this, current) as isize);
+                current = current.offset(self.print_right_operand(current) as isize);
             } else if opcode == 0xBD {
-                Self::append_to_buffer(
-                    this,
-                    c"lzcnt%c %s,".as_ptr(),
-                    rt::va!(Self::operand_size_code(this) as i32, Self::name_of_cpu_register(this, regop)),
+                self.append_to_buffer(
+                    c"lzcnt%c %s,".p(),
+                    rt::va!(self.operand_size_code() as i32, self.name_of_cpu_register(regop)),
                 );
-                current = current.offset(Self::print_right_operand(this, current) as isize);
+                current = current.offset(self.print_right_operand(current) as isize);
             } else if opcode == 0xC2 {
-                Self::append_to_buffer(
-                    this,
-                    c"cmp%sss %s,%s".as_ptr(),
+                self.append_to_buffer(
+                    c"cmp%sss %s,%s".p(),
                     rt::va!(
-                        *(CMP_PSEUDO_OP.p() as *const *const i8).offset(*current.add(1) as isize),
-                        Self::name_of_xmm_register(this, regop),
-                        Self::name_of_xmm_register(this, rm)
+                        *CMP_PSEUDO_OP.p().cast::<Ptr<i8>>().offset(*current.add(1) as isize),
+                        self.name_of_xmm_register(regop),
+                        self.name_of_xmm_register(rm)
                     ),
                 );
                 current = current.add(2);
             } else if opcode == 0xE6 {
                 current =
-                    current.offset(
-                        Self::print_operands(this, c"cvtdq2pd".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize
-                    );
+                    current.offset(self.print_operands(c"cvtdq2pd".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
             } else if opcode == 0xAE {
                 // incssp[d|q]
-                Self::append_to_buffer(this, c"incssp%c ".as_ptr(), rt::va!(Self::operand_size_code(this) as i32));
-                current = current.offset(Self::print_right_operand(this, current) as isize);
+                self.append_to_buffer(c"incssp%c ".p(), rt::va!(self.operand_size_code() as i32));
+                current = current.offset(self.print_right_operand(current) as isize);
             } else {
-                Self::unimplemented_instruction(this);
+                self.unimplemented_instruction();
             }
         } else if opcode == 0x10 {
             // movups xmm, xmm/m128
-            current = current
-                .offset(Self::print_operands(this, c"movups".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"movups".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
         } else if opcode == 0x11 {
             // movups xmm/m128, xmm
-            current = current
-                .offset(Self::print_operands(this, c"movups".as_ptr(), XMMOPER_XMMREG_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"movups".p(), XMMOPER_XMMREG_OP_ORDER, current) as isize);
         } else if opcode == 0x12 {
             // movhlps xmm1, xmm2
             // movlps xmm1, m64
             if mod_ == 3 {
                 current =
-                    current.offset(
-                        Self::print_operands(this, c"movhlps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize
-                    );
+                    current.offset(self.print_operands(c"movhlps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
             } else {
-                current = current
-                    .offset(Self::print_operands(this, c"movlps".as_ptr(), XMMREG_OPER_OP_ORDER, current) as isize);
+                current = current.offset(self.print_operands(c"movlps".p(), XMMREG_OPER_OP_ORDER, current) as isize);
             }
         } else if opcode == 0x13 {
             // movlps m64, xmm1
-            current = current
-                .offset(Self::print_operands(this, c"movlps".as_ptr(), XMMOPER_XMMREG_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"movlps".p(), XMMOPER_XMMREG_OP_ORDER, current) as isize);
         } else if opcode == 0x16 {
             if mod_ == 3 {
                 current =
-                    current.offset(
-                        Self::print_operands(this, c"movlhps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize
-                    );
+                    current.offset(self.print_operands(c"movlhps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
             } else {
-                current =
-                    current.offset(
-                        Self::print_operands(this, c"movhps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize
-                    );
+                current = current.offset(self.print_operands(c"movhps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
             }
         } else if opcode == 0x17 {
-            current = current
-                .offset(Self::print_operands(this, c"movhps".as_ptr(), XMMOPER_XMMREG_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"movhps".p(), XMMOPER_XMMREG_OP_ORDER, current) as isize);
         } else if opcode == 0x1F {
             // NOP
             current = current.add(1);
@@ -5076,164 +4369,140 @@ impl DisassemblerX64 {
                 // 32-bit displacement.
                 current = current.add(4);
             } // else no immediate displacement.
-            Self::append_to_buffer(this, c"nop".as_ptr(), rt::va!());
+            self.append_to_buffer(c"nop".p(), rt::va!());
         } else if opcode == 0x28 {
-            current = current
-                .offset(Self::print_operands(this, c"movaps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"movaps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
         } else if opcode == 0x29 {
-            current = current
-                .offset(Self::print_operands(this, c"movaps".as_ptr(), XMMOPER_XMMREG_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"movaps".p(), XMMOPER_XMMREG_OP_ORDER, current) as isize);
         } else if opcode == 0x2E {
-            current = current
-                .offset(Self::print_operands(this, c"ucomiss".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"ucomiss".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
         } else if opcode == 0xA2 {
             // CPUID
-            Self::append_to_buffer(this, c"%s".as_ptr(), rt::va!(mnemonic));
+            self.append_to_buffer(c"%s".p(), rt::va!(mnemonic));
         } else if (opcode & 0xF0) == 0x40 {
             // CMOVcc: conditional move.
             let condition = (opcode & 0x0F) as i32;
-            let idesc = (CMOV_INSTRUCTIONS.p() as *const InstructionDesc).offset(condition as isize);
-            (*this).byte_size_operand = (*idesc).byte_size_operation;
-            current = current.offset(Self::print_operands(this, (*idesc).mnem, (*idesc).op_order, current) as isize);
+            let idesc = CMOV_INSTRUCTIONS.p().cast::<InstructionDesc>().offset(condition as isize);
+            self.m().byte_size_operand = idesc.byte_size_operation;
+            current = current.offset(self.print_operands(idesc.mnem, idesc.op_order, current) as isize);
         } else if opcode == 0xC0 {
-            (*this).byte_size_operand = true;
-            current = current.offset(Self::print_operands(this, c"xadd".as_ptr(), OPER_REG_OP_ORDER, current) as isize);
+            self.m().byte_size_operand = true;
+            current = current.offset(self.print_operands(c"xadd".p(), OPER_REG_OP_ORDER, current) as isize);
         } else if opcode == 0xC1 {
-            current = current.offset(Self::print_operands(this, c"xadd".as_ptr(), OPER_REG_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"xadd".p(), OPER_REG_OP_ORDER, current) as isize);
         } else if opcode == 0xC2 {
             // cmpps xmm, xmm/m128, imm8
-            Self::append_to_buffer(this, c"cmpps %s,".as_ptr(), rt::va!(Self::name_of_xmm_register(this, regop)));
-            current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
-            Self::append_to_buffer(
-                this,
-                c",%s".as_ptr(),
-                rt::va!(*(CMP_PSEUDO_OP.p() as *const *const i8).offset(*current as isize)),
-            );
+            self.append_to_buffer(c"cmpps %s,".p(), rt::va!(self.name_of_xmm_register(regop)));
+            current = current.offset(self.print_right_xmm_operand(current) as isize);
+            self.append_to_buffer(c",%s".p(), rt::va!(*CMP_PSEUDO_OP.p().cast::<Ptr<i8>>().offset(*current as isize)));
             current = current.add(1);
         } else if opcode == 0xC6 {
             // shufps xmm, xmm/m128, imm8
-            Self::append_to_buffer(this, c"shufps %s,".as_ptr(), rt::va!(Self::name_of_xmm_register(this, regop)));
-            current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
-            Self::append_to_buffer(this, c",%d".as_ptr(), rt::va!(*current as i32));
+            self.append_to_buffer(c"shufps %s,".p(), rt::va!(self.name_of_xmm_register(regop)));
+            current = current.offset(self.print_right_xmm_operand(current) as isize);
+            self.append_to_buffer(c",%d".p(), rt::va!(*current as i32));
             current = current.add(1);
         } else if opcode >= 0xC8 && opcode <= 0xCF {
             // bswap
-            let reg = (opcode as i32 - 0xC8) | if Self::rex_b(this) { 8 } else { 0 };
-            Self::append_to_buffer(
-                this,
-                c"bswap%c %s".as_ptr(),
-                rt::va!(Self::operand_size_code(this) as i32, Self::name_of_cpu_register(this, reg)),
+            let reg = (opcode as i32 - 0xC8) | if self.rex_b() { 8 } else { 0 };
+            self.append_to_buffer(
+                c"bswap%c %s".p(),
+                rt::va!(self.operand_size_code() as i32, self.name_of_cpu_register(reg)),
             );
         } else if opcode == 0x50 {
             // movmskps reg, xmm
-            Self::append_to_buffer(this, c"movmskps %s,".as_ptr(), rt::va!(Self::name_of_cpu_register(this, regop)));
-            current = current.offset(Self::print_right_xmm_operand(this, current) as isize);
+            self.append_to_buffer(c"movmskps %s,".p(), rt::va!(self.name_of_cpu_register(regop)));
+            current = current.offset(self.print_right_xmm_operand(current) as isize);
         } else if (opcode & 0xF0) == 0x80 {
             // Jcc: Conditional jump (branch).
-            current = data.offset(Self::jump_conditional(this, data) as isize);
+            current = data.offset(self.jump_conditional(data) as isize);
         } else if opcode == 0xBE || opcode == 0xBF || opcode == 0xB6 || opcode == 0xB7 || opcode == 0xAF {
             // Size-extending moves, IMUL.
-            current = current.offset(Self::print_operands(this, mnemonic, REG_OPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(mnemonic, REG_OPER_OP_ORDER, current) as isize);
         } else if (opcode & 0xF0) == 0x90 {
             // SETcc: Set byte on condition. Needs pointer to beginning of instruction.
-            current = data.offset(Self::set_cc(this, data) as isize);
+            current = data.offset(self.set_cc(data) as isize);
         } else if opcode == 0xA3 || opcode == 0xA5 || opcode == 0xAB || opcode == 0xAD {
             // BT (bit test), SHLD, BTS (bit test and set),
             // SHRD (double-precision shift)
-            Self::append_to_buffer(this, c"%s ".as_ptr(), rt::va!(mnemonic));
-            current = current.offset(Self::print_right_operand(this, current) as isize);
+            self.append_to_buffer(c"%s ".p(), rt::va!(mnemonic));
+            current = current.offset(self.print_right_operand(current) as isize);
             if opcode == 0xAB || opcode == 0xA3 {
                 // bt and bts don't use the cl register.
-                Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_cpu_register(this, regop)));
+                self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_cpu_register(regop)));
             } else {
-                Self::append_to_buffer(this, c",%s,cl".as_ptr(), rt::va!(Self::name_of_cpu_register(this, regop)));
+                self.append_to_buffer(c",%s,cl".p(), rt::va!(self.name_of_cpu_register(regop)));
             }
         } else if opcode == 0xBA {
             // BTS / BTR (bit test and set/reset) with immediate
             mnemonic = if regop == 5 {
-                c"bts".as_ptr()
+                c"bts".p()
             } else if regop == 6 {
-                c"btr".as_ptr()
+                c"btr".p()
             } else {
-                c"?".as_ptr()
+                c"?".p()
             };
-            Self::append_to_buffer(this, c"%s ".as_ptr(), rt::va!(mnemonic));
-            current = current.offset(Self::print_right_operand(this, current) as isize);
-            Self::append_to_buffer(this, c",%d".as_ptr(), rt::va!(*current as i32));
+            self.append_to_buffer(c"%s ".p(), rt::va!(mnemonic));
+            current = current.offset(self.print_right_operand(current) as isize);
+            self.append_to_buffer(c",%d".p(), rt::va!(*current as i32));
             current = current.add(1);
         } else if opcode == 0xB8 || opcode == 0xBC || opcode == 0xBD {
             // POPCNT, CTZ, CLZ.
-            Self::append_to_buffer(this, c"%s%c ".as_ptr(), rt::va!(mnemonic, Self::operand_size_code(this) as i32));
-            Self::append_to_buffer(this, c"%s,".as_ptr(), rt::va!(Self::name_of_cpu_register(this, regop)));
-            current = current.offset(Self::print_right_operand(this, current) as isize);
+            self.append_to_buffer(c"%s%c ".p(), rt::va!(mnemonic, self.operand_size_code() as i32));
+            self.append_to_buffer(c"%s,".p(), rt::va!(self.name_of_cpu_register(regop)));
+            current = current.offset(self.print_right_operand(current) as isize);
         } else if opcode == 0x0B {
-            Self::append_to_buffer(this, c"ud2".as_ptr(), rt::va!());
+            self.append_to_buffer(c"ud2".p(), rt::va!());
         } else if opcode == 0xB0 || opcode == 0xB1 {
             // CMPXCHG.
             if opcode == 0xB0 {
-                (*this).byte_size_operand = true;
+                self.m().byte_size_operand = true;
             }
-            current = current.offset(Self::print_operands(this, mnemonic, OPER_REG_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(mnemonic, OPER_REG_OP_ORDER, current) as isize);
         } else if opcode == 0xAE && (*data.add(2) & 0xF8) == 0xF0 {
-            Self::append_to_buffer(this, c"mfence".as_ptr(), rt::va!());
+            self.append_to_buffer(c"mfence".p(), rt::va!());
             current = data.add(3);
         } else if opcode == 0xAE && (*data.add(2) & 0xF8) == 0xE8 {
-            Self::append_to_buffer(this, c"lfence".as_ptr(), rt::va!());
+            self.append_to_buffer(c"lfence".p(), rt::va!());
             current = data.add(3);
         } else if opcode == 0xAE && regop == 3 && mod_ != 3 {
-            Self::append_to_buffer(this, c"stmxcsr ".as_ptr(), rt::va!());
-            current = current.offset(Self::print_right_operand(this, current) as isize);
+            self.append_to_buffer(c"stmxcsr ".p(), rt::va!());
+            current = current.offset(self.print_right_operand(current) as isize);
         } else if opcode == 0x51 {
-            current = current
-                .offset(Self::print_operands(this, c"sqrtps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"sqrtps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
         } else if opcode == 0x52 {
-            current = current
-                .offset(Self::print_operands(this, c"rsqrtps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"rsqrtps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
         } else if opcode == 0x53 {
-            current = current
-                .offset(Self::print_operands(this, c"rcpps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"rcpps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
         } else if opcode == 0x5A {
-            current = current
-                .offset(Self::print_operands(this, c"cvtps2pd".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"cvtps2pd".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
         } else if opcode == 0x5B {
-            current = current
-                .offset(Self::print_operands(this, c"cvtdq2ps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"cvtdq2ps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
         } else if opcode == 0x14 {
-            current = current
-                .offset(Self::print_operands(this, c"unpcklps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"unpcklps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
         } else if opcode == 0x54 {
-            current = current
-                .offset(Self::print_operands(this, c"andps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"andps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
         } else if opcode == 0x55 {
-            current = current
-                .offset(Self::print_operands(this, c"andnps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"andnps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
         } else if opcode == 0x56 {
-            current =
-                current.offset(Self::print_operands(this, c"orps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"orps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
         } else if opcode == 0x57 {
-            current = current
-                .offset(Self::print_operands(this, c"xorps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"xorps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
         } else if opcode == 0x58 {
-            current = current
-                .offset(Self::print_operands(this, c"addps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"addps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
         } else if opcode == 0x59 {
-            current = current
-                .offset(Self::print_operands(this, c"mulps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"mulps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
         } else if opcode == 0x5C {
-            current = current
-                .offset(Self::print_operands(this, c"subps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"subps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
         } else if opcode == 0x5D {
-            current = current
-                .offset(Self::print_operands(this, c"minps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"minps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
         } else if opcode == 0x5E {
-            current = current
-                .offset(Self::print_operands(this, c"divps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"divps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
         } else if opcode == 0x5F {
-            current = current
-                .offset(Self::print_operands(this, c"maxps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            current = current.offset(self.print_operands(c"maxps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
             // clang-format on
         } else {
-            Self::unimplemented_instruction(this);
+            self.unimplemented_instruction();
         }
         rt::ptr_diff(current, data) as i32
     }
@@ -5241,329 +4510,226 @@ impl DisassemblerX64 {
     /// Handle all three-byte opcodes, which start with 0x0F38 or 0x0F3A.
     /// These instructions may be affected by an 0x66, 0xF2, or 0xF3 prefix, but we
     /// only have instructions prefixed with 0x66 for now.
-    pub unsafe fn three_byte_opcode_instruction(this: *mut Self, data: *mut u8) -> i32 {
+    pub unsafe fn three_byte_opcode_instruction(&self, data: Ptr<u8>) -> i32 {
         rt::dcheck!(0x0F == *data);
         // Only support 3-byte opcodes prefixed with 0x66 for now.
-        rt::dcheck!(0x66 == (*this).operand_size);
+        rt::dcheck!(0x66 == self.operand_size);
         let second_byte = *data.add(1);
         let third_byte = *data.add(2);
         let mut current = data.add(3);
         let mut mod_: i32 = 0;
         let mut regop: i32 = 0;
         let mut rm: i32 = 0;
-        Self::get_modrm(this, *current, &raw mut mod_, &raw mut regop, &raw mut rm);
+        self.get_modrm(*current, mod_.p(), regop.p(), rm.p());
         if second_byte == 0x38 {
             match third_byte {
                 16 => {
-                    current = current.offset(Self::print_operands(
-                        this,
-                        c"pblendvb".as_ptr(),
-                        XMMREG_XMMOPER_OP_ORDER,
-                        current,
-                    ) as isize);
-                    Self::append_to_buffer(this, c",<xmm0>".as_ptr(), rt::va!());
+                    current =
+                        current.offset(self.print_operands(c"pblendvb".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+                    self.append_to_buffer(c",<xmm0>".p(), rt::va!());
                 }
                 20 => {
-                    current = current.offset(Self::print_operands(
-                        this,
-                        c"blendvps".as_ptr(),
-                        XMMREG_XMMOPER_OP_ORDER,
-                        current,
-                    ) as isize);
-                    Self::append_to_buffer(this, c",<xmm0>".as_ptr(), rt::va!());
+                    current =
+                        current.offset(self.print_operands(c"blendvps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+                    self.append_to_buffer(c",<xmm0>".p(), rt::va!());
                 }
                 21 => {
-                    current = current.offset(Self::print_operands(
-                        this,
-                        c"blendvpd".as_ptr(),
-                        XMMREG_XMMOPER_OP_ORDER,
-                        current,
-                    ) as isize);
-                    Self::append_to_buffer(this, c",<xmm0>".as_ptr(), rt::va!());
+                    current =
+                        current.offset(self.print_operands(c"blendvpd".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+                    self.append_to_buffer(c",<xmm0>".p(), rt::va!());
                 }
                 0 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"pshufb".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"pshufb".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 1 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"phaddw".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"phaddw".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 2 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"phaddd".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"phaddd".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 4 => {
-                    current = current.offset(Self::print_operands(
-                        this,
-                        c"pmaddubsw".as_ptr(),
-                        XMMREG_XMMOPER_OP_ORDER,
-                        current,
-                    ) as isize);
+                    current = current
+                        .offset(self.print_operands(c"pmaddubsw".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 8 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"psignb".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"psignb".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 9 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"psignw".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"psignw".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 10 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"psignd".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"psignd".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 11 => {
-                    current = current.offset(Self::print_operands(
-                        this,
-                        c"pmulhrsw".as_ptr(),
-                        XMMREG_XMMOPER_OP_ORDER,
-                        current,
-                    ) as isize);
+                    current =
+                        current.offset(self.print_operands(c"pmulhrsw".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 28 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"pabsb".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"pabsb".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 29 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"pabsw".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"pabsw".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 30 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"pabsd".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"pabsd".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 40 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"pmuldq".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"pmuldq".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 41 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"pcmpeqq".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"pcmpeqq".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 43 => {
-                    current = current.offset(Self::print_operands(
-                        this,
-                        c"packusdw".as_ptr(),
-                        XMMREG_XMMOPER_OP_ORDER,
-                        current,
-                    ) as isize);
+                    current =
+                        current.offset(self.print_operands(c"packusdw".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 56 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"pminsb".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"pminsb".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 57 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"pminsd".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"pminsd".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 58 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"pminuw".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"pminuw".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 59 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"pminud".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"pminud".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 60 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"pmaxsb".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"pmaxsb".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 61 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"pmaxsd".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"pmaxsd".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 62 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"pmaxuw".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"pmaxuw".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 63 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"pmaxud".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"pmaxud".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 64 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"pmulld".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"pmulld".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 23 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"ptest".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"ptest".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 32 => {
-                    current = current.offset(Self::print_operands(
-                        this,
-                        c"pmovsxbw".as_ptr(),
-                        XMMREG_XMMOPER_OP_ORDER,
-                        current,
-                    ) as isize);
+                    current =
+                        current.offset(self.print_operands(c"pmovsxbw".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 35 => {
-                    current = current.offset(Self::print_operands(
-                        this,
-                        c"pmovsxwd".as_ptr(),
-                        XMMREG_XMMOPER_OP_ORDER,
-                        current,
-                    ) as isize);
+                    current =
+                        current.offset(self.print_operands(c"pmovsxwd".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 37 => {
-                    current = current.offset(Self::print_operands(
-                        this,
-                        c"pmovsxdq".as_ptr(),
-                        XMMREG_XMMOPER_OP_ORDER,
-                        current,
-                    ) as isize);
+                    current =
+                        current.offset(self.print_operands(c"pmovsxdq".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 48 => {
-                    current = current.offset(Self::print_operands(
-                        this,
-                        c"pmovzxbw".as_ptr(),
-                        XMMREG_XMMOPER_OP_ORDER,
-                        current,
-                    ) as isize);
+                    current =
+                        current.offset(self.print_operands(c"pmovzxbw".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 49 => {
-                    current = current.offset(Self::print_operands(
-                        this,
-                        c"pmovzxbd".as_ptr(),
-                        XMMREG_XMMOPER_OP_ORDER,
-                        current,
-                    ) as isize);
+                    current =
+                        current.offset(self.print_operands(c"pmovzxbd".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 51 => {
-                    current = current.offset(Self::print_operands(
-                        this,
-                        c"pmovzxwd".as_ptr(),
-                        XMMREG_XMMOPER_OP_ORDER,
-                        current,
-                    ) as isize);
+                    current =
+                        current.offset(self.print_operands(c"pmovzxwd".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 53 => {
-                    current = current.offset(Self::print_operands(
-                        this,
-                        c"pmovzxdq".as_ptr(),
-                        XMMREG_XMMOPER_OP_ORDER,
-                        current,
-                    ) as isize);
+                    current =
+                        current.offset(self.print_operands(c"pmovzxdq".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 55 => {
                     current =
-                        current
-                            .offset(Self::print_operands(this, c"pcmpgtq".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current)
-                                as isize);
+                        current.offset(self.print_operands(c"pcmpgtq".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
                 }
                 _ => {
-                    Self::unimplemented_instruction(this);
+                    self.unimplemented_instruction();
                 }
             }
         } else if third_byte == 0x17 {
-            current = current
-                .offset(Self::print_operands(this, c"extractps".as_ptr(), OPER_XMMREG_OP_ORDER, current) as isize);
-            Self::append_to_buffer(this, c",%d".as_ptr(), rt::va!((*current & 3) as i32));
+            current = current.offset(self.print_operands(c"extractps".p(), OPER_XMMREG_OP_ORDER, current) as isize);
+            self.append_to_buffer(c",%d".p(), rt::va!((*current & 3) as i32));
             current = current.add(1);
         } else if third_byte == 8 {
-            current = current
-                .offset(Self::print_operands(this, c"roundps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
-            Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!((*current & 3) as i32));
+            current = current.offset(self.print_operands(c"roundps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            self.append_to_buffer(c",0x%x".p(), rt::va!((*current & 3) as i32));
             current = current.add(1);
         } else if third_byte == 9 {
-            current = current
-                .offset(Self::print_operands(this, c"roundpd".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
-            Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!((*current & 3) as i32));
+            current = current.offset(self.print_operands(c"roundpd".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            self.append_to_buffer(c",0x%x".p(), rt::va!((*current & 3) as i32));
             current = current.add(1);
         } else if third_byte == 0x0A {
-            current = current
-                .offset(Self::print_operands(this, c"roundss".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
-            Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!((*current & 3) as i32));
+            current = current.offset(self.print_operands(c"roundss".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            self.append_to_buffer(c",0x%x".p(), rt::va!((*current & 3) as i32));
             current = current.add(1);
         } else if third_byte == 0x0B {
-            current = current
-                .offset(Self::print_operands(this, c"roundsd".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
-            Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!((*current & 3) as i32));
+            current = current.offset(self.print_operands(c"roundsd".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            self.append_to_buffer(c",0x%x".p(), rt::va!((*current & 3) as i32));
             current = current.add(1);
         } else if third_byte == 0x0E {
-            current = current
-                .offset(Self::print_operands(this, c"pblendw".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
-            Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+            current = current.offset(self.print_operands(c"pblendw".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
             current = current.add(1);
         } else if third_byte == 0x0F {
-            current = current
-                .offset(Self::print_operands(this, c"palignr".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
-            Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+            current = current.offset(self.print_operands(c"palignr".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
             current = current.add(1);
         } else if third_byte == 0x14 {
-            current =
-                current.offset(Self::print_operands(this, c"pextrb".as_ptr(), OPER_XMMREG_OP_ORDER, current) as isize);
-            Self::append_to_buffer(this, c",%d".as_ptr(), rt::va!((*current & 0xf) as i32));
+            current = current.offset(self.print_operands(c"pextrb".p(), OPER_XMMREG_OP_ORDER, current) as isize);
+            self.append_to_buffer(c",%d".p(), rt::va!((*current & 0xf) as i32));
             current = current.add(1);
         } else if third_byte == 0x15 {
-            current =
-                current.offset(Self::print_operands(this, c"pextrw".as_ptr(), OPER_XMMREG_OP_ORDER, current) as isize);
-            Self::append_to_buffer(this, c",%d".as_ptr(), rt::va!((*current & 7) as i32));
+            current = current.offset(self.print_operands(c"pextrw".p(), OPER_XMMREG_OP_ORDER, current) as isize);
+            self.append_to_buffer(c",%d".p(), rt::va!((*current & 7) as i32));
             current = current.add(1);
         } else if third_byte == 0x16 {
-            let mnem = if Self::rex_w(this) { rt::literal(b"pextrq\0") } else { rt::literal(b"pextrd\0") } as *const i8;
-            current = current.offset(Self::print_operands(this, mnem, OPER_XMMREG_OP_ORDER, current) as isize);
-            Self::append_to_buffer(this, c",%d".as_ptr(), rt::va!((*current & 3) as i32));
+            let mnem =
+                (if self.rex_w() { Ptr::new(rt::literal(b"pextrq\0")) } else { Ptr::new(rt::literal(b"pextrd\0")) })
+                    .cast::<i8>();
+            current = current.offset(self.print_operands(mnem, OPER_XMMREG_OP_ORDER, current) as isize);
+            self.append_to_buffer(c",%d".p(), rt::va!((*current & 3) as i32));
             current = current.add(1);
         } else if third_byte == 0x20 {
-            current =
-                current.offset(Self::print_operands(this, c"pinsrb".as_ptr(), XMMREG_OPER_OP_ORDER, current) as isize);
-            Self::append_to_buffer(this, c",%d".as_ptr(), rt::va!((*current & 0xf) as i32));
+            current = current.offset(self.print_operands(c"pinsrb".p(), XMMREG_OPER_OP_ORDER, current) as isize);
+            self.append_to_buffer(c",%d".p(), rt::va!((*current & 0xf) as i32));
             current = current.add(1);
         } else if third_byte == 0x21 {
-            current = current
-                .offset(Self::print_operands(this, c"insertps".as_ptr(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
-            Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*current as i32));
+            current = current.offset(self.print_operands(c"insertps".p(), XMMREG_XMMOPER_OP_ORDER, current) as isize);
+            self.append_to_buffer(c",0x%x".p(), rt::va!(*current as i32));
             current = current.add(1);
         } else if third_byte == 0x22 {
-            let mnem = if Self::rex_w(this) { rt::literal(b"pinsrq\0") } else { rt::literal(b"pinsrd\0") } as *const i8;
-            current = current.offset(Self::print_operands(this, mnem, XMMREG_OPER_OP_ORDER, current) as isize);
-            Self::append_to_buffer(this, c",%d".as_ptr(), rt::va!((*current & 3) as i32));
+            let mnem =
+                (if self.rex_w() { Ptr::new(rt::literal(b"pinsrq\0")) } else { Ptr::new(rt::literal(b"pinsrd\0")) })
+                    .cast::<i8>();
+            current = current.offset(self.print_operands(mnem, XMMREG_OPER_OP_ORDER, current) as isize);
+            self.append_to_buffer(c",%d".p(), rt::va!((*current & 3) as i32));
             current = current.add(1);
         } else {
-            Self::unimplemented_instruction(this);
+            self.unimplemented_instruction();
         }
         rt::ptr_diff(current, data) as i32
     }
@@ -5571,107 +4737,125 @@ impl DisassemblerX64 {
     /// Mnemonics for two-byte opcode instructions starting with 0x0F.
     /// The argument is the second byte of the two-byte opcode.
     /// Returns nullptr if the instruction is not handled here.
-    pub unsafe fn two_byte_mnemonic(this: *mut Self, opcode: u8) -> *const i8 {
+    pub unsafe fn two_byte_mnemonic(&self, opcode: u8) -> Ptr<i8> {
         if opcode >= 0xC8 && opcode <= 0xCF {
-            return c"bswap".as_ptr();
+            return c"bswap".p();
         }
         match opcode {
-            31 => c"nop".as_ptr(),
+            31 => c"nop".p(),
             // F2/F3 prefix.
-            42 => {
-                (if (*this).group_1_prefix == 0xF2 { rt::literal(b"cvtsi2sd\0") } else { rt::literal(b"cvtsi2ss\0") })
-                    as *const i8
-            }
+            42 => (if self.group_1_prefix == 0xF2 {
+                Ptr::new(rt::literal(b"cvtsi2sd\0"))
+            } else {
+                Ptr::new(rt::literal(b"cvtsi2ss\0"))
+            })
+            .cast(),
             // F2/F3 prefix.
-            81 => {
-                (if (*this).group_1_prefix == 0xF2 { rt::literal(b"sqrtsd\0") } else { rt::literal(b"sqrtss\0") })
-                    as *const i8
-            }
+            81 => (if self.group_1_prefix == 0xF2 {
+                Ptr::new(rt::literal(b"sqrtsd\0"))
+            } else {
+                Ptr::new(rt::literal(b"sqrtss\0"))
+            })
+            .cast(),
             // F2/F3 prefix.
-            88 => {
-                (if (*this).group_1_prefix == 0xF2 { rt::literal(b"addsd\0") } else { rt::literal(b"addss\0") })
-                    as *const i8
-            }
+            88 => (if self.group_1_prefix == 0xF2 {
+                Ptr::new(rt::literal(b"addsd\0"))
+            } else {
+                Ptr::new(rt::literal(b"addss\0"))
+            })
+            .cast(),
             // F2/F3 prefix.
-            89 => {
-                (if (*this).group_1_prefix == 0xF2 { rt::literal(b"mulsd\0") } else { rt::literal(b"mulss\0") })
-                    as *const i8
-            }
+            89 => (if self.group_1_prefix == 0xF2 {
+                Ptr::new(rt::literal(b"mulsd\0"))
+            } else {
+                Ptr::new(rt::literal(b"mulss\0"))
+            })
+            .cast(),
             // F2/F3 prefix.
-            90 => {
-                (if (*this).group_1_prefix == 0xF2 { rt::literal(b"cvtsd2ss\0") } else { rt::literal(b"cvtss2sd\0") })
-                    as *const i8
-            }
+            90 => (if self.group_1_prefix == 0xF2 {
+                Ptr::new(rt::literal(b"cvtsd2ss\0"))
+            } else {
+                Ptr::new(rt::literal(b"cvtss2sd\0"))
+            })
+            .cast(),
             // F2/F3 prefix.
-            91 => c"cvttps2dq".as_ptr(),
+            91 => c"cvttps2dq".p(),
             // F2/F3 prefix.
-            93 => {
-                (if (*this).group_1_prefix == 0xF2 { rt::literal(b"minsd\0") } else { rt::literal(b"minss\0") })
-                    as *const i8
-            }
+            93 => (if self.group_1_prefix == 0xF2 {
+                Ptr::new(rt::literal(b"minsd\0"))
+            } else {
+                Ptr::new(rt::literal(b"minss\0"))
+            })
+            .cast(),
             // F2/F3 prefix.
-            92 => {
-                (if (*this).group_1_prefix == 0xF2 { rt::literal(b"subsd\0") } else { rt::literal(b"subss\0") })
-                    as *const i8
-            }
+            92 => (if self.group_1_prefix == 0xF2 {
+                Ptr::new(rt::literal(b"subsd\0"))
+            } else {
+                Ptr::new(rt::literal(b"subss\0"))
+            })
+            .cast(),
             // F2/F3 prefix.
-            94 => {
-                (if (*this).group_1_prefix == 0xF2 { rt::literal(b"divsd\0") } else { rt::literal(b"divss\0") })
-                    as *const i8
-            }
+            94 => (if self.group_1_prefix == 0xF2 {
+                Ptr::new(rt::literal(b"divsd\0"))
+            } else {
+                Ptr::new(rt::literal(b"divss\0"))
+            })
+            .cast(),
             // F2/F3 prefix.
-            95 => {
-                (if (*this).group_1_prefix == 0xF2 { rt::literal(b"maxsd\0") } else { rt::literal(b"maxss\0") })
-                    as *const i8
-            }
-            162 => c"cpuid".as_ptr(),
-            163 => c"bt".as_ptr(),
-            165 => c"shld".as_ptr(),
-            171 => c"bts".as_ptr(),
-            173 => c"shrd".as_ptr(),
-            175 => c"imul".as_ptr(),
-            176 | 177 => c"cmpxchg".as_ptr(),
-            182 => c"movzxb".as_ptr(),
-            183 => c"movzxw".as_ptr(),
-            188 => c"bsf".as_ptr(),
-            189 => c"bsr".as_ptr(),
-            190 => c"movsxb".as_ptr(),
-            191 => c"movsxw".as_ptr(),
-            194 => c"cmpss".as_ptr(),
-            _ => ptr::null(),
+            95 => (if self.group_1_prefix == 0xF2 {
+                Ptr::new(rt::literal(b"maxsd\0"))
+            } else {
+                Ptr::new(rt::literal(b"maxss\0"))
+            })
+            .cast(),
+            162 => c"cpuid".p(),
+            163 => c"bt".p(),
+            165 => c"shld".p(),
+            171 => c"bts".p(),
+            173 => c"shrd".p(),
+            175 => c"imul".p(),
+            176 | 177 => c"cmpxchg".p(),
+            182 => c"movzxb".p(),
+            183 => c"movzxw".p(),
+            188 => c"bsf".p(),
+            189 => c"bsr".p(),
+            190 => c"movsxb".p(),
+            191 => c"movsxw".p(),
+            194 => c"cmpss".p(),
+            _ => Ptr::null(),
         }
     }
 
     /// Returns number of bytes used, including *data.
-    pub unsafe fn apx_instruction(this: *mut Self, mut data: *mut u8) -> i32 {
+    pub unsafe fn apx_instruction(&self, mut data: Ptr<u8>) -> i32 {
         let start = data;
         let opcode = *data;
         data = data.add(1);
-        let size_code = Self::evex_operand_size_code(this);
-        let is_w = Self::evex_w(this);
-        let has_nd = Self::evex_nd(this);
+        let size_code = self.evex_operand_size_code();
+        let is_w = self.evex_w();
+        let has_nd = self.evex_nd();
         let mut mod_: i32 = 0;
         let mut regop: i32 = 0;
         let mut rm: i32 = 0;
-        Self::get_modrm(this, *data, &raw mut mod_, &raw mut regop, &raw mut rm);
-        let full_regop = Self::evex_reg(this, regop);
-        let full_rm = Self::evex_rm_gpr(this, rm);
-        let ndd_reg = Self::evex_ndd_reg(this);
+        self.get_modrm(*data, mod_.p(), regop.p(), rm.p());
+        let full_regop = self.evex_reg(regop);
+        let full_rm = self.evex_rm_gpr(rm);
+        let ndd_reg = self.evex_ndd_reg();
         // Synthesize rex for print_right_operand.
         let mut synth_rex: u8 = 0x40;
-        if ((*this).evex_byte1 & 0x80) == 0 {
+        if (self.evex_byte1 & 0x80) == 0 {
             synth_rex |= 4;
         }
-        if ((*this).evex_byte1 & 0x40) == 0 {
+        if (self.evex_byte1 & 0x40) == 0 {
             synth_rex |= 2;
         }
-        if ((*this).evex_byte1 & 0x20) == 0 {
+        if (self.evex_byte1 & 0x20) == 0 {
             synth_rex |= 1;
         }
         if is_w {
             synth_rex |= 8;
         }
-        Self::set_rex(this, synth_rex);
+        self.set_rex(synth_rex);
         let is_ccmp_ctest_opcode = opcode == 0x38
             || opcode == 0x39
             || opcode == 0x3A
@@ -5684,187 +4868,162 @@ impl DisassemblerX64 {
             || opcode == 0xF6
             || opcode == 0xF7;
         if !has_nd && is_ccmp_ctest_opcode {
-            let scc = Self::evex_scc(this);
-            let cc_suffix = *(CONDITIONAL_CODE_SUFFIX.p() as *const *const i8).offset(scc as isize);
+            let scc = self.evex_scc();
+            let cc_suffix = *CONDITIONAL_CODE_SUFFIX.p().cast::<Ptr<i8>>().offset(scc as isize);
             match opcode {
                 56 => {
-                    Self::append_to_buffer(this, c"ccmpb%s ".as_ptr(), rt::va!(cc_suffix));
-                    data = data.offset(Self::print_right_byte_operand(this, data) as isize);
-                    Self::append_to_buffer(
-                        this,
-                        c",%s".as_ptr(),
-                        rt::va!(Self::name_of_byte_cpu_register(this, full_regop & 0xF)),
-                    );
+                    self.append_to_buffer(c"ccmpb%s ".p(), rt::va!(cc_suffix));
+                    data = data.offset(self.print_right_byte_operand(data) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_byte_cpu_register(full_regop & 0xF)));
                 }
                 57 => {
-                    Self::append_to_buffer(this, c"ccmp%s%c ".as_ptr(), rt::va!(cc_suffix, size_code as i32));
-                    data = data.offset(Self::print_right_operand(this, data) as isize);
-                    Self::append_to_buffer(
-                        this,
-                        c",%s".as_ptr(),
-                        rt::va!(Self::name_of_cpu_register(this, full_regop & 0xF)),
-                    );
+                    self.append_to_buffer(c"ccmp%s%c ".p(), rt::va!(cc_suffix, size_code as i32));
+                    data = data.offset(self.print_right_operand(data) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_cpu_register(full_regop & 0xF)));
                 }
                 58 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"ccmpb%s %s,".as_ptr(),
-                        rt::va!(cc_suffix, Self::name_of_byte_cpu_register(this, full_regop & 0xF)),
+                    self.append_to_buffer(
+                        c"ccmpb%s %s,".p(),
+                        rt::va!(cc_suffix, self.name_of_byte_cpu_register(full_regop & 0xF)),
                     );
-                    data = data.offset(Self::print_right_byte_operand(this, data) as isize);
+                    data = data.offset(self.print_right_byte_operand(data) as isize);
                 }
                 59 => {
-                    Self::append_to_buffer(
-                        this,
-                        c"ccmp%s%c %s,".as_ptr(),
-                        rt::va!(cc_suffix, size_code as i32, Self::name_of_cpu_register(this, full_regop & 0xF)),
+                    self.append_to_buffer(
+                        c"ccmp%s%c %s,".p(),
+                        rt::va!(cc_suffix, size_code as i32, self.name_of_cpu_register(full_regop & 0xF)),
                     );
-                    data = data.offset(Self::print_right_operand(this, data) as isize);
+                    data = data.offset(self.print_right_operand(data) as isize);
                 }
                 128 => {
-                    Self::append_to_buffer(this, c"ccmpb%s ".as_ptr(), rt::va!(cc_suffix));
-                    data = data.offset(Self::print_right_byte_operand(this, data) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*data as i32));
+                    self.append_to_buffer(c"ccmpb%s ".p(), rt::va!(cc_suffix));
+                    data = data.offset(self.print_right_byte_operand(data) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*data as i32));
                     data = data.add(1);
                 }
                 129 => {
-                    Self::append_to_buffer(this, c"ccmp%s%c ".as_ptr(), rt::va!(cc_suffix, size_code as i32));
-                    data = data.offset(Self::print_right_operand(this, data) as isize);
-                    if Self::evex_pp_66(this) {
-                        Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(imm16(data) as i32));
+                    self.append_to_buffer(c"ccmp%s%c ".p(), rt::va!(cc_suffix, size_code as i32));
+                    data = data.offset(self.print_right_operand(data) as isize);
+                    if self.evex_pp_66() {
+                        self.append_to_buffer(c",0x%x".p(), rt::va!(imm16(data) as i32));
                         data = data.add(2);
                     } else {
-                        Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(imm32(data)));
+                        self.append_to_buffer(c",0x%x".p(), rt::va!(imm32(data)));
                         data = data.add(4);
                     }
                 }
                 131 => {
-                    Self::append_to_buffer(this, c"ccmp%s%c ".as_ptr(), rt::va!(cc_suffix, size_code as i32));
-                    data = data.offset(Self::print_right_operand(this, data) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(imm8(data) as i32));
+                    self.append_to_buffer(c"ccmp%s%c ".p(), rt::va!(cc_suffix, size_code as i32));
+                    data = data.offset(self.print_right_operand(data) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(imm8(data) as i32));
                     data = data.add(1);
                 }
                 132 => {
-                    Self::append_to_buffer(this, c"ctestb%s ".as_ptr(), rt::va!(cc_suffix));
-                    data = data.offset(Self::print_right_byte_operand(this, data) as isize);
-                    Self::append_to_buffer(
-                        this,
-                        c",%s".as_ptr(),
-                        rt::va!(Self::name_of_byte_cpu_register(this, full_regop & 0xF)),
-                    );
+                    self.append_to_buffer(c"ctestb%s ".p(), rt::va!(cc_suffix));
+                    data = data.offset(self.print_right_byte_operand(data) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_byte_cpu_register(full_regop & 0xF)));
                 }
                 133 => {
-                    Self::append_to_buffer(this, c"ctest%s%c ".as_ptr(), rt::va!(cc_suffix, size_code as i32));
-                    data = data.offset(Self::print_right_operand(this, data) as isize);
-                    Self::append_to_buffer(
-                        this,
-                        c",%s".as_ptr(),
-                        rt::va!(Self::name_of_cpu_register(this, full_regop & 0xF)),
-                    );
+                    self.append_to_buffer(c"ctest%s%c ".p(), rt::va!(cc_suffix, size_code as i32));
+                    data = data.offset(self.print_right_operand(data) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_cpu_register(full_regop & 0xF)));
                 }
                 246 => {
-                    Self::append_to_buffer(this, c"ctestb%s ".as_ptr(), rt::va!(cc_suffix));
-                    data = data.offset(Self::print_right_byte_operand(this, data) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*data as i32));
+                    self.append_to_buffer(c"ctestb%s ".p(), rt::va!(cc_suffix));
+                    data = data.offset(self.print_right_byte_operand(data) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*data as i32));
                     data = data.add(1);
                 }
                 247 => {
-                    Self::append_to_buffer(this, c"ctest%s%c ".as_ptr(), rt::va!(cc_suffix, size_code as i32));
-                    data = data.offset(Self::print_right_operand(this, data) as isize);
-                    if Self::evex_pp_66(this) {
-                        Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(imm16(data) as i32));
+                    self.append_to_buffer(c"ctest%s%c ".p(), rt::va!(cc_suffix, size_code as i32));
+                    data = data.offset(self.print_right_operand(data) as isize);
+                    if self.evex_pp_66() {
+                        self.append_to_buffer(c",0x%x".p(), rt::va!(imm16(data) as i32));
                         data = data.add(2);
                     } else {
-                        Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(imm32(data)));
+                        self.append_to_buffer(c",0x%x".p(), rt::va!(imm32(data)));
                         data = data.add(4);
                     }
                 }
                 _ => {
-                    Self::unimplemented_instruction(this);
+                    self.unimplemented_instruction();
                     data = data.add(1);
                 }
             }
             return rt::ptr_diff(data, start) as i32;
         }
         // SETZUCC.
-        if Self::evex_pp_f2(this) && has_nd && opcode >= 0x40 && opcode <= 0x4F {
+        if self.evex_pp_f2() && has_nd && opcode >= 0x40 && opcode <= 0x4F {
             let cc = opcode as i32 - 0x40;
-            let cc_suffix = *(CONDITIONAL_CODE_SUFFIX.p() as *const *const i8).offset(cc as isize);
-            Self::append_to_buffer(this, c"setzu%s ".as_ptr(), rt::va!(cc_suffix));
-            data = data.offset(Self::print_right_operand(this, data) as isize);
+            let cc_suffix = *CONDITIONAL_CODE_SUFFIX.p().cast::<Ptr<i8>>().offset(cc as isize);
+            self.append_to_buffer(c"setzu%s ".p(), rt::va!(cc_suffix));
+            data = data.offset(self.print_right_operand(data) as isize);
             return rt::ptr_diff(data, start) as i32;
         }
         // CMOVcc and CFCMOVcc.
         if opcode >= 0x40 && opcode <= 0x4F {
             let cc = opcode as i32 - 0x40;
-            let cc_suffix = *(CONDITIONAL_CODE_SUFFIX.p() as *const *const i8).offset(cc as isize);
-            let nf_set = ((*this).evex_byte3 & 4) != 0;
+            let cc_suffix = *CONDITIONAL_CODE_SUFFIX.p().cast::<Ptr<i8>>().offset(cc as isize);
+            let nf_set = (self.evex_byte3 & 4) != 0;
             if !has_nd && nf_set {
-                Self::append_to_buffer(
-                    this,
-                    c"cmov%s%c %s,%s,".as_ptr(),
+                self.append_to_buffer(
+                    c"cmov%s%c %s,%s,".p(),
                     rt::va!(
                         cc_suffix,
                         size_code as i32,
-                        Self::name_of_cpu_register(this, ndd_reg & 0xF),
-                        Self::name_of_cpu_register(this, full_regop & 0xF)
+                        self.name_of_cpu_register(ndd_reg & 0xF),
+                        self.name_of_cpu_register(full_regop & 0xF)
                     ),
                 );
-                data = data.offset(Self::print_right_operand(this, data) as isize);
+                data = data.offset(self.print_right_operand(data) as isize);
             } else if !has_nd && !nf_set {
-                Self::append_to_buffer(
-                    this,
-                    c"cfcmov%s%c %s,".as_ptr(),
-                    rt::va!(cc_suffix, size_code as i32, Self::name_of_cpu_register(this, full_regop & 0xF)),
+                self.append_to_buffer(
+                    c"cfcmov%s%c %s,".p(),
+                    rt::va!(cc_suffix, size_code as i32, self.name_of_cpu_register(full_regop & 0xF)),
                 );
-                data = data.offset(Self::print_right_operand(this, data) as isize);
+                data = data.offset(self.print_right_operand(data) as isize);
             } else if has_nd && !nf_set {
-                Self::append_to_buffer(this, c"cfcmov%s%c ".as_ptr(), rt::va!(cc_suffix, size_code as i32));
-                data = data.offset(Self::print_right_operand(this, data) as isize);
-                Self::append_to_buffer(
-                    this,
-                    c",%s".as_ptr(),
-                    rt::va!(Self::name_of_cpu_register(this, full_regop & 0xF)),
-                );
+                self.append_to_buffer(c"cfcmov%s%c ".p(), rt::va!(cc_suffix, size_code as i32));
+                data = data.offset(self.print_right_operand(data) as isize);
+                self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_cpu_register(full_regop & 0xF)));
             } else {
-                Self::append_to_buffer(
-                    this,
-                    c"cfcmov%s%c %s,%s,".as_ptr(),
+                self.append_to_buffer(
+                    c"cfcmov%s%c %s,%s,".p(),
                     rt::va!(
                         cc_suffix,
                         size_code as i32,
-                        Self::name_of_cpu_register(this, ndd_reg & 0xF),
-                        Self::name_of_cpu_register(this, full_regop & 0xF)
+                        self.name_of_cpu_register(ndd_reg & 0xF),
+                        self.name_of_cpu_register(full_regop & 0xF)
                     ),
                 );
-                data = data.offset(Self::print_right_operand(this, data) as isize);
+                data = data.offset(self.print_right_operand(data) as isize);
             }
             return rt::ptr_diff(data, start) as i32;
         }
         // NDD arithmetic.
         if has_nd {
-            let mut mnem: *const i8 = ptr::null();
+            let mut mnem: Ptr<i8> = Ptr::null();
             match opcode {
                 0 | 1 | 2 | 3 => {
-                    mnem = c"add".as_ptr();
+                    mnem = c"add".p();
                 }
                 8 | 9 | 10 | 11 => {
-                    mnem = c"or".as_ptr();
+                    mnem = c"or".p();
                 }
                 16 | 17 | 18 | 19 => {
-                    mnem = c"adc".as_ptr();
+                    mnem = c"adc".p();
                 }
                 24 | 25 | 26 | 27 => {
-                    mnem = c"sbb".as_ptr();
+                    mnem = c"sbb".p();
                 }
                 32 | 33 | 34 | 35 => {
-                    mnem = c"and".as_ptr();
+                    mnem = c"and".p();
                 }
                 40 | 41 | 42 | 43 => {
-                    mnem = c"sub".as_ptr();
+                    mnem = c"sub".p();
                 }
                 48 | 49 | 50 | 51 => {
-                    mnem = c"xor".as_ptr();
+                    mnem = c"xor".p();
                 }
                 _ => {}
             }
@@ -5873,118 +5032,103 @@ impl DisassemblerX64 {
                 let reg_is_dst = (opcode & 2) != 0;
                 if is_byte {
                     if reg_is_dst {
-                        Self::append_to_buffer(
-                            this,
-                            c"%sb %s,%s,".as_ptr(),
+                        self.append_to_buffer(
+                            c"%sb %s,%s,".p(),
                             rt::va!(
                                 mnem,
-                                Self::name_of_byte_cpu_register(this, ndd_reg & 0xF),
-                                Self::name_of_byte_cpu_register(this, full_regop & 0xF)
+                                self.name_of_byte_cpu_register(ndd_reg & 0xF),
+                                self.name_of_byte_cpu_register(full_regop & 0xF)
                             ),
                         );
-                        data = data.offset(Self::print_right_byte_operand(this, data) as isize);
+                        data = data.offset(self.print_right_byte_operand(data) as isize);
                     } else {
-                        Self::append_to_buffer(
-                            this,
-                            c"%sb %s,".as_ptr(),
-                            rt::va!(mnem, Self::name_of_byte_cpu_register(this, ndd_reg & 0xF)),
+                        self.append_to_buffer(
+                            c"%sb %s,".p(),
+                            rt::va!(mnem, self.name_of_byte_cpu_register(ndd_reg & 0xF)),
                         );
-                        data = data.offset(Self::print_right_byte_operand(this, data) as isize);
-                        Self::append_to_buffer(
-                            this,
-                            c",%s".as_ptr(),
-                            rt::va!(Self::name_of_byte_cpu_register(this, full_regop & 0xF)),
-                        );
+                        data = data.offset(self.print_right_byte_operand(data) as isize);
+                        self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_byte_cpu_register(full_regop & 0xF)));
                     }
                 } else if reg_is_dst {
-                    Self::append_to_buffer(
-                        this,
-                        c"%s%c %s,%s,".as_ptr(),
+                    self.append_to_buffer(
+                        c"%s%c %s,%s,".p(),
                         rt::va!(
                             mnem,
                             size_code as i32,
-                            Self::name_of_cpu_register(this, ndd_reg & 0xF),
-                            Self::name_of_cpu_register(this, full_regop & 0xF)
+                            self.name_of_cpu_register(ndd_reg & 0xF),
+                            self.name_of_cpu_register(full_regop & 0xF)
                         ),
                     );
-                    data = data.offset(Self::print_right_operand(this, data) as isize);
+                    data = data.offset(self.print_right_operand(data) as isize);
                 } else {
-                    Self::append_to_buffer(
-                        this,
-                        c"%s%c %s,".as_ptr(),
-                        rt::va!(mnem, size_code as i32, Self::name_of_cpu_register(this, ndd_reg & 0xF)),
+                    self.append_to_buffer(
+                        c"%s%c %s,".p(),
+                        rt::va!(mnem, size_code as i32, self.name_of_cpu_register(ndd_reg & 0xF)),
                     );
-                    data = data.offset(Self::print_right_operand(this, data) as isize);
-                    Self::append_to_buffer(
-                        this,
-                        c",%s".as_ptr(),
-                        rt::va!(Self::name_of_cpu_register(this, full_regop & 0xF)),
-                    );
+                    data = data.offset(self.print_right_operand(data) as isize);
+                    self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_cpu_register(full_regop & 0xF)));
                 }
                 return rt::ptr_diff(data, start) as i32;
             }
             // NDD immediate arithmetic.
             if opcode == 0x80 || opcode == 0x81 || opcode == 0x83 {
-                let mut imm_mnem: *const i8 = ptr::null();
+                let mut imm_mnem: Ptr<i8> = Ptr::null();
                 let subcode = regop & 7;
                 match subcode {
                     0 => {
-                        imm_mnem = c"add".as_ptr();
+                        imm_mnem = c"add".p();
                     }
                     1 => {
-                        imm_mnem = c"or".as_ptr();
+                        imm_mnem = c"or".p();
                     }
                     2 => {
-                        imm_mnem = c"adc".as_ptr();
+                        imm_mnem = c"adc".p();
                     }
                     3 => {
-                        imm_mnem = c"sbb".as_ptr();
+                        imm_mnem = c"sbb".p();
                     }
                     4 => {
-                        imm_mnem = c"and".as_ptr();
+                        imm_mnem = c"and".p();
                     }
                     5 => {
-                        imm_mnem = c"sub".as_ptr();
+                        imm_mnem = c"sub".p();
                     }
                     6 => {
-                        imm_mnem = c"xor".as_ptr();
+                        imm_mnem = c"xor".p();
                     }
                     7 => {
-                        imm_mnem = c"cmp".as_ptr();
+                        imm_mnem = c"cmp".p();
                     }
                     _ => {}
                 }
                 if opcode == 0x80 {
-                    Self::append_to_buffer(
-                        this,
-                        c"%sb %s,".as_ptr(),
-                        rt::va!(imm_mnem, Self::name_of_byte_cpu_register(this, ndd_reg & 0xF)),
+                    self.append_to_buffer(
+                        c"%sb %s,".p(),
+                        rt::va!(imm_mnem, self.name_of_byte_cpu_register(ndd_reg & 0xF)),
                     );
-                    data = data.offset(Self::print_right_byte_operand(this, data) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*data as i32));
+                    data = data.offset(self.print_right_byte_operand(data) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(*data as i32));
                     data = data.add(1);
                 } else if opcode == 0x83 {
-                    Self::append_to_buffer(
-                        this,
-                        c"%s%c %s,".as_ptr(),
-                        rt::va!(imm_mnem, size_code as i32, Self::name_of_cpu_register(this, ndd_reg & 0xF)),
+                    self.append_to_buffer(
+                        c"%s%c %s,".p(),
+                        rt::va!(imm_mnem, size_code as i32, self.name_of_cpu_register(ndd_reg & 0xF)),
                     );
-                    data = data.offset(Self::print_right_operand(this, data) as isize);
-                    Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(imm8(data) as i32));
+                    data = data.offset(self.print_right_operand(data) as isize);
+                    self.append_to_buffer(c",0x%x".p(), rt::va!(imm8(data) as i32));
                     data = data.add(1);
                 } else {
                     // 0x81
-                    Self::append_to_buffer(
-                        this,
-                        c"%s%c %s,".as_ptr(),
-                        rt::va!(imm_mnem, size_code as i32, Self::name_of_cpu_register(this, ndd_reg & 0xF)),
+                    self.append_to_buffer(
+                        c"%s%c %s,".p(),
+                        rt::va!(imm_mnem, size_code as i32, self.name_of_cpu_register(ndd_reg & 0xF)),
                     );
-                    data = data.offset(Self::print_right_operand(this, data) as isize);
-                    if Self::evex_pp_66(this) {
-                        Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(imm16(data) as i32));
+                    data = data.offset(self.print_right_operand(data) as isize);
+                    if self.evex_pp_66() {
+                        self.append_to_buffer(c",0x%x".p(), rt::va!(imm16(data) as i32));
                         data = data.add(2);
                     } else {
-                        Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(imm32(data)));
+                        self.append_to_buffer(c",0x%x".p(), rt::va!(imm32(data)));
                         data = data.add(4);
                     }
                 }
@@ -5993,93 +5137,89 @@ impl DisassemblerX64 {
             // NDD NOT/NEG.
             if opcode == 0xF7 || opcode == 0xF6 {
                 let subcode = regop & 7;
-                let mut f7_mnem: *const i8 = ptr::null();
+                let mut f7_mnem: Ptr<i8> = Ptr::null();
                 match subcode {
                     2 => {
-                        f7_mnem = c"not".as_ptr();
+                        f7_mnem = c"not".p();
                     }
                     3 => {
-                        f7_mnem = c"neg".as_ptr();
+                        f7_mnem = c"neg".p();
                     }
                     _ => {}
                 }
                 if !f7_mnem.is_null() {
                     if opcode == 0xF6 {
-                        Self::append_to_buffer(
-                            this,
-                            c"%sb %s,".as_ptr(),
-                            rt::va!(f7_mnem, Self::name_of_byte_cpu_register(this, ndd_reg & 0xF)),
+                        self.append_to_buffer(
+                            c"%sb %s,".p(),
+                            rt::va!(f7_mnem, self.name_of_byte_cpu_register(ndd_reg & 0xF)),
                         );
-                        data = data.offset(Self::print_right_byte_operand(this, data) as isize);
+                        data = data.offset(self.print_right_byte_operand(data) as isize);
                     } else {
-                        Self::append_to_buffer(
-                            this,
-                            c"%s%c %s,".as_ptr(),
-                            rt::va!(f7_mnem, size_code as i32, Self::name_of_cpu_register(this, ndd_reg & 0xF)),
+                        self.append_to_buffer(
+                            c"%s%c %s,".p(),
+                            rt::va!(f7_mnem, size_code as i32, self.name_of_cpu_register(ndd_reg & 0xF)),
                         );
-                        data = data.offset(Self::print_right_operand(this, data) as isize);
+                        data = data.offset(self.print_right_operand(data) as isize);
                     }
                     return rt::ptr_diff(data, start) as i32;
                 }
             }
             // NDD shift.
             if opcode == 0xC1 || opcode == 0xD1 || opcode == 0xD3 {
-                let mut shift_mnem: *const i8 = ptr::null();
+                let mut shift_mnem: Ptr<i8> = Ptr::null();
                 let subcode = regop & 7;
                 match subcode {
                     0 => {
-                        shift_mnem = c"rol".as_ptr();
+                        shift_mnem = c"rol".p();
                     }
                     1 => {
-                        shift_mnem = c"ror".as_ptr();
+                        shift_mnem = c"ror".p();
                     }
                     2 => {
-                        shift_mnem = c"rcl".as_ptr();
+                        shift_mnem = c"rcl".p();
                     }
                     3 => {
-                        shift_mnem = c"rcr".as_ptr();
+                        shift_mnem = c"rcr".p();
                     }
                     4 => {
-                        shift_mnem = c"shl".as_ptr();
+                        shift_mnem = c"shl".p();
                     }
                     5 => {
-                        shift_mnem = c"shr".as_ptr();
+                        shift_mnem = c"shr".p();
                     }
                     7 => {
-                        shift_mnem = c"sar".as_ptr();
+                        shift_mnem = c"sar".p();
                     }
                     _ => {}
                 }
                 if !shift_mnem.is_null() {
-                    Self::append_to_buffer(
-                        this,
-                        c"%s%c %s,".as_ptr(),
-                        rt::va!(shift_mnem, size_code as i32, Self::name_of_cpu_register(this, ndd_reg & 0xF)),
+                    self.append_to_buffer(
+                        c"%s%c %s,".p(),
+                        rt::va!(shift_mnem, size_code as i32, self.name_of_cpu_register(ndd_reg & 0xF)),
                     );
-                    data = data.offset(Self::print_right_operand(this, data) as isize);
+                    data = data.offset(self.print_right_operand(data) as isize);
                     if opcode == 0xC1 {
-                        Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(*data as i32));
+                        self.append_to_buffer(c",0x%x".p(), rt::va!(*data as i32));
                         data = data.add(1);
                     } else if opcode == 0xD1 {
-                        Self::append_to_buffer(this, c",1".as_ptr(), rt::va!());
+                        self.append_to_buffer(c",1".p(), rt::va!());
                     } else {
-                        Self::append_to_buffer(this, c",cl".as_ptr(), rt::va!());
+                        self.append_to_buffer(c",cl".p(), rt::va!());
                     }
                     return rt::ptr_diff(data, start) as i32;
                 }
             }
             // NDD imul.
             if opcode == 0xAF {
-                Self::append_to_buffer(
-                    this,
-                    c"imul%c %s,%s,".as_ptr(),
+                self.append_to_buffer(
+                    c"imul%c %s,%s,".p(),
                     rt::va!(
                         size_code as i32,
-                        Self::name_of_cpu_register(this, ndd_reg & 0xF),
-                        Self::name_of_cpu_register(this, full_regop & 0xF)
+                        self.name_of_cpu_register(ndd_reg & 0xF),
+                        self.name_of_cpu_register(full_regop & 0xF)
                     ),
                 );
-                data = data.offset(Self::print_right_operand(this, data) as isize);
+                data = data.offset(self.print_right_operand(data) as isize);
                 return rt::ptr_diff(data, start) as i32;
             }
             // Push2/Pop2.
@@ -6087,13 +5227,12 @@ impl DisassemblerX64 {
                 let subcode = regop & 7;
                 if subcode == 6 {
                     let is_pq = is_w;
-                    Self::append_to_buffer(
-                        this,
-                        c"%s %s,%s".as_ptr(),
+                    self.append_to_buffer(
+                        c"%s %s,%s".p(),
                         rt::va!(
-                            if is_pq { c"push2pq".as_ptr() } else { c"push2q".as_ptr() },
-                            Self::name_of_cpu_register(this, ndd_reg & 0xF),
-                            Self::name_of_cpu_register(this, full_rm & 0xF)
+                            if is_pq { c"push2pq".p() } else { c"push2q".p() },
+                            self.name_of_cpu_register(ndd_reg & 0xF),
+                            self.name_of_cpu_register(full_rm & 0xF)
                         ),
                     );
                     data = data.add(1); // modrm
@@ -6104,13 +5243,12 @@ impl DisassemblerX64 {
                 let subcode = regop & 7;
                 if subcode == 0 {
                     let is_pq = is_w;
-                    Self::append_to_buffer(
-                        this,
-                        c"%s %s,%s".as_ptr(),
+                    self.append_to_buffer(
+                        c"%s %s,%s".p(),
                         rt::va!(
-                            if is_pq { c"pop2pq".as_ptr() } else { c"pop2q".as_ptr() },
-                            Self::name_of_cpu_register(this, ndd_reg & 0xF),
-                            Self::name_of_cpu_register(this, full_rm & 0xF)
+                            if is_pq { c"pop2pq".p() } else { c"pop2q".p() },
+                            self.name_of_cpu_register(ndd_reg & 0xF),
+                            self.name_of_cpu_register(full_rm & 0xF)
                         ),
                     );
                     data = data.add(1); // modrm
@@ -6118,67 +5256,59 @@ impl DisassemblerX64 {
                 }
             }
         }
-        Self::unimplemented_instruction(this);
+        self.unimplemented_instruction();
         rt::ptr_diff(data, start) as i32
     }
 
     /// Returns number of bytes used, including *data.
-    pub unsafe fn rex2_instruction(this: *mut Self, mut data: *mut u8) -> i32 {
+    pub unsafe fn rex2_instruction(&self, mut data: Ptr<u8>) -> i32 {
         let start = data;
-        let is_map1 = Self::rex2_m(this);
-        let is_w = Self::rex2_w(this);
+        let is_map1 = self.rex2_m();
+        let is_w = self.rex2_w();
         // Synthesize rex for print_right_operand.
         let mut synth_rex: u8 = 0x40;
-        if ((*this).rex2_byte1 & 4) != 0 {
+        if (self.rex2_byte1 & 4) != 0 {
             synth_rex |= 4;
         }
-        if ((*this).rex2_byte1 & 2) != 0 {
+        if (self.rex2_byte1 & 2) != 0 {
             synth_rex |= 2;
         }
-        if ((*this).rex2_byte1 & 1) != 0 {
+        if (self.rex2_byte1 & 1) != 0 {
             synth_rex |= 1;
         }
         if is_w {
             synth_rex |= 8;
         }
-        Self::set_rex(this, synth_rex);
+        self.set_rex(synth_rex);
         let opcode = *data;
         data = data.add(1);
         if !is_map1 {
             if opcode >= 0x50 && opcode <= 0x57 {
-                let reg = Self::rex2_base_reg(this, (opcode & 7) as i32);
-                Self::append_to_buffer(
-                    this,
-                    c"pushpq %s".as_ptr(),
-                    rt::va!(Self::name_of_cpu_register(this, reg & 0xF)),
-                );
+                let reg = self.rex2_base_reg((opcode & 7) as i32);
+                self.append_to_buffer(c"pushpq %s".p(), rt::va!(self.name_of_cpu_register(reg & 0xF)));
                 return rt::ptr_diff(data, start) as i32;
             }
             if opcode >= 0x58 && opcode <= 0x5F {
-                let reg = Self::rex2_base_reg(this, (opcode & 7) as i32);
-                Self::append_to_buffer(
-                    this,
-                    c"poppq %s".as_ptr(),
-                    rt::va!(Self::name_of_cpu_register(this, reg & 0xF)),
-                );
+                let reg = self.rex2_base_reg((opcode & 7) as i32);
+                self.append_to_buffer(c"poppq %s".p(), rt::va!(self.name_of_cpu_register(reg & 0xF)));
                 return rt::ptr_diff(data, start) as i32;
             }
             if opcode == 0xA1 {
                 let target = imm64(data);
-                Self::append_to_buffer(this, c"jmpabs 0x%lx".as_ptr(), rt::va!(target));
+                self.append_to_buffer(c"jmpabs 0x%lx".p(), rt::va!(target));
                 data = data.add(8);
                 return rt::ptr_diff(data, start) as i32;
             }
         }
-        Self::unimplemented_instruction(this);
+        self.unimplemented_instruction();
         rt::ptr_diff(data, start) as i32
     }
 
     /// Writes one disassembled instruction into 'buffer' (0-terminated).
     /// Returns the length of the disassembled machine instruction in bytes.
     /// Disassembles the instruction at instr, and writes it into out_buffer.
-    pub unsafe fn instruction_decode(this: *mut Self, out_buffer: Vector<i8>, instr: *mut u8) -> i32 {
-        (*this).tmp_buffer_pos = 0; // starting to write as position 0
+    pub unsafe fn instruction_decode(&self, out_buffer: Vector<i8>, instr: Ptr<u8>) -> i32 {
+        self.m().tmp_buffer_pos = 0; // starting to write as position 0
         let mut data = instr;
         // Will be set to false if the current instruction
         // is not in 'instructions' table.
@@ -6189,54 +5319,51 @@ impl DisassemblerX64 {
             current = *data;
             if current as i32 == OPERAND_SIZE_OVERRIDE_PREFIX as i32 {
                 // Group 3 prefix.
-                (*this).operand_size = current;
+                self.m().operand_size = current;
             } else if (current & 0xF0) == 0x40 {
                 // REX prefix.
-                Self::set_rex(this, current);
-                if Self::rex_w(this) {
-                    Self::append_to_buffer(this, c"REX.W ".as_ptr(), rt::va!());
+                self.set_rex(current);
+                if self.rex_w() {
+                    self.append_to_buffer(c"REX.W ".p(), rt::va!());
                 }
             } else if (current & 0xFE) == 0xF2 {
                 // Group 1 prefix (0xF2 or 0xF3).
-                (*this).group_1_prefix = current;
+                self.m().group_1_prefix = current;
             } else if current as i32 == LOCK_PREFIX as i32 {
-                Self::append_to_buffer(this, c"lock ".as_ptr(), rt::va!());
+                self.append_to_buffer(c"lock ".p(), rt::va!());
             } else if current as i32 == VEX3_PREFIX as i32 {
-                (*this).vex_byte0 = current;
-                (*this).vex_byte1 = *data.add(1);
-                (*this).vex_byte2 = *data.add(2);
-                Self::set_rex(
-                    this,
-                    (0x40 | (!((*this).vex_byte1 as i32 >> 5) & 7) | (((*this).vex_byte2 as i32 >> 4) & 8)) as u8,
-                );
+                self.m().vex_byte0 = current;
+                self.m().vex_byte1 = *data.add(1);
+                self.m().vex_byte2 = *data.add(2);
+                self.set_rex((0x40 | (!(self.vex_byte1 as i32 >> 5) & 7) | ((self.vex_byte2 as i32 >> 4) & 8)) as u8);
                 data = data.add(3);
                 // Vex is the last prefix.
                 break;
             } else if current as i32 == VEX2_PREFIX as i32 {
-                (*this).vex_byte0 = current;
-                (*this).vex_byte1 = *data.add(1);
-                Self::set_rex(this, (0x40 | (!((*this).vex_byte1 as i32 >> 5) & 4)) as u8);
+                self.m().vex_byte0 = current;
+                self.m().vex_byte1 = *data.add(1);
+                self.set_rex((0x40 | (!(self.vex_byte1 as i32 >> 5) & 4)) as u8);
                 data = data.add(2);
                 // Vex is the last prefix.
                 break;
             } else if current as i32 == EVEX_PREFIX as i32 {
-                (*this).evex_byte0 = current;
-                (*this).evex_byte1 = *data.add(1);
-                (*this).evex_byte2 = *data.add(2);
-                (*this).evex_byte3 = *data.add(3);
+                self.m().evex_byte0 = current;
+                self.m().evex_byte1 = *data.add(1);
+                self.m().evex_byte2 = *data.add(2);
+                self.m().evex_byte3 = *data.add(3);
                 data = data.add(4);
                 // EVEX is the last prefix.
                 break;
             } else if current as i32 == REX2_PREFIX as i32 {
-                (*this).rex2_byte0 = current;
-                (*this).rex2_byte1 = *data.add(1);
+                self.m().rex2_byte0 = current;
+                self.m().rex2_byte1 = *data.add(1);
                 data = data.add(2);
                 // REX2 is the last prefix.
                 break;
             } else if current as i32 == SEGMENT_FS_OVERRIDE_PREFIX as i32 {
-                (*this).segment_prefix = current;
+                self.m().segment_prefix = current;
             } else if current as i32 == ADDRESS_SIZE_OVERRIDE_PREFIX as i32 {
-                (*this).address_size_prefix = current;
+                self.m().address_size_prefix = current;
             } else {
                 // Not a prefix - an opcode.
                 break;
@@ -6244,131 +5371,113 @@ impl DisassemblerX64 {
             data = data.add(1);
         }
         // Decode AVX instructions.
-        if (*this).vex_byte0 != 0 {
+        if self.vex_byte0 != 0 {
             processed = true;
-            data = data.offset(Self::avx_vector_instruction(this, data) as isize);
-        } else if Self::is_evex(this) {
+            data = data.offset(self.avx_vector_instruction(data) as isize);
+        } else if self.is_evex() {
             processed = true;
             // Route EVEX by opcode map. APX promotes legacy-integer instructions into
             // map 4, which apx_instruction decodes; every other map is an AVX10/AVX-512
             // vector instruction and shares avx_vector_instruction with the VEX forms.
-            if Self::evex_map4(this) {
-                data = data.offset(Self::apx_instruction(this, data) as isize);
+            if self.evex_map4() {
+                data = data.offset(self.apx_instruction(data) as isize);
             } else {
-                data = data.offset(Self::avx_vector_instruction(this, data) as isize);
+                data = data.offset(self.avx_vector_instruction(data) as isize);
             }
-        } else if Self::is_rex2(this) {
+        } else if self.is_rex2() {
             processed = true;
-            data = data.offset(Self::rex2_instruction(this, data) as isize);
-        } else if (*this).segment_prefix != 0 && (*this).address_size_prefix != 0 {
+            data = data.offset(self.rex2_instruction(data) as isize);
+        } else if self.segment_prefix != 0 && self.address_size_prefix != 0 {
             if *data == 0x90 && *data.add(1) == 0x90 && *data.add(2) == 0x90 {
-                Self::append_to_buffer(this, c"sscmark".as_ptr(), rt::va!());
+                self.append_to_buffer(c"sscmark".p(), rt::va!());
                 processed = true;
                 data = data.add(3);
             }
         } else {
-            let idesc = InstructionTable::get((*this).instruction_table, current);
-            (*this).byte_size_operand = (*idesc).byte_size_operation;
-            match (*idesc).type_ {
+            let idesc = self.instruction_table.get(current);
+            self.m().byte_size_operand = idesc.byte_size_operation;
+            match idesc.type_ {
                 InstructionType::ZERO_OPERANDS_INSTR => {
                     if (current >= 0xA4 && current <= 0xA7) || (current >= 0xAA && current <= 0xAD) {
                         // String move or compare operations.
-                        if (*this).group_1_prefix as i32 == REP_PREFIX as i32 {
+                        if self.group_1_prefix as i32 == REP_PREFIX as i32 {
                             // REP.
-                            Self::append_to_buffer(this, c"rep ".as_ptr(), rt::va!());
+                            self.append_to_buffer(c"rep ".p(), rt::va!());
                         }
-                        Self::append_to_buffer(
-                            this,
-                            c"%s%c".as_ptr(),
-                            rt::va!((*idesc).mnem, Self::operand_size_code(this) as i32),
-                        );
+                        self.append_to_buffer(c"%s%c".p(), rt::va!(idesc.mnem, self.operand_size_code() as i32));
                     } else {
-                        Self::append_to_buffer(
-                            this,
-                            c"%s%c".as_ptr(),
-                            rt::va!((*idesc).mnem, Self::operand_size_code(this) as i32),
-                        );
+                        self.append_to_buffer(c"%s%c".p(), rt::va!(idesc.mnem, self.operand_size_code() as i32));
                     }
                     data = data.add(1);
                 }
                 InstructionType::TWO_OPERANDS_INSTR => {
                     data = data.add(1);
-                    data = data.offset(Self::print_operands(this, (*idesc).mnem, (*idesc).op_order, data) as isize);
+                    data = data.offset(self.print_operands(idesc.mnem, idesc.op_order, data) as isize);
                 }
                 InstructionType::JUMP_CONDITIONAL_SHORT_INSTR => {
-                    data = data.offset(Self::jump_conditional_short(this, data) as isize);
+                    data = data.offset(self.jump_conditional_short(data) as isize);
                 }
                 InstructionType::REGISTER_INSTR => {
-                    Self::append_to_buffer(
-                        this,
-                        c"%s%c %s".as_ptr(),
+                    self.append_to_buffer(
+                        c"%s%c %s".p(),
                         rt::va!(
-                            (*idesc).mnem,
-                            Self::operand_size_code(this) as i32,
-                            Self::name_of_cpu_register(this, Self::base_reg(this, (current & 7) as i32))
+                            idesc.mnem,
+                            self.operand_size_code() as i32,
+                            self.name_of_cpu_register(self.base_reg((current & 7) as i32))
                         ),
                     );
                     data = data.add(1);
                 }
                 InstructionType::PUSHPOP_INSTR => {
-                    Self::append_to_buffer(
-                        this,
-                        c"%s %s".as_ptr(),
-                        rt::va!(
-                            (*idesc).mnem,
-                            Self::name_of_cpu_register(this, Self::base_reg(this, (current & 7) as i32))
-                        ),
+                    self.append_to_buffer(
+                        c"%s %s".p(),
+                        rt::va!(idesc.mnem, self.name_of_cpu_register(self.base_reg((current & 7) as i32))),
                     );
                     data = data.add(1);
                 }
                 InstructionType::MOVE_REG_INSTR => {
-                    let addr: *mut u8;
-                    match Self::operand_size(this) {
+                    let addr: Ptr<u8>;
+                    match self.operand_size() {
                         DisassemblerX64OperandSize::OPERAND_WORD_SIZE => {
-                            addr = imm16(data.add(1)) as usize as *mut u8;
+                            addr = Ptr::new(imm16(data.add(1)) as usize as *mut u8);
                             data = data.add(3);
                         }
                         DisassemblerX64OperandSize::OPERAND_DOUBLEWORD_SIZE => {
-                            addr = imm32_u(data.add(1)) as usize as *mut u8;
+                            addr = Ptr::new(imm32_u(data.add(1)) as usize as *mut u8);
                             data = data.add(5);
                         }
                         DisassemblerX64OperandSize::OPERAND_QUADWORD_SIZE => {
-                            addr = imm64(data.add(1)) as usize as *mut u8;
+                            addr = Ptr::new(imm64(data.add(1)) as usize as *mut u8);
                             data = data.add(9);
                         }
                         _ => {
                             unreachable!();
                         }
                     }
-                    Self::append_to_buffer(
-                        this,
-                        c"mov%c %s,%s".as_ptr(),
+                    self.append_to_buffer(
+                        c"mov%c %s,%s".p(),
                         rt::va!(
-                            Self::operand_size_code(this) as i32,
-                            Self::name_of_cpu_register(this, Self::base_reg(this, (current & 7) as i32)),
-                            Self::name_of_address(this, addr)
+                            self.operand_size_code() as i32,
+                            self.name_of_cpu_register(self.base_reg((current & 7) as i32)),
+                            self.name_of_address(addr)
                         ),
                     );
                 }
                 InstructionType::CALL_JUMP_INSTR => {
                     let mut addr = data.offset(imm32(data.add(1)) as isize).add(5);
-                    Self::append_to_buffer(
-                        this,
-                        c"%s %s".as_ptr(),
-                        rt::va!((*idesc).mnem, Self::name_of_address(this, addr)),
-                    );
+                    self.append_to_buffer(c"%s %s".p(), rt::va!(idesc.mnem, self.name_of_address(addr)));
                     data = data.add(5);
                 }
                 InstructionType::SHORT_IMMEDIATE_INSTR => {
                     let imm: i32;
-                    if matches!(Self::operand_size(this), DisassemblerX64OperandSize::OPERAND_WORD_SIZE) {
+                    if matches!(self.operand_size(), DisassemblerX64OperandSize::OPERAND_WORD_SIZE) {
                         imm = imm16(data.add(1)) as i32;
                         data = data.add(3);
                     } else {
                         imm = imm32(data.add(1));
                         data = data.add(5);
                     }
-                    Self::append_to_buffer(this, c"%s rax,0x%x".as_ptr(), rt::va!((*idesc).mnem, imm));
+                    self.append_to_buffer(c"%s rax,0x%x".p(), rt::va!(idesc.mnem, imm));
                 }
                 InstructionType::NO_INSTR => {
                     processed = false;
@@ -6381,28 +5490,23 @@ impl DisassemblerX64 {
             let on = *data;
             match on {
                 194 => {
-                    Self::append_to_buffer(this, c"ret 0x%x".as_ptr(), rt::va!(imm16_u(data.add(1)) as i32));
+                    self.append_to_buffer(c"ret 0x%x".p(), rt::va!(imm16_u(data.add(1)) as i32));
                     data = data.add(3);
                 }
                 // fall through
                 105 | 107 => {
                     let mut count: i32 = 1;
-                    count = count.wrapping_add(Self::print_operands(
-                        this,
-                        c"imul".as_ptr(),
+                    count = count.wrapping_add(self.print_operands(
+                        c"imul".p(),
                         REG_OPER_OP_ORDER,
                         data.offset(count as isize),
                     ));
-                    Self::append_to_buffer(this, c",0x".as_ptr(), rt::va!());
+                    self.append_to_buffer(c",0x".p(), rt::va!());
                     if *data == 0x69 {
-                        count = count.wrapping_add(Self::print_immediate(
-                            this,
-                            data.offset(count as isize),
-                            Self::operand_size(this),
-                        ));
+                        count =
+                            count.wrapping_add(self.print_immediate(data.offset(count as isize), self.operand_size()));
                     } else {
-                        count = count.wrapping_add(Self::print_immediate(
-                            this,
+                        count = count.wrapping_add(self.print_immediate(
                             data.offset(count as isize),
                             DisassemblerX64OperandSize::OPERAND_BYTE_SIZE,
                         ));
@@ -6413,16 +5517,16 @@ impl DisassemblerX64 {
                 // 0x81 with sign extension bit set
                 128 | 129 | 131 => {
                     if on == 128 {
-                        (*this).byte_size_operand = true;
+                        self.m().byte_size_operand = true;
                     }
-                    data = data.offset(Self::print_immediate_op(this, data) as isize);
+                    data = data.offset(self.print_immediate_op(data) as isize);
                 }
                 15 => {
                     // Check for three-byte opcodes, 0x0F38 or 0x0F3A.
                     if *data.add(1) == 0x38 || *data.add(1) == 0x3A {
-                        data = data.offset(Self::three_byte_opcode_instruction(this, data) as isize);
+                        data = data.offset(self.three_byte_opcode_instruction(data) as isize);
                     } else {
-                        data = data.offset(Self::two_byte_opcode_instruction(this, data) as isize);
+                        data = data.offset(self.two_byte_opcode_instruction(data) as isize);
                     }
                 }
                 143 => {
@@ -6430,10 +5534,10 @@ impl DisassemblerX64 {
                     let mut mod_: i32 = 0;
                     let mut regop: i32 = 0;
                     let mut rm: i32 = 0;
-                    Self::get_modrm(this, *data, &raw mut mod_, &raw mut regop, &raw mut rm);
+                    self.get_modrm(*data, mod_.p(), regop.p(), rm.p());
                     if regop == 0 {
-                        Self::append_to_buffer(this, c"pop ".as_ptr(), rt::va!());
-                        data = data.offset(Self::print_right_operand(this, data) as isize);
+                        self.append_to_buffer(c"pop ".p(), rt::va!());
+                        data = data.offset(self.print_right_operand(data) as isize);
                     }
                 }
                 255 => {
@@ -6441,25 +5545,21 @@ impl DisassemblerX64 {
                     let mut mod_: i32 = 0;
                     let mut regop: i32 = 0;
                     let mut rm: i32 = 0;
-                    Self::get_modrm(this, *data, &raw mut mod_, &raw mut regop, &raw mut rm);
-                    let mnem: *const i8 = match regop {
-                        0 => c"inc".as_ptr(),
-                        1 => c"dec".as_ptr(),
-                        2 => c"call".as_ptr(),
-                        4 => c"jmp".as_ptr(),
-                        6 => c"push".as_ptr(),
-                        _ => c"???".as_ptr(),
+                    self.get_modrm(*data, mod_.p(), regop.p(), rm.p());
+                    let mnem: Ptr<i8> = match regop {
+                        0 => c"inc".p(),
+                        1 => c"dec".p(),
+                        2 => c"call".p(),
+                        4 => c"jmp".p(),
+                        6 => c"push".p(),
+                        _ => c"???".p(),
                     };
                     if regop <= 1 {
-                        Self::append_to_buffer(
-                            this,
-                            c"%s%c ".as_ptr(),
-                            rt::va!(mnem, Self::operand_size_code(this) as i32),
-                        );
+                        self.append_to_buffer(c"%s%c ".p(), rt::va!(mnem, self.operand_size_code() as i32));
                     } else {
-                        Self::append_to_buffer(this, c"%s ".as_ptr(), rt::va!(mnem));
+                        self.append_to_buffer(c"%s ".p(), rt::va!(mnem));
                     }
-                    data = data.offset(Self::print_right_operand(this, data) as isize);
+                    data = data.offset(self.print_right_operand(data) as isize);
                 }
                 // imm32, fall through
                 // imm8
@@ -6467,19 +5567,19 @@ impl DisassemblerX64 {
                     let is_byte = *data == 0xC6;
                     data = data.add(1);
                     if is_byte {
-                        Self::append_to_buffer(this, c"movb ".as_ptr(), rt::va!());
-                        data = data.offset(Self::print_right_byte_operand(this, data) as isize);
+                        self.append_to_buffer(c"movb ".p(), rt::va!());
+                        data = data.offset(self.print_right_byte_operand(data) as isize);
                         let mut imm = *data as i32;
-                        Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(imm));
+                        self.append_to_buffer(c",0x%x".p(), rt::va!(imm));
                         data = data.add(1);
                     } else {
-                        Self::append_to_buffer(this, c"mov%c ".as_ptr(), rt::va!(Self::operand_size_code(this) as i32));
-                        data = data.offset(Self::print_right_operand(this, data) as isize);
-                        if matches!(Self::operand_size(this), DisassemblerX64OperandSize::OPERAND_WORD_SIZE) {
-                            Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(imm16(data) as i32));
+                        self.append_to_buffer(c"mov%c ".p(), rt::va!(self.operand_size_code() as i32));
+                        data = data.offset(self.print_right_operand(data) as isize);
+                        if matches!(self.operand_size(), DisassemblerX64OperandSize::OPERAND_WORD_SIZE) {
+                            self.append_to_buffer(c",0x%x".p(), rt::va!(imm16(data) as i32));
                             data = data.add(2);
                         } else {
-                            Self::append_to_buffer(this, c",0x%x".as_ptr(), rt::va!(imm32(data)));
+                            self.append_to_buffer(c",0x%x".p(), rt::va!(imm32(data)));
                             data = data.add(4);
                         }
                     }
@@ -6492,32 +5592,27 @@ impl DisassemblerX64 {
                     let mut regop: i32 = 0;
                     let mut rm: i32 = 0;
                     data = data.add(1);
-                    Self::get_modrm(this, *data, &raw mut mod_, &raw mut regop, &raw mut rm);
+                    self.get_modrm(*data, mod_.p(), regop.p(), rm.p());
                     if is_byte {
-                        Self::append_to_buffer(this, c"movb ".as_ptr(), rt::va!());
-                        data = data.offset(Self::print_right_byte_operand(this, data) as isize);
-                        Self::append_to_buffer(
-                            this,
-                            c",%s".as_ptr(),
-                            rt::va!(Self::name_of_byte_cpu_register(this, regop)),
-                        );
+                        self.append_to_buffer(c"movb ".p(), rt::va!());
+                        data = data.offset(self.print_right_byte_operand(data) as isize);
+                        self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_byte_cpu_register(regop)));
                     } else {
-                        Self::append_to_buffer(this, c"mov%c ".as_ptr(), rt::va!(Self::operand_size_code(this) as i32));
-                        data = data.offset(Self::print_right_operand(this, data) as isize);
-                        Self::append_to_buffer(this, c",%s".as_ptr(), rt::va!(Self::name_of_cpu_register(this, regop)));
+                        self.append_to_buffer(c"mov%c ".p(), rt::va!(self.operand_size_code() as i32));
+                        data = data.offset(self.print_right_operand(data) as isize);
+                        self.append_to_buffer(c",%s".p(), rt::va!(self.name_of_cpu_register(regop)));
                     }
                 }
                 144 | 145 | 146 | 147 | 148 | 149 | 150 | 151 => {
-                    let reg = (*data & 7) as i32 | if Self::rex_b(this) { 8 } else { 0 };
-                    if (*this).group_1_prefix == 0xF3 && *data == 0x90 {
-                        Self::append_to_buffer(this, c"pause".as_ptr(), rt::va!());
+                    let reg = (*data & 7) as i32 | if self.rex_b() { 8 } else { 0 };
+                    if self.group_1_prefix == 0xF3 && *data == 0x90 {
+                        self.append_to_buffer(c"pause".p(), rt::va!());
                     } else if reg == 0 {
-                        Self::append_to_buffer(this, c"nop".as_ptr(), rt::va!()); // Common name for xchg rax,rax.
+                        self.append_to_buffer(c"nop".p(), rt::va!()); // Common name for xchg rax,rax.
                     } else {
-                        Self::append_to_buffer(
-                            this,
-                            c"xchg%c rax,%s".as_ptr(),
-                            rt::va!(Self::operand_size_code(this) as i32, Self::name_of_cpu_register(this, reg)),
+                        self.append_to_buffer(
+                            c"xchg%c rax,%s".p(),
+                            rt::va!(self.operand_size_code() as i32, self.name_of_cpu_register(reg)),
                         );
                     }
                     data = data.add(1);
@@ -6527,29 +5622,19 @@ impl DisassemblerX64 {
                     let opcode = *data;
                     data = data.add(1);
                     let is_32bit = opcode >= 0xB8;
-                    let reg = (opcode & 7) as i32 | if Self::rex_b(this) { 8 } else { 0 };
+                    let reg = (opcode & 7) as i32 | if self.rex_b() { 8 } else { 0 };
                     if is_32bit {
-                        Self::append_to_buffer(
-                            this,
-                            c"mov%c %s,".as_ptr(),
-                            rt::va!(Self::operand_size_code(this) as i32, Self::name_of_cpu_register(this, reg)),
+                        self.append_to_buffer(
+                            c"mov%c %s,".p(),
+                            rt::va!(self.operand_size_code() as i32, self.name_of_cpu_register(reg)),
                         );
-                        data = data.offset(Self::print_immediate(
-                            this,
-                            data,
-                            DisassemblerX64OperandSize::OPERAND_DOUBLEWORD_SIZE,
-                        ) as isize);
+                        data = data
+                            .offset(self.print_immediate(data, DisassemblerX64OperandSize::OPERAND_DOUBLEWORD_SIZE)
+                                as isize);
                     } else {
-                        Self::append_to_buffer(
-                            this,
-                            c"movb %s,".as_ptr(),
-                            rt::va!(Self::name_of_byte_cpu_register(this, reg)),
-                        );
-                        data = data.offset(Self::print_immediate(
-                            this,
-                            data,
-                            DisassemblerX64OperandSize::OPERAND_BYTE_SIZE,
-                        ) as isize);
+                        self.append_to_buffer(c"movb %s,".p(), rt::va!(self.name_of_byte_cpu_register(reg)));
+                        data = data
+                            .offset(self.print_immediate(data, DisassemblerX64OperandSize::OPERAND_BYTE_SIZE) as isize);
                     }
                 }
                 254 => {
@@ -6557,61 +5642,63 @@ impl DisassemblerX64 {
                     let mut mod_: i32 = 0;
                     let mut regop: i32 = 0;
                     let mut rm: i32 = 0;
-                    Self::get_modrm(this, *data, &raw mut mod_, &raw mut regop, &raw mut rm);
+                    self.get_modrm(*data, mod_.p(), regop.p(), rm.p());
                     if regop == 1 {
-                        Self::append_to_buffer(this, c"decb ".as_ptr(), rt::va!());
-                        data = data.offset(Self::print_right_byte_operand(this, data) as isize);
+                        self.append_to_buffer(c"decb ".p(), rt::va!());
+                        data = data.offset(self.print_right_byte_operand(data) as isize);
                     } else {
-                        Self::unimplemented_instruction(this);
+                        self.unimplemented_instruction();
                     }
                 }
                 104 => {
-                    Self::append_to_buffer(this, c"push 0x%x".as_ptr(), rt::va!(imm32(data.add(1))));
+                    self.append_to_buffer(c"push 0x%x".p(), rt::va!(imm32(data.add(1))));
                     data = data.add(5);
                 }
                 106 => {
-                    Self::append_to_buffer(this, c"push 0x%x".as_ptr(), rt::va!(imm8(data.add(1)) as i32));
+                    self.append_to_buffer(c"push 0x%x".p(), rt::va!(imm8(data.add(1)) as i32));
                     data = data.add(2);
                 }
                 // Fall through.
                 161 | 163 => {
-                    match Self::operand_size(this) {
+                    match self.operand_size() {
                         DisassemblerX64OperandSize::OPERAND_DOUBLEWORD_SIZE => {
-                            let memory_location = Self::name_of_address(this, imm32(data.add(1)) as usize as *mut u8);
+                            let memory_location =
+                                self.name_of_address(Ptr::new(imm32(data.add(1)) as usize as *mut u8));
                             if *data == 0xA1 {
                                 // Opcode 0xA1
-                                Self::append_to_buffer(this, c"movzxlq rax,(%s)".as_ptr(), rt::va!(memory_location));
+                                self.append_to_buffer(c"movzxlq rax,(%s)".p(), rt::va!(memory_location));
                             } else {
                                 // Opcode 0xA3
-                                Self::append_to_buffer(this, c"movzxlq (%s),rax".as_ptr(), rt::va!(memory_location));
+                                self.append_to_buffer(c"movzxlq (%s),rax".p(), rt::va!(memory_location));
                             }
                             data = data.add(5);
                         }
                         DisassemblerX64OperandSize::OPERAND_QUADWORD_SIZE => {
                             // New x64 instruction mov rax,(imm_64).
-                            let memory_location = Self::name_of_address(this, imm64(data.add(1)) as usize as *mut u8);
+                            let memory_location =
+                                self.name_of_address(Ptr::new(imm64(data.add(1)) as usize as *mut u8));
                             if *data == 0xA1 {
                                 // Opcode 0xA1
-                                Self::append_to_buffer(this, c"movq rax,(%s)".as_ptr(), rt::va!(memory_location));
+                                self.append_to_buffer(c"movq rax,(%s)".p(), rt::va!(memory_location));
                             } else {
                                 // Opcode 0xA3
-                                Self::append_to_buffer(this, c"movq (%s),rax".as_ptr(), rt::va!(memory_location));
+                                self.append_to_buffer(c"movq (%s),rax".p(), rt::va!(memory_location));
                             }
                             data = data.add(9);
                         }
                         _ => {
-                            Self::unimplemented_instruction(this);
+                            self.unimplemented_instruction();
                             data = data.add(2);
                         }
                     }
                 }
                 168 => {
-                    Self::append_to_buffer(this, c"test al,0x%x".as_ptr(), rt::va!(imm8_u(data.add(1)) as i32));
+                    self.append_to_buffer(c"test al,0x%x".p(), rt::va!(imm8_u(data.add(1)) as i32));
                     data = data.add(2);
                 }
                 169 => {
                     let value: isize;
-                    match Self::operand_size(this) {
+                    match self.operand_size() {
                         DisassemblerX64OperandSize::OPERAND_WORD_SIZE => {
                             value = imm16_u(data.add(1)) as isize;
                             data = data.add(3);
@@ -6628,22 +5715,18 @@ impl DisassemblerX64 {
                             unreachable!();
                         }
                     }
-                    Self::append_to_buffer(
-                        this,
-                        c"test%c rax,0x%lx".as_ptr(),
-                        rt::va!(Self::operand_size_code(this) as i32, value),
-                    );
+                    self.append_to_buffer(c"test%c rax,0x%lx".p(), rt::va!(self.operand_size_code() as i32, value));
                 }
                 // fall through
                 // fall through
                 209 | 211 | 193 => {
-                    data = data.offset(Self::shift_instruction(this, data) as isize);
+                    data = data.offset(self.shift_instruction(data) as isize);
                 }
                 // fall through
                 // fall through
                 208 | 210 | 192 => {
-                    (*this).byte_size_operand = true;
-                    data = data.offset(Self::shift_instruction(this, data) as isize);
+                    self.m().byte_size_operand = true;
+                    data = data.offset(self.shift_instruction(data) as isize);
                 }
                 // fall through
                 // fall through
@@ -6652,33 +5735,33 @@ impl DisassemblerX64 {
                 // fall through
                 // fall through
                 217 | 218 | 219 | 220 | 221 | 222 | 223 => {
-                    data = data.offset(Self::fpu_instruction(this, data) as isize);
+                    data = data.offset(self.fpu_instruction(data) as isize);
                 }
                 235 => {
-                    data = data.offset(Self::jump_short(this, data) as isize);
+                    data = data.offset(self.jump_short(data) as isize);
                 }
                 246 | 247 => {
                     if on == 246 {
-                        (*this).byte_size_operand = true;
+                        self.m().byte_size_operand = true;
                     }
-                    data = data.offset(Self::f6_f7_instruction(this, data) as isize);
+                    data = data.offset(self.f6_f7_instruction(data) as isize);
                 }
                 44 => {
-                    Self::append_to_buffer(this, c"subb al,0x%x".as_ptr(), rt::va!(imm8_u(data.add(1)) as i32));
+                    self.append_to_buffer(c"subb al,0x%x".p(), rt::va!(imm8_u(data.add(1)) as i32));
                     data = data.add(2);
                 }
                 60 => {
-                    Self::append_to_buffer(this, c"cmpb al,0x%x".as_ptr(), rt::va!(imm8(data.add(1)) as i32));
+                    self.append_to_buffer(c"cmpb al,0x%x".p(), rt::va!(imm8(data.add(1)) as i32));
                     data = data.add(2);
                 }
                 _ => {
-                    Self::unimplemented_instruction(this);
+                    self.unimplemented_instruction();
                     data = data.add(1);
                 }
             }
         } // !processed
-        if ((*this).tmp_buffer_pos as usize) < size_of::<array<i8, 128>>() {
-            *array::index_mut(&raw mut (*this).tmp_buffer, (*this).tmp_buffer_pos as usize) = 0;
+        if (self.tmp_buffer_pos as usize) < size_of::<array<i8, 128>>() {
+            *self.tmp_buffer.index_mut(self.tmp_buffer_pos as usize).m() = 0;
         }
         let instr_len = rt::ptr_diff(data, instr) as i32;
         rt::dcheck!(instr_len > 0); // Ensure progress.
@@ -6687,8 +5770,8 @@ impl DisassemblerX64 {
         let mut bp = instr;
         while bp < data {
             outp = outp.wrapping_add(snprintf(
-                <span<i8>>::from_value(out_buffer.add(outp as usize)),
-                c"%02x".as_ptr(),
+                span::from_value(out_buffer.add(outp as usize)),
+                c"%02x".p(),
                 rt::va!(*bp as i32),
             ));
             bp = bp.add(1);
@@ -6696,16 +5779,12 @@ impl DisassemblerX64 {
         // Indent instruction, leaving space for 10 bytes, i.e. 20 characters in hex.
         // 10-byte mov is (probably) the largest we emit.
         while outp < 20 {
-            outp = outp.wrapping_add(snprintf(
-                <span<i8>>::from_value(out_buffer.add(outp as usize)),
-                c"  ".as_ptr(),
-                rt::va!(),
-            ));
+            outp = outp.wrapping_add(snprintf(span::from_value(out_buffer.add(outp as usize)), c"  ".p(), rt::va!()));
         }
         outp = outp.wrapping_add(snprintf(
-            <span<i8>>::from_value(out_buffer.add(outp as usize)),
-            c" %s".as_ptr(),
-            rt::va!(array::data_mut(&raw mut (*this).tmp_buffer)),
+            span::from_value(out_buffer.add(outp as usize)),
+            c" %s".p(),
+            rt::va!(self.tmp_buffer.data_mut()),
         ));
         instr_len
     }
@@ -6713,147 +5792,147 @@ impl DisassemblerX64 {
 
 // ------------------------------------------------------------------------------
 
-pub static CPU_REGS: rt::Const<[*const i8; 16]> = rt::Const::new([
-    c"rax".as_ptr(),
-    c"rcx".as_ptr(),
-    c"rdx".as_ptr(),
-    c"rbx".as_ptr(),
-    c"rsp".as_ptr(),
-    c"rbp".as_ptr(),
-    c"rsi".as_ptr(),
-    c"rdi".as_ptr(),
-    c"r8".as_ptr(),
-    c"r9".as_ptr(),
-    c"r10".as_ptr(),
-    c"r11".as_ptr(),
-    c"r12".as_ptr(),
-    c"r13".as_ptr(),
-    c"r14".as_ptr(),
-    c"r15".as_ptr(),
+pub static CPU_REGS: rt::Const<[Ptr<i8>; 16]> = rt::Const::new([
+    Ptr::new(c"rax".as_ptr()),
+    Ptr::new(c"rcx".as_ptr()),
+    Ptr::new(c"rdx".as_ptr()),
+    Ptr::new(c"rbx".as_ptr()),
+    Ptr::new(c"rsp".as_ptr()),
+    Ptr::new(c"rbp".as_ptr()),
+    Ptr::new(c"rsi".as_ptr()),
+    Ptr::new(c"rdi".as_ptr()),
+    Ptr::new(c"r8".as_ptr()),
+    Ptr::new(c"r9".as_ptr()),
+    Ptr::new(c"r10".as_ptr()),
+    Ptr::new(c"r11".as_ptr()),
+    Ptr::new(c"r12".as_ptr()),
+    Ptr::new(c"r13".as_ptr()),
+    Ptr::new(c"r14".as_ptr()),
+    Ptr::new(c"r15".as_ptr()),
 ]);
 
-pub static BYTE_CPU_REGS: rt::Const<[*const i8; 16]> = rt::Const::new([
-    c"al".as_ptr(),
-    c"cl".as_ptr(),
-    c"dl".as_ptr(),
-    c"bl".as_ptr(),
-    c"spl".as_ptr(),
-    c"bpl".as_ptr(),
-    c"sil".as_ptr(),
-    c"dil".as_ptr(),
-    c"r8l".as_ptr(),
-    c"r9l".as_ptr(),
-    c"r10l".as_ptr(),
-    c"r11l".as_ptr(),
-    c"r12l".as_ptr(),
-    c"r13l".as_ptr(),
-    c"r14l".as_ptr(),
-    c"r15l".as_ptr(),
+pub static BYTE_CPU_REGS: rt::Const<[Ptr<i8>; 16]> = rt::Const::new([
+    Ptr::new(c"al".as_ptr()),
+    Ptr::new(c"cl".as_ptr()),
+    Ptr::new(c"dl".as_ptr()),
+    Ptr::new(c"bl".as_ptr()),
+    Ptr::new(c"spl".as_ptr()),
+    Ptr::new(c"bpl".as_ptr()),
+    Ptr::new(c"sil".as_ptr()),
+    Ptr::new(c"dil".as_ptr()),
+    Ptr::new(c"r8l".as_ptr()),
+    Ptr::new(c"r9l".as_ptr()),
+    Ptr::new(c"r10l".as_ptr()),
+    Ptr::new(c"r11l".as_ptr()),
+    Ptr::new(c"r12l".as_ptr()),
+    Ptr::new(c"r13l".as_ptr()),
+    Ptr::new(c"r14l".as_ptr()),
+    Ptr::new(c"r15l".as_ptr()),
 ]);
 
-pub static XMM_REGS: rt::Const<[*const i8; 32]> = rt::Const::new([
-    c"xmm0".as_ptr(),
-    c"xmm1".as_ptr(),
-    c"xmm2".as_ptr(),
-    c"xmm3".as_ptr(),
-    c"xmm4".as_ptr(),
-    c"xmm5".as_ptr(),
-    c"xmm6".as_ptr(),
-    c"xmm7".as_ptr(),
-    c"xmm8".as_ptr(),
-    c"xmm9".as_ptr(),
-    c"xmm10".as_ptr(),
-    c"xmm11".as_ptr(),
-    c"xmm12".as_ptr(),
-    c"xmm13".as_ptr(),
-    c"xmm14".as_ptr(),
-    c"xmm15".as_ptr(),
-    c"xmm16".as_ptr(),
-    c"xmm17".as_ptr(),
-    c"xmm18".as_ptr(),
-    c"xmm19".as_ptr(),
-    c"xmm20".as_ptr(),
-    c"xmm21".as_ptr(),
-    c"xmm22".as_ptr(),
-    c"xmm23".as_ptr(),
-    c"xmm24".as_ptr(),
-    c"xmm25".as_ptr(),
-    c"xmm26".as_ptr(),
-    c"xmm27".as_ptr(),
-    c"xmm28".as_ptr(),
-    c"xmm29".as_ptr(),
-    c"xmm30".as_ptr(),
-    c"xmm31".as_ptr(),
+pub static XMM_REGS: rt::Const<[Ptr<i8>; 32]> = rt::Const::new([
+    Ptr::new(c"xmm0".as_ptr()),
+    Ptr::new(c"xmm1".as_ptr()),
+    Ptr::new(c"xmm2".as_ptr()),
+    Ptr::new(c"xmm3".as_ptr()),
+    Ptr::new(c"xmm4".as_ptr()),
+    Ptr::new(c"xmm5".as_ptr()),
+    Ptr::new(c"xmm6".as_ptr()),
+    Ptr::new(c"xmm7".as_ptr()),
+    Ptr::new(c"xmm8".as_ptr()),
+    Ptr::new(c"xmm9".as_ptr()),
+    Ptr::new(c"xmm10".as_ptr()),
+    Ptr::new(c"xmm11".as_ptr()),
+    Ptr::new(c"xmm12".as_ptr()),
+    Ptr::new(c"xmm13".as_ptr()),
+    Ptr::new(c"xmm14".as_ptr()),
+    Ptr::new(c"xmm15".as_ptr()),
+    Ptr::new(c"xmm16".as_ptr()),
+    Ptr::new(c"xmm17".as_ptr()),
+    Ptr::new(c"xmm18".as_ptr()),
+    Ptr::new(c"xmm19".as_ptr()),
+    Ptr::new(c"xmm20".as_ptr()),
+    Ptr::new(c"xmm21".as_ptr()),
+    Ptr::new(c"xmm22".as_ptr()),
+    Ptr::new(c"xmm23".as_ptr()),
+    Ptr::new(c"xmm24".as_ptr()),
+    Ptr::new(c"xmm25".as_ptr()),
+    Ptr::new(c"xmm26".as_ptr()),
+    Ptr::new(c"xmm27".as_ptr()),
+    Ptr::new(c"xmm28".as_ptr()),
+    Ptr::new(c"xmm29".as_ptr()),
+    Ptr::new(c"xmm30".as_ptr()),
+    Ptr::new(c"xmm31".as_ptr()),
 ]);
 
-pub static YMM_REGS: rt::Const<[*const i8; 32]> = rt::Const::new([
-    c"ymm0".as_ptr(),
-    c"ymm1".as_ptr(),
-    c"ymm2".as_ptr(),
-    c"ymm3".as_ptr(),
-    c"ymm4".as_ptr(),
-    c"ymm5".as_ptr(),
-    c"ymm6".as_ptr(),
-    c"ymm7".as_ptr(),
-    c"ymm8".as_ptr(),
-    c"ymm9".as_ptr(),
-    c"ymm10".as_ptr(),
-    c"ymm11".as_ptr(),
-    c"ymm12".as_ptr(),
-    c"ymm13".as_ptr(),
-    c"ymm14".as_ptr(),
-    c"ymm15".as_ptr(),
-    c"ymm16".as_ptr(),
-    c"ymm17".as_ptr(),
-    c"ymm18".as_ptr(),
-    c"ymm19".as_ptr(),
-    c"ymm20".as_ptr(),
-    c"ymm21".as_ptr(),
-    c"ymm22".as_ptr(),
-    c"ymm23".as_ptr(),
-    c"ymm24".as_ptr(),
-    c"ymm25".as_ptr(),
-    c"ymm26".as_ptr(),
-    c"ymm27".as_ptr(),
-    c"ymm28".as_ptr(),
-    c"ymm29".as_ptr(),
-    c"ymm30".as_ptr(),
-    c"ymm31".as_ptr(),
+pub static YMM_REGS: rt::Const<[Ptr<i8>; 32]> = rt::Const::new([
+    Ptr::new(c"ymm0".as_ptr()),
+    Ptr::new(c"ymm1".as_ptr()),
+    Ptr::new(c"ymm2".as_ptr()),
+    Ptr::new(c"ymm3".as_ptr()),
+    Ptr::new(c"ymm4".as_ptr()),
+    Ptr::new(c"ymm5".as_ptr()),
+    Ptr::new(c"ymm6".as_ptr()),
+    Ptr::new(c"ymm7".as_ptr()),
+    Ptr::new(c"ymm8".as_ptr()),
+    Ptr::new(c"ymm9".as_ptr()),
+    Ptr::new(c"ymm10".as_ptr()),
+    Ptr::new(c"ymm11".as_ptr()),
+    Ptr::new(c"ymm12".as_ptr()),
+    Ptr::new(c"ymm13".as_ptr()),
+    Ptr::new(c"ymm14".as_ptr()),
+    Ptr::new(c"ymm15".as_ptr()),
+    Ptr::new(c"ymm16".as_ptr()),
+    Ptr::new(c"ymm17".as_ptr()),
+    Ptr::new(c"ymm18".as_ptr()),
+    Ptr::new(c"ymm19".as_ptr()),
+    Ptr::new(c"ymm20".as_ptr()),
+    Ptr::new(c"ymm21".as_ptr()),
+    Ptr::new(c"ymm22".as_ptr()),
+    Ptr::new(c"ymm23".as_ptr()),
+    Ptr::new(c"ymm24".as_ptr()),
+    Ptr::new(c"ymm25".as_ptr()),
+    Ptr::new(c"ymm26".as_ptr()),
+    Ptr::new(c"ymm27".as_ptr()),
+    Ptr::new(c"ymm28".as_ptr()),
+    Ptr::new(c"ymm29".as_ptr()),
+    Ptr::new(c"ymm30".as_ptr()),
+    Ptr::new(c"ymm31".as_ptr()),
 ]);
 
-pub static ZMM_REGS: rt::Const<[*const i8; 32]> = rt::Const::new([
-    c"zmm0".as_ptr(),
-    c"zmm1".as_ptr(),
-    c"zmm2".as_ptr(),
-    c"zmm3".as_ptr(),
-    c"zmm4".as_ptr(),
-    c"zmm5".as_ptr(),
-    c"zmm6".as_ptr(),
-    c"zmm7".as_ptr(),
-    c"zmm8".as_ptr(),
-    c"zmm9".as_ptr(),
-    c"zmm10".as_ptr(),
-    c"zmm11".as_ptr(),
-    c"zmm12".as_ptr(),
-    c"zmm13".as_ptr(),
-    c"zmm14".as_ptr(),
-    c"zmm15".as_ptr(),
-    c"zmm16".as_ptr(),
-    c"zmm17".as_ptr(),
-    c"zmm18".as_ptr(),
-    c"zmm19".as_ptr(),
-    c"zmm20".as_ptr(),
-    c"zmm21".as_ptr(),
-    c"zmm22".as_ptr(),
-    c"zmm23".as_ptr(),
-    c"zmm24".as_ptr(),
-    c"zmm25".as_ptr(),
-    c"zmm26".as_ptr(),
-    c"zmm27".as_ptr(),
-    c"zmm28".as_ptr(),
-    c"zmm29".as_ptr(),
-    c"zmm30".as_ptr(),
-    c"zmm31".as_ptr(),
+pub static ZMM_REGS: rt::Const<[Ptr<i8>; 32]> = rt::Const::new([
+    Ptr::new(c"zmm0".as_ptr()),
+    Ptr::new(c"zmm1".as_ptr()),
+    Ptr::new(c"zmm2".as_ptr()),
+    Ptr::new(c"zmm3".as_ptr()),
+    Ptr::new(c"zmm4".as_ptr()),
+    Ptr::new(c"zmm5".as_ptr()),
+    Ptr::new(c"zmm6".as_ptr()),
+    Ptr::new(c"zmm7".as_ptr()),
+    Ptr::new(c"zmm8".as_ptr()),
+    Ptr::new(c"zmm9".as_ptr()),
+    Ptr::new(c"zmm10".as_ptr()),
+    Ptr::new(c"zmm11".as_ptr()),
+    Ptr::new(c"zmm12".as_ptr()),
+    Ptr::new(c"zmm13".as_ptr()),
+    Ptr::new(c"zmm14".as_ptr()),
+    Ptr::new(c"zmm15".as_ptr()),
+    Ptr::new(c"zmm16".as_ptr()),
+    Ptr::new(c"zmm17".as_ptr()),
+    Ptr::new(c"zmm18".as_ptr()),
+    Ptr::new(c"zmm19".as_ptr()),
+    Ptr::new(c"zmm20".as_ptr()),
+    Ptr::new(c"zmm21".as_ptr()),
+    Ptr::new(c"zmm22".as_ptr()),
+    Ptr::new(c"zmm23".as_ptr()),
+    Ptr::new(c"zmm24".as_ptr()),
+    Ptr::new(c"zmm25".as_ptr()),
+    Ptr::new(c"zmm26".as_ptr()),
+    Ptr::new(c"zmm27".as_ptr()),
+    Ptr::new(c"zmm28".as_ptr()),
+    Ptr::new(c"zmm29".as_ptr()),
+    Ptr::new(c"zmm30".as_ptr()),
+    Ptr::new(c"zmm31".as_ptr()),
 ]);
 
 const _: () = assert!(rt::len(CPU_REGS.p()) == 16);
@@ -6867,36 +5946,32 @@ const _: () = assert!(rt::len(YMM_REGS.p()) == 32);
 const _: () = assert!(rt::len(ZMM_REGS.p()) == 32);
 
 impl NameConverter {
-    pub unsafe fn name_of_address(this: *const Self, addr: *mut u8) -> *const i8 {
-        snprintf(
-            <span<i8>>::from_array_mut::<128, _>(&raw mut (*(this as *mut Self)).tmp_buffer),
-            c"%p".as_ptr(),
-            rt::va!(addr as *mut rt::c_void),
-        );
-        array::data_mut(&raw mut (*(this as *mut Self)).tmp_buffer)
+    pub unsafe fn name_of_address(&self, addr: Ptr<u8>) -> Ptr<i8> {
+        snprintf(span::from_array_mut(self.tmp_buffer.p()), c"%p".p(), rt::va!(addr.cast::<rt::c_void>()));
+        self.tmp_buffer.data_mut()
     }
 
-    pub unsafe fn name_of_constant(this: *const Self, addr: *mut u8) -> *const i8 { Self::name_of_address(this, addr) }
+    pub unsafe fn name_of_constant(&self, addr: Ptr<u8>) -> Ptr<i8> { self.name_of_address(addr) }
 
-    pub unsafe fn name_of_cpu_register(this: *const Self, reg: i32) -> *const i8 {
+    pub unsafe fn name_of_cpu_register(&self, reg: i32) -> Ptr<i8> {
         if 0 <= reg && reg < 16 {
-            return *(CPU_REGS.p() as *const *const i8).offset(reg as isize);
+            return *CPU_REGS.p().cast::<Ptr<i8>>().offset(reg as isize);
         }
-        c"noreg".as_ptr()
+        c"noreg".p()
     }
 
-    pub unsafe fn name_of_byte_cpu_register(this: *const Self, reg: i32) -> *const i8 {
+    pub unsafe fn name_of_byte_cpu_register(&self, reg: i32) -> Ptr<i8> {
         if 0 <= reg && reg < 16 {
-            return *(BYTE_CPU_REGS.p() as *const *const i8).offset(reg as isize);
+            return *BYTE_CPU_REGS.p().cast::<Ptr<i8>>().offset(reg as isize);
         }
-        c"noreg".as_ptr()
+        c"noreg".p()
     }
 
-    pub unsafe fn name_of_xmm_register(this: *const Self, reg: i32) -> *const i8 {
+    pub unsafe fn name_of_xmm_register(&self, reg: i32) -> Ptr<i8> {
         if 0 <= reg && reg < 32 {
-            return *(XMM_REGS.p() as *const *const i8).offset(reg as isize);
+            return *XMM_REGS.p().cast::<Ptr<i8>>().offset(reg as isize);
         }
-        c"noxmmreg".as_ptr()
+        c"noxmmreg".p()
     }
 }
 
@@ -6906,22 +5981,22 @@ impl NameConverter {
 /// Forward-declare NameOfYMMRegister/NameOfZMMRegister to keep their
 /// implementations with the NameConverter methods and register name arrays at
 /// bottom.
-pub unsafe fn name_of_ymm_register(reg: i32) -> *const i8 {
+pub unsafe fn name_of_ymm_register(reg: i32) -> Ptr<i8> {
     if 0 <= reg && reg < 32 {
-        return *(YMM_REGS.p() as *const *const i8).offset(reg as isize);
+        return *YMM_REGS.p().cast::<Ptr<i8>>().offset(reg as isize);
     }
-    c"noymmreg".as_ptr()
+    c"noymmreg".p()
 }
 
-pub unsafe fn name_of_zmm_register(reg: i32) -> *const i8 {
+pub unsafe fn name_of_zmm_register(reg: i32) -> Ptr<i8> {
     if 0 <= reg && reg < 32 {
-        return *(ZMM_REGS.p() as *const *const i8).offset(reg as isize);
+        return *ZMM_REGS.p().cast::<Ptr<i8>>().offset(reg as isize);
     }
-    c"nozmmreg".as_ptr()
+    c"nozmmreg".p()
 }
 
 impl NameConverter {
-    pub unsafe fn name_in_code(this: *const Self, addr: *mut u8) -> *const i8 {
+    pub unsafe fn name_in_code(&self, addr: Ptr<u8>) -> Ptr<i8> {
         // X64 does not embed debug strings at the moment.
         unreachable!()
     }
@@ -6930,11 +6005,11 @@ impl NameConverter {
 impl Disassembler {
     // ------------------------------------------------------------------------------
 
-    pub unsafe fn instruction_decode(this: *mut Self, buffer: Vector<i8>, instruction: *mut u8) -> i32 {
-        rt::local!(d = DisassemblerX64::construct((*this).converter, Self::unimplemented_opcode_action(this)));
-        let result = DisassemblerX64::instruction_decode(d, buffer, instruction);
-        if DisassemblerX64::hit_unimplemented_opcode(d) {
-            (*this).hit_unimplemented_opcode = true;
+    pub unsafe fn instruction_decode(&self, buffer: Vector<i8>, instruction: Ptr<u8>) -> i32 {
+        rt::local!(d = DisassemblerX64::construct(self.converter, self.unimplemented_opcode_action()));
+        let result = d.instruction_decode(buffer, instruction);
+        if d.hit_unimplemented_opcode() {
+            self.m().hit_unimplemented_opcode = true;
         }
         result
     }
@@ -6942,35 +6017,35 @@ impl Disassembler {
     /// Returns -1 if instruction does not mark the beginning of a constant pool,
     /// or the number of entries in the constant pool beginning here.
     /// The X64 assembler does not use constant pools.
-    pub unsafe fn constant_pool_size_at(this: *mut Self, instruction: *mut u8) -> i32 { -1 }
+    pub unsafe fn constant_pool_size_at(&self, instruction: Ptr<u8>) -> i32 { -1 }
 
     pub unsafe fn disassemble(
-        f: *mut IOFILE,
-        begin: *mut u8,
-        end: *mut u8,
+        f: Ptr<IOFILE>,
+        begin: Ptr<u8>,
+        end: Ptr<u8>,
         unimplemented_action: UnimplementedOpcodeAction,
     ) {
         rt::local!(converter = NameConverter::construct());
-        let mut d = Self::new(converter, unimplemented_action);
+        let d = Self::new(converter, unimplemented_action);
         let mut pc = begin;
         while pc < end {
             rt::local!(buffer, array<i8, 128>);
-            *array::index_mut(buffer, 0) = 0;
+            *buffer.index_mut(0).m() = 0;
             let prev_pc = pc;
-            pc = pc.offset(Self::instruction_decode(&raw mut d, Vector::from_array(buffer), pc) as isize);
-            rt::fprintf(f, c"%p".as_ptr(), rt::va!(prev_pc as *mut rt::c_void));
-            rt::fprintf(f, c"    ".as_ptr(), rt::va!());
+            pc = pc.offset(d.instruction_decode(Vector::from_array(buffer), pc) as isize);
+            rt::fprintf(f, c"%p".p(), rt::va!(prev_pc.cast::<rt::c_void>()));
+            rt::fprintf(f, c"    ".p(), rt::va!());
             let mut bp = prev_pc;
             while bp < pc {
-                rt::fprintf(f, c"%02x".as_ptr(), rt::va!(*bp as i32));
+                rt::fprintf(f, c"%02x".p(), rt::va!(*bp as i32));
                 bp = bp.add(1);
             }
             let mut i: i32 = 6i32.wrapping_sub(rt::ptr_diff(pc, prev_pc) as i32);
             while i >= 0 {
-                rt::fprintf(f, c"  ".as_ptr(), rt::va!());
+                rt::fprintf(f, c"  ".p(), rt::va!());
                 i -= 1;
             }
-            rt::fprintf(f, c"  %s\n".as_ptr(), rt::va!(array::data_mut(buffer)));
+            rt::fprintf(f, c"  %s\n".p(), rt::va!(buffer.data_mut()));
         }
     }
 }

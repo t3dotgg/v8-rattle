@@ -5,11 +5,12 @@
 // From src/numbers/integer-literal.h
 
 use crate::src::numbers::integer_literal::IntegerLiteral;
+use rt::{Place as _, Ptr, Text as _};
 
 impl IntegerLiteral {
     #[inline]
     pub unsafe fn to_i8(self) -> i8 {
-        // DCHECK(is_representable_as<T>());
+        // DCHECK(IsRepresentableAs<T>());
         let mut v = self.absolute_value;
         if self.negative {
             v = (!v).wrapping_add(1);
@@ -19,7 +20,7 @@ impl IntegerLiteral {
 
     #[inline]
     pub unsafe fn to_u8(self) -> u8 {
-        // DCHECK(is_representable_as<T>());
+        // DCHECK(IsRepresentableAs<T>());
         let mut v = self.absolute_value;
         if self.negative {
             v = (!v).wrapping_add(1);
@@ -29,7 +30,7 @@ impl IntegerLiteral {
 
     #[inline]
     pub unsafe fn to_u32(self) -> u32 {
-        // DCHECK(is_representable_as<T>());
+        // DCHECK(IsRepresentableAs<T>());
         let mut v = self.absolute_value;
         if self.negative {
             v = (!v).wrapping_add(1);

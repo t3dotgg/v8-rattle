@@ -10,50 +10,45 @@
 // From third_party/libc++/src/include/cwchar
 
 use crate::imports::{wcslen, wmemchr, wmemcmp};
-use crate::lib::algorithm::{ConstexprWmemchr, ConstexprWmemchrI32};
+use crate::lib::algorithm::ConstexprWmemchr;
 use crate::src::common::globals::SpeculationMode;
-#[cfg(feature = "v8")]
-use crate::src::copies::lib::cwchar;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
-pub unsafe fn __constexpr_wcslen(__str: *const i32) -> usize { wcslen(__str) }
+pub unsafe fn __constexpr_wcslen(__str: Ptr<i32>) -> usize { wcslen(__str.raw()) }
 
 #[inline]
-pub unsafe fn __constexpr_wcslen_2(__str: *const i32) -> usize { wcslen(__str) }
+pub unsafe fn __constexpr_wcslen_2(__str: Ptr<i32>) -> usize { wcslen(__str.raw()) }
 
 #[inline]
-pub unsafe fn __constexpr_wmemcmp(__lhs: *const i32, __rhs: *const i32, __count: usize) -> i32 {
-    wmemcmp(__lhs, __rhs, __count)
+pub unsafe fn __constexpr_wmemcmp(__lhs: Ptr<i32>, __rhs: Ptr<i32>, __count: usize) -> i32 {
+    wmemcmp(__lhs.raw(), __rhs.raw(), __count)
 }
 
 #[inline]
-pub unsafe fn __constexpr_wmemchr_i32(__str: *const i32, __value: i32, __count: usize) -> *const i32 {
-    let value_buffer: i32 = (&raw const __value).read_unaligned();
-    wmemchr(__str, value_buffer, __count)
+pub unsafe fn __constexpr_wmemchr_i32(__str: Ptr<i32>, mut __value: i32, __count: usize) -> Ptr<i32> {
+    let value_buffer: i32 = __value.p().read_unaligned();
+    Ptr::new(wmemchr(__str.raw(), value_buffer, __count))
 }
 
 #[inline]
-pub unsafe fn __constexpr_wmemchr<_Tp: Copy>(__str: *const _Tp, mut __value: _Tp, __count: usize) -> *const _Tp {
-    let value_buffer: i32 = (&raw mut __value as *const i32).read_unaligned();
-    wmemchr(__str as *const i32, value_buffer, __count) as *const _Tp
+pub unsafe fn __constexpr_wmemchr<_Tp: Copy>(__str: Ptr<_Tp>, mut __value: _Tp, __count: usize) -> Ptr<_Tp> {
+    let value_buffer: i32 = __value.p().cast::<i32>().read_unaligned();
+    Ptr::new(wmemchr(__str.raw() as *const i32, value_buffer, __count) as *mut _Tp)
 }
 
-impl ConstexprWmemchr<i32> for *const i32 {
+impl ConstexprWmemchr<i32> for Ptr<i32> {
     #[inline(always)]
     unsafe fn __constexpr_wmemchr(__str: Self, __value: i32, __count: usize) -> Self {
         __constexpr_wmemchr_i32(__str, __value, __count)
     }
 }
 
-impl ConstexprWmemchr<u32> for *const u32 {
+impl ConstexprWmemchr<u32> for Ptr<u32> {
     #[inline(always)]
     unsafe fn __constexpr_wmemchr(__str: Self, __value: u32, __count: usize) -> Self {
         __constexpr_wmemchr::<u32>(__str, __value, __count)
     }
 }
 
-rt::forward!(*const SpeculationMode as ConstexprWmemchr<SpeculationMode>: __constexpr_wmemchr(__str: Self, __value: SpeculationMode, __count: usize) -> Self = __constexpr_wmemchr::<SpeculationMode>);
-#[cfg(feature = "v8")]
-rt::forward!(*mut i32 as ConstexprWmemchrI32<i32>: __constexpr_wmemchr(__str: Self, __value: i32, __count: usize) -> Self = cwchar::__constexpr_wmemchr);
-#[cfg(feature = "redline")]
-rt::forward!(*mut u32 as ConstexprWmemchrI32<u32>: __constexpr_wmemchr(__str: Self, __value: u32, __count: usize) -> Self = crate::experimental::redline::copies::lib::cwchar::__constexpr_wmemchr);
+rt::forward!(Ptr<SpeculationMode> as ConstexprWmemchr<SpeculationMode>: __constexpr_wmemchr(__str: Self, __value: SpeculationMode, __count: usize) -> Self = __constexpr_wmemchr::<SpeculationMode>);

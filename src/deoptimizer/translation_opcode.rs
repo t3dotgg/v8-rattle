@@ -4,6 +4,10 @@
 //
 // From src/deoptimizer/translation-opcode.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum TranslationOpcode {
@@ -39,7 +43,9 @@ pub enum TranslationOpcode {
     FLOAT_REGISTER,
     FLOAT_STACK_SLOT,
     INT32_REGISTER,
+    INT32_REGISTER_WITH_OFFSET,
     INT32_STACK_SLOT,
+    INT32_STACK_SLOT_WITH_OFFSET,
     INT64_REGISTER,
     INT64_STACK_SLOT,
     SIGNED_BIGINT64_REGISTER,
@@ -67,7 +73,7 @@ impl TranslationOpcode {
     }
 }
 
-pub const NUM_TRANSLATION_OPCODES: i32 = 47;
+pub const NUM_TRANSLATION_OPCODES: i32 = 49;
 
 pub const NUM_TRANSLATION_JS_FRAME_OPCODES: i32 = 4;
 
@@ -75,12 +81,12 @@ pub const NUM_TRANSLATION_FRAME_OPCODES: i32 = NUM_TRANSLATION_JS_FRAME_OPCODES 
 
 #[inline]
 pub unsafe fn translation_opcode_operand_count(o: TranslationOpcode) -> i32 {
-    *(TRANSLATION_OPCODE_OPERAND_COUNT_COUNTS.p() as *const i32).offset(o as isize)
+    *TRANSLATION_OPCODE_OPERAND_COUNT_COUNTS.p().cast::<i32>().offset(o as isize)
 }
 
-pub static TRANSLATION_OPCODE_OPERAND_COUNT_COUNTS: rt::Const<[i32; 47]> = rt::Const::new([
-    6, 4, 3, 3, 2, 1, 3, 4, 3, 3, 3, 1, 0, 0, 3, 3, 1, 1, 1, 0, 2, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-    1, 0, 1, 1, 1, 1, 1, 2, 1,
+pub static TRANSLATION_OPCODE_OPERAND_COUNT_COUNTS: rt::Const<[i32; 49]> = rt::Const::new([
+    6, 4, 3, 3, 2, 1, 3, 4, 3, 3, 3, 1, 0, 0, 3, 3, 1, 1, 1, 0, 2, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 2, 1, 1, 1,
+    1, 1, 1, 0, 1, 1, 1, 1, 1, 2, 1,
 ]);
 
 pub const MAX_TRANSLATION_OPERAND_COUNT: i32 = 6;

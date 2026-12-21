@@ -6,6 +6,7 @@
 
 use crate::src::codegen::signature::FunctionSig;
 use crate::src::common::globals::SIZET_SIZE;
+use rt::{Place as _, Ptr, Text as _};
 
 impl FunctionSig {
     pub const RETURN_COUNT_OFFSET: usize = 0;

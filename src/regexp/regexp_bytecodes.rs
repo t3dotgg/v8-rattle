@@ -15,22 +15,20 @@ use crate::lib::tuple::{
     TupleBytecodeOperandNamesOperandCpOffset, TupleBytecodeOperandNamesOperandIntegralConstant,
     TupleBytecodeOperandNamesOperand_2, TupleImplBytecodeOperandNamesOperand,
     TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperand, TupleImplBytecodeOperandNamesOperandCpOffset,
-    TupleImplBytecodeOperandNamesOperand_2, TupleImplUsizeBytecodeOperandNamesOperand, apply_2, apply_3, apply_6,
-    apply_for_each_operand_closure, apply_move_10, apply_move_8, apply_tuple, apply_tuple_2, tuple_1_2,
+    TupleImplBytecodeOperandNamesOperand_2, TupleImplUsizeBytecodeOperandNamesOperand, apply_5, apply_8, apply_9,
+    apply_for_each_operand_closure, apply_move_3, apply_move_7, apply_tuple, apply_tuple_2, tuple_1,
 };
 use crate::lib::type_traits::{
-    CallWith12Ops, CallWith20Ops, CallWith2Ops_2, CallWith3Ops, CallWith4Args, CallWith6Ops, CallWith7Ops_2,
-    CallWithAlt, integral_constant,
+    CallWith12Ops, CallWith20Ops, CallWith2Ops, CallWith3Ops, CallWith4Ops, CallWith6Ops, CallWith7Ops, CallWithOps,
+    integral_constant,
 };
 use crate::lib::utility::{
-    integer_sequence, integer_sequence_0, integer_sequence_1, integer_sequence_2, integer_sequence_4,
+    integer_sequence, integer_sequence_1, integer_sequence_2, integer_sequence_3, integer_sequence_4,
     integer_sequence_7,
 };
 use crate::src::base::logging::unreachable;
 use crate::src::codegen::label::Label;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
-use crate::src::compiler::turboshaft::operations;
-use crate::src::copies::lib::tuple;
 use crate::src::copies::lib::tuple::{
     TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant,
     TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantIntegralConstant,
@@ -38,19 +36,18 @@ use crate::src::copies::lib::tuple::{
     TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantBytecodeOperandNamesOperand,
     TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantUsize,
     TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual, TupleStandardCharacterSetLabel,
-    TupleU16Label, TupleU32Label,
+    TupleU16Label,
 };
 use crate::src::copies::lib::utility::{integer_sequence_12, integer_sequence_20, integer_sequence_6};
-use crate::src::handles::handles::{DirectHandle, Handle};
-use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase, TrustedByteArray};
+use crate::src::handles::handles::{DirectHandle, Handle_2};
+use crate::src::objects::fixed_primitive_array::{ByteArray, TrustedByteArray};
 use crate::src::regexp::regexp_code_generator;
 use crate::src::regexp::regexp_ast::{StandardCharacterSet, standard_character_set};
 use crate::src::regexp::regexp_bytecode_generator::{
-    BytecodeWriter, BytecodeWriterEmitClosure, BytecodeWriterEmitClosureByteArrayHandle,
-    BytecodeWriterEmitClosureLabel, BytecodeWriterEmitClosureU16, BytecodeWriterEmitClosureU32,
-    BytecodeWriterEmitClosureU32SkipUntilOneOfMasked, BytecodeWriterEmitClosure_2, BytecodeWriterEmitClosure_3,
-    BytecodeWriterEmitClosure_4, EmitOperand, Get,
+    BytecodeWriter, BytecodeWriterEmitClosure, BytecodeWriterEmitClosureCheckNotCharacterAfterMinusAnd,
+    BytecodeWriterEmitClosureLabel, BytecodeWriterEmitClosureSkipUntilOneOfMasked,
+    BytecodeWriterEmitClosureSkipUntilOneOfMasked3, BytecodeWriterEmitClosureU32, BytecodeWriterEmitClosure_2,
+    BytecodeWriterEmitClosure_3, BytecodeWriterEmitClosure_4, EmitOperand, Get, GetCheckedBasicOperandValue, GetStr,
 };
 use crate::src::regexp::regexp_code_generator::{
     CodeGeneratorPreVisitBytecodesClosure, CodeGeneratorPreVisitBytecodesClosure_2, ForEachOperandOfType,
@@ -61,6 +58,7 @@ use crate::src::utils::ostreams::{AsHex, AsUC32, StdoutStream, print_as_hex, pri
 use crate::src::utils::utils::printf;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -192,7 +190,7 @@ impl Bytecodes {
     /// word32-aligned region containing the bytecode. Endian-ness independent.
     #[inline]
     // DCHECK(is_aligned(reinterpret_cast<Address>(ptr), kBytecodeAlignment));
-    pub unsafe fn from_ptr(ptr: *const rt::c_void) -> Bytecode { Self::from_byte(*(ptr as *const u8)) }
+    pub unsafe fn from_ptr(ptr: Ptr<rt::c_void>) -> Bytecode { Self::from_byte(*ptr.cast::<u8>()) }
 
     #[inline]
     pub unsafe fn is_valid(byte: u8) -> bool { (byte as i32) < Self::COUNT }
@@ -1235,7 +1233,7 @@ pub enum BytecodeOperandNamesOperandWriteStackPointerToRegister {
 impl BytecodeOperandNamesAdvanceCpAndGoto {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandAdvanceCpAndGoto) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_ADVANCE_CP_AND_GOTO.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_ADVANCE_CP_AND_GOTO.p().index(op as usize)
     }
 }
 
@@ -1243,8 +1241,8 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_ADVANCE_CP_AND_GOTO: rt::Const<array<str
     rt::Const::new(unsafe {
         array::<string_view, 2> {
             __elems: [
-                string_view { __data: c"(by, on_goto)".as_ptr().add(1), __size: 2, _of: PhantomData },
-                string_view { __data: c"(by, on_goto)".as_ptr().add(5), __size: 7, _of: PhantomData },
+                string_view { __data: Ptr::new(c"(by, on_goto)".as_ptr()).add(1), __size: 2, _of: PhantomData },
+                string_view { __data: Ptr::new(c"(by, on_goto)".as_ptr()).add(5), __size: 7, _of: PhantomData },
             ],
         }
     });
@@ -1252,29 +1250,29 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_ADVANCE_CP_AND_GOTO: rt::Const<array<str
 impl BytecodeOperandNamesAdvanceCurrentPosition {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandAdvanceCurrentPosition) -> string_view {
-        *array::<string_view, 1>::index(BYTECODE_OPERAND_NAMES_NAMES_ADVANCE_CURRENT_POSITION.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_ADVANCE_CURRENT_POSITION.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_ADVANCE_CURRENT_POSITION: rt::Const<array<string_view, 1>> =
     rt::Const::new(unsafe {
         array::<string_view, 1> {
-            __elems: [string_view { __data: c"(by)".as_ptr().add(1), __size: 2, _of: PhantomData }],
+            __elems: [string_view { __data: Ptr::new(c"(by)".as_ptr()).add(1), __size: 2, _of: PhantomData }],
         }
     });
 
 impl BytecodeOperandNamesAdvanceRegister {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandAdvanceRegister) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_ADVANCE_REGISTER.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_ADVANCE_REGISTER.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_ADVANCE_REGISTER: rt::Const<array<string_view, 2>> = rt::Const::new(unsafe {
     array::<string_view, 2> {
         __elems: [
-            string_view { __data: c"(register_index, by)".as_ptr().add(1), __size: 14, _of: PhantomData },
-            string_view { __data: c"(register_index, by)".as_ptr().add(17), __size: 2, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(register_index, by)".as_ptr()).add(1), __size: 14, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(register_index, by)".as_ptr()).add(17), __size: 2, _of: PhantomData },
         ],
     }
 });
@@ -1282,7 +1280,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_ADVANCE_REGISTER: rt::Const<array<string
 impl BytecodeOperandNamesAndCheck4Chars {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandAndCheck4Chars) -> string_view {
-        *array::<string_view, 3>::index(BYTECODE_OPERAND_NAMES_NAMES_AND_CHECK4_CHARS.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_AND_CHECK4_CHARS.p().index(op as usize)
     }
 }
 
@@ -1300,9 +1298,21 @@ impl BytecodeOperandNamesOperandAndCheck4Chars {
 pub static BYTECODE_OPERAND_NAMES_NAMES_AND_CHECK4_CHARS: rt::Const<array<string_view, 3>> = rt::Const::new(unsafe {
     array::<string_view, 3> {
         __elems: [
-            string_view { __data: c"(characters, mask, on_equal)".as_ptr().add(1), __size: 10, _of: PhantomData },
-            string_view { __data: c"(characters, mask, on_equal)".as_ptr().add(13), __size: 4, _of: PhantomData },
-            string_view { __data: c"(characters, mask, on_equal)".as_ptr().add(19), __size: 8, _of: PhantomData },
+            string_view {
+                __data: Ptr::new(c"(characters, mask, on_equal)".as_ptr()).add(1),
+                __size: 10,
+                _of: PhantomData,
+            },
+            string_view {
+                __data: Ptr::new(c"(characters, mask, on_equal)".as_ptr()).add(13),
+                __size: 4,
+                _of: PhantomData,
+            },
+            string_view {
+                __data: Ptr::new(c"(characters, mask, on_equal)".as_ptr()).add(19),
+                __size: 8,
+                _of: PhantomData,
+            },
         ],
     }
 });
@@ -1310,7 +1320,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_AND_CHECK4_CHARS: rt::Const<array<string
 impl BytecodeOperandNamesAndCheckNot4Chars {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandAndCheckNot4Chars) -> string_view {
-        *array::<string_view, 3>::index(BYTECODE_OPERAND_NAMES_NAMES_AND_CHECK_NOT4_CHARS.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_AND_CHECK_NOT4_CHARS.p().index(op as usize)
     }
 }
 
@@ -1329,17 +1339,17 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_AND_CHECK_NOT4_CHARS: rt::Const<array<st
         array::<string_view, 3> {
             __elems: [
                 string_view {
-                    __data: c"(characters, mask, on_not_equal)".as_ptr().add(1),
+                    __data: Ptr::new(c"(characters, mask, on_not_equal)".as_ptr()).add(1),
                     __size: 10,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(characters, mask, on_not_equal)".as_ptr().add(13),
+                    __data: Ptr::new(c"(characters, mask, on_not_equal)".as_ptr()).add(13),
                     __size: 4,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(characters, mask, on_not_equal)".as_ptr().add(19),
+                    __data: Ptr::new(c"(characters, mask, on_not_equal)".as_ptr()).add(19),
                     __size: 12,
                     _of: PhantomData,
                 },
@@ -1350,20 +1360,20 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_AND_CHECK_NOT4_CHARS: rt::Const<array<st
 impl BytecodeOperandNamesBacktrack {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandBacktrack) -> string_view {
-        *array::<string_view, 1>::index(BYTECODE_OPERAND_NAMES_NAMES_BACKTRACK.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_BACKTRACK.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_BACKTRACK: rt::Const<array<string_view, 1>> = rt::Const::new(unsafe {
     array::<string_view, 1> {
-        __elems: [string_view { __data: c"(return_code)".as_ptr().add(1), __size: 11, _of: PhantomData }],
+        __elems: [string_view { __data: Ptr::new(c"(return_code)".as_ptr()).add(1), __size: 11, _of: PhantomData }],
     }
 });
 
 impl BytecodeOperandNamesCheck4Chars {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheck4Chars) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_CHECK4_CHARS.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK4_CHARS.p().index(op as usize)
     }
 }
 
@@ -1380,8 +1390,8 @@ impl BytecodeOperandNamesOperandCheck4Chars {
 pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK4_CHARS: rt::Const<array<string_view, 2>> = rt::Const::new(unsafe {
     array::<string_view, 2> {
         __elems: [
-            string_view { __data: c"(characters, on_equal)".as_ptr().add(1), __size: 10, _of: PhantomData },
-            string_view { __data: c"(characters, on_equal)".as_ptr().add(13), __size: 8, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(characters, on_equal)".as_ptr()).add(1), __size: 10, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(characters, on_equal)".as_ptr()).add(13), __size: 8, _of: PhantomData },
         ],
     }
 });
@@ -1389,15 +1399,19 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK4_CHARS: rt::Const<array<string_vie
 impl BytecodeOperandNamesCheckAtStart {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckAtStart) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_CHECK_AT_START.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_AT_START.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_AT_START: rt::Const<array<string_view, 2>> = rt::Const::new(unsafe {
     array::<string_view, 2> {
         __elems: [
-            string_view { __data: c"(cp_offset, on_at_start)".as_ptr().add(1), __size: 9, _of: PhantomData },
-            string_view { __data: c"(cp_offset, on_at_start)".as_ptr().add(12), __size: 11, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(cp_offset, on_at_start)".as_ptr()).add(1), __size: 9, _of: PhantomData },
+            string_view {
+                __data: Ptr::new(c"(cp_offset, on_at_start)".as_ptr()).add(12),
+                __size: 11,
+                _of: PhantomData,
+            },
         ],
     }
 });
@@ -1405,15 +1419,15 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_AT_START: rt::Const<array<string_v
 impl BytecodeOperandNamesCheckBitInTable {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckBitInTable) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_CHECK_BIT_IN_TABLE.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_BIT_IN_TABLE.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_BIT_IN_TABLE: rt::Const<array<string_view, 2>> = rt::Const::new(unsafe {
     array::<string_view, 2> {
         __elems: [
-            string_view { __data: c"(on_bit_set, table)".as_ptr().add(1), __size: 10, _of: PhantomData },
-            string_view { __data: c"(on_bit_set, table)".as_ptr().add(13), __size: 5, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(on_bit_set, table)".as_ptr()).add(1), __size: 10, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(on_bit_set, table)".as_ptr()).add(13), __size: 5, _of: PhantomData },
         ],
     }
 });
@@ -1421,15 +1435,15 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_BIT_IN_TABLE: rt::Const<array<stri
 impl BytecodeOperandNamesCheckCharacter {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckCharacter) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER: rt::Const<array<string_view, 2>> = rt::Const::new(unsafe {
     array::<string_view, 2> {
         __elems: [
-            string_view { __data: c"(character, on_equal)".as_ptr().add(1), __size: 9, _of: PhantomData },
-            string_view { __data: c"(character, on_equal)".as_ptr().add(12), __size: 8, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(character, on_equal)".as_ptr()).add(1), __size: 9, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(character, on_equal)".as_ptr()).add(12), __size: 8, _of: PhantomData },
         ],
     }
 });
@@ -1437,7 +1451,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER: rt::Const<array<string_
 impl BytecodeOperandNamesCheckCharacterAfterAnd {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckCharacterAfterAnd) -> string_view {
-        *array::<string_view, 3>::index(BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_AFTER_AND.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_AFTER_AND.p().index(op as usize)
     }
 }
 
@@ -1455,9 +1469,21 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_AFTER_AND: rt::Const<arr
     rt::Const::new(unsafe {
         array::<string_view, 3> {
             __elems: [
-                string_view { __data: c"(character, mask, on_equal)".as_ptr().add(1), __size: 9, _of: PhantomData },
-                string_view { __data: c"(character, mask, on_equal)".as_ptr().add(12), __size: 4, _of: PhantomData },
-                string_view { __data: c"(character, mask, on_equal)".as_ptr().add(18), __size: 8, _of: PhantomData },
+                string_view {
+                    __data: Ptr::new(c"(character, mask, on_equal)".as_ptr()).add(1),
+                    __size: 9,
+                    _of: PhantomData,
+                },
+                string_view {
+                    __data: Ptr::new(c"(character, mask, on_equal)".as_ptr()).add(12),
+                    __size: 4,
+                    _of: PhantomData,
+                },
+                string_view {
+                    __data: Ptr::new(c"(character, mask, on_equal)".as_ptr()).add(18),
+                    __size: 8,
+                    _of: PhantomData,
+                },
             ],
         }
     });
@@ -1465,15 +1491,15 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_AFTER_AND: rt::Const<arr
 impl BytecodeOperandNamesCheckCharacterGT {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckCharacterGT) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_GT.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_GT.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_GT: rt::Const<array<string_view, 2>> = rt::Const::new(unsafe {
     array::<string_view, 2> {
         __elems: [
-            string_view { __data: c"(limit, on_greater)".as_ptr().add(1), __size: 5, _of: PhantomData },
-            string_view { __data: c"(limit, on_greater)".as_ptr().add(8), __size: 10, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(limit, on_greater)".as_ptr()).add(1), __size: 5, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(limit, on_greater)".as_ptr()).add(8), __size: 10, _of: PhantomData },
         ],
     }
 });
@@ -1481,7 +1507,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_GT: rt::Const<array<stri
 impl BytecodeOperandNamesCheckCharacterInRange {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckCharacterInRange) -> string_view {
-        *array::<string_view, 3>::index(BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_IN_RANGE.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_IN_RANGE.p().index(op as usize)
     }
 }
 
@@ -1499,9 +1525,21 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_IN_RANGE: rt::Const<arra
     rt::Const::new(unsafe {
         array::<string_view, 3> {
             __elems: [
-                string_view { __data: c"(from, to, on_in_range)".as_ptr().add(1), __size: 4, _of: PhantomData },
-                string_view { __data: c"(from, to, on_in_range)".as_ptr().add(7), __size: 2, _of: PhantomData },
-                string_view { __data: c"(from, to, on_in_range)".as_ptr().add(11), __size: 11, _of: PhantomData },
+                string_view {
+                    __data: Ptr::new(c"(from, to, on_in_range)".as_ptr()).add(1),
+                    __size: 4,
+                    _of: PhantomData,
+                },
+                string_view {
+                    __data: Ptr::new(c"(from, to, on_in_range)".as_ptr()).add(7),
+                    __size: 2,
+                    _of: PhantomData,
+                },
+                string_view {
+                    __data: Ptr::new(c"(from, to, on_in_range)".as_ptr()).add(11),
+                    __size: 11,
+                    _of: PhantomData,
+                },
             ],
         }
     });
@@ -1509,15 +1547,15 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_IN_RANGE: rt::Const<arra
 impl BytecodeOperandNamesCheckCharacterLT {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckCharacterLT) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_LT.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_LT.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_LT: rt::Const<array<string_view, 2>> = rt::Const::new(unsafe {
     array::<string_view, 2> {
         __elems: [
-            string_view { __data: c"(limit, on_less)".as_ptr().add(1), __size: 5, _of: PhantomData },
-            string_view { __data: c"(limit, on_less)".as_ptr().add(8), __size: 7, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(limit, on_less)".as_ptr()).add(1), __size: 5, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(limit, on_less)".as_ptr()).add(8), __size: 7, _of: PhantomData },
         ],
     }
 });
@@ -1525,7 +1563,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_LT: rt::Const<array<stri
 impl BytecodeOperandNamesCheckCharacterNotInRange {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckCharacterNotInRange) -> string_view {
-        *array::<string_view, 3>::index(BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_NOT_IN_RANGE.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_NOT_IN_RANGE.p().index(op as usize)
     }
 }
 
@@ -1543,9 +1581,21 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_NOT_IN_RANGE: rt::Const<
     rt::Const::new(unsafe {
         array::<string_view, 3> {
             __elems: [
-                string_view { __data: c"(from, to, on_not_in_range)".as_ptr().add(1), __size: 4, _of: PhantomData },
-                string_view { __data: c"(from, to, on_not_in_range)".as_ptr().add(7), __size: 2, _of: PhantomData },
-                string_view { __data: c"(from, to, on_not_in_range)".as_ptr().add(11), __size: 15, _of: PhantomData },
+                string_view {
+                    __data: Ptr::new(c"(from, to, on_not_in_range)".as_ptr()).add(1),
+                    __size: 4,
+                    _of: PhantomData,
+                },
+                string_view {
+                    __data: Ptr::new(c"(from, to, on_not_in_range)".as_ptr()).add(7),
+                    __size: 2,
+                    _of: PhantomData,
+                },
+                string_view {
+                    __data: Ptr::new(c"(from, to, on_not_in_range)".as_ptr()).add(11),
+                    __size: 15,
+                    _of: PhantomData,
+                },
             ],
         }
     });
@@ -1553,7 +1603,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_CHARACTER_NOT_IN_RANGE: rt::Const<
 impl BytecodeOperandNamesCheckFixedLengthLoop {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckFixedLengthLoop) -> string_view {
-        *array::<string_view, 1>::index(BYTECODE_OPERAND_NAMES_NAMES_CHECK_FIXED_LENGTH_LOOP.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_FIXED_LENGTH_LOOP.p().index(op as usize)
     }
 }
 
@@ -1561,7 +1611,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_FIXED_LENGTH_LOOP: rt::Const<array
     rt::Const::new(unsafe {
         array::<string_view, 1> {
             __elems: [string_view {
-                __data: c"(on_tos_equals_current_position)".as_ptr().add(1),
+                __data: Ptr::new(c"(on_tos_equals_current_position)".as_ptr()).add(1),
                 __size: 30,
                 _of: PhantomData,
             }],
@@ -1571,7 +1621,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_FIXED_LENGTH_LOOP: rt::Const<array
 impl BytecodeOperandNamesCheckNot4Chars {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckNot4Chars) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT4_CHARS.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT4_CHARS.p().index(op as usize)
     }
 }
 
@@ -1588,8 +1638,16 @@ impl BytecodeOperandNamesOperandCheckNot4Chars {
 pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT4_CHARS: rt::Const<array<string_view, 2>> = rt::Const::new(unsafe {
     array::<string_view, 2> {
         __elems: [
-            string_view { __data: c"(characters, on_not_equal)".as_ptr().add(1), __size: 10, _of: PhantomData },
-            string_view { __data: c"(characters, on_not_equal)".as_ptr().add(13), __size: 12, _of: PhantomData },
+            string_view {
+                __data: Ptr::new(c"(characters, on_not_equal)".as_ptr()).add(1),
+                __size: 10,
+                _of: PhantomData,
+            },
+            string_view {
+                __data: Ptr::new(c"(characters, on_not_equal)".as_ptr()).add(13),
+                __size: 12,
+                _of: PhantomData,
+            },
         ],
     }
 });
@@ -1597,15 +1655,23 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT4_CHARS: rt::Const<array<string
 impl BytecodeOperandNamesCheckNotAtStart {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckNotAtStart) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_AT_START.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_AT_START.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_AT_START: rt::Const<array<string_view, 2>> = rt::Const::new(unsafe {
     array::<string_view, 2> {
         __elems: [
-            string_view { __data: c"(cp_offset, on_not_at_start)".as_ptr().add(1), __size: 9, _of: PhantomData },
-            string_view { __data: c"(cp_offset, on_not_at_start)".as_ptr().add(12), __size: 15, _of: PhantomData },
+            string_view {
+                __data: Ptr::new(c"(cp_offset, on_not_at_start)".as_ptr()).add(1),
+                __size: 9,
+                _of: PhantomData,
+            },
+            string_view {
+                __data: Ptr::new(c"(cp_offset, on_not_at_start)".as_ptr()).add(12),
+                __size: 15,
+                _of: PhantomData,
+            },
         ],
     }
 });
@@ -1613,15 +1679,19 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_AT_START: rt::Const<array<stri
 impl BytecodeOperandNamesCheckNotBackRef {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckNotBackRef) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF: rt::Const<array<string_view, 2>> = rt::Const::new(unsafe {
     array::<string_view, 2> {
         __elems: [
-            string_view { __data: c"(start_reg, on_not_equal)".as_ptr().add(1), __size: 9, _of: PhantomData },
-            string_view { __data: c"(start_reg, on_not_equal)".as_ptr().add(12), __size: 12, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(start_reg, on_not_equal)".as_ptr()).add(1), __size: 9, _of: PhantomData },
+            string_view {
+                __data: Ptr::new(c"(start_reg, on_not_equal)".as_ptr()).add(12),
+                __size: 12,
+                _of: PhantomData,
+            },
         ],
     }
 });
@@ -1629,7 +1699,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF: rt::Const<array<stri
 impl BytecodeOperandNamesCheckNotBackRefBackward {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckNotBackRefBackward) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_BACKWARD.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_BACKWARD.p().index(op as usize)
     }
 }
 
@@ -1637,8 +1707,16 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_BACKWARD: rt::Const<a
     rt::Const::new(unsafe {
         array::<string_view, 2> {
             __elems: [
-                string_view { __data: c"(start_reg, on_not_equal)".as_ptr().add(1), __size: 9, _of: PhantomData },
-                string_view { __data: c"(start_reg, on_not_equal)".as_ptr().add(12), __size: 12, _of: PhantomData },
+                string_view {
+                    __data: Ptr::new(c"(start_reg, on_not_equal)".as_ptr()).add(1),
+                    __size: 9,
+                    _of: PhantomData,
+                },
+                string_view {
+                    __data: Ptr::new(c"(start_reg, on_not_equal)".as_ptr()).add(12),
+                    __size: 12,
+                    _of: PhantomData,
+                },
             ],
         }
     });
@@ -1646,7 +1724,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_BACKWARD: rt::Const<a
 impl BytecodeOperandNamesCheckNotBackRefNoCase {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckNotBackRefNoCase) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_NO_CASE.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_NO_CASE.p().index(op as usize)
     }
 }
 
@@ -1654,8 +1732,16 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_NO_CASE: rt::Const<ar
     rt::Const::new(unsafe {
         array::<string_view, 2> {
             __elems: [
-                string_view { __data: c"(start_reg, on_not_equal)".as_ptr().add(1), __size: 9, _of: PhantomData },
-                string_view { __data: c"(start_reg, on_not_equal)".as_ptr().add(12), __size: 12, _of: PhantomData },
+                string_view {
+                    __data: Ptr::new(c"(start_reg, on_not_equal)".as_ptr()).add(1),
+                    __size: 9,
+                    _of: PhantomData,
+                },
+                string_view {
+                    __data: Ptr::new(c"(start_reg, on_not_equal)".as_ptr()).add(12),
+                    __size: 12,
+                    _of: PhantomData,
+                },
             ],
         }
     });
@@ -1663,10 +1749,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_NO_CASE: rt::Const<ar
 impl BytecodeOperandNamesCheckNotBackRefNoCaseBackward {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward) -> string_view {
-        *array::<string_view, 2>::index(
-            BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_NO_CASE_BACKWARD.p(),
-            op as usize,
-        )
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_NO_CASE_BACKWARD.p().index(op as usize)
     }
 }
 
@@ -1674,8 +1757,16 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_NO_CASE_BACKWARD: rt:
     rt::Const::new(unsafe {
         array::<string_view, 2> {
             __elems: [
-                string_view { __data: c"(start_reg, on_not_equal)".as_ptr().add(1), __size: 9, _of: PhantomData },
-                string_view { __data: c"(start_reg, on_not_equal)".as_ptr().add(12), __size: 12, _of: PhantomData },
+                string_view {
+                    __data: Ptr::new(c"(start_reg, on_not_equal)".as_ptr()).add(1),
+                    __size: 9,
+                    _of: PhantomData,
+                },
+                string_view {
+                    __data: Ptr::new(c"(start_reg, on_not_equal)".as_ptr()).add(12),
+                    __size: 12,
+                    _of: PhantomData,
+                },
             ],
         }
     });
@@ -1683,10 +1774,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_NO_CASE_BACKWARD: rt:
 impl BytecodeOperandNamesCheckNotBackRefNoCaseUnicode {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode) -> string_view {
-        *array::<string_view, 2>::index(
-            BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_NO_CASE_UNICODE.p(),
-            op as usize,
-        )
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_NO_CASE_UNICODE.p().index(op as usize)
     }
 }
 
@@ -1694,8 +1782,16 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_NO_CASE_UNICODE: rt::
     rt::Const::new(unsafe {
         array::<string_view, 2> {
             __elems: [
-                string_view { __data: c"(start_reg, on_not_equal)".as_ptr().add(1), __size: 9, _of: PhantomData },
-                string_view { __data: c"(start_reg, on_not_equal)".as_ptr().add(12), __size: 12, _of: PhantomData },
+                string_view {
+                    __data: Ptr::new(c"(start_reg, on_not_equal)".as_ptr()).add(1),
+                    __size: 9,
+                    _of: PhantomData,
+                },
+                string_view {
+                    __data: Ptr::new(c"(start_reg, on_not_equal)".as_ptr()).add(12),
+                    __size: 12,
+                    _of: PhantomData,
+                },
             ],
         }
     });
@@ -1703,10 +1799,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_NO_CASE_UNICODE: rt::
 impl BytecodeOperandNamesCheckNotBackRefNoCaseUnicodeBackward {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward) -> string_view {
-        *array::<string_view, 2>::index(
-            BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_NO_CASE_UNICODE_BACKWARD.p(),
-            op as usize,
-        )
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_NO_CASE_UNICODE_BACKWARD.p().index(op as usize)
     }
 }
 
@@ -1714,8 +1807,16 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_NO_CASE_UNICODE_BACKW
     rt::Const::new(unsafe {
         array::<string_view, 2> {
             __elems: [
-                string_view { __data: c"(start_reg, on_not_equal)".as_ptr().add(1), __size: 9, _of: PhantomData },
-                string_view { __data: c"(start_reg, on_not_equal)".as_ptr().add(12), __size: 12, _of: PhantomData },
+                string_view {
+                    __data: Ptr::new(c"(start_reg, on_not_equal)".as_ptr()).add(1),
+                    __size: 9,
+                    _of: PhantomData,
+                },
+                string_view {
+                    __data: Ptr::new(c"(start_reg, on_not_equal)".as_ptr()).add(12),
+                    __size: 12,
+                    _of: PhantomData,
+                },
             ],
         }
     });
@@ -1723,7 +1824,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_BACK_REF_NO_CASE_UNICODE_BACKW
 impl BytecodeOperandNamesCheckNotCharacter {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckNotCharacter) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_CHARACTER.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_CHARACTER.p().index(op as usize)
     }
 }
 
@@ -1731,8 +1832,16 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_CHARACTER: rt::Const<array<str
     rt::Const::new(unsafe {
         array::<string_view, 2> {
             __elems: [
-                string_view { __data: c"(character, on_not_equal)".as_ptr().add(1), __size: 9, _of: PhantomData },
-                string_view { __data: c"(character, on_not_equal)".as_ptr().add(12), __size: 12, _of: PhantomData },
+                string_view {
+                    __data: Ptr::new(c"(character, on_not_equal)".as_ptr()).add(1),
+                    __size: 9,
+                    _of: PhantomData,
+                },
+                string_view {
+                    __data: Ptr::new(c"(character, on_not_equal)".as_ptr()).add(12),
+                    __size: 12,
+                    _of: PhantomData,
+                },
             ],
         }
     });
@@ -1740,7 +1849,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_CHARACTER: rt::Const<array<str
 impl BytecodeOperandNamesCheckNotCharacterAfterAnd {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckNotCharacterAfterAnd) -> string_view {
-        *array::<string_view, 3>::index(BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_CHARACTER_AFTER_AND.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_CHARACTER_AFTER_AND.p().index(op as usize)
     }
 }
 
@@ -1758,14 +1867,18 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_CHARACTER_AFTER_AND: rt::Const
     rt::Const::new(unsafe {
         array::<string_view, 3> {
             __elems: [
-                string_view { __data: c"(character, mask, on_not_equal)".as_ptr().add(1), __size: 9, _of: PhantomData },
                 string_view {
-                    __data: c"(character, mask, on_not_equal)".as_ptr().add(12),
+                    __data: Ptr::new(c"(character, mask, on_not_equal)".as_ptr()).add(1),
+                    __size: 9,
+                    _of: PhantomData,
+                },
+                string_view {
+                    __data: Ptr::new(c"(character, mask, on_not_equal)".as_ptr()).add(12),
                     __size: 4,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(character, mask, on_not_equal)".as_ptr().add(18),
+                    __data: Ptr::new(c"(character, mask, on_not_equal)".as_ptr()).add(18),
                     __size: 12,
                     _of: PhantomData,
                 },
@@ -1776,10 +1889,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_CHARACTER_AFTER_AND: rt::Const
 impl BytecodeOperandNamesCheckNotCharacterAfterMinusAnd {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd) -> string_view {
-        *array::<string_view, 4>::index(
-            BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_CHARACTER_AFTER_MINUS_AND.p(),
-            op as usize,
-        )
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_CHARACTER_AFTER_MINUS_AND.p().index(op as usize)
     }
 }
 
@@ -1798,22 +1908,22 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_CHARACTER_AFTER_MINUS_AND: rt:
         array::<string_view, 4> {
             __elems: [
                 string_view {
-                    __data: c"(character, minus, mask, on_not_equal)".as_ptr().add(1),
+                    __data: Ptr::new(c"(character, minus, mask, on_not_equal)".as_ptr()).add(1),
                     __size: 9,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(character, minus, mask, on_not_equal)".as_ptr().add(12),
+                    __data: Ptr::new(c"(character, minus, mask, on_not_equal)".as_ptr()).add(12),
                     __size: 5,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(character, minus, mask, on_not_equal)".as_ptr().add(19),
+                    __data: Ptr::new(c"(character, minus, mask, on_not_equal)".as_ptr()).add(19),
                     __size: 4,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(character, minus, mask, on_not_equal)".as_ptr().add(25),
+                    __data: Ptr::new(c"(character, minus, mask, on_not_equal)".as_ptr()).add(25),
                     __size: 12,
                     _of: PhantomData,
                 },
@@ -1824,15 +1934,15 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_NOT_CHARACTER_AFTER_MINUS_AND: rt:
 impl BytecodeOperandNamesCheckPosition {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckPosition) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_CHECK_POSITION.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_POSITION.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_POSITION: rt::Const<array<string_view, 2>> = rt::Const::new(unsafe {
     array::<string_view, 2> {
         __elems: [
-            string_view { __data: c"(cp_offset, on_failure)".as_ptr().add(1), __size: 9, _of: PhantomData },
-            string_view { __data: c"(cp_offset, on_failure)".as_ptr().add(12), __size: 10, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(cp_offset, on_failure)".as_ptr()).add(1), __size: 9, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(cp_offset, on_failure)".as_ptr()).add(12), __size: 10, _of: PhantomData },
         ],
     }
 });
@@ -1840,7 +1950,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_POSITION: rt::Const<array<string_v
 impl BytecodeOperandNamesCheckSpecialClassRanges {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandCheckSpecialClassRanges) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_CHECK_SPECIAL_CLASS_RANGES.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CHECK_SPECIAL_CLASS_RANGES.p().index(op as usize)
     }
 }
 
@@ -1848,8 +1958,16 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_SPECIAL_CLASS_RANGES: rt::Const<ar
     rt::Const::new(unsafe {
         array::<string_view, 2> {
             __elems: [
-                string_view { __data: c"(character_set, on_no_match)".as_ptr().add(1), __size: 13, _of: PhantomData },
-                string_view { __data: c"(character_set, on_no_match)".as_ptr().add(16), __size: 11, _of: PhantomData },
+                string_view {
+                    __data: Ptr::new(c"(character_set, on_no_match)".as_ptr()).add(1),
+                    __size: 13,
+                    _of: PhantomData,
+                },
+                string_view {
+                    __data: Ptr::new(c"(character_set, on_no_match)".as_ptr()).add(16),
+                    __size: 11,
+                    _of: PhantomData,
+                },
             ],
         }
     });
@@ -1857,7 +1975,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CHECK_SPECIAL_CLASS_RANGES: rt::Const<ar
 impl BytecodeOperandNamesClearRegisters {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandClearRegisters) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_CLEAR_REGISTERS.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_CLEAR_REGISTERS.p().index(op as usize)
     }
 }
 
@@ -1874,8 +1992,16 @@ impl BytecodeOperandNamesOperandClearRegisters {
 pub static BYTECODE_OPERAND_NAMES_NAMES_CLEAR_REGISTERS: rt::Const<array<string_view, 2>> = rt::Const::new(unsafe {
     array::<string_view, 2> {
         __elems: [
-            string_view { __data: c"(from_register, to_register)".as_ptr().add(1), __size: 13, _of: PhantomData },
-            string_view { __data: c"(from_register, to_register)".as_ptr().add(16), __size: 11, _of: PhantomData },
+            string_view {
+                __data: Ptr::new(c"(from_register, to_register)".as_ptr()).add(1),
+                __size: 13,
+                _of: PhantomData,
+            },
+            string_view {
+                __data: Ptr::new(c"(from_register, to_register)".as_ptr()).add(16),
+                __size: 11,
+                _of: PhantomData,
+            },
         ],
     }
 });
@@ -1883,28 +2009,28 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_CLEAR_REGISTERS: rt::Const<array<string_
 impl BytecodeOperandNamesGoTo {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandGoTo) -> string_view {
-        *array::<string_view, 1>::index(BYTECODE_OPERAND_NAMES_NAMES_GO_TO.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_GO_TO.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_GO_TO: rt::Const<array<string_view, 1>> = rt::Const::new(unsafe {
     array::<string_view, 1> {
-        __elems: [string_view { __data: c"(label)".as_ptr().add(1), __size: 5, _of: PhantomData }],
+        __elems: [string_view { __data: Ptr::new(c"(label)".as_ptr()).add(1), __size: 5, _of: PhantomData }],
     }
 });
 
 impl BytecodeOperandNamesIfRegisterEqPos {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandIfRegisterEqPos) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_IF_REGISTER_EQ_POS.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_IF_REGISTER_EQ_POS.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_IF_REGISTER_EQ_POS: rt::Const<array<string_view, 2>> = rt::Const::new(unsafe {
     array::<string_view, 2> {
         __elems: [
-            string_view { __data: c"(register_index, on_eq)".as_ptr().add(1), __size: 14, _of: PhantomData },
-            string_view { __data: c"(register_index, on_eq)".as_ptr().add(17), __size: 5, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(register_index, on_eq)".as_ptr()).add(1), __size: 14, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(register_index, on_eq)".as_ptr()).add(17), __size: 5, _of: PhantomData },
         ],
     }
 });
@@ -1912,7 +2038,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_IF_REGISTER_EQ_POS: rt::Const<array<stri
 impl BytecodeOperandNamesIfRegisterGE {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandIfRegisterGE) -> string_view {
-        *array::<string_view, 3>::index(BYTECODE_OPERAND_NAMES_NAMES_IF_REGISTER_GE.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_IF_REGISTER_GE.p().index(op as usize)
     }
 }
 
@@ -1920,17 +2046,17 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_IF_REGISTER_GE: rt::Const<array<string_v
     array::<string_view, 3> {
         __elems: [
             string_view {
-                __data: c"(register_index, comparand, on_greater_or_equal)".as_ptr().add(1),
+                __data: Ptr::new(c"(register_index, comparand, on_greater_or_equal)".as_ptr()).add(1),
                 __size: 14,
                 _of: PhantomData,
             },
             string_view {
-                __data: c"(register_index, comparand, on_greater_or_equal)".as_ptr().add(17),
+                __data: Ptr::new(c"(register_index, comparand, on_greater_or_equal)".as_ptr()).add(17),
                 __size: 9,
                 _of: PhantomData,
             },
             string_view {
-                __data: c"(register_index, comparand, on_greater_or_equal)".as_ptr().add(28),
+                __data: Ptr::new(c"(register_index, comparand, on_greater_or_equal)".as_ptr()).add(28),
                 __size: 19,
                 _of: PhantomData,
             },
@@ -1941,7 +2067,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_IF_REGISTER_GE: rt::Const<array<string_v
 impl BytecodeOperandNamesIfRegisterLT {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandIfRegisterLT) -> string_view {
-        *array::<string_view, 3>::index(BYTECODE_OPERAND_NAMES_NAMES_IF_REGISTER_LT.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_IF_REGISTER_LT.p().index(op as usize)
     }
 }
 
@@ -1949,17 +2075,17 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_IF_REGISTER_LT: rt::Const<array<string_v
     array::<string_view, 3> {
         __elems: [
             string_view {
-                __data: c"(register_index, comparand, on_less_than)".as_ptr().add(1),
+                __data: Ptr::new(c"(register_index, comparand, on_less_than)".as_ptr()).add(1),
                 __size: 14,
                 _of: PhantomData,
             },
             string_view {
-                __data: c"(register_index, comparand, on_less_than)".as_ptr().add(17),
+                __data: Ptr::new(c"(register_index, comparand, on_less_than)".as_ptr()).add(17),
                 __size: 9,
                 _of: PhantomData,
             },
             string_view {
-                __data: c"(register_index, comparand, on_less_than)".as_ptr().add(28),
+                __data: Ptr::new(c"(register_index, comparand, on_less_than)".as_ptr()).add(28),
                 __size: 12,
                 _of: PhantomData,
             },
@@ -1970,7 +2096,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_IF_REGISTER_LT: rt::Const<array<string_v
 impl BytecodeOperandNamesLoad2CurrentChars {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandLoad2CurrentChars) -> string_view {
-        *array::<string_view, 3>::index(BYTECODE_OPERAND_NAMES_NAMES_LOAD2_CURRENT_CHARS.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_LOAD2_CURRENT_CHARS.p().index(op as usize)
     }
 }
 
@@ -1979,17 +2105,17 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_LOAD2_CURRENT_CHARS: rt::Const<array<str
         array::<string_view, 3> {
             __elems: [
                 string_view {
-                    __data: c"(cp_offset, bounds_check_offset, on_failure)".as_ptr().add(1),
+                    __data: Ptr::new(c"(cp_offset, bounds_check_offset, on_failure)".as_ptr()).add(1),
                     __size: 9,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, bounds_check_offset, on_failure)".as_ptr().add(12),
+                    __data: Ptr::new(c"(cp_offset, bounds_check_offset, on_failure)".as_ptr()).add(12),
                     __size: 19,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, bounds_check_offset, on_failure)".as_ptr().add(33),
+                    __data: Ptr::new(c"(cp_offset, bounds_check_offset, on_failure)".as_ptr()).add(33),
                     __size: 10,
                     _of: PhantomData,
                 },
@@ -2000,21 +2126,21 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_LOAD2_CURRENT_CHARS: rt::Const<array<str
 impl BytecodeOperandNamesLoad2CurrentCharsUnchecked {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked) -> string_view {
-        *array::<string_view, 1>::index(BYTECODE_OPERAND_NAMES_NAMES_LOAD2_CURRENT_CHARS_UNCHECKED.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_LOAD2_CURRENT_CHARS_UNCHECKED.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_LOAD2_CURRENT_CHARS_UNCHECKED: rt::Const<array<string_view, 1>> =
     rt::Const::new(unsafe {
         array::<string_view, 1> {
-            __elems: [string_view { __data: c"(cp_offset)".as_ptr().add(1), __size: 9, _of: PhantomData }],
+            __elems: [string_view { __data: Ptr::new(c"(cp_offset)".as_ptr()).add(1), __size: 9, _of: PhantomData }],
         }
     });
 
 impl BytecodeOperandNamesLoad4CurrentChars {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandLoad4CurrentChars) -> string_view {
-        *array::<string_view, 3>::index(BYTECODE_OPERAND_NAMES_NAMES_LOAD4_CURRENT_CHARS.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_LOAD4_CURRENT_CHARS.p().index(op as usize)
     }
 }
 
@@ -2023,17 +2149,17 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_LOAD4_CURRENT_CHARS: rt::Const<array<str
         array::<string_view, 3> {
             __elems: [
                 string_view {
-                    __data: c"(cp_offset, bounds_check_offset, on_failure)".as_ptr().add(1),
+                    __data: Ptr::new(c"(cp_offset, bounds_check_offset, on_failure)".as_ptr()).add(1),
                     __size: 9,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, bounds_check_offset, on_failure)".as_ptr().add(12),
+                    __data: Ptr::new(c"(cp_offset, bounds_check_offset, on_failure)".as_ptr()).add(12),
                     __size: 19,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, bounds_check_offset, on_failure)".as_ptr().add(33),
+                    __data: Ptr::new(c"(cp_offset, bounds_check_offset, on_failure)".as_ptr()).add(33),
                     __size: 10,
                     _of: PhantomData,
                 },
@@ -2044,21 +2170,21 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_LOAD4_CURRENT_CHARS: rt::Const<array<str
 impl BytecodeOperandNamesLoad4CurrentCharsUnchecked {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked) -> string_view {
-        *array::<string_view, 1>::index(BYTECODE_OPERAND_NAMES_NAMES_LOAD4_CURRENT_CHARS_UNCHECKED.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_LOAD4_CURRENT_CHARS_UNCHECKED.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_LOAD4_CURRENT_CHARS_UNCHECKED: rt::Const<array<string_view, 1>> =
     rt::Const::new(unsafe {
         array::<string_view, 1> {
-            __elems: [string_view { __data: c"(cp_offset)".as_ptr().add(1), __size: 9, _of: PhantomData }],
+            __elems: [string_view { __data: Ptr::new(c"(cp_offset)".as_ptr()).add(1), __size: 9, _of: PhantomData }],
         }
     });
 
 impl BytecodeOperandNamesLoadCurrentCharacter {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandLoadCurrentCharacter) -> string_view {
-        *array::<string_view, 3>::index(BYTECODE_OPERAND_NAMES_NAMES_LOAD_CURRENT_CHARACTER.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_LOAD_CURRENT_CHARACTER.p().index(op as usize)
     }
 }
 
@@ -2067,17 +2193,17 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_LOAD_CURRENT_CHARACTER: rt::Const<array<
         array::<string_view, 3> {
             __elems: [
                 string_view {
-                    __data: c"(cp_offset, bounds_check_offset, on_failure)".as_ptr().add(1),
+                    __data: Ptr::new(c"(cp_offset, bounds_check_offset, on_failure)".as_ptr()).add(1),
                     __size: 9,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, bounds_check_offset, on_failure)".as_ptr().add(12),
+                    __data: Ptr::new(c"(cp_offset, bounds_check_offset, on_failure)".as_ptr()).add(12),
                     __size: 19,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, bounds_check_offset, on_failure)".as_ptr().add(33),
+                    __data: Ptr::new(c"(cp_offset, bounds_check_offset, on_failure)".as_ptr()).add(33),
                     __size: 10,
                     _of: PhantomData,
                 },
@@ -2088,55 +2214,63 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_LOAD_CURRENT_CHARACTER: rt::Const<array<
 impl BytecodeOperandNamesLoadCurrentCharacterUnchecked {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked) -> string_view {
-        *array::<string_view, 1>::index(BYTECODE_OPERAND_NAMES_NAMES_LOAD_CURRENT_CHARACTER_UNCHECKED.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_LOAD_CURRENT_CHARACTER_UNCHECKED.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_LOAD_CURRENT_CHARACTER_UNCHECKED: rt::Const<array<string_view, 1>> =
     rt::Const::new(unsafe {
         array::<string_view, 1> {
-            __elems: [string_view { __data: c"(cp_offset)".as_ptr().add(1), __size: 9, _of: PhantomData }],
+            __elems: [string_view { __data: Ptr::new(c"(cp_offset)".as_ptr()).add(1), __size: 9, _of: PhantomData }],
         }
     });
 
 impl BytecodeOperandNamesPopRegister {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandPopRegister) -> string_view {
-        *array::<string_view, 1>::index(BYTECODE_OPERAND_NAMES_NAMES_POP_REGISTER.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_POP_REGISTER.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_POP_REGISTER: rt::Const<array<string_view, 1>> = rt::Const::new(unsafe {
     array::<string_view, 1> {
-        __elems: [string_view { __data: c"(register_index)".as_ptr().add(1), __size: 14, _of: PhantomData }],
+        __elems: [string_view { __data: Ptr::new(c"(register_index)".as_ptr()).add(1), __size: 14, _of: PhantomData }],
     }
 });
 
 impl BytecodeOperandNamesPushBacktrack {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandPushBacktrack) -> string_view {
-        *array::<string_view, 1>::index(BYTECODE_OPERAND_NAMES_NAMES_PUSH_BACKTRACK.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_PUSH_BACKTRACK.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_PUSH_BACKTRACK: rt::Const<array<string_view, 1>> = rt::Const::new(unsafe {
     array::<string_view, 1> {
-        __elems: [string_view { __data: c"(label)".as_ptr().add(1), __size: 5, _of: PhantomData }],
+        __elems: [string_view { __data: Ptr::new(c"(label)".as_ptr()).add(1), __size: 5, _of: PhantomData }],
     }
 });
 
 impl BytecodeOperandNamesPushRegister {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandPushRegister) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_PUSH_REGISTER.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_PUSH_REGISTER.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_PUSH_REGISTER: rt::Const<array<string_view, 2>> = rt::Const::new(unsafe {
     array::<string_view, 2> {
         __elems: [
-            string_view { __data: c"(register_index, stack_check)".as_ptr().add(1), __size: 14, _of: PhantomData },
-            string_view { __data: c"(register_index, stack_check)".as_ptr().add(17), __size: 11, _of: PhantomData },
+            string_view {
+                __data: Ptr::new(c"(register_index, stack_check)".as_ptr()).add(1),
+                __size: 14,
+                _of: PhantomData,
+            },
+            string_view {
+                __data: Ptr::new(c"(register_index, stack_check)".as_ptr()).add(17),
+                __size: 11,
+                _of: PhantomData,
+            },
         ],
     }
 });
@@ -2144,60 +2278,65 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_PUSH_REGISTER: rt::Const<array<string_vi
 impl BytecodeOperandNamesReadCurrentPositionFromRegister {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandReadCurrentPositionFromRegister) -> string_view {
-        *array::<string_view, 1>::index(
-            BYTECODE_OPERAND_NAMES_NAMES_READ_CURRENT_POSITION_FROM_REGISTER.p(),
-            op as usize,
-        )
+        *BYTECODE_OPERAND_NAMES_NAMES_READ_CURRENT_POSITION_FROM_REGISTER.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_READ_CURRENT_POSITION_FROM_REGISTER: rt::Const<array<string_view, 1>> =
     rt::Const::new(unsafe {
         array::<string_view, 1> {
-            __elems: [string_view { __data: c"(register_index)".as_ptr().add(1), __size: 14, _of: PhantomData }],
+            __elems: [string_view {
+                __data: Ptr::new(c"(register_index)".as_ptr()).add(1),
+                __size: 14,
+                _of: PhantomData,
+            }],
         }
     });
 
 impl BytecodeOperandNamesReadStackPointerFromRegister {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandReadStackPointerFromRegister) -> string_view {
-        *array::<string_view, 1>::index(BYTECODE_OPERAND_NAMES_NAMES_READ_STACK_POINTER_FROM_REGISTER.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_READ_STACK_POINTER_FROM_REGISTER.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_READ_STACK_POINTER_FROM_REGISTER: rt::Const<array<string_view, 1>> =
     rt::Const::new(unsafe {
         array::<string_view, 1> {
-            __elems: [string_view { __data: c"(register_index)".as_ptr().add(1), __size: 14, _of: PhantomData }],
+            __elems: [string_view {
+                __data: Ptr::new(c"(register_index)".as_ptr()).add(1),
+                __size: 14,
+                _of: PhantomData,
+            }],
         }
     });
 
 impl BytecodeOperandNamesSetCurrentPositionFromEnd {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandSetCurrentPositionFromEnd) -> string_view {
-        *array::<string_view, 1>::index(BYTECODE_OPERAND_NAMES_NAMES_SET_CURRENT_POSITION_FROM_END.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_SET_CURRENT_POSITION_FROM_END.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_SET_CURRENT_POSITION_FROM_END: rt::Const<array<string_view, 1>> =
     rt::Const::new(unsafe {
         array::<string_view, 1> {
-            __elems: [string_view { __data: c"(by)".as_ptr().add(1), __size: 2, _of: PhantomData }],
+            __elems: [string_view { __data: Ptr::new(c"(by)".as_ptr()).add(1), __size: 2, _of: PhantomData }],
         }
     });
 
 impl BytecodeOperandNamesSetRegister {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandSetRegister) -> string_view {
-        *array::<string_view, 2>::index(BYTECODE_OPERAND_NAMES_NAMES_SET_REGISTER.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_SET_REGISTER.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_SET_REGISTER: rt::Const<array<string_view, 2>> = rt::Const::new(unsafe {
     array::<string_view, 2> {
         __elems: [
-            string_view { __data: c"(register_index, value)".as_ptr().add(1), __size: 14, _of: PhantomData },
-            string_view { __data: c"(register_index, value)".as_ptr().add(17), __size: 5, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(register_index, value)".as_ptr()).add(1), __size: 14, _of: PhantomData },
+            string_view { __data: Ptr::new(c"(register_index, value)".as_ptr()).add(17), __size: 5, _of: PhantomData },
         ],
     }
 });
@@ -2205,7 +2344,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_SET_REGISTER: rt::Const<array<string_vie
 impl BytecodeOperandNamesSkipUntilBitInTable {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandSkipUntilBitInTable) -> string_view {
-        *array::<string_view, 6>::index(BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_BIT_IN_TABLE.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_BIT_IN_TABLE.p().index(op as usize)
     }
 }
 
@@ -2224,44 +2363,50 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_BIT_IN_TABLE: rt::Const<array
         array::<string_view, 6> {
             __elems: [
                 string_view {
-                    __data: c"(cp_offset, advance_by, table, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(1),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, table, bounds_check_offset, on_match, on_no_match)".as_ptr(),
+                    )
+                    .add(1),
                     __size: 9,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, table, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(12),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, table, bounds_check_offset, on_match, on_no_match)".as_ptr(),
+                    )
+                    .add(12),
                     __size: 10,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, table, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(24),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, table, bounds_check_offset, on_match, on_no_match)".as_ptr(),
+                    )
+                    .add(24),
                     __size: 5,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, table, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(31),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, table, bounds_check_offset, on_match, on_no_match)".as_ptr(),
+                    )
+                    .add(31),
                     __size: 19,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, table, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(52),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, table, bounds_check_offset, on_match, on_no_match)".as_ptr(),
+                    )
+                    .add(52),
                     __size: 8,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, table, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(62),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, table, bounds_check_offset, on_match, on_no_match)".as_ptr(),
+                    )
+                    .add(62),
                     __size: 11,
                     _of: PhantomData,
                 },
@@ -2272,7 +2417,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_BIT_IN_TABLE: rt::Const<array
 impl BytecodeOperandNamesSkipUntilChar {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandSkipUntilChar) -> string_view {
-        *array::<string_view, 6>::index(BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_CHAR.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_CHAR.p().index(op as usize)
     }
 }
 
@@ -2290,44 +2435,50 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_CHAR: rt::Const<array<string_
     array::<string_view, 6> {
         __elems: [
             string_view {
-                __data: c"(cp_offset, advance_by, character, bounds_check_offset, on_match, on_no_match)"
-                    .as_ptr()
-                    .add(1),
+                __data: Ptr::new(
+                    c"(cp_offset, advance_by, character, bounds_check_offset, on_match, on_no_match)".as_ptr(),
+                )
+                .add(1),
                 __size: 9,
                 _of: PhantomData,
             },
             string_view {
-                __data: c"(cp_offset, advance_by, character, bounds_check_offset, on_match, on_no_match)"
-                    .as_ptr()
-                    .add(12),
+                __data: Ptr::new(
+                    c"(cp_offset, advance_by, character, bounds_check_offset, on_match, on_no_match)".as_ptr(),
+                )
+                .add(12),
                 __size: 10,
                 _of: PhantomData,
             },
             string_view {
-                __data: c"(cp_offset, advance_by, character, bounds_check_offset, on_match, on_no_match)"
-                    .as_ptr()
-                    .add(24),
+                __data: Ptr::new(
+                    c"(cp_offset, advance_by, character, bounds_check_offset, on_match, on_no_match)".as_ptr(),
+                )
+                .add(24),
                 __size: 9,
                 _of: PhantomData,
             },
             string_view {
-                __data: c"(cp_offset, advance_by, character, bounds_check_offset, on_match, on_no_match)"
-                    .as_ptr()
-                    .add(35),
+                __data: Ptr::new(
+                    c"(cp_offset, advance_by, character, bounds_check_offset, on_match, on_no_match)".as_ptr(),
+                )
+                .add(35),
                 __size: 19,
                 _of: PhantomData,
             },
             string_view {
-                __data: c"(cp_offset, advance_by, character, bounds_check_offset, on_match, on_no_match)"
-                    .as_ptr()
-                    .add(56),
+                __data: Ptr::new(
+                    c"(cp_offset, advance_by, character, bounds_check_offset, on_match, on_no_match)".as_ptr(),
+                )
+                .add(56),
                 __size: 8,
                 _of: PhantomData,
             },
             string_view {
-                __data: c"(cp_offset, advance_by, character, bounds_check_offset, on_match, on_no_match)"
-                    .as_ptr()
-                    .add(66),
+                __data: Ptr::new(
+                    c"(cp_offset, advance_by, character, bounds_check_offset, on_match, on_no_match)".as_ptr(),
+                )
+                .add(66),
                 __size: 11,
                 _of: PhantomData,
             },
@@ -2338,7 +2489,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_CHAR: rt::Const<array<string_
 impl BytecodeOperandNamesSkipUntilCharAnd {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandSkipUntilCharAnd) -> string_view {
-        *array::<string_view, 7>::index(BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_CHAR_AND.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_CHAR_AND.p().index(op as usize)
     }
 }
 
@@ -2357,51 +2508,65 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_CHAR_AND: rt::Const<array<str
         array::<string_view, 7> {
             __elems: [
                 string_view {
-                    __data: c"(cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(1),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match)"
+                            .as_ptr(),
+                    )
+                    .add(1),
                     __size: 9,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(12),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match)"
+                            .as_ptr(),
+                    )
+                    .add(12),
                     __size: 10,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(24),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match)"
+                            .as_ptr(),
+                    )
+                    .add(24),
                     __size: 9,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(35),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match)"
+                            .as_ptr(),
+                    )
+                    .add(35),
                     __size: 4,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(41),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match)"
+                            .as_ptr(),
+                    )
+                    .add(41),
                     __size: 19,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(62),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match)"
+                            .as_ptr(),
+                    )
+                    .add(62),
                     __size: 8,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(72),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, character, mask, bounds_check_offset, on_match, on_no_match)"
+                            .as_ptr(),
+                    )
+                    .add(72),
                     __size: 11,
                     _of: PhantomData,
                 },
@@ -2412,7 +2577,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_CHAR_AND: rt::Const<array<str
 impl BytecodeOperandNamesSkipUntilCharOrChar {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandSkipUntilCharOrChar) -> string_view {
-        *array::<string_view, 7>::index(BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_CHAR_OR_CHAR.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_CHAR_OR_CHAR.p().index(op as usize)
     }
 }
 
@@ -2431,51 +2596,58 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_CHAR_OR_CHAR: rt::Const<array
         array::<string_view, 7> {
             __elems: [
                 string_view {
-                    __data: c"(cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(1),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match)".as_ptr(),
+                    )
+                    .add(1),
                     __size: 9,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(12),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match)".as_ptr(),
+                    )
+                    .add(12),
                     __size: 10,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(24),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match)".as_ptr(),
+                    )
+                    .add(24),
                     __size: 5,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(31),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match)".as_ptr(),
+                    )
+                    .add(31),
                     __size: 5,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(38),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match)".as_ptr(),
+                    )
+                    .add(38),
                     __size: 19,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(59),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match)".as_ptr(),
+                    )
+                    .add(59),
                     __size: 8,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(69),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, char1, char2, bounds_check_offset, on_match, on_no_match)".as_ptr(),
+                    )
+                    .add(69),
                     __size: 11,
                     _of: PhantomData,
                 },
@@ -2486,7 +2658,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_CHAR_OR_CHAR: rt::Const<array
 impl BytecodeOperandNamesSkipUntilGtOrNotBitInTable {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable) -> string_view {
-        *array::<string_view, 7>::index(BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_GT_OR_NOT_BIT_IN_TABLE.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_GT_OR_NOT_BIT_IN_TABLE.p().index(op as usize)
     }
 }
 
@@ -2505,51 +2677,65 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_GT_OR_NOT_BIT_IN_TABLE: rt::C
         array::<string_view, 7> {
             __elems: [
                 string_view {
-                    __data: c"(cp_offset, advance_by, character, table, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(1),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, character, table, bounds_check_offset, on_match, on_no_match)"
+                            .as_ptr(),
+                    )
+                    .add(1),
                     __size: 9,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, character, table, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(12),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, character, table, bounds_check_offset, on_match, on_no_match)"
+                            .as_ptr(),
+                    )
+                    .add(12),
                     __size: 10,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, character, table, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(24),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, character, table, bounds_check_offset, on_match, on_no_match)"
+                            .as_ptr(),
+                    )
+                    .add(24),
                     __size: 9,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, character, table, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(35),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, character, table, bounds_check_offset, on_match, on_no_match)"
+                            .as_ptr(),
+                    )
+                    .add(35),
                     __size: 5,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, character, table, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(42),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, character, table, bounds_check_offset, on_match, on_no_match)"
+                            .as_ptr(),
+                    )
+                    .add(42),
                     __size: 19,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, character, table, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(63),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, character, table, bounds_check_offset, on_match, on_no_match)"
+                            .as_ptr(),
+                    )
+                    .add(63),
                     __size: 8,
                     _of: PhantomData,
                 },
                 string_view {
-                    __data: c"(cp_offset, advance_by, character, table, bounds_check_offset, on_match, on_no_match)"
-                        .as_ptr()
-                        .add(73),
+                    __data: Ptr::new(
+                        c"(cp_offset, advance_by, character, table, bounds_check_offset, on_match, on_no_match)"
+                            .as_ptr(),
+                    )
+                    .add(73),
                     __size: 11,
                     _of: PhantomData,
                 },
@@ -2560,7 +2746,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_GT_OR_NOT_BIT_IN_TABLE: rt::C
 impl BytecodeOperandNamesSkipUntilOneOfMasked3 {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandSkipUntilOneOfMasked3) -> string_view {
-        *array::<string_view, 20>::index(BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_ONE_OF_MASKED3.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_ONE_OF_MASKED3.p().index(op as usize)
     }
 }
 
@@ -2577,26 +2763,26 @@ impl BytecodeOperandNamesOperandSkipUntilOneOfMasked3 {
 pub static BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_ONE_OF_MASKED3: rt::Const<array<string_view, 20>> = rt::Const::new(
     unsafe {
         array::<string_view, 20> { __elems: [
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(1), __size: 13, _of: PhantomData },
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(16), __size: 14, _of: PhantomData },
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(32), __size: 9, _of: PhantomData },
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(43), __size: 23, _of: PhantomData },
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(68), __size: 14, _of: PhantomData },
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(84), __size: 13, _of: PhantomData },
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(99), __size: 14, _of: PhantomData },
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(115), __size: 8, _of: PhantomData },
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(125), __size: 6, _of: PhantomData },
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(133), __size: 23, _of: PhantomData },
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(158), __size: 13, _of: PhantomData },
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(173), __size: 14, _of: PhantomData },
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(189), __size: 8, _of: PhantomData },
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(199), __size: 12, _of: PhantomData },
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(213), __size: 14, _of: PhantomData },
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(229), __size: 8, _of: PhantomData },
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(239), __size: 12, _of: PhantomData },
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(253), __size: 14, _of: PhantomData },
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(269), __size: 8, _of: PhantomData },
-    string_view { __data: c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr().add(279), __size: 23, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(1), __size: 13, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(16), __size: 14, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(32), __size: 9, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(43), __size: 23, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(68), __size: 14, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(84), __size: 13, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(99), __size: 14, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(115), __size: 8, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(125), __size: 6, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(133), __size: 23, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(158), __size: 13, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(173), __size: 14, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(189), __size: 8, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(199), __size: 12, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(213), __size: 14, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(229), __size: 8, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(239), __size: 12, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(253), __size: 14, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(269), __size: 8, _of: PhantomData },
+    string_view { __data: Ptr::new(c"(bc0_cp_offset, bc0_advance_by, bc0_table, bc1_bounds_check_offset, bc1_on_failure, bc1_cp_offset, bc2_characters, bc2_mask, bc3_by, bc4_bounds_check_offset, bc4_cp_offset, bc5_characters, bc5_mask, bc5_on_equal, bc6_characters, bc6_mask, bc6_on_equal, bc7_characters, bc7_mask, fallthrough_jump_target)".as_ptr()).add(279), __size: 23, _of: PhantomData },
 ] }
     },
 );
@@ -2604,7 +2790,7 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_ONE_OF_MASKED3: rt::Const<arr
 impl BytecodeOperandNamesSkipUntilOneOfMasked {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandSkipUntilOneOfMasked) -> string_view {
-        *array::<string_view, 12>::index(BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_ONE_OF_MASKED.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_ONE_OF_MASKED.p().index(op as usize)
     }
 }
 
@@ -2620,17 +2806,14 @@ impl BytecodeOperandNamesOperandSkipUntilOneOfMasked {
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_SKIP_UNTIL_ONE_OF_MASKED: rt::Const<array<string_view, 12>> = rt::Const::new(
     unsafe {
-        array::<string_view, 12> { __elems: [string_view { __data: c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr().add(1), __size: 9, _of: PhantomData }, string_view { __data: c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr().add(12), __size: 10, _of: PhantomData }, string_view { __data: c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr().add(24), __size: 10, _of: PhantomData }, string_view { __data: c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr().add(36), __size: 9, _of: PhantomData }, string_view { __data: c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr().add(47), __size: 10, _of: PhantomData }, string_view { __data: c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr().add(59), __size: 6, _of: PhantomData }, string_view { __data: c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr().add(67), __size: 5, _of: PhantomData }, string_view { __data: c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr().add(74), __size: 6, _of: PhantomData }, string_view { __data: c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr().add(82), __size: 5, _of: PhantomData }, string_view { __data: c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr().add(89), __size: 9, _of: PhantomData }, string_view { __data: c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr().add(100), __size: 9, _of: PhantomData }, string_view { __data: c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr().add(111), __size: 10, _of: PhantomData }] }
+        array::<string_view, 12> { __elems: [string_view { __data: Ptr::new(c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr()).add(1), __size: 9, _of: PhantomData }, string_view { __data: Ptr::new(c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr()).add(12), __size: 10, _of: PhantomData }, string_view { __data: Ptr::new(c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr()).add(24), __size: 10, _of: PhantomData }, string_view { __data: Ptr::new(c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr()).add(36), __size: 9, _of: PhantomData }, string_view { __data: Ptr::new(c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr()).add(47), __size: 10, _of: PhantomData }, string_view { __data: Ptr::new(c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr()).add(59), __size: 6, _of: PhantomData }, string_view { __data: Ptr::new(c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr()).add(67), __size: 5, _of: PhantomData }, string_view { __data: Ptr::new(c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr()).add(74), __size: 6, _of: PhantomData }, string_view { __data: Ptr::new(c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr()).add(82), __size: 5, _of: PhantomData }, string_view { __data: Ptr::new(c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr()).add(89), __size: 9, _of: PhantomData }, string_view { __data: Ptr::new(c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr()).add(100), __size: 9, _of: PhantomData }, string_view { __data: Ptr::new(c"(cp_offset, advance_by, both_chars, both_mask, max_offset, chars1, mask1, chars2, mask2, on_match1, on_match2, on_failure)".as_ptr()).add(111), __size: 10, _of: PhantomData }] }
     },
 );
 
 impl BytecodeOperandNamesWriteCurrentPositionToRegister {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandWriteCurrentPositionToRegister) -> string_view {
-        *array::<string_view, 2>::index(
-            BYTECODE_OPERAND_NAMES_NAMES_WRITE_CURRENT_POSITION_TO_REGISTER.p(),
-            op as usize,
-        )
+        *BYTECODE_OPERAND_NAMES_NAMES_WRITE_CURRENT_POSITION_TO_REGISTER.p().index(op as usize)
     }
 }
 
@@ -2638,8 +2821,16 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_WRITE_CURRENT_POSITION_TO_REGISTER: rt::
     rt::Const::new(unsafe {
         array::<string_view, 2> {
             __elems: [
-                string_view { __data: c"(register_index, cp_offset)".as_ptr().add(1), __size: 14, _of: PhantomData },
-                string_view { __data: c"(register_index, cp_offset)".as_ptr().add(17), __size: 9, _of: PhantomData },
+                string_view {
+                    __data: Ptr::new(c"(register_index, cp_offset)".as_ptr()).add(1),
+                    __size: 14,
+                    _of: PhantomData,
+                },
+                string_view {
+                    __data: Ptr::new(c"(register_index, cp_offset)".as_ptr()).add(17),
+                    __size: 9,
+                    _of: PhantomData,
+                },
             ],
         }
     });
@@ -2647,14 +2838,18 @@ pub static BYTECODE_OPERAND_NAMES_NAMES_WRITE_CURRENT_POSITION_TO_REGISTER: rt::
 impl BytecodeOperandNamesWriteStackPointerToRegister {
     #[inline]
     pub unsafe fn name(op: BytecodeOperandNamesOperandWriteStackPointerToRegister) -> string_view {
-        *array::<string_view, 1>::index(BYTECODE_OPERAND_NAMES_NAMES_WRITE_STACK_POINTER_TO_REGISTER.p(), op as usize)
+        *BYTECODE_OPERAND_NAMES_NAMES_WRITE_STACK_POINTER_TO_REGISTER.p().index(op as usize)
     }
 }
 
 pub static BYTECODE_OPERAND_NAMES_NAMES_WRITE_STACK_POINTER_TO_REGISTER: rt::Const<array<string_view, 1>> =
     rt::Const::new(unsafe {
         array::<string_view, 1> {
-            __elems: [string_view { __data: c"(register_index)".as_ptr().add(1), __size: 14, _of: PhantomData }],
+            __elems: [string_view {
+                __data: Ptr::new(c"(register_index)".as_ptr()).add(1),
+                __size: 14,
+                _of: PhantomData,
+            }],
         }
     });
 
@@ -2741,7 +2936,7 @@ impl
     pub const TOTAL_SIZE_CHECK_BIT_IN_TABLE: i32 = BYTECODE_OPERANDS_TRAITS_SIZE_4;
 
     #[inline]
-    pub unsafe fn get_table(pc: *const u8, no_gc: DisallowGarbageCollection) -> *const u8 {
+    pub unsafe fn get_table(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> Ptr<u8> {
         // DCHECK_EQ(Bytecodes::from_ptr(pc), bc);
         let offset: i32 = 8;
         pc.offset(offset as isize)
@@ -2749,20 +2944,16 @@ impl
 
     #[inline]
     pub unsafe fn get_trusted_byte_array_table(
-        ret: *mut ZoneVector<u8>,
+        ret: Ptr<ZoneVector<u8>>,
         bytecode: DirectHandle<TrustedByteArray>,
         offset: i32,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
     ) {
         // DCHECK_EQ(Bytecodes::from_ptr(bytecode->begin() + offset), bc);
         let op_offset: i32 = 8;
-        let start =
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(bytecode.arrow().arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>)
-            .offset(offset as isize)
-            .offset(op_offset as isize) as *const u8;
+        let start = bytecode.begin().offset(offset as isize).offset(op_offset as isize);
         let end = start.add(16);
-        *ret = ZoneVector::with_first(start, end, zone);
+        *ret.m() = ZoneVector::with_first(start, end, zone);
     }
 }
 
@@ -2794,67 +2985,57 @@ impl BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd {
     /// Note that this gets evaluated at compile time, so op_sizes in the example
     /// above is essentially a constant.
     #[inline]
-    pub unsafe fn for_each_operand<Func: Copy>(f: *mut Func)
+    pub unsafe fn for_each_operand<Func: Copy>(f: Ptr<Func>)
     where
-        ForEachOperandClosure<Func>: CallWith4Args<
-                integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-                integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-                integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-                integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-            >,
+        ForEachOperandClosure<Func>: CallWith4Ops,
     {
         let filtered_ops = TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual {
             __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandOnNotEqual { _empty: 0 },
         };
-        apply_3::<_, _, *mut ForEachOperandClosure<Func>, _>(
-            &mut ForEachOperandClosure::<Func> { f },
-            &raw const filtered_ops,
+        apply_9::<_, _, Ptr<ForEachOperandClosure<Func>>, _>(
+            Ptr::to(&mut ForEachOperandClosure::<Func> { f }),
+            filtered_ops.p(),
         );
     }
 
     /// Similar to ForEachOperand, but additionally provides the current index as
     /// a template argument. The index is a sequential index of operands.
     #[inline]
-    pub unsafe fn for_each_operand_with_index(f: *mut BytecodeWriterEmitClosureU16) {
-        ForEachOperandWithIndexClosureCheckNotCharacterAfterMinusAnd::call(
-            &ForEachOperandWithIndexClosureCheckNotCharacterAfterMinusAnd { f },
-            integer_sequence_4::<usize> { _empty: 0, _of: PhantomData },
-        );
+    pub unsafe fn for_each_operand_with_index(f: Ptr<BytecodeWriterEmitClosureCheckNotCharacterAfterMinusAnd>) {
+        ForEachOperandWithIndexClosureCheckNotCharacterAfterMinusAnd { f }
+            .call(integer_sequence_4::<usize> { _empty: 0, _of: PhantomData });
     }
 
     /// Similar to above, but calls |f| only for operands of a given type.
     #[inline]
     pub unsafe fn for_each_operand_of_type(
-        f: *mut CodeGeneratorPreVisitBytecodesClosure_2<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }>,
+        f: Ptr<CodeGeneratorPreVisitBytecodesClosure<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }>>,
     ) {
-        Self::for_each_operand(
-            &mut ForEachOperandOfTypeClosure::<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }> { f },
-        );
+        Self::for_each_operand(Ptr::to(&mut ForEachOperandOfTypeClosure::<
+            { Bytecode::CheckNotCharacterAfterMinusAnd as u8 },
+        > {
+            f,
+        }));
     }
 
     #[inline]
-    pub unsafe fn get<T: Copy, const N: i32>(pc: *const u8, no_gc: DisallowGarbageCollection) -> T {
+    pub unsafe fn get<T: Copy, const N: i32>(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> T {
         // DCHECK_EQ(Bytecodes::from_ptr(pc), bc);
         let offset: i32 = N;
         // DCHECK(is_aligned(offset, sizeof(c_type)));
-        *(pc.offset(offset as isize) as *const T)
+        *pc.offset(offset as isize).cast::<T>()
     }
 
     #[inline]
     pub unsafe fn get_trusted_byte_array<T: Copy, const N: i32>(
         bytecode: DirectHandle<TrustedByteArray>,
         offset: i32,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
     ) -> T {
         // Basic operand types won't allocate, so we can always fallback to the
         // GC-unsafe version.
         let no_gc = DisallowGarbageCollection::new();
-        Self::get::<T, N>(
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(bytecode.arrow().arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>)
-            .offset(offset as isize),
-            no_gc,
-        )
+        Self::get::<T, N>(bytecode.begin().offset(offset as isize), no_gc)
     }
 }
 
@@ -2908,7 +3089,7 @@ impl BytecodeOperandsBase_2<{ Bytecode::SkipUntilBitInTable as u8 }, { BytecodeO
     pub const TOTAL_SIZE_SKIP_UNTIL_BIT_IN_TABLE: i32 = BYTECODE_OPERANDS_TRAITS_SIZE_OFFSET;
 
     #[inline]
-    pub unsafe fn get_table(pc: *const u8, no_gc: DisallowGarbageCollection) -> *const u8 {
+    pub unsafe fn get_table(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> Ptr<u8> {
         // DCHECK_EQ(Bytecodes::from_ptr(pc), bc);
         let offset: i32 = 8;
         pc.offset(offset as isize)
@@ -2916,20 +3097,16 @@ impl BytecodeOperandsBase_2<{ Bytecode::SkipUntilBitInTable as u8 }, { BytecodeO
 
     #[inline]
     pub unsafe fn get_trusted_byte_array_table(
-        ret: *mut ZoneVector<u8>,
+        ret: Ptr<ZoneVector<u8>>,
         bytecode: DirectHandle<TrustedByteArray>,
         offset: i32,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
     ) {
         // DCHECK_EQ(Bytecodes::from_ptr(bytecode->begin() + offset), bc);
         let op_offset: i32 = 8;
-        let start =
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(bytecode.arrow().arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>)
-            .offset(offset as isize)
-            .offset(op_offset as isize) as *const u8;
+        let start = bytecode.begin().offset(offset as isize).offset(op_offset as isize);
         let end = start.add(16);
-        *ret = ZoneVector::with_first(start, end, zone);
+        *ret.m() = ZoneVector::with_first(start, end, zone);
     }
 }
 
@@ -2949,7 +3126,7 @@ impl BytecodeOperandsBaseChar<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }, { 
     pub const TOTAL_SIZE_SKIP_UNTIL_GT_OR_NOT_BIT_IN_TABLE: i32 = BYTECODE_OPERANDS_TRAITS_SIZE_OFFSET;
 
     #[inline]
-    pub unsafe fn get_table(pc: *const u8, no_gc: DisallowGarbageCollection) -> *const u8 {
+    pub unsafe fn get_table(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> Ptr<u8> {
         // DCHECK_EQ(Bytecodes::from_ptr(pc), bc);
         let offset: i32 = 8;
         pc.offset(offset as isize)
@@ -2957,20 +3134,16 @@ impl BytecodeOperandsBaseChar<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }, { 
 
     #[inline]
     pub unsafe fn get_trusted_byte_array_table(
-        ret: *mut ZoneVector<u8>,
+        ret: Ptr<ZoneVector<u8>>,
         bytecode: DirectHandle<TrustedByteArray>,
         offset: i32,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
     ) {
         // DCHECK_EQ(Bytecodes::from_ptr(bytecode->begin() + offset), bc);
         let op_offset: i32 = 8;
-        let start =
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(bytecode.arrow().arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>)
-            .offset(offset as isize)
-            .offset(op_offset as isize) as *const u8;
+        let start = bytecode.begin().offset(offset as isize).offset(op_offset as isize);
         let end = start.add(16);
-        *ret = ZoneVector::with_first(start, end, zone);
+        *ret.m() = ZoneVector::with_first(start, end, zone);
     }
 }
 
@@ -2983,60 +3156,48 @@ impl BytecodeOperandsBaseUint32 {
     }
 
     #[inline]
-    pub unsafe fn for_each_operand<Func: Copy>(f: *mut Func)
+    pub unsafe fn for_each_operand<Func: Copy>(f: Ptr<Func>)
     where
-        ForEachOperandClosure<Func>: CallWith12Ops<
-                integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-                integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-                integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-                integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-                integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-            >,
+        ForEachOperandClosure<Func>: CallWith12Ops,
     {
         let filtered_ops = TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstant {
             __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantUsize { _empty: 0 },
         };
-        apply_move_10(&mut ForEachOperandClosure::<Func> { f }, &raw const filtered_ops);
+        apply_move_7(Ptr::to(&mut ForEachOperandClosure::<Func> { f }), filtered_ops.p());
     }
 
     #[inline]
-    pub unsafe fn for_each_operand_with_index(f: *mut BytecodeWriterEmitClosureU32SkipUntilOneOfMasked) {
-        ForEachOperandWithIndexClosureSkipUntilOneOfMasked::call(
-            &ForEachOperandWithIndexClosureSkipUntilOneOfMasked { f },
-            integer_sequence_12 { _empty: 0 },
-        );
+    pub unsafe fn for_each_operand_with_index(f: Ptr<BytecodeWriterEmitClosureSkipUntilOneOfMasked>) {
+        ForEachOperandWithIndexClosureSkipUntilOneOfMasked { f }.call(integer_sequence_12 { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn for_each_operand_of_type(
-        f: *mut CodeGeneratorPreVisitBytecodesClosure_2<{ Bytecode::SkipUntilOneOfMasked as u8 }>,
+        f: Ptr<CodeGeneratorPreVisitBytecodesClosure<{ Bytecode::SkipUntilOneOfMasked as u8 }>>,
     ) {
-        Self::for_each_operand(&mut ForEachOperandOfTypeClosure::<{ Bytecode::SkipUntilOneOfMasked as u8 }> { f });
+        Self::for_each_operand(Ptr::to(&mut ForEachOperandOfTypeClosure::<{ Bytecode::SkipUntilOneOfMasked as u8 }> {
+            f,
+        }));
     }
 
     #[inline]
-    pub unsafe fn get<T: Copy, const N: i32>(pc: *const u8, no_gc: DisallowGarbageCollection) -> T {
+    pub unsafe fn get<T: Copy, const N: i32>(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> T {
         // DCHECK_EQ(Bytecodes::from_ptr(pc), bc);
         let offset: i32 = N;
         // DCHECK(is_aligned(offset, sizeof(c_type)));
-        *(pc.offset(offset as isize) as *const T)
+        *pc.offset(offset as isize).cast::<T>()
     }
 
     #[inline]
     pub unsafe fn get_trusted_byte_array<T: Copy, const N: i32>(
         bytecode: DirectHandle<TrustedByteArray>,
         offset: i32,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
     ) -> T {
         // Basic operand types won't allocate, so we can always fallback to the
         // GC-unsafe version.
         let no_gc = DisallowGarbageCollection::new();
-        Self::get::<T, N>(
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(bytecode.arrow().arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>)
-            .offset(offset as isize),
-            no_gc,
-        )
+        Self::get::<T, N>(bytecode.begin().offset(offset as isize), no_gc)
     }
 }
 
@@ -3049,56 +3210,50 @@ impl BytecodeOperandsBaseBitTable {
     }
 
     #[inline]
-    pub unsafe fn for_each_operand<Func: Copy>(f: *mut Func)
+    pub unsafe fn for_each_operand<Func: Copy>(f: Ptr<Func>)
     where
         ForEachOperandClosure<Func>: CallWith20Ops,
     {
         let filtered_ops = TupleBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantIntegralConstant { __base: TupleImplBytecodeOperandNamesOperandBytecodeOperandNamesOperandIntegralConstantBytecodeOperandNamesOperand { _empty: 0 } };
-        apply_for_each_operand_closure(&mut ForEachOperandClosure::<Func> { f }, &raw const filtered_ops);
+        apply_for_each_operand_closure(Ptr::to(&mut ForEachOperandClosure::<Func> { f }), filtered_ops.p());
     }
 
     #[inline]
-    pub unsafe fn for_each_operand_with_index(f: *mut BytecodeWriterEmitClosureByteArrayHandle) {
-        ForEachOperandWithIndexClosureSkipUntilOneOfMasked3::call(
-            &ForEachOperandWithIndexClosureSkipUntilOneOfMasked3 { f },
-            integer_sequence_20 { _empty: 0 },
-        );
+    pub unsafe fn for_each_operand_with_index(f: Ptr<BytecodeWriterEmitClosureSkipUntilOneOfMasked3>) {
+        ForEachOperandWithIndexClosureSkipUntilOneOfMasked3 { f }.call(integer_sequence_20 { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn for_each_operand_of_type(
-        f: *mut CodeGeneratorPreVisitBytecodesClosure_2<{ Bytecode::SkipUntilOneOfMasked3 as u8 }>,
+        f: Ptr<CodeGeneratorPreVisitBytecodesClosure<{ Bytecode::SkipUntilOneOfMasked3 as u8 }>>,
     ) {
-        Self::for_each_operand(&mut ForEachOperandOfTypeClosure::<{ Bytecode::SkipUntilOneOfMasked3 as u8 }> { f });
+        Self::for_each_operand(Ptr::to(
+            &mut ForEachOperandOfTypeClosure::<{ Bytecode::SkipUntilOneOfMasked3 as u8 }> { f },
+        ));
     }
 
     #[inline]
-    pub unsafe fn get<T: Copy, const N: i32>(pc: *const u8, no_gc: DisallowGarbageCollection) -> T {
+    pub unsafe fn get<T: Copy, const N: i32>(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> T {
         // DCHECK_EQ(Bytecodes::from_ptr(pc), bc);
         let offset: i32 = N;
         // DCHECK(is_aligned(offset, sizeof(c_type)));
-        *(pc.offset(offset as isize) as *const T)
+        *pc.offset(offset as isize).cast::<T>()
     }
 
     #[inline]
     pub unsafe fn get_trusted_byte_array<T: Copy, const N: i32>(
         bytecode: DirectHandle<TrustedByteArray>,
         offset: i32,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
     ) -> T {
         // Basic operand types won't allocate, so we can always fallback to the
         // GC-unsafe version.
         let no_gc = DisallowGarbageCollection::new();
-        Self::get::<T, N>(
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(bytecode.arrow().arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>)
-            .offset(offset as isize),
-            no_gc,
-        )
+        Self::get::<T, N>(bytecode.begin().offset(offset as isize), no_gc)
     }
 
     #[inline]
-    pub unsafe fn get_bc0_table(pc: *const u8, no_gc: DisallowGarbageCollection) -> *const u8 {
+    pub unsafe fn get_bc0_table(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> Ptr<u8> {
         // DCHECK_EQ(Bytecodes::from_ptr(pc), bc);
         let offset: i32 = 8;
         pc.offset(offset as isize)
@@ -3106,20 +3261,16 @@ impl BytecodeOperandsBaseBitTable {
 
     #[inline]
     pub unsafe fn get_trusted_byte_array_bc0_table(
-        ret: *mut ZoneVector<u8>,
+        ret: Ptr<ZoneVector<u8>>,
         bytecode: DirectHandle<TrustedByteArray>,
         offset: i32,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
     ) {
         // DCHECK_EQ(Bytecodes::from_ptr(bytecode->begin() + offset), bc);
         let op_offset: i32 = 8;
-        let start =
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(bytecode.arrow().arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>)
-            .offset(offset as isize)
-            .offset(op_offset as isize) as *const u8;
+        let start = bytecode.begin().offset(offset as isize).offset(op_offset as isize);
         let end = start.add(16);
-        *ret = ZoneVector::with_first(start, end, zone);
+        *ret.m() = ZoneVector::with_first(start, end, zone);
     }
 }
 
@@ -3143,21 +3294,9 @@ impl<const BC: u8, const OP_TYPES0: u8, const OP_TYPES1: u8> BytecodeOperandsBas
         const N2: u8,
         const N2_2: u8,
     >(
-        f: *mut Func,
+        f: Ptr<Func>,
     ) where
-        ForEachOperandClosure<Func>: CallWith2Ops_2<
-                integral_constant<T>,
-                integral_constant<T>,
-                integral_constant<T>,
-                integral_constant<T>,
-                N,
-                M,
-                K,
-                L,
-                N2,
-                N2_2,
-                (),
-            >,
+        ForEachOperandClosure<Func>: CallWith2Ops<T, integral_constant<T>, N, M, K, L, N2, N2_2>,
     {
         let filtered_ops =
             TupleBytecodeOperandNamesOperandIntegralConstant::<integral_constant<T>, integral_constant<T>> {
@@ -3167,57 +3306,52 @@ impl<const BC: u8, const OP_TYPES0: u8, const OP_TYPES1: u8> BytecodeOperandsBas
                 },
                 _of: PhantomData,
             };
-        apply_2::<_, _, *mut ForEachOperandClosure<Func>, _, N, M, K, L, N2, N2_2, _, _, _, _>(
-            &mut ForEachOperandClosure::<Func> { f },
-            &raw const filtered_ops,
+        apply_5::<_, _, Ptr<ForEachOperandClosure<Func>>, _, N, M, K, L, N2, N2_2, _, _>(
+            Ptr::to(&mut ForEachOperandClosure::<Func> { f }),
+            filtered_ops.p(),
         );
     }
 
     #[inline]
-    pub unsafe fn for_each_operand_with_index<T: Copy, U: Copy, V: Copy, const N: i32, const M: i32>(
-        f: *mut BytecodeWriterEmitClosure<BC, T, U, V>,
+    pub unsafe fn for_each_operand_with_index<T: Copy, U: Copy, V: Copy, const N: i32, W: Copy, const M: i32, X: Copy>(
+        f: Ptr<BytecodeWriterEmitClosure<BC, T, U, V>>,
     ) where
-        *mut V: Get<T, 0, T, U> + Get<U, 1, T, U>,
-        BytecodeWriter: EmitOperand<T, OP_TYPES0> + EmitOperand<U, OP_TYPES1>,
+        Ptr<V>: Get<T, 0, T, U> + Get<U, 1, T, U>,
+        BytecodeWriter: EmitOperand<T, OP_TYPES0, W> + EmitOperand<U, OP_TYPES1, X>,
     {
-        ForEachOperandWithIndexClosure::<BC, OP_TYPES0, OP_TYPES1, BytecodeWriterEmitClosure<BC, T, U, V>>::call::<N, M>(
-            &ForEachOperandWithIndexClosure::<BC, OP_TYPES0, OP_TYPES1, BytecodeWriterEmitClosure<BC, T, U, V>> { f },
-            integer_sequence_2::<usize> { _empty: 0, _of: PhantomData },
-        );
+        ForEachOperandWithIndexClosure::<BC, OP_TYPES0, OP_TYPES1, BytecodeWriterEmitClosure<BC, T, U, V>> { f }
+            .call::<N, W, M, X>(integer_sequence_2::<usize> { _empty: 0, _of: PhantomData });
     }
 
     #[inline]
     pub unsafe fn for_each_operand_of_type<T: Copy, const N: i32, const M: i32>(
-        f: *mut CodeGeneratorPreVisitBytecodesClosure_2<BC>,
+        f: Ptr<CodeGeneratorPreVisitBytecodesClosure<BC>>,
     ) {
-        Self::for_each_operand::<ForEachOperandOfTypeClosure<BC>, T, N, M, 0, 0, OP_TYPES0, OP_TYPES1>(
-            &mut ForEachOperandOfTypeClosure::<BC> { f },
-        );
+        Self::for_each_operand::<_, T, N, M, _, _, OP_TYPES0, OP_TYPES1>(Ptr::to(&mut ForEachOperandOfTypeClosure::<
+            BC,
+        > {
+            f,
+        }));
     }
 
     #[inline]
-    pub unsafe fn get<T: Copy, const N: i32>(pc: *const u8, no_gc: DisallowGarbageCollection) -> T {
+    pub unsafe fn get<T: Copy, const N: i32>(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> T {
         // DCHECK_EQ(Bytecodes::from_ptr(pc), bc);
         let offset: i32 = N;
         // DCHECK(is_aligned(offset, sizeof(c_type)));
-        *(pc.offset(offset as isize) as *const T)
+        *pc.offset(offset as isize).cast::<T>()
     }
 
     #[inline]
     pub unsafe fn get_trusted_byte_array<T: Copy, const N: i32>(
         bytecode: DirectHandle<TrustedByteArray>,
         offset: i32,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
     ) -> T {
         // Basic operand types won't allocate, so we can always fallback to the
         // GC-unsafe version.
         let no_gc = DisallowGarbageCollection::new();
-        Self::get::<T, N>(
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(bytecode.arrow().arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>)
-            .offset(offset as isize),
-            no_gc,
-        )
+        Self::get::<T, N>(bytecode.begin().offset(offset as isize), no_gc)
     }
 }
 
@@ -3231,53 +3365,46 @@ impl<const BC: u8, const OP_TYPES0: u8> BytecodeOperandsBase1<BC, OP_TYPES0> {
     }
 
     #[inline]
-    pub unsafe fn for_each_operand<Func: Copy, T: Copy, const N: i32, U: Copy, const M: i32>(f: *mut Func)
+    pub unsafe fn for_each_operand<Func: Copy, T: Copy, const N: i32>(f: Ptr<Func>)
     where
-        Func: Call_4<N, U, M>,
+        ForEachOperandClosure<Func>: CallWithOps<T, integral_constant<T>, N>,
     {
         let filtered_ops = TupleBytecodeOperandNamesOperand_2::<integral_constant<T>> {
             __base: TupleImplUsizeBytecodeOperandNamesOperand::<integral_constant<T>> { _empty: 0, _of: PhantomData },
             _of: PhantomData,
         };
-        apply_move_8::<_, _, N, U, M, _>(&mut ForEachOperandClosure::<Func> { f }, &raw const filtered_ops);
+        apply_move_3::<_, _, N, _>(Ptr::to(&mut ForEachOperandClosure::<Func> { f }), filtered_ops.p());
     }
 
     #[inline]
-    pub unsafe fn for_each_operand_with_index<T: Copy, U: Copy, const N: i32>(
-        f: *mut BytecodeWriterEmitClosure_2<BC, T, U>,
+    pub unsafe fn for_each_operand_with_index<T: Copy, U: Copy, const N: i32, V: Copy>(
+        f: Ptr<BytecodeWriterEmitClosure_2<BC, T, U>>,
     ) where
-        *mut U: operations::Get<T>,
-        BytecodeWriter: EmitOperand<T, OP_TYPES0>,
+        Ptr<U>: GetStr<T>,
+        BytecodeWriter: EmitOperand<T, OP_TYPES0, V>,
     {
-        ForEachOperandWithIndexClosure_2::<BC, OP_TYPES0, BytecodeWriterEmitClosure_2<BC, T, U>>::call::<N>(
-            &ForEachOperandWithIndexClosure_2::<BC, OP_TYPES0, BytecodeWriterEmitClosure_2<BC, T, U>> { f },
-            integer_sequence_1 { _empty: 0 },
-        );
+        ForEachOperandWithIndexClosure_2::<BC, OP_TYPES0, BytecodeWriterEmitClosure_2<BC, T, U>> { f }
+            .call::<N, V>(integer_sequence_1 { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn get<T: Copy, const N: i32>(pc: *const u8, no_gc: DisallowGarbageCollection) -> T {
+    pub unsafe fn get<T: Copy, const N: i32>(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> T {
         // DCHECK_EQ(Bytecodes::from_ptr(pc), bc);
         let offset: i32 = N;
         // DCHECK(is_aligned(offset, sizeof(c_type)));
-        *(pc.offset(offset as isize) as *const T)
+        *pc.offset(offset as isize).cast::<T>()
     }
 
     #[inline]
     pub unsafe fn get_trusted_byte_array<T: Copy, const N: i32>(
         bytecode: DirectHandle<TrustedByteArray>,
         offset: i32,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
     ) -> T {
         // Basic operand types won't allocate, so we can always fallback to the
         // GC-unsafe version.
         let no_gc = DisallowGarbageCollection::new();
-        Self::get::<T, N>(
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(bytecode.arrow().arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>)
-            .offset(offset as isize),
-            no_gc,
-        )
+        Self::get::<T, N>(bytecode.begin().offset(offset as isize), no_gc)
     }
 }
 
@@ -3303,21 +3430,9 @@ impl<const BC: u8, const OP_TYPES0: u8, const OP_TYPES1: u8> BytecodeOperandsBas
         const N2_3: i32,
         const N2_4: i32,
     >(
-        f: *mut Func,
+        f: Ptr<Func>,
     ) where
-        ForEachOperandClosure<Func>: CallWith3Ops<
-                integral_constant<T>,
-                integral_constant<T>,
-                integral_constant<T>,
-                N,
-                M,
-                K,
-                L,
-                N2,
-                N2_2,
-                N2_3,
-                N2_4,
-            >,
+        ForEachOperandClosure<Func>: CallWith3Ops<T, integral_constant<T>, N, M, K, L, N2, N2_2, N2_3, N2_4>,
     {
         let filtered_ops =
             TupleBytecodeOperandNamesOperand::<integral_constant<T>, integral_constant<T>, integral_constant<T>> {
@@ -3331,53 +3446,51 @@ impl<const BC: u8, const OP_TYPES0: u8, const OP_TYPES1: u8> BytecodeOperandsBas
                 },
                 _of: PhantomData,
             };
-        apply_6::<_, _, *mut ForEachOperandClosure<Func>, _, N, M, K, L, N2, N2_2, N2_3, N2_4>(
-            &mut ForEachOperandClosure::<Func> { f },
-            &raw const filtered_ops,
+        apply_8::<_, _, Ptr<ForEachOperandClosure<Func>>, _, N, M, K, L, N2, N2_2, N2_3, N2_4>(
+            Ptr::to(&mut ForEachOperandClosure::<Func> { f }),
+            filtered_ops.p(),
         );
     }
 
     #[inline]
-    pub unsafe fn for_each_operand_with_index<T: Copy, const N: i32, const M: i32, const K: i32>(
-        f: *mut BytecodeWriterEmitClosureLabel<BC, T>,
+    pub unsafe fn for_each_operand_with_index<T: Copy, const N: i32, U: Copy, const M: i32, V: Copy, const K: i32>(
+        f: Ptr<BytecodeWriterEmitClosureLabel<BC, T>>,
     ) where
-        BytecodeWriter: EmitOperand<T, OP_TYPES0> + EmitOperand<T, OP_TYPES1>,
+        BytecodeWriter: EmitOperand<T, OP_TYPES0, U> + EmitOperand<T, OP_TYPES1, V>,
     {
-        ForEachOperandWithIndexClosureJumpTarget::<BC, OP_TYPES0, OP_TYPES1, BytecodeWriterEmitClosureLabel<BC, T>>::call::<N, M, K>(&ForEachOperandWithIndexClosureJumpTarget::<BC, OP_TYPES0, OP_TYPES1, BytecodeWriterEmitClosureLabel<BC, T>> { f }, integer_sequence::<usize> { _empty: 0, _of: PhantomData });
+        ForEachOperandWithIndexClosureJumpTarget::<BC, OP_TYPES0, OP_TYPES1, BytecodeWriterEmitClosureLabel<BC, T>> {
+            f,
+        }
+        .call::<N, U, M, V, K>(integer_sequence_3::<usize> { _empty: 0, _of: PhantomData });
     }
 
     #[inline]
     pub unsafe fn for_each_operand_of_type<T: Copy, const N: i32, const M: i32>(
-        f: *mut CodeGeneratorPreVisitBytecodesClosure_2<BC>,
+        f: Ptr<CodeGeneratorPreVisitBytecodesClosure<BC>>,
     ) {
-        Self::for_each_operand::<_, T, OP_TYPES0, OP_TYPES1, N, M, _, _, _, _>(
+        Self::for_each_operand::<_, T, OP_TYPES0, OP_TYPES1, N, M, _, _, _, _>(Ptr::to(
             &mut ForEachOperandOfTypeClosure::<BC> { f },
-        );
+        ));
     }
 
     #[inline]
-    pub unsafe fn get<T: Copy, const N: i32>(pc: *const u8, no_gc: DisallowGarbageCollection) -> T {
+    pub unsafe fn get<T: Copy, const N: i32>(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> T {
         // DCHECK_EQ(Bytecodes::from_ptr(pc), bc);
         let offset: i32 = N;
         // DCHECK(is_aligned(offset, sizeof(c_type)));
-        *(pc.offset(offset as isize) as *const T)
+        *pc.offset(offset as isize).cast::<T>()
     }
 
     #[inline]
     pub unsafe fn get_trusted_byte_array<T: Copy, const N: i32>(
         bytecode: DirectHandle<TrustedByteArray>,
         offset: i32,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
     ) -> T {
         // Basic operand types won't allocate, so we can always fallback to the
         // GC-unsafe version.
         let no_gc = DisallowGarbageCollection::new();
-        Self::get::<T, N>(
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(bytecode.arrow().arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>)
-            .offset(offset as isize),
-            no_gc,
-        )
+        Self::get::<T, N>(bytecode.begin().offset(offset as isize), no_gc)
     }
 }
 
@@ -3404,7 +3517,7 @@ impl<const BC: u8, const OP_TYPES2: u8> BytecodeOperandsBase_2<BC, OP_TYPES2> {
         const N2_4: i32,
         const N2_5: i32,
     >(
-        f: *mut Func,
+        f: Ptr<Func>,
     ) where
         ForEachOperandClosure<Func>: CallWith6Ops<T, integral_constant<T>, N, M, K, L, N2, N2_2, N2_3, N2_4, N2_5>,
     {
@@ -3429,54 +3542,80 @@ impl<const BC: u8, const OP_TYPES2: u8> BytecodeOperandsBase_2<BC, OP_TYPES2> {
             },
             _of: PhantomData,
         };
-        apply_tuple::<_, _, *mut ForEachOperandClosure<Func>, _, N, M, K, L, N2, N2_2, N2_3, N2_4, N2_5>(
-            &mut ForEachOperandClosure::<Func> { f },
-            &raw const filtered_ops,
-        );
+        apply_tuple::<
+            _,
+            Ptr<ForEachOperandClosure<Func>>,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            N,
+            M,
+            K,
+            L,
+            N2,
+            N2_2,
+            N2_3,
+            N2_4,
+            N2_5,
+        >(Ptr::to(&mut ForEachOperandClosure::<Func> { f }), filtered_ops.p());
     }
 
     #[inline]
-    pub unsafe fn for_each_operand_with_index<T: Copy, const N: i32, const M: i32, const K: i32, const L: i32>(
-        f: *mut BytecodeWriterEmitClosure_3<BC, T>,
+    pub unsafe fn for_each_operand_with_index<
+        T: Copy,
+        const N: i32,
+        U: Copy,
+        const M: i32,
+        const K: i32,
+        const L: i32,
+    >(
+        f: Ptr<BytecodeWriterEmitClosure_3<BC, T>>,
     ) where
-        BytecodeWriter: EmitOperand<T, OP_TYPES2>,
+        BytecodeWriter: EmitOperand<T, OP_TYPES2, U>,
     {
-        ForEachOperandWithIndexClosure_3::<BC, OP_TYPES2, BytecodeWriterEmitClosure_3<BC, T>>::call::<N, M, K, L>(
-            &ForEachOperandWithIndexClosure_3::<BC, OP_TYPES2, BytecodeWriterEmitClosure_3<BC, T>> { f },
-            integer_sequence_6 { _empty: 0 },
-        );
+        ForEachOperandWithIndexClosure_3::<BC, OP_TYPES2, BytecodeWriterEmitClosure_3<BC, T>> { f }
+            .call::<N, U, M, K, L>(integer_sequence_6 { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn for_each_operand_of_type<T: Copy, const N: i32, const M: i32, const K: i32, const L: i32>(
-        f: *mut CodeGeneratorPreVisitBytecodesClosure_2<BC>,
+        f: Ptr<CodeGeneratorPreVisitBytecodesClosure<BC>>,
     ) {
-        Self::for_each_operand::<_, T, OP_TYPES2, N, M, K, L, _, _, _, _>(&mut ForEachOperandOfTypeClosure::<BC> { f });
+        Self::for_each_operand::<_, T, OP_TYPES2, N, M, K, L, _, _, _, _>(Ptr::to(&mut ForEachOperandOfTypeClosure::<
+            BC,
+        > {
+            f,
+        }));
     }
 
     #[inline]
-    pub unsafe fn get<T: Copy, const N: i32>(pc: *const u8, no_gc: DisallowGarbageCollection) -> T {
+    pub unsafe fn get<T: Copy, const N: i32>(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> T {
         // DCHECK_EQ(Bytecodes::from_ptr(pc), bc);
         let offset: i32 = N;
         // DCHECK(is_aligned(offset, sizeof(c_type)));
-        *(pc.offset(offset as isize) as *const T)
+        *pc.offset(offset as isize).cast::<T>()
     }
 
     #[inline]
     pub unsafe fn get_trusted_byte_array<T: Copy, const N: i32>(
         bytecode: DirectHandle<TrustedByteArray>,
         offset: i32,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
     ) -> T {
         // Basic operand types won't allocate, so we can always fallback to the
         // GC-unsafe version.
         let no_gc = DisallowGarbageCollection::new();
-        Self::get::<T, N>(
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(bytecode.arrow().arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>)
-            .offset(offset as isize),
-            no_gc,
-        )
+        Self::get::<T, N>(bytecode.begin().offset(offset as isize), no_gc)
     }
 }
 
@@ -3502,9 +3641,9 @@ impl<const BC: u8, const OP_TYPES3: u8> BytecodeOperandsBaseChar<BC, OP_TYPES3> 
         const N2_3: i32,
         const N2_4: i32,
     >(
-        f: *mut Func,
+        f: Ptr<Func>,
     ) where
-        ForEachOperandClosure<Func>: CallWith7Ops_2<T, integral_constant<T>, N, M, K, L, N2, N2_2, N2_3, N2_4>,
+        ForEachOperandClosure<Func>: CallWith7Ops<T, integral_constant<T>, N, M, K, L, N2, N2_2, N2_3, N2_4>,
     {
         let filtered_ops = TupleBytecodeOperandNamesOperandCpOffset::<
             integral_constant<T>,
@@ -3529,113 +3668,103 @@ impl<const BC: u8, const OP_TYPES3: u8> BytecodeOperandsBaseChar<BC, OP_TYPES3> 
             },
             _of: PhantomData,
         };
-        apply_tuple_2::<_, _, *mut ForEachOperandClosure<Func>, _, N, M, K, L, N2, N2_2, N2_3, N2_4>(
-            &mut ForEachOperandClosure::<Func> { f },
-            &raw const filtered_ops,
-        );
+        apply_tuple_2::<
+            _,
+            Ptr<ForEachOperandClosure<Func>>,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            N,
+            M,
+            K,
+            L,
+            N2,
+            N2_2,
+            N2_3,
+            N2_4,
+        >(Ptr::to(&mut ForEachOperandClosure::<Func> { f }), filtered_ops.p());
     }
 
     #[inline]
-    pub unsafe fn for_each_operand_with_index(f: *mut BytecodeWriterEmitClosureU32<BC>)
+    pub unsafe fn for_each_operand_with_index<T: Copy>(f: Ptr<BytecodeWriterEmitClosureU32<BC>>)
     where
-        BytecodeWriter: EmitOperand<u32, OP_TYPES3>,
+        BytecodeWriter: GetCheckedBasicOperandValue<u32, T, OP_TYPES3>,
     {
-        ForEachOperandWithIndexClosureChar::<BC, OP_TYPES3>::call(
-            &ForEachOperandWithIndexClosureChar::<BC, OP_TYPES3> { f },
-            integer_sequence_7::<usize> { _empty: 0, _of: PhantomData },
-        );
+        ForEachOperandWithIndexClosureChar::<BC, OP_TYPES3> { f }
+            .call::<T>(integer_sequence_7::<usize> { _empty: 0, _of: PhantomData });
     }
 
     #[inline]
     pub unsafe fn for_each_operand_of_type<T: Copy, const N: i32, const M: i32, const K: i32, const L: i32>(
-        f: *mut CodeGeneratorPreVisitBytecodesClosure_2<BC>,
+        f: Ptr<CodeGeneratorPreVisitBytecodesClosure<BC>>,
     ) {
-        Self::for_each_operand::<_, T, OP_TYPES3, N, M, K, L, _, _, _>(&mut ForEachOperandOfTypeClosure::<BC> { f });
+        Self::for_each_operand::<_, T, OP_TYPES3, N, M, K, L, _, _, _>(Ptr::to(
+            &mut ForEachOperandOfTypeClosure::<BC> { f },
+        ));
     }
 
     #[inline]
-    pub unsafe fn get<T: Copy, const N: i32>(pc: *const u8, no_gc: DisallowGarbageCollection) -> T {
+    pub unsafe fn get<T: Copy, const N: i32>(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> T {
         // DCHECK_EQ(Bytecodes::from_ptr(pc), bc);
         let offset: i32 = N;
         // DCHECK(is_aligned(offset, sizeof(c_type)));
-        *(pc.offset(offset as isize) as *const T)
+        *pc.offset(offset as isize).cast::<T>()
     }
 
     #[inline]
     pub unsafe fn get_trusted_byte_array<T: Copy, const N: i32>(
         bytecode: DirectHandle<TrustedByteArray>,
         offset: i32,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
     ) -> T {
         // Basic operand types won't allocate, so we can always fallback to the
         // GC-unsafe version.
         let no_gc = DisallowGarbageCollection::new();
-        Self::get::<T, N>(
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(bytecode.arrow().arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>)
-            .offset(offset as isize),
-            no_gc,
-        )
-    }
-}
-
-impl BytecodeOperandsBase1<{ Bytecode::PushBacktrack as u8 }, { BytecodeOperandType::JumpTarget as u8 }> {
-    #[inline]
-    pub unsafe fn for_each_operand_for_each_operand_of_type_closure(
-        f: *mut ForEachOperandOfTypeClosure<{ Bytecode::PushBacktrack as u8 }>,
-    ) {
-        let filtered_ops =
-            TupleBytecodeOperandNamesOperand_2::<integral_constant<BytecodeOperandNamesOperandPushBacktrack>> {
-                __base: TupleImplUsizeBytecodeOperandNamesOperand::<
-                    integral_constant<BytecodeOperandNamesOperandPushBacktrack>,
-                > {
-                    _empty: 0,
-                    _of: PhantomData,
-                },
-                _of: PhantomData,
-            };
-        tuple::apply_for_each_operand_closure(
-            &mut ForEachOperandClosure::<ForEachOperandOfTypeClosure<{ Bytecode::PushBacktrack as u8 }>> { f },
-            &raw const filtered_ops,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn for_each_operand_of_type_push_backtrack(
-        f: *mut CodeGeneratorPreVisitBytecodesClosure_2<{ Bytecode::PushBacktrack as u8 }>,
-    ) {
-        Self::for_each_operand_for_each_operand_of_type_closure(&mut ForEachOperandOfTypeClosure::<
-            { Bytecode::PushBacktrack as u8 },
-        > {
-            f,
-        });
+        Self::get::<T, N>(bytecode.begin().offset(offset as isize), no_gc)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForEachOperandClosure<T> {
-    pub f: *mut T,
+    pub f: Ptr<T>,
 }
 
 impl<const BC: u8> ForEachOperandClosure<ForEachOperandOfTypeClosure<BC>> {
     #[inline]
     pub unsafe fn call_with_2_ops<const OP_TYPES0: u8, const OP_TYPES1: u8, T: Copy, const N: i32, const M: i32>(
-        this: *const Self,
+        &self,
         ops: integral_constant<T>,
         ops_2: integral_constant<T>,
     ) {
-        ForEachOperandOfTypeClosure::call::<BytecodeOperandsBase<BC, OP_TYPES0, OP_TYPES1>, N, M>((*this).f);
+        self.f.call::<BytecodeOperandsBase<BC, OP_TYPES0, OP_TYPES1>, N, M>();
     }
 
     #[inline]
     pub unsafe fn call_with_3_ops<const OP_TYPES0: u8, const OP_TYPES1: u8, T: Copy, const N: i32, const M: i32>(
-        this: *const Self,
+        &self,
         ops: integral_constant<T>,
         ops_2: integral_constant<T>,
         ops_3: integral_constant<T>,
     ) {
-        ForEachOperandOfTypeClosure::call::<BytecodeOperandsBaseJumpTarget<BC, OP_TYPES0, OP_TYPES1>, N, M>((*this).f);
+        self.f.call::<BytecodeOperandsBaseJumpTarget<BC, OP_TYPES0, OP_TYPES1>, N, M>();
+    }
+
+    #[inline]
+    pub unsafe fn call_with_ops<T: Copy, const N: i32>(&self, ops: integral_constant<T>) {
+        self.f.call::<BytecodeOperandsBase1<BC, { BytecodeOperandType::JumpTarget as u8 }>, N, 4>();
     }
 
     #[inline]
@@ -3647,7 +3776,7 @@ impl<const BC: u8> ForEachOperandClosure<ForEachOperandOfTypeClosure<BC>> {
         const K: i32,
         const L: i32,
     >(
-        this: *const Self,
+        &self,
         ops: integral_constant<T>,
         ops_2: integral_constant<T>,
         ops_3: integral_constant<T>,
@@ -3655,8 +3784,8 @@ impl<const BC: u8> ForEachOperandClosure<ForEachOperandOfTypeClosure<BC>> {
         ops_5: integral_constant<T>,
         ops_6: integral_constant<T>,
     ) {
-        ForEachOperandOfTypeClosure::call::<BytecodeOperandsBase_2<BC, OP_TYPES2>, N, M>((*this).f);
-        ForEachOperandOfTypeClosure::call::<BytecodeOperandsBase_2<BC, OP_TYPES2>, K, L>((*this).f);
+        self.f.call::<BytecodeOperandsBase_2<BC, OP_TYPES2>, N, M>();
+        self.f.call::<BytecodeOperandsBase_2<BC, OP_TYPES2>, K, L>();
     }
 
     #[inline]
@@ -3668,7 +3797,7 @@ impl<const BC: u8> ForEachOperandClosure<ForEachOperandOfTypeClosure<BC>> {
         const K: i32,
         const L: i32,
     >(
-        this: *const Self,
+        &self,
         ops: integral_constant<T>,
         ops_2: integral_constant<T>,
         ops_3: integral_constant<T>,
@@ -3677,22 +3806,30 @@ impl<const BC: u8> ForEachOperandClosure<ForEachOperandOfTypeClosure<BC>> {
         ops_6: integral_constant<T>,
         ops_7: integral_constant<T>,
     ) {
-        ForEachOperandOfTypeClosure::call::<BytecodeOperandsBaseChar<BC, OP_TYPES3>, N, M>((*this).f);
-        ForEachOperandOfTypeClosure::call::<BytecodeOperandsBaseChar<BC, OP_TYPES3>, K, L>((*this).f);
+        self.f.call::<BytecodeOperandsBaseChar<BC, OP_TYPES3>, N, M>();
+        self.f.call::<BytecodeOperandsBaseChar<BC, OP_TYPES3>, K, L>();
     }
 }
 
 impl<const BC: u8> ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<BC>> {
     #[inline]
     pub unsafe fn call_with_2_ops<T: Copy, const N: i32, const M: i32, const K: i32, const L: i32>(
-        this: *const Self,
+        &self,
         ops: integral_constant<T>,
         ops_2: integral_constant<T>,
     ) where
         RegExpBytecodeDisassembleSingleClosure<BC>: Call<N, M> + Call<K, L>,
     {
-        <RegExpBytecodeDisassembleSingleClosure<BC> as Call<N, M>>::call((*this).f);
-        <RegExpBytecodeDisassembleSingleClosure<BC> as Call<K, L>>::call((*this).f);
+        <RegExpBytecodeDisassembleSingleClosure<BC> as Call<N, M>>::call(&self.f);
+        <RegExpBytecodeDisassembleSingleClosure<BC> as Call<K, L>>::call(&self.f);
+    }
+
+    #[inline]
+    pub unsafe fn call_with_ops<T: Copy, const N: i32>(&self, ops: integral_constant<T>)
+    where
+        RegExpBytecodeDisassembleSingleClosure<BC>: Call_4<N>,
+    {
+        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_4<N>>::call(&self.f);
     }
 
     #[inline]
@@ -3705,16 +3842,16 @@ impl<const BC: u8> ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<
         const N2: i32,
         const N2_2: i32,
     >(
-        this: *const Self,
+        &self,
         ops: integral_constant<T>,
         ops_2: integral_constant<T>,
         ops_3: integral_constant<T>,
     ) where
         RegExpBytecodeDisassembleSingleClosure<BC>: Call_2<N, M> + Call_2<K, L> + Call_2<N2, N2_2>,
     {
-        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_2<N, M>>::call((*this).f);
-        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_2<K, L>>::call((*this).f);
-        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_2<N2, N2_2>>::call((*this).f);
+        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_2<N, M>>::call(&self.f);
+        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_2<K, L>>::call(&self.f);
+        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_2<N2, N2_2>>::call(&self.f);
     }
 
     #[inline]
@@ -3729,7 +3866,7 @@ impl<const BC: u8> ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<
         const N2_3: i32,
         const N2_4: i32,
     >(
-        this: *const Self,
+        &self,
         ops: integral_constant<T>,
         ops_2: integral_constant<T>,
         ops_3: integral_constant<T>,
@@ -3740,12 +3877,12 @@ impl<const BC: u8> ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<
         RegExpBytecodeDisassembleSingleClosure<BC>:
             Call_6<N, 2> + Call_6<M, 4> + Call_10<K> + Call_9<L> + Call_7<N2, N2_2> + Call_7<N2_3, N2_4>,
     {
-        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_6<N, 2>>::call((*this).f);
-        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_6<M, 4>>::call((*this).f);
-        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_10<K>>::call((*this).f);
-        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_9<L>>::call((*this).f);
-        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_7<N2, N2_2>>::call((*this).f);
-        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_7<N2_3, N2_4>>::call((*this).f);
+        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_6<N, 2>>::call(&self.f);
+        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_6<M, 4>>::call(&self.f);
+        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_10<K>>::call(&self.f);
+        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_9<L>>::call(&self.f);
+        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_7<N2, N2_2>>::call(&self.f);
+        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_7<N2_3, N2_4>>::call(&self.f);
     }
 
     #[inline]
@@ -3759,7 +3896,7 @@ impl<const BC: u8> ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<
         const N2_2: i32,
         const N2_3: i32,
     >(
-        this: *const Self,
+        &self,
         ops: integral_constant<T>,
         ops_2: integral_constant<T>,
         ops_3: integral_constant<T>,
@@ -3771,84 +3908,59 @@ impl<const BC: u8> ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<
         RegExpBytecodeDisassembleSingleClosure<BC>:
             Call_5<N, 2> + Call_5<M, 4> + Call_3<K> + Call_3<L> + Call_8<N2> + Call_3<N2_2> + Call_3<N2_3>,
     {
-        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_5<N, 2>>::call((*this).f);
-        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_5<M, 4>>::call((*this).f);
-        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_3<K>>::call((*this).f);
-        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_3<L>>::call((*this).f);
-        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_8<N2>>::call((*this).f);
-        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_3<N2_2>>::call((*this).f);
-        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_3<N2_3>>::call((*this).f);
-    }
-}
-
-impl<Func: Copy> ForEachOperandClosure<Func> {
-    #[inline]
-    pub unsafe fn call_with_ops<T: Copy, const N: i32, U: Copy, const M: i32>(
-        this: *const Self,
-        ops: integral_constant<T>,
-    ) where
-        Func: Call_4<N, U, M>,
-    {
-        <Func as Call_4<N, U, M>>::call((*this).f);
+        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_5<N, 2>>::call(&self.f);
+        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_5<M, 4>>::call(&self.f);
+        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_3<K>>::call(&self.f);
+        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_3<L>>::call(&self.f);
+        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_8<N2>>::call(&self.f);
+        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_3<N2_2>>::call(&self.f);
+        <RegExpBytecodeDisassembleSingleClosure<BC> as Call_3<N2_3>>::call(&self.f);
     }
 }
 
 impl ForEachOperandClosure<ForEachOperandOfTypeClosure<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }>> {
     #[inline]
     pub unsafe fn call_with_4_ops(
-        this: *const Self,
+        &self,
         ops: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
         ops_3: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
         ops_4: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
     ) {
-        ForEachOperandOfTypeClosure::call::<
-            BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd,
-            { BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd::OnNotEqual as i32 },
-            8,
-        >((*this).f);
+        self.f.call::<BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd, { BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd::OnNotEqual as i32 }, 8>();
     }
 }
 
 impl ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }>> {
     #[inline]
     pub unsafe fn call_with_4_ops(
-        this: *const Self,
+        &self,
         ops: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
         ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
         ops_3: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
         ops_4: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
     ) {
-        RegExpBytecodeDisassembleSingleClosure::call_4::<
-            { BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd::Character as i32 },
-            2,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call_4::<
-            { BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd::Minus as i32 },
-            4,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call_4::<
-            { BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd::Mask as i32 },
-            6,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }>::call_check_not_character_after_minus_and((*this).f);
+        self.f.call_4::<{ BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd::Character as i32 }, 2>();
+        self.f.call_4::<{ BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd::Minus as i32 }, 4>();
+        self.f.call_4::<{ BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd::Mask as i32 }, 6>();
+        self.f.call_check_not_character_after_minus_and();
     }
 }
 
 impl ForEachOperandClosure<ForEachOperandOfTypeClosure<{ Bytecode::PushBacktrack as u8 }>> {
     #[inline]
     pub unsafe fn call_with_ops_for_each_operand_of_type_closure(
-        this: *const Self,
+        &self,
         ops: integral_constant<BytecodeOperandNamesOperandPushBacktrack>,
     ) {
-        ForEachOperandOfTypeClosure::<{ Bytecode::PushBacktrack as u8 }>::call_label((*this).f);
+        self.f.call_label();
     }
 }
 
 impl ForEachOperandClosure<ForEachOperandOfTypeClosure<{ Bytecode::SkipUntilOneOfMasked as u8 }>> {
     #[inline]
     pub unsafe fn call_with_12_ops(
-        this: *const Self,
+        &self,
         ops: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
         ops_2: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
         ops_3: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
@@ -3862,28 +3974,16 @@ impl ForEachOperandClosure<ForEachOperandOfTypeClosure<{ Bytecode::SkipUntilOneO
         ops_11: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
         ops_12: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
     ) {
-        ForEachOperandOfTypeClosure::call::<
-            BytecodeOperandsBaseUint32,
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked::OnMatch1 as i32 },
-            36,
-        >((*this).f);
-        ForEachOperandOfTypeClosure::call::<
-            BytecodeOperandsBaseUint32,
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked::OnMatch2 as i32 },
-            40,
-        >((*this).f);
-        ForEachOperandOfTypeClosure::call::<
-            BytecodeOperandsBaseUint32,
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked::OnFailure as i32 },
-            44,
-        >((*this).f);
+        self.f.call::<BytecodeOperandsBaseUint32, { BytecodeOperandNamesOperandSkipUntilOneOfMasked::OnMatch1 as i32 }, 36>();
+        self.f.call::<BytecodeOperandsBaseUint32, { BytecodeOperandNamesOperandSkipUntilOneOfMasked::OnMatch2 as i32 }, 40>();
+        self.f.call::<BytecodeOperandsBaseUint32, { BytecodeOperandNamesOperandSkipUntilOneOfMasked::OnFailure as i32 }, 44>();
     }
 }
 
 impl ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilOneOfMasked as u8 }>> {
     #[inline]
     pub unsafe fn call_with_12_ops(
-        this: *const Self,
+        &self,
         ops: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
         ops_2: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
         ops_3: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
@@ -3897,58 +3997,25 @@ impl ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Sk
         ops_11: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
         ops_12: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
     ) {
-        RegExpBytecodeDisassembleSingleClosure::call_14::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked::CpOffset as i32 },
-            2,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call_14::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked::AdvanceBy as i32 },
-            4,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call_2::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked::BothChars as i32 },
-            8,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call_2::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked::BothMask as i32 },
-            12,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::SkipUntilOneOfMasked as u8 }>::call_skip_until_one_of_masked((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call_2::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked::Chars1 as i32 },
-            20,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call_2::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked::Mask1 as i32 },
-            24,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call_2::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked::Chars2 as i32 },
-            28,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call_2::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked::Mask2 as i32 },
-            32,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call_2::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked::OnMatch1 as i32 },
-            36,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call_2::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked::OnMatch2 as i32 },
-            40,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call_2::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked::OnFailure as i32 },
-            44,
-        >((*this).f);
+        self.f.call_14::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked::CpOffset as i32 }, 2>();
+        self.f.call_14::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked::AdvanceBy as i32 }, 4>();
+        self.f.call_2::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked::BothChars as i32 }, 8>();
+        self.f.call_2::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked::BothMask as i32 }, 12>();
+        self.f.call_skip_until_one_of_masked();
+        self.f.call_2::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked::Chars1 as i32 }, 20>();
+        self.f.call_2::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked::Mask1 as i32 }, 24>();
+        self.f.call_2::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked::Chars2 as i32 }, 28>();
+        self.f.call_2::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked::Mask2 as i32 }, 32>();
+        self.f.call_2::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked::OnMatch1 as i32 }, 36>();
+        self.f.call_2::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked::OnMatch2 as i32 }, 40>();
+        self.f.call_2::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked::OnFailure as i32 }, 44>();
     }
 }
 
 impl ForEachOperandClosure<ForEachOperandOfTypeClosure<{ Bytecode::SkipUntilOneOfMasked3 as u8 }>> {
     #[inline]
     pub unsafe fn call_with_20_ops(
-        this: *const Self,
+        &self,
         ops: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
         ops_2: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
         ops_3: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
@@ -3970,33 +4037,17 @@ impl ForEachOperandClosure<ForEachOperandOfTypeClosure<{ Bytecode::SkipUntilOneO
         ops_19: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
         ops_20: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
     ) {
-        ForEachOperandOfTypeClosure::call::<
-            BytecodeOperandsBaseBitTable,
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc1OnFailure as i32 },
-            28,
-        >((*this).f);
-        ForEachOperandOfTypeClosure::call::<
-            BytecodeOperandsBaseBitTable,
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc5OnEqual as i32 },
-            64,
-        >((*this).f);
-        ForEachOperandOfTypeClosure::call::<
-            BytecodeOperandsBaseBitTable,
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc6OnEqual as i32 },
-            76,
-        >((*this).f);
-        ForEachOperandOfTypeClosure::call::<
-            BytecodeOperandsBaseBitTable,
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::FallthroughJumpTarget as i32 },
-            88,
-        >((*this).f);
+        self.f.call::<BytecodeOperandsBaseBitTable, { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc1OnFailure as i32 }, 28>();
+        self.f.call::<BytecodeOperandsBaseBitTable, { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc5OnEqual as i32 }, 64>();
+        self.f.call::<BytecodeOperandsBaseBitTable, { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc6OnEqual as i32 }, 76>();
+        self.f.call::<BytecodeOperandsBaseBitTable, { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::FallthroughJumpTarget as i32 }, 88>();
     }
 }
 
 impl ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilOneOfMasked3 as u8 }>> {
     #[inline]
     pub unsafe fn call_with_20_ops(
-        this: *const Self,
+        &self,
         ops: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
         ops_2: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
         ops_3: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
@@ -4018,163 +4069,103 @@ impl ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Sk
         ops_19: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
         ops_20: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>,
     ) {
-        RegExpBytecodeDisassembleSingleClosure::call_3::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc0CpOffset as i32 },
-            2,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call_3::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc0AdvanceBy as i32 },
-            4,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::SkipUntilOneOfMasked3 as u8 }>::call_skip_until_one_of_masked3((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call_13::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc1BoundsCheckOffset as i32 },
-            24,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc1OnFailure as i32 },
-            28,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call_3::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc1CpOffset as i32 },
-            32,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc2Characters as i32 },
-            36,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc2Mask as i32 },
-            40,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call_3::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc3By as i32 },
-            44,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call_13::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc4BoundsCheckOffset as i32 },
-            48,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call_3::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc4CpOffset as i32 },
-            52,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc5Characters as i32 },
-            56,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc5Mask as i32 },
-            60,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc5OnEqual as i32 },
-            64,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc6Characters as i32 },
-            68,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc6Mask as i32 },
-            72,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc6OnEqual as i32 },
-            76,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc7Characters as i32 },
-            80,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc7Mask as i32 },
-            84,
-        >((*this).f);
-        RegExpBytecodeDisassembleSingleClosure::call::<
-            { BytecodeOperandNamesOperandSkipUntilOneOfMasked3::FallthroughJumpTarget as i32 },
-            88,
-        >((*this).f);
+        self.f.call_3::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc0CpOffset as i32 }, 2>();
+        self.f.call_3::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc0AdvanceBy as i32 }, 4>();
+        self.f.call_skip_until_one_of_masked3();
+        self.f.call_13::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc1BoundsCheckOffset as i32 }, 24>();
+        self.f.call::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc1OnFailure as i32 }, 28>();
+        self.f.call_3::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc1CpOffset as i32 }, 32>();
+        self.f.call::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc2Characters as i32 }, 36>();
+        self.f.call::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc2Mask as i32 }, 40>();
+        self.f.call_3::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc3By as i32 }, 44>();
+        self.f.call_13::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc4BoundsCheckOffset as i32 }, 48>();
+        self.f.call_3::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc4CpOffset as i32 }, 52>();
+        self.f.call::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc5Characters as i32 }, 56>();
+        self.f.call::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc5Mask as i32 }, 60>();
+        self.f.call::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc5OnEqual as i32 }, 64>();
+        self.f.call::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc6Characters as i32 }, 68>();
+        self.f.call::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc6Mask as i32 }, 72>();
+        self.f.call::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc6OnEqual as i32 }, 76>();
+        self.f.call::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc7Characters as i32 }, 80>();
+        self.f.call::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc7Mask as i32 }, 84>();
+        self.f.call::<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::FallthroughJumpTarget as i32 }, 88>();
     }
 }
 
 impl<const BC: u8> BytecodeOperandsBase0<BC> {
     #[inline]
-    pub unsafe fn for_each_operand_with_index(f: *mut BytecodeWriterEmitClosure_4<BC>) {
-        ForEachOperandWithIndexClosure_4::call(
-            &ForEachOperandWithIndexClosure_4::<BC> { f },
-            integer_sequence_0::<usize> { _empty: 0, _of: PhantomData },
-        );
+    pub unsafe fn for_each_operand_with_index(f: Ptr<BytecodeWriterEmitClosure_4<BC>>) {
+        ForEachOperandWithIndexClosure_4::<BC> { f }.call(integer_sequence::<usize> { _empty: 0, _of: PhantomData });
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForEachOperandWithIndexClosure<const BC: u8, const OP_TYPES0: u8, const OP_TYPES1: u8, Func> {
-    pub f: *mut Func,
+    pub f: Ptr<Func>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForEachOperandWithIndexClosure_3<const BC: u8, const OP_TYPES2: u8, Func> {
-    pub f: *mut Func,
+    pub f: Ptr<Func>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForEachOperandWithIndexClosureJumpTarget<const BC: u8, const OP_TYPES0: u8, const OP_TYPES1: u8, Func> {
-    pub f: *mut Func,
+    pub f: Ptr<Func>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForEachOperandWithIndexClosure_2<const BC: u8, const OP_TYPES0: u8, Func> {
-    pub f: *mut Func,
+    pub f: Ptr<Func>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForEachOperandWithIndexClosure_4<const BC: u8> {
-    pub f: *mut BytecodeWriterEmitClosure_4<BC>,
+    pub f: Ptr<BytecodeWriterEmitClosure_4<BC>>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForEachOperandWithIndexClosureChar<const BC: u8, const OP_TYPES3: u8> {
-    pub f: *mut BytecodeWriterEmitClosureU32<BC>,
+    pub f: Ptr<BytecodeWriterEmitClosureU32<BC>>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForEachOperandWithIndexClosureSkipUntilOneOfMasked3 {
-    pub f: *mut BytecodeWriterEmitClosureByteArrayHandle,
+    pub f: Ptr<BytecodeWriterEmitClosureSkipUntilOneOfMasked3>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForEachOperandWithIndexClosureSkipUntilOneOfMasked {
-    pub f: *mut BytecodeWriterEmitClosureU32SkipUntilOneOfMasked,
+    pub f: Ptr<BytecodeWriterEmitClosureSkipUntilOneOfMasked>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForEachOperandWithIndexClosureCheckNotCharacterAfterMinusAnd {
-    pub f: *mut BytecodeWriterEmitClosureU16,
+    pub f: Ptr<BytecodeWriterEmitClosureCheckNotCharacterAfterMinusAnd>,
 }
 
 impl<const BC: u8, const OP_TYPES0: u8, const OP_TYPES1: u8, T: Copy, U: Copy, V: Copy>
     ForEachOperandWithIndexClosure<BC, OP_TYPES0, OP_TYPES1, BytecodeWriterEmitClosure<BC, T, U, V>>
 {
     #[inline]
-    pub unsafe fn call<const N: i32, const M: i32>(this: *const Self, p1: integer_sequence_2<usize>)
+    pub unsafe fn call<const N: i32, W: Copy, const M: i32, X: Copy>(&self, p1: integer_sequence_2<usize>)
     where
-        *mut V: Get<T, 0, T, U> + Get<U, 1, T, U>,
-        BytecodeWriter: EmitOperand<T, OP_TYPES0> + EmitOperand<U, OP_TYPES1>,
+        Ptr<V>: Get<T, 0, T, U> + Get<U, 1, T, U>,
+        BytecodeWriter: EmitOperand<T, OP_TYPES0, W> + EmitOperand<U, OP_TYPES1, X>,
     {
         // Operand
         // Index
-        BytecodeWriterEmitClosure::<BC, T, U, V>::call::<0, N, T, OP_TYPES0>((*this).f);
-        BytecodeWriterEmitClosure::<BC, T, U, V>::call::<1, M, U, OP_TYPES1>((*this).f);
+        self.f.call::<0, N, T, OP_TYPES0, W>();
+        self.f.call::<1, M, U, OP_TYPES1, X>();
     }
 }
 
@@ -4182,14 +4173,14 @@ impl<const BC: u8, const OP_TYPES0: u8, T: Copy, U: Copy>
     ForEachOperandWithIndexClosure_2<BC, OP_TYPES0, BytecodeWriterEmitClosure_2<BC, T, U>>
 {
     #[inline]
-    pub unsafe fn call<const N: i32>(this: *const Self, p1: integer_sequence_1)
+    pub unsafe fn call<const N: i32, V: Copy>(&self, p1: integer_sequence_1)
     where
-        *mut U: operations::Get<T>,
-        BytecodeWriter: EmitOperand<T, OP_TYPES0>,
+        Ptr<U>: GetStr<T>,
+        BytecodeWriter: EmitOperand<T, OP_TYPES0, V>,
     {
         // Operand
         // Index
-        BytecodeWriterEmitClosure_2::<BC, T, U>::call::<N, OP_TYPES0>((*this).f);
+        self.f.call::<N, OP_TYPES0, V>();
     }
 }
 
@@ -4197,221 +4188,159 @@ impl<const BC: u8, const OP_TYPES0: u8, const OP_TYPES1: u8, T: Copy>
     ForEachOperandWithIndexClosureJumpTarget<BC, OP_TYPES0, OP_TYPES1, BytecodeWriterEmitClosureLabel<BC, T>>
 {
     #[inline]
-    pub unsafe fn call<const N: i32, const M: i32, const K: i32>(this: *const Self, p1: integer_sequence<usize>)
+    pub unsafe fn call<const N: i32, U: Copy, const M: i32, V: Copy, const K: i32>(&self, p1: integer_sequence_3<usize>)
     where
-        BytecodeWriter: EmitOperand<T, OP_TYPES0> + EmitOperand<T, OP_TYPES1>,
+        BytecodeWriter: EmitOperand<T, OP_TYPES0, U> + EmitOperand<T, OP_TYPES1, V>,
     {
         // Operand
         // Index
-        BytecodeWriterEmitClosureLabel::call::<0, N, T, OP_TYPES0>((*this).f);
-        BytecodeWriterEmitClosureLabel::call::<1, M, T, OP_TYPES1>((*this).f);
-        BytecodeWriterEmitClosureLabel::<BC, T>::call::<2, K, *mut Label, { BytecodeOperandType::JumpTarget as u8 }>(
-            (*this).f,
+        self.f.call::<0, N, T, OP_TYPES0, U>();
+        self.f.call::<1, M, T, OP_TYPES1, V>();
+        BytecodeWriterEmitClosureLabel::<BC, T>::call::<2, K, Ptr<Label>, { BytecodeOperandType::JumpTarget as u8 }, ()>(
+            &self.f,
         );
     }
 }
 
 impl ForEachOperandWithIndexClosureCheckNotCharacterAfterMinusAnd {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: integer_sequence_4<usize>) {
+    pub unsafe fn call(&self, p1: integer_sequence_4<usize>) {
         // Operand
         // Index
-        BytecodeWriterEmitClosureU16::call::<0, 2, _, { BytecodeOperandType::Char as u8 }>((*this).f);
-        BytecodeWriterEmitClosureU16::call::<1, 4, _, { BytecodeOperandType::Char as u8 }>((*this).f);
-        BytecodeWriterEmitClosureU16::call::<2, 6, _, { BytecodeOperandType::Char as u8 }>((*this).f);
-        BytecodeWriterEmitClosureU16::call::<3, 8, _, _>((*this).f);
+        self.f.call_character();
+        self.f.call_minus();
+        self.f.call_mask();
+        self.f.call_on_not_equal();
     }
 }
 
 impl<const BC: u8> ForEachOperandWithIndexClosure_4<BC> {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: integer_sequence_0<usize>) {}
+    pub unsafe fn call(&self, p1: integer_sequence<usize>) {}
 }
 
 impl<const BC: u8, const OP_TYPES2: u8, T: Copy>
     ForEachOperandWithIndexClosure_3<BC, OP_TYPES2, BytecodeWriterEmitClosure_3<BC, T>>
 {
     #[inline]
-    pub unsafe fn call<const N: i32, const M: i32, const K: i32, const L: i32>(
-        this: *const Self,
-        p1: integer_sequence_6,
-    ) where
-        BytecodeWriter: EmitOperand<T, OP_TYPES2>,
+    pub unsafe fn call<const N: i32, U: Copy, const M: i32, const K: i32, const L: i32>(&self, p1: integer_sequence_6)
+    where
+        BytecodeWriter: EmitOperand<T, OP_TYPES2, U>,
     {
         // Operand
         // Index
-        BytecodeWriterEmitClosure_3::<BC, T>::call::<0, 2, i32, { BytecodeOperandType::Offset as u8 }>((*this).f);
-        BytecodeWriterEmitClosure_3::<BC, T>::call::<1, 4, i32, { BytecodeOperandType::Offset as u8 }>((*this).f);
-        BytecodeWriterEmitClosure_3::call::<2, N, T, OP_TYPES2>((*this).f);
-        BytecodeWriterEmitClosure_3::<BC, T>::call::<3, M, i32, { BytecodeOperandType::BoundsCheckOffset as u8 }>(
-            (*this).f,
+        BytecodeWriterEmitClosure_3::<BC, T>::call::<0, 2, i32, { BytecodeOperandType::Offset as u8 }, i16>(&self.f);
+        BytecodeWriterEmitClosure_3::<BC, T>::call::<1, 4, i32, { BytecodeOperandType::Offset as u8 }, i16>(&self.f);
+        self.f.call::<2, N, T, OP_TYPES2, U>();
+        BytecodeWriterEmitClosure_3::<BC, T>::call::<3, M, i32, { BytecodeOperandType::BoundsCheckOffset as u8 }, i32>(
+            &self.f,
         );
-        BytecodeWriterEmitClosure_3::<BC, T>::call::<4, K, *mut Label, { BytecodeOperandType::JumpTarget as u8 }>(
-            (*this).f,
+        BytecodeWriterEmitClosure_3::<BC, T>::call::<4, K, Ptr<Label>, { BytecodeOperandType::JumpTarget as u8 }, ()>(
+            &self.f,
         );
-        BytecodeWriterEmitClosure_3::<BC, T>::call::<5, L, *mut Label, { BytecodeOperandType::JumpTarget as u8 }>(
-            (*this).f,
+        BytecodeWriterEmitClosure_3::<BC, T>::call::<5, L, Ptr<Label>, { BytecodeOperandType::JumpTarget as u8 }, ()>(
+            &self.f,
         );
     }
 }
 
 impl<const BC: u8, const OP_TYPES3: u8> ForEachOperandWithIndexClosureChar<BC, OP_TYPES3> {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: integer_sequence_7<usize>)
+    pub unsafe fn call<T: Copy>(&self, p1: integer_sequence_7<usize>)
     where
-        BytecodeWriter: EmitOperand<u32, OP_TYPES3>,
+        BytecodeWriter: GetCheckedBasicOperandValue<u32, T, OP_TYPES3>,
     {
         // Operand
         // Index
-        BytecodeWriterEmitClosureU32::<BC>::call::<0, 2, i32, { BytecodeOperandType::Offset as u8 }>((*this).f);
-        BytecodeWriterEmitClosureU32::<BC>::call::<1, 4, i32, { BytecodeOperandType::Offset as u8 }>((*this).f);
-        BytecodeWriterEmitClosureU32::<BC>::call::<2, 6, u32, { BytecodeOperandType::Char as u8 }>((*this).f);
-        BytecodeWriterEmitClosureU32::call::<3, 8, u32, OP_TYPES3>((*this).f);
-        BytecodeWriterEmitClosureU32::<BC>::call::<4, 12, i32, { BytecodeOperandType::BoundsCheckOffset as u8 }>(
-            (*this).f,
+        BytecodeWriterEmitClosureU32::<BC>::call::<0, 2, i32, { BytecodeOperandType::Offset as u8 }, i16>(&self.f);
+        BytecodeWriterEmitClosureU32::<BC>::call::<1, 4, i32, { BytecodeOperandType::Offset as u8 }, i16>(&self.f);
+        BytecodeWriterEmitClosureU32::<BC>::call::<2, 6, u32, { BytecodeOperandType::Char as u8 }, u16>(&self.f);
+        self.f.call::<3, 8, u32, OP_TYPES3, T>();
+        BytecodeWriterEmitClosureU32::<BC>::call::<4, 12, i32, { BytecodeOperandType::BoundsCheckOffset as u8 }, i32>(
+            &self.f,
         );
-        BytecodeWriterEmitClosureU32::<BC>::call::<5, 16, *mut Label, { BytecodeOperandType::JumpTarget as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureU32::<BC>::call::<6, 20, *mut Label, { BytecodeOperandType::JumpTarget as u8 }>(
-            (*this).f,
-        );
+        self.f.call::<5, 16, Ptr<Label>, _, _>();
+        self.f.call::<6, 20, Ptr<Label>, _, _>();
     }
 }
 
 impl ForEachOperandWithIndexClosureSkipUntilOneOfMasked {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: integer_sequence_12) {
+    pub unsafe fn call(&self, p1: integer_sequence_12) {
         // Operand
         // Index
-        BytecodeWriterEmitClosureU32SkipUntilOneOfMasked::call::<0, 2, i32, { BytecodeOperandType::Offset as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureU32SkipUntilOneOfMasked::call::<1, 4, i32, { BytecodeOperandType::Offset as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureU32SkipUntilOneOfMasked::call::<2, 8, u32, { BytecodeOperandType::Uint32 as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureU32SkipUntilOneOfMasked::call::<3, 12, u32, { BytecodeOperandType::Uint32 as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureU32SkipUntilOneOfMasked::call::<
-            4,
-            16,
-            i32,
-            { BytecodeOperandType::BoundsCheckOffset as u8 },
-        >((*this).f);
-        BytecodeWriterEmitClosureU32SkipUntilOneOfMasked::call::<5, 20, u32, { BytecodeOperandType::Uint32 as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureU32SkipUntilOneOfMasked::call::<6, 24, u32, { BytecodeOperandType::Uint32 as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureU32SkipUntilOneOfMasked::call::<7, 28, u32, { BytecodeOperandType::Uint32 as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureU32SkipUntilOneOfMasked::call::<8, 32, u32, { BytecodeOperandType::Uint32 as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureU32SkipUntilOneOfMasked::call::<9, 36, *mut Label, _>((*this).f);
-        BytecodeWriterEmitClosureU32SkipUntilOneOfMasked::call::<10, 40, *mut Label, _>((*this).f);
-        BytecodeWriterEmitClosureU32SkipUntilOneOfMasked::call::<11, 44, *mut Label, _>((*this).f);
+        self.f.call::<0, 2, i32, { BytecodeOperandType::Offset as u8 }, i16>();
+        self.f.call::<1, 4, i32, { BytecodeOperandType::Offset as u8 }, i16>();
+        self.f.call::<2, 8, u32, { BytecodeOperandType::Uint32 as u8 }, u32>();
+        self.f.call::<3, 12, u32, { BytecodeOperandType::Uint32 as u8 }, u32>();
+        self.f.call::<4, 16, i32, { BytecodeOperandType::BoundsCheckOffset as u8 }, i32>();
+        self.f.call::<5, 20, u32, { BytecodeOperandType::Uint32 as u8 }, u32>();
+        self.f.call::<6, 24, u32, { BytecodeOperandType::Uint32 as u8 }, u32>();
+        self.f.call::<7, 28, u32, { BytecodeOperandType::Uint32 as u8 }, u32>();
+        self.f.call::<8, 32, u32, { BytecodeOperandType::Uint32 as u8 }, u32>();
+        self.f.call::<9, 36, Ptr<Label>, _, _>();
+        self.f.call::<10, 40, Ptr<Label>, _, _>();
+        self.f.call::<11, 44, Ptr<Label>, _, _>();
     }
 }
 
 impl ForEachOperandWithIndexClosureSkipUntilOneOfMasked3 {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: integer_sequence_20) {
+    pub unsafe fn call(&self, p1: integer_sequence_20) {
         // Operand
         // Index
-        BytecodeWriterEmitClosureByteArrayHandle::call_bc0_cp_offset((*this).f);
-        BytecodeWriterEmitClosureByteArrayHandle::call_bc0_advance_by((*this).f);
-        BytecodeWriterEmitClosureByteArrayHandle::call::<2, 8, Handle<ByteArray>, 8, _>((*this).f);
-        BytecodeWriterEmitClosureByteArrayHandle::call::<
-            3,
-            24,
-            i32,
-            16,
-            { BytecodeOperandType::BoundsCheckOffset as u8 },
-        >((*this).f);
-        BytecodeWriterEmitClosureByteArrayHandle::call::<4, 28, *mut Label, 24, _>((*this).f);
-        BytecodeWriterEmitClosureByteArrayHandle::call::<5, 32, i32, 32, { BytecodeOperandType::Offset as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureByteArrayHandle::call::<6, 36, u32, 36, { BytecodeOperandType::Uint32 as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureByteArrayHandle::call::<7, 40, u32, 40, { BytecodeOperandType::Uint32 as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureByteArrayHandle::call::<8, 44, i32, 44, { BytecodeOperandType::Offset as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureByteArrayHandle::call::<
-            9,
-            48,
-            i32,
-            48,
-            { BytecodeOperandType::BoundsCheckOffset as u8 },
-        >((*this).f);
-        BytecodeWriterEmitClosureByteArrayHandle::call::<10, 52, i32, 52, { BytecodeOperandType::Offset as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureByteArrayHandle::call::<11, 56, u32, 56, { BytecodeOperandType::Uint32 as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureByteArrayHandle::call::<12, 60, u32, 60, { BytecodeOperandType::Uint32 as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureByteArrayHandle::call::<13, 64, *mut Label, 64, _>((*this).f);
-        BytecodeWriterEmitClosureByteArrayHandle::call::<14, 68, u32, 72, { BytecodeOperandType::Uint32 as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureByteArrayHandle::call::<15, 72, u32, 76, { BytecodeOperandType::Uint32 as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureByteArrayHandle::call::<16, 76, *mut Label, 80, _>((*this).f);
-        BytecodeWriterEmitClosureByteArrayHandle::call::<17, 80, u32, 88, { BytecodeOperandType::Uint32 as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureByteArrayHandle::call::<18, 84, u32, 92, { BytecodeOperandType::Uint32 as u8 }>(
-            (*this).f,
-        );
-        BytecodeWriterEmitClosureByteArrayHandle::call::<19, 88, *mut Label, 96, _>((*this).f);
+        self.f.call_bc0_cp_offset();
+        self.f.call_bc0_advance_by();
+        self.f.call::<2, 8, Handle_2<ByteArray>, 8, _, _>();
+        self.f.call::<3, 24, i32, 16, { BytecodeOperandType::BoundsCheckOffset as u8 }, i32>();
+        self.f.call::<4, 28, Ptr<Label>, 24, _, _>();
+        self.f.call::<5, 32, i32, 32, { BytecodeOperandType::Offset as u8 }, i16>();
+        self.f.call::<6, 36, u32, 36, { BytecodeOperandType::Uint32 as u8 }, u32>();
+        self.f.call::<7, 40, u32, 40, { BytecodeOperandType::Uint32 as u8 }, u32>();
+        self.f.call::<8, 44, i32, 44, { BytecodeOperandType::Offset as u8 }, i16>();
+        self.f.call::<9, 48, i32, 48, { BytecodeOperandType::BoundsCheckOffset as u8 }, i32>();
+        self.f.call::<10, 52, i32, 52, { BytecodeOperandType::Offset as u8 }, i16>();
+        self.f.call::<11, 56, u32, 56, { BytecodeOperandType::Uint32 as u8 }, u32>();
+        self.f.call::<12, 60, u32, 60, { BytecodeOperandType::Uint32 as u8 }, u32>();
+        self.f.call::<13, 64, Ptr<Label>, 64, _, _>();
+        self.f.call::<14, 68, u32, 72, { BytecodeOperandType::Uint32 as u8 }, u32>();
+        self.f.call::<15, 72, u32, 76, { BytecodeOperandType::Uint32 as u8 }, u32>();
+        self.f.call::<16, 76, Ptr<Label>, 80, _, _>();
+        self.f.call::<17, 80, u32, 88, { BytecodeOperandType::Uint32 as u8 }, u32>();
+        self.f.call::<18, 84, u32, 92, { BytecodeOperandType::Uint32 as u8 }, u32>();
+        self.f.call::<19, 88, Ptr<Label>, 96, _, _>();
     }
 }
 
 impl<const BC: u8> BytecodeOperandsBase1<BC, { BytecodeOperandType::JumpTarget as u8 }> {
     #[inline]
-    pub unsafe fn for_each_operand_of_type<T: Copy, const N: i32>(f: *mut CodeGeneratorPreVisitBytecodesClosure_2<BC>) {
-        Self::for_each_operand::<_, T, N, BytecodeOperandsBase1<BC, { BytecodeOperandType::JumpTarget as u8 }>, 4>(
-            &mut ForEachOperandOfTypeClosure::<BC> { f },
-        );
+    pub unsafe fn for_each_operand_of_type<T: Copy>(f: Ptr<CodeGeneratorPreVisitBytecodesClosure<BC>>)
+    where
+        ForEachOperandClosure<ForEachOperandOfTypeClosure<BC>>: CallWithOps<T, integral_constant<T>, 0>,
+    {
+        Self::for_each_operand::<_, T, 0>(Ptr::to(&mut ForEachOperandOfTypeClosure::<BC> { f }));
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForEachOperandOfTypeClosure<const BC: u8> {
-    pub f: *mut CodeGeneratorPreVisitBytecodesClosure_2<BC>,
+    pub f: Ptr<CodeGeneratorPreVisitBytecodesClosure<BC>>,
 }
 
 impl<const BC: u8> ForEachOperandOfTypeClosure<BC> {
     #[inline]
-    pub unsafe fn call<T: Copy, const N: i32, const M: i32>(this: *const Self)
+    pub unsafe fn call<T: Copy, const N: i32, const M: i32>(&self)
     where
         T: regexp_code_generator::Get<u32, N, M>,
     {
-        CodeGeneratorPreVisitBytecodesClosure_2::call::<N, T, M>((*this).f);
+        self.f.call::<N, T, M>();
     }
 }
 
 impl ForEachOperandOfTypeClosure<{ Bytecode::PushBacktrack as u8 }> {
     #[inline]
-    pub unsafe fn call_label(this: *const Self) {
-        CodeGeneratorPreVisitBytecodesClosure_2::<{ Bytecode::PushBacktrack as u8 }>::call_label((*this).f);
-    }
+    pub unsafe fn call_label(&self) { self.f.call_label(); }
 }
 
 pub trait Name<T>: Sized {
@@ -4446,36 +4375,24 @@ impl<
     const L: i32,
     const N2: u8,
     const N2_2: u8,
-> ForEachOperand<Func, T, N, M, K, L, N2, N2_2, 0, 0, (), 0, 0> for BytecodeOperandsBase<BC, OP_TYPES0, OP_TYPES1>
+> ForEachOperand<Func, T, N, M, K, L, N2, N2_2, 0, 0, 0, 0> for BytecodeOperandsBase<BC, OP_TYPES0, OP_TYPES1>
 where
-    ForEachOperandClosure<Func>: CallWith2Ops_2<
-            integral_constant<T>,
-            integral_constant<T>,
-            integral_constant<T>,
-            integral_constant<T>,
-            N,
-            M,
-            K,
-            L,
-            N2,
-            N2_2,
-            (),
-        >,
+    ForEachOperandClosure<Func>: CallWith2Ops<T, integral_constant<T>, N, M, K, L, N2, N2_2>,
 {
     #[inline(always)]
-    unsafe fn for_each_operand(f: *mut Func) {
+    unsafe fn for_each_operand(f: Ptr<Func>) {
         BytecodeOperandsBase::<BC, OP_TYPES0, OP_TYPES1>::for_each_operand::<Func, T, N, M, K, L, N2, N2_2>(f)
     }
 }
 
-impl<Func: Copy, const BC: u8, const OP_TYPES0: u8, T: Copy, const N: i32, U: Copy, const M: i32>
-    ForEachOperand<Func, T, N, M, 0, 0, 0, 0, 0, 0, U, 0, 0> for BytecodeOperandsBase1<BC, OP_TYPES0>
+impl<Func: Copy, const BC: u8, const OP_TYPES0: u8, T: Copy, const N: i32>
+    ForEachOperand<Func, T, N, 0, 0, 0, 0, 0, 0, 0, 0, 0> for BytecodeOperandsBase1<BC, OP_TYPES0>
 where
-    Func: Call_4<N, U, M>,
+    ForEachOperandClosure<Func>: CallWithOps<T, integral_constant<T>, N>,
 {
     #[inline(always)]
-    unsafe fn for_each_operand(f: *mut Func) {
-        BytecodeOperandsBase1::<BC, OP_TYPES0>::for_each_operand::<Func, T, N, U, M>(f)
+    unsafe fn for_each_operand(f: Ptr<Func>) {
+        BytecodeOperandsBase1::<BC, OP_TYPES0>::for_each_operand::<Func, T, N>(f)
     }
 }
 
@@ -4493,13 +4410,13 @@ impl<
     const N2_2: i32,
     const N2_3: i32,
     const N2_4: i32,
-> ForEachOperand<Func, T, K, L, N2, N2_2, N, M, N2_3, N2_4, (), 0, 0>
+> ForEachOperand<Func, T, K, L, N2, N2_2, N, M, N2_3, N2_4, 0, 0>
     for BytecodeOperandsBaseJumpTarget<BC, OP_TYPES0, OP_TYPES1>
 where
-    ForEachOperandClosure<Func>: CallWith3Ops<integral_constant<T>, integral_constant<T>, integral_constant<T>, N, M, K, L, N2, N2_2, N2_3, N2_4>,
+    ForEachOperandClosure<Func>: CallWith3Ops<T, integral_constant<T>, N, M, K, L, N2, N2_2, N2_3, N2_4>,
 {
     #[inline(always)]
-    unsafe fn for_each_operand(f: *mut Func) {
+    unsafe fn for_each_operand(f: Ptr<Func>) {
         BytecodeOperandsBaseJumpTarget::<BC, OP_TYPES0, OP_TYPES1>::for_each_operand::<
             Func,
             T,
@@ -4515,18 +4432,13 @@ where
     }
 }
 
-impl<Func: Copy> ForEachOperand<Func, (), 0, 0, 0, 0, 0, 0, 0, 0, (), 0, 0>
+impl<Func: Copy> ForEachOperand<Func, (), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0>
     for BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd
 where
-    ForEachOperandClosure<Func>: CallWith4Args<
-            integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-            integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-            integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-            integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>,
-        >,
+    ForEachOperandClosure<Func>: CallWith4Ops,
 {
     #[inline(always)]
-    unsafe fn for_each_operand(f: *mut Func) {
+    unsafe fn for_each_operand(f: Ptr<Func>) {
         BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd::for_each_operand::<Func>(f)
     }
 }
@@ -4545,12 +4457,12 @@ impl<
     const N2_3: i32,
     const N2_4: i32,
     const N2_5: i32,
-> ForEachOperand<Func, T, M, K, L, N2, N, 0, N2_2, N2_3, (), N2_4, N2_5> for BytecodeOperandsBase_2<BC, OP_TYPES2>
+> ForEachOperand<Func, T, M, K, L, N2, N, 0, N2_2, N2_3, N2_4, N2_5> for BytecodeOperandsBase_2<BC, OP_TYPES2>
 where
     ForEachOperandClosure<Func>: CallWith6Ops<T, integral_constant<T>, N, M, K, L, N2, N2_2, N2_3, N2_4, N2_5>,
 {
     #[inline(always)]
-    unsafe fn for_each_operand(f: *mut Func) {
+    unsafe fn for_each_operand(f: Ptr<Func>) {
         BytecodeOperandsBase_2::<BC, OP_TYPES2>::for_each_operand::<Func, T, N, M, K, L, N2, N2_2, N2_3, N2_4, N2_5>(f)
     }
 }
@@ -4568,186 +4480,140 @@ impl<
     const N2_2: i32,
     const N2_3: i32,
     const N2_4: i32,
-> ForEachOperand<Func, T, M, K, L, N2, N, 0, N2_2, N2_3, (), N2_4, 0> for BytecodeOperandsBaseChar<BC, OP_TYPES3>
+> ForEachOperand<Func, T, M, K, L, N2, N, 0, N2_2, N2_3, N2_4, 0> for BytecodeOperandsBaseChar<BC, OP_TYPES3>
 where
-    ForEachOperandClosure<Func>: CallWith7Ops_2<T, integral_constant<T>, N, M, K, L, N2, N2_2, N2_3, N2_4>,
+    ForEachOperandClosure<Func>: CallWith7Ops<T, integral_constant<T>, N, M, K, L, N2, N2_2, N2_3, N2_4>,
 {
     #[inline(always)]
-    unsafe fn for_each_operand(f: *mut Func) {
+    unsafe fn for_each_operand(f: Ptr<Func>) {
         BytecodeOperandsBaseChar::<BC, OP_TYPES3>::for_each_operand::<Func, T, N, M, K, L, N2, N2_2, N2_3, N2_4>(f)
     }
 }
 
-impl<Func: Copy> ForEachOperand<Func, (), 0, 0, 0, 0, 0, 0, 0, 0, (), 0, 0> for BytecodeOperandsBaseUint32
+impl<Func: Copy> ForEachOperand<Func, (), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0> for BytecodeOperandsBaseUint32
 where
-    ForEachOperandClosure<Func>: CallWith12Ops<
-            integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-            integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-            integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-            integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-            integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>,
-        >,
+    ForEachOperandClosure<Func>: CallWith12Ops,
 {
     #[inline(always)]
-    unsafe fn for_each_operand(f: *mut Func) { BytecodeOperandsBaseUint32::for_each_operand::<Func>(f) }
+    unsafe fn for_each_operand(f: Ptr<Func>) { BytecodeOperandsBaseUint32::for_each_operand::<Func>(f) }
 }
 
-impl<Func: Copy> ForEachOperand<Func, (), 0, 0, 0, 0, 0, 0, 0, 0, (), 0, 0> for BytecodeOperandsBaseBitTable
+impl<Func: Copy> ForEachOperand<Func, (), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0> for BytecodeOperandsBaseBitTable
 where
     ForEachOperandClosure<Func>: CallWith20Ops,
 {
     #[inline(always)]
-    unsafe fn for_each_operand(f: *mut Func) { BytecodeOperandsBaseBitTable::for_each_operand::<Func>(f) }
-}
-
-pub trait Call_4<const OPERAND: i32, T, const N: i32>: Sized {
-    unsafe fn call(this: *const Self);
+    unsafe fn for_each_operand(f: Ptr<Func>) { BytecodeOperandsBaseBitTable::for_each_operand::<Func>(f) }
 }
 
 pub trait Call<const OP: i32, const N: i32>: Sized {
-    unsafe fn call(this: *const Self);
+    unsafe fn call(&self);
+}
+
+pub trait Call_4<const OP: i32>: Sized {
+    unsafe fn call(&self);
 }
 
 pub trait Call_2<const OP: i32, const N: i32>: Sized {
-    unsafe fn call(this: *const Self);
+    unsafe fn call(&self);
 }
 
 pub trait Call_6<const OP: i32, const N: i32>: Sized {
-    unsafe fn call(this: *const Self);
+    unsafe fn call(&self);
 }
 
 pub trait Call_9<const OP: i32>: Sized {
-    unsafe fn call(this: *const Self);
+    unsafe fn call(&self);
 }
 
 pub trait Call_7<const OP: i32, const N: i32>: Sized {
-    unsafe fn call(this: *const Self);
+    unsafe fn call(&self);
 }
 
 pub trait Call_10<const OP: i32>: Sized {
-    unsafe fn call(this: *const Self);
+    unsafe fn call(&self);
 }
 
 pub trait Call_5<const OP: i32, const N: i32>: Sized {
-    unsafe fn call(this: *const Self);
+    unsafe fn call(&self);
 }
 
 pub trait Call_8<const OP: i32>: Sized {
-    unsafe fn call(this: *const Self);
+    unsafe fn call(&self);
 }
 
 pub trait Call_3<const OP: i32>: Sized {
-    unsafe fn call(this: *const Self);
+    unsafe fn call(&self);
 }
 
 impl<T: Copy, const BC: u8, const OP_TYPES0: u8, const OP_TYPES1: u8, const N: i32, const M: i32>
-    CallWith2Ops_2<
-        integral_constant<T>,
-        integral_constant<T>,
-        integral_constant<T>,
-        integral_constant<T>,
-        N,
-        M,
-        0,
-        0,
-        OP_TYPES0,
-        OP_TYPES1,
-        (),
-    > for ForEachOperandClosure<ForEachOperandOfTypeClosure<BC>>
+    CallWith2Ops<T, integral_constant<T>, N, M, 0, 0, OP_TYPES0, OP_TYPES1>
+    for ForEachOperandClosure<ForEachOperandOfTypeClosure<BC>>
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, ops: integral_constant<T>, ops_2: integral_constant<T>) {
+    unsafe fn call(&self, ops: integral_constant<T>, ops_2: integral_constant<T>) {
         ForEachOperandClosure::<ForEachOperandOfTypeClosure<BC>>::call_with_2_ops::<OP_TYPES0, OP_TYPES1, T, N, M>(
-            this, ops, ops_2,
+            self, ops, ops_2,
         )
     }
 }
 
 impl<T: Copy, const BC: u8, const N: i32, const M: i32, const K: i32, const L: i32>
-    CallWith2Ops_2<
-        integral_constant<T>,
-        integral_constant<T>,
-        integral_constant<T>,
-        integral_constant<T>,
-        N,
-        M,
-        K,
-        L,
-        0,
-        0,
-        (),
-    > for ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<BC>>
+    CallWith2Ops<T, integral_constant<T>, N, M, K, L, 0, 0>
+    for ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<BC>>
 where
     RegExpBytecodeDisassembleSingleClosure<BC>: Call<N, M> + Call<K, L>,
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, ops: integral_constant<T>, ops_2: integral_constant<T>) {
+    unsafe fn call(&self, ops: integral_constant<T>, ops_2: integral_constant<T>) {
         ForEachOperandClosure::<RegExpBytecodeDisassembleSingleClosure<BC>>::call_with_2_ops::<T, N, M, K, L>(
-            this, ops, ops_2,
+            self, ops, ops_2,
         )
     }
 }
 
-impl<T: Copy, Func: Copy, const N: i32, U: Copy, const M: i32>
-    CallWithAlt<integral_constant<T>, integral_constant<T>, N, U, M, 0> for ForEachOperandClosure<Func>
+impl<T: Copy, const BC: u8, const N: i32> CallWithOps<T, integral_constant<T>, N>
+    for ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<BC>>
 where
-    Func: Call_4<N, U, M>,
+    RegExpBytecodeDisassembleSingleClosure<BC>: Call_4<N>,
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self, ops: integral_constant<T>) {
-        ForEachOperandClosure::<Func>::call_with_ops::<T, N, U, M>(this, ops)
+    unsafe fn call(&self, ops: integral_constant<T>) {
+        ForEachOperandClosure::<RegExpBytecodeDisassembleSingleClosure<BC>>::call_with_ops::<T, N>(self, ops)
     }
 }
 
 impl<T: Copy, const BC: u8, const OP_TYPES0: u8, const OP_TYPES1: u8, const N: i32, const M: i32>
-    CallWith3Ops<
-        integral_constant<T>,
-        integral_constant<T>,
-        integral_constant<T>,
-        OP_TYPES0,
-        OP_TYPES1,
-        N,
-        M,
-        0,
-        0,
-        0,
-        0,
-    > for ForEachOperandClosure<ForEachOperandOfTypeClosure<BC>>
+    CallWith3Ops<T, integral_constant<T>, OP_TYPES0, OP_TYPES1, N, M, 0, 0, 0, 0>
+    for ForEachOperandClosure<ForEachOperandOfTypeClosure<BC>>
 {
     #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<T>,
-        ops_2: integral_constant<T>,
-        ops_3: integral_constant<T>,
-    ) {
+    unsafe fn call(&self, ops: integral_constant<T>, ops_2: integral_constant<T>, ops_3: integral_constant<T>) {
         ForEachOperandClosure::<ForEachOperandOfTypeClosure<BC>>::call_with_3_ops::<OP_TYPES0, OP_TYPES1, T, N, M>(
-            this, ops, ops_2, ops_3,
+            self, ops, ops_2, ops_3,
         )
     }
 }
 
 impl<T: Copy, const BC: u8, const N: i32, const M: i32, const K: i32, const L: i32, const N2: i32, const N2_2: i32>
-    CallWith3Ops<integral_constant<T>, integral_constant<T>, integral_constant<T>, 0, 0, N, M, K, L, N2, N2_2>
+    CallWith3Ops<T, integral_constant<T>, 0, 0, N, M, K, L, N2, N2_2>
     for ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<BC>>
 where
     RegExpBytecodeDisassembleSingleClosure<BC>: Call_2<N, M> + Call_2<K, L> + Call_2<N2, N2_2>,
 {
     #[inline(always)]
-    unsafe fn call(
-        this: *const Self,
-        ops: integral_constant<T>,
-        ops_2: integral_constant<T>,
-        ops_3: integral_constant<T>,
-    ) {
+    unsafe fn call(&self, ops: integral_constant<T>, ops_2: integral_constant<T>, ops_3: integral_constant<T>) {
         ForEachOperandClosure::<RegExpBytecodeDisassembleSingleClosure<BC>>::call_with_3_ops::<T, N, M, K, L, N2, N2_2>(
-            this, ops, ops_2, ops_3,
+            self, ops, ops_2, ops_3,
         )
     }
 }
 
-rt::forward!(ForEachOperandClosure<ForEachOperandOfTypeClosure<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }>> as CallWith4Args<integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>>: call(this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, ops_3: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, ops_4: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>) = Self::call_with_4_ops);
-rt::forward!(ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }>> as CallWith4Args<integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>>: call(this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, ops_3: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, ops_4: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>) = Self::call_with_4_ops);
+rt::forward!(ForEachOperandClosure<ForEachOperandOfTypeClosure<{ Bytecode::CheckFixedLengthLoop as u8 }>> as CallWithOps<BytecodeOperandNamesOperandCheckFixedLengthLoop, integral_constant<BytecodeOperandNamesOperandCheckFixedLengthLoop>, 0>: call(&self, ops: integral_constant<BytecodeOperandNamesOperandCheckFixedLengthLoop>) = Self::call_with_ops::<BytecodeOperandNamesOperandCheckFixedLengthLoop, { BytecodeOperandNamesOperandCheckFixedLengthLoop::OnTosEqualsCurrentPosition as i32 }>);
+rt::forward!(ForEachOperandClosure<ForEachOperandOfTypeClosure<{ Bytecode::GoTo as u8 }>> as CallWithOps<BytecodeOperandNamesOperandGoTo, integral_constant<BytecodeOperandNamesOperandGoTo>, 0>: call(&self, ops: integral_constant<BytecodeOperandNamesOperandGoTo>) = Self::call_with_ops::<BytecodeOperandNamesOperandGoTo, { BytecodeOperandNamesOperandGoTo::Label as i32 }>);
+rt::forward!(ForEachOperandClosure<ForEachOperandOfTypeClosure<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }>> as CallWith4Ops: call(&self, ops: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, ops_3: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, ops_4: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>) = Self::call_with_4_ops);
+rt::forward!(ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }>> as CallWith4Ops: call(&self, ops: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, ops_2: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, ops_3: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>, ops_4: integral_constant<BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd>) = Self::call_with_4_ops);
+rt::forward!(ForEachOperandClosure<ForEachOperandOfTypeClosure<{ Bytecode::PushBacktrack as u8 }>> as CallWithOps<BytecodeOperandNamesOperandPushBacktrack, integral_constant<BytecodeOperandNamesOperandPushBacktrack>, 0>: call(&self, ops: integral_constant<BytecodeOperandNamesOperandPushBacktrack>) = Self::call_with_ops_for_each_operand_of_type_closure);
 
 impl<T: Copy, const BC: u8, const OP_TYPES2: u8, const N: i32, const M: i32, const K: i32, const L: i32>
     CallWith6Ops<T, integral_constant<T>, OP_TYPES2, N, M, K, L, 0, 0, 0, 0>
@@ -4755,7 +4621,7 @@ impl<T: Copy, const BC: u8, const OP_TYPES2: u8, const N: i32, const M: i32, con
 {
     #[inline(always)]
     unsafe fn call(
-        this: *const Self,
+        &self,
         ops: integral_constant<T>,
         ops_2: integral_constant<T>,
         ops_3: integral_constant<T>,
@@ -4764,7 +4630,7 @@ impl<T: Copy, const BC: u8, const OP_TYPES2: u8, const N: i32, const M: i32, con
         ops_6: integral_constant<T>,
     ) {
         ForEachOperandClosure::<ForEachOperandOfTypeClosure<BC>>::call_with_6_ops::<OP_TYPES2, T, N, M, K, L>(
-            this, ops, ops_2, ops_3, ops_4, ops_5, ops_6,
+            self, ops, ops_2, ops_3, ops_4, ops_5, ops_6,
         )
     }
 }
@@ -4788,7 +4654,7 @@ where
 {
     #[inline(always)]
     unsafe fn call(
-        this: *const Self,
+        &self,
         ops: integral_constant<T>,
         ops_2: integral_constant<T>,
         ops_3: integral_constant<T>,
@@ -4806,17 +4672,17 @@ where
             N2_2,
             N2_3,
             N2_4,
-        >(this, ops, ops_2, ops_3, ops_4, ops_5, ops_6)
+        >(self, ops, ops_2, ops_3, ops_4, ops_5, ops_6)
     }
 }
 
 impl<T: Copy, const BC: u8, const OP_TYPES3: u8, const N: i32, const M: i32, const K: i32, const L: i32>
-    CallWith7Ops_2<T, integral_constant<T>, OP_TYPES3, N, M, K, L, 0, 0, 0>
+    CallWith7Ops<T, integral_constant<T>, OP_TYPES3, N, M, K, L, 0, 0, 0>
     for ForEachOperandClosure<ForEachOperandOfTypeClosure<BC>>
 {
     #[inline(always)]
     unsafe fn call(
-        this: *const Self,
+        &self,
         ops: integral_constant<T>,
         ops_2: integral_constant<T>,
         ops_3: integral_constant<T>,
@@ -4826,7 +4692,7 @@ impl<T: Copy, const BC: u8, const OP_TYPES3: u8, const N: i32, const M: i32, con
         ops_7: integral_constant<T>,
     ) {
         ForEachOperandClosure::<ForEachOperandOfTypeClosure<BC>>::call_with_7_ops::<OP_TYPES3, T, N, M, K, L>(
-            this, ops, ops_2, ops_3, ops_4, ops_5, ops_6, ops_7,
+            self, ops, ops_2, ops_3, ops_4, ops_5, ops_6, ops_7,
         )
     }
 }
@@ -4841,7 +4707,7 @@ impl<
     const N2: i32,
     const N2_2: i32,
     const N2_3: i32,
-> CallWith7Ops_2<T, integral_constant<T>, 0, N, M, K, L, N2, N2_2, N2_3>
+> CallWith7Ops<T, integral_constant<T>, 0, N, M, K, L, N2, N2_2, N2_3>
     for ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<BC>>
 where
     RegExpBytecodeDisassembleSingleClosure<BC>:
@@ -4849,7 +4715,7 @@ where
 {
     #[inline(always)]
     unsafe fn call(
-        this: *const Self,
+        &self,
         ops: integral_constant<T>,
         ops_2: integral_constant<T>,
         ops_3: integral_constant<T>,
@@ -4867,20 +4733,20 @@ where
             N2,
             N2_2,
             N2_3,
-        >(this, ops, ops_2, ops_3, ops_4, ops_5, ops_6, ops_7)
+        >(self, ops, ops_2, ops_3, ops_4, ops_5, ops_6, ops_7)
     }
 }
 
-rt::forward!(ForEachOperandClosure<ForEachOperandOfTypeClosure<{ Bytecode::SkipUntilOneOfMasked as u8 }>> as CallWith12Ops<integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>>: call(this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_2: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_3: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_4: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_5: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_7: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_8: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_9: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_10: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_11: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_12: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>) = Self::call_with_12_ops);
-rt::forward!(ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilOneOfMasked as u8 }>> as CallWith12Ops<integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>>: call(this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_2: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_3: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_4: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_5: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_7: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_8: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_9: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_10: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_11: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_12: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>) = Self::call_with_12_ops);
-rt::forward!(ForEachOperandClosure<ForEachOperandOfTypeClosure<{ Bytecode::SkipUntilOneOfMasked3 as u8 }>> as CallWith20Ops: call(this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_2: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_3: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_4: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_5: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_7: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_8: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_9: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_10: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_11: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_12: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_13: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_14: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_15: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_16: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_17: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_18: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_19: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_20: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>) = Self::call_with_20_ops);
-rt::forward!(ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilOneOfMasked3 as u8 }>> as CallWith20Ops: call(this: *const Self, ops: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_2: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_3: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_4: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_5: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_7: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_8: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_9: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_10: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_11: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_12: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_13: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_14: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_15: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_16: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_17: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_18: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_19: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_20: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>) = Self::call_with_20_ops);
+rt::forward!(ForEachOperandClosure<ForEachOperandOfTypeClosure<{ Bytecode::SkipUntilOneOfMasked as u8 }>> as CallWith12Ops: call(&self, ops: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_2: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_3: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_4: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_5: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_7: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_8: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_9: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_10: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_11: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_12: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>) = Self::call_with_12_ops);
+rt::forward!(ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilOneOfMasked as u8 }>> as CallWith12Ops: call(&self, ops: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_2: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_3: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_4: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_5: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_7: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_8: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_9: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_10: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_11: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>, ops_12: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked>) = Self::call_with_12_ops);
+rt::forward!(ForEachOperandClosure<ForEachOperandOfTypeClosure<{ Bytecode::SkipUntilOneOfMasked3 as u8 }>> as CallWith20Ops: call(&self, ops: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_2: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_3: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_4: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_5: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_7: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_8: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_9: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_10: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_11: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_12: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_13: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_14: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_15: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_16: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_17: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_18: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_19: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_20: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>) = Self::call_with_20_ops);
+rt::forward!(ForEachOperandClosure<RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilOneOfMasked3 as u8 }>> as CallWith20Ops: call(&self, ops: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_2: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_3: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_4: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_5: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_6: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_7: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_8: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_9: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_10: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_11: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_12: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_13: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_14: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_15: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_16: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_17: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_18: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_19: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>, ops_20: integral_constant<BytecodeOperandNamesOperandSkipUntilOneOfMasked3>) = Self::call_with_20_ops);
 
 pub type ForEachOperandWithIndexClosureCheckNotBackRefNoCaseUnicodeBackward = ForEachOperandWithIndexClosure<
     { Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 },
     { BytecodeOperandType::Register as u8 },
     { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure<{ Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 }, i32, *mut Label>,
+    BytecodeWriterEmitClosure<{ Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 }, i32, Ptr<Label>>,
 >;
 
 pub type ForEachOperandWithIndexClosureSkipUntilChar = ForEachOperandWithIndexClosure_3<
@@ -4941,7 +4807,7 @@ pub type ForEachOperandWithIndexClosureLoadCurrentCharacter = ForEachOperandWith
 pub type ForEachOperandWithIndexClosureGoTo = ForEachOperandWithIndexClosure_2<
     { Bytecode::GoTo as u8 },
     { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure_2<{ Bytecode::GoTo as u8 }, *mut Label, tuple_1_2<*mut Label>>,
+    BytecodeWriterEmitClosure_2<{ Bytecode::GoTo as u8 }, Ptr<Label>, tuple_1<Ptr<Label>>>,
 >;
 
 pub type ForEachOperandWithIndexClosureCheckNotCharacterAfterAnd = ForEachOperandWithIndexClosureJumpTarget<
@@ -4962,7 +4828,7 @@ pub type ForEachOperandWithIndexClosureCheckNotBackRefNoCase = ForEachOperandWit
     { Bytecode::CheckNotBackRefNoCase as u8 },
     { BytecodeOperandType::Register as u8 },
     { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure<{ Bytecode::CheckNotBackRefNoCase as u8 }, i32, *mut Label>,
+    BytecodeWriterEmitClosure<{ Bytecode::CheckNotBackRefNoCase as u8 }, i32, Ptr<Label>>,
 >;
 
 pub type ForEachOperandWithIndexClosureLoad4CurrentCharsUnchecked = ForEachOperandWithIndexClosure_2<
@@ -4971,17 +4837,10 @@ pub type ForEachOperandWithIndexClosureLoad4CurrentCharsUnchecked = ForEachOpera
     BytecodeWriterEmitClosure_2<{ Bytecode::Load4CurrentCharsUnchecked as u8 }, i32>,
 >;
 
-pub type ForEachOperandWithIndexClosureCheckNotCharacter = ForEachOperandWithIndexClosure<
-    { Bytecode::CheckNotCharacter as u8 },
-    { BytecodeOperandType::Char as u8 },
-    { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure<{ Bytecode::CheckNotCharacter as u8 }, u32, *mut Label, TupleU32Label>,
->;
-
 pub type ForEachOperandWithIndexClosureCheckFixedLengthLoop = ForEachOperandWithIndexClosure_2<
     { Bytecode::CheckFixedLengthLoop as u8 },
     { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure_2<{ Bytecode::CheckFixedLengthLoop as u8 }, *mut Label, tuple_1_2<*mut Label>>,
+    BytecodeWriterEmitClosure_2<{ Bytecode::CheckFixedLengthLoop as u8 }, Ptr<Label>, tuple_1<Ptr<Label>>>,
 >;
 
 pub type ForEachOperandWithIndexClosureAndCheckNot4Chars = ForEachOperandWithIndexClosureJumpTarget<
@@ -4989,13 +4848,6 @@ pub type ForEachOperandWithIndexClosureAndCheckNot4Chars = ForEachOperandWithInd
     { BytecodeOperandType::Uint32 as u8 },
     { BytecodeOperandType::Uint32 as u8 },
     BytecodeWriterEmitClosureLabel<{ Bytecode::AndCheckNot4Chars as u8 }, u32>,
->;
-
-pub type ForEachOperandWithIndexClosureCheck4Chars = ForEachOperandWithIndexClosure<
-    { Bytecode::Check4Chars as u8 },
-    { BytecodeOperandType::Uint32 as u8 },
-    { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure<{ Bytecode::Check4Chars as u8 }, u32, *mut Label, TupleU32Label>,
 >;
 
 pub type ForEachOperandWithIndexClosureLoad2CurrentChars = ForEachOperandWithIndexClosureJumpTarget<
@@ -5010,13 +4862,6 @@ pub type ForEachOperandWithIndexClosureCheckCharacterAfterAnd = ForEachOperandWi
     { BytecodeOperandType::Char as u8 },
     { BytecodeOperandType::Uint32 as u8 },
     BytecodeWriterEmitClosureLabel<{ Bytecode::CheckCharacterAfterAnd as u8 }, u32>,
->;
-
-pub type ForEachOperandWithIndexClosureCheckNot4Chars = ForEachOperandWithIndexClosure<
-    { Bytecode::CheckNot4Chars as u8 },
-    { BytecodeOperandType::Uint32 as u8 },
-    { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure<{ Bytecode::CheckNot4Chars as u8 }, u32, *mut Label, TupleU32Label>,
 >;
 
 pub type ForEachOperandWithIndexClosureLoad4CurrentChars = ForEachOperandWithIndexClosureJumpTarget<
@@ -5036,7 +4881,7 @@ pub type ForEachOperandWithIndexClosureCheckAtStart = ForEachOperandWithIndexClo
     { Bytecode::CheckAtStart as u8 },
     { BytecodeOperandType::Offset as u8 },
     { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure<{ Bytecode::CheckAtStart as u8 }, i32, *mut Label>,
+    BytecodeWriterEmitClosure<{ Bytecode::CheckAtStart as u8 }, i32, Ptr<Label>>,
 >;
 
 pub type ForEachOperandWithIndexClosureCheckSpecialClassRanges = ForEachOperandWithIndexClosure<
@@ -5046,7 +4891,7 @@ pub type ForEachOperandWithIndexClosureCheckSpecialClassRanges = ForEachOperandW
     BytecodeWriterEmitClosure<
         { Bytecode::CheckSpecialClassRanges as u8 },
         StandardCharacterSet,
-        *mut Label,
+        Ptr<Label>,
         TupleStandardCharacterSetLabel,
     >,
 >;
@@ -5067,7 +4912,7 @@ pub type ForEachOperandWithIndexClosureCheckNotBackRefNoCaseBackward = ForEachOp
     { Bytecode::CheckNotBackRefNoCaseBackward as u8 },
     { BytecodeOperandType::Register as u8 },
     { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure<{ Bytecode::CheckNotBackRefNoCaseBackward as u8 }, i32, *mut Label>,
+    BytecodeWriterEmitClosure<{ Bytecode::CheckNotBackRefNoCaseBackward as u8 }, i32, Ptr<Label>>,
 >;
 
 pub type ForEachOperandWithIndexClosurePushRegister = ForEachOperandWithIndexClosure<
@@ -5087,7 +4932,7 @@ pub type ForEachOperandWithIndexClosureCheckPosition = ForEachOperandWithIndexCl
     { Bytecode::CheckPosition as u8 },
     { BytecodeOperandType::Offset as u8 },
     { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure<{ Bytecode::CheckPosition as u8 }, i32, *mut Label>,
+    BytecodeWriterEmitClosure<{ Bytecode::CheckPosition as u8 }, i32, Ptr<Label>>,
 >;
 
 pub type ForEachOperandWithIndexClosureSetCurrentPositionFromEnd = ForEachOperandWithIndexClosure_2<
@@ -5100,28 +4945,28 @@ pub type ForEachOperandWithIndexClosureIfRegisterEqPos = ForEachOperandWithIndex
     { Bytecode::IfRegisterEqPos as u8 },
     { BytecodeOperandType::Register as u8 },
     { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure<{ Bytecode::IfRegisterEqPos as u8 }, i32, *mut Label>,
+    BytecodeWriterEmitClosure<{ Bytecode::IfRegisterEqPos as u8 }, i32, Ptr<Label>>,
 >;
 
 pub type ForEachOperandWithIndexClosureCheckCharacterLT = ForEachOperandWithIndexClosure<
     { Bytecode::CheckCharacterLT as u8 },
     { BytecodeOperandType::Char as u8 },
     { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure<{ Bytecode::CheckCharacterLT as u8 }, u16, *mut Label, TupleU16Label>,
+    BytecodeWriterEmitClosure<{ Bytecode::CheckCharacterLT as u8 }, u16, Ptr<Label>, TupleU16Label>,
 >;
 
 pub type ForEachOperandWithIndexClosureAdvanceCpAndGoto = ForEachOperandWithIndexClosure<
     { Bytecode::AdvanceCpAndGoto as u8 },
     { BytecodeOperandType::Offset as u8 },
     { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure<{ Bytecode::AdvanceCpAndGoto as u8 }, i32, *mut Label>,
+    BytecodeWriterEmitClosure<{ Bytecode::AdvanceCpAndGoto as u8 }, i32, Ptr<Label>>,
 >;
 
 pub type ForEachOperandWithIndexClosureCheckNotBackRefNoCaseUnicode = ForEachOperandWithIndexClosure<
     { Bytecode::CheckNotBackRefNoCaseUnicode as u8 },
     { BytecodeOperandType::Register as u8 },
     { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure<{ Bytecode::CheckNotBackRefNoCaseUnicode as u8 }, i32, *mut Label>,
+    BytecodeWriterEmitClosure<{ Bytecode::CheckNotBackRefNoCaseUnicode as u8 }, i32, Ptr<Label>>,
 >;
 
 pub type ForEachOperandWithIndexClosureAdvanceRegister = ForEachOperandWithIndexClosure<
@@ -5140,21 +4985,21 @@ pub type ForEachOperandWithIndexClosureAdvanceCurrentPosition = ForEachOperandWi
 pub type ForEachOperandWithIndexClosurePushBacktrack = ForEachOperandWithIndexClosure_2<
     { Bytecode::PushBacktrack as u8 },
     { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure_2<{ Bytecode::PushBacktrack as u8 }, *mut Label, tuple_1_2<*mut Label>>,
+    BytecodeWriterEmitClosure_2<{ Bytecode::PushBacktrack as u8 }, Ptr<Label>, tuple_1<Ptr<Label>>>,
 >;
 
 pub type ForEachOperandWithIndexClosureCheckNotAtStart = ForEachOperandWithIndexClosure<
     { Bytecode::CheckNotAtStart as u8 },
     { BytecodeOperandType::Offset as u8 },
     { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure<{ Bytecode::CheckNotAtStart as u8 }, i32, *mut Label>,
+    BytecodeWriterEmitClosure<{ Bytecode::CheckNotAtStart as u8 }, i32, Ptr<Label>>,
 >;
 
 pub type ForEachOperandWithIndexClosureCheckNotBackRefBackward = ForEachOperandWithIndexClosure<
     { Bytecode::CheckNotBackRefBackward as u8 },
     { BytecodeOperandType::Register as u8 },
     { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure<{ Bytecode::CheckNotBackRefBackward as u8 }, i32, *mut Label>,
+    BytecodeWriterEmitClosure<{ Bytecode::CheckNotBackRefBackward as u8 }, i32, Ptr<Label>>,
 >;
 
 pub type ForEachOperandWithIndexClosureAndCheck4Chars = ForEachOperandWithIndexClosureJumpTarget<
@@ -5162,13 +5007,6 @@ pub type ForEachOperandWithIndexClosureAndCheck4Chars = ForEachOperandWithIndexC
     { BytecodeOperandType::Uint32 as u8 },
     { BytecodeOperandType::Uint32 as u8 },
     BytecodeWriterEmitClosureLabel<{ Bytecode::AndCheck4Chars as u8 }, u32>,
->;
-
-pub type ForEachOperandWithIndexClosureCheckCharacter = ForEachOperandWithIndexClosure<
-    { Bytecode::CheckCharacter as u8 },
-    { BytecodeOperandType::Char as u8 },
-    { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure<{ Bytecode::CheckCharacter as u8 }, u32, *mut Label, TupleU32Label>,
 >;
 
 pub type ForEachOperandWithIndexClosureLoadCurrentCharacterUnchecked = ForEachOperandWithIndexClosure_2<
@@ -5193,83 +5031,83 @@ pub type ForEachOperandWithIndexClosureCheckCharacterGT = ForEachOperandWithInde
     { Bytecode::CheckCharacterGT as u8 },
     { BytecodeOperandType::Char as u8 },
     { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure<{ Bytecode::CheckCharacterGT as u8 }, u16, *mut Label, TupleU16Label>,
+    BytecodeWriterEmitClosure<{ Bytecode::CheckCharacterGT as u8 }, u16, Ptr<Label>, TupleU16Label>,
 >;
 
 pub type ForEachOperandWithIndexClosureCheckNotBackRef = ForEachOperandWithIndexClosure<
     { Bytecode::CheckNotBackRef as u8 },
     { BytecodeOperandType::Register as u8 },
     { BytecodeOperandType::JumpTarget as u8 },
-    BytecodeWriterEmitClosure<{ Bytecode::CheckNotBackRef as u8 }, i32, *mut Label>,
+    BytecodeWriterEmitClosure<{ Bytecode::CheckNotBackRef as u8 }, i32, Ptr<Label>>,
 >;
 
 pub type ForEachOperandWithIndexClosureSkipUntilBitInTable = ForEachOperandWithIndexClosure_3<
     { Bytecode::SkipUntilBitInTable as u8 },
     { BytecodeOperandType::BitTable as u8 },
-    BytecodeWriterEmitClosure_3<{ Bytecode::SkipUntilBitInTable as u8 }, Handle<ByteArray>>,
+    BytecodeWriterEmitClosure_3<{ Bytecode::SkipUntilBitInTable as u8 }, Handle_2<ByteArray>>,
 >;
 
 impl<const BC: u8, const OP_TYPES0: u8, const OP_TYPES1: u8, T: Copy, const N: i32, const M: i32>
-    ForEachOperandOfType<BC, *mut CodeGeneratorPreVisitBytecodesClosure_2<BC>, T, N, M, 0, 0>
+    ForEachOperandOfType<BC, Ptr<CodeGeneratorPreVisitBytecodesClosure<BC>>, T, N, M, 0, 0>
     for BytecodeOperandsBase<BC, OP_TYPES0, OP_TYPES1>
 {
     #[inline(always)]
-    unsafe fn for_each_operand_of_type(f: *mut CodeGeneratorPreVisitBytecodesClosure_2<BC>) {
+    unsafe fn for_each_operand_of_type(f: Ptr<CodeGeneratorPreVisitBytecodesClosure<BC>>) {
         BytecodeOperandsBase::<BC, OP_TYPES0, OP_TYPES1>::for_each_operand_of_type::<T, N, M>(f)
     }
 }
 
 impl<const BC: u8, const OP_TYPES0: u8, const OP_TYPES1: u8, T: Copy, const N: i32, const M: i32>
-    ForEachOperandOfType<BC, *mut CodeGeneratorPreVisitBytecodesClosure_2<BC>, T, N, M, 0, 0>
+    ForEachOperandOfType<BC, Ptr<CodeGeneratorPreVisitBytecodesClosure<BC>>, T, N, M, 0, 0>
     for BytecodeOperandsBaseJumpTarget<BC, OP_TYPES0, OP_TYPES1>
 {
     #[inline(always)]
-    unsafe fn for_each_operand_of_type(f: *mut CodeGeneratorPreVisitBytecodesClosure_2<BC>) {
+    unsafe fn for_each_operand_of_type(f: Ptr<CodeGeneratorPreVisitBytecodesClosure<BC>>) {
         BytecodeOperandsBaseJumpTarget::<BC, OP_TYPES0, OP_TYPES1>::for_each_operand_of_type::<T, N, M>(f)
     }
 }
 
-rt::forward!(BytecodeOperandsBase1<{ Bytecode::CheckFixedLengthLoop as u8 }, { BytecodeOperandType::JumpTarget as u8 }> as ForEachOperandOfType<{ Bytecode::CheckFixedLengthLoop as u8 }, *mut CodeGeneratorPreVisitBytecodesClosure_2<{ Bytecode::CheckFixedLengthLoop as u8 }>, (), 0, 0, 0, 0>: for_each_operand_of_type(f: *mut CodeGeneratorPreVisitBytecodesClosure_2<{ Bytecode::CheckFixedLengthLoop as u8 }>) = Self::for_each_operand_of_type::<BytecodeOperandNamesOperandCheckFixedLengthLoop, { BytecodeOperandNamesOperandCheckFixedLengthLoop::OnTosEqualsCurrentPosition as i32 }>);
-rt::forward!(BytecodeOperandsBase1<{ Bytecode::GoTo as u8 }, { BytecodeOperandType::JumpTarget as u8 }> as ForEachOperandOfType<{ Bytecode::GoTo as u8 }, *mut CodeGeneratorPreVisitBytecodesClosure_2<{ Bytecode::GoTo as u8 }>, (), 0, 0, 0, 0>: for_each_operand_of_type(f: *mut CodeGeneratorPreVisitBytecodesClosure_2<{ Bytecode::GoTo as u8 }>) = Self::for_each_operand_of_type::<BytecodeOperandNamesOperandGoTo, { BytecodeOperandNamesOperandGoTo::Label as i32 }>);
-rt::forward!(BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd as ForEachOperandOfType<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }, *mut CodeGeneratorPreVisitBytecodesClosure_2<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }>, (), 0, 0, 0, 0>: for_each_operand_of_type(f: *mut CodeGeneratorPreVisitBytecodesClosure_2<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }>) = Self::for_each_operand_of_type);
-rt::forward!(BytecodeOperandsBase1<{ Bytecode::PushBacktrack as u8 }, { BytecodeOperandType::JumpTarget as u8 }> as ForEachOperandOfType<{ Bytecode::PushBacktrack as u8 }, *mut CodeGeneratorPreVisitBytecodesClosure_2<{ Bytecode::PushBacktrack as u8 }>, (), 0, 0, 0, 0>: for_each_operand_of_type(f: *mut CodeGeneratorPreVisitBytecodesClosure_2<{ Bytecode::PushBacktrack as u8 }>) = Self::for_each_operand_of_type_push_backtrack);
+impl<const BC: u8, T: Copy> ForEachOperandOfType<BC, Ptr<CodeGeneratorPreVisitBytecodesClosure<BC>>, T, 0, 0, 0, 0>
+    for BytecodeOperandsBase1<BC, { BytecodeOperandType::JumpTarget as u8 }>
+where
+    ForEachOperandClosure<ForEachOperandOfTypeClosure<BC>>: CallWithOps<T, integral_constant<T>, 0>,
+{
+    #[inline(always)]
+    unsafe fn for_each_operand_of_type(f: Ptr<CodeGeneratorPreVisitBytecodesClosure<BC>>) {
+        BytecodeOperandsBase1::<BC, { BytecodeOperandType::JumpTarget as u8 }>::for_each_operand_of_type::<T>(f)
+    }
+}
+
+rt::forward!(BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd as ForEachOperandOfType<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }, Ptr<CodeGeneratorPreVisitBytecodesClosure<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }>>, (), 0, 0, 0, 0>: for_each_operand_of_type(f: Ptr<CodeGeneratorPreVisitBytecodesClosure<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }>>) = Self::for_each_operand_of_type);
 
 impl<const BC: u8, const OP_TYPES2: u8, T: Copy, const N: i32, const M: i32, const K: i32, const L: i32>
-    ForEachOperandOfType<BC, *mut CodeGeneratorPreVisitBytecodesClosure_2<BC>, T, N, M, K, L>
+    ForEachOperandOfType<BC, Ptr<CodeGeneratorPreVisitBytecodesClosure<BC>>, T, N, M, K, L>
     for BytecodeOperandsBase_2<BC, OP_TYPES2>
 {
     #[inline(always)]
-    unsafe fn for_each_operand_of_type(f: *mut CodeGeneratorPreVisitBytecodesClosure_2<BC>) {
+    unsafe fn for_each_operand_of_type(f: Ptr<CodeGeneratorPreVisitBytecodesClosure<BC>>) {
         BytecodeOperandsBase_2::<BC, OP_TYPES2>::for_each_operand_of_type::<T, N, M, K, L>(f)
     }
 }
 
 impl<const BC: u8, const OP_TYPES3: u8, T: Copy, const N: i32, const M: i32, const K: i32, const L: i32>
-    ForEachOperandOfType<BC, *mut CodeGeneratorPreVisitBytecodesClosure_2<BC>, T, N, M, K, L>
+    ForEachOperandOfType<BC, Ptr<CodeGeneratorPreVisitBytecodesClosure<BC>>, T, N, M, K, L>
     for BytecodeOperandsBaseChar<BC, OP_TYPES3>
 {
     #[inline(always)]
-    unsafe fn for_each_operand_of_type(f: *mut CodeGeneratorPreVisitBytecodesClosure_2<BC>) {
+    unsafe fn for_each_operand_of_type(f: Ptr<CodeGeneratorPreVisitBytecodesClosure<BC>>) {
         BytecodeOperandsBaseChar::<BC, OP_TYPES3>::for_each_operand_of_type::<T, N, M, K, L>(f)
     }
 }
 
-rt::forward!(BytecodeOperandsBaseUint32 as ForEachOperandOfType<{ Bytecode::SkipUntilOneOfMasked as u8 }, *mut CodeGeneratorPreVisitBytecodesClosure_2<{ Bytecode::SkipUntilOneOfMasked as u8 }>, (), 0, 0, 0, 0>: for_each_operand_of_type(f: *mut CodeGeneratorPreVisitBytecodesClosure_2<{ Bytecode::SkipUntilOneOfMasked as u8 }>) = Self::for_each_operand_of_type);
-rt::forward!(BytecodeOperandsBaseBitTable as ForEachOperandOfType<{ Bytecode::SkipUntilOneOfMasked3 as u8 }, *mut CodeGeneratorPreVisitBytecodesClosure_2<{ Bytecode::SkipUntilOneOfMasked3 as u8 }>, (), 0, 0, 0, 0>: for_each_operand_of_type(f: *mut CodeGeneratorPreVisitBytecodesClosure_2<{ Bytecode::SkipUntilOneOfMasked3 as u8 }>) = Self::for_each_operand_of_type);
-
-impl<const N: i32, const BC: u8, T: Copy, const M: i32> Call_4<N, T, M> for ForEachOperandOfTypeClosure<BC>
-where
-    T: regexp_code_generator::Get<u32, N, M>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self) { ForEachOperandOfTypeClosure::<BC>::call::<T, N, M>(this) }
-}
+rt::forward!(BytecodeOperandsBaseUint32 as ForEachOperandOfType<{ Bytecode::SkipUntilOneOfMasked as u8 }, Ptr<CodeGeneratorPreVisitBytecodesClosure<{ Bytecode::SkipUntilOneOfMasked as u8 }>>, (), 0, 0, 0, 0>: for_each_operand_of_type(f: Ptr<CodeGeneratorPreVisitBytecodesClosure<{ Bytecode::SkipUntilOneOfMasked as u8 }>>) = Self::for_each_operand_of_type);
+rt::forward!(BytecodeOperandsBaseBitTable as ForEachOperandOfType<{ Bytecode::SkipUntilOneOfMasked3 as u8 }, Ptr<CodeGeneratorPreVisitBytecodesClosure<{ Bytecode::SkipUntilOneOfMasked3 as u8 }>>, (), 0, 0, 0, 0>: for_each_operand_of_type(f: Ptr<CodeGeneratorPreVisitBytecodesClosure<{ Bytecode::SkipUntilOneOfMasked3 as u8 }>>) = Self::for_each_operand_of_type);
 
 impl<T: Copy, const N: i32, const BC: u8, const OP_TYPES0: u8, const OP_TYPES1: u8, const N_2: i32>
     regexp_code_generator::Get<T, N, N_2> for BytecodeOperandsBase<BC, OP_TYPES0, OP_TYPES1>
 {
     #[inline(always)]
-    unsafe fn get(pc: *const u8, no_gc: DisallowGarbageCollection) -> T {
+    unsafe fn get(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> T {
         BytecodeOperandsBase::<BC, OP_TYPES0, OP_TYPES1>::get::<T, N_2>(pc, no_gc)
     }
 }
@@ -5278,7 +5116,7 @@ impl<T: Copy, const N: i32, const BC: u8, const OP_TYPES0: u8, const N_2: i32> r
     for BytecodeOperandsBase1<BC, OP_TYPES0>
 {
     #[inline(always)]
-    unsafe fn get(pc: *const u8, no_gc: DisallowGarbageCollection) -> T {
+    unsafe fn get(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> T {
         BytecodeOperandsBase1::<BC, OP_TYPES0>::get::<T, N_2>(pc, no_gc)
     }
 }
@@ -5287,7 +5125,7 @@ impl<T: Copy, const N: i32, const BC: u8, const OP_TYPES0: u8, const OP_TYPES1: 
     regexp_code_generator::Get<T, N, N_2> for BytecodeOperandsBaseJumpTarget<BC, OP_TYPES0, OP_TYPES1>
 {
     #[inline(always)]
-    unsafe fn get(pc: *const u8, no_gc: DisallowGarbageCollection) -> T {
+    unsafe fn get(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> T {
         BytecodeOperandsBaseJumpTarget::<BC, OP_TYPES0, OP_TYPES1>::get::<T, N_2>(pc, no_gc)
     }
 }
@@ -5296,7 +5134,7 @@ impl<T: Copy, const N: i32, const N_2: i32> regexp_code_generator::Get<T, N, N_2
     for BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd
 {
     #[inline(always)]
-    unsafe fn get(pc: *const u8, no_gc: DisallowGarbageCollection) -> T {
+    unsafe fn get(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> T {
         BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd::get::<T, N_2>(pc, no_gc)
     }
 }
@@ -5305,7 +5143,7 @@ impl<T: Copy, const N: i32, const BC: u8, const OP_TYPES2: u8, const N_2: i32> r
     for BytecodeOperandsBase_2<BC, OP_TYPES2>
 {
     #[inline(always)]
-    unsafe fn get(pc: *const u8, no_gc: DisallowGarbageCollection) -> T {
+    unsafe fn get(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> T {
         BytecodeOperandsBase_2::<BC, OP_TYPES2>::get::<T, N_2>(pc, no_gc)
     }
 }
@@ -5314,21 +5152,21 @@ impl<T: Copy, const N: i32, const BC: u8, const OP_TYPES3: u8, const N_2: i32> r
     for BytecodeOperandsBaseChar<BC, OP_TYPES3>
 {
     #[inline(always)]
-    unsafe fn get(pc: *const u8, no_gc: DisallowGarbageCollection) -> T {
+    unsafe fn get(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> T {
         BytecodeOperandsBaseChar::<BC, OP_TYPES3>::get::<T, N_2>(pc, no_gc)
     }
 }
 
 impl<T: Copy, const N: i32, const N_2: i32> regexp_code_generator::Get<T, N, N_2> for BytecodeOperandsBaseUint32 {
     #[inline(always)]
-    unsafe fn get(pc: *const u8, no_gc: DisallowGarbageCollection) -> T {
+    unsafe fn get(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> T {
         BytecodeOperandsBaseUint32::get::<T, N_2>(pc, no_gc)
     }
 }
 
 impl<T: Copy, const N: i32, const N_2: i32> regexp_code_generator::Get<T, N, N_2> for BytecodeOperandsBaseBitTable {
     #[inline(always)]
-    unsafe fn get(pc: *const u8, no_gc: DisallowGarbageCollection) -> T {
+    unsafe fn get(pc: Ptr<u8>, no_gc: DisallowGarbageCollection) -> T {
         BytecodeOperandsBaseBitTable::get::<T, N_2>(pc, no_gc)
     }
 }
@@ -5337,7 +5175,7 @@ impl<T: Copy, const N: i32, const BC: u8, const OP_TYPES0: u8, const OP_TYPES1: 
     GetWithBytecode<T, N, N_2> for BytecodeOperandsBase<BC, OP_TYPES0, OP_TYPES1>
 {
     #[inline(always)]
-    unsafe fn get(bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: *mut Zone) -> T {
+    unsafe fn get(bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: Ptr<Zone>) -> T {
         BytecodeOperandsBase::<BC, OP_TYPES0, OP_TYPES1>::get_trusted_byte_array::<T, N_2>(bytecode, offset, zone)
     }
 }
@@ -5346,7 +5184,7 @@ impl<T: Copy, const N: i32, const BC: u8, const OP_TYPES0: u8, const N_2: i32> G
     for BytecodeOperandsBase1<BC, OP_TYPES0>
 {
     #[inline(always)]
-    unsafe fn get(bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: *mut Zone) -> T {
+    unsafe fn get(bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: Ptr<Zone>) -> T {
         BytecodeOperandsBase1::<BC, OP_TYPES0>::get_trusted_byte_array::<T, N_2>(bytecode, offset, zone)
     }
 }
@@ -5355,7 +5193,7 @@ impl<T: Copy, const N: i32, const BC: u8, const OP_TYPES0: u8, const OP_TYPES1: 
     GetWithBytecode<T, N, N_2> for BytecodeOperandsBaseJumpTarget<BC, OP_TYPES0, OP_TYPES1>
 {
     #[inline(always)]
-    unsafe fn get(bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: *mut Zone) -> T {
+    unsafe fn get(bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: Ptr<Zone>) -> T {
         BytecodeOperandsBaseJumpTarget::<BC, OP_TYPES0, OP_TYPES1>::get_trusted_byte_array::<T, N_2>(
             bytecode, offset, zone,
         )
@@ -5366,7 +5204,7 @@ impl<T: Copy, const N: i32, const N_2: i32> GetWithBytecode<T, N, N_2>
     for BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd
 {
     #[inline(always)]
-    unsafe fn get(bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: *mut Zone) -> T {
+    unsafe fn get(bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: Ptr<Zone>) -> T {
         BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd::get_trusted_byte_array::<T, N_2>(bytecode, offset, zone)
     }
 }
@@ -5375,7 +5213,7 @@ impl<T: Copy, const N: i32, const BC: u8, const OP_TYPES2: u8, const N_2: i32> G
     for BytecodeOperandsBase_2<BC, OP_TYPES2>
 {
     #[inline(always)]
-    unsafe fn get(bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: *mut Zone) -> T {
+    unsafe fn get(bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: Ptr<Zone>) -> T {
         BytecodeOperandsBase_2::<BC, OP_TYPES2>::get_trusted_byte_array::<T, N_2>(bytecode, offset, zone)
     }
 }
@@ -5384,29 +5222,29 @@ impl<T: Copy, const N: i32, const BC: u8, const OP_TYPES3: u8, const N_2: i32> G
     for BytecodeOperandsBaseChar<BC, OP_TYPES3>
 {
     #[inline(always)]
-    unsafe fn get(bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: *mut Zone) -> T {
+    unsafe fn get(bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: Ptr<Zone>) -> T {
         BytecodeOperandsBaseChar::<BC, OP_TYPES3>::get_trusted_byte_array::<T, N_2>(bytecode, offset, zone)
     }
 }
 
 impl<T: Copy, const N: i32, const N_2: i32> GetWithBytecode<T, N, N_2> for BytecodeOperandsBaseUint32 {
     #[inline(always)]
-    unsafe fn get(bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: *mut Zone) -> T {
+    unsafe fn get(bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: Ptr<Zone>) -> T {
         BytecodeOperandsBaseUint32::get_trusted_byte_array::<T, N_2>(bytecode, offset, zone)
     }
 }
 
 impl<T: Copy, const N: i32, const N_2: i32> GetWithBytecode<T, N, N_2> for BytecodeOperandsBaseBitTable {
     #[inline(always)]
-    unsafe fn get(bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: *mut Zone) -> T {
+    unsafe fn get(bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: Ptr<Zone>) -> T {
         BytecodeOperandsBaseBitTable::get_trusted_byte_array::<T, N_2>(bytecode, offset, zone)
     }
 }
 
-rt::forward!(BytecodeOperandsBase<{ Bytecode::CheckBitInTable as u8 }, { BytecodeOperandType::JumpTarget as u8 }, { BytecodeOperandType::BitTable as u8 }> as GetWithBytecode_2<{ BytecodeOperandNamesOperandCheckBitInTable::Table as i32 }>: get(ret: *mut ZoneVector<u8>, bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: *mut Zone) = Self::get_trusted_byte_array_table);
-rt::forward!(BytecodeOperandsBase_2<{ Bytecode::SkipUntilBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }> as GetWithBytecode_2<{ BytecodeOperandNamesOperandSkipUntilBitInTable::Table as i32 }>: get(ret: *mut ZoneVector<u8>, bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: *mut Zone) = Self::get_trusted_byte_array_table);
-rt::forward!(BytecodeOperandsBaseChar<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }> as GetWithBytecode_2<{ BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::Table as i32 }>: get(ret: *mut ZoneVector<u8>, bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: *mut Zone) = Self::get_trusted_byte_array_table);
-rt::forward!(BytecodeOperandsBaseBitTable as GetWithBytecode_2<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc0Table as i32 }>: get(ret: *mut ZoneVector<u8>, bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: *mut Zone) = Self::get_trusted_byte_array_bc0_table);
+rt::forward!(BytecodeOperandsBase<{ Bytecode::CheckBitInTable as u8 }, { BytecodeOperandType::JumpTarget as u8 }, { BytecodeOperandType::BitTable as u8 }> as GetWithBytecode_2<{ BytecodeOperandNamesOperandCheckBitInTable::Table as i32 }>: get(ret: Ptr<ZoneVector<u8>>, bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: Ptr<Zone>) = Self::get_trusted_byte_array_table);
+rt::forward!(BytecodeOperandsBase_2<{ Bytecode::SkipUntilBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }> as GetWithBytecode_2<{ BytecodeOperandNamesOperandSkipUntilBitInTable::Table as i32 }>: get(ret: Ptr<ZoneVector<u8>>, bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: Ptr<Zone>) = Self::get_trusted_byte_array_table);
+rt::forward!(BytecodeOperandsBaseChar<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }> as GetWithBytecode_2<{ BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::Table as i32 }>: get(ret: Ptr<ZoneVector<u8>>, bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: Ptr<Zone>) = Self::get_trusted_byte_array_table);
+rt::forward!(BytecodeOperandsBaseBitTable as GetWithBytecode_2<{ BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc0Table as i32 }>: get(ret: Ptr<ZoneVector<u8>>, bytecode: DirectHandle<TrustedByteArray>, offset: i32, zone: Ptr<Zone>) = Self::get_trusted_byte_array_bc0_table);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -5744,68 +5582,68 @@ pub struct BytecodeOperandsWriteStackPointerToRegister {
     pub _empty: u8,
 }
 
-pub static BYTECODE_NAMES: rt::Const<[*const i8; 61]> = rt::Const::new([
-    c"Break".as_ptr(),
-    c"PushCurrentPosition".as_ptr(),
-    c"PushBacktrack".as_ptr(),
-    c"WriteCurrentPositionToRegister".as_ptr(),
-    c"ReadCurrentPositionFromRegister".as_ptr(),
-    c"WriteStackPointerToRegister".as_ptr(),
-    c"ReadStackPointerFromRegister".as_ptr(),
-    c"SetRegister".as_ptr(),
-    c"ClearRegisters".as_ptr(),
-    c"AdvanceRegister".as_ptr(),
-    c"PopCurrentPosition".as_ptr(),
-    c"PushRegister".as_ptr(),
-    c"PopRegister".as_ptr(),
-    c"Fail".as_ptr(),
-    c"Succeed".as_ptr(),
-    c"AdvanceCurrentPosition".as_ptr(),
-    c"GoTo".as_ptr(),
-    c"LoadCurrentCharacter".as_ptr(),
-    c"CheckPosition".as_ptr(),
-    c"CheckSpecialClassRanges".as_ptr(),
-    c"CheckCharacter".as_ptr(),
-    c"CheckNotCharacter".as_ptr(),
-    c"CheckCharacterAfterAnd".as_ptr(),
-    c"CheckNotCharacterAfterAnd".as_ptr(),
-    c"CheckNotCharacterAfterMinusAnd".as_ptr(),
-    c"CheckCharacterInRange".as_ptr(),
-    c"CheckCharacterNotInRange".as_ptr(),
-    c"CheckCharacterLT".as_ptr(),
-    c"CheckCharacterGT".as_ptr(),
-    c"IfRegisterLT".as_ptr(),
-    c"IfRegisterGE".as_ptr(),
-    c"IfRegisterEqPos".as_ptr(),
-    c"CheckAtStart".as_ptr(),
-    c"CheckNotAtStart".as_ptr(),
-    c"CheckFixedLengthLoop".as_ptr(),
-    c"SetCurrentPositionFromEnd".as_ptr(),
-    c"Backtrack".as_ptr(),
-    c"LoadCurrentCharacterUnchecked".as_ptr(),
-    c"CheckBitInTable".as_ptr(),
-    c"Load2CurrentChars".as_ptr(),
-    c"Load2CurrentCharsUnchecked".as_ptr(),
-    c"Load4CurrentChars".as_ptr(),
-    c"Load4CurrentCharsUnchecked".as_ptr(),
-    c"Check4Chars".as_ptr(),
-    c"CheckNot4Chars".as_ptr(),
-    c"AndCheck4Chars".as_ptr(),
-    c"AndCheckNot4Chars".as_ptr(),
-    c"AdvanceCpAndGoto".as_ptr(),
-    c"CheckNotBackRef".as_ptr(),
-    c"CheckNotBackRefNoCase".as_ptr(),
-    c"CheckNotBackRefNoCaseUnicode".as_ptr(),
-    c"CheckNotBackRefBackward".as_ptr(),
-    c"CheckNotBackRefNoCaseBackward".as_ptr(),
-    c"CheckNotBackRefNoCaseUnicodeBackward".as_ptr(),
-    c"SkipUntilBitInTable".as_ptr(),
-    c"SkipUntilCharAnd".as_ptr(),
-    c"SkipUntilChar".as_ptr(),
-    c"SkipUntilCharOrChar".as_ptr(),
-    c"SkipUntilGtOrNotBitInTable".as_ptr(),
-    c"SkipUntilOneOfMasked".as_ptr(),
-    c"SkipUntilOneOfMasked3".as_ptr(),
+pub static BYTECODE_NAMES: rt::Const<[Ptr<i8>; 61]> = rt::Const::new([
+    Ptr::new(c"Break".as_ptr()),
+    Ptr::new(c"PushCurrentPosition".as_ptr()),
+    Ptr::new(c"PushBacktrack".as_ptr()),
+    Ptr::new(c"WriteCurrentPositionToRegister".as_ptr()),
+    Ptr::new(c"ReadCurrentPositionFromRegister".as_ptr()),
+    Ptr::new(c"WriteStackPointerToRegister".as_ptr()),
+    Ptr::new(c"ReadStackPointerFromRegister".as_ptr()),
+    Ptr::new(c"SetRegister".as_ptr()),
+    Ptr::new(c"ClearRegisters".as_ptr()),
+    Ptr::new(c"AdvanceRegister".as_ptr()),
+    Ptr::new(c"PopCurrentPosition".as_ptr()),
+    Ptr::new(c"PushRegister".as_ptr()),
+    Ptr::new(c"PopRegister".as_ptr()),
+    Ptr::new(c"Fail".as_ptr()),
+    Ptr::new(c"Succeed".as_ptr()),
+    Ptr::new(c"AdvanceCurrentPosition".as_ptr()),
+    Ptr::new(c"GoTo".as_ptr()),
+    Ptr::new(c"LoadCurrentCharacter".as_ptr()),
+    Ptr::new(c"CheckPosition".as_ptr()),
+    Ptr::new(c"CheckSpecialClassRanges".as_ptr()),
+    Ptr::new(c"CheckCharacter".as_ptr()),
+    Ptr::new(c"CheckNotCharacter".as_ptr()),
+    Ptr::new(c"CheckCharacterAfterAnd".as_ptr()),
+    Ptr::new(c"CheckNotCharacterAfterAnd".as_ptr()),
+    Ptr::new(c"CheckNotCharacterAfterMinusAnd".as_ptr()),
+    Ptr::new(c"CheckCharacterInRange".as_ptr()),
+    Ptr::new(c"CheckCharacterNotInRange".as_ptr()),
+    Ptr::new(c"CheckCharacterLT".as_ptr()),
+    Ptr::new(c"CheckCharacterGT".as_ptr()),
+    Ptr::new(c"IfRegisterLT".as_ptr()),
+    Ptr::new(c"IfRegisterGE".as_ptr()),
+    Ptr::new(c"IfRegisterEqPos".as_ptr()),
+    Ptr::new(c"CheckAtStart".as_ptr()),
+    Ptr::new(c"CheckNotAtStart".as_ptr()),
+    Ptr::new(c"CheckFixedLengthLoop".as_ptr()),
+    Ptr::new(c"SetCurrentPositionFromEnd".as_ptr()),
+    Ptr::new(c"Backtrack".as_ptr()),
+    Ptr::new(c"LoadCurrentCharacterUnchecked".as_ptr()),
+    Ptr::new(c"CheckBitInTable".as_ptr()),
+    Ptr::new(c"Load2CurrentChars".as_ptr()),
+    Ptr::new(c"Load2CurrentCharsUnchecked".as_ptr()),
+    Ptr::new(c"Load4CurrentChars".as_ptr()),
+    Ptr::new(c"Load4CurrentCharsUnchecked".as_ptr()),
+    Ptr::new(c"Check4Chars".as_ptr()),
+    Ptr::new(c"CheckNot4Chars".as_ptr()),
+    Ptr::new(c"AndCheck4Chars".as_ptr()),
+    Ptr::new(c"AndCheckNot4Chars".as_ptr()),
+    Ptr::new(c"AdvanceCpAndGoto".as_ptr()),
+    Ptr::new(c"CheckNotBackRef".as_ptr()),
+    Ptr::new(c"CheckNotBackRefNoCase".as_ptr()),
+    Ptr::new(c"CheckNotBackRefNoCaseUnicode".as_ptr()),
+    Ptr::new(c"CheckNotBackRefBackward".as_ptr()),
+    Ptr::new(c"CheckNotBackRefNoCaseBackward".as_ptr()),
+    Ptr::new(c"CheckNotBackRefNoCaseUnicodeBackward".as_ptr()),
+    Ptr::new(c"SkipUntilBitInTable".as_ptr()),
+    Ptr::new(c"SkipUntilCharAnd".as_ptr()),
+    Ptr::new(c"SkipUntilChar".as_ptr()),
+    Ptr::new(c"SkipUntilCharOrChar".as_ptr()),
+    Ptr::new(c"SkipUntilGtOrNotBitInTable".as_ptr()),
+    Ptr::new(c"SkipUntilOneOfMasked".as_ptr()),
+    Ptr::new(c"SkipUntilOneOfMasked3".as_ptr()),
 ]);
 
 pub static BYTECODE_SIZES: rt::Const<[u8; 61]> = rt::Const::new([
@@ -5894,1053 +5732,194 @@ impl Bytecodes {
     /// dispatch_on_bytecode(bc, []<Bytecode bc>() { DoFancyStuff<bc>(); });
     pub unsafe fn dispatch_on_bytecode_regexp_bytecode_disassemble_single_closure(
         bytecode: Bytecode,
-        f: *mut RegExpBytecodeDisassembleSingleClosure_2,
+        f: Ptr<RegExpBytecodeDisassembleSingleClosure_2>,
     ) {
         match bytecode {
             Bytecode::Break => {}
             Bytecode::PushCurrentPosition => {}
             Bytecode::PushBacktrack => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::PushBacktrack as u8 },
-                    BytecodeOperandsBase1<{ Bytecode::PushBacktrack as u8 }, { BytecodeOperandType::JumpTarget as u8 }>,
-                    BytecodeOperandNamesOperandPushBacktrack,
-                    { BytecodeOperandNamesOperandPushBacktrack::Label as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::PushBacktrack as u8 }, BytecodeOperandsBase1<{ Bytecode::PushBacktrack as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandPushBacktrack, { BytecodeOperandNamesOperandPushBacktrack::Label as i32 }, 0, 0, 0, 0, 0, 0, 0>();
             }
             Bytecode::WriteCurrentPositionToRegister => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::WriteCurrentPositionToRegister as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::WriteCurrentPositionToRegister as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                    >,
-                    BytecodeOperandNamesOperandWriteCurrentPositionToRegister,
-                    { BytecodeOperandNamesOperandWriteCurrentPositionToRegister::RegisterIndex as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandWriteCurrentPositionToRegister::CpOffset as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::WriteCurrentPositionToRegister as u8 }, BytecodeOperandsBase<{ Bytecode::WriteCurrentPositionToRegister as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::Offset as u8 }>, BytecodeOperandNamesOperandWriteCurrentPositionToRegister, { BytecodeOperandNamesOperandWriteCurrentPositionToRegister::RegisterIndex as i32 }, 0, { BytecodeOperandNamesOperandWriteCurrentPositionToRegister::CpOffset as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::ReadCurrentPositionFromRegister => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::ReadCurrentPositionFromRegister as u8 },
-                    BytecodeOperandsBase1<
-                        { Bytecode::ReadCurrentPositionFromRegister as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                    >,
-                    BytecodeOperandNamesOperandReadCurrentPositionFromRegister,
-                    { BytecodeOperandNamesOperandReadCurrentPositionFromRegister::RegisterIndex as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::ReadCurrentPositionFromRegister as u8 }, BytecodeOperandsBase1<{ Bytecode::ReadCurrentPositionFromRegister as u8 }, { BytecodeOperandType::Register as u8 }>, BytecodeOperandNamesOperandReadCurrentPositionFromRegister, { BytecodeOperandNamesOperandReadCurrentPositionFromRegister::RegisterIndex as i32 }, 0, 0, 0, 0, 0, 0, 0>();
             }
             Bytecode::WriteStackPointerToRegister => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::WriteStackPointerToRegister as u8 },
-                    BytecodeOperandsBase1<
-                        { Bytecode::WriteStackPointerToRegister as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                    >,
-                    BytecodeOperandNamesOperandWriteStackPointerToRegister,
-                    { BytecodeOperandNamesOperandWriteStackPointerToRegister::RegisterIndex as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::WriteStackPointerToRegister as u8 }, BytecodeOperandsBase1<{ Bytecode::WriteStackPointerToRegister as u8 }, { BytecodeOperandType::Register as u8 }>, BytecodeOperandNamesOperandWriteStackPointerToRegister, { BytecodeOperandNamesOperandWriteStackPointerToRegister::RegisterIndex as i32 }, 0, 0, 0, 0, 0, 0, 0>();
             }
             Bytecode::ReadStackPointerFromRegister => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::ReadStackPointerFromRegister as u8 },
-                    BytecodeOperandsBase1<
-                        { Bytecode::ReadStackPointerFromRegister as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                    >,
-                    BytecodeOperandNamesOperandReadStackPointerFromRegister,
-                    { BytecodeOperandNamesOperandReadStackPointerFromRegister::RegisterIndex as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::ReadStackPointerFromRegister as u8 }, BytecodeOperandsBase1<{ Bytecode::ReadStackPointerFromRegister as u8 }, { BytecodeOperandType::Register as u8 }>, BytecodeOperandNamesOperandReadStackPointerFromRegister, { BytecodeOperandNamesOperandReadStackPointerFromRegister::RegisterIndex as i32 }, 0, 0, 0, 0, 0, 0, 0>();
             }
             Bytecode::SetRegister => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::SetRegister as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::SetRegister as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::Int32 as u8 },
-                    >,
-                    BytecodeOperandNamesOperandSetRegister,
-                    { BytecodeOperandNamesOperandSetRegister::RegisterIndex as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandSetRegister::Value as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::SetRegister as u8 }, BytecodeOperandsBase<{ Bytecode::SetRegister as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::Int32 as u8 }>, BytecodeOperandNamesOperandSetRegister, { BytecodeOperandNamesOperandSetRegister::RegisterIndex as i32 }, 0, { BytecodeOperandNamesOperandSetRegister::Value as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::ClearRegisters => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::ClearRegisters as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::ClearRegisters as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                    >,
-                    BytecodeOperandNamesOperandClearRegisters,
-                    { BytecodeOperandNamesOperandClearRegisters::FromRegister as i32 },
-                    2,
-                    { BytecodeOperandNamesOperandClearRegisters::ToRegister as i32 },
-                    4,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::ClearRegisters as u8 }, BytecodeOperandsBase<{ Bytecode::ClearRegisters as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::Register as u8 }>, BytecodeOperandNamesOperandClearRegisters, { BytecodeOperandNamesOperandClearRegisters::FromRegister as i32 }, 2, { BytecodeOperandNamesOperandClearRegisters::ToRegister as i32 }, 4, 0, 0, 0, 0>();
             }
             Bytecode::AdvanceRegister => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::AdvanceRegister as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::AdvanceRegister as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                    >,
-                    BytecodeOperandNamesOperandAdvanceRegister,
-                    { BytecodeOperandNamesOperandAdvanceRegister::RegisterIndex as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandAdvanceRegister::By as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::AdvanceRegister as u8 }, BytecodeOperandsBase<{ Bytecode::AdvanceRegister as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::Offset as u8 }>, BytecodeOperandNamesOperandAdvanceRegister, { BytecodeOperandNamesOperandAdvanceRegister::RegisterIndex as i32 }, 0, { BytecodeOperandNamesOperandAdvanceRegister::By as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::PopCurrentPosition => {}
             Bytecode::PushRegister => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::PushRegister as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::PushRegister as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::StackCheckFlag as u8 },
-                    >,
-                    BytecodeOperandNamesOperandPushRegister,
-                    { BytecodeOperandNamesOperandPushRegister::RegisterIndex as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandPushRegister::StackCheck as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::PushRegister as u8 }, BytecodeOperandsBase<{ Bytecode::PushRegister as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::StackCheckFlag as u8 }>, BytecodeOperandNamesOperandPushRegister, { BytecodeOperandNamesOperandPushRegister::RegisterIndex as i32 }, 0, { BytecodeOperandNamesOperandPushRegister::StackCheck as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::PopRegister => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::PopRegister as u8 },
-                    BytecodeOperandsBase1<{ Bytecode::PopRegister as u8 }, { BytecodeOperandType::Register as u8 }>,
-                    BytecodeOperandNamesOperandPopRegister,
-                    { BytecodeOperandNamesOperandPopRegister::RegisterIndex as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::PopRegister as u8 }, BytecodeOperandsBase1<{ Bytecode::PopRegister as u8 }, { BytecodeOperandType::Register as u8 }>, BytecodeOperandNamesOperandPopRegister, { BytecodeOperandNamesOperandPopRegister::RegisterIndex as i32 }, 0, 0, 0, 0, 0, 0, 0>();
             }
             Bytecode::Fail => {}
             Bytecode::Succeed => {}
             Bytecode::AdvanceCurrentPosition => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::AdvanceCurrentPosition as u8 },
-                    BytecodeOperandsBase1<
-                        { Bytecode::AdvanceCurrentPosition as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                    >,
-                    BytecodeOperandNamesOperandAdvanceCurrentPosition,
-                    { BytecodeOperandNamesOperandAdvanceCurrentPosition::By as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::AdvanceCurrentPosition as u8 }, BytecodeOperandsBase1<{ Bytecode::AdvanceCurrentPosition as u8 }, { BytecodeOperandType::Offset as u8 }>, BytecodeOperandNamesOperandAdvanceCurrentPosition, { BytecodeOperandNamesOperandAdvanceCurrentPosition::By as i32 }, 0, 0, 0, 0, 0, 0, 0>();
             }
             Bytecode::GoTo => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::GoTo as u8 },
-                    BytecodeOperandsBase1<{ Bytecode::GoTo as u8 }, { BytecodeOperandType::JumpTarget as u8 }>,
-                    BytecodeOperandNamesOperandGoTo,
-                    { BytecodeOperandNamesOperandGoTo::Label as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::GoTo as u8 }, BytecodeOperandsBase1<{ Bytecode::GoTo as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandGoTo, { BytecodeOperandNamesOperandGoTo::Label as i32 }, 0, 0, 0, 0, 0, 0, 0>();
             }
             Bytecode::LoadCurrentCharacter => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::LoadCurrentCharacter as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::LoadCurrentCharacter as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                        { BytecodeOperandType::BoundsCheckOffset as u8 },
-                    >,
-                    BytecodeOperandNamesOperandLoadCurrentCharacter,
-                    { BytecodeOperandNamesOperandLoadCurrentCharacter::CpOffset as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandLoadCurrentCharacter::BoundsCheckOffset as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandLoadCurrentCharacter::OnFailure as i32 },
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::LoadCurrentCharacter as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::LoadCurrentCharacter as u8 }, { BytecodeOperandType::Offset as u8 }, { BytecodeOperandType::BoundsCheckOffset as u8 }>, BytecodeOperandNamesOperandLoadCurrentCharacter, { BytecodeOperandNamesOperandLoadCurrentCharacter::CpOffset as i32 }, 0, { BytecodeOperandNamesOperandLoadCurrentCharacter::BoundsCheckOffset as i32 }, 0, { BytecodeOperandNamesOperandLoadCurrentCharacter::OnFailure as i32 }, 0, 0, 0>();
             }
             Bytecode::CheckPosition => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckPosition as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckPosition as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckPosition,
-                    { BytecodeOperandNamesOperandCheckPosition::CpOffset as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckPosition::OnFailure as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckPosition as u8 }, BytecodeOperandsBase<{ Bytecode::CheckPosition as u8 }, { BytecodeOperandType::Offset as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckPosition, { BytecodeOperandNamesOperandCheckPosition::CpOffset as i32 }, 0, { BytecodeOperandNamesOperandCheckPosition::OnFailure as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::CheckSpecialClassRanges => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckSpecialClassRanges as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckSpecialClassRanges as u8 },
-                        { BytecodeOperandType::StandardCharacterSet as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckSpecialClassRanges,
-                    { BytecodeOperandNamesOperandCheckSpecialClassRanges::CharacterSet as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckSpecialClassRanges::OnNoMatch as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckSpecialClassRanges as u8 }, BytecodeOperandsBase<{ Bytecode::CheckSpecialClassRanges as u8 }, { BytecodeOperandType::StandardCharacterSet as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckSpecialClassRanges, { BytecodeOperandNamesOperandCheckSpecialClassRanges::CharacterSet as i32 }, 0, { BytecodeOperandNamesOperandCheckSpecialClassRanges::OnNoMatch as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::CheckCharacter => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckCharacter as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckCharacter as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckCharacter,
-                    { BytecodeOperandNamesOperandCheckCharacter::Character as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckCharacter::OnEqual as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckCharacter as u8 }, BytecodeOperandsBase<{ Bytecode::CheckCharacter as u8 }, { BytecodeOperandType::Char as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckCharacter, { BytecodeOperandNamesOperandCheckCharacter::Character as i32 }, 0, { BytecodeOperandNamesOperandCheckCharacter::OnEqual as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::CheckNotCharacter => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckNotCharacter as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckNotCharacter as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNotCharacter,
-                    { BytecodeOperandNamesOperandCheckNotCharacter::Character as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckNotCharacter::OnNotEqual as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNotCharacter as u8 }, BytecodeOperandsBase<{ Bytecode::CheckNotCharacter as u8 }, { BytecodeOperandType::Char as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckNotCharacter, { BytecodeOperandNamesOperandCheckNotCharacter::Character as i32 }, 0, { BytecodeOperandNamesOperandCheckNotCharacter::OnNotEqual as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::CheckCharacterAfterAnd => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckCharacterAfterAnd as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::CheckCharacterAfterAnd as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                        { BytecodeOperandType::Uint32 as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckCharacterAfterAnd,
-                    { BytecodeOperandNamesOperandCheckCharacterAfterAnd::Character as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckCharacterAfterAnd::Mask as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckCharacterAfterAnd::OnEqual as i32 },
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckCharacterAfterAnd as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::CheckCharacterAfterAnd as u8 }, { BytecodeOperandType::Char as u8 }, { BytecodeOperandType::Uint32 as u8 }>, BytecodeOperandNamesOperandCheckCharacterAfterAnd, { BytecodeOperandNamesOperandCheckCharacterAfterAnd::Character as i32 }, 0, { BytecodeOperandNamesOperandCheckCharacterAfterAnd::Mask as i32 }, 0, { BytecodeOperandNamesOperandCheckCharacterAfterAnd::OnEqual as i32 }, 0, 0, 0>();
             }
             Bytecode::CheckNotCharacterAfterAnd => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckNotCharacterAfterAnd as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::CheckNotCharacterAfterAnd as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                        { BytecodeOperandType::Uint32 as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNotCharacterAfterAnd,
-                    { BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::Character as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::Mask as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::OnNotEqual as i32 },
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNotCharacterAfterAnd as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::CheckNotCharacterAfterAnd as u8 }, { BytecodeOperandType::Char as u8 }, { BytecodeOperandType::Uint32 as u8 }>, BytecodeOperandNamesOperandCheckNotCharacterAfterAnd, { BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::Character as i32 }, 0, { BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::Mask as i32 }, 0, { BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::OnNotEqual as i32 }, 0, 0, 0>();
             }
             Bytecode::CheckNotCharacterAfterMinusAnd => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckNotCharacterAfterMinusAnd as u8 },
-                    BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd,
-                    _,
-                    _,
-                    _,
-                    _,
-                    _,
-                    _,
-                    _,
-                    _,
-                    _,
-                >(f);
+                f.call::<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }, BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd, _, _, _, _, _, _, _, _, _>();
             }
             Bytecode::CheckCharacterInRange => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckCharacterInRange as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::CheckCharacterInRange as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckCharacterInRange,
-                    { BytecodeOperandNamesOperandCheckCharacterInRange::From as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckCharacterInRange::To as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckCharacterInRange::OnInRange as i32 },
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckCharacterInRange as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::CheckCharacterInRange as u8 }, { BytecodeOperandType::Char as u8 }, { BytecodeOperandType::Char as u8 }>, BytecodeOperandNamesOperandCheckCharacterInRange, { BytecodeOperandNamesOperandCheckCharacterInRange::From as i32 }, 0, { BytecodeOperandNamesOperandCheckCharacterInRange::To as i32 }, 0, { BytecodeOperandNamesOperandCheckCharacterInRange::OnInRange as i32 }, 0, 0, 0>();
             }
             Bytecode::CheckCharacterNotInRange => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckCharacterNotInRange as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::CheckCharacterNotInRange as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckCharacterNotInRange,
-                    { BytecodeOperandNamesOperandCheckCharacterNotInRange::From as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckCharacterNotInRange::To as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckCharacterNotInRange::OnNotInRange as i32 },
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckCharacterNotInRange as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::CheckCharacterNotInRange as u8 }, { BytecodeOperandType::Char as u8 }, { BytecodeOperandType::Char as u8 }>, BytecodeOperandNamesOperandCheckCharacterNotInRange, { BytecodeOperandNamesOperandCheckCharacterNotInRange::From as i32 }, 0, { BytecodeOperandNamesOperandCheckCharacterNotInRange::To as i32 }, 0, { BytecodeOperandNamesOperandCheckCharacterNotInRange::OnNotInRange as i32 }, 0, 0, 0>();
             }
             Bytecode::CheckCharacterLT => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckCharacterLT as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckCharacterLT as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckCharacterLT,
-                    { BytecodeOperandNamesOperandCheckCharacterLT::Limit as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckCharacterLT::OnLess as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckCharacterLT as u8 }, BytecodeOperandsBase<{ Bytecode::CheckCharacterLT as u8 }, { BytecodeOperandType::Char as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckCharacterLT, { BytecodeOperandNamesOperandCheckCharacterLT::Limit as i32 }, 0, { BytecodeOperandNamesOperandCheckCharacterLT::OnLess as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::CheckCharacterGT => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckCharacterGT as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckCharacterGT as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckCharacterGT,
-                    { BytecodeOperandNamesOperandCheckCharacterGT::Limit as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckCharacterGT::OnGreater as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckCharacterGT as u8 }, BytecodeOperandsBase<{ Bytecode::CheckCharacterGT as u8 }, { BytecodeOperandType::Char as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckCharacterGT, { BytecodeOperandNamesOperandCheckCharacterGT::Limit as i32 }, 0, { BytecodeOperandNamesOperandCheckCharacterGT::OnGreater as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::IfRegisterLT => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::IfRegisterLT as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::IfRegisterLT as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::Int32 as u8 },
-                    >,
-                    BytecodeOperandNamesOperandIfRegisterLT,
-                    { BytecodeOperandNamesOperandIfRegisterLT::RegisterIndex as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandIfRegisterLT::Comparand as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandIfRegisterLT::OnLessThan as i32 },
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::IfRegisterLT as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::IfRegisterLT as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::Int32 as u8 }>, BytecodeOperandNamesOperandIfRegisterLT, { BytecodeOperandNamesOperandIfRegisterLT::RegisterIndex as i32 }, 0, { BytecodeOperandNamesOperandIfRegisterLT::Comparand as i32 }, 0, { BytecodeOperandNamesOperandIfRegisterLT::OnLessThan as i32 }, 0, 0, 0>();
             }
             Bytecode::IfRegisterGE => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::IfRegisterGE as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::IfRegisterGE as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::Int32 as u8 },
-                    >,
-                    BytecodeOperandNamesOperandIfRegisterGE,
-                    { BytecodeOperandNamesOperandIfRegisterGE::RegisterIndex as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandIfRegisterGE::Comparand as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandIfRegisterGE::OnGreaterOrEqual as i32 },
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::IfRegisterGE as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::IfRegisterGE as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::Int32 as u8 }>, BytecodeOperandNamesOperandIfRegisterGE, { BytecodeOperandNamesOperandIfRegisterGE::RegisterIndex as i32 }, 0, { BytecodeOperandNamesOperandIfRegisterGE::Comparand as i32 }, 0, { BytecodeOperandNamesOperandIfRegisterGE::OnGreaterOrEqual as i32 }, 0, 0, 0>();
             }
             Bytecode::IfRegisterEqPos => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::IfRegisterEqPos as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::IfRegisterEqPos as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandIfRegisterEqPos,
-                    { BytecodeOperandNamesOperandIfRegisterEqPos::RegisterIndex as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandIfRegisterEqPos::OnEq as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::IfRegisterEqPos as u8 }, BytecodeOperandsBase<{ Bytecode::IfRegisterEqPos as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandIfRegisterEqPos, { BytecodeOperandNamesOperandIfRegisterEqPos::RegisterIndex as i32 }, 0, { BytecodeOperandNamesOperandIfRegisterEqPos::OnEq as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::CheckAtStart => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckAtStart as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckAtStart as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckAtStart,
-                    { BytecodeOperandNamesOperandCheckAtStart::CpOffset as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckAtStart::OnAtStart as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckAtStart as u8 }, BytecodeOperandsBase<{ Bytecode::CheckAtStart as u8 }, { BytecodeOperandType::Offset as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckAtStart, { BytecodeOperandNamesOperandCheckAtStart::CpOffset as i32 }, 0, { BytecodeOperandNamesOperandCheckAtStart::OnAtStart as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::CheckNotAtStart => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckNotAtStart as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckNotAtStart as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNotAtStart,
-                    { BytecodeOperandNamesOperandCheckNotAtStart::CpOffset as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckNotAtStart::OnNotAtStart as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNotAtStart as u8 }, BytecodeOperandsBase<{ Bytecode::CheckNotAtStart as u8 }, { BytecodeOperandType::Offset as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckNotAtStart, { BytecodeOperandNamesOperandCheckNotAtStart::CpOffset as i32 }, 0, { BytecodeOperandNamesOperandCheckNotAtStart::OnNotAtStart as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::CheckFixedLengthLoop => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckFixedLengthLoop as u8 },
-                    BytecodeOperandsBase1<
-                        { Bytecode::CheckFixedLengthLoop as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckFixedLengthLoop,
-                    { BytecodeOperandNamesOperandCheckFixedLengthLoop::OnTosEqualsCurrentPosition as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckFixedLengthLoop as u8 }, BytecodeOperandsBase1<{ Bytecode::CheckFixedLengthLoop as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckFixedLengthLoop, { BytecodeOperandNamesOperandCheckFixedLengthLoop::OnTosEqualsCurrentPosition as i32 }, 0, 0, 0, 0, 0, 0, 0>();
             }
             Bytecode::SetCurrentPositionFromEnd => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::SetCurrentPositionFromEnd as u8 },
-                    BytecodeOperandsBase1<
-                        { Bytecode::SetCurrentPositionFromEnd as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                    >,
-                    BytecodeOperandNamesOperandSetCurrentPositionFromEnd,
-                    { BytecodeOperandNamesOperandSetCurrentPositionFromEnd::By as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::SetCurrentPositionFromEnd as u8 }, BytecodeOperandsBase1<{ Bytecode::SetCurrentPositionFromEnd as u8 }, { BytecodeOperandType::Offset as u8 }>, BytecodeOperandNamesOperandSetCurrentPositionFromEnd, { BytecodeOperandNamesOperandSetCurrentPositionFromEnd::By as i32 }, 0, 0, 0, 0, 0, 0, 0>();
             }
             Bytecode::Backtrack => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::Backtrack as u8 },
-                    BytecodeOperandsBase1<{ Bytecode::Backtrack as u8 }, { BytecodeOperandType::Int16 as u8 }>,
-                    BytecodeOperandNamesOperandBacktrack,
-                    { BytecodeOperandNamesOperandBacktrack::ReturnCode as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::Backtrack as u8 }, BytecodeOperandsBase1<{ Bytecode::Backtrack as u8 }, { BytecodeOperandType::Int16 as u8 }>, BytecodeOperandNamesOperandBacktrack, { BytecodeOperandNamesOperandBacktrack::ReturnCode as i32 }, 0, 0, 0, 0, 0, 0, 0>();
             }
             Bytecode::LoadCurrentCharacterUnchecked => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::LoadCurrentCharacterUnchecked as u8 },
-                    BytecodeOperandsBase1<
-                        { Bytecode::LoadCurrentCharacterUnchecked as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                    >,
-                    BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked,
-                    { BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked::CpOffset as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::LoadCurrentCharacterUnchecked as u8 }, BytecodeOperandsBase1<{ Bytecode::LoadCurrentCharacterUnchecked as u8 }, { BytecodeOperandType::Offset as u8 }>, BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked, { BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked::CpOffset as i32 }, 0, 0, 0, 0, 0, 0, 0>();
             }
             Bytecode::CheckBitInTable => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckBitInTable as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckBitInTable as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                        { BytecodeOperandType::BitTable as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckBitInTable,
-                    { BytecodeOperandNamesOperandCheckBitInTable::OnBitSet as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckBitInTable::Table as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckBitInTable as u8 }, BytecodeOperandsBase<{ Bytecode::CheckBitInTable as u8 }, { BytecodeOperandType::JumpTarget as u8 }, { BytecodeOperandType::BitTable as u8 }>, BytecodeOperandNamesOperandCheckBitInTable, { BytecodeOperandNamesOperandCheckBitInTable::OnBitSet as i32 }, 0, { BytecodeOperandNamesOperandCheckBitInTable::Table as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::Load2CurrentChars => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::Load2CurrentChars as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::Load2CurrentChars as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                        { BytecodeOperandType::BoundsCheckOffset as u8 },
-                    >,
-                    BytecodeOperandNamesOperandLoad2CurrentChars,
-                    { BytecodeOperandNamesOperandLoad2CurrentChars::CpOffset as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandLoad2CurrentChars::BoundsCheckOffset as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandLoad2CurrentChars::OnFailure as i32 },
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::Load2CurrentChars as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::Load2CurrentChars as u8 }, { BytecodeOperandType::Offset as u8 }, { BytecodeOperandType::BoundsCheckOffset as u8 }>, BytecodeOperandNamesOperandLoad2CurrentChars, { BytecodeOperandNamesOperandLoad2CurrentChars::CpOffset as i32 }, 0, { BytecodeOperandNamesOperandLoad2CurrentChars::BoundsCheckOffset as i32 }, 0, { BytecodeOperandNamesOperandLoad2CurrentChars::OnFailure as i32 }, 0, 0, 0>();
             }
             Bytecode::Load2CurrentCharsUnchecked => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::Load2CurrentCharsUnchecked as u8 },
-                    BytecodeOperandsBase1<
-                        { Bytecode::Load2CurrentCharsUnchecked as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                    >,
-                    BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked,
-                    { BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked::CpOffset as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::Load2CurrentCharsUnchecked as u8 }, BytecodeOperandsBase1<{ Bytecode::Load2CurrentCharsUnchecked as u8 }, { BytecodeOperandType::Offset as u8 }>, BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked, { BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked::CpOffset as i32 }, 0, 0, 0, 0, 0, 0, 0>();
             }
             Bytecode::Load4CurrentChars => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::Load4CurrentChars as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::Load4CurrentChars as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                        { BytecodeOperandType::BoundsCheckOffset as u8 },
-                    >,
-                    BytecodeOperandNamesOperandLoad4CurrentChars,
-                    { BytecodeOperandNamesOperandLoad4CurrentChars::CpOffset as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandLoad4CurrentChars::BoundsCheckOffset as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandLoad4CurrentChars::OnFailure as i32 },
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::Load4CurrentChars as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::Load4CurrentChars as u8 }, { BytecodeOperandType::Offset as u8 }, { BytecodeOperandType::BoundsCheckOffset as u8 }>, BytecodeOperandNamesOperandLoad4CurrentChars, { BytecodeOperandNamesOperandLoad4CurrentChars::CpOffset as i32 }, 0, { BytecodeOperandNamesOperandLoad4CurrentChars::BoundsCheckOffset as i32 }, 0, { BytecodeOperandNamesOperandLoad4CurrentChars::OnFailure as i32 }, 0, 0, 0>();
             }
             Bytecode::Load4CurrentCharsUnchecked => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::Load4CurrentCharsUnchecked as u8 },
-                    BytecodeOperandsBase1<
-                        { Bytecode::Load4CurrentCharsUnchecked as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                    >,
-                    BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked,
-                    { BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked::CpOffset as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::Load4CurrentCharsUnchecked as u8 }, BytecodeOperandsBase1<{ Bytecode::Load4CurrentCharsUnchecked as u8 }, { BytecodeOperandType::Offset as u8 }>, BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked, { BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked::CpOffset as i32 }, 0, 0, 0, 0, 0, 0, 0>();
             }
             Bytecode::Check4Chars => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::Check4Chars as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::Check4Chars as u8 },
-                        { BytecodeOperandType::Uint32 as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheck4Chars,
-                    { BytecodeOperandNamesOperandCheck4Chars::Characters as i32 },
-                    4,
-                    { BytecodeOperandNamesOperandCheck4Chars::OnEqual as i32 },
-                    8,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::Check4Chars as u8 }, BytecodeOperandsBase<{ Bytecode::Check4Chars as u8 }, { BytecodeOperandType::Uint32 as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheck4Chars, { BytecodeOperandNamesOperandCheck4Chars::Characters as i32 }, 4, { BytecodeOperandNamesOperandCheck4Chars::OnEqual as i32 }, 8, 0, 0, 0, 0>();
             }
             Bytecode::CheckNot4Chars => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckNot4Chars as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckNot4Chars as u8 },
-                        { BytecodeOperandType::Uint32 as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNot4Chars,
-                    { BytecodeOperandNamesOperandCheckNot4Chars::Characters as i32 },
-                    4,
-                    { BytecodeOperandNamesOperandCheckNot4Chars::OnNotEqual as i32 },
-                    8,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNot4Chars as u8 }, BytecodeOperandsBase<{ Bytecode::CheckNot4Chars as u8 }, { BytecodeOperandType::Uint32 as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckNot4Chars, { BytecodeOperandNamesOperandCheckNot4Chars::Characters as i32 }, 4, { BytecodeOperandNamesOperandCheckNot4Chars::OnNotEqual as i32 }, 8, 0, 0, 0, 0>();
             }
             Bytecode::AndCheck4Chars => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::AndCheck4Chars as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::AndCheck4Chars as u8 },
-                        { BytecodeOperandType::Uint32 as u8 },
-                        { BytecodeOperandType::Uint32 as u8 },
-                    >,
-                    BytecodeOperandNamesOperandAndCheck4Chars,
-                    { BytecodeOperandNamesOperandAndCheck4Chars::Characters as i32 },
-                    4,
-                    { BytecodeOperandNamesOperandAndCheck4Chars::Mask as i32 },
-                    8,
-                    { BytecodeOperandNamesOperandAndCheck4Chars::OnEqual as i32 },
-                    12,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::AndCheck4Chars as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::AndCheck4Chars as u8 }, { BytecodeOperandType::Uint32 as u8 }, { BytecodeOperandType::Uint32 as u8 }>, BytecodeOperandNamesOperandAndCheck4Chars, { BytecodeOperandNamesOperandAndCheck4Chars::Characters as i32 }, 4, { BytecodeOperandNamesOperandAndCheck4Chars::Mask as i32 }, 8, { BytecodeOperandNamesOperandAndCheck4Chars::OnEqual as i32 }, 12, 0, 0>();
             }
             Bytecode::AndCheckNot4Chars => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::AndCheckNot4Chars as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::AndCheckNot4Chars as u8 },
-                        { BytecodeOperandType::Uint32 as u8 },
-                        { BytecodeOperandType::Uint32 as u8 },
-                    >,
-                    BytecodeOperandNamesOperandAndCheckNot4Chars,
-                    { BytecodeOperandNamesOperandAndCheckNot4Chars::Characters as i32 },
-                    4,
-                    { BytecodeOperandNamesOperandAndCheckNot4Chars::Mask as i32 },
-                    8,
-                    { BytecodeOperandNamesOperandAndCheckNot4Chars::OnNotEqual as i32 },
-                    12,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::AndCheckNot4Chars as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::AndCheckNot4Chars as u8 }, { BytecodeOperandType::Uint32 as u8 }, { BytecodeOperandType::Uint32 as u8 }>, BytecodeOperandNamesOperandAndCheckNot4Chars, { BytecodeOperandNamesOperandAndCheckNot4Chars::Characters as i32 }, 4, { BytecodeOperandNamesOperandAndCheckNot4Chars::Mask as i32 }, 8, { BytecodeOperandNamesOperandAndCheckNot4Chars::OnNotEqual as i32 }, 12, 0, 0>();
             }
             Bytecode::AdvanceCpAndGoto => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::AdvanceCpAndGoto as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::AdvanceCpAndGoto as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandAdvanceCpAndGoto,
-                    { BytecodeOperandNamesOperandAdvanceCpAndGoto::By as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandAdvanceCpAndGoto::OnGoto as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::AdvanceCpAndGoto as u8 }, BytecodeOperandsBase<{ Bytecode::AdvanceCpAndGoto as u8 }, { BytecodeOperandType::Offset as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandAdvanceCpAndGoto, { BytecodeOperandNamesOperandAdvanceCpAndGoto::By as i32 }, 0, { BytecodeOperandNamesOperandAdvanceCpAndGoto::OnGoto as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::CheckNotBackRef => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckNotBackRef as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckNotBackRef as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNotBackRef,
-                    { BytecodeOperandNamesOperandCheckNotBackRef::StartReg as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckNotBackRef::OnNotEqual as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNotBackRef as u8 }, BytecodeOperandsBase<{ Bytecode::CheckNotBackRef as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckNotBackRef, { BytecodeOperandNamesOperandCheckNotBackRef::StartReg as i32 }, 0, { BytecodeOperandNamesOperandCheckNotBackRef::OnNotEqual as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::CheckNotBackRefNoCase => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckNotBackRefNoCase as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckNotBackRefNoCase as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNotBackRefNoCase,
-                    { BytecodeOperandNamesOperandCheckNotBackRefNoCase::StartReg as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckNotBackRefNoCase::OnNotEqual as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNotBackRefNoCase as u8 }, BytecodeOperandsBase<{ Bytecode::CheckNotBackRefNoCase as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckNotBackRefNoCase, { BytecodeOperandNamesOperandCheckNotBackRefNoCase::StartReg as i32 }, 0, { BytecodeOperandNamesOperandCheckNotBackRefNoCase::OnNotEqual as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::CheckNotBackRefNoCaseUnicode => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckNotBackRefNoCaseUnicode as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckNotBackRefNoCaseUnicode as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode,
-                    { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode::StartReg as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode::OnNotEqual as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNotBackRefNoCaseUnicode as u8 }, BytecodeOperandsBase<{ Bytecode::CheckNotBackRefNoCaseUnicode as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode, { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode::StartReg as i32 }, 0, { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode::OnNotEqual as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::CheckNotBackRefBackward => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckNotBackRefBackward as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckNotBackRefBackward as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNotBackRefBackward,
-                    { BytecodeOperandNamesOperandCheckNotBackRefBackward::StartReg as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckNotBackRefBackward::OnNotEqual as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNotBackRefBackward as u8 }, BytecodeOperandsBase<{ Bytecode::CheckNotBackRefBackward as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckNotBackRefBackward, { BytecodeOperandNamesOperandCheckNotBackRefBackward::StartReg as i32 }, 0, { BytecodeOperandNamesOperandCheckNotBackRefBackward::OnNotEqual as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::CheckNotBackRefNoCaseBackward => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckNotBackRefNoCaseBackward as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckNotBackRefNoCaseBackward as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward,
-                    { BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward::StartReg as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward::OnNotEqual as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNotBackRefNoCaseBackward as u8 }, BytecodeOperandsBase<{ Bytecode::CheckNotBackRefNoCaseBackward as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward, { BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward::StartReg as i32 }, 0, { BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward::OnNotEqual as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::CheckNotBackRefNoCaseUnicodeBackward => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward,
-                    { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward::StartReg as i32 },
-                    0,
-                    { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward::OnNotEqual as i32 },
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 }, BytecodeOperandsBase<{ Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward, { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward::StartReg as i32 }, 0, { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward::OnNotEqual as i32 }, 0, 0, 0, 0, 0>();
             }
             Bytecode::SkipUntilBitInTable => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::SkipUntilBitInTable as u8 },
-                    BytecodeOperandsBase_2<
-                        { Bytecode::SkipUntilBitInTable as u8 },
-                        { BytecodeOperandType::BitTable as u8 },
-                    >,
-                    BytecodeOperandNamesOperandSkipUntilBitInTable,
-                    { BytecodeOperandNamesOperandSkipUntilBitInTable::CpOffset as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilBitInTable::AdvanceBy as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilBitInTable::Table as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilBitInTable::BoundsCheckOffset as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilBitInTable::OnMatch as i32 },
-                    28,
-                    { BytecodeOperandNamesOperandSkipUntilBitInTable::OnNoMatch as i32 },
-                    32,
-                >(f);
+                f.call::<{ Bytecode::SkipUntilBitInTable as u8 }, BytecodeOperandsBase_2<{ Bytecode::SkipUntilBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }>, BytecodeOperandNamesOperandSkipUntilBitInTable, { BytecodeOperandNamesOperandSkipUntilBitInTable::CpOffset as i32 }, { BytecodeOperandNamesOperandSkipUntilBitInTable::AdvanceBy as i32 }, { BytecodeOperandNamesOperandSkipUntilBitInTable::Table as i32 }, { BytecodeOperandNamesOperandSkipUntilBitInTable::BoundsCheckOffset as i32 }, { BytecodeOperandNamesOperandSkipUntilBitInTable::OnMatch as i32 }, 28, { BytecodeOperandNamesOperandSkipUntilBitInTable::OnNoMatch as i32 }, 32>();
             }
             Bytecode::SkipUntilCharAnd => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::SkipUntilCharAnd as u8 },
-                    BytecodeOperandsBaseChar<
-                        { Bytecode::SkipUntilCharAnd as u8 },
-                        { BytecodeOperandType::Uint32 as u8 },
-                    >,
-                    BytecodeOperandNamesOperandSkipUntilCharAnd,
-                    { BytecodeOperandNamesOperandSkipUntilCharAnd::CpOffset as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilCharAnd::AdvanceBy as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilCharAnd::Character as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilCharAnd::Mask as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilCharAnd::BoundsCheckOffset as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilCharAnd::OnMatch as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilCharAnd::OnNoMatch as i32 },
-                    0,
-                >(f);
+                f.call::<{ Bytecode::SkipUntilCharAnd as u8 }, BytecodeOperandsBaseChar<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>, BytecodeOperandNamesOperandSkipUntilCharAnd, { BytecodeOperandNamesOperandSkipUntilCharAnd::CpOffset as i32 }, { BytecodeOperandNamesOperandSkipUntilCharAnd::AdvanceBy as i32 }, { BytecodeOperandNamesOperandSkipUntilCharAnd::Character as i32 }, { BytecodeOperandNamesOperandSkipUntilCharAnd::Mask as i32 }, { BytecodeOperandNamesOperandSkipUntilCharAnd::BoundsCheckOffset as i32 }, { BytecodeOperandNamesOperandSkipUntilCharAnd::OnMatch as i32 }, { BytecodeOperandNamesOperandSkipUntilCharAnd::OnNoMatch as i32 }, 0>();
             }
             Bytecode::SkipUntilChar => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::SkipUntilChar as u8 },
-                    BytecodeOperandsBase_2<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>,
-                    BytecodeOperandNamesOperandSkipUntilChar,
-                    { BytecodeOperandNamesOperandSkipUntilChar::CpOffset as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilChar::AdvanceBy as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilChar::Character as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilChar::BoundsCheckOffset as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilChar::OnMatch as i32 },
-                    12,
-                    { BytecodeOperandNamesOperandSkipUntilChar::OnNoMatch as i32 },
-                    16,
-                >(f);
+                f.call::<{ Bytecode::SkipUntilChar as u8 }, BytecodeOperandsBase_2<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>, BytecodeOperandNamesOperandSkipUntilChar, { BytecodeOperandNamesOperandSkipUntilChar::CpOffset as i32 }, { BytecodeOperandNamesOperandSkipUntilChar::AdvanceBy as i32 }, { BytecodeOperandNamesOperandSkipUntilChar::Character as i32 }, { BytecodeOperandNamesOperandSkipUntilChar::BoundsCheckOffset as i32 }, { BytecodeOperandNamesOperandSkipUntilChar::OnMatch as i32 }, 12, { BytecodeOperandNamesOperandSkipUntilChar::OnNoMatch as i32 }, 16>();
             }
             Bytecode::SkipUntilCharOrChar => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::SkipUntilCharOrChar as u8 },
-                    BytecodeOperandsBaseChar<
-                        { Bytecode::SkipUntilCharOrChar as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                    >,
-                    BytecodeOperandNamesOperandSkipUntilCharOrChar,
-                    { BytecodeOperandNamesOperandSkipUntilCharOrChar::CpOffset as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilCharOrChar::AdvanceBy as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilCharOrChar::Char1 as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilCharOrChar::Char2 as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilCharOrChar::BoundsCheckOffset as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilCharOrChar::OnMatch as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilCharOrChar::OnNoMatch as i32 },
-                    0,
-                >(f);
+                f.call::<{ Bytecode::SkipUntilCharOrChar as u8 }, BytecodeOperandsBaseChar<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>, BytecodeOperandNamesOperandSkipUntilCharOrChar, { BytecodeOperandNamesOperandSkipUntilCharOrChar::CpOffset as i32 }, { BytecodeOperandNamesOperandSkipUntilCharOrChar::AdvanceBy as i32 }, { BytecodeOperandNamesOperandSkipUntilCharOrChar::Char1 as i32 }, { BytecodeOperandNamesOperandSkipUntilCharOrChar::Char2 as i32 }, { BytecodeOperandNamesOperandSkipUntilCharOrChar::BoundsCheckOffset as i32 }, { BytecodeOperandNamesOperandSkipUntilCharOrChar::OnMatch as i32 }, { BytecodeOperandNamesOperandSkipUntilCharOrChar::OnNoMatch as i32 }, 0>();
             }
             Bytecode::SkipUntilGtOrNotBitInTable => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
-                    BytecodeOperandsBaseChar<
-                        { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
-                        { BytecodeOperandType::BitTable as u8 },
-                    >,
-                    BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable,
-                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::CpOffset as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::AdvanceBy as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::Character as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::Table as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::BoundsCheckOffset as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::OnMatch as i32 },
-                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::OnNoMatch as i32 },
-                    0,
-                >(f);
+                f.call::<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }, BytecodeOperandsBaseChar<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }>, BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable, { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::CpOffset as i32 }, { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::AdvanceBy as i32 }, { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::Character as i32 }, { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::Table as i32 }, { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::BoundsCheckOffset as i32 }, { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::OnMatch as i32 }, { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::OnNoMatch as i32 }, 0>();
             }
             Bytecode::SkipUntilOneOfMasked => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::SkipUntilOneOfMasked as u8 },
-                    BytecodeOperandsBaseUint32,
-                    _,
-                    _,
-                    _,
-                    _,
-                    _,
-                    _,
-                    _,
-                    _,
-                    _,
-                >(f);
+                f.call::<{ Bytecode::SkipUntilOneOfMasked as u8 }, BytecodeOperandsBaseUint32, _, _, _, _, _, _, _, _, _>();
             }
             Bytecode::SkipUntilOneOfMasked3 => {
-                RegExpBytecodeDisassembleSingleClosure_2::call::<
-                    { Bytecode::SkipUntilOneOfMasked3 as u8 },
-                    BytecodeOperandsBaseBitTable,
-                    _,
-                    _,
-                    _,
-                    _,
-                    _,
-                    _,
-                    _,
-                    _,
-                    _,
-                >(f);
+                f.call::<{ Bytecode::SkipUntilOneOfMasked3 as u8 }, BytecodeOperandsBaseBitTable, _, _, _, _, _, _, _, _, _>();
             }
         }
     }
 
     pub unsafe fn dispatch_on_bytecode_pre_visit_bytecodes_closure(
         bytecode: Bytecode,
-        f: *mut CodeGeneratorPreVisitBytecodesClosure,
+        f: Ptr<CodeGeneratorPreVisitBytecodesClosure_2>,
     ) {
         match bytecode {
             Bytecode::Break => {}
             Bytecode::PushCurrentPosition => {}
             Bytecode::PushBacktrack => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::PushBacktrack as u8 },
-                    BytecodeOperandsBase1<{ Bytecode::PushBacktrack as u8 }, { BytecodeOperandType::JumpTarget as u8 }>,
-                    (),
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::PushBacktrack as u8 }, BytecodeOperandsBase1<{ Bytecode::PushBacktrack as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandPushBacktrack, 0, 0, 0, 0>();
             }
             Bytecode::WriteCurrentPositionToRegister => {}
             Bytecode::ReadCurrentPositionFromRegister => {}
@@ -6956,784 +5935,330 @@ impl Bytecodes {
             Bytecode::Succeed => {}
             Bytecode::AdvanceCurrentPosition => {}
             Bytecode::GoTo => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::GoTo as u8 },
-                    BytecodeOperandsBase1<{ Bytecode::GoTo as u8 }, { BytecodeOperandType::JumpTarget as u8 }>,
-                    (),
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::GoTo as u8 }, BytecodeOperandsBase1<{ Bytecode::GoTo as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandGoTo, 0, 0, 0, 0>();
             }
             Bytecode::LoadCurrentCharacter => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::LoadCurrentCharacter as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::LoadCurrentCharacter as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                        { BytecodeOperandType::BoundsCheckOffset as u8 },
-                    >,
-                    BytecodeOperandNamesOperandLoadCurrentCharacter,
-                    { BytecodeOperandNamesOperandLoadCurrentCharacter::OnFailure as i32 },
-                    8,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::LoadCurrentCharacter as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::LoadCurrentCharacter as u8 }, { BytecodeOperandType::Offset as u8 }, { BytecodeOperandType::BoundsCheckOffset as u8 }>, BytecodeOperandNamesOperandLoadCurrentCharacter, { BytecodeOperandNamesOperandLoadCurrentCharacter::OnFailure as i32 }, 8, 0, 0>();
             }
             Bytecode::CheckPosition => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckPosition as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckPosition as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckPosition,
-                    { BytecodeOperandNamesOperandCheckPosition::OnFailure as i32 },
-                    4,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckPosition as u8 }, BytecodeOperandsBase<{ Bytecode::CheckPosition as u8 }, { BytecodeOperandType::Offset as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckPosition, { BytecodeOperandNamesOperandCheckPosition::OnFailure as i32 }, 4, 0, 0>();
             }
             Bytecode::CheckSpecialClassRanges => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckSpecialClassRanges as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckSpecialClassRanges as u8 },
-                        { BytecodeOperandType::StandardCharacterSet as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckSpecialClassRanges,
-                    { BytecodeOperandNamesOperandCheckSpecialClassRanges::OnNoMatch as i32 },
-                    4,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckSpecialClassRanges as u8 }, BytecodeOperandsBase<{ Bytecode::CheckSpecialClassRanges as u8 }, { BytecodeOperandType::StandardCharacterSet as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckSpecialClassRanges, { BytecodeOperandNamesOperandCheckSpecialClassRanges::OnNoMatch as i32 }, 4, 0, 0>();
             }
             Bytecode::CheckCharacter => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckCharacter as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckCharacter as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckCharacter,
-                    { BytecodeOperandNamesOperandCheckCharacter::OnEqual as i32 },
-                    4,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckCharacter as u8 }, BytecodeOperandsBase<{ Bytecode::CheckCharacter as u8 }, { BytecodeOperandType::Char as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckCharacter, { BytecodeOperandNamesOperandCheckCharacter::OnEqual as i32 }, 4, 0, 0>();
             }
             Bytecode::CheckNotCharacter => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckNotCharacter as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckNotCharacter as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNotCharacter,
-                    { BytecodeOperandNamesOperandCheckNotCharacter::OnNotEqual as i32 },
-                    4,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNotCharacter as u8 }, BytecodeOperandsBase<{ Bytecode::CheckNotCharacter as u8 }, { BytecodeOperandType::Char as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckNotCharacter, { BytecodeOperandNamesOperandCheckNotCharacter::OnNotEqual as i32 }, 4, 0, 0>();
             }
             Bytecode::CheckCharacterAfterAnd => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckCharacterAfterAnd as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::CheckCharacterAfterAnd as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                        { BytecodeOperandType::Uint32 as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckCharacterAfterAnd,
-                    { BytecodeOperandNamesOperandCheckCharacterAfterAnd::OnEqual as i32 },
-                    8,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckCharacterAfterAnd as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::CheckCharacterAfterAnd as u8 }, { BytecodeOperandType::Char as u8 }, { BytecodeOperandType::Uint32 as u8 }>, BytecodeOperandNamesOperandCheckCharacterAfterAnd, { BytecodeOperandNamesOperandCheckCharacterAfterAnd::OnEqual as i32 }, 8, 0, 0>();
             }
             Bytecode::CheckNotCharacterAfterAnd => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckNotCharacterAfterAnd as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::CheckNotCharacterAfterAnd as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                        { BytecodeOperandType::Uint32 as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNotCharacterAfterAnd,
-                    { BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::OnNotEqual as i32 },
-                    8,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNotCharacterAfterAnd as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::CheckNotCharacterAfterAnd as u8 }, { BytecodeOperandType::Char as u8 }, { BytecodeOperandType::Uint32 as u8 }>, BytecodeOperandNamesOperandCheckNotCharacterAfterAnd, { BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::OnNotEqual as i32 }, 8, 0, 0>();
             }
             Bytecode::CheckNotCharacterAfterMinusAnd => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckNotCharacterAfterMinusAnd as u8 },
-                    BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd,
-                    (),
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }, BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd, (), 0, 0, 0, 0>();
             }
             Bytecode::CheckCharacterInRange => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckCharacterInRange as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::CheckCharacterInRange as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckCharacterInRange,
-                    { BytecodeOperandNamesOperandCheckCharacterInRange::OnInRange as i32 },
-                    8,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckCharacterInRange as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::CheckCharacterInRange as u8 }, { BytecodeOperandType::Char as u8 }, { BytecodeOperandType::Char as u8 }>, BytecodeOperandNamesOperandCheckCharacterInRange, { BytecodeOperandNamesOperandCheckCharacterInRange::OnInRange as i32 }, 8, 0, 0>();
             }
             Bytecode::CheckCharacterNotInRange => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckCharacterNotInRange as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::CheckCharacterNotInRange as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckCharacterNotInRange,
-                    { BytecodeOperandNamesOperandCheckCharacterNotInRange::OnNotInRange as i32 },
-                    8,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckCharacterNotInRange as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::CheckCharacterNotInRange as u8 }, { BytecodeOperandType::Char as u8 }, { BytecodeOperandType::Char as u8 }>, BytecodeOperandNamesOperandCheckCharacterNotInRange, { BytecodeOperandNamesOperandCheckCharacterNotInRange::OnNotInRange as i32 }, 8, 0, 0>();
             }
             Bytecode::CheckCharacterLT => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckCharacterLT as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckCharacterLT as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckCharacterLT,
-                    { BytecodeOperandNamesOperandCheckCharacterLT::OnLess as i32 },
-                    4,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckCharacterLT as u8 }, BytecodeOperandsBase<{ Bytecode::CheckCharacterLT as u8 }, { BytecodeOperandType::Char as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckCharacterLT, { BytecodeOperandNamesOperandCheckCharacterLT::OnLess as i32 }, 4, 0, 0>();
             }
             Bytecode::CheckCharacterGT => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckCharacterGT as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckCharacterGT as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckCharacterGT,
-                    { BytecodeOperandNamesOperandCheckCharacterGT::OnGreater as i32 },
-                    4,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckCharacterGT as u8 }, BytecodeOperandsBase<{ Bytecode::CheckCharacterGT as u8 }, { BytecodeOperandType::Char as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckCharacterGT, { BytecodeOperandNamesOperandCheckCharacterGT::OnGreater as i32 }, 4, 0, 0>();
             }
             Bytecode::IfRegisterLT => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::IfRegisterLT as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::IfRegisterLT as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::Int32 as u8 },
-                    >,
-                    BytecodeOperandNamesOperandIfRegisterLT,
-                    { BytecodeOperandNamesOperandIfRegisterLT::OnLessThan as i32 },
-                    8,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::IfRegisterLT as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::IfRegisterLT as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::Int32 as u8 }>, BytecodeOperandNamesOperandIfRegisterLT, { BytecodeOperandNamesOperandIfRegisterLT::OnLessThan as i32 }, 8, 0, 0>();
             }
             Bytecode::IfRegisterGE => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::IfRegisterGE as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::IfRegisterGE as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::Int32 as u8 },
-                    >,
-                    BytecodeOperandNamesOperandIfRegisterGE,
-                    { BytecodeOperandNamesOperandIfRegisterGE::OnGreaterOrEqual as i32 },
-                    8,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::IfRegisterGE as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::IfRegisterGE as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::Int32 as u8 }>, BytecodeOperandNamesOperandIfRegisterGE, { BytecodeOperandNamesOperandIfRegisterGE::OnGreaterOrEqual as i32 }, 8, 0, 0>();
             }
             Bytecode::IfRegisterEqPos => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::IfRegisterEqPos as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::IfRegisterEqPos as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandIfRegisterEqPos,
-                    { BytecodeOperandNamesOperandIfRegisterEqPos::OnEq as i32 },
-                    4,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::IfRegisterEqPos as u8 }, BytecodeOperandsBase<{ Bytecode::IfRegisterEqPos as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandIfRegisterEqPos, { BytecodeOperandNamesOperandIfRegisterEqPos::OnEq as i32 }, 4, 0, 0>();
             }
             Bytecode::CheckAtStart => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckAtStart as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckAtStart as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckAtStart,
-                    { BytecodeOperandNamesOperandCheckAtStart::OnAtStart as i32 },
-                    4,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckAtStart as u8 }, BytecodeOperandsBase<{ Bytecode::CheckAtStart as u8 }, { BytecodeOperandType::Offset as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckAtStart, { BytecodeOperandNamesOperandCheckAtStart::OnAtStart as i32 }, 4, 0, 0>();
             }
             Bytecode::CheckNotAtStart => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckNotAtStart as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckNotAtStart as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNotAtStart,
-                    { BytecodeOperandNamesOperandCheckNotAtStart::OnNotAtStart as i32 },
-                    4,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNotAtStart as u8 }, BytecodeOperandsBase<{ Bytecode::CheckNotAtStart as u8 }, { BytecodeOperandType::Offset as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckNotAtStart, { BytecodeOperandNamesOperandCheckNotAtStart::OnNotAtStart as i32 }, 4, 0, 0>();
             }
             Bytecode::CheckFixedLengthLoop => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
+                f.call::<{ Bytecode::CheckFixedLengthLoop as u8 }, BytecodeOperandsBase1<
                     { Bytecode::CheckFixedLengthLoop as u8 },
-                    BytecodeOperandsBase1<
-                        { Bytecode::CheckFixedLengthLoop as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    (),
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                    { BytecodeOperandType::JumpTarget as u8 },
+                >, BytecodeOperandNamesOperandCheckFixedLengthLoop, 0, 0, 0, 0>();
             }
             Bytecode::SetCurrentPositionFromEnd => {}
             Bytecode::Backtrack => {}
             Bytecode::LoadCurrentCharacterUnchecked => {}
             Bytecode::CheckBitInTable => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckBitInTable as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckBitInTable as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                        { BytecodeOperandType::BitTable as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckBitInTable,
-                    { BytecodeOperandNamesOperandCheckBitInTable::OnBitSet as i32 },
-                    4,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckBitInTable as u8 }, BytecodeOperandsBase<{ Bytecode::CheckBitInTable as u8 }, { BytecodeOperandType::JumpTarget as u8 }, { BytecodeOperandType::BitTable as u8 }>, BytecodeOperandNamesOperandCheckBitInTable, { BytecodeOperandNamesOperandCheckBitInTable::OnBitSet as i32 }, 4, 0, 0>();
             }
             Bytecode::Load2CurrentChars => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::Load2CurrentChars as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::Load2CurrentChars as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                        { BytecodeOperandType::BoundsCheckOffset as u8 },
-                    >,
-                    BytecodeOperandNamesOperandLoad2CurrentChars,
-                    { BytecodeOperandNamesOperandLoad2CurrentChars::OnFailure as i32 },
-                    8,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::Load2CurrentChars as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::Load2CurrentChars as u8 }, { BytecodeOperandType::Offset as u8 }, { BytecodeOperandType::BoundsCheckOffset as u8 }>, BytecodeOperandNamesOperandLoad2CurrentChars, { BytecodeOperandNamesOperandLoad2CurrentChars::OnFailure as i32 }, 8, 0, 0>();
             }
             Bytecode::Load2CurrentCharsUnchecked => {}
             Bytecode::Load4CurrentChars => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::Load4CurrentChars as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::Load4CurrentChars as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                        { BytecodeOperandType::BoundsCheckOffset as u8 },
-                    >,
-                    BytecodeOperandNamesOperandLoad4CurrentChars,
-                    { BytecodeOperandNamesOperandLoad4CurrentChars::OnFailure as i32 },
-                    8,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::Load4CurrentChars as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::Load4CurrentChars as u8 }, { BytecodeOperandType::Offset as u8 }, { BytecodeOperandType::BoundsCheckOffset as u8 }>, BytecodeOperandNamesOperandLoad4CurrentChars, { BytecodeOperandNamesOperandLoad4CurrentChars::OnFailure as i32 }, 8, 0, 0>();
             }
             Bytecode::Load4CurrentCharsUnchecked => {}
             Bytecode::Check4Chars => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::Check4Chars as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::Check4Chars as u8 },
-                        { BytecodeOperandType::Uint32 as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheck4Chars,
-                    { BytecodeOperandNamesOperandCheck4Chars::OnEqual as i32 },
-                    8,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::Check4Chars as u8 }, BytecodeOperandsBase<{ Bytecode::Check4Chars as u8 }, { BytecodeOperandType::Uint32 as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheck4Chars, { BytecodeOperandNamesOperandCheck4Chars::OnEqual as i32 }, 8, 0, 0>();
             }
             Bytecode::CheckNot4Chars => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckNot4Chars as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckNot4Chars as u8 },
-                        { BytecodeOperandType::Uint32 as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNot4Chars,
-                    { BytecodeOperandNamesOperandCheckNot4Chars::OnNotEqual as i32 },
-                    8,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNot4Chars as u8 }, BytecodeOperandsBase<{ Bytecode::CheckNot4Chars as u8 }, { BytecodeOperandType::Uint32 as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckNot4Chars, { BytecodeOperandNamesOperandCheckNot4Chars::OnNotEqual as i32 }, 8, 0, 0>();
             }
             Bytecode::AndCheck4Chars => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::AndCheck4Chars as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::AndCheck4Chars as u8 },
-                        { BytecodeOperandType::Uint32 as u8 },
-                        { BytecodeOperandType::Uint32 as u8 },
-                    >,
-                    BytecodeOperandNamesOperandAndCheck4Chars,
-                    { BytecodeOperandNamesOperandAndCheck4Chars::OnEqual as i32 },
-                    12,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::AndCheck4Chars as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::AndCheck4Chars as u8 }, { BytecodeOperandType::Uint32 as u8 }, { BytecodeOperandType::Uint32 as u8 }>, BytecodeOperandNamesOperandAndCheck4Chars, { BytecodeOperandNamesOperandAndCheck4Chars::OnEqual as i32 }, 12, 0, 0>();
             }
             Bytecode::AndCheckNot4Chars => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::AndCheckNot4Chars as u8 },
-                    BytecodeOperandsBaseJumpTarget<
-                        { Bytecode::AndCheckNot4Chars as u8 },
-                        { BytecodeOperandType::Uint32 as u8 },
-                        { BytecodeOperandType::Uint32 as u8 },
-                    >,
-                    BytecodeOperandNamesOperandAndCheckNot4Chars,
-                    { BytecodeOperandNamesOperandAndCheckNot4Chars::OnNotEqual as i32 },
-                    12,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::AndCheckNot4Chars as u8 }, BytecodeOperandsBaseJumpTarget<{ Bytecode::AndCheckNot4Chars as u8 }, { BytecodeOperandType::Uint32 as u8 }, { BytecodeOperandType::Uint32 as u8 }>, BytecodeOperandNamesOperandAndCheckNot4Chars, { BytecodeOperandNamesOperandAndCheckNot4Chars::OnNotEqual as i32 }, 12, 0, 0>();
             }
             Bytecode::AdvanceCpAndGoto => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::AdvanceCpAndGoto as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::AdvanceCpAndGoto as u8 },
-                        { BytecodeOperandType::Offset as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandAdvanceCpAndGoto,
-                    { BytecodeOperandNamesOperandAdvanceCpAndGoto::OnGoto as i32 },
-                    4,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::AdvanceCpAndGoto as u8 }, BytecodeOperandsBase<{ Bytecode::AdvanceCpAndGoto as u8 }, { BytecodeOperandType::Offset as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandAdvanceCpAndGoto, { BytecodeOperandNamesOperandAdvanceCpAndGoto::OnGoto as i32 }, 4, 0, 0>();
             }
             Bytecode::CheckNotBackRef => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckNotBackRef as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckNotBackRef as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNotBackRef,
-                    { BytecodeOperandNamesOperandCheckNotBackRef::OnNotEqual as i32 },
-                    4,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNotBackRef as u8 }, BytecodeOperandsBase<{ Bytecode::CheckNotBackRef as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckNotBackRef, { BytecodeOperandNamesOperandCheckNotBackRef::OnNotEqual as i32 }, 4, 0, 0>();
             }
             Bytecode::CheckNotBackRefNoCase => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckNotBackRefNoCase as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckNotBackRefNoCase as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNotBackRefNoCase,
-                    { BytecodeOperandNamesOperandCheckNotBackRefNoCase::OnNotEqual as i32 },
-                    4,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNotBackRefNoCase as u8 }, BytecodeOperandsBase<{ Bytecode::CheckNotBackRefNoCase as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckNotBackRefNoCase, { BytecodeOperandNamesOperandCheckNotBackRefNoCase::OnNotEqual as i32 }, 4, 0, 0>();
             }
             Bytecode::CheckNotBackRefNoCaseUnicode => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckNotBackRefNoCaseUnicode as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckNotBackRefNoCaseUnicode as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode,
-                    { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode::OnNotEqual as i32 },
-                    4,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNotBackRefNoCaseUnicode as u8 }, BytecodeOperandsBase<{ Bytecode::CheckNotBackRefNoCaseUnicode as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode, { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode::OnNotEqual as i32 }, 4, 0, 0>();
             }
             Bytecode::CheckNotBackRefBackward => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckNotBackRefBackward as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckNotBackRefBackward as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNotBackRefBackward,
-                    { BytecodeOperandNamesOperandCheckNotBackRefBackward::OnNotEqual as i32 },
-                    4,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNotBackRefBackward as u8 }, BytecodeOperandsBase<{ Bytecode::CheckNotBackRefBackward as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckNotBackRefBackward, { BytecodeOperandNamesOperandCheckNotBackRefBackward::OnNotEqual as i32 }, 4, 0, 0>();
             }
             Bytecode::CheckNotBackRefNoCaseBackward => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckNotBackRefNoCaseBackward as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckNotBackRefNoCaseBackward as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward,
-                    { BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward::OnNotEqual as i32 },
-                    4,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNotBackRefNoCaseBackward as u8 }, BytecodeOperandsBase<{ Bytecode::CheckNotBackRefNoCaseBackward as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward, { BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward::OnNotEqual as i32 }, 4, 0, 0>();
             }
             Bytecode::CheckNotBackRefNoCaseUnicodeBackward => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 },
-                    BytecodeOperandsBase<
-                        { Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 },
-                        { BytecodeOperandType::Register as u8 },
-                        { BytecodeOperandType::JumpTarget as u8 },
-                    >,
-                    BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward,
-                    { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward::OnNotEqual as i32 },
-                    4,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 }, BytecodeOperandsBase<{ Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 }, { BytecodeOperandType::Register as u8 }, { BytecodeOperandType::JumpTarget as u8 }>, BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward, { BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward::OnNotEqual as i32 }, 4, 0, 0>();
             }
             Bytecode::SkipUntilBitInTable => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::SkipUntilBitInTable as u8 },
-                    BytecodeOperandsBase_2<
-                        { Bytecode::SkipUntilBitInTable as u8 },
-                        { BytecodeOperandType::BitTable as u8 },
-                    >,
-                    BytecodeOperandNamesOperandSkipUntilBitInTable,
-                    { BytecodeOperandNamesOperandSkipUntilBitInTable::OnMatch as i32 },
-                    28,
-                    { BytecodeOperandNamesOperandSkipUntilBitInTable::OnNoMatch as i32 },
-                    32,
-                >(f);
+                f.call::<{ Bytecode::SkipUntilBitInTable as u8 }, BytecodeOperandsBase_2<{ Bytecode::SkipUntilBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }>, BytecodeOperandNamesOperandSkipUntilBitInTable, { BytecodeOperandNamesOperandSkipUntilBitInTable::OnMatch as i32 }, 28, { BytecodeOperandNamesOperandSkipUntilBitInTable::OnNoMatch as i32 }, 32>();
             }
             Bytecode::SkipUntilCharAnd => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::SkipUntilCharAnd as u8 },
-                    BytecodeOperandsBaseChar<
-                        { Bytecode::SkipUntilCharAnd as u8 },
-                        { BytecodeOperandType::Uint32 as u8 },
-                    >,
-                    BytecodeOperandNamesOperandSkipUntilCharAnd,
-                    { BytecodeOperandNamesOperandSkipUntilCharAnd::OnMatch as i32 },
-                    16,
-                    { BytecodeOperandNamesOperandSkipUntilCharAnd::OnNoMatch as i32 },
-                    20,
-                >(f);
+                f.call::<{ Bytecode::SkipUntilCharAnd as u8 }, BytecodeOperandsBaseChar<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>, BytecodeOperandNamesOperandSkipUntilCharAnd, { BytecodeOperandNamesOperandSkipUntilCharAnd::OnMatch as i32 }, 16, { BytecodeOperandNamesOperandSkipUntilCharAnd::OnNoMatch as i32 }, 20>();
             }
             Bytecode::SkipUntilChar => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::SkipUntilChar as u8 },
-                    BytecodeOperandsBase_2<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>,
-                    BytecodeOperandNamesOperandSkipUntilChar,
-                    { BytecodeOperandNamesOperandSkipUntilChar::OnMatch as i32 },
-                    12,
-                    { BytecodeOperandNamesOperandSkipUntilChar::OnNoMatch as i32 },
-                    16,
-                >(f);
+                f.call::<{ Bytecode::SkipUntilChar as u8 }, BytecodeOperandsBase_2<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>, BytecodeOperandNamesOperandSkipUntilChar, { BytecodeOperandNamesOperandSkipUntilChar::OnMatch as i32 }, 12, { BytecodeOperandNamesOperandSkipUntilChar::OnNoMatch as i32 }, 16>();
             }
             Bytecode::SkipUntilCharOrChar => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::SkipUntilCharOrChar as u8 },
-                    BytecodeOperandsBaseChar<
-                        { Bytecode::SkipUntilCharOrChar as u8 },
-                        { BytecodeOperandType::Char as u8 },
-                    >,
-                    BytecodeOperandNamesOperandSkipUntilCharOrChar,
-                    { BytecodeOperandNamesOperandSkipUntilCharOrChar::OnMatch as i32 },
-                    16,
-                    { BytecodeOperandNamesOperandSkipUntilCharOrChar::OnNoMatch as i32 },
-                    20,
-                >(f);
+                f.call::<{ Bytecode::SkipUntilCharOrChar as u8 }, BytecodeOperandsBaseChar<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>, BytecodeOperandNamesOperandSkipUntilCharOrChar, { BytecodeOperandNamesOperandSkipUntilCharOrChar::OnMatch as i32 }, 16, { BytecodeOperandNamesOperandSkipUntilCharOrChar::OnNoMatch as i32 }, 20>();
             }
             Bytecode::SkipUntilGtOrNotBitInTable => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
-                    BytecodeOperandsBaseChar<
-                        { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
-                        { BytecodeOperandType::BitTable as u8 },
-                    >,
-                    BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable,
-                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::OnMatch as i32 },
-                    28,
-                    { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::OnNoMatch as i32 },
-                    32,
-                >(f);
+                f.call::<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }, BytecodeOperandsBaseChar<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }, { BytecodeOperandType::BitTable as u8 }>, BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable, { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::OnMatch as i32 }, 28, { BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::OnNoMatch as i32 }, 32>();
             }
             Bytecode::SkipUntilOneOfMasked => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::SkipUntilOneOfMasked as u8 },
-                    BytecodeOperandsBaseUint32,
-                    (),
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::SkipUntilOneOfMasked as u8 }, BytecodeOperandsBaseUint32, (), 0, 0, 0, 0>();
             }
             Bytecode::SkipUntilOneOfMasked3 => {
-                CodeGeneratorPreVisitBytecodesClosure::call::<
-                    { Bytecode::SkipUntilOneOfMasked3 as u8 },
-                    BytecodeOperandsBaseBitTable,
-                    (),
-                    0,
-                    0,
-                    0,
-                    0,
-                >(f);
+                f.call::<{ Bytecode::SkipUntilOneOfMasked3 as u8 }, BytecodeOperandsBaseBitTable, (), 0, 0, 0, 0>();
             }
         }
     }
 
-    pub unsafe fn dispatch_on_bytecode_visit_bytecodes_closure(bytecode: Bytecode, f: *mut VisitBytecodesClosure) {
+    pub unsafe fn dispatch_on_bytecode_visit_bytecodes_closure(bytecode: Bytecode, f: Ptr<VisitBytecodesClosure>) {
         match bytecode {
             Bytecode::Break => {
-                VisitBytecodesClosure::call::<{ Bytecode::Break as u8 }>(f);
+                f.call::<{ Bytecode::Break as u8 }>();
             }
             Bytecode::PushCurrentPosition => {
-                VisitBytecodesClosure::call::<{ Bytecode::PushCurrentPosition as u8 }>(f);
+                f.call::<{ Bytecode::PushCurrentPosition as u8 }>();
             }
             Bytecode::PushBacktrack => {
-                VisitBytecodesClosure::call::<{ Bytecode::PushBacktrack as u8 }>(f);
+                f.call::<{ Bytecode::PushBacktrack as u8 }>();
             }
             Bytecode::WriteCurrentPositionToRegister => {
-                VisitBytecodesClosure::call::<{ Bytecode::WriteCurrentPositionToRegister as u8 }>(f);
+                f.call::<{ Bytecode::WriteCurrentPositionToRegister as u8 }>();
             }
             Bytecode::ReadCurrentPositionFromRegister => {
-                VisitBytecodesClosure::call::<{ Bytecode::ReadCurrentPositionFromRegister as u8 }>(f);
+                f.call::<{ Bytecode::ReadCurrentPositionFromRegister as u8 }>();
             }
             Bytecode::WriteStackPointerToRegister => {
-                VisitBytecodesClosure::call::<{ Bytecode::WriteStackPointerToRegister as u8 }>(f);
+                f.call::<{ Bytecode::WriteStackPointerToRegister as u8 }>();
             }
             Bytecode::ReadStackPointerFromRegister => {
-                VisitBytecodesClosure::call::<{ Bytecode::ReadStackPointerFromRegister as u8 }>(f);
+                f.call::<{ Bytecode::ReadStackPointerFromRegister as u8 }>();
             }
             Bytecode::SetRegister => {
-                VisitBytecodesClosure::call::<{ Bytecode::SetRegister as u8 }>(f);
+                f.call::<{ Bytecode::SetRegister as u8 }>();
             }
             Bytecode::ClearRegisters => {
-                VisitBytecodesClosure::call::<{ Bytecode::ClearRegisters as u8 }>(f);
+                f.call::<{ Bytecode::ClearRegisters as u8 }>();
             }
             Bytecode::AdvanceRegister => {
-                VisitBytecodesClosure::call::<{ Bytecode::AdvanceRegister as u8 }>(f);
+                f.call::<{ Bytecode::AdvanceRegister as u8 }>();
             }
             Bytecode::PopCurrentPosition => {
-                VisitBytecodesClosure::call::<{ Bytecode::PopCurrentPosition as u8 }>(f);
+                f.call::<{ Bytecode::PopCurrentPosition as u8 }>();
             }
             Bytecode::PushRegister => {
-                VisitBytecodesClosure::call::<{ Bytecode::PushRegister as u8 }>(f);
+                f.call::<{ Bytecode::PushRegister as u8 }>();
             }
             Bytecode::PopRegister => {
-                VisitBytecodesClosure::call::<{ Bytecode::PopRegister as u8 }>(f);
+                f.call::<{ Bytecode::PopRegister as u8 }>();
             }
             Bytecode::Fail => {
-                VisitBytecodesClosure::call::<{ Bytecode::Fail as u8 }>(f);
+                f.call::<{ Bytecode::Fail as u8 }>();
             }
             Bytecode::Succeed => {
-                VisitBytecodesClosure::call::<{ Bytecode::Succeed as u8 }>(f);
+                f.call::<{ Bytecode::Succeed as u8 }>();
             }
             Bytecode::AdvanceCurrentPosition => {
-                VisitBytecodesClosure::call::<{ Bytecode::AdvanceCurrentPosition as u8 }>(f);
+                f.call::<{ Bytecode::AdvanceCurrentPosition as u8 }>();
             }
             Bytecode::GoTo => {
-                VisitBytecodesClosure::call::<{ Bytecode::GoTo as u8 }>(f);
+                f.call::<{ Bytecode::GoTo as u8 }>();
             }
             Bytecode::LoadCurrentCharacter => {
-                VisitBytecodesClosure::call::<{ Bytecode::LoadCurrentCharacter as u8 }>(f);
+                f.call::<{ Bytecode::LoadCurrentCharacter as u8 }>();
             }
             Bytecode::CheckPosition => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckPosition as u8 }>(f);
+                f.call::<{ Bytecode::CheckPosition as u8 }>();
             }
             Bytecode::CheckSpecialClassRanges => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckSpecialClassRanges as u8 }>(f);
+                f.call::<{ Bytecode::CheckSpecialClassRanges as u8 }>();
             }
             Bytecode::CheckCharacter => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckCharacter as u8 }>(f);
+                f.call::<{ Bytecode::CheckCharacter as u8 }>();
             }
             Bytecode::CheckNotCharacter => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckNotCharacter as u8 }>(f);
+                f.call::<{ Bytecode::CheckNotCharacter as u8 }>();
             }
             Bytecode::CheckCharacterAfterAnd => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckCharacterAfterAnd as u8 }>(f);
+                f.call::<{ Bytecode::CheckCharacterAfterAnd as u8 }>();
             }
             Bytecode::CheckNotCharacterAfterAnd => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckNotCharacterAfterAnd as u8 }>(f);
+                f.call::<{ Bytecode::CheckNotCharacterAfterAnd as u8 }>();
             }
             Bytecode::CheckNotCharacterAfterMinusAnd => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }>(f);
+                f.call::<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }>();
             }
             Bytecode::CheckCharacterInRange => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckCharacterInRange as u8 }>(f);
+                f.call::<{ Bytecode::CheckCharacterInRange as u8 }>();
             }
             Bytecode::CheckCharacterNotInRange => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckCharacterNotInRange as u8 }>(f);
+                f.call::<{ Bytecode::CheckCharacterNotInRange as u8 }>();
             }
             Bytecode::CheckCharacterLT => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckCharacterLT as u8 }>(f);
+                f.call::<{ Bytecode::CheckCharacterLT as u8 }>();
             }
             Bytecode::CheckCharacterGT => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckCharacterGT as u8 }>(f);
+                f.call::<{ Bytecode::CheckCharacterGT as u8 }>();
             }
             Bytecode::IfRegisterLT => {
-                VisitBytecodesClosure::call::<{ Bytecode::IfRegisterLT as u8 }>(f);
+                f.call::<{ Bytecode::IfRegisterLT as u8 }>();
             }
             Bytecode::IfRegisterGE => {
-                VisitBytecodesClosure::call::<{ Bytecode::IfRegisterGE as u8 }>(f);
+                f.call::<{ Bytecode::IfRegisterGE as u8 }>();
             }
             Bytecode::IfRegisterEqPos => {
-                VisitBytecodesClosure::call::<{ Bytecode::IfRegisterEqPos as u8 }>(f);
+                f.call::<{ Bytecode::IfRegisterEqPos as u8 }>();
             }
             Bytecode::CheckAtStart => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckAtStart as u8 }>(f);
+                f.call::<{ Bytecode::CheckAtStart as u8 }>();
             }
             Bytecode::CheckNotAtStart => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckNotAtStart as u8 }>(f);
+                f.call::<{ Bytecode::CheckNotAtStart as u8 }>();
             }
             Bytecode::CheckFixedLengthLoop => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckFixedLengthLoop as u8 }>(f);
+                f.call::<{ Bytecode::CheckFixedLengthLoop as u8 }>();
             }
             Bytecode::SetCurrentPositionFromEnd => {
-                VisitBytecodesClosure::call::<{ Bytecode::SetCurrentPositionFromEnd as u8 }>(f);
+                f.call::<{ Bytecode::SetCurrentPositionFromEnd as u8 }>();
             }
             Bytecode::Backtrack => {
-                VisitBytecodesClosure::call::<{ Bytecode::Backtrack as u8 }>(f);
+                f.call::<{ Bytecode::Backtrack as u8 }>();
             }
             Bytecode::LoadCurrentCharacterUnchecked => {
-                VisitBytecodesClosure::call::<{ Bytecode::LoadCurrentCharacterUnchecked as u8 }>(f);
+                f.call::<{ Bytecode::LoadCurrentCharacterUnchecked as u8 }>();
             }
             Bytecode::CheckBitInTable => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckBitInTable as u8 }>(f);
+                f.call::<{ Bytecode::CheckBitInTable as u8 }>();
             }
             Bytecode::Load2CurrentChars => {
-                VisitBytecodesClosure::call::<{ Bytecode::Load2CurrentChars as u8 }>(f);
+                f.call::<{ Bytecode::Load2CurrentChars as u8 }>();
             }
             Bytecode::Load2CurrentCharsUnchecked => {
-                VisitBytecodesClosure::call::<{ Bytecode::Load2CurrentCharsUnchecked as u8 }>(f);
+                f.call::<{ Bytecode::Load2CurrentCharsUnchecked as u8 }>();
             }
             Bytecode::Load4CurrentChars => {
-                VisitBytecodesClosure::call::<{ Bytecode::Load4CurrentChars as u8 }>(f);
+                f.call::<{ Bytecode::Load4CurrentChars as u8 }>();
             }
             Bytecode::Load4CurrentCharsUnchecked => {
-                VisitBytecodesClosure::call::<{ Bytecode::Load4CurrentCharsUnchecked as u8 }>(f);
+                f.call::<{ Bytecode::Load4CurrentCharsUnchecked as u8 }>();
             }
             Bytecode::Check4Chars => {
-                VisitBytecodesClosure::call::<{ Bytecode::Check4Chars as u8 }>(f);
+                f.call::<{ Bytecode::Check4Chars as u8 }>();
             }
             Bytecode::CheckNot4Chars => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckNot4Chars as u8 }>(f);
+                f.call::<{ Bytecode::CheckNot4Chars as u8 }>();
             }
             Bytecode::AndCheck4Chars => {
-                VisitBytecodesClosure::call::<{ Bytecode::AndCheck4Chars as u8 }>(f);
+                f.call::<{ Bytecode::AndCheck4Chars as u8 }>();
             }
             Bytecode::AndCheckNot4Chars => {
-                VisitBytecodesClosure::call::<{ Bytecode::AndCheckNot4Chars as u8 }>(f);
+                f.call::<{ Bytecode::AndCheckNot4Chars as u8 }>();
             }
             Bytecode::AdvanceCpAndGoto => {
-                VisitBytecodesClosure::call::<{ Bytecode::AdvanceCpAndGoto as u8 }>(f);
+                f.call::<{ Bytecode::AdvanceCpAndGoto as u8 }>();
             }
             Bytecode::CheckNotBackRef => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckNotBackRef as u8 }>(f);
+                f.call::<{ Bytecode::CheckNotBackRef as u8 }>();
             }
             Bytecode::CheckNotBackRefNoCase => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckNotBackRefNoCase as u8 }>(f);
+                f.call::<{ Bytecode::CheckNotBackRefNoCase as u8 }>();
             }
             Bytecode::CheckNotBackRefNoCaseUnicode => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckNotBackRefNoCaseUnicode as u8 }>(f);
+                f.call::<{ Bytecode::CheckNotBackRefNoCaseUnicode as u8 }>();
             }
             Bytecode::CheckNotBackRefBackward => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckNotBackRefBackward as u8 }>(f);
+                f.call::<{ Bytecode::CheckNotBackRefBackward as u8 }>();
             }
             Bytecode::CheckNotBackRefNoCaseBackward => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckNotBackRefNoCaseBackward as u8 }>(f);
+                f.call::<{ Bytecode::CheckNotBackRefNoCaseBackward as u8 }>();
             }
             Bytecode::CheckNotBackRefNoCaseUnicodeBackward => {
-                VisitBytecodesClosure::call::<{ Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 }>(f);
+                f.call::<{ Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 }>();
             }
             Bytecode::SkipUntilBitInTable => {
-                VisitBytecodesClosure::call::<{ Bytecode::SkipUntilBitInTable as u8 }>(f);
+                f.call::<{ Bytecode::SkipUntilBitInTable as u8 }>();
             }
             Bytecode::SkipUntilCharAnd => {
-                VisitBytecodesClosure::call::<{ Bytecode::SkipUntilCharAnd as u8 }>(f);
+                f.call::<{ Bytecode::SkipUntilCharAnd as u8 }>();
             }
             Bytecode::SkipUntilChar => {
-                VisitBytecodesClosure::call::<{ Bytecode::SkipUntilChar as u8 }>(f);
+                f.call::<{ Bytecode::SkipUntilChar as u8 }>();
             }
             Bytecode::SkipUntilCharOrChar => {
-                VisitBytecodesClosure::call::<{ Bytecode::SkipUntilCharOrChar as u8 }>(f);
+                f.call::<{ Bytecode::SkipUntilCharOrChar as u8 }>();
             }
             Bytecode::SkipUntilGtOrNotBitInTable => {
-                VisitBytecodesClosure::call::<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }>(f);
+                f.call::<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }>();
             }
             Bytecode::SkipUntilOneOfMasked => {
-                VisitBytecodesClosure::call::<{ Bytecode::SkipUntilOneOfMasked as u8 }>(f);
+                f.call::<{ Bytecode::SkipUntilOneOfMasked as u8 }>();
             }
             Bytecode::SkipUntilOneOfMasked3 => {
-                VisitBytecodesClosure::call::<{ Bytecode::SkipUntilOneOfMasked3 as u8 }>(f);
+                f.call::<{ Bytecode::SkipUntilOneOfMasked3 as u8 }>();
             }
         }
     }
 
     #[inline]
-    pub unsafe fn name(bytecode: Bytecode) -> *const i8 { Self::name_u8(Self::to_byte(bytecode)) }
+    pub unsafe fn name(bytecode: Bytecode) -> Ptr<i8> { Self::name_u8(Self::to_byte(bytecode)) }
 
     #[inline]
     // DCHECK_LT(bytecode, COUNT);
-    pub unsafe fn name_u8(bytecode: u8) -> *const i8 {
-        *(BYTECODE_NAMES.p() as *const *const i8).offset(bytecode as isize)
-    }
+    pub unsafe fn name_u8(bytecode: u8) -> Ptr<i8> { *BYTECODE_NAMES.p().cast::<Ptr<i8>>().offset(bytecode as isize) }
 
     #[inline]
     pub unsafe fn size(bytecode: Bytecode) -> u8 { Self::size_u8(Self::to_byte(bytecode)) }
@@ -7744,51 +6269,51 @@ impl Bytecodes {
 
     #[inline]
     pub unsafe fn size_bytecode_operand_type(type_: BytecodeOperandType) -> u8 {
-        *(OPERAND_TYPE_SIZES.p() as *const u8).offset(type_ as isize)
+        *OPERAND_TYPE_SIZES.p().cast::<u8>().offset(type_ as isize)
     }
 }
 
-pub unsafe fn print_stack_check_flag(os: *mut ostream, val: StackCheckFlag) -> *mut ostream {
+pub unsafe fn print_stack_check_flag(os: Ptr<ostream>, val: StackCheckFlag) -> Ptr<ostream> {
     match val {
-        StackCheckFlag::NoStackLimitCheck => print_str(os, c"NoCheck".as_ptr()),
-        StackCheckFlag::CheckStackLimit => print_str(os, c"Check".as_ptr()),
+        StackCheckFlag::NoStackLimitCheck => print_str(os, c"NoCheck".p()),
+        StackCheckFlag::CheckStackLimit => print_str(os, c"Check".p()),
     }
 }
 
-pub unsafe fn print_standard_character_set(os: *mut ostream, val: StandardCharacterSet) -> *mut ostream {
+pub unsafe fn print_standard_character_set(os: Ptr<ostream>, val: StandardCharacterSet) -> Ptr<ostream> {
     match val {
-        standard_character_set::WHITESPACE => return print_str(os, c"Whitespace".as_ptr()),
-        standard_character_set::NOT_WHITESPACE => return print_str(os, c"NotWhitespace".as_ptr()),
-        standard_character_set::DIGIT => return print_str(os, c"Digit".as_ptr()),
-        standard_character_set::NOT_DIGIT => return print_str(os, c"NotDigit".as_ptr()),
-        standard_character_set::LINE_TERMINATOR => return print_str(os, c"LineTerminator".as_ptr()),
-        standard_character_set::NOT_LINE_TERMINATOR => return print_str(os, c"NotLineTerminator".as_ptr()),
-        standard_character_set::WORD => return print_str(os, c"Word".as_ptr()),
-        standard_character_set::NOT_WORD => return print_str(os, c"NotWord".as_ptr()),
-        standard_character_set::EVERYTHING => return print_str(os, c"Everything".as_ptr()),
+        standard_character_set::WHITESPACE => return print_str(os, c"Whitespace".p()),
+        standard_character_set::NOT_WHITESPACE => return print_str(os, c"NotWhitespace".p()),
+        standard_character_set::DIGIT => return print_str(os, c"Digit".p()),
+        standard_character_set::NOT_DIGIT => return print_str(os, c"NotDigit".p()),
+        standard_character_set::LINE_TERMINATOR => return print_str(os, c"LineTerminator".p()),
+        standard_character_set::NOT_LINE_TERMINATOR => return print_str(os, c"NotLineTerminator".p()),
+        standard_character_set::WORD => return print_str(os, c"Word".p()),
+        standard_character_set::NOT_WORD => return print_str(os, c"NotWord".p()),
+        standard_character_set::EVERYTHING => return print_str(os, c"Everything".p()),
         _ => {}
     }
     unreachable!()
 }
 
-pub unsafe fn regexp_bytecode_disassemble_single(code_base: *const u8, mut pc: *const u8) {
+pub unsafe fn regexp_bytecode_disassemble_single(code_base: Ptr<u8>, mut pc: Ptr<u8>) {
     rt::object!(os = StdoutStream::construct());
     let mut no_gc = DisallowGarbageCollection::new();
-    let bytecode = Bytecodes::from_ptr(pc as *const rt::c_void);
-    print_str(os as *mut ostream, Bytecodes::name(bytecode));
+    let bytecode = Bytecodes::from_ptr(pc.cast());
+    print_str(os.cast(), Bytecodes::name(bytecode));
     Bytecodes::dispatch_on_bytecode_regexp_bytecode_disassemble_single_closure(
         bytecode,
-        &mut RegExpBytecodeDisassembleSingleClosure_2 { os, pc: &raw mut pc, no_gc: &raw mut no_gc },
+        Ptr::to(&mut RegExpBytecodeDisassembleSingleClosure_2 { os, pc: pc.p(), no_gc: no_gc.p() }),
     );
-    print_str(os as *mut ostream, c"\n".as_ptr());
+    print_str(os.cast(), c"\n".p());
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpBytecodeDisassembleSingleClosure_2 {
-    pub os: *mut StdoutStream,
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub os: Ptr<StdoutStream>,
+    pub pc: Ptr<Ptr<u8>>,
+    pub no_gc: Ptr<DisallowGarbageCollection>,
 }
 
 impl RegExpBytecodeDisassembleSingleClosure_2 {
@@ -7806,46 +6331,28 @@ impl RegExpBytecodeDisassembleSingleClosure_2 {
         const N2_3: i32,
         const N2_4: i32,
     >(
-        this: *const Self,
+        &self,
     ) where
-        T: ForEachOperand<RegExpBytecodeDisassembleSingleClosure<BC>, U, N, M, K, L, 0, 0, N2, N2_2, (), N2_3, N2_4>,
+        T: ForEachOperand<RegExpBytecodeDisassembleSingleClosure<BC>, U, N, M, K, L, 0, 0, N2, N2_2, N2_3, N2_4>,
     {
-        <T as ForEachOperand<
-            RegExpBytecodeDisassembleSingleClosure<BC>,
-            U,
-            N,
-            M,
-            K,
-            L,
-            0,
-            0,
-            N2,
-            N2_2,
-            (),
-            N2_3,
-            N2_4,
-        >>::for_each_operand(&mut RegExpBytecodeDisassembleSingleClosure::<BC> {
-            os: (*this).os,
-            pc: (*this).pc,
-            no_gc: (*this).no_gc,
-        });
+        <T as ForEachOperand<RegExpBytecodeDisassembleSingleClosure<BC>, U, N, M, K, L, 0, 0, N2, N2_2, N2_3, N2_4>>::for_each_operand(Ptr::to(&mut RegExpBytecodeDisassembleSingleClosure::<BC> { os: self.os, pc: self.pc, no_gc: self.no_gc }));
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpBytecodeDisassembleSingleClosure<const BC: u8> {
-    pub os: *mut StdoutStream,
-    pub pc: *mut *const u8,
-    pub no_gc: *mut DisallowGarbageCollection,
+    pub os: Ptr<StdoutStream>,
+    pub pc: Ptr<Ptr<u8>>,
+    pub no_gc: Ptr<DisallowGarbageCollection>,
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AdvanceCpAndGoto as u8 }> {
     #[inline]
-    pub unsafe fn call_advance_cp_and_goto_by(this: *const Self) {
+    pub unsafe fn call_advance_cp_and_goto_by(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::AdvanceCpAndGoto as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -7854,21 +6361,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AdvanceCpAndGoto as u8 }
                     BytecodeOperandNamesOperandAdvanceCpAndGoto::By
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::AdvanceCpAndGoto as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_advance_cp_and_goto_on_goto(this: *const Self) {
+    pub unsafe fn call_advance_cp_and_goto_on_goto(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::AdvanceCpAndGoto as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -7877,23 +6384,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AdvanceCpAndGoto as u8 }
                     BytecodeOperandNamesOperandAdvanceCpAndGoto::OnGoto
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::AdvanceCpAndGoto as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AdvanceCurrentPosition as u8 }> {
     #[inline]
-    pub unsafe fn call_advance_current_position(this: *const Self) {
+    pub unsafe fn call_advance_current_position(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase1::<
                     { Bytecode::AdvanceCurrentPosition as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -7901,22 +6408,22 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AdvanceCurrentPosition a
                     BytecodeOperandNamesOperandAdvanceCurrentPosition::By,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase1::<
             { Bytecode::AdvanceCurrentPosition as u8 },
             { BytecodeOperandType::Offset as u8 },
-        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AdvanceRegister as u8 }> {
     #[inline]
-    pub unsafe fn call_advance_register_by(this: *const Self) {
+    pub unsafe fn call_advance_register_by(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::AdvanceRegister as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -7925,21 +6432,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AdvanceRegister as u8 }>
                     BytecodeOperandNamesOperandAdvanceRegister::By
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::AdvanceRegister as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::Offset as u8 },
-        >::get::<i16, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i16, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_advance_register_register_index(this: *const Self) {
+    pub unsafe fn call_advance_register_register_index(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::AdvanceRegister as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -7948,23 +6455,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AdvanceRegister as u8 }>
                     BytecodeOperandNamesOperandAdvanceRegister::RegisterIndex,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::AdvanceRegister as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::Offset as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AndCheck4Chars as u8 }> {
     #[inline]
-    pub unsafe fn call_15<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_15<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::AndCheck4Chars as u8 },
                     { BytecodeOperandType::Uint32 as u8 },
@@ -7973,23 +6480,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AndCheck4Chars as u8 }> 
                     BytecodeOperandNamesOperandAndCheck4Chars::from_raw(OP),
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::AndCheck4Chars as u8 },
             { BytecodeOperandType::Uint32 as u8 },
             { BytecodeOperandType::Uint32 as u8 },
-        >::get::<u32, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AndCheckNot4Chars as u8 }> {
     #[inline]
-    pub unsafe fn call_16<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_16<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::AndCheckNot4Chars as u8 },
                     { BytecodeOperandType::Uint32 as u8 },
@@ -7998,44 +6505,44 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AndCheckNot4Chars as u8 
                     BytecodeOperandNamesOperandAndCheckNot4Chars::from_raw(OP),
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::AndCheckNot4Chars as u8 },
             { BytecodeOperandType::Uint32 as u8 },
             { BytecodeOperandType::Uint32 as u8 },
-        >::get::<u32, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Backtrack as u8 }> {
     #[inline]
-    pub unsafe fn call_backtrack(this: *const Self) {
+    pub unsafe fn call_backtrack(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase1::<{ Bytecode::Backtrack as u8 }, { BytecodeOperandType::Int16 as u8 }>::name::<
                     _,
                     BytecodeOperandNamesBacktrack,
                 >(BytecodeOperandNamesOperandBacktrack::ReturnCode),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase1::<{ Bytecode::Backtrack as u8 }, { BytecodeOperandType::Int16 as u8 }>::get::<
             i16,
             2,
-        >(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Check4Chars as u8 }> {
     #[inline]
-    pub unsafe fn call_17<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_17<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::Check4Chars as u8 },
                     { BytecodeOperandType::Uint32 as u8 },
@@ -8044,23 +6551,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Check4Chars as u8 }> {
                     BytecodeOperandNamesOperandCheck4Chars::from_raw(OP)
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::Check4Chars as u8 },
             { BytecodeOperandType::Uint32 as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckAtStart as u8 }> {
     #[inline]
-    pub unsafe fn call_check_at_start_cp_offset(this: *const Self) {
+    pub unsafe fn call_check_at_start_cp_offset(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckAtStart as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -8069,21 +6576,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckAtStart as u8 }> {
                     BytecodeOperandNamesOperandCheckAtStart::CpOffset
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckAtStart as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_check_at_start_on_at_start(this: *const Self) {
+    pub unsafe fn call_check_at_start_on_at_start(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckAtStart as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -8092,23 +6599,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckAtStart as u8 }> {
                     BytecodeOperandNamesOperandCheckAtStart::OnAtStart
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckAtStart as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckBitInTable as u8 }> {
     #[inline]
-    pub unsafe fn call_check_bit_in_table_on_bit_set(this: *const Self) {
+    pub unsafe fn call_check_bit_in_table_on_bit_set(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckBitInTable as u8 },
                     { BytecodeOperandType::JumpTarget as u8 },
@@ -8117,21 +6624,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckBitInTable as u8 }>
                     BytecodeOperandNamesOperandCheckBitInTable::OnBitSet
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckBitInTable as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
             { BytecodeOperandType::BitTable as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_check_bit_in_table_table(this: *const Self) {
+    pub unsafe fn call_check_bit_in_table_table(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckBitInTable as u8 },
                     { BytecodeOperandType::JumpTarget as u8 },
@@ -8140,16 +6647,16 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckBitInTable as u8 }>
                     BytecodeOperandNamesOperandCheckBitInTable::Table
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckBitInTable as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
             { BytecodeOperandType::BitTable as u8 },
-        >::get_table(*(*this).pc, *(*this).no_gc);
+        >::get_table(*self.pc, *self.no_gc);
         let mut i: i32 = 0;
         while i < 16 {
-            print_as_hex((*this).os as *mut ostream, &AsHex::new(*val.offset(i as isize) as usize, 2, false));
+            print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(*val.offset(i as isize) as usize, 2, false)));
             i += 1;
         }
     }
@@ -8157,10 +6664,10 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckBitInTable as u8 }>
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacter as u8 }> {
     #[inline]
-    pub unsafe fn call_check_character_character(this: *const Self) {
+    pub unsafe fn call_check_character_character(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckCharacter as u8 },
                     { BytecodeOperandType::Char as u8 },
@@ -8169,21 +6676,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacter as u8 }> 
                     BytecodeOperandNamesOperandCheckCharacter::Character
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckCharacter as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_uc32((*this).os as *mut ostream, &AsUC32::new(val as i32));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_uc32(self.os.cast(), Ptr::to(&mut AsUC32::new(val as i32)));
     }
 
     #[inline]
-    pub unsafe fn call_check_character_on_equal(this: *const Self) {
+    pub unsafe fn call_check_character_on_equal(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckCharacter as u8 },
                     { BytecodeOperandType::Char as u8 },
@@ -8192,23 +6699,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacter as u8 }> 
                     BytecodeOperandNamesOperandCheckCharacter::OnEqual
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckCharacter as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterAfterAnd as u8 }> {
     #[inline]
-    pub unsafe fn call_check_character_after_and(this: *const Self) {
+    pub unsafe fn call_check_character_after_and(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::CheckCharacterAfterAnd as u8 },
                     { BytecodeOperandType::Char as u8 },
@@ -8217,21 +6724,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterAfterAnd a
                     BytecodeOperandNamesOperandCheckCharacterAfterAnd::Character,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::CheckCharacterAfterAnd as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::Uint32 as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_uc32((*this).os as *mut ostream, &AsUC32::new(val as i32));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_uc32(self.os.cast(), Ptr::to(&mut AsUC32::new(val as i32)));
     }
 
     #[inline]
-    pub unsafe fn call_6<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_6<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::CheckCharacterAfterAnd as u8 },
                     { BytecodeOperandType::Char as u8 },
@@ -8240,23 +6747,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterAfterAnd a
                     BytecodeOperandNamesOperandCheckCharacterAfterAnd::from_raw(OP),
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::CheckCharacterAfterAnd as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::Uint32 as u8 },
-        >::get::<u32, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterGT as u8 }> {
     #[inline]
-    pub unsafe fn call_check_character_gt_limit(this: *const Self) {
+    pub unsafe fn call_check_character_gt_limit(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckCharacterGT as u8 },
                     { BytecodeOperandType::Char as u8 },
@@ -8265,21 +6772,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterGT as u8 }
                     BytecodeOperandNamesOperandCheckCharacterGT::Limit
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckCharacterGT as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_uc32((*this).os as *mut ostream, &AsUC32::new(val as i32));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_uc32(self.os.cast(), Ptr::to(&mut AsUC32::new(val as i32)));
     }
 
     #[inline]
-    pub unsafe fn call_check_character_gt_on_greater(this: *const Self) {
+    pub unsafe fn call_check_character_gt_on_greater(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckCharacterGT as u8 },
                     { BytecodeOperandType::Char as u8 },
@@ -8288,23 +6795,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterGT as u8 }
                     BytecodeOperandNamesOperandCheckCharacterGT::OnGreater,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckCharacterGT as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterInRange as u8 }> {
     #[inline]
-    pub unsafe fn call_7<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_7<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::CheckCharacterInRange as u8 },
                     { BytecodeOperandType::Char as u8 },
@@ -8313,21 +6820,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterInRange as
                     BytecodeOperandNamesOperandCheckCharacterInRange::from_raw(OP),
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::CheckCharacterInRange as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::Char as u8 },
-        >::get::<u16, N>(*(*this).pc, *(*this).no_gc);
-        print_as_uc32((*this).os as *mut ostream, &AsUC32::new(val as i32));
+        >::get::<u16, N>(*self.pc, *self.no_gc);
+        print_as_uc32(self.os.cast(), Ptr::to(&mut AsUC32::new(val as i32)));
     }
 
     #[inline]
-    pub unsafe fn call_check_character_in_range(this: *const Self) {
+    pub unsafe fn call_check_character_in_range(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::CheckCharacterInRange as u8 },
                     { BytecodeOperandType::Char as u8 },
@@ -8336,23 +6843,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterInRange as
                     BytecodeOperandNamesOperandCheckCharacterInRange::OnInRange,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::CheckCharacterInRange as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::Char as u8 },
-        >::get::<u32, 8>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 8>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterLT as u8 }> {
     #[inline]
-    pub unsafe fn call_check_character_lt_limit(this: *const Self) {
+    pub unsafe fn call_check_character_lt_limit(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckCharacterLT as u8 },
                     { BytecodeOperandType::Char as u8 },
@@ -8361,21 +6868,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterLT as u8 }
                     BytecodeOperandNamesOperandCheckCharacterLT::Limit
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckCharacterLT as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_uc32((*this).os as *mut ostream, &AsUC32::new(val as i32));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_uc32(self.os.cast(), Ptr::to(&mut AsUC32::new(val as i32)));
     }
 
     #[inline]
-    pub unsafe fn call_check_character_lt_on_less(this: *const Self) {
+    pub unsafe fn call_check_character_lt_on_less(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckCharacterLT as u8 },
                     { BytecodeOperandType::Char as u8 },
@@ -8384,23 +6891,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterLT as u8 }
                     BytecodeOperandNamesOperandCheckCharacterLT::OnLess
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckCharacterLT as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterNotInRange as u8 }> {
     #[inline]
-    pub unsafe fn call_8<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_8<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::CheckCharacterNotInRange as u8 },
                     { BytecodeOperandType::Char as u8 },
@@ -8409,21 +6916,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterNotInRange
                     BytecodeOperandNamesOperandCheckCharacterNotInRange::from_raw(OP),
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::CheckCharacterNotInRange as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::Char as u8 },
-        >::get::<u16, N>(*(*this).pc, *(*this).no_gc);
-        print_as_uc32((*this).os as *mut ostream, &AsUC32::new(val as i32));
+        >::get::<u16, N>(*self.pc, *self.no_gc);
+        print_as_uc32(self.os.cast(), Ptr::to(&mut AsUC32::new(val as i32)));
     }
 
     #[inline]
-    pub unsafe fn call_check_character_not_in_range(this: *const Self) {
+    pub unsafe fn call_check_character_not_in_range(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::CheckCharacterNotInRange as u8 },
                     { BytecodeOperandType::Char as u8 },
@@ -8432,23 +6939,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterNotInRange
                     BytecodeOperandNamesOperandCheckCharacterNotInRange::OnNotInRange,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::CheckCharacterNotInRange as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::Char as u8 },
-        >::get::<u32, 8>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 8>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckFixedLengthLoop as u8 }> {
     #[inline]
-    pub unsafe fn call_check_fixed_length_loop(this: *const Self) {
+    pub unsafe fn call_check_fixed_length_loop(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase1::<
                     { Bytecode::CheckFixedLengthLoop as u8 },
                     { BytecodeOperandType::JumpTarget as u8 },
@@ -8456,22 +6963,22 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckFixedLengthLoop as 
                     BytecodeOperandNamesOperandCheckFixedLengthLoop::OnTosEqualsCurrentPosition,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase1::<
             { Bytecode::CheckFixedLengthLoop as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNot4Chars as u8 }> {
     #[inline]
-    pub unsafe fn call_18<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_18<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckNot4Chars as u8 },
                     { BytecodeOperandType::Uint32 as u8 },
@@ -8480,23 +6987,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNot4Chars as u8 }> 
                     BytecodeOperandNamesOperandCheckNot4Chars::from_raw(OP),
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckNot4Chars as u8 },
             { BytecodeOperandType::Uint32 as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotAtStart as u8 }> {
     #[inline]
-    pub unsafe fn call_check_not_at_start_cp_offset(this: *const Self) {
+    pub unsafe fn call_check_not_at_start_cp_offset(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckNotAtStart as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -8505,21 +7012,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotAtStart as u8 }>
                     BytecodeOperandNamesOperandCheckNotAtStart::CpOffset
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckNotAtStart as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_check_not_at_start_on_not_at_start(this: *const Self) {
+    pub unsafe fn call_check_not_at_start_on_not_at_start(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckNotAtStart as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -8528,23 +7035,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotAtStart as u8 }>
                     BytecodeOperandNamesOperandCheckNotAtStart::OnNotAtStart,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckNotAtStart as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRef as u8 }> {
     #[inline]
-    pub unsafe fn call_check_not_back_ref_on_not_equal(this: *const Self) {
+    pub unsafe fn call_check_not_back_ref_on_not_equal(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckNotBackRef as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -8553,21 +7060,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRef as u8 }>
                     BytecodeOperandNamesOperandCheckNotBackRef::OnNotEqual,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckNotBackRef as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_check_not_back_ref_start_reg(this: *const Self) {
+    pub unsafe fn call_check_not_back_ref_start_reg(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckNotBackRef as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -8576,23 +7083,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRef as u8 }>
                     BytecodeOperandNamesOperandCheckNotBackRef::StartReg
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckNotBackRef as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefBackward as u8 }> {
     #[inline]
-    pub unsafe fn call_check_not_back_ref_backward_on_not_equal(this: *const Self) {
+    pub unsafe fn call_check_not_back_ref_backward_on_not_equal(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckNotBackRefBackward as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -8601,21 +7108,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefBackward 
                     BytecodeOperandNamesOperandCheckNotBackRefBackward::OnNotEqual,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckNotBackRefBackward as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_check_not_back_ref_backward_start_reg(this: *const Self) {
+    pub unsafe fn call_check_not_back_ref_backward_start_reg(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckNotBackRefBackward as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -8624,23 +7131,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefBackward 
                     BytecodeOperandNamesOperandCheckNotBackRefBackward::StartReg,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckNotBackRefBackward as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCase as u8 }> {
     #[inline]
-    pub unsafe fn call_check_not_back_ref_no_case_on_not_equal(this: *const Self) {
+    pub unsafe fn call_check_not_back_ref_no_case_on_not_equal(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckNotBackRefNoCase as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -8649,21 +7156,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCase as
                     BytecodeOperandNamesOperandCheckNotBackRefNoCase::OnNotEqual,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckNotBackRefNoCase as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_check_not_back_ref_no_case_start_reg(this: *const Self) {
+    pub unsafe fn call_check_not_back_ref_no_case_start_reg(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckNotBackRefNoCase as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -8672,23 +7179,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCase as
                     BytecodeOperandNamesOperandCheckNotBackRefNoCase::StartReg,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckNotBackRefNoCase as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseBackward as u8 }> {
     #[inline]
-    pub unsafe fn call_check_not_back_ref_no_case_backward_on_not_equal(this: *const Self) {
+    pub unsafe fn call_check_not_back_ref_no_case_backward_on_not_equal(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckNotBackRefNoCaseBackward as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -8697,21 +7204,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseBac
                     BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward::OnNotEqual,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckNotBackRefNoCaseBackward as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_check_not_back_ref_no_case_backward_start_reg(this: *const Self) {
+    pub unsafe fn call_check_not_back_ref_no_case_backward_start_reg(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckNotBackRefNoCaseBackward as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -8720,23 +7227,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseBac
                     BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward::StartReg,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckNotBackRefNoCaseBackward as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseUnicode as u8 }> {
     #[inline]
-    pub unsafe fn call_check_not_back_ref_no_case_unicode_on_not_equal(this: *const Self) {
+    pub unsafe fn call_check_not_back_ref_no_case_unicode_on_not_equal(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckNotBackRefNoCaseUnicode as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -8745,21 +7252,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseUni
                     BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode::OnNotEqual,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckNotBackRefNoCaseUnicode as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_check_not_back_ref_no_case_unicode_start_reg(this: *const Self) {
+    pub unsafe fn call_check_not_back_ref_no_case_unicode_start_reg(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckNotBackRefNoCaseUnicode as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -8768,23 +7275,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseUni
                     BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode::StartReg,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckNotBackRefNoCaseUnicode as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 }> {
     #[inline]
-    pub unsafe fn call_check_not_back_ref_no_case_unicode_backward_on_not_equal(this: *const Self) {
+    pub unsafe fn call_check_not_back_ref_no_case_unicode_backward_on_not_equal(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -8793,21 +7300,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseUni
                     BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward::OnNotEqual,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_check_not_back_ref_no_case_unicode_backward_start_reg(this: *const Self) {
+    pub unsafe fn call_check_not_back_ref_no_case_unicode_backward_start_reg(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -8816,23 +7323,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseUni
                     BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward::StartReg,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacter as u8 }> {
     #[inline]
-    pub unsafe fn call_check_not_character_character(this: *const Self) {
+    pub unsafe fn call_check_not_character_character(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckNotCharacter as u8 },
                     { BytecodeOperandType::Char as u8 },
@@ -8841,21 +7348,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacter as u8 
                     BytecodeOperandNamesOperandCheckNotCharacter::Character,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckNotCharacter as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_uc32((*this).os as *mut ostream, &AsUC32::new(val as i32));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_uc32(self.os.cast(), Ptr::to(&mut AsUC32::new(val as i32)));
     }
 
     #[inline]
-    pub unsafe fn call_check_not_character_on_not_equal(this: *const Self) {
+    pub unsafe fn call_check_not_character_on_not_equal(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckNotCharacter as u8 },
                     { BytecodeOperandType::Char as u8 },
@@ -8864,23 +7371,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacter as u8 
                     BytecodeOperandNamesOperandCheckNotCharacter::OnNotEqual,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckNotCharacter as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacterAfterAnd as u8 }> {
     #[inline]
-    pub unsafe fn call_check_not_character_after_and(this: *const Self) {
+    pub unsafe fn call_check_not_character_after_and(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::CheckNotCharacterAfterAnd as u8 },
                     { BytecodeOperandType::Char as u8 },
@@ -8889,21 +7396,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacterAfterAn
                     BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::Character,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::CheckNotCharacterAfterAnd as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::Uint32 as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_uc32((*this).os as *mut ostream, &AsUC32::new(val as i32));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_uc32(self.os.cast(), Ptr::to(&mut AsUC32::new(val as i32)));
     }
 
     #[inline]
-    pub unsafe fn call_9<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_9<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::CheckNotCharacterAfterAnd as u8 },
                     { BytecodeOperandType::Char as u8 },
@@ -8912,55 +7419,55 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacterAfterAn
                     BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::from_raw(OP),
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::CheckNotCharacterAfterAnd as u8 },
             { BytecodeOperandType::Char as u8 },
             { BytecodeOperandType::Uint32 as u8 },
-        >::get::<u32, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacterAfterMinusAnd as u8 }> {
     #[inline]
-    pub unsafe fn call_4<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_4<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd::name(
                     BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd::from_raw(OP),
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
-        let val = BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd::get::<u16, N>(*(*this).pc, *(*this).no_gc);
-        print_as_uc32((*this).os as *mut ostream, &AsUC32::new(val as i32));
+        let val = BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd::get::<u16, N>(*self.pc, *self.no_gc);
+        print_as_uc32(self.os.cast(), Ptr::to(&mut AsUC32::new(val as i32)));
     }
 
     #[inline]
-    pub unsafe fn call_check_not_character_after_minus_and(this: *const Self) {
+    pub unsafe fn call_check_not_character_after_minus_and(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd::name(
                     BytecodeOperandNamesOperandCheckNotCharacterAfterMinusAnd::OnNotEqual,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
-        let val = BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd::get::<u32, 8>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        let val = BytecodeOperandsBaseCharCheckNotCharacterAfterMinusAnd::get::<u32, 8>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckPosition as u8 }> {
     #[inline]
-    pub unsafe fn call_check_position_cp_offset(this: *const Self) {
+    pub unsafe fn call_check_position_cp_offset(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckPosition as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -8969,21 +7476,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckPosition as u8 }> {
                     BytecodeOperandNamesOperandCheckPosition::CpOffset
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckPosition as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_check_position_on_failure(this: *const Self) {
+    pub unsafe fn call_check_position_on_failure(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckPosition as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -8992,23 +7499,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckPosition as u8 }> {
                     BytecodeOperandNamesOperandCheckPosition::OnFailure
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckPosition as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckSpecialClassRanges as u8 }> {
     #[inline]
-    pub unsafe fn call_check_special_class_ranges_character_set(this: *const Self) {
+    pub unsafe fn call_check_special_class_ranges_character_set(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckSpecialClassRanges as u8 },
                     { BytecodeOperandType::StandardCharacterSet as u8 },
@@ -9017,21 +7524,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckSpecialClassRanges 
                     BytecodeOperandNamesOperandCheckSpecialClassRanges::CharacterSet,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckSpecialClassRanges as u8 },
             { BytecodeOperandType::StandardCharacterSet as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<StandardCharacterSet, 1>(*(*this).pc, *(*this).no_gc);
-        print_standard_character_set((*this).os as *mut ostream, val);
+        >::get::<StandardCharacterSet, 1>(*self.pc, *self.no_gc);
+        print_standard_character_set(self.os.cast(), val);
     }
 
     #[inline]
-    pub unsafe fn call_check_special_class_ranges_on_no_match(this: *const Self) {
+    pub unsafe fn call_check_special_class_ranges_on_no_match(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::CheckSpecialClassRanges as u8 },
                     { BytecodeOperandType::StandardCharacterSet as u8 },
@@ -9040,23 +7547,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckSpecialClassRanges 
                     BytecodeOperandNamesOperandCheckSpecialClassRanges::OnNoMatch,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::CheckSpecialClassRanges as u8 },
             { BytecodeOperandType::StandardCharacterSet as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::ClearRegisters as u8 }> {
     #[inline]
-    pub unsafe fn call_19<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_19<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::ClearRegisters as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -9065,44 +7572,44 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::ClearRegisters as u8 }> 
                     BytecodeOperandNamesOperandClearRegisters::from_raw(OP),
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::ClearRegisters as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::Register as u8 },
-        >::get::<u16, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u16, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::GoTo as u8 }> {
     #[inline]
-    pub unsafe fn call_go_to(this: *const Self) {
+    pub unsafe fn call_go_to(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase1::<{ Bytecode::GoTo as u8 }, { BytecodeOperandType::JumpTarget as u8 }>::name::<
                     _,
                     BytecodeOperandNamesGoTo,
                 >(BytecodeOperandNamesOperandGoTo::Label),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase1::<{ Bytecode::GoTo as u8 }, { BytecodeOperandType::JumpTarget as u8 }>::get::<
             u32,
             4,
-        >(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterEqPos as u8 }> {
     #[inline]
-    pub unsafe fn call_if_register_eq_pos_on_eq(this: *const Self) {
+    pub unsafe fn call_if_register_eq_pos_on_eq(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::IfRegisterEqPos as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -9111,21 +7618,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterEqPos as u8 }>
                     BytecodeOperandNamesOperandIfRegisterEqPos::OnEq
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::IfRegisterEqPos as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_if_register_eq_pos_register_index(this: *const Self) {
+    pub unsafe fn call_if_register_eq_pos_register_index(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::IfRegisterEqPos as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -9134,23 +7641,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterEqPos as u8 }>
                     BytecodeOperandNamesOperandIfRegisterEqPos::RegisterIndex,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::IfRegisterEqPos as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::JumpTarget as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterGE as u8 }> {
     #[inline]
-    pub unsafe fn call_if_register_ge_comparand(this: *const Self) {
+    pub unsafe fn call_if_register_ge_comparand(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::IfRegisterGE as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -9159,21 +7666,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterGE as u8 }> {
                     BytecodeOperandNamesOperandIfRegisterGE::Comparand
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::IfRegisterGE as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::Int32 as u8 },
-        >::get::<i32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_if_register_ge_on_greater_or_equal(this: *const Self) {
+    pub unsafe fn call_if_register_ge_on_greater_or_equal(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::IfRegisterGE as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -9182,21 +7689,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterGE as u8 }> {
                     BytecodeOperandNamesOperandIfRegisterGE::OnGreaterOrEqual,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::IfRegisterGE as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::Int32 as u8 },
-        >::get::<u32, 8>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 8>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_if_register_ge_register_index(this: *const Self) {
+    pub unsafe fn call_if_register_ge_register_index(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::IfRegisterGE as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -9205,23 +7712,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterGE as u8 }> {
                     BytecodeOperandNamesOperandIfRegisterGE::RegisterIndex
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::IfRegisterGE as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::Int32 as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterLT as u8 }> {
     #[inline]
-    pub unsafe fn call_if_register_lt_comparand(this: *const Self) {
+    pub unsafe fn call_if_register_lt_comparand(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::IfRegisterLT as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -9230,21 +7737,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterLT as u8 }> {
                     BytecodeOperandNamesOperandIfRegisterLT::Comparand
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::IfRegisterLT as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::Int32 as u8 },
-        >::get::<i32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_if_register_lt_on_less_than(this: *const Self) {
+    pub unsafe fn call_if_register_lt_on_less_than(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::IfRegisterLT as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -9253,21 +7760,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterLT as u8 }> {
                     BytecodeOperandNamesOperandIfRegisterLT::OnLessThan
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::IfRegisterLT as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::Int32 as u8 },
-        >::get::<u32, 8>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 8>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_if_register_lt_register_index(this: *const Self) {
+    pub unsafe fn call_if_register_lt_register_index(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::IfRegisterLT as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -9276,23 +7783,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterLT as u8 }> {
                     BytecodeOperandNamesOperandIfRegisterLT::RegisterIndex
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::IfRegisterLT as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::Int32 as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load2CurrentChars as u8 }> {
     #[inline]
-    pub unsafe fn call_load2_current_chars_bounds_check_offset(this: *const Self) {
+    pub unsafe fn call_load2_current_chars_bounds_check_offset(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::Load2CurrentChars as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -9301,21 +7808,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load2CurrentChars as u8 
                     BytecodeOperandNamesOperandLoad2CurrentChars::BoundsCheckOffset,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::Load2CurrentChars as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::BoundsCheckOffset as u8 },
-        >::get::<i32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_load2_current_chars_cp_offset(this: *const Self) {
+    pub unsafe fn call_load2_current_chars_cp_offset(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::Load2CurrentChars as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -9324,21 +7831,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load2CurrentChars as u8 
                     BytecodeOperandNamesOperandLoad2CurrentChars::CpOffset,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::Load2CurrentChars as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::BoundsCheckOffset as u8 },
-        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_load2_current_chars_on_failure(this: *const Self) {
+    pub unsafe fn call_load2_current_chars_on_failure(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::Load2CurrentChars as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -9347,23 +7854,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load2CurrentChars as u8 
                     BytecodeOperandNamesOperandLoad2CurrentChars::OnFailure,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::Load2CurrentChars as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::BoundsCheckOffset as u8 },
-        >::get::<u32, 8>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 8>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load2CurrentCharsUnchecked as u8 }> {
     #[inline]
-    pub unsafe fn call_load2_current_chars_unchecked(this: *const Self) {
+    pub unsafe fn call_load2_current_chars_unchecked(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase1::<
                     { Bytecode::Load2CurrentCharsUnchecked as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -9371,22 +7878,22 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load2CurrentCharsUncheck
                     BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked::CpOffset,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase1::<
             { Bytecode::Load2CurrentCharsUnchecked as u8 },
             { BytecodeOperandType::Offset as u8 },
-        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load4CurrentChars as u8 }> {
     #[inline]
-    pub unsafe fn call_load4_current_chars_bounds_check_offset(this: *const Self) {
+    pub unsafe fn call_load4_current_chars_bounds_check_offset(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::Load4CurrentChars as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -9395,21 +7902,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load4CurrentChars as u8 
                     BytecodeOperandNamesOperandLoad4CurrentChars::BoundsCheckOffset,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::Load4CurrentChars as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::BoundsCheckOffset as u8 },
-        >::get::<i32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_load4_current_chars_cp_offset(this: *const Self) {
+    pub unsafe fn call_load4_current_chars_cp_offset(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::Load4CurrentChars as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -9418,21 +7925,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load4CurrentChars as u8 
                     BytecodeOperandNamesOperandLoad4CurrentChars::CpOffset,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::Load4CurrentChars as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::BoundsCheckOffset as u8 },
-        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_load4_current_chars_on_failure(this: *const Self) {
+    pub unsafe fn call_load4_current_chars_on_failure(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::Load4CurrentChars as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -9441,23 +7948,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load4CurrentChars as u8 
                     BytecodeOperandNamesOperandLoad4CurrentChars::OnFailure,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::Load4CurrentChars as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::BoundsCheckOffset as u8 },
-        >::get::<u32, 8>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 8>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load4CurrentCharsUnchecked as u8 }> {
     #[inline]
-    pub unsafe fn call_load4_current_chars_unchecked(this: *const Self) {
+    pub unsafe fn call_load4_current_chars_unchecked(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase1::<
                     { Bytecode::Load4CurrentCharsUnchecked as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -9465,22 +7972,22 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load4CurrentCharsUncheck
                     BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked::CpOffset,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase1::<
             { Bytecode::Load4CurrentCharsUnchecked as u8 },
             { BytecodeOperandType::Offset as u8 },
-        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::LoadCurrentCharacter as u8 }> {
     #[inline]
-    pub unsafe fn call_load_current_character_bounds_check_offset(this: *const Self) {
+    pub unsafe fn call_load_current_character_bounds_check_offset(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::LoadCurrentCharacter as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -9489,21 +7996,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::LoadCurrentCharacter as 
                     BytecodeOperandNamesOperandLoadCurrentCharacter::BoundsCheckOffset,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::LoadCurrentCharacter as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::BoundsCheckOffset as u8 },
-        >::get::<i32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_load_current_character_cp_offset(this: *const Self) {
+    pub unsafe fn call_load_current_character_cp_offset(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::LoadCurrentCharacter as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -9512,21 +8019,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::LoadCurrentCharacter as 
                     BytecodeOperandNamesOperandLoadCurrentCharacter::CpOffset,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::LoadCurrentCharacter as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::BoundsCheckOffset as u8 },
-        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_load_current_character_on_failure(this: *const Self) {
+    pub unsafe fn call_load_current_character_on_failure(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseJumpTarget::<
                     { Bytecode::LoadCurrentCharacter as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -9535,23 +8042,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::LoadCurrentCharacter as 
                     BytecodeOperandNamesOperandLoadCurrentCharacter::OnFailure,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseJumpTarget::<
             { Bytecode::LoadCurrentCharacter as u8 },
             { BytecodeOperandType::Offset as u8 },
             { BytecodeOperandType::BoundsCheckOffset as u8 },
-        >::get::<u32, 8>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, 8>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::LoadCurrentCharacterUnchecked as u8 }> {
     #[inline]
-    pub unsafe fn call_load_current_character_unchecked(this: *const Self) {
+    pub unsafe fn call_load_current_character_unchecked(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase1::<
                     { Bytecode::LoadCurrentCharacterUnchecked as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -9559,57 +8066,57 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::LoadCurrentCharacterUnch
                     BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked::CpOffset,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase1::<
             { Bytecode::LoadCurrentCharacterUnchecked as u8 },
             { BytecodeOperandType::Offset as u8 },
-        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::PopRegister as u8 }> {
     #[inline]
-    pub unsafe fn call_pop_register(this: *const Self) {
+    pub unsafe fn call_pop_register(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase1::<{ Bytecode::PopRegister as u8 }, { BytecodeOperandType::Register as u8 }>::name::<
                     _,
                     BytecodeOperandNamesPopRegister,
                 >(BytecodeOperandNamesOperandPopRegister::RegisterIndex),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val =
             BytecodeOperandsBase1::<{ Bytecode::PopRegister as u8 }, { BytecodeOperandType::Register as u8 }>::get::<
                 u16,
                 2,
-            >(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+            >(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::PushBacktrack as u8 }> {
     #[inline]
-    pub unsafe fn call_push_backtrack(this: *const Self) {
-        print_str(print_string_view(print_str((*this).os as *mut ostream, c", ".as_ptr()), BytecodeOperandsBase1::<{ Bytecode::PushBacktrack as u8 }, { BytecodeOperandType::JumpTarget as u8 }>::name::<_, BytecodeOperandNamesPushBacktrack>(BytecodeOperandNamesOperandPushBacktrack::Label)), c": ".as_ptr());
+    pub unsafe fn call_push_backtrack(&self) {
+        print_str(print_string_view(print_str(self.os.cast(), c", ".p()), BytecodeOperandsBase1::<{ Bytecode::PushBacktrack as u8 }, { BytecodeOperandType::JumpTarget as u8 }>::name::<_, BytecodeOperandNamesPushBacktrack>(BytecodeOperandNamesOperandPushBacktrack::Label)), c": ".p());
         let val =
             BytecodeOperandsBase1::<{ Bytecode::PushBacktrack as u8 }, { BytecodeOperandType::JumpTarget as u8 }>::get::<
                 u32,
                 4,
-            >(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+            >(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::PushRegister as u8 }> {
     #[inline]
-    pub unsafe fn call_push_register_register_index(this: *const Self) {
+    pub unsafe fn call_push_register_register_index(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::PushRegister as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -9618,21 +8125,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::PushRegister as u8 }> {
                     BytecodeOperandNamesOperandPushRegister::RegisterIndex
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::PushRegister as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::StackCheckFlag as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_push_register_stack_check(this: *const Self) {
+    pub unsafe fn call_push_register_stack_check(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::PushRegister as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -9641,23 +8148,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::PushRegister as u8 }> {
                     BytecodeOperandNamesOperandPushRegister::StackCheck
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::PushRegister as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::StackCheckFlag as u8 },
-        >::get::<StackCheckFlag, 4>(*(*this).pc, *(*this).no_gc);
-        print_stack_check_flag((*this).os as *mut ostream, val);
+        >::get::<StackCheckFlag, 4>(*self.pc, *self.no_gc);
+        print_stack_check_flag(self.os.cast(), val);
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::ReadCurrentPositionFromRegister as u8 }> {
     #[inline]
-    pub unsafe fn call_read_current_position_from_register(this: *const Self) {
+    pub unsafe fn call_read_current_position_from_register(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase1::<
                     { Bytecode::ReadCurrentPositionFromRegister as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -9665,22 +8172,22 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::ReadCurrentPositionFromR
                     BytecodeOperandNamesOperandReadCurrentPositionFromRegister::RegisterIndex,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase1::<
             { Bytecode::ReadCurrentPositionFromRegister as u8 },
             { BytecodeOperandType::Register as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::ReadStackPointerFromRegister as u8 }> {
     #[inline]
-    pub unsafe fn call_read_stack_pointer_from_register(this: *const Self) {
+    pub unsafe fn call_read_stack_pointer_from_register(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase1::<
                     { Bytecode::ReadStackPointerFromRegister as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -9688,22 +8195,22 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::ReadStackPointerFromRegi
                     BytecodeOperandNamesOperandReadStackPointerFromRegister::RegisterIndex,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase1::<
             { Bytecode::ReadStackPointerFromRegister as u8 },
             { BytecodeOperandType::Register as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SetCurrentPositionFromEnd as u8 }> {
     #[inline]
-    pub unsafe fn call_set_current_position_from_end(this: *const Self) {
+    pub unsafe fn call_set_current_position_from_end(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase1::<
                     { Bytecode::SetCurrentPositionFromEnd as u8 },
                     { BytecodeOperandType::Offset as u8 },
@@ -9711,22 +8218,22 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SetCurrentPositionFromEn
                     BytecodeOperandNamesOperandSetCurrentPositionFromEnd::By,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase1::<
             { Bytecode::SetCurrentPositionFromEnd as u8 },
             { BytecodeOperandType::Offset as u8 },
-        >::get::<i16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SetRegister as u8 }> {
     #[inline]
-    pub unsafe fn call_set_register_register_index(this: *const Self) {
+    pub unsafe fn call_set_register_register_index(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::SetRegister as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -9735,21 +8242,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SetRegister as u8 }> {
                     BytecodeOperandNamesOperandSetRegister::RegisterIndex
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::SetRegister as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::Int32 as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_set_register_value(this: *const Self) {
+    pub unsafe fn call_set_register_value(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::SetRegister as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -9758,23 +8265,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SetRegister as u8 }> {
                     BytecodeOperandNamesOperandSetRegister::Value
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::SetRegister as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::Int32 as u8 },
-        >::get::<i32, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i32, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilBitInTable as u8 }> {
     #[inline]
-    pub unsafe fn call_20<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_20<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase_2::<
                     { Bytecode::SkipUntilBitInTable as u8 },
                     { BytecodeOperandType::BitTable as u8 },
@@ -9782,20 +8289,20 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilBitInTable as u
                     BytecodeOperandNamesOperandSkipUntilBitInTable::from_raw(OP),
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase_2::<
             { Bytecode::SkipUntilBitInTable as u8 },
             { BytecodeOperandType::BitTable as u8 },
-        >::get::<i16, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i16, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_21<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_21<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase_2::<
                     { Bytecode::SkipUntilBitInTable as u8 },
                     { BytecodeOperandType::BitTable as u8 },
@@ -9803,20 +8310,20 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilBitInTable as u
                     BytecodeOperandNamesOperandSkipUntilBitInTable::from_raw(OP),
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase_2::<
             { Bytecode::SkipUntilBitInTable as u8 },
             { BytecodeOperandType::BitTable as u8 },
-        >::get::<u32, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_skip_until_bit_in_table_bounds_check_offset(this: *const Self) {
+    pub unsafe fn call_skip_until_bit_in_table_bounds_check_offset(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase_2::<
                     { Bytecode::SkipUntilBitInTable as u8 },
                     { BytecodeOperandType::BitTable as u8 },
@@ -9824,20 +8331,20 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilBitInTable as u
                     BytecodeOperandNamesOperandSkipUntilBitInTable::BoundsCheckOffset,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase_2::<
             { Bytecode::SkipUntilBitInTable as u8 },
             { BytecodeOperandType::BitTable as u8 },
-        >::get::<i32, 24>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i32, 24>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_skip_until_bit_in_table_table(this: *const Self) {
+    pub unsafe fn call_skip_until_bit_in_table_table(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase_2::<
                     { Bytecode::SkipUntilBitInTable as u8 },
                     { BytecodeOperandType::BitTable as u8 },
@@ -9845,15 +8352,15 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilBitInTable as u
                     BytecodeOperandNamesOperandSkipUntilBitInTable::Table,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase_2::<
             { Bytecode::SkipUntilBitInTable as u8 },
             { BytecodeOperandType::BitTable as u8 },
-        >::get_table(*(*this).pc, *(*this).no_gc);
+        >::get_table(*self.pc, *self.no_gc);
         let mut i: i32 = 0;
         while i < 16 {
-            print_as_hex((*this).os as *mut ostream, &AsHex::new(*val.offset(i as isize) as usize, 2, false));
+            print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(*val.offset(i as isize) as usize, 2, false)));
             i += 1;
         }
     }
@@ -9861,160 +8368,160 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilBitInTable as u
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilChar as u8 }> {
     #[inline]
-    pub unsafe fn call_22<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_22<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase_2::<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>::name::<
                     _,
                     BytecodeOperandNamesSkipUntilChar,
                 >(BytecodeOperandNamesOperandSkipUntilChar::from_raw(OP)),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase_2::<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>::get::<
             i16,
             N,
-        >(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_23<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_23<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase_2::<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>::name::<
                     _,
                     BytecodeOperandNamesSkipUntilChar,
                 >(BytecodeOperandNamesOperandSkipUntilChar::from_raw(OP)),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase_2::<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>::get::<
             u32,
             N,
-        >(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_skip_until_char_bounds_check_offset(this: *const Self) {
+    pub unsafe fn call_skip_until_char_bounds_check_offset(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase_2::<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>::name::<
                     _,
                     BytecodeOperandNamesSkipUntilChar,
                 >(BytecodeOperandNamesOperandSkipUntilChar::BoundsCheckOffset),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase_2::<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>::get::<
             i32,
             8,
-        >(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_skip_until_char_character(this: *const Self) {
+    pub unsafe fn call_skip_until_char_character(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase_2::<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>::name::<
                     _,
                     BytecodeOperandNamesSkipUntilChar,
                 >(BytecodeOperandNamesOperandSkipUntilChar::Character),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase_2::<{ Bytecode::SkipUntilChar as u8 }, { BytecodeOperandType::Char as u8 }>::get::<
             u16,
             6,
-        >(*(*this).pc, *(*this).no_gc);
-        print_as_uc32((*this).os as *mut ostream, &AsUC32::new(val as i32));
+        >(*self.pc, *self.no_gc);
+        print_as_uc32(self.os.cast(), Ptr::to(&mut AsUC32::new(val as i32)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharAnd as u8 }> {
     #[inline]
-    pub unsafe fn call_24<const OP: i32, const N: i32>(this: *const Self) {
-        print_str(print_string_view(print_str((*this).os as *mut ostream, c", ".as_ptr()), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::name::<_, BytecodeOperandNamesSkipUntilCharAnd>(BytecodeOperandNamesOperandSkipUntilCharAnd::from_raw(OP))), c": ".as_ptr());
-        let val = BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<i16, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+    pub unsafe fn call_24<const OP: i32, const N: i32>(&self) {
+        print_str(print_string_view(print_str(self.os.cast(), c", ".p()), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::name::<_, BytecodeOperandNamesSkipUntilCharAnd>(BytecodeOperandNamesOperandSkipUntilCharAnd::from_raw(OP))), c": ".p());
+        let val = BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<i16, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_5<const OP: i32, const N: i32>(this: *const Self) {
-        print_str(print_string_view(print_str((*this).os as *mut ostream, c", ".as_ptr()), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::name::<_, BytecodeOperandNamesSkipUntilCharAnd>(BytecodeOperandNamesOperandSkipUntilCharAnd::from_raw(OP))), c": ".as_ptr());
-        let val = BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<u32, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+    pub unsafe fn call_5<const OP: i32, const N: i32>(&self) {
+        print_str(print_string_view(print_str(self.os.cast(), c", ".p()), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::name::<_, BytecodeOperandNamesSkipUntilCharAnd>(BytecodeOperandNamesOperandSkipUntilCharAnd::from_raw(OP))), c": ".p());
+        let val = BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<u32, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_skip_until_char_and_bounds_check_offset(this: *const Self) {
-        print_str(print_string_view(print_str((*this).os as *mut ostream, c", ".as_ptr()), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::name::<_, BytecodeOperandNamesSkipUntilCharAnd>(BytecodeOperandNamesOperandSkipUntilCharAnd::BoundsCheckOffset)), c": ".as_ptr());
-        let val = BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<i32, 12>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+    pub unsafe fn call_skip_until_char_and_bounds_check_offset(&self) {
+        print_str(print_string_view(print_str(self.os.cast(), c", ".p()), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::name::<_, BytecodeOperandNamesSkipUntilCharAnd>(BytecodeOperandNamesOperandSkipUntilCharAnd::BoundsCheckOffset)), c": ".p());
+        let val = BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<i32, 12>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_skip_until_char_and_character(this: *const Self) {
-        print_str(print_string_view(print_str((*this).os as *mut ostream, c", ".as_ptr()), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::name::<_, BytecodeOperandNamesSkipUntilCharAnd>(BytecodeOperandNamesOperandSkipUntilCharAnd::Character)), c": ".as_ptr());
-        let val = BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<u16, 6>(*(*this).pc, *(*this).no_gc);
-        print_as_uc32((*this).os as *mut ostream, &AsUC32::new(val as i32));
+    pub unsafe fn call_skip_until_char_and_character(&self) {
+        print_str(print_string_view(print_str(self.os.cast(), c", ".p()), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::name::<_, BytecodeOperandNamesSkipUntilCharAnd>(BytecodeOperandNamesOperandSkipUntilCharAnd::Character)), c": ".p());
+        let val = BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharAnd as u8 }, { BytecodeOperandType::Uint32 as u8 }>::get::<u16, 6>(*self.pc, *self.no_gc);
+        print_as_uc32(self.os.cast(), Ptr::to(&mut AsUC32::new(val as i32)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharOrChar as u8 }> {
     #[inline]
-    pub unsafe fn call_25<const OP: i32, const N: i32>(this: *const Self) {
-        print_str(print_string_view(print_str((*this).os as *mut ostream, c", ".as_ptr()), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::name::<_, BytecodeOperandNamesSkipUntilCharOrChar>(BytecodeOperandNamesOperandSkipUntilCharOrChar::from_raw(OP))), c": ".as_ptr());
+    pub unsafe fn call_25<const OP: i32, const N: i32>(&self) {
+        print_str(print_string_view(print_str(self.os.cast(), c", ".p()), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::name::<_, BytecodeOperandNamesSkipUntilCharOrChar>(BytecodeOperandNamesOperandSkipUntilCharOrChar::from_raw(OP))), c": ".p());
         let val = BytecodeOperandsBaseChar::<
             { Bytecode::SkipUntilCharOrChar as u8 },
             { BytecodeOperandType::Char as u8 },
-        >::get::<i16, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i16, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_10<const OP: i32, const N: i32>(this: *const Self) {
-        print_str(print_string_view(print_str((*this).os as *mut ostream, c", ".as_ptr()), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::name::<_, BytecodeOperandNamesSkipUntilCharOrChar>(BytecodeOperandNamesOperandSkipUntilCharOrChar::from_raw(OP))), c": ".as_ptr());
+    pub unsafe fn call_10<const OP: i32, const N: i32>(&self) {
+        print_str(print_string_view(print_str(self.os.cast(), c", ".p()), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::name::<_, BytecodeOperandNamesSkipUntilCharOrChar>(BytecodeOperandNamesOperandSkipUntilCharOrChar::from_raw(OP))), c": ".p());
         let val = BytecodeOperandsBaseChar::<
             { Bytecode::SkipUntilCharOrChar as u8 },
             { BytecodeOperandType::Char as u8 },
-        >::get::<u16, N>(*(*this).pc, *(*this).no_gc);
-        print_as_uc32((*this).os as *mut ostream, &AsUC32::new(val as i32));
+        >::get::<u16, N>(*self.pc, *self.no_gc);
+        print_as_uc32(self.os.cast(), Ptr::to(&mut AsUC32::new(val as i32)));
     }
 
     #[inline]
-    pub unsafe fn call_11<const OP: i32, const N: i32>(this: *const Self) {
-        print_str(print_string_view(print_str((*this).os as *mut ostream, c", ".as_ptr()), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::name::<_, BytecodeOperandNamesSkipUntilCharOrChar>(BytecodeOperandNamesOperandSkipUntilCharOrChar::from_raw(OP))), c": ".as_ptr());
+    pub unsafe fn call_11<const OP: i32, const N: i32>(&self) {
+        print_str(print_string_view(print_str(self.os.cast(), c", ".p()), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::name::<_, BytecodeOperandNamesSkipUntilCharOrChar>(BytecodeOperandNamesOperandSkipUntilCharOrChar::from_raw(OP))), c": ".p());
         let val = BytecodeOperandsBaseChar::<
             { Bytecode::SkipUntilCharOrChar as u8 },
             { BytecodeOperandType::Char as u8 },
-        >::get::<u32, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_skip_until_char_or_char(this: *const Self) {
-        print_str(print_string_view(print_str((*this).os as *mut ostream, c", ".as_ptr()), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::name::<_, BytecodeOperandNamesSkipUntilCharOrChar>(BytecodeOperandNamesOperandSkipUntilCharOrChar::BoundsCheckOffset)), c": ".as_ptr());
+    pub unsafe fn call_skip_until_char_or_char(&self) {
+        print_str(print_string_view(print_str(self.os.cast(), c", ".p()), BytecodeOperandsBaseChar::<{ Bytecode::SkipUntilCharOrChar as u8 }, { BytecodeOperandType::Char as u8 }>::name::<_, BytecodeOperandNamesSkipUntilCharOrChar>(BytecodeOperandNamesOperandSkipUntilCharOrChar::BoundsCheckOffset)), c": ".p());
         let val = BytecodeOperandsBaseChar::<
             { Bytecode::SkipUntilCharOrChar as u8 },
             { BytecodeOperandType::Char as u8 },
-        >::get::<i32, 12>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i32, 12>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }> {
     #[inline]
-    pub unsafe fn call_26<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_26<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseChar::<
                     { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
                     { BytecodeOperandType::BitTable as u8 },
@@ -10022,20 +8529,20 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilGtOrNotBitInTab
                     BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::from_raw(OP),
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseChar::<
             { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
             { BytecodeOperandType::BitTable as u8 },
-        >::get::<i16, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i16, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_12<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_12<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseChar::<
                     { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
                     { BytecodeOperandType::BitTable as u8 },
@@ -10043,20 +8550,20 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilGtOrNotBitInTab
                     BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::from_raw(OP),
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseChar::<
             { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
             { BytecodeOperandType::BitTable as u8 },
-        >::get::<u32, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u32, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_skip_until_gt_or_not_bit_in_table_bounds_check_offset(this: *const Self) {
+    pub unsafe fn call_skip_until_gt_or_not_bit_in_table_bounds_check_offset(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseChar::<
                     { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
                     { BytecodeOperandType::BitTable as u8 },
@@ -10064,20 +8571,20 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilGtOrNotBitInTab
                     BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::BoundsCheckOffset,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseChar::<
             { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
             { BytecodeOperandType::BitTable as u8 },
-        >::get::<i32, 24>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i32, 24>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_skip_until_gt_or_not_bit_in_table_character(this: *const Self) {
+    pub unsafe fn call_skip_until_gt_or_not_bit_in_table_character(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseChar::<
                     { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
                     { BytecodeOperandType::BitTable as u8 },
@@ -10085,20 +8592,20 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilGtOrNotBitInTab
                     BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::Character,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseChar::<
             { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
             { BytecodeOperandType::BitTable as u8 },
-        >::get::<u16, 6>(*(*this).pc, *(*this).no_gc);
-        print_as_uc32((*this).os as *mut ostream, &AsUC32::new(val as i32));
+        >::get::<u16, 6>(*self.pc, *self.no_gc);
+        print_as_uc32(self.os.cast(), Ptr::to(&mut AsUC32::new(val as i32)));
     }
 
     #[inline]
-    pub unsafe fn call_skip_until_gt_or_not_bit_in_table_table(this: *const Self) {
+    pub unsafe fn call_skip_until_gt_or_not_bit_in_table_table(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseChar::<
                     { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
                     { BytecodeOperandType::BitTable as u8 },
@@ -10106,15 +8613,15 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilGtOrNotBitInTab
                     BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::Table,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBaseChar::<
             { Bytecode::SkipUntilGtOrNotBitInTable as u8 },
             { BytecodeOperandType::BitTable as u8 },
-        >::get_table(*(*this).pc, *(*this).no_gc);
+        >::get_table(*self.pc, *self.no_gc);
         let mut i: i32 = 0;
         while i < 16 {
-            print_as_hex((*this).os as *mut ostream, &AsHex::new(*val.offset(i as isize) as usize, 2, false));
+            print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(*val.offset(i as isize) as usize, 2, false)));
             i += 1;
         }
     }
@@ -10122,57 +8629,57 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilGtOrNotBitInTab
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilOneOfMasked3 as u8 }> {
     #[inline]
-    pub unsafe fn call_3<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_3<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseBitTable::name(BytecodeOperandNamesOperandSkipUntilOneOfMasked3::from_raw(OP)),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
-        let val = BytecodeOperandsBaseBitTable::get::<i16, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        let val = BytecodeOperandsBaseBitTable::get::<i16, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_13<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_13<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseBitTable::name(BytecodeOperandNamesOperandSkipUntilOneOfMasked3::from_raw(OP)),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
-        let val = BytecodeOperandsBaseBitTable::get::<i32, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        let val = BytecodeOperandsBaseBitTable::get::<i32, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseBitTable::name(BytecodeOperandNamesOperandSkipUntilOneOfMasked3::from_raw(OP)),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
-        let val = BytecodeOperandsBaseBitTable::get::<u32, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        let val = BytecodeOperandsBaseBitTable::get::<u32, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_skip_until_one_of_masked3(this: *const Self) {
+    pub unsafe fn call_skip_until_one_of_masked3(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseBitTable::name(BytecodeOperandNamesOperandSkipUntilOneOfMasked3::Bc0Table),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
-        let val = BytecodeOperandsBaseBitTable::get_bc0_table(*(*this).pc, *(*this).no_gc);
+        let val = BytecodeOperandsBaseBitTable::get_bc0_table(*self.pc, *self.no_gc);
         let mut i: i32 = 0;
         while i < 16 {
-            print_as_hex((*this).os as *mut ostream, &AsHex::new(*val.offset(i as isize) as usize, 2, false));
+            print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(*val.offset(i as isize) as usize, 2, false)));
             i += 1;
         }
     }
@@ -10180,51 +8687,51 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilOneOfMasked3 as
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilOneOfMasked as u8 }> {
     #[inline]
-    pub unsafe fn call_14<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_14<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseUint32::name(BytecodeOperandNamesOperandSkipUntilOneOfMasked::from_raw(OP)),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
-        let val = BytecodeOperandsBaseUint32::get::<i16, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        let val = BytecodeOperandsBaseUint32::get::<i16, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_2<const OP: i32, const N: i32>(this: *const Self) {
+    pub unsafe fn call_2<const OP: i32, const N: i32>(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseUint32::name(BytecodeOperandNamesOperandSkipUntilOneOfMasked::from_raw(OP)),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
-        let val = BytecodeOperandsBaseUint32::get::<u32, N>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        let val = BytecodeOperandsBaseUint32::get::<u32, N>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_skip_until_one_of_masked(this: *const Self) {
+    pub unsafe fn call_skip_until_one_of_masked(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBaseUint32::name(BytecodeOperandNamesOperandSkipUntilOneOfMasked::MaxOffset),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
-        let val = BytecodeOperandsBaseUint32::get::<i32, 16>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        let val = BytecodeOperandsBaseUint32::get::<i32, 16>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::WriteCurrentPositionToRegister as u8 }> {
     #[inline]
-    pub unsafe fn call_write_current_position_to_register_cp_offset(this: *const Self) {
+    pub unsafe fn call_write_current_position_to_register_cp_offset(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::WriteCurrentPositionToRegister as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -10233,21 +8740,21 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::WriteCurrentPositionToRe
                     BytecodeOperandNamesOperandWriteCurrentPositionToRegister::CpOffset,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::WriteCurrentPositionToRegister as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::Offset as u8 },
-        >::get::<i16, 4>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<i16, 4>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 
     #[inline]
-    pub unsafe fn call_write_current_position_to_register_register_index(this: *const Self) {
+    pub unsafe fn call_write_current_position_to_register_register_index(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase::<
                     { Bytecode::WriteCurrentPositionToRegister as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -10256,23 +8763,23 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::WriteCurrentPositionToRe
                     BytecodeOperandNamesOperandWriteCurrentPositionToRegister::RegisterIndex,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase::<
             { Bytecode::WriteCurrentPositionToRegister as u8 },
             { BytecodeOperandType::Register as u8 },
             { BytecodeOperandType::Offset as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
 impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::WriteStackPointerToRegister as u8 }> {
     #[inline]
-    pub unsafe fn call_write_stack_pointer_to_register(this: *const Self) {
+    pub unsafe fn call_write_stack_pointer_to_register(&self) {
         print_str(
             print_string_view(
-                print_str((*this).os as *mut ostream, c", ".as_ptr()),
+                print_str(self.os.cast(), c", ".p()),
                 BytecodeOperandsBase1::<
                     { Bytecode::WriteStackPointerToRegister as u8 },
                     { BytecodeOperandType::Register as u8 },
@@ -10280,13 +8787,13 @@ impl RegExpBytecodeDisassembleSingleClosure<{ Bytecode::WriteStackPointerToRegis
                     BytecodeOperandNamesOperandWriteStackPointerToRegister::RegisterIndex,
                 ),
             ),
-            c": ".as_ptr(),
+            c": ".p(),
         );
         let val = BytecodeOperandsBase1::<
             { Bytecode::WriteStackPointerToRegister as u8 },
             { BytecodeOperandType::Register as u8 },
-        >::get::<u16, 2>(*(*this).pc, *(*this).no_gc);
-        print_as_hex((*this).os as *mut ostream, &AsHex::new(val as usize, 2, false));
+        >::get::<u16, 2>(*self.pc, *self.no_gc);
+        print_as_hex(self.os.cast(), Ptr::to(&mut AsHex::new(val as usize, 2, false)));
     }
 }
 
@@ -10301,26 +8808,25 @@ pub trait ForEachOperand<
     const N2_2: u8,
     const N2_3: i32,
     const N2_4: i32,
-    V,
     const N2_5: i32,
     const N2_6: i32,
 >: Sized
 {
-    unsafe fn for_each_operand(f: *mut T);
+    unsafe fn for_each_operand(f: Ptr<T>);
 }
 
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AdvanceCpAndGoto as u8 }> as Call<{ BytecodeOperandNamesOperandAdvanceCpAndGoto::By as i32 }, 0>: call(this: *const Self) = Self::call_advance_cp_and_goto_by);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AdvanceCpAndGoto as u8 }> as Call<{ BytecodeOperandNamesOperandAdvanceCpAndGoto::OnGoto as i32 }, 0>: call(this: *const Self) = Self::call_advance_cp_and_goto_on_goto);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AdvanceCurrentPosition as u8 }> as Call_4<{ BytecodeOperandNamesOperandAdvanceCurrentPosition::By as i32 }, (), 0>: call(this: *const Self) = Self::call_advance_current_position);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AdvanceRegister as u8 }> as Call<{ BytecodeOperandNamesOperandAdvanceRegister::By as i32 }, 0>: call(this: *const Self) = Self::call_advance_register_by);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AdvanceRegister as u8 }> as Call<{ BytecodeOperandNamesOperandAdvanceRegister::RegisterIndex as i32 }, 0>: call(this: *const Self) = Self::call_advance_register_register_index);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AdvanceCpAndGoto as u8 }> as Call<{ BytecodeOperandNamesOperandAdvanceCpAndGoto::By as i32 }, 0>: call(&self) = Self::call_advance_cp_and_goto_by);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AdvanceCpAndGoto as u8 }> as Call<{ BytecodeOperandNamesOperandAdvanceCpAndGoto::OnGoto as i32 }, 0>: call(&self) = Self::call_advance_cp_and_goto_on_goto);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AdvanceCurrentPosition as u8 }> as Call_4<{ BytecodeOperandNamesOperandAdvanceCurrentPosition::By as i32 }>: call(&self) = Self::call_advance_current_position);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AdvanceRegister as u8 }> as Call<{ BytecodeOperandNamesOperandAdvanceRegister::By as i32 }, 0>: call(&self) = Self::call_advance_register_by);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AdvanceRegister as u8 }> as Call<{ BytecodeOperandNamesOperandAdvanceRegister::RegisterIndex as i32 }, 0>: call(&self) = Self::call_advance_register_register_index);
 
 impl<const OP: i32, const N: i32> Call_2<OP, N>
     for RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AndCheck4Chars as u8 }>
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::AndCheck4Chars as u8 }>::call_15::<OP, N>(this)
+    unsafe fn call(&self) {
+        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::AndCheck4Chars as u8 }>::call_15::<OP, N>(self)
     }
 }
 
@@ -10328,156 +8834,156 @@ impl<const OP: i32, const N: i32> Call_2<OP, N>
     for RegExpBytecodeDisassembleSingleClosure<{ Bytecode::AndCheckNot4Chars as u8 }>
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::AndCheckNot4Chars as u8 }>::call_16::<OP, N>(this)
+    unsafe fn call(&self) {
+        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::AndCheckNot4Chars as u8 }>::call_16::<OP, N>(self)
     }
 }
 
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Backtrack as u8 }> as Call_4<{ BytecodeOperandNamesOperandBacktrack::ReturnCode as i32 }, (), 0>: call(this: *const Self) = Self::call_backtrack);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Backtrack as u8 }> as Call_4<{ BytecodeOperandNamesOperandBacktrack::ReturnCode as i32 }>: call(&self) = Self::call_backtrack);
 
 impl<const OP: i32, const N: i32> Call<OP, N>
     for RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Check4Chars as u8 }>
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::Check4Chars as u8 }>::call_17::<OP, N>(this)
+    unsafe fn call(&self) {
+        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::Check4Chars as u8 }>::call_17::<OP, N>(self)
     }
 }
 
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckAtStart as u8 }> as Call<{ BytecodeOperandNamesOperandCheckAtStart::CpOffset as i32 }, 0>: call(this: *const Self) = Self::call_check_at_start_cp_offset);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckAtStart as u8 }> as Call<{ BytecodeOperandNamesOperandCheckAtStart::OnAtStart as i32 }, 0>: call(this: *const Self) = Self::call_check_at_start_on_at_start);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckBitInTable as u8 }> as Call<{ BytecodeOperandNamesOperandCheckBitInTable::OnBitSet as i32 }, 0>: call(this: *const Self) = Self::call_check_bit_in_table_on_bit_set);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckBitInTable as u8 }> as Call<{ BytecodeOperandNamesOperandCheckBitInTable::Table as i32 }, 0>: call(this: *const Self) = Self::call_check_bit_in_table_table);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacter as u8 }> as Call<{ BytecodeOperandNamesOperandCheckCharacter::Character as i32 }, 0>: call(this: *const Self) = Self::call_check_character_character);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacter as u8 }> as Call<{ BytecodeOperandNamesOperandCheckCharacter::OnEqual as i32 }, 0>: call(this: *const Self) = Self::call_check_character_on_equal);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterAfterAnd as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckCharacterAfterAnd::Character as i32 }, 0>: call(this: *const Self) = Self::call_check_character_after_and);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterAfterAnd as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckCharacterAfterAnd::Mask as i32 }, 0>: call(this: *const Self) = Self::call_6::<{ BytecodeOperandNamesOperandCheckCharacterAfterAnd::Mask as i32 }, 4>);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterAfterAnd as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckCharacterAfterAnd::OnEqual as i32 }, 0>: call(this: *const Self) = Self::call_6::<{ BytecodeOperandNamesOperandCheckCharacterAfterAnd::OnEqual as i32 }, 8>);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterGT as u8 }> as Call<{ BytecodeOperandNamesOperandCheckCharacterGT::Limit as i32 }, 0>: call(this: *const Self) = Self::call_check_character_gt_limit);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterGT as u8 }> as Call<{ BytecodeOperandNamesOperandCheckCharacterGT::OnGreater as i32 }, 0>: call(this: *const Self) = Self::call_check_character_gt_on_greater);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterInRange as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckCharacterInRange::From as i32 }, 0>: call(this: *const Self) = Self::call_7::<{ BytecodeOperandNamesOperandCheckCharacterInRange::From as i32 }, 2>);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterInRange as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckCharacterInRange::To as i32 }, 0>: call(this: *const Self) = Self::call_7::<{ BytecodeOperandNamesOperandCheckCharacterInRange::To as i32 }, 4>);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterInRange as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckCharacterInRange::OnInRange as i32 }, 0>: call(this: *const Self) = Self::call_check_character_in_range);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterLT as u8 }> as Call<{ BytecodeOperandNamesOperandCheckCharacterLT::Limit as i32 }, 0>: call(this: *const Self) = Self::call_check_character_lt_limit);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterLT as u8 }> as Call<{ BytecodeOperandNamesOperandCheckCharacterLT::OnLess as i32 }, 0>: call(this: *const Self) = Self::call_check_character_lt_on_less);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterNotInRange as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckCharacterNotInRange::From as i32 }, 0>: call(this: *const Self) = Self::call_8::<{ BytecodeOperandNamesOperandCheckCharacterNotInRange::From as i32 }, 2>);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterNotInRange as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckCharacterNotInRange::To as i32 }, 0>: call(this: *const Self) = Self::call_8::<{ BytecodeOperandNamesOperandCheckCharacterNotInRange::To as i32 }, 4>);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterNotInRange as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckCharacterNotInRange::OnNotInRange as i32 }, 0>: call(this: *const Self) = Self::call_check_character_not_in_range);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckFixedLengthLoop as u8 }> as Call_4<{ BytecodeOperandNamesOperandCheckFixedLengthLoop::OnTosEqualsCurrentPosition as i32 }, (), 0>: call(this: *const Self) = Self::call_check_fixed_length_loop);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckAtStart as u8 }> as Call<{ BytecodeOperandNamesOperandCheckAtStart::CpOffset as i32 }, 0>: call(&self) = Self::call_check_at_start_cp_offset);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckAtStart as u8 }> as Call<{ BytecodeOperandNamesOperandCheckAtStart::OnAtStart as i32 }, 0>: call(&self) = Self::call_check_at_start_on_at_start);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckBitInTable as u8 }> as Call<{ BytecodeOperandNamesOperandCheckBitInTable::OnBitSet as i32 }, 0>: call(&self) = Self::call_check_bit_in_table_on_bit_set);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckBitInTable as u8 }> as Call<{ BytecodeOperandNamesOperandCheckBitInTable::Table as i32 }, 0>: call(&self) = Self::call_check_bit_in_table_table);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacter as u8 }> as Call<{ BytecodeOperandNamesOperandCheckCharacter::Character as i32 }, 0>: call(&self) = Self::call_check_character_character);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacter as u8 }> as Call<{ BytecodeOperandNamesOperandCheckCharacter::OnEqual as i32 }, 0>: call(&self) = Self::call_check_character_on_equal);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterAfterAnd as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckCharacterAfterAnd::Character as i32 }, 0>: call(&self) = Self::call_check_character_after_and);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterAfterAnd as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckCharacterAfterAnd::Mask as i32 }, 0>: call(&self) = Self::call_6::<{ BytecodeOperandNamesOperandCheckCharacterAfterAnd::Mask as i32 }, 4>);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterAfterAnd as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckCharacterAfterAnd::OnEqual as i32 }, 0>: call(&self) = Self::call_6::<{ BytecodeOperandNamesOperandCheckCharacterAfterAnd::OnEqual as i32 }, 8>);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterGT as u8 }> as Call<{ BytecodeOperandNamesOperandCheckCharacterGT::Limit as i32 }, 0>: call(&self) = Self::call_check_character_gt_limit);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterGT as u8 }> as Call<{ BytecodeOperandNamesOperandCheckCharacterGT::OnGreater as i32 }, 0>: call(&self) = Self::call_check_character_gt_on_greater);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterInRange as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckCharacterInRange::From as i32 }, 0>: call(&self) = Self::call_7::<{ BytecodeOperandNamesOperandCheckCharacterInRange::From as i32 }, 2>);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterInRange as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckCharacterInRange::To as i32 }, 0>: call(&self) = Self::call_7::<{ BytecodeOperandNamesOperandCheckCharacterInRange::To as i32 }, 4>);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterInRange as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckCharacterInRange::OnInRange as i32 }, 0>: call(&self) = Self::call_check_character_in_range);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterLT as u8 }> as Call<{ BytecodeOperandNamesOperandCheckCharacterLT::Limit as i32 }, 0>: call(&self) = Self::call_check_character_lt_limit);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterLT as u8 }> as Call<{ BytecodeOperandNamesOperandCheckCharacterLT::OnLess as i32 }, 0>: call(&self) = Self::call_check_character_lt_on_less);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterNotInRange as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckCharacterNotInRange::From as i32 }, 0>: call(&self) = Self::call_8::<{ BytecodeOperandNamesOperandCheckCharacterNotInRange::From as i32 }, 2>);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterNotInRange as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckCharacterNotInRange::To as i32 }, 0>: call(&self) = Self::call_8::<{ BytecodeOperandNamesOperandCheckCharacterNotInRange::To as i32 }, 4>);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckCharacterNotInRange as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckCharacterNotInRange::OnNotInRange as i32 }, 0>: call(&self) = Self::call_check_character_not_in_range);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckFixedLengthLoop as u8 }> as Call_4<{ BytecodeOperandNamesOperandCheckFixedLengthLoop::OnTosEqualsCurrentPosition as i32 }>: call(&self) = Self::call_check_fixed_length_loop);
 
 impl<const OP: i32, const N: i32> Call<OP, N>
     for RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNot4Chars as u8 }>
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::CheckNot4Chars as u8 }>::call_18::<OP, N>(this)
+    unsafe fn call(&self) {
+        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::CheckNot4Chars as u8 }>::call_18::<OP, N>(self)
     }
 }
 
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotAtStart as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotAtStart::CpOffset as i32 }, 0>: call(this: *const Self) = Self::call_check_not_at_start_cp_offset);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotAtStart as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotAtStart::OnNotAtStart as i32 }, 0>: call(this: *const Self) = Self::call_check_not_at_start_on_not_at_start);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRef as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRef::OnNotEqual as i32 }, 0>: call(this: *const Self) = Self::call_check_not_back_ref_on_not_equal);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRef as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRef::StartReg as i32 }, 0>: call(this: *const Self) = Self::call_check_not_back_ref_start_reg);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefBackward as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefBackward::OnNotEqual as i32 }, 0>: call(this: *const Self) = Self::call_check_not_back_ref_backward_on_not_equal);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefBackward as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefBackward::StartReg as i32 }, 0>: call(this: *const Self) = Self::call_check_not_back_ref_backward_start_reg);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCase as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefNoCase::OnNotEqual as i32 }, 0>: call(this: *const Self) = Self::call_check_not_back_ref_no_case_on_not_equal);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCase as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefNoCase::StartReg as i32 }, 0>: call(this: *const Self) = Self::call_check_not_back_ref_no_case_start_reg);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseBackward as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward::OnNotEqual as i32 }, 0>: call(this: *const Self) = Self::call_check_not_back_ref_no_case_backward_on_not_equal);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseBackward as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward::StartReg as i32 }, 0>: call(this: *const Self) = Self::call_check_not_back_ref_no_case_backward_start_reg);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseUnicode as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode::OnNotEqual as i32 }, 0>: call(this: *const Self) = Self::call_check_not_back_ref_no_case_unicode_on_not_equal);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseUnicode as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode::StartReg as i32 }, 0>: call(this: *const Self) = Self::call_check_not_back_ref_no_case_unicode_start_reg);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward::OnNotEqual as i32 }, 0>: call(this: *const Self) = Self::call_check_not_back_ref_no_case_unicode_backward_on_not_equal);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward::StartReg as i32 }, 0>: call(this: *const Self) = Self::call_check_not_back_ref_no_case_unicode_backward_start_reg);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacter as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotCharacter::Character as i32 }, 0>: call(this: *const Self) = Self::call_check_not_character_character);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacter as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotCharacter::OnNotEqual as i32 }, 0>: call(this: *const Self) = Self::call_check_not_character_on_not_equal);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacterAfterAnd as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::Character as i32 }, 0>: call(this: *const Self) = Self::call_check_not_character_after_and);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacterAfterAnd as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::Mask as i32 }, 0>: call(this: *const Self) = Self::call_9::<{ BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::Mask as i32 }, 4>);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacterAfterAnd as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::OnNotEqual as i32 }, 0>: call(this: *const Self) = Self::call_9::<{ BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::OnNotEqual as i32 }, 8>);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckPosition as u8 }> as Call<{ BytecodeOperandNamesOperandCheckPosition::CpOffset as i32 }, 0>: call(this: *const Self) = Self::call_check_position_cp_offset);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckPosition as u8 }> as Call<{ BytecodeOperandNamesOperandCheckPosition::OnFailure as i32 }, 0>: call(this: *const Self) = Self::call_check_position_on_failure);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckSpecialClassRanges as u8 }> as Call<{ BytecodeOperandNamesOperandCheckSpecialClassRanges::CharacterSet as i32 }, 0>: call(this: *const Self) = Self::call_check_special_class_ranges_character_set);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckSpecialClassRanges as u8 }> as Call<{ BytecodeOperandNamesOperandCheckSpecialClassRanges::OnNoMatch as i32 }, 0>: call(this: *const Self) = Self::call_check_special_class_ranges_on_no_match);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotAtStart as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotAtStart::CpOffset as i32 }, 0>: call(&self) = Self::call_check_not_at_start_cp_offset);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotAtStart as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotAtStart::OnNotAtStart as i32 }, 0>: call(&self) = Self::call_check_not_at_start_on_not_at_start);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRef as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRef::OnNotEqual as i32 }, 0>: call(&self) = Self::call_check_not_back_ref_on_not_equal);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRef as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRef::StartReg as i32 }, 0>: call(&self) = Self::call_check_not_back_ref_start_reg);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefBackward as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefBackward::OnNotEqual as i32 }, 0>: call(&self) = Self::call_check_not_back_ref_backward_on_not_equal);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefBackward as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefBackward::StartReg as i32 }, 0>: call(&self) = Self::call_check_not_back_ref_backward_start_reg);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCase as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefNoCase::OnNotEqual as i32 }, 0>: call(&self) = Self::call_check_not_back_ref_no_case_on_not_equal);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCase as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefNoCase::StartReg as i32 }, 0>: call(&self) = Self::call_check_not_back_ref_no_case_start_reg);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseBackward as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward::OnNotEqual as i32 }, 0>: call(&self) = Self::call_check_not_back_ref_no_case_backward_on_not_equal);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseBackward as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefNoCaseBackward::StartReg as i32 }, 0>: call(&self) = Self::call_check_not_back_ref_no_case_backward_start_reg);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseUnicode as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode::OnNotEqual as i32 }, 0>: call(&self) = Self::call_check_not_back_ref_no_case_unicode_on_not_equal);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseUnicode as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicode::StartReg as i32 }, 0>: call(&self) = Self::call_check_not_back_ref_no_case_unicode_start_reg);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward::OnNotEqual as i32 }, 0>: call(&self) = Self::call_check_not_back_ref_no_case_unicode_backward_on_not_equal);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotBackRefNoCaseUnicodeBackward as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotBackRefNoCaseUnicodeBackward::StartReg as i32 }, 0>: call(&self) = Self::call_check_not_back_ref_no_case_unicode_backward_start_reg);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacter as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotCharacter::Character as i32 }, 0>: call(&self) = Self::call_check_not_character_character);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacter as u8 }> as Call<{ BytecodeOperandNamesOperandCheckNotCharacter::OnNotEqual as i32 }, 0>: call(&self) = Self::call_check_not_character_on_not_equal);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacterAfterAnd as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::Character as i32 }, 0>: call(&self) = Self::call_check_not_character_after_and);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacterAfterAnd as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::Mask as i32 }, 0>: call(&self) = Self::call_9::<{ BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::Mask as i32 }, 4>);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckNotCharacterAfterAnd as u8 }> as Call_2<{ BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::OnNotEqual as i32 }, 0>: call(&self) = Self::call_9::<{ BytecodeOperandNamesOperandCheckNotCharacterAfterAnd::OnNotEqual as i32 }, 8>);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckPosition as u8 }> as Call<{ BytecodeOperandNamesOperandCheckPosition::CpOffset as i32 }, 0>: call(&self) = Self::call_check_position_cp_offset);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckPosition as u8 }> as Call<{ BytecodeOperandNamesOperandCheckPosition::OnFailure as i32 }, 0>: call(&self) = Self::call_check_position_on_failure);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckSpecialClassRanges as u8 }> as Call<{ BytecodeOperandNamesOperandCheckSpecialClassRanges::CharacterSet as i32 }, 0>: call(&self) = Self::call_check_special_class_ranges_character_set);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::CheckSpecialClassRanges as u8 }> as Call<{ BytecodeOperandNamesOperandCheckSpecialClassRanges::OnNoMatch as i32 }, 0>: call(&self) = Self::call_check_special_class_ranges_on_no_match);
 
 impl<const OP: i32, const N: i32> Call<OP, N>
     for RegExpBytecodeDisassembleSingleClosure<{ Bytecode::ClearRegisters as u8 }>
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::ClearRegisters as u8 }>::call_19::<OP, N>(this)
+    unsafe fn call(&self) {
+        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::ClearRegisters as u8 }>::call_19::<OP, N>(self)
     }
 }
 
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::GoTo as u8 }> as Call_4<{ BytecodeOperandNamesOperandGoTo::Label as i32 }, (), 0>: call(this: *const Self) = Self::call_go_to);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterEqPos as u8 }> as Call<{ BytecodeOperandNamesOperandIfRegisterEqPos::OnEq as i32 }, 0>: call(this: *const Self) = Self::call_if_register_eq_pos_on_eq);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterEqPos as u8 }> as Call<{ BytecodeOperandNamesOperandIfRegisterEqPos::RegisterIndex as i32 }, 0>: call(this: *const Self) = Self::call_if_register_eq_pos_register_index);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterGE as u8 }> as Call_2<{ BytecodeOperandNamesOperandIfRegisterGE::Comparand as i32 }, 0>: call(this: *const Self) = Self::call_if_register_ge_comparand);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterGE as u8 }> as Call_2<{ BytecodeOperandNamesOperandIfRegisterGE::OnGreaterOrEqual as i32 }, 0>: call(this: *const Self) = Self::call_if_register_ge_on_greater_or_equal);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterGE as u8 }> as Call_2<{ BytecodeOperandNamesOperandIfRegisterGE::RegisterIndex as i32 }, 0>: call(this: *const Self) = Self::call_if_register_ge_register_index);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterLT as u8 }> as Call_2<{ BytecodeOperandNamesOperandIfRegisterLT::Comparand as i32 }, 0>: call(this: *const Self) = Self::call_if_register_lt_comparand);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterLT as u8 }> as Call_2<{ BytecodeOperandNamesOperandIfRegisterLT::OnLessThan as i32 }, 0>: call(this: *const Self) = Self::call_if_register_lt_on_less_than);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterLT as u8 }> as Call_2<{ BytecodeOperandNamesOperandIfRegisterLT::RegisterIndex as i32 }, 0>: call(this: *const Self) = Self::call_if_register_lt_register_index);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load2CurrentChars as u8 }> as Call_2<{ BytecodeOperandNamesOperandLoad2CurrentChars::BoundsCheckOffset as i32 }, 0>: call(this: *const Self) = Self::call_load2_current_chars_bounds_check_offset);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load2CurrentChars as u8 }> as Call_2<{ BytecodeOperandNamesOperandLoad2CurrentChars::CpOffset as i32 }, 0>: call(this: *const Self) = Self::call_load2_current_chars_cp_offset);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load2CurrentChars as u8 }> as Call_2<{ BytecodeOperandNamesOperandLoad2CurrentChars::OnFailure as i32 }, 0>: call(this: *const Self) = Self::call_load2_current_chars_on_failure);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load2CurrentCharsUnchecked as u8 }> as Call_4<{ BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked::CpOffset as i32 }, (), 0>: call(this: *const Self) = Self::call_load2_current_chars_unchecked);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load4CurrentChars as u8 }> as Call_2<{ BytecodeOperandNamesOperandLoad4CurrentChars::BoundsCheckOffset as i32 }, 0>: call(this: *const Self) = Self::call_load4_current_chars_bounds_check_offset);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load4CurrentChars as u8 }> as Call_2<{ BytecodeOperandNamesOperandLoad4CurrentChars::CpOffset as i32 }, 0>: call(this: *const Self) = Self::call_load4_current_chars_cp_offset);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load4CurrentChars as u8 }> as Call_2<{ BytecodeOperandNamesOperandLoad4CurrentChars::OnFailure as i32 }, 0>: call(this: *const Self) = Self::call_load4_current_chars_on_failure);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load4CurrentCharsUnchecked as u8 }> as Call_4<{ BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked::CpOffset as i32 }, (), 0>: call(this: *const Self) = Self::call_load4_current_chars_unchecked);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::LoadCurrentCharacter as u8 }> as Call_2<{ BytecodeOperandNamesOperandLoadCurrentCharacter::BoundsCheckOffset as i32 }, 0>: call(this: *const Self) = Self::call_load_current_character_bounds_check_offset);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::LoadCurrentCharacter as u8 }> as Call_2<{ BytecodeOperandNamesOperandLoadCurrentCharacter::CpOffset as i32 }, 0>: call(this: *const Self) = Self::call_load_current_character_cp_offset);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::LoadCurrentCharacter as u8 }> as Call_2<{ BytecodeOperandNamesOperandLoadCurrentCharacter::OnFailure as i32 }, 0>: call(this: *const Self) = Self::call_load_current_character_on_failure);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::LoadCurrentCharacterUnchecked as u8 }> as Call_4<{ BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked::CpOffset as i32 }, (), 0>: call(this: *const Self) = Self::call_load_current_character_unchecked);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::PopRegister as u8 }> as Call_4<{ BytecodeOperandNamesOperandPopRegister::RegisterIndex as i32 }, (), 0>: call(this: *const Self) = Self::call_pop_register);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::PushBacktrack as u8 }> as Call_4<{ BytecodeOperandNamesOperandPushBacktrack::Label as i32 }, (), 0>: call(this: *const Self) = Self::call_push_backtrack);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::PushRegister as u8 }> as Call<{ BytecodeOperandNamesOperandPushRegister::RegisterIndex as i32 }, 0>: call(this: *const Self) = Self::call_push_register_register_index);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::PushRegister as u8 }> as Call<{ BytecodeOperandNamesOperandPushRegister::StackCheck as i32 }, 0>: call(this: *const Self) = Self::call_push_register_stack_check);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::ReadCurrentPositionFromRegister as u8 }> as Call_4<{ BytecodeOperandNamesOperandReadCurrentPositionFromRegister::RegisterIndex as i32 }, (), 0>: call(this: *const Self) = Self::call_read_current_position_from_register);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::ReadStackPointerFromRegister as u8 }> as Call_4<{ BytecodeOperandNamesOperandReadStackPointerFromRegister::RegisterIndex as i32 }, (), 0>: call(this: *const Self) = Self::call_read_stack_pointer_from_register);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SetCurrentPositionFromEnd as u8 }> as Call_4<{ BytecodeOperandNamesOperandSetCurrentPositionFromEnd::By as i32 }, (), 0>: call(this: *const Self) = Self::call_set_current_position_from_end);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SetRegister as u8 }> as Call<{ BytecodeOperandNamesOperandSetRegister::RegisterIndex as i32 }, 0>: call(this: *const Self) = Self::call_set_register_register_index);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SetRegister as u8 }> as Call<{ BytecodeOperandNamesOperandSetRegister::Value as i32 }, 0>: call(this: *const Self) = Self::call_set_register_value);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::GoTo as u8 }> as Call_4<{ BytecodeOperandNamesOperandGoTo::Label as i32 }>: call(&self) = Self::call_go_to);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterEqPos as u8 }> as Call<{ BytecodeOperandNamesOperandIfRegisterEqPos::OnEq as i32 }, 0>: call(&self) = Self::call_if_register_eq_pos_on_eq);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterEqPos as u8 }> as Call<{ BytecodeOperandNamesOperandIfRegisterEqPos::RegisterIndex as i32 }, 0>: call(&self) = Self::call_if_register_eq_pos_register_index);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterGE as u8 }> as Call_2<{ BytecodeOperandNamesOperandIfRegisterGE::Comparand as i32 }, 0>: call(&self) = Self::call_if_register_ge_comparand);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterGE as u8 }> as Call_2<{ BytecodeOperandNamesOperandIfRegisterGE::OnGreaterOrEqual as i32 }, 0>: call(&self) = Self::call_if_register_ge_on_greater_or_equal);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterGE as u8 }> as Call_2<{ BytecodeOperandNamesOperandIfRegisterGE::RegisterIndex as i32 }, 0>: call(&self) = Self::call_if_register_ge_register_index);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterLT as u8 }> as Call_2<{ BytecodeOperandNamesOperandIfRegisterLT::Comparand as i32 }, 0>: call(&self) = Self::call_if_register_lt_comparand);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterLT as u8 }> as Call_2<{ BytecodeOperandNamesOperandIfRegisterLT::OnLessThan as i32 }, 0>: call(&self) = Self::call_if_register_lt_on_less_than);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::IfRegisterLT as u8 }> as Call_2<{ BytecodeOperandNamesOperandIfRegisterLT::RegisterIndex as i32 }, 0>: call(&self) = Self::call_if_register_lt_register_index);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load2CurrentChars as u8 }> as Call_2<{ BytecodeOperandNamesOperandLoad2CurrentChars::BoundsCheckOffset as i32 }, 0>: call(&self) = Self::call_load2_current_chars_bounds_check_offset);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load2CurrentChars as u8 }> as Call_2<{ BytecodeOperandNamesOperandLoad2CurrentChars::CpOffset as i32 }, 0>: call(&self) = Self::call_load2_current_chars_cp_offset);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load2CurrentChars as u8 }> as Call_2<{ BytecodeOperandNamesOperandLoad2CurrentChars::OnFailure as i32 }, 0>: call(&self) = Self::call_load2_current_chars_on_failure);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load2CurrentCharsUnchecked as u8 }> as Call_4<{ BytecodeOperandNamesOperandLoad2CurrentCharsUnchecked::CpOffset as i32 }>: call(&self) = Self::call_load2_current_chars_unchecked);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load4CurrentChars as u8 }> as Call_2<{ BytecodeOperandNamesOperandLoad4CurrentChars::BoundsCheckOffset as i32 }, 0>: call(&self) = Self::call_load4_current_chars_bounds_check_offset);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load4CurrentChars as u8 }> as Call_2<{ BytecodeOperandNamesOperandLoad4CurrentChars::CpOffset as i32 }, 0>: call(&self) = Self::call_load4_current_chars_cp_offset);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load4CurrentChars as u8 }> as Call_2<{ BytecodeOperandNamesOperandLoad4CurrentChars::OnFailure as i32 }, 0>: call(&self) = Self::call_load4_current_chars_on_failure);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::Load4CurrentCharsUnchecked as u8 }> as Call_4<{ BytecodeOperandNamesOperandLoad4CurrentCharsUnchecked::CpOffset as i32 }>: call(&self) = Self::call_load4_current_chars_unchecked);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::LoadCurrentCharacter as u8 }> as Call_2<{ BytecodeOperandNamesOperandLoadCurrentCharacter::BoundsCheckOffset as i32 }, 0>: call(&self) = Self::call_load_current_character_bounds_check_offset);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::LoadCurrentCharacter as u8 }> as Call_2<{ BytecodeOperandNamesOperandLoadCurrentCharacter::CpOffset as i32 }, 0>: call(&self) = Self::call_load_current_character_cp_offset);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::LoadCurrentCharacter as u8 }> as Call_2<{ BytecodeOperandNamesOperandLoadCurrentCharacter::OnFailure as i32 }, 0>: call(&self) = Self::call_load_current_character_on_failure);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::LoadCurrentCharacterUnchecked as u8 }> as Call_4<{ BytecodeOperandNamesOperandLoadCurrentCharacterUnchecked::CpOffset as i32 }>: call(&self) = Self::call_load_current_character_unchecked);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::PopRegister as u8 }> as Call_4<{ BytecodeOperandNamesOperandPopRegister::RegisterIndex as i32 }>: call(&self) = Self::call_pop_register);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::PushBacktrack as u8 }> as Call_4<{ BytecodeOperandNamesOperandPushBacktrack::Label as i32 }>: call(&self) = Self::call_push_backtrack);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::PushRegister as u8 }> as Call<{ BytecodeOperandNamesOperandPushRegister::RegisterIndex as i32 }, 0>: call(&self) = Self::call_push_register_register_index);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::PushRegister as u8 }> as Call<{ BytecodeOperandNamesOperandPushRegister::StackCheck as i32 }, 0>: call(&self) = Self::call_push_register_stack_check);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::ReadCurrentPositionFromRegister as u8 }> as Call_4<{ BytecodeOperandNamesOperandReadCurrentPositionFromRegister::RegisterIndex as i32 }>: call(&self) = Self::call_read_current_position_from_register);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::ReadStackPointerFromRegister as u8 }> as Call_4<{ BytecodeOperandNamesOperandReadStackPointerFromRegister::RegisterIndex as i32 }>: call(&self) = Self::call_read_stack_pointer_from_register);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SetCurrentPositionFromEnd as u8 }> as Call_4<{ BytecodeOperandNamesOperandSetCurrentPositionFromEnd::By as i32 }>: call(&self) = Self::call_set_current_position_from_end);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SetRegister as u8 }> as Call<{ BytecodeOperandNamesOperandSetRegister::RegisterIndex as i32 }, 0>: call(&self) = Self::call_set_register_register_index);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SetRegister as u8 }> as Call<{ BytecodeOperandNamesOperandSetRegister::Value as i32 }, 0>: call(&self) = Self::call_set_register_value);
 
 impl<const OP: i32, const N: i32> Call_6<OP, N>
     for RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilBitInTable as u8 }>
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::SkipUntilBitInTable as u8 }>::call_20::<OP, N>(this)
+    unsafe fn call(&self) {
+        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::SkipUntilBitInTable as u8 }>::call_20::<OP, N>(self)
     }
 }
 
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilBitInTable as u8 }> as Call_9<{ BytecodeOperandNamesOperandSkipUntilBitInTable::BoundsCheckOffset as i32 }>: call(this: *const Self) = Self::call_skip_until_bit_in_table_bounds_check_offset);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilBitInTable as u8 }> as Call_9<{ BytecodeOperandNamesOperandSkipUntilBitInTable::BoundsCheckOffset as i32 }>: call(&self) = Self::call_skip_until_bit_in_table_bounds_check_offset);
 
 impl<const OP: i32, const N: i32> Call_7<OP, N>
     for RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilBitInTable as u8 }>
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::SkipUntilBitInTable as u8 }>::call_21::<OP, N>(this)
+    unsafe fn call(&self) {
+        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::SkipUntilBitInTable as u8 }>::call_21::<OP, N>(self)
     }
 }
 
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilBitInTable as u8 }> as Call_10<{ BytecodeOperandNamesOperandSkipUntilBitInTable::Table as i32 }>: call(this: *const Self) = Self::call_skip_until_bit_in_table_table);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilBitInTable as u8 }> as Call_10<{ BytecodeOperandNamesOperandSkipUntilBitInTable::Table as i32 }>: call(&self) = Self::call_skip_until_bit_in_table_table);
 
 impl<const OP: i32, const N: i32> Call_6<OP, N>
     for RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilChar as u8 }>
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::SkipUntilChar as u8 }>::call_22::<OP, N>(this)
+    unsafe fn call(&self) {
+        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::SkipUntilChar as u8 }>::call_22::<OP, N>(self)
     }
 }
 
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilChar as u8 }> as Call_9<{ BytecodeOperandNamesOperandSkipUntilChar::BoundsCheckOffset as i32 }>: call(this: *const Self) = Self::call_skip_until_char_bounds_check_offset);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilChar as u8 }> as Call_10<{ BytecodeOperandNamesOperandSkipUntilChar::Character as i32 }>: call(this: *const Self) = Self::call_skip_until_char_character);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilChar as u8 }> as Call_9<{ BytecodeOperandNamesOperandSkipUntilChar::BoundsCheckOffset as i32 }>: call(&self) = Self::call_skip_until_char_bounds_check_offset);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilChar as u8 }> as Call_10<{ BytecodeOperandNamesOperandSkipUntilChar::Character as i32 }>: call(&self) = Self::call_skip_until_char_character);
 
 impl<const OP: i32, const N: i32> Call_7<OP, N>
     for RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilChar as u8 }>
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::SkipUntilChar as u8 }>::call_23::<OP, N>(this)
+    unsafe fn call(&self) {
+        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::SkipUntilChar as u8 }>::call_23::<OP, N>(self)
     }
 }
 
@@ -10485,58 +8991,58 @@ impl<const OP: i32, const N: i32> Call_5<OP, N>
     for RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharAnd as u8 }>
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::SkipUntilCharAnd as u8 }>::call_24::<OP, N>(this)
+    unsafe fn call(&self) {
+        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::SkipUntilCharAnd as u8 }>::call_24::<OP, N>(self)
     }
 }
 
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharAnd as u8 }> as Call_8<{ BytecodeOperandNamesOperandSkipUntilCharAnd::BoundsCheckOffset as i32 }>: call(this: *const Self) = Self::call_skip_until_char_and_bounds_check_offset);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharAnd as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilCharAnd::Character as i32 }>: call(this: *const Self) = Self::call_skip_until_char_and_character);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharAnd as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilCharAnd::Mask as i32 }>: call(this: *const Self) = Self::call_5::<{ BytecodeOperandNamesOperandSkipUntilCharAnd::Mask as i32 }, 8>);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharAnd as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilCharAnd::OnMatch as i32 }>: call(this: *const Self) = Self::call_5::<{ BytecodeOperandNamesOperandSkipUntilCharAnd::OnMatch as i32 }, 16>);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharAnd as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilCharAnd::OnNoMatch as i32 }>: call(this: *const Self) = Self::call_5::<{ BytecodeOperandNamesOperandSkipUntilCharAnd::OnNoMatch as i32 }, 20>);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharAnd as u8 }> as Call_8<{ BytecodeOperandNamesOperandSkipUntilCharAnd::BoundsCheckOffset as i32 }>: call(&self) = Self::call_skip_until_char_and_bounds_check_offset);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharAnd as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilCharAnd::Character as i32 }>: call(&self) = Self::call_skip_until_char_and_character);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharAnd as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilCharAnd::Mask as i32 }>: call(&self) = Self::call_5::<{ BytecodeOperandNamesOperandSkipUntilCharAnd::Mask as i32 }, 8>);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharAnd as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilCharAnd::OnMatch as i32 }>: call(&self) = Self::call_5::<{ BytecodeOperandNamesOperandSkipUntilCharAnd::OnMatch as i32 }, 16>);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharAnd as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilCharAnd::OnNoMatch as i32 }>: call(&self) = Self::call_5::<{ BytecodeOperandNamesOperandSkipUntilCharAnd::OnNoMatch as i32 }, 20>);
 
 impl<const OP: i32, const N: i32> Call_5<OP, N>
     for RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharOrChar as u8 }>
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::SkipUntilCharOrChar as u8 }>::call_25::<OP, N>(this)
+    unsafe fn call(&self) {
+        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::SkipUntilCharOrChar as u8 }>::call_25::<OP, N>(self)
     }
 }
 
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharOrChar as u8 }> as Call_8<{ BytecodeOperandNamesOperandSkipUntilCharOrChar::BoundsCheckOffset as i32 }>: call(this: *const Self) = Self::call_skip_until_char_or_char);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharOrChar as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilCharOrChar::Char1 as i32 }>: call(this: *const Self) = Self::call_10::<{ BytecodeOperandNamesOperandSkipUntilCharOrChar::Char1 as i32 }, 6>);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharOrChar as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilCharOrChar::Char2 as i32 }>: call(this: *const Self) = Self::call_10::<{ BytecodeOperandNamesOperandSkipUntilCharOrChar::Char2 as i32 }, 8>);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharOrChar as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilCharOrChar::OnMatch as i32 }>: call(this: *const Self) = Self::call_11::<{ BytecodeOperandNamesOperandSkipUntilCharOrChar::OnMatch as i32 }, 16>);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharOrChar as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilCharOrChar::OnNoMatch as i32 }>: call(this: *const Self) = Self::call_11::<{ BytecodeOperandNamesOperandSkipUntilCharOrChar::OnNoMatch as i32 }, 20>);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharOrChar as u8 }> as Call_8<{ BytecodeOperandNamesOperandSkipUntilCharOrChar::BoundsCheckOffset as i32 }>: call(&self) = Self::call_skip_until_char_or_char);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharOrChar as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilCharOrChar::Char1 as i32 }>: call(&self) = Self::call_10::<{ BytecodeOperandNamesOperandSkipUntilCharOrChar::Char1 as i32 }, 6>);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharOrChar as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilCharOrChar::Char2 as i32 }>: call(&self) = Self::call_10::<{ BytecodeOperandNamesOperandSkipUntilCharOrChar::Char2 as i32 }, 8>);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharOrChar as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilCharOrChar::OnMatch as i32 }>: call(&self) = Self::call_11::<{ BytecodeOperandNamesOperandSkipUntilCharOrChar::OnMatch as i32 }, 16>);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilCharOrChar as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilCharOrChar::OnNoMatch as i32 }>: call(&self) = Self::call_11::<{ BytecodeOperandNamesOperandSkipUntilCharOrChar::OnNoMatch as i32 }, 20>);
 
 impl<const OP: i32, const N: i32> Call_5<OP, N>
     for RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }>
 {
     #[inline(always)]
-    unsafe fn call(this: *const Self) {
-        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }>::call_26::<OP, N>(this)
+    unsafe fn call(&self) {
+        RegExpBytecodeDisassembleSingleClosure::<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }>::call_26::<OP, N>(self)
     }
 }
 
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }> as Call_8<{ BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::BoundsCheckOffset as i32 }>: call(this: *const Self) = Self::call_skip_until_gt_or_not_bit_in_table_bounds_check_offset);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::Character as i32 }>: call(this: *const Self) = Self::call_skip_until_gt_or_not_bit_in_table_character);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::OnMatch as i32 }>: call(this: *const Self) = Self::call_12::<{ BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::OnMatch as i32 }, 28>);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::OnNoMatch as i32 }>: call(this: *const Self) = Self::call_12::<{ BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::OnNoMatch as i32 }, 32>);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::Table as i32 }>: call(this: *const Self) = Self::call_skip_until_gt_or_not_bit_in_table_table);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::WriteCurrentPositionToRegister as u8 }> as Call<{ BytecodeOperandNamesOperandWriteCurrentPositionToRegister::CpOffset as i32 }, 0>: call(this: *const Self) = Self::call_write_current_position_to_register_cp_offset);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::WriteCurrentPositionToRegister as u8 }> as Call<{ BytecodeOperandNamesOperandWriteCurrentPositionToRegister::RegisterIndex as i32 }, 0>: call(this: *const Self) = Self::call_write_current_position_to_register_register_index);
-rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::WriteStackPointerToRegister as u8 }> as Call_4<{ BytecodeOperandNamesOperandWriteStackPointerToRegister::RegisterIndex as i32 }, (), 0>: call(this: *const Self) = Self::call_write_stack_pointer_to_register);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }> as Call_8<{ BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::BoundsCheckOffset as i32 }>: call(&self) = Self::call_skip_until_gt_or_not_bit_in_table_bounds_check_offset);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::Character as i32 }>: call(&self) = Self::call_skip_until_gt_or_not_bit_in_table_character);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::OnMatch as i32 }>: call(&self) = Self::call_12::<{ BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::OnMatch as i32 }, 28>);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::OnNoMatch as i32 }>: call(&self) = Self::call_12::<{ BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::OnNoMatch as i32 }, 32>);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::SkipUntilGtOrNotBitInTable as u8 }> as Call_3<{ BytecodeOperandNamesOperandSkipUntilGtOrNotBitInTable::Table as i32 }>: call(&self) = Self::call_skip_until_gt_or_not_bit_in_table_table);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::WriteCurrentPositionToRegister as u8 }> as Call<{ BytecodeOperandNamesOperandWriteCurrentPositionToRegister::CpOffset as i32 }, 0>: call(&self) = Self::call_write_current_position_to_register_cp_offset);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::WriteCurrentPositionToRegister as u8 }> as Call<{ BytecodeOperandNamesOperandWriteCurrentPositionToRegister::RegisterIndex as i32 }, 0>: call(&self) = Self::call_write_current_position_to_register_register_index);
+rt::forward!(RegExpBytecodeDisassembleSingleClosure<{ Bytecode::WriteStackPointerToRegister as u8 }> as Call_4<{ BytecodeOperandNamesOperandWriteStackPointerToRegister::RegisterIndex as i32 }>: call(&self) = Self::call_write_stack_pointer_to_register);
 
-pub unsafe fn regexp_bytecode_disassemble(code_base: *const u8, length: u32, pattern: *const i8) {
-    printf(c"[generated bytecode for regexp pattern: '%s']\n".as_ptr(), rt::va!(pattern));
+pub unsafe fn regexp_bytecode_disassemble(code_base: Ptr<u8>, length: u32, pattern: Ptr<i8>) {
+    printf(c"[generated bytecode for regexp pattern: '%s']\n".p(), rt::va!(pattern));
     let mut offset: u32 = 0;
     // TODO(pthier): Consider using the BytecodeIterator.
     while offset < length {
         let pc = code_base.offset(offset as isize);
-        printf(c"%p  %4x  ".as_ptr(), rt::va!(pc, offset));
+        printf(c"%p  %4x  ".p(), rt::va!(pc, offset));
         regexp_bytecode_disassemble_single(code_base, pc);
-        offset = offset.wrapping_add(Bytecodes::size(Bytecodes::from_ptr(pc as *const rt::c_void)) as u32);
+        offset = offset.wrapping_add(Bytecodes::size(Bytecodes::from_ptr(pc.cast())) as u32);
     }
 }

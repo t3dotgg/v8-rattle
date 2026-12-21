@@ -14,6 +14,8 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/counter.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Counter {
@@ -46,8 +48,8 @@ impl Counter {
     pub unsafe fn new(v: f64, f: CounterFlags, k: OneK) -> Self { Self { value: v, flags: f, one_k: k } }
 
     #[inline(always)]
-    pub unsafe fn to_f64(this: *const Self) -> *const f64 { &raw const (*this).value }
+    pub unsafe fn to_f64(&self) -> Ptr<f64> { self.value.p() }
 
     #[inline(always)]
-    pub unsafe fn to_f64_ref(this: *mut Self) -> *mut f64 { &raw mut (*this).value }
+    pub unsafe fn to_f64_ref(&self) -> Ptr<f64> { self.value.p() }
 }

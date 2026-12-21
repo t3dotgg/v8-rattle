@@ -4,35 +4,27 @@
 //
 // From test/unittests/wasm/wasm-simd-utils.cc, test/unittests/wasm/wasm-simd-utils.h
 
-use std::ptr;
-use crate::include::v8_maybe::{Dtor, NewWithZone};
+use crate::include::v8_maybe::NewWithZone;
 use crate::lib::math;
-use crate::lib::array::array;
-use crate::lib::functional::{__policy_storage, function, function_3};
+use crate::lib::functional::{__policy_storage, function, function_2};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::math::{abs, abs_f64, fabs, isnan_f64};
-use crate::lib::memory::{default_delete, unique_ptr};
-use crate::lib::type_traits::CallWithArgs;
-use crate::src::base::iterator::iterator_range;
-use crate::src::base::logging::{
-    CmpEqImpl, check, check_eq, check_eq_2, check_eq_3, check_eq_4, cmp_eq_impl_11, cmp_eq_impl_i8, v8_fatal,
-};
+use crate::lib::memory::{default_delete, make_unique_with_args_3, unique_ptr};
+use crate::src::base::logging::{check, check_eq, check_ge, check_le, v8_fatal};
 use crate::src::base::macros::bit_cast;
-use crate::src::base::numerics::safe_conversions::{
-    Do, SATURATE_FAST_OP_IS_SUPPORTED_2, SaturateFastOp, SaturatedCastImpl, saturated_cast,
+use crate::src::base::numerics::safe_conversions::{SATURATE_FAST_OP_IS_SUPPORTED_2, SaturateFastOp, saturated_cast};
+use crate::src::base::numerics::safe_conversions_impl::{
+    DstRangeRelationToSrcRangeImpl, DstRangeRelationToSrcRangeImplUnsigned,
 };
-use crate::src::base::numerics::safe_conversions_impl::Check;
 use crate::src::codegen::cpu_features::{CpuFeature, CpuFeatures};
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::common::globals::SIMD128_SIZE;
-use crate::src::common::simd128::Simd128;
-use crate::src::compiler::turboshaft::graph::{Graph, OperationIterator};
+use crate::src::compiler::turboshaft::graph::Graph;
 use crate::src::compiler::turboshaft::operations::{
-    Opcode, Operation, OperationT, Simd256BinopOp, Simd256BinopOpKind, Simd256SplatOp, Simd256SplatOpKind,
-    Simd256TernaryOp, Simd256TernaryOpKind, Simd256UnaryOp, Simd256UnaryOpKind,
+    Opcode, OperationT, Simd256BinopOp, Simd256BinopOpKind, Simd256SplatOp, Simd256SplatOpKind, Simd256TernaryOp,
+    Simd256TernaryOpKind, Simd256UnaryOp, Simd256UnaryOpKind,
 };
 use crate::src::compiler::turboshaft::wasm_revec_phase::WasmRevecVerifier;
-use crate::src::copies::base::logging::{cmp_eq_impl_isize, cmp_eq_impl_u8_u8, cmp_le_impl_f32, cmp_le_impl_f64};
 use crate::src::copies::lib::math::{signbit, signbit_f64};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
@@ -44,25 +36,16 @@ use crate::src::wasm::wasm_opcodes::{
     EXPR_I8X16_EXTRACT_LANE_S, EXPR_I8X16_SPLAT, EXPR_LOCAL_GET, EXPR_LOCAL_SET, EXPR_S128_LOAD_MEM,
     EXPR_S128_STORE_MEM, SIMD_PREFIX, WasmOpcode, WasmOpcodes,
 };
-use crate::src::wasm::wasm_value::WasmValue;
 use crate::src::zone::zone::Zone;
-use crate::test_::common::copies::src::base::logging::{cmp_eq_impl_f32, cmp_eq_impl_f64};
 use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::common::value_helper::ValueHelper;
-use crate::test_::common::wasm::wasm_macro_gen::{extract_prefixed_opcode_bytes, lane, load_store_opcode_of};
+use crate::test_::common::wasm::wasm_macro_gen::{extract_prefixed_opcode_bytes, load_store_opcode_of};
 use crate::test_::common::wasm::wasm_run_utils::{
-    CommonWasmRunner, CommonWasmRunner2, CommonWasmRunner3, TestExecutionTier, TestingModuleBuilder, WasmRunnerBase,
-    is_same_nan, is_same_nan_f32, is_same_nan_f64, test_execution_tier,
+    TestExecutionTier, is_same_nan, is_same_nan_f32, is_same_nan_f64, test_execution_tier,
 };
-use crate::test_::shared::copies::src::base::logging::cmp_ge_impl;
-use crate::test_::unittests::copies::lib::memory::make_unique_wasm_revec_verifier;
-use crate::test_::unittests::copies::src::base::logging::{
-    cmp_eq_impl_i16, cmp_eq_impl_i32_i16, cmp_eq_impl_i8_i8, cmp_eq_impl_isize_f64, cmp_ge_impl_f32,
-};
-use crate::test_::unittests::wasm::run_wasm_relaxed_simd_unittest::AddMemoryElems;
-use crate::test_::unittests::wasm::run_wasm_simd_unittest::GetVector;
 use crate::test_::unittests::wasm::wasm_runner::{WasmExecutionTestBase, WasmRunner, WasmRunner2, WasmRunner3};
 use crate::third_party::fp16::src::include::fp16::fp16::{fp16_ieee_from_fp32_value, fp16_ieee_to_fp32_value};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -76,19 +59,19 @@ pub enum ExpectedResult {
 pub struct TSSimd256VerifyScope {
     pub check_pass: bool,
     pub expected: ExpectedResult,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub verifier: unique_ptr<WasmRevecVerifier, default_delete<WasmRevecVerifier>>,
 }
 
 impl TSSimd256VerifyScope {
     #[inline]
-    pub unsafe fn verify_have_any_simd256_op(graph: *const Graph) -> bool {
-        let range = Graph::all_operations(graph);
-        let mut begin = iterator_range::begin_2(&raw const range);
-        let end = iterator_range::end_2(&raw const range);
+    pub unsafe fn verify_have_any_simd256_op(graph: Ptr<Graph>) -> bool {
+        let range = graph.all_operations();
+        let begin = range.begin();
+        let end = range.end();
         while begin.ne(end) {
-            let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
-            match (*op).opcode {
+            let op = begin.deref_const();
+            match op.opcode {
                 Opcode::Simd256Constant => return true,
                 Opcode::Simd256Extract128Lane => return true,
                 Opcode::Simd256LoadTransform => return true,
@@ -99,271 +82,279 @@ impl TSSimd256VerifyScope {
                 Opcode::Simd256Splat => return true,
                 Opcode::SimdPack128To256 => return true,
                 Opcode::Simd256Shufd => return true,
+                Opcode::Simd256Permq => return true,
                 Opcode::Simd256Shufps => return true,
                 Opcode::Simd256Unpack => return true,
                 _ => {}
             }
-            OperationIterator::<*const Graph>::inc(&raw mut begin);
+            begin.inc();
         }
         false
     }
 
+    pub unsafe fn verify_have_any_simd256_op_plain(p0: *const Graph) -> bool {
+        Self::verify_have_any_simd256_op(Ptr::new(p0))
+    }
+
     #[inline]
-    pub unsafe fn verify_have_opcode<const OPCODE: u8>(graph: *const Graph) -> bool {
-        let range = Graph::all_operations(graph);
-        let mut begin = iterator_range::begin_2(&raw const range);
-        let end = iterator_range::end_2(&raw const range);
+    pub unsafe fn verify_have_opcode<const OPCODE: u8>(graph: Ptr<Graph>) -> bool {
+        let range = graph.all_operations();
+        let begin = range.begin();
+        let end = range.end();
         while begin.ne(end) {
-            let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
-            if (*op).opcode as u8 == OPCODE {
+            let op = begin.deref_const();
+            if op.opcode as u8 == OPCODE {
                 return true;
             }
-            OperationIterator::<*const Graph>::inc(&raw mut begin);
+            begin.inc();
         }
         false
     }
 
     #[inline]
-    pub unsafe fn verify_have_op_with_kind_simd256_binop_op<const OP_KIND: u8>(graph: *const Graph) -> bool {
-        let range = Graph::all_operations(graph);
-        let mut begin = iterator_range::begin_2(&raw const range);
-        let end = iterator_range::end_2(&raw const range);
+    pub unsafe fn verify_have_op_with_kind_simd256_binop_op<const OP_KIND: u8>(graph: Ptr<Graph>) -> bool {
+        let range = graph.all_operations();
+        let begin = range.begin();
+        let end = range.end();
         while begin.ne(end) {
-            let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
-            let t_op = Operation::try_cast::<Simd256BinopOp, { OperationT::<Simd256BinopOp>::OPCODE as u8 }>(op);
+            let op = begin.deref_const();
+            let t_op = op.try_cast::<Simd256BinopOp, { OperationT::<Simd256BinopOp>::OPCODE as u8 }>();
             if !t_op.is_null() {
-                if (*t_op).kind as u8 == OP_KIND {
+                if t_op.kind as u8 == OP_KIND {
                     return true;
                 }
             }
-            OperationIterator::<*const Graph>::inc(&raw mut begin);
+            begin.inc();
         }
         false
     }
 
     #[inline]
-    pub unsafe fn verify_have_op_with_kind<const OP_KIND: u8>(graph: *const Graph) -> bool {
-        let range = Graph::all_operations(graph);
-        let mut begin = iterator_range::begin_2(&raw const range);
-        let end = iterator_range::end_2(&raw const range);
+    pub unsafe fn verify_have_op_with_kind<const OP_KIND: u8>(graph: Ptr<Graph>) -> bool {
+        let range = graph.all_operations();
+        let begin = range.begin();
+        let end = range.end();
         while begin.ne(end) {
-            let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
-            let t_op = Operation::try_cast::<Simd256SplatOp, { OperationT::<Simd256SplatOp>::OPCODE as u8 }>(op);
+            let op = begin.deref_const();
+            let t_op = op.try_cast::<Simd256SplatOp, { OperationT::<Simd256SplatOp>::OPCODE as u8 }>();
             if !t_op.is_null() {
-                if (*t_op).kind as u8 == OP_KIND {
+                if t_op.kind as u8 == OP_KIND {
                     return true;
                 }
             }
-            OperationIterator::<*const Graph>::inc(&raw mut begin);
+            begin.inc();
         }
         false
     }
 
     #[inline]
-    pub unsafe fn verify_have_op_with_kind_simd256_unary_op<const OP_KIND: u8>(graph: *const Graph) -> bool {
-        let range = Graph::all_operations(graph);
-        let mut begin = iterator_range::begin_2(&raw const range);
-        let end = iterator_range::end_2(&raw const range);
+    pub unsafe fn verify_have_op_with_kind_simd256_unary_op<const OP_KIND: u8>(graph: Ptr<Graph>) -> bool {
+        let range = graph.all_operations();
+        let begin = range.begin();
+        let end = range.end();
         while begin.ne(end) {
-            let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
-            let t_op = Operation::try_cast::<Simd256UnaryOp, { OperationT::<Simd256UnaryOp>::OPCODE as u8 }>(op);
+            let op = begin.deref_const();
+            let t_op = op.try_cast::<Simd256UnaryOp, { OperationT::<Simd256UnaryOp>::OPCODE as u8 }>();
             if !t_op.is_null() {
-                if (*t_op).kind as u8 == OP_KIND {
+                if t_op.kind as u8 == OP_KIND {
                     return true;
                 }
             }
-            OperationIterator::<*const Graph>::inc(&raw mut begin);
+            begin.inc();
         }
         false
     }
 
-    pub unsafe fn verify_have_opcode_by_pointer(graph: *const Graph) -> bool {
-        Self::verify_have_opcode::<{ Opcode::Simd256Binop as u8 }>(graph)
+    pub unsafe fn verify_have_opcode_plain_simd256_binop(p0: *const Graph) -> bool {
+        Self::verify_have_opcode::<{ Opcode::Simd256Binop as u8 }>(Ptr::new(p0))
     }
 
-    pub unsafe fn verify_have_opcode_by_pointer_simd256_constant(graph: *const Graph) -> bool {
-        Self::verify_have_opcode::<{ Opcode::Simd256Constant as u8 }>(graph)
+    pub unsafe fn verify_have_opcode_plain_simd256_constant(p0: *const Graph) -> bool {
+        Self::verify_have_opcode::<{ Opcode::Simd256Constant as u8 }>(Ptr::new(p0))
     }
 
-    pub unsafe fn verify_have_opcode_by_pointer_simd256_extract128_lane(graph: *const Graph) -> bool {
-        Self::verify_have_opcode::<{ Opcode::Simd256Extract128Lane as u8 }>(graph)
+    pub unsafe fn verify_have_opcode_plain_simd256_extract128_lane(p0: *const Graph) -> bool {
+        Self::verify_have_opcode::<{ Opcode::Simd256Extract128Lane as u8 }>(Ptr::new(p0))
     }
 
-    pub unsafe fn verify_have_opcode_by_pointer_simd256_shift(graph: *const Graph) -> bool {
-        Self::verify_have_opcode::<{ Opcode::Simd256Shift as u8 }>(graph)
+    pub unsafe fn verify_have_opcode_plain_simd256_shift(p0: *const Graph) -> bool {
+        Self::verify_have_opcode::<{ Opcode::Simd256Shift as u8 }>(Ptr::new(p0))
     }
 
-    pub unsafe fn verify_have_opcode_by_pointer_simd256_shufd(graph: *const Graph) -> bool {
-        Self::verify_have_opcode::<{ Opcode::Simd256Shufd as u8 }>(graph)
+    pub unsafe fn verify_have_opcode_plain_simd256_shufd(p0: *const Graph) -> bool {
+        Self::verify_have_opcode::<{ Opcode::Simd256Shufd as u8 }>(Ptr::new(p0))
     }
 
-    pub unsafe fn verify_have_opcode_by_pointer_simd256_shufps(graph: *const Graph) -> bool {
-        Self::verify_have_opcode::<{ Opcode::Simd256Shufps as u8 }>(graph)
+    pub unsafe fn verify_have_opcode_plain_simd256_shufps(p0: *const Graph) -> bool {
+        Self::verify_have_opcode::<{ Opcode::Simd256Shufps as u8 }>(Ptr::new(p0))
     }
 
-    pub unsafe fn verify_have_opcode_by_pointer_simd256_unary(graph: *const Graph) -> bool {
-        Self::verify_have_opcode::<{ Opcode::Simd256Unary as u8 }>(graph)
+    pub unsafe fn verify_have_opcode_plain_simd256_unary(p0: *const Graph) -> bool {
+        Self::verify_have_opcode::<{ Opcode::Simd256Unary as u8 }>(Ptr::new(p0))
     }
 
-    pub unsafe fn verify_have_opcode_by_pointer_simd256_unpack(graph: *const Graph) -> bool {
-        Self::verify_have_opcode::<{ Opcode::Simd256Unpack as u8 }>(graph)
+    pub unsafe fn verify_have_opcode_plain_simd256_unpack(p0: *const Graph) -> bool {
+        Self::verify_have_opcode::<{ Opcode::Simd256Unpack as u8 }>(Ptr::new(p0))
     }
 
-    pub unsafe fn verify_have_opcode_by_pointer_simd_pack128_to256(graph: *const Graph) -> bool {
-        Self::verify_have_opcode::<{ Opcode::SimdPack128To256 as u8 }>(graph)
+    pub unsafe fn verify_have_opcode_plain_simd_pack128_to256(p0: *const Graph) -> bool {
+        Self::verify_have_opcode::<{ Opcode::SimdPack128To256 as u8 }>(Ptr::new(p0))
     }
 
-    pub unsafe fn verify_have_op_with_kind_by_pointer(graph: *const Graph) -> bool {
-        Self::verify_have_op_with_kind_simd256_binop_op::<{ Simd256BinopOpKind::F32x8Add as u8 }>(graph)
+    pub unsafe fn verify_have_op_with_kind_plain_f32x8_add(p0: *const Graph) -> bool {
+        Self::verify_have_op_with_kind_simd256_binop_op::<{ Simd256BinopOpKind::F32x8Add as u8 }>(Ptr::new(p0))
     }
 
-    pub unsafe fn verify_have_op_with_kind_by_pointer_i32x8_add(graph: *const Graph) -> bool {
-        Self::verify_have_op_with_kind_simd256_binop_op::<{ Simd256BinopOpKind::I32x8Add as u8 }>(graph)
+    pub unsafe fn verify_have_op_with_kind_plain_i32x8_add(p0: *const Graph) -> bool {
+        Self::verify_have_op_with_kind_simd256_binop_op::<{ Simd256BinopOpKind::I32x8Add as u8 }>(Ptr::new(p0))
     }
 
-    pub unsafe fn verify_have_op_with_kind_by_pointer_simd256_splat_op(graph: *const Graph) -> bool {
-        Self::verify_have_op_with_kind::<{ Simd256SplatOpKind::F16x16 as u8 }>(graph)
+    pub unsafe fn verify_have_op_with_kind_plain_f16x16(p0: *const Graph) -> bool {
+        Self::verify_have_op_with_kind::<{ Simd256SplatOpKind::F16x16 as u8 }>(Ptr::new(p0))
     }
 
-    pub unsafe fn verify_have_op_with_kind_by_pointer_simd256_splat_op_f32x8(graph: *const Graph) -> bool {
-        Self::verify_have_op_with_kind::<{ Simd256SplatOpKind::F32x8 as u8 }>(graph)
+    pub unsafe fn verify_have_op_with_kind_plain_f32x8(p0: *const Graph) -> bool {
+        Self::verify_have_op_with_kind::<{ Simd256SplatOpKind::F32x8 as u8 }>(Ptr::new(p0))
     }
 
-    pub unsafe fn verify_have_op_with_kind_by_pointer_simd256_splat_op_f64x4(graph: *const Graph) -> bool {
-        Self::verify_have_op_with_kind::<{ Simd256SplatOpKind::F64x4 as u8 }>(graph)
+    pub unsafe fn verify_have_op_with_kind_plain_f64x4(p0: *const Graph) -> bool {
+        Self::verify_have_op_with_kind::<{ Simd256SplatOpKind::F64x4 as u8 }>(Ptr::new(p0))
     }
 
-    pub unsafe fn verify_have_op_with_kind_by_pointer_simd256_splat_op_i16x16(graph: *const Graph) -> bool {
-        Self::verify_have_op_with_kind::<{ Simd256SplatOpKind::I16x16 as u8 }>(graph)
+    pub unsafe fn verify_have_op_with_kind_plain_i16x16(p0: *const Graph) -> bool {
+        Self::verify_have_op_with_kind::<{ Simd256SplatOpKind::I16x16 as u8 }>(Ptr::new(p0))
     }
 
-    pub unsafe fn verify_have_op_with_kind_by_pointer_simd256_splat_op_i32x8(graph: *const Graph) -> bool {
-        Self::verify_have_op_with_kind::<{ Simd256SplatOpKind::I32x8 as u8 }>(graph)
+    pub unsafe fn verify_have_op_with_kind_plain_i32x8(p0: *const Graph) -> bool {
+        Self::verify_have_op_with_kind::<{ Simd256SplatOpKind::I32x8 as u8 }>(Ptr::new(p0))
     }
 
-    pub unsafe fn verify_have_op_with_kind_by_pointer_simd256_splat_op_i64x4(graph: *const Graph) -> bool {
-        Self::verify_have_op_with_kind::<{ Simd256SplatOpKind::I64x4 as u8 }>(graph)
+    pub unsafe fn verify_have_op_with_kind_plain_i64x4(p0: *const Graph) -> bool {
+        Self::verify_have_op_with_kind::<{ Simd256SplatOpKind::I64x4 as u8 }>(Ptr::new(p0))
     }
 
-    pub unsafe fn verify_have_op_with_kind_by_pointer_simd256_splat_op_i8x32(graph: *const Graph) -> bool {
-        Self::verify_have_op_with_kind::<{ Simd256SplatOpKind::I8x32 as u8 }>(graph)
+    pub unsafe fn verify_have_op_with_kind_plain_i8x32(p0: *const Graph) -> bool {
+        Self::verify_have_op_with_kind::<{ Simd256SplatOpKind::I8x32 as u8 }>(Ptr::new(p0))
     }
 
     #[inline]
-    pub unsafe fn verify_have_op_with_kind_simd256_ternary_op(graph: *const Graph) -> bool {
-        let range = Graph::all_operations(graph);
-        let mut begin = iterator_range::begin_2(&raw const range);
-        let end = iterator_range::end_2(&raw const range);
+    pub unsafe fn verify_have_op_with_kind_simd256_ternary_op(graph: Ptr<Graph>) -> bool {
+        let range = graph.all_operations();
+        let begin = range.begin();
+        let end = range.end();
         while begin.ne(end) {
-            let op = OperationIterator::<*const Graph>::deref(&raw mut begin);
-            let t_op = Operation::try_cast::<Simd256TernaryOp, { OperationT::<Simd256TernaryOp>::OPCODE as u8 }>(op);
+            let op = begin.deref_const();
+            let t_op = op.try_cast::<Simd256TernaryOp, { OperationT::<Simd256TernaryOp>::OPCODE as u8 }>();
             if !t_op.is_null() {
-                if matches!((*t_op).kind, Simd256TernaryOpKind::S256Select) {
+                if matches!(t_op.kind, Simd256TernaryOpKind::S256Select) {
                     return true;
                 }
             }
-            OperationIterator::<*const Graph>::inc(&raw mut begin);
+            begin.inc();
         }
         false
     }
 
-    pub unsafe fn verify_have_op_with_kind_by_pointer_simd256_unary_op(graph: *const Graph) -> bool {
-        Self::verify_have_op_with_kind_simd256_unary_op::<{ Simd256UnaryOpKind::F32x8SConvertI32x8 as u8 }>(graph)
+    pub unsafe fn verify_have_op_with_kind_plain_s256_select(p0: *const Graph) -> bool {
+        Self::verify_have_op_with_kind_simd256_ternary_op(Ptr::new(p0))
     }
 
-    pub unsafe fn verify_have_op_with_kind_by_pointer_simd256_unary_op_f32x8_u_convert_i32x8(
-        graph: *const Graph,
-    ) -> bool {
-        Self::verify_have_op_with_kind_simd256_unary_op::<{ Simd256UnaryOpKind::F32x8UConvertI32x8 as u8 }>(graph)
+    pub unsafe fn verify_have_op_with_kind_plain_f32x8_s_convert_i32x8(p0: *const Graph) -> bool {
+        Self::verify_have_op_with_kind_simd256_unary_op::<{ Simd256UnaryOpKind::F32x8SConvertI32x8 as u8 }>(Ptr::new(
+            p0,
+        ))
+    }
+
+    pub unsafe fn verify_have_op_with_kind_plain_f32x8_u_convert_i32x8(p0: *const Graph) -> bool {
+        Self::verify_have_op_with_kind_simd256_unary_op::<{ Simd256UnaryOpKind::F32x8UConvertI32x8 as u8 }>(Ptr::new(
+            p0,
+        ))
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        zone: *mut Zone,
-        raw_handler: *mut function_3<*const Graph>,
+        &self,
+        zone: Ptr<Zone>,
+        raw_handler: Ptr<function_2<*const Graph>>,
         expected: ExpectedResult,
     ) {
-        (*this).check_pass = false;
-        (*this).expected = expected;
-        (*this).isolate = ptr::null_mut();
-        (*this).verifier = unique_ptr::new();
+        self.m().check_pass = false;
+        self.m().expected = expected;
+        self.m().isolate = Ptr::null();
+        self.m().verifier = unique_ptr::<WasmRevecVerifier, default_delete<WasmRevecVerifier>>::new();
         rt::object!(
             function<*const __policy_storage, *const Graph>,
             handler = function::<*const __policy_storage, *const Graph>::construct_2::<
                 TSSimd256VerifyScopeClosure,
-                *mut TSSimd256VerifyScopeClosure,
-            >(
+                Ptr<TSSimd256VerifyScopeClosure>,
+            >(Ptr::to(
                 &mut rt::scoped(TSSimd256VerifyScopeClosure {
-                    raw_handler: function_3::new_copy(raw_handler),
-                    this_: this
+                    raw_handler: function_2::new_copy(raw_handler),
+                    this_: self.p()
                 })
                 .0
-            )
+            ))
         );
-        unique_ptr::assign_move_unique_ptr(
-            &raw mut (*this).verifier,
-            &mut rt::scoped(make_unique_wasm_revec_verifier(handler)).0,
-        );
-        (*this).isolate = WasmExecutionTestBase::init_isolate_once();
-        rt::dcheck!(Isolate::wasm_revec_verifier_for_test((*this).isolate).is_null());
-        Isolate::set_wasm_revec_verifier_for_test((*this).isolate, (*this).verifier.get());
+        self.verifier.assign_move::<(), (), ()>(Ptr::to(
+            &mut rt::scoped(make_unique_with_args_3::<WasmRevecVerifier, _>(handler)).0,
+        ));
+        self.m().isolate = WasmExecutionTestBase::init_isolate_once();
+        rt::dcheck!(self.isolate.wasm_revec_verifier_for_test().is_null());
+        self.isolate.set_wasm_revec_verifier_for_test(self.verifier.get());
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TSSimd256VerifyScopeClosure {
-    pub raw_handler: function_3<*const Graph>,
-    pub this_: *mut TSSimd256VerifyScope,
+    pub raw_handler: function_2<*const Graph>,
+    pub this_: Ptr<TSSimd256VerifyScope>,
 }
 
 impl TSSimd256VerifyScopeClosure {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { raw_handler: function_3::new_copy(&raw const (*other).raw_handler), this_: (*other).this_ }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { raw_handler: function_2::new_move(other.raw_handler.p()), this_: other.this_ }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { raw_handler: function_3::new_move(&raw mut (*other).raw_handler), this_: (*other).this_ }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { raw_handler: function_2::new_copy(other.raw_handler.p()), this_: other.this_ }
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, graph: *const Graph) {
-        (*(*this).this_).check_pass = function_3::call(&raw const (*this).raw_handler, graph);
+    pub unsafe fn call(&self, graph: Ptr<Graph>) {
+        self.this_.m().check_pass = self.raw_handler.call_2::<_, bool>(graph);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { function_3::destroy(&raw mut (*this).raw_handler); }
+    pub unsafe fn destroy(&self) { self.raw_handler.destroy(); }
 }
 
 impl rt::Destroy for TSSimd256VerifyScopeClosure {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TSSimd256VerifyScopeClosure) { TSSimd256VerifyScopeClosure::destroy(this) }
+    unsafe fn destroy(this: *mut TSSimd256VerifyScopeClosure) { TSSimd256VerifyScopeClosure::destroy(&*this) }
 }
 
 impl TSSimd256VerifyScope {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Isolate::set_wasm_revec_verifier_for_test((*this).isolate, ptr::null_mut());
-        check_eq_4!(
-            matches!((*this).expected, ExpectedResult::Pass),
-            (*this).check_pass,
+    pub unsafe fn destroy(&self) {
+        self.isolate.set_wasm_revec_verifier_for_test(Ptr::null());
+        check_eq!(
+            matches!(self.expected, ExpectedResult::Pass),
+            self.check_pass,
             c"expected_ == ExpectedResult::kPass == check_pass_"
         );
-        unique_ptr::<WasmRevecVerifier, default_delete<WasmRevecVerifier>>::destroy_2::<()>(&raw mut (*this).verifier);
+        self.verifier.destroy::<(), (), (), ()>();
     }
 }
 
 impl rt::Destroy for TSSimd256VerifyScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TSSimd256VerifyScope) { TSSimd256VerifyScope::destroy(this) }
+    unsafe fn destroy(this: *mut TSSimd256VerifyScope) { TSSimd256VerifyScope::destroy(&*this) }
 }
 
-rt::forward!(TSSimd256VerifyScopeClosure as NewWithZone<*const TSSimd256VerifyScopeClosure, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(TSSimd256VerifyScopeClosure as CallWithArgs<*const Graph, ()>: call(this: *const Self, graph: *const Graph) = Self::call);
-rt::forward!(TSSimd256VerifyScopeClosure as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(TSSimd256VerifyScopeClosure as NewWithZone<Ptr<TSSimd256VerifyScopeClosure>, false, (), (), (), false>: new(other: Ptr<TSSimd256VerifyScopeClosure>) -> Self = Self::new_copy);
 
 /// Generic expected value functions.
 pub unsafe fn negate_f64(a: f64) -> f64 { -a }
@@ -426,43 +417,39 @@ pub unsafe fn run_i8x16_un_op_test(
 ) {
     rt::object!(r = WasmRunner::<i32, i32>::construct(execution_tier));
     // Global to hold output.
-    let g =
-        TestingModuleBuilder::add_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_S128.to_value_type());
+    let g = r.builder().add_global(WASM_S128.to_value_type());
     // Build fn to splat test value, perform unop, and write the result.
     let value: u8 = 0;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_GLOBAL_SET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-        ]),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_GLOBAL_SET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+    ]));
     let range = ValueHelper::int8_vector();
     for x in rt::values(range.begin(), range.end()) {
-        CommonWasmRunner::<i32, i32>::call(r as *mut CommonWasmRunner<i32, i32>, x as i32);
+        r.call(x as i32);
         let expected: i8 = rt::known(expected_op)(x);
-        let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-            g,
-        ));
+        let actual = r.builder().read_global(g).to_s128();
         for i in 0..16i32 {
-            let _cmp = cmp_eq_impl_i8_i8(expected, lane!(&mut Simd128::to_i8x16(&raw const actual), i as usize));
-            rt::check!(_cmp, v8_fatal, c"expected == actual.to_i8x16()[i]");
+            check_eq!(
+                expected,
+                *Ptr::to(&mut actual.to_i8x16()).index_mut(i as usize),
+                c"expected == actual.to_i8x16()[i]"
+            );
         }
     }
 }
@@ -474,56 +461,52 @@ pub unsafe fn run_i8x16_bin_op_test_i8(
 ) {
     rt::object!(r = WasmRunner2::<i32, i8, i8>::construct(execution_tier));
     // Global to hold output.
-    let g =
-        TestingModuleBuilder::add_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_S128.to_value_type());
+    let g = r.builder().add_global(WASM_S128.to_value_type());
     // Build fn to splat test values, perform binop, and write the result.
     let value1: u8 = 0;
     let value2: u8 = 1;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            value2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp2,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_GLOBAL_SET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-        ]),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        value2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp2,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_GLOBAL_SET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+    ]));
     let range = ValueHelper::get_vector();
     for x in rt::values(range.begin(), range.end()) {
         let range_2 = ValueHelper::get_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
-            CommonWasmRunner2::<i32, i8, i8>::call(r as *mut CommonWasmRunner2<i32, i8, i8>, x, y);
+            r.call(x, y);
             let expected: i8 = rt::known(expected_op)(x, y);
-            let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                g,
-            ));
+            let actual = r.builder().read_global(g).to_s128();
             for i in 0..16i32 {
-                let _cmp = cmp_eq_impl_i8_i8(expected, lane!(&mut Simd128::to_i8x16(&raw const actual), i as usize));
-                rt::check!(_cmp, v8_fatal, c"expected == static_cast<T>(actual.to_i8x16()[i])");
+                check_eq!(
+                    expected,
+                    *Ptr::to(&mut actual.to_i8x16()).index_mut(i as usize),
+                    c"expected == static_cast<T>(actual.to_i8x16()[i])"
+                );
             }
         }
     }
@@ -536,59 +519,52 @@ pub unsafe fn run_i8x16_bin_op_test_u8(
 ) {
     rt::object!(r = WasmRunner2::<i32, u8, u8>::construct(execution_tier));
     // Global to hold output.
-    let g =
-        TestingModuleBuilder::add_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_S128.to_value_type());
+    let g = r.builder().add_global(WASM_S128.to_value_type());
     // Build fn to splat test values, perform binop, and write the result.
     let value1: u8 = 0;
     let value2: u8 = 1;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            value2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp2,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_GLOBAL_SET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-        ]),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        value2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp2,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_GLOBAL_SET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+    ]));
     let range = ValueHelper::get_vector_u8();
     for x in rt::values(range.begin(), range.end()) {
         let range_2 = ValueHelper::get_vector_u8();
         for y in rt::values(range_2.begin(), range_2.end()) {
-            CommonWasmRunner2::<i32, u8, u8>::call(r as *mut CommonWasmRunner2<i32, u8, u8>, x, y);
+            r.call(x, y);
             let expected: u8 = rt::known(expected_op)(x, y);
-            let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                g,
-            ));
+            let actual = r.builder().read_global(g).to_s128();
             for i in 0..16i32 {
-                let _cmp = cmp_eq_impl_u8_u8(
+                check_eq!(
                     expected,
-                    *array::index_mut(&mut Simd128::to_i8x16(&raw const actual), i as usize) as u8,
+                    *Ptr::to(&mut actual.to_i8x16()).index_mut(i as usize) as u8,
+                    c"expected == static_cast<T>(actual.to_i8x16()[i])"
                 );
-                rt::check!(_cmp, v8_fatal, c"expected == static_cast<T>(actual.to_i8x16()[i])");
             }
         }
     }
@@ -604,81 +580,66 @@ pub unsafe fn run_i8x16_shift_op_test(
     while shift <= 8 {
         {
             rt::object!(r = WasmRunner::<i32, i32>::construct(execution_tier));
-            let memory = TestingModuleBuilder::add_memory_elems::<i32>(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                1,
-                AddressType::I32,
-            );
-            let g_imm = TestingModuleBuilder::add_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                WASM_S128.to_value_type(),
-            );
-            let g_mem = TestingModuleBuilder::add_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                WASM_S128.to_value_type(),
-            );
+            let memory = r.builder().add_memory_elems::<i32>(1, AddressType::I32);
+            let g_imm = r.builder().add_global(WASM_S128.to_value_type());
+            let g_mem = r.builder().add_global(WASM_S128.to_value_type());
             let value: u8 = 0;
-            let simd = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+            let simd = r.allocate_local(WASM_S128.to_value_type());
             // Shift using an immediate, and shift using a value loaded from memory.
-            WasmRunnerBase::build(
-                r as *mut WasmRunnerBase,
-                initializer_list::of(&[
-                    EXPR_LOCAL_GET as u8,
-                    value,
-                    SIMD_PREFIX as u8,
-                    (extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                    ((extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                    EXPR_LOCAL_SET as u8,
-                    simd,
-                    EXPR_LOCAL_GET as u8,
-                    simd,
-                    EXPR_I32_CONST as u8,
-                    ((shift & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((shift >> 28) & ((1 << 7) - 1)) as u8,
-                    SIMD_PREFIX as u8,
-                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                    EXPR_GLOBAL_SET as u8,
-                    0,
-                    EXPR_LOCAL_GET as u8,
-                    simd,
-                    EXPR_I32_CONST as u8,
-                    0 & (1u8 << 7).wrapping_sub(1),
-                    load_store_opcode_of(MachineType::Int32(), false) as u8,
-                    0,
-                    0,
-                    SIMD_PREFIX as u8,
-                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                    EXPR_GLOBAL_SET as u8,
-                    1,
-                    EXPR_I32_CONST as u8,
-                    1 & (1u8 << 7).wrapping_sub(1),
-                ]),
-            );
-            TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0), shift);
+            r.build(initializer_list::of(&[
+                EXPR_LOCAL_GET as u8,
+                value,
+                SIMD_PREFIX as u8,
+                (extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                ((extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                EXPR_LOCAL_SET as u8,
+                simd,
+                EXPR_LOCAL_GET as u8,
+                simd,
+                EXPR_I32_CONST as u8,
+                ((shift & ((1 << 7) - 1)) | 0x80) as u8,
+                (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                ((shift >> 28) & ((1 << 7) - 1)) as u8,
+                SIMD_PREFIX as u8,
+                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                EXPR_GLOBAL_SET as u8,
+                0,
+                EXPR_LOCAL_GET as u8,
+                simd,
+                EXPR_I32_CONST as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
+                load_store_opcode_of(MachineType::Int32(), false) as u8,
+                0,
+                0,
+                SIMD_PREFIX as u8,
+                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                EXPR_GLOBAL_SET as u8,
+                1,
+                EXPR_I32_CONST as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
+            ]));
+            r.builder().write_memory(memory.add(0), shift);
             let range = ValueHelper::int8_vector();
             for x in rt::values(range.begin(), range.end()) {
-                CommonWasmRunner::<i32, i32>::call(r as *mut CommonWasmRunner<i32, i32>, x as i32);
+                r.call(x as i32);
                 let expected: i8 = rt::known(expected_op)(x, shift);
-                let actual_imm = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    g_imm,
-                ));
-                let actual_mem = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    g_mem,
-                ));
+                let actual_imm = r.builder().read_global(g_imm).to_s128();
+                let actual_mem = r.builder().read_global(g_mem).to_s128();
                 for i in 0..16i32 {
-                    let _cmp =
-                        cmp_eq_impl_i8_i8(expected, lane!(&mut Simd128::to_i8x16(&raw const actual_imm), i as usize));
-                    rt::check!(_cmp, v8_fatal, c"expected == actual_imm.to_i8x16()[i]");
-                    let _cmp =
-                        cmp_eq_impl_i8_i8(expected, lane!(&mut Simd128::to_i8x16(&raw const actual_mem), i as usize));
-                    rt::check!(_cmp, v8_fatal, c"expected == actual_mem.to_i8x16()[i]");
+                    check_eq!(
+                        expected,
+                        *Ptr::to(&mut actual_imm.to_i8x16()).index_mut(i as usize),
+                        c"expected == actual_imm.to_i8x16()[i]"
+                    );
+                    check_eq!(
+                        expected,
+                        *Ptr::to(&mut actual_mem.to_i8x16()).index_mut(i as usize),
+                        c"expected == actual_mem.to_i8x16()[i]"
+                    );
                 }
             }
         }
@@ -694,57 +655,45 @@ pub unsafe fn run_i8x16_mixed_relational_op_test(
     rt::object!(r = WasmRunner2::<i32, i32, i32>::construct(execution_tier));
     let value1: u8 = 0;
     let value2: u8 = 1;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp3 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            value2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp2,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp3,
-            EXPR_LOCAL_GET as u8,
-            temp3,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I8X16_EXTRACT_LANE_S) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I8X16_EXTRACT_LANE_S) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-        ]),
-    );
-    let _cmp = cmp_eq_impl_i8(
-        rt::known(expected_op)(-1, -1),
-        CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0xff, 0x7fff),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
+    let temp3 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I8X16_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        value2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp2,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp3,
+        EXPR_LOCAL_GET as u8,
+        temp3,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I8X16_EXTRACT_LANE_S) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I8X16_EXTRACT_LANE_S) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        0,
+    ]));
+    let _cmp = rt::known(expected_op)(-1, -1) as i32 == r.call(0xff, 0x7fff);
     rt::check!(_cmp, v8_fatal, c"expected_op(0xff, static_cast<uint8_t>(0x7fff)) == r.Call(0xff, 0x7fff)");
-    let _cmp = cmp_eq_impl_i8(
-        rt::known(expected_op)(-2, -1),
-        CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0xfe, 0x7fff),
-    );
+    let _cmp = rt::known(expected_op)(-2, -1) as i32 == r.call(0xfe, 0x7fff);
     rt::check!(_cmp, v8_fatal, c"expected_op(0xfe, static_cast<uint8_t>(0x7fff)) == r.Call(0xfe, 0x7fff)");
-    let _cmp = cmp_eq_impl_i8(
-        rt::known(expected_op)(-1, -2),
-        CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0xff, 0x7ffe),
-    );
+    let _cmp = rt::known(expected_op)(-1, -2) as i32 == r.call(0xff, 0x7ffe);
     rt::check!(_cmp, v8_fatal, c"expected_op(0xff, static_cast<uint8_t>(0x7ffe)) == r.Call(0xff, 0x7ffe)");
 }
 
@@ -755,43 +704,39 @@ pub unsafe fn run_i16x8_un_op_test(
 ) {
     rt::object!(r = WasmRunner::<i32, i32>::construct(execution_tier));
     // Global to hold output.
-    let g =
-        TestingModuleBuilder::add_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_S128.to_value_type());
+    let g = r.builder().add_global(WASM_S128.to_value_type());
     // Build fn to splat test value, perform unop, and write the result.
     let value: u8 = 0;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_GLOBAL_SET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-        ]),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_GLOBAL_SET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+    ]));
     let range = ValueHelper::int16_vector();
     for x in rt::values(range.begin(), range.end()) {
-        CommonWasmRunner::<i32, i32>::call(r as *mut CommonWasmRunner<i32, i32>, x as i32);
+        r.call(x as i32);
         let expected: i16 = rt::known(expected_op)(x);
-        let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-            g,
-        ));
+        let actual = r.builder().read_global(g).to_s128();
         for i in 0..8i32 {
-            let _cmp = cmp_eq_impl_i16(expected, lane!(&mut Simd128::to_i16x8(&raw const actual), i as usize));
-            rt::check!(_cmp, v8_fatal, c"expected == actual.to_i16x8()[i]");
+            check_eq!(
+                expected,
+                *Ptr::to(&mut actual.to_i16x8()).index_mut(i as usize),
+                c"expected == actual.to_i16x8()[i]"
+            );
         }
     }
 }
@@ -803,56 +748,52 @@ pub unsafe fn run_i16x8_bin_op_test_i16(
 ) {
     rt::object!(r = WasmRunner2::<i32, i16, i16>::construct(execution_tier));
     // Global to hold output.
-    let g =
-        TestingModuleBuilder::add_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_S128.to_value_type());
+    let g = r.builder().add_global(WASM_S128.to_value_type());
     // Build fn to splat test values, perform binop, and write the result.
     let value1: u8 = 0;
     let value2: u8 = 1;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            value2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp2,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_GLOBAL_SET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-        ]),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        value2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp2,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_GLOBAL_SET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+    ]));
     let range = ValueHelper::get_vector_i16();
     for x in rt::values(range.begin(), range.end()) {
         let range_2 = ValueHelper::get_vector_i16();
         for y in rt::values(range_2.begin(), range_2.end()) {
-            CommonWasmRunner2::<i32, i16, i16>::call(r as *mut CommonWasmRunner2<i32, i16, i16>, x, y);
+            r.call(x, y);
             let expected: i16 = rt::known(expected_op)(x, y);
-            let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                g,
-            ));
+            let actual = r.builder().read_global(g).to_s128();
             for i in 0..8i32 {
-                let _cmp = cmp_eq_impl_i16(expected, lane!(&mut Simd128::to_i16x8(&raw const actual), i as usize));
-                rt::check!(_cmp, v8_fatal, c"expected == static_cast<T>(actual.to_i16x8()[i])");
+                check_eq!(
+                    expected,
+                    *Ptr::to(&mut actual.to_i16x8()).index_mut(i as usize),
+                    c"expected == static_cast<T>(actual.to_i16x8()[i])"
+                );
             }
         }
     }
@@ -865,59 +806,52 @@ pub unsafe fn run_i16x8_bin_op_test_u16(
 ) {
     rt::object!(r = WasmRunner2::<i32, u16, u16>::construct(execution_tier));
     // Global to hold output.
-    let g =
-        TestingModuleBuilder::add_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_S128.to_value_type());
+    let g = r.builder().add_global(WASM_S128.to_value_type());
     // Build fn to splat test values, perform binop, and write the result.
     let value1: u8 = 0;
     let value2: u8 = 1;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            value2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp2,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_GLOBAL_SET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-        ]),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        value2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp2,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_GLOBAL_SET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+    ]));
     let range = ValueHelper::get_vector_u16();
     for x in rt::values(range.begin(), range.end()) {
         let range_2 = ValueHelper::get_vector_u16();
         for y in rt::values(range_2.begin(), range_2.end()) {
-            CommonWasmRunner2::<i32, u16, u16>::call(r as *mut CommonWasmRunner2<i32, u16, u16>, x, y);
+            r.call(x, y);
             let expected: u16 = rt::known(expected_op)(x, y);
-            let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                g,
-            ));
+            let actual = r.builder().read_global(g).to_s128();
             for i in 0..8i32 {
-                let _cmp = cmp_eq_impl_11(
+                check_eq!(
                     expected,
-                    *array::index_mut(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16,
+                    *Ptr::to(&mut actual.to_i16x8()).index_mut(i as usize) as u16,
+                    c"expected == static_cast<T>(actual.to_i16x8()[i])"
                 );
-                rt::check!(_cmp, v8_fatal, c"expected == static_cast<T>(actual.to_i16x8()[i])");
             }
         }
     }
@@ -933,81 +867,66 @@ pub unsafe fn run_i16x8_shift_op_test(
     while shift <= 16 {
         {
             rt::object!(r = WasmRunner::<i32, i32>::construct(execution_tier));
-            let memory = TestingModuleBuilder::add_memory_elems::<i32>(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                1,
-                AddressType::I32,
-            );
-            let g_imm = TestingModuleBuilder::add_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                WASM_S128.to_value_type(),
-            );
-            let g_mem = TestingModuleBuilder::add_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                WASM_S128.to_value_type(),
-            );
+            let memory = r.builder().add_memory_elems::<i32>(1, AddressType::I32);
+            let g_imm = r.builder().add_global(WASM_S128.to_value_type());
+            let g_mem = r.builder().add_global(WASM_S128.to_value_type());
             let value: u8 = 0;
-            let simd = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+            let simd = r.allocate_local(WASM_S128.to_value_type());
             // Shift using an immediate, and shift using a value loaded from memory.
-            WasmRunnerBase::build(
-                r as *mut WasmRunnerBase,
-                initializer_list::of(&[
-                    EXPR_LOCAL_GET as u8,
-                    value,
-                    SIMD_PREFIX as u8,
-                    (extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                    ((extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                    EXPR_LOCAL_SET as u8,
-                    simd,
-                    EXPR_LOCAL_GET as u8,
-                    simd,
-                    EXPR_I32_CONST as u8,
-                    ((shift & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((shift >> 28) & ((1 << 7) - 1)) as u8,
-                    SIMD_PREFIX as u8,
-                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                    EXPR_GLOBAL_SET as u8,
-                    0,
-                    EXPR_LOCAL_GET as u8,
-                    simd,
-                    EXPR_I32_CONST as u8,
-                    0 & (1u8 << 7).wrapping_sub(1),
-                    load_store_opcode_of(MachineType::Int32(), false) as u8,
-                    0,
-                    0,
-                    SIMD_PREFIX as u8,
-                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                    EXPR_GLOBAL_SET as u8,
-                    1,
-                    EXPR_I32_CONST as u8,
-                    1 & (1u8 << 7).wrapping_sub(1),
-                ]),
-            );
-            TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0), shift);
+            r.build(initializer_list::of(&[
+                EXPR_LOCAL_GET as u8,
+                value,
+                SIMD_PREFIX as u8,
+                (extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                ((extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                EXPR_LOCAL_SET as u8,
+                simd,
+                EXPR_LOCAL_GET as u8,
+                simd,
+                EXPR_I32_CONST as u8,
+                ((shift & ((1 << 7) - 1)) | 0x80) as u8,
+                (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                ((shift >> 28) & ((1 << 7) - 1)) as u8,
+                SIMD_PREFIX as u8,
+                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                EXPR_GLOBAL_SET as u8,
+                0,
+                EXPR_LOCAL_GET as u8,
+                simd,
+                EXPR_I32_CONST as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
+                load_store_opcode_of(MachineType::Int32(), false) as u8,
+                0,
+                0,
+                SIMD_PREFIX as u8,
+                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                EXPR_GLOBAL_SET as u8,
+                1,
+                EXPR_I32_CONST as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
+            ]));
+            r.builder().write_memory(memory.add(0), shift);
             let range = ValueHelper::int16_vector();
             for x in rt::values(range.begin(), range.end()) {
-                CommonWasmRunner::<i32, i32>::call(r as *mut CommonWasmRunner<i32, i32>, x as i32);
+                r.call(x as i32);
                 let expected: i16 = rt::known(expected_op)(x, shift);
-                let actual_imm = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    g_imm,
-                ));
-                let actual_mem = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    g_mem,
-                ));
+                let actual_imm = r.builder().read_global(g_imm).to_s128();
+                let actual_mem = r.builder().read_global(g_mem).to_s128();
                 for i in 0..8i32 {
-                    let _cmp =
-                        cmp_eq_impl_i16(expected, lane!(&mut Simd128::to_i16x8(&raw const actual_imm), i as usize));
-                    rt::check!(_cmp, v8_fatal, c"expected == actual_imm.to_i16x8()[i]");
-                    let _cmp =
-                        cmp_eq_impl_i16(expected, lane!(&mut Simd128::to_i16x8(&raw const actual_mem), i as usize));
-                    rt::check!(_cmp, v8_fatal, c"expected == actual_mem.to_i16x8()[i]");
+                    check_eq!(
+                        expected,
+                        *Ptr::to(&mut actual_imm.to_i16x8()).index_mut(i as usize),
+                        c"expected == actual_imm.to_i16x8()[i]"
+                    );
+                    check_eq!(
+                        expected,
+                        *Ptr::to(&mut actual_mem.to_i16x8()).index_mut(i as usize),
+                        c"expected == actual_mem.to_i16x8()[i]"
+                    );
                 }
             }
         }
@@ -1023,57 +942,45 @@ pub unsafe fn run_i16x8_mixed_relational_op_test(
     rt::object!(r = WasmRunner2::<i32, i32, i32>::construct(execution_tier));
     let value1: u8 = 0;
     let value2: u8 = 1;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp3 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            value2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp2,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp3,
-            EXPR_LOCAL_GET as u8,
-            temp3,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I16X8_EXTRACT_LANE_S) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I16X8_EXTRACT_LANE_S) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            0,
-        ]),
-    );
-    let _cmp = cmp_eq_impl_i32_i16(
-        rt::known(expected_op)(-1, -1),
-        CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0xffff, 0x7fffffff),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
+    let temp3 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        value2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp2,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp3,
+        EXPR_LOCAL_GET as u8,
+        temp3,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I16X8_EXTRACT_LANE_S) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I16X8_EXTRACT_LANE_S) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        0,
+    ]));
+    let _cmp = rt::known(expected_op)(-1, -1) as i32 == r.call(0xffff, 0x7fffffff);
     rt::check!(_cmp, v8_fatal, c"expected_op(0xffff, static_cast<uint16_t>(0x7fffffff)) == r.Call(0xffff, 0x7fffffff)");
-    let _cmp = cmp_eq_impl_i32_i16(
-        rt::known(expected_op)(-257, -1),
-        CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0xfeff, 0x7fffffff),
-    );
+    let _cmp = rt::known(expected_op)(-257, -1) as i32 == r.call(0xfeff, 0x7fffffff);
     rt::check!(_cmp, v8_fatal, c"expected_op(0xfeff, static_cast<uint16_t>(0x7fffffff)) == r.Call(0xfeff, 0x7fffffff)");
-    let _cmp = cmp_eq_impl_i32_i16(
-        rt::known(expected_op)(-1, -257),
-        CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0xffff, 0x7ffffeff),
-    );
+    let _cmp = rt::known(expected_op)(-1, -257) as i32 == r.call(0xffff, 0x7ffffeff);
     rt::check!(_cmp, v8_fatal, c"expected_op(0xffff, static_cast<uint16_t>(0x7ffffeff)) == r.Call(0xffff, 0x7ffffeff)");
 }
 
@@ -1084,44 +991,37 @@ pub unsafe fn run_i32x4_un_op_test(
 ) {
     rt::object!(r = WasmRunner::<i32, i32>::construct(execution_tier));
     // Global to hold output.
-    let g =
-        TestingModuleBuilder::add_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_S128.to_value_type());
+    let g = r.builder().add_global(WASM_S128.to_value_type());
     // Build fn to splat test value, perform unop, and write the result.
     let value: u8 = 0;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_GLOBAL_SET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-        ]),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_GLOBAL_SET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+    ]));
     let range = ValueHelper::int32_vector();
     for x in rt::values(range.begin(), range.end()) {
-        CommonWasmRunner::<i32, i32>::call(r as *mut CommonWasmRunner<i32, i32>, x);
+        r.call(x);
         let expected: i32 = rt::known(expected_op)(x);
-        let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-            g,
-        ));
+        let actual = r.builder().read_global(g).to_s128();
         for i in 0..4i32 {
             check_eq!(
                 expected,
-                lane!(&mut Simd128::to_i32x4(&raw const actual), i as usize),
+                *Ptr::to(&mut actual.to_i32x4()).index_mut(i as usize),
                 c"expected == actual.to_i32x4()[i]"
             );
         }
@@ -1135,57 +1035,50 @@ pub unsafe fn run_i32x4_bin_op_test(
 ) {
     rt::object!(r = WasmRunner2::<i32, i32, i32>::construct(execution_tier));
     // Global to hold output.
-    let g =
-        TestingModuleBuilder::add_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_S128.to_value_type());
+    let g = r.builder().add_global(WASM_S128.to_value_type());
     // Build fn to splat test values, perform binop, and write the result.
     let value1: u8 = 0;
     let value2: u8 = 1;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            value2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp2,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_GLOBAL_SET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-        ]),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        value2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp2,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_GLOBAL_SET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+    ]));
     let range = ValueHelper::int32_vector();
     for x in rt::values(range.begin(), range.end()) {
         let range_2 = ValueHelper::int32_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
-            CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, x, y);
+            r.call(x, y);
             let expected: i32 = rt::known(expected_op)(x, y);
-            let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                g,
-            ));
+            let actual = r.builder().read_global(g).to_s128();
             for i in 0..4i32 {
                 check_eq!(
                     expected,
-                    lane!(&mut Simd128::to_i32x4(&raw const actual), i as usize),
+                    *Ptr::to(&mut actual.to_i32x4()).index_mut(i as usize),
                     c"expected == actual.to_i32x4()[i]"
                 );
             }
@@ -1203,83 +1096,64 @@ pub unsafe fn run_i32x4_shift_op_test(
     while shift <= 32 {
         {
             rt::object!(r = WasmRunner::<i32, i32>::construct(execution_tier));
-            let memory = TestingModuleBuilder::add_memory_elems::<i32>(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                1,
-                AddressType::I32,
-            );
-            let g_imm = TestingModuleBuilder::add_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                WASM_S128.to_value_type(),
-            );
-            let g_mem = TestingModuleBuilder::add_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                WASM_S128.to_value_type(),
-            );
+            let memory = r.builder().add_memory_elems::<i32>(1, AddressType::I32);
+            let g_imm = r.builder().add_global(WASM_S128.to_value_type());
+            let g_mem = r.builder().add_global(WASM_S128.to_value_type());
             let value: u8 = 0;
-            let simd = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+            let simd = r.allocate_local(WASM_S128.to_value_type());
             // Shift using an immediate, and shift using a value loaded from memory.
-            WasmRunnerBase::build(
-                r as *mut WasmRunnerBase,
-                initializer_list::of(&[
-                    EXPR_LOCAL_GET as u8,
-                    value,
-                    SIMD_PREFIX as u8,
-                    (extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                    ((extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                    EXPR_LOCAL_SET as u8,
-                    simd,
-                    EXPR_LOCAL_GET as u8,
-                    simd,
-                    EXPR_I32_CONST as u8,
-                    ((shift & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((shift >> 28) & ((1 << 7) - 1)) as u8,
-                    SIMD_PREFIX as u8,
-                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                    EXPR_GLOBAL_SET as u8,
-                    0,
-                    EXPR_LOCAL_GET as u8,
-                    simd,
-                    EXPR_I32_CONST as u8,
-                    0 & (1u8 << 7).wrapping_sub(1),
-                    load_store_opcode_of(MachineType::Int32(), false) as u8,
-                    0,
-                    0,
-                    SIMD_PREFIX as u8,
-                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                    EXPR_GLOBAL_SET as u8,
-                    1,
-                    EXPR_I32_CONST as u8,
-                    1 & (1u8 << 7).wrapping_sub(1),
-                ]),
-            );
-            TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0), shift);
+            r.build(initializer_list::of(&[
+                EXPR_LOCAL_GET as u8,
+                value,
+                SIMD_PREFIX as u8,
+                (extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                ((extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                EXPR_LOCAL_SET as u8,
+                simd,
+                EXPR_LOCAL_GET as u8,
+                simd,
+                EXPR_I32_CONST as u8,
+                ((shift & ((1 << 7) - 1)) | 0x80) as u8,
+                (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                ((shift >> 28) & ((1 << 7) - 1)) as u8,
+                SIMD_PREFIX as u8,
+                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                EXPR_GLOBAL_SET as u8,
+                0,
+                EXPR_LOCAL_GET as u8,
+                simd,
+                EXPR_I32_CONST as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
+                load_store_opcode_of(MachineType::Int32(), false) as u8,
+                0,
+                0,
+                SIMD_PREFIX as u8,
+                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                EXPR_GLOBAL_SET as u8,
+                1,
+                EXPR_I32_CONST as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
+            ]));
+            r.builder().write_memory(memory.add(0), shift);
             let range = ValueHelper::int32_vector();
             for x in rt::values(range.begin(), range.end()) {
-                CommonWasmRunner::<i32, i32>::call(r as *mut CommonWasmRunner<i32, i32>, x);
+                r.call(x);
                 let expected: i32 = rt::known(expected_op)(x, shift);
-                let actual_imm = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    g_imm,
-                ));
-                let actual_mem = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    g_mem,
-                ));
+                let actual_imm = r.builder().read_global(g_imm).to_s128();
+                let actual_mem = r.builder().read_global(g_mem).to_s128();
                 for i in 0..4i32 {
                     check_eq!(
                         expected,
-                        lane!(&mut Simd128::to_i32x4(&raw const actual_imm), i as usize),
+                        *Ptr::to(&mut actual_imm.to_i32x4()).index_mut(i as usize),
                         c"expected == actual_imm.to_i32x4()[i]"
                     );
                     check_eq!(
                         expected,
-                        lane!(&mut Simd128::to_i32x4(&raw const actual_mem), i as usize),
+                        *Ptr::to(&mut actual_mem.to_i32x4()).index_mut(i as usize),
                         c"expected == actual_mem.to_i32x4()[i]"
                     );
                 }
@@ -1296,43 +1170,39 @@ pub unsafe fn run_i64x2_un_op_test(
 ) {
     rt::object!(r = WasmRunner::<i32, isize>::construct(execution_tier));
     // Global to hold output.
-    let g =
-        TestingModuleBuilder::add_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_S128.to_value_type());
+    let g = r.builder().add_global(WASM_S128.to_value_type());
     // Build fn to splat test value, perform unop, and write the result.
     let value: u8 = 0;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I64X2_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I64X2_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_GLOBAL_SET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-        ]),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I64X2_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I64X2_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_GLOBAL_SET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+    ]));
     let range = ValueHelper::int64_vector();
     for x in rt::values(range.begin(), range.end()) {
-        CommonWasmRunner::<i32, isize>::call(r as *mut CommonWasmRunner<i32, isize>, x);
+        r.call(x);
         let expected: isize = rt::known(expected_op)(x);
-        let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-            g,
-        ));
+        let actual = r.builder().read_global(g).to_s128();
         for i in 0..2i32 {
-            let _cmp = cmp_eq_impl_isize(expected, lane!(&mut Simd128::to_i64x2(&raw const actual), i as usize));
-            rt::check!(_cmp, v8_fatal, c"expected == actual.to_i64x2()[i]");
+            check_eq!(
+                expected,
+                *Ptr::to(&mut actual.to_i64x2()).index_mut(i as usize),
+                c"expected == actual.to_i64x2()[i]"
+            );
         }
     }
 }
@@ -1344,56 +1214,52 @@ pub unsafe fn run_i64x2_bin_op_test(
 ) {
     rt::object!(r = WasmRunner2::<i32, isize, isize>::construct(execution_tier));
     // Global to hold output.
-    let g =
-        TestingModuleBuilder::add_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_S128.to_value_type());
+    let g = r.builder().add_global(WASM_S128.to_value_type());
     // Build fn to splat test values, perform binop, and write the result.
     let value1: u8 = 0;
     let value2: u8 = 1;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I64X2_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I64X2_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            value2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_I64X2_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_I64X2_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp2,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_GLOBAL_SET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-        ]),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I64X2_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I64X2_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        value2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_I64X2_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_I64X2_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp2,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_GLOBAL_SET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+    ]));
     let range = ValueHelper::int64_vector();
     for x in rt::values(range.begin(), range.end()) {
         let range_2 = ValueHelper::int64_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
-            CommonWasmRunner2::<i32, isize, isize>::call(r as *mut CommonWasmRunner2<i32, isize, isize>, x, y);
+            r.call(x, y);
             let expected: isize = rt::known(expected_op)(x, y);
-            let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                g,
-            ));
+            let actual = r.builder().read_global(g).to_s128();
             for i in 0..2i32 {
-                let _cmp = cmp_eq_impl_isize(expected, lane!(&mut Simd128::to_i64x2(&raw const actual), i as usize));
-                rt::check!(_cmp, v8_fatal, c"expected == actual.to_i64x2()[i]");
+                check_eq!(
+                    expected,
+                    *Ptr::to(&mut actual.to_i64x2()).index_mut(i as usize),
+                    c"expected == actual.to_i64x2()[i]"
+                );
             }
         }
     }
@@ -1409,81 +1275,66 @@ pub unsafe fn run_i64x2_shift_op_test(
     while shift <= 64 {
         {
             rt::object!(r = WasmRunner::<i32, isize>::construct(execution_tier));
-            let memory = TestingModuleBuilder::add_memory_elems::<i32>(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                1,
-                AddressType::I32,
-            );
-            let g_imm = TestingModuleBuilder::add_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                WASM_S128.to_value_type(),
-            );
-            let g_mem = TestingModuleBuilder::add_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                WASM_S128.to_value_type(),
-            );
+            let memory = r.builder().add_memory_elems::<i32>(1, AddressType::I32);
+            let g_imm = r.builder().add_global(WASM_S128.to_value_type());
+            let g_mem = r.builder().add_global(WASM_S128.to_value_type());
             let value: u8 = 0;
-            let simd = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+            let simd = r.allocate_local(WASM_S128.to_value_type());
             // Shift using an immediate, and shift using a value loaded from memory.
-            WasmRunnerBase::build(
-                r as *mut WasmRunnerBase,
-                initializer_list::of(&[
-                    EXPR_LOCAL_GET as u8,
-                    value,
-                    SIMD_PREFIX as u8,
-                    (extract_prefixed_opcode_bytes(EXPR_I64X2_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                    ((extract_prefixed_opcode_bytes(EXPR_I64X2_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                    EXPR_LOCAL_SET as u8,
-                    simd,
-                    EXPR_LOCAL_GET as u8,
-                    simd,
-                    EXPR_I32_CONST as u8,
-                    ((shift & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((shift >> 28) & ((1 << 7) - 1)) as u8,
-                    SIMD_PREFIX as u8,
-                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                    EXPR_GLOBAL_SET as u8,
-                    0,
-                    EXPR_LOCAL_GET as u8,
-                    simd,
-                    EXPR_I32_CONST as u8,
-                    0 & (1u8 << 7).wrapping_sub(1),
-                    load_store_opcode_of(MachineType::Int32(), false) as u8,
-                    0,
-                    0,
-                    SIMD_PREFIX as u8,
-                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                    EXPR_GLOBAL_SET as u8,
-                    1,
-                    EXPR_I32_CONST as u8,
-                    1 & (1u8 << 7).wrapping_sub(1),
-                ]),
-            );
-            TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0), shift);
+            r.build(initializer_list::of(&[
+                EXPR_LOCAL_GET as u8,
+                value,
+                SIMD_PREFIX as u8,
+                (extract_prefixed_opcode_bytes(EXPR_I64X2_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                ((extract_prefixed_opcode_bytes(EXPR_I64X2_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                EXPR_LOCAL_SET as u8,
+                simd,
+                EXPR_LOCAL_GET as u8,
+                simd,
+                EXPR_I32_CONST as u8,
+                ((shift & ((1 << 7) - 1)) | 0x80) as u8,
+                (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                ((shift >> 28) & ((1 << 7) - 1)) as u8,
+                SIMD_PREFIX as u8,
+                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                EXPR_GLOBAL_SET as u8,
+                0,
+                EXPR_LOCAL_GET as u8,
+                simd,
+                EXPR_I32_CONST as u8,
+                0 & (1u8 << 7).wrapping_sub(1),
+                load_store_opcode_of(MachineType::Int32(), false) as u8,
+                0,
+                0,
+                SIMD_PREFIX as u8,
+                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                EXPR_GLOBAL_SET as u8,
+                1,
+                EXPR_I32_CONST as u8,
+                1 & (1u8 << 7).wrapping_sub(1),
+            ]));
+            r.builder().write_memory(memory.add(0), shift);
             let range = ValueHelper::int64_vector();
             for x in rt::values(range.begin(), range.end()) {
-                CommonWasmRunner::<i32, isize>::call(r as *mut CommonWasmRunner<i32, isize>, x);
+                r.call(x);
                 let expected: isize = rt::known(expected_op)(x, shift);
-                let actual_imm = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    g_imm,
-                ));
-                let actual_mem = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    g_mem,
-                ));
+                let actual_imm = r.builder().read_global(g_imm).to_s128();
+                let actual_mem = r.builder().read_global(g_mem).to_s128();
                 for i in 0..2i32 {
-                    let _cmp =
-                        cmp_eq_impl_isize(expected, lane!(&mut Simd128::to_i64x2(&raw const actual_imm), i as usize));
-                    rt::check!(_cmp, v8_fatal, c"expected == actual_imm.to_i64x2()[i]");
-                    let _cmp =
-                        cmp_eq_impl_isize(expected, lane!(&mut Simd128::to_i64x2(&raw const actual_mem), i as usize));
-                    rt::check!(_cmp, v8_fatal, c"expected == actual_mem.to_i64x2()[i]");
+                    check_eq!(
+                        expected,
+                        *Ptr::to(&mut actual_imm.to_i64x2()).index_mut(i as usize),
+                        c"expected == actual_imm.to_i64x2()[i]"
+                    );
+                    check_eq!(
+                        expected,
+                        *Ptr::to(&mut actual_mem.to_i64x2()).index_mut(i as usize),
+                        c"expected == actual_mem.to_i64x2()[i]"
+                    );
                 }
             }
         }
@@ -1521,12 +1372,10 @@ pub unsafe fn check_float16_lane_result_f32(x: f32, y: f32, z: f32, expected: u1
             return;
         }
         // This is expected to assert; it's useful for debugging.
-        let _cmp = cmp_eq_impl_11(expected, actual);
-        rt::check!(_cmp, v8_fatal, c"expected == actual");
+        check_eq!(expected, actual, c"expected == actual");
     } else {
         if exact {
-            let _cmp = cmp_eq_impl_11(expected, actual);
-            rt::check!(_cmp, v8_fatal, c"expected == actual");
+            check_eq!(expected, actual, c"expected == actual");
             return;
         }
         // Otherwise, perform an approximate equality test. First check for
@@ -1541,10 +1390,8 @@ pub unsafe fn check_float16_lane_result_f32(x: f32, y: f32, z: f32, expected: u1
         let abs_error = abs(f32_expected) * approximation_error;
         let min = f32_expected - abs_error;
         let max = f32_expected + abs_error;
-        let _cmp = cmp_le_impl_f32(min, f32_actual);
-        rt::check!(_cmp, v8_fatal, c"min <= f32_actual");
-        let _cmp = cmp_ge_impl_f32(max, f32_actual);
-        rt::check!(_cmp, v8_fatal, c"max >= f32_actual");
+        check_le!(min, f32_actual, c"min <= f32_actual");
+        check_ge!(max, f32_actual, c"max >= f32_actual");
     }
 }
 
@@ -1556,32 +1403,28 @@ pub unsafe fn run_f16x8_un_op_test(
 ) {
     rt::object!(r = WasmRunner::<i32, f32>::construct(execution_tier));
     // Global to hold output.
-    let g =
-        TestingModuleBuilder::add_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_S128.to_value_type());
+    let g = r.builder().add_global(WASM_S128.to_value_type());
     // Build fn to splat test value, perform unop, and write the result.
     let value: u8 = 0;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_GLOBAL_SET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-        ]),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_GLOBAL_SET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+    ]));
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
         if !platform_can_represent(x) {
@@ -1595,13 +1438,10 @@ pub unsafe fn run_f16x8_un_op_test(
         if !platform_can_represent(expected) {
             continue;
         }
-        CommonWasmRunner::<i32, f32>::call(r as *mut CommonWasmRunner<i32, f32>, x);
-        let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-            g,
-        ));
+        r.call(x);
+        let actual = r.builder().read_global(g).to_s128();
         for i in 0..8i32 {
-            let actual_lane = *array::index_mut(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
+            let actual_lane = *Ptr::to(&mut actual.to_i16x8()).index_mut(i as usize) as u16;
             check_float16_lane_result(x, x, expected, actual_lane, exact);
         }
     }
@@ -1614,43 +1454,39 @@ pub unsafe fn run_f16x8_bin_op_test(
 ) {
     rt::object!(r = WasmRunner2::<i32, f32, f32>::construct(execution_tier));
     // Global to hold output.
-    let g =
-        TestingModuleBuilder::add_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_S128.to_value_type());
+    let g = r.builder().add_global(WASM_S128.to_value_type());
     // Build fn to splat test values, perform binop, and write the result.
     let value1: u8 = 0;
     let value2: u8 = 1;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            value2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp2,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_GLOBAL_SET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-        ]),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        value2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp2,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_GLOBAL_SET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+    ]));
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
         if !platform_can_represent(x) {
@@ -1665,13 +1501,10 @@ pub unsafe fn run_f16x8_bin_op_test(
             if !platform_can_represent(expected) {
                 continue;
             }
-            CommonWasmRunner2::<i32, f32, f32>::call(r as *mut CommonWasmRunner2<i32, f32, f32>, x, y);
-            let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                g,
-            ));
+            r.call(x, y);
+            let actual = r.builder().read_global(g).to_s128();
             for i in 0..8i32 {
-                let actual_lane = *array::index_mut(&mut Simd128::to_i16x8(&raw const actual), i as usize) as u16;
+                let actual_lane = *Ptr::to(&mut actual.to_i16x8()).index_mut(i as usize) as u16;
                 // exact
                 check_float16_lane_result(x, y, expected, actual_lane, true);
             }
@@ -1686,43 +1519,39 @@ pub unsafe fn run_f16x8_compare_op_test(
 ) {
     rt::object!(r = WasmRunner2::<i32, f32, f32>::construct(execution_tier));
     // Set up global to hold mask output.
-    let g =
-        TestingModuleBuilder::add_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_S128.to_value_type());
+    let g = r.builder().add_global(WASM_S128.to_value_type());
     // Build fn to splat test values, perform compare op, and write the result.
     let value1: u8 = 0;
     let value2: u8 = 1;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            value2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp2,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_GLOBAL_SET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-        ]),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        value2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_F16X8_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp2,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_GLOBAL_SET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+    ]));
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
         if !platform_can_represent(x) {
@@ -1737,15 +1566,15 @@ pub unsafe fn run_f16x8_compare_op_test(
             if !platform_can_represent(diff) {
                 continue;
             }
-            CommonWasmRunner2::<i32, f32, f32>::call(r as *mut CommonWasmRunner2<i32, f32, f32>, x, y);
+            r.call(x, y);
             let expected: i16 = rt::known(expected_op)(fp16_ieee_from_fp32_value(x), fp16_ieee_from_fp32_value(y));
-            let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                g,
-            ));
+            let actual = r.builder().read_global(g).to_s128();
             for i in 0..8i32 {
-                let _cmp = cmp_eq_impl_i16(expected, lane!(&mut Simd128::to_i16x8(&raw const actual), i as usize));
-                rt::check!(_cmp, v8_fatal, c"expected == actual.to_i16x8()[i]");
+                check_eq!(
+                    expected,
+                    *Ptr::to(&mut actual.to_i16x8()).index_mut(i as usize),
+                    c"expected == actual.to_i16x8()[i]"
+                );
             }
         }
     }
@@ -1762,7 +1591,7 @@ pub unsafe fn is_extreme(x: f32) -> bool {
 }
 
 pub unsafe fn is_canonical_f32(actual: f32) -> bool {
-    let actual_bits = bit_cast::<u32, _>(&raw const actual);
+    let actual_bits = bit_cast::<u32, _>(actual.p());
     // Canonical NaN has quiet bit and no payload.
     (actual_bits & 0xFFC00000) == actual_bits
 }
@@ -1783,17 +1612,16 @@ pub unsafe fn check_float_result(x: f32, y: f32, expected: f32, actual: f32, exa
             return;
         }
         // This is expected to assert; it's useful for debugging.
-        check_eq_2!(
-            bit_cast::<u32, _>(&raw const expected),
-            bit_cast::<u32, _>(&raw const actual),
+        check_eq!(
+            bit_cast::<u32, _>(expected.p()),
+            bit_cast::<u32, _>(actual.p()),
             c"base::bit_cast<uint32_t>(expected) == base::bit_cast<uint32_t>(actual)"
         );
     } else {
         if exact {
-            let _cmp = cmp_eq_impl_f32(expected, actual);
-            rt::check!(_cmp, v8_fatal, c"expected == actual");
+            check_eq!(expected, actual, c"expected == actual");
             // The sign of 0's must match.
-            check_eq_4!(signbit(expected), signbit(actual), c"std::signbit(expected) == std::signbit(actual)");
+            check_eq!(signbit(expected), signbit(actual), c"std::signbit(expected) == std::signbit(actual)");
             return;
         }
         // Otherwise, perform an approximate equality test. First check for
@@ -1806,10 +1634,8 @@ pub unsafe fn check_float_result(x: f32, y: f32, expected: f32, actual: f32, exa
         let abs_error = abs(expected) * approximation_error;
         let min = expected - abs_error;
         let max = expected + abs_error;
-        let _cmp = cmp_le_impl_f32(min, actual);
-        rt::check!(_cmp, v8_fatal, c"min <= actual");
-        let _cmp = cmp_ge_impl_f32(max, actual);
-        rt::check!(_cmp, v8_fatal, c"max >= actual");
+        check_le!(min, actual, c"min <= actual");
+        check_ge!(max, actual, c"max >= actual");
     }
 }
 
@@ -1821,32 +1647,28 @@ pub unsafe fn run_f32x4_un_op_test(
 ) {
     rt::object!(r = WasmRunner::<i32, f32>::construct(execution_tier));
     // Global to hold output.
-    let g =
-        TestingModuleBuilder::add_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_S128.to_value_type());
+    let g = r.builder().add_global(WASM_S128.to_value_type());
     // Build fn to splat test value, perform unop, and write the result.
     let value: u8 = 0;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_GLOBAL_SET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-        ]),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_GLOBAL_SET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+    ]));
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
         if !platform_can_represent(x) {
@@ -1860,20 +1682,17 @@ pub unsafe fn run_f32x4_un_op_test(
         if !platform_can_represent(expected) {
             continue;
         }
-        CommonWasmRunner::<i32, f32>::call(r as *mut CommonWasmRunner<i32, f32>, x);
-        let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-            g,
-        ));
+        r.call(x);
+        let actual = r.builder().read_global(g).to_s128();
         for i in 0..4i32 {
-            let actual_lane = lane!(&mut Simd128::to_f32x4(&raw const actual), i as usize);
+            let actual_lane = *Ptr::to(&mut actual.to_f32x4()).index_mut(i as usize);
             check_float_result(x, x, expected, actual_lane, exact);
         }
     }
     let mut f: usize = 0;
     while f < rt::len(NAN_TEST_ARRAY.p()) {
         'next: {
-            let x = bit_cast::<f32, _>((NAN_TEST_ARRAY.p() as *const u32).add(f));
+            let x = bit_cast::<f32, _>(NAN_TEST_ARRAY.p().cast::<u32>().add(f));
             if !platform_can_represent(x) {
                 break 'next;
             }
@@ -1885,13 +1704,10 @@ pub unsafe fn run_f32x4_un_op_test(
             if !platform_can_represent(expected) {
                 break 'next;
             }
-            CommonWasmRunner::<i32, f32>::call(r as *mut CommonWasmRunner<i32, f32>, x);
-            let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                g,
-            ));
+            r.call(x);
+            let actual = r.builder().read_global(g).to_s128();
             for i in 0..4i32 {
-                let actual_lane = lane!(&mut Simd128::to_f32x4(&raw const actual), i as usize);
+                let actual_lane = *Ptr::to(&mut actual.to_f32x4()).index_mut(i as usize);
                 check_float_result(x, x, expected, actual_lane, exact);
             }
         }
@@ -1921,43 +1737,39 @@ pub unsafe fn run_f32x4_bin_op_test(
 ) {
     rt::object!(r = WasmRunner2::<i32, f32, f32>::construct(execution_tier));
     // Global to hold output.
-    let g =
-        TestingModuleBuilder::add_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_S128.to_value_type());
+    let g = r.builder().add_global(WASM_S128.to_value_type());
     // Build fn to splat test values, perform binop, and write the result.
     let value1: u8 = 0;
     let value2: u8 = 1;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            value2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp2,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_GLOBAL_SET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-        ]),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        value2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp2,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_GLOBAL_SET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+    ]));
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
         if !platform_can_represent(x) {
@@ -1975,13 +1787,10 @@ pub unsafe fn run_f32x4_bin_op_test(
             if !platform_can_represent(expected) {
                 continue;
             }
-            CommonWasmRunner2::<i32, f32, f32>::call(r as *mut CommonWasmRunner2<i32, f32, f32>, x, y);
-            let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                g,
-            ));
+            r.call(x, y);
+            let actual = r.builder().read_global(g).to_s128();
             for i in 0..4i32 {
-                let actual_lane = lane!(&mut Simd128::to_f32x4(&raw const actual), i as usize);
+                let actual_lane = *Ptr::to(&mut actual.to_f32x4()).index_mut(i as usize);
                 // exact
                 check_float_result(x, y, expected, actual_lane, true);
             }
@@ -1990,14 +1799,14 @@ pub unsafe fn run_f32x4_bin_op_test(
     let mut f: usize = 0;
     while f < rt::len(NAN_TEST_ARRAY.p()) {
         'next: {
-            let x = bit_cast::<f32, _>((NAN_TEST_ARRAY.p() as *const u32).add(f));
+            let x = bit_cast::<f32, _>(NAN_TEST_ARRAY.p().cast::<u32>().add(f));
             if !platform_can_represent(x) {
                 break 'next;
             }
             let mut j: usize = 0;
             while j < rt::len(NAN_TEST_ARRAY.p()) {
                 'next2: {
-                    let y = bit_cast::<f32, _>((NAN_TEST_ARRAY.p() as *const u32).add(j));
+                    let y = bit_cast::<f32, _>(NAN_TEST_ARRAY.p().cast::<u32>().add(j));
                     if !platform_can_represent(y) {
                         break 'next2;
                     }
@@ -2008,13 +1817,10 @@ pub unsafe fn run_f32x4_bin_op_test(
                     if !platform_can_represent(expected) {
                         break 'next2;
                     }
-                    CommonWasmRunner2::<i32, f32, f32>::call(r as *mut CommonWasmRunner2<i32, f32, f32>, x, y);
-                    let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                        g,
-                    ));
+                    r.call(x, y);
+                    let actual = r.builder().read_global(g).to_s128();
                     for i in 0..4i32 {
-                        let actual_lane = lane!(&mut Simd128::to_f32x4(&raw const actual), i as usize);
+                        let actual_lane = *Ptr::to(&mut actual.to_f32x4()).index_mut(i as usize);
                         // exact
                         check_float_result(x, y, expected, actual_lane, true);
                     }
@@ -2033,43 +1839,39 @@ pub unsafe fn run_f32x4_compare_op_test(
 ) {
     rt::object!(r = WasmRunner2::<i32, f32, f32>::construct(execution_tier));
     // Set up global to hold mask output.
-    let g =
-        TestingModuleBuilder::add_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_S128.to_value_type());
+    let g = r.builder().add_global(WASM_S128.to_value_type());
     // Build fn to splat test values, perform compare op, and write the result.
     let value1: u8 = 0;
     let value2: u8 = 1;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            value2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp2,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_GLOBAL_SET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-        ]),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        value2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp2,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_GLOBAL_SET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+    ]));
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
         if !platform_can_represent(x) {
@@ -2084,16 +1886,13 @@ pub unsafe fn run_f32x4_compare_op_test(
             if !platform_can_represent(diff) {
                 continue;
             }
-            CommonWasmRunner2::<i32, f32, f32>::call(r as *mut CommonWasmRunner2<i32, f32, f32>, x, y);
+            r.call(x, y);
             let expected: i32 = rt::known(expected_op)(x, y);
-            let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                g,
-            ));
+            let actual = r.builder().read_global(g).to_s128();
             for i in 0..4i32 {
                 check_eq!(
                     expected,
-                    lane!(&mut Simd128::to_i32x4(&raw const actual), i as usize),
+                    *Ptr::to(&mut actual.to_i32x4()).index_mut(i as usize),
                     c"expected == actual.to_i32x4()[i]"
                 );
             }
@@ -2110,7 +1909,7 @@ pub unsafe fn is_extreme_f64(x: f64) -> bool {
 }
 
 pub unsafe fn is_canonical_f64(actual: f64) -> bool {
-    let actual_bits = bit_cast::<usize, _>(&raw const actual);
+    let actual_bits = bit_cast::<usize, _>(actual.p());
     // Canonical NaN has quiet bit and no payload.
     (actual_bits & 0xFFF8000000000000) == actual_bits
 }
@@ -2131,17 +1930,16 @@ pub unsafe fn check_double_result(x: f64, y: f64, expected: f64, actual: f64, ex
             return;
         }
         // This is expected to assert; it's useful for debugging.
-        check_eq_3!(
-            bit_cast::<usize, _>(&raw const expected),
-            bit_cast::<usize, _>(&raw const actual),
+        check_eq!(
+            bit_cast::<usize, _>(expected.p()),
+            bit_cast::<usize, _>(actual.p()),
             c"base::bit_cast<uint64_t>(expected) == base::bit_cast<uint64_t>(actual)"
         );
     } else {
         if exact {
-            let _cmp = cmp_eq_impl_f64(expected, actual);
-            rt::check!(_cmp, v8_fatal, c"expected == actual");
+            check_eq!(expected, actual, c"expected == actual");
             // The sign of 0's must match.
-            check_eq_4!(signbit_f64(expected), signbit_f64(actual), c"std::signbit(expected) == std::signbit(actual)");
+            check_eq!(signbit_f64(expected), signbit_f64(actual), c"std::signbit(expected) == std::signbit(actual)");
             return;
         }
         // Otherwise, perform an approximate equality test. First check for
@@ -2154,10 +1952,8 @@ pub unsafe fn check_double_result(x: f64, y: f64, expected: f64, actual: f64, ex
         let abs_error = abs_f64(expected) * approximation_error;
         let min = expected - abs_error;
         let max = expected + abs_error;
-        let _cmp = cmp_le_impl_f64(min, actual);
-        rt::check!(_cmp, v8_fatal, c"min <= actual");
-        let _cmp = cmp_ge_impl(max, actual);
-        rt::check!(_cmp, v8_fatal, c"max >= actual");
+        check_le!(min, actual, c"min <= actual");
+        check_ge!(max, actual, c"max >= actual");
     }
 }
 
@@ -2169,32 +1965,28 @@ pub unsafe fn run_f64x2_un_op_test(
 ) {
     rt::object!(r = WasmRunner::<i32, f64>::construct(execution_tier));
     // Global to hold output.
-    let g =
-        TestingModuleBuilder::add_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_S128.to_value_type());
+    let g = r.builder().add_global(WASM_S128.to_value_type());
     // Build fn to splat test value, perform unop, and write the result.
     let value: u8 = 0;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_GLOBAL_SET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-        ]),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_GLOBAL_SET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+    ]));
     let range = ValueHelper::float64_vector();
     for x in rt::values(range.begin(), range.end()) {
         if !platform_can_represent(x) {
@@ -2208,20 +2000,17 @@ pub unsafe fn run_f64x2_un_op_test(
         if !platform_can_represent(expected) {
             continue;
         }
-        CommonWasmRunner::<i32, f64>::call(r as *mut CommonWasmRunner<i32, f64>, x);
-        let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-            g,
-        ));
+        r.call(x);
+        let actual = r.builder().read_global(g).to_s128();
         for i in 0..2i32 {
-            let actual_lane = lane!(&mut Simd128::to_f64x2(&raw const actual), i as usize);
+            let actual_lane = *Ptr::to(&mut actual.to_f64x2()).index_mut(i as usize);
             check_double_result(x, x, expected, actual_lane, exact);
         }
     }
     let mut d: usize = 0;
     while d < rt::len(DOUBLE_NAN_TEST_ARRAY.p()) {
         'next: {
-            let x = bit_cast::<f64, _>((DOUBLE_NAN_TEST_ARRAY.p() as *const usize).add(d));
+            let x = bit_cast::<f64, _>(DOUBLE_NAN_TEST_ARRAY.p().cast::<usize>().add(d));
             if !platform_can_represent(x) {
                 break 'next;
             }
@@ -2233,13 +2022,10 @@ pub unsafe fn run_f64x2_un_op_test(
             if !platform_can_represent(expected) {
                 break 'next;
             }
-            CommonWasmRunner::<i32, f64>::call(r as *mut CommonWasmRunner<i32, f64>, x);
-            let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                g,
-            ));
+            r.call(x);
+            let actual = r.builder().read_global(g).to_s128();
             for i in 0..2i32 {
-                let actual_lane = lane!(&mut Simd128::to_f64x2(&raw const actual), i as usize);
+                let actual_lane = *Ptr::to(&mut actual.to_f64x2()).index_mut(i as usize);
                 check_double_result(x, x, expected, actual_lane, exact);
             }
         }
@@ -2254,43 +2040,39 @@ pub unsafe fn run_f64x2_bin_op_test(
 ) {
     rt::object!(r = WasmRunner2::<i32, f64, f64>::construct(execution_tier));
     // Global to hold output.
-    let g =
-        TestingModuleBuilder::add_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_S128.to_value_type());
+    let g = r.builder().add_global(WASM_S128.to_value_type());
     // Build fn to splat test value, perform binop, and write the result.
     let value1: u8 = 0;
     let value2: u8 = 1;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            value2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp2,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_GLOBAL_SET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-        ]),
-    );
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        value2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp2,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_GLOBAL_SET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+    ]));
     let range = ValueHelper::float64_vector();
     for x in rt::values(range.begin(), range.end()) {
         if !platform_can_represent(x) {
@@ -2308,13 +2090,10 @@ pub unsafe fn run_f64x2_bin_op_test(
             if !platform_can_represent(expected) {
                 continue;
             }
-            CommonWasmRunner2::<i32, f64, f64>::call(r as *mut CommonWasmRunner2<i32, f64, f64>, x, y);
-            let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                g,
-            ));
+            r.call(x, y);
+            let actual = r.builder().read_global(g).to_s128();
             for i in 0..2i32 {
-                let actual_lane = lane!(&mut Simd128::to_f64x2(&raw const actual), i as usize);
+                let actual_lane = *Ptr::to(&mut actual.to_f64x2()).index_mut(i as usize);
                 // exact
                 check_double_result(x, y, expected, actual_lane, true);
             }
@@ -2323,14 +2102,14 @@ pub unsafe fn run_f64x2_bin_op_test(
     let mut d: usize = 0;
     while d < rt::len(DOUBLE_NAN_TEST_ARRAY.p()) {
         'next: {
-            let x = bit_cast::<f64, _>((DOUBLE_NAN_TEST_ARRAY.p() as *const usize).add(d));
+            let x = bit_cast::<f64, _>(DOUBLE_NAN_TEST_ARRAY.p().cast::<usize>().add(d));
             if !platform_can_represent(x) {
                 break 'next;
             }
             let mut j: usize = 0;
             while j < rt::len(DOUBLE_NAN_TEST_ARRAY.p()) {
                 'next2: {
-                    let y = bit_cast::<f64, _>((DOUBLE_NAN_TEST_ARRAY.p() as *const usize).add(j));
+                    let y = bit_cast::<f64, _>(DOUBLE_NAN_TEST_ARRAY.p().cast::<usize>().add(j));
                     let expected: f64 = rt::known(expected_op)(x, y);
                     if !platform_can_represent(expected) {
                         break 'next2;
@@ -2338,13 +2117,10 @@ pub unsafe fn run_f64x2_bin_op_test(
                     if should_skip_testing_constants_f64(opcode, x, y) {
                         break 'next2;
                     }
-                    CommonWasmRunner2::<i32, f64, f64>::call(r as *mut CommonWasmRunner2<i32, f64, f64>, x, y);
-                    let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                        g,
-                    ));
+                    r.call(x, y);
+                    let actual = r.builder().read_global(g).to_s128();
                     for i in 0..2i32 {
-                        let actual_lane = lane!(&mut Simd128::to_f64x2(&raw const actual), i as usize);
+                        let actual_lane = *Ptr::to(&mut actual.to_f64x2()).index_mut(i as usize);
                         // exact
                         check_double_result(x, y, expected, actual_lane, true);
                     }
@@ -2363,55 +2139,51 @@ pub unsafe fn run_f64x2_compare_op_test(
 ) {
     rt::object!(r = WasmRunner2::<i32, f64, f64>::construct(execution_tier));
     // Set up global to hold mask output.
-    let g =
-        TestingModuleBuilder::add_global(WasmRunnerBase::builder(r as *mut WasmRunnerBase), WASM_S128.to_value_type());
+    let g = r.builder().add_global(WASM_S128.to_value_type());
     // Build fn to splat test values, perform compare op, and write the result.
     let value1: u8 = 0;
     let value2: u8 = 1;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
     // Make the lanes of each temp compare differently:
     // temp1 = y, x and temp2 = y, y.
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_LOCAL_GET as u8,
-            value1,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            value2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_F64X2_REPLACE_LANE) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_F64X2_REPLACE_LANE) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            1,
-            EXPR_LOCAL_SET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            value2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_SET as u8,
-            temp2,
-            EXPR_LOCAL_GET as u8,
-            temp1,
-            EXPR_LOCAL_GET as u8,
-            temp2,
-            SIMD_PREFIX as u8,
-            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-            EXPR_GLOBAL_SET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            1 & (1u8 << 7).wrapping_sub(1),
-        ]),
-    );
+    r.build(initializer_list::of(&[
+        EXPR_LOCAL_GET as u8,
+        value1,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        value2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_F64X2_REPLACE_LANE) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_F64X2_REPLACE_LANE) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        1,
+        EXPR_LOCAL_SET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        value2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(EXPR_F64X2_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_SET as u8,
+        temp2,
+        EXPR_LOCAL_GET as u8,
+        temp1,
+        EXPR_LOCAL_GET as u8,
+        temp2,
+        SIMD_PREFIX as u8,
+        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+        EXPR_GLOBAL_SET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        1 & (1u8 << 7).wrapping_sub(1),
+    ]));
     let range = ValueHelper::float64_vector();
     for x in rt::values(range.begin(), range.end()) {
         if !platform_can_represent(x) {
@@ -2426,37 +2198,23 @@ pub unsafe fn run_f64x2_compare_op_test(
             if !platform_can_represent(diff) {
                 continue;
             }
-            CommonWasmRunner2::<i32, f64, f64>::call(r as *mut CommonWasmRunner2<i32, f64, f64>, x, y);
+            r.call(x, y);
             let expected0: isize = rt::known(expected_op)(x, y);
             let expected1: isize = rt::known(expected_op)(y, y);
-            let actual = WasmValue::to_s128(&TestingModuleBuilder::read_global(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                g,
-            ));
-            let _cmp = cmp_eq_impl_isize(expected0, lane!(&mut Simd128::to_i64x2(&raw const actual), 0));
-            rt::check!(_cmp, v8_fatal, c"expected0 == actual.to_i64x2()[0]");
-            let _cmp = cmp_eq_impl_isize(expected1, lane!(&mut Simd128::to_i64x2(&raw const actual), 1));
-            rt::check!(_cmp, v8_fatal, c"expected1 == actual.to_i64x2()[1]");
+            let actual = r.builder().read_global(g).to_s128();
+            check_eq!(expected0, *Ptr::to(&mut actual.to_i64x2()).index_mut(0), c"expected0 == actual.to_i64x2()[0]");
+            check_eq!(expected1, *Ptr::to(&mut actual.to_i64x2()).index_mut(1), c"expected1 == actual.to_i64x2()[1]");
         }
     }
 }
 
-pub unsafe fn run_i8x32_bin_op_revec_test<T: Copy>(opcode: WasmOpcode, expected_op: Option<unsafe fn(T, T) -> T>)
-where
-    TestingModuleBuilder: AddMemoryElems<T>,
-    ValueHelper: GetVector<T>,
-    T: CmpEqImpl<T>,
-{
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+pub unsafe fn run_i8x32_bin_op_revec_test_i8(opcode: WasmOpcode, expected_op: Option<unsafe fn(i8, i8) -> i8>) {
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner3::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = <TestingModuleBuilder as AddMemoryElems<T>>::add_memory_elems(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        96,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<i8>(96, AddressType::I32);
     // Build fn perform binary operation on two 256 bit vectors a and b,
     // store the result in c:
     //   simd128 *a,*b,*c;
@@ -2465,243 +2223,307 @@ where
     let param1: u8 = 0;
     let param2: u8 = 1;
     let param3: u8 = 2;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_binop
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp1,
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp2,
-                EXPR_LOCAL_GET as u8,
-                param3,
-                EXPR_LOCAL_GET as u8,
-                temp1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param3,
-                EXPR_LOCAL_GET as u8,
-                temp2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
-    let range = <ValueHelper as GetVector<T>>::get_vector();
+    let range = ValueHelper::get_vector();
     for x in rt::values(range.begin(), range.end()) {
-        let range_2 = <ValueHelper as GetVector<T>>::get_vector();
+        let range_2 = ValueHelper::get_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
             for i in 0..16i32 {
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset(i as isize),
-                    x,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 16) as isize),
-                    x,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 32) as isize),
-                    y,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 48) as isize),
-                    y,
-                );
+                r.builder().write_memory(memory.offset(i as isize), x);
+                r.builder().write_memory(memory.offset((i + 16) as isize), x);
+                r.builder().write_memory(memory.offset((i + 32) as isize), y);
+                r.builder().write_memory(memory.offset((i + 48) as isize), y);
             }
-            CommonWasmRunner3::<i32, i32, i32>::call(r as *mut CommonWasmRunner3<i32, i32, i32>, 0, 32, 64);
-            let expected: T = rt::known(expected_op)(x, y);
+            r.call(0, 32, 64);
+            let expected: i8 = rt::known(expected_op)(x, y);
             for i in 0..16i32 {
-                let _cmp = <T as CmpEqImpl<T>>::cmp_eq_impl(expected, *memory.offset((i + 64) as isize));
-                rt::check!(_cmp, v8_fatal, c"expected == memory[i + 64]");
-                let _cmp = <T as CmpEqImpl<T>>::cmp_eq_impl(expected, *memory.offset((i + 80) as isize));
-                rt::check!(_cmp, v8_fatal, c"expected == memory[i + 80]");
+                check_eq!(expected, *memory.offset((i + 64) as isize), c"expected == memory[i + 64]");
+                check_eq!(expected, *memory.offset((i + 80) as isize), c"expected == memory[i + 80]");
+            }
+        }
+    }
+}
+
+pub unsafe fn run_i8x32_bin_op_revec_test_u8(opcode: WasmOpcode, expected_op: Option<unsafe fn(u8, u8) -> u8>) {
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
+    if !CpuFeatures::is_supported(CpuFeature::AVX2) {
+        return;
+    }
+    rt::object!(r = WasmRunner3::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
+    let memory = r.builder().add_memory_elems::<u8>(96, AddressType::I32);
+    // Build fn perform binary operation on two 256 bit vectors a and b,
+    // store the result in c:
+    //   simd128 *a,*b,*c;
+    //   *c = *a bin_op *b;
+    //   *(c+1) = *(a+1) bin_op *(b+1);
+    let param1: u8 = 0;
+    let param2: u8 = 1;
+    let param3: u8 = 2;
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
+    let offset: u8 = 16;
+    {
+        rt::local!(ts_scope, TSSimd256VerifyScope);
+        {
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_binop
+                ))
+            );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
+        }
+        let _ts_scope = rt::guard(ts_scope);
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
+    }
+    let range = ValueHelper::get_vector_u8();
+    for x in rt::values(range.begin(), range.end()) {
+        let range_2 = ValueHelper::get_vector_u8();
+        for y in rt::values(range_2.begin(), range_2.end()) {
+            for i in 0..16i32 {
+                r.builder().write_memory(memory.offset(i as isize), x);
+                r.builder().write_memory(memory.offset((i + 16) as isize), x);
+                r.builder().write_memory(memory.offset((i + 32) as isize), y);
+                r.builder().write_memory(memory.offset((i + 48) as isize), y);
+            }
+            r.call(0, 32, 64);
+            let expected: u8 = rt::known(expected_op)(x, y);
+            for i in 0..16i32 {
+                check_eq!(expected, *memory.offset((i + 64) as isize), c"expected == memory[i + 64]");
+                check_eq!(expected, *memory.offset((i + 80) as isize), c"expected == memory[i + 80]");
             }
         }
     }
 }
 
 pub unsafe fn run_i16x16_un_op_revec_test(opcode: WasmOpcode, expected_op: Option<unsafe fn(i16) -> i16>) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner2::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<i16>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        32,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<i16>(32, AddressType::I32);
     // Build fn to load an I16x16 vector with test value, perform unop, and write
     // the result to another array.
     let param1: u8 = 0;
     let param2: u8 = 1;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer_simd256_unary),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_unary
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp1,
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp2,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                EXPR_LOCAL_GET as u8,
-                temp1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                EXPR_LOCAL_GET as u8,
-                temp2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
     let range = ValueHelper::int16_vector();
     for x in rt::values(range.begin(), range.end()) {
-        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(1), x);
-        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(10), x);
-        CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0, 32);
+        r.builder().write_memory(memory.add(1), x);
+        r.builder().write_memory(memory.add(10), x);
+        r.call(0, 32);
         let expected: i16 = rt::known(expected_op)(x);
-        let _cmp = cmp_eq_impl_i16(expected, *memory.add(17));
-        rt::check!(_cmp, v8_fatal, c"expected == memory[17]");
-        let _cmp = cmp_eq_impl_i16(expected, *memory.add(26));
-        rt::check!(_cmp, v8_fatal, c"expected == memory[26]");
+        check_eq!(expected, *memory.add(17), c"expected == memory[17]");
+        check_eq!(expected, *memory.add(26), c"expected == memory[26]");
     }
 }
 
-pub unsafe fn run_i16x16_bin_op_revec_test<T: Copy>(opcode: WasmOpcode, expected_op: Option<unsafe fn(T, T) -> T>)
-where
-    ValueHelper: GetVector<T>,
-    T: CmpEqImpl<T>,
-{
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+pub unsafe fn run_i16x16_bin_op_revec_test_i16(opcode: WasmOpcode, expected_op: Option<unsafe fn(i16, i16) -> i16>) {
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner3::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<T>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        48,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<i16>(48, AddressType::I32);
     // Build fn perform binary operation on two 256 bit vectors a and b,
     // store the result in c:
     //   simd128 *a,*b,*c;
@@ -2710,131 +2532,217 @@ where
     let param1: u8 = 0;
     let param2: u8 = 1;
     let param3: u8 = 2;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_binop
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp1,
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp2,
-                EXPR_LOCAL_GET as u8,
-                param3,
-                EXPR_LOCAL_GET as u8,
-                temp1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param3,
-                EXPR_LOCAL_GET as u8,
-                temp2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
-    let range = <ValueHelper as GetVector<T>>::get_vector();
+    let range = ValueHelper::get_vector_i16();
     for x in rt::values(range.begin(), range.end()) {
-        let range_2 = <ValueHelper as GetVector<T>>::get_vector();
+        let range_2 = ValueHelper::get_vector_i16();
         for y in rt::values(range_2.begin(), range_2.end()) {
             for i in 0..8i32 {
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset(i as isize),
-                    x,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 8) as isize),
-                    x,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 16) as isize),
-                    y,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 24) as isize),
-                    y,
-                );
+                r.builder().write_memory(memory.offset(i as isize), x);
+                r.builder().write_memory(memory.offset((i + 8) as isize), x);
+                r.builder().write_memory(memory.offset((i + 16) as isize), y);
+                r.builder().write_memory(memory.offset((i + 24) as isize), y);
             }
-            CommonWasmRunner3::<i32, i32, i32>::call(r as *mut CommonWasmRunner3<i32, i32, i32>, 0, 32, 64);
-            let expected: T = rt::known(expected_op)(x, y);
+            r.call(0, 32, 64);
+            let expected: i16 = rt::known(expected_op)(x, y);
             for i in 0..8i32 {
-                let _cmp = <T as CmpEqImpl<T>>::cmp_eq_impl(expected, *memory.offset((i + 32) as isize));
-                rt::check!(_cmp, v8_fatal, c"expected == memory[i + 32]");
-                let _cmp = <T as CmpEqImpl<T>>::cmp_eq_impl(expected, *memory.offset((i + 40) as isize));
-                rt::check!(_cmp, v8_fatal, c"expected == memory[i + 40]");
+                check_eq!(expected, *memory.offset((i + 32) as isize), c"expected == memory[i + 32]");
+                check_eq!(expected, *memory.offset((i + 40) as isize), c"expected == memory[i + 40]");
+            }
+        }
+    }
+}
+
+pub unsafe fn run_i16x16_bin_op_revec_test_u16(opcode: WasmOpcode, expected_op: Option<unsafe fn(u16, u16) -> u16>) {
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
+    if !CpuFeatures::is_supported(CpuFeature::AVX2) {
+        return;
+    }
+    rt::object!(r = WasmRunner3::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
+    let memory = r.builder().add_memory_elems::<u16>(48, AddressType::I32);
+    // Build fn perform binary operation on two 256 bit vectors a and b,
+    // store the result in c:
+    //   simd128 *a,*b,*c;
+    //   *c = *a bin_op *b;
+    //   *(c+1) = *(a+1) bin_op *(b+1);
+    let param1: u8 = 0;
+    let param2: u8 = 1;
+    let param3: u8 = 2;
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
+    let offset: u8 = 16;
+    {
+        rt::local!(ts_scope, TSSimd256VerifyScope);
+        {
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_binop
+                ))
+            );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
+        }
+        let _ts_scope = rt::guard(ts_scope);
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
+    }
+    let range = ValueHelper::get_vector_u16();
+    for x in rt::values(range.begin(), range.end()) {
+        let range_2 = ValueHelper::get_vector_u16();
+        for y in rt::values(range_2.begin(), range_2.end()) {
+            for i in 0..8i32 {
+                r.builder().write_memory(memory.offset(i as isize), x);
+                r.builder().write_memory(memory.offset((i + 8) as isize), x);
+                r.builder().write_memory(memory.offset((i + 16) as isize), y);
+                r.builder().write_memory(memory.offset((i + 24) as isize), y);
+            }
+            r.call(0, 32, 64);
+            let expected: u16 = rt::known(expected_op)(x, y);
+            for i in 0..8i32 {
+                check_eq!(expected, *memory.offset((i + 32) as isize), c"expected == memory[i + 32]");
+                check_eq!(expected, *memory.offset((i + 40) as isize), c"expected == memory[i + 40]");
             }
         }
     }
 }
 
 pub unsafe fn run_i16x16_shift_op_revec_test(opcode: WasmOpcode, expected_op: Option<unsafe fn(i16, i32) -> i16>) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
@@ -2842,141 +2750,119 @@ pub unsafe fn run_i16x16_shift_op_revec_test(opcode: WasmOpcode, expected_op: Op
     while shift <= 8 {
         {
             rt::object!(r = WasmRunner2::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
-            let memory = TestingModuleBuilder::add_memory_elems::<i16>(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                34,
-                AddressType::I32,
-            );
+            let memory = r.builder().add_memory_elems::<i16>(34, AddressType::I32);
             // Build fn to load an I16x16 vector with test value, shift using an
             // immediate and a value loaded from memory. Write the result to another
             // array.
             let param1: u8 = 0;
             let param2: u8 = 1;
-            let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_I32.to_value_type());
-            let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-            let temp3 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+            let temp1 = r.allocate_local(WASM_I32.to_value_type());
+            let temp2 = r.allocate_local(WASM_S128.to_value_type());
+            let temp3 = r.allocate_local(WASM_S128.to_value_type());
             let offset: u8 = 16;
             {
                 rt::local!(ts_scope, TSSimd256VerifyScope);
                 {
-                    rt::temp!(t, function_3<*const Graph>);
-                    TSSimd256VerifyScope::construct(
-                        ts_scope,
-                        WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                        {
-                            <function_3<*const Graph>>::construct(
-                                t.p(),
-                                Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer_simd256_shift),
-                            );
-                            t.live()
-                        },
-                        ExpectedResult::Pass,
+                    let a = r.zone();
+                    rt::object!(
+                        function_2<*const Graph>,
+                        t = <function_2<*const Graph>>::construct(Some(
+                            TSSimd256VerifyScope::verify_have_opcode_plain_simd256_shift
+                        ))
                     );
+                    ts_scope.construct(a, t, ExpectedResult::Pass);
                 }
                 let _ts_scope = rt::guard(ts_scope);
-                WasmRunnerBase::build(
-                    r as *mut WasmRunnerBase,
-                    initializer_list::of(&[
-                        EXPR_LOCAL_GET as u8,
-                        param1,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        0,
-                        0,
-                        EXPR_I32_CONST as u8,
-                        ((shift & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                        ((shift >> 28) & ((1 << 7) - 1)) as u8,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        EXPR_LOCAL_SET as u8,
-                        temp2,
-                        EXPR_LOCAL_GET as u8,
-                        param1,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        0,
-                        offset,
-                        EXPR_I32_CONST as u8,
-                        ((shift & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                        ((shift >> 28) & ((1 << 7) - 1)) as u8,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        EXPR_LOCAL_SET as u8,
-                        temp3,
-                        EXPR_I32_CONST as u8,
-                        (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        (((64i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((64i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((64i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                        ((64i32 >> 28) & ((1 << 7) - 1)) as u8,
-                        load_store_opcode_of(MachineType::Int32(), false) as u8,
-                        0,
-                        0,
-                        EXPR_LOCAL_SET as u8,
-                        temp1,
-                        EXPR_LOCAL_GET as u8,
-                        param2,
-                        EXPR_LOCAL_GET as u8,
-                        temp2,
-                        EXPR_LOCAL_GET as u8,
-                        temp1,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        0,
-                        0,
-                        EXPR_LOCAL_GET as u8,
-                        param2,
-                        EXPR_LOCAL_GET as u8,
-                        temp3,
-                        EXPR_LOCAL_GET as u8,
-                        temp1,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        0,
-                        offset,
-                        EXPR_I32_CONST as u8,
-                        1 & (1u8 << 7).wrapping_sub(1),
-                    ]),
-                );
+                r.build(initializer_list::of(&[
+                    EXPR_LOCAL_GET as u8,
+                    param1,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0,
+                    0,
+                    EXPR_I32_CONST as u8,
+                    ((shift & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((shift >> 28) & ((1 << 7) - 1)) as u8,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    EXPR_LOCAL_SET as u8,
+                    temp2,
+                    EXPR_LOCAL_GET as u8,
+                    param1,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0,
+                    offset,
+                    EXPR_I32_CONST as u8,
+                    ((shift & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((shift >> 28) & ((1 << 7) - 1)) as u8,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    EXPR_LOCAL_SET as u8,
+                    temp3,
+                    EXPR_I32_CONST as u8,
+                    (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    (((64i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((64i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((64i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((64i32 >> 28) & ((1 << 7) - 1)) as u8,
+                    load_store_opcode_of(MachineType::Int32(), false) as u8,
+                    0,
+                    0,
+                    EXPR_LOCAL_SET as u8,
+                    temp1,
+                    EXPR_LOCAL_GET as u8,
+                    param2,
+                    EXPR_LOCAL_GET as u8,
+                    temp2,
+                    EXPR_LOCAL_GET as u8,
+                    temp1,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0,
+                    0,
+                    EXPR_LOCAL_GET as u8,
+                    param2,
+                    EXPR_LOCAL_GET as u8,
+                    temp3,
+                    EXPR_LOCAL_GET as u8,
+                    temp1,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0,
+                    offset,
+                    EXPR_I32_CONST as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
+                ]));
             }
-            TestingModuleBuilder::write_memory(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                memory.add(32) as *mut i32,
-                shift,
-            );
+            r.builder().write_memory(memory.add(32).cast(), shift);
             let range = ValueHelper::int16_vector();
             for x in rt::values(range.begin(), range.end()) {
-                TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(1), x);
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.add(10),
-                    x,
-                );
-                CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0, 32);
+                r.builder().write_memory(memory.add(1), x);
+                r.builder().write_memory(memory.add(10), x);
+                r.call(0, 32);
                 // Shift twice
                 let expected: i16 = rt::known(expected_op)(rt::known(expected_op)(x, shift), shift);
-                let _cmp = cmp_eq_impl_i16(expected, *memory.add(17));
-                rt::check!(_cmp, v8_fatal, c"expected == memory[17]");
-                let _cmp = cmp_eq_impl_i16(expected, *memory.add(26));
-                rt::check!(_cmp, v8_fatal, c"expected == memory[26]");
+                check_eq!(expected, *memory.add(17), c"expected == memory[17]");
+                check_eq!(expected, *memory.add(26), c"expected == memory[26]");
             }
         }
         shift += 1;
@@ -2984,117 +2870,97 @@ pub unsafe fn run_i16x16_shift_op_revec_test(opcode: WasmOpcode, expected_op: Op
 }
 
 pub unsafe fn run_i32x8_un_op_revec_test(opcode: WasmOpcode, expected_op: Option<unsafe fn(i32) -> i32>) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner2::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<i32>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        16,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<i32>(16, AddressType::I32);
     // Build fn to load an I32x8 vector with test value, perform unop, and write
     // the result to another array.
     let param1: u8 = 0;
     let param2: u8 = 1;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer_simd256_unary),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_unary
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp1,
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp2,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                EXPR_LOCAL_GET as u8,
-                temp1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                EXPR_LOCAL_GET as u8,
-                temp2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
     let range = ValueHelper::int32_vector();
     for x in rt::values(range.begin(), range.end()) {
-        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(1), x);
-        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(6), x);
-        CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0, 32);
+        r.builder().write_memory(memory.add(1), x);
+        r.builder().write_memory(memory.add(6), x);
+        r.call(0, 32);
         let expected: i32 = rt::known(expected_op)(x);
         check_eq!(expected, *memory.add(9), c"expected == memory[9]");
         check_eq!(expected, *memory.add(14), c"expected == memory[14]");
     }
 }
 
-pub unsafe fn run_i32x8_bin_op_revec_test<T: Copy>(opcode: WasmOpcode, expected_op: Option<unsafe fn(T, T) -> T>)
-where
-    ValueHelper: GetVector<T>,
-    T: CmpEqImpl<T>,
-{
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+pub unsafe fn run_i32x8_bin_op_revec_test_i32(opcode: WasmOpcode, expected_op: Option<unsafe fn(i32, i32) -> i32>) {
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner3::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<T>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        24,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<i32>(24, AddressType::I32);
     // Build fn perform binary operation on two 256 bit vectors a and b,
     // store the result in c:
     //   simd128 *a,*b,*c;
@@ -3103,131 +2969,217 @@ where
     let param1: u8 = 0;
     let param2: u8 = 1;
     let param3: u8 = 2;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_binop
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp1,
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp2,
-                EXPR_LOCAL_GET as u8,
-                param3,
-                EXPR_LOCAL_GET as u8,
-                temp1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param3,
-                EXPR_LOCAL_GET as u8,
-                temp2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
-    let range = <ValueHelper as GetVector<T>>::get_vector();
+    let range = ValueHelper::get_vector_i32();
     for x in rt::values(range.begin(), range.end()) {
-        let range_2 = <ValueHelper as GetVector<T>>::get_vector();
+        let range_2 = ValueHelper::get_vector_i32();
         for y in rt::values(range_2.begin(), range_2.end()) {
             for i in 0..4i32 {
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset(i as isize),
-                    x,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 4) as isize),
-                    x,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 8) as isize),
-                    y,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 12) as isize),
-                    y,
-                );
+                r.builder().write_memory(memory.offset(i as isize), x);
+                r.builder().write_memory(memory.offset((i + 4) as isize), x);
+                r.builder().write_memory(memory.offset((i + 8) as isize), y);
+                r.builder().write_memory(memory.offset((i + 12) as isize), y);
             }
-            CommonWasmRunner3::<i32, i32, i32>::call(r as *mut CommonWasmRunner3<i32, i32, i32>, 0, 32, 64);
-            let expected: T = rt::known(expected_op)(x, y);
+            r.call(0, 32, 64);
+            let expected: i32 = rt::known(expected_op)(x, y);
             for i in 0..4i32 {
-                let _cmp = <T as CmpEqImpl<T>>::cmp_eq_impl(expected, *memory.offset((i + 16) as isize));
-                rt::check!(_cmp, v8_fatal, c"expected == memory[i + 16]");
-                let _cmp = <T as CmpEqImpl<T>>::cmp_eq_impl(expected, *memory.offset((i + 20) as isize));
-                rt::check!(_cmp, v8_fatal, c"expected == memory[i + 20]");
+                check_eq!(expected, *memory.offset((i + 16) as isize), c"expected == memory[i + 16]");
+                check_eq!(expected, *memory.offset((i + 20) as isize), c"expected == memory[i + 20]");
+            }
+        }
+    }
+}
+
+pub unsafe fn run_i32x8_bin_op_revec_test_u32(opcode: WasmOpcode, expected_op: Option<unsafe fn(u32, u32) -> u32>) {
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
+    if !CpuFeatures::is_supported(CpuFeature::AVX2) {
+        return;
+    }
+    rt::object!(r = WasmRunner3::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
+    let memory = r.builder().add_memory_elems::<u32>(24, AddressType::I32);
+    // Build fn perform binary operation on two 256 bit vectors a and b,
+    // store the result in c:
+    //   simd128 *a,*b,*c;
+    //   *c = *a bin_op *b;
+    //   *(c+1) = *(a+1) bin_op *(b+1);
+    let param1: u8 = 0;
+    let param2: u8 = 1;
+    let param3: u8 = 2;
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
+    let offset: u8 = 16;
+    {
+        rt::local!(ts_scope, TSSimd256VerifyScope);
+        {
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_binop
+                ))
+            );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
+        }
+        let _ts_scope = rt::guard(ts_scope);
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
+    }
+    let range = ValueHelper::get_vector_u32();
+    for x in rt::values(range.begin(), range.end()) {
+        let range_2 = ValueHelper::get_vector_u32();
+        for y in rt::values(range_2.begin(), range_2.end()) {
+            for i in 0..4i32 {
+                r.builder().write_memory(memory.offset(i as isize), x);
+                r.builder().write_memory(memory.offset((i + 4) as isize), x);
+                r.builder().write_memory(memory.offset((i + 8) as isize), y);
+                r.builder().write_memory(memory.offset((i + 12) as isize), y);
+            }
+            r.call(0, 32, 64);
+            let expected: u32 = rt::known(expected_op)(x, y);
+            for i in 0..4i32 {
+                check_eq!(expected, *memory.offset((i + 16) as isize), c"expected == memory[i + 16]");
+                check_eq!(expected, *memory.offset((i + 20) as isize), c"expected == memory[i + 20]");
             }
         }
     }
 }
 
 pub unsafe fn run_i32x8_shift_op_revec_test(opcode: WasmOpcode, expected_op: Option<unsafe fn(i32, i32) -> i32>) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
@@ -3235,131 +3187,115 @@ pub unsafe fn run_i32x8_shift_op_revec_test(opcode: WasmOpcode, expected_op: Opt
     while shift <= 16 {
         {
             rt::object!(r = WasmRunner2::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
-            let memory = TestingModuleBuilder::add_memory_elems::<i32>(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                17,
-                AddressType::I32,
-            );
+            let memory = r.builder().add_memory_elems::<i32>(17, AddressType::I32);
             // Build fn to load an I32x8 vector with test value, shift using an
             // immediate and a value loaded from memory. Write the result to another
             // array.
             let param1: u8 = 0;
             let param2: u8 = 1;
-            let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_I32.to_value_type());
-            let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-            let temp3 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+            let temp1 = r.allocate_local(WASM_I32.to_value_type());
+            let temp2 = r.allocate_local(WASM_S128.to_value_type());
+            let temp3 = r.allocate_local(WASM_S128.to_value_type());
             let offset: u8 = 16;
             {
                 rt::local!(ts_scope, TSSimd256VerifyScope);
                 {
-                    rt::temp!(t, function_3<*const Graph>);
-                    TSSimd256VerifyScope::construct(
-                        ts_scope,
-                        WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                        {
-                            <function_3<*const Graph>>::construct(
-                                t.p(),
-                                Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer_simd256_shift),
-                            );
-                            t.live()
-                        },
-                        ExpectedResult::Pass,
+                    let a = r.zone();
+                    rt::object!(
+                        function_2<*const Graph>,
+                        t = <function_2<*const Graph>>::construct(Some(
+                            TSSimd256VerifyScope::verify_have_opcode_plain_simd256_shift
+                        ))
                     );
+                    ts_scope.construct(a, t, ExpectedResult::Pass);
                 }
                 let _ts_scope = rt::guard(ts_scope);
-                WasmRunnerBase::build(
-                    r as *mut WasmRunnerBase,
-                    initializer_list::of(&[
-                        EXPR_LOCAL_GET as u8,
-                        param1,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        0,
-                        0,
-                        EXPR_I32_CONST as u8,
-                        ((shift & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                        ((shift >> 28) & ((1 << 7) - 1)) as u8,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        EXPR_LOCAL_SET as u8,
-                        temp2,
-                        EXPR_LOCAL_GET as u8,
-                        param1,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        0,
-                        offset,
-                        EXPR_I32_CONST as u8,
-                        ((shift & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                        ((shift >> 28) & ((1 << 7) - 1)) as u8,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        EXPR_LOCAL_SET as u8,
-                        temp3,
-                        EXPR_I32_CONST as u8,
-                        (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        (((64i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((64i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((64i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                        ((64i32 >> 28) & ((1 << 7) - 1)) as u8,
-                        load_store_opcode_of(MachineType::Int32(), false) as u8,
-                        0,
-                        0,
-                        EXPR_LOCAL_SET as u8,
-                        temp1,
-                        EXPR_LOCAL_GET as u8,
-                        param2,
-                        EXPR_LOCAL_GET as u8,
-                        temp2,
-                        EXPR_LOCAL_GET as u8,
-                        temp1,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        0,
-                        0,
-                        EXPR_LOCAL_GET as u8,
-                        param2,
-                        EXPR_LOCAL_GET as u8,
-                        temp3,
-                        EXPR_LOCAL_GET as u8,
-                        temp1,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        0,
-                        offset,
-                        EXPR_I32_CONST as u8,
-                        1 & (1u8 << 7).wrapping_sub(1),
-                    ]),
-                );
+                r.build(initializer_list::of(&[
+                    EXPR_LOCAL_GET as u8,
+                    param1,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0,
+                    0,
+                    EXPR_I32_CONST as u8,
+                    ((shift & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((shift >> 28) & ((1 << 7) - 1)) as u8,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    EXPR_LOCAL_SET as u8,
+                    temp2,
+                    EXPR_LOCAL_GET as u8,
+                    param1,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0,
+                    offset,
+                    EXPR_I32_CONST as u8,
+                    ((shift & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((shift >> 28) & ((1 << 7) - 1)) as u8,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    EXPR_LOCAL_SET as u8,
+                    temp3,
+                    EXPR_I32_CONST as u8,
+                    (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    (((64i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((64i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((64i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((64i32 >> 28) & ((1 << 7) - 1)) as u8,
+                    load_store_opcode_of(MachineType::Int32(), false) as u8,
+                    0,
+                    0,
+                    EXPR_LOCAL_SET as u8,
+                    temp1,
+                    EXPR_LOCAL_GET as u8,
+                    param2,
+                    EXPR_LOCAL_GET as u8,
+                    temp2,
+                    EXPR_LOCAL_GET as u8,
+                    temp1,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0,
+                    0,
+                    EXPR_LOCAL_GET as u8,
+                    param2,
+                    EXPR_LOCAL_GET as u8,
+                    temp3,
+                    EXPR_LOCAL_GET as u8,
+                    temp1,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0,
+                    offset,
+                    EXPR_I32_CONST as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
+                ]));
             }
-            TestingModuleBuilder::write_memory(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                memory.add(16),
-                shift,
-            );
+            r.builder().write_memory(memory.add(16), shift);
             let range = ValueHelper::int32_vector();
             for x in rt::values(range.begin(), range.end()) {
-                TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(1), x);
-                TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(6), x);
-                CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0, 32);
+                r.builder().write_memory(memory.add(1), x);
+                r.builder().write_memory(memory.add(6), x);
+                r.call(0, 32);
                 // Shift twice
                 let expected: i32 = rt::known(expected_op)(rt::known(expected_op)(x, shift), shift);
                 check_eq!(expected, *memory.add(9), c"expected == memory[9]");
@@ -3371,16 +3307,12 @@ pub unsafe fn run_i32x8_shift_op_revec_test(opcode: WasmOpcode, expected_op: Opt
 }
 
 pub unsafe fn run_i64x4_bin_op_revec_test(opcode: WasmOpcode, expected_op: Option<unsafe fn(isize, isize) -> isize>) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner3::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<isize>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        12,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<isize>(12, AddressType::I32);
     // Build fn perform binary operation on two 256 bit vectors a and b,
     // store the result in c:
     //   simd128 *a,*b,*c;
@@ -3389,131 +3321,105 @@ pub unsafe fn run_i64x4_bin_op_revec_test(opcode: WasmOpcode, expected_op: Optio
     let param1: u8 = 0;
     let param2: u8 = 1;
     let param3: u8 = 2;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_binop
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp1,
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp2,
-                EXPR_LOCAL_GET as u8,
-                param3,
-                EXPR_LOCAL_GET as u8,
-                temp1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param3,
-                EXPR_LOCAL_GET as u8,
-                temp2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
     let range = ValueHelper::int64_vector();
     for x in rt::values(range.begin(), range.end()) {
         let range_2 = ValueHelper::int64_vector();
         for y in rt::values(range_2.begin(), range_2.end()) {
             for i in 0..2i32 {
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset(i as isize),
-                    x,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 2) as isize),
-                    x,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 4) as isize),
-                    y,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 6) as isize),
-                    y,
-                );
+                r.builder().write_memory(memory.offset(i as isize), x);
+                r.builder().write_memory(memory.offset((i + 2) as isize), x);
+                r.builder().write_memory(memory.offset((i + 4) as isize), y);
+                r.builder().write_memory(memory.offset((i + 6) as isize), y);
             }
-            CommonWasmRunner3::<i32, i32, i32>::call(r as *mut CommonWasmRunner3<i32, i32, i32>, 0, 32, 64);
+            r.call(0, 32, 64);
             let expected: isize = rt::known(expected_op)(x, y);
             for i in 0..2i32 {
-                let _cmp = cmp_eq_impl_isize(expected, *memory.offset((i + 8) as isize));
-                rt::check!(_cmp, v8_fatal, c"expected == memory[i + 8]");
-                let _cmp = cmp_eq_impl_isize(expected, *memory.offset((i + 10) as isize));
-                rt::check!(_cmp, v8_fatal, c"expected == memory[i + 10]");
+                check_eq!(expected, *memory.offset((i + 8) as isize), c"expected == memory[i + 8]");
+                check_eq!(expected, *memory.offset((i + 10) as isize), c"expected == memory[i + 10]");
             }
         }
     }
 }
 
 pub unsafe fn run_i64x4_shift_op_revec_test(opcode: WasmOpcode, expected_op: Option<unsafe fn(isize, i32) -> isize>) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
@@ -3521,137 +3427,119 @@ pub unsafe fn run_i64x4_shift_op_revec_test(opcode: WasmOpcode, expected_op: Opt
     while shift <= 32 {
         {
             rt::object!(r = WasmRunner2::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
-            let memory = TestingModuleBuilder::add_memory_elems::<isize>(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                9,
-                AddressType::I32,
-            );
+            let memory = r.builder().add_memory_elems::<isize>(9, AddressType::I32);
             // Build fn to load an I64x4 vector with test value, shift using an
             // immediate and a value loaded from memory. Write the result to another
             // array.
             let param1: u8 = 0;
             let param2: u8 = 1;
-            let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_I32.to_value_type());
-            let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-            let temp3 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+            let temp1 = r.allocate_local(WASM_I32.to_value_type());
+            let temp2 = r.allocate_local(WASM_S128.to_value_type());
+            let temp3 = r.allocate_local(WASM_S128.to_value_type());
             let offset: u8 = 16;
             {
                 rt::local!(ts_scope, TSSimd256VerifyScope);
                 {
-                    rt::temp!(t, function_3<*const Graph>);
-                    TSSimd256VerifyScope::construct(
-                        ts_scope,
-                        WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                        {
-                            <function_3<*const Graph>>::construct(
-                                t.p(),
-                                Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer_simd256_shift),
-                            );
-                            t.live()
-                        },
-                        ExpectedResult::Pass,
+                    let a = r.zone();
+                    rt::object!(
+                        function_2<*const Graph>,
+                        t = <function_2<*const Graph>>::construct(Some(
+                            TSSimd256VerifyScope::verify_have_opcode_plain_simd256_shift
+                        ))
                     );
+                    ts_scope.construct(a, t, ExpectedResult::Pass);
                 }
                 let _ts_scope = rt::guard(ts_scope);
-                WasmRunnerBase::build(
-                    r as *mut WasmRunnerBase,
-                    initializer_list::of(&[
-                        EXPR_LOCAL_GET as u8,
-                        param1,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        0,
-                        0,
-                        EXPR_I32_CONST as u8,
-                        ((shift & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                        ((shift >> 28) & ((1 << 7) - 1)) as u8,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        EXPR_LOCAL_SET as u8,
-                        temp2,
-                        EXPR_LOCAL_GET as u8,
-                        param1,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        0,
-                        offset,
-                        EXPR_I32_CONST as u8,
-                        ((shift & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                        ((shift >> 28) & ((1 << 7) - 1)) as u8,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        EXPR_LOCAL_SET as u8,
-                        temp3,
-                        EXPR_I32_CONST as u8,
-                        (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        (((64i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((64i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                        (((64i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                        ((64i32 >> 28) & ((1 << 7) - 1)) as u8,
-                        load_store_opcode_of(MachineType::Int32(), false) as u8,
-                        0,
-                        0,
-                        EXPR_LOCAL_SET as u8,
-                        temp1,
-                        EXPR_LOCAL_GET as u8,
-                        param2,
-                        EXPR_LOCAL_GET as u8,
-                        temp2,
-                        EXPR_LOCAL_GET as u8,
-                        temp1,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        0,
-                        0,
-                        EXPR_LOCAL_GET as u8,
-                        param2,
-                        EXPR_LOCAL_GET as u8,
-                        temp3,
-                        EXPR_LOCAL_GET as u8,
-                        temp1,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        SIMD_PREFIX as u8,
-                        (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                        ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                        0,
-                        offset,
-                        EXPR_I32_CONST as u8,
-                        1 & (1u8 << 7).wrapping_sub(1),
-                    ]),
-                );
+                r.build(initializer_list::of(&[
+                    EXPR_LOCAL_GET as u8,
+                    param1,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0,
+                    0,
+                    EXPR_I32_CONST as u8,
+                    ((shift & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((shift >> 28) & ((1 << 7) - 1)) as u8,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    EXPR_LOCAL_SET as u8,
+                    temp2,
+                    EXPR_LOCAL_GET as u8,
+                    param1,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0,
+                    offset,
+                    EXPR_I32_CONST as u8,
+                    ((shift & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((shift >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((shift >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((shift >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((shift >> 28) & ((1 << 7) - 1)) as u8,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    EXPR_LOCAL_SET as u8,
+                    temp3,
+                    EXPR_I32_CONST as u8,
+                    (64 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    (((64i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((64i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                    (((64i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((64i32 >> 28) & ((1 << 7) - 1)) as u8,
+                    load_store_opcode_of(MachineType::Int32(), false) as u8,
+                    0,
+                    0,
+                    EXPR_LOCAL_SET as u8,
+                    temp1,
+                    EXPR_LOCAL_GET as u8,
+                    param2,
+                    EXPR_LOCAL_GET as u8,
+                    temp2,
+                    EXPR_LOCAL_GET as u8,
+                    temp1,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0,
+                    0,
+                    EXPR_LOCAL_GET as u8,
+                    param2,
+                    EXPR_LOCAL_GET as u8,
+                    temp3,
+                    EXPR_LOCAL_GET as u8,
+                    temp1,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    SIMD_PREFIX as u8,
+                    (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                    ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0,
+                    offset,
+                    EXPR_I32_CONST as u8,
+                    1 & (1u8 << 7).wrapping_sub(1),
+                ]));
             }
-            TestingModuleBuilder::write_memory(
-                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                memory.add(8) as *mut i32,
-                shift,
-            );
+            r.builder().write_memory(memory.add(8).cast(), shift);
             let range = ValueHelper::int64_vector();
             for x in rt::values(range.begin(), range.end()) {
-                TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0), x);
-                TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(3), x);
-                CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0, 32);
+                r.builder().write_memory(memory.add(0), x);
+                r.builder().write_memory(memory.add(3), x);
+                r.call(0, 32);
                 // Shift twice
                 let expected: isize = rt::known(expected_op)(rt::known(expected_op)(x, shift), shift);
-                let _cmp = cmp_eq_impl_isize(expected, *memory.add(4));
-                rt::check!(_cmp, v8_fatal, c"expected == memory[4]");
-                let _cmp = cmp_eq_impl_isize(expected, *memory.add(7));
-                rt::check!(_cmp, v8_fatal, c"expected == memory[7]");
+                check_eq!(expected, *memory.add(4), c"expected == memory[4]");
+                check_eq!(expected, *memory.add(7), c"expected == memory[7]");
             }
         }
         shift += 1;
@@ -3659,90 +3547,78 @@ pub unsafe fn run_i64x4_shift_op_revec_test(opcode: WasmOpcode, expected_op: Opt
 }
 
 pub unsafe fn run_f32x8_un_op_revec_test(opcode: WasmOpcode, expected_op: Option<unsafe fn(f32) -> f32>) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner2::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<f32>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        16,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<f32>(16, AddressType::I32);
     // Build fn to load a F32x8 vector with test value, perform unop, and write
     // the result to another array.
     let param1: u8 = 0;
     let param2: u8 = 1;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer_simd256_unary),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_unary
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp1,
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp2,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                EXPR_LOCAL_GET as u8,
-                temp1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                EXPR_LOCAL_GET as u8,
-                temp2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
@@ -3753,16 +3629,16 @@ pub unsafe fn run_f32x8_un_op_revec_test(opcode: WasmOpcode, expected_op: Option
         if !platform_can_represent(expected) {
             continue;
         }
-        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(1), x);
-        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(6), x);
-        CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0, 32);
+        r.builder().write_memory(memory.add(1), x);
+        r.builder().write_memory(memory.add(6), x);
+        r.call(0, 32);
         check_float_result(x, x, expected, *memory.add(9), true);
         check_float_result(x, x, expected, *memory.add(14), true);
     }
     let mut f: usize = 0;
     while f < rt::len(NAN_TEST_ARRAY.p()) {
         'next: {
-            let x = bit_cast::<f32, _>((NAN_TEST_ARRAY.p() as *const u32).add(f));
+            let x = bit_cast::<f32, _>(NAN_TEST_ARRAY.p().cast::<u32>().add(f));
             if !platform_can_represent(x) {
                 break 'next;
             }
@@ -3770,9 +3646,9 @@ pub unsafe fn run_f32x8_un_op_revec_test(opcode: WasmOpcode, expected_op: Option
             if !platform_can_represent(expected) {
                 break 'next;
             }
-            TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(1), x);
-            TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(6), x);
-            CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0, 32);
+            r.builder().write_memory(memory.add(1), x);
+            r.builder().write_memory(memory.add(6), x);
+            r.call(0, 32);
             check_float_result(x, x, expected, *memory.add(9), true);
             check_float_result(x, x, expected, *memory.add(14), true);
         }
@@ -3781,16 +3657,12 @@ pub unsafe fn run_f32x8_un_op_revec_test(opcode: WasmOpcode, expected_op: Option
 }
 
 pub unsafe fn run_f32x8_bin_op_revec_test(opcode: WasmOpcode, expected_op: Option<unsafe fn(f32, f32) -> f32>) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner3::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<f32>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        24,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<f32>(24, AddressType::I32);
     // Build fn perform binary operation on two 256 bit vectors a and b,
     // store the result in c:
     //   simd128 *a,*b,*c;
@@ -3799,90 +3671,82 @@ pub unsafe fn run_f32x8_bin_op_revec_test(opcode: WasmOpcode, expected_op: Optio
     let param1: u8 = 0;
     let param2: u8 = 1;
     let param3: u8 = 2;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_binop
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp1,
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp2,
-                EXPR_LOCAL_GET as u8,
-                param3,
-                EXPR_LOCAL_GET as u8,
-                temp1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param3,
-                EXPR_LOCAL_GET as u8,
-                temp2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
@@ -3902,28 +3766,12 @@ pub unsafe fn run_f32x8_bin_op_revec_test(opcode: WasmOpcode, expected_op: Optio
                 continue;
             }
             for i in 0..4i32 {
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset(i as isize),
-                    x,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 4) as isize),
-                    x,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 8) as isize),
-                    y,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 12) as isize),
-                    y,
-                );
+                r.builder().write_memory(memory.offset(i as isize), x);
+                r.builder().write_memory(memory.offset((i + 4) as isize), x);
+                r.builder().write_memory(memory.offset((i + 8) as isize), y);
+                r.builder().write_memory(memory.offset((i + 12) as isize), y);
             }
-            CommonWasmRunner3::<i32, i32, i32>::call(r as *mut CommonWasmRunner3<i32, i32, i32>, 0, 32, 64);
+            r.call(0, 32, 64);
             for i in 0..4i32 {
                 // exact
                 check_float_result(x, y, expected, *memory.offset((i + 16) as isize), true);
@@ -3935,14 +3783,14 @@ pub unsafe fn run_f32x8_bin_op_revec_test(opcode: WasmOpcode, expected_op: Optio
     let mut f: usize = 0;
     while f < rt::len(NAN_TEST_ARRAY.p()) {
         'next: {
-            let x = bit_cast::<f32, _>((NAN_TEST_ARRAY.p() as *const u32).add(f));
+            let x = bit_cast::<f32, _>(NAN_TEST_ARRAY.p().cast::<u32>().add(f));
             if !platform_can_represent(x) {
                 break 'next;
             }
             let mut j: usize = 0;
             while j < rt::len(NAN_TEST_ARRAY.p()) {
                 'next2: {
-                    let y = bit_cast::<f32, _>((NAN_TEST_ARRAY.p() as *const u32).add(j));
+                    let y = bit_cast::<f32, _>(NAN_TEST_ARRAY.p().cast::<u32>().add(j));
                     if !platform_can_represent(y) {
                         break 'next2;
                     }
@@ -3954,28 +3802,12 @@ pub unsafe fn run_f32x8_bin_op_revec_test(opcode: WasmOpcode, expected_op: Optio
                         break 'next2;
                     }
                     for i in 0..4i32 {
-                        TestingModuleBuilder::write_memory(
-                            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                            memory.offset(i as isize),
-                            x,
-                        );
-                        TestingModuleBuilder::write_memory(
-                            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                            memory.offset((i + 4) as isize),
-                            x,
-                        );
-                        TestingModuleBuilder::write_memory(
-                            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                            memory.offset((i + 8) as isize),
-                            y,
-                        );
-                        TestingModuleBuilder::write_memory(
-                            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                            memory.offset((i + 12) as isize),
-                            y,
-                        );
+                        r.builder().write_memory(memory.offset(i as isize), x);
+                        r.builder().write_memory(memory.offset((i + 4) as isize), x);
+                        r.builder().write_memory(memory.offset((i + 8) as isize), y);
+                        r.builder().write_memory(memory.offset((i + 12) as isize), y);
                     }
-                    CommonWasmRunner3::<i32, i32, i32>::call(r as *mut CommonWasmRunner3<i32, i32, i32>, 0, 32, 64);
+                    r.call(0, 32, 64);
                     for i in 0..4i32 {
                         // exact
                         check_float_result(x, y, expected, *memory.offset((i + 16) as isize), true);
@@ -3991,16 +3823,12 @@ pub unsafe fn run_f32x8_bin_op_revec_test(opcode: WasmOpcode, expected_op: Optio
 }
 
 pub unsafe fn run_f32x8_compare_op_revec_test(opcode: WasmOpcode, expected_op: Option<unsafe fn(f32, f32) -> f32>) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner3::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<f32>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        24,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<f32>(24, AddressType::I32);
     // Build fn perform compare operation on two 256 bit vectors a and b,
     // store the result in c:
     //   simd128 *a,*b,*c;
@@ -4009,90 +3837,82 @@ pub unsafe fn run_f32x8_compare_op_revec_test(opcode: WasmOpcode, expected_op: O
     let param1: u8 = 0;
     let param2: u8 = 1;
     let param3: u8 = 2;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_binop
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp1,
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp2,
-                EXPR_LOCAL_GET as u8,
-                param3,
-                EXPR_LOCAL_GET as u8,
-                temp1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param3,
-                EXPR_LOCAL_GET as u8,
-                temp2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
     let range = ValueHelper::float32_vector();
     for x in rt::values(range.begin(), range.end()) {
@@ -4110,19 +3930,11 @@ pub unsafe fn run_f32x8_compare_op_revec_test(opcode: WasmOpcode, expected_op: O
             }
             let expected: i32 = rt::f32_to_i32(rt::known(expected_op)(x, y));
             for i in 0..8i32 {
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset(i as isize),
-                    x,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 8) as isize),
-                    y,
-                );
+                r.builder().write_memory(memory.offset(i as isize), x);
+                r.builder().write_memory(memory.offset((i + 8) as isize), y);
             }
-            CommonWasmRunner3::<i32, i32, i32>::call(r as *mut CommonWasmRunner3<i32, i32, i32>, 0, 32, 64);
-            let output = memory.add(16) as *mut i32;
+            r.call(0, 32, 64);
+            let output = memory.add(16).cast::<i32>();
             for i in 0..8i32 {
                 check_eq!(expected, *output.offset(i as isize), c"expected == output[i]");
             }
@@ -4131,90 +3943,78 @@ pub unsafe fn run_f32x8_compare_op_revec_test(opcode: WasmOpcode, expected_op: O
 }
 
 pub unsafe fn run_f64x4_un_op_revec_test(opcode: WasmOpcode, expected_op: Option<unsafe fn(f64) -> f64>) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner2::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<f64>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        8,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<f64>(8, AddressType::I32);
     // Build fn to load a F64x4 vector with test value, perform unop, and write
     // the result to another array.
     let param1: u8 = 0;
     let param2: u8 = 1;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer_simd256_unary),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_unary
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp1,
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp2,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                EXPR_LOCAL_GET as u8,
-                temp1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                EXPR_LOCAL_GET as u8,
-                temp2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
     let range = ValueHelper::float64_vector();
     for x in rt::values(range.begin(), range.end()) {
@@ -4225,16 +4025,16 @@ pub unsafe fn run_f64x4_un_op_revec_test(opcode: WasmOpcode, expected_op: Option
         if !platform_can_represent(expected) {
             continue;
         }
-        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0), x);
-        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(3), x);
-        CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0, 32);
+        r.builder().write_memory(memory.add(0), x);
+        r.builder().write_memory(memory.add(3), x);
+        r.call(0, 32);
         check_double_result(x, x, expected, *memory.add(4), true);
         check_double_result(x, x, expected, *memory.add(7), true);
     }
     let mut d: usize = 0;
     while d < rt::len(DOUBLE_NAN_TEST_ARRAY.p()) {
         'next: {
-            let x = bit_cast::<f64, _>((DOUBLE_NAN_TEST_ARRAY.p() as *const usize).add(d));
+            let x = bit_cast::<f64, _>(DOUBLE_NAN_TEST_ARRAY.p().cast::<usize>().add(d));
             if !platform_can_represent(x) {
                 break 'next;
             }
@@ -4242,9 +4042,9 @@ pub unsafe fn run_f64x4_un_op_revec_test(opcode: WasmOpcode, expected_op: Option
             if !platform_can_represent(expected) {
                 break 'next;
             }
-            TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(0), x);
-            TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(3), x);
-            CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0, 32);
+            r.builder().write_memory(memory.add(0), x);
+            r.builder().write_memory(memory.add(3), x);
+            r.call(0, 32);
             check_double_result(x, x, expected, *memory.add(4), true);
             check_double_result(x, x, expected, *memory.add(7), true);
         }
@@ -4253,16 +4053,12 @@ pub unsafe fn run_f64x4_un_op_revec_test(opcode: WasmOpcode, expected_op: Option
 }
 
 pub unsafe fn run_f64x4_bin_op_revec_test(opcode: WasmOpcode, expected_op: Option<unsafe fn(f64, f64) -> f64>) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner3::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<f64>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        12,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<f64>(12, AddressType::I32);
     // Build fn perform binary operation on two 256 bit vectors a and b,
     // store the result in c:
     //   simd128 *a,*b,*c;
@@ -4271,90 +4067,82 @@ pub unsafe fn run_f64x4_bin_op_revec_test(opcode: WasmOpcode, expected_op: Optio
     let param1: u8 = 0;
     let param2: u8 = 1;
     let param3: u8 = 2;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_binop
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp1,
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp2,
-                EXPR_LOCAL_GET as u8,
-                param3,
-                EXPR_LOCAL_GET as u8,
-                temp1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param3,
-                EXPR_LOCAL_GET as u8,
-                temp2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
     let range = ValueHelper::float64_vector();
     for x in rt::values(range.begin(), range.end()) {
@@ -4374,28 +4162,12 @@ pub unsafe fn run_f64x4_bin_op_revec_test(opcode: WasmOpcode, expected_op: Optio
                 continue;
             }
             for i in 0..2i32 {
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset(i as isize),
-                    x,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 2) as isize),
-                    x,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 4) as isize),
-                    y,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 6) as isize),
-                    y,
-                );
+                r.builder().write_memory(memory.offset(i as isize), x);
+                r.builder().write_memory(memory.offset((i + 2) as isize), x);
+                r.builder().write_memory(memory.offset((i + 4) as isize), y);
+                r.builder().write_memory(memory.offset((i + 6) as isize), y);
             }
-            CommonWasmRunner3::<i32, i32, i32>::call(r as *mut CommonWasmRunner3<i32, i32, i32>, 0, 32, 64);
+            r.call(0, 32, 64);
             for i in 0..2i32 {
                 // exact
                 check_double_result(x, y, expected, *memory.offset((i + 8) as isize), true);
@@ -4407,14 +4179,14 @@ pub unsafe fn run_f64x4_bin_op_revec_test(opcode: WasmOpcode, expected_op: Optio
     let mut f: usize = 0;
     while f < rt::len(DOUBLE_NAN_TEST_ARRAY.p()) {
         'next: {
-            let x = bit_cast::<f64, _>((DOUBLE_NAN_TEST_ARRAY.p() as *const usize).add(f));
+            let x = bit_cast::<f64, _>(DOUBLE_NAN_TEST_ARRAY.p().cast::<usize>().add(f));
             if !platform_can_represent(x) {
                 break 'next;
             }
             let mut j: usize = 0;
             while j < rt::len(DOUBLE_NAN_TEST_ARRAY.p()) {
                 'next2: {
-                    let y = bit_cast::<f64, _>((DOUBLE_NAN_TEST_ARRAY.p() as *const usize).add(j));
+                    let y = bit_cast::<f64, _>(DOUBLE_NAN_TEST_ARRAY.p().cast::<usize>().add(j));
                     if !platform_can_represent(y) {
                         break 'next2;
                     }
@@ -4426,28 +4198,12 @@ pub unsafe fn run_f64x4_bin_op_revec_test(opcode: WasmOpcode, expected_op: Optio
                         break 'next2;
                     }
                     for i in 0..2i32 {
-                        TestingModuleBuilder::write_memory(
-                            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                            memory.offset(i as isize),
-                            x,
-                        );
-                        TestingModuleBuilder::write_memory(
-                            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                            memory.offset((i + 2) as isize),
-                            x,
-                        );
-                        TestingModuleBuilder::write_memory(
-                            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                            memory.offset((i + 4) as isize),
-                            y,
-                        );
-                        TestingModuleBuilder::write_memory(
-                            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                            memory.offset((i + 6) as isize),
-                            y,
-                        );
+                        r.builder().write_memory(memory.offset(i as isize), x);
+                        r.builder().write_memory(memory.offset((i + 2) as isize), x);
+                        r.builder().write_memory(memory.offset((i + 4) as isize), y);
+                        r.builder().write_memory(memory.offset((i + 6) as isize), y);
                     }
-                    CommonWasmRunner3::<i32, i32, i32>::call(r as *mut CommonWasmRunner3<i32, i32, i32>, 0, 32, 64);
+                    r.call(0, 32, 64);
                     for i in 0..2i32 {
                         // exact
                         check_double_result(x, y, expected, *memory.offset((i + 8) as isize), true);
@@ -4463,16 +4219,12 @@ pub unsafe fn run_f64x4_bin_op_revec_test(opcode: WasmOpcode, expected_op: Optio
 }
 
 pub unsafe fn run_f64x4_compare_op_revec_test(opcode: WasmOpcode, expected_op: Option<unsafe fn(f64, f64) -> f64>) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner3::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<f64>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        12,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<f64>(12, AddressType::I32);
     // Build fn perform compare operation on two 256 bit vectors a and b,
     // store the result in c:
     //   simd128 *a,*b,*c;
@@ -4481,90 +4233,82 @@ pub unsafe fn run_f64x4_compare_op_revec_test(opcode: WasmOpcode, expected_op: O
     let param1: u8 = 0;
     let param2: u8 = 1;
     let param3: u8 = 2;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_binop
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp1,
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp2,
-                EXPR_LOCAL_GET as u8,
-                param3,
-                EXPR_LOCAL_GET as u8,
-                temp1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param3,
-                EXPR_LOCAL_GET as u8,
-                temp2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
     let range = ValueHelper::float64_vector();
     for x in rt::values(range.begin(), range.end()) {
@@ -4581,22 +4325,14 @@ pub unsafe fn run_f64x4_compare_op_revec_test(opcode: WasmOpcode, expected_op: O
                 continue;
             }
             for i in 0..4i32 {
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset(i as isize),
-                    x,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset((i + 4) as isize),
-                    y,
-                );
+                r.builder().write_memory(memory.offset(i as isize), x);
+                r.builder().write_memory(memory.offset((i + 4) as isize), y);
             }
-            CommonWasmRunner3::<i32, i32, i32>::call(r as *mut CommonWasmRunner3<i32, i32, i32>, 0, 32, 64);
+            r.call(0, 32, 64);
             let expected: f64 = rt::known(expected_op)(x, y);
-            let output = memory.add(8) as *mut isize;
+            let output = memory.add(8).cast::<isize>();
             for i in 0..4i32 {
-                let _cmp = cmp_eq_impl_isize_f64(expected, *output.offset(i as isize));
+                let _cmp = expected == *output.offset(i as isize) as f64;
                 rt::check!(_cmp, v8_fatal, c"expected == output[i]");
             }
         }
@@ -4604,101 +4340,87 @@ pub unsafe fn run_f64x4_compare_op_revec_test(opcode: WasmOpcode, expected_op: O
 }
 
 pub unsafe fn run_i8x32_un_op_revec_test(opcode: WasmOpcode, expected_op: Option<unsafe fn(i8) -> i8>) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner2::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<i8>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        64,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<i8>(64, AddressType::I32);
     // Build fn to load an I8x32 vector with test value, perform unop, and write
     // the result to another array.
     let param1: u8 = 0;
     let param2: u8 = 1;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer_simd256_unary),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_unary
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp1,
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp2,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                EXPR_LOCAL_GET as u8,
-                temp1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                EXPR_LOCAL_GET as u8,
-                temp2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
     let range = ValueHelper::int8_vector();
     for x in rt::values(range.begin(), range.end()) {
-        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(1), x);
-        TestingModuleBuilder::write_memory(WasmRunnerBase::builder(r as *mut WasmRunnerBase), memory.add(18), x);
-        CommonWasmRunner2::<i32, i32, i32>::call(r as *mut CommonWasmRunner2<i32, i32, i32>, 0, 32);
+        r.builder().write_memory(memory.add(1), x);
+        r.builder().write_memory(memory.add(18), x);
+        r.call(0, 32);
         let expected: i8 = rt::known(expected_op)(x);
-        let _cmp = cmp_eq_impl_i8_i8(expected, *memory.add(33));
-        rt::check!(_cmp, v8_fatal, c"expected == memory[33]");
-        let _cmp = cmp_eq_impl_i8_i8(expected, *memory.add(50));
-        rt::check!(_cmp, v8_fatal, c"expected == memory[50]");
+        check_eq!(expected, *memory.add(33), c"expected == memory[33]");
+        check_eq!(expected, *memory.add(50), c"expected == memory[50]");
     }
 }
 
@@ -4706,73 +4428,61 @@ pub unsafe fn run_i32x8_convert_f32x8_revec_test_i32(
     opcode: WasmOpcode,
     expected_op: Option<unsafe fn(f64, bool) -> i32>,
 ) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner::<i32, f32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<i32>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        8,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<i32>(8, AddressType::I32);
     let param1: u8 = 0;
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer_simd256_unary),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_unary
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
     let is_unsigned = false;
     let range = ValueHelper::float32_vector();
@@ -4780,7 +4490,7 @@ pub unsafe fn run_i32x8_convert_f32x8_revec_test_i32(
         if !platform_can_represent(x) {
             continue;
         }
-        check_eq!(1, CommonWasmRunner::<i32, f32>::call(r as *mut CommonWasmRunner<i32, f32>, x), c"1 == r.Call(x)");
+        check_eq!(1, r.call(x), c"1 == r.Call(x)");
         let expected_value: i32 = rt::known(expected_op)(x as f64, is_unsigned);
         for i in 0..8i32 {
             check_eq!(expected_value, *memory.offset(i as isize), c"expected_value == memory[i]");
@@ -4792,73 +4502,61 @@ pub unsafe fn run_i32x8_convert_f32x8_revec_test_u32(
     opcode: WasmOpcode,
     expected_op: Option<unsafe fn(f64, bool) -> i32>,
 ) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner::<i32, f32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<u32>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        8,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<u32>(8, AddressType::I32);
     let param1: u8 = 0;
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer_simd256_unary),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_unary
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_F32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
     let is_unsigned = true;
     let range = ValueHelper::float32_vector();
@@ -4866,303 +4564,261 @@ pub unsafe fn run_i32x8_convert_f32x8_revec_test_u32(
         if !platform_can_represent(x) {
             continue;
         }
-        check_eq!(1, CommonWasmRunner::<i32, f32>::call(r as *mut CommonWasmRunner<i32, f32>, x), c"1 == r.Call(x)");
+        check_eq!(1, r.call(x), c"1 == r.Call(x)");
         let expected_value = rt::known(expected_op)(x as f64, is_unsigned) as u32;
         for i in 0..8i32 {
-            check_eq_2!(expected_value, *memory.offset(i as isize), c"expected_value == memory[i]");
+            check_eq!(expected_value, *memory.offset(i as isize), c"expected_value == memory[i]");
         }
     }
 }
 
 pub unsafe fn run_f32x8_convert_i32x8_revec_test<const N: bool>(opcode: WasmOpcode) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner::<i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<f32>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        8,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<f32>(8, AddressType::I32);
     let param1: u8 = 0;
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer_simd256_unary),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_unary
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_I32X4_SPLAT) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
     let is_unsigned = N;
     let range = ValueHelper::int32_vector();
     for x in rt::values(range.begin(), range.end()) {
-        check_eq!(1, CommonWasmRunner::<i32, i32>::call(r as *mut CommonWasmRunner<i32, i32>, x), c"1 == r.Call(x)");
+        check_eq!(1, r.call(x), c"1 == r.Call(x)");
         let expected_value: f32 = if is_unsigned { x as u32 as f32 } else { x as f32 };
         for i in 0..8i32 {
-            let _cmp = cmp_eq_impl_f32(expected_value, *memory.offset(i as isize));
-            rt::check!(_cmp, v8_fatal, c"expected_value == memory[i]");
+            check_eq!(expected_value, *memory.offset(i as isize), c"expected_value == memory[i]");
         }
     }
 }
 
 pub unsafe fn run_int_extension_revec_test_i32(opcode_low: WasmOpcode, opcode_high: WasmOpcode, splat_op: WasmOpcode) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner::<i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<isize>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        (64 / size_of::<isize>()) as u32,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<isize>((64 / size_of::<isize>()) as u32, AddressType::I32);
     let param1: u8 = 0;
-    let temp = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer_simd256_unary),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_unary
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(splat_op) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(splat_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                (3i32 * 16) as u8,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                (2i32 * 16) as u8,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(splat_op) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(splat_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            (3i32 * 16) as u8,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            (2i32 * 16) as u8,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
     let range = ValueHelper::get_vector_i32();
     for x in rt::values(range.begin(), range.end()) {
-        check_eq!(1, CommonWasmRunner::<i32, i32>::call(r as *mut CommonWasmRunner<i32, i32>, x), c"1 == r.Call(x)");
+        check_eq!(1, r.call(x), c"1 == r.Call(x)");
         let expected_value = x as isize;
         for i in 0..(64 / size_of::<isize>()) as i32 {
-            let _cmp = cmp_eq_impl_isize(expected_value, *memory.offset(i as isize));
-            rt::check!(_cmp, v8_fatal, c"expected_value == memory[i]");
+            check_eq!(expected_value, *memory.offset(i as isize), c"expected_value == memory[i]");
         }
     }
 }
 
 pub unsafe fn run_int_extension_revec_test_i16(opcode_low: WasmOpcode, opcode_high: WasmOpcode, splat_op: WasmOpcode) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner::<i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<i32>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        (64 / size_of::<i32>()) as u32,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<i32>((64 / size_of::<i32>()) as u32, AddressType::I32);
     let param1: u8 = 0;
-    let temp = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer_simd256_unary),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_unary
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(splat_op) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(splat_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                (3i32 * 16) as u8,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                (2i32 * 16) as u8,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(splat_op) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(splat_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            (3i32 * 16) as u8,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            (2i32 * 16) as u8,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
     let range = ValueHelper::get_vector_i16();
     for x in rt::values(range.begin(), range.end()) {
-        check_eq!(
-            1,
-            CommonWasmRunner::<i32, i32>::call(r as *mut CommonWasmRunner<i32, i32>, x as i32),
-            c"1 == r.Call(x)"
-        );
+        check_eq!(1, r.call(x as i32), c"1 == r.Call(x)");
         let expected_value = x as i32;
         for i in 0..(64 / size_of::<i32>()) as i32 {
             check_eq!(expected_value, *memory.offset(i as isize), c"expected_value == memory[i]");
@@ -5171,462 +4827,385 @@ pub unsafe fn run_int_extension_revec_test_i16(opcode_low: WasmOpcode, opcode_hi
 }
 
 pub unsafe fn run_int_extension_revec_test_i8(opcode_low: WasmOpcode, opcode_high: WasmOpcode, splat_op: WasmOpcode) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner::<i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<i16>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        (64 / size_of::<i16>()) as u32,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<i16>((64 / size_of::<i16>()) as u32, AddressType::I32);
     let param1: u8 = 0;
-    let temp = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer_simd256_unary),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_unary
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(splat_op) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(splat_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                (3i32 * 16) as u8,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                (2i32 * 16) as u8,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(splat_op) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(splat_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            (3i32 * 16) as u8,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            (2i32 * 16) as u8,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
     let range = ValueHelper::get_vector();
     for x in rt::values(range.begin(), range.end()) {
-        check_eq!(
-            1,
-            CommonWasmRunner::<i32, i32>::call(r as *mut CommonWasmRunner<i32, i32>, x as i32),
-            c"1 == r.Call(x)"
-        );
+        check_eq!(1, r.call(x as i32), c"1 == r.Call(x)");
         let expected_value = x as i16;
         for i in 0..(64 / size_of::<i16>()) as i32 {
-            let _cmp = cmp_eq_impl_i16(expected_value, *memory.offset(i as isize));
-            rt::check!(_cmp, v8_fatal, c"expected_value == memory[i]");
+            check_eq!(expected_value, *memory.offset(i as isize), c"expected_value == memory[i]");
         }
     }
 }
 
 pub unsafe fn run_int_extension_revec_test_u8(opcode_low: WasmOpcode, opcode_high: WasmOpcode, splat_op: WasmOpcode) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner::<i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<u16>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        (64 / size_of::<u16>()) as u32,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<u16>((64 / size_of::<u16>()) as u32, AddressType::I32);
     let param1: u8 = 0;
-    let temp = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer_simd256_unary),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_unary
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(splat_op) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(splat_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                (3i32 * 16) as u8,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                (2i32 * 16) as u8,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(splat_op) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(splat_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            (3i32 * 16) as u8,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            (2i32 * 16) as u8,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
     let range = ValueHelper::get_vector_u8();
     for x in rt::values(range.begin(), range.end()) {
-        check_eq!(
-            1,
-            CommonWasmRunner::<i32, i32>::call(r as *mut CommonWasmRunner<i32, i32>, x as i32),
-            c"1 == r.Call(x)"
-        );
+        check_eq!(1, r.call(x as i32), c"1 == r.Call(x)");
         let expected_value = x as u16;
         for i in 0..(64 / size_of::<u16>()) as i32 {
-            let _cmp = cmp_eq_impl_11(expected_value, *memory.offset(i as isize));
-            rt::check!(_cmp, v8_fatal, c"expected_value == memory[i]");
+            check_eq!(expected_value, *memory.offset(i as isize), c"expected_value == memory[i]");
         }
     }
 }
 
 pub unsafe fn run_int_extension_revec_test_u32(opcode_low: WasmOpcode, opcode_high: WasmOpcode, splat_op: WasmOpcode) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner::<i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<usize>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        (64 / size_of::<usize>()) as u32,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<usize>((64 / size_of::<usize>()) as u32, AddressType::I32);
     let param1: u8 = 0;
-    let temp = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer_simd256_unary),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_unary
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(splat_op) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(splat_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                (3i32 * 16) as u8,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                (2i32 * 16) as u8,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(splat_op) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(splat_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            (3i32 * 16) as u8,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            (2i32 * 16) as u8,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
     let range = ValueHelper::get_vector_u32();
     for x in rt::values(range.begin(), range.end()) {
-        check_eq!(
-            1,
-            CommonWasmRunner::<i32, i32>::call(r as *mut CommonWasmRunner<i32, i32>, x as i32),
-            c"1 == r.Call(x)"
-        );
+        check_eq!(1, r.call(x as i32), c"1 == r.Call(x)");
         let expected_value = x as usize;
         for i in 0..(64 / size_of::<usize>()) as i32 {
-            check_eq_3!(expected_value, *memory.offset(i as isize), c"expected_value == memory[i]");
+            check_eq!(expected_value, *memory.offset(i as isize), c"expected_value == memory[i]");
         }
     }
 }
 
 pub unsafe fn run_int_extension_revec_test_u16(opcode_low: WasmOpcode, opcode_high: WasmOpcode, splat_op: WasmOpcode) {
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner::<i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let memory = TestingModuleBuilder::add_memory_elems::<u32>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        (64 / size_of::<u32>()) as u32,
-        AddressType::I32,
-    );
+    let memory = r.builder().add_memory_elems::<u32>((64 / size_of::<u32>()) as u32, AddressType::I32);
     let param1: u8 = 0;
-    let temp = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer_simd256_unary),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_unary
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(splat_op) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(splat_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                (3i32 * 16) as u8,
-                EXPR_I32_CONST as u8,
-                0 & (1u8 << 7).wrapping_sub(1),
-                EXPR_LOCAL_GET as u8,
-                temp,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                (2i32 * 16) as u8,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(splat_op) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(splat_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_high) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_high) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            (3i32 * 16) as u8,
+            EXPR_I32_CONST as u8,
+            0 & (1u8 << 7).wrapping_sub(1),
+            EXPR_LOCAL_GET as u8,
+            temp,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode_low) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode_low) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            (2i32 * 16) as u8,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
     let range = ValueHelper::get_vector_u16();
     for x in rt::values(range.begin(), range.end()) {
-        check_eq!(
-            1,
-            CommonWasmRunner::<i32, i32>::call(r as *mut CommonWasmRunner<i32, i32>, x as i32),
-            c"1 == r.Call(x)"
-        );
+        check_eq!(1, r.call(x as i32), c"1 == r.Call(x)");
         let expected_value = x as u32;
         for i in 0..(64 / size_of::<u32>()) as i32 {
-            check_eq_2!(expected_value, *memory.offset(i as isize), c"expected_value == memory[i]");
+            check_eq!(expected_value, *memory.offset(i as isize), c"expected_value == memory[i]");
         }
     }
 }
 
-pub unsafe fn run_int_to_int_narrowing_revec_test<S: Copy, T: Copy, U: Copy>(opcode: WasmOpcode)
-where
-    ValueHelper: GetVector<S>,
-    SaturateFastOp<T, S>: Do<S, T>,
-    S: SaturatedCastImpl<T>,
-    U: Check<S>,
-    T: CmpEqImpl<T>,
-{
-    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).wasm_revectorize, true));
+pub unsafe fn run_int_to_int_narrowing_revec_test_i16(opcode: WasmOpcode) {
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
     if !CpuFeatures::is_supported(CpuFeature::AVX) || !CpuFeatures::is_supported(CpuFeature::AVX2) {
         return;
     }
     rt::object!(r = WasmRunner3::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
-    let count = ((6 * SIMD128_SIZE) as usize / size_of::<S>()) as u32;
-    let memory = TestingModuleBuilder::add_memory_elems::<S>(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        count,
-        AddressType::I32,
-    );
+    let count = ((6 * SIMD128_SIZE) as usize / size_of::<i32>()) as u32;
+    let memory = r.builder().add_memory_elems::<i32>(count, AddressType::I32);
     // Build fn perform binary operation on two 256 bit vectors a and b,
     // store the result in c:
     //   simd128 *a,*b,*c;
@@ -5635,137 +5214,577 @@ where
     let param1: u8 = 0;
     let param2: u8 = 1;
     let param3: u8 = 2;
-    let temp1 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
-    let temp2 = WasmRunnerBase::allocate_local(r as *mut WasmRunnerBase, WASM_S128.to_value_type());
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
     let offset: u8 = 16;
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t, function_3<*const Graph>);
-            TSSimd256VerifyScope::construct(
-                ts_scope,
-                WasmRunnerBase::zone(r as *mut WasmRunnerBase),
-                {
-                    <function_3<*const Graph>>::construct(
-                        t.p(),
-                        Some(TSSimd256VerifyScope::verify_have_opcode_by_pointer),
-                    );
-                    t.live()
-                },
-                ExpectedResult::Pass,
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_binop
+                ))
             );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
         }
         let _ts_scope = rt::guard(ts_scope);
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp1,
-                EXPR_LOCAL_GET as u8,
-                param1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_LOCAL_GET as u8,
-                param2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                EXPR_LOCAL_SET as u8,
-                temp2,
-                EXPR_LOCAL_GET as u8,
-                param3,
-                EXPR_LOCAL_GET as u8,
-                temp1,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                0,
-                EXPR_LOCAL_GET as u8,
-                param3,
-                EXPR_LOCAL_GET as u8,
-                temp2,
-                SIMD_PREFIX as u8,
-                (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
-                0,
-                offset,
-                EXPR_I32_CONST as u8,
-                1 & (1u8 << 7).wrapping_sub(1),
-            ]),
-        );
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
     }
-    let lanes = (SIMD128_SIZE as usize / size_of::<S>()) as u32;
-    let range = <ValueHelper as GetVector<S>>::get_vector();
+    let lanes = (SIMD128_SIZE as usize / size_of::<i32>()) as u32;
+    let range = ValueHelper::get_vector_i32();
     for x in rt::values(range.begin(), range.end()) {
-        let range_2 = <ValueHelper as GetVector<S>>::get_vector();
+        let range_2 = ValueHelper::get_vector_i32();
         for y in rt::values(range_2.begin(), range_2.end()) {
             for i in 0..lanes {
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset(i as isize),
-                    x,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset(i.wrapping_add(lanes) as isize),
-                    x,
-                );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<S>()) as u32 * 2) as isize),
+                r.builder().write_memory(memory.offset(i as isize), x);
+                r.builder().write_memory(memory.offset(i.wrapping_add(lanes) as isize), x);
+                r.builder().write_memory(
+                    memory.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<i32>()) as u32 * 2) as isize),
                     y,
                 );
-                TestingModuleBuilder::write_memory(
-                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-                    memory.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<S>()) as u32 * 3) as isize),
+                r.builder().write_memory(
+                    memory.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<i32>()) as u32 * 3) as isize),
                     y,
                 );
             }
-            CommonWasmRunner3::<i32, i32, i32>::call(r as *mut CommonWasmRunner3<i32, i32, i32>, 0, 32, 64);
-            let expected_x = saturated_cast::<T, _, { SATURATE_FAST_OP_IS_SUPPORTED_2 }, SaturateFastOp<T, S>, U>(x);
-            let expected_y = saturated_cast::<T, _, { SATURATE_FAST_OP_IS_SUPPORTED_2 }, SaturateFastOp<T, S>, U>(y);
-            let output = memory.offset(((SIMD128_SIZE as usize / size_of::<S>()) as u32 * 4) as isize) as *mut T;
+            r.call(0, 32, 64);
+            let expected_x = saturated_cast::<
+                i16,
+                _,
+                { SATURATE_FAST_OP_IS_SUPPORTED_2 },
+                SaturateFastOp<i16, i32>,
+                DstRangeRelationToSrcRangeImpl<i16, i32>,
+            >(x);
+            let expected_y = saturated_cast::<
+                i16,
+                _,
+                { SATURATE_FAST_OP_IS_SUPPORTED_2 },
+                SaturateFastOp<i16, i32>,
+                DstRangeRelationToSrcRangeImpl<i16, i32>,
+            >(y);
+            let output = memory.offset(((SIMD128_SIZE as usize / size_of::<i32>()) as u32 * 4) as isize).cast::<i16>();
             for i in 0..lanes {
-                let _cmp = <T as CmpEqImpl<T>>::cmp_eq_impl(expected_x, *output.offset(i as isize));
-                rt::check!(_cmp, v8_fatal, c"expected_x == output[i]");
-                let _cmp = <T as CmpEqImpl<T>>::cmp_eq_impl(expected_y, *output.offset(i.wrapping_add(lanes) as isize));
-                rt::check!(_cmp, v8_fatal, c"expected_y == output[i + lanes]");
-                let _cmp = <T as CmpEqImpl<T>>::cmp_eq_impl(
-                    expected_x,
-                    *output.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<S>()) as u32 * 2) as isize),
-                );
-                rt::check!(_cmp, v8_fatal, c"expected_x == output[i + lanes * 2]");
-                let _cmp = <T as CmpEqImpl<T>>::cmp_eq_impl(
+                check_eq!(expected_x, *output.offset(i as isize), c"expected_x == output[i]");
+                check_eq!(
                     expected_y,
-                    *output.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<S>()) as u32 * 3) as isize),
+                    *output.offset(i.wrapping_add(lanes) as isize),
+                    c"expected_y == output[i + lanes]"
                 );
-                rt::check!(_cmp, v8_fatal, c"expected_y == output[i + lanes * 3]");
+                check_eq!(
+                    expected_x,
+                    *output.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<i32>()) as u32 * 2) as isize),
+                    c"expected_x == output[i + lanes * 2]"
+                );
+                check_eq!(
+                    expected_y,
+                    *output.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<i32>()) as u32 * 3) as isize),
+                    c"expected_y == output[i + lanes * 3]"
+                );
+            }
+        }
+    }
+}
+
+pub unsafe fn run_int_to_int_narrowing_revec_test_u16(opcode: WasmOpcode) {
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
+    if !CpuFeatures::is_supported(CpuFeature::AVX) || !CpuFeatures::is_supported(CpuFeature::AVX2) {
+        return;
+    }
+    rt::object!(r = WasmRunner3::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
+    let count = ((6 * SIMD128_SIZE) as usize / size_of::<i32>()) as u32;
+    let memory = r.builder().add_memory_elems::<i32>(count, AddressType::I32);
+    // Build fn perform binary operation on two 256 bit vectors a and b,
+    // store the result in c:
+    //   simd128 *a,*b,*c;
+    //   *c = *a bin_op *b;
+    //   *(c+1) = *(a+1) bin_op *(b+1);
+    let param1: u8 = 0;
+    let param2: u8 = 1;
+    let param3: u8 = 2;
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
+    let offset: u8 = 16;
+    {
+        rt::local!(ts_scope, TSSimd256VerifyScope);
+        {
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_binop
+                ))
+            );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
+        }
+        let _ts_scope = rt::guard(ts_scope);
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
+    }
+    let lanes = (SIMD128_SIZE as usize / size_of::<i32>()) as u32;
+    let range = ValueHelper::get_vector_i32();
+    for x in rt::values(range.begin(), range.end()) {
+        let range_2 = ValueHelper::get_vector_i32();
+        for y in rt::values(range_2.begin(), range_2.end()) {
+            for i in 0..lanes {
+                r.builder().write_memory(memory.offset(i as isize), x);
+                r.builder().write_memory(memory.offset(i.wrapping_add(lanes) as isize), x);
+                r.builder().write_memory(
+                    memory.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<i32>()) as u32 * 2) as isize),
+                    y,
+                );
+                r.builder().write_memory(
+                    memory.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<i32>()) as u32 * 3) as isize),
+                    y,
+                );
+            }
+            r.call(0, 32, 64);
+            let expected_x = saturated_cast::<
+                u16,
+                _,
+                { SATURATE_FAST_OP_IS_SUPPORTED_2 },
+                SaturateFastOp<u16, i32>,
+                DstRangeRelationToSrcRangeImplUnsigned<u16, i32>,
+            >(x);
+            let expected_y = saturated_cast::<
+                u16,
+                _,
+                { SATURATE_FAST_OP_IS_SUPPORTED_2 },
+                SaturateFastOp<u16, i32>,
+                DstRangeRelationToSrcRangeImplUnsigned<u16, i32>,
+            >(y);
+            let output = memory.offset(((SIMD128_SIZE as usize / size_of::<i32>()) as u32 * 4) as isize).cast::<u16>();
+            for i in 0..lanes {
+                check_eq!(expected_x, *output.offset(i as isize), c"expected_x == output[i]");
+                check_eq!(
+                    expected_y,
+                    *output.offset(i.wrapping_add(lanes) as isize),
+                    c"expected_y == output[i + lanes]"
+                );
+                check_eq!(
+                    expected_x,
+                    *output.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<i32>()) as u32 * 2) as isize),
+                    c"expected_x == output[i + lanes * 2]"
+                );
+                check_eq!(
+                    expected_y,
+                    *output.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<i32>()) as u32 * 3) as isize),
+                    c"expected_y == output[i + lanes * 3]"
+                );
+            }
+        }
+    }
+}
+
+pub unsafe fn run_int_to_int_narrowing_revec_test_i8(opcode: WasmOpcode) {
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
+    if !CpuFeatures::is_supported(CpuFeature::AVX) || !CpuFeatures::is_supported(CpuFeature::AVX2) {
+        return;
+    }
+    rt::object!(r = WasmRunner3::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
+    let count = ((6 * SIMD128_SIZE) as usize / size_of::<i16>()) as u32;
+    let memory = r.builder().add_memory_elems::<i16>(count, AddressType::I32);
+    // Build fn perform binary operation on two 256 bit vectors a and b,
+    // store the result in c:
+    //   simd128 *a,*b,*c;
+    //   *c = *a bin_op *b;
+    //   *(c+1) = *(a+1) bin_op *(b+1);
+    let param1: u8 = 0;
+    let param2: u8 = 1;
+    let param3: u8 = 2;
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
+    let offset: u8 = 16;
+    {
+        rt::local!(ts_scope, TSSimd256VerifyScope);
+        {
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_binop
+                ))
+            );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
+        }
+        let _ts_scope = rt::guard(ts_scope);
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
+    }
+    let lanes = (SIMD128_SIZE as usize / size_of::<i16>()) as u32;
+    let range = ValueHelper::get_vector_i16();
+    for x in rt::values(range.begin(), range.end()) {
+        let range_2 = ValueHelper::get_vector_i16();
+        for y in rt::values(range_2.begin(), range_2.end()) {
+            for i in 0..lanes {
+                r.builder().write_memory(memory.offset(i as isize), x);
+                r.builder().write_memory(memory.offset(i.wrapping_add(lanes) as isize), x);
+                r.builder().write_memory(
+                    memory.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<i16>()) as u32 * 2) as isize),
+                    y,
+                );
+                r.builder().write_memory(
+                    memory.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<i16>()) as u32 * 3) as isize),
+                    y,
+                );
+            }
+            r.call(0, 32, 64);
+            let expected_x = saturated_cast::<
+                i8,
+                _,
+                { SATURATE_FAST_OP_IS_SUPPORTED_2 },
+                SaturateFastOp<i8, i16>,
+                DstRangeRelationToSrcRangeImpl<i8, i16>,
+            >(x);
+            let expected_y = saturated_cast::<
+                i8,
+                _,
+                { SATURATE_FAST_OP_IS_SUPPORTED_2 },
+                SaturateFastOp<i8, i16>,
+                DstRangeRelationToSrcRangeImpl<i8, i16>,
+            >(y);
+            let output = memory.offset(((SIMD128_SIZE as usize / size_of::<i16>()) as u32 * 4) as isize).cast::<i8>();
+            for i in 0..lanes {
+                check_eq!(expected_x, *output.offset(i as isize), c"expected_x == output[i]");
+                check_eq!(
+                    expected_y,
+                    *output.offset(i.wrapping_add(lanes) as isize),
+                    c"expected_y == output[i + lanes]"
+                );
+                check_eq!(
+                    expected_x,
+                    *output.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<i16>()) as u32 * 2) as isize),
+                    c"expected_x == output[i + lanes * 2]"
+                );
+                check_eq!(
+                    expected_y,
+                    *output.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<i16>()) as u32 * 3) as isize),
+                    c"expected_y == output[i + lanes * 3]"
+                );
+            }
+        }
+    }
+}
+
+pub unsafe fn run_int_to_int_narrowing_revec_test_u8(opcode: WasmOpcode) {
+    rt::object!(scope_wasm_revectorize = FlagScope::<bool>::construct(V8_FLAGS.p().wasm_revectorize.p(), true));
+    if !CpuFeatures::is_supported(CpuFeature::AVX) || !CpuFeatures::is_supported(CpuFeature::AVX2) {
+        return;
+    }
+    rt::object!(r = WasmRunner3::<i32, i32, i32>::construct(test_execution_tier::TURBOFAN));
+    let count = ((6 * SIMD128_SIZE) as usize / size_of::<i16>()) as u32;
+    let memory = r.builder().add_memory_elems::<i16>(count, AddressType::I32);
+    // Build fn perform binary operation on two 256 bit vectors a and b,
+    // store the result in c:
+    //   simd128 *a,*b,*c;
+    //   *c = *a bin_op *b;
+    //   *(c+1) = *(a+1) bin_op *(b+1);
+    let param1: u8 = 0;
+    let param2: u8 = 1;
+    let param3: u8 = 2;
+    let temp1 = r.allocate_local(WASM_S128.to_value_type());
+    let temp2 = r.allocate_local(WASM_S128.to_value_type());
+    let offset: u8 = 16;
+    {
+        rt::local!(ts_scope, TSSimd256VerifyScope);
+        {
+            let a = r.zone();
+            rt::object!(
+                function_2<*const Graph>,
+                t = <function_2<*const Graph>>::construct(Some(
+                    TSSimd256VerifyScope::verify_have_opcode_plain_simd256_binop
+                ))
+            );
+            ts_scope.construct(a, t, ExpectedResult::Pass);
+        }
+        let _ts_scope = rt::guard(ts_scope);
+        r.build(initializer_list::of(&[
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp1,
+            EXPR_LOCAL_GET as u8,
+            param1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_LOCAL_GET as u8,
+            param2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_LOAD_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(opcode) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(opcode) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            EXPR_LOCAL_SET as u8,
+            temp2,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp1,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            0,
+            EXPR_LOCAL_GET as u8,
+            param3,
+            EXPR_LOCAL_GET as u8,
+            temp2,
+            SIMD_PREFIX as u8,
+            (extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as u8 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            ((extract_prefixed_opcode_bytes(EXPR_S128_STORE_MEM) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+            0,
+            offset,
+            EXPR_I32_CONST as u8,
+            1 & (1u8 << 7).wrapping_sub(1),
+        ]));
+    }
+    let lanes = (SIMD128_SIZE as usize / size_of::<i16>()) as u32;
+    let range = ValueHelper::get_vector_i16();
+    for x in rt::values(range.begin(), range.end()) {
+        let range_2 = ValueHelper::get_vector_i16();
+        for y in rt::values(range_2.begin(), range_2.end()) {
+            for i in 0..lanes {
+                r.builder().write_memory(memory.offset(i as isize), x);
+                r.builder().write_memory(memory.offset(i.wrapping_add(lanes) as isize), x);
+                r.builder().write_memory(
+                    memory.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<i16>()) as u32 * 2) as isize),
+                    y,
+                );
+                r.builder().write_memory(
+                    memory.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<i16>()) as u32 * 3) as isize),
+                    y,
+                );
+            }
+            r.call(0, 32, 64);
+            let expected_x = saturated_cast::<
+                u8,
+                _,
+                { SATURATE_FAST_OP_IS_SUPPORTED_2 },
+                SaturateFastOp<u8, i16>,
+                DstRangeRelationToSrcRangeImplUnsigned<u8, i16>,
+            >(x);
+            let expected_y = saturated_cast::<
+                u8,
+                _,
+                { SATURATE_FAST_OP_IS_SUPPORTED_2 },
+                SaturateFastOp<u8, i16>,
+                DstRangeRelationToSrcRangeImplUnsigned<u8, i16>,
+            >(y);
+            let output = memory.offset(((SIMD128_SIZE as usize / size_of::<i16>()) as u32 * 4) as isize).cast::<u8>();
+            for i in 0..lanes {
+                check_eq!(expected_x, *output.offset(i as isize), c"expected_x == output[i]");
+                check_eq!(
+                    expected_y,
+                    *output.offset(i.wrapping_add(lanes) as isize),
+                    c"expected_y == output[i + lanes]"
+                );
+                check_eq!(
+                    expected_x,
+                    *output.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<i16>()) as u32 * 2) as isize),
+                    c"expected_x == output[i + lanes * 2]"
+                );
+                check_eq!(
+                    expected_y,
+                    *output.offset(i.wrapping_add((SIMD128_SIZE as usize / size_of::<i16>()) as u32 * 3) as isize),
+                    c"expected_y == output[i + lanes * 3]"
+                );
             }
         }
     }

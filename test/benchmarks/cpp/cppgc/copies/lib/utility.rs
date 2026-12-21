@@ -6,26 +6,41 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__utility/try_key_extraction.h
+// From third_party/libc++/src/include/__utility/pair.h
 
 use crate::lib::string::string;
-use crate::lib::tuple::{get_mut_tuple_ref_3, tuple_0, tuple_1_2};
-use crate::lib::utility::{PairStringValueTypeCounter, __priority_tag_1, piecewise_construct_t};
+use crate::lib::tuple::{get_mut_tuple_ref_2, tuple_0, tuple_1};
+use crate::lib::utility::{__integer_sequence, __integer_sequence_0, pair, piecewise_construct_t};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::{Counter, CounterFlags};
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn __try_key_extraction_impl(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const string,
-        *const piecewise_construct_t,
-        *mut tuple_1_2<*mut string>,
-        *mut tuple_0,
-    ) -> PairStringValueTypeCounter
-    + Copy,
-    p3: impl Fn(*const piecewise_construct_t, *mut tuple_1_2<*mut string>, *mut tuple_0) -> PairStringValueTypeCounter
-    + Copy,
-    __pc: *const piecewise_construct_t,
-    __tuple1: *mut tuple_1_2<*mut string>,
-    __tuple2: *mut tuple_0,
-) -> PairStringValueTypeCounter {
-    __with_key(get_mut_tuple_ref_3(__tuple1), __pc, __tuple1, __tuple2)
+impl pair<string, Counter> {
+    #[inline]
+    pub unsafe fn with_pc_counter_move(
+        __pc: piecewise_construct_t,
+        mut __first_args: tuple_1<Ptr<string>>,
+        __second_args: tuple_0,
+    ) -> Self {
+        Self::with_piecewise_construct_t_counter_move(
+            __pc,
+            __first_args.p(),
+            __second_args,
+            rt::zeroed!(__integer_sequence_0),
+            rt::zeroed!(__integer_sequence),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn with_piecewise_construct_t_counter_move(
+        p1: piecewise_construct_t,
+        __first_args: Ptr<tuple_1<Ptr<string>>>,
+        __second_args: tuple_0,
+        p4: __integer_sequence_0,
+        p5: __integer_sequence,
+    ) -> Self {
+        Self {
+            first: string::new_move(get_mut_tuple_ref_2(__first_args)),
+            second: Counter::new(0.0, CounterFlags::Defaults, Counter::IS1000),
+        }
+    }
 }

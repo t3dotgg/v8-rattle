@@ -9,6 +9,7 @@ use crate::lib::absl::synchronization::mutex::CondVar;
 use crate::lib::absl::time::time::nanoseconds;
 use crate::src::base::platform::mutex::Mutex;
 use crate::src::base::platform::time::TimeDelta;
+use rt::{Place as _, Ptr, Text as _};
 
 // -----------------------------------------------------------------------------
 // ConditionVariable
@@ -31,20 +32,20 @@ pub struct ConditionVariable {
 
 impl rt::Destroy for ConditionVariable {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ConditionVariable) { ConditionVariable::destroy(this) }
+    unsafe fn destroy(this: *mut ConditionVariable) { ConditionVariable::destroy(&*this) }
 }
 
 impl ConditionVariable {
-    pub unsafe fn construct(this: *mut Self) { (*this).native_handle = CondVar::new(); }
+    pub unsafe fn construct(&self) { self.m().native_handle = CondVar::new(); }
 
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     /// If any threads are waiting on this condition variable, calling
     /// |notify_one()| unblocks one of the waiting threads.
-    pub unsafe fn notify_one(this: *mut Self) { signal(&raw mut (*this).native_handle); }
+    pub unsafe fn notify_one(&self) { signal(self.native_handle.p().raw()); }
 
     /// Unblocks all threads currently waiting for this condition variable.
-    pub unsafe fn notify_all(this: *mut Self) { signal_all(&raw mut (*this).native_handle); }
+    pub unsafe fn notify_all(&self) { signal_all(self.native_handle.p().raw()); }
 
     /// |wait()| causes the calling thread to block until the condition variable is
     /// notified or a spurious wakeup occurs. Atomically releases the mutex, blocks
@@ -53,9 +54,7 @@ impl ConditionVariable {
     /// |notify_one()| is executed. It may also be unblocked spuriously. When
     /// unblocked, regardless of the reason, the lock on the mutex is reacquired
     /// and |wait()| exits.
-    pub unsafe fn wait(this: *mut Self, mutex: *mut Mutex) {
-        CondVar::wait(&raw mut (*this).native_handle, &raw mut (*mutex).native_handle);
-    }
+    pub unsafe fn wait(&self, mutex: Ptr<Mutex>) { self.native_handle.wait(mutex.native_handle.p()); }
 
     /// Atomically releases the mutex, blocks the current executing thread, and
     /// adds it to the list of threads waiting on this condition variable. The
@@ -64,11 +63,10 @@ impl ConditionVariable {
     /// spuriously. When unblocked, regardless of the reason, the lock on the mutex
     /// is reacquired and |wait_for()| exits. Returns true if the condition variable
     /// was notified prior to the timeout.
-    pub unsafe fn wait_for(this: *mut Self, mutex: *mut Mutex, rel_time: *const TimeDelta) -> bool {
-        let time = TimeDelta::in_nanoseconds(rel_time) as usize;
+    pub unsafe fn wait_for(&self, mutex: Ptr<Mutex>, rel_time: Ptr<TimeDelta>) -> bool {
+        let time = rel_time.in_nanoseconds() as usize;
         let duration = nanoseconds(time);
-        let timed_out =
-            CondVar::wait_with_timeout(&raw mut (*this).native_handle, &raw mut (*mutex).native_handle, duration);
+        let timed_out = self.native_handle.wait_with_timeout(mutex.native_handle.p(), duration);
         !timed_out
     }
 }

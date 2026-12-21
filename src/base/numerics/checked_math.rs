@@ -17,6 +17,7 @@ use crate::src::base::numerics::safe_conversions_impl::{
     Check, CheckOnFailure, DstRangeRelationToSrcRangeImpl_2, IntegerRepresentation,
 };
 use crate::src::base::numerics::safe_math_clang_gcc_impl::CheckedAddFastOp;
+use rt::{Place as _, Ptr, Text as _};
 
 // Slightly adapted for inclusion in V8.
 // Copyright 2025 the V8 project authors. All rights reserved.
@@ -107,12 +108,12 @@ impl<T: Copy> CheckedNumeric<T> {
     /// and is within the range supported by the destination type. Returns true if
     /// successful and false otherwise.
     #[inline]
-    pub unsafe fn assign_if_valid<const N: i32>(self, result: *mut T) -> bool
+    pub unsafe fn assign_if_valid<const N: i32>(self, result: Ptr<T>) -> bool
     where
         DstRangeRelationToSrcRangeImpl_2<T, N>: Check<T>,
     {
         if self.is_valid::<N>() {
-            *result = self.state.value();
+            *result.m() = self.state.value();
             return true;
         }
         false
@@ -157,31 +158,31 @@ impl CheckedNumeric<i32> {
         let mut result: i32 = 0;
         let is_valid = CheckedNumericWrapperCheckedNumeric::is_valid(lhs)
             && CheckedNumericWrapper::<i32, i32>::is_valid(rhs)
-            && <T as Do<i32, i32, i32>>::do_(CheckedNumericWrapperCheckedNumeric::value(lhs), rhs, &raw mut result);
+            && <T as Do<i32, i32, i32>>::do_(CheckedNumericWrapperCheckedNumeric::value(lhs), rhs, result.p());
         Self::with_value(result, is_valid)
     }
 
     /// Assignment arithmetic operations.
     #[inline]
-    pub unsafe fn math_op<R: Copy>(this: *mut Self, rhs: R) -> *mut Self
+    pub unsafe fn math_op<R: Copy>(&self, rhs: R) -> Ptr<Self>
     where
         CheckedAddFastOp<R>: checked_math_impl::Do<R>,
     {
         let mut result: i32 = 0; // Using T as the destination saves a range check.
-        let is_valid = (*this).state.is_valid()
+        let is_valid = self.state.is_valid()
             && CheckedNumericWrapper::<i32, R>::is_valid(rhs)
-            && CheckedAddOp::<R>::do_((*this).state.value(), rhs, &raw mut result);
-        *this = Self::with_value(result, is_valid);
-        this
+            && CheckedAddOp::<R>::do_(self.state.value(), rhs, result.p());
+        *self.m() = Self::with_value(result, is_valid);
+        self.p()
     }
 
     /// Prototypes for the supported arithmetic operator overloads.
     #[inline]
-    pub unsafe fn add_assign<Src: Copy>(this: *mut Self, rhs: Src) -> *mut Self
+    pub unsafe fn add_assign<Src: Copy>(&self, rhs: Src) -> Ptr<Self>
     where
         CheckedAddFastOp<Src>: checked_math_impl::Do<Src>,
     {
-        Self::math_op(this, rhs)
+        self.math_op(rhs)
     }
 }
 
@@ -191,24 +192,24 @@ impl CheckedNumeric<usize> {
         let mut result: usize = 0;
         let is_valid = CheckedNumericWrapper::<usize, usize>::is_valid(lhs)
             && CheckedNumericWrapper::<usize, usize>::is_valid(rhs)
-            && CheckedMulOp::do_(lhs, rhs, &raw mut result);
+            && CheckedMulOp::do_(lhs, rhs, result.p());
         Self::with_value(result, is_valid)
     }
 }
 
 impl CheckedNumeric<u32> {
     #[inline]
-    pub unsafe fn math_op(this: *mut Self, rhs: usize) -> *mut Self {
+    pub unsafe fn math_op(&self, rhs: usize) -> Ptr<Self> {
         let mut result: u32 = 0; // Using T as the destination saves a range check.
-        let is_valid = (*this).state.is_valid()
+        let is_valid = self.state.is_valid()
             && CheckedNumericWrapper::<u32, usize>::is_valid(rhs)
-            && CheckedMulOp::do_((*this).state.value(), rhs, &raw mut result);
-        *this = Self::with_value(result, is_valid);
-        this
+            && CheckedMulOp::do_(self.state.value(), rhs, result.p());
+        *self.m() = Self::with_value(result, is_valid);
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn mul_assign(this: *mut Self, rhs: usize) -> *mut Self { Self::math_op(this, rhs) }
+    pub unsafe fn mul_assign(&self, rhs: usize) -> Ptr<Self> { self.math_op(rhs) }
 }
 
 pub trait New<T>: Sized {
@@ -216,7 +217,7 @@ pub trait New<T>: Sized {
 }
 
 pub trait Do<T, U, V>: Sized {
-    unsafe fn do_(x: T, y: U, result: *mut V) -> bool;
+    unsafe fn do_(x: T, y: U, result: Ptr<V>) -> bool;
 }
 
 /// These implement the variadic wrapper for the math operations.

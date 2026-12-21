@@ -4,48 +4,42 @@
 //
 // From src/compiler/turboshaft/store-store-elimination-reducer-inl.h
 
-use std::ptr;
 use crate::lib::algorithm::max_element;
 use crate::lib::functional::less;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::map::MapUsizeOpIndex;
-use crate::lib::optional::optional;
+use crate::lib::optional::{optional_2, optional_3};
 use crate::lib::set::SetOpIndexZoneAllocator;
-use crate::lib::tree::__tree_node_2;
 use crate::lib::utility::pair;
-use crate::src::base::intrusive_set::{Call, IntrusiveSet, IntrusiveSetIndex, IntrusiveSetIterator};
-use crate::src::base::iterator::iterator_range;
+use crate::src::base::intrusive_set::IntrusiveSetIndex;
 use crate::src::base::macros::make_uint64;
 use crate::src::base::small_vector::SmallVector;
 use crate::src::base::template_meta_programming::list::List1WasmJSLoweringReducer;
-use crate::src::base::vector::{ConstVector, vector_of, vector_of_initializer_list};
+use crate::src::base::vector::{Vector, vector_of, vector_of_initializer_list};
 use crate::src::compiler::turboshaft::assembler::{
-    AssemblerData, AssemblerMaglevAssertTypesReducer, AssemblerOpInterfaceMaglevAssertTypesReducer, InputGraph,
+    AssemblerData, AssemblerMaglevAssertTypesReducer, AssemblerOpInterfaceMaglevAssertTypesReducer,
 };
-use crate::src::compiler::turboshaft::branch_elimination_reducer::{Construct, Destroy, PhaseZone};
-use crate::src::compiler::turboshaft::copying_phase::{Analyze, GraphVisitor};
-use crate::src::compiler::turboshaft::graph::{Block, Graph, OpIndexIterator};
+use crate::src::compiler::turboshaft::copying_phase::GraphVisitor;
+use crate::src::compiler::turboshaft::graph::{Block, Graph};
 use crate::src::compiler::turboshaft::index::{BlockIndex, OpIndex};
 use crate::src::compiler::turboshaft::maglev_assert_types_reducer::MaglevAssertTypesReducer;
 use crate::src::compiler::turboshaft::operations::{
-    ConstantOp, ConstantOpKind, LoadOp, LoadOpKind, OPERATION_T_OPCODE, Opcode, Operation, StoreOp,
-    should_skip_operation, successor_blocks,
+    ConstantOp, ConstantOpKind, LoadOp, LoadOpKind, OPERATION_T_OPCODE, Opcode, StoreOp, should_skip_operation,
+    successor_blocks,
 };
 use crate::src::compiler::turboshaft::representations::MemoryRepresentation;
-use crate::src::compiler::turboshaft::sidetable::{GrowingBlockSidetable, GrowingSidetableSnapshotTableSnapshot_2};
+use crate::src::compiler::turboshaft::sidetable::GrowingBlockSidetable;
 use crate::src::compiler::turboshaft::snapshot_table::{
-    ChangeTrackingSnapshotTable, OnValueChange, SnapshotTableKeyStoreObservability, SnapshotTableSnapshot,
+    ChangeTrackingSnapshotTable, SnapshotTableKeyStoreObservability, SnapshotTableSnapshot,
     SnapshotTableStoreObservability,
 };
 use crate::src::compiler::turboshaft::stack_check_lowering_reducer::StackCheckLoweringReducer;
-use crate::src::compiler::turboshaft::uniform_reducer_adapter::{ReduceInputGraphStore_2, UniformReducerAdapter};
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
 use crate::src::compiler::turboshaft::utils::should_skip_optimization_step;
 use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer;
 use crate::src::compiler::turboshaft::wasm_js_lowering_reducer::WasmJSLoweringReducer;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::heap::heap_layout::HeapLayout;
-use crate::src::objects::heap_object::HeapObject;
 use crate::src::sandbox::trusted_pointer_tag::TRUSTED_POINTER_NULL_TAG;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
@@ -53,9 +47,8 @@ use crate::src::zone::zone_containers::{
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicyBase;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetIteratorOpIndexPair, RawHashSetStoreObservability, ne_2,
-};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{RawHashSetStoreObservability, ne};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -78,27 +71,27 @@ pub struct MaybeRedundantStoresKeyData {
 #[derive(Clone, Copy)]
 pub struct MaybeRedundantStoresTable {
     pub base: ChangeTrackingSnapshotTable<MaybeRedundantStoresTable, StoreObservability, MaybeRedundantStoresKeyData>,
-    pub graph: *const Graph,
+    pub graph: Ptr<Graph>,
     pub block_to_snapshot_mapping:
-        GrowingBlockSidetable<optional<SnapshotTableSnapshot<StoreObservability, MaybeRedundantStoresKeyData>>>,
+        GrowingBlockSidetable<optional_3<SnapshotTableSnapshot<StoreObservability, MaybeRedundantStoresKeyData>>>,
     pub key_mapping: ZoneAbslFlatHashMapStoreObservability,
     /// In `active_keys`, we track the keys of all stores that arge gc-observable
     /// or unobservable. Keys that are mapped to the default value (observable) are
     /// removed from the `active_keys`.
     pub active_keys: ZoneIntrusiveSet<SnapshotTableKeyStoreObservability, GetActiveKeysIndex>,
-    pub current_block: *const Block,
+    pub current_block: Ptr<Block>,
     /// {successor_snapshots} and {temp_key_vector} are used as temporary vectors
     /// inside functions. We store them as members to avoid reallocation.
     pub successor_snapshots: ZoneVector<SnapshotTableSnapshot<StoreObservability, MaybeRedundantStoresKeyData>>,
 }
 
+rt::derives!(MaybeRedundantStoresTable, base: ChangeTrackingSnapshotTable<MaybeRedundantStoresTable, StoreObservability, MaybeRedundantStoresKeyData>);
+
 impl MaybeRedundantStoresTable {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ZoneAbslFlatHashMapStoreObservability::destroy(&raw mut (*this).key_mapping);
-        ChangeTrackingSnapshotTable::destroy::<12, 12>(
-            this as *mut ChangeTrackingSnapshotTable<Self, StoreObservability, MaybeRedundantStoresKeyData>,
-        );
+    pub unsafe fn destroy(&self) {
+        self.key_mapping.destroy();
+        ChangeTrackingSnapshotTable::<Self, StoreObservability, MaybeRedundantStoresKeyData>::destroy::<12, 12>(self);
     }
 }
 
@@ -110,318 +103,264 @@ pub struct GetActiveKeysIndex {
 
 impl GetActiveKeysIndex {
     #[inline]
-    pub unsafe fn call(self, mut key: SnapshotTableKeyStoreObservability) -> *mut IntrusiveSetIndex {
-        &raw mut (*SnapshotTableKeyStoreObservability::data(&raw mut key)).active_keys_index
+    pub unsafe fn call(self, key: SnapshotTableKeyStoreObservability) -> Ptr<IntrusiveSetIndex> {
+        key.data().active_keys_index.p()
     }
 }
 
 impl MaybeRedundantStoresTable {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, graph: *const Graph, zone: *mut Zone) {
-        ChangeTrackingSnapshotTable::construct(
-            this as *mut ChangeTrackingSnapshotTable<Self, StoreObservability, MaybeRedundantStoresKeyData>,
-            zone,
-        );
-        (*this).graph = graph;
-        (*this).block_to_snapshot_mapping = GrowingBlockSidetable::new(zone);
-        ZoneAbslFlatHashMapStoreObservability::construct(&raw mut (*this).key_mapping, zone, 0);
-        ZoneIntrusiveSet::construct(&raw mut (*this).active_keys, zone, GetActiveKeysIndex { _empty: 0 });
-        (*this).current_block = ptr::null();
-        (*this).successor_snapshots = ZoneVector::new(zone);
+    pub unsafe fn construct(&self, graph: Ptr<Graph>, zone: Ptr<Zone>) {
+        ChangeTrackingSnapshotTable::<Self, StoreObservability, MaybeRedundantStoresKeyData>::construct(self, zone);
+        self.m().graph = graph;
+        self.m().block_to_snapshot_mapping = GrowingBlockSidetable::<
+            optional_3<SnapshotTableSnapshot<StoreObservability, MaybeRedundantStoresKeyData>>,
+        >::new(zone);
+        self.key_mapping.construct(zone, 0);
+        self.active_keys.construct(zone, GetActiveKeysIndex { _empty: 0 });
+        self.m().current_block = Ptr::null();
+        self.m().successor_snapshots =
+            ZoneVector::<SnapshotTableSnapshot<StoreObservability, MaybeRedundantStoresKeyData>>::new(zone);
     }
 
     #[inline]
     pub unsafe fn on_value_change(
-        this: *mut Self,
+        &self,
         key: SnapshotTableKeyStoreObservability,
         old_value: StoreObservability,
         new_value: StoreObservability,
     ) {
         rt::dcheck!(old_value != new_value);
         if matches!(new_value, StoreObservability::Observable) {
-            IntrusiveSet::remove(&raw mut (*this).active_keys.base, key);
+            self.active_keys.remove(key);
         } else if matches!(old_value, StoreObservability::Observable) {
-            IntrusiveSet::add(&raw mut (*this).active_keys.base, key);
+            self.active_keys.add(key);
         }
     }
 
     #[inline]
-    pub unsafe fn begin_block(this: *mut Self, block: *const Block) {
+    pub unsafe fn begin_block(&self, block: Ptr<Block>) {
         // Seal the current block first.
         // DCHECK_NULL(current_block);
-        if !SnapshotTableStoreObservability::is_sealed(this as *mut SnapshotTableStoreObservability) {
+        if !self.is_sealed() {
             // If we bind a new block while the previous one is still unsealed, we
             // finalize it.
-            Self::seal(this, ptr::null_mut());
+            self.seal(Ptr::null());
         }
         // Collect the snapshots of all successors.
         {
-            let mut successors = rt::room!(SmallVector<*mut Block, 4>);
-            successor_blocks(&raw mut successors, Block::last_operation(block, (*this).graph));
-            let _successors = rt::guard(&raw mut successors);
-            ZoneVector::clear(&raw mut (*this).successor_snapshots);
-            for at_1 in rt::each(SmallVector::begin_mut(&raw mut successors), SmallVector::end_mut(&raw mut successors))
-            {
-                let successor = *at_1 as *const Block;
-                let mut successor_snapshot = *GrowingSidetableSnapshotTableSnapshot_2::index(
-                    &raw mut (*this).block_to_snapshot_mapping.base,
-                    Block::index(successor),
-                );
+            rt::object!(SmallVector<Ptr<Block>, 4>, mut successors = successor_blocks(block.last_operation(self.graph)));
+            self.successor_snapshots.clear();
+            for at_1 in rt::each(successors.begin_mut(), successors.end_mut()) {
+                let successor = *at_1;
+                let successor_snapshot = *self.block_to_snapshot_mapping.index(successor.index());
                 // When we visit the loop for the first time, the loop header hasn't
                 // been visited yet, so we ignore it.
                 // DCHECK_IMPLIES(!successor_snapshot.has_value(), successor->is_loop());
                 if !successor_snapshot.base.base.base.base.base.has_value() {
                     continue;
                 }
-                ZoneVector::push_back_copy(
-                    &raw mut (*this).successor_snapshots,
-                    optional::deref_mut(&raw mut successor_snapshot),
-                );
+                self.successor_snapshots.push_back_copy(successor_snapshot.deref_mut_2());
             }
         }
         // Start a new snapshot for this block by merging information from
         // successors.
-        ChangeTrackingSnapshotTable::start_new_snapshot_with_merge_fun::<StoreObservability>(
-            this as *mut ChangeTrackingSnapshotTable<Self, StoreObservability, MaybeRedundantStoresKeyData>,
-            vector_of(&raw mut (*this).successor_snapshots).to_vector(),
-            |key: SnapshotTableKeyStoreObservability,
-             successors: ConstVector<StoreObservability>|
-             -> StoreObservability {
+        self.start_new_snapshot_with_merge_fun(
+            vector_of(self.successor_snapshots.p()).to_vector(),
+            |key: SnapshotTableKeyStoreObservability, successors: Vector<StoreObservability>| -> StoreObservability {
                 let new_observability = *max_element(successors.begin(), successors.end());
                 new_observability
             },
         );
-        (*this).current_block = block;
+        self.m().current_block = block;
     }
 
     #[inline]
-    pub unsafe fn get_observability(this: *mut Self, base: OpIndex, offset: i32, size: u8) -> StoreObservability {
-        let mut key = Self::map_to_key(this, base, offset, size);
-        if (*SnapshotTableKeyStoreObservability::data(&raw mut key)).size < size {
+    pub unsafe fn get_observability(&self, base: OpIndex, offset: i32, size: u8) -> StoreObservability {
+        let key = self.map_to_key(base, offset, size);
+        if key.data().size < size {
             return StoreObservability::Observable;
         }
-        *SnapshotTableStoreObservability::get(this as *const SnapshotTableStoreObservability, key)
+        *self.get(key)
     }
 
     #[inline]
-    pub unsafe fn mark_store_as_unobservable(this: *mut Self, base: OpIndex, offset: i32, size: u8) {
+    pub unsafe fn mark_store_as_unobservable(&self, base: OpIndex, offset: i32, size: u8) {
         // We can only shadow stores to the exact same `base`+`offset` and keep
         // everything else because they might or might not alias.
-        let mut key = Self::map_to_key(this, base, offset, size);
+        let key = self.map_to_key(base, offset, size);
         // If the `size` we want to mark unobservable here is less than the size we
         // have seen for this key before, we do not overwrite the entire field, so
         // preceeding stores are not (fully) unobservable.
-        if size < (*SnapshotTableKeyStoreObservability::data(&raw mut key)).size {
+        if size < key.data().size {
             return;
         }
-        ChangeTrackingSnapshotTable::set(
-            this as *mut ChangeTrackingSnapshotTable<Self, StoreObservability, MaybeRedundantStoresKeyData>,
-            key,
-            StoreObservability::Unobservable,
-        );
+        self.set(key, StoreObservability::Unobservable);
     }
 
     #[inline]
-    pub unsafe fn mark_potentially_aliasing_stores_as_observable(this: *mut Self, base: OpIndex, offset: i32) {
+    pub unsafe fn mark_potentially_aliasing_stores_as_observable(&self, base: OpIndex, offset: i32) {
         // For now, we consider all stores to the same offset as potentially
         // aliasing. We might improve this to eliminate more precisely, if we have
         // some sort of aliasing information.
-        let mut begin = IntrusiveSet::begin(&raw const (*this).active_keys.base);
-        let end = IntrusiveSet::end(&raw const (*this).active_keys.base);
-        while IntrusiveSetIterator::ne(&raw const begin, end) {
-            let mut key = IntrusiveSetIterator::deref(&raw mut begin);
-            if (*SnapshotTableKeyStoreObservability::data(&raw mut key)).offset == offset {
-                ChangeTrackingSnapshotTable::set(
-                    this as *mut ChangeTrackingSnapshotTable<Self, StoreObservability, MaybeRedundantStoresKeyData>,
-                    key,
-                    StoreObservability::Observable,
-                );
+        let begin = self.active_keys.begin();
+        let end = self.active_keys.end();
+        while begin.ne(end) {
+            let key = begin.deref();
+            if key.data().offset == offset {
+                self.set(key, StoreObservability::Observable);
             }
-            IntrusiveSetIterator::inc(&raw mut begin);
+            begin.inc();
         }
     }
 
     #[inline]
-    pub unsafe fn mark_all_stores_as_observable(this: *mut Self) {
-        let mut begin = IntrusiveSet::begin(&raw const (*this).active_keys.base);
-        let end = IntrusiveSet::end(&raw const (*this).active_keys.base);
-        while IntrusiveSetIterator::ne(&raw const begin, end) {
-            let key = IntrusiveSetIterator::deref(&raw mut begin);
-            ChangeTrackingSnapshotTable::set(
-                this as *mut ChangeTrackingSnapshotTable<Self, StoreObservability, MaybeRedundantStoresKeyData>,
-                key,
-                StoreObservability::Observable,
-            );
-            IntrusiveSetIterator::inc(&raw mut begin);
+    pub unsafe fn mark_all_stores_as_observable(&self) {
+        let begin = self.active_keys.begin();
+        let end = self.active_keys.end();
+        while begin.ne(end) {
+            let key = begin.deref();
+            self.set(key, StoreObservability::Observable);
+            begin.inc();
         }
     }
 
     #[inline]
-    pub unsafe fn invalidate_bases_in_range(this: *mut Self, start: BlockIndex, end: BlockIndex) {
-        let mut begin = IntrusiveSet::begin(&raw const (*this).active_keys.base);
-        let end_2 = IntrusiveSet::end(&raw const (*this).active_keys.base);
-        while IntrusiveSetIterator::ne(&raw const begin, end_2) {
-            let mut key = IntrusiveSetIterator::deref(&raw mut begin);
-            let base_block =
-                Graph::block_of((*this).graph, (*SnapshotTableKeyStoreObservability::data(&raw mut key)).base);
+    pub unsafe fn invalidate_bases_in_range(&self, start: BlockIndex, end: BlockIndex) {
+        let begin = self.active_keys.begin();
+        let end_2 = self.active_keys.end();
+        while begin.ne(end_2) {
+            let key = begin.deref();
+            let base_block = self.graph.block_of(key.data().base);
             if base_block.ge(start) && base_block.le(end) {
-                ChangeTrackingSnapshotTable::set(
-                    this as *mut ChangeTrackingSnapshotTable<Self, StoreObservability, MaybeRedundantStoresKeyData>,
-                    key,
-                    StoreObservability::Observable,
-                );
+                self.set(key, StoreObservability::Observable);
             }
-            IntrusiveSetIterator::inc(&raw mut begin);
+            begin.inc();
         }
     }
 
     #[inline]
-    pub unsafe fn mark_all_stores_as_gc_observable(this: *mut Self) {
-        let mut begin = IntrusiveSet::begin(&raw const (*this).active_keys.base);
-        let end = IntrusiveSet::end(&raw const (*this).active_keys.base);
-        while IntrusiveSetIterator::ne(&raw const begin, end) {
-            let key = IntrusiveSetIterator::deref(&raw mut begin);
-            let current = *SnapshotTableStoreObservability::get(this as *const SnapshotTableStoreObservability, key);
+    pub unsafe fn mark_all_stores_as_gc_observable(&self) {
+        let begin = self.active_keys.begin();
+        let end = self.active_keys.end();
+        while begin.ne(end) {
+            let key = begin.deref();
+            let current = *self.get(key);
             rt::dcheck!(!matches!(current, StoreObservability::Observable));
             if matches!(current, StoreObservability::Unobservable) {
-                ChangeTrackingSnapshotTable::set(
-                    this as *mut ChangeTrackingSnapshotTable<Self, StoreObservability, MaybeRedundantStoresKeyData>,
-                    key,
-                    StoreObservability::GCObservable,
-                );
+                self.set(key, StoreObservability::GCObservable);
             }
-            IntrusiveSetIterator::inc(&raw mut begin);
+            begin.inc();
         }
     }
 
     #[inline]
-    pub unsafe fn seal(this: *mut Self, snapshot_has_changed: *mut bool) {
+    pub unsafe fn seal(&self, snapshot_has_changed: Ptr<bool>) {
         // DCHECK(!is_sealed());
-        rt::dcheck!(!(*this).current_block.is_null());
-        rt::dcheck!(Block::index((*this).current_block).valid());
-        let snapshot = GrowingSidetableSnapshotTableSnapshot_2::index(
-            &raw mut (*this).block_to_snapshot_mapping.base,
-            Block::index((*this).current_block),
-        );
+        rt::dcheck!(!self.current_block.is_null());
+        rt::dcheck!(self.current_block.index().valid());
+        let snapshot = self.block_to_snapshot_mapping.index(self.current_block.index());
         if snapshot_has_changed.is_null() {
-            optional::assign_value(
-                snapshot,
-                SnapshotTableStoreObservability::seal(this as *mut SnapshotTableStoreObservability),
-            );
-        } else if !(*snapshot).base.base.base.base.base.has_value() {
+            snapshot.assign_value(SnapshotTableStoreObservability::seal(self));
+        } else if !snapshot.base.base.base.base.base.has_value() {
             // Finishing a loop for the 1st time; we'll always reprocess it.
-            rt::dcheck!(Block::is_loop((*this).current_block));
-            *snapshot_has_changed = true;
-            optional::assign_value(
-                snapshot,
-                SnapshotTableStoreObservability::seal(this as *mut SnapshotTableStoreObservability),
-            );
+            rt::dcheck!(self.current_block.is_loop());
+            *snapshot_has_changed.m() = true;
+            snapshot.assign_value(SnapshotTableStoreObservability::seal(self));
         } else {
             // Finishing a loop for the 2nd time or more; we'll reprocess it only if
-            // the previous and current snapshots disagree.
-            rt::dcheck!(Block::is_loop((*this).current_block));
-            let new_snapshot = SnapshotTableStoreObservability::seal(this as *mut SnapshotTableStoreObservability);
-            *snapshot_has_changed = false;
-            ChangeTrackingSnapshotTable::start_new_snapshot_with_merge_fun::<StoreObservability>(
-                this as *mut ChangeTrackingSnapshotTable<Self, StoreObservability, MaybeRedundantStoresKeyData>,
-                vector_of_initializer_list(initializer_list::of(&[*optional::value_mut(snapshot), new_snapshot])),
+            // something is more observable than in the previous snapshot. Where it is
+            // less observable, the loop was processed with a safe assumption, and
+            // would be again: the merged snapshot is the same as before.
+            rt::dcheck!(self.current_block.is_loop());
+            let new_snapshot = SnapshotTableStoreObservability::seal(self);
+            *snapshot_has_changed.m() = false;
+            self.start_new_snapshot_with_merge_fun(
+                vector_of_initializer_list(initializer_list::of(&[*snapshot.value_mut(), new_snapshot])),
                 move |key: SnapshotTableKeyStoreObservability,
-                      successors: ConstVector<StoreObservability>|
+                      successors: Vector<StoreObservability>|
                       -> StoreObservability {
-                    if *successors.index(0) != *successors.index(1) {
-                        *snapshot_has_changed = true;
+                    if *successors.index(1) as i32 > *successors.index(0) as i32 {
+                        *snapshot_has_changed.m() = true;
                     }
                     *max_element(successors.begin(), successors.end())
                 },
             );
-            optional::assign_value(
-                snapshot,
-                SnapshotTableStoreObservability::seal(this as *mut SnapshotTableStoreObservability),
-            );
+            snapshot.assign_value(SnapshotTableStoreObservability::seal(self));
         }
-        (*this).current_block = ptr::null();
+        self.m().current_block = Ptr::null();
     }
 
     #[inline]
-    pub unsafe fn map_to_key(
-        this: *mut Self,
-        base: OpIndex,
-        offset: i32,
-        size: u8,
-    ) -> SnapshotTableKeyStoreObservability {
+    pub unsafe fn map_to_key(&self, base: OpIndex, offset: i32, size: u8) -> SnapshotTableKeyStoreObservability {
         let mut p = pair::with_u1(base, offset);
         let it = RawHashSetStoreObservability::find_mut::<
-            _,
+            pair<OpIndex, i32>,
             map_slot_type<pair<OpIndex, i32>, SnapshotTableKeyStoreObservability>,
             FlatHashMapPolicyBase,
-            (),
-        >(&raw mut (*this).key_mapping.base.base.base, &raw const p);
-        if ne_2(
-            &raw const it,
-            &RawHashSetStoreObservability::end_mut::<
+        >(&self.key_mapping, p.p());
+        if ne(
+            it.p(),
+            Ptr::to(&mut RawHashSetStoreObservability::end_mut::<
                 map_slot_type<pair<OpIndex, i32>, SnapshotTableKeyStoreObservability>,
-            >(&raw mut (*this).key_mapping.base.base.base),
+            >(&self.key_mapping)),
         ) {
-            return (*RawHashSetIteratorOpIndexPair::arrow(&raw const it)).second;
+            return it.arrow().second;
         }
-        let mut new_key = ChangeTrackingSnapshotTable::new_key::<12>(
-            this as *mut ChangeTrackingSnapshotTable<Self, StoreObservability, MaybeRedundantStoresKeyData>,
+        let mut new_key = self.new_key::<12>(
             MaybeRedundantStoresKeyData { base, offset, size, active_keys_index: IntrusiveSetIndex::new() },
             StoreObservability::Observable,
         );
-        RawHashSetStoreObservability::emplace::<*mut SnapshotTableKeyStoreObservability, ()>(
-            &raw mut (*this).key_mapping.base.base.base,
-            &raw mut p,
-            &raw mut new_key,
+        RawHashSetStoreObservability::emplace::<Ptr<SnapshotTableKeyStoreObservability>, FlatHashMapPolicyBase>(
+            &self.key_mapping,
+            p.p(),
+            new_key.p(),
         );
         new_key
     }
 }
 
-rt::forward!(MaybeRedundantStoresTable as OnValueChange<StoreObservability, MaybeRedundantStoresKeyData>: on_value_change(this: *mut Self, key: SnapshotTableKeyStoreObservability, old_value: StoreObservability, new_value: StoreObservability) = Self::on_value_change);
-rt::forward!(GetActiveKeysIndex as Call<StoreObservability, MaybeRedundantStoresKeyData>: call(this: Self, key: SnapshotTableKeyStoreObservability) -> *mut IntrusiveSetIndex = Self::call);
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RedundantStoreAnalysis {
-    pub graph: *const Graph,
+    pub graph: Ptr<Graph>,
     pub table: MaybeRedundantStoresTable,
-    pub eliminable_stores: *mut ZoneSetOpIndex,
-    pub mergeable_store_pairs: *mut ZoneMap<OpIndex, usize, less<OpIndex>>,
+    pub eliminable_stores: Ptr<ZoneSetOpIndex>,
+    pub mergeable_store_pairs: Ptr<ZoneMap<OpIndex, usize, less<OpIndex>>>,
     pub last_field_initialization_store: OpIndex,
 }
 
 impl RedundantStoreAnalysis {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MaybeRedundantStoresTable::destroy(&raw mut (*this).table); }
+    pub unsafe fn destroy(&self) { self.table.destroy(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, graph: *const Graph, phase_zone: *mut Zone) {
-        (*this).graph = graph;
-        MaybeRedundantStoresTable::construct(&raw mut (*this).table, graph, phase_zone);
-        (*this).eliminable_stores = ptr::null_mut();
-        (*this).mergeable_store_pairs = ptr::null_mut();
-        (*this).last_field_initialization_store = OpIndex::invalid();
+    pub unsafe fn construct(&self, graph: Ptr<Graph>, phase_zone: Ptr<Zone>) {
+        self.m().graph = graph;
+        self.table.construct(graph, phase_zone);
+        self.m().eliminable_stores = Ptr::null();
+        self.m().mergeable_store_pairs = Ptr::null();
+        self.m().last_field_initialization_store = OpIndex::invalid();
     }
 
     #[inline]
     pub unsafe fn run(
-        this: *mut Self,
-        eliminable_stores: *mut ZoneSetOpIndex,
-        mergeable_store_pairs: *mut ZoneMap<OpIndex, usize, less<OpIndex>>,
+        &self,
+        eliminable_stores: Ptr<ZoneSetOpIndex>,
+        mergeable_store_pairs: Ptr<ZoneMap<OpIndex, usize, less<OpIndex>>>,
     ) {
-        (*this).eliminable_stores = eliminable_stores;
-        (*this).mergeable_store_pairs = mergeable_store_pairs;
-        let mut processed = Graph::block_count((*this).graph);
+        self.m().eliminable_stores = eliminable_stores;
+        self.m().mergeable_store_pairs = mergeable_store_pairs;
+        let mut processed = self.graph.block_count();
         while processed > 0 {
             let block_index = BlockIndex::with_id(processed - 1);
-            let block = Graph::get_block_index((*this).graph, block_index);
-            Self::process_block(this, block);
+            let block = self.graph.get_block_index(block_index);
+            self.process_block(block);
             // If this block is a loop header, check if this loop needs to be
             // revisited.
-            if Block::is_loop(block) {
-                let back_edge = Block::last_predecessor(block);
-                rt::dcheck!(Block::index(back_edge).ge(block_index));
+            if block.is_loop() {
+                let back_edge = block.last_predecessor();
+                rt::dcheck!(back_edge.index().ge(block_index));
                 // Objects allocated inside the loop body belong to a specific loop
                 // iteration and are distinct across iterations. We must invalidate
                 // their store observability across the backedge so that stores to a
@@ -432,26 +371,22 @@ impl RedundantStoreAnalysis {
                 // in this range might not belong to the loop. However, this is
                 // conservative and safe, and using LoopFinder here would be both more
                 // complicated and significantly more expensive.
-                MaybeRedundantStoresTable::invalidate_bases_in_range(
-                    &raw mut (*this).table,
-                    block_index,
-                    Block::index(back_edge),
-                );
+                self.table.invalidate_bases_in_range(block_index, back_edge.index());
                 // DCHECK(!table.is_sealed());
                 let mut needs_revisit = false;
-                MaybeRedundantStoresTable::seal(&raw mut (*this).table, &raw mut needs_revisit);
+                self.table.seal(needs_revisit.p());
                 if needs_revisit {
                     // We need a +2 to process the backedge at the next iteration:
                     //   - the `--processed` at the end of the loop will undo a +1.
                     //   - `block_index` is computed with `processed - 1`, which will undo
                     //     another +1.
-                    processed = Block::index(back_edge).id().wrapping_add(BACKEDGE_ADJUST as u32);
+                    processed = back_edge.index().id().wrapping_add(BACKEDGE_ADJUST as u32);
                 }
             }
             processed = processed.wrapping_sub(1);
         }
-        (*this).eliminable_stores = ptr::null_mut();
-        (*this).mergeable_store_pairs = ptr::null_mut();
+        self.m().eliminable_stores = Ptr::null();
+        self.m().mergeable_store_pairs = Ptr::null();
     }
 }
 
@@ -463,25 +398,25 @@ pub const BACKEDGE_ADJUST: i32 = 2;
 
 impl RedundantStoreAnalysis {
     #[inline]
-    pub unsafe fn process_block(this: *mut Self, block: *const Block) {
-        MaybeRedundantStoresTable::begin_block(&raw mut (*this).table, block);
-        let op_range = Graph::operation_indices((*this).graph, block);
-        let mut it = iterator_range::end_2(&raw const op_range);
-        while it.ne(iterator_range::begin_2(&raw const op_range)) {
-            OpIndexIterator::dec(&raw mut it);
+    pub unsafe fn process_block(&self, block: Ptr<Block>) {
+        self.table.begin_block(block);
+        let op_range = self.graph.operation_indices(block);
+        let it = op_range.end();
+        while it.ne(op_range.begin()) {
+            it.dec();
             let index = it.deref();
-            let op = Graph::get((*this).graph, index);
+            let op = self.graph.get(index);
             if should_skip_operation(op) {
                 continue;
             }
-            match (*op).opcode {
+            match op.opcode {
                 Opcode::Store => {
-                    let store = Operation::cast::<StoreOp>(op);
+                    let store = (*op).cast::<StoreOp>();
                     // TODO(nicohartmann@): Use the new effect flags to distinguish heap
                     // access once available.
-                    let is_on_heap_store: bool = (*store).kind.tagged_base_bit();
-                    let is_fixed_offset_store = !StoreOp::index(store).base.valid();
-                    let size = (*store).stored_rep.size_in_bytes();
+                    let is_on_heap_store: bool = store.kind.tagged_base_bit();
+                    let is_fixed_offset_store = !store.index().valid();
+                    let size = store.stored_rep.size_in_bytes();
                     // For now we consider only stores of fixed offsets of objects on the
                     // heap.
                     if is_on_heap_store && is_fixed_offset_store {
@@ -490,79 +425,49 @@ impl RedundantStoreAnalysis {
                         // visit of the loop decided that it could be eliminated/merged; we
                         // remove it now and might add it back below if it can still be
                         // eliminated.
-                        SetOpIndexZoneAllocator::erase_value::<(), ()>(
-                            (*this).eliminable_stores as *mut SetOpIndexZoneAllocator,
-                            &raw const index,
-                        );
-                        MapUsizeOpIndex::erase_value::<(), ()>(
-                            (*this).mergeable_store_pairs as *mut MapUsizeOpIndex,
-                            &raw const index,
-                        );
+                        SetOpIndexZoneAllocator::erase_value(&*self.eliminable_stores, index.p());
+                        self.mergeable_store_pairs.erase_value(index.p());
                         let mut is_eliminable_store = false;
-                        match MaybeRedundantStoresTable::get_observability(
-                            &raw mut (*this).table,
-                            StoreOp::base(store),
-                            (*store).offset,
-                            size,
-                        ) {
+                        match self.table.get_observability(store.base(), store.offset, size) {
                             StoreObservability::Unobservable => {
-                                SetOpIndexZoneAllocator::insert_copy::<__tree_node_2<OpIndex>, (), (), ()>(
-                                    (*this).eliminable_stores as *mut SetOpIndexZoneAllocator,
-                                    &raw const index,
-                                );
-                                (*this).last_field_initialization_store = OpIndex::invalid();
+                                SetOpIndexZoneAllocator::insert_copy_2(&*self.eliminable_stores, index.p());
+                                self.m().last_field_initialization_store = OpIndex::invalid();
                                 is_eliminable_store = true;
                             }
                             StoreObservability::GCObservable => {
-                                if (*store).maybe_initializing_or_transitioning {
+                                if store.maybe_initializing_or_transitioning {
                                     // We cannot eliminate this store, but we mark all following
                                     // stores to the same `base+offset` as unobservable.
-                                    MaybeRedundantStoresTable::mark_store_as_unobservable(
-                                        &raw mut (*this).table,
-                                        StoreOp::base(store),
-                                        (*store).offset,
-                                        size,
-                                    );
+                                    self.table.mark_store_as_unobservable(store.base(), store.offset, size);
                                 } else {
-                                    SetOpIndexZoneAllocator::insert_copy::<__tree_node_2<OpIndex>, (), (), ()>(
-                                        (*this).eliminable_stores as *mut SetOpIndexZoneAllocator,
-                                        &raw const index,
-                                    );
-                                    (*this).last_field_initialization_store = OpIndex::invalid();
+                                    SetOpIndexZoneAllocator::insert_copy_2(&*self.eliminable_stores, index.p());
+                                    self.m().last_field_initialization_store = OpIndex::invalid();
                                     is_eliminable_store = true;
                                 }
                             }
                             StoreObservability::Observable => {
                                 // We cannot eliminate this store, but we mark all following
                                 // stores to the same `base+offset` as unobservable.
-                                MaybeRedundantStoresTable::mark_store_as_unobservable(
-                                    &raw mut (*this).table,
-                                    StoreOp::base(store),
-                                    (*store).offset,
-                                    size,
-                                );
+                                self.table.mark_store_as_unobservable(store.base(), store.offset, size);
                             }
                         }
                         // Try to merge 2 consecutive 32-bit stores into a single 64-bit
                         // one.
                         if !is_eliminable_store
-                            && (*store).maybe_initializing_or_transitioning
-                            && (*store).kind.eq(LoadOpKind::tagged_base())
-                            && matches!((*store).write_barrier, WriteBarrierKind::NoWriteBarrier)
-                            && (*store).stored_rep.is_compressible_tagged()
+                            && store.maybe_initializing_or_transitioning
+                            && store.kind.eq(LoadOpKind::tagged_base())
+                            && matches!(store.write_barrier, WriteBarrierKind::NoWriteBarrier)
+                            && store.stored_rep.is_compressible_tagged()
                         {
-                            if (*this).last_field_initialization_store.valid()
-                                && Graph::next_index((*this).graph, index).eq((*this).last_field_initialization_store)
+                            if self.last_field_initialization_store.valid()
+                                && self.graph.next_index(index).eq(self.last_field_initialization_store)
                             {
                                 let store0 = store;
-                                let store1 = Operation::cast::<StoreOp>(Graph::get(
-                                    (*this).graph,
-                                    (*this).last_field_initialization_store,
-                                ));
-                                rt::dcheck!(!StoreOp::index(store0).base.valid());
-                                rt::dcheck!(!StoreOp::index(store1).base.valid());
-                                let mut low = Self::try_get_raw_uint32_constant(this, StoreOp::value(store0));
-                                let mut high = Self::try_get_raw_uint32_constant(this, StoreOp::value(store1));
+                                let store1 = (*self.graph.get(self.last_field_initialization_store)).cast::<StoreOp>();
+                                rt::dcheck!(!store0.index().base.valid());
+                                rt::dcheck!(!store1.index().base.valid());
+                                let low = self.try_get_raw_uint32_constant(store0.value());
+                                let high = self.try_get_raw_uint32_constant(store1.value());
                                 // TODO(dmercadier): for now, we only apply this optimization
                                 // when storing read-only values, because otherwise the GC will
                                 // lose track of Handles when we convert them to a raw Word64.
@@ -570,57 +475,48 @@ impl RedundantStoreAnalysis {
                                 // this might work for any object. To do this, we might need to
                                 // delay this optimization to later (instruction selector for
                                 // instance).
-                                if StoreOp::base(store0).eq(StoreOp::base(store1))
-                                    && high.base.base.base.base.base.has_value()
-                                    && low.base.base.base.base.base.has_value()
-                                    && (*store1).offset.wrapping_sub((*store0).offset) == 4
+                                if store0.base().eq(store1.base())
+                                    && high.has_value()
+                                    && low.has_value()
+                                    && store1.offset.wrapping_sub(store0.offset) == 4
                                 {
-                                    let merged = make_uint64(
-                                        *optional::deref_mut(&raw mut high),
-                                        *optional::deref_mut(&raw mut low),
+                                    let merged = make_uint64(*high.deref_mut(), *low.deref_mut());
+                                    self.mergeable_store_pairs
+                                        .insert_pair_2(Ptr::to(&mut pair::with_u1(index, merged)));
+                                    SetOpIndexZoneAllocator::insert_copy_2(
+                                        &*self.eliminable_stores,
+                                        self.last_field_initialization_store.p(),
                                     );
-                                    MapUsizeOpIndex::insert_pair_3::<(), ()>(
-                                        (*this).mergeable_store_pairs as *mut MapUsizeOpIndex,
-                                        &mut pair::with_u1(index, merged),
-                                    );
-                                    SetOpIndexZoneAllocator::insert_copy::<__tree_node_2<OpIndex>, (), (), ()>(
-                                        (*this).eliminable_stores as *mut SetOpIndexZoneAllocator,
-                                        &raw const (*this).last_field_initialization_store,
-                                    );
-                                    (*this).last_field_initialization_store = OpIndex::invalid();
+                                    self.m().last_field_initialization_store = OpIndex::invalid();
                                 }
                             } else {
-                                (*this).last_field_initialization_store = index;
+                                self.m().last_field_initialization_store = index;
                             }
                         }
                     }
                 }
                 Opcode::Load => {
-                    let load = Operation::cast::<LoadOp>(op);
+                    let load = (*op).cast::<LoadOp>();
                     // TODO(nicohartmann@): Use the new effect flags to distinguish heap
                     // access once available.
-                    let is_on_heap_load: bool = (*load).kind.tagged_base_bit();
-                    let is_fixed_offset_load = !LoadOp::index(load).base.valid();
+                    let is_on_heap_load: bool = load.kind.tagged_base_bit();
+                    let is_fixed_offset_load = !load.index().valid();
                     // For now we consider only loads of fields of objects on the heap.
                     if is_on_heap_load {
                         if is_fixed_offset_load {
-                            MaybeRedundantStoresTable::mark_potentially_aliasing_stores_as_observable(
-                                &raw mut (*this).table,
-                                LoadOp::base(load),
-                                (*load).offset,
-                            );
+                            self.table.mark_potentially_aliasing_stores_as_observable(load.base(), load.offset);
                         } else {
                             // A dynamically indexed load might alias any fixed offset.
-                            MaybeRedundantStoresTable::mark_all_stores_as_observable(&raw mut (*this).table);
+                            self.table.mark_all_stores_as_observable();
                         }
                     }
                 }
                 _ => {
-                    let effects = Operation::effects(op);
+                    let effects = op.effects();
                     if effects.can_read_mutable_memory() {
-                        MaybeRedundantStoresTable::mark_all_stores_as_observable(&raw mut (*this).table);
+                        self.table.mark_all_stores_as_observable();
                     } else if effects.requires_consistent_heap() {
-                        MaybeRedundantStoresTable::mark_all_stores_as_gc_observable(&raw mut (*this).table);
+                        self.table.mark_all_stores_as_gc_observable();
                     }
                 }
             }
@@ -630,19 +526,19 @@ impl RedundantStoreAnalysis {
     /// If {index} is a non-movable constant (ie, either a Int32/Smi or a read-only
     /// HeapObject), then returns its value as a uint32_t.
     #[inline]
-    pub unsafe fn try_get_raw_uint32_constant(this: *mut Self, index: OpIndex) -> optional<u32> {
-        let cst = Operation::try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(Graph::get((*this).graph, index));
+    pub unsafe fn try_get_raw_uint32_constant(&self, index: OpIndex) -> optional_2<u32> {
+        let cst = self.graph.get(index).try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>();
         if cst.is_null() {
-            return optional::<u32>::new_2();
+            return optional_2::new();
         }
-        match (*cst).kind {
-            ConstantOpKind::Word32 => optional::from_value(ConstantOp::word32(cst)),
-            ConstantOpKind::Smi => optional::<u32>::from_value_usize(ConstantOp::smi(cst).base.ptr()),
+        match cst.kind {
+            ConstantOpKind::Word32 => optional_2::from_value(cst.word32()),
+            ConstantOpKind::Smi => optional_2::<u32>::from_value_usize(cst.smi().ptr()),
             ConstantOpKind::HeapObject | ConstantOpKind::CompressedHeapObject => {
-                if HeapLayout::in_read_only_space(ConstantOp::handle(cst).deref_heap_object()) {
-                    optional::from_value(HeapObject::ptr(ConstantOp::handle(cst).arrow_heap_object().arrow()) as u32)
+                if HeapLayout::in_read_only_space(cst.handle().deref_heap_object()) {
+                    optional_2::from_value(cst.handle().ptr() as u32)
                 } else {
-                    optional::<u32>::new_2()
+                    optional_2::<u32>::new()
                 }
             }
             ConstantOpKind::Word64
@@ -656,7 +552,7 @@ impl RedundantStoreAnalysis {
             | ConstantOpKind::RelocatableWasmStubCall
             | ConstantOpKind::RelocatableWasmIndirectCallTarget
             | ConstantOpKind::RelocatableWasmCanonicalSignatureId
-            | ConstantOpKind::RelocatableWasmCodePointer => optional::<u32>::new_2(),
+            | ConstantOpKind::RelocatableWasmCodePointer => optional_2::<u32>::new(),
         }
     }
 }
@@ -670,119 +566,81 @@ pub struct StoreStoreEliminationReducer<Next> {
     pub mergeable_store_pairs: ZoneMap<OpIndex, usize, less<OpIndex>>,
 }
 
-impl<Next: Copy> StoreStoreEliminationReducer<Next> {
-    #[inline]
-    pub unsafe fn construct<T: Copy>(this: *mut Self)
-    where
-        Next: Construct<(), (), (), (), (), (), (), (), (), ()>,
-        T: InputGraph + PhaseZone,
-    {
-        <Next as Construct<(), (), (), (), (), (), (), (), (), ()>>::construct(this as *mut Next);
-        RedundantStoreAnalysis::construct(
-            &raw mut (*this).analysis,
-            <T as InputGraph>::input_graph(Self::asm::<T>(this)),
-            <T as PhaseZone>::phase_zone(Self::asm::<T>(this)),
-        );
-        ZoneSetOpIndex::construct(
-            &raw mut (*this).eliminable_stores,
-            <T as PhaseZone>::phase_zone(Self::asm::<T>(this)),
-        );
-        ZoneMap::construct(&raw mut (*this).mergeable_store_pairs, <T as PhaseZone>::phase_zone(Self::asm::<T>(this)));
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self)
-    where
-        Next: Destroy,
-    {
-        ZoneMap::destroy(&raw mut (*this).mergeable_store_pairs);
-        ZoneSetOpIndex::destroy(&raw mut (*this).eliminable_stores);
-        RedundantStoreAnalysis::destroy(&raw mut (*this).analysis);
-        <Next as Destroy>::destroy(this as *mut Next);
-    }
-
-    #[inline]
-    pub unsafe fn asm<T: Copy>(this: *mut Self) -> *mut T {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut T
-    }
-
-    #[inline]
-    pub unsafe fn analyze(this: *mut Self) {
-        if V8_FLAGS.turbo_store_elimination.to_value() {
-            RedundantStoreAnalysis::run(
-                &raw mut (*this).analysis,
-                &raw mut (*this).eliminable_stores,
-                &raw mut (*this).mergeable_store_pairs,
-            );
-        }
-    }
-}
-
-impl<Next: Copy, T: Copy> Construct<T, (), (), (), (), (), (), (), (), ()> for StoreStoreEliminationReducer<Next>
-where
-    Next: Construct<(), (), (), (), (), (), (), (), (), ()>,
-    T: InputGraph + PhaseZone,
-{
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self) { StoreStoreEliminationReducer::<Next>::construct::<T>(this) }
-}
-
-impl<Next: Copy> Destroy for StoreStoreEliminationReducer<Next>
-where
-    Next: Destroy,
-{
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { StoreStoreEliminationReducer::<Next>::destroy(this) }
-}
+rt::derives!([Next: Copy] StoreStoreEliminationReducer<Next>, base: Next);
 
 impl StoreStoreEliminationReducer<WasmJSLoweringReducer> {
     #[inline]
-    pub unsafe fn reduce_input_graph_store(this: *mut Self, ig_index: OpIndex, store: *const StoreOp) -> OpIndex {
+    pub unsafe fn construct(&self) {
+        WasmJSLoweringReducer::construct(self);
+        self.analysis.construct(
+            self.asm::<AssemblerMaglevAssertTypesReducer>().input_graph(),
+            self.asm::<AssemblerMaglevAssertTypesReducer>().phase_zone(),
+        );
+        self.eliminable_stores.construct(self.asm::<AssemblerMaglevAssertTypesReducer>().phase_zone());
+        self.mergeable_store_pairs.construct(self.asm::<AssemblerMaglevAssertTypesReducer>().phase_zone());
+    }
+
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        self.mergeable_store_pairs.destroy();
+        self.eliminable_stores.destroy();
+        self.analysis.destroy();
+        WasmJSLoweringReducer::destroy(self);
+    }
+
+    #[inline]
+    pub unsafe fn reduce_input_graph_store(&self, ig_index: OpIndex, store: Ptr<StoreOp>) -> OpIndex {
         if should_skip_optimization_step() {
-            return UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>::reduce_input_graph_store_4::<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer, MaglevAssertTypesReducer, StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>, AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>(this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>, ig_index, store);
+            return UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>::reduce_input_graph_store_store_op_2::<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer, MaglevAssertTypesReducer, StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>, AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>(self, ig_index, store);
         }
-        if SetOpIndexZoneAllocator::count::<()>(&raw const (*this).eliminable_stores.base, &raw const ig_index) > 0 {
+        if SetOpIndexZoneAllocator::count(&self.eliminable_stores, ig_index.p()) > 0 {
             return OpIndex::invalid();
-        } else if MapUsizeOpIndex::count(&raw const (*this).mergeable_store_pairs.base, &raw const ig_index) > 0 {
+        } else if self.mergeable_store_pairs.count(ig_index.p()) > 0 {
             // DCHECK(COMPRESS_POINTERS_BOOL);
-            let value = AssemblerOpInterfaceMaglevAssertTypesReducer::word64_constant_3::<
-                StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>,
-                AssemblerMaglevAssertTypesReducer,
-                List1WasmJSLoweringReducer,
-                AssemblerMaglevAssertTypesReducer,
-            >(
-                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                *MapUsizeOpIndex::index_copy(&raw mut (*this).mergeable_store_pairs.base, &raw const ig_index),
+            let value = rt::base_after!(
+                self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                AssemblerData,
+                AssemblerOpInterfaceMaglevAssertTypesReducer
             )
+            .word64_constant(*self.mergeable_store_pairs.index_copy(ig_index.p()))
             .base;
-            AssemblerOpInterfaceMaglevAssertTypesReducer::store_i32_3::<
-                StoreStoreEliminationReducer<WasmJSLoweringReducer>,
-            >(
-                rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                GraphVisitor::<MaglevAssertTypesReducer>::map_to_new_graph_op_index_op_index::<
-                    AssemblerMaglevAssertTypesReducer,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm::<AssemblerMaglevAssertTypesReducer>(this)),
-                    StoreOp::base(store),
+            rt::base_after!(
+                self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                AssemblerData,
+                AssemblerOpInterfaceMaglevAssertTypesReducer
+            )
+            .store(
+                rt::base_after!(
+                    self.asm::<AssemblerMaglevAssertTypesReducer>(),
+                    AssemblerData,
+                    GraphVisitor<MaglevAssertTypesReducer>
+                )
+                .map_to_new_graph_op_index_op_index_no_can_be_invalid::<AssemblerMaglevAssertTypesReducer>(
+                    store.base(),
                     -1,
                 ),
                 value,
                 LoadOpKind::tagged_base(),
                 MemoryRepresentation::uint64(),
                 WriteBarrierKind::NoWriteBarrier,
-                (*store).offset,
+                store.offset,
                 false,
                 TRUSTED_POINTER_NULL_TAG,
             );
             return OpIndex::invalid();
         }
-        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>::reduce_input_graph_store_4::<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer, MaglevAssertTypesReducer, StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>, AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>(this as *mut UniformReducerAdapter<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>, ig_index, store)
+        UniformReducerAdapter::<ValueNumberingReducer<AssemblerOpInterfaceMaglevAssertTypesReducer>>::reduce_input_graph_store_store_op_2::<AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer, MaglevAssertTypesReducer, StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer>>, AssemblerMaglevAssertTypesReducer, List1WasmJSLoweringReducer>(self, ig_index, store)
     }
 }
 
-impl<Next: Copy> Analyze<()> for StoreStoreEliminationReducer<Next> {
-    #[inline(always)]
-    unsafe fn analyze(this: *mut Self) { StoreStoreEliminationReducer::<Next>::analyze(this) }
-}
+impl<Next: Copy> StoreStoreEliminationReducer<Next> {
+    #[inline]
+    pub unsafe fn asm<T: Copy>(&self) -> Ptr<T> { self.p().cast::<u8>().sub(size_of::<AssemblerData>()).cast() }
 
-rt::forward!(StoreStoreEliminationReducer<WasmJSLoweringReducer> as ReduceInputGraphStore_2<(), (), (), (), (), (), (), (), (), ()>: reduce_input_graph_store(this: *mut Self, ig_index: OpIndex, store: *const StoreOp) -> OpIndex = Self::reduce_input_graph_store);
+    #[inline]
+    pub unsafe fn analyze(&self) {
+        if V8_FLAGS.turbo_store_elimination.to_value() {
+            self.analysis.run(self.eliminable_stores.p(), self.mergeable_store_pairs.p());
+        }
+    }
+}

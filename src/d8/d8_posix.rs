@@ -11,16 +11,15 @@ use crate::imports::{
 };
 use crate::include::v8_container::Array;
 use crate::include::v8_data::Data;
-use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
+use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_maybe::Maybe;
-use crate::include::v8_object::{NONE, Object, SideEffectType};
+use crate::include::v8_local_handle::{HandleScope, Local};
+use crate::include::v8_object::{NONE, SideEffectType};
 use crate::include::v8_primitive::{Boolean, Integer, NewStringType, String};
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Template};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate};
 use crate::include::v8_value::Value;
 use crate::lib::netinet::in_::sockaddr_in;
-use crate::lib::optional::{NULLOPT, OptionalMoveBaseI8UniqueArray, optional_2};
+use crate::lib::optional::{NULLOPT, OptionalMoveBaseI8UniqueArray, optional};
 use crate::lib::string::{string, strrchr};
 use crate::lib::x86_64_linux_gnu::bits::byteswap::{__bswap_16, __bswap_32};
 use crate::lib::x86_64_linux_gnu::bits::siginfo_consts::{CLD_EXITED, CLD_KILLED};
@@ -34,7 +33,8 @@ use crate::lib::x86_64_linux_gnu::bits::waitflags::P_PID;
 use crate::lib::x86_64_linux_gnu::sys::select::fd_set;
 use crate::src::base::macros::bit_cast;
 use crate::src::base::unique_array::UniqueArray;
-use crate::src::d8::d8::{DisallowReassignment, SHELL_OPTIONS, SafeUtf8Value, Shell, throw_error, throw_error_string};
+use crate::src::d8::d8::{SHELL_OPTIONS, SafeUtf8Value, Shell, throw_error, throw_error_string};
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::api::api::validate_callback_info_value};
 
@@ -42,7 +42,7 @@ use crate::{src::api::api::validate_callback_info_value};
 /// the length of the string up to but not including the incomplete UTF-8
 /// sequence.  If the buffer ends with a valid UTF-8 sequence then we
 /// return the whole buffer.
-pub unsafe fn length_without_incomplete_utf8(buffer: *mut i8, len: i32) -> i32 {
+pub unsafe fn length_without_incomplete_utf8(buffer: Ptr<i8>, len: i32) -> i32 {
     let mut answer = len;
     // 1-byte encoding.
     // 2-byte encoding.
@@ -110,7 +110,7 @@ pub const MULTI_BYTE_VALUE: i32 = 0x80;
 
 /// Suspends the thread until there is data available from the child process.
 /// Returns false on timeout, true on data ready.
-pub unsafe fn wait_on_fd(fd: i32, mut read_timeout: i32, total_timeout: i32, start_time: *const timeval) -> bool {
+pub unsafe fn wait_on_fd(fd: i32, mut read_timeout: i32, total_timeout: i32, start_time: Ptr<timeval>) -> bool {
     rt::local!(readfds, fd_set);
     rt::local!(writefds, fd_set);
     rt::local!(exceptfds, fd_set);
@@ -118,32 +118,31 @@ pub unsafe fn wait_on_fd(fd: i32, mut read_timeout: i32, total_timeout: i32, sta
     let mut gone: i32 = 0;
     if total_timeout != -1 {
         let mut time_now = rt::room!(timeval);
-        gettimeofday(&raw mut time_now, ptr::null_mut());
-        let seconds = time_now.tv_sec.wrapping_sub((*start_time).tv_sec);
-        gone =
-            seconds.wrapping_mul(1000).wrapping_add(time_now.tv_usec.wrapping_sub((*start_time).tv_usec) / 1000) as i32;
+        gettimeofday(time_now.p().raw(), ptr::null_mut());
+        let seconds = time_now.tv_sec.wrapping_sub(start_time.tv_sec);
+        gone = seconds.wrapping_mul(1000).wrapping_add(time_now.tv_usec.wrapping_sub(start_time.tv_usec) / 1000) as i32;
         if gone >= total_timeout {
             return false;
         }
     }
-    let words = &raw mut (*readfds).fds_bits[0] as *mut u64;
+    let words = readfds.fds_bits[0].p().cast::<u64>();
     let count = size_of::<fd_set>() / size_of::<isize>();
-    rt::store_words(words, 0u64, count);
+    rt::store_words(words.raw(), 0u64, count);
     let d0: i32 = 0;
-    let d1 = words.add(count) as usize as i32;
-    let words_2 = &raw mut (*writefds).fds_bits[0] as *mut u64;
+    let d1 = words.add(count).raw() as usize as i32;
+    let words_2 = writefds.fds_bits[0].p().cast::<u64>();
     let count_2 = size_of::<fd_set>() / size_of::<isize>();
-    rt::store_words(words_2, 0u64, count_2);
+    rt::store_words(words_2.raw(), 0u64, count_2);
     let d0_2: i32 = 0;
-    let d1_2 = words_2.add(count_2) as usize as i32;
-    let words_3 = &raw mut (*exceptfds).fds_bits[0] as *mut u64;
+    let d1_2 = words_2.add(count_2).raw() as usize as i32;
+    let words_3 = exceptfds.fds_bits[0].p().cast::<u64>();
     let count_3 = size_of::<fd_set>() / size_of::<isize>();
-    rt::store_words(words_3, 0u64, count_3);
+    rt::store_words(words_3.raw(), 0u64, count_3);
     let d0_3: i32 = 0;
-    let d1_3 = words_3.add(count_3) as usize as i32;
-    *(&raw mut (*readfds).fds_bits as *mut isize).offset((fd / (8 * size_of::<isize>() as i32)) as isize) |=
+    let d1_3 = words_3.add(count_3).raw() as usize as i32;
+    *readfds.fds_bits.p().cast::<isize>().offset((fd / (8 * size_of::<isize>() as i32)) as isize).m() |=
         1usize.wrapping_shl((fd % (8 * size_of::<isize>() as i32)) as u32) as isize;
-    *(&raw mut (*exceptfds).fds_bits as *mut isize).offset((fd / (8 * size_of::<isize>() as i32)) as isize) |=
+    *exceptfds.fds_bits.p().cast::<isize>().offset((fd / (8 * size_of::<isize>() as i32)) as isize).m() |=
         1usize.wrapping_shl((fd % (8 * size_of::<isize>() as i32)) as u32) as isize;
     if read_timeout == -1 || (total_timeout != -1 && total_timeout.wrapping_sub(gone) < read_timeout) {
         read_timeout = total_timeout.wrapping_sub(gone);
@@ -152,31 +151,31 @@ pub unsafe fn wait_on_fd(fd: i32, mut read_timeout: i32, total_timeout: i32, sta
     timeout.tv_sec = (read_timeout / 1000) as isize;
     let number_of_fds_ready = select_i32(
         fd.wrapping_add(1),
-        readfds,
-        writefds,
-        exceptfds,
-        if read_timeout != -1 { &raw mut timeout } else { ptr::null_mut() },
+        readfds.raw(),
+        writefds.raw(),
+        exceptfds.raw(),
+        (if read_timeout != -1 { timeout.p() } else { Ptr::<timeval>::null() }).raw(),
     );
     number_of_fds_ready == 1
 }
 
 /// Checks whether we ran out of time on the timeout.  Returns true if we ran out
 /// of time, false if we still have time.
-pub unsafe fn time_is_out(start_time: *const timeval, total_time: *const i32) -> bool {
+pub unsafe fn time_is_out(start_time: Ptr<timeval>, total_time: Ptr<i32>) -> bool {
     if *total_time == -1 {
         return false;
     }
     let mut time_now = rt::room!(timeval);
-    gettimeofday(&raw mut time_now, ptr::null_mut());
+    gettimeofday(time_now.p().raw(), ptr::null_mut());
     // Careful about overflow.
-    let seconds = time_now.tv_sec.wrapping_sub((*start_time).tv_sec) as i32;
+    let seconds = time_now.tv_sec.wrapping_sub(start_time.tv_sec) as i32;
     if seconds > 100 {
         if seconds.wrapping_mul(1000) > *total_time {
             return true;
         }
         return false;
     }
-    let useconds = time_now.tv_usec.wrapping_sub((*start_time).tv_usec) as i32;
+    let useconds = time_now.tv_usec.wrapping_sub(start_time.tv_usec) as i32;
     if seconds.wrapping_mul(1000000).wrapping_add(useconds) > (*total_time).wrapping_mul(1000) {
         return true;
     }
@@ -197,16 +196,16 @@ impl ZombieProtector {
     pub unsafe fn new(pid: i32) -> Self { Self { pid } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        if (*this).pid != 0 {
-            waitpid((*this).pid, ptr::null_mut(), 0);
+    pub unsafe fn destroy(&self) {
+        if self.pid != 0 {
+            waitpid(self.pid, ptr::null_mut(), 0);
         }
     }
 }
 
 impl rt::Destroy for ZombieProtector {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ZombieProtector) { ZombieProtector::destroy(this) }
+    unsafe fn destroy(this: *mut ZombieProtector) { ZombieProtector::destroy(&*this) }
 }
 
 /// A utility class that closes a file descriptor when it goes out of scope.
@@ -221,12 +220,12 @@ impl OpenFDCloser {
     pub unsafe fn new(fd: i32) -> Self { Self { fd } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { close((*this).fd); }
+    pub unsafe fn destroy(&self) { close(self.fd); }
 }
 
 impl rt::Destroy for OpenFDCloser {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OpenFDCloser) { OpenFDCloser::destroy(this) }
+    unsafe fn destroy(this: *mut OpenFDCloser) { OpenFDCloser::destroy(&*this) }
 }
 
 /// A utility class that takes the array of command arguments and puts then in an
@@ -235,118 +234,109 @@ impl rt::Destroy for OpenFDCloser {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExecArgs {
-    pub exec_args: [*mut i8; (ExecArgs::MAX_ARGS + 1) as usize],
+    pub exec_args: [Ptr<i8>; (ExecArgs::MAX_ARGS + 1) as usize],
 }
 
 impl ExecArgs {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { (*this).exec_args[0] = ptr::null_mut(); }
+    pub unsafe fn construct(&self) { self.m().exec_args[0] = Ptr::null(); }
 
     #[inline]
-    pub unsafe fn init(this: *mut Self, isolate: *mut Isolate, arg0: Local<Value>, command_args: Local<Array>) -> bool {
+    pub unsafe fn init(&self, isolate: Ptr<Isolate>, arg0: Local<Value>, command_args: Local<Array>) -> bool {
         rt::object!(prog = SafeUtf8Value::construct(isolate, arg0));
-        if !SafeUtf8Value::to_bool(prog) {
+        if !prog.to_bool() {
             return false;
         }
-        let len = SafeUtf8Value::length(prog).wrapping_add(3);
-        let c_arg = rt::operator_new_array(rt::array_size::<i8>(len, 0)) as *mut i8;
-        rt::snprintf(c_arg, len, c"%s".as_ptr(), rt::va!(SafeUtf8Value::deref(prog)));
-        (*this).exec_args[0] = c_arg;
+        let len = prog.length().wrapping_add(3);
+        let c_arg = rt::operator_new_array(rt::array_size::<i8>(len, 0)).cast::<i8>();
+        rt::snprintf(c_arg, len, c"%s".p(), rt::va!((*prog).deref()));
+        self.m().exec_args[0] = c_arg;
         let mut i: i32 = 1;
         let mut j: u32 = 0;
-        while j < Array::length(Local::arrow(&raw const command_args)) {
+        while j < command_args.length() {
             {
                 let mut arg = Local::<Value>::new();
-                if !MaybeLocal::to_local(
-                    &Object::get(
-                        Local::arrow(&raw const command_args) as *mut Object,
-                        Isolate::get_current_context(isolate),
-                        Local::from_local_integer(Integer::make(isolate, j as i32)),
-                    ),
-                    &raw mut arg,
-                ) {
-                    *(&raw mut (*this).exec_args as *mut *mut i8).offset(i as isize) = ptr::null_mut();
+                if !command_args
+                    .get(isolate.get_current_context(), Local::from_local_integer(Integer::make(isolate, j as i32)))
+                    .to_local(arg.p())
+                {
+                    *self.exec_args.p().cast::<Ptr<i8>>().offset(i as isize).m() = Ptr::null();
                     return false;
                 }
                 rt::object!(utf8_arg = SafeUtf8Value::construct(isolate, arg));
-                if !SafeUtf8Value::to_bool(utf8_arg) {
-                    *(&raw mut (*this).exec_args as *mut *mut i8).offset(i as isize) = ptr::null_mut(); // Consistent state for destructor.
+                if !utf8_arg.to_bool() {
+                    *self.exec_args.p().cast::<Ptr<i8>>().offset(i as isize).m() = Ptr::null(); // Consistent state for destructor.
                     return false;
                 }
-                let len = SafeUtf8Value::length(utf8_arg).wrapping_add(1);
-                let c_arg = rt::operator_new_array(rt::array_size::<i8>(len, 0)) as *mut i8;
-                rt::snprintf(c_arg, len, c"%s".as_ptr(), rt::va!(SafeUtf8Value::deref(utf8_arg)));
-                *(&raw mut (*this).exec_args as *mut *mut i8).offset(i as isize) = c_arg;
+                let len = utf8_arg.length().wrapping_add(1);
+                let c_arg = rt::operator_new_array(rt::array_size::<i8>(len, 0)).cast::<i8>();
+                rt::snprintf(c_arg, len, c"%s".p(), rt::va!((*utf8_arg).deref()));
+                *self.exec_args.p().cast::<Ptr<i8>>().offset(i as isize).m() = c_arg;
             }
             i = i.wrapping_add(1);
             j += 1;
         }
-        *(&raw mut (*this).exec_args as *mut *mut i8).offset(i as isize) = ptr::null_mut();
+        *self.exec_args.p().cast::<Ptr<i8>>().offset(i as isize).m() = Ptr::null();
         true
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy(&self) {
         for i in 0..Self::MAX_ARGS {
-            if (*(&raw mut (*this).exec_args as *mut *mut i8).offset(i as isize)).is_null() {
+            if (*self.exec_args.p().cast::<Ptr<i8>>().offset(i as isize)).is_null() {
                 return;
             }
-            let p = *(&raw mut (*this).exec_args as *mut *mut i8).offset(i as isize);
+            let p = *self.exec_args.p().cast::<Ptr<i8>>().offset(i as isize);
             if !p.is_null() {
-                rt::operator_delete_array(p as *mut rt::c_void);
+                rt::operator_delete_array(p.cast::<rt::c_void>());
             }
-            *(&raw mut (*this).exec_args as *mut *mut i8).offset(i as isize) = ptr::null_mut();
+            *self.exec_args.p().cast::<Ptr<i8>>().offset(i as isize).m() = Ptr::null();
         }
     }
 
     pub const MAX_ARGS: u32 = 1000;
 
     #[inline]
-    pub unsafe fn arg_array(this: *const Self) -> *const *mut i8 { &raw const (*this).exec_args as *const *mut i8 }
+    pub unsafe fn arg_array(&self) -> Ptr<Ptr<i8>> { self.exec_args.p().cast() }
 
     #[inline]
-    pub unsafe fn arg0(this: *const Self) -> *const i8 { (*this).exec_args[0] }
+    pub unsafe fn arg0(&self) -> Ptr<i8> { self.exec_args[0] }
 }
 
 impl rt::Destroy for ExecArgs {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ExecArgs) { ExecArgs::destroy(this) }
+    unsafe fn destroy(this: *mut ExecArgs) { ExecArgs::destroy(&*this) }
 }
 
 /// Gets the optional timeouts from the arguments to the system() call.
 pub unsafe fn get_timeouts(
-    info: *const FunctionCallbackInfo<Value>,
-    read_timeout: *mut i32,
-    total_timeout: *mut i32,
+    info: Ptr<FunctionCallbackInfo<Value>>,
+    read_timeout: Ptr<i32>,
+    total_timeout: Ptr<i32>,
 ) -> bool {
-    let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-    if FunctionCallbackInfo::<Value>::length(info) > 3 {
-        if Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 3))) {
-            *total_timeout = Maybe::from_just_move(&mut Value::int32_value(
-                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 3)),
-                Isolate::get_current_context(isolate),
-            ));
+    let isolate = info.get_isolate();
+    if info.length() > 3 {
+        if info.index(3).is_number() {
+            *total_timeout.m() =
+                Ptr::to(&mut info.index(3).int32_value(isolate.get_current_context())).from_just_move();
         } else {
-            throw_error::<36, _>(isolate, rt::literal(b"system: Argument 4 must be a number\0"));
+            throw_error::<36, 36>(isolate, Ptr::new(rt::literal(b"system: Argument 4 must be a number\0")));
             return false;
         }
     }
-    if FunctionCallbackInfo::<Value>::length(info) > 2 {
-        if Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 2))) {
-            *read_timeout = Maybe::from_just_move(&mut Value::int32_value(
-                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 2)),
-                Isolate::get_current_context(isolate),
-            ));
+    if info.length() > 2 {
+        if info.index(2).is_number() {
+            *read_timeout.m() = Ptr::to(&mut info.index(2).int32_value(isolate.get_current_context())).from_just_move();
         } else {
-            throw_error::<36, _>(isolate, rt::literal(b"system: Argument 3 must be a number\0"));
+            throw_error::<36, 36>(isolate, Ptr::new(rt::literal(b"system: Argument 3 must be a number\0")));
             return false;
         }
     }
     true
 }
 
-pub unsafe fn v8_strerror(isolate: *mut Isolate, err: i32) -> Local<String> {
-    MaybeLocal::to_local_checked(&mut String::new_from_utf8(isolate, strerror(err), NewStringType::Normal, -1))
+pub unsafe fn v8_strerror(isolate: Ptr<Isolate>, err: i32) -> Local<String> {
+    Ptr::to(&mut String::new_from_utf8(isolate, Ptr::new(strerror(err)), NewStringType::Normal, -1)).to_local_checked()
 }
 
 pub const READ_FD: i32 = 0;
@@ -356,21 +346,21 @@ pub const WRITE_FD: i32 = 1;
 /// This is run in the child process after fork() but before exec().  It normally
 /// ends with the child process being replaced with the desired child program.
 /// It only returns if an error occurred.
-pub unsafe fn exec_subprocess(exec_error_fds: *mut i32, stdout_fds: *mut i32, exec_args: *const ExecArgs) {
+pub unsafe fn exec_subprocess(exec_error_fds: Ptr<i32>, stdout_fds: Ptr<i32>, exec_args: Ptr<ExecArgs>) {
     close(*exec_error_fds.offset(READ_FD as isize)); // Don't need this in the child.
     close(*stdout_fds.offset(READ_FD as isize)); // Don't need this in the child.
     close(1); // Close stdout.
     dup2(*stdout_fds.offset(WRITE_FD as isize), 1); // Dup pipe fd to stdout.
     close(*stdout_fds.offset(WRITE_FD as isize)); // Don't need the original fd now.
     fcntl_2(*exec_error_fds.offset(WRITE_FD as isize), 2, 1);
-    execvp(ExecArgs::arg0(exec_args), ExecArgs::arg_array(exec_args));
+    execvp(exec_args.arg0().raw(), exec_args.arg_array().raw());
     // Only get here if the exec failed.  Write errno to the parent to tell
     // them it went wrong.  If it went well the pipe is closed.
     let mut err = *__errno_location();
     let mut bytes_written: isize = 0;
     loop {
         bytes_written =
-            write(*exec_error_fds.offset(WRITE_FD as isize), &raw mut err as *const rt::c_void, size_of::<i32>());
+            write(*exec_error_fds.offset(WRITE_FD as isize), err.p().raw() as *const rt::c_void, size_of::<i32>());
         if !(bytes_written == -1 && *__errno_location() == 4) {
             break;
         }
@@ -380,11 +370,11 @@ pub unsafe fn exec_subprocess(exec_error_fds: *mut i32, stdout_fds: *mut i32, ex
 
 /// Runs in the parent process.  Checks that the child was able to exec (closing
 /// the file desriptor), or reports an error if it failed.
-pub unsafe fn child_launched_ok(isolate: *mut Isolate, exec_error_fds: *mut i32) -> bool {
+pub unsafe fn child_launched_ok(isolate: Ptr<Isolate>, exec_error_fds: Ptr<i32>) -> bool {
     let mut bytes_read: isize = 0;
     let mut err: i32 = 0;
     loop {
-        bytes_read = read(*exec_error_fds.offset(READ_FD as isize), &raw mut err as *mut rt::c_void, size_of::<i32>());
+        bytes_read = read(*exec_error_fds.offset(READ_FD as isize), err.p().raw() as *mut rt::c_void, size_of::<i32>());
         if !(bytes_read == -1 && *__errno_location() == 4) {
             break;
         }
@@ -399,9 +389,9 @@ pub unsafe fn child_launched_ok(isolate: *mut Isolate, exec_error_fds: *mut i32)
 /// Accumulates the output from the child in a string handle.  Returns true if it
 /// succeeded or false if an exception was thrown.
 pub unsafe fn get_stdout(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     child_fd: i32,
-    start_time: *const timeval,
+    start_time: Ptr<timeval>,
     read_timeout: i32,
     total_timeout: i32,
 ) -> Local<Value> {
@@ -416,15 +406,18 @@ pub unsafe fn get_stdout(
         'next: {
             bytes_read = read(
                 child_fd,
-                (buffer as *mut i8).offset(fullness as isize) as *mut rt::c_void,
+                buffer.cast::<i8>().offset(fullness as isize).raw() as *mut rt::c_void,
                 STDOUT_READ_BUFFER_SIZE.wrapping_sub(fullness) as usize,
             ) as i32;
             if bytes_read == -1 {
                 if *__errno_location() == 11 {
                     if !wait_on_fd(child_fd, read_timeout, total_timeout, start_time)
-                        || time_is_out(start_time, &raw const total_timeout)
+                        || time_is_out(start_time, total_timeout.p())
                     {
-                        return throw_error::<29, _>(isolate, rt::literal(b"Timed out waiting for output\0"));
+                        return throw_error::<29, 29>(
+                            isolate,
+                            Ptr::new(rt::literal(b"Timed out waiting for output\0")),
+                        );
                     }
                     break 'next;
                 } else if *__errno_location() == 4 {
@@ -437,22 +430,19 @@ pub unsafe fn get_stdout(
                 let length: i32 = if bytes_read == 0 {
                     bytes_read + fullness
                 } else {
-                    length_without_incomplete_utf8(buffer as *mut i8, bytes_read.wrapping_add(fullness))
+                    length_without_incomplete_utf8(buffer.cast(), bytes_read.wrapping_add(fullness))
                 };
-                let addition = MaybeLocal::to_local_checked(&mut String::new_from_utf8(
-                    isolate,
-                    buffer as *const i8,
-                    NewStringType::Normal,
-                    length,
-                ));
+                let addition =
+                    Ptr::to(&mut String::new_from_utf8(isolate, buffer.cast(), NewStringType::Normal, length))
+                        .to_local_checked();
                 accumulator = String::concat(isolate, accumulator, addition);
-                if accumulator.base.base.is_empty() {
-                    return throw_error::<22, _>(isolate, rt::literal(b"String limit exceeded\0"));
+                if accumulator.base.is_empty() {
+                    return throw_error::<22, 22>(isolate, Ptr::new(rt::literal(b"String limit exceeded\0")));
                 }
                 fullness = bytes_read.wrapping_add(fullness).wrapping_sub(length);
                 rt::memcpy(
-                    buffer as *mut rt::c_void,
-                    (buffer as *mut i8).offset(length as isize) as *const rt::c_void,
+                    buffer.cast::<rt::c_void>(),
+                    buffer.cast::<i8>().offset(length as isize).cast::<rt::c_void>(),
                     fullness as usize,
                 );
             }
@@ -468,47 +458,47 @@ pub const STDOUT_READ_BUFFER_SIZE: i32 = 4096;
 
 /// Get exit status of child.
 pub unsafe fn wait_for_child(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     pid: i32,
-    child_waiter: *mut ZombieProtector,
-    start_time: *const timeval,
+    child_waiter: Ptr<ZombieProtector>,
+    start_time: Ptr<timeval>,
     read_timeout: i32,
     total_timeout: i32,
 ) -> bool {
     rt::local!(child_info, siginfo_t);
-    (*(*child_info)._sifields._kill()).si_pid = 0;
+    child_info._sifields._kill().m().si_pid = 0;
     let mut useconds: i32 = 1;
     // Wait for child to exit.
-    while (*(*child_info)._sifields._kill()).si_pid == 0 {
-        waitid(P_PID, pid as u32, child_info, 4 | 1 | 0x01000000);
+    while child_info._sifields._kill().si_pid == 0 {
+        waitid(P_PID, pid as u32, child_info.raw(), 4 | 1 | 0x01000000);
         usleep(useconds as u32);
         if useconds < 1000000 {
             useconds <<= 1;
         }
-        if (read_timeout != -1 && useconds / 1000 > read_timeout) || time_is_out(start_time, &raw const total_timeout) {
-            throw_error::<43, _>(isolate, rt::literal(b"Timed out waiting for process to terminate\0"));
+        if (read_timeout != -1 && useconds / 1000 > read_timeout) || time_is_out(start_time, total_timeout.p()) {
+            throw_error::<43, 43>(isolate, Ptr::new(rt::literal(b"Timed out waiting for process to terminate\0")));
             kill(pid, 2);
             return false;
         }
     }
-    if (*child_info).si_code == CLD_KILLED as i32 {
+    if child_info.si_code == CLD_KILLED as i32 {
         rt::local!(message, [i8; 999]);
         rt::snprintf(
-            message as *mut i8,
+            message.cast::<i8>(),
             rt::len(message),
-            c"Child killed by signal %d".as_ptr(),
-            rt::va!((*(*child_info)._sifields._sigchld()).si_status),
+            c"Child killed by signal %d".p(),
+            rt::va!(child_info._sifields._sigchld().si_status),
         );
         throw_error::<999, _>(isolate, message);
         return false;
     }
-    if (*child_info).si_code == CLD_EXITED as i32 && (*(*child_info)._sifields._sigchld()).si_status != 0 {
+    if child_info.si_code == CLD_EXITED as i32 && child_info._sifields._sigchld().si_status != 0 {
         rt::local!(message, [i8; 999]);
         rt::snprintf(
-            message as *mut i8,
+            message.cast::<i8>(),
             rt::len(message),
-            c"Child exited with status %d".as_ptr(),
-            rt::va!((*(*child_info)._sifields._sigchld()).si_status),
+            c"Child exited with status %d".p(),
+            rt::va!(child_info._sifields._sigchld().si_status),
         );
         throw_error::<999, _>(isolate, message);
         return false;
@@ -531,52 +521,52 @@ impl Shell {
     /// thrown on timeouts or other errors or if the exit status of the program
     /// indicates an error.
     /// Implementation of the system() function (see d8.h for details).
-    pub unsafe fn system(info: *const FunctionCallbackInfo<Value>) {
+    pub unsafe fn system(info: Ptr<FunctionCallbackInfo<Value>>) {
         rt::dcheck!(validate_callback_info_value(info));
-        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+        let isolate = info.get_isolate();
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut read_timeout: i32 = -1;
         let mut total_timeout: i32 = -1;
-        if !get_timeouts(info, &raw mut read_timeout, &raw mut total_timeout) {
+        if !get_timeouts(info, read_timeout.p(), total_timeout.p()) {
             return;
         }
-        let command_args: Local<Array> = if FunctionCallbackInfo::<Value>::length(info) > 1 {
-            if !Value::is_array(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1))) {
-                throw_error::<36, _>(isolate, rt::literal(b"system: Argument 2 must be an array\0"));
+        let command_args: Local<Array> = if info.length() > 1 {
+            if !info.index(1).is_array() {
+                throw_error::<36, 36>(isolate, Ptr::new(rt::literal(b"system: Argument 2 must be an array\0")));
                 return;
             }
-            FunctionCallbackInfo::<Value>::index(info, 1).as_array()
+            info.index(1).as_array_()
         } else {
             Array::make(isolate, 0)
         };
-        if Array::length(Local::arrow(&raw const command_args)) > ExecArgs::MAX_ARGS {
-            throw_error::<31, _>(isolate, rt::literal(b"Too many arguments to system()\0"));
+        if command_args.length() > ExecArgs::MAX_ARGS {
+            throw_error::<31, 31>(isolate, Ptr::new(rt::literal(b"Too many arguments to system()\0")));
             return;
         }
-        if FunctionCallbackInfo::<Value>::length(info) < 1 {
-            throw_error::<30, _>(isolate, rt::literal(b"Too few arguments to system()\0"));
+        if info.length() < 1 {
+            throw_error::<30, 30>(isolate, Ptr::new(rt::literal(b"Too few arguments to system()\0")));
             return;
         }
         let mut start_time = rt::room!(timeval);
-        gettimeofday(&raw mut start_time, ptr::null_mut());
+        gettimeofday(start_time.p().raw(), ptr::null_mut());
         rt::object!(exec_args = ExecArgs::construct());
-        if !ExecArgs::init(exec_args, isolate, FunctionCallbackInfo::<Value>::index(info, 0), command_args) {
+        if !exec_args.init(isolate, info.index(0), command_args) {
             return;
         }
         let mut exec_error_fds = rt::room!([i32; 2]);
         let mut stdout_fds = rt::room!([i32; 2]);
-        if pipe(&raw mut exec_error_fds as *mut i32) != 0 {
-            throw_error::<21, _>(isolate, rt::literal(b"pipe syscall failed.\0"));
+        if pipe(exec_error_fds.p().raw() as *mut i32) != 0 {
+            throw_error::<21, 21>(isolate, Ptr::new(rt::literal(b"pipe syscall failed.\0")));
             return;
         }
-        if pipe(&raw mut stdout_fds as *mut i32) != 0 {
-            throw_error::<21, _>(isolate, rt::literal(b"pipe syscall failed.\0"));
+        if pipe(stdout_fds.p().raw() as *mut i32) != 0 {
+            throw_error::<21, 21>(isolate, Ptr::new(rt::literal(b"pipe syscall failed.\0")));
             return;
         }
         let pid = fork();
         if pid == 0 {
             // Child process.
-            exec_subprocess(&raw mut exec_error_fds as *mut i32, &raw mut stdout_fds as *mut i32, exec_args);
+            exec_subprocess(exec_error_fds.p().cast(), stdout_fds.p().cast(), exec_args);
             exit(1);
         }
         // Parent process.  Ensure that we clean up if we exit this function early.
@@ -585,50 +575,53 @@ impl Shell {
         close(stdout_fds[WRITE_FD as usize]);
         let _error_read_closer = rt::scoped(OpenFDCloser::new(exec_error_fds[READ_FD as usize]));
         let _stdout_read_closer = rt::scoped(OpenFDCloser::new(stdout_fds[READ_FD as usize]));
-        if !child_launched_ok(isolate, &raw mut exec_error_fds as *mut i32) {
+        if !child_launched_ok(isolate, exec_error_fds.p().cast()) {
             return;
         }
         let accumulator =
-            get_stdout(isolate, stdout_fds[READ_FD as usize], &raw const start_time, read_timeout, total_timeout);
-        if Value::is_undefined(Local::arrow(&raw const accumulator)) {
+            get_stdout(isolate, stdout_fds[READ_FD as usize], start_time.p(), read_timeout, total_timeout);
+        if accumulator.is_undefined() {
             kill(pid, 2); // On timeout, kill the subprocess.
-            ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), accumulator);
+            Ptr::to(&mut info.get_return_value()).set_local(accumulator);
             return;
         }
-        if !wait_for_child(isolate, pid, &raw mut child_waiter, &raw const start_time, read_timeout, total_timeout) {
+        if !wait_for_child(isolate, pid, child_waiter.p(), start_time.p(), read_timeout, total_timeout) {
             return;
         }
-        ReturnValue::set_local(&mut FunctionCallbackInfo::<Value>::get_return_value(info), accumulator);
+        Ptr::to(&mut info.get_return_value()).set_local(accumulator);
     }
+
+    pub unsafe fn system_plain(p0: *const FunctionCallbackInfo<Value>) { Self::system(Ptr::new(p0)) }
 
     /// os.umask(alue) calls the umask system call and returns the old umask.
-    pub unsafe fn set_u_mask(info: *const FunctionCallbackInfo<Value>) {
+    pub unsafe fn set_u_mask(info: Ptr<FunctionCallbackInfo<Value>>) {
         rt::dcheck!(validate_callback_info_value(info));
-        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-        if FunctionCallbackInfo::<Value>::length(info) != 1 {
-            throw_error::<27, _>(isolate, rt::literal(b"umask() takes one argument\0"));
+        let isolate = info.get_isolate();
+        if info.length() != 1 {
+            throw_error::<27, 27>(isolate, Ptr::new(rt::literal(b"umask() takes one argument\0")));
             return;
         }
-        if Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0))) {
-            let previous = umask(Maybe::from_just_move(&mut Value::int32_value(
-                Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)),
-                Isolate::get_current_context(isolate),
-            )) as u32) as i32;
-            ReturnValue::set_i32(&mut FunctionCallbackInfo::<Value>::get_return_value(info), previous);
+        if info.index(0).is_number() {
+            let previous =
+                umask(Ptr::to(&mut info.index(0).int32_value(isolate.get_current_context())).from_just_move() as u32)
+                    as i32;
+            Ptr::to(&mut info.get_return_value()).set_i32(previous);
         } else {
-            throw_error::<33, _>(isolate, rt::literal(b"umask() argument must be numeric\0"));
+            throw_error::<33, 33>(isolate, Ptr::new(rt::literal(b"umask() argument must be numeric\0")));
         }
     }
+
+    pub unsafe fn set_u_mask_plain(p0: *const FunctionCallbackInfo<Value>) { Self::set_u_mask(Ptr::new(p0)) }
 }
 
-pub unsafe fn check_its_a_directory(isolate: *mut Isolate, directory: *mut i8) -> bool {
+pub unsafe fn check_its_a_directory(isolate: Ptr<Isolate>, directory: Ptr<i8>) -> bool {
     rt::local!(stat_buf, stat);
-    let stat_result = crate::lib::x86_64_linux_gnu::sys::stat::stat(directory, stat_buf);
+    let stat_result = crate::lib::x86_64_linux_gnu::sys::stat::stat(directory.raw(), stat_buf.raw());
     if stat_result != 0 {
         throw_error_string(isolate, v8_strerror(isolate, *__errno_location()));
         return false;
     }
-    if ((*stat_buf).st_mode & 0o040000) != 0 {
+    if (stat_buf.st_mode & 0o040000) != 0 {
         return true;
     }
     throw_error_string(isolate, v8_strerror(isolate, 17));
@@ -637,8 +630,8 @@ pub unsafe fn check_its_a_directory(isolate: *mut Isolate, directory: *mut i8) -
 
 /// Returns true for success.  Creates intermediate directories as needed.  No
 /// error if the directory exists already.
-pub unsafe fn mkdirp(isolate: *mut Isolate, directory: *mut i8, mask: u32) -> bool {
-    let mut result = mkdir(directory, mask);
+pub unsafe fn mkdirp(isolate: Ptr<Isolate>, directory: Ptr<i8>, mask: u32) -> bool {
+    let mut result = mkdir(directory.raw(), mask);
     if result == 0 {
         return true;
     }
@@ -651,12 +644,12 @@ pub unsafe fn mkdirp(isolate: *mut Isolate, directory: *mut i8, mask: u32) -> bo
             throw_error_string(isolate, v8_strerror(isolate, *__errno_location()));
             return false;
         }
-        *last_slash = 0;
+        *last_slash.m() = 0;
         if !mkdirp(isolate, directory, mask) {
             return false;
         }
-        *last_slash = b'/' as i8;
-        result = mkdir(directory, mask);
+        *last_slash.m() = b'/' as i8;
+        result = mkdir(directory.raw(), mask);
         if result == 0 {
             return true;
         }
@@ -676,106 +669,114 @@ impl Shell {
     /// with the current umask.  Intermediate directories are created if necessary.
     /// An exception is not thrown if the directory already exists.  Analogous to
     /// the "mkdir -p" command.
-    pub unsafe fn make_directory(info: *const FunctionCallbackInfo<Value>) {
+    pub unsafe fn make_directory(info: Ptr<FunctionCallbackInfo<Value>>) {
         rt::dcheck!(validate_callback_info_value(info));
-        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+        let isolate = info.get_isolate();
         let mut mask: u32 = 0o777;
-        if FunctionCallbackInfo::<Value>::length(info) == 2 {
-            if Value::is_number(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1))) {
-                mask = Maybe::from_just_move(&mut Value::int32_value(
-                    Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 1)),
-                    Isolate::get_current_context(isolate),
-                )) as u32;
+        if info.length() == 2 {
+            if info.index(1).is_number() {
+                mask = Ptr::to(&mut info.index(1).int32_value(isolate.get_current_context())).from_just_move() as u32;
             } else {
-                throw_error::<41, _>(isolate, rt::literal(b"mkdirp() second argument must be numeric\0"));
+                throw_error::<41, 41>(isolate, Ptr::new(rt::literal(b"mkdirp() second argument must be numeric\0")));
                 return;
             }
-        } else if FunctionCallbackInfo::<Value>::length(info) != 1 {
-            throw_error::<36, _>(isolate, rt::literal(b"mkdirp() takes one or two arguments\0"));
+        } else if info.length() != 1 {
+            throw_error::<36, 36>(isolate, Ptr::new(rt::literal(b"mkdirp() takes one or two arguments\0")));
             return;
         }
-        rt::object!(directory = SafeUtf8Value::construct(isolate, FunctionCallbackInfo::<Value>::index(info, 0)));
-        if !SafeUtf8Value::to_bool(directory) {
+        rt::object!(directory = SafeUtf8Value::construct(isolate, info.index(0)));
+        if !directory.to_bool() {
             return;
         }
-        mkdirp(isolate, SafeUtf8Value::deref(directory), mask);
+        mkdirp(isolate, (*directory).deref(), mask);
     }
 
-    pub unsafe fn remove_directory(info: *const FunctionCallbackInfo<Value>) {
+    pub unsafe fn make_directory_plain(p0: *const FunctionCallbackInfo<Value>) { Self::make_directory(Ptr::new(p0)) }
+
+    pub unsafe fn remove_directory(info: Ptr<FunctionCallbackInfo<Value>>) {
         rt::dcheck!(validate_callback_info_value(info));
-        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-        if FunctionCallbackInfo::<Value>::length(info) != 1 {
-            throw_error::<28, _>(isolate, rt::literal(b"rmdir() takes one arguments\0"));
+        let isolate = info.get_isolate();
+        if info.length() != 1 {
+            throw_error::<28, 28>(isolate, Ptr::new(rt::literal(b"rmdir() takes one arguments\0")));
             return;
         }
-        rt::object!(directory = SafeUtf8Value::construct(isolate, FunctionCallbackInfo::<Value>::index(info, 0)));
-        if !SafeUtf8Value::to_bool(directory) {
+        rt::object!(directory = SafeUtf8Value::construct(isolate, info.index(0)));
+        if !directory.to_bool() {
             return;
         }
-        rmdir(SafeUtf8Value::deref(directory));
+        rmdir((*directory).deref().raw());
+    }
+
+    pub unsafe fn remove_directory_plain(p0: *const FunctionCallbackInfo<Value>) {
+        Self::remove_directory(Ptr::new(p0))
     }
 
     /// os.setenv(variable, value) sets an environment variable.  Repeated calls to
     /// this method leak memory due to the API of setenv in the standard C library.
-    pub unsafe fn set_environment(info: *const FunctionCallbackInfo<Value>) {
+    pub unsafe fn set_environment(info: Ptr<FunctionCallbackInfo<Value>>) {
         rt::dcheck!(validate_callback_info_value(info));
-        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-        if FunctionCallbackInfo::<Value>::length(info) != 2 {
-            throw_error::<29, _>(isolate, rt::literal(b"setenv() takes two arguments\0"));
+        let isolate = info.get_isolate();
+        if info.length() != 2 {
+            throw_error::<29, 29>(isolate, Ptr::new(rt::literal(b"setenv() takes two arguments\0")));
             return;
         }
-        rt::object!(var = SafeUtf8Value::construct(isolate, FunctionCallbackInfo::<Value>::index(info, 0)));
-        if !SafeUtf8Value::to_bool(var) {
+        rt::object!(var = SafeUtf8Value::construct(isolate, info.index(0)));
+        if !var.to_bool() {
             return;
         }
-        rt::object!(value = SafeUtf8Value::construct(isolate, FunctionCallbackInfo::<Value>::index(info, 1)));
-        if !SafeUtf8Value::to_bool(value) {
+        rt::object!(value = SafeUtf8Value::construct(isolate, info.index(1)));
+        if !value.to_bool() {
             return;
         }
-        setenv(SafeUtf8Value::deref(var), SafeUtf8Value::deref(value), 1);
+        setenv((*var).deref().raw(), (*value).deref().raw(), 1);
     }
 
-    pub unsafe fn unset_environment(info: *const FunctionCallbackInfo<Value>) {
+    pub unsafe fn set_environment_plain(p0: *const FunctionCallbackInfo<Value>) { Self::set_environment(Ptr::new(p0)) }
+
+    pub unsafe fn unset_environment(info: Ptr<FunctionCallbackInfo<Value>>) {
         rt::dcheck!(validate_callback_info_value(info));
-        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-        if FunctionCallbackInfo::<Value>::length(info) != 1 {
-            throw_error::<30, _>(isolate, rt::literal(b"unsetenv() takes one argument\0"));
+        let isolate = info.get_isolate();
+        if info.length() != 1 {
+            throw_error::<30, 30>(isolate, Ptr::new(rt::literal(b"unsetenv() takes one argument\0")));
             return;
         }
-        rt::object!(var = SafeUtf8Value::construct(isolate, FunctionCallbackInfo::<Value>::index(info, 0)));
-        if !SafeUtf8Value::to_bool(var) {
+        rt::object!(var = SafeUtf8Value::construct(isolate, info.index(0)));
+        if !var.to_bool() {
             return;
         }
-        unsetenv(SafeUtf8Value::deref(var));
+        unsetenv((*var).deref().raw());
+    }
+
+    pub unsafe fn unset_environment_plain(p0: *const FunctionCallbackInfo<Value>) {
+        Self::unset_environment(Ptr::new(p0))
     }
 
     pub unsafe fn read_chars_from_tcp_port(
-        ret: *mut optional_2<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>,
-        name: *const i8,
+        ret: Ptr<optional<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>>,
+        name: Ptr<i8>,
     ) {
         // DCHECK_GE(Shell::options.read_from_tcp_port, 0);
         let sockfd = socket(2, SOCK_STREAM as i32, 0);
         if sockfd < 0 {
-            rt::fprintf(*stderr.p(), c"Failed to create IPv4 socket\n".as_ptr(), rt::va!());
-            *ret = optional_2::from_nullopt_t(NULLOPT);
+            rt::fprintf(*stderr.p(), c"Failed to create IPv4 socket\n".p(), rt::va!());
+            *ret.m() = optional::from_nullopt_t(NULLOPT);
             return;
         }
         // Create an address for localhost:PORT where PORT is specified by the shell
         // option --read-from-tcp-port.
         rt::local!(serv_addr, sockaddr_in);
-        rt::memset_inline(serv_addr as *mut rt::c_void, 0i32, size_of::<sockaddr_in>());
-        (*serv_addr).sin_family = 2;
-        (*serv_addr).sin_addr.s_addr = __bswap_32(0x7f000001);
-        (*serv_addr).sin_port =
-            __bswap_16(DisallowReassignment::to_value(&raw const (*SHELL_OPTIONS.p()).read_from_tcp_port) as u16);
-        if connect(sockfd, serv_addr as *const sockaddr, size_of::<sockaddr_in>() as u32) < 0 {
+        rt::memset_inline(serv_addr.cast::<rt::c_void>(), 0i32, size_of::<sockaddr_in>());
+        serv_addr.m().sin_family = 2;
+        serv_addr.m().sin_addr.s_addr = __bswap_32(0x7f000001);
+        serv_addr.m().sin_port = __bswap_16(SHELL_OPTIONS.read_from_tcp_port.to_value() as u16);
+        if connect(sockfd, serv_addr.raw() as *const sockaddr, size_of::<sockaddr_in>() as u32) < 0 {
             rt::fprintf(
                 *stderr.p(),
-                c"Failed to connect to localhost:%d\n".as_ptr(),
-                rt::va!(DisallowReassignment::get(&raw const (*SHELL_OPTIONS.p()).read_from_tcp_port)),
+                c"Failed to connect to localhost:%d\n".p(),
+                rt::va!(SHELL_OPTIONS.read_from_tcp_port.get()),
             );
             close(sockfd);
-            *ret = optional_2::from_nullopt_t(NULLOPT);
+            *ret.m() = optional::from_nullopt_t(NULLOPT);
             return;
         }
         // The file server follows the simple protocol for requesting and receiving
@@ -798,15 +799,16 @@ impl Shell {
         let mut sent_len: usize = 0;
         let name_len: usize = rt::strlen(name).wrapping_add(1); // Includes the null terminator
         while sent_len < name_len {
-            let sent_now = send(sockfd, name.add(sent_len) as *const rt::c_void, name_len.wrapping_sub(sent_len), 0);
+            let sent_now =
+                send(sockfd, name.add(sent_len).raw() as *const rt::c_void, name_len.wrapping_sub(sent_len), 0);
             if sent_now < 0 {
                 rt::fprintf(
                     *stderr.p(),
-                    c"Failed to send %s to localhost:%d\n".as_ptr(),
-                    rt::va!(name, DisallowReassignment::get(&raw const (*SHELL_OPTIONS.p()).read_from_tcp_port)),
+                    c"Failed to send %s to localhost:%d\n".p(),
+                    rt::va!(name, SHELL_OPTIONS.read_from_tcp_port.get()),
                 );
                 close(sockfd);
-                *ret = optional_2::from_nullopt_t(NULLOPT);
+                *ret.m() = optional::from_nullopt_t(NULLOPT);
                 return;
             }
             sent_len = sent_len.wrapping_add(sent_now as usize);
@@ -815,78 +817,71 @@ impl Shell {
         // Receive the file.
         // First, read the (zero-terminated) file length.
         let mut big_endian_file_length: u32 = 0;
-        let mut received = recv(sockfd, &raw mut big_endian_file_length as *mut rt::c_void, 4, 0);
+        let mut received = recv(sockfd, big_endian_file_length.p().raw() as *mut rt::c_void, 4, 0);
         // We need those 4 bytes to read off the file length.
         if received < 4 {
             rt::fprintf(
                 *stderr.p(),
-                c"Failed to receive %s's length from localhost:%d\n".as_ptr(),
-                rt::va!(name, DisallowReassignment::get(&raw const (*SHELL_OPTIONS.p()).read_from_tcp_port)),
+                c"Failed to receive %s's length from localhost:%d\n".p(),
+                rt::va!(name, SHELL_OPTIONS.read_from_tcp_port.get()),
             );
             close(sockfd);
-            *ret = optional_2::from_nullopt_t(NULLOPT);
+            *ret.m() = optional::from_nullopt_t(NULLOPT);
             return;
         }
         // Reinterpretet the received file length as a signed big-endian integer.
-        let file_length = bit_cast::<i32, _>(&__bswap_32(big_endian_file_length));
+        let file_length = bit_cast::<i32, _>(Ptr::to(&mut __bswap_32(big_endian_file_length)));
         if file_length < 0 {
             rt::fprintf(
                 *stderr.p(),
-                c"Received length %d for %s from localhost:%d\n".as_ptr(),
-                rt::va!(
-                    file_length,
-                    name,
-                    DisallowReassignment::get(&raw const (*SHELL_OPTIONS.p()).read_from_tcp_port)
-                ),
+                c"Received length %d for %s from localhost:%d\n".p(),
+                rt::va!(file_length, name, SHELL_OPTIONS.read_from_tcp_port.get()),
             );
             close(sockfd);
-            *ret = optional_2::from_nullopt_t(NULLOPT);
+            *ret.m() = optional::from_nullopt_t(NULLOPT);
             return;
         }
         // Allocate the output array.
-        let mut chars = rt::room!(UniqueArray<i8>);
-        UniqueArray::new_for_overwrite(&raw mut chars, file_length as usize);
-        let _chars = rt::guard(&raw mut chars);
+        rt::object!(mut chars = UniqueArray::<i8>::new_for_overwrite(file_length as usize));
         // Now keep receiving and copying until the whole file is received.
         let mut total_received: isize = 0;
         while total_received < file_length as isize {
             received = recv(
                 sockfd,
-                UniqueArray::data(&raw const chars).offset(total_received) as *mut rt::c_void,
+                chars.data().offset(total_received).raw() as *mut rt::c_void,
                 (file_length as isize).wrapping_sub(total_received) as usize,
                 0,
             );
             if received < 0 {
                 rt::fprintf(
                     *stderr.p(),
-                    c"Failed to receive %s from localhost:%d\n".as_ptr(),
-                    rt::va!(name, DisallowReassignment::get(&raw const (*SHELL_OPTIONS.p()).read_from_tcp_port)),
+                    c"Failed to receive %s from localhost:%d\n".p(),
+                    rt::va!(name, SHELL_OPTIONS.read_from_tcp_port.get()),
                 );
                 close(sockfd);
-                *ret = optional_2::from_nullopt_t(NULLOPT);
+                *ret.m() = optional::from_nullopt_t(NULLOPT);
                 return;
             }
             total_received = total_received.wrapping_add(received);
         }
         close(sockfd);
-        optional_2::<UniqueArray<i8>, OptionalMoveBaseI8UniqueArray>::construct_from_value_i8(ret, &raw mut chars);
+        ret.construct_from_value(chars.p());
     }
 
-    pub unsafe fn add_os_methods(isolate: *mut Isolate, os_templ: Local<ObjectTemplate>) {
+    pub unsafe fn add_os_methods(isolate: Ptr<Isolate>, os_templ: Local<ObjectTemplate>) {
         if SHELL_OPTIONS.enable_os_system.to_bool() {
-            Template::set_isolate(
-                Local::arrow(&raw const os_templ) as *mut Template,
+            os_templ.set_isolate(
                 isolate,
-                c"system".as_ptr(),
+                c"system".p(),
                 Local::<Data>::from_local_function_template(FunctionTemplate::make(
                     isolate,
-                    Some(Self::system),
+                    Some(Self::system_plain),
                     Local::new(),
                     Local::new(),
                     0,
                     ConstructorBehavior::Allow,
                     SideEffectType::HasSideEffect,
-                    ptr::null(),
+                    Ptr::null(),
                     0,
                     0,
                     0,
@@ -894,95 +889,90 @@ impl Shell {
                 NONE,
             );
         }
-        Template::set_isolate(
-            Local::arrow(&raw const os_templ) as *mut Template,
+        os_templ.set_isolate(
             isolate,
-            c"setenv".as_ptr(),
+            c"setenv".p(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
-                Some(Self::set_environment),
+                Some(Self::set_environment_plain),
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
             )),
             NONE,
         );
-        Template::set_isolate(
-            Local::arrow(&raw const os_templ) as *mut Template,
+        os_templ.set_isolate(
             isolate,
-            c"unsetenv".as_ptr(),
+            c"unsetenv".p(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
-                Some(Self::unset_environment),
+                Some(Self::unset_environment_plain),
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
             )),
             NONE,
         );
-        Template::set_isolate(
-            Local::arrow(&raw const os_templ) as *mut Template,
+        os_templ.set_isolate(
             isolate,
-            c"umask".as_ptr(),
+            c"umask".p(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
-                Some(Self::set_u_mask),
+                Some(Self::set_u_mask_plain),
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
             )),
             NONE,
         );
-        Template::set_isolate(
-            Local::arrow(&raw const os_templ) as *mut Template,
+        os_templ.set_isolate(
             isolate,
-            c"mkdirp".as_ptr(),
+            c"mkdirp".p(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
-                Some(Self::make_directory),
+                Some(Self::make_directory_plain),
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
             )),
             NONE,
         );
-        Template::set_isolate(
-            Local::arrow(&raw const os_templ) as *mut Template,
+        os_templ.set_isolate(
             isolate,
-            c"rmdir".as_ptr(),
+            c"rmdir".p(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
                 isolate,
-                Some(Self::remove_directory),
+                Some(Self::remove_directory_plain),
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
@@ -991,32 +981,29 @@ impl Shell {
         );
     }
 
-    pub unsafe fn file_exists(info: *const FunctionCallbackInfo<Value>) {
+    pub unsafe fn file_exists(info: Ptr<FunctionCallbackInfo<Value>>) {
         rt::dcheck!(validate_callback_info_value(info));
-        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-        if FunctionCallbackInfo::<Value>::length(info) < 1 {
-            throw_error::<28, _>(isolate, rt::literal(b"exists() takes one argument\0"));
+        let isolate = info.get_isolate();
+        if info.length() < 1 {
+            throw_error::<28, 28>(isolate, Ptr::new(rt::literal(b"exists() takes one argument\0")));
             return;
         }
-        rt::object!(file_name = SafeUtf8Value::construct(isolate, FunctionCallbackInfo::<Value>::index(info, 0)));
-        if !SafeUtf8Value::to_bool(file_name) {
+        rt::object!(file_name = SafeUtf8Value::construct(isolate, info.index(0)));
+        if !file_name.to_bool() {
             return;
         }
         rt::local!(stat_buf, stat);
-        let exists = crate::lib::x86_64_linux_gnu::sys::stat::stat(SafeUtf8Value::deref(file_name), stat_buf) == 0;
-        ReturnValue::set_local(
-            &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-            Boolean::make(isolate, exists),
-        );
+        let exists = crate::lib::x86_64_linux_gnu::sys::stat::stat((*file_name).deref().raw(), stat_buf.raw()) == 0;
+        Ptr::to(&mut info.get_return_value()).set_local(Boolean::make(isolate, exists));
     }
 
-    pub unsafe fn change_working_directory(path: *const string, print_error: bool) -> bool {
-        let success = chdir(string::c_str_i8(path)) == 0;
+    pub unsafe fn change_working_directory(path: Ptr<string>, print_error: bool) -> bool {
+        let success = chdir(path.c_str().raw()) == 0;
         if !success && print_error {
             rt::fprintf(
                 *stderr.p(),
-                c"Failed to change directory to %s: %s\n".as_ptr(),
-                rt::va!(string::c_str_i8(path), strerror(*__errno_location())),
+                c"Failed to change directory to %s: %s\n".p(),
+                rt::va!(path.c_str(), Ptr::new(strerror(*__errno_location()))),
             );
         }
         success

@@ -7,35 +7,32 @@
 use crate::src::base::memcopy;
 use crate::src::heap::factory;
 use crate::src::runtime::runtime_strings::CopyChars;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
-pub unsafe fn mem_move(dest: *mut rt::c_void, src: *const rt::c_void, size: usize) {
-    memcopy::mem_move(dest, src, size);
-}
+pub unsafe fn mem_move(dest: Ptr<rt::c_void>, src: Ptr<rt::c_void>, size: usize) { memcopy::mem_move(dest, src, size); }
 
 #[inline]
-pub unsafe fn mem_copy(dest: *mut rt::c_void, src: *const rt::c_void, size: usize) {
-    memcopy::mem_copy(dest, src, size);
-}
+pub unsafe fn mem_copy(dest: Ptr<rt::c_void>, src: Ptr<rt::c_void>, size: usize) { memcopy::mem_copy(dest, src, size); }
 
 /// Copies words from |src| to |dst|. The data spans must not overlap.
 /// |src| and |dst| must be TWord-size aligned.
 #[inline]
-pub unsafe fn copy_impl<T: Copy>(dst_ptr: *mut T, src_ptr: *const T, count: usize) {
+pub unsafe fn copy_impl<T: Copy>(dst_ptr: Ptr<T>, src_ptr: Ptr<T>, count: usize) {
     let t_word_size: usize = size_of::<T>();
     // Preserve the domain of `count`. This ensures that e.g. `uint32_t` counts
     // stay within `uint32_t` byte range for security reasons.
     let byte_size = count.wrapping_mul(t_word_size);
-    mem_copy(dst_ptr as *mut rt::c_void, src_ptr as *const rt::c_void, byte_size);
+    mem_copy(dst_ptr.cast(), src_ptr.cast(), byte_size);
 }
 
 #[inline]
-pub unsafe fn copy_impl_u32(dst_ptr: *mut u32, src_ptr: *const u32, count: u32) {
+pub unsafe fn copy_impl_u32(dst_ptr: Ptr<u32>, src_ptr: Ptr<u32>, count: u32) {
     let t_word_size = size_of::<u32>() as u32;
     // Preserve the domain of `count`. This ensures that e.g. `uint32_t` counts
     // stay within `uint32_t` byte range for security reasons.
     let byte_size = count.wrapping_mul(t_word_size);
-    mem_copy(dst_ptr as *mut rt::c_void, src_ptr as *const rt::c_void, byte_size as usize);
+    mem_copy(dst_ptr.cast(), src_ptr.cast(), byte_size as usize);
 }
 
 /// Copies tagged words from |src| to |dst|. The data spans must not overlap.
@@ -46,12 +43,12 @@ pub unsafe fn copy_impl_u32(dst_ptr: *mut u32, src_ptr: *const u32, count: u32) 
 /// exceed the 32-bit range.
 #[inline]
 pub unsafe fn copy_tagged(dst: usize, src: usize, count: u32) {
-    copy_impl_u32(dst as *mut u32, src as *const u32, count);
+    copy_impl_u32(Ptr::new(dst as *mut u32), Ptr::new(src as *mut u32), count);
 }
 
 /// Copies `count` bytes from `src` to `dst`.  The data spans must not overlap.
 #[inline]
-pub unsafe fn copy_bytes<T: Copy>(dst: *mut T, src: *const T, count: usize) { copy_impl(dst, src, count); }
+pub unsafe fn copy_bytes<T: Copy>(dst: Ptr<T>, src: Ptr<T>, count: usize) { copy_impl(dst, src, count); }
 
 // Copy from 8bit/16bit chars to 8bit/16bit chars. Values are zero-extended if
 // needed. Ranges are not allowed to overlap.
@@ -208,7 +205,7 @@ rt::forward!(*mut u16 as factory::CopyChars<u16>: copy_chars(dst: Self, src: *co
 
 /// Fills `destination` with `count` `value`s.
 #[inline]
-pub unsafe fn relaxed_memset(destination: *mut u32, value: u32, count: usize) {
+pub unsafe fn relaxed_memset(destination: Ptr<u32>, value: u32, count: usize) {
     memcopy::relaxed_memset(destination, value, count);
 }
 

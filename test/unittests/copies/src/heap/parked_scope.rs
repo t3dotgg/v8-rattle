@@ -1,9 +1,8 @@
 // Copyright 2020 the V8 project authors. All rights reserved.
-// Copyright 2023 the V8 project authors. All rights reserved.
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 //
-// From src/heap/parked-scope-inl.h, src/heap/parked-scope.h
+// From src/heap/parked-scope.h
 
 use crate::lib::vector::{
     VectorSharedFixedArrayAllocationThread, VectorSharedLargeOldSpaceAllocationThread,
@@ -11,105 +10,77 @@ use crate::lib::vector::{
     VectorSharedTrustedLargeObjectSpaceAllocationThread, VectorSharedTrustedSpaceAllocationThread,
     VectorTrustedToSharedTrustedPointerOnClient,
 };
-use crate::src::base::platform::platform::Thread;
-use crate::src::heap::parked_scope::{ParkedJoinAllClosure, ParkedScope, ParkingThread};
+use crate::src::heap::parked_scope::{ParkedScope, ParkingThread};
+use rt::{Place as _, Ptr, Text as _};
 
 impl ParkingThread {
     #[inline]
     pub unsafe fn parked_join_all_shared_fixed_array_allocation_thread(
-        scope: *const ParkedScope,
-        threads: *const VectorSharedFixedArrayAllocationThread,
+        scope: Ptr<ParkedScope>,
+        threads: Ptr<VectorSharedFixedArrayAllocationThread>,
     ) {
-        for thread in rt::each(
-            VectorSharedFixedArrayAllocationThread::begin(threads).__i,
-            VectorSharedFixedArrayAllocationThread::end(threads).__i,
-        ) {
-            Thread::join(&raw mut (*(*thread).arrow()).base.base.base);
+        for thread in rt::each(threads.begin().__i, threads.end().__i) {
+            thread.join();
         }
     }
 
     #[inline]
     pub unsafe fn parked_join_all_shared_large_old_space_allocation_thread(
-        scope: *const ParkedScope,
-        threads: *const VectorSharedLargeOldSpaceAllocationThread,
+        scope: Ptr<ParkedScope>,
+        threads: Ptr<VectorSharedLargeOldSpaceAllocationThread>,
     ) {
-        for thread in rt::each(
-            VectorSharedLargeOldSpaceAllocationThread::begin(threads).__i,
-            VectorSharedLargeOldSpaceAllocationThread::end(threads).__i,
-        ) {
-            Thread::join(&raw mut (*(*thread).arrow()).base.base.base);
+        for thread in rt::each(threads.begin().__i, threads.end().__i) {
+            thread.join();
         }
     }
 
     #[inline]
     pub unsafe fn parked_join_all_shared_map_space_allocation_thread(
-        scope: *const ParkedScope,
-        threads: *const VectorSharedMapSpaceAllocationThread,
+        scope: Ptr<ParkedScope>,
+        threads: Ptr<VectorSharedMapSpaceAllocationThread>,
     ) {
-        for thread in rt::each(
-            VectorSharedMapSpaceAllocationThread::begin(threads).__i,
-            VectorSharedMapSpaceAllocationThread::end(threads).__i,
-        ) {
-            Thread::join(&raw mut (*(*thread).arrow()).base.base.base);
+        for thread in rt::each(threads.begin().__i, threads.end().__i) {
+            thread.join();
         }
     }
 
     #[inline]
     pub unsafe fn parked_join_all_shared_old_space_allocation_thread(
-        scope: *const ParkedScope,
-        threads: *const VectorSharedOldSpaceAllocationThread,
+        scope: Ptr<ParkedScope>,
+        threads: Ptr<VectorSharedOldSpaceAllocationThread>,
     ) {
-        for thread in rt::each(
-            VectorSharedOldSpaceAllocationThread::begin(threads).__i,
-            VectorSharedOldSpaceAllocationThread::end(threads).__i,
-        ) {
-            Thread::join(&raw mut (*(*thread).arrow()).base.base.base);
+        for thread in rt::each(threads.begin().__i, threads.end().__i) {
+            thread.join();
         }
     }
 
     #[inline]
     pub unsafe fn parked_join_all_shared_trusted_large_object_space_allocation_thread(
-        scope: *const ParkedScope,
-        threads: *const VectorSharedTrustedLargeObjectSpaceAllocationThread,
+        scope: Ptr<ParkedScope>,
+        threads: Ptr<VectorSharedTrustedLargeObjectSpaceAllocationThread>,
     ) {
-        for thread in rt::each(
-            VectorSharedTrustedLargeObjectSpaceAllocationThread::begin(threads).__i,
-            VectorSharedTrustedLargeObjectSpaceAllocationThread::end(threads).__i,
-        ) {
-            Thread::join(&raw mut (*(*thread).arrow()).base.base.base);
+        for thread in rt::each(threads.begin().__i, threads.end().__i) {
+            thread.join();
         }
     }
 
     #[inline]
     pub unsafe fn parked_join_all_shared_trusted_space_allocation_thread(
-        scope: *const ParkedScope,
-        threads: *const VectorSharedTrustedSpaceAllocationThread,
+        scope: Ptr<ParkedScope>,
+        threads: Ptr<VectorSharedTrustedSpaceAllocationThread>,
     ) {
-        for thread in rt::each(
-            VectorSharedTrustedSpaceAllocationThread::begin(threads).__i,
-            VectorSharedTrustedSpaceAllocationThread::end(threads).__i,
-        ) {
-            Thread::join(&raw mut (*(*thread).arrow()).base.base.base);
+        for thread in rt::each(threads.begin().__i, threads.end().__i) {
+            thread.join();
         }
     }
 
     #[inline]
     pub unsafe fn parked_join_all_trusted_to_shared_trusted_pointer_on_client(
-        scope: *const ParkedScope,
-        threads: *const VectorTrustedToSharedTrustedPointerOnClient,
+        scope: Ptr<ParkedScope>,
+        threads: Ptr<VectorTrustedToSharedTrustedPointerOnClient>,
     ) {
-        for thread in rt::each(
-            VectorTrustedToSharedTrustedPointerOnClient::begin(threads).__i,
-            VectorTrustedToSharedTrustedPointerOnClient::end(threads).__i,
-        ) {
-            Thread::join(&raw mut (*(*thread).arrow()).base.base.base);
+        for thread in rt::each(threads.begin().__i, threads.end().__i) {
+            thread.join();
         }
-    }
-}
-
-impl ParkedJoinAllClosure<VectorTrustedToSharedTrustedPointerOnClient> {
-    #[inline]
-    pub unsafe fn call_trusted_to_shared_trusted_pointer_on_client(this: *const Self, parked: *const ParkedScope) {
-        ParkingThread::parked_join_all_trusted_to_shared_trusted_pointer_on_client(parked, (*this).threads);
     }
 }

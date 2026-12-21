@@ -8,9 +8,9 @@ use crate::lib::map::{MapIteratorStringBasicStringDefinitionLocation, MapStringB
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{add_str, string};
-use crate::lib::utility::pair;
+use crate::lib::utility::{make_pair_2, pair};
 use crate::src::torque::cfg::{Block, ControlFlowGraph};
-use crate::src::torque::copies::lib::utility::{make_pair, make_pair_basic_string};
+use crate::src::torque::copies::lib::utility::make_pair;
 use crate::src::torque::global_context::GlobalContext;
 use crate::src::torque::instructions::{
     AbortInstruction, BranchInstruction, CallBuiltinInstruction, CallBuiltinPointerInstruction,
@@ -25,14 +25,15 @@ use crate::src::torque::source_positions::SourcePosition;
 use crate::src::torque::utils::Stack;
 use crate::third_party::libc__::src::src::string::to_string_usize;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueCodeGenerator {
-    pub vptr: *const rt::Table,
-    pub cfg: *const ControlFlowGraph,
-    pub out: *mut ostream,
-    pub out_decls: *mut ostream,
+    pub vptr: Ptr<rt::Table>,
+    pub cfg: Ptr<ControlFlowGraph>,
+    pub out: Ptr<ostream>,
+    pub out_decls: Ptr<ostream>,
     pub fresh_id: usize,
     pub previous_position: SourcePosition,
     pub location_map: MapStringBasicStringDefinitionLocation,
@@ -40,84 +41,74 @@ pub struct TorqueCodeGenerator {
 
 impl TorqueCodeGenerator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = rt::table!(TORQUE_CODE_GENERATOR_VTABLE);
-        MapStringBasicStringDefinitionLocation::destroy_7(&raw mut (*this).location_map);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(TORQUE_CODE_GENERATOR_VTABLE));
+        self.location_map.destroy_2();
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, cfg: *const ControlFlowGraph, out: *mut ostream) {
-        (*this).vptr = rt::table!(TORQUE_CODE_GENERATOR_VTABLE);
-        (*this).cfg = cfg;
-        (*this).out = out;
-        (*this).out_decls = out;
-        (*this).fresh_id = 0;
-        (*this).previous_position = SourcePosition::invalid();
-        MapStringBasicStringDefinitionLocation::construct(&raw mut (*this).location_map);
+    pub unsafe fn construct(&self, cfg: Ptr<ControlFlowGraph>, out: Ptr<ostream>) {
+        self.m().vptr = Ptr::new(rt::table!(TORQUE_CODE_GENERATOR_VTABLE));
+        self.m().cfg = cfg;
+        self.m().out = out;
+        self.m().out_decls = out;
+        self.m().fresh_id = 0;
+        self.m().previous_position = SourcePosition::invalid();
+        self.location_map.construct();
     }
 
     #[inline]
-    pub unsafe fn definition_to_variable(ret: *mut string, this: *mut Self, location: *const DefinitionLocation) {
-        if DefinitionLocation::is_phi(location) {
+    pub unsafe fn definition_to_variable(&self, ret: Ptr<string>, location: Ptr<DefinitionLocation>) {
+        if location.is_phi() {
             rt::local!(stream, stringstream);
-            stringstream::construct(stream);
+            stream.construct();
             let _stream = rt::guard(stream);
-            ostream::shl_usize(
-                print_str(
-                    ostream::shl_usize(
-                        print_str(
-                            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                            c"phi_bb".as_ptr(),
-                        ),
-                        Block::id(DefinitionLocation::get_phi_block(location)),
-                    ),
-                    c"_".as_ptr(),
-                ),
-                DefinitionLocation::get_phi_index(location),
-            );
-            stringstream::str(ret, stream);
-        } else if DefinitionLocation::is_parameter(location) {
-            let mut it: MapIteratorStringBasicStringDefinitionLocation =
-                MapStringBasicStringDefinitionLocation::find_mut(&raw mut (*this).location_map, location);
+            print_str(
+                print_str(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c"phi_bb".p())
+                    .shl_usize(location.get_phi_block().id()),
+                c"_".p(),
+            )
+            .shl_usize(location.get_phi_index());
+            stream.str(ret);
+        } else if location.is_parameter() {
+            let mut it: MapIteratorStringBasicStringDefinitionLocation = self.location_map.find_mut(location);
             // DCHECK_NE(it, location_map.end());
-            *ret = string::new_copy(
-                &raw const (*MapIteratorStringBasicStringDefinitionLocation::arrow(&raw const it)).second,
-            );
+            *ret.m() = string::new_copy(it.arrow().second.p());
             return;
         } else {
             // DCHECK(location.IsInstruction());
-            let mut it: MapIteratorStringBasicStringDefinitionLocation =
-                MapStringBasicStringDefinitionLocation::find_mut(&raw mut (*this).location_map, location);
-            if eq(it, MapStringBasicStringDefinitionLocation::end_mut(&raw mut (*this).location_map)) {
+            let mut it: MapIteratorStringBasicStringDefinitionLocation = self.location_map.find_mut(location);
+            if eq(it, self.location_map.end_mut()) {
                 {
                     rt::temp!(t, string);
                     rt::temp!(t_2, pair<DefinitionLocation, string>);
-                    it = MapStringBasicStringDefinitionLocation::insert_pair_pair_move_2(
-                        &raw mut (*this).location_map,
-                        {
-                            make_pair_basic_string(t_2.p(), location, {
-                                Self::fresh_node_name(t.p(), this);
-                                t.live()
-                            });
+                    it = self
+                        .location_map
+                        .insert_pair_pair_2({
+                            make_pair_2::<Ptr<DefinitionLocation>, string, DefinitionLocation, string, _>(
+                                t_2.p(),
+                                location,
+                                {
+                                    self.fresh_node_name(t.p());
+                                    t.live()
+                                },
+                            );
                             t_2.live()
-                        },
-                    )
-                    .first;
+                        })
+                        .first;
                 }
             }
-            *ret = string::new_copy(
-                &raw const (*MapIteratorStringBasicStringDefinitionLocation::arrow(&raw const it)).second,
-            );
+            *ret.m() = string::new_copy(it.arrow().second.p());
             return;
         }
     }
 
     #[inline]
-    pub unsafe fn set_definition_variable(this: *mut Self, definition: *const DefinitionLocation, str_: *const string) {
+    pub unsafe fn set_definition_variable(&self, definition: Ptr<DefinitionLocation>, str_: Ptr<string>) {
         // DCHECK_EQ(location_map.find(definition), location_map.end());
         {
             rt::temp!(t, pair<DefinitionLocation, string>);
-            MapStringBasicStringDefinitionLocation::insert_pair_pair_move_2(&raw mut (*this).location_map, {
+            self.location_map.insert_pair_pair_2({
                 make_pair(t.p(), definition, str_);
                 t.live()
             });
@@ -125,24 +116,24 @@ impl TorqueCodeGenerator {
     }
 
     #[inline]
-    pub unsafe fn out(this: *mut Self) -> *mut ostream { (*this).out }
+    pub unsafe fn out(&self) -> Ptr<ostream> { self.out }
 
     #[inline]
-    pub unsafe fn decls(this: *mut Self) -> *mut ostream { (*this).out_decls }
+    pub unsafe fn decls(&self) -> Ptr<ostream> { self.out_decls }
 
     #[inline(always)]
-    pub unsafe fn emit_source_position(this: *mut Self, pos: SourcePosition, always_emit: bool) {
-        ((**(this as *const *const TorqueCodeGeneratorVtable)).emit_source_position)(this, pos, always_emit)
+    pub unsafe fn emit_source_position(&self, pos: SourcePosition, always_emit: bool) {
+        ((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_source_position)(self.p().raw(), pos, always_emit)
     }
 
     #[inline]
-    pub unsafe fn fresh_node_name(ret: *mut string, this: *mut Self) {
+    pub unsafe fn fresh_node_name(&self, ret: Ptr<string>) {
         {
             rt::temp!(t, string);
-            add_str(ret, c"tmp".as_ptr(), {
-                to_string_usize(t.p(), {
-                    let v = (*this).fresh_id;
-                    (*this).fresh_id = v.wrapping_add(1);
+            add_str(ret, c"tmp".p(), {
+                to_string_usize(t.p().raw(), {
+                    let v = self.fresh_id;
+                    self.m().fresh_id = v.wrapping_add(1);
                     v
                 });
                 t.live()
@@ -151,13 +142,13 @@ impl TorqueCodeGenerator {
     }
 
     #[inline]
-    pub unsafe fn fresh_catch_name(ret: *mut string, this: *mut Self) {
+    pub unsafe fn fresh_catch_name(&self, ret: Ptr<string>) {
         {
             rt::temp!(t, string);
-            add_str(ret, c"catch".as_ptr(), {
-                to_string_usize(t.p(), {
-                    let v = (*this).fresh_id;
-                    (*this).fresh_id = v.wrapping_add(1);
+            add_str(ret, c"catch".p(), {
+                to_string_usize(t.p().raw(), {
+                    let v = self.fresh_id;
+                    self.m().fresh_id = v.wrapping_add(1);
                     v
                 });
                 t.live()
@@ -166,13 +157,13 @@ impl TorqueCodeGenerator {
     }
 
     #[inline]
-    pub unsafe fn fresh_label_name(ret: *mut string, this: *mut Self) {
+    pub unsafe fn fresh_label_name(&self, ret: Ptr<string>) {
         {
             rt::temp!(t, string);
-            add_str(ret, c"label".as_ptr(), {
-                to_string_usize(t.p(), {
-                    let v = (*this).fresh_id;
-                    (*this).fresh_id = v.wrapping_add(1);
+            add_str(ret, c"label".p(), {
+                to_string_usize(t.p().raw(), {
+                    let v = self.fresh_id;
+                    self.m().fresh_id = v.wrapping_add(1);
                     v
                 });
                 t.live()
@@ -181,245 +172,329 @@ impl TorqueCodeGenerator {
     }
 
     #[inline]
-    pub unsafe fn block_name(ret: *mut string, this: *mut Self, block: *const Block) {
+    pub unsafe fn block_name(&self, ret: Ptr<string>, block: Ptr<Block>) {
         {
             rt::temp!(t, string);
-            add_str(ret, c"block".as_ptr(), {
-                to_string_usize(t.p(), Block::id(block));
+            add_str(ret, c"block".p(), {
+                to_string_usize(t.p().raw(), block.id());
                 t.live()
             });
         }
     }
 
     #[inline]
-    pub unsafe fn emit_ir_annotation<T: Copy>(this: *mut Self, instruction: *const T, stack: *mut Stack<string>)
+    pub unsafe fn emit_ir_annotation<T: Copy>(&self, instruction: Ptr<T>, stack: Ptr<Stack<string>>)
     where
-        *mut ostream: OpShl<T>,
+        Ptr<ostream>: OpShl<T>,
     {
         print_str(
-            ostream::shl_usize(
-                print_str(
-                    <*mut ostream as OpShl<T>>::op_shl(print_str(Self::out(this), c"    // ".as_ptr()), instruction),
-                    c", starting stack size: ".as_ptr(),
-                ),
-                Stack::size(stack),
-            ),
-            c"\n".as_ptr(),
+            print_str(
+                <Ptr<ostream> as OpShl<T>>::op_shl(print_str(self.out(), c"    // ".p()), instruction),
+                c", starting stack size: ".p(),
+            )
+            .shl_usize(stack.size()),
+            c"\n".p(),
         );
     }
 
     #[inline]
-    pub unsafe fn emit_ir_annotation_2<T: Copy>(this: *mut Self, instruction: *const T, stack: *mut Stack<string>)
+    pub unsafe fn emit_ir_annotation_2<T: Copy>(&self, instruction: Ptr<T>, stack: Ptr<Stack<string>>)
     where
-        *mut ostream: OpShlMakeLazyNodeInstruction<T>,
+        Ptr<ostream>: OpShlMakeLazyNodeInstruction<T>,
     {
         print_str(
-            ostream::shl_usize(
-                print_str(
-                    rt::ok!(<*mut ostream as OpShlMakeLazyNodeInstruction<T>>::op_shl(
-                        print_str(Self::out(this), c"    // ".as_ptr()),
-                        instruction
-                    )),
-                    c", starting stack size: ".as_ptr(),
-                ),
-                Stack::size(stack),
-            ),
-            c"\n".as_ptr(),
+            print_str(
+                rt::ok!(<Ptr<ostream> as OpShlMakeLazyNodeInstruction<T>>::op_shl(
+                    print_str(self.out(), c"    // ".p()),
+                    instruction
+                )),
+                c", starting stack size: ".p(),
+            )
+            .shl_usize(stack.size()),
+            c"\n".p(),
         );
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_call_csa_macro_instruction(
-        this: *mut Self,
-        instruction: *const CallCsaMacroInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<CallCsaMacroInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        rt::ok!(((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_7)(this, instruction, stack))
+        rt::ok!(((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_7)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw()
+        ))
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_load_reference_instruction(
-        this: *mut Self,
-        instruction: *const LoadReferenceInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<LoadReferenceInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        rt::ok!(((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_3)(this, instruction, stack))
+        rt::ok!(((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_3)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw()
+        ))
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_call_intrinsic_instruction(
-        this: *mut Self,
-        instruction: *const CallIntrinsicInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<CallIntrinsicInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        rt::ok!(((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_8)(this, instruction, stack))
+        rt::ok!(((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_8)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw()
+        ))
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_branch_instruction(
-        this: *mut Self,
-        instruction: *const BranchInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<BranchInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        ((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_14)(this, instruction, stack)
+        ((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_14)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw(),
+        )
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_load_bit_field_instruction(
-        this: *mut Self,
-        instruction: *const LoadBitFieldInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<LoadBitFieldInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        rt::ok!(((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_5)(this, instruction, stack))
+        rt::ok!(((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_5)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw()
+        ))
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_push_builtin_pointer_instruction(
-        this: *mut Self,
-        instruction: *const PushBuiltinPointerInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<PushBuiltinPointerInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        rt::ok!(((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_2)(this, instruction, stack))
+        rt::ok!(((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_2)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw()
+        ))
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_return_instruction(
-        this: *mut Self,
-        instruction: *const ReturnInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<ReturnInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        rt::ok!(((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_19)(this, instruction, stack))
+        rt::ok!(((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_19)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw()
+        ))
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_print_error_instruction(
-        this: *mut Self,
-        instruction: *const PrintErrorInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<PrintErrorInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        ((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_20)(this, instruction, stack)
+        ((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_20)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw(),
+        )
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_goto_instruction(
-        this: *mut Self,
-        instruction: *const GotoInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<GotoInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        ((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_16)(this, instruction, stack)
+        ((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_16)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw(),
+        )
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_unsafe_cast_instruction(
-        this: *mut Self,
-        instruction: *const UnsafeCastInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<UnsafeCastInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        rt::ok!(((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_22)(this, instruction, stack))
+        rt::ok!(((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_22)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw()
+        ))
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_call_csa_macro_and_branch_instruction(
-        this: *mut Self,
-        instruction: *const CallCsaMacroAndBranchInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<CallCsaMacroAndBranchInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        rt::ok!(((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_10)(this, instruction, stack))
+        rt::ok!(((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_10)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw()
+        ))
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_call_builtin_instruction(
-        this: *mut Self,
-        instruction: *const CallBuiltinInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<CallBuiltinInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        rt::ok!(((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_11)(this, instruction, stack))
+        rt::ok!(((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_11)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw()
+        ))
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_push_uninitialized_instruction(
-        this: *mut Self,
-        instruction: *const PushUninitializedInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<PushUninitializedInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        rt::ok!(((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction)(this, instruction, stack))
+        rt::ok!(((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw()
+        ))
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_make_lazy_node_instruction(
-        this: *mut Self,
-        instruction: *const MakeLazyNodeInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<MakeLazyNodeInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        rt::ok!(((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_18)(this, instruction, stack))
+        rt::ok!(((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_18)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw()
+        ))
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_call_builtin_pointer_instruction(
-        this: *mut Self,
-        instruction: *const CallBuiltinPointerInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<CallBuiltinPointerInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        rt::ok!(((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_13)(this, instruction, stack))
+        rt::ok!(((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_13)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw()
+        ))
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_store_bit_field_instruction(
-        this: *mut Self,
-        instruction: *const StoreBitFieldInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<StoreBitFieldInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        rt::ok!(((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_6)(this, instruction, stack))
+        rt::ok!(((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_6)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw()
+        ))
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_call_runtime_instruction(
-        this: *mut Self,
-        instruction: *const CallRuntimeInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<CallRuntimeInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        rt::ok!(((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_12)(this, instruction, stack))
+        rt::ok!(((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_12)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw()
+        ))
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_goto_external_instruction(
-        this: *mut Self,
-        instruction: *const GotoExternalInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<GotoExternalInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        rt::ok!(((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_17)(this, instruction, stack))
+        rt::ok!(((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_17)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw()
+        ))
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_namespace_constant_instruction(
-        this: *mut Self,
-        instruction: *const NamespaceConstantInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<NamespaceConstantInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        rt::ok!(((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_9)(this, instruction, stack))
+        rt::ok!(((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_9)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw()
+        ))
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_constexpr_branch_instruction(
-        this: *mut Self,
-        instruction: *const ConstexprBranchInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<ConstexprBranchInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        ((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_15)(this, instruction, stack)
+        ((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_15)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw(),
+        )
     }
 
     #[inline(always)]
-    pub unsafe fn emit_instruction(this: *mut Self, instruction: *const AbortInstruction, stack: *mut Stack<string>) {
-        ((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_21)(this, instruction, stack)
+    pub unsafe fn emit_instruction(&self, instruction: Ptr<AbortInstruction>, stack: Ptr<Stack<string>>) {
+        ((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_21)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw(),
+        )
     }
 
     #[inline(always)]
     pub unsafe fn emit_instruction_store_reference_instruction(
-        this: *mut Self,
-        instruction: *const StoreReferenceInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<StoreReferenceInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        rt::ok!(((**(this as *const *const TorqueCodeGeneratorVtable)).emit_instruction_4)(this, instruction, stack))
+        rt::ok!(((*self.p().cast::<Ptr<TorqueCodeGeneratorVtable>>()).emit_instruction_4)(
+            self.p().raw(),
+            instruction.raw(),
+            stack.raw()
+        ))
     }
 }
 
@@ -460,13 +535,13 @@ pub struct TorqueCodeGeneratorVtable {
 
 impl rt::Destroy for TorqueCodeGenerator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TorqueCodeGenerator) { TorqueCodeGenerator::destroy(this) }
+    unsafe fn destroy(this: *mut TorqueCodeGenerator) { TorqueCodeGenerator::destroy(&*this) }
 }
 
 pub static TORQUE_CODE_GENERATOR_VTABLE: rt::Const<(rt::VTable<TorqueCodeGeneratorVtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
-        type_info: TORQUE_CODE_GENERATOR_TYPE_INFO.p(),
+        type_info: TORQUE_CODE_GENERATOR_TYPE_INFO.p().raw() as *const rt::TypeInfo,
         slots: TorqueCodeGeneratorVtable {
             emit_source_position: |p0, p1, p2| rt::pure_virtual(),
             emit_instruction: |p0, p1, p2| rt::pure_virtual(),
@@ -495,16 +570,16 @@ pub static TORQUE_CODE_GENERATOR_VTABLE: rt::Const<(rt::VTable<TorqueCodeGenerat
     },));
 
 pub trait OpShl<T>: Sized {
-    unsafe fn op_shl(os: *mut ostream, instruction: *const T) -> *mut ostream;
+    unsafe fn op_shl(os: Ptr<ostream>, instruction: Ptr<T>) -> Ptr<ostream>;
 }
 
 pub trait OpShlMakeLazyNodeInstruction<T>: Sized {
-    unsafe fn op_shl(os: *mut ostream, instruction: *const T) -> *mut ostream;
+    unsafe fn op_shl(os: Ptr<ostream>, instruction: Ptr<T>) -> Ptr<ostream>;
 }
 
 impl TorqueCodeGenerator {
-    pub unsafe fn is_empty_instruction(instruction: *const Instruction) -> bool {
-        match Instruction::kind(instruction) {
+    pub unsafe fn is_empty_instruction(instruction: Ptr<Instruction>) -> bool {
+        match instruction.kind() {
             InstructionKind::PeekInstruction
             | InstructionKind::PokeInstruction
             | InstructionKind::DeleteRangeInstruction
@@ -515,382 +590,308 @@ impl TorqueCodeGenerator {
         }
     }
 
-    pub unsafe fn emit_instruction_instruction(
-        this: *mut Self,
-        instruction: *const Instruction,
-        stack: *mut Stack<string>,
-    ) {
+    pub unsafe fn emit_instruction_instruction(&self, instruction: Ptr<Instruction>, stack: Ptr<Stack<string>>) {
         if GlobalContext::torque_dwarf() && !Self::is_empty_instruction(instruction) {
-            Self::emit_source_position(this, (*Instruction::arrow(instruction)).pos, false);
+            self.emit_source_position(instruction.arrow().pos, false);
         }
-        match Instruction::kind(instruction) {
+        match instruction.kind() {
             InstructionKind::PeekInstruction => {
                 if GlobalContext::annotate_ir() {
-                    rt::ok!(Self::emit_ir_annotation_2::<PeekInstruction>(
-                        this,
-                        Instruction::cast::<PeekInstruction>(instruction),
-                        stack
-                    ));
+                    rt::ok!(
+                        self.emit_ir_annotation_2::<PeekInstruction>((*instruction).cast::<PeekInstruction>(), stack)
+                    );
                 }
-                Self::emit_instruction_peek_instruction(this, Instruction::cast::<PeekInstruction>(instruction), stack);
+                self.emit_instruction_peek_instruction((*instruction).cast::<PeekInstruction>(), stack);
             }
             InstructionKind::PokeInstruction => {
                 if GlobalContext::annotate_ir() {
-                    rt::ok!(Self::emit_ir_annotation_2::<PokeInstruction>(
-                        this,
-                        Instruction::cast::<PokeInstruction>(instruction),
-                        stack
-                    ));
+                    rt::ok!(
+                        self.emit_ir_annotation_2::<PokeInstruction>((*instruction).cast::<PokeInstruction>(), stack)
+                    );
                 }
-                Self::emit_instruction_poke_instruction(this, Instruction::cast::<PokeInstruction>(instruction), stack);
+                self.emit_instruction_poke_instruction((*instruction).cast::<PokeInstruction>(), stack);
             }
             InstructionKind::DeleteRangeInstruction => {
                 if GlobalContext::annotate_ir() {
-                    Self::emit_ir_annotation::<DeleteRangeInstruction>(
-                        this,
-                        Instruction::cast::<DeleteRangeInstruction>(instruction),
+                    self.emit_ir_annotation::<DeleteRangeInstruction>(
+                        (*instruction).cast::<DeleteRangeInstruction>(),
                         stack,
                     );
                 }
-                Self::emit_instruction_delete_range_instruction(
-                    this,
-                    Instruction::cast::<DeleteRangeInstruction>(instruction),
-                    stack,
-                );
+                self.emit_instruction_delete_range_instruction((*instruction).cast::<DeleteRangeInstruction>(), stack);
             }
             InstructionKind::PushUninitializedInstruction => {
                 if GlobalContext::annotate_ir() {
-                    rt::ok!(Self::emit_ir_annotation_2::<PushUninitializedInstruction>(
-                        this,
-                        Instruction::cast::<PushUninitializedInstruction>(instruction),
+                    rt::ok!(self.emit_ir_annotation_2::<PushUninitializedInstruction>(
+                        (*instruction).cast::<PushUninitializedInstruction>(),
                         stack
                     ));
                 }
-                rt::ok!(Self::emit_instruction_push_uninitialized_instruction(
-                    this,
-                    Instruction::cast::<PushUninitializedInstruction>(instruction),
+                rt::ok!(self.emit_instruction_push_uninitialized_instruction(
+                    (*instruction).cast::<PushUninitializedInstruction>(),
                     stack
                 ));
             }
             InstructionKind::PushBuiltinPointerInstruction => {
                 if GlobalContext::annotate_ir() {
-                    rt::ok!(Self::emit_ir_annotation_2::<PushBuiltinPointerInstruction>(
-                        this,
-                        Instruction::cast::<PushBuiltinPointerInstruction>(instruction),
+                    rt::ok!(self.emit_ir_annotation_2::<PushBuiltinPointerInstruction>(
+                        (*instruction).cast::<PushBuiltinPointerInstruction>(),
                         stack
                     ));
                 }
-                rt::ok!(Self::emit_instruction_push_builtin_pointer_instruction(
-                    this,
-                    Instruction::cast::<PushBuiltinPointerInstruction>(instruction),
+                rt::ok!(self.emit_instruction_push_builtin_pointer_instruction(
+                    (*instruction).cast::<PushBuiltinPointerInstruction>(),
                     stack
                 ));
             }
             InstructionKind::LoadReferenceInstruction => {
                 if GlobalContext::annotate_ir() {
-                    rt::ok!(Self::emit_ir_annotation_2::<LoadReferenceInstruction>(
-                        this,
-                        Instruction::cast::<LoadReferenceInstruction>(instruction),
+                    rt::ok!(self.emit_ir_annotation_2::<LoadReferenceInstruction>(
+                        (*instruction).cast::<LoadReferenceInstruction>(),
                         stack
                     ));
                 }
-                rt::ok!(Self::emit_instruction_load_reference_instruction(
-                    this,
-                    Instruction::cast::<LoadReferenceInstruction>(instruction),
+                rt::ok!(self.emit_instruction_load_reference_instruction(
+                    (*instruction).cast::<LoadReferenceInstruction>(),
                     stack
                 ));
             }
             InstructionKind::StoreReferenceInstruction => {
                 if GlobalContext::annotate_ir() {
-                    rt::ok!(Self::emit_ir_annotation_2::<StoreReferenceInstruction>(
-                        this,
-                        Instruction::cast::<StoreReferenceInstruction>(instruction),
+                    rt::ok!(self.emit_ir_annotation_2::<StoreReferenceInstruction>(
+                        (*instruction).cast::<StoreReferenceInstruction>(),
                         stack
                     ));
                 }
-                rt::ok!(Self::emit_instruction_store_reference_instruction(
-                    this,
-                    Instruction::cast::<StoreReferenceInstruction>(instruction),
+                rt::ok!(self.emit_instruction_store_reference_instruction(
+                    (*instruction).cast::<StoreReferenceInstruction>(),
                     stack
                 ));
             }
             InstructionKind::LoadBitFieldInstruction => {
                 if GlobalContext::annotate_ir() {
-                    rt::ok!(Self::emit_ir_annotation_2::<LoadBitFieldInstruction>(
-                        this,
-                        Instruction::cast::<LoadBitFieldInstruction>(instruction),
+                    rt::ok!(self.emit_ir_annotation_2::<LoadBitFieldInstruction>(
+                        (*instruction).cast::<LoadBitFieldInstruction>(),
                         stack
                     ));
                 }
-                rt::ok!(Self::emit_instruction_load_bit_field_instruction(
-                    this,
-                    Instruction::cast::<LoadBitFieldInstruction>(instruction),
+                rt::ok!(self.emit_instruction_load_bit_field_instruction(
+                    (*instruction).cast::<LoadBitFieldInstruction>(),
                     stack
                 ));
             }
             InstructionKind::StoreBitFieldInstruction => {
                 if GlobalContext::annotate_ir() {
-                    rt::ok!(Self::emit_ir_annotation_2::<StoreBitFieldInstruction>(
-                        this,
-                        Instruction::cast::<StoreBitFieldInstruction>(instruction),
+                    rt::ok!(self.emit_ir_annotation_2::<StoreBitFieldInstruction>(
+                        (*instruction).cast::<StoreBitFieldInstruction>(),
                         stack
                     ));
                 }
-                rt::ok!(Self::emit_instruction_store_bit_field_instruction(
-                    this,
-                    Instruction::cast::<StoreBitFieldInstruction>(instruction),
+                rt::ok!(self.emit_instruction_store_bit_field_instruction(
+                    (*instruction).cast::<StoreBitFieldInstruction>(),
                     stack
                 ));
             }
             InstructionKind::CallCsaMacroInstruction => {
                 if GlobalContext::annotate_ir() {
-                    Self::emit_ir_annotation::<CallCsaMacroInstruction>(
-                        this,
-                        Instruction::cast::<CallCsaMacroInstruction>(instruction),
+                    self.emit_ir_annotation::<CallCsaMacroInstruction>(
+                        (*instruction).cast::<CallCsaMacroInstruction>(),
                         stack,
                     );
                 }
-                rt::ok!(Self::emit_instruction_call_csa_macro_instruction(
-                    this,
-                    Instruction::cast::<CallCsaMacroInstruction>(instruction),
+                rt::ok!(self.emit_instruction_call_csa_macro_instruction(
+                    (*instruction).cast::<CallCsaMacroInstruction>(),
                     stack
                 ));
             }
             InstructionKind::CallIntrinsicInstruction => {
                 if GlobalContext::annotate_ir() {
-                    rt::ok!(Self::emit_ir_annotation_2::<CallIntrinsicInstruction>(
-                        this,
-                        Instruction::cast::<CallIntrinsicInstruction>(instruction),
+                    rt::ok!(self.emit_ir_annotation_2::<CallIntrinsicInstruction>(
+                        (*instruction).cast::<CallIntrinsicInstruction>(),
                         stack
                     ));
                 }
-                rt::ok!(Self::emit_instruction_call_intrinsic_instruction(
-                    this,
-                    Instruction::cast::<CallIntrinsicInstruction>(instruction),
+                rt::ok!(self.emit_instruction_call_intrinsic_instruction(
+                    (*instruction).cast::<CallIntrinsicInstruction>(),
                     stack
                 ));
             }
             InstructionKind::NamespaceConstantInstruction => {
                 if GlobalContext::annotate_ir() {
-                    Self::emit_ir_annotation::<NamespaceConstantInstruction>(
-                        this,
-                        Instruction::cast::<NamespaceConstantInstruction>(instruction),
+                    self.emit_ir_annotation::<NamespaceConstantInstruction>(
+                        (*instruction).cast::<NamespaceConstantInstruction>(),
                         stack,
                     );
                 }
-                rt::ok!(Self::emit_instruction_namespace_constant_instruction(
-                    this,
-                    Instruction::cast::<NamespaceConstantInstruction>(instruction),
+                rt::ok!(self.emit_instruction_namespace_constant_instruction(
+                    (*instruction).cast::<NamespaceConstantInstruction>(),
                     stack
                 ));
             }
             InstructionKind::CallCsaMacroAndBranchInstruction => {
                 if GlobalContext::annotate_ir() {
-                    Self::emit_ir_annotation::<CallCsaMacroAndBranchInstruction>(
-                        this,
-                        Instruction::cast::<CallCsaMacroAndBranchInstruction>(instruction),
+                    self.emit_ir_annotation::<CallCsaMacroAndBranchInstruction>(
+                        (*instruction).cast::<CallCsaMacroAndBranchInstruction>(),
                         stack,
                     );
                 }
-                rt::ok!(Self::emit_instruction_call_csa_macro_and_branch_instruction(
-                    this,
-                    Instruction::cast::<CallCsaMacroAndBranchInstruction>(instruction),
+                rt::ok!(self.emit_instruction_call_csa_macro_and_branch_instruction(
+                    (*instruction).cast::<CallCsaMacroAndBranchInstruction>(),
                     stack
                 ));
             }
             InstructionKind::CallBuiltinInstruction => {
                 if GlobalContext::annotate_ir() {
-                    Self::emit_ir_annotation::<CallBuiltinInstruction>(
-                        this,
-                        Instruction::cast::<CallBuiltinInstruction>(instruction),
+                    self.emit_ir_annotation::<CallBuiltinInstruction>(
+                        (*instruction).cast::<CallBuiltinInstruction>(),
                         stack,
                     );
                 }
-                rt::ok!(Self::emit_instruction_call_builtin_instruction(
-                    this,
-                    Instruction::cast::<CallBuiltinInstruction>(instruction),
-                    stack
-                ));
+                rt::ok!(
+                    self.emit_instruction_call_builtin_instruction(
+                        (*instruction).cast::<CallBuiltinInstruction>(),
+                        stack
+                    )
+                );
             }
             InstructionKind::CallRuntimeInstruction => {
                 if GlobalContext::annotate_ir() {
-                    Self::emit_ir_annotation::<CallRuntimeInstruction>(
-                        this,
-                        Instruction::cast::<CallRuntimeInstruction>(instruction),
+                    self.emit_ir_annotation::<CallRuntimeInstruction>(
+                        (*instruction).cast::<CallRuntimeInstruction>(),
                         stack,
                     );
                 }
-                rt::ok!(Self::emit_instruction_call_runtime_instruction(
-                    this,
-                    Instruction::cast::<CallRuntimeInstruction>(instruction),
-                    stack
-                ));
+                rt::ok!(
+                    self.emit_instruction_call_runtime_instruction(
+                        (*instruction).cast::<CallRuntimeInstruction>(),
+                        stack
+                    )
+                );
             }
             InstructionKind::CallBuiltinPointerInstruction => {
                 if GlobalContext::annotate_ir() {
-                    rt::ok!(Self::emit_ir_annotation_2::<CallBuiltinPointerInstruction>(
-                        this,
-                        Instruction::cast::<CallBuiltinPointerInstruction>(instruction),
+                    rt::ok!(self.emit_ir_annotation_2::<CallBuiltinPointerInstruction>(
+                        (*instruction).cast::<CallBuiltinPointerInstruction>(),
                         stack
                     ));
                 }
-                rt::ok!(Self::emit_instruction_call_builtin_pointer_instruction(
-                    this,
-                    Instruction::cast::<CallBuiltinPointerInstruction>(instruction),
+                rt::ok!(self.emit_instruction_call_builtin_pointer_instruction(
+                    (*instruction).cast::<CallBuiltinPointerInstruction>(),
                     stack
                 ));
             }
             InstructionKind::BranchInstruction => {
                 if GlobalContext::annotate_ir() {
-                    Self::emit_ir_annotation::<BranchInstruction>(
-                        this,
-                        Instruction::cast::<BranchInstruction>(instruction),
-                        stack,
-                    );
+                    self.emit_ir_annotation::<BranchInstruction>((*instruction).cast::<BranchInstruction>(), stack);
                 }
-                Self::emit_instruction_branch_instruction(
-                    this,
-                    Instruction::cast::<BranchInstruction>(instruction),
-                    stack,
-                );
+                self.emit_instruction_branch_instruction((*instruction).cast::<BranchInstruction>(), stack);
             }
             InstructionKind::ConstexprBranchInstruction => {
                 if GlobalContext::annotate_ir() {
-                    Self::emit_ir_annotation::<ConstexprBranchInstruction>(
-                        this,
-                        Instruction::cast::<ConstexprBranchInstruction>(instruction),
+                    self.emit_ir_annotation::<ConstexprBranchInstruction>(
+                        (*instruction).cast::<ConstexprBranchInstruction>(),
                         stack,
                     );
                 }
-                Self::emit_instruction_constexpr_branch_instruction(
-                    this,
-                    Instruction::cast::<ConstexprBranchInstruction>(instruction),
+                self.emit_instruction_constexpr_branch_instruction(
+                    (*instruction).cast::<ConstexprBranchInstruction>(),
                     stack,
                 );
             }
             InstructionKind::GotoInstruction => {
                 if GlobalContext::annotate_ir() {
-                    Self::emit_ir_annotation::<GotoInstruction>(
-                        this,
-                        Instruction::cast::<GotoInstruction>(instruction),
-                        stack,
-                    );
+                    self.emit_ir_annotation::<GotoInstruction>((*instruction).cast::<GotoInstruction>(), stack);
                 }
-                Self::emit_instruction_goto_instruction(this, Instruction::cast::<GotoInstruction>(instruction), stack);
+                self.emit_instruction_goto_instruction((*instruction).cast::<GotoInstruction>(), stack);
             }
             InstructionKind::GotoExternalInstruction => {
                 if GlobalContext::annotate_ir() {
-                    Self::emit_ir_annotation::<GotoExternalInstruction>(
-                        this,
-                        Instruction::cast::<GotoExternalInstruction>(instruction),
+                    self.emit_ir_annotation::<GotoExternalInstruction>(
+                        (*instruction).cast::<GotoExternalInstruction>(),
                         stack,
                     );
                 }
-                rt::ok!(Self::emit_instruction_goto_external_instruction(
-                    this,
-                    Instruction::cast::<GotoExternalInstruction>(instruction),
+                rt::ok!(self.emit_instruction_goto_external_instruction(
+                    (*instruction).cast::<GotoExternalInstruction>(),
                     stack
                 ));
             }
             InstructionKind::MakeLazyNodeInstruction => {
                 if GlobalContext::annotate_ir() {
-                    rt::ok!(Self::emit_ir_annotation_2::<MakeLazyNodeInstruction>(
-                        this,
-                        Instruction::cast::<MakeLazyNodeInstruction>(instruction),
+                    rt::ok!(self.emit_ir_annotation_2::<MakeLazyNodeInstruction>(
+                        (*instruction).cast::<MakeLazyNodeInstruction>(),
                         stack
                     ));
                 }
-                rt::ok!(Self::emit_instruction_make_lazy_node_instruction(
-                    this,
-                    Instruction::cast::<MakeLazyNodeInstruction>(instruction),
+                rt::ok!(self.emit_instruction_make_lazy_node_instruction(
+                    (*instruction).cast::<MakeLazyNodeInstruction>(),
                     stack
                 ));
             }
             InstructionKind::ReturnInstruction => {
                 if GlobalContext::annotate_ir() {
-                    Self::emit_ir_annotation::<ReturnInstruction>(
-                        this,
-                        Instruction::cast::<ReturnInstruction>(instruction),
-                        stack,
-                    );
+                    self.emit_ir_annotation::<ReturnInstruction>((*instruction).cast::<ReturnInstruction>(), stack);
                 }
-                rt::ok!(Self::emit_instruction_return_instruction(
-                    this,
-                    Instruction::cast::<ReturnInstruction>(instruction),
-                    stack
-                ));
+                rt::ok!(self.emit_instruction_return_instruction((*instruction).cast::<ReturnInstruction>(), stack));
             }
             InstructionKind::PrintErrorInstruction => {
                 if GlobalContext::annotate_ir() {
-                    Self::emit_ir_annotation::<PrintErrorInstruction>(
-                        this,
-                        Instruction::cast::<PrintErrorInstruction>(instruction),
+                    self.emit_ir_annotation::<PrintErrorInstruction>(
+                        (*instruction).cast::<PrintErrorInstruction>(),
                         stack,
                     );
                 }
-                Self::emit_instruction_print_error_instruction(
-                    this,
-                    Instruction::cast::<PrintErrorInstruction>(instruction),
-                    stack,
-                );
+                self.emit_instruction_print_error_instruction((*instruction).cast::<PrintErrorInstruction>(), stack);
             }
             InstructionKind::AbortInstruction => {
                 if GlobalContext::annotate_ir() {
-                    Self::emit_ir_annotation::<AbortInstruction>(
-                        this,
-                        Instruction::cast::<AbortInstruction>(instruction),
-                        stack,
-                    );
+                    self.emit_ir_annotation::<AbortInstruction>((*instruction).cast::<AbortInstruction>(), stack);
                 }
-                Self::emit_instruction(this, Instruction::cast::<AbortInstruction>(instruction), stack);
+                self.emit_instruction((*instruction).cast::<AbortInstruction>(), stack);
             }
             InstructionKind::UnsafeCastInstruction => {
                 if GlobalContext::annotate_ir() {
-                    rt::ok!(Self::emit_ir_annotation_2::<UnsafeCastInstruction>(
-                        this,
-                        Instruction::cast::<UnsafeCastInstruction>(instruction),
+                    rt::ok!(self.emit_ir_annotation_2::<UnsafeCastInstruction>(
+                        (*instruction).cast::<UnsafeCastInstruction>(),
                         stack
                     ));
                 }
-                rt::ok!(Self::emit_instruction_unsafe_cast_instruction(
-                    this,
-                    Instruction::cast::<UnsafeCastInstruction>(instruction),
-                    stack
-                ));
+                rt::ok!(
+                    self.emit_instruction_unsafe_cast_instruction(
+                        (*instruction).cast::<UnsafeCastInstruction>(),
+                        stack
+                    )
+                );
             }
         }
     }
 
     pub unsafe fn emit_instruction_peek_instruction(
-        this: *mut Self,
-        instruction: *const PeekInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<PeekInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        Stack::<string>::push(stack, &mut rt::scoped(string::new_copy(Stack::peek(stack, (*instruction).slot))).0);
+        stack.push(Ptr::to(&mut rt::scoped(string::new_copy(stack.peek(instruction.slot))).0));
     }
 
     pub unsafe fn emit_instruction_poke_instruction(
-        this: *mut Self,
-        instruction: *const PokeInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<PokeInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        Stack::<string>::poke_string(
-            stack,
-            (*instruction).slot,
-            &mut rt::scoped(string::new_copy(Stack::top(stack))).0,
-        );
+        stack.poke_string(instruction.slot, Ptr::to(&mut rt::scoped(string::new_copy(stack.top())).0));
         {
             rt::temp!(t, string);
-            Stack::<string>::pop_string(t.p(), stack);
+            stack.pop_string(t.p());
             t.live();
         }
     }
 
     pub unsafe fn emit_instruction_delete_range_instruction(
-        this: *mut Self,
-        instruction: *const DeleteRangeInstruction,
-        stack: *mut Stack<string>,
+        &self,
+        instruction: Ptr<DeleteRangeInstruction>,
+        stack: Ptr<Stack<string>>,
     ) {
-        Stack::<string>::delete_range_string(stack, (*instruction).range);
+        stack.delete_range_string(instruction.range);
     }
 }

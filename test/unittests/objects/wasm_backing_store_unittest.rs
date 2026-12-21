@@ -12,10 +12,8 @@ use crate::lib::memory::{
     UniquePtrBackingStoreTestRacyGrowWasmMemoryInPlaceTest, allocator, default_delete, make_unique, shared_ptr,
     unique_ptr,
 };
-use crate::lib::optional::optional;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::src::base::logging::{check, check_eq_3, check_ge_2, check_le, v8_fatal};
+use crate::src::base::logging::{check, check_5, check_eq, check_ge, check_le};
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::base::strong_alias::SharedFlag;
 use crate::src::execution::isolate::Isolate;
@@ -24,19 +22,13 @@ use crate::src::wasm::wasm_constants::WASM_PAGE_SIZE;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_backing_store_test;
 use crate::test_::unittests::test_utils::InternalTestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2, expect_false, expect_true,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -44,21 +36,17 @@ pub struct BackingStoreTest {
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(BackingStoreTest, base: InternalTestWithIsolate);
+
 impl BackingStoreTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(BACKING_STORE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BACKING_STORE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -76,15 +64,18 @@ pub static BACKING_STORE_TEST_VTABLE: rt::Const<(rt::VTable<BackingStoreTestVtab
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BackingStoreTestVtable {
-        destroy: BackingStoreTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BackingStoreTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -94,215 +85,86 @@ pub struct BackingStoreTestGrowWasmMemoryInPlaceTest {
     pub base: BackingStoreTest,
 }
 
+rt::derives!(BackingStoreTestGrowWasmMemoryInPlaceTest, base: BackingStoreTest);
+
 impl BackingStoreTestGrowWasmMemoryInPlaceTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = BackingStore::allocate_wasm_memory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate), 1, 2, WasmMemoryFlag::WasmMemory32, SharedFlag::new(false)));
-        rt::check!(backing_store.to_bool(), v8_fatal, c"backing_store");
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BackingStore::is_wasm_memory(backing_store.arrow())),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/wasm-backing-store-unittest.cc"),
-                        21,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"backing_store->is_wasm_memory()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"1 * wasm::kWasmPageSize".as_ptr(),
-                c"backing_store->byte_length()".as_ptr(),
-                &(1 * WASM_PAGE_SIZE),
-                &BackingStore::byte_length(backing_store.arrow(), MEMORY_ORDER_RELAXED),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(),
-                        22,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"2 * wasm::kWasmPageSize".as_ptr(),
-                c"backing_store->byte_capacity()".as_ptr(),
-                &(2 * WASM_PAGE_SIZE),
-                &BackingStore::byte_capacity(backing_store.arrow()),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(),
-                        23,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let mut result = BackingStore::grow_wasm_memory_in_place(
-            backing_store.arrow(),
-            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-            1,
-            2,
-            GrowMode::GrowBy,
+    pub unsafe fn test_body(&self) {
+        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = BackingStore::allocate_wasm_memory(self.isolate(), 1, 2, WasmMemoryFlag::WasmMemory32, SharedFlag::new(false)));
+        check_5!(backing_store, c"backing_store");
+        expect_true!(
+            backing_store.is_wasm_memory(),
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            c"backing_store->is_wasm_memory()",
+            21
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(result.base.base.base.base.base.has_value()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/wasm-backing-store-unittest.cc"),
-                        27,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result.has_value()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"result.value()".as_ptr(),
-                c"1u".as_ptr(),
-                optional::value_mut(&raw mut result),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(),
-                        28,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"2 * wasm::kWasmPageSize".as_ptr(),
-                c"backing_store->byte_length()".as_ptr(),
-                &(2 * WASM_PAGE_SIZE),
-                &BackingStore::byte_length(backing_store.arrow(), MEMORY_ORDER_RELAXED),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(),
-                        29,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut (1 * WASM_PAGE_SIZE)),
+            Ptr::to(&mut backing_store.byte_length(MEMORY_ORDER_RELAXED)),
+            usize,
+            usize,
+            c"1 * wasm::kWasmPageSize",
+            c"backing_store->byte_length()",
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            22
+        );
+        expect_eq!(
+            Ptr::to(&mut (2 * WASM_PAGE_SIZE)),
+            Ptr::to(&mut backing_store.byte_capacity()),
+            usize,
+            usize,
+            c"2 * wasm::kWasmPageSize",
+            c"backing_store->byte_capacity()",
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            23
+        );
+        let result = backing_store.grow_wasm_memory_in_place(self.isolate(), 1, 2, GrowMode::GrowBy);
+        expect_true!(
+            result.has_value(),
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            c"result.has_value()",
+            27
+        );
+        expect_eq!(
+            result.value_mut(),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"result.value()",
+            c"1u",
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            28
+        );
+        expect_eq_2!(
+            Ptr::to(&mut (2 * WASM_PAGE_SIZE)),
+            Ptr::to(&mut backing_store.byte_length(MEMORY_ORDER_RELAXED)),
+            usize,
+            usize,
+            c"2 * wasm::kWasmPageSize",
+            c"backing_store->byte_length()",
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            29
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BackingStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GrowWasmMemoryInPlace".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 17)).0, get_type_id_backing_store_test(), SuiteApiResolver::<BackingStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(), 17), SuiteApiResolver::<BackingStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(), 17), UniquePtrBackingStoreTestGrowWasmMemoryInPlaceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBackingStoreTestGrowWasmMemoryInPlaceTest>(TestFactoryImpl::<BackingStoreTestGrowWasmMemoryInPlaceTest>::new_backing_store_test_grow_wasm_memory_in_place_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"BackingStoreTest".p(), rt::zeroed!(allocator<i8>))).0), c"GrowWasmMemoryInPlace".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 17)).0), get_type_id_backing_store_test(), SuiteApiResolver::<BackingStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".p(), 17), SuiteApiResolver::<BackingStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".p(), 17), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrBackingStoreTestGrowWasmMemoryInPlaceTest>(TestFactoryImpl::<BackingStoreTestGrowWasmMemoryInPlaceTest>::new_backing_store_test_grow_wasm_memory_in_place_test())).0).release().cast())
     };
 }
 
 impl BackingStoreTestGrowWasmMemoryInPlaceTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        BackingStoreTest::construct(this as *mut BackingStoreTest);
-        *(this as *mut *const rt::Table) = rt::table!(BACKING_STORE_TEST_GROW_WASM_MEMORY_IN_PLACE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        BackingStoreTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(BACKING_STORE_TEST_GROW_WASM_MEMORY_IN_PLACE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BackingStoreTest::destroy(this as *mut BackingStoreTest); }
+    pub unsafe fn destroy(&self) { BackingStoreTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -322,15 +184,18 @@ pub static BACKING_STORE_TEST_GROW_WASM_MEMORY_IN_PLACE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BackingStoreTestGrowWasmMemoryInPlaceTestVtable {
-        destroy: BackingStoreTestGrowWasmMemoryInPlaceTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BackingStoreTestGrowWasmMemoryInPlaceTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BackingStoreTestGrowWasmMemoryInPlaceTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -340,189 +205,77 @@ pub struct BackingStoreTestGrowWasmMemoryInPlaceNegTest {
     pub base: BackingStoreTest,
 }
 
+rt::derives!(BackingStoreTestGrowWasmMemoryInPlaceNegTest, base: BackingStoreTest);
+
 impl BackingStoreTestGrowWasmMemoryInPlaceNegTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = BackingStore::allocate_wasm_memory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate), 1, 2, WasmMemoryFlag::WasmMemory32, SharedFlag::new(false)));
-        rt::check!(backing_store.to_bool(), v8_fatal, c"backing_store");
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BackingStore::is_wasm_memory(backing_store.arrow())),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/wasm-backing-store-unittest.cc"),
-                        36,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"backing_store->is_wasm_memory()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"1 * wasm::kWasmPageSize".as_ptr(),
-                c"backing_store->byte_length()".as_ptr(),
-                &(1 * WASM_PAGE_SIZE),
-                &BackingStore::byte_length(backing_store.arrow(), MEMORY_ORDER_RELAXED),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(),
-                        37,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"2 * wasm::kWasmPageSize".as_ptr(),
-                c"backing_store->byte_capacity()".as_ptr(),
-                &(2 * WASM_PAGE_SIZE),
-                &BackingStore::byte_capacity(backing_store.arrow()),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(),
-                        38,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let result = BackingStore::grow_wasm_memory_in_place(
-            backing_store.arrow(),
-            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-            2,
-            2,
-            GrowMode::GrowBy,
+    pub unsafe fn test_body(&self) {
+        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = BackingStore::allocate_wasm_memory(self.isolate(), 1, 2, WasmMemoryFlag::WasmMemory32, SharedFlag::new(false)));
+        check_5!(backing_store, c"backing_store");
+        expect_true!(
+            backing_store.is_wasm_memory(),
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            c"backing_store->is_wasm_memory()",
+            36
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(result.base.base.base.base.base.has_value()),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/wasm-backing-store-unittest.cc"),
-                        42,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result.has_value()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"1 * wasm::kWasmPageSize".as_ptr(),
-                c"backing_store->byte_length()".as_ptr(),
-                &(1 * WASM_PAGE_SIZE),
-                &BackingStore::byte_length(backing_store.arrow(), MEMORY_ORDER_RELAXED),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(),
-                        43,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut (1 * WASM_PAGE_SIZE)),
+            Ptr::to(&mut backing_store.byte_length(MEMORY_ORDER_RELAXED)),
+            usize,
+            usize,
+            c"1 * wasm::kWasmPageSize",
+            c"backing_store->byte_length()",
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            37
+        );
+        expect_eq!(
+            Ptr::to(&mut (2 * WASM_PAGE_SIZE)),
+            Ptr::to(&mut backing_store.byte_capacity()),
+            usize,
+            usize,
+            c"2 * wasm::kWasmPageSize",
+            c"backing_store->byte_capacity()",
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            38
+        );
+        let result = backing_store.grow_wasm_memory_in_place(self.isolate(), 2, 2, GrowMode::GrowBy);
+        expect_false!(
+            result.has_value(),
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            c"result.has_value()",
+            42
+        );
+        expect_eq_2!(
+            Ptr::to(&mut (1 * WASM_PAGE_SIZE)),
+            Ptr::to(&mut backing_store.byte_length(MEMORY_ORDER_RELAXED)),
+            usize,
+            usize,
+            c"1 * wasm::kWasmPageSize",
+            c"backing_store->byte_length()",
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            43
+        );
     }
 }
 
-pub static BACKING_STORE_TEST_GROW_WASM_MEMORY_IN_PLACE_NEG_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static BACKING_STORE_TEST_GROW_WASM_MEMORY_IN_PLACE_NEG_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_backing_store_test_grow_wasm_memory_in_place_neg_test_test_info() {
-    *BACKING_STORE_TEST_GROW_WASM_MEMORY_IN_PLACE_NEG_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BackingStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GrowWasmMemoryInPlace_neg".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 32)).0, get_type_id_backing_store_test(), SuiteApiResolver::<BackingStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(), 32), SuiteApiResolver::<BackingStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(), 32), UniquePtrBackingStoreTestGrowWasmMemoryInPlaceNegTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBackingStoreTestGrowWasmMemoryInPlaceNegTest>(TestFactoryImpl::<BackingStoreTestGrowWasmMemoryInPlaceNegTest>::new_backing_store_test_grow_wasm_memory_in_place_neg_test())).0) as *mut TestFactoryBase)
+    *BACKING_STORE_TEST_GROW_WASM_MEMORY_IN_PLACE_NEG_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"BackingStoreTest".p(), rt::zeroed!(allocator<i8>))).0), c"GrowWasmMemoryInPlace_neg".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 32)).0), get_type_id_backing_store_test(), SuiteApiResolver::<BackingStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".p(), 32), SuiteApiResolver::<BackingStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".p(), 32), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrBackingStoreTestGrowWasmMemoryInPlaceNegTest>(TestFactoryImpl::<BackingStoreTestGrowWasmMemoryInPlaceNegTest>::new_backing_store_test_grow_wasm_memory_in_place_neg_test())).0).release().cast())
     };
 }
 
 impl BackingStoreTestGrowWasmMemoryInPlaceNegTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        BackingStoreTest::construct(this as *mut BackingStoreTest);
-        *(this as *mut *const rt::Table) = rt::table!(BACKING_STORE_TEST_GROW_WASM_MEMORY_IN_PLACE_NEG_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        BackingStoreTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(BACKING_STORE_TEST_GROW_WASM_MEMORY_IN_PLACE_NEG_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BackingStoreTest::destroy(this as *mut BackingStoreTest); }
+    pub unsafe fn destroy(&self) { BackingStoreTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -542,15 +295,18 @@ pub static BACKING_STORE_TEST_GROW_WASM_MEMORY_IN_PLACE_NEG_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BackingStoreTestGrowWasmMemoryInPlaceNegTestVtable {
-        destroy: BackingStoreTestGrowWasmMemoryInPlaceNegTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BackingStoreTestGrowWasmMemoryInPlaceNegTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BackingStoreTestGrowWasmMemoryInPlaceNegTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -560,216 +316,87 @@ pub struct BackingStoreTestGrowSharedWasmMemoryInPlaceTest {
     pub base: BackingStoreTest,
 }
 
+rt::derives!(BackingStoreTestGrowSharedWasmMemoryInPlaceTest, base: BackingStoreTest);
+
 impl BackingStoreTestGrowSharedWasmMemoryInPlaceTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = BackingStore::allocate_wasm_memory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate), 2, 3, WasmMemoryFlag::WasmMemory32, SharedFlag::new(true)));
-        rt::check!(backing_store.to_bool(), v8_fatal, c"backing_store");
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BackingStore::is_wasm_memory(backing_store.arrow())),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/wasm-backing-store-unittest.cc"),
-                        50,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"backing_store->is_wasm_memory()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"2 * wasm::kWasmPageSize".as_ptr(),
-                c"backing_store->byte_length()".as_ptr(),
-                &(2 * WASM_PAGE_SIZE),
-                &BackingStore::byte_length(backing_store.arrow(), MEMORY_ORDER_RELAXED),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(),
-                        51,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"3 * wasm::kWasmPageSize".as_ptr(),
-                c"backing_store->byte_capacity()".as_ptr(),
-                &(3 * WASM_PAGE_SIZE),
-                &BackingStore::byte_capacity(backing_store.arrow()),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(),
-                        52,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let mut result = BackingStore::grow_wasm_memory_in_place(
-            backing_store.arrow(),
-            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-            1,
-            3,
-            GrowMode::GrowBy,
+    pub unsafe fn test_body(&self) {
+        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = BackingStore::allocate_wasm_memory(self.isolate(), 2, 3, WasmMemoryFlag::WasmMemory32, SharedFlag::new(true)));
+        check_5!(backing_store, c"backing_store");
+        expect_true!(
+            backing_store.is_wasm_memory(),
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            c"backing_store->is_wasm_memory()",
+            50
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(result.base.base.base.base.base.has_value()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/wasm-backing-store-unittest.cc"),
-                        56,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result.has_value()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"result.value()".as_ptr(),
-                c"2u".as_ptr(),
-                optional::value_mut(&raw mut result),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(),
-                        57,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"3 * wasm::kWasmPageSize".as_ptr(),
-                c"backing_store->byte_length()".as_ptr(),
-                &(3 * WASM_PAGE_SIZE),
-                &BackingStore::byte_length(backing_store.arrow(), MEMORY_ORDER_RELAXED),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(),
-                        58,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut (2 * WASM_PAGE_SIZE)),
+            Ptr::to(&mut backing_store.byte_length(MEMORY_ORDER_RELAXED)),
+            usize,
+            usize,
+            c"2 * wasm::kWasmPageSize",
+            c"backing_store->byte_length()",
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            51
+        );
+        expect_eq!(
+            Ptr::to(&mut (3 * WASM_PAGE_SIZE)),
+            Ptr::to(&mut backing_store.byte_capacity()),
+            usize,
+            usize,
+            c"3 * wasm::kWasmPageSize",
+            c"backing_store->byte_capacity()",
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            52
+        );
+        let result = backing_store.grow_wasm_memory_in_place(self.isolate(), 1, 3, GrowMode::GrowBy);
+        expect_true!(
+            result.has_value(),
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            c"result.has_value()",
+            56
+        );
+        expect_eq!(
+            result.value_mut(),
+            Ptr::to(&mut 2),
+            usize,
+            u32,
+            c"result.value()",
+            c"2u",
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            57
+        );
+        expect_eq_2!(
+            Ptr::to(&mut (3 * WASM_PAGE_SIZE)),
+            Ptr::to(&mut backing_store.byte_length(MEMORY_ORDER_RELAXED)),
+            usize,
+            usize,
+            c"3 * wasm::kWasmPageSize",
+            c"backing_store->byte_length()",
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            58
+        );
     }
 }
 
-pub static BACKING_STORE_TEST_GROW_SHARED_WASM_MEMORY_IN_PLACE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static BACKING_STORE_TEST_GROW_SHARED_WASM_MEMORY_IN_PLACE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_backing_store_test_grow_shared_wasm_memory_in_place_test_test_info() {
-    *BACKING_STORE_TEST_GROW_SHARED_WASM_MEMORY_IN_PLACE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BackingStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GrowSharedWasmMemoryInPlace".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 46)).0, get_type_id_backing_store_test(), SuiteApiResolver::<BackingStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(), 46), SuiteApiResolver::<BackingStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(), 46), UniquePtrBackingStoreTestGrowSharedWasmMemoryInPlaceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBackingStoreTestGrowSharedWasmMemoryInPlaceTest>(TestFactoryImpl::<BackingStoreTestGrowSharedWasmMemoryInPlaceTest>::new_backing_store_test_grow_shared_wasm_memory_in_place_test())).0) as *mut TestFactoryBase)
+    *BACKING_STORE_TEST_GROW_SHARED_WASM_MEMORY_IN_PLACE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"BackingStoreTest".p(), rt::zeroed!(allocator<i8>))).0), c"GrowSharedWasmMemoryInPlace".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 46)).0), get_type_id_backing_store_test(), SuiteApiResolver::<BackingStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".p(), 46), SuiteApiResolver::<BackingStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".p(), 46), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrBackingStoreTestGrowSharedWasmMemoryInPlaceTest>(TestFactoryImpl::<BackingStoreTestGrowSharedWasmMemoryInPlaceTest>::new_backing_store_test_grow_shared_wasm_memory_in_place_test())).0).release().cast())
     };
 }
 
 impl BackingStoreTestGrowSharedWasmMemoryInPlaceTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        BackingStoreTest::construct(this as *mut BackingStoreTest);
-        *(this as *mut *const rt::Table) = rt::table!(BACKING_STORE_TEST_GROW_SHARED_WASM_MEMORY_IN_PLACE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        BackingStoreTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(BACKING_STORE_TEST_GROW_SHARED_WASM_MEMORY_IN_PLACE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BackingStoreTest::destroy(this as *mut BackingStoreTest); }
+    pub unsafe fn destroy(&self) { BackingStoreTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -789,15 +416,18 @@ pub static BACKING_STORE_TEST_GROW_SHARED_WASM_MEMORY_IN_PLACE_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BackingStoreTestGrowSharedWasmMemoryInPlaceTestVtable {
-        destroy: BackingStoreTestGrowSharedWasmMemoryInPlaceTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BackingStoreTestGrowSharedWasmMemoryInPlaceTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BackingStoreTestGrowSharedWasmMemoryInPlaceTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -807,239 +437,121 @@ pub struct BackingStoreTestCopyWasmMemoryTest {
     pub base: BackingStoreTest,
 }
 
+rt::derives!(BackingStoreTestCopyWasmMemoryTest, base: BackingStoreTest);
+
 impl BackingStoreTestCopyWasmMemoryTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, bs1 = BackingStore::allocate_wasm_memory(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate), 1, 2, WasmMemoryFlag::WasmMemory32, SharedFlag::new(false)));
-        rt::check!(bs1.to_bool(), v8_fatal, c"bs1");
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BackingStore::is_wasm_memory(bs1.arrow())),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/wasm-backing-store-unittest.cc"),
-                        65,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"bs1->is_wasm_memory()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"1 * wasm::kWasmPageSize".as_ptr(),
-                c"bs1->byte_length()".as_ptr(),
-                &(1 * WASM_PAGE_SIZE),
-                &BackingStore::byte_length(bs1.arrow(), MEMORY_ORDER_RELAXED),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(),
-                        66,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"2 * wasm::kWasmPageSize".as_ptr(),
-                c"bs1->byte_capacity()".as_ptr(),
-                &(2 * WASM_PAGE_SIZE),
-                &BackingStore::byte_capacity(bs1.arrow()),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(),
-                        67,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, bs2 = BackingStore::copy_wasm_memory(bs1.arrow(), InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate), 3, 3, WasmMemoryFlag::WasmMemory32));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BackingStore::is_wasm_memory(bs2.arrow())),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/wasm-backing-store-unittest.cc"),
-                        71,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"bs2->is_wasm_memory()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"3 * wasm::kWasmPageSize".as_ptr(),
-                c"bs2->byte_length()".as_ptr(),
-                &(3 * WASM_PAGE_SIZE),
-                &BackingStore::byte_length(bs2.arrow(), MEMORY_ORDER_RELAXED),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(),
-                        72,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"3 * wasm::kWasmPageSize".as_ptr(),
-                c"bs2->byte_capacity()".as_ptr(),
-                &(3 * WASM_PAGE_SIZE),
-                &BackingStore::byte_capacity(bs2.arrow()),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(),
-                        73,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, bs1 = BackingStore::allocate_wasm_memory(self.isolate(), 1, 2, WasmMemoryFlag::WasmMemory32, SharedFlag::new(false)));
+        check_5!(bs1, c"bs1");
+        expect_true!(
+            bs1.is_wasm_memory(),
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            c"bs1->is_wasm_memory()",
+            65
+        );
+        expect_eq!(
+            Ptr::to(&mut (1 * WASM_PAGE_SIZE)),
+            Ptr::to(&mut bs1.byte_length(MEMORY_ORDER_RELAXED)),
+            usize,
+            usize,
+            c"1 * wasm::kWasmPageSize",
+            c"bs1->byte_length()",
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            66
+        );
+        expect_eq!(
+            Ptr::to(&mut (2 * WASM_PAGE_SIZE)),
+            Ptr::to(&mut bs1.byte_capacity()),
+            usize,
+            usize,
+            c"2 * wasm::kWasmPageSize",
+            c"bs1->byte_capacity()",
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            67
+        );
+        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, bs2 = bs1.copy_wasm_memory(self.isolate(), 3, 3, WasmMemoryFlag::WasmMemory32));
+        expect_true!(
+            bs2.is_wasm_memory(),
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            c"bs2->is_wasm_memory()",
+            71
+        );
+        expect_eq!(
+            Ptr::to(&mut (3 * WASM_PAGE_SIZE)),
+            Ptr::to(&mut bs2.byte_length(MEMORY_ORDER_RELAXED)),
+            usize,
+            usize,
+            c"3 * wasm::kWasmPageSize",
+            c"bs2->byte_length()",
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            72
+        );
+        expect_eq_2!(
+            Ptr::to(&mut (3 * WASM_PAGE_SIZE)),
+            Ptr::to(&mut bs2.byte_capacity()),
+            usize,
+            usize,
+            c"3 * wasm::kWasmPageSize",
+            c"bs2->byte_capacity()",
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            73
+        );
     }
 }
 
-pub static BACKING_STORE_TEST_COPY_WASM_MEMORY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BACKING_STORE_TEST_COPY_WASM_MEMORY_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_backing_store_test_copy_wasm_memory_test_test_info() {
-    *BACKING_STORE_TEST_COPY_WASM_MEMORY_TEST_TEST_INFO.start() = {
+    *BACKING_STORE_TEST_COPY_WASM_MEMORY_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"BackingStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CopyWasmMemory".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"BackingStoreTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"CopyWasmMemory".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/objects/wasm-backing-store-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    61,
                 ))
                 .0,
-                61,
-            ))
-            .0,
+            ),
             get_type_id_backing_store_test(),
             SuiteApiResolver::<BackingStoreTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(),
+                c"../../test/unittests/objects/wasm-backing-store-unittest.cc".p(),
                 61,
             ),
             SuiteApiResolver::<BackingStoreTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(),
+                c"../../test/unittests/objects/wasm-backing-store-unittest.cc".p(),
                 61,
             ),
-            UniquePtrBackingStoreTestCopyWasmMemoryTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBackingStoreTestCopyWasmMemoryTest>(
                     TestFactoryImpl::<BackingStoreTestCopyWasmMemoryTest>::new_backing_store_test_copy_wasm_memory_test(
                     ),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BackingStoreTestCopyWasmMemoryTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        BackingStoreTest::construct(this as *mut BackingStoreTest);
-        *(this as *mut *const rt::Table) = rt::table!(BACKING_STORE_TEST_COPY_WASM_MEMORY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        BackingStoreTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BACKING_STORE_TEST_COPY_WASM_MEMORY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BackingStoreTest::destroy(this as *mut BackingStoreTest); }
+    pub unsafe fn destroy(&self) { BackingStoreTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1059,15 +571,18 @@ pub static BACKING_STORE_TEST_COPY_WASM_MEMORY_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BackingStoreTestCopyWasmMemoryTestVtable {
-        destroy: BackingStoreTestCopyWasmMemoryTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BackingStoreTestCopyWasmMemoryTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BackingStoreTestCopyWasmMemoryTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1075,69 +590,70 @@ pub static BACKING_STORE_TEST_COPY_WASM_MEMORY_TEST_VTABLE: rt::Const<(
 #[derive(Clone, Copy)]
 pub struct GrowerThread {
     pub base: Thread,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub increment: u32,
     pub max: u32,
     pub backing_store: shared_ptr<BackingStore>,
 }
 
+rt::derives!(GrowerThread, base: Thread);
+
 impl GrowerThread {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const GrowerThreadVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<GrowerThreadVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(GROWER_THREAD_VTABLE);
-        shared_ptr::destroy(&raw mut (*this).backing_store);
-        Thread::destroy(this as *mut Thread);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(GROWER_THREAD_VTABLE));
+        self.backing_store.destroy();
+        Thread::destroy(self);
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        isolate: *mut Isolate,
+        &self,
+        isolate: Ptr<Isolate>,
         increment: u32,
         max: u32,
         mut backing_store: shared_ptr<BackingStore>,
     ) {
-        let _backing_store = rt::guard(&raw mut backing_store);
-        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"GrowerThread".as_ptr(), 0));
-        (*this).base.vptr = rt::table!(GROWER_THREAD_VTABLE);
-        (*this).isolate = isolate;
-        (*this).increment = increment;
-        (*this).max = max;
-        (*this).backing_store = shared_ptr::new_copy(backing_store);
+        let _backing_store = rt::guard(backing_store.p());
+        Thread::construct(self, Ptr::to(&mut ThreadOptions::with_name(c"GrowerThread".p(), 0)));
+        self.m().vptr = Ptr::new(rt::table!(GROWER_THREAD_VTABLE));
+        self.m().isolate = isolate;
+        self.m().increment = increment;
+        self.m().max = max;
+        self.m().backing_store = shared_ptr::new_copy(backing_store);
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        let max_length = (*this).max as usize * WASM_PAGE_SIZE;
+    pub unsafe fn run(&self) {
+        let max_length = self.max as usize * WASM_PAGE_SIZE;
         loop {
-            let current_length = BackingStore::byte_length((*this).backing_store.arrow(), MEMORY_ORDER_RELAXED);
+            let current_length = self.backing_store.byte_length(MEMORY_ORDER_RELAXED);
             if current_length >= max_length {
                 break;
             }
-            let mut result = BackingStore::grow_wasm_memory_in_place(
-                (*this).backing_store.arrow(),
-                (*this).isolate,
-                (*this).increment as usize,
-                (*this).max as usize,
+            let result = self.backing_store.grow_wasm_memory_in_place(
+                self.isolate,
+                self.increment as usize,
+                self.max as usize,
                 GrowMode::GrowBy,
             );
-            let new_length = BackingStore::byte_length((*this).backing_store.arrow(), MEMORY_ORDER_RELAXED);
-            if result.base.base.base.base.base.has_value() {
+            let new_length = self.backing_store.byte_length(MEMORY_ORDER_RELAXED);
+            if result.has_value() {
                 check_le!(
                     current_length / WASM_PAGE_SIZE,
-                    *optional::value_mut(&raw mut result),
+                    *result.value_mut(),
                     c"current_length / wasm::kWasmPageSize <= result.value()"
                 );
-                check_ge_2!(
+                check_ge!(
                     new_length,
-                    current_length + (*this).increment as usize,
+                    current_length + self.increment as usize,
                     c"new_length >= current_length + increment_"
                 );
             } else {
-                check_eq_3!(max_length, new_length, c"max_length == new_length");
+                check_eq!(max_length, new_length, c"max_length == new_length");
             }
         }
     }
@@ -1157,14 +673,14 @@ pub static GROWER_THREAD_VTABLE: rt::Const<(rt::VTable<GrowerThreadVtable>,)> = 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GrowerThreadVtable {
-        destroy: GrowerThread::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GrowerThread::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        run: GrowerThread::run,
-        notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-        dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+        run: |p0| unsafe { (*p0).run() },
+        notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+        dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).dispatch() },
     },
 },));
 
@@ -1174,96 +690,73 @@ pub struct BackingStoreTestRacyGrowWasmMemoryInPlaceTest {
     pub base: BackingStoreTest,
 }
 
+rt::derives!(BackingStoreTestRacyGrowWasmMemoryInPlaceTest, base: BackingStoreTest);
+
 impl BackingStoreTestRacyGrowWasmMemoryInPlaceTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let num_threads: i32 = 10;
         let max_pages: i32 = 1024;
-        rt::local!(threads, [*mut GrowerThread; 10]);
+        rt::local!(threads, [Ptr<GrowerThread>; 10]);
         rt::scoped!(
             shared_ptr<BackingStore>,
-            backing_store = <shared_ptr<BackingStore>>::from_unique_ptr(
+            backing_store = shared_ptr::from_unique_ptr(Ptr::to(
                 &mut rt::scoped(BackingStore::allocate_wasm_memory(
-                    InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
+                    self.isolate(),
                     0,
                     max_pages as usize,
                     WasmMemoryFlag::WasmMemory32,
                     SharedFlag::new(true)
                 ))
                 .0
-            )
+            ))
         );
         for i in 0..num_threads {
-            let p = rt::operator_new(size_of::<GrowerThread>()) as *mut GrowerThread;
-            GrowerThread::construct(
-                p,
-                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                1,
-                max_pages as u32,
-                shared_ptr::new_copy(backing_store),
-            );
-            *(threads as *mut *mut GrowerThread).offset(i as isize) = p;
-            check!(
-                Thread::start(*(threads as *mut *mut GrowerThread).offset(i as isize) as *mut Thread),
-                c"threads[i]->Start()"
-            );
+            let p = rt::operator_new(size_of::<GrowerThread>()).cast::<GrowerThread>();
+            p.construct(self.isolate(), 1, max_pages as u32, shared_ptr::new_copy(backing_store));
+            *threads.cast::<Ptr<GrowerThread>>().offset(i as isize).m() = p;
+            check!((*threads.cast::<Ptr<GrowerThread>>().offset(i as isize)).start(), c"threads[i]->Start()");
         }
         for i in 0..num_threads {
-            Thread::join(*(threads as *mut *mut GrowerThread).offset(i as isize) as *mut Thread);
+            (*threads.cast::<Ptr<GrowerThread>>().offset(i as isize)).join();
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"kMaxPages * wasm::kWasmPageSize".as_ptr(),
-                c"backing_store->byte_length()".as_ptr(),
-                &(1024 * WASM_PAGE_SIZE),
-                &BackingStore::byte_length(backing_store.arrow(), MEMORY_ORDER_RELAXED),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(),
-                        129,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut (1024 * WASM_PAGE_SIZE)),
+            Ptr::to(&mut backing_store.byte_length(MEMORY_ORDER_RELAXED)),
+            usize,
+            usize,
+            c"kMaxPages * wasm::kWasmPageSize",
+            c"backing_store->byte_length()",
+            c"../../test/unittests/objects/wasm-backing-store-unittest.cc",
+            129
+        );
         for i in 0..num_threads {
-            let p = *(threads as *mut *mut GrowerThread).offset(i as isize);
+            let p = *threads.cast::<Ptr<GrowerThread>>().offset(i as isize);
             if !p.is_null() {
-                GrowerThread::delete(p);
+                p.delete();
             }
         }
     }
 }
 
-pub static BACKING_STORE_TEST_RACY_GROW_WASM_MEMORY_IN_PLACE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static BACKING_STORE_TEST_RACY_GROW_WASM_MEMORY_IN_PLACE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_backing_store_test_racy_grow_wasm_memory_in_place_test_test_info() {
-    *BACKING_STORE_TEST_RACY_GROW_WASM_MEMORY_IN_PLACE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BackingStoreTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RacyGrowWasmMemoryInPlace".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 110)).0, get_type_id_backing_store_test(), SuiteApiResolver::<BackingStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(), 110), SuiteApiResolver::<BackingStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".as_ptr(), 110), UniquePtrBackingStoreTestRacyGrowWasmMemoryInPlaceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBackingStoreTestRacyGrowWasmMemoryInPlaceTest>(TestFactoryImpl::<BackingStoreTestRacyGrowWasmMemoryInPlaceTest>::new_backing_store_test_racy_grow_wasm_memory_in_place_test())).0) as *mut TestFactoryBase)
+    *BACKING_STORE_TEST_RACY_GROW_WASM_MEMORY_IN_PLACE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"BackingStoreTest".p(), rt::zeroed!(allocator<i8>))).0), c"RacyGrowWasmMemoryInPlace".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 110)).0), get_type_id_backing_store_test(), SuiteApiResolver::<BackingStoreTest>::get_set_up_case_or_suite(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".p(), 110), SuiteApiResolver::<BackingStoreTest>::get_tear_down_case_or_suite(c"../../test/unittests/objects/wasm-backing-store-unittest.cc".p(), 110), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrBackingStoreTestRacyGrowWasmMemoryInPlaceTest>(TestFactoryImpl::<BackingStoreTestRacyGrowWasmMemoryInPlaceTest>::new_backing_store_test_racy_grow_wasm_memory_in_place_test())).0).release().cast())
     };
 }
 
 impl BackingStoreTestRacyGrowWasmMemoryInPlaceTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        BackingStoreTest::construct(this as *mut BackingStoreTest);
-        *(this as *mut *const rt::Table) = rt::table!(BACKING_STORE_TEST_RACY_GROW_WASM_MEMORY_IN_PLACE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        BackingStoreTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(BACKING_STORE_TEST_RACY_GROW_WASM_MEMORY_IN_PLACE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BackingStoreTest::destroy(this as *mut BackingStoreTest); }
+    pub unsafe fn destroy(&self) { BackingStoreTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1283,14 +776,17 @@ pub static BACKING_STORE_TEST_RACY_GROW_WASM_MEMORY_IN_PLACE_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BackingStoreTestRacyGrowWasmMemoryInPlaceTestVtable {
-        destroy: BackingStoreTestRacyGrowWasmMemoryInPlaceTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BackingStoreTestRacyGrowWasmMemoryInPlaceTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BackingStoreTestRacyGrowWasmMemoryInPlaceTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

@@ -52,19 +52,20 @@
 // From third_party/abseil-cpp/absl/strings/ascii.h
 
 use crate::imports::k_property_bits;
+use rt::{Place as _, Ptr, Text as _};
 
 /// ascii_isalnum()
 ///
 /// Determines whether the given character is an alphanumeric character.
 #[inline]
-pub unsafe fn ascii_isalnum(c: u8) -> bool { (*(k_property_bits.p() as *const u8).offset(c as isize) & 4) != 0 }
+pub unsafe fn ascii_isalnum(c: u8) -> bool { (*k_property_bits.p().cast::<u8>().offset(c as isize) & 4) != 0 }
 
 /// ascii_isspace()
 ///
 /// Determines whether the given character is a whitespace character (space,
 /// tab, vertical tab, formfeed, linefeed, or carriage return).
 #[inline]
-pub unsafe fn ascii_isspace(c: u8) -> bool { (*(k_property_bits.p() as *const u8).offset(c as isize) & 8) != 0 }
+pub unsafe fn ascii_isspace(c: u8) -> bool { (*k_property_bits.p().cast::<u8>().offset(c as isize) & 8) != 0 }
 
 /// ascii_isdigit()
 ///

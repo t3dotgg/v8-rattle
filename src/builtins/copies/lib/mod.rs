@@ -1,5 +1,4 @@
 pub mod functional;
-pub mod hash_table;
 pub mod iterator;
 pub mod list;
 pub mod memory;
@@ -8,6 +7,5 @@ pub mod source_location;
 pub mod split_buffer;
 pub mod tuple;
 pub mod type_traits;
-pub mod unordered_map;
 pub mod utility;
 pub mod vector;

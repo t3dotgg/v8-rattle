@@ -32,46 +32,50 @@
 // From third_party/abseil-cpp/absl/container/flat_hash_map.h
 
 use crate::lib::functional::equal_to;
-use crate::lib::memory::{AllocatorHeapObjectTagged, allocator};
 use crate::lib::optional::OptionalVariable;
-use crate::lib::string::string;
-use crate::lib::tuple::{tuple_0, tuple_1, tuple_1_2};
 use crate::lib::type_traits::false_type;
-use crate::lib::utility::{pair, piecewise_construct_t};
-use crate::src::base::small_vector::SmallVector;
+use crate::lib::utility::{PairBasicBlock, pair};
 use crate::src::compiler::turboshaft::graph::Block;
 use crate::src::compiler::turboshaft::index::BlockIndex;
 use crate::src::compiler::turboshaft::late_load_elimination_reducer::MemoryAddress;
 use crate::src::compiler::turboshaft::snapshot_table::SnapshotTableKeyOpIndex;
-use crate::src::copies::base::small_vector::INLINE_SIZE_1;
 use crate::src::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
     decompose_pair_emplace_decomposable, decompose_pair_emplace_decomposable_2, decompose_pair_memory_address,
 };
-use crate::src::maglev::maglev_ir::{Phi, ValueNode};
-use crate::src::maglev::maglev_regalloc::RegallocLoopInfo;
-use crate::src::objects::tagged::TaggedHeapObject;
-use crate::src::profiler::heap_snapshot_generator::HeapEntry;
+use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::wasm::turboshaft_graph_interface::BlockPhis;
 use crate::src::zone::zone_allocator::ZoneAllocator;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
-    FlatHashMapElidedStringPart, FlatHashMapHeapNumber, FlatHashMapIsizeBasePage, FlatHashMapPolicy,
-    FlatHashMapPolicyBase, FlatHashMapPooledPage, FlatHashMapPooledVirtualMemory, FlatHashMapU32WasmCodePointer,
+    FlatHashMapBasicBlockBasicBlock, FlatHashMapHeapNumber, FlatHashMapIsizeBasePage, FlatHashMapPolicy,
+    FlatHashMapPolicyBase, FlatHashMapPolicyPhi, FlatHashMapPooledPage, FlatHashMapPooledVirtualMemory,
+    FlatHashMapU32WasmCodePointer,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElement, map_slot_policy, map_slot_type,
+    EqualElement, MapSlotPolicyPhi, MapSlotTypePhi, map_slot_policy, map_slot_type,
 };
+use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    EmplaceDecomposable, RawHashSetBlockPhis, RawHashSetElidedStringPart, RawHashSetIteratorBlock,
+    EmplaceDecomposable, RawHashSetBasicBlockBasicBlockFlatHashMapPolicy, RawHashSetBlockPhis, RawHashSetIteratorBlock,
     RawHashSetIteratorMemoryAddress, RawHashSetOpIndexSnapshotTableKey,
 };
+use rt::{Place as _, Ptr, Text as _};
 
-impl FlatHashMapElidedStringPart {
+impl FlatHashMapBasicBlockBasicBlock {
     #[inline]
-    pub unsafe fn destroy_string(this: *mut Self) {
-        raw_hash_map::<RawHashSetElidedStringPart>::destroy_string(
-            this as *mut raw_hash_map<RawHashSetElidedStringPart>,
-        );
+    pub unsafe fn construct_basic_block(
+        &self,
+        p1: usize,
+        p2: HashEqHash<Ptr<BasicBlock>>,
+        p3: HashEqEq<Ptr<BasicBlock>>,
+        p4: ZoneAllocator<pair<Ptr<BasicBlock>, Ptr<BasicBlock>>>,
+    ) {
+        raw_hash_map::<RawHashSetBasicBlockBasicBlockFlatHashMapPolicy>::construct_basic_block(self, p1, p2, p3, p4);
+    }
+
+    #[inline]
+    pub unsafe fn destroy_basic_block(&self) {
+        raw_hash_map::<RawHashSetBasicBlockBasicBlockFlatHashMapPolicy>::destroy_basic_block(self);
     }
 }
 
@@ -161,112 +165,74 @@ impl FlatHashMapElidedStringPart {
 ///   }
 impl rt::Destroy for FlatHashMapIsizeBasePage {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashMapIsizeBasePage) { FlatHashMapIsizeBasePage::destroy::<0>(this) }
+    unsafe fn destroy(this: *mut FlatHashMapIsizeBasePage) { FlatHashMapIsizeBasePage::destroy::<0>(&*this) }
 }
 
 impl rt::Destroy for FlatHashMapHeapNumber {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashMapHeapNumber) { FlatHashMapHeapNumber::destroy::<16>(this) }
+    unsafe fn destroy(this: *mut FlatHashMapHeapNumber) { FlatHashMapHeapNumber::destroy::<16>(&*this) }
 }
 
 impl rt::Destroy for FlatHashMapPooledVirtualMemory {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashMapPooledVirtualMemory) { FlatHashMapPooledVirtualMemory::destroy_2(this) }
+    unsafe fn destroy(this: *mut FlatHashMapPooledVirtualMemory) { FlatHashMapPooledVirtualMemory::destroy_2(&*this) }
 }
 
 impl rt::Destroy for FlatHashMapPooledPage {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashMapPooledPage) { FlatHashMapPooledPage::destroy_2(this) }
+    unsafe fn destroy(this: *mut FlatHashMapPooledPage) { FlatHashMapPooledPage::destroy_2(&*this) }
 }
 
 impl rt::Destroy for FlatHashMapU32WasmCodePointer {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashMapU32WasmCodePointer) { FlatHashMapU32WasmCodePointer::destroy_3(this) }
+    unsafe fn destroy(this: *mut FlatHashMapU32WasmCodePointer) { FlatHashMapU32WasmCodePointer::destroy_3(&*this) }
 }
 
 impl FlatHashMapPolicyBase {
     #[inline]
-    pub unsafe fn apply_memory_address_ref(
-        f: *mut EqualElement<MemoryAddress, equal_to<MemoryAddress>, *const MemoryAddress>,
-        args: *mut pair<MemoryAddress, SnapshotTableKeyOpIndex>,
+    pub unsafe fn apply_memory_address(
+        f: Ptr<EqualElement<MemoryAddress, equal_to<MemoryAddress>, Ptr<MemoryAddress>>>,
+        args: Ptr<pair<MemoryAddress, SnapshotTableKeyOpIndex>>,
     ) -> bool {
         decompose_pair_memory_address(f, args)
     }
 
     #[inline]
-    pub unsafe fn apply_block(
-        f: *mut EmplaceDecomposable<RawHashSetBlockPhis>,
-        args: *mut *mut Block,
-        args_2: *mut BlockPhis,
+    pub unsafe fn apply_block_phis(
+        f: Ptr<EmplaceDecomposable<RawHashSetBlockPhis>>,
+        args: Ptr<Ptr<Block>>,
+        args_2: Ptr<BlockPhis>,
     ) -> pair<RawHashSetIteratorBlock, bool> {
         decompose_pair_emplace_decomposable_2(f, args, args_2)
     }
 
     #[inline]
-    pub unsafe fn apply_memory_address(
-        f: *mut EmplaceDecomposable<RawHashSetOpIndexSnapshotTableKey>,
-        args: *mut pair<MemoryAddress, SnapshotTableKeyOpIndex>,
+    pub unsafe fn apply_emplace_decomposable_memory_address(
+        f: Ptr<EmplaceDecomposable<RawHashSetOpIndexSnapshotTableKey>>,
+        args: Ptr<pair<MemoryAddress, SnapshotTableKeyOpIndex>>,
     ) -> pair<RawHashSetIteratorMemoryAddress, bool> {
         decompose_pair_emplace_decomposable(f, args)
     }
 }
 
-impl FlatHashMapPolicy<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>> {
+impl FlatHashMapPolicyPhi {
     #[inline]
-    pub unsafe fn construct_heap_object(
-        alloc_: *mut AllocatorHeapObjectTagged,
-        slot: *mut map_slot_type<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>,
-        args: *const piecewise_construct_t,
-        args_2: *mut tuple_1<*const TaggedHeapObject>,
-        args_3: *mut tuple_0,
+    pub unsafe fn construct_basic_block(
+        alloc_: Ptr<ZoneAllocator<PairBasicBlock>>,
+        slot: Ptr<MapSlotTypePhi>,
+        args: Ptr<Ptr<BasicBlock>>,
+        args_2: Ptr<Ptr<rt::c_void>>,
     ) {
-        map_slot_policy::<TaggedHeapObject, SmallVector<TaggedHeapObject, 1>>::construct_ptr::<{ INLINE_SIZE_1 }>(
-            alloc_, slot, args, args_2, args_3,
-        );
-    }
-}
-
-impl FlatHashMapPolicy<*mut ValueNode, *mut ValueNode> {
-    #[inline]
-    pub unsafe fn construct_value_node(
-        alloc_: *mut ZoneAllocator<pair<*mut ValueNode, *mut ValueNode>>,
-        slot: *mut map_slot_type<*mut ValueNode, *mut ValueNode>,
-        args: *const piecewise_construct_t,
-        args_2: *mut tuple_1_2<*mut *mut Phi>,
-        args_3: *mut tuple_0,
-    ) {
-        map_slot_policy::<*mut ValueNode, *mut ValueNode>::construct_ptr_value_node(alloc_, slot, args, args_2, args_3);
-    }
-}
-
-impl FlatHashMapPolicy<string, *mut HeapEntry> {
-    /// Returns std::true_type in case destroy is trivial.
-    #[inline]
-    pub unsafe fn destroy_heap_entry(
-        alloc_: *mut allocator<pair<string, *mut HeapEntry>>,
-        slot: *mut map_slot_type<string, *mut HeapEntry>,
-    ) -> false_type {
-        map_slot_policy::destroy_string_pair(alloc_, slot)
-    }
-}
-
-impl FlatHashMapPolicy<u32, RegallocLoopInfo> {
-    #[inline]
-    pub unsafe fn transfer_u32(
-        alloc_: *mut allocator<pair<u32, RegallocLoopInfo>>,
-        new_slot: *mut map_slot_type<u32, RegallocLoopInfo>,
-        old_slot: *mut map_slot_type<u32, RegallocLoopInfo>,
-    ) -> false_type {
-        map_slot_policy::<u32, RegallocLoopInfo>::transfer_u32(alloc_, new_slot, old_slot)
+        MapSlotPolicyPhi::construct_ptr_basic_block(alloc_, slot, args, args_2);
     }
 }
 
 impl FlatHashMapPolicy<BlockIndex, OptionalVariable> {
     #[inline]
     pub unsafe fn transfer_block_index(
-        alloc_: *mut ZoneAllocator<pair<BlockIndex, OptionalVariable>>,
-        new_slot: *mut map_slot_type<BlockIndex, OptionalVariable>,
-        old_slot: *mut map_slot_type<BlockIndex, OptionalVariable>,
+        alloc_: Ptr<ZoneAllocator<pair<BlockIndex, OptionalVariable>>>,
+        new_slot: Ptr<map_slot_type<BlockIndex, OptionalVariable>>,
+        old_slot: Ptr<map_slot_type<BlockIndex, OptionalVariable>>,
     ) -> false_type {
         map_slot_policy::<BlockIndex, OptionalVariable>::transfer_block_index(alloc_, new_slot, old_slot)
     }

@@ -16,7 +16,7 @@
 
 use std::ptr;
 use crate::lib::functional::{__policy_storage, function, function_14};
-use crate::lib::memory::{Delete, allocator};
+use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::vector::{VectorIsizeVector, vector};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::State;
@@ -25,24 +25,25 @@ use crate::third_party::google_benchmark_chrome::src::include::benchmark::statis
 };
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::types::TimeUnit;
 use crate::third_party::google_benchmark_chrome::src::src::benchmark::initialize_streams;
+use rt::{Place as _, Ptr, Text as _};
 
 pub static DEFAULT_MIN_TIME_STR: rt::Const<[i8; 5]> = rt::Const::new(rt::chars(b"0.5s"));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadRunnerBase {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl ThreadRunnerBase {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(THREAD_RUNNER_BASE_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(THREAD_RUNNER_BASE_VTABLE)) } }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ThreadRunnerBaseVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ThreadRunnerBaseVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 }
 
 #[repr(C)]
@@ -57,21 +58,19 @@ pub static THREAD_RUNNER_BASE_VTABLE: rt::Const<(rt::VTable<ThreadRunnerBaseVtab
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadRunnerBaseVtable {
-        destroy: ThreadRunnerBase::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadRunnerBase::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         run_threads: |p0, p1| rt::pure_virtual(),
     },
 },));
 
-rt::forward!(ThreadRunnerBase as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Benchmark {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub name: string,
     pub aggregation_report_mode: AggregationReportMode,
     pub arg_names: vector<string, allocator<string>>,
@@ -97,8 +96,8 @@ pub struct Benchmark {
 
 impl Benchmark {
     #[inline(always)]
-    pub unsafe fn run(this: *mut Self, state: *mut State) {
-        ((**(this as *const *const BenchmarkVtable)).run)(this, state)
+    pub unsafe fn run(&self, state: Ptr<State>) {
+        ((*self.p().cast::<Ptr<BenchmarkVtable>>()).run)(self.p().raw(), state.raw())
     }
 }
 
@@ -114,10 +113,10 @@ pub static BENCHMARK_VTABLE: rt::Const<(rt::VTable<BenchmarkVtable>,)> = rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BenchmarkVtable {
-        destroy: Benchmark::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Benchmark::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         run: |p0, p1| rt::pure_virtual(),
     },
@@ -125,7 +124,7 @@ pub static BENCHMARK_VTABLE: rt::Const<(rt::VTable<BenchmarkVtable>,)> = rt::Con
 
 pub static STREAM_INIT_ANCHOR: rt::Global<i32> = rt::Global::zeroed();
 
-pub unsafe fn start_stream_init_anchor() { *STREAM_INIT_ANCHOR.p() = initialize_streams(); }
+pub unsafe fn start_stream_init_anchor() { *STREAM_INIT_ANCHOR.p().m() = initialize_streams(); }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -134,22 +133,20 @@ pub struct FunctionBenchmark {
     pub func: Option<unsafe fn(*mut State)>,
 }
 
+rt::derives!(FunctionBenchmark, base: Benchmark);
+
 impl FunctionBenchmark {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const FunctionBenchmarkVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<FunctionBenchmarkVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Benchmark::destroy(this as *mut Benchmark); }
-}
+    pub unsafe fn destroy(&self) { Benchmark::destroy(self); }
 
-rt::forward!(FunctionBenchmark as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl FunctionBenchmark {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, name: *const string, func: Option<unsafe fn(*mut State)>) {
-        Benchmark::construct(this as *mut Benchmark, name);
-        (*this).base.vptr = rt::table!(FUNCTION_BENCHMARK_VTABLE);
-        (*this).func = func;
+    pub unsafe fn construct(&self, name: Ptr<string>, func: Option<unsafe fn(*mut State)>) {
+        Benchmark::construct(self, name);
+        self.m().vptr = Ptr::new(rt::table!(FUNCTION_BENCHMARK_VTABLE));
+        self.m().func = func;
     }
 }
 
@@ -166,12 +163,12 @@ pub static FUNCTION_BENCHMARK_VTABLE: rt::Const<(rt::VTable<FunctionBenchmarkVta
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: FunctionBenchmarkVtable {
-            destroy: FunctionBenchmark::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                FunctionBenchmark::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: FunctionBenchmark::run,
+            run: |p0, p1| unsafe { (*p0).run(Ptr::new(p1)) },
         },
     },));
 
@@ -181,51 +178,53 @@ pub struct Fixture {
     pub base: Benchmark,
 }
 
+rt::derives!(Fixture, base: Benchmark);
+
 impl Fixture {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Benchmark::destroy(this as *mut Benchmark); }
+    pub unsafe fn destroy(&self) { Benchmark::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Benchmark::construct(
-            this as *mut Benchmark,
-            &rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            self,
+            Ptr::to(&mut rt::scoped(string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>))).0),
         );
-        (*this).base.vptr = rt::table!(FIXTURE_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(FIXTURE_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self, st: *mut State) {
-        Self::dyn_set_up(this, st);
-        Self::benchmark_case(this, st);
-        Self::dyn_tear_down(this, st);
+    pub unsafe fn run(&self, st: Ptr<State>) {
+        self.dyn_set_up(st);
+        self.benchmark_case(st);
+        self.dyn_tear_down(st);
     }
 
     #[inline]
-    pub unsafe fn set_up(this: *mut Self, p1: *const State) {}
+    pub unsafe fn set_up(&self, p1: Ptr<State>) {}
 
     #[inline]
-    pub unsafe fn tear_down(this: *mut Self, p1: *const State) {}
+    pub unsafe fn tear_down(&self, p1: Ptr<State>) {}
 
     #[inline(always)]
-    pub unsafe fn dyn_set_up(this: *mut Self, st: *mut State) {
-        ((**(this as *const *const FixtureVtable)).set_up_2)(this, st)
+    pub unsafe fn dyn_set_up(&self, st: Ptr<State>) {
+        ((*self.p().cast::<Ptr<FixtureVtable>>()).set_up_2)(self.p().raw(), st.raw())
     }
 
     #[inline]
-    pub unsafe fn set_up_mut(this: *mut Self, st: *mut State) { Self::set_up(this, st); }
+    pub unsafe fn set_up_mut(&self, st: Ptr<State>) { self.set_up(st); }
 
     #[inline(always)]
-    pub unsafe fn dyn_tear_down(this: *mut Self, st: *mut State) {
-        ((**(this as *const *const FixtureVtable)).tear_down_2)(this, st)
+    pub unsafe fn dyn_tear_down(&self, st: Ptr<State>) {
+        ((*self.p().cast::<Ptr<FixtureVtable>>()).tear_down_2)(self.p().raw(), st.raw())
     }
 
     #[inline]
-    pub unsafe fn tear_down_mut(this: *mut Self, st: *mut State) { Self::tear_down(this, st); }
+    pub unsafe fn tear_down_mut(&self, st: Ptr<State>) { self.tear_down(st); }
 
     #[inline(always)]
-    pub unsafe fn benchmark_case(this: *mut Self, p1: *mut State) {
-        ((**(this as *const *const FixtureVtable)).benchmark_case)(this, p1)
+    pub unsafe fn benchmark_case(&self, p1: Ptr<State>) {
+        ((*self.p().cast::<Ptr<FixtureVtable>>()).benchmark_case)(self.p().raw(), p1.raw())
     }
 }
 
@@ -246,16 +245,16 @@ pub static FIXTURE_VTABLE: rt::Const<(rt::VTable<FixtureVtable>,)> = rt::Const::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: FixtureVtable {
-        destroy: Fixture::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Fixture::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        run: Fixture::run,
-        set_up: Fixture::set_up,
-        tear_down: Fixture::tear_down,
-        set_up_2: Fixture::set_up_mut,
-        tear_down_2: Fixture::tear_down_mut,
+        run: |p0, p1| unsafe { (*p0).run(Ptr::new(p1)) },
+        set_up: |p0, p1| unsafe { (*p0).set_up(Ptr::new(p1)) },
+        tear_down: |p0, p1| unsafe { (*p0).tear_down(Ptr::new(p1)) },
+        set_up_2: |p0, p1| unsafe { (*p0).set_up_mut(Ptr::new(p1)) },
+        tear_down_2: |p0, p1| unsafe { (*p0).tear_down_mut(Ptr::new(p1)) },
         benchmark_case: |p0, p1| rt::pure_virtual(),
     },
 },));

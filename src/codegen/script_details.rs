@@ -10,6 +10,9 @@ use crate::src::handles::handles::Handle;
 use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::objects::Object;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -44,7 +47,7 @@ impl ScriptDetails {
         Self {
             line_offset: 0,
             column_offset: 0,
-            name_obj: MaybeHandle::from_handle(script_name),
+            name_obj: MaybeHandle::from_handle_2(script_name),
             source_map_url: MaybeHandle::new(),
             host_defined_options: MaybeHandle::new(),
             wrapped_arguments: MaybeHandle::new(),

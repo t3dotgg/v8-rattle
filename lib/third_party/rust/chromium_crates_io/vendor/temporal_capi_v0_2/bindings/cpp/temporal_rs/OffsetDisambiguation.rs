@@ -1,7 +1,10 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/OffsetDisambiguation.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/OffsetDisambiguation.hpp
 
 use crate::include::v8_maybe::New;
-use crate::src::objects::js_objects;
+use crate::lib::optional::NewWithNullMaybeType;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 pub type CapiOffsetDisambiguation = u32;
 pub const OFFSET_DISAMBIGUATION_USE: CapiOffsetDisambiguation = 0;
@@ -38,7 +41,7 @@ impl OffsetDisambiguation {
 }
 
 rt::forward!(OffsetDisambiguation as New: new() -> Self = Self::new);
-rt::forward!(OffsetDisambiguation as js_objects::New<OffsetDisambiguationValue>: new(v: OffsetDisambiguationValue) -> Self = Self::from_offset_disambiguation_value);
+rt::forward!(OffsetDisambiguation as NewWithNullMaybeType<OffsetDisambiguationValue>: new(v: OffsetDisambiguationValue) -> Self = Self::from_offset_disambiguation_value);
 
 impl OffsetDisambiguation {
     #[inline]

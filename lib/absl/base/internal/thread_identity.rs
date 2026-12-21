@@ -19,19 +19,20 @@
 //
 // From third_party/abseil-cpp/absl/base/internal/thread_identity.h
 
-use crate::lib::atomic::{AtomicBaseTrue, AtomicBool, AtomicPerThreadSynchState, AtomicPtr, AtomicWaitState, atomic};
+use crate::lib::atomic::{AtomicBool, AtomicPerThreadSynchState, AtomicPtr, AtomicWaitState, __atomic_base, atomic};
 use crate::opaque::{SynchLocksHeld, SynchWaitParams};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Used by the implementation of absl::Mutex and absl::CondVar.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PerThreadSynch {
     /// Circular waiter queue; initialized to 0.
-    pub next: *mut PerThreadSynch,
+    pub next: Ptr<PerThreadSynch>,
     /// If non-zero, all entries in Mutex queue
     /// up to and including "skip" have same
     /// condition as this, and will be woken later
-    pub skip: *mut PerThreadSynch,
+    pub skip: Ptr<PerThreadSynch>,
     /// if false while on mutex queue, a mutex unlocker
     /// is using this PerThreadSynch as a terminator.  Its
     /// skip field must not be filled in because the loop
@@ -74,14 +75,14 @@ pub struct PerThreadSynch {
     /// special case is Fer(), which calls enqueue() on another thread,
     /// but with an identical SynchWaitParams pointer, thus leaving the
     /// pointer unchanged.
-    pub waitp: *mut SynchWaitParams,
+    pub waitp: Ptr<SynchWaitParams>,
     /// Number of readers in mutex.
     pub readers: isize,
     /// When priority will next be read (cycles).
     pub next_priority_read_cycles: isize,
     /// Locks held; used during deadlock detection.
     /// Allocated in Synch_GetAllLocks() and freed in ReclaimThreadIdentity().
-    pub all_locks: *mut SynchLocksHeld,
+    pub all_locks: Ptr<SynchLocksHeld>,
 }
 
 /// State values:
@@ -126,20 +127,20 @@ pub struct ThreadIdentity {
     /// Private: Reserved for absl::synchronization_internal::Waiter.
     pub waiter_state: WaiterState,
     /// Used by PerThreadSem::{Get,Set}ThreadBlockedCounter().
-    pub blocked_count_ptr: *mut atomic<i32, AtomicBaseTrue<i32>>,
+    pub blocked_count_ptr: Ptr<atomic<i32, __atomic_base<i32>>>,
     /// The following variables are mostly read/written just by the
     /// thread itself.  The only exception is that these are read by
     /// a ticker thread as a hint.
     /// Tick counter, incremented once per second.
-    pub ticker: atomic<i32, AtomicBaseTrue<i32>>,
+    pub ticker: atomic<i32, __atomic_base<i32>>,
     /// Ticker value when thread started waiting.
-    pub wait_start: atomic<i32, AtomicBaseTrue<i32>>,
+    pub wait_start: atomic<i32, __atomic_base<i32>>,
     /// Has thread become idle yet?
     pub is_idle: AtomicBool,
     /// For tracking depth of __cxa_guard_acquire.  This used to recognize heap
     /// allocations for function static objects.
     pub static_initialization_depth: i32,
-    pub next: *mut ThreadIdentity,
+    pub next: Ptr<ThreadIdentity>,
 }
 const _: () = assert!(64 >= ThreadIdentity::TO_BE_PADDED_SIZE);
 
@@ -147,11 +148,11 @@ const _: () = assert!(64 >= ThreadIdentity::TO_BE_PADDED_SIZE);
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SchedulerState {
-    pub bound_schedulable: AtomicPtr<*mut rt::c_void>,
+    pub bound_schedulable: AtomicPtr<Ptr<rt::c_void>>,
     /// Storage space for a SpinLock, which is created through a placement new to
     /// break a dependency cycle.
     pub association_lock_word: u32,
-    pub scheduling_disabled_depth: atomic<i32, AtomicBaseTrue<i32>>,
+    pub scheduling_disabled_depth: atomic<i32, __atomic_base<i32>>,
     pub potentially_blocking_depth: i32,
     pub schedule_next_state: u32,
     /// When true, current thread is unlocking a mutex and actively waking a

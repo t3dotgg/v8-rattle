@@ -14,7 +14,7 @@ pub struct MicrotaskQueueVtable {
     pub delete: unsafe extern "C" fn(*mut MicrotaskQueue),
     pub get_human_readable_name: unsafe extern "C" fn(*const MicrotaskQueue) -> *const i8,
     pub trace: unsafe extern "C" fn(*const MicrotaskQueue, *mut Visitor),
-    pub enqueue_microtask: unsafe extern "C" fn(*mut MicrotaskQueue, *mut Isolate, usize),
+    pub enqueue_microtask: unsafe extern "C" fn(*mut MicrotaskQueue, *mut Isolate, u64),
     pub enqueue_microtask_2: unsafe extern "C" fn(
         *mut MicrotaskQueue,
         *mut Isolate,
@@ -22,7 +22,7 @@ pub struct MicrotaskQueueVtable {
         *mut rt::c_void,
     ),
     pub enqueue_microtask_3:
-        unsafe extern "C" fn(*mut MicrotaskQueue, *mut Isolate, Option<unsafe extern "C" fn(usize)>, usize),
+        unsafe extern "C" fn(*mut MicrotaskQueue, *mut Isolate, Option<unsafe extern "C" fn(u64)>, u64),
     pub add_microtasks_completed_callback: unsafe extern "C" fn(
         *mut MicrotaskQueue,
         Option<unsafe extern "C" fn(*mut Isolate, *mut rt::c_void)>,
@@ -40,11 +40,11 @@ pub struct MicrotaskQueueVtable {
     pub get_microtasks_policy: unsafe extern "C" fn(*const MicrotaskQueue) -> i32,
 }
 
-unsafe extern "C" fn microtask_queue_vtable_destroy(p0: *mut MicrotaskQueue) { MicrotaskQueue::destroy(p0) }
+unsafe extern "C" fn microtask_queue_vtable_destroy(p0: *mut MicrotaskQueue) { (*p0).destroy() }
 
 unsafe extern "C" fn microtask_queue_vtable_delete(p0: *mut MicrotaskQueue) {
-    MicrotaskQueue::destroy(p0);
-    GarbageCollected::<MicrotaskQueue>::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    GarbageCollected::<MicrotaskQueue>::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn microtask_queue_vtable_get_human_readable_name(p0: *const MicrotaskQueue) -> *const i8 {
@@ -52,10 +52,10 @@ unsafe extern "C" fn microtask_queue_vtable_get_human_readable_name(p0: *const M
 }
 
 unsafe extern "C" fn microtask_queue_vtable_trace(p0: *const MicrotaskQueue, p1: *mut Visitor) {
-    MicrotaskQueue::trace(p0, p1)
+    (*p0).trace(Ptr::new(p1))
 }
 
-unsafe extern "C" fn microtask_queue_vtable_enqueue_microtask(p0: *mut MicrotaskQueue, p1: *mut Isolate, p2: usize) {
+unsafe extern "C" fn microtask_queue_vtable_enqueue_microtask(p0: *mut MicrotaskQueue, p1: *mut Isolate, p2: u64) {
     rt::pure_virtual()
 }
 
@@ -71,8 +71,8 @@ unsafe extern "C" fn microtask_queue_vtable_enqueue_microtask_2(
 unsafe extern "C" fn microtask_queue_vtable_enqueue_microtask_3(
     p0: *mut MicrotaskQueue,
     p1: *mut Isolate,
-    p2: Option<unsafe extern "C" fn(usize)>,
-    p3: usize,
+    p2: Option<unsafe extern "C" fn(u64)>,
+    p3: u64,
 ) {
     rt::pure_virtual()
 }

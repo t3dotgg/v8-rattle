@@ -17,6 +17,7 @@
 use crate::lib::ios::ios;
 use crate::lib::streambuf::streambuf;
 use crate::lib::string::string;
+use rt::{Place as _, Ptr, Text as _};
 
 /// The same as std::ostringstream but appends to a user-specified std::string,
 /// and is faster. It is ~70% faster to create, ~50% faster to write to, and
@@ -55,14 +56,18 @@ use crate::lib::string::string;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OStringStream {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub buf: OStringStreamStreambuf,
     pub base: ios,
 }
+
+rt::derives!(OStringStream, base: ios);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OStringStreamStreambuf {
     pub base: streambuf,
-    pub str_: *mut string,
+    pub str_: Ptr<string>,
 }
+
+rt::derives!(OStringStreamStreambuf, base: streambuf);

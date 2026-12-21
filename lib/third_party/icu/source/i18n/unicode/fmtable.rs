@@ -21,6 +21,7 @@ use crate::imports::dispose_18;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::opaque::{DecimalQuantity, FixedString};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Formattable objects can be passed to the Format class or
 /// its subclasses for formatting.  Formattable is a thin wrapper
@@ -45,12 +46,14 @@ use crate::opaque::{DecimalQuantity, FixedString};
 pub struct Formattable {
     pub base: UObject,
     pub f_value: FormattableUnion,
-    pub f_decimal_str: *mut FixedString,
-    pub f_decimal_quantity: *mut DecimalQuantity,
+    pub f_decimal_str: Ptr<FixedString>,
+    pub f_decimal_quantity: Ptr<DecimalQuantity>,
     pub f_type: FormattableType,
     /// Bogus string when it's needed.
     pub f_bogus: UnicodeString,
 }
+
+rt::derives!(Formattable, base: UObject);
 
 /// Selector for flavor of data type contained within a
 /// Formattable object.  Formattable is a union of several
@@ -96,27 +99,29 @@ pub struct FormattableUnion {
 
 impl FormattableUnion {
     #[inline(always)]
-    pub unsafe fn f_object(&self) -> *mut *mut UObject { &raw const self.f_array_and_count as *mut *mut UObject }
-
-    #[inline(always)]
-    pub unsafe fn f_string(&self) -> *mut *mut UnicodeString {
-        &raw const self.f_array_and_count as *mut *mut UnicodeString
+    pub unsafe fn f_object(&self) -> Ptr<Ptr<UObject>> {
+        Ptr::new(&raw const self.f_array_and_count as *mut Ptr<UObject>)
     }
 
     #[inline(always)]
-    pub unsafe fn f_double(&self) -> *mut f64 { &raw const self.f_array_and_count as *mut f64 }
+    pub unsafe fn f_string(&self) -> Ptr<Ptr<UnicodeString>> {
+        Ptr::new(&raw const self.f_array_and_count as *mut Ptr<UnicodeString>)
+    }
 
     #[inline(always)]
-    pub unsafe fn f_int64(&self) -> *mut isize { &raw const self.f_array_and_count as *mut isize }
+    pub unsafe fn f_double(&self) -> Ptr<f64> { Ptr::new(&raw const self.f_array_and_count as *mut f64) }
 
     #[inline(always)]
-    pub unsafe fn f_date(&self) -> *mut f64 { &raw const self.f_array_and_count as *mut f64 }
+    pub unsafe fn f_int64(&self) -> Ptr<isize> { Ptr::new(&raw const self.f_array_and_count as *mut isize) }
+
+    #[inline(always)]
+    pub unsafe fn f_date(&self) -> Ptr<f64> { Ptr::new(&raw const self.f_array_and_count as *mut f64) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FormattableUnionStruct {
-    pub f_array: *mut Formattable,
+    pub f_array: Ptr<Formattable>,
     pub f_count: i32,
 }
 

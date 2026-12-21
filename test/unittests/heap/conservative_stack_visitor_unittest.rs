@@ -7,17 +7,15 @@
 use std::ptr;
 use crate::include::v8_internal::NULL_ADDRESS_STATIC;
 use crate::lib::memory::{
-    Delete, UniquePtrConservativeStackVisitorTestDirectBasePointerTest,
-    UniquePtrConservativeStackVisitorTestHalfWord1Test, UniquePtrConservativeStackVisitorTestHalfWord2Test,
-    UniquePtrConservativeStackVisitorTestInnerHalfWord1Test, UniquePtrConservativeStackVisitorTestInnerHalfWord2Test,
-    UniquePtrConservativeStackVisitorTestInnerPointerTest, UniquePtrConservativeStackVisitorTestTaggedBasePointerTest,
-    allocator, default_delete, make_unique, unique_ptr,
+    UniquePtrConservativeStackVisitorTestDirectBasePointerTest, UniquePtrConservativeStackVisitorTestHalfWord1Test,
+    UniquePtrConservativeStackVisitorTestHalfWord2Test, UniquePtrConservativeStackVisitorTestInnerHalfWord1Test,
+    UniquePtrConservativeStackVisitorTestInnerHalfWord2Test, UniquePtrConservativeStackVisitorTestInnerPointerTest,
+    UniquePtrConservativeStackVisitorTestTaggedBasePointerTest, allocator, default_delete, make_unique, unique_ptr,
 };
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::lib::variant::{UnionZone, __traits, variant_2};
+use crate::lib::variant::{UnionZone, __traits_2, variant_3};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
-use crate::src::codegen::assembler::{AssemblerBuffer, AssemblerOptions, BuiltinCallJumpMode};
+use crate::src::codegen::assembler::{AssemblerOptions, BuiltinCallJumpMode};
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::x64::assembler_x64::Assembler;
 use crate::src::common::globals::{AllocationHint, AllocationType, TAGGED_SIZE};
@@ -25,41 +23,34 @@ use crate::src::common::ptr_compr::V8HeapCompressionScheme;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
 use crate::src::handles::handles::HandleScope;
-use crate::src::heap::base::stack::Stack;
 use crate::src::heap::conservative_stack_visitor::ConservativeStackVisitor;
-use crate::src::heap::factory::{CodeBuilder, Factory};
-use crate::src::heap::factory_base::FactoryBase;
-use crate::src::heap::heap::{CompleteSweepingReason, Heap};
+use crate::src::heap::factory::CodeBuilder;
+use crate::src::heap::heap::CompleteSweepingReason;
 use crate::src::heap::safepoint::{GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE, SafepointScope};
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::fixed_array::{FixedArray, TrustedFixedArray};
 use crate::src::objects::instruction_stream::InstructionStream;
-use crate::src::objects::slots::{FullObjectSlot, SLOT_DATA_SIZE_USIZE, SlotBase};
+use crate::src::objects::slots::{FullObjectSlot, SLOT_DATA_SIZE_USIZE};
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject};
 use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    cmp_helper_ne_u32_2, cmp_helper_ne_usize_usize,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_u32_2;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_heap_internals_and_context;
 use crate::test_::unittests::heap::heap_utils::{ManualGCScope, TestWithHeapInternals};
 use crate::test_::unittests::test_utils::{TestWithHeapInternalsAndContext, WithInternalIsolateMixinWithCppHeap};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_ne_3, expect_ne_5, expect_true, expect_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 /// clang-format off
 pub type Enum = i32;
@@ -74,110 +65,101 @@ pub const NUMBER_OF_OBJECTS: Enum = 3;
 #[derive(Clone, Copy)]
 pub struct RecordingVisitor {
     pub base: RootVisitor,
-    pub rng: *mut RandomNumberGenerator,
+    pub rng: Ptr<RandomNumberGenerator>,
     /// Some heap objects that we want to check if they are visited or not.
     pub the_object: [TaggedHeapObject; NUMBER_OF_OBJECTS as usize],
     /// Have the objects been found?
     pub found: [bool; NUMBER_OF_OBJECTS as usize],
 }
+
+rt::derives!(RecordingVisitor, base: RootVisitor);
 // The code object's size is `OBJECT_SIZE` bytes and the maximum offset for
 // inner pointers should fall inside.
 const _: () = assert!(RecordingVisitor::MAX_INNER_POINTER_OFFSET < RecordingVisitor::SIZE);
 
 impl RecordingVisitor {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const RecordingVisitorVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<RecordingVisitorVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RootVisitor::destroy(this as *mut RootVisitor); }
-}
+    pub unsafe fn destroy(&self) { RootVisitor::destroy(self); }
 
-rt::forward!(RecordingVisitor as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl RecordingVisitor {
     #[inline(never)]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self {
+    pub unsafe fn new(isolate: Ptr<Isolate>) -> Self {
         let mut this = Self {
             base: RootVisitor::new(),
-            rng: Isolate::random_number_generator(isolate),
+            rng: isolate.random_number_generator(),
             the_object: {
                 let mut v = rt::room!([TaggedHeapObject; 3]);
-                rt::construct_array(&raw mut v as *mut TaggedHeapObject, rt::len(&raw const v), |e_2| {
-                    *e_2 = TaggedHeapObject::new()
+                rt::construct_array(v.p().cast::<TaggedHeapObject>(), rt::len(v.p()), |e_2| {
+                    *e_2.m() = TaggedHeapObject::new()
                 });
                 v
             },
             found: rt::room!([bool; 3]),
         };
-        this.base.vptr = rt::table!(RECORDING_VISITOR_VTABLE);
+        this.vptr = Ptr::new(rt::table!(RECORDING_VISITOR_VTABLE));
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Allocate some regular object.
-        this.the_object[REGULAR_OBJECT as usize] =
-            Self::allocate_regular_object(&raw mut this, isolate, Self::SIZE as u32).base;
+        this.the_object[REGULAR_OBJECT as usize] = this.allocate_regular_object(isolate, Self::SIZE as u32).base;
         // Allocate a code object.
-        this.the_object[CODE_OBJECT as usize] =
-            Self::allocate_code_object(&raw mut this, isolate, Self::SIZE as u32).base;
+        this.the_object[CODE_OBJECT as usize] = this.allocate_code_object(isolate, Self::SIZE as u32).base;
         // Allocate a trusted object.
-        this.the_object[TRUSTED_OBJECT as usize] =
-            Self::allocate_trusted_object(&raw mut this, isolate, Self::SIZE as u32).base;
+        this.the_object[TRUSTED_OBJECT as usize] = this.allocate_trusted_object(isolate, Self::SIZE as u32).base;
         // Mark the objects as not found;
         for i in 0..NUMBER_OF_OBJECTS {
-            *(&raw mut this.found as *mut bool).offset(i as isize) = false;
+            *this.found.p().cast::<bool>().offset(i as isize).m() = false;
         }
         this
     }
 
     #[inline]
     pub unsafe fn visit_root_pointers(
-        this: *mut Self,
+        &self,
         root: Root,
-        description: *const i8,
+        description: Ptr<i8>,
         start: FullObjectSlot,
         end: FullObjectSlot,
     ) {
-        let mut current = start;
-        while current.base.ne(end.base) {
+        let current = start;
+        while current.ne(end.base) {
             for i in 0..NUMBER_OF_OBJECTS {
-                if current.deref().base.ptr()
-                    == (*(&raw mut (*this).the_object as *mut TaggedHeapObject).offset(i as isize)).base.ptr()
+                if current.deref().ptr() == self.the_object.p().cast::<TaggedHeapObject>().offset(i as isize).base.ptr()
                 {
-                    *(&raw mut (*this).found as *mut bool).offset(i as isize) = true;
+                    *self.found.p().cast::<bool>().offset(i as isize).m() = true;
                 }
             }
-            SlotBase::inc::<{ SLOT_DATA_SIZE_USIZE }>(&raw mut current.base);
+            current.inc::<{ SLOT_DATA_SIZE_USIZE }>();
         }
     }
 
     #[inline]
     // DCHECK_LE(0, index);
     // DCHECK_LT(index, NUMBER_OF_OBJECTS);
-    pub unsafe fn found(this: *const Self, index: i32) -> bool {
-        *(&raw const (*this).found as *const bool).offset(index as isize)
-    }
+    pub unsafe fn found(&self, index: i32) -> bool { *self.found.p().cast::<bool>().offset(index as isize) }
 
     #[inline]
-    pub unsafe fn base_address(this: *const Self, index: i32) -> usize { Self::the_object(this, index).address() }
+    pub unsafe fn base_address(&self, index: i32) -> usize { self.the_object(index).address() }
 
     #[inline]
-    pub unsafe fn tagged_address(this: *const Self, index: i32) -> usize { Self::the_object(this, index).base.ptr() }
+    pub unsafe fn tagged_address(&self, index: i32) -> usize { self.the_object(index).base.ptr() }
 
     #[inline]
-    pub unsafe fn inner_address(this: *const Self, index: i32) -> usize {
-        let offset: i32 =
-            1i32.wrapping_add(RandomNumberGenerator::next_int_with_max((*this).rng, Self::MAX_INNER_POINTER_OFFSET));
+    pub unsafe fn inner_address(&self, index: i32) -> usize {
+        let offset: i32 = 1i32.wrapping_add(self.rng.next_int_with_max(Self::MAX_INNER_POINTER_OFFSET));
         rt::dcheck!(0 <= offset);
         rt::dcheck!(offset <= Self::MAX_INNER_POINTER_OFFSET);
-        Self::base_address(this, index).wrapping_add(offset as usize)
+        self.base_address(index).wrapping_add(offset as usize)
     }
 
     #[inline]
-    pub unsafe fn compr_address(this: *const Self, index: i32) -> u32 {
-        V8HeapCompressionScheme::compress_any(Self::base_address(this, index))
+    pub unsafe fn compr_address(&self, index: i32) -> u32 {
+        V8HeapCompressionScheme::compress_any(self.base_address(index))
     }
 
     #[inline]
-    pub unsafe fn compr_inner(this: *const Self, index: i32) -> u32 {
-        V8HeapCompressionScheme::compress_any(Self::inner_address(this, index))
+    pub unsafe fn compr_inner(&self, index: i32) -> u32 {
+        V8HeapCompressionScheme::compress_any(self.inner_address(index))
     }
 
     pub const SIZE: i32 = 256;
@@ -187,30 +169,24 @@ impl RecordingVisitor {
     #[inline]
     // DCHECK_LE(0, index);
     // DCHECK_LT(index, NUMBER_OF_OBJECTS);
-    pub unsafe fn the_object(this: *const Self, index: i32) -> TaggedHeapObject {
-        *(&raw const (*this).the_object as *const TaggedHeapObject).offset(index as isize)
+    pub unsafe fn the_object(&self, index: i32) -> TaggedHeapObject {
+        *self.the_object.p().cast::<TaggedHeapObject>().offset(index as isize)
     }
 
     #[inline]
-    pub unsafe fn allocate_regular_object(this: *mut Self, isolate: *mut Isolate, size: u32) -> Tagged<FixedArray> {
-        FactoryBase::<Factory>::new_fixed_array(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            size,
-            AllocationType::Old,
-            AllocationHint::new(),
-        )
-        .deref()
+    pub unsafe fn allocate_regular_object(&self, isolate: Ptr<Isolate>, size: u32) -> Tagged<FixedArray> {
+        isolate.factory().new_fixed_array(size, AllocationType::Old, AllocationHint::new()).deref()
     }
 
     #[inline]
-    pub unsafe fn allocate_code_object(this: *mut Self, isolate: *mut Isolate, size: u32) -> Tagged<InstructionStream> {
+    pub unsafe fn allocate_code_object(&self, isolate: Ptr<Isolate>, size: u32) -> Tagged<InstructionStream> {
         rt::object!(
             assm = Assembler::construct_zone(
-                &variant_2::<__traits<*mut Zone, *mut AccountingAllocator>, UnionZone>::new::<
+                Ptr::to(&mut variant_3::<__traits_2<Ptr<Zone>, Ptr<AccountingAllocator>>, UnionZone>::new::<
                     _,
-                    *mut AccountingAllocator,
-                >(Isolate::allocator(isolate)),
-                &AssemblerOptions {
+                    Ptr<AccountingAllocator>,
+                >(isolate.allocator())),
+                Ptr::to(&mut AssemblerOptions {
                     record_reloc_info_for_serialization: true,
                     enable_root_relative_access: false,
                     enable_simulator_code: false,
@@ -222,34 +198,25 @@ impl RecordingVisitor {
                     collect_win64_unwind_info: false,
                     emit_code_comments: FlagValues::CODE_COMMENTS.to_value(),
                     is_wasm: false
-                },
-                unique_ptr::<AssemblerBuffer, default_delete<AssemblerBuffer>>::new()
+                }),
+                unique_ptr::new()
             )
         );
         for _ in 0..size {
-            Assembler::nop(assm); // supported on all architectures
+            assm.nop(); // supported on all architectures
         }
         let mut desc = CodeDesc::new();
-        Assembler::get_code_isolate(assm, isolate, &raw mut desc);
+        assm.get_code_isolate(isolate, desc.p());
         let code: Tagged<Code> = {
-            rt::local!(t = CodeBuilder::construct(isolate, &raw const desc, CodeKind::FOR_TESTING));
-            CodeBuilder::build(t).deref()
+            rt::local!(t = CodeBuilder::construct(isolate, desc.p(), CodeKind::FOR_TESTING));
+            t.build().deref()
         };
-        Code::instruction_stream(code.arrow())
+        code.instruction_stream()
     }
 
     #[inline]
-    pub unsafe fn allocate_trusted_object(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        size: u32,
-    ) -> Tagged<TrustedFixedArray> {
-        FactoryBase::<Factory>::new_trusted_fixed_array(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            size,
-            AllocationType::Trusted,
-        )
-        .deref()
+    pub unsafe fn allocate_trusted_object(&self, isolate: Ptr<Isolate>, size: u32) -> Tagged<TrustedFixedArray> {
+        isolate.factory().new_trusted_fixed_array(size, AllocationType::Trusted).deref()
     }
 }
 
@@ -270,31 +237,30 @@ pub static RECORDING_VISITOR_VTABLE: rt::Const<(rt::VTable<RecordingVisitorVtabl
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RecordingVisitorVtable {
-        destroy: RecordingVisitor::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RecordingVisitor::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-            RecordingVisitor::visit_root_pointers(p0, Root::from_raw(p1), p2, rt::same_bytes(p3), rt::same_bytes(p4))
+            (*p0).visit_root_pointers(Root::from_raw(p1), Ptr::new(p2), rt::same_bytes(p3), rt::same_bytes(p4))
         },
         visit_root_pointer: |p0, p1, p2, p3| unsafe {
-            RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
+            Ptr::new(p0 as *mut RootVisitor).visit_root_pointer(Root::from_raw(p1), Ptr::new(p2), rt::same_bytes(p3))
         },
         visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-            RootVisitor::visit_compressed_root_pointers(
-                p0 as *mut RootVisitor,
+            Ptr::new(p0 as *mut RootVisitor).visit_compressed_root_pointers(
                 Root::from_raw(p1),
-                p2,
+                Ptr::new(p2),
                 rt::same_bytes(p3),
                 rt::same_bytes(p4),
             )
         },
         visit_running_code: |p0, p1, p2| unsafe {
-            RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
+            Ptr::new(p0 as *mut RootVisitor).visit_running_code(rt::same_bytes(p1), rt::same_bytes(p2))
         },
-        synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::from_raw(p1)) },
-        collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
+        synchronize: |p0, p1| unsafe { Ptr::new(p0 as *mut RootVisitor).synchronize(SyncTag::from_raw(p1)) },
+        collector: |p0| unsafe { Ptr::new(p0 as *mut RootVisitor).collector() as i32 },
     },
 },));
 
@@ -312,260 +278,77 @@ pub struct ConservativeStackVisitorTestDirectBasePointerTest {
     pub base: TestWithHeapInternalsAndContext,
 }
 
+rt::derives!(ConservativeStackVisitorTestDirectBasePointerTest, base: TestWithHeapInternalsAndContext);
+
 impl ConservativeStackVisitorTestDirectBasePointerTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             manual_gc_scope = ManualGCScope::construct(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap
-                )
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self)
             )
         );
-        rt::scoped!(unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>, recorder = make_unique::<_, unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>>(RecordingVisitor::new(WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(this as *const WithInternalIsolateMixinWithCppHeap))));
+        rt::scoped!(unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>, recorder = make_unique::<_, unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>>(RecordingVisitor::new(WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self))));
         // Ensure the heap is iterable before CSS.
         rt::object!(
             safepoint_scope = SafepointScope::construct_global_safepoint_for_shared_space_isolate_tag(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap
-                ),
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self),
                 GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE
             )
         );
-        Heap::make_heap_iterable(
-            TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
-            CompleteSweepingReason::Testing,
-        );
-        let mut regular_ptr: usize = 0;
-        rt::store_volatile(&raw mut regular_ptr, RecordingVisitor::base_address(recorder.arrow(), REGULAR_OBJECT));
-        let mut code_ptr: usize = 0;
-        rt::store_volatile(&raw mut code_ptr, RecordingVisitor::base_address(recorder.arrow(), CODE_OBJECT));
-        let mut trusted_ptr: usize = 0;
-        rt::store_volatile(&raw mut trusted_ptr, RecordingVisitor::base_address(recorder.arrow(), TRUSTED_OBJECT));
-        let mut stack_visitor = ConservativeStackVisitor::new(
-            WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                this as *const WithInternalIsolateMixinWithCppHeap,
-            ),
-            recorder.get() as *mut RootVisitor,
-        );
-        Stack::iterate_pointers_for_testing(
-            Heap::stack_mut(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
-            &raw mut stack_visitor.base.base,
-        );
-        // Make sure to keep the pointers alive.
+        TestWithHeapInternals::heap(self).make_heap_iterable(CompleteSweepingReason::Testing);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_usize_usize(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"regular_ptr".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &raw const regular_ptr,
+            let mut regular_ptr: usize = 0;
+            rt::store_volatile(regular_ptr.p(), recorder.base_address(REGULAR_OBJECT));
+            let mut code_ptr: usize = 0;
+            rt::store_volatile(code_ptr.p(), recorder.base_address(CODE_OBJECT));
+            let mut trusted_ptr: usize = 0;
+            rt::store_volatile(trusted_ptr.p(), recorder.base_address(TRUSTED_OBJECT));
+            let mut stack_visitor = ConservativeStackVisitor::new(
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self),
+                recorder.get().cast(),
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                        150,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_usize_usize(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"code_ptr".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &raw const code_ptr,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                        151,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_usize_usize(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"trusted_ptr".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &raw const trusted_ptr,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                        152,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            TestWithHeapInternals::heap(self).stack_mut().iterate_pointers_for_testing(stack_visitor.base.base.p());
+            // Make sure to keep the pointers alive.
+            expect_ne_5!(NULL_ADDRESS_STATIC.p(), regular_ptr.p(), c"regular_ptr", 150);
+            expect_ne_5!(NULL_ADDRESS_STATIC.p(), code_ptr.p(), c"code_ptr", 151);
+            expect_ne_5!(NULL_ADDRESS_STATIC.p(), trusted_ptr.p(), 152);
         }
         // The objects should have been visited.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        REGULAR_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        156,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kRegularObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        CODE_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        157,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kCodeObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        TRUSTED_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        158,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kTrustedObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            recorder.found(REGULAR_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kRegularObject)",
+            156
+        );
+        expect_true!(
+            recorder.found(CODE_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kCodeObject)",
+            157
+        );
+        expect_true_2!(
+            recorder.found(TRUSTED_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kTrustedObject)",
+            158
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DirectBasePointer".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 132)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 132), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 132), UniquePtrConservativeStackVisitorTestDirectBasePointerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConservativeStackVisitorTestDirectBasePointerTest>(TestFactoryImpl::<ConservativeStackVisitorTestDirectBasePointerTest>::new_conservative_stack_visitor_test_direct_base_pointer_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ConservativeStackVisitorTest".p(), rt::zeroed!(allocator<i8>))).0), c"DirectBasePointer".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 132)).0), get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), 132), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), 132), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrConservativeStackVisitorTestDirectBasePointerTest>(TestFactoryImpl::<ConservativeStackVisitorTestDirectBasePointerTest>::new_conservative_stack_visitor_test_direct_base_pointer_test())).0).release().cast())
     };
 }
 
 impl ConservativeStackVisitorTestDirectBasePointerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
-            this as *mut TestWithHeapInternalsAndContext,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(CONSERVATIVE_STACK_VISITOR_TEST_DIRECT_BASE_POINTER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(CONSERVATIVE_STACK_VISITOR_TEST_DIRECT_BASE_POINTER_TEST_VTABLE));
         // In the following, we avoid negative tests, i.e., tests checking that objects
         // are not visited when there are no pointers to them on the stack. Such tests
         // are generally fragile and could fail on some platforms because of unforeseen
@@ -576,9 +359,7 @@ impl ConservativeStackVisitorTestDirectBasePointerTest {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(self); }
 }
 
 #[repr(C)]
@@ -598,15 +379,18 @@ pub static CONSERVATIVE_STACK_VISITOR_TEST_DIRECT_BASE_POINTER_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ConservativeStackVisitorTestDirectBasePointerTestVtable {
-        destroy: ConservativeStackVisitorTestDirectBasePointerTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ConservativeStackVisitorTestDirectBasePointerTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ConservativeStackVisitorTestDirectBasePointerTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -616,260 +400,77 @@ pub struct ConservativeStackVisitorTestTaggedBasePointerTest {
     pub base: TestWithHeapInternalsAndContext,
 }
 
+rt::derives!(ConservativeStackVisitorTestTaggedBasePointerTest, base: TestWithHeapInternalsAndContext);
+
 impl ConservativeStackVisitorTestTaggedBasePointerTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>, recorder = make_unique::<_, unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>>(RecordingVisitor::new(WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(this as *const WithInternalIsolateMixinWithCppHeap))));
+    pub unsafe fn test_body(&self) {
+        rt::scoped!(unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>, recorder = make_unique::<_, unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>>(RecordingVisitor::new(WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self))));
         // Ensure the heap is iterable before CSS.
         rt::object!(
             safepoint_scope = SafepointScope::construct_global_safepoint_for_shared_space_isolate_tag(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap
-                ),
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self),
                 GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE
             )
         );
-        Heap::make_heap_iterable(
-            TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
-            CompleteSweepingReason::Testing,
-        );
-        let mut regular_ptr: usize = 0;
-        rt::store_volatile(&raw mut regular_ptr, RecordingVisitor::tagged_address(recorder.arrow(), REGULAR_OBJECT));
-        let mut code_ptr: usize = 0;
-        rt::store_volatile(&raw mut code_ptr, RecordingVisitor::tagged_address(recorder.arrow(), CODE_OBJECT));
-        let mut trusted_ptr: usize = 0;
-        rt::store_volatile(&raw mut trusted_ptr, RecordingVisitor::tagged_address(recorder.arrow(), TRUSTED_OBJECT));
-        let mut stack_visitor = ConservativeStackVisitor::new(
-            WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                this as *const WithInternalIsolateMixinWithCppHeap,
-            ),
-            recorder.get() as *mut RootVisitor,
-        );
-        Stack::iterate_pointers_for_testing(
-            Heap::stack_mut(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
-            &raw mut stack_visitor.base.base,
-        );
-        // Make sure to keep the pointers alive.
+        TestWithHeapInternals::heap(self).make_heap_iterable(CompleteSweepingReason::Testing);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_usize_usize(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"regular_ptr".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &raw const regular_ptr,
+            let mut regular_ptr: usize = 0;
+            rt::store_volatile(regular_ptr.p(), recorder.tagged_address(REGULAR_OBJECT));
+            let mut code_ptr: usize = 0;
+            rt::store_volatile(code_ptr.p(), recorder.tagged_address(CODE_OBJECT));
+            let mut trusted_ptr: usize = 0;
+            rt::store_volatile(trusted_ptr.p(), recorder.tagged_address(TRUSTED_OBJECT));
+            let mut stack_visitor = ConservativeStackVisitor::new(
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self),
+                recorder.get().cast(),
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                        178,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_usize_usize(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"code_ptr".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &raw const code_ptr,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                        179,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_usize_usize(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"trusted_ptr".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &raw const trusted_ptr,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                        180,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            TestWithHeapInternals::heap(self).stack_mut().iterate_pointers_for_testing(stack_visitor.base.base.p());
+            // Make sure to keep the pointers alive.
+            expect_ne_5!(NULL_ADDRESS_STATIC.p(), regular_ptr.p(), c"regular_ptr", 178);
+            expect_ne_5!(NULL_ADDRESS_STATIC.p(), code_ptr.p(), c"code_ptr", 179);
+            expect_ne_5!(NULL_ADDRESS_STATIC.p(), trusted_ptr.p(), 180);
         }
         // The objects should have been visited.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        REGULAR_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        184,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kRegularObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        CODE_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        185,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kCodeObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        TRUSTED_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        186,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kTrustedObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            recorder.found(REGULAR_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kRegularObject)",
+            184
+        );
+        expect_true!(
+            recorder.found(CODE_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kCodeObject)",
+            185
+        );
+        expect_true_2!(
+            recorder.found(TRUSTED_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kTrustedObject)",
+            186
+        );
     }
 }
 
-pub static CONSERVATIVE_STACK_VISITOR_TEST_TAGGED_BASE_POINTER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static CONSERVATIVE_STACK_VISITOR_TEST_TAGGED_BASE_POINTER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_conservative_stack_visitor_test_tagged_base_pointer_test_test_info() {
-    *CONSERVATIVE_STACK_VISITOR_TEST_TAGGED_BASE_POINTER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TaggedBasePointer".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 161)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 161), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 161), UniquePtrConservativeStackVisitorTestTaggedBasePointerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConservativeStackVisitorTestTaggedBasePointerTest>(TestFactoryImpl::<ConservativeStackVisitorTestTaggedBasePointerTest>::new_conservative_stack_visitor_test_tagged_base_pointer_test())).0) as *mut TestFactoryBase)
+    *CONSERVATIVE_STACK_VISITOR_TEST_TAGGED_BASE_POINTER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ConservativeStackVisitorTest".p(), rt::zeroed!(allocator<i8>))).0), c"TaggedBasePointer".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 161)).0), get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), 161), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), 161), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrConservativeStackVisitorTestTaggedBasePointerTest>(TestFactoryImpl::<ConservativeStackVisitorTestTaggedBasePointerTest>::new_conservative_stack_visitor_test_tagged_base_pointer_test())).0).release().cast())
     };
 }
 
 impl ConservativeStackVisitorTestTaggedBasePointerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
-            this as *mut TestWithHeapInternalsAndContext,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(CONSERVATIVE_STACK_VISITOR_TEST_TAGGED_BASE_POINTER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(CONSERVATIVE_STACK_VISITOR_TEST_TAGGED_BASE_POINTER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(self); }
 }
 
 #[repr(C)]
@@ -889,15 +490,18 @@ pub static CONSERVATIVE_STACK_VISITOR_TEST_TAGGED_BASE_POINTER_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ConservativeStackVisitorTestTaggedBasePointerTestVtable {
-        destroy: ConservativeStackVisitorTestTaggedBasePointerTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ConservativeStackVisitorTestTaggedBasePointerTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ConservativeStackVisitorTestTaggedBasePointerTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -907,259 +511,76 @@ pub struct ConservativeStackVisitorTestInnerPointerTest {
     pub base: TestWithHeapInternalsAndContext,
 }
 
+rt::derives!(ConservativeStackVisitorTestInnerPointerTest, base: TestWithHeapInternalsAndContext);
+
 impl ConservativeStackVisitorTestInnerPointerTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>, recorder = make_unique::<_, unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>>(RecordingVisitor::new(WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(this as *const WithInternalIsolateMixinWithCppHeap))));
+    pub unsafe fn test_body(&self) {
+        rt::scoped!(unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>, recorder = make_unique::<_, unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>>(RecordingVisitor::new(WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self))));
         // Ensure the heap is iterable before CSS.
         rt::object!(
             safepoint_scope = SafepointScope::construct_global_safepoint_for_shared_space_isolate_tag(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap
-                ),
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self),
                 GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE
             )
         );
-        Heap::make_heap_iterable(
-            TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
-            CompleteSweepingReason::Testing,
-        );
-        let mut regular_ptr: usize = 0;
-        rt::store_volatile(&raw mut regular_ptr, RecordingVisitor::inner_address(recorder.arrow(), REGULAR_OBJECT));
-        let mut code_ptr: usize = 0;
-        rt::store_volatile(&raw mut code_ptr, RecordingVisitor::inner_address(recorder.arrow(), CODE_OBJECT));
-        let mut trusted_ptr: usize = 0;
-        rt::store_volatile(&raw mut trusted_ptr, RecordingVisitor::inner_address(recorder.arrow(), TRUSTED_OBJECT));
-        let mut stack_visitor = ConservativeStackVisitor::new(
-            WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                this as *const WithInternalIsolateMixinWithCppHeap,
-            ),
-            recorder.get() as *mut RootVisitor,
-        );
-        Stack::iterate_pointers_for_testing(
-            Heap::stack_mut(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
-            &raw mut stack_visitor.base.base,
-        );
-        // Make sure to keep the pointers alive.
+        TestWithHeapInternals::heap(self).make_heap_iterable(CompleteSweepingReason::Testing);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_usize_usize(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"regular_ptr".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &raw const regular_ptr,
+            let mut regular_ptr: usize = 0;
+            rt::store_volatile(regular_ptr.p(), recorder.inner_address(REGULAR_OBJECT));
+            let mut code_ptr: usize = 0;
+            rt::store_volatile(code_ptr.p(), recorder.inner_address(CODE_OBJECT));
+            let mut trusted_ptr: usize = 0;
+            rt::store_volatile(trusted_ptr.p(), recorder.inner_address(TRUSTED_OBJECT));
+            let mut stack_visitor = ConservativeStackVisitor::new(
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self),
+                recorder.get().cast(),
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                        206,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_usize_usize(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"code_ptr".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &raw const code_ptr,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                        207,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_usize_usize(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"trusted_ptr".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &raw const trusted_ptr,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                        208,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            TestWithHeapInternals::heap(self).stack_mut().iterate_pointers_for_testing(stack_visitor.base.base.p());
+            // Make sure to keep the pointers alive.
+            expect_ne_5!(NULL_ADDRESS_STATIC.p(), regular_ptr.p(), c"regular_ptr", 206);
+            expect_ne_5!(NULL_ADDRESS_STATIC.p(), code_ptr.p(), c"code_ptr", 207);
+            expect_ne_5!(NULL_ADDRESS_STATIC.p(), trusted_ptr.p(), 208);
         }
         // The objects should have been visited.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        REGULAR_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        212,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kRegularObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        CODE_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        213,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kCodeObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        TRUSTED_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        214,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kTrustedObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            recorder.found(REGULAR_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kRegularObject)",
+            212
+        );
+        expect_true!(
+            recorder.found(CODE_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kCodeObject)",
+            213
+        );
+        expect_true_2!(
+            recorder.found(TRUSTED_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kTrustedObject)",
+            214
+        );
     }
 }
 
-pub static CONSERVATIVE_STACK_VISITOR_TEST_INNER_POINTER_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static CONSERVATIVE_STACK_VISITOR_TEST_INNER_POINTER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_conservative_stack_visitor_test_inner_pointer_test_test_info() {
-    *CONSERVATIVE_STACK_VISITOR_TEST_INNER_POINTER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InnerPointer".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 189)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 189), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 189), UniquePtrConservativeStackVisitorTestInnerPointerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrConservativeStackVisitorTestInnerPointerTest>(TestFactoryImpl::<ConservativeStackVisitorTestInnerPointerTest>::new_conservative_stack_visitor_test_inner_pointer_test())).0) as *mut TestFactoryBase)
+    *CONSERVATIVE_STACK_VISITOR_TEST_INNER_POINTER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ConservativeStackVisitorTest".p(), rt::zeroed!(allocator<i8>))).0), c"InnerPointer".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 189)).0), get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), 189), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), 189), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrConservativeStackVisitorTestInnerPointerTest>(TestFactoryImpl::<ConservativeStackVisitorTestInnerPointerTest>::new_conservative_stack_visitor_test_inner_pointer_test())).0).release().cast())
     };
 }
 
 impl ConservativeStackVisitorTestInnerPointerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
-            this as *mut TestWithHeapInternalsAndContext,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(CONSERVATIVE_STACK_VISITOR_TEST_INNER_POINTER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(CONSERVATIVE_STACK_VISITOR_TEST_INNER_POINTER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(self); }
 }
 
 #[repr(C)]
@@ -1179,15 +600,18 @@ pub static CONSERVATIVE_STACK_VISITOR_TEST_INNER_POINTER_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ConservativeStackVisitorTestInnerPointerTestVtable {
-        destroy: ConservativeStackVisitorTestInnerPointerTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ConservativeStackVisitorTestInnerPointerTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ConservativeStackVisitorTestInnerPointerTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1197,267 +621,88 @@ pub struct ConservativeStackVisitorTestHalfWord1Test {
     pub base: TestWithHeapInternalsAndContext,
 }
 
+rt::derives!(ConservativeStackVisitorTestHalfWord1Test, base: TestWithHeapInternalsAndContext);
+
 impl ConservativeStackVisitorTestHalfWord1Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>, recorder = make_unique::<_, unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>>(RecordingVisitor::new(WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(this as *const WithInternalIsolateMixinWithCppHeap))));
+    pub unsafe fn test_body(&self) {
+        rt::scoped!(unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>, recorder = make_unique::<_, unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>>(RecordingVisitor::new(WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self))));
         // Ensure the heap is iterable before CSS.
         rt::object!(
             safepoint_scope = SafepointScope::construct_global_safepoint_for_shared_space_isolate_tag(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap
-                ),
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self),
                 GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE
             )
         );
-        Heap::make_heap_iterable(
-            TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
-            CompleteSweepingReason::Testing,
-        );
+        TestWithHeapInternals::heap(self).make_heap_iterable(CompleteSweepingReason::Testing);
         {
             let mut regular_ptr: [u32; 2] = [0; 2];
-            rt::store_volatile(
-                &raw mut regular_ptr,
-                [RecordingVisitor::compr_address(recorder.arrow(), REGULAR_OBJECT), 0],
-            );
+            rt::store_volatile(regular_ptr.p(), [recorder.compr_address(REGULAR_OBJECT), 0]);
             let mut code_ptr: [u32; 2] = [0; 2];
-            rt::store_volatile(&raw mut code_ptr, [RecordingVisitor::compr_address(recorder.arrow(), CODE_OBJECT), 0]);
+            rt::store_volatile(code_ptr.p(), [recorder.compr_address(CODE_OBJECT), 0]);
             let mut trusted_ptr: [u32; 2] = [0; 2];
-            rt::store_volatile(
-                &raw mut trusted_ptr,
-                [RecordingVisitor::compr_address(recorder.arrow(), TRUSTED_OBJECT), 0],
-            );
+            rt::store_volatile(trusted_ptr.p(), [recorder.compr_address(TRUSTED_OBJECT), 0]);
             let mut stack_visitor = ConservativeStackVisitor::new(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ),
-                recorder.get() as *mut RootVisitor,
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self),
+                recorder.get().cast(),
             );
-            Stack::iterate_pointers_for_testing(
-                Heap::stack_mut(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
-                &raw mut stack_visitor.base.base,
-            );
+            TestWithHeapInternals::heap(self).stack_mut().iterate_pointers_for_testing(stack_visitor.base.base.p());
             // Make sure to keep the pointers alive.
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_u32_2(
-                    &raw mut gtest_ar,
-                    c"static_cast<uint32_t>(0)".as_ptr(),
-                    c"regular_ptr[0]".as_ptr(),
-                    &0,
-                    &raw const regular_ptr[0],
+            expect_ne_3!(Ptr::to(&mut 0), regular_ptr[0].p(), c"regular_ptr[0]", 238);
+            expect_ne_3!(Ptr::to(&mut 0), code_ptr[0].p(), c"code_ptr[0]", 239);
+            rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ne_u32_2(c"static_cast<uint32_t>(0)".p(), c"trusted_ptr[0]".p(), Ptr::to(&mut 0), trusted_ptr[0].p()));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(),
+                        240,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                            238,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_u32_2(
-                    &raw mut gtest_ar,
-                    c"static_cast<uint32_t>(0)".as_ptr(),
-                    c"code_ptr[0]".as_ptr(),
-                    &0,
-                    &raw const code_ptr[0],
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                            239,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_u32_2(
-                    &raw mut gtest_ar,
-                    c"static_cast<uint32_t>(0)".as_ptr(),
-                    c"trusted_ptr[0]".as_ptr(),
-                    &0,
-                    &raw const trusted_ptr[0],
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                            240,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
         // The objects should have been visited.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        REGULAR_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        244,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kRegularObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        CODE_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        245,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kCodeObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        TRUSTED_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        246,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kTrustedObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            recorder.found(REGULAR_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kRegularObject)",
+            244
+        );
+        expect_true!(
+            recorder.found(CODE_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kCodeObject)",
+            245
+        );
+        expect_true_2!(
+            recorder.found(TRUSTED_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kTrustedObject)",
+            246
+        );
     }
 }
 
-pub static CONSERVATIVE_STACK_VISITOR_TEST_HALF_WORD1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static CONSERVATIVE_STACK_VISITOR_TEST_HALF_WORD1_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_conservative_stack_visitor_test_half_word1_test_test_info() {
-    *CONSERVATIVE_STACK_VISITOR_TEST_HALF_WORD1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HalfWord1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 219)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 219), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 219), UniquePtrConservativeStackVisitorTestHalfWord1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrConservativeStackVisitorTestHalfWord1Test>(TestFactoryImpl::<ConservativeStackVisitorTestHalfWord1Test>::new_conservative_stack_visitor_test_half_word1_test())).0) as *mut TestFactoryBase)
+    *CONSERVATIVE_STACK_VISITOR_TEST_HALF_WORD1_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ConservativeStackVisitorTest".p(), rt::zeroed!(allocator<i8>))).0), c"HalfWord1".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 219)).0), get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), 219), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), 219), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrConservativeStackVisitorTestHalfWord1Test>(TestFactoryImpl::<ConservativeStackVisitorTestHalfWord1Test>::new_conservative_stack_visitor_test_half_word1_test())).0).release().cast())
     };
 }
 
 impl ConservativeStackVisitorTestHalfWord1Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
-            this as *mut TestWithHeapInternalsAndContext,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(CONSERVATIVE_STACK_VISITOR_TEST_HALF_WORD1_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(CONSERVATIVE_STACK_VISITOR_TEST_HALF_WORD1_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(self); }
 }
 
 #[repr(C)]
@@ -1477,15 +722,18 @@ pub static CONSERVATIVE_STACK_VISITOR_TEST_HALF_WORD1_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ConservativeStackVisitorTestHalfWord1TestVtable {
-        destroy: ConservativeStackVisitorTestHalfWord1Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ConservativeStackVisitorTestHalfWord1Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ConservativeStackVisitorTestHalfWord1Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1495,270 +743,88 @@ pub struct ConservativeStackVisitorTestHalfWord2Test {
     pub base: TestWithHeapInternalsAndContext,
 }
 
+rt::derives!(ConservativeStackVisitorTestHalfWord2Test, base: TestWithHeapInternalsAndContext);
+
 impl ConservativeStackVisitorTestHalfWord2Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>, recorder = make_unique::<_, unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>>(RecordingVisitor::new(WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(this as *const WithInternalIsolateMixinWithCppHeap))));
+    pub unsafe fn test_body(&self) {
+        rt::scoped!(unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>, recorder = make_unique::<_, unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>>(RecordingVisitor::new(WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self))));
         // Ensure the heap is iterable before CSS.
         rt::object!(
             safepoint_scope = SafepointScope::construct_global_safepoint_for_shared_space_isolate_tag(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap
-                ),
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self),
                 GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE
             )
         );
-        Heap::make_heap_iterable(
-            TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
-            CompleteSweepingReason::Testing,
-        );
+        TestWithHeapInternals::heap(self).make_heap_iterable(CompleteSweepingReason::Testing);
         {
             let mut regular_ptr: [u32; 2] = [0; 2];
-            rt::store_volatile(
-                &raw mut regular_ptr,
-                [0u32, RecordingVisitor::compr_address(recorder.arrow(), REGULAR_OBJECT)],
-            );
+            rt::store_volatile(regular_ptr.p(), [0u32, recorder.compr_address(REGULAR_OBJECT)]);
             let mut code_ptr: [u32; 2] = [0; 2];
-            rt::store_volatile(
-                &raw mut code_ptr,
-                [0u32, RecordingVisitor::compr_address(recorder.arrow(), CODE_OBJECT)],
-            );
+            rt::store_volatile(code_ptr.p(), [0u32, recorder.compr_address(CODE_OBJECT)]);
             let mut trusted_ptr: [u32; 2] = [0; 2];
-            rt::store_volatile(
-                &raw mut trusted_ptr,
-                [0u32, RecordingVisitor::compr_address(recorder.arrow(), TRUSTED_OBJECT)],
-            );
+            rt::store_volatile(trusted_ptr.p(), [0u32, recorder.compr_address(TRUSTED_OBJECT)]);
             let mut stack_visitor = ConservativeStackVisitor::new(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ),
-                recorder.get() as *mut RootVisitor,
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self),
+                recorder.get().cast(),
             );
-            Stack::iterate_pointers_for_testing(
-                Heap::stack_mut(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
-                &raw mut stack_visitor.base.base,
-            );
+            TestWithHeapInternals::heap(self).stack_mut().iterate_pointers_for_testing(stack_visitor.base.base.p());
             // Make sure to keep the pointers alive.
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_u32_2(
-                    &raw mut gtest_ar,
-                    c"static_cast<uint32_t>(0)".as_ptr(),
-                    c"regular_ptr[1]".as_ptr(),
-                    &0,
-                    &raw const regular_ptr[1],
+            expect_ne_3!(Ptr::to(&mut 0), regular_ptr[1].p(), c"regular_ptr[1]", 268);
+            expect_ne_3!(Ptr::to(&mut 0), code_ptr[1].p(), c"code_ptr[1]", 269);
+            rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ne_u32_2(c"static_cast<uint32_t>(0)".p(), c"trusted_ptr[1]".p(), Ptr::to(&mut 0), trusted_ptr[1].p()));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(),
+                        270,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                            268,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_u32_2(
-                    &raw mut gtest_ar,
-                    c"static_cast<uint32_t>(0)".as_ptr(),
-                    c"code_ptr[1]".as_ptr(),
-                    &0,
-                    &raw const code_ptr[1],
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                            269,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_u32_2(
-                    &raw mut gtest_ar,
-                    c"static_cast<uint32_t>(0)".as_ptr(),
-                    c"trusted_ptr[1]".as_ptr(),
-                    &0,
-                    &raw const trusted_ptr[1],
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                            270,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
         // The objects should have been visited.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        REGULAR_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        274,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kRegularObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        CODE_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        275,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kCodeObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        TRUSTED_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        276,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kTrustedObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            recorder.found(REGULAR_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kRegularObject)",
+            274
+        );
+        expect_true!(
+            recorder.found(CODE_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kCodeObject)",
+            275
+        );
+        expect_true_2!(
+            recorder.found(TRUSTED_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kTrustedObject)",
+            276
+        );
     }
 }
 
-pub static CONSERVATIVE_STACK_VISITOR_TEST_HALF_WORD2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static CONSERVATIVE_STACK_VISITOR_TEST_HALF_WORD2_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_conservative_stack_visitor_test_half_word2_test_test_info() {
-    *CONSERVATIVE_STACK_VISITOR_TEST_HALF_WORD2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"HalfWord2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 249)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 249), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 249), UniquePtrConservativeStackVisitorTestHalfWord2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrConservativeStackVisitorTestHalfWord2Test>(TestFactoryImpl::<ConservativeStackVisitorTestHalfWord2Test>::new_conservative_stack_visitor_test_half_word2_test())).0) as *mut TestFactoryBase)
+    *CONSERVATIVE_STACK_VISITOR_TEST_HALF_WORD2_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ConservativeStackVisitorTest".p(), rt::zeroed!(allocator<i8>))).0), c"HalfWord2".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 249)).0), get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), 249), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), 249), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrConservativeStackVisitorTestHalfWord2Test>(TestFactoryImpl::<ConservativeStackVisitorTestHalfWord2Test>::new_conservative_stack_visitor_test_half_word2_test())).0).release().cast())
     };
 }
 
 impl ConservativeStackVisitorTestHalfWord2Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
-            this as *mut TestWithHeapInternalsAndContext,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(CONSERVATIVE_STACK_VISITOR_TEST_HALF_WORD2_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(CONSERVATIVE_STACK_VISITOR_TEST_HALF_WORD2_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(self); }
 }
 
 #[repr(C)]
@@ -1778,15 +844,18 @@ pub static CONSERVATIVE_STACK_VISITOR_TEST_HALF_WORD2_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ConservativeStackVisitorTestHalfWord2TestVtable {
-        destroy: ConservativeStackVisitorTestHalfWord2Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ConservativeStackVisitorTestHalfWord2Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ConservativeStackVisitorTestHalfWord2Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1796,268 +865,89 @@ pub struct ConservativeStackVisitorTestInnerHalfWord1Test {
     pub base: TestWithHeapInternalsAndContext,
 }
 
+rt::derives!(ConservativeStackVisitorTestInnerHalfWord1Test, base: TestWithHeapInternalsAndContext);
+
 impl ConservativeStackVisitorTestInnerHalfWord1Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>, recorder = make_unique::<_, unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>>(RecordingVisitor::new(WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(this as *const WithInternalIsolateMixinWithCppHeap))));
+    pub unsafe fn test_body(&self) {
+        rt::scoped!(unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>, recorder = make_unique::<_, unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>>(RecordingVisitor::new(WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self))));
         // Ensure the heap is iterable before CSS.
         rt::object!(
             safepoint_scope = SafepointScope::construct_global_safepoint_for_shared_space_isolate_tag(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap
-                ),
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self),
                 GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE
             )
         );
-        Heap::make_heap_iterable(
-            TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
-            CompleteSweepingReason::Testing,
-        );
+        TestWithHeapInternals::heap(self).make_heap_iterable(CompleteSweepingReason::Testing);
         {
             let mut regular_ptr: [u32; 2] = [0; 2];
-            rt::store_volatile(
-                &raw mut regular_ptr,
-                [RecordingVisitor::compr_inner(recorder.arrow(), REGULAR_OBJECT), 0],
-            );
+            rt::store_volatile(regular_ptr.p(), [recorder.compr_inner(REGULAR_OBJECT), 0]);
             let mut code_ptr: [u32; 2] = [0; 2];
-            rt::store_volatile(&raw mut code_ptr, [RecordingVisitor::compr_inner(recorder.arrow(), CODE_OBJECT), 0]);
+            rt::store_volatile(code_ptr.p(), [recorder.compr_inner(CODE_OBJECT), 0]);
             let mut trusted_ptr: [u32; 2] = [0; 2];
-            rt::store_volatile(
-                &raw mut trusted_ptr,
-                [RecordingVisitor::compr_inner(recorder.arrow(), TRUSTED_OBJECT), 0],
-            );
+            rt::store_volatile(trusted_ptr.p(), [recorder.compr_inner(TRUSTED_OBJECT), 0]);
             let mut stack_visitor = ConservativeStackVisitor::new(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ),
-                recorder.get() as *mut RootVisitor,
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self),
+                recorder.get().cast(),
             );
-            Stack::iterate_pointers_for_testing(
-                Heap::stack_mut(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
-                &raw mut stack_visitor.base.base,
-            );
+            TestWithHeapInternals::heap(self).stack_mut().iterate_pointers_for_testing(stack_visitor.base.base.p());
             // Make sure to keep the pointers alive.
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_u32_2(
-                    &raw mut gtest_ar,
-                    c"static_cast<uint32_t>(0)".as_ptr(),
-                    c"regular_ptr[0]".as_ptr(),
-                    &0,
-                    &raw const regular_ptr[0],
+            expect_ne_3!(Ptr::to(&mut 0), regular_ptr[0].p(), c"regular_ptr[0]", 298);
+            expect_ne_3!(Ptr::to(&mut 0), code_ptr[0].p(), c"code_ptr[0]", 299);
+            rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ne_u32_2(c"static_cast<uint32_t>(0)".p(), c"trusted_ptr[0]".p(), Ptr::to(&mut 0), trusted_ptr[0].p()));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(),
+                        300,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                            298,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_u32_2(
-                    &raw mut gtest_ar,
-                    c"static_cast<uint32_t>(0)".as_ptr(),
-                    c"code_ptr[0]".as_ptr(),
-                    &0,
-                    &raw const code_ptr[0],
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                            299,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_u32_2(
-                    &raw mut gtest_ar,
-                    c"static_cast<uint32_t>(0)".as_ptr(),
-                    c"trusted_ptr[0]".as_ptr(),
-                    &0,
-                    &raw const trusted_ptr[0],
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                            300,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
         // The objects should have been visited.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        REGULAR_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        304,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kRegularObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        CODE_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        305,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kCodeObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        TRUSTED_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        306,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kTrustedObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            recorder.found(REGULAR_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kRegularObject)",
+            304
+        );
+        expect_true!(
+            recorder.found(CODE_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kCodeObject)",
+            305
+        );
+        expect_true_2!(
+            recorder.found(TRUSTED_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kTrustedObject)",
+            306
+        );
     }
 }
 
-pub static CONSERVATIVE_STACK_VISITOR_TEST_INNER_HALF_WORD1_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static CONSERVATIVE_STACK_VISITOR_TEST_INNER_HALF_WORD1_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_conservative_stack_visitor_test_inner_half_word1_test_test_info() {
-    *CONSERVATIVE_STACK_VISITOR_TEST_INNER_HALF_WORD1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InnerHalfWord1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 279)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 279), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 279), UniquePtrConservativeStackVisitorTestInnerHalfWord1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrConservativeStackVisitorTestInnerHalfWord1Test>(TestFactoryImpl::<ConservativeStackVisitorTestInnerHalfWord1Test>::new_conservative_stack_visitor_test_inner_half_word1_test())).0) as *mut TestFactoryBase)
+    *CONSERVATIVE_STACK_VISITOR_TEST_INNER_HALF_WORD1_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ConservativeStackVisitorTest".p(), rt::zeroed!(allocator<i8>))).0), c"InnerHalfWord1".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 279)).0), get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), 279), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), 279), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrConservativeStackVisitorTestInnerHalfWord1Test>(TestFactoryImpl::<ConservativeStackVisitorTestInnerHalfWord1Test>::new_conservative_stack_visitor_test_inner_half_word1_test())).0).release().cast())
     };
 }
 
 impl ConservativeStackVisitorTestInnerHalfWord1Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
-            this as *mut TestWithHeapInternalsAndContext,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(CONSERVATIVE_STACK_VISITOR_TEST_INNER_HALF_WORD1_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(CONSERVATIVE_STACK_VISITOR_TEST_INNER_HALF_WORD1_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(self); }
 }
 
 #[repr(C)]
@@ -2077,15 +967,18 @@ pub static CONSERVATIVE_STACK_VISITOR_TEST_INNER_HALF_WORD1_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ConservativeStackVisitorTestInnerHalfWord1TestVtable {
-        destroy: ConservativeStackVisitorTestInnerHalfWord1Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ConservativeStackVisitorTestInnerHalfWord1Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ConservativeStackVisitorTestInnerHalfWord1Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2095,268 +988,89 @@ pub struct ConservativeStackVisitorTestInnerHalfWord2Test {
     pub base: TestWithHeapInternalsAndContext,
 }
 
+rt::derives!(ConservativeStackVisitorTestInnerHalfWord2Test, base: TestWithHeapInternalsAndContext);
+
 impl ConservativeStackVisitorTestInnerHalfWord2Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::scoped!(unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>, recorder = make_unique::<_, unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>>(RecordingVisitor::new(WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(this as *const WithInternalIsolateMixinWithCppHeap))));
+    pub unsafe fn test_body(&self) {
+        rt::scoped!(unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>, recorder = make_unique::<_, unique_ptr<RecordingVisitor, default_delete<RecordingVisitor>>>(RecordingVisitor::new(WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self))));
         // Ensure the heap is iterable before CSS.
         rt::object!(
             safepoint_scope = SafepointScope::construct_global_safepoint_for_shared_space_isolate_tag(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap
-                ),
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self),
                 GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE
             )
         );
-        Heap::make_heap_iterable(
-            TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
-            CompleteSweepingReason::Testing,
-        );
+        TestWithHeapInternals::heap(self).make_heap_iterable(CompleteSweepingReason::Testing);
         {
             let mut regular_ptr: [u32; 2] = [0; 2];
-            rt::store_volatile(
-                &raw mut regular_ptr,
-                [0u32, RecordingVisitor::compr_inner(recorder.arrow(), REGULAR_OBJECT)],
-            );
+            rt::store_volatile(regular_ptr.p(), [0u32, recorder.compr_inner(REGULAR_OBJECT)]);
             let mut code_ptr: [u32; 2] = [0; 2];
-            rt::store_volatile(&raw mut code_ptr, [0u32, RecordingVisitor::compr_inner(recorder.arrow(), CODE_OBJECT)]);
+            rt::store_volatile(code_ptr.p(), [0u32, recorder.compr_inner(CODE_OBJECT)]);
             let mut trusted_ptr: [u32; 2] = [0; 2];
-            rt::store_volatile(
-                &raw mut trusted_ptr,
-                [0u32, RecordingVisitor::compr_inner(recorder.arrow(), TRUSTED_OBJECT)],
-            );
+            rt::store_volatile(trusted_ptr.p(), [0u32, recorder.compr_inner(TRUSTED_OBJECT)]);
             let mut stack_visitor = ConservativeStackVisitor::new(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ),
-                recorder.get() as *mut RootVisitor,
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self),
+                recorder.get().cast(),
             );
-            Stack::iterate_pointers_for_testing(
-                Heap::stack_mut(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
-                &raw mut stack_visitor.base.base,
-            );
+            TestWithHeapInternals::heap(self).stack_mut().iterate_pointers_for_testing(stack_visitor.base.base.p());
             // Make sure to keep the pointers alive.
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_u32_2(
-                    &raw mut gtest_ar,
-                    c"static_cast<uint32_t>(0)".as_ptr(),
-                    c"regular_ptr[1]".as_ptr(),
-                    &0,
-                    &raw const regular_ptr[1],
+            expect_ne_3!(Ptr::to(&mut 0), regular_ptr[1].p(), c"regular_ptr[1]", 328);
+            expect_ne_3!(Ptr::to(&mut 0), code_ptr[1].p(), c"code_ptr[1]", 329);
+            rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ne_u32_2(c"static_cast<uint32_t>(0)".p(), c"trusted_ptr[1]".p(), Ptr::to(&mut 0), trusted_ptr[1].p()));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(),
+                        330,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                            328,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_u32_2(
-                    &raw mut gtest_ar,
-                    c"static_cast<uint32_t>(0)".as_ptr(),
-                    c"code_ptr[1]".as_ptr(),
-                    &0,
-                    &raw const code_ptr[1],
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                            329,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_u32_2(
-                    &raw mut gtest_ar,
-                    c"static_cast<uint32_t>(0)".as_ptr(),
-                    c"trusted_ptr[1]".as_ptr(),
-                    &0,
-                    &raw const trusted_ptr[1],
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(),
-                            330,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
         // The objects should have been visited.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        REGULAR_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        334,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kRegularObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        CODE_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        335,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kCodeObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(RecordingVisitor::found(
-                        recorder.arrow(),
-                        TRUSTED_OBJECT
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc"),
-                        336,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"recorder->found(kTrustedObject)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            recorder.found(REGULAR_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kRegularObject)",
+            334
+        );
+        expect_true!(
+            recorder.found(CODE_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kCodeObject)",
+            335
+        );
+        expect_true_2!(
+            recorder.found(TRUSTED_OBJECT),
+            c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc",
+            c"recorder->found(kTrustedObject)",
+            336
+        );
     }
 }
 
-pub static CONSERVATIVE_STACK_VISITOR_TEST_INNER_HALF_WORD2_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static CONSERVATIVE_STACK_VISITOR_TEST_INNER_HALF_WORD2_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_conservative_stack_visitor_test_inner_half_word2_test_test_info() {
-    *CONSERVATIVE_STACK_VISITOR_TEST_INNER_HALF_WORD2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InnerHalfWord2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 309)).0, get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 309), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), 309), UniquePtrConservativeStackVisitorTestInnerHalfWord2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrConservativeStackVisitorTestInnerHalfWord2Test>(TestFactoryImpl::<ConservativeStackVisitorTestInnerHalfWord2Test>::new_conservative_stack_visitor_test_inner_half_word2_test())).0) as *mut TestFactoryBase)
+    *CONSERVATIVE_STACK_VISITOR_TEST_INNER_HALF_WORD2_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ConservativeStackVisitorTest".p(), rt::zeroed!(allocator<i8>))).0), c"InnerHalfWord2".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 309)).0), get_type_id_test_with_heap_internals_and_context(), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_set_up_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), 309), SuiteApiResolver::<TestWithHeapInternalsAndContext>::get_tear_down_case_or_suite(c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".p(), 309), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrConservativeStackVisitorTestInnerHalfWord2Test>(TestFactoryImpl::<ConservativeStackVisitorTestInnerHalfWord2Test>::new_conservative_stack_visitor_test_inner_half_word2_test())).0).release().cast())
     };
 }
 
 impl ConservativeStackVisitorTestInnerHalfWord2Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
-            this as *mut TestWithHeapInternalsAndContext,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(CONSERVATIVE_STACK_VISITOR_TEST_INNER_HALF_WORD2_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(CONSERVATIVE_STACK_VISITOR_TEST_INNER_HALF_WORD2_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(self); }
 }
 
 #[repr(C)]
@@ -2376,14 +1090,17 @@ pub static CONSERVATIVE_STACK_VISITOR_TEST_INNER_HALF_WORD2_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ConservativeStackVisitorTestInnerHalfWord2TestVtable {
-        destroy: ConservativeStackVisitorTestInnerHalfWord2Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ConservativeStackVisitorTestInnerHalfWord2Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ConservativeStackVisitorTestInnerHalfWord2Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

@@ -26,6 +26,9 @@
 // From third_party/icu/source/i18n/unicode/gregocal.h
 
 use crate::lib::third_party::icu::source::i18n::unicode::calendar::Calendar;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Concrete class which provides the standard calendar used by most of the world.
 /// <P>
@@ -158,3 +161,5 @@ pub struct GregorianCalendar {
     /// to handle certain calculations on and around the cutover date.
     pub f_invert_gregorian: i8,
 }
+
+rt::derives!(GregorianCalendar, base: Calendar);

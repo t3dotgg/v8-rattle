@@ -27,10 +27,11 @@
 //
 // From third_party/abseil-cpp/absl/random/uniform_int_distribution.h
 
-use crate::lib::absl::random::internal::{fast_uniform_bits, uniform_helper};
+use crate::lib::absl::random::internal::uniform_helper;
 use crate::lib::absl::random::internal::fast_uniform_bits::{FastUniformBits, Generate};
 use crate::lib::absl::random::internal::wide_multiply::wide_multiply;
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
+use rt::{Place as _, Ptr, Text as _};
 
 /// absl::uniform_int_distribution<T>
 ///
@@ -155,12 +156,12 @@ impl<IntType: Copy, T: Copy> uniform_int_distribution<IntType, T> {
     }
 
     #[inline]
-    pub unsafe fn call<URBG: Copy>(this: *mut Self, gen_: *mut URBG) -> IntType
+    pub unsafe fn call<URBG: Copy>(&self, gen_: Ptr<URBG>) -> IntType
     where
         Self: Call<URBG, IntType, T>,
     {
         // NOLINT(runtime/references)
-        <Self as Call<URBG, IntType, T>>::call(this, gen_, (*this).param())
+        <Self as Call<URBG, IntType, T>>::call(self, gen_, self.param())
     }
 
     #[inline]
@@ -170,138 +171,138 @@ impl<IntType: Copy, T: Copy> uniform_int_distribution<IntType, T> {
 impl uniform_int_distribution<i8, u8> {
     #[inline]
     pub unsafe fn call_with_param<URBG: Copy>(
-        this: *mut Self,
-        gen_: *mut URBG,
+        &self,
+        gen_: Ptr<URBG>,
         param: uniform_int_distribution_param_type<i8, u8>,
     ) -> i8
     where
-        URBG: fast_uniform_bits::Call,
+        FastUniformBits<u8>: Generate<URBG, u8>,
     {
         // NOLINT(runtime/references)
-        param.a().wrapping_add(Self::generate(this, gen_, param.range()) as i8)
+        param.a().wrapping_add(self.generate(gen_, param.range()) as i8)
     }
 }
 
 impl uniform_int_distribution<i32, u32> {
     #[inline]
     pub unsafe fn call_with_param<URBG: Copy>(
-        this: *mut Self,
-        gen_: *mut URBG,
+        &self,
+        gen_: Ptr<URBG>,
         param: uniform_int_distribution_param_type<i32, u32>,
     ) -> i32
     where
         FastUniformBits<u32>: Generate<URBG, u32>,
     {
         // NOLINT(runtime/references)
-        param.a().wrapping_add(Self::generate(this, gen_, param.range()) as i32)
+        param.a().wrapping_add(self.generate(gen_, param.range()) as i32)
     }
 }
 
 impl uniform_int_distribution<i64, usize> {
     #[inline]
     pub unsafe fn call_with_param(
-        this: *mut Self,
-        gen_: *mut FuzzingMockStream,
+        &self,
+        gen_: Ptr<FuzzingMockStream>,
         param: uniform_int_distribution_param_type<i64, usize>,
     ) -> i64 {
         // NOLINT(runtime/references)
-        param.a().wrapping_add(Self::generate(this, gen_, param.range()) as i64)
+        param.a().wrapping_add(self.generate(gen_, param.range()) as i64)
     }
 }
 
 impl uniform_int_distribution<isize, usize> {
     #[inline]
     pub unsafe fn call_with_param(
-        this: *mut Self,
-        gen_: *mut FuzzingMockStream,
+        &self,
+        gen_: Ptr<FuzzingMockStream>,
         param: uniform_int_distribution_param_type<isize, usize>,
     ) -> isize {
         // NOLINT(runtime/references)
-        param.a().wrapping_add(Self::generate(this, gen_, param.range()) as isize)
+        param.a().wrapping_add(self.generate(gen_, param.range()) as isize)
     }
 }
 
 impl uniform_int_distribution<i16, u16> {
     #[inline]
     pub unsafe fn call_with_param(
-        this: *mut Self,
-        gen_: *mut FuzzingMockStream,
+        &self,
+        gen_: Ptr<FuzzingMockStream>,
         param: uniform_int_distribution_param_type<i16, u16>,
     ) -> i16 {
         // NOLINT(runtime/references)
-        param.a().wrapping_add(Self::generate(this, gen_, param.range()) as i16)
+        param.a().wrapping_add(self.generate(gen_, param.range()) as i16)
     }
 }
 
 impl uniform_int_distribution<u8> {
     #[inline]
     pub unsafe fn call_with_param<URBG: Copy>(
-        this: *mut Self,
-        gen_: *mut URBG,
+        &self,
+        gen_: Ptr<URBG>,
         param: uniform_int_distribution_param_type<u8>,
     ) -> u8
     where
-        URBG: fast_uniform_bits::Call,
+        FastUniformBits<u8>: Generate<URBG, u8>,
     {
         // NOLINT(runtime/references)
-        param.a().wrapping_add(Self::generate(this, gen_, param.range()))
+        param.a().wrapping_add(self.generate(gen_, param.range()))
     }
 }
 
 impl uniform_int_distribution<u32> {
     #[inline]
     pub unsafe fn call_with_param<URBG: Copy>(
-        this: *mut Self,
-        gen_: *mut URBG,
+        &self,
+        gen_: Ptr<URBG>,
         param: uniform_int_distribution_param_type<u32>,
     ) -> u32
     where
         FastUniformBits<u32>: Generate<URBG, u32>,
     {
         // NOLINT(runtime/references)
-        param.a().wrapping_add(Self::generate(this, gen_, param.range()))
+        param.a().wrapping_add(self.generate(gen_, param.range()))
     }
 }
 
 impl uniform_int_distribution<u64, usize> {
     #[inline]
     pub unsafe fn call_with_param(
-        this: *mut Self,
-        gen_: *mut FuzzingMockStream,
+        &self,
+        gen_: Ptr<FuzzingMockStream>,
         param: uniform_int_distribution_param_type<u64, usize>,
     ) -> u64 {
         // NOLINT(runtime/references)
-        param.a().wrapping_add(Self::generate(this, gen_, param.range()) as u64)
+        param.a().wrapping_add(self.generate(gen_, param.range()) as u64)
     }
 }
 
 impl uniform_int_distribution<usize> {
     #[inline]
     pub unsafe fn call_with_param<URBG: Copy>(
-        this: *mut Self,
-        gen_: *mut URBG,
+        &self,
+        gen_: Ptr<URBG>,
         param: uniform_int_distribution_param_type<usize>,
     ) -> usize
     where
         FastUniformBits<usize>: Generate<URBG, usize>,
     {
         // NOLINT(runtime/references)
-        param.a().wrapping_add(Self::generate(this, gen_, param.range()))
+        param.a().wrapping_add(self.generate(gen_, param.range()))
     }
 }
 
 impl uniform_int_distribution<u16> {
     #[inline]
     pub unsafe fn call_with_param<URBG: Copy>(
-        this: *mut Self,
-        gen_: *mut URBG,
+        &self,
+        gen_: Ptr<URBG>,
         param: uniform_int_distribution_param_type<u16>,
     ) -> u16
     where
-        URBG: fast_uniform_bits::Call,
+        FastUniformBits<u16>: Generate<URBG, u16>,
     {
         // NOLINT(runtime/references)
-        param.a().wrapping_add(Self::generate(this, gen_, param.range()))
+        param.a().wrapping_add(self.generate(gen_, param.range()))
     }
 }
 
@@ -333,17 +334,16 @@ where
 }
 
 pub trait Call<URBG, IntType, T>: Sized {
-    unsafe fn call(this: *mut Self, gen_: *mut URBG, param: uniform_int_distribution_param_type<IntType, T>)
-    -> IntType;
+    unsafe fn call(&self, gen_: Ptr<URBG>, param: uniform_int_distribution_param_type<IntType, T>) -> IntType;
 }
 
 impl<URBG: Copy> Call<URBG, i8, u8> for uniform_int_distribution<i8, u8>
 where
-    URBG: fast_uniform_bits::Call,
+    FastUniformBits<u8>: Generate<URBG, u8>,
 {
     #[inline(always)]
-    unsafe fn call(this: *mut Self, gen_: *mut URBG, param: uniform_int_distribution_param_type<i8, u8>) -> i8 {
-        uniform_int_distribution::<i8, u8>::call_with_param::<URBG>(this, gen_, param)
+    unsafe fn call(&self, gen_: Ptr<URBG>, param: uniform_int_distribution_param_type<i8, u8>) -> i8 {
+        uniform_int_distribution::<i8, u8>::call_with_param::<URBG>(self, gen_, param)
     }
 }
 
@@ -352,22 +352,22 @@ where
     FastUniformBits<u32>: Generate<URBG, u32>,
 {
     #[inline(always)]
-    unsafe fn call(this: *mut Self, gen_: *mut URBG, param: uniform_int_distribution_param_type<i32, u32>) -> i32 {
-        uniform_int_distribution::<i32, u32>::call_with_param::<URBG>(this, gen_, param)
+    unsafe fn call(&self, gen_: Ptr<URBG>, param: uniform_int_distribution_param_type<i32, u32>) -> i32 {
+        uniform_int_distribution::<i32, u32>::call_with_param::<URBG>(self, gen_, param)
     }
 }
 
-rt::forward!(uniform_int_distribution<i64, usize> as Call<FuzzingMockStream, i64, usize>: call(this: *mut Self, gen_: *mut FuzzingMockStream, param: uniform_int_distribution_param_type<i64, usize>) -> i64 = Self::call_with_param);
-rt::forward!(uniform_int_distribution<isize, usize> as Call<FuzzingMockStream, isize, usize>: call(this: *mut Self, gen_: *mut FuzzingMockStream, param: uniform_int_distribution_param_type<isize, usize>) -> isize = Self::call_with_param);
-rt::forward!(uniform_int_distribution<i16, u16> as Call<FuzzingMockStream, i16, u16>: call(this: *mut Self, gen_: *mut FuzzingMockStream, param: uniform_int_distribution_param_type<i16, u16>) -> i16 = Self::call_with_param);
+rt::forward!(uniform_int_distribution<i64, usize> as Call<FuzzingMockStream, i64, usize>: call(&self, gen_: Ptr<FuzzingMockStream>, param: uniform_int_distribution_param_type<i64, usize>) -> i64 = Self::call_with_param);
+rt::forward!(uniform_int_distribution<isize, usize> as Call<FuzzingMockStream, isize, usize>: call(&self, gen_: Ptr<FuzzingMockStream>, param: uniform_int_distribution_param_type<isize, usize>) -> isize = Self::call_with_param);
+rt::forward!(uniform_int_distribution<i16, u16> as Call<FuzzingMockStream, i16, u16>: call(&self, gen_: Ptr<FuzzingMockStream>, param: uniform_int_distribution_param_type<i16, u16>) -> i16 = Self::call_with_param);
 
 impl<URBG: Copy> Call<URBG, u8, u8> for uniform_int_distribution<u8>
 where
-    URBG: fast_uniform_bits::Call,
+    FastUniformBits<u8>: Generate<URBG, u8>,
 {
     #[inline(always)]
-    unsafe fn call(this: *mut Self, gen_: *mut URBG, param: uniform_int_distribution_param_type<u8>) -> u8 {
-        <uniform_int_distribution<u8>>::call_with_param::<URBG>(this, gen_, param)
+    unsafe fn call(&self, gen_: Ptr<URBG>, param: uniform_int_distribution_param_type<u8>) -> u8 {
+        <uniform_int_distribution<u8>>::call_with_param::<URBG>(self, gen_, param)
     }
 }
 
@@ -376,41 +376,41 @@ where
     FastUniformBits<u32>: Generate<URBG, u32>,
 {
     #[inline(always)]
-    unsafe fn call(this: *mut Self, gen_: *mut URBG, param: uniform_int_distribution_param_type<u32>) -> u32 {
-        <uniform_int_distribution<u32>>::call_with_param::<URBG>(this, gen_, param)
+    unsafe fn call(&self, gen_: Ptr<URBG>, param: uniform_int_distribution_param_type<u32>) -> u32 {
+        <uniform_int_distribution<u32>>::call_with_param::<URBG>(self, gen_, param)
     }
 }
 
-rt::forward!(uniform_int_distribution<u64, usize> as Call<FuzzingMockStream, u64, usize>: call(this: *mut Self, gen_: *mut FuzzingMockStream, param: uniform_int_distribution_param_type<u64, usize>) -> u64 = Self::call_with_param);
+rt::forward!(uniform_int_distribution<u64, usize> as Call<FuzzingMockStream, u64, usize>: call(&self, gen_: Ptr<FuzzingMockStream>, param: uniform_int_distribution_param_type<u64, usize>) -> u64 = Self::call_with_param);
 
 impl<URBG: Copy> Call<URBG, usize, usize> for uniform_int_distribution<usize>
 where
     FastUniformBits<usize>: Generate<URBG, usize>,
 {
     #[inline(always)]
-    unsafe fn call(this: *mut Self, gen_: *mut URBG, param: uniform_int_distribution_param_type<usize>) -> usize {
-        <uniform_int_distribution<usize>>::call_with_param::<URBG>(this, gen_, param)
+    unsafe fn call(&self, gen_: Ptr<URBG>, param: uniform_int_distribution_param_type<usize>) -> usize {
+        <uniform_int_distribution<usize>>::call_with_param::<URBG>(self, gen_, param)
     }
 }
 
 impl<URBG: Copy> Call<URBG, u16, u16> for uniform_int_distribution<u16>
 where
-    URBG: fast_uniform_bits::Call,
+    FastUniformBits<u16>: Generate<URBG, u16>,
 {
     #[inline(always)]
-    unsafe fn call(this: *mut Self, gen_: *mut URBG, param: uniform_int_distribution_param_type<u16>) -> u16 {
-        <uniform_int_distribution<u16>>::call_with_param::<URBG>(this, gen_, param)
+    unsafe fn call(&self, gen_: Ptr<URBG>, param: uniform_int_distribution_param_type<u16>) -> u16 {
+        <uniform_int_distribution<u16>>::call_with_param::<URBG>(self, gen_, param)
     }
 }
 
 impl<IntType: Copy> uniform_int_distribution<IntType, u8> {
     /// Generates a value in the *closed* interval [0, R]
-    pub unsafe fn generate<URBG: Copy>(this: *mut Self, g: *mut URBG, r: u8) -> u8
+    pub unsafe fn generate<URBG: Copy>(&self, g: Ptr<URBG>, r: u8) -> u8
     where
-        URBG: fast_uniform_bits::Call,
+        FastUniformBits<u8>: Generate<URBG, u8>,
     {
-        let mut fast_bits = rt::room!(FastUniformBits<u8>);
-        let mut bits = FastUniformBits::call(&raw mut fast_bits, g);
+        let fast_bits = rt::room!(FastUniformBits<u8>);
+        let mut bits = fast_bits.call::<URBG>(g);
         let lim = r.wrapping_add(1);
         if (r & lim) == 0 {
             // If the interval's length is a power of two range, just take the low bits.
@@ -470,7 +470,7 @@ impl<IntType: Copy> uniform_int_distribution<IntType, u8> {
             // promotion rules.
             let threshold = rt::rem(u8::MAX as i32 - lim as i32 + 1, lim as i32) as u8;
             while wide_multiply::<u8>::lo(product) < threshold {
-                bits = FastUniformBits::call(&raw mut fast_bits, g);
+                bits = fast_bits.call::<URBG>(g);
                 product = wide_multiply::<u8>::multiply(bits, lim);
             }
         }
@@ -479,12 +479,12 @@ impl<IntType: Copy> uniform_int_distribution<IntType, u8> {
 }
 
 impl<IntType: Copy> uniform_int_distribution<IntType, u32> {
-    pub unsafe fn generate<URBG: Copy>(this: *mut Self, g: *mut URBG, r: u32) -> u32
+    pub unsafe fn generate<URBG: Copy>(&self, g: Ptr<URBG>, r: u32) -> u32
     where
         FastUniformBits<u32>: Generate<URBG, u32>,
     {
-        let mut fast_bits = rt::room!(FastUniformBits<u32>);
-        let mut bits = FastUniformBits::<u32>::call::<URBG>(&raw mut fast_bits, g);
+        let fast_bits = rt::room!(FastUniformBits<u32>);
+        let mut bits = fast_bits.call::<URBG>(g);
         let lim = r.wrapping_add(1);
         if (r & lim) == 0 {
             // If the interval's length is a power of two range, just take the low bits.
@@ -544,7 +544,7 @@ impl<IntType: Copy> uniform_int_distribution<IntType, u32> {
             // promotion rules.
             let threshold: u32 = rt::rem(u32::MAX.wrapping_sub(lim).wrapping_add(1), lim);
             while wide_multiply::<u32>::lo(product) < threshold {
-                bits = FastUniformBits::<u32>::call::<URBG>(&raw mut fast_bits, g);
+                bits = fast_bits.call::<URBG>(g);
                 product = wide_multiply::<u32>::multiply(bits, lim);
             }
         }
@@ -553,12 +553,12 @@ impl<IntType: Copy> uniform_int_distribution<IntType, u32> {
 }
 
 impl<IntType: Copy> uniform_int_distribution<IntType, usize> {
-    pub unsafe fn generate<URBG: Copy>(this: *mut Self, g: *mut URBG, r: usize) -> usize
+    pub unsafe fn generate<URBG: Copy>(&self, g: Ptr<URBG>, r: usize) -> usize
     where
         FastUniformBits<usize>: Generate<URBG, usize>,
     {
-        let mut fast_bits = rt::room!(FastUniformBits<usize>);
-        let mut bits = FastUniformBits::<usize>::call::<URBG>(&raw mut fast_bits, g);
+        let fast_bits = rt::room!(FastUniformBits<usize>);
+        let mut bits = fast_bits.call::<URBG>(g);
         let lim = r.wrapping_add(1);
         if (r & lim) == 0 {
             // If the interval's length is a power of two range, just take the low bits.
@@ -618,7 +618,7 @@ impl<IntType: Copy> uniform_int_distribution<IntType, usize> {
             // promotion rules.
             let threshold: usize = rt::rem(usize::MAX.wrapping_sub(lim).wrapping_add(1), lim);
             while wide_multiply::<usize>::lo(product) < threshold {
-                bits = FastUniformBits::<usize>::call::<URBG>(&raw mut fast_bits, g);
+                bits = fast_bits.call::<URBG>(g);
                 product = wide_multiply::<usize>::multiply(bits, lim);
             }
         }
@@ -627,12 +627,12 @@ impl<IntType: Copy> uniform_int_distribution<IntType, usize> {
 }
 
 impl<IntType: Copy> uniform_int_distribution<IntType, u16> {
-    pub unsafe fn generate<URBG: Copy>(this: *mut Self, g: *mut URBG, r: u16) -> u16
+    pub unsafe fn generate<URBG: Copy>(&self, g: Ptr<URBG>, r: u16) -> u16
     where
-        URBG: fast_uniform_bits::Call,
+        FastUniformBits<u16>: Generate<URBG, u16>,
     {
-        let mut fast_bits = rt::room!(FastUniformBits<u16>);
-        let mut bits = FastUniformBits::call(&raw mut fast_bits, g);
+        let fast_bits = rt::room!(FastUniformBits<u16>);
+        let mut bits = fast_bits.call::<URBG>(g);
         let lim = r.wrapping_add(1);
         if (r & lim) == 0 {
             // If the interval's length is a power of two range, just take the low bits.
@@ -692,7 +692,7 @@ impl<IntType: Copy> uniform_int_distribution<IntType, u16> {
             // promotion rules.
             let threshold = rt::rem(u16::MAX as i32 - lim as i32 + 1, lim as i32) as u16;
             while wide_multiply::<u16>::lo(product) < threshold {
-                bits = FastUniformBits::call(&raw mut fast_bits, g);
+                bits = fast_bits.call::<URBG>(g);
                 product = wide_multiply::<u16>::multiply(bits, lim);
             }
         }

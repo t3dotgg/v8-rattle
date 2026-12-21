@@ -8,16 +8,16 @@
 use super::*;
 
 unsafe extern "C" fn heartbeat_task_vtable_destroy(p0: *mut Task) {
-    HeartbeatTask::destroy((p0 as *mut u8).sub(offset_of!(HeartbeatTask, base.base_task)) as *mut HeartbeatTask)
+    Ptr::new(p0 as *mut u8).sub(offset_of!(HeartbeatTask, base.base_task)).cast::<HeartbeatTask>().destroy()
 }
 
 unsafe extern "C" fn heartbeat_task_vtable_delete(p0: *mut Task) {
-    HeartbeatTask::destroy((p0 as *mut u8).sub(offset_of!(HeartbeatTask, base.base_task)) as *mut HeartbeatTask);
-    rt::operator_delete((p0 as *mut u8).sub(offset_of!(HeartbeatTask, base.base_task)) as *mut rt::c_void);
+    Ptr::new(p0 as *mut u8).sub(offset_of!(HeartbeatTask, base.base_task)).cast::<HeartbeatTask>().destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut u8).sub(offset_of!(HeartbeatTask, base.base_task)).cast::<rt::c_void>());
 }
 
 unsafe extern "C" fn heartbeat_task_vtable_run(p0: *mut Task) {
-    CancelableTask::run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)) as *mut CancelableTask)
+    Ptr::new(p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)).cast::<CancelableTask>().run()
 }
 
 pub static HEARTBEAT_TASK_VTABLE: rt::Const<(rt::VTable<HeartbeatTaskVtable>, rt::VTable<TaskVtable>)> =
@@ -26,13 +26,13 @@ pub static HEARTBEAT_TASK_VTABLE: rt::Const<(rt::VTable<HeartbeatTaskVtable>, rt
             offset_to_top: 0,
             type_info: ptr::null(),
             slots: HeartbeatTaskVtable {
-                destroy: HeartbeatTask::destroy,
+                destroy: |p0| unsafe { (*p0).destroy() },
                 delete: |p0| unsafe {
-                    HeartbeatTask::destroy(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
+                    (*p0).destroy();
+                    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
                 },
-                run: |p0| unsafe { CancelableTask::run(p0 as *mut CancelableTask) },
-                run_internal: HeartbeatTask::run_internal,
+                run: |p0| unsafe { Ptr::new(p0 as *mut CancelableTask).run() },
+                run_internal: |p0| unsafe { (*p0).run_internal() },
             },
         },
         rt::VTable {

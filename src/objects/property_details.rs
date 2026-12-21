@@ -10,11 +10,11 @@ use crate::src::base::bit_field::{
     BIT_FIELD_SHIFT_19, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_30, BIT_FIELD_SHIFT_6, BIT_FIELD_SHIFT_8, BIT_FIELD_SHIFT_9,
     BitField,
 };
-use crate::src::base::flags::Eq;
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::{BITS_PER_BYTE, TAGGED_SIZE};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::TaggedSmi;
+use rt::{Place as _, Ptr, Text as _};
 
 /// ES6 6.1.7.1
 pub type PropertyAttributes = u32;
@@ -243,27 +243,25 @@ impl Representation {
     }
 
     #[inline]
-    pub unsafe fn is_more_general_than(self, other: *const Self) -> bool {
+    pub unsafe fn is_more_general_than(self, other: Ptr<Self>) -> bool {
         if self.is_wasm_value() {
             return false;
         }
         if self.is_heap_object() {
-            return (*other).is_none();
+            return other.is_none();
         }
-        self.kind > (*other).kind
+        self.kind > other.kind
     }
 
     #[inline]
-    pub unsafe fn fits_into(this: *const Self, other: Self) -> bool {
-        other.is_more_general_than(this) || other.equals(*this)
-    }
+    pub unsafe fn fits_into(&self, other: Self) -> bool { other.is_more_general_than(self.p()) || other.equals(*self) }
 
     #[inline]
-    pub unsafe fn generalize(this: *mut Self, other: Self) -> Self {
-        if Self::fits_into(&raw const other, *this) {
-            return *this;
+    pub unsafe fn generalize(&self, other: Self) -> Self {
+        if other.fits_into(*self) {
+            return *self;
         }
-        if other.is_more_general_than(this) {
+        if other.is_more_general_than(self.p()) {
             return other;
         }
         Self::tagged()
@@ -291,14 +289,14 @@ impl Representation {
     pub unsafe fn is_heap_object(self) -> bool { self.kind as i32 == RepresentationKind::HeapObject as i32 }
 
     #[inline]
-    pub unsafe fn mnemonic(self) -> *const i8 {
+    pub unsafe fn mnemonic(self) -> Ptr<i8> {
         match RepresentationKind::try_from_raw(self.kind as u32) {
-            Some(RepresentationKind::None) => return c"v".as_ptr(),
-            Some(RepresentationKind::Tagged) => return c"t".as_ptr(),
-            Some(RepresentationKind::Smi) => return c"s".as_ptr(),
-            Some(RepresentationKind::Double) => return c"d".as_ptr(),
-            Some(RepresentationKind::HeapObject) => return c"h".as_ptr(),
-            Some(RepresentationKind::WasmValue) => return c"w".as_ptr(),
+            Some(RepresentationKind::None) => return c"v".p(),
+            Some(RepresentationKind::Tagged) => return c"t".p(),
+            Some(RepresentationKind::Smi) => return c"s".p(),
+            Some(RepresentationKind::Double) => return c"d".p(),
+            Some(RepresentationKind::HeapObject) => return c"h".p(),
+            Some(RepresentationKind::WasmValue) => return c"w".p(),
             _ => {}
         }
         unreachable!()
@@ -316,7 +314,7 @@ pub const FIRST_INOBJECT_PROPERTY_OFFSET_BIT_COUNT: i32 = 8;
 
 /// The maximum number of descriptors we want in a descriptor array.  It should
 /// fit in a page and also the following should hold:
-/// MAX_NUMBER_OF_DESCRIPTORS + FIELDS_ADDED <= PropertyArray::kMaxLength.
+/// MAX_NUMBER_OF_DESCRIPTORS + FIELDS_ADDED <= PropertyArray::MAX_LENGTH.
 pub const MAX_NUMBER_OF_DESCRIPTORS: i32 = (1 << DESCRIPTOR_INDEX_BIT_COUNT) - 4;
 
 pub const INVALID_ENUM_CACHE_SENTINEL: i32 = (1 << DESCRIPTOR_INDEX_BIT_COUNT) - 1;
@@ -540,7 +538,7 @@ impl PropertyDetails {
     #[inline]
     pub unsafe fn set_index(self, index: i32) -> Self {
         let mut details = self;
-        details.value = BitField::<u32, 8, 23, u32>::update_u32::<
+        details.value = BitField::<u32, 8, 23, u32>::update::<
             { BitField::<u32, 8, 23, u32>::MASK_U32 },
             { BitField::<u32, 8, 23, u32>::MAX },
             { BIT_FIELD_SHIFT_8 },
@@ -596,8 +594,8 @@ impl PropertyDetails {
     }
 
     #[inline]
-    pub unsafe fn has_kind_and_attributes(this: *mut Self, kind: PropertyKind, attributes: PropertyAttributes) -> bool {
-        ((*this).value
+    pub unsafe fn has_kind_and_attributes(&self, kind: PropertyKind, attributes: PropertyAttributes) -> bool {
+        (self.value
             & (<BitField<PropertyKind, 0, 1>>::MASK_PROPERTY_KIND
                 | BitField::<PropertyAttributes, 2, 3, u32>::MASK_PROPERTY_ATTRIBUTES))
             == (<BitField<PropertyKind, 0, 1>>::encode(kind)
@@ -669,19 +667,19 @@ impl PropertyDetails {
     /// Encodes those property details for non-global dictionary properties
     /// with an enumeration index of 0 as a single byte.
     #[inline]
-    pub unsafe fn to_byte(this: *mut Self) -> u8 {
+    pub unsafe fn to_byte(&self) -> u8 {
         // We only care about the value of KindField, ConstnessField, and
         // AttributesField. We've statically asserted earlier that these fields fit
         // into a byte together.
 
-        rt::dcheck!(matches!((*this).location(), PropertyLocation::Field));
+        rt::dcheck!(matches!(self.location(), PropertyLocation::Field));
         const { assert!(PropertyLocation::Field as i32 == 0) };
-        rt::dcheck!(matches!((*this).cell_type(), PropertyCellType::NO_CELL));
+        rt::dcheck!(matches!(self.cell_type(), PropertyCellType::NO_CELL));
         const { assert!(PropertyCellType::NO_CELL as i32 == 0) };
         // Only to be used when the enum index isn't actually maintained
         // by the PropertyDetails:
-        rt::dcheck!(0 == (*this).dictionary_index());
-        (*this).value as u8
+        rt::dcheck!(0 == self.dictionary_index());
+        self.value as u8
     }
 
     /// Only to be used for bytes obtained by to_byte. In particular, only used for
@@ -701,7 +699,7 @@ impl PropertyDetails {
     #[inline]
     pub unsafe fn new_i32(value: i32, pointer: i32) -> Self {
         Self {
-            value: BitField::<u32, 9, 10, u32>::update_u32::<
+            value: BitField::<u32, 9, 10, u32>::update::<
                 { BitField::<u32, 9, 10, u32>::MASK_U32 },
                 { BitField::<u32, 9, 10, u32>::MAX },
                 { BIT_FIELD_SHIFT_9 },
@@ -712,7 +710,7 @@ impl PropertyDetails {
     #[inline]
     pub unsafe fn new_i32_with_representation(value: i32, representation: Representation) -> Self {
         Self {
-            value: BitField::<u32, 6, 3, u32>::update_u32::<
+            value: BitField::<u32, 6, 3, u32>::update::<
                 { BitField::<u32, 6, 3, u32>::MASK_U32 },
                 { BitField::<u32, 6, 3, u32>::MAX },
                 { BIT_FIELD_SHIFT_6 },
@@ -723,7 +721,13 @@ impl PropertyDetails {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn new_i32_with_constness(value: i32, constness: PropertyConstness) -> Self {
-        Self { value: <BitField<PropertyConstness, 1, 1>>::update_1(value as u32, constness) }
+        Self {
+            value: <BitField<PropertyConstness, 1, 1>>::update::<
+                { <BitField<PropertyConstness, 1, 1>>::MASK_PROPERTY_CONSTNESS },
+                0,
+                0,
+            >(value as u32, constness),
+        }
     }
 
     #[inline]
@@ -739,8 +743,6 @@ impl PropertyDetails {
     #[inline]
     pub unsafe fn new(value: u32) -> Self { Self { value } }
 }
-
-rt::forward!(PropertyDetails as Eq<PropertyDetails>: eq(this: Self, other: Self) -> bool = Self::eq);
 
 /// kField location is more general than Descriptor, Descriptor generalizes
 /// only to itself.

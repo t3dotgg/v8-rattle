@@ -10,25 +10,18 @@ use crate::lib::memory::{
     allocator, make_unique,
 };
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::src::base::logging::check;
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::base::platform::time::TimeDelta;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_false, assert_true, assert_true_2, expect_eq, expect_false_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
+use rt::{Place as _, Ptr, Text as _};
 
 pub static ALPHABET: rt::Const<[i8; 6]> = rt::Const::new(rt::chars(b"XKOAD"));
 
@@ -43,30 +36,32 @@ pub const DATA_SIZE: usize = BUFFER_SIZE * ALPHABET_SIZE * 10;
 #[derive(Clone, Copy)]
 pub struct ProducerThread {
     pub base: Thread,
-    pub buffer: *mut i8,
-    pub free_space: *mut Semaphore,
-    pub used_space: *mut Semaphore,
+    pub buffer: Ptr<i8>,
+    pub free_space: Ptr<Semaphore>,
+    pub used_space: Ptr<Semaphore>,
 }
+
+rt::derives!(ProducerThread, base: Thread);
 
 impl ProducerThread {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
+    pub unsafe fn destroy(&self) { Thread::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, buffer: *mut i8, free_space: *mut Semaphore, used_space: *mut Semaphore) {
-        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"ProducerThread".as_ptr(), 0));
-        (*this).base.vptr = rt::table!(PRODUCER_THREAD_VTABLE);
-        (*this).buffer = buffer;
-        (*this).free_space = free_space;
-        (*this).used_space = used_space;
+    pub unsafe fn construct(&self, buffer: Ptr<i8>, free_space: Ptr<Semaphore>, used_space: Ptr<Semaphore>) {
+        Thread::construct(self, Ptr::to(&mut ThreadOptions::with_name(c"ProducerThread".p(), 0)));
+        self.m().vptr = Ptr::new(rt::table!(PRODUCER_THREAD_VTABLE));
+        self.m().buffer = buffer;
+        self.m().free_space = free_space;
+        self.m().used_space = used_space;
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
+    pub unsafe fn run(&self) {
         for n in 0..DATA_SIZE {
-            Semaphore::wait((*this).free_space);
-            *(*this).buffer.add(n % BUFFER_SIZE) = *(ALPHABET.p() as *const i8).add(n % ALPHABET_SIZE);
-            Semaphore::signal((*this).used_space);
+            self.free_space.wait();
+            *self.buffer.add(n % BUFFER_SIZE).m() = *ALPHABET.p().cast::<i8>().add(n % ALPHABET_SIZE);
+            self.used_space.signal();
         }
     }
 }
@@ -83,21 +78,21 @@ pub struct ProducerThreadVtable {
 
 impl rt::Destroy for ProducerThread {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ProducerThread) { ProducerThread::destroy(this) }
+    unsafe fn destroy(this: *mut ProducerThread) { ProducerThread::destroy(&*this) }
 }
 
 pub static PRODUCER_THREAD_VTABLE: rt::Const<(rt::VTable<ProducerThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ProducerThreadVtable {
-        destroy: ProducerThread::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ProducerThread::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        run: ProducerThread::run,
-        notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-        dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+        run: |p0| unsafe { (*p0).run() },
+        notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+        dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).dispatch() },
     },
 },));
 
@@ -105,61 +100,41 @@ pub static PRODUCER_THREAD_VTABLE: rt::Const<(rt::VTable<ProducerThreadVtable>,)
 #[derive(Clone, Copy)]
 pub struct ConsumerThread {
     pub base: Thread,
-    pub buffer: *const i8,
-    pub free_space: *mut Semaphore,
-    pub used_space: *mut Semaphore,
+    pub buffer: Ptr<i8>,
+    pub free_space: Ptr<Semaphore>,
+    pub used_space: Ptr<Semaphore>,
 }
+
+rt::derives!(ConsumerThread, base: Thread);
 
 impl ConsumerThread {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
+    pub unsafe fn destroy(&self) { Thread::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        buffer: *const i8,
-        free_space: *mut Semaphore,
-        used_space: *mut Semaphore,
-    ) {
-        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"ConsumerThread".as_ptr(), 0));
-        (*this).base.vptr = rt::table!(CONSUMER_THREAD_VTABLE);
-        (*this).buffer = buffer;
-        (*this).free_space = free_space;
-        (*this).used_space = used_space;
+    pub unsafe fn construct(&self, buffer: Ptr<i8>, free_space: Ptr<Semaphore>, used_space: Ptr<Semaphore>) {
+        Thread::construct(self, Ptr::to(&mut ThreadOptions::with_name(c"ConsumerThread".p(), 0)));
+        self.m().vptr = Ptr::new(rt::table!(CONSUMER_THREAD_VTABLE));
+        self.m().buffer = buffer;
+        self.m().free_space = free_space;
+        self.m().used_space = used_space;
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
+    pub unsafe fn run(&self) {
         for n in 0..DATA_SIZE {
-            Semaphore::wait((*this).used_space);
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"kAlphabet[n % kAlphabetSize]".as_ptr(),
-                    c"buffer_[n % kBufferSize]".as_ptr(),
-                    (ALPHABET.p() as *const i8).add(n % ALPHABET_SIZE),
-                    (*this).buffer.add(n % BUFFER_SIZE),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
-                            58,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            Semaphore::signal((*this).free_space);
+            self.used_space.wait();
+            expect_eq!(
+                ALPHABET.p().cast::<i8>().add(n % ALPHABET_SIZE),
+                self.buffer.add(n % BUFFER_SIZE),
+                i8,
+                i8,
+                c"kAlphabet[n % kAlphabetSize]",
+                c"buffer_[n % kBufferSize]",
+                c"../../test/unittests/base/platform/semaphore-unittest.cc",
+                58
+            );
+            self.free_space.signal();
         }
     }
 }
@@ -176,21 +151,21 @@ pub struct ConsumerThreadVtable {
 
 impl rt::Destroy for ConsumerThread {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ConsumerThread) { ConsumerThread::destroy(this) }
+    unsafe fn destroy(this: *mut ConsumerThread) { ConsumerThread::destroy(&*this) }
 }
 
 pub static CONSUMER_THREAD_VTABLE: rt::Const<(rt::VTable<ConsumerThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ConsumerThreadVtable {
-        destroy: ConsumerThread::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ConsumerThread::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        run: ConsumerThread::run,
-        notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-        dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+        run: |p0| unsafe { (*p0).run() },
+        notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+        dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).dispatch() },
     },
 },));
 
@@ -198,64 +173,33 @@ pub static CONSUMER_THREAD_VTABLE: rt::Const<(rt::VTable<ConsumerThreadVtable>,)
 #[derive(Clone, Copy)]
 pub struct WaitAndSignalThread {
     pub base: Thread,
-    pub semaphore: *mut Semaphore,
+    pub semaphore: Ptr<Semaphore>,
 }
+
+rt::derives!(WaitAndSignalThread, base: Thread);
 
 impl WaitAndSignalThread {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
+    pub unsafe fn destroy(&self) { Thread::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, semaphore: *mut Semaphore) {
-        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"WaitAndSignalThread".as_ptr(), 0));
-        (*this).base.vptr = rt::table!(WAIT_AND_SIGNAL_THREAD_VTABLE);
-        (*this).semaphore = semaphore;
+    pub unsafe fn construct(&self, semaphore: Ptr<Semaphore>) {
+        Thread::construct(self, Ptr::to(&mut ThreadOptions::with_name(c"WaitAndSignalThread".p(), 0)));
+        self.m().vptr = Ptr::new(rt::table!(WAIT_AND_SIGNAL_THREAD_VTABLE));
+        self.m().semaphore = semaphore;
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
+    pub unsafe fn run(&self) {
         for _ in 0..100i32 {
-            Semaphore::wait((*this).semaphore);
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(Semaphore::wait_for(
-                            (*this).semaphore,
-                            &TimeDelta::from_microseconds(1)
-                        )),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::FatalFailure,
-                            string_view::of(c"../../test/unittests/base/platform/semaphore-unittest.cc"),
-                            78,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"semaphore_->WaitFor(TimeDelta::FromMicroseconds(1))".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                    return;
-                }
-            }
-            Semaphore::signal((*this).semaphore);
+            self.semaphore.wait();
+            assert_false!(
+                self.semaphore.wait_for(Ptr::to(&mut TimeDelta::from_microseconds(1))),
+                c"../../test/unittests/base/platform/semaphore-unittest.cc",
+                c"semaphore_->WaitFor(TimeDelta::FromMicroseconds(1))",
+                78
+            );
+            self.semaphore.signal();
         }
     }
 }
@@ -272,7 +216,7 @@ pub struct WaitAndSignalThreadVtable {
 
 impl rt::Destroy for WaitAndSignalThread {
     #[inline(always)]
-    unsafe fn destroy(this: *mut WaitAndSignalThread) { WaitAndSignalThread::destroy(this) }
+    unsafe fn destroy(this: *mut WaitAndSignalThread) { WaitAndSignalThread::destroy(&*this) }
 }
 
 pub static WAIT_AND_SIGNAL_THREAD_VTABLE: rt::Const<(rt::VTable<WaitAndSignalThreadVtable>,)> =
@@ -280,14 +224,14 @@ pub static WAIT_AND_SIGNAL_THREAD_VTABLE: rt::Const<(rt::VTable<WaitAndSignalThr
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WaitAndSignalThreadVtable {
-            destroy: WaitAndSignalThread::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WaitAndSignalThread::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: WaitAndSignalThread::run,
-            notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-            dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+            run: |p0| unsafe { (*p0).run() },
+            notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+            dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).dispatch() },
         },
     },));
 
@@ -297,67 +241,75 @@ pub struct SemaphoreProducerConsumerTest {
     pub base: Test,
 }
 
+rt::derives!(SemaphoreProducerConsumerTest, base: Test);
+
 impl SemaphoreProducerConsumerTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(buffer, [i8; BUFFER_SIZE]);
-        rt::memset_inline(buffer as *mut rt::c_void, 0i32, size_of::<[i8; BUFFER_SIZE]>());
+        rt::memset_inline(buffer.cast::<rt::c_void>(), 0i32, size_of::<[i8; BUFFER_SIZE]>());
         rt::object!(free_space = Semaphore::construct(BUFFER_SIZE as i32));
         rt::object!(used_space = Semaphore::construct(0));
-        rt::object!(producer_thread = ProducerThread::construct(buffer as *mut i8, free_space, used_space));
-        rt::object!(consumer_thread = ConsumerThread::construct(buffer as *const i8, free_space, used_space));
-        check!(Thread::start(producer_thread as *mut Thread), c"producer_thread.Start()");
-        check!(Thread::start(consumer_thread as *mut Thread), c"consumer_thread.Start()");
-        Thread::join(producer_thread as *mut Thread);
-        Thread::join(consumer_thread as *mut Thread);
+        rt::object!(producer_thread = ProducerThread::construct(buffer.cast(), free_space, used_space));
+        rt::object!(consumer_thread = ConsumerThread::construct(buffer.cast(), free_space, used_space));
+        check!(producer_thread.start(), c"producer_thread.Start()");
+        check!(consumer_thread.start(), c"consumer_thread.Start()");
+        producer_thread.join();
+        consumer_thread.join();
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Semaphore".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ProducerConsumer".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Semaphore".p(), rt::zeroed!(allocator<i8>))).0),
+            c"ProducerConsumer".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/platform/semaphore-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    90,
                 ))
                 .0,
-                90,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/semaphore-unittest.cc".p(),
                 90,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/semaphore-unittest.cc".p(),
                 90,
             ),
-            UniquePtrSemaphoreProducerConsumerTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrSemaphoreProducerConsumerTest>(
                     TestFactoryImpl::<SemaphoreProducerConsumerTest>::new_semaphore_producer_consumer_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl SemaphoreProducerConsumerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(SEMAPHORE_PRODUCER_CONSUMER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(SEMAPHORE_PRODUCER_CONSUMER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -376,15 +328,18 @@ pub static SEMAPHORE_PRODUCER_CONSUMER_TEST_VTABLE: rt::Const<(rt::VTable<Semaph
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SemaphoreProducerConsumerTestVtable {
-            destroy: SemaphoreProducerConsumerTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SemaphoreProducerConsumerTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: SemaphoreProducerConsumerTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -394,105 +349,81 @@ pub struct SemaphoreWaitAndSignalTest {
     pub base: Test,
 }
 
+rt::derives!(SemaphoreWaitAndSignalTest, base: Test);
+
 impl SemaphoreWaitAndSignalTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(semaphore = Semaphore::construct(0));
         rt::object!(t1 = WaitAndSignalThread::construct(semaphore));
         rt::object!(t2 = WaitAndSignalThread::construct(semaphore));
-        check!(Thread::start(t1 as *mut Thread), c"t1.Start()");
-        check!(Thread::start(t2 as *mut Thread), c"t2.Start()");
+        check!(t1.start(), c"t1.Start()");
+        check!(t2.start(), c"t2.Start()");
         // Make something available.
-        Semaphore::signal(semaphore);
-        Thread::join(t1 as *mut Thread);
-        Thread::join(t2 as *mut Thread);
-        Semaphore::wait(semaphore);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Semaphore::wait_for(
-                        semaphore,
-                        &TimeDelta::from_microseconds(1)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/semaphore-unittest.cc"),
-                        120,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"semaphore.WaitFor(TimeDelta::FromMicroseconds(1))".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        semaphore.signal();
+        t1.join();
+        t2.join();
+        semaphore.wait();
+        expect_false_2!(
+            semaphore.wait_for(Ptr::to(&mut TimeDelta::from_microseconds(1))),
+            c"../../test/unittests/base/platform/semaphore-unittest.cc",
+            c"semaphore.WaitFor(TimeDelta::FromMicroseconds(1))",
+            120
+        );
     }
 }
 
-pub static SEMAPHORE_WAIT_AND_SIGNAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SEMAPHORE_WAIT_AND_SIGNAL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_semaphore_wait_and_signal_test_test_info() {
-    *SEMAPHORE_WAIT_AND_SIGNAL_TEST_TEST_INFO.start() = {
+    *SEMAPHORE_WAIT_AND_SIGNAL_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Semaphore".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"WaitAndSignal".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Semaphore".p(), rt::zeroed!(allocator<i8>))).0),
+            c"WaitAndSignal".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/platform/semaphore-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    104,
                 ))
                 .0,
-                104,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/semaphore-unittest.cc".p(),
                 104,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/semaphore-unittest.cc".p(),
                 104,
             ),
-            UniquePtrSemaphoreWaitAndSignalTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrSemaphoreWaitAndSignalTest>(
                     TestFactoryImpl::<SemaphoreWaitAndSignalTest>::new_semaphore_wait_and_signal_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl SemaphoreWaitAndSignalTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(SEMAPHORE_WAIT_AND_SIGNAL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(SEMAPHORE_WAIT_AND_SIGNAL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -511,15 +442,18 @@ pub static SEMAPHORE_WAIT_AND_SIGNAL_TEST_VTABLE: rt::Const<(rt::VTable<Semaphor
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SemaphoreWaitAndSignalTestVtable {
-            destroy: SemaphoreWaitAndSignalTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SemaphoreWaitAndSignalTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: SemaphoreWaitAndSignalTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -529,297 +463,107 @@ pub struct SemaphoreWaitForTest {
     pub base: Test,
 }
 
+rt::derives!(SemaphoreWaitForTest, base: Test);
+
 impl SemaphoreWaitForTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(semaphore = Semaphore::construct(0));
         // Semaphore not signalled - timeout.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Semaphore::wait_for(
-                        semaphore,
-                        &TimeDelta::from_microseconds(0)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/semaphore-unittest.cc"),
-                        128,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"semaphore.WaitFor(TimeDelta::FromMicroseconds(0))".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Semaphore::wait_for(
-                        semaphore,
-                        &TimeDelta::from_microseconds(100)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/semaphore-unittest.cc"),
-                        129,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"semaphore.WaitFor(TimeDelta::FromMicroseconds(100))".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Semaphore::wait_for(
-                        semaphore,
-                        &TimeDelta::from_microseconds(1000)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/semaphore-unittest.cc"),
-                        130,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"semaphore.WaitFor(TimeDelta::FromMicroseconds(1000))".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        assert_false!(
+            semaphore.wait_for(Ptr::to(&mut TimeDelta::from_microseconds(0))),
+            c"../../test/unittests/base/platform/semaphore-unittest.cc",
+            c"semaphore.WaitFor(TimeDelta::FromMicroseconds(0))",
+            128
+        );
+        assert_false!(
+            semaphore.wait_for(Ptr::to(&mut TimeDelta::from_microseconds(100))),
+            c"../../test/unittests/base/platform/semaphore-unittest.cc",
+            c"semaphore.WaitFor(TimeDelta::FromMicroseconds(100))",
+            129
+        );
+        assert_false!(
+            semaphore.wait_for(Ptr::to(&mut TimeDelta::from_microseconds(1000))),
+            c"../../test/unittests/base/platform/semaphore-unittest.cc",
+            c"semaphore.WaitFor(TimeDelta::FromMicroseconds(1000))",
+            130
+        );
         // Semaphore signalled - no timeout.
-        Semaphore::signal(semaphore);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Semaphore::wait_for(
-                        semaphore,
-                        &TimeDelta::from_microseconds(0)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/semaphore-unittest.cc"),
-                        134,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"semaphore.WaitFor(TimeDelta::FromMicroseconds(0))".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        Semaphore::signal(semaphore);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Semaphore::wait_for(
-                        semaphore,
-                        &TimeDelta::from_microseconds(100)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/semaphore-unittest.cc"),
-                        136,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"semaphore.WaitFor(TimeDelta::FromMicroseconds(100))".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        Semaphore::signal(semaphore);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Semaphore::wait_for(
-                        semaphore,
-                        &TimeDelta::from_microseconds(1000)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/semaphore-unittest.cc"),
-                        138,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"semaphore.WaitFor(TimeDelta::FromMicroseconds(1000))".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        semaphore.signal();
+        assert_true!(
+            semaphore.wait_for(Ptr::to(&mut TimeDelta::from_microseconds(0))),
+            c"../../test/unittests/base/platform/semaphore-unittest.cc",
+            c"semaphore.WaitFor(TimeDelta::FromMicroseconds(0))",
+            134
+        );
+        semaphore.signal();
+        assert_true!(
+            semaphore.wait_for(Ptr::to(&mut TimeDelta::from_microseconds(100))),
+            c"../../test/unittests/base/platform/semaphore-unittest.cc",
+            c"semaphore.WaitFor(TimeDelta::FromMicroseconds(100))",
+            136
+        );
+        semaphore.signal();
+        assert_true_2!(
+            semaphore.wait_for(Ptr::to(&mut TimeDelta::from_microseconds(1000))),
+            c"../../test/unittests/base/platform/semaphore-unittest.cc",
+            c"semaphore.WaitFor(TimeDelta::FromMicroseconds(1000))",
+            138
+        );
     }
 }
 
-pub static SEMAPHORE_WAIT_FOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SEMAPHORE_WAIT_FOR_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_semaphore_wait_for_test_test_info() {
-    *SEMAPHORE_WAIT_FOR_TEST_TEST_INFO.start() = {
+    *SEMAPHORE_WAIT_FOR_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Semaphore".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"WaitFor".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Semaphore".p(), rt::zeroed!(allocator<i8>))).0),
+            c"WaitFor".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/platform/semaphore-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    124,
                 ))
                 .0,
-                124,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/semaphore-unittest.cc".p(),
                 124,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/platform/semaphore-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/semaphore-unittest.cc".p(),
                 124,
             ),
-            UniquePtrSemaphoreWaitForTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrSemaphoreWaitForTest>(
                     TestFactoryImpl::<SemaphoreWaitForTest>::new_semaphore_wait_for_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl SemaphoreWaitForTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(SEMAPHORE_WAIT_FOR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(SEMAPHORE_WAIT_FOR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -838,14 +582,17 @@ pub static SEMAPHORE_WAIT_FOR_TEST_VTABLE: rt::Const<(rt::VTable<SemaphoreWaitFo
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SemaphoreWaitForTestVtable {
-            destroy: SemaphoreWaitForTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SemaphoreWaitForTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: SemaphoreWaitForTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

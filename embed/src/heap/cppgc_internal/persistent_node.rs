@@ -8,38 +8,55 @@
 use super::*;
 
 pub unsafe fn persistent_region_base_construct_for_cxx(i0: usize, i1: usize) -> usize {
-    PersistentRegionBase::construct(i0 as *mut PersistentRegionBase, i1 as *const FatalOutOfMemoryHandler);
+    PersistentRegionBase::construct(
+        rt::this(Ptr::new(i0 as *mut PersistentRegionBase)),
+        Ptr::new(i1 as *mut FatalOutOfMemoryHandler),
+    );
     0
 }
 
 pub unsafe fn persistent_region_base_destroy_for_cxx(i0: usize) -> usize {
-    PersistentRegionBase::destroy(i0 as *mut PersistentRegionBase);
+    PersistentRegionBase::destroy(rt::this(Ptr::new(i0 as *mut PersistentRegionBase)));
     0
 }
 
 pub unsafe fn persistent_region_base_clear_all_used_nodes_for_cxx_as_cross_thread_persistent_base(i0: usize) -> usize {
-    PersistentRegionBase::clear_all_used_nodes_as::<CrossThreadPersistentBase>(i0 as *mut PersistentRegionBase);
+    PersistentRegionBase::clear_all_used_nodes_as_cross_thread_persistent_base(rt::this(Ptr::new(
+        i0 as *mut PersistentRegionBase,
+    )));
     0
 }
 
 pub unsafe fn persistent_region_base_clear_all_used_nodes_for_cxx_as_persistent_base(i0: usize) -> usize {
-    PersistentRegionBase::clear_all_used_nodes_as::<PersistentBase>(i0 as *mut PersistentRegionBase);
+    PersistentRegionBase::clear_all_used_nodes_as_persistent_base(rt::this(Ptr::new(i0 as *mut PersistentRegionBase)));
     0
 }
 
 pub unsafe fn persistent_region_base_clear_all_used_nodes_for_cxx(i0: usize) -> usize {
-    PersistentRegionBase::clear_all_used_nodes(i0 as *mut PersistentRegionBase);
+    PersistentRegionBase::clear_all_used_nodes(rt::this(Ptr::new(i0 as *mut PersistentRegionBase)));
     0
 }
 
 pub unsafe fn persistent_region_base_nodes_in_use_for_cxx(i0: usize) -> usize {
-    let r = PersistentRegionBase::nodes_in_use(i0 as *const PersistentRegionBase);
+    let r = PersistentRegionBase::nodes_in_use(rt::this(Ptr::new(i0 as *mut PersistentRegionBase)));
     r as usize
 }
 
 pub unsafe fn persistent_region_base_refill_free_list_for_cxx(i0: usize) -> usize {
-    PersistentRegionBase::refill_free_list(i0 as *mut PersistentRegionBase);
+    PersistentRegionBase::refill_free_list(rt::this(Ptr::new(i0 as *mut PersistentRegionBase)));
     0
+}
+
+impl PersistentRegionBase {
+    pub unsafe fn refill_free_list_and_allocate_node(
+        &self,
+        owner: Ptr<rt::c_void>,
+        trace: Option<unsafe extern "C" fn(*mut RootVisitor, *const rt::c_void)>,
+    ) -> Ptr<PersistentNode> {
+        self.refill_free_list();
+        let node = self.try_allocate_node_from_free_list(owner, trace);
+        node
+    }
 }
 
 pub unsafe fn persistent_region_base_refill_free_list_and_allocate_node_for_cxx(
@@ -48,42 +65,33 @@ pub unsafe fn persistent_region_base_refill_free_list_and_allocate_node_for_cxx(
     i2: usize,
 ) -> usize {
     let r = PersistentRegionBase::refill_free_list_and_allocate_node(
-        i0 as *mut PersistentRegionBase,
-        i1 as *mut rt::c_void,
+        rt::this(Ptr::new(i0 as *mut PersistentRegionBase)),
+        Ptr::new(i1 as *mut rt::c_void),
         rt::fn_from_word::<Option<unsafe extern "C" fn(*mut RootVisitor, *const rt::c_void)>>(i2),
     );
-    r as usize
-}
-
-impl PersistentRegionBase {
-    pub unsafe fn refill_free_list_and_allocate_node(
-        this: *mut Self,
-        owner: *mut rt::c_void,
-        trace: Option<unsafe extern "C" fn(*mut RootVisitor, *const rt::c_void)>,
-    ) -> *mut PersistentNode {
-        Self::refill_free_list(this);
-        let node = Self::try_allocate_node_from_free_list(this, owner, trace);
-        node
-    }
+    r.raw() as usize
 }
 
 pub unsafe fn persistent_region_base_iterate_for_cxx(i0: usize, i1: usize) -> usize {
-    PersistentRegionBase::iterate(i0 as *mut PersistentRegionBase, i1 as *mut RootVisitor);
+    PersistentRegionBase::iterate(
+        rt::this(Ptr::new(i0 as *mut PersistentRegionBase)),
+        Ptr::new(i1 as *mut RootVisitor),
+    );
     0
 }
 
 pub unsafe fn persistent_region_is_creation_thread_for_cxx(i0: usize) -> usize {
-    let r = PersistentRegion::is_creation_thread(i0 as *mut PersistentRegion);
+    let r = PersistentRegion::is_creation_thread(rt::this(Ptr::new(i0 as *mut PersistentRegion)));
     r as usize
 }
 
 pub unsafe fn persistent_region_lock_construct_for_cxx(i0: usize) -> usize {
-    PersistentRegionLock::construct(i0 as *mut PersistentRegionLock);
+    PersistentRegionLock::construct(rt::this(Ptr::new(i0 as *mut PersistentRegionLock)));
     0
 }
 
 pub unsafe fn persistent_region_lock_destroy_for_cxx(i0: usize) -> usize {
-    PersistentRegionLock::destroy(i0 as *mut PersistentRegionLock);
+    PersistentRegionLock::destroy(rt::this(Ptr::new(i0 as *mut PersistentRegionLock)));
     0
 }
 
@@ -94,28 +102,31 @@ pub unsafe fn persistent_region_lock_assert_locked_for_cxx() -> usize {
 
 pub unsafe fn cross_thread_persistent_region_construct_for_cxx(i0: usize, i1: usize) -> usize {
     CrossThreadPersistentRegion::construct(
-        i0 as *mut CrossThreadPersistentRegion,
-        i1 as *const FatalOutOfMemoryHandler,
+        rt::this(Ptr::new(i0 as *mut CrossThreadPersistentRegion)),
+        Ptr::new(i1 as *mut FatalOutOfMemoryHandler),
     );
     0
 }
 
 pub unsafe fn cross_thread_persistent_region_destroy_for_cxx(i0: usize) -> usize {
-    CrossThreadPersistentRegion::destroy(i0 as *mut CrossThreadPersistentRegion);
+    CrossThreadPersistentRegion::destroy(rt::this(Ptr::new(i0 as *mut CrossThreadPersistentRegion)));
     0
 }
 
 pub unsafe fn cross_thread_persistent_region_iterate_for_cxx(i0: usize, i1: usize) -> usize {
-    CrossThreadPersistentRegion::iterate(i0 as *mut CrossThreadPersistentRegion, i1 as *mut RootVisitor);
+    CrossThreadPersistentRegion::iterate(
+        rt::this(Ptr::new(i0 as *mut CrossThreadPersistentRegion)),
+        Ptr::new(i1 as *mut RootVisitor),
+    );
     0
 }
 
 pub unsafe fn cross_thread_persistent_region_nodes_in_use_for_cxx(i0: usize) -> usize {
-    let r = CrossThreadPersistentRegion::nodes_in_use(i0 as *const CrossThreadPersistentRegion);
+    let r = CrossThreadPersistentRegion::nodes_in_use(rt::this(Ptr::new(i0 as *mut CrossThreadPersistentRegion)));
     r as usize
 }
 
 pub unsafe fn cross_thread_persistent_region_clear_all_used_nodes_for_cxx(i0: usize) -> usize {
-    CrossThreadPersistentRegion::clear_all_used_nodes(i0 as *mut CrossThreadPersistentRegion);
+    CrossThreadPersistentRegion::clear_all_used_nodes(rt::this(Ptr::new(i0 as *mut CrossThreadPersistentRegion)));
     0
 }

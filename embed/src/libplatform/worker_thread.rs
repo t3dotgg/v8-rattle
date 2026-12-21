@@ -10,14 +10,14 @@ use crate::include::v8_platform::TaskVtable;
 
 impl WorkerThread {
     /// Thread implementation.
-    pub unsafe fn run(this: *mut Self) {
+    pub unsafe fn run(&self) {
         loop {
-            rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = TaskQueue::get_next((*this).queue));
+            rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = self.queue.get_next());
             if !task.to_bool() {
                 break;
             }
             let object = task.arrow();
-            ((**(object as *const *const TaskVtable)).run)(object);
+            ((*object.cast::<Ptr<TaskVtable>>()).run)(object.raw());
         }
     }
 }

@@ -15,10 +15,10 @@ use crate::imports::{
     __compare, __dereference, __extension, __filename, __increment, __libcpp_verbose_abort, __root_directory, __status,
     construct_with_path,
 };
-use crate::include::v8_maybe::{Dtor, NewWithZone};
+use crate::include::v8_maybe::NewWithZone;
 use crate::lib::chrono::{FilesystemClock, duration, time_point};
 use crate::lib::iomanip::print_i8_quoted_output_proxy;
-use crate::lib::memory::{allocator, eq_shared_ptr, shared_ptr};
+use crate::lib::memory::{allocator, eq_value, shared_ptr};
 use crate::lib::ostream::ostream;
 use crate::lib::ratio::nano;
 use crate::lib::string::{CharTraitsI8, string};
@@ -33,6 +33,7 @@ use crate::imports::{
     __copy, __create_directories, __dereference_2, __increment_2, __parent_path, __remove, __remove_all, __rename,
     __stem, __temp_directory_path, construct_with_path_and_opt,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 pub type copy_options = u16;
 pub mod copy_options_ {
@@ -82,41 +83,36 @@ pub struct __cached_data {
 
 impl directory_entry {
     #[inline]
-    pub unsafe fn path(this: *const Self) -> *const path { &raw const (*this).__p }
+    pub unsafe fn path(&self) -> Ptr<path> { self.__p.p() }
 
     #[inline]
-    pub unsafe fn to_path(this: *const Self) -> *const path { &raw const (*this).__p }
+    pub unsafe fn to_path(&self) -> Ptr<path> { self.__p.p() }
 
     #[inline]
-    pub unsafe fn is_directory(this: *const Self) -> bool {
-        Self::__get_ft(this, ptr::null_mut()) == file_type_::DIRECTORY
-    }
+    pub unsafe fn is_directory(&self) -> bool { self.__get_ft(Ptr::null()) == file_type_::DIRECTORY }
 
     #[inline]
-    pub unsafe fn is_regular_file(this: *const Self) -> bool {
-        Self::__get_ft(this, ptr::null_mut()) == file_type_::REGULAR
-    }
+    pub unsafe fn is_regular_file(&self) -> bool { self.__get_ft(Ptr::null()) == file_type_::REGULAR }
 
     #[inline]
-    pub unsafe fn __get_ft(this: *const Self, __ec: *mut error_code) -> file_type {
-        match (*this).__data.__cache_type {
+    pub unsafe fn __get_ft(&self, __ec: Ptr<error_code>) -> file_type {
+        match self.__data.__cache_type {
             Self::EMPTY | Self::ITER_SYMLINK | Self::ITER_CACHED_SYMLINK | Self::REFRESH_SYMLINK_UNRESOLVED => {
-                return {
-                    rt::local!(file_status, t = __status(&raw const (*this).__p, __ec));
-                    file_status::type_(t)
-                };
+                rt::local!(t, file_status);
+                __status(t.raw(), self.__p.p().raw(), __ec.raw());
+                return t.type_();
             }
             Self::ITER_CACHED_NON_SYMLINK
             | Self::ITER_NON_SYMLINK
             | Self::REFRESH_NON_SYMLINK
             | Self::REFRESH_SYMLINK => {
-                let st = file_status::new((*this).__data.__type, perms_::UNKNOWN);
-                if !__ec.is_null() && !exists(&mut { st }) {
-                    *__ec = make_error_code(errc_::NO_SUCH_FILE_OR_DIRECTORY);
+                let st = file_status::new(self.__data.__type, perms_::UNKNOWN);
+                if !__ec.is_null() && !exists(Ptr::to(&mut { st })) {
+                    *__ec.m() = make_error_code(errc_::NO_SUCH_FILE_OR_DIRECTORY);
                 } else if !__ec.is_null() {
-                    error_code::clear(__ec);
+                    __ec.clear();
                 }
-                return (*this).__data.__type;
+                return self.__data.__type;
             }
             _ => {}
         }
@@ -133,57 +129,53 @@ pub struct directory_iterator {
 impl directory_iterator {
     /// ctor & dtor
     #[inline]
-    pub unsafe fn new() -> Self { Self { __imp: <shared_ptr<__dir_stream>>::new() } }
+    pub unsafe fn new() -> Self { Self { __imp: shared_ptr::new() } }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __p: *const path) {
-        construct_with_path(this, __p, ptr::null_mut(), directory_options_::NONE);
+    pub unsafe fn construct(&self, __p: Ptr<path>) {
+        construct_with_path(self.p().raw(), __p.raw(), ptr::null_mut(), directory_options_::NONE);
     }
 
     #[inline]
     pub unsafe fn new_copy(other: Self) -> Self { Self { __imp: shared_ptr::new_copy(other.__imp) } }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { __imp: <shared_ptr<__dir_stream>>::new_move(&raw mut (*other).__imp) }
-    }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { __imp: shared_ptr::new_move(other.__imp.p()) } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).__imp); }
+    pub unsafe fn destroy(&self) { self.__imp.destroy(); }
 
     #[inline]
-    pub unsafe fn deref(this: *const Self) -> *const directory_entry {
+    pub unsafe fn deref(&self) -> Ptr<directory_entry> {
         // Note: this check duplicates a check in `__dereference()`.
-        rt::check!((*this).__imp.to_bool(), __libcpp_verbose_abort(c"%s".as_ptr(), c"directory_iterator.h:77: libc++ Hardening assertion __imp_ failed: The end iterator cannot be dereferenced\n".as_ptr()));
-        __dereference(this)
+        rt::check!(self.__imp.to_bool(), __libcpp_verbose_abort(c"%s".as_ptr(), c"directory_iterator.h:77: libc++ Hardening assertion __imp_ failed: The end iterator cannot be dereferenced\n".as_ptr() as *mut i8));
+        Ptr::new(__dereference(self.p().raw()))
     }
 
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self { __increment(this, ptr::null_mut()) }
+    pub unsafe fn inc(&self) -> Ptr<Self> { Ptr::new(__increment(self.p().raw(), ptr::null_mut())) }
 }
 
 impl rt::Destroy for directory_iterator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut directory_iterator) { directory_iterator::destroy(this) }
+    unsafe fn destroy(this: *mut directory_iterator) { directory_iterator::destroy(&*this) }
 }
 
 #[inline]
-pub unsafe fn eq(__lhs: directory_iterator, __rhs: directory_iterator) -> bool {
-    eq_shared_ptr(__lhs.__imp, __rhs.__imp)
-}
+pub unsafe fn eq(__lhs: directory_iterator, __rhs: directory_iterator) -> bool { eq_value(__lhs.__imp, __rhs.__imp) }
 
 #[inline]
 pub unsafe fn ne(__lhs: directory_iterator, __rhs: directory_iterator) -> bool { !eq(__lhs, __rhs) }
 
 #[inline]
 pub unsafe fn begin(mut __iter: directory_iterator) -> directory_iterator {
-    let _iter = rt::guard(&raw mut __iter);
-    directory_iterator::new_move(&raw mut __iter)
+    let _iter = rt::guard(__iter.p());
+    directory_iterator::new_move(__iter.p())
 }
 
 #[inline]
 pub unsafe fn end(mut p1: directory_iterator) -> directory_iterator {
-    let _unnamed = rt::guard(&raw mut p1);
+    let _unnamed = rt::guard(p1.p());
     directory_iterator::new()
 }
 
@@ -207,7 +199,7 @@ impl file_status {
 
     /// observers
     #[inline]
-    pub unsafe fn type_(this: *const Self) -> file_type { (*this).__ft }
+    pub unsafe fn type_(&self) -> file_type { self.__ft }
 }
 
 /// On Windows, the library never identifies files as block, character, fifo
@@ -228,69 +220,75 @@ pub mod file_type_ {
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn copy(__from: *const path, __to: *const path, __opt: copy_options, __ec: *mut error_code) {
-    __copy(__from, __to, __opt, __ec);
+pub unsafe fn copy(__from: Ptr<path>, __to: Ptr<path>, __opt: copy_options, __ec: Ptr<error_code>) {
+    __copy(__from.raw(), __to.raw(), __opt, __ec.raw());
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn create_directories(__p: *const path) -> bool { __create_directories(__p, ptr::null_mut()) }
+pub unsafe fn create_directories(__p: Ptr<path>) -> bool { __create_directories(__p.raw(), ptr::null_mut()) }
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn create_directories_with_ec(__p: *const path, __ec: *mut error_code) -> bool {
-    __create_directories(__p, __ec)
+pub unsafe fn create_directories_with_ec(__p: Ptr<path>, __ec: Ptr<error_code>) -> bool {
+    __create_directories(__p.raw(), __ec.raw())
 }
 
 #[inline]
-pub unsafe fn status_known(__s: *mut file_status) -> bool { file_status::type_(__s) != file_type_::NONE }
+pub unsafe fn status_known(__s: Ptr<file_status>) -> bool { __s.type_() != file_type_::NONE }
 
 #[inline]
-pub unsafe fn exists(__s: *mut file_status) -> bool {
-    status_known(&mut { *__s }) && file_status::type_(__s) != file_type_::NOT_FOUND
+pub unsafe fn exists(__s: Ptr<file_status>) -> bool {
+    status_known(Ptr::to(&mut { *__s })) && __s.type_() != file_type_::NOT_FOUND
 }
 
 #[inline]
-pub unsafe fn exists_path(__p: *const path) -> bool {
-    rt::local!(file_status, t = __status(__p, ptr::null_mut()));
+pub unsafe fn exists_path(__p: Ptr<path>) -> bool {
+    rt::local!(t, file_status);
+    __status(t.raw(), __p.raw(), ptr::null_mut());
     exists(t)
 }
 
 #[inline]
-pub unsafe fn is_directory(__s: *mut file_status) -> bool { file_status::type_(__s) == file_type_::DIRECTORY }
+pub unsafe fn is_directory(__s: Ptr<file_status>) -> bool { __s.type_() == file_type_::DIRECTORY }
 
 #[inline]
-pub unsafe fn is_directory_path(__p: *const path) -> bool {
-    rt::local!(file_status, t = __status(__p, ptr::null_mut()));
+pub unsafe fn is_directory_path(__p: Ptr<path>) -> bool {
+    rt::local!(t, file_status);
+    __status(t.raw(), __p.raw(), ptr::null_mut());
     is_directory(t)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn remove_all(__p: *const path, __ec: *mut error_code) -> usize { __remove_all(__p, __ec) }
+pub unsafe fn remove_all(__p: Ptr<path>, __ec: Ptr<error_code>) -> usize { __remove_all(__p.raw(), __ec.raw()) }
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn remove(__p: *const path, __ec: *mut error_code) -> bool { __remove(__p, __ec) }
+pub unsafe fn remove(__p: Ptr<path>, __ec: Ptr<error_code>) -> bool { __remove(__p.raw(), __ec.raw()) }
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn rename(__from: *const path, __to: *const path, __ec: *mut error_code) { __rename(__from, __to, __ec); }
+pub unsafe fn rename(__from: Ptr<path>, __to: Ptr<path>, __ec: Ptr<error_code>) {
+    __rename(__from.raw(), __to.raw(), __ec.raw());
+}
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn temp_directory_path(ret: *mut path, __ec: *mut error_code) { __temp_directory_path(ret, __ec); }
+pub unsafe fn temp_directory_path(ret: Ptr<path>, __ec: Ptr<error_code>) {
+    __temp_directory_path(ret.raw(), __ec.raw());
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __is_pathable_char_array<_Source, _DS = _Source> {
+pub struct __is_pathable_char_array<_Source> {
     pub _empty: u8,
-    pub _of: PhantomData<(_Source, _DS)>,
+    pub _of: PhantomData<_Source>,
 }
 
-impl<_Source: Copy, _DS: Copy> __is_pathable_char_array<_Source, _DS> {
+impl<_Source: Copy> __is_pathable_char_array<_Source> {
     #[inline]
-    pub unsafe fn __range_end(__b: *const i8) -> *const i8 {
+    pub unsafe fn __range_end(__b: Ptr<i8>) -> Ptr<i8> {
         let sentinel: i8 = 0;
         let mut e = __b;
         while *e != sentinel {
@@ -308,40 +306,33 @@ pub struct PathCVT {
 
 impl PathCVT {
     #[inline]
-    pub unsafe fn __append_range(__dest: *mut string, __b: *const i8, __e: *const i8) {
-        string::append_with_last_str(__dest, __b, __e);
+    pub unsafe fn __append_range(__dest: Ptr<string>, __b: Ptr<i8>, __e: Ptr<i8>) {
+        __dest.append_with_last_str(__b, __e);
     }
 
     #[inline]
-    pub unsafe fn __append_source_i8(__dest: *mut string, __s: *mut i8) {
-        Self::__append_range(__dest, __s, <__is_pathable_char_array<*mut i8>>::__range_end(__s));
+    pub unsafe fn __append_source(__dest: Ptr<string>, __s: Ptr<i8>) {
+        Self::__append_range(__dest, __s, __is_pathable_char_array::<Ptr<i8>>::__range_end(__s));
     }
 
     #[inline]
-    pub unsafe fn __append_source<const N: usize>(__dest: *mut string, __s: *const [i8; N]) {
-        Self::__append_range(
-            __dest,
-            __s as *const i8,
-            __is_pathable_char_array::<[i8; N], *mut i8>::__range_end(__s as *const i8),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn __append_source_str(__dest: *mut string, __s: *const i8) {
-        Self::__append_range(__dest, __s, <__is_pathable_char_array<*const i8>>::__range_end(__s));
+    pub unsafe fn __append_source_i8<const N: usize>(__dest: Ptr<string>, __s: Ptr<[i8; N]>) {
+        Self::__append_range(__dest, __s.cast(), __is_pathable_char_array::<[i8; N]>::__range_end(__s.cast()));
     }
 }
 
-rt::forward!(PathCVT as AppendSource<*mut i8, *mut i8>: __append_source(__dest: *mut string, __s: *mut i8) = Self::__append_source_i8);
-
-impl<const N: usize> AppendSource<*const [i8; N], [i8; N]> for PathCVT {
+impl AppendSource<Ptr<i8>, Ptr<i8>> for PathCVT {
     #[inline(always)]
-    unsafe fn __append_source(__dest: *mut string, __s: *const [i8; N]) { PathCVT::__append_source::<N>(__dest, __s) }
+    unsafe fn __append_source(__dest: Ptr<string>, __s: Ptr<i8>) { PathCVT::__append_source(__dest, __s) }
 }
 
-rt::forward!(PathCVT as AppendSource<*const i8, *const i8>: __append_source(__dest: *mut string, __s: *const i8) = Self::__append_source_str);
+impl<const N: usize> AppendSource<Ptr<[i8; N]>, [i8; N]> for PathCVT {
+    #[inline(always)]
+    unsafe fn __append_source(__dest: Ptr<string>, __s: Ptr<[i8; N]>) { PathCVT::__append_source_i8::<N>(__dest, __s) }
+}
+
 #[cfg(feature = "unittests")]
-rt::forward!(PathCVT as AppendSource<string_view, string_view>: __append_source(__dest: *mut string, __s: string_view) = Self::__append_source_string_view);
+rt::forward!(PathCVT as AppendSource<string_view, string_view>: __append_source(__dest: Ptr<string>, __s: string_view) = Self::__append_source_string_view);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -357,39 +348,39 @@ impl path {
     pub unsafe fn new() -> Self { Self { __pn: string::new() } }
 
     #[inline]
-    pub unsafe fn new_copy(__p: *const Self) -> Self { Self { __pn: string::new_copy(&raw const (*__p).__pn) } }
+    pub unsafe fn new_copy(__p: Ptr<Self>) -> Self { Self { __pn: string::new_copy(__p.__pn.p()) } }
 
     #[inline]
-    pub unsafe fn new_move(__p: *mut Self) -> Self { Self { __pn: string::new_move(&raw mut (*__p).__pn) } }
+    pub unsafe fn new_move(__p: Ptr<Self>) -> Self { Self { __pn: string::new_move(__p.__pn.p()) } }
 
     #[inline]
-    pub unsafe fn from_string(__s: *mut string) -> Self { Self { __pn: string::new_move(__s) } }
+    pub unsafe fn from_string(__s: Ptr<string>) -> Self { Self { __pn: string::new_move(__s) } }
 
     #[inline]
-    pub unsafe fn construct<_Source: Copy, T: Copy>(this: *mut Self, __src: T)
+    pub unsafe fn construct<_Source: Copy, T: Copy>(&self, __src: T)
     where
         PathCVT: AppendSource<T, _Source>,
     {
-        (*this).__pn = string::new();
-        <PathCVT as AppendSource<T, _Source>>::__append_source(&raw mut (*this).__pn, __src);
+        self.m().__pn = string::new();
+        <PathCVT as AppendSource<T, _Source>>::__append_source(self.__pn.p(), __src);
     }
 
     #[inline]
-    pub unsafe fn assign_2<_Source: Copy>(this: *mut Self, __src: *const _Source) -> *mut Self
+    pub unsafe fn assign_2<_Source: Copy>(&self, __src: Ptr<_Source>) -> Ptr<Self>
     where
         PathCVT: AppendSource<_Source, _Source>,
     {
-        Self::assign(this, __src)
+        self.assign(__src)
     }
 
     #[inline]
-    pub unsafe fn assign<_Source: Copy>(this: *mut Self, __src: *const _Source) -> *mut Self
+    pub unsafe fn assign<_Source: Copy>(&self, __src: Ptr<_Source>) -> Ptr<Self>
     where
         PathCVT: AppendSource<_Source, _Source>,
     {
-        string::clear(&raw mut (*this).__pn);
-        <PathCVT as AppendSource<_Source, _Source>>::__append_source(&raw mut (*this).__pn, *__src);
-        this
+        self.__pn.clear();
+        <PathCVT as AppendSource<_Source, _Source>>::__append_source(self.__pn.p(), *__src);
+        self.p()
     }
 
     // #if _LIBCPP_HAS_LOCALIZATION
@@ -402,116 +393,130 @@ impl path {
     // #endif
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).__pn); }
+    pub unsafe fn destroy(&self) { self.__pn.destroy(); }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, __p: *mut Self) -> *mut Self {
-        string::assign_move(&raw mut (*this).__pn, &raw mut (*__p).__pn);
-        this
+    pub unsafe fn assign_move(&self, __p: Ptr<Self>) -> Ptr<Self> {
+        self.__pn.assign_move(__p.__pn.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn div_assign(this: *mut Self, __p: *const Self) -> *mut Self {
-        if Self::is_absolute(__p) {
-            string::assign_str_str_2(&raw mut (*this).__pn, &raw const (*__p).__pn);
-            return this;
+    pub unsafe fn div_assign(&self, __p: Ptr<Self>) -> Ptr<Self> {
+        if __p.is_absolute() {
+            self.__pn.assign_str_str_2(__p.__pn.p());
+            return self.p();
         }
-        if Self::has_filename(this) {
-            string::add_assign_i8(&raw mut (*this).__pn, Self::PREFERRED_SEPARATOR);
+        if self.has_filename() {
+            self.__pn.add_assign_i8(Self::PREFERRED_SEPARATOR);
         }
-        string::add_assign(&raw mut (*this).__pn, Self::native(__p));
-        this
+        self.__pn.add_assign(__p.native());
+        self.p()
     }
 }
 
 #[inline]
-pub unsafe fn eq_path(__lhs: *const path, __rhs: *const path) -> bool {
-    __compare(__lhs, string::to_basic_string_view(&raw const (*__rhs).__pn)) == 0
+pub unsafe fn eq_path(__lhs: Ptr<path>, __rhs: Ptr<path>) -> bool {
+    __compare(__lhs.raw(), rt::same_bytes(__rhs.__pn.to_basic_string_view())) == 0
 }
 
 #[inline]
-pub unsafe fn div(ret: *mut path, __lhs: *const path, __rhs: *const path) {
-    *ret = path::new_copy(__lhs);
+pub unsafe fn div(ret: Ptr<path>, __lhs: Ptr<path>, __rhs: Ptr<path>) {
+    *ret.m() = path::new_copy(__lhs);
     let _result = rt::guard(ret);
-    path::div_assign(ret, __rhs);
+    ret.div_assign(__rhs);
     core::mem::forget(_result);
 }
 
 impl path {
     /// native format observers
     #[inline]
-    pub unsafe fn native(this: *const Self) -> *const string { &raw const (*this).__pn }
+    pub unsafe fn native(&self) -> Ptr<string> { self.__pn.p() }
 
     #[inline]
-    pub unsafe fn c_str(this: *const Self) -> *const i8 { string::c_str_i8(&raw const (*this).__pn) }
+    pub unsafe fn c_str(&self) -> Ptr<i8> { self.__pn.c_str() }
 
     #[inline]
-    pub unsafe fn string(ret: *mut string, this: *const Self) { *ret = string::new_copy(&raw const (*this).__pn); }
+    pub unsafe fn string(&self, ret: Ptr<string>) { *ret.m() = string::new_copy(self.__pn.p()); }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn parent_path(ret: *mut Self, this: *const Self) {
-        *ret = {
-            Self::from_string(
-                &mut rt::scoped(string::with_string_view(__parent_path(this), rt::zeroed!(allocator<i8>))).0,
-            )
+    pub unsafe fn parent_path(&self, ret: Ptr<Self>) {
+        *ret.m() = {
+            Self::from_string(Ptr::to(
+                &mut rt::scoped(string::with_string_view(
+                    rt::same_bytes(__parent_path(self.p().raw())),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            ))
         };
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn stem(ret: *mut Self, this: *const Self) {
-        *ret = {
-            Self::from_string(&mut rt::scoped(string::with_string_view(__stem(this), rt::zeroed!(allocator<i8>))).0)
+    pub unsafe fn stem(&self, ret: Ptr<Self>) {
+        *ret.m() = {
+            Self::from_string(Ptr::to(
+                &mut rt::scoped(string::with_string_view(
+                    rt::same_bytes(__stem(self.p().raw())),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            ))
         };
     }
 
     #[inline]
-    pub unsafe fn extension(ret: *mut Self, this: *const Self) {
-        *ret = {
-            Self::from_string(
-                &mut rt::scoped(string::with_string_view(__extension(this), rt::zeroed!(allocator<i8>))).0,
-            )
+    pub unsafe fn extension(&self, ret: Ptr<Self>) {
+        *ret.m() = {
+            Self::from_string(Ptr::to(
+                &mut rt::scoped(string::with_string_view(
+                    rt::same_bytes(__extension(self.p().raw())),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            ))
         };
     }
 
     /// query
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { string::empty(&raw const (*this).__pn) }
+    pub unsafe fn empty(&self) -> bool { self.__pn.empty() }
 
     #[inline]
-    pub unsafe fn has_root_directory(this: *const Self) -> bool { !__root_directory(this).empty() }
+    pub unsafe fn has_root_directory(&self) -> bool {
+        !rt::same_bytes::<_, string_view>(__root_directory(self.p().raw())).empty()
+    }
 
     #[inline]
-    pub unsafe fn has_filename(this: *const Self) -> bool { !__filename(this).empty() }
+    pub unsafe fn has_filename(&self) -> bool { !rt::same_bytes::<_, string_view>(__filename(self.p().raw())).empty() }
 
     #[inline]
-    pub unsafe fn is_absolute(this: *const Self) -> bool { Self::has_root_directory(this) }
+    pub unsafe fn is_absolute(&self) -> bool { self.has_root_directory() }
 
     #[inline]
-    pub unsafe fn is_relative(this: *const Self) -> bool { !Self::is_absolute(this) }
+    pub unsafe fn is_relative(&self) -> bool { !self.is_absolute() }
 }
 
 #[inline]
-pub unsafe fn print_path(__os: *mut ostream, __p: *const path) -> *mut ostream {
-    print_i8_quoted_output_proxy(__os, &quoted(path::native(__p), b'"' as i8, 92));
+pub unsafe fn print_path(__os: Ptr<ostream>, __p: Ptr<path>) -> Ptr<ostream> {
+    print_i8_quoted_output_proxy(__os, Ptr::to(&mut quoted(__p.native(), b'"' as i8, 92)));
     __os
 }
 
 impl rt::Destroy for path {
     #[inline(always)]
-    unsafe fn destroy(this: *mut path) { path::destroy(this) }
+    unsafe fn destroy(this: *mut path) { path::destroy(&*this) }
 }
 
-rt::forward!(path as NewWithZone<*const path, (), false, (), (), false>: new(__p: *const Self) -> Self = Self::new_copy);
-rt::forward!(path as NewWithZone<*mut path, (), false, (), (), false>: new(__p: *mut Self) -> Self = Self::new_move);
+rt::forward!(path as NewWithZone<Ptr<path>, false, (), (), (), false>: new(__p: Ptr<path>) -> Self = Self::new_copy);
 
 pub trait AppendSource<T, _Source>: Sized {
-    unsafe fn __append_source(__dest: *mut string, __s: T);
+    unsafe fn __append_source(__dest: Ptr<string>, __s: T);
 }
 
-rt::forward!(path as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-rt::forward!(*mut ostream as OpShl<path, i8, CharTraitsI8>: op_shl(__os: Self, __p: *const path) -> Self = print_path);
+rt::forward!(Ptr<ostream> as OpShl<path, i8, CharTraitsI8>: op_shl(__os: Self, __p: Ptr<path>) -> Self = print_path);
 
 /// On Windows, these permission bits map to one single readonly flag per
 /// file, and the executable bit is always returned as set. When setting
@@ -553,53 +558,53 @@ pub struct recursive_directory_iterator {
 impl recursive_directory_iterator {
     /// constructors and destructor
     #[inline]
-    pub unsafe fn new() -> Self { Self { __imp: <shared_ptr<__shared_imp>>::new(), __rec: false } }
+    pub unsafe fn new() -> Self { Self { __imp: shared_ptr::new(), __rec: false } }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __p: *const path, __xoptions: directory_options) {
-        construct_with_path_and_opt(this, __p, __xoptions, ptr::null_mut());
+    pub unsafe fn construct(&self, __p: Ptr<path>, __xoptions: directory_options) {
+        construct_with_path_and_opt(self.p().raw(), __p.raw(), __xoptions, ptr::null_mut());
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { __imp: shared_ptr::new_copy((*other).__imp), __rec: (*other).__rec }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { __imp: shared_ptr::new_copy(other.__imp), __rec: other.__rec }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { __imp: <shared_ptr<__shared_imp>>::new_move(&raw mut (*other).__imp), __rec: (*other).__rec }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { __imp: shared_ptr::new_move(other.__imp.p()), __rec: other.__rec }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).__imp); }
+    pub unsafe fn destroy(&self) { self.__imp.destroy(); }
 
     #[inline]
-    pub unsafe fn deref(this: *const Self) -> *const directory_entry { __dereference_2(this) }
+    pub unsafe fn deref(&self) -> Ptr<directory_entry> { Ptr::new(__dereference_2(self.p().raw())) }
 
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self { __increment_2(this, ptr::null_mut()) }
+    pub unsafe fn inc(&self) -> Ptr<Self> { Ptr::new(__increment_2(self.p().raw(), ptr::null_mut())) }
 }
 
 #[cfg(feature = "unittests")]
 impl rt::Destroy for recursive_directory_iterator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut recursive_directory_iterator) { recursive_directory_iterator::destroy(this) }
+    unsafe fn destroy(this: *mut recursive_directory_iterator) { recursive_directory_iterator::destroy(&*this) }
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn eq_recursive_directory_iterator(
-    __lhs: *const recursive_directory_iterator,
-    __rhs: *const recursive_directory_iterator,
+    __lhs: Ptr<recursive_directory_iterator>,
+    __rhs: Ptr<recursive_directory_iterator>,
 ) -> bool {
-    eq_shared_ptr((*__lhs).__imp, (*__rhs).__imp)
+    eq_value(__lhs.__imp, __rhs.__imp)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn ne_recursive_directory_iterator(
-    __lhs: *const recursive_directory_iterator,
-    __rhs: *const recursive_directory_iterator,
+    __lhs: Ptr<recursive_directory_iterator>,
+    __rhs: Ptr<recursive_directory_iterator>,
 ) -> bool {
     !eq_recursive_directory_iterator(__lhs, __rhs)
 }
@@ -609,13 +614,13 @@ pub unsafe fn ne_recursive_directory_iterator(
 pub unsafe fn begin_recursive_directory_iterator(
     mut __iter: recursive_directory_iterator,
 ) -> recursive_directory_iterator {
-    let _iter = rt::guard(&raw mut __iter);
-    recursive_directory_iterator::new_move(&raw mut __iter)
+    let _iter = rt::guard(__iter.p());
+    recursive_directory_iterator::new_move(__iter.p())
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn end_recursive_directory_iterator(mut p1: recursive_directory_iterator) -> recursive_directory_iterator {
-    let _unnamed = rt::guard(&raw mut p1);
+    let _unnamed = rt::guard(p1.p());
     recursive_directory_iterator::new()
 }

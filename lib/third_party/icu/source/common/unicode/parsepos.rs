@@ -18,6 +18,9 @@
 // From third_party/icu/source/common/unicode/parsepos.h
 
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // \file
 // \brief C++ API: Canonical Iterator
@@ -51,3 +54,5 @@ pub struct ParsePosition {
     /// The index at which a parse error occurred.
     pub error_index: i32,
 }
+
+rt::derives!(ParsePosition, base: UObject);

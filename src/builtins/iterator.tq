@@ -66,6 +66,84 @@ transitioning macro IteratorStepValue(
   }
 }
 
+// The iterator of an iterable, which isn't created as long as the iterable is a
+// fast array and no user code runs that could see the difference.
+struct LazyIterator {
+  // Returns the next element of the array. Jumps to HasIterator if {record} is
+  // the iterator to use.
+  macro NextElement(implicit context: Context)(): JSAny
+      labels Done, HasIterator {
+    typeswitch (this.array) {
+      case (Undefined): {
+        goto HasIterator;
+      }
+      case (array: JSArray): {
+        dcheck(Is<FastJSArrayWithNoCustomIteration>(array));
+        const index = this.nextIndex;
+        if (index >= UnsafeCast<Smi>(array.length)) goto Done;
+        this.nextIndex = index + 1;
+        const elements = UnsafeCast<FixedArray>(array.elements);
+        const element = elements.objects[index];
+        return element == TheHole ? Undefined : UnsafeCast<JSAny>(element);
+      }
+    }
+  }
+
+  // The array as long as there is no iterator.
+  array: JSArray|Undefined;
+  nextIndex: Smi;
+  record: IteratorRecord;
+}
+
+transitioning macro GetLazyIterator(
+    implicit context: Context)(iterable: JSAny): LazyIterator {
+  typeswitch (iterable) {
+    case (array: FastJSArrayWithNoCustomIteration): {
+      if (IsFastSmiOrTaggedElementsKind(array.map.elements_kind)) {
+        return LazyIterator{
+          array,
+          nextIndex: 0,
+          record: IteratorRecord {
+            object: array, next: Undefined
+          }
+        };
+      }
+    }
+    case (JSAny): {
+    }
+  }
+  return LazyIterator{
+    array: Undefined,
+    nextIndex: 0,
+    record: GetIterator(iterable)
+  };
+}
+
+// Makes sure that there is an iterator. If it has to be created, then it goes
+// on after the last element that NextElement() has returned. This has to be
+// called before user code runs, which could change the array or how to iterate
+// over it.
+transitioning macro EnsureIterator(
+    implicit context: Context)(lazy: LazyIterator): LazyIterator {
+  typeswitch (lazy.array) {
+    case (Undefined): {
+      return lazy;
+    }
+    case (array: JSArray): {
+      const context: NativeContext = LoadNativeContext(context);
+      const iterator =
+          CreateArrayIterator(array, IterationKind::kValues, lazy.nextIndex);
+      return LazyIterator{
+        array: Undefined,
+        nextIndex: 0,
+        record: IteratorRecord {
+          object: iterator, next: GetProperty(iterator, kNextString)
+        }
+      };
+    }
+  }
+}
+
 extern transitioning macro IteratorBuiltinsAssembler::IterableToList(
     implicit context: Context)(JSAny, JSAny): JSArray;
 

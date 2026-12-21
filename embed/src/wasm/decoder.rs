@@ -9,29 +9,30 @@ use super::*;
 
 impl Decoder {
     #[inline(never)]
-    pub unsafe fn verrorf(this: *mut Self, offset: u32, format: *const i8, va_: rt::Varargs) {
+    pub unsafe fn verrorf(&self, offset: u32, format: Ptr<i8>, va_: rt::Varargs) {
         // Only report the first error.
-        if !Self::ok(this) {
+        if !self.ok() {
             return;
         }
         rt::local!(buffer, array<i8, 256>);
         let mut args = rt::room!([__va_list_tag; 1]);
-        rt::va_start_of_any(&raw mut args as *mut rt::VaList, va_);
-        let len = vsnprintf(<span<i8>>::from_array_mut_i8(buffer), format, &raw mut args as *mut __va_list_tag);
+        rt::va_start_of_any(args.p().cast::<rt::VaList>(), va_);
+        let len = vsnprintf(span::from_array_mut(buffer), format, args.p().cast());
         check_lt!(0, len, c"0 < len");
-        WasmError::assign_move(
-            &raw mut (*this).error,
+        self.error.assign_move(Ptr::to(
             &mut rt::scoped(WasmError::with_offset(
                 offset,
-                &mut rt::scoped(string::with_value_and_n(
-                    array::<i8, 256>::data_mut_i8(buffer),
-                    len as usize,
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
+                Ptr::to(
+                    &mut rt::scoped(string::with_value_and_n(
+                        buffer.data_mut(),
+                        len as usize,
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                ),
             ))
             .0,
-        );
-        Self::dyn_on_first_error(this);
+        ));
+        self.dyn_on_first_error();
     }
 }

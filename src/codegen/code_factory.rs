@@ -11,11 +11,12 @@ use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::callable::Callable;
 use crate::src::common::globals::{ArgvMode, ConvertReceiverMode, ScopeType, TypeofMode};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::handles::handles::{DirectHandle, Handle_2};
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::code::Code;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::type_hints::StringAddFlags;
+use rt::{Place as _, Ptr, Text as _};
 
 /// For array_no_argument_constructor and array_single_argument_constructor.
 #[repr(u32)]
@@ -37,7 +38,7 @@ impl CodeFactory {
     /// can't be expressed in CallInterfaceDescriptor. Therefore only the code
     /// is exported here.
     pub unsafe fn runtime_c_entry(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         result_size: i32,
         switch_to_central_stack: bool,
     ) -> DirectHandle<Code> {
@@ -45,46 +46,46 @@ impl CodeFactory {
     }
 
     pub unsafe fn c_entry(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         result_size: i32,
         argv_mode: ArgvMode,
         builtin_exit_frame: bool,
         switch_to_central_stack: bool,
-    ) -> Handle<Code> {
+    ) -> Handle_2<Code> {
         let builtin = Builtins::CEntry(result_size, argv_mode, builtin_exit_frame, switch_to_central_stack);
-        Builtins::code_handle(Isolate::builtins(isolate), builtin)
+        isolate.builtins().code_handle(builtin)
     }
 
     /// Initial states for ICs.
-    pub unsafe fn load_global_ic(isolate: *mut Isolate, typeof_mode: TypeofMode) -> Callable {
+    pub unsafe fn load_global_ic(isolate: Ptr<Isolate>, typeof_mode: TypeofMode) -> Callable {
         Builtins::CallableFor(isolate, Builtins::LoadGlobalIC(typeof_mode))
     }
 
-    pub unsafe fn load_global_ic_in_optimized_code(isolate: *mut Isolate, typeof_mode: TypeofMode) -> Callable {
+    pub unsafe fn load_global_ic_in_optimized_code(isolate: Ptr<Isolate>, typeof_mode: TypeofMode) -> Callable {
         Builtins::CallableFor(isolate, Builtins::LoadGlobalICInOptimizedCode(typeof_mode))
     }
 
-    pub unsafe fn define_named_own_ic(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn define_named_own_ic(isolate: Ptr<Isolate>) -> Callable {
         Builtins::CallableFor(isolate, builtin::DefineNamedOwnICTrampoline)
     }
 
-    pub unsafe fn define_named_own_ic_in_optimized_code(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn define_named_own_ic_in_optimized_code(isolate: Ptr<Isolate>) -> Callable {
         Builtins::CallableFor(isolate, builtin::DefineNamedOwnIC)
     }
 
-    pub unsafe fn define_named_own_in_literal_ic(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn define_named_own_in_literal_ic(isolate: Ptr<Isolate>) -> Callable {
         Builtins::CallableFor(isolate, builtin::DefineNamedOwnInLiteralICTrampoline)
     }
 
-    pub unsafe fn define_named_own_in_literal_ic_in_optimized_code(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn define_named_own_in_literal_ic_in_optimized_code(isolate: Ptr<Isolate>) -> Callable {
         Builtins::CallableFor(isolate, builtin::DefineNamedOwnInLiteralIC)
     }
 
-    pub unsafe fn string_add(isolate: *mut Isolate, flags: StringAddFlags) -> Callable {
+    pub unsafe fn string_add(isolate: Ptr<Isolate>, flags: StringAddFlags) -> Callable {
         Builtins::CallableFor(isolate, Builtins::StringAdd(flags))
     }
 
-    pub unsafe fn fast_new_function_context(isolate: *mut Isolate, scope_type: ScopeType) -> Callable {
+    pub unsafe fn fast_new_function_context(isolate: Ptr<Isolate>, scope_type: ScopeType) -> Callable {
         match scope_type {
             ScopeType::EVAL_SCOPE => Builtins::CallableFor(isolate, builtin::FastNewFunctionContextEval),
             ScopeType::FUNCTION_SCOPE => Builtins::CallableFor(isolate, builtin::FastNewFunctionContextFunction),
@@ -92,12 +93,12 @@ impl CodeFactory {
         }
     }
 
-    pub unsafe fn call(isolate: *mut Isolate, mode: ConvertReceiverMode) -> Callable {
+    pub unsafe fn call(isolate: Ptr<Isolate>, mode: ConvertReceiverMode) -> Callable {
         Builtins::CallableFor(isolate, Builtins::Call(mode))
     }
 
     /// TODO(ishell): not used, remove.
-    pub unsafe fn call_with_feedback(isolate: *mut Isolate, mode: ConvertReceiverMode) -> Callable {
+    pub unsafe fn call_with_feedback(isolate: Ptr<Isolate>, mode: ConvertReceiverMode) -> Callable {
         match mode {
             ConvertReceiverMode::NullOrUndefined => {
                 Builtins::CallableFor(isolate, builtin::Call_ReceiverIsNullOrUndefined_WithFeedback)
@@ -109,42 +110,42 @@ impl CodeFactory {
         }
     }
 
-    pub unsafe fn call_with_array_like(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn call_with_array_like(isolate: Ptr<Isolate>) -> Callable {
         Builtins::CallableFor(isolate, builtin::CallWithArrayLike)
     }
 
-    pub unsafe fn call_with_spread(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn call_with_spread(isolate: Ptr<Isolate>) -> Callable {
         Builtins::CallableFor(isolate, builtin::CallWithSpread)
     }
 
-    pub unsafe fn call_function(isolate: *mut Isolate, mode: ConvertReceiverMode) -> Callable {
+    pub unsafe fn call_function(isolate: Ptr<Isolate>, mode: ConvertReceiverMode) -> Callable {
         Builtins::CallableFor(isolate, Builtins::CallFunction(mode))
     }
 
-    pub unsafe fn call_forward_varargs(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn call_forward_varargs(isolate: Ptr<Isolate>) -> Callable {
         Builtins::CallableFor(isolate, builtin::CallForwardVarargs)
     }
 
-    pub unsafe fn call_function_forward_varargs(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn call_function_forward_varargs(isolate: Ptr<Isolate>) -> Callable {
         Builtins::CallableFor(isolate, builtin::CallFunctionForwardVarargs)
     }
 
-    pub unsafe fn construct(isolate: *mut Isolate) -> Callable { Builtins::CallableFor(isolate, builtin::Construct) }
+    pub unsafe fn construct(isolate: Ptr<Isolate>) -> Callable { Builtins::CallableFor(isolate, builtin::Construct) }
 
-    pub unsafe fn construct_with_spread(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn construct_with_spread(isolate: Ptr<Isolate>) -> Callable {
         Builtins::CallableFor(isolate, builtin::ConstructWithSpread)
     }
 
-    pub unsafe fn construct_forward_varargs(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn construct_forward_varargs(isolate: Ptr<Isolate>) -> Callable {
         Builtins::CallableFor(isolate, builtin::ConstructForwardVarargs)
     }
 
-    pub unsafe fn construct_function_forward_varargs(isolate: *mut Isolate) -> Callable {
+    pub unsafe fn construct_function_forward_varargs(isolate: Ptr<Isolate>) -> Callable {
         Builtins::CallableFor(isolate, builtin::ConstructFunctionForwardVarargs)
     }
 
     pub unsafe fn array_no_argument_constructor(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         kind: ElementsKind,
         override_mode: AllocationSiteOverrideMode,
     ) -> Callable {
@@ -199,7 +200,7 @@ impl CodeFactory {
     }
 
     pub unsafe fn array_single_argument_constructor(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         kind: ElementsKind,
         override_mode: AllocationSiteOverrideMode,
     ) -> Callable {

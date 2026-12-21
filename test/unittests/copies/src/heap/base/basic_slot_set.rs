@@ -4,27 +4,32 @@
 //
 // From src/heap/base/basic-slot-set.h
 
-use crate::src::heap::base::basic_slot_set::{BasicSlotSet, BasicSlotSetBucket};
+use crate::src::heap::base::basic_slot_set::BasicSlotSet;
+use rt::{Place as _, Ptr, Text as _};
 
 impl BasicSlotSet<4> {
+    /// Converts the slot offset into bucket index.
+    #[inline]
+    // DCHECK(is_aligned(slot_offset, SlotGranularity));
+    pub unsafe fn bucket_for_slot(slot_offset: usize) -> usize { slot_offset / (4 * Self::BITS_PER_BUCKET as usize) }
+
     /// The slot offset specifies a slot at address page_start + slot_offset.
     /// Returns true if the set contains the slot.
     #[inline]
-    pub unsafe fn contains(this: *mut Self, slot_offset: usize) -> bool {
+    pub unsafe fn contains(&self, slot_offset: usize) -> bool {
         let mut bucket_index: usize = 0;
         let mut cell_index: i32 = 0;
         let mut bit_index: i32 = 0;
-        Self::slot_to_indices::<{ Self::BITS_PER_BUCKET_LOG2 }>(
-            this,
+        self.slot_to_indices::<{ Self::BITS_PER_BUCKET_LOG2 }>(
             slot_offset,
-            &raw mut bucket_index,
-            &raw mut cell_index,
-            &raw mut bit_index,
+            bucket_index.p(),
+            cell_index.p(),
+            bit_index.p(),
         );
-        let bucket = Self::load_bucket_usize(this, bucket_index);
+        let bucket = self.load_bucket_usize(bucket_index);
         if bucket.is_null() {
             return false;
         }
-        (BasicSlotSetBucket::load_cell(bucket, cell_index) & 1u32.wrapping_shl(bit_index as u32)) != 0
+        (bucket.load_cell(cell_index) & 1u32.wrapping_shl(bit_index as u32)) != 0
     }
 }

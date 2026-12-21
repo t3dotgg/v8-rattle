@@ -31,7 +31,7 @@ use crate::imports::{
     dispose_2, stream,
 };
 use crate::lib::absl::base::internal::errno_saver::ErrnoSaver;
-use crate::lib::absl::log::internal::nullguard::{NullGuard, NullGuardI8, NullGuardStr};
+use crate::lib::absl::log::internal::nullguard::NullGuard;
 use crate::lib::absl::types::span::Span;
 use crate::lib::filesystem::{path, print_path};
 use crate::lib::memory::{default_delete, unique_ptr};
@@ -43,6 +43,7 @@ use crate::opaque::LogMessageData;
 use crate::src::base::logging::Shl;
 use crate::third_party::re2::src::re2::prefilter::PrefilterOp;
 use crate::third_party::re2::src::re2::prog::InstOp;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -65,11 +66,13 @@ pub struct LogMessage {
 #[derive(Clone, Copy)]
 pub struct OstreamView {
     pub base: streambuf,
-    pub data: *mut LogMessageData,
-    pub encoded_remaining_copy: Span<i8, *mut i8>,
-    pub message_start: Span<i8, *mut i8>,
-    pub string_start: Span<i8, *mut i8>,
+    pub data: Ptr<LogMessageData>,
+    pub encoded_remaining_copy: Span<i8>,
+    pub message_start: Span<i8>,
+    pub string_start: Span<i8>,
 }
+
+rt::derives!(OstreamView, base: streambuf);
 
 impl rt::Destroy for OstreamView {
     #[inline(always)]
@@ -79,22 +82,22 @@ impl rt::Destroy for OstreamView {
 impl LogMessage {
     /// Don't call this method from outside this library.
     #[inline]
-    pub unsafe fn internal_stream(this: *mut Self) -> *mut Self { this }
+    pub unsafe fn internal_stream(&self) -> Ptr<Self> { self.p() }
 
     #[inline]
-    pub unsafe fn shl(this: *mut Self, v: u8) -> *mut Self { Self::shl_value_u8(this, &raw const v) }
+    pub unsafe fn shl(&self, v: u8) -> Ptr<Self> { self.shl_value_u8(v.p()) }
 
     #[inline]
-    pub unsafe fn shl_i32(this: *mut Self, v: i32) -> *mut Self { Self::shl_value_3(this, &raw const v) }
+    pub unsafe fn shl_i32(&self, v: i32) -> Ptr<Self> { self.shl_value_4(v.p()) }
 
     #[inline]
-    pub unsafe fn shl_isize(this: *mut Self, v: isize) -> *mut Self { Self::shl_value_3(this, &raw const v) }
+    pub unsafe fn shl_isize(&self, v: isize) -> Ptr<Self> { self.shl_value_4(v.p()) }
 
     #[inline]
-    pub unsafe fn shl_u16(this: *mut Self, v: u16) -> *mut Self { Self::shl_value_3(this, &raw const v) }
+    pub unsafe fn shl_u16(&self, v: u16) -> Ptr<Self> { self.shl_value_4(v.p()) }
 
     #[inline]
-    pub unsafe fn shl_usize(this: *mut Self, v: usize) -> *mut Self { Self::shl_value_3(this, &raw const v) }
+    pub unsafe fn shl_usize(&self, v: usize) -> Ptr<Self> { self.shl_value_4(v.p()) }
 }
 
 impl rt::Destroy for LogMessage {
@@ -106,19 +109,21 @@ impl rt::Destroy for LogMessage {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringifySink {
-    pub message: *mut LogMessage,
+    pub message: Ptr<LogMessage>,
 }
 
 impl StringifySink {
     #[inline]
-    pub unsafe fn new(message: *mut LogMessage) -> Self { Self { message } }
+    pub unsafe fn new(message: Ptr<LogMessage>) -> Self { Self { message } }
 
     #[inline]
-    pub unsafe fn append(this: *mut Self, v: string_view) { copy_to_encoded_buffer_not_literal((*this).message, v); }
+    pub unsafe fn append(&self, v: string_view) {
+        copy_to_encoded_buffer_not_literal(self.message.raw(), rt::same_bytes(v));
+    }
 }
 
 pub trait AbslStringify<T>: Sized {
-    unsafe fn absl_stringify(sink: *mut StringifySink, status: T);
+    unsafe fn absl_stringify(sink: Ptr<StringifySink>, status: T);
 }
 
 impl LogMessage {
@@ -129,35 +134,53 @@ impl LogMessage {
     /// `std::ostream&` are serialized that way.
     /// Note: the following is declared `ABSL_ATTRIBUTE_NOINLINE`
     #[inline(never)]
-    pub unsafe fn shl_value_2<T: Copy>(this: *mut Self, v: T) -> *mut Self
+    pub unsafe fn shl_value_3<T: Copy>(&self, v: T) -> Ptr<Self>
     where
-        *mut StringifySink: AbslStringify<T>,
+        Ptr<StringifySink>: AbslStringify<T>,
     {
-        let mut sink = StringifySink::new(this);
+        let mut sink = StringifySink::new(self.p());
         // Replace with public API.
-        <*mut StringifySink as AbslStringify<T>>::absl_stringify(&raw mut sink, v);
-        this
+        <Ptr<StringifySink> as AbslStringify<T>>::absl_stringify(sink.p(), v);
+        self.p()
     }
 
     #[inline(never)]
-    pub unsafe fn shl_value_3<T: Copy>(this: *mut Self, v: *const T) -> *mut Self
+    pub unsafe fn shl_value<T: Copy>(&self, v: Ptr<Ptr<i8>>) -> Ptr<Self>
+    where
+        T: Guard,
+    {
+        {
+            rt::local!(view, OstreamView);
+            construct_with_message_data(view.raw(), self.data.deref().raw());
+            let _view = rt::guard(view);
+            print_str(Ptr::new(stream(view.raw())), <T as Guard>::guard(*v));
+        }
+        self.p()
+    }
+
+    #[inline(never)]
+    pub unsafe fn shl_value_4<T: Copy>(&self, v: Ptr<T>) -> Ptr<Self>
     where
         ostream: Shl<T>,
     {
         {
-            rt::object!(OstreamView, view = construct_with_message_data((*this).data.deref()));
-            <ostream as Shl<T>>::shl(stream(view), *NullGuard::guard(v));
+            rt::local!(view, OstreamView);
+            construct_with_message_data(view.raw(), self.data.deref().raw());
+            let _view = rt::guard(view);
+            <ostream as Shl<T>>::shl(&(*stream(view.raw())), *NullGuard::guard(v));
         }
-        this
+        self.p()
     }
 
     #[inline(never)]
-    pub unsafe fn shl_value(this: *mut Self, v: *const u32) -> *mut Self {
+    pub unsafe fn shl_value_2(&self, v: Ptr<u32>) -> Ptr<Self> {
         {
-            rt::object!(OstreamView, view = construct_with_message_data((*this).data.deref()));
-            ostream::shl_i32(stream(view), *NullGuard::guard(v) as i32);
+            rt::local!(view, OstreamView);
+            construct_with_message_data(view.raw(), self.data.deref().raw());
+            let _view = rt::guard(view);
+            (*stream(view.raw())).shl_i32(*NullGuard::guard(v) as i32);
         }
-        this
+        self.p()
     }
 
     /// Literal strings.  This allows us to record C string literals as literals in
@@ -172,73 +195,69 @@ impl LogMessage {
     /// does not have the string at compile time and cannot replace the call to
     /// `strlen` so inlining it increases the binary size. See the discussion on
     /// cl/107527369.
-    pub unsafe fn shl_i8<const N: usize>(this: *mut Self, buf: *const [i8; N]) -> *mut Self {
-        copy_to_encoded_buffer_literal(this, string_view::from_value(buf as *const i8));
-        this
+    pub unsafe fn shl_i8<const N: usize>(&self, buf: Ptr<[i8; N]>) -> Ptr<Self> {
+        copy_to_encoded_buffer_literal(self.p().raw(), rt::same_bytes(string_view::from_value(buf.cast())));
+        self.p()
     }
 
     #[inline(never)]
-    pub unsafe fn shl_value_i8(this: *mut Self, v: *const *mut i8) -> *mut Self {
+    pub unsafe fn shl_value_inst_op(&self, v: Ptr<InstOp>) -> Ptr<Self> {
         {
-            rt::object!(OstreamView, view = construct_with_message_data((*this).data.deref()));
-            print_str(stream(view), NullGuardI8::guard(*v));
+            rt::local!(view, OstreamView);
+            construct_with_message_data(view.raw(), self.data.deref().raw());
+            let _view = rt::guard(view);
+            (*stream(view.raw())).shl_i32(*NullGuard::guard(v) as i32);
         }
-        this
+        self.p()
     }
 
     #[inline(never)]
-    pub unsafe fn shl_value_str(this: *mut Self, v: *const *const i8) -> *mut Self {
+    pub unsafe fn shl_value_prefilter_op(&self, v: Ptr<PrefilterOp>) -> Ptr<Self> {
         {
-            rt::object!(OstreamView, view = construct_with_message_data((*this).data.deref()));
-            print_str(stream(view), NullGuardStr::guard(*v));
+            rt::local!(view, OstreamView);
+            construct_with_message_data(view.raw(), self.data.deref().raw());
+            let _view = rt::guard(view);
+            (*stream(view.raw())).shl_i32(*NullGuard::guard(v) as i32);
         }
-        this
+        self.p()
     }
 
     #[inline(never)]
-    pub unsafe fn shl_value_inst_op(this: *mut Self, v: *const InstOp) -> *mut Self {
+    pub unsafe fn shl_value_path(&self, v: Ptr<path>) -> Ptr<Self> {
         {
-            rt::object!(OstreamView, view = construct_with_message_data((*this).data.deref()));
-            ostream::shl_i32(stream(view), *NullGuard::guard(v) as i32);
+            rt::local!(view, OstreamView);
+            construct_with_message_data(view.raw(), self.data.deref().raw());
+            let _view = rt::guard(view);
+            print_path(Ptr::new(stream(view.raw())), NullGuard::guard(v));
         }
-        this
+        self.p()
     }
 
     #[inline(never)]
-    pub unsafe fn shl_value_prefilter_op(this: *mut Self, v: *const PrefilterOp) -> *mut Self {
+    pub unsafe fn shl_value_string(&self, v: Ptr<Ptr<string>>) -> Ptr<Self> {
         {
-            rt::object!(OstreamView, view = construct_with_message_data((*this).data.deref()));
-            ostream::shl_i32(stream(view), *NullGuard::guard(v) as i32);
+            rt::local!(view, OstreamView);
+            construct_with_message_data(view.raw(), self.data.deref().raw());
+            let _view = rt::guard(view);
+            (*stream(view.raw())).shl_void((*NullGuard::guard(v)).cast());
         }
-        this
+        self.p()
     }
 
     #[inline(never)]
-    pub unsafe fn shl_value_path(this: *mut Self, v: *const path) -> *mut Self {
+    pub unsafe fn shl_value_u8(&self, v: Ptr<u8>) -> Ptr<Self> {
         {
-            rt::object!(OstreamView, view = construct_with_message_data((*this).data.deref()));
-            print_path(stream(view), NullGuard::guard(v));
+            rt::local!(view, OstreamView);
+            construct_with_message_data(view.raw(), self.data.deref().raw());
+            let _view = rt::guard(view);
+            print_u8(Ptr::new(stream(view.raw())), *NullGuard::guard(v));
         }
-        this
+        self.p()
     }
+}
 
-    #[inline(never)]
-    pub unsafe fn shl_value_string(this: *mut Self, v: *const *mut string) -> *mut Self {
-        {
-            rt::object!(OstreamView, view = construct_with_message_data((*this).data.deref()));
-            ostream::shl_void(stream(view), *NullGuard::guard(v) as *const rt::c_void);
-        }
-        this
-    }
-
-    #[inline(never)]
-    pub unsafe fn shl_value_u8(this: *mut Self, v: *const u8) -> *mut Self {
-        {
-            rt::object!(OstreamView, view = construct_with_message_data((*this).data.deref()));
-            print_u8(stream(view), *NullGuard::guard(v));
-        }
-        this
-    }
+pub trait Guard: Sized {
+    unsafe fn guard(v: Ptr<i8>) -> Ptr<i8>;
 }
 
 /// `LogMessageFatal` ensures the process will exit in failure after logging this
@@ -248,6 +267,8 @@ impl LogMessage {
 pub struct LogMessageFatal {
     pub base: LogMessage,
 }
+
+rt::derives!(LogMessageFatal, base: LogMessage);
 
 impl rt::Destroy for LogMessageFatal {
     #[inline(always)]

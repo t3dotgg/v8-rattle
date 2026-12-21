@@ -12,7 +12,6 @@
 //===----------------------------------------------------------------------===//
 //
 // From third_party/llvm-libc/src/src/__support/math/exp2_double_eval.h
-use std::ptr;
 use crate::third_party::llvm_libc::src::src::__support::CPP::bit::bit_cast;
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::{FPBits, FPType};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::exact_mult;
@@ -22,12 +21,13 @@ use crate::third_party::llvm_libc::src::src::__support::math::exp_utils::{
     EXP2_ERR_D, EXP_MASK, EXP_N_BITS, EXP_SCALE, EXP_SCALE_INV, LOG_2, ROUND_BIAS, ROUND_MASK, ROUND_SHIFT, exp2_eval,
     set_exceptional,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline(always)]
 pub unsafe fn exp2(x: f64) -> f64 {
     let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
-    let x_u = xbits.base.uintval();
-    let x_abs = xbits.base.abs().base.uintval();
+    let x_u = xbits.uintval();
+    let x_abs = xbits.abs().uintval();
     // Bound constants (with biased exponent and mantissa bits):
     // - Tiny bound: nextafter(2^-54, +inf) = 0x1.0000000000001p-54
     //   (since |x| <= 2^-54 is handled by 1.0 + x in set_exceptional)
@@ -62,11 +62,11 @@ pub unsafe fn exp2(x: f64) -> f64 {
     //   idx = (k_bits >> 32) & (2^N - 1).
     let k_biased = multiply_add(x, EXP_SCALE, ROUND_BIAS);
     let kd = fp_and(k_biased, ROUND_MASK) - ROUND_SHIFT;
-    let k_bits = bit_cast::<usize, _>(&raw const k_biased);
+    let k_bits = bit_cast::<usize, _>(k_biased.p());
     let hi = ((k_bits >> 19) as i32).wrapping_shr((13 + EXP_N_BITS) as u32);
     let idx = ((k_bits >> 32) as i32 & EXP_MASK) as u32;
     let dx = multiply_add(kd, -EXP_SCALE_INV, x); // exact
     let mut u = exact_mult(dx, LOG_2.hi);
     u.lo = multiply_add(dx, LOG_2.lo, u.lo);
-    exp2_eval(x, u, hi, idx, EXP2_ERR_D, ptr::null())
+    exp2_eval(x, u, hi, idx, EXP2_ERR_D, Ptr::null())
 }
